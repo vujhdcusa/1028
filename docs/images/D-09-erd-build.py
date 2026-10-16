@@ -27,7 +27,9 @@ ENTITIES = {
     "CLASS_ADVISORS": ("導師班級", [
         'int id PK', 'int teacher_id FK', 'string class_name', 'int school_year']),
     "SOURCE_DOCUMENTS": ("上傳原始檔", [
-        'int id PK', 'int owner_id FK', 'string document_type "成績單 證照 獎懲記錄等"', 'string file_path', 'string status']),
+        'int id PK', 'int owner_id FK', 'string document_type "成績單 證照 獎懲記錄等"', 'string file_path', 'string status',
+        'string storage_backend "local；drive（個人雲端硬碟測試中）"', 'string drive_file_id "Google Drive 檔案 ID"',
+        'string lifecycle_status "active soft_deleted（保存期限待學校政策）"', 'datetime deleted_at "軟刪除時間"']),
     "DOCUMENT_EXTRACTIONS": ("辨識結果", [
         'int id PK', 'int source_document_id FK', 'string status "辨識狀態"', 'json notes "AI 註記（待新增）"',
         'datetime confirmed_at "學生確認時間"']),

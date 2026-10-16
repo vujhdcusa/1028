@@ -21,13 +21,13 @@ flowchart TD
     Upload -.- Paste[成績、獎懲、缺曠可以整段貼上表格<br/>缺曠只存合計、只有本人與班導看得到（見圖 7）]:::note
     FileOK -- 否 --> FileErr[顯示錯誤原因，請重新上傳]:::alert
     FileErr --> Upload
-    FileOK -- 是 --> Extract[AI 辨識文件並判斷格式<br/>獎懲記錄逐列分類；證照初判真偽；<br/>電子證書讀出驗證碼]:::ai
+    FileOK -- 是 --> Extract[本機 OCR 辨識文件（原始檔不送外部）<br/>去識別化後，AI 只整理必要欄位<br/>獎懲記錄逐列分類；證照初判；<br/>電子證書讀出驗證碼]:::ai
     Extract --> Recognized{辨識成功？}
     Recognized -- 否 --> Explain[AI 說明可能哪裡有問題<br/>與建議怎麼修正]:::alert
     Explain --> Retry{重新上傳？}
     Retry -- 是 --> Upload
     Retry -- 否 --> Manual[學生手動輸入]:::student
-    Recognized -- 是 --> Confirm[學生確認與修正<br/>AI 在旁註記可能的問題與修改建議]:::student
+    Recognized -- 是 --> Confirm[學生確認與修正（候選結果不會直接生效）<br/>AI 在旁註記可能的問題與修改建議]:::student
     Manual --> Confirm
     Confirm -.- Note2[一定要學生本人確認後才存入<br/>成績單、證照與競賽證明不經導師審核<br/>競賽證明由主辦方開立，學生自行上傳]:::note
     Confirm --> Compare[系統比對校系要求]:::system
