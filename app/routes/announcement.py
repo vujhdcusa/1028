@@ -12,6 +12,12 @@ from app.services import announcement_service as service
 announcement_bp = Blueprint("announcement", __name__)
 
 
+@announcement_bp.app_context_processor
+def _home_helpers():
+    """首頁用 {% include "partials/announcement_home.html" %} 取最新公告與科辦截止卡，不必改各首頁的路由函式。"""
+    return {"announcement_home": service.home_summary}
+
+
 def _readable_or_404(announcement_id, user):
     announcement = db.session.get(Announcement, announcement_id)
     if not service.can_read(user, announcement):

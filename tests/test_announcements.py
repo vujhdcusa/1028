@@ -384,3 +384,65 @@ def test_non_admin_cannot_manage(tmp_path):
     app = _app(tmp_path)
     for username in ("s5", "staff", "t1"):
         assert _client(app, username).get("/admin/announcements").status_code != 200
+
+
+# ---- Task 6：首頁最新公告與科辦寄送備審截止卡 ----
+
+def _pending_certificate(app):
+    from app.models import Portfolio
+    with app.app_context():
+        record = Portfolio(student_id=_user("s5").id, title="資訊週志工", category="service")
+        db.session.add(record)
+        db.session.flush()
+        db.session.add(AwardCertificate(student_id=_user("s5").id, portfolio_id=record.id, status="pending",
+                                        title="服務證明", body="合成內文", issuer="資管科"))
+        db.session.commit()
+
+
+def _freeze_today(monkeypatch, day):
+    monkeypatch.setattr(svc, "_today", lambda: day)
+
+
+def test_staff_home_shows_deadline_card(tmp_path, monkeypatch):
+    _freeze_today(monkeypatch, TODAY)
+    app = _app(tmp_path)
+    _pending_certificate(app)
+    _published(app)
+    page = _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
+    assert "data-admission-deadline" in page
+    assert "二技截止前未核准的電子獎狀" in page and "寄送備審 4/24 截止" in page
+    import re
+    card = re.search(r"<a[^>]*data-admission-deadline[^>]*>", page).group(0)
+    assert 'href="/staff/certificates"' in card
+
+
+def test_staff_home_card_hidden_after_deadline(tmp_path, monkeypatch):
+    _freeze_today(monkeypatch, date(2027, 4, 25))
+    app = _app(tmp_path)
+    _published(app)
+    assert "data-admission-deadline" not in _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
+
+
+def test_staff_home_card_hidden_without_announcement(tmp_path, monkeypatch):
+    _freeze_today(monkeypatch, TODAY)
+    app = _app(tmp_path)
+    assert "data-admission-deadline" not in _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
+
+
+def test_staff_home_not_stated(tmp_path, monkeypatch):
+    _freeze_today(monkeypatch, TODAY)
+    app = _app(tmp_path, send_review=False)
+    _published(app)
+    page = _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
+    assert "data-admission-deadline" in page and "截止日：簡章未載明" in page
+
+
+def test_homes_show_latest_announcement(tmp_path):
+    app = _app(tmp_path)
+    _published(app)
+    for username, url in (("s5", "/dashboard/student"), ("t1", "/dashboard/teacher"), ("staff", "/dashboard/staff")):
+        client = _client(app, username)
+        response = client.get(url, follow_redirects=True)
+        page = response.get_data(as_text=True)
+        assert "data-latest-announcement" in page, username
+        assert "116 學年度二技技優甄審招生日程公告" in page and "未讀" in page

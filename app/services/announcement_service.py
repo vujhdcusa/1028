@@ -22,6 +22,10 @@ def _now():
     return datetime.now(timezone.utc)
 
 
+def _today():
+    return date.today()
+
+
 def announcement_url(announcement):
     return f"/announcements/{announcement.id}"
 
@@ -141,7 +145,7 @@ def key_dates(announcement):
 
 def send_review_deadline(today=None):
     """最新一則已發布二技公告的寄送備審截止日；沒有公告或已過截止回傳 None。"""
-    today = today or date.today()
+    today = today or _today()
     latest = (Announcement.query.filter(Announcement.status == "published", Announcement.channel.isnot(None),
                                         Announcement.admission_year.isnot(None))
               .order_by(Announcement.published_at.desc(), Announcement.id.desc()).first())
@@ -160,7 +164,7 @@ def send_review_deadline(today=None):
 
 def teacher_targets(teacher, today=None):
     """導師自己班上四、五年級的學生（10-10 使用者決定），附目標校系數。"""
-    today = today or date.today()
+    today = today or _today()
     rows = []
     for student in students_for_teacher(teacher):
         grade = current_grade(student.student_profile.admission_year, today)
@@ -180,3 +184,11 @@ def remind_students(announcement, teacher, today=None):
     _log(teacher, "announcement.remind", announcement, student_ids=[row["student"].id for row in rows])
     db.session.commit()
     return len(rows)
+
+
+def home_summary(user):
+    """首頁用：最新一則看得到的公告、是否未讀；科辦另附寄送備審截止資訊。"""
+    rows = visible_for(user)
+    latest = rows[0] if rows else None
+    return {"latest": latest, "unread": bool(latest and unread_ids(user, [latest])),
+            "deadline": send_review_deadline() if user.role == "staff" else None}

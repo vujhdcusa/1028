@@ -35,6 +35,7 @@
     <h1 id="route-title" class="route-map__title" tabindex="-1">{% if user.display_name %}<span class="route-map__name">{{ user.display_name }}</span>・{% endif %}{{ home.grade_label }}，你在這裡。</h1>
     <h2 id="today-title" class="today__title">今天先完成哪一步</h2>
     {% if guide %}{{ guide_deck(guide) }}{% else %}{{ next_card() }}{% endif %}
+    {% include "partials/announcement_home.html" %}
     <p class="today__stats">
       <span>五年累積 <b>{{ home.summary.percent }}%</b> <small>只是累積比例，不是錄取機率</small></span>
       <span>待處理 <b>{{ home.summary.pending }}</b></span>
