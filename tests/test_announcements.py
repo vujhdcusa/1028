@@ -314,7 +314,8 @@ def test_approving_schedule_opens_prefilled_draft(tmp_path):
     assert response.status_code == 302
     with app.app_context():
         draft = Announcement.query.filter_by(admission_year=117, status="draft").one()
-    assert response.headers["Location"].endswith(f"/admin/announcements/{draft.id}/edit")
+    from urllib.parse import urlparse
+    assert urlparse(response.headers["Location"]).path == f"/admin/announcements/{draft.id}/edit"
     page = client.get(f"/admin/announcements/{draft.id}/edit").get_data(as_text=True)
     assert "寄送備審" in page and "117 學年度二技技優甄審招生日程公告" in page
 
@@ -446,3 +447,31 @@ def test_homes_show_latest_announcement(tmp_path):
         page = response.get_data(as_text=True)
         assert "data-latest-announcement" in page, username
         assert "116 學年度二技技優甄審招生日程公告" in page and "未讀" in page
+
+
+# ---- 11-10 小修 ----
+
+def test_approve_redirect_keeps_approved_message(tmp_path):
+    app = _app(tmp_path)
+    _candidate_schedule(app)
+    page = _client(app, "admin").post("/admin/agent/schedule/skill_review/117/approve",
+                                      follow_redirects=True).get_data(as_text=True)
+    assert "117 學年度：已核准，招生時程頁改用這一組日程（2 項）" in page
+    assert "公告草稿已擬好" in page
+
+
+def test_staff_home_reads_announcements_once(tmp_path, monkeypatch):
+    app = _app(tmp_path)
+    _published(app)
+    calls = []
+    original = svc.send_review_deadline
+    monkeypatch.setattr(svc, "send_review_deadline", lambda today=None: calls.append(1) or original(today))
+    page = _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
+    assert "data-admission-deadline" in page and "data-latest-announcement" in page
+    assert len(calls) == 1
+
+
+def test_notifications_page_mentions_admission_notices(tmp_path):
+    app = _app(tmp_path)
+    page = _client(app, "s5").get("/notifications").get_data(as_text=True)
+    assert "畢業缺口案件、電子獎狀與二技公告" in page

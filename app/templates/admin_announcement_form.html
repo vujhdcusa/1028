@@ -13,6 +13,7 @@
       <p>{% if announcement and announcement.channel %}內容由已核准的招生日程擬好，可以改字。重要日期由 Agent 從官方簡章擷取，不在這裡輸入。{% else %}手動公告不對應招生日程，不會顯示重要日期。{% endif %}</p>
     </div>
   </header>
+  {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
   <form class="work-panel" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

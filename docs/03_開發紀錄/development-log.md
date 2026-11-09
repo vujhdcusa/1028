@@ -1,5 +1,21 @@
 # 開發日誌
 
+## 2026-11-10 二技公告小修：核准提示、科辦首頁少查一次、通知頁副標題
+
+日期：2026-11-10（台灣時間）
+
+開發者：Claude（工作資料夾 `D:\democase\_worktrees\ai-wt-admission-notice`，分支 `feat/admission-notice`）
+
+原因：第一版自我審查記下的三個小問題，使用者 11-10 同意順手修。
+
+修改檔案：
+- `app/routes/admin.py`、`app/routes/announcement.py`、`app/templates/admin_announcement_form.html`：核准招生日程後跳到公告草稿頁時，頁面上方顯示「○○ 學年度：已核准，招生時程頁改用這一組日程（N 項）。公告草稿已擬好，確認內容後按「發布」。」（原本跳頁後這個提示不見了）。
+- `app/services/announcement_service.py`：`home_summary` 同一次請求的結果存在 `flask.g`，科辦首頁的截止卡與公告列只查一次。
+- `app/templates/notifications.html`：副標題改成「畢業缺口案件、電子獎狀與二技公告」，說明改成「點通知可開啟案件、電子獎狀或二技公告」。
+- `tests/test_announcements.py`：新增 3 項；核准導向的測試改成只比對路徑（網址多了提示參數）。
+
+驗證結果：`tests/test_announcements.py`、`test_schedule_extraction.py`、`test_graduation_case_pages.py`、`test_certificate_kinds_notices.py`、`test_work_layer.py`、`test_graduation_dashboards.py` 共 109 項通過（`logs/test-runs/an-m3`）。沒有重跑完整測試（上一版完整測試 1341 項通過，這次只動上列檔案）。
+
 ## 2026-11-10 二技公告（UC-25）第一版
 
 日期：2026-11-10（台灣時間）

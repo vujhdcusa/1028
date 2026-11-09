@@ -120,7 +120,7 @@ def admin_edit(announcement_id):
     return render_template("admin_announcement_form.html", user=user, announcement=announcement,
                            values={"title": announcement.title, "body": announcement.body,
                                    "audience": sorted(announcement.audience_roles)},
-                           dates=service.key_dates(announcement))
+                           dates=service.key_dates(announcement), message=request.args.get("message"))
 
 
 @announcement_bp.post("/admin/announcements/<int:announcement_id>/withdraw")

@@ -187,8 +187,15 @@ def remind_students(announcement, teacher, today=None):
 
 
 def home_summary(user):
-    """首頁用：最新一則看得到的公告、是否未讀；科辦另附寄送備審截止資訊。"""
-    rows = visible_for(user)
-    latest = rows[0] if rows else None
-    return {"latest": latest, "unread": bool(latest and unread_ids(user, [latest])),
-            "deadline": send_review_deadline() if user.role == "staff" else None}
+    """首頁用：最新一則看得到的公告、是否未讀；科辦另附寄送備審截止資訊。
+
+    科辦首頁的截止卡與公告列都會用到，同一次請求只查一次（存在 flask.g）。"""
+    from flask import g, has_request_context
+    key = ("announcement_home", user.id)
+    cache = g.setdefault("_announcement_home", {}) if has_request_context() else {}
+    if key not in cache:
+        rows = visible_for(user)
+        latest = rows[0] if rows else None
+        cache[key] = {"latest": latest, "unread": bool(latest and unread_ids(user, [latest])),
+                      "deadline": send_review_deadline() if user.role == "staff" else None}
+    return cache[key]
