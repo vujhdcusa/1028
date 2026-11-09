@@ -202,3 +202,94 @@ def test_remind_students_notifies_and_logs(tmp_path):
         assert sorted(log.detail_json["student_ids"]) == sorted([_user("s5").id, _user("s4").id])
         with pytest.raises(ValueError):
             svc.remind_students(announcement, _user("t0"), TODAY)
+
+
+# ---- Task 3：學生、導師、科辦的公告清單與內容頁 ----
+
+def _client(app, username):
+    client = app.test_client()
+    client.post("/login", data={"username": username, "password": "pw"})
+    return client
+
+
+def test_index_shows_unread_badge(tmp_path):
+    app = _app(tmp_path)
+    announcement_id = _published(app)
+    for username in ("s5", "t1", "staff"):
+        client = _client(app, username)
+        page = client.get("/announcements").get_data(as_text=True)
+        assert "116 學年度二技技優甄審招生日程公告" in page
+        assert "data-unread" in page and "未讀" in page
+        assert client.get(f"/announcements/{announcement_id}").status_code == 200
+        assert "data-unread" not in client.get("/announcements").get_data(as_text=True)
+
+
+def test_detail_highlights_send_review(tmp_path):
+    app = _app(tmp_path)
+    announcement_id = _published(app)
+    page = _client(app, "s5").get(f"/announcements/{announcement_id}").get_data(as_text=True)
+    assert "data-send-review" in page and "4/20–4/24" in page
+
+
+def test_student_cannot_open_draft_or_withdrawn(tmp_path):
+    app = _app(tmp_path)
+    announcement_id = _published(app)
+    with app.app_context():
+        draft = svc.create_manual("草稿公告", "內容", {"student"}, _user("admin"))
+        draft_id = draft.id
+    client = _client(app, "s5")
+    assert client.get(f"/announcements/{draft_id}").status_code == 404
+    with app.app_context():
+        svc.withdraw(db.session.get(Announcement, announcement_id), _user("admin"))
+    assert client.get(f"/announcements/{announcement_id}").status_code == 404
+    assert client.get("/announcements/99999").status_code == 404
+
+
+def test_admin_cannot_open_reader_pages(tmp_path):
+    app = _app(tmp_path)
+    assert _client(app, "admin").get("/announcements").status_code != 200
+
+
+# ---- Task 4：導師一鍵提醒 ----
+
+def test_teacher_sees_own_grade_4_5_students(tmp_path):
+    app = _app(tmp_path)
+    announcement_id = _published(app)
+    page = _client(app, "t1").get(f"/announcements/{announcement_id}").get_data(as_text=True)
+    assert "王五年" in page and "李四年" in page
+    assert "張三年" not in page and "別班五年" not in page
+    assert "提醒這些學生" in page
+
+
+def test_teacher_remind_creates_notifications(tmp_path):
+    app = _app(tmp_path)
+    announcement_id = _published(app)
+    response = _client(app, "t1").post(f"/announcements/{announcement_id}/remind")
+    assert response.status_code == 302
+    page = _client(app, "s5").get("/notifications").get_data(as_text=True)
+    assert "陳導師老師提醒你看二技公告" in page
+
+
+def test_teacher_without_class_cannot_remind(tmp_path):
+    app = _app(tmp_path)
+    announcement_id = _published(app)
+    client = _client(app, "t0")
+    page = client.get(f"/announcements/{announcement_id}").get_data(as_text=True)
+    assert "目前沒有您帶的四、五年級學生" in page
+    assert "提醒這些學生" not in page
+    with app.app_context():
+        before = Notification.query.count()
+    assert client.post(f"/announcements/{announcement_id}/remind").status_code == 400
+    with app.app_context():
+        assert Notification.query.count() == before
+
+
+def test_student_cannot_remind(tmp_path):
+    app = _app(tmp_path)
+    announcement_id = _published(app)
+    with app.app_context():
+        before = Notification.query.count()
+    response = _client(app, "s5").post(f"/announcements/{announcement_id}/remind")
+    assert response.status_code in (302, 403, 404) and "/announcements" not in response.headers.get("Location", "")
+    with app.app_context():
+        assert Notification.query.count() == before
