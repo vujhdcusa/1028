@@ -293,3 +293,94 @@ def test_student_cannot_remind(tmp_path):
     assert response.status_code in (302, 403, 404) and "/announcements" not in response.headers.get("Location", "")
     with app.app_context():
         assert Notification.query.count() == before
+
+
+# ---- Task 5：管理員擬稿、發布、下架、手動新增 ----
+
+def _candidate_schedule(app, year=117):
+    with app.app_context():
+        for name, start, end in [("網路報名", datetime(2028, 4, 20, 10), datetime(2028, 4, 23, 17)),
+                                 (SEND_REVIEW, datetime(2028, 4, 20), datetime(2028, 4, 24, 23, 59))]:
+            db.session.add(AdmissionScheduleEvent(channel="skill_review", admission_year=year, name=name, start_at=start,
+                                                  end_at=end, status="candidate", data_origin="agent"))
+        db.session.commit()
+
+
+def test_approving_schedule_opens_prefilled_draft(tmp_path):
+    app = _app(tmp_path)
+    _candidate_schedule(app)
+    client = _client(app, "admin")
+    response = client.post("/admin/agent/schedule/skill_review/117/approve")
+    assert response.status_code == 302
+    with app.app_context():
+        draft = Announcement.query.filter_by(admission_year=117, status="draft").one()
+    assert response.headers["Location"].endswith(f"/admin/announcements/{draft.id}/edit")
+    page = client.get(f"/admin/announcements/{draft.id}/edit").get_data(as_text=True)
+    assert "寄送備審" in page and "117 學年度二技技優甄審招生日程公告" in page
+
+
+def test_admin_edits_and_publishes(tmp_path):
+    app = _app(tmp_path)
+    with app.app_context():
+        draft_id = svc.draft_from_schedule("skill_review", 116, _user("admin")).id
+    client = _client(app, "admin")
+    response = client.post(f"/admin/announcements/{draft_id}/edit",
+                           data={"title": "116 二技技優甄審簡章已公告", "body": "請五年級同學準備備審資料",
+                                 "audience": ["student", "teacher", "staff"], "action": "publish"})
+    assert response.status_code == 302
+    with app.app_context():
+        announcement = db.session.get(Announcement, draft_id)
+        assert announcement.status == "published" and announcement.title == "116 二技技優甄審簡章已公告"
+    assert "116 二技技優甄審簡章已公告" in _client(app, "s5").get("/announcements").get_data(as_text=True)
+
+
+def test_admin_saves_draft_without_publishing(tmp_path):
+    app = _app(tmp_path)
+    with app.app_context():
+        draft_id = svc.draft_from_schedule("skill_review", 116, _user("admin")).id
+    _client(app, "admin").post(f"/admin/announcements/{draft_id}/edit",
+                               data={"title": "改過的標題", "body": "內容", "audience": ["student"], "action": "save"})
+    with app.app_context():
+        announcement = db.session.get(Announcement, draft_id)
+        assert announcement.status == "draft" and announcement.title == "改過的標題"
+        assert announcement.audience_roles == {"student"}
+        assert Notification.query.count() == 0
+
+
+def test_edit_form_has_no_date_inputs(tmp_path):
+    app = _app(tmp_path)
+    with app.app_context():
+        draft_id = svc.draft_from_schedule("skill_review", 116, _user("admin")).id
+    client = _client(app, "admin")
+    for url in (f"/admin/announcements/{draft_id}/edit", "/admin/announcements/new"):
+        page = client.get(url).get_data(as_text=True)
+        assert 'type="date"' not in page and 'type="datetime-local"' not in page
+
+
+def test_admin_creates_manual_announcement(tmp_path):
+    app = _app(tmp_path)
+    response = _client(app, "admin").post("/admin/announcements/new",
+                                          data={"title": "二技說明會", "body": "週三中午 E301", "audience": ["student"]})
+    assert response.status_code == 302
+    with app.app_context():
+        announcement = Announcement.query.filter_by(title="二技說明會").one()
+        assert announcement.status == "draft" and announcement.channel is None
+
+
+def test_admin_withdraw_and_no_delete(tmp_path):
+    app = _app(tmp_path)
+    announcement_id = _published(app)
+    client = _client(app, "admin")
+    page = client.get("/admin/announcements").get_data(as_text=True)
+    assert "下架</button>" in page
+    assert "刪除</button>" not in page and "/delete" not in page
+    assert client.post(f"/admin/announcements/{announcement_id}/withdraw").status_code == 302
+    with app.app_context():
+        assert db.session.get(Announcement, announcement_id).status == "withdrawn"
+    assert "已下架" in client.get("/admin/announcements").get_data(as_text=True)
+
+
+def test_non_admin_cannot_manage(tmp_path):
+    app = _app(tmp_path)
+    for username in ("s5", "staff", "t1"):
+        assert _client(app, username).get("/admin/announcements").status_code != 200

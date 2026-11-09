@@ -50,3 +50,79 @@ def remind(announcement_id):
     except ValueError as exc:
         abort(400, description=str(exc))
     return redirect(url_for("announcement.detail", announcement_id=announcement.id, message=f"已提醒 {count} 位學生"))
+
+
+# ---- 管理員 ----
+
+def _announcement_or_404(announcement_id):
+    announcement = db.session.get(Announcement, announcement_id)
+    if announcement is None:
+        abort(404)
+    return announcement
+
+
+def _form_values():
+    return (request.form.get("title", "").strip(), request.form.get("body", "").strip(),
+            [role for role in service.READER_ROLES if role in request.form.getlist("audience")])
+
+
+@announcement_bp.get("/admin/announcements")
+@role_required("admin")
+def admin_list():
+    rows = Announcement.query.order_by(Announcement.created_at.desc(), Announcement.id.desc()).all()
+    groups = {status: [row for row in rows if row.status == status] for status in ("draft", "published", "withdrawn")}
+    return render_template("admin_announcements.html", user=get_current_user(), groups=groups,
+                           message=request.args.get("message"), error=request.args.get("error"))
+
+
+@announcement_bp.route("/admin/announcements/new", methods=["GET", "POST"])
+@role_required("admin")
+def admin_new():
+    user = get_current_user()
+    if request.method == "POST":
+        title, body, audience = _form_values()
+        try:
+            announcement = service.create_manual(title, body, audience, user)
+        except ValueError as exc:
+            return render_template("admin_announcement_form.html", user=user, announcement=None, error=str(exc),
+                                   values={"title": title, "body": body, "audience": audience})
+        return redirect(url_for("announcement.admin_edit", announcement_id=announcement.id))
+    return render_template("admin_announcement_form.html", user=user, announcement=None,
+                           values={"title": "", "body": "", "audience": list(service.READER_ROLES)})
+
+
+@announcement_bp.route("/admin/announcements/<int:announcement_id>/edit", methods=["GET", "POST"])
+@role_required("admin")
+def admin_edit(announcement_id):
+    """只能改草稿。截止日由已核准的日程帶出，這裡沒有日期欄位（11-09 使用者決定）。"""
+    user = get_current_user()
+    announcement = _announcement_or_404(announcement_id)
+    if announcement.status != "draft":
+        return redirect(url_for("announcement.admin_list", error="已發布或已下架的公告不能再修改"))
+    if request.method == "POST":
+        title, body, audience = _form_values()
+        if not title or not audience:
+            return render_template("admin_announcement_form.html", user=user, announcement=announcement,
+                                   error="標題和對象都要填", values={"title": title, "body": body, "audience": audience},
+                                   dates=service.key_dates(announcement))
+        announcement.title, announcement.body, announcement.audience = title, body, ",".join(audience)
+        db.session.commit()
+        if request.form.get("action") == "publish":
+            count = service.publish(announcement, user)
+            return redirect(url_for("announcement.admin_list", message=f"已發布「{title}」，通知 {count} 人"))
+        return redirect(url_for("announcement.admin_list", message=f"已存草稿「{title}」"))
+    return render_template("admin_announcement_form.html", user=user, announcement=announcement,
+                           values={"title": announcement.title, "body": announcement.body,
+                                   "audience": sorted(announcement.audience_roles)},
+                           dates=service.key_dates(announcement))
+
+
+@announcement_bp.post("/admin/announcements/<int:announcement_id>/withdraw")
+@role_required("admin")
+def admin_withdraw(announcement_id):
+    announcement = _announcement_or_404(announcement_id)
+    try:
+        service.withdraw(announcement, get_current_user())
+    except ValueError as exc:
+        return redirect(url_for("announcement.admin_list", error=str(exc)))
+    return redirect(url_for("announcement.admin_list", message=f"已下架「{announcement.title}」"))
