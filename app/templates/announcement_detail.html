@@ -20,7 +20,7 @@
   <section class="work-panel mt-1" data-key-dates>
     <h2>重要日期</h2>
     <p class="small muted">由招生資料 Agent 從官方簡章擷取、管理員核准。</p>
-    <ul class="work-list">
+    <ul class="key-dates">
       {% for row in dates %}
       <li{% if row.is_send_review %} data-send-review{% endif %}>
         {% if row.is_send_review %}<strong>{{ row.name }}：{{ row.span }}</strong> <span class="tag tag--warn">寄送備審</span>
@@ -37,7 +37,8 @@
     <h2>您帶的四、五年級學生</h2>
     {% if targets %}
     <p class="small">五年級是今年要申請的，四年級提早準備。按下按鈕，這些學生的通知會出現您的提醒。</p>
-    <table class="table">
+    <div class="table-wrap">
+    <table class="data-table">
       <thead><tr><th>學生</th><th>年級</th><th>目標校系</th></tr></thead>
       <tbody>
         {% for row in targets %}
@@ -45,6 +46,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
     <form method="post" action="{{ url_for('announcement.remind', announcement_id=announcement.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="button" type="submit">提醒這些學生</button>

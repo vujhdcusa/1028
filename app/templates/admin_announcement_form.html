@@ -16,17 +16,18 @@
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
   <form class="work-panel" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label class="field"><span>標題</span><input name="title" maxlength="200" required value="{{ values.title }}"></label>
-    <label class="field"><span>內容</span><textarea name="body" rows="10">{{ values.body }}</textarea></label>
-    <fieldset class="field"><legend>給誰看</legend>
-      {% for role in ("student", "teacher", "staff") %}
-      <label><input type="checkbox" name="audience" value="{{ role }}"{% if role in values.audience %} checked{% endif %}> {{ role_labels[role] }}</label>
-      {% endfor %}
-    </fieldset>
+    <label class="field"><span class="field__label">標題</span><input name="title" maxlength="200" required value="{{ values.title }}"></label>
+    <label class="field"><span class="field__label">內容 <small>學生、老師、科辦看到的文字</small></span><textarea name="body" rows="10">{{ values.body }}</textarea></label>
+    <fieldset class="field"><legend class="field__label">給誰看（至少勾一個）</legend>
+      <div class="check-row">
+        {% for role in ("student", "teacher", "staff") %}
+        <label><input type="checkbox" name="audience" value="{{ role }}"{% if role in values.audience %} checked{% endif %}> {{ role_labels[role] }}</label>
+        {% endfor %}
+      </div></fieldset>
     {% if dates %}
     <div class="mt-1" data-key-dates>
       <h2>重要日期（發布後學生看到的）</h2>
-      <ul class="work-list">
+      <ul class="key-dates">
         {% for row in dates %}<li{% if row.is_send_review %} data-send-review{% endif %}>{{ row.name }}：{{ row.span }}</li>{% endfor %}
       </ul>
       {% if not (dates|selectattr("is_send_review")|list) %}<p class="small">寄送備審資料：簡章未載明</p>{% endif %}
