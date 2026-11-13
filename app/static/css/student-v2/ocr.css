@@ -466,3 +466,22 @@
 @media (max-width: 720px) {
   [data-ui="student-v2"] body[data-page="learning-profile-review"] p.review-warning { margin: 4px 0; font-size: var(--fs-xs); line-height: 1.45; }
 }
+
+/* 11-13 上傳頁：選好檔案後要一眼看得出來（原本只有一行小字「已選擇」） */
+[data-ui="student-v2"] .dropzone.is-chosen { min-height: 96px; border-width: 2px; background: var(--accent-soft); }
+[data-ui="student-v2"] .dropzone.is-chosen .dropzone__hint b { font-size: 0; }
+[data-ui="student-v2"] .dropzone.is-chosen .dropzone__hint b::before { content: "✓"; font-size: 1.75rem; }
+[data-ui="student-v2"] .dropzone.is-chosen .dropzone__hint b::after { content: "檔案選好了"; font-size: var(--fs-md); }
+[data-ui="student-v2"] .dropzone.is-chosen .dropzone__hint small { font-size: 0; }
+[data-ui="student-v2"] .dropzone.is-chosen .dropzone__hint small::after { content: "要換檔案，點這裡再選一次"; font-size: var(--fs-sm); }
+[data-ui="student-v2"] .dropzone.is-chosen ~ .dropzone__status {
+  display: flex; align-items: center; gap: 10px; margin: 10px 0 0; padding: 12px 14px;
+  border: 2px solid var(--accent); border-radius: 14px; background: var(--surface);
+  color: var(--ink); font-size: var(--fs-base); font-weight: 800; overflow-wrap: anywhere;
+}
+[data-ui="student-v2"] .dropzone.is-chosen ~ .dropzone__status::before {
+  content: "✓"; flex: 0 0 auto; display: grid; place-items: center; width: 1.9rem; height: 1.9rem;
+  border-radius: 50%; background: var(--accent); color: #fff; font-weight: 900;
+}
+[data-ui="student-v2"][data-theme="dark"] .dropzone.is-chosen ~ .dropzone__status::before { color: #171411; }
+[data-ui="student-v2"] .dropzone.is-error ~ .dropzone__status { padding: 12px 14px; border: 2px solid var(--danger); border-radius: 14px; background: var(--danger-soft); color: var(--danger); font-weight: 800; }
