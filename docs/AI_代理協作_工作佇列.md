@@ -34,6 +34,22 @@
 
 ## 目前工作
 
+> 2026-10-27 三條平行線，10-28 要交 75% 完成度與進度報告。三條都從 `69001f0`（`feat/google-docs-autobiography`）分出，完成後由 Claude 依序合併回 `feat/google-docs-autobiography`。**都不推送。**
+
+### DEMO-01｜升學 Agent 執行過程看得見（Claude，**完成**：`feat/google-docs-autobiography` 提交 3b22af7，完整測試 856 通過）
+- 位置：`D:\democase\ai-wt-story`（分支 `feat/google-docs-autobiography`）。
+- 只改：`app/services/agent_engine.py`、`app/services/agent_advisor.py`、`app/routes/student.py` 的 `agent_advise`／`agent_run` 兩個函式（與新增的狀態查詢）、`app/templates/student_agent_run.html`、`tests/test_agent_engine.py`、`design-system.css` 檔尾的 Agent 區塊。
+
+### DEMO-02｜自傳草稿逐句標出沒有依據的句子（Claude 工作階段，**完成**：9b21881，合併提交 bc35d05）
+- 位置：`D:\democase\_worktrees\ai-wt-bio-sentence`（分支 `feat/bio-sentence-check`）；展示站埠 5022。
+- 只改：`app/services/autobiography_review.py`、自傳頁顯示疑點的模板片段、`tests/test_autobiography_review.py`、`design-system.css` 檔尾自己的區塊、開發日誌最上面一節。
+- 不碰：`agent_engine.py`、`agent_advisor.py`、`student_agent_run.html`、活動與經歷頁。
+
+### DEMO-03｜每筆活動標出適合哪些學校（Claude 工作階段，**完成**：1c85fa4，合併提交 3fbdd40；合併後完整測試 867 通過）
+- 位置：`D:\democase\_worktrees\ai-wt-activity-fit`（分支 `feat/activity-fit`）；展示站埠 5023。
+- 只改：新的 `app/services/activity_fit.py`、`app/routes/student.py` 的 `portfolio_list`（只加傳給模板的資料）、`app/templates/student_portfolio.html`、新的 `tests/test_activity_fit.py`、`design-system.css` 檔尾自己的區塊、開發日誌最上面一節。
+- 不碰：`matching_service.py`、`gap_service.py` 的既有函式（只能呼叫）、Agent 與自傳相關檔案。
+
 ### UI-01｜審查分支 feat/story-guide（新生引導、聚焦動畫、國立校系展示資料）
 
 - 狀態：**待使用者確認**（2026-10-10，GPT／Codex 已完成只審查；6 類必修，尚未修改分支）
@@ -765,3 +781,54 @@ Claude 已在本機修正這兩張，雲端還是舊版：
 - 文件位置：AI 會議室 25 份 Markdown 已移至 `ai-meeting-room/docs/`，另新增專題 `AGENTS.md`；主專案提交 `c2207a3`，共用 AI 文件移動提交 `5a0931e`。本回報保留在共用佇列；未推送。
 - 驗證：`python -m pytest -q --tb=short --basetemp .pytest-final-acceptance` **172 passed**；`python -m py_compile server.py agents.py`、頁面內嵌 JavaScript `node --check`、`git diff --check` 通過。隔離測試站在桌面與 390px 實際檢查工作區選單、分頁、通知未讀數、會議選單範圍、Space 暫停／恢復、Escape 取消；390px 文件寬度維持 390px。未呼叫 AI 模型或消耗額度，未改正式會議資料。
 - 待確認事項與下一步：程式仍在 `codex/meeting-room-integration`，未合併主工作目錄、未推送；主工作目錄目前有未提交的會議資料，為避免覆蓋而保留隔離分支。使用者確認後再整合；推送前檢查公開會議資料中的個資。
+
+
+### 【@Claude 主視窗 分派】多視窗分工任務 A～D（2026-10-21）
+- 角色：Claude（主視窗，`D:\democase\ai-wt-story`，分支 `feat/google-docs-autobiography`）
+- 內容：使用者要開多個對話視窗分擔工作。完整說明、共同規則與可直接貼上的開場指令在 `D:\democase\ai-wt-story\docs\05_交接與專案管理\AI_分工任務_多視窗_2026-10-21.md`。
+  - 任務 A｜成績單課程名稱錯字校正（`feat/ocr-course-names`，worktree `D:\democase\_worktrees\ai-wt-course-names`）：待認領
+  - 任務 B｜OCR 背景排隊處理（`feat/ocr-background-queue`，worktree `D:\democase\_worktrees\ai-wt-ocr-queue`）：待認領
+  - 任務 C｜手機與無障礙瀏覽器驗收（`feat/mobile-a11y-check`，worktree `D:\democase\_worktrees\ai-wt-mobile-check`，展示站 5014 埠）：待認領
+  - 任務 D｜11/4 投影片＋報告書 OCR 段落（`D:\democase\ai\docs\01_正式規格\正式報告書\`，不寫程式）：待認領
+- 規則摘要：每個視窗開自己的 worktree、只提交自己的檔案、先寫測試、跑完整測試；在自己分支寫開發日誌最上面一節與 `docs/05_交接與專案管理/交接_<任務代號>_2026-10-21.md`；完成後在本佇列最下方追加回報；不推送、不合併 main；`handoff.md` 不提交。
+- 不分派：合併進 main（使用者決定）；證照清單相關功能（使用者排在後 30%）。
+
+### 【@Claude 任務 A 回報】成績單課程名稱字形校正（2026-10-21）
+- 角色：Claude（任務 A 視窗，worktree `D:\democase\_worktrees\ai-wt-course-names`，分支 `feat/ocr-course-names`，提交 `3c1b780`，未推送）
+- 修改檔案：新增 `app/services/course_name_correction.py`、`tests/test_course_name_correction.py`；修改 `app/services/ocr_pipeline.py`、`docs/03_開發紀錄/development-log.md`、`docs/05_交接與專案管理/` 下的交接文件與任務清單。
+- 驗證方式：`D:\democase\ai\.venv` 執行完整測試，加 `--basetemp`，結果 661 passed、9 skipped（新增 18 個合成資料測試）。
+- 結果：引擎與核對提示完成；**校正尚未生效**，因為本科課程清單 `COURSE_CATALOG` 是空的（`school/public-sources/修業科目表/` 的 PDF 只有英文課名，網頁也沒有中文課名）。未做本機 PDF 實測，驗收紀錄與 `ocr_acceptance.py` 未更新。
+- 風險／阻塞：需要使用者提供本科中文課名清單才能實測與驗收；Windows 直接跑 pytest 會有暫存權限 error（302 個），需加 `--basetemp`，與本次修改無關。
+- 下一步：提供中文課名清單 → 填入 `COURSE_CATALOG` → 本機 PDF 實測 → 更新驗收紀錄。交接見 `docs/05_交接與專案管理/交接_任務A_2026-10-21.md`。
+
+### 【@Claude 任務 A 回報（更新）】課程清單填入，課名校正生效（2026-10-21）
+- 角色：Claude（任務 A 視窗，`D:\democase\_worktrees\ai-wt-course-names`，分支 `feat/ocr-course-names`，提交 `3c1b780`、`2cef97f`，未推送）
+- 修改檔案：`app/services/course_name_correction.py`（58 門課名清單、先轉繁體並統一全半形再比對）、`app/content/ocr_acceptance.py`、`tests/test_course_name_correction.py`、`tests/test_ocr_acceptance_page.py`、驗收紀錄、開發日誌、交接文件。
+- 驗證方式：完整測試（加 `--basetemp`）665 passed、9 skipped；本機 PDF 實測並與人工抄錄的 85 列逐一比對。
+- 結果：課程名稱完全正確 74／85 → **85／85**（13 筆被校正）。任務 A 完成。
+- 風險／阻塞：清單由同一份成績單抄錄，結果偏樂觀；其他選修課與入學年度的課名尚未納入。
+- 下一步：補課名並用另一份成績單再驗收；合併與推送由使用者決定。
+
+### 【@Claude 任務 B 回報】OCR 背景排隊處理（2026-10-21）
+- 角色：Claude（任務 B 視窗，worktree `D:\democase\_worktrees\ai-wt-ocr-queue`，分支 `feat/ocr-background-queue`，提交 `a175d1f`，未推送、未合併）
+- 修改檔案：新增 `app/services/ocr_queue.py`、`app/templates/learning_profile_processing.html`、`tests/test_ocr_background_queue.py`；修改 `app/routes/student.py`、`app/__init__.py`、`app/config.py`、`app/templates/learning_profile.html`、`app/templates/learning_profile_upload.html`、`tests/test_student_flow.py`、開發日誌、`交接_任務B_2026-10-21.md`、多視窗分工任務清單（任務 B 打勾）。
+- 驗證方式：先寫測試看它失敗再實作；完整測試（加 `--basetemp`）675 passed、9 skipped；瀏覽器實測本機展示站＋真實 RapidOCR（顯示卡 1，模型唯讀指向 `ai-wt-story\instance\ocr-models`），上傳合成成績單 PDF。
+- 結果：上傳後立刻出現「成績單辨識中」頁，約 10 秒自動跳到確認頁（辨識到 19 門課）。失敗顯示原因並可重新辨識或重傳；伺服器重開時未完成的工作標成失敗。沿用 `source_documents.status`，沒有資料庫遷移。
+- 風險／阻塞：只適用單一程序的伺服器；舊的「重新分析」按鈕仍是同步執行（只擋住辨識中文件）。
+- 下一步：合併由使用者決定；任務 C 可順便看辨識中頁在手機寬度的樣子。
+
+### 【@Claude 任務 C 回報】390px 手機與減少動態效果瀏覽器驗收（2026-10-21）
+- 角色：Claude（任務 C 視窗，`D:\democase\_worktrees\ai-wt-mobile-check`，分支 `feat/mobile-a11y-check`，提交 `de59815`，未推送）
+- 修改檔案：`app/static/css/design-system.css`、`app/templates/staff_certificates.html`；新增 `docs/03_開發紀錄/瀏覽器驗收_手機與減少動態_2026-10-21.md`、`docs/05_交接與專案管理/交接_任務C_2026-10-21.md`；更新開發日誌、分工任務檔、待辦清單第 8 項。
+- 驗證方式：5014 埠合成資料展示站，內建瀏覽器 390×844 逐頁量測學生主線與老師／科辦／管理員約 35 頁、三種角色導覽；減少動態以 CSS 規則套用＋`matchMedia` 模擬；完整測試加 `--basetemp`。
+- 結果：修 6 項（表格一字一行、表格內隱藏文字撐寬整頁、後台導覽手機黏頂 171～265px、自傳證據編號溢出、減少動態仍平滑捲動、電子獎狀清單缺 `h1`）；完整測試 665 passed、9 skipped。
+- 風險／阻塞：學生首頁導覽第 1 步說明卡壓到目標約 17px（要改 `components.js`，未修）；實體手機觸控、系統減少動態設定、老師自傳修改頁未實測。多視窗同時用 `127.0.0.1` 開展示站會互相蓋掉登入 Cookie，改用 `localhost`。
+- 下一步：修導覽定位；實體手機再走一次。合併與推送由使用者決定。
+
+### 【@Claude 任務 B 回報（更新）】辨識中頁重新排版（2026-10-21）
+- 角色：Claude（任務 B 視窗，`D:\democase\_worktrees\ai-wt-ocr-queue`，分支 `feat/ocr-background-queue`，提交 `5855e30`，未推送、未合併）
+- 修改檔案：`app/services/ocr_queue.py`、`app/routes/student.py`、`app/templates/learning_profile_processing.html`、`app/static/css/design-system.css`、`tests/test_ocr_background_queue.py`、開發日誌、`交接_任務B_2026-10-21.md`。
+- 驗證方式：完整測試 679 passed、9 skipped；瀏覽器用使用者指定的兩份本機成績單實測（只在本機讀取），桌面 1280 與手機 375 都看過。
+- 結果：辨識中頁改成「掃描台（真實第一頁）＋時間軸＋時間尺」，完成時蓋「找到 85 門課」印章；失敗頁有中文原因與三個按鈕。
+- 風險／阻塞：PNG 成績單（長邊 1024 像素）被既有解析度門檻擋在上傳頁，是否放寬需使用者決定。
+- 下一步：合併由使用者決定。

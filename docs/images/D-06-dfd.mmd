@@ -11,18 +11,21 @@ flowchart TD
 
     Admin[系統管理者]:::admin --> P6[6.0 維護校系備審要求]:::system
     P6 --> D1[(D1 校系備審要求)]:::store
-    D1 --> P1[1.0 選擇目標校系]:::system
+    D1 --> P1[1.0 校系排行與選擇目標校系<br/>準備度建議值、篩選、已符合與缺少]:::system
     Student[學生]:::student --> P1
     P1 --> D2[(D2 學生目標校系)]:::store
     Student --> P2[2.0 上傳與確認學習資料]:::system
     P2 --> OCR[本機 OCR 辨識<br/>原始檔不送外部服務]:::system
-    OCR --> P2a[2.1 去識別化<br/>移除身分證字號、學號、姓名、證號]:::system
-    P2a <-. 只傳送必要欄位，回傳候選欄位 .-> AI[Gemini API（選用）<br/>不讀取雲端檔案]:::ai
     P2 --> D3[(D3 原始附件索引<br/>檔案 ID、類別、狀態)]:::store
     P2 -.-> Drive[(Google Drive 原始附件倉庫<br/>先用個人雲端硬碟測試（尚未實機驗收）)]:::pending
-    OCR --> D3b[(D3b 候選辨識結果<br/>學生確認前不生效)]:::store
+    OCR --> D3b[(D3b 候選辨識結果<br/>學生確認前不生效、不送 AI)]:::store
     D3b --> P2
     P2 --> D4[(D4 學生確認後的學習證據)]:::store
+    D4 --> P2a[2.1 去識別化<br/>只處理學生確認後的資料<br/>移除身分證字號、學號、姓名、證號]:::system
+    P2a -. 只傳送必要欄位 .-> AI[Gemini API（選用）<br/>升學 Agent、自傳建議<br/>不讀取雲端檔案]:::ai
+    Admin --> P13[13.0 維護排行篩選選項<br/>科系、學制、是否可報]:::system
+    P13 --> D14[(D14 排行篩選選項)]:::store
+    D14 --> P1
     D2 --> P3[3.0 缺件比對]:::system
     D4 --> P3
     D1 -.-> P3

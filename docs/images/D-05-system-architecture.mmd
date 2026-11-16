@@ -25,9 +25,9 @@ flowchart LR
     UI[瀏覽器前端<br/>HTML／CSS／少量原生 JavaScript]:::backend
     UI --> App[Flask 後端（總指揮）<br/>登入與權限、業務規則、服務調度、<br/>Evidence 組裝、送審快照、稽核]:::backend
     App --> DB[(MySQL 8.0 業務資料主來源<br/>帳號、學習資料、證據、自傳、送審快照、<br/>檔案索引與狀態、公告、資料來源、操作紀錄)]:::db
-    App --> OCR[本機 OCR<br/>圖片 → 候選文字與欄位<br/>不做最終判定]:::backend
-    OCR --> Dewash[去識別化<br/>移除身分證字號、學號、姓名、證號等]:::backend
-    Dewash -. 只傳送必要欄位 .-> Gemini[Google Gemini API（選用）<br/>整理欄位、自傳建議、推薦理由<br/>不讀取雲端檔案、不做資格判定]:::ai
+    App --> OCR[本機 OCR<br/>圖片 → 候選文字與欄位（規則整理）<br/>學生在核對頁確認前不送 AI]:::backend
+    OCR -. 學生確認後 .-> Dewash[去識別化<br/>移除身分證字號、學號、姓名、證號等]:::backend
+    Dewash -. 只傳送必要欄位 .-> Gemini[Google Gemini API（選用）<br/>升學 Agent、自傳建議<br/>只收學生確認過、去識別化的資料<br/>不讀取雲端檔案、不做資格判定]:::ai
     App -. 招生簡章擷取與分類（管理員登記來源） .-> Official
 
     App -. 原始附件（先用個人雲端硬碟測試，尚未實機驗收）.-> Drive[(Google Drive<br/>原始附件倉庫<br/>檔案 ID 與權限由後端控管)]:::pending
