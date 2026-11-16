@@ -395,7 +395,7 @@ def _pending_certificate(app):
         record = Portfolio(student_id=_user("s5").id, title="資訊週志工", category="service")
         db.session.add(record)
         db.session.flush()
-        db.session.add(AwardCertificate(student_id=_user("s5").id, portfolio_id=record.id, status="pending",
+        db.session.add(AwardCertificate(portfolio_id=record.id, status="pending",
                                         title="服務證明", body="合成內文", issuer="資管科"))
         db.session.commit()
 
