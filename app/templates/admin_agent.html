@@ -16,6 +16,7 @@
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
+  <p class="mb-1"><a class="button button--line button--small" href="{{ url_for('announcement.admin_list') }}">二技公告管理</a> <span class="small muted">核准招生日程後會自動擬好公告草稿，改字後發布給學生、老師、科辦。</span></p>
 
   {# 三個步驟一眼看懂 #}
   <ol class="agent-phases">
