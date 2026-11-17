@@ -1,5 +1,12 @@
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, guide_deck, next_card with context %}
+{# 資管科網站首頁會捲動的那條橫幅（來源 https://im.ukn.edu.tw/ 的輪播圖，2026-11-17 使用者指定）：
+   兩張接成一條、重複一次，CSS 往左捲半條就無縫接回。紙張區和拼圖舞台都用這一條。 #}
+{% macro banner_strip() %}
+<div class="banner-strip" aria-hidden="true"><div class="banner-strip__track">
+  {% for _ in range(2) %}<img src="{{ url_for('static', filename='img/im-banner-1.jpg') }}" alt="" width="976" height="261" decoding="async"><img src="{{ url_for('static', filename='img/im-banner-2.jpg') }}" alt="" width="976" height="265" decoding="async">{% endfor %}
+</div></div>
+{% endmacro %}
 {% set page_name = "student-dashboard" %}
 {% set add_links = {"grades": url_for("student.learning_profile_upload_page", type="transcript"), "credential": url_for("student.learning_profile_upload_page", type="credential")} %}
 {# 五個節點的位置（viewBox 0 0 1000 200），路線依序穿過 #}
@@ -45,7 +52,7 @@
 
     <div class="desk{% if not desk.count %} is-empty{% endif %}" data-desk role="group" aria-label="散落的紙張，共 {{ desk.count }} 筆資料"
          data-tour="這些紙是你五年留下的資料，拖拖看，或點一張打開。" data-tour-order="1">
-      <div class="desk__banner" aria-hidden="true"></div>
+      {{ banner_strip() }}
       <p class="desk__center">
         {% if desk.count %}<b class="mono">{{ desk.count }}</b> 筆資料<small>拖拖看，或點一張打開</small>
         {% else %}<b>還沒有資料</b><small>用下面的按鈕留下第一筆</small>{% endif %}
@@ -108,6 +115,7 @@
      上面六個按鈕做新的一片；回到首頁時新的片從上面落到桌上；按「請小助手拼好拼圖」所有片飛到中間拼成整張圖，再去自傳頁。 #}
   {% set table = home.table %}
   <section class="year-puzzle" aria-labelledby="puzzle-title" data-year-puzzle>
+    {{ banner_strip() }}
     <h2 id="puzzle-title" class="year-puzzle__title">五年拼圖桌</h2>
 
     {# 拼好後的整張圖：只定義一次，每一片用 <use> 取自己那一塊 #}

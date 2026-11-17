@@ -249,10 +249,22 @@ def test_resume_does_not_export_old_template_internship_dates(app):
     assert "實習期間：" in text
 
 
-def test_resume_school_course_credits_are_blank_until_checked(app):
+def test_resume_keeps_the_school_core_course_list_as_is(app):
+    """核心科目與學分是科目表規定的，學校格式原樣保留（2026-11-17 Claude 驗收時還原）。"""
     response = _login(app).post("/student/internship-resume", data={})
     document = Document(BytesIO(response.data))
-    assert "學校預列，實修學分請核對填寫" in _all_text(document)
-    for row in document.tables[0].rows[5:15]:
-        cells = resume._unique_cells(row)
-        assert all(not cells[index].text.strip() for index in (1, 3, 5))
+    template = Document(str(resume.TEMPLATE))
+    for got, want in zip(document.tables[0].rows[3:15], template.tables[0].rows[3:15]):
+        assert [c.text for c in resume._unique_cells(got)] == [c.text for c in resume._unique_cells(want)]
+    first_course = [c.text.strip() for c in resume._unique_cells(document.tables[0].rows[5])]
+    assert first_course[:2] == ["資訊科技", "2"]
+
+
+def test_desk_and_puzzle_stage_use_the_department_banner(app):
+    """紙張區與拼圖舞台的背景是資管科網站的捲動橫幅（兩張圖接成一條、重複一次才能無縫捲）。"""
+    from pathlib import Path
+    page = _login(app).get("/student/dashboard").get_data(as_text=True)
+    assert page.count('class="banner-strip"') == 2
+    assert page.count("img/im-banner-1.jpg") == 4 and page.count("img/im-banner-2.jpg") == 4
+    static = Path(app.static_folder) / "img"
+    assert (static / "im-banner-1.jpg").is_file() and (static / "im-banner-2.jpg").is_file()

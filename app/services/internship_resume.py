@@ -196,16 +196,7 @@ def build_docx(options, choices):
 
     # 實習生履歷表
     sheet = document.tables[0]
-    # 學校預列的科目不是這位學生的修課證明，學分留白待本人核對。
-    for row in sheet.rows:
-        cells = _unique_cells(row)
-        if cells and "已修習專業核心科目" in cells[0].text:
-            cells[0].text = "已修習專業核心科目（學校預列，實修學分請核對填寫）"
-    for row in sheet.rows[5:15]:
-        cells = _unique_cells(row)
-        for index in (1, 3, 5):
-            if index < len(cells):
-                cells[index].text = ""
+    # 「已修習專業核心科目」的科目與學分是科目表規定的（每位學生拿到的格式檔都一樣），照學校原樣保留，不清空、不改表頭。
     first = _unique_cells(sheet.rows[0])
     _append(first[0].paragraphs[0], options["student_no"])
     _append(first[1].paragraphs[0], options["name"])
