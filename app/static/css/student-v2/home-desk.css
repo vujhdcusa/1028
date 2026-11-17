@@ -90,6 +90,10 @@
 .route-map__heading { margin: 0 0 .5rem; font-family: var(--font-serif); font-size: clamp(1.4rem, 3vw, 2.1rem); line-height: 1.3; }
 .route-map__heading small { display: block; margin-top: .3rem; font-family: var(--font-sans); font-size: .9375rem; font-weight: 700; color: var(--soft, var(--muted)); }
 .journey-home .route-map { margin-top: 2.5rem; margin-bottom: 1rem; }
+/* 跳頁統一走全站導覽，五年路線只保留年級節點，不再重複四個功能捷徑。 */
+.journey-home .place-grid,
+.journey-home .route-map__svg .place { display: none; }
+
 .folder-panel__plan { margin: 0 0 1rem; padding: .6rem .9rem; border-left: 4px solid var(--year, var(--accent)); background: var(--accent-soft, rgb(47 102 114 / .11)); text-align: left; line-height: 1.7; }
 .folder-panel__plan b { display: block; font-size: .875rem; }
 .folder-panel__plan span { display: block; font-size: .9375rem; color: var(--soft, var(--muted)); }
@@ -144,4 +148,9 @@
   .desk__banner, .year-puzzle.is-stage::before { animation: none; }
   .js .dsheet, .js .sheet-doc[open], .year-puzzle.is-stage, .resume-lead__piece { animation: none; }
   .dsheet, .resume-pick, .desk.is-gathering .dsheet { transition: none; }
+}
+
+/* 中窄視窗的產出按鈕並排，避免和底部導覽形成多排相似按鈕。 */
+@media (min-width: 480px) and (max-width: 720px) {
+  .desk-actions .button { width: auto; flex: 1 1 0; }
 }
