@@ -100,6 +100,9 @@ s, r = login("/login", "113534902")
 rec("學生登入 113534902", r.ok and "/login" not in r.url, r.url)
 home_check = s.get(BASE + "/student/dashboard")
 rec("首頁散落紙張與五年路線", home_check.ok and "data-desk" in home_check.text and "route-map" in home_check.text)
+rec("小助手共用置中視窗控制", home_check.ok and all(marker in home_check.text for marker in (
+    'role="dialog" aria-modal="true"', 'data-assistant-overlay', 'data-assistant-reset',
+    'data-assistant-expand', 'js/assistant-window.js')))
 locked_resume = s.get(BASE + "/student/internship-resume")
 rec("專三實習履歷尚未開放", locked_resume.ok and "data-resume-form" not in locked_resume.text)
 resume_session, _ = login("/login", "113534903")
