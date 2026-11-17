@@ -1,3 +1,26 @@
+## 2026-11-18 雲端硬碟收尾：設定檢查、測試連線、舊檔搬移
+
+開發者：Claude。使用者說「雲端」還沒做完。這一輪補的是不需要使用者帳號就能做的部分；真的連 Google 雲端硬碟要等使用者照步驟設定。
+
+盤點（修改前）：已有 OAuth 連線、學生資料夾、上傳檔存雲端、自傳備份、刪除只標記、假客戶端測試；缺錯誤說明、設定檢查、測試連線、舊檔搬移、設定步驟文件。
+
+修改：
+- `app/services/storage_service.py`：Google 錯誤分類（金鑰錯、重新導向不一致、沒啟用 API、權限不足、空間滿、呼叫太頻繁、找不到檔案），每種附中文說明，不記錄或顯示 Google 回應內文；`check_settings()` 逐項檢查 `.env` 格式，不顯示金鑰內容；`test_connection()` 只讀（授權、帳號與空間、系統資料夾），不上傳也不刪；存雲端失敗時記下最近一次原因給管理員看。
+- `app/services/storage_migration.py`（新）：舊檔搬進學生資料夾。預覽與試跑只讀、不連 Google；執行要輸入「確定搬移」，一次一個檔案，本機原檔保留並寫 `.migrated.json`，已標記刪除的不搬。
+- `app/routes/storage.py`、`app/routes/admin.py`、`app/templates/admin_storage.html`、`admin_storage_migration.html`（新）、`admin_google_workspace.html`：管理員頁顯示檢查結果、測試連線、搬移入口；Google 登入設定頁加雲端狀態卡。
+- 文件：新增 `docs/05_交接與專案管理/雲端硬碟設定步驟_2026-11-18.md`（使用者照做版）；舊設定步驟文件補上反方向未做的說明；`.env.example` 加一行指向新步驟。
+- 測試：`tests/test_cloud_drive_finish.py` 新增 41 項（假客戶端，不連網路）。
+
+驗證：
+- 雲端相關測試（`test_cloud_drive_finish.py`、`test_storage_service.py`、`test_cloud_storage_routes.py`）75 項通過。
+- 完整測試 1814 通過、2 略過、1 失敗：`tests/test_school_directory.py::test_map_fits_canvas_and_region_zoom_has_reset_and_school_list` 在基底 `369acef` 也失敗（與本次修改無關，未處理）。
+- 固定驗收（5099）100 項通過、0 失敗。
+- 內建瀏覽器（5185，合成管理者）：檔案存放設定、測試連線、搬移預覽、Google 登入設定頁的雲端狀態卡都正常顯示；`.env` 未設定時正確列出四項要處理。
+
+尚未做：真的連 Google 雲端硬碟（使用者尚未設定 OAuth）、實寄、雲端搬回本機。搬移工具只在預覽與試跑上驗證過，未對真實雲端執行。
+
+下一步：使用者依 `雲端硬碟設定步驟_2026-11-18.md` 設定 `.env` 並連線後，請 Claude 用合成學生實測上傳、自傳備份、打包與刪除標記。
+
 # 開發日誌
 
 ## 2026-11-18 地圖旁加「國立／私立」切換

@@ -390,7 +390,18 @@ def google_workspace_page():
     return render_template("admin_google_workspace.html", user=get_current_user(), settings=google_workspace.settings(),
                            oauth=oauth, ready=school_google_login.configured(config), linked=linked,
                            auto_created=auto_created, student_domain=school_google_login.DOMAIN,
-                           error=error), (400 if error else 200)
+                           drive=_drive_status(), error=error), (400 if error else 200)
+
+
+def _drive_status():
+    """Google 登入設定頁也顯示雲端硬碟存放狀態，詳細設定與測試連線在「檔案存放設定」。"""
+    from app.services import storage_service
+    checks = storage_service.check_settings(current_app.config)
+    last = storage_service.last_check(current_app)
+    return {"active": storage_service.active_backend_name(),
+            "connected": storage_service.token_holder(current_app).connected,
+            "problems": sum(1 for item in checks if not item["ok"]),
+            "last_ok": None if last is None else last["ok"]}
 
 
 @admin_bp.route("/admin/project-types", methods=["GET", "POST"])
