@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/ocr.css') }}">
     {% if staff_v2 %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/staff.css') }}">{% endif %}
     {% endif %}
+    {% if page_name|default('') in ('student-dashboard', 'student-internship-resume') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/home-desk.css') }}">{% endif %}
     {% if bg_squares %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bg-squares.css') }}">{% endif %}
   </head>
   <body data-page="{{ page_name|default('workspace') }}"{% if page_name|default('workspace') not in ('student-dashboard', 'public-home') %} data-theme="campus"{% endif %}>

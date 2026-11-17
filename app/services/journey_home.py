@@ -8,6 +8,7 @@
 """
 
 import hashlib
+import math
 import zlib
 from datetime import datetime, timezone
 
@@ -18,6 +19,7 @@ from app.models import AuditLog, Portfolio, SourceDocument
 from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, GRADE_LABELS, build_journey
 
 RETURN_DAYS = 60
+RESUME_FROM_GRADE = 4  # 專四上學期起，首頁多一個「產生學校格式的實習履歷」按鈕
 PIECE_LABELS = {"grades": "成績", "credential": "證照", "activity": "活動", "competition": "競賽", "service": "服務", "leadership": "幹部"}
 
 # 五年桌板：一筆資料＝一片拼圖，散在桌子四邊；拼起來是同一張圖（學期照片或預設風景）。
@@ -122,6 +124,7 @@ def table_pieces(journey):
                         "label": PIECE_LABELS[key],
                         "grade_label": GRADE_LABELS[year["grade"]],
                         "title": f"{GRADE_LABELS[year['grade']]}成績 {len(courses)} 門課",
+                        "detail": "、".join(course["title"] for course in courses[:8]) + ("……" if len(courses) > 8 else ""),
                     })
                 continue
             for item in year["categories"][key]:
@@ -138,6 +141,7 @@ def table_pieces(journey):
                     "label": PIECE_LABELS[key],
                     "grade_label": GRADE_LABELS[year["grade"]],
                     "title": title,
+                    "detail": item.get("detail") or "",
                 })
 
     rows = _rows_for(len(items))
@@ -166,6 +170,44 @@ def table_pieces(journey):
             })
             index += 1
     return {"pieces": items, "count": len(items), "scene_w": scene_w or 300, "scene_h": scene_h or 200}
+
+
+# 首頁第一屏「散落的紙張」：一筆資料一張紙，最多 SHEET_LIMIT 張（新的年級優先），其餘在五年資料夾。
+SHEET_LIMIT = 24
+SHEET_PHONE = 16  # 手機只鋪這麼多張（4 欄 × 4 列）
+
+
+def _sheet_link(key):
+    if key in ("grades", "credential"):
+        return url_for("student.learning_profile")
+    return url_for("student.portfolio_list")
+
+
+def desk_sheets(pieces):
+    """把拼圖桌的同一批資料變成散落的紙：位置、角度依資料 id 雜湊（重新整理不會亂跳）。
+
+    電腦版繞著中間散開（中間留給「幾筆資料」那行字）；手機排成 4 欄，每張再偏一點。
+    """
+    chosen = list(reversed(pieces))[:SHEET_LIMIT]
+    rows = max(-(-min(len(chosen), SHEET_PHONE) // 4), 1)
+    sheets = []
+    for index, piece in enumerate(chosen):
+        angle, far, jitter, turn = _hash("sheet-" + piece["id"])
+        radians = angle * 2 * math.pi
+        reach = 20 + far * 24
+        x = min(max(50 + math.cos(radians) * reach * 1.75, 6), 94)
+        y = min(max(50 + math.sin(radians) * reach * 0.95, 14), 86)
+        col, row = index % 4, index // 4
+        sheets.append({
+            "id": piece["id"], "key": piece["key"], "label": piece["label"],
+            "grade_label": piece["grade_label"], "title": piece["title"], "detail": piece.get("detail", ""),
+            "href": _sheet_link(piece["key"]),
+            "x": round(x, 2), "y": round(y, 2),
+            "mx": round(14 + col * 24 + (jitter - 0.5) * 8, 2),
+            "my": round((row + 0.5) / rows * 76 + 12 + (far - 0.5) * 6, 2),
+            "turn": round(-22 + 44 * turn, 1),
+        })
+    return {"sheets": sheets, "count": len(pieces), "more": max(len(pieces) - len(chosen), 0)}
 
 
 def _add_link(category):
@@ -202,12 +244,15 @@ def journey_home(user, journey=None, now=None):
     journey = journey or build_journey(user)
     grade = journey["current_grade"] or 1
     words = {stop["grade"]: stop["title"].split("・")[-1] for stop in FIVE_YEAR_PLAN}
+    plans = {stop["grade"]: stop for stop in FIVE_YEAR_PLAN}
 
     stops = [{
         "grade": year["grade"],
         "label": GRADE_LABELS[year["grade"]],
         "word": words.get(year["grade"], ""),
         "count": year["count"],
+        "summary": plans.get(year["grade"], {}).get("summary", ""),
+        "keep": plans.get(year["grade"], {}).get("keep", []),
         "state": "past" if year["grade"] < grade else ("now" if year["grade"] == grade else "future"),
     } for year in journey["years"]]
 
@@ -221,12 +266,15 @@ def journey_home(user, journey=None, now=None):
         "pending": pending,
         "latest": latest.title if latest else None,
     }
+    table = table_pieces(journey)
     return {
         "summary": summary,
         "grade": grade,
         "grade_label": GRADE_LABELS[grade],
         "stops": stops,
-        "table": table_pieces(journey),
+        "table": table,
+        "desk": desk_sheets(table["pieces"]),
+        "resume_open": grade >= RESUME_FROM_GRADE,
         "sample_piece": SAMPLE_PIECE,
         "makers": [{"key": key, "label": PIECE_LABELS[key], "href": _add_link(key)} for key in CATEGORY_KEYS],
         "away_days": away_days(user, now),

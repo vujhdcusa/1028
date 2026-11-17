@@ -98,6 +98,16 @@ def docx_text(content):
 # ---------- 學生 113534902（有目標校系 208003） ----------
 s, r = login("/login", "113534902")
 rec("學生登入 113534902", r.ok and "/login" not in r.url, r.url)
+home_check = s.get(BASE + "/student/dashboard")
+rec("首頁散落紙張與五年路線", home_check.ok and "data-desk" in home_check.text and "route-map" in home_check.text)
+locked_resume = s.get(BASE + "/student/internship-resume")
+rec("專三實習履歷尚未開放", locked_resume.ok and "data-resume-form" not in locked_resume.text)
+resume_session, _ = login("/login", "113534903")
+resume_page = resume_session.get(BASE + "/student/internship-resume")
+rec("專五可整理實習履歷", resume_page.ok and "data-resume-form" in resume_page.text)
+resume_download = resume_session.post(BASE + "/student/internship-resume", data={"csrf_token": csrf(resume_page.text)})
+rec("實習履歷可下載學校格式", resume_download.ok and "wordprocessingml" in resume_download.headers.get("Content-Type", ""))
+
 
 r = s.get(BASE + "/student/targets")
 ids = sorted(set(re.findall(r"/student/targets/(\d+)\"", r.text)))

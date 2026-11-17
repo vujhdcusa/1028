@@ -1,0 +1,147 @@
+/* 學生首頁第一屏「散落的紙張」、拼圖舞台、底部五年路線、實習履歷頁（2026-11-17）
+   來源：設計示範 _design-demo/student-v2/index.html 的 .sheets／.sheet／.doc，搬進正式系統並改用系統真實資料。
+   只有學生首頁與實習履歷頁會載入（base.html 依 page_name 判斷）。 */
+
+.journey-home {
+  --cat-grades: var(--year-1); --cat-credential: var(--year-2); --cat-activity: var(--year-3);
+  --cat-competition: var(--year-4); --cat-service: var(--year-5); --cat-leadership: var(--accent);
+  --paper: #f8f4ee; --paper-line: #d6ccbe; --paper-ink: #2b2622;
+}
+
+/* ---------- 桌面：橫幅背景＋散落的紙 ---------- */
+.today { max-width: 72rem; }
+.desk { position: relative; isolation: isolate; height: clamp(22rem, 52vh, 30rem); margin: 0 0 .9rem; overflow: hidden;
+  border: 1px solid var(--line, #d6ccbe); border-radius: 14px; background: transparent; text-align: center; }
+/* 保留全頁原有方塊動畫；紙張桌不再使用不透明背景遮住它。 */
+.desk__banner { display: none; }
+
+.desk__center { position: absolute; left: 50%; top: 50%; z-index: 0; transform: translate(-50%, -50%); margin: 0;
+  display: grid; gap: .15rem; pointer-events: none; color: var(--ink); font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+.desk__center b { font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1; color: var(--accent); }
+.desk__center small { font-weight: 700; font-size: .875rem; color: var(--soft, var(--muted)); }
+.desk.is-empty .desk__center b { font-size: 1.5rem; }
+
+.dsheet { position: absolute; left: var(--x); top: var(--y); z-index: 1; width: clamp(3.4rem, 6.4vw, 5.6rem); aspect-ratio: 1 / 1.25;
+  padding: 0; background: var(--paper); border: 1px solid var(--paper-line); border-radius: 6px; cursor: grab;
+  box-shadow: 0 1px 0 rgb(43 38 34 / .05), 0 14px 24px -16px rgb(40 30 20 / .55);
+  transform: translate(-50%, -50%) rotate(calc(var(--r) + var(--tilt, 0deg)));
+  transition: transform .25s, box-shadow .25s, border-color .2s; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* 紙上的橫線，和左上角一條類別色 */
+.dsheet::before { content: ""; position: absolute; inset: 22% 14% 26%; background: repeating-linear-gradient(transparent 0 8px, rgb(43 38 34 / .14) 8px 9px); }
+.dsheet::after { content: ""; position: absolute; left: 14%; top: 10%; width: 38%; height: 5px; border-radius: 2px; background: var(--cat, var(--accent)); }
+.dsheet__tag { position: absolute; left: 50%; bottom: -2.1em; transform: translateX(-50%); max-width: 14em; overflow: hidden; text-overflow: ellipsis;
+  padding: 3px 9px; border-radius: 6px; background: var(--paper); color: var(--paper-ink); border: 1px solid var(--paper-line);
+  font-size: .8125rem; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.dsheet:hover, .dsheet:focus-visible, .dsheet.is-dragging { z-index: 40; border-color: var(--accent); outline: none; }
+.dsheet:hover .dsheet__tag, .dsheet:focus-visible .dsheet__tag, .dsheet.is-dragging .dsheet__tag { opacity: 1; }
+.dsheet:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+.dsheet:hover:not(.is-dragging) { transform: translate(-50%, -56%) rotate(var(--r)) scale(1.06); }
+.dsheet.is-held { transition: transform .2s cubic-bezier(.3, 1.6, .4, 1); }
+.dsheet.is-dragging { cursor: grabbing; transition: none; transform: translate(-50%, -50%) rotate(calc(var(--r) + var(--tilt, 0deg))) scale(1.12);
+  box-shadow: 0 30px 40px -20px rgb(40 30 20 / .6); }
+/* 進場：從上面落下（只播一次） */
+.js .dsheet { animation: dsheet-drop .8s cubic-bezier(.2, .8, .25, 1) both; animation-delay: var(--d, 0s); }
+.js .dsheet.is-landed { animation: none; }
+@keyframes dsheet-drop { from { opacity: 0; transform: translate(-50%, -130%) rotate(calc(var(--r) * -2)) scale(1.15); } }
+/* 按下「變成拼圖」：紙往中間收、縮小消失 */
+.desk.is-gathering .dsheet { left: 50%; top: 50%; opacity: 0; transition: left .55s cubic-bezier(.5, 0, .3, 1), top .55s cubic-bezier(.5, 0, .3, 1), opacity .35s .3s, transform .55s;
+  transform: translate(-50%, -50%) rotate(0deg) scale(.35); pointer-events: none; }
+
+.desk__reset { position: absolute; right: .75rem; top: .75rem; z-index: 50; padding: .3rem .8rem; border: 1px solid var(--line, #d6ccbe); border-radius: 6px;
+  background: var(--card, #f8f4ee); color: var(--ink); font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; }
+.desk__reset[hidden] { display: none; }
+.desk__more { margin: 0 0 .75rem; }
+.desk-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; margin: 0 0 1.1rem; }
+.desk-actions p { margin: 0; }
+.today .maker-row { margin-bottom: 1.25rem; }
+
+/* 「今天先完成哪一步」縮成一條：只留最重要的一步，其餘的卡片收起來 */
+.today .guide { display: block; margin-bottom: .75rem; }
+.today .guide-card { min-height: 0; padding: .6rem 1rem; flex-direction: row; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; box-shadow: none; border-width: 1px; }
+.today .guide-card:first-child .guide-card__text, .today .guide-card .guide-card__text { flex: 1 1 14rem; font-size: 1rem; }
+.today .guide-card:not(:first-child) { display: none; }
+.today__title { margin-bottom: .5rem; }
+
+/* ---------- 打開一張紙 ---------- */
+.sheet-doc { width: min(30rem, calc(100vw - 2rem)); padding: 0; border: 1px solid var(--paper-line); border-radius: 10px; background: var(--paper); color: var(--paper-ink);
+  box-shadow: 0 30px 60px -20px rgb(0 0 0 / .5); }
+.sheet-doc::backdrop { background: rgb(20 16 12 / .5); }
+.sheet-doc article { position: relative; padding: 1.5rem 1.5rem 1.25rem; text-align: left;
+  background: repeating-linear-gradient(transparent 0 1.9rem, rgb(43 38 34 / .08) 1.9rem calc(1.9rem + 1px)); }
+.sheet-doc__close { position: absolute; right: .5rem; top: .4rem; width: 2.25rem; height: 2.25rem; border: 0; background: none; color: inherit; font-size: 1.4rem; cursor: pointer; }
+.sheet-doc__meta { margin: 0 0 .3rem; font-size: .875rem; font-weight: 700; color: #574e45; }
+.sheet-doc h3 { margin: 0 0 .6rem; font-size: 1.3rem; line-height: 1.4; overflow-wrap: anywhere; }
+.sheet-doc__detail { margin: 0 0 1rem; line-height: 1.9; white-space: pre-line; overflow-wrap: anywhere; }
+.sheet-doc__detail:empty { display: none; }
+.js .sheet-doc[open] { animation: sheet-open .25s ease-out; }
+@keyframes sheet-open { from { opacity: 0; transform: translateY(12px) rotate(-1.5deg) scale(.96); } }
+
+/* ---------- 拼圖舞台：平常收起來，按按鈕才整頁攤開 ---------- */
+.year-puzzle.is-stowed { display: none; }
+.year-puzzle.is-stage { position: fixed; inset: 0; z-index: 900; display: grid; align-content: center; margin: 0; padding: 1rem;
+  background: var(--bg, #e7e0d5); overflow: hidden; animation: stage-in .3s ease-out; }
+.year-puzzle.is-stage::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(120deg, transparent 15%, var(--accent-soft) 50%, transparent 85%);
+  background-repeat: repeat-x; background-size: auto 100%; opacity: .35; animation: desk-banner 90s linear infinite; }
+.year-puzzle.is-stage > :not(.ptable):not(.table-defs):not(.year-puzzle__title) { display: none; }
+.year-puzzle.is-stage .ptable { width: min(100%, 64rem, calc((100vh - 8rem) * 16 / 9)); }
+@keyframes stage-in { from { opacity: 0; } }
+
+/* ---------- 底部五年路線 ---------- */
+.route-map__heading { margin: 0 0 .5rem; font-family: var(--font-serif); font-size: clamp(1.4rem, 3vw, 2.1rem); line-height: 1.3; }
+.route-map__heading small { display: block; margin-top: .3rem; font-family: var(--font-sans); font-size: .9375rem; font-weight: 700; color: var(--soft, var(--muted)); }
+.journey-home .route-map { margin-top: 2.5rem; margin-bottom: 1rem; }
+.folder-panel__plan { margin: 0 0 1rem; padding: .6rem .9rem; border-left: 4px solid var(--year, var(--accent)); background: var(--accent-soft, rgb(47 102 114 / .11)); text-align: left; line-height: 1.7; }
+.folder-panel__plan b { display: block; font-size: .875rem; }
+.folder-panel__plan span { display: block; font-size: .9375rem; color: var(--soft, var(--muted)); }
+
+/* ---------- 實習履歷頁 ---------- */
+.resume-page { max-width: 54rem; }
+.resume-lead { display: flex; gap: 1.25rem; align-items: flex-start; margin-bottom: 1.25rem; }
+.resume-lead h2 { margin: 0 0 .4rem; font-size: 1.4rem; line-height: 1.4; }
+.resume-lead p { margin: 0 0 .4rem; }
+.resume-lead__piece { flex: 0 0 5rem; width: 5rem; fill: var(--accent); stroke: var(--ink); stroke-width: 3; animation: piece-click .6s cubic-bezier(.3, 1.6, .4, 1) both; }
+@keyframes piece-click { from { transform: rotate(-40deg) scale(.4); opacity: 0; } }
+.resume-block { margin-bottom: 1.25rem; }
+.resume-block > h2 { margin: 0 0 .6rem; font-size: 1.15rem; }
+.resume-basic { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0; }
+.resume-basic dt { font-size: .8125rem; font-weight: 700; color: var(--soft, var(--muted)); }
+.resume-basic dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.resume-picks { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .4rem; }
+.resume-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding: .5rem .75rem;
+  border: 1px solid var(--line, #d6ccbe); border-left: 4px solid var(--accent); border-radius: 6px; background: var(--card, #f8f4ee);
+  transition: opacity .2s, border-color .2s, transform .2s; }
+.resume-pick__main { display: flex; align-items: center; gap: .6rem; flex: 1 1 14rem; min-width: 0; cursor: pointer; font-weight: 700; }
+.resume-pick__main input { flex: 0 0 auto; width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+.resume-pick__main span { min-width: 0; overflow-wrap: anywhere; }
+.resume-pick__main small { display: block; font-weight: 400; font-size: .8125rem; color: var(--soft, var(--muted)); }
+.resume-pick__col select { max-width: 100%; }
+.resume-pick.is-out { opacity: .55; border-left-color: var(--line, #d6ccbe); transform: translateX(6px); }
+.resume-pick.is-out .resume-pick__main span { text-decoration: line-through; }
+.resume-section { margin-top: 1.1rem; }
+.resume-section__title { display: block; margin-bottom: .3rem; font-weight: 700; }
+.resume-section textarea { width: 100%; box-sizing: border-box; padding: .6rem .75rem; border: 1px solid var(--line, #d6ccbe); border-radius: 6px;
+  background: var(--card, #f8f4ee); color: var(--ink); font: inherit; line-height: 1.7; resize: vertical; }
+.resume-section__preview { margin-top: .4rem; font-size: .875rem; color: var(--soft, var(--muted)); white-space: pre-line; }
+.resume-section__preview:empty { display: none; }
+.resume-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: 2rem; }
+.resume-actions p { flex: 1 1 100%; margin: 0; }
+
+/* ---------- 手機 ---------- */
+@media (max-width: 720px) {
+  .desk { height: 26rem; }
+  .dsheet { left: var(--mx); top: var(--my); width: 3.1rem; }
+  .dsheet:nth-of-type(n+17) { display: none; }  /* 手機只鋪 16 張 */
+  .desk__center { top: auto; bottom: .6rem; transform: translateX(-50%); font-size: .9375rem; }
+  .desk__center b { font-size: 1.6rem; display: inline; }
+  .desk__center { display: block; }
+  .desk__center small { display: block; }
+  .desk-actions .button { width: 100%; text-align: center; }
+  .resume-lead__piece { flex-basis: 3.2rem; width: 3.2rem; }
+}
+
+/* ---------- 減少動態效果：全部停住 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .desk__banner, .year-puzzle.is-stage::before { animation: none; }
+  .js .dsheet, .js .sheet-doc[open], .year-puzzle.is-stage, .resume-lead__piece { animation: none; }
+  .dsheet, .resume-pick, .desk.is-gathering .dsheet { transition: none; }
+}

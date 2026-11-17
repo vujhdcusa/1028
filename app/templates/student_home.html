@@ -29,11 +29,61 @@
 {% endif %}
 
 <div class="page journey-home{% if show_return %} is-waiting{% endif %}" data-journey-home>
-  {# 第一屏（2026-11-08 改版）：打招呼＋「今天先完成哪一步」放最上面，一打開就看得到最重要的一步和按鈕；
-     五年路線圖保留，接在下面（Canva 第 11 頁：最多三件事＋一行概況） #}
-  <section class="today" aria-labelledby="today-title" data-tour="不知道做什麼？從這裡開始，最上面那張最重要。" data-tour-order="1">
+  {# 第一屏（2026-11-17 改版）：散落的紙張。一筆已確認的資料一張紙，可以拖、可以點開；
+     「今天先完成哪一步」縮成紙張下面的一條。來源：設計示範 _design-demo/student-v2/index.html（當時沒搬進正式系統）。 #}
+  {% set maker_icons = {
+    "grades": "M5 2.5h7l3 3v12H5z M8 9h5 M8 12h5 M8 15h3",
+    "credential": "M10 2.5a5 5 0 1 1 0 10a5 5 0 1 1 0-10z M7 11.5l-1.5 6l4.5-2l4.5 2l-1.5-6",
+    "activity": "M5 18V2.5 M5 3.5h10l-2.5 3.5l2.5 3.5H5",
+    "competition": "M6 3h8v4a4 4 0 0 1-8 0z M6 5H3.5a2.5 2.5 0 0 0 2.5 3 M14 5h2.5a2.5 2.5 0 0 1-2.5 3 M10 11v4 M6.5 17.5h7",
+    "service": "M10 17s-6-3.6-6-8a3.2 3.2 0 0 1 6-1.6a3.2 3.2 0 0 1 6 1.6c0 4.4-6 8-6 8z",
+    "leadership": "M10 3a3 3 0 1 1 0 6a3 3 0 1 1 0-6z M4 17.5c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5",
+  } %}
+  {% set desk = home.desk %}
+  <section class="today" aria-labelledby="today-title">
     <h1 id="route-title" class="route-map__title" tabindex="-1">{% if user.display_name %}<span class="route-map__name">{{ user.display_name }}</span>・{% endif %}{{ home.grade_label }}，你在這裡。</h1>
-    <h2 id="today-title" class="today__title">今天先完成哪一步</h2>
+
+    <div class="desk{% if not desk.count %} is-empty{% endif %}" data-desk role="group" aria-label="散落的紙張，共 {{ desk.count }} 筆資料"
+         data-tour="這些紙是你五年留下的資料，拖拖看，或點一張打開。" data-tour-order="1">
+      <div class="desk__banner" aria-hidden="true"></div>
+      <p class="desk__center">
+        {% if desk.count %}<b class="mono">{{ desk.count }}</b> 筆資料<small>拖拖看，或點一張打開</small>
+        {% else %}<b>還沒有資料</b><small>用下面的按鈕留下第一筆</small>{% endif %}
+      </p>
+      {% for sheet in desk.sheets %}
+      <button type="button" class="dsheet" data-sheet="{{ sheet.id }}" data-kind="{{ sheet.label }}・{{ sheet.grade_label }}"
+              data-title="{{ sheet.title }}" data-detail="{{ sheet.detail }}" data-href="{{ sheet.href }}"
+              style="--x: {{ sheet.x }}%; --y: {{ sheet.y }}%; --mx: {{ sheet.mx }}%; --my: {{ sheet.my }}%; --r: {{ sheet.turn }}deg; --d: {{ (loop.index0 * 0.05) | round(2) }}s; --cat: var(--cat-{{ sheet.key }});"
+              aria-label="{{ sheet.label }}，{{ sheet.grade_label }}：{{ sheet.title }}，按下打開">
+        <span class="dsheet__tag">{{ sheet.title }}</span>
+      </button>
+      {% endfor %}
+      <button type="button" class="desk__reset" data-desk-reset hidden>整理回原位</button>
+    </div>
+    {% if desk.more %}<p class="small muted desk__more">桌上放最新的 {{ desk.sheets|length }} 張，另外 {{ desk.more }} 筆在下面的五年資料夾。</p>{% endif %}
+
+    {# 兩個會把紙變成拼圖的按鈕：沒有 JS 或減少動態效果時就是一般連結 #}
+    <div class="desk-actions">
+      {% if home.resume_open %}
+      <a class="button" href="{{ url_for('student.internship_resume') }}" data-stage-go>產生學校格式的實習履歷</a>
+      {% else %}
+      <p class="small muted" data-resume-later>專四上學期這裡會多一個按鈕：產生學校格式的實習履歷。</p>
+      {% endif %}
+      {% if not autobiography_note and desk.count %}
+      <a class="button button--line" href="{{ url_for('student.autobiography') }}" data-stage-go>拼好拼圖、生成自傳</a>
+      {% endif %}
+    </div>
+
+    <nav class="maker-row" aria-label="做一片新的拼圖" data-tour="每留下一筆資料，桌上就多一張紙。" data-tour-order="2">
+      {% for maker in home.makers %}
+      <a class="button button--line button--small maker" href="{{ maker.href }}" data-make-piece="{{ maker.key }}" style="--cat: var(--cat-{{ maker.key }});">
+        <svg class="maker__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ maker_icons[maker.key] }}"/></svg>
+        <span>＋{{ maker.label }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+
+    <h2 id="today-title" class="today__title" data-tour="不知道做什麼？看這一條，照著做就好。" data-tour-order="3">今天先完成哪一步</h2>
     {% if guide %}{{ guide_deck(guide) }}{% else %}{{ next_card() }}{% endif %}
     <p class="today__stats">
       <span>五年累積 <b>{{ home.summary.percent }}%</b> <small>只是累積比例，不是錄取機率</small></span>
@@ -42,8 +92,147 @@
     </p>
   </section>
 
-  {# 五年路線：畫到「你在這裡」 #}
-  <section class="route-map" aria-label="我的五年路線，目前在{{ home.grade_label }}" data-tour="這條路是你的五年，小人物站在今年。" data-tour-order="2">
+  {# 點一張紙打開看內容 #}
+  <dialog class="sheet-doc" data-sheet-doc aria-labelledby="sheet-doc-title">
+    <article>
+      <button type="button" class="sheet-doc__close" data-sheet-close aria-label="關閉">×</button>
+      <p class="sheet-doc__meta" data-sheet-meta></p>
+      <h3 id="sheet-doc-title" data-sheet-title></h3>
+      <p class="sheet-doc__detail" data-sheet-detail></p>
+      <a class="button button--small" href="#" data-sheet-link>到這筆資料 →</a>
+    </article>
+  </dialog>
+
+  {# 2026-11-17：拼圖桌平常收起來（home-desk.js 加 is-stowed），按上面兩個按鈕才整頁攤開、拼起來；沒有 JS 時照常顯示。
+     五年桌板（試用版）：一筆資料＝一片拼圖，散在桌子四邊；六片以上的每一片都是同一張圖（學期照片或預設風景）的一部分。
+     上面六個按鈕做新的一片；回到首頁時新的片從上面落到桌上；按「請小助手拼好拼圖」所有片飛到中間拼成整張圖，再去自傳頁。 #}
+  {% set table = home.table %}
+  <section class="year-puzzle" aria-labelledby="puzzle-title" data-year-puzzle>
+    <h2 id="puzzle-title" class="year-puzzle__title">五年拼圖桌</h2>
+
+    {# 拼好後的整張圖：只定義一次，每一片用 <use> 取自己那一塊 #}
+    <svg class="table-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="ts-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f90a3"/><stop offset=".55" stop-color="#bfc0bc"/><stop offset="1" stop-color="#ddd2bf"/></linearGradient>
+        <radialGradient id="ts-sun" cx=".7" cy=".42" r=".45"><stop offset="0" stop-color="#f3e2c4" stop-opacity=".95"/><stop offset="1" stop-color="#f1e6d2" stop-opacity="0"/></radialGradient>
+        <linearGradient id="ts-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8a99"/><stop offset="1" stop-color="#a2a9ae"/></linearGradient>
+        <linearGradient id="ts-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55626e"/><stop offset="1" stop-color="#6e7a7c"/></linearGradient>
+        <linearGradient id="ts-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f5c55"/><stop offset="1" stop-color="#353e3b"/></linearGradient>
+        <linearGradient id="ts-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa6ad"/><stop offset="1" stop-color="#56636c"/></linearGradient>
+        <radialGradient id="ts-vignette" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
+        <filter id="ts-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>
+          <feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .16 0"/>
+        </filter>
+        <clipPath id="ts-whole"><rect x="0" y="0" width="{{ table.scene_w }}" height="{{ table.scene_h }}"/></clipPath>
+        <g id="year-scene">
+          {% if photo_url %}
+          {# 學生自己上傳的這學期照片：拼好就是這張 #}
+          <rect x="-40" y="-40" width="{{ table.scene_w + 80 }}" height="{{ table.scene_h + 80 }}" fill="#6f7479"/>
+          <image href="{{ photo_url }}" x="-30" y="-30" width="{{ table.scene_w + 60 }}" height="{{ table.scene_h + 60 }}" preserveAspectRatio="xMidYMid slice"/>
+          {% else %}
+          {# 預設的圖：低飽和的湖邊校園風景，加細噪點，像一張照片 #}
+          <svg x="-30" y="-30" width="{{ table.scene_w + 60 }}" height="{{ table.scene_h + 60 }}" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" overflow="hidden">
+            <rect width="1600" height="1000" fill="url(#ts-sky)"/>
+            <rect width="1600" height="1000" fill="url(#ts-sun)"/>
+            <path d="M0 520 L140 430 L260 470 L420 360 L560 450 L700 390 L860 470 L1010 380 L1160 455 L1320 400 L1460 460 L1600 420 V700 H0Z" fill="url(#ts-far)" opacity=".85"/>
+            <path d="M0 600 C160 520 300 560 420 520 S700 470 820 540 S1100 500 1240 545 S1480 520 1600 560 V720 H0Z" fill="url(#ts-mid)"/>
+            {# 湖邊的校舍 #}
+            <g fill="#5d676c">
+              <rect x="980" y="520" width="300" height="80"/><rect x="1040" y="480" width="150" height="40"/>
+              <rect x="1300" y="545" width="120" height="55"/><rect x="1232" y="470" width="4" height="60" fill="#4b5458"/>
+            </g>
+            <g fill="#c9c6bd" opacity=".55">
+              {% for wx in range(995, 1270, 26) %}<rect x="{{ wx }}" y="538" width="12" height="9"/><rect x="{{ wx }}" y="562" width="12" height="9"/>{% endfor %}
+              {% for wx in range(1055, 1185, 26) %}<rect x="{{ wx }}" y="492" width="12" height="9"/>{% endfor %}
+            </g>
+            <rect y="600" width="1600" height="400" fill="url(#ts-lake)"/>
+            <g fill="#e6e2d8" opacity=".35">
+              <rect x="1050" y="640" width="260" height="3"/><rect x="980" y="680" width="380" height="2"/><rect x="1100" y="730" width="200" height="3"/>
+              <rect x="300" y="660" width="220" height="2"/><rect x="200" y="760" width="160" height="2"/><rect x="1180" y="800" width="120" height="2"/>
+            </g>
+            <path d="M0 640 C180 610 300 660 460 700 S760 820 900 1000 H0Z" fill="url(#ts-near)"/>
+            <g fill="#3c4644">
+              {% for tx, th in [(40, 210), (110, 260), (180, 200), (250, 240), (330, 180), (400, 150), (90, 170), (470, 120)] %}
+              <path d="M{{ tx }} {{ 720 - th }} L{{ tx - 34 }} {{ 730 }} H{{ tx + 34 }}Z"/>
+              {% endfor %}
+            </g>
+            <path d="M1600 760 C1460 780 1380 840 1340 1000 H1600Z" fill="#4a5452"/>
+            <rect width="1600" height="1000" fill="url(#ts-vignette)"/>
+          </svg>
+          {% endif %}
+        </g>
+      </defs>
+    </svg>
+
+    {# 桌子：深灰毛氈；片的位置是伺服器依每筆資料的 id 算好的（重新整理不會亂跳） #}
+    <div class="ptable{% if not table.count %} is-empty{% endif %}" data-ptable
+         data-scene-w="{{ table.scene_w }}" data-scene-h="{{ table.scene_h }}"
+         data-tour="五年的資料都在桌上，點一片看它是什麼。" data-tour-order="6"
+         role="group" aria-label="五年拼圖桌，已收集 {{ table.count }} 片">
+      {% for piece in table.pieces %}
+      <button type="button" class="tp" data-table-piece="{{ piece.id }}" data-cx="{{ piece.cx }}" data-cy="{{ piece.cy }}" data-bw="{{ piece.box_w }}"
+              data-tip="{{ piece.label }}・{{ piece.grade_label }}" data-tip-title="{{ piece.title }}"
+              style="--x: {{ piece.x }}%; --y: {{ piece.y }}%; --mx: {{ piece.mx }}%; --my: {{ piece.my }}%; --r: {{ piece.turn }}deg; --kw: {{ (piece.box_w / 160) | round(3) }}; --cat: var(--cat-{{ piece.key }});"
+              aria-label="{{ piece.label }}，{{ piece.grade_label }}：{{ piece.title }}">
+        <svg class="tp__svg" viewBox="{{ piece.box }}" aria-hidden="true" focusable="false">
+          <clipPath id="tp-{{ loop.index0 }}"><path d="{{ piece.d }}"/></clipPath>
+          <g clip-path="url(#tp-{{ loop.index0 }})">
+            <use href="#year-scene"/>
+            <path class="tp__light" d="{{ piece.d }}" transform="translate(-1.6 -1.6)"/>
+            <path class="tp__dark" d="{{ piece.d }}" transform="translate(1.6 1.6)"/>
+            <path class="tp__cat" d="{{ piece.d }}"/>
+          </g>
+          <path class="tp__edge" d="{{ piece.d }}"/>
+        </svg>
+      </button>
+      {% endfor %}
+
+      {% if not table.count %}<p class="ptable__empty">按上面的按鈕，做出第一片拼圖</p>{% endif %}
+      <p class="ptable__count">已收集 <b class="mono">{{ table.count }}</b> 片</p>
+      <div class="ptable__tip" data-table-tip role="status" hidden></div>
+      <div class="ptable__frame" data-assembled-frame aria-hidden="true">
+        <svg viewBox="0 0 {{ table.scene_w }} {{ table.scene_h }}" preserveAspectRatio="none"><g clip-path="url(#ts-whole)"><use href="#year-scene"/></g><rect width="{{ table.scene_w }}" height="{{ table.scene_h }}" filter="url(#ts-grain)"/></svg>
+      </div>
+      <p class="ptable__helper" data-table-helper hidden><span class="assistant__dot" aria-hidden="true"></span>資管科小助手：我來幫你拼！</p>
+    </div>
+
+    <div class="ptable-actions">
+      {% if autobiography_note %}
+      {% if home.resume_open and table.count %}<a class="button" href="{{ url_for('student.internship_resume') }}" data-assemble>拼好拼圖、整理實習履歷</a>{% endif %}
+      <span class="button is-disabled" role="link" aria-disabled="true">請小助手拼好拼圖、生成自傳</span>
+      <p class="small muted" data-autobiography-locked>{{ autobiography_note }}</p>
+      {% elif not table.count %}
+      <span class="button is-disabled" role="link" aria-disabled="true">請小助手拼好拼圖、生成自傳</span>
+      <p class="small muted">先做出至少一片拼圖，小助手才能幫你拼。</p>
+      {% else %}
+      <a class="button" href="{{ url_for('student.autobiography') }}" data-assemble>請小助手拼好拼圖、生成自傳</a>
+      {% endif %}
+    </div>
+
+    {# 「做拼圖」按鈕飛出來的那一片（components.js 複製來用） #}
+    <template data-make-template>
+      <svg class="make-fly" viewBox="-30 -30 160 160" aria-hidden="true">
+        <clipPath id="make-fly-clip"><path d="{{ home.sample_piece }}"/></clipPath>
+        <g clip-path="url(#make-fly-clip)"><use href="#year-scene"/><path class="tp__light" d="{{ home.sample_piece }}" transform="translate(-1.6 -1.6)"/><path class="tp__dark" d="{{ home.sample_piece }}" transform="translate(1.6 1.6)"/></g>
+        <path class="tp__edge" d="{{ home.sample_piece }}"/>
+      </svg>
+    </template>
+
+    {# 換成自己的照片：拼好的圖就是這張；只有自己看得到 #}
+    <form class="jig-photo" method="post" action="{{ url_for('main.semester_photo_upload') }}" enctype="multipart/form-data" data-photo-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="jig-photo__pick">
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required data-photo-input>
+        <span>{% if photo_url %}換一張{{ semester_label }}的照片{% else %}放上{{ semester_label }}最快樂的照片{% endif %}</span>
+      </label>
+      <button class="button button--small" type="submit" data-photo-submit>上傳</button>
+      <small>拼好的圖會換成這張，只有你自己看得到。</small>
+    </form>
+  </section>
+  {# 五年路線：畫到「你在這裡」。2026-11-17 移到頁面最底下，點一站，下面的五年資料夾就打開那一年。 #}
+  <section class="route-map" aria-label="我的五年路線，目前在{{ home.grade_label }}" data-tour="這條路是你的五年，小人物站在今年。" data-tour-order="4">
+    <h2 class="route-map__heading">你走到{{ home.grade_label }}了。<small>點一站，看那一年留下了什麼。</small></h2>
     <svg class="route-map__svg" viewBox="0 0 1000 360" role="group" aria-label="專一到專五的路線，目前在{{ home.grade_label }}">
       {% for key, label, href, cx, cy, color in places %}
       <a href="{{ href }}" class="place" data-place="{{ key }}" data-x="{{ cx }}" data-y="{{ cy - 6 }}" style="--c: {{ color }}; --p: {{ loop.index0 }};">
@@ -111,7 +300,7 @@
   </section>
 
   {# 五年資料夾：收起來，點路線上的節點才打開；放在拼圖前面，不用捲過拼圖才找得到 #}
-  <details class="folders-drawer" id="folders" data-folders-drawer data-tour="五年所有資料都收在這裡。" data-tour-order="3">
+  <details class="folders-drawer" id="folders" data-folders-drawer data-tour="五年所有資料都收在這裡。" data-tour-order="5">
     <summary>打開五年資料夾</summary>
     <div class="split mt-1">
       <section class="folders" data-folders aria-label="五年資料夾">
@@ -132,6 +321,11 @@
             <h2>{{ year.label }}</h2>
             <span class="muted small">{{ year.count }} 筆</span>
           </div>
+          {% set stop = home.stops[loop.index0] %}
+          {% if stop.summary %}
+          <p class="folder-panel__plan"><b>學校這一年的規劃</b>{{ stop.summary }}{% if stop.keep %}<span>該留下：{{ stop.keep|join("、") }}</span>{% endif %}
+            {% if year.grade == 4 %}<span>上學期要交實習申請：志願序＋實習履歷（附成績單、證照、缺曠記錄）。</span>{% endif %}</p>
+          {% endif %}
           <div class="drawer">
             {% for key in category_keys %}
             {% set items = year.categories[key] %}
@@ -168,149 +362,9 @@
     </div>
   </details>
 
-  {# 五年桌板（試用版）：一筆資料＝一片拼圖，散在桌子四邊；六片以上的每一片都是同一張圖（學期照片或預設風景）的一部分。
-     上面六個按鈕做新的一片；回到首頁時新的片從上面落到桌上；按「請小助手拼好拼圖」所有片飛到中間拼成整張圖，再去自傳頁。 #}
-  {% set table = home.table %}
-  {% set maker_icons = {
-    "grades": "M5 2.5h7l3 3v12H5z M8 9h5 M8 12h5 M8 15h3",
-    "credential": "M10 2.5a5 5 0 1 1 0 10a5 5 0 1 1 0-10z M7 11.5l-1.5 6l4.5-2l4.5 2l-1.5-6",
-    "activity": "M5 18V2.5 M5 3.5h10l-2.5 3.5l2.5 3.5H5",
-    "competition": "M6 3h8v4a4 4 0 0 1-8 0z M6 5H3.5a2.5 2.5 0 0 0 2.5 3 M14 5h2.5a2.5 2.5 0 0 1-2.5 3 M10 11v4 M6.5 17.5h7",
-    "service": "M10 17s-6-3.6-6-8a3.2 3.2 0 0 1 6-1.6a3.2 3.2 0 0 1 6 1.6c0 4.4-6 8-6 8z",
-    "leadership": "M10 3a3 3 0 1 1 0 6a3 3 0 1 1 0-6z M4 17.5c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5",
-  } %}
-  <section class="year-puzzle" aria-labelledby="puzzle-title">
-    <h2 id="puzzle-title" class="year-puzzle__title">五年拼圖桌</h2>
-
-    <nav class="maker-row" aria-label="做一片新的拼圖" data-tour="每留下一筆資料，就做出一片拼圖。" data-tour-order="4">
-      {% for maker in home.makers %}
-      <a class="button button--line button--small maker" href="{{ maker.href }}" data-make-piece="{{ maker.key }}" style="--cat: var(--cat-{{ maker.key }});">
-        <svg class="maker__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ maker_icons[maker.key] }}"/></svg>
-        <span>＋{{ maker.label }}</span>
-      </a>
-      {% endfor %}
-    </nav>
-
-    {# 拼好後的整張圖：只定義一次，每一片用 <use> 取自己那一塊 #}
-    <svg class="table-defs" width="0" height="0" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="ts-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f90a3"/><stop offset=".55" stop-color="#bfc0bc"/><stop offset="1" stop-color="#ddd2bf"/></linearGradient>
-        <radialGradient id="ts-sun" cx=".7" cy=".42" r=".45"><stop offset="0" stop-color="#f3e2c4" stop-opacity=".95"/><stop offset="1" stop-color="#f1e6d2" stop-opacity="0"/></radialGradient>
-        <linearGradient id="ts-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8a99"/><stop offset="1" stop-color="#a2a9ae"/></linearGradient>
-        <linearGradient id="ts-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55626e"/><stop offset="1" stop-color="#6e7a7c"/></linearGradient>
-        <linearGradient id="ts-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f5c55"/><stop offset="1" stop-color="#353e3b"/></linearGradient>
-        <linearGradient id="ts-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa6ad"/><stop offset="1" stop-color="#56636c"/></linearGradient>
-        <radialGradient id="ts-vignette" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
-        <filter id="ts-grain" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>
-          <feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .16 0"/>
-        </filter>
-        <clipPath id="ts-whole"><rect x="0" y="0" width="{{ table.scene_w }}" height="{{ table.scene_h }}"/></clipPath>
-        <g id="year-scene">
-          {% if photo_url %}
-          {# 學生自己上傳的這學期照片：拼好就是這張 #}
-          <rect x="-40" y="-40" width="{{ table.scene_w + 80 }}" height="{{ table.scene_h + 80 }}" fill="#6f7479"/>
-          <image href="{{ photo_url }}" x="-30" y="-30" width="{{ table.scene_w + 60 }}" height="{{ table.scene_h + 60 }}" preserveAspectRatio="xMidYMid slice"/>
-          {% else %}
-          {# 預設的圖：低飽和的湖邊校園風景，加細噪點，像一張照片 #}
-          <svg x="-30" y="-30" width="{{ table.scene_w + 60 }}" height="{{ table.scene_h + 60 }}" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" overflow="hidden">
-            <rect width="1600" height="1000" fill="url(#ts-sky)"/>
-            <rect width="1600" height="1000" fill="url(#ts-sun)"/>
-            <path d="M0 520 L140 430 L260 470 L420 360 L560 450 L700 390 L860 470 L1010 380 L1160 455 L1320 400 L1460 460 L1600 420 V700 H0Z" fill="url(#ts-far)" opacity=".85"/>
-            <path d="M0 600 C160 520 300 560 420 520 S700 470 820 540 S1100 500 1240 545 S1480 520 1600 560 V720 H0Z" fill="url(#ts-mid)"/>
-            {# 湖邊的校舍 #}
-            <g fill="#5d676c">
-              <rect x="980" y="520" width="300" height="80"/><rect x="1040" y="480" width="150" height="40"/>
-              <rect x="1300" y="545" width="120" height="55"/><rect x="1232" y="470" width="4" height="60" fill="#4b5458"/>
-            </g>
-            <g fill="#c9c6bd" opacity=".55">
-              {% for wx in range(995, 1270, 26) %}<rect x="{{ wx }}" y="538" width="12" height="9"/><rect x="{{ wx }}" y="562" width="12" height="9"/>{% endfor %}
-              {% for wx in range(1055, 1185, 26) %}<rect x="{{ wx }}" y="492" width="12" height="9"/>{% endfor %}
-            </g>
-            <rect y="600" width="1600" height="400" fill="url(#ts-lake)"/>
-            <g fill="#e6e2d8" opacity=".35">
-              <rect x="1050" y="640" width="260" height="3"/><rect x="980" y="680" width="380" height="2"/><rect x="1100" y="730" width="200" height="3"/>
-              <rect x="300" y="660" width="220" height="2"/><rect x="200" y="760" width="160" height="2"/><rect x="1180" y="800" width="120" height="2"/>
-            </g>
-            <path d="M0 640 C180 610 300 660 460 700 S760 820 900 1000 H0Z" fill="url(#ts-near)"/>
-            <g fill="#3c4644">
-              {% for tx, th in [(40, 210), (110, 260), (180, 200), (250, 240), (330, 180), (400, 150), (90, 170), (470, 120)] %}
-              <path d="M{{ tx }} {{ 720 - th }} L{{ tx - 34 }} {{ 730 }} H{{ tx + 34 }}Z"/>
-              {% endfor %}
-            </g>
-            <path d="M1600 760 C1460 780 1380 840 1340 1000 H1600Z" fill="#4a5452"/>
-            <rect width="1600" height="1000" fill="url(#ts-vignette)"/>
-          </svg>
-          {% endif %}
-        </g>
-      </defs>
-    </svg>
-
-    {# 桌子：深灰毛氈；片的位置是伺服器依每筆資料的 id 算好的（重新整理不會亂跳） #}
-    <div class="ptable{% if not table.count %} is-empty{% endif %}" data-ptable
-         data-scene-w="{{ table.scene_w }}" data-scene-h="{{ table.scene_h }}"
-         data-tour="五年的資料都在桌上，點一片看它是什麼。" data-tour-order="5"
-         role="group" aria-label="五年拼圖桌，已收集 {{ table.count }} 片">
-      {% for piece in table.pieces %}
-      <button type="button" class="tp" data-table-piece="{{ piece.id }}" data-cx="{{ piece.cx }}" data-cy="{{ piece.cy }}" data-bw="{{ piece.box_w }}"
-              data-tip="{{ piece.label }}・{{ piece.grade_label }}" data-tip-title="{{ piece.title }}"
-              style="--x: {{ piece.x }}%; --y: {{ piece.y }}%; --mx: {{ piece.mx }}%; --my: {{ piece.my }}%; --r: {{ piece.turn }}deg; --kw: {{ (piece.box_w / 160) | round(3) }}; --cat: var(--cat-{{ piece.key }});"
-              aria-label="{{ piece.label }}，{{ piece.grade_label }}：{{ piece.title }}">
-        <svg class="tp__svg" viewBox="{{ piece.box }}" aria-hidden="true" focusable="false">
-          <clipPath id="tp-{{ loop.index0 }}"><path d="{{ piece.d }}"/></clipPath>
-          <g clip-path="url(#tp-{{ loop.index0 }})">
-            <use href="#year-scene"/>
-            <path class="tp__light" d="{{ piece.d }}" transform="translate(-1.6 -1.6)"/>
-            <path class="tp__dark" d="{{ piece.d }}" transform="translate(1.6 1.6)"/>
-            <path class="tp__cat" d="{{ piece.d }}"/>
-          </g>
-          <path class="tp__edge" d="{{ piece.d }}"/>
-        </svg>
-      </button>
-      {% endfor %}
-
-      {% if not table.count %}<p class="ptable__empty">按上面的按鈕，做出第一片拼圖</p>{% endif %}
-      <p class="ptable__count">已收集 <b class="mono">{{ table.count }}</b> 片</p>
-      <div class="ptable__tip" data-table-tip role="status" hidden></div>
-      <div class="ptable__frame" data-assembled-frame aria-hidden="true">
-        <svg viewBox="0 0 {{ table.scene_w }} {{ table.scene_h }}" preserveAspectRatio="none"><g clip-path="url(#ts-whole)"><use href="#year-scene"/></g><rect width="{{ table.scene_w }}" height="{{ table.scene_h }}" filter="url(#ts-grain)"/></svg>
-      </div>
-      <p class="ptable__helper" data-table-helper hidden><span class="assistant__dot" aria-hidden="true"></span>資管科小助手：我來幫你拼！</p>
-    </div>
-
-    <div class="ptable-actions">
-      {% if autobiography_note %}
-      <span class="button is-disabled" role="link" aria-disabled="true">請小助手拼好拼圖、生成自傳</span>
-      <p class="small muted" data-autobiography-locked>{{ autobiography_note }}</p>
-      {% elif not table.count %}
-      <span class="button is-disabled" role="link" aria-disabled="true">請小助手拼好拼圖、生成自傳</span>
-      <p class="small muted">先做出至少一片拼圖，小助手才能幫你拼。</p>
-      {% else %}
-      <a class="button" href="{{ url_for('student.autobiography') }}" data-assemble>請小助手拼好拼圖、生成自傳</a>
-      {% endif %}
-    </div>
-
-    {# 「做拼圖」按鈕飛出來的那一片（components.js 複製來用） #}
-    <template data-make-template>
-      <svg class="make-fly" viewBox="-30 -30 160 160" aria-hidden="true">
-        <clipPath id="make-fly-clip"><path d="{{ home.sample_piece }}"/></clipPath>
-        <g clip-path="url(#make-fly-clip)"><use href="#year-scene"/><path class="tp__light" d="{{ home.sample_piece }}" transform="translate(-1.6 -1.6)"/><path class="tp__dark" d="{{ home.sample_piece }}" transform="translate(1.6 1.6)"/></g>
-        <path class="tp__edge" d="{{ home.sample_piece }}"/>
-      </svg>
-    </template>
-
-    {# 換成自己的照片：拼好的圖就是這張；只有自己看得到 #}
-    <form class="jig-photo" method="post" action="{{ url_for('main.semester_photo_upload') }}" enctype="multipart/form-data" data-photo-form>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="jig-photo__pick">
-        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required data-photo-input>
-        <span>{% if photo_url %}換一張{{ semester_label }}的照片{% else %}放上{{ semester_label }}最快樂的照片{% endif %}</span>
-      </label>
-      <button class="button button--small" type="submit" data-photo-submit>上傳</button>
-      <small>拼好的圖會換成這張，只有你自己看得到。</small>
-    </form>
-  </section>
 </div>
 {% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script>{% endblock %}
