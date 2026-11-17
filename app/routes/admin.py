@@ -26,7 +26,7 @@ from app.models import (
     User,
 )
 from app.services import admission_agent_service as agent
-from app.services import backup_email, email_notify
+from app.services import audit_service, backup_email, email_notify
 from app.services.staff_accounts import STAFF_TITLES
 from app.services.admission_service import import_seed_programs, published_programs, refresh_seed_details
 from app.services.admission_eligibility_service import validate_eligibility_condition
@@ -57,13 +57,13 @@ def course_rules():
             credits_value = request.form.get("credits", "").strip()
             credits = int(credits_value) if credits_value else None
         except ValueError:
-            abort(400, description="School year and credits must be numbers")
+            abort(400, description="學年度與學分要填數字。")
         if not normalized_course_name or not category or requirement_type not in {"required", "elective"}:
-            abort(400, description="Course name, category, and requirement type are required")
+            abort(400, description="課程名稱、分類與必選修都要填。")
         if CourseRule.query.filter_by(
             school_year=school_year, normalized_course_name=normalized_course_name
         ).first():
-            abort(400, description="A rule for this school year and course already exists")
+            abort(400, description="這個學年度已經有同名課程的規則。")
         db.session.add(CourseRule(
             school_year=school_year,
             course_name=course_name,
@@ -116,16 +116,16 @@ def match_filters():
         try:
             sort_order = int(request.form.get("sort_order", "").strip() or 0)
         except ValueError:
-            abort(400, description="Sort order must be a number")
+            abort(400, description="排序要填數字。")
         if category not in MATCH_FILTER_CATEGORIES or not label or not value:
-            abort(400, description="Category, label, and value are required")
+            abort(400, description="類別、顯示名稱與值都要填。")
         _check_match_filter_label(label)
         if len(value) > MatchFilterOption.value.type.length:
             abort(400, description=f"值不可超過 {MatchFilterOption.value.type.length} 個字")
         if category == "eligible" and value not in MATCH_FILTER_ELIGIBLE_VALUES:
             abort(400, description="「是否可報」的值只能是 eligible、needs_check、ineligible")
         if MatchFilterOption.query.filter_by(category=category, value=value).first():
-            abort(400, description="This filter option already exists")
+            abort(400, description="這個篩選選項已經存在。")
         db.session.add(MatchFilterOption(
             category=category, label=label, value=value, sort_order=sort_order, is_active=True,
         ))
@@ -156,7 +156,7 @@ def edit_match_filter(option_id):
     try:
         sort_order = int(request.form.get("sort_order", "").strip() or 0)
     except ValueError:
-        abort(400, description="Sort order must be a number")
+        abort(400, description="排序要填數字。")
     option.label = label
     option.sort_order = sort_order
     db.session.commit()
@@ -289,8 +289,10 @@ def toggle_account_active(user_id):
     if not account:
         abort(404)
     if account.id == actor.id:
-        abort(400, description="Administrators cannot disable their own account")
+        abort(400, description="不能停用自己正在使用的管理員帳號。")
     account.is_active = not account.is_active
+    # 2026-11-18：停用、重新啟用會影響對方能不能登入，要留操作紀錄（原本沒記）
+    audit_service.record(actor, "account.activate" if account.is_active else "account.deactivate", "user", account.id)
     db.session.commit()
     return redirect(url_for("admin.accounts"))
 
@@ -402,9 +404,9 @@ def project_types():
         try:
             school_year = int(request.form.get("school_year", ""))
         except ValueError:
-            abort(400, description="School year must be a number")
+            abort(400, description="學年度要填數字。")
         if not code or not name or ProjectType.query.filter_by(code=code).first():
-            abort(400, description="Project type code and name must be unique and complete")
+            abort(400, description="專題類型的代碼與名稱都要填，而且不能和既有的重複。")
         db.session.add(
             ProjectType(code=code, name=name, school_year=school_year, is_active=True)
         )
@@ -437,7 +439,7 @@ def create_requirement_template(project_type_id):
     name = request.form.get("name", "").strip()
     version = request.form.get("version", "").strip()
     if not name or not version:
-        abort(400, description="Template name and version are required")
+        abort(400, description="模板名稱與版本都要填。")
     db.session.add(
         RequirementTemplate(
             project_type_id=project_type.id,
@@ -469,11 +471,11 @@ def create_requirement_item(template_id):
         abort(404)
     title = request.form.get("title", "").strip()
     if not title:
-        abort(400, description="Requirement title is required")
+        abort(400, description="要求項目的標題要填。")
     try:
         sort_order = int(request.form.get("sort_order", "0"))
     except ValueError:
-        abort(400, description="Sort order must be a number")
+        abort(400, description="排序要填數字。")
     db.session.add(
         RequirementItem(
             template_id=template.id,
@@ -522,6 +524,9 @@ def program_toggle_status(program_id):
     if not program:
         abort(404)
     program.status = "candidate" if program.status == "published" else "published"
+    # 核准為正式後學生就看得到，要留操作紀錄（2026-11-18 補）
+    audit_service.record(get_current_user(), "program.publish" if program.status == "published" else "program.unpublish",
+                         "admission_program", program.id)
     db.session.commit()
     return redirect(url_for("admin.programs"))
 
@@ -801,7 +806,12 @@ def classes():
         elif ClassAdvisor.query.filter_by(teacher_id=teacher.id, class_name=class_name, school_year=school_year).first():
             error = "這位導師已經負責這個班級"
         else:
-            db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name=class_name, school_year=school_year))
+            advisor = ClassAdvisor(teacher_id=teacher.id, class_name=class_name, school_year=school_year)
+            db.session.add(advisor)
+            db.session.flush()
+            # 導師看得到哪些學生由這裡決定，要留操作紀錄（2026-11-18 補）；只記編號與學年度，不記班級名稱以外的個資
+            audit_service.record(get_current_user(), "class_advisor.add", "class_advisor", advisor.id,
+                                 {"teacher_id": teacher.id, "school_year": school_year})
             db.session.commit()
             return redirect(url_for("admin.classes"))
     class_names = sorted({p.class_name for p in StudentProfile.query.all() if p.class_name})
@@ -820,6 +830,8 @@ def classes():
 def class_delete(advisor_id):
     advisor = db.session.get(ClassAdvisor, advisor_id)
     if advisor:
+        audit_service.record(get_current_user(), "class_advisor.remove", "class_advisor", advisor.id,
+                             {"teacher_id": advisor.teacher_id, "school_year": advisor.school_year})
         db.session.delete(advisor)
         db.session.commit()
     return redirect(url_for("admin.classes"))

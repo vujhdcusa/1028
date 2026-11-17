@@ -14,9 +14,17 @@
     <form method="post" action="{{ url_for('admin.programs_import_seed') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">匯入種子資料</button></form>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
+  {% if programs %}
+  {# 2026-11-18 四角色實走：一百多個校系全部攤開、沒有搜尋，管理員找不到要改的那一個 #}
+  <div class="work-panel program-finder" data-program-finder>
+    <label class="field">找校系<input type="search" data-program-query placeholder="學校、科系、志願代碼或招生類別" autocomplete="off"></label>
+    <label class="check-row"><input type="checkbox" data-program-todo> 只看還有「需人工確認」或「待確認」的校系</label>
+    <p class="small muted" data-program-count aria-live="polite">共 {{ programs|length }} 個校系</p>
+  </div>
+  {% endif %}
 
   {% for program in programs %}
-  <section class="work-panel" id="program-{{ program.id }}">
+  <section class="work-panel" id="program-{{ program.id }}" data-program-card data-program-text="{{ program.school_name }} {{ program.department_name }} {{ program.program_code }} {{ program.admission_category or '' }} {{ program.admission_year }}">
     <div class="work-panel__head">
       <div>
         <h2>{{ program.school_name }} {{ program.department_name }}</h2>
@@ -143,4 +151,34 @@
   <section class="work-panel"><p class="work-empty"><strong>還沒有校系資料。</strong><span>按右上角「匯入種子資料」建立第一批。</span></p></section>
   {% endfor %}
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var finder = document.querySelector("[data-program-finder]");
+  if (!finder) return;
+  var query = finder.querySelector("[data-program-query]");
+  var todo = finder.querySelector("[data-program-todo]");
+  var count = finder.querySelector("[data-program-count]");
+  var cards = Array.prototype.slice.call(document.querySelectorAll("[data-program-card]"));
+  function needsWork(card) {
+    return card.querySelector(".tag--warn, .tag--danger") !== null
+      || Array.prototype.some.call(card.querySelectorAll("select[name=mapping_status]"), function (s) { return s.value !== "confirmed"; });
+  }
+  function apply() {
+    var words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var shown = 0;
+    cards.forEach(function (card) {
+      var text = card.getAttribute("data-program-text").toLowerCase();
+      var ok = words.every(function (w) { return text.indexOf(w) !== -1; }) && (!todo.checked || needsWork(card));
+      card.style.display = ok ? "" : "none";
+      if (ok) shown += 1;
+    });
+    count.textContent = shown === cards.length ? "共 " + cards.length + " 個校系" : "符合 " + shown + " 個，共 " + cards.length + " 個校系";
+  }
+  query.addEventListener("input", apply);
+  todo.addEventListener("change", apply);
+})();
+</script>
 {% endblock %}
