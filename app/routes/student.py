@@ -314,6 +314,7 @@ def journey_docx():
 def internship_resume():
     """專四上學期起：把已確認的資料填進學校規定的實習履歷格式（學生逐項勾選後下載 Word）。"""
     from app.services import internship_resume as resume
+    from app.content.five_year_plan import INTERNSHIP_SOURCE, RESUME_FORM_SOURCE
     from app.services.journey_home import SAMPLE_PIECE
     from app.services.journey_service import build_journey, current_grade
     user = get_current_user()
@@ -331,7 +332,8 @@ def internship_resume():
             mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         )
     return render_template("student_internship_resume.html", user=user, locked=False, options=options,
-                           piece_d=SAMPLE_PIECE)
+                           piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
+                           fill_source=INTERNSHIP_SOURCE)
 
 
 @student_bp.get("/student/learning-profile/outputs/<int:output_id>/docx")

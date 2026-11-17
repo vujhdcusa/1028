@@ -4,6 +4,9 @@
 （來源 D:\\democase\\實習表格_康寧資管科\\），這裡只往空格裡填字，不改版面。
 
 - 系統有的才填：學號、姓名、電子信箱、相關證照（四欄）、自傳、證照名稱。
+- 已修習專業核心科目：照資管科「實習申請表填寫說明」第 2 點（https://im.ukn.edu.tw/p/405-1028-2626,c1193.php）——
+  及格的填該科學分、不及格的把科目直接刪除、上下學期只有一學期及格的視同不及格。系統依學生已確認的成績判斷；
+  系統裡沒有成績的科目，學分留白、在頁面上列出來請學生自己核對（不替學生假設及格）。
 - 系統沒有的留空給學生手填：出生日期、性別、電話、地址、操行、語文能力、成績單、證照圖片、缺曠記錄。
   缺曠只存合計、只給本人與班導看（AGENTS.md 第 8 節），不自動寫進會交到校外的履歷。
 - 自傳四段是學校格式上列的四項；學生選的經歷只是一行一行列在對應的段落下面，
@@ -16,7 +19,8 @@ from pathlib import Path
 from docx import Document
 from docx.enum.table import WD_ROW_HEIGHT_RULE
 
-from app.models import CredentialRecord, LearningProfileOutput, Portfolio
+from app.models import CredentialRecord, LearningCourseRecord, LearningProfileOutput, Portfolio
+from app.services.eligibility_service import normalize_course_name
 from app.services.journey_service import EXPERIENCE_CATEGORIES, GRADE_LABELS
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "content" / "internship_resume_template.docx"
@@ -44,6 +48,40 @@ _LABOR = ("勞動部", "技術士", "丙級", "乙級", "甲級", "勞動力發�
 _INTERNATIONAL = ("國際", "ITS", "MOS", "TOEIC", "TOEFL", "IELTS", "Microsoft", "Adobe", "ACP", "ACA", "Oracle",
                   "Cisco", "CCNA", "CompTIA", "IC3", "AWS", "Google", "JLPT", "PMP", "Autodesk", "Certiport")
 _DOMESTIC = ("TQC", "電腦技能基金會", "全民英檢", "GEPT", "ITE", "經濟部", "iPAS", "MOCC", "中華民國", "金融研訓院", "APCS")
+
+
+CORE_ROWS = range(5, 15)        # 格式檔表一第 6～15 列是核心科目（每列三組「科目名稱｜學分」）
+PASS_MARKS = ("抵免", "免修", "通過")
+
+
+def template_courses():
+    """格式檔上印好的核心科目：[(列, 組, 科目名稱, 學分字樣)]。學分有斜線（3/3）的是上下學期各一次。"""
+    document = Document(str(TEMPLATE))
+    out = []
+    for row_index in CORE_ROWS:
+        cells = _unique_cells(document.tables[0].rows[row_index])
+        for pair in range(3):
+            if 2 * pair + 1 < len(cells):
+                name, credit = cells[2 * pair].text.strip(), cells[2 * pair + 1].text.strip()
+                if name:
+                    out.append((row_index, pair, name, credit))
+    return out
+
+
+def core_course_status(student):
+    """每門核心科目：pass（及格，填學分）、fail（不及格，整科刪掉）、unknown（系統沒有成績，學分留白請學生核對）。"""
+    records = {}
+    for record in LearningCourseRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").all():
+        records.setdefault(normalize_course_name(record.normalized_course_name or record.course_name), []).append(record)
+    result = []
+    for row_index, pair, name, credit in template_courses():
+        needed = 2 if "/" in credit else 1
+        found = records.get(normalize_course_name(name), [])
+        passed = sum(1 for r in found if (r.score is not None and r.score >= 60) or (r.status_mark or "") in PASS_MARKS)
+        failed = any(r.score is not None and r.score < 60 for r in found)
+        status = "pass" if passed >= needed else ("fail" if failed else "unknown")
+        result.append({"row": row_index, "pair": pair, "name": name, "credit": credit, "status": status})
+    return result
 
 
 def is_open(grade):
@@ -110,6 +148,7 @@ def build_options(student, journey):
         "credentials": credentials if key == "skill" else [],
     } for key, title in SECTIONS]
     return {
+        "courses": core_course_status(student),
         "student_no": profile.student_no if profile else student.username,
         "name": student.display_name,
         "email": student.email or "",
@@ -196,7 +235,14 @@ def build_docx(options, choices):
 
     # 實習生履歷表
     sheet = document.tables[0]
-    # 「已修習專業核心科目」的科目與學分是科目表規定的（每位學生拿到的格式檔都一樣），照學校原樣保留，不清空、不改表頭。
+    # 已修習專業核心科目：及格的保留學分、不及格的整科刪掉、系統沒有成績的學分留白（見檔案開頭說明）
+    for course in options.get("courses", []):
+        if course["status"] == "pass":
+            continue
+        cells = _unique_cells(sheet.rows[course["row"]])
+        if course["status"] == "fail":
+            cells[2 * course["pair"]].text = ""
+        cells[2 * course["pair"] + 1].text = ""
     first = _unique_cells(sheet.rows[0])
     _append(first[0].paragraphs[0], options["student_no"])
     _append(first[1].paragraphs[0], options["name"])

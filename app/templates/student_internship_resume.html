@@ -21,7 +21,7 @@
     <div>
       <h2>整理你的學校格式實習履歷</h2>
       <p>每一片是你確認過的一筆資料。<b>不想放的就取消勾選</b>，自傳四段可以直接改；看過沒問題再下載 Word。</p>
-      <p class="small muted">格式是資管科發的「學生實習履歷」原檔，系統只往空格裡填字。出生日期、電話、地址、操行、語文能力、成績單、證照圖片和缺曠記錄，系統不會代填，請下載後自己補上。封面的實習期間已留白，請依本次公告填寫；核心科目與學分是學校格式原本就印好的，照原樣保留；缺曠查詢學期也請依本次要求核對。</p>
+      <p class="small muted">格式是資管科發的「學生實習履歷」原檔（出處：<a href="{{ form_source[1] }}" target="_blank" rel="noopener">{{ form_source[0] }}</a>），系統只往空格裡填字。出生日期、電話、地址、操行、語文能力、成績單、證照圖片和缺曠記錄，系統不會代填，請下載後自己補上。封面的實習期間已留白，請依本次公告填寫；核心科目照資管科填寫說明，依你的成績處理（見下面）；缺曠查詢學期也請依本次要求核對。</p>
     </div>
   </section>
 
@@ -35,6 +35,16 @@
         <div><dt>姓名</dt><dd>{{ options.name }}</dd></div>
         <div><dt>電子信箱</dt><dd>{{ options.email or "（沒有，下載後自己填）" }}</dd></div>
       </dl>
+      {% set passed = options.courses|selectattr("status", "equalto", "pass")|list %}
+      {% set failed = options.courses|selectattr("status", "equalto", "fail")|list %}
+      {% set unknown = options.courses|selectattr("status", "equalto", "unknown")|list %}
+      <h3 class="resume-sub">已修習專業核心科目</h3>
+      <p class="small muted">照資管科「實習申請表填寫說明」第 2 點：及格的填學分，不及格的整科刪掉，上下學期只有一學期及格的也算不及格（出處：<a href="{{ fill_source[1] }}" target="_blank" rel="noopener">{{ fill_source[0] }}</a>）。系統依你已確認的成績單判斷：</p>
+      <ul class="resume-courses" data-core-courses>
+        <li class="resume-courses__pass"><b>及格，填學分 {{ passed|length }} 科</b>{% if passed %}<span>{{ passed|map(attribute="name")|join("、") }}</span>{% endif %}</li>
+        <li class="resume-courses__fail"><b>不及格，會刪掉 {{ failed|length }} 科</b>{% if failed %}<span>{{ failed|map(attribute="name")|join("、") }}</span>{% endif %}</li>
+        <li class="resume-courses__unknown"><b>系統沒有成績，學分留白請自己核對 {{ unknown|length }} 科</b>{% if unknown %}<span>{{ unknown|map(attribute="name")|join("、") }}</span>{% endif %}</li>
+      </ul>
     </section>
 
     <section class="sheet resume-block" aria-labelledby="resume-cert">

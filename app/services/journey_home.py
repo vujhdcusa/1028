@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 
 from flask import url_for
 
-from app.content.five_year_plan import FIVE_YEAR_PLAN
+from app.content.five_year_plan import FIVE_YEAR_PLAN, SCHOOL_YEAR_PLAN
 from app.models import AuditLog, Portfolio, SourceDocument
 from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, GRADE_LABELS, build_journey
 
@@ -125,6 +125,7 @@ def table_pieces(journey):
                         "grade_label": GRADE_LABELS[year["grade"]],
                         "title": f"{GRADE_LABELS[year['grade']]}成績 {len(courses)} 門課",
                         "detail": "、".join(course["title"] for course in courses[:8]) + ("……" if len(courses) > 8 else ""),
+                        "size": len(courses),
                     })
                 continue
             for item in year["categories"][key]:
@@ -174,7 +175,9 @@ def table_pieces(journey):
 
 # 首頁第一屏「散落的紙張」：一筆資料一張紙，最多 SHEET_LIMIT 張（新的年級優先），其餘在五年資料夾。
 SHEET_LIMIT = 24
-SHEET_PHONE = 16  # 手機只鋪這麼多張（4 欄 × 4 列）
+SHEET_PHONE = 20  # 手機只鋪這麼多張（4 欄，中間 2×2 格留給小人）
+# 手機版的格子：4 欄 × 7 列，跳過中間四格（小人站的地方）。照設計示範 _design-demo/student-v2/index.html。
+PHONE_CELLS = [n for n in range(28) if n not in (9, 10, 13, 14)]
 
 
 def _sheet_link(key):
@@ -183,29 +186,44 @@ def _sheet_link(key):
     return url_for("student.portfolio_list")
 
 
+def _sheet_pages(piece):
+    """這張紙有「幾頁」（1～6）：成績看有幾門課、經歷看寫了多少說明。頁數越多紙越大、越厚（照設計示範）。"""
+    if piece["key"] == "grades":
+        return min(1 + piece.get("size", 0) // 3, 6)
+    return min(1 + len(piece.get("detail") or "") // 40, 4)
+
+
 def desk_sheets(pieces):
     """把拼圖桌的同一批資料變成散落的紙：位置、角度依資料 id 雜湊（重新整理不會亂跳）。
 
-    電腦版繞著中間散開（中間留給「幾筆資料」那行字）；手機排成 4 欄，每張再偏一點。
+    電腦版繞著中間的小人散開；手機鋪成 4 欄、中間四格空給小人（照設計示範 _design-demo/student-v2/index.html）。
+    紙的大小依「頁數」：寫得越多越大張，5 頁以上疊成厚厚一疊；有寫說明的右上角多一個小圓點。
     """
     chosen = list(reversed(pieces))[:SHEET_LIMIT]
-    rows = max(-(-min(len(chosen), SHEET_PHONE) // 4), 1)
+    phone_count = max(min(len(chosen), SHEET_PHONE), 1)
     sheets = []
     for index, piece in enumerate(chosen):
         angle, far, jitter, turn = _hash("sheet-" + piece["id"])
         radians = angle * 2 * math.pi
-        reach = 20 + far * 24
-        x = min(max(50 + math.cos(radians) * reach * 1.75, 6), 94)
-        y = min(max(50 + math.sin(radians) * reach * 0.95, 14), 86)
-        col, row = index % 4, index // 4
+        reach = 22 + far * 24
+        x = min(max(50 + math.cos(radians) * reach * 1.7, 7), 93)
+        y = min(max(46 + math.sin(radians) * reach * 1.0, 10), 84)
+        # 手機：紙少的時候也平均鋪滿整個桌面（隔格放），不會全擠在上半部
+        step = len(PHONE_CELLS) / phone_count
+        spot = int(index * step + ((index // 2) % 2) * (step - 1))  # 每兩張錯開一格，四欄都用得到
+        cell = PHONE_CELLS[min(spot, len(PHONE_CELLS) - 1)] if index < phone_count else PHONE_CELLS[index % len(PHONE_CELLS)]
+        col, row = cell % 4, cell // 4
+        pages = _sheet_pages(piece)
         sheets.append({
             "id": piece["id"], "key": piece["key"], "label": piece["label"],
             "grade_label": piece["grade_label"], "title": piece["title"], "detail": piece.get("detail", ""),
             "href": _sheet_link(piece["key"]),
+            "pages": pages, "thick": pages >= 5, "note": bool(piece.get("detail")),
+            "phone": index < SHEET_PHONE,
             "x": round(x, 2), "y": round(y, 2),
-            "mx": round(14 + col * 24 + (jitter - 0.5) * 8, 2),
-            "my": round((row + 0.5) / rows * 76 + 12 + (far - 0.5) * 6, 2),
-            "turn": round(-22 + 44 * turn, 1),
+            "mx": round(12 + col * 25.3 + (jitter - 0.5) * 8, 2),
+            "my": round(9 + row * 11 + (far - 0.5) * 4, 2),
+            "turn": round(-25 + 50 * turn, 1),
         })
     return {"sheets": sheets, "count": len(pieces), "more": max(len(pieces) - len(chosen), 0)}
 
@@ -253,6 +271,7 @@ def journey_home(user, journey=None, now=None):
         "count": year["count"],
         "summary": plans.get(year["grade"], {}).get("summary", ""),
         "keep": plans.get(year["grade"], {}).get("keep", []),
+        "plan": SCHOOL_YEAR_PLAN.get(year["grade"]),
         "state": "past" if year["grade"] < grade else ("now" if year["grade"] == grade else "future"),
     } for year in journey["years"]]
 

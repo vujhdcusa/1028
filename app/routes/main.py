@@ -1,8 +1,9 @@
 import hmac
 from datetime import datetime, timezone
 from functools import wraps
+from pathlib import Path
 
-from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, send_file, session, url_for
+from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -10,6 +11,7 @@ from app.extensions import db
 from app.models import AuditLog, AwardCertificate, PortfolioSubmission, SourceDocument, StudentTarget, User
 from app.services.gap_service import analyze_gap
 from app.services.guide_service import CARD_IDS, guide_cards
+from app.content.five_year_plan import CURRICULUM_SOURCE, INTERNSHIP_SOURCE
 from app.services.journey_home import journey_home
 from app.services import graduation_case_service, graduation_check_service, photo_service, student_rules
 from app.services.package_service import latest_review
@@ -298,6 +300,17 @@ def role_required(*allowed_roles):
     return decorator
 
 
+@main_bp.get("/school-docs/<path:name>")
+@role_required("student", "teacher", "staff", "admin")
+def school_doc(name):
+    """小助手引用的科辦原檔（school/Documents/ 的 PDF，沒有公開網址）：登入後才看得到，只開知識庫列出的檔案。"""
+    from app.services.knowledge_service import school_doc_files
+    if name not in school_doc_files():
+        abort(404)
+    folder = Path(current_app.root_path).parent / "school" / "Documents"
+    return send_from_directory(folder, name, mimetype="application/pdf")
+
+
 @main_bp.get("/student/dashboard")
 @role_required("student")
 def student_dashboard():
@@ -330,6 +343,7 @@ def student_dashboard():
         experience_categories=EXPERIENCE_CATEGORIES,
         source_documents=SourceDocument.query.filter_by(owner_id=user.id).all(),
         guide=guide_cards(user, session.get("guide_snooze")),
+        plan_sources=[CURRICULUM_SOURCE, INTERNSHIP_SOURCE],
     )
 
 

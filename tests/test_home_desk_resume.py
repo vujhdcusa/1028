@@ -82,12 +82,13 @@ def test_desk_shows_at_most_the_limit_and_says_how_many_more(app):
 
 def test_home_page_shows_sheets_dialog_and_bottom_route(app):
     page = _login(app).get("/student/dashboard").get_data(as_text=True)
-    assert page.count('class="dsheet"') == 5
+    assert page.count('data-sheet="') == 5
+    assert 'class="desk__me"' in page  # 中間站一個小人（舊版設計示範）
     assert "data-sheet-doc" in page and 'data-title="資訊社社課"' in page
     assert "js/home-desk.js" in page and "css/student-v2/home-desk.css" in page
     # 紙張在最上面，「今天先完成哪一步」縮在紙張下面，五年路線在最底下
     assert page.index("data-desk ") < page.index('id="today-title"') < page.index('class="route-map"') < page.index('id="folders"')
-    assert "學校這一年的規劃" in page and "上學期要交實習申請" in page
+    assert "學校專四的規劃：上學期交實習申請，下學期去實習" in page
 
 
 def test_sheet_titles_are_escaped(app):
@@ -249,22 +250,87 @@ def test_resume_does_not_export_old_template_internship_dates(app):
     assert "實習期間：" in text
 
 
-def test_resume_keeps_the_school_core_course_list_as_is(app):
-    """核心科目與學分是科目表規定的，學校格式原樣保留（2026-11-17 Claude 驗收時還原）。"""
-    response = _login(app).post("/student/internship-resume", data={})
-    document = Document(BytesIO(response.data))
-    template = Document(str(resume.TEMPLATE))
-    for got, want in zip(document.tables[0].rows[3:15], template.tables[0].rows[3:15]):
-        assert [c.text for c in resume._unique_cells(got)] == [c.text for c in resume._unique_cells(want)]
-    first_course = [c.text.strip() for c in resume._unique_cells(document.tables[0].rows[5])]
-    assert first_course[:2] == ["資訊科技", "2"]
+def _core_cells(document):
+    """格式檔核心科目區：{科目名稱: 學分格文字}（被刪掉的科目不會出現）。"""
+    out = {}
+    for row in document.tables[0].rows[5:15]:
+        cells = resume._unique_cells(row)
+        for pair in range(3):
+            name = cells[2 * pair].text.strip()
+            if name:
+                out[name] = cells[2 * pair + 1].text.strip()
+    return out
 
 
-def test_desk_and_puzzle_stage_use_the_department_banner(app):
-    """紙張區與拼圖舞台的背景是資管科網站的捲動橫幅（兩張圖接成一條、重複一次才能無縫捲）。"""
-    from pathlib import Path
+def test_core_courses_follow_the_school_fill_in_rules(app):
+    """照資管科「實習申請表填寫說明」第 2 點：及格填學分、不及格整科刪掉、只有一學期及格算不及格；
+    系統沒有成績的學分留白讓學生核對，表頭不改。"""
+    from app.models import LearningCourseRecord
+    with app.app_context():
+        uid = _user().id
+        def add(name, score):
+            db.session.add(LearningCourseRecord(student_id=uid, course_name=name, normalized_course_name=name, score=score, credits=3))
+        add("程式設計", 80); add("程式設計", 75)          # 上下學期都及格 → 填學分 3/3
+        add("會計學", 70); add("會計學", 40)              # 只有一學期及格 → 視同不及格，刪掉
+        add("資料結構", 90)                               # 一學期的課及格 → 填 3
+        db.session.commit()
+    client = _login(app)
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    assert "及格，填學分 2 科" in page and "不及格，會刪掉 1 科" in page
+    assert 'href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"' in page
+    document = Document(BytesIO(client.post("/student/internship-resume", data={}).data))
+    cells = _core_cells(document)
+    assert cells["程式設計"] == "3/3" and cells["資料結構"] == "3"
+    assert "會計學" not in cells           # 不及格：整科刪掉
+    assert cells["管理學"] == ""             # 系統沒有成績：學分留白
+    assert "已修習專業核心科目" in _all_text(document) and "學校預列" not in _all_text(document)
+
+
+def test_no_department_banner_anywhere_on_home(app):
+    """使用者看過後決定橫幅拿掉（2026-11-17）：首頁和拼圖畫面都不放。"""
     page = _login(app).get("/student/dashboard").get_data(as_text=True)
-    assert page.count('class="banner-strip"') == 2
-    assert page.count("img/im-banner-1.jpg") == 4 and page.count("img/im-banner-2.jpg") == 4
-    static = Path(app.static_folder) / "img"
-    assert (static / "im-banner-1.jpg").is_file() and (static / "im-banner-2.jpg").is_file()
+    assert "banner-strip" not in page and "im-banner" not in page
+
+
+def test_sheets_grow_with_content_and_thick_stacks_for_many_courses(app):
+    """舊版紙張：寫得越多越大張（--p 1～6），成績門數多的疊成一疊，有說明的有小圓點。"""
+    from app.models import LearningCourseRecord
+    with app.test_request_context():
+        user = _user()
+        for n in range(14):
+            db.session.add(LearningCourseRecord(student_id=user.id, course_name=f"課{n}", normalized_course_name=f"課{n}", school_year=2, credits=2, score=80))
+        db.session.commit()
+        sheets = {s["title"]: s for s in journey_home(user)["desk"]["sheets"]}
+    grades = next(s for t, s in sheets.items() if "成績" in t)
+    assert grades["pages"] == 5 and grades["thick"]
+    assert sheets["資訊社社課"]["note"] and not sheets["資訊社社課"]["thick"]
+    assert sheets["校內程式競賽佳作"]["pages"] == 1 and not sheets["校內程式競賽佳作"]["note"]
+    # 手機格子避開中間四格（小人站的地方）
+    from app.services.journey_home import PHONE_CELLS
+    assert not {9, 10, 13, 14} & set(PHONE_CELLS)
+
+
+def test_route_is_irregular_and_carries_the_school_plan(app):
+    """數線圖：彎來彎去的路，每一站插著學校那一年的規劃（出自 113 年度入學修業科目表）。"""
+    page = _login(app).get("/student/dashboard").get_data(as_text=True)
+    assert page.count('class="route-note ') == 5
+    for text in ("專一要做什麼？", "打基本功：程式、會計、管理", "可以考：硬體裝修丙級、軟體應用丙級",
+                 "上學期交實習申請，下學期去實習", "做實務專題，準備二技備審"):
+        assert text in page
+    assert "依 113 年度入學五專修業科目表整理" in page
+    assert page.count('class="route-list__plan"') == 5  # 手機直式列表也有
+    # 專四的學生：走過的路畫到第四站，小人物從專一出發
+    walked = page.split('class="route-map__walked" d="', 1)[1].split('"', 1)[0]
+    assert walked.count("C") == 5 and walked.startswith("M100 280")
+    assert 'data-walker data-grade="4" transform="translate(100 280)"' in page
+
+
+def test_school_plan_and_resume_format_link_to_the_school_originals(app):
+    """依學校文件寫的東西都要附原檔連結（使用者 2026-11-17 要求）。"""
+    client = _login(app)
+    page = client.get("/student/dashboard").get_data(as_text=True)
+    subject_list = 'href="https://im.ukn.edu.tw/p/405-1028-609,c82-1.php"'
+    assert page.count(subject_list) == 6  # 路線下方一次＋五個年級的規劃各一次
+    assert page.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 2  # 路線下方＋專四
+    resume_page = client.get("/student/internship-resume").get_data(as_text=True)
+    assert 'href="https://im.ukn.edu.tw/p/405-1028-7223,c1193.php?Lang=zh-tw"' in resume_page
