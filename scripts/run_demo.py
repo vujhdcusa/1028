@@ -224,6 +224,9 @@ def main():
         "DEMO_ACCOUNTS": DEMO_ACCOUNTS,  # 登入頁顯示展示帳號；正式環境不要設定
         # 瀏覽器的 cookie 只分主機、不分埠：同時開 5020、5021 會互相蓋掉登入（10-27 實測問題 6）
         "SESSION_COOKIE_NAME": f"demo_session_{port}",
+        # 示範帳號（密碼公開）一律不要雙重驗證，包含管理員（2026-11-18 使用者要求；正式站仍一定要）
+        "TWO_FACTOR_REQUIRED": False,
+        "ADMIN_TWO_FACTOR_REQUIRED": False,
     })
     app.config["DOCUMENT_ANALYSIS_PROVIDER"] = real_ocr_provider(app.config["DOCUMENT_ANALYSIS_PROVIDER"])
     print(f"OCR 模式：{app.config['DOCUMENT_ANALYSIS_PROVIDER']}")
