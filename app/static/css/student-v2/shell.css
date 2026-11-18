@@ -458,3 +458,18 @@ html.map-locked, html.map-sheet-open { overflow: hidden; }
 }
 @keyframes map-sheet-up { from { transform: translateY(100%); } }
 @keyframes map-sheet-down { to { transform: translateY(100%); } }
+
+/* 通知鈴鐺簡化（2026-11-17 使用者說太大）：只剩一個圓形圖示，未讀數字縮成右上角小圓點；
+   在通知頁也不再變成深色大膠囊，只把鈴鐺換成主色。 */
+[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .snav-bell {
+  position: relative; justify-content: center; width: var(--ctl-h); min-width: 0; padding: 0; gap: 0; border-radius: 50%;
+}
+[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .snav-bell[aria-current] { background: transparent; color: var(--accent); }
+[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .snav-bell[aria-current]:hover { background: var(--accent-soft); }
+[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .snav-bell .mainnav__count {
+  position: absolute; top: 3px; right: 1px; min-width: 16px; height: 16px; margin: 0; padding: 0 4px; font-size: 11px; line-height: 16px;
+  box-shadow: 0 0 0 2px var(--glass-solid, var(--card));
+}
+@media (max-width: 720px) {
+  [data-ui="student-v2"] :is(.masthead--student, .masthead--app) .snav-bell { padding: 0; }
+}
