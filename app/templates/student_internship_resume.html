@@ -100,7 +100,7 @@
         {% set ns = namespace(m={}) %}
         {% for course in options.courses %}{% set _ = ns.m.update({ (course.row ~ "-" ~ course.pair): course }) %}{% endfor %}
 
-        <section class="rz-page rz-cover" aria-label="封面">
+        <section class="rz-page rz-cover" data-focus-page="basic" aria-label="封面">
           <p class="rz-cover__school">康寧學校財團法人康寧大學</p>
           <p class="rz-cover__dept">資訊管理科</p>
           <img class="rz-cover__logo" src="{{ url_for('static', filename='img/mis-logo.png') }}" alt="資管科標誌">
@@ -110,7 +110,7 @@
           <p class="rz-cover__period"><label>實習期間：中華民國 <input class="rz-input rz-input--wide" name="period" value="{{ d.period }}" placeholder="例如 115年2月23日至6月26日" maxlength="120"></label></p>
         </section>
 
-        <section class="rz-page" aria-labelledby="resume-basic">
+        <section class="rz-page" data-focus-page="basic" aria-labelledby="resume-basic">
           <p class="rz-head">康寧學校財團法人康寧大學</p>
           <p class="rz-head">資訊管理科</p>
           <h2 id="resume-basic" class="rz-head rz-head--title">實習生履歷表</h2>
@@ -165,7 +165,7 @@
             <button type="button" class="button button--small button--line" data-certrow-remove>－ 少一列</button></p>
         </section>
 
-        <section class="rz-page rz-framed rz-bio-page" aria-labelledby="resume-bio">
+        <section class="rz-page rz-framed rz-bio-page" data-focus-page="bio" aria-labelledby="resume-bio">
           <div class="rz-frame">
           <h2 id="resume-bio" class="rz-head rz-head--title">自傳</h2>
           <p class="rz-sub">自傳下列各項內容請參酌使用，亦可自行書寫。</p>
@@ -183,7 +183,7 @@
         <input type="hidden" name="inc_present" value="1">
         <div class="rz-pagewrap" data-page="transcript">
           <label class="rz-pagebar"><input type="checkbox" name="inc_transcript" value="1" data-include="transcript"{% if d.include.transcript %} checked{% endif %}> 這一頁放進履歷（成績單）；不放就取消勾選，下載時整頁拿掉</label>
-        <section class="rz-page rz-framed rz-transcript" aria-labelledby="resume-transcript">
+        <section class="rz-page rz-framed rz-transcript" data-focus-page="transcript" aria-labelledby="resume-transcript">
           <div class="rz-frame">
           <h2 id="resume-transcript" class="rz-head rz-head--title">成績單</h2>
           <div class="rz-multi" data-multi="transcript_image" data-max="{{ drafts.TRANSCRIPT_MAX }}" data-rotate-url="{{ url_for('student.autobiography_image_rotate', image_id='IMAGE_ID') }}">
@@ -198,7 +198,7 @@
 
         <div class="rz-pagewrap" data-page="cert">
           <label class="rz-pagebar"><input type="checkbox" name="inc_cert" value="1" data-include="cert"{% if d.include.cert %} checked{% endif %}> 這一頁放進履歷（證照）；不放就取消勾選，下載時整頁拿掉</label>
-        <section class="rz-page rz-framed rz-bio-page" aria-labelledby="resume-certimg">
+        <section class="rz-page rz-framed rz-bio-page" data-focus-page="cert" aria-labelledby="resume-certimg">
           <h2 id="resume-certimg" class="rz-head rz-head--title">證照</h2>
           {{ gridblock("certimg", d.certimg, "證照名稱（可拖右邊的證照進來）") }}
         </section>
@@ -206,7 +206,7 @@
 
         <div class="rz-pagewrap" data-page="contest">
           <label class="rz-pagebar"><input type="checkbox" name="inc_contest" value="1" data-include="contest"{% if d.include.contest %} checked{% endif %}> 這一頁放進履歷（競賽）；不放就取消勾選，下載時整頁拿掉</label>
-        <section class="rz-page rz-framed rz-bio-page" aria-labelledby="resume-contest">
+        <section class="rz-page rz-framed rz-bio-page" data-focus-page="contest" aria-labelledby="resume-contest">
           <h2 id="resume-contest" class="rz-head rz-head--title">競賽</h2>
           {{ gridblock("contest", d.contest, "競賽名稱與獎項（可拖右邊的競賽進來）") }}
         </section>
@@ -214,7 +214,7 @@
 
         <div class="rz-pagewrap" data-page="absence">
           <label class="rz-pagebar"><input type="checkbox" name="inc_absence" value="1" data-include="absence"{% if d.include.absence %} checked{% endif %}> 這一頁放進履歷（缺曠記錄）；不放就取消勾選，下載時整頁拿掉</label>
-        <section class="rz-page rz-framed rz-absence" aria-labelledby="resume-abs">
+        <section class="rz-page rz-framed rz-absence" data-focus-page="absence" aria-labelledby="resume-abs">
           <div class="rz-frame">
           <h2 id="resume-abs" class="rz-head rz-head--title">缺曠記錄</h2>
           <p class="rz-abs__caption">登錄學生資訊服務系統→缺曠記錄查詢截圖 (如下)<br>（查詢區間：<input class="rz-input" name="abs_range" value="{{ d.absence.range }}" placeholder="例如 1132至1141" maxlength="40" aria-label="查詢區間">學期）</p>
@@ -225,10 +225,11 @@
       </div>
 
       <aside class="rz-side" data-side data-tour="右邊是你的資料，拖進左邊的格子就好。" data-tour-order="2" aria-label="我的資料">
+        <button type="button" class="rz-side__handle" data-side-toggle aria-expanded="false" aria-controls="rz-side-body">我的資料<span class="rz-side__handle-hint" data-side-hint></span><span aria-hidden="true" class="rz-side__chev">▲</span></button>
         <h2 class="rz-side__title">我的資料</h2>
         <p class="small muted">拖到左邊的格子，或用卡片上的選單與按鈕；<b>不想放的就取消勾選</b>。</p>
 
-        <section class="rz-side__block rz-assist" data-tour="不知道家庭生活怎麼寫？說給小助手聽，它幫你整理。" data-tour-order="3">
+        <section data-for="bio" class="rz-side__block rz-assist" data-tour="不知道家庭生活怎麼寫？說給小助手聽，它幫你整理。" data-tour-order="3">
           <h3>小助手：幫你寫家庭生活</h3>
           <p class="small muted">用說的就好，例如「我家四個人，爸媽做生意…」。小助手只用你說的內容。</p>
           <textarea data-family-raw rows="4" maxlength="1200" placeholder="說說你的家庭生活…" aria-label="說說你的家庭生活"></textarea>
@@ -236,7 +237,7 @@
           <p class="small" role="status" data-family-status></p>
         </section>
 
-        <section class="rz-side__block">
+        <section data-for="basic cert" class="rz-side__block">
           <h3>證照（{{ options.credentials|length }}）</h3>
           {% if options.credentials %}
           <ul class="resume-picks">
@@ -260,7 +261,7 @@
           {% endif %}
         </section>
 
-        <section class="rz-side__block">
+        <section data-for="bio contest" class="rz-side__block">
           <h3>經歷與競賽（{{ options.experiences|length }}）</h3>
           {% if options.experiences %}
           <ul class="resume-picks">
@@ -282,7 +283,7 @@
         </section>
 
         {% if options.bio_paragraphs %}
-        <section class="rz-side__block">
+        <section data-for="bio" class="rz-side__block">
           <h3>系統裡的自傳（第 {{ options.bio.version }} 版）</h3>
           <p class="small muted">每一段是一張卡，拖到左邊的自傳格子（求學、專長、未來規劃），或用卡片上的選單與按鈕放進去。</p>
           <ul class="resume-picks">
@@ -302,7 +303,7 @@
         {% endif %}
 
                 {% if options.documents %}
-        <section class="rz-side__block">
+        <section data-for="transcript cert basic" class="rz-side__block">
           <h3>我上傳的原始檔（{{ options.documents|length }}）</h3>
           <p class="small muted">按「加到收納匣」，再拖進左邊的成績單或證照圖片格子。</p>
           <ul class="resume-picks">
@@ -314,7 +315,7 @@
         </section>
         {% endif %}
 
-        <section class="rz-side__block" data-tour="圖片先放這裡，再拖到格子；也可以直接貼上。" data-tour-order="4">
+        <section data-for="basic transcript cert contest absence" class="rz-side__block" data-tour="圖片先放這裡，再拖到格子；也可以直接貼上。" data-tour-order="4">
           <h3>圖片收納匣</h3>
           <p class="small muted">把圖片拖進來、貼上（Ctrl+V）或選檔案；點一張選起來，再按左邊格子的「放選好的圖」，或直接把圖拖到格子上。</p>
           <div class="rz-tray" data-tray tabindex="0" aria-label="圖片收納匣，可貼上或拖入圖片"></div>

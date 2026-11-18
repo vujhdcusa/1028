@@ -378,6 +378,46 @@
     });
   }
 
+
+  // ---------- 手機：「我的資料」收成底部抽屜，捲到哪一頁就顯示那一頁用得到的卡片 ----------
+  var side = form.querySelector("[data-side]");
+  var sideToggle = side && side.querySelector("[data-side-toggle]");
+  if (side && sideToggle) {
+    var PAGE_NAMES = { basic: "履歷表", bio: "自傳", transcript: "成績單", cert: "證照", contest: "競賽", absence: "缺曠記錄" };
+    var hint = side.querySelector("[data-side-hint]");
+    var setFocus = function (key) {
+      side.setAttribute("data-focus", key);
+      if (hint) hint.textContent = PAGE_NAMES[key] ? "・" + PAGE_NAMES[key] : "";
+    };
+    sideToggle.addEventListener("click", function () {
+      var open = !side.classList.contains("is-open");
+      side.classList.toggle("is-open", open);
+      sideToggle.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && side.classList.contains("is-open") && window.matchMedia("(max-width: 1100px)").matches) {
+        side.classList.remove("is-open"); sideToggle.setAttribute("aria-expanded", "false");
+      }
+    });
+    // 捲到哪一頁：看每一頁在畫面中露出多少（以畫面高度計），露最多的就是目前這一頁；用捲動事件算，比觀察器穩定
+    var pages = Array.prototype.slice.call(form.querySelectorAll("[data-focus-page]"));
+    var ticking = false;
+    var measure = function () {
+      ticking = false;
+      var viewport = window.innerHeight, best = null, bestVisible = 0;
+      pages.forEach(function (page) {
+        var rect = page.getBoundingClientRect();
+        var visible = Math.max(0, Math.min(rect.bottom, viewport) - Math.max(rect.top, 0));
+        if (visible > bestVisible) { bestVisible = visible; best = page.getAttribute("data-focus-page"); }
+      });
+      if (best) setFocus(best);
+    };
+    var schedule = function () { if (!ticking) { ticking = true; window.setTimeout(measure, 80); } };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    measure();
+  }
+
   // ---------- 證照、競賽：格子不夠就新增（一格或一列兩格） ----------
   form.querySelectorAll("[data-grid]").forEach(function (grid) {
     var kind = grid.getAttribute("data-grid");

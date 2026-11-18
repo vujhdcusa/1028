@@ -379,3 +379,31 @@ def test_email_is_filled_in_the_page_not_after_download(app):
     assert "me@school.example.test" in all_text(document)
     saved = client.get("/student/internship-resume").get_data(as_text=True)
     assert 'value="me@school.example.test"' in saved
+
+
+def test_lines_around_the_photo_are_hidden_like_the_school_pdf(app):
+    from docx.oxml.ns import qn
+    document = Document(BytesIO(login(app, "stu").post("/student/internship-resume", data={}).data))
+    sheet = document.tables[0]
+    from app.services import internship_resume as resume
+    contact, photo = resume._unique_cells(sheet.rows[1])[:2]
+    address = resume._unique_cells(sheet.rows[2])[0]
+
+    def hidden(cell, side):
+        borders = cell._tc.tcPr.find(qn("w:tcBorders"))
+        node = borders.find(qn(f"w:{side}")) if borders is not None else None
+        return node is not None and node.get(qn("w:val")) == "nil"
+
+    assert hidden(contact, "right") and hidden(contact, "bottom")
+    assert hidden(photo, "left") and hidden(photo, "bottom")
+    assert hidden(address, "top")
+    order = [child.tag.split("}")[1] for child in contact._tc.tcPr.find(qn("w:tcBorders"))]
+    assert order == sorted(order, key=["top", "left", "bottom", "right"].index)  # 子項順序符合結構定義
+
+
+def test_side_panel_is_a_collapsible_drawer_with_per_page_blocks(app):
+    page = login(app, "stu").get("/student/internship-resume").get_data(as_text=True)
+    assert "data-side-toggle" in page and 'aria-expanded="false"' in page
+    for key in ("basic", "bio", "transcript", "cert", "contest", "absence"):
+        assert f'data-focus-page="{key}"' in page, key
+    assert page.count("data-for=") >= 5  # 小助手、證照卡、經歷卡、原始檔、收納匣各標明哪幾頁用得到

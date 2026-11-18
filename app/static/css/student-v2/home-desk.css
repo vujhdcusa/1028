@@ -494,3 +494,30 @@ html .rz-page input.rz-caption { height: 37px !important; }
 /* 有「新增一格」按鈕的頁（證照、競賽）：按鈕是編輯用的，不佔 A4 的下緣 */
 .rz-page:has(.rz-addbar) { padding-bottom: 4mm; }
 .rz-head--title { margin: 0 0 .35rem; }
+
+/* ----- 手機與窄螢幕：「我的資料」收成底部抽屜（原本整塊排在履歷上面，要先捲過一大段）-----
+   平常只露出一條把手；點開是半個畫面高的抽屜，後面的履歷還可以捲、可以看；捲到哪一頁就只顯示那一頁用得到的卡片。 */
+.rz-side__handle { display: none; }
+@media (max-width: 1100px) {
+  .resume-page--editor { padding-bottom: 4.5rem; }
+  .rz-side { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 40; order: 0; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain;
+    margin: 0; border-radius: 16px 16px 0 0; border-bottom: 0; padding: 0 .9rem calc(.9rem + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 24px rgb(0 0 0 / .28); transform: translateY(calc(100% - 3.1rem)); transition: transform .22s ease; }
+  .rz-side.is-open { transform: none; }
+  .rz-side__handle { display: flex; align-items: center; justify-content: space-between; gap: .5rem; position: sticky; top: 0; z-index: 2; width: 100%; min-height: 3.1rem; padding: 0 .2rem; border: 0; background: var(--card); color: var(--ink); font: 700 1rem/1 inherit; cursor: pointer; }
+  .rz-side__handle-hint { margin-right: auto; font-weight: 400; color: var(--accent); }
+  .rz-side__chev { transition: transform .2s; }
+  .rz-side.is-open .rz-side__chev { transform: rotate(180deg); }
+  /* 捲到哪一頁就只顯示那一頁用得到的卡片（還沒判斷出是哪一頁時全部顯示） */
+  .rz-side[data-focus] [data-for] { display: none; }
+  .rz-side[data-focus="basic"] [data-for~="basic"], .rz-side[data-focus="bio"] [data-for~="bio"], .rz-side[data-focus="transcript"] [data-for~="transcript"],
+  .rz-side[data-focus="cert"] [data-for~="cert"], .rz-side[data-focus="contest"] [data-for~="contest"], .rz-side[data-focus="absence"] [data-for~="absence"] { display: block; }
+  .rz-side__title, .rz-side > .small.muted { display: none; }
+}
+
+/* ----- 照片周圍的線：照片左邊那條直線、照片與連絡資料下面（地址上面）那條橫線拿掉；照片的虛線框平常也不畫 ----- */
+.rz-page .rz-cell-contact { border-right-style: hidden; border-bottom-style: hidden; }
+.rz-page .rz-cell-photo { border-left-style: hidden; border-bottom-style: hidden; }
+.rz-page .rz-sheet tr:nth-child(3) td { border-top-style: hidden; }
+.rz-page .rz-cell-photo .rz-slot__view { border-color: transparent; }
+.rz-page .rz-cell-photo .rz-slot:hover .rz-slot__view, .rz-page .rz-cell-photo .rz-slot.is-active-slot .rz-slot__view { border: 1px dashed #999999; }

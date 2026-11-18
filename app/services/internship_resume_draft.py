@@ -190,6 +190,28 @@ def _picture(cell, student, ref, width_cm):
     return True
 
 
+def _hide_borders(cell, *sides):
+    """把格子的某幾條邊線設成不畫（學校 PDF 照片周圍沒有這幾條線）；tcBorders 的子項照結構定義的順序排。"""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    properties = cell._tc.get_or_add_tcPr()
+    borders = properties.find(qn("w:tcBorders"))
+    if borders is None:
+        borders = OxmlElement("w:tcBorders")
+        properties.insert_element_before(borders, "w:shd", "w:noWrap", "w:tcMar", "w:textDirection", "w:tcFitText",
+                                         "w:vAlign", "w:hideMark")
+    found = {tag: borders.find(qn(f"w:{tag}")) for tag in ("top", "left", "bottom", "right")}
+    for tag in sides:
+        if found[tag] is None:
+            found[tag] = OxmlElement(f"w:{tag}")
+        found[tag].set(qn("w:val"), "nil")
+    for child in list(borders):
+        borders.remove(child)
+    for tag in ("top", "left", "bottom", "right"):
+        if found[tag] is not None:
+            borders.append(found[tag])
+
+
 def _drop(element):
     """拿掉一個區塊；它前面如果是只有換頁的空段落也一起拿掉，免得多出空白頁。"""
     previous = element.getprevious()
@@ -258,6 +280,10 @@ def build_docx(student, options, choices, draft):
     if draft["gender"]:
         _set_text(first[3].paragraphs[0], "性別：" + _mark(["男", "女"], draft["gender"]))
     contact = cells(sheet.rows[1])
+    _hide_borders(contact[0], "right", "bottom")
+    if len(contact) > 1:
+        _hide_borders(contact[1], "left", "bottom")
+    _hide_borders(cells(sheet.rows[2])[0], "top")
     if draft["phone"]:
         phone = resume._find_paragraph(contact[0].paragraphs, "連絡電話")
         if phone is not None:
