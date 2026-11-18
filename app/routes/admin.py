@@ -323,6 +323,28 @@ def unlock_login(user_id):
     return redirect(url_for("admin.accounts"))
 
 
+@admin_bp.post("/admin/accounts/<int:user_id>/class-name")
+@role_required("admin")
+def set_student_class(user_id):
+    """學生班級：Google 登入自動建立的學生沒有班級，導師就看不到他們（2026-11-18 四角色實測）。"""
+    actor = get_current_user()
+    account = db.session.get(User, user_id)
+    if not account or account.role != "student" or not account.student_profile:
+        abort(404)
+    class_name = " ".join(request.form.get("class_name", "").split())
+    if not class_name:
+        abort(400, description="請填寫班級，例如「資管科三甲」。")
+    if len(class_name) > 50:
+        abort(400, description="班級名稱最多 50 個字。")
+    old_name = account.student_profile.class_name
+    if old_name != class_name:
+        account.student_profile.class_name = class_name
+        db.session.add(AuditLog(user_id=actor.id, action="student.class_name.update", target_type="user",
+                                target_id=account.id, detail_json={"from": old_name, "to": class_name}))
+        db.session.commit()
+    return redirect(url_for("admin.accounts") + f"#account-{account.id}")
+
+
 @admin_bp.post("/admin/accounts/<int:user_id>/school-email")
 @role_required("admin")
 def bind_school_email(user_id):
