@@ -170,7 +170,11 @@ def read_choices(form, options):
         if str(item["id"]) in picked_credentials:
             column = form.get(f"col_{item['id']}", item["column"])
             credentials.append({**item, "column": column if column in COLUMN_KEYS else item["column"]})
-    experiences = [item for item in options["experiences"] if item["id"] in picked_experiences]
+    experiences = []
+    for item in options["experiences"]:
+        if item["id"] in picked_experiences:
+            section = form.get("expsec_" + item["id"], item["section"])  # 學生拖進哪一段自傳
+            experiences.append({**item, "section": section if section in dict(SECTIONS) else item["section"]})
     texts = {key: (form.get(f"text_{key}") or "").strip()[:TEXT_LIMIT] for key, _ in SECTIONS}
     return {"credentials": credentials, "experiences": experiences, "texts": texts}
 
@@ -284,7 +288,7 @@ def build_docx(options, choices):
                 cell.add_paragraph(part)
 
     # 後面的證照名稱（圖片請學生自己貼）
-    names = [item["name"] for item in choices["credentials"]][:CERT_PHOTOS]
+    names = [] if options.get("skip_cert_slots") else [item["name"] for item in choices["credentials"]][:CERT_PHOTOS]
     slots = [cell for row in document.tables[3].rows for cell in _unique_cells(row) if cell.text.strip() == "證照名稱"]
     for slot, name in zip(slots, names):
         _append(slot.paragraphs[0], "：" + name)

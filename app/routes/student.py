@@ -324,16 +324,25 @@ def internship_resume():
     grade = current_grade(profile.admission_year if profile else None) or 1
     if not resume.is_open(grade):
         return render_template("student_internship_resume.html", user=user, locked=True, options=None, piece_d="")
+    from app.services import internship_resume_draft as drafts
     options = resume.build_options(user, build_journey(user))
     if request.method == "POST":
         choices = resume.read_choices(request.form, options)
+        draft = drafts.parse(request.form, user)
+        drafts.save(user, draft, choices)  # 下載前也存一份，老師看得到學生實際交出去的內容
+        if request.form.get("action") == "save":
+            audit_service.record(user, "student.internship_resume_save", "user", user.id, commit=True)
+            return redirect(url_for("student.internship_resume", saved=1))
         audit_service.record(user, "student.internship_resume_docx", "user", user.id, commit=True)
         return send_file(
-            resume.build_docx(options, choices), as_attachment=True,
+            drafts.build_docx(user, options, choices, draft), as_attachment=True,
             download_name=f"實習履歷-{user.display_name}.docx",
             mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         )
+    draft = drafts.load(user)
+    saved = drafts.saved_choices(user)
     return render_template("student_internship_resume.html", user=user, locked=False, options=options,
+                           draft=draft, saved=saved, drafts=drafts, just_saved=bool(request.args.get("saved")),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
                            fill_source=INTERNSHIP_SOURCE)
 

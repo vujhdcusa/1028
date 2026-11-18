@@ -1,0 +1,140 @@
+"""實習履歷編輯頁：學生自己填欄位、貼圖、存草稿、下載 Word、導師唯讀查看（2026-11-18）。僅為測試資料。"""
+import io
+from datetime import date
+from io import BytesIO
+
+import pytest
+from docx import Document
+from PIL import Image
+
+from app import create_app
+from app.extensions import db
+from app.models import AuditLog, ClassAdvisor, CredentialRecord, LearningProfileOutput, Portfolio, StudentProfile, User
+from app.services import internship_resume_draft as drafts
+from app.services.journey_service import academic_year_of
+
+
+def png():
+    buffer = io.BytesIO()
+    Image.new("RGB", (60, 40), (20, 90, 200)).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+@pytest.fixture
+def app(tmp_path):
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "UPLOAD_FOLDER": str(tmp_path / "up")})
+    with app.app_context():
+        db.create_all()
+        rows = {}
+        for name, role in [("stu", "student"), ("other", "student"), ("t1", "teacher"), ("t2", "teacher")]:
+            user = User(username=name, display_name=name, role=role, email=f"{name}@example.test")
+            user.set_password("pw")
+            db.session.add(user)
+            rows[name] = user
+        db.session.flush()
+        year = academic_year_of(date.today()) - 3
+        db.session.add(StudentProfile(user_id=rows["stu"].id, student_no="s1", class_name="甲班", admission_year=year))
+        db.session.add(StudentProfile(user_id=rows["other"].id, student_no="s2", class_name="乙班", admission_year=year))
+        db.session.add(ClassAdvisor(teacher_id=rows["t1"].id, class_name="甲班", school_year=115))
+        db.session.add(AuditLog(user_id=rows["stu"].id, action="student.welcome_done"))
+        db.session.add(Portfolio(student_id=rows["stu"].id, title="校內程式競賽佳作", category="competition", school_year=3, status="confirmed"))
+        db.session.add(CredentialRecord(student_id=rows["stu"].id, credential_name="電腦軟體應用", level="丙級", issue_date=date.today()))
+        db.session.commit()
+    return app
+
+
+def login(app, name):
+    client = app.test_client()
+    client.post("/staff/login" if name.startswith("t") else "/login", data={"username": name, "password": "pw"})
+    return client
+
+
+def upload(client):
+    response = client.post("/student/autobiography/images", data={"image": (BytesIO(png()), "a.png")},
+                           content_type="multipart/form-data")
+    return response.get_json()["id"]
+
+
+FIELDS = {
+    "period": "115年2月23日至6月26日", "birth_0": "95", "birth_1": "1", "birth_2": "2", "gender": "女",
+    "phone": "0900-000-000", "addr_0": "臺北", "addr_1": "信義", "addr_2": "測試路1號",
+    "conduct": "甲", "lang_en": "中等", "lang_ja": "略懂", "lang_tw": "略懂", "lang_hk": "略懂",
+    "abs_range": "1132至1141", "abs_0": "0", "abs_3": "4",
+}
+
+
+def all_text(document):
+    parts = [p.text for p in document.paragraphs]
+    for table in document.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                parts.append(cell.text)
+    return "\n".join(parts)
+
+
+def test_save_draft_then_reload_shows_values_and_logs(app):
+    client = login(app, "stu")
+    response = client.post("/student/internship-resume", data={**FIELDS, "action": "save"})
+    assert response.status_code == 302
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    for value in ("115年2月23日至6月26日", "0900-000-000", "測試路1號"):
+        assert value in page
+    with app.app_context():
+        assert LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE).count() == 1
+        assert AuditLog.query.filter_by(action="student.internship_resume_save").count() == 1
+
+
+def test_download_fills_fields_images_and_competition_page(app):
+    client = login(app, "stu")
+    cert_image, contest_image, transcript_image = upload(client), upload(client), upload(client)
+    data = {**FIELDS, "certimg_name_0": "電腦軟體應用丙級", "certimg_image_0": cert_image,
+            "contest_caption_0": "校內程式競賽佳作", "contest_image_0": contest_image,
+            "transcript_image": [transcript_image], "photo": upload(client), "abs_image": upload(client)}
+    response = client.post("/student/internship-resume", data=data)
+    assert response.status_code == 200
+    document = Document(BytesIO(response.data))
+    text = all_text(document)
+    for expected in ("實習期間：115年2月23日至6月26日", "出生日期： 95 年 1 月 2 日", "■女", "0900-000-000", "臺北 縣/市 信義",
+                     "測試路1號", "■甲", "英語 □精通　■中等　□略懂", "（查詢區間：1132至1141）", "4節", "電腦軟體應用丙級", "校內程式競賽佳作", "競賽"):
+        assert expected in text, expected
+    baseline = len(Document(BytesIO(login(app, "stu").post("/student/internship-resume", data={}).data)).inline_shapes)
+    assert len(document.inline_shapes) == baseline + 5  # 照片、成績單、證照圖片、競賽、缺曠截圖
+
+
+def test_foreign_image_ids_are_dropped(app):
+    foreign = upload(login(app, "other"))
+    client = login(app, "stu")
+    response = client.post("/student/internship-resume", data={**FIELDS, "certimg_image_0": foreign, "photo": foreign,
+                                                               "transcript_image": [foreign, "../../x"]})
+    assert response.status_code == 200
+    baseline = len(Document(BytesIO(client.post("/student/internship-resume", data={}).data)).inline_shapes)
+    assert len(Document(BytesIO(response.data)).inline_shapes) == baseline  # 別人的圖不進履歷
+    with app.app_context():
+        content = (LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE)
+                   .order_by(LearningProfileOutput.id).first().content_json)  # 第一筆＝帶別人圖片那次
+        assert content["photo"] == "" and content["certimg"][0]["image"] == "" and content["transcript"] == []
+
+
+def test_experience_can_be_dragged_into_chosen_autobiography_section(app):
+    client = login(app, "stu")
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    import re
+    exp_id = re.search(r'name="exp" value="(portfolio-\d+)"', page).group(1)
+    response = client.post("/student/internship-resume", data={"exp": [exp_id], f"expsec_{exp_id}": "future"})
+    document = Document(BytesIO(response.data))
+    cell_text = document.tables[1].rows[0].cells[0].text
+    assert "【未來生涯規劃】" in cell_text and "校內程式競賽佳作" in cell_text
+
+
+def test_class_teacher_can_view_draft_read_only_others_cannot(app):
+    client = login(app, "stu")
+    client.post("/student/internship-resume", data={**FIELDS, "action": "save"})
+    with app.app_context():
+        student_id = User.query.filter_by(username="stu").one().id
+    teacher = login(app, "t1")
+    page = teacher.get(f"/teacher/students/{student_id}/internship-resume")
+    assert page.status_code == 200 and "測試路1號" in page.get_data(as_text=True)
+    html = page.get_data(as_text=True)
+    assert "data-resume-form" not in html and 'name="period"' not in html  # 唯讀，沒有可編輯欄位
+    assert login(app, "t2").get(f"/teacher/students/{student_id}/internship-resume").status_code == 403
+    assert app.test_client().get(f"/teacher/students/{student_id}/internship-resume").status_code in (401, 403)

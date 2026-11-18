@@ -1,0 +1,243 @@
+"""實習履歷草稿：學生在頁面上自己貼資料、拖進格子、貼圖，存起來（老師可以看），再下載學校格式的 Word。
+
+- 不新增資料表：存成 LearningProfileOutput（output_type="internship_resume_draft"），每次儲存新增一筆，舊的保留。
+- 系統有的資料（證照、經歷、自傳段落）只當「素材卡」給學生拖進去；沒有的（出生日期、電話、地址、操行、語文能力、
+  缺曠、證照圖片、競賽圖片、成績單圖片）由學生自己填、自己貼。缺曠是學生自己輸入的數字，系統不自動帶入。
+- 圖片沿用自傳貼圖的存放（autobiography_images）：本人與負責該班的導師看得到，不送 AI。
+"""
+
+from io import BytesIO
+
+from docx import Document
+from docx.enum.text import WD_BREAK
+from docx.shared import Cm
+
+from app.extensions import db
+from app.models import LearningProfileOutput
+from app.services import autobiography_images, internship_resume as resume
+
+OUTPUT_TYPE = "internship_resume_draft"
+CONDUCT = ["優", "甲", "乙", "丙", "丁"]
+LANGUAGES = [("lang_en", "英語"), ("lang_ja", "日語"), ("lang_tw", "台語"), ("lang_hk", "客語")]
+LEVELS = ["精通", "中等", "略懂"]
+ABSENCE_ROWS = ["曠課", "遲到", "事假", "病假", "生理假", "公假", "喪假", "總計"]
+CERT_IMAGE_SLOTS = 8
+CONTEST_SLOTS = 8
+TRANSCRIPT_MAX = 4
+FIELD_LIMIT = 120
+
+
+def empty():
+    return {
+        "period": "", "birth": ["", "", ""], "gender": "", "phone": "", "address": ["", "", ""], "photo": "",
+        "conduct": "", "langs": {key: "" for key, _ in LANGUAGES},
+        "certimg": [{"name": "", "image": ""} for _ in range(CERT_IMAGE_SLOTS)],
+        "contest": [{"caption": "", "image": ""} for _ in range(CONTEST_SLOTS)],
+        "transcript": [], "absence": {"range": "", "rows": ["" for _ in ABSENCE_ROWS], "image": ""},
+    }
+
+
+def latest_row(student):
+    return (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
+            .order_by(LearningProfileOutput.id.desc()).first())
+
+
+def load(student):
+    """最新草稿；沒有就是空白。缺的欄位補預設值，舊草稿改版後也不會壞。"""
+    row = latest_row(student)
+    base = empty()
+    if row:
+        for key, value in (row.content_json or {}).items():
+            if key in base:
+                base[key] = value
+    return base
+
+
+def saved_choices(student):
+    """上次儲存的證照、經歷、自傳文字選擇；沒有存過回傳 None。"""
+    row = latest_row(student)
+    return (row.content_json or {}).get("choices") if row else None
+
+
+def _text(value):
+    return (value or "").strip()[:FIELD_LIMIT]
+
+
+def _image(student, ref):
+    ref = (ref or "").strip()
+    return ref if ref and autobiography_images.image_path(student.id, ref) else ""
+
+
+def parse(form, student):
+    """把表單整理成乾淨的草稿；圖片編號一律檢查是這位學生自己的。"""
+    draft = empty()
+    draft["period"] = _text(form.get("period"))
+    draft["birth"] = [_text(form.get(f"birth_{i}"))[:4] for i in range(3)]
+    draft["gender"] = form.get("gender") if form.get("gender") in ("男", "女") else ""
+    draft["phone"] = _text(form.get("phone"))
+    draft["address"] = [_text(form.get(f"addr_{i}")) for i in range(3)]
+    draft["photo"] = _image(student, form.get("photo"))
+    draft["conduct"] = form.get("conduct") if form.get("conduct") in CONDUCT else ""
+    draft["langs"] = {key: (form.get(key) if form.get(key) in LEVELS else "") for key, _ in LANGUAGES}
+    draft["certimg"] = [{"name": _text(form.get(f"certimg_name_{i}")), "image": _image(student, form.get(f"certimg_image_{i}"))}
+                        for i in range(CERT_IMAGE_SLOTS)]
+    draft["contest"] = [{"caption": _text(form.get(f"contest_caption_{i}")), "image": _image(student, form.get(f"contest_image_{i}"))}
+                        for i in range(CONTEST_SLOTS)]
+    draft["transcript"] = autobiography_images.clean_ids(student.id, form.getlist("transcript_image"))[:TRANSCRIPT_MAX]
+    draft["absence"] = {
+        "range": _text(form.get("abs_range")),
+        "rows": [_text(form.get(f"abs_{i}"))[:6] for i in range(len(ABSENCE_ROWS))],
+        "image": _image(student, form.get("abs_image")),
+    }
+    return draft
+
+
+def save(student, draft, choices=None):
+    """存成新的一筆；choices 是證照與自傳的選擇（internship_resume.read_choices 的結果）。"""
+    content = dict(draft)
+    if choices is not None:
+        content["choices"] = {
+            "credentials": [{"id": c["id"], "column": c["column"]} for c in choices["credentials"]],
+            "experiences": [{"id": e["id"], "section": e["section"]} for e in choices["experiences"]],
+            "texts": choices["texts"],
+        }
+    row = LearningProfileOutput(student_id=student.id, output_type=OUTPUT_TYPE, content_json=content, source_snapshot_json={})
+    db.session.add(row)
+    return row
+
+
+def has_content(draft):
+    return any([draft["period"], any(draft["birth"]), draft["gender"], draft["phone"], any(draft["address"]),
+                draft["photo"], draft["conduct"], any(draft["langs"].values()),
+                any(c["name"] or c["image"] for c in draft["certimg"]),
+                any(c["caption"] or c["image"] for c in draft["contest"]), draft["transcript"],
+                draft["absence"]["range"], any(draft["absence"]["rows"]), draft["absence"]["image"]])
+
+
+# ---------- Word ----------
+
+def _mark(options, chosen):
+    return "　".join(("■" if item == chosen else "□") + item for item in options)
+
+
+def _set_text(paragraph, text):
+    for run in paragraph.runs[1:]:
+        run.text = ""
+    if paragraph.runs:
+        paragraph.runs[0].text = text
+    else:
+        paragraph.add_run(text)
+
+
+def _picture(cell, student, ref, width_cm):
+    path = autobiography_images.image_path(student.id, ref) if ref else None
+    if not path:
+        return False
+    first = cell.paragraphs[0]
+    paragraph = first if not first.text.strip() else cell.add_paragraph()
+    paragraph.add_run().add_picture(str(path), width=Cm(width_cm))
+    return True
+
+
+def build_docx(student, options, choices, draft):
+    """先用既有的填字（核心科目、證照欄、自傳），再補學生自己填的欄位與圖片。"""
+    # 學生在「證照圖片」格子自己放了名稱或圖片才取代預設的名稱欄；沒放就沿用舊做法（依勾選的證照填名稱）
+    if any(entry["name"] or entry["image"] for entry in draft["certimg"]):
+        options = {**options, "skip_cert_slots": True}
+    document = Document(resume.build_docx(options, choices))
+    sheet = document.tables[0]
+    cells = resume._unique_cells
+
+    period = resume._find_paragraph(document.paragraphs, "實習期間")
+    if period is not None and draft["period"]:
+        _set_text(period, f"實習期間：{draft['period']}")
+    first = cells(sheet.rows[0])
+    year, month, day = draft["birth"]
+    if any((year, month, day)):
+        _set_text(first[2].paragraphs[0], f"出生日期： {year or '　'} 年 {month or '　'} 月 {day or '　'} 日")
+    if draft["gender"]:
+        _set_text(first[3].paragraphs[0], "性別：" + _mark(["男", "女"], draft["gender"]))
+    contact = cells(sheet.rows[1])
+    if draft["phone"]:
+        phone = resume._find_paragraph(contact[0].paragraphs, "連絡電話")
+        if phone is not None:
+            resume._append(phone, draft["phone"])
+    if draft["photo"] and len(contact) > 1:
+        _picture(contact[1], student, draft["photo"], 3.2)
+    city, district, rest = draft["address"]
+    if any((city, district, rest)):
+        _set_text(cells(sheet.rows[2])[0].paragraphs[0],
+                  f"地址： {city or '　'} 縣/市 {district or '　'} 區/鄉/鎮/市 {rest}")
+    for row in sheet.rows:
+        row_cells = cells(row)
+        if not row_cells:
+            continue
+        label = row_cells[0].text.strip()
+        if label == "操行平均成績" and draft["conduct"] and len(row_cells) > 1:
+            _set_text(row_cells[1].paragraphs[0], _mark(CONDUCT, draft["conduct"]))
+        if label == "語文能力" and any(draft["langs"].values()):
+            for cell in row_cells[1:]:
+                for paragraph in cell.paragraphs:
+                    for key, name in LANGUAGES:
+                        if paragraph.text.strip().startswith(name):
+                            level = draft["langs"][key]
+                            _set_text(paragraph, f"{name} " + (_mark(LEVELS, level) if level else "□精通　□中等　□略懂"))
+
+    if draft["transcript"]:
+        cell = cells(document.tables[2].rows[0])[0]
+        for ref in draft["transcript"]:
+            _picture(cell, student, ref, 14)
+
+    slots = []
+    rows = document.tables[3].rows
+    for index in range(0, len(rows) - 1, 2):
+        for column in range(len(cells(rows[index]))):
+            slots.append((cells(rows[index])[column], cells(rows[index + 1])[column]))
+    for (image_cell, name_cell), entry in zip(slots, draft["certimg"]):
+        if entry["image"]:
+            for paragraph in image_cell.paragraphs:
+                for run in paragraph.runs:
+                    run.text = ""
+            _picture(image_cell, student, entry["image"], 6.5)
+        if entry["name"]:
+            resume._append(name_cell.paragraphs[0], "：" + entry["name"])
+
+    if draft["absence"]["range"]:
+        for paragraph in document.paragraphs:
+            if "查詢區間" in paragraph.text:
+                _set_text(paragraph, f"（查詢區間：{draft['absence']['range']}）")
+    table = document.tables[4]
+    for index, value in enumerate(draft["absence"]["rows"]):
+        if value and index + 1 < len(table.rows):
+            row_cells = cells(table.rows[index + 1])
+            if len(row_cells) > 1:
+                row_cells[1].paragraphs[0].add_run(value if value.endswith("節") else value + "節")
+    if draft["absence"]["image"]:
+        path = autobiography_images.image_path(student.id, draft["absence"]["image"])
+        if path:
+            document.add_paragraph().add_run().add_picture(str(path), width=Cm(14))
+
+    entries = [c for c in draft["contest"] if c["image"] or c["caption"]]
+    if entries:
+        anchor = resume._find_paragraph(document.paragraphs, "缺曠記錄")
+        if anchor is not None:
+            heading = document.add_paragraph()
+            heading.alignment = 1
+            heading.add_run("競賽").bold = True
+            grid = document.add_table(rows=0, cols=2)
+            grid.style = "Table Grid"
+            for start in range(0, len(entries), 2):
+                row = grid.add_row()
+                for offset, entry in enumerate(entries[start:start + 2]):
+                    cell = row.cells[offset]
+                    _picture(cell, student, entry["image"], 6.5)
+                    if entry["caption"]:
+                        cell.add_paragraph(entry["caption"]).alignment = 1
+            page_break = document.add_paragraph()
+            page_break.add_run().add_break(WD_BREAK.PAGE)
+            for element in (heading._p, grid._tbl, page_break._p):
+                anchor._p.addprevious(element)
+    stream = BytesIO()
+    document.save(stream)
+    stream.seek(0)
+    return stream

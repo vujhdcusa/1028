@@ -8,7 +8,7 @@
 
 {% block content %}
 {{ page_band("實習履歷", [("我的五年", url_for('main.student_dashboard'))]) }}
-<div class="page page--banded resume-page" data-resume-page>
+<div class="page page--banded resume-page resume-page--editor" data-resume-page>
   {% if locked %}
   <section class="sheet">
     <p><b>專四上學期才會用到實習履歷。</b>到時候首頁會多一個按鈕，把你這幾年確認過的資料填進學校的格式。</p>
@@ -25,81 +25,195 @@
     </div>
   </section>
 
-  <form method="post" action="{{ url_for('student.internship_resume') }}" class="resume-form" data-resume-form>
+  {% macro slot(name, label, ref="", student_id=0) %}
+  <div class="rz-slot" data-image-slot>
+    <input type="hidden" name="{{ name }}" value="{{ ref }}" data-slot-input>
+    <div class="rz-slot__view" data-slot-view>{% if ref %}<img src="{{ url_for('student.autobiography_image', student_id=user.id, image_id=ref) }}" alt="{{ label }}">{% else %}<span class="small muted">{{ label }}</span>{% endif %}</div>
+    <div class="rz-slot__actions">
+      <button type="button" class="button button--small button--line" data-slot-put>放選好的圖</button>
+      <label class="button button--small button--line">選檔案<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-slot-file></label>
+      <button type="button" class="button button--small button--quiet" data-slot-clear>不放</button>
+    </div>
+  </div>
+  {% endmacro %}
+  {% set d = draft %}
+  <form method="post" action="{{ url_for('student.internship_resume') }}" class="resume-form rz" data-resume-form data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-view-url="{{ url_for('student.autobiography_image', student_id=user.id, image_id='IMAGE_ID') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-    <section class="sheet resume-block" aria-labelledby="resume-basic">
-      <h2 id="resume-basic">實習生履歷表</h2>
-      <dl class="resume-basic">
-        <div><dt>學號</dt><dd>{{ options.student_no }}</dd></div>
-        <div><dt>姓名</dt><dd>{{ options.name }}</dd></div>
-        <div><dt>電子信箱</dt><dd>{{ options.email or "（沒有，下載後自己填）" }}</dd></div>
-      </dl>
-      {% set passed = options.courses|selectattr("status", "equalto", "pass")|list %}
-      {% set failed = options.courses|selectattr("status", "equalto", "fail")|list %}
-      {% set unknown = options.courses|selectattr("status", "equalto", "unknown")|list %}
-      <h3 class="resume-sub">已修習專業核心科目</h3>
-      <p class="small muted">照資管科「實習申請表填寫說明」第 2 點：及格的填學分，不及格的整科刪掉，上下學期只有一學期及格的也算不及格（出處：<a href="{{ fill_source[1] }}" target="_blank" rel="noopener">{{ fill_source[0] }}</a>）。系統依你已確認的成績單判斷：</p>
-      <ul class="resume-courses" data-core-courses>
-        <li class="resume-courses__pass"><b>及格，填學分 {{ passed|length }} 科</b>{% if passed %}<span>{{ passed|map(attribute="name")|join("、") }}</span>{% endif %}</li>
-        <li class="resume-courses__fail"><b>不及格，會刪掉 {{ failed|length }} 科</b>{% if failed %}<span>{{ failed|map(attribute="name")|join("、") }}</span>{% endif %}</li>
-        <li class="resume-courses__unknown"><b>系統沒有成績，學分留白請自己核對 {{ unknown|length }} 科</b>{% if unknown %}<span>{{ unknown|map(attribute="name")|join("、") }}</span>{% endif %}</li>
-      </ul>
-    </section>
-
-    <section class="sheet resume-block" aria-labelledby="resume-cert">
-      <h2 id="resume-cert">相關證照</h2>
-      {% if options.credentials %}
-      <p class="small muted">學校格式分四欄，系統先幫你猜了一欄，不對可以改。每欄 {{ options.cert_rows }} 列。</p>
-      <ul class="resume-picks">
-        {% for item in options.credentials %}
-        <li class="resume-pick" data-pick>
-          <label class="resume-pick__main">
-            <input type="checkbox" name="cred" value="{{ item.id }}" checked data-pick-box data-line="證照：{{ item.name }}" data-section="skill">
-            <span>{{ item.name }}</span>
-          </label>
-          <label class="resume-pick__col"><span class="visually-hidden">{{ item.name }}填在哪一欄</span>
-            <select name="col_{{ item.id }}">
-              {% for key, label in options.columns %}<option value="{{ key }}"{% if key == item.column %} selected{% endif %}>{{ label }}</option>{% endfor %}
-            </select>
-          </label>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="muted">還沒有確認過的證照。<a href="{{ url_for('student.learning_profile_upload_page', type='credential') }}">上傳證照</a>後這裡就會出現。</p>
-      {% endif %}
-    </section>
-
-    <section class="sheet resume-block" aria-labelledby="resume-bio">
-      <h2 id="resume-bio">自傳</h2>
-      <p class="small muted">學校格式列了四項。上面的格子自己寫；下面勾選的資料會一行一筆列在那一段後面。
-        {% if options.bio %}「求學經過、社團活動」已帶入你在系統裡的自傳第 {{ options.bio.version }} 版，可以改。{% else %}系統不會替你寫，這四段請自己寫。{% endif %}</p>
-      {% for section in options.sections %}
-      <div class="resume-section" data-resume-section="{{ section.key }}">
-        <label class="resume-section__title" for="text-{{ section.key }}">{{ section.title }}</label>
-        <textarea id="text-{{ section.key }}" name="text_{{ section.key }}" rows="{{ 7 if section.text else 3 }}" maxlength="3000">{{ section.text }}</textarea>
-        {% if section.picks %}
-        <ul class="resume-picks">
-          {% for item in section.picks %}
-          <li class="resume-pick" data-pick>
-            <label class="resume-pick__main">
-              <input type="checkbox" name="exp" value="{{ item.id }}" checked data-pick-box data-line="{{ item.line }}" data-section="{{ section.key }}">
-              <span><small>{{ item.grade_label }}・{{ item.kind }}</small>{{ item.title }}</span>
-            </label>
-          </li>
-          {% endfor %}
-        </ul>
-        {% endif %}
-        <div class="resume-section__preview" data-section-preview="{{ section.key }}" aria-live="polite"></div>
-      </div>
-      {% endfor %}
-    </section>
-
-    <div class="resume-actions">
+    {% if just_saved %}<p class="notice" role="status">已儲存草稿。導師可以在你的學生頁看到這一份（唯讀）。</p>{% endif %}
+    <div class="rz-bar">
       <p class="small muted" data-resume-count></p>
-      <button class="button" type="submit">下載學校格式的實習履歷（Word）</button>
-      <a class="button button--line" href="{{ url_for('main.student_dashboard') }}">回我的五年</a>
+      <button class="button button--line" type="submit" name="action" value="save">儲存草稿</button>
+      <button class="button" type="submit" name="action" value="download">下載學校格式的實習履歷（Word）</button>
+    </div>
+
+    <div class="rz-layout">
+      <div class="rz-paper" data-paper>
+
+        <section class="rz-page" aria-labelledby="resume-basic">
+          <p class="rz-school">康寧學校財團法人康寧大學　資訊管理科</p>
+          <h2 id="resume-basic" class="rz-title">實習生履歷表</h2>
+          <p class="rz-row"><label>實習期間：中華民國 <input class="rz-input rz-input--wide" name="period" value="{{ d.period }}" placeholder="例如 115年2月23日至6月26日" maxlength="120"></label></p>
+          <div class="rz-grid">
+            <p><b>學號</b>　{{ options.student_no }}</p>
+            <p><b>姓名</b>　{{ options.name }}</p>
+            <p class="rz-row"><b>出生日期</b>　<input class="rz-input rz-input--s" name="birth_0" value="{{ d.birth[0] }}" inputmode="numeric" maxlength="3" aria-label="出生年"> 年 <input class="rz-input rz-input--s" name="birth_1" value="{{ d.birth[1] }}" inputmode="numeric" maxlength="2" aria-label="出生月"> 月 <input class="rz-input rz-input--s" name="birth_2" value="{{ d.birth[2] }}" inputmode="numeric" maxlength="2" aria-label="出生日"> 日</p>
+            <p class="rz-row"><b>性別</b>　<label><input type="radio" name="gender" value="男"{% if d.gender == "男" %} checked{% endif %}> 男</label> <label><input type="radio" name="gender" value="女"{% if d.gender == "女" %} checked{% endif %}> 女</label></p>
+            <p class="rz-row"><b>連絡電話</b>　<input class="rz-input" name="phone" value="{{ d.phone }}" inputmode="tel" maxlength="30"></p>
+            <p><b>電子信箱</b>　{{ options.email or "（沒有，下載後自己填）" }}</p>
+          </div>
+          <p class="rz-row"><b>地址</b>　<input class="rz-input rz-input--s" name="addr_0" value="{{ d.address[0] }}" aria-label="縣市"> 縣/市 <input class="rz-input rz-input--s" name="addr_1" value="{{ d.address[1] }}" aria-label="區鄉鎮市"> 區/鄉/鎮/市 <input class="rz-input rz-input--wide" name="addr_2" value="{{ d.address[2] }}" aria-label="路街門牌"></p>
+          <div class="rz-photo"><b>照片</b>{{ slot("photo", "拖曳、貼上或選一張大頭照", d.photo) }}</div>
+
+          {% set passed = options.courses|selectattr("status", "equalto", "pass")|list %}
+          {% set failed = options.courses|selectattr("status", "equalto", "fail")|list %}
+          {% set unknown = options.courses|selectattr("status", "equalto", "unknown")|list %}
+          <h3 class="resume-sub">已修習專業核心科目</h3>
+          <p class="small muted">照資管科「實習申請表填寫說明」第 2 點：及格的填學分，不及格的整科刪掉，上下學期只有一學期及格的也算不及格（出處：<a href="{{ fill_source[1] }}" target="_blank" rel="noopener">{{ fill_source[0] }}</a>）。系統依你已確認的成績判斷。</p>
+          <ul class="resume-courses" data-core-courses>
+            <li class="resume-courses__pass"><b>及格，填學分 {{ passed|length }} 科</b>{% if passed %}<span>{{ passed|map(attribute="name")|join("、") }}</span>{% endif %}</li>
+            <li class="resume-courses__fail"><b>不及格，會刪掉 {{ failed|length }} 科</b>{% if failed %}<span>{{ failed|map(attribute="name")|join("、") }}</span>{% endif %}</li>
+            <li class="resume-courses__unknown"><b>系統沒有成績，學分留白請自己核對 {{ unknown|length }} 科</b>{% if unknown %}<span>{{ unknown|map(attribute="name")|join("、") }}</span>{% endif %}</li>
+          </ul>
+
+          <p class="rz-row"><b>操行平均成績</b>　{% for c in drafts.CONDUCT %}<label><input type="radio" name="conduct" value="{{ c }}"{% if d.conduct == c %} checked{% endif %}> {{ c }}</label> {% endfor %}</p>
+
+          <h3 class="resume-sub">相關證照</h3>
+          <div class="rz-cols">
+            {% for key, label in options.columns %}
+            <div class="rz-zone" data-zone="col:{{ key }}"><b>{{ label }}</b><ul data-zone-list="col:{{ key }}"></ul><p class="small muted rz-zone__hint">把右邊的證照拖到這裡</p></div>
+            {% endfor %}
+          </div>
+          <p class="rz-row"><b>語文能力</b>
+            {% for key, label in drafts.LANGUAGES %}<span class="rz-lang">{{ label }}：{% for level in drafts.LEVELS %}<label><input type="radio" name="{{ key }}" value="{{ level }}"{% if d.langs[key] == level %} checked{% endif %}> {{ level }}</label> {% endfor %}</span>{% endfor %}
+          </p>
+        </section>
+
+        <section class="rz-page" aria-labelledby="resume-bio">
+          <h2 id="resume-bio" class="rz-title">自傳</h2>
+          <p class="small muted">學校格式列了四項，可以參酌，也可以自行書寫。上面的格子自己寫；右邊的資料拖進來或按「放進這一段」，不想放就取消勾選。
+            {% if options.bio %}「求學經過、社團活動」已帶入你在系統裡的自傳第 {{ options.bio.version }} 版，可以改。{% else %}系統不會替你寫，這四段請自己寫。{% endif %}</p>
+          {% for section in options.sections %}
+          <div class="resume-section rz-zone" data-resume-section="{{ section.key }}" data-zone="sec:{{ section.key }}">
+            <label class="resume-section__title" for="text-{{ section.key }}">{{ section.title }}</label>
+            <textarea id="text-{{ section.key }}" name="text_{{ section.key }}" rows="{{ 7 if section.text else 4 }}" maxlength="3000" data-bio-area>{{ (saved.texts.get(section.key) if saved and saved.texts.get(section.key) else section.text) }}</textarea>
+            <ul class="rz-lines" data-zone-list="sec:{{ section.key }}"></ul>
+            <div class="resume-section__preview" data-section-preview="{{ section.key }}" aria-live="polite"></div>
+          </div>
+          {% endfor %}
+        </section>
+
+        <section class="rz-page" aria-labelledby="resume-transcript">
+          <h2 id="resume-transcript" class="rz-title">成績單</h2>
+          <p class="small muted">貼上或選取成績單圖片（最多 {{ drafts.TRANSCRIPT_MAX }} 張）。</p>
+          <div class="rz-multi" data-multi="transcript_image" data-max="{{ drafts.TRANSCRIPT_MAX }}">
+            {% for ref in d.transcript %}<figure class="rz-multi__item"><img src="{{ url_for('student.autobiography_image', student_id=user.id, image_id=ref) }}" alt="成績單"><input type="hidden" name="transcript_image" value="{{ ref }}"><button type="button" class="button button--small button--quiet" data-multi-remove>不放</button></figure>{% endfor %}
+          </div>
+          <p><button type="button" class="button button--small button--line" data-multi-put="transcript_image">放選好的圖</button>
+            <label class="button button--small button--line">選檔案<input type="file" accept="image/png,image/jpeg,image/webp" hidden multiple data-multi-file="transcript_image"></label></p>
+        </section>
+
+        <section class="rz-page" aria-labelledby="resume-certimg">
+          <h2 id="resume-certimg" class="rz-title">證照圖片與名稱</h2>
+          <p class="small muted">每格一張證照：圖片自己貼，名稱可以把右邊的證照拖進來。</p>
+          <div class="rz-cards">
+            {% for entry in d.certimg %}
+            <div class="rz-card" data-zone="name">
+              {{ slot("certimg_image_" ~ loop.index0, "證照圖片 " ~ loop.index, entry.image) }}
+              <input class="rz-input rz-input--wide" name="certimg_name_{{ loop.index0 }}" value="{{ entry.name }}" placeholder="證照名稱" aria-label="證照名稱 {{ loop.index }}" maxlength="120" data-name-input>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="rz-page" aria-labelledby="resume-contest">
+          <h2 id="resume-contest" class="rz-title">競賽</h2>
+          <p class="small muted">學校的空白格式沒有這一頁，要放的話會加在「缺曠記錄」前面。圖片自己貼，名稱可以把右邊的競賽拖進來。</p>
+          <div class="rz-cards">
+            {% for entry in d.contest %}
+            <div class="rz-card" data-zone="name">
+              {{ slot("contest_image_" ~ loop.index0, "競賽圖片 " ~ loop.index, entry.image) }}
+              <input class="rz-input rz-input--wide" name="contest_caption_{{ loop.index0 }}" value="{{ entry.caption }}" placeholder="競賽名稱與獎項" aria-label="競賽名稱 {{ loop.index }}" maxlength="120" data-name-input>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="rz-page" aria-labelledby="resume-abs">
+          <h2 id="resume-abs" class="rz-title">缺曠記錄</h2>
+          <p class="small muted">缺曠記錄系統不會自動帶入（只有你和班導看得到）。要放進履歷的話，請依學校「學生資訊服務系統→缺曠記錄查詢」的結果自己填。</p>
+          <p class="rz-row">查詢區間：<input class="rz-input" name="abs_range" value="{{ d.absence.range }}" placeholder="例如 1132至1141" maxlength="40"> 學期</p>
+          <div class="rz-abs">
+            {% for label in drafts.ABSENCE_ROWS %}<label>{{ label }} <input class="rz-input rz-input--s" name="abs_{{ loop.index0 }}" value="{{ d.absence.rows[loop.index0] }}" maxlength="6" inputmode="numeric"> 節</label>{% endfor %}
+          </div>
+          <p class="small muted mt-1">查詢結果截圖：</p>
+          {{ slot("abs_image", "貼上缺曠查詢截圖", d.absence.image) }}
+        </section>
+      </div>
+
+      <aside class="rz-side" data-side aria-label="我的資料">
+        <h2 class="rz-side__title">我的資料</h2>
+        <p class="small muted">拖到左邊的格子，或用卡片上的選單與按鈕；<b>不想放的就取消勾選</b>。</p>
+
+        <section class="rz-side__block">
+          <h3>證照（{{ options.credentials|length }}）</h3>
+          {% if options.credentials %}
+          <ul class="resume-picks">
+            {% for item in options.credentials %}
+            <li class="resume-pick" data-pick draggable="true" data-card="cred" data-label="{{ item.name }}" data-cred-id="{{ item.id }}">
+              <label class="resume-pick__main">
+                <input type="checkbox" name="cred" value="{{ item.id }}"{% if not saved or item.id in saved.credentials|map(attribute="id") %} checked{% endif %} data-pick-box data-line="證照：{{ item.name }}" data-section="skill">
+                <span>{{ item.name }}</span>
+              </label>
+              <label class="resume-pick__col"><span class="visually-hidden">{{ item.name }}填在哪一欄</span>
+                <select name="col_{{ item.id }}" data-col-select>
+                  {% for key, label in options.columns %}<option value="{{ key }}"{% if key == item.column %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+              </label>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="muted">還沒有確認過的證照。<a href="{{ url_for('student.learning_profile_upload_page', type='credential') }}">上傳證照</a>後這裡就會出現。</p>
+          {% endif %}
+        </section>
+
+        <section class="rz-side__block">
+          <h3>經歷與競賽（{{ options.experiences|length }}）</h3>
+          {% if options.experiences %}
+          <ul class="resume-picks">
+            {% for item in options.experiences %}
+            <li class="resume-pick" data-pick draggable="true" data-card="exp" data-label="{{ item.title }}">
+              <label class="resume-pick__main">
+                <input type="checkbox" name="exp" value="{{ item.id }}"{% if not saved or item.id in saved.experiences|map(attribute="id") %} checked{% endif %} data-pick-box data-line="{{ item.line }}" data-section="{{ item.section }}">
+                <span><small>{{ item.grade_label }}・{{ item.kind }}</small>{{ item.title }}</span>
+              </label>
+              <label class="resume-pick__col"><span class="visually-hidden">{{ item.title }}放在哪一段自傳</span>
+                <select name="expsec_{{ item.id }}" data-sec-select>
+                  {% for section in options.sections %}<option value="{{ section.key }}"{% if section.key == item.section %} selected{% endif %}>{{ section.title }}</option>{% endfor %}
+                </select>
+              </label>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}<p class="muted">還沒有確認過的經歷。</p>{% endif %}
+        </section>
+
+        {% if options.bio %}
+        <section class="rz-side__block">
+          <h3>系統裡的自傳第 {{ options.bio.version }} 版</h3>
+          <p class="small muted">按「放進這一段」把整份貼進最後點過的自傳格子，再自己刪改。</p>
+          <button type="button" class="button button--small button--line" data-bio-put data-bio-text="{{ options.bio.text }}">放進這一段</button>
+        </section>
+        {% endif %}
+
+        <section class="rz-side__block">
+          <h3>圖片收納匣</h3>
+          <p class="small muted">把圖片拖進來、貼上（Ctrl+V）或選檔案；點一張選起來，再按左邊格子的「放選好的圖」，或直接把圖拖到格子上。</p>
+          <div class="rz-tray" data-tray tabindex="0" aria-label="圖片收納匣，可貼上或拖入圖片"></div>
+          <label class="button button--small button--line">選檔案<input type="file" accept="image/png,image/jpeg,image/webp" hidden multiple data-tray-file></label>
+          <p class="small" role="status" data-tray-status></p>
+        </section>
+      </aside>
     </div>
   </form>
   {% endif %}
@@ -108,4 +222,4 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script>{% endblock %}

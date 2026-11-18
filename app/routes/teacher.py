@@ -212,6 +212,21 @@ def evidence_view(evidence_id):
     return inline_file(evidence.file_path, evidence.display_name)
 
 
+@teacher_bp.get("/teacher/students/<int:student_id>/internship-resume")
+@role_required("teacher")
+def internship_resume_view(student_id):
+    """導師唯讀查看學生的實習履歷草稿（學生按儲存或下載時存下的最新一份）。"""
+    from app.services import internship_resume_draft as drafts
+    teacher = get_current_user()
+    student = db.session.get(User, student_id)
+    if not student or not can_view_student(teacher, student):
+        abort(403)
+    row = drafts.latest_row(student)
+    return render_template("teacher_internship_resume.html", user=teacher, student=student,
+                           draft=drafts.load(student), saved=drafts.saved_choices(student),
+                           saved_at=row.created_at if row else None, drafts=drafts)
+
+
 @teacher_bp.get("/teacher/documents/<int:document_id>/view")
 @role_required("teacher")
 def document_view(document_id):
