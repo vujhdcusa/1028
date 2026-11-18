@@ -1066,3 +1066,42 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
   // 送出前一定改回隱藏，瀏覽器才不會把密碼當一般文字記下來
   input.form?.addEventListener("submit", () => { input.type = "password"; });
 });
+
+// ---------- 長說明收成「?」（2026-11-18 使用者要求：版面整潔，字太多的標題說明不要直接印出來）----------
+// 頁面標題下面的說明（.work-heading 裡純文字的段落、畢業門檻的 .g2-lead／.g2-registrar、小助手頁的 .hub-note、頁首的淡色說明）超過 48 字，整段收進一個「?」圖示（不留半句文字）；
+// 點開才看完整說明，點別處或按 Esc 收起；沒有 JavaScript 時仍然顯示完整文字。含連結、按鈕的段落不動；要保留完整的加 data-no-tip。
+(() => {
+  const MAX = 48;
+  const closers = [];
+  document.querySelectorAll(".work-heading p, .g2-lead, .g2-registrar, .hub-note, .page > p.muted, .target-explorer > p.muted, .work-shell > p.muted").forEach((p, index) => {
+    if (p.dataset.tipDone || p.closest("[data-no-tip]")) return;
+    if (p.querySelector("a, button, input, form, select, textarea, time")) return;
+    const text = p.textContent.trim().replace(/\s+/g, " ");
+    if (text.length <= MAX) return;
+    const full = p.innerHTML;
+    p.dataset.tipDone = "1";
+    const id = `info-tip-${index}`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "info-tip__btn";
+    button.textContent = "?";
+    button.setAttribute("aria-label", "看說明");
+    button.title = "看說明";
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", id);
+    const body = document.createElement("span");
+    body.className = "info-tip__body";
+    body.id = id;
+    body.hidden = true;
+    body.innerHTML = full;  // 原本伺服器輸出的內容，照原樣放進去
+    p.textContent = "";
+    p.append(button, body);
+    const setOpen = (open) => { body.hidden = !open; button.setAttribute("aria-expanded", String(open)); };
+    button.addEventListener("click", (event) => { event.stopPropagation(); setOpen(body.hidden); });
+    closers.push((target) => { if (!p.contains(target)) setOpen(false); });
+  });
+  if (closers.length) {
+    document.addEventListener("click", (event) => closers.forEach((close) => close(event.target)));
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closers.forEach((close) => close(document.body)); });
+  }
+})();

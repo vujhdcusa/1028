@@ -544,3 +544,12 @@ html [data-page="student-autobiography"] .ai-boundary h2 { color: #7a2a24; }
 
 /* 自傳草稿的紙也用標楷體（學校格式） */
 html .draft__paragraph, html .draft__paragraph * { font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", "KaiTi", "STKaiti", "Noto Serif TC", serif !important; }
+
+/* 長說明收成「?」（components.js 的 info-tip）：標題下只留一句，點「?」才展開完整說明 */
+.info-tip__btn { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-left: .2rem; padding: 0; border: 1.5px solid currentColor; border-radius: 50%; background: transparent; color: var(--accent, #2f6672); font: 700 .85rem/1 inherit; cursor: pointer; vertical-align: middle; }
+.info-tip__btn:hover, .info-tip__btn[aria-expanded="true"] { background: var(--accent-soft, rgb(47 102 114 / .12)); }
+.info-tip__btn:focus-visible { outline: 3px solid var(--accent, #2f6672); outline-offset: 2px; }
+.info-tip__body { display: block; margin-top: .5rem; padding: .6rem .85rem; border: 1px solid var(--line, #d6ccbe); border-radius: 8px; background: var(--card, #fff); color: var(--ink, #2b2622); font-size: .9rem; line-height: 1.75; max-width: 46rem; }
+.info-tip__body[hidden] { display: none; }
+.info-tip__btn { margin-left: 0; }
+.info-tip__btn + .info-tip__body { margin-top: .4rem; }
