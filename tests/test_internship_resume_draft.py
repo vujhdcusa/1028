@@ -406,4 +406,4 @@ def test_side_panel_is_a_collapsible_drawer_with_per_page_blocks(app):
     assert "data-side-toggle" in page and 'aria-expanded="false"' in page
     for key in ("basic", "bio", "transcript", "cert", "contest", "absence"):
         assert f'data-focus-page="{key}"' in page, key
-    assert page.count("data-for=") >= 5  # 小助手、證照卡、經歷卡、原始檔、收納匣各標明哪幾頁用得到
+    assert page.count("data-for=") >= 4  # 小助手、證照卡、經歷卡、收納匣（有系統自傳、原始檔時還有兩塊）各標明哪幾頁用得到
