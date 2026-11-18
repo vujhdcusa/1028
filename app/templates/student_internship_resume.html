@@ -45,6 +45,7 @@
   {% macro gridblock(kind, entries, hint) %}
   <div data-grid="{{ kind }}" data-hint="{{ hint }}">
     <input type="hidden" name="{{ kind }}_count" value="{{ entries|length }}" data-grid-count>
+    <div class="rz-frame rz-frame--double">
     <table class="rz-table rz-grid2">
       <tbody data-grid-body>
       {% for entry in entries %}{% if loop.index0 is even %}<tr>{% endif %}
@@ -52,6 +53,7 @@
       {% if loop.index0 is odd or loop.last %}</tr>{% endif %}{% endfor %}
       </tbody>
     </table>
+    </div>
     <p class="rz-addbar"><button type="button" class="button button--small button--line" data-grid-add="1">＋ 新增一格</button>
       <button type="button" class="button button--small button--line" data-grid-add="2">＋ 新增一列（兩格）</button></p>
     <template data-grid-template>{{ gridcell(kind, 99999, "", "", hint) }}</template>
@@ -122,7 +124,7 @@
               <td colspan="3" class="rz-cell-contact">
                 <p><b>連絡電話：</b><input class="rz-input rz-input--wide" name="phone" value="{{ d.phone }}" inputmode="tel" maxlength="30" aria-label="連絡電話"></p>
                 <p class="rz-gender"><b>性別：</b><label><input type="radio" name="gender" value="男"{% if d.gender == "男" %} checked{% endif %}> 男</label>　<label><input type="radio" name="gender" value="女"{% if d.gender == "女" %} checked{% endif %}> 女</label></p>
-                <p><b>電子信箱：</b>{{ options.email or "（下載後自己填）" }}</p>
+                <p><b>電子信箱：</b><input class="rz-input rz-input--wide" name="email" type="email" value="{{ d.email or options.email }}" maxlength="80" aria-label="電子信箱"></p>
               </td>
               <td class="rz-cell-photo"><b>照片</b>{{ slot("photo", "拖曳、貼上或選一張大頭照", d.photo) }}</td>
             </tr>
@@ -197,20 +199,16 @@
         <div class="rz-pagewrap" data-page="cert">
           <label class="rz-pagebar"><input type="checkbox" name="inc_cert" value="1" data-include="cert"{% if d.include.cert %} checked{% endif %}> 這一頁放進履歷（證照）；不放就取消勾選，下載時整頁拿掉</label>
         <section class="rz-page rz-framed rz-bio-page" aria-labelledby="resume-certimg">
-          <div class="rz-frame rz-frame--double">
           <h2 id="resume-certimg" class="rz-head rz-head--title">證照</h2>
           {{ gridblock("certimg", d.certimg, "證照名稱（可拖右邊的證照進來）") }}
-          </div>
         </section>
         </div>
 
         <div class="rz-pagewrap" data-page="contest">
           <label class="rz-pagebar"><input type="checkbox" name="inc_contest" value="1" data-include="contest"{% if d.include.contest %} checked{% endif %}> 這一頁放進履歷（競賽）；不放就取消勾選，下載時整頁拿掉</label>
         <section class="rz-page rz-framed rz-bio-page" aria-labelledby="resume-contest">
-          <div class="rz-frame rz-frame--double">
           <h2 id="resume-contest" class="rz-head rz-head--title">競賽</h2>
           {{ gridblock("contest", d.contest, "競賽名稱與獎項（可拖右邊的競賽進來）") }}
-          </div>
         </section>
         </div>
 

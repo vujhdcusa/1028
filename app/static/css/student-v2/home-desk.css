@@ -464,3 +464,33 @@ html .rz-page input.rz-cellinput { min-width: 0 !important; border-bottom: 0; }
 html .rz-page input[type="radio"] { vertical-align: middle; margin-top: -2px; }
 .rz-page .rz-conduct label, .rz-page .rz-langs label, .rz-page .rz-gender label { display: inline-flex; align-items: center; gap: .1rem; }
 .rz-page input.rz-input { vertical-align: baseline; }
+
+/* ----- 第四輪：尺寸與線條照學校 PDF 實測（96dpi 像素）-----
+   版面邊界 64.5px（約 17mm）；證照、競賽外框是兩條 2px 線中間隔 1.8px，內部格線 0.67px；
+   證照圖片列 192px、名稱列 37px；相關證照每列約 24px；履歷表、自傳、成績單是 0.67px 單線。 */
+.rz-page { padding: 17mm 17mm 12mm; }
+.rz-sheet { border: 1px solid #000000; }
+.rz-frame { border: 1px solid #000000; }
+.rz-table th, .rz-table td { border-width: .67px; }
+.rz-certcell { height: 24px; padding: 0 4px; }
+html .rz-page input.rz-cellinput { height: 22px; line-height: 22px; padding: 0 2px; font-size: 10.5pt; }
+.rz-courses td { height: 24px; }
+
+.rz-frame--double { border: 2px solid #000000; box-shadow: inset 0 0 0 1.8px #ffffff, inset 0 0 0 3.8px #000000; padding: 3.8px; min-height: 0; }
+.rz-frame--double .rz-grid2 { width: 100%; table-layout: fixed; border: 0; border-collapse: collapse; }
+.rz-frame--double .rz-grid2 td.rz-gridcell { width: 50%; padding: 0; vertical-align: top; border: .67px solid #000000; }
+.rz-frame--double .rz-grid2 tr:first-child td { border-top: 0; }
+.rz-frame--double .rz-grid2 td:first-child { border-left: 0; }
+.rz-frame--double .rz-grid2 td:last-child { border-right: 0; }
+.rz-frame--double .rz-grid2 tr:last-child td { border-bottom: 0; }
+.rz-gridcell .rz-slot { display: block; }
+.rz-gridcell .rz-slot__view { height: 192px; min-height: 0; border: 0; border-bottom: .67px solid #000000; border-radius: 0; padding: 4px; box-sizing: border-box; }
+.rz-gridcell .rz-slot__view img { max-height: 184px; max-width: 100%; }
+html .rz-page input.rz-caption { display: block; width: 100%; height: 37px; margin: 0; padding: 0 6px; border: 0; border-radius: 0; text-align: center; font-size: 12pt; box-sizing: border-box; }
+/* 主題給輸入框的最小高度（約 40px）會把表格撐高；紙上的輸入框改回依內容 */
+html .rz-page input.rz-input, html .rz-page input.rz-cellinput, html .rz-page input.rz-caption { min-height: 0 !important; }
+html .rz-page input.rz-cellinput { height: 22px !important; }
+html .rz-page input.rz-caption { height: 37px !important; }
+/* 有「新增一格」按鈕的頁（證照、競賽）：按鈕是編輯用的，不佔 A4 的下緣 */
+.rz-page:has(.rz-addbar) { padding-bottom: 4mm; }
+.rz-head--title { margin: 0 0 .35rem; }

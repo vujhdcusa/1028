@@ -35,7 +35,7 @@ FIELD_LIMIT = 120
 
 def empty():
     return {
-        "period": "", "birth": ["", "", ""], "gender": "", "phone": "", "address": ["", "", ""], "photo": "",
+        "period": "", "email": "", "birth": ["", "", ""], "gender": "", "phone": "", "address": ["", "", ""], "photo": "",
         "conduct": "", "langs": {key: "" for key, _ in LANGUAGES},
         "certimg": [{"name": "", "image": ""} for _ in range(CERT_IMAGE_SLOTS)],
         "contest": [{"caption": "", "image": ""} for _ in range(CONTEST_SLOTS)],
@@ -91,6 +91,7 @@ def parse(form, student):
     """把表單整理成乾淨的草稿；圖片編號一律檢查是這位學生自己的。"""
     draft = empty()
     draft["period"] = _text(form.get("period"))
+    draft["email"] = _text(form.get("email"))[:80]
     draft["birth"] = [_text(form.get(f"birth_{i}"))[:4] for i in range(3)]
     draft["gender"] = form.get("gender") if form.get("gender") in ("男", "女") else ""
     draft["phone"] = _text(form.get("phone"))
@@ -228,6 +229,8 @@ def _fit_picture(cell, student, ref, max_width_cm, max_height_cm):
 def build_docx(student, options, choices, draft):
     """先用既有的填字（核心科目、證照欄、自傳），再補學生自己填的欄位與圖片。"""
     include = draft.get("include") or {}
+    if draft.get("email"):
+        options = {**options, "email": draft["email"]}   # 學生在履歷頁自己填、改的信箱
     if draft.get("certcells"):
         options = {**options, "cert_rows": len(draft["certcells"].get("labor") or []) or CERT_ROWS}
     if draft.get("certcells"):  # 學生自己在「相關證照」格子打的字（或拖進去的）才算數，不再看勾選的卡片

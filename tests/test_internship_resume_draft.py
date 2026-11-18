@@ -369,3 +369,13 @@ def test_cloud_save_falls_back_to_local_and_says_so(app, monkeypatch):
     assert "還沒連線" in client.get("/student/internship-resume?cloud=local").get_data(as_text=True)
     monkeypatch.setattr(storage_service, "save", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
     assert "cloud=fail" in client.post("/student/internship-resume", data={"action": "cloud"}).headers["Location"]
+
+
+def test_email_is_filled_in_the_page_not_after_download(app):
+    client = login(app, "stu")
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    assert 'name="email"' in page and 'value="stu@example.test"' in page and "下載後自己填" not in page
+    document = Document(BytesIO(client.post("/student/internship-resume", data={"email": "me@school.example.test"}).data))
+    assert "me@school.example.test" in all_text(document)
+    saved = client.get("/student/internship-resume").get_data(as_text=True)
+    assert 'value="me@school.example.test"' in saved
