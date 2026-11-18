@@ -528,3 +528,16 @@ html.map-locked, html.map-sheet-open { overflow: hidden; }
 .bio-images__item { margin: 0; display: grid; gap: .3rem; justify-items: start; }
 .bio-images__item img { max-width: 9rem; max-height: 7rem; border-radius: 6px; border: 1px solid var(--line); object-fit: cover; }
 .bio-images__thumb { display: block; max-width: 14rem; max-height: 10rem; margin: .4rem 0; border-radius: 6px; border: 1px solid var(--line); }
+
+/* 自傳草稿的每一段也是白底黑字的紙（和實習履歷一致，深色主題下也一樣；2026-11-18 使用者要求） */
+html .draft__paragraph { background: #ffffff; color: #000000; border: 1px solid #cccccc; border-radius: 4px; padding: 1rem 1.2rem; box-shadow: 0 2px 10px rgb(0 0 0 / .12); }
+html .draft__paragraph :is(h2, h3, p, label, li, b, small, span, blockquote, summary) { color: #000000; }
+html .draft__paragraph .muted, html .draft__paragraph .small.muted { color: #4a4a4a; }
+html .draft__paragraph a { color: #1d5a68; }
+html .draft__paragraph textarea { background: #ffffff !important; color: #000000 !important; border: 1px solid #999999; border-radius: 4px; }
+html .draft__paragraph :is(.paragraph-review__evidence, .paragraph-review, blockquote) { background: #f6f6f6; border-color: #cccccc; }
+html .draft__paragraph .button--line, html .draft__paragraph .button--quiet { color: #000000; border-color: #666666; background: transparent; }
+html .draft__paragraph .bio-images__item img, html .draft__paragraph .bio-images__thumb { border-color: #cccccc; }
+/* 「AI 不能做的事」是淺底的提示框，深色主題下文字也要用深色（原本是淺字落在淺粉底上看不清楚） */
+html [data-page="student-autobiography"] .ai-boundary, html [data-page="student-autobiography"] .ai-boundary :is(h2, p) { color: #2b2622; }
+html [data-page="student-autobiography"] .ai-boundary h2 { color: #7a2a24; }
