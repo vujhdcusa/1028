@@ -8,7 +8,7 @@
 
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="admin">
-  <header class="work-heading"><div><h1>帳號管理</h1><p>可為既有學生綁定學校 Google 信箱，或停用帳號。這些操作不會刪除學生歷程或重設密碼。</p></div></header>
+  <header class="work-heading"><div><h1>帳號管理</h1><p>匯入學生入學學年度、新增老師與科辦帳號、設定職稱與學校 Google 信箱，以及停用、解鎖或重設雙重驗證。這些操作都不會刪除學生歷程。</p></div></header>
   {% if backup_pending or backup_result %}
   <section class="work-panel" id="backup-pending" aria-labelledby="backup-pending-title" data-backup-pending>
     <div class="work-panel__head"><div><h2 id="backup-pending-title">等待確認的備用信箱（{{ backup_pending|length }}）</h2>
@@ -38,7 +38,7 @@
     <form method="post" action="{{ url_for('admin.import_admission_years') }}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="field">每行一位：學號,入學學年度（可以從學校名單的 Excel 直接複製兩欄貼上）
-        <textarea name="rows" rows="5" placeholder="111534105,111&#10;111534107,111"></textarea></label>
+        <textarea name="rows" rows="5" placeholder="113534901,113&#10;113534902,113"></textarea></label>
       <div><button class="button" type="submit">匯入</button></div>
     </form>
   </section>

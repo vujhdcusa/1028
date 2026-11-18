@@ -45,11 +45,11 @@
     <form class="form-stack" method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="ws-toggle"><input type="checkbox" name="enabled" value="1" {{ "checked" if settings.enabled }}><span><b>開放學校 Google 一鍵登入</b><small>關掉後登入頁的 Google 按鈕會停用，只能用帳號密碼登入。</small></span></label>
-      <label class="ws-toggle"><input type="checkbox" name="auto_create" value="1" {{ "checked" if settings.auto_create }}><span><b>學生第一次 Google 登入自動建立帳號</b><small>學號取信箱 @ 前面的 9 碼數字；入學學年度預填學號前三碼（例如 111534105 → 111 學年度），班級留空，請之後在「帳號管理」或「導師班級」補上。關掉時，學生要由你先建帳號並綁信箱。</small></span></label>
+      <label class="ws-toggle"><input type="checkbox" name="auto_create" value="1" {{ "checked" if settings.auto_create }}><span><b>學生第一次 Google 登入自動建立帳號</b><small>學號取信箱 @ 前面的 9 碼數字；入學學年度預填學號前三碼（例如 113534901 → 113 學年度），班級留空，請之後在「帳號管理」或「導師班級」補上。關掉時，學生要由你先建帳號並綁信箱。</small></span></label>
       <label class="field">教職員 Google 網域<input name="staff_domain" value="{{ settings.staff_domain }}" required autocomplete="off"><small>老師、科辦、管理員的學校信箱網域；不能和學生網域相同。</small></label>
       <button class="button" type="submit">儲存</button>
     </form>
-    <p class="muted small">每次儲存都會記入稽核紀錄。學生信箱只能登入學生帳號，教職員信箱只能登入非學生帳號。</p>
+    <p class="muted small">每次儲存都會記入操作紀錄。學生信箱只能登入學生帳號，教職員信箱只能登入非學生帳號。</p>
   </section>
 
   <section class="work-panel">

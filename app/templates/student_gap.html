@@ -105,7 +105,7 @@
           <li>
             <span>第 {{ item.version }} 版</span>
             <span class="review-timeline__status review-timeline__status--{{ item.status }}">{{ item.status_text }}</span>
-            <time datetime="{{ item.requested_at.strftime('%Y-%m-%d') }}">{{ item.requested_at.strftime('%Y-%m-%d') }}</time>
+            <time datetime="{{ item.requested_at|taipei_time('%Y-%m-%d') }}">{{ item.requested_at|taipei_time('%Y-%m-%d') }}</time>
             {% if item.is_latest %}<span class="tag">最新</span>{% endif %}
           </li>
           {% endfor %}
