@@ -48,52 +48,91 @@
 
     <div class="rz-layout">
       <div class="rz-paper" data-paper>
+        {# 版面照資管科「02_學生實習履歷」：封面、履歷表、自傳、成績單、證照、（競賽）、缺曠記錄，A4 直式、白底黑字 #}
+        {% set ns = namespace(m={}) %}
+        {% for course in options.courses %}{% set _ = ns.m.update({ (course.row ~ "-" ~ course.pair): course }) %}{% endfor %}
+
+        <section class="rz-page rz-cover" aria-label="封面">
+          <p class="rz-cover__school">康寧學校財團法人康寧大學</p>
+          <p class="rz-cover__dept">資訊管理科</p>
+          <img class="rz-cover__logo" src="{{ url_for('static', filename='img/mis-logo.png') }}" alt="資管科標誌">
+          <h2 class="rz-cover__title">實習申請履歷</h2>
+          <p class="rz-cover__line"><span>學號：</span><b>{{ options.student_no }}</b></p>
+          <p class="rz-cover__line"><span>姓名：</span><b>{{ options.name }}</b></p>
+          <p class="rz-cover__period"><label>實習期間：中華民國 <input class="rz-input rz-input--wide" name="period" value="{{ d.period }}" placeholder="例如 115年2月23日至6月26日" maxlength="120"></label></p>
+        </section>
 
         <section class="rz-page" aria-labelledby="resume-basic">
-          <p class="rz-school">康寧學校財團法人康寧大學　資訊管理科</p>
-          <h2 id="resume-basic" class="rz-title">實習生履歷表</h2>
-          <p class="rz-row"><label>實習期間：中華民國 <input class="rz-input rz-input--wide" name="period" value="{{ d.period }}" placeholder="例如 115年2月23日至6月26日" maxlength="120"></label></p>
-          <div class="rz-grid">
-            <p><b>學號</b>　{{ options.student_no }}</p>
-            <p><b>姓名</b>　{{ options.name }}</p>
-            <p class="rz-row"><b>出生日期</b>　<input class="rz-input rz-input--s" name="birth_0" value="{{ d.birth[0] }}" inputmode="numeric" maxlength="3" aria-label="出生年"> 年 <input class="rz-input rz-input--s" name="birth_1" value="{{ d.birth[1] }}" inputmode="numeric" maxlength="2" aria-label="出生月"> 月 <input class="rz-input rz-input--s" name="birth_2" value="{{ d.birth[2] }}" inputmode="numeric" maxlength="2" aria-label="出生日"> 日</p>
-            <p class="rz-row"><b>性別</b>　<label><input type="radio" name="gender" value="男"{% if d.gender == "男" %} checked{% endif %}> 男</label> <label><input type="radio" name="gender" value="女"{% if d.gender == "女" %} checked{% endif %}> 女</label></p>
-            <p class="rz-row"><b>連絡電話</b>　<input class="rz-input" name="phone" value="{{ d.phone }}" inputmode="tel" maxlength="30"></p>
-            <p><b>電子信箱</b>　{{ options.email or "（沒有，下載後自己填）" }}</p>
-          </div>
-          <p class="rz-row"><b>地址</b>　<input class="rz-input rz-input--s" name="addr_0" value="{{ d.address[0] }}" aria-label="縣市"> 縣/市 <input class="rz-input rz-input--s" name="addr_1" value="{{ d.address[1] }}" aria-label="區鄉鎮市"> 區/鄉/鎮/市 <input class="rz-input rz-input--wide" name="addr_2" value="{{ d.address[2] }}" aria-label="路街門牌"></p>
-          <div class="rz-photo"><b>照片</b>{{ slot("photo", "拖曳、貼上或選一張大頭照", d.photo) }}</div>
-
+          <p class="rz-head">康寧學校財團法人康寧大學</p>
+          <p class="rz-head">資訊管理科</p>
+          <h2 id="resume-basic" class="rz-head rz-head--title">實習生履歷表</h2>
+          <table class="rz-table rz-sheet">
+            <tr>
+              <td class="rz-cell-lg"><b>學號：</b>{{ options.student_no }}</td>
+              <td class="rz-cell-lg"><b>姓名：</b>{{ options.name }}</td>
+              <td colspan="2" class="rz-cell-lg"><b>出生日期：</b><input class="rz-input rz-input--s" name="birth_0" value="{{ d.birth[0] }}" inputmode="numeric" maxlength="3" aria-label="出生年"> 年 <input class="rz-input rz-input--s" name="birth_1" value="{{ d.birth[1] }}" inputmode="numeric" maxlength="2" aria-label="出生月"> 月 <input class="rz-input rz-input--s" name="birth_2" value="{{ d.birth[2] }}" inputmode="numeric" maxlength="2" aria-label="出生日"> 日</td>
+            </tr>
+            <tr>
+              <td colspan="3" class="rz-cell-contact">
+                <p><b>連絡電話：</b><br><input class="rz-input rz-input--wide" name="phone" value="{{ d.phone }}" inputmode="tel" maxlength="30" aria-label="連絡電話"></p>
+                <p class="rz-gender"><b>性別：</b><br><label><input type="radio" name="gender" value="男"{% if d.gender == "男" %} checked{% endif %}> 男</label>　<label><input type="radio" name="gender" value="女"{% if d.gender == "女" %} checked{% endif %}> 女</label></p>
+                <p><b>電子信箱：</b><br>{{ options.email or "（沒有，下載後自己填）" }}</p>
+              </td>
+              <td class="rz-cell-photo"><b>照片</b>{{ slot("photo", "拖曳、貼上或選一張大頭照", d.photo) }}</td>
+            </tr>
+            <tr><td colspan="4"><b>地址：</b><br><input class="rz-input rz-input--s" name="addr_0" value="{{ d.address[0] }}" aria-label="縣市"> 縣/市 <input class="rz-input rz-input--s" name="addr_1" value="{{ d.address[1] }}" aria-label="區鄉鎮市"> 區/鄉/鎮/市 <input class="rz-input rz-input--wide" name="addr_2" value="{{ d.address[2] }}" aria-label="路街門牌"></td></tr>
+            <tr><th colspan="4" class="rz-band">已修習專業核心科目</th></tr>
+          </table>
+          <table class="rz-table rz-courses" aria-label="已修習專業核心科目">
+            <thead><tr><th>科目名稱</th><th>學分</th><th>科目名稱</th><th>學分</th><th>科目名稱</th><th>學分</th></tr></thead>
+            <tbody>
+              {% for r in range(5, 15) %}
+              <tr>
+                {% for pair in range(3) %}{% set c = ns.m.get(r ~ "-" ~ pair) %}
+                <td{% if c and c.status == "fail" %} class="is-removed"{% endif %}>{% if c and c.status != "fail" %}{{ c.name }}{% endif %}</td>
+                <td class="rz-credit">{% if c and c.status == "pass" %}{{ c.credit }}{% endif %}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
           {% set passed = options.courses|selectattr("status", "equalto", "pass")|list %}
           {% set failed = options.courses|selectattr("status", "equalto", "fail")|list %}
           {% set unknown = options.courses|selectattr("status", "equalto", "unknown")|list %}
-          <h3 class="resume-sub">已修習專業核心科目</h3>
-          <p class="small muted">照資管科「實習申請表填寫說明」第 2 點：及格的填學分，不及格的整科刪掉，上下學期只有一學期及格的也算不及格（出處：<a href="{{ fill_source[1] }}" target="_blank" rel="noopener">{{ fill_source[0] }}</a>）。系統依你已確認的成績判斷。</p>
-          <ul class="resume-courses" data-core-courses>
-            <li class="resume-courses__pass"><b>及格，填學分 {{ passed|length }} 科</b>{% if passed %}<span>{{ passed|map(attribute="name")|join("、") }}</span>{% endif %}</li>
-            <li class="resume-courses__fail"><b>不及格，會刪掉 {{ failed|length }} 科</b>{% if failed %}<span>{{ failed|map(attribute="name")|join("、") }}</span>{% endif %}</li>
-            <li class="resume-courses__unknown"><b>系統沒有成績，學分留白請自己核對 {{ unknown|length }} 科</b>{% if unknown %}<span>{{ unknown|map(attribute="name")|join("、") }}</span>{% endif %}</li>
-          </ul>
-
-          <p class="rz-row"><b>操行平均成績</b>　{% for c in drafts.CONDUCT %}<label><input type="radio" name="conduct" value="{{ c }}"{% if d.conduct == c %} checked{% endif %}> {{ c }}</label> {% endfor %}</p>
-
-          <h3 class="resume-sub">相關證照</h3>
-          <div class="rz-cols">
-            {% for key, label in options.columns %}
-            <div class="rz-zone" data-zone="col:{{ key }}"><b>{{ label }}</b><ul data-zone-list="col:{{ key }}"></ul><p class="small muted rz-zone__hint">把右邊的證照拖到這裡</p></div>
-            {% endfor %}
+          <div class="rz-note">
+            <p class="small muted">照資管科「實習申請表填寫說明」第 2 點：及格的填學分，不及格的整科刪掉，上下學期只有一學期及格的也算不及格（出處：<a href="{{ fill_source[1] }}" target="_blank" rel="noopener">{{ fill_source[0] }}</a>）。系統依你已確認的成績判斷。</p>
+            <ul class="resume-courses" data-core-courses>
+              <li class="resume-courses__pass"><b>及格，填學分 {{ passed|length }} 科</b>{% if passed %}<span>{{ passed|map(attribute="name")|join("、") }}</span>{% endif %}</li>
+              <li class="resume-courses__fail"><b>不及格，會刪掉 {{ failed|length }} 科</b>{% if failed %}<span>{{ failed|map(attribute="name")|join("、") }}</span>{% endif %}</li>
+              <li class="resume-courses__unknown"><b>系統沒有成績，學分留白請自己核對 {{ unknown|length }} 科</b>{% if unknown %}<span>{{ unknown|map(attribute="name")|join("、") }}</span>{% endif %}</li>
+            </ul>
           </div>
-          <p class="rz-row"><b>語文能力</b>
-            {% for key, label in drafts.LANGUAGES %}<span class="rz-lang">{{ label }}：{% for level in drafts.LEVELS %}<label><input type="radio" name="{{ key }}" value="{{ level }}"{% if d.langs[key] == level %} checked{% endif %}> {{ level }}</label> {% endfor %}</span>{% endfor %}
-          </p>
+          <table class="rz-table rz-sheet">
+            <tr><th class="rz-band rz-label">操行平均成績</th><td class="rz-conduct">{% for c in drafts.CONDUCT %}<label><input type="radio" name="conduct" value="{{ c }}"{% if d.conduct == c %} checked{% endif %}> {{ c }}</label>{% endfor %}</td></tr>
+          </table>
+          <table class="rz-table rz-sheet">
+            <tr><th colspan="4" class="rz-band">相　關　證　照</th></tr>
+            <tr class="rz-cols-head">{% for key, label in options.columns %}<th>{{ label }}</th>{% endfor %}</tr>
+            <tr>
+              {% for key, label in options.columns %}
+              <td class="rz-zone rz-certcol" data-zone="col:{{ key }}"><ul data-zone-list="col:{{ key }}"></ul><p class="small muted rz-zone__hint">把右邊的證照拖到這裡</p></td>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th class="rz-label">語文能力</th>
+              <td colspan="3" class="rz-langs">
+                {% for key, label in drafts.LANGUAGES %}<span class="rz-lang">{{ label }}　{% for level in drafts.LEVELS %}<label><input type="radio" name="{{ key }}" value="{{ level }}"{% if d.langs[key] == level %} checked{% endif %}> {{ level }}</label>{% endfor %}</span>{% endfor %}
+              </td>
+            </tr>
+          </table>
         </section>
 
-        <section class="rz-page" aria-labelledby="resume-bio">
-          <h2 id="resume-bio" class="rz-title">自傳</h2>
-          <p class="small muted">學校格式列了四項，可以參酌，也可以自行書寫。上面的格子自己寫；右邊的資料拖進來或按「放進這一段」，不想放就取消勾選。
+        <section class="rz-page rz-framed" aria-labelledby="resume-bio">
+          <h2 id="resume-bio" class="rz-head rz-head--title">自傳</h2>
+          <p class="small muted rz-note">學校格式列了四項，可以參酌，也可以自行書寫。上面的格子自己寫；右邊的資料拖進來或按「放進這一段」，不想放就取消勾選。
             {% if options.bio %}「求學經過、社團活動」已帶入你在系統裡的自傳第 {{ options.bio.version }} 版，可以改。{% else %}系統不會替你寫，這四段請自己寫。{% endif %}</p>
           {% for section in options.sections %}
-          <div class="resume-section rz-zone" data-resume-section="{{ section.key }}" data-zone="sec:{{ section.key }}">
+          <div class="resume-section rz-zone rz-bio" data-resume-section="{{ section.key }}" data-zone="sec:{{ section.key }}">
             <label class="resume-section__title" for="text-{{ section.key }}">{{ section.title }}</label>
             <textarea id="text-{{ section.key }}" name="text_{{ section.key }}" rows="{{ 7 if section.text else 4 }}" maxlength="3000" data-bio-area>{{ (saved.texts.get(section.key) if saved and saved.texts.get(section.key) else section.text) }}</textarea>
             <ul class="rz-lines" data-zone-list="sec:{{ section.key }}"></ul>
@@ -102,51 +141,51 @@
           {% endfor %}
         </section>
 
-        <section class="rz-page" aria-labelledby="resume-transcript">
-          <h2 id="resume-transcript" class="rz-title">成績單</h2>
-          <p class="small muted">貼上或選取成績單圖片（最多 {{ drafts.TRANSCRIPT_MAX }} 張）。</p>
+        <section class="rz-page rz-framed" aria-labelledby="resume-transcript">
+          <h2 id="resume-transcript" class="rz-head rz-head--title">成績單</h2>
+          <p class="small muted rz-note">貼上或選取成績單圖片（最多 {{ drafts.TRANSCRIPT_MAX }} 張）。</p>
           <div class="rz-multi" data-multi="transcript_image" data-max="{{ drafts.TRANSCRIPT_MAX }}">
             {% for ref in d.transcript %}<figure class="rz-multi__item"><img src="{{ url_for('student.autobiography_image', student_id=user.id, image_id=ref) }}" alt="成績單"><input type="hidden" name="transcript_image" value="{{ ref }}"><button type="button" class="button button--small button--quiet" data-multi-remove>不放</button></figure>{% endfor %}
           </div>
-          <p><button type="button" class="button button--small button--line" data-multi-put="transcript_image">放選好的圖</button>
+          <p class="rz-note"><button type="button" class="button button--small button--line" data-multi-put="transcript_image">放選好的圖</button>
             <label class="button button--small button--line">選檔案<input type="file" accept="image/png,image/jpeg,image/webp" hidden multiple data-multi-file="transcript_image"></label></p>
         </section>
 
         <section class="rz-page" aria-labelledby="resume-certimg">
-          <h2 id="resume-certimg" class="rz-title">證照圖片與名稱</h2>
-          <p class="small muted">每格一張證照：圖片自己貼，名稱可以把右邊的證照拖進來。</p>
-          <div class="rz-cards">
-            {% for entry in d.certimg %}
-            <div class="rz-card" data-zone="name">
-              {{ slot("certimg_image_" ~ loop.index0, "證照圖片 " ~ loop.index, entry.image) }}
-              <input class="rz-input rz-input--wide" name="certimg_name_{{ loop.index0 }}" value="{{ entry.name }}" placeholder="證照名稱" aria-label="證照名稱 {{ loop.index }}" maxlength="120" data-name-input>
-            </div>
-            {% endfor %}
-          </div>
+          <h2 id="resume-certimg" class="rz-head rz-head--title">證照</h2>
+          <p class="small muted rz-note">每格一張證照：圖片自己貼，名稱可以把右邊的證照拖進來。</p>
+          <table class="rz-table rz-grid2">
+            {% for entry in d.certimg %}{% if loop.index0 is even %}<tr>{% endif %}
+              <td class="rz-gridcell" data-zone="name">
+                {{ slot("certimg_image_" ~ loop.index0, "證照圖片 " ~ loop.index, entry.image) }}
+                <input class="rz-input rz-input--wide rz-caption" name="certimg_name_{{ loop.index0 }}" value="{{ entry.name }}" placeholder="證照名稱" aria-label="證照名稱 {{ loop.index }}" maxlength="120" data-name-input>
+              </td>
+            {% if loop.index0 is odd or loop.last %}</tr>{% endif %}{% endfor %}
+          </table>
         </section>
 
         <section class="rz-page" aria-labelledby="resume-contest">
-          <h2 id="resume-contest" class="rz-title">競賽</h2>
-          <p class="small muted">學校的空白格式沒有這一頁，要放的話會加在「缺曠記錄」前面。圖片自己貼，名稱可以把右邊的競賽拖進來。</p>
-          <div class="rz-cards">
-            {% for entry in d.contest %}
-            <div class="rz-card" data-zone="name">
-              {{ slot("contest_image_" ~ loop.index0, "競賽圖片 " ~ loop.index, entry.image) }}
-              <input class="rz-input rz-input--wide" name="contest_caption_{{ loop.index0 }}" value="{{ entry.caption }}" placeholder="競賽名稱與獎項" aria-label="競賽名稱 {{ loop.index }}" maxlength="120" data-name-input>
-            </div>
-            {% endfor %}
-          </div>
+          <h2 id="resume-contest" class="rz-head rz-head--title">競賽</h2>
+          <p class="small muted rz-note">學校的空白格式沒有這一頁，要放的話會加在「缺曠記錄」前面。圖片自己貼，名稱可以把右邊的競賽拖進來。</p>
+          <table class="rz-table rz-grid2">
+            {% for entry in d.contest %}{% if loop.index0 is even %}<tr>{% endif %}
+              <td class="rz-gridcell" data-zone="name">
+                {{ slot("contest_image_" ~ loop.index0, "競賽圖片 " ~ loop.index, entry.image) }}
+                <input class="rz-input rz-input--wide rz-caption" name="contest_caption_{{ loop.index0 }}" value="{{ entry.caption }}" placeholder="競賽名稱與獎項" aria-label="競賽名稱 {{ loop.index }}" maxlength="120" data-name-input>
+              </td>
+            {% if loop.index0 is odd or loop.last %}</tr>{% endif %}{% endfor %}
+          </table>
         </section>
 
         <section class="rz-page" aria-labelledby="resume-abs">
-          <h2 id="resume-abs" class="rz-title">缺曠記錄</h2>
-          <p class="small muted">缺曠記錄系統不會自動帶入（只有你和班導看得到）。要放進履歷的話，請依學校「學生資訊服務系統→缺曠記錄查詢」的結果自己填。</p>
-          <p class="rz-row">查詢區間：<input class="rz-input" name="abs_range" value="{{ d.absence.range }}" placeholder="例如 1132至1141" maxlength="40"> 學期</p>
-          <div class="rz-abs">
-            {% for label in drafts.ABSENCE_ROWS %}<label>{{ label }} <input class="rz-input rz-input--s" name="abs_{{ loop.index0 }}" value="{{ d.absence.rows[loop.index0] }}" maxlength="6" inputmode="numeric"> 節</label>{% endfor %}
-          </div>
-          <p class="small muted mt-1">查詢結果截圖：</p>
-          {{ slot("abs_image", "貼上缺曠查詢截圖", d.absence.image) }}
+          <h2 id="resume-abs" class="rz-head rz-head--title">缺曠記錄</h2>
+          <p class="small muted rz-note">缺曠記錄系統不會自動帶入（只有你和班導看得到）。要放進履歷的話，請依學校「學生資訊服務系統→缺曠記錄查詢」的結果自己填。</p>
+          <table class="rz-table rz-abs">
+            <tr><th>項目</th><th>時數</th></tr>
+            {% for label in drafts.ABSENCE_ROWS %}<tr><td>{{ label }}</td><td><input class="rz-input rz-input--s" name="abs_{{ loop.index0 }}" value="{{ d.absence.rows[loop.index0] }}" maxlength="6" inputmode="numeric" aria-label="{{ label }}時數"> 節</td></tr>{% endfor %}
+          </table>
+          <p class="rz-abs__caption">登錄學生資訊服務系統→缺曠記錄查詢截圖 (如下)<br>（查詢區間：<input class="rz-input" name="abs_range" value="{{ d.absence.range }}" placeholder="例如 1132至1141" maxlength="40" aria-label="查詢區間"> 學期）</p>
+          <div class="rz-shot">{{ slot("abs_image", "貼上缺曠查詢截圖", d.absence.image) }}</div>
         </section>
       </div>
 

@@ -285,39 +285,83 @@ html[data-theme="dark"] .dsheet--thick { box-shadow: 0 14px 24px -16px rgb(0 0 0
   .desk-action-locked { width: 100%; }
 }
 
-/* ===== 實習履歷編輯頁（2026-11-18）：左邊像文件的頁面，右邊「我的資料」與圖片收納匣 ===== */
-.resume-page--editor { max-width: 78rem; }
+/* ===== 實習履歷編輯頁（2026-11-18）：照資管科「02_學生實習履歷」的版面，A4 直式、白底黑字；右邊是「我的資料」與圖片收納匣 ===== */
+.resume-page--editor { max-width: 82rem; }
 .rz-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; justify-content: flex-end; margin: 0 0 .8rem; position: sticky; top: .5rem; z-index: 5; }
 .rz-bar p { margin-right: auto; }
 .rz-layout { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.2rem; align-items: start; }
-.rz-paper { display: grid; gap: 1.1rem; }
-.rz-page { background: #ffffff; color: #000000; border: 1px solid var(--line); border-radius: 4px; padding: 1.6rem 1.8rem; box-shadow: 0 2px 10px rgb(0 0 0 / .12); }
-.rz-page input, .rz-page textarea, .rz-page select { color: #000000; }
-.rz-school { text-align: center; margin: 0; font-weight: 700; }
-.rz-title { text-align: center; margin: .2rem 0 1rem; font-size: 1.3rem; }
-.rz-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .5rem 0; }
-.rz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; }
-.rz-grid p { margin: .5rem 0; }
-.rz-input { border: 0; border-bottom: 1px solid #666666; background: transparent; padding: .2rem .3rem; min-width: 9rem; font: inherit; }
-.rz-input--s { min-width: 0; width: 4.2rem; text-align: center; }
-.rz-input--wide { min-width: 14rem; flex: 1 1 14rem; }
-.rz-photo { display: flex; gap: .6rem; align-items: flex-start; margin: .6rem 0; }
-.rz-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
-.rz-zone { border: 1px dashed #999999; border-radius: 6px; padding: .5rem .6rem; min-height: 5rem; }
-.rz-zone ul { margin: .3rem 0 0; padding-left: 1.1rem; font-size: .92rem; }
-.rz-zone.is-over, .rz-slot.is-over, .rz-tray.is-over { outline: 3px solid var(--accent); background: var(--accent-soft); }
-.rz-lang { margin-right: 1rem; white-space: nowrap; }
-.rz-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: .8rem; }
-.rz-card { border: 1px solid #cccccc; border-radius: 6px; padding: .5rem; display: grid; gap: .4rem; }
+.rz-paper { display: grid; gap: 1.2rem; justify-items: center; }
+/* A4：寬 210mm、高至少 297mm；字型比照學校格式（標楷體） */
+.rz-page { width: min(100%, 210mm); min-height: 297mm; box-sizing: border-box; padding: 16mm 15mm; background: #ffffff; color: #000000; border: 1px solid #bbbbbb; box-shadow: 0 2px 12px rgb(0 0 0 / .25);
+  font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", serif; font-size: 12pt; line-height: 1.5; }
+.rz-page, .rz-page * { color: #000000; }
+.rz-page .muted, .rz-page .small.muted { color: #4a4a4a; font-family: "Noto Sans TC", sans-serif; font-size: .8rem; }
+.rz-page a { color: #1d5a68; }
+.rz-page .rz-note { font-family: "Noto Sans TC", sans-serif; }
+.rz-head { text-align: center; margin: 0; font-size: 18pt; font-weight: 700; line-height: 1.6; }
+.rz-head--title { font-size: 17pt; margin: .1rem 0 .5rem; }
+/* 封面 */
+.rz-cover { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.rz-cover__school { font-size: 26pt; font-weight: 700; margin: 10mm 0 0; }
+.rz-cover__dept { font-size: 26pt; font-weight: 700; margin: 4mm 0 0; }
+.rz-cover__logo { width: 62mm; height: auto; margin: 28mm 0 24mm; }
+.rz-cover__title { font-size: 28pt; margin: 0 0 12mm; }
+.rz-cover__line { width: 90mm; margin: 0 0 3mm; display: flex; gap: 6mm; align-items: baseline; font-size: 20pt; text-align: left; }
+.rz-cover__line b { flex: 1; text-align: center; font-weight: 400; border-bottom: 1px solid #000; }
+.rz-cover__period { margin: auto 0 0; font-size: 14pt; font-weight: 700; }
+/* 表格：外框雙線、內框單線（學校格式） */
+.rz-table { width: 100%; border-collapse: collapse; margin: 0; }
+.rz-table th, .rz-table td { border: 1px solid #000000; padding: 2px 6px; vertical-align: top; }
+.rz-sheet { border: 3px double #000000; }
+.rz-band { text-align: center; font-weight: 700; background: #ffffff; }
+.rz-cols-head th, .rz-courses thead th { background: #d9d9d9; font-weight: 400; text-align: center; }
+.rz-courses td { height: 1.7em; font-size: 11pt; padding: 1px 4px; }
+.rz-courses td.rz-credit { text-align: center; width: 12%; }
+.rz-courses td:nth-child(odd) { width: 21%; }
+.rz-courses td.is-removed { background: repeating-linear-gradient(135deg, #ffffff, #ffffff 4px, #eeeeee 4px, #eeeeee 8px); }
+.rz-cell-lg { height: 3rem; }
+.rz-cell-contact p { margin: .3rem 0; }
+.rz-cell-photo { width: 36mm; text-align: center; }
+.rz-label { width: 22%; text-align: center; font-weight: 700; }
+.rz-conduct label, .rz-langs label { margin-right: 1.2rem; white-space: nowrap; }
+.rz-lang { display: inline-block; margin-right: 1.4rem; }
+.rz-certcol { height: 8.5rem; font-size: 11pt; }
+.rz-certcol ul { margin: 0; padding-left: 1.1rem; }
+.rz-zone.is-over, .rz-slot.is-over, .rz-tray.is-over, .rz-gridcell.is-over { outline: 3px solid var(--accent); background: var(--accent-soft); }
+/* 自傳、成績單：整頁一個外框 */
+.rz-framed { border: 2px solid #000000; }
+.rz-bio { margin: .6rem 0; padding: .2rem; border: 1px dashed transparent; }
+.rz-bio.is-over { border-color: #1d5a68; }
+.resume-section__title { font-weight: 700; display: block; margin-bottom: .2rem; }
+.rz-page textarea { width: 100%; border: 1px solid #999999; border-radius: 2px; padding: .4rem; font: inherit; background: #ffffff !important; color: #000000 !important; box-sizing: border-box; }
+.rz-page .resume-section__preview { white-space: pre-line; font-size: 10.5pt; color: #333333; }
+/* 證照、競賽：兩欄，上面圖片、下面名稱 */
+.rz-grid2 { border: 3px double #000000; }
+.rz-gridcell { width: 50%; text-align: center; padding: 6px; vertical-align: top; }
+.rz-caption { width: 100%; text-align: center; margin-top: .3rem; }
+/* 缺曠 */
+.rz-abs { width: 60%; margin: .5rem auto; border: 3px double #000000; }
+.rz-abs th, .rz-abs td { text-align: center; font-weight: 700; padding: 3px 6px; }
+.rz-abs td:first-child { font-weight: 400; }
+.rz-abs__caption { text-align: center; font-weight: 700; margin: 1rem 0 .4rem; }
+.rz-shot { border: 1px solid #000000; padding: .5rem; min-height: 12rem; display: grid; place-items: center; }
+/* 輸入框：像在文件上直接打字（底線） */
+.rz-page input.rz-input { border: 0; border-bottom: 1px solid #666666; background: transparent !important; color: #000000 !important; padding: .1rem .25rem; min-width: 8rem; font: inherit; border-radius: 0; box-shadow: none; }
+.rz-input--s { min-width: 0 !important; width: 3.2rem; text-align: center; }
+.rz-input--wide { min-width: 12rem !important; width: 100%; }
+.rz-page input.rz-input::placeholder { color: #777777; }
+.rz-page input[type="radio"], .rz-page input[type="checkbox"] { accent-color: #1d5a68; }
+.rz-page .button--line, .rz-page .button--quiet { color: #000000; border-color: #666666; background: transparent; font-family: "Noto Sans TC", sans-serif; }
+/* 圖片格 */
 .rz-slot { display: grid; gap: .3rem; }
-.rz-slot__view { min-height: 6rem; border: 1px dashed #999999; border-radius: 6px; display: grid; place-items: center; padding: .3rem; text-align: center; }
-.rz-slot__view img { max-width: 100%; max-height: 9rem; border-radius: 4px; }
-.rz-slot__actions { display: flex; flex-wrap: wrap; gap: .3rem; }
+.rz-slot__view { min-height: 6rem; border: 1px dashed #999999; border-radius: 4px; display: grid; place-items: center; padding: .3rem; text-align: center; color: #4a4a4a; }
+.rz-slot__view img { max-width: 100%; max-height: 11rem; }
+.rz-slot__actions { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; }
 .rz-slot.is-active-slot .rz-slot__view { border-color: var(--accent); border-style: solid; }
 .rz-multi { display: flex; flex-wrap: wrap; gap: .6rem; margin: .4rem 0; }
 .rz-multi__item { margin: 0; display: grid; gap: .3rem; justify-items: start; }
-.rz-multi__item img { max-width: 10rem; max-height: 8rem; border: 1px solid #cccccc; border-radius: 4px; }
-.rz-abs { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.rz-multi__item img { max-width: 11rem; max-height: 9rem; border: 1px solid #cccccc; }
+/* 右邊的資料 */
 .rz-side { position: sticky; top: 3.6rem; max-height: calc(100vh - 4.4rem); overflow: auto; display: grid; gap: .9rem; padding: .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .rz-side__title { margin: 0; font-size: 1.1rem; }
 .rz-side__block h3 { margin: 0 0 .35rem; font-size: .98rem; }
@@ -326,26 +370,17 @@ html[data-theme="dark"] .dsheet--thick { box-shadow: 0 14px 24px -16px rgb(0 0 0
 .rz-tray__item { padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: grab; }
 .rz-tray__item img { display: block; width: 4.6rem; height: 3.6rem; object-fit: cover; border-radius: 4px; }
 .rz-tray__item.is-selected { border-color: var(--accent); }
-@media (max-width: 960px) {
+@media (max-width: 1100px) {
   .rz-layout { grid-template-columns: 1fr; }
   .rz-side { position: static; max-height: none; order: -1; }
-  .rz-cols, .rz-cards, .rz-grid { grid-template-columns: 1fr; }
-  .rz-page { padding: 1rem; }
 }
-/* 紙張固定淺底深字，不跟深色主題走（輸入框、標題、說明字都要看得清楚） */
-html .rz-page, html .rz-page h2, html .rz-page h3, html .rz-page label, html .rz-page p, html .rz-page li, html .rz-page b { color: #000000; }
-html .rz-page .muted, html .rz-page .small.muted { color: #4a4a4a; }
-html .rz-page a { color: #2f6672; }
-html .rz-page input.rz-input, html .rz-page textarea, html .rz-page select {
-  background: transparent !important; color: #000000 !important; border-radius: 0; box-shadow: none;
+@media (max-width: 860px) {
+  .rz-page { padding: 10mm 6mm; min-height: 0; font-size: 11pt; }
+  .rz-cover__school, .rz-cover__dept { font-size: 18pt; }
+  .rz-cover__title { font-size: 20pt; }
+  .rz-courses { font-size: 9pt; }
 }
-html .rz-page input.rz-input { border: 0; border-bottom: 1px solid #666666; }
-html .rz-page textarea { border: 1px solid #bbbbbb; border-radius: 4px; padding: .5rem; width: 100%; }
-html .rz-page input.rz-input::placeholder { color: #777777; }
-html .rz-page input[type="radio"], html .rz-page input[type="checkbox"] { accent-color: #2f6672; }
-html .rz-page .button--line, html .rz-page .button--quiet { color: #000000; border-color: #666666; background: transparent; }
-html .rz-page .rz-slot__view { color: #4a4a4a; }
-html .rz-page .resume-courses li { color: #000000; }
-html .rz-page *:not(a):not(.muted):not(.visually-hidden) { color: #000000; }
-html .rz-page .resume-courses span, html .rz-page .resume-section__preview { color: #333333; }
-html .rz-page .resume-courses li, html .rz-page .resume-courses { background: transparent; }
+/* 主題對標題、段落另有顏色規則，紙張內一律用 !important 壓成黑字（連結與說明字除外） */
+html .rz-page :is(h1, h2, h3, h4, p, span, b, strong, label, td, th, li, div, small, figcaption, summary):not(.muted):not(a) { color: #000000 !important; }
+html .rz-page :is(.muted, .small.muted) { color: #4a4a4a !important; }
+html .rz-page .resume-section__preview, html .rz-page .resume-courses span { color: #333333 !important; }
