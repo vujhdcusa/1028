@@ -198,7 +198,7 @@ def test_grid_count_is_clamped(app):
     client.post("/student/internship-resume", data={"certimg_count": "9999", "contest_count": "-5", "action": "save"})
     with app.app_context():
         content = LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE).one().content_json
-        assert len(content["certimg"]) == drafts.MAX_GRID and len(content["contest"]) == drafts.CONTEST_SLOTS
+        assert len(content["certimg"]) == drafts.MAX_GRID and len(content["contest"]) == 0  # 上限夾 40、負數夾 0（拿光＝整張表不放）
 
 
 def test_family_assistant_returns_text_and_falls_back_to_raw_without_ai(app):
@@ -299,3 +299,73 @@ def test_my_uploaded_file_can_be_imported_as_an_image_but_only_by_the_owner(app,
     assert client.get(body["url"]).status_code == 200
     assert client.post(f"/student/internship-resume/import/{bad_id}").status_code == 400
     assert login(app, "other").post(f"/student/internship-resume/import/{doc_id}").status_code == 404
+
+
+def _cert_image_table(document):
+    return next((t for t in document.tables if t.rows and t.rows[0].cells[0].text.strip() == "證照圖片"), None)
+
+
+def test_student_can_remove_certificate_cells_down_to_what_they_have(app):
+    client = login(app, "stu")
+    full = _cert_image_table(Document(BytesIO(client.post("/student/internship-resume", data={}).data)))
+    assert len(full.rows) == 8                      # 預設 8 格＝4 組（圖片列＋名稱列）
+    two = Document(BytesIO(client.post("/student/internship-resume", data={
+        "certimg_count": "3", "certimg_name_0": "電腦軟體應用丙級", "certimg_name_1": "電腦硬體裝修丙級",
+        "certimg_name_2": "第三張"}).data))
+    table = _cert_image_table(two)
+    assert len(table.rows) == 4                     # 3 格＝2 組；單數最後一格空的不留字樣
+    text = "\n".join(c.text for r in table.rows for c in r.cells)
+    assert "第三張" in text and text.count("證照圖片") == 3 and text.count("證照名稱") == 3
+    none = Document(BytesIO(client.post("/student/internship-resume", data={"certimg_count": "0"}).data))
+    assert _cert_image_table(none) is None
+    assert not any(p.text.strip() == "證照" for p in none.paragraphs)
+
+
+def test_related_certificate_table_rows_follow_the_students_choice(app):
+    client = login(app, "stu")
+
+    def rows(count):
+        data = {"certcells_present": "1", "certrows": str(count), "cert_labor_0": "電腦軟體應用丙級"}
+        doc = Document(BytesIO(client.post("/student/internship-resume", data=data).data))
+        sheet = doc.tables[0]
+        header = next(i for i, r in enumerate(sheet.rows) if r.cells[0].text.strip() == "勞動部")
+        end = next(i for i, r in enumerate(sheet.rows) if r.cells[0].text.strip() == "語文能力")
+        return end - header - 1, all_text(doc)
+
+    assert rows(6)[0] == 6
+    three, text = rows(3)
+    assert three == 3 and "電腦軟體應用丙級" in text
+    assert rows(9)[0] == 9
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    assert 'name="certrows" value="9"' in page and 'name="cert_labor_8"' in page
+
+
+def test_resume_can_be_saved_to_the_students_cloud_folder(app, monkeypatch):
+    from app.services import storage_service
+    seen = {}
+
+    def fake_save(data, owner_id, folder, filename):
+        seen.update(data=data, owner=owner_id, folder=folder, filename=filename)
+        return "drive:abc123/" + filename
+
+    monkeypatch.setattr(storage_service, "save", fake_save)
+    client = login(app, "stu")
+    response = client.post("/student/internship-resume", data={**FIELDS, "action": "cloud"})
+    assert response.status_code == 302 and "cloud=drive" in response.headers["Location"]
+    assert seen["folder"] == "internship-resume" and seen["filename"].startswith("實習履歷-") and seen["filename"].endswith(".docx")
+    assert Document(BytesIO(seen["data"])) and "0900-000-000" in all_text(Document(BytesIO(seen["data"])))
+    page = client.get("/student/internship-resume?cloud=drive").get_data(as_text=True)
+    assert "存到你的 Google 雲端硬碟" in page and "存到我的雲端" in page
+    with app.app_context():
+        assert AuditLog.query.filter_by(action="student.internship_resume_cloud", user_id=seen["owner"]).count() == 1
+
+
+def test_cloud_save_falls_back_to_local_and_says_so(app, monkeypatch):
+    from app.services import storage_service
+    monkeypatch.setattr(storage_service, "save", lambda data, owner_id, folder, filename: f"{folder}/{owner_id}/{filename}")
+    client = login(app, "stu")
+    response = client.post("/student/internship-resume", data={"action": "cloud"})
+    assert "cloud=local" in response.headers["Location"]
+    assert "還沒連線" in client.get("/student/internship-resume?cloud=local").get_data(as_text=True)
+    monkeypatch.setattr(storage_service, "save", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert "cloud=fail" in client.post("/student/internship-resume", data={"action": "cloud"}).headers["Location"]

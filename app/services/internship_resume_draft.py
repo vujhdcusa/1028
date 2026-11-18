@@ -10,7 +10,8 @@ from copy import deepcopy
 from io import BytesIO
 
 from docx import Document
-from docx.enum.text import WD_BREAK
+from docx.enum.table import WD_ALIGN_VERTICAL
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.shared import Cm
 
 from app.extensions import db
@@ -25,7 +26,8 @@ ABSENCE_ROWS = ["曠課", "遲到", "事假", "病假", "生理假", "公假", "
 CERT_IMAGE_SLOTS = 8   # 最少顯示幾格
 CONTEST_SLOTS = 8
 CERT_COLUMNS = ["labor", "international", "domestic", "other"]
-CERT_ROWS = 6
+CERT_ROWS = 6          # 學校格式「相關證照」每欄的列數（學生可以增減）
+MAX_CERT_ROWS = 12
 MAX_GRID = 40         # 證照、競賽各最多幾格
 TRANSCRIPT_MAX = 4
 FIELD_LIMIT = 120
@@ -75,13 +77,14 @@ def _image(student, ref):
     return ref if ref and autobiography_images.image_path(student.id, ref) else ""
 
 
-def _count(form, name, minimum):
-    """證照、競賽的格子數（學生可以一直增加）；不合理的數字退回最少格數，最多 MAX_GRID。"""
+def _count(form, name, default, low=0, high=None):
+    """證照、競賽的格子數（學生可以增加，也可以一格一格拿掉，拿光就等於整張表不放）；
+    欄位沒送（舊頁面）用預設，不合理的數字夾在範圍內。"""
     try:
-        value = int(form.get(name, minimum))
+        value = int(form.get(name, default))
     except (TypeError, ValueError):
-        value = minimum
-    return max(minimum, min(value, MAX_GRID))
+        value = default
+    return max(low, min(value, high or MAX_GRID))
 
 
 def parse(form, student):
@@ -103,7 +106,8 @@ def parse(form, student):
                         for i in range(contest_count)]
     draft["transcript"] = autobiography_images.clean_ids(student.id, form.getlist("transcript_image"))[:TRANSCRIPT_MAX]
     if "certcells_present" in form:
-        draft["certcells"] = {key: [_text(form.get(f"cert_{key}_{n}")) for n in range(CERT_ROWS)] for key in CERT_COLUMNS}
+        rows = _count(form, "certrows", CERT_ROWS, low=1, high=MAX_CERT_ROWS)
+        draft["certcells"] = {key: [_text(form.get(f"cert_{key}_{n}")) for n in range(rows)] for key in CERT_COLUMNS}
     if "inc_present" in form:
         draft["include"] = {key: bool(form.get(f"inc_{key}")) for key in draft["include"]}
     draft["absence"] = {
@@ -180,6 +184,8 @@ def _picture(cell, student, ref, width_cm):
     first = cell.paragraphs[0]
     paragraph = first if not first.text.strip() else cell.add_paragraph()
     paragraph.add_run().add_picture(str(path), width=Cm(width_cm))
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER          # 圖片在格子裡置中（和學校 PDF 一樣）
+    cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
     return True
 
 
@@ -222,6 +228,8 @@ def _fit_picture(cell, student, ref, max_width_cm, max_height_cm):
 def build_docx(student, options, choices, draft):
     """先用既有的填字（核心科目、證照欄、自傳），再補學生自己填的欄位與圖片。"""
     include = draft.get("include") or {}
+    if draft.get("certcells"):
+        options = {**options, "cert_rows": len(draft["certcells"].get("labor") or []) or CERT_ROWS}
     if draft.get("certcells"):  # 學生自己在「相關證照」格子打的字（或拖進去的）才算數，不再看勾選的卡片
         choices = {**choices, "credentials": [{"id": None, "name": name, "column": column}
                                               for column in CERT_COLUMNS for name in draft["certcells"].get(column, []) if name]}
@@ -277,18 +285,28 @@ def build_docx(student, options, choices, draft):
         for ref in draft["transcript"]:
             _fit_picture(cell, student, ref, 17.0, 23.0)
 
-    needed = max((i + 1 for i, entry in enumerate(draft["certimg"]) if entry["name"] or entry["image"]), default=0)
+    kept = len(draft["certimg"])                    # 學生留下幾格（一格一格拿掉的不算）
+    if kept == 0:
+        include = {**include, "cert": False}        # 一格都沒留＝整張證照圖片表不放
     cert_table = document.tables[3]
-    while len(cert_table.rows) // 2 * 2 < needed:  # 每兩列（圖片列＋名稱列）有 2 格；不夠就整組複製
+    while len(cert_table.rows) // 2 * 2 < kept:     # 每兩列（圖片列＋名稱列）有 2 格；不夠就整組複製
         last_two = [cert_table.rows[-2]._tr, cert_table.rows[-1]._tr]
         copies = [deepcopy(row) for row in last_two]
         cert_table.rows[-1]._tr.addnext(copies[0])
         copies[0].addnext(copies[1])
+    while kept and len(cert_table.rows) // 2 > (kept + 1) // 2:   # 多的格子整組（兩列）拿掉
+        for row in (cert_table.rows[-1], cert_table.rows[-2]):
+            cert_table._tbl.remove(row._tr)
     slots = []
-    rows = document.tables[3].rows
+    rows = cert_table.rows
     for index in range(0, len(rows) - 1, 2):
         for column in range(len(cells(rows[index]))):
             slots.append((cells(rows[index])[column], cells(rows[index + 1])[column]))
+    if kept and kept % 2 == 1 and slots:            # 單數：最後一組沒用到的那格，不留學校格式的字樣
+        for cell in slots[-1]:
+            for paragraph in cell.paragraphs:
+                for run in paragraph.runs:
+                    run.text = ""
     for (image_cell, name_cell), entry in zip(slots, draft["certimg"]):
         if entry["image"]:
             for paragraph in image_cell.paragraphs:

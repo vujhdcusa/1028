@@ -444,3 +444,23 @@ html .rz-page input[type="radio"]:focus-visible { outline: 2px solid #1d5a68; ou
 .rz-pagewrap.is-excluded .rz-pagebar { opacity: .75; border-style: dashed; }
 .rz-cellinput { width: 100%; box-sizing: border-box; font-size: 10.5pt; }
 html .rz-page input.rz-cellinput { min-width: 0 !important; border-bottom: 0; }
+
+/* ----- 拿掉格子、列數調整 ----- */
+.rz-gridcell { position: relative; }
+.rz-cellremove { position: absolute; top: 2px; right: 2px; z-index: 2; width: 1.6rem; height: 1.6rem; line-height: 1; border: 1px solid #666666; border-radius: 50%; background: #ffffff; color: #000000 !important; font-size: 1rem; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.rz-gridcell:hover .rz-cellremove, .rz-cellremove:focus-visible { opacity: 1; }
+@media (hover: none) { .rz-cellremove { opacity: 1; } }
+.rz-editonly { margin: .4rem 0 0; }
+
+/* ----- 垂直置中（深度檢查：所有表格格子原本都是靠上，內容往上飄）----- */
+.rz-page .rz-table th, .rz-page .rz-table td { vertical-align: middle; }
+.rz-page .rz-cell-contact { vertical-align: middle; }
+.rz-page .rz-cell-contact p { margin: .25rem 0; display: flex; align-items: center; flex-wrap: wrap; gap: .1rem .4rem; }
+.rz-page .rz-courses td { vertical-align: middle; }
+.rz-page .rz-gridcell { vertical-align: middle; }
+.rz-page .rz-label { vertical-align: middle; }
+.rz-page .rz-cell-photo { vertical-align: middle; }
+.rz-page .rz-cell-lg { vertical-align: middle; }
+html .rz-page input[type="radio"] { vertical-align: middle; margin-top: -2px; }
+.rz-page .rz-conduct label, .rz-page .rz-langs label, .rz-page .rz-gender label { display: inline-flex; align-items: center; gap: .1rem; }
+.rz-page input.rz-input { vertical-align: baseline; }

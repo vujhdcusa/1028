@@ -333,6 +333,8 @@ def internship_resume():
         if request.form.get("action") == "save":
             audit_service.record(user, "student.internship_resume_save", "user", user.id, commit=True)
             return redirect(url_for("student.internship_resume", saved=1))
+        if request.form.get("action") == "cloud":
+            return _resume_to_cloud(user, options, choices, draft)
         audit_service.record(user, "student.internship_resume_docx", "user", user.id, commit=True)
         return send_file(
             drafts.build_docx(user, options, choices, draft), as_attachment=True,
@@ -343,8 +345,26 @@ def internship_resume():
     saved = drafts.saved_choices(user)
     return render_template("student_internship_resume.html", user=user, locked=False, options=options,
                            draft=draft, saved=saved, drafts=drafts, just_saved=bool(request.args.get("saved")),
+                           cloud_state=request.args.get("cloud", ""),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
                            fill_source=INTERNSHIP_SOURCE)
+
+
+def _resume_to_cloud(user, options, choices, draft):
+    """做好的實習履歷 Word 存到學生自己的雲端硬碟資料夾（雲端沒連線就先存系統本機，頁面會說清楚）。"""
+    from datetime import datetime
+    from app.services import internship_resume_draft as drafts, storage_service
+    filename = f"實習履歷-{user.display_name}-{datetime.now().strftime('%Y%m%d-%H%M')}.docx"
+    try:
+        location = storage_service.save(drafts.build_docx(user, options, choices, draft).getvalue(), user.id,
+                                        "internship-resume", filename)
+    except Exception:  # noqa: BLE001  存檔失敗不要讓學生的畫面壞掉；草稿已經存了
+        current_app.logger.exception("實習履歷存雲端失敗")
+        return redirect(url_for("student.internship_resume", cloud="fail"))
+    audit_service.record(user, "student.internship_resume_cloud", "user", user.id,
+                         {"cloud": str(location).startswith(storage_service.DRIVE_PREFIX)}, commit=True)
+    return redirect(url_for("student.internship_resume",
+                            cloud="drive" if str(location).startswith(storage_service.DRIVE_PREFIX) else "local"))
 
 
 @student_bp.post("/student/internship-resume/import/<int:document_id>")

@@ -280,6 +280,18 @@ def _find_paragraph(paragraphs, start):
     return next((p for p in paragraphs if p.text.strip().startswith(start)), None)
 
 
+def _resize_cert_rows(sheet, header, wanted):
+    """「相關證照」學校格式是 6 列；學生要少幾列就拿掉最後面的空列，要多就複製最後一列。"""
+    last = header + CERT_ROWS
+    if wanted < CERT_ROWS:
+        for index in range(last, header + wanted, -1):
+            sheet._tbl.remove(sheet.rows[index]._tr)
+    else:
+        from copy import deepcopy
+        for _ in range(wanted - CERT_ROWS):
+            sheet.rows[last]._tr.addnext(deepcopy(sheet.rows[last]._tr))
+
+
 def build_docx(options, choices):
     """照學校格式檔填好，回傳 Word 的位元組串流。"""
     document = Document(str(TEMPLATE))
@@ -322,12 +334,15 @@ def build_docx(options, choices):
         _append(email_line, options["email"])
 
     header = next((i for i, row in enumerate(sheet.rows) if _unique_cells(row)[0].text.strip() == "勞動部"), None)
+    cert_rows = int(options.get("cert_rows") or CERT_ROWS)
+    if header is not None and cert_rows != CERT_ROWS:
+        _resize_cert_rows(sheet, header, cert_rows)
     if header is not None:
         for index, (key, _) in enumerate(COLUMNS):
             names = [item["name"] for item in choices["credentials"] if item["column"] == key]
             # 超過 6 張：多的併在最後一格，不新增列（不改學校的版面）
-            if len(names) > CERT_ROWS:
-                names = names[:CERT_ROWS - 1] + ["、".join(names[CERT_ROWS - 1:])]
+            if len(names) > cert_rows:
+                names = names[:cert_rows - 1] + ["、".join(names[cert_rows - 1:])]
             for offset, name in enumerate(names):
                 cells = _unique_cells(sheet.rows[header + 1 + offset])
                 if index < len(cells):

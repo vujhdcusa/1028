@@ -314,6 +314,70 @@
     box.addEventListener("change", apply); apply();
   });
 
+
+  // ---------- 拿掉不需要的格子（沒有那麼多證照或競賽）：證照圖片、競賽一格一格拿，相關證照一列一列調 ----------
+  function renumberGrid(grid) {
+    var kind = grid.getAttribute("data-grid");
+    var body = grid.querySelector("[data-grid-body]");
+    var cells = Array.prototype.slice.call(body.querySelectorAll("td"));
+    cells.forEach(function (cell, i) {
+      var hidden = cell.querySelector("[data-slot-input]");
+      if (hidden) hidden.name = kind + "_image_" + i;
+      var text = cell.querySelector("[data-name-input]");
+      if (text) text.name = kind === "certimg" ? "certimg_name_" + i : "contest_caption_" + i;
+      var label = (kind === "certimg" ? "證照圖片 " : "競賽圖片 ") + (i + 1);
+      var span = cell.querySelector("[data-slot-view] span"); if (span) span.textContent = label;
+    });
+    body.innerHTML = "";
+    cells.forEach(function (cell, i) {
+      var row = body.lastElementChild;
+      if (!row || row.children.length >= 2) { row = document.createElement("tr"); body.appendChild(row); }
+      row.appendChild(cell);
+    });
+    grid.querySelector("[data-grid-count]").value = cells.length;
+  }
+  form.addEventListener("click", function (event) {
+    var remove = event.target.closest("[data-grid-remove]");
+    if (!remove) return;
+    var grid = remove.closest("[data-grid]");
+    remove.closest("td").remove();
+    renumberGrid(grid);
+    say("已拿掉這一格；全部拿光，下載時這張表就不會出現在履歷。");
+  });
+
+  var certRowsInput = form.querySelector("[data-certrows]");
+  if (certRowsInput) {
+    var certBody = form.querySelector("[data-cert-cell]").closest("tbody") || form.querySelector("[data-cert-cell]").closest("table");
+    var certColumns = [];
+    form.querySelectorAll("[data-cert-cell$=':0']").forEach(function (cell) { certColumns.push(cell.getAttribute("data-cert-cell").split(":")[0]); });
+    var certLabels = {};
+    form.querySelectorAll("[data-cert-cell$=':0'] [data-cert-input]").forEach(function (input) { certLabels[input.name.split("_")[1]] = input.getAttribute("aria-label").replace(/ 第 .*$/, ""); });
+    form.querySelector("[data-certrow-add]").addEventListener("click", function () {
+      var n = parseInt(certRowsInput.value, 10);
+      if (n >= 12) { say("相關證照最多 12 列。"); return; }
+      var tr = document.createElement("tr");
+      certColumns.forEach(function (col) {
+        var td = document.createElement("td");
+        td.className = "rz-zone rz-certcell"; td.setAttribute("data-zone", "col:" + col); td.setAttribute("data-cert-cell", col + ":" + n);
+        var input = document.createElement("input");
+        input.className = "rz-input rz-cellinput"; input.name = "cert_" + col + "_" + n; input.maxLength = 120;
+        input.setAttribute("data-cert-input", ""); input.setAttribute("aria-label", (certLabels[col] || col) + " 第 " + (n + 1) + " 格");
+        td.appendChild(input); tr.appendChild(td); bindZone(td);
+      });
+      var lastCell = form.querySelector("[data-cert-cell$=':" + (n - 1) + "']");
+      lastCell.closest("tr").insertAdjacentElement("afterend", tr);
+      certRowsInput.value = n + 1;
+    });
+    form.querySelector("[data-certrow-remove]").addEventListener("click", function () {
+      var n = parseInt(certRowsInput.value, 10);
+      if (n <= 1) { say("至少留一列。"); return; }
+      var row = form.querySelector("[data-cert-cell$=':" + (n - 1) + "']").closest("tr");
+      var filled = Array.prototype.some.call(row.querySelectorAll("[data-cert-input]"), function (i) { return i.value.trim(); });
+      if (filled && !window.confirm("最後一列有填東西，確定拿掉？")) return;
+      row.remove(); certRowsInput.value = n - 1;
+    });
+  }
+
   // ---------- 證照、競賽：格子不夠就新增（一格或一列兩格） ----------
   form.querySelectorAll("[data-grid]").forEach(function (grid) {
     var kind = grid.getAttribute("data-grid");

@@ -37,6 +37,7 @@
   {% endmacro %}
   {% macro gridcell(kind, i, image, text, hint) %}
   <td class="rz-gridcell" data-zone="name">
+    <button type="button" class="rz-cellremove" data-grid-remove title="拿掉這一格" aria-label="拿掉這一格">×</button>
     {{ slot(kind ~ "_image_" ~ i, (("證照圖片 " if kind == "certimg" else "競賽圖片 ") ~ (i + 1)), image) }}
     <input class="rz-input rz-input--wide rz-caption" name="{{ kind }}_{{ 'name' if kind == 'certimg' else 'caption' }}_{{ i }}" value="{{ text }}" placeholder="{{ hint }}" aria-label="{{ hint }} {{ i + 1 }}" maxlength="120" data-name-input>
   </td>
@@ -60,10 +61,14 @@
   {% set d = draft %}
   <form method="post" action="{{ url_for('student.internship_resume') }}" class="resume-form rz" data-resume-form data-import-url="{{ url_for('student.internship_resume_import', document_id=0) }}" data-family-url="{{ url_for('student.internship_resume_family') }}" data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-view-url="{{ url_for('student.autobiography_image', student_id=user.id, image_id='IMAGE_ID') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if cloud_state == "drive" %}<p class="notice" role="status">已把這一份實習履歷（Word）存到你的 Google 雲端硬碟。</p>
+    {% elif cloud_state == "local" %}<p class="notice notice--warn" role="status">你的 Google 雲端硬碟還沒連線，這一份先存在系統裡（本機）。連線後再按一次「存到我的雲端」就會存到雲端硬碟。</p>
+    {% elif cloud_state == "fail" %}<p class="alert" role="alert">這次沒存成功，草稿還在，請稍後再按一次。</p>{% endif %}
     {% if just_saved %}<p class="notice" role="status">已儲存草稿。導師可以在你的學生頁看到這一份（唯讀）。</p>{% endif %}
     <div class="rz-bar">
       <p class="small muted" data-resume-count></p>
       <button class="button button--line" type="submit" name="action" value="save">儲存草稿</button>
+      <button class="button button--line" type="submit" name="action" value="cloud" title="做好的 Word 存到你自己的雲端硬碟資料夾">存到我的雲端</button>
       <button class="button" type="submit" name="action" value="download" data-tour="都放好了，從這裡下載 Word。" data-tour-order="5">下載學校格式的實習履歷（Word）</button>
     </div>
 
@@ -143,8 +148,10 @@
           <table class="rz-table rz-sheet">
             <tr><th colspan="4" class="rz-band">相　關　證　照</th></tr>
             <tr class="rz-cols-head">{% for key, label in options.columns %}<th>{{ label }}</th>{% endfor %}</tr>
+            {% set cert_rows = (d.certcells.labor|length if d.certcells else 6) %}
             <input type="hidden" name="certcells_present" value="1">
-            {% for n in range(6) %}<tr>{% for key, label in options.columns %}{% set names = (d.certcells[key] if d.certcells else options.credentials|selectattr("column", "equalto", key)|map(attribute="name")|list) %}<td class="rz-zone rz-certcell" data-zone="col:{{ key }}" data-cert-cell="{{ key }}:{{ n }}"><input class="rz-input rz-cellinput" name="cert_{{ key }}_{{ n }}" value="{{ names[n] if n < names|length else '' }}" maxlength="120" data-cert-input aria-label="{{ label }} 第 {{ n + 1 }} 格"></td>{% endfor %}</tr>{% endfor %}
+            <input type="hidden" name="certrows" value="{{ cert_rows }}" data-certrows>
+            {% for n in range(cert_rows) %}<tr>{% for key, label in options.columns %}{% set names = (d.certcells[key] if d.certcells else options.credentials|selectattr("column", "equalto", key)|map(attribute="name")|list) %}<td class="rz-zone rz-certcell" data-zone="col:{{ key }}" data-cert-cell="{{ key }}:{{ n }}"><input class="rz-input rz-cellinput" name="cert_{{ key }}_{{ n }}" value="{{ names[n] if n < names|length else '' }}" maxlength="120" data-cert-input aria-label="{{ label }} 第 {{ n + 1 }} 格"></td>{% endfor %}</tr>{% endfor %}
             <tr>
               <th class="rz-label">語文能力</th>
               <td colspan="3" class="rz-langs">
@@ -152,6 +159,8 @@
               </td>
             </tr>
           </table>
+          <p class="rz-addbar rz-editonly"><button type="button" class="button button--small button--line" data-certrow-add>＋ 相關證照多一列</button>
+            <button type="button" class="button button--small button--line" data-certrow-remove>－ 少一列</button></p>
         </section>
 
         <section class="rz-page rz-framed rz-bio-page" aria-labelledby="resume-bio">
