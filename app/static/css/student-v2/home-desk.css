@@ -408,3 +408,30 @@ html .rz-page .rz-zone__hint, html .rz-page .rz-slot__view span, html .rz-page .
 }
 .rz-addbar { margin: .6rem 0 0; display: flex; gap: .5rem; justify-content: center; }
 .rz-grid-page, .rz-page.rz-framed.rz-bio-page { height: auto; min-height: 297mm; overflow: visible; }
+
+/* ----- 2026-11-18 第三輪修正 ----- */
+/* 單選：沒選是空心圓、選了才是實心（原本主題把每個都畫成實心黑點） */
+html .rz-page input[type="radio"] { -webkit-appearance: none; appearance: none; width: .95em; height: .95em; margin: 0 .25em 0 0; padding: 0;
+  border: 1.5px solid #000000; border-radius: 50%; background: #ffffff !important; vertical-align: -.1em; box-shadow: none; cursor: pointer; }
+html .rz-page input[type="radio"]:checked { background: radial-gradient(#000000 0 45%, #ffffff 50%) !important; }
+html .rz-page input[type="radio"]:focus-visible { outline: 2px solid #1d5a68; outline-offset: 2px; }
+/* 相關證照：一格一張 */
+.rz-certcell { height: 1.9em; font-size: 10.5pt; padding: 0 5px; vertical-align: middle; word-break: normal; }
+.rz-certcell [data-cert-name] { display: block; }
+.rz-certcell .rz-zone__hint { font-size: 9pt; }
+/* 粗外框：成績單與自傳單線粗框、證照與競賽雙線粗框（學校 PDF） */
+.rz-frame { border: 2.5px solid #000000; padding: 5mm 5mm 4mm; min-height: 266mm; box-sizing: border-box; }
+.rz-frame--double { border: 4px double #000000; }
+.rz-page.rz-framed { border: 1px solid #bbbbbb; }
+.rz-transcript .rz-head--title { border-bottom: 1px solid #000000; margin: -5mm -5mm 3mm; padding: 2mm 0; }
+.rz-frame--double .rz-table, .rz-frame--double .rz-grid2 { border: 0; }
+.rz-frame--double .rz-grid2 td { border: 1px solid #000000; }
+.rz-frame--double .rz-grid2 tr:first-child td { border-top: 0; }
+.rz-frame--double .rz-grid2 td:first-child { border-left: 0; }
+.rz-frame--double .rz-grid2 td:last-child { border-right: 0; }
+.rz-frame--double .rz-grid2 tr:last-child td { border-bottom: 0; }
+/* 說明精簡 */
+.rz-help { padding: .5rem .9rem; }
+.rz-help__list { margin: .4rem 0; padding-left: 1.2rem; }
+.rz-assist textarea { width: 100%; box-sizing: border-box; margin: .3rem 0; }
+.rz-bio__hint { font-weight: 400; font-size: 10pt; }

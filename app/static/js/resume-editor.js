@@ -84,23 +84,37 @@
   }
   form.querySelectorAll("[data-zone]").forEach(bindZone);
 
-  // 證照欄的即時列表：目前勾選、而且選在這一欄的證照
+  // 相關證照：一格一張。依序把「勾選、而且選在這一欄」的證照填進該欄的格子（學校格式每欄 6 格，超過的併在最後一格）
   function renderColumns() {
-    form.querySelectorAll("[data-zone-list^='col:']").forEach(function (list) {
-      var column = list.getAttribute("data-zone-list").slice(4);
-      list.innerHTML = "";
+    var columns = {};
+    form.querySelectorAll("[data-cert-cell]").forEach(function (cell) {
+      var parts = cell.getAttribute("data-cert-cell").split(":");
+      (columns[parts[0]] = columns[parts[0]] || []).push(cell);
+      cell.querySelectorAll("[data-cert-name]").forEach(function (el) { el.remove(); });
+    });
+    Object.keys(columns).forEach(function (column) {
+      var cells = columns[column];
+      var names = [];
       form.querySelectorAll("[data-card='cred']").forEach(function (card) {
         var box = card.querySelector("[data-pick-box]");
         var select = card.querySelector("[data-col-select]");
-        if (box.checked && select.value === column) {
-          var li = document.createElement("li");
-          li.textContent = card.getAttribute("data-label");
-          list.appendChild(li);
+        if (box.checked && select.value === column) names.push(card.getAttribute("data-label"));
+      });
+      if (names.length > cells.length) {
+        names = names.slice(0, cells.length - 1).concat([names.slice(cells.length - 1).join("、")]);
+      }
+      cells.forEach(function (cell, i) {
+        var hint = cell.querySelector(".rz-zone__hint");
+        if (hint) hint.hidden = names.length > 0 || Object.keys(columns).some(function (k) { return false; });
+        if (names[i]) {
+          var span = document.createElement("span");
+          span.setAttribute("data-cert-name", ""); span.textContent = names[i];
+          cell.appendChild(span);
         }
       });
-      var hint = list.parentNode.querySelector(".rz-zone__hint");
-      if (hint) hint.hidden = list.children.length > 0;
     });
+    var any = form.querySelector("[data-cert-name]");
+    form.querySelectorAll(".rz-zone__hint").forEach(function (hint) { hint.hidden = !!any; });
   }
   form.addEventListener("change", function (event) {
     var sec = event.target.closest("[data-sec-select]");
@@ -224,6 +238,31 @@
     handleFiles(files, function (info) { if (activeSlot) fillSlot(activeSlot, info); });
   });
 
+
+
+  // ---------- 小助手：說給它聽，整理成「家庭生活」那一段 ----------
+  var familyGo = form.querySelector("[data-family-go]");
+  if (familyGo) {
+    familyGo.addEventListener("click", function () {
+      var raw = form.querySelector("[data-family-raw]");
+      var status = form.querySelector("[data-family-status]");
+      if (!raw.value.trim()) { status.textContent = "先說說你的家庭生活。"; raw.focus(); return; }
+      var data = new FormData(); data.append("csrf_token", token()); data.append("raw", raw.value);
+      status.textContent = "小助手整理中…"; familyGo.disabled = true;
+      fetch(form.getAttribute("data-family-url"), { method: "POST", body: data, credentials: "same-origin" })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+        .then(function (res) {
+          if (!res.ok) { status.textContent = res.body.error || "整理失敗，請再試一次。"; return; }
+          var area = form.querySelector("#text-family");
+          area.value = area.value.trim() ? area.value.replace(/\s+$/, "") + "\n" + res.body.text : res.body.text;
+          area.dispatchEvent(new Event("input", { bubbles: true }));
+          area.scrollIntoView({ block: "center", behavior: "smooth" });
+          status.textContent = res.body.note;
+        })
+        .catch(function () { status.textContent = "網路不穩，請再試一次。"; })
+        .then(function () { familyGo.disabled = false; });
+    });
+  }
 
   // ---------- 證照、競賽：格子不夠就新增（一格或一列兩格） ----------
   form.querySelectorAll("[data-grid]").forEach(function (grid) {

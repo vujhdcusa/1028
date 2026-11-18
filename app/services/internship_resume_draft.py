@@ -119,6 +119,28 @@ def save(student, draft, choices=None):
     return row
 
 
+FAMILY_SCHEMA = {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}
+
+
+def family_paragraph(student, raw):
+    """小助手把學生說的家庭生活整理成履歷用的一段。只用學生說的內容，不編；AI 不能用時原文整理後放進去。
+    回傳 (文字, 說明)。送出前先遮蔽學號、電話等個資（ai_gateway 會做）。"""
+    from app.services import ai_gateway
+    raw = (raw or "").strip()[:1200]
+    if not raw:
+        raise ValueError("請先說說你的家庭生活。")
+    prompt = ("你是資管科的自傳小助手。請把學生說的家庭生活整理成一段自傳文字（第一人稱、約 100 到 200 字、語氣自然誠懇）。"
+              "只能使用學生說的內容，不可以編造事實、數字或人物；不要加標題。只輸出 JSON：{\"text\": \"...\"}。\n學生說的：" + raw)
+    try:
+        result, provider = ai_gateway.generate_json(prompt, FAMILY_SCHEMA, known=[(student.display_name or "", "〔姓名〕")] if student.display_name else [])
+        text = str(result.get("text", "")).strip()
+        if text:
+            return text[:3000], "小助手已整理，請看過再改成你自己的話。"
+    except Exception:  # noqa: BLE001  AI 沒開、沒金鑰或失敗都退回原文
+        pass
+    return raw, "AI 目前沒有開啟，先把你說的原文放進去，請自己再修。"
+
+
 def has_content(draft):
     return any([draft["period"], any(draft["birth"]), draft["gender"], draft["phone"], any(draft["address"]),
                 draft["photo"], draft["conduct"], any(draft["langs"].values()),

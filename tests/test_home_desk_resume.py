@@ -282,7 +282,7 @@ def test_core_courses_follow_the_school_fill_in_rules(app):
     cells = _core_cells(document)
     assert cells["程式設計"] == "3/3" and cells["資料結構"] == "3"
     assert "會計學" not in cells           # 不及格：整科刪掉
-    assert cells["管理學"] == ""             # 系統沒有成績：學分留白
+    assert cells["管理學"] == "2/2"          # 還沒有成績：先照學校格式填學分（上傳成績單後才會核對、刪掉不及格的）
     assert "已修習專業核心科目" in _all_text(document) and "學校預列" not in _all_text(document)
 
 

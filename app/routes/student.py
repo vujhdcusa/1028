@@ -347,6 +347,19 @@ def internship_resume():
                            fill_source=INTERNSHIP_SOURCE)
 
 
+@student_bp.post("/student/internship-resume/family")
+@role_required("student")
+def internship_resume_family():
+    """資管科小助手幫忙把學生說的「家庭生活」整理成一段，頁面再填進格子（不直接存檔）。"""
+    from app.services import internship_resume_draft as drafts
+    user = get_current_user()
+    try:
+        text, note = drafts.family_paragraph(user, request.form.get("raw", ""))
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    return jsonify(text=text, note=note)
+
+
 @student_bp.get("/student/learning-profile/outputs/<int:output_id>/docx")
 @role_required("student")
 def learning_profile_output_docx(output_id):

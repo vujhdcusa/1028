@@ -199,3 +199,47 @@ def test_grid_count_is_clamped(app):
     with app.app_context():
         content = LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE).one().content_json
         assert len(content["certimg"]) == drafts.MAX_GRID and len(content["contest"]) == drafts.CONTEST_SLOTS
+
+
+def test_family_assistant_returns_text_and_falls_back_to_raw_without_ai(app):
+    client = login(app, "stu")
+    assert client.post("/student/internship-resume/family", data={"raw": ""}).status_code == 400
+    response = client.post("/student/internship-resume/family", data={"raw": "我家有四個人，爸媽做小生意。"})
+    assert response.status_code == 200
+    body = response.get_json()
+    assert "爸媽做小生意" in body["text"] and body["note"]
+    assert login(app, "t1").post("/student/internship-resume/family", data={"raw": "x"}).status_code == 403
+
+
+def test_family_assistant_uses_ai_result_when_available(app, monkeypatch):
+    from app.services import ai_gateway
+    seen = {}
+
+    def fake(prompt, schema, documents=(), known=(), callers=None):
+        seen["prompt"] = prompt
+        return {"text": "我來自一個互相支持的家庭。"}, "fake"
+
+    monkeypatch.setattr(ai_gateway, "generate_json", fake)
+    body = login(app, "stu").post("/student/internship-resume/family", data={"raw": "爸媽做生意"}).get_json()
+    assert body["text"] == "我來自一個互相支持的家庭。" and "爸媽做生意" in seen["prompt"]
+
+
+def test_course_missing_from_the_year_table_is_left_blank(app):
+    from app.models import CurriculumCourse, CurriculumVersion
+    with app.app_context():
+        year = User.query.filter_by(username="stu").one().student_profile.admission_year
+        version = CurriculumVersion(admission_year=year, status="published", source_url="https://example.test", file_sha256="x" * 64)
+        version.courses.append(CurriculumCourse(name="資訊科技", credits=2, sort_order=1))
+        db.session.add(version)
+        db.session.commit()
+    document = Document(BytesIO(login(app, "stu").post("/student/internship-resume", data={}).data))
+    cells = {}
+    for row in document.tables[0].rows[5:15]:
+        texts = []
+        for cell in row.cells:
+            if not texts or cell.text != texts[-1]:
+                texts.append(cell.text)
+        for i in range(0, len(texts) - 1, 2):
+            cells[texts[i].strip()] = texts[i + 1].strip()
+    assert cells.get("資訊科技") == "2"     # 年度科目表有：照學校格式填
+    assert cells.get("管理學") == ""         # 年度科目表沒有：學分留白

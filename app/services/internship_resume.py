@@ -68,6 +68,20 @@ def template_courses():
     return out
 
 
+def in_year_table(student, course_name):
+    """這位學生入學學年度的修業科目表（管理員確認版）有沒有這一科；沒有確認版就一律當作有（學校格式本來就是五專通用）。"""
+    try:
+        from app.services.curriculum_agent_service import published_versions
+        profile = student.student_profile
+        version = published_versions().get(profile.admission_year) if profile else None
+        if version is None or not version.courses:
+            return True
+        wanted = normalize_course_name(course_name)
+        return any(normalize_course_name(c.name) == wanted for c in version.courses)
+    except Exception:  # noqa: BLE001  資料表還沒建好等情形，不要讓履歷頁壞掉
+        return True
+
+
 def core_course_status(student):
     """每門核心科目：pass（及格，填學分）、fail（不及格，整科刪掉）、unknown（系統沒有成績，學分留白請學生核對）。"""
     records = {}
@@ -79,7 +93,14 @@ def core_course_status(student):
         found = records.get(normalize_course_name(name), [])
         passed = sum(1 for r in found if (r.score is not None and r.score >= 60) or (r.status_mark or "") in PASS_MARKS)
         failed = any(r.score is not None and r.score < 60 for r in found)
-        status = "pass" if passed >= needed else ("fail" if failed else "unknown")
+        if passed >= needed:
+            status = "pass"        # 成績單確認及格
+        elif failed:
+            status = "fail"        # 成績單有不及格：整科刪掉
+        elif in_year_table(student, name):
+            status = "assumed"     # 還沒有成績：先照學校格式填學分（上傳成績單後會核對、把不及格的刪掉）
+        else:
+            status = "unknown"     # 該學年度修業科目表沒有這一科：學分留白
         result.append({"row": row_index, "pair": pair, "name": name, "credit": credit, "status": status})
     return result
 
@@ -268,7 +289,7 @@ def build_docx(options, choices):
     sheet = document.tables[0]
     # 已修習專業核心科目：及格的保留學分、不及格的整科刪掉、系統沒有成績的學分留白（見檔案開頭說明）
     for course in options.get("courses", []):
-        if course["status"] == "pass":
+        if course["status"] in ("pass", "assumed"):
             continue
         cells = _unique_cells(sheet.rows[course["row"]])
         if course["status"] == "fail":
