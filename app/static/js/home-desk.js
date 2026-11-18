@@ -48,14 +48,28 @@
     const sheets = [...desk.querySelectorAll("[data-sheet]")];
     const dialog = document.querySelector("[data-sheet-doc]");
     const reset = desk.querySelector("[data-desk-reset]");
-    const KEY = "home-desk-pos";
+    const storageKey = "home-desk-pos:v2:" + desk.dataset.deskOwner;
+    const phone = window.matchMedia("(max-width: 720px)");
     let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
-    const store = () => {
-      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* 存不了就不記 */ }
-      if (reset) reset.hidden = !Object.keys(saved).length;
+    try {
+      const previous = JSON.parse(localStorage.getItem(storageKey) || "{}") || {};
+      for (const sheet of sheets) {
+        const key = sheet.dataset.sheet;
+        const position = previous[key];
+        if (Array.isArray(position) && position.length === 3 && position.every(Number.isFinite)
+            && position[0] >= 0 && position[0] <= 100 && position[1] >= 0 && position[1] <= 100) {
+          saved[key] = position;
+        }
+      }
+    } catch (e) { /* 讀不到就用原位置 */ }
+    const updateReset = () => {
+      if (reset) reset.hidden = !sheets.some(sheet =>
+        saved[sheet.dataset.sheet] && (!phone.matches || !sheet.classList.contains("dsheet--wide-only")));
     };
-    const phone = () => window.matchMedia("(max-width: 720px)").matches;
+    const store = () => {
+      try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (e) { /* 存不了就不記 */ }
+      updateReset();
+    };
     let top = 10;
 
     const open = (sheet) => {
@@ -77,7 +91,7 @@
         sheet.style.setProperty("--x", x); sheet.style.setProperty("--mx", x);
         sheet.style.setProperty("--y", y); sheet.style.setProperty("--my", y);
       };
-      if (saved[key] && !phone()) { place(saved[key][0] + "%", saved[key][1] + "%"); sheet.style.setProperty("--r", saved[key][2] + "deg"); }
+      if (saved[key]) { place(saved[key][0] + "%", saved[key][1] + "%"); sheet.style.setProperty("--r", saved[key][2] + "deg"); }
       sheet.addEventListener("animationend", () => sheet.classList.add("is-landed"), { once: true });
       if (reduce) sheet.classList.add("is-landed");
 
@@ -105,12 +119,16 @@
         end(m) {
           sheet.classList.remove("is-dragging");
           sheet.style.setProperty("--tilt", "0deg");
+          if (frame) cancelAnimationFrame(frame);
+          paint();
+          if (x === ox && y === oy) return;
           let vx = m.vx, vy = m.vy;
           const speed = Math.hypot(vx, vy), cap = 24;
           if (speed > cap) { vx *= cap / speed; vy *= cap / speed; }  // 甩太快也只滑一小段
           const turn = (parseFloat(sheet.style.getPropertyValue("--r")) || 0) + Math.max(-8, Math.min(8, vx * 0.5));
           sheet.style.setProperty("--r", Math.max(-30, Math.min(30, turn)).toFixed(1) + "deg");
-          if (reduce) { paint(); keep(); return; }
+          keep();
+          if (reduce) return;
           const step = () => {
             vx *= 0.9; vy *= 0.9; x += vx; y += vy;
             if (x < 20 || x > W - 20) { vx *= -0.5; x = clampX(x); }
@@ -124,9 +142,24 @@
       });
     });
     if (reset) {
-      reset.hidden = !Object.keys(saved).length;
+      updateReset();
+      phone.addEventListener("change", updateReset);
       reset.addEventListener("click", () => { saved = {}; store(); window.location.reload(); });
     }
+
+    document.querySelectorAll(".desk-action-locked").forEach((control) => {
+      const button = control.querySelector("button");
+      const show = () => control.classList.remove("tip-dismissed");
+      button.addEventListener("click", () => {
+        show();
+        button.focus();
+      });
+      button.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") control.classList.add("tip-dismissed");
+      });
+      button.addEventListener("blur", show);
+      control.addEventListener("pointerenter", show);
+    });
 
     // ---------- 拼圖舞台 ----------
     // 拼圖桌平常收起來；按「產生實習履歷」或「生成自傳」：紙往中間收 → 整頁攤開拼圖桌 → 借 components.js 的拼圖動畫拼好 → 去那一頁。

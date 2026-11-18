@@ -314,15 +314,15 @@ def test_route_is_irregular_and_carries_the_school_plan(app):
     """數線圖：彎來彎去的路，每一站插著學校那一年的規劃（出自 113 年度入學修業科目表）。"""
     page = _login(app).get("/student/dashboard").get_data(as_text=True)
     assert page.count('class="route-note ') == 5
-    for text in ("專一要做什麼？", "打基本功：程式、會計、管理", "可以考：硬體裝修丙級、軟體應用丙級",
+    for text in ("學校專一的規劃", "打基本功：程式、會計、管理", "可以考：硬體裝修丙級、軟體應用丙級",
                  "上學期交實習申請，下學期去實習", "做實務專題，準備二技備審"):
         assert text in page
-    assert "依 113 年度入學五專修業科目表整理" in page
+    assert "資管科修業科目表（113 年度入學）" in page
     assert page.count('class="route-list__plan"') == 5  # 手機直式列表也有
-    # 專四的學生：走過的路畫到第四站，小人物從專一出發
+    # 專四的學生：走過的路畫到第四站，預設小人物停在專四
     walked = page.split('class="route-map__walked" d="', 1)[1].split('"', 1)[0]
     assert walked.count("C") == 5 and walked.startswith("M100 280")
-    assert 'data-walker data-grade="4" transform="translate(100 280)"' in page
+    assert 'data-walker data-grade="4" transform="translate(700 116)"' in page
 
 
 def test_school_plan_and_resume_format_link_to_the_school_originals(app):
@@ -334,3 +334,26 @@ def test_school_plan_and_resume_format_link_to_the_school_originals(app):
     assert page.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 2  # 路線下方＋專四
     resume_page = client.get("/student/internship-resume").get_data(as_text=True)
     assert 'href="https://im.ukn.edu.tw/p/405-1028-7223,c1193.php?Lang=zh-tw"' in resume_page
+
+def test_desk_shows_both_actions_at_each_grade(app):
+    for grade in (3, 4, 5):
+        use_app = app if grade == 4 else _make_app(grade)
+        page = _login(use_app).get("/student/dashboard").get_data(as_text=True)
+        actions = page.split('class="desk-actions"', 1)[1].split('<nav class="maker-row"', 1)[0]
+        assert "產生學校格式的實習履歷" in actions
+        assert "拼好拼圖、生成自傳" in actions
+        assert ('href="/student/internship-resume"' in actions) == (grade >= 4)
+        assert ('href="/student/autobiography"' in actions) == (grade >= 5)
+        if grade < 5:
+            assert "專五開放生成自傳" in actions
+        if grade < 4:
+            assert "專四上學期開放" in actions
+
+
+def test_dashboard_discloses_locked_actions_and_initially_hides_reset():
+    page = _login(_make_app(3)).get("/student/dashboard").get_data(as_text=True)
+    assert page.count('aria-disabled="true" aria-describedby="desk-') == 2
+    assert page.count('class="desk-action-tip" role="tooltip"') == 2
+    assert 'data-desk-owner="' in page
+    assert 'data-desk-reset hidden' in page
+    assert 'class="route-legend"' in page

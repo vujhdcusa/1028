@@ -2,9 +2,9 @@
 {% from "partials/nav.html" import masthead, footer, guide_deck, next_card with context %}
 {% set page_name = "student-dashboard" %}
 {% set add_links = {"grades": url_for("student.learning_profile_upload_page", type="transcript"), "credential": url_for("student.learning_profile_upload_page", type="credential")} %}
-{# 五個節點的位置（viewBox 0 0 1000 470）。2026-11-17 換成設計示範那種彎來彎去、不規則的路（使用者要求）：
+{# 五個節點的位置（viewBox 0 0 1000 390）。2026-11-17 換成設計示範那種彎來彎去、不規則的路（使用者要求）：
    每一段都由左往右（x 只增不減），components.js 的小人物才找得到每一站。走過的路只畫到今年那一站。 #}
-{% set route_h = 470 %}
+{% set route_h = 390 %}
 {% set stop_xy = [(100, 280), (300, 150), (500, 290), (700, 140), (900, 275)] %}
 {% set route_segs = [
   "C150 380 210 60 300 150",
@@ -53,7 +53,7 @@
   <section class="today" aria-labelledby="today-title">
     <h1 id="route-title" class="route-map__title" tabindex="-1">{% if user.display_name %}<span class="route-map__name">{{ user.display_name }}</span>・{% endif %}{{ home.grade_label }}，你在這裡。</h1>
 
-    <div class="desk{% if not desk.count %} is-empty{% endif %}" data-desk role="group" aria-label="散落的紙張，共 {{ desk.count }} 筆資料"
+    <div class="desk{% if not desk.count %} is-empty{% endif %}" data-desk data-desk-owner="{{ user.id }}" role="group" aria-label="散落的紙張，共 {{ desk.count }} 筆資料"
          data-tour="這些紙是你五年留下的資料，拖拖看，或點一張打開。" data-tour-order="1">
       {# 中間站著的火柴人：和下面五年路線上走路的小人物同一個造型（使用者 2026-11-17 指定） #}
       <svg class="desk__me" viewBox="-22 -58 44 62" aria-hidden="true" focusable="false">
@@ -87,10 +87,18 @@
       {% if home.resume_open %}
       <a class="button" href="{{ url_for('student.internship_resume') }}" data-stage-go>產生學校格式的實習履歷</a>
       {% else %}
-      <p class="small muted" data-resume-later>專四上學期這裡會多一個按鈕：產生學校格式的實習履歷。</p>
+      <div class="desk-action-locked">
+        <button class="button button--line" type="button" aria-disabled="true" aria-describedby="desk-resume-note">產生學校格式的實習履歷</button>
+        <span class="desk-action-tip" role="tooltip" id="desk-resume-note" data-resume-later>專四上學期開放</span>
+      </div>
       {% endif %}
       {% if not autobiography_note and desk.count %}
       <a class="button button--line" href="{{ url_for('student.autobiography') }}" data-stage-go>拼好拼圖、生成自傳</a>
+      {% else %}
+      <div class="desk-action-locked">
+        <button class="button button--line" type="button" aria-disabled="true" aria-describedby="desk-autobiography-note">拼好拼圖、生成自傳</button>
+        <span class="desk-action-tip" role="tooltip" id="desk-autobiography-note">{{ autobiography_note or "先新增一筆學習資料，就能開始整理自傳。" }}</span>
+      </div>
       {% endif %}
     </div>
 
@@ -252,7 +260,12 @@
   </section>
   {# 五年路線：畫到「你在這裡」。2026-11-17 移到頁面最底下，點一站，下面的五年資料夾就打開那一年。 #}
   <section class="route-map" aria-label="我的五年路線，目前在{{ home.grade_label }}" data-tour="這條路是你的五年，小人物站在今年。" data-tour-order="4">
-    <h2 class="route-map__heading">你走到{{ home.grade_label }}了。<small>路上每一站都寫著學校那一年的規劃；點一站，看那一年留下了什麼。</small></h2>
+    <h2 class="route-map__heading">你走到{{ home.grade_label }}了。<small>點選年級或規劃卡，查看校方出處和你的佐證。</small></h2>
+    <ul class="route-legend" aria-label="路線圖例">
+      <li><span class="route-legend__past" aria-hidden="true"></span>已走過</li>
+      <li><span class="route-legend__now" aria-hidden="true"></span>目前年級</li>
+      <li><span class="route-legend__future" aria-hidden="true"></span>接下來</li>
+    </ul>
     <div class="route-board" style="--route-h: {{ route_h }};">
     <svg class="route-map__svg" viewBox="0 0 1000 {{ route_h }}" role="group" aria-label="專一到專五的路線，目前在{{ home.grade_label }}">
       {% for key, label, href, cx, cy, color in places %}
@@ -273,6 +286,10 @@
       <path class="route-map__walked" d="{{ walked_d }}" pathLength="100" style="--walked: 0;"/>
       {% for stop in home.stops %}
       {% set x, y = stop_xy[loop.index0] %}
+      {% if stop.plan %}
+      <line class="route-note-stem" x1="{{ x }}" x2="{{ x }}" y1="{{ y }}" y2="{{ y - 34 if y < 200 else y + 66 }}"
+            style="--year: var(--year-{{ stop.grade }});" aria-hidden="true"/>
+      {% endif %}
       <a href="#folders" data-stop="{{ stop.grade }}" data-open-year="{{ stop.grade }}" class="stop-node stop-node--{{ stop.state }}"
          style="--year: var(--year-{{ stop.grade }}); --d: {{ loop.index0 * 0.35 }}s;"{% if stop.state == "now" %} aria-current="step"{% endif %}>
         {% if stop.state == "past" %}
@@ -288,8 +305,9 @@
         <title>{{ stop.label }}：{{ stop.count }} 筆</title>
       </a>
       {% endfor %}
-      {# 代表學生的小人物：一開始在專一，走到今年（components.js） #}
-      <g class="jwalker" data-walker data-grade="{{ home.grade }}" transform="translate(100 280)" aria-hidden="true">
+      {# 窄版切回寬版或動畫未執行時，小人物也應停在目前的年級。 #}
+      {% set current_x, current_y = stop_xy[home.grade - 1] %}
+      <g class="jwalker" data-walker data-grade="{{ home.grade }}" transform="translate({{ current_x }} {{ current_y - 24 }})" aria-hidden="true">
         <g class="jwalker__body">
           <circle cx="0" cy="-44" r="8"/>
           <path d="M-7 -34 H7 V-14 H-7 Z"/>
@@ -306,9 +324,9 @@
     {% if stop.plan %}
     <a href="#folders" data-open-year="{{ stop.grade }}" class="route-note route-note--{{ 'up' if y < 200 else 'down' }} route-note--{{ stop.state }}"
        style="--year: var(--year-{{ stop.grade }}); left: {{ x / 10 }}%; {% if y < 200 %}bottom: {{ ((route_h - y + 34) / route_h * 100) | round(2) }}%{% else %}top: {{ ((y + 66) / route_h * 100) | round(2) }}%{% endif %};">
-      <b>{{ stop.label }}要做什麼？</b>
+      <b>學校{{ stop.label }}的規劃</b>
       <span>{{ stop.plan.todo }}</span>
-      {% if stop.plan.certs %}<small>可以考：{{ stop.plan.certs|join("、") }}</small>{% endif %}
+
     </a>
     {% endif %}
     {% endfor %}
@@ -337,7 +355,7 @@
 
   {# 五年資料夾：收起來，點路線上的節點才打開；放在拼圖前面，不用捲過拼圖才找得到 #}
   <details class="folders-drawer" id="folders" data-folders-drawer data-tour="五年所有資料都收在這裡。" data-tour-order="5">
-    <summary>打開五年資料夾</summary>
+    <summary>五年資料夾</summary>
     <div class="split mt-1">
       <section class="folders" data-folders aria-label="五年資料夾">
         <div class="folder-tabs" role="tablist" aria-label="選擇年級">
@@ -359,11 +377,26 @@
           </div>
           {% set stop = home.stops[loop.index0] %}
           {% if stop.plan %}
-          <div class="folder-panel__plan"><b>學校{{ year.label }}的規劃：{{ stop.plan.todo }}</b>
-            <span>課程：{{ stop.plan.courses|join("、") }}</span>
-            {% if stop.plan.certs %}<span>證照：{{ stop.plan.certs|join("、") }}</span>{% endif %}
-            <span>這一年：{{ stop.plan.tip }}</span>
-            <small>依 113 年度入學五專修業科目表整理，你那一屆的開課學年可能不同。出處：{% for name, url in stop.plan.sources %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a>{% if not loop.last %}、{% endif %}{% endfor %}</small></div>
+          <div class="year-guide">
+            <section class="year-guide__card" aria-label="校方規劃與出處">
+              <h3>學校{{ year.label }}的規劃：{{ stop.plan.todo }}</h3>
+              <details>
+                <summary>課程、證照與準備事項</summary>
+                <p>課程：{{ stop.plan.courses|join("、") }}</p>
+                {% if stop.plan.certs %}<p>可以考：{{ stop.plan.certs|join("、") }}</p>{% endif %}
+                <p>{{ stop.plan.tip }}</p>
+              </details>
+              <p class="small muted">打開科目表，找「{{ year.label }}」的欄位。請比對自己的入學年度。</p>
+              {% for name, url in stop.plan.sources %}
+              <a class="year-guide__source" href="{{ url }}" target="_blank" rel="noopener">{{ name }} ↗</a>
+              {% endfor %}
+            </section>
+            <section class="year-guide__card" aria-label="查看這一年的佐證">
+              <h3>查看{{ year.label }}佐證</h3>
+              <p>在下方找成績、證照或經歷。已附檔的項目會顯示「看原始檔」或檔名。</p>
+              <a class="year-guide__source" href="{{ url_for('student.my_files') }}">到我的檔案找上傳紀錄 →</a>
+            </section>
+          </div>
           {% endif %}
           <div class="drawer">
             {% for key in category_keys %}
@@ -371,7 +404,15 @@
             <div class="drawer__col">
               <h3>{{ category_labels[key] }} <span class="mono">{{ items|length }}</span></h3>
               {% for item in items %}
-              <div class="paper-item"><b>{{ item.title }}</b>{% if item.detail %}<small>{{ item.detail }}</small>{% endif %}</div>
+              <div class="paper-item">
+                <b>{{ item.title }}</b>{% if item.detail %}<small>{{ item.detail }}</small>{% endif %}
+                {% if item.document_id %}
+                <a href="{{ url_for('student.learning_profile_document_view', document_id=item.document_id) }}" aria-label="看{{ item.title }}的原始檔">看原始檔 →</a>
+                {% endif %}
+                {% for evidence_id, name, preview_kind in item.attachments %}
+                <a href="{{ url_for('student.evidence_view' if preview_kind else 'student.evidence_download', evidence_id=evidence_id) }}">{{ name }} →</a>
+                {% endfor %}
+              </div>
               {% else %}
               <a class="paper-empty" href="{{ add_links.get(key, url_for('student.portfolio_new', category=key)) }}">＋ 新增{{ category_labels[key] }}</a>
               {% endfor %}
