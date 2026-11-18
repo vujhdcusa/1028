@@ -1068,19 +1068,26 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
 });
 
 // ---------- 長說明收成「?」（2026-11-18 使用者要求：版面整潔，字太多的標題說明不要直接印出來）----------
-// 頁面標題下面的說明（.work-heading 裡純文字的段落、畢業門檻的 .g2-lead／.g2-registrar、小助手頁的 .hub-note、頁首的淡色說明）超過 48 字，整段收進一個「?」圖示（不留半句文字）；
-// 點開才看完整說明，點別處或按 Esc 收起；沒有 JavaScript 時仍然顯示完整文字。含連結、按鈕的段落不動；要保留完整的加 data-no-tip。
+// 頁面最上面（標題區）的長說明超過 48 字，整段收進一個「?」圖示，不留半句文字：圖示接在前一段文字的句尾（沒有前一段就單獨一行放在說明原本的位置），
+// 點開才看完整說明；說明本身就是原本那個段落（只是先隱藏），所以文字、屬性（例如 data-registrar-note）都不變。點別處或按 Esc 收起；沒有 JavaScript 時仍然顯示完整文字。
+// 只處理頁首：.work-heading 裡的段落、畢業門檻 .g2-lead／.g2-registrar 一律處理；小助手頁 .hub-note 與頁首的淡色說明 .page／.work-shell 底下的 p.muted，
+// 必須出現在頁面最上方 600px 內才處理（頁面中段的備註不收，免得中間冒出孤單的圖示）。含按鈕、輸入框的段落、含連結的小字段落（麵包屑）不動；要保留完整的加 data-no-tip。
 (() => {
   const MAX = 48;
+  const TOP_LIMIT = 600;
   const closers = [];
-  document.querySelectorAll(".work-heading p, .g2-lead, .g2-registrar, .hub-note, .page > p.muted, .target-explorer > p.muted, .work-shell > p.muted").forEach((p, index) => {
+  const always = ".work-heading p, .g2-lead, .g2-registrar";
+  const nearTop = ".hub-note, .page > p.muted, .work-shell > p.muted";
+  document.querySelectorAll(`${always}, ${nearTop}`).forEach((p, index) => {
     if (p.dataset.tipDone || p.closest("[data-no-tip]")) return;
-    if (p.querySelector("a, button, input, form, select, textarea, time")) return;
+    if (p.querySelector("button, input, form, select, textarea, time")) return;
+    if (p.classList.contains("small") && p.querySelector("a")) return;   // 麵包屑、返回連結那種小段落不動
+    if (p.matches(nearTop) && !p.matches(always) && p.getBoundingClientRect().top + window.scrollY > TOP_LIMIT) return;
     const text = p.textContent.trim().replace(/\s+/g, " ");
     if (text.length <= MAX) return;
-    const full = p.innerHTML;
     p.dataset.tipDone = "1";
-    const id = `info-tip-${index}`;
+    const id = p.id || `info-tip-${index}`;
+    p.id = id;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "info-tip__btn";
@@ -1089,16 +1096,20 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     button.title = "看說明";
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-controls", id);
-    const body = document.createElement("span");
-    body.className = "info-tip__body";
-    body.id = id;
-    body.hidden = true;
-    body.innerHTML = full;  // 原本伺服器輸出的內容，照原樣放進去
-    p.textContent = "";
-    p.append(button, body);
-    const setOpen = (open) => { body.hidden = !open; button.setAttribute("aria-expanded", String(open)); };
-    button.addEventListener("click", (event) => { event.stopPropagation(); setOpen(body.hidden); });
-    closers.push((target) => { if (!p.contains(target)) setOpen(false); });
+    const previous = p.previousElementSibling;
+    if (previous && previous.tagName === "P" && !previous.dataset.tipHolder) {
+      previous.append(" ", button);          // 接在前一段句尾
+    } else {
+      const row = document.createElement("p");
+      row.className = "info-tip__row";
+      row.append(button);
+      p.before(row);
+    }
+    p.classList.add("info-tip__body");
+    p.hidden = true;
+    const setOpen = (open) => { p.hidden = !open; button.setAttribute("aria-expanded", String(open)); };
+    button.addEventListener("click", (event) => { event.stopPropagation(); setOpen(p.hidden); });
+    closers.push((target) => { if (!p.contains(target) && target !== button) setOpen(false); });
   });
   if (closers.length) {
     document.addEventListener("click", (event) => closers.forEach((close) => close(event.target)));
