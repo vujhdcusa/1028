@@ -750,7 +750,14 @@ def agent_schedule_decide(channel, year, decision):
     db.session.add(AuditLog(user_id=actor.id, action=f"admission_schedule.{decision}", target_type="admission_schedule",
                             target_id=year, detail_json={"channel": channel, "year": year, "count": len(candidates)}))
     db.session.commit()
-    text = "已核准，招生時程頁改用這一組日程" if decision == "approve" else "已退回這一組候選日程"
+    if decision == "approve":
+        # UC-25：核准後直接打開系統擬好的二技公告草稿，管理員改字後發布
+        from app.services.announcement_service import draft_from_schedule
+        draft = draft_from_schedule(channel, year, actor)
+        message = (f"{year} 學年度：已核准，招生時程頁改用這一組日程（{len(candidates)} 項）。"
+                   "公告草稿已擬好，確認內容後按「發布」。")
+        return redirect(url_for("announcement.admin_edit", announcement_id=draft.id, message=message))
+    text = "已退回這一組候選日程"
     return redirect(url_for("admin.agent_home", message=f"{year} 學年度：{text}（{len(candidates)} 項）。"))
 
 

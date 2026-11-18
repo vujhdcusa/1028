@@ -2331,6 +2331,60 @@ un_demo.py`，用 Playwright（本機 Chrome）登入 113534901：1280px、375px
 - 逐字稿開頭的誤字說明更正：軟餅＝軟丙（電腦軟體應用丙級）；香蕉烘焙＝教務處的必修、選修詳細確認表。
 - 已把使用者對截止日的原話轉給二技公告對話（`feat/admission-notice`）。它已寫好設計文件，等使用者同意後才開始寫程式。
 - 驗證：在乾淨工作資料夾（只含已推送的 `e9b1eb2`，沒有 `.env`、沒有其他對話未提交的檔案）跑完整測試，**1308 通過、9 略過**，約 10 分鐘。略過的是需要 `.env` 設定的測試。
+## 2026-11-10 二技公告小修：核准提示、科辦首頁少查一次、通知頁副標題
+
+日期：2026-11-10（台灣時間）
+
+開發者：Claude（工作資料夾 `D:\democase\_worktrees\ai-wt-admission-notice`，分支 `feat/admission-notice`）
+
+原因：第一版自我審查記下的三個小問題，使用者 11-10 同意順手修。
+
+修改檔案：
+- `app/routes/admin.py`、`app/routes/announcement.py`、`app/templates/admin_announcement_form.html`：核准招生日程後跳到公告草稿頁時，頁面上方顯示「○○ 學年度：已核准，招生時程頁改用這一組日程（N 項）。公告草稿已擬好，確認內容後按「發布」。」（原本跳頁後這個提示不見了）。
+- `app/services/announcement_service.py`：`home_summary` 同一次請求的結果存在 `flask.g`，科辦首頁的截止卡與公告列只查一次。
+- `app/templates/notifications.html`：副標題改成「畢業缺口案件、電子獎狀與二技公告」，說明改成「點通知可開啟案件、電子獎狀或二技公告」。
+- `tests/test_announcements.py`：新增 3 項；核准導向的測試改成只比對路徑（網址多了提示參數）。
+
+驗證結果：`tests/test_announcements.py`、`test_schedule_extraction.py`、`test_graduation_case_pages.py`、`test_certificate_kinds_notices.py`、`test_work_layer.py`、`test_graduation_dashboards.py` 共 109 項通過（`logs/test-runs/an-m3`）。沒有重跑完整測試（上一版完整測試 1341 項通過，這次只動上列檔案）。
+
+## 2026-11-10 二技公告（UC-25）第一版
+
+日期：2026-11-10（台灣時間）
+
+開發者：Claude（工作資料夾 `D:\democase\_worktrees\ai-wt-admission-notice`，分支 `feat/admission-notice`，從 main `e9b1eb2` 開出）
+
+原因：二技招生日程已經由招生資料 Agent 擷取、管理員核准，但核准後沒有人會知道。規格書 UC-25 與 `docs/02_需求與設計/02_設計規格/AI_設計規格_二技公告與AI推薦校系_2026-10-10.md` 要求：管理員核准後發布公告；學生、老師、科辦收到並有未讀標記；導師看到自己的四、五年級學生並可提醒；科辦看到寄送備審截止前還沒核准的電子獎狀。
+
+使用者決定：
+- 10-10：資料表做成通用的，這次畫面只做二技公告；導師看四、五年級；公告不能刪，只能下架。
+- 11-09：**截止日不人工輸入**，由 Agent 從簡章抓（「不是阿agent做辛酸的嗎？讓他去查阿，我還要人工改喔」）。抓不到時畫面寫「簡章未載明」，不給人手動補。
+
+設計與計畫：`docs/superpowers/specs/2026-11-09-admission-notice-design.md`、`docs/superpowers/plans/2026-11-10-admission-notice.md`。
+
+修改檔案：
+- `app/models/announcement.py`（新）：`Announcement`（kind、title、body、audience、channel、admission_year、status＝draft／published／withdrawn、發布者與下架者）、`AnnouncementRead`（已讀，同一人同一則只一筆）。
+- `migrations/versions/b20261110a01_add_announcements.py`（新）：**revision `b20261110a01`，down_revision `b20261108f01`**。其他分支若也接在 `b20261108f01` 後面，合併時會出現多個 head，要再做一次 merge revision 或改 down_revision。
+- `app/services/announcement_service.py`（新）：擬稿（依已核准日程）、手動新增、發布（替對象角色每位啟用帳號建一則 `Notification`，連到公告內容頁）、下架、可見清單、已讀（同時把連到該公告的通知標已讀）、重要日期、寄送備審截止日、導師四、五年級學生、導師提醒。發布、下架、提醒都寫 `audit_logs`。
+- `app/routes/announcement.py`（新）：`/announcements`、`/announcements/<id>`（學生、老師、科辦）；`/announcements/<id>/remind`（導師）；`/admin/announcements`、`/new`、`/<id>/edit`、`/<id>/withdraw`（管理員）。另外用 context processor 提供 `announcement_home(user)` 給首頁。
+- `app/routes/admin.py`：核准一組招生日程後，直接導到系統擬好的公告草稿（退回不變）。
+- `app/templates/`：`announcements.html`、`announcement_detail.html`、`admin_announcements.html`、`admin_announcement_form.html`、`partials/announcement_home.html`、`partials/announcement_deadline_card.html`（新）；`admin_agent.html` 加「二技公告管理」連結；`dashboard.html`（導師、科辦區塊）與 `student_home.html` 各加一行 include。
+- `app/__init__.py`、`app/models/__init__.py`：註冊 blueprint 與匯出模型。
+- `tests/test_announcements.py`（新）：33 項。
+
+規則：
+- 截止日＝最新一則已發布二技公告對應管道、學年度的日程裡，名稱含「寄送備審」的項目結束時間（沒有結束時間用開始時間）。日程由 `admission_schedule.load_schedule()` 讀：Agent 核准的日程優先，沒有時用原本從官方簡章整理的 CSV。沒有任何輸入日期的畫面。
+- 科辦卡片「二技截止前未核准的電子獎狀 N 件」：有已發布公告且還沒過截止日才顯示，連到電子獎狀清單；找不到寄送備審項目時寫「截止日：簡章未載明」。
+- 導師只看到 `teacher_scope` 帶班學生中目前四、五年級的；沒有時不出現提醒按鈕，直接送出也回 400。
+- 學生、老師、科辦看不到草稿與已下架的公告（網址直接打也是 404）。同一則公告不能發布兩次。
+
+合併注意：
+- 沒有改 `partials/nav.html`（學生導覽列另一個對話在改）；未讀數靠既有「通知」鈴鐺。
+- 首頁只加了 include，沒改 `main.py` 的首頁路由函式，和導師首頁、管理員首頁的其他分支衝突會比較少。
+
+驗證結果：
+- `tests/test_announcements.py` 33 項通過（`logs/test-runs/an-t7`）。
+- 完整測試：1341 passed、9 skipped（`logs/test-runs/an-full`，約 13.5 分鐘；在提交 641eacc 上跑，之後的 54389cf 只改本功能兩個模板的樣式，本功能 33 項重跑通過）。
+- 瀏覽器（本機合成資料展示站，埠號 5077，記憶體資料庫＋合成候選日程）：管理員核准日程 → 自動開草稿 → 發布（通知 3 人）→ 學生首頁看到公告與「未讀」、鈴鐺 1，開啟後兩者都消失 → 導師看到自己五年級學生、按提醒後顯示「已提醒 1 位學生」，學生通知出現老師提醒 → 科辦首頁出現「二技截止前未核准的電子獎狀 1」與「寄送備審 4/24 截止」。
 
 ## 2026-11-09 TA 證明預設內文寫出課名
 

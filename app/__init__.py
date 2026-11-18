@@ -58,6 +58,7 @@ def create_app(config_overrides=None):
     from app.routes.agent_plan import agent_plan_bp
     from app.routes.graduation import graduation_bp
     from app.routes.forms import forms_bp
+    from app.routes.announcement import announcement_bp
     from app import models
 
     app.register_blueprint(main_bp)
@@ -96,6 +97,7 @@ def create_app(config_overrides=None):
         two_factor.reset(user, None, reason="cli")
         db.session.commit()
         print(f"已重設 {username} 的雙重驗證，下次登入要重新設定。")
+    app.register_blueprint(announcement_bp)
 
     @app.cli.command("agent-check")
     def agent_check_command():
