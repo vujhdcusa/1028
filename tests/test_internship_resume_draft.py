@@ -138,3 +138,64 @@ def test_class_teacher_can_view_draft_read_only_others_cannot(app):
     assert "data-resume-form" not in html and 'name="period"' not in html  # 唯讀，沒有可編輯欄位
     assert login(app, "t2").get(f"/teacher/students/{student_id}/internship-resume").status_code == 403
     assert app.test_client().get(f"/teacher/students/{student_id}/internship-resume").status_code in (401, 403)
+
+
+def test_rotate_endpoint_swaps_size_and_rejects_other_students_image(app):
+    client = login(app, "stu")
+    buffer = io.BytesIO()
+    Image.new("RGB", (60, 40), (10, 10, 10)).save(buffer, "PNG")
+    info = client.post("/student/autobiography/images", data={"image": (BytesIO(buffer.getvalue()), "t.png")},
+                       content_type="multipart/form-data").get_json()
+    assert (info["width"], info["height"]) == (60, 40)
+    turned = client.post(f"/student/autobiography/images/{info['id']}/rotate").get_json()
+    assert (turned["width"], turned["height"]) == (40, 60) and turned["id"] != info["id"]
+    foreign = upload(login(app, "other"))
+    assert client.post(f"/student/autobiography/images/{foreign}/rotate").status_code == 404
+
+
+def test_autobiography_paragraphs_are_prefilled_into_matching_sections_and_family_stays_empty(app):
+    with app.app_context():
+        user = User.query.filter_by(username="stu").one()
+        db.session.add(LearningProfileOutput(student_id=user.id, output_type="autobiography_ai", source_snapshot_json={},
+                                             content_json={"program_id": 1, "version": 1, "paragraphs": [
+                                                 {"title": "學習動機", "text": "動機文字甲"},
+                                                 {"title": "專題與專長", "text": "專長文字乙"},
+                                                 {"title": "未來規劃", "text": "未來文字丙"}]}))
+        db.session.commit()
+    page = login(app, "stu").get("/student/internship-resume").get_data(as_text=True)
+    import re
+    texts = dict(re.findall(r'<textarea id="text-(\w+)"[^>]*>(.*?)</textarea>', page, flags=re.S))
+    assert "動機文字甲" in texts["study"] and "專長文字乙" in texts["skill"] and "未來文字丙" in texts["future"]
+    assert texts["family"].strip() == ""
+    assert page.count('data-card="para"') == 3
+
+
+def test_many_certificates_and_contests_can_be_added_beyond_eight(app):
+    client = login(app, "stu")
+    data = {"certimg_count": "12", "contest_count": "11"}
+    for i in range(12):
+        data[f"certimg_name_{i}"] = f"證照{i}"
+        data[f"certimg_image_{i}"] = upload(client)
+    for i in range(11):
+        data[f"contest_caption_{i}"] = f"競賽{i}"
+        data[f"contest_image_{i}"] = upload(client)
+    baseline = len(Document(BytesIO(client.post("/student/internship-resume", data={}).data)).inline_shapes)
+    response = client.post("/student/internship-resume", data=data)
+    document = Document(BytesIO(response.data))
+    text = all_text(document)
+    for i in (0, 7, 8, 11):
+        assert f"證照{i}" in text
+    for i in (0, 10):
+        assert f"競賽{i}" in text
+    assert len(document.inline_shapes) == baseline + 12 + 11
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    assert 'name="certimg_count" value="12"' in page and 'name="contest_count" value="11"' in page
+    assert 'name="certimg_name_11"' in page and 'name="contest_caption_10"' in page
+
+
+def test_grid_count_is_clamped(app):
+    client = login(app, "stu")
+    client.post("/student/internship-resume", data={"certimg_count": "9999", "contest_count": "-5", "action": "save"})
+    with app.app_context():
+        content = LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE).one().content_json
+        assert len(content["certimg"]) == drafts.MAX_GRID and len(content["contest"]) == drafts.CONTEST_SLOTS

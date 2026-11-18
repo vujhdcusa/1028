@@ -34,6 +34,43 @@ def image_path(student_id, image_id):
     return path if path.is_file() else None
 
 
+def _save_jpeg(student_id, image):
+    image_id = uuid4().hex
+    folder = _folder(student_id)
+    folder.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=folder, prefix=".img.", suffix=".tmp", delete=False) as output:
+            temporary = Path(output.name)
+        image.save(temporary, "JPEG", quality=85)
+        temporary.replace(folder / f"{image_id}.jpg")
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    return image_id
+
+
+def rotate_image(student_id, image_id, degrees=90):
+    """順時針轉 90 度（學校成績單是橫的，貼進直式 A4 要轉過去）；存成新的一張，原圖保留。回傳 (新編號, 寬, 高)。"""
+    path = image_path(student_id, image_id)
+    if path is None:
+        raise ValueError("找不到這張圖片。")
+    with Image.open(path) as source:
+        turned = source.convert("RGB").rotate(-(int(degrees) % 360), expand=True)
+    try:
+        return _save_jpeg(student_id, turned), turned.width, turned.height
+    finally:
+        turned.close()
+
+
+def size_of(student_id, image_id):
+    path = image_path(student_id, image_id)
+    if path is None:
+        return None
+    with Image.open(path) as source:
+        return source.size
+
+
 def save_image(student_id, stream):
     """回傳新圖片編號；看不懂的檔案丟 ValueError（訊息給學生看）。"""
     data = stream.read(MAX_BYTES + 1)

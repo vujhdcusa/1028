@@ -28,19 +28,41 @@
     card.addEventListener("dragend", function () { dragging = null; });
   });
 
+  function appendText(section, text) {
+    var area = form.querySelector("#text-" + section);
+    if (!area || !text) return;
+    if (area.value.indexOf(text) >= 0) return;  // 同一段不重複放
+    area.value = area.value.trim() ? area.value.replace(/\s+$/, "") + "\n" + text : text;
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    area.style.height = "auto"; area.style.height = area.scrollHeight + "px";
+  }
+  form.addEventListener("click", function (event) {
+    var put = event.target.closest("[data-para-put]");
+    if (!put) return;
+    var card = put.closest("[data-card=para]");
+    appendText(card.querySelector("[data-para-select]").value, card.getAttribute("data-text") || "");
+  });
+  form.querySelectorAll("[data-bio-area]").forEach(function (area) {  // 自傳格子依內容長高，不出現捲軸
+    var grow = function () { area.style.height = "auto"; area.style.height = area.scrollHeight + "px"; };
+    area.addEventListener("input", grow); grow();
+  });
+
   function place(zone, card) {
     var key = zone.getAttribute("data-zone");
     var box = card.querySelector("[data-pick-box]");
+    if (!box && card.getAttribute("data-card") !== "para") return;
     if (key.indexOf("col:") === 0 && card.getAttribute("data-card") === "cred") {
       var select = card.querySelector("[data-col-select]");
       select.value = key.slice(4);
       box.checked = true;
       select.dispatchEvent(new Event("change", { bubbles: true }));
-    } else if (key.indexOf("sec:") === 0) {
+    } else if (key.indexOf("sec:") === 0 && card.getAttribute("data-card") !== "para") {
       var sec = card.querySelector("[data-sec-select]");
       if (sec) { sec.value = key.slice(4); sec.dispatchEvent(new Event("change", { bubbles: true })); }
       box.checked = true;
       box.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (key.indexOf("sec:") === 0 && card.getAttribute("data-card") === "para") {
+      appendText(key.slice(4), card.getAttribute("data-text") || "");
     } else if (key === "name") {
       var input = zone.querySelector("[data-name-input]");
       if (input) { input.value = card.getAttribute("data-label") || ""; input.dispatchEvent(new Event("input", { bubbles: true })); }
@@ -48,7 +70,7 @@
     renderColumns();
   }
 
-  form.querySelectorAll("[data-zone]").forEach(function (zone) {
+  function bindZone(zone) {
     zone.addEventListener("dragover", function (event) {
       if (dragging || (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") >= 0)) {
         event.preventDefault(); zone.classList.add("is-over");
@@ -59,7 +81,8 @@
       zone.classList.remove("is-over");
       if (dragging && dragging.type === "card") { event.preventDefault(); place(zone, dragging.el); }
     });
-  });
+  }
+  form.querySelectorAll("[data-zone]").forEach(bindZone);
 
   // 證照欄的即時列表：目前勾選、而且選在這一欄的證照
   function renderColumns() {
@@ -116,7 +139,7 @@
       .then(function (res) {
         if (!res.ok) { say(res.body.error || "上傳失敗，請再試一次。"); return null; }
         say("已加到收納匣。");
-        return { id: res.body.id, url: res.body.url };
+        return { id: res.body.id, url: res.body.url, width: res.body.width, height: res.body.height };
       })
       .catch(function () { say("網路不穩，上傳失敗，請再試一次。"); return null; });
   }
@@ -170,7 +193,7 @@
     });
   }
 
-  form.querySelectorAll("[data-image-slot]").forEach(function (slot) {
+  function bindSlot(slot) {
     slot.addEventListener("click", function () { activeSlot = slot; form.querySelectorAll(".is-active-slot").forEach(function (el) { el.classList.remove("is-active-slot"); }); slot.classList.add("is-active-slot"); });
     slot.addEventListener("dragover", function (event) { event.preventDefault(); slot.classList.add("is-over"); });
     slot.addEventListener("dragleave", function () { slot.classList.remove("is-over"); });
@@ -188,7 +211,8 @@
       handleFiles([event.target.files[0]].filter(Boolean), function (info) { fillSlot(slot, info); }); event.target.value = "";
     });
     slot.querySelector("[data-slot-clear]").addEventListener("click", function () { fillSlot(slot, null); });
-  });
+  }
+  form.querySelectorAll("[data-image-slot]").forEach(bindSlot);
 
   // 貼上截圖：文字框裡貼文字照常；貼的是圖片就進收納匣，並放進最後點過的格子
   document.addEventListener("paste", function (event) {
@@ -200,17 +224,66 @@
     handleFiles(files, function (info) { if (activeSlot) fillSlot(activeSlot, info); });
   });
 
-  // ---------- 成績單：多張圖 ----------
+
+  // ---------- 證照、競賽：格子不夠就新增（一格或一列兩格） ----------
+  form.querySelectorAll("[data-grid]").forEach(function (grid) {
+    var kind = grid.getAttribute("data-grid");
+    var body = grid.querySelector("[data-grid-body]");
+    var count = grid.querySelector("[data-grid-count]");
+    var template = grid.querySelector("[data-grid-template]");
+    var MAX = 40;
+    function addCell() {
+      var index = parseInt(count.value, 10);
+      if (index >= MAX) { say("最多 " + MAX + " 格。"); return false; }
+      var html = template.innerHTML.replace(/99999/g, String(index)).replace(/ 100000/g, " " + (index + 1));
+      var holder = document.createElement("tr"); holder.innerHTML = html;
+      var cell = holder.querySelector("td");
+      var label = (kind === "certimg" ? "證照圖片 " : "競賽圖片 ") + (index + 1);
+      var view = cell.querySelector("[data-slot-view] span"); if (view) view.textContent = label;
+      var row = body.lastElementChild;
+      if (!row || row.children.length >= 2) { row = document.createElement("tr"); body.appendChild(row); }
+      row.appendChild(cell);
+      count.value = index + 1;
+      bindSlot(cell.querySelector("[data-image-slot]"));
+      bindZone(cell);
+      return true;
+    }
+    grid.querySelectorAll("[data-grid-add]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var n = parseInt(button.getAttribute("data-grid-add"), 10);
+        for (var k = 0; k < n; k++) { if (!addCell()) break; }
+      });
+    });
+  });
+
+  // ---------- 成績單：多張圖（學校的成績單是橫的，放進直式 A4 要轉直） ----------
+  function rotateRemote(box, id) {
+    var url = (box.getAttribute("data-rotate-url") || "").replace("IMAGE_ID", id);
+    var data = new FormData(); data.append("csrf_token", token());
+    return fetch(url, { method: "POST", body: data, credentials: "same-origin" })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+      .then(function (res) { if (!res.ok) { say(res.body.error || "轉向失敗。"); return null; } return res.body; })
+      .catch(function () { say("網路不穩，轉向失敗。"); return null; });
+  }
   form.querySelectorAll("[data-multi]").forEach(function (box) {
     var name = box.getAttribute("data-multi"), max = parseInt(box.getAttribute("data-max"), 10) || 4;
-    function add(info) {
-      if (box.querySelectorAll(".rz-multi__item").length >= max) { say("最多 " + max + " 張。"); return; }
+    function addFigure(info) {
       var figure = document.createElement("figure"); figure.className = "rz-multi__item";
       var img = document.createElement("img"); img.src = info.url || viewUrl(info.id); img.alt = "成績單";
       var input = document.createElement("input"); input.type = "hidden"; input.name = name; input.value = info.id;
+      var tools = document.createElement("span"); tools.className = "rz-multi__tools";
+      var rotate = document.createElement("button"); rotate.type = "button"; rotate.className = "button button--small button--line";
+      rotate.setAttribute("data-multi-rotate", ""); rotate.textContent = "轉 90 度";
       var remove = document.createElement("button"); remove.type = "button"; remove.className = "button button--small button--quiet";
       remove.setAttribute("data-multi-remove", ""); remove.textContent = "不放";
-      figure.appendChild(img); figure.appendChild(input); figure.appendChild(remove); box.appendChild(figure);
+      tools.appendChild(rotate); tools.appendChild(remove);
+      figure.appendChild(img); figure.appendChild(input); figure.appendChild(tools); box.appendChild(figure);
+    }
+    function add(info) {
+      if (box.querySelectorAll(".rz-multi__item").length >= max) { say("最多 " + max + " 張。"); return; }
+      if (info.width && info.height && info.width > info.height) {  // 橫的：先自動轉直再放
+        rotateRemote(box, info.id).then(function (turned) { addFigure(turned || info); });
+      } else { addFigure(info); }
     }
     form.querySelector("[data-multi-put='" + name + "']").addEventListener("click", function () {
       if (!selected) { say("先在右邊的收納匣點一張圖。"); return; } add(selected);
@@ -218,6 +291,17 @@
     form.querySelector("[data-multi-file='" + name + "']").addEventListener("change", function (event) {
       handleFiles(event.target.files, add); event.target.value = "";
     });
-    box.addEventListener("click", function (event) { var r = event.target.closest("[data-multi-remove]"); if (r) r.closest(".rz-multi__item").remove(); });
+    box.addEventListener("click", function (event) {
+      var r = event.target.closest("[data-multi-remove]");
+      if (r) { r.closest(".rz-multi__item").remove(); return; }
+      var t = event.target.closest("[data-multi-rotate]");
+      if (!t) return;
+      var figure = t.closest(".rz-multi__item");
+      rotateRemote(box, figure.querySelector("input").value).then(function (turned) {
+        if (!turned) return;
+        figure.querySelector("input").value = turned.id;
+        figure.querySelector("img").src = turned.url;
+      });
+    });
   });
 })();

@@ -6,6 +6,7 @@
 - 圖片沿用自傳貼圖的存放（autobiography_images）：本人與負責該班的導師看得到，不送 AI。
 """
 
+from copy import deepcopy
 from io import BytesIO
 
 from docx import Document
@@ -21,8 +22,9 @@ CONDUCT = ["優", "甲", "乙", "丙", "丁"]
 LANGUAGES = [("lang_en", "英語"), ("lang_ja", "日語"), ("lang_tw", "台語"), ("lang_hk", "客語")]
 LEVELS = ["精通", "中等", "略懂"]
 ABSENCE_ROWS = ["曠課", "遲到", "事假", "病假", "生理假", "公假", "喪假", "總計"]
-CERT_IMAGE_SLOTS = 8
+CERT_IMAGE_SLOTS = 8   # 最少顯示幾格
 CONTEST_SLOTS = 8
+MAX_GRID = 40         # 證照、競賽各最多幾格
 TRANSCRIPT_MAX = 4
 FIELD_LIMIT = 120
 
@@ -68,6 +70,15 @@ def _image(student, ref):
     return ref if ref and autobiography_images.image_path(student.id, ref) else ""
 
 
+def _count(form, name, minimum):
+    """證照、競賽的格子數（學生可以一直增加）；不合理的數字退回最少格數，最多 MAX_GRID。"""
+    try:
+        value = int(form.get(name, minimum))
+    except (TypeError, ValueError):
+        value = minimum
+    return max(minimum, min(value, MAX_GRID))
+
+
 def parse(form, student):
     """把表單整理成乾淨的草稿；圖片編號一律檢查是這位學生自己的。"""
     draft = empty()
@@ -79,10 +90,12 @@ def parse(form, student):
     draft["photo"] = _image(student, form.get("photo"))
     draft["conduct"] = form.get("conduct") if form.get("conduct") in CONDUCT else ""
     draft["langs"] = {key: (form.get(key) if form.get(key) in LEVELS else "") for key, _ in LANGUAGES}
+    cert_count = _count(form, "certimg_count", CERT_IMAGE_SLOTS)
+    contest_count = _count(form, "contest_count", CONTEST_SLOTS)
     draft["certimg"] = [{"name": _text(form.get(f"certimg_name_{i}")), "image": _image(student, form.get(f"certimg_image_{i}"))}
-                        for i in range(CERT_IMAGE_SLOTS)]
+                        for i in range(cert_count)]
     draft["contest"] = [{"caption": _text(form.get(f"contest_caption_{i}")), "image": _image(student, form.get(f"contest_image_{i}"))}
-                        for i in range(CONTEST_SLOTS)]
+                        for i in range(contest_count)]
     draft["transcript"] = autobiography_images.clean_ids(student.id, form.getlist("transcript_image"))[:TRANSCRIPT_MAX]
     draft["absence"] = {
         "range": _text(form.get("abs_range")),
@@ -139,6 +152,15 @@ def _picture(cell, student, ref, width_cm):
     return True
 
 
+def _fit_picture(cell, student, ref, max_width_cm, max_height_cm):
+    """整頁圖（成績單）：照原比例縮到放得進指定的寬高，不超出 A4。"""
+    size = autobiography_images.size_of(student.id, ref) if ref else None
+    if not size:
+        return False
+    width_cm = min(max_width_cm, max_height_cm * size[0] / size[1])
+    return _picture(cell, student, ref, round(width_cm, 2))
+
+
 def build_docx(student, options, choices, draft):
     """先用既有的填字（核心科目、證照欄、自傳），再補學生自己填的欄位與圖片。"""
     # 學生在「證照圖片」格子自己放了名稱或圖片才取代預設的名稱欄；沒放就沿用舊做法（依勾選的證照填名稱）
@@ -186,8 +208,15 @@ def build_docx(student, options, choices, draft):
     if draft["transcript"]:
         cell = cells(document.tables[2].rows[0])[0]
         for ref in draft["transcript"]:
-            _picture(cell, student, ref, 14)
+            _fit_picture(cell, student, ref, 17.0, 23.0)
 
+    needed = max((i + 1 for i, entry in enumerate(draft["certimg"]) if entry["name"] or entry["image"]), default=0)
+    cert_table = document.tables[3]
+    while len(cert_table.rows) // 2 * 2 < needed:  # 每兩列（圖片列＋名稱列）有 2 格；不夠就整組複製
+        last_two = [cert_table.rows[-2]._tr, cert_table.rows[-1]._tr]
+        copies = [deepcopy(row) for row in last_two]
+        cert_table.rows[-1]._tr.addnext(copies[0])
+        copies[0].addnext(copies[1])
     slots = []
     rows = document.tables[3].rows
     for index in range(0, len(rows) - 1, 2):

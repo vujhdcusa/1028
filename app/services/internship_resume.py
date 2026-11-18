@@ -119,6 +119,31 @@ def latest_autobiography(student):
     return {"version": version_of(output), "text": text} if text else None
 
 
+_SECTION_WORDS = (("future", ("未來", "規劃", "目標", "期許")),
+                  ("skill", ("專題", "專長", "證照", "競賽", "技能", "能力", "作品")),
+                  ("family", ("家庭", "成長背景")),
+                  ("study", ("學習", "求學", "經驗", "課程", "活動", "社團", "動機", "興趣", "困難")))
+
+
+def section_for_title(title):
+    """系統自傳的段落標題對到學校四項裡的哪一項；對不上的放「求學經過、社團活動」。"""
+    for key, words in _SECTION_WORDS:
+        if any(word in (title or "") for word in words):
+            return key
+    return "study"
+
+
+def autobiography_paragraphs(student):
+    """學生在系統裡最新一版自傳的每一段（標題、文字、建議放哪一項），給頁面當可拖的卡片。"""
+    from app.services.autobiography_service import OUTPUT_TYPE
+    output = (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
+              .order_by(LearningProfileOutput.id.desc()).first())
+    if not output:
+        return []
+    return [{"title": p.get("title", ""), "text": str(p.get("text", "")).strip(), "section": section_for_title(p.get("title", ""))}
+            for p in output.content_json.get("paragraphs", []) if str(p.get("text", "")).strip()]
+
+
 def build_options(student, journey):
     """實習履歷頁要給學生勾選的東西：證照（含建議的欄位）、經歷、自傳四段的預填文字。"""
     profile = student.student_profile
@@ -141,9 +166,10 @@ def build_options(student, journey):
                 })
 
     bio = latest_autobiography(student)
+    paragraphs = autobiography_paragraphs(student)
     sections = [{
         "key": key, "title": title,
-        "text": bio["text"] if bio and key == "study" else "",
+        "text": "\n".join(p["text"] for p in paragraphs if p["section"] == key),
         "picks": [item for item in experiences if item["section"] == key],
         "credentials": credentials if key == "skill" else [],
     } for key, title in SECTIONS]
@@ -156,6 +182,7 @@ def build_options(student, journey):
         "experiences": experiences,
         "sections": sections,
         "bio": bio,
+        "bio_paragraphs": paragraphs,
         "columns": COLUMNS,
         "cert_rows": CERT_ROWS,
     }

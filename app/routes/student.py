@@ -2015,7 +2015,23 @@ def autobiography_image_upload():
     except ValueError as error:
         return jsonify(error=str(error)), 400
     audit_service.record(user, "autobiography.image_add", "autobiography_image", None, {"image_id": image_id}, commit=True)
-    return jsonify(id=image_id, url=url_for("student.autobiography_image", student_id=user.id, image_id=image_id))
+    width, height = autobiography_images.size_of(user.id, image_id) or (0, 0)
+    return jsonify(id=image_id, width=width, height=height,
+                   url=url_for("student.autobiography_image", student_id=user.id, image_id=image_id))
+
+
+@student_bp.post("/student/autobiography/images/<image_id>/rotate")
+@role_required("student")
+def autobiography_image_rotate(image_id):
+    """順時針轉 90 度，存成新的一張（成績單橫的要轉直才放得進 A4）。"""
+    from app.services import autobiography_images
+    user = get_current_user()
+    try:
+        new_id, width, height = autobiography_images.rotate_image(user.id, image_id, 90)
+    except ValueError as error:
+        return jsonify(error=str(error)), 404
+    return jsonify(id=new_id, width=width, height=height,
+                   url=url_for("student.autobiography_image", student_id=user.id, image_id=new_id))
 
 
 @student_bp.get("/student/autobiography-images/<int:student_id>/<image_id>")

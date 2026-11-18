@@ -541,3 +541,6 @@ html .draft__paragraph .bio-images__item img, html .draft__paragraph .bio-images
 /* 「AI 不能做的事」是淺底的提示框，深色主題下文字也要用深色（原本是淺字落在淺粉底上看不清楚） */
 html [data-page="student-autobiography"] .ai-boundary, html [data-page="student-autobiography"] .ai-boundary :is(h2, p) { color: #2b2622; }
 html [data-page="student-autobiography"] .ai-boundary h2 { color: #7a2a24; }
+
+/* 自傳草稿的紙也用標楷體（學校格式） */
+html .draft__paragraph, html .draft__paragraph * { font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", "KaiTi", "STKaiti", "Noto Serif TC", serif !important; }
