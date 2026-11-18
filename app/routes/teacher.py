@@ -1,6 +1,6 @@
 """導師：查看本班學生資料，確認備審內容或留下修改建議。"""
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from app.extensions import db
 from app.models import (
@@ -227,6 +227,10 @@ def decide_review(review_id):
         review_snapshot_service.decide(review, teacher, decision, comment, request.form.get("taken_at", ""))
     except review_snapshot_service.ReviewChanged as exc:
         return redirect(url_for("teacher.student_detail", student_id=review.student_id, notice=exc.code))
+    if decision == "confirmed":
+        flash(f"已確認 {review.student.display_name} 送審的 {review.program.school_name} {review.program.department_name}，學生會收到通知。")
+    else:
+        flash("已送出修改建議，學生會收到通知。")
     return redirect(url_for("teacher.student_detail", student_id=review.student_id))
 
 
