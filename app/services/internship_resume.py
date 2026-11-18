@@ -165,11 +165,28 @@ def autobiography_paragraphs(student):
             for p in output.content_json.get("paragraphs", []) if str(p.get("text", "")).strip()]
 
 
+DOC_KINDS = {"transcript": "成績單", "credential": "證照"}
+IMPORTABLE = ("png", "jpg", "jpeg", "pdf")
+
+
+def importable_documents(student):
+    """學生自己上傳、已確認、能轉成圖片的原始檔（成績單、證照照片）：履歷頁可以一鍵加到圖片收納匣。"""
+    from app.models import SourceDocument
+    from app.services.file_preview import extension
+    rows = (SourceDocument.query.filter_by(owner_id=student.id, status="confirmed")
+            .order_by(SourceDocument.id).all())
+    return [{"id": row.id, "name": row.display_name, "kind": DOC_KINDS.get(row.document_type, "檔案")}
+            for row in rows if extension(row.display_name) in IMPORTABLE]
+
+
 def build_options(student, journey):
     """實習履歷頁要給學生勾選的東西：證照（含建議的欄位）、經歷、自傳四段的預填文字。"""
     profile = student.student_profile
+    documents = importable_documents(student)
+    doc_ids = {doc["id"] for doc in documents}
     credentials = [{
         "id": record.id, "name": credential_label(record), "column": guess_column(record),
+        "doc_id": record.source_document_id if record.source_document_id in doc_ids else None,
     } for record in CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").order_by(CredentialRecord.id).all()]
 
     confirmed_ids = {f"portfolio-{record.id}" for record in Portfolio.active().filter_by(
@@ -204,6 +221,7 @@ def build_options(student, journey):
         "sections": sections,
         "bio": bio,
         "bio_paragraphs": paragraphs,
+        "documents": documents,
         "columns": COLUMNS,
         "cert_rows": CERT_ROWS,
     }

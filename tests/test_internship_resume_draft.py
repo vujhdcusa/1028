@@ -243,3 +243,59 @@ def test_course_missing_from_the_year_table_is_left_blank(app):
             cells[texts[i].strip()] = texts[i + 1].strip()
     assert cells.get("資訊科技") == "2"     # 年度科目表有：照學校格式填
     assert cells.get("管理學") == ""         # 年度科目表沒有：學分留白
+
+
+def test_typed_certificate_cells_are_used_instead_of_cards(app):
+    client = login(app, "stu")
+    data = {"certcells_present": "1", "cert_international_0": "Google AI | Explore ML Beginner Track",
+            "cert_labor_0": "電腦軟體應用丙級", "cert_domestic_0": "中文看打輸入丙級", "cred": ["1", "2"]}
+    document = Document(BytesIO(client.post("/student/internship-resume", data=data).data))
+    text = all_text(document)
+    for name in ("Google AI | Explore ML Beginner Track", "電腦軟體應用丙級", "中文看打輸入丙級"):
+        assert name in text, name
+    assert "ITS" not in text  # 沒有在格子裡的卡片不會被帶進去
+    with app.app_context():
+        content = LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE).one().content_json
+        assert content["certcells"]["international"][0] == "Google AI | Explore ML Beginner Track"
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    assert 'name="cert_international_0" value="Google AI | Explore ML Beginner Track"' in page
+
+
+def test_pages_can_be_left_out_of_the_word_file(app):
+    client = login(app, "stu")
+    full = Document(BytesIO(client.post("/student/internship-resume", data={}).data))
+    assert any("缺曠記錄" in p.text for p in full.paragraphs)
+    assert any(t.rows[0].cells[0].text.strip() == "成績單" for t in full.tables)
+    only_contest = {"inc_present": "1", "inc_contest": "1"}
+    trimmed = Document(BytesIO(client.post("/student/internship-resume", data=only_contest).data))
+    assert not any("缺曠記錄" in p.text for p in trimmed.paragraphs)
+    assert not any(t.rows[0].cells[0].text.strip() == "成績單" for t in trimmed.tables)
+    assert not any(p.text.strip() == "證照" for p in trimmed.paragraphs)
+    assert any("履歷" in p.text for p in trimmed.paragraphs)  # 其他頁還在
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    assert page.count('data-include="') == 4
+
+
+def test_my_uploaded_file_can_be_imported_as_an_image_but_only_by_the_owner(app, tmp_path):
+    from hashlib import sha256
+    from app.models import SourceDocument
+    from app.services import storage_service
+    with app.app_context():
+        owner = User.query.filter_by(username="stu").one()
+        data = png()
+        location = storage_service.save(data, owner.id, "learning-profile", "成績單.png")
+        doc = SourceDocument(owner_id=owner.id, document_type="transcript", display_name="成績單.png", file_path=location,
+                             sha256=sha256(data).hexdigest(), status="confirmed")
+        bad = SourceDocument(owner_id=owner.id, document_type="transcript", display_name="說明.txt", file_path=location,
+                             sha256="0" * 64, status="confirmed")
+        db.session.add_all([doc, bad])
+        db.session.commit()
+        doc_id, bad_id = doc.id, bad.id
+    client = login(app, "stu")
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    assert f'data-doc-import="{doc_id}"' in page and f'data-doc-import="{bad_id}"' not in page
+    body = client.post(f"/student/internship-resume/import/{doc_id}").get_json()
+    assert body["width"] == 60 and body["height"] == 40
+    assert client.get(body["url"]).status_code == 200
+    assert client.post(f"/student/internship-resume/import/{bad_id}").status_code == 400
+    assert login(app, "other").post(f"/student/internship-resume/import/{doc_id}").status_code == 404

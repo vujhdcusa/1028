@@ -64,6 +64,46 @@ DEMO_ACCOUNTS = [
 ]
 
 
+SAMPLE_DIR = Path(os.environ.get("DEMO_SAMPLE_DIR") or "D:/democase/ai/docs/OCR測試資料")
+
+
+def seed_sample_files(student):
+    """專五示範學生：把 docs/OCR測試資料 裡的假證照照片、假成績單當成已確認的原始檔帶進來（資料夾不存在就略過）。
+    履歷頁可以一鍵把它們加到圖片收納匣、放進證照圖片與成績單。國際證照沒有範例檔，要學生自己在履歷上填。"""
+    if not SAMPLE_DIR.is_dir():
+        return
+    from hashlib import sha256
+    from app.models import SourceDocument
+    from app.services import storage_service
+
+    def add_document(filename, kind):
+        path = SAMPLE_DIR / filename
+        if not path.is_file():
+            return None
+        data = path.read_bytes()
+        location = storage_service.save(data, student.id, "learning-profile", filename)
+        document = SourceDocument(owner_id=student.id, document_type=kind, display_name=filename, file_path=location,
+                                  sha256=sha256(data).hexdigest(), status="confirmed")
+        db.session.add(document)
+        db.session.flush()
+        return document
+
+    certs = [("電腦軟體應用丙級", "丙級", "電腦軟體應用丙級.png", date(2023, 5, 20)),
+             ("電腦硬體裝修丙級", "丙級", "電腦硬體裝修丙級.png", date(2023, 11, 13)),
+             ("會計事務丙級-資訊項", "丙級", "會計事務-資訊項丙級.png", date(2024, 4, 12)),
+             ("電腦軟體應用乙級", "乙級", "電腦軟體應用乙級.png", date(2025, 8, 21))]
+    for name, level, filename, day in certs:
+        document = add_document(filename, "credential")
+        record = CredentialRecord.query.filter_by(student_id=student.id, credential_name=name).first()
+        if record is None:
+            record = CredentialRecord(student_id=student.id, credential_name=name, level=level, issuing_organization="勞動部",
+                                      issue_date=day, confirmation_status="confirmed")
+            db.session.add(record)
+        if document is not None:
+            record.source_document_id = document.id
+    add_document("7-1~3年級成績單.png", "transcript")
+
+
 def seed():
     student = User(username="113534901", display_name="王小明", role="student")
     teacher = User(username="teacher01", display_name="陳導師", role="teacher")
@@ -193,6 +233,7 @@ def _seed_senior(teacher, program):
                              ("資料庫應用乙級", "乙級", date(2025, 6, 15))):
         db.session.add(CredentialRecord(student_id=senior.id, credential_name=name, level=level, issuing_organization="勞動部",
                                         issue_date=day, confirmation_status="confirmed"))
+    seed_sample_files(senior)
     records = [
         ("competition", 3, 2, "全國技藝競賽 網頁設計職類 第三名", "獨立完成購物網站前後端。"),
         ("competition", 4, 1, "校園黑客松 最佳技術獎", "三人一組，負責後端 API 與資料庫設計。"),

@@ -436,3 +436,11 @@ html .rz-page input[type="radio"]:focus-visible { outline: 2px solid #1d5a68; ou
 .rz-assist textarea { width: 100%; box-sizing: border-box; margin: .3rem 0; }
 .rz-bio__hint { font-weight: 400; font-size: 10pt; }
 .rz-flash { background: #fff6c8 !important; transition: background .4s; }
+
+/* ----- 各頁開關與證照輸入格 ----- */
+.rz-pagewrap { display: grid; gap: .4rem; justify-items: center; width: 100%; }
+.rz-pagebar { display: flex; gap: .5rem; align-items: center; width: min(100%, 210mm); padding: .35rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: .9rem; }
+.rz-pagewrap.is-excluded .rz-page { display: none; }
+.rz-pagewrap.is-excluded .rz-pagebar { opacity: .75; border-style: dashed; }
+.rz-cellinput { width: 100%; box-sizing: border-box; font-size: 10.5pt; }
+html .rz-page input.rz-cellinput { min-width: 0 !important; border-bottom: 0; }

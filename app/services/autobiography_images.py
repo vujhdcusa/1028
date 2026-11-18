@@ -50,6 +50,16 @@ def _save_jpeg(student_id, image):
     return image_id
 
 
+def import_pil(student_id, image):
+    """學生上傳過的原始檔（證照照片、成績單掃描）轉成這裡的圖：去 EXIF、縮到最長邊 1600、存成 JPEG。回傳新編號。"""
+    converted = ImageOps.exif_transpose(image).convert("RGB")
+    try:
+        converted.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+        return _save_jpeg(student_id, converted)
+    finally:
+        converted.close()
+
+
 def rotate_image(student_id, image_id, degrees=90):
     """順時針轉 90 度（學校成績單是橫的，貼進直式 A4 要轉過去）；存成新的一張，原圖保留。回傳 (新編號, 寬, 高)。"""
     path = image_path(student_id, image_id)

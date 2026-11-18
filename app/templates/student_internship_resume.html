@@ -58,7 +58,7 @@
   {% endmacro %}
 
   {% set d = draft %}
-  <form method="post" action="{{ url_for('student.internship_resume') }}" class="resume-form rz" data-resume-form data-family-url="{{ url_for('student.internship_resume_family') }}" data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-view-url="{{ url_for('student.autobiography_image', student_id=user.id, image_id='IMAGE_ID') }}">
+  <form method="post" action="{{ url_for('student.internship_resume') }}" class="resume-form rz" data-resume-form data-import-url="{{ url_for('student.internship_resume_import', document_id=0) }}" data-family-url="{{ url_for('student.internship_resume_family') }}" data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-view-url="{{ url_for('student.autobiography_image', student_id=user.id, image_id='IMAGE_ID') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if just_saved %}<p class="notice" role="status">已儲存草稿。導師可以在你的學生頁看到這一份（唯讀）。</p>{% endif %}
     <div class="rz-bar">
@@ -143,7 +143,8 @@
           <table class="rz-table rz-sheet">
             <tr><th colspan="4" class="rz-band">相　關　證　照</th></tr>
             <tr class="rz-cols-head">{% for key, label in options.columns %}<th>{{ label }}</th>{% endfor %}</tr>
-            {% for n in range(6) %}<tr>{% for key, label in options.columns %}<td class="rz-zone rz-certcell" data-zone="col:{{ key }}" data-cert-cell="{{ key }}:{{ n }}">{% if n == 0 and loop.first %}<span class="rz-zone__hint">把右邊的證照拖到格子裡</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+            <input type="hidden" name="certcells_present" value="1">
+            {% for n in range(6) %}<tr>{% for key, label in options.columns %}{% set names = (d.certcells[key] if d.certcells else options.credentials|selectattr("column", "equalto", key)|map(attribute="name")|list) %}<td class="rz-zone rz-certcell" data-zone="col:{{ key }}" data-cert-cell="{{ key }}:{{ n }}"><input class="rz-input rz-cellinput" name="cert_{{ key }}_{{ n }}" value="{{ names[n] if n < names|length else '' }}" maxlength="120" data-cert-input aria-label="{{ label }} 第 {{ n + 1 }} 格"></td>{% endfor %}</tr>{% endfor %}
             <tr>
               <th class="rz-label">語文能力</th>
               <td colspan="3" class="rz-langs">
@@ -168,6 +169,9 @@
           </div>
         </section>
 
+        <input type="hidden" name="inc_present" value="1">
+        <div class="rz-pagewrap" data-page="transcript">
+          <label class="rz-pagebar"><input type="checkbox" name="inc_transcript" value="1" data-include="transcript"{% if d.include.transcript %} checked{% endif %}> 這一頁放進履歷（成績單）；不放就取消勾選，下載時整頁拿掉</label>
         <section class="rz-page rz-framed rz-transcript" aria-labelledby="resume-transcript">
           <div class="rz-frame">
           <h2 id="resume-transcript" class="rz-head rz-head--title">成績單</h2>
@@ -179,21 +183,30 @@
             <span class="rz-actions__hint">橫的成績單會自動轉成直的</span></p>
           </div>
         </section>
+        </div>
 
+        <div class="rz-pagewrap" data-page="cert">
+          <label class="rz-pagebar"><input type="checkbox" name="inc_cert" value="1" data-include="cert"{% if d.include.cert %} checked{% endif %}> 這一頁放進履歷（證照）；不放就取消勾選，下載時整頁拿掉</label>
         <section class="rz-page rz-framed rz-bio-page" aria-labelledby="resume-certimg">
           <div class="rz-frame rz-frame--double">
           <h2 id="resume-certimg" class="rz-head rz-head--title">證照</h2>
           {{ gridblock("certimg", d.certimg, "證照名稱（可拖右邊的證照進來）") }}
           </div>
         </section>
+        </div>
 
+        <div class="rz-pagewrap" data-page="contest">
+          <label class="rz-pagebar"><input type="checkbox" name="inc_contest" value="1" data-include="contest"{% if d.include.contest %} checked{% endif %}> 這一頁放進履歷（競賽）；不放就取消勾選，下載時整頁拿掉</label>
         <section class="rz-page rz-framed rz-bio-page" aria-labelledby="resume-contest">
           <div class="rz-frame rz-frame--double">
           <h2 id="resume-contest" class="rz-head rz-head--title">競賽</h2>
           {{ gridblock("contest", d.contest, "競賽名稱與獎項（可拖右邊的競賽進來）") }}
           </div>
         </section>
+        </div>
 
+        <div class="rz-pagewrap" data-page="absence">
+          <label class="rz-pagebar"><input type="checkbox" name="inc_absence" value="1" data-include="absence"{% if d.include.absence %} checked{% endif %}> 這一頁放進履歷（缺曠記錄）；不放就取消勾選，下載時整頁拿掉</label>
         <section class="rz-page rz-framed rz-absence" aria-labelledby="resume-abs">
           <div class="rz-frame">
           <h2 id="resume-abs" class="rz-head rz-head--title">缺曠記錄</h2>
@@ -201,6 +214,7 @@
           <div class="rz-shot">{{ slot("abs_image", "貼上缺曠記錄查詢截圖", d.absence.image) }}</div>
           </div>
         </section>
+        </div>
       </div>
 
       <aside class="rz-side" data-side data-tour="右邊是你的資料，拖進左邊的格子就好。" data-tour-order="2" aria-label="我的資料">
@@ -225,6 +239,7 @@
                 <input type="checkbox" name="cred" value="{{ item.id }}"{% if not saved or item.id in saved.credentials|map(attribute="id") %} checked{% endif %} data-pick-box data-line="證照：{{ item.name }}" data-section="skill">
                 <span>{{ item.name }}</span>
               </label>
+              {% if item.doc_id %}<button type="button" class="button button--small button--line" data-cred-doc="{{ item.doc_id }}">放進證照圖片（附原檔）</button>{% endif %}
               <label class="resume-pick__col"><span class="visually-hidden">{{ item.name }}填在哪一欄</span>
                 <select name="col_{{ item.id }}" data-col-select>
                   {% for key, label in options.columns %}<option value="{{ key }}"{% if key == item.column %} selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -279,7 +294,20 @@
         </section>
         {% endif %}
 
-                <section class="rz-side__block" data-tour="圖片先放這裡，再拖到格子；也可以直接貼上。" data-tour-order="4">
+                {% if options.documents %}
+        <section class="rz-side__block">
+          <h3>我上傳的原始檔（{{ options.documents|length }}）</h3>
+          <p class="small muted">按「加到收納匣」，再拖進左邊的成績單或證照圖片格子。</p>
+          <ul class="resume-picks">
+            {% for doc in options.documents %}
+            <li class="resume-pick"><span class="resume-pick__main"><span><small>{{ doc.kind }}</small>{{ doc.name }}</span></span>
+              <button type="button" class="button button--small button--line" data-doc-import="{{ doc.id }}">加到收納匣</button></li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% endif %}
+
+        <section class="rz-side__block" data-tour="圖片先放這裡，再拖到格子；也可以直接貼上。" data-tour-order="4">
           <h3>圖片收納匣</h3>
           <p class="small muted">把圖片拖進來、貼上（Ctrl+V）或選檔案；點一張選起來，再按左邊格子的「放選好的圖」，或直接把圖拖到格子上。</p>
           <div class="rz-tray" data-tray tabindex="0" aria-label="圖片收納匣，可貼上或拖入圖片"></div>

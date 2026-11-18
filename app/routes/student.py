@@ -347,6 +347,40 @@ def internship_resume():
                            fill_source=INTERNSHIP_SOURCE)
 
 
+@student_bp.post("/student/internship-resume/import/<int:document_id>")
+@role_required("student")
+def internship_resume_import(document_id):
+    """學生自己上傳過的成績單、證照原始檔（圖片或 PDF 第一頁）轉成履歷用的圖片，放進圖片收納匣。"""
+    from PIL import Image
+    from app.models import SourceDocument
+    from app.services import autobiography_images, storage_service
+    from app.services.file_preview import extension
+    user = get_current_user()
+    document = db.session.get(SourceDocument, document_id)
+    if not document or document.owner_id != user.id:
+        abort(404)
+    path = storage_service.local_path_or_none(document.file_path)
+    if path is None:
+        return jsonify(error="找不到這個檔案，可能還在雲端或已經刪除。"), 404
+    kind = extension(document.display_name)
+    try:
+        if kind in ("png", "jpg", "jpeg"):
+            with Image.open(path) as source:
+                image_id = autobiography_images.import_pil(user.id, source)
+        elif kind == "pdf":
+            import pypdfium2 as pdfium
+            pdf = pdfium.PdfDocument(str(path))
+            page_image = pdf[0].render(scale=2).to_pil()
+            image_id = autobiography_images.import_pil(user.id, page_image)
+        else:
+            return jsonify(error="這種檔案不能轉成圖片。"), 400
+    except Exception:  # noqa: BLE001  壞檔、缺 PDF 套件都不要讓頁面壞掉
+        return jsonify(error="這個檔案轉不成圖片，請改用截圖貼上。"), 400
+    width, height = autobiography_images.size_of(user.id, image_id) or (0, 0)
+    return jsonify(id=image_id, width=width, height=height,
+                   url=url_for("student.autobiography_image", student_id=user.id, image_id=image_id))
+
+
 @student_bp.post("/student/internship-resume/family")
 @role_required("student")
 def internship_resume_family():

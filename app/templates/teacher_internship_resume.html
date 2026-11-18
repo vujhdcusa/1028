@@ -39,6 +39,12 @@
     <p class="small muted">放進去的證照 {{ saved.credentials|length }} 筆、經歷 {{ saved.experiences|length }} 筆（內容見下載的 Word）。</p>
   </section>
   {% endif %}
+  {% if draft.certcells %}
+  <section class="work-panel">
+    <h2>相關證照（學生填的）</h2>
+    <ul>{% for key, label in [("labor", "勞動部"), ("international", "國際證照"), ("domestic", "國內證照"), ("other", "其他證照")] %}{% for name in draft.certcells[key] if name %}<li>{{ label }}：{{ name }}</li>{% endfor %}{% endfor %}</ul>
+  </section>
+  {% endif %}
   <section class="work-panel">
     <h2>圖片</h2>
     {% if draft.transcript %}<h3 class="h3">成績單</h3>{% for ref in draft.transcript %}{{ pic(ref) }}{% endfor %}{% endif %}

@@ -24,6 +24,8 @@ LEVELS = ["精通", "中等", "略懂"]
 ABSENCE_ROWS = ["曠課", "遲到", "事假", "病假", "生理假", "公假", "喪假", "總計"]
 CERT_IMAGE_SLOTS = 8   # 最少顯示幾格
 CONTEST_SLOTS = 8
+CERT_COLUMNS = ["labor", "international", "domestic", "other"]
+CERT_ROWS = 6
 MAX_GRID = 40         # 證照、競賽各最多幾格
 TRANSCRIPT_MAX = 4
 FIELD_LIMIT = 120
@@ -36,6 +38,8 @@ def empty():
         "certimg": [{"name": "", "image": ""} for _ in range(CERT_IMAGE_SLOTS)],
         "contest": [{"caption": "", "image": ""} for _ in range(CONTEST_SLOTS)],
         "transcript": [], "absence": {"range": "", "rows": ["" for _ in ABSENCE_ROWS], "image": ""},
+        "certcells": None,   # {欄: [6 格文字]}；None＝學生還沒自己編輯過，依勾選的證照預填
+        "include": {"transcript": True, "cert": True, "contest": True, "absence": True},  # 這一頁要不要放進履歷
     }
 
 
@@ -52,6 +56,7 @@ def load(student):
         for key, value in (row.content_json or {}).items():
             if key in base:
                 base[key] = value
+        base["include"] = {**empty()["include"], **(base.get("include") or {})}
     return base
 
 
@@ -97,6 +102,10 @@ def parse(form, student):
     draft["contest"] = [{"caption": _text(form.get(f"contest_caption_{i}")), "image": _image(student, form.get(f"contest_image_{i}"))}
                         for i in range(contest_count)]
     draft["transcript"] = autobiography_images.clean_ids(student.id, form.getlist("transcript_image"))[:TRANSCRIPT_MAX]
+    if "certcells_present" in form:
+        draft["certcells"] = {key: [_text(form.get(f"cert_{key}_{n}")) for n in range(CERT_ROWS)] for key in CERT_COLUMNS}
+    if "inc_present" in form:
+        draft["include"] = {key: bool(form.get(f"inc_{key}")) for key in draft["include"]}
     draft["absence"] = {
         "range": _text(form.get("abs_range")),
         "rows": [_text(form.get(f"abs_{i}"))[:6] for i in range(len(ABSENCE_ROWS))],
@@ -174,6 +183,33 @@ def _picture(cell, student, ref, width_cm):
     return True
 
 
+def _drop(element):
+    """拿掉一個區塊；它前面如果是只有換頁的空段落也一起拿掉，免得多出空白頁。"""
+    previous = element.getprevious()
+    parent = element.getparent()
+    if parent is None:
+        return
+    parent.remove(element)
+    if previous is not None and previous.tag.endswith("}p") and not "".join(previous.itertext()).strip() \
+            and previous.xpath('.//w:br[@w:type="page"]'):
+        previous.getparent().remove(previous)
+
+
+def _remove_unwanted_pages(document, include, transcript_table, cert_table, cert_heading, absence_anchor):
+    """學生選「這一頁不放」的成績單、證照、缺曠記錄，從 Word 裡整頁拿掉（學校格式的空白表格也不留）。"""
+    if not include.get("transcript", True) and transcript_table is not None:
+        _drop(transcript_table)
+    if not include.get("cert", True):
+        for element in (cert_table, cert_heading):
+            if element is not None:
+                _drop(element)
+    if not include.get("absence", True) and absence_anchor is not None:
+        for sibling in list(absence_anchor.itersiblings()):
+            if not sibling.tag.endswith("}sectPr"):
+                sibling.getparent().remove(sibling)
+        _drop(absence_anchor)
+
+
 def _fit_picture(cell, student, ref, max_width_cm, max_height_cm):
     """整頁圖（成績單）：照原比例縮到放得進指定的寬高，不超出 A4。"""
     size = autobiography_images.size_of(student.id, ref) if ref else None
@@ -185,12 +221,21 @@ def _fit_picture(cell, student, ref, max_width_cm, max_height_cm):
 
 def build_docx(student, options, choices, draft):
     """先用既有的填字（核心科目、證照欄、自傳），再補學生自己填的欄位與圖片。"""
+    include = draft.get("include") or {}
+    if draft.get("certcells"):  # 學生自己在「相關證照」格子打的字（或拖進去的）才算數，不再看勾選的卡片
+        choices = {**choices, "credentials": [{"id": None, "name": name, "column": column}
+                                              for column in CERT_COLUMNS for name in draft["certcells"].get(column, []) if name]}
     # 學生在「證照圖片」格子自己放了名稱或圖片才取代預設的名稱欄；沒放就沿用舊做法（依勾選的證照填名稱）
     if any(entry["name"] or entry["image"] for entry in draft["certimg"]):
         options = {**options, "skip_cert_slots": True}
     document = Document(resume.build_docx(options, choices))
     sheet = document.tables[0]
     cells = resume._unique_cells
+    transcript_table = document.tables[2]._tbl
+    cert_table_element = document.tables[3]._tbl
+    cert_heading = next((p._p for p in document.paragraphs if p.text.strip() == "證照"), None)
+    absence_paragraph = resume._find_paragraph(document.paragraphs, "缺曠記錄")
+    absence_anchor = absence_paragraph._p if absence_paragraph is not None else None
 
     period = resume._find_paragraph(document.paragraphs, "實習期間")
     if period is not None and draft["period"]:
@@ -268,7 +313,7 @@ def build_docx(student, options, choices, draft):
         if path:
             document.add_paragraph().add_run().add_picture(str(path), width=Cm(14))
 
-    entries = [c for c in draft["contest"] if c["image"] or c["caption"]]
+    entries = [c for c in draft["contest"] if c["image"] or c["caption"]] if include.get("contest", True) else []
     if entries:
         anchor = resume._find_paragraph(document.paragraphs, "缺曠記錄")
         if anchor is not None:
@@ -288,6 +333,7 @@ def build_docx(student, options, choices, draft):
             page_break.add_run().add_break(WD_BREAK.PAGE)
             for element in (heading._p, grid._tbl, page_break._p):
                 anchor._p.addprevious(element)
+    _remove_unwanted_pages(document, include, transcript_table, cert_table_element, cert_heading, absence_anchor)
     stream = BytesIO()
     document.save(stream)
     stream.seek(0)

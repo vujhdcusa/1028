@@ -84,38 +84,31 @@
   }
   form.querySelectorAll("[data-zone]").forEach(bindZone);
 
-  // 相關證照：一格一張。依序把「勾選、而且選在這一欄」的證照填進該欄的格子（學校格式每欄 6 格，超過的併在最後一格）
-  function renderColumns() {
-    var columns = {};
-    form.querySelectorAll("[data-cert-cell]").forEach(function (cell) {
-      var parts = cell.getAttribute("data-cert-cell").split(":");
-      (columns[parts[0]] = columns[parts[0]] || []).push(cell);
-      cell.querySelectorAll("[data-cert-name]").forEach(function (el) { el.remove(); });
-    });
-    Object.keys(columns).forEach(function (column) {
-      var cells = columns[column];
-      var names = [];
-      form.querySelectorAll("[data-card='cred']").forEach(function (card) {
-        var box = card.querySelector("[data-pick-box]");
-        var select = card.querySelector("[data-col-select]");
-        if (box.checked && select.value === column) names.push(card.getAttribute("data-label"));
-      });
-      if (names.length > cells.length) {
-        names = names.slice(0, cells.length - 1).concat([names.slice(cells.length - 1).join("、")]);
-      }
-      cells.forEach(function (cell, i) {
-        var hint = cell.querySelector(".rz-zone__hint");
-        if (hint) hint.hidden = names.length > 0 || Object.keys(columns).some(function (k) { return false; });
-        if (names[i]) {
-          var span = document.createElement("span");
-          span.setAttribute("data-cert-name", ""); span.textContent = names[i];
-          cell.appendChild(span);
-        }
-      });
-    });
-    var any = form.querySelector("[data-cert-name]");
-    form.querySelectorAll(".rz-zone__hint").forEach(function (hint) { hint.hidden = !!any; });
+  // 相關證照：每一格都是輸入框（學生可以自己打字，例如國際證照）；右邊的證照卡勾選或拖進來時，把名稱填進該欄第一個空格
+  function cellInputs(column) {
+    return Array.prototype.slice.call(form.querySelectorAll('[data-cert-cell^="' + column + ':"] [data-cert-input]'));
   }
+  function syncCard(card) {
+    var id = card.getAttribute("data-cred-id");
+    var box = card.querySelector("[data-pick-box]");
+    var select = card.querySelector("[data-col-select]");
+    var name = card.getAttribute("data-label");
+    form.querySelectorAll('[data-from-card="' + id + '"]').forEach(function (input) { input.value = ""; input.removeAttribute("data-from-card"); });
+    if (!box.checked) return;
+    var inputs = cellInputs(select.value);
+    if (inputs.some(function (input) { return input.value.trim() === name; })) return;
+    var target = inputs.filter(function (input) { return !input.value.trim(); })[0];
+    if (target) { target.value = name; target.setAttribute("data-from-card", id); }
+    else if (inputs.length) { var last = inputs[inputs.length - 1]; last.value = last.value + "、" + name; }  // 超過 6 格併在最後一格
+  }
+  function renderColumns() { /* 舊名稱保留：格子現在是輸入框，不再重畫 */ }
+  form.querySelectorAll("[data-card='cred']").forEach(function (card) {  // 頁面一載入，預填的格子對上哪張卡就記起來，取消勾選才清得掉
+    var box = card.querySelector("[data-pick-box]"), select = card.querySelector("[data-col-select]");
+    if (!box.checked) return;
+    cellInputs(select.value).forEach(function (input) {
+      if (input.value.trim() === card.getAttribute("data-label") && !input.hasAttribute("data-from-card")) input.setAttribute("data-from-card", card.getAttribute("data-cred-id"));
+    });
+  });
   form.addEventListener("change", function (event) {
     var sec = event.target.closest("[data-sec-select]");
     if (sec) {  // 讓舊的「會列在這一段後面」預覽跟著新選的段落
@@ -123,9 +116,9 @@
       box.setAttribute("data-section", sec.value);
       box.dispatchEvent(new Event("change", { bubbles: true }));
     }
-    renderColumns();
+    var credCard = event.target.closest("[data-card='cred']");
+    if (credCard) syncCard(credCard);
   });
-  renderColumns();
 
   // ---------- 自傳：把系統裡的自傳放進最後點過的格子 ----------
   var lastArea = null;
@@ -276,6 +269,49 @@
     if (status) status.textContent = "小助手已把整理好的家庭生活放進格子，按「儲存草稿」才會存檔。";
     area.classList.add("rz-flash");
     setTimeout(function () { area.classList.remove("rz-flash"); }, 1800);
+  });
+
+
+  // ---------- 我上傳的原始檔：轉成圖片放進收納匣；證照卡可以一鍵放進證照圖片 ----------
+  var importUrl = form.getAttribute("data-import-url") || "";
+  function importDoc(id) {
+    var data = new FormData(); data.append("csrf_token", token());
+    say("轉成圖片中…");
+    return fetch(importUrl.replace(/\/0$/, "/" + id), { method: "POST", body: data, credentials: "same-origin" })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+      .then(function (res) {
+        if (!res.ok) { say(res.body.error || "轉換失敗，請改用截圖貼上。"); return null; }
+        say("已加到收納匣。");
+        return { id: res.body.id, url: res.body.url, width: res.body.width, height: res.body.height };
+      })
+      .catch(function () { say("網路不穩，請再試一次。"); return null; });
+  }
+  form.addEventListener("click", function (event) {
+    var docButton = event.target.closest("[data-doc-import]");
+    if (docButton) { importDoc(docButton.getAttribute("data-doc-import")).then(function (info) { if (info) addToTray(info); }); return; }
+    var credButton = event.target.closest("[data-cred-doc]");
+    if (!credButton) return;
+    var card = credButton.closest("[data-card='cred']");
+    importDoc(credButton.getAttribute("data-cred-doc")).then(function (info) {
+      if (!info) return;
+      addToTray(info);
+      var grid = form.querySelector("[data-grid=certimg]");
+      var slotFree = function () {
+        return Array.prototype.slice.call(grid.querySelectorAll("[data-image-slot]")).filter(function (slot) { return !slot.querySelector("[data-slot-input]").value; })[0];
+      };
+      var slot = slotFree();
+      if (!slot) { grid.querySelector("[data-grid-add='1']").click(); slot = slotFree(); }
+      if (!slot) return;
+      fillSlot(slot, info);
+      var nameInput = slot.closest("[data-zone=name]").querySelector("[data-name-input]");
+      if (nameInput && !nameInput.value.trim()) nameInput.value = card.getAttribute("data-label") || "";
+      say("已把「" + (card.getAttribute("data-label") || "證照") + "」的原檔放進證照圖片。");
+    });
+  });
+  form.querySelectorAll("[data-include]").forEach(function (box) {  // 「這一頁放進履歷」：取消勾選就收起來，下載時整頁拿掉
+    var wrap = box.closest(".rz-pagewrap");
+    var apply = function () { wrap.classList.toggle("is-excluded", !box.checked); };
+    box.addEventListener("change", apply); apply();
   });
 
   // ---------- 證照、競賽：格子不夠就新增（一格或一列兩格） ----------
