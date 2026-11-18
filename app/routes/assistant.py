@@ -26,6 +26,10 @@ def assistant_ask():
         history = []
     if not isinstance(history, list):
         history = []
+    from app.services.assistant_resume import family_fill
+    hit = family_fill(get_current_user(), request.form.get("message", ""), request.form.get("page", ""))
+    if hit is not None:  # 實習履歷頁：學生說家庭生活，整理後填進履歷
+        return jsonify(hit)
     result = ask(get_current_user(), request.form.get("message", ""), history=history,
                  page=request.form.get("page", ""))
     return jsonify(result)

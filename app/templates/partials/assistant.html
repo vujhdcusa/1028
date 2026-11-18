@@ -25,6 +25,7 @@
       <div class="assistant__msg assistant__msg--bot">
         <p>嗨 {{ user.display_name }}，想問什麼？點一個就好。</p>
         <div class="assistant__chips">
+          {% if user.role == "student" and request.endpoint == "student.internship_resume" %}<button type="button" class="assistant__chip" data-assistant-suggest>怎麼寫家庭生活？</button>{% endif %}
           {% for text in suggestions %}<button type="button" class="assistant__chip" data-assistant-suggest>{{ text }}</button>{% endfor %}
         </div>
       </div>

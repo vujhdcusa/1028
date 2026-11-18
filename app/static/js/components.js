@@ -418,6 +418,7 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
       const result = await response.json();
       waiting.remove();
       add("bot", result.answer, result);
+      if (result.fill) window.dispatchEvent(new CustomEvent("assistant-fill", { detail: result.fill }));  // 實習履歷頁：填進家庭生活
       history.push({ role: "user", text }, { role: "assistant", text: result.answer });
       try { sessionStorage.setItem(KEY, JSON.stringify(history.slice(-20))); } catch (e) { /* 存不了也沒關係 */ }
     } catch (error) {

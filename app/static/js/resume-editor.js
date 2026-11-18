@@ -264,6 +264,20 @@
     });
   }
 
+  // 資管科小助手（右下角對話）整理好家庭生活時，直接填進格子
+  window.addEventListener("assistant-fill", function (event) {
+    var fill = event.detail || {};
+    if (fill.target !== "family" || !fill.text) return;
+    var area = form.querySelector("#text-family");
+    if (!area) return;
+    area.value = area.value.trim() ? area.value.replace(/\s+$/, "") + "\n" + fill.text : fill.text;
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    var status = form.querySelector("[data-family-status]");
+    if (status) status.textContent = "小助手已把整理好的家庭生活放進格子，按「儲存草稿」才會存檔。";
+    area.classList.add("rz-flash");
+    setTimeout(function () { area.classList.remove("rz-flash"); }, 1800);
+  });
+
   // ---------- 證照、競賽：格子不夠就新增（一格或一列兩格） ----------
   form.querySelectorAll("[data-grid]").forEach(function (grid) {
     var kind = grid.getAttribute("data-grid");
