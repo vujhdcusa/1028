@@ -1977,14 +1977,59 @@ def autobiography_save(output_id):
         abort(403)
     count = len(output.content_json.get("paragraphs", []))
     texts = [request.form.get(f"paragraph_{i}", "") for i in range(count)]
+    from app.services import autobiography_images
+    # 圖片：表單完全沒送圖片欄位（舊頁面）就沿用上一版的圖，不當成全部移除
+    has_image_fields = any(f"paragraph_{i}_image" in request.form or f"paragraph_{i}_images_present" in request.form for i in range(count))
+    images = ([autobiography_images.clean_ids(user.id, request.form.getlist(f"paragraph_{i}_image")) for i in range(count)]
+              if has_image_fields else None)
     try:
-        saved = autobiography_service.save_edits(output, texts, user)
+        saved = autobiography_service.save_edits(output, texts, user, images=images)
     except autobiography_service.StaleVersion as exc:
         program, targets = _autobiography_program(user, output.content_json["program_id"])
         return _render_autobiography(user, program, targets, stale={"message": str(exc), "texts": texts,
                                                                     "paragraphs": output.content_json["paragraphs"]})
     audit_service.record(user, "autobiography.save", "learning_profile_output", saved.id, commit=True)
     return redirect(url_for("student.autobiography", program_id=output.content_json["program_id"], saved=1))
+
+
+@student_bp.post("/student/autobiography/images")
+@role_required("student")
+def autobiography_image_upload():
+    """自傳段落貼上或選取圖片：回傳編號與網址，頁面再把編號放進該段；真正存進版本要按「儲存」。"""
+    from app.services import autobiography_images
+    user = get_current_user()
+    upload = request.files.get("image")
+    if not upload:
+        return jsonify(error="沒有收到圖片。"), 400
+    try:
+        image_id = autobiography_images.save_image(user.id, upload.stream)
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    audit_service.record(user, "autobiography.image_add", "autobiography_image", None, {"image_id": image_id}, commit=True)
+    return jsonify(id=image_id, url=url_for("student.autobiography_image", student_id=user.id, image_id=image_id))
+
+
+@student_bp.get("/student/autobiography-images/<int:student_id>/<image_id>")
+@role_required("student", "teacher")
+def autobiography_image(student_id, image_id):
+    """本人與負責該班的導師才看得到（和導師看學生頁同一套班級權限）。"""
+    from app.services import autobiography_images
+    from app.services.teacher_scope import can_view_student
+    viewer = get_current_user()
+    if viewer.role == "student":
+        allowed = viewer.id == student_id
+    else:
+        owner = db.session.get(User, student_id)
+        allowed = bool(owner) and can_view_student(viewer, owner)
+    if not allowed:
+        abort(403)
+    path = autobiography_images.image_path(student_id, image_id)
+    if path is None:
+        abort(404)
+    response = send_file(path, mimetype="image/jpeg", max_age=0)
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @student_bp.post("/student/autobiography-comments/<int:comment_id>/<action>")

@@ -522,3 +522,9 @@ html.map-locked, html.map-sheet-open { overflow: hidden; }
   .student-search-dialog form { grid-template-columns: minmax(0, 1fr) auto; }
   .student-search-dialog input { grid-column: 1 / -1; }
 }
+
+/* 自傳段落附圖（2026-11-18） */
+.bio-images { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .5rem 0 1rem; }
+.bio-images__item { margin: 0; display: grid; gap: .3rem; justify-items: start; }
+.bio-images__item img { max-width: 9rem; max-height: 7rem; border-radius: 6px; border: 1px solid var(--line); object-fit: cover; }
+.bio-images__thumb { display: block; max-width: 14rem; max-height: 10rem; margin: .4rem 0; border-radius: 6px; border: 1px solid var(--line); }

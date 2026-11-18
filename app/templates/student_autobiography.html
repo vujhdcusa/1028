@@ -156,6 +156,14 @@
       <h2 class="h3">{{ paragraph.title }}</h2>
       <p class="review-label">主張</p>
       <textarea name="paragraph_{{ loop.index0 }}" rows="6" data-autosize data-char aria-label="{{ paragraph.title }}">{{ paragraph.text }}</textarea>
+      {# 貼上圖片（2026-11-18）：圖片不送 AI；按「儲存」才存進這一版 #}
+      <div class="bio-images" data-image-box data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-index="{{ loop.index0 }}">
+        <input type="hidden" name="paragraph_{{ loop.index0 }}_images_present" value="1">
+        {% for image_id in paragraph.images or [] %}<figure class="bio-images__item" data-image><img src="{{ url_for('student.autobiography_image', student_id=user.id, image_id=image_id) }}" alt="自傳附圖"><input type="hidden" name="paragraph_{{ loop.index0 }}_image" value="{{ image_id }}"><button type="button" class="button button--small button--quiet" data-image-remove>移除</button></figure>{% endfor %}
+        <label class="button button--small button--line">加入圖片<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-image-file></label>
+        <span class="small muted">也可以在上面的文字框直接貼上截圖（Ctrl+V）；圖片不會送給 AI。</span>
+        <span class="small" role="status" data-image-status></span>
+      </div>
       {% if paragraph.teacher_comment %}<blockquote class="teacher-comment"><b>導師意見：</b>{{ paragraph.teacher_comment }}</blockquote>{% endif %}
       {% if comment_threads[loop.index0] %}{{ cm.paragraph_block(comment_threads[loop.index0], "student", loop.index0) }}{% endif %}
       <div class="paragraph-review">
@@ -200,4 +208,4 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}{% if program %}<script src="{{ url_for('static', filename='js/bio-pieces.js') }}" defer></script><script src="{{ url_for('static', filename='js/autobiography-comments.js') }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if program %}<script src="{{ url_for('static', filename='js/bio-pieces.js') }}" defer></script><script src="{{ url_for('static', filename='js/autobiography-comments.js') }}" defer></script><script src="{{ url_for('static', filename='js/autobiography-images.js') }}" defer></script>{% endif %}{% endblock %}

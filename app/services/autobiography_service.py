@@ -453,7 +453,7 @@ def _backup_existing(student_id, content):
     autobiography_backup.mark_pending(content)
 
 
-def save_edits(output, texts, editor, comments=None):
+def save_edits(output, texts, editor, comments=None, images=None):
     """逐段修改後儲存成**新的一版**，回傳新版本；舊版不動。
 
     texts：每一段的新文字（順序和原本一樣）。
@@ -470,6 +470,12 @@ def save_edits(output, texts, editor, comments=None):
     paragraphs = [dict(p) for p in content["paragraphs"]]
     for paragraph, text in zip(paragraphs, texts):
         paragraph["text"] = text.strip()
+    if images is not None:  # 只有學生儲存時傳入；導師修改文字不動學生貼的圖
+        for paragraph, ids in zip(paragraphs, images):
+            if ids:
+                paragraph["images"] = list(ids)
+            else:
+                paragraph.pop("images", None)
     if comments is not None:
         for paragraph, comment in zip(paragraphs, comments):
             comment = comment.strip()[:500]

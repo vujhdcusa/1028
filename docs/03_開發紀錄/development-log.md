@@ -1,3 +1,11 @@
+## 2026-11-18 自傳段落可貼上圖片
+
+開發者：Claude。使用者說學生端剩下自傳、雲端、自傳貼圖片，先做自傳貼圖片。分支 `feat/chief-on-5205`。
+
+做法：每段文字框下面多「加入圖片」，也可在文字框直接 Ctrl+V 貼截圖；上傳後縮圖放進該段，按「儲存」才存進新的一版（段落 `images` 只記 32 碼編號）。不新增資料表，檔案存 `UPLOAD_FOLDER/autobiography-images/<學生編號>/`，一律用 Pillow 重壓成 JPEG（去 EXIF、擋 SVG 與偽裝檔，單檔 6 MB、每段 6 張）。只有本人與負責該班導師看得到（`/student/autobiography-images/<學生>/<編號>`，不快取）；圖片不送 AI。導師學生頁的自傳會顯示附圖；自傳 Word（備份與備審 ZIP 共用 `build_docx`）把圖放在該段文字下。移除圖片只是新版不引用，舊版與檔案保留；舊頁面沒送圖片欄位時沿用上一版的圖。
+新增檔案：`app/services/autobiography_images.py`、`app/static/js/autobiography-images.js`、`tests/test_autobiography_images.py`（8 項）。
+驗證：新測試 8 項；自傳、備審打包、備份、導師、學生流程相關 187 項通過；瀏覽器（埠 5192）以專五示範學生貼圖→儲存→重整，第 2 版保留圖片且載入成功。未做：Google 雲端自傳備份的圖片同步（Word 有，Google 文件備份沒有）、手機實機貼圖、完整測試重跑。
+
 ## 2026-11-18 把科主任指派、導師看自傳、管理員側邊欄放到 5205 版上
 
 開發者：Claude。分支 `feat/chief-on-5205`，工作目錄 `D:\democase\_worktrees\ai-wt-chief-on-5205`。基底是 GPT 5205 版（`ai-wt-presentation-integrate`，`aa1c116` 加上當時未提交的 56 個檔案）：先把那份未提交內容原樣存成一筆快照提交（`f21447d`，沒有動 GPT 的工作目錄），再把我的三筆提交挑上去。
