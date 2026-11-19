@@ -121,16 +121,11 @@ def transfer_students():
     from app.routes.main import get_current_user
     from app.services import chief_student_view, transfer_student_service as service
     user = get_current_user()
-    error = created = None
     if request.method == "POST":
-        try:
-            created = service.create(user, request.form)
-            db.session.commit()
-        except ValueError as exc:
-            db.session.rollback()
-            error = str(exc)
-    return render_template("staff_transfer_students.html", user=user, rows=service.rows(), error=error, created=created,
-                           classes=chief_student_view.class_names(), status_labels=STATUS_LABELS()), (400 if error else 200)
+        abort(403)
+    return render_template("staff_transfer_students.html", user=user, rows=service.rows(), error=None, created=None,
+                           classes=chief_student_view.class_names(), status_labels=STATUS_LABELS())
+
 
 
 def STATUS_LABELS():

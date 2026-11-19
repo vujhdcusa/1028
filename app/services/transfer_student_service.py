@@ -1,8 +1,6 @@
-"""轉學生：由科主任與科辦（科助、其他行政人員）建立帳號、指定班級與入學學年度，並確認抵免進度（2026-11-19 使用者決定）。
+"""轉學生帳號建置與既有抵免確認的共用服務。
 
-- 轉學抵免仍不介接校方系統、不代表學校正式審核結果；學生自己記錄進度，科辦與科主任確認。
-- 帳號預設只能用學校 Google 登入（隨機密碼不給任何人）；要密碼登入的就在表單填起始密碼。
-- 建立與確認都寫操作紀錄。
+轉科帳號由管理員流程呼叫建立；抵免進度維持獨立處理。
 """
 
 import re
@@ -17,8 +15,8 @@ USERNAME = re.compile(r"[A-Za-z0-9._-]{3,50}")
 SCHOOL_DOMAIN = "@stu.ukn.edu.tw"
 
 
-def create(actor, form):
-    """建立轉學生帳號；輸入錯誤丟 ValueError（訊息給科辦看）。呼叫端 commit。"""
+def create(actor, form, create_credit=True):
+    """建立轉學生帳號；輸入錯誤丟 ValueError。呼叫端 commit。"""
     student_no = (form.get("student_no") or "").strip()
     name = (form.get("display_name") or "").strip()
     class_name = (form.get("class_name") or "").strip()
@@ -58,8 +56,9 @@ def create(actor, form):
     db.session.add(user)
     db.session.flush()
     db.session.add(StudentProfile(user_id=user.id, student_no=student_no, class_name=class_name, admission_year=admission_year))
-    db.session.add(TransferCreditRecord(student_id=user.id, status="not_started", note="轉學生，由科辦建立帳號"))
-    db.session.add(AuditLog(user_id=actor.id, action="staff.transfer_student.create", target_type="user", target_id=user.id,
+    if create_credit:
+        db.session.add(TransferCreditRecord(student_id=user.id, status="not_started", note="轉學生帳號建立"))
+    db.session.add(AuditLog(user_id=actor.id, action="admin.transfer_student.create", target_type="user", target_id=user.id,
                             detail_json={"class_name": class_name, "admission_year": admission_year, "google_only": google_only}))
     return user
 

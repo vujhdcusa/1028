@@ -26,7 +26,7 @@
     <div class="record-card__actions">
       <a class="button button--small button--line" href="#teacher-records">資料狀態與五年資料</a>
       <a class="button button--small button--line" href="#teacher-graduation">畢業門檻</a>
-      <a class="button button--small button--line" href="#teacher-targets">目標校系與備審／自傳</a>
+      <a class="button button--small button--line" href="#teacher-targets">送審紀錄與自傳</a>
       <a class="button button--small button--line" href="#teacher-evidence">佐證照片</a>
       <a class="button button--small button--line" href="{{ url_for('teacher.internship_resume_view', student_id=student.id) }}">實習履歷</a>
       <a class="button button--small button--line" href="{{ url_for('attendance.advisor_records', student_id=student.id) }}">缺曠合計</a>
@@ -133,6 +133,12 @@
     </details>
     {% endif %}
     {% set snap = target.review.snapshot_json if target.review else none %}
+    <div class="snapshot-box mt-1" data-review-summary>
+      <p><b>送審紀錄</b> · {% if target.review %}{{ review_text[target.review.status][0] }} · {{ target.review.requested_at|taipei_time("%Y-%m-%d %H:%M") }}{% else %}尚未送審{% endif %}</p>
+      <p class="small">送審自傳：{% if snap and snap.autobiography %}第 {{ snap.autobiography.version }} 版{% else %}無{% endif %} · 目前自傳：{% if target.current_version %}第 {{ target.current_version }} 版{% else %}無{% endif %} · 段落留言：{{ target.open_comments }} 則待處理</p>
+      {% if target.autobiography %}<a href="{{ url_for('teacher.autobiography_edit', student_id=student.id, output_id=target.autobiography.id) }}">查看段落留言與學生回覆</a>{% endif %}
+      {% if target.review and target.review.status == 'confirmed' %}<p class="small">自傳：{% if target.review.autobiography_viewed is none %}未記錄是否查看{% elif target.review.autobiography_viewed %}已查看{% else %}未查看{% endif %}</p>{% endif %}
+    </div>
     {% if snap %}
     <div class="snapshot-box mt-1">
       <p class="small"><b>送審內容</b>：{{ target.review.requested_at|taipei_time("%Y-%m-%d %H:%M") }} 送出時的資料{% if snap.autobiography %}，自傳依據第 {{ snap.autobiography.version }} 版{% if target.current_version and target.current_version != snap.autobiography.version %}（目前第 {{ target.current_version }} 版）{% endif %}{% else %}，當時還沒有自傳{% endif %}。學生之後再改，這份內容不會變。</p>
@@ -153,6 +159,22 @@
       </details>
       {% endif %}
     </div>
+    {% endif %}
+    {% if target.history %}
+    <details class="source-doc mt-1" data-review-history><summary>歷次送審紀錄（{{ target.history|length }} 筆，僅供查看）</summary>
+      {% for item in target.history %}
+      {% set old = item.review %}{% set old_snap = old.snapshot_json or {} %}
+      <article class="snapshot-box mt-1">
+        <p><b>{{ old.requested_at|taipei_time("%Y-%m-%d %H:%M") }} 送審</b> · {{ review_text[old.status][0] }} · 舊紀錄不可確認</p>
+        <p class="small">送審自傳：{% if old_snap.autobiography %}第 {{ old_snap.autobiography.version }} 版{% else %}無{% endif %}{% if old.comment %} · 導師建議：{{ old.comment }}{% endif %}</p>
+        {% if old.status == 'confirmed' %}<p class="small">自傳：{% if old.autobiography_viewed is none %}未記錄是否查看{% elif old.autobiography_viewed %}已查看{% else %}未查看{% endif %}</p>{% endif %}
+        <details><summary>查看當時資料與自傳</summary>
+          <ul>{% for fact in old_snap.get('facts', []) %}<li>{{ fact.text }}</li>{% else %}<li>沒有已確認的資料。</li>{% endfor %}</ul>
+          {% if item.autobiography %}{% for paragraph in item.autobiography.content_json.paragraphs %}<h3 class="h3">{{ paragraph.title }}</h3><p class="version-text">{{ paragraph.text }}</p>{% endfor %}{% endif %}
+        </details>
+      </article>
+      {% endfor %}
+    </details>
     {% endif %}
     <div class="table-wrap">
       <table class="data-table">

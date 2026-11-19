@@ -125,5 +125,8 @@ def test_staff_and_admin_share_the_compact_header():
         page = client.get(f"/{role}/dashboard").get_data(as_text=True)
         head = page[page.index("<header"):page.index("</header>")]
         assert f'class="masthead masthead--app masthead--{role}"' in head
-        assert 'data-menu-toggle aria-expanded="false" aria-controls="app-mainnav"' in head
+        assert any(
+            "data-menu-toggle" in button and 'aria-expanded="false"' in button and 'aria-controls="app-mainnav"' in button
+            for button in re.findall(r"<button[^>]+>", head)
+        )
         assert 'id="account-menu-panel" hidden' in head and ">登出</button>" in head

@@ -17,8 +17,6 @@
 {% if user.role == "staff" and user.job_title in ("主任", "副主任") %}{% set role_label = "科主任" ~ ("（副主任）" if user.job_title == "副主任" else "") %}
 {% elif user.job_title %}{% set role_label = role_label ~ " · " ~ user.job_title %}{% endif %}
 <header class="masthead masthead--app masthead--{{ user.role }}">
-  {% if user.role == "admin" %}<button type="button" class="admin-sidebar-open" data-admin-sidebar-open aria-label="開啟管理選單" aria-controls="app-mainnav" aria-expanded="false"><span aria-hidden="true">☰</span></button>{% endif %}
-  {% if user.role == "admin" %}<div class="admin-sidebar-resize" data-admin-sidebar-resize role="separator" tabindex="0" aria-orientation="vertical" aria-label="調整管理側欄寬度" aria-valuemin="248" aria-valuemax="380" aria-valuenow="280" title="拖曳調整側欄寬度"></div>{% endif %}
   <div class="masthead__inner">
     <a class="brand" href="{{ url_for('main.index') }}">
       <span class="brand__mark" aria-hidden="true">IM</span>

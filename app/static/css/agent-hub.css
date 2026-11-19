@@ -68,6 +68,7 @@
 .hub-tabs a { display: inline-flex; align-items: center; gap: .45rem; margin-bottom: -2px; padding: .65rem 1.1rem; border-bottom: 3px solid transparent; color: var(--ink-soft); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .hub-tabs a:hover { color: var(--ink); border-bottom-color: var(--line); }
 .hub-tabs a[aria-current="page"] { color: var(--hub-navy); border-bottom-color: var(--hub-warm); }
+html[data-theme="dark"] .hub-tabs a[aria-current="page"] { color: var(--ink); }
 .hub-count { min-width: 1.6rem; padding: .05rem .45rem; border-radius: 999px; background: var(--paper-deep); color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-xs); text-align: center; }
 .hub-tabs a[aria-current="page"] .hub-count { background: var(--hub-navy); color: #fff; }
 

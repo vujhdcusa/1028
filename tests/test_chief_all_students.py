@@ -127,57 +127,22 @@ FORM = {"student_no": "T1130001", "display_name": "測試轉學生", "school_ema
         "class_name": "甲班", "admission_year": "114"}
 
 
-def test_any_staff_creates_transfer_student_with_class_and_year_and_logs(app):
-    app_, ids = app
-    for index, name in enumerate(("assist", "chief", "clerk")):
-        client = login(app_, name)
-        data = {**FORM, "student_no": f"T11300{index}", "school_email": f"t11300{index}@stu.ukn.edu.tw"}
-        assert client.post("/staff/transfer-students", data=data).status_code == 200
-    with app_.app_context():
-        assert User.query.filter(User.username.like("T11300%")).count() == 3
-        student = User.query.filter_by(username="T113000").one()
-        assert student.role == "student" and student.student_profile.class_name == "甲班" and student.student_profile.admission_year == 114
-        assert TransferCreditRecord.query.filter_by(student_id=student.id).one().status == "not_started"
-        assert AuditLog.query.filter_by(action="staff.transfer_student.create").count() == 3
-    assert login(app_, "t1").post("/staff/transfer-students", data=FORM).status_code == 403
-    assert login(app_, "s1").get("/staff/transfer-students").status_code == 403
-
-
-@pytest.mark.parametrize("change,message", [
-    ({"admission_year": "5"}, "入學學年度"), ({"class_name": ""}, "班級"),
-    ({"school_email": "x@gmail.com"}, "stu.ukn.edu.tw"), ({"school_email": ""}, "學校信箱"), ({"display_name": ""}, "姓名")])
-def test_transfer_student_validation(app, change, message):
-    app_, ids = app
-    response = login(app_, "assist").post("/staff/transfer-students", data={**FORM, **change})
-    assert response.status_code == 400 and message in response.get_data(as_text=True)
+def test_staff_cannot_create_transfer_student(app):
+    app_, _ = app
+    for name in ("assist", "chief", "clerk", "t1", "s1"):
+        assert login(app_, name).post("/staff/transfer-students", data=FORM).status_code == 403
     with app_.app_context():
         assert User.query.filter_by(username=FORM["student_no"]).count() == 0
 
 
-def test_staff_confirms_transfer_credit_and_teacher_can_only_view(app):
+def test_staff_confirms_existing_transfer_credit(app):
     app_, ids = app
+    with app_.app_context():
+        db.session.add(TransferCreditRecord(student_id=ids["s1"], status="not_started"))
+        db.session.commit()
     assist = login(app_, "assist")
-    assist.post("/staff/transfer-students", data=FORM)
+    assert assist.post(f"/staff/transfer-students/{ids['s1']}/confirm", data={"confirmed": "1"}).status_code == 302
     with app_.app_context():
-        student_id = User.query.filter_by(username=FORM["student_no"]).one().id
-    assert assist.post(f"/staff/transfer-students/{student_id}/confirm", data={"confirmed": "1"}).status_code == 302
-    with app_.app_context():
-        record = TransferCreditRecord.query.filter_by(student_id=student_id).one()
-        assert record.teacher_confirmed is True and record.teacher_id == ids["assist"]
-        assert AuditLog.query.filter_by(action="staff.transfer_credit.confirm").count() == 1
-    assert "assist" in assist.get("/staff/transfer-students").get_data(as_text=True)
-    assist.post(f"/staff/transfer-students/{student_id}/confirm", data={"confirmed": "0"})
-    with app_.app_context():
-        assert TransferCreditRecord.query.filter_by(student_id=student_id).one().teacher_confirmed is False
-    assert login(app_, "t1").post(f"/teacher/students/{student_id}/transfer-credit/confirm", data={"confirmed": "1"}).status_code == 403
-    assert login(app_, "s1").post(f"/staff/transfer-students/{student_id}/confirm", data={"confirmed": "1"}).status_code == 403
-
-
-def test_duplicate_student_number_is_rejected(app):
-    app_, ids = app
-    client = login(app_, "assist")
-    assert client.post("/staff/transfer-students", data=FORM).status_code == 200
-    again = client.post("/staff/transfer-students", data={**FORM, "school_email": "other@stu.ukn.edu.tw"})
-    assert again.status_code == 400 and "已經有帳號" in again.get_data(as_text=True)
-    with app_.app_context():
-        assert User.query.filter_by(username=FORM["student_no"]).count() == 1
+        record = TransferCreditRecord.query.filter_by(student_id=ids["s1"]).one()
+        assert record.teacher_confirmed and record.teacher_id == ids["assist"]
+    assert login(app_, "t1").post(f"/teacher/students/{ids['s1']}/transfer-credit/confirm", data={"confirmed": "1"}).status_code == 403
