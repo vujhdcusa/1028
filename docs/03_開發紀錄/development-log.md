@@ -1,3 +1,10 @@
+## 2026-11-19 報告隱患修正進行中
+
+開發者：Codex。目標：修正報告與簡報，保留原檔及圖表對照檔。
+已新增資料字典匯出腳本、Markdown 和 Word 字典、需求與刪除規則查證草稿，並更新任務清單。
+驗證：依本工作目錄模型匯出 70 張表、592 欄；python-docx 重新開啟字典成功。未核對版面，也不是實際資料庫的表數。
+下一步：完成需求與刪除規則逐類查證、報告及簡報新版、期中表和圖表編號驗證；待補資料不可推測。
+
 ## 2026-11-19 驗收 GPT 的 5205 跨角色整合（integration/5205-nov19）並修轉科與自傳
 
 開發者：Claude。分支 `test/release-gpt-1119`（`D:\democase\_worktrees\ai-wt-release-gpt`），起點 `release/demo-1203`，併入 GPT 的 `integration/5205-nov19`（`f86bc9a`，16 筆）、`feat/5205-autobiography-nov19`、`feat/5205-transfer-review-nov19`。
