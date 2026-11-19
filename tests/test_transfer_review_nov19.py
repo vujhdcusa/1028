@@ -11,7 +11,7 @@ def site(tmp_path):
         for name, role, title in [('admin','admin',None),('assist','staff','科助'),('chief','staff','主任'),('vice','staff','副主任'),('clerk','staff','其他')]:
             u = User(username=name, display_name=name, role=role, job_title=title); u.set_password('pw'); db.session.add(u)
         s = User(username='existing', display_name='測試學生', role='student'); s.set_password('pw'); db.session.add(s); db.session.flush()
-        db.session.add(StudentProfile(user_id=s.id,student_no='SYN001',class_name='原班',admission_year=113)); db.session.commit()
+        db.session.add(StudentProfile(user_id=s.id,student_no='113534991',class_name='原班',admission_year=113)); db.session.commit()
     return app
 
 def login(app, name):
@@ -29,7 +29,7 @@ def test_transfer_review_round_trip_and_permissions(site):
     assert assist.post('/staff/transfer-students',data={}).status_code == 403
     assert clerk.get('/staff/transfer-reviews').status_code == 403
     assert assist.get('/staff/students').status_code == 403
-    assert admin.post('/admin/transfer-reviews',data={'student_no':'SYN001','class_name':'新班','admission_year':'114'}).status_code == 302
+    assert admin.post('/admin/transfer-reviews',data={'student_no':'113534991','class_name':'新班','admission_year':'114'}).status_code == 302
     from app.models import TransferReviewCase, TransferReviewEvent
     with site.app_context():
         case=TransferReviewCase.query.one(); cid=case.id; assert case.student.username=='existing'; assert case.status=='assistant_pending'; assert case.student.student_profile.class_name=='原班'
@@ -48,13 +48,13 @@ def test_transfer_review_round_trip_and_permissions(site):
 def test_create_duplicate_and_chief_return_history(site):
     from app.models import TransferReviewCase, TransferReviewEvent, AuditLog, TransferCreditRecord
     admin, assist, chief = [login(site,n) for n in ('admin','assist','chief')]
-    form={'student_no':'NEWSYN1','display_name':'測試新生','class_name':'甲班','admission_year':'114','password':'Synthetic98765'}
-    assert admin.get('/admin/transfer-reviews?student_no=NEWSYN1').status_code==200
+    form={'student_no':'114534901','display_name':'測試新生','class_name':'甲班','admission_year':'114','password':'Synthetic98765'}
+    assert admin.get('/admin/transfer-reviews?student_no=114534901').status_code==200
     assert admin.post('/admin/transfer-reviews',data=form).status_code==302
-    assert admin.post('/admin/transfer-reviews',data={**form,'student_no':'newsyn1'}).status_code==400
+    assert admin.post('/admin/transfer-reviews',data={**form}).status_code==400
     with site.app_context():
-        u=User.query.filter_by(username='newsyn1').one(); cid=TransferReviewCase.query.one().id
-        assert u.check_password(form['password']); assert User.query.filter_by(username='newsyn1').count()==1
+        u=User.query.filter_by(username='114534901').one(); cid=TransferReviewCase.query.one().id
+        assert u.check_password(form['password']); assert User.query.filter_by(username='114534901').count()==1
         assert TransferCreditRecord.query.filter_by(student_id=u.id).count()==0
         assert form['password'] not in str([a.detail_json for a in AuditLog.query.all()])
     assert case_post(assist,cid,'confirm').status_code==302
@@ -73,7 +73,7 @@ def test_create_duplicate_and_chief_return_history(site):
 
 def test_permissions_and_required_reason(site):
     admin, assist, chief, vice, clerk=[login(site,n) for n in ('admin','assist','chief','vice','clerk')]
-    assert admin.post('/admin/transfer-reviews',data={'student_no':'SYN001','class_name':'甲','admission_year':'114'}).status_code==302
+    assert admin.post('/admin/transfer-reviews',data={'student_no':'113534991','class_name':'甲','admission_year':'114'}).status_code==302
     from app.models import TransferReviewCase
     with site.app_context(): cid=TransferReviewCase.query.one().id
     assert case_post(assist,cid,'return',{}).status_code==400
@@ -141,30 +141,30 @@ def test_simultaneous_new_account_is_unique(tmp_path):
     def submit(pair):
         c,number=pair; barrier.wait()
         return c.post('/admin/transfer-reviews',data={'student_no':number,'display_name':'測試','class_name':'甲','admission_year':'114','password':'Synthetic98765'}).status_code
-    with ThreadPoolExecutor(max_workers=2) as pool: result=list(pool.map(submit,zip(clients,('SYN777','syn777'))))
+    with ThreadPoolExecutor(max_workers=2) as pool: result=list(pool.map(submit,zip(clients,('114534777','114534777'))))
     assert sorted(result)==[302,400]
     with app.app_context():
-        assert User.query.filter_by(username='syn777').count()==1
-        assert StudentProfile.query.filter_by(student_no='syn777').count()==1
+        assert User.query.filter_by(username='114534777').count()==1
+        assert StudentProfile.query.filter_by(student_no='114534777').count()==1
         assert TransferReviewCase.query.count()==1
 def test_review_pages_render_minimal_data(site):
     admin, assist, chief = [login(site,n) for n in ('admin','assist','chief')]
-    assert admin.post('/admin/transfer-reviews',data={'student_no':'SYN001','class_name':'甲班','admission_year':'114'}).status_code == 302
+    assert admin.post('/admin/transfer-reviews',data={'student_no':'113534991','class_name':'甲班','admission_year':'114'}).status_code == 302
     page=admin.get('/admin/transfer-reviews').get_data(as_text=True)
-    assert '待科助核對' in page and 'SYN001' in page
+    assert '待科助核對' in page and '113534991' in page
     page=assist.get('/staff/transfer-reviews').get_data(as_text=True)
-    assert '待科助核對' in page and 'SYN001' in page
+    assert '待科助核對' in page and '113534991' in page
     waiting_for_assistant = chief.get('/staff/transfer-reviews').get_data(as_text=True)
-    assert 'SYN001' in waiting_for_assistant and '待科助核對' in waiting_for_assistant
+    assert '113534991' in waiting_for_assistant and '待科助核對' in waiting_for_assistant
     assert '/confirm"' not in waiting_for_assistant
     # 科助和主任都只能核對案件，不能直接向管理員入口新增轉學生名單。
     for clerk in (assist, chief):
         forbidden = clerk.post('/admin/transfer-reviews', data={
-            'student_no': 'NEWSYN999', 'display_name': '合成驗收',
+            'student_no': '114534999', 'display_name': '合成驗收',
             'class_name': '測試班', 'admission_year': '114', 'password': 'Synthetic9382',
         })
         assert forbidden.status_code == 403
-        assert clerk.post('/staff/transfer-students', data={'student_no': 'NEWSYN999'}).status_code == 403
+        assert clerk.post('/staff/transfer-students', data={'student_no': '114534999'}).status_code == 403
     from app.models import TransferReviewCase
     with site.app_context(): cid=TransferReviewCase.query.one().id
     assert case_post(assist,cid,'confirm').status_code==302
@@ -173,7 +173,7 @@ def test_review_pages_render_minimal_data(site):
 def test_stale_review_from_previous_round_cannot_confirm(site):
     from app.models import TransferReviewCase
     admin, assist = [login(site,n) for n in ('admin','assist')]
-    admin.post('/admin/transfer-reviews',data={'student_no':'SYN001','class_name':'甲','admission_year':'114'})
+    admin.post('/admin/transfer-reviews',data={'student_no':'113534991','class_name':'甲','admission_year':'114'})
     with site.app_context(): cid=TransferReviewCase.query.one().id
     assist.post(f'/staff/transfer-reviews/{cid}/return',data={'reason':'更正','version':'1'})
     admin.post(f'/admin/transfer-reviews/{cid}/resubmit',data={'class_name':'乙','admission_year':'115','version':'2'})
@@ -185,7 +185,7 @@ def test_transfer_notifications_and_wrong_account_withdrawal(site):
 
     admin, assistant, chief = [login(site, name) for name in ('admin', 'assist', 'chief')]
     assert admin.post('/admin/transfer-reviews', data={
-        'student_no': 'SYN001', 'class_name': '假資料測試班', 'admission_year': '114',
+        'student_no': '113534991', 'class_name': '假資料測試班', 'admission_year': '114',
     }).status_code == 302
     with site.app_context():
         case = TransferReviewCase.query.one()
@@ -193,7 +193,7 @@ def test_transfer_notifications_and_wrong_account_withdrawal(site):
         notes = Notification.query.filter(Notification.notify_key.like('transfer_review:%')).all()
         assert {n.recipient.username for n in notes} == {'assist', 'chief', 'vice'}
         assert all(n.link == f'/staff/transfer-reviews#case-{case_id}' for n in notes)
-        assert all('SYN001' not in n.message and '假資料測試班' not in n.message for n in notes)
+        assert all('113534991' not in n.message and '假資料測試班' not in n.message for n in notes)
     url = f'/admin/transfer-reviews/{case_id}/withdraw'
     data = {'reason': '合成驗收：學號對錯人', 'version': str(version)}
     assert chief.post(url, data=data).status_code == 403
@@ -205,3 +205,17 @@ def test_transfer_notifications_and_wrong_account_withdrawal(site):
         assert case.status == 'withdrawn' and case.open_key is None
         assert case.student.student_profile.class_name == '原班'
         assert [(event.action, event.reason) for event in case.events][-1] == ('withdraw', data['reason'])
+
+
+@pytest.mark.parametrize('number', ['T1199001', '11353490', '1135349012', 'abc534901'])
+def test_student_number_must_be_nine_digits(site, number):
+    """學校學號一律 9 碼數字；其他格式查詢與建帳都拒絕，也不會偷偷改成小寫建立。"""
+    admin = login(site, 'admin')
+    page = admin.get(f'/admin/transfer-reviews?student_no={number}')
+    assert page.status_code == 400 and '9 碼數字' in page.get_data(as_text=True)
+    created = admin.post('/admin/transfer-reviews', data={'student_no': number, 'display_name': '測試', 'class_name': '甲',
+                                                         'admission_year': '114', 'password': 'Synthetic98765'})
+    assert created.status_code == 400
+    with site.app_context():
+        assert User.query.filter_by(username=number).count() == 0
+        assert User.query.filter_by(username=number.lower()).count() == 0

@@ -1924,6 +1924,13 @@ body[data-page="student-welcome"] .assistant { display: none; }
   margin: 0 0 .45rem;
   overflow-wrap: anywhere;
 }
+[data-page="student-autobiography"] .writing-overview__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem 1.25rem;
+}
+[data-page="student-autobiography"] .writing-overview .alert { padding: .35rem .6rem; }
 [data-page="student-autobiography"] .ai-boundary summary {
   cursor: pointer;
   font-weight: 700;

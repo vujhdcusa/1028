@@ -30,3 +30,4 @@ class TransferReviewEvent(db.Model):
     admission_year = db.Column(db.Integer, nullable=False)
     created_at = db.Column(db.DateTime, default=now, nullable=False)
     case = db.relationship('TransferReviewCase', backref=db.backref('events', order_by='TransferReviewEvent.id'))
+    actor = db.relationship('User', foreign_keys=[actor_id])

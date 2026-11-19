@@ -10,7 +10,10 @@
   }
   var initial = snapshot(), submitting = false;
   function update() {
-    status.textContent = snapshot() === initial ? "未儲存狀態：目前沒有未儲存的修改。" : "有未儲存的修改，離開前請先儲存。";
+    var clean = snapshot() === initial;
+    status.textContent = clean ? "目前沒有未儲存的修改。" : "有未儲存的修改，離開前請先儲存。";
+    status.classList.toggle("muted", clean);
+    status.classList.toggle("alert", !clean);
   }
   form.addEventListener("input", update);
   form.addEventListener("change", update);

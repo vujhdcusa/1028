@@ -12,6 +12,8 @@ from app.models import AuditLog, StudentProfile, TransferCreditRecord, User
 from app.services import password_policy
 
 USERNAME = re.compile(r"[A-Za-z0-9._-]{3,50}")
+# 學校學號規則：9 碼數字（前三碼入學年度、第四碼 5 五專部、第五至六碼 34 資管科、第七碼班級、第八至九碼座號）
+STUDENT_NO = re.compile(r"\d{9}")
 SCHOOL_DOMAIN = "@stu.ukn.edu.tw"
 
 
@@ -25,8 +27,8 @@ def create(actor, form, create_credit=True):
         admission_year = int(form.get("admission_year") or 0)
     except ValueError:
         admission_year = 0
-    if not USERNAME.fullmatch(student_no):
-        raise ValueError("學號請用 3～50 個英文字母、數字或 . _ -。")
+    if not STUDENT_NO.fullmatch(student_no):
+        raise ValueError("學號請填 9 碼數字（例如 113534105）。")
     if User.query.filter(db.func.lower(User.username) == student_no.lower()).first() or \
             StudentProfile.query.filter_by(student_no=student_no).first():
         raise ValueError("這個學號已經有帳號了。")

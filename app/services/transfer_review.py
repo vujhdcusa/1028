@@ -34,8 +34,8 @@ def notify_staff(case, titles, message):
 
 def find_student(number):
     number=(number or '').strip()
-    if not transfer_student_service.USERNAME.fullmatch(number) or len(number)>20:
-        raise ValueError('請填 3 至 20 字的有效學號。')
+    if not transfer_student_service.STUDENT_NO.fullmatch(number):
+        raise ValueError('學號請填 9 碼數字（例如 113534105）。')
     profiles=StudentProfile.query.filter(func.lower(StudentProfile.student_no)==number.lower()).all()
     accounts=User.query.filter(func.lower(User.username)==number.lower()).all()
     if len(profiles)>1 or len(accounts)>1:
@@ -57,7 +57,7 @@ def submit(actor, form):
         if not form.get('password'):
             raise ValueError('新帳號請設定起始密碼。')
         new_form = form.to_dict() if hasattr(form, 'to_dict') else dict(form)
-        new_form['student_no'] = number.lower()
+        new_form['student_no'] = number
         user=transfer_student_service.create(actor, new_form, create_credit=False)
     if TransferReviewCase.query.filter_by(open_key=user.id).first():
         raise Conflict('此學生已有未結案案件。')
