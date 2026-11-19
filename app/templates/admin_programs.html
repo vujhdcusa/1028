@@ -11,7 +11,7 @@
   <header class="work-heading">
     <div><h1>校系資料</h1>
       <p>學生只看得到「正式」的校系。候選資料（之後由 Agent 擷取）要先在這裡核對加權與對應的資料類別，再改為正式。</p></div>
-    <form method="post" action="{{ url_for('admin.programs_import_seed') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">匯入種子資料</button></form>
+    <form method="post" action="{{ url_for('admin.programs_import_seed') }}" data-tour="需要初始校系資料時可匯入種子。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">匯入種子資料</button></form>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
   {% if programs %}
@@ -36,7 +36,7 @@
       </div>
     </div>
     {# 2026-11-20：96 個校系的編輯表單一次全部展開，手機上整頁超過 14 萬像素；改成點開才編輯。網址帶 ?open=校系編號 或有待處理的會預設展開 #}
-    <details class="program-body"{% if request.args.get("open")|int == program.id %} open{% endif %}>
+    <details class="program-body"{% if loop.first %} data-tour="展開校系核對加權、資格與要點。" data-tour-order="2"{% endif %}{% if request.args.get("open")|int == program.id %} open{% endif %}>
       <summary class="small">展開編輯：加權項目、資格規則與要點（{{ program.items|length }} 個項目）</summary>
     {% if program.data_origin == "agent" and program.status == "candidate" %}
     {% set diff = compare(program) %}

@@ -5,10 +5,10 @@
 {% block navigation %}{{ masthead(user, "轉學生") }}{% endblock %}
 {% block content %}
 <section class="work-shell" data-work-role="staff">
-  <header class="work-heading"><div><h1>轉學生</h1><p>轉學生抵免進度由科辦與主任確認。轉學抵免不代表學校正式審核結果。</p></div></header>
+  <header class="work-heading" data-tour="先了解抵免進度不等於正式審核結果。" data-tour-order="1"><div><h1>轉學生</h1><p>轉學生抵免進度由科辦與主任確認。轉學抵免不代表學校正式審核結果。</p></div></header>
   {% if user.job_title in ("科助", "主任", "副主任") %}<p><a href="{{ url_for('staff.transfer_reviews') }}">轉科待核案件</a></p>{% endif %}
   <section class="work-panel">
-    <div class="table-wrap"><table class="data-table">
+    <div class="table-wrap" data-tour="核對學生抵免進度後，確認或取消確認。" data-tour-order="2"><table class="data-table">
       <thead><tr><th>學號</th><th>姓名</th><th>班級</th><th>抵免進度</th><th>確認</th></tr></thead>
       <tbody>
         {% for row in rows %}

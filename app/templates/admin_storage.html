@@ -40,7 +40,7 @@
     {% endif %}
   </section>
 
-  <section class="work-panel" data-storage-checks>
+  <section class="work-panel" data-storage-checks data-tour="先檢查存放設定與連線條件。" data-tour-order="1">
     <div class="work-panel__head"><div><h2>.env 設定檢查</h2></div></div>
     <p class="muted small">只檢查格式，不顯示金鑰內容。改了 <code>.env</code> 要重開網站才會生效。</p>
     <ul class="storage-checks">
@@ -71,7 +71,7 @@
   </section>
   {% endif %}
 
-  <section class="work-panel" id="connection-test" data-storage-test>
+  <section class="work-panel" id="connection-test" data-storage-test data-tour="完成連線後測試是否能存取。" data-tour-order="2">
     <div class="work-panel__head"><div><h2>測試連線</h2></div></div>
     <p class="muted small">依序檢查 .env 設定、Google 授權、連上的帳號與空間、系統資料夾。只讀，不上傳也不刪任何檔案。</p>
     <form class="admin-inline-form" method="post" action="{{ url_for('storage.test_connection') }}">

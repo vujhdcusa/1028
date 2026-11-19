@@ -13,7 +13,7 @@
   </header>
   <section class="work-panel">
     <div class="work-panel__head"><div><h2>新增規則</h2></div></div>
-    <form class="admin-inline-form" method="post" action="{{ url_for('admin.course_rules') }}">
+    <form class="admin-inline-form" method="post" action="{{ url_for('admin.course_rules') }}" data-tour="填入學年度與課程資訊後新增規則。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>入學學年度<input type="number" name="school_year" min="1" max="999" placeholder="例如 111" required></label>
       <label>課程名稱<input name="course_name" required></label>
@@ -25,7 +25,7 @@
     </form>
   </section>
   <section class="work-panel">
-    <div class="table-wrap">
+    <div class="table-wrap" data-tour="核對現有規則，必要時啟用或停用。" data-tour-order="2">
       <table class="data-table">
         <thead><tr><th>學年度</th><th>課程</th><th>分類</th><th>必選修</th><th>狀態</th><th>操作</th></tr></thead>
         <tbody>

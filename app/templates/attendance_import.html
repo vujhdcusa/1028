@@ -169,7 +169,7 @@
   <section class="attendance-register" id="saved-attendance" aria-labelledby="saved-attendance-title" data-tour="在這裡查看已確認儲存的學期合計。" data-tour-order="3">
     <header class="attendance-register__head attendance-register__head--sub">
       {% if student %}
-      <div><h1 id="saved-attendance-title">缺曠記錄查詢</h1><p>{{ student.display_name }} · 已儲存的學期合計</p></div>
+      <div data-tour="確認目前查看的學生與已儲存合計。" data-tour-order="1"><h1 id="saved-attendance-title">缺曠記錄查詢</h1><p>{{ student.display_name }} · 已儲存的學期合計</p></div>
       <a href="{{ url_for('teacher.student_detail', student_id=student.id) }}">← 學生資料</a>
       {% else %}
       <h2 id="saved-attendance-title">已儲存的學期合計</h2>
@@ -178,7 +178,7 @@
     <div class="attendance-register__body">
     {% if term_choices or range_error %}
     {% set query_url = url_for('attendance.advisor_records', student_id=student.id, _anchor='saved-attendance') if student else url_for('attendance.records', _anchor='saved-attendance') %}
-    <form class="attendance-term attendance-range" method="get" action="{{ query_url }}">
+    <form class="attendance-term attendance-range" method="get" action="{{ query_url }}"{% if student %} data-tour="選擇學年期範圍，按查詢篩選合計。" data-tour-order="2"{% endif %}>
       {% for name, label, selected in [('from_term', '起始學年期', from_term), ('to_term', '結束學年期', to_term)] %}
       <label>{{ label }}
         <select name="{{ name }}">

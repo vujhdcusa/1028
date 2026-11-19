@@ -11,7 +11,7 @@
 {{ page_band("匯入獎懲記錄", [("活動與經歷", url_for('student.portfolio_list'))]) }}
 <div class="page narrow page--banded">
   <p><a class="button button--line" href="{{ url_for('award.discipline_records') }}">查看已保存的懲處紀錄</a></p>
-  <section class="sheet mb-1" aria-labelledby="paste-title">
+  <section class="sheet mb-1" aria-labelledby="paste-title" data-tour="貼上學校獎懲表格，再整理核對。" data-tour-order="1">
     <div class="sheet__head"><h2 id="paste-title">貼上學校獎懲表格 <span class="tag tag--ok">推薦</span></h2></div>
     <p>到學校系統的「查歷年獎懲」，學年期選最早到最晚，用滑鼠選取整個表格（包含表頭「學號、姓名、獎懲日期…」），複製後貼到下面。<b>由系統伺服器解析並保存，不會送給 AI</b>，筆數多也沒關係（最多 1000 筆）。</p>
     {% if paste_error %}<p class="alert mb-1" role="alert">{{ paste_error }}</p>{% endif %}
@@ -25,7 +25,7 @@
     </form>
   </section>
 
-  <section class="sheet mb-1" aria-labelledby="upload-title">
+  <section class="sheet mb-1" aria-labelledby="upload-title" data-tour="也可選擇 PDF 或截圖上傳辨識。" data-tour-order="2">
     <div class="sheet__head"><h2 id="upload-title">或上傳 PDF、截圖</h2></div>
     <p class="notice small">上傳的檔案會送給 Google Gemini 讀取，檔案裡有你的學號與姓名；能用上面的貼上就先用貼上。</p>
     <ol class="muted small">
@@ -45,7 +45,7 @@
   </section>
 
   {% if documents %}
-  <section class="sheet">
+  <section class="sheet" data-tour="點已上傳的記錄，繼續核對內容。" data-tour-order="3">
     <h2>上傳過的獎懲記錄</h2>
     <ul class="plain-list">
       {% for document in documents %}

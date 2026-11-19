@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 from werkzeug.serving import make_server
 from app import create_app
 from app.extensions import db
-from app.models import AuditLog, StudentProfile, User
+from app.models import AdmissionProgram, AdmissionRequirementItem, AuditLog, ClassAdvisor, StudentProfile, User
 
 
 def main():
@@ -32,9 +32,18 @@ def main():
         user.set_password("demo1234")
         db.session.add(user)
         db.session.flush()
-        db.session.add(StudentProfile(user_id=user.id, student_no="test-student", admission_year=113))
+        db.session.add(StudentProfile(user_id=user.id, student_no="T0001", class_name="測試班", admission_year=111))
         db.session.add(AuditLog(user_id=user.id, action="student.welcome_done"))
+        teacher = User(username="demo-teacher", display_name="測試導師", role="teacher")
+        teacher.set_password("demo1234")
+        db.session.add(teacher)
+        db.session.flush()
+        db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name="測試班", school_year=115))
+        program = AdmissionProgram(program_code="TEST01", admission_year=116, school_name="測試學校", department_name="測試科系", status="published")
+        program.items.append(AdmissionRequirementItem(source_item_name="證照", weight_percent=100, mapped_categories="credential", mapping_status="confirmed"))
+        db.session.add(program)
         db.session.commit()
+        program_id = program.id
     server = make_server("127.0.0.1", 5195, app)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -43,7 +52,7 @@ def main():
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="msedge", headless=True)
             page = browser.new_page(viewport={"width": 720, "height": 600}, device_scale_factor=1)
-            page.add_init_script("""document.addEventListener('DOMContentLoaded', () => {
+            page.add_init_script("""localStorage.setItem('tour-declined', '1'); document.addEventListener('DOMContentLoaded', () => {
               const label = document.createElement('div');
               label.textContent = '僅為測試資料';
               label.style.cssText = 'position:fixed;bottom:0;left:0;z-index:99999;background:#fff;color:#111;padding:3px 8px;font-size:14px';
@@ -74,11 +83,96 @@ def main():
             page.get_by_role("button", name="確認並儲存").last.click()
             page.wait_for_load_state("networkidle")
             capture()
+            transcript_frames = frames
+            frames = []
+            page.goto("http://127.0.0.1:5195/student/attendance-records")
+            capture()
+            page.locator('#attendance-paste').fill("學年度\t學期\t曠課\t事假\t病假\n114\t1\t2\t0\t3")
+            capture()
+            page.get_by_role("button", name="預覽貼上的表格").click()
+            capture()
+            page.get_by_role("button", name="確認並儲存合計").scroll_into_view_if_needed()
+            capture()
+            page.get_by_role("button", name="確認並儲存合計").click()
+            page.wait_for_load_state("networkidle")
+            page.locator('#saved-attendance').scroll_into_view_if_needed()
+            capture()
+            attendance_frames = frames
+            frames = []
+            page.goto("http://127.0.0.1:5195/student/targets")
+            page.locator(f'#target-program-{program_id} summary').scroll_into_view_if_needed()
+            capture()
+            page.locator(f'#target-program-{program_id} summary').click()
+            capture()
+            page.get_by_role("button", name="設為目標校系").click()
+            page.wait_for_load_state("networkidle")
+            page.wait_for_url(f"**/student/targets/{program_id}")
+            capture()
+            page.locator('.vessel').first.click()
+            page.locator('#detail-1').scroll_into_view_if_needed()
+            capture()
+            target_frames = frames
+            frames = []
+            page.goto(f"http://127.0.0.1:5195/student/autobiography?program_id={program_id}")
+            page.locator('form[data-steps] textarea:visible').first.fill("我喜歡用程式解決問題。（測試）")
+            page.locator('form[data-steps] textarea:visible').first.scroll_into_view_if_needed()
+            capture()
+            page.get_by_role('button', name='自己寫草稿（不使用 AI）').click()
+            page.wait_for_load_state("networkidle")
+            page.locator('textarea[name="paragraph_0"]').fill("我喜歡用程式解決問題，並持續練習。（測試）")
+            capture()
+            page.locator('form[data-draft-form]').get_by_role('button', name='儲存', exact=True).first.click()
+            page.wait_for_load_state("networkidle")
+            capture()
+            page.goto(f"http://127.0.0.1:5195/student/targets/{program_id}#review")
+            page.get_by_role('button', name='請導師確認內容').scroll_into_view_if_needed()
+            capture()
+            page.get_by_role('button', name='請導師確認內容').click()
+            page.wait_for_load_state("networkidle")
+            page.locator('#review').scroll_into_view_if_needed()
+            capture()
+            autobiography_frames = frames
+            frames = []
+            page.goto("http://127.0.0.1:5195/student/internship-resume")
+            page.locator('input[name="period"]').fill("115年2月至6月（測試）")
+            page.locator('input[name="period"]').evaluate("el => el.scrollIntoView({block: 'center'})")
+            capture()
+            page.locator('button[name="action"][value="save"]').first.scroll_into_view_if_needed()
+            capture()
+            page.locator('button[name="action"][value="save"]').first.click()
+            page.wait_for_load_state("networkidle")
+            capture()
+            page.locator('button[name="action"][value="download"]').first.scroll_into_view_if_needed()
+            capture()
+            with page.expect_download() as download_info:
+                page.locator('button[name="action"][value="download"]').first.click()
+            download_info.value.save_as(run_dir / "test-resume.docx")
+            capture()
             browser.close()
         target = ROOT / "app" / "static" / "img" / "howto" / "student-upload-transcript-labelled.gif"
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.exists():
             target = run_dir / target.name  # 重跑保留先前成品，不覆寫既有檔案。
+        transcript_frames[0].save(target, save_all=True, append_images=transcript_frames[1:], duration=1500, loop=0, optimize=True)
+        print(f"已錄製 {target}，{target.stat().st_size} 位元組")
+        target = ROOT / "app" / "static" / "img" / "howto" / "student-import-attendance.gif"
+        if target.exists():
+            target = run_dir / target.name
+        attendance_frames[0].save(target, save_all=True, append_images=attendance_frames[1:], duration=1500, loop=0, optimize=True)
+        print(f"已錄製 {target}，{target.stat().st_size} 位元組")
+        target = ROOT / "app" / "static" / "img" / "howto" / "student-target-gap-detail.gif"
+        if target.exists():
+            target = run_dir / target.name
+        target_frames[0].save(target, save_all=True, append_images=target_frames[1:], duration=1500, loop=0, optimize=True)
+        print(f"已錄製 {target}，{target.stat().st_size} 位元組")
+        target = ROOT / "app" / "static" / "img" / "howto" / "student-autobiography-review.gif"
+        if target.exists():
+            target = run_dir / target.name
+        autobiography_frames[0].save(target, save_all=True, append_images=autobiography_frames[1:], duration=1500, loop=0, optimize=True)
+        print(f"已錄製 {target}，{target.stat().st_size} 位元組")
+        target = ROOT / "app" / "static" / "img" / "howto" / "student-internship-resume-edit.gif"
+        if target.exists():
+            target = run_dir / target.name
         frames[0].save(target, save_all=True, append_images=frames[1:], duration=1500, loop=0, optimize=True)
         print(f"已錄製 {target}，{target.stat().st_size} 位元組")
     finally:
@@ -88,6 +182,13 @@ def main():
 
 if __name__ == "__main__":
     main()
+    if '--all' in sys.argv:
+        import record_teacher_review_gif
+        import record_staff_batch_gif
+        import record_admin_account_gif
+        import record_transfer_gifs
+        for recorder in (record_teacher_review_gif, record_staff_batch_gif, record_admin_account_gif, record_transfer_gifs):
+            recorder.main()
 
 
 
