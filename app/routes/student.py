@@ -1990,6 +1990,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         program=program,
         targets=targets,
         draft=draft,
+        review=latest_review(user, program) if program else None,
         asking=asking,
         questions=autobiography_service.guided_questions(program),
         valued_label=autobiography_service.VALUED_LABEL,
@@ -2057,6 +2058,38 @@ def autobiography_generate():
     return redirect(url_for("student.autobiography", program_id=program.id,
                             used_own_key=1 if used_own_key else None,
                             google="auto_created" if auto_created else None))
+
+
+@student_bp.post("/student/autobiography/manual")
+@role_required("student")
+def autobiography_manual():
+    user = get_current_user()
+    program, targets = _autobiography_program(user, request.form.get("program_id", type=int))
+    if not program:
+        return redirect(url_for("student.target_list"))
+    reason = student_rules.autobiography_block_reason(user)
+    if reason:
+        return _blocked(user, reason)
+    questions = autobiography_service.guided_questions(program)
+    answers = {q["key"]: request.form.get(q["key"], "").strip()[:1000] for q in questions}
+    facts = autobiography_service.build_facts(user, program)
+    previous = autobiography_service.latest_draft(user, program)
+    paragraphs = [{"title": q["text"][:30], "text": answers[q["key"]], "sources": []} for q in questions]
+    content = {"program_id": program.id, "answers": answers,
+               "kept_paragraphs": autobiography_service._kept_paragraphs(previous),
+               "paragraphs": paragraphs, "facts": facts["items"], "provider": "manual", "edited": True,
+               "version": autobiography_service._next_version(user.id, program.id),
+               "editor_id": user.id, "editor_role": "student", "based_on": previous.id if previous else None}
+    autobiography_backup.mark_pending(content)
+    output = LearningProfileOutput(student_id=user.id, output_type=autobiography_service.OUTPUT_TYPE,
+        content_json=content, source_snapshot_json={"program_id": program.id, "fact_count": len(facts["items"]),
+        "evidence_package": {"version": 1, "program_id": program.id, "items": facts["items"]},
+        "generated_at": datetime.now(timezone.utc).isoformat()})
+    db.session.add(output)
+    db.session.commit()
+    autobiography_backup.schedule_after_save(current_app._get_current_object(), output)
+    audit_service.record(user, "autobiography.manual", "learning_profile_output", output.id, commit=True)
+    return redirect(url_for("student.autobiography", program_id=program.id, saved=1))
 
 
 @student_bp.post("/student/autobiography/<int:output_id>/save")
