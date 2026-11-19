@@ -127,6 +127,18 @@ def test_resume_page_lists_my_records_with_school_sections(app):
     assert "缺曠記錄" in page  # 說明哪些要自己補
 
 
+def test_editor_pages_follow_the_school_pdf_layout(app):
+    page = _login(app).get("/student/internship-resume").get_data(as_text=True)
+    assert 'class="rz-langgrid"' in page  # 語文能力排成 2×2
+    assert "rz-sub" not in page and "請參酌使用" not in page  # 自傳頁沒有多出來的說明行
+    # 缺曠頁：上面是項目／時數表（時數留白，不給學生打字），下面是截圖框
+    start = page.index('class="rz-page rz-absence"')
+    absence = page[start:]
+    assert "rz-abs-table" in absence and "貼上缺曠記錄查詢截圖" in absence
+    table = absence[absence.index("rz-abs-table"):absence.index("</table>", absence.index("rz-abs-table"))]
+    assert table.count("<tr>") == 9 and "<input" not in table  # 標題列 + 8 個項目
+
+
 def test_credentials_are_sorted_into_the_school_columns(app):
     with app.app_context():
         options = resume.build_options(_user(), build_journey(_user()))
