@@ -23,14 +23,14 @@
       <div class="record-card__actions"><a class="button button--small" href="#record-form">回到必填欄位</a></div>
     </div>
     {% endif %}
-    <form id="record-form" method="post" class="form-stack" action="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) if portfolio else url_for('student.portfolio_list') }}">
+  <form id="record-form" method="post" class="form-stack" action="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) if portfolio else url_for('student.portfolio_list') }}" data-tour="填寫這筆活動的類型、時間與內容。" data-tour-order="1">
       {% if not portfolio %}{% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}{% endif %}
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {{ record_fields(categories, category_labels, values) }}
       <p class="small muted">確認過的經歷才會被 AI 寫進自傳；之後再修改，要重新確認。</p>
       <div class="record-card__actions">
-        <button class="button" type="submit" name="confirm" value="1">確認並儲存</button>
-        <button class="button button--line" type="submit">先存成草稿</button>
+      <button class="button" type="submit" name="confirm" value="1" data-tour="資料核對無誤後，確認並儲存。" data-tour-order="2">確認並儲存</button>
+      <button class="button button--line" type="submit" data-tour="還沒寫完時，先存成草稿。" data-tour-order="3">先存成草稿</button>
         <a class="button button--line" href="{{ url_for('student.portfolio_list') }}">取消</a>
       </div>
     </form>

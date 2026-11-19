@@ -84,3 +84,9 @@ def test_project_rules_page_says_it_is_not_connected_yet():
     page = client_for(app, "adm").get("/admin/project-types").get_data(as_text=True)
     assert "data-planned-notice" in page
     assert "規劃中" in page
+
+
+def test_accounts_page_has_specific_tour_for_main_operations():
+    page = client_for(make_app(), "adm").get("/admin/accounts").get_data(as_text=True)
+    for sentence in ("學生缺少入學學年度時，貼上清單匯入。", "新增教職員時，填資料並建立帳號。", "在帳號清單修改班級、信箱或登入狀態。"):
+        assert f'data-tour="{sentence}"' in page

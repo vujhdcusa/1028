@@ -31,14 +31,14 @@
     {% for paragraph in output.content_json.paragraphs %}
     <section class="draft__paragraph" id="paragraph-{{ loop.index0 }}">
       <h2 class="h3">{{ paragraph.title }}</h2>
-      <textarea name="paragraph_{{ loop.index0 }}" rows="6" data-autosize aria-label="{{ paragraph.title }}">{{ paragraph.text }}</textarea>
+      <textarea {% if loop.first %}data-tour="修改段落內容，協助學生改善自傳。" data-tour-order="1"{% endif %} name="paragraph_{{ loop.index0 }}" rows="6" data-autosize aria-label="{{ paragraph.title }}">{{ paragraph.text }}</textarea>
       {% if paragraph.teacher_comment %}<blockquote class="teacher-comment"><b>先前留下的意見：</b>{{ paragraph.teacher_comment }}</blockquote>{% endif %}
-      {{ cm.paragraph_block(threads[loop.index0], "teacher", loop.index0) }}
+      <div {% if loop.first %}data-tour="新增段落留言，學生會收到通知。" data-tour-order="2"{% endif %}>{{ cm.paragraph_block(threads[loop.index0], "teacher", loop.index0) }}</div>
     </section>
     {% endfor %}
     {{ cm.orphan_block(orphan_threads, "teacher") }}
     <div class="record-card__actions">
-      <button class="button" type="submit">儲存成新的一版</button>
+      <button class="button" type="submit" data-tour="儲存成新版本，保留原本內容。" data-tour-order="3">儲存成新的一版</button>
       <a class="button button--line" href="{{ url_for('teacher.student_detail', student_id=student.id) }}">取消</a>
     </div>
   </form>

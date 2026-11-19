@@ -10,8 +10,8 @@
 <div class="page narrow">
   <section class="sheet">
     <h1 class="sheet__head">{{ title }}</h1>
-    <p class="mb-1">{{ message }}</p>
-    <div class="record-card__actions">
+    <p class="mb-1" data-tour="先查看發生的問題與說明。" data-tour-order="1">{{ message }}</p>
+    <div class="record-card__actions" data-tour="依情況登入、回上一頁或回首頁。" data-tour-order="2">
       {% if code == 401 %}
       {% set login_endpoint = 'main.admin_login' if admin_logged_out else 'main.login' %}
       {% if admin_logged_out %}<p class="small">管理員閒置 15 分鐘或不在允許的網路，已自動登出。</p>{% endif %}

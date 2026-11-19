@@ -45,7 +45,7 @@
     </div>
   </header>
 
-  <section class="sheet g2-evidence mb-1" aria-labelledby="graduation-sources">
+  <section class="sheet g2-evidence mb-1" aria-labelledby="graduation-sources" data-tour="查看校方標準與成績、證照的入口。" data-tour-order="1">
     <h2 id="graduation-sources">校方標準與查詢入口</h2>
     <div class="g2-evidence__grid">
       <section>
@@ -96,7 +96,7 @@
 
   {# ---- 總覽：總學分環＋四條量表＋倒數 ---- #}
   {% set total_meter = board.meters[3] %}
-  <section class="gd-top" aria-labelledby="gd-top-heading" data-gd-top>
+  <section class="gd-top" aria-labelledby="gd-top-heading" data-gd-top data-tour="查看目前進度，了解學分與證照狀況。" data-tour-order="2">
     <h2 id="gd-top-heading" class="gd-sr">整體進度</h2>
     <div class="gd-ring{% if overall == 'met' %} is-done{% endif %}" data-gd-ring style="--p: {{ total_meter.pct }}">
       <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
@@ -253,7 +253,7 @@
 
     {# ---- 右：下一步、各學期預警 ---- #}
     <aside class="gd-side">
-      <section class="g2-panel gd-steps" aria-labelledby="gd-steps-heading" data-gd-steps>
+      <section class="g2-panel gd-steps" aria-labelledby="gd-steps-heading" data-gd-steps data-tour="依建議完成下一步，補齊缺少的資料。" data-tour-order="3">
         <h2 id="gd-steps-heading">下一步</h2>
         {% if board.steps %}
         <ol>

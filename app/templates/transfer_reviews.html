@@ -31,8 +31,8 @@
 {% set status_label = {'assistant_pending': '待科助核對', 'chief_pending': '待主任確認', 'returned': '已退回，待管理員更正',
                        'closed': '已結案（學籍已更新）', 'withdrawn': '已撤回'} %}
 {% set action_label = {'submitted': '管理員送核', 'confirm': '確認', 'return': '退回', 'resubmit': '管理員更正後重送', 'withdraw': '管理員撤回'} %}
-{% macro case_card(case, can_act) %}
-<section class="work-panel mb-1" id="case-{{ case.id }}">
+{% macro case_card(case, can_act, first=false) %}
+<section class="work-panel mb-1" id="case-{{ case.id }}"{% if first %} data-tour="核對後確認或寫原因退回；管理員可更正重送。" data-tour-order="4"{% endif %}>
   <div class="work-panel__head"><div>
     <h2 class="h3">{{ case.student.display_name }}（{{ case.student.student_profile.student_no }}）</h2>
     <p class="small muted">案件 {{ case.id }}{% if case.previous_case_id %}，接續前案 {{ case.previous_case_id }}{% endif %}</p>
@@ -102,7 +102,7 @@
   <header class="work-heading"><div><h1>轉科核對案件</h1>
     <p>轉科要經過三關：管理員送核、科助核對、主任確認。主任確認後，學生的班級與入學學年度才會更新。</p></div></header>
 
-  <ol class="tr-flow" aria-label="轉科流程">
+  <ol class="tr-flow" aria-label="轉科流程" data-tour="先了解管理員、科助與主任的處理順序。" data-tour-order="1">
     <li><b>1．管理員送核</b>查學號；已有帳號就沿用，沒有就建新帳號。</li>
     <li><b>2．科助核對</b>核對班級與學年度；有錯就寫原因退回。</li>
     <li><b>3．主任確認</b>確認後結案並更新學籍。</li>
@@ -114,7 +114,7 @@
   <section class="work-panel mb-1" aria-labelledby="tr-new">
     <div class="work-panel__head"><div><h2 class="h3" id="tr-new">送出新案件</h2>
       <p class="small muted">學號是 9 碼數字（例如 113534105）。校內轉科沿用原學號與帳號；校外轉入才建新帳號。</p></div></div>
-    <form class="tr-form" method="get">
+    <form class="tr-form" method="get" data-tour="先查九碼學號，確認是否已有帳號。" data-tour-order="2">
       <label>先查學號<input name="student_no" value="{{ query }}" required inputmode="numeric" pattern="\d{9}" maxlength="9" title="9 碼數字"></label>
       <div><button class="button button--line" type="submit">查詢</button></div>
     </form>
@@ -124,7 +124,7 @@
     {% else %}
     <p class="notice mt-1">已有帳號：<b>{{ found.display_name }}</b>（{{ found.username }}），目前班級 {{ found.student_profile.class_name or "未填" }}。帳號和學習資料都保留，只改班級與學年度。</p>
     {% endif %}
-    <form class="tr-form mt-1" method="post">
+    <form class="tr-form mt-1" method="post" data-tour="核對帳號後填入班級與學年度，再送核。" data-tour-order="3">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="student_no" value="{{ query }}">
       {% if found is sameas false %}
       <label>姓名<input name="display_name" required maxlength="100"></label>
@@ -145,7 +145,7 @@
   {% endfor %}
 
   <h2 class="h3">待你處理（{{ mine|length }}）</h2>
-  {% for case in mine %}{{ case_card(case, not admin) }}{% else %}<p class="muted mb-1">目前沒有要你處理的案件。</p>{% endfor %}
+  {% for case in mine %}{{ case_card(case, not admin, loop.first) }}{% else %}<p class="muted mb-1">目前沒有要你處理的案件。</p>{% endfor %}
 
   {% if others %}
   <h2 class="h3 mt-1">其他案件（{{ others|length }}）</h2>

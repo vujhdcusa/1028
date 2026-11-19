@@ -26,7 +26,7 @@
   {% endif %}
   {% endif %}
 
-  <section class="work-panel" data-migration-summary>
+  <section class="work-panel" data-migration-summary data-tour="先預覽舊檔數量，試跑檢查不會搬檔。" data-tour-order="1">
     <div class="work-panel__head"><div><h2>{{ "試跑結果" if dry else "預覽" }}</h2></div></div>
     <p>
       {% for key, label in statuses.items() %}<span class="tag {{ 'tag--ok' if key == 'ready' else ('tag--danger' if key == 'missing' else 'tag') }}" data-count-{{ key }}="{{ result.counts[key] }}">{{ label }} {{ result.counts[key] }}</span> {% endfor %}
@@ -70,7 +70,7 @@
   <section class="work-panel"><p>目前沒有任何學生上傳檔或自傳備份。</p></section>
   {% endif %}
 
-  <section class="work-panel" data-migration-execute>
+  <section class="work-panel" data-migration-execute data-tour="確認試跑結果與條件後，才能開始搬移。" data-tour-order="2">
     <div class="work-panel__head"><div><h2>真的搬</h2></div></div>
     {% if result.blockers %}
     <p class="alert">還不能搬，要先處理：</p>

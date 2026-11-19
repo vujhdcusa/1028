@@ -21,7 +21,7 @@
 
   <form method="post" action="{{ url_for('teacher.student_summary', student_id=student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">查看學生資料摘要</button><small>僅在本機統計，不傳送學生個人資料。</small></form>
 
-  <nav class="work-panel" aria-label="學生資料快速導覽">
+  <nav class="work-panel" aria-label="學生資料快速導覽" data-tour="選項目直接跳到學生資料或送審紀錄。" data-tour-order="1">
     <div class="work-panel__head"><div><h2>快速查看</h2><p>點選項目，直接前往學生資料。</p></div></div>
     <div class="record-card__actions">
       <a class="button button--small button--line" href="#teacher-records">資料狀態與五年資料</a>
@@ -34,7 +34,7 @@
     <p class="small mt-1">五年資料：<a href="{{ url_for('teacher.student_detail', student_id=student.id, record_status='draft', _anchor='teacher-records') }}">草稿 {{ record_counts.draft }} 筆</a> · <a href="{{ url_for('teacher.student_detail', student_id=student.id, record_status='confirmed', _anchor='teacher-records') }}">學生已確認 {{ record_counts.confirmed }} 筆</a>{% if record_counts.other %} · <a href="{{ url_for('teacher.student_detail', student_id=student.id, record_status='other', _anchor='teacher-records') }}">狀態待確認 {{ record_counts.other }} 筆</a>{% endif %}</p>
   </nav>
 
-  <section class="teacher-journey-map" aria-labelledby="teacher-journey-title" data-teacher-journey-map data-tour="先看學生五年留下多少資料。" data-tour-order="1">
+  <section class="teacher-journey-map" aria-labelledby="teacher-journey-title" data-teacher-journey-map data-tour="先看學生五年留下多少資料。" data-tour-order="2">
     <div class="teacher-journey-map__head">
       <div>
         <p class="small">五年簡圖</p>
@@ -70,7 +70,7 @@
     {% if transfer_credit.teacher_confirmed %}<p class="notice">{{ transfer_credit.teacher.display_name if transfer_credit.teacher else "科辦" }} 已於 {{ transfer_credit.teacher_confirmed_at|taipei_time("%Y-%m-%d") }} 確認。</p>{% else %}<p class="small muted">還沒有人確認；轉學抵免進度由科主任或科辦確認，導師可以查看結果。</p>{% endif %}
   </section>
   {% endif %}
-  <section class="work-panel" id="teacher-graduation" data-grad-student>
+  <section class="work-panel" id="teacher-graduation" data-grad-student data-tour="查看畢業門檻與需要追蹤的事項。" data-tour-order="3">
     <div class="work-panel__head"><div><h2>畢業門檻提醒</h2><p>下一次檢核：{{ grad_next_check }}。</p>{% if grad_countdown %}<p class="small" data-check-countdown>{{ grad_countdown.text }}</p>{% endif %}</div></div>
     {% set flagged = semester_warnings.terms|rejectattr("level", "equalto", "ok")|list %}
     <div data-semester-warning>
@@ -113,7 +113,7 @@
   <div id="teacher-targets">
   {% for target in targets %}
   {% set gap = target.gap %}
-  <section class="work-panel" id="teacher-target-{{ target.program.id }}">
+  <section class="work-panel" id="teacher-target-{{ target.program.id }}"{% if loop.first %} data-tour="選校系查看送審紀錄與自傳，再確認。" data-tour-order="4"{% endif %}>
     <div class="work-panel__head">
       <div><h2>{{ target.program.school_name }} {{ target.program.department_name }}</h2>
         <p>{% if target.program.program_code.isdigit() %}志願代碼 {{ target.program.program_code }} · {% endif %}{{ target.program.admission_year }} 學年度 · {{ target.program.admission_category or "" }} · 準備度 {{ gap.readiness if gap.readiness is not none else "—" }}%</p></div>
@@ -237,7 +237,7 @@
   </div>
 
   {# 學生上傳的成績單、證照原始檔（學生已確認的） #}
-  <section class="work-panel">
+  <section class="work-panel" data-tour="對照學生上傳的成績單與證照原檔。" data-tour-order="5">
     <div class="work-panel__head"><div><h2>成績單與證照原始檔</h2><p>和下面的資料對照，確認學生輸入的內容沒有錯。</p></div></div>
     {% if documents %}
     {{ evidence_grid(documents, "teacher.document_view", id_arg="document_id") }}
@@ -247,7 +247,7 @@
   </section>
 
   {# 學生上傳的佐證照片：導師確認時可以直接看，不用下載 #}
-  <section class="work-panel" id="teacher-evidence">
+  <section class="work-panel" id="teacher-evidence" data-tour="點佐證照片放大，核對活動資料。" data-tour-order="6">
     <div class="work-panel__head"><div><h2>佐證照片</h2><p>包含草稿與已確認經歷的佐證；點照片可以放大。</p></div></div>
     {% for record in records_with_evidence %}
     <h3 class="mt-1">{{ record.title }} <span class="muted small">{{ category_labels.get(record.category, record.category) }}</span> <span class="tag {{ 'tag--ok' if record.status == 'confirmed' else 'tag--warn' }}">{{ '學生已確認' if record.status == 'confirmed' else ('草稿' if record.status == 'draft' else '狀態待確認') }}</span></h3>

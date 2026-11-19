@@ -16,7 +16,7 @@
   {% if not saved and not drafts.has_content(draft) %}
   <section class="work-panel"><p class="muted">學生還沒有儲存過實習履歷。</p></section>
   {% else %}
-  <section class="work-panel" data-teacher-resume>
+  <section class="work-panel" data-teacher-resume data-tour="查看學生填寫的基本資料。" data-tour-order="1">
     <h2>基本資料</h2>
     <dl class="resume-basic">
       <div><dt>實習期間</dt><dd>{{ draft.period or "（未填）" }}</dd></div>
@@ -30,7 +30,7 @@
     {{ pic(draft.photo) }}
   </section>
   {% if saved %}
-  <section class="work-panel">
+  <section class="work-panel" data-tour="查看自傳與所選資料，提供學生建議。" data-tour-order="2">
     <h2>自傳與放進去的資料</h2>
     {% if saved.get("bio_mode") == "free" %}
     <p class="version-text">{{ saved.texts.get("free") or "（空白）" }}</p>

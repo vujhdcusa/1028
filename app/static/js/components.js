@@ -807,14 +807,6 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
 // 第一次進一頁只在上方出現「看 30 秒導覽／不用」（不直接蓋住畫面），按上方「導覽」或從說明頁重看才播；Esc、點暗處結束，← → 換步。
 (() => {
   const page = document.body.dataset.page || "page";
-  if (document.documentElement.hasAttribute && document.documentElement.hasAttribute("data-ui") && !document.querySelector("[data-tour]")) {
-    const heading = document.querySelector("main .work-heading, main h1");
-    const panels = [...document.querySelectorAll("main .work-panel")];
-    if (!panels.length) panels.push(...document.querySelectorAll("main form, main .table-wrap"));
-    if (heading) { heading.dataset.tour = "這裡顯示目前頁面的名稱與用途。"; heading.dataset.tourOrder = "1"; }
-    if (panels[0]) { panels[0].dataset.tour = "這裡提供本頁主要的資料或操作；儲存前請先核對內容。"; panels[0].dataset.tourOrder = "2"; }
-    if (panels[1]) { panels[1].dataset.tour = "這裡顯示本頁其他資訊或已設定的資料。"; panels[1].dataset.tourOrder = "3"; }
-  }
   const steps = () => [...document.querySelectorAll("[data-tour]")]
     .filter((el) => el.getClientRects().length && el.getBoundingClientRect().width > 0)
     .sort((a, b) => (Number(a.dataset.tourOrder) || 99) - (Number(b.dataset.tourOrder) || 99));

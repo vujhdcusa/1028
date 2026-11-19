@@ -90,7 +90,7 @@
       {% elif not ai_on %}<p class="notice">本機展示站目前沒有設定 AI 金鑰，草稿只用合成資料在本機排列。</p>{% endif %}
       {% if school_turns is not none %}<p class="small muted">今天學校 AI 還能用 {{ school_turns }} 次（每人每天 {{ config.SCHOOL_AI_DAILY_LIMIT }} 次）；用自己的金鑰不限次數。</p>{% endif %}
       {% if review_note %}<p class="notice" role="status">{{ review_note }}。</p>{% endif %}
-      <div class="ask__nav">
+      <div class="ask__nav" data-tour="選擇下一題或自己寫草稿。" data-tour-order="2">
         <button class="button button--line" type="button" data-step-prev>← 上一題</button>
         <button class="button button--line" type="button" data-step-next>下一題 →</button>
         <button class="button" type="submit" data-step-submit{% if review_note %} disabled{% endif %}
@@ -172,7 +172,7 @@
       <div class="record-card__actions">
         <details><summary>其他工具</summary><a class="button button--line" href="{{ url_for('student.autobiography_versions', program_id=program.id) }}">版本紀錄與比較</a></details>
         <a class="button button--line" href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}">重新回答問題</a>
-        <button class="button" type="submit">儲存</button>
+        <button class="button" type="submit" data-tour="改成自己的文字，完成後儲存新版本。" data-tour-order="3">儲存</button>
       </div>
     </div>
     {% for paragraph in content.paragraphs %}
@@ -180,7 +180,7 @@
     <section class="draft__paragraph" id="paragraph-{{ loop.index0 }}">
       <h2 class="h3">{{ paragraph.title }}</h2>
       <p class="review-label">主張</p>
-      <textarea name="paragraph_{{ loop.index0 }}" rows="6" data-autosize data-char aria-label="{{ paragraph.title }}">{{ paragraph.text }}</textarea>
+      <textarea name="paragraph_{{ loop.index0 }}" rows="6" data-autosize data-char aria-label="{{ paragraph.title }}"{% if loop.first %} data-tour="在段落中填寫或修改自己的經驗。" data-tour-order="1"{% endif %}>{{ paragraph.text }}</textarea>
       {# 貼上圖片（2026-11-18）：圖片不送 AI；按「儲存」才存進這一版 #}
       <div class="bio-images" data-image-box data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-index="{{ loop.index0 }}">
         <input type="hidden" name="paragraph_{{ loop.index0 }}_images_present" value="1">

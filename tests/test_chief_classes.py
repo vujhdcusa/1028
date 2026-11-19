@@ -193,3 +193,16 @@ def test_new_autobiography_version_still_blocks_confirm(setup):
                           data={"decision": "confirmed", "taken_at": taken, "autobiography_viewed": "1"})
     with app.app_context():
         assert db.session.get(PackageReview, review_id).status == "pending"
+
+def test_class_assignment_tour_explains_both_roles_and_steps(setup):
+    app, _ = setup
+    for username, url in [('chief', '/staff/classes'), ('admin', '/admin/classes')]:
+        page = login(app, username).get(url).get_data(as_text=True)
+        assert 'data-tour="選導師、班級和學年度，新增指派。"' in page
+        assert 'data-tour="在清單核對指派，需要時可移除。"' in page
+
+def test_chief_student_list_guides_filter_and_read_only_detail(setup):
+    app, _ = setup
+    page = login(app, 'chief').get('/staff/students').get_data(as_text=True)
+    assert 'data-tour="選年級、班級或輸入姓名後篩選。"' in page
+    assert 'data-tour="點學生姓名查看唯讀資料與畢業狀態。"' in page
