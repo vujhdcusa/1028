@@ -913,11 +913,11 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .school__bar i { font-style: normal; padding: .25rem .4rem; background: var(--accent-soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .welcome__note { font-size: var(--fs-sm) !important; color: var(--muted) !important; }
 .welcome__choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .9rem; width: 100%; }
-.choice { display: grid; gap: .25rem; padding: 1.2rem 1rem; background: var(--sheet); border: 2px solid var(--ink); font: inherit; color: var(--ink); cursor: pointer; text-align: center; transition: transform .2s, box-shadow .2s; }
-.choice:hover, .choice:focus-visible { transform: translateY(-3px); box-shadow: 4px 4px 0 var(--accent); }
-.choice b { font-size: var(--fs-md); }
-.choice small { color: var(--muted); }
-.choice--quiet { border-style: dashed; background: none; }
+.welcome__choices .choice { display: grid; gap: .25rem; padding: 1.2rem 1rem; background: var(--sheet); border: 2px solid var(--ink); font: inherit; color: var(--ink); cursor: pointer; text-align: center; transition: transform .2s, box-shadow .2s; }
+.welcome__choices .choice:hover, .welcome__choices .choice:focus-visible { transform: translateY(-3px); box-shadow: 4px 4px 0 var(--accent); }
+.welcome__choices .choice b { font-size: var(--fs-md); }
+.welcome__choices .choice small { color: var(--muted); }
+.welcome__choices .choice--quiet { border-style: dashed; background: none; }
 .welcome__nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 40rem; width: 100%; margin: 0 auto; padding: 1rem 0 .5rem; }
 .welcome__back { background: none; border: 0; font: inherit; color: var(--muted); cursor: pointer; padding: .5rem; }
 .welcome__dots { display: flex; gap: .5rem; list-style: none; margin: 0; padding: 0; }
