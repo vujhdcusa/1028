@@ -72,6 +72,37 @@ def all_text(document):
     return "\n".join(parts)
 
 
+def test_resume_accepts_pdf_pages_and_persists_address_and_free_bio(app):
+    client = login(app, "stu")
+    pdf = BytesIO()
+    first = Image.new("RGB", (200, 300), "white")
+    first.save(pdf, "PDF", save_all=True, append_images=[Image.new("RGB", (240, 320), "blue")])
+    response = client.post("/student/internship-resume/pdf",
+                           data={"pdf": (BytesIO(pdf.getvalue()), "fixture.pdf")})
+    assert response.status_code == 200
+    pages = response.json["pages"]
+    assert len(pages) == 2
+    assert all(client.get(page["url"]).status_code == 200 for page in pages)
+    assert login(app, "other").get(pages[0]["url"]).status_code in (403, 404)
+    docx = client.post("/student/internship-resume", data={
+        **FIELDS, "addr_kind_0": "市", "addr_kind_1": "區",
+        "bio_mode": "free", "text_free": "我的自訂自傳", "text_family": "建議段落不應匯出",
+        "transcript_image": [page["id"] for page in pages],
+        "certimg_image_0": pages[0]["id"], "contest_image_0": pages[1]["id"],
+        "abs_image": pages[1]["id"],
+    })
+    assert docx.status_code == 200
+    document = Document(BytesIO(docx.data))
+    content = all_text(document)
+    assert "臺北市信義區測試路1號" in content
+    assert "我的自訂自傳" in content and "建議段落不應匯出" not in content
+    assert len(document.inline_shapes) >= 5
+    html = client.get("/student/internship-resume").get_data(as_text=True)
+    assert 'value="free" selected' in html and "我的自訂自傳" in html
+    assert client.post("/student/internship-resume/pdf",
+                       data={"pdf": (BytesIO(b"%PDF-broken"), "bad.pdf")}).status_code == 400
+
+
 def test_save_draft_then_reload_shows_values_and_logs(app):
     client = login(app, "stu")
     response = client.post("/student/internship-resume", data={**FIELDS, "action": "save"})
@@ -94,7 +125,7 @@ def test_download_fills_fields_images_and_competition_page(app):
     assert response.status_code == 200
     document = Document(BytesIO(response.data))
     text = all_text(document)
-    for expected in ("實習期間：115年2月23日至6月26日", "出生日期： 95 年 1 月 2 日", "■女", "0900-000-000", "臺北 縣/市 信義",
+    for expected in ("實習期間：115年2月23日至6月26日", "出生日期： 95 年 1 月 2 日", "■女", "0900-000-000", "臺北 信義",
                      "測試路1號", "■甲", "英語 □精通　■中等　□略懂", "（查詢區間：1132至1141）", "4節", "電腦軟體應用丙級", "校內程式競賽佳作", "競賽"):
         assert expected in text, expected
     baseline = len(Document(BytesIO(login(app, "stu").post("/student/internship-resume", data={}).data)).inline_shapes)

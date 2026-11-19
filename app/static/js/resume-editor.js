@@ -181,11 +181,34 @@
     else { var span = document.createElement("span"); span.className = "small muted"; span.textContent = "（不放）"; view.appendChild(span); }
   }
 
-  function handleFiles(files, then) {
-    Array.prototype.forEach.call(files, function (file) {
-      if (file.type.indexOf("image/") !== 0) { say("只能放圖片（JPG、PNG、WEBP）。"); return; }
-      upload(file).then(function (info) { if (info) { addToTray(info); if (then) then(info); } });
-    });
+  async function handleFiles(files, then, pdfMode) {
+    for (var file of Array.from(files)) {
+      if (pdfMode && (file.type === "application/pdf" || /\.pdf$/i.test(file.name))) {
+        var data = new FormData();
+        data.append("csrf_token", token());
+        data.append("pdf", file);
+        say("正在讀取 PDF…");
+        try {
+          var response = await fetch(form.dataset.pdfUrl, { method: "POST", body: data, credentials: "same-origin" });
+          if (response.status === 413) { say("PDF 檔案不可超過 6 MB。"); continue; }
+          var result = await response.json();
+          if (!response.ok) { say(result.error || "PDF 上傳失敗。"); continue; }
+          result.pages.forEach(addToTray);
+          say("已將 " + result.pages.length + " 頁 PDF 加入收納匣。");
+          if (then && pdfMode === "single") {
+            await then(result.pages[0]);
+            if (result.pages.length > 1) say("已放入第一頁，其餘頁面可從收納匣選用。");
+          } else if (then) {
+            for (var page of result.pages) await then(page);
+          }
+        } catch (error) { say("PDF 上傳失敗，請再試一次。"); }
+      } else if (file.type.indexOf("image/") === 0) {
+        var info = await upload(file);
+        if (info) { addToTray(info); if (then) await then(info); }
+      } else {
+        say(pdfMode ? "請選擇圖片或 PDF。" : "請選擇 JPG、PNG 或 WEBP 圖片。");
+      }
+    }
   }
 
   if (tray) {
@@ -201,6 +224,7 @@
   }
 
   function bindSlot(slot) {
+    var pdfMode = slot.querySelector("[data-slot-file]").accept.includes("application/pdf") ? "single" : null;
     slot.addEventListener("click", function () { activeSlot = slot; form.querySelectorAll(".is-active-slot").forEach(function (el) { el.classList.remove("is-active-slot"); }); slot.classList.add("is-active-slot"); });
     slot.addEventListener("dragover", function (event) { event.preventDefault(); slot.classList.add("is-over"); });
     slot.addEventListener("dragleave", function () { slot.classList.remove("is-over"); });
@@ -208,18 +232,28 @@
       slot.classList.remove("is-over");
       event.preventDefault(); event.stopPropagation();
       if (dragging && dragging.type === "image") { fillSlot(slot, dragging.info); return; }
-      if (event.dataTransfer.files && event.dataTransfer.files.length) { handleFiles([event.dataTransfer.files[0]], function (info) { fillSlot(slot, info); }); }
+      if (event.dataTransfer.files && event.dataTransfer.files.length) { handleFiles([event.dataTransfer.files[0]], function (info) { fillSlot(slot, info); }, pdfMode); }
     });
     slot.querySelector("[data-slot-put]").addEventListener("click", function () {
       if (!selected) { say("先在右邊的收納匣點一張圖。"); return; }
       fillSlot(slot, selected);
     });
     slot.querySelector("[data-slot-file]").addEventListener("change", function (event) {
-      handleFiles([event.target.files[0]].filter(Boolean), function (info) { fillSlot(slot, info); }); event.target.value = "";
+      handleFiles([event.target.files[0]].filter(Boolean), function (info) { fillSlot(slot, info); }, pdfMode); event.target.value = "";
     });
     slot.querySelector("[data-slot-clear]").addEventListener("click", function () { fillSlot(slot, null); });
   }
   form.querySelectorAll("[data-image-slot]").forEach(bindSlot);
+  var bioMode = form.querySelector("[data-bio-mode]");
+  if (bioMode) {
+    function updateBioMode() {
+      form.querySelectorAll("[data-bio-format]").forEach(function (panel) {
+        panel.hidden = panel.dataset.bioFormat !== bioMode.value;
+      });
+    }
+    bioMode.addEventListener("change", updateBioMode);
+    updateBioMode();
+  }
 
   // 貼上截圖：文字框裡貼文字照常；貼的是圖片就進收納匣，並放進最後點過的格子
   document.addEventListener("paste", function (event) {
@@ -472,17 +506,24 @@
       tools.appendChild(rotate); tools.appendChild(remove);
       figure.appendChild(img); figure.appendChild(input); figure.appendChild(tools); box.appendChild(figure);
     }
-    function add(info) {
-      if (box.querySelectorAll(".rz-multi__item").length >= max) { say("最多 " + max + " 張。"); return; }
-      if (info.width && info.height && info.width > info.height) {  // 橫的：先自動轉直再放
-        rotateRemote(box, info.id).then(function (turned) { addFigure(turned || info); });
-      } else { addFigure(info); }
+    var pending = 0;
+    async function add(info) {
+      if (box.querySelectorAll(".rz-multi__item").length + pending >= max) {
+        say("成績單最多 " + max + " 頁，其餘頁面留在收納匣。"); return;
+      }
+      pending += 1;
+      try {
+        var turned = info.width > info.height ? await rotateRemote(box, info.id) : null;
+        addFigure(turned || info);
+      } finally {
+        pending -= 1;
+      }
     }
     form.querySelector("[data-multi-put='" + name + "']").addEventListener("click", function () {
       if (!selected) { say("先在右邊的收納匣點一張圖。"); return; } add(selected);
     });
     form.querySelector("[data-multi-file='" + name + "']").addEventListener("change", function (event) {
-      handleFiles(event.target.files, add); event.target.value = "";
+      handleFiles(event.target.files, add, "multiple"); event.target.value = "";
     });
     box.addEventListener("click", function (event) {
       var r = event.target.closest("[data-multi-remove]");
