@@ -1,3 +1,10 @@
+## 2026-11-19｜Codex｜管理員手機版第一批
+
+- 目標：修正 OCR 設定選項卡重疊、後台窄版表單與選單捲動。
+- 修改：`app/static/css/student-v2/staff.css`、`tests/test_admin_mobile_1119.py`。
+- 驗證：新增測試先失敗，修正後 3 項通過；完整測試與手機逐頁驗收進行中。
+- 下一步：逐頁檢視截圖、操作假資料並記錄剩餘問題。
+
 ## 2026-11-19 驗收 GPT 的 5205 跨角色整合（integration/5205-nov19）並修轉科與自傳
 
 開發者：Claude。分支 `test/release-gpt-1119`（`D:\democase\_worktrees\ai-wt-release-gpt`），起點 `release/demo-1203`，併入 GPT 的 `integration/5205-nov19`（`f86bc9a`，16 筆）、`feat/5205-autobiography-nov19`、`feat/5205-transfer-review-nov19`。

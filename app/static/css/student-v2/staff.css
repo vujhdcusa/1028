@@ -140,3 +140,39 @@ html[data-theme="dark"] .admin-nav-group__links a { color:#f5eee5; }
   html[data-staff-ui="admin"] .masthead--admin .admin-nav-group__title { margin: .5rem 0 .15rem; padding: 0 .75rem; font-size: .75rem; letter-spacing: .06em; }
   html[data-staff-ui="admin"] .masthead--admin .admin-nav-group__links { position: static; display: flex; flex-direction: column; min-width: 0; box-shadow: none; border: 0; background: transparent; padding: 0; }
 }
+
+/* OCR 的選項原本套到共用卡片與表單格線，窄螢幕會佔同一欄並互相擠壓。 */
+html[data-staff-ui="admin"] body[data-page="admin-ocr"] .ocr-device-form {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+html[data-staff-ui="admin"] body[data-page="admin-ocr"] .ocr-device-form fieldset {
+  min-width: 0;
+  display: grid;
+  gap: .75rem;
+}
+html[data-staff-ui="admin"] body[data-page="admin-ocr"] .ocr-device-form .choice {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+html[data-staff-ui="admin"] body[data-page="admin-ocr"] .ocr-device-form .choice span { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  html[data-staff-ui="admin"] .masthead--admin .mainnav {
+    max-height: calc(100dvh - 110px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  html[data-staff-ui="admin"] .admin-inline-form,
+  html[data-staff-ui="admin"] .admin-item-form { grid-template-columns: minmax(0, 1fr); }
+  html[data-staff-ui="admin"] :is(.admin-inline-form, .admin-item-form) > * { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 640px) {
+  /* 一格可能同時有標題、說明與表單，避免格線自動產生過寬的隱含欄。 */
+  html[data-staff-ui="admin"] .table-wrap table.table--stack td { display: block; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  html[data-staff-ui="admin"] table.table--stack td::before { display: block; margin-bottom: .2rem; }
+  html[data-staff-ui="admin"] table.table--stack td > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+}
