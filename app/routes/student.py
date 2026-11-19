@@ -223,14 +223,14 @@ def learning_profile_document_delete(document_id):
             flash("這份文件還在辨識中，辨識完成後才能刪除。")
         else:
             flash("已確認的文件不能刪除：成績或證照已經用它寫入。內容有錯請按「修改」更正。")
-        return redirect(url_for("student.my_files"))
+        return redirect(safe_next(request.form.get("next")) or url_for("student.my_files"))
     file_path, name, kind = document.file_path, document.display_name, document.document_type
     db.session.delete(document)          # 辨識結果（DocumentExtraction）跟著刪
     audit_service.record(user, "document.delete", "source_document", document_id, detail={"document_type": kind})
     db.session.commit()
     storage_service.mark_deleted(file_path, reason="student_deleted_unconfirmed_upload")
     flash(f"已刪除「{name}」。")
-    return redirect(url_for("student.my_files"))
+    return redirect(safe_next(request.form.get("next")) or url_for("student.my_files"))
 
 
 # 成績單與證照分成兩頁：各自只列自己的文件與資料
@@ -395,6 +395,18 @@ def internship_resume():
                            cloud_state=request.args.get("cloud", ""),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
                            fill_source=INTERNSHIP_SOURCE)
+
+
+@student_bp.post("/student/internship-resume/reset")
+@role_required("student")
+def internship_resume_reset():
+    """清空重填（2026-11-19 使用者決定）：存一份空白草稿當最新版；之前的版本保留（不實體刪除），導師看到的是最新這份。"""
+    from app.services import internship_resume_draft as drafts
+    user = get_current_user()
+    drafts.save(user, drafts.empty())
+    audit_service.record(user, "student.internship_resume_reset", "user", user.id)
+    db.session.commit()
+    return redirect(url_for("student.internship_resume", reset=1))
 
 
 def _resume_to_cloud(user, options, choices, draft):

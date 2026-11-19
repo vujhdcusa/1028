@@ -22,7 +22,7 @@
           {% for document in documents %}
           <tr>
             <td>{{ document.display_name }}<br><span class="muted small">{{ document.created_at|taipei_time("%Y-%m-%d") }} 上傳</span></td>
-            <td data-label="種類">{{ "成績單" if document.document_type == "transcript" else "證照" }}</td>
+            <td data-label="種類">{{ {"transcript": "成績單", "credential": "證照", "award_record": "獎懲記錄"}.get(document.document_type, "其他") }}</td>
             <td data-label="狀態">{{ status_chip(record_state(document)) }}</td>
             <td data-label="存在哪">{{ where(document.file_path) }}</td>
             <td data-label="備審">{{ "會放進備審打包" if document.status == "confirmed" else "確認後才會放進備審" }}</td>
