@@ -15,10 +15,20 @@
 <label>轉入班級<input name="class_name" required maxlength="50"></label><label>入學學年度<input name="admission_year" type="number" min="90" max="200" required></label><button>送核</button></form>{% endif %}
 {% endif %}
 {% for case in cases %}
-<section class="work-panel"><h2>案件 {{ case.id }} · {{ case.student.display_name }}（{{ case.student.student_profile.student_no }}）</h2>
-<p>狀態：{{ {'assistant_pending':'待科助核對','chief_pending':'待主任確認','returned':'已退回','closed':'已結案'}.get(case.status,case.status) }}；班級：{{ case.class_name }}；入學學年度：{{ case.admission_year }}{% if case.previous_case_id %}；前案：{{ case.previous_case_id }}{% endif %}</p>
+<section class="work-panel" id="case-{{ case.id }}"><h2>案件 {{ case.id }} · {{ case.student.display_name }}（{{ case.student.student_profile.student_no }}）</h2>
+<p>狀態：{{ {'assistant_pending':'待科助核對','chief_pending':'待主任確認','returned':'已退回','closed':'已結案','withdrawn':'已撤回'}.get(case.status,case.status) }}；班級：{{ case.class_name }}；入學學年度：{{ case.admission_year }}{% if case.previous_case_id %}；前案：{{ case.previous_case_id }}{% endif %}</p>
 {% if admin %}<ul>{% for event in case.events %}<li>{{ event.action }} {{ event.reason }}（{{ event.class_name }}，{{ event.admission_year }}）</li>{% endfor %}</ul>{% endif %}
 {% if admin and case.status == 'returned' %}<form method="post" action="{{ url_for('admin.transfer_review_resubmit',case_id=case.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ case.version }}"><label>班級<input name="class_name" value="{{ case.class_name }}" required></label><label>學年度<input name="admission_year" type="number" value="{{ case.admission_year }}" required></label><button>更正並重送</button></form>{% endif %}
-{% if not admin %}<form method="post" action="{{ url_for('staff.transfer_review_action',case_id=case.id,action='confirm') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ case.version }}"><button>確認</button></form><form method="post" action="{{ url_for('staff.transfer_review_action',case_id=case.id,action='return') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ case.version }}"><label>退回原因<input name="reason" required maxlength="2000"></label><button>退回</button></form>{% endif %}
+{% if admin and case.status in ('assistant_pending', 'chief_pending', 'returned') %}
+<details><summary>學號或帳號選錯</summary>
+<p>撤回只結束當前案件，保留帳號與學習資料。若臨時密碼已交錯人，請先在帳號管理核對身分，必要時停用帳號。</p>
+<form method="post" action="{{ url_for('admin.transfer_review_withdraw', case_id=case.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="version" value="{{ case.version }}">
+<label>撤回原因<input name="reason" required maxlength="2000"></label>
+<button>撤回錯誤案件</button>
+</form></details>
+{% endif %}
+{% if not admin and case.status == actionable_status %}<form method="post" action="{{ url_for('staff.transfer_review_action',case_id=case.id,action='confirm') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ case.version }}"><button>確認</button></form><form method="post" action="{{ url_for('staff.transfer_review_action',case_id=case.id,action='return') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ case.version }}"><label>退回原因<input name="reason" required maxlength="2000"></label><button>退回</button></form>{% endif %}
 </section>{% else %}<p>目前沒有案件。</p>{% endfor %}</section>
 {% endblock %}

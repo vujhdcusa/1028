@@ -154,7 +154,17 @@ def test_review_pages_render_minimal_data(site):
     assert '待科助核對' in page and 'SYN001' in page
     page=assist.get('/staff/transfer-reviews').get_data(as_text=True)
     assert '待科助核對' in page and 'SYN001' in page
-    assert 'SYN001' not in chief.get('/staff/transfer-reviews').get_data(as_text=True)
+    waiting_for_assistant = chief.get('/staff/transfer-reviews').get_data(as_text=True)
+    assert 'SYN001' in waiting_for_assistant and '待科助核對' in waiting_for_assistant
+    assert '/confirm"' not in waiting_for_assistant
+    # 科助和主任都只能核對案件，不能直接向管理員入口新增轉學生名單。
+    for clerk in (assist, chief):
+        forbidden = clerk.post('/admin/transfer-reviews', data={
+            'student_no': 'NEWSYN999', 'display_name': '合成驗收',
+            'class_name': '測試班', 'admission_year': '114', 'password': 'Synthetic9382',
+        })
+        assert forbidden.status_code == 403
+        assert clerk.post('/staff/transfer-students', data={'student_no': 'NEWSYN999'}).status_code == 403
     from app.models import TransferReviewCase
     with site.app_context(): cid=TransferReviewCase.query.one().id
     assert case_post(assist,cid,'confirm').status_code==302
@@ -168,3 +178,30 @@ def test_stale_review_from_previous_round_cannot_confirm(site):
     assist.post(f'/staff/transfer-reviews/{cid}/return',data={'reason':'更正','version':'1'})
     admin.post(f'/admin/transfer-reviews/{cid}/resubmit',data={'class_name':'乙','admission_year':'115','version':'2'})
     assert assist.post(f'/staff/transfer-reviews/{cid}/confirm',data={'version':'1'}).status_code==409
+
+
+def test_transfer_notifications_and_wrong_account_withdrawal(site):
+    from app.models import Notification, TransferReviewCase
+
+    admin, assistant, chief = [login(site, name) for name in ('admin', 'assist', 'chief')]
+    assert admin.post('/admin/transfer-reviews', data={
+        'student_no': 'SYN001', 'class_name': '假資料測試班', 'admission_year': '114',
+    }).status_code == 302
+    with site.app_context():
+        case = TransferReviewCase.query.one()
+        case_id, version = case.id, case.version
+        notes = Notification.query.filter(Notification.notify_key.like('transfer_review:%')).all()
+        assert {n.recipient.username for n in notes} == {'assist', 'chief', 'vice'}
+        assert all(n.link == f'/staff/transfer-reviews#case-{case_id}' for n in notes)
+        assert all('SYN001' not in n.message and '假資料測試班' not in n.message for n in notes)
+    url = f'/admin/transfer-reviews/{case_id}/withdraw'
+    data = {'reason': '合成驗收：學號對錯人', 'version': str(version)}
+    assert chief.post(url, data=data).status_code == 403
+    assert admin.post(url, data={**data, 'reason': ''}).status_code == 400
+    assert admin.post(url, data=data).status_code == 302
+    assert case_post(assistant, case_id, 'confirm').status_code == 409
+    with site.app_context():
+        case = db.session.get(TransferReviewCase, case_id)
+        assert case.status == 'withdrawn' and case.open_key is None
+        assert case.student.student_profile.class_name == '原班'
+        assert [(event.action, event.reason) for event in case.events][-1] == ('withdraw', data['reason'])
