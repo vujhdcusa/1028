@@ -70,6 +70,8 @@ ACTION_LABELS = {
     "portfolio.delete_blocked": "刪除經歷被擋下（已送審）",
     "evidence.upload": "上傳佐證",
     "evidence.delete": "刪除佐證",
+    "document.delete": "刪除還沒確認的上傳檔",
+    "document.delete_blocked": "刪除上傳檔被擋下（已確認或辨識中）",
     "evidence.delete_blocked": "刪除佐證被擋下（已送審）",
     "learning_profile.document_upload": "上傳成績單或證照",
     "learning_profile.document_confirm": "確認 OCR 擷取結果",

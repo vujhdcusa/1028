@@ -27,7 +27,8 @@
             <td data-label="存在哪">{{ where(document.file_path) }}</td>
             <td data-label="備審">{{ "會放進備審打包" if document.status == "confirmed" else "確認後才會放進備審" }}</td>
             <td><a class="button button--small button--line" href="{{ url_for('student.learning_profile_document_view', document_id=document.id) }}" target="_blank" rel="noopener">看檔案</a>
-              {% if document.status not in ("queued", "processing") %}<a class="button button--small{{ ' button--line' if document.status == 'confirmed' else '' }}" href="{{ url_for('student.learning_profile_document_review', document_id=document.id) }}">{{ "修改" if document.status == "confirmed" else "去確認" }}</a>{% endif %}</td>
+              {% if document.status not in ("queued", "processing") %}<a class="button button--small{{ ' button--line' if document.status == 'confirmed' else '' }}" href="{{ url_for('student.learning_profile_document_review', document_id=document.id) }}">{{ "修改" if document.status == "confirmed" else "去確認" }}</a>{% endif %}
+              {% if document.status in ("uploaded", "extracted", "analysis_failed", "failed") %}<form method="post" action="{{ url_for('student.learning_profile_document_delete', document_id=document.id) }}" data-confirm="確定要刪除「{{ document.display_name }}」嗎？還沒確認的檔案刪除後不能復原；已確認的檔案不能刪。" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">刪除</button></form>{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>
