@@ -521,3 +521,44 @@ html .rz-page input.rz-caption { height: 37px !important; }
 .rz-page .rz-sheet tr:nth-child(3) td { border-top-style: hidden; }
 .rz-page .rz-cell-photo .rz-slot__view { border-color: transparent; }
 .rz-page .rz-cell-photo .rz-slot:hover .rz-slot__view, .rz-page .rz-cell-photo .rz-slot.is-active-slot .rz-slot__view { border: 1px dashed #999999; }
+
+/* ----- 2026-11-19 逐頁對照學校 PDF（編輯頁） ----- */
+/* 語文能力：2 欄 × 2 列（英語、日語在左，台語、客語在右） */
+.rz-page .rz-langgrid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: .1rem 1rem; }
+.rz-page .rz-langgrid .rz-lang { display: block; margin: 0; white-space: nowrap; }
+.rz-page .rz-langgrid label { margin-right: .5rem; }
+/* 核心科目：科目名稱不換行（PDF 每科一行），學分欄窄一點 */
+.rz-page .rz-courses { table-layout: fixed; }
+.rz-page .rz-courses th:nth-child(odd), .rz-page .rz-courses td:nth-child(odd) { width: 25%; }
+.rz-page .rz-courses td:nth-child(odd) { white-space: nowrap; overflow: hidden; }
+.rz-page .rz-courses th:nth-child(even), .rz-page .rz-courses td.rz-credit { width: 8.3%; }
+.rz-page .rz-courses thead th { white-space: nowrap; padding: 0 2px; }
+.rz-page .rz-courses td { font-size: 10pt; }
+/* 缺曠記錄：上面項目／時數表（雙線外框、置中），下面查詢截圖（單線框）；整頁沒有外框 */
+.rz-page .rz-abs-table { width: 60%; margin: .6rem auto 0; border: 3px double #000000; table-layout: fixed; }
+.rz-page .rz-abs-table th, .rz-page .rz-abs-table td { text-align: center; height: 1.9em; padding: 0 6px; vertical-align: middle; }
+.rz-page .rz-abs-table th { font-weight: 700; }
+.rz-page .rz-abs__caption { text-align: center; font-weight: 700; margin: 1rem 0 .5rem; font-size: 13pt; }
+.rz-page .rz-absence .rz-shot { border: 1px solid #000000; min-height: 105mm; display: grid; place-items: stretch; }
+.rz-page .rz-absence .rz-shot .rz-slot__view { min-height: 100mm; border: 0; }
+.rz-page .rz-absence .rz-shot .rz-slot__view img { max-height: 120mm; }
+/* 手機（寬度 860 以下）：紙張改成跟著螢幕寬，表格文字可換行、不超出紙張，不出現橫向捲動 */
+@media (max-width: 860px) {
+  .rz-page .rz-cover__line { width: 100%; max-width: 100%; gap: 3mm; font-size: 14pt; box-sizing: border-box; }
+  .rz-page .rz-langgrid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
+  .rz-page .rz-langgrid .rz-lang { white-space: normal; }
+  .rz-page .rz-courses td { font-size: 7.5pt; line-height: 1.25; padding: 1px 2px; }
+  .rz-page .rz-courses td:nth-child(odd) { white-space: normal; overflow-wrap: anywhere; }
+  .rz-page .rz-courses th:nth-child(odd), .rz-page .rz-courses td:nth-child(odd) { width: 24%; }
+  .rz-page .rz-courses th:nth-child(even), .rz-page .rz-courses td.rz-credit { width: 10%; white-space: nowrap; }
+  .rz-page .rz-courses thead th { font-size: 7.5pt; }
+  .rz-page .rz-abs-table { width: 100%; }
+  .rz-page .rz-absence .rz-shot { min-height: 60mm; }
+  .rz-page .rz-absence .rz-shot .rz-slot__view { min-height: 55mm; }
+}
+@media (max-width: 860px) {
+  .rz-page, .rz-page.rz-framed { padding: 8mm 3mm; }
+  .rz-pagebar { min-height: 44px; display: flex; align-items: center; gap: .5rem; }
+  .rz-pagebar input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
+  .rz-cellremove { width: 34px; height: 34px; }
+}

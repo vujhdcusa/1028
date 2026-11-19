@@ -157,7 +157,9 @@
             <tr>
               <th class="rz-label">語文能力</th>
               <td colspan="3" class="rz-langs">
+                <div class="rz-langgrid">
                 {% for key, label in drafts.LANGUAGES %}<span class="rz-lang">{{ label }}　{% for level in drafts.LEVELS %}<label><input type="radio" name="{{ key }}" value="{{ level }}"{% if d.langs[key] == level %} checked{% endif %}> {{ level }}</label>{% endfor %}</span>{% endfor %}
+                </div>
               </td>
             </tr>
           </table>
@@ -168,7 +170,6 @@
         <section class="rz-page rz-framed rz-bio-page" data-focus-page="bio" aria-labelledby="resume-bio">
           <div class="rz-frame">
           <h2 id="resume-bio" class="rz-head rz-head--title">自傳</h2>
-          <p class="rz-sub">自傳下列各項內容請參酌使用，亦可自行書寫。</p>
           {% for section in options.sections %}
           <div class="resume-section rz-zone rz-bio{% if section.key == 'family' %} rz-bio--own{% endif %}" data-resume-section="{{ section.key }}" data-zone="sec:{{ section.key }}">
             <label class="resume-section__title" for="text-{{ section.key }}">{{ section.title }}{% if section.key == "family" %}<span class="rz-bio__hint">（請自己寫，或請右邊的小助手幫忙）</span>{% endif %}</label>
@@ -214,12 +215,14 @@
 
         <div class="rz-pagewrap" data-page="absence">
           <label class="rz-pagebar"><input type="checkbox" name="inc_absence" value="1" data-include="absence"{% if d.include.absence %} checked{% endif %}> 這一頁放進履歷（缺曠記錄）；不放就取消勾選，下載時整頁拿掉</label>
-        <section class="rz-page rz-framed rz-absence" data-focus-page="absence" aria-labelledby="resume-abs">
-          <div class="rz-frame">
+        <section class="rz-page rz-absence" data-focus-page="absence" aria-labelledby="resume-abs">
           <h2 id="resume-abs" class="rz-head rz-head--title">缺曠記錄</h2>
+          <table class="rz-table rz-abs-table" aria-label="缺曠記錄時數表">
+            <tr><th>項目</th><th>時數</th></tr>
+            {% for label in drafts.ABSENCE_ROWS %}<tr><td>{{ label }}</td><td></td></tr>{% endfor %}
+          </table>
           <p class="rz-abs__caption">登錄學生資訊服務系統→缺曠記錄查詢截圖 (如下)<br>（查詢區間：<input class="rz-input" name="abs_range" value="{{ d.absence.range }}" placeholder="例如 1132至1141" maxlength="40" aria-label="查詢區間">學期）</p>
           <div class="rz-shot">{{ slot("abs_image", "貼上缺曠記錄查詢截圖", d.absence.image) }}</div>
-          </div>
         </section>
         </div>
       </div>
