@@ -580,3 +580,6 @@ p.info-tip__body strong { color: inherit; }
   }
   [data-ui="student-v2"] body, body { background-attachment: scroll !important; }
 }
+
+/* 2026-11-19：最外層也給底色；手機捲到底或回彈時不再露出黑色（原本只有 body 有底色） */
+html[data-ui="student-v2"] { background-color: var(--surface); }

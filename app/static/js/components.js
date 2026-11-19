@@ -1184,3 +1184,21 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     });
   });
 })();
+
+
+// ---------- 手機上的教職員表格：一列一張卡（2026-11-19）----------
+// 老師、科辦、主任、管理員頁的表格在手機寬度時，後面的欄位（操作、對象…）會跑到畫面外，要左右滑才看得到，使用者以為少了欄位。
+// 這裡把每一格標上所屬欄名（data-label），CSS 在窄螢幕把每一列排成一張卡、每格前面印欄名。只處理單純的表格（沒有合併儲存格），要保留原樣的加 data-no-stack。
+(() => {
+  if (!document.documentElement.hasAttribute || !document.documentElement.hasAttribute("data-staff-ui")) return;
+  document.querySelectorAll("main table").forEach((table) => {
+    if (table.closest("[data-no-stack]") || table.querySelector("thead [colspan], [rowspan]")) return;
+    const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim().replace(/\s+/g, " "));
+    if (heads.length < 3) return;
+    table.querySelectorAll("tbody tr").forEach((row) => {
+      if (row.querySelector("[colspan]")) return;   // 「還沒有資料」那種整列合併的不標欄名
+      [...row.children].forEach((cell, i) => { if (heads[i] && !cell.dataset.label) cell.dataset.label = heads[i]; });
+    });
+    table.classList.add("table--stack");
+  });
+})();
