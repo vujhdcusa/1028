@@ -598,3 +598,13 @@ html[data-ui="student-v2"] { background-color: var(--surface); }
 
 /* 「?」看起來維持 1.5rem 小圓，點按範圍用看不見的外框放大到 44px（2026-11-19 合併 mobile-sweep 時調整） */
 .info-tip__btn::after { content: ""; position: absolute; inset: calc((1.5rem - 44px) / 2); }
+
+/* 搜尋頁（2026-11-20 手機檢查發現）：表單原本沒有版面，欄位排成一行超出畫面、「資料類型」被切掉、標題超出；改成標籤在上、欄位整寬，寬螢幕才並排 */
+body[data-page="student-search"] .sheet h1 { font-size: clamp(1.4rem, 6vw, 2rem); overflow-wrap: anywhere; }
+body[data-page="student-search"] form[role="search"] { display: grid; grid-template-columns: 1fr; gap: .35rem .75rem; align-items: end; max-width: 100%; }
+body[data-page="student-search"] form[role="search"] :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; }
+body[data-page="student-search"] form[role="search"] .button { justify-self: start; margin-top: .4rem; }
+@media (min-width: 761px) {
+  body[data-page="student-search"] form[role="search"] { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(8rem, 12rem) max-content; }
+  body[data-page="student-search"] form[role="search"] .button { margin-top: 0; }
+}

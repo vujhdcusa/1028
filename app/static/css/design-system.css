@@ -2001,3 +2001,7 @@ html.info-tip-open { overflow: hidden; }
 @media (hover: none) and (pointer: coarse) {
   html:not([data-staff-ui="admin"]) :is(.vessel--missing, .piece--missing) { animation: none; }
 }
+
+/* 手機上的長清單一次先顯示 10 個（components.js「手機上的長清單」） */
+li.is-folded { display: none !important; }
+.list-more { display: block; margin: .75rem auto 0; }
