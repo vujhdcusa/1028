@@ -31,6 +31,12 @@ def signed_in(app, username):
     return client
 
 
+def test_transfer_credit_tour_distinguishes_school_application_and_record():
+    page = signed_in(transfer_app(), 'transfer-student').get('/student/transfer-credit').get_data(as_text=True)
+    assert 'data-tour="先到學校抵免系統辦理正式申請。"' in page
+    assert 'data-tour="選狀態、填待補資料，再儲存進度。"' in page
+
+
 def test_student_can_record_transfer_credit_status_and_staff_can_confirm():
     app = transfer_app()
     student = signed_in(app, "transfer-student")
