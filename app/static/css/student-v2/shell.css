@@ -567,3 +567,16 @@ html .draft__paragraph, html .draft__paragraph * { font-family: "DFKai-SB", "Bia
 p.info-tip__body { display: block; margin: .5rem 0 0; padding: .6rem .85rem; border: 1px solid var(--line, #d6ccbe); border-radius: 8px; background: var(--card, #fff); color: var(--ink, #2b2622); font-size: .9rem; line-height: 1.75; max-width: 46rem; }
 p.info-tip__body[hidden] { display: none; }
 p.info-tip__body strong { color: inherit; }
+
+/* 手機效能（2026-11-19 使用者回報卡頓）：手機上頂端列、底部分頁列、小助手按鈕、導覽邀請原本用 blur(22px)＋SVG 折射濾鏡，
+   背景方塊一直在動，每一格都要重算模糊，捲動就卡。觸控裝置改成不透明底色、不做背景模糊，外觀一樣是浮起來的卡片。 */
+@media (pointer: coarse), (max-width: 760px) {
+  [data-ui="student-v2"] .sv2-glass,
+  [data-ui="student-v2"] :is(.masthead--student, .masthead--app) .masthead__inner,
+  [data-ui="student-v2"].lens :is(.sv2-glass, :is(.masthead--student, .masthead--app) .masthead__inner),
+  .assistant__toggle, .tour-invite, .student-search-dialog {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    background: var(--card) !important;
+  }
+  [data-ui="student-v2"] body, body { background-attachment: scroll !important; }
+}

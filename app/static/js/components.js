@@ -1087,11 +1087,58 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
 // 只處理頁首：.work-heading 裡的段落、畢業門檻 .g2-lead／.g2-registrar 一律處理；小助手頁 .hub-note 與頁首的淡色說明 .page／.work-shell 底下的 p.muted，
 // 必須出現在頁面最上方 600px 內才處理（頁面中段的備註不收，免得中間冒出孤單的圖示）。含按鈕、輸入框的段落、含連結的小字段落（麵包屑）不動；要保留完整的加 data-no-tip。
 (() => {
+  // 2026-11-19 使用者要求：點「?」改成跳出彈跳視窗（原本是在標題下面往下展開，手機上會把內容推下去或疊在卡片上）。
+  // 原本的段落仍留在原位但隱藏（沒有 JavaScript 時照常顯示完整文字）；視窗只放它的複本。Esc、點視窗外、按「關閉」都會收起並把焦點還給「?」。
   const MAX = 48;
   const TOP_LIMIT = 600;
-  const closers = [];
   const always = ".work-heading p, .g2-lead, .g2-registrar";
   const nearTop = ".hub-note, .page > p.muted, .work-shell > p.muted";
+  let dialog = null;
+  let opener = null;
+  const pageTitle = () => {
+    const heading = document.querySelector("main h1, h1");
+    return heading ? `${heading.textContent.replace(/\?/g, "").trim()}：說明` : "說明";
+  };
+  const ensureDialog = () => {
+    if (dialog) return dialog;
+    dialog = document.createElement("dialog");
+    dialog.className = "info-tip-dialog";
+    dialog.setAttribute("aria-labelledby", "info-tip-dialog-title");
+    dialog.innerHTML = '<div class="info-tip-dialog__head"><h2 id="info-tip-dialog-title" class="info-tip-dialog__title"></h2>' +
+      '<button type="button" class="info-tip-dialog__close" aria-label="關閉說明">×</button></div><div class="info-tip-dialog__body"></div>';
+    document.body.append(dialog);
+    const close = () => { if (dialog.open) dialog.close(); };
+    dialog.querySelector(".info-tip-dialog__close").addEventListener("click", close);
+    // 點到視窗外面（::backdrop 的點擊會落在 dialog 本身）就關
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+      if (!inside) close();
+    });
+    dialog.addEventListener("close", () => {
+      if (opener) { opener.setAttribute("aria-expanded", "false"); opener.focus(); }
+      document.documentElement.classList.remove("info-tip-open");
+    });
+    return dialog;
+  };
+  const openWith = (button, sources) => {
+    const box = ensureDialog();
+    box.querySelector(".info-tip-dialog__title").textContent = pageTitle();
+    const body = box.querySelector(".info-tip-dialog__body");
+    body.textContent = "";
+    sources.forEach((source) => {
+      const copy = document.createElement("p");
+      copy.innerHTML = source.innerHTML;          // 伺服器輸出的原文，照原樣
+      body.append(copy);
+    });
+    opener = button;
+    button.setAttribute("aria-expanded", "true");
+    document.documentElement.classList.add("info-tip-open");
+    if (typeof box.showModal === "function") box.showModal(); else box.setAttribute("open", "");
+    box.querySelector(".info-tip-dialog__close").focus();
+  };
+
   document.querySelectorAll(`${always}, ${nearTop}`).forEach((p, index) => {
     if (p.dataset.tipDone || p.closest("[data-no-tip]")) return;
     if (p.querySelector("button, input, form, select, textarea, time")) return;
@@ -1108,11 +1155,11 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     button.textContent = "?";
     button.setAttribute("aria-label", "看說明");
     button.title = "看說明";
+    button.setAttribute("aria-haspopup", "dialog");
     button.setAttribute("aria-expanded", "false");
-    button.setAttribute("aria-controls", id);
     const previous = p.previousElementSibling;
-    if (previous && previous.tagName === "P" && !previous.dataset.tipHolder) {
-      previous.append(" ", button);          // 接在前一段句尾
+    if (previous && /^(H1|H2|P)$/.test(previous.tagName) && !previous.dataset.tipHolder) {
+      previous.append(" ", button);          // 接在標題或前一段句尾，不另佔一行
     } else {
       const row = document.createElement("p");
       row.className = "info-tip__row";
@@ -1121,12 +1168,19 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     }
     p.classList.add("info-tip__body");
     p.hidden = true;
-    const setOpen = (open) => { p.hidden = !open; button.setAttribute("aria-expanded", String(open)); };
-    button.addEventListener("click", (event) => { event.stopPropagation(); setOpen(p.hidden); });
-    closers.push((target) => { if (!p.contains(target) && target !== button) setOpen(false); });
+    button.addEventListener("click", (event) => { event.stopPropagation(); openWith(button, [p]); });
   });
-  if (closers.length) {
-    document.addEventListener("click", (event) => closers.forEach((close) => close(event.target)));
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closers.forEach((close) => close(document.body)); });
-  }
+
+  // 畢業門檻頁標題旁自己寫的 <details class="g2-help">：也改成彈跳視窗，不往下展開
+  document.querySelectorAll("details.g2-help").forEach((details) => {
+    const summary = details.querySelector("summary");
+    const sources = [...details.querySelectorAll(".info-tip__body > p")];
+    if (!summary || !sources.length) return;
+    summary.setAttribute("aria-haspopup", "dialog");
+    summary.addEventListener("click", (event) => {
+      event.preventDefault();
+      details.open = false;
+      openWith(summary, sources);
+    });
+  });
 })();

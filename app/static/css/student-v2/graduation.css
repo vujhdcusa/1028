@@ -7,9 +7,13 @@
 .g2-help summary { list-style: none; }
 .g2-help summary::-webkit-details-marker { display: none; }
 .g2-help .info-tip__body {
-  position: absolute; inset-inline-start: 0; top: 100%; z-index: 5;
+  position: absolute; inset-inline-start: 0; top: 100%; z-index: 30;
   width: min(100%, 34rem); box-sizing: border-box; box-shadow: var(--shadow-pop);
+  /* 2026-11-19 修：原本沒有底色與內距（只有 p.info-tip__body 有），打開後字直接疊在下面卡片上，手機看起來像破圖 */
+  margin-top: .4rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--ink);
 }
+.g2-help .info-tip__body .g2-lead, .g2-help .info-tip__body .g2-registrar { color: var(--ink); }
 .g2-lead { margin: 0; color: var(--soft); line-height: 1.8; }
 .g2-registrar { margin: 10px 0 0; font-size: .875rem; line-height: 1.8; color: var(--soft); }
 .g2-registrar strong { color: var(--ink); }

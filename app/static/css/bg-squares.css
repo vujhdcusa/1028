@@ -82,3 +82,9 @@ body:has(> main .auth--admin) { background: var(--paper-deep); }
 @media print {
   .bg-squares { display: none; }
 }
+
+/* 手機（2026-11-19 卡頓修正）：方塊照樣往上飄，但速度放慢一半、只留 4 個，減少每秒重畫 */
+@media (pointer: coarse), (max-width: 760px) {
+  .bg-squares span { animation-duration: calc(var(--d) * 2); }
+  .bg-squares span:nth-child(n+5) { display: none; }
+}
