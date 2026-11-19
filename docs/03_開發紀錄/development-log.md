@@ -1,3 +1,10 @@
+# 2026-11-19 手機版掃描：說明按鈕第一批
+
+- 開發者：Codex。目標：改善手機說明按鈕的觸控範圍，並持續掃描學生及教職員頁面。
+- 修改：`app/static/css/student-v2/shell.css`、`tests/test_mobile_sweep_1119.py`、任務清單及安裝與移除清單；將說明按鈕觸控區擴至至少 44×44 像素。
+- 驗證：新增測試先失敗再通過；相關測試 5 項通過、1 則設定警告。以 5194 假資料展示站、iPhone 13 模擬檢查畢業門檻頁，Chromium 與 WebKit 各量到 44×44。
+- 下一步：繼續逐頁掃描、修正及記錄；完整測試與深淺色驗收尚未完成。首次完整測試因暫存上層目錄不存在而中止，建立上層後已重跑。
+
 ## 2026-11-19 驗收 GPT 的 5205 跨角色整合（integration/5205-nov19）並修轉科與自傳
 
 開發者：Claude。分支 `test/release-gpt-1119`（`D:\democase\_worktrees\ai-wt-release-gpt`），起點 `release/demo-1203`，併入 GPT 的 `integration/5205-nov19`（`f86bc9a`，16 筆）、`feat/5205-autobiography-nov19`、`feat/5205-transfer-review-nov19`。
