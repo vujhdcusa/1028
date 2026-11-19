@@ -20,3 +20,9 @@ def test_stacked_admin_table_content_can_wrap_on_narrow_screens():
     css = (ROOT / 'app/static/css/student-v2/staff.css').read_text(encoding='utf-8')
     assert 'table.table--stack td > *' in css
     assert 'overflow-wrap: anywhere' in css
+
+
+def test_admin_ai_mobile_table_fields_fill_their_cells():
+    css = (ROOT / 'app/static/css/student-v2/staff.css').read_text(encoding='utf-8')
+    assert 'body[data-page="admin-ai"] table.table--stack input:not([type="checkbox"])' in css
+    assert 'width: 100% !important' in css

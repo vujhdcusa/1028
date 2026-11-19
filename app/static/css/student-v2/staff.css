@@ -176,3 +176,10 @@ html[data-staff-ui="admin"] body[data-page="admin-ocr"] .ocr-device-form .choice
   html[data-staff-ui="admin"] table.table--stack td::before { display: block; margin-bottom: .2rem; }
   html[data-staff-ui="admin"] table.table--stack td > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 }
+
+@media (max-width: 640px) {
+  html[data-staff-ui="admin"] body[data-page="admin-ai"] table.table--stack input:not([type="checkbox"]) {
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+}
