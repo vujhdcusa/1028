@@ -57,7 +57,7 @@
     <p class="small muted">{{ grad_disclaimer }}</p>
   </section>
   {% set pending_total = class_rows|sum(attribute="pending") %}
-  <div class="work-metrics" data-tour="這裡整理班級人數、待確認送審和目標校系；有待確認時點數字卡就能過去。" data-tour-order="3">
+  <div class="work-metrics" data-tour="班級人數、待確認送審和目標校系；點數字卡可直接過去。" data-tour-order="3">
     <article class="work-metric"><span>本班學生</span><strong>{{ class_rows|length }}</strong><small>人</small></article>
     {% if pending_total and pending_href %}
     <a class="work-metric work-metric--link" href="{{ pending_href }}" data-pending-link><span>等待你確認</span><strong>{{ pending_total }}</strong><small>份備審資料 · 點這裡確認</small></a>
