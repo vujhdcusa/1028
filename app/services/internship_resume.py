@@ -245,6 +245,10 @@ def read_choices(form, options):
     return {"credentials": credentials, "experiences": experiences, "texts": texts}
 
 
+GUIDE_LINES = ("自傳下列各項內容請參酌使用，亦可自行書寫。", "家庭生活", "求學經過、社團活動。",
+               "個人專長、簡要經歷。", "未來生涯規劃。")
+
+
 def autobiography_blocks(choices):
     """自傳四段：每段是（標題, 學生寫的文字, 選進來的資料一行一筆）。"""
     blocks = []
@@ -281,15 +285,65 @@ def _find_paragraph(paragraphs, start):
 
 
 def _resize_cert_rows(sheet, header, wanted):
-    """「相關證照」學校格式是 6 列；學生要少幾列就拿掉最後面的空列，要多就複製最後一列。"""
+    """「相關證照」學校格式是 6 列；學生要少幾列就拿掉最後面的空列，要多就複製最後一列。
+    回傳學校 6 列原本的總高度（多於 6 列時，填完名稱後用 `_compact_cert_rows` 縮列高），其他情形回傳 None。"""
+    from docx.shared import Cm
     last = header + CERT_ROWS
     if wanted < CERT_ROWS:
         for index in range(last, header + wanted, -1):
             sheet._tbl.remove(sheet.rows[index]._tr)
-    else:
-        from copy import deepcopy
-        for _ in range(wanted - CERT_ROWS):
-            sheet.rows[last]._tr.addnext(deepcopy(sheet.rows[last]._tr))
+        return None
+    from copy import deepcopy
+    total = sum((sheet.rows[i].height or Cm(0.6)) for i in range(header + 1, last + 1))
+    for _ in range(wanted - CERT_ROWS):
+        sheet.rows[last]._tr.addnext(deepcopy(sheet.rows[last]._tr))
+    return total if wanted > CERT_ROWS else None
+
+
+def _compact_cert_rows(sheet, header, wanted, total):
+    """列多了：每列高度固定縮矮（總高度盡量不變）、字縮成 9pt，履歷表才不會被擠到第二頁（學校格式 6 列剛好一頁）。
+    要在名稱填完之後做，新加的字才吃得到字級。"""
+    from docx.enum.table import WD_ROW_HEIGHT_RULE
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Cm
+    each = max(int(total / wanted), int(Cm(0.55)))
+    for index in range(header + 1, header + wanted + 1):
+        row = sheet.rows[index]
+        row.height = each
+        row.height_rule = WD_ROW_HEIGHT_RULE.EXACTLY
+        for paragraph in row._tr.iter(qn("w:p")):
+            properties = paragraph.find(qn("w:pPr"))
+            if properties is None:
+                properties = OxmlElement("w:pPr")
+                paragraph.insert(0, properties)
+            spacing = properties.find(qn("w:spacing"))
+            if spacing is None:
+                spacing = OxmlElement("w:spacing")
+                properties.insert(0, spacing)
+            spacing.set(qn("w:before"), "0")
+            spacing.set(qn("w:after"), "0")
+            spacing.set(qn("w:line"), "240")
+            spacing.set(qn("w:lineRule"), "auto")
+            mark = properties.find(qn("w:rPr"))
+            if mark is None:
+                mark = OxmlElement("w:rPr")
+                properties.append(mark)
+            for holder in [mark] + [run.find(qn("w:rPr")) for run in paragraph.iter(qn("w:r"))]:
+                if holder is None:
+                    continue
+                size = holder.find(qn("w:sz"))
+                if size is None:
+                    size = OxmlElement("w:sz")
+                    holder.append(size)
+                size.set(qn("w:val"), "18")
+            for run in paragraph.iter(qn("w:r")):
+                if run.find(qn("w:rPr")) is None:
+                    run_props = OxmlElement("w:rPr")
+                    size = OxmlElement("w:sz")
+                    size.set(qn("w:val"), "18")
+                    run_props.append(size)
+                    run.insert(0, run_props)
 
 
 def build_docx(options, choices):
@@ -335,8 +389,9 @@ def build_docx(options, choices):
 
     header = next((i for i, row in enumerate(sheet.rows) if _unique_cells(row)[0].text.strip() == "勞動部"), None)
     cert_rows = int(options.get("cert_rows") or CERT_ROWS)
+    cert_total = None
     if header is not None and cert_rows != CERT_ROWS:
-        _resize_cert_rows(sheet, header, cert_rows)
+        cert_total = _resize_cert_rows(sheet, header, cert_rows)
     if header is not None:
         for index, (key, _) in enumerate(COLUMNS):
             names = [item["name"] for item in choices["credentials"] if item["column"] == key]
@@ -348,23 +403,24 @@ def build_docx(options, choices):
                 if index < len(cells):
                     cells[index].paragraphs[0].add_run(name)
 
+    if header is not None and cert_total:
+        _compact_cert_rows(sheet, header, cert_rows, cert_total)
+
     # 自傳
     blocks = autobiography_blocks(choices)
     if any(text or lines for _, text, lines in blocks):
         row = document.tables[1].rows[0]
         row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST  # 字多時讓格子長高，不被切掉
         cell = row.cells[0]
-        label = cell.paragraphs[0]
-        for run in label.runs:
-            run.text = ""
-        first_block = True
+        # 「自傳」標題保留在框裡最上面（學校 PDF 的樣子）；框外那幾行「請參酌使用」的提示字是給學生看的，有內容就拿掉
+        for paragraph in list(document.paragraphs):
+            if paragraph.text.strip() in GUIDE_LINES:
+                paragraph._p.getparent().remove(paragraph._p)
         for title, text, lines in blocks:
             if not (text or lines):
                 continue
-            target = label if first_block else cell.add_paragraph()
-            first_block = False
-            target.alignment = None
-            target.add_run(f"【{title}】").bold = True
+            heading = cell.add_paragraph()
+            heading.add_run(title).bold = True            # 小標粗體、不加括號
             for part in [line for line in text.splitlines() if line.strip()] + lines:
                 cell.add_paragraph(part)
 

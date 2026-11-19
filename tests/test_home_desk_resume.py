@@ -169,7 +169,7 @@ def test_download_fills_the_school_template_with_only_what_was_picked(app):
     assert len(document.tables) == 5 and len(document.tables[0].rows) == 25
     # 填進去的
     assert "學號：s1" in text and "測試生" in text and "stu@example.test" in text
-    assert "【家庭生活】" in text and "家裡有四個人。" in text and "想先到企業實習。" in text
+    assert "家庭生活" in text and "【" not in text and "家裡有四個人。" in text and "想先到企業實習。" in text
     assert "專二活動：資訊社社課" in text and "專三競賽：校內程式競賽佳作" in text
     assert "證照名稱：電腦軟體應用 丙級" in text
     # 沒勾的不會出現
