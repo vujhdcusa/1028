@@ -1,0 +1,8 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([開始]):::start --> B[學生申請<br/>或科助批次建立] --> C[科助核對<br/>並修改內文] --> D{科主任審核}
+D -- 核准 --> E[產生獎狀<br/>通知學生] --> Z([結束]):::start
+D -- 退回 --> F[記錄原因<br/>通知學生] --> Z
+C -- 資料有問題 --> F

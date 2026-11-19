@@ -1,0 +1,4171 @@
+{
+  "admission_eligibility_rules": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "rule_version_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "admission_rule_versions.id"
+      ]
+    },
+    {
+      "name": "rule_group",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "condition_type",
+      "type": "VARCHAR(40)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "operator",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "value_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "description",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "source_url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "source_location",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "mapping_status",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "is_required",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "sort_order",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "admission_rule_item_categories": [
+    {
+      "name": "item_id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": [
+        "admission_rule_items.id"
+      ]
+    },
+    {
+      "name": "category_key",
+      "type": "VARCHAR(30)",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "sort_order",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "admission_rule_items": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "rule_version_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "admission_rule_versions.id"
+      ]
+    },
+    {
+      "name": "source_item_name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "weight_percent",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "mapping_status",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "requirement",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "is_required",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "sort_order",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "admission_rule_versions": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "program_code",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "admission_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "school_name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "department_name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "admission_category",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "source_url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "source_note",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "data_origin",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "checked_at",
+      "type": "DATE",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "highlights",
+      "type": "JSON",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "admission_schedule_events": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "channel",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "admission_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "start_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "end_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "note",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "source_url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "data_origin",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "change_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "public_source_changes.id"
+      ]
+    },
+    {
+      "name": "reviewed_by",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "reviewed_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "agent_tasks": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "task_type",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "requester_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "target_type",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "target_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "error_message",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "result_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "started_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "finished_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "ai_daily_usage": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "user_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "usage_date",
+      "type": "DATE",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "key_kind",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "count",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "api_key_metadata": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "mode",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "last_four",
+      "type": "VARCHAR(4)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "revoked_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "audit_logs": [
+    {
+      "name": "id",
+      "type": "BIGINT",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "user_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "action",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "target_type",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "target_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "ip_address",
+      "type": "VARCHAR(45)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "detail_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "autobiography_comments": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "program_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "admission_rule_versions.id"
+      ]
+    },
+    {
+      "name": "output_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "learning_profile_outputs.id"
+      ]
+    },
+    {
+      "name": "paragraph",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "author_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "parent_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "autobiography_comments.id"
+      ]
+    },
+    {
+      "name": "text",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "resolved_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "resolved_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    }
+  ],
+  "autobiography_google_docs": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "program_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "admission_rule_versions.id"
+      ]
+    },
+    {
+      "name": "google_file_id",
+      "type": "VARCHAR(128)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "web_view_link",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "based_on_output_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "learning_profile_outputs.id"
+      ]
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "last_pulled_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "last_pulled_output_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "learning_profile_outputs.id"
+      ]
+    }
+  ],
+  "award_certificates": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "portfolio_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "portfolios.id"
+      ]
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "kind",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "title",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "body",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "issuer",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "issued_on",
+      "type": "DATE",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "verify_code",
+      "type": "VARCHAR(12)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "return_reason",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "reviewed_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "reviewed_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "class_advisors": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "teacher_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "class_name",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "school_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "consent_records": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "source_document_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "source_documents.id"
+      ]
+    },
+    {
+      "name": "purpose",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "mask_version",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "agreed_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "revoked_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    }
+  ],
+  "course_rules": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "school_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "course_name",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "normalized_course_name",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "category",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "requirement_type",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "credits",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "ability_domain",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "is_active",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "credential_records": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "source_document_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "source_documents.id"
+      ]
+    },
+    {
+      "name": "credential_name",
+      "type": "VARCHAR(200)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "level",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "issuing_organization",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "issue_date",
+      "type": "DATE",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "category",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "excluded_from_package",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "confirmation_status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "curriculum_courses": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "version_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "curriculum_versions.id"
+      ]
+    },
+    {
+      "name": "category",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "english_name",
+      "type": "VARCHAR(200)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "credits",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "hours",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "note",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "sort_order",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "curriculum_versions": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "admission_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "source_url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "file_sha256",
+      "type": "VARCHAR(64)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "total_credits",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "required_credits",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "elective_credits",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "checks_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "diff_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "notes_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "summary",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "reviewed_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "reviewed_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    }
+  ],
+  "document_extractions": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "source_document_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "source_documents.id"
+      ]
+    },
+    {
+      "name": "provider",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "result_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "error_message",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "confirmed_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "confirmed_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "editable_drafts": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "draft_type",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "content",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "source_snapshot_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "form_categories": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "sort_order",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "is_active",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "form_item_versions": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "item_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "form_items.id"
+      ]
+    },
+    {
+      "name": "version_no",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "file_path",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "original_filename",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "file_size",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "file_sha256",
+      "type": "VARCHAR(64)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "note",
+      "type": "VARCHAR(200)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "uploaded_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "form_items": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "category_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "form_categories.id"
+      ]
+    },
+    {
+      "name": "title",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "description",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "open_to_students",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "open_to_teachers",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "is_published",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "source_url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "link_status",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "link_detail",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "link_checked_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "origin",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "approved_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "approved_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "graduation_case_events": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "case_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "graduation_cases.id"
+      ]
+    },
+    {
+      "name": "actor_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "event_type",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "from_status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "to_status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "amount_before",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "amount_after",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "note",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "graduation_cases": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "case_type",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "item",
+      "type": "VARCHAR(40)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "close_reason",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "initial_amount",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "current_amount",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "unit",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "basis",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "detail",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "open_key",
+      "type": "VARCHAR(80)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "previous_case_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "graduation_cases.id"
+      ]
+    },
+    {
+      "name": "last_result",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "closed_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "closed_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    }
+  ],
+  "learning_course_records": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "source_document_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "source_documents.id"
+      ]
+    },
+    {
+      "name": "school_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "semester",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "grade_level",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "course_name",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "normalized_course_name",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "credits",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "score",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "status_mark",
+      "type": "VARCHAR(10)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "makeup_season",
+      "type": "VARCHAR(10)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "excluded_from_package",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "confirmation_status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "learning_profile_outputs": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "output_type",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "content_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "source_snapshot_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "match_filter_options": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "category",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "label",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "value",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "sort_order",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "is_active",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "notifications": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "recipient_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "event_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "graduation_case_events.id"
+      ]
+    },
+    {
+      "name": "message",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "notify_key",
+      "type": "VARCHAR(120)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "link",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "read_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    }
+  ],
+  "package_reviews": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "rule_version_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "admission_rule_versions.id"
+      ]
+    },
+    {
+      "name": "teacher_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "comment",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "readiness_percent",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "snapshot_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "requested_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "reviewed_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    }
+  ],
+  "portfolio_domain_tags": [
+    {
+      "name": "portfolio_id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": [
+        "portfolios.id"
+      ]
+    },
+    {
+      "name": "tag",
+      "type": "VARCHAR(50)",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "sort_order",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "portfolio_evidence": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "portfolio_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "portfolios.id"
+      ]
+    },
+    {
+      "name": "evidence_type",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "display_name",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "file_path",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "external_url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "is_available",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "deleted_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "portfolio_goal_snapshots": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "submission_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "portfolio_submissions.id"
+      ]
+    },
+    {
+      "name": "requirement_item_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "requirement_items.id"
+      ]
+    },
+    {
+      "name": "title",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "description",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "portfolio_submissions": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "portfolio_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "portfolios.id"
+      ]
+    },
+    {
+      "name": "version_no",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "previous_submission_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "portfolio_submissions.id"
+      ]
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "submitted_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "portfolios": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "title",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "category",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "description",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "role",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "achievement",
+      "type": "VARCHAR(300)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "learned",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "course_name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "school_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "semester",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "source",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "source_document_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "source_documents.id"
+      ]
+    },
+    {
+      "name": "excluded_from_package",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "submitted_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "deleted_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "project_groups": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "project_type_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "project_types.id"
+      ]
+    },
+    {
+      "name": "teacher_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "school_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "project_members": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "project_group_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "project_groups.id"
+      ]
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "contribution",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "project_review_results": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "submission_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "portfolio_submissions.id"
+      ]
+    },
+    {
+      "name": "recorded_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "decision",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "comment",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "project_revision_records": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "review_result_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "project_review_results.id"
+      ]
+    },
+    {
+      "name": "submission_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "portfolio_submissions.id"
+      ]
+    },
+    {
+      "name": "issue",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "resolution",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "project_types": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "code",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "school_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "is_active",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "public_source_changes": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "snapshot_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "public_source_snapshots.id"
+      ]
+    },
+    {
+      "name": "change_type",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "diff_json",
+      "type": "JSON",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "public_source_publications": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "snapshot_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "public_source_snapshots.id"
+      ]
+    },
+    {
+      "name": "published_by",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "published_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "public_source_snapshots": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "source_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "public_sources.id"
+      ]
+    },
+    {
+      "name": "content_hash",
+      "type": "VARCHAR(64)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "fetched_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "public_sources": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "source_type",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "is_active",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "puzzle_evidence": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "piece_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "puzzle_pieces.id"
+      ]
+    },
+    {
+      "name": "evidence_type",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "evidence_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "confirmed_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "puzzle_pieces": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "piece_key",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "guidance",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "requirement_items": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "template_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "requirement_templates.id"
+      ]
+    },
+    {
+      "name": "title",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "description",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "stage",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "is_required",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "sort_order",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "requirement_templates": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "project_type_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "project_types.id"
+      ]
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR(150)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "version",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "is_active",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "school_award_records": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "source_document_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "source_documents.id"
+      ]
+    },
+    {
+      "name": "portfolio_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "portfolios.id"
+      ]
+    },
+    {
+      "name": "record_key",
+      "type": "VARCHAR(64)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "record_type",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "date",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "count",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "reason",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "revoked",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "school_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "semester",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "school_department_links": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "school_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "schools.id"
+      ]
+    },
+    {
+      "name": "department_name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "schools": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "region",
+      "type": "VARCHAR(10)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "city",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "latitude",
+      "type": "FLOAT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "longitude",
+      "type": "FLOAT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "website_url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "admission_url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "checked_on",
+      "type": "DATE",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "links_checked_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "link_problems",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "source_documents": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "owner_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "document_type",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "display_name",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "file_path",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "sha256",
+      "type": "VARCHAR(64)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "student_drive_folders": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "folder_key",
+      "type": "VARCHAR(40)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "google_folder_id",
+      "type": "VARCHAR(128)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "student_profiles": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "user_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "student_no",
+      "type": "VARCHAR(20)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "class_name",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "admission_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "student_project_assignments": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "project_group_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "project_groups.id"
+      ]
+    },
+    {
+      "name": "template_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "requirement_templates.id"
+      ]
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "assigned_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "student_targets": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "rule_version_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "admission_rule_versions.id"
+      ]
+    },
+    {
+      "name": "selected_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "submission_assignments": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "submission_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "portfolio_submissions.id"
+      ]
+    },
+    {
+      "name": "teacher_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "assigned_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "submission_evidence": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "submission_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "portfolio_submissions.id"
+      ]
+    },
+    {
+      "name": "evidence_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "portfolio_evidence.id"
+      ]
+    }
+  ],
+  "system_settings": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "key",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "value",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "teacher_review_feedback": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "submission_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "portfolio_submissions.id"
+      ]
+    },
+    {
+      "name": "teacher_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "comment",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "transfer_credit_records": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "submitted_on",
+      "type": "DATE",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "missing_documents",
+      "type": "VARCHAR(1000)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "note",
+      "type": "VARCHAR(2000)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "teacher_confirmed",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "teacher_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "teacher_confirmed_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "transfer_plan_subjects": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "plan_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "transfer_plans.id"
+      ]
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR(60)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "progress",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "sort_order",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "transfer_plans": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "student_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "school_name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "department_name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "entry_grade",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "admission_year",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "brochure_url",
+      "type": "VARCHAR(500)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "apply_start",
+      "type": "DATE",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "apply_end",
+      "type": "DATE",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "exam_date",
+      "type": "DATE",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "note",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "teacher_note",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "archived",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_by_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": [
+        "users.id"
+      ]
+    }
+  ],
+  "user_backup_codes": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "user_id",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": false,
+      "fk": [
+        "users.id"
+      ]
+    },
+    {
+      "name": "code_hash",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "used_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ],
+  "users": [
+    {
+      "name": "id",
+      "type": "INTEGER",
+      "pk": true,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "username",
+      "type": "VARCHAR(50)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "password_hash",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "display_name",
+      "type": "VARCHAR(100)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "role",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "email",
+      "type": "VARCHAR(120)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "backup_email",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "backup_email_verified_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "calendar_token",
+      "type": "VARCHAR(64)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "email_notify",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "google_sub",
+      "type": "VARCHAR(255)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "is_active",
+      "type": "BOOLEAN",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "job_title",
+      "type": "VARCHAR(30)",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "two_factor_secret",
+      "type": "TEXT",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "two_factor_enabled_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "two_factor_last_counter",
+      "type": "INTEGER",
+      "pk": false,
+      "nullable": true,
+      "fk": []
+    },
+    {
+      "name": "created_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    },
+    {
+      "name": "updated_at",
+      "type": "DATETIME",
+      "pk": false,
+      "nullable": false,
+      "fk": []
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([開始]):::start --> B[科辦登入工作台] --> C{選擇工作}
+C -- 獎狀 --> D[處理學生申請<br/>或批次建立] --> E{主任或副主任審核}
+E -- 核准 --> F[產生獎狀並通知學生] --> Z([結束]):::start
+E -- 退回 --> G[記錄原因並通知] --> Z
+C -- 表單 --> H[手動建立或從<br/>學校網站更新表單] --> I[新表單由主任或<br/>副主任核准上架] --> Z
+C -- 查紀錄 --> J[查看科辦操作紀錄] --> Z

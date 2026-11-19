@@ -1,0 +1,15 @@
+erDiagram
+  direction LR
+  USERS ||--o| TRANSFER_CREDIT_RECORDS : "所屬學生"
+  USERS o|--o{ TRANSFER_CREDIT_RECORDS : "執行確認"
+  USERS["使用者帳號"] {
+    int id PK "帳號編號"
+  }
+  TRANSFER_CREDIT_RECORDS["轉學抵免紀錄"] {
+    int id PK "紀錄編號"
+    int student_id FK "學生帳號"
+    string status "抵免進度"
+    boolean teacher_confirmed "確認狀態"
+    int teacher_id FK "科主任或科辦確認者"
+    datetime teacher_confirmed_at "確認時間"
+  }
