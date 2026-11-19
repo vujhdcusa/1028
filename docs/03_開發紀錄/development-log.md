@@ -1,3 +1,10 @@
+## 2026-11-20｜Claude｜審查並合併 GPT 導覽與操作動畫（統一版 release/demo-1203）
+
+- 目標：GPT（Codex）額度用完後，審查 `feat/tour-gif-1203`（`3d65bca`），測試通過再併進統一版。
+- 修改檔案：96 個模板補逐按鍵導覽（`data-tour`）、`app/content/help.py`、`app/static/js/components.js`（移除通用句子的自動補上）、`app/static/img/howto/` 共 20 支動畫、`scripts/` 錄製腳本與 `check_tour_layout.py`、`tests/test_tour_specific_pages.py`；另改 3 句導覽文字（含測試禁用詞或超過 30 字）。
+- 驗證結果：完整測試 2103 通過、1 略過、0 失敗（第一次 3 項失敗，已修）；審查只見導覽屬性、說明內容、動畫、腳本與測試，沒有其他程式邏輯變動；動畫皆小於 3MB。
+- 下一步：GPT 任務清單還有 7 項沒打勾（第 1 至 5 項的逐頁盤點、完整測試與日誌打勾），額度回來可再接續；手機與桌機實際播放建議使用者抽查。
+
 ﻿## 2026-11-20｜Claude｜收尾：獎懲刪除、實習履歷清空重填、手機長頁與搜尋頁
 
 - 合併 `feat/finish-1120`（`99f213a`）進統一版，合併提交 `2e8aecd`，內容與已測版本完全相同。
