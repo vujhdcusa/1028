@@ -354,7 +354,7 @@
     form.querySelectorAll("[data-cert-cell$=':0'] [data-cert-input]").forEach(function (input) { certLabels[input.name.split("_")[1]] = input.getAttribute("aria-label").replace(/ 第 .*$/, ""); });
     form.querySelector("[data-certrow-add]").addEventListener("click", function () {
       var n = parseInt(certRowsInput.value, 10);
-      if (n >= 12) { say("相關證照最多 12 列。"); return; }
+      if (n >= 9) { say("相關證照最多 9 列（再多履歷表會擠到第二頁）；更多的請併在最後一格。"); return; }
       var tr = document.createElement("tr");
       certColumns.forEach(function (col) {
         var td = document.createElement("td");

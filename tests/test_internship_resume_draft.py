@@ -98,7 +98,9 @@ def test_download_fills_fields_images_and_competition_page(app):
                      "測試路1號", "■甲", "英語 □精通　■中等　□略懂", "（查詢區間：1132至1141）", "4節", "電腦軟體應用丙級", "校內程式競賽佳作", "競賽"):
         assert expected in text, expected
     baseline = len(Document(BytesIO(login(app, "stu").post("/student/internship-resume", data={}).data)).inline_shapes)
-    assert len(document.inline_shapes) == baseline + 5  # 照片、成績單、證照圖片、競賽、缺曠截圖
+    # 成績單、證照圖片、競賽、缺曠截圖是文件裡的圖；照片則填在學校格式「照片」方框裡（不算內嵌圖）
+    assert len(document.inline_shapes) == baseline + 4
+    assert _photo_box_has_picture(document) and not _photo_box_has_picture(Document(BytesIO(client.post("/student/internship-resume", data={}).data)))
 
 
 def test_foreign_image_ids_are_dropped(app):
@@ -123,7 +125,8 @@ def test_experience_can_be_dragged_into_chosen_autobiography_section(app):
     response = client.post("/student/internship-resume", data={"exp": [exp_id], f"expsec_{exp_id}": "future"})
     document = Document(BytesIO(response.data))
     cell_text = document.tables[1].rows[0].cells[0].text
-    assert "【未來生涯規劃】" in cell_text and "校內程式競賽佳作" in cell_text
+    assert "未來生涯規劃" in cell_text and "校內程式競賽佳作" in cell_text
+    assert "【" not in cell_text  # 小標用粗體，不加括號（照學校 PDF）
 
 
 def test_class_teacher_can_view_draft_read_only_others_cannot(app):
@@ -301,6 +304,14 @@ def test_my_uploaded_file_can_be_imported_as_an_image_but_only_by_the_owner(app,
     assert login(app, "other").post(f"/student/internship-resume/import/{doc_id}").status_code == 404
 
 
+def _photo_box_has_picture(document):
+    """學校格式的照片方框（畫在格子裡的 wps 圖形）有沒有被填上照片。"""
+    wps = "{http://schemas.microsoft.com/office/word/2010/wordprocessingShape}"
+    a = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+    return any(shape.find(wps + "spPr") is not None and shape.find(wps + "spPr").find(a + "blipFill") is not None
+               for shape in document.element.body.iter(wps + "wsp"))
+
+
 def _cert_image_table(document):
     return next((t for t in document.tables if t.rows and t.rows[0].cells[0].text.strip() == "證照圖片"), None)
 
@@ -315,7 +326,8 @@ def test_student_can_remove_certificate_cells_down_to_what_they_have(app):
     table = _cert_image_table(two)
     assert len(table.rows) == 4                     # 3 格＝2 組；單數最後一格空的不留字樣
     text = "\n".join(c.text for r in table.rows for c in r.cells)
-    assert "第三張" in text and text.count("證照圖片") == 3 and text.count("證照名稱") == 3
+    assert "第三張" in text and text.count("證照圖片") == 3
+    assert "證照名稱" not in text  # 有名稱的格子只寫名稱（照學校 PDF），單數時最後空的那格什麼字樣都不留
     none = Document(BytesIO(client.post("/student/internship-resume", data={"certimg_count": "0"}).data))
     assert _cert_image_table(none) is None
     assert not any(p.text.strip() == "證照" for p in none.paragraphs)
@@ -407,3 +419,86 @@ def test_side_panel_is_a_collapsible_drawer_with_per_page_blocks(app):
     for key in ("basic", "bio", "transcript", "cert", "contest", "absence"):
         assert f'data-focus-page="{key}"' in page, key
     assert page.count("data-for=") >= 4  # 小助手、證照卡、經歷卡、收納匣（有系統自傳、原始檔時還有兩塊）各標明哪幾頁用得到
+
+
+# ---------- 用 Word 實際轉 PDF 檢查後修的版面問題（2026-11-19）----------
+
+def _body_blocks(document):
+    return [child for child in document.element.body if not child.tag.endswith("}sectPr")]
+
+
+def test_absence_page_sample_screenshot_is_replaced_or_removed(app):
+    """學校空白檔在缺曠記錄放了別人的範例截圖：學生貼了自己的就換掉（同一位置），沒貼就拿掉，不能留別人的資料。"""
+    client = login(app, "stu")
+
+    def inline_paragraphs(document):
+        return [p for p in document.paragraphs if p._p.xpath(".//wp:inline")]
+
+    blank = Document(BytesIO(client.post("/student/internship-resume", data={}).data))
+    assert inline_paragraphs(blank) == []            # 範例截圖拿掉
+    shot = upload(client)
+    mine = Document(BytesIO(client.post("/student/internship-resume", data={"abs_image": shot, "abs_range": "1132至1141"}).data))
+    found = inline_paragraphs(mine)
+    assert len(found) == 1                           # 只有學生自己的一張
+    texts = [p.text for p in mine.paragraphs]
+    assert texts.index(found[0].text) >= 0 and any("查詢區間：1132至1141" in t for t in texts)
+    order = [p._p for p in mine.paragraphs]
+    caption = next(p._p for p in mine.paragraphs if "查詢區間" in p.text)
+    assert order.index(found[0]._p) > order.index(caption)   # 在「查詢區間」下面（學校 PDF 的位置），不是接在文件最後面
+
+
+def test_contest_page_starts_on_its_own_page_and_looks_like_the_certificate_page(app):
+    client = login(app, "stu")
+    image = upload(client)
+    document = Document(BytesIO(client.post("/student/internship-resume", data={
+        "certimg_count": "2", "certimg_image_0": image, "certimg_name_0": "證照甲",
+        "contest_count": "2", "contest_image_0": image, "contest_caption_0": "競賽甲"}).data))
+    blocks = _body_blocks(document)
+
+    from docx.text.paragraph import Paragraph
+
+    def text(el):
+        return Paragraph(el, document._body).text.strip() if el.tag.endswith("}p") else "".join(el.itertext()).strip()
+
+    index = {name: next(i for i, b in enumerate(blocks) if b.tag.endswith("}p") and text(b) == name) for name in ("證照", "競賽")}
+    assert index["證照"] < index["競賽"]
+    previous = blocks[index["競賽"] - 1]
+    assert previous.tag.endswith("}p") and previous.xpath('.//w:br[@w:type="page"]')   # 競賽前面有換頁
+    assert blocks[index["競賽"] + 1].tag.endswith("}tbl")                              # 標題後面接表格
+    assert "競賽甲" in text(blocks[index["競賽"] + 1]) and "證照名稱" not in text(blocks[index["競賽"] + 1])
+    absence = next(i for i, b in enumerate(blocks) if b.tag.endswith("}p") and text(b) == "缺曠記錄")
+    assert blocks[absence - 1].xpath('.//w:br[@w:type="page"]')                        # 缺曠記錄前面也換頁
+
+
+def test_no_blank_trailing_blocks_after_pages_are_left_out(app):
+    client = login(app, "stu")
+    document = Document(BytesIO(client.post("/student/internship-resume", data={
+        "certimg_count": "0", "contest_count": "0", "inc_present": "1"}).data))   # 成績單、證照、缺曠都不放
+    blocks = _body_blocks(document)
+    tail = blocks[-1]
+    assert tail.tag.endswith("}p") and not "".join(tail.itertext()).strip()          # 極小的收尾段落
+    assert tail.xpath('./w:pPr/w:spacing[@w:line="20"]')
+    before = blocks[-2]
+    assert before.tag.endswith("}tbl") and "自傳" in "".join(before.itertext())       # 前面緊接自傳表格，沒有空段落或換頁
+    assert not any(b.xpath('.//w:br[@w:type="page"]') for b in blocks[blocks.index(before) + 1:])
+
+
+def test_biography_keeps_its_title_and_drops_the_guide_lines(app):
+    client = login(app, "stu")
+    document = Document(BytesIO(client.post("/student/internship-resume", data={"text_family": "我來自一個家庭。"}).data))
+    cell = document.tables[1].rows[0].cells[0]
+    assert cell.paragraphs[0].text.strip() == "自傳"                                  # 框裡最上面的「自傳」標題還在
+    assert "我來自一個家庭。" in cell.text
+    assert not any(p.text.strip().startswith("自傳下列各項內容請參酌使用") for p in document.paragraphs)
+    blank = Document(BytesIO(client.post("/student/internship-resume", data={}).data))
+    assert any(p.text.strip().startswith("自傳下列各項內容請參酌使用") for p in blank.paragraphs)   # 沒內容時保留學校的提示
+
+
+def test_more_related_certificate_rows_are_squeezed_so_the_table_stays_on_one_page(app):
+    client = login(app, "stu")
+    data = {"certcells_present": "1", "certrows": "9", "cert_labor_0": "電腦軟體應用丙級"}
+    document = Document(BytesIO(client.post("/student/internship-resume", data=data).data))
+    sheet = document.tables[0]
+    header = next(i for i, r in enumerate(sheet.rows) if r.cells[0].text.strip() == "勞動部")
+    heights = {sheet.rows[i].height for i in range(header + 1, header + 10)}
+    assert len(heights) == 1 and None not in heights and heights.pop() < 360000        # 每列都縮矮（小於 1 公分）

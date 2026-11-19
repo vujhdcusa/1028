@@ -27,7 +27,7 @@ CERT_IMAGE_SLOTS = 8   # 最少顯示幾格
 CONTEST_SLOTS = 8
 CERT_COLUMNS = ["labor", "international", "domestic", "other"]
 CERT_ROWS = 6          # 學校格式「相關證照」每欄的列數（學生可以增減）
-MAX_CERT_ROWS = 12
+MAX_CERT_ROWS = 9           # 再多履歷表會被擠到第二頁
 MAX_GRID = 40         # 證照、競賽各最多幾格
 TRANSCRIPT_MAX = 4
 FIELD_LIMIT = 120
@@ -239,6 +239,129 @@ def _remove_unwanted_pages(document, include, transcript_table, cert_table, cert
         _drop(absence_anchor)
 
 
+WPS_NS = "{http://schemas.microsoft.com/office/word/2010/wordprocessingShape}"
+A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+
+def _fill_photo_box(document, cell, student, ref):
+    """學校格式的「照片」是一個畫在格子裡的方框（沒有文字框）：把照片當成方框的填滿圖，照方框比例從中間裁。
+    找不到方框回傳 False，由呼叫端改放在格子裡。"""
+    from docx.oxml import parse_xml
+    from PIL import Image
+    path = autobiography_images.image_path(student.id, ref) if ref else None
+    shape = next(cell._tc.iter(WPS_NS + "wsp"), None)
+    if path is None or shape is None:
+        return False
+    properties = shape.find(WPS_NS + "spPr")
+    fill = properties.find(f"{{{A_NS}}}noFill") if properties is not None else None
+    if fill is None:
+        return False
+    extent = next(cell._tc.iter("{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}extent"), None)
+    ratio = (int(extent.get("cx")) / int(extent.get("cy"))) if extent is not None else 3.33 / 3.76
+    with Image.open(path) as source:
+        image = source.convert("RGB")
+    width, height = image.size
+    if width / height > ratio:
+        new_width = int(height * ratio)
+        left = (width - new_width) // 2
+        image = image.crop((left, 0, left + new_width, height))
+    else:
+        new_height = int(width / ratio)
+        top = (height - new_height) // 2
+        image = image.crop((0, top, width, top + new_height))
+    data = BytesIO()
+    image.save(data, "JPEG", quality=88)
+    data.seek(0)
+    rel_id, _ = document.part.get_or_add_image(data)
+    blip = parse_xml(f'<a:blipFill xmlns:a="{A_NS}" xmlns:r="{R_NS}"><a:blip r:embed="{rel_id}"/>'
+                     f'<a:stretch><a:fillRect/></a:stretch></a:blipFill>')
+    properties.replace(fill, blip)
+    return True
+
+
+def _fill_grid(table, entries, student, image_width_cm=6.5):
+    """證照圖片與競賽共用：兩格一組（圖片列＋名稱列）。格數不夠整組複製、多的整組拿掉；
+    有名稱時把學校印的「證照名稱」字樣換成名稱本身（和學校 PDF 一樣只寫名稱）；單數時最後空的那格不留字樣。"""
+    cells = resume._unique_cells
+    kept = len(entries)
+    while len(table.rows) // 2 * 2 < kept:
+        last_two = [table.rows[-2]._tr, table.rows[-1]._tr]
+        copies = [deepcopy(row) for row in last_two]
+        table.rows[-1]._tr.addnext(copies[0])
+        copies[0].addnext(copies[1])
+    while kept and len(table.rows) // 2 > (kept + 1) // 2:
+        for row in (table.rows[-1], table.rows[-2]):
+            table._tbl.remove(row._tr)
+    slots = []
+    rows = table.rows
+    for index in range(0, len(rows) - 1, 2):
+        for column in range(len(cells(rows[index]))):
+            slots.append((cells(rows[index])[column], cells(rows[index + 1])[column]))
+    if kept and kept % 2 == 1 and slots:
+        for cell in slots[-1]:
+            for paragraph in cell.paragraphs:
+                for run in paragraph.runs:
+                    run.text = ""
+    for (image_cell, name_cell), entry in zip(slots, entries):
+        if entry["image"]:
+            for paragraph in image_cell.paragraphs:
+                for run in paragraph.runs:
+                    run.text = ""
+            _picture(image_cell, student, entry["image"], image_width_cm)
+        if entry["text"]:
+            _set_text(name_cell.paragraphs[0], entry["text"])
+            name_cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+            name_cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+
+
+def _page_break(document):
+    paragraph = document.add_paragraph()
+    paragraph.add_run().add_break(WD_BREAK.PAGE)
+    return paragraph._p
+
+
+def _place_absence_screenshot(document, student, ref):
+    """缺曠記錄：學校空白檔在「查詢區間」下面放了一張別人的範例截圖。學生貼了自己的就換掉它（放在同一個位置、同樣寬度）；
+    沒貼就把範例拿掉，免得履歷上出現不是自己的缺曠資料。"""
+    caption = next((i for i, p in enumerate(document.paragraphs) if "查詢區間" in p.text), None)
+    sample = None
+    if caption is not None:
+        sample = next((p for p in document.paragraphs[caption:] if p._p.xpath(".//wp:inline")), None)
+    path = autobiography_images.image_path(student.id, ref) if ref else None
+    if sample is None:
+        if path:
+            sample = document.add_paragraph()
+        else:
+            return
+    for run in list(sample.runs):
+        if run._r.xpath(".//w:drawing"):
+            run._r.getparent().remove(run._r)
+    if path:
+        sample.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        sample.add_run().add_picture(str(path), width=Cm(16.5))
+
+
+def _finish_layout(document):
+    """拿掉最後面多餘的空段落（含只有換頁的），再補一個極小的段落收尾：Word 規定表格後面要有段落，
+    太大會把空白擠成多出來的一頁。"""
+    from docx.oxml import parse_xml
+    body = document.element.body
+    children = [c for c in body if not c.tag.endswith("}sectPr")]
+    while children:
+        last = children[-1]
+        has_drawing = any(el.tag.endswith(("}drawing", "}pict", "}AlternateContent")) for el in last.iter())
+        if last.tag.endswith("}p") and not "".join(last.itertext()).strip() and not has_drawing:
+            body.remove(last)
+            children.pop()
+            continue
+        break
+    tiny = parse_xml('<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:pPr>'
+                     '<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>'
+                     '<w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>')
+    body.sectPr.addprevious(tiny)
+
+
 def _fit_picture(cell, student, ref, max_width_cm, max_height_cm):
     """整頁圖（成績單）：照原比例縮到放得進指定的寬高，不超出 A4。"""
     size = autobiography_images.size_of(student.id, ref) if ref else None
@@ -289,7 +412,8 @@ def build_docx(student, options, choices, draft):
         if phone is not None:
             resume._append(phone, draft["phone"])
     if draft["photo"] and len(contact) > 1:
-        _picture(contact[1], student, draft["photo"], 3.2)
+        if not _fill_photo_box(document, contact[1], student, draft["photo"]):
+            _picture(contact[1], student, draft["photo"], 3.2)
     city, district, rest = draft["address"]
     if any((city, district, rest)):
         _set_text(cells(sheet.rows[2])[0].paragraphs[0],
@@ -318,32 +442,11 @@ def build_docx(student, options, choices, draft):
     if kept == 0:
         include = {**include, "cert": False}        # 一格都沒留＝整張證照圖片表不放
     cert_table = document.tables[3]
-    while len(cert_table.rows) // 2 * 2 < kept:     # 每兩列（圖片列＋名稱列）有 2 格；不夠就整組複製
-        last_two = [cert_table.rows[-2]._tr, cert_table.rows[-1]._tr]
-        copies = [deepcopy(row) for row in last_two]
-        cert_table.rows[-1]._tr.addnext(copies[0])
-        copies[0].addnext(copies[1])
-    while kept and len(cert_table.rows) // 2 > (kept + 1) // 2:   # 多的格子整組（兩列）拿掉
-        for row in (cert_table.rows[-1], cert_table.rows[-2]):
-            cert_table._tbl.remove(row._tr)
-    slots = []
-    rows = cert_table.rows
-    for index in range(0, len(rows) - 1, 2):
-        for column in range(len(cells(rows[index]))):
-            slots.append((cells(rows[index])[column], cells(rows[index + 1])[column]))
-    if kept and kept % 2 == 1 and slots:            # 單數：最後一組沒用到的那格，不留學校格式的字樣
-        for cell in slots[-1]:
-            for paragraph in cell.paragraphs:
-                for run in paragraph.runs:
-                    run.text = ""
-    for (image_cell, name_cell), entry in zip(slots, draft["certimg"]):
-        if entry["image"]:
-            for paragraph in image_cell.paragraphs:
-                for run in paragraph.runs:
-                    run.text = ""
-            _picture(image_cell, student, entry["image"], 6.5)
-        if entry["name"]:
-            resume._append(name_cell.paragraphs[0], "：" + entry["name"])
+    pristine = Document(str(resume.TEMPLATE))        # 競賽頁照學校證照頁的樣子做：從沒動過的格式檔複製表格與標題
+    contest_pattern = deepcopy(pristine.tables[3]._tbl)
+    heading_source = next((p._p for p in pristine.paragraphs if p.text.strip() == "證照"), None)
+    heading_pattern = deepcopy(heading_source) if heading_source is not None else None
+    _fill_grid(cert_table, [{"image": c["image"], "text": c["name"]} for c in draft["certimg"]], student)
 
     if draft["absence"]["range"]:
         for paragraph in document.paragraphs:
@@ -355,32 +458,26 @@ def build_docx(student, options, choices, draft):
             row_cells = cells(table.rows[index + 1])
             if len(row_cells) > 1:
                 row_cells[1].paragraphs[0].add_run(value if value.endswith("節") else value + "節")
-    if draft["absence"]["image"]:
-        path = autobiography_images.image_path(student.id, draft["absence"]["image"])
-        if path:
-            document.add_paragraph().add_run().add_picture(str(path), width=Cm(14))
+    _place_absence_screenshot(document, student, draft["absence"]["image"])
 
-    entries = [c for c in draft["contest"] if c["image"] or c["caption"]] if include.get("contest", True) else []
-    if entries:
-        anchor = resume._find_paragraph(document.paragraphs, "缺曠記錄")
-        if anchor is not None:
-            heading = document.add_paragraph()
-            heading.alignment = 1
-            heading.add_run("競賽").bold = True
-            grid = document.add_table(rows=0, cols=2)
-            grid.style = "Table Grid"
-            for start in range(0, len(entries), 2):
-                row = grid.add_row()
-                for offset, entry in enumerate(entries[start:start + 2]):
-                    cell = row.cells[offset]
-                    _picture(cell, student, entry["image"], 6.5)
-                    if entry["caption"]:
-                        cell.add_paragraph(entry["caption"]).alignment = 1
-            page_break = document.add_paragraph()
-            page_break.add_run().add_break(WD_BREAK.PAGE)
-            for element in (heading._p, grid._tbl, page_break._p):
-                anchor._p.addprevious(element)
+    entries = [{"image": c["image"], "text": c["caption"]} for c in draft["contest"] if c["image"] or c["caption"]] \
+        if include.get("contest", True) else []
+    if entries and heading_pattern is not None:
+        from docx.table import Table
+        from docx.text.paragraph import Paragraph
+        contest_table = Table(contest_pattern, document._body)
+        _fill_grid(contest_table, entries, student)
+        contest_heading = Paragraph(heading_pattern, document._body)
+        _set_text(contest_heading, "競賽")
+        anchor = absence_anchor
+        before = [_page_break(document), contest_heading._p, contest_table._tbl, _page_break(document)]
+        for element in before:
+            if anchor is not None:
+                anchor.addprevious(element)
+            else:
+                document.element.body.sectPr.addprevious(element)
     _remove_unwanted_pages(document, include, transcript_table, cert_table_element, cert_heading, absence_anchor)
+    _finish_layout(document)
     stream = BytesIO()
     document.save(stream)
     stream.seek(0)
