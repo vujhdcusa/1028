@@ -11,6 +11,7 @@ from app.models import (AdmissionProgram, CredentialRecord, LearningCourseRecord
                         Portfolio, StudentProfile, StudentTarget, User)
 from app.services.admission_service import import_seed_programs
 from app.services.autobiography_service import build_facts, generate_draft
+from app.services import autobiography_service
 from app.services.journey_service import academic_year_of
 from tests.board_helpers import fill_board
 
@@ -572,3 +573,71 @@ def test_question_page_offers_facts_as_draggable_pieces(app):
 
     assert "data-bio-pieces" in html
     assert "校園黑客松" in html and "（F" in html
+
+
+def test_manual_start_works_without_ai_and_preserves_versions(app, monkeypatch):
+    client = login(app)
+    choose_target(app, client)
+    monkeypatch.setattr('app.routes.student.autobiography_service.generate_json', lambda *a, **k: (_ for _ in ()).throw(AssertionError('AI called')))
+    response = client.post('/student/autobiography/manual', data={'program_id': program(app), 'motivation': '我的手寫動機'})
+    assert response.status_code == 302
+    html = client.get(response.headers['Location']).get_data(as_text=True)
+    assert '我的手寫動機' in html
+    assert '目前版本' in html and '送審' in html and '未儲存' in html
+    with app.app_context():
+        output = LearningProfileOutput.query.filter_by(output_type='autobiography_ai').one()
+        assert output.content_json['provider'] == 'manual'
+        output_id = output.id
+        count = len(output.content_json['paragraphs'])
+    client.post(f'/student/autobiography/{output_id}/save', data={f'paragraph_{i}': '手寫內容' for i in range(count)})
+    with app.app_context():
+        assert LearningProfileOutput.query.filter_by(output_type='autobiography_ai').count() == 2
+
+
+def test_manual_school_switch_and_review_snapshot(app):
+    client = login(app)
+    choose_target(app, client)
+    with app.app_context():
+        other_id = AdmissionProgram.query.filter(AdmissionProgram.program_code != "208003").first().id
+    client.post('/student/targets', data={'program_id': other_id})
+    client.post('/student/autobiography/manual', data={'program_id': program(app), 'motivation': '第一校的手寫內容'})
+    client.post('/student/autobiography/manual', data={'program_id': other_id, 'motivation': '第二校的手寫內容'})
+    first = client.get(f'/student/autobiography?program_id={program(app)}').get_data(as_text=True)
+    assert '第一校的手寫內容' in first and '第二校的手寫內容' not in first
+    assert '#review' in first
+    client.post(f'/student/targets/{program(app)}/review')
+    first = client.get(f'/student/autobiography?program_id={program(app)}').get_data(as_text=True)
+    assert '送出第 1 版' in first
+    with app.app_context():
+        student = User.query.filter_by(username='stu').one()
+        output = autobiography_service.latest_draft(student, db.session.get(AdmissionProgram, program(app)))
+        output_id = output.id
+        count = len(output.content_json['paragraphs'])
+    client.post(f'/student/autobiography/{output_id}/save', data={f'paragraph_{i}': '更新' for i in range(count)})
+    first = client.get(f'/student/autobiography?program_id={program(app)}').get_data(as_text=True)
+    assert '目前版本尚未送審' in first and '送出第 1 版' in first
+
+
+def test_manual_start_rejects_another_students_target(app):
+    owner = login(app)
+    choose_target(app, owner)
+    other = login(app, 'other')
+    assert other.post('/student/autobiography/manual', data={'program_id': program(app)}).status_code == 302
+    with app.app_context():
+        assert LearningProfileOutput.query.filter_by(output_type='autobiography_ai').count() == 0
+
+
+def test_ai_failure_keeps_answers_and_allows_manual_start(app, monkeypatch):
+    from app.services.gemini_client import AIUnavailable
+    client = login(app)
+    choose_target(app, client)
+    def fail(*args, **kwargs):
+        raise AIUnavailable('模擬 AI 失敗')
+    with monkeypatch.context() as patcher:
+        patcher.setattr(autobiography_service, 'generate_draft', fail)
+        failed = client.post('/student/autobiography/generate', data={'program_id': program(app), **ANSWERS})
+    html = failed.get_data(as_text=True)
+    assert failed.status_code == 503 and '模擬 AI 失敗' in html
+    assert ANSWERS['motivation'] in html and '/student/autobiography/manual' in html
+    saved = client.post('/student/autobiography/manual', data={'program_id': program(app), **ANSWERS})
+    assert saved.status_code == 302 and ANSWERS['motivation'] in client.get(saved.headers['Location']).get_data(as_text=True)

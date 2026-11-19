@@ -22,6 +22,15 @@
   </section>
 
   {% else %}
+  <section class="sheet mb-1" aria-label="自傳進度">
+    <h2 class="h3">自傳進度</h2>
+    <p>目前校系：{{ program.school_name }} {{ program.department_name }}；目前版本：{% if draft %}第 {{ version }} 版{% else %}尚未起稿{% endif %}。</p>
+    {% set sent = (review.snapshot_json or {}).get('autobiography') if review else none %}
+    <p>送審：{% if review %}{{ {'pending': '等待導師', 'confirmed': '導師已確認', 'needs_revision': '導師請你修改'}.get(review.status, review.status) }}；{% if sent %}送出第 {{ sent.version }} 版{% else %}送出時沒有自傳{% endif %}。{% if draft and (not sent or sent.output_id != draft.id) %}目前版本尚未送審，請重新送出。{% endif %}{% else %}尚未送審。{% endif %}</p>
+    <p data-unsaved-status role="status">{% if stale %}未儲存狀態：下方列出尚未存入的文字，請複製後重新編輯並儲存。{% else %}未儲存狀態：目前沒有未儲存的修改。{% endif %}</p>
+    <p>下一步：{% if asking %}回答引導題，選擇手寫起稿或請 AI 協助。{% else %}編輯後儲存，再到備審資料確認送審。{% endif %}</p>
+    <a href="{{ url_for('student.target_gap', program_id=program.id, _anchor='review') }}">前往確認送審 →</a>
+  </section>
   <p class="mb-1"><a href="{{ url_for('student.target_gap', program_id=program.id) }}">前往這個校系的備審資料與打包下載 →</a></p>
   {% if targets|length > 1 %}
   <nav class="target-switch mb-1" aria-label="切換校系">
@@ -74,6 +83,7 @@
                 data-busy-text="{{ 'AI 正在寫草稿，請稍候…' if ai_on else '正在整理示範草稿…' }}">
           {{ "請 AI 寫草稿" if ai_on else "產生示範草稿" }}
         </button>
+        <button class="button button--line" type="submit" formaction="{{ url_for('student.autobiography_manual') }}">自己寫草稿（不使用 AI）</button>
       </div>
     </form>
 
@@ -112,8 +122,8 @@
 
   {% set gdoc = google_docs_panel(user, program) %}
   {% if gdoc.message %}<p class="{{ 'notice' if gdoc.message[0] == 'ok' else 'notice notice--warn' }} mb-1" role="status">{{ gdoc.message[1] }}</p>{% endif %}
-  <section class="sheet mb-1 google-doc" aria-labelledby="google-doc-title">
-    <h2 class="h3" id="google-doc-title">在自己的 Google 文件中編輯</h2>
+  <details class="sheet mb-1 google-doc" aria-labelledby="google-doc-title">
+    <summary class="h3" id="google-doc-title">其他工具：Google 文件</summary>
     <div class="list-head">
       <p class="small muted">
         {% if not gdoc.configured %}學校尚未設定 Google 連線。設定好之後可以把草稿放到你自己的 Google 文件修改；現在請先在下面直接編輯。
@@ -137,7 +147,7 @@
         {% endif %}
       </div>
     </div>
-  </section>
+  </details>
 
   <div class="draft-layout">
   <form method="post" action="{{ url_for('student.autobiography_save', output_id=draft.id) }}" class="draft" data-draft-form>
@@ -146,7 +156,7 @@
       <p class="muted">第 {{ version }} 版。AI 草稿只是起點，請改成你自己的話；每次儲存都會留下一版。<span class="mono" data-char-total></span></p>
       {% if backup_label %}<p class="small {{ 'muted' if backup_label != '備份失敗' else 'notice notice--warn' }}" role="status">{{ backup_label }}{% if backup_label == '備份失敗' %}：這一版仍已存在系統裡，只是學校端的 Word 備份自動重試後仍沒有存成功，下次儲存也會再補一次。 <button class="button button--line" type="submit" formaction="{{ url_for('student.autobiography_backup_retry', output_id=draft.id) }}" formnovalidate>再試一次</button>{% elif backup_label == '備份中' %}：存檔已完成，Word 備份正在背景處理，重新整理頁面可看最新狀態。{% else %}（每一版都會另存一份 Word 檔，並註明修改者與時間）{% endif %}</p>{% endif %}
       <div class="record-card__actions">
-        <a class="button button--line" href="{{ url_for('student.autobiography_versions', program_id=program.id) }}">版本紀錄</a>
+        <details><summary>其他工具</summary><a class="button button--line" href="{{ url_for('student.autobiography_versions', program_id=program.id) }}">版本紀錄與比較</a></details>
         <a class="button button--line" href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}">重新回答問題</a>
         <button class="button" type="submit">儲存</button>
       </div>
@@ -209,4 +219,4 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}{% if program %}<script src="{{ url_for('static', filename='js/bio-pieces.js') }}" defer></script><script src="{{ url_for('static', filename='js/autobiography-comments.js') }}" defer></script><script src="{{ url_for('static', filename='js/autobiography-images.js') }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if program %}<script src="{{ url_for('static', filename='js/bio-pieces.js') }}" defer></script><script src="{{ url_for('static', filename='js/autobiography-comments.js') }}" defer></script><script src="{{ url_for('static', filename='js/autobiography-images.js') }}" defer></script><script src="{{ url_for('static', filename='js/autobiography-unsaved.js') }}" defer></script>{% endif %}{% endblock %}
