@@ -94,6 +94,8 @@ def student_detail(student_id):
     targets = []
     for program in programs + list(dict.fromkeys(cancelled)):
         review = latest_review(student, program)
+        history = (PackageReview.query.filter_by(student_id=student.id, rule_version_id=program.id)
+                   .order_by(PackageReview.requested_at.desc(), PackageReview.id.desc()).all())
         previous = review_snapshot_service.previous_confirmed(review) if review else None
         draft = latest_draft(student, program)
         gap = analyze_gap(student, program, journey)
@@ -108,6 +110,8 @@ def student_detail(student_id):
                                           and review_snapshot_service.autobiography_changed(review)),
             "open_comments": comment_service.open_count(student, program) if draft else 0,
             "review": review,
+            "history": [{"review": entry, "autobiography": _submitted_autobiography(entry, student)}
+                        for entry in history if not review or entry.id != review.id],
             "previous": previous,
             "diff": (review_snapshot_service.snapshot_diff(review.snapshot_json, previous.snapshot_json)
                      if review and previous and review.id != previous.id else None),

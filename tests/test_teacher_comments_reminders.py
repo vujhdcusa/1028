@@ -106,6 +106,46 @@ def student_saves(app, ids, student, texts):
 
 # ---------- 1. 送審版本確認 ----------
 
+def test_review_workbench_keeps_submission_history_and_class_scope(setup):
+    app, ids = setup
+    student, teacher = client_for(app, "stu"), client_for(app, "teacher")
+    other = client_for(app, "other")
+    student.post(f"/student/targets/{ids['im']}/review")
+    dashboard = teacher.get("/teacher/dashboard").get_data(as_text=True)
+    assert f"/teacher/students/{ids['stu']}#teacher-targets" in dashboard
+    teacher.post(f"/teacher/students/{ids['stu']}/autobiography/{ids['output']}/comments",
+                 data={"paragraph": 0, "text": "請補充經驗"})
+    with app.app_context():
+        old = PackageReview.query.one()
+        old_id, old_time = old.id, old.snapshot_json["taken_at"]
+        comment_id = AutobiographyComment.query.one().id
+    student.post(f"/student/autobiography-comments/{comment_id}/reply", data={"text": "我會補充"})
+    teacher.post(f"/teacher/package-reviews/{old_id}",
+                 data={"decision": "needs_revision", "comment": "請再修改", "taken_at": old_time})
+    student_saves(app, ids, student, ["新版內容（測試）", PARAGRAPHS[1]["text"]])
+    page = teacher.get(f"/teacher/students/{ids['stu']}").get_data(as_text=True)
+    assert "送審自傳：第 1 版" in page and "目前自傳：第 2 版" in page
+    student.post(f"/student/targets/{ids['im']}/review")
+    with app.app_context():
+        new = PackageReview.query.order_by(PackageReview.id.desc()).first()
+        new_id, new_time = new.id, new.snapshot_json["taken_at"]
+    page = teacher.get(f"/teacher/students/{ids['stu']}").get_data(as_text=True)
+    assert 'data-review-summary' in page and 'data-review-history' in page
+    assert "送審自傳：第 2 版" in page and "目前自傳：第 2 版" in page
+    assert "請再修改" in page and PARAGRAPHS[0]["text"] in page
+    assert "段落留言" in page and "1 則待處理" in page
+    edit = teacher.get(f"/teacher/students/{ids['stu']}/autobiography/{latest_output_id(app, ids)}/edit").get_data(as_text=True)
+    assert "請補充經驗" in edit and "我會補充" in edit
+    assert other.get(f"/teacher/students/{ids['stu']}").status_code == 403
+    assert other.post(f"/teacher/package-reviews/{new_id}", data={"decision": "confirmed", "taken_at": new_time}).status_code == 403
+    teacher.post(f"/teacher/package-reviews/{old_id}", data={"decision": "confirmed", "taken_at": old_time})
+    with app.app_context():
+        assert db.session.get(PackageReview, old_id).status == "needs_revision"
+    teacher.post(f"/teacher/package-reviews/{new_id}", data={"decision": "confirmed", "taken_at": new_time, "autobiography_viewed": "1"})
+    with app.app_context():
+        assert db.session.get(PackageReview, new_id).status == "confirmed"
+        assert db.session.get(PackageReview, new_id).autobiography_viewed is True
+
 def test_teacher_sees_submitted_autobiography_and_cannot_confirm_after_new_version(setup):
     app, ids = setup
     student, teacher = client_for(app, "stu"), client_for(app, "teacher")

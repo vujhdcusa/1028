@@ -78,7 +78,7 @@
             <td><b>{{ row.student.display_name }}</b></td>
             {% for key in category_keys %}<td>{% if row.totals[key] %}{{ row.totals[key] }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}
             <td class="small target-progress-cell" data-target-progress>{% for t in row.target_progress %}<div class="target-progress"><a href="{{ url_for('teacher.student_detail', student_id=row.student.id, _anchor='teacher-target-' ~ t.program.id) }}">{{ t.program.school_name|replace("國立", "") }}{{ t.program.department_name }}</a> <b>{% if t.readiness is not none %}{{ t.readiness }}%{% else %}—{% endif %}</b>{% if t.pending_mapping %} <span class="muted">（簡章項目待對應）</span>{% endif %}<br><span class="muted">{% if t.needs %}待補：{{ t.needs|join("、") }}{% elif t.pending_mapping %}缺件待確認{% else %}目前沒有待補類別{% endif %}</span></div>{% else %}<span class="muted">未選</span>{% endfor %}</td>
-            <td>{% if row.pending %}<span class="tag tag--warn">{{ row.pending }} 份</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td>{% if row.pending %}<a class="tag tag--warn" href="{{ url_for('teacher.student_detail', student_id=row.student.id, _anchor='teacher-targets') }}">{{ row.pending }} 份送審</a>{% else %}<span class="muted">—</span>{% endif %}</td>
             <td class="row-link__action"><a class="button button--small row-link__target" href="{{ url_for('teacher.student_detail', student_id=row.student.id) }}" aria-label="查看 {{ row.student.display_name }} 的資料">{% if row.pending %}確認{% else %}查看{% endif %}</a></td>
           </tr>
           {% endfor %}
