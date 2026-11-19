@@ -244,3 +244,11 @@ def test_multi_year_detail_without_source_term_can_only_be_previewed(tmp_path):
     assert "113/09/04" in html and "115/03/03" in html
     assert "明細日期相隔至少一年" in html
     assert "/student/attendance-records/confirm" not in html
+
+def test_attendance_preview_guides_review_and_confirmation(tmp_path):
+    app = records_app(tmp_path)
+    client = app.test_client()
+    login(client)
+    page = client.post(URL, data={'pasted_table': PASTE}).get_data(as_text=True)
+    assert 'data-tour="核對學年期與缺曠合計，可直接修正。"' in page
+    assert 'data-tour="核對完成後，確認並儲存學期合計。"' in page

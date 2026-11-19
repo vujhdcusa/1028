@@ -109,7 +109,7 @@
     <form method="post" action="{{ url_for('attendance.confirm') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% for row in rows %}
-      <fieldset class="attendance-review">
+      <fieldset class="attendance-review"{% if loop.first %} data-tour="核對學年期與缺曠合計，可直接修正。" data-tour-order="1"{% endif %}>
         <legend class="visually-hidden">學年期{% if rows|length > 1 %} · 第 {{ loop.index }} 筆{% endif %}</legend>
         <div class="attendance-term">
           <strong aria-hidden="true">學年期{% if rows|length > 1 %} · {{ loop.index }}{% endif %}</strong>
@@ -133,7 +133,7 @@
         <p>缺欄可留空。校方明列 0 時請填 0。</p>
         <div class="record-card__actions">
           <a class="button button--line" href="{{ url_for('attendance.records') }}">取消</a>
-          <button class="button" type="submit">確認並儲存合計</button>
+          <button class="button" type="submit" data-tour="核對完成後，確認並儲存學期合計。" data-tour-order="2">確認並儲存合計</button>
         </div>
       </div>
     </form>
@@ -149,13 +149,13 @@
     <p>請在校方系統將起訖「學年期」選成同一學期，再複製明細與合計表，或用「整頁模式」列印成 PDF。</p>
     <p class="muted">逐日明細僅供這次核對。系統只儲存你確認的學期合計。</p>
     <div class="attendance-sources">
-      <form method="post" action="{{ url_for('attendance.records') }}">
+      <form method="post" action="{{ url_for('attendance.records') }}" data-tour="貼上單學期缺曠表格，再預覽核對。" data-tour-order="1">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label for="attendance-paste">貼上缺曠表格</label>
         <textarea id="attendance-paste" name="pasted_table" rows="5" maxlength="100000" required></textarea>
         <button class="button" type="submit">預覽貼上的表格</button>
       </form>
-      <form method="post" action="{{ url_for('attendance.records') }}" enctype="multipart/form-data">
+      <form method="post" action="{{ url_for('attendance.records') }}" enctype="multipart/form-data" data-tour="或選擇校方列印的 PDF 讀取。" data-tour-order="2">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label for="attendance-pdf">上傳 PDF（最多 5 MB）</label>
         <input id="attendance-pdf" name="file" type="file" accept="application/pdf,.pdf" required>
@@ -166,7 +166,7 @@
   </section>
   {% endif %}
   {% endif %}
-  <section class="attendance-register" id="saved-attendance" aria-labelledby="saved-attendance-title">
+  <section class="attendance-register" id="saved-attendance" aria-labelledby="saved-attendance-title" data-tour="在這裡查看已確認儲存的學期合計。" data-tour-order="3">
     <header class="attendance-register__head attendance-register__head--sub">
       {% if student %}
       <div><h1 id="saved-attendance-title">缺曠記錄查詢</h1><p>{{ student.display_name }} · 已儲存的學期合計</p></div>

@@ -12,7 +12,7 @@
 <div class="page page--banded my-files">
   <p class="muted mb-1">你上傳過的所有原始檔案都在這裡：成績單、證照、活動與經歷的佐證。確認過的資料，備審打包時會一起放進去；不想放的檔案，可以到目標校系的「選擇放進備審的資料」拿掉。</p>
 
-  <section class="record-group" aria-labelledby="files-docs-title">
+  <section class="record-group" aria-labelledby="files-docs-title" data-tour="在這裡開啟上傳過的成績單與證照。" data-tour-order="1">
     <div class="record-group__head"><h2 id="files-docs-title">成績單與證照</h2><span class="muted small">{{ documents|length }} 份</span></div>
     {% if documents %}
     <div class="table-wrap">
@@ -38,7 +38,7 @@
     {% endif %}
   </section>
 
-  <section class="record-group mt-1" aria-labelledby="files-evidence-title">
+  <section class="record-group mt-1" aria-labelledby="files-evidence-title" data-tour="在這裡查看活動與經歷的佐證。" data-tour-order="2">
     <div class="record-group__head"><h2 id="files-evidence-title">活動與經歷的佐證</h2><span class="muted small">{{ evidence|length }} 個</span></div>
     {% if evidence %}
     <div class="table-wrap">

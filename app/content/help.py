@@ -1,4 +1,4 @@
-"""「❓ 怎麼操作」說明頁的內容（系統手冊的網頁版）。
+﻿"""「❓ 怎麼操作」說明頁的內容（系統手冊的網頁版）。
 
 規則：每個答案一兩句話（測試限 70 字內），附一個按鈕帶到要做的地方。
 link 是 url_for 的端點名稱；參數放在 args。改文字只要改這個檔案。
@@ -17,7 +17,7 @@ HELP = {
         {
             "title": "留下資料",
             "items": [
-                {"q": "怎麼上傳成績單或證照？", "a": "從學校系統下載成績單（或拍下證照），按「上傳成績單或證照」，再確認內容。", "link": "student.learning_profile_upload_page", "label": "去上傳"},
+                {"q": "怎麼上傳成績單或證照？", "a": "從學校系統下載成績單（或拍下證照），按「上傳成績單或證照」，再確認內容。", "link": "student.learning_profile_upload_page", "label": "去上傳", "gif": "student-upload-transcript-labelled.gif", "gif_alt": "上傳成績單、核對辨識結果並確認儲存的操作動畫"},
                 {"q": "活動、競賽、服務、幹部怎麼新增？", "a": "到「活動與經歷」按「新增一筆」，填年級和說明，可以附照片或證明。", "link": "student.portfolio_new", "label": "新增一筆"},
                 {"q": "上傳後的 AI 註記是什麼？", "a": "AI 讀不清楚的地方會在旁邊提醒可能原因，最後由你本人確認，不會自己改。", "link": "student.learning_profile", "label": "看我的文件"},
                 {"q": "「確認」是什麼意思？", "a": "你核對過內容沒錯，資料才會算進五年資料夾和備審準備度。", "link": "student.learning_profile", "label": "看我的文件"},
@@ -54,3 +54,4 @@ HELP["staff"] = [{"title": "科辦", "items": [
 HELP["admin"] = [{"title": "管理員", "items": [
     {"q": "招生資料怎麼更新？", "a": "招生資料 Agent 抓到的是候選版本，比對差異、人工核准後才會發布。", "link": "admin.agent_home", "label": "去招生資料"},
 ]}]
+

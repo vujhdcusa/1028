@@ -15,7 +15,7 @@
     <div class="work-panel__head"><div><h2>指派班級給導師</h2></div></div>
     <p class="muted small" data-no-tip>設定後，導師可查看所負責班級的學生資料。同一班可指派多位導師；移除指派不會刪除學生資料。</p>
     {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
-    <form class="admin-inline-form" method="post" action="{{ form_action }}">
+    <form class="admin-inline-form" method="post" action="{{ form_action }}" data-tour="選導師、班級和學年度，新增指派。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>導師<select name="teacher_id" required><option value="">請選擇</option>{% for teacher in teachers %}<option value="{{ teacher.id }}">{{ teacher.display_name }}（{{ teacher.username }}）</option>{% endfor %}</select></label>
       <label>班級<input name="class_name" list="class-names" placeholder="例如 資管科三甲" required>
@@ -24,7 +24,7 @@
       <button class="button" type="submit">新增指派</button>
     </form>
   </section>
-  <section class="work-panel">
+  <section class="work-panel" data-tour="在清單核對指派，需要時可移除。" data-tour-order="2">
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr><th>學年度</th><th>班級</th><th>導師</th><th>操作</th></tr></thead>
