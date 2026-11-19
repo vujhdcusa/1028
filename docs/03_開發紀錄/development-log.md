@@ -1,3 +1,10 @@
+## 2026-11-19　報告書規定對照草稿（Codex）
+
+- 目標：依任務清單補需求來源、檢核、統計、刪除說明、分工與期中申請草稿。
+- 新增：報告書及簡報規定對照修正版、期中進度審查申請表草稿；更新任務清單。原稿保留。
+- 驗證：python-docx 可讀取兩份 Word；python-pptx 可讀取 55 頁簡報；申請表含 70 張資料字典表；圖表目錄頁碼、排版與完整刪除規則仍待核對。
+- 下一步：逐項核對刪除、剩餘過時文字與圖表目錄；負責人及真實活動截圖由使用者補充。
+
 ## 2026-11-19 報告隱患修正進行中
 
 開發者：Codex。目標：修正報告與簡報，保留原檔及圖表對照檔。
@@ -21,7 +28,8 @@
 ## 2026-11-19 統一版 release/demo-1203（5205 版 + 科主任／實習履歷平行系譜）
 
 開發者：Claude。目標：把 `feat/presentation-integrate`（`ac3fa0d`，5205 版）與另一條平行系譜合成一條最新基準，供 2026-12-03 報告用。
-做法與修改：以 `ac3fa0d` 為起點，依序併入 `0e049de`（`feat/chief-on-5205`）、`f513e79`（`feat/student-polish`）、`d11c57e`（`feat/resume-page-compare`）。衝突共四處：`audit_service.py` 稽核標籤與開發日誌兩邊都留，`shell.css`、`components.js` 的「?」圖示以 5205 版為準。`ai-wt-presentation-integrate` 的未提交內容先備份到 `D:\democasei\logselease-1203\`（patch 與未追蹤檔 tar），並確認其內容都已在本版。
+做法與修改：以 `ac3fa0d` 為起點，依序併入 `0e049de`（`feat/chief-on-5205`）、`f513e79`（`feat/student-polish`）、`d11c57e`（`feat/resume-page-compare`）。衝突共四處：`audit_service.py` 稽核標籤與開發日誌兩邊都留，`shell.css`、`components.js` 的「?」圖示以 5205 版為準。`ai-wt-presentation-integrate` 的未提交內容先備份到 `D:\democasei\logs
+elease-1203\`（patch 與未追蹤檔 tar），並確認其內容都已在本版。
 另修 5205 版遺留的 5 項測試：老師首頁補回公告區塊、導覽按鈕屬性順序、`components.js` 導覽判斷在測試假物件下不報錯。
 驗證：資料庫遷移單一 head `e20261118c01`；完整測試 2004 通過、2 略過；固定驗收 121 項通過、0 失敗；公開網址六種角色登入皆成功，科助開科主任頁回 403。
 未併入：Codex 的 `integration/5205-nov19`（`20ce913`，9 筆，老師審閱歷程、自傳階段），可乾淨併入，等使用者決定。
