@@ -416,6 +416,44 @@ def internship_resume_import(document_id):
                    url=url_for("student.autobiography_image", student_id=user.id, image_id=image_id))
 
 
+@student_bp.post("/student/internship-resume/pdf")
+@role_required("student")
+def internship_resume_pdf():
+    from contextlib import closing
+    import pypdfium2 as pdfium
+    from app.services import autobiography_images as images, internship_resume as resume
+    from app.services.journey_service import current_grade
+
+    user = get_current_user()
+    profile = user.student_profile
+    if not resume.is_open(current_grade(profile.admission_year if profile else None) or 1):
+        abort(403)
+    upload = request.files.get("pdf")
+    data = upload.stream.read(images.MAX_BYTES + 1) if upload else b""
+    if len(data) > images.MAX_BYTES:
+        return jsonify(error="PDF 檔案不可超過 6 MB。"), 413
+    if not data.startswith(b"%PDF-"):
+        return jsonify(error="請選擇有效的 PDF 檔案。"), 400
+    refs = []
+    try:
+        with closing(pdfium.PdfDocument(data)) as pdf:
+            if not 1 <= len(pdf) <= 8:
+                return jsonify(error="每份 PDF 可上傳 1 至 8 頁，請先分割較長的檔案。"), 400
+            for index in range(len(pdf)):
+                with closing(pdf[index]) as page:
+                    scale = min(2.5, images.MAX_SIDE / max(page.get_size()))
+                    with closing(page.render(scale=scale)) as bitmap:
+                        refs.append(images.import_pil(user.id, bitmap.to_pil()))
+    except (pdfium.PdfiumError, ValueError, OverflowError, OSError):
+        return jsonify(error="無法讀取這份 PDF。請確認檔案可以開啟且沒有加密。"), 400
+    items = []
+    for ref in refs:
+        width, height = images.size_of(user.id, ref)
+        items.append({"id": ref, "width": width, "height": height,
+                      "url": url_for("student.autobiography_image", student_id=user.id, image_id=ref)})
+    return jsonify(pages=items)
+
+
 @student_bp.post("/student/internship-resume/family")
 @role_required("student")
 def internship_resume_family():

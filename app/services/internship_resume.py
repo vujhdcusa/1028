@@ -242,7 +242,9 @@ def read_choices(form, options):
             section = form.get("expsec_" + item["id"], item["section"])  # 學生拖進哪一段自傳
             experiences.append({**item, "section": section if section in dict(SECTIONS) else item["section"]})
     texts = {key: (form.get(f"text_{key}") or "").strip()[:TEXT_LIMIT] for key, _ in SECTIONS}
-    return {"credentials": credentials, "experiences": experiences, "texts": texts}
+    bio_mode = "free" if form.get("bio_mode") == "free" else "guided"
+    texts["free"] = (form.get("text_free") or "").strip()[:TEXT_LIMIT]
+    return {"credentials": credentials, "experiences": experiences, "texts": texts, "bio_mode": bio_mode}
 
 
 GUIDE_LINES = ("自傳下列各項內容請參酌使用，亦可自行書寫。", "家庭生活", "求學經過、社團活動。",
@@ -251,6 +253,8 @@ GUIDE_LINES = ("自傳下列各項內容請參酌使用，亦可自行書寫。"
 
 def autobiography_blocks(choices):
     """自傳四段：每段是（標題, 學生寫的文字, 選進來的資料一行一筆）。"""
+    if choices.get("bio_mode") == "free":
+        return [("", choices["texts"].get("free", ""), [])]
     blocks = []
     for key, title in SECTIONS:
         lines = [item["line"] for item in choices["experiences"] if item["section"] == key]
@@ -408,7 +412,7 @@ def build_docx(options, choices):
 
     # 自傳
     blocks = autobiography_blocks(choices)
-    if any(text or lines for _, text, lines in blocks):
+    if choices.get("bio_mode") == "free" or any(text or lines for _, text, lines in blocks):
         row = document.tables[1].rows[0]
         row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST  # 字多時讓格子長高，不被切掉
         cell = row.cells[0]
@@ -419,8 +423,8 @@ def build_docx(options, choices):
         for title, text, lines in blocks:
             if not (text or lines):
                 continue
-            heading = cell.add_paragraph()
-            heading.add_run(title).bold = True            # 小標粗體、不加括號
+            if title:
+                cell.add_paragraph().add_run(title).bold = True
             for part in [line for line in text.splitlines() if line.strip()] + lines:
                 cell.add_paragraph(part)
 

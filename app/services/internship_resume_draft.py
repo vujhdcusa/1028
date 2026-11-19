@@ -30,12 +30,14 @@ CERT_ROWS = 6          # 學校格式「相關證照」每欄的列數（學生�
 MAX_CERT_ROWS = 9           # 再多履歷表會被擠到第二頁
 MAX_GRID = 40         # 證照、競賽各最多幾格
 TRANSCRIPT_MAX = 4
+ADDRESS_KINDS = (("縣", "市"), ("區", "鄉", "鎮", "市"))
 FIELD_LIMIT = 120
 
 
 def empty():
     return {
         "period": "", "email": "", "birth": ["", "", ""], "gender": "", "phone": "", "address": ["", "", ""], "photo": "",
+        "address_kinds": ["", ""],
         "conduct": "", "langs": {key: "" for key, _ in LANGUAGES},
         "certimg": [{"name": "", "image": ""} for _ in range(CERT_IMAGE_SLOTS)],
         "contest": [{"caption": "", "image": ""} for _ in range(CONTEST_SLOTS)],
@@ -96,6 +98,10 @@ def parse(form, student):
     draft["gender"] = form.get("gender") if form.get("gender") in ("男", "女") else ""
     draft["phone"] = _text(form.get("phone"))
     draft["address"] = [_text(form.get(f"addr_{i}")) for i in range(3)]
+    draft["address_kinds"] = [
+        form.get(f"addr_kind_{i}") if form.get(f"addr_kind_{i}") in allowed else ""
+        for i, allowed in enumerate(ADDRESS_KINDS)
+    ]
     draft["photo"] = _image(student, form.get("photo"))
     draft["conduct"] = form.get("conduct") if form.get("conduct") in CONDUCT else ""
     draft["langs"] = {key: (form.get(key) if form.get(key) in LEVELS else "") for key, _ in LANGUAGES}
@@ -127,6 +133,7 @@ def save(student, draft, choices=None):
             "credentials": [{"id": c["id"], "column": c["column"]} for c in choices["credentials"]],
             "experiences": [{"id": e["id"], "section": e["section"]} for e in choices["experiences"]],
             "texts": choices["texts"],
+            "bio_mode": choices.get("bio_mode", "guided"),
         }
     row = LearningProfileOutput(student_id=student.id, output_type=OUTPUT_TYPE, content_json=content, source_snapshot_json={})
     db.session.add(row)
@@ -161,6 +168,17 @@ def has_content(draft):
                 any(c["name"] or c["image"] for c in draft["certimg"]),
                 any(c["caption"] or c["image"] for c in draft["contest"]), draft["transcript"],
                 draft["absence"]["range"], any(draft["absence"]["rows"]), draft["absence"]["image"]])
+
+
+def address_text(draft):
+    city, district, rest = draft["address"]
+    kinds = draft.get("address_kinds", ["", ""])
+    parts = []
+    for value, kind in zip((city, district), kinds):
+        if value:
+            suffix = "" if kind and value.endswith(kind) else kind or " "
+            parts.append(value + suffix)
+    return ("".join(parts) + rest).strip()
 
 
 # ---------- Word ----------
@@ -414,10 +432,9 @@ def build_docx(student, options, choices, draft):
     if draft["photo"] and len(contact) > 1:
         if not _fill_photo_box(document, contact[1], student, draft["photo"]):
             _picture(contact[1], student, draft["photo"], 3.2)
-    city, district, rest = draft["address"]
-    if any((city, district, rest)):
-        _set_text(cells(sheet.rows[2])[0].paragraphs[0],
-                  f"地址： {city or '　'} 縣/市 {district or '　'} 區/鄉/鎮/市 {rest}")
+    address = address_text(draft)
+    if address:
+        _set_text(cells(sheet.rows[2])[0].paragraphs[0], f"地址： {address}")
     for row in sheet.rows:
         row_cells = cells(row)
         if not row_cells:

@@ -310,14 +310,22 @@ html .rz-page .rz-zone__hint, html .rz-page .rz-slot__view span, html .rz-page .
 .rz-sub { margin: 0 0 .6rem; font-size: 11pt; }
 
 /* 封面 */
-.rz-cover { text-align: center; display: flex; flex-direction: column; align-items: center; }
-.rz-cover__school { font-size: 26pt; font-weight: 700; margin: 8mm 0 0; }
-.rz-cover__dept { font-size: 26pt; font-weight: 700; margin: 4mm 0 0; }
-.rz-cover__logo { width: 62mm; height: auto; margin: 26mm 0 22mm; }
-.rz-cover__title { font-size: 28pt; margin: 0 0 12mm; }
-.rz-cover__line { width: 90mm; margin: 0 0 3mm; display: flex; gap: 6mm; align-items: baseline; font-size: 20pt; text-align: left; }
+.rz-page.rz-cover { position: relative; container-type: inline-size; aspect-ratio: 210 / 297; height: auto; min-height: 0; padding: 0; text-align: center; }
+.rz-cover > * { position: absolute; margin: 0; }
+.rz-cover__school, .rz-cover__dept, .rz-cover__title { inset-inline: 4%; font-size: 6.1cqw; font-weight: 700; }
+.rz-cover__school { top: 6%; }
+.rz-cover__dept { top: 14%; }
+.rz-cover__logo { top: 33%; left: 30%; width: 40%; height: auto; }
+.rz-cover__title { top: 60.5%; }
+.rz-cover__line { left: 11.5%; width: 47%; display: flex; gap: 4cqw; align-items: baseline; font-size: 4.8cqw; text-align: left; }
+.rz-cover__line { top: 69%; }
+.rz-cover__line + .rz-cover__line { top: 73.5%; }
 .rz-cover__line b { flex: 1; text-align: center; font-weight: 400; border-bottom: 1px solid #000; }
-.rz-cover__period { margin: auto 0 0; font-size: 14pt; font-weight: 700; width: 100%; }
+.rz-cover__period { top: 90%; inset-inline: 5%; font-size: 3.3cqw; font-weight: 700; }
+.rz-cover__period .rz-input { width: 45%; font: inherit; }
+.rz-address-part { display: inline-block; white-space: nowrap; margin-inline-end: .35em; }
+.rz-address-part select, [data-bio-mode] { font: inherit; }
+[data-bio-format][hidden] { display: none; }
 
 /* 表格：外框雙線、內框單線 */
 .rz-table { width: 100%; border-collapse: collapse; margin: 0; table-layout: fixed; }
@@ -400,8 +408,6 @@ html .rz-page .rz-zone__hint, html .rz-page .rz-slot__view span, html .rz-page .
 }
 @media (max-width: 860px) {
   .rz-page { width: 100%; height: auto; min-height: 0; padding: 8mm 4mm; font-size: 11pt; }
-  .rz-cover__school, .rz-cover__dept { font-size: 18pt; }
-  .rz-cover__title { font-size: 20pt; }
   .rz-courses td { font-size: 8.5pt; }
   .rz-transcript .rz-multi { height: auto; }
 }
@@ -543,7 +549,6 @@ html .rz-page input.rz-caption { height: 37px !important; }
 .rz-page .rz-absence .rz-shot .rz-slot__view img { max-height: 120mm; }
 /* 手機（寬度 860 以下）：紙張改成跟著螢幕寬，表格文字可換行、不超出紙張，不出現橫向捲動 */
 @media (max-width: 860px) {
-  .rz-page .rz-cover__line { width: 100%; max-width: 100%; gap: 3mm; font-size: 14pt; box-sizing: border-box; }
   .rz-page .rz-langgrid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
   .rz-page .rz-langgrid .rz-lang { white-space: normal; }
   .rz-page .rz-courses td { font-size: 7.5pt; line-height: 1.25; padding: 1px 2px; }
