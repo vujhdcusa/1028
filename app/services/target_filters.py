@@ -12,7 +12,7 @@ FIELDS = (
     ("channel", "招生管道", "全部管道"),
     ("group", "群類別", "全部群類別"),
     ("grade", "插入年級", "全部年級"),
-    ("session", "日間或進修部", "日間與進修都看"),
+    ("session", "日間或進修部", "全部班別"),
     ("weights", "加權資料", "有沒有都看"),
 )
 FIELD_NAMES = tuple(name for name, _, _ in FIELDS)

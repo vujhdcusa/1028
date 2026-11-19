@@ -260,10 +260,25 @@ def graduation_check():
             item_cases.setdefault(case.item, case)
     curriculum = graduation_check_service.load_curriculum()
     assessment = graduation_check_service.assess(user, curriculum=curriculum)
-    from app.services import check_dates, graduation_board, semester_warning
+    from app.models import AttendanceSummary
+    from app.services import attendance_import, check_dates, graduation_board, semester_warning
     warnings = semester_warning.build(user, curriculum=curriculum)
     result = graduation_check_service.evaluate(user, curriculum=curriculum)
+    admission_year = student_rules.admission_year_of(user)
+    credit_rule = graduation_check_service.credit_rule(admission_year)
+    year, term = graduation_check_service.academic_term(graduation_check_service.check_today())
+    semester = 1 if term == "上" else 2
+    attendance = AttendanceSummary.query.filter_by(student_id=user.id)
+    current_attendance = attendance.filter_by(school_year=year, semester=semester).first()
+    previous_attendance = None if current_attendance else (
+        attendance.filter(AttendanceSummary.school_year * 10 + AttendanceSummary.semester < year * 10 + semester)
+        .order_by(AttendanceSummary.school_year.desc(), AttendanceSummary.semester.desc()).first()
+    )
     return render_template("student_graduation_check.html", user=user,
+                           admission_year=admission_year, credit_rule=credit_rule,
+                           current_attendance=current_attendance, previous_attendance=previous_attendance,
+                           attendance_term=(year, semester),
+                           attendance_labels=(*attendance_import.HOURS_LABELS, "曠課", "遲到"),
                            warnings=warnings,
                            warning_labels=semester_warning.LEVEL_LABELS, warning_note=semester_warning.NOTE,
                            countdown=check_dates.countdown(assessment["stage"]),
@@ -309,6 +324,109 @@ def journey_docx():
         exporter.build(user), as_attachment=True, download_name=f"我的五年學習歷程-{user.display_name}.docx",
         mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     )
+
+
+@student_bp.route("/student/internship-resume", methods=["GET", "POST"])
+@role_required("student")
+def internship_resume():
+    """專四上學期起：把已確認的資料填進學校規定的實習履歷格式（學生逐項勾選後下載 Word）。"""
+    from app.services import internship_resume as resume
+    from app.content.five_year_plan import INTERNSHIP_SOURCE, RESUME_FORM_SOURCE
+    from app.services.journey_home import SAMPLE_PIECE
+    from app.services.journey_service import build_journey, current_grade
+    user = get_current_user()
+    profile = user.student_profile
+    grade = current_grade(profile.admission_year if profile else None) or 1
+    if not resume.is_open(grade):
+        return render_template("student_internship_resume.html", user=user, locked=True, options=None, piece_d="")
+    from app.services import internship_resume_draft as drafts
+    options = resume.build_options(user, build_journey(user))
+    if request.method == "POST":
+        choices = resume.read_choices(request.form, options)
+        draft = drafts.parse(request.form, user)
+        drafts.save(user, draft, choices)  # 下載前也存一份，老師看得到學生實際交出去的內容
+        if request.form.get("action") == "save":
+            audit_service.record(user, "student.internship_resume_save", "user", user.id, commit=True)
+            return redirect(url_for("student.internship_resume", saved=1))
+        if request.form.get("action") == "cloud":
+            return _resume_to_cloud(user, options, choices, draft)
+        audit_service.record(user, "student.internship_resume_docx", "user", user.id, commit=True)
+        return send_file(
+            drafts.build_docx(user, options, choices, draft), as_attachment=True,
+            download_name=f"實習履歷-{user.display_name}.docx",
+            mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+    draft = drafts.load(user)
+    saved = drafts.saved_choices(user)
+    return render_template("student_internship_resume.html", user=user, locked=False, options=options,
+                           draft=draft, saved=saved, drafts=drafts, just_saved=bool(request.args.get("saved")),
+                           cloud_state=request.args.get("cloud", ""),
+                           piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
+                           fill_source=INTERNSHIP_SOURCE)
+
+
+def _resume_to_cloud(user, options, choices, draft):
+    """做好的實習履歷 Word 存到學生自己的雲端硬碟資料夾（雲端沒連線就先存系統本機，頁面會說清楚）。"""
+    from datetime import datetime
+    from app.services import internship_resume_draft as drafts, storage_service
+    filename = f"實習履歷-{user.display_name}-{datetime.now().strftime('%Y%m%d-%H%M')}.docx"
+    try:
+        location = storage_service.save(drafts.build_docx(user, options, choices, draft).getvalue(), user.id,
+                                        "internship-resume", filename)
+    except Exception:  # noqa: BLE001  存檔失敗不要讓學生的畫面壞掉；草稿已經存了
+        current_app.logger.exception("實習履歷存雲端失敗")
+        return redirect(url_for("student.internship_resume", cloud="fail"))
+    audit_service.record(user, "student.internship_resume_cloud", "user", user.id,
+                         {"cloud": str(location).startswith(storage_service.DRIVE_PREFIX)}, commit=True)
+    return redirect(url_for("student.internship_resume",
+                            cloud="drive" if str(location).startswith(storage_service.DRIVE_PREFIX) else "local"))
+
+
+@student_bp.post("/student/internship-resume/import/<int:document_id>")
+@role_required("student")
+def internship_resume_import(document_id):
+    """學生自己上傳過的成績單、證照原始檔（圖片或 PDF 第一頁）轉成履歷用的圖片，放進圖片收納匣。"""
+    from PIL import Image
+    from app.models import SourceDocument
+    from app.services import autobiography_images, storage_service
+    from app.services.file_preview import extension
+    user = get_current_user()
+    document = db.session.get(SourceDocument, document_id)
+    if not document or document.owner_id != user.id:
+        abort(404)
+    path = storage_service.local_path_or_none(document.file_path)
+    if path is None:
+        return jsonify(error="找不到這個檔案，可能還在雲端或已經刪除。"), 404
+    kind = extension(document.display_name)
+    try:
+        if kind in ("png", "jpg", "jpeg"):
+            with Image.open(path) as source:
+                image_id = autobiography_images.import_pil(user.id, source)
+        elif kind == "pdf":
+            import pypdfium2 as pdfium
+            pdf = pdfium.PdfDocument(str(path))
+            page_image = pdf[0].render(scale=2).to_pil()
+            image_id = autobiography_images.import_pil(user.id, page_image)
+        else:
+            return jsonify(error="這種檔案不能轉成圖片。"), 400
+    except Exception:  # noqa: BLE001  壞檔、缺 PDF 套件都不要讓頁面壞掉
+        return jsonify(error="這個檔案轉不成圖片，請改用截圖貼上。"), 400
+    width, height = autobiography_images.size_of(user.id, image_id) or (0, 0)
+    return jsonify(id=image_id, width=width, height=height,
+                   url=url_for("student.autobiography_image", student_id=user.id, image_id=image_id))
+
+
+@student_bp.post("/student/internship-resume/family")
+@role_required("student")
+def internship_resume_family():
+    """資管科小助手幫忙把學生說的「家庭生活」整理成一段，頁面再填進格子（不直接存檔）。"""
+    from app.services import internship_resume_draft as drafts
+    user = get_current_user()
+    try:
+        text, note = drafts.family_paragraph(user, request.form.get("raw", ""))
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    return jsonify(text=text, note=note)
 
 
 @student_bp.get("/student/learning-profile/outputs/<int:output_id>/docx")
@@ -418,7 +536,9 @@ def learning_profile_document_reanalyze(document_id):
     started_updated_at = extraction.updated_at if extraction else None
     started_revision = (extraction.result_json or {}).get("draft_revision") if extraction else None
     provider = current_app.config["DOCUMENT_ANALYSIS_PROVIDER"]
+    from app.services.document_analysis_service import require_real_provider
     try:
+        require_real_provider(current_app.config)
         source_path = storage_service.local_path(document.file_path)
         result = analyze_document(document.document_type, source_path, provider)
         if not isinstance(result, dict) or any(
@@ -1950,14 +2070,75 @@ def autobiography_save(output_id):
         abort(403)
     count = len(output.content_json.get("paragraphs", []))
     texts = [request.form.get(f"paragraph_{i}", "") for i in range(count)]
+    from app.services import autobiography_images
+    # 圖片：表單完全沒送圖片欄位（舊頁面）就沿用上一版的圖，不當成全部移除
+    has_image_fields = any(f"paragraph_{i}_image" in request.form or f"paragraph_{i}_images_present" in request.form for i in range(count))
+    images = ([autobiography_images.clean_ids(user.id, request.form.getlist(f"paragraph_{i}_image")) for i in range(count)]
+              if has_image_fields else None)
     try:
-        saved = autobiography_service.save_edits(output, texts, user)
+        saved = autobiography_service.save_edits(output, texts, user, images=images)
     except autobiography_service.StaleVersion as exc:
         program, targets = _autobiography_program(user, output.content_json["program_id"])
         return _render_autobiography(user, program, targets, stale={"message": str(exc), "texts": texts,
                                                                     "paragraphs": output.content_json["paragraphs"]})
     audit_service.record(user, "autobiography.save", "learning_profile_output", saved.id, commit=True)
     return redirect(url_for("student.autobiography", program_id=output.content_json["program_id"], saved=1))
+
+
+@student_bp.post("/student/autobiography/images")
+@role_required("student")
+def autobiography_image_upload():
+    """自傳段落貼上或選取圖片：回傳編號與網址，頁面再把編號放進該段；真正存進版本要按「儲存」。"""
+    from app.services import autobiography_images
+    user = get_current_user()
+    upload = request.files.get("image")
+    if not upload:
+        return jsonify(error="沒有收到圖片。"), 400
+    try:
+        image_id = autobiography_images.save_image(user.id, upload.stream)
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    audit_service.record(user, "autobiography.image_add", "autobiography_image", None, {"image_id": image_id}, commit=True)
+    width, height = autobiography_images.size_of(user.id, image_id) or (0, 0)
+    return jsonify(id=image_id, width=width, height=height,
+                   url=url_for("student.autobiography_image", student_id=user.id, image_id=image_id))
+
+
+@student_bp.post("/student/autobiography/images/<image_id>/rotate")
+@role_required("student")
+def autobiography_image_rotate(image_id):
+    """順時針轉 90 度，存成新的一張（成績單橫的要轉直才放得進 A4）。"""
+    from app.services import autobiography_images
+    user = get_current_user()
+    try:
+        new_id, width, height = autobiography_images.rotate_image(user.id, image_id, 90)
+    except ValueError as error:
+        return jsonify(error=str(error)), 404
+    return jsonify(id=new_id, width=width, height=height,
+                   url=url_for("student.autobiography_image", student_id=user.id, image_id=new_id))
+
+
+@student_bp.get("/student/autobiography-images/<int:student_id>/<image_id>")
+@role_required("student", "teacher")
+def autobiography_image(student_id, image_id):
+    """本人與負責該班的導師才看得到（和導師看學生頁同一套班級權限）。"""
+    from app.services import autobiography_images
+    from app.services.teacher_scope import can_view_student
+    viewer = get_current_user()
+    if viewer.role == "student":
+        allowed = viewer.id == student_id
+    else:
+        owner = db.session.get(User, student_id)
+        allowed = bool(owner) and can_view_student(viewer, owner)
+    if not allowed:
+        abort(403)
+    path = autobiography_images.image_path(student_id, image_id)
+    if path is None:
+        abort(404)
+    response = send_file(path, mimetype="image/jpeg", max_age=0)
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @student_bp.post("/student/autobiography-comments/<int:comment_id>/<action>")

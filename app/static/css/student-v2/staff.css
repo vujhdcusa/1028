@@ -76,3 +76,139 @@ html[data-staff-ui] .check-row input[type="checkbox"] {
   html[data-staff-ui][data-ui="student-v2"] .masthead--app .mainnav a,
   html[data-staff-ui] .masthead--app .admin-nav-group summary { justify-content: flex-start; border-radius: 14px; }
 }
+
+@media (max-width: 720px) {
+  html[data-staff-ui][data-ui="student-v2"] .masthead--app .masthead__inner { max-width:100%; min-width:0; box-sizing:border-box; }
+  html[data-staff-ui] .masthead--app .masthead__tools { min-width:0; }
+  html[data-staff-ui] .masthead--app .mainnav { min-width:0; max-width:100%; }
+}
+
+.class-filter { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; margin:0 0 .75rem; }
+.class-filter select { max-width:100%; padding:.45rem .6rem; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:8px; font:inherit; }
+
+/* 管理員的導覽各組可各自展開。 */
+.masthead--admin .admin-profile__text small { display: none; }
+.admin-sidebar-resize, .admin-sidebar-open { display: none; }
+.ocr-device-form { grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem) auto; align-items: end; }
+.ocr-device-form fieldset { min-width: 0; display: flex; flex-wrap: wrap; gap: .6rem; }
+.ocr-device-form fieldset .choice { flex: 1 1 12rem; min-width: 0; }
+@media (max-width: 720px) { .ocr-device-form { grid-template-columns: 1fr; } }
+html[data-staff-ui="admin"] .masthead--admin .admin-brand__name { display: grid; line-height: 1.3; font-size: .9rem; }
+html[data-staff-ui="admin"] .masthead--admin .admin-brand__name small { color: var(--muted); font-size: .72rem; font-weight: 500; }
+.masthead--admin .admin-nav-groups {
+  width: 100%; display: grid; gap: .25rem; margin-top: .35rem;
+}
+.masthead--admin .admin-nav-groups__toggle {
+  justify-self: end; padding: .35rem .6rem; border: 1px solid var(--line);
+  border-radius: .45rem; background: var(--sheet); color: var(--accent); font: inherit;
+  font-size: var(--fs-sm); cursor: pointer;
+}
+.masthead--admin .admin-nav-groups__toggle:hover { background: var(--accent-soft); }
+.masthead--admin .admin-nav-groups .admin-nav-group {
+  display: block; position: static; border-bottom: 1px solid var(--line);
+}
+.masthead--admin .admin-nav-group .admin-nav-group__title {
+  display: flex; align-items: center; justify-content: space-between; gap: .35rem;
+  min-height: 2.5rem; padding: .35rem .65rem; border-radius: .45rem;
+  font-size: .875rem; font-weight: 650; color: var(--ink); text-align: start; white-space: normal;
+}
+.masthead--admin .admin-nav-group .admin-nav-group__title::after {
+  content: ""; width: .45rem; height: .45rem; margin-inline-end: .15rem;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.masthead--admin .admin-nav-group[open] .admin-nav-group__title { color: var(--accent); }
+.masthead--admin .admin-nav-group[open] .admin-nav-group__title::after { transform: rotate(225deg); }
+.masthead--admin .admin-nav-group > .admin-nav-group__links {
+  position: static; display: none; min-width: 0; padding: .2rem 0 .4rem .55rem;
+  border: 0; box-shadow: none; background: transparent;
+}
+.masthead--admin .admin-nav-group[open] > .admin-nav-group__links {
+  display: grid; gap: .12rem;
+}
+html[data-staff-ui="admin"] .masthead--admin .mainnav a {
+  display: flex; width: 100%; min-height: 2.2rem; padding: .28rem .6rem;
+  border-radius: .4rem; font-size: .875rem; white-space: normal;
+}
+html[data-staff-ui="admin"] .masthead--admin .admin-nav-group__links--outline a {
+  font-weight: 500;
+}
+[data-system-overview] .work-panel[id] { scroll-margin-top: 6rem; }
+[data-system-overview] .work-panel:target { border-color: var(--accent); }
+
+@media (min-width: 961px) {
+  html[data-staff-ui="admin"].admin-sidebar-collapsed main#main-content { margin-left: 0; padding-top: 3rem; }
+  html[data-staff-ui="admin"].admin-sidebar-collapsed .masthead--admin { width: 0; border: 0; }
+  html[data-staff-ui="admin"].admin-sidebar-collapsed .masthead--admin .masthead__inner,
+  html[data-staff-ui="admin"].admin-sidebar-collapsed .admin-sidebar-resize { display: none; }
+  html[data-staff-ui="admin"].admin-sidebar-collapsed .admin-sidebar-open { display: grid; place-items: center; position: fixed; z-index: 45; top: .65rem; left: .65rem; width: 2.4rem; height: 2.4rem; padding: 0; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); color: var(--ink); font-size: 1.15rem; cursor: pointer; }
+  html[data-staff-ui="admin"] .admin-sidebar-resize { display: block; position: absolute; z-index: 2; top: 0; bottom: 0; right: -5px; width: 10px; cursor: col-resize; touch-action: none; }
+  html[data-staff-ui="admin"] .admin-sidebar-resize:hover, html[data-staff-ui="admin"] .admin-sidebar-resize:focus-visible { background: var(--accent); opacity: .45; }
+  html[data-staff-ui="admin"] .masthead--admin .account-menu__panel { box-sizing: border-box; overflow-x: hidden; }
+  html[data-staff-ui="admin"] .masthead--admin .sv2-row { grid-template-columns: 1fr; gap: .25rem; }
+  html[data-staff-ui="admin"] body { background: var(--surface); }
+  html[data-staff-ui="admin"] main#main-content { margin-left: var(--admin-side, 15.5rem); max-width: none; }
+  html[data-staff-ui="admin"] .masthead--admin {
+    position: fixed; inset: 0 auto 0 0; width: var(--admin-side, 15.5rem); padding: 0; z-index: 40;
+  }
+  html[data-staff-ui="admin"][data-ui="student-v2"] .masthead--admin .masthead__inner {
+    flex-direction: column; align-items: stretch; flex-wrap: nowrap; justify-content: flex-start;
+    width: 100%; height: 100%; max-width: none; margin: 0; padding: .8rem .65rem;
+    border-radius: 0; border-width: 0 1px 0 0; border-style: solid; border-color: var(--line);
+    background: var(--card); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+    overflow-y: auto; overflow-x: hidden; gap: .6rem;
+  }
+  html[data-staff-ui="admin"] .masthead--admin .brand { padding: .25rem .4rem .4rem; }
+  html[data-staff-ui="admin"] .masthead--admin .snav-toggle { display: none !important; }
+  html[data-staff-ui="admin"] .masthead--admin .mainnav {
+    display: flex !important; flex-direction: column; align-self: stretch; align-items: stretch; margin: 0;
+  }
+  html[data-staff-ui="admin"] .masthead--admin .masthead__tools {
+    margin: 0; padding: 0 0 .7rem; border-bottom: 1px solid var(--line); flex: 0 0 auto;
+  }
+  .masthead--admin .account-menu { width: 100%; }
+  html[data-staff-ui="admin"] .masthead--admin .account-menu__button {
+    width: 100%; min-height: 3.05rem; gap: .55rem; padding: .35rem .45rem;
+    justify-content: flex-start; border-radius: .65rem; text-align: start;
+  }
+  .masthead--admin .account-menu__avatar { flex-shrink: 0; }
+  .masthead--admin .admin-profile__text { min-width: 0; display: grid; line-height: 1.35; }
+  .masthead--admin .admin-profile__text .account-menu__name {
+    display: block; max-width: 100%; white-space: nowrap;
+  }
+  .masthead--admin .admin-profile__text small { display: block; color: var(--muted); font-size: .72rem; }
+  .masthead--admin .account-menu__caret { margin-inline-start: auto; flex-shrink: 0; }
+  html[data-staff-ui="admin"] .masthead--admin .account-menu__panel {
+    inset: calc(100% + .3rem) 0 auto; width: 100%; min-width: 0; padding: .5rem;
+    max-height: calc(100dvh - 8rem); border-radius: .65rem; transform-origin: top left;
+  }
+  [data-system-overview] .work-panel[id] { scroll-margin-top: 1rem; }
+}
+
+@media (min-width: 721px) and (max-width: 960px) {
+  html[data-staff-ui="admin"][data-ui="student-v2"] .masthead--admin .masthead__inner {
+    flex-wrap: wrap; gap: .35rem;
+  }
+  html[data-staff-ui="admin"] .masthead--admin .masthead__tools { margin-inline-start: auto; }
+  html.js[data-staff-ui="admin"] .masthead--admin .snav-toggle { display: inline-flex; }
+  html.js[data-staff-ui="admin"] .masthead--admin .snav-toggle[aria-expanded="false"] + .mainnav { display: none; }
+  html[data-staff-ui="admin"] .masthead--admin .mainnav {
+    display: flex; align-items: stretch; flex-basis: 100%; flex-direction: column;
+  }
+}
+
+@media (max-width: 960px) {
+  html.js[data-staff-ui="admin"] .masthead--admin .masthead__inner { position: relative; }
+  html.js[data-staff-ui="admin"] .masthead--admin .snav-toggle {
+    display: inline-flex; justify-content: center; align-items: center; flex: 0 0 44px;
+    width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 0;
+  }
+  html.js[data-staff-ui="admin"] .masthead--admin .snav-toggle:hover { background: var(--accent-soft); }
+  html.js[data-staff-ui="admin"] .masthead--admin .snav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  html[data-staff-ui="admin"] .masthead--admin .mainnav {
+    position: absolute; z-index: 50; top: calc(100% + .5rem); right: 0;
+    width: min(21rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem);
+    max-height: min(70dvh, 34rem); overflow-y: auto; overscroll-behavior: contain;
+    padding: .65rem; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--card); box-shadow: 0 12px 28px rgb(0 0 0 / .16);
+  }
+}

@@ -129,7 +129,7 @@
           <p class="small school-list__links">
             {% if point.school.website_url %}<a href="{{ point.school.website_url }}" target="_blank" rel="noopener">官網 ↗</a>{% endif %}
             {% if point.school.admission_url %}<a href="{{ point.school.admission_url }}" target="_blank" rel="noopener">招生網站 ↗</a>{% endif %}
-            <a data-school-link="{{ point.school.name }}" href="{{ url_for('student.target_list', school=point.school.name, region=point.region, **base_args) }}#school-card">看校系與準備度 →</a>
+            <a data-school-link="{{ point.school.name }}" href="{{ url_for('student.target_list', school=point.school.name, region=point.region, **base_args) }}#school-card">查看校系與設為目標 →</a>
           </p>
         </li>
         {% endfor %}
@@ -344,8 +344,8 @@
         // 點地圖上的圓點也放大到那所學校所在的縣市（使用者 11-16 晚上要求）；右邊清單的學校連結照舊放大到地區
         var home = pin && countyNodes.filter(function (path) { return countyName(path) === s.city; })[0];
         if (home) { animateTo(countyBox(home)); }
-        // 點地圖上的圓點：跳出視窗並展開這所學校；右邊清單的學校連結照舊顯示學校卡片
-        if (!(pin && openSheet({ region: s.region, county: s.city, school: name }))) {
+        // 地圖圓點與學校清單都開啟同一個校系詳情。
+        if (!openSheet({ region: s.region, county: s.city, school: name, onlySchool: Boolean(schoolLink) })) {
           root.querySelector("[data-school-card-slot]").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
         }
       }
@@ -607,7 +607,8 @@
       : row.missing ? "還缺：" + escapeHtml(row.missing) : "採計的資料類別你都有了，接下來把內容補充完整。";
     var next = row.next && row.gain ? '<p class="map-program__next">先補「' + escapeHtml(row.next) + '」，補滿最多可以加 ' + row.gain + ' 個百分點。</p>' : "";
     return '<li><details class="map-program" data-program-id="' + escapeHtml(row.id) + '">' +
-      '<summary><span class="map-program__name">' + escapeHtml(p.dept) + ' <span class="small muted">' + escapeHtml(p.channel) + '</span></span>' +
+      '<summary><span class="map-program__name">' + escapeHtml(p.dept) + ' <span class="small muted">' +
+      escapeHtml([p.channel, row.li.getAttribute("data-f-session")].filter(Boolean).join(" · ")) + '</span></span>' +
       '<strong class="map-program__value">' + pct(row.readiness) + '</strong>' + meter(row.readiness) + '</summary>' +
       '<div class="map-program__body"><p class="map-program__gap">' + gap + '</p>' + next +
       (p.url ? '<p class="small"><a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener">科系網站 ↗</a></p>' : '') +
@@ -633,7 +634,7 @@
     sheetBody.querySelectorAll("details.map-program[open]").forEach(function (d) { openPrograms[d.getAttribute("data-program-id")] = true; });
     if (st.school) { openSchools[st.school] = true; }
     liveRows().forEach(function (row) {
-      if (row.region !== st.region || !schoolsByName[row.school]) { return; }
+      if (row.region !== st.region || !schoolsByName[row.school] || (st.onlySchool && row.school !== st.school)) { return; }
       if (row.off) { hidden += 1; return; }
       (groups[row.school] = groups[row.school] || { school: schoolsByName[row.school], rows: [] }).rows.push(row);
     });
@@ -643,7 +644,7 @@
     var rest = entries.filter(function (e) { return e.school.city !== st.county; });
     var total = entries.reduce(function (n, e) { return n + e.rows.length; }, 0);
     sheet.querySelector("[data-sheet-where]").textContent = st.region + (st.county ? " · 你點的是" + st.county : "");
-    sheet.querySelector("[data-sheet-title]").textContent = (here.length ? st.county : st.region) + "的學校";
+    sheet.querySelector("[data-sheet-title]").textContent = st.onlySchool ? st.school : (here.length ? st.county : st.region) + "的學校";
     var summary = entries.length ? entries.length + " 所學校、" + total + " 個校系符合目前的篩選" : "這一區在目前的篩選條件下沒有校系";
     var top = entries.length && entries[0].rows[0].readiness !== null ? entries[0] : null;
     sheet.querySelector("[data-sheet-summary]").innerHTML = escapeHtml(summary) +

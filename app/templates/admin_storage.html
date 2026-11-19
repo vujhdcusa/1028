@@ -15,6 +15,13 @@
   {% if message %}<p class="{{ 'notice' if message[0] == 'ok' else 'alert' }} mb-1" role="status">{{ message[1] }}</p>{% endif %}
 
   <section class="work-panel">
+    <div class="work-panel__head"><div><h2>學校 Google 雲端硬碟</h2></div></div>
+    {% if active == "google_drive" %}<p class="notice">已連線：新的上傳檔案儲存到已授權的 Google 雲端硬碟。請確認使用的是學校帳號。</p>
+    {% else %}<p class="notice">目前尚未連線，新的上傳檔案暫存在本機。正式使用學校雲端前，需要完成系統設定並由學校帳號授權。</p>{% endif %}
+    <p class="muted small">切換雲端後，原本已存在本機的檔案不會自動搬移；請先確認備份及移轉方式。</p>
+  </section>
+
+  <section class="work-panel">
     <div class="work-panel__head"><div><h2>目前狀態</h2></div></div>
     <p><strong>目前存在：{{ "Google 雲端硬碟" if active == "google_drive" else "本機" }}</strong></p>
     <p class="muted small">自傳備份也存在這裡：學生每產生或儲存一版自傳，系統會另存一份 Word 檔（檔名「自傳_學號_校系_第幾版.docx」）。Google 雲端硬碟模式放在「{{ folder_name }}」資料夾；本機模式放在上傳資料夾的 <code>autobiography</code> 子資料夾。正式版本仍以系統資料庫為準。</p>

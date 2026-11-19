@@ -96,8 +96,16 @@ def test_admin_navigation_groups_all_management_links_without_losing_access():
     client.post('/login', data={'username': 'admin', 'password': 'test-password'})
     page = client.get('/admin/dashboard').get_data(as_text=True)
     assert 'aria-label="管理功能分類"' in page
-    for label in ('帳號與角色', '課程與招生', '系統設定'):
-        assert f'<summary>{label}</summary>' in page
+    assert page.index('id="account-menu-panel"') < page.index('id="app-mainnav"')
+    assert "個人檔案與設定" in page
+    for label in ('總覽段落', '帳號與角色', '課程與招生', '系統設定'):
+        assert f'<summary class="admin-nav-group__title">{label}</summary>' in page
+    for target in ('admin-todos', 'admin-accounts', 'admin-graduation', 'email-notify', 'login-security', 'admin-audit'):
+        assert f'href="#{target}"' in page and f'id="{target}"' in page
+    settings = client.get('/admin/ocr').get_data(as_text=True)
+    section = settings.split('data-admin-section="settings"', 1)[1].split("</details>", 1)[0]
+    assert section.startswith(" open>")
+    assert 'href="/admin/ocr" aria-current="page"' in section
     for label in ('帳號管理', '導師班級', '課程規則', '排行篩選選項', '校系資料', '招生資料 Agent', 'OCR 辨識設定', '檔案存放設定', '操作紀錄'):
         assert label in page
     # 規格：專題類型與需求模板先隱藏，只拿掉選單（路由與資料保留）

@@ -35,6 +35,17 @@ from app.models import GraduationCase, GraduationCaseEvent
 teacher_bp = Blueprint("teacher", __name__)
 
 
+@teacher_bp.post("/teacher/students/<int:student_id>/summary")
+@role_required("teacher")
+def student_summary(student_id):
+    from app.services.teacher_ai_summary import summarize
+    teacher = get_current_user()
+    student = db.session.get(User, student_id)
+    if not student or not can_view_student(teacher, student):
+        abort(403)
+    return render_template("teacher_class_summary.html", user=teacher, result=summarize([student]), selected="學生資料摘要（僅本機統計）")
+
+
 @teacher_bp.get("/teacher/students/<int:student_id>")
 @role_required("teacher")
 def student_detail(student_id):
@@ -201,6 +212,21 @@ def evidence_view(evidence_id):
     return inline_file(evidence.file_path, evidence.display_name)
 
 
+@teacher_bp.get("/teacher/students/<int:student_id>/internship-resume")
+@role_required("teacher")
+def internship_resume_view(student_id):
+    """導師唯讀查看學生的實習履歷草稿（學生按儲存或下載時存下的最新一份）。"""
+    from app.services import internship_resume_draft as drafts
+    teacher = get_current_user()
+    student = db.session.get(User, student_id)
+    if not student or not can_view_student(teacher, student):
+        abort(403)
+    row = drafts.latest_row(student)
+    return render_template("teacher_internship_resume.html", user=teacher, student=student,
+                           draft=drafts.load(student), saved=drafts.saved_choices(student),
+                           saved_at=row.created_at if row else None, drafts=drafts)
+
+
 @teacher_bp.get("/teacher/documents/<int:document_id>/view")
 @role_required("teacher")
 def document_view(document_id):
@@ -224,7 +250,8 @@ def decide_review(review_id):
     if decision == "needs_revision" and not comment:
         abort(400, description="需要修改時，請寫下給學生的建議")
     try:
-        review_snapshot_service.decide(review, teacher, decision, comment, request.form.get("taken_at", ""))
+        review_snapshot_service.decide(review, teacher, decision, comment, request.form.get("taken_at", ""),
+                                      autobiography_viewed=request.form.get("autobiography_viewed") == "1")
     except review_snapshot_service.ReviewChanged as exc:
         return redirect(url_for("teacher.student_detail", student_id=review.student_id, notice=exc.code))
     return redirect(url_for("teacher.student_detail", student_id=review.student_id))

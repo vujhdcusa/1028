@@ -26,7 +26,10 @@
     {% if case.status == "closed" and case.case_type != "inquiry" %}
     <p class="notice">結案只代表這一筆缺口不再追蹤，不代表學生符合全部畢業資格；正式畢業資格審查由教務處負責。</p>
     {% endif %}
-    {% if remedy %}<h3>補救方式</h3><p>{{ remedy }}</p>{% endif %}
+    {% if remedy %}
+      {% if case.item == "certificates" %}{% include "partials/graduation_policy.html" %}
+      {% else %}<h3>補救方式</h3><p>{{ remedy }}</p>{% endif %}
+    {% endif %}
   </section>
 
   <section class="work-panel mt-1">

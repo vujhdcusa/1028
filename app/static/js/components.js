@@ -418,6 +418,7 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
       const result = await response.json();
       waiting.remove();
       add("bot", result.answer, result);
+      if (result.fill) window.dispatchEvent(new CustomEvent("assistant-fill", { detail: result.fill }));  // 實習履歷頁：填進家庭生活
       history.push({ role: "user", text }, { role: "assistant", text: result.answer });
       try { sessionStorage.setItem(KEY, JSON.stringify(history.slice(-20))); } catch (e) { /* 存不了也沒關係 */ }
     } catch (error) {
@@ -735,11 +736,7 @@ document.querySelectorAll("[data-walker]").forEach((walker) => {
   const assemble = document.querySelector("[data-assemble]");
   if (!assemble) return;
   // 按鈕本身是連到自傳頁的連結：沒有 JS、減少動態效果或動畫出錯時，照常換頁
-  assemble.addEventListener("click", (event) => {
-    if (reduce || !pieces.length || !plainClick(event)) return;
-    event.preventDefault();
-    const href = assemble.getAttribute("href");
-    const go = () => { window.location.href = href; };
+  const animateAssembly = (go) => {
     try {
       if (assemble.dataset.busy) return;
       assemble.dataset.busy = "1";
@@ -785,6 +782,16 @@ document.querySelectorAll("[data-walker]").forEach((walker) => {
     } catch (error) {
       go();
     }
+  };
+  assemble.addEventListener("journey:assemble", (event) => {
+    if (reduce || !pieces.length || assemble.dataset.busy) return;
+    event.preventDefault();
+    animateAssembly(event.detail.complete);
+  });
+  assemble.addEventListener("click", (event) => {
+    if (reduce || !pieces.length || !plainClick(event)) return;
+    event.preventDefault();
+    animateAssembly(() => window.location.assign(assemble.href));
   });
 })();
 
@@ -800,6 +807,14 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
 // 第一次進一頁只在上方出現「看 30 秒導覽／不用」（不直接蓋住畫面），按上方「導覽」或從說明頁重看才播；Esc、點暗處結束，← → 換步。
 (() => {
   const page = document.body.dataset.page || "page";
+  if (document.documentElement.hasAttribute("data-ui") && !document.querySelector("[data-tour]")) {
+    const heading = document.querySelector("main .work-heading, main h1");
+    const panels = [...document.querySelectorAll("main .work-panel")];
+    if (!panels.length) panels.push(...document.querySelectorAll("main form, main .table-wrap"));
+    if (heading) { heading.dataset.tour = "這裡顯示目前頁面的名稱與用途。"; heading.dataset.tourOrder = "1"; }
+    if (panels[0]) { panels[0].dataset.tour = "這裡提供本頁主要的資料或操作；儲存前請先核對內容。"; panels[0].dataset.tourOrder = "2"; }
+    if (panels[1]) { panels[1].dataset.tour = "這裡顯示本頁其他資訊或已設定的資料。"; panels[1].dataset.tourOrder = "3"; }
+  }
   const steps = () => [...document.querySelectorAll("[data-tour]")]
     .filter((el) => el.getClientRects().length && el.getBoundingClientRect().width > 0)
     .sort((a, b) => (Number(a.dataset.tourOrder) || 99) - (Number(b.dataset.tourOrder) || 99));
@@ -1065,3 +1080,53 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
   // 送出前一定改回隱藏，瀏覽器才不會把密碼當一般文字記下來
   input.form?.addEventListener("submit", () => { input.type = "password"; });
 });
+
+// ---------- 長說明收成「?」（2026-11-18 使用者要求：版面整潔，字太多的標題說明不要直接印出來）----------
+// 頁面最上面（標題區）的長說明超過 48 字，整段收進一個「?」圖示，不留半句文字：圖示接在前一段文字的句尾（沒有前一段就單獨一行放在說明原本的位置），
+// 點開才看完整說明；說明本身就是原本那個段落（只是先隱藏），所以文字、屬性（例如 data-registrar-note）都不變。點別處或按 Esc 收起；沒有 JavaScript 時仍然顯示完整文字。
+// 只處理頁首：.work-heading 裡的段落、畢業門檻 .g2-lead／.g2-registrar 一律處理；小助手頁 .hub-note 與頁首的淡色說明 .page／.work-shell 底下的 p.muted，
+// 必須出現在頁面最上方 600px 內才處理（頁面中段的備註不收，免得中間冒出孤單的圖示）。含按鈕、輸入框的段落、含連結的小字段落（麵包屑）不動；要保留完整的加 data-no-tip。
+(() => {
+  const MAX = 48;
+  const TOP_LIMIT = 600;
+  const closers = [];
+  const always = ".work-heading p, .g2-lead, .g2-registrar";
+  const nearTop = ".hub-note, .page > p.muted, .work-shell > p.muted";
+  document.querySelectorAll(`${always}, ${nearTop}`).forEach((p, index) => {
+    if (p.dataset.tipDone || p.closest("[data-no-tip]")) return;
+    if (p.querySelector("button, input, form, select, textarea, time")) return;
+    if (p.classList.contains("small") && p.querySelector("a")) return;   // 麵包屑、返回連結那種小段落不動
+    if (p.matches(nearTop) && !p.matches(always) && p.getBoundingClientRect().top + window.scrollY > TOP_LIMIT) return;
+    const text = p.textContent.trim().replace(/\s+/g, " ");
+    if (text.length <= MAX) return;
+    p.dataset.tipDone = "1";
+    const id = p.id || `info-tip-${index}`;
+    p.id = id;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "info-tip__btn";
+    button.textContent = "?";
+    button.setAttribute("aria-label", "看說明");
+    button.title = "看說明";
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", id);
+    const previous = p.previousElementSibling;
+    if (previous && previous.tagName === "P" && !previous.dataset.tipHolder) {
+      previous.append(" ", button);          // 接在前一段句尾
+    } else {
+      const row = document.createElement("p");
+      row.className = "info-tip__row";
+      row.append(button);
+      p.before(row);
+    }
+    p.classList.add("info-tip__body");
+    p.hidden = true;
+    const setOpen = (open) => { p.hidden = !open; button.setAttribute("aria-expanded", String(open)); };
+    button.addEventListener("click", (event) => { event.stopPropagation(); setOpen(p.hidden); });
+    closers.push((target) => { if (!p.contains(target) && target !== button) setOpen(false); });
+  });
+  if (closers.length) {
+    document.addEventListener("click", (event) => closers.forEach((close) => close(event.target)));
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closers.forEach((close) => close(document.body)); });
+  }
+})();

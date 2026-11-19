@@ -505,7 +505,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .target-filter label { display: grid; gap: .4rem; min-width: 12rem; flex: 1 1 12rem; font-weight: 700; }
 .target-filter { display: grid; gap: 1rem; }
 /* B22 篩選選單（2026-11-16）：選單排成格子，手機一欄；結果列用細長比例條表示還剩多少 */
-.target-filter__menus { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: .75rem 1rem; }
+.target-filter__menus { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem 1rem; }
 .target-filter__menus label { min-width: 0; }
 .target-filter__wide { grid-column: 1 / -1; }
 .target-filter input[type="search"] { width: 100%; min-width: 0; }
@@ -1724,7 +1724,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .admin-nav-group summary::after { content: " ▾"; }
 .admin-nav-group summary:hover, .admin-nav-group[open] summary { background: var(--paper-deep); }
 .admin-nav-group summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.admin-nav-group__links { position: absolute; top: 100%; left: 0; z-index: 30; min-width: 13rem; padding: .4rem; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-pop); }
+.admin-nav-group__links { position: absolute; top: 100%; left: 0; z-index: 30; min-width: 13rem; padding: .4rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-pop); }
 .admin-nav-group__links a { display: block; white-space: nowrap; }
 .masthead__inner > .brand { flex-shrink: 0; }
 @media (max-width: 720px) {

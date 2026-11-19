@@ -156,15 +156,28 @@
 {% else %}
 <h2>確認擷取資料：{{ document.display_name }}</h2>
 {% endif %}
+{% set simulated_credential = document.document_type == "credential" and document.extraction and document.extraction.provider in ("fake", "demo") %}
+{% macro reanalyze_form() %}
+  <form method="post" action="{{ url_for('student.learning_profile_document_reanalyze', document_id=document.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button button--small button--line" type="submit" data-busy-text="重新辨識中…">重新分析來源檔</button>
+  </form>
+{% endmacro %}
+{% if simulated_credential %}
+<div class="review-warning" role="status">
+  <p><strong>尚未辨識原檔。</strong> 這份舊草稿使用示範文字。請重新分析來源檔，再核對證照欄位。</p>
+  {{ reanalyze_form() }}
+</div>
+{% endif %}
 {% if review_error %}<p role="alert" class="review-warning">{{ review_error }}</p>{% endif %}
 {% for warning in result.get('warnings', []) %}<p class="review-warning">{{ warning }}</p>{% endfor %}
 {% if document.status == "analysis_failed" and document.extraction and document.extraction.error_message %}
 <p style="color:#b42318;font-weight:700">檔案目前沒有產生可確認資料：{{ document.extraction.error_message }}</p>
 {% endif %}
 {# 說明、重新分析、辨識過程、學業統計都收在這裡，不擋在課程前面 #}
-<details class="review-more">
+<details class="review-more"{% if simulated_credential %} open{% endif %}>
   <summary>其他資訊（說明、重新分析、辨識過程{% if academic_summary %}、學業統計{% endif %}）</summary>
-  <p>請只保留你能確認正確的資料。抵、免、補不是分數，仍須由課程規則與學校人員確認。</p>
+  <p>請對照原檔，只保留你能確認正確的資料。{% if document.document_type == "transcript" %}抵、免、補仍須由課程規則與學校人員確認。{% endif %}</p>
   {% if document.document_type == "transcript" %}
   <p>空白表示缺漏／待確認，0 表示來源明確記載零值。「看不清楚」是辨識引擎的信心偏低（低於 85%），不代表一定錯；修改欄位不會改變原本的信心分數。</p>
   <p>各年級先分第一、第二學期，每學期依成績由高到低排列；不及格與缺成績另外列出。修改後請儲存，重新開啟時會更新分類。</p>
@@ -172,16 +185,13 @@
   <div class="review-actions">
     <a href="{{ url_for('student.learning_profile') }}">回來源檔清單</a>
     <a href="{{ url_for('student.learning_profile_document_source', document_id=document.id) }}">下載原始檔案</a>
-    <form method="post" action="{{ url_for('student.learning_profile_document_reanalyze', document_id=document.id) }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button--small button--line" type="submit" data-busy-text="重新辨識中…">重新分析來源檔</button>
-    </form>
+    {% if not simulated_credential %}{{ reanalyze_form() }}{% endif %}
   </div>
   <p>重新分析會建立新草稿；已確認的課程與證照會保留，直到你明確確認並儲存新草稿。尚未儲存的修改不會帶入新分析。</p>
   {% if result.get('history') %}<p>目前保留 {{ result.history|length }} 份先前擷取快照。</p>{% endif %}
   {% if result.get('source', {}).get('engine') %}<p>辨識引擎：{{ result.source.engine }}</p>{% endif %}
   {% set trace = result.get('processing_steps', []) %}
-  {% set raw_text = result.get('raw_text', '') %}
+  {% set raw_text = '' if simulated_credential else result.get('raw_text', '') %}
   <details class="ocr-trace">
     <summary>查看 OCR 辨識過程</summary>
     <p>這些紀錄用來說明系統如何從圖片整理出下方資料。</p>

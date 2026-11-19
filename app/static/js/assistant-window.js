@@ -18,9 +18,12 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
     const header = document.querySelector('.masthead');
     const tabs = document.querySelector('.sv2-tabbar');
     const tabRect = tabs && tabs.getBoundingClientRect();
-    const top = Math.max(12, header ? header.getBoundingClientRect().bottom + 12 : 12);
+    const sidebar = header?.classList.contains('masthead--admin') && matchMedia('(min-width: 961px)').matches;
     const bottom = tabRect && getComputedStyle(tabs).display !== 'none' ? tabRect.top - 12 : innerHeight - 16;
-    return { top, max: Math.max(top, bottom - launcher.offsetHeight), width: launcher.offsetWidth };
+    const max = Math.max(12, bottom - launcher.offsetHeight);
+    const headerBottom = header && !sidebar ? header.getBoundingClientRect().bottom + 12 : 12;
+    const top = Math.min(max, Math.max(12, headerBottom));
+    return { top, max, width: launcher.offsetWidth };
   };
   const place = () => {
     const b = bounds();
@@ -102,7 +105,7 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   });
   panel.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const items = [...panel.querySelectorAll('a[href], button, textarea, input:not([type=hidden])')].filter(e => !e.disabled && e.getClientRects().length);
+    const items = [...panel.querySelectorAll('a[href], button, summary, textarea, input:not([type=hidden])')].filter(e => !e.disabled && e.getClientRects().length);
     if (!items.length) { event.preventDefault(); panel.focus(); return; }
     const first = items[0], last = items[items.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }

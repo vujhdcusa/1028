@@ -3,6 +3,13 @@
 .g2grad .g2-head { display: block; padding: 0; border: 0; background: none; }
 .g2-kick { margin: 0; font-size: .875rem; font-weight: 700; color: var(--accent); }
 .g2grad h1 { margin: 4px 0 8px; font-size: clamp(30px, 4.6vw, 52px); font-weight: 900; line-height: 1.15; color: var(--ink); }
+.g2-heading { display: flex; align-items: center; gap: .6rem; position: relative; }
+.g2-help summary { list-style: none; }
+.g2-help summary::-webkit-details-marker { display: none; }
+.g2-help .info-tip__body {
+  position: absolute; inset-inline-start: 0; top: 100%; z-index: 5;
+  width: min(100%, 34rem); box-sizing: border-box; box-shadow: var(--shadow-pop);
+}
 .g2-lead { margin: 0; color: var(--soft); line-height: 1.8; }
 .g2-registrar { margin: 10px 0 0; font-size: .875rem; line-height: 1.8; color: var(--soft); }
 .g2-registrar strong { color: var(--ink); }
