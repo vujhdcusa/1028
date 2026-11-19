@@ -69,7 +69,7 @@ const hiddenWalker = {
 
 global.document = {
   body: { dataset: { page: scenario.startsWith("tour-") ? "student-dashboard" : "other" } },
-  documentElement: { dataset: {} },
+  documentElement: { dataset: {}, hasAttribute: () => false },
   activeElement: null,
   querySelectorAll(selector) {
     if (selector === "[data-return]") return scenario.startsWith("return-") ? [returnRoot] : [];

@@ -1763,6 +1763,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .data-table--rowlink tr.row-link { position: relative; cursor: pointer; }
 .data-table--rowlink tr.row-link:hover td, .data-table--rowlink tr.row-link:focus-within td { background: rgba(0, 0, 0, .04); }
 .data-table--rowlink .row-link__target::after { content: ""; position: absolute; inset: 0; }
+.data-table--rowlink tr.row-link a:not(.row-link__target) { position: relative; z-index: 1; }
 .data-table--rowlink .row-link__action { text-align: right; white-space: nowrap; }
 .data-table--rowlink tr.row-link--pending td:first-child { box-shadow: inset 3px 0 0 var(--warn, #b7791f); }
 
