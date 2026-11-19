@@ -290,7 +290,7 @@ def test_one_student_walks_the_whole_main_line(app, fake_ai):
     #     （2026-11-18 併入組員 46531f2）；學生重新送審第 3 版後，導師選「內容合理，確認」
     dashboard = text(teacher.get("/teacher/dashboard"))
     assert "SYN9001" in dashboard and "SYN9002" not in dashboard
-    assert '<span class="tag tag--warn">1 份</span>' in dashboard
+    assert f'href="/teacher/students/{stu_id}#teacher-targets">1 份送審</a>' in dashboard
     detail = text(teacher.get(f"/teacher/students/{stu_id}"))
     assert "自傳依據第 2 版（目前第 3 版）" in detail
     assert "送審後自傳又存了新版本" in detail

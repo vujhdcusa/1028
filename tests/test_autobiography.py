@@ -641,3 +641,18 @@ def test_ai_failure_keeps_answers_and_allows_manual_start(app, monkeypatch):
     assert ANSWERS['motivation'] in html and '/student/autobiography/manual' in html
     saved = client.post('/student/autobiography/manual', data={'program_id': program(app), **ANSWERS})
     assert saved.status_code == 302 and ANSWERS['motivation'] in client.get(saved.headers['Location']).get_data(as_text=True)
+
+
+def test_writing_progress_guides_first_draft_before_review(app):
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    first = client.get('/student/autobiography').get_data(as_text=True)
+    assert 'aria-label="自傳步驟"' in first
+    assert 'data-writing-stage="questions" aria-current="step"' in first
+    assert '前往確認送審' not in first
+    response = client.post('/student/autobiography/manual', data={'program_id': program_id})
+    assert response.status_code == 302
+    draft = client.get(response.location).get_data(as_text=True)
+    assert 'data-writing-stage="draft" aria-current="step"' in draft
+    assert '前往確認送審' in draft

@@ -13,6 +13,18 @@
 {{ page_band("小助手寫自傳", crumbs, note=(program.school_name ~ " " ~ program.department_name) if program else "") }}
 <div class="page page--banded">
 
+  {% set active_stage = 'target' if not program else ('questions' if asking else 'draft') %}
+  {% set steps = [('target', '選擇校系'), ('questions', '回答引導題'), ('draft', '編輯與儲存'), ('review', '確認送審')] %}
+  <nav class="writing-steps" aria-label="自傳步驟">
+    <ol>
+      {% for key, label in steps %}
+        <li data-writing-stage="{{ key }}"{% if key == active_stage %} aria-current="step"{% endif %}>
+          <span aria-hidden="true">{{ loop.index }}</span> {{ label }}
+        </li>
+      {% endfor %}
+    </ol>
+  </nav>
+
   {% if not program %}
   {# 還沒選目標校系：自傳要針對校系寫 #}
   <section class="sheet narrow">
@@ -22,14 +34,14 @@
   </section>
 
   {% else %}
-  <section class="sheet mb-1" aria-label="自傳進度">
+  <section class="sheet mb-1 writing-overview" aria-label="自傳進度">
     <h2 class="h3">自傳進度</h2>
     <p>目前校系：{{ program.school_name }} {{ program.department_name }}；目前版本：{% if draft %}第 {{ version }} 版{% else %}尚未起稿{% endif %}。</p>
     {% set sent = (review.snapshot_json or {}).get('autobiography') if review else none %}
     <p>送審：{% if review %}{{ {'pending': '等待導師', 'confirmed': '導師已確認', 'needs_revision': '導師請你修改'}.get(review.status, review.status) }}；{% if sent %}送出第 {{ sent.version }} 版{% else %}送出時沒有自傳{% endif %}。{% if draft and (not sent or sent.output_id != draft.id) %}目前版本尚未送審，請重新送出。{% endif %}{% else %}尚未送審。{% endif %}</p>
     <p data-unsaved-status role="status">{% if stale %}未儲存狀態：下方列出尚未存入的文字，請複製後重新編輯並儲存。{% else %}未儲存狀態：目前沒有未儲存的修改。{% endif %}</p>
     <p>下一步：{% if asking %}回答引導題，選擇手寫起稿或請 AI 協助。{% else %}編輯後儲存，再到備審資料確認送審。{% endif %}</p>
-    <a href="{{ url_for('student.target_gap', program_id=program.id, _anchor='review') }}">前往確認送審 →</a>
+    {% if draft and not asking %}<a class="button button--line" href="{{ url_for('student.target_gap', program_id=program.id, _anchor='review') }}">前往確認送審 →</a>{% endif %}
   </section>
   <p class="mb-1"><a href="{{ url_for('student.target_gap', program_id=program.id) }}">前往這個校系的備審資料與打包下載 →</a></p>
   {% if targets|length > 1 %}
@@ -38,11 +50,11 @@
   </nav>
   {% endif %}
 
-  <aside class="ai-boundary mb-1" aria-labelledby="ai-boundary-title">
-    <h2 class="h3" id="ai-boundary-title">🚫 AI 不能做的事</h2>
+  <details class="ai-boundary mb-1" aria-labelledby="ai-boundary-title">
+    <summary id="ai-boundary-title">AI 不能做的事與資料使用限制</summary>
     <p>給分、退件、核定資格、發布招生規則。</p>
     <p class="ai-boundary__confirm">✓ 送出前要你自己確認</p>
-  </aside>
+  </details>
 
   <details class="strengths-disclosure" aria-labelledby="strengths-title"><summary id="strengths-title">已確認資料盤點</summary>
 

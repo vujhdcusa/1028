@@ -1888,3 +1888,47 @@ body[data-page="student-welcome"] .assistant { display: none; }
   .subject-bar__name { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .pathway-card, .transfer-plan__ring { transition: none; animation: none; } }
+
+/* 自傳四步驟：目前位置保留文字與邊框提示，深色與小螢幕沿用既有配色。 */
+[data-page="student-autobiography"] .writing-steps {
+  margin-bottom: 1.25rem;
+}
+[data-page="student-autobiography"] .writing-steps ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .55rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+[data-page="student-autobiography"] .writing-steps li {
+  padding: .65rem .75rem;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+[data-page="student-autobiography"] .writing-steps li[aria-current="step"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);
+  font-weight: 800;
+}
+[data-page="student-autobiography"] .writing-steps li span {
+  margin-inline-end: .3rem;
+  color: var(--accent);
+  font-weight: 800;
+}
+[data-page="student-autobiography"] .writing-overview :is(h2, p) {
+  margin: 0 0 .45rem;
+  overflow-wrap: anywhere;
+}
+[data-page="student-autobiography"] .ai-boundary summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+@media (max-width: 620px) {
+  [data-page="student-autobiography"] .writing-steps ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
