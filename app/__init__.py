@@ -62,6 +62,8 @@ def create_app(config_overrides=None):
     from app.routes.announcement import announcement_bp
     from app import models
 
+    from app.routes import transfer_review  # register case routes before blueprints
+
     app.register_blueprint(main_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(student_bp)

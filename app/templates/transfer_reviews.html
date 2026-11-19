@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% block title %}轉科核對案件{% endblock %}
+{% block navigation %}{{ masthead(user, "轉科核對案件") }}{% endblock %}
+{% block content %}
+<section class="work-shell"><h1>轉科核對案件</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if admin %}
+<p>依校方核定學號查詢；已有帳號保留原有資料。主任確認後才更新學籍。</p>
+<form method="get"><label>學號<input name="student_no" value="{{ query }}" required></label><button>查詢</button></form>
+{% if found is sameas false %}<p>查無帳號，請填寫新帳號資料及起始密碼。</p>{% elif found %}<p>已有帳號：{{ found.display_name }}（{{ found.username }}），原資料將保留。</p>{% endif %}
+{% if found is not none %}
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="student_no" value="{{ query }}">
+{% if found is sameas false %}<label>姓名<input name="display_name" required maxlength="100"></label><label>學校信箱<input name="school_email" type="email"></label><label>起始密碼<input name="password" type="password" required autocomplete="new-password"></label>{% endif %}
+<label>轉入班級<input name="class_name" required maxlength="50"></label><label>入學學年度<input name="admission_year" type="number" min="90" max="200" required></label><button>送核</button></form>{% endif %}
+{% endif %}
+{% for case in cases %}
+<section class="work-panel"><h2>案件 {{ case.id }} · {{ case.student.display_name }}（{{ case.student.student_profile.student_no }}）</h2>
+<p>狀態：{{ {'assistant_pending':'待科助核對','chief_pending':'待主任確認','returned':'已退回','closed':'已結案'}.get(case.status,case.status) }}；班級：{{ case.class_name }}；入學學年度：{{ case.admission_year }}{% if case.previous_case_id %}；前案：{{ case.previous_case_id }}{% endif %}</p>
+{% if admin %}<ul>{% for event in case.events %}<li>{{ event.action }} {{ event.reason }}（{{ event.class_name }}，{{ event.admission_year }}）</li>{% endfor %}</ul>{% endif %}
+{% if admin and case.status == 'returned' %}<form method="post" action="{{ url_for('admin.transfer_review_resubmit',case_id=case.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ case.version }}"><label>班級<input name="class_name" value="{{ case.class_name }}" required></label><label>學年度<input name="admission_year" type="number" value="{{ case.admission_year }}" required></label><button>更正並重送</button></form>{% endif %}
+{% if not admin %}<form method="post" action="{{ url_for('staff.transfer_review_action',case_id=case.id,action='confirm') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ case.version }}"><button>確認</button></form><form method="post" action="{{ url_for('staff.transfer_review_action',case_id=case.id,action='return') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ case.version }}"><label>退回原因<input name="reason" required maxlength="2000"></label><button>退回</button></form>{% endif %}
+</section>{% else %}<p>目前沒有案件。</p>{% endfor %}</section>
+{% endblock %}
