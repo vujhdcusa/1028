@@ -5,22 +5,8 @@
 {% block navigation %}{{ masthead(user, "轉學生") }}{% endblock %}
 {% block content %}
 <section class="work-shell" data-work-role="staff">
-  <header class="work-heading"><div><h1>轉學生</h1><p>轉學生轉進來由科主任與科辦處理：建立帳號、指定班級與入學學年度，並確認抵免進度。轉學抵免不代表學校正式審核結果。</p></div></header>
-  <section class="work-panel">
-    <div class="work-panel__head"><div><h2>建立轉學生帳號</h2></div></div>
-    {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
-    {% if created %}<p class="notice mb-1" role="status">已建立 {{ created.display_name }}（{{ created.username }}）。{% if created.email %}請轉學生用學校 Google 帳號登入。{% endif %}</p>{% endif %}
-    <form class="admin-inline-form" method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label>學號<input name="student_no" required maxlength="50"></label>
-      <label>姓名<input name="display_name" required maxlength="100"></label>
-      <label>學校信箱<input name="school_email" type="email" placeholder="學號@stu.ukn.edu.tw"></label>
-      <label>班級<input name="class_name" list="class-names" required maxlength="50" placeholder="例如 資管科三甲"><datalist id="class-names">{% for name in classes %}<option value="{{ name }}">{% endfor %}</datalist></label>
-      <label>入學學年度<input name="admission_year" type="number" min="90" max="200" required placeholder="轉入哪一學年就填哪一學年"></label>
-      <label>起始密碼（不填就只能用學校 Google 登入）<input name="password" type="password" autocomplete="new-password"></label>
-      <button class="button" type="submit">建立</button>
-    </form>
-  </section>
+  <header class="work-heading"><div><h1>轉學生</h1><p>轉學生抵免進度由科辦與主任確認。轉學抵免不代表學校正式審核結果。</p></div></header>
+  {% if user.job_title in ("科助", "主任", "副主任") %}<p><a href="{{ url_for('staff.transfer_reviews') }}">轉科待核案件</a></p>{% endif %}
   <section class="work-panel">
     <div class="table-wrap"><table class="data-table">
       <thead><tr><th>學號</th><th>姓名</th><th>班級</th><th>抵免進度</th><th>確認</th></tr></thead>

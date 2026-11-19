@@ -126,3 +126,5 @@ __all__ = [
     "Announcement",
     "AnnouncementRead",
 ]
+
+from app.models.transfer_review import TransferReviewCase, TransferReviewEvent
