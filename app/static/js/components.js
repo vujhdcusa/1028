@@ -807,7 +807,7 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
 // 第一次進一頁只在上方出現「看 30 秒導覽／不用」（不直接蓋住畫面），按上方「導覽」或從說明頁重看才播；Esc、點暗處結束，← → 換步。
 (() => {
   const page = document.body.dataset.page || "page";
-  if (document.documentElement.hasAttribute("data-ui") && !document.querySelector("[data-tour]")) {
+  if (document.documentElement.hasAttribute && document.documentElement.hasAttribute("data-ui") && !document.querySelector("[data-tour]")) {
     const heading = document.querySelector("main .work-heading, main h1");
     const panels = [...document.querySelectorAll("main .work-panel")];
     if (!panels.length) panels.push(...document.querySelectorAll("main form, main .table-wrap"));
