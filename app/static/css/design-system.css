@@ -1984,3 +1984,20 @@ html.info-tip-open { overflow: hidden; }
   table.table--stack td form, table.table--stack td .button { margin: 0; }
   .table--stack-wrap, :has(> table.table--stack) { overflow-x: visible !important; }
 }
+
+/* mobile-sweep touch targets */
+@media (max-width: 767px) {
+  html:not([data-staff-ui="admin"]) :is(.button, .account-menu__button, .snav-bell) { min-width: 44px; min-height: 44px; }
+  html:not([data-staff-ui="admin"]) .band__crumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* mobile-sweep additional targets */
+@media (max-width: 767px) {
+  html:not([data-staff-ui="admin"]) :is(.brand, .match-chart__label, .link-button, .guide-card__later) { min-height: 44px; }
+  html:not([data-staff-ui="admin"]) .match-chart__label { display: flex; align-items: center; }
+}
+
+/* mobile-sweep continuous animation */
+@media (hover: none) and (pointer: coarse) {
+  html:not([data-staff-ui="admin"]) :is(.vessel--missing, .piece--missing) { animation: none; }
+}

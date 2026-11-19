@@ -340,3 +340,12 @@ html[data-theme="dark"] .attendance-page {
 .attendance-table--daily tbody tr:nth-child(even) td {
   background: var(--register-soft);
 }
+
+@media (max-width: 767px) {
+  .attendance-register__head--sub > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

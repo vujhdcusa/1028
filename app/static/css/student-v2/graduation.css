@@ -272,3 +272,13 @@
   .g2-credits.is-waiting .g2-track i, .gd-meters.is-waiting .g2-track i { width: var(--w); }
   .gd-ring.is-waiting .gd-ring__fg { stroke-dashoffset: calc(100 - var(--p)); }
 }
+
+/* mobile-sweep special controls */
+@media (max-width: 767px) {
+  .gd-go--small { min-height: 44px; }
+}
+
+/* mobile-sweep additional targets */
+@media (max-width: 767px) {
+  .gd-go { min-height: 44px; }
+}
