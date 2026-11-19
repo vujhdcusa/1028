@@ -67,12 +67,7 @@
     {% if transfer_credit.submitted_on %}<p>申請日期：{{ transfer_credit.submitted_on.isoformat() }}</p>{% endif %}
     {% if transfer_credit.missing_documents %}<p>待補資料：{{ transfer_credit.missing_documents }}</p>{% endif %}
     {% if transfer_credit.note %}<p>備註：{{ transfer_credit.note }}</p>{% endif %}
-    {% if transfer_credit.teacher_confirmed %}<p class="notice">你已於 {{ transfer_credit.teacher_confirmed_at|taipei_time("%Y-%m-%d") }} 確認看過。</p>{% else %}
-    <form method="post" action="{{ url_for('transfer_credit.confirm_transfer_credit', student_id=student.id) }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button--line" type="submit" name="confirmed" value="1">確認看過這筆紀錄</button>
-    </form>
-    {% endif %}
+    {% if transfer_credit.teacher_confirmed %}<p class="notice">{{ transfer_credit.teacher.display_name if transfer_credit.teacher else "科辦" }} 已於 {{ transfer_credit.teacher_confirmed_at|taipei_time("%Y-%m-%d") }} 確認。</p>{% else %}<p class="small muted">還沒有人確認；轉學抵免進度由科主任或科辦確認，導師可以查看結果。</p>{% endif %}
   </section>
   {% endif %}
   <section class="work-panel" id="teacher-graduation" data-grad-student>

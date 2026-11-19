@@ -127,6 +127,18 @@ def test_resume_page_lists_my_records_with_school_sections(app):
     assert "缺曠記錄" in page  # 說明哪些要自己補
 
 
+def test_editor_pages_follow_the_school_pdf_layout(app):
+    page = _login(app).get("/student/internship-resume").get_data(as_text=True)
+    assert 'class="rz-langgrid"' in page  # 語文能力排成 2×2
+    assert "rz-sub" not in page and "請參酌使用" not in page  # 自傳頁沒有多出來的說明行
+    # 缺曠頁：上面是項目／時數表（時數留白，不給學生打字），下面是截圖框
+    start = page.index('class="rz-page rz-absence"')
+    absence = page[start:]
+    assert "rz-abs-table" in absence and "貼上缺曠記錄查詢截圖" in absence
+    table = absence[absence.index("rz-abs-table"):absence.index("</table>", absence.index("rz-abs-table"))]
+    assert table.count("<tr>") == 9 and "<input" not in table  # 標題列 + 8 個項目
+
+
 def test_credentials_are_sorted_into_the_school_columns(app):
     with app.app_context():
         options = resume.build_options(_user(), build_journey(_user()))
@@ -170,7 +182,7 @@ def test_download_fills_the_school_template_with_only_what_was_picked(app):
     assert len(document.tables) == 5 and len(document.tables[0].rows) == 25
     # 填進去的
     assert "學號：s1" in text and "測試生" in text and "stu@example.test" in text
-    assert "【家庭生活】" in text and "家裡有四個人。" in text and "想先到企業實習。" in text
+    assert "家庭生活" in text and "【" not in text and "家裡有四個人。" in text and "想先到企業實習。" in text
     assert "專二活動：資訊社社課" in text and "專三競賽：校內程式競賽佳作" in text
     assert "證照名稱：電腦軟體應用 丙級" in text
     # 沒勾的不會出現
