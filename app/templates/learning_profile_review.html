@@ -20,7 +20,7 @@
   <div class="review-layout">
   {# 學生上傳的原始文件：邊看邊核對 #}
   {% set source_url = url_for('student.learning_profile_document_view', document_id=document.id) %}
-  <details class="source-doc mb-1" id="review-source-doc" open>
+  <details class="source-doc mb-1" id="review-source-doc" open data-tour="對照原始文件核對辨識內容。" data-tour-order="1">
     <summary>你上傳的文件：{{ document.display_name }}</summary>
     {% if document.preview_kind == "image" %}
     <button type="button" class="source-doc__image" data-lightbox="{{ source_url }}" aria-label="放大 {{ document.display_name }}">
@@ -42,7 +42,7 @@
     </div>
     {% endif %}
   </details>
-  <div class="review-main">
+  <div class="review-main" data-tour="檢查辨識結果，錯誤的地方可修改。" data-tour-order="2">
 
   {# M12：辨識失敗時，用表格手動輸入（本分支原有設計） #}
   {% if document.status == "analysis_failed" %}
@@ -111,7 +111,7 @@
     {% endif %}
 
     <div class="record-card__actions">
-      <button class="button" type="submit">確認並儲存</button>
+      <button class="button" type="submit" data-tour="確認無誤後儲存，資料才會入庫。" data-tour-order="3">確認並儲存</button>
       <a class="button button--line" href="{{ url_for('student.learning_profile') }}">取消</a>
     </div>
   </form>
@@ -572,7 +572,7 @@
   </details>
   {# 儲存列固定在畫面底部，不用捲到最後才按得到 #}
   <div class="review-savebar">
-    <button class="button" type="submit" formnovalidate>確認並儲存</button>
+    <button class="button" type="submit" formnovalidate data-tour="確認無誤後儲存，資料才會入庫。" data-tour-order="3">確認並儲存</button>
     {% if document.document_type == 'transcript' %}<span id="review-changed-count" class="review-savebar__count" aria-live="polite">還沒有修改</span>{% endif %}
     {% if document.document_type == 'transcript' %}<button class="button button--line sv2-next" type="button" data-sv2-next hidden title="跳到下一筆要核對的課程">下一筆要核對 <b data-sv2-next-count></b></button>{% endif %}
   </div>
