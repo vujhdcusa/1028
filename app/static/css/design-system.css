@@ -637,6 +637,15 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .check-row { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: var(--fs-sm); font-weight: 400; }
 .check-row label { display: inline-flex; align-items: center; gap: .3rem; }
 .admin-item-form fieldset { grid-column: 1 / -1; }
+/* 2026-11-19 手機 Safari 破圖：自動欄寬格線把「辨識裝置」和「顯示卡編號」排在同一列，Safari 不會把 fieldset 撐高，選項疊到輸入框上。
+   選項組一律獨佔一整列；兩張選項卡在寬螢幕並排、手機一張一行；拿掉外層多出來的一圈框（只留內層卡片框）。 */
+.admin-inline-form fieldset { grid-column: 1 / -1; min-width: 0; }
+.ocr-device-form fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .6rem; }
+.ocr-device-form fieldset legend { grid-column: 1 / -1; float: left; width: 100%; }
+.ocr-device-form label.choice { display: block; padding: 0; border: 0; background: none; box-shadow: none; transform: none; text-align: start; font-weight: 400; }
+.ocr-device-form label.choice span { height: 100%; box-sizing: border-box; }
+.ocr-device-form > label, .ocr-device-form > .button { grid-column: 1 / -1; }
+.ocr-device-form > .button { justify-self: start; }
 .check-row label { white-space: nowrap; }
 
 /* =========================================================
