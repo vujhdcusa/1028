@@ -2289,7 +2289,7 @@ def autobiography_backup_retry(output_id):
 @student_bp.get("/student/autobiography/versions")
 @role_required("student")
 def autobiography_versions():
-    """自傳的所有版本：誰在什麼時候改的、和上一版差在哪裡。不能刪除。"""
+    """自傳的所有版本：誰在什麼時候改的、和上一版差在哪裡。從沒送審過的可整份刪除（autobiography_delete），送審過的不能刪。"""
     user = get_current_user()
     program_id = request.args.get("program_id", type=int)
     # 取消目標後仍可以看那個校系的自傳紀錄（唯讀，主持人 2026-10-10）
@@ -2332,4 +2332,25 @@ def _version_view(student, program, selected_id):
         "editors": editors,
         "version_of": autobiography_service.version_of,
         "backup_label": autobiography_backup.status_label,
+        "can_delete": autobiography_service.never_submitted(student, program),
     }
+
+
+@student_bp.post("/student/autobiography/delete")
+@role_required("student")
+def autobiography_delete():
+    """整份刪除從沒送審過的自傳草稿（2026-11-19 使用者決定）。送審過或導師留過言的不能刪，只能另存新版。"""
+    user = get_current_user()
+    program_id = request.form.get("program_id", type=int)
+    program = db.session.get(AdmissionProgram, program_id) if program_id else None
+    if not program or not autobiography_service.versions(user, program):
+        abort(404)
+    count = autobiography_service.delete_unsubmitted(user, program)
+    if count is None:
+        audit_service.record(user, "autobiography.delete_blocked", "admission_program", program.id, commit=True)
+        flash("這份自傳送過導師確認，不能刪除；要修改請另存新版。")
+        return redirect(url_for("student.autobiography_versions", program_id=program.id))
+    audit_service.record(user, "autobiography.delete", "admission_program", program.id, {"versions": count})
+    db.session.commit()
+    flash(f"已刪除這個校系的自傳草稿（共 {count} 個版本）。")
+    return redirect(url_for("student.autobiography", program_id=program.id))

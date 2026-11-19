@@ -656,3 +656,53 @@ def test_writing_progress_guides_first_draft_before_review(app):
     draft = client.get(response.location).get_data(as_text=True)
     assert 'data-writing-stage="draft" aria-current="step"' in draft
     assert '前往確認送審' in draft
+
+
+def _draft_count(app, username="stu"):
+    with app.app_context():
+        student = User.query.filter_by(username=username).one()
+        return len(autobiography_service.versions(student, db.session.get(AdmissionProgram, program(app))))
+
+
+def test_unsubmitted_autobiography_can_be_deleted_whole(app):
+    """2026-11-19 使用者決定：從沒送過導師的自傳草稿可以整份刪除，並留操作紀錄。"""
+    from app.models import AuditLog
+    client = login(app)
+    choose_target(app, client)
+    client.post('/student/autobiography/manual', data={'program_id': program(app), 'motivation': '想刪掉重寫'})
+    assert _draft_count(app) == 1
+    page = client.get(f'/student/autobiography/versions?program_id={program(app)}').get_data(as_text=True)
+    assert '刪除整份草稿' in page
+
+    response = client.post('/student/autobiography/delete', data={'program_id': program(app)})
+
+    assert response.status_code == 302
+    assert _draft_count(app) == 0
+    with app.app_context():
+        assert AuditLog.query.filter_by(action='autobiography.delete').count() == 1
+
+
+def test_submitted_autobiography_cannot_be_deleted(app):
+    """送過導師確認的自傳不能刪（歷史版本與送審紀錄要保留），頁面也不顯示刪除鈕。"""
+    from app.models import AuditLog
+    client = login(app)
+    choose_target(app, client)
+    client.post('/student/autobiography/manual', data={'program_id': program(app), 'motivation': '已送審的內容'})
+    client.post(f'/student/targets/{program(app)}/review')
+    page = client.get(f'/student/autobiography/versions?program_id={program(app)}').get_data(as_text=True)
+    assert '刪除整份草稿' not in page
+
+    client.post('/student/autobiography/delete', data={'program_id': program(app)})
+
+    assert _draft_count(app) == 1
+    with app.app_context():
+        assert AuditLog.query.filter_by(action='autobiography.delete_blocked').count() == 1
+
+
+def test_other_student_cannot_delete_my_autobiography(app):
+    owner = login(app)
+    choose_target(app, owner)
+    owner.post('/student/autobiography/manual', data={'program_id': program(app), 'motivation': '我的內容'})
+    other = login(app, 'other')
+    assert other.post('/student/autobiography/delete', data={'program_id': program(app)}).status_code == 404
+    assert _draft_count(app) == 1

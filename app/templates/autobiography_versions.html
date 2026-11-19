@@ -18,6 +18,13 @@
   {% if not versions %}
   <p class="paper-empty">還沒有自傳。</p>
   {% else %}
+  {% if not teacher_view and can_delete|default(false) %}
+  <form class="mb-1" method="post" action="{{ url_for('student.autobiography_delete') }}" data-confirm="確定要刪除這個校系的整份自傳草稿嗎？全部 {{ versions|length }} 個版本都會刪除、不能復原。（只有從沒送過導師的草稿才能刪）">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}">
+    <button class="button button--small button--line" type="submit">刪除整份草稿</button>
+    <span class="muted small">這份自傳還沒送過導師，可以整份刪掉重寫；送審後就只能另存新版。</span>
+  </form>
+  {% endif %}
   <div class="split">
     <section class="sheet">
       {% set content = selected.content_json %}

@@ -71,6 +71,8 @@ ACTION_LABELS = {
     "evidence.upload": "上傳佐證",
     "evidence.delete": "刪除佐證",
     "document.delete": "刪除還沒確認的上傳檔",
+    "autobiography.delete": "刪除從沒送審的自傳草稿",
+    "autobiography.delete_blocked": "刪除自傳被擋下（已送審）",
     "document.delete_blocked": "刪除上傳檔被擋下（已確認或辨識中）",
     "evidence.delete_blocked": "刪除佐證被擋下（已送審）",
     "learning_profile.document_upload": "上傳成績單或證照",
