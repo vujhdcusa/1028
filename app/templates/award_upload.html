@@ -50,7 +50,8 @@
     <ul class="plain-list">
       {% for document in documents %}
       <li><a href="{{ url_for('award.award_review', document_id=document.id) }}">{{ document.display_name }}</a>
-        <span class="tag {{ 'tag--ok' if document.status == 'confirmed' else 'tag--warn' }}">{{ "已匯入" if document.status == "confirmed" else "待確認" }}</span></li>
+        <span class="tag {{ 'tag--ok' if document.status == 'confirmed' else 'tag--warn' }}">{{ "已匯入" if document.status == "confirmed" else "待確認" }}</span>
+        {% if document.status != "confirmed" %}<form method="post" action="{{ url_for('student.learning_profile_document_delete', document_id=document.id) }}" data-confirm="確定要刪除「{{ document.display_name }}」嗎？還沒確認的匯入刪除後不能復原。" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('award.award_upload_page') }}"><button class="button button--small button--line" type="submit">刪除</button></form>{% endif %}</li>
       {% endfor %}
     </ul>
   </section>

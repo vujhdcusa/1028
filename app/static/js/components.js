@@ -1184,3 +1184,68 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     });
   });
 })();
+
+
+// ---------- 手機上的教職員表格：一列一張卡（2026-11-19）----------
+// 老師、科辦、主任、管理員頁的表格在手機寬度時，後面的欄位（操作、對象…）會跑到畫面外，要左右滑才看得到，使用者以為少了欄位。
+// 這裡把每一格標上所屬欄名（data-label），CSS 在窄螢幕把每一列排成一張卡、每格前面印欄名。只處理單純的表格（沒有合併儲存格），要保留原樣的加 data-no-stack。
+(() => {
+  if (!document.documentElement.hasAttribute || !document.documentElement.hasAttribute("data-staff-ui")) return;
+  document.querySelectorAll("main table").forEach((table) => {
+    if (table.closest("[data-no-stack]") || table.querySelector("thead [colspan], [rowspan]")) return;
+    const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim().replace(/\s+/g, " "));
+    if (heads.length < 3) return;
+    table.querySelectorAll("tbody tr").forEach((row) => {
+      if (row.querySelector("[colspan]")) return;   // 「還沒有資料」那種整列合併的不標欄名
+      [...row.children].forEach((cell, i) => { if (heads[i] && !cell.dataset.label) cell.dataset.label = heads[i]; });
+    });
+    table.classList.add("table--stack");
+  });
+})();
+
+// ---------- 手機上的長清單：一次先顯示 10 個（2026-11-20）----------
+// 目標校系頁在手機上有 96 個校系卡＋地圖下 31 間學校，整頁超過兩萬像素，捲動很卡。窄螢幕時只先畫前 10 個（篩選後還看得到的），
+// 下面放「再顯示 10 個」。篩選改變（項目被加上或拿掉 hidden）就重算；網址指定的校系（#target-program-編號 或已展開的）一定顯示。
+(() => {
+  if (!window.matchMedia || !document.querySelectorAll) return;
+  const narrow = window.matchMedia("(max-width: 760px)");
+  const STEP = 10;
+  document.querySelectorAll("[data-ranking-list], .school-list__items").forEach((list) => {
+    let shown = STEP;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button button--small button--line list-more";
+    list.after(button);
+    const items = () => [...list.children].filter((li) => li.tagName === "LI" && !li.hidden);
+    const mustShow = () => {
+      const want = items().findIndex((li) => li.querySelector("details[open]") || (window.location.hash && li.querySelector(window.location.hash.replace(/[^#\w-]/g, ""))));
+      return want >= 0 ? want + 1 : 0;
+    };
+    const apply = () => {
+      const visible = items();
+      const limit = narrow.matches ? Math.max(shown, mustShow()) : Infinity;
+      [...list.children].forEach((li) => li.classList.remove("is-folded"));
+      visible.forEach((li, i) => { if (i >= limit) li.classList.add("is-folded"); });
+      const rest = Math.max(0, visible.length - limit);
+      button.hidden = !rest;
+      button.textContent = `再顯示 ${Math.min(STEP, rest)} 個（還有 ${rest} 個）`;
+    };
+    button.addEventListener("click", () => { shown += STEP; apply(); });
+    new MutationObserver(() => { shown = STEP; apply(); }).observe(list, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+    if (narrow.addEventListener) narrow.addEventListener("change", apply);
+    apply();
+  });
+})();
+
+// 網址指到收合區塊裡的東西（例如儲存後回到 #program-12、#eligibility-rule-3）時，自動打開外面的 <details>（2026-11-20）
+(() => {
+  if (!document.querySelector || !window.location || !window.location.hash || window.location.hash.length < 2) return;
+  let target = null;
+  try { target = document.querySelector(window.location.hash); } catch (error) { return; }
+  if (!target) return;
+  const inner = target.querySelector && target.querySelector("details.program-body");
+  if (inner) inner.open = true;
+  for (let node = target.parentElement; node; node = node.parentElement) {
+    if (node.tagName === "DETAILS") node.open = true;
+  }
+})();

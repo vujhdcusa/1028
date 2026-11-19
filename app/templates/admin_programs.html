@@ -35,6 +35,9 @@
         <form method="post" action="{{ url_for('admin.program_toggle_status', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">{{ "改回候選" if program.status == "published" else "核准為正式" }}</button></form>
       </div>
     </div>
+    {# 2026-11-20：96 個校系的編輯表單一次全部展開，手機上整頁超過 14 萬像素；改成點開才編輯。網址帶 ?open=校系編號 或有待處理的會預設展開 #}
+    <details class="program-body"{% if request.args.get("open")|int == program.id %} open{% endif %}>
+      <summary class="small">展開編輯：加權項目、資格規則與要點（{{ program.items|length }} 個項目）</summary>
     {% if program.data_origin == "agent" and program.status == "candidate" %}
     {% set diff = compare(program) %}
     <div class="agent-diff mb-1">
@@ -146,6 +149,7 @@
         </tbody>
       </table>
     </div>
+    </details>
   </section>
   {% else %}
   <section class="work-panel"><p class="work-empty"><strong>還沒有校系資料。</strong><span>按右上角「匯入種子資料」建立第一批。</span></p></section>

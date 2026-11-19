@@ -533,3 +533,19 @@ def test_more_related_certificate_rows_are_squeezed_so_the_table_stays_on_one_pa
     header = next(i for i, r in enumerate(sheet.rows) if r.cells[0].text.strip() == "勞動部")
     heights = {sheet.rows[i].height for i in range(header + 1, header + 10)}
     assert len(heights) == 1 and None not in heights and heights.pop() < 360000        # 每列都縮矮（小於 1 公分）
+
+
+def test_reset_starts_blank_and_keeps_previous_versions(app):
+    """清空重填：畫面回到空白，之前存的版本保留（不實體刪除），並留操作紀錄。"""
+    client = login(app, "stu")
+    client.post("/student/internship-resume", data={**FIELDS, "action": "save"})
+    assert "0900-000-000" in client.get("/student/internship-resume").get_data(as_text=True)
+
+    response = client.post("/student/internship-resume/reset")
+
+    assert response.status_code == 302 and "reset=1" in response.headers["Location"]
+    page = client.get(response.headers["Location"]).get_data(as_text=True)
+    assert "已清空" in page and "0900-000-000" not in page and "測試路1號" not in page
+    with app.app_context():
+        assert LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE).count() == 2
+        assert AuditLog.query.filter_by(action="student.internship_resume_reset").count() == 1

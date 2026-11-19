@@ -415,6 +415,28 @@ def versions(student, program):
     return [o for o in outputs if o.content_json.get("program_id") == program.id]
 
 
+def never_submitted(student, program):
+    """這份自傳從沒送過導師（沒有任何送審紀錄、也沒有導師留言）才能整份刪除（2026-11-19 使用者決定）。"""
+    from app.models import AutobiographyComment, PackageReview
+    if PackageReview.query.filter_by(student_id=student.id, rule_version_id=program.id).first():
+        return False
+    return AutobiographyComment.query.filter_by(student_id=student.id, program_id=program.id).first() is None
+
+
+def delete_unsubmitted(student, program):
+    """整份刪除從沒送審過的自傳草稿（所有版本與本系統記的 Google 文件連結）；送審過的回傳 None、不刪。
+
+    學生雲端硬碟裡的 Google 文件本身不動（那是學生自己的檔案）。呼叫端 commit。"""
+    from app.models import AutobiographyGoogleDoc
+    if not never_submitted(student, program):
+        return None
+    drafts = versions(student, program)
+    AutobiographyGoogleDoc.query.filter_by(student_id=student.id, program_id=program.id).delete()
+    for draft in drafts:
+        db.session.delete(draft)
+    return len(drafts)
+
+
 def version_of(output):
     """這一版是第幾版。新資料存在 content_json["version"]；舊資料依建立順序推算。"""
     if output.content_json.get("version"):

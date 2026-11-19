@@ -201,6 +201,38 @@ def learning_profile_document_retry(document_id):
                             next=safe_next(request.form.get("next"))))
 
 
+DELETABLE_DOCUMENT_STATUSES = ("uploaded", "extracted", "analysis_failed", "failed")
+
+
+@student_bp.post("/student/learning-profile/documents/<int:document_id>/delete")
+@role_required("student")
+def learning_profile_document_delete(document_id):
+    """刪除傳錯、還沒確認的成績單或證照（2026-11-19 使用者決定的刪除原則）。
+
+    已確認的不能刪：成績、證照已經用它寫入，刪了紀錄會失去來源；辨識中的也先不能刪，等辨識完再刪。
+    檔案交給 storage_service 標記刪除；操作紀錄只記動作與編號。"""
+    from app.models import SchoolAwardRecord
+    from app.models.p0_workbench import ConsentRecord
+    user = get_current_user()
+    document = _owned_source_document(document_id)
+    referenced = any(model.query.filter_by(source_document_id=document.id).first() for model in
+                     (LearningCourseRecord, CredentialRecord, SchoolAwardRecord, Portfolio, ConsentRecord))
+    if document.status not in DELETABLE_DOCUMENT_STATUSES or referenced:
+        audit_service.record(user, "document.delete_blocked", "source_document", document.id, commit=True)
+        if document.status in ("queued", "processing"):
+            flash("這份文件還在辨識中，辨識完成後才能刪除。")
+        else:
+            flash("已確認的文件不能刪除：成績或證照已經用它寫入。內容有錯請按「修改」更正。")
+        return redirect(safe_next(request.form.get("next")) or url_for("student.my_files"))
+    file_path, name, kind = document.file_path, document.display_name, document.document_type
+    db.session.delete(document)          # 辨識結果（DocumentExtraction）跟著刪
+    audit_service.record(user, "document.delete", "source_document", document_id, detail={"document_type": kind})
+    db.session.commit()
+    storage_service.mark_deleted(file_path, reason="student_deleted_unconfirmed_upload")
+    flash(f"已刪除「{name}」。")
+    return redirect(safe_next(request.form.get("next")) or url_for("student.my_files"))
+
+
 # 成績單與證照分成兩頁：各自只列自己的文件與資料
 PROFILE_PAGES = {"transcript": "student.learning_profile", "credential": "student.learning_profile_credentials"}
 
@@ -363,6 +395,18 @@ def internship_resume():
                            cloud_state=request.args.get("cloud", ""),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
                            fill_source=INTERNSHIP_SOURCE)
+
+
+@student_bp.post("/student/internship-resume/reset")
+@role_required("student")
+def internship_resume_reset():
+    """清空重填（2026-11-19 使用者決定）：存一份空白草稿當最新版；之前的版本保留（不實體刪除），導師看到的是最新這份。"""
+    from app.services import internship_resume_draft as drafts
+    user = get_current_user()
+    drafts.save(user, drafts.empty())
+    audit_service.record(user, "student.internship_resume_reset", "user", user.id)
+    db.session.commit()
+    return redirect(url_for("student.internship_resume", reset=1))
 
 
 def _resume_to_cloud(user, options, choices, draft):
@@ -2257,7 +2301,7 @@ def autobiography_backup_retry(output_id):
 @student_bp.get("/student/autobiography/versions")
 @role_required("student")
 def autobiography_versions():
-    """自傳的所有版本：誰在什麼時候改的、和上一版差在哪裡。不能刪除。"""
+    """自傳的所有版本：誰在什麼時候改的、和上一版差在哪裡。從沒送審過的可整份刪除（autobiography_delete），送審過的不能刪。"""
     user = get_current_user()
     program_id = request.args.get("program_id", type=int)
     # 取消目標後仍可以看那個校系的自傳紀錄（唯讀，主持人 2026-10-10）
@@ -2300,4 +2344,25 @@ def _version_view(student, program, selected_id):
         "editors": editors,
         "version_of": autobiography_service.version_of,
         "backup_label": autobiography_backup.status_label,
+        "can_delete": autobiography_service.never_submitted(student, program),
     }
+
+
+@student_bp.post("/student/autobiography/delete")
+@role_required("student")
+def autobiography_delete():
+    """整份刪除從沒送審過的自傳草稿（2026-11-19 使用者決定）。送審過或導師留過言的不能刪，只能另存新版。"""
+    user = get_current_user()
+    program_id = request.form.get("program_id", type=int)
+    program = db.session.get(AdmissionProgram, program_id) if program_id else None
+    if not program or not autobiography_service.versions(user, program):
+        abort(404)
+    count = autobiography_service.delete_unsubmitted(user, program)
+    if count is None:
+        audit_service.record(user, "autobiography.delete_blocked", "admission_program", program.id, commit=True)
+        flash("這份自傳送過導師確認，不能刪除；要修改請另存新版。")
+        return redirect(url_for("student.autobiography_versions", program_id=program.id))
+    audit_service.record(user, "autobiography.delete", "admission_program", program.id, {"versions": count})
+    db.session.commit()
+    flash(f"已刪除這個校系的自傳草稿（共 {count} 個版本）。")
+    return redirect(url_for("student.autobiography", program_id=program.id))
