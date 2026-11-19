@@ -564,5 +564,5 @@ html .rz-page input.rz-caption { height: 37px !important; }
   .rz-page, .rz-page.rz-framed { padding: 8mm 3mm; }
   .rz-pagebar { min-height: 44px; display: flex; align-items: center; gap: .5rem; }
   .rz-pagebar input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
-  .rz-cellremove { width: 34px; height: 34px; }
+  .rz-cellremove { width: 44px; height: 44px; }
 }
