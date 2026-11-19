@@ -112,6 +112,9 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
   addEventListener('resize', viewport);
+  // 學生端手機底部導覽由 student-v2.js 產生，它比這支晚執行；頁面載完再放一次，入口才不會蓋住「我的待辦」（2026-11-18）
+  document.addEventListener('DOMContentLoaded', viewport);
+  addEventListener('load', viewport);
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', viewport); window.visualViewport.addEventListener('scroll', viewport); }
   viewport();
 });

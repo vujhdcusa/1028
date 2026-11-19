@@ -1,14 +1,14 @@
 """Add private attendance totals.
 
 Revision ID: a20261118a02
-Revises: c20261118a01
+Revises: d20261118m01
 """
 from alembic import op
 import sqlalchemy as sa
 
 
 revision = "a20261118a02"
-down_revision = "c20261118a01"
+down_revision = "d20261118m01"
 branch_labels = None
 depends_on = None
 

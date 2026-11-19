@@ -16,12 +16,13 @@
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
+  <p class="mb-1"><a class="button button--line button--small" href="{{ url_for('announcement.admin_list') }}">二技公告管理</a> <span class="small muted">核准招生日程後會自動擬好公告草稿，改字後發布給學生、老師、科辦。</span></p>
 
   {# 三個步驟一眼看懂 #}
   <ol class="agent-phases">
     <li class="is-done"><b>① 手動建立</b><span>種子資料（115 學年度）已匯入</span></li>
     <li class="{{ 'is-done' if sources else '' }}"><b>② 偵測更新</b><span>{{ sources|length }} 個官方來源</span></li>
-    <li class="{{ 'is-done' if ai_ready else 'is-warn' }}"><b>③ 擷取加權</b><span>{{ "Gemini 已連線" if ai_ready else "尚未設定 Gemini 金鑰" }}</span></li>
+    <li class="{{ 'is-done' if ai_ready else 'is-warn' }}"><b>③ 擷取加權</b><span>{{ "AI 已連線" if ai_ready else "尚未設定 AI 金鑰（到「AI 設定」頁看）" }}</span></li>
   </ol>
 
   <section class="work-panel">

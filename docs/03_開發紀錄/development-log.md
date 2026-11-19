@@ -153,6 +153,77 @@
 
 # 開發日誌
 
+## 2026-11-18 把科主任指派、導師看自傳、管理員側邊欄放到 5205 版上
+
+開發者：Claude。分支 `feat/chief-on-5205`，工作目錄 `D:\democase\_worktrees\ai-wt-chief-on-5205`。基底是 GPT 5205 版（`ai-wt-presentation-integrate`，`aa1c116` 加上當時未提交的 56 個檔案）：先把那份未提交內容原樣存成一筆快照提交（`f21447d`，沒有動 GPT 的工作目錄），再把我的三筆提交挑上去。
+
+衝突處理：`app/routes/admin.py` 的班級指派改走共用服務（含操作紀錄）；`development-log.md`、`staff.css` 兩邊都保留。遷移 `e20261118c01` 改接在 5205 版的缺曠遷移 `a20261118a02` 後面，仍是單一 head（若之後合併到含 `d20261118m01` 的整合版，要再把它的上一版改接整合版最新 head）。
+管理員側邊欄門檻由 961px 降到 721px（721–960 寬度側欄縮成 12.5rem），窄螢幕選單的分類標題改小字；在 5205 版上用瀏覽器看過 1280 寬（深色）與 600 寬（淺色、展開選單）。
+
+## 2026-11-18 Codex：報告前整合（部分完成）
+
+## 2026-11-18 管理員版面改成左側邊欄
+
+開發者：Claude。使用者指出管理員頁沿用浮動膠囊頂端列、不適合管理用途，要求改成適合管理員的版面。分支 `feat/chief-assigns-classes`，未提交前為工作目錄變更。
+
+修改：`app/templates/partials/nav.html`（管理員分類由下拉 `details` 改成常駐展開的 `section`，加「系統總覽」首頁連結）、`app/static/css/student-v2/staff.css`（寬度 961px 以上：固定左側欄 15.5rem、分類標題、目前頁面左側色條、帳號區在最下面且選單往上展開、主內容讓出左邊）。窄螢幕仍是原本頂端「選單」按鈕。老師、科辦、學生版面不變。`tests/test_auth.py` 一個測試改成認新結構。
+驗證：內建瀏覽器 1280 寬（深色主題）看系統總覽與導師班級頁，側欄完整、目前頁高亮；375 寬仍是收合選單。尚未檢查淺色主題與其他管理頁逐頁；管理員相關測試 67 項通過。
+
+## 2026-11-18 科主任指派導師班級、導師自傳可選擇看（指導老師三項要求）
+
+開發者：Claude。分支 `feat/chief-assigns-classes`（起點 `6ec8ed8`），工作目錄 `D:\democase\_worktrees\ai-wt-chief-classes`。未合併、未推送、未動展示站。
+
+決策（不拆登入角色）：登入角色仍是 `staff`，用職稱區分，但判斷集中到 `app/services/staff_roles.py`（`is_chief`、`is_assistant`、`staff_label`），`certificate_service.can_approve` 改為呼叫它。理由：拆成兩種 `User.role` 要改登入頁分流、`role_required("staff")`（約 20 處）、導覽、通知、操作紀錄、既有測試與示範資料，風險大；之後要拆只改這個檔與帳號建立。
+
+修改：
+- 科主任（主任、副主任）新增 `/staff/classes`：新增、移除導師班級；科助與其他行政人員 403；管理員 `/admin/classes` 保留。兩邊共用 `app/services/class_assignment_service.py`（學年度、同班多位導師、重複擋下、每次異動寫 `class_advisor.add／remove` 操作紀錄）。移除沿用既有行為（刪該指派列，操作紀錄保留）。
+- 導覽：科主任多「導師班級」連結；右上角稱呼改「科主任」「科主任（副主任）」。
+- 導師看自傳：自傳區預設收合，標題「查看自傳」；確認表單多「我已查看自傳」勾選，沒勾就記為未檢視，不擋任何流程。`PackageReview.autobiography_viewed`（可為空布林）＋遷移 `e20261118c01`（接在 `d20261118m01` 後，單一 head）；操作紀錄只多一個是／否欄位，不存自傳全文。學生端目標頁顯示「導師已確認（已檢視自傳）／（未檢視自傳）」，取消目標後的結果頁同樣。「送審後自傳有新版不能確認」維持。
+- 導師學生頁原本就有：畢業門檻區（`#teacher-graduation`，學分與證照缺口）、各目標準備度、目標校系、`can_view_student` 限本班。未重做。
+- 測試：`tests/test_chief_classes.py` 10 項。
+
+驗證：完整測試第一次 1918 通過、2 略過、6 失敗（4 個遷移測試因新遷移沒先檢查欄位是否存在；2 個測試寫死舊文字「科辦 · 副主任」「送審時的自傳」），修正後這 6 項與所有含遷移的測試共 243 項、相關測試 88 項全數通過；修正後未再整批重跑完整測試。固定驗收 120 通過、0 失敗（5099）。瀏覽器實測（`chief01`、`staff01`、`teacher01`、`113534903`，埠 5191）：內建瀏覽器窗格被隱藏沒有畫面，改用頁面內送出表單走完：科主任移除再新增五甲指派→重複新增被擋→科助開 `/staff/classes` 得 403 且導覽沒有該連結→學生送審→導師頁有畢業門檻、準備度、勾選框→不勾直接確認→學生頁顯示「導師已確認（未檢視自傳）」。沒有螢幕截圖。
+
+與圖文不一致：圖文寫科助、科主任是兩種使用者，程式是同一登入角色以職稱區分；登入頁仍是同一個教職員入口。
+
+## 2026-11-18 雲端硬碟收尾：設定檢查、測試連線、舊檔搬移
+
+開發者：Claude。使用者說「雲端」還沒做完。這一輪補的是不需要使用者帳號就能做的部分；真的連 Google 雲端硬碟要等使用者照步驟設定。
+
+盤點（修改前）：已有 OAuth 連線、學生資料夾、上傳檔存雲端、自傳備份、刪除只標記、假客戶端測試；缺錯誤說明、設定檢查、測試連線、舊檔搬移、設定步驟文件。
+
+修改：
+- `app/services/storage_service.py`：Google 錯誤分類（金鑰錯、重新導向不一致、沒啟用 API、權限不足、空間滿、呼叫太頻繁、找不到檔案），每種附中文說明，不記錄或顯示 Google 回應內文；`check_settings()` 逐項檢查 `.env` 格式，不顯示金鑰內容；`test_connection()` 只讀（授權、帳號與空間、系統資料夾），不上傳也不刪；存雲端失敗時記下最近一次原因給管理員看。
+- `app/services/storage_migration.py`（新）：舊檔搬進學生資料夾。預覽與試跑只讀、不連 Google；執行要輸入「確定搬移」，一次一個檔案，本機原檔保留並寫 `.migrated.json`，已標記刪除的不搬。
+- `app/routes/storage.py`、`app/routes/admin.py`、`app/templates/admin_storage.html`、`admin_storage_migration.html`（新）、`admin_google_workspace.html`：管理員頁顯示檢查結果、測試連線、搬移入口；Google 登入設定頁加雲端狀態卡。
+- 文件：新增 `docs/05_交接與專案管理/雲端硬碟設定步驟_2026-11-18.md`（使用者照做版）；舊設定步驟文件補上反方向未做的說明；`.env.example` 加一行指向新步驟。
+- 測試：`tests/test_cloud_drive_finish.py` 新增 41 項（假客戶端，不連網路）。
+
+驗證：
+- 雲端相關測試（`test_cloud_drive_finish.py`、`test_storage_service.py`、`test_cloud_storage_routes.py`）75 項通過。
+- 完整測試 1814 通過、2 略過、1 失敗：`tests/test_school_directory.py::test_map_fits_canvas_and_region_zoom_has_reset_and_school_list` 在基底 `369acef` 也失敗（與本次修改無關，未處理）。
+- 固定驗收（5099）100 項通過、0 失敗。
+- 內建瀏覽器（5185，合成管理者）：檔案存放設定、測試連線、搬移預覽、Google 登入設定頁的雲端狀態卡都正常顯示；`.env` 未設定時正確列出四項要處理。
+
+尚未做：真的連 Google 雲端硬碟（使用者尚未設定 OAuth）、實寄、雲端搬回本機。搬移工具只在預覽與試跑上驗證過，未對真實雲端執行。
+
+下一步：使用者依 `雲端硬碟設定步驟_2026-11-18.md` 設定 `.env` 並連線後，請 Claude 用合成學生實測上傳、自傳備份、打包與刪除標記。
+隔離目錄 `D:/democase/_worktrees/ai-wt-presentation-integrate`，基底 `aa1c116`，試合併首頁分支 `feat/home-pieces`，已處理衝突但尚未提交或推送。保留重補修、國私立地圖和共用置中小助手；新增本人資料與功能搜尋、教師班級篩選及匿名統計摘要、科辦本機文件小助手，調整手機導覽與深色文字。教師個人摘要只在本機，小於 5 人的班級不送外部 AI；既有教師對話工具的去識別尚需修正，不能視為已符合新摘要的隱私規則。
+
+相關首頁、地圖、重補修初步測試 68 通過；前端測試 9 通過；隔離 5206 固定驗收 120 項通過，含本機 OCR 合成資料 25/25。完整測試 1825 通過、2 略過、1 則設定警告（執行途中補入 AI 請求格式和個別摘要）；最後版本針對相關功能重跑 81 通過、1 則設定警告。真實 Gemini 以人工編造的統計數字回覆成功，沒有送學生資料。5205 為合成預覽；5019 雲端測試待使用者重新授權，尚未驗證 Word 備份及打包。正式版尚未部署，規格及工作清單見同工作目錄的專題文件。
+
+# 開發日誌
+
+## 2026-11-18 報告前收斂：合併進度條與獎狀版型、學生班級欄位、導師確認提示
+
+開發者：Claude。依計畫 `docs_交接與專案管理\報告前收斂計畫_2026-11-18.md`。起點：整合分支完整測試 1871 通過、2 略過、驗收 120 項通過（`3c7cf6b`）。
+
+- 合併上傳頁進度條與選檔後狀態（`feat/student-v2-shell`，`a3faac2`，只有開發日誌衝突）；上傳與準備度相關測試 40 通過。
+- 取 `main` 上的電子獎狀新版型（校徽、系名、圖樣邊框，`837a78b`，沒有衝突）；舊測試改成檢查新版型（`4a0d6fe`），獎狀相關 4 個測試檔 59 項通過。
+- 學生班級：管理員在帳號管理頁可幫學生填班級，沒填的學生標「未填班級，導師看不到」（`POST /admin/accounts/<id>/class-name`，只限管理員，空白與超過 50 字會擋，寫操作紀錄 `student.class_name.update`）。新測試 `tests/test_admin_student_class.py` 4 項。
+- 導師按確認或要求修改後，畫面顯示成功提示；送審後自傳已改版而被擋下時不顯示成功訊息。新測試 2 項。
+- 沒做：二技公告、其餘 4 個大問題只標示（見計畫）。最後完整測試與驗收見下一節。
+
 ## 2026-11-18 GPT 驗收修正整合（本次授權）
 
 - 本次10檔修正已依使用者明確授權套入 `D:/democase/_worktrees/ai-wt-v2-preview` 的 `preview/student-v2`（基準2dace6e；測試時含其他對話已提交的b06795e雙重驗證修正）。本節隨10檔程式及測試修正建立本機提交；不推送、不重啟公開站、不升級原資料庫。其他對話的雙重驗證及樣式修改已另行提交，不納入本次提交。
@@ -188,6 +259,27 @@
 
 下一步：使用者看過後由主對話合併進 `preview/student-v2`；正式 MySQL 要跑資料庫遷移（`autobiography_comments`）。未合併、未推送、未重啟公開展示站。
 
+## 2026-11-18 四角色實走（管理員優先）與小問題修正
+
+開發者：Claude。目標：合併後沒人用管理員帳號走過新版，用管理員、導師、科助、主任、學生在 `feat/four-role-walk`（起點 `369acef`）逐頁實際操作，小問題當場修，大問題列清單。本機預覽 5181（假資料）。
+
+走過的頁：管理員 19 頁（系統總覽、帳號管理、Google 登入設定、導師班級、課程規則、修業科目表、年級總覽、排行篩選選項、校系資料、學校資料、招生資料 Agent、OCR、AI、檔案存放、操作紀錄、專題規則、雙重驗證、修改密碼、怎麼操作），並實際新增教職員、停用、改信箱、新增導師班級；導師工作台、學生頁、送審要求修改→學生通知；科助批量開立、科助核准被擋、主任一次核准、操作紀錄；學生 70 頁連結巡一遍與手機目標校系頁。管理員與導師頁在 375 寬都沒有整頁左右滑。
+
+修改：
+- `app/__init__.py`、`app/templates/error_page.html`：表單填錯原本跳英文「400 Bad Request」空白頁；改成中文頁面，程式寫的中文原因直接顯示，英文或預設說明改通用說明，附「回上一頁」（只接受本站網址）。
+- `app/routes/admin.py`：13 處英文錯誤說明改中文；停用／重新啟用帳號、校系核准為正式／改回候選、指派／移除導師班級補操作紀錄（`app/services/audit_service.py` 補 6 個中文名稱）。
+- 個資：帳號管理匯入範例、Google 登入設定說明、批量開立範例原本用真實學號 `111534105`，改成展示假學號 `113534901`。
+- `app/templates/admin_programs.html`：校系資料一頁一百多個校系沒有搜尋；加「找校系」搜尋框與「只看還要人工確認的」勾選。
+- `app/templates/staff_certificates.html`、`app/templates/dashboard.html`：11-18 稍早改成「核准或退回由主任或副主任按」，但審核頁與程式都讓科助退回；改成「修改內文或退回；核准要由主任或副主任按」。
+- `app/templates/student_gap.html`：學生端送審時間軸用 UTC 日期，凌晨送審會顯示前一天；改用台灣時間。
+- `app/static/js/assistant-window.js`：手機上小助手入口預設蓋住底部導覽「我的待辦」；原因是它比產生底部導覽的 `student-v2.js` 先執行，頁面載完後再放一次位置。
+- 文字：帳號管理說明更新、「稽核紀錄」統一成「操作紀錄」、招生 Agent 的「尚未設定 Gemini 金鑰」改成「AI 金鑰」、課程規則頁說明它和修業科目表的差別。
+
+- `tests/test_school_directory.py`：起點 `369acef` 地圖學校清單多了 `data-own` 屬性，這個測試的比對式沒跟著改，在起點就失敗；改成允許 `data-own`（被篩掉的項目仍不算）。
+
+驗證：新增 `tests/test_four_role_walk_fixes.py` 9 項。完整測試 1778 通過、1 失敗、2 略過（失敗即上面的地圖測試，在起點 `369acef` 同樣失敗）；修正測試後地圖、地圖彈窗與本次測試共 29 項通過。固定驗收 100 項通過、0 項失敗。瀏覽器重開 5181 實測：教職員信箱填錯顯示中文「資料沒有存」＋回上一頁、校系搜尋「臺北商業 資訊」剩 3 個、手機小助手入口在底部導覽上方。大問題清單見 `docs/05_交接與專案管理/四角色實走_2026-11-18.md`。
+
+下一步：大問題待使用者決定；未合併、未推送、未重啟 5097。
 
 ## 2026-11-18 地圖旁加「國立／私立」切換
 
@@ -1499,6 +1591,36 @@
 - 完整 pytest：1442 通過、5 略過（16 分鐘）；最後修改後再跑相關 8 個測試檔 64 通過。
 - 展示站 `http://127.0.0.1:5083`（`DEMO_PORT=5083`、`TWO_FACTOR_REQUIRED=false`）：學生 113534901 看過活動與經歷列表、新增頁、怎麼操作，桌面 1280px 與手機 375px、淺色與深色；年級分頁＋類別篩選、類別帶入新增連結、導覽邀請→播放→點暗處離開；老師 teacher01 工作台出現邀請並播放導覽（上一步／下一步正常）；用程式產生的拖放事件把一個測試檔放到「資管科迎新宿營」卡片上，走原本路由上傳成功並回到編輯頁。
 - 沒驗證：真人用滑鼠從檔案總管拖檔；編輯頁的整頁拖放；iPhone 實機字級；Firefox／Safari。
+## 2026-11-13 上傳頁：上傳進度條
+
+日期：2026-11-13（台灣時間）
+
+開發者：Claude（分支 `feat/student-v2-shell`，工作資料夾 `D:\democase\_worktrees\ai-wt-student-v2`）
+
+起因：使用者希望上傳時有進度條，比較清楚；並指示不要跳出視窗，直接放在上傳框那一區。
+
+做了什麼（`app/static/js/student-v2-drop.js`、`app/static/css/student-v2/ocr.css`，不改後端）：
+- 送出時改用 XMLHttpRequest 送同一個表單到同一個路由，取得上傳百分比；伺服器轉址就照著走。
+- 上傳框、檔名、旋轉工具收起，同一位置換成進度區：進度條、百分比，加上三步表格「上傳檔案／交給 OCR／開始辨識」，各列顯示完成／進行中／等待。上傳完成後進度條改成流動條紋（減少動態時停止動畫）。
+- 沒有轉址（例如檔案不合格）時，用原本的表單再送一次，顯示原本的錯誤訊息；連線失敗也退回原本的送出方式。
+- 列表頁拖放上傳沒有上傳框，進度區放在主內容最上面。
+
+驗證：本機展示站限速上傳，電腦版證照（14% → 轉到核對頁）、手機版太小的 PNG（100% → 顯示原本的解析度錯誤），無 JS 錯誤。相關 pytest（upload／student_nav／learning_profile）198 通過、2 略過；未重跑完整 pytest。
+
+## 2026-11-13 上傳頁：選好檔案後的狀態做明顯
+
+日期：2026-11-13（台灣時間）
+
+開發者：Claude（分支 `feat/student-v2-shell`，工作資料夾 `D:\democase\_worktrees\ai-wt-student-v2`）
+
+起因：使用者指出選好檔案後只有一行小字「已選擇」，不明顯。
+
+做了什麼（只改 `app/static/css/student-v2/ocr.css`，不動 `components.js` 與範本）：
+- 選好檔案後，上傳框縮小、變實線主色框，文字換成「✓ 檔案選好了／要換檔案，點這裡再選一次」。
+- 檔名那一行改成有主色外框和圓形勾勾的卡片，字放大加粗；檔案過大的錯誤訊息改成紅框。
+
+驗證：本機展示站 1280px 與 375px 截圖確認，無橫向捲動。只改 CSS，未重跑完整 pytest（上一次 1445 通過、2 略過）。
+
 ## 2026-11-12 成績單核對頁手機版：壓平外框、縮小資料比例
 
 日期：2026-11-12（台灣時間）
@@ -2400,6 +2522,60 @@ un_demo.py`，用 Playwright（本機 Chrome）登入 113534901：1280px、375px
 - 逐字稿開頭的誤字說明更正：軟餅＝軟丙（電腦軟體應用丙級）；香蕉烘焙＝教務處的必修、選修詳細確認表。
 - 已把使用者對截止日的原話轉給二技公告對話（`feat/admission-notice`）。它已寫好設計文件，等使用者同意後才開始寫程式。
 - 驗證：在乾淨工作資料夾（只含已推送的 `e9b1eb2`，沒有 `.env`、沒有其他對話未提交的檔案）跑完整測試，**1308 通過、9 略過**，約 10 分鐘。略過的是需要 `.env` 設定的測試。
+## 2026-11-10 二技公告小修：核准提示、科辦首頁少查一次、通知頁副標題
+
+日期：2026-11-10（台灣時間）
+
+開發者：Claude（工作資料夾 `D:\democase\_worktrees\ai-wt-admission-notice`，分支 `feat/admission-notice`）
+
+原因：第一版自我審查記下的三個小問題，使用者 11-10 同意順手修。
+
+修改檔案：
+- `app/routes/admin.py`、`app/routes/announcement.py`、`app/templates/admin_announcement_form.html`：核准招生日程後跳到公告草稿頁時，頁面上方顯示「○○ 學年度：已核准，招生時程頁改用這一組日程（N 項）。公告草稿已擬好，確認內容後按「發布」。」（原本跳頁後這個提示不見了）。
+- `app/services/announcement_service.py`：`home_summary` 同一次請求的結果存在 `flask.g`，科辦首頁的截止卡與公告列只查一次。
+- `app/templates/notifications.html`：副標題改成「畢業缺口案件、電子獎狀與二技公告」，說明改成「點通知可開啟案件、電子獎狀或二技公告」。
+- `tests/test_announcements.py`：新增 3 項；核准導向的測試改成只比對路徑（網址多了提示參數）。
+
+驗證結果：`tests/test_announcements.py`、`test_schedule_extraction.py`、`test_graduation_case_pages.py`、`test_certificate_kinds_notices.py`、`test_work_layer.py`、`test_graduation_dashboards.py` 共 109 項通過（`logs/test-runs/an-m3`）。沒有重跑完整測試（上一版完整測試 1341 項通過，這次只動上列檔案）。
+
+## 2026-11-10 二技公告（UC-25）第一版
+
+日期：2026-11-10（台灣時間）
+
+開發者：Claude（工作資料夾 `D:\democase\_worktrees\ai-wt-admission-notice`，分支 `feat/admission-notice`，從 main `e9b1eb2` 開出）
+
+原因：二技招生日程已經由招生資料 Agent 擷取、管理員核准，但核准後沒有人會知道。規格書 UC-25 與 `docs/02_需求與設計/02_設計規格/AI_設計規格_二技公告與AI推薦校系_2026-10-10.md` 要求：管理員核准後發布公告；學生、老師、科辦收到並有未讀標記；導師看到自己的四、五年級學生並可提醒；科辦看到寄送備審截止前還沒核准的電子獎狀。
+
+使用者決定：
+- 10-10：資料表做成通用的，這次畫面只做二技公告；導師看四、五年級；公告不能刪，只能下架。
+- 11-09：**截止日不人工輸入**，由 Agent 從簡章抓（「不是阿agent做辛酸的嗎？讓他去查阿，我還要人工改喔」）。抓不到時畫面寫「簡章未載明」，不給人手動補。
+
+設計與計畫：`docs/superpowers/specs/2026-11-09-admission-notice-design.md`、`docs/superpowers/plans/2026-11-10-admission-notice.md`。
+
+修改檔案：
+- `app/models/announcement.py`（新）：`Announcement`（kind、title、body、audience、channel、admission_year、status＝draft／published／withdrawn、發布者與下架者）、`AnnouncementRead`（已讀，同一人同一則只一筆）。
+- `migrations/versions/b20261110a01_add_announcements.py`（新）：**revision `b20261110a01`，down_revision `b20261108f01`**。其他分支若也接在 `b20261108f01` 後面，合併時會出現多個 head，要再做一次 merge revision 或改 down_revision。
+- `app/services/announcement_service.py`（新）：擬稿（依已核准日程）、手動新增、發布（替對象角色每位啟用帳號建一則 `Notification`，連到公告內容頁）、下架、可見清單、已讀（同時把連到該公告的通知標已讀）、重要日期、寄送備審截止日、導師四、五年級學生、導師提醒。發布、下架、提醒都寫 `audit_logs`。
+- `app/routes/announcement.py`（新）：`/announcements`、`/announcements/<id>`（學生、老師、科辦）；`/announcements/<id>/remind`（導師）；`/admin/announcements`、`/new`、`/<id>/edit`、`/<id>/withdraw`（管理員）。另外用 context processor 提供 `announcement_home(user)` 給首頁。
+- `app/routes/admin.py`：核准一組招生日程後，直接導到系統擬好的公告草稿（退回不變）。
+- `app/templates/`：`announcements.html`、`announcement_detail.html`、`admin_announcements.html`、`admin_announcement_form.html`、`partials/announcement_home.html`、`partials/announcement_deadline_card.html`（新）；`admin_agent.html` 加「二技公告管理」連結；`dashboard.html`（導師、科辦區塊）與 `student_home.html` 各加一行 include。
+- `app/__init__.py`、`app/models/__init__.py`：註冊 blueprint 與匯出模型。
+- `tests/test_announcements.py`（新）：33 項。
+
+規則：
+- 截止日＝最新一則已發布二技公告對應管道、學年度的日程裡，名稱含「寄送備審」的項目結束時間（沒有結束時間用開始時間）。日程由 `admission_schedule.load_schedule()` 讀：Agent 核准的日程優先，沒有時用原本從官方簡章整理的 CSV。沒有任何輸入日期的畫面。
+- 科辦卡片「二技截止前未核准的電子獎狀 N 件」：有已發布公告且還沒過截止日才顯示，連到電子獎狀清單；找不到寄送備審項目時寫「截止日：簡章未載明」。
+- 導師只看到 `teacher_scope` 帶班學生中目前四、五年級的；沒有時不出現提醒按鈕，直接送出也回 400。
+- 學生、老師、科辦看不到草稿與已下架的公告（網址直接打也是 404）。同一則公告不能發布兩次。
+
+合併注意：
+- 沒有改 `partials/nav.html`（學生導覽列另一個對話在改）；未讀數靠既有「通知」鈴鐺。
+- 首頁只加了 include，沒改 `main.py` 的首頁路由函式，和導師首頁、管理員首頁的其他分支衝突會比較少。
+
+驗證結果：
+- `tests/test_announcements.py` 33 項通過（`logs/test-runs/an-t7`）。
+- 完整測試：1341 passed、9 skipped（`logs/test-runs/an-full`，約 13.5 分鐘；在提交 641eacc 上跑，之後的 54389cf 只改本功能兩個模板的樣式，本功能 33 項重跑通過）。
+- 瀏覽器（本機合成資料展示站，埠號 5077，記憶體資料庫＋合成候選日程）：管理員核准日程 → 自動開草稿 → 發布（通知 3 人）→ 學生首頁看到公告與「未讀」、鈴鐺 1，開啟後兩者都消失 → 導師看到自己五年級學生、按提醒後顯示「已提醒 1 位學生」，學生通知出現老師提醒 → 科辦首頁出現「二技截止前未核准的電子獎狀 1」與「寄送備審 4/24 截止」。
 
 ## 2026-11-09 TA 證明預設內文寫出課名
 

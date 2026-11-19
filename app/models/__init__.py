@@ -55,6 +55,7 @@ from app.models.match_filter import MatchFilterOption
 from app.models.graduation_case import GraduationCase, GraduationCaseEvent, Notification
 from app.models.form_library import FormCategory, FormItem, FormItemVersion
 from app.models.curriculum import CurriculumCourse, CurriculumVersion
+from app.models.announcement import Announcement, AnnouncementRead
 
 __all__ = [
     "AutobiographyComment",
@@ -122,4 +123,6 @@ __all__ = [
     "UserBackupCode",
     "TransferPlan",
     "TransferPlanSubject",
+    "Announcement",
+    "AnnouncementRead",
 ]

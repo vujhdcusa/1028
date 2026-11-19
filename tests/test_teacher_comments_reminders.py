@@ -160,6 +160,42 @@ def test_unchanged_autobiography_can_still_be_confirmed(setup):
         assert db.session.get(PackageReview, review_id).status == "confirmed"
 
 
+def test_teacher_decision_shows_success_message(setup):
+    """2026-11-18 四角色實測：導師按確認或要求修改後，畫面沒有任何成功提示。"""
+    app, ids = setup
+    student, teacher = client_for(app, "stu"), client_for(app, "teacher")
+    student.post(f"/student/targets/{ids['im']}/review")
+    with app.app_context():
+        review = PackageReview.query.one()
+        review_id, taken_at = review.id, review.snapshot_json["taken_at"]
+    page = teacher.post(f"/teacher/package-reviews/{review_id}",
+                        data={"decision": "needs_revision", "comment": "請補上第二段的成果（測試資料）", "taken_at": taken_at},
+                        follow_redirects=True).get_data(as_text=True)
+    assert "已送出修改建議" in page
+    student.post(f"/student/targets/{ids['im']}/review")  # 學生重送
+    with app.app_context():
+        review = PackageReview.query.order_by(PackageReview.id.desc()).first()
+        review_id, taken_at = review.id, review.snapshot_json["taken_at"]
+    page = teacher.post(f"/teacher/package-reviews/{review_id}", data={"decision": "confirmed", "taken_at": taken_at},
+                        follow_redirects=True).get_data(as_text=True)
+    assert "已確認" in page and "flash-stack" in page
+
+
+def test_blocked_decision_shows_notice_not_success_message(setup):
+    app, ids = setup
+    student, teacher = client_for(app, "stu"), client_for(app, "teacher")
+    student.post(f"/student/targets/{ids['im']}/review")
+    student_saves(app, ids, student, ["送審後才改的第一段（測試資料）", PARAGRAPHS[1]["text"]])
+    with app.app_context():
+        review = PackageReview.query.one()
+        review_id, taken_at = review.id, review.snapshot_json["taken_at"]
+    page = teacher.post(f"/teacher/package-reviews/{review_id}", data={"decision": "confirmed", "taken_at": taken_at},
+                        follow_redirects=True).get_data(as_text=True)
+    assert 'class="flash"' not in page  # 被擋下時只顯示原本的提示，不能出現成功訊息
+    with app.app_context():
+        assert db.session.get(PackageReview, review_id).status != "confirmed"
+
+
 # ---------- 2. 自傳段落註解 ----------
 
 def test_multiple_comments_replies_and_resolve_flow(setup):

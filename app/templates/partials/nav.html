@@ -31,26 +31,14 @@
     <nav class="mainnav" id="app-mainnav" aria-label="主要導覽">
       {% if user.role == "admin" %}
       {% set admin_links = links["admin"] %}
+      {# 管理員（2026-11-18 使用者要求）：左側固定側邊欄，分類清單全部展開，不用點開下拉；窄螢幕仍收成「選單」 #}
       <a class="admin-nav-home" href="{{ admin_links[0][1] }}"{% if active == admin_links[0][0] %} aria-current="page"{% endif %}>系統總覽</a>
       <div class="admin-nav-groups" role="group" aria-label="管理功能分類">
-        <button type="button" class="admin-nav-groups__toggle" data-admin-nav-toggle hidden>全部展開</button>
-        {% if active == "系統總覽" %}
-        <details class="admin-nav-group" data-admin-section="overview" open>
-          <summary class="admin-nav-group__title">總覽段落</summary>
-          <div class="admin-nav-group__links admin-nav-group__links--outline">
-            {% for label, anchor in [("今天要處理", "admin-todos"), ("帳號概況", "admin-accounts"), ("畢業門檻", "admin-graduation"), ("電子郵件通知", "email-notify"), ("登入安全", "login-security"), ("操作紀錄", "admin-audit")] %}
-            <a href="#{{ anchor }}">{{ label }}</a>
-            {% endfor %}
-          </div>
-        </details>
-        {% endif %}
-        {% for key, group_name, indices in [("accounts", "帳號與角色", [1, 11, 7]), ("admissions", "課程與招生", [3, 12, 13, 4, 5, 15, 6]), ("settings", "系統設定", [8, 14, 9, 10])] %}
-        {% set current_group = namespace(open=false) %}
-        {% for index in indices %}{% if admin_links[index][0] == active %}{% set current_group.open = true %}{% endif %}{% endfor %}
-        <details class="admin-nav-group" data-admin-section="{{ key }}"{% if current_group.open %} open{% endif %}>
-          <summary class="admin-nav-group__title">{{ group_name }}</summary>
+        {% for group_name, indices in [("帳號與角色", [1, 11, 7]), ("課程與招生", [3, 12, 13, 4, 5, 15, 6]), ("系統設定", [8, 14, 9, 10])] %}
+        <section class="admin-nav-group">
+          <h2 class="admin-nav-group__title">{{ group_name }}</h2>
           <div class="admin-nav-group__links">{% for index in indices %}{% set label, href = admin_links[index] %}<a href="{{ href }}"{% if label == active %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</div>
-        </details>
+        </section>
         {% endfor %}
       </div>
       {% else %}

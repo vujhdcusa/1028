@@ -468,3 +468,52 @@
 @media (max-width: 720px) {
   [data-ui="student-v2"] body[data-page="learning-profile-review"] p.review-warning { margin: 4px 0; font-size: var(--fs-xs); line-height: 1.45; }
 }
+
+/* 11-13 上傳頁：選好檔案後要一眼看得出來（原本只有一行小字「已選擇」） */
+[data-ui="student-v2"] .dropzone.is-chosen { min-height: 96px; border-width: 2px; background: var(--accent-soft); }
+[data-ui="student-v2"] .dropzone.is-chosen .dropzone__hint b { font-size: 0; }
+[data-ui="student-v2"] .dropzone.is-chosen .dropzone__hint b::before { content: "✓"; font-size: 1.75rem; }
+[data-ui="student-v2"] .dropzone.is-chosen .dropzone__hint b::after { content: "檔案選好了"; font-size: var(--fs-md); }
+[data-ui="student-v2"] .dropzone.is-chosen .dropzone__hint small { font-size: 0; }
+[data-ui="student-v2"] .dropzone.is-chosen .dropzone__hint small::after { content: "要換檔案，點這裡再選一次"; font-size: var(--fs-sm); }
+[data-ui="student-v2"] .dropzone.is-chosen ~ .dropzone__status {
+  display: flex; align-items: center; gap: 10px; margin: 10px 0 0; padding: 12px 14px;
+  border: 2px solid var(--accent); border-radius: 14px; background: var(--surface);
+  color: var(--ink); font-size: var(--fs-base); font-weight: 800; overflow-wrap: anywhere;
+}
+[data-ui="student-v2"] .dropzone.is-chosen ~ .dropzone__status::before {
+  content: "✓"; flex: 0 0 auto; display: grid; place-items: center; width: 1.9rem; height: 1.9rem;
+  border-radius: 50%; background: var(--accent); color: #fff; font-weight: 900;
+}
+[data-ui="student-v2"][data-theme="dark"] .dropzone.is-chosen ~ .dropzone__status::before { color: #171411; }
+[data-ui="student-v2"] .dropzone.is-error ~ .dropzone__status { padding: 12px 14px; border: 2px solid var(--danger); border-radius: 14px; background: var(--danger-soft); color: var(--danger); font-weight: 800; }
+
+/* 11-13 上傳進度：送出後取代上傳框的位置（student-v2-drop.js），不跳出視窗 */
+[data-ui="student-v2"] .sv2-progress { margin: 0; }
+[data-ui="student-v2"] .sv2-progress__card {
+  padding: 18px 20px; border: 2px solid var(--accent); border-radius: 18px; background: var(--surface);
+}
+[data-ui="student-v2"] .sv2-progress__title { margin: 0 0 12px; color: var(--ink); font-size: var(--fs-md); font-weight: 900; overflow-wrap: anywhere; }
+[data-ui="student-v2"] .sv2-progress__file { color: var(--soft); font-size: var(--fs-sm); font-weight: 700; }
+[data-ui="student-v2"] .sv2-progress__bar { height: 12px; overflow: hidden; border-radius: 99px; background: var(--accent-soft); }
+[data-ui="student-v2"] .sv2-progress__bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width .25s ease; }
+[data-ui="student-v2"] .sv2-progress.is-waiting .sv2-progress__bar i {
+  background: repeating-linear-gradient(-45deg, var(--accent) 0 12px, color-mix(in srgb, var(--accent) 70%, #fff) 12px 24px);
+  background-size: 34px 34px; animation: sv2-stripe 1s linear infinite;
+}
+@keyframes sv2-stripe { to { background-position: 34px 0; } }
+[data-ui="student-v2"] .sv2-progress.is-reduced .sv2-progress__bar i { animation: none; transition: none; }
+[data-ui="student-v2"] .sv2-progress__pct { margin: 6px 0 12px; color: var(--accent); font-size: var(--fs-sm); font-weight: 900; text-align: right; }
+[data-ui="student-v2"] .sv2-progress__steps { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+[data-ui="student-v2"] .sv2-progress__steps li { display: grid; grid-template-columns: 1.75rem 1fr auto; align-items: center; gap: 10px; padding: 9px 12px; color: var(--soft); font-size: var(--fs-sm); }
+[data-ui="student-v2"] .sv2-progress__steps li + li { border-top: 1px solid var(--line); }
+[data-ui="student-v2"] .sv2-progress__steps b { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1.5px solid var(--line); border-radius: 50%; font-size: var(--fs-xs); }
+[data-ui="student-v2"] .sv2-progress__steps em { font-style: normal; font-size: var(--fs-xs); font-weight: 700; }
+[data-ui="student-v2"] .sv2-progress__steps li.is-now { background: var(--accent-soft); color: var(--ink); font-weight: 800; }
+[data-ui="student-v2"] .sv2-progress__steps li.is-now b { border-color: var(--accent); color: var(--accent); }
+[data-ui="student-v2"] .sv2-progress__steps li.is-now em { color: var(--accent); }
+[data-ui="student-v2"] .sv2-progress__steps li.is-done { color: var(--ink); }
+[data-ui="student-v2"] .sv2-progress__steps li.is-done b { border-color: var(--accent); background: var(--accent); color: #fff; font-size: 0; }
+[data-ui="student-v2"] .sv2-progress__steps li.is-done b::before { content: "✓"; font-size: var(--fs-sm); }
+[data-ui="student-v2"][data-theme="dark"] .sv2-progress__steps li.is-done b { color: #171411; }
+[data-ui="student-v2"] .sv2-progress__hint { margin: 12px 0 0; color: var(--soft); font-size: var(--fs-xs); }
