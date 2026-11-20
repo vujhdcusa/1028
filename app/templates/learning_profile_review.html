@@ -447,6 +447,7 @@
           {% if course.get('retake') %}<small class="retake-done note-chip note-chip--ok">✓ 已重補修：{{ course.retake.label }}（及格）</small>{% endif %}
           {% if course.get('retake_of') %}<small class="retake-of note-chip">重補修：補 {{ course.retake_of.label }}</small>{% endif %}
           {% if course.get('makeup_season') and kind == 'failed' %}<small class="failed note-chip note-chip--failed">這次重補修仍未及格</small>{% endif %}
+          {% if course.get('course_mark') %}<small class="note-chip note-chip--info">成績單標示：{{ '必修' if course.course_mark == '必' else '選修' }}</small>{% endif %}
           {% if course.get('makeup_season') %}<small class="note-chip note-chip--info">{{ '暑期' if course.makeup_season == 'summer' else '寒期' }}重補修</small>{% endif %}
           {% if course.get('status_mark') %}<small class="note-chip">課程狀態：{{ course.status_mark }}</small>{% endif %}
           {# 「學期依表格位置推定」是整份成績單共通的提醒，已在課程清單上方說明一次，不在每門課重複 #}

@@ -951,6 +951,9 @@ def learning_profile_document_confirm(document_id):
             if makeup_season not in {None, "summer", "winter"}:
                 raise ValueError("重補修類別只可使用暑期或寒期")
             credits = _course_integer(item.get("credits"), "學分", 99)
+            course_mark = str(item.get("course_mark") or "").strip() or None
+            if course_mark not in {"必", "選"}:
+                course_mark = None
             grade_level = str(item.get("grade_level") or "").strip() or None
             if grade_level in {"1", "2", "3", "4", "5"}:
                 grade_level += "年級"
@@ -978,6 +981,7 @@ def learning_profile_document_confirm(document_id):
                 score=score,
                 status_mark=status_mark,
                 makeup_season=makeup_season,
+                course_mark=course_mark,
                 confirmation_status="confirmed",
             )
             existing = _same_term_course(user, fields)

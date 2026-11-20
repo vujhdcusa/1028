@@ -46,6 +46,10 @@ def course_lists(student, curriculum):
         row = {"name": course.course_name, "credits": course.credits or 0,
                "term": _term_text(course, year)}
         if entry is None:
+            if course.course_mark == "必":
+                required.append(dict(row, category="成績單標示必修"))
+            elif course.course_mark == "選":
+                elective.append(dict(row, category="成績單標示選修"))
             unmatched.append(row)
         elif entry["category"] in check.REQUIRED_CATEGORIES:
             required.append(dict(row, category=entry["category"]))

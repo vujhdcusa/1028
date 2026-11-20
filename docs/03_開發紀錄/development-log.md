@@ -1,3 +1,10 @@
+## 2026-11-20｜Claude｜成績單辨認「選課別」（必／選）、示範資料使用規則
+
+- 目標：畢業門檻數字卡住（課名對不到科目表就不計學分）；使用者要求辨認成績單最左邊「選課別」欄。
+- 修改檔案：`app/services/ocr_pipeline.py`（從最左欄抓必／選，讀不到留空）、`app/models/learning_profile.py` 與遷移 `migrations/versions/f20261120a01_course_mark.py`（新增 `course_mark`）、`app/routes/student.py`（存檔）、`app/services/graduation_check_service.py`、`graduation_board.py`（課名對不到時用標記補算學分，仍列待科辦確認）、`learning_profile_review.html`（顯示「成績單標示」）、`tests/test_course_mark.py`；新增 `docs/05_交接與專案管理/示範資料使用規則_給所有AI先讀.md`。
+- 驗證結果：用 `docs/OCR測試資料/1~3年級成績單11410.pdf` 實測，85 門課裡 79 必、1 選、5 讀不到；完整測試 2105 通過、1 略過、0 失敗。
+- 下一步：5 門讀不到的課要人工確認；自傳與實習履歷改 Canva 式編輯器（Gemini 進行中）；自傳目錄跟著校系（`feat/canva-editor`，尚未合併）。
+
 ## 2026-11-20｜Claude｜審查並合併 GPT 導覽與操作動畫（統一版 release/demo-1203）
 
 - 目標：GPT（Codex）額度用完後，審查 `feat/tour-gif-1203`（`3d65bca`），測試通過再併進統一版。
