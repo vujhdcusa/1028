@@ -574,3 +574,144 @@ html .rz-page input.rz-caption { height: 37px !important; }
 }
 .rz-page select { padding: 2px 6px; min-height: 32px; }
 .rz-page textarea::placeholder, .rz-page input::placeholder { color: #666666 !important; }
+/* 缺曠記錄：編輯控制只在畫面上，紙面與匯出的 Word 都保持學校格式的黑字白底 */
+.rz-visually-hidden-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.rz-absence__tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+  width: 60%;
+  margin: .6rem auto 0;
+}
+.rz-absence__button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  cursor: pointer;
+  font: 700 14px/1.25 var(--font-sans, inherit);
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: center;
+}
+html[data-theme="dark"] .rz-absence__button {
+  color: var(--ink);
+  background: var(--card);
+  border-color: var(--line);
+}
+.rz-absence__status,
+.rz-absence__success,
+.rz-absence__note {
+  max-width: 60%;
+  margin: .35rem auto 0;
+  text-align: center;
+  color: var(--ink);
+  font-size: 12pt;
+  line-height: 1.45;
+}
+.rz-absence__status:empty,
+.rz-absence__success:empty { display: none; }
+.rz-absence__status { font-weight: 700; }
+.rz-absence__success { font-size: 10.5pt; }
+.rz-absence__note { font-size: 10pt; }
+.rz-page .rz-abs-table .rz-abs-hour {
+  width: 100%;
+  min-height: 0 !important;
+  height: 1.9em;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: #000000;
+  text-align: center;
+  font-family: "標楷體", DFKai-SB, KaiTi, serif;
+  font-size: 12pt;
+  font-weight: 700;
+  line-height: 1.9em;
+  padding: 0 4px;
+}
+.rz-page .rz-abs-table .rz-abs-hour:focus {
+  box-shadow: inset 0 0 0 1px #000000;
+}
+.rz-abs-total-wrap {
+  display: inline-block;
+  position: relative;
+  margin-left: .25rem;
+  vertical-align: middle;
+}
+.rz-abs-total-help {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #000000;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #000000;
+  font: 700 12px/20px Arial, sans-serif;
+  cursor: help;
+}
+.rz-abs-total-tip {
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  top: calc(100% + 6px);
+  width: 18rem;
+  max-width: 70vw;
+  padding: .45rem .55rem;
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  box-shadow: 0 6px 18px -10px var(--ink);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.rz-abs-total-wrap:hover .rz-abs-total-tip,
+.rz-abs-total-help:focus + .rz-abs-total-tip,
+.rz-abs-total-tip.is-visible {
+  visibility: visible;
+  opacity: 1;
+}
+@media (max-width: 860px) {
+  .rz-absence__tools,
+  .rz-absence__status,
+  .rz-absence__success,
+  .rz-absence__note { width: 100%; max-width: 100%; }
+  .rz-absence__tools { align-items: stretch; }
+  .rz-absence__button { flex: 1 1 10rem; max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rz-abs-total-tip { transition: none; }
+}
+@media print {
+  .rz-editonly,
+  .rz-pagebar,
+  .rz-absence__tools,
+  .rz-absence__status,
+  .rz-absence__success,
+  .rz-absence__note,
+  .rz-abs-total-help,
+  .rz-abs-total-tip { display: none !important; }
+  .rz-page .rz-abs-table .rz-abs-hour {
+    color: #000000;
+    background: #ffffff;
+  }
+}
