@@ -19,7 +19,7 @@
     <p class="small muted" data-student-count>共 {{ rows|length }} 位</p>
     <div class="table-wrap">
       <table class="data-table">
-        <thead><tr><th>學號</th><th>姓名</th><th>班級</th><th>年級</th><th>畢業狀態</th><th>缺口</th><th>已確認證照</th><th>轉學生</th></tr></thead>
+        <thead><tr><th>學號</th><th>姓名</th><th>班級</th><th>年級</th><th>畢業狀態</th><th>缺口</th><th>目標校系</th><th>自傳狀態</th><th>已確認證照</th><th>轉學生</th></tr></thead>
         <tbody>
           {% for row in rows %}
           <tr>
@@ -27,10 +27,13 @@
             <td><a href="{{ url_for('staff.chief_student_detail', student_id=row.student.id) }}">{{ row.student.display_name }}</a></td>
             <td>{{ row.profile.class_name or "—" }}</td><td>{{ row.grade_label }}</td>
             <td><span class="tag {{ {'ok': 'tag--ok', 'gap': 'tag--danger', 'check': 'tag--warn'}[row.status_key] }}">{{ row.status_label }}</span></td>
-            <td class="small">{{ row.gaps|join("、") or "—" }}</td><td>{{ row.certificates }}</td><td>{{ "是" if row.transfer else "" }}</td>
+            <td class="small">{{ row.gaps|join("、") or "—" }}</td>
+            <td class="small">{{ row.target_summary }}</td>
+            <td><span class="tag {{ row.bio_status_tag }}">{{ row.bio_status_label }}</span></td>
+            <td>{{ row.certificates }}</td><td>{{ "是" if row.transfer else "" }}</td>
           </tr>
           {% else %}
-          <tr class="empty-row"><td colspan="8">沒有符合條件的學生。</td></tr>
+          <tr class="empty-row"><td colspan="10">沒有符合條件的學生。</td></tr>
           {% endfor %}
         </tbody>
       </table>
