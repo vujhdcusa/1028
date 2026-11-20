@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
-{% from "partials/pet.html" import pet %}
 {% set page_name = "student-autobiography-batch" %}
 
 {% block title %}小助手批次寫自傳｜資管科智慧學習歷程系統{% endblock %}
@@ -49,13 +48,7 @@
         </p>
       </div>
 
-      <!-- 右側輔助工具（彩蛋模式開關） -->
-      <div class="batch-status-tools">
-        <button type="button" class="button button--quiet batch-muscle-btn" data-batch-muscle-toggle aria-pressed="false" title="開啟或關閉筋肉小助手彩蛋">
-          <span aria-hidden="true">💪</span>
-          <span>筋肉小助手</span>
-        </button>
-      </div>
+      <div class="batch-status-tools" aria-hidden="true"></div>
     </div>
 
     <!-- 待機模式啟動操作區（載入時顯示，點擊後啟動） -->
@@ -79,13 +72,6 @@
 
   <!-- 小助手動畫舞台與 A4 紙張陳列區 -->
   <section class="batch-stage-section" aria-label="自傳紙張與生成舞台">
-
-    <!-- 小助手桌寵漫遊層（Actor） -->
-    <div class="batch-pet-actor-dock" data-pet-dock>
-      <div class="batch-pet-actor" data-pet-actor>
-        {{ pet(state="idle", class_name="batch-pet-instance", bubble="準備開始施法囉！", muscle=false, id="batch-pet") }}
-      </div>
-    </div>
 
     <!-- A4 紙張陳列軌道（支援桌機排列與手機 375px 橫向/縱向順暢滑動） -->
     <div class="batch-papers-deck" data-batch-deck tabindex="0" aria-label="目標校系自傳草稿紙列表，使用方向鍵或滑動切換校系">
