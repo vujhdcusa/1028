@@ -3428,3 +3428,24 @@ body[data-theme="campus"]:not([data-page^="student"]) main { padding-bottom: 4re
 }
 [data-page="teacher-autobiography-edit"] .draft__paragraph .muted,
 [data-page="teacher-autobiography-edit"] .draft__paragraph .small { color: #333; }
+
+/* 2026-11-20 使用者：自傳內容（編輯、預覽、導師審閱）一律標楷體，並固定白底黑字，淺色深色外觀都看得清楚。 */
+[data-page="student-autobiography"] .canva-editor-column textarea,
+[data-page="student-autobiography"] .canva-preview-sheet,
+[data-page="student-autobiography"] .canva-preview-sheet *,
+[data-page="teacher-autobiography-edit"] .draft__paragraph,
+[data-page="teacher-autobiography-edit"] .draft__paragraph textarea,
+[data-page="teacher-autobiography-edit"] .draft__paragraph h2,
+[data-page="teacher-autobiography-edit"] .draft__paragraph p,
+[data-page="autobiography-versions"] .version-text,
+[data-page="teacher-autobiography-versions"] .version-text {
+  font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", "KaiTi", "STKaiti", "Noto Serif TC", serif;
+}
+[data-page="student-autobiography"] .canva-editor-column textarea,
+[data-page="student-autobiography"] .canva-preview-sheet,
+[data-page="student-autobiography"] .canva-preview-sheet * {
+  background-color: #ffffff; color: #000000;
+}
+[data-page="student-autobiography"] .canva-editor-column textarea { border: 1px solid #000000; line-height: 1.9; }
+[data-page="autobiography-versions"] .version-text,
+[data-page="teacher-autobiography-versions"] .version-text { background: #ffffff; color: #000000; }
