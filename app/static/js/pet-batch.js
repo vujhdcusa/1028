@@ -507,6 +507,15 @@
 
   // 頁面載入完成：進入待機畫面（不自動消耗 AI 次數）
   window.addEventListener('DOMContentLoaded', () => {
+    // 明確初始化每張紙為 pending，失敗面板只由後端回報 failed 後顯示。
+    papers.forEach((paperEl) => {
+      paperEl.setAttribute('data-status', 'pending');
+      const statusLabel = paperEl.querySelector('[data-paper-status-text]');
+      if (statusLabel) statusLabel.textContent = '等待小助手開始';
+      const failBox = paperEl.querySelector('.batch-paper__fail-box');
+      if (failBox) failBox.hidden = true;
+    });
+
     // 初始位置放置在第一張紙上方（若有），呈現待機打招呼狀態
     if (papers.length > 0) {
       movePetToPaper(papers[0], () => {

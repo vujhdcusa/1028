@@ -3626,14 +3626,15 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
   position: relative;
   width: 100%;
   max-width: 100%;
-  min-height: 200px;
+  min-height: 280px;
+  padding-top: 80px;
   overflow: visible;
 }
 
 [data-page="student-autobiography-batch"] .batch-pet-actor {
   position: absolute;
   left: 0;
-  top: 0;
+  top: 80px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -4097,6 +4098,41 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 }
 
 /* 8. 失敗狀態與重試／引導面板（高度 ≥ 44px） */
+[data-page="student-autobiography-batch"] .batch-paper__pending-box {
+  position: absolute;
+  inset: 1rem;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  background: var(--paper-deep);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm, 4px);
+  z-index: 9;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper[data-status="pending"] .batch-paper__pending-box {
+  display: flex;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__pending-title {
+  margin: 0 0 0.35rem;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__pending-note {
+  margin: 0;
+  max-width: 18rem;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 [data-page="student-autobiography-batch"] .batch-paper__fail-box {
   position: absolute;
   inset: 1rem;
@@ -4110,6 +4146,10 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
   padding: 1.25rem 1rem;
   text-align: center;
   z-index: 10;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__fail-box[hidden] {
+  display: none !important;
 }
 
 [data-page="student-autobiography-batch"] .batch-paper__fail-title {
@@ -4257,6 +4297,26 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
     transform: rotate(-8deg) !important;
     opacity: 0.95 !important;
     display: block !important;
+  }
+}
+
+/* 手機版角色區與 A4 紙張 */
+@media (max-width: 720px) {
+  [data-page="student-autobiography-batch"] .batch-pet-actor-dock {
+    min-height: 260px;
+    padding-top: 80px;
+  }
+
+  [data-page="student-autobiography-batch"] .batch-pet-actor {
+    top: 80px;
+  }
+
+  [data-page="student-autobiography-batch"] .batch-paper {
+    width: min(320px, calc(100vw - 32px));
+  }
+
+  [data-page="student-autobiography-batch"] .batch-status-board {
+    padding: 1rem;
   }
 }
 

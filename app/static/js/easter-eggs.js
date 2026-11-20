@@ -5,7 +5,17 @@
   const get = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
   const set = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
 
-  function closeAfter(card, ms) { const timer = setTimeout(() => card.remove(), ms); card.querySelectorAll("[data-egg-close],[data-egg-skip]").forEach((button) => button.addEventListener("click", () => { clearTimeout(timer); card.remove(); }, { once: true })); }
+  function closeAfter(card, ms) {
+    const removeCard = () => {
+      card.remove();
+      if (card.classList.contains("egg-milestone")) {
+        milestoneCardVisible = false;
+        setTimeout(releaseNextMilestone, 50);
+      }
+    };
+    const timer = setTimeout(removeCard, ms);
+    card.querySelectorAll("[data-egg-close],[data-egg-skip]").forEach((button) => button.addEventListener("click", () => { clearTimeout(timer); removeCard(); }, { once: true }));
+  }
   function staticToast(text) { const card = document.createElement("div"); card.className = "egg-toast"; card.setAttribute("role", "status"); card.innerHTML = `<span></span><button type="button" class="egg-close" data-egg-close aria-label="關閉提示">×</button>`; card.querySelector("span").textContent = text; document.body.appendChild(card); closeAfter(card, 3800); }
 
   // 畢業門檻量表進展
@@ -61,16 +71,68 @@
     if (["sent","link","logged","failed"].includes(new URLSearchParams(location.search).get("mailed"))) showEnvelope();
   }
 
-  window.showMilestone = (item) => {
-    if (!item || !item.title) return;
+  let pendingMilestones = [];
+  let milestoneInviteTimer = null;
+  let milestoneCardVisible = false;
+  const topForMasthead = () => {
+    const masthead = document.querySelector(".masthead");
+    const top = masthead ? Math.ceil(masthead.getBoundingClientRect().bottom + 12) : 76;
+    document.documentElement.style.setProperty("--egg-milestone-top", `${top}px`);
+  };
+  const hasTourInvite = () => !!document.querySelector(".tour-invite");
+  const renderMilestone = (item) => {
+    if (!item || !item.title || milestoneCardVisible || hasTourInvite()) {
+      if (item) pendingMilestones.push(item);
+      return;
+    }
+    milestoneCardVisible = true;
     const key = `milestone-seen:${userId}:${item.key || item.title}`;
     set(key, "1");
-    if (reduced) { staticToast(`${item.title}：${item.text || "里程碑已達成"}`); return; }
-    const card = document.createElement("section"); card.className = "egg-milestone"; card.setAttribute("role","status");
-    card.innerHTML = '<svg class="egg-milestone__svg" viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="38" r="20" fill="#2448c9"/><path d="M34 8l12 8-12 8-12-8z" fill="#d9961f"/><path d="M22 16v12c7 6 17 6 24 0V16" fill="#d9961f"/><path d="M34 24v14" stroke="#1c2230" stroke-width="3"/><circle cx="34" cy="40" r="8" fill="#fffdf8"/><path d="M30 40l3 3 6-7" fill="none" stroke="#1f8a7a" stroke-width="3"/></svg><div><h3></h3><p></p></div><button type="button" class="egg-close" data-egg-close aria-label="關閉頒獎卡片">×</button>'; 
-    card.querySelector("h3").textContent = item.title; card.querySelector("p").textContent = item.text || "里程碑已達成";
-    document.body.appendChild(card); closeAfter(card, 3800);
+    topForMasthead();
+    const card = document.createElement("section");
+    card.className = "egg-milestone";
+    card.setAttribute("role", "status");
+    card.innerHTML = '<svg class="egg-milestone__svg" viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="38" r="20" fill="#2448c9"/><path d="M34 8l12 8-12 8-12-8z" fill="#d9961f"/><path d="M22 16v12c7 6 17 6 24 0V16" fill="#d9961f"/><path d="M34 24v14" stroke="#1c2230" stroke-width="3"/><circle cx="34" cy="40" r="8" fill="#fffdf8"/><path d="M30 40l3 3 6-7" fill="none" stroke="#1f8a7a" stroke-width="3"/></svg><div><h3></h3><p></p></div><button type="button" class="egg-close" data-egg-close aria-label="關閉頒獎卡片">×</button>';
+    card.querySelector("h3").textContent = item.title;
+    card.querySelector("p").textContent = item.text || "里程碑已達成";
+    document.body.appendChild(card);
+    closeAfter(card, 3800);
+    card.addEventListener("eggcardremoved", () => { milestoneCardVisible = false; }, { once: true });
   };
+  const releaseNextMilestone = () => {
+    if (milestoneInviteTimer) clearTimeout(milestoneInviteTimer);
+    milestoneInviteTimer = null;
+    if (!pendingMilestones.length) return;
+    if (hasTourInvite()) return;
+    const item = pendingMilestones.shift();
+    renderMilestone(item);
+  };
+  window.showMilestone = (item) => {
+    if (!item || !item.title) return;
+    if (milestoneCardVisible || hasTourInvite()) {
+      pendingMilestones.push(item);
+      return;
+    }
+    renderMilestone(item);
+  };
+
+  // 觀察 components.js 建立的 .tour-invite；導覽邀請存在時頒獎卡片一律等待。
+  const inviteObserver = new MutationObserver(() => {
+    const invite = document.querySelector(".tour-invite");
+    if (invite) {
+      if (!milestoneInviteTimer) {
+        milestoneInviteTimer = setTimeout(() => {
+          const activeInvite = document.querySelector(".tour-invite");
+          if (activeInvite) activeInvite.remove();
+          releaseNextMilestone();
+        }, 8000);
+      }
+    } else {
+      setTimeout(releaseNextMilestone, 50);
+    }
+  });
+  inviteObserver.observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("resize", topForMasthead);
   const milestoneNode = document.getElementById("milestones-data");
   if (milestoneNode) { try { const items=JSON.parse(milestoneNode.textContent||"[]"); items.forEach((item)=>{ const key=`milestone-seen:${userId}:${item.key}`; if(!get(key)) window.showMilestone(item); }); } catch (_) {} }
 
