@@ -2009,9 +2009,9 @@ li.is-folded { display: none !important; }
 /* =========================================================
    導師班級總覽表（Teacher Class Overview Roster）
    - 選擇器支援 [data-page="teacher-dashboard"] 與 [data-page="work-dashboard"] [data-work-role="teacher"]
-   - 效率導向：無動畫、無漸層、無斜體、無圓角膠囊
-   - 可點選目標至少 44px 高
-   - 手機可橫向捲動，學號與姓名欄 position: sticky 固定左側
+   - 效率導向：無動畫、無漸層、無斜體、無圓角膠囊，淺色與深色色彩皆走專案既有 CSS 變數
+   - 桌機（>= 768px）：維持表格排版、可橫向捲動、學號與姓名欄 position: sticky 固定左側、點表頭排序
+   - 手機（< 768px）：緊湊卡片（高度約 200px 內）、第一行姓名學號班級、中間 2 欄格線項目、最底 44px 滿版按鈕、下拉排序、無雙重框或虛線框、無水平捲動
    ========================================================= */
 
 [data-page="teacher-dashboard"] .teacher-roster-toolbar,
@@ -2040,7 +2040,7 @@ li.is-folded { display: none !important; }
   font-size: var(--fs-sm, 0.875rem);
   border: 1px solid var(--line, #d6cdbb);
   border-radius: 4px;
-  background: #ffffff;
+  background: var(--sheet, #ffffff);
   color: var(--ink, #1c2230);
   box-sizing: border-box;
 }
@@ -2078,113 +2078,489 @@ li.is-folded { display: none !important; }
   box-sizing: border-box;
 }
 
-[data-page="teacher-dashboard"] .teacher-roster-wrap,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-wrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--line, #d6cdbb);
-  background: var(--sheet, #ffffff);
-  margin-top: 0.5rem;
+/* 桌機版（>= 768px）：標準表格排版與固定欄位（sticky） */
+@media (min-width: 768px) {
+  .teacher-roster-sort,
+  .roster-mobile-inline {
+    display: none !important;
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-wrap,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--line, #d6cdbb);
+    background: var(--sheet, #ffffff);
+    margin-top: 0.5rem;
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 0;
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table th,
+  [data-page="teacher-dashboard"] .teacher-roster-table td,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table th,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table td {
+    padding: 0.65rem 0.75rem;
+    white-space: nowrap;
+    font-style: normal;
+    border-bottom: 1px solid var(--line, #d6cdbb);
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table th,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table th {
+    background: var(--sheet, #ffffff);
+    font-weight: 600;
+    color: var(--ink, #1c2230);
+    border-bottom: 2px solid var(--ink, #1c2230);
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table .table-sort-btn,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .table-sort-btn {
+    background: transparent;
+    border: none;
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table .sort-indicator,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sort-indicator {
+    font-size: 0.75rem;
+    color: var(--muted, #6a6f78);
+  }
+
+  /* Sticky columns for desktop table scrolling */
+  [data-page="teacher-dashboard"] .teacher-roster-table .sticky-col,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col {
+    position: sticky;
+    background: var(--sheet, #ffffff);
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table th.sticky-col,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table th.sticky-col {
+    z-index: 5;
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table td.sticky-col,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table td.sticky-col {
+    z-index: 2;
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table .sticky-col-1,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col-1 {
+    left: 0;
+    min-width: 6.5rem;
+    max-width: 6.5rem;
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table .sticky-col-2,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col-2 {
+    left: 6.5rem;
+    min-width: 6.5rem;
+    max-width: 6.5rem;
+    border-right: 1px solid var(--line, #d6cdbb);
+    box-shadow: 2px 0 4px -1px rgba(0, 0, 0, 0.08);
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table tr.row-link:hover td.sticky-col,
+  [data-page="teacher-dashboard"] .teacher-roster-table tr.row-link:focus-within td.sticky-col,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table tr.row-link:hover td.sticky-col,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table tr.row-link:focus-within td.sticky-col {
+    background: var(--paper-deep, #e9e2d3);
+  }
+
+  [data-page="teacher-dashboard"] .teacher-roster-table .cell-action .button,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .cell-action .button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.85rem;
+    border-radius: 4px;
+  }
 }
 
-[data-page="teacher-dashboard"] .teacher-roster-table,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  margin: 0;
-}
+/* 手機版（< 768px）：緊湊卡片、下拉排序、2 欄格線項目、44px 滿版按鈕 */
+@media (max-width: 767px) {
+  [data-page="teacher-dashboard"] .teacher-roster-toolbar,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+  }
 
-[data-page="teacher-dashboard"] .teacher-roster-table th,
-[data-page="teacher-dashboard"] .teacher-roster-table td,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table th,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table td {
-  padding: 0.65rem 0.75rem;
-  white-space: nowrap;
-  font-style: normal;
-  border-bottom: 1px solid var(--line, #d6cdbb);
-}
+  [data-page="teacher-dashboard"] .teacher-roster-filters,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-filters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+  }
 
-[data-page="teacher-dashboard"] .teacher-roster-table th,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table th {
-  background: var(--sheet, #ffffff);
-  font-weight: 600;
-  color: var(--ink, #1c2230);
-  border-bottom: 2px solid var(--ink, #1c2230);
-}
+  [data-page="teacher-dashboard"] .teacher-roster-filters .input--search,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-filters .input--search {
+    flex: 1;
+    min-width: 0;
+  }
 
-[data-page="teacher-dashboard"] .teacher-roster-table .table-sort-btn,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .table-sort-btn {
-  background: transparent;
-  border: none;
-  font: inherit;
-  font-weight: 600;
-  color: inherit;
-  padding: 0;
-  margin: 0;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  width: 100%;
-  min-height: 44px;
-  text-align: left;
-}
+  [data-page="teacher-dashboard"] .teacher-roster-filters .checkbox-label,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-filters .checkbox-label {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
 
-[data-page="teacher-dashboard"] .teacher-roster-table .sort-indicator,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sort-indicator {
-  font-size: 0.75rem;
-  color: var(--muted, #6a6f78);
-}
+  /* 手機排序工具列：下拉選單 + 升降冪按鈕（>= 44px） */
+  .teacher-roster-sort {
+    display: flex !important;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+  }
 
-/* Sticky columns for mobile scrolling */
-[data-page="teacher-dashboard"] .teacher-roster-table .sticky-col,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col {
-  position: sticky;
-  background: var(--sheet, #ffffff);
-}
+  .teacher-roster-sort .roster-sort-label {
+    font-size: var(--fs-sm, 0.875rem);
+    color: var(--muted, #6a6f78);
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
 
-[data-page="teacher-dashboard"] .teacher-roster-table th.sticky-col,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table th.sticky-col {
-  z-index: 5;
-}
+  .teacher-roster-sort .select--sort {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 0.65rem;
+    font-size: var(--fs-sm, 0.875rem);
+    border: 1px solid var(--line, #d6cdbb);
+    border-radius: 4px;
+    background: var(--sheet, #ffffff);
+    color: var(--ink, #1c2230);
+    box-sizing: border-box;
+  }
 
-[data-page="teacher-dashboard"] .teacher-roster-table td.sticky-col,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table td.sticky-col {
-  z-index: 2;
-}
+  .teacher-roster-sort .button--sort-order {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 0.85rem;
+    font-size: var(--fs-sm, 0.875rem);
+    border: 1px solid var(--line, #d6cdbb);
+    border-radius: 4px;
+    background: var(--sheet, #ffffff);
+    color: var(--ink, #1c2230);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    cursor: pointer;
+    white-space: nowrap;
+    box-sizing: border-box;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
 
-[data-page="teacher-dashboard"] .teacher-roster-table .sticky-col-1,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col-1 {
-  left: 0;
-  min-width: 6.5rem;
-  max-width: 6.5rem;
-}
+  .teacher-roster-sort .sort-order-icon {
+    font-size: 0.75rem;
+  }
 
-[data-page="teacher-dashboard"] .teacher-roster-table .sticky-col-2,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col-2 {
-  left: 6.5rem;
-  min-width: 6.5rem;
-  max-width: 6.5rem;
-  border-right: 1px solid var(--line, #d6cdbb);
-  box-shadow: 2px 0 4px -1px rgba(0, 0, 0, 0.08);
-}
+  [data-page="teacher-dashboard"] .teacher-roster-actions,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-actions {
+    width: 100%;
+  }
 
-[data-page="teacher-dashboard"] .teacher-roster-table tr.row-link:hover td.sticky-col,
-[data-page="teacher-dashboard"] .teacher-roster-table tr.row-link:focus-within td.sticky-col,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table tr.row-link:hover td.sticky-col,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table tr.row-link:focus-within td.sticky-col {
-  background: var(--paper-deep, #e9e2d3);
-}
+  [data-page="teacher-dashboard"] .button--export-excel,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .button--export-excel {
+    width: 100%;
+  }
 
-[data-page="teacher-dashboard"] .teacher-roster-table .cell-action .button,
-[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .cell-action .button {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 0.85rem;
-  border-radius: 4px;
+  /* 移除外層外框，避免手機卡片出現雙重外框；無水平左右捲動 */
+  [data-page="teacher-dashboard"] .teacher-roster-wrap,
+  [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-wrap {
+    border: none !important;
+    background: transparent !important;
+    overflow: visible !important;
+    margin-top: 0.5rem;
+  }
+
+  /* 表格轉卡片清單 */
+  table.teacher-roster-table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    border: none !important;
+    margin: 0 !important;
+  }
+
+  table.teacher-roster-table thead {
+    display: none !important;
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+  }
+
+  table.teacher-roster-table tbody {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.65rem !important;
+    width: 100% !important;
+  }
+
+  /* 每位學生一張緊湊的卡（高度控制在約 200px 內） */
+  table.teacher-roster-table tr.row-link {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 0.3rem 0.65rem !important;
+    padding: 0.65rem 0.75rem !important;
+    margin: 0 !important;
+    border: 1px solid var(--line, #d6cdbb) !important;
+    border-radius: 8px !important;
+    background: var(--sheet, #ffffff) !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    position: relative !important;
+    min-height: auto !important;
+  }
+
+  /* 待確認邊框提示（簡潔無多餘雙重外框） */
+  table.teacher-roster-table tr.row-link--pending {
+    border-left: 3.5px solid var(--warn, #b7791f) !important;
+  }
+
+  /* 徹底重設所有 td，拔除全站 dashed 邊框、5.5em 格線與 sticky 設定 */
+  table.teacher-roster-table td {
+    display: flex !important;
+    align-items: baseline !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    position: static !important;
+    left: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    width: auto !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    font-size: var(--fs-sm, 0.875rem) !important;
+    line-height: 1.45 !important;
+    color: var(--ink, #1c2230) !important;
+  }
+
+  table.teacher-roster-table td + td {
+    border-top: none !important;
+  }
+
+  table.teacher-roster-table .sticky-col,
+  table.teacher-roster-table .sticky-col-1,
+  table.teacher-roster-table .sticky-col-2 {
+    position: static !important;
+    left: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  /* 欄位短標籤（不帶 ↕） */
+  table.teacher-roster-table td::before {
+    content: attr(data-label) "：";
+    color: var(--muted, #6a6f78);
+    font-size: var(--fs-xs, 0.75rem);
+    font-weight: 500;
+    flex-shrink: 0;
+    margin-right: 0.15rem;
+  }
+
+  /* 隱藏單獨 cell（學號與班級已整合至姓名行） */
+  table.teacher-roster-table td.cell-student-no,
+  table.teacher-roster-table td.cell-class-name {
+    display: none !important;
+  }
+
+  /* 第一行：姓名（粗體）學號 班級（跨 2 欄，橫向排列不直排） */
+  table.teacher-roster-table td.cell-student-name {
+    grid-column: 1 / -1 !important;
+    order: 1 !important;
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 0.45rem !important;
+    flex-wrap: wrap !important;
+    padding-bottom: 0.35rem !important;
+    border-bottom: 1px solid var(--line, #d6cdbb) !important;
+    width: 100% !important;
+  }
+
+  table.teacher-roster-table td.cell-student-name::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  table.teacher-roster-table td.cell-student-name .cell-student-name__text {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink, #1c2230);
+  }
+
+  .roster-mobile-inline {
+    display: inline !important;
+  }
+
+  table.teacher-roster-table td.cell-student-name .cell-student-no-inline {
+    font-size: 0.825rem;
+    color: var(--muted, #6a6f78);
+    font-family: var(--font-mono, monospace);
+  }
+
+  table.teacher-roster-table td.cell-student-name .cell-class-name-inline {
+    font-size: 0.825rem;
+    color: var(--muted, #6a6f78);
+  }
+
+  /* 下方 2 欄格線項目（依需求次序） */
+  /* 1. 送審校系 */
+  table.teacher-roster-table td.cell-targets {
+    order: 2 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  table.teacher-roster-table td.cell-targets a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+    color: var(--ink, #1c2230);
+    text-decoration: underline;
+    text-decoration-color: var(--line, #d6cdbb);
+  }
+
+  /* 2. 自傳狀態 */
+  table.teacher-roster-table td.cell-auto-status {
+    order: 3 !important;
+    align-items: center !important;
+  }
+
+  table.teacher-roster-table td.cell-auto-status .tag {
+    font-size: var(--fs-xs, 0.75rem);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    line-height: 1.2;
+  }
+
+  /* 3. 自傳字數 */
+  table.teacher-roster-table td.cell-auto-words {
+    order: 4 !important;
+    font-family: var(--font-mono, monospace);
+  }
+
+  /* 4. 證照數 */
+  table.teacher-roster-table td.cell-cert-count {
+    order: 5 !important;
+    font-family: var(--font-mono, monospace);
+  }
+
+  /* 5. 待確認送審數 */
+  table.teacher-roster-table td.cell-pending {
+    order: 6 !important;
+    align-items: center !important;
+  }
+
+  table.teacher-roster-table td.cell-pending .tag--warn {
+    font-size: var(--fs-xs, 0.75rem);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    line-height: 1.2;
+    text-decoration: none;
+    max-width: fit-content;
+    white-space: nowrap;
+  }
+
+  table.teacher-roster-table td.cell-pending .muted {
+    font-family: var(--font-mono, monospace);
+  }
+
+  /* 6. 畢業門檻狀態 */
+  table.teacher-roster-table td.cell-grad-status {
+    order: 7 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 最底「前往」按鈕滿版、高度 44px */
+  table.teacher-roster-table td.cell-action {
+    grid-column: 1 / -1 !important;
+    order: 8 !important;
+    display: block !important;
+    margin-top: 0.25rem !important;
+    padding-top: 0.35rem !important;
+    border-top: 1px solid var(--line, #d6cdbb) !important;
+    width: 100% !important;
+  }
+
+  table.teacher-roster-table td.cell-action::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  table.teacher-roster-table td.cell-action .button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    box-sizing: border-box !important;
+    font-size: var(--fs-sm, 0.875rem) !important;
+    font-weight: 600 !important;
+    border-radius: 4px !important;
+    margin: 0 !important;
+    text-decoration: none !important;
+    background: var(--ink, #1c2230) !important;
+    color: var(--sheet, #ffffff) !important;
+  }
+
+  /* 查無結果列在手機上的排版 */
+  #roster-empty-row {
+    display: block !important;
+    padding: 1.25rem !important;
+    border: 1px dashed var(--line, #d6cdbb) !important;
+    border-radius: 8px !important;
+    background: var(--sheet, #ffffff) !important;
+    text-align: center !important;
+  }
+
+  #roster-empty-row td {
+    display: block !important;
+    width: 100% !important;
+    text-align: center !important;
+  }
+
+  #roster-empty-row td::before {
+    display: none !important;
+    content: none !important;
+  }
 }
 
 
