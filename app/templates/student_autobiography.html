@@ -139,7 +139,7 @@
   {% endif %}
   {% if gdoc.message %}<p class="{{ 'notice' if gdoc.message[0] == 'ok' else 'notice notice--warn' }} mb-1" role="status">{{ gdoc.message[1] }}</p>{% endif %}
 
-  <div class="canva-container" data-canva-editor data-canva-view="edit">
+  <div class="canva-container" data-canva-editor data-canva-view="edit" data-budget-total="{{ budget_total }}">
 
     <!-- 頂端工具列（儲存按鈕固定在上方、段落導航、手機編輯/預覽切換） -->
     <header class="canva-toolbar" aria-label="自傳編輯工具列">
@@ -176,19 +176,37 @@
       </div>
     </header>
 
+    {% if data_updates %}
+    <aside class="budget-data-update" data-budget-data-update
+           data-program-id="{{ program.id }}"
+           data-update-count="{{ data_updates|length }}"
+           aria-label="草稿資料更新提示">
+      <div class="budget-data-update__text">
+        <b>資料已更新：新增了 {{ data_updates|length }} 筆</b>
+        <span>（{% for name in data_updates[:3] %}{{ name }}{% if not loop.last %}、{% endif %}{% endfor %}{% if data_updates|length > 3 %}…{% endif %}）。可以按「重新回答問題」讓小助手重新整理，舊版本會保留</span>
+      </div>
+      <a class="button button--line budget-data-update__redo"
+         href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}">重新回答問題</a>
+      <button type="button" class="budget-data-update__close" data-budget-data-update-close
+              aria-label="關閉資料更新提示">×</button>
+    </aside>
+    {% endif %}
+
     <!-- 手機版橫向可捲動段落小標籤（序號＋短標題最多8字＋字數） -->
     <nav class="canva-mobile-chips" aria-label="段落選單">
       <div class="canva-mobile-chips__track" role="tablist">
         {% for paragraph in content.paragraphs %}
         {% set raw_title = paragraph.title or '' %}
         {% set short_title = (raw_title[:8] ~ '…') if raw_title|length > 8 else raw_title %}
+        {% set paragraph_budget = budgets.get(paragraph.title, 200) %}
         <button type="button" class="canva-chip{% if loop.first %} is-active{% endif %}" role="tab"
                 aria-selected="{{ 'true' if loop.first else 'false' }}"
                 data-canva-target="{{ loop.index0 }}"
+                data-budget="{{ paragraph_budget }}"
                 title="{{ loop.index }}. {{ raw_title }}">
           <span class="canva-chip__idx">{{ loop.index }}.</span>
           <span class="canva-chip__title">{{ short_title }}</span>
-          <span class="canva-chip__count" data-canva-chip-count="{{ loop.index0 }}">{{ (paragraph.text|replace(' ', '')|replace('\n', '')|replace('\r', ''))|length }} 字</span>
+          <span class="canva-chip__count" data-canva-chip-count="{{ loop.index0 }}">{{ (paragraph.text|replace(' ', '')|replace('\n', '')|replace('\r', ''))|length }}／{{ paragraph_budget }} 字</span>
         </button>
         {% endfor %}
       </div>
@@ -205,18 +223,20 @@
         </div>
         <ol class="canva-outline__list" role="tablist">
           {% for paragraph in content.paragraphs %}
+          {% set paragraph_budget = budgets.get(paragraph.title, 200) %}
           <li class="canva-outline__item">
             <button type="button" class="canva-toc-btn{% if loop.first %} is-active{% endif %}"
                     role="tab"
                     aria-selected="{{ 'true' if loop.first else 'false' }}"
                     data-canva-target="{{ loop.index0 }}"
+                    data-budget="{{ paragraph_budget }}"
                     id="canva-tab-{{ loop.index0 }}"
                     aria-controls="paragraph-{{ loop.index0 }}">
               <span class="canva-toc-btn__main">
                 <span class="canva-toc-btn__idx">{{ loop.index }}.</span>
                 <span class="canva-toc-btn__title">{{ paragraph.title }}</span>
               </span>
-              <span class="canva-toc-btn__count" data-canva-toc-count="{{ loop.index0 }}">{{ (paragraph.text|replace(' ', '')|replace('\n', '')|replace('\r', ''))|length }} 字</span>
+              <span class="canva-toc-btn__count" data-canva-toc-count="{{ loop.index0 }}">{{ (paragraph.text|replace(' ', '')|replace('\n', '')|replace('\r', ''))|length }}／{{ paragraph_budget }} 字</span>
             </button>
           </li>
           {% endfor %}
@@ -241,15 +261,16 @@
 
           {% for paragraph in content.paragraphs %}
           {% set review = paragraph_reviews[loop.index0] %}
+          {% set paragraph_budget = budgets.get(paragraph.title, 200) %}
           <section class="draft__paragraph{% if loop.first %} is-active{% endif %}" id="paragraph-{{ loop.index0 }}"
                    role="tabpanel" aria-labelledby="canva-tab-{{ loop.index0 }}"
-                   data-paragraph-index="{{ loop.index0 }}">
+                   data-paragraph-index="{{ loop.index0 }}" data-budget="{{ paragraph_budget }}">
             <div class="canva-paragraph-header">
               <div class="canva-paragraph-header__meta">
                 <span class="canva-paragraph-header__step">第 {{ loop.index }} / {{ content.paragraphs|length }} 段</span>
                 <h2 class="h3 canva-paragraph-header__title" title="{{ paragraph.title }}">{{ paragraph.title }}</h2>
               </div>
-              <span class="canva-char-counter small muted" data-canva-field-count="{{ loop.index0 }}">{{ (paragraph.text|replace(' ', '')|replace('\n', '')|replace('\r', ''))|length }} 字</span>
+              <span class="canva-char-counter small muted" data-canva-field-count="{{ loop.index0 }}">{{ (paragraph.text|replace(' ', '')|replace('\n', '')|replace('\r', ''))|length }}／{{ paragraph_budget }} 字</span>
             </div>
 
             <p class="review-label">主張</p>
@@ -257,6 +278,7 @@
                       aria-label="{{ paragraph.title }}"
                       id="paragraph-field-{{ loop.index0 }}"
                       {% if loop.first %} data-tour="在段落中填寫或修改自己的經驗。" data-tour-order="1"{% endif %}>{{ paragraph.text }}</textarea>
+            <p class="draft__budget-warning" data-canva-budget-warning="{{ loop.index0 }}" role="status" hidden></p>
 
             {# 貼上圖片（2026-11-18）：圖片不送 AI；按「儲存」才存進這一版 #}
             <div class="bio-images" data-image-box data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-index="{{ loop.index0 }}">
@@ -340,6 +362,7 @@
           </div>
           <div class="canva-preview-body">
             {% for paragraph in content.paragraphs %}
+            {% set paragraph_budget = budgets.get(paragraph.title, 200) %}
             <article class="canva-preview-item{% if loop.first %} is-active{% endif %}"
                      data-preview-index="{{ loop.index0 }}"
                      role="button" tabindex="0"
@@ -347,7 +370,7 @@
                      title="點擊跳至編輯此段">
               <header class="canva-preview-item__head">
                 <span class="canva-preview-item__title">{{ paragraph.title }}</span>
-                <span class="canva-preview-item__count small muted" data-canva-preview-count="{{ loop.index0 }}">{{ (paragraph.text|replace(' ', '')|replace('\n', '')|replace('\r', ''))|length }} 字</span>
+                <span class="canva-preview-item__count small muted" data-canva-preview-count="{{ loop.index0 }}" data-budget="{{ paragraph_budget }}">{{ (paragraph.text|replace(' ', '')|replace('\n', '')|replace('\r', ''))|length }}／{{ paragraph_budget }} 字</span>
               </header>
               <div class="canva-preview-item__text" data-canva-preview-text="{{ loop.index0 }}">{{ paragraph.text }}</div>
             </article>

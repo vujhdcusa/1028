@@ -4340,3 +4340,118 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 [data-page="student-autobiography"] .canva-editor-column textarea { border: 1px solid #000000; line-height: 1.9; }
 [data-page="autobiography-versions"] .version-text,
 [data-page="teacher-autobiography-versions"] .version-text { background: #ffffff; color: #000000; }
+
+/* 自傳字數預算與資料更新提示（只限定編輯畫面） */
+[data-page="student-autobiography"] .budget-data-update {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warn);
+  border-left: 4px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+[data-page="student-autobiography"] .budget-data-update[hidden] { display: none; }
+[data-page="student-autobiography"] .budget-data-update__text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-page="student-autobiography"] .budget-data-update__redo {
+  min-height: 44px;
+  white-space: nowrap;
+  background: var(--sheet);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+[data-page="student-autobiography"] .budget-data-update__close {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: var(--fs-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+[data-page="student-autobiography"] .is-over-budget {
+  color: var(--danger, #9b3d36) !important;
+  font-weight: 800;
+}
+[data-page="student-autobiography"] .canva-toc-btn.is-over-budget,
+[data-page="student-autobiography"] .canva-chip.is-over-budget {
+  color: var(--danger, #9b3d36) !important;
+  border-color: var(--danger, #9b3d36);
+  background: var(--danger-soft);
+}
+[data-page="student-autobiography"] .canva-toc-btn.is-over-budget .canva-toc-btn__count,
+[data-page="student-autobiography"] .canva-chip.is-over-budget .canva-chip__count,
+[data-page="student-autobiography"] .canva-char-counter.is-over-budget {
+  color: var(--danger, #9b3d36) !important;
+}
+[data-page="student-autobiography"] .canva-char-counter.is-over-budget::before,
+[data-page="student-autobiography"] .canva-toc-btn.is-over-budget .canva-toc-btn__count::before,
+[data-page="student-autobiography"] .canva-chip.is-over-budget .canva-chip__count::before,
+[data-page="student-autobiography"] [data-char-total].is-over-budget::before {
+  content: "⚠ ";
+}
+[data-page="student-autobiography"] .draft__budget-warning {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--danger, #9b3d36);
+  background: var(--danger-soft);
+  color: var(--danger, #9b3d36);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+[data-page="student-autobiography"] [data-char-total].is-over-budget {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--danger, #9b3d36);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+}
+
+@media (max-width: 899.98px) {
+  [data-page="student-autobiography"] .budget-data-update {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  [data-page="student-autobiography"] .budget-data-update__redo {
+    grid-column: 1 / 2;
+    justify-self: start;
+  }
+  [data-page="student-autobiography"] .budget-data-update__close {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  [data-page="student-autobiography"] .canva-toolbar__left {
+    min-width: 0;
+  }
+  [data-page="student-autobiography"] .canva-toolbar__char {
+    display: inline;
+    min-width: 0;
+  }
+  [data-page="student-autobiography"] .canva-toolbar__version {
+    display: none;
+  }
+  [data-page="student-autobiography"] .canva-toolbar__mobile-toggle {
+    flex: 0 1 auto;
+  }
+  [data-page="student-autobiography"] .canva-toggle-btn {
+    min-width: 44px;
+    padding-inline: var(--space-2);
+  }
+  [data-page="student-autobiography"] .canva-toolbar__more {
+    display: none;
+  }
+  [data-page="student-autobiography"] .canva-save-btn {
+    padding-inline: var(--space-3);
+  }
+}
