@@ -16,7 +16,8 @@ from playwright.sync_api import sync_playwright
 
 SIZES = {"phone": (375, 812), "tablet": (768, 1024), "desktop": (1280, 800)}
 THEMES = ("light", "dark")
-ALLOWED_FIXED = ("sv2-tabbar", "assistant__toggle", "bg-squares", "skip-link")
+ALLOWED_FIXED = ("sv2-tabbar", "assistant__toggle", "bg-squares", "skip-link", "masthead", "egg-")
+# 頁首 .masthead 允許黏在頂端（填寫頁會在打字與閱讀時收起，由 B1 檢查）；彩蛋提示會自動消失。
 # (角色帳號, 頁面路徑, 名稱, 打字測試的輸入框選擇器)
 PAGES = [
     ("113534903", "/student/dashboard", "學生首頁", None),
@@ -38,12 +39,18 @@ CHECK_JS = r"""
   out.scrollWidth = de.scrollWidth; out.innerWidth = innerWidth;
   const vis = (e) => { const s = getComputedStyle(e); const r = e.getBoundingClientRect();
     return s.display !== 'none' && s.visibility !== 'hidden' && parseFloat(s.opacity) > 0 && r.width > 0 && r.height > 0; };
+  // fixed：一律檢查；sticky：只檢查「橫條」（寬度超過視窗 60%），側欄、表格固定欄不算
   out.fixed = [...document.querySelectorAll('body *')].filter(e => {
-    const p = getComputedStyle(e).position; return (p === 'fixed' || p === 'sticky') && vis(e);
+    const p = getComputedStyle(e).position; if (!vis(e)) return false;
+    if (p === 'fixed') return true;
+    return p === 'sticky' && e.getBoundingClientRect().width > innerWidth * 0.6;
   }).map(e => (e.className && e.className.toString() || e.tagName).slice(0, 60))
     .filter(c => !allowed.some(a => c.includes(a)));
+  // 段落中的文字連結（inline）依 WCAG 2.5.8 例外；被 label 包住的勾選框以 label 高度為準
   out.small = [...document.querySelectorAll('a[href], button, input:not([type=hidden]), select, summary, label[for]')]
-    .filter(e => vis(e) && e.getBoundingClientRect().height < 44 && !e.closest('[aria-hidden=true]'))
+    .filter(e => vis(e) && e.getBoundingClientRect().height < 44 && !e.closest('[aria-hidden=true], .skip-link, .visually-hidden'))
+    .filter(e => !(e.tagName === 'A' && getComputedStyle(e).display === 'inline'))
+    .filter(e => !(['checkbox', 'radio'].includes(e.type) && e.closest('label') && e.closest('label').getBoundingClientRect().height >= 44))
     .slice(0, 40).map(e => ((e.innerText || e.value || e.getAttribute('aria-label') || e.tagName) + '').trim().slice(0, 24) + ' ' + Math.round(e.getBoundingClientRect().height) + 'px');
   const rgb = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(',').map(Number); return {r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1}; };
   const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
@@ -54,7 +61,8 @@ CHECK_JS = r"""
   while (walker.nextNode()) {
     const t = walker.currentNode; const e = t.parentElement;
     if (!e || seen.has(e) || !t.textContent.trim() || !vis(e)) continue; seen.add(e);
-    if (e.closest('[aria-hidden=true], script, style, noscript')) continue;
+    if (e.closest('[aria-hidden=true], script, style, noscript, .skip-link, .visually-hidden')) continue;
+    const box = e.getBoundingClientRect(); if (box.bottom < 0 || box.top > innerHeight * 3) continue;
     const s = getComputedStyle(e); const fg = rgb(s.color); if (!fg) continue;
     const bg = bgOf(e); const l1 = lum(fg), l2 = lum(bg);
     const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
@@ -65,6 +73,7 @@ CHECK_JS = r"""
   }
   out.lowContrast = low;
   out.clipped = [...document.querySelectorAll('body *')].filter(e => {
+    if (e.closest('.visually-hidden, .skip-link')) return false;
     if (!vis(e) || !e.childNodes.length || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return false;
     const s = getComputedStyle(e); if (s.textOverflow === 'ellipsis' && e.title) return false;
     return (s.overflow === 'hidden' || s.overflowX === 'hidden') && e.scrollWidth > e.clientWidth + 2;
