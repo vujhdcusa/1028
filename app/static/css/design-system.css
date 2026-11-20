@@ -2140,7 +2140,7 @@ li.is-folded { display: none !important; }
 
   [data-page="teacher-dashboard"] .teacher-roster-table .sort-indicator,
   [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sort-indicator {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     color: var(--muted, #6a6f78);
   }
 
@@ -2281,7 +2281,7 @@ li.is-folded { display: none !important; }
   }
 
   .teacher-roster-sort .sort-order-icon {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
   }
 
   [data-page="teacher-dashboard"] .teacher-roster-actions,
@@ -2421,7 +2421,7 @@ li.is-folded { display: none !important; }
   }
 
   table.teacher-roster-table td.cell-student-name .cell-student-name__text {
-    font-size: 1rem;
+    font-size: var(--fs-base);
     font-weight: 700;
     color: var(--ink, #1c2230);
   }
@@ -2431,13 +2431,13 @@ li.is-folded { display: none !important; }
   }
 
   table.teacher-roster-table td.cell-student-name .cell-student-no-inline {
-    font-size: 0.825rem;
+    font-size: var(--fs-xs);
     color: var(--muted, #6a6f78);
     font-family: var(--font-mono, monospace);
   }
 
   table.teacher-roster-table td.cell-student-name .cell-class-name-inline {
-    font-size: 0.825rem;
+    font-size: var(--fs-xs);
     color: var(--muted, #6a6f78);
   }
 
