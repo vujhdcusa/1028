@@ -559,7 +559,7 @@ html .draft__paragraph, html .draft__paragraph * { font-family: "DFKai-SB", "Bia
 .g2-evidence__totals dd { margin: 0; font-weight: 700; }
 
 /* 長說明收成「?」（components.js 的 info-tip）：頁首長說明整段收進一個圖示，點「?」才展開完整說明（說明本身就是原本的段落） */
-.info-tip__btn { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; position: relative; margin: 0 0 0 .3rem; padding: 0; border: 1.5px solid currentColor; border-radius: 50%; background: transparent; color: var(--accent, #2f6672); font: 700 .85rem/1 inherit; cursor: pointer; vertical-align: middle; }
+.info-tip__btn { display: inline-grid; place-items: center; width: 44px; height: 44px; position: relative; margin: 0 0 0 .3rem; padding: 0; border: 1.5px solid currentColor; border-radius: 50%; background: transparent; color: var(--accent, #2f6672); font: 700 var(--fs-sm)/1 inherit; cursor: pointer; vertical-align: middle; }
 .info-tip__btn:hover, .info-tip__btn[aria-expanded="true"] { background: var(--accent-soft, rgb(47 102 114 / .12)); }
 .info-tip__btn:focus-visible { outline: 3px solid var(--accent, #2f6672); outline-offset: 2px; }
 .info-tip__row { margin: .35rem 0 0; }
@@ -607,4 +607,135 @@ body[data-page="student-search"] form[role="search"] .button { justify-self: sta
 @media (min-width: 761px) {
   body[data-page="student-search"] form[role="search"] { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(8rem, 12rem) max-content; }
   body[data-page="student-search"] form[role="search"] .button { margin-top: 0; }
+}
+
+/* ===== 2026-11-20 過關修正第二輪 ===== */
+/* 平板與手機的主導覽、我的資料分頁皆須有至少 44px 高的點擊範圍 */
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] :is(.masthead--student, .masthead--app) .mainnav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  [data-ui="student-v2"] .subnav a {
+    min-height: 44px;
+  }
+}
+
+/* 平板與手機：頂端工具列與返回連結的點擊範圍至少 44px（提高特異性，蓋過較早的 40px 高度） */
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] .masthead__tools > a,
+  [data-ui="student-v2"] .masthead__tools .account-menu__button,
+  [data-ui="student-v2"] .masthead a,
+  [data-ui="student-v2"] .masthead button {
+    min-height: 44px !important;
+  }
+  [data-ui="student-v2"] .masthead__tools > a,
+  [data-ui="student-v2"] .masthead__tools .account-menu__button {
+    min-width: 44px !important;
+  }
+}
+
+/* ===== 2026-11-20 過關修正第三輪 ===== */
+/* 第三輪覆寫：原規則在第 562 行；說明按鈕原本只有 24px，改成實際 44×44 可點範圍 */
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] .info-tip__btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  [data-ui="student-v2"] .map-school > summary,
+  [data-ui="student-v2"] .map-program > summary,
+  [data-ui="student-v2"] .class-filter select,
+  [data-ui="student-v2"] .teacher-roster-filters select,
+  [data-ui="student-v2"] .target-ranking__row,
+  [data-ui="student-v2"] .target-program__summary {
+    min-height: 44px;
+    height: auto;
+  }
+  [data-ui="student-v2"] .map-school,
+  [data-ui="student-v2"] .map-school__name,
+  [data-ui="student-v2"] .map-program__name,
+  [data-ui="student-v2"] .map-program__value {
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  [data-ui="student-v2"] :is(.map-school__name, .map-program__name, .map-program__value) {
+    text-overflow: clip;
+  }
+  [data-ui="student-v2"] label[for],
+  [data-ui="student-v2"] .rz-gender label,
+  [data-ui="student-v2"] .rz-conduct label,
+  [data-ui="student-v2"] .rz-langs label,
+  [data-ui="student-v2"] .rz-lang label {
+    min-height: 44px;
+  }
+}
+
+/* 第三輪覆寫：原規則在第 194 行；避免檔案輸入框以可見的 1px 控制項出現在畫面 */
+body[data-page="student-internship-resume"] input[type="file"],
+[data-ui="student-v2"] input[type="file"]:not([class*="rz-visually-hidden"]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 1px;
+  min-height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 第三輪覆寫：原規則在第 539 行；深色模式保留 .draft__paragraph 白紙黑字例外 */
+@media (max-width: 899px) {
+  body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]).is-typing .sv2-tabbar,
+  body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]).is-typing .assistant__toggle,
+  body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]).is-typing .tour-invite,
+  body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]).is-typing [data-typing-bottom] {
+    display: none !important;
+  }
+  body[data-page="student-autobiography"].is-typing .draft__paragraph {
+    position: static;
+  }
+  body[data-page="student-autobiography"].is-typing textarea,
+  body[data-page="student-internship-resume"].is-typing textarea {
+    position: static;
+  }
+}
+
+/* 第四輪：鍵盤開啟時取消 sticky 頁首與底部留白，編輯內容改由頁面捲動 */
+@media (max-width: 899px) {
+  html[data-ui="student-v2"] body[data-page="student-autobiography"].is-typing {
+    padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+  html[data-ui="student-v2"] body[data-page="student-autobiography"].is-typing :is(
+    .masthead--student, .masthead--app
+  ) {
+    position: static !important;
+  }
+  html[data-ui="student-v2"] body[data-page="student-autobiography"].is-typing .draft__paragraph textarea {
+    box-sizing: border-box;
+    max-height: min(8rem, 28dvh);
+    overflow-y: auto;
+  }
+
+  /* 檔案輸入框維持可聚焦但不佔版面；避免較早的 position: static 規則將它顯示 */
+  html[data-ui="student-v2"] body[data-page="student-internship-resume"] .rz-page input[type="file"] {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 1px !important;
+    min-height: 1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
 }

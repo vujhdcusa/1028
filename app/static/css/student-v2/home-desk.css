@@ -862,3 +862,174 @@ html[data-theme="dark"] .rz-absence__button {
     background: #ffffff;
   }
 }
+
+/* ===== 2026-11-20 過關修正第二輪 ===== */
+
+/* 首頁路線數字在兩種外觀都使用足夠對比的前景色 */
+.journey-home .route-list__here {
+  color: var(--on);
+  background: var(--accent);
+}
+.journey-home [data-stop="3"] .stop-node__count,
+.journey-home [data-stop="4"] .stop-node__count,
+.journey-home .route-list__stop:nth-child(3) .route-list__dot,
+.journey-home .route-list__stop:nth-child(4) .route-list__dot {
+  fill: #000000;
+  color: #000000;
+}
+html[data-theme="dark"] .journey-home :is(.stop-node__count, .route-list__dot) {
+  fill: var(--on);
+  color: var(--on);
+}
+html[data-theme="dark"] .journey-home .route-list__stop:nth-child(3) .route-list__dot,
+html[data-theme="dark"] .journey-home .route-list__stop:nth-child(4) .route-list__dot {
+  color: var(--on);
+}
+
+/* 手機與平板：履歷資料側欄回到文件流底部，沿用既有按鈕收合 */
+@media (max-width: 1099.98px) {
+  body[data-page="student-internship-resume"] .rz-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-page="student-internship-resume"] .rz-paper {
+    order: 0;
+  }
+  body[data-page="student-internship-resume"] .rz-side {
+    position: static;
+    inset: auto;
+    order: 1;
+    max-height: none;
+    height: auto;
+    overflow: visible;
+    margin: 0;
+    border-radius: 8px;
+    padding: .9rem;
+    box-shadow: none;
+    transform: none;
+    transition: none;
+  }
+  body[data-page="student-internship-resume"] .rz-side__handle {
+    position: static;
+    top: auto;
+    display: flex;
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    align-items: center;
+  }
+  body[data-page="student-internship-resume"] .rz-side:not(.is-open) > :not(.rz-side__handle) {
+    display: none !important;
+  }
+  body.is-typing[data-page="student-internship-resume"] .rz-side {
+    display: none !important;
+  }
+
+  /* 標籤、單選選項、下拉選單與紙面小欄位保留可操作的 44px 高度 */
+  body[data-page="student-internship-resume"] .rz-page :is(
+    .rz-gender label, .rz-conduct label, .rz-langs label, .rz-lang label, label[for]
+  ) {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    vertical-align: middle;
+  }
+  body[data-page="student-internship-resume"] .rz-page :is(select, input.rz-input, input.rz-cellinput, input.rz-caption, .rz-abs-hour),
+  body[data-page="student-internship-resume"] .rz-side select {
+    min-height: 44px !important;
+  }
+  html body[data-page="student-internship-resume"] .rz-page :is(input.rz-input, input.rz-cellinput, input.rz-caption) {
+    min-height: 44px !important;
+  }
+  body[data-page="student-internship-resume"] .rz-pagebar {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  body[data-page="student-internship-resume"] .rz-pagebar input[type="checkbox"],
+  body[data-page="student-internship-resume"] .rz-side input[type="checkbox"] {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+  }
+  body[data-page="student-internship-resume"] .rz-page .button,
+  body[data-page="student-internship-resume"] .rz-mobile-save {
+    min-height: 44px;
+  }
+  body.is-typing[data-page="student-internship-resume"] .rz-mobile-save {
+    display: inline-flex !important;
+    visibility: visible;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* 深色外觀：路線圓點與站點數字在深色底上改用亮色前景，對比至少 4.5:1 */
+html[data-theme="dark"] .journey-home .route-list__stop .route-list__dot,
+html[data-theme="dark"] .journey-home .stop-node__count {
+  color: var(--ink);
+  fill: var(--ink);
+}
+html[data-theme="dark"] .journey-home .route-list__stop:nth-child(3) .route-list__dot,
+html[data-theme="dark"] .journey-home .route-list__stop:nth-child(4) .route-list__dot,
+html[data-theme="dark"] .journey-home [data-stop="3"] .stop-node__count,
+html[data-theme="dark"] .journey-home [data-stop="4"] .stop-node__count {
+  color: var(--ink);
+  fill: var(--ink);
+}
+
+/* ===== 2026-11-20 過關修正第三輪 ===== */
+/* 第三輪覆寫：原規則在第 969 行／第 20 行；路線站點數字使用深色前景，確保淺色站點圓底對比 */
+html[data-theme="dark"] .journey-home [data-stop="3"] .stop-node__count,
+html[data-theme="dark"] .journey-home [data-stop="5"] .stop-node__count,
+html[data-theme="dark"] .journey-home [data-stop="6"] .stop-node__count,
+html[data-theme="dark"] .journey-home .route-list__stop:nth-child(3) .route-list__dot,
+html[data-theme="dark"] .journey-home .route-list__stop:nth-child(5) .route-list__dot,
+html[data-theme="dark"] .journey-home .route-list__stop:nth-child(6) .route-list__dot {
+  color: #171411;
+  fill: #171411;
+}
+
+/* 第四輪：深色站點數字依圓點底色選前景；一般深底使用主題墨色 */
+html[data-theme="dark"] [data-ui="student-v2"] .journey-home :is(.stop-node__count, .route-list__dot) {
+  color: var(--ink);
+  fill: var(--ink);
+}
+html[data-theme="dark"] [data-ui="student-v2"] .journey-home :is(
+  .stop-node--past, .stop-node--now
+) .stop-node__count,
+html[data-theme="dark"] [data-ui="student-v2"] .journey-home :is(
+  .route-list__stop--past, .route-list__stop--now
+) .route-list__dot {
+  color: #171411;
+  fill: #171411;
+}
+
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] :is(.desk-actions .button, .desk-action-locked .button,
+    .maker-row a.button, .guide-card__actions .button, .year-guide__source,
+    .route-map__source a, .resume-actions .button, .rz-bar .button,
+    .rz-bio-assist__button, .rz-reset-button, .rz-mobile-save) {
+    min-height: 44px;
+    height: auto;
+  }
+  [data-ui="student-v2"] :is(.year-guide__source, .route-map__source a) {
+    display: inline-flex;
+    align-items: center;
+    white-space: normal;
+    line-height: 1.35;
+  }
+  body[data-page="student-internship-resume"] .rz-page :is(input, select, textarea),
+  body[data-page="student-internship-resume"] .rz-side :is(input, select, textarea) {
+    position: static;
+  }
+  body[data-page="student-internship-resume"].is-typing :is(.rz-page, .rz-layout) {
+    max-height: none;
+    overflow: visible;
+  }
+  body[data-page="student-internship-resume"].is-typing .rz-mobile-save {
+    display: inline-flex !important;
+    position: static;
+    visibility: visible;
+  }
+}

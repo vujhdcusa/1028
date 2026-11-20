@@ -1,3 +1,13 @@
+## 2026-11-20｜Claude（Copilot 協作）｜過關修正中間版、各校備審白話建議（ux-pass 分支，未推送）
+
+- 目標：把畫面檢查從 27/60 往 60/60 推；依使用者要求，找出各校二技備審的格式與建議，寫成學生看得懂的句子，放在目標校系與備審資料頁。
+- 畫面修正（Copilot 第三、四輪，Claude 審查）：`design-system.css`、`student-v2/home-desk.css`、`student-v2/shell.css` 補 44px 點擊範圍、深色路線數字、頂端工具列與學生端按鈕規則。檢查結果由 27/60 進到 37/60（報告 `D:\democase\ai\logs\layout-check\ux9\report.md`）。Copilot 報告：`docs/05_交接與專案管理/Copilot_過關修正_第三輪.md`、`第四輪.md`。
+- 檢查腳本修正：`scripts/check_layout_widths.py` 備審資料頁先加入目標校系再量測；頁面打不開（4xx、5xx）改成失敗，不再假通過。
+- 白話建議：`app/content/portfolio_tips.py`（中科大人工整理，附頁碼）；`app/content/portfolio_tips_115_skill.json`（聯招會 115 技優甄審總簡章，83 個校系，由 `scripts/build_portfolio_tips.py` 產生）；`app/templates/partials/portfolio_tips.html`，接在 `student_gap.html` 與 `target_explorer.html`。以「學校＋科系＋招生類別」對應，招生類別不同不套用。
+- 驗證：`tests/test_portfolio_tips.py` 通過；測試站 5111 實際看過中科大資管系備審頁，區塊正常顯示（已停止）。系統 98 個志願中 84 個有建議，12 個（進修部單獨招生、雲科大、北商日間部）查無官方簡章，留空。
+- 未完成：畫面檢查 37/60，未到 60/60；建議內容未經人工校對用字；116 學年度簡章公告後要重跑腳本。
+- 下一步：派第五輪給 Copilot 處理剩餘 23 項（目標校系 12px、寫自傳深色對比與標題被切、實習履歷 1px 輸入框、導師工作台 20px 列）；寫自傳改用新設計稿（Artifact `DAiwhtqtzFS5E6VzXxNnVY`）。
+
 ## 2026-11-20 深夜｜Claude（Copilot 協作）｜客製目錄、字數預算、資料更新提示（統一版 release/demo-1203）
 
 - 目標：依老師的 10 章版型，針對每所目標校系客製備審目錄與內容，控制篇幅（不寫成百頁、萬字）。

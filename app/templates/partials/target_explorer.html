@@ -214,6 +214,7 @@
                 <ul>{% for h in program.highlights %}<li>{{ h.text }}{% if h.page %}<small class="muted">（{{ h.page }}）</small>{% endif %}</li>{% endfor %}</ul>
               </div>
               {% endif %}
+              {% include "partials/portfolio_tips.html" %}
               {% else %}<p class="small muted">{% if track == "transfer" %}考試科目與資料需求請看招生簡章。{% else %}此校系的採計項目尚未列出，請看招生簡章。{% endif %}</p>{% endif %}
             </div>
             <div class="target-program__actions">

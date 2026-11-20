@@ -129,6 +129,11 @@ def main():
                     if user.isdigit():
                         page.goto(base + "/student/autobiography")
                         program = page.evaluate("(document.querySelector('input[name=program_id]')||{}).value || new URLSearchParams(location.search).get('program_id')")
+                        if program:
+                            # 備審資料頁只對已加入的目標校系開放；測試站資料若沒有目標，先加入，否則會量到「找不到這一頁」
+                            page.evaluate("""async (pid) => { const t = document.querySelector('input[name=csrf_token]').value;
+                                await fetch('/student/targets', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+                                body: new URLSearchParams({csrf_token: t, program_id: pid})}); }""", program)
                     for page_user, path, name, typing in PAGES:
                         if page_user != user:
                             continue
@@ -142,6 +147,8 @@ def main():
                             page.set_viewport_size({"width": w, "height": h})
                             data["typing"] = page.evaluate(TYPING_JS, typing)
                         failures = []
+                        if response is None or response.status >= 400:
+                            failures.append(f"A0 頁面打不開（{response.status if response else '無回應'}）")
                         if data["scrollWidth"] > data["innerWidth"]:
                             failures.append(f"A1 左右捲動 {data['scrollWidth']}>{data['innerWidth']}")
                         if data["fixed"]:

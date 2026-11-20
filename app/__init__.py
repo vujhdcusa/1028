@@ -41,6 +41,8 @@ def create_app(config_overrides=None):
     app.add_template_filter(describe_step, "ocr_step")
     from app.services.agent_engine import taipei_time
     app.add_template_filter(taipei_time, "taipei_time")
+    from app.content.portfolio_tips import tips_for as portfolio_tips_for
+    app.add_template_global(portfolio_tips_for, "portfolio_tips_for")
 
     from app.routes.main import main_bp
     from app.routes.admin import admin_bp

@@ -5034,3 +5034,325 @@ body[data-page="student-autobiography-batch"] .page {
   text-overflow: clip;
   overflow-wrap: anywhere;
 }
+
+/* ===== 2026-11-20 過關修正第二輪 ===== */
+
+/* 校系排行：整列可點範圍至少 44px，不只靠文字高度 */
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] .target-ranking__row,
+  [data-ui="student-v2"] .target-program__summary {
+    min-height: 44px;
+  }
+  [data-ui="student-v2"] summary.target-program__summary {
+    align-content: center;
+  }
+
+  /* 寫自傳與學生首頁的按鈕（含字級控制） */
+  body:is([data-page="student-dashboard"], [data-page="student-autobiography"]) button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  body:is([data-page="student-dashboard"], [data-page="student-autobiography"]) .font-switch button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  body[data-page="student-autobiography"] .draft-paragraph-toolbar button {
+    min-height: 44px;
+  }
+}
+
+/* 長標題可換行；打字時段落工具列仍留在 textarea 前、文件流中且可見 */
+[data-page="student-autobiography"] .canva-paragraph-header__meta,
+[data-page="student-autobiography"] .canva-paragraph-header__title {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-page="student-autobiography"] .canva-paragraph-header__title {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+body.is-typing[data-page="student-autobiography"] .draft-paragraph-toolbar {
+  position: static;
+  display: flex !important;
+  visibility: visible;
+}
+
+/* 深色外觀：編輯紙、標籤、字數與段落工具列同用主題前景／底色 */
+html[data-theme="dark"] [data-page="student-autobiography"] .draft__paragraph {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-theme="dark"] [data-page="student-autobiography"] .draft__paragraph :is(
+  h2, h3, p, label, li, b, small, span, blockquote, summary, .canva-char-counter,
+  .canva-paragraph-header__step, .review-label, .draft-paragraph-toolbar
+) {
+  color: var(--ink) !important;
+}
+html[data-theme="dark"] [data-page="student-autobiography"] .draft__paragraph :is(
+  .paragraph-review__evidence, .paragraph-review > section, blockquote
+) {
+  background: var(--surface);
+  border-color: var(--line);
+}
+html[data-theme="dark"] [data-page="student-autobiography"] .draft__paragraph textarea {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--line);
+}
+html[data-theme="dark"] [data-page="student-autobiography"] .draft__paragraph :is(
+  .button--line, .button--quiet
+) {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink) !important;
+}
+html[data-theme="dark"] [data-page="student-autobiography"] :is(
+  .canva-toolbar, .canva-toolbar__nav, .canva-nav-indicator, .draft-paragraph-toolbar
+) {
+  color: var(--ink);
+}
+html[data-theme="dark"] [data-page="student-autobiography"] :is(
+  .canva-nav-indicator, .canva-toolbar__version, .canva-toolbar__char
+) {
+  color: var(--ink) !important;
+}
+html[data-theme="dark"] [data-page="student-autobiography"] .canva-nav-btn {
+  color: var(--ink);
+}
+
+/* 批次生成：限制視窗與頁面容器的橫向溢出，包含定位中的桌寵泡泡 */
+html:has(body[data-page="student-autobiography-batch"]) {
+  overflow-x: clip;
+}
+body[data-page="student-autobiography-batch"] {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+body[data-page="student-autobiography-batch"] main,
+body[data-page="student-autobiography-batch"] .page,
+body[data-page="student-autobiography-batch"] .batch-container,
+body[data-page="student-autobiography-batch"] .batch-stage-section,
+body[data-page="student-autobiography-batch"] .batch-papers-deck {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* 平板與手機：頂端工具列、學生首頁卡片按鈕、路線來源連結至少 44px 可點 */
+@media (max-width: 1099.98px) {
+  .masthead__tools > a,
+  .masthead__tools > .account-menu > .account-menu__button,
+  .masthead__tools .student-search-link,
+  .masthead__tools .snav-bell {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .maker-row a.button,
+  .desk-actions .button,
+  .desk-action-locked .button,
+  .guide-card__actions .button--small {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .route-map__source a,
+  .year-guide__source {
+    display: inline-block;
+    min-height: 44px;
+    line-height: 44px;
+  }
+}
+
+/* 平板與手機：學生端所有按鈕、連結式按鈕、下拉選單與摘要列至少 44px 高 */
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] button,
+  [data-ui="student-v2"] .button,
+  [data-ui="student-v2"] select,
+  [data-ui="student-v2"] summary,
+  [data-ui="student-v2"] nav a {
+    min-height: 44px;
+  }
+  [data-ui="student-v2"] .font-switch button,
+  [data-ui="student-v2"] .button--small {
+    min-width: 44px;
+  }
+}
+
+/* ===== 2026-11-20 過關修正第三輪 ===== */
+/* 第三輪覆寫：原規則在第 133 行；可點元件若沿用固定高度，取消固定值並以 44px 作最低高度 */
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] :is(
+    .button, button, select, summary,
+    .masthead__tools > a, .masthead__tools .account-menu__button,
+    .target-ranking__row, .target-program__summary,
+    .font-switch button, .class-filter select,
+    .teacher-roster-filters input, .teacher-roster-filters select,
+    .desk-actions .button, .desk-action-locked .button,
+    .maker-row a.button, .guide-card__actions .button,
+    .rz-mobile-save, .rz-bio-assist__button
+  ) {
+    min-height: 44px;
+  }
+  [data-ui="student-v2"] :is(.button--small, .font-switch button) {
+    height: auto;
+  }
+  [data-ui="student-v2"] :is(.map-school > summary, .map-program > summary,
+    .target-ranking__row, .target-program__summary) {
+    min-height: 44px;
+    height: auto;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  [data-ui="student-v2"] .font-switch button {
+    width: 44px;
+    min-width: 44px;
+  }
+  [data-page="student-autobiography"] .draft__paragraph,
+  [data-page="student-autobiography"] .canva-paragraph-header__title {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+}
+
+/* 第三輪覆寫：深色外觀下由主題變數處理段落外文字；.draft__paragraph 仍保留白底黑字紙張例外 */
+html[data-theme="dark"] [data-page="student-autobiography"] :is(
+  .draft-paragraph-toolbar, .canva-char-counter, .canva-paragraph-header__step,
+  .canva-paragraph-header__meta, .canva-paragraph-header__title,
+  .review-label, .draft__paragraph
+) {
+  color: var(--ink);
+}
+html[data-theme="dark"] [data-page="student-autobiography"] .draft__paragraph {
+  background: #fff;
+  color: #000;
+  border-color: var(--line);
+}
+html[data-theme="dark"] [data-page="student-autobiography"] .draft__paragraph :is(
+  h2, h3, p, label, li, b, small, span, blockquote, summary,
+  .canva-char-counter, .review-label
+) {
+  color: #000;
+}
+
+/* 第三輪覆寫：原規則在第 562 行；實際 44px 說明按鈕，不再只靠偽元素放大點擊區 */
+[data-ui="student-v2"] .info-tip__btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* 第四輪：排行與畢業門檻摘要列取消固定高度，讓整列成為可點範圍 */
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] .target-ranking__row,
+  [data-ui="student-v2"] :is(.map-school > summary, .map-program > summary, .target-program__summary) {
+    display: grid;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto !important;
+    min-height: 44px !important;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  [data-ui="student-v2"] .gd-block > summary {
+    box-sizing: border-box;
+    height: auto !important;
+    min-height: 44px !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* 「我的資料」欄位高度以邊框盒計算，排除隱藏與選取類控制項 */
+  [data-ui="student-v2"] body form :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]),
+    select, textarea
+  ) {
+    box-sizing: border-box;
+    height: auto !important;
+    min-height: 44px !important;
+  }
+
+  /* 字級按鈕取消小尺寸覆寫，確保觸控區為 44×44px */
+  [data-ui="student-v2"] body[data-page="student-autobiography"] .font-switch button {
+    display: inline-flex;
+    box-sizing: border-box;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: auto !important;
+    min-height: 44px !important;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 導師工作清單列及列內標籤允許換行，維持至少 44px 點擊高度 */
+  .work-list > li {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 44px;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .work-list > li :is(strong, span, a, .queue-badge, button) {
+    height: auto;
+    min-height: 44px;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 第四輪：自傳預覽與段落標題不以省略號或裁切隱藏長文字 */
+[data-ui="student-v2"] [data-page="student-autobiography"] :is(
+  .canva-paragraph-header__title, .canva-preview-item__title, .canva-preview-item__text,
+  .draft__paragraph p, .draft__paragraph li, .draft__paragraph blockquote
+) {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+/* 第四輪：深色工具列文字配卡片底色；不套用於白底黑字的自傳紙面 */
+html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography"] :is(
+  .canva-paragraph-header, .canva-paragraph-nav
+) {
+  background: var(--card);
+  color: var(--ink);
+}
+html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography"] .canva-paragraph-header :is(
+  .canva-paragraph-header__step, .canva-paragraph-header__title, .canva-char-counter
+) {
+  background: var(--card);
+  color: var(--ink) !important;
+}
+html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography"] .canva-paragraph-nav :is(
+  .canva-char-counter, .canva-nav-indicator, .canva-nav-btn
+) {
+  background: var(--card);
+  color: var(--ink) !important;
+}
+
+/* 第四輪：平板上的自傳輔助按鈕使用高對比卡片底色 */
+[data-ui="student-v2"] [data-page="student-internship-resume"] .rz-bio-assist__button {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink) !important;
+}
