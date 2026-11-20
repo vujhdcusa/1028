@@ -85,6 +85,7 @@ ACTION_LABELS = {
     "package_review.needs_revision": "導師請學生修改",
     "package_review.withdraw": "導師撤回確認",
     "autobiography.generate": "產生自傳",
+    "autobiography.batch_start": "批次產生自傳",
     "autobiography.save": "儲存自傳",
     "autobiography.teacher_edit": "導師修改自傳",
     "autobiography.comment": "導師新增自傳段落註解",

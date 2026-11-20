@@ -55,6 +55,7 @@ from app.services.package_service import build_package_docx, latest_review
 from app.services.file_preview import inline_file
 from app.services.record_status import learning_profile_state, portfolio_state
 from app.services import autobiography_comment_service
+from app.services import autobiography_batch as autobiography_batch_service
 from app.services import ai_quota_service, audit_service, autobiography_backup, autobiography_review, autobiography_service, ocr_queue, package_exclusion, review_snapshot_service, storage_service, student_rules
 from app.services.gemini_client import AIUnavailable, ai_ready
 from app.services.course_review_presentation import (
@@ -2144,6 +2145,66 @@ def autobiography_generate():
     return redirect(url_for("student.autobiography", program_id=program.id,
                             used_own_key=1 if used_own_key else None,
                             google="auto_created" if auto_created else None))
+
+
+@student_bp.get("/student/autobiography/batch")
+@role_required("student")
+def autobiography_batch():
+    """批次產生自傳頁（小助手桌寵動畫）：一次替所有目標校系各產生一份草稿。"""
+    user = get_current_user()
+    programs = autobiography_batch_service.target_programs(user)
+    if not programs:
+        return redirect(url_for("student.target_list"))
+    reason = student_rules.autobiography_block_reason(user)
+    if reason:
+        return _blocked(user, reason)
+    return render_template(
+        "student_autobiography_batch.html", user=user,
+        targets=[{"program_id": p.id, "school_name": p.school_name, "department_name": p.department_name}
+                 for p in programs],
+        start_url=url_for("student.autobiography_batch_start"),
+        status_url=url_for("student.autobiography_batch_status", job_id="__JOB__"),
+        retry_url=url_for("student.autobiography_batch_retry"),
+        done_url=url_for("student.autobiography", program_id=programs[0].id),
+    )
+
+
+@student_bp.post("/student/autobiography/batch/start")
+@role_required("student")
+def autobiography_batch_start():
+    user = get_current_user()
+    programs = autobiography_batch_service.target_programs(user)
+    if not programs:
+        return jsonify(error="還沒有目標校系。"), 400
+    reason = student_rules.autobiography_block_reason(user)
+    if reason:
+        return jsonify(error=reason), 403
+    job_id = autobiography_batch_service.start(current_app._get_current_object(), user, programs,
+                                               inline=bool(current_app.config.get("TESTING")))
+    audit_service.record(user, "autobiography.batch_start", "student", user.id,
+                         detail={"count": len(programs)}, commit=True)
+    return jsonify(job_id=job_id)
+
+
+@student_bp.get("/student/autobiography/batch/<job_id>/status")
+@role_required("student")
+def autobiography_batch_status(job_id):
+    result = autobiography_batch_service.status(job_id, get_current_user())
+    if result is None:
+        abort(404)
+    return jsonify(result)
+
+
+@student_bp.post("/student/autobiography/batch/retry")
+@role_required("student")
+def autobiography_batch_retry():
+    user = get_current_user()
+    ok = autobiography_batch_service.retry(
+        current_app._get_current_object(), request.form.get("job_id", ""), user,
+        request.form.get("program_id", type=int) or 0, inline=bool(current_app.config.get("TESTING")))
+    if not ok:
+        return jsonify(error="這個工作不能重試。"), 400
+    return jsonify(ok=True)
 
 
 @student_bp.post("/student/autobiography/manual")

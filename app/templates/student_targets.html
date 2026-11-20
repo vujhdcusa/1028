@@ -32,6 +32,14 @@
     </div>
     {% if selected_programs %}
     <p class="small muted">已選校系依準備度排列；點校系可看採計項目與待補資料。百分比是資料準備度，並非錄取機率。</p>
+    {% if selected_programs|length >= 2 %}
+    <div class="my-targets__batch-action mt-1 mb-1">
+      <a class="button button--small button--accent" href="{{ url_for('student.autobiography_batch') }}" style="min-height: 44px; display: inline-flex; align-items: center; gap: 0.35rem;">
+        <span aria-hidden="true">🪄</span>
+        <span>一次替所有校系生成自傳</span>
+      </a>
+    </div>
+    {% endif %}
     <ol class="target-ranking__list">
       {% for program in selected_programs %}
       {% set gap = gaps[program.id] %}
