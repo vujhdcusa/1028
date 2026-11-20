@@ -45,3 +45,11 @@ def test_next_step_button_points_forward(app):
     client.post("/student/autobiography/generate", data={"program_id": pid, **ANSWERS})
     page = client.get(f"/student/autobiography?program_id={pid}").get_data(as_text=True)
     assert "data-workbench-next" in page and "下一步：③ 預覽 A4" in page
+
+
+def test_resume_entry_lives_under_my_data_not_target_flow(app):
+    client = login(app)
+    choose_target(app, client)
+    assert "data-resume-entry" in client.get("/student/learning-profile").get_data(as_text=True)
+    gap = client.get(f"/student/targets/{program(app)}").get_data(as_text=True)
+    assert "/student/internship-resume" not in gap
