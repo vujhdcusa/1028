@@ -241,11 +241,24 @@
           <label class="rz-pagebar"><input type="checkbox" name="inc_absence" value="1" data-include="absence"{% if d.include.absence %} checked{% endif %}> 這一頁放進履歷（缺曠記錄）；不放就取消勾選，下載時整頁拿掉</label>
         <section class="rz-page rz-absence" data-focus-page="absence" aria-labelledby="resume-abs">
           <h2 id="resume-abs" class="rz-head rz-head--title">缺曠記錄</h2>
+          <div class="rz-absence__tools rz-editonly" data-absence-tools>
+            <label class="button button--line rz-absence__button" for="absence-read-file">從截圖自動填入</label>
+            <input id="absence-read-file" class="rz-visually-hidden-file" type="file" accept="image/*,application/pdf" data-absence-file>
+            <button type="button" class="button button--line rz-absence__button" data-absence-saved>用我已登錄的缺曠合計填入</button>
+          </div>
+          <p class="rz-absence__status rz-editonly" role="status" aria-live="polite" data-absence-status></p>
           <table class="rz-table rz-abs-table" aria-label="缺曠記錄時數表">
             <tr><th>項目</th><th>時數</th></tr>
-            {% for label in drafts.ABSENCE_ROWS %}<tr><td>{{ label }}</td><td></td></tr>{% endfor %}
+            {% for label in drafts.ABSENCE_ROWS %}
+            <tr>
+              <td>{{ label }}{% if loop.last %}<span class="rz-abs-total-wrap"><button type="button" class="rz-abs-total-help" aria-label="總計說明" aria-describedby="rz-abs-total-tip">?</button><span id="rz-abs-total-tip" class="rz-abs-total-tip" role="tooltip">總計是學校查詢畫面的『至今缺課總時數』，不是上面各項相加</span></span>{% endif %}</td>
+              <td><input class="rz-abs-hour" type="text" name="abs_{{ loop.index0 }}" value="{{ d.absence.rows[loop.index0] }}" inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="{{ label }}時數" data-absence-hour></td>
+            </tr>
+            {% endfor %}
           </table>
+          <p class="rz-absence__success rz-editonly" role="status" aria-live="polite" data-absence-success></p>
           <p class="rz-abs__caption">登錄學生資訊服務系統→缺曠記錄查詢截圖 (如下)<br>（查詢區間：<input class="rz-input" name="abs_range" value="{{ d.absence.range }}" placeholder="例如 1132至1141" maxlength="40" aria-label="查詢區間">學期）</p>
+          <p class="rz-absence__note rz-editonly">這行是學校格式的固定文字；查詢區間會在貼截圖後自動帶入，請核對</p>
           <div class="rz-shot">{{ slot("abs_image", "貼上缺曠記錄查詢截圖或上傳 PDF", d.absence.image) }}</div>
         </section>
         </div>

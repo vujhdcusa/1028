@@ -2097,6 +2097,32 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     ), (409 if stale else status if error else 200)
 
 
+@student_bp.post("/student/internship-resume/absence/read")
+@role_required("student")
+def internship_resume_absence_read():
+    """實習履歷缺曠頁：讀查詢截圖（圖片或 PDF）預填各項時數。缺曠資料只在本機處理，不送外部 AI。"""
+    from app.services import absence_reader
+    upload = request.files.get("file")
+    if upload is None or not upload.filename:
+        return jsonify(error="請選擇缺曠記錄查詢的截圖或 PDF。"), 400
+    try:
+        result = absence_reader.read_file(upload.filename, upload.read(absence_reader.MAX_IMAGE_BYTES + 1))
+    except absence_reader.AbsenceReadError as exc:
+        return jsonify(error=str(exc)), 422
+    return jsonify(result)
+
+
+@student_bp.get("/student/internship-resume/absence/saved")
+@role_required("student")
+def internship_resume_absence_saved():
+    """用學生已確認的學期缺曠合計預填履歷表格；還沒有紀錄回傳 404。"""
+    from app.services import absence_reader
+    result = absence_reader.from_saved_records(get_current_user())
+    if result is None:
+        return jsonify(error="你還沒有已確認的缺曠合計，請先貼上截圖或到缺曠記錄頁登錄。"), 404
+    return jsonify(result)
+
+
 @student_bp.get("/student/autobiography")
 @role_required("student")
 def autobiography():

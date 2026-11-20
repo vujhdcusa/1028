@@ -538,4 +538,127 @@
       });
     });
   });
+
+  // ---------- 缺曠記錄：自動填入與格式化 ---------- 
+  var absencePage = form.querySelector("[data-focus-page='absence']");
+  if (absencePage) {
+    var absenceStatus = absencePage.querySelector("[data-absence-status]");
+    var absenceSuccess = absencePage.querySelector("[data-absence-success]");
+    var absenceRange = absencePage.querySelector("[name='abs_range']");
+    var absenceHours = absencePage.querySelectorAll("[data-absence-hour]");
+
+    function formatHours(value) {
+      var digits = String(value == null ? "" : value).replace(/[^\d]/g, "");
+      return digits ? digits + "節" : "";
+    }
+    absenceHours.forEach(function (input) {
+      input.addEventListener("input", function () {
+        input.value = input.value.replace(/[^\d]/g, "");
+      });
+      input.addEventListener("blur", function () {
+        input.value = formatHours(input.value);
+      });
+    });
+
+    function setAbsenceStatus(text) {
+      if (absenceStatus) absenceStatus.textContent = text || "";
+      if (absenceSuccess) absenceSuccess.textContent = "";
+    }
+    function applyAbsence(body) {
+      if (!body || !Array.isArray(body.rows) || body.rows.length !== 8) {
+        setAbsenceStatus("回應格式不完整，請再試一次。");
+        return false;
+      }
+      for (var i = 0; i < 8; i++) {
+        var input = form.querySelector("[name='abs_" + i + "']");
+        if (input) input.value = formatHours(body.rows[i]);
+      }
+      if (body.range) {
+        var currentRange = absenceRange ? absenceRange.value.trim() : "";
+        if (!currentRange) {
+          absenceRange.value = body.range;
+        } else if (currentRange !== body.range && !window.confirm("查詢區間已有值，要覆蓋成「" + body.range + "」嗎？")) {
+          // 保留原本的查詢區間
+        } else if (currentRange !== body.range) {
+          absenceRange.value = body.range;
+        }
+      }
+      if (absenceStatus) absenceStatus.textContent = "";
+      if (absenceSuccess) absenceSuccess.textContent = "已自動填入，請對照截圖確認，讀錯的格子直接修改";
+      return true;
+    }
+    function readResponse(response) {
+      return response.json().catch(function () { return {}; }).then(function (body) {
+        return { ok: response.ok, status: response.status, body: body };
+      });
+    }
+
+    var fileInput = absencePage.querySelector("[data-absence-file]");
+    if (fileInput) {
+      fileInput.addEventListener("change", async function () {
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        var data = new FormData();
+        data.append("file", file);
+        data.append("csrf_token", token());
+        setAbsenceStatus("正在讀取缺曠資料…");
+        try {
+          var response = await fetch("/student/internship-resume/absence/read", {
+            method: "POST", body: data, credentials: "same-origin"
+          });
+          var result = await readResponse(response);
+          if (!result.ok) {
+            setAbsenceStatus(result.body.error || "讀取失敗，請再試一次。");
+          } else {
+            applyAbsence(result.body);
+
+            //沿用既有 abs_image 圖片／PDF slot 上傳機制，檔案不另傳到其他網址。
+            var slotFile = absencePage.querySelector("[data-slot-file]");
+            if (slotFile && typeof DataTransfer !== "undefined") {
+              try {
+                var transfer = new DataTransfer();
+                transfer.items.add(file);
+                slotFile.files = transfer.files;
+                slotFile.dispatchEvent(new Event("change", { bubbles: true }));
+              } catch (error) {
+                setAbsenceStatus("資料已讀取，但圖片／PDF 未能放進截圖欄位，請使用下方「選圖片或 PDF」。");
+              }
+            }
+          }
+        } catch (error) {
+          setAbsenceStatus("網路不穩或讀取失敗，原本的值不變。");
+        } finally {
+          fileInput.value = "";
+        }
+      });
+    }
+
+    var savedButton = absencePage.querySelector("[data-absence-saved]");
+    if (savedButton) {
+      savedButton.addEventListener("click", async function () {
+        setAbsenceStatus("正在讀取已登錄合計…");
+        try {
+          var response = await fetch("/student/internship-resume/absence/saved", {
+            method: "GET", credentials: "same-origin"
+          });
+          var result = await readResponse(response);
+          if (!result.ok) {
+            setAbsenceStatus(result.body.error || (result.status === 404 ? "找不到已登錄的缺曠資料。" : "讀取失敗，請再試一次。"));
+            return;
+          }
+          applyAbsence(result.body);
+        } catch (error) {
+          setAbsenceStatus("網路不穩或讀取失敗，原本的值不變。");
+        }
+      });
+    }
+
+    var totalHelp = absencePage.querySelector(".rz-abs-total-help");
+    if (totalHelp) {
+      totalHelp.addEventListener("click", function () {
+        var tip = absencePage.querySelector(".rz-abs-total-tip");
+        if (tip) tip.classList.toggle("is-visible");
+      });
+    }
+  }
 })();
