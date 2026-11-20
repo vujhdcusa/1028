@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 
 SIZES = {"phone": (375, 812), "tablet": (768, 1024), "desktop": (1280, 800)}
 THEMES = ("light", "dark")
-ALLOWED_FIXED = ("sv2-tabbar", "assistant__toggle", "bg-squares", "skip-link", "masthead", "egg-")
+ALLOWED_FIXED = ("sv2-tabbar", "assistant__toggle", "bg-squares", "skip-link", "masthead", "egg-", "batch-assistant-bubble")
 # 頁首 .masthead 允許黏在頂端（填寫頁會在打字與閱讀時收起，由 B1 檢查）；彩蛋提示會自動消失。
 # (角色帳號, 頁面路徑, 名稱, 打字測試的輸入框選擇器)
 PAGES = [
