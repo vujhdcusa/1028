@@ -2195,3 +2195,837 @@ body[data-theme="campus"]:not([data-page^="student"]) .tour-invite {
 }
 body[data-theme="campus"]:not([data-page^="student"]) .assistant__toggle { width: 40px; height: 40px; opacity: .85; }
 body[data-theme="campus"]:not([data-page^="student"]) main { padding-bottom: 4rem; }
+/* ==========================================================================
+   Canva-Style Autobiography Editor (小助手寫自傳 Canva 動線)
+   ========================================================================== */
+
+/* 1. 覆蓋 shell.css 寫死的 #ffffff 與 #000000，確保深色與淺色外觀皆使用專案既有 CSS 變數 */
+[data-page="student-autobiography"] .draft__paragraph {
+  background: var(--sheet) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  border-left: 4px solid var(--accent) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow-sheet) !important;
+}
+
+[data-page="student-autobiography"] .draft__paragraph :is(h2, h3, p, label, li, b, small, span, blockquote, summary) {
+  color: inherit;
+}
+
+[data-page="student-autobiography"] .draft__paragraph .review-label {
+  color: var(--ink-soft) !important;
+}
+
+[data-page="student-autobiography"] .draft__paragraph .muted,
+[data-page="student-autobiography"] .draft__paragraph .small.muted {
+  color: var(--muted) !important;
+}
+
+[data-page="student-autobiography"] .draft__paragraph a {
+  color: var(--accent) !important;
+}
+
+[data-page="student-autobiography"] .draft__paragraph textarea {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border: 1.5px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+}
+
+[data-page="student-autobiography"] .draft__paragraph textarea:focus {
+  border-color: var(--accent) !important;
+  outline: none !important;
+}
+
+[data-page="student-autobiography"] .draft__paragraph :is(.paragraph-review__evidence, .paragraph-review, blockquote) {
+  background: var(--paper) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+[data-page="student-autobiography"] .draft__paragraph .button--line,
+[data-page="student-autobiography"] .draft__paragraph .button--quiet {
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+  background: transparent !important;
+}
+
+[data-page="student-autobiography"] .draft__paragraph .bio-images__item img,
+[data-page="student-autobiography"] .draft__paragraph .bio-images__thumb {
+  border-color: var(--line) !important;
+}
+
+/* 2. 預設隱藏 Canva 專屬元件（JS 未載入或無腳本時維持原樣漸進增強） */
+[data-page="student-autobiography"] .canva-toolbar,
+[data-page="student-autobiography"] .canva-mobile-chips,
+[data-page="student-autobiography"] .canva-outline,
+[data-page="student-autobiography"] .canva-preview-column,
+[data-page="student-autobiography"] .canva-paragraph-nav,
+[data-page="student-autobiography"] .canva-paragraph-header {
+  display: none;
+}
+
+/* 3. 當 JS 載入並啟用 Canva 模式 (.has-canva-editor) */
+[data-page="student-autobiography"] .canva-container.has-canva-editor .canva-list-head-legacy,
+[data-page="student-autobiography"] .canva-container.has-canva-editor .canva-legacy-bottom-submit {
+  display: none !important;
+}
+
+[data-page="student-autobiography"] .canva-container.has-canva-editor .canva-paragraph-header,
+[data-page="student-autobiography"] .canva-container.has-canva-editor .canva-paragraph-nav {
+  display: flex;
+}
+
+/* 頂端固定工具列：儲存按鈕置頂、顯示段落切換與字數 */
+[data-page="student-autobiography"] .canva-container.has-canva-editor .canva-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: .6rem var(--space-4);
+  margin-bottom: var(--space-4);
+  box-shadow: var(--shadow-sheet);
+}
+
+[data-page="student-autobiography"] .canva-toolbar__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+[data-page="student-autobiography"] .canva-toolbar__version {
+  font-weight: 700;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  padding: .25rem .6rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+[data-page="student-autobiography"] .canva-toolbar__char {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+[data-page="student-autobiography"] .canva-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+[data-page="student-autobiography"] .canva-toolbar__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+[data-page="student-autobiography"] .canva-nav-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 .75rem;
+}
+
+[data-page="student-autobiography"] .canva-nav-indicator {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+[data-page="student-autobiography"] .canva-save-btn {
+  min-height: 44px;
+  font-weight: 700;
+  padding: 0 1.25rem;
+  background: var(--accent);
+  color: var(--on, var(--sheet));
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+[data-page="student-autobiography"] .canva-save-btn:hover {
+  filter: brightness(1.08);
+}
+
+[data-page="student-autobiography"] .canva-toolbar__more {
+  position: relative;
+  display: inline-block;
+}
+
+[data-page="student-autobiography"] .canva-toolbar__more summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+[data-page="student-autobiography"] .canva-toolbar__more summary::-webkit-details-marker {
+  display: none;
+}
+
+[data-page="student-autobiography"] .canva-toolbar__more-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 11rem;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  z-index: 40;
+  padding: .4rem;
+  display: grid;
+  gap: .25rem;
+}
+
+[data-page="student-autobiography"] .canva-toolbar__menu-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .4rem .75rem;
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: var(--fs-sm);
+}
+
+[data-page="student-autobiography"] .canva-toolbar__menu-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 手機版模式切換（編輯／預覽） */
+[data-page="student-autobiography"] .canva-toolbar__mobile-toggle {
+  display: none;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: 2px;
+}
+
+[data-page="student-autobiography"] .canva-toggle-btn {
+  min-height: 44px;
+  min-width: 4rem;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 .85rem;
+}
+
+[data-page="student-autobiography"] .canva-toggle-btn:hover {
+  color: var(--ink);
+}
+
+[data-page="student-autobiography"] .canva-toggle-btn.is-active {
+  background: var(--sheet);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: var(--shadow-sheet);
+}
+
+/* 4. 桌機版三欄版面（寬度 ≥ 900px） */
+@media (min-width: 900px) {
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-workspace {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 400px;
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-outline {
+    display: block;
+    position: sticky;
+    top: calc(56px + var(--space-4));
+    max-height: calc(100vh - 84px);
+    overflow-y: auto;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+  }
+
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-preview-column {
+    display: block;
+    position: sticky;
+    top: calc(56px + var(--space-4));
+    max-height: calc(100vh - 84px);
+    overflow-y: auto;
+  }
+}
+
+/* 目錄（左欄） */
+[data-page="student-autobiography"] .canva-outline__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: .6rem;
+}
+
+[data-page="student-autobiography"] .canva-outline__title {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--ink);
+}
+
+[data-page="student-autobiography"] .canva-outline__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .35rem;
+}
+
+[data-page="student-autobiography"] .canva-outline__item {
+  margin: 0;
+}
+
+[data-page="student-autobiography"] .canva-toc-btn {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .5rem .75rem;
+  border: 1px solid transparent;
+  border-left: 4px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: start;
+  cursor: pointer;
+  transition: background .12s, border-color .12s;
+}
+
+[data-page="student-autobiography"] .canva-toc-btn:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+[data-page="student-autobiography"] .canva-toc-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-left-color: var(--accent);
+  font-weight: 700;
+}
+
+[data-page="student-autobiography"] .canva-toc-btn__main {
+  display: flex;
+  align-items: baseline;
+  gap: .35rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-page="student-autobiography"] .canva-toc-btn__idx {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+[data-page="student-autobiography"] .canva-toc-btn__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-page="student-autobiography"] .canva-toc-btn__count {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+[data-page="student-autobiography"] .canva-toc-btn.is-active .canva-toc-btn__count {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* 編輯區（中欄）在 Canva 模式下一次只顯示目前段落 */
+[data-page="student-autobiography"] .canva-container.has-canva-editor .draft__paragraph {
+  display: none;
+}
+
+[data-page="student-autobiography"] .canva-container.has-canva-editor .draft__paragraph.is-active {
+  display: block;
+}
+
+[data-page="student-autobiography"] .canva-paragraph-header {
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: .35rem;
+  min-width: 0;
+}
+
+[data-page="student-autobiography"] .canva-paragraph-header__meta {
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+[data-page="student-autobiography"] .canva-paragraph-header__step {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+/* 段落標題固定一行顯示，過長 ellipsis，手機字級不超過 1.1rem */
+[data-page="student-autobiography"] .canva-paragraph-header__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+[data-page="student-autobiography"] .canva-char-counter {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+[data-page="student-autobiography"] .canva-paragraph-nav {
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--line);
+}
+
+[data-page="student-autobiography"] .canva-pnav-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 5. 即時預覽（像一張正式公文紙張，標題與內文層級分明） */
+[data-page="student-autobiography"] .canva-preview-sheet {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sheet);
+  padding: 1.75rem 1.6rem 2.25rem;
+  min-height: 20rem;
+  color: var(--ink);
+}
+
+[data-page="student-autobiography"] .canva-preview-header {
+  border-bottom: 2px solid var(--line-strong);
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+[data-page="student-autobiography"] .canva-preview-badge {
+  display: inline-block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: .08em;
+  margin-bottom: .35rem;
+}
+
+[data-page="student-autobiography"] .canva-preview-doc-title {
+  margin: 0 0 .35rem;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+  letter-spacing: .02em;
+}
+
+[data-page="student-autobiography"] .canva-preview-doc-meta {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+[data-page="student-autobiography"] .canva-preview-body {
+  display: grid;
+  gap: 1.25rem;
+}
+
+[data-page="student-autobiography"] .canva-preview-item {
+  border: 1px solid transparent;
+  border-left: 4px solid transparent;
+  border-radius: var(--radius);
+  padding: .75rem .85rem;
+  background: transparent;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+[data-page="student-autobiography"] .canva-preview-item:hover {
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+[data-page="student-autobiography"] .canva-preview-item.is-active {
+  background: var(--accent-soft);
+  border-color: var(--line);
+  border-left-color: var(--accent);
+}
+
+[data-page="student-autobiography"] .canva-preview-item__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: .45rem;
+  padding-bottom: .35rem;
+  border-bottom: 1px solid var(--line);
+}
+
+[data-page="student-autobiography"] .canva-preview-item__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: .02em;
+  line-height: 1.4;
+}
+
+[data-page="student-autobiography"] .canva-preview-item__count {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+[data-page="student-autobiography"] .canva-preview-item__text {
+  font-family: var(--font-serif);
+  font-size: var(--fs-base);
+  line-height: 1.85;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: justify;
+}
+
+[data-page="student-autobiography"] .canva-preview-item__text.is-empty {
+  color: var(--muted);
+  font-style: normal;
+}
+
+/* 6. 素材庫區塊（桌機維持展開原樣；手機由媒體查詢設為預設收合） */
+@media (min-width: 900px) {
+  [data-page="student-autobiography"] .canva-materials-details {
+    display: block;
+    border: none;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+  }
+  [data-page="student-autobiography"] .canva-materials-details > .canva-materials-details__summary {
+    display: none;
+  }
+  [data-page="student-autobiography"] .canva-materials-details > .canva-materials-details__body {
+    display: block;
+    padding: 0;
+    margin: 0;
+    border: none;
+  }
+}
+
+/* 7. 手機版樣式（寬度 < 900px） */
+@media (max-width: 899.98px) {
+  /* 底部多留至少 180px 空白，避免固定功能列、小助手與導覽邀請遮擋內容 */
+  [data-page="student-autobiography"] .page,
+  [data-page="student-autobiography"] .canva-container {
+    padding-bottom: max(180px, calc(180px + env(safe-area-inset-bottom))) !important;
+  }
+
+  /* 在本頁的手機版將 .tour-invite 改為 static（不浮動） */
+  [data-page="student-autobiography"] .tour-invite {
+    position: static !important;
+    transform: none !important;
+    margin: 1.5rem auto !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+  }
+
+  /* 手機版段落標題字級不超過 1.1rem */
+  [data-page="student-autobiography"] .canva-paragraph-header__title {
+    font-size: 1.05rem;
+  }
+
+  /* 手機橫向段落標籤列（低調樣式、橫向捲動、高度至少 44px） */
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-mobile-chips {
+    display: block;
+    margin-bottom: var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+
+  [data-page="student-autobiography"] .canva-mobile-chips__track {
+    display: flex;
+    overflow-x: auto;
+    gap: var(--space-2);
+    padding: .25rem 0 .4rem;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+
+  [data-page="student-autobiography"] .canva-chip {
+    flex-shrink: 0;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: 0 .75rem;
+    border: 1px solid var(--line);
+    border-bottom: 3px solid transparent;
+    border-radius: var(--radius);
+    background: var(--sheet);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: var(--fs-sm);
+    cursor: pointer;
+    scroll-snap-align: start;
+    white-space: nowrap;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+
+  [data-page="student-autobiography"] .canva-chip:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* 目前段落：頁面一致低調底色與明顯底線 */
+  [data-page="student-autobiography"] .canva-chip.is-active {
+    background: var(--accent-soft);
+    color: var(--ink);
+    border-color: var(--line);
+    border-bottom: 3px solid var(--accent);
+    font-weight: 700;
+  }
+
+  [data-page="student-autobiography"] .canva-chip__idx {
+    font-weight: 700;
+    color: inherit;
+  }
+
+  [data-page="student-autobiography"] .canva-chip__title {
+    font-weight: inherit;
+    color: inherit;
+  }
+
+  [data-page="student-autobiography"] .canva-chip__count {
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+
+  [data-page="student-autobiography"] .canva-chip.is-active .canva-chip__count {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* 手機預覽模式紙張 padding 適度縮減 */
+  [data-page="student-autobiography"] .canva-preview-sheet {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  /* 手機版工具列切換模式（編輯／預覽） */
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-toolbar__mobile-toggle {
+    display: inline-flex;
+  }
+
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-toolbar__nav {
+    display: none;
+  }
+
+  /* 依檢視模式切換編輯區與預覽區 */
+  [data-page="student-autobiography"] .canva-container.has-canva-editor[data-canva-view="edit"] .canva-editor-column {
+    display: block;
+  }
+
+  [data-page="student-autobiography"] .canva-container.has-canva-editor[data-canva-view="edit"] .canva-preview-column {
+    display: none;
+  }
+
+  [data-page="student-autobiography"] .canva-container.has-canva-editor[data-canva-view="preview"] .canva-editor-column {
+    display: none;
+  }
+
+  [data-page="student-autobiography"] .canva-container.has-canva-editor[data-canva-view="preview"] .canva-preview-column {
+    display: block;
+    width: 100%;
+  }
+
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-outline {
+    display: none;
+  }
+
+  /* 首屏直接寫字：透過 flex 排序將「說明與工具」摺疊區排在工作區之後 */
+  [data-page="student-autobiography"] .canva-container.has-canva-editor {
+    display: flex;
+    flex-direction: column;
+  }
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-toolbar { order: 1; }
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-mobile-chips { order: 2; }
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-workspace { order: 3; }
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-aux-drawer { order: 4; }
+
+  /* 手機版素材庫收合抽屜（高度至少 44px） */
+  [data-page="student-autobiography"] .canva-materials-details {
+    margin-top: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--sheet);
+    padding: .5rem .85rem;
+  }
+  [data-page="student-autobiography"] .canva-materials-details__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    font-weight: 700;
+    font-size: var(--fs-base);
+    color: var(--ink);
+    cursor: pointer;
+    min-height: 44px;
+    list-style: none;
+  }
+  [data-page="student-autobiography"] .canva-materials-details__summary::-webkit-details-marker {
+    display: none;
+  }
+  [data-page="student-autobiography"] .canva-materials-details__summary::after {
+    content: "＋";
+    font-size: var(--fs-md);
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: auto;
+  }
+  [data-page="student-autobiography"] .canva-materials-details[open] .canva-materials-details__summary::after {
+    content: "－";
+  }
+  [data-page="student-autobiography"] .canva-materials-details__title {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  [data-page="student-autobiography"] .canva-materials-details__body {
+    padding-top: var(--space-3);
+    margin-top: var(--space-2);
+    border-top: 1px dashed var(--line);
+  }
+  [data-page="student-autobiography"] .canva-materials-details .bio-pieces {
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  [data-page="student-autobiography"] .canva-materials-details .bio-pieces > h2 {
+    display: none;
+  }
+
+  /* 手機工具列壓成一列 */
+  [data-page="student-autobiography"] .canva-container.has-canva-editor .canva-toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: .4rem;
+    padding: .35rem .5rem;
+  }
+  [data-page="student-autobiography"] .canva-toolbar__left {
+    flex: 0 0 auto;
+    display: flex;
+    gap: .35rem;
+    align-items: baseline;
+  }
+  [data-page="student-autobiography"] .canva-toolbar__version,
+  [data-page="student-autobiography"] .canva-toolbar__char {
+    white-space: nowrap;
+    writing-mode: horizontal-tb;
+    font-size: .78rem;
+  }
+  [data-page="student-autobiography"] .canva-toolbar__char {
+    display: none;
+  }
+  [data-page="student-autobiography"] .canva-toolbar__actions {
+    display: flex;
+    flex: 1 1 auto;
+    gap: .35rem;
+    justify-content: flex-end;
+    align-items: center;
+    min-width: 0;
+  }
+  [data-page="student-autobiography"] .canva-toolbar__more summary,
+  [data-page="student-autobiography"] .canva-save-btn {
+    white-space: nowrap;
+    writing-mode: horizontal-tb;
+    padding-inline: .6rem;
+    min-height: 44px;
+  }
+  [data-page="student-autobiography"] .canva-toolbar__more-menu {
+    right: 0;
+    left: auto;
+  }
+}
+
+/* 8. 說明與工具摺疊區（預設收起） */
+[data-page="student-autobiography"] .canva-aux-drawer {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  padding: .75rem 1rem;
+  margin-top: var(--space-4);
+}
+
+[data-page="student-autobiography"] .canva-aux-drawer__summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 700;
+  font-size: var(--fs-base);
+  cursor: pointer;
+  min-height: 44px;
+}
+
+[data-page="student-autobiography"] .canva-aux-drawer__summary-title {
+  font-weight: 700;
+}
+
+[data-page="student-autobiography"] .canva-aux-drawer__content {
+  padding-top: var(--space-3);
+  margin-top: var(--space-2);
+  border-top: 1px dashed var(--line);
+}
+
+/* 9. 尊重 prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  [data-page="student-autobiography"] .canva-toc-btn,
+  [data-page="student-autobiography"] .canva-chip,
+  [data-page="student-autobiography"] .canva-preview-item {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+

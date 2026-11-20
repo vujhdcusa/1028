@@ -2160,7 +2160,10 @@ def autobiography_manual():
     answers = {q["key"]: request.form.get(q["key"], "").strip()[:1000] for q in questions}
     facts = autobiography_service.build_facts(user, program)
     previous = autobiography_service.latest_draft(user, program)
-    paragraphs = [{"title": q["text"][:30], "text": answers[q["key"]], "sources": []} for q in questions]
+    # 標題用簡章項目名稱（目錄跟著校系）；共通題用短標題，不再把整句題目當標題
+    base_titles = {"motivation": "學習動機", "proud": "學習歷程與具體經驗", "challenge": "困難與成長", "future": "未來規劃"}
+    paragraphs = [{"title": (q["item"][:30] if q.get("item") else base_titles.get(q["key"], q["text"][:30])),
+                   "text": answers[q["key"]], "sources": []} for q in questions]
     content = {"program_id": program.id, "answers": answers,
                "kept_paragraphs": autobiography_service._kept_paragraphs(previous),
                "paragraphs": paragraphs, "facts": facts["items"], "provider": "manual", "edited": True,
