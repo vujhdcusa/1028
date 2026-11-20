@@ -1,6 +1,6 @@
 """導師：查看本班學生資料，確認備審內容或留下修改建議。"""
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
 
 from app.extensions import db
 from app.models import (
@@ -26,13 +26,43 @@ from app.services import autobiography_comment_service as comment_service
 from app.services import transfer_plan as transfer_plan_service
 from app.services.autobiography_service import latest_draft, version_of
 from app.services.file_preview import inline_file
-from app.services.teacher_scope import can_view_student
+from app.services.teacher_scope import advised_classes, can_view_student, students_for_teacher
+from app.services.teacher_export import export_class_overview_xlsx
 from app.routes import graduation as graduation_routes
 from app.services import graduation_case_service, graduation_check_service
 from app.services import check_dates, semester_warning
 from app.models import GraduationCase, GraduationCaseEvent
 
 teacher_bp = Blueprint("teacher", __name__)
+
+
+@teacher_bp.get("/teacher/class-overview.xlsx")
+@role_required("teacher")
+def class_overview_export():
+    """匯出該導師負責班級的班級總覽 Excel 檔案。可選帶 ?class_name= 篩選。"""
+    teacher = get_current_user()
+    classes = advised_classes(teacher)
+    selected_class = request.args.get("class_name", "").strip()
+    if selected_class and selected_class not in classes:
+        abort(400)
+    students = students_for_teacher(teacher)
+    if selected_class:
+        students = [s for s in students if s.student_profile and s.student_profile.class_name == selected_class]
+
+    audit_service.record(
+        teacher,
+        "teacher.class_overview_export",
+        detail={"class_name": selected_class or "all"},
+        commit=True,
+    )
+
+    xlsx_stream = export_class_overview_xlsx(students)
+    return send_file(
+        xlsx_stream,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name="class-overview.xlsx",
+    )
 
 
 @teacher_bp.post("/teacher/students/<int:student_id>/summary")

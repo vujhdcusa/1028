@@ -92,6 +92,7 @@ ACTION_LABELS = {
     "autobiography.comment_resolve": "自傳段落註解標記已處理",
     "autobiography.comment_reopen": "自傳段落註解改回待處理",
     "target.teacher_reminder": "導師提醒學生準備備審",
+    "teacher.class_overview_export": "匯出班級總覽 Excel",
     "form.publish": "上架表單",
     "form.new_version": "表單改版",
     "form.update": "修改表單資料",

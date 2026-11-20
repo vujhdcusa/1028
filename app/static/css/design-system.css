@@ -2005,3 +2005,193 @@ html.info-tip-open { overflow: hidden; }
 /* 手機上的長清單一次先顯示 10 個（components.js「手機上的長清單」） */
 li.is-folded { display: none !important; }
 .list-more { display: block; margin: .75rem auto 0; }
+
+/* =========================================================
+   導師班級總覽表（Teacher Class Overview Roster）
+   - 選擇器支援 [data-page="teacher-dashboard"] 與 [data-page="work-dashboard"] [data-work-role="teacher"]
+   - 效率導向：無動畫、無漸層、無斜體、無圓角膠囊
+   - 可點選目標至少 44px 高
+   - 手機可橫向捲動，學號與姓名欄 position: sticky 固定左側
+   ========================================================= */
+
+[data-page="teacher-dashboard"] .teacher-roster-toolbar,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1rem 0 0.75rem;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-filters,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-filters .input--search,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-filters .input--search {
+  min-height: 44px;
+  height: 44px;
+  padding: 0.5rem 0.75rem;
+  font-size: var(--fs-sm, 0.875rem);
+  border: 1px solid var(--line, #d6cdbb);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--ink, #1c2230);
+  box-sizing: border-box;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-filters .checkbox-label,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-filters .checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: var(--fs-sm, 0.875rem);
+  user-select: none;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-filters .checkbox-label input[type="checkbox"],
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-filters .checkbox-label input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  cursor: pointer;
+}
+
+[data-page="teacher-dashboard"] .button--export-excel,
+[data-page="work-dashboard"] [data-work-role="teacher"] .button--export-excel {
+  min-height: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1rem;
+  font-size: var(--fs-sm, 0.875rem);
+  font-weight: 500;
+  border-radius: 4px;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-wrap,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line, #d6cdbb);
+  background: var(--sheet, #ffffff);
+  margin-top: 0.5rem;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table th,
+[data-page="teacher-dashboard"] .teacher-roster-table td,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table th,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table td {
+  padding: 0.65rem 0.75rem;
+  white-space: nowrap;
+  font-style: normal;
+  border-bottom: 1px solid var(--line, #d6cdbb);
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table th,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table th {
+  background: var(--sheet, #ffffff);
+  font-weight: 600;
+  color: var(--ink, #1c2230);
+  border-bottom: 2px solid var(--ink, #1c2230);
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table .table-sort-btn,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .table-sort-btn {
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table .sort-indicator,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sort-indicator {
+  font-size: 0.75rem;
+  color: var(--muted, #6a6f78);
+}
+
+/* Sticky columns for mobile scrolling */
+[data-page="teacher-dashboard"] .teacher-roster-table .sticky-col,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col {
+  position: sticky;
+  background: var(--sheet, #ffffff);
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table th.sticky-col,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table th.sticky-col {
+  z-index: 5;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table td.sticky-col,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table td.sticky-col {
+  z-index: 2;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table .sticky-col-1,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col-1 {
+  left: 0;
+  min-width: 6.5rem;
+  max-width: 6.5rem;
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table .sticky-col-2,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col-2 {
+  left: 6.5rem;
+  min-width: 6.5rem;
+  max-width: 6.5rem;
+  border-right: 1px solid var(--line, #d6cdbb);
+  box-shadow: 2px 0 4px -1px rgba(0, 0, 0, 0.08);
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table tr.row-link:hover td.sticky-col,
+[data-page="teacher-dashboard"] .teacher-roster-table tr.row-link:focus-within td.sticky-col,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table tr.row-link:hover td.sticky-col,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table tr.row-link:focus-within td.sticky-col {
+  background: var(--paper-deep, #e9e2d3);
+}
+
+[data-page="teacher-dashboard"] .teacher-roster-table .cell-action .button,
+[data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .cell-action .button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.85rem;
+  border-radius: 4px;
+}
+
+
+/* 2026-11-20 Claude：老師與科辦要專心看資料，畫面上下不放浮動的東西——導覽邀請改成頁面最下方的一般區塊，
+   小助手按鈕縮小並靠邊，內容底部多留空白，不會蓋住表格最後幾列。（教職員頁面：data-theme="campus" 且不是學生頁） */
+body[data-theme="campus"]:not([data-page^="student"]) .tour-invite {
+  position: static !important; transform: none !important; margin: 1rem auto 4rem; width: fit-content; max-width: calc(100% - 2rem);
+}
+body[data-theme="campus"]:not([data-page^="student"]) .assistant__toggle { width: 40px; height: 40px; opacity: .85; }
+body[data-theme="campus"]:not([data-page^="student"]) main { padding-bottom: 4rem; }
