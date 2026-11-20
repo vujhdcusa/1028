@@ -533,7 +533,8 @@ def build_package_docx(student, program):
     for position, chapter in enumerate(chapters, start=1):
         _page_break(document)
         # 印出來的章節編號依實際順序 01、02、03…，不保留原始編號
-        heading = document.add_heading(f"{position:02d}　{chapter['title']}", level=1)
+        suffix = "（選放）" if chapter["code"] in optional else ""  # 和目錄上的標示一致
+        heading = document.add_heading(f"{position:02d}　{chapter['title']}{suffix}", level=1)
         _bookmark(heading, f"_Toc_ch{position:02d}", position)
         if not confirmed:
             _note(document, "（本章內容尚未經導師確認）")
