@@ -503,20 +503,9 @@ def teacher_dashboard():
         abort(400)
     students = students_for_teacher(user)
     if selected_class:
-        students = [student for student in students if student.student_profile.class_name == selected_class]
-    rows = []
-    for student in students:
-        journey = build_journey(student)
-        targets = StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at).all()
-        reviews = [latest_review(student, target.program) for target in targets]
-        rows.append({
-            "student": student,
-            "totals": journey["totals"],
-            "missing": len(journey["missing_categories"]),
-            "targets": [target.program for target in targets],
-            "target_progress": _target_progress(student, journey, targets),
-            "pending": sum(1 for review in reviews if review and review.status == "pending"),
-        })
+        students = [student for student in students if student.student_profile and student.student_profile.class_name == selected_class]
+    from app.services.teacher_export import build_class_overview_rows
+    rows = build_class_overview_rows(students)
     pending_rows = [row for row in rows if row["pending"]]
     if len(pending_rows) == 1:
         pending_href = url_for("teacher.student_detail", student_id=pending_rows[0]["student"].id)
