@@ -538,4 +538,73 @@
       });
     });
   });
+
+  // ---------- 自傳：一鍵請小助手依勾選資料生成四段 ----------
+  var bioGenerate = form.querySelector("[data-bio-generate]");
+  if (bioGenerate) {
+    var bioStatus = form.querySelector("[data-bio-status]");
+    var bioNote = form.querySelector("[data-bio-note]");
+    var bioSuccess = form.querySelector("[data-bio-success]");
+    bioGenerate.addEventListener("click", function () {
+      if (!bioStatus || !bioNote || !bioSuccess) return;
+      var generateUrl = form.getAttribute("data-bio-generate-url");
+      bioStatus.textContent = "小助手整理中…";
+      bioNote.textContent = "";
+      bioSuccess.textContent = "";
+      bioGenerate.disabled = true;
+      var data = new FormData(form);
+      fetch(generateUrl, { method: "POST", body: data, credentials: "same-origin" })
+        .then(function (response) {
+          return response.json().catch(function () { return {}; }).then(function (body) {
+            return { ok: response.ok, body: body };
+          });
+        })
+        .then(function (result) {
+          if (!result.ok) {
+            bioStatus.textContent = result.body.error || "小助手暫時整理失敗，請稍後再試一次。";
+            return;
+          }
+          var body = result.body || {};
+          var sections = body.sections || {};
+          var hints = body.hints || {};
+          var mode = form.querySelector("[data-bio-mode]");
+          if (mode && mode.value === "guided") {
+            ["family", "study", "skill", "future"].forEach(function (key) {
+              var area = form.querySelector('[name="text_' + key + '"]');
+              var text = (sections[key] || "").trim();
+              if (!area || !text) return;
+              if (area.value.trim() && !window.confirm("要用小助手整理的內容取代「" + (key === "family" ? "家庭生活" : key === "study" ? "求學經過及社團活動" : key === "skill" ? "個人專長及簡要經歷" : "未來生涯規劃") + "」原有的內容嗎？")) return;
+              area.value = text;
+              area.dispatchEvent(new Event("input", { bubbles: true }));
+            });
+          } else {
+            var free = form.querySelector('[name="text_free"]');
+            var merged = ["family", "study", "skill", "future"].map(function (key) {
+              return (sections[key] || "").trim();
+            }).filter(Boolean).join("\n\n");
+            if (free && merged) {
+              if (free.value.trim() && !window.confirm("要用小助手整理的內容取代自由撰寫原有的內容嗎？")) {
+                bioStatus.textContent = "已保留原有自由撰寫內容。";
+              } else {
+                free.value = merged;
+                free.dispatchEvent(new Event("input", { bubbles: true }));
+              }
+            }
+          }
+          form.querySelectorAll("[data-bio-hint]").forEach(function (hint) {
+            hint.textContent = hints[hint.getAttribute("data-bio-hint")] || "";
+          });
+          bioNote.textContent = body.note || "";
+          bioStatus.textContent = "";
+          bioSuccess.textContent = "已整理，請逐段看過再改成你自己的話，改好按「儲存草稿」。";
+          bioGenerate.setAttribute("aria-describedby", "rz-bio-assist-result");
+        })
+        .catch(function () {
+          bioStatus.textContent = "網路不穩或小助手暫時無法使用，請再試一次。";
+        })
+        .finally(function () {
+          bioGenerate.disabled = false;
+        });
+    });
+  }
 })();
