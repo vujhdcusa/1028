@@ -4107,8 +4107,8 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
   justify-content: center;
   padding: 1.25rem 1rem;
   text-align: center;
-  background: var(--paper-deep);
-  color: var(--ink);
+  background: #ffffff;
+  color: #111111;
   border: 1.5px solid var(--line);
   border-radius: var(--radius-sm, 4px);
   z-index: 9;

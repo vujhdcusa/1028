@@ -31,6 +31,10 @@
   let moveTimer = null;
   let originalStyle = null;
   const itemStates = new Map();
+  let backendAllDone = false;
+  let presentationStarted = false;
+  let presentationFinished = false;
+  let failedEncountered = false;
 
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
     || document.body.classList.contains('reduced-motion')
@@ -121,11 +125,28 @@
       return;
     }
     captureOriginalStyle();
-    paper.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+    const rectBeforeMove = paper.getBoundingClientRect();
+    const paperOutOfView = rectBeforeMove.top < 0
+      || rectBeforeMove.bottom > innerHeight
+      || rectBeforeMove.left < 0
+      || rectBeforeMove.right > innerWidth;
+    if (paperOutOfView) {
+      paper.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center', inline: 'center' });
+    }
     clearTimeout(moveTimer);
     const apply = () => {
       if (reducedMotion()) {
         launcher.style.transition = 'none';
+        const rect = paper.getBoundingClientRect();
+        const size = launcher.getBoundingClientRect();
+        const targetLeft = Math.max(8, Math.min(innerWidth - size.width - 8, rect.right + 8));
+        const targetTop = Math.max(8, rect.top - 10);
+        launcher.style.position = 'fixed';
+        launcher.style.left = `${targetLeft}px`;
+        launcher.style.right = 'auto';
+        launcher.style.top = `${targetTop}px`;
+        launcher.style.bottom = 'auto';
+        launcher.style.transform = 'none';
         if (callback) callback();
         return;
       } else {
@@ -135,6 +156,7 @@
       const size = launcher.getBoundingClientRect();
       const targetLeft = Math.max(8, Math.min(innerWidth - size.width - 8, rect.right + 8));
       const targetTop = Math.max(8, rect.top - 10);
+      launcher.style.position = 'fixed';
       launcher.style.left = `${targetLeft}px`;
       launcher.style.right = 'auto';
       launcher.style.top = `${targetTop}px`;
@@ -146,7 +168,7 @@
   };
 
   const updateProgress = () => {
-    const doneTotal = papers.filter(p => p.dataset.status === 'done').length;
+    const doneTotal = Array.from(itemStates.values()).filter(status => status === 'done').length;
     if (doneCountEl) doneCountEl.textContent = doneTotal;
     if (progressFill) progressFill.style.width = `${papers.length ? Math.round(doneTotal / papers.length * 100) : 0}%`;
   };
@@ -214,14 +236,11 @@
     if (!data || !Array.isArray(data.items)) return;
     let running = null;
     let failed = null;
-    let newlyDone = null;
 
     data.items.forEach(item => {
       const programId = String(item.program_id);
       const paper = container.querySelector(`.batch-paper[data-program-id="${programId}"]`);
       if (!paper) return;
-      const prev = itemStates.get(programId);
-      paper.dataset.status = item.status;
       const statusText = paper.querySelector('[data-paper-status-text]');
       const failBox = paper.querySelector('.batch-paper__fail-box');
       const failNote = paper.querySelector('[data-fail-note]');
@@ -229,15 +248,16 @@
       const guideLink = paper.querySelector('[data-guide-link]');
 
       if (item.status === 'done') {
-        statusText.textContent = '✓ 自傳初稿生成完畢';
+        if (paper.dataset.status !== 'done') statusText.textContent = '排隊等待小助手蓋章';
         failBox.hidden = true;
-        if (prev !== 'done') newlyDone = item;
       } else if (item.status === 'running') {
         running = { item, paper };
-        statusText.textContent = '✨ 小助手施法撰寫中...';
+        if (paper.dataset.status !== 'running') statusText.textContent = '排隊等待輪到施法';
         failBox.hidden = true;
       } else if (item.status === 'failed') {
         failed = { item, paper };
+        failedEncountered = true;
+        paper.dataset.status = 'failed';
         statusText.textContent = '⚠️ 生成暫時中斷';
         failBox.hidden = false;
         const message = (item.message || '').trim();
@@ -247,7 +267,10 @@
         guideLink.hidden = !needsGuidance;
         if (needsGuidance) guideLink.href = `/student/autobiography?program_id=${encodeURIComponent(programId)}&redo=1`;
       } else {
-        statusText.textContent = '排隊等待中';
+        if (paper.dataset.status !== 'running' && paper.dataset.status !== 'done') {
+          paper.dataset.status = 'pending';
+          statusText.textContent = '排隊等待中';
+        }
         failBox.hidden = true;
       }
       itemStates.set(programId, item.status);
@@ -255,51 +278,85 @@
 
     updateProgress();
 
-    if (newlyDone) {
-      setFace('😊');
-      setBubble('Ciallo～(∠・ω<)⌒★', 2000);
-      statusTextEl.textContent = `${newlyDone.school_name || ''} 自傳生成成功！`;
-    }
-
-    if (running) {
-      if (activePaper !== running.paper) {
-        activePaper = running.paper;
-        setCasting(true);
-        setFace('🤩');
-        if (newlyDone) {
-          setBubble('Ciallo～(∠・ω<)⌒★', 2000);
-          clearTimeout(cialloTimer);
-          cialloTimer = setTimeout(() => {
-            setFace('🤩');
-            setBubble(`正在為 ${running.paper.dataset.school || ''} 撰寫自傳中...`);
-          }, 2000);
-        } else {
-          setBubble('施法中，星星準備落下...', 0);
-        }
-        moveAssistantToPaper(running.paper, () => {
-          if (!newlyDone) {
-            setFace('🤩');
-            setBubble(`正在為 ${running.paper.dataset.school || ''} 撰寫自傳中...`);
-          }
-        });
-      } else {
-        setCasting(true);
-        setFace('🤩');
-      }
-      headlineEl.textContent = `正在生成：${running.paper.dataset.school || ''}`;
-      statusTextEl.textContent = `小助手正對 ${running.paper.dataset.school || ''} ${running.paper.dataset.department || ''} 的紙張施法撰寫...`;
-    }
-
     if (failed && !running) {
-      setCasting(false);
-      setFace('😅');
-      setBubble('這所學校卡住了，點紙上的重試');
       headlineEl.textContent = '生成遭遇小波折';
       statusTextEl.textContent = '部分校系需要補填引導題或連線暫時不順，請檢視紙張上的提示。';
     }
 
     const allDone = papers.every(p => p.dataset.status === 'done');
-    if (allDone || (data.status === 'done' && !failed)) handleAllCompleted();
+    backendAllDone = allDone || (data.status === 'done' && Array.from(itemStates.values()).every(status => status === 'done'));
+    if (backendAllDone) {
+      stopPolling();
+    }
+    if (!presentationStarted) startPresentationQueue();
+  };
+
+  const wait = milliseconds => new Promise(resolve => setTimeout(resolve, reducedMotion() ? 0 : milliseconds));
+
+  const startPresentationQueue = async () => {
+    if (presentationStarted) return;
+    presentationStarted = true;
+
+    for (const paper of papers) {
+      if (presentationFinished) break;
+      const programId = String(paper.dataset.programId);
+      const statusText = paper.querySelector('[data-paper-status-text]');
+
+      headlineEl.textContent = `小助手正在前往：${paper.dataset.school || ''}`;
+      statusTextEl.textContent = `小助手正在移動到 ${paper.dataset.school || ''} ${paper.dataset.department || ''} 的紙張旁。`;
+      setFace('🤩');
+      setBubble(`正在前往 ${paper.dataset.school || ''} 的紙張旁`, 0);
+      await new Promise(resolve => moveAssistantToPaper(paper, resolve));
+
+      paper.dataset.status = 'running';
+      statusText.textContent = '✨ 小助手施法撰寫中...';
+      headlineEl.textContent = `正在生成：${paper.dataset.school || ''}`;
+      statusTextEl.textContent = `小助手正對 ${paper.dataset.school || ''} ${paper.dataset.department || ''} 的紙張施法撰寫中...`;
+      setCasting(true);
+      setFace('🤩');
+      setBubble(`正在為 ${paper.dataset.school || ''} 撰寫自傳中...`, 0);
+
+      await wait(1400);
+
+      while (['pending', 'running'].includes(itemStates.get(programId))) {
+        setCasting(true);
+        setFace('🤩');
+        setBubble(`等待 ${paper.dataset.school || ''} 的後端完成施法中...`, 0);
+        statusText.textContent = '⏳ 後端仍在處理，等待小助手完成';
+        await wait(250);
+      }
+
+      const finalStatus = itemStates.get(programId);
+      if (finalStatus === 'done') {
+        paper.dataset.status = 'done';
+        statusText.textContent = '✓ 自傳初稿生成完畢';
+        setCasting(false);
+        setFace('😊');
+        setBubble('Ciallo～(∠・ω<)⌒★', 1000);
+        await wait(400);
+      } else if (finalStatus === 'failed') {
+        paper.dataset.status = 'failed';
+        statusText.textContent = '⚠️ 生成暫時中斷';
+        setCasting(false);
+        setFace('😅');
+        setBubble('這所學校卡住了，點紙上的重試', 1000);
+        await wait(400);
+      } else {
+        paper.dataset.status = 'pending';
+      }
+
+      activePaper = paper;
+      updateProgress();
+    }
+
+    presentationFinished = true;
+    if (backendAllDone && papers.length && Array.from(itemStates.values()).every(status => status === 'done')) {
+      handleAllCompleted();
+    } else if (failedEncountered) {
+      setCasting(false);
+      setFace('😅');
+      setBubble('部分校系需要補填引導題或重試');
+    }
   };
 
   const handleAllCompleted = () => {
