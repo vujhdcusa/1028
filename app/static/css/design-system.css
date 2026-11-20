@@ -4320,7 +4320,9 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
   }
 }
 
-/* 2026-11-20 使用者：自傳內容（編輯、預覽、導師審閱）一律標楷體，並固定白底黑字，淺色深色外觀都看得清楚。 */
+/* 2026-11-20 使用者：自傳內容（編輯、預覽、導師審閱）一律標楷體，並固定白底黑字，淺色深色外觀都看得清楚。
+   色彩對應：外層工作區依 --sheet/--ink/--line；強調依 --accent；紙面固定白底黑字；超標依 --bio-warn（淺色深紅、深色粉紅）。
+   正文文字對應白紙黑字或外層主要文字，皆採既有主色與文字 token，符合 WCAG AA 4.5:1。 */
 [data-page="student-autobiography"] .canva-editor-column textarea,
 [data-page="student-autobiography"] .canva-preview-sheet,
 [data-page="student-autobiography"] .canva-preview-sheet *,
@@ -4334,10 +4336,59 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 }
 [data-page="student-autobiography"] .canva-editor-column textarea,
 [data-page="student-autobiography"] .canva-preview-sheet,
-[data-page="student-autobiography"] .canva-preview-sheet * {
+[data-page="student-autobiography"] .canva-preview-sheet {
   background-color: #ffffff; color: #000000;
 }
-[data-page="student-autobiography"] .canva-editor-column textarea { border: 1px solid #000000; line-height: 1.9; }
+[data-page="student-autobiography"] .canva-editor-column textarea {
+  border: 1px solid #cfcfcf;
+  line-height: 1.9;
+  font-size: var(--fs-base);
+  background: #ffffff !important;
+  color: #000000 !important;
+  caret-color: #000000;
+}
+[data-page="student-autobiography"] .draft__paragraph {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border: 1px solid #cfcfcf !important;
+  border-left: 3px solid var(--accent) !important;
+  box-shadow: var(--shadow-sheet) !important;
+}
+[data-page="student-autobiography"] .draft__paragraph :is(h2, h3, p, label, li, b, span, blockquote, summary) {
+  color: #000000;
+}
+[data-page="student-autobiography"] .draft__paragraph :is(.paragraph-review__evidence, .paragraph-review, blockquote) {
+  background: var(--sheet) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+[data-page="student-autobiography"] .canva-preview-sheet * {
+  color: #000000;
+}
+[data-page="student-autobiography"] .canva-preview-sheet .canva-preview-badge,
+[data-page="student-autobiography"] .canva-preview-sheet .canva-preview-doc-meta,
+[data-page="student-autobiography"] .canva-preview-sheet .canva-preview-item__count {
+  color: #3f3f3f;
+}
+[data-page="student-autobiography"] .canva-preview-item.is-active {
+  background: transparent;
+  border-color: var(--line);
+  border-left-color: var(--accent);
+}
+[data-page="student-autobiography"] .canva-preview-item__title,
+[data-page="student-autobiography"] .canva-preview-item__text,
+[data-page="student-autobiography"] .canva-paragraph-header__title {
+  color: #000000;
+  font-weight: 700;
+}
+[data-page="student-autobiography"] .canva-paragraph-header__title {
+  padding-left: var(--space-2);
+  border-left: 3px solid var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
 [data-page="autobiography-versions"] .version-text,
 [data-page="teacher-autobiography-versions"] .version-text { background: #ffffff; color: #000000; }
 
@@ -4383,19 +4434,19 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 }
 
 [data-page="student-autobiography"] .is-over-budget {
-  color: var(--danger, #9b3d36) !important;
-  font-weight: 800;
+  color: var(--bio-warn, var(--danger, #9b3d36)) !important;
+  font-weight: 700;
 }
 [data-page="student-autobiography"] .canva-toc-btn.is-over-budget,
 [data-page="student-autobiography"] .canva-chip.is-over-budget {
-  color: var(--danger, #9b3d36) !important;
-  border-color: var(--danger, #9b3d36);
-  background: var(--danger-soft);
+  color: var(--ink) !important;
+  border-left: 3px solid var(--bio-warn, var(--danger, #9b3d36));
+  background: var(--sheet);
 }
 [data-page="student-autobiography"] .canva-toc-btn.is-over-budget .canva-toc-btn__count,
 [data-page="student-autobiography"] .canva-chip.is-over-budget .canva-chip__count,
 [data-page="student-autobiography"] .canva-char-counter.is-over-budget {
-  color: var(--danger, #9b3d36) !important;
+  color: var(--bio-warn, var(--danger, #9b3d36)) !important;
 }
 [data-page="student-autobiography"] .canva-char-counter.is-over-budget::before,
 [data-page="student-autobiography"] .canva-toc-btn.is-over-budget .canva-toc-btn__count::before,
@@ -4406,17 +4457,14 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 [data-page="student-autobiography"] .draft__budget-warning {
   margin: var(--space-2) 0 0;
   padding: var(--space-2) var(--space-3);
-  border-left: 4px solid var(--danger, #9b3d36);
-  background: var(--danger-soft);
-  color: var(--danger, #9b3d36);
+  border-left: 3px solid var(--bio-warn, var(--danger, #9b3d36));
+  background: transparent;
+  color: var(--bio-warn, var(--danger, #9b3d36));
   font-size: var(--fs-sm);
   line-height: 1.5;
 }
 [data-page="student-autobiography"] [data-char-total].is-over-budget {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--danger, #9b3d36);
-  border-radius: var(--radius);
-  background: var(--danger-soft);
+  color: var(--bio-warn, var(--danger, #9b3d36));
 }
 
 @media (max-width: 899.98px) {
@@ -4455,3 +4503,131 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
     padding-inline: var(--space-3);
   }
 }
+
+  /* 深色外觀統一 */
+  html[data-theme="dark"] [data-page="student-autobiography"] .paragraph-review,
+  html[data-theme="dark"] [data-page="student-autobiography"] .paragraph-review > section,
+  html[data-theme="dark"] [data-page="student-autobiography"] .evidence-item,
+  html[data-theme="dark"] [data-page="student-autobiography"] .unsupported-list,
+  html[data-theme="dark"] [data-page="student-autobiography"] .teacher-comment,
+  html[data-theme="dark"] [data-page="student-autobiography"] .para-comments,
+  html[data-theme="dark"] [data-page="student-autobiography"] .para-comment,
+  html[data-theme="dark"] [data-page="student-autobiography"] .bio-pieces,
+  html[data-theme="dark"] [data-page="student-autobiography"] .bio-piece,
+  html[data-theme="dark"] [data-page="student-autobiography"] .canva-aux-drawer,
+  html[data-theme="dark"] [data-page="student-autobiography"] .budget-data-update,
+  html[data-theme="dark"] [data-page="student-autobiography"] .bio-images {
+    background: var(--sheet) !important;
+    color: var(--ink) !important;
+    border-color: var(--line) !important;
+  }
+
+  html[data-theme="dark"] [data-page="student-autobiography"] .paragraph-review :is(h3, p, li, summary, b, small, span, q),
+  html[data-theme="dark"] [data-page="student-autobiography"] .unsupported-list :is(li, q),
+  html[data-theme="dark"] [data-page="student-autobiography"] .teacher-comment,
+  html[data-theme="dark"] [data-page="student-autobiography"] .para-comments,
+  html[data-theme="dark"] [data-page="student-autobiography"] .para-comment,
+  html[data-theme="dark"] [data-page="student-autobiography"] .bio-pieces,
+  html[data-theme="dark"] [data-page="student-autobiography"] .bio-piece,
+  html[data-theme="dark"] [data-page="student-autobiography"] .canva-aux-drawer,
+  html[data-theme="dark"] [data-page="student-autobiography"] .budget-data-update,
+  html[data-theme="dark"] [data-page="student-autobiography"] .bio-images {
+    color: var(--ink) !important;
+  }
+
+  html[data-theme="dark"] [data-page="student-autobiography"] .unsupported-list li,
+  html[data-theme="dark"] [data-page="student-autobiography"] .para-comment__original,
+  html[data-theme="dark"] [data-page="student-autobiography"] .para-comment__reply {
+    background: transparent !important;
+    border-left: 3px solid var(--warn) !important;
+  }
+
+  html[data-theme="dark"] [data-page="student-autobiography"] .unsupported-list li,
+  html[data-theme="dark"] [data-page="student-autobiography"] .draft__budget-warning {
+    color: var(--ink) !important;
+  }
+
+  [data-page="student-autobiography"] .paragraph-review,
+  [data-page="student-autobiography"] .paragraph-review > section,
+  [data-page="student-autobiography"] .evidence-item,
+  [data-page="student-autobiography"] .unsupported-list,
+  [data-page="student-autobiography"] .teacher-comment,
+  [data-page="student-autobiography"] .para-comments,
+  [data-page="student-autobiography"] .para-comment,
+  [data-page="student-autobiography"] .bio-pieces,
+  [data-page="student-autobiography"] .bio-piece,
+  [data-page="student-autobiography"] .canva-aux-drawer,
+  [data-page="student-autobiography"] .budget-data-update,
+  [data-page="student-autobiography"] .bio-images {
+    background: var(--sheet);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+
+  [data-page="student-autobiography"] .paragraph-review > section,
+  [data-page="student-autobiography"] .evidence-item,
+  [data-page="student-autobiography"] .bio-piece,
+  [data-page="student-autobiography"] .para-comment {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  [data-page="student-autobiography"] .unsupported-list li,
+  [data-page="student-autobiography"] .para-comment__original,
+  [data-page="student-autobiography"] .para-comment__reply {
+    background: transparent;
+    border-left: 3px solid var(--warn);
+  }
+
+  [data-page="student-autobiography"] :is(.alert, .alert--soft, .notice, .notice--warn),
+  [data-page="student-autobiography"] .draft__budget-warning,
+  [data-page="student-autobiography"] .canva-data-update,
+  [data-page="student-autobiography"] .budget-data-update {
+    background: transparent;
+    color: var(--ink);
+    border-right: 0;
+    border-top: 0;
+    border-bottom: 0;
+  }
+
+  [data-page="student-autobiography"] .alert,
+  [data-page="student-autobiography"] .alert--soft {
+    border-left: 3px solid var(--danger);
+  }
+
+  [data-page="student-autobiography"] .notice {
+    border-left: 3px solid var(--ok);
+  }
+
+  [data-page="student-autobiography"] .notice--warn,
+  [data-page="student-autobiography"] .draft__budget-warning {
+    border-left: 3px solid var(--warn);
+  }
+
+  [data-page="student-autobiography"] .canva-paragraph-nav,
+  [data-page="student-autobiography"] .canva-pnav-btn,
+  [data-page="student-autobiography"] .canva-nav-btn,
+  [data-page="student-autobiography"] .canva-toggle-btn {
+    background: var(--sheet);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+
+  [data-page="student-autobiography"] .canva-paragraph-nav .button--line,
+  [data-page="student-autobiography"] .bio-piece__put,
+  [data-page="student-autobiography"] .bio-images .button--line,
+  [data-page="student-autobiography"] .budget-data-update__redo,
+  [data-page="student-autobiography"] .budget-data-update__close {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--line);
+  }
+
+  /* 導師編輯頁仍維持白紙、黑字；註解區也不混入深色卡片。 */
+  [data-page="teacher-autobiography-edit"] .draft__paragraph,
+  [data-page="teacher-autobiography-edit"] .draft__paragraph :is(textarea, blockquote, .teacher-comment, .para-comments, .para-comment, .para-comment__original),
+  [data-page="teacher-autobiography-edit"] .draft__paragraph :is(h2, h3, p, summary, span, b, small, label) {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #cfcfcf !important;
+  }
