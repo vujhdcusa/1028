@@ -270,6 +270,7 @@
   <!-- 浮動選取操作列（Popover） -->
   <div id="text-popover" class="teacher-selection-popover" style="display:none;" role="toolbar" aria-label="選取操作">
     <button type="button" class="button button--small button--accent" id="popover-btn-suggest" style="min-height:36px; padding:0 8px;">建議修改</button>
+    <button type="button" class="button button--small button--accent" id="popover-btn-ai-rewrite" style="min-height:36px; padding:0 8px; background:var(--theme, #3b5998);">小助手幫我改</button>
     <button type="button" class="button button--small button--line" id="popover-btn-comment" style="min-height:36px; padding:0 8px;">加上註解</button>
   </div>
 
@@ -392,6 +393,38 @@
         if (typeof sugDialog.showModal === "function") sugDialog.showModal();
         else sugDialog.setAttribute("open", "true");
       }
+    });
+  }
+
+  // 點擊「小助手幫我改」
+  var btnAiRewrite = document.getElementById("popover-btn-ai-rewrite");
+  if (btnAiRewrite) {
+    btnAiRewrite.addEventListener("click", function () {
+      if (popover) popover.style.display = "none";
+      btnAiRewrite.disabled = true;
+      fetch("{{ url_for('teacher.autobiography_teacher_assistant_rewrite', student_id=student.id, output_id=output.id) }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+        body: JSON.stringify({
+          paragraph: currentSelection.paragraph,
+          start: currentSelection.start,
+          end: currentSelection.end,
+          csrf_token: "{{ csrf_token() }}"
+        })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        btnAiRewrite.disabled = false;
+        if (!data.ok) {
+          alert(data.error || "改寫失敗");
+          return;
+        }
+        window.location.reload();
+      })
+      .catch(function () {
+        btnAiRewrite.disabled = false;
+        window.location.reload();
+      });
     });
   }
 

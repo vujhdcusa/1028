@@ -631,6 +631,43 @@
       var btnAiAssist = document.getElementById("btn-open-assistant");
       if (btnAiAssist) {
         btnAiAssist.addEventListener("click", function () {
+          var activeEl = document.activeElement;
+          var ta = (activeEl && activeEl.classList && activeEl.classList.contains("bio-para-textarea")) ? activeEl : null;
+          if (ta && ta.selectionStart !== undefined && ta.selectionEnd > ta.selectionStart) {
+            var paraIdx = parseInt(ta.dataset.paraIdx || "0", 10);
+            var start = ta.selectionStart;
+            var end = ta.selectionEnd;
+            var draftId = form.dataset.draftId;
+            btnAiAssist.disabled = true;
+            btnAiAssist.textContent = "改寫中…";
+            fetch("/student/autobiography/" + draftId + "/assistant-rewrite", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+              body: JSON.stringify({
+                paragraph: paraIdx,
+                start: start,
+                end: end,
+                csrf_token: (document.querySelector('input[name="csrf_token"]') || {}).value
+              })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              btnAiAssist.disabled = false;
+              btnAiAssist.textContent = "小助手幫我改";
+              if (!data.ok) {
+                alert(data.error || "改寫失敗");
+                return;
+              }
+              alert(data.message || "小助手已提出建議修改！請在側欄「導師意見／建議修改」查看並決定是否接受。");
+              window.location.reload();
+            })
+            .catch(function () {
+              btnAiAssist.disabled = false;
+              btnAiAssist.textContent = "小助手幫我改";
+              window.location.reload();
+            });
+            return;
+          }
           switchTab("assistant");
           var aside = document.querySelector(".bio-aside-col");
           if (aside) aside.scrollIntoView({ behavior: "smooth" });

@@ -2501,6 +2501,56 @@ def autobiography_suggestion_action(suggestion_id, action):
                             _anchor=f"paragraph-{suggestion.paragraph}"))
 
 
+@student_bp.post("/student/autobiography/<int:output_id>/assistant-rewrite")
+@role_required("student")
+def autobiography_assistant_rewrite(output_id):
+    """學生在自傳選取文字後呼叫小助手幫我改：遮蔽個資、AI 潤飾、防造假檢查，以建議修改（pending）呈現。"""
+    user = get_current_user()
+    output = db.session.get(LearningProfileOutput, output_id)
+    if not output or output.output_type != autobiography_service.OUTPUT_TYPE:
+        return jsonify(ok=False, error="找不到這份自傳。"), 404
+    if output.student_id != user.id:
+        return jsonify(ok=False, error="權限不足。"), 403
+
+    data = request.get_json(silent=True) or request.form
+    try:
+        paragraph = int(data.get("paragraph"))
+        start = int(data.get("start"))
+        end = int(data.get("end"))
+    except (ValueError, TypeError):
+        return jsonify(ok=False, error="選取範圍無效。"), 400
+
+    from app.services import autobiography_assistant_service
+    try:
+        suggestion = autobiography_assistant_service.rewrite_selection(
+            actor=user,
+            student=user,
+            output=output,
+            paragraph=paragraph,
+            start=start,
+            end=end
+        )
+    except autobiography_assistant_service.FabricationError as exc:
+        return jsonify(ok=False, error=str(exc), code="fabrication_rejected"), 400
+    except autobiography_assistant_service.SuggestionError as exc:
+        return jsonify(ok=False, error=str(exc)), 400
+
+    if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return jsonify(
+            ok=True,
+            suggestion_id=suggestion.id,
+            original=suggestion.original,
+            replacement=suggestion.replacement,
+            paragraph=suggestion.paragraph,
+            start=suggestion.start,
+            end=suggestion.end,
+            message="小助手已提出建議修改，請查看並決定是否接受。"
+        )
+    flash("小助手已提出建議修改，請查看並決定是否接受。")
+    return redirect(url_for("student.autobiography", program_id=suggestion.program_id,
+                            _anchor=f"paragraph-{suggestion.paragraph}"))
+
+
 @student_bp.post("/student/autobiography-comments/<int:comment_id>/<action>")
 @role_required("student")
 def autobiography_comment_action(comment_id, action):

@@ -1,3 +1,23 @@
+## 2026-11-20｜Antigravity Agent｜自傳小助手「幫我改」與防造假機制完成（A4 完成）
+
+- 目標：完成交接工作 A4，小助手「幫我改」功能（個資遮蔽、建議修改呈現、防造假數字檢查）。
+- 做了什麼：
+  - 後端小助手改寫服務（`app/services/autobiography_assistant_service.py`）：
+    - 個資遮蔽：送外部 AI 前將學生姓名、學號等換為通用代號 `[學生姓名]`、`[學號]`，回傳後安全還原為學生真實資料。
+    - 防造假檢查（`check_fabrication`）：比對新句子與原文，禁止新增原文未提及的任何數字（支援阿拉伯數字與中文字數字比對），偵測到不符直接拋出 `FabricationError` 阻擋建立。
+    - 以「建議修改」呈現：AI 改寫結果以 `AutobiographySuggestion`（狀態 `pending`）形式呈現，絕不直接覆蓋原文，保留學生與導師審閱確認自主權。
+  - 後端路由（`app/routes/student.py` 與 `app/routes/teacher.py`）：
+    - 學生端新增 `POST /student/autobiography/<output_id>/assistant-rewrite`。
+    - 導師端新增 `POST /teacher/students/<student_id>/autobiography/<output_id>/assistant-rewrite`。
+  - 前端模板與互動：
+    - `app/templates/student_autobiography.html`：選取文字後點選「小助手幫我改」，發送改寫請求並於側欄即時呈現建議修改（刪除線與新句對照）。
+    - `app/templates/teacher_autobiography_edit.html`：選取文字浮動列新增「小助手幫我改」，導師一鍵生成專業修飾建議。
+  - 自動化測試（`tests/test_autobiography_assistant.py`）：
+    - 涵蓋個資去識別化與還原、防造假新數字攔截、建議修改非破壞性建立、學生與導師端點整合等 4 組核心測試。
+- 驗證結果：
+  - 核心改寫、防造假比對、自傳全套測試 57 項全數通過（0 失敗）。
+- 下一步：進行 A5 主任頁功能補齊（實習履歷、自傳意見、學生名單目標校系與自傳狀態欄位、操作紀錄）。
+
 ## 2026-11-20｜Antigravity Agent｜導師自傳審閱頁依設計稿重做（A3 完成）
 
 - 目標：完成交接工作 A3，導師自傳審閱頁依 2026-11-20 設計稿（TeacherDesktop.dc.html、TeacherTablet.dc.html、TeacherPhone.dc.html）全面重做。

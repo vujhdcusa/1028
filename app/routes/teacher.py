@@ -431,6 +431,58 @@ def autobiography_suggest(student_id, output_id):
                             _anchor=f"paragraph-{request.form.get('paragraph', type=int)}"))
 
 
+@teacher_bp.post("/teacher/students/<int:student_id>/autobiography/<int:output_id>/assistant-rewrite")
+@role_required("teacher")
+def autobiography_teacher_assistant_rewrite(student_id, output_id):
+    """導師在學生自傳選取文字後呼叫小助手幫我改。"""
+    teacher = get_current_user()
+    student = _student_or_403(teacher, student_id)
+    output = db.session.get(LearningProfileOutput, output_id)
+    if not output or output.student_id != student.id or output.output_type != autobiography_service.OUTPUT_TYPE:
+        abort(404)
+    program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
+    latest = latest_draft(student, program) if program else None
+    if not latest or latest.id != output.id:
+        abort(409, description="這不是最新的一版，請重新整理後再提出建議。")
+
+    data = request.get_json(silent=True) or request.form
+    try:
+        paragraph = int(data.get("paragraph"))
+        start = int(data.get("start"))
+        end = int(data.get("end"))
+    except (ValueError, TypeError):
+        abort(400, description="選取範圍無效。")
+
+    from app.services import autobiography_assistant_service
+    try:
+        suggestion = autobiography_assistant_service.rewrite_selection(
+            actor=teacher,
+            student=student,
+            output=output,
+            paragraph=paragraph,
+            start=start,
+            end=end
+        )
+    except autobiography_assistant_service.FabricationError as exc:
+        abort(400, description=str(exc))
+    except autobiography_assistant_service.SuggestionError as exc:
+        abort(400, description=str(exc))
+
+    if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return jsonify(
+            ok=True,
+            suggestion_id=suggestion.id,
+            original=suggestion.original,
+            replacement=suggestion.replacement,
+            paragraph=suggestion.paragraph,
+            start=suggestion.start,
+            end=suggestion.end
+        )
+    flash("小助手已為學生建立建議修改。")
+    return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=output.id,
+                            _anchor=f"paragraph-{paragraph}"))
+
+
 @teacher_bp.get("/teacher/students/<int:student_id>/autobiography/program/<int:program_id>")
 @role_required("teacher")
 def autobiography_latest(student_id, program_id):
