@@ -5789,3 +5789,160 @@ html[data-theme="dark"] .bio-editor-toolbar .button--accent {
     padding-bottom: 12px !important;
   }
 }
+
+
+/* ==========================================================================
+   導師自傳審閱（A3 依 2026-11-20 設計稿重做：三欄式／白紙黑字／選取建議／審核）
+   ========================================================================== */
+.teacher-bio-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 340px;
+  gap: 14px;
+  align-items: start;
+}
+.teacher-queue-col {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.teacher-queue-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color .15s ease, background .15s ease;
+}
+.teacher-queue-item:hover {
+  border-color: var(--accent);
+}
+.teacher-queue-item.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.teacher-mode-pill {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--sheet);
+}
+.teacher-mode-pill button,
+.teacher-mode-pill a {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  font-size: var(--fs-xs);
+  text-decoration: none;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.teacher-mode-pill button.is-active,
+.teacher-mode-pill a.is-active {
+  background: var(--accent);
+  color: #ffffff !important;
+  font-weight: 700;
+}
+.teacher-paper-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.teacher-aside-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.teacher-suggestion-del {
+  background: var(--danger-soft);
+  color: var(--danger);
+  text-decoration: line-through;
+  padding: 0 2px;
+}
+.teacher-suggestion-ins {
+  background: var(--ok-soft);
+  color: var(--ok);
+  text-decoration: none;
+  border-bottom: 2px solid var(--ok);
+  font-weight: 700;
+  padding: 0 2px;
+}
+.teacher-selection-popover {
+  position: absolute;
+  z-index: 1000;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.teacher-mobile-bottom-actions {
+  display: none;
+}
+
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  .teacher-bio-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .teacher-queue-col {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 10px;
+  }
+  .teacher-queue-item {
+    min-width: 200px;
+    flex-shrink: 0;
+  }
+  .teacher-body-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .teacher-bio-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 72px;
+  }
+  .teacher-queue-col {
+    display: none;
+  }
+  .teacher-mobile-bottom-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: var(--sheet);
+    border-top: 1px solid var(--line);
+    padding: 8px 12px;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+    box-sizing: border-box;
+  }
+}

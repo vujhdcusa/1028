@@ -355,12 +355,49 @@ def autobiography_edit(student_id, output_id):
 
 
 def _render_edit(teacher, student, program, output, stale=None, comment_error=None):
-    by_paragraph, orphans = comment_service.threads(student, program, output.content_json.get("paragraphs", []))
+    from app.services import autobiography_suggestion_service as suggestions
+    paragraphs = output.content_json.get("paragraphs", [])
+    by_paragraph, orphans = comment_service.threads(student, program, paragraphs)
     latest = latest_draft(student, program)
+    pending_suggestions = suggestions.pending(student, program.id) if program else []
+    suggestions_by_paragraph = suggestions.for_paragraphs(student, program.id, len(paragraphs)) if program else [[] for _ in paragraphs]
+
+    all_students = students_for_teacher(teacher)
+    queue = []
+    current_idx = None
+    for s in all_students:
+        s_draft = latest_draft(s, program) if program else None
+        s_review = latest_review(s, program) if program else None
+        if s_draft or s_review or s.id == student.id:
+            s_pending = suggestions.pending(s, program.id) if program else []
+            is_cur = (s.id == student.id)
+            if is_cur:
+                current_idx = len(queue)
+            queue.append({
+                "student": s,
+                "draft": s_draft,
+                "review": s_review,
+                "version": version_of(s_draft) if s_draft else ((s_review.snapshot_json or {}).get("autobiography") or {}).get("version"),
+                "pending_count": len(s_pending),
+                "is_current": is_cur,
+            })
+
+    prev_student = queue[current_idx - 1]["student"] if current_idx is not None and current_idx > 0 else None
+    next_student = queue[current_idx + 1]["student"] if current_idx is not None and current_idx < len(queue) - 1 else None
+
+    review = latest_review(student, program) if program else None
+    mode = request.args.get("mode", "suggest")
+    if mode not in {"view", "suggest", "edit"}:
+        mode = "suggest"
+
     return render_template("teacher_autobiography_edit.html", user=teacher, student=student, program=program,
                            output=output, version=version_of(output), stale=stale,
                            threads=by_paragraph, orphan_threads=orphans, comment_error=comment_error,
-                           is_latest=bool(latest and latest.id == output.id))
+                           is_latest=bool(latest and latest.id == output.id),
+                           pending_suggestions=pending_suggestions,
+                           suggestions_by_paragraph=suggestions_by_paragraph,
+                           queue=queue, prev_student=prev_student, next_student=next_student,
+                           review=review, mode=mode)
 
 
 def _student_or_403(teacher, student_id):

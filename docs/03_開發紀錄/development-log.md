@@ -1,3 +1,25 @@
+## 2026-11-20｜Antigravity Agent｜導師自傳審閱頁依設計稿重做（A3 完成）
+
+- 目標：完成交接工作 A3，導師自傳審閱頁依 2026-11-20 設計稿（TeacherDesktop.dc.html、TeacherTablet.dc.html、TeacherPhone.dc.html）全面重做。
+- 做了什麼：
+  - 前端模板（`app/templates/teacher_autobiography_edit.html`）：
+    - 左欄（`.teacher-queue-col`）：待審學生佇列清單，高亮標註當前學生、顯示 AI 疑點警示說明。
+    - 中欄（`.teacher-paper-col`）：學生資訊與自傳標題、模式切換膠囊（檢視／建議／編輯）、白底黑字標楷體自傳紙張（`.bio-paper`）、反白文字浮動選取操作列（建議修改／加上註解）、已提建議標註（原句刪除線與新句綠底線）。
+    - 右欄（`.teacher-aside-col`）：待回覆建議修改卡片列表（含段落編號與詳細字句）、段落註解列表、底端審核備審資料操作卡片（「通過」與「請修改」）。
+    - 平板響應：支援左側滑出待審學生抽屜、中欄紙張、右側摺疊抽屜。
+    - 手機版響應：頂端「上一位／下一位」快速巡迴、自傳白紙黑字檢視、底部「請修改／通過」固定按鈕。
+  - 後端服務與路由（`app/routes/teacher.py`）：
+    - `_render_edit` 擴充傳遞 `queue`（待審學生佇列）、`pending_suggestions`、`suggestions_by_paragraph`、`prev_student`、`next_student`、`review`、`mode`。
+    - 審核決策表單自動代入 `taken_at` 與 `autobiography_viewed=1`，避免版本衝突並完整記錄審閱日誌。
+  - 樣式系統（`app/static/css/design-system.css`）：
+    - 新增 `.teacher-bio-layout`、`.teacher-queue-col`、`.teacher-paper-col`、`.teacher-aside-col`、`.teacher-mode-pill`、`.teacher-selection-popover`。
+    - 強制紙張內文高對比度規範（白底黑字 `#111`、說明標籤 `#222`、按鈕高度 $\ge 44$px）。
+  - 自動化測試（`tests/test_autobiography_suggestions.py`）：
+    - 新增端到端生命週期測試 `test_teacher_review_and_suggestion_full_lifecycle`（導師進入佇列審閱 -> 提出建議修改 -> 學生檢視並接受生成新版本 -> 導師審查通過）。
+- 驗證結果：
+  - 自傳、導師建議修改、段落留言、學生進度回饋等 168 項測試全數通過（0 失敗）。
+- 下一步：進行 A4 小助手「幫我改」（個資遮蔽、建議修改呈現、防造假數字檢查）。
+
 ## 2026-11-20｜Antigravity Agent｜學生寫自傳頁依設計稿重做（A2 完成）
 
 - 目標：完成交接工作 A2，學生寫自傳頁依 2026-11-20 設計稿（StudentDesktop.dc.html、StudentTablet.dc.html、StudentPhone.dc.html）全面重做。

@@ -125,3 +125,68 @@ def test_routes_teacher_adds_student_accepts(app, setup):
     assert accepted.status_code in (200, 302)
     with app.test_request_context():
         assert AutobiographySuggestion.query.one().status == "accepted"
+
+
+def test_teacher_review_and_suggestion_full_lifecycle(app, setup):
+    """A3 端到端測試：導師審閱頁佇列、送出建議修改、學生接受產生新版本、導師審核通過。"""
+    client = setup
+    with app.test_request_context():
+        student, teacher, output = _context(app)
+        sid, oid = student.id, output.id
+        prog_id = AdmissionProgram.query.filter_by(program_code="208003").one().id
+        _text, quote = _quote(output)
+
+    tea = app.test_client()
+    tea.post("/staff/login", data={"username": "tea", "password": "pw"})
+
+    # 1. 導師進入自傳審閱頁，檢查三欄式內容
+    edit_page = tea.get(f"/teacher/students/{sid}/autobiography/{oid}/edit")
+    assert edit_page.status_code == 200
+    html = edit_page.get_data(as_text=True)
+    assert "待審閱學生" in html
+    assert student.display_name in html
+    assert "自傳紙張" in html or "bio-paper" in html
+    assert "模式" in html
+
+    # 2. 導師選取句子提出建議修改
+    resp = tea.post(f"/teacher/students/{sid}/autobiography/{oid}/suggestions",
+                    data={"paragraph": 0, "start": 0, "end": len(quote), "replacement": "完整流程替換開頭"})
+    assert resp.status_code == 302
+
+    # 3. 學生登入自傳頁面，確認收到導師建議修改
+    stu_page = client.get(f"/student/autobiography?program_id={prog_id}").get_data(as_text=True)
+    assert "完整流程替換開頭" in stu_page or "導師建議" in stu_page
+
+    # 4. 學生按下接受
+    with app.test_request_context():
+        from app.models import AutobiographySuggestion, PackageReview
+        sug_entry = AutobiographySuggestion.query.filter_by(student_id=student.id, status="pending").one()
+        sug_id = sug_entry.id
+        v1 = output.content_json.get("version", 1)
+
+    accept_resp = client.post(f"/student/autobiography/suggestions/{sug_id}/accept")
+    assert accept_resp.status_code == 302
+
+    # 5. 驗證新版本已生成，包含替換後的文字
+    with app.test_request_context():
+        new_output = autobiography_service.latest_draft(student, AdmissionProgram.query.filter_by(program_code="208003").one())
+        assert new_output.id != oid
+        assert autobiography_service.version_of(new_output) == v1 + 1
+        assert "完整流程替換開頭" in new_output.content_json["paragraphs"][0]["text"]
+
+    # 6. 學生送審備審資料，導師在審查頁按下「通過」
+    client.post(f"/student/targets/{prog_id}/review")
+    with app.test_request_context():
+        review = PackageReview.query.filter_by(student_id=student.id, rule_version_id=prog_id).order_by(PackageReview.id.desc()).first()
+        assert review is not None
+
+    decide_resp = tea.post(f"/teacher/package-reviews/{review.id}", data={
+        "decision": "confirmed",
+        "comment": "自傳寫得很好，核准通過！",
+        "taken_at": (review.snapshot_json or {}).get("taken_at", ""),
+        "autobiography_viewed": "1",
+    })
+    assert decide_resp.status_code == 302
+    with app.test_request_context():
+        updated_rev = db.session.get(PackageReview, review.id)
+        assert updated_rev.status == "confirmed"
