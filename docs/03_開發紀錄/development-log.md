@@ -1,3 +1,11 @@
+## 2026-11-20 深夜｜Claude（Copilot 協作）｜客製目錄、字數預算、資料更新提示（統一版 release/demo-1203）
+
+- 目標：依老師的 10 章版型，針對每所目標校系客製備審目錄與內容，控制篇幅（不寫成百頁、萬字）。
+- 做了什麼：Word 目錄每章底下列具體佐證（例如 6.1 證照名稱）、簡章沒要求的章標「（選放）」（02、03、10 章除外）；自傳與讀書計畫分成兩章；修正 Word 裡自傳段落標題沒印出來的舊錯誤；AI 產生時每段有字數上限（依簡章比重分配，全份約 2200 字）；編輯畫面顯示每段「現有字數／上限」、超標警示、全份字數、資料更新提示；展示站改用獨立背景程序（預覽工具會在約 30 分鐘後自動關掉它）。
+- 修改檔案：`app/services/package_service.py`、`autobiography_service.py`、`app/routes/student.py`、`app/templates/student_autobiography.html`、`app/static/js/canva-editor.js`、`design-system.css`；測試 `tests/test_portfolio_toc.py`、`tests/test_autobiography.py`。
+- 驗證結果：完整測試 2132 通過、1 略過、0 失敗；桌機實看字數超標警示與總字數；資料更新提示框只驗證後端判斷，畫面未實測。
+- 下一步：導師審閱模式（三欄、AI 摘要、手機換人卡片）、備審視覺頁、小助手變臉；批次生成時依每校目錄分別提示；iPhone 實測。
+
 ## 2026-11-20 晚｜Claude（Gemini、Copilot 協作）｜導師與自傳、履歷大改版與彩蛋（統一版 release/demo-1203）
 
 - 目標：導師逐位點開太慢、手機版面被浮動元件擋住、自傳與履歷要有 Word 感；新增桌寵批次生成與彩蛋。
