@@ -19,3 +19,20 @@
 | 一般次要文字 | `--muted`／`--ink-soft` | `--muted`／`--ink-soft` |
 
 淺色與深色外觀主要文字都使用既有對應 token；編輯紙與預覽紙固定黑字白底，屬於紙面例外。
+
+## 第二輪：深色外觀統一
+
+| 區塊 | 淺色外觀底色／文字色／邊框色 | 深色外觀底色／文字色／邊框色 |
+|---|---|---|
+| `.paragraph-review` 及證據／疑點／建議三區 | `--sheet`／`--ink`／`--line` | `--sheet`／`--ink`／`--line` |
+| `.evidence-item` | `--sheet`／`--ink`／`--line` | `--sheet`／`--ink`／`--line` |
+| `.unsupported-list` | 透明底／`--ink`／左邊 `--warn` 3px 色條 | 透明底／`--ink`／左邊 `--warn` 3px 色條 |
+| `.review-line` | `--ink` | `--ink` |
+| `.teacher-comment`、段落留言 | `--sheet`／`--ink`／`--line`；警示只用左邊 `--warn` 3px 色條 | `--sheet`／`--ink`／`--line`；警示只用左邊 `--warn` 3px 色條 |
+| 素材區 `.bio-pieces`、`.bio-piece`、`.canva-aux-drawer` | `--sheet`／`--ink`／`--line` | `--sheet`／`--ink`／`--line` |
+| `.alert`、`.alert--soft`、`.notice`、`.notice--warn` | 透明底／文字用 `--ink`；左邊 3px 分別為 `--danger`／`--ok`／`--warn` | 透明底／文字用 `--ink`；左邊 3px 分別為 `--danger`／`--ok`／`--warn` |
+| `.draft__budget-warning` | 透明底／`--ink`／左邊 `--warn` 3px 色條 | 透明底／`--ink`／左邊 `--warn` 3px 色條 |
+| `.budget-data-update`／資料更新提示 | `--sheet` 或透明提示底／`--ink`／`--line`，警示保留左邊 3px 色條 | `--sheet` 或透明提示底／`--ink`／`--line`，警示保留左邊 3px 色條 |
+| `.canva-paragraph-nav` 按鈕 | `--sheet`／`--ink`／`--line` | `--sheet`／`--ink`／`--line` |
+| `.bio-images` | `--sheet`／`--ink`／`--line` | `--sheet`／`--ink`／`--line` |
+| 中間編輯框／右側預覽紙／導師中間編輯內容 | 白色 `#ffffff`／黑字 `#000000`例外／淺灰邊框例外 | 白色 `#ffffff`／黑字 `#000000`例外／淺灰邊框例外 |
