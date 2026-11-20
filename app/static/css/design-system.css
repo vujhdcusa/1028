@@ -2133,7 +2133,7 @@ li.is-folded { display: none !important; }
 
 [data-page="teacher-dashboard"] .teacher-roster-table .sort-indicator,
 [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sort-indicator {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--muted, #6a6f78);
 }
 
@@ -2707,7 +2707,7 @@ body[data-theme="campus"]:not([data-page^="student"]) main { padding-bottom: 4re
 }
 
 [data-page="student-autobiography"] .canva-preview-item__title {
-  font-size: 1.05rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--ink);
   letter-spacing: .02em;
@@ -2774,7 +2774,7 @@ body[data-theme="campus"]:not([data-page^="student"]) main { padding-bottom: 4re
 
   /* 手機版段落標題字級不超過 1.1rem */
   [data-page="student-autobiography"] .canva-paragraph-header__title {
-    font-size: 1.05rem;
+    font-size: var(--fs-md);
   }
 
   /* 手機橫向段落標籤列（低調樣式、橫向捲動、高度至少 44px） */
@@ -2964,7 +2964,7 @@ body[data-theme="campus"]:not([data-page^="student"]) main { padding-bottom: 4re
   [data-page="student-autobiography"] .canva-toolbar__char {
     white-space: nowrap;
     writing-mode: horizontal-tb;
-    font-size: .78rem;
+    font-size: var(--fs-xs);
   }
   [data-page="student-autobiography"] .canva-toolbar__char {
     display: none;
@@ -3043,7 +3043,7 @@ body[data-theme="campus"]:not([data-page^="student"]) main { padding-bottom: 4re
 [data-page="teacher-autobiography-edit"] .draft__paragraph summary,
 [data-page="teacher-autobiography-edit"] .draft__paragraph blockquote { color: #000; }
 [data-page="teacher-autobiography-edit"] .draft__paragraph textarea {
-  background: #fff; color: #000; border: 1px solid #bdbdbd; line-height: 1.9; font-size: 1.05rem;
+  background: #fff; color: #000; border: 1px solid #bdbdbd; line-height: 1.9; font-size: var(--fs-md);
 }
 [data-page="teacher-autobiography-edit"] .draft__paragraph .muted,
 [data-page="teacher-autobiography-edit"] .draft__paragraph .small { color: #333; }
