@@ -139,6 +139,7 @@
       {% if target.autobiography %}<a href="{{ url_for('teacher.autobiography_edit', student_id=student.id, output_id=target.autobiography.id) }}">查看段落留言與學生回覆</a>{% endif %}
       {% if target.review and target.review.status == 'confirmed' %}<p class="small">自傳：{% if target.review.autobiography_viewed is none %}未記錄是否查看{% elif target.review.autobiography_viewed %}已查看{% else %}未查看{% endif %}</p>{% endif %}
     </div>
+    {% with program=target.program %}{% include "partials/portfolio_tips.html" %}{% endwith %}
     {% if snap %}
     <div class="snapshot-box mt-1">
       <p class="small"><b>送審內容</b>：{{ target.review.requested_at|taipei_time("%Y-%m-%d %H:%M") }} 送出時的資料{% if snap.autobiography %}，自傳依據第 {{ snap.autobiography.version }} 版{% if target.current_version and target.current_version != snap.autobiography.version %}（目前第 {{ target.current_version }} 版）{% endif %}{% else %}，當時還沒有自傳{% endif %}。學生之後再改，這份內容不會變。</p>
