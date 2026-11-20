@@ -1,3 +1,26 @@
+## 2026-11-20｜Antigravity Agent｜學生寫自傳頁依設計稿重做（A2 完成）
+
+- 目標：完成交接工作 A2，學生寫自傳頁依 2026-11-20 設計稿（StudentDesktop.dc.html、StudentTablet.dc.html、StudentPhone.dc.html）全面重做。
+- 做了什麼：
+  - 前端模板（`app/templates/student_autobiography.html`）：
+    - 頂部四步驟指示卡片（備齊資料、寫自傳、預覽 A4、送審與下載），支援電腦四欄、平板 2×2 與手機橫捲。
+    - 自傳紙張（`.bio-paper`）：白底黑字標楷體（`DFKai-SB`, `BiauKai`），深色模式維持白紙黑字。
+    - 頂部工具列：全篇字數累計、自動儲存狀態指示、新增一段、小助手幫我改、儲存按鈕（具備 `data-tour` 屬性）。
+    - 輸入停 2 秒自動儲存：透過 Fetch API 呼叫後端 autosave，版本號循序累加；右上方即時顯示儲存狀態指示。
+    - 右側三合一抽屜面板：素材（可拖曳或按「放進這段」）、小助手（AI 規範、各段依據/疑點/建議）、導師意見（建議修改刪除線與新句底線、接受/不接受、段落註解回覆）。
+    - 手機底部四鈕工具列（`.sv2-tabbar.bio-mobile-bottom-bar`），打字時自動隱藏避免遮擋鍵盤與儲存鈕。
+    - 完備備份列指示（`backup_label`）與 Google Docs 未設定/連線狀態面板。
+  - 後端服務與路由：
+    - `app/routes/student.py`：新增 `POST /student/autobiography/<output_id>/autosave` 端點，回傳 JSON。
+    - `app/services/autobiography_service.py`：擴充 `save_edits` 支援自訂標題與段落擴展。
+  - 樣式系統（`app/static/css/design-system.css`）：
+    - 新增自傳寫作響應式佈局樣式，確保所有可點按元件高度 $\ge 44$px、無左右捲動、文字與標籤顏色符合 WCAG 對比度規範。
+  - 加入 Claude 自動化驗證工具腳本：`scripts/verify_all.ps1` 與 `scripts/verify_summary.py`。
+- 驗證結果：
+  - 單元與整合測試：自傳、Google Docs、備份、導師留言等 188 項測試全數通過（0 失敗）。
+  - 畫面過關檢查（`check_layout_widths.py`）：寫自傳頁在電腦 (1280)、平板 (768)、手機 (375) 之淺色與深色模式全數通過標準（無左右捲動、無多餘固定元件、按鈕 $\ge 44$px、對比度 $\ge 4.5$）。
+- 下一步：進行 A3 導師審閱頁依設計稿重做（左待審學生佇列、中自傳紙張、右建議與註解、三種模式切換）。
+
 ## 2026-11-20｜Antigravity Agent｜合併導師建議修改後端（feat/suggestions 合併至 integrate/ux-pass）
 
 - 目標：完成交接工作 A1，合併導師建議修改後端（資料表、服務、路由與測試），確保資料庫遷移單一 head 且完整測試無誤。

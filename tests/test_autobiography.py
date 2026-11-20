@@ -781,3 +781,55 @@ def test_editor_page_receives_budgets_and_update_notice(app):
 
 def response_ok(page):
     return "小助手寫自傳" in page
+
+
+def test_autobiography_autosave_accumulates_versions_and_returns_json(app):
+    client = login(app)
+    choose_target(app, client)
+    client.post("/student/autobiography/generate", data={"program_id": program(app), **ANSWERS})
+    with app.app_context():
+        output = LearningProfileOutput.query.filter_by(output_type="autobiography_ai").one()
+        v1 = autobiography_service.version_of(output)
+
+    # 第一次自動儲存
+    res1 = client.post(f"/student/autobiography/{output.id}/autosave",
+                       json={"paragraph_0": "自動儲存測試第一段", "paragraph_1": "自動儲存測試第二段"})
+    assert res1.status_code == 200
+    data1 = res1.get_json()
+    assert data1["ok"] is True
+    assert data1["version"] == v1 + 1
+    assert "已自動儲存" in data1["message"]
+    new_id = data1["output_id"]
+
+    # 第二次自動儲存：以最新 output_id 儲存，版本照舊累加
+    res2 = client.post(f"/student/autobiography/{new_id}/autosave",
+                       json={"paragraph_0": "第二次自動儲存第一段", "paragraph_1": "第二次自動儲存第二段"})
+    assert res2.status_code == 200
+    data2 = res2.get_json()
+    assert data2["ok"] is True
+    assert data2["version"] == v1 + 2
+    assert data2["output_id"] != new_id
+
+    # 防衝突：拿舊的 output.id 來存會回報 409 與 stale
+    res_stale = client.post(f"/student/autobiography/{output.id}/autosave",
+                            json={"paragraph_0": "舊頁面打的字"})
+    assert res_stale.status_code == 409
+    assert res_stale.get_json()["stale"] is True
+
+
+def test_autobiography_autosave_validation_and_permissions(app):
+    client = login(app)
+    choose_target(app, client)
+    client.post("/student/autobiography/generate", data={"program_id": program(app), **ANSWERS})
+    with app.app_context():
+        output = LearningProfileOutput.query.filter_by(output_type="autobiography_ai").one()
+        out_id = output.id
+
+    # 找不到這份自傳 404
+    res_404 = client.post("/student/autobiography/999999/autosave", json={"paragraph_0": "test"})
+    assert res_404.status_code == 404
+
+    # 非本人操作 403
+    other_client = login(app, username="other")
+    res_403 = other_client.post(f"/student/autobiography/{out_id}/autosave", json={"paragraph_0": "test"})
+    assert res_403.status_code == 403

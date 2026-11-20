@@ -2073,6 +2073,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         )
         comment_threads, orphan_threads = autobiography_comment_service.threads(
             user, program, content.get("paragraphs", []))
+    from app.services import autobiography_suggestion_service
+    pending_suggestions = autobiography_suggestion_service.pending(user, program.id) if program else []
     return render_template(
         "student_autobiography.html",
         user=user,
@@ -2091,6 +2093,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         paragraph_reviews=paragraph_reviews,
         comment_threads=comment_threads,
         orphan_threads=orphan_threads,
+        pending_suggestions=pending_suggestions,
         pieces=autobiography_service.bio_pieces(user, program, draft) if program else {"facts": [], "own": []},
         strength_inventory=autobiography_service.strength_inventory(user, program),
         school_turns=ai_quota_service.remaining(user) if ai_ready() and not autobiography_service.ollama_ready() else None,
@@ -2342,21 +2345,84 @@ def autobiography_save(output_id):
         abort(404)
     if output.student_id != user.id:
         abort(403)
-    count = len(output.content_json.get("paragraphs", []))
-    texts = [request.form.get(f"paragraph_{i}", "") for i in range(count)]
+    texts = []
+    titles = []
+    i = 0
+    while f"paragraph_{i}" in request.form:
+        texts.append(request.form.get(f"paragraph_{i}", ""))
+        if f"title_{i}" in request.form:
+            titles.append(request.form.get(f"title_{i}", ""))
+        i += 1
+    if not texts:
+        count = len(output.content_json.get("paragraphs", []))
+        texts = [request.form.get(f"paragraph_{j}", "") for j in range(count)]
     from app.services import autobiography_images
     # 圖片：表單完全沒送圖片欄位（舊頁面）就沿用上一版的圖，不當成全部移除
-    has_image_fields = any(f"paragraph_{i}_image" in request.form or f"paragraph_{i}_images_present" in request.form for i in range(count))
-    images = ([autobiography_images.clean_ids(user.id, request.form.getlist(f"paragraph_{i}_image")) for i in range(count)]
+    has_image_fields = any(f"paragraph_{j}_image" in request.form or f"paragraph_{j}_images_present" in request.form for j in range(len(texts)))
+    images = ([autobiography_images.clean_ids(user.id, request.form.getlist(f"paragraph_{j}_image")) for j in range(len(texts))]
               if has_image_fields else None)
     try:
-        saved = autobiography_service.save_edits(output, texts, user, images=images)
+        saved = autobiography_service.save_edits(output, texts, user, images=images, titles=titles if titles else None)
     except autobiography_service.StaleVersion as exc:
         program, targets = _autobiography_program(user, output.content_json["program_id"])
         return _render_autobiography(user, program, targets, stale={"message": str(exc), "texts": texts,
                                                                     "paragraphs": output.content_json["paragraphs"]})
     audit_service.record(user, "autobiography.save", "learning_profile_output", saved.id, commit=True)
     return redirect(url_for("student.autobiography", program_id=output.content_json["program_id"], saved=1))
+
+
+@student_bp.post("/student/autobiography/<int:output_id>/autosave")
+@role_required("student")
+def autobiography_autosave(output_id):
+    """自傳輸入停 2 秒自動儲存端點，回傳 JSON，版本照舊累加。"""
+    user = get_current_user()
+    output = db.session.get(LearningProfileOutput, output_id)
+    if not output or output.output_type != autobiography_service.OUTPUT_TYPE:
+        return jsonify(ok=False, error="找不到這份自傳。"), 404
+    if output.student_id != user.id:
+        return jsonify(ok=False, error="權限不足。"), 403
+
+    data = request.get_json(silent=True) or request.form
+    paragraphs_data = output.content_json.get("paragraphs", [])
+    texts = []
+    titles = []
+    if "paragraphs" in data and isinstance(data["paragraphs"], list):
+        for p in data["paragraphs"]:
+            if isinstance(p, dict):
+                texts.append(p.get("text", ""))
+                titles.append(p.get("title", ""))
+            else:
+                texts.append(str(p))
+    else:
+        i = 0
+        while f"paragraph_{i}" in data:
+            texts.append(data.get(f"paragraph_{i}", ""))
+            if f"title_{i}" in data:
+                titles.append(data.get(f"title_{i}", ""))
+            i += 1
+        if not texts:
+            texts = [data.get(f"paragraph_{j}", "") for j in range(len(paragraphs_data))]
+
+    from app.services import autobiography_images
+    has_image_fields = any(f"paragraph_{j}_image" in data or f"paragraph_{j}_images_present" in data for j in range(len(texts)))
+    images = ([autobiography_images.clean_ids(user.id, data.getlist(f"paragraph_{j}_image") if hasattr(data, "getlist") else data.get(f"paragraph_{j}_image", [])) for j in range(len(texts))]
+              if has_image_fields else None)
+
+    try:
+        saved = autobiography_service.save_edits(output, texts, user, images=images, titles=titles if titles else None)
+    except autobiography_service.StaleVersion as exc:
+        return jsonify(ok=False, error=str(exc), stale=True), 409
+
+    audit_service.record(user, "autobiography.autosave", "learning_profile_output", saved.id, commit=True)
+    now_str = datetime.now().strftime("%H:%M")
+    new_version = autobiography_service.version_of(saved)
+    return jsonify(
+        ok=True,
+        output_id=saved.id,
+        version=new_version,
+        saved_at=now_str,
+        message=f"已自動儲存 {now_str}",
+    )
 
 
 @student_bp.post("/student/autobiography/images")

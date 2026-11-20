@@ -521,12 +521,13 @@ def _backup_existing(student_id, content):
     autobiography_backup.mark_pending(content)
 
 
-def save_edits(output, texts, editor, comments=None, images=None):
+def save_edits(output, texts, editor, comments=None, images=None, titles=None):
     """逐段修改後儲存成**新的一版**，回傳新版本；舊版不動。
 
     texts：每一段的新文字（順序和原本一樣）。
     editor：按儲存的人（學生本人或導師）。
     comments：導師的段落意見；None 表示沿用上一版的意見（學生儲存時）。
+    titles：各段標題（選填，若有新增段落或修改標題時使用）。
     要存的不是最新版時丟 StaleVersion，避免舊頁面蓋掉別人剛存的版本。
     """
     latest = _latest_for(output.student_id, output.content_json.get("program_id"))
@@ -536,8 +537,14 @@ def save_edits(output, texts, editor, comments=None, images=None):
                            "下面是最新版，你剛才打的字列在最上方，請對照後再存一次。")
     content = dict(output.content_json)
     paragraphs = [dict(p) for p in content["paragraphs"]]
-    for paragraph, text in zip(paragraphs, texts):
+    for i, (paragraph, text) in enumerate(zip(paragraphs, texts)):
         paragraph["text"] = text.strip()
+        if titles and i < len(titles) and titles[i]:
+            paragraph["title"] = str(titles[i]).strip()
+    if len(texts) > len(paragraphs):
+        for i in range(len(paragraphs), len(texts)):
+            t = (str(titles[i]).strip() if titles and i < len(titles) and titles[i] else f"第 {i + 1} 段")
+            paragraphs.append({"title": t, "text": texts[i].strip(), "sources": []})
     if images is not None:  # 只有學生儲存時傳入；導師修改文字不動學生貼的圖
         for paragraph, ids in zip(paragraphs, images):
             if ids:

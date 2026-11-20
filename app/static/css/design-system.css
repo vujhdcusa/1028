@@ -5441,3 +5441,351 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
     color: var(--ink);
   }
 }
+
+/* ===== 2026-11-20 自傳功能新版（A2 設計稿標準） ===== */
+.bio-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.bio-step-card {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  box-sizing: border-box;
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.bio-step-card.is-active {
+  border-color: var(--accent);
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+.bio-step-card .bio-step-num {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted);
+}
+.bio-step-card.is-active .bio-step-num {
+  color: var(--accent);
+}
+.bio-step-card.is-done .bio-step-num {
+  color: var(--ok);
+}
+.bio-step-card .bio-step-title {
+  font-size: var(--fs-base);
+  font-weight: 700;
+}
+.bio-step-card .bio-step-sub {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.bio-main-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+
+.bio-editor-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bio-editor-toolbar {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.bio-char-summary {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.bio-autosave-indicator {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ok);
+  transition: color .2s ease;
+}
+.bio-autosave-indicator.is-saving {
+  color: var(--warn);
+}
+.bio-autosave-indicator.is-error {
+  color: var(--danger);
+}
+
+/* 自傳紙張：一律白底黑字標楷體，深色模式亦同 */
+.bio-paper,
+html[data-theme="dark"] .bio-paper {
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-family: 'DFKai-SB', 'BiauKai', 'Kaiti TC', 'TW-Kai', serif !important;
+  font-size: 17px !important;
+  line-height: 1.9 !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--line) !important;
+  box-sizing: border-box !important;
+  padding: 36px 48px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+html[data-theme="dark"] .bio-paper :is(h2, h3, p, label, li, b, small, span, blockquote, summary, .bio-para-title, .bio-para-meta, .review-label) {
+  color: #000000 !important;
+}
+
+.bio-paper .bio-images,
+html[data-theme="dark"] .bio-paper .bio-images {
+  color: #222222 !important;
+}
+.bio-paper :is(.small, .muted),
+html[data-theme="dark"] .bio-paper :is(.small, .muted),
+.bio-paper .bio-images :is(span, p, small, label),
+html[data-theme="dark"] .bio-paper .bio-images :is(span, p, small, label) {
+  color: #333333 !important;
+}
+.bio-paper .bio-images .button,
+html[data-theme="dark"] .bio-paper .bio-images .button {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .bio-editor-toolbar {
+  background: var(--card) !important;
+  border-color: var(--line) !important;
+}
+html[data-theme="dark"] .bio-editor-toolbar .button {
+  color: #ffffff !important;
+  background: #1e293b !important;
+}
+html[data-theme="dark"] .bio-editor-toolbar .button--line {
+  color: #f8fafc !important;
+  background: transparent !important;
+  border-color: #64748b !important;
+}
+html[data-theme="dark"] .bio-editor-toolbar .button--accent {
+  color: #ffffff !important;
+  background: #2448c9 !important;
+}
+
+.bio-paper-para {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px dashed #d6cdbb;
+}
+.bio-paper-para:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.bio-para-title {
+  margin: 0 0 4px !important;
+  font-size: var(--fs-md) !important;
+  font-weight: 700 !important;
+  color: #000000 !important;
+}
+
+.bio-para-meta {
+  margin: 0 0 14px !important;
+  font-family: 'Noto Sans TC', system-ui, sans-serif !important;
+  font-size: var(--fs-xs) !important;
+  color: #555555 !important;
+}
+
+.bio-para-textarea {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
+  color: #000000 !important;
+  font-family: 'DFKai-SB', 'BiauKai', 'Kaiti TC', 'TW-Kai', serif !important;
+  font-size: 17px !important;
+  line-height: 1.9 !important;
+  border: 1px dashed transparent !important;
+  border-radius: 6px !important;
+  padding: 8px !important;
+  resize: vertical !important;
+  min-height: 90px !important;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.bio-para-textarea:focus {
+  border-color: var(--accent) !important;
+  background: #faf8f5 !important;
+  outline: none !important;
+}
+
+.bio-aside-col {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.bio-aside-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--paper);
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+
+.bio-aside-tab-btn {
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color .15s ease, color .15s ease;
+}
+.bio-aside-tab-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.bio-panel-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bio-material-card {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bio-mobile-bottom-bar {
+  display: none;
+}
+
+/* 平板版響應（768px ~ 1099px） */
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  .bio-steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bio-main-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .bio-paper {
+    padding: 28px 32px !important;
+  }
+  .bio-horizontal-materials {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .bio-horizontal-materials .bio-material-card {
+    min-width: 220px;
+    flex-shrink: 0;
+  }
+}
+
+/* 手機版響應（< 768px） */
+@media (max-width: 767.98px) {
+  .bio-steps-grid {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .bio-step-card {
+    min-width: 120px;
+    flex-shrink: 0;
+    padding: 8px 10px;
+  }
+  .bio-main-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 72px; /* 預留底部工具列空間 */
+  }
+  .bio-paper {
+    padding: 20px 18px !important;
+    font-size: 16px !important;
+  }
+  .bio-para-textarea {
+    font-size: 16px !important;
+  }
+  .bio-mobile-bottom-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: var(--sheet);
+    border-top: 1px solid var(--line);
+    padding: 6px 8px;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+    box-sizing: border-box;
+  }
+  .bio-mobile-bottom-bar button {
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: var(--fs-xs);
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  .bio-mobile-bottom-bar button.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* 打字時收起底部工具列，避免遮擋鍵盤與儲存鈕 */
+  body.is-typing .bio-mobile-bottom-bar {
+    display: none !important;
+  }
+  body.is-typing .bio-main-layout {
+    padding-bottom: 12px !important;
+  }
+}
