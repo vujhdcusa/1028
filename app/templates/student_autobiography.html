@@ -273,6 +273,12 @@
               <span class="canva-char-counter small muted" data-canva-field-count="{{ loop.index0 }}">{{ (paragraph.text|replace(' ', '')|replace('\n', '')|replace('\r', ''))|length }}／{{ paragraph_budget }} 字</span>
             </div>
 
+              <div class="draft-paragraph-toolbar" aria-label="本段編輯工具">
+                <button type="button" class="button button--line canva-nav-btn" data-canva-prev aria-label="上一段">← 上一段</button>
+                <span class="small muted">第 {{ loop.index }} / {{ content.paragraphs|length }} 段</span>
+                <button class="button canva-save-btn" type="submit" form="draft-form">儲存</button>
+              </div>
+
             <p class="review-label">主張</p>
             <textarea name="paragraph_{{ loop.index0 }}" rows="6" data-autosize data-char
                       aria-label="{{ paragraph.title }}"

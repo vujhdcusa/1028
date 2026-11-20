@@ -4890,3 +4890,147 @@ body.reduced-motion[data-page="student-autobiography-batch"] .assistant__toggle.
 body.reduced-motion [data-page="student-autobiography-batch"] .batch-assistant-muscle {
   display: none !important;
 }
+
+/* ===== 2026-11-20 過關修正 ===== */
+
+/* A2：寫自傳工具列改為文件流；段落內另放可隨時存檔列 */
+[data-page="student-autobiography"] .canva-container.has-canva-editor .canva-toolbar {
+  position: relative;
+  top: auto;
+  z-index: auto;
+  box-shadow: none;
+}
+[data-page="student-autobiography"] .draft-paragraph-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  min-height: 44px;
+}
+[data-page="student-autobiography"] .canva-paragraph-header__title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+/* A1／A2：批次泡泡只在可視範圍內定位，並裁掉頁面橫向溢出 */
+body[data-page="student-autobiography-batch"] .batch-assistant-bubble {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  max-width: min(280px, calc(100vw - 24px));
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+body[data-page="student-autobiography-batch"],
+body[data-page="student-autobiography-batch"] main,
+body[data-page="student-autobiography-batch"] .page {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* A3：手機與平板可點區域至少 44px */
+@media (max-width: 1099.98px) {
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .mainnav a,
+  .brand,
+  .account-menu__button,
+  .snav-bell,
+  .class-filter select,
+  .teacher-roster-filters input,
+  .teacher-roster-filters select,
+  .select--sort,
+  .button--sort-order {
+    min-height: 44px;
+  }
+  [data-ui="student-v2"] :is(.masthead--student, .masthead--app) .brand,
+  [data-ui="student-v2"] :is(.masthead--student, .masthead--app) .mainnav a,
+  [data-ui="student-v2"] :is(.masthead--student, .masthead--app) .snav-bell,
+  [data-ui="student-v2"] :is(.masthead--student, .masthead--app) .account-menu__button,
+  [data-ui="student-v2"] summary,
+  [data-ui="student-v2"] .folder-tab,
+  [data-ui="student-v2"] .target-program__summary,
+  [data-ui="student-v2"] .gd-block > summary,
+  [data-ui="student-v2"] .match-tabs a,
+  [data-ui="student-v2"] .tour-invite__go,
+  [data-ui="student-v2"] .tour-invite__no,
+  [data-ui="student-v2"] .g2-term,
+  [data-ui="student-v2"] .button,
+  [data-ui="student-v2"] .table-sort-btn,
+  [data-ui="student-v2"] .button--sort-order,
+  [data-ui="student-v2"] .class-filter select,
+  [data-ui="student-v2"] .roster-sort-label,
+  [data-ui="student-v2"] #roster-sort-select {
+    min-height: 44px;
+  }
+  [data-ui="student-v2"] :is(.brand, .mainnav a, .snav-bell, .account-menu__button) {
+    display: inline-flex;
+    align-items: center;
+  }
+  [data-ui="student-v2"] summary {
+    display: flex;
+    align-items: center;
+  }
+  [data-ui="student-v2"] .target-program__summary {
+    min-height: 44px;
+  }
+  [data-ui="student-v2"] .rz-mobile-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+  [data-ui="student-v2"] .rz-input,
+  [data-ui="student-v2"] .rz-page select,
+  [data-ui="student-v2"] .rz-side select,
+  [data-ui="student-v2"] .rz-bio-assist__button,
+  [data-ui="student-v2"] .teacher-roster-filters input,
+  [data-ui="student-v2"] .teacher-roster-filters select {
+    min-height: 44px;
+  }
+  [data-ui="student-v2"] .rz-page input.rz-input,
+  [data-ui="student-v2"] html .rz-page input.rz-input {
+    min-height: 44px !important;
+  }
+}
+
+/* 深淺色外觀共用的文字對比修正 */
+[data-ui="student-v2"] [data-page="student-graduation-check"] .tag--warn,
+[data-ui="student-v2"] [data-page="student-graduation-check"] .tag--danger,
+.g2grad .tag--warn,
+.g2grad .tag--danger {
+  color: var(--bio-warn);
+}
+[data-page="student-autobiography"] .draft__paragraph :is(.canva-char-counter, .review-label) {
+  color: var(--ink) !important;
+}
+[data-ui="student-v2"] [data-page="student-home"] .route-list__here {
+  color: var(--on);
+  background: var(--accent);
+}
+[data-ui="student-v2"] [data-page="student-home"] .folder-tab__count,
+[data-ui="student-v2"] [data-page="student-home"] .folder-tab__now {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+[data-page="student-internship-resume"] .rz-bio-assist__button {
+  color: var(--on);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* A5：標題與進度文字允許換行，必要時完整顯示 */
+[data-page="student-graduation-check"] .gd-sr,
+.gd-block__title,
+.gd-block__fig {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}

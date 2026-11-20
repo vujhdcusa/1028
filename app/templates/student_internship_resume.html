@@ -200,6 +200,7 @@
             <option value="guided"{% if saved and saved.get("bio_mode", "guided") == "guided" %} selected{% endif %}>參考學校建議段落</option>
           </select></label>
           <label class="resume-section rz-bio" data-bio-format="free">自傳內容
+            <button class="button rz-mobile-save" type="submit" name="action" value="save">儲存草稿</button>
             <textarea name="text_free" rows="10" maxlength="3000">{{ saved.texts.get("free", "") if saved else "" }}</textarea>
           </label>
           <div class="resume-section__preview rz-free-preview rz-editonly" data-free-preview aria-live="polite"></div>
@@ -210,6 +211,7 @@
             {% if section.key in ("family", "future") %}
             <p class="rz-bio-field-note rz-editonly">這是學校格式固定的項目，內容只有你自己知道，小助手不會替你編；一兩句就可以，也可以先留白。</p>
             {% endif %}
+            <button class="button rz-mobile-save" type="submit" name="action" value="save">儲存草稿</button>
             <textarea id="text-{{ section.key }}" name="text_{{ section.key }}" rows="{{ 8 if section.key == 'family' else 5 }}" maxlength="3000" data-bio-area{% if section.key != "family" %} placeholder="把右邊的卡片拖進來"{% endif %}>{{ saved.texts.get(section.key, section.text) if saved else section.text }}</textarea>
             {% if section.key in ("family", "future") %}<p class="rz-bio-hint rz-editonly" data-bio-hint="{{ section.key }}" aria-live="polite"></p>{% endif %}
             <ul class="rz-lines" data-zone-list="sec:{{ section.key }}"></ul>

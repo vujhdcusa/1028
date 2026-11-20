@@ -98,6 +98,16 @@
 @keyframes tour-invite-in { from { opacity: 0; transform: translate(-50%, 10px) scale(.96); } }
 @media (max-width: 720px) {
   .tour-invite { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 88px); font-size: .875rem; }
+  body[data-page^="student-"] .tour-invite {
+    position: static;
+    left: auto;
+    bottom: auto;
+    width: fit-content;
+    max-width: calc(100% - 24px);
+    margin: 12px auto;
+    transform: none;
+    white-space: normal;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .tour .tour__spot, .tour .tour__card { transition: none; }

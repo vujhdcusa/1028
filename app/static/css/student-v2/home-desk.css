@@ -557,6 +557,55 @@ html .rz-page input[type="radio"] { vertical-align: middle; margin-top: -2px; }
   .rz-flash { transition: none; }
 }
 
+/* ===== 2026-11-20 實習履歷過關修正 ===== */
+.rz-mobile-save { display: none; }
+.rz-bar { position: relative; top: auto; z-index: auto; }
+
+@media (max-width: 1099.98px) {
+  .rz-layout { grid-template-columns: 1fr; }
+  .rz-side {
+    position: static;
+    top: auto;
+    max-height: none;
+    order: -1;
+    overflow: visible;
+    transform: none;
+  }
+  .rz-side__handle {
+    display: flex;
+    position: static;
+    min-height: 44px;
+  }
+  .rz-side:not(.is-open) :not(.rz-side__handle) {
+    display: none;
+  }
+  .rz-side.is-open {
+    display: grid;
+  }
+  .rz-side.is-open :is(.rz-side__title, .small.muted, [data-for], .rz-tray) {
+    display: revert;
+  }
+  .rz-mobile-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin: 0 0 var(--space-2);
+  }
+  .rz-bar {
+    position: relative;
+  }
+  .rz-input,
+  .rz-side select,
+  .rz-page select,
+  .rz-bio-assist__button {
+    min-height: 44px;
+  }
+  html .rz-page input.rz-input {
+    min-height: 44px !important;
+  }
+}
+
 @media print {
   .rz-editonly,
   .rz-reset,
