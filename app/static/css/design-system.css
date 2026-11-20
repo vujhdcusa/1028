@@ -3428,3 +3428,781 @@ body[data-theme="campus"]:not([data-page^="student"]) main { padding-bottom: 4re
 }
 [data-page="teacher-autobiography-edit"] .draft__paragraph .muted,
 [data-page="teacher-autobiography-edit"] .draft__paragraph .small { color: #333; }
+
+/* =========================================================
+   資管科桌寵小助手：批次生成自傳頁面樣式
+   所有選擇器均以 [data-page="student-autobiography-batch"] 開頭
+   ========================================================= */
+
+/* 1. 主容器與進度面板（無固定橫條，完全融入文檔流） */
+[data-page="student-autobiography-batch"] .batch-container {
+  padding-bottom: 3.5rem;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+[data-page="student-autobiography-batch"] .batch-noscript {
+  border-left: 4px solid var(--warn, #eab308);
+}
+
+[data-page="student-autobiography-batch"] .batch-status-board {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--sheet, #ffffff);
+  border: 1px solid var(--line, #e2e8f0);
+}
+
+[data-page="student-autobiography-batch"] .batch-status-board__main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+[data-page="student-autobiography-batch"] .batch-status-info {
+  flex: 1;
+  min-width: 240px;
+}
+
+[data-page="student-autobiography-batch"] .batch-status-title {
+  margin: 0 0 0.25rem;
+  font-size: var(--fs-lg, 1.25rem);
+  font-weight: 700;
+  color: var(--ink, #1f2937);
+  font-style: normal;
+}
+
+[data-page="student-autobiography-batch"] .batch-status-sub {
+  margin: 0;
+  font-size: var(--fs-sm, 0.875rem);
+  color: var(--muted, #64748b);
+  line-height: 1.5;
+}
+
+[data-page="student-autobiography-batch"] .batch-status-action-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+[data-page="student-autobiography-batch"] .batch-start-btn {
+  min-height: 44px;
+  padding: 0.6rem 1.75rem;
+  font-size: var(--fs-base, 1rem);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+[data-page="student-autobiography-batch"] .batch-status-tools {
+  display: flex;
+  align-items: center;
+}
+
+[data-page="student-autobiography-batch"] .batch-muscle-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line, #cbd5e1);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--paper, #f8fafc);
+  color: var(--ink, #1f2937);
+  font-size: var(--fs-sm, 0.875rem);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+[data-page="student-autobiography-batch"] .batch-muscle-btn:hover {
+  border-color: var(--accent, #2f6672);
+}
+
+[data-page="student-autobiography-batch"] .batch-muscle-btn.is-active {
+  background: var(--accent-soft, rgba(47, 102, 114, 0.12));
+  border-color: var(--accent, #2f6672);
+  color: var(--accent, #2f6672);
+}
+
+[data-page="student-autobiography-batch"] .batch-progress-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+[data-page="student-autobiography-batch"] .batch-progress-bar {
+  flex: 1;
+  height: 8px;
+  background: var(--paper-deep, #e2e8f0);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+[data-page="student-autobiography-batch"] .batch-progress-fill {
+  height: 100%;
+  background: var(--accent, #2f6672);
+  transition: width 0.4s ease-out;
+}
+
+[data-page="student-autobiography-batch"] .batch-progress-count {
+  font-size: var(--fs-sm, 0.875rem);
+  font-weight: 700;
+  color: var(--ink, #1f2937);
+  white-space: nowrap;
+}
+
+/* 2. 小助手舞台與桌寵漫遊層 */
+[data-page="student-autobiography-batch"] .batch-stage-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  max-width: 100%;
+}
+
+[data-page="student-autobiography-batch"] .batch-pet-actor-dock {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-height: 200px;
+  overflow: visible;
+}
+
+[data-page="student-autobiography-batch"] .batch-pet-actor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 170px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* 3. 小助手 SVG 角色組件樣式 */
+[data-page="student-autobiography-batch"] .pet-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+[data-page="student-autobiography-batch"] .pet-bubble {
+  display: inline-block;
+  padding: 0.5rem 0.85rem;
+  background: var(--sheet, #ffffff);
+  color: var(--ink, #1f2937);
+  border: 1.5px solid var(--line-strong, #94a3b8);
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  font-size: var(--fs-sm, 0.875rem);
+  font-weight: 700;
+  position: relative;
+  margin-bottom: 0.4rem;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  text-align: center;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 32px));
+  box-sizing: border-box;
+  pointer-events: auto;
+  line-height: 1.4;
+}
+
+[data-page="student-autobiography-batch"] .pet-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 7px 6px 0 6px;
+  border-style: solid;
+  border-color: var(--sheet, #ffffff) transparent transparent transparent;
+}
+
+[data-page="student-autobiography-batch"] .pet-bubble::before {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 8px 7px 0 7px;
+  border-style: solid;
+  border-color: var(--line-strong, #94a3b8) transparent transparent transparent;
+}
+
+[data-page="student-autobiography-batch"] .pet-svg {
+  display: block;
+  width: 140px;
+  height: 140px;
+  overflow: visible;
+  color: var(--ink, #1f2937);
+}
+
+[data-page="student-autobiography-batch"] .pet-shadow {
+  fill: rgba(0, 0, 0, 0.12);
+}
+
+[data-page="student-autobiography-batch"] .pet-face-base {
+  fill: #fffdfa;
+  stroke: var(--ink, #1f2937);
+}
+
+[data-page="student-autobiography-batch"] .pet-antenna {
+  stroke: var(--ink, #1f2937);
+}
+
+[data-page="student-autobiography-batch"] .pet-antenna-bulb {
+  fill: var(--accent, #2f6672);
+  stroke: var(--ink, #1f2937);
+  stroke-width: 2;
+}
+
+[data-page="student-autobiography-batch"] .pet-foot {
+  fill: var(--accent, #2f6672);
+  stroke: var(--ink, #1f2937);
+  stroke-width: 2.5;
+}
+
+[data-page="student-autobiography-batch"] .pet-eye {
+  fill: var(--ink, #1f2937);
+}
+
+[data-page="student-autobiography-batch"] .pet-eye-glint {
+  fill: #ffffff;
+}
+
+/* 小助手表情切換控制 */
+[data-page="student-autobiography-batch"] .pet-face {
+  display: none;
+}
+
+[data-page="student-autobiography-batch"] [data-pet-state="idle"] .pet-face--idle {
+  display: block;
+}
+
+[data-page="student-autobiography-batch"] [data-pet-state="walking"] .pet-face--walking {
+  display: block;
+}
+
+[data-page="student-autobiography-batch"] [data-pet-state="casting"] .pet-face--casting {
+  display: block;
+}
+
+[data-page="student-autobiography-batch"] [data-pet-state="happy"] .pet-face--happy {
+  display: block;
+}
+
+[data-page="student-autobiography-batch"] [data-pet-state="sorry"] .pet-face--sorry {
+  display: block;
+}
+
+/* 施法星芒眼發亮效果 */
+[data-page="student-autobiography-batch"] .pet-star-eye {
+  fill: #f59e0b;
+  stroke: var(--ink, #1f2937);
+}
+
+/* 抱歉冷汗滴 */
+[data-page="student-autobiography-batch"] .pet-sweat {
+  fill: #38bdf8;
+  stroke: var(--ink, #1f2937);
+}
+
+/* 手臂與手部切換 */
+[data-page="student-autobiography-batch"] .pet-limbs-normal {
+  display: block;
+}
+
+[data-page="student-autobiography-batch"] .pet-limbs-muscle {
+  display: none;
+}
+
+[data-page="student-autobiography-batch"] .pet-hand {
+  fill: #fffdfa;
+  stroke: var(--ink, #1f2937);
+}
+
+/* 筋肉彩蛋模式（手臂暴漲粗壯二頭肌） */
+[data-page="student-autobiography-batch"] [data-muscle="true"] .pet-limbs-normal {
+  display: none;
+}
+
+[data-page="student-autobiography-batch"] [data-muscle="true"] .pet-limbs-muscle {
+  display: block;
+}
+
+[data-page="student-autobiography-batch"] .pet-muscle-arm {
+  fill: #fffdfa;
+  stroke: var(--ink, #1f2937);
+}
+
+[data-page="student-autobiography-batch"] .pet-muscle-cut {
+  stroke: var(--ink, #1f2937);
+}
+
+/* 魔法棒顯隱與揮舞 */
+[data-page="student-autobiography-batch"] .pet-wand-group {
+  display: none;
+  transform-origin: 126px 102px;
+}
+
+[data-page="student-autobiography-batch"] [data-pet-state="casting"] .pet-wand-group {
+  display: block;
+  animation: pet-wand-swing 0.75s ease-in-out infinite alternate;
+}
+
+[data-page="student-autobiography-batch"] .pet-wand-stick {
+  stroke: var(--accent, #2f6672);
+}
+
+[data-page="student-autobiography-batch"] .pet-wand-star {
+  fill: #fbbf24;
+  stroke: #d97706;
+}
+
+[data-page="student-autobiography-batch"] .pet-wand-glow {
+  stroke: #fbbf24;
+}
+
+/* 小助手動畫關鍵影格 */
+@keyframes pet-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+[data-page="student-autobiography-batch"] [data-pet-state="idle"] .pet-eyes-idle {
+  transform-origin: 80px 82px;
+  animation: pet-blink 3.5s infinite;
+}
+
+@keyframes pet-walk-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(4deg); }
+}
+
+[data-page="student-autobiography-batch"] [data-pet-state="walking"] .pet-character {
+  animation: pet-walk-bob 0.35s ease-in-out infinite;
+}
+
+@keyframes pet-wand-swing {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-24deg); }
+}
+
+@keyframes pet-happy-jump {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px) scale(1.05); }
+}
+
+[data-page="student-autobiography-batch"] [data-pet-state="happy"] .pet-character,
+[data-page="student-autobiography-batch"] .pet-widget.is-celebrating .pet-character {
+  animation: pet-happy-jump 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
+}
+
+/* 4. A4 紙張陳列軌道（支援橫向/縱向順暢滑動，手機 375px 一次顯示一張） */
+[data-page="student-autobiography-batch"] .batch-papers-deck {
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 1rem 0.5rem 2rem;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-page="student-autobiography-batch"] .batch-papers-deck:focus-visible {
+  outline: 2px solid var(--accent, #2f6672);
+  outline-offset: 4px;
+}
+
+/* A4 紙張本體（直向，白底黑字，無論淺色/深色主題均維持白底黑字紙本質感） */
+[data-page="student-autobiography-batch"] .batch-paper {
+  position: relative;
+  flex-shrink: 0;
+  width: min(320px, calc(100vw - 48px));
+  aspect-ratio: 1 / 1.414;
+  min-height: 450px;
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-sm, 4px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  scroll-snap-align: center;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] {
+  border-color: var(--accent, #2f6672);
+  box-shadow: 0 0 0 2px var(--accent, #2f6672), 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* 紙張頂部抬頭 */
+[data-page="student-autobiography-batch"] .batch-paper__header {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  padding-bottom: 0.75rem;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__badge {
+  display: inline-block;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #4b5563;
+  background: #f3f4f6;
+  padding: 0.15rem 0.45rem;
+  border-radius: 2px;
+  margin-bottom: 0.4rem;
+  letter-spacing: 0.5px;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__school {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #111827 !important;
+  line-height: 1.3;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__dept {
+  margin: 0.2rem 0 0;
+  font-size: 0.875rem;
+  color: #4b5563 !important;
+}
+
+/* 5. 假文字骨架逐行浮現效果（佔位假線條） */
+[data-page="student-autobiography-batch"] .batch-paper__content {
+  flex: 1;
+  padding: 1rem 0;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__line {
+  height: 8px;
+  background: #e5e7eb;
+  border-radius: 3px;
+  margin-bottom: 0.75rem;
+  opacity: 0.4;
+  transition: opacity 0.4s ease, background-color 0.4s ease;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__line--h1 {
+  width: 45%;
+  height: 12px;
+  margin-bottom: 1rem;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__line--h2 {
+  width: 38%;
+  height: 11px;
+  margin-top: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__line--p1 { width: 92%; }
+[data-page="student-autobiography-batch"] .batch-paper__line--p2 { width: 98%; }
+[data-page="student-autobiography-batch"] .batch-paper__line--p3 { width: 85%; }
+[data-page="student-autobiography-batch"] .batch-paper__line--p4 { width: 65%; }
+[data-page="student-autobiography-batch"] .batch-paper__line--p5 { width: 94%; }
+[data-page="student-autobiography-batch"] .batch-paper__line--p6 { width: 88%; }
+[data-page="student-autobiography-batch"] .batch-paper__line--p7 { width: 70%; }
+
+/* 施法時假文字逐行浮現光影動畫 */
+@keyframes batch-line-appear {
+  0% { opacity: 0.25; background-color: #e5e7eb; }
+  50% { opacity: 0.95; background-color: var(--accent, #2f6672); }
+  100% { opacity: 0.6; background-color: #9ca3af; }
+}
+
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__line {
+  animation: batch-line-appear 1.7s ease-in-out infinite;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__line--p1 { animation-delay: 0.1s; }
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__line--p2 { animation-delay: 0.25s; }
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__line--p3 { animation-delay: 0.4s; }
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__line--p4 { animation-delay: 0.55s; }
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__line--h2 { animation-delay: 0.7s; }
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__line--p5 { animation-delay: 0.85s; }
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__line--p6 { animation-delay: 1.0s; }
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__line--p7 { animation-delay: 1.15s; }
+
+/* 6. CSS 魔法星星粒子灑落 */
+[data-page="student-autobiography-batch"] .batch-paper__stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  display: none;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__stars {
+  display: block;
+}
+
+[data-page="student-autobiography-batch"] .batch-star {
+  position: absolute;
+  color: #f59e0b;
+  font-size: 1.25rem;
+  opacity: 0;
+}
+
+[data-page="student-autobiography-batch"] .batch-star--1 { left: 22%; top: 18%; animation: batch-star-float 1.6s ease-in-out infinite 0.1s; }
+[data-page="student-autobiography-batch"] .batch-star--2 { left: 74%; top: 28%; animation: batch-star-float 1.8s ease-in-out infinite 0.45s; }
+[data-page="student-autobiography-batch"] .batch-star--3 { left: 45%; top: 52%; animation: batch-star-float 1.5s ease-in-out infinite 0.8s; }
+[data-page="student-autobiography-batch"] .batch-star--4 { left: 16%; top: 68%; animation: batch-star-float 1.9s ease-in-out infinite 0.25s; }
+[data-page="student-autobiography-batch"] .batch-star--5 { left: 82%; top: 74%; animation: batch-star-float 1.7s ease-in-out infinite 0.95s; }
+
+@keyframes batch-star-float {
+  0% { transform: translateY(-8px) scale(0.6) rotate(0deg); opacity: 0; }
+  35% { opacity: 1; transform: translateY(4px) scale(1.2) rotate(45deg); }
+  100% { transform: translateY(22px) scale(0.5) rotate(90deg); opacity: 0; }
+}
+
+/* 7. 完成時的蓋印動畫（印章） */
+[data-page="student-autobiography-batch"] .batch-paper__stamp {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 3.5rem;
+  display: none;
+  pointer-events: none;
+}
+
+/* 僅有完成狀態才顯示印章，其他狀態嚴格隱藏，徹底避免失敗紙張出現印章殘影 */
+[data-page="student-autobiography-batch"] .batch-paper[data-status="done"] .batch-paper__stamp {
+  display: block;
+  animation: batch-stamp-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper:not([data-status="done"]) .batch-paper__stamp {
+  display: none !important;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__stamp-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 90px;
+  height: 90px;
+  border: 3.5px double #b91c1c; /* 經典印泥硃砂紅 */
+  border-radius: 50%;
+  color: #b91c1c;
+  background: rgba(254, 242, 242, 0.85);
+  padding: 0.25rem;
+  text-align: center;
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.2);
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__stamp-word {
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  line-height: 1.1;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__stamp-dept {
+  font-size: 0.65rem;
+  font-weight: 700;
+  max-width: 74px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__stamp-check {
+  font-size: 0.85rem;
+  line-height: 1;
+  margin-top: 1px;
+}
+
+@keyframes batch-stamp-in {
+  0% { transform: scale(2.2) rotate(15deg); opacity: 0; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 0.95; }
+}
+
+/* 8. 失敗狀態與重試／引導面板（高度 ≥ 44px） */
+[data-page="student-autobiography-batch"] .batch-paper__fail-box {
+  position: absolute;
+  inset: 1rem;
+  background: rgba(255, 255, 255, 0.97);
+  border: 2px dashed var(--danger, #dc2626);
+  border-radius: var(--radius-sm, 4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  z-index: 10;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__fail-title {
+  margin: 0 0 0.4rem;
+  font-size: var(--fs-base, 1rem);
+  font-weight: 700;
+  color: var(--danger, #dc2626);
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__fail-note {
+  margin: 0 0 0.85rem;
+  color: #1f2937 !important;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__fail-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+[data-page="student-autobiography-batch"] .batch-retry-btn,
+[data-page="student-autobiography-batch"] .batch-guide-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.5rem;
+  font-size: var(--fs-base, 1rem);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+/* 紙張底部頁碼標記與狀態文字（高對比度確保深淺色清晰） */
+[data-page="student-autobiography-batch"] .batch-paper__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1.5px solid rgba(0, 0, 0, 0.16);
+  padding-top: 0.65rem;
+  font-size: 0.8125rem;
+  color: #1f2937 !important;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__status-text {
+  font-weight: 700;
+  color: #374151 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* 成功狀態：高對比深翠綠色 */
+[data-page="student-autobiography-batch"] .batch-paper[data-status="done"] .batch-paper__status-text {
+  color: #14532d !important;
+  font-weight: 800;
+}
+
+/* 施法中狀態：高對比深藍色 */
+[data-page="student-autobiography-batch"] .batch-paper[data-status="running"] .batch-paper__status-text {
+  color: #1d4ed8 !important;
+  font-weight: 800;
+}
+
+/* 失敗狀態：高對比深硃砂紅 */
+[data-page="student-autobiography-batch"] .batch-paper[data-status="failed"] .batch-paper__status-text {
+  color: #991b1b !important;
+  font-weight: 800;
+}
+
+[data-page="student-autobiography-batch"] .batch-paper__page-num {
+  font-weight: 700;
+  color: #1f2937 !important;
+}
+
+/* 9. 全部完成後的成果指引區塊（非 fixed 浮動，完全處於文檔流） */
+[data-page="student-autobiography-batch"] .batch-completion-box {
+  padding: 1.75rem 1.5rem;
+  background: var(--sheet, #ffffff);
+  border: 1px solid var(--line, #cbd5e1);
+  border-left: 5px solid var(--ok, #16a34a);
+}
+
+[data-page="student-autobiography-batch"] .batch-completion-content {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+[data-page="student-autobiography-batch"] .batch-completion-icon {
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
+[data-page="student-autobiography-batch"] .batch-completion-title {
+  margin: 0 0 0.35rem;
+  font-size: var(--fs-xl, 1.35rem);
+  font-weight: 700;
+  color: var(--ink, #1f2937);
+  font-style: normal;
+}
+
+[data-page="student-autobiography-batch"] .batch-completion-desc {
+  margin: 0;
+  font-size: var(--fs-base, 1rem);
+  line-height: 1.6;
+}
+
+[data-page="student-autobiography-batch"] .batch-completion-actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+[data-page="student-autobiography-batch"] .batch-done-btn {
+  min-height: 44px;
+  padding: 0.65rem 1.75rem;
+  font-size: var(--fs-base, 1rem);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 10. 尊重減少動態效果 (prefers-reduced-motion) */
+@media (prefers-reduced-motion: reduce) {
+  [data-page="student-autobiography-batch"] .pet-character,
+  [data-page="student-autobiography-batch"] .pet-eyes-idle,
+  [data-page="student-autobiography-batch"] .pet-wand-group,
+  [data-page="student-autobiography-batch"] .batch-pet-actor,
+  [data-page="student-autobiography-batch"] .batch-paper__line,
+  [data-page="student-autobiography-batch"] .batch-star,
+  [data-page="student-autobiography-batch"] .batch-paper__stamp,
+  [data-page="student-autobiography-batch"] .pet-bubble {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  [data-page="student-autobiography-batch"] .batch-paper[data-status="done"] .batch-paper__stamp {
+    transform: rotate(-8deg) !important;
+    opacity: 0.95 !important;
+    display: block !important;
+  }
+}
+

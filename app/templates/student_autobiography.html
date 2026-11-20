@@ -167,6 +167,7 @@
           <div class="canva-toolbar__more-menu">
             <a class="canva-toolbar__menu-item" href="{{ url_for('student.autobiography_versions', program_id=program.id) }}">版本紀錄與比較</a>
             <a class="canva-toolbar__menu-item" href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}">重新回答問題</a>
+            <a class="canva-toolbar__menu-item" href="{{ url_for('student.autobiography_batch') }}">一次替所有校系生成</a>
           </div>
         </details>
 
