@@ -370,6 +370,30 @@ def _student_or_403(teacher, student_id):
     return student
 
 
+@teacher_bp.post("/teacher/students/<int:student_id>/autobiography/<int:output_id>/suggestions")
+@role_required("teacher")
+def autobiography_suggest(student_id, output_id):
+    """導師在學生自傳選取一句話，提出建議修改（學生決定接受或不接受）；只限自己班的學生、最新一版。"""
+    from app.services import autobiography_suggestion_service as suggestions
+    teacher = get_current_user()
+    student = _student_or_403(teacher, student_id)
+    output = db.session.get(LearningProfileOutput, output_id)
+    if not output or output.student_id != student.id or output.output_type != autobiography_service.OUTPUT_TYPE:
+        abort(404)
+    program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
+    latest = latest_draft(student, program) if program else None
+    if not latest or latest.id != output.id:
+        abort(409, description="這不是最新的一版，請重新整理後再提出建議。")
+    try:
+        suggestions.add(teacher, student, output, request.form.get("paragraph", type=int),
+                        request.form.get("start", type=int), request.form.get("end", type=int),
+                        request.form.get("replacement"))
+    except suggestions.SuggestionError as exc:
+        abort(400, description=str(exc))
+    return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=output.id,
+                            _anchor=f"paragraph-{request.form.get('paragraph', type=int)}"))
+
+
 @teacher_bp.get("/teacher/students/<int:student_id>/autobiography/program/<int:program_id>")
 @role_required("teacher")
 def autobiography_latest(student_id, program_id):

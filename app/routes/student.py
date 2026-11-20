@@ -2415,6 +2415,26 @@ def autobiography_image(student_id, image_id):
     return response
 
 
+@student_bp.post("/student/autobiography/suggestions/<int:suggestion_id>/<action>")
+@role_required("student")
+def autobiography_suggestion_action(suggestion_id, action):
+    """學生接受（存成新版）或不接受導師的建議修改。"""
+    from app.models import AutobiographySuggestion
+    from app.services import autobiography_suggestion_service as suggestions
+    user = get_current_user()
+    suggestion = db.session.get(AutobiographySuggestion, suggestion_id)
+    if not suggestion or action not in {"accept", "reject"}:
+        abort(404)
+    if suggestion.student_id != user.id:
+        abort(403)
+    try:
+        (suggestions.accept if action == "accept" else suggestions.reject)(user, suggestion_id)
+    except suggestions.SuggestionError as exc:
+        abort(400, description=str(exc))
+    return redirect(url_for("student.autobiography", program_id=suggestion.program_id,
+                            _anchor=f"paragraph-{suggestion.paragraph}"))
+
+
 @student_bp.post("/student/autobiography-comments/<int:comment_id>/<action>")
 @role_required("student")
 def autobiography_comment_action(comment_id, action):
