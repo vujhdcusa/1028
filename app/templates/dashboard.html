@@ -74,6 +74,18 @@
         <input type="search" id="roster-search" class="input input--search" placeholder="搜尋學號或姓名…" aria-label="搜尋學號或姓名">
         <label class="checkbox-label" for="roster-filter-pending"><input type="checkbox" id="roster-filter-pending"> 只看有待確認</label>
       </div>
+      <div class="teacher-roster-sort" id="roster-mobile-sort">
+        <label for="roster-sort-select" class="roster-sort-label">排序</label>
+        <select id="roster-sort-select" class="select select--sort" aria-label="選擇排序欄位">
+          <option value="studentNo" data-type="string">學號</option>
+          <option value="studentName" data-type="string">姓名</option>
+          <option value="pending" data-type="number">待確認</option>
+          <option value="autoWords" data-type="number">自傳字數</option>
+        </select>
+        <button type="button" id="roster-sort-order-btn" class="button button--line button--sort-order" aria-label="切換升冪或降冪" data-order="asc">
+          <span class="sort-order-label">升冪</span> <span class="sort-order-icon" aria-hidden="true">▲</span>
+        </button>
+      </div>
       <div class="teacher-roster-actions">
         <a class="button button--line button--export-excel" href="{{ url_for('teacher.class_overview_export', class_name=selected_class) if selected_class else url_for('teacher.class_overview_export') }}" download>匯出 Excel</a>
       </div>
@@ -97,10 +109,14 @@
         <tbody>
           {% for row in class_rows %}
           <tr class="row-link{% if row.pending %} row-link--pending{% endif %}">
-            <td class="mono sticky-col sticky-col-1 cell-student-no">{{ row.student_no }}</td>
-            <td class="sticky-col sticky-col-2 cell-student-name"><b>{{ row.display_name }}</b></td>
-            <td class="cell-class-name">{{ row.class_name }}</td>
-            <td class="small cell-targets" data-target-progress>
+            <td class="mono sticky-col sticky-col-1 cell-student-no" data-label="學號">{{ row.student_no }}</td>
+            <td class="sticky-col sticky-col-2 cell-student-name" data-label="姓名" data-name="{{ row.display_name }}">
+              <b class="cell-student-name__text">{{ row.display_name }}</b>
+              <span class="roster-mobile-inline cell-student-no-inline mono">{{ row.student_no }}</span>
+              <span class="roster-mobile-inline cell-class-name-inline">{{ row.class_name }}</span>
+            </td>
+            <td class="cell-class-name" data-label="班級">{{ row.class_name }}</td>
+            <td class="small cell-targets" data-label="送審校系" data-target-progress>
               {% if row.targets %}
                 {% for t in row.target_progress %}
                   <a href="{{ url_for('teacher.student_detail', student_id=row.student.id, _anchor='teacher-target-' ~ t.program.id) }}">{{ t.program.school_name }} {{ t.program.department_name }}</a>
@@ -111,7 +127,7 @@
                 <span class="muted">—</span>
               {% endif %}
             </td>
-            <td class="cell-auto-status">
+            <td class="cell-auto-status" data-label="自傳狀態">
               {% if row.autobiography_status == "已送審" %}
                 <span class="tag tag--warn">{{ row.autobiography_status }}</span>
               {% elif row.autobiography_status == "導師已確認" %}
@@ -126,17 +142,17 @@
                 <span class="muted">—</span>
               {% endif %}
             </td>
-            <td class="mono cell-auto-words" data-num="{{ row.autobiography_words }}">{{ row.autobiography_words }}</td>
-            <td class="small cell-grad-status">{{ row.graduation_status }}</td>
-            <td class="mono cell-cert-count" data-num="{{ row.certificate_count }}">{{ row.certificate_count }}</td>
-            <td class="cell-pending" data-num="{{ row.pending }}">
+            <td class="mono cell-auto-words" data-label="自傳字數" data-num="{{ row.autobiography_words }}">{{ row.autobiography_words }}</td>
+            <td class="small cell-grad-status" data-label="畢業門檻">{{ row.graduation_status }}</td>
+            <td class="mono cell-cert-count" data-label="證照數" data-num="{{ row.certificate_count }}">{{ row.certificate_count }}</td>
+            <td class="cell-pending" data-label="待確認" data-num="{{ row.pending }}">
               {% if row.pending %}
                 <a class="tag tag--warn" href="{{ url_for('teacher.student_detail', student_id=row.student.id, _anchor='teacher-targets') }}">{{ row.pending }} 份送審</a>
               {% else %}
                 <span class="muted">0</span>
               {% endif %}
             </td>
-            <td class="row-link__action cell-action">
+            <td class="row-link__action cell-action" data-label="操作">
               <a class="button button--small row-link__target" href="{{ url_for('teacher.student_detail', student_id=row.student.id) }}" aria-label="前往 {{ row.display_name }} 的資料">前往</a>
             </td>
           </tr>
