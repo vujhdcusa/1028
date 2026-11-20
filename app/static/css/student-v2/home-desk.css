@@ -317,10 +317,10 @@ html .rz-page .rz-zone__hint, html .rz-page .rz-slot__view span, html .rz-page .
 .rz-cover__dept { top: 14%; }
 .rz-cover__logo { top: 33%; left: 30%; width: 40%; height: auto; }
 .rz-cover__title { top: 60.5%; }
-.rz-cover__line { left: 11.5%; width: 47%; display: flex; gap: 4cqw; align-items: baseline; font-size: 4.8cqw; text-align: left; }
+.rz-cover__line { left: 0; width: 100%; display: flex; justify-content: center; gap: 3cqw; align-items: baseline; font-size: 4.8cqw; text-align: left; }  /* 使用者 2026-11-20：學號、姓名水平置中 */
 .rz-cover__line { top: 69%; }
 .rz-cover__line + .rz-cover__line { top: 73.5%; }
-.rz-cover__line b { flex: 1; text-align: center; font-weight: 400; border-bottom: 1px solid #000; }
+.rz-cover__line b { flex: 0 0 40cqw; text-align: center; font-weight: 400; border-bottom: 1px solid #000; }
 .rz-cover__period { top: 90%; inset-inline: 5%; font-size: 3.3cqw; font-weight: 700; }
 .rz-cover__period .rz-input { width: 45%; font: inherit; }
 .rz-address-part { display: inline-block; white-space: nowrap; margin-inline-end: .35em; }
@@ -503,13 +503,13 @@ html .rz-page input.rz-caption { height: 37px !important; }
 /* ----- 手機與窄螢幕：「我的資料」收成底部抽屜（原本整塊排在履歷上面，要先捲過一大段）-----
    平常只露出一條把手；點開是半個畫面高的抽屜，後面的履歷還可以捲、可以看；捲到哪一頁就只顯示那一頁用得到的卡片。 */
 .rz-side__handle { display: none; }
-@media (max-width: 1100px) {
+@media (max-width: 899px) {
   .resume-page--editor { padding-bottom: 4.5rem; }
-  .rz-side { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 40; order: 0; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain;
+  .rz-side { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 40; order: 0; max-height: 40dvh; overflow-y: auto; overscroll-behavior: contain;
     margin: 0; border-radius: 16px 16px 0 0; border-bottom: 0; padding: 0 .9rem calc(.9rem + env(safe-area-inset-bottom));
-    box-shadow: 0 -6px 24px rgb(0 0 0 / .28); transform: translateY(calc(100% - 3.1rem)); transition: transform .22s ease; }
+    box-shadow: 0 -6px 24px rgb(0 0 0 / .28); transform: translateY(calc(100% - 43px)); transition: transform .22s ease; }
   .rz-side.is-open { transform: none; }
-  .rz-side__handle { display: flex; align-items: center; justify-content: space-between; gap: .5rem; position: sticky; top: 0; z-index: 2; width: 100%; min-height: 3.1rem; padding: 0 .2rem; border: 0; background: var(--card); color: var(--ink); font: 700 1rem/1 inherit; cursor: pointer; }
+  .rz-side__handle { display: flex; align-items: center; justify-content: space-between; gap: .5rem; position: sticky; top: 0; z-index: 2; width: 100%; height: 43px; min-height: 43px; padding: 0 .2rem; border: 0; background: var(--card); color: var(--ink); font: 700 1rem/1 inherit; cursor: pointer; }
   .rz-side__handle-hint { margin-right: auto; font-weight: 400; color: var(--accent); }
   .rz-side__chev { transition: transform .2s; }
   .rz-side.is-open .rz-side__chev { transform: rotate(180deg); }
