@@ -259,6 +259,7 @@ def _prompt(student, program, facts, answers, questions=None):
     questions = questions or guided_questions(program)
     fact_lines = "\n".join(f"{fact['id']}. {fact['text']}" for fact in facts["items"]) or "（沒有資料）"
     weight_lines = "\n".join(f"- {w['name']}：{w['weight']}%（{w['categories']}）" for w in facts["weights"])
+    outline = "→".join(outline_titles(program, questions))
     answer_lines = "\n".join(f"- {question['text']}\n  回答：{answers.get(question['key']) or '（未回答）'}"
                              for question in questions)
     return f"""你是五專資管科學生的自傳寫作助手。請幫學生寫申請「{program.school_name} {program.department_name}」的自傳草稿。
@@ -268,7 +269,7 @@ def _prompt(student, program, facts, answers, questions=None):
 2. 只能使用下面的「學生資料」和「學生回答」，不得編造任何獎項、分數、證照、職位或經歷。資料不足就少寫，不要補。
 3. 學生沒回答的題目，那一段的 text 只寫「（請補上：題目內容）」，sources 給空陣列；不要從其他資料推想他的感受、心得或經過。
 4. 依校系加權，把加權高的項目相關經驗寫得比較完整。
-5. 段落標題依內容命名，長度依簡章規定；沒有規定時以約 1500～2500 字為目標，資料不足時寧可較短，不得為湊字數編造。
+5. 段落（目錄）請照這個大綱的順序與標題，不要增減或改名：{outline}。長度依簡章規定；沒有規定時以約 1500～2500 字為目標，資料不足時寧可較短，不得為湊字數編造。
 6. 每段的 sources 列出這段用到的學生資料編號（例如 F2）；只用到學生回答就給空陣列。
 7. 學生回答是自傳的主體：你只整理語句、順序與段落，不替學生新增他沒寫的經歷、感受或結論。
 
@@ -283,20 +284,40 @@ def _prompt(student, program, facts, answers, questions=None):
 """
 
 
+MAX_FOCUS_SECTIONS = 4  # 自傳大綱最多放幾個「依簡章項目」的段落
+
+
+def outline_titles(program, questions=None):
+    """自傳大綱（目錄）：學習動機 → 依簡章比重由高到低的項目 → 困難與成長 → 未來規劃。
+
+    沒有比重資料的校系沒有項目段落，改用「學習歷程與具體經驗」。標題用簡章的項目名稱，所以換校系目錄就會跟著變。
+    """
+    questions = questions if questions is not None else guided_questions(program)
+    focus = [q["item"][:30] for q in questions if q.get("weight")][:MAX_FOCUS_SECTIONS]
+    middle = [*focus, "學習歷程與具體經驗"]
+    return ["學習動機", *middle, "困難與成長", "未來規劃"]
+
+
 def _demo_paragraphs(facts, answers, questions=()):
-    """沒有接上 AI 時的示範草稿：只把學生的回答和資料排好，明白標示不是 AI 寫的。"""
-    focus = [{"title": question["item"][:30], "text": answers[question["key"]], "sources": []}
-             for question in questions if question["weight"] and answers.get(question["key"])]
+    """沒有接上 AI 時的示範草稿：只把學生的回答和資料排好，明白標示不是 AI 寫的。
+
+    段落順序跟著校系的簡章比重（outline_titles）：比重高的項目排在前面，各自放學生對那一題的回答。
+    """
     experience = [f for f in facts["items"] if f["text"].split("：", 1)[0] in ("競賽", "活動", "幹部經歷")][:3]
     titles = "、".join(f["text"].split("：", 1)[1].split("—")[0] for f in experience)
     proud = answers.get("proud") or "（請補上你最有成就感的經驗）"
+    focus = [q for q in questions if q.get("weight")][:MAX_FOCUS_SECTIONS]
+    middle = [{"title": q["item"][:30], "text": answers.get(q["key"]) or f"（請補上你在「{q['item']}」的相關經驗）",
+               "sources": []} for q in focus]
+    if not focus or answers.get("proud"):  # 學生回答了「最有成就感的事」就保留成一段，不因為有簡章項目而消失
+        middle.append({"title": "學習歷程與具體經驗", "text": proud + (f"另外，我也參與了{titles}。" if titles else ""),
+                       "sources": [f["id"] for f in experience]})
     return [
         {"title": "學習動機", "text": answers.get("motivation") or "（請補上你想讀這個系的原因）", "sources": []},
-        {"title": "學習歷程與具體經驗", "text": proud + (f"另外，我也參與了{titles}。" if titles else ""),
-         "sources": [f["id"] for f in experience]},
+        *middle,
         {"title": "困難與成長", "text": answers.get("challenge") or "（請補上你遇過的困難與解決方式）", "sources": []},
         {"title": "未來規劃", "text": answers.get("future") or "（請補上進二技後的學習計畫）", "sources": []},
-    ] + focus  # 依簡章項目寫的回答原文接在後面（示範草稿不重排，接上 AI 才會依比重整理）
+    ]
 
 
 def generate_draft(student, program, answers, generate=None, api_key=None):

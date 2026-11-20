@@ -412,7 +412,7 @@ def test_custom_draft_prompt_uses_flexible_headings_and_evidence_based_length(ap
         prog = AdmissionProgram.query.filter_by(program_code='208003').one()
         generate_draft(student, prog, ANSWERS, generate=fake_ai)
     assert '1500' in captured['prompt'] and '2500' in captured['prompt']
-    assert '標題依內容' in captured['prompt']
+    assert '照這個大綱的順序與標題' in captured['prompt']
     assert '不得編造' in captured['prompt']
 
 
@@ -426,7 +426,7 @@ def test_custom_draft_prompt_uses_flexible_headings_and_evidence_based_length(ap
         prog = AdmissionProgram.query.filter_by(program_code='208003').one()
         generate_draft(student, prog, ANSWERS, generate=fake_ai)
     assert '1500' in captured['prompt'] and '2500' in captured['prompt']
-    assert '標題依內容' in captured['prompt']
+    assert '照這個大綱的順序與標題' in captured['prompt']
     assert '不得編造' in captured['prompt']
 
 
@@ -706,3 +706,16 @@ def test_other_student_cannot_delete_my_autobiography(app):
     other = login(app, 'other')
     assert other.post('/student/autobiography/delete', data={'program_id': program(app)}).status_code == 404
     assert _draft_count(app) == 1
+
+
+def test_outline_follows_target_program_weights(app):
+    """自傳目錄跟著目標校系的簡章項目改變：學習動機開頭、未來規劃結尾，中間依比重由高到低。"""
+    from app.services.autobiography_service import guided_questions, outline_titles
+    with app.app_context():
+        prog = AdmissionProgram.query.filter_by(program_code='208003').one()
+        questions = guided_questions(prog)
+        titles = outline_titles(prog, questions)
+        weighted = [q["item"][:30] for q in questions if q.get("weight")]
+        assert titles[0] == "學習動機" and titles[-1] == "未來規劃"
+        assert titles[1:1 + len(weighted[:4])] == weighted[:4]
+        assert outline_titles(None, []) == ["學習動機", "學習歷程與具體經驗", "困難與成長", "未來規劃"]
