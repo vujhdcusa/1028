@@ -7,6 +7,8 @@
 {% block navigation %}{{ masthead(user, "備審資料") }}{% endblock %}
 
 {% block content %}
+{% from "partials/workbench_shell.html" import workbench_shell, workbench_next %}
+{% if workbench %}<div class="page wb-page">{{ workbench_shell(workbench) }}</div>{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
 <div class="pv-shell">
   <nav class="pv-toolbar" aria-label="備審預覽工具列">
@@ -156,6 +158,7 @@
     {% endfor %}
   </div>
 </div>
+{% if workbench %}<div class="page wb-next-page">{{ workbench_next(workbench) }}</div>{% endif %}
 {% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}

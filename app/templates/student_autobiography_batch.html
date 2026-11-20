@@ -9,6 +9,8 @@
 {% block content %}
 {% set crumbs = [("備審資料", url_for('student.autobiography'))] %}
 {{ page_band("一次替所有校系生成自傳", crumbs, note="資管科桌寵小助手施法中") }}
+{% from "partials/workbench_shell.html" import workbench_shell %}
+{% if workbench %}<div class="page wb-page">{{ workbench_shell(workbench) }}</div>{% endif %}
 
 <div class="page page--banded batch-container"
      data-batch-container

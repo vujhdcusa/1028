@@ -11,6 +11,8 @@
 
 {% block content %}
 {{ page_band("備審資料", [("目標校系", url_for('student.target_list', track=target_track))]) }}
+{% from "partials/workbench_shell.html" import workbench_shell, workbench_next %}
+{% if workbench %}<div class="page wb-page">{{ workbench_shell(workbench) }}</div>{% endif %}
 {# 學生端 v2 外觀（2026-11-11）：樣式在 css/student-v2/gap.css，只在這頁載入；資料、表單、連結不變 #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/gap.css') }}">
 <div class="page page--banded g2gap">
@@ -177,6 +179,7 @@
   </div>
 </div>
 <script src="{{ url_for('static', filename='js/student-v2/gap.js') }}" defer></script>
+{% if workbench %}<div class="page wb-next-page">{{ workbench_next(workbench) }}</div>{% endif %}
 {% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}
