@@ -245,6 +245,45 @@ def _seed_senior(teacher, program):
         db.session.add(Portfolio(student_id=senior.id, category=category, school_year=year, semester=semester,
                                  title=title, description=description, status="confirmed"))
     db.session.add(StudentTarget(student_id=senior.id, rule_version_id=program.id))
+    db.session.flush()
+    _seed_senior_autobiography(senior, program)
+
+
+# 示範自傳（僅為測試資料）：寫法參考學長姐的備審作品——有主張的小標題、先講具體的事、再講做了什麼、最後寫體會。
+SENIOR_AUTOBIOGRAPHY = [
+    ("從拆遊戲設定，走進資訊管理",
+     "我從小就喜歡研究電腦遊戲的設定檔，國中時第一次用試算表幫班上整理段考成績，發現資料排整齊之後，"
+     "老師和同學做決定都快了很多。進入資管科後，我在專一的資訊科技課第一次寫出會自己計算的表單，"
+     "那時我才知道，資訊管理不只是會用電腦，而是把零散的資料變成能幫人做決定的工具。這也是我想繼續就讀資訊管理系的原因。"),
+    ("在競賽裡，學會把需求做成系統",
+     "專三參加全國技藝競賽網頁設計職類，我一個人負責購物網站的前端與後端。比賽前兩個月，我每天放學留下來練一題，"
+     "從畫面切版、資料表設計到結帳流程都反覆測試，最後拿到第三名。這段經驗讓我學會先把需求拆成小步驟，"
+     "再一步一步驗證，而不是一開始就急著寫程式。"),
+    ("用證照，打穩資料與網頁的基礎",
+     "我陸續考取電腦軟體應用丙級、網頁設計乙級與資料庫應用乙級。準備資料庫乙級時，我把歷屆術科整理成自己的筆記，"
+     "遇到不懂的 SQL 語法就實際建資料表測試。這些證照不只是成績，更讓我在專題裡能獨立負責資料庫設計。"),
+    ("在學會與志工服務中，練習溝通",
+     "專三擔任資管科學會活動長，規劃迎新與資訊週，需要和老師、廠商與同學協調時間與預算。"
+     "專四到社區教長者用手機，我發現寫程式之外，能用對方聽得懂的話說明，才是真正解決問題。"),
+    ("未來規劃：補強資料分析，成為懂需求的開發者",
+     "進入二技後，我想補強資料分析與系統分析，修習資料探勘與專案管理相關課程，並參與實務專題。"
+     "畢業後希望成為能和使用者溝通需求、再把需求做成好用系統的開發人員。"),
+]
+
+
+def _seed_senior_autobiography(senior, program):
+    from app.models import LearningProfileOutput
+    from app.services import autobiography_service
+    facts = autobiography_service.build_facts(senior, program)
+    content = {
+        "program_id": program.id, "answers": {}, "kept_paragraphs": [],
+        "paragraphs": [{"title": title, "text": text, "sources": []} for title, text in SENIOR_AUTOBIOGRAPHY],
+        "facts": facts["items"], "provider": "manual", "edited": True, "version": 1,
+        "editor_id": senior.id, "editor_role": "student", "based_on": None,
+    }
+    db.session.add(LearningProfileOutput(student_id=senior.id, output_type=autobiography_service.OUTPUT_TYPE,
+                                         content_json=content,
+                                         source_snapshot_json={"program_id": program.id, "fact_count": len(facts["items"])}))
 
 
 def main():
