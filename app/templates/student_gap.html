@@ -147,6 +147,7 @@
         </ul>
         <p class="small mb-1">有不想放的成績、證照或經歷？<a href="{{ url_for('student.package_exclusions', program_id=program.id) }}">選擇放進備審的資料 →</a></p>
         <a class="button button--accent" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word ↓</a>
+        <a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">預覽備審 A4 頁面</a>
         <div class="mt-1" data-package-bundle>
           <p class="small mb-1">要連同自傳、已確認的成績單證照原始檔和佐證一起帶走：</p>
           <a class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">一鍵打包下載（ZIP）↓</a>

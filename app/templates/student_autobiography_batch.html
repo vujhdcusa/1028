@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
-{% from "partials/pet.html" import pet %}
 {% set page_name = "student-autobiography-batch" %}
 
 {% block title %}小助手批次寫自傳｜資管科智慧學習歷程系統{% endblock %}
@@ -49,13 +48,7 @@
         </p>
       </div>
 
-      <!-- 右側輔助工具（彩蛋模式開關） -->
-      <div class="batch-status-tools">
-        <button type="button" class="button button--quiet batch-muscle-btn" data-batch-muscle-toggle aria-pressed="false" title="開啟或關閉筋肉小助手彩蛋">
-          <span aria-hidden="true">💪</span>
-          <span>筋肉小助手</span>
-        </button>
-      </div>
+      <div class="batch-status-tools" aria-hidden="true"></div>
     </div>
 
     <!-- 待機模式啟動操作區（載入時顯示，點擊後啟動） -->
@@ -63,7 +56,7 @@
       <button type="button" class="button button--accent batch-start-btn" data-batch-start-btn>
         請小助手開始
       </button>
-      <span class="small muted">點擊後將開始排隊生成，不點擊不會消耗你的 AI 額度。</span>
+      <span class="small muted" data-batch-start-note>點擊後將開始排隊生成，不點擊不會消耗你的 AI 額度。</span>
     </div>
 
     <!-- 進度條（尊重減少動態效果，無動態時直接顯示數字進度） -->
@@ -79,13 +72,6 @@
 
   <!-- 小助手動畫舞台與 A4 紙張陳列區 -->
   <section class="batch-stage-section" aria-label="自傳紙張與生成舞台">
-
-    <!-- 小助手桌寵漫遊層（Actor） -->
-    <div class="batch-pet-actor-dock" data-pet-dock>
-      <div class="batch-pet-actor" data-pet-actor>
-        {{ pet(state="idle", class_name="batch-pet-instance", bubble="準備開始施法囉！", muscle=false, id="batch-pet") }}
-      </div>
-    </div>
 
     <!-- A4 紙張陳列軌道（支援桌機排列與手機 375px 橫向/縱向順暢滑動） -->
     <div class="batch-papers-deck" data-batch-deck tabindex="0" aria-label="目標校系自傳草稿紙列表，使用方向鍵或滑動切換校系">
@@ -122,7 +108,7 @@
 
         <!-- 尚未開始前的中性待機提示：不出現失敗按鈕 -->
         <div class="batch-paper__pending-box" data-paper-pending-box>
-          <p class="batch-paper__pending-title">等待小助手開始</p>
+          <p class="batch-paper__pending-title">等待小助手</p>
           <p class="batch-paper__pending-note">尚未送出生成任務，點擊上方「請小助手開始」後才會進行。</p>
         </div>
 

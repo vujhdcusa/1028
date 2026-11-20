@@ -412,7 +412,7 @@ def test_custom_draft_prompt_uses_flexible_headings_and_evidence_based_length(ap
         prog = AdmissionProgram.query.filter_by(program_code='208003').one()
         generate_draft(student, prog, ANSWERS, generate=fake_ai)
     assert '1500' in captured['prompt'] and '2500' in captured['prompt']
-    assert '照這個大綱的順序與標題' in captured['prompt']
+    assert '有主張的小標題' in captured['prompt']
     assert '不得編造' in captured['prompt']
 
 
@@ -426,7 +426,7 @@ def test_custom_draft_prompt_uses_flexible_headings_and_evidence_based_length(ap
         prog = AdmissionProgram.query.filter_by(program_code='208003').one()
         generate_draft(student, prog, ANSWERS, generate=fake_ai)
     assert '1500' in captured['prompt'] and '2500' in captured['prompt']
-    assert '照這個大綱的順序與標題' in captured['prompt']
+    assert '有主張的小標題' in captured['prompt']
     assert '不得編造' in captured['prompt']
 
 
