@@ -84,6 +84,16 @@
     <script src="{{ url_for('static', filename='js/motion.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/components.js') }}" defer></script>
     {% if student_v2 %}<script src="{{ url_for('static', filename='js/student-v2.js') }}" defer></script>{% endif %}
+    {% if user is defined and user and user.role == "student" and session.get("user_id") %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/easter-eggs.css') }}">
+    {% include "partials/milestones.html" %}
+    <script type="application/json" id="credits-data">[{"role":"指導老師","name":"（待填）"},{"role":"專題組員","name":"（待填）"}]</script>
+    <dialog class="egg-credits-dialog" id="egg-credits-dialog" aria-labelledby="egg-credits-title">
+      <div class="egg-credits-dialog__head"><h2 id="egg-credits-title">製作團隊與指導</h2><button type="button" class="egg-close" data-egg-close aria-label="關閉致謝名單">×</button></div>
+      <ul data-credits-list></ul>
+    </dialog>
+    <script src="{{ url_for('static', filename='js/easter-eggs.js') }}" defer></script>
+    {% endif %}
     {% block scripts %}{% endblock %}
   </body>
 </html>

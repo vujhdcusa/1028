@@ -121,7 +121,7 @@
         {% for m in board.meters %}
         {% set data = items[m.item] %}
         {% set rlabel, rtag = check.RESULT_LABELS[data.result] %}
-        <li>
+        <li data-meter-key="{{ m.item }}" data-meter-value="{{ 0 if m.have is none else m.have }}" data-meter-pct="{{ m.pct }}" data-meter-name="{{ m.name }}" data-meter-need="{{ m.need }}">
           <a class="gd-meter gd-meter--{{ data.result }}" href="#gd-{{ m.item }}" data-open-block="{{ m.item }}">
             <span class="gd-meter__name">{{ m.name }}</span>
             <span class="g2-track" role="img" aria-label="{{ m.name }} {% if m.have is none %}待確認{% else %}已有 {{ m.have }}／{{ m.need }} {{ m.unit }}{% endif %}"><i style="--w: {{ m.pct }}%"></i></span>
