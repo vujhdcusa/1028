@@ -24,6 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/workbench.css') }}">
     {# 校園招生風主題：只在 body 有 data-theme="campus" 時生效（首頁不加），撤掉只要拿掉下面 body 的屬性 #}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-campus.css') }}">
     {% if student_v2 %}

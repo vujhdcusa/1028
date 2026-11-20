@@ -13,8 +13,11 @@
 {{ page_band("小助手寫自傳", crumbs, note=(program.school_name ~ " " ~ program.department_name) if program else "") }}
 <div class="page page--banded">
 
+  {% from "partials/workbench_shell.html" import workbench_shell, workbench_next %}
+  {% if workbench %}{{ workbench_shell(workbench) }}{% endif %}
+  {# 工作台四階段之外，自傳內只留「回答引導題 → 編輯與儲存」兩個小步驟（2026-11-20 動線重設計） #}
   {% set active_stage = 'target' if not program else ('questions' if asking else 'draft') %}
-  {% set steps = [('target', '選擇校系'), ('questions', '回答引導題'), ('draft', '編輯與儲存'), ('review', '確認送審')] %}
+  {% set steps = [('questions', '回答引導題'), ('draft', '編輯與儲存')] if program else [('target', '選擇校系')] %}
   <nav class="writing-steps" aria-label="自傳步驟">
     <ol>
       {% for key, label in steps %}
@@ -34,7 +37,7 @@
   </section>
 
   {% else %}
-  {% if targets|length > 1 %}
+  {% if targets|length > 1 and not workbench %}
   <nav class="target-switch mb-1" aria-label="切換校系">
     {% for t in targets %}<a href="{{ url_for('student.autobiography', program_id=t.id) }}"{% if t.id == program.id %} aria-current="page"{% endif %}>{{ t.school_name|replace("國立", "") }} {{ t.department_name }}</a>{% endfor %}
   </nav>
@@ -451,6 +454,7 @@
   {% endif %}
   {% endif %}
 </div>
+{% if workbench %}<div class="page wb-next-page">{{ workbench_next(workbench) }}</div>{% endif %}
 {% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}

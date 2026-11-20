@@ -1852,6 +1852,7 @@ def target_gap(program_id):
         "student_gap.html",
         user=user,
         program=program,
+        workbench=_workbench(user, program, "gap"),
         target_track="transfer" if is_transfer(program) else "twotech",
         gap=gap,
         chapters=autobiography_service.custom_contents(user, program),
@@ -2075,6 +2076,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     return render_template(
         "student_autobiography.html",
         user=user,
+        workbench=_workbench(user, program, "bio") if program else None,
         program=program,
         targets=targets,
         draft=draft,
@@ -2158,8 +2160,33 @@ def portfolio_view(program_id):
     if not program:
         return redirect(url_for("student.target_list"))
     return render_template("student_portfolio_view.html", user=user, program=program, data=view.build(user, program),
+                           workbench=_workbench(user, program, "preview"),
                            word_url=url_for("student.target_package", program_id=program.id),
                            gap_url=url_for("student.target_gap", program_id=program.id))
+
+
+def _workbench(user, program, active):
+    """備審工作台外框要的資料（app/services/workbench_nav.py）。"""
+    from app.services import workbench_nav
+    schools = workbench_nav.schools(user, program.id if program else None)
+    stages = workbench_nav.stages(user, program) if program else []
+    return {"schools": schools, "stages": stages, "active": active,
+            "next": workbench_nav.next_stage(stages, active) if active else None,
+            "batch_url": url_for("student.autobiography_batch") if len(schools) >= 2 else None}
+
+
+@student_bp.get("/student/workbench")
+@student_bp.get("/student/workbench/<int:program_id>")
+@role_required("student")
+def workbench(program_id=None):
+    """備審工作台入口：沒有目標校系就去選校；有就到該校系的第一個階段。"""
+    from app.services import workbench_nav
+    user = get_current_user()
+    schools = workbench_nav.schools(user, program_id)
+    if not schools:
+        return redirect(url_for("student.target_list"))
+    chosen = next((s for s in schools if s["program_id"] == program_id), schools[0])
+    return redirect(url_for("student.target_gap", program_id=chosen["program_id"]))
 
 
 @student_bp.get("/student/autobiography")
@@ -2223,7 +2250,7 @@ def autobiography_batch():
     if reason:
         return _blocked(user, reason)
     return render_template(
-        "student_autobiography_batch.html", user=user,
+        "student_autobiography_batch.html", user=user, workbench=_workbench(user, programs[0], None),
         targets=[{"program_id": p.id, "school_name": p.school_name, "department_name": p.department_name}
                  for p in programs],
         start_url=url_for("student.autobiography_batch_start"),
