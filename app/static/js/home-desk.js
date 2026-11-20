@@ -218,6 +218,10 @@
         const list = lines[preview.dataset.sectionPreview] || [];
         preview.textContent = list.length ? "會列在這一段後面：\n" + list.join("\n") : "";
       });
+      const merged = boxes.filter((box) => box.checked).map((box) => box.dataset.line).filter(Boolean);
+      form.querySelectorAll("[data-free-preview]").forEach((preview) => {
+        preview.textContent = merged.length ? "會列在自傳後面：\n" + merged.join("\n") : "";
+      });
       if (count) count.textContent = `放進履歷 ${boxes.filter((box) => box.checked).length} 筆，不放 ${boxes.filter((box) => !box.checked).length} 筆。`;
     };
     boxes.forEach((box) => box.addEventListener("change", refresh));

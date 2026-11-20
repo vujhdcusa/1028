@@ -62,20 +62,24 @@
 
   {% set d = draft %}
   {% if request.args.get("reset") %}<p class="notice" role="status">已清空，從空白重新填寫。之前存的版本仍保留，導師看得到的是最新這份。</p>{% endif %}
-  <form method="post" action="{{ url_for('student.internship_resume_reset') }}" class="rz-reset" data-confirm="確定要清空整份實習履歷、從空白重新填寫嗎？之前存的版本會保留，但畫面會回到空白。">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">清空重填</button>
+  <form id="rz-reset-form" method="post" action="{{ url_for('student.internship_resume_reset') }}" class="rz-reset rz-reset--hidden" data-confirm="確定要清空整份實習履歷、從空白重新填寫嗎？之前存的版本會保留，但畫面會回到空白。">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   </form>
-  <form method="post" action="{{ url_for('student.internship_resume') }}" class="resume-form rz" data-resume-form data-import-url="{{ url_for('student.internship_resume_import', document_id=0) }}" data-family-url="{{ url_for('student.internship_resume_family') }}" data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-pdf-url="{{ url_for('student.internship_resume_pdf') }}" data-view-url="{{ url_for('student.autobiography_image', student_id=user.id, image_id='IMAGE_ID') }}">
+  <form method="post" action="{{ url_for('student.internship_resume') }}" class="resume-form rz" data-resume-form data-import-url="{{ url_for('student.internship_resume_import', document_id=0) }}" data-family-url="{{ url_for('student.internship_resume_family') }}" data-bio-generate-url="{{ url_for('student.internship_resume_bio_generate') }}" data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-pdf-url="{{ url_for('student.internship_resume_pdf') }}" data-view-url="{{ url_for('student.autobiography_image', student_id=user.id, image_id='IMAGE_ID') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if cloud_state == "drive" %}<p class="notice" role="status">已把這一份實習履歷（Word）存到你的 Google 雲端硬碟。</p>
     {% elif cloud_state == "local" %}<p class="notice notice--warn" role="status">你的 Google 雲端硬碟還沒連線，這一份先存在系統裡（本機）。連線後再按一次「存到我的雲端」就會存到雲端硬碟。</p>
     {% elif cloud_state == "fail" %}<p class="alert" role="alert">這次沒存成功，草稿還在，請稍後再按一次。</p>{% endif %}
     {% if just_saved %}<p class="notice" role="status">已儲存草稿。導師可以在你的學生頁看到這一份（唯讀）。</p>{% endif %}
-    <div class="rz-bar">
+    <div class="rz-bar rz-editonly">
       <p class="small muted" data-resume-count></p>
       <button class="button button--line" type="submit" name="action" value="save">儲存草稿</button>
       <button class="button button--line" type="submit" name="action" value="cloud" title="做好的 Word 存到你自己的雲端硬碟資料夾">存到我的雲端</button>
       <button class="button" type="submit" name="action" value="download" data-tour="都放好了，從這裡下載 Word。" data-tour-order="5">下載學校格式的實習履歷（Word）</button>
+      <button class="rz-reset-button" type="submit" form="rz-reset-form" data-confirm="確定要清空整份實習履歷、從空白重新填寫嗎？之前存的版本會保留，但畫面會回到空白。">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-2 6h10l-1 10H8L7 9zm3 2v6h2v-6h-2zm4 0v6h2v-6h-2z"/></svg>
+        清空重填
+      </button>
     </div>
 
     <details class="rz-help">
@@ -185,6 +189,12 @@
         <section class="rz-page rz-framed rz-bio-page" data-focus-page="bio" aria-labelledby="resume-bio">
           <div class="rz-frame">
           <h2 id="resume-bio" class="rz-head rz-head--title">自傳</h2>
+          <div class="rz-bio-assist rz-editonly" data-bio-assist>
+            <button type="button" class="rz-bio-assist__button" data-bio-generate>請小助手依我勾選的資料生成自傳</button>
+            <p class="rz-bio-assist__status" role="status" aria-live="polite" data-bio-status></p>
+            <p class="rz-bio-assist__note" role="status" aria-live="polite" data-bio-note></p>
+            <p class="rz-bio-assist__success" role="status" aria-live="polite" data-bio-success></p>
+          </div>
           <label>撰寫方式 <select name="bio_mode" data-bio-mode>
             <option value="free"{% if not saved or saved.get("bio_mode") == "free" %} selected{% endif %}>自由撰寫</option>
             <option value="guided"{% if saved and saved.get("bio_mode", "guided") == "guided" %} selected{% endif %}>參考學校建議段落</option>
@@ -192,11 +202,16 @@
           <label class="resume-section rz-bio" data-bio-format="free">自傳內容
             <textarea name="text_free" rows="10" maxlength="3000">{{ saved.texts.get("free", "") if saved else "" }}</textarea>
           </label>
+          <div class="resume-section__preview rz-free-preview rz-editonly" data-free-preview aria-live="polite"></div>
           <div data-bio-format="guided">
           {% for section in options.sections %}
           <div class="resume-section rz-zone rz-bio{% if section.key == 'family' %} rz-bio--own{% endif %}" data-resume-section="{{ section.key }}" data-zone="sec:{{ section.key }}">
-            <label class="resume-section__title" for="text-{{ section.key }}">{{ section.title }}{% if section.key == "family" %}<span class="rz-bio__hint">（請自己寫，或請右邊的小助手幫忙）</span>{% endif %}</label>
+            <label class="resume-section__title" for="text-{{ section.key }}">{{ section.title }}</label>
+            {% if section.key in ("family", "future") %}
+            <p class="rz-bio-field-note rz-editonly">這是學校格式固定的項目，內容只有你自己知道，小助手不會替你編；一兩句就可以，也可以先留白。</p>
+            {% endif %}
             <textarea id="text-{{ section.key }}" name="text_{{ section.key }}" rows="{{ 8 if section.key == 'family' else 5 }}" maxlength="3000" data-bio-area{% if section.key != "family" %} placeholder="把右邊的卡片拖進來"{% endif %}>{{ saved.texts.get(section.key, section.text) if saved else section.text }}</textarea>
+            {% if section.key in ("family", "future") %}<p class="rz-bio-hint rz-editonly" data-bio-hint="{{ section.key }}" aria-live="polite"></p>{% endif %}
             <ul class="rz-lines" data-zone-list="sec:{{ section.key }}"></ul>
             <div class="resume-section__preview" data-section-preview="{{ section.key }}" aria-live="polite"></div>
           </div>
@@ -270,11 +285,8 @@
         <p class="small muted">拖到左邊的格子，或用卡片上的選單與按鈕；<b>不想放的就取消勾選</b>。</p>
 
         <section data-for="bio" class="rz-side__block rz-assist" data-tour="不知道家庭生活怎麼寫？說給小助手聽，它幫你整理。" data-tour-order="3">
-          <h3>小助手：幫你寫家庭生活</h3>
-          <p class="small muted">用說的就好，例如「我家四個人，爸媽做生意…」。小助手只用你說的內容。</p>
-          <textarea data-family-raw rows="4" maxlength="1200" placeholder="說說你的家庭生活…" aria-label="說說你的家庭生活"></textarea>
-          <button type="button" class="button button--small" data-family-go>請小助手整理並填入</button>
-          <p class="small" role="status" data-family-status></p>
+          <h3>家庭生活與未來生涯規劃</h3>
+          <p class="small muted">這是學校格式固定的項目，內容只有你自己知道，小助手不會替你編；一兩句就可以，也可以先留白。</p>
         </section>
 
         <section data-for="basic cert" class="rz-side__block">

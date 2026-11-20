@@ -2124,6 +2124,26 @@ def internship_resume_absence_saved():
     return jsonify(result)
 
 
+@student_bp.post("/student/internship-resume/bio/generate")
+@role_required("student")
+def internship_resume_bio_generate():
+    """實習履歷自傳一鍵生成：用學生勾選的已確認資料與他自己寫的字，整理成學校格式四段（只是預填，學生再改）。"""
+    from app.services import internship_resume as resume
+    from app.services import resume_bio_ai
+    from app.services.journey_service import build_journey, current_grade
+    user = get_current_user()
+    profile = user.student_profile
+    grade = current_grade(profile.admission_year if profile else None) or 1
+    if not resume.is_open(grade):
+        return jsonify(error="實習履歷還沒開放。"), 403
+    options = resume.build_options(user, build_journey(user))
+    choices = resume.read_choices(request.form, options)
+    result = resume_bio_ai.generate(user, choices)
+    audit_service.record(user, "student.internship_resume_bio_generate", "user", user.id,
+                         detail={"provider": result["provider"]}, commit=True)
+    return jsonify(result)
+
+
 @student_bp.get("/student/autobiography")
 @role_required("student")
 def autobiography():
