@@ -2148,6 +2148,20 @@ def internship_resume_bio_generate():
     return jsonify(result)
 
 
+@student_bp.get("/student/portfolio-view/<int:program_id>")
+@role_required("student")
+def portfolio_view(program_id):
+    """備審 A4 頁面預覽（可列印成 PDF）：封面、客製目錄、簡歷表、自傳、求學歷程…，順序依校系簡章加權。"""
+    from app.services import portfolio_view as view
+    user = get_current_user()
+    program, _targets = _autobiography_program(user, program_id)
+    if not program:
+        return redirect(url_for("student.target_list"))
+    return render_template("student_portfolio_view.html", user=user, program=program, data=view.build(user, program),
+                           word_url=url_for("student.target_package", program_id=program.id),
+                           gap_url=url_for("student.target_gap", program_id=program.id))
+
+
 @student_bp.get("/student/autobiography")
 @role_required("student")
 def autobiography():
