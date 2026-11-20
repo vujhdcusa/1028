@@ -512,7 +512,7 @@ def build_package_docx(student, program):
     _page_break(document)
     evidence = {chapter["code"]: chapter_evidence(student, chapter, program) for chapter in chapters}
     optional = {chapter["code"] for chapter in chapters
-                if program.items and not chapter["weight"] and chapter["code"] not in ("02", "03")}
+                if program.items and not chapter["weight"] and chapter["code"] not in ("02", "03", "10")}  # 10 其他有利資料老師說不可空白，不標選放
     _toc(document, chapters, evidence, optional)
 
     requirements = [item for item in program.items if item.requirement]
