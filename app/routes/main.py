@@ -686,8 +686,9 @@ def inject_student_progress():
         has_transfer = TransferCreditRecord.query.filter_by(student_id=user.id).first() is not None
         from app.services.assistant_agent_service import open_todo_count
         # 「我的待辦」放在學生主選單，旁邊顯示還沒完成幾項（11-04 使用者：原本藏在聊天視窗太不明顯）
+        from app.services import milestones
         return {"student_progress": student_progress(user), "has_transfer_record": has_transfer,
-                "agent_todos": open_todo_count(user)}
+                "agent_todos": open_todo_count(user), "student_milestones": milestones.reached(user)}
     return {}
 
 
