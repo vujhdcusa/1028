@@ -4540,8 +4540,14 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 [data-page="student-autobiography-batch"] .batch-star--5 { left: 82%; top: 68%; animation-delay: 1.35s; }
 
 body[data-page="student-autobiography-batch"] .assistant__toggle {
-  min-width: 44px;
-  min-height: 44px;
+  position: relative;
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
   transition: left 0.75s cubic-bezier(.25,1,.5,1), top 0.75s cubic-bezier(.25,1,.5,1), transform 0.75s cubic-bezier(.25,1,.5,1), background 0.25s;
   overflow: visible;
 }
@@ -4556,17 +4562,26 @@ body[data-page="student-autobiography-batch"] .batch-assistant-face {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: var(--fs-lg);
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Segoe UI Symbol", sans-serif;
+  font-size: var(--fs-xs);
+  letter-spacing: -0.08em;
   line-height: 1;
+  white-space: nowrap;
+  transform: scaleX(.9);
+  z-index: 3;
   pointer-events: none;
 }
+body[data-page="student-autobiography-batch"] .batch-assistant-face.is-casting-face {
+  transform: scaleX(.75);
+}
+body[data-page="student-autobiography-batch"] .batch-assistant-face.is-all-completed {
+  transform: scaleX(.55);
+}
 body[data-page="student-autobiography-batch"] .batch-assistant-bubble {
-  position: absolute;
-  right: 50%;
-  bottom: calc(100% + var(--space-2));
+  position: fixed;
   width: max-content;
-  max-width: 240px;
-  transform: translateX(50%) translateY(4px);
+  max-width: min(280px, calc(100vw - 24px));
+  transform: translateY(4px);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -4575,7 +4590,9 @@ body[data-page="student-autobiography-batch"] .batch-assistant-bubble {
   box-shadow: var(--shadow-pop);
   font-size: var(--fs-sm);
   line-height: 1.4;
-  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  z-index: 1001;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -4584,26 +4601,44 @@ body[data-page="student-autobiography-batch"] .batch-assistant-bubble {
 body[data-page="student-autobiography-batch"] .batch-assistant-bubble.is-visible {
   opacity: 1;
   visibility: visible;
-  transform: translateX(50%) translateY(0);
+  transform: translateY(0);
 }
-body[data-page="student-autobiography-batch"] .assistant__toggle.is-batch-casting::before,
+body[data-page="student-autobiography-batch"] .batch-assistant-bubble.is-right-aligned {
+  text-align: right;
+}
+body[data-page="student-autobiography-batch"] .batch-assistant-bubble.is-left-aligned {
+  text-align: left;
+}
 body[data-page="student-autobiography-batch"] .assistant__toggle.is-batch-casting::after {
   position: absolute;
-  top: 50%;
+  top: 4px;
+  left: 56px;
   z-index: 2;
+  content: "🪄";
   font-size: var(--fs-md);
+  pointer-events: none;
+  transform-origin: right bottom;
+  animation: batch-assistant-wand 1.2s ease-in-out infinite;
+}
+body[data-page="student-autobiography-batch"] .batch-assistant-muscle {
+  position: absolute;
+  top: 50%;
+  display: none;
+  z-index: 4;
+  font-family: "Segoe UI Symbol", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  font-size: var(--fs-md);
+  line-height: 1;
   pointer-events: none;
   animation: batch-assistant-muscle 1.2s ease-in-out infinite;
 }
-body[data-page="student-autobiography-batch"] .assistant__toggle.is-batch-casting::before {
-  content: "💪";
-  right: 56px;
+body[data-page="student-autobiography-batch"] .assistant__toggle.is-batch-casting .batch-assistant-muscle {
+  display: block;
 }
-body[data-page="student-autobiography-batch"] .assistant__toggle.is-batch-casting::after {
-  content: "🪄";
-  left: 56px;
-  transform-origin: right bottom;
-  animation-name: batch-assistant-wand;
+body[data-page="student-autobiography-batch"] .batch-assistant-muscle--left {
+  left: -14px;
+}
+body[data-page="student-autobiography-batch"] .batch-assistant-muscle--right {
+  right: -14px;
 }
 
 @keyframes batch-assistant-line-in {
@@ -4619,7 +4654,8 @@ body[data-page="student-autobiography-batch"] .assistant__toggle.is-batch-castin
   50% { box-shadow: 0 8px 30px var(--accent-soft); transform: scale(1.04); }
 }
 @keyframes batch-assistant-muscle {
-  50% { transform: translateY(-4px) rotate(-8deg); }
+  0%, 100% { opacity: 0; transform: translateY(-50%) scale(.85); }
+  25%, 75% { opacity: 1; transform: translateY(-50%) scale(1.4); }
 }
 @keyframes batch-assistant-wand {
   50% { transform: rotate(-28deg) translateY(-4px); }
@@ -4643,7 +4679,7 @@ body[data-page="student-autobiography-batch"] .assistant__toggle.is-batch-castin
     display: none;
   }
   body[data-page="student-autobiography-batch"] .batch-assistant-bubble {
-    max-width: 220px;
+    max-width: min(280px, calc(100vw - 24px));
   }
 }
 
@@ -4661,6 +4697,10 @@ body[data-page="student-autobiography-batch"] .assistant__toggle.is-batch-castin
   [data-page="student-autobiography-batch"] .batch-paper__stars {
     display: none !important;
   }
+  body[data-page="student-autobiography-batch"] .assistant__toggle.is-batch-casting::after,
+  [data-page="student-autobiography-batch"] .batch-assistant-muscle {
+    display: none !important;
+  }
 }
 body.reduced-motion [data-page="student-autobiography-batch"] *,
 body.reduced-motion [data-page="student-autobiography-batch"] *::before,
@@ -4670,4 +4710,8 @@ body.reduced-motion [data-page="student-autobiography-batch"] .assistant__toggle
 body.reduced-motion [data-page="student-autobiography-batch"] .assistant__toggle::after {
   animation: none !important;
   transition: none !important;
+}
+body.reduced-motion[data-page="student-autobiography-batch"] .assistant__toggle.is-batch-casting::after,
+body.reduced-motion [data-page="student-autobiography-batch"] .batch-assistant-muscle {
+  display: none !important;
 }
