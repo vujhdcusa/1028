@@ -739,3 +739,66 @@ body[data-page="student-internship-resume"] input[type="file"],
     border: 0 !important;
   }
 }
+
+/* ===== 2026-11-20 過關修正第四輪收斂 ===== */
+/* 實習履歷：所有檔案輸入框維持 visually-hidden，手機與平板不改成可見的 1px 控制項 */
+[data-ui="student-v2"] body[data-page="student-internship-resume"] input[type="file"] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 1px !important;
+  min-height: 1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 寫自傳：鍵盤開啟時頁首不固定，段落與儲存鈕留在文件流可捲動區域 */
+@media (max-width: 899px) {
+  html[data-ui="student-v2"] body[data-page="student-autobiography"].is-typing :is(
+    .masthead--student, .masthead--app, .sv2-tabbar
+  ) {
+    position: static !important;
+  }
+  html[data-ui="student-v2"] body[data-page="student-autobiography"].is-typing
+    :is(.draft__paragraph, .draft-paragraph-toolbar, .rz-mobile-save) {
+    position: static !important;
+  }
+  html[data-ui="student-v2"] body[data-page="student-autobiography"].is-typing
+    .draft__paragraph textarea {
+    box-sizing: border-box;
+    min-height: 44px;
+    max-height: 28dvh;
+    overflow-y: auto;
+  }
+}
+
+/* 寫自傳深色：工具列、段落標題、字數與上一段文字使用墨色與卡片底色；紙面例外仍為白底黑字 */
+html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography"] :is(
+  .canva-paragraph-header, .canva-paragraph-nav, .draft-paragraph-toolbar
+) {
+  background: var(--card);
+  color: var(--ink);
+}
+html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography"] :is(
+  .canva-paragraph-header__step, .canva-paragraph-header__title,
+  .canva-char-counter, .canva-nav-indicator, .canva-nav-btn,
+  .draft-paragraph-toolbar, .draft-paragraph-toolbar button
+) {
+  background: var(--card);
+  color: var(--ink) !important;
+}
+
+/* 未來規劃預覽：在桌機長文字也允許完整換行，不裁切、不省略 */
+[data-ui="student-v2"] [data-page="student-autobiography"] :is(
+  .canva-preview-item__title, .canva-preview-item__text,
+  .canva-paragraph-header__title, .draft__paragraph p
+) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}

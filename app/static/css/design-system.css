@@ -5356,3 +5356,88 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
   border-color: var(--line);
   color: var(--ink) !important;
 }
+
+/* ===== 2026-11-20 過關修正第四輪收斂 ===== */
+/* 目標校系：取消早於本規則的固定高度；整列與 summary 都要有 44px 可點區 */
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] :is(.target-ranking__row, .target-program__summary,
+    .map-school > summary, .map-program > summary) {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 44px !important;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  [data-ui="student-v2"] :is(.gd-block, .gd-block > summary) {
+    height: auto !important;
+    max-height: none !important;
+  }
+  [data-ui="student-v2"] .gd-block > summary {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px !important;
+  }
+  [data-ui="student-v2"] body :is(
+    .field input, .field select, .field textarea, .input,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+    select, textarea
+  ) {
+    box-sizing: border-box;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 44px !important;
+  }
+  [data-ui="student-v2"] body[data-page="student-autobiography"] .font-switch button,
+  [data-ui="student-v2"] body[data-page="student-autobiography"] .draft-paragraph-toolbar button {
+    box-sizing: border-box;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+/* 導師工作台：手機與平板整列及送審標籤至少 44px，不裁切文字 */
+[data-ui="student-v2"] .work-list > li,
+[data-ui="student-v2"] .work-list > li :is(strong, span, a, .queue-badge, button) {
+  height: auto;
+  max-height: none;
+  min-height: 44px;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] .work-list > li {
+    display: grid;
+    align-items: center;
+  }
+  [data-ui="student-v2"] .work-list > li :is(strong, span, a, .queue-badge, button) {
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* 實習履歷小助手：平板淺色區塊使用墨色文字與卡片底色，達 4.5:1 以上 */
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  [data-ui="student-v2"] [data-page="student-internship-resume"] .rz-bio-assist {
+    background: var(--card);
+  }
+  [data-ui="student-v2"] [data-page="student-internship-resume"] .rz-bio-assist__button {
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--ink) !important;
+  }
+  [data-ui="student-v2"] [data-page="student-internship-resume"] .rz-bio-assist :is(
+    .rz-bio-assist__status, .rz-bio-assist__note, .rz-bio-assist__success
+  ) {
+    color: var(--ink);
+  }
+}

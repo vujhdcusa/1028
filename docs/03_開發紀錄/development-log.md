@@ -1,3 +1,15 @@
+## 2026-11-20｜Antigravity Agent｜合併導師建議修改後端（feat/suggestions 合併至 integrate/ux-pass）
+
+- 目標：完成交接工作 A1，合併導師建議修改後端（資料表、服務、路由與測試），確保資料庫遷移單一 head 且完整測試無誤。
+- 做了什麼：
+  - 合併 `feat/suggestions` 分支（合併提交 `55bc7b4`）。
+  - 確認資料庫遷移版本 `f20261120b01`（`autobiography_suggestions`）緊接在現有 head `f20261120a01` 之後，`flask db heads` 僅有單一 head。
+  - 後端包含：資料表 `autobiography_suggestions`、服務 `app/services/autobiography_suggestion_service.py`、導師建議路由與學生接受／拒絕路由（`app/routes/teacher.py`、`app/routes/student.py`）。
+- 驗證結果：
+  - `tests/test_autobiography_suggestions.py` 7 項測試全數通過。
+  - 自傳核心相關測試（`test_autobiography.py`、`test_autobiography_suggestions.py`、`test_autobiography_review.py`）61 項全數通過、0 失敗。
+- 下一步：進行 A2 學生寫自傳頁依設計稿重構。
+
 ## 2026-11-20｜Claude（Copilot 協作）｜過關修正中間版、各校備審白話建議（ux-pass 分支，未推送）
 
 - 目標：把畫面檢查從 27/60 往 60/60 推；依使用者要求，找出各校二技備審的格式與建議，寫成學生看得懂的句子，放在目標校系與備審資料頁。

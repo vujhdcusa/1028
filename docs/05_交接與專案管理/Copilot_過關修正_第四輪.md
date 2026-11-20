@@ -44,3 +44,22 @@
 
 13. **寫自傳淺色字級按鈕，手機｜未驗證**  
     檔案：`app/static/css/design-system.css`。使用第 4 項的相同 `.font-switch button` 規則；預期淺色模式的字級按鈕觸控區至少 44×44px。
+
+## 第四輪收斂追加（末段規則）
+
+以下追加規則只修改指定的三個 CSS 檔，未執行檢查；各項仍標記「未驗證」。
+
+1. **目標校系／畢業門檻／我的資料／字級與導師工作台**  
+   檔案：`app/static/css/design-system.css`。末段 `[data-ui="student-v2"] :is(...)` 使用高特異性規則取消固定／最大高度，設定 `min-height: 44px !important`、邊框盒與換行；導師工作清單列及列內文字最低 44px。預期可點範圍與文字完整顯示；未驗證。
+
+2. **實習履歷小助手對比與可點文字**  
+   檔案：`app/static/css/design-system.css`。平板媒體查詢中將 `.rz-bio-assist`、`.rz-bio-assist__button` 設為 `var(--card)`／`var(--ink)`，並將內部狀態文字設為 `var(--ink)`。預期「請小助手依我勾選的資料生成自傳」達 4.5:1；未驗證。
+
+3. **實習履歷檔案輸入框**  
+   檔案：`app/static/css/student-v2/shell.css`、`app/static/css/student-v2/home-desk.css`。末段再覆寫 `input[type="file"]`，保持 `position: absolute`、1×1px、`overflow: hidden`、`clip`／`clip-path`、不使用 `display: none`。預期隱藏控制項不佔版面；未驗證。
+
+4. **寫自傳鍵盤開啟、深色文字與長文字**  
+   檔案：`app/static/css/student-v2/shell.css`。末段在 `max-width: 899px` 將打字狀態頁首與相關區塊改為 `position: static`，textarea 限制可視捲動高度；深色標題／字數／導覽使用 `--card` 與 `--ink`；長標題與預覽文字使用正常換行、可見 overflow 與 anywhere 換行。預期鍵盤開啟時仍可見編輯區與儲存列，長文字完整顯示；未驗證。
+
+5. **學生首頁深色路線站點**  
+   檔案：`app/static/css/student-v2/home-desk.css`。末段依站點底色覆寫數字與圓點的 `color`／`fill`：一般深底用 `var(--ink)`，淺底 past／now 或指定站點用 `#171411`。預期不以單一前景色覆蓋所有站點；未驗證。
