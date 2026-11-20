@@ -131,12 +131,12 @@ def test_editor_pages_follow_the_school_pdf_layout(app):
     page = _login(app).get("/student/internship-resume").get_data(as_text=True)
     assert 'class="rz-langgrid"' in page  # 語文能力排成 2×2
     assert "rz-sub" not in page and "請參酌使用" not in page  # 自傳頁沒有多出來的說明行
-    # 缺曠頁：上面是項目／時數表（時數留白，不給學生打字），下面是截圖框
+    # 缺曠頁：上面是項目／時數表（2026-11-20 改成可填、可由截圖自動填入），下面是截圖框
     start = page.index('class="rz-page rz-absence"')
     absence = page[start:]
     assert "rz-abs-table" in absence and "貼上缺曠記錄查詢截圖" in absence
     table = absence[absence.index("rz-abs-table"):absence.index("</table>", absence.index("rz-abs-table"))]
-    assert table.count("<tr>") == 9 and "<input" not in table  # 標題列 + 8 個項目
+    assert table.count("<tr>") == 9 and table.count("<input") == 8  # 標題列 + 8 個項目，每項一格可填
 
 
 def test_credentials_are_sorted_into_the_school_columns(app):

@@ -188,7 +188,7 @@ html[data-theme="dark"] .dsheet--thick { box-shadow: 0 14px 24px -16px rgb(0 0 0
 .resume-lead__piece { flex: 0 0 5rem; width: 5rem; fill: var(--accent); stroke: var(--ink); stroke-width: 3; animation: piece-click .6s cubic-bezier(.3, 1.6, .4, 1) both; }
 @keyframes piece-click { from { transform: rotate(-40deg) scale(.4); opacity: 0; } }
 .resume-block { margin-bottom: 1.25rem; }
-.resume-block > h2 { margin: 0 0 .6rem; font-size: 1.15rem; }
+.resume-block > h2 { margin: 0 0 .6rem; font-size: var(--fs-md); }
 .resume-basic { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0; }
 .resume-basic dt { font-size: .8125rem; font-weight: 700; color: var(--soft, var(--muted)); }
 .resume-basic dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }

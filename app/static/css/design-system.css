@@ -3919,7 +3919,7 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 
 [data-page="student-autobiography-batch"] .batch-paper__badge {
   display: inline-block;
-  font-size: 0.6875rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: #4b5563;
   background: #f3f4f6;
@@ -3931,7 +3931,7 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 
 [data-page="student-autobiography-batch"] .batch-paper__school {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: #111827 !important;
   line-height: 1.3;
@@ -3939,7 +3939,7 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 
 [data-page="student-autobiography-batch"] .batch-paper__dept {
   margin: 0.2rem 0 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   color: #4b5563 !important;
 }
 
@@ -4017,7 +4017,7 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 [data-page="student-autobiography-batch"] .batch-star {
   position: absolute;
   color: #f59e0b;
-  font-size: 1.25rem;
+  font-size: var(--fs-md);
   opacity: 0;
 }
 
@@ -4069,14 +4069,14 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 }
 
 [data-page="student-autobiography-batch"] .batch-paper__stamp-word {
-  font-size: 1.35rem;
+  font-size: var(--fs-lg);
   font-weight: 900;
   letter-spacing: 2px;
   line-height: 1.1;
 }
 
 [data-page="student-autobiography-batch"] .batch-paper__stamp-dept {
-  font-size: 0.65rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   max-width: 74px;
   overflow: hidden;
@@ -4086,7 +4086,7 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 }
 
 [data-page="student-autobiography-batch"] .batch-paper__stamp-check {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   line-height: 1;
   margin-top: 1px;
 }
@@ -4122,7 +4122,7 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 [data-page="student-autobiography-batch"] .batch-paper__fail-note {
   margin: 0 0 0.85rem;
   color: #1f2937 !important;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   line-height: 1.45;
   font-weight: 500;
 }
@@ -4156,7 +4156,7 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
   align-items: center;
   border-top: 1.5px solid rgba(0, 0, 0, 0.16);
   padding-top: 0.65rem;
-  font-size: 0.8125rem;
+  font-size: var(--fs-xs);
   color: #1f2937 !important;
 }
 
@@ -4206,7 +4206,7 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
 }
 
 [data-page="student-autobiography-batch"] .batch-completion-icon {
-  font-size: 2.25rem;
+  font-size: var(--fs-xl);
   line-height: 1;
 }
 
