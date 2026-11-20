@@ -337,6 +337,12 @@ def _demo_paragraphs(facts, answers, questions=()):
     ]
 
 
+def new_facts_since(draft, current_facts):
+    """草稿產生後新增的已確認資料（比對草稿存的資料清單）；用來提示「資料已更新，可重新產生」。"""
+    old = {(f.get("text") or "") for f in ((draft.content_json or {}).get("facts") or [])}
+    return [f["text"] for f in current_facts.get("items", []) if f.get("text") and f["text"] not in old]
+
+
 def generate_draft(student, program, answers, generate=None, api_key=None):
     """產生並儲存草稿。generate 是呼叫 AI 的函式（測試時可以換成假的）。
 

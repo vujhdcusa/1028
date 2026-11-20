@@ -46,29 +46,83 @@
     return (text || "").replace(/\s/g, "").length;
   }
 
+  function updateTotalCharCount() {
+    var total = 0;
+    paragraphs.forEach(function (p) {
+      var textarea = p.querySelector("textarea");
+      total += countChars(textarea ? textarea.value : "");
+    });
+
+    var totalBudget = parseInt(root.getAttribute("data-budget-total"), 10);
+    if (!totalBudget || totalBudget < 0) {
+      totalBudget = 2200;
+    }
+    var over = total > totalBudget * 1.2;
+    var totalText = "全份 " + total + "／" + totalBudget + " 字";
+
+    root.querySelectorAll("[data-char-total]").forEach(function (el) {
+      el.textContent = totalText;
+      el.classList.toggle("is-over-budget", over);
+      el.setAttribute("aria-label", totalText + (over ? "，超過全份字數警戒線" : ""));
+    });
+  }
+
   // 更新各處字數統計與即時預覽文字
   function updateCharCount(index, text) {
     var count = countChars(text);
-    var countStr = count + " 字";
+    var paragraph = paragraphs[index];
+    var budget = paragraph ? parseInt(paragraph.getAttribute("data-budget"), 10) : 200;
+    if (!budget || budget < 0) {
+      budget = 200;
+    }
+    var countStr = count + "／" + budget + " 字";
+    var over = count > budget;
 
     var tocCount = root.querySelector('[data-canva-toc-count="' + index + '"]');
     if (tocCount) {
       tocCount.textContent = countStr;
+    }
+    var tocButton = tocButtons[index];
+    if (tocButton) {
+      tocButton.classList.toggle("is-over-budget", over);
+      tocButton.setAttribute("aria-label", (tocButton.textContent || "").replace(/\s+/g, " ").trim() + (over ? "，超過建議字數" : ""));
     }
 
     var chipCount = root.querySelector('[data-canva-chip-count="' + index + '"]');
     if (chipCount) {
       chipCount.textContent = countStr;
     }
+    var chip = mobileChips[index];
+    if (chip) {
+      chip.classList.toggle("is-over-budget", over);
+    }
 
     var fieldCount = root.querySelector('[data-canva-field-count="' + index + '"]');
     if (fieldCount) {
       fieldCount.textContent = countStr;
+      fieldCount.classList.toggle("is-over-budget", over);
     }
 
     var prevCount = root.querySelector('[data-canva-preview-count="' + index + '"]');
     if (prevCount) {
       prevCount.textContent = countStr;
+      prevCount.classList.toggle("is-over-budget", over);
+    }
+
+    if (paragraph) {
+      paragraph.classList.toggle("is-over-budget", over);
+    }
+    var warning = root.querySelector('[data-canva-budget-warning="' + index + '"]');
+    if (warning) {
+      if (over) {
+        warning.hidden = false;
+        warning.textContent = "⚠ 這段超過建議字數 " + (count - budget) + " 字，評審不會有耐心看完，試著精煉一下";
+        warning.classList.add("is-over-budget");
+      } else {
+        warning.hidden = true;
+        warning.textContent = "";
+        warning.classList.remove("is-over-budget");
+      }
     }
 
     var prevText = root.querySelector('[data-canva-preview-text="' + index + '"]');
@@ -266,8 +320,34 @@
 
     textarea.addEventListener("input", function () {
       updateCharCount(idx, textarea.value);
+      updateTotalCharCount();
     });
   });
+
+  updateTotalCharCount();
+
+  // 資料更新提示：關閉後只對目前校系與目前更新筆數記住。
+  var dataUpdate = root.querySelector("[data-budget-data-update]");
+  if (dataUpdate) {
+    var programId = dataUpdate.getAttribute("data-program-id");
+    var updateCount = dataUpdate.getAttribute("data-update-count");
+    var storageKey = "student-autobiography:data-updated:" + programId + ":" + updateCount;
+    try {
+      if (window.localStorage.getItem(storageKey) === "closed") {
+        dataUpdate.hidden = true;
+      }
+    } catch (e) {}
+
+    var closeButton = dataUpdate.querySelector("[data-budget-data-update-close]");
+    if (closeButton) {
+      closeButton.addEventListener("click", function () {
+        dataUpdate.hidden = true;
+        try {
+          window.localStorage.setItem(storageKey, "closed");
+        } catch (e) {}
+      });
+    }
+  }
 
   // 8. 檢查網址 hash（如 #paragraph-3）
   var initialIndex = 0;

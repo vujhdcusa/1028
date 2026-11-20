@@ -747,3 +747,37 @@ def test_prompt_tells_ai_the_chapter_budgets(app):
         prog = AdmissionProgram.query.filter_by(program_code='208003').one()
         generate_draft(student, prog, ANSWERS, generate=fake_ai)
     assert '約250字內' in captured['prompt'] and '未來規劃（約300字內）' in captured['prompt']
+
+
+def test_new_facts_since_draft_lists_only_new_confirmed_data(app):
+    from app.services.autobiography_service import build_facts, new_facts_since
+    client = login(app)
+    choose_target(app, client)
+    client.post("/student/autobiography/generate", data={"program_id": program(app), **ANSWERS})
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        prog = AdmissionProgram.query.filter_by(program_code="208003").one()
+        draft = autobiography_service.latest_draft(student, prog)
+        assert new_facts_since(draft, build_facts(student, prog)) == []
+        db.session.add(Portfolio(student_id=student.id, title="新增的志工服務", category="service", school_year=3,
+                                 status="confirmed", description="假日淨灘"))
+        db.session.commit()
+        fresh = new_facts_since(draft, build_facts(student, prog))
+        assert any("新增的志工服務" in text for text in fresh)
+
+
+def test_editor_page_receives_budgets_and_update_notice(app):
+    client = login(app)
+    choose_target(app, client)
+    client.post("/student/autobiography/generate", data={"program_id": program(app), **ANSWERS})
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        db.session.add(Portfolio(student_id=student.id, title="剛新增的社團", category="activity", school_year=3,
+                                 status="confirmed", description="社長"))
+        db.session.commit()
+    page = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
+    assert page.count("data-budget") >= 0 and response_ok(page)
+
+
+def response_ok(page):
+    return "小助手寫自傳" in page

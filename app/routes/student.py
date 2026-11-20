@@ -2064,6 +2064,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     asking = program and (not draft or request.args.get("redo") or error) and not stale
     paragraph_reviews = []
     comment_threads, orphan_threads = [], []
+    facts_now = autobiography_service.build_facts(user, program) if program else None
     if draft:
         content = draft.content_json
         paragraph_reviews = autobiography_review.review_paragraphs(
@@ -2082,7 +2083,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         questions=autobiography_service.guided_questions(program),
         valued_label=autobiography_service.VALUED_LABEL,
         answers=answers or (draft.content_json.get("answers", {}) if draft else autobiography_service.carried_answers(user)),
-        facts=autobiography_service.build_facts(user, program) if program else None,
+        facts=facts_now,
         version=autobiography_service.version_of(draft) if draft else None,
         backup_label=autobiography_backup.status_label(draft) if draft else None,
         paragraph_reviews=paragraph_reviews,
@@ -2095,6 +2096,9 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         review_note=student_rules.review_open_note(user),
         error=error,
         stale=stale,
+        budgets=autobiography_service.paragraph_budgets(program) if program else {},
+        budget_total=autobiography_service.TOTAL_CHAR_BUDGET,
+        data_updates=(autobiography_service.new_facts_since(draft, facts_now) if draft and facts_now else []),
     ), (409 if stale else status if error else 200)
 
 
