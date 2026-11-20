@@ -55,22 +55,54 @@ def tokens_to_text(tokens):
     return "\n".join("  ".join(t for _, t in sorted(line)) for line in lines)
 
 
+_FIX = str.maketrans({"遅": "遲", "丧": "喪", "项": "項", "旷": "曠", "课": "課", "计": "計", "时": "時", "总": "總",
+                      "节": "節", "缺": "缺", "学": "學", "间": "間", "锻": "鍛"})
+_NUM = __import__("re").compile(r"^[0-9]{1,3}$")
+
+
+def parse_summary_table(text):
+    """從辨認出的文字找學校畫面的「項目／合計」表（第一張）；回傳 ({項目: 時數}, 累計總時數或 None, 查詢區間文字)。
+
+    辨認常把「遲」讀成「遅」、「喪」讀成「丧」，先統一字形再找。找不到回傳 None。
+    """
+    import re
+    clean = text.translate(_FIX)
+    lines = [re.sub(r"\s+", " ", line).strip() for line in clean.splitlines()]
+    for index, line in enumerate(lines):
+        if line.startswith("項目") and "曠課" in line and index + 1 < len(lines):
+            labels = line.split()[1:]
+            nxt = lines[index + 1]
+            if not nxt.startswith("合計"):
+                continue
+            numbers = [t for t in nxt.split()[1:] if _NUM.match(t)]
+            if len(numbers) < 3:
+                continue
+            totals = {label: int(num) for label, num in zip(labels, numbers)}
+            overall = None
+            match = re.search(r"至今缺課總時數為\s*([0-9]{1,3})\s*節", clean)
+            if match:
+                overall = int(match.group(1))
+            span = re.search(r"([0-9]{3,4})\s*[VvＶ∨]?\s*至\s*([0-9]{3,4})", clean)
+            term_text = f"{span.group(1)}至{span.group(2)}" if span else ""
+            return totals, overall, term_text
+    return None
+
+
 TOTAL_LABEL = "至今缺課總時數"  # 學校查詢畫面上的累計總時數；範例履歷的「總計」填的是這個數，不是各項相加
 
 
 def rows_from_totals(totals_by_label, term_text="", overall=None):
     """把 {項目: 時數} 轉成履歷表格 8 格（照 ABSENCE_ROWS 順序，每格寫成「N節」）。
 
-    總計：學校畫面有「至今缺課總時數」就用它（跟老師給的範例一致）；沒有才用各項加總。
+    總計：只用學校畫面的「至今缺課總時數」（跟老師給的範例一致，不是各項相加）；
+    讀不到就留空，請學生對照學校畫面自己填。
     """
-    values, total = [], 0
+    values = []
     for label in ABSENCE_ROWS:
         if label == "總計":
-            values.append(f"{overall if overall is not None else total}節")
+            values.append(f"{overall}節" if overall is not None else "")
             continue
-        amount = int(totals_by_label.get(_ROW_SOURCE[label], 0) or 0)
-        total += amount
-        values.append(f"{amount}節")
+        values.append(f"{int(totals_by_label.get(_ROW_SOURCE[label], 0) or 0)}節")
     return {"rows": values, "range": term_text}
 
 
@@ -83,6 +115,17 @@ def read_file(filename, content):
     is_pdf = content.startswith(b"%PDF-")
     try:
         text = attendance_import.pdf_text(content) if is_pdf else _image_text(content)
+    except ValueError as exc:
+        raise AbsenceReadError(str(exc)) from None
+    found = parse_summary_table(text)
+    if found:
+        totals, overall, term_text = found
+        result = rows_from_totals(totals, term_text, overall)
+        result["source"] = "pdf" if is_pdf else "image"
+        if overall is None:
+            result["note"] = "總計沒有讀到，請對照學校畫面的「至今缺課總時數」自己填。"
+        return result
+    try:
         parsed = attendance_import.parse_totals(text, allow_range_preview=True)
     except attendance_import.NoTotals:
         raise AbsenceReadError("讀不出缺曠合計，請直接在表格裡填，或確認截圖包含「項目」和「合計」。") from None

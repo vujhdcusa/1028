@@ -26,9 +26,24 @@ def test_rows_use_school_total_not_sum_of_rows():
     assert result["rows"] == ["0節", "1節", "0節", "4節", "7節", "18節", "20節", "11節"]
 
 
-def test_total_falls_back_to_sum_when_school_total_missing():
+def test_total_is_left_blank_when_school_total_missing():
     result = absence_reader.rows_from_totals({"曠課": 2, "病假": 3}, "1132")
-    assert result["rows"][-1] == "5節"
+    assert result["rows"][-1] == "" and result["rows"][0] == "2節"
+
+
+def test_summary_table_reads_ocr_text_with_variant_characters():
+    head = "學年期 1132 V 至 1141 V 該生本學期應上課1/3總時數為 162 節，至今缺課總時數為 11 節"
+    labels = "项目 曠課 遅到 事假 病假 生理假 心理假 公假 丧假 產假 婚假 疫苗假"
+    text = "\n".join([head, labels, "合計 0 1 0 4 7 0 18 20 0 0 0", "該生實習調補課及其他請假：", labels, "合計 0 0 0 0 0 0 0 0 0 0 0"])
+    totals, overall, term = absence_reader.parse_summary_table(text)
+    result = absence_reader.rows_from_totals(totals, term, overall)
+    assert result["rows"] == ["0節", "1節", "0節", "4節", "7節", "18節", "20節", "11節"] and term == "1132至1141"
+
+
+def test_summary_table_without_overall_number_keeps_total_blank():
+    text = "\n".join(["至今缺課總時數為 節", "项目 曠課 遅到 事假 病假 生理假 心理假 公假 丧假", "合計 0 1 0 4 7 0 18 20"])
+    totals, overall, _ = absence_reader.parse_summary_table(text)
+    assert overall is None and absence_reader.rows_from_totals(totals, "", overall)["rows"][-1] == ""
 
 
 def test_tokens_are_grouped_into_lines():
