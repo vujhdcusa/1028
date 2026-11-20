@@ -719,3 +719,31 @@ def test_outline_follows_target_program_weights(app):
         assert titles[0] == "學習動機" and titles[-1] == "未來規劃"
         assert titles[1:1 + len(weighted[:4])] == weighted[:4]
         assert outline_titles(None, []) == ["學習動機", "學習歷程與具體經驗", "困難與成長", "未來規劃"]
+
+
+def test_paragraph_budgets_follow_weights_and_stay_short(app):
+    """每段字數上限依簡章比重分配；全份不超過約 2200 字的目標（不會寫成萬字）。"""
+    from app.services.autobiography_service import (TOTAL_CHAR_BUDGET, guided_questions, outline_titles,
+                                                    paragraph_budgets)
+    with app.app_context():
+        prog = AdmissionProgram.query.filter_by(program_code='208003').one()
+        questions = guided_questions(prog)
+        budgets = paragraph_budgets(prog, questions)
+        titles = outline_titles(prog, questions)
+        assert all(title in budgets for title in titles)
+        assert sum(budgets[t] for t in titles) <= TOTAL_CHAR_BUDGET + 300
+        focus = [q for q in questions if q.get("weight")]
+        if len(focus) >= 2 and focus[0]["weight"] > focus[-1]["weight"]:
+            assert budgets[focus[0]["item"][:30]] >= budgets[focus[-1]["item"][:30]]
+
+
+def test_prompt_tells_ai_the_chapter_budgets(app):
+    captured = {}
+    def fake_ai(prompt, schema):
+        captured['prompt'] = prompt
+        return {'paragraphs': [{'title': '學習動機', 'text': '測試', 'sources': []}]}
+    with app.app_context():
+        student = User.query.filter_by(username='stu').one()
+        prog = AdmissionProgram.query.filter_by(program_code='208003').one()
+        generate_draft(student, prog, ANSWERS, generate=fake_ai)
+    assert '約250字內' in captured['prompt'] and '未來規劃（約300字內）' in captured['prompt']

@@ -259,7 +259,8 @@ def _prompt(student, program, facts, answers, questions=None):
     questions = questions or guided_questions(program)
     fact_lines = "\n".join(f"{fact['id']}. {fact['text']}" for fact in facts["items"]) or "（沒有資料）"
     weight_lines = "\n".join(f"- {w['name']}：{w['weight']}%（{w['categories']}）" for w in facts["weights"])
-    outline = "→".join(outline_titles(program, questions))
+    budgets = paragraph_budgets(program, questions)
+    outline = "→".join(f"{title}（約{budgets.get(title, 200)}字內）" for title in outline_titles(program, questions))
     answer_lines = "\n".join(f"- {question['text']}\n  回答：{answers.get(question['key']) or '（未回答）'}"
                              for question in questions)
     return f"""你是五專資管科學生的自傳寫作助手。請幫學生寫申請「{program.school_name} {program.department_name}」的自傳草稿。
@@ -296,6 +297,22 @@ def outline_titles(program, questions=None):
     focus = [q["item"][:30] for q in questions if q.get("weight")][:MAX_FOCUS_SECTIONS]
     middle = [*focus, "學習歷程與具體經驗"]
     return ["學習動機", *middle, "困難與成長", "未來規劃"]
+
+
+TOTAL_CHAR_BUDGET = 2200  # 一所校系自傳加讀書計畫的總字數目標（評審不會有耐心看萬字）
+_FIXED_BUDGET = {"學習動機": 250, "學習歷程與具體經驗": 250, "困難與成長": 200, "未來規劃": 300}
+
+
+def paragraph_budgets(program, questions=None):
+    """每一段的字數上限：固定段落給固定字數，剩下的依簡章比重分給各項目（每項 150～450 字），總量約 2200 字。"""
+    questions = questions if questions is not None else guided_questions(program)
+    focus = [q for q in questions if q.get("weight")][:MAX_FOCUS_SECTIONS]
+    left = max(TOTAL_CHAR_BUDGET - sum(_FIXED_BUDGET.values()), 150 * len(focus))
+    total_weight = sum(q["weight"] for q in focus) or 1
+    budgets = dict(_FIXED_BUDGET)
+    for q in focus:
+        budgets[q["item"][:30]] = max(150, min(450, round(left * q["weight"] / total_weight / 10) * 10))
+    return budgets
 
 
 def _demo_paragraphs(facts, answers, questions=()):
