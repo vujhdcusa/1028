@@ -111,8 +111,8 @@ def test_review_workbench_keeps_submission_history_and_class_scope(setup):
     student, teacher = client_for(app, "stu"), client_for(app, "teacher")
     other = client_for(app, "other")
     student.post(f"/student/targets/{ids['im']}/review")
-    dashboard = teacher.get("/teacher/dashboard").get_data(as_text=True)
-    assert f"/teacher/students/{ids['stu']}#teacher-targets" in dashboard
+    roster = teacher.get("/teacher/roster").get_data(as_text=True)   # 2026-11-21 拆頁：待確認的連結在學生名單頁
+    assert f"/teacher/students/{ids['stu']}#teacher-targets" in roster
     teacher.post(f"/teacher/students/{ids['stu']}/autobiography/{ids['output']}/comments",
                  data={"paragraph": 0, "text": "請補充經驗"})
     with app.app_context():
@@ -396,10 +396,13 @@ def test_teacher_reminder_prefilled_editable_and_links_to_target(setup):
 
 def test_dashboard_shows_readiness_and_school_counts_once_per_student(setup):
     app, ids = setup
-    html = client_for(app, "teacher").get("/teacher/dashboard").get_data(as_text=True)
-    assert "data-target-progress" in html and "待補：證照、競賽" in html.replace("證照與", "")\
-        or "待補：" in html
-    assert "不是錄取機率" in html and "不等於報名" in html
+    teacher = client_for(app, "teacher")
+    roster = teacher.get("/teacher/roster").get_data(as_text=True)   # 2026-11-21 工作台拆頁：準備度在學生名單頁
+    assert "data-target-progress" in roster and "待補：證照、競賽" in roster.replace("證照與", "")\
+        or "待補：" in roster
+    assert "不是錄取機率" in roster
+    html = teacher.get("/teacher/targets").get_data(as_text=True)    # 學校統計在目標校系頁
+    assert "不等於報名" in html
     assert "data-target-statistics" in html
     section = html[html.index("data-target-statistics"):]
     # 測試科技大學：學生甲選兩個科系，學生乙選一個 → 學校 2 人，不是 3 人

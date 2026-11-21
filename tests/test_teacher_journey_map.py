@@ -109,8 +109,8 @@ def test_teacher_sees_each_student_record_and_attachment_confirmation_state():
     for name, state in [("草稿活動測試", "草稿"), ("確認活動測試", "學生已確認")]:
         assert any(name in heading and state in heading for heading in re.findall(r"<h3\b[^>]*>.*?</h3>", html, re.S))
     assert "以下是學生已確認的資料" not in html
-    dashboard = client.get("/teacher/dashboard").get_data(as_text=True)
-    assert "各類資料筆數包含草稿與學生已確認資料" in dashboard
+    roster = client.get("/teacher/roster").get_data(as_text=True)   # 2026-11-21 工作台拆頁：這段說明在學生名單頁
+    assert "各類資料筆數包含草稿與學生已確認資料" in roster
 
 
 def test_teacher_can_filter_visible_year_records_and_use_quick_links():
@@ -156,11 +156,14 @@ def test_teacher_dashboard_filters_only_assigned_classes():
         db.session.commit()
     client = app.test_client()
     client.post("/login", data={"username": "journey-teacher", "password": "pw"})
-    page = client.get("/teacher/dashboard?class_name=資管科三乙").get_data(as_text=True)
+    # 2026-11-21 工作台拆頁：學生列在「學生名單」頁；四個分頁都有班級篩選，不是負責的班級一律 400
+    page = client.get("/teacher/roster?class_name=資管科三乙").get_data(as_text=True)
     assert "另一班學生" in page
     assert "J0001" not in page
     assert "班級篩選" in page
-    assert client.get("/teacher/dashboard?class_name=非負責班級").status_code == 400
+    assert "班級篩選" in client.get("/teacher/dashboard?class_name=資管科三乙").get_data(as_text=True)
+    for path in ("/teacher/dashboard", "/teacher/graduation", "/teacher/roster", "/teacher/targets"):
+        assert client.get(f"{path}?class_name=非負責班級").status_code == 400, path
 
 
 def test_student_search_only_shows_own_records_and_function_links():

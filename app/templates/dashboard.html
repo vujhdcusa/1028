@@ -9,181 +9,51 @@
 
 {% block content %}
 {% if user.role == "teacher" %}
-{# 11-08 改版：畢業門檻提醒放最上面（10 秒內看懂全班狀態），本班學生表在下面；每列整列可點、右邊有「查看」。
-   「我的審查／專題審查指派」2026-10-10 定案不在本系統範圍，畫面拿掉；review 路由與舊資料保留。 #}
+{# 2026-11-21 拆分：工作台只放「現在要處理什麼」，畢業門檻、學生名單、目標校系各自一頁（導覽列與下面三張入口卡都能進去），
+   和學生端一頁一件事一樣。「我的審查／專題審查指派」2026-10-10 定案不在本系統範圍，畫面拿掉；review 路由與舊資料保留。 #}
+{% set pending_total = class_rows|sum(attribute="pending") %}
+{% set class_arg = {"class_name": selected_class} if selected_class else {} %}
 <section class="work-shell work-shell--wide" data-work-role="teacher">
-  <header class="work-heading" data-tour="先看本班畢業門檻，再看學生資料與待確認件數。" data-tour-order="1">
-    <div><h1>{{ user.display_name }} 老師</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}先看畢業門檻提醒，點任一列就能打開學生資料。</p></div>
+  <header class="work-heading" data-tour="這裡只放現在要處理的事；完整內容在上方各分頁。" data-tour-order="1">
+    <div><h1>{{ user.display_name }} 老師</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}先看等你確認的備審和有缺口的學生，其他內容從下面的入口或上方分頁進去。</p></div>
   </header>
   {% include "partials/announcement_home.html" %}
-  {% if classes %}<form method="get" class="class-filter"><label for="teacher-class-filter">班級篩選</label> <select id="teacher-class-filter" name="class_name"><option value="">全部負責班級</option>{% for name in classes %}<option value="{{ name }}"{% if name == selected_class %} selected{% endif %}>{{ name }}</option>{% endfor %}</select> <button class="button button--small button--line" type="submit">查看</button></form>{% endif %}
+  {% include "partials/teacher_class_filter.html" %}
   <form method="post" action="{{ url_for('main.teacher_class_summary') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="class_name" value="{{ selected_class }}"><button class="button button--small button--line" type="submit">產生目前班級的資料摘要</button><small>僅傳送匿名總數，資料少於 5 人時只顯示本機統計；不包含缺曠。</small></form>
-  <section class="work-panel" data-grad-overview data-tour="看本班畢業門檻的整體情形，從最需要關心的學生開始。" data-tour-order="2">
-    <div class="work-panel__head"><div><h2>畢業門檻提醒</h2><p>依學生已確認的證照與成績單整理，專四下起才會正式列出缺口。</p></div></div>
-    <div class="work-metrics work-metrics--four">
-      <article class="work-metric"><span>全班人數</span><strong>{{ grad.total }}</strong><small>人</small></article>
-      <article class="work-metric"><span>已達門檻</span><strong>{{ grad.met }}</strong><small>人</small></article>
-      <article class="work-metric"><span>確定有缺口</span><strong>{{ grad.gap }}</strong><small>人</small></article>
-      <article class="work-metric"><span>資料待確認</span><strong>{{ grad.data }}</strong><small>人</small></article>
-    </div>
-    {% if grad.total %}
-    <div class="grad-bar" role="img" aria-label="已達門檻 {{ grad.met }} 人、確定有缺口 {{ grad.gap }} 人、資料待確認 {{ grad.data }} 人" style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:#d9dde3;margin:12px 0 4px">
-      <span style="width:{{ grad.met * 100 / grad.total }}%;background:#2e8b57"></span>
-      <span style="width:{{ grad.gap * 100 / grad.total }}%;background:#c0392b"></span>
-      <span style="width:{{ grad.data * 100 / grad.total }}%;background:#8a919c"></span>
-    </div>
-    <p class="small muted">綠色已達門檻、紅色確定有缺口、灰色資料待確認{% if grad.other %}；另有 {{ grad.other }} 人還在修課、抵免待核對、或待人工確認{% endif %}。</p>
-    {% endif %}
-    <h3 class="mt-1">需要優先關心的學生</h3>
-    {% if grad.priority %}
-    <div class="table-wrap">
-      <table class="data-table data-table--rowlink" data-priority-list>
-        <thead><tr><th>學生</th><th>目前缺口</th><th>建議行動</th><th><span class="visually-hidden">操作</span></th></tr></thead>
-        <tbody>
-          {% for row in grad.priority %}
-          <tr class="row-link">
-            <td><b>{{ row.student.display_name }}</b> <span class="muted small mono">{{ row.case.number }}</span></td>
-            <td>{{ row.label }}</td>
-            <td>{{ row.hint }}</td>
-            <td class="row-link__action"><a class="button button--small row-link__target" href="{{ url_for('graduation.case_detail', case_id=row.case.id) }}" aria-label="查看 {{ row.student.display_name }} 的畢業門檻案件">查看</a></td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% else %}
-    <p class="muted">目前沒有需要優先關心的學生。</p>
-    {% endif %}
-    <p class="small muted">{{ grad_disclaimer }}</p>
-  </section>
-  {% set pending_total = class_rows|sum(attribute="pending") %}
-  <div class="work-metrics" data-tour="班級人數、待確認送審和目標校系；點數字卡可直接過去。" data-tour-order="3">
+
+  <div class="work-metrics" data-tour="等你確認的備審和有缺口的學生，點數字卡可直接過去。" data-tour-order="2">
     <article class="work-metric"><span>本班學生</span><strong>{{ class_rows|length }}</strong><small>人</small></article>
     {% if pending_total and pending_href %}
     <a class="work-metric work-metric--link" href="{{ pending_href }}" data-pending-link><span>等待你確認</span><strong>{{ pending_total }}</strong><small>份備審資料 · 點這裡確認</small></a>
     {% else %}
     <article class="work-metric"><span>等待你確認</span><strong>{{ pending_total }}</strong><small>份備審資料</small></article>
     {% endif %}
-    <article class="work-metric"><span>已選目標校系</span><strong>{{ class_rows|selectattr("targets")|list|length }}</strong><small>人</small></article>
+    <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_graduation', **class_arg) }}" data-gap-link><span>確定有缺口</span><strong>{{ grad.gap }}</strong><small>人 · 看畢業門檻</small></a>
   </div>
-  <section class="work-panel" id="class-roster" data-class-roster data-tour="只會列出分派給你的班級學生；點任一列查看。" data-tour-order="4">
-    <div class="work-panel__head"><div><h2>本班學生</h2><p>各類資料筆數包含草稿與學生已確認資料；空格代表還沒有資料。標「待確認」的學生有備審資料等你確認。目標校系的準備度依已確認資料和簡章配分估算，不是錄取機率；待補是還沒備齊的資料類別。</p></div></div>
-    {% if class_rows %}
-    <div class="teacher-roster-toolbar">
-      <div class="teacher-roster-filters">
-        <input type="search" id="roster-search" class="input input--search" placeholder="搜尋學號或姓名…" aria-label="搜尋學號或姓名">
-        <label class="checkbox-label" for="roster-filter-pending" data-tour="只看有待確認的學生，先處理這些。" data-tour-order="6"><input type="checkbox" id="roster-filter-pending"> 只看有待確認</label>
-      </div>
-      <div class="teacher-roster-sort" id="roster-mobile-sort">
-        <label for="roster-sort-select" class="roster-sort-label">排序</label>
-        <select id="roster-sort-select" class="select select--sort" aria-label="選擇排序欄位">
-          <option value="studentNo" data-type="string">學號</option>
-          <option value="studentName" data-type="string">姓名</option>
-          <option value="pending" data-type="number">待確認</option>
-          <option value="autoWords" data-type="number">自傳字數</option>
-        </select>
-        <button type="button" id="roster-sort-order-btn" class="button button--line button--sort-order" aria-label="切換升冪或降冪" data-order="asc">
-          <span class="sort-order-label">升冪</span> <span class="sort-order-icon" aria-hidden="true">▲</span>
-        </button>
-      </div>
-      <div class="teacher-roster-actions">
-        <a class="button button--line button--export-excel" data-tour="一鍵匯出全班 Excel，含統計公式。" data-tour-order="5" href="{{ url_for('teacher.class_overview_export', class_name=selected_class) if selected_class else url_for('teacher.class_overview_export') }}" download>匯出 Excel</a>
-      </div>
-    </div>
-    <div class="table-wrap teacher-roster-wrap">
-      <table class="data-table data-table--rowlink teacher-roster-table" id="teacher-roster-table">
-        <thead>
-          <tr>
-            <th class="sticky-col sticky-col-1 sortable cell-student-no" data-sort-key="studentNo" data-sort-type="string" scope="col"><button type="button" class="table-sort-btn">學號 <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
-            <th class="sticky-col sticky-col-2 sortable cell-student-name" data-sort-key="studentName" data-sort-type="string" scope="col"><button type="button" class="table-sort-btn">姓名 <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
-            <th class="sortable cell-class-name" data-sort-key="className" data-sort-type="string" scope="col"><button type="button" class="table-sort-btn">班級 <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
-            <th class="sortable cell-targets" data-sort-key="targets" data-sort-type="string" scope="col"><button type="button" class="table-sort-btn">送審校系 <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
-            <th class="sortable cell-auto-status" data-sort-key="autoStatus" data-sort-type="string" scope="col"><button type="button" class="table-sort-btn">自傳狀態 <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
-            <th class="sortable cell-auto-words" data-sort-key="autoWords" data-sort-type="number" scope="col"><button type="button" class="table-sort-btn">自傳字數 <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
-            <th class="sortable cell-grad-status" data-sort-key="gradStatus" data-sort-type="string" scope="col"><button type="button" class="table-sort-btn">學分缺口或畢業門檻狀態 <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
-            <th class="sortable cell-cert-count" data-sort-key="certCount" data-sort-type="number" scope="col"><button type="button" class="table-sort-btn">證照數 <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
-            <th class="sortable cell-pending" data-sort-key="pending" data-sort-type="number" scope="col"><button type="button" class="table-sort-btn">待確認送審數 <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
-            <th class="cell-action" scope="col"><span class="visually-hidden">操作</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in class_rows %}
-          <tr class="row-link{% if row.pending %} row-link--pending{% endif %}">
-            <td class="mono sticky-col sticky-col-1 cell-student-no" data-label="學號">{{ row.student_no }}</td>
-            <td class="sticky-col sticky-col-2 cell-student-name" data-label="姓名" data-name="{{ row.display_name }}">
-              <b class="cell-student-name__text">{{ row.display_name }}</b>
-              <span class="roster-mobile-inline cell-student-no-inline mono">{{ row.student_no }}</span>
-              <span class="roster-mobile-inline cell-class-name-inline">{{ row.class_name }}</span>
-            </td>
-            <td class="cell-class-name" data-label="班級">{{ row.class_name }}</td>
-            <td class="small cell-targets" data-label="送審校系" data-target-progress>
-              {% if row.targets %}
-                {% for t in row.target_progress %}
-                  <a href="{{ url_for('teacher.student_detail', student_id=row.student.id, _anchor='teacher-target-' ~ t.program.id) }}">{{ t.program.school_name }} {{ t.program.department_name }}</a>
-                  {% if t.needs %}<span class="visually-hidden">待補：{{ t.needs|join("、") }}</span>{% endif %}
-                  {% if not loop.last %}、{% endif %}
-                {% endfor %}
-              {% else %}
-                <span class="muted">—</span>
-              {% endif %}
-            </td>
-            <td class="cell-auto-status" data-label="自傳狀態">
-              {% if row.autobiography_status == "已送審" %}
-                <span class="tag tag--warn">{{ row.autobiography_status }}</span>
-              {% elif row.autobiography_status == "導師已確認" %}
-                <span class="tag tag--ok">{{ row.autobiography_status }}</span>
-              {% elif row.autobiography_status == "導師請修改" %}
-                <span class="tag tag--danger">{{ row.autobiography_status }}</span>
-              {% elif row.autobiography_status == "草稿" %}
-                <span class="tag">{{ row.autobiography_status }}</span>
-              {% elif row.autobiography_status == "未起稿" %}
-                <span class="muted">{{ row.autobiography_status }}</span>
-              {% else %}
-                <span class="muted">—</span>
-              {% endif %}
-            </td>
-            <td class="mono cell-auto-words" data-label="自傳字數" data-num="{{ row.autobiography_words }}">{{ row.autobiography_words }}</td>
-            <td class="small cell-grad-status" data-label="畢業門檻">{{ row.graduation_status }}</td>
-            <td class="mono cell-cert-count" data-label="證照數" data-num="{{ row.certificate_count }}">{{ row.certificate_count }}</td>
-            <td class="cell-pending" data-label="待確認" data-num="{{ row.pending }}">
-              {% if row.pending %}
-                <a class="tag tag--warn" href="{{ url_for('teacher.student_detail', student_id=row.student.id, _anchor='teacher-targets') }}">{{ row.pending }} 份送審</a>
-              {% else %}
-                <span class="muted">0</span>
-              {% endif %}
-            </td>
-            <td class="row-link__action cell-action" data-label="操作">
-              <a class="button button--small row-link__target" href="{{ url_for('teacher.student_detail', student_id=row.student.id) }}" aria-label="前往 {{ row.display_name }} 的資料">前往</a>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    <script src="{{ url_for('static', filename='js/teacher-roster.js') }}" defer></script>
+
+  <section class="work-panel" data-grad-overview data-tour="最需要關心的學生放在這裡，完整名單在「畢業門檻」。" data-tour-order="3">
+    <div class="work-panel__head"><div><h2>需要優先關心的學生</h2><p>依學生已確認的證照與成績單整理，專四下起才會正式列出缺口。</p></div>
+      <a class="button button--line button--small" href="{{ url_for('main.teacher_graduation', **class_arg) }}">全部畢業門檻</a></div>
+    {% if grad.priority %}
+    <ul class="work-list" data-priority-preview>
+      {% for row in grad.priority[:5] %}
+      <li><span class="work-list__index">{{ loop.index }}</span>
+        <div><strong>{{ row.student.display_name }} <span class="muted small mono">{{ row.case.number }}</span></strong><span>{{ row.label }} · {{ row.hint }}</span></div>
+        <a class="button button--small" href="{{ url_for('graduation.case_detail', case_id=row.case.id) }}" aria-label="查看 {{ row.student.display_name }} 的畢業門檻案件">查看</a></li>
+      {% endfor %}
+    </ul>
+    {% if grad.priority|length > 5 %}<p class="small"><a href="{{ url_for('main.teacher_graduation', **class_arg) }}">還有 {{ grad.priority|length - 5 }} 位，查看全部 →</a></p>{% endif %}
     {% else %}
-    <p class="work-empty"><strong>還沒有負責的班級。</strong><span>請系統管理者在「導師班級」設定。</span></p>
+    <p class="muted">目前沒有需要優先關心的學生。</p>
     {% endif %}
+    <p class="small muted">{{ grad_disclaimer }}</p>
   </section>
-  {% if class_rows %}
-  <section class="work-panel" id="target-statistics" data-target-statistics>
-    <div class="work-panel__head"><div><h2>本班目標學校統計</h2><p>依學生目前選的目標校系統計，只代表有意願，不等於報名。同一位學生選同一所學校的好幾個科系，學校只算一次；一人可選多校，加總可能超過班級人數。</p></div></div>
-    {% if target_statistics %}
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>學校</th><th>選的人數</th><th>科系（人數）</th></tr></thead>
-        <tbody>
-          {% for school in target_statistics %}
-          <tr><td><b>{{ school.school }}</b></td><td>{{ school.count }} 人</td><td class="small">{% for d in school.departments %}{{ d.name }}（{{ d.count }}）{% if not loop.last %}、{% endif %}{% endfor %}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% else %}
-    <p class="muted">本班學生還沒有選目標校系。</p>
-    {% endif %}
-  </section>
-  {% endif %}
+
+  <div class="work-metrics teacher-entries" data-teacher-entries data-tour="完整內容各自一頁：畢業門檻、學生名單、目標校系。" data-tour-order="4">
+    <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_graduation', **class_arg) }}"><span>畢業門檻</span><strong>{{ grad.total }}</strong><small>人 · 已達 {{ grad.met }}、缺口 {{ grad.gap }}、待確認 {{ grad.data }}</small></a>
+    <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_roster', **class_arg) }}"><span>學生名單</span><strong>{{ class_rows|length }}</strong><small>人 · 搜尋、排序、匯出 Excel</small></a>
+    <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_targets', **class_arg) }}"><span>目標校系</span><strong>{{ target_statistics|length }}</strong><small>所學校 · 已選目標校系 {{ class_rows|selectattr("targets")|list|length }} 人</small></a>
+  </div>
 </section>
 {% elif user.role == "staff" %}
 {# 11-08 改版：首頁只放規格書定的科辦工作（電子獎狀）。11-09 拿掉畢業缺口核對（改由教務處審查、改善後自動結案）。

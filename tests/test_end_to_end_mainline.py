@@ -288,7 +288,7 @@ def test_one_student_walks_the_whole_main_line(app, fake_ai):
 
     # 10. 導師在本班看到這位學生與待確認 1 份；送審後自傳又改了（第 3 版），不能確認舊的那份
     #     （2026-11-18 併入組員 46531f2）；學生重新送審第 3 版後，導師選「內容合理，確認」
-    dashboard = text(teacher.get("/teacher/dashboard"))
+    dashboard = text(teacher.get("/teacher/roster"))   # 2026-11-21 工作台拆頁：學生列在「學生名單」頁
     assert "SYN9001" in dashboard and "SYN9002" not in dashboard
     assert f'href="/teacher/students/{stu_id}#teacher-targets">1 份送審</a>' in dashboard
     detail = text(teacher.get(f"/teacher/students/{stu_id}"))
@@ -347,7 +347,7 @@ def test_one_student_walks_the_whole_main_line(app, fake_ai):
     assert stranger.get(f"/teacher/documents/{document_id}/view").status_code == 403
     assert stranger.post(f"/teacher/package-reviews/{review_id}",
                          data={"decision": "needs_revision", "comment": "不該能送"}).status_code == 403
-    assert "SYN9001" not in text(stranger.get("/teacher/dashboard"))
+    assert "SYN9001" not in text(stranger.get("/teacher/dashboard")) and "SYN9001" not in text(stranger.get("/teacher/roster"))
     with app.app_context():
         assert db.session.get(PackageReview, review_id).status == "confirmed"
         assert LearningProfileOutput.query.filter_by(student_id=stu_id).count() == 3

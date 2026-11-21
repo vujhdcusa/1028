@@ -1,3 +1,18 @@
+## 2026-11-21｜Claude｜導師工作台拆成四頁（工作台、畢業門檻、學生名單、目標校系）
+
+- 目標：使用者反映導師工作台一頁塞了太多東西，要像學生端一樣一頁一件事。
+- 做法（我的決定，使用者說「動工吧」授權）：
+  - 工作台 `/teacher/dashboard` 只放「現在要處理什麼」：本班人數、等你確認的備審（只有一位等確認時直接連到那位學生）、確定有缺口的人數、優先關心的學生預覽（最多 5 位）、三張分頁入口卡。
+  - 新增三頁：畢業門檻 `/teacher/graduation`（人數卡、比例條、完整優先名單）、學生名單 `/teacher/roster`（搜尋、排序、只看待確認、匯出 Excel）、目標校系 `/teacher/targets`（目標學校統計）。
+  - 導覽列改為「工作台、畢業門檻、學生名單、目標校系、表單下載」；其他導師頁面仍標示在「工作台」底下，沒有動。
+  - 四頁共用班級篩選（`partials/teacher_class_filter.html`），不是自己負責的班級一律 400；從工作台點「等你確認」進學生名單時帶 `?pending=1`，名單一開始就只剩待確認。
+  - 沒有新增樣式檔，沿用既有卡片與表格樣式，內容和以前相同，只是搬家，沒有新增功能。
+- 修改檔案：`app/routes/main.py`（共用的 `_teacher_class_view` 與三個新路由）、`app/templates/dashboard.html`（導師區塊）、`app/templates/partials/nav.html`、新增 `teacher_graduation.html`、`teacher_roster.html`、`teacher_targets.html`、`partials/teacher_class_filter.html`、`app/static/js/teacher-roster.js`（一開始就勾選時立即篩選）。
+- 測試：新增 `test_teacher_split_pages_open_filter_and_guard_roles`；更新原本假設全部在一頁的 8 項測試（`test_graduation_dashboards`、`test_main_line_routes`、`test_teacher_comments_reminders`、`test_teacher_journey_map`、`test_work_layer`、`test_end_to_end_mainline`）。所有碰到導師工作台的 18 個測試檔共 190 項、拆頁後修正的 51 項與端對端 1 項，執行結果皆通過。完整測試尚未跑（等 Antigravity 的 `ag6` 驗證跑完再跑，避免兩邊搶資源）。
+- 畫面：在內建瀏覽器實際看過手機 375、平板 768、電腦 1280 × 淺色、深色共 24 組，四頁皆沒有橫向捲動，導覽列都有 5 個連結。手機寬度的學生名單頁仍有 1 個「1 份送審」連結高 20px（基準版本就有，Antigravity 的樣式修正會處理）。
+- 尚未做：同樣的拆頁還沒套用在主任端「全年級學生」；畫面檢查腳本 `scripts/check_layout_widths.py` 還沒加入新三頁；公開展示站未更新；未合併進 `integrate/ux-pass`，未推送。
+- 下一步：Antigravity 收完 A6 後，把 `feat/teacher-split` 合併進 `integrate/ux-pass`（`dashboard.html` 可能衝突，以拆頁版本為準），跑完整測試與畫面檢查。
+
 ## 2026-11-20｜Antigravity Agent｜科主任頁實習履歷、自傳意見與名單欄位完成（A5 完成）
 
 - 目標：完成交接工作 A5，科主任檢視全年級學生的目標校系、自傳、實習履歷與導師建議修改狀態。
@@ -312,7 +327,8 @@
 ## 2026-11-19 統一版 release/demo-1203（5205 版 + 科主任／實習履歷平行系譜）
 
 開發者：Claude。目標：把 `feat/presentation-integrate`（`ac3fa0d`，5205 版）與另一條平行系譜合成一條最新基準，供 2026-12-03 報告用。
-做法與修改：以 `ac3fa0d` 為起點，依序併入 `0e049de`（`feat/chief-on-5205`）、`f513e79`（`feat/student-polish`）、`d11c57e`（`feat/resume-page-compare`）。衝突共四處：`audit_service.py` 稽核標籤與開發日誌兩邊都留，`shell.css`、`components.js` 的「?」圖示以 5205 版為準。`ai-wt-presentation-integrate` 的未提交內容先備份到 `D:\democasei\logselease-1203\`（patch 與未追蹤檔 tar），並確認其內容都已在本版。
+做法與修改：以 `ac3fa0d` 為起點，依序併入 `0e049de`（`feat/chief-on-5205`）、`f513e79`（`feat/student-polish`）、`d11c57e`（`feat/resume-page-compare`）。衝突共四處：`audit_service.py` 稽核標籤與開發日誌兩邊都留，`shell.css`、`components.js` 的「?」圖示以 5205 版為準。`ai-wt-presentation-integrate` 的未提交內容先備份到 `D:\democasei\logs
+elease-1203\`（patch 與未追蹤檔 tar），並確認其內容都已在本版。
 另修 5205 版遺留的 5 項測試：老師首頁補回公告區塊、導覽按鈕屬性順序、`components.js` 導覽判斷在測試假物件下不報錯。
 驗證：資料庫遷移單一 head `e20261118c01`；完整測試 2004 通過、2 略過；固定驗收 121 項通過、0 失敗；公開網址六種角色登入皆成功，科助開科主任頁回 403。
 未併入：Codex 的 `integration/5205-nov19`（`20ce913`，9 筆，老師審閱歷程、自傳階段），可乾淨併入，等使用者決定。
