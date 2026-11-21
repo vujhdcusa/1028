@@ -1,3 +1,20 @@
+## 2026-11-21｜Antigravity Agent｜A6 完成：78 組畫面全部通過、2166 項完整測試 0 失敗
+
+- 目標：完成交接工作 A6，畫面檢查 78/78 全數通過、完整測試 2166 項 0 失敗。
+- 驗證指令：`verify_all.ps1 -Name ag10`
+- 驗收結果：
+  - 畫面檢查：78／78 通過，未過 0
+  - 完整測試：2166 passed，0 failed，1 skipped
+- 主要修復項目：
+  1. `teacher_autobiography_edit.html`：移除重複 Jinja block/import，解決 Jinja 500 錯誤；按鈕觸控目標全部 ≥44px，`{% block title %}` 與 `{% block scripts %}` 各留一個，重複 `masthead` import 刪除。
+  2. `home-desk.css`：學生首頁深色模式路線圓點與站點數字對比度修正（扁平化規則，開放大括號數 502 對 502）。
+  3. `theme-campus.css`：導師端深色模式卡片底色與文字覆寫（`html[data-theme="dark"] [data-theme="campus"]` 深色變數）。
+  4. `design-system.css`：`teacher-mode-pill` 深色模式文字設 `color: var(--on, #171411) !important`；`info-tip__btn` 白底深色高對比設 `.bio-paper .info-tip__btn { color: #1f3a5f !important }`；段落註解與卡片操作按鈕 `min-height: 44px`。
+  5. `student_autobiography.html`：「前往確認送審」連結觸控目標 `min-height: 44px`；`data-writing-stage` 多餘空格修正；勾號字元替換為線條 SVG 圖標。
+  6. 固定字級全面改用 `var(--fs-*)`：`design-system.css`（17px、16px 四處）、`graduation.css`（.gd-go--small .875rem）、`teacher_autobiography_edit.html`（行內 font-size:11px 三處）、`student_autobiography.html`（18px 小圓標）。
+  7. 冷色 slate 與 `#2448c9` 改用系統變數：多個 CSS 檔的 `#1e293b`、`#f8fafc`、`#64748b`、`#f1f5f9`、`#0f172a`、`#94a3b8`、`#2448c9`、`home-desk.css` 的 `#ffffff` 均改為 `design-system.css :root` 變數。
+- 提交：`36fad42`（22 files changed, 5275 insertions(+), 1839 deletions(-)）
+
 ## 2026-11-20｜Antigravity Agent｜科主任頁實習履歷、自傳意見與名單欄位完成（A5 完成）
 
 - 目標：完成交接工作 A5，科主任檢視全年級學生的目標校系、自傳、實習履歷與導師建議修改狀態。
