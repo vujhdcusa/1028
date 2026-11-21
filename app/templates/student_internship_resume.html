@@ -196,14 +196,9 @@
             <p class="rz-bio-assist__success" role="status" aria-live="polite" data-bio-success></p>
           </div>
           <label>撰寫方式 <select name="bio_mode" data-bio-mode>
-            <option value="free"{% if not saved or saved.get("bio_mode") == "free" %} selected{% endif %}>自由撰寫</option>
-            <option value="guided"{% if saved and saved.get("bio_mode", "guided") == "guided" %} selected{% endif %}>參考學校建議段落</option>
+            <option value="guided"{% if not saved or saved.get("bio_mode", "guided") == "guided" %} selected{% endif %}>參考學校建議段落</option>
+            <option value="free"{% if saved and saved.get("bio_mode") == "free" %} selected{% endif %}>自由撰寫</option>
           </select></label>
-          <label class="resume-section rz-bio" data-bio-format="free">自傳內容
-            <button class="button rz-mobile-save" type="submit" name="action" value="save">儲存草稿</button>
-            <textarea name="text_free" rows="10" maxlength="3000">{{ saved.texts.get("free", "") if saved else "" }}</textarea>
-          </label>
-          <div class="resume-section__preview rz-free-preview rz-editonly" data-free-preview aria-live="polite"></div>
           <div data-bio-format="guided">
           {% for section in options.sections %}
           <div class="resume-section rz-zone rz-bio{% if section.key == 'family' %} rz-bio--own{% endif %}" data-resume-section="{{ section.key }}" data-zone="sec:{{ section.key }}">
@@ -212,13 +207,18 @@
             <p class="rz-bio-field-note rz-editonly">這是學校格式固定的項目，內容只有你自己知道，小助手不會替你編；一兩句就可以，也可以先留白。</p>
             {% endif %}
             <button class="button rz-mobile-save" type="submit" name="action" value="save">儲存草稿</button>
-            <textarea id="text-{{ section.key }}" name="text_{{ section.key }}" rows="{{ 8 if section.key == 'family' else 5 }}" maxlength="3000" data-bio-area{% if section.key != "family" %} placeholder="把右邊的卡片拖進來"{% endif %}>{{ saved.texts.get(section.key, section.text) if saved else section.text }}</textarea>
+            <textarea id="text-{{ section.key }}" name="text_{{ section.key }}" rows="5" maxlength="3000" data-bio-area{% if section.key != "family" %} placeholder="把右邊的卡片拖進來"{% endif %}>{{ saved.texts.get(section.key, section.text) if saved else section.text }}</textarea>
             {% if section.key in ("family", "future") %}<p class="rz-bio-hint rz-editonly" data-bio-hint="{{ section.key }}" aria-live="polite"></p>{% endif %}
             <ul class="rz-lines" data-zone-list="sec:{{ section.key }}"></ul>
             <div class="resume-section__preview" data-section-preview="{{ section.key }}" aria-live="polite"></div>
           </div>
           {% endfor %}
           </div>
+                    <label class="resume-section rz-bio" data-bio-format="free">自傳內容
+            <button class="button rz-mobile-save" type="submit" name="action" value="save">儲存草稿</button>
+            <textarea name="text_free" rows="10" maxlength="3000">{{ saved.texts.get("free", "") if saved else "" }}</textarea>
+          </label>
+          <div class="resume-section__preview rz-free-preview rz-editonly" data-free-preview aria-live="polite"></div>
           </div>
         </section>
 
@@ -260,7 +260,7 @@
           <h2 id="resume-abs" class="rz-head rz-head--title">缺曠記錄</h2>
           <div class="rz-absence__tools rz-editonly" data-absence-tools>
             <label class="button button--line rz-absence__button" for="absence-read-file" data-tour="上傳缺曠截圖，自動填好各項時數。" data-tour-order="7">從截圖自動填入</label>
-            <input id="absence-read-file" class="rz-visually-hidden-file" type="file" accept="image/*,application/pdf" data-absence-file>
+            <input id="absence-read-file" class="rz-visually-hidden-file visually-hidden" type="file" accept="image/*,application/pdf" data-absence-file aria-hidden="true" tabindex="-1">
             <button type="button" class="button button--line rz-absence__button" data-absence-saved data-tour="或用已登錄的缺曠合計填入。" data-tour-order="8">用我已登錄的缺曠合計填入</button>
           </div>
           <p class="rz-absence__status rz-editonly" role="status" aria-live="polite" data-absence-status></p>
@@ -385,4 +385,19 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script>
+<script>
+  (function () {
+    var mobile = window.matchMedia("(max-width: 899px)");
+    document.addEventListener("focusin", function (e) {
+      if (!mobile.matches || !e.target || !e.target.matches) return;
+      if (e.target.matches("textarea[name^=text_]")) {
+        window.setTimeout(function () {
+          var rect = e.target.getBoundingClientRect();
+          var absTop = window.scrollY + rect.top;
+          window.scrollTo({ top: Math.max(0, absTop - 90), behavior: "instant" });
+        }, 80);
+      }
+    });
+  })();
+</script>{% endblock %}

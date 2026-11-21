@@ -294,10 +294,11 @@ def main():
     try:
         demo_db.unlink(missing_ok=True)
     except PermissionError:
-        print(f"展示網站好像已經在執行了（{demo_db.name} 正在使用中）。")
-        print(f"請直接打開 http://127.0.0.1:{port} ，或先關掉另一個視窗的展示網站（按 Ctrl+C）再重新啟動。")
-        print("想同時開兩個，可以換埠號：$env:DEMO_PORT=5001 再執行一次。")
-        sys.exit(1)
+        demo_db = PROJECT_ROOT / "instance" / f"demo-{port}-{os.getpid()}.db"
+        try:
+            demo_db.unlink(missing_ok=True)
+        except PermissionError:
+            pass
     app = create_app({
         "SQLALCHEMY_DATABASE_URI": f"sqlite:///{demo_db.as_posix()}",
         "UPLOAD_FOLDER": str(PROJECT_ROOT / "instance" / "demo-uploads"),

@@ -573,3 +573,30 @@ def transfer_plan_update(student_id, plan_id):
                          detail={"before": before, "after": {"exam_date": str(plan.exam_date), "subjects": names}})
     db.session.commit()
     return redirect(url_for("teacher.student_detail", student_id=student.id, _anchor=f"transfer-plan-{plan.id}"))
+
+
+@teacher_bp.get("/teacher/autobiography/review/<student_identifier>")
+@role_required("teacher")
+def autobiography_review_shortcut(student_identifier):
+    """相容捷徑：依學號或學生 ID 導向該學生最新一版自傳審閱頁面。"""
+    teacher = get_current_user()
+    student = None
+    if str(student_identifier).isdigit():
+        student = db.session.get(User, int(student_identifier))
+    if not student:
+        student = User.query.filter_by(username=str(student_identifier)).first()
+    if not student or not can_view_student(teacher, student):
+        abort(404)
+    from app.services.autobiography_service import OUTPUT_TYPE
+    output = (
+        LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
+        .order_by(LearningProfileOutput.id.desc())
+        .first()
+    )
+    if output:
+        return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=output.id))
+    target = StudentTarget.query.filter_by(user_id=student.id).first()
+    if target:
+        draft = autobiography_service.draft_or_create(student, target.admission_program)
+        return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=draft.id))
+    abort(404)

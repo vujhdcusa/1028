@@ -424,3 +424,17 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (max-width: 1099.98px) {
+  [data-page="student-portfolio-view"] .pv-toc__link {
+    min-height: 44px;
+    align-items: center;
+  }
+}
+
+html[data-theme="dark"] [data-page="student-portfolio-view"] .pv-paper {
+  background: #ffffff !important;
+}
+html[data-theme="dark"] [data-page="student-portfolio-view"] .pv-paper :is(h1, h2, h3, h4, p, span, small, b, strong, a, li, td, th, div) {
+  color: #111111 !important;
+}

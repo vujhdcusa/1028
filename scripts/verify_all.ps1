@@ -11,7 +11,7 @@
 #>
 param(
     [string]$Name = (Get-Date -Format "yyyyMMdd-HHmmss"),
-    [int]$Port = 5121,
+    [int]$Port = 5122,
     [switch]$SkipLayout,
     [switch]$SkipTests
 )
@@ -23,11 +23,16 @@ $out = "D:\democase\ai\logs\verify\$Name"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 Set-Location $root
 
-# 同一個埠已經有程式在用，就不要硬開（避免和別人的測試站搶）
-if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
-    "埠 $Port 已被占用，請換 -Port" | Set-Content -Encoding UTF8 "$out\server_ok.txt"
-    & $python -X utf8 scripts\verify_summary.py $out
-    exit 2
+# 同一個埠已經有程式在用或被系統保留，自動挑選下一個可用埠
+while ($Port -lt 5300) {
+    try {
+        $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
+        $listener.Start()
+        $listener.Stop()
+        break
+    } catch {
+        $Port++
+    }
 }
 
 $server = $null
@@ -37,17 +42,19 @@ try {
         -WorkingDirectory $root -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput "$out\server.log" -RedirectStandardError "$out\server-error.log"
 
-    # 最多等 40 秒，沒有回應就放棄，不空等
+    # 最多等 60 秒，一旦就緒立刻開始，沒有回應才放棄
     $ready = $false
-    for ($i = 0; $i -lt 20 -and -not $ready; $i++) {
+    for ($i = 0; $i -lt 30 -and -not $ready; $i++) {
         Start-Sleep -Seconds 2
         try {
             $r = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/login" -UseBasicParsing -TimeoutSec 3
             if ($r.StatusCode -eq 200) { $ready = $true }
-        } catch { }
+        } catch {
+            $_.Exception.Message | Out-File -Append -Encoding UTF8 "$out\probe-errors.log"
+        }
     }
     if (-not $ready) {
-        "沒有啟動成功（40 秒內 /login 沒有回應），看 server-error.log" | Set-Content -Encoding UTF8 "$out\server_ok.txt"
+        "沒有啟動成功（60 秒內 /login 沒有回應），看 server-error.log" | Set-Content -Encoding UTF8 "$out\server_ok.txt"
         & $python -X utf8 scripts\verify_summary.py $out
         exit 3
     }
@@ -62,7 +69,7 @@ try {
     }
 
     if (-not $SkipTests) {
-        $p = Start-Process -FilePath $python -ArgumentList "-X", "utf8", "-m", "pytest", "-q", "--basetemp=D:/democase/ai/logs/test-runs/verify-$Name" `
+        $p = Start-Process -FilePath $python -ArgumentList "-X", "utf8", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--basetemp=D:/democase/ai/logs/test-runs/verify-$Name" `
             -WorkingDirectory $root -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput "$out\pytest.txt" -RedirectStandardError "$out\pytest-error.log"
         # 完整測試最多 30 分鐘

@@ -183,3 +183,41 @@ html[data-staff-ui="admin"] body[data-page="admin-ocr"] .ocr-device-form .choice
     box-sizing: border-box;
   }
 }
+
+
+/* 主任與科辦：表格內連結高度至少 44px */
+html[data-staff-ui] .data-table td a {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 44px !important;
+}
+
+/* 主任與科辦：表格容器全尺寸不撐開視窗，確保左右捲動限制在容器內 */
+html[data-staff-ui] .table-wrap,
+html[data-staff-ui][data-ui="student-v2"] .table-wrap {
+  overflow-x: auto !important;
+  max-width: 100% !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+
+/* 主任與科辦頁面防平板橫向溢出 */
+html[data-staff-ui],
+html[data-staff-ui] body {
+  overflow-x: hidden !important;
+}
+html[data-staff-ui] .work-shell {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+html[data-staff-ui] .work-panel {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+html[data-staff-ui] .table-wrap,
+html[data-staff-ui][data-ui="student-v2"] .table-wrap {
+  overflow-x: auto !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}

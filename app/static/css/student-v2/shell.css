@@ -723,14 +723,20 @@ body[data-page="student-internship-resume"] input[type="file"],
     max-height: min(8rem, 28dvh);
     overflow-y: auto;
   }
+  html[data-ui="student-v2"] body[data-page="student-internship-resume"].is-typing textarea {
+    box-sizing: border-box;
+    max-height: min(8rem, 28dvh) !important;
+    overflow-y: auto;
+  }
 
   /* 檔案輸入框維持可聚焦但不佔版面；避免較早的 position: static 規則將它顯示 */
   html[data-ui="student-v2"] body[data-page="student-internship-resume"] .rz-page input[type="file"] {
+    display: none !important;
     position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    min-width: 1px !important;
-    min-height: 1px !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;
     clip: rect(0 0 0 0) !important;
@@ -801,4 +807,22 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
   overflow: visible;
   text-overflow: clip;
   overflow-wrap: anywhere;
+}
+
+/* 目標校系：學校名稱與外開/查看連結維持可點觸控目標 >= 44px */
+.school-list__name,
+.school-list__links a,
+.school-card__links a {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 44px !important;
+}
+
+
+/* 目標校系：清除篩選按鈕維持 44px */
+[data-filter-clear],
+.map-sheet__link {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 44px !important;
 }

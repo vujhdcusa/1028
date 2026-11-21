@@ -30,6 +30,9 @@ PAGES = [
     ("113534903", "/student/autobiography/batch", "批次生成", None),
     ("113534903", "/student/internship-resume", "實習履歷", "textarea[name^=text_]"),
     ("teacher01", "/teacher/dashboard", "導師工作台", None),
+    ("teacher01", "/teacher/autobiography/review/113534903", "導師審閱", None),
+    ("chief01", "/staff/students", "主任學生名單", None),
+    ("chief01", "/staff/students/113534903", "主任學生詳細", None),
 ]
 
 CHECK_JS = r"""
@@ -97,10 +100,25 @@ async (sel) => {
   const r = box.getBoundingClientRect();
   const save = [...document.querySelectorAll('button, [type=submit]')].find(b => /儲存/.test(b.textContent) && vis(b));
   const sr = save ? save.getBoundingClientRect() : null;
+  let cur = box;
+  const ancestors = [];
+  while (cur) {
+    const s = getComputedStyle(cur);
+    if (s.overflowY !== 'visible' && s.overflowY !== '') {
+      ancestors.push({tag: cur.tagName, class: (cur.className||'').toString().slice(0, 30), ofY: s.overflowY, sh: cur.scrollHeight, ch: cur.clientHeight, st: Math.round(cur.scrollTop)});
+    }
+    cur = cur.parentElement;
+  }
   return {
     boxVisible: r.top >= 0 && r.top < kb - 40,
     saveVisible: !!sr && sr.top >= 0 && sr.bottom <= kb,
     bottomStillShown: ['.sv2-tabbar', '.assistant__toggle', '.tour-invite'].filter(s => vis(document.querySelector(s))),
+    debug: {
+      box: {top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height)},
+      save: save ? {tag: save.tagName, text: (save.innerText || save.value || '').trim().slice(0, 15), top: Math.round(sr.top), bottom: Math.round(sr.bottom)} : null,
+      scrollParent: ancestors,
+      winScroll: {y: Math.round(window.scrollY), h: document.documentElement.scrollHeight}
+    }
   };
 }
 """
@@ -164,7 +182,7 @@ def main():
                         typing_result = data.get("typing") or {}
                         if typing_result and not typing_result.get("skipped"):
                             if not typing_result["boxVisible"] or not typing_result["saveVisible"]:
-                                failures.append("B2 鍵盤開著時輸入框或儲存鈕看不到")
+                                failures.append(f"B2 鍵盤開著時輸入框或儲存鈕看不到 (boxVisible={typing_result.get('boxVisible')}, saveVisible={typing_result.get('saveVisible')}, debug={typing_result.get('debug')})")
                             if typing_result["bottomStillShown"]:
                                 failures.append("B1 打字時沒收起：" + "、".join(typing_result["bottomStillShown"]))
                         results.append({"page": name, "size": size_name, "theme": theme, "status": response.status if response else None,

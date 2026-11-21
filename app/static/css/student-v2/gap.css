@@ -108,6 +108,7 @@ html .g2gap .sheet:nth-of-type(n) > .sheet__head:first-child { display: flex; ju
 .g2gap .download-checklist__item.is-complete .download-checklist__state { background: color-mix(in srgb, var(--accent-soft) 30%, transparent); color: color-mix(in srgb, var(--accent-soft) 70%, var(--card)); }
 .g2gap .download-checklist__item.is-open .download-checklist__state { background: color-mix(in srgb, var(--warn-soft) 25%, transparent); color: color-mix(in srgb, var(--warn-soft) 80%, var(--card)); }
 .g2gap .download-checklist__item.is-open a { color: color-mix(in srgb, var(--accent-soft) 85%, var(--card)); font-size: .875rem; }
+.g2gap .sheet--ink a { color: color-mix(in srgb, var(--accent-soft) 85%, var(--card)); text-decoration: underline; }
 .g2gap .sheet--ink .button--accent { background: var(--card); color: var(--ink); border-color: var(--card); }
 html[data-theme="dark"] .g2gap .sheet--ink { background: var(--surface); color: var(--ink); border-color: var(--line); }
 html[data-theme="dark"] .g2gap .sheet--ink h2 { color: var(--ink); }

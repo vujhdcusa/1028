@@ -2493,12 +2493,16 @@ li.is-folded { display: none !important; }
 
   table.teacher-roster-table td.cell-pending .tag--warn {
     font-size: var(--fs-xs, 0.75rem);
-    padding: 0.1rem 0.4rem;
+    padding: 0.1rem 0.6rem;
     border-radius: 4px;
     line-height: 1.2;
     text-decoration: none;
     max-width: fit-content;
     white-space: nowrap;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
   }
 
   table.teacher-roster-table td.cell-pending .muted {
@@ -5538,7 +5542,7 @@ html[data-theme="dark"] .bio-paper {
   background: #ffffff !important;
   color: #000000 !important;
   font-family: 'DFKai-SB', 'BiauKai', 'Kaiti TC', 'TW-Kai', serif !important;
-  font-size: 17px !important;
+  font-size: var(--fs-md) !important;
   line-height: 1.9 !important;
   border-radius: 12px !important;
   border: 1px solid var(--line) !important;
@@ -5563,9 +5567,15 @@ html[data-theme="dark"] .bio-paper .bio-images :is(span, p, small, label) {
 }
 .bio-paper .bio-images .button,
 html[data-theme="dark"] .bio-paper .bio-images .button {
-  background: #f1f5f9 !important;
-  color: #0f172a !important;
-  border-color: #94a3b8 !important;
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+
+.bio-paper .info-tip__btn,
+html[data-theme="dark"] .bio-paper .info-tip__btn {
+  color: #1f3a5f !important;
+  border-color: #1f3a5f !important;
 }
 
 html[data-theme="dark"] .bio-editor-toolbar {
@@ -5573,17 +5583,17 @@ html[data-theme="dark"] .bio-editor-toolbar {
   border-color: var(--line) !important;
 }
 html[data-theme="dark"] .bio-editor-toolbar .button {
-  color: #ffffff !important;
-  background: #1e293b !important;
+  color: var(--ink) !important;
+  background: var(--surface) !important;
 }
 html[data-theme="dark"] .bio-editor-toolbar .button--line {
-  color: #f8fafc !important;
+  color: var(--ink) !important;
   background: transparent !important;
-  border-color: #64748b !important;
+  border-color: var(--line) !important;
 }
 html[data-theme="dark"] .bio-editor-toolbar .button--accent {
-  color: #ffffff !important;
-  background: #2448c9 !important;
+  color: var(--on) !important;
+  background: var(--accent) !important;
 }
 
 .bio-paper-para {
@@ -5617,7 +5627,7 @@ html[data-theme="dark"] .bio-editor-toolbar .button--accent {
   background: transparent !important;
   color: #000000 !important;
   font-family: 'DFKai-SB', 'BiauKai', 'Kaiti TC', 'TW-Kai', serif !important;
-  font-size: 17px !important;
+  font-size: var(--fs-md) !important;
   line-height: 1.9 !important;
   border: 1px dashed transparent !important;
   border-radius: 6px !important;
@@ -5741,10 +5751,10 @@ html[data-theme="dark"] .bio-editor-toolbar .button--accent {
   }
   .bio-paper {
     padding: 20px 18px !important;
-    font-size: 16px !important;
+    font-size: var(--fs-base) !important;
   }
   .bio-para-textarea {
-    font-size: 16px !important;
+    font-size: var(--fs-base) !important;
   }
   .bio-mobile-bottom-bar {
     display: grid;
@@ -5836,7 +5846,7 @@ html[data-theme="dark"] .bio-editor-toolbar .button--accent {
 }
 .teacher-mode-pill button,
 .teacher-mode-pill a {
-  min-height: 36px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5945,4 +5955,24 @@ html[data-theme="dark"] .bio-editor-toolbar .button--accent {
     box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
     box-sizing: border-box;
   }
+}
+
+
+/* 導師審閱模式膠囊：深色模式文字對比度高於 4.5:1 */
+html[data-theme="dark"] .teacher-mode-pill button.is-active,
+html[data-theme="dark"] .teacher-mode-pill a.is-active {
+  background: var(--accent) !important;
+  color: var(--on, #171411) !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="dark"] .teacher-mode-pill button:not(.is-active),
+html[data-theme="dark"] .teacher-mode-pill a:not(.is-active) {
+  color: var(--ink) !important;
+}
+
+/* 段落註解與卡片操作按鈕維持觸控目標 ≥ 44px */
+.para-comments .button--small,
+.record-card__actions .button--small {
+  min-height: 44px;
 }

@@ -89,6 +89,8 @@ def chief_student_detail(student_id):
     from app.services import audit_service, chief_student_view as view
     user = _chief_or_403()
     student = db.session.get(User, student_id)
+    if not student:
+        student = User.query.filter_by(username=str(student_id), role="student").first()
     if not student or student.role != "student" or not student.student_profile:
         abort(404)
     audit_service.record(user, "staff.student_view", "user", student.id, {"sections": view.SECTIONS}, commit=True)

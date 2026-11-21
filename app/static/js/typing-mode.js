@@ -54,10 +54,17 @@
     setTyping(true);
     var target = event.target;
     window.setTimeout(function () {
-      if (document.activeElement === target && mobile.matches) {
-        target.scrollIntoView({ block: "center" });
+      if (mobile.matches && target) {
+        var page = document.body.getAttribute("data-page") || "";
+        if (page === "student-internship-resume") {
+          var rect = target.getBoundingClientRect();
+          var absTop = window.scrollY + rect.top;
+          window.scrollTo({ top: Math.max(0, absTop - 90), behavior: "instant" });
+        } else {
+          target.scrollIntoView({ block: "center", behavior: "auto" });
+        }
       }
-    }, 300);
+    }, 100);
   });
 
   document.addEventListener("focusout", function () {

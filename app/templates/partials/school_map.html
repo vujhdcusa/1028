@@ -38,6 +38,7 @@
          class="school-map__pin{% if point.school.name == school_filter %} is-on{% endif %}{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} is-dim{% endif %}"
          data-school="{{ point.school.name }}" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"
          aria-label="{{ point.school.name }}（{{ point.region }}，{{ point.programs|length }} 個校系）">
+        <circle class="school-map__hit" cx="{{ point.x }}" cy="{{ point.y }}" r="{{ (44 / map_zoom)|round(2) if map_zoom else 44 }}" fill="transparent" pointer-events="all"></circle>
         <circle class="school-map__pulse" cx="{{ point.x }}" cy="{{ point.y }}" r="{{ (9 / map_zoom)|round(2) }}" data-base-r="9"></circle>
         <circle class="school-map__dot" cx="{{ point.x }}" cy="{{ point.y }}" r="{{ (6 / map_zoom)|round(2) }}" data-base-r="6"></circle>
         <title>{{ point.school.name }}：{{ point.programs|length }} 個校系</title>
