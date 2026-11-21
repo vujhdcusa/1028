@@ -86,6 +86,10 @@
     }
     if (pendingFilter) {
       pendingFilter.addEventListener("change", applyFilter);
+      // 從工作台點「等你確認」進來（?pending=1）時，勾選框一開始就是勾的，名單也要一開始就只剩待確認
+      if (pendingFilter.checked) {
+        applyFilter();
+      }
     }
 
     // 取得儲存格用以排序的數值或文字

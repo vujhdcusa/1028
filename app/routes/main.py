@@ -491,11 +491,8 @@ def guide_snooze():
     return redirect(url_for("main.student_dashboard"))
 
 
-@main_bp.get("/teacher/dashboard")
-@role_required("teacher")
-def teacher_dashboard():
-    """導師首頁：先看畢業門檻提醒，再看本班學生與待確認的備審資料。
-    「專題審查指派／我的審查」2026-10-10 定案不在本系統範圍，畫面拿掉；review 路由與舊資料保留。"""
+def _teacher_class_view():
+    """導師四個頁面（工作台、畢業門檻、學生名單、目標校系）共用：班級篩選與整理好的各列資料。"""
     user = get_current_user()
     classes = advised_classes(user)
     selected_class = request.args.get("class_name", "").strip()
@@ -506,11 +503,21 @@ def teacher_dashboard():
         students = [student for student in students if student.student_profile and student.student_profile.class_name == selected_class]
     from app.services.teacher_export import build_class_overview_rows
     rows = build_class_overview_rows(students)
+    return user, classes, selected_class, students, rows
+
+
+@main_bp.get("/teacher/dashboard")
+@role_required("teacher")
+def teacher_dashboard():
+    """導師工作台（2026-11-21 拆分）：只放「現在要處理什麼」——等你確認的備審、畢業門檻有缺口的學生，
+    下面是三個分頁的入口（畢業門檻、學生名單、目標校系）。完整內容各自一頁，和學生端一頁一件事一樣。
+    「專題審查指派／我的審查」2026-10-10 定案不在本系統範圍，畫面拿掉；review 路由與舊資料保留。"""
+    user, classes, selected_class, students, rows = _teacher_class_view()
     pending_rows = [row for row in rows if row["pending"]]
     if len(pending_rows) == 1:
         pending_href = url_for("teacher.student_detail", student_id=pending_rows[0]["student"].id)
     elif pending_rows:
-        pending_href = "#class-roster"
+        pending_href = url_for("main.teacher_roster", class_name=selected_class or None, pending=1)
     else:
         pending_href = None
     return render_template(
@@ -526,6 +533,54 @@ def teacher_dashboard():
         grad_disclaimer=graduation_check_service.DISCLAIMER,
         category_keys=CATEGORY_KEYS,
         category_labels=CATEGORY_LABELS,
+    )
+
+
+@main_bp.get("/teacher/graduation")
+@role_required("teacher")
+def teacher_graduation():
+    """導師：本班畢業門檻提醒（人數、比例條、需要優先關心的學生）。"""
+    user, classes, selected_class, students, rows = _teacher_class_view()
+    return render_template(
+        "teacher_graduation.html",
+        title="畢業門檻",
+        user=user,
+        classes=classes,
+        selected_class=selected_class,
+        grad=graduation_case_service.class_overview(students),
+        grad_disclaimer=graduation_check_service.DISCLAIMER,
+    )
+
+
+@main_bp.get("/teacher/roster")
+@role_required("teacher")
+def teacher_roster():
+    """導師：本班學生名單（可搜尋、排序、只看待確認，匯出 Excel）。?pending=1 表示一進來就只看待確認。"""
+    user, classes, selected_class, students, rows = _teacher_class_view()
+    return render_template(
+        "teacher_roster.html",
+        title="學生名單",
+        user=user,
+        classes=classes,
+        selected_class=selected_class,
+        class_rows=rows,
+        only_pending=request.args.get("pending") == "1",
+    )
+
+
+@main_bp.get("/teacher/targets")
+@role_required("teacher")
+def teacher_targets():
+    """導師：本班目標學校統計（同一位學生選同一所學校的好幾個科系，學校只算一次）。"""
+    user, classes, selected_class, students, rows = _teacher_class_view()
+    return render_template(
+        "teacher_targets.html",
+        title="目標校系",
+        user=user,
+        classes=classes,
+        selected_class=selected_class,
+        class_rows=rows,
+        target_statistics=_target_statistics(rows),
     )
 
 

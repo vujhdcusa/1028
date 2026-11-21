@@ -134,7 +134,9 @@
   inviteObserver.observe(document.body, { childList: true, subtree: true });
   window.addEventListener("resize", topForMasthead);
   const milestoneNode = document.getElementById("milestones-data");
-  if (milestoneNode) { try { const items=JSON.parse(milestoneNode.textContent||"[]"); items.forEach((item)=>{ const key=`milestone-seen:${userId}:${item.key}`; if(!get(key)) window.showMilestone(item); }); } catch (_) {} }
+  // 2026-11-21 使用者要求拿掉「第一份自傳完成」這類里程碑彈跳視窗（用處不大、蓋住畫面）：
+  // 不再讀取頁面上的 milestones-data 來跳卡片。後端的里程碑資料與 window.showMilestone 都保留，要恢復就把下一行的註解拿掉。
+  // if (milestoneNode) { try { JSON.parse(milestoneNode.textContent||"[]").forEach((item)=>{ if(!get(`milestone-seen:${userId}:${item.key}`)) window.showMilestone(item); }); } catch (_) {} }
 
   // 隱藏彩蛋：校徽連點三下
   const creditsNode = document.getElementById("credits-data");
