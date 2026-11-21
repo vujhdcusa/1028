@@ -230,7 +230,7 @@ def _call_ollama(prompt, schema):
         raise AIUnavailable("回傳格式不對") from None
 
 
-BRIDGE_DIR = r"D:\democasei\logs\gpt-bridge"
+BRIDGE_DIR = r"D:\democase\ai\logs\gpt-bridge"
 BRIDGE_TIMEOUT = 150   # 秒：等 ChatGPT 回覆的上限，逾時就換下一家（Ollama 等）
 BRIDGE_LOCK_STALE = 240
 
