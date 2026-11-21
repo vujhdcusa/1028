@@ -96,6 +96,14 @@ while ($true) {
     # 2) 剪貼簿出現 diff（你複製了 ChatGPT 的回覆）→ 存修補檔並檢查
     $clip = ""
     try { $clip = Get-Clipboard -Raw -ErrorAction Stop } catch { }
+    # 2a) 網站的 AI 請求（編號 req- 開頭）：你複製了 ChatGPT 的 JSON 回覆 → 存成 reply.txt 給網站讀
+    if ($clip -and $clip -ne $lastClip -and $currentId -like 'req-*' -and $clip -notmatch '^# 任務' -and $clip -match '\{[\s\S]*\}') {
+        $lastClip = $clip
+        $rf = "$bridge\outbox\$currentId.reply.txt"
+        [IO.File]::WriteAllText($rf, $clip, (New-Object Text.UTF8Encoding($false)))
+        Write-Log "收到網站請求 $currentId 的回覆（$($clip.Length) 字）"
+        $currentId = ""
+    }
     if ($clip -and $clip -ne $lastClip -and $clip -match '(?m)^diff --git ' -and $currentId) {
         $lastClip = $clip
         $m = [regex]::Match($clip, '(?ms)^diff --git .*')

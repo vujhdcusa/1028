@@ -28,6 +28,8 @@ PROVIDERS = {
                "default_model": "gpt-4o-mini"},
     "anthropic": {"label": "Anthropic Claude", "key_env": "ANTHROPIC_API_KEY", "default_model": "claude-haiku-5-5"},
     "ollama": {"label": "本機 Ollama（不連外網）", "key_env": None, "default_model": "qwen2.5:14b"},
+    "chatgpt": {"label": "ChatGPT 桌面版橋接（慢、一次一個、電腦要開著；備案用）", "key_env": None,
+                "default_model": "chatgpt-desktop"},
 }
 MIN_TEXT = 20  # PDF 文字層少於這麼多字，當成掃描檔改用 OCR
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
@@ -228,7 +230,48 @@ def _call_ollama(prompt, schema):
         raise AIUnavailable("回傳格式不對") from None
 
 
-CALLERS = {"gemini": _call_gemini, "openai": _call_openai, "anthropic": _call_anthropic, "ollama": _call_ollama}
+BRIDGE_DIR = r"D:\democasei\logs\gpt-bridge"
+BRIDGE_TIMEOUT = 150   # 秒：等 ChatGPT 回覆的上限，逾時就換下一家（Ollama 等）
+BRIDGE_LOCK_STALE = 240
+
+
+def _call_chatgpt(prompt, schema):
+    """ChatGPT 桌面版橋接（簡單版，2026-11-21）：把提示（已去識別化）丟進收件匣，電腦上的 gpt_watch.ps1 會貼到 ChatGPT，
+    使用者按一下複製回覆，看門狗把回覆存成 outbox 資料夾的「編號.reply.txt」，這裡讀回來。一次只處理一個請求；
+    逾時或忙碌就丟 AIUnavailable，由 generate_json 換下一家。不用 API、不花錢，但很慢，只適合示範。"""
+    import secrets
+    import time
+    base = Path(current_app.config.get("GPT_BRIDGE_DIR") or BRIDGE_DIR)
+    timeout = int(current_app.config.get("GPT_BRIDGE_TIMEOUT") or BRIDGE_TIMEOUT)
+    for folder in ("inbox", "sent", "outbox"):
+        (base / folder).mkdir(parents=True, exist_ok=True)
+    lock = base / "busy.lock"
+    if lock.exists() and time.time() - lock.stat().st_mtime < BRIDGE_LOCK_STALE:
+        raise AIUnavailable("橋接忙碌中（一次只處理一個）")
+    request_id = f"req-{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}"
+    lock.write_text(request_id, encoding="utf-8")
+    inbox, reply = base / "inbox" / f"{request_id}.md", base / "outbox" / f"{request_id}.reply.txt"
+    try:
+        text = "\n".join([f"# 任務 {request_id}", "你是資管科學習歷程系統的 AI 小幫手。請全程使用正體中文，不要加說明文字。", "",
+                          prompt, "", _json_instruction(schema), ""])
+        inbox.write_text(text, encoding="utf-8")
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if reply.exists():
+                time.sleep(0.3)
+                return _parse_json(reply.read_text(encoding="utf-8-sig"))
+            time.sleep(1)
+        raise AIUnavailable(f"等了 {timeout} 秒 ChatGPT 沒有回覆（看門狗沒開、ChatGPT 沒停在新對話，或你還沒複製回覆）")
+    finally:
+        for path in (lock, inbox):
+            try:
+                path.unlink()
+            except OSError:
+                pass
+
+
+CALLERS = {"gemini": _call_gemini, "openai": _call_openai, "anthropic": _call_anthropic, "ollama": _call_ollama,
+           "chatgpt": _call_chatgpt}
 
 
 def generate_json(prompt, schema, documents=(), known=(), callers=None):
