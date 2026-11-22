@@ -2334,7 +2334,7 @@ li.is-folded { display: none !important; }
 
   /* 每位學生一張緊湊的卡（高度控制在約 200px 內） */
   table.teacher-roster-table tr.row-link {
-    display: grid !important;
+    display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
     gap: 0.3rem 0.65rem !important;
     padding: 0.65rem 0.75rem !important;
