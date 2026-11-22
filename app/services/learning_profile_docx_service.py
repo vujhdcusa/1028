@@ -1,3 +1,4 @@
+# 把學習歷程資料組成可下載的 Word 文件。
 from io import BytesIO
 
 from docx import Document

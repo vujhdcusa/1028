@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 管理各入學年度的修業科目表與資料來源。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-curriculum" %}
 {% set status_labels = {"candidate": ("待確認", "tag--warn"), "check_failed": ("檢查不通過", "tag--danger"), "published": ("已確認", "tag--ok"), "superseded": ("已被新版取代", "tag"), "rejected": ("不採用", "tag")} %}

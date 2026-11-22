@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 集中呈現待核准及已處理的電子獎狀。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer with context %}
 {% set page_name = "staff-certificates" %}
 {% set status_labels = {"pending": "待核准", "approved": "已核准", "returned": "已退回"} %}

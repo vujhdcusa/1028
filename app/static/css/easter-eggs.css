@@ -1,3 +1,4 @@
+/* 集中放置彩蛋及其互動狀態的樣式。 */
 .egg-toast,.egg-envelope,.egg-fireworks,.egg-puzzle-piece{box-sizing:border-box}
 .egg-milestone{position:fixed;left:50%;top:var(--egg-milestone-top,76px);z-index:2000;width:min(340px,calc(100vw - 2rem));display:grid;grid-template-columns:68px 1fr 44px;gap:.75rem;align-items:center;padding:.8rem;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--sheet);color:var(--ink);box-shadow:var(--shadow-pop);transform:translateX(-50%);pointer-events:none;animation:egg-card-in .32s ease-out}
 .egg-milestone__svg{width:68px;height:68px}

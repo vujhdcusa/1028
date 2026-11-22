@@ -1,3 +1,4 @@
+/* 畢業規則說明進入畫面時載入摘要，並更新查核依據。 */
 (() => {
   const summaries = [...document.querySelectorAll("[data-graduation-policy]")];
   if (!summaries.length) return;

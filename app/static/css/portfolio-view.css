@@ -1,3 +1,4 @@
+/* 控制學生作品集檢視頁的呈現與排版。 */
 [data-page="student-portfolio-view"] {
   --pv-paper: #fff;
   --pv-ink: #111;

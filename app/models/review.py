@@ -1,3 +1,4 @@
+# 保存導師審查相關欄位及歷史。
 from datetime import datetime, timezone
 
 from app.extensions import db

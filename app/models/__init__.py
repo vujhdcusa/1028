@@ -1,3 +1,4 @@
+# 匯入資料模型，讓應用程式及資料庫遷移能取得各資料表定義。
 from app.models.agent_task import AgentTask
 from app.models.attendance import AttendanceSummary
 from app.models.autobiography_comment import AutobiographyComment

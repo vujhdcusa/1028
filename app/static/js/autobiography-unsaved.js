@@ -1,3 +1,4 @@
+/* 追蹤自傳表單改動，協助避免未儲存就離開頁面。 */
 (function () {
   "use strict";
   var form = document.querySelector("[data-draft-form], form[data-steps]");

@@ -1,3 +1,4 @@
+/* 處理輸入時的版面模式切換。 */
 (function () {
   "use strict";
 

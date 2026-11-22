@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 呈現缺曠匯入的表單與處理結果。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% block title %}缺曠記錄查詢｜資管科智慧學習歷程系統{% endblock %}
 {% block navigation %}{{ masthead(user, "工作台" if student else "活動與經歷") }}{% endblock %}

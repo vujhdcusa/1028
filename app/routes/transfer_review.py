@@ -1,3 +1,4 @@
+# 提供管理員提案和科助、主任依序確認的轉科帳號審查入口。
 from sqlalchemy.exc import IntegrityError
 from flask import abort, redirect, render_template, request, url_for
 from app.extensions import db
