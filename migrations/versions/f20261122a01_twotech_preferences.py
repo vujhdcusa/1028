@@ -42,4 +42,8 @@ def upgrade():
 
 
 def downgrade():
-    op.drop_column("student_targets", "preference_rank")
+    inspector = sa.inspect(op.get_bind())
+    if inspector.has_table("student_targets") and any(
+        column["name"] == "preference_rank" for column in inspector.get_columns("student_targets")
+    ):
+        op.drop_column("student_targets", "preference_rank")
