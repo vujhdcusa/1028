@@ -127,24 +127,27 @@ def test_r4_internal_code_not_shown_as_official(app):
     assert "當年度二技技優甄審簡章" not in page
 
 
-# 目標校系沒有數量上限，舊設定也不能阻擋送審。
-def test_fifth_year_six_targets_do_not_block_review(app):
-    app.config["TARGET_LIMIT"] = 5
+# 原有志願超額時保留資料，選定正式志願後才可送審。
+def test_legacy_six_targets_require_formal_selection_before_review(app):
     with app.test_request_context():
         user = make_student(5)
         programs = [make_program(f"50000{n}", [("歷年成績", 100, "grades", "confirmed")]) for n in range(6)]
         target(user, *programs)
         assert student_rules.target_slots(user)["used"] == 6
         assert "trim-targets" not in [card["id"] for card in guide_cards(user)]
-        program_id = programs[0].id
+        program_ids = [program.id for program in programs]
     client = app.test_client()
     client.post("/login", data={"username": "stu", "password": "pw"})
     page = client.get("/student/targets").get_data(as_text=True)
-    assert "已選 6 所" in page and "取消 1 所" not in page
-    response = client.post(f"/student/targets/{program_id}/review")
-    assert response.status_code == 302
+    assert "待整理（原有 6 所）" in page
+    review_url = f"/student/targets/{program_ids[0]}/review"
+    assert client.post(review_url).status_code == 403
     with app.app_context():
         assert StudentTarget.query.count() == 6
+    assert client.post("/student/targets/preferences", data={"program_id": program_ids[:5]}).status_code == 302
+    assert client.post(review_url).status_code == 302
+    with app.app_context():
+        assert StudentTarget.query.count() == 5
 
 
 # R6：做完的卡片要消失

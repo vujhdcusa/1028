@@ -194,9 +194,7 @@ def target_count(app):
         return StudentTarget.query.filter_by(student_id=user_id(app, "stu")).count()
 
 
-def test_fifth_year_can_choose_more_than_five_targets_by_default(app):
-    # 舊設定即使仍在環境中，也不能重新啟用數量限制。
-    app.config["TARGET_LIMIT"] = 5
+def test_fifth_year_cannot_add_a_sixth_formal_twotech_preference(app):
     with app.app_context():
         profile = StudentProfile.query.filter_by(student_no="111534100").one()
         profile.admission_year = GRADE3_ADMISSION_YEAR - 2
@@ -205,26 +203,25 @@ def test_fifth_year_can_choose_more_than_five_targets_by_default(app):
     with app.app_context():
         seeded = [p.id for p in AdmissionProgram.query.filter_by(status="published").all()]
     for pid in seeded + add_programs(app, 1):
-        client.post("/student/targets", data={"program_id": pid})
+        assert client.post("/student/targets", data={"program_id": pid}).status_code == 302
     assert target_count(app) == 5
 
     response = client.post("/student/targets", data={"program_id": add_programs(app, 1)[0]})
-
-    assert target_count(app) == 6
-    assert "最多 5 所" not in response.get_data(as_text=True)
-    page = client.get("/student/targets").get_data(as_text=True)
-    assert "5 所" not in page and "已選 6／" not in page
-    assert "不限所數" in page
+    assert response.status_code == 409
+    assert target_count(app) == 5
+    assert "最多 5 個" in response.get_data(as_text=True)
+    assert "二技已選 5／5" in client.get("/student/targets").get_data(as_text=True)
 
 
-def test_third_year_can_choose_more_than_five(app):
+def test_third_year_has_the_same_twotech_preference_limit(app):
     client = login(app)
     with app.app_context():
         seeded = [p.id for p in AdmissionProgram.query.filter_by(status="published").all()]
-    for pid in seeded + add_programs(app, 3):
-        client.post("/student/targets", data={"program_id": pid})
+    for index, pid in enumerate(seeded + add_programs(app, 3), start=1):
+        response = client.post("/student/targets", data={"program_id": pid})
+        assert response.status_code == (302 if index <= 5 else 409)
 
-    assert target_count(app) == len(seeded) + 3 > 5
+    assert target_count(app) == 5
 
 
 def test_old_year_target_does_not_use_a_slot_and_can_be_removed(app):
@@ -240,14 +237,18 @@ def test_old_year_target_does_not_use_a_slot_and_can_be_removed(app):
         db.session.add(StudentTarget(student_id=stu_id, rule_version_id=old.id))
         db.session.commit()
         old_id = old.id
+        newest_id = newest.id
     client = login(app)
 
     html = client.get("/student/targets").get_data(as_text=True)
     assert "舊學年度" in html
-    assert "隨時可以換" in html  # 三年級不限所數；五年級上限的檢查在 test_sixth_target_is_refused_in_fifth_year
+    assert "二技已選 0／5" in html
+    assert client.post("/student/targets", data={"program_id": newest_id}).status_code == 302
+    assert "二技已選 1／5" in client.get("/student/targets").get_data(as_text=True)
 
     client.post(f"/student/targets/{old_id}/remove")
-    assert target_count(app) == 0
+    assert target_count(app) == 1
+    assert "舊學年度的目標校系" not in client.get("/student/targets").get_data(as_text=True)
 
 
 def add_admin(app):

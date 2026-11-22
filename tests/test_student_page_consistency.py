@@ -114,8 +114,7 @@ def test_portfolio_form_error_offers_a_button_back_to_required_fields(consistenc
     assert "回到必填欄位" in html
 
 
-def test_target_empty_and_more_than_five_targets(consistency_app):
-    consistency_app.config["TARGET_LIMIT"] = 5  # 舊設定不再生效
+def test_target_empty_and_full_preferences_show_guidance(consistency_app):
     client = login(consistency_app)
     empty_html = client.get("/student/targets").get_data(as_text=True)
 
@@ -133,10 +132,11 @@ def test_target_empty_and_more_than_five_targets(consistency_app):
         db.session.commit()
 
     response = client.post("/student/targets", data={"program_id": program_ids[5]})
-    assert response.status_code == 302
+    assert response.status_code == 409
+    assert "請先移除一個，再新增" in response.get_data(as_text=True)
     html = client.get("/student/targets").get_data(as_text=True)
-    assert "已選 6 所" in html
-    assert "目標校系同時最多" not in html
+    assert "已選 5／5" in html
+    assert "二技志願已滿" in html
 
 
 def test_blocked_page_has_one_clear_button_to_the_next_step(consistency_app):
