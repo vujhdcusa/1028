@@ -2045,6 +2045,7 @@ li.is-folded { display: none !important; }
   box-sizing: border-box;
 }
 
+[data-page="teacher-roster"] .teacher-roster-filters .checkbox-label,
 [data-page="teacher-dashboard"] .teacher-roster-filters .checkbox-label,
 [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-filters .checkbox-label {
   display: inline-flex;
@@ -2056,6 +2057,7 @@ li.is-folded { display: none !important; }
   user-select: none;
 }
 
+[data-page="teacher-roster"] .teacher-roster-filters .checkbox-label input[type="checkbox"],
 [data-page="teacher-dashboard"] .teacher-roster-filters .checkbox-label input[type="checkbox"],
 [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-filters .checkbox-label input[type="checkbox"] {
   width: 1.15rem;
@@ -2112,6 +2114,7 @@ li.is-folded { display: none !important; }
     border-bottom: 1px solid var(--line, #d6cdbb);
   }
 
+  [data-page="teacher-roster"] .teacher-roster-table th,
   [data-page="teacher-dashboard"] .teacher-roster-table th,
   [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table th {
     background: var(--sheet, #ffffff);
@@ -2120,6 +2123,7 @@ li.is-folded { display: none !important; }
     border-bottom: 2px solid var(--ink, #1c2230);
   }
 
+  [data-page="teacher-roster"] .teacher-roster-table .table-sort-btn,
   [data-page="teacher-dashboard"] .teacher-roster-table .table-sort-btn,
   [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .table-sort-btn {
     background: transparent;
@@ -2330,7 +2334,7 @@ li.is-folded { display: none !important; }
 
   /* 每位學生一張緊湊的卡（高度控制在約 200px 內） */
   table.teacher-roster-table tr.row-link {
-    display: grid !important;
+    display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
     gap: 0.3rem 0.65rem !important;
     padding: 0.65rem 0.75rem !important;
@@ -5584,21 +5588,21 @@ html[data-theme="dark"] .bio-paper .info-tip__btn {
 }
 
 html[data-theme="dark"] .bio-editor-toolbar {
-  background: var(--card) !important;
-  border-color: var(--line) !important;
+  background: var(--card);
+  border-color: var(--line);
 }
 html[data-theme="dark"] .bio-editor-toolbar .button {
-  color: var(--ink) !important;
-  background: var(--surface) !important;
+  color: var(--ink);
+  background: var(--surface);
 }
 html[data-theme="dark"] .bio-editor-toolbar .button--line {
-  color: var(--ink) !important;
-  background: transparent !important;
-  border-color: var(--line) !important;
+  color: var(--ink);
+  background: transparent;
+  border-color: var(--line);
 }
 html[data-theme="dark"] .bio-editor-toolbar .button--accent {
-  color: var(--on) !important;
-  background: var(--accent) !important;
+  color: var(--on);
+  background: var(--accent);
 }
 
 .bio-paper-para {

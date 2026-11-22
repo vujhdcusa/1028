@@ -392,6 +392,7 @@
         <div style="display:flex; flex-direction:column; gap:10px;">
           <strong style="font-size:var(--fs-sm); color:var(--warn);">導師建議修改（{{ pending_suggestions|length }}
             則待回覆）</strong>
+          <p class="small" style="margin:0;">接受前，請確認建議沒有加入你未曾參與的活動、社團，或未曾取得的獎項、證照。</p>
           {% for s in pending_suggestions %}
           <div
             style="border:1px solid var(--warn); border-radius:10px; padding:10px; background:var(--warn-soft); display:flex; flex-direction:column; gap:6px;">

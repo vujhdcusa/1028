@@ -9,7 +9,7 @@
 
 import pytest
 from app.extensions import db
-from app.models import AdmissionProgram, AutobiographySuggestion, ClassAdvisor, LearningProfileOutput, StudentProfile, User
+from app.models import AdmissionProgram, AutobiographySuggestion, ClassAdvisor, LearningProfileOutput, StudentProfile, StudentTarget, User
 from app.services import autobiography_assistant_service, autobiography_service
 from tests.test_autobiography import app  # noqa: F401
 
@@ -170,6 +170,13 @@ def test_student_and_teacher_assistant_endpoints(app):
         sug = AutobiographySuggestion.query.filter_by(student_id=sid, paragraph=1).first()
         assert sug is not None
         assert sug.status == "pending"
+
+    with app.app_context():
+        db.session.add(StudentTarget(student_id=sid, rule_version_id=pid))
+        db.session.commit()
+    page = client.get(f"/student/autobiography?program_id={pid}")
+    warning = "接受前，請確認建議沒有加入你未曾參與的活動、社團，或未曾取得的獎項、證照。"
+    assert warning in page.get_data(as_text=True)
 
     # 2. 導師呼叫學生自傳改寫
     tea_client = app.test_client()
