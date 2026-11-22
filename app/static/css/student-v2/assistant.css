@@ -69,9 +69,22 @@
 .as-v2 .assistant__sources { color: var(--soft, #574e45); }
 
 /* 建議問題 */
-.as-v2 .assistant__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.as-v2 .assistant__chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: .5rem; }
+.as-v2 .assistant__context {
+  flex: none;
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.as-v2 .assistant__context[open] {
+  max-height: clamp(84px, 26dvh, 180px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.as-v2 .assistant__context > summary { padding-block: .625rem; cursor: pointer; font-weight: 700; }
+.as-v2 .assistant__context .assistant__chip { display: inline-flex; align-items: center; min-height: 44px; }
+.as-v2 .assistant__context [hidden] { display: none; }
 .as-v2 .assistant__chip {
-  padding: 7px 12px; border: 1px solid var(--line, #d6ccbe); border-radius: 999px;
+  padding: 7px 12px; border: 1px solid var(--line, #d6ccbe); border-radius: 6px;
   background: var(--card, #f8f4ee); color: var(--ink, #2b2622); font-size: var(--fs-sm, .875rem); font-weight: 700; text-align: left; cursor: pointer;
 }
 .as-v2 .assistant__chip:hover { border-color: var(--accent, #2f6672); background: var(--card, #f8f4ee); color: var(--accent, #2f6672); }

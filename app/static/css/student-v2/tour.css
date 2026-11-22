@@ -111,6 +111,37 @@ body[data-page^="student-"] .tour-invite {
   transform: none;
   white-space: normal;
 }
+body .tour-invite.tour-invite--assistant {
+  position: fixed;
+  inset: 12px auto auto 12px;
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--sheet, #f8f4ee);
+  transform: none;
+  animation: none;
+  white-space: normal;
+}
+.tour-invite--assistant::after {
+  content: "";
+  position: absolute;
+  left: var(--tour-invite-tail-x);
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  background: var(--sheet, #f8f4ee);
+  border: solid var(--glass-line, rgb(255 252 247 / .8));
+  border-width: 0 1px 1px 0;
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+.tour-invite--assistant[data-placement="below"]::after {
+  top: -5px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
+}
 @media (max-width: 720px) {
   .tour-invite { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 88px); font-size: .875rem; }
 }

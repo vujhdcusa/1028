@@ -66,6 +66,13 @@ const returnRoot = {
 const hiddenWalker = {
   ownerSVGElement: { getBoundingClientRect: () => ({ width: 0 }) },
 };
+const assistant = {
+  dataset: { tourAudience: "student" },
+  querySelector: (selector) => selector === ".assistant__toggle" ? {} : null,
+  hasAttribute: () => false,
+  classList: { contains: () => false },
+  addEventListener() {},
+};
 
 global.document = {
   body: { dataset: { page: scenario.startsWith("tour-") ? "student-dashboard" : "other" } },
@@ -79,6 +86,7 @@ global.document = {
   },
   querySelector(selector) {
     if (selector === "[data-return]") return scenario.startsWith("return-") && !removed ? returnRoot : null;
+    if (selector === "[data-assistant]" && scenario.startsWith("tour-")) return assistant;
     return null;
   },
   getElementById(id) { return id === "route-title" ? title : null; },

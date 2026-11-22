@@ -10,7 +10,7 @@
 
 {% block content %}
 {% set crumbs = [("備審資料", url_for('student.target_gap', program_id=program.id))] if program else [] %}
-{{ page_band("小助手寫自傳", crumbs, note=(program.school_name ~ " " ~ program.department_name) if program else "") }}
+{{ page_band("小助手寫自傳", crumbs, note=(program.school_name ~ " " ~ program.department_name) if program and not workbench else "") }}
 <div class="page page--banded" data-page="student-autobiography">
 
   {% from "partials/workbench_shell.html" import workbench_shell, workbench_next %}
@@ -32,40 +32,23 @@
   </nav>
   {% endif %}
 
-  {# 工作台四階段之外，自傳內只留「回答引導題 → 編輯與儲存」兩個小步驟（2026-11-20 動線重設計） #}
-  {% set active_stage = 'target' if not program else ('questions' if asking else 'draft') %}
-  {% set steps = [('questions', '回答引導題'), ('draft', '編輯與儲存')] if program else [('target', '選擇校系')] %}
-  <nav class="writing-steps" aria-label="自傳步驟">
-    <ol>
-      {% for key, label in steps %}
-      <li data-writing-stage="{{ key }}"{% if key == active_stage %} aria-current="step"{% endif %}>
-        <span aria-hidden="true">{{ loop.index }}</span> {{ label }}
-      </li>
-      {% endfor %}
-    </ol>
-  </nav>
-
   {% set sent = (review.snapshot_json or {}).get('autobiography') if review else none %}
-  <section class="writing-overview mb-1" aria-label="自傳進度">
+  {% if asking %}<section class="writing-overview mb-1" aria-label="自傳進度">
     <p class="writing-overview__line">
+      <span role="group" aria-label="自傳步驟"><b data-writing-stage="questions" aria-current="step">回答引導題</b></span>
       <span>目前版本：<b>{% if draft %}第 {{ version }} 版{% else %}尚未起稿{% endif %}</b></span>
       <span>送審：<b>{% if review %}{{ {'pending': '等待導師', 'confirmed': '導師已確認', 'needs_revision':
           '導師請你修改'}.get(review.status, review.status) }}{% else %}尚未送審{% endif %}</b>{% if review %}（{% if sent %}送出第 {{
         sent.version }} 版{% else %}送出時沒有自傳{% endif %}）{% endif %}</span>
-      {% if draft and not asking %}<a
-        href="{{ url_for('student.target_gap', program_id=program.id, _anchor='review') }}"
-        style="min-height:44px; display:inline-flex; align-items:center;">前往確認送審 →</a>{% endif %}
     </p>
     {% if review and draft and (not sent or sent.output_id != draft.id) %}<p class="notice small">目前版本尚未送審，改好後請重新送出。</p>
     {% endif %}
-    <p class="small{% if not stale %} muted{% else %} alert{% endif %}" data-unsaved-status role="status">{% if stale
-      %}有未儲存的文字（列在下方），請複製後重新編輯並儲存。{% else %}目前沒有未儲存的修改。{% endif %}</p>
-  </section>
+    <p class="small alert" data-unsaved-status role="status"{% if not stale %} hidden{% endif %}>有未儲存的文字，請先確認再重新編輯並儲存。</p>
+  </section>{% endif %}
 
   {% if asking %}
   {# 第一步：回答問題模式 #}
-  <p class="mb-1"><a href="{{ url_for('student.target_gap', program_id=program.id) }}">前往這個校系的備審資料與打包下載 →</a></p>
-
+  <div class="bio-question-disclosures">
   <details class="ai-boundary mb-1" aria-labelledby="ai-boundary-title">
     <summary id="ai-boundary-title">AI 不能做的事與資料使用限制</summary>
     <p>給分、退件、核定資格、發布招生規則。</p>
@@ -83,6 +66,7 @@
           %}<li>{{ item.name }}</li>{% endfor %}</ul>
       </li>{% else %}<li>尚無已確認資料。</li>{% endfor %}</ul>
   </details>
+  </div>
 
   <div class="split">
     <form class="sheet ask" method="post" action="{{ url_for('student.autobiography_generate') }}" data-steps
@@ -195,6 +179,10 @@
   {% if gdoc.message %}<p class="{{ 'notice' if gdoc.message[0] == 'ok' else 'notice notice--warn' }} mb-1"
     role="status">{{ gdoc.message[1] }}</p>{% endif %}
 
+  <nav class="bio-quick-links" aria-label="自傳頁內操作">
+    <a href="#bio-editor" data-writing-stage="draft" aria-current="step">編輯與儲存 ↓</a>
+    <a href="#bio-tools">其他工具與版本紀錄</a>
+  </nav>
   <details class="ai-boundary mb-1" aria-labelledby="ai-boundary-title-draft">
     <summary id="ai-boundary-title-draft">AI 不能做的事與資料使用限制</summary>
     <p>給分、退件、核定資格、發布招生規則。</p>
@@ -212,7 +200,7 @@
   {% endif %}
 
   <!-- 四步驟卡片：電腦四欄、平板 2×2、手機橫向滑動 -->
-  <section class="bio-steps-grid" aria-label="備審步驟">
+  {% if not workbench %}<section class="bio-steps-grid" aria-label="備審步驟">
     <a href="{{ url_for('student.target_gap', program_id=program.id) }}" class="bio-step-card is-done">
       <span class="bio-step-num">① 完成</span>
       <strong class="bio-step-title">備齊資料</strong>
@@ -233,10 +221,10 @@
       <strong class="bio-step-title">送審與下載</strong>
       <span class="bio-step-sub">送導師、下載 Word</span>
     </a>
-  </section>
+  </section>{% endif %}
 
   <!-- 主區：左邊寫作白紙、右邊側欄（素材／小助手／導師意見） -->
-  <div class="bio-main-layout" data-budget-total="{{ budget_total }}">
+  <div class="bio-main-layout" id="bio-editor" data-budget-total="{{ budget_total }}">
     <!-- 左側寫作欄 -->
     <div class="bio-editor-col">
       <!-- 頂部工具列 -->
@@ -478,7 +466,7 @@
   </nav>
 
   <!-- 其他輔助功能（版本紀錄、Google 文件等）收納在底端摺疊區 -->
-  <details class="sheet mb-1" style="margin-top:20px;" aria-label="其他工具">
+  <details class="sheet mb-1" id="bio-tools" style="margin-top:20px;" aria-label="其他工具">
     <summary style="min-height:44px; display:flex; align-items:center; cursor:pointer;">
       <strong>其他工具與版本紀錄</strong>
       <span class="small muted" style="margin-left:8px;">（版本比較、Google 文件、重新回答）</span>

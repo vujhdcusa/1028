@@ -40,11 +40,11 @@ let doc;
 
 function setup() {
   const body = element('BODY');
-  doc = {
+  doc = element('#document', {
     body, activeElement: body,
     querySelector: () => null,
     querySelectorAll: (sel) => (sel === '[data-assistant]' ? [root] : []),
-  };
+  });
   const add = (parent, child) => { child.parent = parent; parent.children.push(child); return child; };
   const main = add(body, element('MAIN'));
   const header = add(body, element('HEADER'));

@@ -1750,6 +1750,20 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .strengths-disclosure, .outputs-disclosure { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 1rem 1.25rem; margin: 1rem 0; }
 .strengths-disclosure > summary, .outputs-disclosure > summary { cursor: pointer; font-weight: 700; color: var(--ink); }
 .strengths-disclosure > summary:focus-visible, .outputs-disclosure > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bio-question-disclosures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .5rem; align-items: start; margin-bottom: .75rem; }
+[data-page="student-autobiography"] .bio-question-disclosures > details {
+  margin: 0;
+  padding: 0 .75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--sheet);
+  color: var(--ink);
+}
+[data-page="student-autobiography"] .bio-question-disclosures > details[open] { padding-bottom: .6rem; }
+[data-page="student-autobiography"] .bio-question-disclosures summary { display: flex; align-items: center; justify-content: space-between; gap: .65rem; min-height: 44px; list-style: none; }
+.bio-question-disclosures summary::-webkit-details-marker { display: none; }
+.bio-question-disclosures summary::after { content: ""; flex: 0 0 .5rem; height: .5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.bio-question-disclosures details[open] > summary::after { transform: rotate(225deg); }
 @media (max-width: 720px) { .toc > li { grid-template-columns: 2rem minmax(0,1fr); } .toc .toc__evidence { grid-column: 2; } }
 
 /* ---- 字體大小切換（11-04）：右上角「Aa 小 中 大」，目前選的那個填滿 ---- */

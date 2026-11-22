@@ -377,14 +377,19 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
 
   history.forEach((turn) => add(turn.role, turn.text));
 
+  const context = root.querySelector(".assistant__context");
   const setOpen = (open) => {
+    if (!open && context) context.open = false;
     panel.hidden = !open;
     toggles[0].setAttribute("aria-expanded", String(open));
     root.classList.toggle("is-open", open);
     document.documentElement.classList.toggle("as-open", open);
     panel.style.transform = "";
     root.dispatchEvent(new CustomEvent("assistant-visibility", { detail: open }));
-    if (open) { log.scrollTop = log.scrollHeight; input.focus({ preventScroll: true }); }
+    if (open) {
+      log.scrollTop = log.scrollHeight;
+      (context?.querySelector("summary") || input).focus({ preventScroll: true });
+    }
   };
   root.addEventListener("assistant-set-open", (event) => setOpen(Boolean(event.detail)));
   // 輸入框隨內容長高（最多 120px）
@@ -395,6 +400,7 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
   const submit = async (raw) => {
     const text = raw.trim();
     if (!text) return;
+    if (context) context.open = false;
     add("user", text);
     input.value = "";
     send.disabled = true;
@@ -435,6 +441,17 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
   });
   root.querySelectorAll("[data-assistant-suggest]").forEach((chip) => {
     chip.addEventListener("click", () => { setOpen(true); submit(chip.textContent); });
+  });
+  root.querySelectorAll("[data-assistant-prompt]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      input.value = chip.textContent.trim();
+      input.dispatchEvent(new Event("input"));
+      if (context) context.open = false;
+      input.focus({ preventScroll: true });
+    });
+  });
+  root.querySelectorAll('[data-assistant-action][href^="#"]').forEach((link) => {
+    link.addEventListener("click", () => setOpen(false));
   });
 });
 
@@ -804,13 +821,17 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
 
 // ---------- 網頁導覽：一步一步指出畫面上的功能 ----------
 // 頁面上有 data-tour="一句話" data-tour-order="1" 的元素就是步驟；看不到的元素（例如手機版隱藏）自動略過。
-// 第一次進一頁只在上方出現「看 30 秒導覽／不用」（不直接蓋住畫面），按上方「導覽」或從說明頁重看才播；Esc、點暗處結束，← → 換步。
+// 第一次進一頁在小助手旁提示，點選後才播放；Esc、點暗處結束，← → 換步。
 (() => {
   const page = document.body.dataset.page || "page";
   const steps = () => [...document.querySelectorAll("[data-tour]")]
     .filter((el) => el.getClientRects().length && el.getBoundingClientRect().width > 0)
     .sort((a, b) => (Number(a.dataset.tourOrder) || 99) - (Number(b.dataset.tourOrder) || 99));
   const startButton = document.querySelector("[data-tour-start]");
+  const assistant = document.querySelector("[data-assistant]");
+  const launcher = assistant?.querySelector(".assistant__toggle");
+  const assistantTour = assistant?.querySelector("[data-assistant-tour]");
+  const seenKey = assistant ? `tour-seen-${assistant.dataset.tourAudience}-${page}` : `tour-seen-${page}`;
   if (startButton && steps().length) startButton.hidden = false;
 
   let layer = null;
@@ -829,7 +850,7 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     link.href = self.src.replace(/js\/components\.js.*$/, "css/student-v2/tour.css");
     document.head.appendChild(link);
   };
-  const markSeen = () => { try { localStorage.setItem(`tour-seen-${page}`, "1"); } catch (e) { /* 存不了也沒關係 */ } };
+  const markSeen = () => { try { localStorage.setItem(seenKey, "1"); } catch (e) { /* 存不了也沒關係 */ } };
 
   const place = () => {
     if (!layer) return;
@@ -915,26 +936,81 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
   };
   // 第一次進這一頁：不直接蓋住畫面，上方出現一條小提示，要看才播
   let invite = null;
-  function removeInvite() { if (invite) { invite.remove(); invite = null; } }
+  let inviteObserver = null;
+  let inviteSizeObserver = null;
+  function placeInvite() {
+    if (!invite || !launcher) return;
+    const box = launcher.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const minX = (viewport?.offsetLeft ?? 0) + 12;
+    const minY = (viewport?.offsetTop ?? 0) + 12;
+    const maxX = minX + (viewport?.width ?? document.documentElement.clientWidth) - 24;
+    const maxY = minY + (viewport?.height ?? window.innerHeight) - 24;
+    invite.style.maxWidth = `${Math.max(0, maxX - minX)}px`;
+    const { offsetWidth: width, offsetHeight: height } = invite;
+    const anchorX = (box.left + box.right) / 2;
+    const left = Math.max(minX, Math.min(maxX - width, anchorX - width + 22));
+    const above = box.top - 8 - height;
+    const below = box.bottom + 8;
+    const placeBelow = above < minY && (below + height <= maxY || maxY - below > box.top - minY);
+    const top = Math.max(minY, Math.min(maxY - height, placeBelow ? below : above));
+    invite.dataset.placement = placeBelow ? "below" : "above";
+    invite.style.left = `${left}px`;
+    invite.style.top = `${top}px`;
+    invite.style.setProperty("--tour-invite-tail-x", `${Math.max(12, Math.min(width - 12, anchorX - left))}px`);
+  }
+  function removeInvite() {
+    if (!invite) return;
+    invite.remove();
+    invite = null;
+    inviteObserver?.disconnect();
+    inviteObserver = null;
+    inviteSizeObserver?.disconnect();
+    inviteSizeObserver = null;
+    window.removeEventListener("resize", placeInvite);
+    window.visualViewport?.removeEventListener("resize", placeInvite);
+    window.visualViewport?.removeEventListener("scroll", placeInvite);
+  }
   // 按過一次「不用」就整個系統都不再問（2026-11-17 使用者要求；原本每一頁各問一次）。要看導覽仍可按上方「導覽」或說明頁「重看導覽」
   const declined = () => { try { return localStorage.getItem("tour-declined") === "1"; } catch (e) { return true; } };
   const offer = () => {
-    if (!steps().length || layer || invite || declined()) return;
+    if (!launcher || assistant.hasAttribute("data-tour-quiet") || assistant.classList.contains("is-open") ||
+        !steps().length || layer || invite || declined()) return;
     loadStyle();
     invite = document.createElement("div");
-    invite.className = "tour-invite";
-    invite.setAttribute("role", "status");
-    invite.innerHTML = '<span>第一次來這頁？</span>'
-      + '<button type="button" class="tour-invite__go" data-tour-invite-go>看 30 秒導覽</button>'
+    invite.className = "tour-invite tour-invite--assistant";
+    invite.setAttribute("role", "group");
+    invite.setAttribute("aria-label", "本頁導覽邀請");
+    invite.innerHTML = '<button type="button" class="tour-invite__go" data-tour-invite-go>看本頁導覽</button>'
       + '<button type="button" class="tour-invite__no" data-tour-invite-no>不用</button>';
     document.body.appendChild(invite);
-    invite.querySelector("[data-tour-invite-go]").addEventListener("click", start);
+    placeInvite();
+    inviteObserver = new MutationObserver(placeInvite);
+    inviteObserver.observe(launcher, { attributes: true, attributeFilter: ["style"] });
+    if (window.ResizeObserver) {
+      inviteSizeObserver = new ResizeObserver(placeInvite);
+      inviteSizeObserver.observe(invite);
+    }
+    window.addEventListener("resize", placeInvite);
+    window.visualViewport?.addEventListener("resize", placeInvite);
+    window.visualViewport?.addEventListener("scroll", placeInvite);
+    invite.querySelector("[data-tour-invite-go]").addEventListener("click", () => { launcher.focus(); start(); });
     invite.querySelector("[data-tour-invite-no]").addEventListener("click", () => {
       removeInvite();
       markSeen();
+      launcher.focus();
       try { localStorage.setItem("tour-declined", "1"); } catch (e) { /* 存不了也沒關係 */ }
     });
   };
+  assistant?.addEventListener("assistant-visibility", event => { if (event.detail) removeInvite(); });
+  if (assistantTour && steps().length) {
+    assistantTour.hidden = false;
+    assistantTour.addEventListener("click", () => {
+      assistant.dispatchEvent(new CustomEvent("assistant-set-open", { detail: false }));
+      launcher.focus();
+      start();
+    });
+  }
   if (startButton) startButton.addEventListener("click", start);
   document.querySelectorAll("[data-tour-replay]").forEach((button) => button.addEventListener("click", () => {
     try { localStorage.removeItem(`tour-seen-${button.dataset.tourReplay}`); } catch (e) { /* 沒關係 */ }
@@ -945,7 +1021,7 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     start();
   } else if (page === "student-dashboard") {
     let seen = false;
-    try { seen = localStorage.getItem(`tour-seen-${page}`) === "1"; } catch (e) { seen = true; }
+    try { seen = localStorage.getItem(seenKey) === "1"; } catch (e) { seen = true; }
     if (!seen) {
       const waitForWalker = () => {
         if (document.documentElement.dataset.journeyWalked === "true") { offer(); return; }
@@ -969,7 +1045,7 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     }
   } else if (page !== "help") {
     let seen = false;
-    try { seen = localStorage.getItem(`tour-seen-${page}`) === "1"; } catch (e) { seen = true; }
+    try { seen = localStorage.getItem(seenKey) === "1"; } catch (e) { seen = true; }
     if (!seen) setTimeout(offer, 900);
   }
 })();

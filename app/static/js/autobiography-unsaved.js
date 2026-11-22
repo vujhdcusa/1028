@@ -10,11 +10,13 @@
     }));
   }
   var initial = snapshot(), submitting = false;
+  var compact = form.matches("[data-steps]") && status.hidden;
   function update() {
     var clean = snapshot() === initial;
     status.textContent = clean ? "目前沒有未儲存的修改。" : "有未儲存的修改，離開前請先儲存。";
     status.classList.toggle("muted", clean);
     status.classList.toggle("alert", !clean);
+    if (compact) status.hidden = clean;
   }
   form.addEventListener("input", update);
   form.addEventListener("change", update);
