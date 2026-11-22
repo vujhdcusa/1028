@@ -6,10 +6,10 @@
 
 {% block title %}匯入獎懲記錄｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "活動與經歷") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "活動與獎懲") }}{% endblock %}
 
 {% block content %}
-{{ page_band("匯入獎懲記錄", [("活動與經歷", url_for('student.portfolio_list'))]) }}
+{{ page_band("匯入獎懲記錄", [("活動與獎懲", url_for('student.portfolio_list'))]) }}
 <div class="page narrow page--banded">
   <p><a class="button button--line" href="{{ url_for('award.discipline_records') }}">查看已保存的懲處紀錄</a></p>
   <section class="sheet mb-1" aria-labelledby="paste-title" data-tour="貼上學校獎懲表格，再整理核對。" data-tour-order="1">

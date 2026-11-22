@@ -326,7 +326,7 @@ def student_search():
         kind = ""
     results = []
     entries = [("我的五年", "main.student_dashboard"), ("成績單 上傳成績", "student.learning_profile"),
-               ("證照", "student.learning_profile_credentials"), ("活動與經歷", "student.portfolio_list"),
+               ("證照", "student.learning_profile_credentials"), ("活動與學校獎懲", "student.portfolio_list"),
                ("畢業門檻", "student.graduation_check"), ("目標校系 備審", "student.target_list"),
                ("我的待辦", "agent_plan.issues")]
     if q:

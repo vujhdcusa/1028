@@ -12,7 +12,7 @@ def test_attendance_import_reviews_then_saves_only_totals(tmp_path):
     app = records_app(tmp_path)
     client = app.test_client()
     login(client)
-    assert URL in client.get("/student/portfolio").get_data(as_text=True)
+    assert URL in client.get("/student/dashboard").get_data(as_text=True)
 
     preview = client.post(URL, data={"pasted_table": PASTE})
     assert preview.status_code == 200

@@ -5,23 +5,32 @@
 {% set slot_colors = {"activity": "var(--year-3)", "competition": "var(--year-4)", "service": "var(--year-2)", "leadership": "var(--year-5)", "project": "var(--year-1)"} %}
 {% set semester_labels = {1: "上學期", 2: "下學期"} %}
 
-{% block title %}活動與經歷｜資管科智慧學習歷程系統{% endblock %}
+{% set project_view = request.args.get("category") == "project" %}
+{% set list_title = "專題與作品集" if project_view else "活動與獎懲" %}
 
-{% block navigation %}{{ masthead(user, "活動與經歷") }}{% endblock %}
+{% block title %}{{ list_title }}｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, list_title) }}{% endblock %}
 
 {% block content %}
-{{ page_band("活動與經歷") }}
+{{ page_band(list_title) }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/portfolio.css') }}">
 <div class="page page--banded pf-page" data-pf-page>
-  <div class="list-head">
-    <p class="muted">填上年級的資料會放進「我的五年」。</p>
+  {% if not project_view %}
+  <section class="sheet mb-1" aria-labelledby="school-awards-title">
+    <h2 id="school-awards-title">學校獎懲記錄</h2>
+    <p>學校會記錄活動、競賽、服務、幹部或全勤所獲得的嘉獎、小功或大功。匯入後可逐筆選擇要放進活動與經歷的獎勵；警告、小過、大過等只在懲處紀錄查閱。</p>
     <div class="record-card__actions">
-      <a class="button button--line" href="{{ url_for('student.portfolio_new', category='project') }}" data-tour="要新增專題作品時按這裡。" data-tour-order="2">＋ 新增專題與作品集</a>
-      <a class="button button--line" href="{{ url_for('award.award_upload_page') }}" data-tour="從學校複製獎懲表格後，按這裡匯入。" data-tour-order="3">從學校獎懲記錄匯入</a>
-      <a class="button button--line" href="{{ url_for('attendance.records') }}" data-tour="要匯入單學期缺曠合計時按這裡。" data-tour-order="4">從學校缺曠記錄匯入</a>
-      <a class="button" href="{{ url_for('student.portfolio_new') }}" data-tour="活動、競賽、服務、幹部從這裡新增。" data-tour-order="1">＋ 新增一筆</a>
+      <a class="button" href="{{ url_for('award.award_upload_page') }}" data-tour="從學校複製獎懲表格後，按這裡匯入。" data-tour-order="1">從學校獎懲記錄匯入</a>
+      <a class="button button--line" href="{{ url_for('award.discipline_records') }}">查看已保存的懲處紀錄</a>
     </div>
+  </section>
+
+  <div class="list-head">
+    <h2>活動與經歷</h2>
+    <p class="muted">有參與、但沒有出現在學校獎懲表上的經歷，可以手動新增。</p>
   </div>
+  {% endif %}
   {% if request.args.get("imported") is not none %}<p class="notice mb-1" role="status">已從獎懲記錄匯入 {{ request.args.get("imported") }} 筆（已經匯入過的不會重複）。</p>{% endif %}
   {% if request.args.get("deleted") %}<p class="notice mb-1" role="status">已刪除這筆經歷。</p>{% endif %}
   {% if request.args.get("confirmed") %}<p class="notice mb-1" role="status">已確認，這筆經歷之後可以在小助手寫自傳時引用。</p>{% endif %}
@@ -77,9 +86,9 @@
       {% endfor %}
     </div>
     <div class="pf-cards" id="pf-cards" data-tour="點紀錄卡片編輯，或拖入佐證檔案。" data-tour-order="7">
-      <a class="pf-add" href="{{ url_for('student.portfolio_new') }}" data-pf-add data-pf-add-base="{{ url_for('student.portfolio_new') }}">
+      <a class="pf-add" href="{{ url_for('student.portfolio_new', category='project' if project_view else None) }}" data-pf-add data-pf-add-base="{{ url_for('student.portfolio_new') }}">
         <span class="pf-add__plus" aria-hidden="true">＋</span>
-        <b>新增一筆</b>
+        <b>{{ "新增專題與作品集" if project_view else "手動新增經歷" }}</b>
         <small>佐證檔案可以直接拖到下面的卡片上</small>
       </a>
       {% for key, record in ns.rows %}
@@ -133,8 +142,8 @@
       </div>
       {% endfor %}
     </div>
-    <p class="pf-drop-hint" data-pf-drop-hint role="status" hidden>把檔案放在某一張卡片上，就會變成那一筆的佐證；新的活動請先按「新增一筆」。</p>
-    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ "還沒有活動與經歷，按「新增一筆」開始。" if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
+    <p class="pf-drop-hint" data-pf-drop-hint role="status" hidden>把檔案放在某一張卡片上，就會變成那一筆的佐證；新的紀錄請先按上方新增按鈕。</p>
+    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ ("還沒有專題與作品，按「新增專題與作品集」開始。" if project_view else "還沒有活動與經歷，按「手動新增經歷」開始。") if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
   </section>
 
   {% if legacy %}

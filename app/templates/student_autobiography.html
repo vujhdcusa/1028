@@ -134,7 +134,7 @@
         <ul class="facts__weights mb-1">
           {% for w in facts.weights %}<li><b>{{ w.weight }}%</b> {{ w.name }}</li>{% endfor %}
         </ul>
-        {% if not facts["items"] %}<p class="muted">還沒有已確認的資料，建議先到「成績與證照」「活動與經歷」補上。</p>{% endif %}
+        {% if not facts["items"] %}<p class="muted">還沒有已確認的資料，建議先到「成績與證照」或「學校獎懲」補上。</p>{% endif %}
       </aside>
       {% if facts["items"] %}{{ bio_pieces([("你已確認的資料（" ~ facts["items"]|length ~ " 筆）", "", pieces.facts)]) }}{% endif
       %}

@@ -18,7 +18,7 @@ HELP = {
             "title": "留下資料",
             "items": [
                 {"q": "怎麼上傳成績單或證照？", "a": "從學校系統下載成績單（或拍下證照），按「上傳成績單或證照」，再確認內容。", "link": "student.learning_profile_upload_page", "label": "去上傳", "gif": "student-upload-transcript-labelled.gif", "gif_alt": "上傳成績單、核對辨識結果並確認儲存的操作動畫"},
-                {"q": "活動、競賽、服務、幹部怎麼新增？", "a": "到「活動與經歷」按「新增一筆」，填年級和說明，可以附照片或證明。", "link": "student.portfolio_new", "label": "新增一筆"},
+                {"q": "活動、競賽、服務、幹部怎麼新增？", "a": "到「學校獎懲」的「活動與經歷」區按「新增一筆」，填年級和說明，可以附照片或證明。", "link": "student.portfolio_new", "label": "新增一筆"},
                 {"q": "怎麼匯入缺曠記錄？", "a": "貼上單學期缺曠表格或上傳 PDF，核對學年期與合計後儲存。", "link": "attendance.records", "label": "去匯入", "gif": "student-import-attendance.gif", "gif_alt": "貼上缺曠表格、核對學期合計並儲存的操作動畫"},
                 {"q": "缺曠截圖可以自動填進履歷嗎？", "a": "在履歷缺曠頁上傳查詢截圖，小助手在本機讀出各項時數，你再逐格核對。", "link": "student.internship_resume"},
                 {"q": "上傳後的 AI 註記是什麼？", "a": "AI 讀不清楚的地方會在旁邊提醒可能原因，最後由你本人確認，不會自己改。", "link": "student.learning_profile", "label": "看我的文件"},

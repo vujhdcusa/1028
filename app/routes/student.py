@@ -1088,14 +1088,24 @@ def _record_status():
     return "confirmed" if request.form.get("confirm") else "draft"
 
 
+def _portfolio_list_url(category, **params):
+    if category == "project":
+        params["category"] = category
+    return url_for("student.portfolio_list", **params)
+
+
 def _render_record_form(user, portfolio=None, values=None, error=None, next_path=None):
     """新增與編輯共用同一個表單頁（student_portfolio_form.html）。"""
+    category = portfolio.category if portfolio else (values or {}).get("category")
+    categories = [key for key in EXPERIENCE_CATEGORIES if (key == "project") == (category == "project")]
     return render_template(
         "student_portfolio_form.html",
+        project_view=category == "project",
+        list_url=_portfolio_list_url(category),
         user=user,
         portfolio=portfolio,
         values=values,
-        categories=EXPERIENCE_CATEGORIES,
+        categories=categories,
         category_labels=CATEGORY_LABELS,
         error=error,
         next_path=next_path,
@@ -1119,18 +1129,21 @@ def portfolio_list():
         db.session.add(Portfolio(student_id=user.id, status=_record_status(), **values))
         db.session.commit()
         flash_done(f"已新增「{values['title']}」。", user, program, before)
-        return redirect(next_path or url_for("student.portfolio_list", added=values["category"]))
+        return redirect(next_path or _portfolio_list_url(values["category"], added=values["category"]))
     records = Portfolio.active().filter_by(student_id=user.id).order_by(Portfolio.created_at.desc()).all()
+    project_view = request.args.get("category") == "project"
+    categories = [key for key in EXPERIENCE_CATEGORIES if (key == "project") == project_view]
+    visible_records = [record for record in records if record.category in categories]
     return render_template(
         "student_portfolio.html",
         user=user,
-        grouped={key: [r for r in records if r.category == key] for key in EXPERIENCE_CATEGORIES},
-        legacy=[r for r in records if r.category not in EXPERIENCE_CATEGORIES],
-        unconfirmed_count=sum(1 for r in records if r.status != "confirmed"),
-        categories=EXPERIENCE_CATEGORIES,
+        grouped={key: [r for r in visible_records if r.category == key] for key in categories},
+        legacy=[] if project_view else [r for r in records if r.category not in EXPERIENCE_CATEGORIES],
+        unconfirmed_count=sum(1 for r in visible_records if r.status != "confirmed"),
+        categories=categories,
         category_labels=CATEGORY_LABELS,
         record_state=portfolio_state,
-        fit=build_activity_fit(user, [r for r in records if r.category in EXPERIENCE_CATEGORIES]),
+        fit=build_activity_fit(user, visible_records),
     )
 
 
@@ -1157,7 +1170,7 @@ def portfolio_edit(portfolio_id):
         # 內容改過就要重新確認（舊流程 submitted 的也一樣），未確認的不會進自傳
         portfolio.status = _record_status()
         db.session.commit()
-        return redirect(url_for("student.portfolio_list"))
+        return redirect(_portfolio_list_url(portfolio.category))
     return _render_record_form(user, portfolio, values=portfolio)
 
 
@@ -1210,7 +1223,7 @@ def portfolio_confirm(portfolio_id):
         portfolio.status = "confirmed"
         audit_service.record(user, "portfolio.confirm", "portfolio", portfolio.id)
         db.session.commit()
-    return redirect(url_for("student.portfolio_list", confirmed=1))
+    return redirect(_portfolio_list_url(portfolio.category, confirmed=1))
 
 
 @student_bp.post("/student/portfolio/<int:portfolio_id>/delete")
@@ -1232,7 +1245,7 @@ def portfolio_delete(portfolio_id):
     for item in evidence:  # 檔案也只標記，不直接永久刪除（V2 第 7 頁）
         if item.file_path:
             storage_service.mark_deleted(item.file_path, reason="student_deleted_portfolio")
-    return redirect(url_for("student.portfolio_list", deleted=1))
+    return redirect(_portfolio_list_url(portfolio.category, deleted=1))
 
 
 @student_bp.post("/student/portfolio/<int:portfolio_id>/submit")
@@ -1243,7 +1256,7 @@ def portfolio_submit(portfolio_id):
     # 送件狀態記在 submission；不能把草稿送出誤視為學生已確認。
     db.session.add(submission)
     db.session.commit()
-    return redirect(url_for("student.portfolio_list"))
+    return redirect(_portfolio_list_url(portfolio.category))
 
 
 @student_bp.post("/student/portfolio/<int:portfolio_id>/evidence")
@@ -1315,7 +1328,7 @@ def _after_evidence_upload(portfolio, name):
     從活動頁卡片拖曳上傳的留在活動頁，捲到那張卡片並閃一下；在編輯頁上傳的捲到佐證區。"""
     flash(f"已把「{name}」加到「{portfolio.title}」的佐證。所有上傳過的檔案都在「我的資料 → 我的檔案」。")
     if request.form.get("return_to") == "list":
-        return redirect(url_for("student.portfolio_list", added=portfolio.id, _anchor=f"record-{portfolio.id}"))
+        return redirect(_portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="evidence-title"))
 
 

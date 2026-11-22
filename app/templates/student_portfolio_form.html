@@ -4,14 +4,15 @@
 {% from "partials/files.html" import upload_field, evidence_grid, lightbox with context %}
 {# 新增和編輯共用這一頁：portfolio 是 None 就是新增。 #}
 {% set page_name = "student-portfolio-edit" if portfolio else "student-portfolio-new" %}
-{% set page_title = "編輯經歷" if portfolio else "新增經歷" %}
+{% set list_title = "專題與作品集" if project_view else "活動與獎懲" %}
+{% set page_title = ("編輯專題" if portfolio else "新增專題") if project_view else ("編輯經歷" if portfolio else "新增經歷") %}
 
 {% block title %}{{ page_title }}｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "活動與經歷") }}{% endblock %}
+{% block navigation %}{{ masthead(user, list_title) }}{% endblock %}
 
 {% block content %}
-{{ page_band(page_title, [("活動與經歷", url_for('student.portfolio_list'))], note=portfolio.title if portfolio else "") }}
+{{ page_band(page_title, [(list_title, list_url)], note=portfolio.title if portfolio else "") }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/portfolio.css') }}">
 <div class="page narrow page--banded pf-form" data-pf-form>
   <section class="sheet">
@@ -31,7 +32,7 @@
       <div class="record-card__actions">
       <button class="button" type="submit" name="confirm" value="1" data-tour="資料核對無誤後，確認並儲存。" data-tour-order="2">確認並儲存</button>
       <button class="button button--line" type="submit" data-tour="還沒寫完時，先存成草稿。" data-tour-order="3">先存成草稿</button>
-        <a class="button button--line" href="{{ url_for('student.portfolio_list') }}">取消</a>
+        <a class="button button--line" href="{{ list_url }}">取消</a>
       </div>
     </form>
   </section>

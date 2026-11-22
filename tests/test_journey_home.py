@@ -78,6 +78,19 @@ def test_login_is_recorded_and_home_renders(app):
     assert "data-return" not in page
 
 
+def test_home_school_import_links_reach_student_import_pages(app):
+    client = app.test_client()
+    client.post("/login", data={"username": "stu", "password": "pw"})
+    page = client.get("/student/dashboard").get_data(as_text=True)
+
+    for label, path in (
+        ("從學校缺曠記錄匯入", "/student/attendance-records"),
+        ("整理活動與學校獎懲", "/student/portfolio#school-awards-title"),
+    ):
+        assert page.count(f'href="{path}">{label}</a>') == 1
+        assert client.get(path).status_code == 200
+
+
 def test_return_scene_shows_once_per_login(app):
     client = app.test_client()
     with app.app_context():
