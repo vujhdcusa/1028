@@ -14,7 +14,7 @@
   </header>
   {% if see_all %}
   <section class="work-panel">
-    <form class="admin-inline-form" method="get" data-tour="選擇動作並篩選科辦操作紀錄。" data-tour-order="1">
+    <form data-feature-id="staff-activity-filter" class="admin-inline-form" method="get" data-tour="選擇動作並篩選科辦操作紀錄。" data-tour-order="1">
       <label>人員<select name="person">
         <option value="">科辦全部</option>
         {% for member in staff %}<option value="{{ member.id }}"{% if member.id == person %} selected{% endif %}>{{ member.display_name }}{% if member.job_title %}（{{ member.job_title }}）{% endif %}</option>{% endfor %}

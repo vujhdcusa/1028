@@ -374,6 +374,7 @@ def overall_result(assessment):
     return "progress"
 
 
+# 彙整適用規則與學生階段，供門檻提醒使用。
 def assess(student, today=None, curriculum=None):
     """四個項目的判斷結果。load_curriculum() 只讀一次；既有 evaluate 不受影響。"""
     today = check_today() if today is None else today

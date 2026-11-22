@@ -111,7 +111,7 @@
     {% endif %}
 
     <div class="record-card__actions">
-      <button class="button" type="submit" data-tour="確認無誤後儲存，資料才會入庫。" data-tour-order="3">確認並儲存</button>
+      <button data-feature-id="student-ocr-confirm" class="button" type="submit" data-tour="確認無誤後儲存，資料才會入庫。" data-tour-order="3">確認並儲存</button>
       <a class="button button--line" href="{{ url_for('student.learning_profile') }}">取消</a>
     </div>
   </form>
@@ -573,7 +573,7 @@
   </details>
   {# 儲存列固定在畫面底部，不用捲到最後才按得到 #}
   <div class="review-savebar">
-    <button class="button" type="submit" formnovalidate data-tour="確認無誤後儲存，資料才會入庫。" data-tour-order="3">確認並儲存</button>
+    <button data-feature-id="student-ocr-confirm" class="button" type="submit" formnovalidate data-tour="確認無誤後儲存，資料才會入庫。" data-tour-order="3">確認並儲存</button>
     {% if document.document_type == 'transcript' %}<span id="review-changed-count" class="review-savebar__count" aria-live="polite">還沒有修改</span>{% endif %}
     {% if document.document_type == 'transcript' %}<button class="button button--line sv2-next" type="button" data-sv2-next hidden title="跳到下一筆要核對的課程">下一筆要核對 <b data-sv2-next-count></b></button>{% endif %}
   </div>

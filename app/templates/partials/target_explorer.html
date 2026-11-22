@@ -12,7 +12,7 @@
      沒有 JavaScript 時按「套用」照網址參數由伺服器篩；有 JavaScript 時選了就即時篩、更新網址（可分享、上一頁回得去）。 #}
   {% set shown_total = programs|rejectattr("id", "in", hidden_program_ids)|list|length %}
   {% set has_filter = filter_values or region_filter or school_filter or search_query or program_filter or major_filter != 'all' %}
-  <form class="target-filter" method="get" action="{{ url_for('student.target_list') }}#target-explorer-title" aria-label="校系篩選" data-target-filter>
+  <form data-feature-id="student-targets-filter" class="target-filter" method="get" action="{{ url_for('student.target_list') }}#target-explorer-title" aria-label="校系篩選" data-target-filter>
     <input type="hidden" name="track" value="{{ track }}">
     <div class="target-filter__result">
       <p aria-live="polite">符合 <strong data-filter-shown>{{ shown_total }}</strong>／<span data-filter-total>{{ programs|length }}</span> 個校系</p>
@@ -219,7 +219,7 @@
             </div>
             <div class="target-program__actions">
               {% if chosen %}
-              <a class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">看還缺什麼 →</a>
+              <a data-feature-id="student-targets-open-gap" class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">看還缺什麼 →</a>
               <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">取消目標校系</button></form>
               {% else %}
               <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit">設為目標校系</button></form>

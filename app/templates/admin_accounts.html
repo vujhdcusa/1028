@@ -11,7 +11,7 @@
   <header class="work-heading"><div><h1>帳號管理</h1><p>匯入學生入學學年度、新增老師與科辦帳號、設定職稱與學校 Google 信箱，以及停用、解鎖或重設雙重驗證。這些操作都不會刪除學生歷程。</p></div></header>
   <p><a href="{{ url_for('admin.transfer_reviews') }}">轉科帳號查詢與核對案件</a></p>
   {% if backup_pending or backup_result %}
-  <section class="work-panel" id="backup-pending" aria-labelledby="backup-pending-title" data-backup-pending data-tour="核對本人後，可代為確認備用信箱。" data-tour-order="1">
+  <section data-feature-id="admin-accounts-backup-pending" class="work-panel" id="backup-pending" aria-labelledby="backup-pending-title" data-backup-pending data-tour="核對本人後，可代為確認備用信箱。" data-tour-order="1">
     <div class="work-panel__head"><div><h2 id="backup-pending-title">等待確認的備用信箱（{{ backup_pending|length }}）</h2>
       <p>學生綁定備用信箱是為了收備審打包，裡面有成績與個人資料。{% if not mail_ready %}<b>系統目前沒有設定寄信帳號，學生收不到確認信</b>，{% else %}學生通常會自己收信確認；收不到時，{% endif %}請學生當面或用學校信箱告訴你信箱，<b>逐字核對一樣</b>再按確認。</p></div></div>
     {% if backup_result and backup_result.ok %}<p class="notice mb-1" role="status">{{ backup_result.ok }}</p>{% endif %}
@@ -24,7 +24,7 @@
         <div class="admin-action"><form method="post" action="{{ url_for('admin.confirm_backup_email', user_id=account.id) }}" data-ask="已經和 {{ account.display_name }} 本人核對過信箱 {{ account.backup_email }} 一字不差了嗎？" onsubmit="return confirm(this.dataset.ask)">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="address" value="{{ account.backup_email }}">
-          <button class="button button--quiet" type="submit">核對無誤，代為確認</button></form></div></li>
+          <button data-feature-id="admin-accounts-backup-confirm" class="button button--quiet" type="submit">核對無誤，代為確認</button></form></div></li>
       {% endfor %}
     </ul>
     {% else %}<p class="small muted">目前沒有等待確認的備用信箱。</p>{% endif %}

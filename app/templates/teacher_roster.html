@@ -100,7 +100,7 @@
               {% endif %}
             </td>
             <td class="row-link__action cell-action" data-label="操作">
-              <a class="button button--small row-link__target" href="{{ url_for('teacher.student_detail', student_id=row.student.id) }}" aria-label="前往 {{ row.display_name }} 的資料">前往</a>
+              <a data-feature-id="teacher-roster-open-student" class="button button--small row-link__target" href="{{ url_for('teacher.student_detail', student_id=row.student.id) }}" aria-label="前往 {{ row.display_name }} 的資料">前往</a>
             </td>
           </tr>
           {% endfor %}

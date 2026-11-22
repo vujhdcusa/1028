@@ -65,6 +65,7 @@ def create(actor, form, create_credit=True):
     return user
 
 
+# 記錄科辦核對結果，學籍與抵免核定依校方程序。
 def confirm(actor, student, confirmed):
     """科主任或科辦確認（或取消確認）抵免進度；沒有紀錄回傳 None。呼叫端 commit。"""
     record = TransferCreditRecord.query.filter_by(student_id=student.id).first()

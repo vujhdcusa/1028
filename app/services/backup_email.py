@@ -70,6 +70,7 @@ def verify(user, token):
     return True
 
 
+# 比對表單上的地址與待確認地址，避免確認到後來改過的地址。
 def admin_confirm(actor, user, expected_address):
     """管理員代為確認（B30，2026-11-16）：系統沒有寄信帳號時，學生收不到確認信。
 

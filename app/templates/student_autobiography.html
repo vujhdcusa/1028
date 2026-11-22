@@ -117,8 +117,8 @@
       {% if review_note %}<p class="notice" role="status">{{ review_note }}。</p>{% endif %}
       <div class="ask__nav" data-tour="選擇下一題或自己寫草稿。" data-tour-order="2">
         <button class="button button--line" type="button" data-step-prev>← 上一題</button>
-        <button class="button button--line" type="button" data-step-next>下一題 →</button>
-        <button class="button" type="submit" data-step-submit{% if review_note %} disabled{% endif %}
+        <button data-feature-id="student-bio-next" class="button button--line" type="button" data-step-next>下一題 →</button>
+        <button data-feature-id="student-bio-generate" class="button" type="submit" data-step-submit{% if review_note %} disabled{% endif %}
           data-busy-text="{{ 'AI 正在寫草稿，請稍候…' if ai_on else '正在整理示範草稿…' }}">
           {{ "請 AI 寫草稿" if ai_on else "產生示範草稿" }}
         </button>
@@ -248,7 +248,7 @@
           style="min-height:44px; padding:0 14px;">新增一段</button>
         <button type="button" class="button button--accent" id="btn-open-assistant"
           style="min-height:44px; padding:0 14px;">小助手幫我改</button>
-        <button type="submit" form="bio-draft-form" class="button button--line" id="btn-manual-save"
+        <button data-feature-id="student-bio-save" type="submit" form="bio-draft-form" class="button button--line" id="btn-manual-save"
           data-tour="改成自己的文字，完成後儲存新版本。" data-tour-order="3" style="min-height:44px; padding:0 14px;">儲存</button>
       </div>
 

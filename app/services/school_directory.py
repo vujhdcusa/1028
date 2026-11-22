@@ -209,6 +209,7 @@ def map_points(programs, schools=None):
     return sorted(points, key=lambda p: (REGIONS.index(p["region"]) if p["region"] in REGIONS else 9, p["school"].name))
 
 
+# 整理前端地圖所需的校系資訊，供地圖選點與篩選。
 def map_client_data(points, channels, track):
     """給地圖腳本的資料（2026-11-13 不換頁切換）：各區放大範圍與每所學校卡片要顯示的內容。
     只有公開的學校資訊與校系名稱，沒有學生個人資料。"""

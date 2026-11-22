@@ -644,6 +644,7 @@ def grade_overview():
     return render_template("grade_overview.html", user=get_current_user(), overview=overview_service.build())
 
 
+# 以科辦職稱決定可讀取的操作紀錄範圍。
 @main_bp.get("/staff/activity")
 @role_required("staff")
 def staff_activity():
