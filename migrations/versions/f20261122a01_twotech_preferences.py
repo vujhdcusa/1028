@@ -12,8 +12,13 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column("student_targets", sa.Column("preference_rank", sa.Integer(), nullable=True))
     connection = op.get_bind()
+    inspector = sa.inspect(connection)
+    if not inspector.has_table("student_targets"):
+        return
+    if any(column["name"] == "preference_rank" for column in inspector.get_columns("student_targets")):
+        return
+    op.add_column("student_targets", sa.Column("preference_rank", sa.Integer(), nullable=True))
     programs = connection.execute(sa.text("""
         SELECT id, program_code, admission_category
         FROM admission_rule_versions
