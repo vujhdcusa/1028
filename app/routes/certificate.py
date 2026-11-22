@@ -199,6 +199,7 @@ def staff_print():
                            today=date.today(), verify_url=url_for("certificate.verify", _external=True))
 
 
+# 同一個審核頁分流儲存、核准與退回；後端依職稱限制核准。
 @certificate_bp.get("/staff/certificates/<int:cert_id>")
 @certificate_bp.post("/staff/certificates/<int:cert_id>")
 @role_required("staff")

@@ -16,6 +16,7 @@ from app.services.gap_service import analyze_gap
 from app.services.package_service import latest_review
 
 
+# 保留學生送審當時的內容，讓導師核對對應版本。
 def build_snapshot(student, program):
     draft = autobiography_service.latest_draft(student, program)
     evidence_package = autobiography_service.build_evidence_package(student, program)

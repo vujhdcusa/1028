@@ -460,6 +460,7 @@ def _recognize_panel_cells(image, panel):
     return words
 
 
+# 依文件類型辨識並整理由畫面核對的欄位。
 def analyze(document_type, file_path, engine):
     from app.services.document_analysis_service import parse_ocr_text
     from app.services.credential_analysis import (

@@ -16,6 +16,7 @@ def students_for_teacher(teacher):
             .order_by(StudentProfile.student_no).all())
 
 
+# 依師生所屬範圍核對權限，直接開網址也要經過檢查。
 def can_view_student(teacher, student):
     if teacher.role != "teacher" or student.role != "student" or not student.student_profile:
         return False

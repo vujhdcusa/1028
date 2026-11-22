@@ -71,6 +71,7 @@ MATCHING_PAGE_SIZE = 20  # 推薦排序一次先列幾間，按「看更多」�
 student_bp = Blueprint("student", __name__)
 
 
+# 先接收並驗證檔案，再建立辨識工作；辨識結果由後續核對頁處理。
 @student_bp.post("/student/learning-profile/documents")
 @role_required("student")
 def learning_profile_document_upload():
@@ -282,6 +283,7 @@ def learning_profile_credentials():
     return _learning_profile_page("credential")
 
 
+# 把學生資料與適用修業規則組成門檻提醒，正式結果由校方審查。
 @student_bp.get("/student/graduation-check")
 @role_required("student")
 def graduation_check():
@@ -851,6 +853,7 @@ def _same_term_course(user, fields):
     return None
 
 
+# 學生確認後才進入正式匯入；核對表格送出的資料仍要經過後端驗證。
 @student_bp.post("/student/learning-profile/documents/<int:document_id>/review/confirm")
 @role_required("student")
 def learning_profile_document_confirm(document_id):
@@ -1403,6 +1406,7 @@ def _is_home_major(program, known):
     return known and department in {"資管系", "資訊管理系", "資訊管理學系"}
 
 
+# 探索頁合併目標清單、地區與招生篩選；校系版本由後端選取。
 @student_bp.get("/student/targets")
 @student_bp.post("/student/targets")
 @role_required("student")
@@ -1909,6 +1913,7 @@ def target_remove(program_id):
     return redirect(url_for("student.target_list", track=track))
 
 
+# 用目標校系的要求比對學生的材料，提供備審準備提示。
 @student_bp.get("/student/targets/<int:program_id>")
 @role_required("student")
 def target_gap(program_id):
@@ -1939,6 +1944,7 @@ def target_gap(program_id):
     )
 
 
+# 依這次送出的內容建立審查紀錄，供導師回看對應版本。
 @student_bp.post("/student/targets/<int:program_id>/review")
 @role_required("student")
 def target_request_review(program_id):
@@ -1969,6 +1975,7 @@ def package_review_result(review_id):
     return render_template("student_review_result.html", user=user, review=review)
 
 
+# 由目前可用的備審資料產生 Word，所帶審查狀態依當下紀錄決定。
 @student_bp.get("/student/targets/<int:program_id>/package.docx")
 @role_required("student")
 def target_package(program_id):
@@ -2278,6 +2285,7 @@ def autobiography():
     return _render_autobiography(user, program, targets)
 
 
+# 以表單內容與既有素材產生草稿，學生仍需核對並編修。
 @student_bp.post("/student/autobiography/generate")
 @role_required("student")
 def autobiography_generate():

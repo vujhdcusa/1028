@@ -1,3 +1,4 @@
+# 接收缺曠資料匯入請求，從表單進入核對及保存流程。
 import re
 
 from flask import Blueprint, abort, redirect, render_template, request, url_for

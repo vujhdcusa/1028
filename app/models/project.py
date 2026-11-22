@@ -1,3 +1,4 @@
+# 定義學生專題資料及其在資料庫中的欄位。
 from datetime import datetime, timezone
 
 from app.extensions import db

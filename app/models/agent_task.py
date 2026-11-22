@@ -1,3 +1,4 @@
+# 記錄代理工作及其執行結果，供工作追蹤。
 from datetime import datetime, timezone
 
 from app.extensions import db

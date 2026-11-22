@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 從清單查看與維護公告。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-announcements" %}
 {% set status_labels = {"draft": ("草稿", "tag"), "published": ("已發布", "tag--ok"), "withdrawn": ("已下架", "tag--warn")} %}

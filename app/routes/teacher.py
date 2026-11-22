@@ -76,6 +76,7 @@ def student_summary(student_id):
     return render_template("teacher_class_summary.html", user=teacher, result=summarize([student]), selected="學生資料摘要（僅本機統計）")
 
 
+# 先判斷導師與學生的關係，再載入修業、插大準備與送審資料。
 @teacher_bp.get("/teacher/students/<int:student_id>")
 @role_required("teacher")
 def student_detail(student_id):
@@ -277,6 +278,7 @@ def document_view(document_id):
     return inline_file(document.file_path, document.display_name)
 
 
+# 用指定送審紀錄處理導師決定，前端顯示的按鈕只提供操作入口。
 @teacher_bp.post("/teacher/package-reviews/<int:review_id>")
 @role_required("teacher")
 def decide_review(review_id):

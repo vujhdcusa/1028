@@ -1,3 +1,4 @@
+# 保存轉科帳號核對案件、目前狀態與歷次操作。
 from datetime import datetime, timezone
 from app.extensions import db
 

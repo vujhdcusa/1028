@@ -123,6 +123,7 @@ def _key_level(key, item_name, evidence, student, program, required=()):
     return _count_level(totals.get(key, 0))
 
 
+# 用學生資料比對招生規則，列出已具備及待補的項目。
 def analyze_gap(student, program, journey=None, evidence=None):
     evidence = evidence or student_evidence(student, journey)
     required = package_exclusion.required_keys(program)

@@ -96,7 +96,7 @@
 
   {# ---- 總覽：總學分環＋四條量表＋倒數 ---- #}
   {% set total_meter = board.meters[3] %}
-  <section class="gd-top" aria-labelledby="gd-top-heading" data-gd-top data-tour="查看目前進度，了解學分與證照狀況。" data-tour-order="2">
+  <section data-feature-id="student-graduation-progress" class="gd-top" aria-labelledby="gd-top-heading" data-gd-top data-tour="查看目前進度，了解學分與證照狀況。" data-tour-order="2">
     <h2 id="gd-top-heading" class="gd-sr">整體進度</h2>
     <div class="gd-ring{% if overall == 'met' %} is-done{% endif %}" data-gd-ring style="--p: {{ total_meter.pct }}">
       <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">

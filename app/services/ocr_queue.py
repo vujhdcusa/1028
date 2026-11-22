@@ -33,6 +33,7 @@ _worker = None
 _worker_lock = threading.Lock()
 
 
+# 排入背景辨識工作，讓上傳請求先回應。
 def enqueue(app, document_id):
     """把已標成 queued 的文件交給辨識；呼叫前要先提交資料庫。"""
     mode = app.config.get("OCR_QUEUE_MODE", "thread")

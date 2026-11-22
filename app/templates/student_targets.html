@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 串接二技、插大分頁及探索區，連到各目標的缺件比對。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-targets" %}
 
@@ -17,7 +18,7 @@
   </nav>
   <p class="mb-1"><span class="tag tag--info">{{ '插大' if track == 'transfer' else '二技' }}{% if needs_preferences %}待整理（原有 {{ selected_programs|length }} 所）{% else %}已選 {{ selected_programs|length }}{% if track == "twotech" %}／{{ preference_limit }}{% else %} 所{% endif %}{% endif %}</span></p>
   {% if focus %}{% include "partials/focus.html" %}{% endif %}
-  <div class="record-card__actions mb-1"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">招生時程</a><a class="button button--small button--quiet" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</div>
+  <div class="record-card__actions mb-1"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">招生時程</a><a data-feature-id="student-targets-pathways" class="button button--small button--quiet" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a data-feature-id="student-targets-transfer-plan" class="button button--small" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</div>
   {% if error %}
   <div class="mb-1">
     <p class="alert" role="alert">{{ error }}</p>
@@ -56,7 +57,7 @@
       {% for program in selected_programs %}
       {% set gap = gaps[program.id] %}
       <li>
-        <a class="target-ranking__row" href="{{ url_for('student.target_gap', program_id=program.id) }}">
+        <a data-feature-id="student-targets-my-gap" class="target-ranking__row" href="{{ url_for('student.target_gap', program_id=program.id) }}">
           <span class="target-ranking__name"><span class="target-ranking__number">{{ loop.index }}.</span> {{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span></span>
           <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
           <span class="target-ranking__bar" role="img" aria-label="{{ program.school_name }} {{ program.department_name }}準備度 {{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}"><span style="width: {{ gap.readiness or 0 }}%"></span></span>

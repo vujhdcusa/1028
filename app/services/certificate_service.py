@@ -112,6 +112,7 @@ ISSUE_KINDS = ("service", "ta")  # 科辦直接開立只開這兩種；科學會
 APPROVER_TITLES = ("主任", "副主任")
 
 
+# 只有主任與副主任具備科辦核准權限。
 def can_approve(user):
     from app.services import staff_roles
     return staff_roles.is_chief(user)

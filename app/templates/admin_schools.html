@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 維護校名、地區及連結，供學生端地圖與校系探索共用。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-schools" %}
 
@@ -19,7 +20,7 @@
     <div class="check-row">
       <a class="button button--line" href="{{ url_for('admin_schools.export', kind='schools') }}">匯出學校（CSV）</a>
       <a class="button button--line" href="{{ url_for('admin_schools.export', kind='departments') }}">匯出科系網址（CSV）</a>
-      <form method="post" action="{{ url_for('admin_schools.check_links') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-busy-text="正在檢查所有網址…">檢查連結</button></form>
+      <form method="post" action="{{ url_for('admin_schools.check_links') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button data-feature-id="admin-schools-check-links" class="button" type="submit" data-busy-text="正在檢查所有網址…">檢查連結</button></form>
       <form method="post" action="{{ url_for('admin_schools.load_defaults') }}" onsubmit="return confirm('載入預設資料會用專案附的資料更新同名學校，你改過的欄位會被覆蓋。確定嗎？')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--quiet" type="submit">載入預設資料</button></form>
     </div>
     <form class="admin-inline-form mt-1" method="post" action="{{ url_for('admin_schools.import_csv') }}" enctype="multipart/form-data" data-tour="批次更新時選擇 CSV 匯入學校資料。" data-tour-order="1">

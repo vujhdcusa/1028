@@ -8,7 +8,7 @@
 {% set own_filter = (filter_values or {}).get("ownership", "") %}
 {% set own_args = dict(base_args) %}{% set _ = own_args.pop("ownership", None) %}
 {% set own_kinds = ownership_kinds if ownership_kinds is defined else [] %}
-<section class="school-map" aria-labelledby="school-map-title" data-school-map data-schedule-url="{{ url_for('student.schedule') }}">
+<section data-feature-id="student-targets-map" class="school-map" aria-labelledby="school-map-title" data-school-map data-schedule-url="{{ url_for('student.schedule') }}">
   <div class="school-map__figure" data-map-figure>
     {# 2026-11-16 使用者要求：地圖可放大縮小、拖曳、完整檢視。沒有 JavaScript 時工具列不顯示，地圖照舊用連結操作。 #}
     <div class="school-map__fullhead" data-map-fullhead hidden>
@@ -54,10 +54,10 @@
     <h2 id="school-map-title">依地區找學校</h2>
     <p class="small muted">點地圖上的圓點，或用下面的按鈕選地區、選學校。</p>
     <div class="school-map__regions" role="group" aria-label="地區">
-      <a class="button button--small {{ 'button--line' if region_filter else '' }}" data-region-button=""
+      <a data-feature-id="student-targets-region" class="button button--small {{ 'button--line' if region_filter else '' }}" data-region-button=""
          href="{{ url_for('student.target_list', **base_args) }}#target-explorer-title" aria-pressed="{{ 'false' if region_filter else 'true' }}">全部地區</a>
       {% for region in regions %}
-      <a class="button button--small {{ '' if region_filter == region else 'button--line' }}" data-region-button="{{ region }}"
+      <a data-feature-id="student-targets-region" class="button button--small {{ '' if region_filter == region else 'button--line' }}" data-region-button="{{ region }}"
          href="{{ url_for('student.target_list', region=region, **base_args) }}#target-explorer-title" aria-pressed="{{ 'true' if region_filter == region else 'false' }}">{{ region }}（{{ region_counts[region] }} 所）</a>
       {% endfor %}
     </div>

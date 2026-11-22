@@ -1,3 +1,4 @@
+# 處理審查分派、意見、決定與修改版本。
 from flask import abort
 
 from app.extensions import db

@@ -48,7 +48,7 @@
     <h2 id="board-title" class="visually-hidden">各評分項目準備情形</h2>
     <div class="gap-board" data-gap-board>
       {% for item in gap["items"] %}
-      <button type="button" class="vessel vessel--{{ item.status }}" aria-controls="detail-{{ loop.index }}" aria-expanded="false"
+      <button data-feature-id="student-gap-detail" type="button" class="vessel vessel--{{ item.status }}" aria-controls="detail-{{ loop.index }}" aria-expanded="false"
               style="--weight: {{ item.weight }}; --fill: {{ item.percent or 0 }}%;"
               data-priority="{{ 'true' if gap.priority_id == item.id else 'false' }}">
         <span class="vessel__weight">{{ item.weight }}<small>%</small></span>
@@ -131,7 +131,7 @@
         {% elif not review or review.status != "pending" %}
         <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="button button--line" type="submit">{{ "有新資料，送出新的一版請導師確認" if review else "請導師確認內容" }}</button>
+          <button data-feature-id="student-gap-request-review" class="button button--line" type="submit">{{ "有新資料，送出新的一版請導師確認" if review else "請導師確認內容" }}</button>
         </form>
         {% if review and review.status == "confirmed" %}<p class="small muted mt-1">例如送審後才考到新證照：確認證照後再送一次，導師之前確認的版本會保留。</p>{% endif %}
         {% else %}
@@ -156,11 +156,11 @@
           {% endfor %}
         </ul>
         <p class="small mb-1">有不想放的成績、證照或經歷？<a href="{{ url_for('student.package_exclusions', program_id=program.id) }}">選擇放進備審的資料 →</a></p>
-        <a class="button button--accent" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word ↓</a>
+        <a data-feature-id="student-gap-word" class="button button--accent" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word ↓</a>
         <a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">預覽備審 A4 頁面</a>
         <div class="mt-1" data-package-bundle>
           <p class="small mb-1">要連同自傳、已確認的成績單證照原始檔和佐證一起帶走：</p>
-          <a class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">一鍵打包下載（ZIP）↓</a>
+          <a data-feature-id="student-gap-zip" class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">一鍵打包下載（ZIP）↓</a>
           {% set mailed = request.args.get("mailed") %}
           {% if mailed == "sent" %}<p class="small mt-1" role="status"><b>✓ 已寄出</b>，壓縮檔在信件附件。</p>
           {% elif mailed == "link" %}<p class="small mt-1" role="status"><b>✓ 已寄出下載連結</b>：檔案太大放不進信裡，要登入才能下載。</p>

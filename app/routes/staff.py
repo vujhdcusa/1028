@@ -81,6 +81,7 @@ def chief_students():
                            status=status, grades=view.GRADE_LABELS, classes=view.class_names(), statuses=view.STATUS_FILTERS)
 
 
+# 全年級學生詳細頁走主任權限檢查，並留下查閱紀錄。
 @staff_bp.get("/staff/students/<int:student_id>")
 @role_required("staff")
 def chief_student_detail(student_id):
@@ -135,6 +136,7 @@ def STATUS_LABELS():
     return labels
 
 
+# 這個入口處理科辦端確認；正式轉科核定依教務處程序。
 @staff_bp.post("/staff/transfer-students/<int:student_id>/confirm")
 @role_required("staff")
 def transfer_confirm(student_id):

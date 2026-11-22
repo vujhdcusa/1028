@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 記錄插大目標及各考科的自評進度。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-transfer-plans" %}
 
@@ -41,13 +42,13 @@
       {% for subject in plan.subjects %}
       <label class="subject-bar">
         <span class="subject-bar__name">{{ subject.name }}</span>
-        <input type="range" min="0" max="100" step="5" name="progress_{{ subject.id }}" value="{{ subject.progress }}" data-subject>
+        <input data-feature-id="student-transfer-progress" type="range" min="0" max="100" step="5" name="progress_{{ subject.id }}" value="{{ subject.progress }}" data-subject>
         <output class="subject-bar__value">{{ subject.progress }}%</output>
       </label>
       {% else %}
       <p class="muted small">還沒有考科。在下面「修改」填上考科（用頓號分開），就能開始記進度。</p>
       {% endfor %}
-      {% if plan.subjects %}<button class="button button--small" type="submit" {% if loop.first %}data-tour="調整後按儲存進度，保留變更。" data-tour-order="2"{% endif %}>儲存進度</button>{% endif %}
+      {% if plan.subjects %}<button data-feature-id="student-transfer-save" class="button button--small" type="submit" {% if loop.first %}data-tour="調整後按儲存進度，保留變更。" data-tour-order="2"{% endif %}>儲存進度</button>{% endif %}
     </form>
 
     <details class="transfer-plan__edit">

@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 科辦同步與維護表單的入口，主任可核准待上架項目。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer with context %}
 {% set page_name = "staff-forms" %}
 
@@ -23,7 +24,7 @@
       <p>系統會到下面這些學校網站的表單頁，把表單檔案抓回來。新表單要{{ "你" if can_approve else "主任或副主任" }}核准才會上架；已上架的表單，學校網站換了新檔案時會自動新增一版。</p></div>
       <form method="post" action="{{ url_for('forms.staff_sync') }}" data-tour="要更新學校表單時按這裡，完成後核對結果。" data-tour-order="1">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="button" type="submit" data-busy-text="正在讀學校網站，約需 30 秒…">從學校網站更新表單</button>
+        <button data-feature-id="staff-forms-update" class="button" type="submit" data-busy-text="正在讀學校網站，約需 30 秒…">從學校網站更新表單</button>
       </form></div>
     <ul class="small">{% for source in sources %}<li>{{ source.office }}「{{ source.category }}」：<a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.url }}</a></li>{% endfor %}</ul>
     {% if sync_result %}
@@ -48,7 +49,7 @@
         <td class="small">{{ "學校網站" if item.origin == "agent" else "科辦上傳" }}{% if item.source_url %} · <a href="{{ item.source_url }}" target="_blank" rel="noopener">原始檔</a>{% endif %}</td>
         <td class="small">{{ audience(item) }}</td>
         <td class="check-row"><a class="button button--small button--line" href="{{ url_for('forms.staff_detail', item_id=item.id) }}">管理</a>
-          {% if can_approve %}<form method="post" action="{{ url_for('forms.staff_approve', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit">核准上架</button></form>{% endif %}</td>
+          {% if can_approve %}<form method="post" action="{{ url_for('forms.staff_approve', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button data-feature-id="chief-forms-approve" class="button button--small" type="submit">核准上架</button></form>{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
     {% else %}<p class="muted">沒有等待核准的表單。</p>{% endif %}

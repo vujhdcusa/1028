@@ -1,3 +1,4 @@
+/* 處理學生搜尋介面與查詢操作。 */
 (() => {
   const dialog = document.getElementById("student-search-dialog");
   if (!dialog || typeof dialog.showModal !== "function") return;

@@ -113,7 +113,7 @@
   <div id="teacher-targets">
   {% for target in targets %}
   {% set gap = target.gap %}
-  <section class="work-panel" id="teacher-target-{{ target.program.id }}"{% if loop.first %} data-tour="選校系查看送審紀錄與自傳，再確認。" data-tour-order="4"{% endif %}>
+  <section data-feature-id="teacher-student-review" class="work-panel" id="teacher-target-{{ target.program.id }}"{% if loop.first %} data-tour="選校系查看送審紀錄與自傳，再確認。" data-tour-order="4"{% endif %}>
     <div class="work-panel__head">
       <div><h2>{% if target.preference_rank %}第 {{ target.preference_rank }} 志願 · {% endif %}{{ target.program.school_name }} {{ target.program.department_name }}</h2>
         <p>{% if target.program.program_code.isdigit() %}志願代碼 {{ target.program.program_code }} · {% endif %}{{ target.program.admission_year }} 學年度 · {{ target.program.admission_category or "" }} · 準備度 {{ gap.readiness if gap.readiness is not none else "—" }}%</p></div>
@@ -217,7 +217,7 @@
         <label class="choice"><input type="radio" name="decision" value="needs_revision"{% if target.autobiography_changed %} checked{% endif %}><span><b>需要修改</b><small>請在下方寫下建議</small></span></label>
       </div>
       <label class="field">給學生的建議<textarea name="comment" placeholder="例如：競賽成果請補上獎狀照片；自傳可以多寫專題中負責的部分。">{% if target.autobiography_changed %}你送審後自傳又改了，請到這個校系的備審頁重新送審，我再確認新的版本。{% endif %}</textarea></label>
-      <div><button class="button" type="submit">送出</button></div>
+      <div><button data-feature-id="teacher-student-review-submit" class="button" type="submit">送出</button></div>
     </form>
     {% elif target.review %}
     {% if target.review.comment %}<p class="small mt-1"><b>你的建議：</b>{{ target.review.comment }}</p>{% endif %}

@@ -194,6 +194,7 @@ def accounts():
     )
 
 
+# 此流程記錄人工核對信箱的結果，實際寄送要由寄信功能另行處理。
 @admin_bp.post("/admin/accounts/<int:user_id>/backup-email/confirm")
 @role_required("admin")
 def confirm_backup_email(user_id):

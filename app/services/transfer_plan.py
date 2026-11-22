@@ -21,6 +21,7 @@ def target_year(today=None):
     return academic_year_of(today or date.today()) + 1
 
 
+# 以學生填寫的進度與日期整理準備狀態。
 def readiness(plan, today=None):
     today = today or date.today()
     subjects = list(plan.subjects)

@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 列出上傳文件、活動佐證及相應的確認狀態。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/status.html" import status_chip %}
 {% set page_name = "student-files" %}
@@ -12,7 +13,7 @@
 <div class="page page--banded my-files">
   <p class="muted mb-1">你上傳過的所有原始檔案都在這裡：成績單、證照、活動與經歷的佐證。確認過的資料，備審打包時會一起放進去；不想放的檔案，可以到目標校系的「選擇放進備審的資料」拿掉。</p>
 
-  <section class="record-group" aria-labelledby="files-docs-title" data-tour="在這裡開啟上傳過的成績單與證照。" data-tour-order="1">
+  <section data-feature-id="student-files-documents" class="record-group" aria-labelledby="files-docs-title" data-tour="在這裡開啟上傳過的成績單與證照。" data-tour-order="1">
     <div class="record-group__head"><h2 id="files-docs-title">成績單與證照</h2><span class="muted small">{{ documents|length }} 份</span></div>
     {% if documents %}
     <div class="table-wrap">

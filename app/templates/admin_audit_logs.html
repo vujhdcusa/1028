@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 依條件查找操作紀錄，供管理員追查。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-audit-logs" %}
 {% set role_labels = {"student": "學生", "teacher": "導師", "staff": "科辦", "admin": "管理者"} %}

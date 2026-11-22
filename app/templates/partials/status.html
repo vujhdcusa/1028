@@ -1,4 +1,5 @@
-{% macro status_chip(state) -%}
+{# 共用狀態呈現元件，供不同流程使用一致標示。
+#}{% macro status_chip(state) -%}
   {% set states = {
     "confirmed": ("✓", "已確認"),
     "pending-source": ("!", "待補來源"),
