@@ -115,7 +115,7 @@
   {% set gap = target.gap %}
   <section class="work-panel" id="teacher-target-{{ target.program.id }}"{% if loop.first %} data-tour="選校系查看送審紀錄與自傳，再確認。" data-tour-order="4"{% endif %}>
     <div class="work-panel__head">
-      <div><h2>{{ target.program.school_name }} {{ target.program.department_name }}</h2>
+      <div><h2>{% if target.preference_rank %}第 {{ target.preference_rank }} 志願 · {% endif %}{{ target.program.school_name }} {{ target.program.department_name }}</h2>
         <p>{% if target.program.program_code.isdigit() %}志願代碼 {{ target.program.program_code }} · {% endif %}{{ target.program.admission_year }} 學年度 · {{ target.program.admission_category or "" }} · 準備度 {{ gap.readiness if gap.readiness is not none else "—" }}%</p></div>
       <div class="record-card__actions">
         {% if target.cancelled %}<span class="tag tag--danger">學生已取消這個目標</span>{% endif %}

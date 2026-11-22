@@ -3493,6 +3493,11 @@ body.is-reading[data-page="student-internship-resume"] .rz-bar {
    ========================================================= */
 
 /* 1. 主容器與進度面板（無固定橫條，完全融入文檔流） */
+[data-page="student-autobiography-batch"] .tour-invite button {
+  background: var(--card);
+  color: var(--ink);
+}
+
 [data-page="student-autobiography-batch"] .batch-container {
   padding-bottom: 3.5rem;
   max-width: 100%;

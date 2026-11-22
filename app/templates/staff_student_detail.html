@@ -36,7 +36,7 @@
     <ul>{% for a in d.awards %}<li>{{ a.date or "" }}　{{ "獎勵" if a.record_type == "reward" else "懲處" }}　{{ a.name or "" }}{% if a.count %} {{ a.count }} 次{% endif %}　{{ a.reason }}</li>{% else %}<li>沒有獎懲記錄。</li>{% endfor %}</ul></section>
 
   <section class="work-panel" id="targets" data-tour="查看學生的目標校系與備審狀態。" data-tour-order="2"><h2>目標校系與備審</h2>
-    {% for t in d.targets %}<h3>{{ t.program.school_name }} {{ t.program.department_name }}</h3>
+    {% for t in d.targets %}<h3>{% if t.preference_rank %}第 {{ t.preference_rank }} 志願 · {% endif %}{{ t.program.school_name }} {{ t.program.department_name }}{% if t.cancelled %}（已移除志願）{% endif %}</h3>
     <p class="small">導師確認狀態：{{ {"pending": "等待導師確認", "confirmed": "導師已確認", "needs_revision": "導師請學生修改"}.get(t.review.status, "") if t.review else "尚未送審" }}{% if t.review and t.review.status == "confirmed" and t.review.autobiography_viewed is not none %}（{{ "已檢視自傳" if t.review.autobiography_viewed else "未檢視自傳" }}）{% endif %}</p>
     {% else %}<p class="muted">還沒有目標校系。</p>{% endfor %}</section>
 

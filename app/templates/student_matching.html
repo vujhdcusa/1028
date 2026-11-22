@@ -112,7 +112,7 @@
         {% if program.id in selected %}
         <a class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">已是目標校系，看還缺什麼 →</a>
         {% else %}
-        <form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit">設為目標校系</button></form>
+        <form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit"{% if preference_full %} disabled{% endif %}>{{ "二技志願已滿" if preference_full else "設為目標校系" }}</button></form>
         {% endif %}
       </div>
       {% endif %}

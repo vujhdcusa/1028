@@ -6,9 +6,9 @@
 """
 
 from app.extensions import db
-from app.models import (CredentialRecord, LearningCourseRecord, SchoolAwardRecord, StudentProfile, StudentTarget,
+from app.models import (CredentialRecord, LearningCourseRecord, PackageReview, SchoolAwardRecord, StudentProfile,
                         TransferCreditRecord, User)
-from app.services import autobiography_service, graduation_case_service, graduation_check_service
+from app.services import autobiography_service, graduation_case_service, graduation_check_service, target_preferences
 from app.services.journey_service import current_grade
 from app.services.package_service import latest_review
 
@@ -43,6 +43,7 @@ def graduation_summary(student):
 def students(grade=None, class_name="", query="", status=""):
     """依條件篩選學生，每位附年級、畢業狀態、證照數；已停用的學生不列。"""
     rows = []
+    active_ids = target_preferences.current_program_ids()
     base = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
             .filter(User.role == "student", User.is_active.is_(True)))
     if class_name:
@@ -60,7 +61,8 @@ def students(grade=None, class_name="", query="", status=""):
             continue
 
         # 計算目標校系與自傳狀態
-        stu_targets = StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at).all()
+        ranked = target_preferences.display_rows(student, active_ids=active_ids)
+        stu_targets = [row for row, _ in ranked]
         target_count = len(stu_targets)
         if target_count == 0:
             target_summary = "尚未設定"
@@ -68,7 +70,9 @@ def students(grade=None, class_name="", query="", status=""):
             bio_status_tag = "tag--warn"
         else:
             first_prog = stu_targets[0].program
-            target_summary = f"{target_count} 個志願（第 1：{first_prog.school_name} {first_prog.department_name}）"
+            target_summary = f"{target_count} 個目標校系"
+            if ranked[0][1] == 1:
+                target_summary += f"（第 1 志願：{first_prog.school_name} {first_prog.department_name}）"
             all_reviews = [latest_review(student, t.program) for t in stu_targets]
             valid_reviews = [r for r in all_reviews if r is not None]
             if any(r.status == "confirmed" for r in valid_reviews):
@@ -114,14 +118,18 @@ def detail(student):
     profile = student.student_profile
     key, gaps, items = graduation_summary(student)
     targets = []
-    for target in StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at).all():
-        program = target.program
+    ranked = target_preferences.display_rows(student)
+    programs = [(row.program, rank) for row, rank in ranked]
+    chosen = {row.rule_version_id for row, _ in ranked}
+    previous = PackageReview.query.filter_by(student_id=student.id).order_by(PackageReview.id)
+    cancelled = dict.fromkeys(review.program for review in previous if review.rule_version_id not in chosen)
+    for program, rank in [*programs, *((program, None) for program in cancelled)]:
         review = latest_review(student, program)
         draft = autobiography_service.latest_draft(student, program)
         sugs = AutobiographySuggestion.query.filter_by(student_id=student.id, program_id=program.id).order_by(AutobiographySuggestion.created_at).all()
         comments = AutobiographyComment.query.filter_by(student_id=student.id, program_id=program.id).order_by(AutobiographyComment.created_at).all()
         targets.append({
-            "program": program, "review": review,
+            "program": program, "review": review, "preference_rank": rank, "cancelled": program.id not in chosen,
             "autobiography": ({"version": autobiography_service.version_of(draft),
                                "paragraphs": draft.content_json.get("paragraphs", []),
                                "versions": len(autobiography_service.versions(student, program))} if draft else None),

@@ -85,9 +85,14 @@
   transform: translateX(-50%);
   animation: tour-invite-in .4s cubic-bezier(.25, 1.4, .35, 1);
 }
-.tour-invite button { font: inherit; cursor: pointer; }
+.tour-invite button:is(.tour-invite__go, .tour-invite__no) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  font: inherit;
+  cursor: pointer;
+}
 .tour-invite__go {
-  min-height: 2.25rem;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
@@ -95,7 +100,7 @@
   color: var(--on, #fff);
 }
 .tour-invite__no { padding: 8px 10px; border: 0; background: none; color: var(--soft, #574e45); }
-@keyframes tour-invite-in { from { opacity: 0; transform: translate(-50%, 10px) scale(.96); } }
+@keyframes tour-invite-in { from { opacity: 0; transform: translate(-50%, 10px); } }
 body[data-page^="student-"] .tour-invite {
   position: static;
   left: auto;
@@ -112,13 +117,4 @@ body[data-page^="student-"] .tour-invite {
 @media (prefers-reduced-motion: reduce) {
   .tour .tour__spot, .tour .tour__card { transition: none; }
   .tour-invite { animation: none; }
-}
-
-
-/* 導覽邀請氣泡按鈕觸控高度至少 44px */
-.tour-invite__go,
-.tour-invite__no {
-  min-height: 44px !important;
-  display: inline-flex !important;
-  align-items: center !important;
 }

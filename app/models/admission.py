@@ -161,6 +161,8 @@ class StudentTarget(db.Model):
     rule_version_id = db.Column(db.Integer, db.ForeignKey("admission_rule_versions.id"), nullable=False)
     selected_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
 
+    preference_rank = db.Column(db.Integer)
+
     program = db.relationship("AdmissionProgram")
 
 

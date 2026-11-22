@@ -10,12 +10,12 @@
 {{ page_band("目標校系") }}
 <div class="page page--banded">
   {% if config.LOCAL_DEMO_MODE %}<p class="small muted">本機展示使用示範校系資料，學年度與招生條件請以當年度官方簡章確認。</p>{% endif %}
-  <p class="muted mb-1">目標校系不限所數，隨時可以換；報名條件與所需資料請依各校簡章確認。</p>
+  <p class="muted mb-1">{% if track == "twotech" %}可比較所有校系，並選最多 {{ preference_limit }} 個二技正式志願。{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>
   <nav class="match-tabs mb-1" aria-label="升學管道" data-tour="切換二技或插大，查看不同招生管道。" data-tour-order="1">
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.target_list', track='twotech') }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
     <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.target_list', track='transfer') }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
   </nav>
-  <p class="mb-1"><span class="tag tag--info">{{ '插大' if track == 'transfer' else '二技' }}已選 {{ selected_programs|length }} 所</span></p>
+  <p class="mb-1"><span class="tag tag--info">{{ '插大' if track == 'transfer' else '二技' }}{% if needs_preferences %}待整理（原有 {{ selected_programs|length }} 所）{% else %}已選 {{ selected_programs|length }}{% if track == "twotech" %}／{{ preference_limit }}{% else %} 所{% endif %}{% endif %}</span></p>
   {% if focus %}{% include "partials/focus.html" %}{% endif %}
   <div class="record-card__actions mb-1"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">招生時程</a><a class="button button--small button--quiet" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</div>
   {% if error %}
@@ -30,13 +30,25 @@
       <h2 id="my-targets-title">我的目標 <span class="muted small">{{ selected_programs|length }} 所</span></h2>
       <a class="button button--small button--line" href="#target-programs">探索其他校系 →</a>
     </div>
+    {% if needs_preferences %}
+      <form method="post" action="{{ url_for('student.target_preferences_save') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <fieldset>
+          <legend>請從原有校系選出 1 到 {{ preference_limit }} 個正式志願</legend>
+          <p>勾選的校系會先按下方順序儲存，下一步可調整名次。未選學校的自傳草稿與送審紀錄會保留。</p>
+          {% for program in selected_programs %}
+          <div><label class="button button--quiet"><input type="checkbox" name="program_id" value="{{ program.id }}"> {{ program.school_name }} {{ program.department_name }} · {{ channels[program.id] }}</label>
+            <a href="{{ url_for('student.target_gap', program_id=program.id) }}">查看資料</a></div>
+          {% endfor %}
+        </fieldset>
+        <button class="button" type="submit">儲存正式志願</button>
+      </form>
+    {% elif selected_programs %}
+    <p class="small muted">{% if track == "twotech" %}二技正式志願依自己的就讀意願排列，第 1 志願最想去。{% else %}已選校系依準備度排列。{% endif %}點校系可看採計項目與待補資料。百分比是資料準備度，並非錄取機率。</p>
     {% if selected_programs %}
-    <p class="small muted">已選校系依準備度排列；點校系可看採計項目與待補資料。百分比是資料準備度，並非錄取機率。</p>
-    {% if selected_programs|length >= 2 %}
     <div class="my-targets__batch-action mt-1 mb-1">
-      <a class="button button--small button--accent" href="{{ url_for('student.autobiography_batch') }}" style="min-height: 44px; display: inline-flex; align-items: center; gap: 0.35rem;">
-        <span aria-hidden="true">🪄</span>
-        <span>一次替所有校系生成自傳</span>
+      <a class="button button--small button--accent" href="{{ url_for('student.autobiography_batch', track=track) }}" style="min-height: 44px; display: inline-flex; align-items: center; gap: 0.35rem;">
+        <span>選擇校系生成自傳草稿</span>
       </a>
     </div>
     {% endif %}
@@ -49,6 +61,20 @@
           <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
           <span class="target-ranking__bar" role="img" aria-label="{{ program.school_name }} {{ program.department_name }}準備度 {{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}"><span style="width: {{ gap.readiness or 0 }}%"></span></span>
         </a>
+        {% if track == "twotech" %}
+        <div class="record-card__actions">
+          <form method="post" action="{{ url_for('student.target_preferences_save') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="move_id" value="{{ program.id }}">
+            <button class="button button--line" type="submit" name="move" value="up"{% if loop.first %} disabled{% endif %}>往上移</button>
+            <button class="button button--line" type="submit" name="move" value="down"{% if loop.last %} disabled{% endif %}>往下移</button>
+          </form>
+          <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button button--quiet" type="submit">移除志願</button>
+          </form>
+        </div>
+        {% endif %}
       </li>
       {% endfor %}
     </ol>
@@ -67,6 +93,17 @@
         <span>{{ target.program.school_name }} {{ target.program.department_name }}（{{ target.program.admission_year }} 學年度）</span>
         <form method="post" action="{{ url_for('student.target_remove', program_id=target.rule_version_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">刪除</button></form>
       </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if cancelled_reviews %}
+  <section class="sheet mb-1" aria-labelledby="cancelled-target-reviews">
+    <h2 id="cancelled-target-reviews">已移除志願的送審紀錄</h2>
+    <ul>
+      {% for review in cancelled_reviews %}
+      <li><a href="{{ url_for('student.package_review_result', review_id=review.id) }}">{{ review.program.school_name }} {{ review.program.department_name }} · {{ review.requested_at|taipei_time('%Y-%m-%d') }}</a></li>
       {% endfor %}
     </ul>
   </section>

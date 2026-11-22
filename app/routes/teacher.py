@@ -116,7 +116,10 @@ def student_detail(student_id):
         }
         for year in journey["years"]
     ]
-    programs = [t.program for t in StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at)]
+    from app.services import target_preferences
+    ranked_targets = target_preferences.display_rows(student)
+    programs = [row.program for row, _ in ranked_targets]
+    preferences = {row.rule_version_id: rank for row, rank in ranked_targets}
     chosen = {program.id for program in programs}
     # 學生取消的目標：送審紀錄與快照保留，導師仍看得到（規格 10.4）
     cancelled = [r.program for r in PackageReview.query.filter_by(student_id=student.id).order_by(PackageReview.id)
@@ -132,6 +135,7 @@ def student_detail(student_id):
         targets.append({
             "program": program,
             "cancelled": program.id not in chosen,
+            "preference_rank": preferences.get(program.id),
             "gap": gap,
             "reminder_suggestion": reminder_suggestion(gap),
             "submitted_autobiography": _submitted_autobiography(review, student),

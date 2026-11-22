@@ -222,7 +222,7 @@
               <a class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">看還缺什麼 →</a>
               <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">取消目標校系</button></form>
               {% else %}
-              <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit">設為目標校系</button></form>
+              <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit"{% if track == "twotech" and selected_programs|length >= preference_limit %} disabled{% endif %}>{{ "二技志願已滿" if track == "twotech" and selected_programs|length >= preference_limit else "設為目標校系" }}</button></form>
               {% endif %}
               {% if links[program.id] %}<p class="small">{% for link in links[program.id] %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>{% endif %}
             </div>

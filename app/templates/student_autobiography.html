@@ -489,7 +489,7 @@
         <a class="button button--line" style="min-height:44px;"
           href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}">重新回答問題</a>
         <a class="button button--line" style="min-height:44px;"
-          href="{{ url_for('student.autobiography_batch') }}">一次替所有校系生成</a>
+          href="{{ url_for('student.autobiography_batch', track=target_track) }}">選擇校系生成草稿</a>
       </div>
       <div style="border-top:1px solid var(--line); padding-top:10px; margin-top:4px;" class="google-doc">
         <p class="small muted">

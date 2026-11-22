@@ -11,7 +11,8 @@
   const statusUrlTemplate = container.dataset.statusUrl;
   const retryUrl = container.dataset.retryUrl;
   const csrfToken = container.dataset.csrfToken;
-  const papers = Array.from(container.querySelectorAll('.batch-paper'));
+  let papers = Array.from(container.querySelectorAll('.batch-paper'));
+  const choices = container.querySelector('[data-batch-choice-list]');
   const headlineEl = container.querySelector('[data-batch-headline]');
   const statusTextEl = container.querySelector('[data-batch-status-text]');
   const progressFill = container.querySelector('[data-batch-progress-fill]');
@@ -239,6 +240,12 @@
       if (startNote) startNote.textContent = '點擊後將開始排隊生成，不點擊不會消耗你的 AI 額度。';
       return;
     }
+    const selected = choices ? Array.from(choices.querySelectorAll('input:checked'), input => input.value) : [];
+    if (choices && !selected.length) {
+      statusTextEl.textContent = '請至少勾選一個正式志願。';
+      return;
+    }
+    if (choices) choices.disabled = true;
     startBtn.disabled = true;
     startBtn.textContent = '小助手施法中';
     if (startNote) startNote.textContent = '正在依序生成，請保持頁面開啟';
@@ -249,14 +256,24 @@
     try {
       const form = new FormData();
       if (csrfToken) form.append('csrf_token', csrfToken);
+      selected.forEach(id => form.append('program_id', id));
       const resp = await fetch(startUrl, { method: 'POST', body: form, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-      if (!resp.ok) throw new Error(`伺服器回應異常 (${resp.status})`);
       const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || `伺服器回應異常 (${resp.status})`);
       if (!data.job_id) throw new Error('未取得有效的任務代號');
+      if (choices) {
+        papers.forEach(paper => {
+          if (!selected.includes(paper.dataset.programId)) paper.remove();
+        });
+        papers = papers.filter(paper => selected.includes(paper.dataset.programId));
+        container.querySelector('[data-batch-total-count]').textContent = String(papers.length);
+        container.querySelector('[data-batch-draft-link]').href = papers[0].dataset.draftUrl;
+      }
       currentJobId = data.job_id;
       statusTextEl.textContent = `任務已啟動 (代號: ${String(currentJobId).slice(0, 8)}...)，小助手即將大顯身手！`;
       startPolling();
     } catch (err) {
+      if (choices && !currentJobId) choices.disabled = false;
       setFace('(；´Д｀)');
       setBubble('啟動批次時連線稍微卡住');
       statusTextEl.textContent = `啟動失敗：${err.message || '連線錯誤'}。請點擊按鈕再試一次。`;

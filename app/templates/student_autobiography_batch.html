@@ -8,7 +8,7 @@
 
 {% block content %}
 {% set crumbs = [("備審資料", url_for('student.autobiography'))] %}
-{{ page_band("一次替所有校系生成自傳", crumbs, note="資管科桌寵小助手施法中") }}
+{{ page_band("批次生成自傳草稿", crumbs, note="資管科桌寵小助手施法中") }}
 {% from "partials/workbench_shell.html" import workbench_shell %}
 {% if workbench %}<div class="page wb-page">{{ workbench_shell(workbench) }}</div>{% endif %}
 
@@ -46,7 +46,7 @@
       <div class="batch-status-info">
         <h2 class="batch-status-title" data-batch-headline>小助手待命就緒</h2>
         <p class="batch-status-sub" data-batch-status-text role="status" aria-live="polite">
-          已選定 {{ targets|length }} 所目標校系。請點擊「請小助手開始」，桌寵小助手將依序為各校施法生成自傳初稿。
+          {% if batch_track == "twotech" %}勾選要生成草稿的正式志願。草稿不會自動送給導師。{% else %}已選定 {{ targets|length }} 所插大校系。請點擊「請小助手開始」生成草稿。{% endif %}
         </p>
       </div>
 
@@ -54,6 +54,14 @@
     </div>
 
     <!-- 待機模式啟動操作區（載入時顯示，點擊後啟動） -->
+    {% if batch_track == "twotech" %}
+    <fieldset data-batch-choice-list>
+      <legend>今天要生成哪些校系的草稿？</legend>
+      {% for target in targets %}
+      <div><label class="button button--quiet"><input type="checkbox" name="program_id" value="{{ target.program_id }}"> 第 {{ loop.index }} 志願 · {{ target.school_name }} {{ target.department_name }}</label></div>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
     <div class="batch-status-action-row" data-batch-start-panel>
       <button type="button" class="button button--accent batch-start-btn" data-batch-start-btn>
         請小助手開始
@@ -67,7 +75,7 @@
         <div class="batch-progress-fill" data-batch-progress-fill style="width: 0%;"></div>
       </div>
       <div class="batch-progress-count">
-        <span data-batch-done-count>0</span> / <span>{{ targets|length }}</span> 校完成
+        <span data-batch-done-count>0</span> / <span data-batch-total-count>{{ targets|length }}</span> 校完成
       </div>
     </div>
   </section>
@@ -80,6 +88,7 @@
       {% for target in targets %}
       <article class="batch-paper"
                data-program-id="{{ target.program_id }}"
+               data-draft-url="{{ url_for('student.autobiography', program_id=target.program_id) }}"
                data-index="{{ loop.index0 }}"
                data-status="pending"
                data-school="{{ target.school_name }}"
@@ -168,7 +177,7 @@
       </div>
     </div>
     <div class="batch-completion-actions mt-2">
-      <a class="button button--accent batch-done-btn" href="{{ done_url }}">
+      <a class="button button--accent batch-done-btn" data-batch-draft-link href="{{ done_url }}">
         前往檢視各校自傳 →
       </a>
       <a class="button button--secondary" href="{{ url_for('student.autobiography') }}">

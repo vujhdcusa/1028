@@ -1,4 +1,4 @@
-"""批次產生自傳：學生一次替所有目標校系各產生一份草稿，逐校依序跑、可查進度、失敗可單校重試。
+"""批次產生自傳：依志願順序替所選校系產生草稿，逐校依序跑、可查進度、失敗可單校重試。
 
 進度放在這個程序的記憶體（工作只有幾分鐘壽命，重開機就沒了，草稿本身已存進資料庫）。
 每個工作只有建立它的學生查得到。AI 結果只是草稿，學生確認後才算數。
@@ -9,9 +9,10 @@ from time import time
 from uuid import uuid4
 
 from app.extensions import db
-from app.models import AdmissionProgram, LearningProfileOutput, StudentTarget, User
-from app.services import ai_quota_service, audit_service, autobiography_service
+from app.models import AdmissionProgram, LearningProfileOutput, User
+from app.services import ai_quota_service, audit_service, autobiography_service, target_preferences
 from app.services.gemini_client import AIUnavailable, ai_ready
+from app.services.transfer_exam import is_transfer
 
 JOB_TTL_SECONDS = 3600
 _JOBS = {}
@@ -85,9 +86,12 @@ def _work(app, job_id, student_id, program_ids):
             job["status"] = DONE if all(i["status"] == DONE for i in job["items"]) else FAILED
 
 
-def target_programs(student):
-    return [t.program for t in StudentTarget.query.filter_by(student_id=student.id)
-            .order_by(StudentTarget.selected_at)]
+def target_programs(student, track, *, locked=False):
+    if track == "transfer":
+        return [row.program for row in target_preferences.rows(student, locked=locked)
+                if is_transfer(row.program)]
+    formal = target_preferences.current(student, locked=locked)
+    return [row.program for row in formal] if len(formal) <= target_preferences.LIMIT else []
 
 
 def start(app, student, programs, inline=False):

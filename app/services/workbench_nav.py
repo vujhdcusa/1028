@@ -6,8 +6,7 @@
 
 from flask import url_for
 
-from app.models import StudentTarget
-from app.services import autobiography_service
+from app.services import autobiography_service, target_preferences
 from app.services.gap_service import analyze_gap
 from app.services.package_service import latest_review
 
@@ -15,12 +14,12 @@ STAGES = [("gap", "① 備齊資料"), ("bio", "② 寫自傳"), ("preview", "�
 
 
 def schools(student, current_id=None):
-    """學生的目標校系（依加入順序），標出目前這一所。"""
-    targets = (StudentTarget.query.filter_by(student_id=student.id)
-               .order_by(StudentTarget.selected_at, StudentTarget.id).all())
-    return [{"program_id": t.program.id, "name": f"{t.program.school_name} {t.program.department_name}",
-             "current": t.program.id == current_id,
-             "url": url_for("student.target_gap", program_id=t.program.id)} for t in targets]
+    """優先列二技正式志願，其他目標沿用加入順序。"""
+    return [{"program_id": row.program.id,
+             "name": (f"第 {rank} 志願 · " if rank else "") + f"{row.program.school_name} {row.program.department_name}",
+             "current": row.program.id == current_id,
+             "url": url_for("student.target_gap", program_id=row.program.id)}
+            for row, rank in target_preferences.display_rows(student)]
 
 
 def stages(student, program):

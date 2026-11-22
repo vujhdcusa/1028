@@ -56,6 +56,7 @@ from app.services.file_preview import inline_file
 from app.services.record_status import learning_profile_state, portfolio_state
 from app.services import autobiography_comment_service
 from app.services import autobiography_batch as autobiography_batch_service
+from app.services import target_preferences
 from app.services import ai_quota_service, audit_service, autobiography_backup, autobiography_review, autobiography_service, ocr_queue, package_exclusion, review_snapshot_service, storage_service, student_rules
 from app.services.gemini_client import AIUnavailable, ai_ready
 from app.services.course_review_presentation import (
@@ -1416,12 +1417,24 @@ def target_list():
         reason = student_rules.grade_block_reason(user)
         if reason:
             return _blocked(user, reason)
-        if not StudentTarget.query.filter_by(student_id=user.id, rule_version_id=program.id).first():
-            db.session.add(StudentTarget(student_id=user.id, rule_version_id=program.id))
+        target_preferences.lock(user)
+        targets = target_preferences.rows(user, locked=True)
+        if any(target.rule_version_id == program.id for target in targets):
+            return redirect(url_for("student.target_gap", program_id=program.id))
+        formal = target_preferences.current(user, targets=targets) if not is_transfer(program) else []
+        if not is_transfer(program) and not any(p.id == program.id for p in published_programs()):
+            error = target_preferences.NOT_FORMAL
+        elif len(formal) >= target_preferences.LIMIT:
+            error = target_preferences.RESOLVE if len(formal) > target_preferences.LIMIT else target_preferences.FULL
+        else:
+            target = StudentTarget(student_id=user.id, rule_version_id=program.id)
+            if not is_transfer(program):
+                target_preferences.rank([*formal, target])
+            db.session.add(target)
             audit_service.record(user, "student_target.add", "admission_program", program.id)
             db.session.commit()
-        if not error:
             return redirect(url_for("student.target_gap", program_id=program.id))
+        db.session.rollback()
     journey = build_journey(user)
     evidence = student_evidence(user, journey)
     selected = {t.rule_version_id for t in StudentTarget.query.filter_by(student_id=user.id).all()}
@@ -1454,7 +1467,10 @@ def target_list():
                 -(gaps[program.id]["readiness"] or 0),
                 program.school_name, program.department_name, program.id)
 
-    selected_programs = sorted((p for p in program_options if p.id in selected), key=readiness_order)
+    formal = target_preferences.current(user, targets=track_targets) if track == "twotech" else []
+    needs_preferences = len(formal) > target_preferences.LIMIT
+    selected_programs = ([row.program for row in formal] if track == "twotech" else
+                         sorted((p for p in program_options if p.id in selected), key=readiness_order))
 
     major_filter = request.args.get("major", "all")
     if major_filter not in {"all", "home", "other"} or not major_known:
@@ -1519,9 +1535,15 @@ def target_list():
         program_groups=program_groups,
         selected=selected,
         selected_programs=selected_programs,
+        preference_limit=target_preferences.LIMIT,
+        needs_preferences=needs_preferences,
         slots=student_rules.target_slots(user),
         cancelled_programs=[p for p in _cancelled_autobiography_programs(user)
                             if is_transfer(p) == (track == "transfer")],
+        cancelled_reviews=[review for review in PackageReview.query.filter_by(student_id=user.id)
+                           .order_by(PackageReview.requested_at.desc(), PackageReview.id.desc())
+                           if review.rule_version_id not in selected
+                           and is_transfer(review.program) == (track == "transfer")],
         gaps=gaps,
         links={p.id: admission_links(p, school_links) for p in program_options},
         school_links={p.id: school_directory.school_links(p, schools) for p in program_options},
@@ -1551,7 +1573,7 @@ def target_list():
         if region_filter else 1,
         focus=focus_view(user, journey, targets=track_targets),
         error=error,
-    ), (400 if error else 200)
+    ), (409 if error else 200)
 
 
 @student_bp.get("/student/pathways")
@@ -1711,6 +1733,7 @@ def matching():
     return render_template(
         "student_matching.html",
         user=user,
+        preference_full=track == "twotech" and len(target_preferences.current(user)) >= target_preferences.LIMIT,
         rows=rows[:show],
         matched=len(rows),
         more=len(rows) > show,
@@ -1741,6 +1764,7 @@ def matching_detail(program_id):
     return render_template(
         "student_matching_detail.html",
         user=user,
+        preference_full=not is_transfer(program) and len(target_preferences.current(user)) >= target_preferences.LIMIT,
         row=row,
         selected=selected,
         days_left=days_left,
@@ -1828,14 +1852,61 @@ def agent_run_progress(task_id):
     return jsonify(progress(_own_agent_task(task_id)))
 
 
+@student_bp.post("/student/targets/preferences")
+@role_required("student")
+def target_preferences_save():
+    user = get_current_user()
+    target_preferences.lock(user)
+    formal = target_preferences.current(user, locked=True)
+    by_id = {row.rule_version_id: row for row in formal}
+    try:
+        ordered = [int(value) for value in request.form.getlist("program_id")]
+    except ValueError:
+        abort(400)
+    if request.form.get("move"):
+        direction = request.form.get("move")
+        try:
+            index = list(by_id).index(int(request.form.get("move_id", "")))
+        except ValueError:
+            abort(400)
+        if direction not in {"up", "down"} or len(formal) > target_preferences.LIMIT:
+            abort(400)
+        ordered = list(by_id)
+        destination = index - 1 if direction == "up" else index + 1
+        if not 0 <= destination < len(ordered):
+            abort(400)
+        ordered[index], ordered[destination] = ordered[destination], ordered[index]
+    distinct = set(ordered)
+    resolving = len(formal) > target_preferences.LIMIT
+    if (not ordered or len(ordered) > target_preferences.LIMIT or len(ordered) != len(distinct)
+            or not distinct <= by_id.keys() or (not resolving and distinct != by_id.keys())):
+        abort(400)
+    for program_id in by_id.keys() - distinct:
+        db.session.delete(by_id[program_id])
+    target_preferences.rank([by_id[program_id] for program_id in ordered])
+    audit_service.record(user, "student_target.preferences", "user", user.id,
+                         detail={"program_ids": ordered})
+    db.session.commit()
+    return redirect(url_for("student.target_list", _anchor="my-targets"))
+
+
 @student_bp.post("/student/targets/<int:program_id>/remove")
 @role_required("student")
 def target_remove(program_id):
     user = get_current_user()
-    if StudentTarget.query.filter_by(student_id=user.id, rule_version_id=program_id).delete():
+    target_preferences.lock(user)
+    targets = target_preferences.rows(user, locked=True)
+    target = next((row for row in targets if row.rule_version_id == program_id), None)
+    track = "twotech"
+    if target:
+        track = "transfer" if is_transfer(target.program) else "twotech"
+        formal = target_preferences.current(user, targets=targets)
+        db.session.delete(target)
+        if target in formal and len(formal) <= target_preferences.LIMIT:
+            target_preferences.rank([row for row in formal if row is not target])
         audit_service.record(user, "student_target.remove", "admission_program", program_id)
     db.session.commit()
-    return redirect(url_for("student.target_list"))
+    return redirect(url_for("student.target_list", track=track))
 
 
 @student_bp.get("/student/targets/<int:program_id>")
@@ -1854,6 +1925,7 @@ def target_gap(program_id):
         program=program,
         workbench=_workbench(user, program, "gap"),
         target_track="transfer" if is_transfer(program) else "twotech",
+        review_preference_error=target_preferences.formal_error(user, program),
         gap=gap,
         chapters=autobiography_service.custom_contents(user, program),
         targets=[t.program for t in targets],
@@ -1871,8 +1943,12 @@ def target_gap(program_id):
 @role_required("student")
 def target_request_review(program_id):
     user = get_current_user()
+    target_preferences.lock(user)
     program = _selected_target_or_404(user, program_id)
     reason = student_rules.review_block_reason(user)
+    if reason:
+        return _blocked(user, reason)
+    reason = target_preferences.formal_error(user, program, locked=True)
     if reason:
         return _blocked(user, reason)
     review_snapshot_service.request_review(user, program)
@@ -2078,6 +2154,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     return render_template(
         "student_autobiography.html",
         user=user,
+        target_track="transfer" if program and is_transfer(program) else "twotech",
         workbench=_workbench(user, program, "bio") if program else None,
         program=program,
         targets=targets,
@@ -2173,9 +2250,10 @@ def _workbench(user, program, active):
     from app.services import workbench_nav
     schools = workbench_nav.schools(user, program.id if program else None)
     stages = workbench_nav.stages(user, program) if program else []
+    track = "transfer" if program and is_transfer(program) else "twotech"
     return {"schools": schools, "stages": stages, "active": active,
             "next": workbench_nav.next_stage(stages, active) if active else None,
-            "batch_url": url_for("student.autobiography_batch") if len(schools) >= 2 else None}
+            "batch_url": url_for("student.autobiography_batch", track=track) if len(schools) >= 2 else None}
 
 
 @student_bp.get("/student/workbench")
@@ -2244,11 +2322,12 @@ def autobiography_generate():
 @student_bp.get("/student/autobiography/batch")
 @role_required("student")
 def autobiography_batch():
-    """批次產生自傳頁（小助手桌寵動畫）：一次替所有目標校系各產生一份草稿。"""
+    """列出可優先生成草稿的志願，學生勾選後再開始。"""
     user = get_current_user()
-    programs = autobiography_batch_service.target_programs(user)
+    track = "transfer" if request.args.get("track") == "transfer" else "twotech"
+    programs = autobiography_batch_service.target_programs(user, track)
     if not programs:
-        return redirect(url_for("student.target_list"))
+        return redirect(url_for("student.target_list", track=track, _anchor="my-targets"))
     reason = student_rules.autobiography_block_reason(user)
     if reason:
         return _blocked(user, reason)
@@ -2256,7 +2335,8 @@ def autobiography_batch():
         "student_autobiography_batch.html", user=user, workbench=_workbench(user, programs[0], None),
         targets=[{"program_id": p.id, "school_name": p.school_name, "department_name": p.department_name}
                  for p in programs],
-        start_url=url_for("student.autobiography_batch_start"),
+        batch_track=track,
+        start_url=url_for("student.autobiography_batch_start", track=track),
         status_url=url_for("student.autobiography_batch_status", job_id="__JOB__"),
         retry_url=url_for("student.autobiography_batch_retry"),
         done_url=url_for("student.autobiography", program_id=programs[0].id),
@@ -2267,9 +2347,20 @@ def autobiography_batch():
 @role_required("student")
 def autobiography_batch_start():
     user = get_current_user()
-    programs = autobiography_batch_service.target_programs(user)
+    target_preferences.lock(user)
+    track = "transfer" if request.args.get("track") == "transfer" else "twotech"
+    programs = autobiography_batch_service.target_programs(user, track, locked=True)
     if not programs:
-        return jsonify(error="還沒有目標校系。"), 400
+        return jsonify(error="沒有可生成草稿的校系。請先整理正式志願。"), 400
+    if track == "twotech":
+        try:
+            requested = [int(value) for value in request.form.getlist("program_id")]
+        except ValueError:
+            return jsonify(error="校系選擇無效。"), 400
+        ids = set(requested)
+        if not ids or len(ids) != len(requested) or not ids <= {program.id for program in programs}:
+            return jsonify(error="請勾選目前的正式志願。"), 400
+        programs = [program for program in programs if program.id in ids]
     reason = student_rules.autobiography_block_reason(user)
     if reason:
         return jsonify(error=reason), 403
@@ -2293,9 +2384,17 @@ def autobiography_batch_status(job_id):
 @role_required("student")
 def autobiography_batch_retry():
     user = get_current_user()
+    program_id = request.form.get("program_id", type=int)
+    program = db.session.get(AdmissionProgram, program_id) if program_id else None
+    if not program:
+        return jsonify(error="這個工作不能重試。"), 400
+    target_preferences.lock(user)
+    reason = target_preferences.formal_error(user, program, locked=True)
+    if reason:
+        return jsonify(error=reason), 400
     ok = autobiography_batch_service.retry(
         current_app._get_current_object(), request.form.get("job_id", ""), user,
-        request.form.get("program_id", type=int) or 0, inline=bool(current_app.config.get("TESTING")))
+        program_id, inline=bool(current_app.config.get("TESTING")))
     if not ok:
         return jsonify(error="這個工作不能重試。"), 400
     return jsonify(ok=True)
