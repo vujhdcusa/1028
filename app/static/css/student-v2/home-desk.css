@@ -151,12 +151,12 @@ html[data-theme="dark"] .journey-home .route-list__dot {
   pointer-events: none;
   color: var(--soft, var(--muted));
   font-weight: 700;
-  font-size: .9375rem;
+  font-size: var(--fs-base);
   white-space: nowrap;
 }
 
 .desk__center b {
-  font-size: 1.6rem;
+  font-size: var(--fs-xl);
   color: var(--accent);
   margin-right: .15em;
 }
@@ -222,7 +222,7 @@ html[data-theme="dark"] .dsheet--thick {
   background: var(--desk-paper);
   color: var(--paper-ink);
   border: 1px solid var(--paper-line);
-  font-size: .875rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   white-space: nowrap;
   opacity: 0;
@@ -301,7 +301,7 @@ html[data-theme="dark"] .dsheet--thick {
   background: var(--card, #f8f4ee);
   color: var(--ink);
   font: inherit;
-  font-size: .8125rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -367,7 +367,7 @@ html[data-theme="dark"] .dsheet--thick {
   border-radius: .55rem;
   background: var(--ink);
   color: var(--card);
-  font-size: .8125rem;
+  font-size: var(--fs-xs);
   line-height: 1.35;
   visibility: hidden;
   pointer-events: none;
@@ -408,7 +408,7 @@ html[data-theme="dark"] .dsheet--thick {
 .today .guide-card:first-child .guide-card__text,
 .today .guide-card .guide-card__text {
   flex: 1 1 14rem;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 .today .guide-card:not(:first-child) {
@@ -450,20 +450,20 @@ html[data-theme="dark"] .dsheet--thick {
   border: 0;
   background: none;
   color: inherit;
-  font-size: 1.4rem;
+  font-size: var(--fs-lg);
   cursor: pointer;
 }
 
 .sheet-doc__meta {
   margin: 0 0 .3rem;
-  font-size: .875rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: #574e45;
 }
 
 .sheet-doc h3 {
   margin: 0 0 .6rem;
-  font-size: 1.3rem;
+  font-size: var(--fs-lg);
   line-height: 1.4;
   overflow-wrap: anywhere;
   color: var(--paper-ink);
@@ -536,7 +536,7 @@ html[data-theme="dark"] .dsheet--thick {
   display: block;
   margin-top: .3rem;
   font-family: var(--font-sans);
-  font-size: .9375rem;
+  font-size: var(--fs-base);
   font-weight: 700;
   color: var(--soft, var(--muted));
 }
@@ -559,7 +559,7 @@ html[data-theme="dark"] .dsheet--thick {
   padding: 0;
   margin: .85rem 0 0;
   color: var(--muted);
-  font-size: .8125rem;
+  font-size: var(--fs-xs);
 }
 
 .route-legend li {
@@ -644,7 +644,7 @@ html[data-theme="dark"] .dsheet--thick {
   box-shadow: var(--shadow, 0 12px 28px -20px rgb(70 50 30 / .4));
   text-align: left;
   text-decoration: none;
-  font-size: .8125rem;
+  font-size: var(--fs-xs);
   line-height: 1.45;
   transition: transform .2s;
   animation: note-in .5s ease-out both;
@@ -673,7 +673,7 @@ html[data-theme="dark"] .dsheet--thick {
 
 .route-note b {
   display: block;
-  font-size: .875rem;
+  font-size: var(--fs-sm);
   color: var(--accent);
 }
 
@@ -701,7 +701,7 @@ html[data-theme="dark"] .dsheet--thick {
 .route-list__plan {
   grid-column: 2 / -1;
   margin-top: -.35rem;
-  font-size: .875rem;
+  font-size: var(--fs-sm);
   color: var(--soft, var(--muted));
 }
 
@@ -732,7 +732,7 @@ html[data-theme="dark"] .dsheet--thick {
 
 .resume-lead h2 {
   margin: 0 0 .4rem;
-  font-size: 1.4rem;
+  font-size: var(--fs-lg);
   line-height: 1.4;
 }
 
@@ -773,7 +773,7 @@ html[data-theme="dark"] .dsheet--thick {
 }
 
 .resume-basic dt {
-  font-size: .8125rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--soft, var(--muted));
 }
@@ -831,7 +831,7 @@ html[data-theme="dark"] .dsheet--thick {
 .resume-pick__main small {
   display: block;
   font-weight: 400;
-  font-size: .8125rem;
+  font-size: var(--fs-xs);
   color: var(--soft, var(--muted));
 }
 
@@ -874,7 +874,7 @@ html[data-theme="dark"] .dsheet--thick {
 
 .resume-section__preview {
   margin-top: .4rem;
-  font-size: .875rem;
+  font-size: var(--fs-sm);
   color: var(--soft, var(--muted));
   white-space: pre-line;
 }
@@ -920,7 +920,7 @@ html[data-theme="dark"] .dsheet--thick {
   }
 
   .desk__center {
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     white-space: normal;
     width: 90%;
   }
@@ -978,7 +978,7 @@ html[data-theme="dark"] .dsheet--thick {
 /* 實習履歷頁：核心科目依成績分三組 */
 .resume-sub {
   margin: 1rem 0 .3rem;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 .resume-courses {
@@ -998,12 +998,12 @@ html[data-theme="dark"] .dsheet--thick {
 
 .resume-courses b {
   display: block;
-  font-size: .9375rem;
+  font-size: var(--fs-base);
 }
 
 .resume-courses span {
   display: block;
-  font-size: .875rem;
+  font-size: var(--fs-sm);
   color: var(--soft, var(--muted));
   overflow-wrap: anywhere;
 }
@@ -1037,7 +1037,7 @@ html[data-theme="dark"] .dsheet--thick {
 }
 
 .year-guide__card h3 {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   margin: 0 0 .4rem;
 }
 
@@ -1693,12 +1693,12 @@ html .rz-page .rz-actions__hint {
 
 .rz-side__title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
 }
 
 .rz-side__block h3 {
   margin: 0 0 .35rem;
-  font-size: .98rem;
+  font-size: var(--fs-base);
 }
 
 .rz-side .resume-pick {
@@ -1913,7 +1913,7 @@ html .rz-page input[type="radio"]:focus-visible {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--card);
-  font-size: .9rem;
+  font-size: var(--fs-sm);
 }
 
 .rz-pagewrap.is-excluded .rz-page {
@@ -1953,7 +1953,7 @@ html .rz-page input.rz-cellinput {
   border-radius: 50%;
   background: #ffffff;
   color: #000000 !important;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   cursor: pointer;
   opacity: 0;
   transition: opacity .15s;
@@ -2036,7 +2036,7 @@ html .rz-page input.rz-cellinput {
   padding: .65rem 1rem;
   background: var(--accent);
   color: #ffffff;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 800;
   cursor: pointer;
 }
@@ -2070,7 +2070,7 @@ html .rz-page input.rz-cellinput {
   margin: .15rem 0 .35rem;
   color: var(--muted);
   font-family: var(--font-base, system-ui, sans-serif) !important;
-  font-size: .88rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -2078,7 +2078,7 @@ html .rz-page input.rz-cellinput {
   margin: .25rem 0;
   color: var(--muted);
   font-family: var(--font-base, system-ui, sans-serif) !important;
-  font-size: .88rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -2809,7 +2809,7 @@ html[data-theme="dark"] .rz-absence__button {
   border-radius: 6px;
   background: var(--card);
   color: var(--ink);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 400;
   line-height: 1.4;
   box-shadow: 0 6px 18px -10px var(--ink);
