@@ -7,19 +7,27 @@
     </div>
     <a class="button button--small button--quiet" href="{{ url_for('student.matching', track=track) }}">查看推薦依據 →</a>
   </div>
-  {% include "partials/school_map.html" %}
   {# B22 篩選選單（2026-11-16 使用者要求）：地區、學校和地圖同步；招生管道等選項來自這個分頁的校系資料。
      沒有 JavaScript 時按「套用」照網址參數由伺服器篩；有 JavaScript 時選了就即時篩、更新網址（可分享、上一頁回得去）。 #}
   {% set shown_total = programs|rejectattr("id", "in", hidden_program_ids)|list|length %}
   {% set has_filter = filter_values or region_filter or school_filter or search_query or program_filter or major_filter != 'all' %}
   <form data-feature-id="student-targets-filter" class="target-filter" method="get" action="{{ url_for('student.target_list') }}#target-explorer-title" aria-label="校系篩選" data-target-filter>
     <input type="hidden" name="track" value="{{ track }}">
+    <p class="small muted target-filter__hint">篩選會同時套用到下方的清單和地圖。例如，選「中部」就能查看中部有哪些校系。</p>
     <div class="target-filter__result">
       <p aria-live="polite">符合 <strong data-filter-shown>{{ shown_total }}</strong>／<span data-filter-total>{{ programs|length }}</span> 個校系</p>
       <span class="target-filter__meter" aria-hidden="true"><span data-filter-meter style="width: {{ (shown_total * 100 / programs|length)|round|int if programs else 0 }}%"></span></span>
       <a class="small" href="{{ url_for('student.target_list', track=track) }}#target-explorer-title" data-filter-clear{% if not has_filter %} hidden{% endif %}>清除篩選</a>
     </div>
-    <div class="target-filter__menus">
+    <div class="target-filter__search">
+      <label>學校或科系關鍵字
+        <input type="search" name="q" value="{{ search_query }}" maxlength="60" placeholder="例如：資訊管理、臺中、護理" data-target-search>
+      </label>
+      <button class="button button--small" type="submit" name="major" value="{{ major_filter }}">搜尋</button>
+    </div>
+    <details class="target-filter__advanced"{% if has_filter and not search_query %} open{% endif %}>
+      <summary>進階篩選</summary>
+      <div class="target-filter__menus">
       {% if regions %}
       <label>地區
         <select name="region" data-filter-key="region" data-filter-region>
@@ -42,9 +50,6 @@
         </select>
       </label>
       {% endfor %}
-      <label class="target-filter__wide">學校或科系關鍵字
-        <input type="search" name="q" value="{{ search_query }}" maxlength="60" placeholder="例如：資訊管理、臺中、護理" data-target-search>
-      </label>
       <label class="target-filter__wide">直接找一個校系
         <select name="program_id" id="target-program-filter">
           <option value="">全部校系</option>
@@ -60,7 +65,15 @@
         {% endfor %}
       </div>
     </div>
+    </details>
   </form>
+  {% if map_points %}
+  <div class="record-card__actions target-view-switch mb-1" role="group" aria-label="校系檢視" data-target-view-switch hidden>
+    <button class="button button--small button--line" type="button" data-target-view="list" aria-controls="target-list-panel" aria-pressed="true">清單</button>
+    <button class="button button--small button--line" type="button" data-target-view="map" aria-controls="target-map-panel" aria-pressed="false">地圖</button>
+  </div>
+  <div id="target-map-panel">{% include "partials/school_map.html" %}</div>
+  {% endif %}
   <script>
   /* B22：選單即時篩選。每一列帶 data-f-*（招生管道等）與 data-region、data-school；
      選了就算哪些列符合、重新編號，並更新每個選項旁「還剩幾個」，0 個的選項變灰。 */
@@ -170,6 +183,7 @@
   })();
   </script>
 
+  <div id="target-list-panel">
   {% if programs %}
   <p class="small muted mb-1">全部校系依準備度由高到低排列，標有「本科」的是資訊管理相關科系；可用上方按鈕切換。目前無法計算的校系排在最後。自傳、專題等尚無法自動核對的文件會先視為待準備。補上並確認資料後，重新開啟本頁即可看到更新的順序。</p>
   <section class="target-ranking" id="target-programs" aria-labelledby="target-ranking-title" data-tour="展開校系列查看採計比例，再決定是否加入目標。" data-tour-order="4">
@@ -238,6 +252,9 @@
   {% else %}
   <div class="paper-empty" id="target-programs"><p>沒有符合目前篩選條件的校系。</p><a class="button button--small" href="{{ url_for('student.target_list', track=track) }}">查看全部校系</a></div>
   {% endif %}
+  <button type="button" class="button button--small button--line mt-1" data-target-more hidden>顯示更多校系</button>
+  </div>
+  <script src="{{ url_for('static', filename='js/target-views.js') }}" defer></script>
 </section>
 {% else %}
 <div class="paper-empty" id="target-programs">

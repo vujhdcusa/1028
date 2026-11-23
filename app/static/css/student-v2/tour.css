@@ -117,13 +117,18 @@ body .tour-invite.tour-invite--assistant {
   width: fit-content;
   max-width: calc(100vw - 24px);
   margin: 0;
-  padding: 4px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 12px 4px;
   border-radius: 14px;
   background: var(--sheet, #f8f4ee);
   transform: none;
   animation: none;
   white-space: normal;
 }
+.tour-invite__question { min-width: 0; overflow-wrap: anywhere; text-align: center; }
+.tour-invite__actions { display: flex; }
 .tour-invite--assistant::after {
   content: "";
   position: absolute;

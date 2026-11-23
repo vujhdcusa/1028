@@ -8,19 +8,21 @@
 {% block navigation %}{{ masthead(user, "目標校系") }}{% endblock %}
 
 {% block content %}
-{{ page_band("推薦排序") }}
+{% call page_band("推薦排序", [("目標校系", url_for('student.target_list', track=track))]) %}
+  <details class="target-heading-help" data-info-tip>
+    <summary class="info-tip__btn" aria-label="推薦排序說明" title="推薦排序說明"><span aria-hidden="true">?</span></summary>
+    <div class="info-tip__body"><p>系統把全部校系依「能不能報」和「準備度」排好，每一間都寫了理由，不能報的也會告訴你為什麼。這只是幫你找方向，目標校系由你自己決定。</p></div>
+  </details>
+{% endcall %}
 <div class="page page--banded">
-  <p class="muted mb-1">系統把全部校系依「能不能報」和「準備度」排好，每一間都寫了理由，不能報的也會告訴你為什麼。這只是幫你找方向，目標校系由你自己決定。</p>
-  <div class="record-card__actions mb-1">
-    <a class="button button--small button--quiet" href="{{ url_for('student.target_list') }}">← 回目標校系</a>
-    <form method="post" action="{{ url_for('student.agent_advise') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit" data-busy-text="小助手正在規劃…（約 30 秒～1 分鐘）">請小助手幫我規劃升學</button></form>
-  </div>
-
   {% set keep = dict(active_filters, track=track, chart=chart, major=major_filter) %}
-  <nav class="match-tabs mb-1" aria-label="招生管道" data-tour="選二技或插大，切換招生管道。" data-tour-order="1">
+  <div class="target-page-tools mb-1">
+  <nav class="match-tabs" aria-label="招生管道" data-tour="選二技或插大，切換招生管道。" data-tour-order="1">
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.matching', track='twotech', chart=chart) }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
     <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.matching', track='transfer', chart=chart) }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
   </nav>
+    <form method="post" action="{{ url_for('student.agent_advise') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" data-busy-text="小助手正在規劃…（約 30 秒～1 分鐘）">請小助手幫我規劃升學</button></form>
+  </div>
   <form class="match-filter mb-1" method="get" action="{{ url_for('student.matching') }}" role="search" data-tour="輸入學校或科系，篩選推薦清單。" data-tour-order="2">
     <label class="match-filter__field">搜尋學校或科系
       <input type="search" name="q" value="{{ active_filters.get('q', '') }}" placeholder="例如：北商 資管">

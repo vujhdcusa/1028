@@ -508,6 +508,69 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .target-filter__menus { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem 1rem; }
 .target-filter__menus label { min-width: 0; }
 .target-filter__wide { grid-column: 1 / -1; }
+.target-filter__search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: end; }
+.target-filter__search .button { min-height: 44px; }
+.target-filter__hint { margin: 0; }
+.target-filter__advanced > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 44px;
+  padding: .45rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+.target-filter__advanced > summary::-webkit-details-marker { display: none; }
+.target-filter__advanced > summary::after {
+  content: "";
+  flex: 0 0 .55rem;
+  height: .55rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.target-filter__advanced[open] > summary { margin-bottom: .75rem; }
+.target-filter__advanced[open] > summary::after { transform: rotate(225deg); }
+.bio-quick-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.bio-quick-links a { display: inline-flex; min-height: 44px; align-items: center; }
+:is(#bio-editor, #bio-tools, #pv-toc-title, #my-school-schedules) { scroll-margin-top: max(5rem, 80px); }
+.target-filter__advanced[open] > .target-filter__actions { margin-top: .75rem; }
+.target-view-switch button { min-height: 44px; }
+.target-view-switch button[aria-pressed="true"] {
+  border-color: currentColor;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.target-view-switch[hidden],
+.target-row-overflow { display: none !important; }
+.band__title--with-help { gap: .45rem; }
+.band__title--with-help h1 { margin: 0; color: inherit; font: inherit; }
+.target-heading-help { font: 600 var(--fs-sm)/1.4 var(--font-sans); letter-spacing: normal; }
+.target-heading-help summary { list-style: none; }
+.target-heading-help summary::-webkit-details-marker { display: none; }
+.target-heading-help .info-tip__body {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  margin: .4rem 1rem;
+  padding: .75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+}
+.target-page-tools, .target-page-tools__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem .85rem;
+}
+.target-page-tools__links a { display: inline-flex; align-items: center; min-height: 44px; }
 .target-filter input[type="search"] { width: 100%; min-width: 0; }
 .target-filter__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .target-filter__result { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
@@ -673,6 +736,24 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .next-card__progress b { color: var(--accent); }
 .next-card__text { display: flex; flex-direction: column; font-size: var(--fs-md); font-weight: 700; color: var(--accent); }
 .next-card__text .muted { font-size: var(--fs-xs); font-weight: 400; }
+.today .guide-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .25rem 1rem;
+  padding: .5rem 1.25rem;
+  background: var(--accent-soft);
+  border-left: 4px solid var(--accent);
+}
+.today .guide-next .next-card { margin: 0; padding: .5rem 0; background: none; border: 0; }
+.today .guide-next .next-card:hover { box-shadow: none; }
+.today .guide-next .next-card:hover .next-card__text { text-decoration: underline; }
+.today .guide-next .guide-card__later { min-height: 44px; }
+@media (max-width: 560px) {
+  .today .guide-next { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: 1rem; }
+  .today .guide-next form { justify-self: end; }
+  .today .next-card { gap: .4rem 1rem; padding: .75rem 1rem; }
+}
 
 /* 引導卡片：一兩句話一張，像翻故事書；一次最多 3 張，由左到右依序出現 */
 .guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
@@ -2591,9 +2672,8 @@ li.is-folded { display: none !important; }
 }
 
 
-/* 2026-11-20 Claude：老師與科辦要專心看資料，畫面上下不放浮動的東西——導覽邀請改成頁面最下方的一般區塊，
-   小助手按鈕縮小並靠邊，內容底部多留空白，不會蓋住表格最後幾列。（教職員頁面：data-theme="campus" 且不是學生頁） */
-body[data-theme="campus"]:not([data-page^="student"]) .tour-invite {
+/* 教職員頁的舊版獨立邀請放在頁尾。小助手按鈕縮小並靠邊，內容底部留空間以免擋住表格。 */
+body[data-theme="campus"]:not([data-page^="student"]) .tour-invite:not(.tour-invite--assistant) {
   position: static !important; transform: none !important; margin: 1rem auto 4rem; width: fit-content; max-width: calc(100% - 2rem);
 }
 body[data-theme="campus"]:not([data-page^="student"]) .assistant__toggle { width: 40px; height: 40px; opacity: .85; }
@@ -3166,8 +3246,8 @@ body[data-theme="campus"]:not([data-page^="student"]) main { padding-bottom: 4re
     padding-bottom: max(180px, calc(180px + env(safe-area-inset-bottom))) !important;
   }
 
-  /* 在本頁的手機版將 .tour-invite 改為 static（不浮動） */
-  [data-page="student-autobiography"] .tour-invite {
+  /* 舊版獨立邀請維持頁內排版，小助手旁的邀請由圖示定位。 */
+  [data-page="student-autobiography"] .tour-invite:not(.tour-invite--assistant) {
     position: static !important;
     transform: none !important;
     margin: 1.5rem auto !important;

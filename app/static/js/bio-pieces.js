@@ -7,7 +7,7 @@
   var box = document.querySelector("[data-bio-pieces]");
   if (!box) { return; }
   var status = box.querySelector("[data-bio-status]");
-  var areas = Array.prototype.slice.call(document.querySelectorAll("form textarea"));
+  var areas = Array.prototype.slice.call(document.querySelectorAll("[data-steps] textarea, #bio-draft-form textarea"));
   if (!areas.length) { return; }
   var last = null;
   areas.forEach(function (area) {
@@ -35,7 +35,10 @@
   box.addEventListener("click", function (event) {
     var button = event.target.closest("[data-bio-put]");
     if (!button) { return; }
-    insert(last || areas[0], button.closest("[data-bio-piece]").getAttribute("data-bio-piece"));
+    var area = last && last.getClientRects().length ? last : areas.find(function (candidate) {
+      return candidate.getClientRects().length > 0;
+    });
+    if (area) insert(area, button.closest("[data-bio-piece]").getAttribute("data-bio-piece"));
   });
 
   box.addEventListener("dragstart", function (event) {

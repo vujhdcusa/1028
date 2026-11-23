@@ -134,5 +134,7 @@ def test_student_review_timeline_uses_taipei_date():
 
 def test_assistant_launcher_is_placed_again_after_mobile_tab_bar_exists():
     script = (ROOT / "app/static/js/assistant-window.js").read_text(encoding="utf-8")
-    assert "document.addEventListener('DOMContentLoaded', viewport)" in script
+    ready = script.split("document.addEventListener('DOMContentLoaded',", 1)[1].split("addEventListener('load'", 1)[0]
+    assert "document.querySelector('.sv2-tabbar')" in ready
+    assert "viewport();" in ready
     assert "addEventListener('load', viewport)" in script

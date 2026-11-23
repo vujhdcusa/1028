@@ -413,24 +413,50 @@
   }
 
 
-  // ---------- 手機：「我的資料」收成底部抽屜，捲到哪一頁就顯示那一頁用得到的卡片 ----------
+  // ---------- 手機與平板：「我的資料」收成右側抽屜，捲到哪一頁就顯示那一頁用得到的卡片 ----------
   var side = form.querySelector("[data-side]");
   var sideToggle = side && side.querySelector("[data-side-toggle]");
   if (side && sideToggle) {
     var PAGE_NAMES = { basic: "履歷表", bio: "自傳", transcript: "成績單", cert: "證照", contest: "競賽", absence: "缺曠記錄" };
     var hint = side.querySelector("[data-side-hint]");
+    var allToggle = side.querySelector("[data-side-all]");
+    var blocks = side.querySelectorAll("[data-for]");
+    var currentPage = "basic";
+    var showAll = false;
     var setFocus = function (key) {
+      currentPage = key;
+      if (showAll) return;
       side.setAttribute("data-focus", key);
+      blocks.forEach(function (block) {
+        block.toggleAttribute("data-other-page", !block.getAttribute("data-for").split(/\s+/).includes(key));
+      });
       if (hint) hint.textContent = PAGE_NAMES[key] ? "・" + PAGE_NAMES[key] : "";
     };
+    function setShowAll(value) {
+      showAll = value;
+      if (allToggle) {
+        allToggle.setAttribute("aria-pressed", String(value));
+        allToggle.textContent = value ? "只看本頁" : "看全部";
+      }
+      if (value) {
+        side.removeAttribute("data-focus");
+        if (hint) hint.textContent = "・全部";
+      } else {
+        setFocus(currentPage);
+      }
+    }
+    if (allToggle) allToggle.addEventListener("click", function () { setShowAll(!showAll); });
+
     sideToggle.addEventListener("click", function () {
       var open = !side.classList.contains("is-open");
       side.classList.toggle("is-open", open);
       sideToggle.setAttribute("aria-expanded", String(open));
+      if (!open) setShowAll(false);
     });
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && side.classList.contains("is-open") && window.matchMedia("(max-width: 1100px)").matches) {
         side.classList.remove("is-open"); sideToggle.setAttribute("aria-expanded", "false");
+        setShowAll(false); sideToggle.focus();
       }
     });
     // 捲到哪一頁：看每一頁在畫面中露出多少（以畫面高度計），露最多的就是目前這一頁；用捲動事件算，比觀察器穩定

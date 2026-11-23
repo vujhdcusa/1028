@@ -7,6 +7,8 @@
 {% block navigation %}{{ masthead(user, "我的五年") }}{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-writing-layout.css') }}">
+<script src="{{ url_for('static', filename='js/student-writing-layout.js') }}" defer></script>
 {{ page_band("實習履歷", [("我的五年", url_for('main.student_dashboard'))]) }}
 <div class="page page--banded resume-page resume-page--editor" data-resume-page>
   {% if locked %}
@@ -103,7 +105,8 @@
       <p class="small muted">核心科目依<a href="{{ fill_source[1] }}" target="_blank" rel="noopener">資管科實習申請表填寫說明</a>；格式出處：<a href="{{ form_source[1] }}" target="_blank" rel="noopener">{{ form_source[0] }}</a>。</p>
     </details>
 
-    <div class="rz-layout">
+    <label class="writing-jump rz-editonly" data-writing-jump hidden>前往履歷頁 <select aria-label="前往履歷頁"><option value="">選擇頁面</option></select></label>
+<div class="rz-layout">
       <div class="rz-paper" data-paper data-tour="這是學校格式的履歷，空格直接填。" data-tour-order="1">
         {# 版面照資管科「02_學生實習履歷」：封面、履歷表、自傳、成績單、證照、（競賽）、缺曠記錄，A4 直式、白底黑字、標楷體 #}
         {% set ns = namespace(m={}) %}
@@ -282,8 +285,12 @@
       </div>
 
       <aside class="rz-side" data-side data-tour="右邊是你的資料，拖進左邊的格子就好。" data-tour-order="2" aria-label="我的資料">
-        <button type="button" class="rz-side__handle" data-side-toggle aria-expanded="false" aria-controls="rz-side-body">我的資料<span class="rz-side__handle-hint" data-side-hint></span><span aria-hidden="true" class="rz-side__chev">▲</span></button>
-        <h2 class="rz-side__title">我的資料</h2>
+        <button type="button" class="rz-side__handle" data-side-toggle aria-expanded="false" aria-controls="rz-side-body">我的資料<span class="rz-side__handle-hint" data-side-hint></span><span aria-hidden="true" class="rz-side__chev">‹</span></button>
+        <div id="rz-side-body" class="rz-side__body">
+  <div class="rz-side__heading">
+    <h2 class="rz-side__title">我的資料</h2>
+    <button type="button" class="button button--small button--line rz-side__all" data-side-all aria-pressed="false">看全部</button>
+  </div>
         <p class="small muted">拖到左邊的格子，或用卡片上的選單與按鈕；<b>不想放的就取消勾選</b>。</p>
 
         <section data-for="bio" class="rz-side__block rz-assist" data-tour="不知道家庭生活怎麼寫？說給小助手聽，它幫你整理。" data-tour-order="3">
@@ -376,6 +383,7 @@
           <label class="button button--small button--line">選檔案<input type="file" accept="image/png,image/jpeg,image/webp" hidden multiple data-tray-file></label>
           <p class="small" role="status" data-tray-status></p>
         </section>
+      </div>
       </aside>
     </div>
   </form>

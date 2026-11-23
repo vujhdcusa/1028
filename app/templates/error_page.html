@@ -2,6 +2,11 @@
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer with context %}
 {% set page_name = "error-page" %}
+{% set logout_error = code == 400 and request.endpoint == "main.logout" %}
+{% if logout_error %}
+  {% set title = "登出未完成" if user else "目前沒有登入" %}
+  {% set message = "這次登出請求未通過驗證，請按「重新登出」。" if user else "目前沒有登入的帳號，可以直接回首頁。" %}
+{% endif %}
 
 {% block title %}{{ title }}｜資管科智慧學習歷程系統{% endblock %}
 
@@ -17,6 +22,12 @@
       {% set login_endpoint = 'main.admin_login' if admin_logged_out else 'main.login' %}
       {% if admin_logged_out %}<p class="small">管理員閒置 15 分鐘或不在允許的網路，已自動登出。</p>{% endif %}
       <a class="button" href="{{ url_for(login_endpoint, next=next_path) if next_path else url_for(login_endpoint) }}">去登入</a>
+      {% endif %}
+      {% if logout_error and user %}
+      <form method="post" action="{{ url_for('main.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button" type="submit">重新登出</button>
+      </form>
       {% endif %}
       {% if back %}<a class="button" href="{{ back }}">回上一頁</a>{% endif %}
       <a class="button button--line" href="{{ url_for('main.index') }}">回首頁</a>

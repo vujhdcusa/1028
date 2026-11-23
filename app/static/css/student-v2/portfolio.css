@@ -143,6 +143,17 @@
 }
 [data-ui="student-v2"] .pf-form :is(input, textarea, select):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--card); }
 [data-ui="student-v2"] .pf-form textarea { min-height: 6.5rem; line-height: 1.7; }
+[data-ui="student-v2"] .pf-form--project textarea {
+  min-height: 9rem;
+  width: 100%;
+  resize: vertical;
+}
+@supports (field-sizing: content) {
+  [data-ui="student-v2"] .pf-form--project textarea {
+    field-sizing: content;
+    resize: none;
+  }
+}
 [data-ui="student-v2"] .pf-form fieldset.field { border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px 16px; }
 [data-ui="student-v2"] .pf-form legend { padding: 0 6px; font-weight: 900; }
 [data-ui="student-v2"] .pf-form .choice-group { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }

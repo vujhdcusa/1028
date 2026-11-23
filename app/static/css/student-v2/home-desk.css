@@ -2721,10 +2721,16 @@ html .rz-page input.rz-caption {
   text-align: center;
 }
 
-html[data-theme="dark"] .rz-absence__button {
-  color: var(--ink);
-  background: var(--card);
-  border-color: var(--line);
+html[data-theme="dark"] body[data-page="student-internship-resume"] .rz-page .rz-absence__button {
+  color: #fff3e4 !important;
+  background: #342720;
+  border-color: #b9977c;
+}
+
+html[data-theme="dark"] body[data-page="student-internship-resume"] .rz-page .rz-absence__button:is(:hover, :focus-visible) {
+  background: #523b2e;
+  outline: 2px solid #e9c49f;
+  outline-offset: 2px;
 }
 
 .rz-absence__status,
@@ -2964,9 +2970,17 @@ html[data-theme="dark"] .journey-home .route-list__stop:nth-child(4) .route-list
 
   body[data-page="student-internship-resume"] .rz-pagebar input[type="checkbox"],
   body[data-page="student-internship-resume"] .rz-side input[type="checkbox"] {
-    width: 44px;
-    height: 44px;
-    flex: 0 0 44px;
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    min-height: 20px;
+    flex: 0 0 20px;
+  }
+
+  body[data-page="student-internship-resume"] .rz-side label:has(input[type="checkbox"]) {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
   }
 
   body[data-page="student-internship-resume"] .rz-page .button,

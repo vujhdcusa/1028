@@ -44,8 +44,13 @@
     </div>
   </header>
 
-  <section aria-labelledby="board-title">
-    <h2 id="board-title" class="visually-hidden">各評分項目準備情形</h2>
+  <nav class="gap-section-tools" aria-label="備審資料快速操作">
+    <button type="button" class="button button--small button--line" data-gap-fold hidden>全部收合</button>
+    <a class="button button--small button--line" href="#package-title">跳到下載區 ↓</a>
+    <a class="button button--small button--line" href="#gap-end">到頁尾 ↓</a>
+  </nav>
+  <details class="gap-section" data-gap-section open>
+    <summary><h2 id="board-title">各評分項目準備情形</h2></summary>
     <div class="gap-board" data-gap-board>
       {% for item in gap["items"] %}
       <button data-feature-id="student-gap-detail" type="button" class="vessel vessel--{{ item.status }}" aria-controls="detail-{{ loop.index }}" aria-expanded="false"
@@ -73,39 +78,47 @@
       <ul class="piece-list">
         {% for key in item.have %}<li class="piece piece--have"><b>{{ labels[key] }}</b><small>已有 {{ item.counts[key] }} 筆</small></li>{% endfor %}
         {% for key in item.missing %}<li class="piece piece--missing"><b>{{ labels[key] }}</b><a class="small" href="{{ add_links.get(key, url_for('student.portfolio_new', category=key, next=request.path)) }}">去新增 →</a></li>{% endfor %}
-        {% for key in item.documents %}<li class="piece piece--doc"><b>{{ labels[key] }}</b>{% if key == "autobiography" %}<a class="small" href="{{ url_for('student.autobiography', program_id=program.id) }}">{{ "看自傳草稿 →" if autobiography else "用小助手寫自傳寫 →" }}</a>{% else %}<small>寫在備審資料裡，產出的 Word 已留好位置</small>{% endif %}</li>{% endfor %}
+        {% for key in item.documents %}<li class="piece piece--doc"><b>{{ labels[key] }}</b>{% if key == "autobiography" %}<a class="small" href="{{ url_for('student.autobiography', program_id=program.id) }}">{{ "看自傳草稿 →" if autobiography else "用小助手寫自傳寫 →" }}</a>{% elif key == "project" %}<a class="small" href="{{ url_for('student.portfolio_new', category='project') }}">新增專題作品 →</a>{% else %}<small>請依校系規定補附文件</small>{% endif %}</li>{% endfor %}
       </ul>
     </div>
     {% endfor %}
-  </section>
+  </details>
 
-  {% include "partials/portfolio_tips.html" %}
+  {% set school_tips %}{% include "partials/portfolio_tips.html" %}{% endset %}
+  {% if school_tips|trim %}
+  <details class="gap-section mt-1" data-gap-section>
+    <summary><h2>簡章準備建議</h2></summary>
+    {{ school_tips }}
+  </details>
+  {% endif %}
 
   <div class="split mt-1">
-    <section class="sheet" aria-labelledby="toc-title">
-      <div class="sheet__head"><h2 id="toc-title">這個校系的備審目錄</h2></div>
+    <details class="sheet gap-section" data-gap-section>
+      <summary><h2 id="toc-title">這個校系的備審目錄</h2></summary>
       <p class="muted small mb-1">佔分越高的章節排越前面。</p>
       <ol class="toc" data-toc-bars>
         {% for chapter in chapters %}
         <li><span>{{ chapter.title }} <span class="mono">原 {{ chapter.code }}</span></span>{% if chapter.weight %}<span class="toc__bar" style="--w: {{ chapter.weight }};" title="相關加權 {{ chapter.weight }}%"><i></i></span>{% else %}<span class="mono">{{ "固定章節" if chapter.code in ("01", "02") else "此校系未列加權" }}</span>{% endif %}{% if chapter.evidence %}<ul class="toc__evidence">{% for item in chapter.evidence %}<li>{{ item.name }}</li>{% endfor %}</ul>{% endif %}</li>
         {% endfor %}
       </ol>
-    </section>
+    </details>
 
     <aside class="form-stack">
-      <section class="sheet" aria-labelledby="autobio-title">
-        <div class="sheet__head"><h2 id="autobio-title">自傳</h2>
+      <details class="sheet gap-section" data-gap-section>
+        <summary><h2 id="autobio-title">自傳
           {% if autobiography %}<span class="tag {{ 'tag--ok' if autobiography.content_json.edited else 'tag--warn' }}">{{ "已修改儲存" if autobiography.content_json.edited else "草稿未修改" }}</span>{% else %}<span class="tag">還沒寫</span>{% endif %}
-        </div>
-        <p class="small muted mb-1">回答 4 個問題，AI 會依你的資料和這個系的加權寫草稿，你再改成自己的話。</p>
+        </h2></summary>
+        <p class="small muted mb-1">回答引導問題，AI 會依你的資料和這個系的加權寫草稿，你再改成自己的話。</p>
         <a class="button button--line" href="{{ url_for('student.autobiography', program_id=program.id) }}">{{ "繼續修改自傳" if autobiography else "開始寫自傳" }}</a>
-      </section>
-      <section class="sheet review-box" id="review" aria-labelledby="review-title" data-tour="資料齊了，從這裡請導師確認。" data-tour-order="2">
-        <div class="sheet__head"><h2 id="review-title">導師確認</h2>
+      </details>
+      <details class="sheet review-box gap-section" id="review" data-gap-section{% if request.args.get("sent") or request.args.get("no_teacher") %} open{% endif %}>
+        <summary data-tour="資料齊了，從這裡請導師確認。" data-tour-order="2"><h2 id="review-title">導師確認
           {% if review %}{% set label, cls = review_text[review.status] %}<span class="tag {{ cls }}">{{ label }}</span>{% else %}<span class="tag">尚未送出</span>{% endif %}
-        </div>
+        </h2></summary>
         {% if review_timeline %}
-        <ol data-tour="每次送審都留一版，看得到導師的結果。" data-tour-order="2" class="review-timeline" data-review-timeline aria-label="送審版本時間軸">
+        <details class="gap-section gap-section--nested" data-gap-section>
+          <summary data-tour="每次送審都留一版，看得到導師的結果。" data-tour-order="2">送審紀錄（{{ review_timeline|length }} 版）</summary>
+        <ol class="review-timeline" data-review-timeline aria-label="送審版本時間軸">
           {% for item in review_timeline %}
           <li>
             <span>第 {{ item.version }} 版</span>
@@ -115,8 +128,9 @@
           </li>
           {% endfor %}
         </ol>
+        </details>
         {% endif %}
-        {% if review and review.status == "needs_revision" %}<blockquote><b>{{ review.teacher.display_name if review.teacher else "導師" }}：</b>{{ review.comment }}</blockquote>{% endif %}
+        {% if review and review.status == "needs_revision" %}<details class="gap-section gap-section--nested" data-gap-section><summary>查看導師退回留言</summary><blockquote><b>{{ review.teacher.display_name if review.teacher else "導師" }}：</b>{{ review.comment }}</blockquote></details>{% endif %}
         {% if review and review.status == "confirmed" %}<p class="small">{{ review.teacher.display_name if review.teacher else "導師" }} 已確認內容合理，可以產出備審資料。{% if review.autobiography_viewed is not none %}<span data-review-confirmed-label>{{ "導師已確認（已檢視自傳）" if review.autobiography_viewed else "導師已確認（未檢視自傳）" }}</span>{% endif %}</p>{% endif %}
         {% if request.args.get("sent") %}<p class="notice mb-1" role="status">已送出。導師看到的是現在這一份內容，之後再改要重新送出。</p>{% endif %}
         {% if request.args.get("no_teacher") %}<p class="alert mb-1" role="alert">目前沒有找到你班級的導師，尚未送出導師通知。請聯絡系統管理員確認班級與導師設定。</p>{% endif %}
@@ -141,10 +155,11 @@
           <button class="button button--small button--quiet" type="submit">資料有改，更新送出的內容</button>
         </form>
         {% endif %}
-      </section>
+      </details>
 
-      <section class="sheet sheet--ink" aria-labelledby="package-title" data-tour="最後在這裡下載備審資料。" data-tour-order="3">
-        <h2 id="package-title" class="mb-1">產出備審資料</h2>
+      <div class="gap-finish-links"><a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">← 回 A4 預覽</a> <a data-feature-id="student-gap-word" class="button button--accent" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word ↓</a></div>
+      <details class="sheet sheet--ink gap-section" id="package-title" data-gap-section{% if request.args.get("mailed") %} open{% endif %}>
+        <summary data-tour="在這裡查看下載前檢查清單。" data-tour-order="3"><h2>產出備審資料</h2></summary>
         <p class="small mb-1">依上面的目錄順序產出 Word，可以再編輯後列印。{% if not review or review.status != "confirmed" %}還沒經導師確認，文件上會註明。{% endif %}</p>
         <ul data-tour="下載前看一下還有哪幾項沒完成。" data-tour-order="3" class="download-checklist" aria-label="下載前檢查清單">
           {% for item in download_checklist %}
@@ -156,9 +171,9 @@
           {% endfor %}
         </ul>
         <p class="small mb-1">有不想放的成績、證照或經歷？<a href="{{ url_for('student.package_exclusions', program_id=program.id) }}">選擇放進備審的資料 →</a></p>
-        <a data-feature-id="student-gap-word" class="button button--accent" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word ↓</a>
         <a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">預覽備審 A4 頁面</a>
-        <div class="mt-1" data-package-bundle>
+        <details class="gap-section gap-section--nested mt-1" data-gap-section data-package-bundle{% if request.args.get("mailed") %} open{% endif %}>
+          <summary>打包 ZIP 與寄到信箱</summary>
           <p class="small mb-1">要連同自傳、已確認的成績單證照原始檔和佐證一起帶走：</p>
           <a data-feature-id="student-gap-zip" class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">一鍵打包下載（ZIP）↓</a>
           {% set mailed = request.args.get("mailed") %}
@@ -181,10 +196,11 @@
             {% endif %}
           </form>
           <p class="small mt-1">學校信箱不用設定就能收；想寄到自己的信箱，<a href="{{ url_for('account_password.password_page') }}#backup-email">到帳號設定綁定備用信箱 →</a></p>
-        </div>
-      </section>
+        </details>
+      </details>
     </aside>
   </div>
+  <div id="gap-end" tabindex="-1"></div>
 </div>
 <script src="{{ url_for('static', filename='js/student-v2/gap.js') }}" defer></script>
 {% if workbench %}<div class="page wb-next-page">{{ workbench_next(workbench) }}</div>{% endif %}

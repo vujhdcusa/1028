@@ -1,6 +1,6 @@
 /* 備審工作台外框（2026-11-20 動線重設計，設計稿：備審動線設計稿）
    手機 <700：校系清單收在 <details>，四階段是可橫向捲動的標籤，不黏住。
-   平板 700–1099、電腦 ≥1100：備齊資料、預覽 A4、批次頁的外框變成左側欄（內容在右）；寫自傳頁維持頂部橫列（自傳本身已有三欄）。
+   平板 700–1099、電腦 ≥1100：左側欄停在頂端選單下方，右側內容沿用頁面捲動；寫自傳頁維持頂部橫列（自傳本身已有三欄）。
    顏色只用既有變數；字級只用 var(--fs-*)。 */
 
 .wb { display: flex; flex-direction: column; gap: .5rem; margin: 0 0 1rem; }
@@ -29,7 +29,17 @@
 @media (min-width: 700px) {
   main#main-content:has(> .wb-page) { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 1.25rem; align-items: start; }
   main#main-content:has(> .wb-page) > * { grid-column: 1 / -1; }
-  main#main-content:has(> .wb-page) > .wb-page { grid-column: 1; grid-row: span 50; margin: 0; padding-right: 0; }
+  main#main-content:has(> .wb-page) > .wb-page {
+    grid-column: 1;
+    grid-row: span 50;
+    position: sticky;
+    top: max(5rem, 80px);
+    max-height: calc(100dvh - max(5rem, 80px) - 1rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    margin: 0;
+    padding-right: 0;
+  }
   main#main-content:has(> .wb-page) > .page:not(.wb-page),
   main#main-content:has(> .wb-page) > .wb-next-page { grid-column: 2; min-width: 0; }
   main#main-content:has(> .wb-page) > .band { grid-column: 1 / -1; }

@@ -296,7 +296,7 @@ def test_draft_page_shows_review_evidence_and_ai_limits(app):
     assert "競賽：校園黑客松" in html
     assert "三人一組完成報名網站" in html
     assert "這題還沒回答" in html
-    assert "AI 不能做的事" in html
+    assert "AI 與資料使用說明" in html
     assert "給分" in html and "退件" in html and "核定資格" in html and "發布招生規則" in html
     assert "送出前要你自己確認" in html
 
@@ -833,3 +833,24 @@ def test_autobiography_autosave_validation_and_permissions(app):
     other_client = login(app, username="other")
     res_403 = other_client.post(f"/student/autobiography/{out_id}/autosave", json={"paragraph_0": "test"})
     assert res_403.status_code == 403
+
+
+def test_experience_starter_saves_first_paragraph_to_a4(app):
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        target = db.session.get(AdmissionProgram, program_id)
+        fact = next(item for item in build_facts(student, target)["items"] if "校園黑客松" in item["text"])
+        evidence_id = fact["evidence_id"]
+    response = client.post("/student/autobiography/manual", data={
+        "program_id": program_id, "starter_fact": evidence_id,
+        "starter_work": "製作活動報名網站", "starter_role": "設計資料表",
+        "starter_result": "學會檢查重複登記",
+    })
+    assert response.status_code == 302
+    preview = client.get(f"/student/portfolio-view/{program_id}").get_data(as_text=True)
+    assert "製作活動報名網站" in preview
+    assert "設計資料表" in preview
+    assert "學會檢查重複登記" in preview

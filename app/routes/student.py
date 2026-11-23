@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 from uuid import uuid4
 from urllib.parse import urlparse
 
-from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 
 from app.extensions import db
 from app.models import (
@@ -434,14 +434,29 @@ def _resume_to_cloud(user, options, choices, draft):
 @role_required("student")
 def internship_resume_import(document_id):
     """學生自己上傳過的成績單、證照原始檔（圖片或 PDF 第一頁）轉成履歷用的圖片，放進圖片收納匣。"""
+    document = db.session.get(SourceDocument, document_id)
+    if not document or document.owner_id != get_current_user().id:
+        abort(404)
+    return _import_student_file_image(document)
+
+
+@student_bp.post("/student/autobiography/import-evidence/<int:evidence_id>")
+@role_required("student")
+def autobiography_import_evidence(evidence_id):
+    evidence = db.session.get(PortfolioEvidence, evidence_id)
+    if not evidence or evidence.deleted_at or not evidence.file_path or evidence.external_url:
+        abort(404)
+    owned_portfolio(evidence.portfolio_id, get_current_user())
+    return _import_student_file_image(evidence)
+
+
+def _import_student_file_image(document):
+    from contextlib import closing
+
     from PIL import Image
-    from app.models import SourceDocument
     from app.services import autobiography_images, storage_service
     from app.services.file_preview import extension
     user = get_current_user()
-    document = db.session.get(SourceDocument, document_id)
-    if not document or document.owner_id != user.id:
-        abort(404)
     path = storage_service.local_path_or_none(document.file_path)
     if path is None:
         return jsonify(error="找不到這個檔案，可能還在雲端或已經刪除。"), 404
@@ -452,9 +467,9 @@ def internship_resume_import(document_id):
                 image_id = autobiography_images.import_pil(user.id, source)
         elif kind == "pdf":
             import pypdfium2 as pdfium
-            pdf = pdfium.PdfDocument(str(path))
-            page_image = pdf[0].render(scale=2).to_pil()
-            image_id = autobiography_images.import_pil(user.id, page_image)
+            with closing(pdfium.PdfDocument(str(path))) as pdf, closing(pdf[0]) as page:
+                with closing(page.render(scale=2)) as bitmap, bitmap.to_pil() as page_image:
+                    image_id = autobiography_images.import_pil(user.id, page_image)
         else:
             return jsonify(error="這種檔案不能轉成圖片。"), 400
     except Exception:  # noqa: BLE001  壞檔、缺 PDF 套件都不要讓頁面壞掉
@@ -1116,9 +1131,14 @@ def portfolio_list():
             values = _record_form_values(user)
         except ValueError as exc:
             return _render_record_form(user, values=request.form, error=str(exc), next_path=next_path)
-        db.session.add(Portfolio(student_id=user.id, status=_record_status(), **values))
+        portfolio = Portfolio(student_id=user.id, status=_record_status(), **values)
+        db.session.add(portfolio)
         db.session.commit()
         flash_done(f"已新增「{values['title']}」。", user, program, before)
+        if not next_path and portfolio.category == "project":
+            if portfolio.status == "draft":
+                return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
+            return redirect(url_for("student.portfolio_list", category="project"))
         return redirect(next_path or url_for("student.portfolio_list", added=values["category"]))
     records = Portfolio.active().filter_by(student_id=user.id).order_by(Portfolio.created_at.desc()).all()
     return render_template(
@@ -1157,6 +1177,8 @@ def portfolio_edit(portfolio_id):
         # 內容改過就要重新確認（舊流程 submitted 的也一樣），未確認的不會進自傳
         portfolio.status = _record_status()
         db.session.commit()
+        if portfolio.category == "project":
+            return redirect(url_for("student.portfolio_list", category="project"))
         return redirect(url_for("student.portfolio_list"))
     return _render_record_form(user, portfolio, values=portfolio)
 
@@ -1315,6 +1337,8 @@ def _after_evidence_upload(portfolio, name):
     從活動頁卡片拖曳上傳的留在活動頁，捲到那張卡片並閃一下；在編輯頁上傳的捲到佐證區。"""
     flash(f"已把「{name}」加到「{portfolio.title}」的佐證。所有上傳過的檔案都在「我的資料 → 我的檔案」。")
     if request.form.get("return_to") == "list":
+        if portfolio.category == "project" and request.form.get("list_category") == "project":
+            return redirect(url_for("student.portfolio_list", category="project", added=portfolio.id, _anchor=f"record-{portfolio.id}"))
         return redirect(url_for("student.portfolio_list", added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="evidence-title"))
 
@@ -1638,6 +1662,7 @@ def transfer_plans():
         plans=[{"plan": plan, "ready": tp.readiness(plan)} for plan in rows if not plan.archived],
         archived=[plan for plan in rows if plan.archived],
         examples=tp.example_schools(),
+        school_directory=sorted(school_directory.by_name().values(), key=lambda school: school.name),
         default_year=tp.target_year(),
         error=error,
     )
@@ -1783,17 +1808,66 @@ def schedule():
     user = get_current_user()
     targets = StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all()
     school_links = load_school_links()
-    from app.services import calendar_feed
+    from app.services import calendar_feed, google_calendar_export
     calendar_url = url_for("student.calendar_ics", token=calendar_feed.commit_token(user), _external=True)
     return render_template(
         "student_schedule.html",
         user=user,
         calendar_url=calendar_url,
+        google_calendar_ready=google_calendar_export.configured(current_app.config),
         skill=latest_timeline("skill_review"),
         checked_on=CHECKED_ON,
         targets=[{"program": t.program, "schedule": timeline(t.program), "channel_label": channel_label(t.program),
                   "links": admission_links(t.program, school_links)} for t in targets],
     )
+
+
+@student_bp.post("/student/calendar/google")
+@role_required("student")
+def calendar_google():
+    from app.services import google_calendar_export, school_google_login
+    if not google_calendar_export.configured(current_app.config):
+        abort(404)
+    state = school_google_login.new_state()
+    session["calendar_google_state"] = [state, get_current_user().id, int(datetime.now(timezone.utc).timestamp())]
+    return redirect(google_calendar_export.authorization_url(current_app.config, state))
+
+
+@student_bp.get("/student/calendar/google/callback")
+@role_required("student")
+def calendar_google_callback():
+    from hmac import compare_digest
+    from requests import RequestException
+    from app.services import calendar_feed, google_calendar_export
+    user = get_current_user()
+    pending = session.pop("calendar_google_state", None)
+    destination = url_for("student.schedule", _anchor="calendar")
+    state = request.args.get("state", "")
+    if (not google_calendar_export.configured(current_app.config) or not pending or pending[1] != user.id
+            or not state.isascii() or not compare_digest(pending[0], state)
+            or datetime.now(timezone.utc).timestamp() - pending[2] > 600):
+        flash("Google 日曆授權已失效，請重新開始。")
+        return redirect(destination)
+    code = request.args.get("code")
+    if not code or request.args.get("error"):
+        flash("已取消 Google 日曆授權。")
+        return redirect(destination)
+    try:
+        token = google_calendar_export.exchange_code(current_app.config, code)
+        added, existing = google_calendar_export.add_events(token, user.id, calendar_feed.collect_events(user))
+    except (RequestException, KeyError, ValueError):
+        flash("未能確認所有日程都已加入。你可以再按一次，已加入的日程不會重複。")
+    else:
+        flash(f"已加入 {added} 筆日程，另有 {existing} 筆已在 Google 日曆。")
+    return redirect(destination)
+
+
+@student_bp.get("/student/calendar/download")
+@role_required("student")
+def calendar_download():
+    from app.services import calendar_feed
+    return current_app.response_class(calendar_feed.build_ics(get_current_user()), mimetype="text/calendar", headers={
+        "Content-Disposition": 'attachment; filename="schedule.ics"', "Cache-Control": "no-store"})
 
 
 @student_bp.post("/student/calendar/reset")
@@ -1882,6 +1956,9 @@ def target_preferences_save():
         ordered[index], ordered[destination] = ordered[destination], ordered[index]
     distinct = set(ordered)
     resolving = len(formal) > target_preferences.LIMIT
+    reorder = request.form.get("reorder") == "1"
+    if reorder and (resolving or distinct != by_id.keys()):
+        abort(409)
     if (not ordered or len(ordered) > target_preferences.LIMIT or len(ordered) != len(distinct)
             or not distinct <= by_id.keys() or (not resolving and distinct != by_id.keys())):
         abort(400)
@@ -1891,6 +1968,8 @@ def target_preferences_save():
     audit_service.record(user, "student_target.preferences", "user", user.id,
                          detail={"program_ids": ordered})
     db.session.commit()
+    if reorder:
+        return jsonify(saved=True)
     return redirect(url_for("student.target_list", _anchor="my-targets"))
 
 
@@ -2158,6 +2237,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
             user, program, content.get("paragraphs", []))
     from app.services import autobiography_suggestion_service
     pending_suggestions = autobiography_suggestion_service.pending(user, program.id) if program else []
+    from app.services import portfolio_view as paper_view
     return render_template(
         "student_autobiography.html",
         user=user,
@@ -2167,6 +2247,15 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         targets=targets,
         draft=draft,
         review=latest_review(user, program) if program else None,
+        paper_data=paper_view.build(user, program) if draft and not asking and not stale else None,
+        paper_files=SourceDocument.query.filter_by(owner_id=user.id).order_by(SourceDocument.created_at.desc()).all() if draft and not asking and not stale else [],
+        paper_evidence=(
+            PortfolioEvidence.query.join(Portfolio).filter(
+                Portfolio.student_id == user.id, Portfolio.deleted_at.is_(None), PortfolioEvidence.deleted_at.is_(None),
+                PortfolioEvidence.file_path.is_not(None), PortfolioEvidence.external_url.is_(None),
+            ).order_by(PortfolioEvidence.created_at.desc()).all()
+            if draft and not asking and not stale else []
+        ),
         asking=asking,
         questions=autobiography_service.guided_questions(program),
         valued_label=autobiography_service.VALUED_LABEL,
@@ -2421,6 +2510,15 @@ def autobiography_manual():
     questions = autobiography_service.guided_questions(program)
     answers = {q["key"]: request.form.get(q["key"], "").strip()[:1000] for q in questions}
     facts = autobiography_service.build_facts(user, program)
+    if "starter_work" in request.form:
+        work = request.form["starter_work"].strip()[:300]
+        if not work:
+            return _render_autobiography(user, program, targets, error="請先寫一句你做了什麼。", status=400)
+        fact_key = request.form.get("starter_fact", "")
+        selected = next((item["text"] for item in facts["items"] if item.get("evidence_id") == fact_key), "") if fact_key else ""
+        role = request.form.get("starter_role", "").strip()[:300]
+        result = request.form.get("starter_result", "").strip()[:300]
+        answers["proud"] = "\n".join(part for part in (selected, work, role, result) if part)[:1000]
     previous = autobiography_service.latest_draft(user, program)
     # 標題用簡章項目名稱（目錄跟著校系）；共通題用短標題，不再把整句題目當標題
     base_titles = {"motivation": "學習動機", "proud": "學習歷程與具體經驗", "challenge": "困難與成長", "future": "未來規劃"}
@@ -2469,7 +2567,29 @@ def autobiography_save(output_id):
     images = ([autobiography_images.clean_ids(user.id, request.form.getlist(f"paragraph_{j}_image")) for j in range(len(texts))]
               if has_image_fields else None)
     try:
-        saved = autobiography_service.save_edits(output, texts, user, images=images, titles=titles if titles else None)
+        identity = {key: request.form.get("paper_" + key, "").strip()[:80] for key in ("name", "class_name")}
+        if "paper_photo" in request.form:
+            photos = autobiography_images.clean_ids(user.id, [request.form["paper_photo"]])
+            identity["photo"] = photos[0] if photos else ""
+        else:
+            identity["photo"] = output.content_json.get("paper_identity", {}).get("photo", "")
+        material_choices = None
+        if request.form.get("paper_materials_present") == "1":
+            program = db.session.get(AdmissionProgram, output.content_json["program_id"])
+            if not program:
+                abort(404)
+            allowed = {item["evidence_id"] for item in autobiography_service.build_facts(user, program)["items"]}
+            material_choices = {}
+            for chapter in autobiography_service.PAPER_MATERIAL_CHAPTERS:
+                keys = dict.fromkeys(request.form.getlist("paper_material_" + chapter))
+                images = (autobiography_service.paper_image_keys(user.id, keys)
+                          if chapter in autobiography_service.PAPER_IMAGE_CHAPTERS else set())
+                material_choices[chapter] = [key for key in keys if key in allowed or key in images]
+        saved = autobiography_service.save_edits(
+            output, texts, user, images=images, titles=titles if titles else None,
+            paper_identity=identity if "paper_name" in request.form else None,
+            paper_materials=material_choices,
+        )
     except autobiography_service.StaleVersion as exc:
         program, targets = _autobiography_program(user, output.content_json["program_id"])
         return _render_autobiography(user, program, targets, stale={"message": str(exc), "texts": texts,

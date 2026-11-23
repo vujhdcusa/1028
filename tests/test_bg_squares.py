@@ -94,8 +94,11 @@ def test_reduced_motion_stops_the_animation():
     assert "display: none" not in block
 
 
-def test_declining_the_tour_once_hides_it_everywhere():
-    """導覽提示按一次「不用」，之後每一頁都不再出現（2026-11-17 使用者要求）。"""
+def test_declining_the_tour_only_hides_it_for_the_current_account_and_page():
+    """按「不用」只記住當前帳號的當前頁面。"""
     js = (ROOT / "app" / "static" / "js" / "components.js").read_text(encoding="utf-8")
-    assert 'localStorage.setItem("tour-declined", "1")' in js
+    assert 'tour-dismissed:${assistant?.dataset.user || ""}:${window.location.pathname || page}' in js
+    assert 'localStorage.setItem(dismissKey, "1")' in js
+    assert 'localStorage.getItem(dismissKey)' in js
+    assert '"tour-declined"' not in js
     assert "invite || declined()" in js

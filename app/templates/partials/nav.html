@@ -107,7 +107,7 @@
   ("成績單", url_for("student.learning_profile")),
   ("證照", url_for("student.learning_profile_credentials")),
   ("活動與經歷", url_for("student.portfolio_list")),
-  ("專題與作品集", url_for("student.portfolio_list", category="project", _anchor="pf-cabinet-title")),
+  ("專題與作品集", url_for("student.portfolio_list", category="project")),
   ("我的檔案", url_for("student.my_files")),
 ] %}
 {% if has_transfer_record %}{% set data_tabs = data_tabs + [("抵免進度", url_for("transfer_credit.student_transfer_credit"))] %}{% endif %}
@@ -186,7 +186,11 @@
    用法：{{ page_band("成績與證照") }} 或 {{ page_band("確認資料", [("成績與證照", url)]) }} #}
 {% macro page_band(title, crumbs=[], note="") %}
 <div class="band">
+  {% if caller is defined %}
+  <div class="band__title band__title--with-help"><h1>{{ title }}</h1>{{ caller() }}</div>
+  {% else %}
   <h1 class="band__title">{{ title }}</h1>
+  {% endif %}
   <nav class="band__crumbs" aria-label="目前位置">
     <a href="{{ url_for('main.student_dashboard') if student_progress is defined else url_for('main.index') }}">首頁</a>
     {% for label, href in crumbs %}<span aria-hidden="true">／</span><a href="{{ href }}">{{ label }}</a>{% endfor %}
@@ -197,12 +201,13 @@
 {% endmacro %}
 
 {# 首頁專用：只在「我的五年」放一張下一步卡片，其他頁不顯示。 #}
-{% macro next_card() %}
+{% macro next_card(action=none) %}
 {% if student_progress is defined %}
 {% set finished = student_progress.steps|selectattr("state", "equalto", "done")|list|length %}
-<a class="next-card" href="{{ student_progress.next.href }}">
-  <span class="next-card__progress">主線進度 <b>{{ finished }}</b>／4</span>
-  <span class="next-card__text"><span class="muted">下一步</span>{{ student_progress.next.text }} →</span>
+{% set next_action = action or student_progress.next %}
+<a class="next-card" href="{{ next_action.href }}">
+  <span class="next-card__progress">主線進度 <b>{{ finished }}</b>／{{ student_progress.steps|length }}</span>
+  <span class="next-card__text"><span class="muted">下一步</span>{{ next_action.text|trim('。') }} →</span>
 </a>
 {% endif %}
 {% endmacro %}
@@ -212,16 +217,13 @@
 {% if cards %}
 <section class="guide" data-guide aria-label="下一步">
   {% for card in cards %}
-  <article class="guide-card guide-card--{{ card.level }}" data-guide-card="{{ card.id }}" style="--i: {{ loop.index0 }};">
-    <p class="guide-card__text">{{ card.text }}</p>
-    <div class="guide-card__actions">
-      <a class="button button--small" href="{{ card.href }}">{{ card.button }} →</a>
-      <form method="post" action="{{ url_for('main.guide_snooze') }}" data-guide-snooze>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="card" value="{{ card.id }}">
-        <button class="guide-card__later" type="submit">稍後再說</button>
-      </form>
-    </div>
+  <article class="guide-next" data-guide-card="{{ card.id }}">
+    {{ next_card(card) }}
+    <form method="post" action="{{ url_for('main.guide_snooze') }}" data-guide-snooze>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="card" value="{{ card.id }}">
+      <button class="guide-card__later" type="submit">稍後再說</button>
+    </form>
   </article>
   {% endfor %}
 </section>

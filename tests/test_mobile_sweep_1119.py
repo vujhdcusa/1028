@@ -4,11 +4,9 @@ from pathlib import Path
 
 def test_info_tip_touch_target_is_at_least_44_pixels():
     css = (Path(__file__).resolve().parents[1] / 'app/static/css/student-v2/shell.css').read_text(encoding='utf-8')
-    # 看起來維持小圓，點按範圍用 ::after 放大到 44px
-    rule = css.split('.info-tip__btn {', 1)[1].split('}', 1)[0]
-    assert 'position: relative' in rule
-    after = css.split('.info-tip__btn::after {', 1)[1].split('}', 1)[0]
-    assert '44px' in after and 'inset' in after
+    # 點按範圍由按鈕本身提供，內層圖示可維持小圓。
+    rule = css.split('\n.info-tip__btn {', 1)[1].split('}', 1)[0]
+    assert 'width: 44px' in rule and 'height: 44px' in rule
 
 
 def test_shared_mobile_controls_have_44_pixel_targets():

@@ -18,8 +18,8 @@ from docx.shared import Cm, Pt, RGBColor
 
 from app.models import (CourseRule, CredentialRecord, CurriculumCourse, CurriculumVersion, LearningCourseRecord,
                         PackageReview, Portfolio)
-from app.services import package_exclusion, storage_service
-from app.services.autobiography_service import CONFIRMED_PORTFOLIO_STATUSES, latest_draft
+from app.services import autobiography_images, package_exclusion, storage_service
+from app.services.autobiography_service import CONFIRMED_PORTFOLIO_STATUSES, latest_draft, paper_materials_for
 from app.services.file_preview import preview_kind
 from app.services.gap_service import analyze_gap, chapter_order
 
@@ -344,9 +344,9 @@ def _credential_body(document, student, required=None):
 PLAN_WORDS = ("未來", "規劃", "讀書計畫", "入學後")
 
 
-def _draft_parts(student, program):
+def _draft_parts(student, program, *, draft=None):
     """自傳草稿的段落分成（自傳, 讀書計畫）：標題含「未來、規劃」的算讀書計畫（老師版型 04 自傳、05 讀書計畫分開）。"""
-    draft = latest_draft(student, program)
+    draft = draft if draft is not None else latest_draft(student, program)
     paragraphs = (draft.content_json.get("paragraphs", []) if draft else [])
     heading = lambda p: (p.get("title") or p.get("heading") or "").strip()  # noqa: E731
     plan = [p for p in paragraphs if p.get("text") and any(w in heading(p) for w in PLAN_WORDS)]
@@ -530,6 +530,13 @@ def build_package_docx(student, program):
         if program.source_note:
             document.add_paragraph(f"來源：{program.source_note}" + (f"　{program.source_url}" if program.source_url else ""))
 
+    materials = paper_materials_for(student, program, latest_draft(student, program))
+    if materials.get("resume"):
+        _page_break(document)
+        document.add_heading("簡歷表補充素材", level=1)
+        for item in materials["resume"]:
+            document.add_paragraph(item["text"], style="List Bullet")
+
     for position, chapter in enumerate(chapters, start=1):
         _page_break(document)
         # 印出來的章節編號依實際順序 01、02、03…，不保留原始編號
@@ -539,6 +546,17 @@ def build_package_docx(student, program):
         if not confirmed:
             _note(document, "（本章內容尚未經導師確認）")
         _chapter_body(document, student, chapter, program)
+        if materials.get(chapter["code"]):
+            document.add_heading("補充素材", level=2)
+            for item in materials[chapter["code"]]:
+                if "image_id" not in item:
+                    document.add_paragraph(item["text"], style="List Bullet")
+                    continue
+                image_id = item["image_id"]
+                path = autobiography_images.image_path(student.id, image_id)
+                if path is not None:
+                    width, height = autobiography_images.size_of(student.id, image_id)
+                    document.add_picture(str(path), width=Cm(min(14, 18 * width / height)))
 
     document.add_paragraph("本文件內容皆為學生確認之資料；正式規定以當年度招生簡章與各校系分則為準。")
     stream = BytesIO()

@@ -8,9 +8,13 @@
 {% block navigation %}{{ masthead(user, "目標校系") }}{% endblock %}
 
 {% block content %}
-{{ page_band("插大準備") }}
+{% call page_band("插大準備") %}
+  <details class="target-heading-help" data-info-tip>
+    <summary class="info-tip__btn" aria-label="插大準備說明" title="插大準備說明"><span aria-hidden="true">?</span></summary>
+    <div class="info-tip__body"><p>插大（轉學考）各校自辦、每年改。把你要考的學校、簡章與考科記在這裡，拖曳每科的進度條，系統依考期倒數提醒你先補哪一科。準備度是你的自評，不代表錄取機率。</p></div>
+  </details>
+{% endcall %}
 <div class="page page--banded transfer-plans">
-  <p class="muted mb-1">插大（轉學考）各校自辦、每年改。把你要考的學校、簡章與考科記在這裡，拖曳每科的進度條，系統依考期倒數提醒你先補哪一科。準備度是你的自評，不代表錄取機率。</p>
   <div class="record-card__actions mb-1">
     <a class="button button--small button--quiet" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>
     <a class="button button--small button--quiet" href="{{ url_for('student.target_list', track='transfer') }}">看插大範例校系</a>
@@ -64,6 +68,25 @@
 
   <section class="transfer-plans__new" aria-labelledby="new-plan-title" data-tour="新增考試準備計畫，選擇目標與考科。" data-tour-order="3">
     <h2 id="new-plan-title">{{ "新增插大目標" if plans else "加入第一個插大目標" }}</h2>
+    <label data-transfer-search-control hidden>搜尋學校或科系
+      <input type="search" data-transfer-search placeholder="例如：中正、資訊管理、東海" aria-controls="transfer-search-results">
+    </label>
+    <div id="transfer-search-results" hidden>
+      <p class="small muted" data-transfer-search-status role="status"></p>
+      <ul class="plain-list">
+        {% for ex in examples %}
+        <li data-transfer-result><button class="button button--line" type="button" data-example-index="{{ loop.index0 }}">{{ ex.school }} {{ ex.department }}{% if ex.entry_grade %}（插{{ "二" if ex.entry_grade == 2 else "三" }}）{% endif %} · {{ ex.admission_year }} 學年度範例</button></li>
+        {% endfor %}
+        <li data-transfer-result data-keywords="東海 資工 資管"><a href="https://exam2.thu.edu.tw/EXAM/download_doc_33/115_regulations.pdf?s=20260509061653">東海大學 · 115 學年度官方簡章</a></li>
+        <li data-transfer-result data-keywords="台聯大 臺聯大 清華 陽明交通 中央 政治"><a href="https://adms.site.nthu.edu.tw/p/412-1207-3128.php?Lang=zh-tw">台聯大 · 官方轉學考公告</a></li>
+        <li data-transfer-result data-keywords="宜蘭 宜大"><a href="https://admniu.niu.edu.tw/p/412-1054-2070.php">國立宜蘭大學 · 官方轉學招生公告</a></li>
+        {% for school in school_directory %}
+        {% if (school.admission_url or school.website_url) and school.name not in ("東海大學", "國立宜蘭大學") %}
+        <li data-transfer-result><a href="{{ school.admission_url or school.website_url }}">{{ school.name }} · 校方網站（查詢是否招生）</a></li>
+        {% endif %}
+        {% endfor %}
+      </ul>
+    </div>
     {% if examples %}
     <label class="small">從範例校帶入（{{ examples[0].admission_year }} 學年度，只當格式參考）
       <select data-example-picker>
@@ -73,7 +96,7 @@
     </label>
     <script type="application/json" id="transfer-examples">{{ examples | tojson }}</script>
     {% endif %}
-    {% with action=url_for('student.transfer_plans'), values=None, subjects_text="", submit_label="加入" %}{% include "partials/transfer_plan_form.html" %}{% endwith %}
+    {% with action=url_for('student.transfer_plans'), values=None, subjects_text="", submit_label="加入插大目標" %}{% include "partials/transfer_plan_form.html" %}{% endwith %}
   </section>
 
   {% if archived %}
@@ -101,11 +124,32 @@
   });
   var picker = document.querySelector("[data-example-picker]");
   var data = document.getElementById("transfer-examples");
+  var search = document.querySelector("[data-transfer-search]");
+  var results = document.getElementById("transfer-search-results");
+  var rows = Array.from(results.querySelectorAll("[data-transfer-result]"));
+  function normalize(text) {
+    return text.replace(/台/g, "臺").replace(/資管/g, "資訊管理").replace(/資工/g, "資訊工程").toLowerCase();
+  }
+  search.closest("label").hidden = false;
+  search.addEventListener("input", function () {
+    var words = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
+    var count = 0;
+    rows.forEach(function (row) {
+      var text = normalize(row.textContent + " " + (row.dataset.keywords || ""));
+      var match = words.every(function (word) { return text.includes(word); });
+      if (match) count++;
+      row.hidden = !match || count > 8;
+    });
+    results.hidden = !words.length;
+    results.querySelector("[data-transfer-search-status]").textContent = count
+      ? "找到 " + count + " 筆範例或官方連結" + (count > 8 ? "，先顯示前 8 筆，可輸入更完整的校名。" : "。")
+      : "目前收錄的資料沒有符合結果，可直接在下方填寫學校與科系。";
+  });
   if (picker && data) {
     var examples = JSON.parse(data.textContent);
     var form = document.querySelector(".transfer-plans__new form");
-    picker.addEventListener("change", function () {
-      var ex = examples[picker.value];
+    function fillExample(index) {
+      var ex = examples[index];
       if (!ex) return;
       form.school_name.value = ex.school;
       form.department_name.value = ex.department;
@@ -113,6 +157,14 @@
       form.admission_year.value = ex.admission_year;
       form.brochure_url.value = ex.brochure_url;
       form.subjects.value = ex.subjects.join("、");
+    }
+    picker.addEventListener("change", function () { fillExample(picker.value); });
+    results.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-example-index]");
+      if (!button) return;
+      picker.value = button.dataset.exampleIndex;
+      fillExample(picker.value);
+      form.school_name.focus();
     });
   }
 })();

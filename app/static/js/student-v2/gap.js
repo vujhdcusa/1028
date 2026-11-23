@@ -1,5 +1,37 @@
 // 學生端 v2：缺件檢查頁（2026-11-11）
-// 方塊填滿、準備度往上數、點方塊看細節都由 components.js 處理；這裡只讓備審目錄的加權長條捲到畫面內才依序長出來。
+// 收合區塊仍支援直接前往導師確認與下載位置。
+(() => {
+  const page = document.querySelector(".g2gap");
+  const button = page.querySelector("[data-gap-fold]");
+  const sections = [...page.querySelectorAll("[data-gap-section]")];
+  const sync = () => {
+    button.textContent = sections.some(section => section.open) ? "全部收合" : "全部展開";
+  };
+  button.hidden = false;
+  button.addEventListener("click", () => {
+    const open = !sections.some(section => section.open);
+    sections.forEach(section => { section.open = open; });
+    sync();
+  });
+  sections.forEach(section => section.addEventListener("toggle", sync));
+  function reveal(hash) {
+    const target = document.getElementById(hash.slice(1));
+    if (!target || !page.contains(target)) return;
+    for (let section = target.closest("details"); section; section = section.parentElement.closest("details")) {
+      section.open = true;
+    }
+    target.scrollIntoView({ block: "start" });
+  }
+  document.addEventListener("click", event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) reveal(link.hash);
+  });
+  window.addEventListener("hashchange", () => reveal(location.hash));
+  if (location.hash) reveal(location.hash);
+  sync();
+})();
+
+// 備審目錄的加權長條捲進畫面才依序長出來。
 (function () {
   const toc = document.querySelector(".g2gap [data-toc-bars]");
   if (!toc || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;

@@ -3,6 +3,7 @@
 管理員頁：公開頁不放入口、一定要 Authenticator 六位數驗證碼、密碼錯 5 次鎖 15 分鐘、閒置 15 分鐘登出、
 可限定只能從學校網路登入（預設不限制，因為目前沒有學校網路）。
 """
+import re
 import time
 
 import pytest
@@ -192,6 +193,41 @@ def test_logout_returns_each_role_to_its_own_page():
         client = app.test_client()
         post_login(client, path, username)
         assert client.post("/logout").location.endswith(path)
+
+
+@pytest.mark.parametrize(("path", "username", "job_title"), [
+    ("/login", "stu", None),
+    ("/staff/login", "teacher", None),
+    ("/staff/login", "staff", "科助"),
+    ("/staff/login", "staff", "主任"),
+    ("/staff/login", "staff", "副主任"),
+    ("/admin/login", "admin", None),
+])
+def test_stale_logout_form_can_be_retried_without_dropping_csrf_protection(path, username, job_title):
+    app = make_app(TESTING=False, CSRF_ENABLED=True, TWO_FACTOR_REQUIRED=False, ADMIN_TWO_FACTOR_REQUIRED=False)
+    if job_title:
+        with app.app_context():
+            User.query.filter_by(username=username).one().job_title = job_title
+            db.session.commit()
+    client = app.test_client()
+    client.get(path)
+    with client.session_transaction() as sess:
+        token = sess["csrf_token"]
+    response = client.post(path, data={"username": username, "password": "pw", "csrf_token": token})
+    assert response.status_code == 302
+
+    failure = client.post("/logout", data={"csrf_token": "stale"})
+    assert failure.status_code == 400
+    with client.session_transaction() as sess:
+        assert sess.get("user_id")
+    retry_form = re.search(r'<form[^>]*action="/logout"[^>]*>(?:(?!</form>).)*重新登出', failure.text, re.S)
+    assert retry_form
+    assert "資料沒有存" not in failure.text
+    retry_token = re.search(r'name="csrf_token" value="([^"]+)"', retry_form.group()).group(1)
+    result = client.post("/logout", data={"csrf_token": retry_token})
+    assert result.status_code == 302 and result.location == path
+    with client.session_transaction() as sess:
+        assert "user_id" not in sess
 
 
 def test_static_urls_carry_version_so_browsers_refresh_css(tmp_path):

@@ -521,7 +521,37 @@ def _backup_existing(student_id, content):
     autobiography_backup.mark_pending(content)
 
 
-def save_edits(output, texts, editor, comments=None, images=None, titles=None):
+PAPER_MATERIAL_CHAPTERS = ("resume", "03", "04", "05", "06", "07", "08", "09", "10")
+PAPER_IMAGE_CHAPTERS = ("06", "07")
+
+
+def paper_image_keys(student_id, keys):
+    from app.services import autobiography_images
+
+    ids = [key.removeprefix("image:") for key in keys if key.startswith("image:")]
+    return {"image:" + image_id for image_id in autobiography_images.clean_ids(student_id, ids)}
+
+
+def paper_materials_for(student, program, draft):
+    """用已確認且仍允許放入此校的資料還原章節選擇。"""
+    stored = draft.content_json.get("paper_materials", {}) if draft else {}
+    if not stored:
+        return {}
+    facts = {item["evidence_id"]: item for item in build_facts(student, program)["items"]}
+    materials = {}
+    for chapter in PAPER_MATERIAL_CHAPTERS:
+        if chapter not in stored:
+            continue
+        keys = dict.fromkeys(stored[chapter])
+        images = paper_image_keys(student.id, keys) if chapter in PAPER_IMAGE_CHAPTERS else set()
+        materials[chapter] = [
+            facts[key] if key in facts else {"evidence_id": key, "image_id": key.removeprefix("image:")}
+            for key in keys if key in facts or key in images
+        ]
+    return materials
+
+
+def save_edits(output, texts, editor, comments=None, images=None, titles=None, paper_identity=None, paper_materials=None):
     """逐段修改後儲存成**新的一版**，回傳新版本；舊版不動。
 
     texts：每一段的新文字（順序和原本一樣）。
@@ -536,6 +566,10 @@ def save_edits(output, texts, editor, comments=None, images=None, titles=None):
         raise StaleVersion(f"你的修改還沒存：這段期間{role}已經存了第 {version_of(latest)} 版。"
                            "下面是最新版，你剛才打的字列在最上方，請對照後再存一次。")
     content = dict(output.content_json)
+    if paper_identity is not None:
+        content["paper_identity"] = paper_identity
+    if paper_materials is not None:
+        content["paper_materials"] = paper_materials
     paragraphs = [dict(p) for p in content["paragraphs"]]
     for i, (paragraph, text) in enumerate(zip(paragraphs, texts)):
         paragraph["text"] = text.strip()

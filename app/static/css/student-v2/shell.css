@@ -171,7 +171,52 @@
   order: 2; width: 100%; min-width: 0; padding: 0; background: none; color: var(--ink);
   font-size: var(--fs-hero); font-weight: 900; line-height: 1.15; letter-spacing: .01em;
 }
-[data-ui="student-v2"] .band__crumbs { order: 1; padding: 0; }
+[data-ui="student-v2"] .band__crumbs { order: 1; padding: 0; align-items: center; }
+[data-ui="student-v2"] .band__crumbs > a { display: inline-flex; align-items: center; }
+[data-ui="student-v2"] .band__title--with-help { align-items: center; }
+[data-ui="student-v2"] :is(.target-heading-help, .g2-help) > .info-tip__btn {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+[data-ui="student-v2"] :is(.target-heading-help, .g2-help) > .info-tip__btn::after { content: none; }
+:is(.target-heading-help, .g2-help) .info-tip__btn > span[aria-hidden="true"] {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: .95rem;
+  line-height: 1;
+}
+:is(.target-heading-help, .g2-help) .info-tip__btn:hover > span[aria-hidden="true"] { background: var(--accent-soft); }
+.transfer-plans__new [data-transfer-search-control]:not([hidden]) { display: grid; max-width: 32rem; gap: .3rem; margin-block: .6rem; }
+.transfer-plans__new .transfer-plan-form > button[type="submit"] {
+  display: flex;
+  justify-content: center;
+  min-width: min(100%, 12rem);
+  min-height: 44px;
+  margin: .75rem auto 0;
+}
+.target-ranking__list[data-preference-reorder] > li { position: relative; padding-inline-start: 44px; }
+.preference-grip:not([hidden]) {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: grab;
+  touch-action: none;
+  color: var(--accent);
+  font-size: 1.4rem;
+}
+.target-ranking__list > .is-reordering { outline: 2px solid var(--accent); border-radius: 8px; }
+.is-reordering .preference-grip { cursor: grabbing; }
 [data-ui="student-v2"] .band__crumbs a { color: var(--soft); }
 [data-ui="student-v2"] .band__note { order: 3; margin: 0; padding: 0; color: var(--soft); width: auto; }
 
@@ -317,10 +362,16 @@
 .school-card__links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .75rem 0; padding: 0; list-style: none; font-weight: 700; }
 .school-card__programs { display: grid; gap: .35rem; margin: .5rem 0; padding-left: 1.1rem; }
 .school-card__programs li { display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: baseline; }
-@media (max-width: 900px) {
+@media (max-width: 699px) {
   .school-map { grid-template-columns: minmax(0, 1fr); padding: .75rem; }
   .school-map__svg { max-height: 360px; }
 }
+@media (min-width: 700px) {
+  .school-map { grid-template-columns: minmax(0, min(36%, 340px)) minmax(0, 1fr); }
+  .school-map__figure:not(.is-full) { position: sticky; top: max(5rem, 80px); }
+  .school-map__figure:not(.is-full) .school-map__svg { max-height: max(145px, calc(100dvh - 16rem)); }
+}
+.school-map__pulse, .school-map__dot { pointer-events: none; }
 /* 校系篩選表單：大字體＋窄手機時下拉選單與搜尋框不撐寬（12rem 在 24px 字體下就超過 320px 螢幕） */
 [data-ui="student-v2"] .target-filter label { min-width: 0; flex-basis: min(12rem, 100%); }
 [data-ui="student-v2"] .target-filter label:nth-child(2) { flex-basis: min(18rem, 100%); }
@@ -366,7 +417,15 @@
 /* 縣市深淺：--heat 由腳本依符合篩選的校系數算出（0 到 1） */
 .school-map .school-map__counties.is-heat .tw-county[data-region] { fill: color-mix(in srgb, var(--accent) calc(var(--heat, 0) * 78%), var(--stripe)); }
 .school-map .school-map__counties.is-heat .tw-county.is-empty { fill: var(--stripe); }
-.school-map .school-map__counties.is-heat .tw-county:hover { stroke: var(--ink); stroke-width: 2; }
+.school-map .tw-county:is(:hover, :focus-visible),
+.school-map .school-map__counties.is-heat .tw-county:is(:hover, :focus-visible) {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 2;
+  opacity: 1;
+}
+.school-map .tw-county:focus:not(:focus-visible), .school-map__svg:focus:not(:focus-visible) { outline: none; }
+.school-map .tw-county:focus-visible { outline: none; stroke: var(--ink); stroke-dasharray: 4 2; }
 .school-map .tw-county:focus { outline: none; }
 .school-map .tw-county:focus-visible { stroke: var(--ink); stroke-width: 3; }
 /* 完整檢視：地圖鋪滿整個視窗 */

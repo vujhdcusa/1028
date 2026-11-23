@@ -9,6 +9,7 @@
 {% block navigation %}{{ masthead(user, "備審資料") }}{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-writing-layout.css') }}">
 {% set crumbs = [("備審資料", url_for('student.target_gap', program_id=program.id))] if program else [] %}
 {{ page_band("小助手寫自傳", crumbs, note=(program.school_name ~ " " ~ program.department_name) if program and not workbench else "") }}
 <div class="page page--banded" data-page="student-autobiography">
@@ -48,27 +49,29 @@
 
   {% if asking %}
   {# 第一步：回答問題模式 #}
-  <div class="bio-question-disclosures">
-  <details class="ai-boundary mb-1" aria-labelledby="ai-boundary-title">
-    <summary id="ai-boundary-title">AI 不能做的事與資料使用限制</summary>
-    <p>給分、退件、核定資格、發布招生規則。</p>
-    <p class="ai-boundary__confirm"><svg class="inline-icon" viewBox="0 0 16 16" width="14" height="14" fill="none"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-        style="vertical-align:-.15em;margin-right:2px;">
-        <polyline points="3 8.5 6.5 12 13 4.5" />
-      </svg>送出前要你自己確認</p>
-  </details>
 
-  <details class="strengths-disclosure" aria-labelledby="strengths-title">
-    <summary id="strengths-title">已確認資料盤點</summary>
-    <p class="small muted">這是資料分類與數量，請根據具體經驗整理自己的核心優勢；數量不是能力評分。</p>
-    <ul>{% for group in strength_inventory %}<li>{{ group.label }}：{{ group.count }} 筆<ul>{% for item in group.evidence
-          %}<li>{{ item.name }}</li>{% endfor %}</ul>
-      </li>{% else %}<li>尚無已確認資料。</li>{% endfor %}</ul>
-  </details>
-  </div>
 
-  <div class="split">
+  <form class="sheet bio-experience-start" method="post" action="{{ url_for('student.autobiography_manual') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="program_id" value="{{ program.id }}">
+    <h2>先選一段經歷</h2>
+    <label class="field">我想寫的經歷
+      <select name="starter_fact">
+        <option value="">用自己的經歷開始</option>
+        {% for item in facts["items"] %}<option value="{{ item.evidence_id }}">{{ item.text }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="bio-experience-fields">
+      <label class="field">你做了什麼？<textarea name="starter_work" rows="2" maxlength="300" required placeholder="例如：在資料庫課做器材借用紀錄。"></textarea></label>
+      <label class="field">哪部分是你負責的？<textarea name="starter_role" rows="2" maxlength="300" placeholder="例如：我設計資料表，請組員試用。"></textarea></label>
+      <label class="field">結果如何，或學到什麼？<textarea name="starter_result" rows="2" maxlength="300" placeholder="例如：我學會用測試資料找出重複登記。"></textarea></label>
+    </div>
+    <div class="ask__nav">
+      <button class="button button--accent" type="submit">儲存第一段並開啟 A4</button>
+      <a class="button button--line" href="#bio-guided-questions">改用引導題</a>
+    </div>
+  </form>
+  <div class="split bio-question-layout" id="bio-guided-questions">
     <form class="sheet ask" method="post" action="{{ url_for('student.autobiography_generate') }}" data-steps
       data-tour="先用自己的話回答問題，AI 幫你整理成草稿。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -108,23 +111,44 @@
         </button>
         <button class="button button--line" type="submit"
           formaction="{{ url_for('student.autobiography_manual') }}">自己寫草稿（不使用 AI）</button>
+        {% if draft and workbench and workbench.next %}<a class="button button--line" href="{{ workbench.next.url }}">預覽已儲存的 A4</a>{% endif %}
       </div>
     </form>
 
-    <div class="facts-column">
-      <aside class="sheet facts">
-        <h2 class="h3">AI 只會用這些資料</h2>
+    <div class="facts-column bio-question-tools">
+      <details class="sheet facts"><summary>校系評分重點</summary>
         <p class="small muted mb-1">{{ program.department_name }}看重的項目（加權高的會寫得比較多）：</p>
         <ul class="facts__weights mb-1">
           {% for w in facts.weights %}<li><b>{{ w.weight }}%</b> {{ w.name }}</li>{% endfor %}
         </ul>
         {% if not facts["items"] %}<p class="muted">還沒有已確認的資料，建議先到「成績與證照」「活動與經歷」補上。</p>{% endif %}
-      </aside>
+      </details>
+      <details class="sheet bio-question-materials"><summary>可用素材（{{ facts["items"]|length }} 筆）</summary>
       {% if facts["items"] %}{{ bio_pieces([("你已確認的資料（" ~ facts["items"]|length ~ " 筆）", "", pieces.facts)]) }}{% endif
       %}
+      </details>
     </div>
   </div>
 
+  <div class="bio-question-disclosures">
+  <details class="ai-boundary mb-1" aria-labelledby="ai-boundary-title">
+    <summary id="ai-boundary-title">AI 與資料使用說明</summary>
+    <p>給分、退件、核定資格、發布招生規則。</p>
+    <p class="ai-boundary__confirm"><svg class="inline-icon" viewBox="0 0 16 16" width="14" height="14" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+        style="vertical-align:-.15em;margin-right:2px;">
+        <polyline points="3 8.5 6.5 12 13 4.5" />
+      </svg>送出前要你自己確認</p>
+  </details>
+
+  <details class="strengths-disclosure" aria-labelledby="strengths-title">
+    <summary id="strengths-title">已確認資料盤點</summary>
+    <p class="small muted">這是資料分類與數量，請根據具體經驗整理自己的核心優勢；數量不是能力評分。</p>
+    <ul>{% for group in strength_inventory %}<li>{{ group.label }}：{{ group.count }} 筆<ul>{% for item in group.evidence
+          %}<li>{{ item.name }}</li>{% endfor %}</ul>
+      </li>{% else %}<li>尚無已確認資料。</li>{% endfor %}</ul>
+  </details>
+  </div>
   {% else %}
   {# 第二步：學生寫自傳（依 2026-11-20 設計稿重做：四步驟卡片、一張白紙黑字標楷體自傳紙張、每 2 秒自動儲存、右側抽屜面版切換素材／小助手／導師意見） #}
   {% set content = draft.content_json %}
@@ -180,18 +204,10 @@
     role="status">{{ gdoc.message[1] }}</p>{% endif %}
 
   <nav class="bio-quick-links" aria-label="自傳頁內操作">
-    <a href="#bio-editor" data-writing-stage="draft" aria-current="step">編輯與儲存 ↓</a>
+    <a href="#bio-a4-panel" data-writing-stage="draft" aria-current="step">編輯完整備審 A4 ↓</a>
     <a href="#bio-tools">其他工具與版本紀錄</a>
   </nav>
-  <details class="ai-boundary mb-1" aria-labelledby="ai-boundary-title-draft">
-    <summary id="ai-boundary-title-draft">AI 不能做的事與資料使用限制</summary>
-    <p>給分、退件、核定資格、發布招生規則。</p>
-    <p class="ai-boundary__confirm"><svg class="inline-icon" viewBox="0 0 16 16" width="14" height="14" fill="none"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-        style="vertical-align:-.15em;margin-right:2px;">
-        <polyline points="3 8.5 6.5 12 13 4.5" />
-      </svg>送出前要你自己確認</p>
-  </details>
+
 
   {% if data_updates %}
   <div class="notice mb-1" data-budget-data-update>
@@ -224,6 +240,93 @@
   </section>{% endif %}
 
   <!-- 主區：左邊寫作白紙、右邊側欄（素材／小助手／導師意見） -->
+
+  <section id="bio-a4-panel" aria-label="完整備審 A4" hidden>
+
+
+    {% if paper_data %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
+    <div class="bio-paper-workspace" data-page="student-portfolio-view">
+      <nav class="pv-inline-tools bio-paper-actions" data-inline-writing data-draft-id="{{ paper_data.draft_id }}" aria-label="備審編輯操作">
+        <a class="button button--line bio-tool-icon" href="#pv-toc-title" aria-label="目錄" title="目錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
+        <button type="button" class="button button--accent" data-inline-save><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg><span>儲存備審</span></button>
+        <a class="button button--line bio-tool-icon" href="{{ url_for('student.portfolio_view', program_id=program.id) }}" aria-label="預覽與列印" title="預覽與列印"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></a>
+    <details class="bio-a4-files">
+      <summary class="bio-tool-icon" aria-label="我的資料" title="我的資料"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/></svg></summary>
+      <div class="bio-material-drawer" aria-label="備審素材">
+        <div class="bio-material-drawer__tools">
+          <h2>我的素材</h2>
+          <button type="button" class="button button--line" data-material-side aria-label="移到左側" title="移到左側"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg></button>
+          <button type="button" class="button button--line" data-material-expand aria-pressed="false" aria-label="完整顯示" title="完整顯示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+          <button type="button" class="button button--line" data-material-close aria-label="收合素材" title="收合素材"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+      <div class="bio-material-drawer__body"> <label class="field">放到章節
+        <select data-material-chapter>
+        {% for chapter in paper_data.toc if chapter.code in ('resume','03','04','05','06','07','08','09','10') %}
+          <option value="{{ chapter.code }}">{{ chapter.title }}</option>
+        {% endfor %}
+        </select>
+      </label>
+      <div class="bio-material-drawer__links"><button type="button" class="button button--line" data-paper-assistant>備審小助手</button><a href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}">自傳起稿</a></div>
+      <details class="bio-source-files"><summary>我的檔案（{{ paper_files|length + paper_evidence|length }}）</summary>
+        <p class="small">可將圖片或 PDF 的第一頁放進證照、競賽章節。</p>
+        <ul class="bio-material-cards">
+          {% for file in paper_files %}
+          <li><a href="{{ url_for('student.learning_profile_document_view', document_id=file.id) }}" target="_blank" rel="noopener">{{ file.display_name }}</a>
+            {% if file.preview_kind %}<button type="button" class="button button--line" data-import-chapter-image="{{ url_for('student.internship_resume_import', document_id=file.id) }}">放入章節</button>{% endif %}
+          </li>
+          {% endfor %}
+          {% for file in paper_evidence %}
+          <li><a href="{{ url_for('student.evidence_download', evidence_id=file.id) }}" target="_blank" rel="noopener">{{ file.display_name }}</a>
+            {% if file.preview_kind %}<button type="button" class="button button--line" data-import-chapter-image="{{ url_for('student.autobiography_import_evidence', evidence_id=file.id) }}">放入章節</button>{% endif %}
+          </li>
+          {% endfor %}
+          {% if not paper_files and not paper_evidence %}<li>目前沒有上傳檔。</li>{% endif %}
+        </ul>
+        <a href="{{ url_for('student.my_files') }}" target="_blank" rel="noopener">查看所有原始檔和經歷佐證</a>
+      </details>
+      <p class="small" role="status" data-a4-material-status>選一個章節後，可以點「放入章節」或拖到 A4。也可先點文字欄，再按「放進段落」。</p>
+      <ul class="bio-material-cards">
+        {% for item in facts["items"] %}
+        <li draggable="true" data-material-item><span>{{ item.text }}</span>
+          <button type="button" class="button button--line" data-chapter-add="{{ item.evidence_id }}" data-material-text="{{ item.text }}">放入章節</button>
+          <button type="button" class="button button--line" data-a4-material="{{ item.text }}">放進段落</button>
+        </li>{% else %}<li>目前沒有已確認的素材。</li>{% endfor %}
+      </ul></div>
+      </div>
+    </details>
+        <span role="status" data-inline-status></span>
+      </nav>
+      <div class="bio-document-layout">
+        <nav class="bio-document-outline" aria-label="備審文件大綱">
+          <details open>
+            <summary>文件大綱</summary>
+            <ul>
+              <li><a href="#pv-toc-title">目錄</a></li>
+              {% for chapter in paper_data.toc %}
+              <li><a href="#chapter-{{ chapter.code }}">{{ chapter.title }}</a></li>
+              {% endfor %}
+            </ul>
+          </details>
+        </nav>
+      {% with data=paper_data, embedded=true %}
+        {% include "partials/portfolio_papers.html" %}
+      {% endwith %}
+
+      </div>
+    </div>
+    {% endif %}
+  </section>
+  <details class="ai-boundary mb-1" aria-labelledby="ai-boundary-title-draft">
+    <summary id="ai-boundary-title-draft">AI 與資料使用說明</summary>
+    <p>給分、退件、核定資格、發布招生規則。</p>
+    <p class="ai-boundary__confirm"><svg class="inline-icon" viewBox="0 0 16 16" width="14" height="14" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+        style="vertical-align:-.15em;margin-right:2px;">
+        <polyline points="3 8.5 6.5 12 13 4.5" />
+      </svg>送出前要你自己確認</p>
+  </details>
+  <script src="{{ url_for('static', filename='js/autobiography-preview-mode.js') }}" defer></script>
   <div class="bio-main-layout" id="bio-editor" data-budget-total="{{ budget_total }}">
     <!-- 左側寫作欄 -->
     <div class="bio-editor-col">
@@ -296,7 +399,9 @@
     </div>
 
     <!-- 右側面板：素材／小助手／導師意見一次只開一個 -->
-    <aside class="bio-aside-col" aria-label="輔助面板">
+    <button type="button" class="button button--line bio-drawer-toggle" id="bio-drawer-toggle"
+  aria-controls="bio-material-drawer" aria-expanded="false">‹ 素材</button>
+<aside class="bio-aside-col" id="bio-material-drawer" aria-label="輔助面板">
       <div class="bio-aside-tabs" role="tablist" aria-label="側欄切換">
         <button type="button" class="bio-aside-tab-btn is-active" data-tab="materials" role="tab"
           aria-selected="true">素材</button>
@@ -612,6 +717,28 @@
       updateTotalChars();
 
       // 側欄面板切換
+      var drawerButton = document.getElementById("bio-drawer-toggle");
+      var drawer = document.getElementById("bio-material-drawer");
+      var narrow = window.matchMedia("(max-width: 1099px)");
+
+      function setDrawer(open) {
+        drawer.classList.toggle("is-open", open);
+        drawerButton.setAttribute("aria-expanded", String(open));
+        drawerButton.textContent = open ? "收合 ›" : "‹ 素材";
+      }
+
+      drawerButton.addEventListener("click", function () {
+        var open = drawerButton.getAttribute("aria-expanded") !== "true";
+        if (open) switchTab("materials");
+        setDrawer(open);
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && narrow.matches && drawer.classList.contains("is-open")) {
+          setDrawer(false);
+          drawerButton.focus();
+        }
+      });
+
       function switchTab(tabName) {
         document.querySelectorAll(".bio-aside-tab-btn").forEach(function (btn) {
           var match = btn.dataset.tab === tabName;
@@ -636,7 +763,8 @@
         btn.addEventListener("click", function () {
           switchTab(btn.dataset.tab);
           var aside = document.querySelector(".bio-aside-col");
-          if (aside) aside.scrollIntoView({ behavior: "smooth" });
+          if (narrow.matches) setDrawer(true);
+          else if (aside) aside.scrollIntoView({ behavior: "smooth" });
         });
       });
 
@@ -683,7 +811,8 @@
           }
           switchTab("assistant");
           var aside = document.querySelector(".bio-aside-col");
-          if (aside) aside.scrollIntoView({ behavior: "smooth" });
+          if (narrow.matches) setDrawer(true);
+          else if (aside) aside.scrollIntoView({ behavior: "smooth" });
         });
       }
 
@@ -735,7 +864,7 @@
   {% endif %}
   {% endif %}
 </div>
-{% if workbench %}<div class="page wb-next-page">{{ workbench_next(workbench) }}</div>{% endif %}
+{% if workbench and draft and not request.args.get("redo") %}<div class="page wb-next-page">{{ workbench_next(workbench) }}</div>{% endif %}
 {% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}

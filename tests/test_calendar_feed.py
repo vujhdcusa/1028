@@ -57,6 +57,61 @@ def login(client, username):
     client.post("/login", data={"username": username, "password": "pw-123456789"})
 
 
+def test_google_export_requires_matching_state_and_imports_current_events(app, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+    from app.services import google_calendar_export as export
+
+    student = make_student()
+    app.config.update(GOOGLE_OAUTH_CLIENT_ID="fake-id", GOOGLE_OAUTH_CLIENT_SECRET="fake-secret",
+                      GOOGLE_CALENDAR_REDIRECT_URI="http://127.0.0.1/student/calendar/google/callback")
+    client = app.test_client()
+    login(client, "cal1")
+    sent = []
+    monkeypatch.setattr(export, "exchange_code", lambda config, code: "fake-token")
+    monkeypatch.setattr(export, "add_events",
+                        lambda token, student_id, events: (sent.append((token, student_id, events)) or (len(events), 0)))
+    start = "/student/calendar/google"
+    callback = start + "/callback"
+    assert client.get("/student/calendar/download").mimetype == "text/calendar"
+    assert "選擇 Google 帳號並加入" in client.get("/student/schedule").get_data(as_text=True)
+    params = parse_qs(urlsplit(client.post(start).location).query)
+    assert params["prompt"] == ["select_account"]
+    client.get(callback, query_string={"state": "wrong", "code": "fake-code"})
+    assert not sent
+    state = parse_qs(urlsplit(client.post(start).location).query)["state"][0]
+    client.get(callback, query_string={"state": state, "code": "fake-code"})
+    assert len(sent) == 1 and sent[0][:2] == ("fake-token", student.id) and sent[0][2]
+    client.get(callback, query_string={"state": state, "code": "fake-code"})
+    assert len(sent) == 1
+
+
+def test_google_export_uses_stable_ids_and_taipei_dates(monkeypatch):
+    from app.services import google_calendar_export as export
+
+    events = [
+        {"uid": "timed", "name": "測試報名", "start": datetime(2026, 3, 2, 9),
+         "end": None, "all_day": False, "description": "", "url": ""},
+        {"uid": "day", "name": "測試檢核", "start": datetime(2026, 5, 1),
+         "end": None, "all_day": True, "description": "", "url": ""},
+    ]
+    payloads = []
+
+    def fake_post(url, headers, json, timeout):
+        from requests import Response
+
+        assert url == export.EVENTS_URL and headers == {"Authorization": "Bearer fake-token"}
+        response = Response()
+        response.status_code = 409 if any(payload["id"] == json["id"] for payload in payloads) else 200
+        payloads.append(json)
+        return response
+
+    monkeypatch.setattr(export.requests, "post", fake_post)
+    assert export.add_events("fake-token", 1, events) == (2, 0)
+    assert export.add_events("fake-token", 1, events) == (0, 2)
+    assert payloads[0]["start"] == {"dateTime": "2026-03-02T09:00:00+08:00"}
+    assert payloads[1]["end"] == {"date": "2026-05-02"}
+
+
 def test_schedule_page_shows_private_url_and_feed_works_without_login(app):
     student = make_student()
     client = app.test_client()

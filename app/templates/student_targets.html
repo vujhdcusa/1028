@@ -8,17 +8,24 @@
 {% block navigation %}{{ masthead(user, "目標校系") }}{% endblock %}
 
 {% block content %}
-{{ page_band("目標校系") }}
+{% call page_band("目標校系") %}
+  <details class="target-heading-help" data-info-tip>
+    <summary class="info-tip__btn" aria-label="目標校系說明" title="目標校系說明"><span aria-hidden="true">?</span></summary>
+    <div class="info-tip__body">
+      {% if config.LOCAL_DEMO_MODE %}<p>本機展示使用示範校系資料，學年度與招生條件請以當年度官方簡章確認。</p>{% endif %}
+      <p>{% if track == "twotech" %}可比較所有校系，並選最多 {{ preference_limit }} 個二技正式志願。{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>
+    </div>
+  </details>
+{% endcall %}
 <div class="page page--banded">
-  {% if config.LOCAL_DEMO_MODE %}<p class="small muted">本機展示使用示範校系資料，學年度與招生條件請以當年度官方簡章確認。</p>{% endif %}
-  <p class="muted mb-1">{% if track == "twotech" %}可比較所有校系，並選最多 {{ preference_limit }} 個二技正式志願。{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>
-  <nav class="match-tabs mb-1" aria-label="升學管道" data-tour="切換二技或插大，查看不同招生管道。" data-tour-order="1">
+  <div class="target-page-tools mb-1">
+  <nav class="match-tabs" aria-label="升學管道" data-tour="切換二技或插大，查看不同招生管道。" data-tour-order="1">
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.target_list', track='twotech') }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
     <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.target_list', track='transfer') }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
   </nav>
-  <p class="mb-1"><span class="tag tag--info">{{ '插大' if track == 'transfer' else '二技' }}{% if needs_preferences %}待整理（原有 {{ selected_programs|length }} 所）{% else %}已選 {{ selected_programs|length }}{% if track == "twotech" %}／{{ preference_limit }}{% else %} 所{% endif %}{% endif %}</span></p>
+  <nav class="target-page-tools__links" aria-label="升學資源"><a href="{{ url_for('student.schedule') }}">招生時程</a><a data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>
+  </div>
   {% if focus %}{% include "partials/focus.html" %}{% endif %}
-  <div class="record-card__actions mb-1"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">招生時程</a><a data-feature-id="student-targets-pathways" class="button button--small button--quiet" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a data-feature-id="student-targets-transfer-plan" class="button button--small" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</div>
   {% if error %}
   <div class="mb-1">
     <p class="alert" role="alert">{{ error }}</p>
@@ -28,8 +35,8 @@
 
   <section class="target-ranking my-targets" id="my-targets" aria-labelledby="my-targets-title" data-tour="點已選校系查看缺件，或探索其他校系。" data-tour-order="3">
     <div class="target-ranking__head">
-      <h2 id="my-targets-title">我的目標 <span class="muted small">{{ selected_programs|length }} 所</span></h2>
-      <a class="button button--small button--line" href="#target-programs">探索其他校系 →</a>
+      <h2 id="my-targets-title">我的目標 <span class="muted small">{% if needs_preferences %}待整理（原有 {{ selected_programs|length }} 所）{% elif track == "twotech" %}二技已選 {{ selected_programs|length }}／{{ preference_limit }}{% else %}已選 {{ selected_programs|length }} 所{% endif %}</span></h2>
+      <a class="button button--small button--line" href="{{ '#target-explorer-title' if all_program_count else '#target-programs' }}">探索其他校系{% if all_program_count %}（{{ all_program_count }}）{% endif %} →</a>
     </div>
     {% if needs_preferences %}
       <form method="post" action="{{ url_for('student.target_preferences_save') }}">
@@ -53,10 +60,11 @@
       </a>
     </div>
     {% endif %}
-    <ol class="target-ranking__list">
+    <ol class="target-ranking__list"{% if track == 'twotech' and selected_programs|length > 1 %} data-preference-reorder data-save-url="{{ url_for('student.target_preferences_save') }}"{% endif %}>
       {% for program in selected_programs %}
       {% set gap = gaps[program.id] %}
-      <li>
+      <li{% if track == 'twotech' %} data-preference-id="{{ program.id }}"{% endif %}>
+        {% if track == 'twotech' and selected_programs|length > 1 %}<span class="preference-grip" data-preference-grip title="拖曳調整志願" aria-hidden="true" hidden>⠿</span>{% endif %}
         <a data-feature-id="student-targets-my-gap" class="target-ranking__row" href="{{ url_for('student.target_gap', program_id=program.id) }}">
           <span class="target-ranking__name"><span class="target-ranking__number">{{ loop.index }}.</span> {{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span></span>
           <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
@@ -79,6 +87,10 @@
       </li>
       {% endfor %}
     </ol>
+    {% if track == 'twotech' and selected_programs|length > 1 %}
+    <p class="small" data-preference-status role="status"></p>
+    <script src="{{ url_for('static', filename='js/preference-reorder.js') }}" defer></script>
+    {% endif %}
     {% else %}
     <p>還沒有選目標校系。從下方排行挑一所，加入後就會顯示在這裡。</p>
     {% endif %}
