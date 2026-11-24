@@ -29,7 +29,8 @@ def staff_nav_groups(user):
                 ("畢業門檻", url_for("main.teacher_graduation"), "check"),
                 ("目標校系", url_for("main.teacher_targets"), "target"),
             ]),
-            ("資源", "file", [("表單下載", url_for("forms.form_list"), "file")]),
+            ("資源", "file", [("表單下載", url_for("forms.form_list"), "file")]
+             + _optional("行事曆", "calendar.page", "calendar")),
         ]
     if user.role == "staff":
         data = [("年級總覽", url_for("main.grade_overview"), "chart")]
@@ -44,7 +45,7 @@ def staff_nav_groups(user):
             ("表單與紀錄", "file", [
                 ("表單下載區", url_for("forms.staff_forms"), "file"),
                 ("操作紀錄", url_for("main.staff_activity"), "log"),
-            ]),
+            ] + _optional("行事曆", "calendar.page", "calendar")),
         ]
     if user.role == "admin":
         return [
@@ -66,7 +67,8 @@ def staff_nav_groups(user):
                 ("年級總覽", url_for("main.grade_overview"), "chart"),
                 ("表單下載", url_for("forms.form_list"), "file"),
                 ("操作紀錄", url_for("admin.audit_logs"), "log"),
-            ] + _optional("AI 執行紀錄", "admin.ai_runs_page", "spark")),
+            ] + _optional("AI 執行紀錄", "admin.ai_runs_page", "spark")
+              + _optional("行事曆", "calendar.page", "calendar")),
             ("系統設定", "gear", [
                 ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
                 ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),

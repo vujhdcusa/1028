@@ -48,10 +48,22 @@ def labels_of(side):
 
 
 ROLES = [
-    ("st-teacher", "/teacher/dashboard", ["工作台", "學生名單", "畢業門檻", "目標校系", "表單下載"]),
-    ("st-staff", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "轉學生", "表單下載區", "操作紀錄"]),
-    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "導師班級", "轉學生", "表單下載區", "操作紀錄"]),
+    ("st-teacher", "/teacher/dashboard", ["工作台", "學生名單", "畢業門檻", "目標校系", "表單下載", "行事曆"]),
+    ("st-staff", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "轉學生", "表單下載區", "操作紀錄", "行事曆"]),
+    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "導師班級", "轉學生", "表單下載區", "操作紀錄", "行事曆"]),
 ]
+
+
+@pytest.mark.parametrize("username", ["st-teacher", "st-staff", "st-chief", "st-admin"])
+def test_staff_calendar_link_in_sidebar_opens_shared_calendar(username):
+    # 11-24 使用者：行事曆每個使用者都能用；教職員從側欄進共用的 /calendar
+    client = login(shell_app().test_client(), username)
+    page = client.get("/calendar")
+    assert page.status_code == 200
+    side = sidebar_of(page.get_data(as_text=True))
+    assert "行事曆" in labels_of(side)
+    current = re.search(r'<a class="sidebar__link[^"]*"[^>]*aria-current="page"[^>]*>(.*?)</a>', side, re.S)
+    assert current and re.sub(r"<[^>]+>", "", current.group(1)).strip() == "行事曆"
 
 
 @pytest.mark.parametrize("username,path,expected", ROLES)
