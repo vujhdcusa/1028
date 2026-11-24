@@ -1,3 +1,12 @@
+## 2026-11-24｜Codex｜T5 空白自傳與 T9 成績缺漏確認
+
+- 目標：避免全空自傳成為最新版，並避免成績未讀完整的課程直接確認入庫。
+- T5（`bc08f54d`）：`app/services/autobiography_service.py`、`app/routes/student.py`、`app/templates/student_autobiography.html`、`tests/test_autobiography.py`。手動與自動儲存共用空白檢查，仍有文字就可存成新版。保留原有版本、送審與操作紀錄。
+- T9：`app/routes/student.py`、`app/templates/learning_profile_review.html`、`tests/test_learning_profile_confirmation.py`、`tests/test_learning_profile_review_enhancements.py`、`tests/test_course_grade_level.py`、`tests/test_transcript_credential_split.py`。在寫入前檢查成績，回到確認頁時保留欄位修改並標示缺分列。可補分或明確勾選不採計。零分與抵、免、補沿用既有規則，成績鎖定時仍可補原本沒讀到的分數。
+- 驗證：T5 舊行為重現為 3 項失敗、2 項通過，修正後自傳相關 62 項通過。T9 舊行為重現為 5 項失敗、1 項通過，修正後成績確認相關 83 項通過。指定示範 PDF 離線讀到 85 門課，其中 1 門缺分，確認回應 400，標出 1 列且新增 0 筆已確認資料。
+- 全量回歸：初跑發現 1 個提示順序問題及 2 個測試仍以鎖定狀態送出新增分數。修正後定向複驗 37 項通過。最終版 201 個測試檔以 `python -m pytest -q` 分 8 組重跑，2,215 項通過、8 項略過、0 項失敗。
+- 下一步：在 `codex/t5-t9-1125` 留供整合，口試站與公開站尚未套用。
+
 ## 2026-11-24｜Claude｜合併登入登出與科辦工作台修正
 
 - 目標：組員測試時管理員無法登出、科辦關閉電子獎狀後工作台擋住登出。Codex 已在兩個分支修好但沒合併進展示版。

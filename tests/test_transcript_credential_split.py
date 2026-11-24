@@ -160,7 +160,7 @@ def test_confirming_without_next_returns_to_the_page_of_that_document_type(clien
         "credentials_json": '[{"credential_name": "模擬電腦軟體應用丙級"}]',
     })
     transcript = client.post(f"/student/learning-profile/documents/{ids['transcript']}/review/confirm", data={
-        "draft_revision": "r-transcript", "credentials_json": "[]",
+        "draft_revision": "r-transcript", "credentials_json": "[]", "scores_unlocked": "1",
         "courses_json": '[{"course_name": "模擬網頁設計", "credits": "2", "score": "90"}]',
     })
 
