@@ -854,3 +854,69 @@ def test_experience_starter_saves_first_paragraph_to_a4(app):
     assert "製作活動報名網站" in preview
     assert "設計資料表" in preview
     assert "學會檢查重複登記" in preview
+
+
+@pytest.mark.parametrize("endpoint,submitted", [
+    ("save", False), ("autosave", False), ("save", True),
+])
+def test_blank_autobiography_edit_keeps_latest_version_and_review(app, endpoint, submitted):
+    from app.models import AuditLog, PackageReview
+
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    client.post("/student/autobiography/manual",
+                data={"program_id": program_id, "motivation": "僅為測試資料，保留原來的自傳。"})
+    if submitted:
+        client.post(f"/student/targets/{program_id}/review")
+    with app.app_context():
+        draft = LearningProfileOutput.query.filter_by(output_type="autobiography_ai").one()
+        draft_id = draft.id
+        original = draft.content_json
+        snapshot = PackageReview.query.one().snapshot_json if submitted else None
+    texts = [" \t\n\u3000"] * len(original["paragraphs"])
+    url = f"/student/autobiography/{draft_id}/{endpoint}"
+    if endpoint == "autosave":
+        response = client.post(url, json={"paragraphs": [{"text": text} for text in texts]})
+    else:
+        response = client.post(url, data={f"paragraph_{i}": text for i, text in enumerate(texts)},
+                               follow_redirects=True)
+    with app.app_context():
+        latest = LearningProfileOutput.query.filter_by(output_type="autobiography_ai").one()
+        assert latest.id == draft_id and latest.content_json == original
+        assert AuditLog.query.filter_by(action=f"autobiography.{endpoint}").count() == 0
+        if submitted:
+            review = PackageReview.query.one()
+            assert review.status == "pending" and review.snapshot_json == snapshot
+    if endpoint == "autosave":
+        assert response.status_code == 400
+        assert response.json["ok"] is False and "所有段落都是空的" in response.json["error"]
+        assert "已自動儲存" not in response.json.get("message", "")
+    else:
+        page = response.get_data(as_text=True)
+        assert "所有段落都是空的" in page
+        assert "已儲存成新的一版" not in page
+
+
+@pytest.mark.parametrize("endpoint", ["save", "autosave"])
+def test_autobiography_with_one_remaining_paragraph_saves_version(app, endpoint):
+    client = login(app)
+    choose_target(app, client)
+    client.post("/student/autobiography/manual", data={"program_id": program(app), **ANSWERS})
+    with app.app_context():
+        draft = LearningProfileOutput.query.filter_by(output_type="autobiography_ai").one()
+        draft_id = draft.id
+        texts = {f"paragraph_{i}": "" for i in range(len(draft.content_json["paragraphs"]))}
+    texts["paragraph_0"] = " 僅為測試資料，保留這段。 "
+    url = f"/student/autobiography/{draft_id}/{endpoint}"
+    if endpoint == "autosave":
+        assert client.post(url, json=texts).json["ok"] is True
+    else:
+        assert client.post(url, data=texts).status_code == 302
+    with app.app_context():
+        versions = LearningProfileOutput.query.filter_by(output_type="autobiography_ai").order_by(
+            LearningProfileOutput.id).all()
+        assert len(versions) == 2 and versions[0].id == draft_id
+        assert [p["text"] for p in versions[1].content_json["paragraphs"]] == [
+            texts["paragraph_0"].strip(), *[""] * (len(texts) - 1),
+        ]

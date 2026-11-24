@@ -1,5 +1,7 @@
 import re
 
+import pytest
+
 from app import create_app
 from app.extensions import db
 from app.models import DocumentExtraction, LearningCourseRecord, SourceDocument, User
@@ -273,3 +275,80 @@ def test_review_unknown_confidence_is_not_orange(tmp_path):
     assert page.count('field-low" data-label="學分"') == 1
     assert 'field-low" data-label="成績"' not in page
     assert "信心 未知" in page
+
+
+@pytest.mark.parametrize("score", [None, "  ", "待確認"])
+def test_unread_transcript_score_blocks_confirmation_and_preserves_corrections(tmp_path, score):
+    from app.models import AuditLog
+
+    courses = [
+        {"course_name": "輸入練習", "credits": 2, "score": score,
+         "semester": "第二學期", "grade_level": "一年級"},
+        {"course_name": "程式練習", "credits": 3, "score": None,
+         "semester": "第二學期", "grade_level": "一年級"},
+    ]
+    app, client, document_id = _review_app(tmp_path, courses)
+    url = f"/student/learning-profile/documents/{document_id}/review"
+    data = {
+        "course_input_mode": "fields",
+        "course_0_course_name": "輸入練習", "course_0_credits": "2",
+        "course_0_score": score or "", "course_0_semester": "第二學期", "course_0_grade_level": "一年級",
+        "course_1_course_name": "程式練習（已核對）", "course_1_credits": "3",
+        "course_1_score": "0", "course_1_semester": "第二學期", "course_1_grade_level": "一年級",
+    }
+    response = client.post(f"{url}/confirm", data=data)
+    with app.app_context():
+        assert LearningCourseRecord.query.count() == 0
+        assert db.session.get(SourceDocument, document_id).status == "extracted"
+        extraction = DocumentExtraction.query.one()
+        assert extraction.status == "extracted" and extraction.result_json["courses"] == courses
+        assert AuditLog.query.filter_by(action="learning_profile.document_confirm").count() == 0
+    assert response.status_code == 400
+    page = response.get_data(as_text=True)
+    assert "還有 1 門課成績沒補，請補上或標記為不採計" in page
+    assert re.search(r'name="course_0_score" value=""[^>]*aria-invalid="true"', page)
+    assert 'name="course_1_course_name" value="程式練習（已核對）"' in page
+    assert 'name="course_1_score" value="0"' in page
+    assert 'name="course_excluded" value="0"' in page
+    assert 'name="course_excluded" value="1"' not in page
+
+    data["course_0_score"] = "65"
+    assert client.post(f"{url}/confirm", data=data).status_code == 302
+    with app.app_context():
+        assert {row.course_name: row.score for row in LearningCourseRecord.query.all()} == {
+            "輸入練習": 65, "程式練習（已核對）": 0,
+        }
+
+
+def test_review_can_explicitly_exclude_unread_score_and_keep_status_mark(tmp_path):
+    courses = [
+        {"course_name": "缺分測試課程", "score": None},
+        {"course_name": "免修測試課程", "score": None, "status_mark": "免"},
+        {"course_name": "零分測試課程", "score": 0},
+    ]
+    app, client, document_id = _review_app(tmp_path, courses)
+    data = {"course_input_mode": "fields", "course_excluded": ["0", "2"]}
+    for index, course in enumerate(courses):
+        for field in ("course_name", "credits", "score", "semester", "grade_level"):
+            value = course.get(field)
+            data[f"course_{index}_{field}"] = "" if value is None else str(value)
+    response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data=data)
+    assert response.status_code == 302
+    with app.app_context():
+        assert {row.course_name: (row.score, row.status_mark) for row in LearningCourseRecord.query.all()} == {
+            "免修測試課程": (None, "免"), "零分測試課程": (0, None),
+        }
+
+
+def test_advanced_json_cannot_confirm_unread_transcript_score(tmp_path):
+    import json
+
+    courses = [{"course_name": "僅為測試資料", "score": "待確認", "credits": 2}]
+    app, client, document_id = _review_app(tmp_path, courses)
+    response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
+        "course_input_mode": "json", "scores_unlocked": "1", "courses_json": json.dumps(courses),
+    })
+    assert response.status_code == 400
+    assert "還有 1 門課成績沒補" in response.get_data(as_text=True)
+    with app.app_context():
+        assert LearningCourseRecord.query.count() == 0

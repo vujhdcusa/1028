@@ -260,6 +260,11 @@ def _blank_score(course):
     return value is None or str(value).strip() == "" or "待確認" in str(value)
 
 
+def _course_needs_score(course):
+    # 抵、免、補是成績單上的課程狀態，本來就不記數字分數。
+    return _blank_score(course) and str(course.get("status_mark") or "").strip() not in {"抵", "免", "補"}
+
+
 def _learning_profile_page(kind):
     user = get_current_user()
     documents = SourceDocument.query.filter_by(owner_id=user.id, document_type=kind).order_by(
@@ -571,6 +576,10 @@ def learning_profile_document_review(document_id):
         return redirect(url_for("student.learning_profile_document_processing", document_id=document.id,
                                 next=safe_next(request.args.get("next"))))
     result = document.extraction.result_json if document.extraction and document.extraction.result_json else {}
+    return _render_learning_profile_review(user, document, result, safe_next(request.args.get("next")))
+
+
+def _render_learning_profile_review(user, document, result, next_path, **review_state):
     if document.document_type == "credential":
         from app.services.credential_analysis import prepare_credential_review_result
         review_result = prepare_credential_review_result(
@@ -584,11 +593,14 @@ def learning_profile_document_review(document_id):
     return render_template(
         "learning_profile_review.html", user=user, document=document,
         photo_check=_photo_check(document),
-        next_path=safe_next(request.args.get("next")),
+        next_path=next_path,
         review_result=review_result,
         manual_categories=MANUAL_CREDENTIAL_CATEGORIES if document.extraction and document.extraction.provider == "manual" else (),
         review_courses=review_courses,
         review_groups=build_course_review_groups(review_courses),
+        blank_score_rows={index for index, course in enumerate(review_courses) if _blank_score(course)},
+        score_required_rows={index for index, course in enumerate(review_courses) if _course_needs_score(course)},
+        **review_state,
     )
 
 
@@ -905,9 +917,11 @@ def learning_profile_document_confirm(document_id):
     try:
         scores_unlocked = request.form.get("scores_unlocked") == "1"
         all_fields_locked = request.form.get("all_fields_locked") == "1"
-        if request.form.get("course_input_mode") == "fields":
+        course_fields = request.form.get("course_input_mode") == "fields"
+        original_courses = result.get("courses") or []
+        if course_fields:
             courses = []
-            for index, original in enumerate(result.get("courses", [])):
+            for index, original in enumerate(original_courses):
                 item = dict(original)
                 for field in ("course_name", "credits", "score", "semester", "grade_level"):
                     key = f"course_{index}_{field}"
@@ -923,7 +937,6 @@ def learning_profile_document_confirm(document_id):
                 raise ValueError("課程資料不完整，請重新開啟確認頁面")
             courses = _load_record_list(request.form.get("courses_json"), "courses_json")
         if not scores_unlocked:
-            original_courses = result.get("courses", [])
             for index, item in enumerate(courses):
                 # 空白成績（原本就沒讀到）可以直接補，不必先解鎖（11-04 實測）
                 if isinstance(item, dict) and not (index < len(original_courses) and _blank_score(original_courses[index])):
@@ -932,7 +945,6 @@ def learning_profile_document_confirm(document_id):
                         if index < len(original_courses) else None
                     )
         if all_fields_locked:
-            original_courses = result.get("courses", [])
             for index, item in enumerate(courses):
                 if isinstance(item, dict) and index < len(original_courses):
                     for field in ("course_name", "credits", "score", "semester", "grade_level"):
@@ -973,16 +985,19 @@ def learning_profile_document_confirm(document_id):
                 first["category"] = category
             credentials_json = json.dumps([first, *original_credentials[1:]])
         credentials = _load_record_list(credentials_json, "credentials_json")
-        _claim_extraction(extraction, started_updated_at, revision)
-        db.session.query(LearningCourseRecord).filter_by(
-            student_id=user.id, source_document_id=document.id
-        ).delete()
-        db.session.query(CredentialRecord).filter_by(
-            student_id=user.id, source_document_id=document.id
-        ).delete()
-        for item in courses:
-            if not isinstance(item, dict):
-                raise ValueError("課程資料格式錯誤")
+        if any(not isinstance(item, dict) for item in courses):
+            raise ValueError("課程資料格式錯誤")
+        missing_scores = set()
+        excluded_scores = set()
+        if document.document_type == "transcript":
+            missing_scores = {index for index, course in enumerate(courses) if _course_needs_score(course)}
+            exclusions = set(request.form.getlist("course_excluded")) if course_fields else set()
+            excluded_scores = {index for index in missing_scores if str(index) in exclusions}
+            missing_scores -= excluded_scores
+        normalized_courses = []
+        for index, item in enumerate(courses):
+            if index in excluded_scores:
+                continue
             course_name = traditionalize_course_name(str(item.get("course_name") or "").strip())
             normalized_name = _normalise_name(course_name)
             if not normalized_name:
@@ -991,7 +1006,7 @@ def learning_profile_document_confirm(document_id):
             if status_mark not in {None, "抵", "免", "補"}:
                 raise ValueError("課程狀態只可使用 抵、免、補")
             score = item.get("score")
-            if status_mark:
+            if status_mark or index in missing_scores:
                 score = None
             else:
                 score = _course_integer(score, "分數", 100)
@@ -1010,9 +1025,10 @@ def learning_profile_document_confirm(document_id):
                 "1年級", "2年級", "3年級", "4年級", "5年級",
             }:
                 raise ValueError("修課年級只可使用 一年級 至 五年級（或 1 至 5年級）")
-            item.update(course_name=course_name, credits=credits, score=score,
-                        grade_level=grade_level, makeup_season=makeup_season,
-                        score_band=score_band(score))
+            normalized_course = {
+                **item, "course_name": course_name, "credits": credits, "score": score,
+                "grade_level": grade_level, "makeup_season": makeup_season, "score_band": score_band(score),
+            }
             course_year = _course_grade(user, item.get("school_year"), grade_level)
             if student_rules.grade_block_reason(user) is None:
                 # 組員確認頁只填年級（grade_level）時，也要檢查不能填比現在高的年級
@@ -1032,6 +1048,32 @@ def learning_profile_document_confirm(document_id):
                 course_mark=course_mark,
                 confirmation_status="confirmed",
             )
+            normalized_courses.append((normalized_course, fields))
+        if missing_scores:
+            count = len(missing_scores)
+            if course_fields:
+                message = f"還有 {count} 門課成績沒補，請補上或標記為不採計。"
+                review_result = {**result, "courses": courses}
+            else:
+                rows = "、".join(str(index + 1) for index in sorted(missing_scores))
+                message = f"還有 {count} 門課成績沒補，請在 JSON 補上或移除第 {rows} 列。"
+                review_result = result
+            return _render_learning_profile_review(
+                user, document, review_result, next_path, review_error=message,
+                missing_scores=missing_scores if course_fields else (),
+                excluded_scores=excluded_scores, scores_unlocked=scores_unlocked,
+                edited_courses_json=None if course_fields else request.form.get("courses_json"),
+                edited_credentials_json=credentials_json,
+            ), 400
+        courses = [course for course, _ in normalized_courses]
+        _claim_extraction(extraction, started_updated_at, revision)
+        db.session.query(LearningCourseRecord).filter_by(
+            student_id=user.id, source_document_id=document.id
+        ).delete()
+        db.session.query(CredentialRecord).filter_by(
+            student_id=user.id, source_document_id=document.id
+        ).delete()
+        for _, fields in normalized_courses:
             existing = _same_term_course(user, fields)
             if existing is not None:
                 # 重複上傳成績單（例如專四的歷年成績單又列出專三的課）：更新原本那一筆，不再新增
@@ -2399,6 +2441,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     return render_template(
         "student_autobiography.html",
         user=user,
+        blank_draft_message=str(autobiography_service.EmptyDraft()) if request.args.get("blank_draft") else None,
         target_track="transfer" if program and is_transfer(program) else "twotech",
         workbench=_workbench(user, program, "bio") if program else None,
         program=program,
@@ -2752,6 +2795,8 @@ def autobiography_save(output_id):
         program, targets = _autobiography_program(user, output.content_json["program_id"])
         return _render_autobiography(user, program, targets, stale={"message": str(exc), "texts": texts,
                                                                     "paragraphs": output.content_json["paragraphs"]})
+    except autobiography_service.EmptyDraft:
+        return redirect(url_for("student.autobiography", program_id=output.content_json["program_id"], blank_draft=1))
     audit_service.record(user, "autobiography.save", "learning_profile_output", saved.id, commit=True)
     return redirect(url_for("student.autobiography", program_id=output.content_json["program_id"], saved=1))
 
@@ -2774,7 +2819,7 @@ def autobiography_autosave(output_id):
     if "paragraphs" in data and isinstance(data["paragraphs"], list):
         for p in data["paragraphs"]:
             if isinstance(p, dict):
-                texts.append(p.get("text", ""))
+                texts.append(p.get("text") or "")
                 titles.append(p.get("title", ""))
             else:
                 texts.append(str(p))
@@ -2797,6 +2842,8 @@ def autobiography_autosave(output_id):
         saved = autobiography_service.save_edits(output, texts, user, images=images, titles=titles if titles else None)
     except autobiography_service.StaleVersion as exc:
         return jsonify(ok=False, error=str(exc), stale=True), 409
+    except autobiography_service.EmptyDraft as exc:
+        return jsonify(ok=False, error=str(exc)), 400
 
     audit_service.record(user, "autobiography.autosave", "learning_profile_output", saved.id, commit=True)
     now_str = datetime.now().strftime("%H:%M")

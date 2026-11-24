@@ -429,15 +429,15 @@ def test_confirmation_accepts_chinese_and_arabic_grades_without_losing_zero(tmp_
     response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
         "scores_unlocked": "1",
         "courses_json": json.dumps([{"course_name": "Zero", "credits": 0, "score": 0, "grade_level": grade},
-                                     {"course_name": "Missing", "credits": None, "score": None}]),
+                                     {"course_name": "Exempt", "credits": None, "score": None, "status_mark": "免"}]),
         "credentials_json": "[]",
     })
     assert response.status_code == 302
     with app.app_context():
-        zero, missing = LearningCourseRecord.query.order_by(LearningCourseRecord.id).all()
+        zero, exempt = LearningCourseRecord.query.order_by(LearningCourseRecord.id).all()
         assert (zero.credits, zero.score) == (0, 0)
         assert zero.grade_level == (grade + "年級" if grade.isdigit() else grade)
-        assert missing.credits is None and missing.score is None
+        assert (exempt.credits, exempt.score, exempt.status_mark) == (None, None, '免')
 
 
 def test_editable_course_fields_save_without_javascript(tmp_path):
