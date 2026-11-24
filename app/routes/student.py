@@ -2561,10 +2561,40 @@ def workbench(program_id=None):
     return redirect(url_for("student.target_gap", program_id=chosen["program_id"]))
 
 
+@student_bp.get("/student/autobiography/overview")
+@role_required("student")
+def autobiography_overview():
+    """自傳總覽：先選要寫哪一所，或進批量生成勾選多所。只有一所時直接開那一所。"""
+    user = get_current_user()
+    targets = _target_programs_in_order(user)
+    if not targets:
+        return redirect(url_for("student.target_list"))
+    if len(targets) == 1:
+        return redirect(url_for("student.autobiography", program_id=targets[0].id))
+    groups = []
+    for track, title in (("twotech", "二技"), ("transfer", "插大")):
+        programs = autobiography_batch_service.target_programs(user, track)
+        if not programs:
+            continue
+        groups.append({"track": track, "title": title, "batch_url": url_for("student.autobiography_batch", track=track),
+                       "can_batch": len(programs) >= 2,
+                       "cards": [{"program": p, "has_draft": autobiography_service.latest_draft(user, p) is not None,
+                                  "url": url_for("student.autobiography", program_id=p.id)} for p in programs]})
+    return render_template("student_autobiography_overview.html", user=user, groups=groups,
+                           over_limit=not any(g["track"] == "twotech" for g in groups)
+                           and any(not is_transfer(p) for p in targets))
+
+
+def _target_programs_in_order(user):
+    return [t.program for t in StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at)]
+
+
 @student_bp.get("/student/autobiography")
 @role_required("student")
 def autobiography():
     user = get_current_user()
+    if not request.args.get("program_id", type=int) and len(_target_programs_in_order(user)) >= 2:
+        return redirect(url_for("student.autobiography_overview"))
     program, targets = _autobiography_program(user, request.args.get("program_id", type=int))
     return _render_autobiography(user, program, targets)
 
@@ -2644,15 +2674,15 @@ def autobiography_batch_start():
     programs = autobiography_batch_service.target_programs(user, track, locked=True)
     if not programs:
         return jsonify(error="沒有可生成草稿的校系。請先整理正式志願。"), 400
-    if track == "twotech":
-        try:
-            requested = [int(value) for value in request.form.getlist("program_id")]
-        except ValueError:
-            return jsonify(error="校系選擇無效。"), 400
-        ids = set(requested)
-        if not ids or len(ids) != len(requested) or not ids <= {program.id for program in programs}:
-            return jsonify(error="請勾選目前的正式志願。"), 400
-        programs = [program for program in programs if program.id in ids]
+    # 二技與插大一樣：一定要學生自己勾選，沒勾、重複、不是自己的目標校系都不產生
+    try:
+        requested = [int(value) for value in request.form.getlist("program_id")]
+    except ValueError:
+        return jsonify(error="校系選擇無效。"), 400
+    ids = set(requested)
+    if not ids or len(ids) != len(requested) or not ids <= {program.id for program in programs}:
+        return jsonify(error="請勾選要生成的校系。"), 400
+    programs = [program for program in programs if program.id in ids]
     reason = student_rules.autobiography_block_reason(user)
     if reason:
         return jsonify(error=reason), 403

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-autobiography-overview" %}
+
+{% block title %}自傳總覽｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "備審資料") }}{% endblock %}
+
+{% block content %}
+{{ page_band("自傳總覽", [("目標校系", url_for('student.target_list'))], note="先選要寫哪一所，或一次替多所生成草稿") }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/autobiography-overview.css') }}">
+<div class="page page--banded bio-ov">
+  <p class="muted">自傳只會引用你已確認的資料；小助手產生的是草稿，要你自己看過、修改後才算數。</p>
+  {% if over_limit %}
+  <p class="sheet" role="status">二技志願超過 5 所，請先到<a href="{{ url_for('student.target_list') }}">目標校系</a>整理正式志願，才能批量生成。</p>
+  {% endif %}
+  {% for group in groups %}
+  <section class="bio-ov__group" aria-labelledby="bio-ov-{{ group.track }}">
+    <div class="bio-ov__group-head">
+      <h2 id="bio-ov-{{ group.track }}">{{ group.title }}（{{ group.cards|length }} 所）</h2>
+      {% if group.can_batch %}
+      <a class="button button--accent bio-ov__batch" href="{{ group.batch_url }}" data-overview-batch="{{ group.track }}">批量生成：自己勾選要產生的校系</a>
+      {% endif %}
+    </div>
+    <ul class="bio-ov__cards">
+      {% for card in group.cards %}
+      <li class="bio-ov__card{% if card.has_draft %} bio-ov__card--draft{% endif %}">
+        <h3 class="bio-ov__school">{{ card.program.school_name }}</h3>
+        <p class="bio-ov__dept">{{ card.program.department_name }}</p>
+        <p class="bio-ov__state">{% if card.has_draft %}✓ 已有草稿{% else %}還沒開始寫{% endif %}</p>
+        <a class="button {% if card.has_draft %}button--line{% else %}button--accent{% endif %}" href="{{ card.url }}" data-overview-write>{% if card.has_draft %}繼續寫這所{% else %}寫這所的自傳{% endif %}</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block footer %}{{ footer() }}{% endblock %}

@@ -1,0 +1,18 @@
+/* 自傳總覽（2026-11-25）：每所校系一張稿紙，已有草稿的疊兩張。顏色與字級只用既有變數。 */
+.bio-ov { display: flex; flex-direction: column; gap: 1.5rem; }
+.bio-ov__group h2 { margin: 0 0 .25rem; }
+.bio-ov__group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+.bio-ov__cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.bio-ov__card { position: relative; display: flex; flex-direction: column; gap: .35rem; padding: 1rem; min-height: 9rem;
+  background: var(--paper, #fff); border: 1px solid var(--line); box-shadow: var(--shadow-sheet);
+  transition: transform .2s ease; }
+.bio-ov__card--draft { box-shadow: 4px 4px 0 -1px var(--paper, #fff), 4px 4px 0 0 var(--line), var(--shadow-sheet); }
+.bio-ov__card:hover, .bio-ov__card:focus-within { transform: translateY(-3px) rotate(-.4deg); }
+.bio-ov__school { margin: 0; font-size: var(--fs-lg, 1.1rem); }
+.bio-ov__dept { margin: 0; color: var(--ink-soft); }
+.bio-ov__state { margin: 0; font-size: var(--fs-sm); color: var(--ink-soft); }
+.bio-ov__card--draft .bio-ov__state { color: var(--accent); font-weight: 700; }
+.bio-ov__card .button { margin-top: auto; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.bio-ov__batch { min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 699px) { .bio-ov__batch { width: 100%; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .bio-ov__card { transition: none; } .bio-ov__card:hover, .bio-ov__card:focus-within { transform: none; } }

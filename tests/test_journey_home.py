@@ -251,7 +251,7 @@ def test_home_table_renders_pieces_buttons_and_count(app, monkeypatch):
     assert 'href="/student/learning-profile/upload?type=transcript" data-make-piece="grades"' in page
     assert 'href="/student/learning-profile/upload?type=credential" data-make-piece="credential"' in page
     assert 'href="/student/portfolio/new?category=leadership" data-make-piece="leadership"' in page
-    assert '<a class="button" href="/student/autobiography/batch" data-assemble>' in page  # 沒有 JS 也是一般連結
+    assert '<a class="button" href="/student/autobiography/overview" data-assemble>' in page  # 沒有 JS 也是一般連結
     for gone in ("還差", "拼圖完成", "data-board-slot", "data-loose"):
         assert gone not in page.split('class="year-puzzle"', 1)[1].split('</section>', 1)[0]
     assert "錄取保證" not in page

@@ -21,7 +21,7 @@ SAFE_PATHS = {
     "credentials": "/student/learning-profile/credentials",
     "activities": "/student/portfolio",
     "targets": "/student/targets",
-    "autobiography": "/student/autobiography",
+    "autobiography": "/student/autobiography/overview",
     "schedule": "/student/schedule",
     "graduation": "/student/graduation-check",
     "files": "/student/files",
