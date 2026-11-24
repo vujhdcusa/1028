@@ -16,6 +16,7 @@ from flask import url_for
 
 from app.content.five_year_plan import FIVE_YEAR_PLAN, SCHOOL_YEAR_PLAN
 from app.models import AuditLog, Portfolio, SourceDocument
+from app.services import student_review_status
 from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, GRADE_LABELS, build_journey
 
 RETURN_DAYS = 60
@@ -278,7 +279,8 @@ def journey_home(user, journey=None, now=None):
     previous = next((year for year in journey["years"] if year["grade"] == grade - 1), None)
     board_total, board_filled = board_progress(journey)
     pending = (SourceDocument.query.filter(SourceDocument.owner_id == user.id, SourceDocument.status != "confirmed").count()
-               + Portfolio.active().filter_by(student_id=user.id, status="draft").count())
+               + Portfolio.active().filter_by(student_id=user.id, status="draft").count()
+               + len(student_review_status.returned_programs(user)))  # 被導師退回的備審也算待處理（P-04）
     latest = Portfolio.active().filter_by(student_id=user.id).order_by(Portfolio.created_at.desc(), Portfolio.id.desc()).first()
     summary = {
         "percent": round(board_filled / board_total * 100) if board_total else 0,

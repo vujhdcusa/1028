@@ -15,6 +15,7 @@ from app.models import SourceDocument, StudentTarget
 from app.services.gap_service import ALL_LABELS, analyze_gap
 from app.services.journey_service import build_journey
 from app.services.package_service import latest_review
+from app.services import student_review_status
 
 STEP_TITLES = ["收集資料", "選目標校系", "補齊缺件", "導師確認與下載"]
 
@@ -52,7 +53,12 @@ def student_progress(user):
         "state": "done" if done[index] else ("current" if index == current else "todo"),
     } for index, title in enumerate(STEP_TITLES)]
 
-    if pending_docs:
+    returned = student_review_status.returned_programs(user)
+    if returned:
+        first = returned[0]
+        action = {"text": f"導師退回了{first.school_name}的備審，看原因並修改",
+                  "href": url_for("student.target_gap", program_id=first.id, _anchor="review")}
+    elif pending_docs:
         action = {"text": f"確認你上傳的 {pending_docs} 份文件", "href": url_for("student.learning_profile")}
     elif not done[0]:
         action = {"text": "上傳成績單，開始整理", "href": url_for("student.learning_profile_upload_page")}

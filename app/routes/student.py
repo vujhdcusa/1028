@@ -102,13 +102,7 @@ def learning_profile_document_upload():
     file_bytes = uploaded.read()
     if not file_bytes:
         return upload_error("這個檔案是空的，請換一個檔案再上傳。")
-    # 成績單圖片太小時 OCR 只會產生亂字：不存檔，直接請學生改傳
-    from app.services.upload_quality import resolution_check
-    resolution = resolution_check(document_type, file_bytes, safe_name)
-    if resolution and resolution["level"] == "too_small":
-        return render_template("learning_profile_upload.html", user=user, document_type=document_type,
-                               next_path=safe_next(request.form.get("next")),
-                               manual=manual, error=resolution["message"]), 400
+    # 成績單圖片太小時 OCR 讀不好，但仍照樣存檔辨識（示範的低品質掃描要能走完）；辨識完在確認頁加強警告、請手動核對補填
     location = storage_service.save(file_bytes, owner_id=user.id, folder="learning-profile", filename=safe_name)
     try:
         document = SourceDocument(
