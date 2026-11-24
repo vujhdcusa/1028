@@ -10,9 +10,10 @@ from app.services import calendar_feed, check_dates
 
 
 @pytest.fixture()
-def app():
+def app(request):
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True,
-                      "WTF_CSRF_ENABLED": False, "TWO_FACTOR_REQUIRED": False})
+                      "WTF_CSRF_ENABLED": False, "TWO_FACTOR_REQUIRED": False,
+                      "TRUST_PROXY": getattr(request, "param", False)})
     with app.app_context():
         db.create_all()
         yield app
@@ -73,7 +74,7 @@ def test_google_export_requires_matching_state_and_imports_current_events(app, m
     start = "/student/calendar/google"
     callback = start + "/callback"
     assert client.get("/student/calendar/download").mimetype == "text/calendar"
-    assert "選擇 Google 帳號並加入" in client.get("/student/schedule").get_data(as_text=True)
+    assert b"/student/calendar/download" in client.get("/student/schedule").data
     params = parse_qs(urlsplit(client.post(start).location).query)
     assert params["prompt"] == ["select_account"]
     client.get(callback, query_string={"state": "wrong", "code": "fake-code"})
@@ -146,3 +147,50 @@ def test_inactive_student_feed_is_gone(app):
     student.is_active = False
     db.session.commit()
     assert app.test_client().get(f"/calendar/{token}.ics").status_code == 404
+
+
+@pytest.mark.parametrize("app", [False, True], indirect=True)
+def test_subscription_address_uses_forwarded_origin_only_when_enabled(app):
+    student = make_student()
+    client = app.test_client()
+    login(client, student.username)
+    response = client.get("/student/schedule", headers={
+        "X-Forwarded-Proto": "https",
+        "X-Forwarded-Host": "calendar.example.test",
+    })
+    page = response.get_data(as_text=True)
+    token = db.session.get(User, student.id).calendar_token
+    origin = "https://calendar.example.test" if app.config["TRUST_PROXY"] else "http://localhost"
+    assert f'value="{origin}/calendar/{token}.ics"' in page
+    assert 'id="calendar-subscription-url"' in page and "readonly" in page
+    assert "透過網址新增" in page and "下載 ICS 檔案" in page
+    assert token not in str(response.headers)
+    assert response.cache_control.private and response.cache_control.no_store
+
+    anonymous = app.test_client()
+    assert token.encode() not in anonymous.get("/student/schedule", follow_redirects=True).data
+    other_student = make_student("cal2")
+    login(anonymous, other_student.username)
+    assert token.encode() not in anonymous.get("/student/schedule").data
+
+
+def test_invalid_subscription_has_private_error_response(app):
+    response = app.test_client().get("/calendar/invalid-test-token.ics")
+    assert response.status_code == 404
+    assert response.cache_control.no_store
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+    assert b"invalid-test-token" not in response.data
+
+
+def test_demo_access_log_masks_calendar_token(monkeypatch):
+    from scripts.run_demo import DemoRequestHandler
+
+    messages = []
+    handler = object.__new__(DemoRequestHandler)
+    handler.path = "/calendar/synthetic-private-token.ics"
+    handler.command = "GET"
+    handler.request_version = "HTTP/1.1"
+    monkeypatch.setattr(handler, "log", lambda level, message, *args: messages.append(message % args))
+    handler.log_request(200)
+    assert "/calendar/" in messages[0]
+    assert "synthetic-private-token" not in messages[0]

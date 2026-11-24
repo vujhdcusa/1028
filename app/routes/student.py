@@ -1849,18 +1849,21 @@ def schedule():
     user = get_current_user()
     targets = StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all()
     school_links = load_school_links()
-    from app.services import calendar_feed, google_calendar_export
+    from app.services import calendar_feed
     calendar_url = url_for("student.calendar_ics", token=calendar_feed.commit_token(user), _external=True)
-    return render_template(
+    page = render_template(
         "student_schedule.html",
         user=user,
         calendar_url=calendar_url,
-        google_calendar_ready=google_calendar_export.configured(current_app.config),
         skill=latest_timeline("skill_review"),
         checked_on=CHECKED_ON,
         targets=[{"program": t.program, "schedule": timeline(t.program), "channel_label": channel_label(t.program),
                   "links": admission_links(t.program, school_links)} for t in targets],
     )
+
+    return current_app.response_class(page, headers={
+        "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
+    })
 
 
 @student_bp.post("/student/calendar/google")
@@ -1928,11 +1931,16 @@ def calendar_ics(token):
     """行事曆訂閱（不用登入，靠私密網址）。Google 日曆伺服器會定期來抓。"""
     from app.services import calendar_feed
     student = calendar_feed.find_student(token)
+    headers = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"}
     if student is None:
-        abort(404)
-    body = calendar_feed.build_ics(student)
-    return current_app.response_class(body, mimetype="text/calendar", headers={
-        "Content-Disposition": 'inline; filename="schedule.ics"', "Cache-Control": "no-store"})
+        return current_app.response_class(
+            "訂閱網址無效或已重設。請登入系統，在招生時程頁取得目前的網址。",
+            status=404, mimetype="text/plain", headers=headers,
+        )
+    headers["Content-Disposition"] = 'inline; filename="schedule.ics"'
+    return current_app.response_class(
+        calendar_feed.build_ics(student), mimetype="text/calendar", headers=headers,
+    )
 
 
 @student_bp.post("/student/agent/advise")

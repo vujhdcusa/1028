@@ -16,32 +16,25 @@
     <a class="button button--small button--line" href="#my-school-schedules">跳到我的校系時程 ↓</a>
   </div>
 
-  <section class="sheet mb-1" id="calendar" aria-labelledby="calendar-title" data-calendar-feed data-tour="{{ '選擇 Google 帳號、授權後加入日程。' if google_calendar_ready else '下載日曆檔案，或展開訂閱設定。' }}" data-tour-order="1">
-    <h2 id="calendar-title">加到 Google 日曆</h2>
-    {% if google_calendar_ready %}
-    <p class="small">選擇你的 Google 帳號並授權，就能一次加入目前的二技、目標校系和畢業檢核時程。</p>
-    <form method="post" action="{{ url_for('student.calendar_google') }}" class="mb-1">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button" type="submit">選擇 Google 帳號並加入</button>
-    </form>
-    {% else %}
-    <p class="small mb-1">此站尚未設定 Google 日曆授權，可先下載日曆檔案。</p>
-    <a class="button mb-1" href="{{ url_for('student.calendar_download') }}">下載日曆檔案</a>
-    {% endif %}
-    <details>
-    <summary>訂閱自動更新與管理私人網址</summary>
-    <p class="small">把下面這條網址加到 Google 日曆，二技日程、目標校系日程和畢業檢核日期就會出現在你的日曆，之後自動更新（Google 大約幾小時到一天更新一次）。</p>
-    <p><input class="mono" readonly value="{{ calendar_url }}" aria-label="行事曆訂閱網址" style="width:100%"></p>
+  <section class="sheet mb-1" id="calendar" aria-labelledby="calendar-title" data-calendar-feed data-tour="複製私人網址訂閱 Google 日曆，或下載 ICS 檔案。" data-tour-order="1">
+    <h2 id="calendar-title">訂閱 Google 日曆</h2>
+    <p class="small">訂閱後，二技、目標校系與畢業檢核時程會隨 Google 日曆定期更新。</p>
+    <label for="calendar-subscription-url">私人訂閱網址</label>
+    <input id="calendar-subscription-url" type="text" readonly value="{{ calendar_url }}" style="width:100%;box-sizing:border-box">
     <ol class="small">
-      <li>電腦開 Google 日曆，左邊「其他日曆」旁的「＋」→「透過網址新增」。</li>
+      <li>選取並複製上方完整網址。</li>
+      <li>用電腦開啟 Google 日曆，在左側「其他日曆」旁按「＋」，選「透過網址新增」（也可能顯示「加入日曆網址」）。</li>
       <li>貼上網址，按「新增日曆」。</li>
-      <li>要提醒的話，在「資管科備審時間線」的設定裡加「預設通知」，例如前 3 天。</li>
     </ol>
-    <p class="small muted">這條網址等於你的私人鑰匙，不要給別人。不小心外流就按重設，舊網址會立刻失效，日曆要重新加一次。</p>
-    <form method="post" action="{{ url_for('student.calendar_reset') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button--small button--line" type="submit">重設網址</button>
-    </form>
+    <p class="small">也可以下載 ICS 檔案匯入日曆。下載的檔案只包含當下的時程。</p>
+    <a class="button button--line mb-1" href="{{ url_for('student.calendar_download') }}">下載 ICS 檔案</a>
+    <details>
+      <summary>管理私人訂閱網址</summary>
+      <p class="small muted">知道網址的人就能讀取日程，請勿分享。重設後舊網址會立刻失效，請用新網址重新訂閱。</p>
+      <form method="post" action="{{ url_for('student.calendar_reset') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button button--small button--line" type="submit">重設網址</button>
+      </form>
     </details>
   </section>
 

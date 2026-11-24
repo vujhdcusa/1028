@@ -1,5 +1,6 @@
 import click
 from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import Config
 from app.extensions import db, migrate
@@ -11,6 +12,9 @@ def create_app(config_overrides=None):
     app.config.from_object(Config)
     if config_overrides:
         app.config.update(config_overrides)
+    if app.config["TRUST_PROXY"]:
+        # 只採用最後一層可信代理提供的外部協定與主機。
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1, x_host=1)
     # 自動化測試沒指定時在請求裡直接辨識，既有測試上傳後就能拿到辨識結果
     # 雙重驗證：自動化測試與本機展示站（帳號密碼公開在登入頁）預設不強制，仍可自己到帳號選單開啟
     if (app.config.get("TESTING") or app.config.get("LOCAL_DEMO_MODE")) and "TWO_FACTOR_REQUIRED" not in (config_overrides or {}):

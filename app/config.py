@@ -8,6 +8,7 @@ load_dotenv()
 class Config:
     FLASK_ENV = os.getenv("FLASK_ENV", "development")
     SECRET_KEY = os.getenv("SECRET_KEY")
+    TRUST_PROXY = os.getenv("TRUST_PROXY", "0") == "1"
 
     if not SECRET_KEY:
         if FLASK_ENV == "production":

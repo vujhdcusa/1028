@@ -18,6 +18,7 @@ BLANK = [
 for key in BLANK:
     os.environ[key] = ""
 os.environ.setdefault("DEMO_PORT", "5097")
+os.environ.setdefault("TRUST_PROXY", "1")
 os.environ["TWO_FACTOR_REQUIRED"] = "false"
 
 runpy.run_path(str(Path(__file__).with_name("run_demo.py")), run_name="__main__")

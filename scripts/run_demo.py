@@ -19,6 +19,9 @@ import os
 import sys
 from datetime import date
 from pathlib import Path
+from urllib.parse import unquote
+
+from werkzeug.serving import WSGIRequestHandler
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -286,6 +289,15 @@ def _seed_senior_autobiography(senior, program):
                                          source_snapshot_json={"program_id": program.id, "fact_count": len(facts["items"])}))
 
 
+class DemoRequestHandler(WSGIRequestHandler):
+    def log_request(self, code="-", size="-"):
+        path = getattr(self, "path", "")
+        if unquote(path).startswith("/calendar/"):
+            # 請求已處理完成，只隱藏展示站存取日誌中的私密網址。
+            self.path = "/calendar/[redacted].ics"
+        super().log_request(code, size)
+
+
 def main():
     port = int(os.getenv("DEMO_PORT", "5000"))
     # 不同埠號用不同資料庫檔，可以同時開兩個展示網站
@@ -316,7 +328,7 @@ def main():
         seed()
     print(f"展示網站：http://127.0.0.1:{port}")
     print(f"帳號（密碼都是 {DEMO_PASSWORD}）：學生 113534901、113534902、113534903｜導師 teacher01｜科辦 staff01（科助）、chief01（主任）｜管理者 admin")
-    app.run(port=port, debug=False)
+    app.run(port=port, debug=False, request_handler=DemoRequestHandler)
 
 
 if __name__ == "__main__":
