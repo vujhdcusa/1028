@@ -26,7 +26,7 @@
       {% if sched and sched.next %}<strong>{% if days_left is not none and days_left > 0 %}還有 {{ days_left }} 天{% else %}進行中{% endif %}</strong>：{{ sched.next.name }}（{{ sched.next.start.strftime('%Y/%m/%d') }}）{% if sched.reference %}<span class="muted">（參考 {{ sched.year }} 學年度）</span>{% endif %}
       {% elif sched %}{{ sched.year }} 學年度時程已結束，下一年度尚未公告。
       {% else %}{{ row.channel_label }}時程依各校簡章。{% endif %}
-      <a href="{{ url_for('student.schedule') }}">看招生時程 →</a>
+      <a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看招生時程</a>
     </p>
     {% if row.reasons %}
     <details class="match-more mb-1">

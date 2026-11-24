@@ -8,7 +8,7 @@
     <summary>{% for s in wb.schools if s.current %}{{ s.name }}{% else %}選擇目標校系{% endfor %}</summary>
     <ul>
       {% for s in wb.schools %}<li><a href="{{ s.url }}"{% if s.current %} aria-current="page"{% endif %}>{{ s.name }}</a></li>{% endfor %}
-      {% if wb.batch_url %}<li><a class="wb__batch" href="{{ wb.batch_url }}" data-workbench-batch>選擇校系生成草稿</a></li>{% endif %}
+      {% if wb.batch_url %}<li><a class="wb__batch" href="{{ wb.batch_url }}" data-workbench-batch>批次生成自傳草稿</a></li>{% endif %}
     </ul>
   </details>
   {% elif wb.schools %}

@@ -23,6 +23,7 @@
   </nav>
     <form method="post" action="{{ url_for('student.agent_advise') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" data-busy-text="小助手正在規劃…（約 30 秒～1 分鐘）">請小助手幫我規劃升學</button></form>
   </div>
+  <p class="notice notice--warn mb-1" data-year-notice>{{ year_notice }}</p>
   <form class="match-filter mb-1" method="get" action="{{ url_for('student.matching') }}" role="search" data-tour="輸入學校或科系，篩選推薦清單。" data-tour-order="2">
     <label class="match-filter__field">搜尋學校或科系
       <input type="search" name="q" value="{{ active_filters.get('q', '') }}" placeholder="例如：北商 資管">
@@ -75,7 +76,7 @@
       </li>
       {% endfor %}
     </ol>
-    {% if more %}<p class="mt-1"><a class="button button--small button--line" href="{{ url_for('student.matching', **dict(keep, show=show + 20)) }}">看更多 →</a></p>{% endif %}
+    {% if more %}<p class="mt-1"><a class="button button--small button--line" href="{{ url_for('student.matching', **dict(keep, show=show + 20)) }}">查看更多</a></p>{% endif %}
   </section>
   <details class="match-cards mb-1" data-tour="展開後逐間比較理由，也可設為目標。" data-tour-order="4">
   <summary>逐間看理由與細項（{{ rows | length }} 間）</summary>
@@ -104,7 +105,7 @@
         {% elif sched.next %}{% if sched.reference %}（參考 {{ sched.year }} 學年度）{% endif %}下一步：{{ sched.next.name }}（{{ sched.next.start.strftime('%Y/%m/%d') }}）
         {% else %}{{ sched.year }} 學年度{{ sched.channel_label }}時程已結束，{{ sched.year + 1 }} 學年度尚未公告。
         {% endif %}
-        <a href="{{ url_for('student.schedule') }}">看招生時程 →</a>
+        <a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看招生時程</a>
       </p>
       {% if row.links %}
       <p class="small mt-1">招生資訊：{% for link in row.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>

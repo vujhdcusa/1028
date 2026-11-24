@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-insight.css') }}">
 <section class="work-shell work-shell--wide" data-work-role="admin" data-student-batch="{{ stage }}" data-insight="batch">
   <header class="work-heading"><div><h1>批次新增學生</h1><p>上傳 Excel（.xlsx）或 CSV，系統先預覽並標出每一列的問題，你確認後才會建立帳號。一次最多 500 位。</p></div>
-    <a class="button button--quiet" href="{{ url_for('admin.accounts') }}">回帳號管理</a></header>
+    <a class="button button--quiet" href="{{ url_for('admin.accounts') }}">← 回帳號管理</a></header>
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
 
   {% if stage == "done" %}

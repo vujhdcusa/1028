@@ -13,13 +13,13 @@
       <p>只做提醒與追蹤。點通知可開啟相關資料，開啟後會標為已讀。</p>
     </div>
   </header>
-  {% if user.role == "staff" %}
+  {% if user.role == "admin" %}
   <section class="work-panel">
     <h2>重新檢核</h2>
     <p>依目前資料重新同步所有學生的案件（開啟頁面不會自動執行）。</p>
     <form method="post" action="{{ url_for('graduation.recheck') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button--small" type="submit">重新檢核全部學生</button>
+      <button class="button button--small button--line" type="submit">重新檢核全部學生</button>
     </form>
   </section>
   {% endif %}

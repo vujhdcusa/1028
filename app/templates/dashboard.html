@@ -75,7 +75,7 @@
       <a class="work-metric work-metric--link" href="{{ url_for('staff.chief_students') }}"><span>全年級學生</span><small>查閱各年級學生與已確認資料</small></a>
       <a class="work-metric work-metric--link" href="{{ url_for('staff.classes') }}"><span>導師班級</span><small>管理導師與班級的對應</small></a>
       {% else %}
-      <a class="work-metric work-metric--link" href="{{ url_for('forms.staff_forms') }}"><span>表單下載區</span><small>查找及管理科辦表單</small></a>
+      <a class="work-metric work-metric--link" href="{{ url_for('forms.staff_forms') }}"><span>表單管理</span><small>查找及管理科辦表單</small></a>
       <a class="work-metric work-metric--link" href="{{ url_for('staff.transfer_students') }}"><span>轉學生</span><small>查閱及確認抵免資料</small></a>
       {% endif %}
       {% if show_e_certificate and not staff_is_chief %}

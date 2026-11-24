@@ -3,13 +3,13 @@
 {% from "partials/nav.html" import masthead, footer with context %}
 {% set page_name = "staff-form-detail" %}
 
-{% block title %}{{ item.title }}｜表單下載區{% endblock %}
+{% block title %}{{ item.title }}｜表單管理{% endblock %}
 
-{% block navigation %}{{ masthead(user, "表單下載區") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "表單管理") }}{% endblock %}
 
 {% block content %}
 <div class="page narrow">
-  <p class="small"><a href="{{ url_for('forms.staff_forms') }}">← 回表單下載區</a></p>
+  <p class="small"><a href="{{ url_for('forms.staff_forms') }}">← 回表單管理</a></p>
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
 
   <section class="sheet mb-1">
