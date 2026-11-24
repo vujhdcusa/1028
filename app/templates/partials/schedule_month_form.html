@@ -1,0 +1,23 @@
+{# 新增或編輯行程的表單；需要 row（編輯時）與 form_action。 #}
+<form class="smonth__form" method="post" action="{{ form_action }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if filter_args %}<input type="hidden" name="filtered" value="1">{% for key in filter_args.show %}<input type="hidden" name="show" value="{{ key }}">{% endfor %}{% endif %}
+  <label class="smonth__wide">名稱<input name="title" required maxlength="120" value="{{ row.title if row else '' }}" placeholder="例如：專題報告"></label>
+  <label>開始日期<input name="day" type="date" required value="{{ (row.day if row else (month.selected or month.today)).isoformat() }}"></label>
+  <label>結束日期（跨天才填）<input name="end_day" type="date" value="{{ row.end_day.isoformat() if row and row.end_day else '' }}"></label>
+  <label>開始時間（不填＝整天）<input name="time" type="time" value="{{ row.start_time.strftime('%H:%M') if row and row.start_time else '' }}"></label>
+  <label>結束時間（選填）<input name="end_time" type="time" value="{{ row.end_time.strftime('%H:%M') if row and row.end_time else '' }}"></label>
+  <label>分類<select name="category">
+    {% for category in creatable_categories %}
+    <option value="{{ category }}"{% if (row and row.category == category) or (not row and category == 'personal') %} selected{% endif %}>{{ calendar_categories[category] }}</option>
+    {% endfor %}
+  </select></label>
+  <label>顏色<select name="color">
+    <option value=""{% if not row or not row.color %} selected{% endif %}>依分類</option>
+    {% for key, label in calendar_colors.items() %}
+    <option value="{{ key }}" data-color="{{ key }}"{% if row and row.color == key %} selected{% endif %}>● {{ label }}</option>
+    {% endfor %}
+  </select></label>
+  <label class="smonth__wide">備註（選填）<textarea name="note" rows="2" maxlength="500">{{ row.note if row and row.note else '' }}</textarea></label>
+  <button class="button button--small" type="submit">儲存行程</button>
+</form>

@@ -143,6 +143,15 @@
 - 四種寬度檢查（假資料、內建瀏覽器模擬）：390px、768px、1024px、1440px 的導師首頁與名單，頁面都沒有橫向捲動，預警與展開內容沒有溢出或重疊。觸控區檢查發現三處不足 44px：預警裡的學生姓名連結（27px）、1440px 名單的「展開」鈕、展開列的「打開完整資料」，已加上 44px 最小高度。手機件數卡改成三欄並排省版面；名單表格手機版沿用既有卡片排列，768px 時表格在自己的區塊內左右捲動（既有設計，頁面本身不捲動）。補樣式後 1440px 未再重量，以測試與前述規則為準。
 - 登入逾時：程式只有管理員有閒置自動登出（`ADMIN_IDLE_MINUTES`，見 `admin_guard.session_ok`），導師與學生端沒有閒置登出。檢查中看到的「請先登入」是內建瀏覽器切換頁面或調整視窗時丟掉登入狀態，用 fetch 連續請求都是 200。錯誤頁文字「太久沒操作被登出」對導師、學生是誤導，使用者要求後已改：`app/__init__.py` 的 401 說明不再提「太久沒操作」，管理員被閒置登出時仍由 `error_page.html` 另外顯示 15 分鐘的說明；登入、角色、登入入口、工作層四支測試 39 項通過。
 - 下一步：請科辦確認缺曠與久未登入的門檻；缺件預警在新生全都會出現，之後可依年級調整。
+## 2026-11-24｜Claude｜行事曆補上分類顏色、自己新增行程與分類篩選
+
+- 目標：使用者認為第一版月曆太基本，要像 Google 日曆：行程分類並用顏色區分、可勾選要顯示哪些分類、學生能自己新增行程並設定時間與持續幾天。
+- 修改檔案：新增 `app/services/student_calendar.py`（分類、顏色、表單檢查）、`migrations/versions/f20261124a01_student_calendar_events.py`、`app/templates/partials/schedule_month_form.html`、`app/static/js/schedule-month.js`、`tests/test_student_calendar_events.py`；修改 `app/models/student_calendar_event.py`、`app/models/__init__.py`、`app/routes/student.py`（新增、修改、刪除路由與 `schedule()` 篩選）、`app/services/schedule_month.py`、`partials/schedule_month.html`、`app/static/css/student-schedule-month.css`。
+- 做法：分類有招生日程、畢業檢核（系統產生）與校內報告、考試與證照、個人行程（學生新增）；顏色放在一個下拉選單裡（依分類或六色擇一），不選就依分類預設。行程可填開始與結束日期（最長一年）、開始與結束時間（不填開始時間就是整天）、備註。勾選分類由伺服器篩選（網址 `filtered=1&show=…`），切月份與送出表單都會保留篩選；沒有 JavaScript 時按「套用」也能用。學生自己的行程只有本人看得到，不進 ICS 訂閱與 Google 清單，也不送外部 AI；刪除與儲存都留操作紀錄（`calendar.event_save`、`calendar.event_delete`），刪除限本人自己新增的行程。
+- 驗證結果：新增 26 項測試先失敗後通過；完整測試 2249 項通過、1 項略過（顏色改成下拉選單是在完整測試啟動後才改的模板與樣式，改完後月曆相關 49 項測試重跑通過）。390、768、1024、1440px 各看一次：沒有橫向捲動，手機每格寬至少 44px，篩選、顏色、表單控制項高度至少 44px（1440px 滑鼠版有一個欄位 42px）。
+- 資料庫遷移：新增資料表 `student_calendar_events`，上線前要執行 `flask db upgrade`。
+- 沒做：Google 日曆的個人行程同步（Codex 版有，需使用者本人授權）、行程重複規則。
+- 下一步：與其他分支合併時留意 `app/models/__init__.py`、`app/routes/student.py` 的衝突。
 
 ## 2026-11-24｜Claude｜學生招生時程頁新增月曆（格子標名稱、點日期看詳情）
 

@@ -1853,19 +1853,24 @@ def schedule():
     school_links = load_school_links()
     from app.services import calendar_feed
     calendar_url = url_for("student.calendar_ics", token=calendar_feed.commit_token(user), _external=True)
-    from app.services import schedule_month
+    from app.services import schedule_month, student_calendar
     all_events = calendar_feed.collect_events(user)
     today = datetime.now(timezone(calendar_feed.TAIPEI)).date()
+    shown, filter_args = _calendar_filter(request.args)
+    month_events = [e for e in student_calendar.all_events(user) if e["category"] in shown]
     selected_day = schedule_month.parse_day(request.args.get("day"))
     month_first = (schedule_month.parse_month(request.args.get("month"))
-                   or (selected_day.replace(day=1) if selected_day else schedule_month.default_month(all_events, today)))
+                   or (selected_day.replace(day=1) if selected_day else schedule_month.default_month(month_events, today)))
     if selected_day and selected_day.replace(day=1) != month_first:
         selected_day = None
     page = render_template(
         "student_schedule.html",
         user=user,
         calendar_url=calendar_url,
-        month=schedule_month.build_month(all_events, month_first, selected_day, today),
+        month=schedule_month.build_month(month_events, month_first, selected_day, today),
+        shown=shown, filter_args=filter_args,
+        calendar_categories=student_calendar.CATEGORIES, calendar_colors=student_calendar.COLORS,
+        creatable_categories=student_calendar.CREATABLE, default_colors=student_calendar.DEFAULT_COLOR,
         calendar_events=[
             {**event, "google_url": calendar_feed.google_event_url(event)}
             for event in all_events
@@ -1880,6 +1885,64 @@ def schedule():
     return current_app.response_class(page, headers={
         "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
     })
+
+
+def _calendar_filter(values):
+    """月曆分類篩選：有 filtered 參數時只顯示勾選的分類（全不勾就是全部隱藏），沒有就全部顯示。"""
+    from app.services.student_calendar import CATEGORIES
+    if not values.get("filtered"):
+        return set(CATEGORIES), {}
+    shown = [key for key in values.getlist("show") if key in CATEGORIES]
+    return set(shown), {"filtered": 1, "show": shown}
+
+
+def _calendar_redirect(day):
+    _shown, filter_args = _calendar_filter(request.form)
+    return redirect(url_for("student.schedule", month=day.strftime("%Y-%m"), day=day.isoformat(),
+                            _anchor="month-detail", **filter_args))
+
+
+@student_bp.post("/student/calendar/events")
+@student_bp.post("/student/calendar/events/<int:event_id>")
+@role_required("student")
+def calendar_event_save(event_id=None):
+    from uuid import uuid4
+
+    from app.models import StudentCalendarEvent
+    from app.services import audit_service, student_calendar
+
+    user = get_current_user()
+    row = student_calendar.event_query(user).filter_by(id=event_id).first_or_404() if event_id else None
+    try:
+        values = student_calendar.fields(request.form)
+    except ValueError as error:
+        abort(400, description=str(error))
+    if row is None:
+        row = StudentCalendarEvent(student_id=user.id, uid=uuid4().hex, **values)
+        db.session.add(row)
+    else:
+        for key, value in values.items():
+            setattr(row, key, value)
+    db.session.flush()
+    audit_service.record(user, "calendar.event_save", "student_calendar_event", row.id)
+    db.session.commit()
+    flash("已儲存行程。")
+    return _calendar_redirect(row.day)
+
+
+@student_bp.post("/student/calendar/events/<int:event_id>/delete")
+@role_required("student")
+def calendar_event_delete(event_id):
+    from app.services import audit_service, student_calendar
+
+    user = get_current_user()
+    row = student_calendar.event_query(user).filter_by(id=event_id).first_or_404()
+    day = row.day
+    audit_service.record(user, "calendar.event_delete", "student_calendar_event", row.id)
+    db.session.delete(row)
+    db.session.commit()
+    flash("已刪除行程。")
+    return _calendar_redirect(day)
 
 
 @student_bp.post("/student/calendar/google")

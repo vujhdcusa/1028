@@ -39,6 +39,7 @@ from app.models.admission import (
     PackageReview,
     StudentTarget,
 )
+from app.models.student_calendar_event import StudentCalendarEvent
 from app.models.p0_workbench import (
     ConsentRecord,
     PuzzlePiece,
@@ -108,6 +109,7 @@ __all__ = [
     "SchoolDepartmentLink",
     "AdmissionScheduleEvent",
     "StudentTarget",
+    "StudentCalendarEvent",
     "ClassAdvisor",
     "PackageReview",
     "TransferCreditRecord",
