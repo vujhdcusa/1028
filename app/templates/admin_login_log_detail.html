@@ -1,0 +1,25 @@
+{# 單筆登入紀錄詳情：只顯示白名單欄位。 #}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% from "partials/page_frame.html" import page_head %}
+{% set page_name = "admin-login-log-detail" %}
+
+{% block title %}登入紀錄詳情｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "登入紀錄") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin">
+  {% call page_head("登入紀錄詳情", "單筆登入事件。密碼與驗證碼不會被記錄。") %}<a class="button button--line" href="{{ url_for('admin_security.login_logs') }}">回登入紀錄</a>{% endcall %}
+  <section class="work-panel">
+    <dl class="detail-list" data-log-detail>
+      <div><dt>時間</dt><dd class="mono">{{ log.created_at|taipei_time }}</dd></div>
+      <div><dt>結果</dt><dd>{% if success %}登入成功{% else %}{{ label(log.action) }}{% endif %}</dd></div>
+      <div><dt>動作代碼</dt><dd class="mono">{{ log.action }}</dd></div>
+      <div><dt>帳號</dt><dd class="mono">{{ attempted or "—" }}</dd></div>
+      <div><dt>角色</dt><dd>{{ role_labels.get(log.user.role, log.user.role) if log.user else "沒有對應帳號（輸入的帳號不存在，或這類紀錄不記使用者）" }}</dd></div>
+      <div><dt>網路位址</dt><dd class="mono">{{ log.ip_address or "—" }}</dd></div>
+      <div><dt>紀錄編號</dt><dd class="mono">{{ log.id }}</dd></div>
+    </dl>
+    {% if log.user %}<p><a href="{{ url_for('admin.accounts', q=log.user.username) }}">到帳號管理查看這個帳號</a></p>{% endif %}
+  </section>
+</section>
+{% endblock %}

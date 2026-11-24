@@ -1,0 +1,43 @@
+{# 管理員查登入成功與失敗紀錄，點「詳情」看單筆。 #}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% from "partials/page_frame.html" import page_head, status_filter, empty_state %}
+{% from "partials/pager.html" import pager %}
+{% set page_name = "admin-login-logs" %}
+
+{% block title %}登入紀錄｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "登入紀錄") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin">
+  {{ page_head("登入紀錄", "誰在什麼時候登入成功或失敗。失敗紀錄只記輸入的帳號文字與網路位址，不記密碼。") }}
+  {{ status_filter([
+    ("", "全部", counts[""], url_for("admin_security.login_logs", q=q or None)),
+    ("success", "成功", counts["success"], url_for("admin_security.login_logs", result="success", q=q or None)),
+    ("failed", "失敗或鎖定", counts["failed"], url_for("admin_security.login_logs", result="failed", q=q or None))], result, "依結果篩選") }}
+  <section class="work-panel">
+    <form class="admin-inline-form" method="get">
+      {% if result %}<input type="hidden" name="result" value="{{ result }}">{% endif %}
+      <label>帳號<input name="q" value="{{ q }}" maxlength="50" placeholder="輸入帳號的一部分" autocomplete="off"></label>
+      <button class="button" type="submit">搜尋</button>
+      {% if q %}<a class="button button--line" href="{{ url_for('admin_security.login_logs', result=result or None) }}">清除</a>{% endif %}
+    </form>
+  </section>
+  <section class="work-panel">
+    {% if logs %}<div class="table-wrap"><table class="data-table">
+      <thead><tr><th>時間</th><th>結果</th><th>帳號</th><th>角色</th><th>網路位址</th><th></th></tr></thead>
+      <tbody>{% for log in logs %}
+        <tr data-log-row>
+          <td class="mono">{{ log.created_at|taipei_time }}</td>
+          <td>{% if log.action in success_actions %}<span class="tag tag--ok">成功</span>{% else %}<span class="tag tag--warn">{{ label(log.action) }}</span>{% endif %}</td>
+          <td class="mono">{{ attempted(log) or "—" }}</td>
+          <td>{{ role_labels.get(log.user.role, log.user.role) if log.user else "—" }}</td>
+          <td class="mono">{{ log.ip_address or "—" }}</td>
+          <td><a href="{{ url_for('admin_security.login_log_detail', log_id=log.id) }}">詳情</a></td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="small muted">共 {{ total }} 筆，每頁 20 筆。</p>
+    {{ pager(page, pages, "admin_security.login_logs", {"result": result or None, "q": q or None}) }}
+    {% else %}{{ empty_state("沒有符合條件的登入紀錄", "換個結果或帳號看看。", ("清除篩選", url_for("admin_security.login_logs"))) }}{% endif %}
+  </section>
+</section>
+{% endblock %}
