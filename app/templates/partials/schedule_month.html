@@ -5,12 +5,12 @@
 <section class="sheet mb-1 smonth" id="schedule-month" aria-labelledby="smonth-title" data-schedule-month>
   <div class="sheet__head"><h2 id="smonth-title">{{ month.month.year }} 年 {{ month.month.month }} 月</h2></div>
   <nav class="smonth__nav" aria-label="切換月份">
-    <a class="button button--small button--line" href="{{ url_for('student.schedule', month=month.prev.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}">‹ 上個月</a>
-    <a class="button button--small button--line" href="{{ url_for('student.schedule', _anchor='schedule-month', **filter_args) }}">回到本月</a>
-    <a class="button button--small button--line" href="{{ url_for('student.schedule', month=month.next.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}">下個月 ›</a>
+    <a class="button button--small button--line" href="{{ url_for(calendar_view, month=month.prev.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}">‹ 上個月</a>
+    <a class="button button--small button--line" href="{{ url_for(calendar_view, _anchor='schedule-month', **filter_args) }}">回到本月</a>
+    <a class="button button--small button--line" href="{{ url_for(calendar_view, month=month.next.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}">下個月 ›</a>
   </nav>
 
-  <form class="smonth__filter" method="get" action="{{ url_for('student.schedule') }}#schedule-month" data-month-filter aria-label="選擇要顯示的行程分類">
+  <form class="smonth__filter" method="get" action="{{ url_for(calendar_view) }}#schedule-month" data-month-filter aria-label="選擇要顯示的行程分類">
     <input type="hidden" name="month" value="{{ month_key }}">
     {% if selected_iso %}<input type="hidden" name="day" value="{{ selected_iso }}">{% endif %}
     <input type="hidden" name="filtered" value="1">
@@ -26,7 +26,7 @@
   <div class="smonth__grid" role="grid" aria-label="{{ month.month.month }} 月行事曆">
     {% for weekday in '日一二三四五六' %}<strong class="smonth__week" role="columnheader">{{ weekday }}</strong>{% endfor %}
     {% for week in month.weeks %}{% for cell in week %}
-    {% set day_url = url_for('student.schedule', month=month_key, day=cell.day.isoformat(), _anchor='month-detail', **filter_args) %}
+    {% set day_url = url_for(calendar_view, month=month_key, day=cell.day.isoformat(), _anchor='month-detail', **filter_args) %}
     <div class="smonth__cell{% if not cell.in_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}" role="gridcell" data-day="{{ cell.day.isoformat() }}"{% if cell.is_selected %} aria-current="date"{% endif %}>
       <a class="smonth__num" href="{{ day_url }}" aria-label="{{ cell.day.month }} 月 {{ cell.day.day }} 日，{{ cell.count }} 筆行程">{{ cell.day.day }}</a>
       {% for item in cell['items'][:2] %}<a class="smonth__chip is-{{ item.state }}" href="{{ day_url }}" title="{{ item.name }}" data-category="{{ item.category }}" data-color="{{ item.color }}">{% if item.time %}<b>{{ item.time }}</b> {% endif %}{{ item.short }}</a>{% endfor %}
@@ -45,12 +45,12 @@
         <span class="smonth__count is-{{ event.state }}">{{ event.countdown }}</span></span>
       <span class="small">{{ event.when }}</span>
       {% if event.note %}<span class="small muted">{{ event.note }}</span>{% endif %}
-      {% if event.url %}<a class="small" href="{{ event.url }}" target="_blank" rel="noopener noreferrer">官方日程</a>{% endif %}
+      {% if event.url %}<a class="small" href="{{ event.url }}" target="_blank" rel="noopener noreferrer">{{ '出處' if event.row else '官方日程' }}{% if event.page %}（第 {{ event.page }} 頁）{% endif %}</a>{% elif event.page %}<span class="small muted">出處：第 {{ event.page }} 頁</span>{% endif %}
       {% if event.row %}
       <details class="smonth__edit">
         <summary>編輯或刪除這筆行程</summary>
-        {% with row=event.row, form_action=url_for('student.calendar_event_save', event_id=event.row.id) %}{% include "partials/schedule_month_form.html" %}{% endwith %}
-        <form method="post" action="{{ url_for('student.calendar_event_delete', event_id=event.row.id) }}" class="smonth__delete">
+        {% with row=event.row, form_action=url_for(calendar_save, event_id=event.row.id) %}{% include "partials/schedule_month_form.html" %}{% endwith %}
+        <form method="post" action="{{ url_for(calendar_delete, event_id=event.row.id) }}" class="smonth__delete">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           {% if filter_args %}<input type="hidden" name="filtered" value="1">{% for key in filter_args.show %}<input type="hidden" name="show" value="{{ key }}">{% endfor %}{% endif %}
           <button class="button button--small button--line" type="submit">刪除這筆行程</button>
@@ -65,7 +65,7 @@
 
     <details class="smonth__add" id="new-calendar-event"{% if month.selected and not month.detail %} open{% endif %}>
       <summary>＋ 新增我的行程（只有你看得到）</summary>
-      {% with row=none, form_action=url_for('student.calendar_event_save') %}{% include "partials/schedule_month_form.html" %}{% endwith %}
+      {% with row=none, form_action=url_for(calendar_save) %}{% include "partials/schedule_month_form.html" %}{% endwith %}
     </details>
   </div>
 </section>

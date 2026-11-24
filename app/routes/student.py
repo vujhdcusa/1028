@@ -1863,12 +1863,15 @@ def schedule():
                    or (selected_day.replace(day=1) if selected_day else schedule_month.default_month(month_events, today)))
     if selected_day and selected_day.replace(day=1) != month_first:
         selected_day = None
+    own_dates = student_calendar.event_query(user).filter_by(category="target").order_by("day").all()
     page = render_template(
         "student_schedule.html",
         user=user,
         calendar_url=calendar_url,
         month=schedule_month.build_month(month_events, month_first, selected_day, today),
         shown=shown, filter_args=filter_args,
+        calendar_view="student.schedule", calendar_save="student.calendar_event_save",
+        calendar_delete="student.calendar_event_delete",
         calendar_categories=student_calendar.CATEGORIES, calendar_colors=student_calendar.COLORS,
         creatable_categories=student_calendar.CREATABLE, default_colors=student_calendar.DEFAULT_COLOR,
         calendar_events=[
@@ -1879,7 +1882,8 @@ def schedule():
         skill=latest_timeline("skill_review"),
         checked_on=CHECKED_ON,
         targets=[{"program": t.program, "schedule": timeline(t.program), "channel_label": channel_label(t.program),
-                  "links": admission_links(t.program, school_links)} for t in targets],
+                  "links": admission_links(t.program, school_links), "id": t.id,
+                  "dates": [r for r in own_dates if r.target_id == t.id]} for t in targets],
     )
 
     return current_app.response_class(page, headers={
@@ -1927,6 +1931,30 @@ def calendar_event_save(event_id=None):
     audit_service.record(user, "calendar.event_save", "student_calendar_event", row.id)
     db.session.commit()
     flash("已儲存行程。")
+    return _calendar_redirect(row.day)
+
+
+@student_bp.post("/student/schedule/targets/<int:target_id>/dates")
+@role_required("student")
+def target_date_save(target_id):
+    """各校自訂的日期（報名截止、面試日…）：填在目標校系下面，同時出現在月曆。"""
+    from uuid import uuid4
+
+    from app.models import StudentCalendarEvent
+    from app.services import audit_service, student_calendar
+
+    user = get_current_user()
+    target = StudentTarget.query.filter_by(id=target_id, student_id=user.id).first_or_404()
+    try:
+        values = student_calendar.target_fields(request.form, target.program)
+    except ValueError as error:
+        abort(400, description=str(error))
+    row = StudentCalendarEvent(student_id=user.id, uid=uuid4().hex, target_id=target.id, **values)
+    db.session.add(row)
+    db.session.flush()
+    audit_service.record(user, "calendar.event_save", "student_calendar_event", row.id)
+    db.session.commit()
+    flash("已加入月曆。")
     return _calendar_redirect(row.day)
 
 

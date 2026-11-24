@@ -143,6 +143,27 @@
 - 四種寬度檢查（假資料、內建瀏覽器模擬）：390px、768px、1024px、1440px 的導師首頁與名單，頁面都沒有橫向捲動，預警與展開內容沒有溢出或重疊。觸控區檢查發現三處不足 44px：預警裡的學生姓名連結（27px）、1440px 名單的「展開」鈕、展開列的「打開完整資料」，已加上 44px 最小高度。手機件數卡改成三欄並排省版面；名單表格手機版沿用既有卡片排列，768px 時表格在自己的區塊內左右捲動（既有設計，頁面本身不捲動）。補樣式後 1440px 未再重量，以測試與前述規則為準。
 - 登入逾時：程式只有管理員有閒置自動登出（`ADMIN_IDLE_MINUTES`，見 `admin_guard.session_ok`），導師與學生端沒有閒置登出。檢查中看到的「請先登入」是內建瀏覽器切換頁面或調整視窗時丟掉登入狀態，用 fetch 連續請求都是 200。錯誤頁文字「太久沒操作被登出」對導師、學生是誤導，使用者要求後已改：`app/__init__.py` 的 401 說明不再提「太久沒操作」，管理員被閒置登出時仍由 `error_page.html` 另外顯示 15 分鐘的說明；登入、角色、登入入口、工作層四支測試 39 項通過。
 - 下一步：請科辦確認缺曠與久未登入的門檻；缺件預警在新生全都會出現，之後可依年級調整。
+## 2026-11-24｜Claude｜招生日程與各校日期加上出處連結與 PDF 頁碼
+
+- 目標：使用者要求二技日程與各校自辦日期都附參考連結，並標出在 PDF 第幾頁。
+- 對照官方 PDF：下載 `https://www.jctv.ntut.edu.tw/downloads/115/enter/115enterdate.pdf`（約 163 KB，技專校院招生委員會聯合會，共 2 頁）到暫存資料夾閱讀，沒有放進專案。第 1 頁是簡章網路下載到「各校進行指定項目甄審」共 8 項，第 2 頁是「查詢甄審總成績」到「報到截止」共 5 項；`app/content/admission_schedule.csv` 新增「頁碼」欄，13 列都已填。PDF 上另有「資格審查資料登錄與繳寄規定，詳見簡章第 1、10 頁」，指的是簡章本文，不是這份日程表的頁碼，沒有混用。
+- 顯示：月曆詳情與下方二技日程每一列都顯示「官方日程（第 N 頁）」，連結加 `#page=N`，瀏覽器內建 PDF 檢視器會直接跳到該頁。管理員從 Agent 核准的日程（資料庫）沒有頁碼欄，這類日程只顯示連結。
+- 各校日期：填表多了「出處網址」（只收 http／https，最長 500 字）與「簡章頁碼」（1 到 9999），都選填；網址是 PDF 時月曆詳情同樣會跳到該頁。
+- 修改檔案：`app/content/admission_schedule.csv`、`app/services/admission_schedule.py`、`calendar_feed.py`、`schedule_month.py`、`student_calendar.py`、`app/models/student_calendar_event.py`、`partials/schedule_month.html`、`student_schedule.html`；新增 `migrations/versions/f20261124b01_calendar_target_and_source.py`、`tests/test_schedule_sources.py`。
+- 暫時安裝：為了讀 PDF，用 `pip install --target` 把 `pypdf`（官方 PyPI）裝到暫存資料夾，不在專案內；移除只要刪掉該暫存資料夾。
+- 驗證結果：相關測試 102 項通過；完整測試 2274 項通過、1 項略過。
+
+
+## 2026-11-24｜Claude｜各校自辦日期進月曆，老師、科辦、管理員也能用行事曆
+
+- 目標：使用者說「二技日期欄」是各校自辦招生的日期，且行事曆每個角色都要能用。系統沒有各校自辦日期的資料，所以讓學生自己填。
+- 各校日期：招生時程頁最下面「我的目標校系」每個校系下面可填項目、開始日期、結束日期、時間、備註，存進 `student_calendar_events`（新增欄位 `target_id`，不設外鍵，移除目標校系後日期仍保留；放在新的遷移 `f20261124b01`，不改已提交的 `f20261124a01`，因為那一份可能已被合併並升級）。分類獨立為「目標校系日期」（灰藍色），可單獨勾選；月曆與詳情顯示「校系：項目」。路由 `POST /student/schedule/targets/<id>/dates`，只能填自己的目標校系；刪除沿用既有刪除路由。只有本人看得到，不進 ICS 與外部 AI。個人行程分類預設色調整為：校內報告橄欖、個人行程石灰。
+- 共用行事曆：新增 `app/routes/calendar.py`（`/calendar`、`/calendar/events`、刪除）與 `calendar_page.html`，老師、科辦、管理員可新增自己的行程、分類上色與篩選；分類只有畢業檢核、校內報告、考試與證照、個人行程，沒有招生與目標校系。畢業檢核日期是全校共同日期，其他行程只有本人看得到。學生打開 `/calendar` 會轉到招生時程頁。月曆元件改成由路由傳入網址名稱（`calendar_view`、`calendar_save`、`calendar_delete`），學生與教職員共用同一份。`calendar_feed.check_events()` 從 `collect_events` 抽出。
+- 修改檔案：`app/__init__.py`（註冊藍圖）、`app/models/student_calendar_event.py`、`app/routes/student.py`、`app/services/student_calendar.py`、`app/services/calendar_feed.py`、`app/templates/student_schedule.html`、`partials/schedule_month.html`、`app/static/css/student-schedule-month.css`；新增 `app/routes/calendar.py`、`app/templates/calendar_page.html`、`tests/test_shared_calendar.py`，並擴充 `tests/test_student_calendar_events.py`。
+- 驗證結果：相關測試 61 項通過（含各校日期 5 項、共用行事曆 6 項）。老師帳號 390px 與 1440px、學生最下面校系區 390px 各看一次，沒有橫向捲動。完整測試結果見本節下方追記。
+- 沒做：教職員側欄的「行事曆」入口。側欄現在由第 6 項分支的 `app/services/staff_nav.py` 產生，本分支沒有這個檔案，合併後要在那裡替導師、科辦、管理員各加一項連到 `calendar.page`，並補測試。在那之前教職員要直接輸入 `/calendar` 才能開。
+- 下一步：合併後加側欄入口；合併時留意 `app/__init__.py`、`app/models/__init__.py`、`app/routes/student.py` 的衝突。
+
 ## 2026-11-24｜Claude｜行事曆補上分類顏色、自己新增行程與分類篩選
 
 - 目標：使用者認為第一版月曆太基本，要像 Google 日曆：行程分類並用顏色區分、可勾選要顯示哪些分類、學生能自己新增行程並設定時間與持續幾天。
