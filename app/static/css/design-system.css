@@ -595,7 +595,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .target-group-heading h2, .target-group-heading p { margin: 0; }
 .target-ranking__head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; margin-bottom: .75rem; }
 .target-ranking__head h2, .target-ranking__head p { margin: 0; }
-.target-ranking__list { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.target-ranking__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; margin: 0; padding: 0; list-style: none; }
 .target-ranking__row { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: .35rem 1rem; padding: .4rem .55rem; color: var(--ink); text-decoration: none; }
 .target-ranking__row:hover, .target-ranking__row:focus-visible { background: var(--paper-deep); }
 .target-ranking__name { min-width: 0; font-weight: 700; }
