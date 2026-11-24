@@ -386,10 +386,7 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
     document.documentElement.classList.toggle("as-open", open);
     panel.style.transform = "";
     root.dispatchEvent(new CustomEvent("assistant-visibility", { detail: open }));
-    if (open) {
-      log.scrollTop = log.scrollHeight;
-      (context?.querySelector("summary") || input).focus({ preventScroll: true });
-    }
+    if (open) { log.scrollTop = log.scrollHeight; input.focus({ preventScroll: true }); }
   };
   root.addEventListener("assistant-set-open", (event) => setOpen(Boolean(event.detail)));
   // 輸入框隨內容長高（最多 120px）

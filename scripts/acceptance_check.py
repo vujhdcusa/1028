@@ -111,6 +111,9 @@ rec("小助手共用置中視窗控制", home_check.ok and all(marker in home_ch
 rec("首頁散落紙張與五年路線", home_check.ok and "data-desk" in home_check.text and "route-map" in home_check.text)
 rec("五年路線插學校規劃並附原檔連結", home_check.text.count('class="route-note ') == 5
     and "https://im.ukn.edu.tw/p/405-1028-609,c82-1.php" in home_check.text)
+rec("小助手共用置中視窗控制", home_check.ok and all(marker in home_check.text for marker in (
+    'role="dialog" aria-modal="true"', 'data-assistant-overlay', 'data-assistant-reset',
+    'data-assistant-expand', 'js/assistant-window.js')))
 locked_resume = s.get(BASE + "/student/internship-resume")
 rec("專三實習履歷尚未開放", locked_resume.ok and "data-resume-form" not in locked_resume.text)
 resume_session, _ = login("/login", "113534903")

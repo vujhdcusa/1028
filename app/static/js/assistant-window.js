@@ -16,30 +16,16 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   const save = () => { try { localStorage.setItem(key, JSON.stringify(position)); } catch (_) {} };
   const bounds = () => {
     const header = document.querySelector('.masthead');
-    const sidebar = header?.classList.contains('masthead--admin') && matchMedia('(min-width: 961px)').matches;
-    const max = Math.max(12, innerHeight - 16 - launcher.offsetHeight);
-    const headerBottom = header && !sidebar ? header.getBoundingClientRect().bottom + 12 : 12;
-    const top = Math.min(max, Math.max(12, headerBottom));
-    return { top, max, width: launcher.offsetWidth };
-  };
-  const placeAt = (left, top, b) => {
     const tabs = document.querySelector('.sv2-tabbar');
-    const bar = tabs?.getBoundingClientRect();
-    if (bar?.width && bar.height && top + launcher.offsetHeight + 12 > bar.top &&
-        left < bar.right + 12 && left + b.width + 12 > bar.left) {
-      const beside = bar.right + 12;
-      if (tabs.classList.contains('is-min') && beside + b.width <= innerWidth - 12) {
-        left = beside;
-      } else {
-        top = Math.max(12, Math.min(top, bar.top - 12 - launcher.offsetHeight));
-      }
-    }
-    Object.assign(launcher.style, { left: `${left}px`, right: 'auto', top: `${top}px`, bottom: 'auto' });
+    const tabRect = tabs && tabs.getBoundingClientRect();
+    const top = Math.max(12, header ? header.getBoundingClientRect().bottom + 12 : 12);
+    const bottom = tabRect && getComputedStyle(tabs).display !== 'none' ? tabRect.top - 12 : innerHeight - 16;
+    return { top, max: Math.max(top, bottom - launcher.offsetHeight), width: launcher.offsetWidth };
   };
   const place = () => {
     const b = bounds();
     const left = position.side === 'left' ? 12 : Math.max(12, innerWidth - b.width - 12);
-    placeAt(left, b.top + position.y * (b.max - b.top), b);
+    Object.assign(launcher.style, { left: `${left}px`, right: 'auto', top: `${b.top + position.y * (b.max - b.top)}px`, bottom: 'auto' });
   };
   const viewport = () => {
     const v = window.visualViewport;
@@ -62,16 +48,15 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
     if (!drag.moved && Math.hypot(dx, dy) < 8) return;
     drag.moved = true;
     const b = bounds();
-    drag.left = Math.max(12, Math.min(innerWidth - b.width - 12, drag.x + dx));
-    drag.top = Math.max(b.top, Math.min(b.max, drag.y + dy));
-    placeAt(drag.left, drag.top, b);
+    launcher.style.left = `${Math.max(12, Math.min(innerWidth - b.width - 12, drag.x + dx))}px`;
+    launcher.style.top = `${Math.max(b.top, Math.min(b.max, drag.y + dy))}px`;
   });
   const release = (event) => {
     if (!drag || drag.id !== event.pointerId) return;
     if (drag.moved) {
       suppressClick = true;
-      const b = bounds();
-      position = { side: drag.left + b.width / 2 < innerWidth / 2 ? 'left' : 'right', y: (drag.top - b.top) / Math.max(1, b.max - b.top) };
+      const b = bounds(), rect = launcher.getBoundingClientRect();
+      position = { side: rect.left + rect.width / 2 < innerWidth / 2 ? 'left' : 'right', y: (rect.top - b.top) / Math.max(1, b.max - b.top) };
       save(); place();
       setTimeout(() => { suppressClick = false; }, 0);
     }
@@ -117,23 +102,13 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   });
   panel.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const items = [...panel.querySelectorAll('a[href], button, summary, textarea, input:not([type=hidden])')].filter(e => !e.disabled && e.getClientRects().length);
+    const items = [...panel.querySelectorAll('a[href], button, textarea, input:not([type=hidden])')].filter(e => !e.disabled && e.getClientRects().length);
     if (!items.length) { event.preventDefault(); panel.focus(); return; }
     const first = items[0], last = items[items.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
   addEventListener('resize', viewport);
-  // 學生端手機底部導覽由 student-v2.js 產生，它比這支晚執行；頁面載完再放一次，入口才不會蓋住「我的待辦」（2026-11-18）
-  document.addEventListener('DOMContentLoaded', () => {
-    const tabs = document.querySelector('.sv2-tabbar');
-    if (tabs) {
-      new MutationObserver(viewport).observe(tabs, { attributes: true, attributeFilter: ['class'] });
-      tabs.addEventListener('transitionend', viewport);
-    }
-    viewport();
-  });
-  addEventListener('load', viewport);
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', viewport); window.visualViewport.addEventListener('scroll', viewport); }
   viewport();
 });
