@@ -4,7 +4,12 @@
 
 {% macro hub_header(tab, counts) %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-hub.css') }}">
-{{ page_band("小助手規劃", [("目標校系", url_for("student.target_list"))]) }}
+{% call page_band("小助手規劃", [("目標校系", url_for("student.target_list"))]) %}
+  <details class="target-heading-help" data-info-tip>
+    <summary class="info-tip__btn" aria-label="小助手規劃說明" title="小助手規劃說明"><span aria-hidden="true">?</span></summary>
+    <div class="info-tip__body"><p>小助手只會排序、提醒、產生待辦與草稿；目標校系由你決定。準備度是建議值，不是錄取機率，能不能報與錄取以招生簡章為準。聊天內容不會存進資料庫，這裡只記錄動作。</p></div>
+  </details>
+{% endcall %}
 <div class="page page--banded hub">
   <section class="hub-hero" aria-labelledby="hub-hero-title">
     <div class="hub-ring" style="--p: {{ counts.percent }};" role="img" aria-label="待辦完成 {{ counts.percent }}%">
@@ -26,7 +31,7 @@
         <li><b>{{ counts.proposals }}</b>規劃提案</li>
       </ul>
     </div>
-    <div class="hub-hero__action">
+    <div class="hub-hero__action"{% if tab != 'issues' %} data-tour="按這裡請小助手規劃，或查看待確認提案。" data-tour-order="1"{% endif %}>
       {% if counts.pending_id %}
       <a class="button hub-pulse" href="{{ url_for('agent_plan.proposal_page', plan_id=counts.pending_id) }}">提案 #{{ counts.pending_id }} 等你同意 →</a>
       {% else %}
@@ -39,7 +44,7 @@
     </div>
   </section>
 
-  <nav class="hub-tabs" aria-label="小助手規劃">
+  <nav class="hub-tabs" aria-label="小助手規劃"{% if tab != 'issues' %} data-tour="切換待辦、規劃提案與行動紀錄。" data-tour-order="2"{% endif %}>
     <a href="{{ url_for('agent_plan.issues') }}"{% if tab == "issues" %} aria-current="page"{% endif %}>待辦 <span class="hub-count">{{ counts.issues }}</span></a>
     <a href="{{ url_for('agent_plan.proposals') }}"{% if tab == "proposals" %} aria-current="page"{% endif %}>規劃提案 <span class="hub-count">{{ counts.proposals }}</span></a>
     <a href="{{ url_for('agent_plan.activity') }}"{% if tab == "activity" %} aria-current="page"{% endif %}>行動紀錄</a>
@@ -48,7 +53,6 @@
 
 {# 各頁 content 最後呼叫，關閉 hub_header 開的 <div class="page"> #}
 {% macro hub_footer() %}
-  <p class="hub-note">小助手只會排序、提醒、產生待辦與草稿；目標校系由你決定。準備度是建議值，不是錄取機率，能不能報與錄取以招生簡章為準。聊天內容不會存進資料庫，這裡只記錄動作。</p>
 </div>
 {% endmacro %}
 

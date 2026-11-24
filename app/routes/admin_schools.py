@@ -29,6 +29,7 @@ def _render(problems=None, checked=None, error=None, status=200):
                            problems=problems, checked=checked, error=error), status
 
 
+# 管理員由此維護提供給學生探索頁使用的學校資料。
 @admin_schools_bp.get("/admin/schools")
 @role_required("admin")
 def schools_page():

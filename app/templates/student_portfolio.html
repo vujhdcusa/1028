@@ -2,32 +2,47 @@
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/status.html" import status_chip %}
 {% set page_name = "student-portfolio" %}
-{% set slot_colors = {"activity": "var(--year-3)", "competition": "var(--year-4)", "service": "var(--year-2)", "leadership": "var(--year-5)"} %}
+{% set slot_colors = {"activity": "var(--year-3)", "competition": "var(--year-4)", "service": "var(--year-2)", "leadership": "var(--year-5)", "project": "var(--year-1)"} %}
 {% set semester_labels = {1: "上學期", 2: "下學期"} %}
+{% set project_mode = request.args.get("category") == "project" %}
+{% set page_title = "專題與作品集" if project_mode else "活動與經歷" %}
 
-{% block title %}活動與經歷｜資管科智慧學習歷程系統{% endblock %}
+{% block title %}{{ page_title }}｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "活動與經歷") }}{% endblock %}
+{% block navigation %}{{ masthead(user, page_title) }}{% endblock %}
 
 {% block content %}
-{{ page_band("活動與經歷") }}
+{{ page_band(page_title) }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/portfolio.css') }}">
 <div class="page page--banded pf-page" data-pf-page>
+  {% if project_mode %}
+  <div class="list-head">
+    <p>整理你的專題成果與佐證。建立作品後可加入 GitHub、YouTube、企劃書網址或上傳檔案。</p>
+    <div class="record-card__actions">
+      <a class="button" href="{{ url_for('student.portfolio_new', category='project') }}" data-tour="先新增專題作品，再加上作品網址或佐證檔案。" data-tour-order="1">＋ 新增專題作品</a>
+      <a class="button button--line" href="https://im.ukn.edu.tw/p/412-1028-1194.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科專題表格 ↗</a>
+      <a class="button button--line" href="https://im.ukn.edu.tw/p/404-1028-29646.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科實務專題 ↗</a>
+    </div>
+  </div>
+  {% else %}
   <div class="list-head">
     <p class="muted">填上年級的資料會放進「我的五年」。</p>
     <div class="record-card__actions">
-      <a class="button button--line" href="{{ url_for('award.award_upload_page') }}" data-tour="學校的獎懲記錄可以直接匯入。" data-tour-order="2">從學校獎懲記錄匯入</a>
+      <a class="button button--line" href="{{ url_for('student.portfolio_new', category='project') }}" data-tour="要新增專題作品時按這裡。" data-tour-order="2">＋ 新增專題與作品集</a>
+      <a class="button button--line" href="{{ url_for('award.award_upload_page') }}" data-tour="從學校複製獎懲表格後，按這裡匯入。" data-tour-order="3">從學校獎懲記錄匯入</a>
+      <a class="button button--line" href="{{ url_for('attendance.records') }}" data-tour="要匯入單學期缺曠合計時按這裡。" data-tour-order="4">從學校缺曠記錄匯入</a>
       <a class="button" href="{{ url_for('student.portfolio_new') }}" data-tour="活動、競賽、服務、幹部從這裡新增。" data-tour-order="1">＋ 新增一筆</a>
     </div>
   </div>
+  {% endif %}
   {% if request.args.get("imported") is not none %}<p class="notice mb-1" role="status">已從獎懲記錄匯入 {{ request.args.get("imported") }} 筆（已經匯入過的不會重複）。</p>{% endif %}
   {% if request.args.get("deleted") %}<p class="notice mb-1" role="status">已刪除這筆經歷。</p>{% endif %}
   {% if request.args.get("confirmed") %}<p class="notice mb-1" role="status">已確認，這筆經歷之後可以在小助手寫自傳時引用。</p>{% endif %}
-  {% if unconfirmed_count %}<p class="notice notice--warn mb-1">有 {{ unconfirmed_count }} 筆經歷還沒確認。<b>確認過的經歷才會被 AI 寫進自傳、送給導師確認。</b></p>{% endif %}
+  {% if unconfirmed_count and not project_mode %}<p class="notice notice--warn mb-1">有 {{ unconfirmed_count }} 筆經歷還沒確認。<b>確認過的經歷才會被 AI 寫進自傳、送給導師確認。</b></p>{% endif %}
   {% if request.args.get("added") %}<p class="notice mb-1" role="status">已新增一筆{{ category_labels.get(request.args.get("added"), "") }}。</p>{% endif %}
 
   {# DEMO-03：活動適合學校。點學校，用得到的紀錄會亮起來 #}
-  <section class="fit-brief pf-fit" id="fit-brief" aria-labelledby="fit-brief-title">
+  {% if not project_mode %}<section class="fit-brief pf-fit" id="fit-brief" aria-labelledby="fit-brief-title" data-tour="點學校，查看哪些活動可能用得上。" data-tour-order="5">
     {% if fit.summary %}
     <h2 id="fit-brief-title" class="fit-brief__title">你的 {{ fit.record_count }} 筆活動，最能用在：{% for school in fit.summary_schools %}<span class="fit-brief__name">{{ school }}</span>{% if not loop.last %}、{% endif %}{% endfor %}</h2>
     <ol class="fit-brief__list">
@@ -54,30 +69,30 @@
       {% endif %}
       <a href="{{ url_for('student.target_list') }}">{{ "看目標校系" if fit.scope == "target" else "選目標校系" }}</a>
     </p>
-  </section>
+  </section>{% endif %}
 
   {# 學生端 v2：年級分頁＋四類篩選小膠囊（前端篩選，資料與連結不變） #}
   {% set ns = namespace(rows=[]) %}
-  {% for key in categories %}{% for record in grouped[key] %}{% set ns.rows = ns.rows + [(key, record)] %}{% endfor %}{% endfor %}
+  {% for key in categories if not project_mode or key == "project" %}{% for record in grouped[key] %}{% set ns.rows = ns.rows + [(key, record)] %}{% endfor %}{% endfor %}
   {% set has_other = ns.rows|selectattr("1.school_year")|rejectattr("1.school_year", "le", 5)|list or ns.rows|rejectattr("1.school_year")|list %}
   <section class="pf-cabinet" aria-labelledby="pf-cabinet-title" data-pf-cabinet>
-    <h2 id="pf-cabinet-title" class="visually-hidden">我的活動與經歷</h2>
-    <div class="pf-tabs" role="tablist" aria-label="依年級看">
+    <h2 id="pf-cabinet-title" class="visually-hidden">{{ "我的專題作品" if project_mode else "我的活動與經歷" }}</h2>
+    <div class="pf-tabs" role="tablist" aria-label="依年級看" data-tour="依年級或類別篩選，找出想看的紀錄。" data-tour-order="6">
       <button type="button" class="pf-tab" role="tab" data-pf-grade="all" aria-selected="true">全部<small>{{ ns.rows|length }}</small></button>
       {% for n in range(1, 6) %}
       <button type="button" class="pf-tab" role="tab" data-pf-grade="{{ n }}" aria-selected="false">專{{ "一二三四五"[n - 1] }}<small>{{ ns.rows|selectattr("1.school_year", "equalto", n)|list|length }}</small></button>
       {% endfor %}
       {% if has_other %}<button type="button" class="pf-tab" role="tab" data-pf-grade="0" aria-selected="false">未分年級<small>{{ has_other|length }}</small></button>{% endif %}
     </div>
-    <div class="pf-cats" aria-label="依類別篩選">
+    {% if not project_mode %}<div class="pf-cats" aria-label="依類別篩選">
       {% for key in categories %}
       <button type="button" class="pf-cat" data-pf-cat="{{ key }}" aria-pressed="false" style="--slot: {{ slot_colors[key] }};">{{ category_labels[key] }}<b>{{ grouped[key]|length }}</b></button>
       {% endfor %}
-    </div>
-    <div class="pf-cards" id="pf-cards">
-      <a class="pf-add" href="{{ url_for('student.portfolio_new') }}" data-pf-add data-pf-add-base="{{ url_for('student.portfolio_new') }}">
+    </div>{% endif %}
+    <div class="pf-cards" id="pf-cards" data-tour="點紀錄卡片編輯，或拖入佐證檔案。" data-tour-order="7">
+      <a class="pf-add" href="{{ url_for('student.portfolio_new', category='project') if project_mode else url_for('student.portfolio_new') }}" data-pf-add data-pf-add-base="{{ url_for('student.portfolio_new') }}">
         <span class="pf-add__plus" aria-hidden="true">＋</span>
-        <b>新增一筆</b>
+        <b>{{ "新增專題作品" if project_mode else "新增一筆" }}</b>
         <small>佐證檔案可以直接拖到下面的卡片上</small>
       </a>
       {% for key, record in ns.rows %}
@@ -120,6 +135,7 @@
       <form class="pf-drop" method="post" action="{{ url_for('student.evidence_upload', portfolio_id=record.id) }}" enctype="multipart/form-data" data-pf-drop hidden>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="return_to" value="list">
+        {% if project_mode %}<input type="hidden" name="list_category" value="project">{% endif %}
         <input type="file" name="file" accept="image/png,image/jpeg,.pdf,.doc,.docx,.odt,.txt" tabindex="-1" aria-hidden="true">
       </form>
       {% if record.status != "confirmed" %}
@@ -135,7 +151,7 @@
     <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ "還沒有活動與經歷，按「新增一筆」開始。" if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
   </section>
 
-  {% if legacy %}
+  {% if legacy and not project_mode %}
   <section class="record-group" aria-labelledby="group-legacy">
     <div class="record-group__head"><h2 id="group-legacy">舊的類別 <span class="muted small">{{ legacy|length }} 筆</span></h2></div>
     <p class="muted mb-1">這些是舊版系統建立的資料。點進去選一個新類別，就會放進「我的五年」。</p>
@@ -157,7 +173,7 @@
 (function () {
   var cabinet = document.querySelector("[data-pf-cabinet]");
   if (!cabinet) return;
-  var grade = "all", cat = null;
+  var grade = "all", cat = new URLSearchParams(window.location.search).get("category") === "project" ? "project" : null;
   var cards = [].slice.call(cabinet.querySelectorAll(".pf-card"));
   var add = cabinet.querySelector("[data-pf-add]");
   var empty = cabinet.querySelector("[data-pf-empty]");
@@ -185,7 +201,7 @@
     var pill = event.target.closest(".pf-cat");
     if (pill) { cat = cat === pill.dataset.pfCat ? null : pill.dataset.pfCat; apply(); }
   });
-  cabinet.classList.add("is-dealt");
+  if (cat) apply(); else cabinet.classList.add("is-dealt");
 
   /* 拖檔案：放在哪張卡片上，就當那一筆的佐證送出（原本的表單與路由） */
   var page = document.querySelector("[data-pf-page]");

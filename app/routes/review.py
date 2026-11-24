@@ -1,3 +1,4 @@
+# 接收導師審查操作，將表單動作交給審查流程處理。
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from app.extensions import db

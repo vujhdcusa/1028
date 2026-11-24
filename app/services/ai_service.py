@@ -1,3 +1,4 @@
+# 先查驗操作範圍，再建立佐證檢查工作；預設檢查留下人工確認提示。
 from app.extensions import db
 from app.models import AgentTask, SubmissionAssignment
 

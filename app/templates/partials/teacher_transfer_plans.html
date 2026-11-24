@@ -1,6 +1,6 @@
 {# 導師學生頁：插大準備（B18）。需要 transfer_plans、student。 #}
 {% if transfer_plans %}
-<section class="work-panel" aria-labelledby="teacher-transfer-title">
+<section data-feature-id="teacher-student-transfer" class="work-panel" aria-labelledby="teacher-transfer-title">
   <div class="work-panel__head"><div><h2 id="teacher-transfer-title">插大準備</h2><p>學生自填 {{ transfer_plans|length }} 個轉學考目標；準備度是學生自評，不代表錄取機率。</p></div></div>
   {% for item in transfer_plans %}
   {% set plan, ready = item.plan, item.ready %}

@@ -111,6 +111,7 @@ def staff_forms():
     return _render_manage()
 
 
+# 從設定的來源同步表單；是否可發布另走既有權限與審查流程。
 @forms_bp.post("/staff/forms/sync")
 @role_required("staff")
 def staff_sync():

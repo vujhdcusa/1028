@@ -1,3 +1,4 @@
+# 依操作者核對作品集所屬關係，並建立送審快照。
 from datetime import datetime, timezone
 
 from flask import abort

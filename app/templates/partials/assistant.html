@@ -3,26 +3,89 @@
 {% set suggestions = {
   "student": ["幫我規劃下一步", "目標校系還缺什麼？", "檢查我的自傳", "二技什麼時候報名？"],
   "teacher": ["誰還沒選目標校系？", "誰在等我確認？", "檢查學生的自傳", "專題報告要交什麼？"],
+  "staff": ["畢業門檻是什麼？", "重補修怎麼辦理？", "專題報告要交什麼？"],
+  "admin": ["畢業門檻是什麼？", "重補修怎麼辦理？", "專題報告要交什麼？"],
 }[user.role] %}
+{% set endpoint = request.endpoint %}
+{% set chief = user.role == "staff" and user.job_title in ("主任", "副主任") %}
+{% set context_actions = [] %}
+{% set context_prompts = [] %}
+{% if endpoint == "graduation.notifications" %}
+  {% set context_prompts = ["怎麼開啟通知並標成已讀？"] %}
+{% elif user.role == "student" %}
+  {% if endpoint == "main.student_dashboard" %}
+    {% set context_actions = [("查看五年學習地圖", "#route-title"), ("整理我的資料", url_for("student.learning_profile"))] %}
+    {% set context_prompts = ["怎麼找到各學期的學習紀錄？", "我下一步可以做什麼？"] %}
+  {% elif endpoint in ("student.learning_profile", "student.learning_profile_credentials", "student.learning_profile_upload_page", "student.portfolio_list") %}
+    {% set context_actions = [("上傳成績單或證照", url_for("student.learning_profile_upload_page")), ("查看學習資料", url_for("student.learning_profile"))] %}
+    {% set context_prompts = ["上傳後要怎麼確認資料？"] %}
+  {% elif endpoint in ("student.target_list", "student.matching", "student.target_gap") %}
+    {% set context_actions = [("查看目標校系", url_for("student.target_list")), ("查看招生時程", url_for("student.schedule"))] %}
+    {% set context_prompts = ["怎麼看校系的採計項目和準備度？", "目標校系還缺什麼？"] %}
+  {% elif endpoint == "student.autobiography" %}
+    {% set context_actions = [("回目標校系", url_for("student.target_list"))] %}
+    {% set context_prompts = ["我要怎麼回答自傳引導題？", "怎麼查看自傳版本紀錄？"] %}
+  {% elif endpoint == "student.internship_resume" %}
+    {% set context_prompts = ["怎麼寫家庭生活？", "怎麼下載實習履歷？"] %}
+  {% endif %}
+{% elif user.role == "teacher" %}
+  {% set context_actions = [("查看負責班級", url_for("main.teacher_roster")), ("回導師工作台", url_for("main.teacher_dashboard"))] %}
+  {% set context_prompts = ["誰在等我確認？", "怎麼查看學生送審的備審？"] %}
+  {% if endpoint == "teacher.student_detail" %}
+    {% set context_prompts = ["怎麼查看學生送審的備審？", "如何給學生自傳修改建議？"] %}
+  {% endif %}
+{% elif user.role == "staff" %}
+  {% set context_actions = [("查看電子獎狀", url_for("certificate.staff_list")), ("查看表單", url_for("forms.staff_forms"))] %}
+  {% if chief %}
+    {% set context_actions = [("查看全年級學生", url_for("staff.chief_students"))] + context_actions %}
+    {% set context_prompts = ["如何查看待核准的電子獎狀？"] %}
+  {% else %}
+    {% set context_prompts = ["怎麼建立電子獎狀並送主任確認？"] %}
+  {% endif %}
+  {% if endpoint == "forms.staff_forms" %}
+    {% set context_prompts = ["怎麼找到要給學生下載的表單？"] %}
+  {% elif chief and endpoint in ("staff.chief_students", "staff.chief_student_detail") %}
+    {% set context_prompts = ["怎麼查看各年級學生的畢業門檻進度？"] %}
+  {% endif %}
+{% elif user.role == "admin" %}
+  {% set context_actions = [("查看帳號管理入口", url_for("main.admin_dashboard") ~ "#admin-accounts"), ("管理二技公告", url_for("announcement.admin_list"))] %}
+  {% set context_prompts = ["怎麼找到帳號管理與系統設定？"] %}
+  {% if endpoint == "announcement.admin_list" %}
+    {% set context_prompts = ["二技公告要如何確認並發布？"] %}
+  {% endif %}
+{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-hub.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/assistant.css') }}">
-<div class="assistant as-v2" data-assistant data-endpoint="{{ url_for('assistant.assistant_ask') }}" data-user="{{ user.id }}">
-  <button class="assistant__toggle" type="button" data-assistant-toggle aria-expanded="false" aria-controls="assistant-panel">
-    <svg class="as-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg><span class="as-label">資管科小助手</span>
+<div class="assistant as-v2" data-assistant data-endpoint="{{ url_for('assistant.assistant_ask') }}" data-user="{{ user.id }}" data-tour-audience="{{ 'chief' if chief else user.role }}"{% if endpoint == "graduation.notifications" %} data-tour-quiet{% endif %}>
+  <button class="assistant__toggle" type="button" data-assistant-toggle aria-label="開啟資管科小助手" title="資管科小助手" aria-expanded="false" aria-controls="assistant-panel">
+    <svg class="as-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
   </button>
-  <section class="assistant__panel" id="assistant-panel" hidden aria-label="資管科小助手">
+  <div class="assistant__overlay" data-assistant-overlay hidden>
+  <section class="assistant__panel" id="assistant-panel" hidden role="dialog" aria-modal="true" aria-labelledby="assistant-title" tabindex="-1">
     <div class="as-grab" data-assistant-grab aria-hidden="true"></div>
     <header class="assistant__head">
-      <div><b>資管科小助手</b><small>問操作、規定、進度；規劃前會先問你</small></div>
+      <div><b id="assistant-title">資管科小助手</b><small>{% if user.role in ('staff', 'admin') %}本機文件查詢，請以正式公告為準{% else %}問操作、規定、進度；規劃前會先問你{% endif %}</small></div>
       {% if user.role == "student" %}<a class="assistant__history-button" href="{{ url_for('agent_plan.issues') }}">我的待辦</a>{% endif %}
+      <button class="assistant__window-action" type="button" data-assistant-reset title="恢復入口預設位置" aria-label="恢復入口預設位置">↺</button>
+      <button class="assistant__window-action assistant__expand" type="button" data-assistant-expand aria-label="放大視窗" aria-pressed="false" title="放大視窗">⛶</button>
       <button class="assistant__close" type="button" data-assistant-toggle aria-label="關閉">×</button>
     </header>
+    <details class="assistant__context">
+      <summary>本頁捷徑與提問</summary>
+      <div class="assistant__chips">
+        <button class="assistant__chip" type="button" data-assistant-tour hidden>看本頁導覽</button>
+        {% for label, href in context_actions %}<a class="assistant__chip" href="{{ href }}" data-assistant-action>{{ label }}</a>{% endfor %}
+        {% for prompt in context_prompts or suggestions %}<button class="assistant__chip" type="button" data-assistant-prompt>{{ prompt }}</button>{% endfor %}
+      </div>
+      {% if endpoint == "graduation.notifications" %}<p class="small">點通知即可開啟相關資料，並將該則通知標為已讀。</p>{% endif %}
+    </details>
     <div class="assistant__log" data-assistant-log aria-live="polite">
+      <details class="assistant__msg assistant__msg--bot">
+        <summary>證照畢業門檻與補救重點</summary>
+        {% include "partials/graduation_policy.html" %}
+      </details>
       <div class="assistant__msg assistant__msg--bot">
-        <p>嗨 {{ user.display_name }}，想問什麼？點一個就好。</p>
-        <div class="assistant__chips">
-          {% for text in suggestions %}<button type="button" class="assistant__chip" data-assistant-suggest>{{ text }}</button>{% endfor %}
-        </div>
+        <p>嗨 {{ user.display_name }}，今天想查什麼？</p>
       </div>
     </div>
     <form class="assistant__form" data-assistant-form>
@@ -33,4 +96,6 @@
     </form>
     <p class="assistant__note">AI 回答僅供參考，以科辦公告為準。</p>
   </section>
+  </div>
 </div>
+<script src="{{ url_for('static', filename='js/assistant-window.js') }}" defer></script>

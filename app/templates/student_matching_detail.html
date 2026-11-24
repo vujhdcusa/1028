@@ -1,4 +1,5 @@
-{% extends "base.html" %}
+{# 展開單一校系的比對明細及學生準備情形。
+#}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/matching_detail.html" import matching_detail %}
 {% set page_name = "student-matching-detail" %}
@@ -11,9 +12,9 @@
 {{ page_band("怎麼進這所學校") }}
 <div class="page page--banded">
   <div class="record-card__actions mb-1">
-    <a class="button button--small button--quiet" href="{{ url_for('student.matching') }}">← 回推薦排序</a>
+    <a class="button button--small button--quiet" href="{{ url_for('student.matching') }}" data-tour="比較完後，可回推薦排序看其他校系。" data-tour-order="3">← 回推薦排序</a>
   </div>
-  <div class="sheet mb-1">
+  <div class="sheet mb-1" data-tour="核對資格與已符合、缺少的項目。" data-tour-order="1">
     <div class="sheet__head">
       <h2>{{ row.program.school_name }} {{ row.program.department_name }}</h2>
       <span class="tag">{{ row.channel_label }}</span>
@@ -48,11 +49,11 @@
     <p class="small mt-1">招生資訊：{% for link in row.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>
     {% endif %}
     {% if row.status != "ineligible" %}
-    <div class="record-card__actions mt-1">
+    <div class="record-card__actions mt-1" data-tour="{{ '點這裡查看目標校系還缺什麼。' if row.program.id in selected else '想追蹤這個校系時，設為目標。' }}" data-tour-order="2">
       {% if row.program.id in selected %}
       <a class="button button--small" href="{{ url_for('student.target_gap', program_id=row.program.id) }}">已是目標校系，看還缺什麼 →</a>
       {% else %}
-      <form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ row.program.id }}"><button class="button button--small" type="submit">設為目標校系</button></form>
+      <form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ row.program.id }}"><button class="button button--small" type="submit"{% if preference_full %} disabled{% endif %}>{{ "二技志願已滿" if preference_full else "設為目標校系" }}</button></form>
       {% endif %}
     </div>
     {% endif %}

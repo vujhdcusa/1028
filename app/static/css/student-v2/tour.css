@@ -63,7 +63,8 @@
 .tour-invite {
   position: fixed;
   z-index: 880;
-  top: 84px;
+  /* 2026-11-17：原本在頂端列下方（top: 84px），會蓋住管理員、教職員的下拉選單；改放畫面底部中間 */
+  bottom: 24px;
   left: 50%;
   display: flex;
   align-items: center;
@@ -84,9 +85,14 @@
   transform: translateX(-50%);
   animation: tour-invite-in .4s cubic-bezier(.25, 1.4, .35, 1);
 }
-.tour-invite button { font: inherit; cursor: pointer; }
+.tour-invite button:is(.tour-invite__go, .tour-invite__no) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  font: inherit;
+  cursor: pointer;
+}
 .tour-invite__go {
-  min-height: 2.25rem;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
@@ -94,9 +100,55 @@
   color: var(--on, #fff);
 }
 .tour-invite__no { padding: 8px 10px; border: 0; background: none; color: var(--soft, #574e45); }
-@keyframes tour-invite-in { from { opacity: 0; transform: translate(-50%, -10px) scale(.96); } }
+@keyframes tour-invite-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+body[data-page^="student-"] .tour-invite {
+  position: static;
+  left: auto;
+  bottom: auto;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 12px auto;
+  transform: none;
+  white-space: normal;
+}
+body .tour-invite.tour-invite--assistant {
+  position: fixed;
+  inset: 12px auto auto 12px;
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 12px 4px;
+  border-radius: 14px;
+  background: var(--sheet, #f8f4ee);
+  transform: none;
+  animation: none;
+  white-space: normal;
+}
+.tour-invite__question { min-width: 0; overflow-wrap: anywhere; text-align: center; }
+.tour-invite__actions { display: flex; }
+.tour-invite--assistant::after {
+  content: "";
+  position: absolute;
+  left: var(--tour-invite-tail-x);
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  background: var(--sheet, #f8f4ee);
+  border: solid var(--glass-line, rgb(255 252 247 / .8));
+  border-width: 0 1px 1px 0;
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+.tour-invite--assistant[data-placement="below"]::after {
+  top: -5px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
+}
 @media (max-width: 720px) {
-  .tour-invite { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 88px); font-size: .875rem; }
+  .tour-invite { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 88px); font-size: .875rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tour .tour__spot, .tour .tour__card { transition: none; }

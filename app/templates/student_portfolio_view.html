@@ -1,0 +1,56 @@
+{# 顯示單份學生作品集內容及其佐證。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer with context %}
+{% set page_name = "student-portfolio-view" %}
+{% set embedded = request.args.get("embedded") == "1" %}
+
+{% block title %}{{ program.school_name }} {{ program.department_name }}｜備審 A4 預覽{% endblock %}
+
+{% block navigation %}{% if not embedded %}{{ masthead(user, "備審資料") }}{% endif %}{% endblock %}
+
+{% block content %}
+{% from "partials/workbench_shell.html" import workbench_shell, workbench_next %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
+<script src="{{ url_for('static', filename='js/portfolio-paper-preview.js') }}" defer></script>
+<div class="pv-shell{% if embedded %} pv-shell--embedded{% endif %}">
+  {% if workbench and not embedded %}<div class="pv-workbench">{{ workbench_shell(workbench) }}</div>{% endif %}
+  <nav class="pv-toolbar" aria-label="備審預覽工具列">
+    <a class="pv-toolbar__back" href="{{ gap_url }}"{% if embedded %} target="_top"{% endif %}>← 回備審資料</a>
+    <div class="pv-toolbar__actions">
+      <a class="button button--line" href="#pv-toc-title">跳到目錄</a>
+      <a class="button button--accent" href="{{ word_url }}">下載 Word 備審</a>
+      <button class="button button--line" type="button" onclick="window.print()">列印／另存 PDF</button>
+    </div>
+  </nav>
+  <p class="pv-hint">這是預覽，正式檔案請下載 Word；目錄依本校系簡章加權排序</p>
+
+  {% set rules = portfolio_tips_for(program) %}
+  {% if rules %}
+  <aside class="pv-hint" aria-label="備審簡章來源">
+    校方依據：<a href="{{ rules.source_url }}{% if program.admission_year == 115 and program.program_code == '208003' %}#page=78{% endif %}" target="_blank" rel="noopener noreferrer">{{ rules.source }}</a>
+    {% if program.admission_year == 115 and program.program_code == '208003' %}・第 70 頁{% endif %}
+    <a href="{{ gap_url }}"{% if embedded %} target="_top"{% endif %}>查看繳件要求與缺件</a>
+  </aside>
+  {% endif %}
+  {% if workbench and not embedded %}
+  <nav class="pv-reader pv-flow-actions" aria-label="備審前後步驟">
+    <a class="button button--line" data-portfolio-back href="{{ url_for('student.autobiography', program_id=program.id) }}">← 上一步：回去編輯</a>
+    <a class="button button--line" href="#pv-toc-title">目錄</a>
+    {% if workbench.next %}<a class="button button--accent pv-reader__continue" href="{{ workbench.next.url }}">下一步：送審與下載</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% if embedded and data.draft_id %}
+  <div class="pv-inline-tools" data-inline-writing data-draft-id="{{ data.draft_id }}" hidden>
+    <a class="button button--line" href="#chapter-04">編輯自傳</a>
+    <a class="button button--line" href="#chapter-05">編輯讀書計畫</a>
+    <button type="button" class="button button--accent" data-inline-save>儲存文字</button>
+    <span role="status" data-inline-status></span>
+  </div>
+  {% endif %}
+  {% include "partials/portfolio_papers.html" %}
+</div>
+{% if workbench and not embedded %}<div class="page wb-next-page">{{ workbench_next(workbench) }}</div>{% endif %}
+{% endblock %}
+
+{% block footer %}{% if not embedded %}{{ footer() }}{% endif %}{% endblock %}

@@ -1,3 +1,4 @@
+# 集中放置請求驗證與安全控制，供網頁路由及應用設定呼叫。
 from pathlib import Path
 import re
 from secrets import token_urlsafe

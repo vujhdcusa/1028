@@ -88,6 +88,7 @@ def _short_title(text):
     return title if len(title) <= 26 else title[:25] + "…"
 
 
+# 按段落整理疑點及可比對資料，供學生回查素材。
 def review_paragraphs(paragraphs, facts, answers):
     """回傳與 paragraphs 同順序的規則式審查結果，不呼叫 AI。"""
     fact_by_id = {fact["id"]: fact for fact in facts}

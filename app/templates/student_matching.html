@@ -8,20 +8,22 @@
 {% block navigation %}{{ masthead(user, "目標校系") }}{% endblock %}
 
 {% block content %}
-{{ page_band("推薦排序") }}
+{% call page_band("推薦排序", [("目標校系", url_for('student.target_list', track=track))]) %}
+  <details class="target-heading-help" data-info-tip>
+    <summary class="info-tip__btn" aria-label="推薦排序說明" title="推薦排序說明"><span aria-hidden="true">?</span></summary>
+    <div class="info-tip__body"><p>系統把全部校系依「能不能報」和「準備度」排好，每一間都寫了理由，不能報的也會告訴你為什麼。這只是幫你找方向，目標校系由你自己決定。</p></div>
+  </details>
+{% endcall %}
 <div class="page page--banded">
-  <p class="muted mb-1">系統把全部校系依「能不能報」和「準備度」排好，每一間都寫了理由，不能報的也會告訴你為什麼。這只是幫你找方向，目標校系由你自己決定。</p>
-  <div class="record-card__actions mb-1">
-    <a class="button button--small button--quiet" href="{{ url_for('student.target_list') }}">← 回目標校系</a>
-    <form method="post" action="{{ url_for('student.agent_advise') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit" data-busy-text="小助手正在規劃…（約 30 秒～1 分鐘）">請小助手幫我規劃升學</button></form>
-  </div>
-
   {% set keep = dict(active_filters, track=track, chart=chart, major=major_filter) %}
-  <nav class="match-tabs mb-1" aria-label="招生管道">
+  <div class="target-page-tools mb-1">
+  <nav class="match-tabs" aria-label="招生管道" data-tour="選二技或插大，切換招生管道。" data-tour-order="1">
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.matching', track='twotech', chart=chart) }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
     <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.matching', track='transfer', chart=chart) }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
   </nav>
-  <form class="match-filter mb-1" method="get" action="{{ url_for('student.matching') }}" role="search">
+    <form method="post" action="{{ url_for('student.agent_advise') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" data-busy-text="小助手正在規劃…（約 30 秒～1 分鐘）">請小助手幫我規劃升學</button></form>
+  </div>
+  <form class="match-filter mb-1" method="get" action="{{ url_for('student.matching') }}" role="search" data-tour="輸入學校或科系，篩選推薦清單。" data-tour-order="2">
     <label class="match-filter__field">搜尋學校或科系
       <input type="search" name="q" value="{{ active_filters.get('q', '') }}" placeholder="例如：北商 資管">
     </label>
@@ -47,7 +49,7 @@
   </form>
 
   {% if rows %}
-  <section class="match-chart-panel mb-1" aria-label="準備度圖表">
+  <section class="match-chart-panel mb-1" aria-label="準備度圖表" data-tour="點校系名稱，查看資格與缺少項目。" data-tour-order="3">
     <div class="match-chart-panel__head">
       <h2>{{ '二技' if track == 'twotech' else '插大' }}排行（共 {{ matched }} 間，列出前 {{ rows | length }} 間）</h2>
       <div class="match-chart-toggle" role="group" aria-label="圖表樣式">
@@ -75,7 +77,7 @@
     </ol>
     {% if more %}<p class="mt-1"><a class="button button--small button--line" href="{{ url_for('student.matching', **dict(keep, show=show + 20)) }}">看更多 →</a></p>{% endif %}
   </section>
-  <details class="match-cards mb-1">
+  <details class="match-cards mb-1" data-tour="展開後逐間比較理由，也可設為目標。" data-tour-order="4">
   <summary>逐間看理由與細項（{{ rows | length }} 間）</summary>
   <ol class="plain-list mt-1">
     {% for row in rows %}
@@ -112,7 +114,7 @@
         {% if program.id in selected %}
         <a class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">已是目標校系，看還缺什麼 →</a>
         {% else %}
-        <form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit">設為目標校系</button></form>
+        <form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit"{% if preference_full %} disabled{% endif %}>{{ "二技志願已滿" if preference_full else "設為目標校系" }}</button></form>
         {% endif %}
       </div>
       {% endif %}
