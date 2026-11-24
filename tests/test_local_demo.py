@@ -2,7 +2,8 @@ import re
 
 from app.demo import create_local_demo_app
 from app.extensions import db
-from app.models import AdmissionProgram, StudentTarget, User
+from app.models import AdmissionProgram, StudentTarget, SystemSetting, User
+from app.services.e_certificate_switch import KEY as E_CERTIFICATE_SWITCH
 
 
 def test_local_demo_app_uses_isolated_synthetic_data_and_demo_ocr():
@@ -45,7 +46,11 @@ def test_local_demo_student_can_generate_autobiography_right_away():
 
 def test_local_demo_staff_has_submissions_and_a_certificate_to_review():
     # 10-29 驗收：科辦兩頁原本都是 0 件，展示時沒東西可審
-    client = create_local_demo_app().test_client()
+    app = create_local_demo_app()
+    with app.app_context():
+        db.session.add(SystemSetting(key=E_CERTIFICATE_SWITCH, value="1"))
+        db.session.commit()
+    client = app.test_client()
     client.post("/login", data={"username": "staff_demo", "password": "demo2026"})
 
     dashboard = client.get("/staff/dashboard").get_data(as_text=True)

@@ -6,7 +6,7 @@ from tests.test_award_certificates import cert_app, client_for
 
 
 def issue(app, **form):
-    data = {"student_no": "111534105", "kind": "service", "event": "協助資管科課輔班擔任小老師",
+    data = {"student_no": "111534995", "kind": "service", "event": "協助資管科課輔班擔任小老師",
             "school_year": "114", "semester": "1"}
     data.update(form)
     return client_for(app, "staff").post("/staff/certificates/new", data=data)
@@ -17,7 +17,7 @@ def test_staff_list_has_issue_button(tmp_path):
     page = client_for(app, "staff").get("/staff/certificates").get_data(as_text=True)
     assert 'href="/staff/certificates/new"' in page and "開立電子獎狀" in page
     form = client_for(app, "staff").get("/staff/certificates/new").get_data(as_text=True)
-    assert 'name="student_no"' in form and "111534105" in form  # 學號清單可以選
+    assert 'name="student_no"' in form and "111534995" in form  # 學號清單可以選
 
 
 def test_staff_issues_service_certificate_directly(tmp_path):
@@ -29,7 +29,7 @@ def test_staff_issues_service_certificate_directly(tmp_path):
         assert response.headers["Location"].endswith(f"/certificates/{cert.id}")
         assert cert.status == "approved" and cert.verify_code and cert.issued_on
         assert cert.kind == "service" and cert.title == "服務證明"
-        assert "王小明" in cert.body and "111534105" in cert.body
+        assert "王小明" in cert.body and "111534995" in cert.body
         assert "114 學年度第一學期" in cert.body and "協助資管科課輔班擔任小老師" in cert.body
         record = cert.portfolio
         assert record.source == "department_certificate" and record.category == "service"
@@ -67,7 +67,7 @@ def test_issue_validates_input(tmp_path):
 def test_only_staff_can_issue(tmp_path):
     app = cert_app(tmp_path)
     for username in ("stu", "t1"):
-        assert client_for(app, username).post("/staff/certificates/new", data={"student_no": "111534105"}).status_code == 403
+        assert client_for(app, username).post("/staff/certificates/new", data={"student_no": "111534995"}).status_code == 403
 
 
 def test_student_sees_issued_certificate(tmp_path):

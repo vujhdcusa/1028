@@ -90,7 +90,9 @@ def test_animation_only_moves_transform():
 def test_reduced_motion_stops_the_animation():
     """減少動態效果時方塊停住不動，但仍看得到（2026-11-17：使用者手機上完全看不到，改成停在原地）。"""
     block = re.search(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n\}", CSS, re.S).group(1)
-    assert "animation-play-state: paused" in block
+    assert "animation: none" in block
+    assert "--sq-static-bottom:" in block
+    assert "bottom: var(--sq-static-bottom," in CSS
     assert "display: none" not in block
 
 
