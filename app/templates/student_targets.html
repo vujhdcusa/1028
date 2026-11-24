@@ -52,6 +52,16 @@
         <button class="button" type="submit">儲存正式志願</button>
       </form>
     {% elif selected_programs %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student-review-status.css') }}">
+    <div class="review-band">
+      <div class="review-band__bar" aria-hidden="true">{% for key in review_status.labels %}{% if review_status.counts[key] %}<i data-key="{{ key }}" style="flex-grow: {{ review_status.counts[key] }}"></i>{% endif %}{% endfor %}</div>
+      <ul class="review-counts" data-review-counts aria-label="送審狀態件數，點一下只看那一類">
+        {% for key, label in review_status.labels.items() %}
+        <li data-key="{{ key }}"><button type="button" data-filter="{{ key }}" aria-pressed="false"><span>{{ label }}</span> <b>{{ review_status.counts[key] }}</b></button></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <script src="{{ url_for('static', filename='js/review-status-filter.js') }}" defer></script>
     <p class="small muted">{% if track == "twotech" %}二技正式志願依自己的就讀意願排列，第 1 志願最想去。{% else %}已選校系依準備度排列。{% endif %}點校系可看採計項目與待補資料。百分比是資料準備度，並非錄取機率。</p>
     {% if selected_programs %}
     <div class="my-targets__batch-action mt-1 mb-1">
@@ -63,13 +73,23 @@
     <ol class="target-ranking__list"{% if track == 'twotech' and selected_programs|length > 1 %} data-preference-reorder data-save-url="{{ url_for('student.target_preferences_save') }}"{% endif %}>
       {% for program in selected_programs %}
       {% set gap = gaps[program.id] %}
-      <li{% if track == 'twotech' %} data-preference-id="{{ program.id }}"{% endif %}>
+      <li data-review-key="{{ review_status.rows[program.id].status }}"{% if track == 'twotech' %} data-preference-id="{{ program.id }}"{% endif %}>
         {% if track == 'twotech' and selected_programs|length > 1 %}<span class="preference-grip" data-preference-grip title="拖曳調整志願" aria-hidden="true" hidden>⠿</span>{% endif %}
         <a data-feature-id="student-targets-my-gap" class="target-ranking__row" href="{{ url_for('student.target_gap', program_id=program.id) }}">
           <span class="target-ranking__name"><span class="target-ranking__number">{{ loop.index }}.</span> {{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span></span>
           <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
           <span class="target-ranking__bar" role="img" aria-label="{{ program.school_name }} {{ program.department_name }}準備度 {{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}"><span style="width: {{ gap.readiness or 0 }}%"></span></span>
         </a>
+        {% set rs = review_status.rows[program.id] %}
+        <p class="review-status" data-key="{{ rs.status }}">{{ rs.label }}</p>
+        {% if rs.status == "needs_revision" %}
+        <div class="review-return" data-review-return>
+          <p><b>{{ rs.teacher }}請你修改：</b>{{ rs.comment or "導師沒有留下文字說明，請到該校系頁查看。" }}</p>
+          <a class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}#review">去修改</a>
+        </div>
+        {% elif rs.status in ("pending", "confirmed") %}
+        <p class="review-note" data-review-note>{{ review_note }}</p>
+        {% endif %}
         {% if track == "twotech" %}
         <div class="record-card__actions">
           <form method="post" action="{{ url_for('student.target_preferences_save') }}">

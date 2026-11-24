@@ -57,7 +57,7 @@ from app.services.record_status import learning_profile_state, portfolio_state
 from app.services import autobiography_comment_service
 from app.services import autobiography_batch as autobiography_batch_service
 from app.services import target_preferences
-from app.services import ai_quota_service, audit_service, autobiography_backup, autobiography_review, autobiography_service, ocr_queue, package_exclusion, review_snapshot_service, storage_service, student_rules
+from app.services import ai_quota_service, audit_service, autobiography_backup, autobiography_review, autobiography_service, ocr_queue, package_exclusion, review_snapshot_service, storage_service, student_rules, student_review_status
 from app.services.gemini_client import AIUnavailable, ai_ready
 from app.services.course_review_presentation import (
     build_course_review_groups,
@@ -1641,6 +1641,8 @@ def target_list():
         map_zoom=(school_directory.MAP_HEIGHT / float(school_directory.region_view_box(region_filter).split()[3]))
         if region_filter else 1,
         focus=focus_view(user, journey, targets=track_targets),
+        review_status=student_review_status.summarize(user, selected_programs),
+        review_note=student_review_status.NEW_VERSION_NOTE,
         error=error,
     ), (409 if error else 200)
 
