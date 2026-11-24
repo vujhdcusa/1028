@@ -22,7 +22,7 @@
     var currentSortDir = "asc";
 
     function getRows() {
-      return Array.prototype.slice.call(tbody.querySelectorAll("tr:not(#roster-empty-row)"));
+      return Array.prototype.slice.call(tbody.querySelectorAll("tr.row-link"));
     }
 
     // 篩選功能：同時考量文字搜尋與「只看有待確認」
@@ -53,11 +53,17 @@
         var textMatch = !query || studentNo.indexOf(query) !== -1 || studentName.indexOf(query) !== -1;
         var pendingMatch = !onlyPending || pendingVal > 0;
 
-        if (textMatch && pendingMatch) {
+        var statusKey = window.rosterStatusFilter || "";
+        var statusMatch = !statusKey || parseFloat(row.getAttribute("data-" + statusKey) || "0") > 0;
+
+        var detail = document.getElementById("student-expand-" + row.getAttribute("data-student-id"));
+        if (textMatch && pendingMatch && statusMatch) {
           row.style.display = "";
+          if (detail) detail.style.display = "";
           visibleCount++;
         } else {
           row.style.display = "none";
+          if (detail) detail.style.display = "none";
         }
       });
 
@@ -80,6 +86,9 @@
         emptyRow.style.display = "none";
       }
     }
+
+    // 供 teacher-roster-expand.js 在狀態篩選按鈕變動時重新套用篩選
+    window.rosterApplyFilter = applyFilter;
 
     if (searchInput) {
       searchInput.addEventListener("input", applyFilter);
@@ -163,6 +172,8 @@
       // 重新依排序順序掛載列
       rows.forEach(function (row) {
         tbody.appendChild(row);
+        var detail = document.getElementById("student-expand-" + row.getAttribute("data-student-id"));
+        if (detail) tbody.appendChild(detail);  // 展開列跟著原來那一列走
       });
 
       var emptyRow = document.getElementById("roster-empty-row");

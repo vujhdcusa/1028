@@ -21,6 +21,7 @@
   {% include "partials/teacher_class_filter.html" %}
   <form method="post" action="{{ url_for('main.teacher_class_summary') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="class_name" value="{{ selected_class }}"><button class="button button--small button--line" type="submit">產生目前班級的資料摘要</button><small>僅傳送匿名總數，資料少於 5 人時只顯示本機統計；不包含缺曠。</small></form>
 
+  {% include "partials/teacher_review_counts.html" %}
   <div class="work-metrics" data-tour="等你確認的備審和有缺口的學生，點數字卡可直接過去。" data-tour-order="2">
     <article class="work-metric"><span>本班學生</span><strong>{{ class_rows|length }}</strong><small>人</small></article>
     {% if pending_total and pending_href %}
@@ -30,6 +31,8 @@
     {% endif %}
     <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_graduation', **class_arg) }}" data-gap-link><span>確定有缺口</span><strong>{{ grad.gap }}</strong><small>人 · 看畢業門檻</small></a>
   </div>
+
+  {% include "partials/teacher_attention.html" %}
 
   <section class="work-panel" data-grad-overview data-tour="最需要關心的學生放在這裡，完整名單在「畢業門檻」。" data-tour-order="3">
     <div class="work-panel__head"><div><h2>需要優先關心的學生</h2><p>依學生已確認的證照與成績單整理，專四下起才會正式列出缺口。</p></div>

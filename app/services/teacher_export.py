@@ -144,6 +144,10 @@ def build_class_overview_rows(students):
 
         # 待確認送審數
         pending = sum(1 for review in reviews if review and review.status == "pending")
+        returned = sum(1 for review in reviews if review and review.status == "needs_revision")
+        confirmed = sum(1 for review in reviews if review and review.status == "confirmed")
+        review_items = [{"program": program, "status": review.status if review else None}
+                        for program, review in zip(target_programs, reviews)]
 
         rows.append({
             "student": student,
@@ -158,6 +162,9 @@ def build_class_overview_rows(students):
             "graduation_status": graduation_status,
             "certificate_count": certificate_count,
             "pending": pending,
+            "returned": returned,
+            "confirmed": confirmed,
+            "review_items": review_items,
             "totals": journey["totals"],
             "missing": len(journey["missing_categories"]),
         })

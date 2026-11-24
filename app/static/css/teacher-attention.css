@@ -1,0 +1,31 @@
+/* 導師端：件數、預警、名單展開摘要（11-24）。只放本頁自己的樣式。 */
+.review-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
+.review-count { display: grid; gap: .1rem; padding: .75rem 1rem; border: 1px solid var(--line); border-top: 3px solid var(--ink); background: var(--sheet); color: var(--ink); text-decoration: none; text-align: left; font: inherit; cursor: pointer; min-height: 44px; }
+.review-count strong { font-size: var(--fs-xl); font-weight: 900; line-height: 1.2; }
+.review-count small { color: var(--muted); }
+.review-count--pending { border-top-color: var(--warn); }
+.review-count--returned { border-top-color: var(--danger); }
+.review-count--confirmed { border-top-color: var(--ok); }
+.review-count[aria-pressed="true"] { background: var(--accent-soft); outline: 2px solid var(--accent); }
+.attention-list, .attention-flags { list-style: none; margin: 0; padding: 0; }
+.attention-item { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr; gap: .5rem 1rem; padding: .75rem 0; border-top: 1px solid var(--line); }
+.attention-item:first-child { border-top: 0; }
+.attention-item__who { display: grid; gap: .1rem; align-content: start; }
+.attention-flags li { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; padding: .15rem 0; }
+.attention-basis b { margin-right: .5rem; color: var(--muted); font-weight: 600; }
+.attention-basis b::after { content: "："; }
+.row-expand-btn { min-height: 44px; min-width: 44px; }
+.row-expand td { background: var(--paper-deep); padding: .75rem 1rem; }
+.row-expand[hidden] { display: none; }
+.row-expand__body { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem 1.5rem; }
+.row-expand__body h4 { margin: 0 0 .25rem; font-size: .9rem; color: var(--muted); }
+.row-expand__body ul { margin: 0; padding-left: 1.1rem; }
+@media (max-width: 640px) {
+  .review-counts { gap: .4rem; }
+  .review-count { padding: .5rem .6rem; }
+  .review-count small { font-size: var(--fs-sm); }
+  .attention-item { grid-template-columns: 1fr; }
+}
+.attention-item__who a { display: inline-flex; align-items: center; min-height: 44px; }
+.row-expand__body .button { min-height: 44px; display: inline-flex; align-items: center; }
+.data-table .row-expand-btn.button { min-height: 44px; min-width: 44px; }

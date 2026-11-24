@@ -1,0 +1,13 @@
+{# 導師端：待審、已退回、已確認件數（每個學生每個目標校系只算最新一筆送審）。
+   dashboard：連到名單並帶 ?status；roster：當作篩選按鈕（data-status-filter）。 #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/teacher-attention.css') }}">
+{% set class_arg = {"class_name": selected_class} if selected_class else {} %}
+<div class="review-counts" data-review-counts role="group" aria-label="送審件數">
+  {% for key, label, hint in [("pending", "待審", "等你確認"), ("returned", "已退回", "等學生修改"), ("confirmed", "已確認", "你已確認")] %}
+  {% if in_roster %}
+  <button type="button" class="review-count review-count--{{ key }}" data-status-filter="{{ key }}" aria-pressed="false"><span>{{ label }}</span><strong>{{ review_counts[key] }}</strong><small>件 · {{ hint }}</small></button>
+  {% else %}
+  <a class="review-count review-count--{{ key }}" href="{{ url_for('main.teacher_roster', status=key, **class_arg) }}" data-review-count="{{ key }}"><span>{{ label }}</span><strong>{{ review_counts[key] }}</strong><small>件 · {{ hint }}</small></a>
+  {% endif %}
+  {% endfor %}
+</div>
