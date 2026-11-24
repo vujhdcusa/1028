@@ -9,8 +9,8 @@ from app.services import certificate_batch_service as batch
 from tests.test_award_certificates import cert_app, client_for
 
 ROWS = ("學號,活動名稱,獎項或服務內容,日期\n"
-        "111534105,資管科資訊週程式競賽,榮獲第一名,2026-10-20\n"
-        "111534107,資管科資訊週程式競賽,擔任工作人員,2026/10/20\n")
+        "111534995,資管科資訊週程式競賽,榮獲第一名,2026-10-20\n"
+        "111534997,資管科資訊週程式競賽,擔任工作人員,2026/10/20\n")
 URL = "/staff/certificates/batch"
 
 
@@ -22,9 +22,9 @@ def test_parse_accepts_commas_tabs_header_and_roc_dates(tmp_path):
     app = cert_app(tmp_path)
     with app.app_context():
         rows = batch.parse_rows("學號\t活動名稱\t獎項或服務內容\t日期\n"
-                                "111534105\t迎新活動\t擔任關主\t115/9/5\n"
+                                "111534995\t迎新活動\t擔任關主\t115/9/5\n"
                                 "\n"
-                                "111534107，迎新活動，擔任關主，2026-09-05\n")
+                                "111534997，迎新活動，擔任關主，2026-09-05\n")
     assert [row.line_no for row in rows] == [2, 4]
     assert all(row.ok for row in rows)
     assert rows[0].day == date(2026, 9, 5) and rows[1].day == date(2026, 9, 5)
@@ -35,13 +35,13 @@ def test_parse_reports_error_rows(tmp_path):
     app = cert_app(tmp_path)
     with app.app_context():
         rows = batch.parse_rows(
-            "111534105,資訊週,榮獲第一名,2026-10-20\n"
+            "111534995,資訊週,榮獲第一名,2026-10-20\n"
             "999999999,資訊週,榮獲第一名,2026-10-20\n"      # 查無學號
-            "111534105,資訊週,榮獲第一名,2026-10-20\n"      # 和第 1 列重複
-            "111534107,資訊週,,2026-10-20\n"                # 缺獎項
-            "111534107,資訊週,佳作\n"                       # 缺日期欄
-            "111534107,資訊週,佳作,十月二十日\n"            # 日期看不懂
-            "111534107,資訊週,佳作,2099-01-01\n")           # 未來的日期
+            "111534995,資訊週,榮獲第一名,2026-10-20\n"      # 和第 1 列重複
+            "111534997,資訊週,,2026-10-20\n"                # 缺獎項
+            "111534997,資訊週,佳作\n"                       # 缺日期欄
+            "111534997,資訊週,佳作,十月二十日\n"            # 日期看不懂
+            "111534997,資訊週,佳作,2099-01-01\n")           # 未來的日期
     assert [row.ok for row in rows] == [True, False, False, False, False, False, False]
     errors = [row.error for row in rows]
     assert "查無學號" in errors[1]
@@ -61,7 +61,7 @@ def test_parse_flags_certificate_already_issued(tmp_path):
 
 def test_parse_rejects_too_many_rows(tmp_path):
     app = cert_app(tmp_path)
-    text = "\n".join(f"111534105,活動{n},參與,2026-10-20" for n in range(batch.MAX_ROWS + 1))
+    text = "\n".join(f"111534995,活動{n},參與,2026-10-20" for n in range(batch.MAX_ROWS + 1))
     assert post(app, rows=text).status_code == 400
     with app.app_context():
         assert AwardCertificate.query.count() == 0
@@ -108,7 +108,7 @@ def test_confirm_creates_approved_certificates_like_single_issue(tmp_path):
                    for c in certs)
         assert len({c.verify_code for c in certs}) == 2 and all(len(c.verify_code) == 8 for c in certs)
         assert first.kind == "activity" and first.title == "活動證明" and first.issuer == "資訊管理科"
-        assert "王小明" in first.body and "111534105" in first.body
+        assert "王小明" in first.body and "111534995" in first.body
         assert "民國 115 年 10 月 20 日" in first.body
         assert "資管科資訊週程式競賽" in first.body and "榮獲第一名" in first.body
         record = first.portfolio
