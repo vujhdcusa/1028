@@ -89,9 +89,11 @@ def test_admin_audit_logs_role_filter_with_counts_and_empty_state():
     assert counts == {"全部": 6, "學生": 3, "導師": 0, "科辦": 1, "管理者": 1, "系統": 1}
     only_students = client.get("/admin/audit-logs?role=student").get_data(as_text=True)
     assert re.search(r'is-current"[^>]*aria-current="true"[^>]*>學生', bar_of(only_students))
-    assert only_students.split("<tbody>")[1].count("<tr>") == 3 and "form.publish" not in only_students
+    body = only_students.split("<tbody>")[1]
+    assert body.count("<tr>") == 3 and "form.publish" not in body
     system = client.get("/admin/audit-logs?role=system").get_data(as_text=True)
-    assert "system.backup" in system and "student.login" not in system
+    body = system.split("<tbody>")[1]
+    assert "system.backup" in body and "student.login" not in body
     nothing = client.get("/admin/audit-logs?role=teacher").get_data(as_text=True)
     assert 'class="empty-state"' in nothing and "empty-row" not in nothing
 
