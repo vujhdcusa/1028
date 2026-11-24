@@ -54,7 +54,6 @@
 
   // 打包下載／寄送信封
   if (document.body.dataset.page === "student-gap") {
-    const checklist = [...document.querySelectorAll("[data-package-bundle]").flatMap(() => [])];
     const items = [...document.querySelectorAll(".download-checklist__item")];
     const missing = items.filter((item) => item.classList.contains("is-open")).map((item) => item.textContent.replace(/! 還沒|去補.*$/g, "").trim()).filter(Boolean);
     const complete = missing.length === 0 && items.length > 0;
