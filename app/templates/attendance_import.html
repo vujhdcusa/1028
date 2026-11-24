@@ -2,7 +2,7 @@
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% block title %}缺曠記錄查詢｜資管科智慧學習歷程系統{% endblock %}
-{% block navigation %}{{ masthead(user, "工作台" if student else "活動與經歷") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "工作台" if student else "缺曠課") }}{% endblock %}
 
 {% macro number_field(field, label, value, min=0, max=99999, required=false) %}
 <input type="number" name="{{ field }}" value="{{ value }}" min="{{ min }}" max="{{ max }}"
@@ -91,7 +91,7 @@
         <h1 id="attendance-register-title">缺曠記錄查詢</h1>
         <p>核對學期合計{% if from_award %} · 已辨識為缺曠記錄{% endif %}</p>
       </div>
-      <a href="{{ url_for('student.portfolio_list') }}">← 活動與經歷</a>
+      <a href="{{ url_for('main.student_dashboard') }}">← 我的五年</a>
     </header>
     {% if preview_only %}
     <div class="attendance-register__body">
@@ -144,7 +144,7 @@
   <section class="attendance-register" aria-labelledby="attendance-import-title">
     <header class="attendance-register__head">
       <div><h1 id="attendance-import-title">缺曠記錄查詢</h1><p>匯入明細與合計</p></div>
-      <a href="{{ url_for('student.portfolio_list') }}">← 活動與經歷</a>
+      <a href="{{ url_for('main.student_dashboard') }}">← 我的五年</a>
     </header>
     <div class="attendance-register__body">
     <p>請在校方系統將起訖「學年期」選成同一學期，再複製明細與合計表，或用「整頁模式」列印成 PDF。</p>

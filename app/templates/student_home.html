@@ -18,7 +18,7 @@
 {% set review_href = url_for('student.target_gap', program_id=student_progress.program.id) if student_progress is defined and student_progress.program else url_for('student.target_list') %}
 {% set places = [
   ("grades", "成績與證照", url_for("student.learning_profile"), 190, 278, "var(--year-1)"),
-  ("records", "活動與經歷", url_for("student.portfolio_list"), 410, 288, "var(--year-3)"),
+  ("records", "活動與獎懲", url_for("student.portfolio_list"), 410, 288, "var(--year-3)"),
   ("targets", "目標校系", url_for("student.target_list"), 630, 278, "var(--year-4)"),
   ("review", "備審資料", review_href, 850, 288, "var(--year-5)"),
 ] %}
@@ -108,9 +108,14 @@
       {% for maker in home.makers %}
       <a class="button button--line button--small maker" href="{{ maker.href }}" data-make-piece="{{ maker.key }}" style="--cat: var(--cat-{{ maker.key }});">
         <svg class="maker__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ maker_icons[maker.key] }}"/></svg>
-        <span>＋{{ maker.label }}</span>
+        <span>＋{{ "手動記活動" if maker.key == "activity" else maker.label }}</span>
       </a>
       {% endfor %}
+    </nav>
+
+    <nav class="desk-actions" aria-label="匯入學校紀錄">
+      <a class="button button--line button--small" href="{{ url_for('attendance.records') }}">從學校缺曠記錄匯入</a>
+      <a class="button button--line button--small" href="{{ url_for('student.portfolio_list', _anchor='school-awards-title') }}">整理活動與學校獎懲</a>
     </nav>
 
     <h2 id="today-title" class="today__title" data-tour="不知道做什麼？看這一條，照著做就好。" data-tour-order="3">今天先完成哪一步</h2>

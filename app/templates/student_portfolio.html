@@ -28,11 +28,14 @@
   <div class="list-head">
     <p class="muted">填上年級的資料會放進「我的五年」。</p>
     <div class="record-card__actions">
-      <a class="button button--line" href="{{ url_for('student.portfolio_new', category='project') }}" data-tour="要新增專題作品時按這裡。" data-tour-order="2">＋ 新增專題與作品集</a>
-      <a class="button button--line" href="{{ url_for('award.award_upload_page') }}" data-tour="從學校複製獎懲表格後，按這裡匯入。" data-tour-order="3">從學校獎懲記錄匯入</a>
-      <a class="button button--line" href="{{ url_for('attendance.records') }}" data-tour="要匯入單學期缺曠合計時按這裡。" data-tour-order="4">從學校缺曠記錄匯入</a>
-      <a class="button" href="{{ url_for('student.portfolio_new') }}" data-tour="活動、競賽、服務、幹部從這裡新增。" data-tour-order="1">＋ 新增一筆</a>
+      <a class="button" href="{{ url_for('award.award_upload_page') }}" data-tour="從學校複製獎懲表格後，按這裡匯入。" data-tour-order="1">從學校獎懲記錄匯入</a>
+      <a class="button button--line" href="{{ url_for('award.discipline_records') }}">查看已保存的懲處紀錄</a>
     </div>
+  </section>
+
+  <div class="list-head">
+    <h2>活動與經歷</h2>
+    <p class="muted">有參與、但沒有出現在學校獎懲表上的經歷，可以手動新增。</p>
   </div>
   {% endif %}
   {% if request.args.get("imported") is not none %}<p class="notice mb-1" role="status">已從獎懲記錄匯入 {{ request.args.get("imported") }} 筆（已經匯入過的不會重複）。</p>{% endif %}
@@ -147,8 +150,8 @@
       </div>
       {% endfor %}
     </div>
-    <p class="pf-drop-hint" data-pf-drop-hint role="status" hidden>把檔案放在某一張卡片上，就會變成那一筆的佐證；新的活動請先按「新增一筆」。</p>
-    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ "還沒有活動與經歷，按「新增一筆」開始。" if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
+    <p class="pf-drop-hint" data-pf-drop-hint role="status" hidden>把檔案放在某一張卡片上，就會變成那一筆的佐證；新的紀錄請先按上方新增按鈕。</p>
+    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ ("還沒有專題與作品，按「新增專題與作品集」開始。" if project_view else "還沒有活動與經歷，按「手動新增經歷」開始。") if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
   </section>
 
   {% if legacy and not project_mode %}
