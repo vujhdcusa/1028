@@ -423,9 +423,11 @@
     var blocks = side.querySelectorAll("[data-for]");
     var currentPage = "basic";
     var showAll = false;
+    var appliedKey = null; // 效能（2026-11-25）：捲動時每 80 毫秒會呼叫一次，同一頁就不要重寫屬性與提示文字，避免每次都讓整頁重算樣式
     var setFocus = function (key) {
       currentPage = key;
-      if (showAll) return;
+      if (showAll || key === appliedKey) return;
+      appliedKey = key;
       side.setAttribute("data-focus", key);
       blocks.forEach(function (block) {
         block.toggleAttribute("data-other-page", !block.getAttribute("data-for").split(/\s+/).includes(key));
@@ -434,6 +436,7 @@
     };
     function setShowAll(value) {
       showAll = value;
+      appliedKey = null;
       if (allToggle) {
         allToggle.setAttribute("aria-pressed", String(value));
         allToggle.textContent = value ? "只看本頁" : "看全部";

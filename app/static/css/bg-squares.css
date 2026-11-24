@@ -33,11 +33,17 @@ body { isolation: isolate; }
   animation: bg-square-rise var(--d) linear var(--w) infinite;
 }
 
-/* 往上飄過整個視窗，同時轉一圈半；負的延遲讓一打開頁面就已經散在各處，不會全部從底部同時出發 */
+/* 往上飄過整個視窗，同時轉一圈半；負的延遲讓一打開頁面就已經散在各處，不會全部從底部同時出發
+   2026-11-25 效能：影格裡不放 var()（含 var() 的影格每格都要重算樣式），登入頁左欄的方塊另用一組影格（高度 640px）；畫面完全相同 */
 @keyframes bg-square-rise {
   from { transform: translate3d(0, 0, 0) rotate(0deg); }
-  to   { transform: translate3d(0, calc(-1 * var(--rise, 100vh) - 100% - 60px), 0) rotate(540deg); }
+  to   { transform: translate3d(0, calc(-100vh - 100% - 60px), 0) rotate(540deg); }
 }
+@keyframes bg-square-rise-panel {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to   { transform: translate3d(0, calc(-640px - 100% - 60px), 0) rotate(540deg); }
+}
+.bg-squares--panel span { animation-name: bg-square-rise-panel; }
 
 /* 深色模式：主色本身較亮，比例略低於淺色 */
 [data-theme="dark"] .bg-squares { --sq-strength: .15; }

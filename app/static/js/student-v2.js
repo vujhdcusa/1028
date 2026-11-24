@@ -31,14 +31,18 @@
   function applyGlass() {
     var g = get("ui-glass-v");
     var v = g === null ? GLASS_DEFAULT : +g;
+    // 精簡特效（perf-guard.js，2026-11-25）：毛玻璃改不透明、折射關閉；不動使用者存的設定，改回全開就恢復
+    var lite = root.getAttribute("data-perf") === "lite";
+    if (lite) { v = 100; }
     root.style.setProperty("--galpha", (0.2 + 0.8 * v / 100).toFixed(2));
     root.style.setProperty("--gblur", (v >= 100 ? 0 : 8 + v * 0.36).toFixed(0) + "px");
     root.setAttribute("data-glass", v >= 100 ? "solid" : v <= 15 ? "clear" : "std");
     // 使用者自己調過「玻璃效果」就照他選的；沒調過才跟 Windows「透明效果」設定（2026-11-13）
     root.toggleAttribute("data-glass-chosen", g !== null);
-    root.classList.toggle("lens", isChromium && get("ui-lens") !== "off");
+    root.classList.toggle("lens", isChromium && !lite && get("ui-lens") !== "off");
   }
   applyTheme(); applySize(); applyGlass();
+  document.addEventListener("perfchange", applyGlass);
   if (mq) {
     if (mq.addEventListener) { mq.addEventListener("change", applyTheme); } else if (mq.addListener) { mq.addListener(applyTheme); }
   }
@@ -97,13 +101,14 @@
       segHtml("ui-theme", [["light", "淺色", ICON.sun], ["dark", "深色", ICON.moon], ["auto", "跟系統", ICON.auto]], false) +
       "</div><div><h4>折射</h4>" +
       segHtml("ui-lens", [["on", "折射開", ICON.lens], ["off", "折射關", ICON.flat]], !isChromium) +
-      "</div></div><h4>玻璃效果</h4>" + sliderHtml("ui-glass-v");
+      "</div></div><h4>玻璃效果</h4>" + sliderHtml("ui-glass-v") +
+      "<h4>特效</h4>" + segHtml("ui-perf", [["auto", "自動（電腦吃力時自動降低特效）", ICON.auto], ["full", "全開", ICON.lens], ["lite", "精簡（關閉背景動畫與毛玻璃）", ICON.flat]], false);
     var who = panel.querySelector(".account-menu__who");
     if (who && who.nextSibling) { panel.insertBefore(prefs, who.nextSibling); } else { panel.insertBefore(prefs, panel.firstChild); }
 
     function sync() {
       prefs.querySelectorAll(".sv2-seg").forEach(function (seg) {
-        var cur = get(seg.dataset.k) || (seg.dataset.k === "ui-theme" ? "auto" : "on");
+        var cur = get(seg.dataset.k) || (seg.dataset.k === "ui-theme" || seg.dataset.k === "ui-perf" ? "auto" : "on");
         seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === cur)); });
       });
     }
@@ -119,7 +124,8 @@
       var b = event.target.closest(".sv2-seg button");
       if (!b || b.disabled) { return; }
       var key = b.parentElement.dataset.k;
-      set(key, b.dataset.v);
+      if (key === "ui-perf") { if (window.perfGuard) { window.perfGuard.setMode(b.dataset.v); } set(key, b.dataset.v); }
+      else { set(key, b.dataset.v); }
       if (key === "ui-theme") { applyTheme(); } else { applyGlass(); }
       sync();
     });

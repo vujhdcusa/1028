@@ -1,3 +1,12 @@
+## 2026-11-25｜Claude（W10 效能第二階段）｜修正實習履歷捲動、方塊動畫與新增自動降低特效
+
+- 目標：合併 W8、W9 後，依效能量測報告修正最卡的項目；外觀與功能不變。
+- 修改：`resume-editor.js`（同一頁不重寫屬性與文字）、`typing-mode.js`（`is-reading` 先比對再寫入）、`bg-squares.css`（影格去掉 `var()`）；新增 `perf-guard.js`、`perf-lite.css`（自動降低特效，帳號選單「特效」自動／全開／精簡；系統減少動態也會停掉首頁小人動畫）；`base.html`、`student-v2.js`、`partials/staff_shell.html` 接上；`scripts/perf_probe.py` 加 `--pages`、`--perf-mode`；新增 `scripts/perf_guard_check.py`、`tests/test_perf_guard.py`。
+- 結果（4／6 倍降速）：實習履歷捲動互動主執行緒 -25%／-29%、長任務 20→10；背景方塊靜置約 -20%（精簡模式 -65～77%）；首頁互動 -43%／-47%；側欄收合版面重算 -86%。詳見報告第九節。
+- 沒做：`/admin/programs` 分頁（`content-visibility` 試過反而更慢，已還原；分頁會改行為，待使用者決定）。
+- 驗證：`scripts/perf_guard_check.py` 16 項通過；相關測試 86 項通過（背景方塊、字體切換、教職員外殼、學生導覽、手機走查、小助手視窗、工作層、AI 執行紀錄、新增的效能約定）；沒有跑整套測試。
+- 下一步：真機驗證 CPU 測速門檻與玻璃的 GPU 成本；`/admin/programs` 分頁；行事曆 hover 與外部字型。
+
 ## 2026-11-25｜Claude（W10 效能量測）｜只量測、不改程式
 
 - 目標：查明學生與教職員頁面拖拉、捲動時「某些頁面突然卡一下」，文書電腦更嚴重的原因。依主視窗指示這一輪不改任何程式。

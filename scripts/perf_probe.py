@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PORT = 5731
 PASSWORD = "demo2026"
+PERF_MODE = ""  # --perf-mode 設定：full＝特效全開（不自動降級）、lite＝精簡、空白＝照預設（自動）
 
 # 各角色要量的頁面：(路徑, 互動種類清單)
 PAGES = {
@@ -337,7 +338,9 @@ def new_context(browser, base, role, variant=None):
                                   reduced_motion="reduce" if variant.get("reduced_motion") else "no-preference",
                                   color_scheme="light", locale="zh-TW")
     context.add_init_script(INIT_JS)
-    ls = variant.get("ls")
+    ls = dict(variant.get("ls") or {})
+    if PERF_MODE:  # 2026-11-25：量「特效」開關的三種狀態（auto 會在載入後自動降級，量到的是降級前後混合，通常用 full 或 lite）
+        ls.setdefault("ui-perf", PERF_MODE)
     if ls:
         context.add_init_script("try{" + "".join(f"localStorage.setItem({k!r},{v!r});" for k, v in ls.items()) + "}catch(e){}")
     login_path, username = LOGIN[role]
@@ -360,11 +363,15 @@ def main():
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="假資料站埠號（不可用 5013、5019、5021、5097）")
     parser.add_argument("--rates", default="1,4,6", help="CPU 降速倍率，逗號分隔")
     parser.add_argument("--roles", default=",".join(PAGES), help="要量的角色")
+    parser.add_argument("--pages", default="", help="只量這些路徑（逗號分隔），例如 /student/dashboard,/teacher/dashboard")
+    parser.add_argument("--perf-mode", default="", choices=["", "auto", "full", "lite"], help="帳號選單「特效」設定；full 量純程式修正的效果，lite 量自動降級後的穩定狀態")
     parser.add_argument("--quick", action="store_true", help="每角色只量 3 頁、只量 4 倍、不做學生比較")
     parser.add_argument("--no-variants", action="store_true", help="不做學生端條件比較")
     parser.add_argument("--variant-rate", type=int, default=4, help="學生端條件比較用的降速倍率")
     parser.add_argument("--out", default=str(ROOT / "docs" / "05_交接與專案管理" / "效能量測原始資料_2026-11-25.json"))
     args = parser.parse_args()
+    global PERF_MODE
+    PERF_MODE = args.perf_mode
     if args.port in (5013, 5019, 5021, 5097):
         raise SystemExit("這些埠號是現有展示站，不可使用")
     rates = [4] if args.quick else [int(x) for x in args.rates.split(",")]
@@ -387,6 +394,10 @@ def main():
             data["browser"] = browser.version
             for role in roles:
                 pages = QUICK_PAGES[role] if args.quick else PAGES[role]
+                if args.pages:
+                    pages = [x for x in pages if x in args.pages.split(",")]
+                    if not pages:
+                        continue
                 context = new_context(browser, base, role)
                 for rate in rates:
                     for path in pages:
