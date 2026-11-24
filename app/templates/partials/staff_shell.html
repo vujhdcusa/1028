@@ -28,7 +28,6 @@
   "shield": '<path d="M12 3.8 19 6.5v5.2c0 4.2-2.8 7.2-7 8.5-4.2-1.3-7-4.3-7-8.5V6.5z"/>',
   "menu": '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
   "swapside": '<path d="M5 8h13l-3-3"/><path d="M19 16H6l3 3"/>',
-  "logout": '<path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10"/><path d="M14 8l4 4-4 4M18 12H9.5"/>',
   "collapse": '<path d="m13.5 7-5 5 5 5"/><path d="M18.5 5v14"/>',
 }[name] | safe }}</svg>{% endmacro %}
 
@@ -46,11 +45,6 @@
     {% if unread_notification_count is defined and user.role in ("teacher", "staff") %}
     <a class="snav-bell" href="{{ url_for('graduation.notifications') }}"{% if active == "通知" %} aria-current="page"{% endif %} aria-label="通知" title="通知"><svg class="snav-bell__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>{% if unread_notification_count %} <span class="mainnav__count" aria-label="{{ unread_notification_count }} 則未讀通知">{{ unread_notification_count }}</span>{% endif %}</a>
     {% endif %}
-    {# 登出固定放在最上面一條線的右邊，任何寬度、側欄多長都點得到 #}
-    <form class="topbar__logout" method="post" action="{{ url_for('main.logout') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="topbar__logout-button" aria-label="登出">{{ sicon("logout") }}登出</button>
-    </form>
     <div class="account-menu">
       <button type="button" class="account-menu__button" data-menu-toggle aria-expanded="false" aria-controls="account-menu-panel">
         <span class="account-menu__avatar" aria-hidden="true">{{ name[:1] }}</span>
@@ -71,6 +65,10 @@
         <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
         <button type="button" class="account-menu__item" data-side-toggle aria-pressed="false">{{ sicon("swapside") }}<span class="side-toggle-label">選單位置：靠左</span></button>
+        <form method="post" action="{{ url_for('main.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="account-menu__item account-menu__item--out" type="submit">登出</button>
+        </form>
       </div>
     </div>
   </div>
