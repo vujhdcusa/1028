@@ -1,3 +1,9 @@
+## 2026-11-25｜Claude｜退回後沒修改就不能重送（走查 P-12）
+
+- 目標：導師按「需要修改」退回後，學生不改任何資料或自傳就按重送，系統擋下並說明原因。
+- 修改檔案：`app/services/review_snapshot_service.py`（新增 `unchanged_since_revision`：比對送審事實文字與自傳是哪一份、第幾版）、`app/routes/student.py`（送審前檢查，擋下時寫操作紀錄 `package_review.resend_unchanged_blocked`）、`app/templates/student_gap.html`（被退回時提示、擋下時的說明）、新增 `tests/test_resend_unchanged_blocked.py`。
+- 驗證結果：新測試 3 項與送審、主線相關測試共 21 項通過。
+- 下一步：跑完整回歸，重啟五個展示站。
 ## 2026-11-25｜Claude｜五角色最終走查報告
 
 - 目標：在合併最新口試版（`9529d059`）的分支上，實際操作五角色每個功能，小錯誤直接修。

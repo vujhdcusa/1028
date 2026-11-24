@@ -2233,6 +2233,10 @@ def target_request_review(program_id):
     reason = target_preferences.formal_error(user, program, locked=True)
     if reason:
         return _blocked(user, reason)
+    if review_snapshot_service.unchanged_since_revision(user, program):
+        audit_service.record(user, "package_review.resend_unchanged_blocked", "admission_program", program.id,
+                             commit=True)
+        return redirect(url_for("student.target_gap", program_id=program.id, unchanged=1, _anchor="review"))
     review_snapshot_service.request_review(user, program)
     return redirect(url_for("student.target_gap", program_id=program.id, sent=1,
                             no_teacher=1 if not review_snapshot_service.review_teachers(user) else None))

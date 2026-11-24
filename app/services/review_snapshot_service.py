@@ -32,6 +32,22 @@ def build_snapshot(student, program):
     }
 
 
+def _fingerprint(snapshot):
+    """比對用：送審的事實文字（不管順序）與自傳是哪一份、第幾版。"""
+    snapshot = snapshot or {}
+    auto = snapshot.get("autobiography") or {}
+    texts = sorted(str(fact.get("text", "")) for fact in snapshot.get("facts", []))
+    return texts, auto.get("output_id"), auto.get("version")
+
+
+def unchanged_since_revision(student, program):
+    """導師退回（需要修改）後，資料與自傳都沒變就不能重送（走查 P-12，2026-11-25）。"""
+    review = latest_review(student, program)
+    if not review or review.status != "needs_revision":
+        return False
+    return _fingerprint(build_snapshot(student, program)) == _fingerprint(review.snapshot_json)
+
+
 def review_teachers(student):
     """沿用現行班級權限規則，取得所有啟用中的導師；同一老師不重複。"""
     return advisors_for_student(student)
