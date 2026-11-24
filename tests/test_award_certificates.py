@@ -1,13 +1,20 @@
 """科辦電子獎狀：學生從獎懲記錄匯入的服務申請 → 科辦編輯內文後核准或退回 → 產出含驗證碼的獎狀。"""
+import re
+
+import pytest
+
 from app import create_app
 from app.extensions import db
-from app.models import AwardCertificate, ClassAdvisor, Notification, Portfolio, StudentProfile, User
+from app.models import AwardCertificate, ClassAdvisor, Notification, Portfolio, StudentProfile, SystemSetting, User
+from app.services.e_certificate_switch import KEY
 
 
-def cert_app(tmp_path):
+def cert_app(tmp_path, *, awards_enabled=False):
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "UPLOAD_FOLDER": str(tmp_path)})
     with app.app_context():
         db.create_all()
+        if awards_enabled:
+            db.session.add(SystemSetting(key=KEY, value="1"))
         users = {}
         for username, name, role in [("stu", "王小明", "student"), ("other", "林小美", "student"),
                                      ("staff", "林主任", "staff"), ("assistant", "王科助", "staff"),
@@ -19,8 +26,8 @@ def cert_app(tmp_path):
             db.session.add(user)
             users[username] = user
         db.session.flush()
-        db.session.add(StudentProfile(user_id=users["stu"].id, student_no="111534105", class_name="資管科三甲", admission_year=111))
-        db.session.add(StudentProfile(user_id=users["other"].id, student_no="111534107", class_name="資管科三乙", admission_year=111))
+        db.session.add(StudentProfile(user_id=users["stu"].id, student_no="111534995", class_name="資管科三甲", admission_year=111))
+        db.session.add(StudentProfile(user_id=users["other"].id, student_no="111534997", class_name="資管科三乙", admission_year=111))
         db.session.add(ClassAdvisor(teacher_id=users["t1"].id, class_name="資管科三甲", school_year=115))
         db.session.add(Portfolio(student_id=users["stu"].id, title="1141學期協助資管科麗山國中社團活動共1次",
                                  category="service", school_year=114, semester=1, source="award_record"))
@@ -54,7 +61,7 @@ def test_student_applies_and_body_is_prefilled(tmp_path):
 
     assert response.status_code == 302
     assert cert.status == "pending"
-    assert "王小明" in cert.body and "111534105" in cert.body
+    assert "王小明" in cert.body and "111534995" in cert.body
     assert "114 學年度第一學期" in cert.body
     assert "協助資管科麗山國中社團活動共1次" in cert.body
     assert "1141學期" not in cert.body
@@ -193,7 +200,7 @@ def test_public_verify_page_masks_name(tmp_path):
     found = app.test_client().get(f"/verify?code={cert.verify_code}").get_data(as_text=True)
     missing = app.test_client().get("/verify?code=ZZZZZZZZ").get_data(as_text=True)
 
-    assert "王○明" in found and "王小明" not in found and "111534105" not in found
+    assert "王○明" in found and "王小明" not in found and "111534995" not in found
     assert "資訊管理科" in found
     assert "查無" in missing
 
@@ -208,12 +215,44 @@ def test_approved_certificate_becomes_department_source_record(tmp_path):
 
 
 def test_staff_dashboard_shows_pending_certificate_count(tmp_path):
+    app = cert_app(tmp_path, awards_enabled=True)
+    cert_id = _pending_cert_id(app)
+
+    for username in ("staff", "assistant"):
+        client = client_for(app, username)
+        html = client.get("/staff/dashboard").get_data(as_text=True)
+        assert "1 件待處理" in html
+        assert f'href="/staff/certificates/{cert_id}"' in html
+        assert 'id="staff-certificates"' in html
+        if username == "assistant":
+            assert 'href="/staff/certificates/new"' in html
+            assert client.get("/staff/certificates/new").status_code == 200
+
+
+@pytest.mark.parametrize(("username", "allowed", "restricted"), [
+    ("staff", ("/staff/students", "/staff/classes"), ()),
+    ("assistant", ("/staff/forms", "/staff/transfer-students"), ("/staff/students", "/staff/classes")),
+])
+def test_staff_dashboard_hides_disabled_awards_and_keeps_role_entries(tmp_path, username, allowed, restricted):
     app = cert_app(tmp_path)
-    _apply(app)
+    cert_id = _pending_cert_id(app)  # 僅為測試資料：模擬關閉前已有待核准紀錄
+    client = client_for(app, username)
+    response = client.get("/staff/dashboard")
+    html = response.get_data(as_text=True)
 
-    html = client_for(app, "staff").get("/staff/dashboard").get_data(as_text=True)
-
-    assert "待核准電子獎狀" in html and "/staff/certificates" in html
+    assert response.status_code == 200
+    assert "0 件待處理" in html
+    assert "目前沒有待處理的事項" in html
+    assert "電子獎狀功能目前關閉" in html
+    assert 'id="staff-certificates"' not in html
+    assert f'href="/staff/certificates/{cert_id}"' not in html
+    entries = re.search(r"<section[^>]*data-staff-work-entries[^>]*>.*?</section>", html, re.S).group()
+    for path in allowed:
+        assert f'href="{path}"' in entries
+        assert client.get(path).status_code == 200
+    for path in restricted:
+        assert f'href="{path}"' not in entries
+        assert client.get(path).status_code == 403
 
 
 def test_body_converts_grade_back_to_academic_year(tmp_path):
@@ -260,7 +299,7 @@ def _pending_cert_id(app):
 def test_assistant_cannot_approve_but_can_save_edits(tmp_path):
     from app.services.certificate_service import can_approve
 
-    app = cert_app(tmp_path)
+    app = cert_app(tmp_path, awards_enabled=True)
     cert_id = _pending_cert_id(app)
     assistant = client_for(app, "assistant")
     page = assistant.get(f"/staff/certificates/{cert_id}").get_data(as_text=True)
@@ -278,9 +317,9 @@ def test_assistant_cannot_approve_but_can_save_edits(tmp_path):
 
 
 def test_assistant_issue_waits_for_director_who_approves_selected(tmp_path):
-    app = cert_app(tmp_path)
+    app = cert_app(tmp_path, awards_enabled=True)
     response = client_for(app, "assistant").post("/staff/certificates/new", data={
-        "student_no": "111534105", "kind": "service", "event": "協助資管科資訊週", "school_year": "114", "semester": "1"})
+        "student_no": "111534995", "kind": "service", "event": "協助資管科資訊週", "school_year": "114", "semester": "1"})
     assert response.status_code == 302 and response.headers["Location"].endswith("/staff/certificates")
     with app.app_context():
         cert = AwardCertificate.query.filter_by(status="pending").one()
@@ -301,9 +340,9 @@ def test_assistant_issue_waits_for_director_who_approves_selected(tmp_path):
 def test_staff_activity_director_sees_everyone_assistant_sees_own(tmp_path):
     app = cert_app(tmp_path)
     client_for(app, "assistant").post("/staff/certificates/new", data={
-        "student_no": "111534105", "kind": "service", "event": "科助建立的", "school_year": "114", "semester": "1"})
+        "student_no": "111534995", "kind": "service", "event": "科助建立的", "school_year": "114", "semester": "1"})
     client_for(app, "staff").post("/staff/certificates/new", data={
-        "student_no": "111534105", "kind": "service", "event": "主任開立的", "school_year": "114", "semester": "1"})
+        "student_no": "111534995", "kind": "service", "event": "主任開立的", "school_year": "114", "semester": "1"})
 
     director = client_for(app, "staff").get("/staff/activity").get_data(as_text=True)
     assistant = client_for(app, "assistant").get("/staff/activity").get_data(as_text=True)

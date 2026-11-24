@@ -2,10 +2,11 @@ import re
 
 from app import create_app
 from app.extensions import db
-from app.models import Portfolio, PortfolioSubmission, SubmissionAssignment, User
+from app.models import Portfolio, PortfolioSubmission, SubmissionAssignment, SystemSetting, User
+from app.services.e_certificate_switch import KEY
 
 
-def work_app():
+def work_app(*, awards_enabled=False):
     app = create_app(
         {
             "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
@@ -15,6 +16,8 @@ def work_app():
     )
     with app.app_context():
         db.create_all()
+        if awards_enabled:
+            db.session.add(SystemSetting(key=KEY, value="1"))
         student = User(username="work-student", display_name="Work Student", role="student")
         teacher = User(username="work-teacher", display_name="Work Teacher", role="teacher")
         staff = User(username="work-staff", display_name="Work Staff", role="staff")
@@ -77,7 +80,7 @@ def test_teacher_dashboard_hides_retired_project_review():
 
 def test_staff_dashboard_shows_only_staff_work_not_portfolio_submissions():
     # 2026-10-10 定案：科辦不看備審，「待處理送件／登錄共同結論」從畫面拿掉（舊資料保留）
-    client = work_app().test_client()
+    client = work_app(awards_enabled=True).test_client()
     login(client, "work-staff")
 
     response = client.get("/staff/dashboard")
@@ -111,7 +114,7 @@ def test_admin_dashboard_exposes_system_overview():
 
 
 def test_staff_nav_has_workbench_and_certificates_only():
-    client = work_app().test_client()
+    client = work_app(awards_enabled=True).test_client()
     login(client, 'work-staff')
     page = client.get('/staff/dashboard').get_data(as_text=True)
     assert '>工作台</a>' in page and '>電子獎狀</a>' in page
