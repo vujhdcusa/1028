@@ -516,6 +516,12 @@ def _teacher_class_view():
     return user, classes, selected_class, students, rows
 
 
+def _teacher_attention(students):
+    """導師首頁與名單共用：本班件數與預警（只算本機資料，缺曠只用學期合計，不送外部 AI）。"""
+    from app.services import teacher_attention
+    return teacher_attention.review_counts(students), teacher_attention.build(students)
+
+
 @main_bp.get("/teacher/dashboard")
 @role_required("teacher")
 def teacher_dashboard():
@@ -530,6 +536,7 @@ def teacher_dashboard():
         pending_href = url_for("main.teacher_roster", class_name=selected_class or None, pending=1)
     else:
         pending_href = None
+    review_counts, attention = _teacher_attention(students)
     return render_template(
         "dashboard.html",
         title="教師工作台",
@@ -537,6 +544,8 @@ def teacher_dashboard():
         classes=classes,
         selected_class=selected_class,
         class_rows=rows,
+        review_counts=review_counts,
+        attention=attention,
         target_statistics=_target_statistics(rows),
         pending_href=pending_href,
         grad=graduation_case_service.class_overview(students),
@@ -567,6 +576,7 @@ def teacher_graduation():
 def teacher_roster():
     """導師：本班學生名單（可搜尋、排序、只看待確認，匯出 Excel）。?pending=1 表示一進來就只看待確認。"""
     user, classes, selected_class, students, rows = _teacher_class_view()
+    review_counts, attention = _teacher_attention(students)
     return render_template(
         "teacher_roster.html",
         title="學生名單",
@@ -574,6 +584,8 @@ def teacher_roster():
         classes=classes,
         selected_class=selected_class,
         class_rows=rows,
+        review_counts=review_counts,
+        attention_by_student={row["student"].id: row["flags"] for row in attention},
         only_pending=request.args.get("pending") == "1",
     )
 

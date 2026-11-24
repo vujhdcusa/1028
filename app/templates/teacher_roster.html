@@ -14,6 +14,7 @@
     <div><h1>學生名單</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}點任一列就能打開學生資料。</p></div>
   </header>
   {% include "partials/teacher_class_filter.html" %}
+  {% set in_roster = true %}{% include "partials/teacher_review_counts.html" %}
   <section class="work-panel" id="class-roster" data-class-roster data-tour="只會列出分派給你的班級學生；點任一列查看。" data-tour-order="4">
     <div class="work-panel__head"><div><h2>本班學生</h2><p>各類資料筆數包含草稿與學生已確認資料；空格代表還沒有資料。標「待確認」的學生有備審資料等你確認。目標校系的準備度依已確認資料和簡章配分估算，不是錄取機率；待補是還沒備齊的資料類別。</p></div></div>
     {% if class_rows %}
@@ -56,7 +57,7 @@
         </thead>
         <tbody>
           {% for row in class_rows %}
-          <tr class="row-link{% if row.pending %} row-link--pending{% endif %}">
+          <tr class="row-link{% if row.pending %} row-link--pending{% endif %}" id="student-row-{{ row.student.id }}" data-student-id="{{ row.student.id }}" data-pending="{{ row.pending }}" data-returned="{{ row.returned }}" data-confirmed="{{ row.confirmed }}">
             <td class="mono sticky-col sticky-col-1 cell-student-no" data-label="學號">{{ row.student_no }}</td>
             <td class="sticky-col sticky-col-2 cell-student-name" data-label="姓名" data-name="{{ row.display_name }}">
               <b class="cell-student-name__text">{{ row.display_name }}</b>
@@ -101,14 +102,27 @@
               {% endif %}
             </td>
             <td class="row-link__action cell-action" data-label="操作">
+              <button type="button" class="button button--small button--line row-expand-btn" data-row-expand-toggle aria-expanded="false" aria-controls="student-expand-{{ row.student.id }}" aria-label="展開 {{ row.display_name }} 的摘要">展開</button>
               <a data-feature-id="teacher-roster-open-student" class="button button--small row-link__target" href="{{ url_for('teacher.student_detail', student_id=row.student.id) }}" aria-label="前往 {{ row.display_name }} 的資料">前往</a>
             </td>
+          </tr>
+          <tr class="row-expand" id="student-expand-{{ row.student.id }}" data-row-expand data-detail-for="{{ row.student.id }}" hidden>
+            <td colspan="10"><div class="row-expand__body">
+              <div><h4>各目標校系的送審狀態</h4>
+                {% if row.review_items %}<ul>{% for item in row.review_items %}<li>{{ item.program.school_name }} {{ item.program.department_name }}：{{ {"pending": "待審", "needs_revision": "已退回", "confirmed": "已確認"}.get(item.status, "還沒送審") }}</li>{% endfor %}</ul>{% else %}<span class="muted">還沒有選目標校系</span>{% endif %}</div>
+              <div><h4>自傳與畢業門檻</h4><p>自傳：{{ row.autobiography_status }}，{{ row.autobiography_words }} 字<br>畢業門檻：{{ row.graduation_status }}<br>證照 {{ row.certificate_count }} 張{% if row.missing %}，還缺 {{ row.missing }} 類資料{% endif %}</p></div>
+              <div><h4>需要關心的原因</h4>
+                {% set flags = attention_by_student.get(row.student.id) %}
+                {% if flags %}<ul>{% for flag in flags %}<li><b>{{ flag.label }}</b>：{{ flag.basis }}</li>{% endfor %}</ul>{% else %}<span class="muted">目前沒有預警</span>{% endif %}</div>
+              <div><a class="button button--small" href="{{ url_for('teacher.student_detail', student_id=row.student.id) }}">打開完整資料</a></div>
+            </div></td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
     <script src="{{ url_for('static', filename='js/teacher-roster.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/teacher-roster-expand.js') }}" defer></script>
     {% else %}
     <p class="work-empty"><strong>還沒有負責的班級。</strong><span>請系統管理者在「導師班級」設定。</span></p>
     {% endif %}

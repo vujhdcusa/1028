@@ -1,3 +1,14 @@
+## 2026-11-24｜Claude｜導師端：送審件數、班上誰需要關心預警、名單原頁展開
+
+- 目標：分工表第 3 項。導師首頁與名單顯示待審、已退回、已確認件數；名單可在原頁展開摘要並保留篩選與捲動位置；新增「班上誰需要關心」預警，每項寫出判斷依據；缺曠只用學期合計、不送外部 AI。
+- 連動範圍：只動導師端（首頁 `dashboard.html` 的導師區塊、`teacher_roster.html`、`teacher_export.py` 多回傳已退回／已確認件數與各校系狀態，Excel 匯出欄位不變）。學生端、科辦、主任報表、管理員未動；共用 `nav.html`、`design-system.css` 未動（樣式放新檔 `teacher-attention.css`）。
+- 修改檔案：新增 `app/services/teacher_attention.py`、`app/templates/partials/teacher_review_counts.html`、`partials/teacher_attention.html`、`app/static/css/teacher-attention.css`、`app/static/js/teacher-roster-expand.js`、`tests/test_teacher_attention.py`；修改 `app/routes/main.py`、`app/services/teacher_export.py`、`app/templates/dashboard.html`、`teacher_roster.html`、`app/static/js/teacher-roster.js`（展開列跟著原列排序與篩選）。
+- 預警規則與門檻（門檻是 Claude 的提議，未和科辦核對，畫面都寫明）：缺件＝還有類別沒有已確認資料；學分落後＝必修、選修或總學分檢核為有缺口；缺曠合計偏高＝最新一學期缺曠合計 30 節以上（只讀學期合計）；久未登入＝14 天以上或從未登入；被退回未修改＝導師退回後學生沒有存新版自傳。件數以每位學生每個目標校系的最新一筆送審計算。
+- 驗證結果：新測試 15 項先失敗（缺模組）後通過；用假資料在 5063 看過首頁與名單（件數、預警與依據、狀態篩選、展開、記住狀態）。完整回歸：2219 項通過、8 項略過、1 項失敗（導覽文字超過 30 字上限，已縮短），舊測試 `test_graduation_dashboards` 寫死 `<tr class="row-link">` 已放寬成前綴比對；修正後相關 5 支測試共 91 項通過。樣式與導覽文字改動後未再重跑完整回歸。
+- 四種寬度檢查（假資料、內建瀏覽器模擬）：390px、768px、1024px、1440px 的導師首頁與名單，頁面都沒有橫向捲動，預警與展開內容沒有溢出或重疊。觸控區檢查發現三處不足 44px：預警裡的學生姓名連結（27px）、1440px 名單的「展開」鈕、展開列的「打開完整資料」，已加上 44px 最小高度。手機件數卡改成三欄並排省版面；名單表格手機版沿用既有卡片排列，768px 時表格在自己的區塊內左右捲動（既有設計，頁面本身不捲動）。補樣式後 1440px 未再重量，以測試與前述規則為準。
+- 登入逾時：程式只有管理員有閒置自動登出（`ADMIN_IDLE_MINUTES`，見 `admin_guard.session_ok`），導師與學生端沒有閒置登出。檢查中看到的「請先登入」是內建瀏覽器切換頁面或調整視窗時丟掉登入狀態，用 fetch 連續請求都是 200。錯誤頁文字「太久沒操作被登出」對導師、學生是誤導，這次未改（屬共用錯誤頁）。
+- 下一步：請科辦確認缺曠與久未登入的門檻；缺件預警在新生全都會出現，之後可依年級調整。
+
 ## 2026-11-24｜Claude｜合併登入登出與科辦工作台修正
 
 - 目標：組員測試時管理員無法登出、科辦關閉電子獎狀後工作台擋住登出。Codex 已在兩個分支修好但沒合併進展示版。
