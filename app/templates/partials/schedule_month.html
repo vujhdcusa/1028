@@ -1,0 +1,37 @@
+{# 招生時程月曆：格子直接標行程名稱，點日期或行程在下方看詳情（純連結，不靠 JavaScript）。 #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-schedule-month.css') }}">
+<section class="sheet mb-1 smonth" id="schedule-month" aria-labelledby="smonth-title" data-schedule-month>
+  <div class="sheet__head"><h2 id="smonth-title">{{ month.month.year }} 年 {{ month.month.month }} 月</h2></div>
+  <nav class="smonth__nav" aria-label="切換月份">
+    <a class="button button--small button--line" href="{{ url_for('student.schedule', month=month.prev.strftime('%Y-%m'), _anchor='schedule-month') }}">‹ 上個月</a>
+    <a class="button button--small button--line" href="{{ url_for('student.schedule', _anchor='schedule-month') }}">回到本月</a>
+    <a class="button button--small button--line" href="{{ url_for('student.schedule', month=month.next.strftime('%Y-%m'), _anchor='schedule-month') }}">下個月 ›</a>
+  </nav>
+  <div class="smonth__grid" role="grid" aria-label="{{ month.month.month }} 月行事曆">
+    {% for weekday in '日一二三四五六' %}<strong class="smonth__week" role="columnheader">{{ weekday }}</strong>{% endfor %}
+    {% for week in month.weeks %}{% for cell in week %}
+    {% set day_url = url_for('student.schedule', month=month.month.strftime('%Y-%m'), day=cell.day.isoformat(), _anchor='month-detail') %}
+    <div class="smonth__cell{% if not cell.in_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}" role="gridcell" data-day="{{ cell.day.isoformat() }}"{% if cell.is_selected %} aria-current="date"{% endif %}>
+      <a class="smonth__num" href="{{ day_url }}" aria-label="{{ cell.day.month }} 月 {{ cell.day.day }} 日，{{ cell.count }} 筆行程">{{ cell.day.day }}</a>
+      {% for item in cell['items'][:2] %}<a class="smonth__chip is-{{ item.state }}" href="{{ day_url }}" title="{{ item.name }}">{{ item.short }}</a>{% endfor %}
+      {% if cell.count > 2 %}<a class="smonth__more" href="{{ day_url }}">還有 {{ cell.count - 2 }} 筆</a>{% endif %}
+    </div>
+    {% endfor %}{% endfor %}
+  </div>
+  <div class="smonth__detail" id="month-detail" data-month-detail aria-live="polite">
+    {% if month.selected %}
+    <h3>{{ month.selected.month }} 月 {{ month.selected.day }} 日的行程</h3>
+    {% for event in month.detail %}
+    <article class="smonth__event">
+      <strong>{{ event.name }}</strong>
+      <span class="smonth__count is-{{ event.state }}">{{ event.countdown }}</span>
+      <span class="small">{{ event.when }}</span>
+      {% if event.note %}<span class="small muted">{{ event.note }}</span>{% endif %}
+      {% if event.url %}<a class="small" href="{{ event.url }}" target="_blank" rel="noopener noreferrer">官方日程</a>{% endif %}
+    </article>
+    {% else %}<p class="muted">這天沒有行程。</p>{% endfor %}
+    {% else %}
+    <p class="muted">點日期或行程名稱，在這裡看時間與說明。</p>
+    {% endif %}
+  </div>
+</section>

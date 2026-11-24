@@ -1,3 +1,13 @@
+## 2026-11-24｜Claude｜學生招生時程頁新增月曆（格子標名稱、點日期看詳情）
+
+- 目標：分工第 1 項「學生行事曆」。展示版 `student_schedule.html` 原本只有行程清單，沒有月曆格子；Codex 做的校內月曆是另一個目錄（`.worktrees/student-calendar`）的未提交變更，不在展示版基準裡，這次只讀來當參考、在本分支重寫，沒有動那個目錄。
+- 修改檔案：新增 `app/services/schedule_month.py`（排進月份格子、詳情、預設月份）、`app/templates/partials/schedule_month.html`、`app/static/css/student-schedule-month.css`、`tests/test_schedule_month.py`；修改 `app/routes/student.py` 的 `schedule()`（接受 `month`、`day` 參數）與 `student_schedule.html`（引入月曆）。
+- 做法：格子直接顯示前兩筆行程名稱，其餘顯示「還有 N 筆」；點日期或名稱以網址參數 `?month=&day=` 在下方看時間、說明與官方連結，不靠 JavaScript。月曆與下方二技日程、ICS 訂閱用同一份 `collect_events`，所以日程裡的日期必定出現在月曆。結束時間剛好午夜 00:00 的行程不會多標到隔天。
+- 沒做：個人行程新增（Codex 版有，需要新資料表與資料庫遷移，不在這次範圍）。使用者可手動輸入日期的「二技日期欄」在展示版沒有找到，目前把「下方二技日程的日期」視為該欄，若指的是別的輸入欄請再告知。
+- 驗證結果：完整測試 2223 項通過、1 項略過；新測試 11 項先失敗後通過；`tests/test_calendar_feed.py` 12 項仍通過。用 5093 埠展示站與學生假帳號，在 390、768、1024、1440px 四種寬度各看一次：頁面都沒有橫向捲動；格子名稱最多兩行、沒有溢出；手機每格寬至少 44px、高至少 73px，整格是觸控區，月份切換鈕高 44px；點日期後詳情在下方展開。樣式改用學生端 v2 變數（`--card`、`--ink`、`--accent`、`--line`），不再用別組的色碼；行程依狀態上色（已過淡化劃線、進行中實心、還沒到細邊），詳情顯示「還有 N 天／進行中／已結束」。展示資料日期都早於今天，所以畫面上全是「已結束」。
+- 備註：測試需用專案 `.venv`；我誤把 `pyotp` 裝進系統 Python（官方 PyPI），移除指令 `pip uninstall pyotp`。
+- 下一步：確認使用者說的二技日期欄位置；與第 6 項合併時留意 `student_schedule.html` 無衝突（只加了一行引入）。
+
 ## 2026-11-24｜Claude｜學生送審狀態併入口試版並重啟 5019、5097
 
 - 目標：把「學生送審狀態」併進 `codex/oral-aligned-1124`，讓兩個展示站換成新畫面。

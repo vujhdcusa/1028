@@ -1,0 +1,98 @@
+"""招生時程頁的月曆：把行程排進月份格子，並整理點選日期後的詳情。
+
+資料來源與下方日程清單、ICS 訂閱相同（`calendar_feed.collect_events`），所以日程裡的日期一定會出現在月曆。
+"""
+from calendar import Calendar
+from datetime import date, datetime, time, timedelta
+
+
+def parse_month(value):
+    try:
+        year, month = (int(part) for part in (value or "").split("-"))
+        return date(year, month, 1) if 1901 <= year <= 9998 else None
+    except (ValueError, TypeError):
+        return None
+
+
+def parse_day(value):
+    try:
+        day = date.fromisoformat(value or "")
+    except ValueError:
+        return None
+    return day if 1901 <= day.year <= 9998 and day.isoformat() == value else None
+
+
+def _event_days(event):
+    """行程佔用的日期；結束時間剛好是午夜 00:00 時，不算到隔天。"""
+    start = event["start"]
+    end = event.get("end") or start
+    if end > start and end.time() == time.min:
+        end -= timedelta(seconds=1)
+    first, last = start.date(), max(end.date(), start.date())
+    return [first + timedelta(days=n) for n in range((last - first).days + 1)]
+
+
+def _when(event):
+    fmt = "%Y/%m/%d" if event.get("all_day") else "%Y/%m/%d %H:%M"
+    text = event["start"].strftime(fmt)
+    if event.get("end") and event["end"] != event["start"]:
+        text += " 至 " + event["end"].strftime(fmt)
+    return text
+
+
+def _state(event, today):
+    days = _event_days(event)
+    if days[-1] < today:
+        return "past"
+    return "current" if days[0] <= today else "upcoming"
+
+
+def _countdown(event, today):
+    state = _state(event, today)
+    if state == "past":
+        return "已結束"
+    if state == "upcoming":
+        return f"還有 {(event['start'].date() - today).days} 天"
+    last = _event_days(event)[-1]
+    return "進行中，今天結束" if last == today else f"進行中，{last.month}/{last.day} 結束"
+
+
+def default_month(events, today):
+    """預設月份：本月；本月沒有任何行程、但之後還有時，跳到下一筆行程所在月份。"""
+    this_month = today.replace(day=1)
+    days = sorted({day for event in events for day in _event_days(event)})
+    if any(day.replace(day=1) == this_month for day in days):
+        return this_month
+    upcoming = [day for day in days if day >= today]
+    return upcoming[0].replace(day=1) if upcoming else this_month
+
+
+def build_month(events, month, selected=None, today=None):
+    today = today or date.today()
+    by_day = {}
+    for event in sorted(events, key=lambda e: e["start"]):
+        for day in _event_days(event):
+            by_day.setdefault(day, []).append(event)
+    weeks = []
+    for week in Calendar(firstweekday=6).monthdatescalendar(month.year, month.month):
+        row = []
+        for day in week:
+            items = by_day.get(day, [])
+            row.append({
+                "day": day, "in_month": day.month == month.month, "is_today": day == today,
+                "is_selected": day == selected, "count": len(items),
+                "items": [{"uid": e["uid"], "name": e["name"], "short": e["name"].split("：", 1)[-1],
+                           "state": _state(e, today)} for e in items],
+            })
+        weeks.append(row)
+    detail = [
+        {"uid": e["uid"], "name": e["name"], "when": _when(e), "state": _state(e, today), "countdown": _countdown(e, today), "note": e.get("description") or "",
+         "url": e.get("url") or ""}
+        for e in by_day.get(selected, [])
+    ] if selected else []
+    return {
+        "month": month, "weeks": weeks, "selected": selected, "detail": detail,
+        "prev": (month - timedelta(days=1)).replace(day=1),
+        "next": (month.replace(day=28) + timedelta(days=4)).replace(day=1),
+        "today": today,
+    }

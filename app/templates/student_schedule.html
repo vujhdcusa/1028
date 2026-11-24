@@ -16,7 +16,9 @@
     <a class="button button--small button--line" href="#my-school-schedules">跳到我的校系時程 ↓</a>
   </div>
 
-  <section class="sheet mb-1" id="calendar" aria-labelledby="calendar-title" data-calendar-feed data-tour="複製私人網址訂閱 Google 日曆，或下載 ICS 檔案。" data-tour-order="1">
+  {% include "partials/schedule_month.html" %}
+
+  <section class="sheet mb-1" id="calendar"aria-labelledby="calendar-title" data-calendar-feed data-tour="複製私人網址訂閱 Google 日曆，或下載 ICS 檔案。" data-tour-order="1">
     <h2 id="calendar-title">加入 Google 日曆</h2>
     <p>在手機點選一筆行程，登入 Google 後核對日期並儲存。可在 Google 日曆為該事件設定通知。</p>
     {% if calendar_events %}
