@@ -9,7 +9,7 @@
 <section class="work-shell meeting-page" data-work-role="staff">
   <header class="work-heading"><div><h1>{{ metric_label }}：{{ group or "合計" }}</h1>
     <p>按{{ group_names[filters.group_by] }}分組的名單，共 {{ rows|length }} 位。每次查看都會留下操作紀錄；缺曠只顯示原因，不顯示數字。</p></div>
-    <a class="button button--secondary" href="{{ url_for('staff.meeting_data', **filters) }}">回達成率與預警</a></header>
+    <a class="button button--line" href="{{ url_for('staff.meeting_data', **filters) }}">← 回達成率與預警</a></header>
   <section class="work-panel">
     <div class="table-wrap"><table class="data-table" data-meeting-members>
       <thead><tr><th>學號</th><th>姓名</th><th>班級</th><th>年級</th><th>畢業門檻</th><th>證照</th><th>目標校系</th><th>備審</th><th>預警原因</th></tr></thead>

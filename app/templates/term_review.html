@@ -78,7 +78,7 @@
           <label>期限<input type="date" name="due" required></label>
           <div class="tr-sug__buttons">
             <button class="button" type="submit" name="action" value="confirm">確認成立</button>
-            <button class="button button--secondary" type="submit" name="action" value="reject" formnovalidate>不採用</button>
+            <button class="button button--quiet" type="submit" name="action" value="reject" formnovalidate>不採用</button>
           </div>
         </form>
         {% elif s.status == "confirmed" %}

@@ -23,7 +23,7 @@
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.target_list', track='twotech') }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
     <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.target_list', track='transfer') }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
   </nav>
-  <nav class="target-page-tools__links" aria-label="升學資源"><a href="{{ url_for('student.schedule') }}">招生時程</a><a data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>
+  <nav class="target-page-tools__links" aria-label="升學資源"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看招生時程</a><a class="button button--small button--quiet" data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small button--quiet" data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>
   </div>
   {% if focus %}{% include "partials/focus.html" %}{% endif %}
   {% if error %}
@@ -65,8 +65,8 @@
     <p class="small muted">{% if track == "twotech" %}二技正式志願依自己的就讀意願排列，第 1 志願最想去。{% else %}已選校系依準備度排列。{% endif %}點校系可看採計項目與待補資料。百分比是資料準備度，並非錄取機率。</p>
     {% if selected_programs %}
     <div class="my-targets__batch-action mt-1 mb-1">
-      <a class="button button--small button--accent" href="{{ url_for('student.autobiography_batch', track=track) }}" style="min-height: 44px; display: inline-flex; align-items: center; gap: 0.35rem;">
-        <span>選擇校系生成自傳草稿</span>
+      <a class="button button--line" href="{{ url_for('student.autobiography_batch', track=track) }}">
+        <span>批次生成自傳草稿</span>
       </a>
     </div>
     {% endif %}

@@ -35,7 +35,7 @@
     <p class="muted small">可以搬的檔案共 {{ size(result.total_bytes) }}。{{ "試跑已把每個檔案讀過一次並算出雜湊，沒有連 Google、沒有改資料。" if dry else "預覽只讀資料庫和本機檔案，沒有改任何東西。" }}</p>
     <form class="admin-inline-form" method="post" action="{{ url_for('storage.migration_page') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button--secondary" type="submit">試跑（讀檔、算雜湊，不搬）</button>
+      <button class="button button--line" type="submit">試跑（讀檔、算雜湊，不搬）</button>
     </form>
   </section>
 
