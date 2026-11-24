@@ -8,13 +8,16 @@
 """
 
 import re
+from collections import Counter
 from datetime import datetime, timezone
 
 from app.extensions import db
 from app.models import AgentTask
 from app.services import gemini_client
-from app.services.assistant_tools import ToolError, tools_for
+from app.services.ai_privacy import known_identities, outbound_payload
+from app.services.assistant_tools import ToolError, temporary_student_refs, tools_for
 from app.services.knowledge_service import _bigrams as knowledge_bigrams, documents, search
+from app.services.teacher_scope import can_view_student
 
 MAX_STEPS = 5
 MAX_HISTORY = 8
@@ -36,7 +39,7 @@ def system_instruction(user, page=""):
 3. 給建議（例如先考哪張證照、先補什麼）時，要根據目標校系的加權和缺件比對說明理由。
 4. 檢查自傳一致性時，逐句對照已確認資料，明確列出「找不到依據的句子」和「沒有佐證檔案的經歷」。
 5. 你不能做正式決定：是否符合畢業資格、能否抵免、會不會錄取，一律說明「以科辦／招生簡章正式審核為準」。
-6. 需要志願代碼或學號時，先用工具自己查（學生用「查你的資料」看已選的目標校系；導師用本班學生清單），不要叫使用者去找代碼。
+6. 需要志願代碼時，先用工具查已選的目標校系。導師查個別學生只用本次對話的學生代號，可從本班學生清單取得。避免猜測學生身分。
    只有一個目標校系就直接用它；有好幾個才請使用者選。
 7. 學生還沒選目標校系時，仍要先依科上規定（例如畢業門檻）給建議，再提醒可以到「目標校系」選校系，就能依加權給更準的建議。
 8. 使用繁體中文，口氣親切、精簡；先給結論，再列重點（可用條列）。不要輸出 HTML。
@@ -50,14 +53,46 @@ def system_instruction(user, page=""):
 使用者目前所在頁面：{page or "未知"}。"""
 
 
-def _clean_history(history):
+def _clean_history(history, known):
     cleaned = []
     for turn in (history or [])[-MAX_HISTORY:]:
+        if not isinstance(turn, dict):
+            continue
         role = "model" if turn.get("role") == "assistant" else "user"
-        text = str(turn.get("text", ""))[:MAX_TEXT].strip()
+        text = outbound_payload(str(turn.get("text", "")).strip(), known)[:MAX_TEXT]
         if text:
             cleaned.append({"role": role, "parts": [{"text": text}]})
     return cleaned
+
+
+def _chat_identities(known, student_refs):
+    names = Counter(student.display_name for student in student_refs.values())
+    aliases = {}
+    for ref, student in student_refs.items():
+        aliases[student.student_profile.student_no] = ref
+        if names[student.display_name] == 1 and len(student.display_name.strip()) >= 2:
+            aliases[student.display_name.strip()] = ref
+    return sorted({**dict(known), **aliases}.items(), key=lambda pair: -len(pair[0]))
+
+
+def _safe_model_turn(content, registry, known):
+    """只帶回已宣告的工具呼叫，保留 Gemini 所需的呼叫簽章。"""
+    safe_parts = []
+    for part in content.get("parts", []):
+        if "functionCall" in part:
+            call = part["functionCall"]
+            name = call.get("name")
+            if name not in registry:
+                continue
+            properties = registry[name][1].get("parameters", {}).get("properties", {})
+            args = {key: value for key, value in (call.get("args") or {}).items()
+                    if key in properties and isinstance(value, str)}
+            safe_parts.append({**part, "functionCall": {
+                "name": name, "args": outbound_payload(args, known),
+            }})
+        elif "text" in part:
+            safe_parts.append({**part, "text": outbound_payload(part["text"], known)})
+    return {**content, "parts": safe_parts}
 
 
 def _run_tool(user, registry, name, args):
@@ -139,13 +174,20 @@ def offline_answer(message, reason):
 
 def ask(user, message, history=None, page="", chat=None):
     """回傳 {"answer", "steps": [工具中文名稱], "sources": [{title, url}]}。chat 可換成假的（測試用）。"""
-    message = (message or "").strip()[:MAX_TEXT]
+    raw_message = (message or "").strip()
+    message = raw_message[:MAX_TEXT]
     if not message:
         return {"answer": "請輸入你的問題。", "steps": [], "sources": []}
-    registry = tools_for(user)
+    student_refs = temporary_student_refs(user) if user.role == "teacher" else {}
+    known = known_identities()
+    chat_identities = _chat_identities(known, student_refs)
+    registry = tools_for(user, student_refs)
     declarations = [entry[1] for entry in registry.values()]
-    contents = _clean_history(history) + [{"role": "user", "parts": [{"text": message}]}]
-    instruction = system_instruction(user, page)
+    contents = _clean_history(history, chat_identities) + [
+        {"role": "user", "parts": [{"text": outbound_payload(raw_message, chat_identities)[:MAX_TEXT]}]},
+    ]
+    safe_page = outbound_payload(page or "", known)
+    instruction = system_instruction(user, safe_page)
     chat = chat or gemini_client.chat
 
     task = AgentTask(task_type="assistant_chat", requester_id=user.id, target_type="page",
@@ -159,9 +201,13 @@ def ask(user, message, history=None, page="", chat=None):
             if not calls:
                 answer = "".join(part.get("text", "") for part in parts).strip()
                 break
-            contents.append(content)
+            safe_turn = _safe_model_turn(content, registry, known)
+            contents.append(safe_turn)
             responses = []
-            for call in calls:
+            for part in safe_turn["parts"]:
+                call = part.get("functionCall")
+                if not call:
+                    continue
                 result = _run_tool(user, registry, call.get("name"), call.get("args"))
                 label = registry.get(call.get("name"), (None, None, call.get("name")))[2]
                 if label not in steps:
@@ -170,7 +216,11 @@ def ask(user, message, history=None, page="", chat=None):
                     source = {"title": passage["title"], "url": passage["url"]}
                     if source not in sources:
                         sources.append(source)
-                responses.append({"functionResponse": {"name": call.get("name"), "response": {"result": result}}})
+                responses.append({"functionResponse": {
+                    "name": call["name"], "response": {"result": outbound_payload(result, known)},
+                }})
+            if not responses:
+                break
             contents.append({"role": "user", "parts": responses})
         task.status = "succeeded" if answer else "failed"
     except gemini_client.AIUnavailable as exc:
@@ -187,12 +237,17 @@ def ask(user, message, history=None, page="", chat=None):
             for source in offline_sources:
                 if source not in sources:
                     sources.append(source)
-    task.result_json = {"steps": steps, "page": page[:100]}
+    task.result_json = {"steps": steps, "page": safe_page[:100]}
     task.finished_at = datetime.now(timezone.utc)
     db.session.add(task)
     db.session.commit()
     # 組員版：站內導引連結由伺服器白名單產生；問到「規劃、下一步」時提出要學生同意的計畫
     from app.services.assistant_agent_service import navigation_links, propose_plan
+    if answer and student_refs:
+        for ref in set(re.findall(r"學生代號\d+", answer)):
+            student = student_refs.get(ref)
+            if student and can_view_student(user, student):
+                answer = re.sub(rf"{ref}(?!\d)", lambda _: student.display_name, answer)
     return {"answer": answer or "這個問題我查了很多次還是沒有結論，請換個問法，或直接詢問導師／科辦。",
             "steps": steps, "sources": sources, "links": navigation_links(user, message),
             "plan": propose_plan(user, message)}
