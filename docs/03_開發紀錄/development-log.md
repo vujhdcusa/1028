@@ -1,3 +1,10 @@
+## 2026-11-25｜Claude｜最終走查修正第二批：專五以前的寫自傳按鈕
+
+- 目標：專三學生可以按「儲存第一段」「自己寫草稿」，按下才收到 403。
+- 修改檔案：`app/templates/student_autobiography.html`（這兩顆按鈕在開放前停用並說明）、新增 `tests/test_autobiography_junior_blocked.py`。
+- 驗證結果：新測試與 `tests/test_autobiography.py` 共 53 項通過；其他自傳相關 206 項中 2 項失敗是上一版嘗試造成，已改回並重跑通過。
+- 下一步：繼續最終走查。
+
 ## 2026-11-25｜Claude｜最終走查修正第一批：導師自傳審閱頁
 
 - 目標：修掉走查發現的壞連結與重複標題。

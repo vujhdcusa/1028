@@ -66,8 +66,9 @@
       <label class="field">哪部分是你負責的？<textarea name="starter_role" rows="2" maxlength="300" placeholder="例如：我設計資料表，請組員試用。"></textarea></label>
       <label class="field">結果如何，或學到什麼？<textarea name="starter_result" rows="2" maxlength="300" placeholder="例如：我學會用測試資料找出重複登記。"></textarea></label>
     </div>
+    {% if review_note %}<p class="notice" role="status">{{ review_note }}；現在可以先看題目，開放後才能儲存。</p>{% endif %}
     <div class="ask__nav">
-      <button class="button button--accent" type="submit">儲存第一段並開啟 A4</button>
+      <button class="button button--accent" type="submit" data-bio-save-first{% if review_note %} disabled{% endif %}>儲存第一段並開啟 A4</button>
       <a class="button button--line" href="#bio-guided-questions">改用引導題</a>
     </div>
   </form>
@@ -109,8 +110,8 @@
           data-busy-text="{{ 'AI 正在寫草稿，請稍候…' if ai_on else '正在整理示範草稿…' }}">
           {{ "請 AI 寫草稿" if ai_on else "產生示範草稿" }}
         </button>
-        <button class="button button--line" type="submit"
-          formaction="{{ url_for('student.autobiography_manual') }}">自己寫草稿（不使用 AI）</button>
+        <button class="button button--line" type="submit" data-bio-manual
+          formaction="{{ url_for('student.autobiography_manual') }}"{% if review_note %} disabled{% endif %}>自己寫草稿（不使用 AI）</button>
         {% if draft and workbench and workbench.next %}<a class="button button--line" href="{{ workbench.next.url }}">預覽已儲存的 A4</a>{% endif %}
       </div>
     </form>
