@@ -40,18 +40,12 @@
 {% if user.role == "staff" and user.job_title in ("主任", "副主任") %}{% set role_label = "科主任" ~ ("（副主任）" if user.job_title == "副主任" else "") %}
 {% elif user.role == "teacher" and user.job_title %}{% set role_label = "導師 · " ~ user.job_title %}{% endif %}
 <header class="topbar" role="banner">
-  <button type="button" class="topbar__menu" data-sidebar-open aria-label="開啟選單" aria-expanded="false" aria-controls="staff-sidebar">{{ sicon("menu") }}<span>選單</span></button>
+  <button type="button" class="topbar__menu" data-sidebar-open aria-label="開啟選單" aria-expanded="false" aria-controls="staff-sidebar">{{ sicon("menu") }}</button>
   <a class="topbar__brand" href="{{ url_for('main.index') }}"><span class="brand__mark" aria-hidden="true">IM</span><span>{{ "管理後台" if user.role == "admin" else "資管科學習歷程" }}</span></a>
   <div class="topbar__tools">
-    <button type="button" class="topbar__side" data-side-toggle aria-pressed="false" title="把選單換到另一邊">{{ sicon("swapside") }}<span class="topbar__side-text">選單靠右</span></button>
     {% if unread_notification_count is defined and user.role in ("teacher", "staff") %}
     <a class="snav-bell" href="{{ url_for('graduation.notifications') }}"{% if active == "通知" %} aria-current="page"{% endif %} aria-label="通知" title="通知"><svg class="snav-bell__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>{% if unread_notification_count %} <span class="mainnav__count" aria-label="{{ unread_notification_count }} 則未讀通知">{{ unread_notification_count }}</span>{% endif %}</a>
     {% endif %}
-    {# 登出固定放在最上面一條線的右邊，任何寬度、側欄多長都點得到 #}
-    <form class="topbar__logout" method="post" action="{{ url_for('main.logout') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="topbar__logout-button">登出</button>
-    </form>
     <div class="account-menu">
       <button type="button" class="account-menu__button" data-menu-toggle aria-expanded="false" aria-controls="account-menu-panel">
         <span class="account-menu__avatar" aria-hidden="true">{{ name[:1] }}</span>
@@ -67,10 +61,16 @@
       {% for value, label in (("sm", "小"), ("md", "中"), ("lg", "大")) %}<button type="button" data-font-size-set="{{ value }}" aria-pressed="false" title="字體{{ label }}">{{ label }}</button>{% endfor %}
     </div>
         </div>
+        <div class="account-menu__row"><span class="account-menu__label">特效</span>
+        <div class="font-switch" role="group" aria-label="特效（電腦吃力時可選精簡）">
+      {% for value, label, tip in (("auto", "自動", "電腦吃力時自動關閉背景動畫與毛玻璃"), ("full", "全開", "永遠開啟背景動畫與毛玻璃"), ("lite", "精簡", "關閉背景動畫與毛玻璃")) %}<button type="button" data-perf-set="{{ value }}" aria-pressed="false" title="{{ tip }}">{{ label }}</button>{% endfor %}
+    </div>
+        </div>
         <button type="button" class="account-menu__item" data-tour-start hidden>看這頁的導覽</button>
         <a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>
         <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
+        <button type="button" class="account-menu__item" data-side-toggle aria-pressed="false">{{ sicon("swapside") }}<span class="side-toggle-label">選單位置：靠左</span></button>
         <form method="post" action="{{ url_for('main.logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="account-menu__item account-menu__item--out" type="submit">登出</button>
@@ -105,5 +105,7 @@
     <button type="button" class="sidebar__collapse" data-sidebar-collapse aria-pressed="false" title="收合側欄">{{ sicon("collapse") }}<span class="sidebar__text">收合側欄</span></button>
   </div>
 </aside>
+{# 側欄與內容區之間的分隔線（W9）：滑鼠拖拉、雙擊恢復預設、Tab 聚焦後左右方向鍵調整；收合與手機抽屜不顯示（由 CSS 控制） #}
+<div class="sidebar-resizer" data-sidebar-resizer role="separator" aria-orientation="vertical" aria-label="調整側欄寬度（左右方向鍵微調，連點兩下恢復預設）" aria-controls="staff-sidebar" aria-valuemin="208" aria-valuemax="480" aria-valuenow="256" tabindex="0" title="拖拉調整側欄寬度，連點兩下恢復預設"></div>
 <div class="sidebar-scrim" data-sidebar-scrim hidden></div>
 {% endmacro %}

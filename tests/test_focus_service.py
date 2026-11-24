@@ -6,7 +6,7 @@ import pytest
 from app import create_app
 from app.extensions import db
 from app.models import AdmissionProgram, CredentialRecord, StudentProfile, StudentTarget, User
-from app.services.admission_service import import_seed_programs
+from app.services.admission_service import import_seed_programs, published_programs
 from app.services.focus_service import FOCUS_MIN_TARGETS, focus_view
 from app.services.journey_service import academic_year_of
 
@@ -36,7 +36,10 @@ def student():
 
 def choose(count):
     user = student()
-    for program in AdmissionProgram.query.order_by(AdmissionProgram.id).limit(count):
+    codes = ("208001", "208002", "208003", "299003", "201001", "202001", "203001", "206001")
+    current = {program.program_code: program for program in published_programs()}
+    for code in codes[:count]:
+        program = current[code]
         db.session.add(StudentTarget(student_id=user.id, rule_version_id=program.id))
     db.session.commit()
     return user

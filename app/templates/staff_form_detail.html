@@ -3,13 +3,13 @@
 {% from "partials/nav.html" import masthead, footer with context %}
 {% set page_name = "staff-form-detail" %}
 
-{% block title %}{{ item.title }}｜表單下載區{% endblock %}
+{% block title %}{{ item.title }}｜表單管理{% endblock %}
 
-{% block navigation %}{{ masthead(user, "表單下載區") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "表單管理") }}{% endblock %}
 
 {% block content %}
 <div class="page narrow">
-  <p class="small"><a href="{{ url_for('forms.staff_forms') }}">← 回表單下載區</a></p>
+  <p class="small"><a href="{{ url_for('forms.staff_forms') }}">← 回表單管理</a></p>
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
 
   <section class="sheet mb-1">
@@ -21,7 +21,7 @@
     <form method="post" action="{{ url_for('forms.staff_toggle_publish', item_id=item.id) }}" data-tour="依權限核准、重新上架或下架表單。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% if item.is_published %}
-      <button class="button button--line" type="submit" name="action" value="unpublish">下架</button>
+      {% if staff_can('form_manage') %}<button class="button button--line" type="submit" name="action" value="unpublish">下架</button>{% else %}<p class="small muted">下架由科主任處理。</p>{% endif %}
       {% elif can_approve %}
       <button class="button" type="submit" name="action" value="republish">{{ "核准上架" if item.review_state == "pending" else "重新上架" }}</button>
       {% else %}
@@ -33,6 +33,7 @@
   <section class="sheet mb-1">
     <h2 class="h3">上傳新版本</h2>
     <p class="muted small">新版本上架後，大家下載的就是新版；舊版保留在下方紀錄，不會被覆蓋。</p>
+{% if staff_can('form_manage') %}
     <form method="post" action="{{ url_for('forms.staff_new_version', item_id=item.id) }}" enctype="multipart/form-data" class="form-stack" data-tour="檔案有更新時上傳新版，舊版仍保留。" data-tour-order="2">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="field"><span class="field__label">檔案 <small>PDF、Word、Excel、ODT、ODS，單檔 10 MB 以內</small></span>
@@ -40,6 +41,7 @@
       <label class="field"><span class="field__label">改了什麼 <small>選填</small></span><input name="note" maxlength="200" placeholder="例如：更新簽核欄位"></label>
       <div><button class="button" type="submit">上傳新版本</button></div>
     </form>
+{% endif %}
   </section>
 
   <section class="sheet mb-1">
@@ -64,6 +66,7 @@
 
   <section class="sheet">
     <h2 class="h3">表單資料</h2>
+{% if staff_can('form_manage') %}
     <form method="post" action="{{ url_for('forms.staff_update', item_id=item.id) }}" class="form-stack" data-tour="修改名稱、連結或開放對象後儲存。" data-tour-order="3">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="field"><span class="field__label">分類</span>
@@ -85,6 +88,7 @@
         </div></fieldset>
       <div><button class="button button--line" type="submit">儲存資料</button></div>
     </form>
+{% endif %}
   </section>
 </div>
 {% endblock %}

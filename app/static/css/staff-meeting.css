@@ -10,3 +10,6 @@
 .meeting-page .button, .meeting-page select, .meeting-page input { min-height: 44px; }
 .meeting-page .button { display: inline-flex; align-items: center; justify-content: center; }
 .meeting-page .admin-inline-form select, .meeting-page .admin-inline-form input { height: 44px; min-height: 44px; }
+/* 匯出入口：全年級、依班級、目前篩選（手機直向排列） */
+.meeting-exports { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+@media (max-width: 640px) { .meeting-exports { width: 100%; flex-direction: column; align-items: stretch; } }

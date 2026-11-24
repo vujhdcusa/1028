@@ -102,12 +102,11 @@
     var atBottom = maxScroll - scrollY <= 80;
     var upwardDistance = lastScrollY - scrollY;
 
-    if (atTop || atBottom) {
-      document.body.classList.remove("is-reading");
-    } else if (upwardDistance > 40) {
-      document.body.classList.add("is-reading");
-    } else {
-      document.body.classList.add("is-reading");
+    // 效能（2026-11-25）：classList.add／remove 即使狀態沒變也會寫入 class 屬性並讓整個 body 重算樣式，
+    // 捲動時每個事件都會觸發；先比對再寫入。（原本「上捲超過 40」與其他情況做的事相同，合併為同一條）
+    var reading = !(atTop || atBottom);
+    if (reading !== document.body.classList.contains("is-reading")) {
+      document.body.classList.toggle("is-reading", reading);
     }
     lastScrollY = scrollY;
   }

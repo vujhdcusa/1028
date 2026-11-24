@@ -143,6 +143,8 @@ def student_detail(student_id):
             # 送審後自傳又存了新版：導師不能確認舊的那份，要請學生重新送審（組員 46531f2）
             "autobiography_changed": bool(review and review.status == "pending"
                                           and review_snapshot_service.autobiography_changed(review)),
+            # 沒有自傳不能確認（P-06）：先請學生寫好自傳再送審
+            "no_autobiography": bool(review and review.status == "pending" and not draft),
             "open_comments": comment_service.open_count(student, program) if draft else 0,
             "review": review,
             "history": [{"review": entry, "autobiography": _submitted_autobiography(entry, student)}
@@ -237,6 +239,26 @@ def remind_target(student_id, program_id):
     db.session.commit()
     return redirect(url_for("teacher.student_detail", student_id=student.id, reminded=program_id,
                             _anchor=f"teacher-target-{program_id}"))
+
+
+@teacher_bp.post("/teacher/students/<int:student_id>/nudge")
+@role_required("teacher")
+def nudge_student(student_id):
+    """導師在「班上誰需要關心」一鍵提醒本班學生：選範本、可加一句話；同原因短時間內不重複發。"""
+    from app.services import teacher_nudge
+    teacher = get_current_user()
+    student = _student_or_403(teacher, student_id)
+    try:
+        _, created = teacher_nudge.send(teacher, student, request.form.get("flag", ""),
+                                        request.form.get("template", "default"), request.form.get("note", ""))
+    except teacher_nudge.NudgeError as error:
+        abort(400, description=str(error))
+    flash(f"已提醒 {student.display_name}，對方的首頁與通知會看到。" if created
+          else f"{student.display_name} 這項原因 {teacher_nudge.WINDOW_DAYS} 天內已提醒過，不重複發送。")
+    nxt = request.form.get("next", "")
+    if not (nxt.startswith("/teacher/") and not nxt.startswith("//") and "\\" not in nxt):
+        nxt = url_for("main.teacher_dashboard")
+    return redirect(nxt + "#attention")
 
 
 @teacher_bp.get("/teacher/evidence/<int:evidence_id>/view")

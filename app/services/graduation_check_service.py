@@ -374,6 +374,46 @@ def overall_result(assessment):
     return "progress"
 
 
+# 全系統唯一一份「畢業缺口」判定與用語（2026-11-25）：導師首頁、名單、預警、Excel、科主任各頁都從這裡拿，
+# 不要在別處再用 assess 結果自己分類或自己寫字樣。
+STATUS_LABELS = {
+    "met": ("已達門檻", "tag--ok"),
+    "gap": ("有缺口", "tag--danger"),
+    "waiting": ("資料待確認", "tag--warn"),
+    "progress": ("修課中", "tag--info"),
+}
+GAP_ITEM_NAMES = {"certificates": "專業證照", "required_credits": "必修學分",
+                   "elective_credits": "選修學分", "total_credits": "總學分"}
+
+
+def gap_items(assessment):
+    """有缺口的項目，每項附好讀的文字，例如「必修學分差 6 學分」。"""
+    rows = []
+    for key, data in (assessment.get("items") or {}).items():
+        if data.get("result") != "gap":
+            continue
+        name = GAP_ITEM_NAMES.get(key, key)
+        short, unit = data.get("current_amount"), data.get("unit") or "學分"
+        text = f"{name}差 {short} {unit}" if short is not None else f"{name}有缺口"
+        rows.append({"key": key, "name": name, "short": short, "unit": unit, "text": text})
+    return rows
+
+
+def student_status(student, today=None, curriculum=None, assessment=None):
+    """一位學生的畢業缺口判定：key（met／gap／waiting／progress）、label、tag、gap_items、assessment。"""
+    assessment = assessment if assessment is not None else assess(student, today=today, curriculum=curriculum)
+    key = overall_result(assessment)
+    label, tag = STATUS_LABELS[key]
+    return {"key": key, "label": label, "tag": tag, "gap_items": gap_items(assessment), "assessment": assessment}
+
+
+def status_text(status):
+    """一行文字：有缺口時附項目，其餘只有名稱。Excel 與名單用。"""
+    if status["key"] == "gap" and status["gap_items"]:
+        return f"{status['label']}（{'、'.join(row['text'] for row in status['gap_items'])}）"
+    return status["label"]
+
+
 # 彙整適用規則與學生階段，供門檻提醒使用。
 def assess(student, today=None, curriculum=None):
     """四個項目的判斷結果。load_curriculum() 只讀一次；既有 evaluate 不受影響。"""

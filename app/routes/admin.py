@@ -175,14 +175,48 @@ def toggle_match_filter(option_id):
     return redirect(url_for("admin.match_filters"))
 
 
+ACCOUNT_PAGE_SIZE = 20
+
+
 @admin_bp.get("/admin/accounts")
 @role_required("admin")
 def accounts():
     from app.services import login_guard
+    from sqlalchemy import func, or_
+    q = request.args.get("q", "").strip()[:50]
+    role = request.args.get("role", "")
+    if role not in ("student", "teacher", "staff", "admin"):
+        role = ""
+
+    def _searched(query):
+        if not q:
+            return query
+        like = f"%{q}%"
+        return query.outerjoin(StudentProfile, StudentProfile.user_id == User.id).filter(or_(
+            User.username.ilike(like), User.display_name.ilike(like), User.email.ilike(like),
+            StudentProfile.student_no.ilike(like), StudentProfile.class_name.ilike(like)))
+
+    # 角色件數依搜尋文字計算，和清單同口徑
+    role_counts = dict(_searched(db.session.query(User.role, func.count(User.id.distinct()))
+                                 .select_from(User)).group_by(User.role).all())
+    listing = _searched(User.query)
+    if role:
+        listing = listing.filter(User.role == role)
+    total = listing.count()
+    pages = max(1, -(-total // ACCOUNT_PAGE_SIZE))
+    try:
+        page = int(request.args.get("page", 1))
+    except ValueError:
+        page = 1
+    page = min(max(page, 1), pages)
+    page_accounts = (listing.order_by(User.role.asc(), User.username.asc())
+                     .offset((page - 1) * ACCOUNT_PAGE_SIZE).limit(ACCOUNT_PAGE_SIZE).all())
     return render_template(
         "admin_accounts.html",
         user=get_current_user(),
-        accounts=User.query.order_by(User.role.asc(), User.username.asc()).all(),
+        accounts=page_accounts,
+        q=q, role=role, role_counts=role_counts, total=total, page=page, pages=pages,
+        page_offset=(page - 1) * ACCOUNT_PAGE_SIZE,
         admission_import=session.pop("admission_import", None),
         staff_result=session.pop("staff_account_result", None),
         staff_titles=STAFF_TITLES,

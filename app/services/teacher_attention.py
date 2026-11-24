@@ -18,7 +18,7 @@ ABSENCE_ITEMS = ("曠課", "遲到", "事假", "病假", "生理假", "公假", 
 CREDIT_ITEMS = ("required_credits", "elective_credits", "total_credits")
 CREDIT_LABELS = {"required_credits": "必修學分", "elective_credits": "選修學分", "total_credits": "總學分"}
 FLAG_LABELS = {
-    "missing": "缺件", "credit": "學分落後", "absence": "缺曠合計偏高",
+    "missing": "缺件", "credit": "畢業門檻有缺口", "absence": "缺曠合計偏高",
     "inactive": "久未登入", "returned_unchanged": "被退回未修改",
 }
 
@@ -62,15 +62,11 @@ def _missing(student):
 
 
 def _credit(student, today):
-    assessment = check.assess(student, today=today)
-    parts = []
-    for key in CREDIT_ITEMS:
-        data = assessment["items"].get(key) or {}
-        if data.get("result") == "gap":
-            short = data.get("current_amount")
-            unit = data.get("unit") or "學分"
-            parts.append(f"{CREDIT_LABELS[key]}差 {short} {unit}" if short is not None else f"{CREDIT_LABELS[key]}有缺口")
-    return "；".join(parts) or None
+    """畢業門檻有缺口：和導師首頁、名單、科主任頁同一份判定（graduation_check_service.student_status）。"""
+    status = check.student_status(student, today=today)
+    if status["key"] != "gap":
+        return None
+    return "；".join(row["text"] for row in status["gap_items"]) or None
 
 
 def _absence(student):

@@ -40,6 +40,7 @@
 <div class="page journey-home{% if show_return %} is-waiting{% endif %}" data-journey-home>
   {# 第一屏（2026-11-17 改版）：散落的紙張。一筆已確認的資料一張紙，可以拖、可以點開；
      「今天先完成哪一步」縮成紙張下面的一條。來源：設計示範 _design-demo/student-v2/index.html（當時沒搬進正式系統）。 #}
+  {% include "partials/teacher_nudge_home.html" %}{# 導師催辦：未讀的導師提醒置頂 #}
   {% include "partials/announcement_home.html" %}{# 二技公告（UC-25）：一行最新公告，沒有公告不顯示 #}
   {% set maker_icons = {
     "grades": "M5 2.5h7l3 3v12H5z M8 9h5 M8 12h5 M8 15h3",
@@ -95,7 +96,7 @@
       </div>
       {% endif %}
       {% if not autobiography_note and desk.count %}
-      <a class="button button--line" href="{{ url_for('student.autobiography_batch') }}" data-stage-go>{{ puzzle_icon }}<span>拼好拼圖、生成自傳</span></a>
+      <a class="button button--line" href="{{ url_for('student.autobiography_overview') }}" data-stage-go>{{ puzzle_icon }}<span>拼好拼圖、生成自傳</span></a>
       {% else %}
       <div class="desk-action-locked">
         <button class="button button--line" type="button" aria-disabled="true" aria-describedby="desk-autobiography-note">{{ puzzle_icon }}<span>拼好拼圖、生成自傳</span></button>
@@ -229,7 +230,7 @@
       <div class="ptable__frame" data-assembled-frame aria-hidden="true">
         <svg viewBox="0 0 {{ table.scene_w }} {{ table.scene_h }}" preserveAspectRatio="none"><g clip-path="url(#ts-whole)"><use href="#year-scene"/></g><rect width="{{ table.scene_w }}" height="{{ table.scene_h }}" filter="url(#ts-grain)"/></svg>
       </div>
-      <p class="ptable__helper" data-table-helper hidden><span class="assistant__dot" aria-hidden="true"></span>資管科小助手：我來幫你拼！</p>
+      <p class="ptable__helper" data-table-helper hidden><span class="assistant__dot" aria-hidden="true"></span>小助手：我來幫你拼！</p>
     </div>
 
     <div class="ptable-actions">
@@ -241,7 +242,7 @@
       <span class="button is-disabled" role="link" aria-disabled="true">請小助手拼好拼圖、生成自傳</span>
       <p class="small muted">先做出至少一片拼圖，小助手才能幫你拼。</p>
       {% else %}
-      <a class="button" href="{{ url_for('student.autobiography_batch') }}" data-assemble>請小助手拼好拼圖、生成自傳</a>
+      <a class="button" href="{{ url_for('student.autobiography_overview') }}" data-assemble>請小助手拼好拼圖、生成自傳</a>
       {% endif %}
     </div>
 

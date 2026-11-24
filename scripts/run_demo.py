@@ -183,7 +183,8 @@ def seed():
     db.session.add(AwardCertificate(portfolio=service_record, status="pending",
                                     title=certificate_service.KINDS["service"], issuer=certificate_service.DEFAULT_ISSUER,
                                     body=certificate_service.default_body(service_record)))
-    program = AdmissionProgram.query.filter_by(program_code="208003").one()
+    program = (AdmissionProgram.query.filter_by(program_code="208003")
+               .order_by(AdmissionProgram.admission_year.desc()).limit(1).one())
     db.session.add(StudentTarget(student_id=classmate.id, rule_version_id=program.id))
     _seed_senior(teacher, program)  # 專五學生：示範產生自傳與修改草稿頁的拖放（2026-11-13，B10）
     # 2026-11-13 不放合成表單：表單由科辦按「從學校網站更新表單」抓真的，沒有的請學生到科辦拿紙本

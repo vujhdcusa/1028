@@ -1,5 +1,6 @@
 """插大（轉學考）：示範資料匯入、推薦排序不算契合度、卡片列出考科與資格、招生連結與時程。"""
 import csv
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -106,11 +107,15 @@ def test_bundled_demo_covers_north_central_and_south_with_official_sources():
 
     schools = {row["學校"] for row in rows}
     assert {"國立臺灣大學", "國立中興大學", "國立中正大學"} <= schools
+    assert len({row["志願代碼"] for row in rows}) == len(rows)
+    assert {"TRF-CCU-CSIE-2", "TRF-NCCU-CS-3", "TRF-YZU-IM-W-3"} <= {row["志願代碼"] for row in rows}
     for row in rows:
         assert row["招生類別"] == TRANSFER_CATEGORY
         assert row["簡章網址"].startswith("https://") and ".edu.tw/" in row["簡章網址"]
         assert row["招生網址"].startswith("https://") and ".edu.tw/" in row["招生網址"]
-        assert row["查詢日期"] == "2026-10-22"
+        checked_at = date.fromisoformat(row["查詢日期"])
+        assert checked_at >= date(2026, 11, 25)
+        assert row["志願代碼"].startswith("TRF-") and len(row["志願代碼"]) <= 20
         for column in ("插入年級", "報考資格", "考試科目", "報名費", "報名日期", "出處"):
             assert row[column].strip(), (row["志願代碼"], column)
 
@@ -252,7 +257,8 @@ def test_demo_seed_imports_transfer_programs_alongside_skill_review(tmp_path, mo
 
         categories = {program.admission_category for program in AdmissionProgram.query.all()}
         assert TRANSFER_CATEGORY in categories
-        assert AdmissionProgram.query.filter_by(program_code="208003").count() == 1
+        years = {p.admission_year for p in AdmissionProgram.query.filter_by(program_code="208003")}
+        assert years == {115, 116}
 
 
 # ---------- 升學 Agent ----------

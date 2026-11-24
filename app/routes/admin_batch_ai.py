@@ -1,10 +1,13 @@
 # 管理員：批次新增學生、AI 執行紀錄（2026-11-24）。掛在 admin_bp 上，網址都在 /admin 底下。
-from flask import Response, render_template, request
+import csv
+import io
+
+from flask import Response, abort, render_template, request
 
 from app.extensions import db
 from app.routes.admin import admin_bp
 from app.routes.main import get_current_user, role_required
-from app.services import ai_run_log, student_batch_import as batch
+from app.services import ai_run_log, audit_service, student_batch_import as batch
 
 
 def _batch_page(**context):
@@ -70,9 +73,61 @@ def student_batch_confirm():
     return _batch_page(stage="done", created=created, skipped=skipped)
 
 
+def _ai_runs_context():
+    start, end, range_key, notice = ai_run_log.parse_range(request.args)
+    sections = ai_run_log.summary(start, end)
+    return start, end, range_key, notice, sections
+
+
 @admin_bp.get("/admin/ai-runs")
 @role_required("admin")
 def ai_runs_page():
-    sections = ai_run_log.summary()
-    return render_template("admin_ai_runs.html", user=get_current_user(), sections=sections,
-                           insights=ai_run_log.insights(sections))
+    start, end, range_key, notice, sections = _ai_runs_context()
+    feature = request.args.get("feature") if request.args.get("feature") in ai_run_log.FEATURE_LABEL else None
+    result = request.args.get("result") if request.args.get("result") in ai_run_log.RESULT_LABEL else None
+    rows = ai_run_log.filter_runs(sections, feature, result)
+    page = max(request.args.get("page", 1, type=int) or 1, 1)
+    pages = max((len(rows) + ai_run_log.PAGE_SIZE - 1) // ai_run_log.PAGE_SIZE, 1)
+    page = min(page, pages)
+    by_feature, by_result, all_count = ai_run_log.filter_counts(sections)
+    return render_template(
+        "admin_ai_runs.html", user=get_current_user(), sections=sections, insights=ai_run_log.insights(sections),
+        start=start, end=end, range_key=range_key, notice=notice, today=ai_run_log.today(),
+        trend=ai_run_log.daily_series(sections, start, end), totals=ai_run_log.totals(sections),
+        assumptions=ai_run_log.cost_assumptions(), quota=ai_run_log.quota_summary(),
+        model_costs=ai_run_log.cost_by_model(sections), what_if=ai_run_log.what_if(sections),
+        feature=feature, result=result, rows=rows[(page - 1) * ai_run_log.PAGE_SIZE:page * ai_run_log.PAGE_SIZE],
+        row_total=len(rows), page=page, pages=pages, by_feature=by_feature, by_result=by_result, all_count=all_count,
+        feature_labels=ai_run_log.FEATURE_LABEL, result_labels=ai_run_log.RESULT_LABEL,
+        query={"range": range_key if range_key != "custom" else None,
+               "start": start.isoformat() if range_key == "custom" else None,
+               "end": end.isoformat() if range_key == "custom" else None},
+    )
+
+
+@admin_bp.get("/admin/ai-runs.csv")
+@role_required("admin")
+def ai_runs_csv():
+    """匯出目前區間的每一次執行（已遮蔽姓名與學號），並記操作紀錄。"""
+    start, end, _range_key, _notice, sections = _ai_runs_context()
+    rows = ai_run_log.csv_rows(sections)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(ai_run_log.CSV_HEADER)
+    writer.writerows(rows)
+    audit_service.record(get_current_user(), "ai_runs.export", detail={"rows": len(rows), "start": start.isoformat(),
+                                                                         "end": end.isoformat()}, commit=True)
+    return Response("﻿" + out.getvalue(), mimetype="text/csv; charset=utf-8", headers={
+        "Content-Disposition": f"attachment; filename=ai-runs-{start.isoformat()}-{end.isoformat()}.csv"})
+
+
+@admin_bp.get("/admin/ai-runs/<kind>/<int:run_id>")
+@role_required("admin")
+def ai_run_detail(kind, run_id):
+    if kind not in ai_run_log.FEATURE_LABEL:
+        abort(404)
+    run = ai_run_log.find_run(kind, run_id)
+    if run is None:
+        abort(404)
+    return render_template("admin_ai_run_detail.html", user=get_current_user(), run=run,
+                           feature_label=ai_run_log.FEATURE_LABEL[kind], result_labels=ai_run_log.RESULT_LABEL)

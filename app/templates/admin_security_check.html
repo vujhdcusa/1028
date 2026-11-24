@@ -1,0 +1,26 @@
+{# 系統安全自我檢查：只顯示狀態，不顯示任何金鑰或密碼。 #}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% from "partials/page_frame.html" import page_head %}
+{% set page_name = "admin-security-check" %}
+{% set status_text = {"ok": "正常", "warn": "注意", "bad": "要處理"} %}
+{% set status_class = {"ok": "tag--ok", "warn": "tag--warn", "bad": "tag--warn"} %}
+
+{% block title %}系統安全自我檢查｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "系統安全自我檢查") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin">
+  {{ page_head("系統安全自我檢查", "只顯示設定是否安全，不會顯示任何金鑰、密碼或網址內容。") }}
+  <p class="notice" role="status" data-security-summary>共 {{ items|length }} 項：正常 {{ counts.ok }}、注意 {{ counts.warn }}、要處理 {{ counts.bad }}。</p>
+  <section class="work-panel">
+    <ul class="work-list security-list">
+      {% for item in items %}
+      <li data-security-item="{{ item.key }}" data-status="{{ item.status }}" style="display:flex; gap:.75rem; align-items:flex-start;">
+        <span class="tag {{ status_class[item.status] }}" style="flex:none; white-space:nowrap;{% if item.status == "bad" %} font-weight:700;{% endif %}">{{ status_text[item.status] }}</span>
+        <div style="min-width:0"><strong>{{ item.label }}</strong><span style="display:block">{{ item.text }}</span>{% if item.fix %}<span class="small muted" style="display:block">怎麼改：{{ item.fix }}</span>{% endif %}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</section>
+{% endblock %}

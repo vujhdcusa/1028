@@ -95,7 +95,7 @@ def run_job(app, document_id):
             if resolution:
                 result["processing_steps"] = [*(result.get("processing_steps") or []), {
                     "step": "resolution_checked", "long_side": resolution["long_side"], "level": resolution["level"]}]
-                if resolution["level"] == "low":
+                if resolution["level"] in ("low", "too_small"):
                     result["warnings"] = [*(result.get("warnings") or []), resolution["message"]]
         except RuntimeError as exc:
             result, error, raw_error = None, student_error(str(exc)), str(exc)

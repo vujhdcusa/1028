@@ -26,6 +26,10 @@
   .review-count small { font-size: var(--fs-sm); }
   .attention-item { grid-template-columns: 1fr; }
 }
+.attention-nudge { flex-basis: 100%; }
+.attention-nudge summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+.attention-nudge form { max-width: 34rem; margin-top: .25rem; }
+.attention-nudge select, .attention-nudge input[type="text"] { width: 100%; max-width: 100%; min-height: 44px; }
 .attention-item__who a { display: inline-flex; align-items: center; min-height: 44px; }
 .row-expand__body .button { min-height: 44px; display: inline-flex; align-items: center; }
 .data-table .row-expand-btn.button { min-height: 44px; min-width: 44px; }

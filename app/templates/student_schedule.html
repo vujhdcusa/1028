@@ -18,44 +18,55 @@
 
   {% include "partials/schedule_month.html" %}
 
-  <section class="sheet mb-1" id="calendar"aria-labelledby="calendar-title" data-calendar-feed data-tour="複製私人網址訂閱 Google 日曆，或下載 ICS 檔案。" data-tour-order="1">
-    <h2 id="calendar-title">加入 Google 日曆</h2>
-    <p>在手機點選一筆行程，登入 Google 後核對日期並儲存。可在 Google 日曆為該事件設定通知。</p>
-    {% if calendar_events %}
-    <ul class="plain-list">
-      {% for event in calendar_events %}
-      <li class="mb-1">
-        <strong>{{ event.name }}</strong>
-        {% set date_format = '%Y/%m/%d' if event.all_day else '%Y/%m/%d %H:%M' %}
-        <span class="small">{{ event.start.strftime(date_format) }}{% if event.end and event.end != event.start %} 至 {{ event.end.strftime(date_format) }}{% endif %}</span>
-        <a href="{{ event.google_url }}" target="_blank" rel="noopener noreferrer"
-           aria-label="加入 Google 日曆：{{ event.name }}">加入 Google 日曆</a>
-      </li>
-      {% endfor %}
-    </ul>
+  <section class="sheet mb-1" id="calendar" aria-labelledby="calendar-title" data-calendar-feed data-tour="按一下，把整份月曆同步到你的 Google 日曆。" data-tour-order="1">
+    <h2 id="calendar-title">同步到 Google 日曆</h2>
+    <div id="google-sync">
+    <p>按一下，就把上方月曆的全部行程（二技日程、各校日期、畢業檢核，以及你自己新增的行程）放進你的 Google 日曆。之後有新增或修改，再按一次就會更新，不會重複。</p>
+    {% if google_ready %}
+    <form method="post" action="{{ url_for('student.calendar_google') }}" class="mb-1">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button--block" type="submit">加入 Google 日曆</button>
+    </form>
+    <p class="small muted">會在這個分頁開啟 Google 授權，選好帳號後自動回到這裡，並告訴你新增與更新了幾筆。你自己新增行程的標題與備註也會放進你的 Google 日曆，只有你本人看得到。</p>
     {% else %}
-    <p>目前沒有已公告的未來行程。</p>
+    <button class="button button--block" type="button" disabled aria-describedby="google-off">加入 Google 日曆</button>
+    <p class="small muted" id="google-off">此站尚未啟用 Google 授權（管理員設定好 Google 憑證後，這裡就能按）。可以先用下方的下載或訂閱。</p>
     {% endif %}
+    </div>
     <details>
-    <summary>訂閱多筆行程與下載 ICS</summary>
-    <p class="small">訂閱後，二技、目標校系與畢業檢核時程會隨 Google 日曆定期更新。</p>
-    <label for="calendar-subscription-url">私人訂閱網址</label>
-    <input id="calendar-subscription-url" type="text" readonly value="{{ calendar_url }}" style="width:100%;box-sizing:border-box">
-    <ol class="small">
-      <li>選取並複製上方完整網址。</li>
-      <li>用電腦開啟 Google 日曆，在左側「其他日曆」旁按「＋」，選「透過網址新增」（也可能顯示「加入日曆網址」）。</li>
-      <li>貼上網址，按「新增日曆」。</li>
-    </ol>
-    <p class="small">也可以下載 ICS 檔案匯入日曆。下載的檔案只包含當下的時程。</p>
-    <a class="button button--line mb-1" href="{{ url_for('student.calendar_download') }}">下載 ICS 檔案</a>
-    <details>
-      <summary>管理私人訂閱網址</summary>
-      <p class="small muted">知道網址的人就能讀取日程，請勿分享。重設後舊網址會立刻失效，請用新網址重新訂閱。</p>
-      <form method="post" action="{{ url_for('student.calendar_reset') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="button button--small button--line" type="submit">重設網址</button>
-      </form>
-    </details>
+      <summary>進階：下載檔案、訂閱網址、單筆加入</summary>
+      <h3 class="small">下載與訂閱</h3>
+      <p class="small">訂閱後，二技、目標校系與畢業檢核時程會隨 Google 日曆定期更新（只含系統日程，不含你自己新增的行程）。</p>
+      <label for="calendar-subscription-url">私人訂閱網址</label>
+      <input id="calendar-subscription-url" type="text" readonly value="{{ calendar_url }}" style="width:100%;box-sizing:border-box">
+      <ol class="small">
+        <li>選取並複製上方完整網址。</li>
+        <li>用電腦開啟 Google 日曆，在左側「其他日曆」旁按「＋」，選「透過網址新增」（也可能顯示「加入日曆網址」）。</li>
+        <li>貼上網址，按「新增日曆」。</li>
+      </ol>
+      <p class="small">也可以下載 ICS 檔案匯入日曆。下載的檔案只包含當下的系統日程。</p>
+      <a class="button button--line mb-1" href="{{ url_for('student.calendar_download') }}">下載 ICS 檔案</a>
+      <details>
+        <summary>管理私人訂閱網址</summary>
+        <p class="small muted">知道網址的人就能讀取日程，請勿分享。重設後舊網址會立刻失效，請用新網址重新訂閱。</p>
+        <form method="post" action="{{ url_for('student.calendar_reset') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button--small button--line" type="submit">重設網址</button>
+        </form>
+      </details>
+      {% if calendar_events %}
+      <h3 class="small">單筆加入（未來的系統日程）</h3>
+      <ul class="plain-list">
+        {% for event in calendar_events %}
+        <li class="mb-1">
+          <strong>{{ event.name }}</strong>
+          {% set date_format = '%Y/%m/%d' if event.all_day else '%Y/%m/%d %H:%M' %}
+          <span class="small">{{ event.start.strftime(date_format) }}{% if event.end and event.end != event.start %} 至 {{ event.end.strftime(date_format) }}{% endif %}</span>
+          <a class="button button--small button--line" href="{{ event.google_url }}" aria-label="加入 Google 日曆：{{ event.name }}">加入</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
     </details>
   </section>
 

@@ -14,7 +14,7 @@
   </header>
 
   <section class="work-panel" id="grad" data-tour="查看學生的畢業門檻進度。" data-tour-order="1"><h2>畢業門檻</h2>
-    <p><span class="tag {{ {'ok': 'tag--ok', 'gap': 'tag--danger', 'check': 'tag--warn'}[d.status_key] }}">{{ d.status_label }}</span> {% if d.gaps %}缺口：{{ d.gaps|join("、") }}{% endif %}</p>
+    <p><span class="tag {{ {'ok': 'tag--ok', 'gap': 'tag--danger', 'check': 'tag--warn', 'progress': 'tag--info'}[d.status_key] }}">{{ d.status_label }}</span> {% if d.gaps %}缺口：{{ d.gaps|join("、") }}{% endif %}</p>
     <ul>{% for row in d.grad_items %}<li><b>{{ row.label }}</b>：{{ row.status_label }}{% if row.reason %}（{{ row.reason }}）{% endif %}</li>{% endfor %}</ul>
     <p class="small muted">只供提醒，正式畢業資格審查由教務處負責。</p></section>
 

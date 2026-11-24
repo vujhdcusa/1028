@@ -48,9 +48,9 @@ def labels_of(side):
 
 
 ROLES = [
-    ("st-teacher", "/teacher/dashboard", ["工作台", "學生名單", "畢業門檻", "目標校系", "表單下載", "行事曆"]),
-    ("st-staff", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "轉學生", "表單下載區", "操作紀錄", "行事曆"]),
-    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "導師班級", "轉學生", "表單下載區", "操作紀錄", "行事曆"]),
+    ("st-teacher", "/teacher/dashboard", ["工作台", "學生名單", "畢業門檻", "目標校系", "學期回顧", "表單下載", "行事曆"]),
+    ("st-staff", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "轉學生", "表單管理", "操作紀錄", "行事曆"]),
+    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "導師班級", "學期回顧", "轉學生", "表單管理", "操作紀錄", "行事曆", "科助權限"]),
 ]
 
 
@@ -192,17 +192,19 @@ def test_server_error_page_is_friendly_and_hides_details():
     assert json_response.status_code == 500 and json_response.get_json()["error"] == "系統暫時出了問題"
 
 
-def test_logout_sits_in_topbar_and_side_switch_is_remembered():
-    """2026-11-24 使用者：側欄太長時登出被擠掉 → 登出固定在上方；選單可靠左／靠右並記住。"""
+def test_topbar_is_tidy_logout_inside_account_menu_like_before():
+    """2026-11-25 使用者：頁首太亂，登出放回頭像選單（跟原版一樣）；選單位置切換也收進頭像選單。"""
     for username, path in (("st-teacher", "/teacher/dashboard"), ("st-staff", "/staff/dashboard"),
                            ("st-chief", "/staff/dashboard"), ("st-admin", "/admin/dashboard")):
         html = login(shell_app().test_client(), username).get(path).get_data(as_text=True)
         top = html[html.index('<header class="topbar"'):html.index("</header>")]
-        direct = top.split('class="account-menu"')[0]  # 帳號選單之前＝直接露出的工具列
-        assert 'class="topbar__logout"' in direct and ">登出</button>" in direct
-        assert "data-side-toggle" in direct
+        direct, panel = top.split('class="account-menu"', 1)  # 直接露出的工具列 / 頭像選單
+        assert "登出" not in direct and 'class="topbar__logout' not in top  # 上方列不再有獨立登出
+        assert panel.count(">登出</button>") == 1 and "account-menu__item--out" in panel
+        assert 'action="/logout"' in panel
+        assert "data-side-toggle" not in direct and "data-side-toggle" in panel
+        assert 'class="topbar__menu-text"' not in top and 'aria-label="開啟選單"' in top
         assert 'localStorage.getItem("staff-sidebar-side")' in html.split("</head>")[0]
-        assert 'class="topbar__logout"' not in sidebar_of(html)
     css = CSS.read_text(encoding="utf-8")
     assert 'html[data-sidebar-side="right"] .sidebar' in css and "translateX(calc(100% + 16px))" in css
     assert '"staff-sidebar-side"' in JS.read_text(encoding="utf-8")
@@ -221,3 +223,48 @@ def test_new_admin_pages_join_the_sidebar_only_when_their_routes_exist():
 def test_file_inputs_stay_visible_on_staff_pages():
     css = CSS.read_text(encoding="utf-8")
     assert re.search(r'html\[data-staff-ui\]\[data-ui\] input\[type="file"\][^{]*\{[^}]*clip-path: none', css)
+
+
+# ===== W9：側欄與內容區之間的分隔線可拖拉調整寬度（2026-11-25） =====
+@pytest.mark.parametrize("username,path", [("st-teacher", "/teacher/dashboard"), ("st-staff", "/staff/dashboard"),
+                                           ("st-chief", "/staff/dashboard"), ("st-admin", "/admin/dashboard")])
+def test_sidebar_resizer_is_a_focusable_separator_for_every_staff_role(username, path):
+    html = login(shell_app().test_client(), username).get(path).get_data(as_text=True)
+    tag = re.search(r'<div[^>]*data-sidebar-resizer[^>]*>', html)
+    assert tag, "找不到分隔線"
+    tag = tag.group(0)
+    for needle in ('role="separator"', 'aria-orientation="vertical"', 'tabindex="0"', 'aria-controls="staff-sidebar"',
+                   'aria-valuemin="208"', 'aria-valuemax="480"', "aria-valuenow=", "aria-label="):
+        assert needle in tag, needle
+    assert "sidebar-resizer" in tag
+
+
+def test_student_pages_have_no_sidebar_resizer():
+    student = login(shell_app().test_client(), "st-student").get("/student/dashboard").get_data(as_text=True)
+    assert "data-sidebar-resizer" not in student and "staff-sidebar-width" not in student
+
+
+def test_head_restores_saved_sidebar_width_before_drawing():
+    head = login(shell_app().test_client(), "st-teacher").get("/teacher/dashboard").get_data(as_text=True).split("</head>")[0]
+    assert 'localStorage.getItem("staff-sidebar-width")' in head and "--sb-w-user" in head
+
+
+def test_resizer_css_cursor_limits_and_hidden_when_collapsed_or_drawer():
+    css = CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.sidebar-resizer\s*\{[^}]*cursor:\s*col-resize", css)
+    assert "--sb-w-user" in css and "data-sb-resized" in css
+    assert re.search(r'html\[data-sidebar="collapsed"\] \.sidebar-resizer\s*\{[^}]*display:\s*none', css)  # 收合時不顯示
+    drawer = css.split("@media (max-width: 900px)")[-1]
+    assert ".sidebar-resizer" in css.split("@media (max-width: 900px)", 1)[1] or ".sidebar-resizer" in drawer  # 抽屜不顯示
+    assert re.search(r"@media \(max-width: 900px\)\s*\{[^}]*\.sidebar-resizer\s*\{\s*display:\s*none", css, re.S)
+    assert "touch-action: none" in css
+
+
+def test_resizer_js_drag_keyboard_doubleclick_and_safe_storage():
+    js = JS.read_text(encoding="utf-8")
+    assert '"staff-sidebar-width"' in js and "data-sidebar-resizer" in js
+    assert "pointerdown" in js and "setPointerCapture" in js and "dblclick" in js
+    assert "ArrowLeft" in js and "ArrowRight" in js and "Home" in js and "End" in js
+    assert "aria-valuenow" in js
+    assert "MIN_W = 208" in js and "MAX_W = 480" in js
+    assert "const write = " in js and "try {" in js  # 讀寫都包在 try/catch

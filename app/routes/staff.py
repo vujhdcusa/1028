@@ -3,6 +3,7 @@ from flask import Blueprint, abort, redirect, render_template, request, url_for
 from app.extensions import db
 from app.models import PortfolioSubmission, StudentProfile
 from app.routes.main import role_required
+from app.services import assistant_permissions
 from app.services.review_service import record_review_result
 
 
@@ -156,6 +157,7 @@ def transfer_confirm(student_id):
     from app.routes.main import get_current_user
     from app.services import transfer_student_service as service
     user = get_current_user()
+    assistant_permissions.require(user, "transfer_credit")
     student = db.session.get(User, student_id)
     if not student or student.role != "student":
         abort(404)
@@ -191,6 +193,7 @@ def _meeting_filters():
 def meeting_data():
     from app.services import chief_student_view, meeting_stats
     user = _meeting_viewer()
+    assistant_permissions.require(user, "meeting_view")
     filters = _meeting_filters()
     data = meeting_stats.build(user, **filters)
     cohorts = sorted({row.admission_year for row in StudentProfile.query.all() if row.admission_year}, reverse=True)
@@ -223,8 +226,42 @@ def meeting_export():
     from flask import send_file
     from app.services import audit_service, meeting_stats
     user = _meeting_viewer()
+    assistant_permissions.require(user, "meeting_view")
+    assistant_permissions.require(user, "meeting_export")
     filters = _meeting_filters()
-    stream = meeting_stats.export_xlsx(user, **filters)
-    audit_service.record(user, "staff.meeting_export", None, None, {"group_by": filters["group_by"]}, commit=True)
-    return send_file(stream, as_attachment=True, download_name="達成率與預警.xlsx",
+    scope = request.args.get("scope", "")
+    scope = scope if scope in meeting_stats.EXPORT_SCOPES else None
+    stream = meeting_stats.export_xlsx(user, scope=scope, **filters)
+    audit_service.record(user, "staff.meeting_export", None, None,
+                         {"group_by": meeting_stats.EXPORT_SCOPES[scope][1] if scope else filters["group_by"],
+                          "scope": scope or "filtered"}, commit=True)
+    return send_file(stream, as_attachment=True, download_name=meeting_stats.export_filename(scope),
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+# ---------- 科助權限設定：只有科主任（含副主任）（2026-11-25） ----------
+@staff_bp.get("/staff/assistant-permissions")
+@role_required("staff")
+def assistant_permission_page():
+    user = _chief_or_403()
+    return render_template("staff_assistant_permissions.html", user=user, permissions=assistant_permissions.PERMISSIONS,
+                           state=assistant_permissions.settings(), message=request.args.get("message"))
+
+
+@staff_bp.post("/staff/assistant-permissions")
+@role_required("staff")
+def assistant_permission_save():
+    """表單送出的核取方塊＝開啟；沒勾＝關閉。只有真的變動的項目才寫操作紀錄。"""
+    user = _chief_or_403()
+    wanted = {key: request.form.get(key) == "1" for key in assistant_permissions.KEYS}
+    changed = assistant_permissions.save(user, wanted)
+    db.session.commit()
+    message = f"已更新 {len(changed)} 項：{'、'.join(changed)}" if changed else "沒有變動。"
+    return redirect(url_for("staff.assistant_permission_page", message=message))
+
+
+@staff_bp.app_context_processor
+def inject_staff_can():
+    """模板用：`staff_can('form_manage')` 判斷目前登入者能不能做這件事（只管畫面，真正檢查在路由）。"""
+    from app.routes.main import get_current_user
+    return {"staff_can": lambda key: assistant_permissions.allowed(get_current_user(), key)}

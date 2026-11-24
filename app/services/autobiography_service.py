@@ -20,6 +20,7 @@ from flask import current_app
 from app.extensions import db
 from app.models import AdmissionProgram, CredentialRecord, LearningCourseRecord, LearningProfileOutput, Portfolio, User
 from app.services import autobiography_backup, package_exclusion
+from app.services.ai_privacy import known_identities, outbound_payload
 from app.services.gap_service import ALL_LABELS
 from app.services.gemini_client import AIUnavailable, ai_ready, generate_json
 from app.services.journey_service import CATEGORY_LABELS
@@ -256,12 +257,14 @@ def build_evidence_package(student, program):
 
 
 def _prompt(student, program, facts, answers, questions=None):
+    known = known_identities()
     questions = questions or guided_questions(program)
-    fact_lines = "\n".join(f"{fact['id']}. {fact['text']}" for fact in facts["items"]) or "（沒有資料）"
+    fact_lines = "\n".join(f"{fact['id']}. {outbound_payload(fact['text'], known)}"
+                           for fact in facts["items"]) or "（沒有資料）"
     weight_lines = "\n".join(f"- {w['name']}：{w['weight']}%（{w['categories']}）" for w in facts["weights"])
     budgets = paragraph_budgets(program, questions)
     outline = "→".join(f"{title}（約{budgets.get(title, 200)}字內）" for title in outline_titles(program, questions))
-    answer_lines = "\n".join(f"- {question['text']}\n  回答：{answers.get(question['key']) or '（未回答）'}"
+    answer_lines = "\n".join(f"- {question['text']}\n  回答：{outbound_payload(answers.get(question['key']) or '（未回答）', known)}"
                              for question in questions)
     return f"""你是五專資管科學生的自傳寫作助手。請幫學生寫申請「{program.school_name} {program.department_name}」的自傳草稿。
 
@@ -501,6 +504,11 @@ def latest_draft(student, program):
     return next((o for o in outputs if o.content_json.get("program_id") == program.id), None)
 
 
+class EmptyDraft(ValueError):
+    def __init__(self):
+        super().__init__("所有段落都是空的，這次沒有儲存。要重寫請先輸入內容。")
+
+
 class StaleVersion(RuntimeError):
     """要存的不是最新版（這段期間別人存了新版）。訊息是給使用者看的中文。"""
 
@@ -579,6 +587,8 @@ def save_edits(output, texts, editor, comments=None, images=None, titles=None, p
         for i in range(len(paragraphs), len(texts)):
             t = (str(titles[i]).strip() if titles and i < len(titles) and titles[i] else f"第 {i + 1} 段")
             paragraphs.append({"title": t, "text": texts[i].strip(), "sources": []})
+    if editor.role == "student" and not any(p["text"].strip() for p in paragraphs):
+        raise EmptyDraft()
     if images is not None:  # 只有學生儲存時傳入；導師修改文字不動學生貼的圖
         for paragraph, ids in zip(paragraphs, images):
             if ids:

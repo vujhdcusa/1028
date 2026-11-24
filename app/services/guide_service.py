@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from flask import url_for
 
 from app.models import AuditLog, SourceDocument, StudentTarget
-from app.services import student_rules
+from app.services import student_review_status, student_rules
 from app.services.journey_service import build_journey
 from app.services.student_progress import student_progress
 
@@ -20,7 +20,7 @@ SNOOZE_HOURS = 24
 
 # 卡片代號白名單：「稍後再說」只接受這些，避免亂寫入工作階段
 CARD_IDS = (
-    "welcome", "meet-schools", "first-save", "confirm-docs", "upload-grades",
+    "returned-review", "welcome", "meet-schools", "first-save", "confirm-docs", "upload-grades",
     "each-term", "certificates", "see-requirements", "internship",
     "target-five", "write-bio", "grad-next", "competition",
 )
@@ -60,6 +60,13 @@ def guide_cards(user, snoozed=None, now=None):
 
     cards = []
     # 有事才出現的卡片（不分年級）排最前面
+    returned = student_review_status.returned_programs(user)
+    if returned:
+        first = returned[0]
+        text = (f"導師請你修改{first.school_name}的備審。" if len(returned) == 1
+                else f"導師請你修改 {len(returned)} 個校系的備審。")
+        cards.append(_card("returned-review", text, "看原因並修改",
+                           url_for("student.target_gap", program_id=first.id, _anchor="review"), "todo"))
     if pending_docs:
         cards.append(_card("confirm-docs", f"你有 {pending_docs} 份上傳的資料還沒確認。", "去確認",
                            url_for("student.learning_profile"), "todo"))

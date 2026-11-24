@@ -61,16 +61,17 @@ def test_resolution_check_levels():
     assert resolution_check("credential", png(1005, 646), "a.png") is None   # 1005 像素的技術士證實測全對
 
 
-def test_too_small_transcript_image_is_not_stored_and_asks_for_pdf(client, app, tmp_path):
+def test_too_small_transcript_image_is_still_stored_and_read_with_a_strong_warning(client, app):
+    """P-09：示範用的低品質掃描（7-1~3年級成績單.png 長邊 1024）不能被擋，要照樣辨識並提醒手動核對補填。"""
     response = post(client, "transcript", png(1024, 703), "small.png")
 
-    assert response.status_code == 400
-    html = response.get_data(as_text=True)
-    assert "解析度太低" in html and "1024" in html and "PDF" in html
-    assert '<input type="hidden" name="document_type" value="transcript">' in html  # 留在成績單上傳頁
+    assert response.status_code == 302
     with app.app_context():
-        assert SourceDocument.query.count() == 0
-    assert not list((tmp_path / "learning-profile").rglob("*.png")) if (tmp_path / "learning-profile").exists() else True
+        assert SourceDocument.query.count() == 1
+        result = DocumentExtraction.query.one().result_json if DocumentExtraction.query.count() else None
+    assert result is not None
+    assert any("解析度太低" in w and "1024" in w and "手動" in w for w in result["warnings"])
+    assert {"step": "resolution_checked", "long_side": 1024, "level": "too_small"} in result["processing_steps"]
 
 
 def test_low_resolution_transcript_is_read_with_a_warning(client, app):

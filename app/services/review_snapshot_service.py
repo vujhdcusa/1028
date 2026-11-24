@@ -10,10 +10,11 @@
 from datetime import datetime, timezone
 
 from app.extensions import db
-from app.models import AuditLog, ClassAdvisor, Notification, PackageReview, User
+from app.models import AuditLog, Notification, PackageReview
 from app.services import audit_service, autobiography_service
 from app.services.gap_service import analyze_gap
 from app.services.package_service import latest_review
+from app.services.teacher_scope import advisors_for_student
 
 
 # 保留學生送審當時的內容，讓導師核對對應版本。
@@ -33,11 +34,7 @@ def build_snapshot(student, program):
 
 def review_teachers(student):
     """沿用現行班級權限規則，取得所有啟用中的導師；同一老師不重複。"""
-    profile = student.student_profile
-    if not profile or not profile.class_name:
-        return []
-    teacher_ids = {row.teacher_id for row in ClassAdvisor.query.filter_by(class_name=profile.class_name).all()}
-    return User.query.filter(User.id.in_(teacher_ids), User.role == "teacher", User.is_active.is_(True)).all()
+    return advisors_for_student(student)
 
 
 def request_review(student, program):
@@ -129,6 +126,7 @@ NOTICES = {
     "done": "這份送審已經處理過了，請重新整理頁面。",
     "newer": "學生已經送出新的送審，這一筆不能再變更，請處理最新的那一筆。",
     "changed": "學生剛更新了送審內容，請先看新的內容再確認。",
+    "no_autobiography": "學生還沒有自傳，不能確認；請選「需要修改」，請學生先寫好自傳再重新送審。",
     "autobiography_changed": "學生送審後自傳又存了新版本，不能確認舊的那份；請選「需要修改」請學生重新送審。",
 }
 
@@ -157,6 +155,8 @@ def decide(review, teacher, decision, comment, seen_taken_at=None, autobiography
     _check_latest(review)
     if (review.snapshot_json or {}).get("taken_at", "") != (seen_taken_at or ""):
         raise ReviewChanged("changed", NOTICES["changed"])
+    if decision == "confirmed" and autobiography_service.latest_draft(review.student, review.program) is None:
+        raise ReviewChanged("no_autobiography", NOTICES["no_autobiography"])
     if decision == "confirmed" and autobiography_changed(review):
         raise ReviewChanged("autobiography_changed", NOTICES["autobiography_changed"])
     review.status = decision

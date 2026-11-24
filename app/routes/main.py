@@ -22,7 +22,7 @@ from app.services.journey_service import GRADE_LABELS, current_grade, CATEGORY_K
 from app.services import school_google_login as g_login
 from app.services import check_dates as check_dates_service
 from app.services import admin_guard
-from app.services import e_certificate_switch, staff_roles
+from app.services import e_certificate_switch, staff_roles, teacher_nudge
 
 main_bp = Blueprint("main", __name__)
 
@@ -391,6 +391,7 @@ def student_dashboard():
         experience_categories=EXPERIENCE_CATEGORIES,
         source_documents=SourceDocument.query.filter_by(owner_id=user.id).all(),
         guide=guide_cards(user, session.get("guide_snooze")),
+        teacher_nudges=teacher_nudge.unread_for_student(user),
         plan_sources=[CURRICULUM_SOURCE, INTERNSHIP_SOURCE],
     )
 
@@ -519,7 +520,13 @@ def _teacher_class_view():
 def _teacher_attention(students):
     """導師首頁與名單共用：本班件數與預警（只算本機資料，缺曠只用學期合計，不送外部 AI）。"""
     from app.services import teacher_attention
-    return teacher_attention.review_counts(students), teacher_attention.build(students)
+    attention =teacher_attention.build(students)
+    nudged = teacher_nudge.nudged_map([row["student"] for row in attention])
+    for row in attention:  # 催辦：標出各原因最近是否已提醒（不動預警判定本身）
+        row["nudged"] = nudged.get(row["student"].id, {})
+        for flag in row["flags"]:
+            flag["choices"] = teacher_nudge.TEMPLATES[flag["key"]]["choices"]
+    return teacher_attention.review_counts(students), attention
 
 
 @main_bp.get("/teacher/dashboard")
@@ -662,7 +669,8 @@ def _target_statistics(rows):
 @role_required("staff", "admin")
 def grade_overview():
     """年級總覽（評審意見 5b）：科辦與管理員看專一到專五的統計，只算已確認資料。"""
-    from app.services import grade_overview as overview_service
+    from app.services import assistant_permissions, grade_overview as overview_service
+    assistant_permissions.require(get_current_user(), "grade_overview")
     return render_template("grade_overview.html", user=get_current_user(), overview=overview_service.build())
 
 

@@ -24,8 +24,8 @@
           <td class="mono">{{ row.profile.student_no if row.profile else row.student.username }}</td><td>{{ row.student.display_name }}</td><td>{{ row.profile.class_name if row.profile else "—" }}</td>
           <td>{{ status_labels.get(row.record.status, row.record.status) }}{% if row.record.missing_documents %}<br><span class="small muted">待補：{{ row.record.missing_documents }}</span>{% endif %}</td>
           <td>{% if row.record.teacher_confirmed %}<span class="tag tag--ok">{{ row.confirmer.display_name if row.confirmer else "已確認" }} 已確認</span>
-            <form method="post" action="{{ url_for('staff.transfer_confirm', student_id=row.student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" name="confirmed" value="0">取消確認</button></form>
-            {% else %}<form method="post" action="{{ url_for('staff.transfer_confirm', student_id=row.student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit" name="confirmed" value="1">確認</button></form>{% endif %}</td>
+            {% if staff_can('transfer_credit') %}<form method="post" action="{{ url_for('staff.transfer_confirm', student_id=row.student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" name="confirmed" value="0">取消確認</button></form>{% endif %}
+            {% else %}{% if staff_can('transfer_credit') %}<form method="post" action="{{ url_for('staff.transfer_confirm', student_id=row.student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit" name="confirmed" value="1">確認</button></form>{% endif %}{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

@@ -18,6 +18,9 @@ from app.services.journey_service import build_journey
 from app.services.package_service import latest_review
 
 
+SUBMITTED_STATUSES = ("已送審", "導師請修改", "導師已確認")
+
+
 def _target_progress(student, journey, targets):
     """計算目標校系準備度與待補類別。"""
     from app.routes.teacher import gap_needs
@@ -101,10 +104,8 @@ def build_class_overview_rows(students):
                 autobiography_status = "導師已確認"
             elif "草稿" in statuses:
                 autobiography_status = "草稿"
-            elif all(s == "未起稿" for s in statuses):
-                autobiography_status = "未起稿"
             else:
-                autobiography_status = "—"
+                autobiography_status = "未起稿"
 
             if drafts:
                 latest_d = max(drafts, key=lambda d: d.id)
@@ -118,26 +119,11 @@ def build_class_overview_rows(students):
                 autobiography_status = "草稿"
                 autobiography_words = _clean_word_count(draft)
             else:
-                autobiography_status = "—"
+                autobiography_status = "未起稿"
                 autobiography_words = 0
 
         # 學分缺口或畢業門檻狀態（沿用 graduation_check_service 既有結果，不要自創規則）
-        assessment = graduation_check_service.assess(student)
-        overall = graduation_check_service.overall_result(assessment)
-        if overall == "gap":
-            gaps = []
-            for key, data in assessment["items"].items():
-                if data.get("result") == "gap":
-                    item_name = graduation_case_service.ITEM_LABELS.get(key, key)
-                    short = data.get("current_amount")
-                    unit = data.get("unit", "")
-                    if short is not None:
-                        gaps.append(f"{item_name}差{short}{unit}")
-                    else:
-                        gaps.append(f"{item_name}缺口")
-            graduation_status = f"有缺口（{'、'.join(gaps)}）" if gaps else graduation_check_service.OVERALL_LABELS["gap"][0]
-        else:
-            graduation_status = graduation_check_service.OVERALL_LABELS.get(overall, (overall, ""))[0]
+        graduation_status = graduation_check_service.status_text(graduation_check_service.student_status(student))
 
         # 證照數
         certificate_count = journey["totals"].get("credential", 0)
@@ -235,9 +221,10 @@ def export_class_overview_xlsx(students):
 
     stat_items = [
         ("總人數", f"=COUNTA('班級總覽'!A2:A{last_row})"),
-        ("已送審人數", f'=COUNTIF(\'班級總覽\'!E2:E{last_row}, "已送審")'),
-        ("平均自傳字數", f"=AVERAGE('班級總覽'!F2:F{last_row})"),
-        ("自傳字數標準差", f"=STDEV('班級總覽'!F2:F{last_row})"),
+        # 已送審＝已經送給導師的人：等待導師、導師請修改、導師已確認三種都算；字樣要和「班級總覽」E 欄完全一樣
+        ("已送審人數", "=" + "+".join(f"COUNTIF('班級總覽'!E2:E{last_row}, \"{label}\")" for label in SUBMITTED_STATUSES)),
+        ("平均自傳字數", f"=IFERROR(AVERAGE('班級總覽'!F2:F{last_row}),0)"),
+        ("自傳字數標準差", f"=IFERROR(STDEV('班級總覽'!F2:F{last_row}),0)"),
         ("尚未起稿人數", f'=COUNTIF(\'班級總覽\'!E2:E{last_row}, "未起稿")'),
     ]
     for item_name, formula in stat_items:

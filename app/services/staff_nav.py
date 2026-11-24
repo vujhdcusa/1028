@@ -6,6 +6,8 @@
 from flask import url_for
 from werkzeug.routing import BuildError
 
+from app.services import assistant_permissions
+
 
 def _optional(label, endpoint, icon):
     """其他分支才有的頁面（例如批次新增學生、AI 執行紀錄）：路由存在才列出，合併前後都不會出錯。"""
@@ -28,25 +30,29 @@ def staff_nav_groups(user):
                 ("學生名單", url_for("main.teacher_roster"), "list"),
                 ("畢業門檻", url_for("main.teacher_graduation"), "check"),
                 ("目標校系", url_for("main.teacher_targets"), "target"),
-            ]),
+            ] + _optional("學期回顧", "term_review.teacher_page", "chart")),
             ("資源", "file", [("表單下載", url_for("forms.form_list"), "file")]
              + _optional("行事曆", "calendar.page", "calendar")),
         ]
     if user.role == "staff":
-        data = [("年級總覽", url_for("main.grade_overview"), "chart")]
-        if user.job_title in ("主任", "副主任", "科助"):
+        data = [("年級總覽", url_for("main.grade_overview"), "chart")] if assistant_permissions.allowed(user, "grade_overview") else []
+        if user.job_title in ("主任", "副主任", "科助") and assistant_permissions.allowed(user, "meeting_view"):
             data.append(("達成率與預警", url_for("staff.meeting_data"), "chart"))
         if _chief(user):
             data += [("全年級學生", url_for("staff.chief_students"), "people"), ("導師班級", url_for("staff.classes"), "class")]
+            data += _optional("學期回顧", "term_review.chief_page", "chart")
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
-        return [
+        groups = [
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),
             ("學生資料", "people", data),
             ("表單與紀錄", "file", [
-                ("表單下載區", url_for("forms.staff_forms"), "file"),
+                ("表單管理", url_for("forms.staff_forms"), "file"),
                 ("操作紀錄", url_for("main.staff_activity"), "log"),
             ] + _optional("行事曆", "calendar.page", "calendar")),
         ]
+        if _chief(user):
+            groups.append(("科助權限", "key", [("科助權限", url_for("staff.assistant_permission_page"), "key")]))
+        return groups
     if user.role == "admin":
         return [
             ("開始", "home", [("系統總覽", url_for("main.admin_dashboard"), "home")]),
@@ -67,12 +73,14 @@ def staff_nav_groups(user):
                 ("年級總覽", url_for("main.grade_overview"), "chart"),
                 ("表單下載", url_for("forms.form_list"), "file"),
                 ("操作紀錄", url_for("admin.audit_logs"), "log"),
+                ("登入紀錄", url_for("admin_security.login_logs"), "log"),
             ] + _optional("AI 執行紀錄", "admin.ai_runs_page", "spark")
               + _optional("行事曆", "calendar.page", "calendar")),
             ("系統設定", "gear", [
                 ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
                 ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
+                ("系統安全自我檢查", url_for("admin_security.security_check_page"), "key"),
             ]),
         ]
     return []

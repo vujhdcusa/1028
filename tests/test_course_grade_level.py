@@ -123,6 +123,7 @@ def test_grade_typed_on_confirm_page_wins_over_ocr_roc_year(tmp_path):
 
     response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
         "draft_revision": revision,
+        "scores_unlocked": "1",
         "courses_json": json.dumps([
             {"course_name": "模擬程式設計", "credits": "3", "score": "95", "school_year": 115, "semester": "一",
              "grade_level": "3"},

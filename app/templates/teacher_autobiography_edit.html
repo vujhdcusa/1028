@@ -82,7 +82,7 @@
                   <div style="display:flex; justify-content:space-between; align-items:center;">
                     <strong>{{ q.student.display_name }}</strong>
                     {% if q.review and q.review.status == 'confirmed' %}
-                    <span class="tag tag--ok" style="font-size:var(--fs-xs);">已通過</span>
+                    <span class="tag tag--ok" style="font-size:var(--fs-xs);">導師已確認</span>
                     {% elif q.review and q.review.status == 'needs_revision' %}
                     <span class="tag tag--warn" style="font-size:var(--fs-xs);">請修改</span>
                     {% elif q.review %}
@@ -288,7 +288,7 @@
               <div
                 style="background:var(--sheet); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; margin-top:auto;">
                 <strong style="font-size:var(--fs-sm);">審核備審資料</strong>
-                <p class="small muted" style="margin:0;">目前狀態：<b>{{ {'pending': '待審閱', 'confirmed': '已通過',
+                <p class="small muted" style="margin:0;">目前狀態：<b>{{ {'pending': '待審閱', 'confirmed': '導師已確認',
                     'needs_revision': '請修改'}.get(review.status, review.status) }}</b></p>
 
                 <form method="post" action="{{ url_for('teacher.decide_review', review_id=review.id) }}"

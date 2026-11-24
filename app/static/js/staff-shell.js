@@ -35,9 +35,8 @@
     const right = root.getAttribute("data-sidebar-side") === "right";
     if (!sideButton) return;
     sideButton.setAttribute("aria-pressed", String(right));
-    const label = sideButton.querySelector(".topbar__side-text");
-    if (label) label.textContent = right ? "選單靠左" : "選單靠右";
-    sideButton.title = right ? "把選單換到左邊" : "把選單換到右邊";
+    const label = sideButton.querySelector(".side-toggle-label");
+    if (label) label.textContent = right ? "選單位置：靠右（點一下換回左邊）" : "選單位置：靠左（點一下換到右邊）";
   };
   if (sideButton) {
     sideButton.addEventListener("click", () => {
@@ -84,6 +83,81 @@
     if (event.key === "Escape" && root.hasAttribute("data-sidebar-open")) { setDrawer(false); if (opener) opener.focus(); }
   });
   window.matchMedia("(max-width: 900px)").addEventListener("change", (event) => { if (!event.matches) setDrawer(false); });
+
+  // ---- 拖拉調整側欄寬度（電腦版；收合與手機抽屜時分隔線不顯示） ----
+  // 寬度存在 localStorage（read／write 已包 try/catch，讀不到就用預設寬度）；連點兩下恢復預設。
+  const WIDTH_KEY = "staff-sidebar-width";
+  const MIN_W = 208;
+  const MAX_W = 480;
+  const MIN_CONTENT = 520; // 內容區至少留這麼寬
+  const resizer = document.querySelector("[data-sidebar-resizer]");
+  if (resizer) {
+    const maxAllowed = () => Math.max(MIN_W, Math.min(MAX_W, window.innerWidth - MIN_CONTENT));
+    const clamp = (w) => Math.round(Math.min(maxAllowed(), Math.max(MIN_W, w)));
+    const syncValue = () => {
+      resizer.setAttribute("aria-valuemax", String(maxAllowed()));
+      resizer.setAttribute("aria-valuenow", String(Math.round(sidebar.getBoundingClientRect().width)));
+    };
+    const apply = (w) => {
+      root.style.setProperty("--sb-w-user", w + "px");
+      root.setAttribute("data-sb-resized", "");
+      syncValue();
+    };
+    const reset = () => {
+      root.style.removeProperty("--sb-w-user");
+      root.removeAttribute("data-sb-resized");
+      write(WIDTH_KEY, null);
+      syncValue();
+    };
+    const isRight = () => root.getAttribute("data-sidebar-side") === "right";
+    const stored = parseInt(read(WIDTH_KEY), 10);
+    if (stored >= MIN_W && stored <= MAX_W) apply(clamp(stored)); else reset();
+
+    let dragging = false;
+    resizer.addEventListener("pointerdown", (event) => {
+      if (event.button !== undefined && event.button !== 0) return;
+      dragging = true;
+      root.classList.add("sb-resizing");
+      try { resizer.setPointerCapture(event.pointerId); } catch (e) { /* 不支援就靠 pointermove 的 document 監聽 */ }
+      event.preventDefault();
+    });
+    resizer.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      const gap = parseFloat(getComputedStyle(root).getPropertyValue("--sb-gap")) || 12;
+      const edge = isRight() ? window.innerWidth - event.clientX : event.clientX;
+      apply(clamp(edge - gap));
+    });
+    const stop = () => {
+      if (!dragging) return;
+      dragging = false;
+      root.classList.remove("sb-resizing");
+      write(WIDTH_KEY, String(clamp(sidebar.getBoundingClientRect().width)));
+      syncValue();
+    };
+    resizer.addEventListener("pointerup", stop);
+    resizer.addEventListener("pointercancel", stop);
+    resizer.addEventListener("dblclick", reset);
+    resizer.addEventListener("keydown", (event) => {
+      const step = event.shiftKey ? 48 : 16;
+      const current = Math.round(sidebar.getBoundingClientRect().width);
+      let next = null;
+      if (event.key === "ArrowRight") next = current + (isRight() ? -step : step);
+      else if (event.key === "ArrowLeft") next = current + (isRight() ? step : -step);
+      else if (event.key === "Home") next = MIN_W;
+      else if (event.key === "End") next = maxAllowed();
+      else if (event.key === "Enter") { reset(); event.preventDefault(); return; }
+      if (next === null) return;
+      event.preventDefault();
+      next = clamp(next);
+      apply(next);
+      write(WIDTH_KEY, String(next));
+    });
+    window.addEventListener("resize", () => {
+      if (root.hasAttribute("data-sb-resized")) { const w = parseInt(root.style.getPropertyValue("--sb-w-user"), 10); if (w) apply(clamp(w)); }
+      syncValue();
+    });
+    syncValue();
+  }
 
   // 第一次畫面不播動畫，載入完成後才開
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("sb-ready")));

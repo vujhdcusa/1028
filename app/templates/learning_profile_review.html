@@ -261,7 +261,7 @@
   .course-editor { max-width: 100%; margin: 1rem 0; }
   .course-editor table { width: 100%; border-collapse: collapse; min-width: 850px; }
   .course-editor th, .course-editor td { padding: .7rem; border-bottom: 1px solid #d8dce5; text-align: left; vertical-align: top; }
-  .course-editor input { width: 100%; min-width: 5rem; box-sizing: border-box; padding: .5rem; font: inherit; }
+  .course-editor input:not([type="checkbox"]) { width: 100%; min-width: 5rem; box-sizing: border-box; padding: .5rem; font: inherit; }
   .course-editor td:first-child input { min-width: 10rem; }
   .course-editor small { display: block; margin-top: .3rem; }
   .course-editor .needs-review { background: #fffbeb; }
@@ -418,9 +418,9 @@
     </select>
   </label>
   {# 成績只有開／關兩種狀態（11-06：原本三段循環的鎖頭讓學生連點好幾次還搞不清楚） #}
-  <label class="score-edit-toggle" id="allow-score-edit-label"><input type="checkbox" id="allow-score-edit"> 允許修改成績</label>
-  <input type="hidden" id="scores-unlocked" name="scores_unlocked" value="0">
-  <span id="score-lock-status" class="score-lock-status" role="status" aria-live="polite">成績已鎖定，避免誤改</span>
+  <label class="score-edit-toggle" id="allow-score-edit-label"><input type="checkbox" id="allow-score-edit"{% if scores_unlocked %} checked{% endif %}> 允許修改成績</label>
+  <input type="hidden" id="scores-unlocked" name="scores_unlocked" value="{{ 1 if scores_unlocked else 0 }}">
+  <span id="score-lock-status" class="score-lock-status" role="status" aria-live="polite">{{ "可以修改成績，儲存前請再核對" if scores_unlocked else "成績已鎖定，避免誤改" }}</span>
 </div>
 {% macro course_table(entries, group, semester, kind, heading, document, result) %}
 <section class="course-review-section {{ kind }}">
@@ -438,9 +438,9 @@
           {% set value = course.get(field) %}
           {% set certainty = confidence.get(field) %}
           {% set known = certainty is number and certainty is not sameas true and certainty is not sameas false and certainty >= 0 and certainty <= 1 %}
-          {% set field_pending = value is none or value == '' or (value is string and '待確認' in value) %}
+          {% set field_pending = index in blank_score_rows if field == 'score' and blank_score_rows is defined else (value is none or value == '' or (value is string and '待確認' in value)) %}
           <td class="{{ 'field-pending' if field_pending else '' }}{{ ' field-low' if field in ['course_name', 'credits', 'score'] and known and certainty < 0.85 else '' }}" data-label="{{ label }}">
-            <input id="course-{{ index }}-{{ field }}" aria-label="第 {{ index + 1 }} 列{{ label }}" aria-describedby="confidence-{{ index }}-{{ field }}" name="course_{{ index }}_{{ field }}" value="{{ value if value is not none else '' }}" {% if field in ['credits', 'score'] %}type="number" min="0" step="1" {% if field == 'score' %}max="100"{% endif %}{% else %}type="text"{% endif %} {# 空白成績不鎖：本來就沒有值，不會誤改，學生直接補（11-04 實測：空白成績要先解鎖） #}{% if field == 'score' and not field_pending %}readonly class="score-locked" title="成績目前已鎖定"{% elif field_pending %}class="value-pending"{% endif %} {% if field == 'course_name' %}required{% endif %} {% if field == 'grade_level' %}list="grade-options"{% endif %} placeholder="待確認">
+            <input id="course-{{ index }}-{{ field }}" aria-label="第 {{ index + 1 }} 列{{ label }}" aria-describedby="confidence-{{ index }}-{{ field }}" name="course_{{ index }}_{{ field }}" value="{{ value if value is not none and not (field == 'score' and field_pending) else '' }}"{% if field == 'score' and index in (missing_scores|default([])) %} aria-invalid="true"{% endif %} {% if field in ['credits', 'score'] %}type="number" min="0" step="1" {% if field == 'score' %}max="100"{% endif %}{% else %}type="text"{% endif %} {# 空白成績不鎖：本來就沒有值，不會誤改，學生直接補（11-04 實測：空白成績要先解鎖） #}{% if field == 'score' and not field_pending and not scores_unlocked %}readonly class="score-locked" title="成績目前已鎖定"{% elif field_pending %}class="value-pending"{% endif %} {% if field == 'course_name' %}required{% endif %} {% if field == 'grade_level' %}list="grade-options"{% endif %} placeholder="待確認">
             {% if field == 'course_name' and group.highest and group.highest.index == index %}<small class="highest-mark">最高成績</small>{% endif %}
             {# 只有科目、學分、成績的信心偏低才顯示「看不清楚」；信心正常或未知只留給螢幕閱讀器（11-04 實測 85 列 × 5 個信心值太多；11-06 未知也不再每格顯示） #}{% set show_confidence = field in ['course_name', 'credits', 'score'] and known and certainty < 0.85 %}<small id="confidence-{{ index }}-{{ field }}" class="{{ 'confidence-low' if known and certainty < 0.85 else ('confidence-unknown' if not known else '') }}{{ '' if show_confidence else ' visually-hidden' }}" title="OCR 信心：{% if known %}{{ (certainty * 100)|round|int }}%{% else %}未知{% endif %}（不代表正確率{% if not known or certainty < 0.85 %}，請對照原圖核對{% endif %}）">{% if show_confidence %}看不清楚，請對照原圖{% else %}信心 {% if known %}{{ (certainty * 100)|round|int }}%{% else %}未知{% endif %}{% endif %}</small>
             {% if field_pending %}<small class="pending-badge">⚠ 待確認</small>{% endif %}
@@ -448,6 +448,9 @@
         {% endfor %}
         <td class="course-notes-cell">
           <div class="course-notes">
+          {% if index in (score_required_rows|default([])) %}
+          <label><input type="checkbox" name="course_excluded" value="{{ index }}"{% if index in (excluded_scores|default([])) %} checked{% endif %}> 不採計這門課（這次不匯入）</label>
+          {% endif %}
           {% if course.get('retake_ambiguous') %}<small class="review-warning note-chip note-chip--warn">同名科目有多筆未及格，重補修對應待人工確認，仍保留提醒。</small>{% endif %}
           {% if kind == 'resolved' %}<small class="retake-done note-chip note-chip--ok">已有及格重補修（原始分數保留）</small>{% endif %}
           {% if kind == 'failed' %}<small class="failed note-chip note-chip--failed">不及格／待確認</small>{% endif %}
@@ -583,15 +586,16 @@
   {% if manual_categories %}
   <input type="hidden" name="courses_json" value="[]">
   {% else %}
-  <details>
+  {% set editing_json = edited_courses_json is defined and edited_courses_json is not none %}
+  <details{% if editing_json %} open{% endif %}>
     <summary>其他資訊：手動編輯資料</summary>
-    {% if document.document_type == 'transcript' %}<label><input type="radio" name="course_input_mode" value="fields" checked> 用上面表格的修改儲存（一般都選這個）</label>
-    <label><input type="radio" name="course_input_mode" value="json"> 改用下方 JSON 儲存課程（忽略表格修改，可增刪列或修改抵／免／補）</label>{% endif %}
+    {% if document.document_type == 'transcript' %}<label><input type="radio" name="course_input_mode" value="fields"{% if not editing_json %} checked{% endif %}> 用上面表格的修改儲存（一般都選這個）</label>
+    <label><input type="radio" name="course_input_mode" value="json"{% if editing_json %} checked{% endif %}> 改用下方 JSON 儲存課程（忽略表格修改，可增刪列或修改抵／免／補）</label>{% endif %}
     {% if document.document_type == 'credential' %}<label><input type="radio" name="credential_input_mode" value="json"> 改用下方 JSON 儲存全部證照（忽略上方證照欄位，可增刪筆數）</label>{% endif %}
     <label>課程資料 JSON</label>
-    <textarea name="courses_json" rows="10">{{ courses | tojson }}</textarea>
+    <textarea name="courses_json" rows="10">{{ edited_courses_json if editing_json else courses | tojson }}</textarea>
     <label>證照資料 JSON（進階）</label>
-    <textarea name="credentials_json" rows="10">{{ credentials | tojson }}</textarea>
+    <textarea name="credentials_json" rows="10">{{ edited_credentials_json if edited_credentials_json is defined and edited_credentials_json is not none else credentials | tojson }}</textarea>
   </details>
   {% endif %}
   {# 儲存列固定在畫面底部，不用捲到最後才按得到 #}
@@ -629,7 +633,7 @@
     const changedCount = document.getElementById('review-changed-count');
     const filterEmpty = document.getElementById('review-filter-empty');
     const scoreInputs = Array.from(document.querySelectorAll('#review-grade-groups input[name$="_score"]:not(.value-pending)'));  // 空白成績不受鎖定影響
-    const courseInputs = Array.from(document.querySelectorAll('#review-grade-groups input[name^="course_"]'));
+    const courseInputs = Array.from(document.querySelectorAll('#review-grade-groups input[name^="course_"]:not([type="checkbox"])'));
     if (!filter) return;
     const pressed = viewButtons.find((button) => button.getAttribute('aria-pressed') === 'true');
     let view = pressed ? pressed.dataset.reviewView : 'all';
@@ -745,7 +749,7 @@
     for (const input of courseInputs) {
       input.addEventListener('input', () => { countChanges(); if (input.name.endsWith('_score')) update(); });
     }
-    setScoreLock(false);
+    setScoreLock(Boolean(allowScores && allowScores.checked));
     countChanges();
     update();
   })();

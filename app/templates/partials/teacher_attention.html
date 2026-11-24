@@ -1,5 +1,5 @@
 {# 導師首頁：班上誰需要關心。每一項都寫出判斷依據；缺曠只用學期合計，不送外部 AI。 #}
-<section class="work-panel attention-panel" data-attention data-tour="需要關心的學生，每項都寫出判斷依據。" data-tour-order="3">
+<section class="work-panel attention-panel" id="attention" data-attentiondata-tour="需要關心的學生，每項都寫出判斷依據。" data-tour-order="3">
   <div class="work-panel__head"><div><h2>班上誰需要關心</h2><p>只看本班。點學生姓名可打開他的資料；門檻是系統先建議的，是否真的需要關心由導師判斷。</p></div></div>
   {% if attention %}
   <ul class="attention-list">
@@ -9,7 +9,18 @@
         <span class="muted small mono">{{ row.student.student_profile.student_no }} · {{ row.student.student_profile.class_name }}</span></div>
       <ul class="attention-flags">
         {% for flag in row.flags %}
-        <li data-flag="{{ flag.key }}"><span class="tag tag--{{ 'danger' if flag.key in ('credit', 'returned_unchanged') else 'warn' }}">{{ flag.label }}</span><span class="attention-basis"><b>判斷依據</b>{{ flag.basis }}</span></li>
+        <li data-flag="{{ flag.key }}"><span class="tag tag--{{ 'danger' if flag.key in ('credit', 'returned_unchanged') else 'warn' }}">{{ flag.label }}</span><span class="attention-basis"><b>判斷依據</b>{{ flag.basis }}</span>
+          {% if row.nudged.get(flag.key) %}<span class="tag tag--ok" data-nudged>{{ row.nudged[flag.key].strftime('%m/%d') }} 已提醒</span>
+          {% else %}<details class="attention-nudge" data-nudge-form><summary>提醒學生</summary>
+            <form class="form-stack" method="post" action="{{ url_for('teacher.nudge_student', student_id=row.student.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="flag" value="{{ flag.key }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <label class="field">範本<select name="template">{% for tid, text in flag.choices.items() %}<option value="{{ tid }}">{{ text }}</option>{% endfor %}</select></label>
+              <label class="field">再加一句話（選填，80 字內）<input type="text" name="note" maxlength="80"></label>
+              <button class="button button--small" type="submit">送出提醒</button>
+            </form>
+          </details>{% endif %}</li>
         {% endfor %}
       </ul>
     </li>

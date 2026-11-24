@@ -75,3 +75,78 @@
 
 /* 學生版共用樣式會把所有 input[type=file] 縮成 1px（shell.css），這頁要讓管理員真的點得到 */
 [data-insight] input[type="file"] { min-height: 46px !important; position: static !important; width: 100% !important; height: auto !important; clip: auto !important; clip-path: none !important; overflow: visible !important; padding: .5rem !important; border: 1px solid var(--line) !important; }
+
+/* ===== AI 執行紀錄：區間列、每日趨勢、篩選、清單（2026-11-25） ===== */
+[data-insight] { --f-transcript: #5b8fd6; --f-autobiography: #8fb85a; --f-brochure: #d9961f; --f-quota: #5aa6a0; }
+.work-heading__actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.warn-text { color: var(--c-fail); }
+
+.range-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
+.range-bar__chips, .filter-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.filter-chips { margin: .4rem 0; }
+.pick { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .9rem; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); text-decoration: none; font-size: .9rem; }
+.pick b { font-variant-numeric: tabular-nums; }
+.pick.is-on { background: var(--ink); color: var(--paper, #fff); border-color: var(--ink); }
+.range-bar__custom { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.range-bar__custom label { display: grid; gap: .15rem; font-size: .8rem; color: var(--muted); }
+.range-bar__note { flex-basis: 100%; margin: 0; }
+
+.trend__plot { display: flex; align-items: flex-end; gap: 2px; height: 11rem; padding: 0 0 2px; border-bottom: 1px solid var(--line); }
+.trend__col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; outline-offset: 1px; }
+.trend__col:hover, .trend__col:focus-visible { background: rgba(127, 127, 127, .14); }
+.trend__stack { display: flex; flex-direction: column-reverse; width: 100%; min-height: 0; border-radius: 2px 2px 0 0; overflow: hidden; }
+.trend__stack i { display: block; min-height: 2px; }
+.trend__col[data-runs="0"] .trend__stack { height: 2px !important; background: var(--c-none); }
+.trend__axis { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); margin: .25rem 0 .6rem; }
+.feat-transcript { background: var(--f-transcript); }
+.feat-autobiography { background: var(--f-autobiography); }
+.feat-brochure { background: var(--f-brochure); }
+.feat-quota { background: var(--f-quota); }
+.insight-legend i.feat-transcript, .insight-legend i.feat-autobiography, .insight-legend i.feat-brochure { display: inline-block; }
+.quota__plot { height: 6rem; }
+.quota__plot .trend__stack { position: relative; }
+.quota__plot em { position: absolute; top: -1.2rem; left: 0; right: 0; text-align: center; font-size: .75rem; font-style: normal; color: var(--muted); }
+.insight-head__rate { margin-left: auto; color: var(--muted); }
+.insight-head__rate b { color: var(--ink); font-size: 1.2rem; }
+
+.detail-grid { display: grid; grid-template-columns: 9rem 1fr; gap: .6rem 1rem; margin: 0; }
+.detail-grid dt { color: var(--muted); }
+.detail-grid dd { margin: 0; overflow-wrap: anywhere; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin-top: .6rem; }
+
+/* 窄版：清單與表格改成每列一張卡片，欄位名稱寫在值的前面 */
+@media (max-width: 640px) {
+  .run-list .data-table, .run-list .data-table tbody, .run-list .data-table tr, .run-list .data-table td,
+  [data-trend] .data-table, [data-trend] .data-table tbody, [data-trend] .data-table tr, [data-trend] .data-table td,
+  [data-cost] .data-table, [data-cost] .data-table tbody, [data-cost] .data-table tr, [data-cost] .data-table td { display: block; width: 100%; }
+  .run-list .data-table thead, [data-trend] .data-table thead, [data-cost] .data-table thead { display: none; }
+  .run-list .data-table tr, [data-trend] .data-table tr, [data-cost] .data-table tr { padding: .5rem 0; border-bottom: 2px solid var(--line); }
+  .run-list .data-table td, [data-trend] .data-table td, [data-cost] .data-table td { border: 0; padding: .2rem .25rem; }
+  .run-list .data-table td[data-label]::before, [data-trend] .data-table td[data-label]::before, [data-cost] .data-table td[data-label]::before { content: attr(data-label) "："; color: var(--muted); }
+  .trend__plot { height: 8rem; gap: 1px; }
+  .detail-grid { grid-template-columns: 1fr; gap: .1rem; }
+  .detail-grid dd { margin-bottom: .6rem; }
+  .range-bar__custom { width: 100%; }
+  .range-bar__custom label { flex: 1 1 8rem; }
+  .range-bar__custom input { width: 100%; }
+  .insight-head__rate { margin-left: 0; flex-basis: 100%; }
+  .pager .button { flex: 1 1 8rem; justify-content: center; }
+  .work-heading__actions { width: 100%; }
+  .work-heading__actions .button { flex: 1 1 8rem; justify-content: center; }
+}
+
+/* 依模型估價：若全部改用某模型（橫條比較）與小標題 */
+.sub-title { margin: 1.1rem 0 .3rem; font-size: 1rem; }
+.whatif { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .55rem; }
+.whatif li { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr minmax(7rem, auto); gap: .8rem; align-items: center; }
+.whatif__name { display: grid; line-height: 1.25; overflow-wrap: anywhere; }
+.whatif__name small { font-size: .75rem; }
+.whatif__bar { height: 1.1rem; background: var(--c-none); border-radius: 3px; overflow: hidden; }
+.whatif__bar span { display: block; height: 100%; min-width: 2px; background: var(--f-brochure); }
+.whatif li[data-cheapest] .whatif__bar span { background: var(--c-done); }
+.whatif__cost { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) {
+  .whatif li { grid-template-columns: 1fr auto; }
+  .whatif__bar { grid-column: 1 / -1; grid-row: 2; }
+  [data-cost] .data-table td[data-label]::before { content: attr(data-label) "："; color: var(--muted); }
+}

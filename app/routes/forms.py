@@ -9,7 +9,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from app.extensions import db
 from app.models import FormCategory, FormItem, FormItemVersion
 from app.routes.main import get_current_user, role_required
-from app.services import audit_service, storage_service
+from app.services import assistant_permissions, audit_service, storage_service
 from app.services import form_library_service as service
 from app.services import form_source_agent as agent
 from app.services.school_form_links import SCHOOL_FORM_LINKS
@@ -89,6 +89,7 @@ def _render_manage(error=None, status=200, form=None, sync_result=None):
 @forms_bp.get("/staff/forms/links")
 @role_required("staff", "admin")
 def staff_links():
+    assistant_permissions.require(get_current_user(), "form_sync")
     items = service.linked_items()
     return render_template("staff_form_links.html", user=get_current_user(), items=items,
                            link_labels=service.LINK_STATUS_LABELS, timeout=service.LINK_TIMEOUT_SECONDS,
@@ -98,6 +99,7 @@ def staff_links():
 @forms_bp.post("/staff/forms/links/check")
 @role_required("staff", "admin")
 def staff_links_check():
+    assistant_permissions.require(get_current_user(), "form_sync")
     """按「檢查連結」才連線；每個連結有逾時，只記狀態碼。"""
     summary = service.check_all_links()
     audit_service.record(get_current_user(), "form.check_links", detail=summary)
@@ -115,6 +117,7 @@ def staff_forms():
 @forms_bp.post("/staff/forms/sync")
 @role_required("staff")
 def staff_sync():
+    assistant_permissions.require(get_current_user(), "form_sync")
     """代理到學校官網、資管科官網抓表單（2026-11-13）：新表單待核准，已核准的有新檔就加一版。"""
     user = get_current_user()
     result = agent.sync(user)
@@ -158,6 +161,7 @@ def staff_approve_all():
 @forms_bp.post("/staff/forms")
 @role_required("staff")
 def staff_publish():
+    assistant_permissions.require(get_current_user(), "form_manage")
     user = get_current_user()
     form = request.form
     category = _category_from(form)
@@ -199,6 +203,7 @@ def staff_publish():
 @forms_bp.post("/staff/forms/categories")
 @role_required("staff")
 def staff_category_create():
+    assistant_permissions.require(get_current_user(), "form_category")
     name = request.form.get("name", "").strip()[:50]
     if not name:
         return _render_manage("請填分類名稱。", 400)
@@ -215,6 +220,7 @@ def staff_category_create():
 @forms_bp.post("/staff/forms/categories/<int:category_id>")
 @role_required("staff")
 def staff_category_update(category_id):
+    assistant_permissions.require(get_current_user(), "form_category")
     category = db.session.get(FormCategory, category_id)
     if not category:
         abort(404)
@@ -256,6 +262,7 @@ def staff_detail(item_id):
 @forms_bp.post("/staff/forms/<int:item_id>")
 @role_required("staff")
 def staff_update(item_id):
+    assistant_permissions.require(get_current_user(), "form_manage")
     item = _item_or_404(item_id)
     form = request.form
     category = _category_from(form)
@@ -283,6 +290,7 @@ def staff_update(item_id):
 @forms_bp.post("/staff/forms/<int:item_id>/versions")
 @role_required("staff")
 def staff_new_version(item_id):
+    assistant_permissions.require(get_current_user(), "form_manage")
     item = _item_or_404(item_id)
     user = get_current_user()
     uploaded = request.files.get("file")
@@ -301,6 +309,7 @@ def staff_new_version(item_id):
 @forms_bp.post("/staff/forms/<int:item_id>/publish")
 @role_required("staff")
 def staff_toggle_publish(item_id):
+    assistant_permissions.require(get_current_user(), "form_manage")
     item = _item_or_404(item_id)
     action = request.form.get("action")
     if action not in ("unpublish", "republish"):

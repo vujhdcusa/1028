@@ -88,3 +88,52 @@ def test_rows_and_buttons_carry_filter_keys(app):
     html = client.get("/student/targets").get_data(as_text=True)
     for key in ("unsent", "pending", "confirmed", "needs_revision"):
         assert f'data-review-key="{key}"' in html and f'data-filter="{key}"' in html
+
+
+# ---- P-04：被退回要出現在「我的五年」首頁（待處理件數、今天先完成哪一步、下一步） ----
+
+def test_returned_programs_helper_lists_only_latest_returned(app):
+    with app.app_context():
+        student_id, ids = _setup(app)
+        stu = db.session.get(User, student_id)
+        assert [p.id for p in student_review_status.returned_programs(stu)] == [ids[3]]
+        db.session.add(PackageReview(student_id=student_id, rule_version_id=ids[3], status="pending"))
+        db.session.commit()
+        assert student_review_status.returned_programs(stu) == []  # 重送後最新一筆不是退回
+
+
+def test_home_pending_counts_returned_programs(app):
+    from app.services.journey_home import journey_home
+    from app.services.journey_service import build_journey
+    with app.app_context(), app.test_request_context():
+        student_id, ids = _setup(app)
+        stu = db.session.get(User, student_id)
+        assert journey_home(stu, build_journey(stu))["summary"]["pending"] == 1
+
+
+def test_home_page_shows_returned_card_with_reason_link(app):
+    client = login(app)
+    _, ids = _setup(app)
+    html = client.get("/student/dashboard").get_data(as_text=True)
+    assert "導師請你修改" in html
+    assert re.search(rf'href="[^"]*/{ids[3]}[^"]*#review"', html)  # 卡片直接連到該校系的送審區
+    assert re.search(r"待處理\s*<b>1</b>", html)
+
+
+def test_guide_card_returned_comes_first_and_points_to_gap_page(app):
+    from app.services.guide_service import guide_cards
+    with app.app_context(), app.test_request_context():
+        student_id, ids = _setup(app)
+        cards = guide_cards(db.session.get(User, student_id))
+        assert cards[0]["id"] == "returned-review"
+        assert "測試學校3" in cards[0]["text"]
+        assert cards[0]["href"].endswith(f"{ids[3]}") or f"/{ids[3]}" in cards[0]["href"]
+
+
+def test_progress_next_action_prefers_returned_review(app):
+    from app.services.student_progress import student_progress
+    with app.app_context(), app.test_request_context():
+        student_id, ids = _setup(app)
+        action = student_progress(db.session.get(User, student_id))["next"]
+        assert "退回" in action["text"] or "修改" in action["text"]
+        assert "測試學校3" in action["text"]

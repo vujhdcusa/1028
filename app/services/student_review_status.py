@@ -2,7 +2,7 @@
 
 只讀取 PackageReview，不改資料，導師端不受影響。
 """
-from app.models import PackageReview
+from app.models import PackageReview, StudentTarget
 
 # 顯示順序與文字；unsent 代表還沒送過導師
 LABELS = {"unsent": "尚未送出", "pending": "等待導師", "confirmed": "導師已確認", "needs_revision": "需要修改"}
@@ -28,3 +28,16 @@ def summarize(student, programs):
             "teacher": review.teacher.display_name if review and review.teacher else "導師",
         }
     return {"counts": counts, "rows": rows, "labels": LABELS}
+
+
+def returned_programs(student):
+    """目前被導師退回（最新一筆是「需要修改」）的已選目標校系；首頁待處理、引導卡片、下一步共用。"""
+    latest = {}
+    for review in (PackageReview.query.filter_by(student_id=student.id)
+                   .order_by(PackageReview.requested_at.asc(), PackageReview.id.asc())):
+        latest[review.rule_version_id] = review
+    targets = (StudentTarget.query.filter_by(student_id=student.id)
+               .order_by(StudentTarget.preference_rank, StudentTarget.id).all())
+    return [target.program for target in targets
+            if target.program and latest.get(target.rule_version_id) is not None
+            and latest[target.rule_version_id].status == "needs_revision"]

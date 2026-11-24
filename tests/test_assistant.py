@@ -9,6 +9,7 @@ from app.models import AgentTask, ClassAdvisor, CredentialRecord, StudentProfile
 from app.services import assistant_service
 from app.services.admission_service import import_seed_programs
 from app.services.knowledge_service import search
+from app.services.teacher_scope import effective_school_year
 
 
 @pytest.fixture()
@@ -28,7 +29,7 @@ def app(tmp_path):
         db.session.add(StudentProfile(user_id=other.id, student_no="111534200", class_name="資管科三乙", admission_year=113))
         db.session.add(CredentialRecord(student_id=stu.id, credential_name="網頁設計丙級", level="丙級"))
         teacher = User.query.filter_by(username="teacher").one()
-        db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name="資管科三甲", school_year=115))
+        db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name="資管科三甲", school_year=effective_school_year()))
         db.session.commit()
     yield app
 
@@ -90,7 +91,7 @@ def test_student_tools_do_not_include_teacher_tools(app):
 
 
 def test_teacher_cannot_query_student_from_other_class(app):
-    chat = scripted(call("get_student_overview", student_no="111534200"), text("無法查詢"))
+    chat = scripted(call("get_student_overview", student_ref="學生代號999"), text("無法查詢"))
     with app.app_context():
         assistant_service.ask(user(app, "teacher"), "查 111534200", chat=chat)
 
@@ -105,7 +106,8 @@ def test_teacher_lists_only_own_class(app):
         assistant_service.ask(user(app, "teacher"), "本班有誰？", chat=chat)
 
     students = chat.seen[1]["contents"][-1]["parts"][0]["functionResponse"]["response"]["result"]["students"]
-    assert [s["student_no"] for s in students] == ["111534100"]
+    assert [s["student_ref"] for s in students] == ["學生代號1"]
+    assert all("student_no" not in s and "name" not in s for s in students)
 
 
 def test_conversation_text_is_not_stored(app):

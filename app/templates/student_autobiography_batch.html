@@ -7,7 +7,7 @@
 {% block navigation %}{{ masthead(user, "備審資料") }}{% endblock %}
 
 {% block content %}
-{% set crumbs = [("備審資料", url_for('student.autobiography'))] %}
+{% set crumbs = [("自傳總覽", url_for('student.autobiography_overview'))] %}
 {{ page_band("批次生成自傳草稿", crumbs, note="資管科桌寵小助手施法中") }}
 {% from "partials/workbench_shell.html" import workbench_shell %}
 {% if workbench %}<div class="page wb-page">{{ workbench_shell(workbench) }}</div>{% endif %}
@@ -35,7 +35,7 @@
       <h2>需要啟用 JavaScript</h2>
       <p class="muted">批次動畫與即時狀態輪詢需要 JavaScript 支援。請開啟瀏覽器 JavaScript，或點擊下方按鈕回到自傳頁一校一校產生。</p>
       <div class="mt-2">
-        <a class="button button--secondary" href="{{ url_for('student.autobiography') }}">回自傳頁一校一校產生 →</a>
+        <a class="button button--line" href="{{ url_for('student.autobiography_overview') }}">← 回自傳總覽</a>
       </div>
     </section>
   </noscript>
@@ -46,7 +46,7 @@
       <div class="batch-status-info">
         <h2 class="batch-status-title" data-batch-headline>小助手待命就緒</h2>
         <p class="batch-status-sub" data-batch-status-text role="status" aria-live="polite">
-          {% if batch_track == "twotech" %}勾選要生成草稿的正式志願。草稿不會自動送給導師。{% else %}已選定 {{ targets|length }} 所插大校系。請點擊「請小助手開始」生成草稿。{% endif %}
+          {% if batch_track == "twotech" %}勾選要生成草稿的正式志願。草稿不會自動送給導師。{% else %}勾選要生成草稿的插大校系。草稿不會自動送給導師。{% endif %}
         </p>
       </div>
 
@@ -54,14 +54,18 @@
     </div>
 
     <!-- 待機模式啟動操作區（載入時顯示，點擊後啟動） -->
-    {% if batch_track == "twotech" %}
     <fieldset data-batch-choice-list>
       <legend>今天要生成哪些校系的草稿？</legend>
+      <p class="small muted">由你自己決定，沒勾的校系不會產生，也不會用掉 AI 額度。</p>
+      <div class="batch-choice-tools">
+        <button type="button" class="button button--quiet" data-batch-select-all>全選</button>
+        <button type="button" class="button button--quiet" data-batch-select-none>全不選</button>
+        <strong class="batch-choice-count" role="status" aria-live="polite">預計產生 <span data-batch-count>0</span> 份（共 {{ targets|length }} 所可選）</strong>
+      </div>
       {% for target in targets %}
-      <div><label class="button button--quiet"><input type="checkbox" name="program_id" value="{{ target.program_id }}"> 第 {{ loop.index }} 志願 · {{ target.school_name }} {{ target.department_name }}</label></div>
+      <div><label class="button button--quiet"><input type="checkbox" name="program_id" value="{{ target.program_id }}"> {% if batch_track == "twotech" %}第 {{ loop.index }} 志願 · {% endif %}{{ target.school_name }} {{ target.department_name }}</label></div>
       {% endfor %}
     </fieldset>
-    {% endif %}
     <div class="batch-status-action-row" data-batch-start-panel>
       <button type="button" class="button button--accent batch-start-btn" data-batch-start-btn>
         請小助手開始
@@ -180,8 +184,8 @@
       <a class="button button--accent batch-done-btn" data-batch-draft-link href="{{ done_url }}">
         前往檢視各校自傳 →
       </a>
-      <a class="button button--secondary" href="{{ url_for('student.autobiography') }}">
-        回自傳總覽
+      <a class="button button--line" href="{{ url_for('student.autobiography_overview') }}">
+        ← 回自傳總覽
       </a>
     </div>
   </section>

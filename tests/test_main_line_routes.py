@@ -103,6 +103,14 @@ def test_request_review_creates_one_pending_review(app):
 def test_teacher_sees_own_class_and_can_confirm(app):
     pid = program_id(app, "208003")
     login(app.test_client(), "stu").post("/student/targets", data={"program_id": pid})
+    with app.app_context():  # P-06：沒有自傳導師不能確認，先給學生一份自傳草稿
+        from app.models import LearningProfileOutput
+        from app.services import autobiography_service
+        db.session.add(LearningProfileOutput(
+            student_id=User.query.filter_by(username="stu").one().id, output_type=autobiography_service.OUTPUT_TYPE,
+            source_snapshot_json={}, content_json={"program_id": pid, "version": 1, "provider": "demo",
+                                                    "paragraphs": [{"title": "段一", "text": "測試自傳"}]}))
+        db.session.commit()
     student_client = login(app.test_client(), "stu")
     student_client.post(f"/student/targets/{pid}/review")
     with app.app_context():
