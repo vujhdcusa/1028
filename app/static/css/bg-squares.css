@@ -23,7 +23,7 @@ body { isolation: isolate; }
 .bg-squares span {
   position: absolute;
   left: var(--x);
-  bottom: calc(-1 * var(--s) - 20px);
+  bottom: var(--sq-static-bottom, calc(-1 * var(--s) - 20px));
   width: var(--s);
   height: var(--s);
   border-radius: 3px;
@@ -73,10 +73,17 @@ body:has(> main .auth--admin) { background: var(--paper-deep); }
   .bg-squares span { width: min(var(--s), 72px); height: min(var(--s), 72px); }
 }
 
-/* 減少動態效果：方塊停在原地不動（負的延遲讓它們散在畫面各處），不再整層隱藏。
-   2026-11-17：使用者手機上完全看不到方塊，很多手機預設開啟減少動態效果，改成「看得到但不動」 */
+/* 動畫被停用時仍把方塊分布在視窗內，避免留在動畫的起點（畫面下方）。 */
+.reduced-motion .bg-squares span {
+  --sq-static-bottom: calc(8% + var(--x) * .74);
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bg-squares span { animation-play-state: paused; }
+  .bg-squares span {
+    --sq-static-bottom: calc(8% + var(--x) * .74);
+    animation: none;
+  }
 }
 
 @media print {
