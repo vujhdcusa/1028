@@ -1,3 +1,14 @@
+## 2026-11-25｜Claude｜Google 日曆改成一顆按鈕，按一下同步整份月曆
+
+- 目標：使用者與協調視窗要求：主要入口只留一顆「加入 Google 日曆」按鈕，手機與電腦都能直接按，不要下載檔案、不要另開視窗；按一下就把整份月曆（二技日程、各校日期、畢業檢核、自己新增的行程）同步到學生自己的 Google 日曆，之後有變動再按一次更新。不做自動同步，不保存學生的 Google 憑證（使用者 11-25 決定）。
+- 修改檔案：`app/services/google_calendar_export.py`（`add_events` 改為 `sync_events`：新增，編號已存在就更新；整天的多日行程不再被截成第一天；`configured()` 只看憑證有沒有填，不再因展示站模式一律關閉）、`app/routes/student.py`（授權回呼同步 `student_calendar.all_events`，回本頁並顯示「新增 N 筆、更新 M 筆」）、`app/templates/student_schedule.html`（Google 區塊重組）、`tests/test_calendar_feed.py`（兩個舊測試改用 `sync_events`）、新增 `tests/test_google_sync.py`。
+- 畫面：區塊標題「同步到 Google 日曆」，一顆主按鈕，在同一個分頁完成授權後回到本頁。下載 ICS、私人訂閱網址、單筆加入收進「進階」；單筆連結拿掉 `target="_blank"`，不再另開視窗。沒填 Google 憑證時按鈕停用並說明「此站尚未啟用 Google 授權」，下載與訂閱仍可用。
+- 隱私：自己新增行程的標題與備註會寫進學生自己的 Google 日曆，頁面上寫明；ICS 與訂閱網址仍只含系統日程，不含自己新增的行程。
+- 需要使用者本人做：到 Google 雲端建立 OAuth 用戶端，把回呼網址（`GOOGLE_CALENDAR_REDIRECT_URI`，例如 `https://<站台>/student/calendar/google/callback`）加入允許清單，並在 `.env` 填 `GOOGLE_OAUTH_CLIENT_ID`、`GOOGLE_OAUTH_CLIENT_SECRET`、`GOOGLE_CALENDAR_REDIRECT_URI`。範圍是 `calendar.events.owned`（只能管理自己建立的事件）。本次測試全部用假物件，沒有真的連 Google。
+- 驗證結果：相關測試 62 項通過。用填了假憑證的測試站（按鈕可按）與沒填的測試站（按鈕停用）看過；390、768、1024、1440px 都沒有橫向捲動，按鈕高度手機 44px、電腦 40px。完整測試 2281 項通過、1 項失敗（`test_schedule_tour_explains_subscription_and_target_dates` 還在檢查舊的導覽文字，已改成新文字，該檔與 Google 同步、日曆相關共 34 項重跑通過；沒有再重跑整套）。另外用右邊瀏覽器視窗完成 Google Cloud 設定，見 `Google日曆同步_設定步驟.md`。
+- 限制：在本站刪除或改掉的行程，不會自動從 Google 日曆移除（沒保存憑證，無法替學生刪除）；改名或改時間會在下次按按鈕時更新。
+- 下一步：使用者設好 Google 憑證後，用自己的帳號按一次，實際確認授權與同步。
+
 ## 2026-11-24｜Claude｜招生日程與各校日期加上出處連結與 PDF 頁碼
 
 - 目標：使用者要求二技日程與各校自辦日期都附參考連結，並標出在 PDF 第幾頁。

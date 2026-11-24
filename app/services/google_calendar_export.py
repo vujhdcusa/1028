@@ -1,5 +1,5 @@
 """經學生授權後，將目前的時程加入其 Google 主日曆。"""
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from urllib.parse import urlencode
 
@@ -15,7 +15,7 @@ EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
 def configured(config):
     return all(config.get(key) for key in (
         "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_CALENDAR_REDIRECT_URI"
-    )) and not config.get("LOCAL_DEMO_MODE")
+    ))  # 只看憑證有沒有填；展示站填了憑證也會真的授權
 
 
 def authorization_url(config, state):
@@ -45,7 +45,12 @@ def event_payload(student_id, event):
     start = event["start"]
     if event["all_day"]:
         day = start.date()
-        starts, ends = {"date": day.isoformat()}, {"date": (day + timedelta(days=1)).isoformat()}
+        end = event["end"]
+        if end is None or end <= start:
+            exclusive = day + timedelta(days=1)
+        else:  # 整天行程的結束是「最後一天的隔天 00:00」；若結束日有時間，涵蓋到結束日當天
+            exclusive = end.date() if end.time() == datetime.min.time() else end.date() + timedelta(days=1)
+        starts, ends = {"date": day.isoformat()}, {"date": exclusive.isoformat()}
     else:
         tz = timezone(TAIPEI)
         end = event["end"] or start + timedelta(hours=1)
@@ -59,15 +64,18 @@ def event_payload(student_id, event):
     }
 
 
-def add_events(token, student_id, events):
+def sync_events(token, student_id, events):
+    """把整份行程送到學生自己的 Google 主日曆：沒有的新增，已經在的（同一個編號）更新。回傳 (新增, 更新)。"""
     headers = {"Authorization": f"Bearer {token}"}
-    added = existing = 0
+    added = updated = 0
     for event in events:
         payload = event_payload(student_id, event)
         response = requests.post(EVENTS_URL, headers=headers, json=payload, timeout=5)
         if response.status_code == 409:
-            existing += 1
+            response = requests.patch(f"{EVENTS_URL}/{payload['id']}", headers=headers, json=payload, timeout=5)
+            response.raise_for_status()
+            updated += 1
         else:
             response.raise_for_status()
             added += 1
-    return added, existing
+    return added, updated
