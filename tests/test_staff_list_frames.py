@@ -53,10 +53,12 @@ def test_transfer_students_status_filter_and_empty_state(app):  # noqa: F811
     assert counts_of(bar_of(html)) == {"全部": 2, "待確認": 1, "已確認": 1}
     pending = assist.get("/staff/transfer-students?status=pending").get_data(as_text=True)
     assert re.search(r'is-current"[^>]*aria-current="true"[^>]*>待確認', bar_of(pending))
-    body = pending.split("<tbody>")[1]
-    assert "S1" in body and "S2" not in body
-    confirmed = assist.get("/staff/transfer-students?status=confirmed").get_data(as_text=True).split("<tbody>")[1]
-    assert "S2" in confirmed and "S1" not in confirmed
+    # 只比對學號欄：整段 HTML 含隨機的 CSRF 權杖，可能剛好出現 "S1"／"S2" 字樣（11-25 完整回歸偶發失敗）
+    def student_nos(page):
+        return re.findall(r'<td class="mono">([^<]+)</td>', page.split("<tbody>")[1])
+    assert student_nos(pending) == ["S1"]
+    confirmed = assist.get("/staff/transfer-students?status=confirmed").get_data(as_text=True)
+    assert student_nos(confirmed) == ["S2"]
 
 
 def _log_app():
