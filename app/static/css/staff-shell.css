@@ -260,3 +260,24 @@ html[data-staff-ui] .statusbar__item.is-current { color: var(--on, #fff); }
 
 /* 帳號選單裡「字體大小」標籤不要斷成兩行 */
 .topbar .account-menu__label { white-space: nowrap; }
+
+/* ===== 側欄與內容區之間的分隔線（W9）：拖拉調整寬度，寬度記在瀏覽器（--sb-w-user），收合與手機抽屜時不顯示 ===== */
+html[data-staff-ui][data-sb-resized]:not([data-sidebar="collapsed"]) { --sb-w: var(--sb-w-user); }
+.sidebar-resizer {
+  position: fixed; z-index: 41; top: var(--sb-gap); bottom: var(--sb-gap); width: 14px; box-sizing: border-box;
+  left: calc(var(--sb-gap) * 1.5 + var(--sb-w) - 7px); cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+html[data-sidebar-side="right"] .sidebar-resizer { left: auto; right: calc(var(--sb-gap) * 1.5 + var(--sb-w) - 7px); }
+.sidebar-resizer::before {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 3.5rem; border-radius: 999px;
+  transform: translate(-50%, -50%); background: var(--line); opacity: .7; transition: background .15s, height .15s, opacity .15s;
+}
+.sidebar-resizer:hover::before, .sidebar-resizer:focus-visible::before, html.sb-resizing .sidebar-resizer::before { height: 7rem; background: var(--accent); opacity: 1; }
+.sidebar-resizer:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 8px; }
+/* 拖拉中：不播寬度動畫、不選到文字，游標在整頁都維持左右調整 */
+html.sb-resizing, html.sb-resizing * { cursor: col-resize !important; user-select: none !important; -webkit-user-select: none !important; }
+html.sb-resizing .sidebar { transition: none !important; }
+html[data-sidebar="collapsed"] .sidebar-resizer { display: none; }
+@media (max-width: 900px) {
+  .sidebar-resizer { display: none; }
+}
