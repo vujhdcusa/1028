@@ -1,0 +1,18 @@
+/* 科助權限設定頁：開關旁直接寫「關掉會怎樣」 */
+.perm-page .perm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.perm-item { display: grid; grid-template-columns: minmax(14rem, 20rem) 1fr; gap: 1rem; align-items: start; padding: .9rem 1rem; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 8px; }
+.perm-item.is-off { border-color: #d9a441; box-shadow: inset 4px 0 0 #d9a441; }
+.perm-switch { display: flex; gap: .75rem; align-items: center; cursor: pointer; min-height: 2.75rem; }
+.perm-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.perm-switch__track { flex: none; width: 2.75rem; height: 1.5rem; border-radius: 1rem; background: #aab2bf; position: relative; transition: background .15s; }
+.perm-switch__knob { position: absolute; top: .2rem; left: .2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #fff; transition: transform .15s; }
+.perm-switch input:checked + .perm-switch__track { background: #2f7d4f; }
+.perm-switch input:checked + .perm-switch__track .perm-switch__knob { transform: translateX(1.25rem); }
+.perm-switch input:focus-visible + .perm-switch__track { outline: 3px solid #1d5fa8; outline-offset: 2px; }
+.perm-switch__text { display: grid; gap: .1rem; }
+.perm-switch__text small { opacity: .75; }
+.perm-desc p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+.perm-off { border-left: 3px solid #d9a441; padding-left: .6rem; }
+.perm-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-top: 1rem; }
+@media (max-width: 760px) { .perm-item { grid-template-columns: 1fr; } .perm-actions .button { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .perm-switch__track, .perm-switch__knob { transition: none; } }

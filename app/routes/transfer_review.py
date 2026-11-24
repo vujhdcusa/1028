@@ -4,7 +4,7 @@ from flask import abort, redirect, render_template, request, url_for
 from app.extensions import db
 from app.models import TransferReviewCase
 from app.routes.main import get_current_user, role_required
-from app.services import transfer_review as service, staff_roles
+from app.services import assistant_permissions, transfer_review as service, staff_roles
 from app.routes.admin import admin_bp
 from app.routes.staff import staff_bp
 
@@ -40,6 +40,7 @@ def transfer_review_withdraw(case_id):
 def transfer_reviews():
     user=get_current_user()
     if not (staff_roles.is_assistant(user) or staff_roles.is_chief(user)): abort(403)
+    assistant_permissions.require(user, 'transfer_review')
     actionable_status = 'assistant_pending' if staff_roles.is_assistant(user) else 'chief_pending'
     cases = TransferReviewCase.query.order_by(TransferReviewCase.id.desc()).all()
     return render_template('transfer_reviews.html', user=user, cases=cases, admin=False,
@@ -48,6 +49,7 @@ def transfer_reviews():
 @staff_bp.post('/staff/transfer-reviews/<int:case_id>/<action>')
 @role_required('staff')
 def transfer_review_action(case_id,action):
+    assistant_permissions.require(get_current_user(), 'transfer_review')
     if action not in ('confirm','return'): abort(404)
     return _transition(case_id,action)
 

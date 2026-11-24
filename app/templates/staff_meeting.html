@@ -14,7 +14,7 @@
 <section class="work-shell meeting-page" data-work-role="staff">
   <header class="work-heading"><div><h1>達成率與預警</h1>
     <p>按班級、年級或入學學年度，看畢業門檻、證照、備審與預警。{% if is_chief_view %}點數字可以看名單。{% else %}科助只看彙總數字，不含缺曠，也沒有學生名單。{% endif %}</p></div>
-    <a class="button" href="{{ url_for('staff.meeting_export', group_by=filters.group_by, grade=filters.grade, class_name=filters.class_name, cohort=filters.cohort) }}" data-meeting-export>匯出 Excel</a>
+{% if staff_can('meeting_export') %}<a class="button" href="{{ url_for('staff.meeting_export', group_by=filters.group_by, grade=filters.grade, class_name=filters.class_name, cohort=filters.cohort) }}" data-meeting-export>匯出 Excel</a>{% endif %}
   </header>
   <section class="work-panel">
     <form method="get" class="admin-inline-form" role="search" data-tour="選分組與範圍後按篩選，Excel 用同樣條件。" data-tour-order="1">

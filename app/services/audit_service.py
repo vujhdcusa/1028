@@ -61,6 +61,7 @@ ACTION_LABELS = {
     "staff.student_document_view": "科主任查看學生原始檔",
     "staff.meeting_list": "科主任查看達成率與預警名單",
     "staff.meeting_export": "匯出達成率與預警 Excel",
+    "staff.assistant_permission": "調整科助權限開關",
     "staff.transfer_student.create": "建立轉學生帳號",
     "staff.transfer_credit.confirm": "確認轉學抵免進度",
     "student.journey_docx": "匯出五年資料 Word",

@@ -1,0 +1,47 @@
+{# 科主任（含副主任）開關科助能做的事；每項寫清楚做什麼、關掉會怎樣。後端每個路由另外強制檢查。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "staff-assistant-permissions" %}
+{% block title %}科助權限｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "科助權限") }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staff-permissions.css') }}">
+<section class="work-shell perm-page" data-work-role="staff">
+  <header class="work-heading"><div><h1>科助權限</h1>
+    <p>這裡只列科助原本就能做的事，預設全部開啟。關掉的項目，科助的畫面會隱藏入口，後端也會直接拒絕；你自己不受影響。每次切換都會留下操作紀錄。</p></div></header>
+  {% if message %}<p class="notice" role="status" data-perm-message>{{ message }}</p>{% endif %}
+  <form method="post" action="{{ url_for('staff.assistant_permission_save') }}" data-perm-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% set ns = namespace(group="") %}
+    {% for item in permissions %}
+    {% if item.group != ns.group %}{% if ns.group %}</ul></section>{% endif %}
+    <section class="work-panel perm-group"><div class="work-panel__head"><h2>{{ item.group }}</h2></div><ul class="perm-list">
+    {% set ns.group = item.group %}{% endif %}
+      <li class="perm-item{% if not state[item.key] %} is-off{% endif %}">
+        <label class="perm-switch">
+          <input type="checkbox" name="{{ item.key }}" value="1"{% if state[item.key] %} checked{% endif %} data-perm-key="{{ item.key }}">
+          <span class="perm-switch__track" aria-hidden="true"><span class="perm-switch__knob"></span></span>
+          <span class="perm-switch__text"><b>{{ item.label }}</b><small data-perm-state>{{ "開啟中" if state[item.key] else "已關閉" }}</small></span>
+        </label>
+        <div class="perm-desc">
+          <p>{{ item.does }}</p>
+          <p class="perm-off"><b>關掉會怎樣：</b>{{ item.off_effect }}</p>
+        </div>
+      </li>
+    {% endfor %}
+    {% if ns.group %}</ul></section>{% endif %}
+    <div class="perm-actions"><button class="button" type="submit">儲存設定</button>
+      <span class="small muted">其他行政人員（職稱不是主任、副主任或科助）也套用同一組開關。</span></div>
+  </form>
+</section>
+<script>
+document.querySelectorAll("[data-perm-key]").forEach(function (box) {
+  box.addEventListener("change", function () {
+    var item = box.closest(".perm-item");
+    item.classList.toggle("is-off", !box.checked);
+    item.querySelector("[data-perm-state]").textContent = box.checked ? "開啟中" : "已關閉（尚未儲存）";
+  });
+});
+</script>
+{% endblock %}
