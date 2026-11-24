@@ -28,7 +28,7 @@ def staff_nav_groups(user):
                 ("學生名單", url_for("main.teacher_roster"), "list"),
                 ("畢業門檻", url_for("main.teacher_graduation"), "check"),
                 ("目標校系", url_for("main.teacher_targets"), "target"),
-            ]),
+            ] + _optional("學期回顧", "term_review.teacher_page", "chart")),
             ("資源", "file", [("表單下載", url_for("forms.form_list"), "file")]
              + _optional("行事曆", "calendar.page", "calendar")),
         ]
@@ -38,6 +38,7 @@ def staff_nav_groups(user):
             data.append(("達成率與預警", url_for("staff.meeting_data"), "chart"))
         if _chief(user):
             data += [("全年級學生", url_for("staff.chief_students"), "people"), ("導師班級", url_for("staff.classes"), "class")]
+            data += _optional("學期回顧", "term_review.chief_page", "chart")
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
         return [
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),

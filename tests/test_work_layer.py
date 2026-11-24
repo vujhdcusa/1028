@@ -70,7 +70,7 @@ def test_teacher_dashboard_hides_retired_project_review():
     side = page[page.index('<aside class="sidebar"'):page.index("</aside>")]
     labels = re.findall(r'<a class="sidebar__link[^"]*"[^>]*>(.*?)</a>', side, re.S)
     # 11-08 合併表單下載區（UC-28）；2026-11-21 工作台拆成四頁；2026-11-24 側欄改兩層分組
-    assert [re.sub(r"<[^>]+>", "", label).strip() for label in labels] == ["工作台", "學生名單", "畢業門檻", "目標校系", "表單下載"]
+    assert [re.sub(r"<[^>]+>", "", label).strip() for label in labels] == ["工作台", "學生名單", "畢業門檻", "目標校系", "學期回顧", "表單下載", "行事曆"]
     # 通知在右上工具列，帳號選單收怎麼操作、登出；字體大小在帳號選單內
     assert 'class="snav-bell"' in page and "account-menu__panel" in page
     assert client.get("/teacher/reviews").status_code == 200

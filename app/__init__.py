@@ -96,6 +96,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(two_factor_bp)
     from app.routes.account_password import account_password_bp
     app.register_blueprint(account_password_bp)
+    from app.routes.term_review import term_review_bp
+    app.register_blueprint(term_review_bp)
 
     @app.cli.command("reset-2fa")
     @click.argument("username")
