@@ -57,6 +57,8 @@ ACTION_LABELS = {
     "class_advisor.remove": "移除導師班級",
     "staff.student_view": "科主任檢視學生詳細資料",
     "staff.student_document_view": "科主任查看學生原始檔",
+    "staff.meeting_list": "科主任查看開會數據名單",
+    "staff.meeting_export": "匯出開會數據 Excel",
     "staff.transfer_student.create": "建立轉學生帳號",
     "staff.transfer_credit.confirm": "確認轉學抵免進度",
     "student.journey_docx": "匯出五年資料 Word",

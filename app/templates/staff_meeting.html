@@ -1,0 +1,64 @@
+{# 科主任與科助開會用的數據；數字與 Excel 同一套口徑，名單只有科主任看得到。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "staff-meeting" %}
+{% set is_chief_view = data.include_absence %}
+{% block title %}開會數據｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "年級總覽") }}{% endblock %}
+{% macro num(value, metric, label) -%}
+  {%- if is_chief_view and value -%}<a href="{{ url_for('staff.meeting_list', metric=metric, group=(label if label != '合計' else ''), group_by=filters.group_by, grade=filters.grade, class_name=filters.class_name, cohort=filters.cohort) }}">{{ value }}</a>{%- else -%}{{ value }}{%- endif -%}
+{%- endmacro %}
+{% macro rate(value) -%}{% if value is not none %}{{ "%.1f"|format(value) }}%{% else %}—{% endif %}{%- endmacro %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staff-meeting.css') }}">
+<section class="work-shell" data-work-role="staff">
+  <header class="work-heading"><div><h1>開會數據</h1>
+    <p>按班級、年級或入學學年度，看畢業門檻、證照、備審與預警。{% if is_chief_view %}點數字可以看名單。{% else %}科助只看彙總數字，不含缺曠，也沒有學生名單。{% endif %}</p></div>
+    <a class="button" href="{{ url_for('staff.meeting_export', group_by=filters.group_by, grade=filters.grade, class_name=filters.class_name, cohort=filters.cohort) }}" data-meeting-export>匯出 Excel</a>
+  </header>
+  <section class="work-panel">
+    <form method="get" class="admin-inline-form" role="search" data-tour="選分組方式與範圍後按篩選；匯出的 Excel 會用同樣的條件。" data-tour-order="1">
+      <label>分組<select name="group_by">{% for key, name in group_names.items() %}<option value="{{ key }}"{% if filters.group_by == key %} selected{% endif %}>按{{ name }}</option>{% endfor %}</select></label>
+      <label>年級<select name="grade"><option value="">全部</option>{% for key, name in grades.items() %}<option value="{{ key }}"{% if filters.grade == key %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label>班級<select name="class_name"><option value="">全部</option>{% for name in classes %}<option value="{{ name }}"{% if filters.class_name == name %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label>入學學年度<select name="cohort"><option value="">全部</option>{% for year in cohorts %}<option value="{{ year }}"{% if filters.cohort == year %} selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+      <button class="button" type="submit">篩選</button>
+    </form>
+  </section>
+  <section class="work-panel" data-tour="每列是一個分組；比率下方的細條方便一眼比較。" data-tour-order="2">
+    <p class="small muted" data-meeting-count>目前範圍共 {{ data.total.students }} 位在學學生。{% if not is_chief_view %}預警人數不含缺曠（缺曠只有科主任可看）。{% endif %}</p>
+    <div class="table-wrap">
+      <table class="data-table meeting-table" data-meeting-table>
+        <thead><tr><th scope="col">{{ group_names[data.group_by] }}</th><th scope="col">學生數</th><th scope="col">畢業門檻達成率</th><th scope="col">證照取得率</th><th scope="col">備審完成率</th><th scope="col">預警人數</th></tr></thead>
+        <tbody>
+          {% for row in data.rows + [data.total] %}
+          <tr{% if row.label == "合計" %} class="meeting-total"{% endif %} data-group="{{ row.label }}">
+            <th scope="row">{{ row.label }}</th>
+            <td>{{ num(row.students, "students", row.label) }}</td>
+            <td><span class="meeting-rate">{{ rate(row.grad_rate) }}</span><span class="meeting-count">{{ num(row.grad_met, "grad_met", row.label) }} / {{ row.students }} 人</span>{% if row.grad_rate is not none %}<span class="meeting-bar" style="--v: {{ row.grad_rate }}%"></span>{% endif %}</td>
+            <td><span class="meeting-rate">{{ rate(row.cert_rate) }}</span><span class="meeting-count">{{ num(row.cert_have, "cert_have", row.label) }} / {{ row.students }} 人</span>{% if row.cert_rate is not none %}<span class="meeting-bar" style="--v: {{ row.cert_rate }}%"></span>{% endif %}</td>
+            <td><span class="meeting-rate">{{ rate(row.review_rate) }}</span><span class="meeting-count">{% if row.review_base %}{{ num(row.review_done, "review_done", row.label) }} / {{ row.review_base }} 人（有目標校系）{% else %}還沒有人設定目標校系{% endif %}</span>{% if row.review_rate is not none %}<span class="meeting-bar" style="--v: {{ row.review_rate }}%"></span>{% endif %}</td>
+            <td><strong>{{ num(row.alerts, "alert", row.label) }}</strong>{% if row.alert_rate is not none %}<span class="meeting-count">占 {{ rate(row.alert_rate) }}</span>{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr class="empty-row"><td colspan="6">這個範圍沒有學生。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="work-panel" data-tour="二技目標分布：每位學生的每個目標校系各算一次。" data-tour-order="3">
+    <h2>二技目標分布</h2>
+    {% if data.targets %}
+    <div class="table-wrap"><table class="data-table" data-meeting-targets>
+      <thead><tr><th scope="col">目標校系</th><th scope="col">學生數</th></tr></thead>
+      <tbody>{% for row in data.targets %}<tr><td>{{ row.name }}</td><td>{{ row.students }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="muted">這個範圍還沒有學生設定目標校系。</p>{% endif %}
+  </section>
+  <section class="work-panel">
+    <h2>數字怎麼算</h2>
+    <ul class="small">{% for line in rules %}<li>{{ line }}</li>{% endfor %}</ul>
+  </section>
+</section>
+{% endblock %}
