@@ -266,7 +266,8 @@
   box-shadow: 0 30px 60px -40px rgb(70 50 30 / .35);
 }
 [data-ui="student-v2"] .record-group { padding: clamp(1rem, 2.5vw, 1.5rem); margin-bottom: 1.25rem; }
-[data-ui="student-v2"] .sheet > .sheet__head:first-child { background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line); }
+/* :nth-of-type(n) 提高權重：campus 主題對雙數卡片另給深色標題帶，會配上深色字看不清（2026-11-25 走查） */
+[data-ui="student-v2"] .sheet:nth-of-type(n) > .sheet__head:first-child { background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line); }
 [data-ui="student-v2"] .sheet > .sheet__head:first-child :is(h2, h3, h4, p, .muted, .small) { color: var(--ink); }
 [data-ui="student-v2"] .sheet > .sheet__head:first-child a { color: var(--accent); }
 [data-ui="student-v2"] .sheet > .sheet__head:first-child .button { border-color: var(--line); background: var(--card); color: var(--ink); }
