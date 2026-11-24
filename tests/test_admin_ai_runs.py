@@ -106,3 +106,29 @@ def test_admin_pages_make_background_squares_visible():
     strength = float(re.search(r"--sq-strength:\s*([\d.]+)", rule.group(1)).group(1))
     assert strength >= .3
     assert re.search(r'html\[data-staff-ui="admin"\] \.work-panel[^{]*\{[^}]*color-mix', css, re.S)
+
+
+def test_ai_runs_gives_plain_language_insights_with_actions(app):
+    """使用者 11-24：不只列數字，要讓人看出下一步怎麼判斷。成績單失敗 1/3＝33% 達到警示。"""
+    seed(app)
+    html = login(app, "adm").get("/admin/ai-runs").get_data(as_text=True)
+    insights = re.search(r"data-insights.*?</section>", html, re.S).group(0)
+    assert 'data-level="danger"' in insights and "33%" in insights
+    assert "/admin/ocr" in insights                       # 直接連到處理頁
+    assert "簡章擷取失敗 1 次" in insights and "/admin/agent" in insights
+    assert "等你核准" in insights                          # 擷取成功但還沒核准的候選校系
+
+
+def test_ai_runs_empty_says_no_exception(app):
+    html = login(app, "adm").get("/admin/ai-runs").get_data(as_text=True)
+    assert 'data-level="ok"' in html and "沒有需要處理的異常" in html
+
+
+def test_ai_runs_show_colored_bars_with_counts(app):
+    seed(app)
+    html = login(app, "adm").get("/admin/ai-runs").get_data(as_text=True)
+    transcript = re.search(r'data-ai-run="transcript".*?</section>', html, re.S).group(0)
+    assert 'class="insight-bar"' in transcript and "seg-done" in transcript and "seg-wait" in transcript and "seg-fail" in transcript
+    assert "失敗轉人工" in transcript and "（33%）" in transcript
+    assert 'role="img"' in transcript                      # 螢幕報讀器讀得到文字版
+    assert "admin-insight.css" in html

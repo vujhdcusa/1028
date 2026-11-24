@@ -159,6 +159,16 @@ def validate(rows):
     return checked
 
 
+def error_tally(rows):
+    """各種錯誤各有幾列，例如 [("學號重複", 2), ("缺少姓名", 1)]，多的在前。"""
+    tally = {}
+    for row in rows:
+        for message in row["errors"]:
+            key = message.split("（")[0]
+            tally[key] = tally.get(key, 0) + 1
+    return sorted(tally.items(), key=lambda item: -item[1])
+
+
 # ---------- 預覽暫存 ----------
 
 def _folder():

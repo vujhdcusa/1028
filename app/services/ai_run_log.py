@@ -93,5 +93,74 @@ def _brochure():
     }
 
 
+def _segments(*items):
+    """比例條的每一段：(css 色名, 文字, 數量)；0 的段落畫面上不顯示。"""
+    return [{"css": css, "label": label, "count": count} for css, label, count in items]
+
+
+def _add_segments(section):
+    key, total = section["key"], section["total"]
+    if key == "transcript":
+        used = section["confirmed"] + section["pending"] + section["failed"]
+        section["segments"] = _segments(("done", "學生已確認", section["confirmed"]),
+                                        ("wait", "等學生確認", section["pending"]),
+                                        ("fail", "失敗轉人工", section["failed"]),
+                                        ("none", "辨識中", max(total - used, 0)))
+    elif key == "autobiography":
+        section["segments"] = _segments(("use", "AI 草稿", section["generated"]),
+                                        ("alt", "AI 改寫建議", section["rewrites"]),
+                                        ("fail", "學生改手寫", section["manual"]))
+        section["bar_total"] = sum(seg["count"] for seg in section["segments"])
+    else:
+        used = section["confirmed"] + section["pending"] + section["failed"]
+        section["segments"] = _segments(("done", "已核准", section["confirmed"]),
+                                        ("wait", "等管理員核准", section["pending"]),
+                                        ("fail", "失敗轉人工", section["failed"]),
+                                        ("none", "其他", max(total - used, 0)))
+    section.setdefault("bar_total", sum(seg["count"] for seg in section["segments"]))
+    return section
+
+
+def _percent(part, whole):
+    return round(100 * part / whole) if whole else 0
+
+
+def insights(sections):
+    """依數字產生判讀：看到什麼、建議去哪裡處理。level：danger／warn／info／ok。"""
+    from flask import url_for
+    by_key = {s["key"]: s for s in sections}
+    out = []
+    t, a, b = by_key["transcript"], by_key["autobiography"], by_key["brochure"]
+    if t["total"] >= 3 and _percent(t["failed"], t["total"]) >= 30:
+        out.append({"level": "danger", "title": f"成績單辨識失敗率 {_percent(t['failed'], t['total'])}%（{t['failed']} / {t['total']} 份）",
+                    "hint": "失敗的學生要改手動輸入。先檢查辨識引擎或改用顯卡辨識，再請學生重傳。",
+                    "href": url_for("admin.ocr_settings_page"), "action": "OCR 辨識設定"})
+    elif t["failed"]:
+        out.append({"level": "warn", "title": f"成績單辨識有 {t['failed']} 份失敗，已轉成學生手動輸入",
+                    "hint": "次數不多，先觀察；若持續增加再檢查辨識設定。",
+                    "href": url_for("admin.ocr_settings_page"), "action": "OCR 辨識設定"})
+    if t["pending"]:
+        out.append({"level": "info", "title": f"{t['pending']} 份成績單辨識結果還沒被學生確認",
+                    "hint": "AI 辨識的結果要學生核對確認才生效，沒確認前不會進畢業門檻與備審。", "href": None, "action": None})
+    if a["manual"] > a["generated"] and a["manual"] >= 3:
+        out.append({"level": "info", "title": f"學生手寫自傳（{a['manual']} 次）比用 AI 草稿（{a['generated']} 次）多",
+                    "hint": "符合「學生先用自己的話寫、AI 只整理」的設計，不需要處理。", "href": None, "action": None})
+    if a["pending"]:
+        out.append({"level": "info", "title": f"{a['pending']} 則導師改寫建議等學生決定",
+                    "hint": "學生接受才會另存新版，不接受原文不變。", "href": None, "action": None})
+    if b["failed"]:
+        out.append({"level": "warn", "title": f"簡章擷取失敗 {b['failed']} 次",
+                    "hint": "失敗的簡章要重新檢查來源，或直接手動建立候選校系。",
+                    "href": url_for("admin.agent_home"), "action": "招生資料 Agent"})
+    if b["pending"]:
+        out.append({"level": "warn", "title": f"{b['pending']} 批擷取出的候選校系等你核准",
+                    "hint": "核准前學生看不到；請對照簡章原文確認加權與報名資格。",
+                    "href": url_for("admin.programs"), "action": "校系資料"})
+    if not out:
+        out.append({"level": "ok", "title": "目前沒有需要處理的異常", "hint": "三個 AI 功能都沒有失敗或等待確認的項目。",
+                    "href": None, "action": None})
+    return out
+
+
 def summary():
-    return [_transcript(), _autobiography(), _brochure()]
+    return [_add_segments(s) for s in (_transcript(), _autobiography(), _brochure())]

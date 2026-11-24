@@ -46,7 +46,8 @@ def student_batch_preview():
         return _batch_page(stage="upload", error=str(error)), 400
     good = [row for row in rows if not row["errors"]]
     token = batch.save_preview(get_current_user().id, rows) if good else None
-    return _batch_page(stage="preview", rows=rows, good=len(good), bad=len(rows) - len(good), token=token)
+    return _batch_page(stage="preview", rows=rows, good=len(good), bad=len(rows) - len(good), token=token,
+                       tally=batch.error_tally(rows))
 
 
 @admin_bp.post("/admin/accounts/batch-students/confirm")
@@ -63,7 +64,7 @@ def student_batch_confirm():
         checked = batch.validate(rows)
         good = [row for row in checked if not row["errors"]]
         return _batch_page(stage="preview", rows=checked, good=len(good), bad=len(checked) - len(good),
-                           token=token, error=str(error)), 400
+                           token=token, error=str(error), tally=batch.error_tally(checked)), 400
     db.session.commit()
     batch.discard_preview(token)
     return _batch_page(stage="done", created=created, skipped=skipped)
@@ -72,4 +73,6 @@ def student_batch_confirm():
 @admin_bp.get("/admin/ai-runs")
 @role_required("admin")
 def ai_runs_page():
-    return render_template("admin_ai_runs.html", user=get_current_user(), sections=ai_run_log.summary())
+    sections = ai_run_log.summary()
+    return render_template("admin_ai_runs.html", user=get_current_user(), sections=sections,
+                           insights=ai_run_log.insights(sections))

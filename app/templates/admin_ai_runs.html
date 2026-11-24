@@ -1,4 +1,4 @@
-{# 管理員查看 AI 用在哪些功能、成功失敗、有沒有轉人工、有沒有經人確認。不顯示姓名、學號、檔名。
+{# 管理員查看 AI 用在哪些功能：先給判讀（看到什麼、建議去哪裡處理），再用彩色比例條看分布。不顯示姓名、學號、檔名。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-ai-runs" %}
@@ -8,27 +8,42 @@
 {% block navigation %}{{ masthead(user, "AI 設定") }}{% endblock %}
 
 {% block content %}
-<section class="work-shell work-shell--wide" data-work-role="admin">
-  <header class="work-heading"><div><h1>AI 執行紀錄</h1><p>三個用到 AI 的功能各跑了幾次、失敗多少、有沒有轉成人工處理、有沒有經人確認。AI 的結果只是輔助，要人確認才生效。這頁不顯示姓名與學號。</p></div>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-insight.css') }}">
+<section class="work-shell work-shell--wide" data-work-role="admin" data-insight="ai-runs">
+  <header class="work-heading"><div><h1>AI 執行紀錄</h1><p>AI 用在哪、成不成功、有沒有轉成人工、有沒有人確認。AI 的結果只是輔助，要人確認才生效。這頁不顯示姓名與學號。</p></div>
     <a class="button button--quiet" href="{{ url_for('admin.ai_settings_page') }}">回 AI 設定</a></header>
+
+  <section class="work-panel mb-1" data-insights aria-labelledby="insight-title">
+    <div class="work-panel__head"><div><h2 id="insight-title">現在要注意的</h2><p>依下面的數字自動整理，點右邊按鈕直接去處理。</p></div></div>
+    <ul class="insight-list">
+      {% for item in insights %}
+      <li data-level="{{ item.level }}">
+        <div><b>{{ item.title }}</b><small>{{ item.hint }}</small></div>
+        {% if item.href %}<a class="button button--quiet" href="{{ item.href }}">{{ item.action }}</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
   {% if sections|sum(attribute="total") == 0 %}
   <p class="notice mb-1" role="status">還沒有任何 AI 執行紀錄。學生上傳成績單、產生自傳草稿，或管理員擷取簡章後，這裡就會出現數字。</p>
   {% endif %}
+
   {% for s in sections %}
   <section class="work-panel mb-1" data-ai-run="{{ s.key }}" data-total="{{ s.total }}" data-failed="{{ s.failed if s.failed is not none else '' }}" data-manual="{{ s.manual }}" data-confirmed="{{ s.confirmed }}">
-    <div class="work-panel__head"><div><h2>{{ s.title }}</h2><p>{{ s.note }}</p></div></div>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>執行次數</th><th>失敗</th><th>轉人工</th><th>經人確認</th><th>等人確認</th></tr></thead>
-        <tbody><tr>
-          <td><b>{{ s.total }}</b>{% if s.key == "autobiography" %}<br><small class="muted">草稿 {{ s.generated }}、改寫建議 {{ s.rewrites }}</small>{% endif %}</td>
-          <td>{% if s.failed is none %}<span class="muted">未記錄</span>{% else %}{{ s.failed }}{% endif %}</td>
-          <td>{{ s.manual }}</td>
-          <td>{{ s.confirmed }}</td>
-          <td>{{ s.pending }}</td>
-        </tr></tbody>
-      </table>
+    <div class="insight-head">
+      <h2>{{ s.title }}</h2>
+      <span class="insight-head__num">{{ s.total }}</span><span class="insight-head__unit">次{% if s.key == "autobiography" %}（草稿 {{ s.generated }}、改寫建議 {{ s.rewrites }}）{% endif %}</span>
     </div>
+    <p class="small muted">{{ s.note }}</p>
+    {% set bar_total = s.bar_total %}
+    <div class="insight-bar{% if not bar_total %} insight-bar--empty{% endif %}" role="img" aria-label="{{ s.title }}：{% for seg in s.segments if seg.count %}{{ seg.label }} {{ seg.count }}；{% endfor %}">
+      {% for seg in s.segments if seg.count %}<span class="seg-{{ seg.css }}" style="flex: {{ seg.count }} 1 0" title="{{ seg.label }} {{ seg.count }}">{{ seg.count }}</span>{% endfor %}
+    </div>
+    <ul class="insight-legend">
+      {% for seg in s.segments if seg.count or s.key != "autobiography" %}<li><i class="seg-{{ seg.css }}"></i>{{ seg.label }} <b>{{ seg.count }}</b>{% if bar_total %}（{{ (100 * seg.count / bar_total)|round|int }}%）{% endif %}</li>{% endfor %}
+      {% if s.failed is none %}<li class="muted">失敗次數：目前沒有紀錄</li>{% endif %}
+    </ul>
     {% if s.providers %}<p class="small">用到的辨識或 AI：{% for name, count in s.providers.items() %}{{ name }} {{ count }} 次{% if not loop.last %}、{% endif %}{% endfor %}</p>{% endif %}
     {% if s.recent %}
     <details><summary class="small">最近 {{ s.recent|length }} 筆</summary>

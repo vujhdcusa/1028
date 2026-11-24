@@ -187,3 +187,13 @@ def test_confirm_rechecks_database_and_rejects_bad_tokens(app):
     html = admin.post("/admin/accounts/batch-students/confirm", data={"token": token}).get_data(as_text=True)
     assert "建立了 1 位" in html and "略過 1" in html
     assert admin.post("/admin/accounts/batch-students/confirm", data={"token": "../../etc"}).status_code in (400, 404)
+
+
+def test_preview_shows_ratio_bar_and_error_kinds(app):
+    content = (HEADER + "113534901,測試生甲,資管科三甲,113,\n113534901,測試生重複,資管科三甲,113,\n"
+               "113534903,,資管科三甲,113,\n113534904,,資管科三甲,113,\n")
+    html = upload(login(app, "adm"), content).get_data(as_text=True)
+    assert "seg-done" in html and "seg-fail" in html
+    tally = re.search(r"data-error-tally.*?</ul>", html, re.S).group(0)
+    assert "缺少姓名 <b>2</b>" in tally and "學號重複 <b>1</b>" in tally
+    assert tally.index("缺少姓名") < tally.index("學號重複")   # 多的在前
