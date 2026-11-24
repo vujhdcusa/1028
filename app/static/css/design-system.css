@@ -365,17 +365,17 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .auth__side .kicker, .auth__side p { color: #b9bfcb; }
 .auth__years { display: flex; gap: .5rem; }
 .auth__years span { flex: 1; height: 8px; background: var(--y); }
-.auth__form { display: grid; place-items: center; padding: 2rem 1.25rem; }
-.auth__card { width: min(400px, 100%); }
+.auth__form { --auth-card-width: 400px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 2rem 1.25rem; }
+.auth__card, .demo-login { width: min(var(--auth-card-width), 100%); overflow-wrap: anywhere; }
 .auth__card h2 { font-family: var(--font-serif); font-size: var(--fs-xl); font-weight: 900; margin: .4rem 0 1.5rem; }
 .auth__form:has(.demo-login) { place-items: start center; align-content: center; gap: 1.5rem; }
 
 /* Demo 快速登入：只在展示站出現，用便條紙的顏色和正式登入框分開 */
-.demo-login { width: min(400px, 100%); background: var(--warn-soft); border: 1.5px dashed var(--warn); border-radius: var(--radius); padding: 1rem 1.1rem 1.1rem; }
+.demo-login { background: var(--warn-soft); border: 1.5px dashed var(--warn); border-radius: var(--radius); padding: 1rem 1.1rem 1.1rem; }
 .demo-login h3 { font-family: var(--font-serif); font-weight: 900; font-size: var(--fs-md); color: var(--warn); margin: 0; }
 .demo-login > p { color: var(--ink-soft); margin: .25rem 0 .8rem; }
 .demo-login__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-.demo-login__account { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem;
+.demo-login__account { width: 100%; min-height: 44px; display: grid; grid-template-columns: minmax(3em, auto) minmax(0, 1fr) minmax(0, 28%); align-items: center; gap: .75rem;
   padding: .55rem .7rem; background: var(--sheet); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--role, var(--accent));
   border-radius: var(--radius); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, transform .15s; }
 .demo-login__account:hover { border-color: var(--role, var(--accent)); transform: translateX(2px); }
@@ -389,6 +389,10 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .demo-login__who strong { display: block; font-size: var(--fs-base); }
 .demo-login__who small { display: block; color: var(--muted); font-size: var(--fs-xs); }
 .demo-login__cred { font-size: var(--fs-xs); color: var(--ink-soft); text-align: right; line-height: 1.35; }
+@media (max-width: 30em) {
+  .demo-login__account { grid-template-columns: minmax(3em, auto) minmax(0, 1fr); gap: .25rem .65rem; }
+  .demo-login__cred { grid-column: 2; text-align: left; }
+}
 @media (prefers-reduced-motion: reduce) { .demo-login__account { transition: none; } .demo-login__account:hover { transform: none; } }
 
 /* =========================================================
@@ -1795,6 +1799,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .google-login:disabled { color: #5f6368; cursor: not-allowed; }
 /* 11-04：學校 Google Workspace 一鍵登入改成主要登入方式，放在帳號密碼上面、整排寬 */
 .google-login--primary { display: flex; width: 100%; margin-top: 0; min-height: 56px; font-size: var(--fs-md); font-weight: 700; box-shadow: 0 2px 6px -3px rgb(60 64 67 / 35%); }
+.google-login--primary svg { flex-shrink: 0; }
 .auth__divider { display: flex; align-items: center; gap: .75rem; margin: 1.25rem 0 1rem; color: var(--muted); font-size: var(--fs-sm); }
 .auth__divider::before, .auth__divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 /* 11-10：登入頁分成學生、老師與科辦、管理員三頁 */

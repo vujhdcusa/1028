@@ -100,8 +100,7 @@
 [data-theme="campus"] .auth { grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); }
 [data-theme="campus"] .auth__side { background: var(--ink); padding: clamp(2rem, 4vw, 3.5rem); }
 [data-theme="campus"] .auth__side h1 { font-size: var(--fs-hero); line-height: 1.35; }
-[data-theme="campus"] .auth__form { background: var(--paper); }
-[data-theme="campus"] .auth__card { width: min(440px, 100%); }
+[data-theme="campus"] .auth__form { --auth-card-width: 440px; background: var(--paper); }
 [data-theme="campus"] .fit-line summary { cursor: pointer; padding: .3rem 0; }
 [data-theme="campus"] .fit-line summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 720px) { [data-theme="campus"] .auth { grid-template-columns: 1fr; } [data-theme="campus"] .auth__side { padding: 1.5rem; } }

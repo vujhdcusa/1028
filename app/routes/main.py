@@ -99,6 +99,15 @@ def _render_portal(portal, status=200, **context):
                            **context), status
 
 
+def retry_expired_login():
+    for portal, settings in PORTALS.items():
+        if request.endpoint == settings["endpoint"]:
+            if portal == "admin" and not admin_guard.ip_allowed():
+                return None
+            return _render_portal(portal, 400, error="登入頁已過期，請重新登入。")
+    return None
+
+
 def _password_login(portal):
     """三個登入頁共用：只讓這一頁的角色登入。管理員帳號在其他頁一律回「帳號或密碼錯誤」，不透露它存在。"""
     from app.services import login_guard

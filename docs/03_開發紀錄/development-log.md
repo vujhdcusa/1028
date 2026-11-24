@@ -1,3 +1,10 @@
+## 2026-11-24｜Codex｜口試版快速登入、登出與版面
+
+- 目標：驗收五種展示身分，修正過期登入表單與主任工作台登出點不到。
+- 修改檔案：`app/__init__.py`、`app/routes/main.py`、`app/static/css/design-system.css`、`app/static/css/theme-campus.css`、`app/static/css/student-v2/shell.css`、`tests/test_login_portals.py`，以及現況及驗收紀錄。
+- 驗證結果：登入入口、輸入檢查與鎖定共 93 項通過。Edge 五身分登入登出 30 輪、卡片版面 18 組與錯誤提示 9 組通過。全套回歸首個失敗為科助獎狀核准說明，已在 `f0dfa5a2` 乾淨快照重現。
+- 下一步：統整方在合併後複驗公開站及實體手機。
+
 ## 2026-11-23｜Codex｜全角色小助手與專題入口
 
 ## 2026-11-23｜Codex｜證照與競賽章節佐證圖片
