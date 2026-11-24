@@ -3,9 +3,9 @@
 {% from "partials/nav.html" import masthead, footer with context %}
 {% set page_name = "staff-forms" %}
 
-{% block title %}表單下載區｜資管科智慧學習歷程系統{% endblock %}
+{% block title %}表單管理｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "表單下載區") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "表單管理") }}{% endblock %}
 
 {% macro audience(item) %}{% if item.open_to_students and item.open_to_teachers %}學生、老師{% elif item.open_to_students %}學生{% else %}老師{% endif %}{% endmacro %}
 
@@ -16,8 +16,8 @@
   .staff-forms-cats td input[type="number"] { width: 5rem; }
 </style>
 <div class="page">
-  <h1 class="visually-hidden">表單下載區</h1>
-  <p><a href="{{ url_for('forms.form_list') }}">查看表單下載區</a></p>
+  <h1 class="visually-hidden">表單管理</h1>
+  <p><a class="button button--small button--quiet" href="{{ url_for('forms.form_list') }}">查看表單下載</a></p>
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
 
   <section class="work-panel">

@@ -5,11 +5,11 @@
 
 {% block title %}檢查表單連結｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "表單下載區") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "表單管理") }}{% endblock %}
 
 {% block content %}
 <div class="page">
-  {% if user.role == "staff" %}<p class="small"><a href="{{ url_for('forms.staff_forms') }}">← 回表單下載區</a></p>{% endif %}
+  {% if user.role == "staff" %}<p class="small"><a href="{{ url_for('forms.staff_forms') }}">← 回表單管理</a></p>{% endif %}
   <section class="work-panel">
     <div class="work-panel__head"><div><h1 class="h2">檢查表單連結</h1>
       <p>學校網站改版後，表單的連結常會失效。按「檢查連結」會逐一連到每個連結看還開不開得了（每個最多等 {{ timeout }} 秒），只記錄結果，不會下載或自動換成新版；失效的要請科辦手動換成最新的連結。</p></div>

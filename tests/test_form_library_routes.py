@@ -244,7 +244,7 @@ def test_actions_write_audit_logs(tmp_path):
 
 def test_nav_entries(tmp_path):
     app = forms_app(tmp_path)
-    assert "表單下載區" in login(app, "staff").get("/staff/dashboard").get_data(as_text=True)
+    assert "表單管理" in login(app, "staff").get("/staff/dashboard").get_data(as_text=True)
     assert "表單下載" in login(app, "tea").get("/teacher/dashboard").get_data(as_text=True)
     student_page = login(app, "stu").get("/student/dashboard").get_data(as_text=True)
     assert 'href="/forms"' in student_page

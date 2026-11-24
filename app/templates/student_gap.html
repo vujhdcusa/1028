@@ -158,7 +158,7 @@
         {% endif %}
       </details>
 
-      <div class="gap-finish-links"><a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">← 回 A4 預覽</a> <a data-feature-id="student-gap-word" class="button button--accent" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word ↓</a></div>
+      <div class="gap-finish-links"><a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">← 回預覽 A4</a> <a data-feature-id="student-gap-word" class="button button--accent" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word 備審</a></div>
       <details class="sheet sheet--ink gap-section" id="package-title" data-gap-section{% if request.args.get("mailed") %} open{% endif %}>
         <summary data-tour="在這裡查看下載前檢查清單。" data-tour-order="3"><h2>產出備審資料</h2></summary>
         <p class="small mb-1">依上面的目錄順序產出 Word，可以再編輯後列印。{% if not review or review.status != "confirmed" %}還沒經導師確認，文件上會註明。{% endif %}</p>
@@ -172,16 +172,16 @@
           {% endfor %}
         </ul>
         <p class="small mb-1">有不想放的成績、證照或經歷？<a href="{{ url_for('student.package_exclusions', program_id=program.id) }}">選擇放進備審的資料 →</a></p>
-        <a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">預覽備審 A4 頁面</a>
+        <a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">預覽 A4</a>
         <details class="gap-section gap-section--nested mt-1" data-gap-section data-package-bundle{% if request.args.get("mailed") %} open{% endif %}>
           <summary>打包 ZIP 與寄到信箱</summary>
           <p class="small mb-1">要連同自傳、已確認的成績單證照原始檔和佐證一起帶走：</p>
-          <a data-feature-id="student-gap-zip" class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">一鍵打包下載（ZIP）↓</a>
+          <a data-feature-id="student-gap-zip" class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">下載 ZIP 備審</a>
           {% set mailed = request.args.get("mailed") %}
           {% if mailed == "sent" %}<p class="small mt-1" role="status"><b>✓ 已寄出</b>，壓縮檔在信件附件。</p>
           {% elif mailed == "link" %}<p class="small mt-1" role="status"><b>✓ 已寄出下載連結</b>：檔案太大放不進信裡，要登入才能下載。</p>
-          {% elif mailed == "logged" %}<p class="small mt-1" role="status"><b>! 這次沒有寄出</b>：系統目前沒有設定寄信，請先用「一鍵打包下載」。</p>
-          {% elif mailed == "failed" %}<p class="small mt-1" role="status"><b>! 信寄不出去</b>，請稍後再試，或先用「一鍵打包下載」。</p>{% endif %}
+          {% elif mailed == "logged" %}<p class="small mt-1" role="status"><b>! 這次沒有寄出</b>：系統目前沒有設定寄信，請先用「下載 ZIP 備審」。</p>
+          {% elif mailed == "failed" %}<p class="small mt-1" role="status"><b>! 信寄不出去</b>，請稍後再試，或先用「下載 ZIP 備審」。</p>{% endif %}
           <form class="mt-1" method="post" action="{{ url_for('student.target_package_send', program_id=program.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             {% if mail_recipients %}
@@ -189,7 +189,7 @@
               <select name="to">{% for r in mail_recipients %}<option value="{{ r.key }}">{{ r.label }}（{{ r.address }}）</option>{% endfor %}</select>
             </label>
             <button class="button button--line button--small" type="submit">打包寄給我</button>
-            {% if not mail_ready %}<p class="small mt-1">目前還沒有設定寄信帳號，按了也不會真的寄出；請先用「一鍵打包下載」。</p>{% endif %}
+            {% if not mail_ready %}<p class="small mt-1">目前還沒有設定寄信帳號，按了也不會真的寄出；請先用「下載 ZIP 備審」。</p>{% endif %}
             {% elif user.backup_email and not user.backup_email_verified_at %}
             <p class="small">備用信箱 {{ user.backup_email }} 還在等待確認：到信箱點確認連結，或請管理員代為確認後就能寄。</p>
             {% else %}

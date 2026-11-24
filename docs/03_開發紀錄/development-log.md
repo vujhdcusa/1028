@@ -1,3 +1,29 @@
+## 2026-11-25｜Claude｜W8 追加：校系清單上方的學年度提示
+
+- 目標：二技、插大清單（目標校系頁、推薦排序頁）上方加一行提示，依資料實際的學年度與查詢日期自動組句，不寫死年份；不同學年度分開寫，新學年度簡章公告後會更新。
+- 做法：新增 `app/services/admission_year_notice.py`（`year_notice`），學年度讀 `admission_year`，查詢日期讀 `checked_at`，沒有時讀出處說明的「YYYY-MM-DD核對」；讀不到學年度寫「依各校最新公告簡章」。兩頁沿用既有 `.notice.notice--warn` 提示框。
+- 修改檔案：`app/services/admission_year_notice.py`（新）、`app/routes/student.py`、`student_targets.html`、`student_matching.html`、`tests/test_admission_year_notice.py`（新）。
+- 驗證：新測試與推薦排序測試通過（假資料用 116 學年度，不寫死年份）；另起假資料站（埠號 5733，已關閉），390、768、1024、1440 四種寬度四個清單頁無橫向溢出，提示文字依資料顯示 115 學年度與各自查詢日期。Codex 新版校系資料（`8489a0df`）尚未併入，併入後文字會自動跟著學年度變。
+- 注意：我的分支資料是舊的，兩項不同管道若要在提示中分開標管道名稱（例如「技優甄審」），需等新資料有固定的管道欄位再加。
+
+## 2026-11-25｜Claude｜W8 全站樣式與用語統一（第一批）
+
+- 目標：照「五角色功能與入口地圖」第六、七節，同類動作用同種元件、同功能同名稱。先逐項確認目前版本仍有問題才改。
+- 已改（對應編號）：
+  - S-01 目標校系頁：「查看招生時程」「二技、插大、四技差在哪」由文字連結改為次要小按鈕（`button--small button--quiet`），與「二技／插大」分頁分成兩組。
+  - S-02／S-20／S-22：「看招生時程 →」改為按鈕「查看招生時程」（推薦排序、比較頁）；「看更多 →」→「查看更多」；「查看推薦依據 →」去箭頭；「看目標校系」→「查看目標校系」。
+  - S-03／S-13：批次生成自傳入口（目標校系頁、自傳頁、工作台選單）統一為「批次生成自傳草稿」，目標校系頁改用一般外框按鈕、去掉內嵌樣式；批次頁返回鈕統一「← 回自傳總覽」。首頁「拼好拼圖、生成自傳」是首頁俏皮說明，有測試比對，保留。
+  - S-07：`button--secondary`（沒有定義、外觀退回深色主按鈕）全站改成 `button--line`（「不採用」用 `button--quiet`）。
+  - S-14／S-16：備審資料頁「預覽 A4」「← 回預覽 A4」「下載 Word 備審」「下載 ZIP 備審」，按鈕不再帶箭頭字元。
+  - S-21：返回連結補「←」（回達成率與預警、回 AI 設定、回帳號管理、回我的五年）。
+  - S-23：首頁「資管科小助手：我來幫你拼！」→「小助手：我來幫你拼！」。
+  - S-25：科辦的管理頁改名「表單管理」（側欄、標題、工作台、返回連結），學生版維持「表單下載」；測試字串同步更新。
+  - E-10：通知頁「重新檢核全部學生」按鈕原本顯示給科辦、按下回 403；該動作是管理員專用，改成只給管理員看。
+- 沒改、需要決定或另案：S-10 圓角（需使用者決定，依指示不動）；S-05、S-06、S-09、S-11、S-12、S-15、S-17～S-19、S-24、S-26 與其他入口項（E-01～E-09、E-11～E-17，屬流程調整）留待下一批或回報主視窗。E-06（導師看自傳「上一位」404）未重現與修正。
+- 修改檔案：`app/templates/` 內 student_targets、student_matching、student_matching_detail、student_autobiography、student_autobiography_batch、student_gap、student_home、student_portfolio、student_internship_resume、staff_forms、staff_form_detail、staff_form_links、staff_meeting_list、admin_ai_runs、admin_student_batch、admin_google_workspace、admin_storage、admin_storage_migration、admin_dashboard、dashboard、notifications、term_review、partials/target_explorer、partials/workbench_shell；`app/services/staff_nav.py`；測試 `tests/test_matching_page.py`、`test_staff_shell.py`、`test_form_library_routes.py`。
+- 驗證：相關測試 226 通過（含比對按鈕文字的測試）；另起假資料站（埠號 5733，已關閉），手機 390、平板 768、1024、電腦 1440 載入七個學生頁無橫向溢出，目標校系頁截圖確認兩組按鈕。`git diff --stat` 無整檔換行改動。
+- 下一步：S-05／S-06／S-09 等元件歸併，S-10 待使用者決定圓角。
+
 ## 2026-11-25｜Claude（W2 學生端走查修正）｜P-04、P-07、P-08、P-09
 
 - 目標：修角色走查第二輪的學生端四個問題，只改學生端。

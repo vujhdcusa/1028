@@ -393,7 +393,7 @@ def test_matching_detail_page_offers_reasons_schedule_and_add_target(site):
 
     assert "怎麼進這所學校" in html
     assert "設為目標校系" in html
-    assert "看招生時程 →" in html
+    assert "查看招生時程" in html
 
 
 def test_matching_detail_shows_confirmed_qualification_with_source(site):

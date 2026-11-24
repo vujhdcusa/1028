@@ -60,7 +60,7 @@
     {% if connected %}
     <form class="admin-inline-form" method="post" action="{{ url_for('storage.disconnect') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button--secondary" type="submit">中斷 Google 雲端硬碟</button>
+      <button class="button button--line" type="submit">中斷 Google 雲端硬碟</button>
     </form>
     {% else %}
     <form class="admin-inline-form" method="post" action="{{ url_for('storage.connect') }}">
@@ -77,7 +77,7 @@
     <p class="muted small">依序檢查 .env 設定、Google 授權、連上的帳號與空間、系統資料夾。只讀，不上傳也不刪任何檔案。</p>
     <form class="admin-inline-form" method="post" action="{{ url_for('storage.test_connection') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button--secondary" type="submit">測試連線</button>
+      <button class="button button--line" type="submit">測試連線</button>
     </form>
     {% if last_check %}
     <p class="{{ 'notice' if last_check.ok else 'alert' }}" role="status" data-storage-test-result="{{ 'ok' if last_check.ok else 'fail' }}">
@@ -94,7 +94,7 @@
   <section class="work-panel">
     <div class="work-panel__head"><div><h2>舊檔搬進學生資料夾</h2></div></div>
     <p>改存雲端之前上傳的檔案還在本機。可以先看預覽、試跑，確定後再搬；搬的時候本機原檔保留不刪。</p>
-    <p><a class="button button--secondary" href="{{ url_for('storage.migration_page') }}">看哪些舊檔可以搬</a></p>
+    <p><a class="button button--line" href="{{ url_for('storage.migration_page') }}">看哪些舊檔可以搬</a></p>
   </section>
 </section>
 {% endblock %}

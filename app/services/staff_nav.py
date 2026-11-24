@@ -46,7 +46,7 @@ def staff_nav_groups(user):
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),
             ("學生資料", "people", data),
             ("表單與紀錄", "file", [
-                ("表單下載區", url_for("forms.staff_forms"), "file"),
+                ("表單管理", url_for("forms.staff_forms"), "file"),
                 ("操作紀錄", url_for("main.staff_activity"), "log"),
             ] + _optional("行事曆", "calendar.page", "calendar")),
         ]

@@ -70,7 +70,7 @@
       {% elif fit.programs %}你還沒選目標校系，先用推薦排序裡前 {{ fit.programs|length }} 個可報、和你背景相關的校系比對。
       {% else %}目前沒有可報的推薦校系可以比對。
       {% endif %}
-      <a href="{{ url_for('student.target_list') }}">{{ "看目標校系" if fit.scope == "target" else "選目標校系" }}</a>
+      <a href="{{ url_for('student.target_list') }}">{{ "查看目標校系" if fit.scope == "target" else "選目標校系" }}</a>
     </p>
   </section>{% endif %}
 
