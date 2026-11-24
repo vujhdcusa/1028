@@ -120,14 +120,13 @@ def test_program_list_has_search_box_and_cards_carry_search_text():
 
 
 def test_staff_certificate_pages_say_assistant_can_return_but_only_chief_approves():
-    wording = {
-        "staff_certificates.html": "修改內文或退回；核准要由主任或副主任按",
-        "dashboard.html": "可儲存修改或退回補正。獎狀由主任或副主任核准",
-    }
-    for name, expected in wording.items():
+    for name, instructions in (
+        ("staff_certificates.html", "修改內文或退回；核准要由主任或副主任按"),
+        ("dashboard.html", "可儲存修改或退回補正。獎狀由主任或副主任核准"),
+    ):
         text = (ROOT / "app/templates" / name).read_text(encoding="utf-8")
         assert "核准或退回由主任或副主任按" not in text
-        assert expected in text
+        assert instructions in text
 
 
 def test_student_review_timeline_uses_taipei_date():
