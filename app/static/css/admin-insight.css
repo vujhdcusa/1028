@@ -1,0 +1,77 @@
+/* 管理員「AI 執行紀錄」與「批次新增學生」專用（2026-11-24）。
+   目標：一眼看出資料分布，再知道下一步怎麼判斷。用比例條＋顏色＋一句判讀，不用一排統計卡片。
+   顏色沿用本系統色票：暖金（--accent-warm）、赤陶（--accent-terra）、既有的 --ok／--warn／--danger／--accent；沒有紫色。 */
+
+[data-insight] {
+  /* 語意色用固定色碼：--accent-terra／--accent-warm 在管理員主題下會被換成藍色與琥珀，失敗就不是紅色了 */
+  --c-done: #2f9e8a;
+  --c-wait: #d9961f;
+  --c-fail: #d0603f;
+  --c-use:  var(--accent, #2f6672);
+  --c-alt:  #6f9fb3;
+  --c-none: var(--line, #cfc7b8);
+}
+
+/* 觸控區至少 44px（所有寬度） */
+[data-insight] .button, [data-insight] input:not([type=hidden]), [data-insight] summary { min-height: 44px; }
+[data-insight] summary { display: flex; align-items: center; cursor: pointer; }
+@media (max-width: 640px) { [data-insight] .work-heading .button { width: 100%; justify-content: center; } }
+
+/* 判讀：每一條前面有色條，文字直接說「看到什麼、建議做什麼」 */
+.insight-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.insight-list li { display: grid; grid-template-columns: .35rem 1fr auto; gap: .8rem; align-items: center; padding: .65rem .8rem .65rem 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.insight-list li::before { content: ""; align-self: stretch; background: var(--c-use); }
+.insight-list li[data-level="danger"]::before { background: var(--c-fail); }
+.insight-list li[data-level="warn"]::before { background: var(--c-wait); }
+.insight-list li[data-level="ok"]::before { background: var(--c-done); }
+.insight-list b { display: block; }
+.insight-list small { color: var(--muted); }
+.insight-list .button { white-space: nowrap; }
+@media (max-width: 640px) {
+  .insight-list li { grid-template-columns: .35rem 1fr; }
+  .insight-list li .button { grid-column: 2; width: 100%; justify-content: center; }
+}
+
+/* 每個功能的標題列：大數字＋一句話 */
+.insight-head { display: flex; align-items: baseline; gap: .9rem; flex-wrap: wrap; }
+.insight-head__num { font-size: 2.4rem; font-weight: 900; line-height: 1; color: var(--ink); }
+.insight-head__unit { color: var(--muted); }
+
+/* 比例條：一段一種結果，寬度照比例；0 的不顯示 */
+.insight-bar { display: flex; height: 1.9rem; margin: .8rem 0 .5rem; border-radius: 4px; overflow: hidden; background: var(--c-none); }
+.insight-bar span { display: flex; align-items: center; justify-content: center; min-width: 0; font-size: .8rem; font-weight: 700; color: #1b1712; white-space: nowrap; overflow: hidden; }
+.insight-bar--empty { opacity: .45; }
+.seg-done { background: var(--c-done); }
+.seg-wait { background: var(--c-wait); }
+.seg-fail { background: var(--c-fail); }
+.seg-use  { background: var(--c-use); color: #fff; }
+.seg-alt  { background: var(--c-alt); }
+.seg-none { background: var(--c-none); }
+
+.insight-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .88rem; }
+.insight-legend li { display: flex; align-items: center; gap: .4rem; }
+.insight-legend i { width: .8rem; height: .8rem; border-radius: 2px; flex: none; }
+.insight-legend b { font-variant-numeric: tabular-nums; }
+
+/* 批次預覽：正確／有問題比例條上方的錯誤種類 */
+.insight-chips { list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.insight-chips li { padding: .25rem .6rem; border: 1px solid var(--c-fail); border-radius: 4px; font-size: .85rem; }
+.insight-chips b { color: var(--c-fail); }
+
+/* 預覽表：手機改成每列一張卡片，錯誤列左側加色條 */
+[data-batch-preview] tr[data-row-error] td:first-child { box-shadow: inset .3rem 0 0 var(--c-fail); }
+[data-batch-preview] tr[data-row-ok] td:first-child { box-shadow: inset .3rem 0 0 var(--c-done); }
+@media (max-width: 640px) {
+  [data-batch-preview] .data-table, [data-batch-preview] .data-table tbody, [data-batch-preview] .data-table tr, [data-batch-preview] .data-table td { display: block; width: 100%; }
+  [data-batch-preview] .data-table thead { display: none; }
+  [data-batch-preview] .data-table tr { padding: .5rem 0 .5rem .6rem; border-bottom: 2px solid var(--line); position: relative; }
+  [data-batch-preview] .data-table tr[data-row-error] { box-shadow: inset .3rem 0 0 var(--c-fail); }
+  [data-batch-preview] .data-table tr[data-row-ok] { box-shadow: inset .3rem 0 0 var(--c-done); }
+  [data-batch-preview] .data-table td:first-child { box-shadow: none !important; }
+  [data-batch-preview] .data-table td { border: 0; padding: .2rem .25rem; }
+  [data-batch-preview] .data-table td::before { content: attr(data-label) "："; color: var(--muted); }
+  [data-batch-confirm] .button, [data-batch-upload] .button { width: 100%; }
+}
+
+/* 學生版共用樣式會把所有 input[type=file] 縮成 1px（shell.css），這頁要讓管理員真的點得到 */
+[data-insight] input[type="file"] { min-height: 46px !important; position: static !important; width: 100% !important; height: auto !important; clip: auto !important; clip-path: none !important; overflow: visible !important; padding: .5rem !important; border: 1px solid var(--line) !important; }
