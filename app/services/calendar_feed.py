@@ -40,7 +40,6 @@ def find_student(token):
 def collect_events(student):
     """回傳 [{uid, name, start, end, all_day, description, url}]，時間為台灣時間。"""
     from app.models import StudentTarget
-    from app.services import check_dates
     from app.services.admission_schedule import latest_timeline, timeline
 
     events, seen = [], set()
@@ -59,6 +58,7 @@ def collect_events(student):
                 "name": f"{prefix}{event['name']}{note}",
                 "start": event["start"], "end": event["end"], "all_day": False,
                 "description": event.get("note") or "", "url": event.get("source") or "",
+                "page": event.get("page"),
             })
 
     add_timeline(latest_timeline("skill_review"), "二技技優甄審：")
@@ -67,6 +67,14 @@ def collect_events(student):
         tl = timeline(target.program)
         if tl:
             add_timeline(tl, f"{tl['channel_label']}：")
+    events.extend(check_events())
+    return events
+
+
+def check_events():
+    """教務處兩次畢業檢核日期（全校共同，所有角色的行事曆都看得到）。"""
+    from app.services import check_dates
+    events = []
     dates = check_dates.dates()
     for name in ("first", "second"):
         when = dates.get(name)

@@ -1,0 +1,20 @@
+%%{init: {'theme':'base','themeVariables': {'fontSize':'18px','fontFamily':'DFKai-SB, BiauKai, serif','primaryColor':'#F3F4F6','primaryTextColor':'#111827','primaryBorderColor':'#9CA3AF','lineColor':'#6B7280','edgeLabelBackground':'#FFFFFF'},'flowchart':{'wrappingWidth':400}}}%%
+flowchart TD
+    classDef student fill:#DBEAFE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef teacher fill:#DCFCE7,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef admin fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef system fill:#E0F2FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef store fill:#F3F4F6,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef ai fill:#FFEDD5,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef alert fill:#FEE2E2,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef pending fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    classDef staff fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef note fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    Start([學生開啟招生時程頁]):::student --> Collect[系統彙整二技招生時程與日程<br/>月曆、下方日程、ICS 訂閱用同一份資料]:::system
+    Collect --> Month[月曆格子顯示前兩筆行程名稱<br/>其餘顯示「還有 N 筆」<br/>已過的行程淡化劃線]:::system
+    Month --> Click{點日期或行程名稱？}
+    Click -- 是 --> Detail[下方展開當日詳情<br/>時間、說明、官方連結<br/>用網址參數切換，不靠 JavaScript]:::student
+    Click -- 否，切換月份 --> Month
+    Detail --> Month
+    Collect -.- Ics[可下載或訂閱 ICS 行事曆]:::note
+    Collect -.- Own[個人行程新增尚未做（需新資料表）]:::pending

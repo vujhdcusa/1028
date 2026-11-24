@@ -1,0 +1,180 @@
+"""學生行事曆的分類、顏色與自己新增的行程。
+
+官方日程（招生、畢業檢核）由系統產生；學生自己新增的行程只有本人看得到，不進 ICS 訂閱與 Google 清單。
+"""
+from datetime import date, datetime, time, timedelta
+
+from app.models import StudentCalendarEvent
+
+# 分類：key → (名稱, 預設色, 是否可由學生新增)
+CATEGORIES = {
+    "admission": "招生日程",
+    "target": "目標校系日期",
+    "check": "畢業檢核",
+    "school": "校內報告",
+    "exam": "考試與證照",
+    "personal": "個人行程",
+}
+CREATABLE = ("school", "exam", "personal")
+DEFAULT_COLOR = {"admission": "teal", "target": "blue", "check": "amber", "school": "olive", "exam": "brick",
+                 "personal": "stone"}
+COLORS = {"teal": "青綠", "amber": "琥珀", "blue": "灰藍", "brick": "磚紅", "olive": "橄欖", "stone": "石灰"}
+STAFF_CATEGORIES = ("check", "school", "exam", "personal")  # 老師、科辦、管理員的行事曆沒有招生與目標校系
+MAX_SPAN_DAYS = 366
+
+
+def _date(value):
+    try:
+        day = date.fromisoformat(value or "")
+    except ValueError:
+        return None
+    return day if 1901 <= day.year <= 9998 and day.isoformat() == value else None
+
+
+def _time(value, message):
+    if not value:
+        return None
+    try:
+        return datetime.strptime(value, "%H:%M").time()
+    except ValueError:
+        raise ValueError(message) from None
+
+
+def fields(form):
+    title = (form.get("title") or "").strip()
+    day = _date(form.get("day"))
+    category = form.get("category")
+    if not title or len(title) > 120 or day is None or category not in CREATABLE:
+        raise ValueError("請填寫行程名稱、日期和分類。")
+    end_day = None
+    if form.get("end_day"):
+        end_day = _date(form.get("end_day"))
+        if end_day is None or end_day < day or (end_day - day).days > MAX_SPAN_DAYS:
+            raise ValueError("結束日期要在開始日期當天或之後，最長一年。")
+        if end_day == day:
+            end_day = None
+    start_time = _time(form.get("time"), "請填寫有效的開始時間。")
+    end_time = _time(form.get("end_time"), "請填寫有效的結束時間。")
+    if end_time and not start_time:
+        raise ValueError("要先填開始時間，才能填結束時間。")
+    if end_time and end_day is None and end_time < start_time:
+        raise ValueError("結束時間不能早於開始時間。")
+    color = form.get("color") or None
+    if color is not None and color not in COLORS:
+        raise ValueError("請從提供的顏色中選擇。")
+    note = (form.get("note") or "").strip()
+    if len(note) > 500:
+        raise ValueError("備註最多 500 字。")
+    return dict(title=title, day=day, end_day=end_day, category=category, color=color,
+                start_time=start_time, end_time=end_time, note=note or None)
+
+
+def _source(form):
+    """各校日期的出處：網址只收 http／https，頁碼 1～9999。兩個都是選填。"""
+    url = (form.get("source_url") or "").strip()
+    if url and (len(url) > 500 or not url.lower().startswith(("http://", "https://"))):
+        raise ValueError("出處網址要以 http:// 或 https:// 開頭，最長 500 字。")
+    raw_page = (form.get("source_page") or "").strip()
+    if raw_page and not (raw_page.isdigit() and 1 <= int(raw_page) <= 9999):
+        raise ValueError("簡章頁碼請填 1 到 9999 的數字。")
+    return url or None, int(raw_page) if raw_page else None
+
+
+def target_fields(form, program):
+    """學生在「我的目標校系」填的各校自訂日期：名稱前面自動加校系，分類固定為目標校系日期。"""
+    label = (form.get("label") or "").strip()
+    if not label or len(label) > 60:
+        raise ValueError("請填寫日期的名稱（例如報名截止）。")
+    values = fields({**form.to_dict(), "title": label, "category": "personal", "end_time": "", "color": ""})
+    values["title"] = f"{program.school_name} {program.department_name}：{label}"[:120]
+    values["category"] = "target"
+    values["source_url"], values["source_page"] = _source(form)
+    return values
+
+
+def event_query(student):
+    return StudentCalendarEvent.query.filter_by(student_id=student.id)
+
+
+def official_events(student):
+    """系統日程加上分類：畢業檢核獨立一類，其餘（二技、目標校系）歸招生日程。"""
+    from app.services.calendar_feed import collect_events
+    return [{**event, "category": "check" if event["uid"].startswith("gradcheck") else "admission"}
+            for event in collect_events(student)]
+
+
+def personal_events(student):
+    rows = event_query(student).order_by(StudentCalendarEvent.day, StudentCalendarEvent.id)
+    for row in rows:
+        start = datetime.combine(row.day, row.start_time or time.min)
+        last = row.end_day or row.day
+        end = datetime.combine(last, row.end_time) if row.end_time else (
+            datetime.combine(last + timedelta(days=1), time.min) if row.end_day or not row.start_time else None)
+        yield {
+            "uid": f"personal-{row.uid}", "name": row.title, "start": start, "end": end,
+            "all_day": row.start_time is None, "description": row.note or "", "url": row.source_url or "",
+            "page": row.source_page,
+            "category": row.category, "color": row.color, "id": row.id,
+            "fields": row,
+        }
+
+
+def all_events(student):
+    return official_events(student) + list(personal_events(student))
+
+
+def categories_for(user):
+    keys = CATEGORIES if user.role == "student" else STAFF_CATEGORIES
+    return {key: CATEGORIES[key] for key in keys}
+
+
+def filter_state(values, categories):
+    """分類篩選：有 filtered 參數時只顯示勾選的分類（全不勾就是全部隱藏），沒有就全部顯示。"""
+    if not values.get("filtered"):
+        return set(categories), {}
+    shown = [key for key in values.getlist("show") if key in categories]
+    return set(shown), {"filtered": 1, "show": shown}
+
+
+def staff_events(user):
+    from app.services.calendar_feed import check_events
+    return [{**event, "category": "check"} for event in check_events()] + list(personal_events(user))
+
+
+def save_event(user, form, event_id=None):
+    """新增或修改自己的行程；別人的行程找不到（回傳 None 由呼叫端 404）。"""
+    from uuid import uuid4
+
+    from app.extensions import db
+    from app.services import audit_service
+
+    row = None
+    if event_id:
+        row = event_query(user).filter_by(id=event_id).first()
+        if row is None or row.category == "target":
+            return None
+    values = fields(form)
+    if row is None:
+        row = StudentCalendarEvent(student_id=user.id, uid=uuid4().hex, **values)
+        db.session.add(row)
+    else:
+        for key, value in values.items():
+            setattr(row, key, value)
+    db.session.flush()
+    audit_service.record(user, "calendar.event_save", "student_calendar_event", row.id)
+    db.session.commit()
+    return row
+
+
+def delete_event(user, event_id):
+    from app.extensions import db
+    from app.services import audit_service
+
+    row = event_query(user).filter_by(id=event_id).first()
+    if row is None:
+        return None
+    day = row.day
+    audit_service.record(user, "calendar.event_delete", "student_calendar_event", row.id)
+    db.session.delete(row)
+    db.session.commit()
+    return day

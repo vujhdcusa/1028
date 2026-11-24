@@ -1,6 +1,7 @@
 {# 依條件查找操作紀錄，供管理員追查。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
+{% from "partials/page_frame.html" import status_filter, empty_state %}
 {% set page_name = "admin-audit-logs" %}
 {% set role_labels = {"student": "學生", "teacher": "導師", "staff": "科辦", "admin": "管理者"} %}
 
@@ -13,18 +14,23 @@
   <header class="work-heading">
     <div><h1>操作紀錄</h1><p>登入、確認、送審、刪除、上傳等動作的最近 200 筆。只記動作與對象編號，不記內容、姓名與學號；要知道是誰，用使用者編號到帳號管理查。</p></div>
   </header>
+  {# 固定外框：依角色篩選＋件數（依目前選的動作計算） #}
+  {% set ns = namespace(opts=[("", "全部", role_counts.values()|sum, url_for("admin.audit_logs", action=action or None))]) %}
+  {% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理者"), ("system", "系統")] %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.audit_logs", action=action or None, role=key))] %}{% endfor %}
+  {{ status_filter(ns.opts, role, "依角色篩選") }}
   <section class="work-panel">
     <form class="admin-inline-form" method="get" data-tour="選擇動作並篩選，查找操作紀錄。" data-tour-order="1">
+      {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
       <label>動作<select name="action">
         <option value="">全部動作</option>
         {% for code in actions %}<option value="{{ code }}"{% if code == action %} selected{% endif %}>{{ label(code) }}</option>{% endfor %}
       </select></label>
       <button class="button" type="submit">篩選</button>
-      {% if action %}<a class="button button--line" href="{{ url_for('admin.audit_logs') }}">清除</a>{% endif %}
+      {% if action %}<a class="button button--line" href="{{ url_for('admin.audit_logs', role=role or None) }}">清除</a>{% endif %}
     </form>
   </section>
   <section class="work-panel">
-    <div class="table-wrap" data-tour="查看時間、角色與對象編號，核對動作。" data-tour-order="2">
+    {% if logs %}<div class="table-wrap" data-tour="查看時間、角色與對象編號，核對動作。" data-tour-order="2">
       <table class="data-table">
         <thead><tr><th>時間</th><th>角色</th><th>使用者編號</th><th>動作</th><th>對象</th></tr></thead>
         <tbody>
@@ -36,12 +42,10 @@
             <td>{{ label(log.action) }}<br><small class="muted mono">{{ log.action }}</small></td>
             <td class="mono">{% if log.target_type %}{{ log.target_type }} #{{ log.target_id }}{% else %}—{% endif %}</td>
           </tr>
-          {% else %}
-          <tr class="empty-row"><td colspan="5">{{ "沒有這個動作的紀錄。" if action else "還沒有操作紀錄。" }}</td></tr>
           {% endfor %}
         </tbody>
       </table>
-    </div>
+    </div>{% else %}{{ empty_state("沒有符合條件的紀錄" if (action or role) else "還沒有操作紀錄", "換個動作或角色看看，或回到「全部」。" if (action or role) else "使用者登入、確認、送審、上傳等動作發生後，會記錄在這裡。", ("清除篩選", url_for("admin.audit_logs")) if (action or role) else none) }}{% endif %}
   </section>
 </section>
 {% endblock %}

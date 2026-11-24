@@ -181,7 +181,7 @@ def test_teacher_dashboard_is_split_into_pages_and_rows_clickable(tmp_path):
     roster = client.get("/teacher/roster").get_data(as_text=True)
     assert "data-class-roster" in roster
     assert f'class="button button--small row-link__target" href="/teacher/students/{student_id}"' in roster[roster.index("data-class-roster"):]
-    assert '<tr class="row-link">' in roster
+    assert '<tr class="row-link"' in roster
 
 
 def test_teacher_split_pages_open_filter_and_guard_roles(tmp_path):

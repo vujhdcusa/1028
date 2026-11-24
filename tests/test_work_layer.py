@@ -67,11 +67,11 @@ def test_teacher_dashboard_hides_retired_project_review():
     assert 'data-work-role="teacher"' in page
     for retired in ('href="/teacher/reviews"', "我的審查", "專題審查指派", "Work layer submission", "給科辦參考的意見"):
         assert retired not in page
-    nav = page[page.index('aria-label="主要導覽"'):page.index("</nav>")]
-    labels = re.findall(r"<a (?![^>]*masthead__help)[^>]*>([^<]+)", nav)  # 「怎麼操作」說明連結不算功能選單
-    # 11-08 合併表單下載區（UC-28）；2026-11-21 工作台拆成四頁：工作台、畢業門檻、學生名單、目標校系
-    assert [label.strip() for label in labels] == ["工作台", "畢業門檻", "學生名單", "目標校系", "表單下載"]
-    # 11-08：通知移到右邊工具列（跟學生同一套頂端列），帳號選單收字體大小、怎麼操作、登出
+    side = page[page.index('<aside class="sidebar"'):page.index("</aside>")]
+    labels = re.findall(r'<a class="sidebar__link[^"]*"[^>]*>(.*?)</a>', side, re.S)
+    # 11-08 合併表單下載區（UC-28）；2026-11-21 工作台拆成四頁；2026-11-24 側欄改兩層分組
+    assert [re.sub(r"<[^>]+>", "", label).strip() for label in labels] == ["工作台", "學生名單", "畢業門檻", "目標校系", "表單下載"]
+    # 通知在右上工具列，帳號選單收怎麼操作、登出；字體大小在帳號選單內
     assert 'class="snav-bell"' in page and "account-menu__panel" in page
     assert client.get("/teacher/reviews").status_code == 200
     with client.application.app_context():
@@ -113,24 +113,26 @@ def test_admin_dashboard_exposes_system_overview():
     assert "科辦" in page and "核准電子獎狀" in page
 
 
-def test_staff_nav_has_workbench_and_certificates_only():
+def test_staff_nav_has_workbench_and_no_e_certificate_even_when_switch_is_on():
+    # 2026-11-24 使用者決定電子獎狀整個拿掉：開關打開，側欄也不列
     client = work_app(awards_enabled=True).test_client()
     login(client, 'work-staff')
     page = client.get('/staff/dashboard').get_data(as_text=True)
-    assert '>工作台</a>' in page and '>電子獎狀</a>' in page
+    side = page[page.index('<aside class="sidebar"'):page.index("</aside>")]
+    assert '工作台' in side and '電子獎狀' not in side
     assert '登錄結果' not in page
 
 
-def test_staff_and_admin_share_the_compact_header():
-    # 11-08：老師、科辦、管理員也用學生那套頂端列，視窗變窄不再擠成三、四行
+def test_staff_and_admin_share_the_sidebar_shell():
+    # 2026-11-24：老師、科辦、管理員同一套側欄＋上方細列；手機改抽屜
     for username, role in (("work-staff", "staff"), ("work-admin", "admin")):
         client = work_app().test_client()
         login(client, username)
         page = client.get(f"/{role}/dashboard").get_data(as_text=True)
         head = page[page.index("<header"):page.index("</header>")]
-        assert f'class="masthead masthead--app masthead--{role}"' in head
+        assert 'class="topbar"' in head
         assert any(
-            "data-menu-toggle" in button and 'aria-expanded="false"' in button and 'aria-controls="app-mainnav"' in button
+            "data-sidebar-open" in button and 'aria-expanded="false"' in button and 'aria-controls="staff-sidebar"' in button
             for button in re.findall(r"<button[^>]+>", head)
         )
         assert 'id="account-menu-panel" hidden' in head and ">登出</button>" in head

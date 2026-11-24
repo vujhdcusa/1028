@@ -1,0 +1,24 @@
+/* 目標校系清單的送審狀態：一條依件數切段的進度帶（點狀態只看那一類）與被退回提示。 */
+.review-band { margin: .75rem 0; }
+.review-band__bar { display: flex; height: .6rem; gap: 2px; background: var(--line); }
+.review-band__bar i { display: block; min-width: 0; background: var(--soft); transition: flex-grow .4s ease; }
+.review-band__bar i[data-key="pending"] { background: var(--warn); }
+.review-band__bar i[data-key="confirmed"] { background: var(--accent); }
+.review-band__bar i[data-key="needs_revision"] { background: var(--bio-warn); }
+.review-counts { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.review-counts button { min-height: 44px; padding: 0 .1rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.review-counts button b { margin-left: .25rem; font-size: 1.25rem; }
+.review-counts li[data-key="pending"] button { border-bottom-color: var(--warn); }
+.review-counts li[data-key="confirmed"] button { border-bottom-color: var(--accent); }
+.review-counts li[data-key="needs_revision"] button { border-bottom-color: var(--bio-warn); }
+.review-counts li[data-key="unsent"] button { border-bottom-color: var(--soft); }
+.review-counts button[aria-pressed="true"] { background: var(--accent-soft); }
+.review-status { margin: .35rem 0 0; font-weight: 600; color: var(--soft); }
+.review-status[data-key="needs_revision"] { color: var(--bio-warn); }
+.review-status[data-key="confirmed"] { color: var(--accent); }
+.review-status[data-key="pending"] { color: var(--warn); }
+.review-return { margin: .4rem 0 0; padding: .6rem .8rem; border-left: 4px solid var(--bio-warn); background: var(--warn-soft); }
+.review-return p { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.review-return .button { min-height: 44px; display: inline-flex; align-items: center; }
+.review-note { margin: .25rem 0 0; font-size: .875rem; color: var(--soft); }
+@media (prefers-reduced-motion: reduce) { .review-band__bar i { transition: none; } }

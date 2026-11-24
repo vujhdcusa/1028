@@ -79,7 +79,7 @@ def test_accounts_page_shows_class_form_and_warns_when_missing():
 
 
 def test_project_rules_page_says_it_is_not_connected_yet():
-    """2026-11-18：專題規則頁目前沒有接到學生端的專題作品，頁首要照實說。"""
+    """2026-11-18：送審檢查清單頁目前沒有接到學生端的專題作品，頁首要照實說。"""
     app = make_app()
     page = client_for(app, "adm").get("/admin/project-types").get_data(as_text=True)
     assert "data-planned-notice" in page

@@ -1,0 +1,9 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([開始]):::start --> B[管理員準備<br/>帳號、校系與規則] --> C[學生上傳資料<br/>核對後確認] --> D[學生探索校系<br/>整理備審]
+D --> E[學生可送導師確認<br/>導師留言或確認]
+D --> F[學生下載備審<br/>或選擇寄送]
+A --> I[科助更新表單<br/>科主任核准上架]
+F -.-> J[各校格式範本<br/>尚未完成]:::pending

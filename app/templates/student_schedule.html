@@ -16,7 +16,9 @@
     <a class="button button--small button--line" href="#my-school-schedules">跳到我的校系時程 ↓</a>
   </div>
 
-  <section class="sheet mb-1" id="calendar" aria-labelledby="calendar-title" data-calendar-feed data-tour="複製私人網址訂閱 Google 日曆，或下載 ICS 檔案。" data-tour-order="1">
+  {% include "partials/schedule_month.html" %}
+
+  <section class="sheet mb-1" id="calendar"aria-labelledby="calendar-title" data-calendar-feed data-tour="複製私人網址訂閱 Google 日曆，或下載 ICS 檔案。" data-tour-order="1">
     <h2 id="calendar-title">加入 Google 日曆</h2>
     <p>在手機點選一筆行程，登入 Google 後核對日期並儲存。可在 Google 日曆為該事件設定通知。</p>
     {% if calendar_events %}
@@ -71,6 +73,7 @@
         <span class="tag {{ {'past': '', 'current': 'tag--warn', 'upcoming': 'tag--info'}[event.state] }}">{{ {'past': '已過', 'current': '進行中', 'upcoming': '還沒到'}[event.state] }}</span>
         <strong>{{ event.start.strftime('%Y/%m/%d') }}{% if event.end and event.end.date() != event.start.date() %}～{{ event.end.strftime('%m/%d') }}{% endif %}</strong>
         {{ event.name }}{% if event.note %}<span class="muted small">：{{ event.note }}</span>{% endif %}
+        {% if event.source and event.page %}<a class="small" href="{{ event.source }}#page={{ event.page }}" target="_blank" rel="noopener noreferrer">出處第 {{ event.page }} 頁</a>{% endif %}
       </li>
       {% endfor %}
     </ol>
@@ -78,6 +81,7 @@
   </section>
   {% endif %}
 
+  <datalist id="target-date-labels"><option value="報名截止"><option value="書面資料寄送截止"><option value="繳交報名費"><option value="面試／口試"><option value="筆試"><option value="放榜"><option value="報到"></datalist>
   <section class="sheet" id="my-school-schedules" aria-labelledby="my-title" data-tour="查看目標校系時程與官方招生網站。" data-tour-order="2">
     <div class="sheet__head"><h2 id="my-title">我的目標校系看哪一份時程</h2></div>
     {% if targets %}
@@ -90,6 +94,29 @@
         {% else %}{{ target.channel_label }}時程依各校簡章，請看學校招生網站。
         {% endif %}
         {% for link in target.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}
+        <div class="smonth__target-dates" data-target-dates>
+          {% for row in target.dates %}
+          <form method="post" action="{{ url_for('student.calendar_event_delete', event_id=row.id) }}" class="smonth__target-date">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <a href="{{ url_for('student.schedule', month=row.day.strftime('%Y-%m'), day=row.day.isoformat(), _anchor='month-detail') }}">{{ row.day.strftime('%Y/%m/%d') }}{% if row.start_time %} {{ row.start_time.strftime('%H:%M') }}{% endif %}　{{ row.title.split('：', 1)[-1] }}</a>
+            <button class="button button--small button--quiet" type="submit" aria-label="刪除 {{ row.title }}">刪除</button>
+          </form>
+          {% endfor %}
+          <details>
+            <summary>＋ 填入這個校系自己公布的日期（會出現在上方月曆）</summary>
+            <form class="smonth__form" method="post" action="{{ url_for('student.target_date_save', target_id=target.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label>項目<input name="label" required maxlength="60" list="target-date-labels" placeholder="例如：報名截止"></label>
+              <label>開始日期<input name="day" type="date" required></label>
+              <label>結束日期（跨天才填）<input name="end_day" type="date"></label>
+              <label>時間（選填）<input name="time" type="time"></label>
+              <label class="smonth__wide">備註（選填）<input name="note" maxlength="500" placeholder="例如：線上上傳"></label>
+              <label class="smonth__wide">出處網址（選填）<input name="source_url" type="url" maxlength="500" placeholder="貼上簡章或招生公告的網址"></label>
+              <label>簡章頁碼（選填）<input name="source_page" type="number" min="1" max="9999" inputmode="numeric" placeholder="例如：7"></label>
+              <button class="button button--small" type="submit">加入月曆</button>
+            </form>
+          </details>
+        </div>
       </li>
       {% endfor %}
     </ul>

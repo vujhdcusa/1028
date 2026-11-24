@@ -1,0 +1,238 @@
+"""科主任與科助的達成率與預警（2026-11-24）。
+
+畫面、點數字看名單、Excel 匯出都走這一個檔，口徑只有一套：
+- 對象：在學（啟用中）且有入學學年度的學生；年級依入學學年度換算（沿用 `journey_service.current_grade`）。
+- 畢業門檻達成率：`graduation_check_service.assess` 的整體結果為「各項目都已達成」的人數 ÷ 學生數。
+- 證照取得率：至少有一張「已確認」證照的人數 ÷ 學生數。
+- 備審完成率：有目標校系的學生中，至少一個目標校系最新送審已被導師確認的人數 ÷ 有目標校系的學生數。
+- 預警人數：符合任一原因的學生人數。原因有「畢業門檻有缺口」「備審被退回」「缺曠合計偏高」。
+- 缺曠只用學期合計，且只有科主任可看；科助的預警不含缺曠原因，名單也不給科助。
+- 缺曠偏高門檻（最近一學期「至今缺課總時數」達「應上課 1/3 總時數」的一半）是提議值，尚未和學校學則核對。
+"""
+
+from collections import OrderedDict
+from datetime import date
+from io import BytesIO
+
+import openpyxl
+from openpyxl.styles import Font
+
+from app.models import AttendanceSummary, CredentialRecord, PackageReview, StudentProfile, User
+from app.services import graduation_check_service, staff_roles, target_preferences
+from app.services.journey_service import current_grade
+
+GROUP_BY = {"class": "班級", "grade": "年級", "cohort": "入學學年度"}
+GRADE_LABELS = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}
+ABSENCE_WATCH_RATIO = 0.5
+ABSENCE_TOTAL_KEY = "至今缺課總時數"
+ABSENCE_LIMIT_KEY = "應上課 1/3 總時數"
+REASON_GAP, REASON_RETURNED, REASON_ABSENCE = "畢業門檻有缺口", "備審被退回", "缺曠合計偏高"
+METRICS = {
+    "students": "全部學生", "grad_met": "畢業門檻已達成", "grad_open": "畢業門檻尚未達成",
+    "cert_have": "已有證照", "cert_none": "還沒有證照",
+    "review_done": "備審已通過導師確認", "review_open": "有目標但備審未完成", "alert": "預警",
+}
+RULES = [
+    "對象：在學、有入學學年度的學生；年級依入學學年度換算。",
+    "畢業門檻達成率＝畢業檢核整體結果為「各項目都已達成」的人數 ÷ 學生數。",
+    "證照取得率＝至少有一張已確認證照的人數 ÷ 學生數。",
+    "備審完成率＝至少一個目標校系最新送審已被導師確認的人數 ÷ 有目標校系的人數；沒有目標校系的人不列入分母。",
+    "預警人數＝符合任一原因的人數；原因為畢業門檻有缺口、備審被退回、缺曠合計偏高。",
+    "缺曠偏高＝最近一學期至今缺課總時數達應上課 1/3 總時數的一半（提議值，尚未和學校學則核對）。",
+    "缺曠只用學期合計，只有科主任可看；科助的預警不含缺曠，也沒有學生名單。",
+    "畫面、點數字看到的名單與 Excel 使用同一套口徑；數字僅供討論參考，正式畢業資格以教務處為準。",
+]
+
+
+def _pct(part, whole):
+    return round(part * 100 / whole, 1) if whole else None
+
+
+def _absence_high(student):
+    record = (AttendanceSummary.query.filter_by(student_id=student.id)
+              .order_by(AttendanceSummary.school_year.desc(), AttendanceSummary.semester.desc()).first())
+    totals = (record.totals or {}) if record else {}
+    absent, limit = totals.get(ABSENCE_TOTAL_KEY), totals.get(ABSENCE_LIMIT_KEY)
+    try:
+        return bool(limit) and float(absent) >= float(limit) * ABSENCE_WATCH_RATIO
+    except (TypeError, ValueError):
+        return False
+
+
+def _facts(student, active_ids):
+    """一位學生的所有指標只在這裡算一次。"""
+    profile = student.student_profile
+    try:
+        overall = graduation_check_service.overall_result(graduation_check_service.assess(student))
+    except Exception:  # noqa: BLE001  缺資料的學生不要讓整份報表壞掉
+        overall = "waiting"
+    targets = [row.program for row in target_preferences.current(student, active_ids=active_ids)]
+    reviews = []
+    for program in targets:
+        review = (PackageReview.query.filter_by(student_id=student.id, rule_version_id=program.id)
+                  .order_by(PackageReview.requested_at.desc(), PackageReview.id.desc()).first())
+        reviews.append(review.status if review else None)
+    returned = "needs_revision" in reviews
+    reasons = []
+    if overall == "gap":
+        reasons.append(REASON_GAP)
+    if returned:
+        reasons.append(REASON_RETURNED)
+    if _absence_high(student):
+        reasons.append(REASON_ABSENCE)
+    return {
+        "student": student, "student_no": profile.student_no, "name": student.display_name,
+        "class_name": profile.class_name or "未分班", "grade": current_grade(profile.admission_year),
+        "cohort": profile.admission_year, "grad": overall,
+        "certs": CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").count(),
+        "has_targets": bool(targets), "review_done": "confirmed" in reviews, "returned": returned,
+        "target_names": [f"{p.school_name} {p.department_name}" for p in targets], "reasons": reasons,
+    }
+
+
+def _collect(include_absence, grade=None, class_name="", cohort=None):
+    active_ids = target_preferences.current_program_ids()
+    query = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
+             .filter(User.role == "student", User.is_active.is_(True), StudentProfile.admission_year.isnot(None)))
+    if class_name:
+        query = query.filter(StudentProfile.class_name == class_name)
+    if cohort:
+        query = query.filter(StudentProfile.admission_year == cohort)
+    facts = []
+    for student in query.order_by(StudentProfile.student_no).all():
+        item = _facts(student, active_ids)
+        if grade and item["grade"] != grade:
+            continue
+        if not include_absence:
+            item["reasons"] = [r for r in item["reasons"] if r != REASON_ABSENCE]
+        facts.append(item)
+    return facts
+
+
+def _group_of(item, group_by):
+    if group_by == "grade":
+        return GRADE_LABELS.get(item["grade"], "—"), item["grade"] or 0
+    if group_by == "cohort":
+        return f"{item['cohort']} 學年度入學", -(item["cohort"] or 0)
+    return item["class_name"], item["class_name"]
+
+
+def _summary(label, items):
+    count = len(items)
+    met = sum(1 for i in items if i["grad"] == "met")
+    certs = sum(1 for i in items if i["certs"] > 0)
+    base = [i for i in items if i["has_targets"]]
+    done = sum(1 for i in base if i["review_done"])
+    alerts = sum(1 for i in items if i["reasons"])
+    return {"label": label, "students": count, "grad_met": met, "grad_rate": _pct(met, count),
+            "cert_have": certs, "cert_rate": _pct(certs, count), "review_base": len(base), "review_done": done,
+            "review_rate": _pct(done, len(base)), "alerts": alerts, "alert_rate": _pct(alerts, count)}
+
+
+def _check_group_by(group_by):
+    return group_by if group_by in GROUP_BY else "class"
+
+
+def build(viewer, group_by="class", grade=None, class_name="", cohort=None):
+    """畫面與 Excel 共用的彙總。科助拿到的數字不含缺曠。"""
+    group_by = _check_group_by(group_by)
+    include_absence = staff_roles.is_chief(viewer)
+    facts = _collect(include_absence, grade, class_name, cohort)
+    groups = {}
+    for item in facts:
+        label, order = _group_of(item, group_by)
+        groups.setdefault(label, {"order": order, "items": []})["items"].append(item)
+    rows = [_summary(label, data["items"]) for label, data in sorted(groups.items(), key=lambda kv: kv[1]["order"])]
+    distribution = OrderedDict()
+    for item in facts:
+        for name in item["target_names"]:
+            distribution[name] = distribution.get(name, 0) + 1
+    targets = [{"name": name, "students": count} for name, count in sorted(distribution.items(), key=lambda kv: (-kv[1], kv[0]))]
+    return {"rows": rows, "total": _summary("合計", facts), "targets": targets, "group_by": group_by,
+            "include_absence": include_absence, "viewer": viewer,
+            "filters": {"grade": grade, "class_name": class_name, "cohort": cohort}}
+
+
+_MEMBER_TESTS = {
+    "students": lambda i: True,
+    "grad_met": lambda i: i["grad"] == "met",
+    "grad_open": lambda i: i["grad"] != "met",
+    "cert_have": lambda i: i["certs"] > 0,
+    "cert_none": lambda i: i["certs"] == 0,
+    "review_done": lambda i: i["has_targets"] and i["review_done"],
+    "review_open": lambda i: i["has_targets"] and not i["review_done"],
+    "alert": lambda i: bool(i["reasons"]),
+}
+
+
+def members(viewer, metric, group_by="class", group="", grade=None, class_name="", cohort=None):
+    """點數字看名單；只有科主任可以。`group` 空白代表合計。"""
+    if not staff_roles.is_chief(viewer):
+        raise PermissionError("名單只給科主任")
+    if metric not in _MEMBER_TESTS:
+        raise ValueError(metric)
+    group_by = _check_group_by(group_by)
+    result = []
+    for item in _collect(True, grade, class_name, cohort):
+        if group and _group_of(item, group_by)[0] != group:
+            continue
+        if _MEMBER_TESTS[metric](item):
+            result.append({"student_id": item["student"].id, "student_no": item["student_no"], "name": item["name"],
+                           "class_name": item["class_name"], "grade_label": GRADE_LABELS.get(item["grade"], "—"),
+                           "grad_label": graduation_check_service.OVERALL_LABELS.get(item["grad"], (item["grad"], ""))[0],
+                           "certs": item["certs"], "targets": "、".join(item["target_names"]) or "—",
+                           "review": ("已通過" if item["review_done"] else "被退回" if item["returned"]
+                                      else "未完成" if item["has_targets"] else "未設定目標"),
+                           "reasons": item["reasons"]})
+    return result
+
+
+def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None):
+    """Excel 與畫面同一份 `build` 結果；科助沒有名單工作表。"""
+    data = build(viewer, group_by, grade, class_name, cohort)
+    chief = data["include_absence"]
+    bold = Font(bold=True)
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "彙總"
+    header = [GROUP_BY[data["group_by"]], "學生數", "畢業門檻已達成", "畢業門檻達成率(%)", "已有證照", "證照取得率(%)",
+              "有目標校系", "備審已通過", "備審完成率(%)", "預警人數", "預警比率(%)"]
+    sheet.append(header)
+    for row in [*data["rows"], data["total"]]:
+        sheet.append([row["label"], row["students"], row["grad_met"], row["grad_rate"], row["cert_have"], row["cert_rate"],
+                      row["review_base"], row["review_done"], row["review_rate"], row["alerts"], row["alert_rate"]])
+    for cell in sheet[1]:
+        cell.font = bold
+    sheet.freeze_panes = "B2"
+    sheet.column_dimensions["A"].width = 18
+    dist = book.create_sheet("二技目標分布")
+    dist.append(["目標校系", "學生數"])
+    for row in data["targets"]:
+        dist.append([row["name"], row["students"]])
+    for cell in dist[1]:
+        cell.font = bold
+    dist.column_dimensions["A"].width = 36
+    if chief:
+        roster = book.create_sheet("名單")
+        roster.append(["學號", "姓名", "班級", "年級", "畢業門檻", "已確認證照數", "目標校系", "備審", "預警原因"])
+        for member in members(viewer, "students", group_by=data["group_by"], grade=grade, class_name=class_name, cohort=cohort):
+            roster.append([member["student_no"], member["name"], member["class_name"], member["grade_label"],
+                           member["grad_label"], member["certs"], member["targets"], member["review"],
+                           "、".join(member["reasons"])])
+        for cell in roster[1]:
+            cell.font = bold
+        roster.freeze_panes = "C2"
+        roster.auto_filter.ref = f"A1:I{max(roster.max_row, 2)}"
+    notes = book.create_sheet("口徑說明")
+    notes.append(["口徑說明"])
+    notes["A1"].font = bold
+    notes.append([f"匯出日期：{date.today().isoformat()}　分組：{GROUP_BY[data['group_by']]}"])
+    if not chief:
+        notes.append(["本檔不含缺曠（缺曠只有科主任可看），也沒有學生名單。"])
+    for line in RULES:
+        notes.append([line])
+    notes.column_dimensions["A"].width = 100
+    stream = BytesIO()
+    book.save(stream)
+    stream.seek(0)
+    return stream

@@ -441,7 +441,7 @@ def project_types():
         except ValueError:
             abort(400, description="學年度要填數字。")
         if not code or not name or ProjectType.query.filter_by(code=code).first():
-            abort(400, description="專題類型的代碼與名稱都要填，而且不能和既有的重複。")
+            abort(400, description="清單類型的代碼與名稱都要填，而且不能和既有的重複。")
         db.session.add(
             ProjectType(code=code, name=name, school_year=school_year, is_active=True)
         )
@@ -474,7 +474,7 @@ def create_requirement_template(project_type_id):
     name = request.form.get("name", "").strip()
     version = request.form.get("version", "").strip()
     if not name or not version:
-        abort(400, description="模板名稱與版本都要填。")
+        abort(400, description="清單名稱與版本都要填。")
     db.session.add(
         RequirementTemplate(
             project_type_id=project_type.id,
@@ -506,7 +506,7 @@ def create_requirement_item(template_id):
         abort(404)
     title = request.form.get("title", "").strip()
     if not title:
-        abort(400, description="要求項目的標題要填。")
+        abort(400, description="檢查項目的標題要填。")
     try:
         sort_order = int(request.form.get("sort_order", "0"))
     except ValueError:
@@ -932,10 +932,27 @@ def audit_logs():
     """操作紀錄（規格 M11）：最近 200 筆，可依動作篩選。只顯示角色與使用者編號，不顯示姓名與學號。"""
     from app.services import audit_service
 
+    from sqlalchemy import func
+
     action = request.args.get("action", "").strip()
-    query = AuditLog.query
+    role = request.args.get("role", "").strip()
+    base = AuditLog.query
     if action:
-        query = query.filter_by(action=action)
+        base = base.filter_by(action=action)
+    # 角色件數依「動作」條件計算；沒有對應使用者的紀錄算「系統」
+    counts = {"system": 0}
+    for row_role, total in (db.session.query(User.role, func.count(AuditLog.id))
+                            .select_from(AuditLog).outerjoin(User, User.id == AuditLog.user_id)
+                            .filter(*([AuditLog.action == action] if action else []))
+                            .group_by(User.role).all()):
+        counts["system" if row_role is None else row_role] = total
+    query = base
+    if role == "system":
+        query = query.filter(AuditLog.user_id.is_(None))
+    elif role in ("student", "teacher", "staff", "admin"):
+        query = query.join(User, User.id == AuditLog.user_id).filter(User.role == role)
+    else:
+        role = ""
     logs = query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(200).all()
     known = {row[0] for row in db.session.query(AuditLog.action).distinct()}
     return render_template(
@@ -943,6 +960,8 @@ def audit_logs():
         user=get_current_user(),
         logs=logs,
         action=action,
+        role=role,
+        role_counts=counts,
         actions=sorted(known | set(audit_service.ACTION_LABELS)),
         label=audit_service.label,
     )
