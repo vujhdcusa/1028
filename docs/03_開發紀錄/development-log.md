@@ -1,3 +1,10 @@
+## 2026-11-25｜Claude｜最終走查修正第一批：導師自傳審閱頁
+
+- 目標：修掉走查發現的壞連結與重複標題。
+- 修改檔案：`app/routes/teacher.py`（左側清單與上下一位只列有自傳的學生，原本送審時沒有自傳的學生點進去是 404）、`app/templates/teacher_autobiography_edit.html`（移除重複的返回連結與第二個大標題）、新增 `tests/test_teacher_autobiography_queue.py`。
+- 驗證結果：新測試修正前失敗、修正後通過；與 `tests/test_autobiography_suggestions.py` 共 9 項通過。
+- 下一步：繼續五角色最終走查。
+
 ## 2026-11-25｜Claude｜角色走查第二輪（口試版定稿）
 
 - 目標：文件定稿前，在合併口試版定稿（`a173c131`）的本分支（`f41c1c56`）上，用全新假資料站（埠 5241）重走各角色與今晚新功能，對照上一份報告的 19 項問題；只記錄不修程式。
