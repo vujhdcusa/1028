@@ -11,7 +11,7 @@
   <header class="work-heading">
     <div><h1>學期回顧</h1>
       <p>範圍：{{ scope.label }}（{{ scope.students|length }} 位在學學生）。草稿只用彙總人數產生；每條建議要你選負責人與期限、按「確認成立」才生效。</p></div>
-    <form method="post" action="{{ generate_url }}"><button class="button" type="submit" data-term-generate>產生本學期回顧草稿</button></form>
+    <form method="post" action="{{ generate_url }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-term-generate>產生本學期回顧草稿</button></form>
   </header>
 
   {% if not review %}
@@ -71,6 +71,7 @@
         {% if s.reason %}<p class="small muted">依據：{{ s.reason }}</p>{% endif %}
         {% if s.status == "pending" %}
         <form method="post" action="{{ base }}/suggestions/{{ s.id }}" class="tr-sug__form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label>負責人
             <select name="owner_id" required><option value="">請選負責人</option>
               {% for o in owners %}<option value="{{ o.id }}">{{ o.display_name or o.username }}{% if o.job_title %}（{{ o.job_title }}）{% elif o.role == "teacher" %}（導師）{% elif o.role == "admin" %}（管理員）{% endif %}</option>{% endfor %}

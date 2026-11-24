@@ -396,7 +396,8 @@ def _render_edit(teacher, student, program, output, stale=None, comment_error=No
     for s in all_students:
         s_draft = latest_draft(s, program) if program else None
         s_review = latest_review(s, program) if program else None
-        if s_draft or s_review or s.id == student.id:
+        # 只列有自傳可看的學生：送審時沒有自傳的人點進去會是 404
+        if s_draft or s.id == student.id:
             s_pending = suggestions.pending(s, program.id) if program else []
             is_cur = (s.id == student.id)
             if is_cur:

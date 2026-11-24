@@ -72,8 +72,8 @@
   [data-ui="student-v2"] .course-table td:first-child { color: var(--soft); font-size: var(--fs-sm); font-weight: 400; }
   [data-ui="student-v2"] .course-table td:first-child::before { content: attr(data-label) "："; }
   [data-ui="student-v2"] .course-table td:last-child { grid-row: 1 / span 6; }
-  [data-ui="student-v2"] .record-cards { grid-template-columns: 1fr 1fr; gap: 12px; }
-  [data-ui="student-v2"] .record-card { min-height: 120px; padding: 12px; }
+  [data-ui="student-v2"] .record-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  [data-ui="student-v2"] .record-card { min-width: 0; min-height: 120px; padding: 12px; overflow-wrap: anywhere; }
   [data-ui="student-v2"] .table-wrap { overflow: visible; border: 0; }
   /* 卡片化後長句要能換行（全站表格在窄螢幕設了 keep-all，中文長句會撐破畫面；11-12 驗收：備審資料頁寬 488px） */
   [data-ui="student-v2"] .sv2-table tr { grid-template-columns: minmax(0, 1fr) auto; }

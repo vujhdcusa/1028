@@ -17,20 +17,14 @@
       <header
         style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
         <div>
-          <p class="small"><a href="{{ url_for('teacher.student_detail', student_id=student.id) }}">← {{
-              student.display_name }}</a>{% if program %} · {{ program.school_name }} {{ program.department_name }} · <a
-              href="{{ url_for('teacher.autobiography_versions', student_id=student.id, program_id=program.id) }}">版本紀錄</a>{%
-            endif %}</p>
-          <h1>修改自傳（目前第 {{ version }} 版）</h1>
-          <p>改文字請按最下面的「儲存成新的一版」，原本的版本會保留，學生看得到你改了哪裡。每段下方可以新增註解或回覆，註解會個別送出、學生會收到通知；自傳文字還沒儲存就送註解，系統會先提醒你。</p>
           <p class="small" style="margin:0 0 2px;">
-            <a href="{{ url_for('teacher.student_detail', student_id=student.id) }}">← 回到 {{ student.display_name }}
-              資料</a>
+            <a href="{{ url_for('teacher.student_detail', student_id=student.id) }}">← 回{{ student.display_name }}資料</a>
             {% if program %} · {{ program.school_name }} {{ program.department_name }} · <a
               href="{{ url_for('teacher.autobiography_versions', student_id=student.id, program_id=program.id) }}">版本紀錄</a>{%
             endif %}
           </p>
           <h1 class="h2" style="margin:0;">{{ student.display_name }}的自傳審閱（第 {{ version }} 版）</h1>
+          <p class="small">改文字請按最下面的「儲存成新的一版」，原本的版本會保留，學生看得到你改了哪裡。每段下方可以新增註解或回覆，註解會個別送出、學生會收到通知；自傳文字還沒儲存就送註解，系統會先提醒你。</p>
         </div>
 
         <!-- 上一位／下一位學生（手機與平板便利用） -->
