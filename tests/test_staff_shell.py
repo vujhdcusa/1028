@@ -180,15 +180,19 @@ def test_server_error_page_is_friendly_and_hides_details():
     assert json_response.status_code == 500 and json_response.get_json()["error"] == "系統暫時出了問題"
 
 
-def test_logout_sits_in_topbar_and_side_switch_is_remembered():
-    """2026-11-24 使用者：側欄太長時登出被擠掉 → 登出固定在上方；選單可靠左／靠右並記住。"""
+def test_topbar_is_tidy_logout_once_and_side_switch_inside_account_menu():
+    """2026-11-25 使用者：頁首太亂。整理：選單位置切換收進帳號選單、登出只留上方一個、控制項同一種外觀。"""
     for username, path in (("st-teacher", "/teacher/dashboard"), ("st-staff", "/staff/dashboard"),
                            ("st-chief", "/staff/dashboard"), ("st-admin", "/admin/dashboard")):
         html = login(shell_app().test_client(), username).get(path).get_data(as_text=True)
         top = html[html.index('<header class="topbar"'):html.index("</header>")]
-        direct = top.split('class="account-menu"')[0]  # 帳號選單之前＝直接露出的工具列
+        direct, panel = top.split('class="account-menu"', 1)  # 直接露出的工具列 / 帳號選單
         assert 'class="topbar__logout"' in direct and ">登出</button>" in direct
-        assert "data-side-toggle" in direct
+        assert top.count(">登出</button>") == 1  # 登出不重複：帳號選單裡不再放
+        assert "data-side-toggle" not in direct and "data-side-toggle" in panel  # 靠左靠右收進帳號選單
+        assert "選單靠右" not in direct
+        assert 'class="topbar__menu-text"' not in top  # 手機選單鈕只有圖示（有 aria-label）
+        assert 'aria-label="開啟選單"' in top
         assert 'localStorage.getItem("staff-sidebar-side")' in html.split("</head>")[0]
         assert 'class="topbar__logout"' not in sidebar_of(html)
     css = CSS.read_text(encoding="utf-8")
