@@ -186,3 +186,87 @@ def test_personal_events_do_not_leak_to_ics_or_google_list(app):
     ics = app.test_client().get(f"/calendar/{token}.ics").get_data(as_text=True)
     assert "私人備忘錄" not in ics and "秘密" not in ics
     assert html.count("加入 Google 日曆：私人備忘錄") == 0
+
+
+# ---- 各校自訂日期（招生時程頁最下面，填了就進月曆）----
+def add_target(username="evt1", code="X-001"):
+    from app.models import AdmissionProgram, StudentTarget
+    user = User.query.filter_by(username=username).one()
+    program = AdmissionProgram(program_code=code, admission_year=116, school_name="測試科技大學",
+                               department_name="資訊管理系", status="published")
+    db.session.add(program)
+    db.session.flush()
+    target = StudentTarget(student_id=user.id, rule_version_id=program.id)
+    db.session.add(target)
+    db.session.commit()
+    return target.id
+
+
+def add_date(client, target_id, **override):
+    data = {"label": "報名截止", "day": "2026-12-10", "time": "17:00"}
+    data.update(override)
+    return client.post(f"/student/schedule/targets/{target_id}/dates", data=data)
+
+
+def test_target_date_shows_in_month_and_in_bottom_section(app):
+    client = login(app.test_client())
+    target_id = add_target()
+    response = add_date(client, target_id)
+    assert response.status_code == 302 and "month=2026-12" in response.headers["Location"]
+    html = page(client, "month=2026-12")
+    cell = html[html.index('data-day="2026-12-10"'):]
+    cell = cell[:cell.index("</div>")]
+    assert "報名截止" in cell and 'data-category="target"' in cell and "17:00" in cell
+    bottom = html[html.index('id="my-school-schedules"'):]
+    assert "測試科技大學" in bottom and "報名截止" in bottom and "2026/12/10" in bottom
+    detail = page(client, "month=2026-12&day=2026-12-10")
+    assert "測試科技大學 資訊管理系：報名截止" in detail[detail.index("data-month-detail"):]
+
+
+def test_target_date_rejects_bad_input_and_foreign_target(app):
+    client = login(app.test_client())
+    target_id = add_target("evt1", "X-001")
+    foreign_id = add_target("evt2", "X-002")
+    assert add_date(client, target_id, label=" ").status_code == 400
+    assert add_date(client, target_id, day="2026-02-30").status_code == 400
+    assert add_date(client, target_id, label="x" * 61).status_code == 400
+    assert add_date(client, foreign_id).status_code == 404
+    assert StudentCalendarEvent.query.count() == 0
+
+
+def test_target_date_can_be_deleted_and_is_private(app):
+    client = login(app.test_client())
+    target_id = add_target()
+    add_date(client, target_id)
+    row = StudentCalendarEvent.query.one()
+    assert row.category == "target" and row.target_id == target_id
+    other = login(app.test_client(), "evt2")
+    assert other.post(f"/student/calendar/events/{row.id}/delete").status_code == 404
+    assert client.post(f"/student/calendar/events/{row.id}/delete").status_code == 302
+    assert StudentCalendarEvent.query.count() == 0
+
+
+def test_target_category_listed_in_filter_and_not_offered_in_personal_form(app):
+    client = login(app.test_client())
+    html = page(client)
+    assert 'name="show" value="target"' in html
+    form_html = html[html.index('id="new-calendar-event"'):]
+    assert 'value="target"' not in form_html
+    with pytest.raises(ValueError):
+        student_calendar.fields(form(category="target"))
+
+
+def test_target_date_supports_end_day_and_note_and_shows_in_detail(app):
+    client = login(app.test_client())
+    target_id = add_target()
+    assert add_date(client, target_id, label="書面審查", day="2026-12-10", end_day="2026-12-12", time="",
+                    note="線上上傳").status_code == 302
+    html = page(client, "month=2026-12")
+    for day in ("2026-12-10", "2026-12-11", "2026-12-12"):
+        cell = html[html.index(f'data-day="{day}"'):]
+        assert "書面審查" in cell[:cell.index("</div>")], day
+    detail = page(client, "month=2026-12&day=2026-12-11")
+    block = detail[detail.index("data-month-detail"):]
+    assert "2026/12/10 至 2026/12/12" in block and "線上上傳" in block
+    assert add_date(client, target_id, end_day="2026-12-01").status_code == 400
+    assert add_date(client, target_id, note="x" * 501).status_code == 400

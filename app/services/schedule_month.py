@@ -39,6 +39,14 @@ def _meta(event):
     return {"category": category, "category_label": CATEGORIES.get(category, ""), "color": color}
 
 
+def _source_link(event):
+    """出處網址；有頁碼時加 #page=N，瀏覽器的 PDF 檢視器會直接跳到那一頁。"""
+    url, page = event.get("url") or "", event.get("page")
+    if url and page and "#" not in url and url.lower().split("?")[0].endswith(".pdf"):
+        return f"{url}#page={page}"
+    return url
+
+
 def _when(event):
     fmt = "%Y/%m/%d" if event.get("all_day") else "%Y/%m/%d %H:%M"
     start, end = event["start"], event.get("end")
@@ -99,7 +107,7 @@ def build_month(events, month, selected=None, today=None):
         weeks.append(row)
     detail = [
         {"uid": e["uid"], "name": e["name"], "when": _when(e), "state": _state(e, today), "countdown": _countdown(e, today), "note": e.get("description") or "",
-         "url": e.get("url") or "", "row": e.get("fields"), **_meta(e)}
+         "url": _source_link(e), "page": e.get("page"), "row": e.get("fields"), **_meta(e)}
         for e in by_day.get(selected, [])
     ] if selected else []
     return {

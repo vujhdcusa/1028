@@ -1,0 +1,18 @@
+{# 老師、科辦、管理員的行事曆：自己新增行程、分類上色、依分類篩選，行程只有本人看得到。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "calendar" %}
+
+{% block title %}行事曆｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "行事曆") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide">
+  <header class="work-heading">
+    <div><h1>行事曆</h1>
+      <p>記下自己的行程，分類上色，需要時只看某幾類。畢業檢核日期是教務處公告的共同日期；你新增的行程只有你看得到。</p></div>
+  </header>
+  {% include "partials/schedule_month.html" %}
+</section>
+{% endblock %}

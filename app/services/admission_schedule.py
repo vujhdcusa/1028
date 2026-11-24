@@ -35,7 +35,7 @@ def _published_events():
     for event in AdmissionScheduleEvent.query.filter_by(status="published").order_by(AdmissionScheduleEvent.id):
         groups.setdefault((event.channel, event.admission_year), []).append({
             "name": event.name, "start": event.start_at, "end": event.end_at, "note": event.note or "",
-            "source": event.source_url or "",
+            "source": event.source_url or "", "page": None,
         })
     return groups
 
@@ -58,6 +58,7 @@ def load_schedule(path=None):
                 "end": _parse(row["結束"]),
                 "note": row["說明"].strip(),
                 "source": row["出處"].strip(),
+                "page": int(row["頁碼"]) if (row.get("頁碼") or "").strip().isdigit() else None,
             })
     if use_database:
         schedule.update(_published_events())
