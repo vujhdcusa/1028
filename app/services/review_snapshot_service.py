@@ -126,6 +126,7 @@ NOTICES = {
     "done": "這份送審已經處理過了，請重新整理頁面。",
     "newer": "學生已經送出新的送審，這一筆不能再變更，請處理最新的那一筆。",
     "changed": "學生剛更新了送審內容，請先看新的內容再確認。",
+    "no_autobiography": "學生還沒有自傳，不能確認；請選「需要修改」，請學生先寫好自傳再重新送審。",
     "autobiography_changed": "學生送審後自傳又存了新版本，不能確認舊的那份；請選「需要修改」請學生重新送審。",
 }
 
@@ -154,6 +155,8 @@ def decide(review, teacher, decision, comment, seen_taken_at=None, autobiography
     _check_latest(review)
     if (review.snapshot_json or {}).get("taken_at", "") != (seen_taken_at or ""):
         raise ReviewChanged("changed", NOTICES["changed"])
+    if decision == "confirmed" and autobiography_service.latest_draft(review.student, review.program) is None:
+        raise ReviewChanged("no_autobiography", NOTICES["no_autobiography"])
     if decision == "confirmed" and autobiography_changed(review):
         raise ReviewChanged("autobiography_changed", NOTICES["autobiography_changed"])
     review.status = decision

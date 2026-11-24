@@ -229,9 +229,13 @@ def meeting_export():
     assistant_permissions.require(user, "meeting_view")
     assistant_permissions.require(user, "meeting_export")
     filters = _meeting_filters()
-    stream = meeting_stats.export_xlsx(user, **filters)
-    audit_service.record(user, "staff.meeting_export", None, None, {"group_by": filters["group_by"]}, commit=True)
-    return send_file(stream, as_attachment=True, download_name="達成率與預警.xlsx",
+    scope = request.args.get("scope", "")
+    scope = scope if scope in meeting_stats.EXPORT_SCOPES else None
+    stream = meeting_stats.export_xlsx(user, scope=scope, **filters)
+    audit_service.record(user, "staff.meeting_export", None, None,
+                         {"group_by": meeting_stats.EXPORT_SCOPES[scope][1] if scope else filters["group_by"],
+                          "scope": scope or "filtered"}, commit=True)
+    return send_file(stream, as_attachment=True, download_name=meeting_stats.export_filename(scope),
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 

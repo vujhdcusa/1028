@@ -327,22 +327,21 @@ def class_overview(students, today=None):
     overview = {"total": len(students), "met": 0, "gap": 0, "data": 0, "other": 0, "priority": []}
     ranked = []
     for student in students:
-        assessment = check.assess(student, today=today, curriculum=curriculum)
-        results = [data["result"] for data in assessment["items"].values()]
+        # 人數一律用即時判定（check.student_status），和名單、預警、科主任頁同一份；案件只用來排優先順序
+        status = check.student_status(student, today=today, curriculum=curriculum)
         cases = by_student.get(student.id, [])
-        grade = assessment["stage"].get("grade") or 0
-        active = [case for case in cases if case.status != "awaiting_verification"]
-        # 舊資料裡待核對的案件不算「確定有缺口」，也不算「已達門檻」：歸在 other（等待核對、修課中等）
-        if any(case.case_type == "gap" for case in active):
-            overview["gap"] += 1
-        elif active or "insufficient_data" in results:
-            overview["data"] += 1
-        elif cases:
-            overview["other"] += 1
-        elif all(result == "met" for result in results):
-            overview["met"] += 1
-        else:
-            overview["other"] += 1
+        grade = status["assessment"]["stage"].get("grade") or 0
+        key = status["key"]
+        overview[{"met": "met", "gap": "gap", "waiting": "data", "progress": "other"}[key]] += 1
+        if key in ("gap", "waiting") and not any(case.status != "awaiting_verification" for case in cases):
+            # 即時判定有缺口或待確認，但還沒有案件（例如還沒同步）：照樣列進優先關心，連到學生頁
+            items = status["gap_items"]
+            label = ("、".join(row["text"] for row in items) if items else
+                     ("資料待確認" if key == "waiting" else "有缺口"))
+            ranked.append(((0 if key == "gap" else 1, 9, -grade, 0, 10**9 + student.id),
+                           {"student": student, "case": None, "label": label,
+                            "hint": "依實施要點第五點補救或請洽科辦" if key == "gap" else "請學生上傳並確認資料",
+                            "status": status}))
         for case in cases:
             if case.status == "awaiting_verification":
                 # 排在未處理的缺口與資料補充案件之後

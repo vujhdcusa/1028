@@ -29,7 +29,7 @@
     {% else %}
     <article class="work-metric"><span>等待你確認</span><strong>{{ pending_total }}</strong><small>份備審資料</small></article>
     {% endif %}
-    <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_graduation', **class_arg) }}" data-gap-link><span>確定有缺口</span><strong>{{ grad.gap }}</strong><small>人 · 看畢業門檻</small></a>
+    <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_graduation', **class_arg) }}" data-gap-link><span>有缺口</span><strong>{{ grad.gap }}</strong><small>人 · 看畢業門檻</small></a>
   </div>
 
   {% include "partials/teacher_attention.html" %}
@@ -41,8 +41,8 @@
     <ul class="work-list" data-priority-preview>
       {% for row in grad.priority[:5] %}
       <li><span class="work-list__index">{{ loop.index }}</span>
-        <div><strong>{{ row.student.display_name }} <span class="muted small mono">{{ row.case.number }}</span></strong><span>{{ row.label }} · {{ row.hint }}</span></div>
-        <a class="button button--small" href="{{ url_for('graduation.case_detail', case_id=row.case.id) }}" aria-label="查看 {{ row.student.display_name }} 的畢業門檻案件">查看</a></li>
+        <div><strong>{{ row.student.display_name }} <span class="muted small mono">{{ row.case.number if row.case else "" }}</span></strong><span>{{ row.label }} · {{ row.hint }}</span></div>
+        <a class="button button--small" href="{{ url_for('graduation.case_detail', case_id=row.case.id) if row.case else url_for('teacher.student_detail', student_id=row.student.id) }}" aria-label="查看 {{ row.student.display_name }} 的畢業門檻案件">查看</a></li>
       {% endfor %}
     </ul>
     {% if grad.priority|length > 5 %}<p class="small"><a href="{{ url_for('main.teacher_graduation', **class_arg) }}">還有 {{ grad.priority|length - 5 }} 位，查看全部 →</a></p>{% endif %}
@@ -53,7 +53,7 @@
   </section>
 
   <div class="work-metrics teacher-entries" data-teacher-entries data-tour="完整內容各自一頁：畢業門檻、學生名單、目標校系。" data-tour-order="4">
-    <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_graduation', **class_arg) }}"><span>畢業門檻</span><strong>{{ grad.total }}</strong><small>人 · 已達 {{ grad.met }}、缺口 {{ grad.gap }}、待確認 {{ grad.data }}</small></a>
+    <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_graduation', **class_arg) }}"><span>畢業門檻</span><strong>{{ grad.total }}</strong><small>人 · 已達門檻 {{ grad.met }}、有缺口 {{ grad.gap }}、資料待確認 {{ grad.data }}、修課中 {{ grad.other }}</small></a>
     <a data-feature-id="teacher-dashboard-roster" class="work-metric work-metric--link" href="{{ url_for('main.teacher_roster', **class_arg) }}"><span>學生名單</span><strong>{{ class_rows|length }}</strong><small>人 · 搜尋、排序、匯出 Excel</small></a>
     <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_targets', **class_arg) }}"><span>目標校系</span><strong>{{ target_statistics|length }}</strong><small>所學校 · 已選目標校系 {{ class_rows|selectattr("targets")|list|length }} 人</small></a>
   </div>

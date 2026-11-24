@@ -374,9 +374,24 @@ def test_first_year_student_can_look_but_not_send_or_write(app):
 
 # ---------- Task 3：送審快照、導師確認與撤回 ----------
 
-def choose_and_send(app, client, pid=None):
+def add_autobiography_draft(app, pid):
+    """P-06（2026-11-25）：沒有自傳導師不能確認，所以要確認的測試先給學生一份自傳草稿。"""
+    from app.models import LearningProfileOutput
+    from app.services import autobiography_service
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        db.session.add(LearningProfileOutput(
+            student_id=student.id, output_type=autobiography_service.OUTPUT_TYPE, source_snapshot_json={},
+            content_json={"program_id": pid, "version": 1, "provider": "demo",
+                          "paragraphs": [{"title": "段一", "text": "測試自傳"}]}))
+        db.session.commit()
+
+
+def choose_and_send(app, client, pid=None, with_draft=True):
     pid = pid or program_id(app)
     client.post("/student/targets", data={"program_id": pid})
+    if with_draft:
+        add_autobiography_draft(app, pid)
     client.post(f"/student/targets/{pid}/review")
     return pid
 
@@ -398,7 +413,7 @@ def test_request_review_saves_a_snapshot(app):
     add_portfolio(app, title="確認過的競賽", status="confirmed")
     add_portfolio(app, title="還在寫的草稿", status="draft")
 
-    choose_and_send(app, login(app))
+    choose_and_send(app, login(app), with_draft=False)
 
     snapshot = latest_review_row(app)["snapshot"]
     texts = " ".join(fact["text"] for fact in snapshot["facts"])
