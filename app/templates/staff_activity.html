@@ -1,6 +1,7 @@
 {# 依操作者與動作呈現科辦紀錄，查閱範圍由後端決定。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
+{% from "partials/page_frame.html" import empty_state %}
 {% set page_name = "staff-activity" %}
 
 {% block title %}科辦操作紀錄｜資管科智慧學習歷程系統{% endblock %}
@@ -26,7 +27,7 @@
   </section>
   {% endif %}
   <section class="work-panel">
-    <div class="table-wrap" data-tour="查看時間與動作，核對處理紀錄。" data-tour-order="2">
+    {% if logs %}<div class="table-wrap" data-tour="查看時間與動作，核對處理紀錄。" data-tour-order="2">
       <table class="data-table">
         <thead><tr><th>時間</th>{% if see_all %}<th>人員</th>{% endif %}<th>動作</th><th>對象</th></tr></thead>
         <tbody>
@@ -37,12 +38,10 @@
             <td>{{ label(log.action) }}</td>
             <td class="mono">{% if log.target_type == "award_certificate" %}<a href="{{ url_for('certificate.certificate_view', cert_id=log.target_id) }}">獎狀 #{{ log.target_id }}</a>{% elif log.target_type %}{{ log.target_type }} #{{ log.target_id }}{% else %}—{% endif %}</td>
           </tr>
-          {% else %}
-          <tr class="empty-row"><td colspan="{{ 4 if see_all else 3 }}">還沒有操作紀錄。</td></tr>
           {% endfor %}
         </tbody>
       </table>
-    </div>
+    </div>{% else %}{{ empty_state("還沒有操作紀錄", "開立、核准、退回、表單上架等動作發生後，會記錄在這裡。") }}{% endif %}
   </section>
 </section>
 {% endblock %}

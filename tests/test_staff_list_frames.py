@@ -57,3 +57,46 @@ def test_transfer_students_status_filter_and_empty_state(app):  # noqa: F811
     assert "S1" in body and "S2" not in body
     confirmed = assist.get("/staff/transfer-students?status=confirmed").get_data(as_text=True).split("<tbody>")[1]
     assert "S2" in confirmed and "S1" not in confirmed
+
+
+def _log_app():
+    from app import create_app
+    from app.models import AuditLog, User
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "WTF_CSRF_ENABLED": False})
+    with app.app_context():
+        db.create_all()
+        people = {}
+        for name, role, title in (("adm", "admin", None), ("stu", "student", None), ("chief", "staff", "主任"), ("assist", "staff", "科助")):
+            u = User(username=name, display_name=name, role=role, job_title=title)
+            u.set_password("pw")
+            db.session.add(u)
+            people[name] = u
+        db.session.flush()
+        for who, action in (("stu", "student.login"), ("stu", "student.login"), ("stu", "file.upload"), ("assist", "form.publish")):
+            db.session.add(AuditLog(user_id=people[who].id, action=action, target_type="x", target_id=1))
+        db.session.add(AuditLog(user_id=None, action="system.backup", target_type=None, target_id=None))
+        db.session.commit()
+    return app
+
+
+def test_admin_audit_logs_role_filter_with_counts_and_empty_state():
+    app = _log_app()
+    client = app.test_client()
+    client.post("/admin/login", data={"username": "adm", "password": "pw"})
+    html = client.get("/admin/audit-logs").get_data(as_text=True)
+    counts = counts_of(bar_of(html))
+    # 管理員自己登入也會留一筆紀錄
+    assert counts == {"全部": 6, "學生": 3, "導師": 0, "科辦": 1, "管理者": 1, "系統": 1}
+    only_students = client.get("/admin/audit-logs?role=student").get_data(as_text=True)
+    assert re.search(r'is-current"[^>]*aria-current="true"[^>]*>學生', bar_of(only_students))
+    assert only_students.split("<tbody>")[1].count("<tr>") == 3 and "form.publish" not in only_students
+    system = client.get("/admin/audit-logs?role=system").get_data(as_text=True)
+    assert "system.backup" in system and "student.login" not in system
+    nothing = client.get("/admin/audit-logs?role=teacher").get_data(as_text=True)
+    assert 'class="empty-state"' in nothing and "empty-row" not in nothing
+
+
+def test_staff_activity_empty_state(app):  # noqa: F811
+    app_, ids = app
+    html = login(app_, "chief").get(f"/staff/activity?person={ids['clerk']}").get_data(as_text=True)  # 這位科辦還沒有任何動作
+    assert 'class="empty-state"' in html and "還沒有操作紀錄" in html and "empty-row" not in html
