@@ -251,3 +251,7 @@ html[data-staff-ui] .work-metric {
 
 /* 手機：標題區靠左排（原本 align-items 設成靠下，遇到 theme-campus 窄版改直排時會把標題擠到右邊） */
 @media (max-width: 640px) { html[data-staff-ui] .work-heading { align-items: flex-start; } }
+
+/* 學生端 `a { color: accent }` 的權重比篩選項高，狀態列文字要明確用墨色，目前項用淺色字 */
+html[data-staff-ui] .statusbar__item { color: var(--ink); }
+html[data-staff-ui] .statusbar__item.is-current { color: var(--on, #fff); }
