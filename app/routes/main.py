@@ -22,6 +22,7 @@ from app.services.journey_service import GRADE_LABELS, current_grade, CATEGORY_K
 from app.services import school_google_login as g_login
 from app.services import check_dates as check_dates_service
 from app.services import admin_guard
+from app.services import e_certificate_switch, staff_roles
 
 main_bp = Blueprint("main", __name__)
 
@@ -667,17 +668,23 @@ def staff_activity():
 @main_bp.get("/staff/dashboard")
 @role_required("staff")
 def staff_dashboard():
-    """科辦首頁只放規格書定的工作：電子獎狀。
-    「待處理送件／登錄共同結論」2026-10-10 已拿掉（科辦不看備審），舊資料保留但不再列出。
-    「畢業缺口待核對」2026-11-09 拿掉：畢業資格審查由教務處負責，改善後案件自動結案。"""
+    """顯示已啟用的待辦與科辦角色的常用入口。"""
     user = get_current_user()
-    pending_certificates = AwardCertificate.query.filter_by(status="pending")
+    show_e_certificate = e_certificate_switch.is_enabled()
+    certificate_count = 0
+    certificate_rows = []
+    if show_e_certificate:
+        pending_certificates = AwardCertificate.query.filter_by(status="pending")
+        certificate_count = pending_certificates.count()
+        certificate_rows = pending_certificates.order_by(AwardCertificate.created_at, AwardCertificate.id).limit(5).all()
     return render_template(
         "dashboard.html",
         title="科辦工作台",
         user=user,
-        staff_pending_certificates=pending_certificates.count(),
-        staff_certificate_rows=pending_certificates.order_by(AwardCertificate.created_at).limit(5).all(),
+        show_e_certificate=show_e_certificate,
+        staff_is_chief=staff_roles.is_chief(user),
+        staff_pending_certificates=certificate_count,
+        staff_certificate_rows=certificate_rows,
     )
 
 
@@ -734,7 +741,6 @@ def role_dashboard(role):
 @main_bp.app_context_processor
 def inject_e_certificate_switch():
     """電子獎狀是否在選單與工作台顯示（由系統管理員的開關控制，預設關閉）。"""
-    from app.services import e_certificate_switch
     return {"show_e_certificate": e_certificate_switch.is_enabled()}
 
 

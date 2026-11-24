@@ -6,7 +6,7 @@ import io
 
 
 def test_staff_instructions_name_the_actual_approver(tmp_path):
-    app = cert_app(tmp_path)
+    app = cert_app(tmp_path, awards_enabled=True)
     client = client_for(app, "assistant")
     for path in ("/staff/dashboard", "/staff/certificates"):
         response = client.get(path)

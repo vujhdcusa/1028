@@ -39,10 +39,15 @@ TODAY = date(2026, 11, 10)  # 115 學年度：111 入學 = 五年級、112 = 四
 SEND_REVIEW = "向甄審校院繳費並寄送備審資料"
 
 
-def _app(tmp_path, *, send_review=True, send_review_end=True):
+def _app(tmp_path, *, send_review=True, send_review_end=True, awards_enabled=False):
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "UPLOAD_FOLDER": str(tmp_path)})
     with app.app_context():
         db.create_all()
+        if awards_enabled:
+            from app.models import SystemSetting
+            from app.services.e_certificate_switch import KEY
+
+            db.session.add(SystemSetting(key=KEY, value="1"))
         users = {}
         for username, name, role in [("admin", "系統管理員", "admin"), ("s5", "王五年", "student"),
                                      ("s4", "李四年", "student"), ("s3", "張三年", "student"),
@@ -406,7 +411,7 @@ def _freeze_today(monkeypatch, day):
 
 def test_staff_home_shows_deadline_card(tmp_path, monkeypatch):
     _freeze_today(monkeypatch, TODAY)
-    app = _app(tmp_path)
+    app = _app(tmp_path, awards_enabled=True)
     _pending_certificate(app)
     _published(app)
     page = _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
@@ -419,20 +424,20 @@ def test_staff_home_shows_deadline_card(tmp_path, monkeypatch):
 
 def test_staff_home_card_hidden_after_deadline(tmp_path, monkeypatch):
     _freeze_today(monkeypatch, date(2027, 4, 25))
-    app = _app(tmp_path)
+    app = _app(tmp_path, awards_enabled=True)
     _published(app)
     assert "data-admission-deadline" not in _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
 
 
 def test_staff_home_card_hidden_without_announcement(tmp_path, monkeypatch):
     _freeze_today(monkeypatch, TODAY)
-    app = _app(tmp_path)
+    app = _app(tmp_path, awards_enabled=True)
     assert "data-admission-deadline" not in _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
 
 
 def test_staff_home_not_stated(tmp_path, monkeypatch):
     _freeze_today(monkeypatch, TODAY)
-    app = _app(tmp_path, send_review=False)
+    app = _app(tmp_path, send_review=False, awards_enabled=True)
     _published(app)
     page = _client(app, "staff").get("/staff/dashboard").get_data(as_text=True)
     assert "data-admission-deadline" in page and "截止日：簡章未載明" in page
@@ -461,7 +466,7 @@ def test_approve_redirect_keeps_approved_message(tmp_path):
 
 
 def test_staff_home_reads_announcements_once(tmp_path, monkeypatch):
-    app = _app(tmp_path)
+    app = _app(tmp_path, awards_enabled=True)
     _published(app)
     calls = []
     original = svc.send_review_deadline
