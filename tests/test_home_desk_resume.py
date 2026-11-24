@@ -356,7 +356,7 @@ def test_desk_shows_both_actions_at_each_grade(app):
         assert "產生學校格式的實習履歷" in actions
         assert "拼好拼圖、生成自傳" in actions
         assert ('href="/student/internship-resume"' in actions) == (grade >= 4)
-        assert ('href="/student/autobiography/batch"' in actions) == (grade >= 5)
+        assert ('href="/student/autobiography/overview"' in actions) == (grade >= 5)
         if grade < 5:
             assert "專五開放生成自傳" in actions
         if grade < 4:

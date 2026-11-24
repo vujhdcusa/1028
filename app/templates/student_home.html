@@ -95,7 +95,7 @@
       </div>
       {% endif %}
       {% if not autobiography_note and desk.count %}
-      <a class="button button--line" href="{{ url_for('student.autobiography_batch') }}" data-stage-go>{{ puzzle_icon }}<span>拼好拼圖、生成自傳</span></a>
+      <a class="button button--line" href="{{ url_for('student.autobiography_overview') }}" data-stage-go>{{ puzzle_icon }}<span>拼好拼圖、生成自傳</span></a>
       {% else %}
       <div class="desk-action-locked">
         <button class="button button--line" type="button" aria-disabled="true" aria-describedby="desk-autobiography-note">{{ puzzle_icon }}<span>拼好拼圖、生成自傳</span></button>
@@ -241,7 +241,7 @@
       <span class="button is-disabled" role="link" aria-disabled="true">請小助手拼好拼圖、生成自傳</span>
       <p class="small muted">先做出至少一片拼圖，小助手才能幫你拼。</p>
       {% else %}
-      <a class="button" href="{{ url_for('student.autobiography_batch') }}" data-assemble>請小助手拼好拼圖、生成自傳</a>
+      <a class="button" href="{{ url_for('student.autobiography_overview') }}" data-assemble>請小助手拼好拼圖、生成自傳</a>
       {% endif %}
     </div>
 

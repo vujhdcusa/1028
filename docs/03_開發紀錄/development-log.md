@@ -1,3 +1,11 @@
+## 2026-11-25｜Claude（W7）｜自傳入口先到總覽、批量生成一律自己勾選
+
+- 目標：按「自傳」不再直接跳進單一校系；批量生成不再一點就整批產生，二技與插大都要學生自己勾選。
+- 修改：新增自傳總覽 `/student/autobiography/overview`（每校一張稿紙，可選單一校系去寫，或進批量生成；只有一所時直接開那一所）；沒帶校系的 `/student/autobiography` 在有兩所以上目標校系時轉到總覽；首頁兩顆按鈕、說明頁、小助手連結改指總覽；批量生成頁加「全選／全不選」與「預計產生 N 份」，沒勾的紙張變淡；後端對插大也檢查勾選（沒勾、重複、非自己的校系都拒絕）。指定單一校系的連結（工作台、通知、缺件頁）不變。
+- 檔案：`app/routes/student.py`、`app/templates/student_autobiography_overview.html`（新）、`student_autobiography_batch.html`、`app/static/css/autobiography-overview.css`（新）、`design-system.css`、`app/static/js/pet-batch.js`、`help.html`、`app/content/help.py`、`student_home.html`、`assistant_agent_service.py`、`quick_dock.html`、新增 `tests/test_autobiography_entry.py`、調整 `test_journey_home.py` 與 `test_home_desk_resume.py` 的連結。
+- 驗證結果：新測試先失敗後通過；375、768、1024、1440 四種寬度看過總覽與批量生成頁，沒有橫向捲動，勾選計數與變淡正常。完整測試 1056 項中 1055 項通過；唯一失敗 `tests/test_work_layer.py::test_teacher_dashboard_hides_retired_project_review` 是導師側欄多了「行事曆」項（起點提交 728e3b0f 已加入，與本次無關，未處理）。
+- 下一步：展示站換版時一併帶入；總覽頁可再加完成回饋動畫。
+
  2026-11-24｜Claude（科主任與科助達成率與預警視窗）｜按班、年級、入學學年度看達成率與預警並匯出 Excel
 ## 2026-11-24｜Claude｜操作紀錄頁套用篩選與空資料提示
 

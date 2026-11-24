@@ -6084,3 +6084,11 @@ html[data-theme="dark"] .teacher-mode-pill a:not(.is-active) {
 .record-card__actions .button--small {
   min-height: 44px;
 }
+
+/* 批量生成：自己勾選校系（2026-11-25） */
+[data-page="student-autobiography-batch"] .batch-choice-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0; }
+[data-page="student-autobiography-batch"] .batch-choice-tools .button { min-height: 44px; }
+[data-page="student-autobiography-batch"] .batch-choice-count { margin-left: auto; }
+[data-page="student-autobiography-batch"] [data-batch-choice-list] label { min-height: 44px; display: flex; align-items: center; gap: .5rem; }
+[data-page="student-autobiography-batch"] .batch-paper--skipped { opacity: .45; filter: grayscale(.6); transition: opacity .25s ease, filter .25s ease; }
+@media (prefers-reduced-motion: reduce) { [data-page="student-autobiography-batch"] .batch-paper--skipped { transition: none; } }

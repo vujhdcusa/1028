@@ -13,6 +13,23 @@
   const csrfToken = container.dataset.csrfToken;
   let papers = Array.from(container.querySelectorAll('.batch-paper'));
   const choices = container.querySelector('[data-batch-choice-list]');
+  if (choices) {
+    const countEl = choices.querySelector('[data-batch-count]');
+    const boxes = () => Array.from(choices.querySelectorAll('input[type="checkbox"]'));
+    const refreshChoice = () => {
+      const picked = boxes().filter(box => box.checked).map(box => box.value);
+      if (countEl) countEl.textContent = String(picked.length);
+      container.querySelectorAll('.batch-paper').forEach(paper => {
+        paper.classList.toggle('batch-paper--skipped', !picked.includes(paper.dataset.programId));
+      });
+    };
+    choices.addEventListener('change', refreshChoice);
+    const all = choices.querySelector('[data-batch-select-all]');
+    const none = choices.querySelector('[data-batch-select-none]');
+    if (all) all.addEventListener('click', () => { boxes().forEach(box => { box.checked = true; }); refreshChoice(); });
+    if (none) none.addEventListener('click', () => { boxes().forEach(box => { box.checked = false; }); refreshChoice(); });
+    refreshChoice();
+  }
   const headlineEl = container.querySelector('[data-batch-headline]');
   const statusTextEl = container.querySelector('[data-batch-status-text]');
   const progressFill = container.querySelector('[data-batch-progress-fill]');
@@ -242,7 +259,7 @@
     }
     const selected = choices ? Array.from(choices.querySelectorAll('input:checked'), input => input.value) : [];
     if (choices && !selected.length) {
-      statusTextEl.textContent = '請至少勾選一個正式志願。';
+      statusTextEl.textContent = '請至少勾選一所要生成的校系。';
       return;
     }
     if (choices) choices.disabled = true;

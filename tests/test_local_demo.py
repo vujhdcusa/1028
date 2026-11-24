@@ -141,12 +141,13 @@ def test_local_autobiography_page_labels_the_draft_as_local_simulation():
         program = AdmissionProgram.query.filter_by(program_code="208003").one()
         db.session.add(StudentTarget(student_id=student.id, rule_version_id=program.id))
         db.session.commit()
+        program_id = program.id
     client = app.test_client()
     login_page = client.get("/login").get_data(as_text=True)
     token = re.search(r'name="csrf_token" value="([^"]+)"', login_page).group(1)
     client.post("/login", data={"csrf_token": token, "username": "student_demo", "password": "demo2026"})
 
-    page = client.get("/student/autobiography").get_data(as_text=True)
+    page = client.get(f"/student/autobiography?program_id={program_id}").get_data(as_text=True)
 
     assert "本機展示站目前沒有設定 AI 金鑰" in page  # 測試環境 AI 關閉時才顯示（11-02 起 AI 開啟時不再誤稱不呼叫）
     assert 'name="own_api_key"' not in page
