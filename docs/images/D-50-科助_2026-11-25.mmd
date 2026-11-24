@@ -1,0 +1,9 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+A([開始]):::start --> B[科助登入工作台] --> C{選擇工作}
+C -- 表單 --> I[手動建立或從<br/>學校網站更新表單] --> J[新表單等科主任<br/>核准才上架] --> Z([結束]):::start
+C -- 轉科與轉學生 --> D[核對轉科案件<br/>確認抵免進度] --> G{資料有問題？}
+G -- 是 --> H[退回並記錄原因] --> Z
+G -- 否 --> E[送科主任確認] --> Z
+C -- 查紀錄 --> K[只看自己的<br/>操作紀錄] --> Z
+L[科助不能按核准<br/>也不能重新上架表單]:::pending -.- J
