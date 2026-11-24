@@ -67,12 +67,14 @@ def staff_nav_groups(user):
                 ("年級總覽", url_for("main.grade_overview"), "chart"),
                 ("表單下載", url_for("forms.form_list"), "file"),
                 ("操作紀錄", url_for("admin.audit_logs"), "log"),
+                ("登入紀錄", url_for("admin_security.login_logs"), "log"),
             ] + _optional("AI 執行紀錄", "admin.ai_runs_page", "spark")
               + _optional("行事曆", "calendar.page", "calendar")),
             ("系統設定", "gear", [
                 ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
                 ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
+                ("系統安全自我檢查", url_for("admin_security.security_check_page"), "key"),
             ]),
         ]
     return []

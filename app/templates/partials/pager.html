@@ -1,0 +1,10 @@
+{# 分頁列：pager(目前頁, 總頁數, 端點名稱, 其他網址參數字典, 網址錨點)；只有一頁就不顯示。 #}
+{% macro pager(page, pages, endpoint, params, fragment="") %}
+{% if pages > 1 %}
+<nav class="pager" aria-label="分頁" data-pager style="display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:1rem 0;">
+  {% if page > 1 %}<a class="button button--line" href="{{ url_for(endpoint, page=page - 1, **params) ~ fragment }}">上一頁</a>{% endif %}
+  <span class="small muted">第 {{ page }} / {{ pages }} 頁</span>
+  {% if page < pages %}<a class="button button--line" href="{{ url_for(endpoint, page=page + 1, **params) ~ fragment }}">下一頁</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
