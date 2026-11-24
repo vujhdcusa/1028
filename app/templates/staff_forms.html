@@ -16,6 +16,7 @@
 </style>
 <div class="page">
   <h1 class="visually-hidden">表單下載區</h1>
+  <p><a href="{{ url_for('forms.form_list') }}">查看表單下載區</a></p>
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
 
   <section class="work-panel">

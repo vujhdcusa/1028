@@ -65,6 +65,7 @@ from app.services.course_review_presentation import (
 MATCHING_PAGE_SIZE = 20  # 推薦排序一次先列幾間，按「看更多」再多這麼多間
 
 student_bp = Blueprint("student", __name__)
+MANUAL_CREDENTIAL_CATEGORIES = ("國際證照", "打字或資訊技能", "語言檢定", "其他")
 
 
 @student_bp.post("/student/learning-profile/documents")
@@ -72,13 +73,14 @@ student_bp = Blueprint("student", __name__)
 def learning_profile_document_upload():
     user = get_current_user()
     document_type = request.form.get("document_type", "").strip()
+    manual = document_type == "credential" and request.form.get("credential_upload_mode") == "manual"
     uploaded = request.files.get("file")
 
     def upload_error(message):
         # 留在上傳頁、用中文說明，不要整頁只剩英文錯誤（10-27 實測問題 4）
         return render_template("learning_profile_upload.html", user=user,
                                document_type=document_type if document_type in ALLOWED_DOCUMENT_TYPES else "transcript",
-                               next_path=safe_next(request.form.get("next")), error=message), 400
+                               next_path=safe_next(request.form.get("next")), manual=manual, error=message), 400
 
     if document_type not in ALLOWED_DOCUMENT_TYPES:
         return upload_error("請先選擇要上傳的是成績單還是證照。")
@@ -101,7 +103,7 @@ def learning_profile_document_upload():
     if resolution and resolution["level"] == "too_small":
         return render_template("learning_profile_upload.html", user=user, document_type=document_type,
                                next_path=safe_next(request.form.get("next")),
-                               error=resolution["message"]), 400
+                               manual=manual, error=resolution["message"]), 400
     location = storage_service.save(file_bytes, owner_id=user.id, folder="learning-profile", filename=safe_name)
     try:
         document = SourceDocument(
@@ -110,10 +112,15 @@ def learning_profile_document_upload():
             display_name=safe_name,
             file_path=location,
             sha256=sha256(file_bytes).hexdigest(),
-            status="queued",
+            status="extracted" if manual else "queued",
         )
         db.session.add(document)
         db.session.flush()
+        if manual:
+            db.session.add(DocumentExtraction(
+                source_document_id=document.id, provider="manual", status="extracted",
+                result_json={"draft_revision": uuid4().hex, "courses": [], "credentials": []},
+            ))
         audit_service.record(user, "learning_profile.document_upload", "source_document", document.id,
                              detail={"document_type": document_type})
         db.session.commit()
@@ -121,6 +128,9 @@ def learning_profile_document_upload():
         db.session.rollback()
         storage_service.discard(location)
         raise
+    if manual:
+        return redirect(url_for("student.learning_profile_document_review", document_id=document.id,
+                                next=safe_next(request.form.get("next"))))
     # 辨識要 7～30 秒：先跳「辨識中」頁，背景跑完再自動進確認頁；從校系頁來的會帶著 next
     ocr_queue.enqueue(current_app._get_current_object(), document.id)
     return redirect(url_for("student.learning_profile_document_processing", document_id=document.id,
@@ -352,6 +362,7 @@ def learning_profile_document_review(document_id):
         photo_check=_photo_check(document),
         next_path=safe_next(request.args.get("next")),
         review_result=review_result,
+        manual_categories=MANUAL_CREDENTIAL_CATEGORIES if document.extraction and document.extraction.provider == "manual" else (),
         review_courses=review_courses,
         review_groups=build_course_review_groups(review_courses),
     )
@@ -405,6 +416,8 @@ def _claim_extraction(extraction, expected_updated_at, expected_revision):
 @role_required("student")
 def learning_profile_document_reanalyze(document_id):
     document = _owned_source_document(document_id)
+    if document.extraction and document.extraction.provider == "manual":
+        abort(409, description="這份證照採手動登錄，可直接修改證照資料。")
     if document.status in ocr_queue.PENDING_STATUSES:
         abort(409, description="這份文件正在背景辨識，請等辨識完成。")
     extraction = document.extraction
@@ -698,6 +711,10 @@ def learning_profile_document_confirm(document_id):
                     for field in ("course_name", "credits", "score", "semester", "grade_level"):
                         item[field] = original_courses[index].get(field)
         credentials_json = request.form.get("credentials_json")
+        manual = document.document_type == "credential" and extraction.provider == "manual"
+        if manual and (courses or request.form.get("credential_input_mode") == "json"
+                       or request.form.get("credential_name") is None):
+            raise ValueError("請使用手動登錄表單確認證照。")
         if (document.document_type == "credential"
                 and request.form.get("credential_input_mode") == "json"
                 and credentials_json is None):
@@ -716,6 +733,17 @@ def learning_profile_document_confirm(document_id):
                 "issue_date": request.form.get("credential_issue_date", ""),
             })
             first.pop("certificate_number", None)
+            if manual:
+                category = request.form.get("credential_category")
+                if category not in MANUAL_CREDENTIAL_CATEGORIES:
+                    raise ValueError("請選擇證照類別。")
+                if not first["issuing_organization"].strip():
+                    raise ValueError("請填寫發證單位。")
+                if any(len(first[key].strip()) > limit for key, limit in (
+                    ("credential_name", 200), ("issuing_organization", 150), ("level", 50)
+                )):
+                    raise ValueError("證照名稱、發證單位或級別與成績超過字數限制。")
+                first["category"] = category
             credentials_json = json.dumps([first, *original_credentials[1:]])
         credentials = _load_record_list(credentials_json, "credentials_json")
         _claim_extraction(extraction, started_updated_at, revision)

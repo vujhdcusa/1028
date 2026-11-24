@@ -10,6 +10,9 @@
   "admin": [("系統總覽", url_for("main.admin_dashboard")), ("帳號管理", url_for("admin.accounts")), ("專題規則", url_for("admin.project_types")), ("課程規則", url_for("admin.course_rules")), ("排行篩選選項", url_for("admin.match_filters")), ("校系資料", url_for("admin.programs")), ("招生資料 Agent", url_for("admin.agent_home")), ("導師班級", url_for("admin.classes")), ("OCR 辨識設定", url_for("admin.ocr_settings_page")), ("檔案存放設定", url_for("storage.settings_page")), ("操作紀錄", url_for("admin.audit_logs")), ("Google 登入設定", url_for("admin.google_workspace_page")), ("修業科目表", url_for("admin.curriculum_home")), ("年級總覽", url_for("main.grade_overview")), ("AI 設定", url_for("admin.ai_settings_page")), ("學校資料", url_for("admin_schools.schools_page"))],
 } %}
 {% if user %}
+{% if user.role == "admin" %}
+{% set _ = links.update({"admin": links["admin"] + [("表單下載", url_for("forms.form_list"))]}) %}
+{% endif %}
 {# 老師、科辦、管理員（2026-11-08）：跟學生同一套頂端列——主選單、右邊「通知」與帳號選單（字體大小、導覽、怎麼操作、登出），
    手機寬度主選單收成「選單」按鈕。原本全部攤在一排，視窗變窄就擠成三、四行。 #}
 {% set name = user.display_name or user.username %}

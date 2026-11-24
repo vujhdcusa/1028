@@ -14,9 +14,13 @@ def forms_app(tmp_path):
                       "UPLOAD_FOLDER": str(tmp_path)})
     with app.app_context():
         db.create_all()
-        for username, role in [("stu", "student"), ("tea", "teacher"), ("staff", "staff")]:
+        for username, role, title in [
+            ("stu", "student", None), ("tea", "teacher", None),
+            ("staff", "staff", "主任"), ("assistant", "staff", "科助"),
+            ("admin", "admin", None),
+        ]:
             user = User(username=username, display_name=f"合成{username}", role=role,
-                        job_title="主任" if role == "staff" else None)
+                        job_title=title)
             user.set_password("pw")
             db.session.add(user)
         db.session.flush()
@@ -38,6 +42,21 @@ def login(app, username):
 def category_id(app):
     with app.app_context():
         return FormCategory.query.filter_by(name="常用表格").one().id
+
+
+def test_five_roles_share_school_form_links(tmp_path):
+    app = forms_app(tmp_path)
+    for username in ("stu", "tea", "staff", "assistant", "admin"):
+        client = app.test_client()
+        with app.app_context():
+            user_id = User.query.filter_by(username=username).one().id
+        with client.session_transaction() as session:
+            session["user_id"] = user_id
+        response = client.get("/forms?q=學生實習履歷")
+        assert response.status_code == 200, username
+        page = response.get_data(as_text=True)
+        assert "連結：（學生實習履歷）" in page
+        assert "連結：（學生公假申請書）" not in page
 
 
 def publish(app, client, title="公假申請單", students=True, teachers=True, data=PDF_V1, filename="公假單.pdf"):

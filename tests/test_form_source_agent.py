@@ -136,10 +136,14 @@ def test_only_director_can_approve_and_students_see_only_approved(app, monkeypat
     assistant = login(app, "assistant")
     page = assistant.post("/staff/forms/sync").get_data(as_text=True)
     assert "新抓到 4 份" in page and "上架要由主任或副主任核准" in page
-    assert "學生公假申請書" not in login(app, "stu").get("/forms").get_data(as_text=True)
-
     with app.app_context():
         item_id = FormItem.query.filter_by(title="學生公假申請書").one().id
+    student = login(app, "stu")
+    download_url = f"/forms/{item_id}/download"
+    public_page = student.get("/forms").get_data(as_text=True)
+    assert "連結：（學生公假申請書）" in public_page
+    assert download_url not in public_page
+    assert student.get(download_url).status_code == 403
     assert assistant.post(f"/staff/forms/{item_id}/approve").status_code == 403
     assert assistant.post("/staff/forms/approve-all").status_code == 403
     assert assistant.post(f"/staff/forms/{item_id}/publish", data={"action": "republish"}).status_code == 403
@@ -147,7 +151,8 @@ def test_only_director_can_approve_and_students_see_only_approved(app, monkeypat
     chief = login(app, "chief")
     assert "全部核准上架" in chief.get("/staff/forms").get_data(as_text=True)
     chief.post(f"/staff/forms/{item_id}/approve")
-    assert "學生公假申請書" in login(app, "stu").get("/forms").get_data(as_text=True)
+    assert download_url in student.get("/forms").get_data(as_text=True)
+    assert student.get(download_url).status_code == 200
     with app.app_context():
         item = db.session.get(FormItem, item_id)
         assert item.approved_by.username == "chief" and item.review_state == "published"

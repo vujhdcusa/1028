@@ -1,5 +1,6 @@
 """成績單與證照分成兩個頁面；2026-11-08 起兩者收在主選單「我的資料」底下的分頁標籤（合成資料）。"""
 import re
+from pathlib import Path
 
 import pytest
 
@@ -41,6 +42,39 @@ def client(app):
 
 def nav_html(html):
     return re.search(r'<nav class="mainnav".*?</nav>', html, re.S).group(0)
+
+
+@pytest.mark.parametrize("category", ["國際證照", "打字或資訊技能", "語言檢定", "其他"])
+def test_manual_credential_upload_confirms_without_ocr(app, client, monkeypatch, category):
+    from app.services import ocr_queue
+
+    def unexpected_ocr(*args):
+        pytest.fail("手動登錄不應排入 OCR")
+
+    monkeypatch.setattr(ocr_queue, "enqueue", unexpected_ocr)
+    sample = Path(__file__).resolve().parents[1] / "docs" / "OCR測試資料" / "電腦軟體應用乙級.png"
+    with sample.open("rb") as attachment:
+        response = client.post("/student/learning-profile/documents", data={
+            "document_type": "credential", "credential_upload_mode": "manual",
+            "file": (attachment, "僅為測試資料.png"),
+        })
+    assert "/review" in response.location
+    page = client.get(response.location).get_data(as_text=True)
+    assert "證照類別" in page
+    with app.app_context():
+        document = SourceDocument.query.filter_by(display_name="僅為測試資料.png").one()
+        document_id = document.id
+        revision = document.extraction.result_json["draft_revision"]
+    assert client.get(f"/student/learning-profile/documents/{document_id}/source").data == sample.read_bytes()
+    fields = {"draft_revision": revision, "courses_json": "[]", "credential_category": category,
+              "credential_name": "僅為測試資料", "credential_level": "785 分"}
+    endpoint = f"/student/learning-profile/documents/{document_id}/review/confirm"
+    assert client.post(endpoint, data=fields).status_code == 400
+    fields["credential_issuing_organization"] = "合成發證單位"
+    assert client.post(endpoint, data=fields).status_code == 302
+    with app.app_context():
+        record = CredentialRecord.query.filter_by(source_document_id=document_id).one()
+        assert (record.category, record.level) == (category, "785 分")
 
 
 def tabs_html(html):

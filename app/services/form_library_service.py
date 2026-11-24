@@ -208,6 +208,8 @@ def can_download(user, item):
         return item.open_to_students
     if user.role == "teacher":
         return item.open_to_teachers
+    if user.role == "admin":
+        return item.open_to_students or item.open_to_teachers
     return False
 
 
@@ -217,7 +219,8 @@ def visible_items(user, q=""):
     groups = []
     categories = FormCategory.query.filter_by(is_active=True).order_by(FormCategory.sort_order, FormCategory.name)
     for category in categories:
-        items = [item for item in category.items if can_download(user, item)]
+        items = [item for item in category.items if item.is_published
+                 and (item.latest_version or item.source_url) and can_download(user, item)]
         if keyword:
             items = [item for item in items if keyword in item.title or keyword in (item.description or "")]
         if items:

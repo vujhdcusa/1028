@@ -12,6 +12,7 @@ from app.routes.main import get_current_user, role_required
 from app.services import audit_service, storage_service
 from app.services import form_library_service as service
 from app.services import form_source_agent as agent
+from app.services.school_form_links import SCHOOL_FORM_LINKS
 from app.services.certificate_service import can_approve
 
 forms_bp = Blueprint("forms", __name__)
@@ -36,16 +37,21 @@ def _item_or_404(item_id):
 # ---------- 學生與老師 ----------
 
 @forms_bp.get("/forms")
-@role_required("student", "teacher")
+@role_required("student", "teacher", "staff", "admin")
 def form_list():
     user = get_current_user()
     q = request.args.get("q", "").strip()
+    school_links = [
+        (group, [(label, url) for label, url in links if q in label or q in group])
+        for group, links in SCHOOL_FORM_LINKS
+    ]
     return render_template("forms_list.html", user=user, groups=service.visible_items(user, q), q=q,
+                           school_links=[(group, links) for group, links in school_links if links],
                            extension=lambda name: name.rsplit(".", 1)[-1].upper() if "." in name else "")
 
 
 @forms_bp.get("/forms/<int:item_id>/download")
-@role_required("student", "teacher", "staff")
+@role_required("student", "teacher", "staff", "admin")
 def form_download(item_id):
     item = _item_or_404(item_id)
     if not service.can_download(get_current_user(), item):

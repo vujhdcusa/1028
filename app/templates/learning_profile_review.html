@@ -28,12 +28,14 @@
       <span class="small">點圖片放大</span>
     </button>
     {% elif document.preview_kind == "pdf" %}
+    {% if not manual_categories %}
     {# PDF 也顯示第一頁預覽（辨識時產生的圖）；沒有預覽檔就只留開啟按鈕 #}
     {% set preview_url = url_for('student.learning_profile_document_preview', document_id=document.id) %}
     <button type="button" class="source-doc__image" data-lightbox="{{ preview_url }}" aria-label="放大 {{ document.display_name }} 第一頁">
       <img src="{{ preview_url }}" alt="{{ document.display_name }} 第一頁" onerror="this.parentElement.hidden = true">
       <span class="small">點圖片放大</span>
     </button>
+    {% endif %}
     <a class="button button--small button--line" href="{{ source_url }}" target="_blank" rel="noopener">在新分頁開啟 PDF</a>
     {% else %}
     <p class="muted small">這種檔案無法預覽，請改用 PDF、PNG 或 JPG。</p>
@@ -153,6 +155,9 @@
   <p>仍請對照原圖看一遍，沒問題就按最下面的「確認並儲存」。</p>
   {% endif %}
 </div>
+{% elif manual_categories %}
+<h2>手動登錄證照</h2>
+<p>對照上傳的證照填寫資料，再確認儲存。</p>
 {% else %}
 <h2>確認擷取資料：{{ document.display_name }}</h2>
 {% endif %}
@@ -162,6 +167,7 @@
 <p style="color:#b42318;font-weight:700">檔案目前沒有產生可確認資料：{{ document.extraction.error_message }}</p>
 {% endif %}
 {# 說明、重新分析、辨識過程、學業統計都收在這裡，不擋在課程前面 #}
+{% if not manual_categories %}
 <details class="review-more">
   <summary>其他資訊（說明、重新分析、辨識過程{% if academic_summary %}、學業統計{% endif %}）</summary>
   <p>請只保留你能確認正確的資料。抵、免、補不是分數，仍須由課程規則與學校人員確認。</p>
@@ -208,6 +214,7 @@
   </section>
   {% endif %}
 </details>
+{% endif %}
 <style>
   .score-groups { display: grid; gap: .75rem; max-width: 980px; }
   .score-group { border: 1px solid #d8dce5; border-radius: 12px; background: #fff; }
@@ -225,7 +232,7 @@
   .empty { color: #667085; }
   .credential-editor { max-width: 700px; display: grid; gap: .8rem; margin: 1rem 0 1.5rem; padding: 1rem; border: 1px solid #d8dce5; border-radius: 10px; background: #fff; }
   .credential-editor label { display: grid; gap: .35rem; font-weight: 700; }
-  .credential-editor input { padding: .65rem; font: inherit; }
+  .credential-editor input, .credential-editor select { padding: .65rem; font: inherit; min-width: 0; }
   .credential-evidence { display: grid; grid-template-columns: minmax(9rem, 1fr) 2fr; gap: .5rem 1rem; margin: 0; }
   .credential-evidence dt { font-weight: 700; }
   .credential-evidence dd { margin: 0; }
@@ -511,7 +518,19 @@
 <section class="credential-editor">
   <h2>證照資料 <span class="sv2-editable"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>可直接修改</span></h2>
   {% if credentials|length > 1 %}<p>本檔案有 {{ credentials|length }} 筆證照；下方表單只修改第一筆，其餘筆會保留。若需逐筆修改，請使用下方進階 JSON 編輯。</p>{% endif %}
-  {% if credentials %}
+  {% if manual_categories %}
+    {% set credential = credentials[0] if credentials else {} %}
+    <label>證照類別
+      <select name="credential_category" required>
+        <option value="">請選擇</option>
+        {% for category in manual_categories %}<option{% if credential.category == category %} selected{% endif %}>{{ category }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>證照名稱<input name="credential_name" value="{{ credential.credential_name|default('', true) }}" maxlength="200" required></label>
+    <label>發證單位<input name="credential_issuing_organization" value="{{ credential.issuing_organization|default('', true) }}" maxlength="150" required></label>
+    <label>級別、分數或打字速度<input name="credential_level" value="{{ credential.level|default('', true) }}" maxlength="50" placeholder="例如：B2、785 分、每分鐘 60 字"></label>
+    <label>取得日期（選填）<input type="date" name="credential_issue_date" value="{{ credential.issue_date|default('', true) }}"></label>
+  {% elif credentials %}
     {% set credential = credentials[0] %}
     <p class="empty">請確認以下資料，必要時可以直接修改後儲存。</p>
     <label>證照名稱
@@ -543,6 +562,9 @@
   {% endif %}
 </section>
 {% endif %}
+  {% if manual_categories %}
+  <input type="hidden" name="courses_json" value="[]">
+  {% else %}
   <details>
     <summary>進階：修改原始確認資料</summary>
     {% if document.document_type == 'transcript' %}<label><input type="radio" name="course_input_mode" value="fields" checked> 用上面表格的修改儲存（一般都選這個）</label>
@@ -553,9 +575,10 @@
     <label>證照資料 JSON（進階）</label>
     <textarea name="credentials_json" rows="10">{{ credentials | tojson }}</textarea>
   </details>
+  {% endif %}
   {# 儲存列固定在畫面底部，不用捲到最後才按得到 #}
   <div class="review-savebar">
-    <button class="button" type="submit" formnovalidate>確認並儲存</button>
+    <button class="button" type="submit"{% if not manual_categories %} formnovalidate{% endif %}>確認並儲存</button>
     {% if document.document_type == 'transcript' %}<span id="review-changed-count" class="review-savebar__count" aria-live="polite">還沒有修改</span>{% endif %}
     {% if document.document_type == 'transcript' %}<button class="button button--line sv2-next" type="button" data-sv2-next hidden title="跳到下一筆要核對的課程">下一筆要核對 <b data-sv2-next-count></b></button>{% endif %}
   </div>

@@ -13,7 +13,19 @@
 {% block content %}
 {{ page_band("上傳" ~ page_label, [(page_label, back_url)]) }}
 {# 學生端 v2：檔案拖進整頁就放進下面的上傳表單並送出（js/student-v2-drop.js） #}
-<div class="sv2-drop" aria-hidden="true"><b>放開就上傳</b><small>系統會用 OCR 辨識{{ page_label }}</small></div>
+<div class="sv2-drop" aria-hidden="true"><b>放開就上傳</b><small>{{ "依目前選擇的方式處理證照" if document_type == "credential" else "系統會用 OCR 辨識成績單" }}</small></div>
+{% if document_type == "credential" %}
+<style>
+  .credential-mode { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .credential-mode legend { margin-bottom: .5rem; font-weight: 700; }
+  .credential-mode__options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .65rem; }
+  .credential-mode__options label { display: flex; align-items: flex-start; gap: .55rem; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+  .credential-mode__options label:has(:checked) { box-shadow: inset 0 0 0 1px currentColor; }
+  .credential-mode__options label:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+  .credential-mode__options input { margin: .3rem 0 0; }
+  .credential-mode__options small { display: block; margin-top: .2rem; }
+</style>
+{% endif %}
 <div class="page narrow page--banded">
   {% if config.DOCUMENT_ANALYSIS_PROVIDER == "demo" %}<p class="notice mb-1">本機展示模式：上傳後會出現合成的 OCR 辨識結果，可修改後再確認；不會呼叫 Google 或外部 AI。</p>{% endif %}
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
@@ -27,6 +39,15 @@
         {% if document_type == "transcript" %}<b>成績單</b>：從學校系統下載，建議用列印版。
         {% else %}<b>證照</b>：證書正面的照片或 PDF。{% endif %}
       </p>
+      {% if document_type == "credential" %}
+      <fieldset class="credential-mode">
+        <legend>登錄方式</legend>
+        <div class="credential-mode__options">
+          <label><input type="radio" name="credential_upload_mode" value="ocr"{% if not manual %} checked{% endif %}><span><strong>OCR 辨識</strong><small class="muted">適合勞動部技術士證照</small></span></label>
+          <label><input type="radio" name="credential_upload_mode" value="manual"{% if manual %} checked{% endif %}><span><strong>手動登錄</strong><small class="muted">適合國際證照、打字或語言檢定</small></span></label>
+        </div>
+      </fieldset>
+      {% endif %}
       {{ upload_field(hint="PDF、PNG、JPG", accept="image/png,image/jpeg,.pdf") }}
       <div class="record-card__actions">
         <button class="button" type="submit" data-busy-text="上傳中…">上傳</button>

@@ -20,7 +20,7 @@
 </style>
 <div class="page">
   {{ page_band("表單下載") }}
-  <p class="muted">科辦上架的表單都在這裡，下載的一定是最新版。只列出開放給{{ "學生" if user.role == "student" else "老師" }}的表單。</p>
+  <p class="muted">下載科辦最新上架的版本，或前往學校官網查看原始表單。</p>
 
   <form class="forms-search" method="get" role="search">
     <label class="field"><span class="field__label">找表單</span><input type="search" name="q" value="{{ q }}" placeholder="例如：請假、實習"></label>
@@ -44,7 +44,7 @@
               {% if item.link_status == "broken" %}
               <p class="small"><span class="tag tag--warn">連結可能已失效，請洽科辦</span> <span class="muted">學校網站上的這份表單目前打不開。</span></p>
               {% else %}
-              <p class="small"><a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">到學校網站看這份表單</a></p>
+              <p class="small"><a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">連結：（{{ item.title }}）</a></p>
               {% endif %}
             {% endif %}
           </div>
@@ -54,10 +54,23 @@
       </ul>
     </details>
     {% endfor %}
-  {% elif q %}
+  {% elif q and not school_links %}
     <p class="notice notice--warn">找不到符合「{{ q }}」的表單，換個關鍵字試試。</p>
-  {% else %}
+  {% elif not q %}
     <p class="notice notice--warn">目前沒有開放給你的表單。</p>
+  {% endif %}
+  {% if school_links %}
+  <h2>學校官網表單連結</h2>
+  {% for group, links in school_links %}
+    <details class="forms-group" open>
+      <summary>{{ group }}</summary>
+      <ul>
+      {% for label, url in links %}
+        <li class="forms-row"><a href="{{ url }}" target="_blank" rel="noopener noreferrer">連結：（{{ label }}）</a></li>
+      {% endfor %}
+      </ul>
+    </details>
+  {% endfor %}
   {% endif %}
   {# 2026-11-13 使用者決定：表單由系統從學校網站抓；學校網站上沒有的，請學生到科辦拿紙本 #}
   <p class="notice mt-1" data-paper-forms>這裡的表單都是從學校與資管科網站整理來的。<b>找不到要用的表單，請到科辦拿紙本填寫。</b></p>
