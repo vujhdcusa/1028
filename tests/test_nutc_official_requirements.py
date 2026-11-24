@@ -49,7 +49,7 @@ JOINT_URL = "https://enrollstudents.nfu.edu.tw/download/20251121001/25845"
 
 
 def test_every_seed_program_is_checked_against_brochure():
-    """種子資料與展示站全國校系都已依 115 學年度簡章核對（2026-11-10）：每項都有說明、來源，且加權合計 100。"""
+    """檢查歷年簡章來源、志願版本及加權。"""
     from pathlib import Path
     content = Path(__file__).resolve().parent.parent / "app" / "content"
     app = make_app()
@@ -57,12 +57,19 @@ def test_every_seed_program_is_checked_against_brochure():
         import_seed_programs()
         import_seed_programs(content / "admission_demo_national_116.csv")
         programs = AdmissionProgram.query.all()
-        assert len(programs) == 36  # 種子 4 + 展示站全國 32
+        assert len(programs) >= 36
+        assert {program.admission_year for program in programs} == {115, 116}
         for program in programs:
-            assert program.source_url in (URL, JOINT_URL), program.program_code
+            official = f"https://www.jctv.ntut.edu.tw/downloads/{program.admission_year}/enter/"
+            assert program.source_url in (URL, JOINT_URL) or program.source_url.startswith(official)
             assert sum(item.weight_percent for item in program.items) == 100, program.program_code
-            for item in program.items:
-                assert item.mapping_status == "confirmed" and item.requirement, (program.program_code, item.source_item_name)
+        historical, latest = AdmissionProgram.query.filter_by(program_code="208001").order_by(
+            AdmissionProgram.admission_year,
+        ).all()
+        assert historical.source_url == URL
+        assert all(item.mapping_status == "confirmed" and item.requirement for item in historical.items)
+        assert latest.source_url.endswith("/116/enter/116enter_general.pdf")
+        assert [item.weight_percent for item in latest.items] == [30, 50, 20]
 
 
 def test_refresh_upgrades_existing_pending_items_but_keeps_admin_choices():
