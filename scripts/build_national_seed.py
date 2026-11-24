@@ -1,73 +1,53 @@
-"""從《116 二技技優甄審 時程與備審加權》PDF 的附錄總表，整理出國立大學校系的備審加權 CSV。
-
-用法（在專案根目錄）：
-    python scripts/build_national_seed.py
-
-只讀 PDF 裡寫的內容，不自己補學校或加權；PDF 沒有的學校（例如北科大）不會出現。
-「對應資料類別」是依項目名稱關鍵字推測的，除了純成績類，其餘一律標「待確認」，由管理者核對。
-輸出：app/content/admission_demo_national_116.csv（不含主種子檔已有的志願代碼）。
-"""
+"""從備有官方出處的來源資料重產國立二技及日間申請種子。"""
 
 import csv
-import re
-import sys
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PDF = ROOT / "school" / "Documents" / "116二技技優甄審_時程與備審加權_修訂版.pdf"
-SEED = ROOT / "app" / "content" / "admission_seed_115.csv"
-OUT = ROOT / "app" / "content" / "admission_demo_national_116.csv"
-SOURCE = "116二技技優甄審_時程與備審加權_修訂版.pdf（整理自115學年度簡章附錄）"
-
-# 依序比對；一個項目可以對應多個類別
-RULES = [
-    (r"成績|學業|在學|在校|學習能力|學習技能", "成績與學分"),
-    (r"證照|證書|證明|檢定|英檢|語文|外語", "證照"),
-    (r"競賽", "競賽"),
-    (r"自傳|讀書計畫|學習計畫|履歷|學習規劃|學習潛力", "自傳與讀書計畫"),
-    (r"專題|作品|專業成果|特殊表現|特殊事蹟", "專題作品"),
-    (r"活動|領導|幹部|社團|服務|優良事蹟|其他|佐審|選繳", "活動；服務學習；幹部經歷"),
-]
-# 以上都沒對到（例如「專業能力」「技能及經歷」）才用這一組
-FALLBACK = "證照；競賽；專題作品"
+SOURCE = ROOT / "scripts" / "admission_seed_sources.json"
+CONTENT = ROOT / "app" / "content"
+COLUMNS = (
+    "志願代碼", "學年度", "學校", "科系", "招生類別", "原始項目名稱",
+    "加權百分比", "對應資料類別", "對應狀態", "資料來源",
+    "要求說明", "來源網址", "重點提醒",
+)
 
 
-def categories(name):
-    found = []
-    for pattern, cats in RULES:
-        if re.search(pattern, name):
-            found.extend(c for c in cats.split("；") if c not in found)
-    return "；".join(found) if found else FALLBACK
+def build(groups):
+    catalog = json.loads(SOURCE.read_text(encoding="utf-8"))
+    seen = set()
+    outputs = {}
+    for group, programs in catalog.items():
+        rows = []
+        for program in programs:
+            code, year, school, dept, category, note, url, highlights = program["program"]
+            key = (code, year)
+            if key in seen or not code or len(code) > 20:
+                raise ValueError(f"志願代碼重複或格式錯誤：{key}")
+            seen.add(key)
+            items = program["items"]
+            if not items or any(type(item[1]) is not int or not 0 <= item[1] <= 100 for item in items):
+                raise ValueError(f"加權需為整數百分比：{key}")
+            if sum(item[1] for item in items) != 100:
+                raise ValueError(f"加權合計須為 100：{key}")
+            if not url.startswith("https://") or not note:
+                raise ValueError(f"缺少官方出處：{key}")
+            for name, weight, categories, status, requirement in items:
+                source = f"{note}｜{url}" if group == "dayapply_115" else note
+                rows.append([code, year, school, dept, category, name, weight, categories,
+                             status, source, requirement, url, highlights])
+        outputs[group] = rows
 
-
-def main():
-    import pypdf  # 只有重新整理時才需要；build_private_seed.py 只借用規則
-
-    text = "\n".join((page.extract_text() or "") for page in pypdf.PdfReader(PDF).pages)
-    seeded = {row["志願代碼"] for row in csv.DictReader(open(SEED, encoding="utf-8-sig"))}
-    rows, problems = [], []
-    for line in text.splitlines():
-        m = re.match(r"^(\d{6}) (國立\S+) (\S+) (\S+) (.+)$", line.strip())
-        if not m or m.group(1) in seeded:
-            continue
-        code, school, dept, kind, weights = m.groups()
-        items = [re.match(r"(.+?)(\d+)%$", part.strip()) for part in weights.split("｜")]
-        if not all(items) or sum(int(i.group(2)) for i in items) != 100:
-            problems.append(line)
-            continue
-        for item in items:
-            name, pct = item.group(1), int(item.group(2))
-            cats = categories(name)
-            pure_grade = cats == "成績與學分" and re.search(r"歷年|成績", name)
-            rows.append([code, 115, school, dept, kind, name, pct, cats, "確定" if pure_grade else "待確認", SOURCE])
-    with open(OUT, "w", encoding="utf-8-sig", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["志願代碼", "學年度", "學校", "科系", "招生類別", "原始項目名稱", "加權百分比", "對應資料類別", "對應狀態", "資料來源"])
-        writer.writerows(rows)
-    print(f"{len({r[0] for r in rows})} 個志願、{len(rows)} 列 → {OUT}")
-    for line in problems:
-        print("略過（加總不是 100 或格式不符）：", line, file=sys.stderr)
+    for group in groups:
+        columns = COLUMNS[:10] if group == "dayapply_115" else COLUMNS
+        path = CONTENT / f"admission_demo_{group}.csv"
+        with path.open("w", encoding="utf-8-sig", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(columns)
+            writer.writerows(row[:len(columns)] for row in outputs[group])
+        print(f"{path.name}：{len(catalog[group])} 個志願、{len(outputs[group])} 列")
 
 
 if __name__ == "__main__":
-    main()
+    build(("national_116", "dayapply_115"))
