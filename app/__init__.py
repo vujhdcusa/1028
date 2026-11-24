@@ -162,6 +162,11 @@ def create_app(config_overrides=None):
             back = referrer if referrer.startswith(request.host_url) else None
         if request.accept_mimetypes.best == "application/json":
             return jsonify(error=title, message=message), error.code
+        if error.code == 400 and error.description == "Invalid CSRF token":
+            from app.routes.main import retry_expired_login
+            retry = retry_expired_login()
+            if retry is not None:
+                return retry
         from flask import session
         from app.services.admin_guard import LOGGED_OUT
         next_path = request.full_path.rstrip("?") if error.code == 401 and request.method == "GET" else None

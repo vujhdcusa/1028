@@ -5,6 +5,7 @@
 
 /* ---------- 頁面 ---------- */
 [data-ui="student-v2"] body {
+  min-height: 100dvh; /* 短頁也讓頂端列下方的帳號選單能接收點擊 */
   background:
     radial-gradient(circle at 85% -10%, rgb(200 150 90 / .12), transparent 45%),
     radial-gradient(rgb(43 38 34 / .06) 1px, transparent 1px) 0 0 / 22px 22px,
@@ -107,6 +108,7 @@
   overscroll-behavior: contain;
 }
 [data-ui="student-v2"] .account-menu__panel[hidden] { display: none; }
+[data-ui="student-v2"] body:has(.account-menu__panel:not([hidden])) .tour-invite { visibility: hidden; }
 @keyframes sv2-grow { from { opacity: 0; transform: scale(.15); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 [data-ui="student-v2"] .account-menu__who { border-color: var(--line); }
 [data-ui="student-v2"] .account-menu__item { border-radius: 10px; color: var(--ink); }

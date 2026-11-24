@@ -19,6 +19,7 @@ DEMO = [
     {"role": "student", "label": "學生", "username": "stu", "password": "pw", "name": "合成學生"},
     {"role": "teacher", "label": "老師", "username": "teacher", "password": "pw", "name": "合成老師"},
     {"role": "staff", "label": "科辦", "username": "staff", "password": "pw", "name": "合成科辦"},
+    {"role": "staff", "label": "主任", "username": "chief", "password": "pw", "name": "合成主任", "job_title": "主任"},
     {"role": "admin", "label": "管理員", "username": "admin", "password": "pw", "name": "合成管理員"},
 ]
 
@@ -31,7 +32,8 @@ def make_app(**overrides):
     with app.app_context():
         db.create_all()
         for account in DEMO:
-            user = User(username=account["username"], display_name=account["name"], role=account["role"])
+            user = User(username=account["username"], display_name=account["name"],
+                        role=account["role"], job_title=account.get("job_title"))
             user.set_password("pw")
             db.session.add(user)
         db.session.commit()
@@ -239,3 +241,54 @@ def test_static_urls_carry_version_so_browsers_refresh_css(tmp_path):
         url = url_for("static", filename="css/student-v2/staff.css")
     assert "?v=" in url
     assert app.test_client().get(url).status_code == 200
+
+@pytest.mark.parametrize(("path", "username"), [
+    ("/login", "stu"), ("/staff/login", "teacher"),
+    ("/staff/login", "chief"), ("/staff/login", "staff"), ("/admin/login", "admin"),
+])
+def test_stale_quick_login_can_be_retried_on_same_portal(path, username):
+    app = make_app(TESTING=False, CSRF_ENABLED=True, TWO_FACTOR_REQUIRED=False, ADMIN_TWO_FACTOR_REQUIRED=False)
+    client = app.test_client()
+    client.get(path)
+    with client.session_transaction() as sess:
+        old_token = sess["csrf_token"]
+    data = {"username": username, "password": "pw", "csrf_token": old_token}
+    assert client.post(path, data=data).status_code == 302
+
+    retry = client.post(path, data=data)
+    assert retry.status_code == 400
+    assert "登入頁已過期" in retry.text
+    form = re.search(r'<section class="demo-login".*?</section>', retry.text, re.S).group()
+    data["csrf_token"] = re.search(r'name="csrf_token" value="([^"]+)"', form).group(1)
+    assert data["csrf_token"] != old_token
+    assert client.post(path, data=data).status_code == 302
+
+
+def test_five_demo_accounts_can_switch_in_one_browser_session():
+    app = make_app(TESTING=False, CSRF_ENABLED=True, TWO_FACTOR_REQUIRED=False, ADMIN_TWO_FACTOR_REQUIRED=False)
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        db.session.add(AuditLog(user_id=student.id, action="student.welcome_done"))
+        db.session.commit()
+    client = app.test_client()
+    for path, username, home in (
+        ("/login", "stu", "/student/dashboard"),
+        ("/staff/login", "teacher", "/teacher/dashboard"),
+        ("/staff/login", "chief", "/staff/dashboard"),
+        ("/staff/login", "staff", "/staff/dashboard"),
+        ("/admin/login", "admin", "/admin/dashboard"),
+    ):
+        for _ in range(2):
+            assert client.get(path).status_code == 200
+            with client.session_transaction() as sess:
+                token = sess["csrf_token"]
+            result = client.post(path, data={"username": username, "password": "pw", "csrf_token": token})
+            assert result.status_code == 302 and result.location == home
+            with client.session_transaction() as sess, app.app_context():
+                assert db.session.get(User, sess["user_id"]).username == username
+            assert client.get(home).status_code == 200
+            with client.session_transaction() as sess:
+                token = sess["csrf_token"]
+            result = client.post("/logout", data={"csrf_token": token})
+            assert result.status_code == 302 and result.location == path
+            assert client.get(home).status_code == 401
