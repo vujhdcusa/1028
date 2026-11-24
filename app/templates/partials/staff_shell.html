@@ -61,6 +61,11 @@
       {% for value, label in (("sm", "小"), ("md", "中"), ("lg", "大")) %}<button type="button" data-font-size-set="{{ value }}" aria-pressed="false" title="字體{{ label }}">{{ label }}</button>{% endfor %}
     </div>
         </div>
+        <div class="account-menu__row"><span class="account-menu__label">特效</span>
+        <div class="font-switch" role="group" aria-label="特效（電腦吃力時可選精簡）">
+      {% for value, label, tip in (("auto", "自動", "電腦吃力時自動關閉背景動畫與毛玻璃"), ("full", "全開", "永遠開啟背景動畫與毛玻璃"), ("lite", "精簡", "關閉背景動畫與毛玻璃")) %}<button type="button" data-perf-set="{{ value }}" aria-pressed="false" title="{{ tip }}">{{ label }}</button>{% endfor %}
+    </div>
+        </div>
         <button type="button" class="account-menu__item" data-tour-start hidden>看這頁的導覽</button>
         <a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>
         <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
