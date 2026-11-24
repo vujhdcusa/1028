@@ -1,0 +1,28 @@
+{# 電子獎狀顯示開關：預設關閉，管理員需要時打開。程式與資料都保留。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-e-certificate" %}
+
+{% block title %}電子獎狀開關｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "電子獎狀開關") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell" data-work-role="admin">
+  <header class="work-heading">
+    <div><h1>電子獎狀開關</h1><p>目前電子獎狀功能不在科辦的選單與工作台顯示。需要使用時，在這裡打開；不用時關閉。關閉只是隱藏入口，既有資料與程式都會保留。</p></div>
+  </header>
+
+  <section class="work-panel">
+    <div class="work-panel__head"><div><h2>目前狀態</h2></div></div>
+    <p><strong>{{ "目前：顯示（科辦可看到電子獎狀入口）" if enabled else "目前：隱藏（科辦看不到電子獎狀入口）" }}</strong></p>
+    {% if request.args.get("saved") %}<p class="notice mb-1" role="status">已儲存，重新整理科辦頁面後生效。</p>{% endif %}
+    <form method="post" class="admin-inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="choice"><input type="checkbox" name="enabled" value="1" {{ "checked" if enabled }}><span><b>顯示電子獎狀</b><small>勾選後科辦選單與工作台會出現電子獎狀入口</small></span></label>
+      <button class="button" type="submit">儲存</button>
+    </form>
+    <p class="muted small">每次切換都會記入操作紀錄。</p>
+  </section>
+</section>
+{% endblock %}

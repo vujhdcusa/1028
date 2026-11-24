@@ -18,13 +18,8 @@ DEAD = "https://forms.example.edu.tw/old/leave.pdf"
 
 
 def links_app(tmp_path):
-    app = forms_app(tmp_path)
-    with app.app_context():
-        admin = User(username="admin", display_name="合成管理員", role="admin")
-        admin.set_password("pw")
-        db.session.add(admin)
-        db.session.commit()
-    return app
+    # forms_app 已建立 admin（密碼 pw），這裡不能再建同名帳號
+    return forms_app(tmp_path)
 
 
 def publish_link(app, client, title, url, with_file=True):

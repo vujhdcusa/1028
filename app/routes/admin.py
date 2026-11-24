@@ -879,6 +879,24 @@ def ai_settings_page():
     return render_template("admin_ai.html", user=get_current_user(), providers=ai_gateway.status(), message=message)
 
 
+@admin_bp.get("/admin/e-certificate")
+@admin_bp.post("/admin/e-certificate")
+@role_required("admin")
+def e_certificate_switch_page():
+    """電子獎狀預設關閉；需要時管理員在這裡打開，科辦選單與工作台才會出現。"""
+    from app.services import e_certificate_switch
+
+    if request.method == "POST":
+        e_certificate_switch.save(request.form.get("enabled") == "1", get_current_user())
+        db.session.commit()
+        return redirect(url_for("admin.e_certificate_switch_page", saved=1))
+    return render_template(
+        "admin_e_certificate.html",
+        user=get_current_user(),
+        enabled=e_certificate_switch.is_enabled(),
+    )
+
+
 @admin_bp.get("/admin/ocr")
 @admin_bp.post("/admin/ocr")
 @role_required("admin")

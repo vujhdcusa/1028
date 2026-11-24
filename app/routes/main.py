@@ -732,6 +732,13 @@ def role_dashboard(role):
 
 
 @main_bp.app_context_processor
+def inject_e_certificate_switch():
+    """電子獎狀是否在選單與工作台顯示（由系統管理員的開關控制，預設關閉）。"""
+    from app.services import e_certificate_switch
+    return {"show_e_certificate": e_certificate_switch.is_enabled()}
+
+
+@main_bp.app_context_processor
 def inject_student_progress():
     """學生的每一頁都要顯示主線步驟列與「下一步」。"""
     user = get_current_user()
