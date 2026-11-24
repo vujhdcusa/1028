@@ -1851,13 +1851,22 @@ def schedule():
     school_links = load_school_links()
     from app.services import calendar_feed
     calendar_url = url_for("student.calendar_ics", token=calendar_feed.commit_token(user), _external=True)
+    from app.services import schedule_month
+    all_events = calendar_feed.collect_events(user)
+    today = datetime.now(timezone(calendar_feed.TAIPEI)).date()
+    selected_day = schedule_month.parse_day(request.args.get("day"))
+    month_first = (schedule_month.parse_month(request.args.get("month"))
+                   or (selected_day.replace(day=1) if selected_day else schedule_month.default_month(all_events, today)))
+    if selected_day and selected_day.replace(day=1) != month_first:
+        selected_day = None
     page = render_template(
         "student_schedule.html",
         user=user,
         calendar_url=calendar_url,
+        month=schedule_month.build_month(all_events, month_first, selected_day, today),
         calendar_events=[
             {**event, "google_url": calendar_feed.google_event_url(event)}
-            for event in calendar_feed.collect_events(user)
+            for event in all_events
             if (event["end"] or event["start"]).date() >= date.today()
         ],
         skill=latest_timeline("skill_review"),

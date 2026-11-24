@@ -1,0 +1,70 @@
+/* 招生時程月曆：沿用學生端 v2 的暖色紙張與唯一主色（tokens.css），行程依狀態上色：
+   已過＝淡、進行中＝實心主色、還沒到＝主色細邊。手機每格只放日期與兩行名稱。 */
+.smonth__nav { display: flex; gap: .5rem; margin-block: .5rem .75rem; }
+.smonth__nav > a { flex: 1; text-align: center; padding-inline: .25rem; }
+.smonth__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.smonth__week { text-align: center; padding: .35rem 0; background: var(--stripe); color: var(--soft); font-size: .85rem; }
+.smonth__cell {
+  position: relative;
+  min-height: 4.6rem;
+  min-width: 0;
+  padding: .15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.smonth__cell:nth-child(7n + 1) { border-left: 0; }
+.smonth__cell.is-outside { opacity: .5; }
+.smonth__cell.is-today { background: var(--accent-soft); }
+.smonth__cell.is-today .smonth__num { background: var(--accent); color: var(--on); }
+.smonth__cell.is-selected { box-shadow: inset 0 0 0 2px var(--accent); }
+.smonth__num {
+  align-self: flex-start;
+  min-width: 1.4rem;
+  text-align: center;
+  font-weight: 700;
+  font-size: .85rem;
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.smonth__chip, .smonth__more {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  word-break: break-all;
+  overflow: hidden;
+  font-size: .65rem;
+  line-height: 1.25;
+  padding: 1px 3px;
+  border-radius: 3px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.smonth__chip.is-upcoming { border: 1px solid var(--accent); background: var(--card); }
+.smonth__chip.is-current { background: var(--accent); color: var(--on); border: 1px solid var(--accent); }
+.smonth__chip.is-past { background: var(--stripe); color: var(--soft); text-decoration: line-through; text-decoration-color: var(--line); }
+.smonth__more { color: var(--soft); font-size: .6rem; }
+.smonth__num::after { content: ""; position: absolute; inset: 0; }  /* 整格都是觸控區（至少 44px） */
+.smonth__nav > a { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.smonth__num:focus-visible, .smonth__chip:focus-visible, .smonth__more:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.smonth__detail { margin-top: 1rem; scroll-margin-top: 4rem; }
+.smonth__event { display: grid; gap: .25rem; border-bottom: 1px solid var(--line); padding-block: .6rem; }
+.smonth__count { justify-self: start; font-weight: 700; font-size: .85rem; color: var(--accent); }
+.smonth__count.is-past { color: var(--soft); font-weight: 400; }
+.smonth__count.is-current { color: var(--warn); }
+@media (min-width: 720px) {
+  .smonth__cell { min-height: 6.5rem; padding: .3rem; gap: 3px; }
+  .smonth__chip, .smonth__more { font-size: .8rem; padding: 2px 5px; }
+  .smonth__num { font-size: .95rem; }
+}
