@@ -21,10 +21,10 @@ def test_chief_students_status_filter_counts_add_up_and_filter_rows(app):  # noq
     chief = login(app_, "chief")
     html = chief.get("/staff/students").get_data(as_text=True)
     counts = counts_of(bar_of(html))
-    assert set(counts) == {"全部", "有缺口", "達標", "待確認"}
-    assert counts["全部"] == 3 == counts["有缺口"] + counts["達標"] + counts["待確認"]
+    assert set(counts) == {"全部", "有缺口", "已達門檻", "資料待確認", "修課中"}
+    assert counts["全部"] == 3 == sum(counts[name] for name in ("有缺口", "已達門檻", "資料待確認", "修課中"))
     assert f"共 {counts['全部']} 位" in html
-    for label, key in (("有缺口", "gap"), ("達標", "ok"), ("待確認", "check")):
+    for label, key in (("有缺口", "gap"), ("已達門檻", "ok"), ("資料待確認", "check"), ("修課中", "progress")):
         page = chief.get(f"/staff/students?status={key}").get_data(as_text=True)
         assert re.search(rf'is-current"[^>]*aria-current="true"[^>]*>{label}', bar_of(page))
         assert f"共 {counts[label]} 位" in page

@@ -14,30 +14,43 @@ from app.services.package_service import latest_review
 
 GRADE_LABELS = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}
 SECTIONS = ["基本資料", "畢業門檻", "成績", "證照", "缺曠合計", "獎懲", "目標校系與備審", "自傳", "實習履歷", "轉學抵免進度"]
-STATUS_FILTERS = {"gap": "有缺口", "ok": "達標", "check": "待確認"}
+SUMMARY_KEYS = {"met": "ok", "gap": "gap", "waiting": "check", "progress": "progress"}
+STATUS_FILTERS = {SUMMARY_KEYS[key]: graduation_check_service.STATUS_LABELS[key][0] for key in SUMMARY_KEYS}
 
 
 def _item_rows(assessment):
     rows = []
     for key, item in (assessment.get("items") or {}).items():
-        status = item.get("status")
-        rows.append({"key": key, "label": graduation_case_service.ITEM_LABELS.get(key, key), "status": status,
-                     "status_label": graduation_check_service.RESULT_LABELS.get(status, str(status)),
-                     "reason": item.get("reason") or ""})
+        result = item.get("result")
+        label, tag = graduation_check_service.RESULT_LABELS.get(result, (str(result), "tag--warn"))
+        rows.append({"key": key, "label": graduation_case_service.ITEM_LABELS.get(key, key), "status": result,
+                     "status_label": label, "tag": tag, "reason": item.get("detail") or ""})
     return rows
 
 
 def graduation_summary(student):
-    """回傳 (摘要鍵 gap／ok／check, 缺口項目名稱清單, 各項目列)。"""
+    """回傳 (摘要鍵 gap／ok／check／progress, 缺口項目文字清單, 各項目列)。判定一律來自 graduation_check_service.student_status。"""
     try:
-        assessment = graduation_check_service.assess(student)
+        status = graduation_check_service.student_status(student)
     except Exception:  # noqa: BLE001  缺資料的學生不要讓整份清單壞掉
         return "check", [], []
-    rows = _item_rows(assessment)
-    gaps = [row["label"] for row in rows if row["status"] == "short"]
-    unknown = [row for row in rows if row["status"] not in ("ok", "short")]
-    key = "gap" if gaps else ("check" if unknown else "ok")
-    return key, gaps, rows
+    key = SUMMARY_KEYS[status["key"]]
+    return key, [row["text"] for row in status["gap_items"]], _item_rows(status["assessment"])
+
+
+def bio_status(student, targets):
+    """自傳狀態（科主任名單用）。沒有自傳草稿就不會是「導師已確認」；字樣和導師端相同，不再寫「已通過」。"""
+    reviews = [r for r in (latest_review(student, t.program) for t in targets) if r is not None]
+    has_draft = any(autobiography_service.latest_draft(student, t.program) is not None for t in targets)
+    if has_draft and any(r.status == "confirmed" for r in reviews):
+        return "導師已確認", "tag--ok"
+    if any(r.status == "pending" for r in reviews):
+        return "待審閱", "tag--accent"
+    if any(r.status == "needs_revision" for r in reviews):
+        return "請修改", "tag--danger"
+    if has_draft:
+        return "草稿中", "tag--info"
+    return "未開始", "tag--warn"
 
 
 def students(grade=None, class_name="", query="", status=""):
@@ -73,25 +86,7 @@ def students(grade=None, class_name="", query="", status=""):
             target_summary = f"{target_count} 個目標校系"
             if ranked[0][1] == 1:
                 target_summary += f"（第 1 志願：{first_prog.school_name} {first_prog.department_name}）"
-            all_reviews = [latest_review(student, t.program) for t in stu_targets]
-            valid_reviews = [r for r in all_reviews if r is not None]
-            if any(r.status == "confirmed" for r in valid_reviews):
-                bio_status_label = "已通過"
-                bio_status_tag = "tag--ok"
-            elif any(r.status == "pending" for r in valid_reviews):
-                bio_status_label = "待審閱"
-                bio_status_tag = "tag--accent"
-            elif any(r.status == "needs_revision" for r in valid_reviews):
-                bio_status_label = "請修改"
-                bio_status_tag = "tag--danger"
-            else:
-                has_draft = any(autobiography_service.latest_draft(student, t.program) is not None for t in stu_targets)
-                if has_draft:
-                    bio_status_label = "草稿中"
-                    bio_status_tag = "tag--info"
-                else:
-                    bio_status_label = "未開始"
-                    bio_status_tag = "tag--warn"
+            bio_status_label, bio_status_tag = bio_status(student, stu_targets)
 
         rows.append({
             "student": student, "profile": profile, "grade": student_grade,

@@ -143,6 +143,8 @@ def student_detail(student_id):
             # 送審後自傳又存了新版：導師不能確認舊的那份，要請學生重新送審（組員 46531f2）
             "autobiography_changed": bool(review and review.status == "pending"
                                           and review_snapshot_service.autobiography_changed(review)),
+            # 沒有自傳不能確認（P-06）：先請學生寫好自傳再送審
+            "no_autobiography": bool(review and review.status == "pending" and not draft),
             "open_comments": comment_service.open_count(student, program) if draft else 0,
             "review": review,
             "history": [{"review": entry, "autobiography": _submitted_autobiography(entry, student)}

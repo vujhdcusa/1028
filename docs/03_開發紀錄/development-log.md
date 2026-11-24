@@ -1,3 +1,15 @@
+## 2026-11-25｜Claude（W1 導師與主任資料一致）｜P-02、P-03、P-06 與主任匯出「全年級」「依班級」
+
+- 目標：修走查第二輪的導師與主任頁資料不一致；同一位學生在導師首頁、名單、預警、科主任各頁要是同一個數字、同一種說法。
+- 連動範圍（誰會看到不同說法）：導師首頁與畢業門檻頁讀案件資料表而不是即時判定，所以沒有案件時「缺口 0」；科主任「全年級學生」讀錯欄位名稱（`status`，實際是 `result`），所有人都變成「待確認」；導師預警寫「學分落後」、主任寫「畢業門檻有缺口」、導師名單用長句。學生自己的畢業門檻頁沿用原本長句說明，沒動；科助只看彙總（達成率），受影響的只有用語。
+- 修改：
+  - P-03：`graduation_check_service.student_status()` 是唯一一份判定與用語（已達門檻／有缺口／資料待確認／修課中，缺口附「必修學分差 6 學分」）。導師首頁、畢業門檻頁（人數與優先關心名單）、導師名單與 Excel、關心預警、科主任全年級、達成率與預警名單與 Excel 全部改用它。畢業門檻頁多一張「修課中」，四個數字加起來等於全班人數；即時判定有缺口但還沒有案件的學生也會列進優先關心。「確定有缺口」統一成「有缺口」。
+  - P-02：導師 Excel「統計」的「已送審人數」把已送審、導師請修改、導師已確認三種字樣都算進去；「尚未起稿」不再有「—」（沒目標沒草稿一律寫「未起稿」）；平均與標準差加 `IFERROR`。
+  - P-06：導師按「確認」時，學生沒有自傳草稿就擋下（`no_autobiography`），導師頁顯示說明並停用「確認」，只能選「需要修改」。科主任頁與導師審閱頁的「已通過」改寫「導師已確認」；達成率與預警 Excel 欄名改「備審導師已確認」。
+  - 主任匯出：`/staff/meeting/export.xlsx?scope=all`（全年級，按年級彙總＋一張全部學生名單）與 `scope=by_class`（依班級，按班級彙總＋每班一張名單）；入口在「達成率與預警」與「全年級學生」兩頁；科助沒有名單。
+- 檔案：`app/services/graduation_check_service.py`、`graduation_case_service.py`、`teacher_attention.py`、`teacher_export.py`、`chief_student_view.py`、`meeting_stats.py`、`review_snapshot_service.py`、`app/routes/teacher.py`、`app/routes/staff.py`，樣板 `dashboard.html`、`teacher_graduation.html`、`teacher_student.html`、`teacher_autobiography_edit.html`、`staff_students.html`、`staff_student_detail.html`、`staff_meeting.html`，樣式 `design-system.css`、`staff-meeting.css`，新增 `tests/test_w1_data_consistency.py`、調整 `tests/test_graduation_dashboards.py`、`test_assistant_confirm_versions.py`、`test_main_line_routes.py`、`test_package_review_notifications.py`、`test_staff_list_frames.py`（沒自傳不能確認、四種畢業狀態、新用語）。
+- 驗證結果：新測試 9 項先失敗後通過；全新假資料站（埠 5267，用完已關）在 390、768、1024、1440 看導師首頁、畢業門檻、學生頁與主任兩頁都沒有橫向捲動；完整測試跑過一次：2354 項通過、5 項失敗；其中 4 項是舊測試預期舊行為（沒自傳就確認、全年級四種狀態、舊用語），已修測試後相關檔案全數通過；另 1 項 `tests/test_work_layer.py::test_teacher_dashboard_hides_retired_project_review` 是側欄多了「行事曆」造成，與本次修改無關（前一個提交就有），未處理，請主視窗合併後處理。依主視窗指示，不再跑整套測試。
+- 下一步：W4 催辦請沿用 `student_status()`，不要再自己分類；合併後重跑角色走查第三輪確認 P-02、P-03、P-06。
  2026-11-24｜Claude（科主任與科助達成率與預警視窗）｜按班、年級、入學學年度看達成率與預警並匯出 Excel
 ## 2026-11-24｜Claude｜操作紀錄頁套用篩選與空資料提示
 

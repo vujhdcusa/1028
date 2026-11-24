@@ -111,7 +111,8 @@ def test_awaiting_case_not_counted_as_gap_and_ranks_last(monkeypatch, tmp_path):
     ]
     app, ids = _setup(monkeypatch, tmp_path, spec)
     overview = _overview(app, ids)
-    assert overview["gap"] == 1 and overview["other"] == 1
+    # 2026-11-25：人數一律用即時判定：缺口生算有缺口，其餘（只有證照達成、其他仍修課中）算修課中；待核對生仍排在優先名單最後提醒結案
+    assert overview["gap"] == 1 and overview["met"] == 0 and overview["other"] == 2
     rows = overview["priority"]
     assert [row["student"].display_name for row in rows] == ["缺口生", "資料生", "待核對生"]
     assert rows[-1]["label"] == "資料已改善，下次重新對照時會自動結案"
@@ -146,11 +147,11 @@ def test_teacher_dashboard_shows_cards_and_names(tmp_path):
     client = as_user(app, "tea")
     # 工作台（2026-11-21 拆頁）：待處理與優先關心的學生預覽
     dashboard = client.get("/teacher/dashboard").get_data(as_text=True)
-    for text in ("確定有缺口", "需要優先關心的學生", "G-0000", "僅供提醒"):
+    for text in ("有缺口", "需要優先關心的學生", "G-0000", "僅供提醒"):
         assert text in dashboard
     # 畢業門檻頁：四個人數卡與完整優先名單；學生名單頁：學生名字
     graduation = client.get("/teacher/graduation").get_data(as_text=True)
-    for text in ("已達門檻", "確定有缺口", "資料待確認", "需要優先關心的學生", "G-0000", "僅供提醒"):
+    for text in ("已達門檻", "有缺口", "資料待確認", "修課中", "需要優先關心的學生", "G-0000", "僅供提醒"):
         assert text in graduation
     assert "測試學生" in client.get("/teacher/roster").get_data(as_text=True)
 

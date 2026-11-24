@@ -74,6 +74,14 @@ def test_submission_notifies_each_active_class_teacher_and_links_to_review(revie
 def test_teacher_decision_notifies_student_and_links_to_result(review_setup, decision, comment):
     app, ids = review_setup
     student_client, teacher_client = app.test_client(), app.test_client()
+    with app.app_context():  # P-06：沒有自傳導師不能確認，先給學生一份自傳草稿
+        from app.models import LearningProfileOutput
+        from app.services import autobiography_service
+        db.session.add(LearningProfileOutput(
+            student_id=User.query.filter_by(username="student").one().id, output_type=autobiography_service.OUTPUT_TYPE,
+            source_snapshot_json={}, content_json={"program_id": ids['program'], "version": 1, "provider": "demo",
+                                                    "paragraphs": [{"title": "段一", "text": "測試自傳"}]}))
+        db.session.commit()
     login(student_client, "student")
     student_client.post(f"/student/targets/{ids['program']}/review")
     with app.app_context():
