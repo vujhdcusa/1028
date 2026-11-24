@@ -61,6 +61,7 @@ def test_import_does_not_guess_or_accept_non_student(tmp_path):
 def test_only_student_and_their_class_advisor_can_view_totals(tmp_path):
     from app.extensions import db
     from app.models import AttendanceSummary, AuditLog, ClassAdvisor, User
+    from app.services.teacher_scope import effective_school_year
 
     app = records_app(tmp_path)
     client = app.test_client()
@@ -71,7 +72,7 @@ def test_only_student_and_their_class_advisor_can_view_totals(tmp_path):
                                    for name, role in (("advisor", "teacher"), ("outsider", "teacher"), ("office", "staff"))]
         db.session.add_all([advisor, outsider, staff])
         db.session.flush()
-        db.session.add(ClassAdvisor(teacher_id=advisor.id, class_name="測試班", school_year=114))
+        db.session.add(ClassAdvisor(teacher_id=advisor.id, class_name="測試班", school_year=effective_school_year()))
         db.session.add(AttendanceSummary(student_id=student.id, school_year=114, semester=2, totals={"曠課": 4}))
         db.session.commit()
         student_id, advisor_id, outsider_id, staff_id = student.id, advisor.id, outsider.id, staff.id

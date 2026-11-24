@@ -15,7 +15,8 @@ from flask import current_app
 
 from app.extensions import db
 from app.models import AutobiographySuggestion, Notification
-from app.services import audit_service, deidentify
+from app.services import audit_service
+from app.services.ai_privacy import known_identities, outbound_payload
 from app.services.autobiography_suggestion_service import MAX_REPLACEMENT, MAX_SELECTION, SuggestionError
 
 CN_DIGITS = {
@@ -79,7 +80,7 @@ def redact_personal_info(text: str, student) -> str:
     elif student.username and len(student.username.strip()) >= 2:
         known.append((student.username.strip(), "[學號]"))
 
-    return deidentify.redact(text, known=known)
+    return outbound_payload(text, (*known, *known_identities()))
 
 
 def unredact_personal_info(text: str, student) -> str:

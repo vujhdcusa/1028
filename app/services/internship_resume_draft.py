@@ -145,15 +145,19 @@ FAMILY_SCHEMA = {"type": "object", "properties": {"text": {"type": "string"}}, "
 
 def family_paragraph(student, raw):
     """小助手把學生說的家庭生活整理成履歷用的一段。只用學生說的內容，不編；AI 不能用時原文整理後放進去。
-    回傳 (文字, 說明)。送出前先遮蔽學號、電話等個資（ai_gateway 會做）。"""
+    回傳 (文字, 說明)。外送前遮蔽自由文字並排除缺曠資料。"""
     from app.services import ai_gateway
-    raw = (raw or "").strip()[:1200]
+    from app.services.ai_privacy import known_identities, outbound_payload
+    from app.services.deidentify import known_values_for
+    raw = (raw or "").strip()
     if not raw:
         raise ValueError("請先說說你的家庭生活。")
+    safe_text = outbound_payload(raw, (*known_values_for(student), *known_identities()))[:1200]
+    raw = raw[:1200]
     prompt = ("你是資管科的自傳小助手。請把學生說的家庭生活整理成一段自傳文字（第一人稱、約 100 到 200 字、語氣自然誠懇）。"
-              "只能使用學生說的內容，不可以編造事實、數字或人物；不要加標題。只輸出 JSON：{\"text\": \"...\"}。\n學生說的：" + raw)
+              "只能使用學生說的內容，不可以編造事實、數字或人物；不要加標題。只輸出 JSON：{\"text\": \"...\"}。\n學生說的：" + safe_text)
     try:
-        result, provider = ai_gateway.generate_json(prompt, FAMILY_SCHEMA, known=[(student.display_name or "", "〔姓名〕")] if student.display_name else [])
+        result, _provider = ai_gateway.generate_json(prompt, FAMILY_SCHEMA)
         text = str(result.get("text", "")).strip()
         if text:
             return text[:3000], "小助手已整理，請看過再改成你自己的話。"

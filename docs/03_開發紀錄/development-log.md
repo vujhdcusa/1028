@@ -1,3 +1,12 @@
+## 2026-11-25｜Codex｜H1 導師有效學年度與 H2 AI 外送遮蔽
+
+- 目標：讓同名班級跨學年度或改派時使用有效指派，並讓小助手與自傳的資料在外送前遮蔽。
+- H1：`app/services/teacher_scope.py` 依臺灣時間與 8 月 1 日學年切換，集中限制頁面、原檔、Excel、缺曠與小助手的查詢範圍。`app/services/review_snapshot_service.py`、`app/services/graduation_case_service.py` 共用收件導師範圍。通知收件對象是畢業案件唯一的變更。
+- H2：`app/services/ai_privacy.py` 統一遮蔽已知姓名、學號、常見電話與地址格式並排除缺曠。`app/services/assistant_service.py`、`app/services/assistant_tools.py` 使用單次問答的學生代號。`app/services/autobiography_service.py`、`app/services/autobiography_assistant_service.py`、`app/services/internship_resume_draft.py` 遮蔽各自外送的自由文字。
+- 測試：`tests/test_security_scope_and_ai_privacy.py` 涵蓋卸任、同名班級改派、假 Gemini HTTP 請求、段落改寫與履歷。同步調整 `tests/test_assistant.py`、`tests/test_attendance_import.py`。
+- 驗證：相關測試 189 項通過。隔離假資料站使用 Chrome，以 390、768、1024、1440 像素確認導師學生詳情成功顯示且無水平溢出，檢查後已結束該站。完整測試依本次指示未執行。
+- 交接：`docs/05_交接與專案管理/現況一頁.md`、`docs/05_交接與專案管理/資安H1H2修正清單_2026-11-25.md`。修正在從 `a173c131` 建立的 `codex/security-fix-1125`，使用者已同意提交到本機修正分支。
+
  2026-11-24｜Claude（科主任與科助達成率與預警視窗）｜按班、年級、入學學年度看達成率與預警並匯出 Excel
 ## 2026-11-24｜Claude｜操作紀錄頁套用篩選與空資料提示
 

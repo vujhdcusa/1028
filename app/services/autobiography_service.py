@@ -20,6 +20,7 @@ from flask import current_app
 from app.extensions import db
 from app.models import AdmissionProgram, CredentialRecord, LearningCourseRecord, LearningProfileOutput, Portfolio, User
 from app.services import autobiography_backup, package_exclusion
+from app.services.ai_privacy import known_identities, outbound_payload
 from app.services.gap_service import ALL_LABELS
 from app.services.gemini_client import AIUnavailable, ai_ready, generate_json
 from app.services.journey_service import CATEGORY_LABELS
@@ -256,12 +257,14 @@ def build_evidence_package(student, program):
 
 
 def _prompt(student, program, facts, answers, questions=None):
+    known = known_identities()
     questions = questions or guided_questions(program)
-    fact_lines = "\n".join(f"{fact['id']}. {fact['text']}" for fact in facts["items"]) or "（沒有資料）"
+    fact_lines = "\n".join(f"{fact['id']}. {outbound_payload(fact['text'], known)}"
+                           for fact in facts["items"]) or "（沒有資料）"
     weight_lines = "\n".join(f"- {w['name']}：{w['weight']}%（{w['categories']}）" for w in facts["weights"])
     budgets = paragraph_budgets(program, questions)
     outline = "→".join(f"{title}（約{budgets.get(title, 200)}字內）" for title in outline_titles(program, questions))
-    answer_lines = "\n".join(f"- {question['text']}\n  回答：{answers.get(question['key']) or '（未回答）'}"
+    answer_lines = "\n".join(f"- {question['text']}\n  回答：{outbound_payload(answers.get(question['key']) or '（未回答）', known)}"
                              for question in questions)
     return f"""你是五專資管科學生的自傳寫作助手。請幫學生寫申請「{program.school_name} {program.department_name}」的自傳草稿。
 
