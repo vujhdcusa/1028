@@ -1,0 +1,21 @@
+%%{init: {'theme':'base','themeVariables': {'fontSize':'18px','fontFamily':'DFKai-SB, BiauKai, serif','primaryColor':'#F3F4F6','primaryTextColor':'#111827','primaryBorderColor':'#9CA3AF','lineColor':'#6B7280','edgeLabelBackground':'#FFFFFF'},'flowchart':{'wrappingWidth':400}}}%%
+flowchart TD
+    classDef student fill:#DBEAFE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef teacher fill:#DCFCE7,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef admin fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef system fill:#E0F2FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef store fill:#F3F4F6,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef ai fill:#FFEDD5,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef alert fill:#FEE2E2,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef pending fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    classDef staff fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef note fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    Start([班導師開啟工作台或學生名單]):::teacher --> Count[顯示待審、已退回、已確認件數<br/>每位學生每個目標校系只算最新一筆送審]:::pending
+    Count --> Attn[「班上誰需要關心」預警，每項寫出判斷依據<br/>缺件、學分落後、缺曠合計偏高<br/>久未登入、被退回未修改]:::pending
+    Attn -.- Rule[門檻是提議值，尚未和科辦核對<br/>缺曠只讀學期合計，30 節以上；久未登入 14 天以上<br/>缺曠不送外部 AI]:::note
+    Count --> Roster[學生名單：依狀態篩選]:::teacher
+    Roster --> Expand{點「展開」？}
+    Expand -- 是 --> Summary[在原頁展開摘要<br/>保留篩選與捲動位置]:::pending
+    Summary --> Open[打開完整資料，進入導師確認流程（見圖 8）]:::teacher
+    Expand -- 否 --> Open
+    Attn -.- Merge[本頁功能在 claude/p3-teacher-648b76 分支，尚待合併]:::pending

@@ -1,0 +1,25 @@
+%%{init: {'theme':'base','themeVariables': {'fontSize':'18px','fontFamily':'DFKai-SB, BiauKai, serif','primaryColor':'#F3F4F6','primaryTextColor':'#111827','primaryBorderColor':'#9CA3AF','lineColor':'#6B7280','edgeLabelBackground':'#FFFFFF'},'flowchart':{'wrappingWidth':400}}}%%
+flowchart TD
+    classDef student fill:#DBEAFE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef teacher fill:#DCFCE7,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef admin fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef system fill:#E0F2FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef store fill:#F3F4F6,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef ai fill:#FFEDD5,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef alert fill:#FEE2E2,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef pending fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    classDef staff fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef note fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    Start([學生開啟「我的目標」校系清單]):::student --> Count[頁首依各校系最新一筆送審<br/>顯示各狀態件數的進度帶]:::system
+    Count --> Filter{點某個狀態？}
+    Filter -- 是 --> Only[只顯示該狀態的校系]:::student
+    Filter -- 否 --> Row
+    Only --> Row[逐列顯示送審狀態]:::system
+    Row --> Status{這一列的最新送審？}
+    Status -- 被導師退回 --> Reason[直接顯示退回原因與「去修改」]:::alert
+    Reason --> Fix[連到該校系頁的送審區<br/>修改後重新送審（沿用既有流程）]:::student
+    Fix --> Count
+    Status -- 已送審、等待確認 --> Note[寫明「之後修改會另存新版」]:::system
+    Status -- 導師已確認 --> Done[顯示導師已確認]:::teacher
+    Status -- 尚未送審 --> Todo[顯示可送審或還缺什麼]:::system
+    Row -.- Later[退回原因帶進待辦或通知頁：後續]:::pending

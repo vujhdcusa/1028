@@ -1,0 +1,21 @@
+%%{init: {'theme':'base','themeVariables': {'fontSize':'18px','fontFamily':'DFKai-SB, BiauKai, serif','primaryColor':'#F3F4F6','primaryTextColor':'#111827','primaryBorderColor':'#9CA3AF','lineColor':'#6B7280','edgeLabelBackground':'#FFFFFF'},'flowchart':{'wrappingWidth':400}}}%%
+flowchart TD
+    classDef student fill:#DBEAFE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef teacher fill:#DCFCE7,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef admin fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef system fill:#E0F2FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef store fill:#F3F4F6,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef ai fill:#FFEDD5,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef alert fill:#FEE2E2,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef pending fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    classDef staff fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef note fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    Start([管理員從「AI 設定」開啟「AI 執行紀錄」]):::admin --> Gather[系統從既有資料整理三個功能<br/>成績單辨識、自傳輔助、二技簡章擷取]:::system
+    Gather --> Stats[每個功能顯示次數、失敗、轉人工、經人確認<br/>用比例條與百分比呈現]:::system
+    Stats --> Mask[學生只顯示「學生 #編號」<br/>遮蔽姓名與學號]:::system
+    Stats --> Attention{有需要注意的數字？}
+    Attention -- 成績單失敗率 30% 以上 --> A1[標紅並連到 OCR 辨識設定]:::alert
+    Attention -- 簡章擷取失敗 --> A2[連到招生資料 Agent]:::alert
+    Attention -- 候選校系等核准 --> A3[連到校系資料]:::alert
+    Attention -- 沒有異常 --> A4[頁首明說目前沒有需要處理的]:::system
+    Stats -.- Gap[自傳輔助的失敗目前沒有紀錄，顯示「未記錄」而不是 0]:::pending
