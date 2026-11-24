@@ -35,6 +35,12 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
     overlay.style.setProperty('--as-left', `${v ? v.offsetLeft : 0}px`);
     if (!drag && !root.classList.contains('is-open')) place();
   };
+  // 手機底部分頁列由 student-v2.js 稍後才插入：它出現（或整頁載入完）後重新量一次，入口才不會蓋住第五個分頁（P-07）
+  const replace = () => { if (!drag && !root.classList.contains('is-open')) place(); };
+  new MutationObserver((records) => {
+    if (records.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && n.matches && n.matches('.sv2-tabbar')))) replace();
+  }).observe(document.body, { childList: true });
+  window.addEventListener('load', replace);
   launcher.style.touchAction = 'none';
   launcher.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button > 0) return;

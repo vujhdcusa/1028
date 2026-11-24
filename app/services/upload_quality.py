@@ -1,5 +1,6 @@
 """上傳前檢查圖片解析度：成績單圖片太小時 OCR 只會產生亂字，先請學生改傳。
 
+太小的圖片不再擋下：照樣辨識，並在確認頁警告、請學生手動補填（P-09，2026-11-25）。
 門檻來自實測（2026-10-20，同一份成績單縮成不同寬度，見 docs/03_開發紀錄/OCR驗收紀錄_2026-10-20.md）：
 原始 3507 像素 85 門有 84 門學分成績齊全；2800 像素剩 60 門；2000 像素以下時好時壞；1024 像素完全抓不到表格。
 PDF 會以 300 DPI 轉成圖片，不受影響；技術士證 1005 像素寬也全部讀對，所以只檢查成績單圖片。
@@ -25,8 +26,8 @@ def resolution_check(document_type, file_bytes, filename):
         return None  # 讀不了的圖片交給辨識流程回報錯誤
     if long_side < TRANSCRIPT_MIN_LONG_SIDE:
         return {"level": "too_small", "long_side": long_side,
-                "message": (f"這張圖片解析度太低（長邊只有 {long_side} 像素），字太小讀不出來。"
-                            f"請改傳學校系統下載的 PDF，或長邊至少 {TRANSCRIPT_RECOMMENDED_LONG_SIDE} 像素的清楚圖片。")}
+                "message": (f"這張圖片解析度太低（長邊只有 {long_side} 像素），字太小，很多課程、學分或成績會讀不到。"
+                            f"請逐筆對照原圖手動核對、補填，或改傳學校系統下載的 PDF（圖片長邊至少 {TRANSCRIPT_RECOMMENDED_LONG_SIDE} 像素）。")}
     if long_side < TRANSCRIPT_RECOMMENDED_LONG_SIDE:
         return {"level": "low", "long_side": long_side,
                 "message": ("圖片中的文字可能不夠清楚，課程、學分或成績可能漏讀；"
