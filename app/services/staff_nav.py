@@ -6,6 +6,8 @@
 from flask import url_for
 from werkzeug.routing import BuildError
 
+from app.services import assistant_permissions
+
 
 def _optional(label, endpoint, icon):
     """其他分支才有的頁面（例如批次新增學生、AI 執行紀錄）：路由存在才列出，合併前後都不會出錯。"""
@@ -33,13 +35,13 @@ def staff_nav_groups(user):
              + _optional("行事曆", "calendar.page", "calendar")),
         ]
     if user.role == "staff":
-        data = [("年級總覽", url_for("main.grade_overview"), "chart")]
-        if user.job_title in ("主任", "副主任", "科助"):
+        data = [("年級總覽", url_for("main.grade_overview"), "chart")] if assistant_permissions.allowed(user, "grade_overview") else []
+        if user.job_title in ("主任", "副主任", "科助") and assistant_permissions.allowed(user, "meeting_view"):
             data.append(("達成率與預警", url_for("staff.meeting_data"), "chart"))
         if _chief(user):
             data += [("全年級學生", url_for("staff.chief_students"), "people"), ("導師班級", url_for("staff.classes"), "class")]
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
-        return [
+        groups = [
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),
             ("學生資料", "people", data),
             ("表單與紀錄", "file", [
@@ -47,6 +49,9 @@ def staff_nav_groups(user):
                 ("操作紀錄", url_for("main.staff_activity"), "log"),
             ] + _optional("行事曆", "calendar.page", "calendar")),
         ]
+        if _chief(user):
+            groups.append(("科助權限", "key", [("科助權限", url_for("staff.assistant_permission_page"), "key")]))
+        return groups
     if user.role == "admin":
         return [
             ("開始", "home", [("系統總覽", url_for("main.admin_dashboard"), "home")]),

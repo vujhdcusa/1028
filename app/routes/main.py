@@ -662,7 +662,8 @@ def _target_statistics(rows):
 @role_required("staff", "admin")
 def grade_overview():
     """年級總覽（評審意見 5b）：科辦與管理員看專一到專五的統計，只算已確認資料。"""
-    from app.services import grade_overview as overview_service
+    from app.services import assistant_permissions, grade_overview as overview_service
+    assistant_permissions.require(get_current_user(), "grade_overview")
     return render_template("grade_overview.html", user=get_current_user(), overview=overview_service.build())
 
 

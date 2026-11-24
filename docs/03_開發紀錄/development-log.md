@@ -1,4 +1,23 @@
  2026-11-24｜Claude（科主任與科助達成率與預警視窗）｜按班、年級、入學學年度看達成率與預警並匯出 Excel
+## 2026-11-25｜Claude（W5）｜主任可開關科助權限（第 6 項）
+
+- 目標：參考別組「科助權限設定」，主任（含副主任）可分別開關科助能做的事，每項寫清楚「關掉會怎樣」。只做科助原本就能做的事，不新增權限；預設全部開啟＝維持現狀；電子獎狀已拿掉，不列。
+- **科助目前在程式裡實際能做的事（盤點清單，依路由逐一核對）**
+  1. 查看「達成率與預警」彙總（`/staff/meeting`；不含缺曠與名單，名單只有主任）→ 開關 `meeting_view`
+  2. 匯出達成率與預警 Excel（`/staff/meeting/export.xlsx`）→ `meeting_export`（需同時有查看權）
+  3. 查看年級總覽（`/grade-overview`）→ `grade_overview`
+  4. 轉科案件第一關：核對送主任、退回（`/staff/transfer-reviews` 與 `confirm`／`return`）→ `transfer_review`
+  5. 轉學生頁「確認」「取消確認」抵免進度（`/staff/transfer-students/<id>/confirm`）→ `transfer_credit`
+  6. 表單下載區：手動上架、改資料、傳新版本、下架（`/staff/forms` 的新增、`<id>` 更新、`versions`、`publish` 下架）→ `form_manage`；上架與重新上架仍只有主任核准
+  7. 表單分類新增與修改（`categories`）→ `form_category`
+  8. 從學校網站同步表單、檢查表單連結（`sync`、`links`、`links/check`）→ `form_sync`
+  - **不做成開關（基本功能或沒有入口）**：看自己的操作紀錄、看與下載表單、公告與通知、行事曆、工作台、改自己的密碼；舊的 `/staff/reviews/<id>/result` 沒有任何畫面入口，不列；電子獎狀（程式保留、預設關閉）不列。
+  - **科助原本就不能做、也不新增**：核准表單上架、指派導師班級、全年級學生、達成率名單、缺曠、建立轉學生帳號。
+- 做法：新增 `app/services/assistant_permissions.py`（開關清單、每項「做什麼」與「關掉會怎樣」、`allowed`、`require`、`save`），開關存在既有 `SystemSetting`（`assistant_perm.<key>`，不需資料庫遷移）。後端在上列每個路由開頭呼叫 `require` 回 403；畫面用 `staff_can()` 隱藏按鈕與側欄入口。主任頁 `/staff/assistant-permissions`（只有主任、副主任；其他人 403），已接進 `staff_nav.py` 主任側欄「科助權限」。切換只在狀態真的改變時寫操作紀錄 `staff.assistant_permission`（含項目、前後狀態）。主任、副主任與管理員不受開關影響；職稱非主任、副主任的其他行政人員套用同一組開關（頁面有註明）。
+- 修改檔案：`app/services/assistant_permissions.py`（新）、`app/routes/staff.py`、`forms.py`、`main.py`、`transfer_review.py`、`app/services/staff_nav.py`、`audit_service.py`、模板 `staff_assistant_permissions.html`（新）、`staff_forms.html`、`staff_form_detail.html`、`staff_meeting.html`、`staff_transfer_students.html`、`app/static/css/staff-permissions.css`（新）、`tests/test_assistant_permissions.py`（新，25 項）。
+- 驗證結果：新測試先失敗（缺模組）後通過 25 項（預設現狀、關掉後每個路由科助 403／主任不受影響、其他行政人員、管理員、匯出需查看權、主任頁權限、儲存與只記有變動的紀錄、側欄與按鈕隨開關）。本機環境缺 `segno`，已依 `requirements.txt` 的固定版本 `segno==1.6.6` 從 PyPI 安裝。畫面用另啟的假資料站（埠 5871，用完已關）在 390、768、1024、1440 四種寬度檢查，無橫向捲動、開關與說明可讀。完整測試 2375 項中 2373 通過、8 略過、2 失敗：`tests/test_staff_shell.py` 主任側欄的預期清單少了新的「科助權限」，已更新該測試並重跑通過；`tests/test_work_layer.py::test_teacher_dashboard_hides_retired_project_review`（導師側欄多一項「資料」）在未修改的基底提交 `a173c131` 同樣失敗，與本次無關，未處理，請導師頁負責的視窗確認。
+- 下一步：合併後角色走查第三輪時，請用科助帳號關掉各項再走一次；若主任想讓科助也能核准表單，屬新增權限，需另外決定。
+
 ## 2026-11-24｜Claude｜操作紀錄頁套用篩選與空資料提示
 
 - 目標：繼續把外框套到科辦與管理員的清單頁。
