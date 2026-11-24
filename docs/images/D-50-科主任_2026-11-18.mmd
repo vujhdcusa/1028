@@ -1,0 +1,11 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([開始]):::start --> B[科主任登入工作台<br/>含副主任] --> C{選擇工作}
+C -- 獎狀 --> D[看待核准清單<br/>可勾選一次核准] --> E{審核}
+E -- 核准 --> F[產生獎狀<br/>通知學生] --> Z([結束]):::start
+E -- 退回 --> G[記錄原因<br/>通知學生] --> Z
+C -- 直接開立 --> H[自己開的獎狀<br/>直接核准並給驗證碼] --> Z
+C -- 表單 --> I[核准新表單上架<br/>重新上架] --> Z
+C -- 查紀錄 --> J[查看全科辦<br/>操作紀錄] --> Z

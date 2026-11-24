@@ -1,0 +1,7 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([開始]):::start --> B[導師登入工作台] --> C[查看本班學生<br/>及畢業門檻提醒] --> D[開啟學生頁] --> E{要處理什麼？}
+E -- 插大準備 --> F[查看學生自填內容<br/>修正或留言] --> Z([結束]):::start
+E -- 送審資料 --> G([接續導師流程二]):::start

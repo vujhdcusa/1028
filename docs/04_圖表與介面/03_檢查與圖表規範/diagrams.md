@@ -54,6 +54,7 @@
 | 圖 19 | 報告用總體流程圖 | `images/D-15-report-overview.*` | 圖 15 |
 | 圖 20 | 功能架構圖（系統→角色→功能） | `images/D-23-function-architecture.mmd`；待環境可用時輸出 PNG／SVG | — |
 | 圖 21 | 2026 開發甘特圖 | `images/D-24-gantt-2026.mmd`；待環境可用時輸出 PNG／SVG | — |
+| 圖 21（11-17 版） | 2026 開發甘特圖（實際進度到 11-17、排到 12/4 專題審核） | `images/D-24-gantt-2026-11-17.mmd`／`.png`／`.svg` | 2026-11-17 新增，舊版保留；正式報告書 11-17 版圖 18 用這張 |
 | 圖 22 | 登入與角色導頁細部流程 | `images/D-25-login-flow.mmd`；待環境可用時輸出 PNG／SVG | — |
 | 圖 23 | 學生資料上傳、擷取與本人確認流程 | `images/D-26-student-upload-flow.mmd`；待環境可用時輸出 PNG／SVG | — |
 | 圖 24 | 二技目標校系推薦流程 | `images/D-27-target-recommendation-flow.mmd`；待環境可用時輸出 PNG／SVG | — |
@@ -76,11 +77,30 @@
 | 圖 41 | 管理員維護頁展示架構 | `images/D-44-admin-maintenance-wireframe.mmd` | 依 P12、P20、P29～P31 |
 | 圖 42 | ~~五個 Agent 分工架構圖~~（作廢，改用圖 43；檔案保留對照） | `images/D-45-agent-architecture.*` | 依 `ai-wt-story` 規格 `AI_設計規格_Agent分工規劃_2026-10-22.md` 第四節 |
 | 圖 43 | 升學 Agent 架構圖：一個引擎、多組工具（11/4 簡報用，新增） | `images/D-46-agent-engine-tools.*` | 依 `ai-wt-story` 規格 `AI_設計規格_Agent分工規劃_2026-10-22.md` 第〇節；雲端依 V2 架構提案 |
-| 圖 44 | 總步驟流程圖：管理者準備 → 學生整理 → 科辦獎狀 → 導師確認 → 下載（2026-11-12 新增，回應指導老師「要流程圖不是使用案例圖」） | `images/D-47-overall-step-flow.mmd`／`.png`／`.svg` | 依 `ai-wt-story` 的 `app/routes/`；虛線＝尚未完成 |
-| 圖 45 | 學生步驟流程圖（每一步：哪一頁、做什麼、下一步） | `images/D-48-student-step-flow.mmd`／`.png`／`.svg` | 同上 |
-| 圖 46 | 導師步驟流程圖 | `images/D-49-teacher-step-flow.mmd`／`.png`／`.svg` | 同上 |
-| 圖 47 | 科辦步驟流程圖 | `images/D-50-staff-step-flow.mmd`／`.png`／`.svg` | 同上 |
-| 圖 48 | 系統管理者步驟流程圖 | `images/D-51-admin-step-flow.mmd`／`.png`／`.svg` | 同上 |
+| 圖 44 | 總步驟流程圖：管理者準備 → 學生整理 → 科辦獎狀 → 導師確認 → 下載（2026-11-12 新增，回應指導老師「要流程圖不是使用案例圖」） | `images/D-47-overall-step-flow.mmd`／`.png`／`.svg` | 依 `preview/student-v2` 的程式與現況一頁；虛線＝尚未完成；2026-11-16 更新 |
+| 圖 45 | 學生步驟流程圖（每一步：哪一頁、做什麼、下一步） | `images/D-48-student-step-flow.mmd`／`.png`／`.svg` | 同上；2026-11-16 依新版角色流程更新 |
+| 圖 46 | 導師步驟流程圖 | `images/D-49-teacher-step-flow.mmd`／`.png`／`.svg` | 同上；2026-11-16 依新版角色流程更新 |
+| 圖 47 | 科辦步驟流程圖 | `images/D-50-staff-step-flow.mmd`／`.png`／`.svg` | 同上；2026-11-16 依新版角色流程更新 |
+| 圖 48 | 系統管理者步驟流程圖 | `images/D-51-admin-step-flow.mmd`／`.png`／`.svg` | 同上；2026-11-16 依新版角色流程更新 |
+
+
+> 2026-11-17 更正：上述 11-16 版 D-47～D-51 存有分支及核准條件錯誤，請以 `images/D-47-總流程_2026-11-17.*`、`D-48-學生1／學生2_2026-11-17.*`、`D-49-導師1／導師2_2026-11-17.*`、`D-50-科辦_2026-11-17.*`、`D-51-管理員1／管理員2_2026-11-17.*` 為準；另有 `D-50-獎狀_2026-11-17.*` 與 `D-科辦職責_2026-11-17.*`。
+
+> **2026-11-18 科助與科主任拆分（指導老師要求兩者各自是獨立使用者）**：下列新檔放在 `images/`，檔名加 `_2026-11-18`，舊版保留不覆蓋。事實依程式：科助可審核內文、建立、批量開立、退回，不能核准；只有主任或副主任能核准獎狀與新表單上架；操作紀錄科助只看自己、主任看全科辦。登入角色仍是同一個 `staff` 加職稱（是否拆成兩種登入角色待使用者決定）。
+>
+> | 新檔（皆有 `.mmd`／`.png`／`.svg`，使用案例 4 張只有 `.png`／`.svg`） | 取代 |
+> | --- | --- |
+> | `D-01-use-case-v2_2026-11-18`（總使用案例，科助、科主任兩個角色） | `D-01-use-case-v2` |
+> | `D-01-use-case-staff-assistant_2026-11-18`、`D-01-use-case-staff-chief_2026-11-18`（另有 student／teacher／admin 同日版；產生器 `D-01-use-case-by-role_2026-11-18.py`） | `D-01-use-case-staff` |
+> | `D-02-login-role-routing_2026-11-18`、`D-25-login-flow_2026-11-18`（staff 依職稱分科助／科主任工作區） | D-02、D-25 |
+> | `D-05-system-architecture_2026-11-18`（使用者列科助、科主任） | D-05 |
+> | `D-14-role-responsibility_2026-11-18`、`D-35-permission-matrix_2026-11-18`、`D-23-function-architecture_2026-11-18` | D-14、D-35、D-23 |
+> | `D-33-assistant-role-architecture_2026-11-18`、`D-33-chief-role-architecture_2026-11-18` | `D-33-staff-role-architecture` |
+> | `D-38-staff-detailed-flow_2026-11-18`、`D-18-staff-service-record-flow_2026-11-18`、`D-29-certificate-flow_2026-11-18`、`D-20-form-download-flow_2026-11-18`、`D-19-admission-announcement-flow_2026-11-18`、`D-06-dfd_2026-11-18` | 同編號舊版 |
+> | `D-47-總流程_2026-11-18`、`D-50-科助_2026-11-18`、`D-50-科主任_2026-11-18`、`D-50-獎狀_2026-11-18`、`D-科助與科主任職責_2026-11-18` | `D-47／D-50／D-科辦職責_2026-11-17` |
+> | `D-10-main-line-flow`、`D-15-report-overview`、`D-16-teacher-confirm-flow`、`D-13-admission-rule-update-flow`、`D-45-agent-architecture`、`D-46-agent-engine-tools`、`D-09-erd-v2`／`part1`／`part3` 的 `_2026-11-18` 版（只改「科辦」用詞） | 同編號舊版 |
+>
+> 轉圖：`mmdc -i X.mmd -o X.png -b white -s 2`、`mmdc -i X.mmd -o X.svg -b white`（全域已有 mmdc）。報告書／簡報文字中的圖號仍沿用舊編號，圖 3 另增「圖 3-1 科主任使用案例圖」。
 
 ## 圖 1～4：依角色的使用案例圖
 
@@ -1386,3 +1406,15 @@ flowchart LR
 3. 重新產生本文件，或把 `.mmd` 內容貼回對應章節，確保兩邊一致。
 4. 使用案例圖（圖 1～4）改 `D-01-use-case-by-role.py`；ERD（圖 18）改 `D-09-erd-build.py`，執行後再匯出 PNG／SVG。
 5. 圖號改了要一起改：規格書、本文件的圖表清單、各圖裡「見圖 N」的文字、`scripts/build_diagram_deck.py`。
+
+
+## 2026-11-19 校內轉科、帳號與抵免
+
+| 主題 | 原始檔 | 報告書／簡報 |
+| --- | --- | --- |
+| 校內轉科、建帳與誤植回修 | [D-52](../../images/D-52-campus-transfer-account_2026-11-19.mmd) | 圖 14-1／第 51 頁 |
+| 學校 Google 登入、手機驗證及換機 | [D-25](../../images/D-25-student-google-verification_2026-11-19.mmd) | 圖 14-2／第 52 頁 |
+| 轉學抵免紀錄局部關聯 | [D-09](../../images/D-09-erd-transfer-credit_2026-11-19.mmd) | 圖 17-1／第 53 頁 |
+| 科助、科主任等角色的權限摘要 | [D-35](../../images/D-35-role-permission-update_2026-11-19.mmd) | 表 3-2／第 54 頁 |
+
+四組圖均保留 Mermaid 原稿及對應 PNG、SVG。D-52、D-25 採系統操作流程圖，使用角色泳道、矩形操作、菱形判定、開始與結束端點。D-52 以雙線子流程接至 D-25。帳號分工、學校 Google 與驗證器為正式作業規劃。D-09 依開發分支既有資料表繪製。

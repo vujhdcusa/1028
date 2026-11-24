@@ -1,0 +1,10 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([接續學生流程一]):::start --> B[地圖找學校<br/>篩選並設定目標] --> C[查看缺項<br/>整理自傳及備審]
+C --> D[可送導師確認<br/>並依意見修改]
+C --> E{要怎麼取得備審？}
+E -- 下載 --> F[下載 Word 或 ZIP] --> Z([結束]):::start
+E -- 寄送 --> G[選學校信箱<br/>或已確認的備用信箱] --> H[寄出；須設定寄信帳號] --> Z
+B --> I[比較升學路線<br/>自填插大準備]

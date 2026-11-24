@@ -1,0 +1,8 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([開始]):::start --> B[學生登入] --> C[上傳成績單或證照] --> D[系統辨識內容] --> E{結果正確？}
+E -- 否 --> F[學生修正資料] --> G[學生確認寫入]
+E -- 是 --> G
+G --> H[查看畢業門檻<br/>及我的檔案] --> I([接續學生流程二]):::start
