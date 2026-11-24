@@ -30,7 +30,7 @@
       </form>
       {% endif %}
       {% if back %}<a class="button" href="{{ back }}">回上一頁</a>{% endif %}
-      <a class="button button--line" href="{{ url_for('main.index') }}">回首頁</a>
+      {% if home_url %}<a class="button" href="{{ home_url }}">回我的工作台</a>{% else %}<a class="button button--line" href="{{ url_for('main.index') }}">回首頁</a>{% endif %}
     </div>
   </section>
 </div>
