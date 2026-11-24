@@ -2295,6 +2295,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     return render_template(
         "student_autobiography.html",
         user=user,
+        blank_draft_message=str(autobiography_service.EmptyDraft()) if request.args.get("blank_draft") else None,
         target_track="transfer" if program and is_transfer(program) else "twotech",
         workbench=_workbench(user, program, "bio") if program else None,
         program=program,
@@ -2648,6 +2649,8 @@ def autobiography_save(output_id):
         program, targets = _autobiography_program(user, output.content_json["program_id"])
         return _render_autobiography(user, program, targets, stale={"message": str(exc), "texts": texts,
                                                                     "paragraphs": output.content_json["paragraphs"]})
+    except autobiography_service.EmptyDraft:
+        return redirect(url_for("student.autobiography", program_id=output.content_json["program_id"], blank_draft=1))
     audit_service.record(user, "autobiography.save", "learning_profile_output", saved.id, commit=True)
     return redirect(url_for("student.autobiography", program_id=output.content_json["program_id"], saved=1))
 
@@ -2670,7 +2673,7 @@ def autobiography_autosave(output_id):
     if "paragraphs" in data and isinstance(data["paragraphs"], list):
         for p in data["paragraphs"]:
             if isinstance(p, dict):
-                texts.append(p.get("text", ""))
+                texts.append(p.get("text") or "")
                 titles.append(p.get("title", ""))
             else:
                 texts.append(str(p))
@@ -2693,6 +2696,8 @@ def autobiography_autosave(output_id):
         saved = autobiography_service.save_edits(output, texts, user, images=images, titles=titles if titles else None)
     except autobiography_service.StaleVersion as exc:
         return jsonify(ok=False, error=str(exc), stale=True), 409
+    except autobiography_service.EmptyDraft as exc:
+        return jsonify(ok=False, error=str(exc)), 400
 
     audit_service.record(user, "autobiography.autosave", "learning_profile_output", saved.id, commit=True)
     now_str = datetime.now().strftime("%H:%M")

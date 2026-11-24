@@ -501,6 +501,11 @@ def latest_draft(student, program):
     return next((o for o in outputs if o.content_json.get("program_id") == program.id), None)
 
 
+class EmptyDraft(ValueError):
+    def __init__(self):
+        super().__init__("所有段落都是空的，這次沒有儲存。要重寫請先輸入內容。")
+
+
 class StaleVersion(RuntimeError):
     """要存的不是最新版（這段期間別人存了新版）。訊息是給使用者看的中文。"""
 
@@ -579,6 +584,8 @@ def save_edits(output, texts, editor, comments=None, images=None, titles=None, p
         for i in range(len(paragraphs), len(texts)):
             t = (str(titles[i]).strip() if titles and i < len(titles) and titles[i] else f"第 {i + 1} 段")
             paragraphs.append({"title": t, "text": texts[i].strip(), "sources": []})
+    if editor.role == "student" and not any(p["text"].strip() for p in paragraphs):
+        raise EmptyDraft()
     if images is not None:  # 只有學生儲存時傳入；導師修改文字不動學生貼的圖
         for paragraph, ids in zip(paragraphs, images):
             if ids:
