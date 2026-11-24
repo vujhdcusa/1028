@@ -89,7 +89,7 @@ def test_google_export_requires_matching_state_and_imports_current_events(app, m
     login(client, "cal1")
     sent = []
     monkeypatch.setattr(export, "exchange_code", lambda config, code: "fake-token")
-    monkeypatch.setattr(export, "add_events",
+    monkeypatch.setattr(export, "sync_events",
                         lambda token, student_id, events: (sent.append((token, student_id, events)) or (len(events), 0)))
     start = "/student/calendar/google"
     callback = start + "/callback"
@@ -126,9 +126,18 @@ def test_google_export_uses_stable_ids_and_taipei_dates(monkeypatch):
         payloads.append(json)
         return response
 
+    def fake_patch(url, headers, json, timeout):
+        from requests import Response
+
+        assert url.startswith(export.EVENTS_URL + "/") and headers == {"Authorization": "Bearer fake-token"}
+        response = Response()
+        response.status_code = 200
+        return response
+
     monkeypatch.setattr(export.requests, "post", fake_post)
-    assert export.add_events("fake-token", 1, events) == (2, 0)
-    assert export.add_events("fake-token", 1, events) == (0, 2)
+    monkeypatch.setattr(export.requests, "patch", fake_patch)
+    assert export.sync_events("fake-token", 1, events) == (2, 0)
+    assert export.sync_events("fake-token", 1, events) == (0, 2)
     assert payloads[0]["start"] == {"dateTime": "2026-03-02T09:00:00+08:00"}
     assert payloads[1]["end"] == {"date": "2026-05-02"}
 

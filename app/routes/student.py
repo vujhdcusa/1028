@@ -1853,7 +1853,7 @@ def schedule():
     school_links = load_school_links()
     from app.services import calendar_feed
     calendar_url = url_for("student.calendar_ics", token=calendar_feed.commit_token(user), _external=True)
-    from app.services import schedule_month, student_calendar
+    from app.services import google_calendar_export, schedule_month, student_calendar
     all_events = calendar_feed.collect_events(user)
     today = datetime.now(timezone(calendar_feed.TAIPEI)).date()
     shown, filter_args = _calendar_filter(request.args)
@@ -1868,6 +1868,7 @@ def schedule():
         "student_schedule.html",
         user=user,
         calendar_url=calendar_url,
+        google_ready=google_calendar_export.configured(current_app.config),
         month=schedule_month.build_month(month_events, month_first, selected_day, today),
         shown=shown, filter_args=filter_args,
         calendar_view="student.schedule", calendar_save="student.calendar_event_save",
@@ -1992,7 +1993,7 @@ def calendar_google_callback():
     from app.services import calendar_feed, google_calendar_export
     user = get_current_user()
     pending = session.pop("calendar_google_state", None)
-    destination = url_for("student.schedule", _anchor="calendar")
+    destination = url_for("student.schedule", _anchor="google-sync")
     state = request.args.get("state", "")
     if (not google_calendar_export.configured(current_app.config) or not pending or pending[1] != user.id
             or not state.isascii() or not compare_digest(pending[0], state)
@@ -2005,11 +2006,12 @@ def calendar_google_callback():
         return redirect(destination)
     try:
         token = google_calendar_export.exchange_code(current_app.config, code)
-        added, existing = google_calendar_export.add_events(token, user.id, calendar_feed.collect_events(user))
+        from app.services import student_calendar
+        added, updated = google_calendar_export.sync_events(token, user.id, student_calendar.all_events(user))
     except (RequestException, KeyError, ValueError):
-        flash("未能確認所有日程都已加入。你可以再按一次，已加入的日程不會重複。")
+        flash("未能確認所有行程都已同步。你可以再按一次，同一筆行程不會重複加入。")
     else:
-        flash(f"已加入 {added} 筆日程，另有 {existing} 筆已在 Google 日曆。")
+        flash(f"已同步到你的 Google 日曆：新增 {added} 筆、更新 {updated} 筆。")
     return redirect(destination)
 
 
