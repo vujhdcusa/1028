@@ -24,6 +24,8 @@ ACTION_LABELS = {
     "account.unlocked": "管理員解除帳號鎖定",
     "admin.login_security": "設定管理員登入網段",
     "ai.settings": "調整 AI 設定",
+    "ai_runs.export": "匯出 AI 執行紀錄（已遮蔽姓名學號）",
+    "admin.student_batch.create": "管理員批次新增學生",
     "student.welcome_done": "看完歡迎頁",
     "portfolio.confirm": "確認經歷",
     "attendance.import": "匯入缺曠合計",

@@ -1,5 +1,5 @@
-{# 管理員查看 AI 用在哪些功能：先給判讀（看到什麼、建議去哪裡處理），再用彩色比例條看分布。不顯示姓名、學號、檔名。
-#}{% extends "base.html" %}
+{# 管理員看 AI 用在哪：判讀 → 區間與每日趨勢 → 各功能比例條 → 估計費用 → 執行清單（可篩選、看詳情、匯出）→ 學校金鑰額度。
+   不顯示姓名、學號、檔名。 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-ai-runs" %}
 
@@ -9,9 +9,26 @@
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-insight.css') }}">
-<section class="work-shell work-shell--wide" data-work-role="admin" data-insight="ai-runs">
-  <header class="work-heading"><div><h1>AI 執行紀錄</h1><p>AI 用在哪、成不成功、有沒有轉成人工、有沒有人確認。AI 的結果只是輔助，要人確認才生效。這頁不顯示姓名與學號。</p></div>
-    <a class="button button--quiet" href="{{ url_for('admin.ai_settings_page') }}">回 AI 設定</a></header>
+<section class="work-shell work-shell--wide" data-work-role="admin" data-insight="ai-runs" data-range="{{ range_key }}">
+  <header class="work-heading"><div><h1>AI 執行紀錄</h1><p>AI 用在哪、成不成功、有沒有轉成人工、有沒有人確認，以及學校金鑰的額度。AI 的結果只是輔助，要人確認才生效。這頁不顯示姓名與學號。</p></div>
+    <div class="work-heading__actions">
+      <a class="button button--quiet" href="{{ url_for('admin.ai_runs_csv', **query) }}" data-export>匯出 CSV</a>
+      <a class="button button--quiet" href="{{ url_for('admin.ai_settings_page') }}">回 AI 設定</a>
+    </div></header>
+
+  <nav class="range-bar work-panel mb-1" aria-label="統計期間" data-range-bar>
+    <ul class="range-bar__chips">
+      {% for key, label in (("7", "近 7 天"), ("30", "近 30 天"), ("90", "近 90 天")) %}
+      <li><a class="pick{% if range_key == key %} is-on{% endif %}" href="{{ url_for('admin.ai_runs_page', range=key) }}"{% if range_key == key %} aria-current="true"{% endif %}>{{ label }}</a></li>
+      {% endfor %}
+    </ul>
+    <form method="get" action="{{ url_for('admin.ai_runs_page') }}" class="range-bar__custom">
+      <label>從<input type="date" name="start" value="{{ start.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+      <label>到<input type="date" name="end" value="{{ end.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+      <button class="button button--quiet" type="submit">套用</button>
+    </form>
+    <p class="small muted range-bar__note">目前：{{ start.strftime("%Y-%m-%d") }} ～ {{ end.strftime("%Y-%m-%d") }}，共 {{ totals.count }} 次。{% if notice %}<b class="warn-text">{{ notice }}</b>{% endif %}</p>
+  </nav>
 
   <section class="work-panel mb-1" data-insights aria-labelledby="insight-title">
     <div class="work-panel__head"><div><h2 id="insight-title">現在要注意的</h2><p>依下面的數字自動整理，點右邊按鈕直接去處理。</p></div></div>
@@ -25,38 +42,123 @@
     </ul>
   </section>
 
-  {% if sections|sum(attribute="total") == 0 %}
-  <p class="notice mb-1" role="status">還沒有任何 AI 執行紀錄。學生上傳成績單、產生自傳草稿，或管理員擷取簡章後，這裡就會出現數字。</p>
+  <section class="work-panel mb-1 trend" data-trend aria-labelledby="trend-title">
+    <div class="work-panel__head"><div><h2 id="trend-title">每日執行量</h2><p>期間共 {{ totals.count }} 次。把游標移到（或點）長條可看當天明細。</p></div></div>
+    {% set peak = (trend|map(attribute="total")|max) or 1 %}
+    <div class="trend__plot" role="img" aria-label="每日 AI 執行次數，期間共 {{ totals.count }} 次，單日最多 {{ peak }} 次">
+      {% for day in trend %}
+      <span class="trend__col" tabindex="0" data-day="{{ day.date.isoformat() }}" data-runs="{{ day.total }}" title="{{ day.date.strftime('%m/%d') }}：共 {{ day.total }} 次（成績單 {{ day.counts.transcript }}、自傳 {{ day.counts.autobiography }}、簡章 {{ day.counts.brochure }}）">
+        <span class="trend__stack" style="height: {{ (100 * day.total / peak)|round(1) }}%">
+          {% for key in ("transcript", "autobiography", "brochure") if day.counts[key] %}<i class="feat-{{ key }}" style="flex: {{ day.counts[key] }} 1 0"></i>{% endfor %}
+        </span>
+      </span>
+      {% endfor %}
+    </div>
+    <div class="trend__axis"><span>{{ trend[0].date.strftime("%m/%d") }}</span><span>{{ trend[(trend|length // 2)].date.strftime("%m/%d") }}</span><span>{{ trend[-1].date.strftime("%m/%d") }}</span></div>
+    <ul class="insight-legend">
+      {% for key, label in feature_labels.items() %}<li><i class="feat-{{ key }}"></i>{{ label }}</li>{% endfor %}
+    </ul>
+    <details><summary class="small">看每日數字（表格）</summary>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>日期</th><th>成績單</th><th>自傳</th><th>簡章</th><th>合計</th></tr></thead>
+      <tbody>{% for day in trend|reverse if day.total %}<tr><td data-label="日期">{{ day.date.isoformat() }}</td><td data-label="成績單">{{ day.counts.transcript }}</td><td data-label="自傳">{{ day.counts.autobiography }}</td><td data-label="簡章">{{ day.counts.brochure }}</td><td data-label="合計">{{ day.total }}</td></tr>{% else %}<tr><td colspan="5">這段期間沒有執行紀錄。</td></tr>{% endfor %}</tbody></table></div>
+    </details>
+  </section>
+
+  {% if totals.count == 0 %}
+  <p class="notice mb-1" role="status">這段期間還沒有 AI 執行紀錄。學生上傳成績單、產生自傳草稿，或管理員擷取簡章後，這裡就會出現數字；也可以改看較長的期間。</p>
   {% endif %}
 
   {% for s in sections %}
-  <section class="work-panel mb-1" data-ai-run="{{ s.key }}" data-total="{{ s.total }}" data-failed="{{ s.failed if s.failed is not none else '' }}" data-manual="{{ s.manual }}" data-confirmed="{{ s.confirmed }}">
+  <section class="work-panel mb-1" data-ai-run="{{ s.key }}" data-total="{{ s.total }}" data-failed="{{ s.failed if s.failed is not none else '' }}" data-manual="{{ s.manual }}" data-confirmed="{{ s.confirmed }}" data-success-rate="{{ s.success_rate if s.success_rate is not none else '' }}">
     <div class="insight-head">
       <h2>{{ s.title }}</h2>
       <span class="insight-head__num">{{ s.total }}</span><span class="insight-head__unit">次{% if s.key == "autobiography" %}（草稿 {{ s.generated }}、改寫建議 {{ s.rewrites }}）{% endif %}</span>
+      <span class="insight-head__rate">成功率 {% if s.success_rate is none %}<b class="muted">{{ "未記錄" if s.key == "autobiography" else "—" }}</b>{% else %}<b>{{ s.success_rate }}%</b>{% endif %}</span>
     </div>
     <p class="small muted">{{ s.note }}</p>
-    {% set bar_total = s.bar_total %}
-    <div class="insight-bar{% if not bar_total %} insight-bar--empty{% endif %}" role="img" aria-label="{{ s.title }}：{% for seg in s.segments if seg.count %}{{ seg.label }} {{ seg.count }}；{% endfor %}">
+    <div class="insight-bar{% if not s.bar_total %} insight-bar--empty{% endif %}" role="img" aria-label="{{ s.title }}：{% for seg in s.segments if seg.count %}{{ seg.label }} {{ seg.count }}；{% endfor %}">
       {% for seg in s.segments if seg.count %}<span class="seg-{{ seg.css }}" style="flex: {{ seg.count }} 1 0" title="{{ seg.label }} {{ seg.count }}">{{ seg.count }}</span>{% endfor %}
     </div>
     <ul class="insight-legend">
-      {% for seg in s.segments if seg.count or s.key != "autobiography" %}<li><i class="seg-{{ seg.css }}"></i>{{ seg.label }} <b>{{ seg.count }}</b>{% if bar_total %}（{{ (100 * seg.count / bar_total)|round|int }}%）{% endif %}</li>{% endfor %}
-      {% if s.failed is none %}<li class="muted">失敗次數：目前沒有紀錄</li>{% endif %}
+      {% for seg in s.segments if seg.count or s.key != "autobiography" %}<li><i class="seg-{{ seg.css }}"></i>{{ seg.label }} <b>{{ seg.count }}</b>{% if s.bar_total %}（{{ (100 * seg.count / s.bar_total)|round|int }}%）{% endif %}</li>{% endfor %}
+      {% if s.failed is none %}<li class="muted">失敗次數：目前沒有紀錄（未記錄）</li>{% endif %}
     </ul>
     {% if s.providers %}<p class="small">用到的辨識或 AI：{% for name, count in s.providers.items() %}{{ name }} {{ count }} 次{% if not loop.last %}、{% endif %}{% endfor %}</p>{% endif %}
-    {% if s.recent %}
-    <details><summary class="small">最近 {{ s.recent|length }} 筆</summary>
-      <div class="table-wrap"><table class="data-table">
-        <thead><tr><th>時間</th><th>對象</th><th>方式</th><th>結果</th></tr></thead>
-        <tbody>{% for r in s.recent %}<tr>
-          <td>{{ r.when.strftime("%m-%d %H:%M") if r.when else "—" }}</td><td>{{ r.who }}</td><td>{{ r.provider }}</td>
-          <td>{{ {"extracted": "成功", "failed": "失敗，轉人工", "analysis_failed": "失敗，轉人工", "succeeded": "成功", "generated": "已產生草稿"}.get(r.status, r.status) }}{% if r.error %}（{{ r.error }}）{% endif %}</td>
-        </tr>{% endfor %}</tbody>
-      </table></div>
-    </details>
-    {% endif %}
   </section>
   {% endfor %}
+
+  <section class="work-panel mb-1" data-cost aria-labelledby="cost-title">
+    <div class="work-panel__head"><div><h2 id="cost-title">估計費用（估算，不是帳單）</h2><p>系統沒有記錄實際用了多少 token，下面是「執行次數 × 每次平均 token 的假設值 × 單價」推出來的粗估，只能看趨勢與比例。</p></div></div>
+    <p class="insight-head"><span class="insight-head__num">約 {{ "%.4f"|format(totals.cost_usd) }}</span><span class="insight-head__unit">USD（區間內，{{ totals.costed }} 次會花到 AI 費用）</span></p>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>功能</th><th>計費次數</th><th>假設每次 token（輸入／輸出）</th><th>估計費用</th></tr></thead>
+      <tbody>{% for s in sections %}<tr>
+        <td data-label="功能">{{ s.title }}</td><td data-label="計費次數">{{ s.costed }}</td>
+        <td data-label="假設每次 token">{{ "{:,}".format(assumptions.tokens[s.key][0]) }}／{{ "{:,}".format(assumptions.tokens[s.key][1]) }}</td>
+        <td data-label="估計費用">{% if s.key == "transcript" and not s.costed %}本機辨識，不計費{% else %}{{ "%.4f"|format(s.cost_usd) }} USD{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <h3 class="sub-title">依模型估算（實際用到哪個模型就按它的單價）</h3>
+    {% if model_costs %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>模型</th><th>次數</th><th>單價（輸入／輸出，每百萬 token）</th><th>估計費用</th></tr></thead>
+      <tbody>{% for m in model_costs %}<tr data-model-row="{{ m.provider }}">
+        <td data-label="模型">{{ m.label }}<br><small class="muted mono">{{ m.model }}</small></td><td data-label="次數">{{ m.runs }}</td>
+        <td data-label="單價">{% if m.local %}不計費（本機或橋接）{% else %}{{ m.price_in }}／{{ m.price_out }} USD{% endif %}</td>
+        <td data-label="估計費用">{% if m.local %}0{% else %}{{ "%.4f"|format(m.cost_usd) }} USD{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="small muted">這段期間還沒有用到 AI 模型的執行。</p>{% endif %}
+
+    <h3 class="sub-title">若全部改用某個模型，大約多少錢？</h3>
+    <p class="small muted">假設區間內 {{ what_if[0].runs }} 次用到 AI 的執行，全部改用下面的模型。<b>只比價格，不比品質</b>：便宜的模型讀長簡章、寫自傳可能比較不準，改之前先小量試跑再決定。</p>
+    <ul class="whatif" data-what-if>
+      {% for w in what_if %}<li data-what-if-model="{{ w.provider }}"{% if w.cheapest %} data-cheapest{% endif %}>
+        <div class="whatif__name">{{ w.label }}<small class="muted mono">{{ w.model }}</small></div>
+        <div class="whatif__bar" role="img" aria-label="{{ w.label }} 約 {{ '%.4f'|format(w.cost_usd) }} 美元"><span style="width: {{ w.share }}%"></span></div>
+        <div class="whatif__cost">{% if w.cost_usd == 0 %}0{% else %}{{ "%.4f"|format(w.cost_usd) }}{% endif %} USD{% if w.cheapest %} <span class="tag tag--ok">最省</span>{% endif %}</div></li>{% endfor %}
+    </ul>
+    <p class="small muted">單價都是假設值（輸入／輸出，每百萬 token）：Gemini 預設 {{ assumptions.price_in }}／{{ assumptions.price_out }}（可用設定 <span class="mono">AI_PRICE_IN_PER_M</span>、<span class="mono">AI_PRICE_OUT_PER_M</span> 改），OpenAI 小模型、Claude 小模型與本機模型的假設值在 <span class="mono">BUILTIN_PRICES</span>，也可用 <span class="mono">AI_PRICE_TABLE</span> 一次改成實際方案。本機辨識（OCR、本機小模型）不計費；簡章擷取只算成功的次數。</p>
+  </section>
+
+  <section class="work-panel mb-1 run-list" data-run-list aria-labelledby="runs-title">
+    <div class="work-panel__head"><div><h2 id="runs-title">執行清單</h2><p>每一次執行一列，點「詳情」看完整資訊。篩選括號裡是件數。</p></div></div>
+    <div class="filter-chips" aria-label="依功能篩選">
+      <a class="pick{% if not feature %} is-on{% endif %}" href="{{ url_for('admin.ai_runs_page', result=result, **query) }}">全部功能 <b>{{ all_count }}</b></a>
+      {% for key, label in feature_labels.items() %}<a class="pick{% if feature == key %} is-on{% endif %}" data-filter="{{ key }}" href="{{ url_for('admin.ai_runs_page', feature=key, result=result, **query) }}">{{ label }} <b>{{ by_feature[key] }}</b></a>{% endfor %}
+    </div>
+    <div class="filter-chips" aria-label="依結果篩選">
+      <a class="pick{% if not result %} is-on{% endif %}" href="{{ url_for('admin.ai_runs_page', feature=feature, **query) }}">全部結果</a>
+      {% for key, label in result_labels.items() %}<a class="pick{% if result == key %} is-on{% endif %}" data-filter-result="{{ key }}" href="{{ url_for('admin.ai_runs_page', feature=feature, result=key, **query) }}">{{ label.split("，")[0] }} <b>{{ by_result[key] }}</b></a>{% endfor %}
+    </div>
+    {% if rows %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>時間</th><th>功能</th><th>對象</th><th>方式</th><th>結果</th><th>經人確認</th><th></th></tr></thead>
+      <tbody>{% for r in rows %}<tr data-run-row>
+        <td data-label="時間">{{ r.when.strftime("%m-%d %H:%M") }}</td><td data-label="功能">{{ feature_labels[r.kind] }}</td><td data-label="對象">{{ r.who }}</td><td data-label="方式">{{ r.provider }}</td>
+        <td data-label="結果"><span class="tag {{ {'ok': 'tag--ok', 'failed': 'tag--warn', 'pending': 'tag--info'}[r.result] }}">{{ result_labels[r.result] }}</span></td>
+        <td data-label="經人確認">{{ "已確認" if r.confirmed else ("—" if r.kind == "autobiography" and not r.suggestion_pending else "等確認") }}</td>
+        <td><a class="button button--quiet" href="{{ url_for('admin.ai_run_detail', kind=r.kind, run_id=r.id) }}">詳情</a></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if pages > 1 %}
+    <nav class="pager" aria-label="分頁">
+      {% if page > 1 %}<a class="button button--quiet" href="{{ url_for('admin.ai_runs_page', page=page - 1, feature=feature, result=result, **query) }}">上一頁</a>{% endif %}
+      <span class="small">第 {{ page }} / {{ pages }} 頁，共 {{ row_total }} 筆</span>
+      {% if page < pages %}<a class="button button--quiet" href="{{ url_for('admin.ai_runs_page', page=page + 1, feature=feature, result=result, **query) }}">下一頁</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}<p class="small muted">這個條件下沒有執行紀錄。</p>{% endif %}
+  </section>
+
+  <section class="work-panel mb-1" data-quota data-today-used="{{ quota.today_used }}" data-limit="{{ quota.limit }}" aria-labelledby="quota-title">
+    <div class="work-panel__head"><div><h2 id="quota-title">學校金鑰額度</h2><p>學生用學校的 AI 金鑰時，每人每天有次數上限；用自己金鑰的學生不扣額度。</p></div></div>
+    <p class="insight-head"><span class="insight-head__num">{{ quota.today_used }}</span><span class="insight-head__unit">次今天已用，{{ quota.today_students }} 位學生{% if quota.unlimited %}（目前設定為不限次數）{% else %}（每人上限 {{ quota.limit }} 次{% if quota.at_limit %}，<b class="warn-text">{{ quota.at_limit }} 位已達上限</b>{% endif %}）{% endif %}</span></p>
+    <div class="trend__plot quota__plot" role="img" aria-label="近 7 天學校金鑰被扣的次數">
+      {% for d in quota.week %}<span class="trend__col" data-quota-day="{{ d.date.isoformat() }}" title="{{ d.date.strftime('%m/%d') }}：{{ d.total }} 次、{{ d.students }} 位學生"><span class="trend__stack feat-quota" style="height: {{ (100 * d.total / quota.week_max)|round(1) }}%"><em>{{ d.total or "" }}</em></span></span>{% endfor %}
+    </div>
+    <div class="trend__axis"><span>{{ quota.week[0].date.strftime("%m/%d") }}</span><span>近 7 天</span><span>{{ quota.week[-1].date.strftime("%m/%d") }}</span></div>
+    {% if quota.top %}
+    <p class="small"><b>今天用最多的：</b>{% for t in quota.top %}{{ t.who }} {{ t.count }} 次{% if t.full %}（已達上限）{% endif %}{% if not loop.last %}、{% endif %}{% endfor %}</p>
+    {% endif %}
+    <p class="small muted">注意：這是「被額度扣掉的次數」，<b>不等於</b>上面的成功次數。AI 失敗時次數會退回，所以扣次數的數字通常比執行次數少或相等；此外上面也包含管理員與導師用學校金鑰、不扣額度的執行。</p>
+  </section>
 </section>
 {% endblock %}
