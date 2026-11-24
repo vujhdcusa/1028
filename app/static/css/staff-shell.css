@@ -34,10 +34,10 @@ html[data-staff-ui] .footer { width: auto; }
 html[data-glass="solid"] :is(.topbar, .sidebar) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--card); }
 
 /* 圓形控制項共用：滑過有淡淡圓底，按下去像水滴放大再彈回 */
-.topbar__menu, .topbar__logout-button, .topbar__side, .sidebar .sidebar__link, .sidebar__group-title, .sidebar__collapse, .statusbar__item {
+.topbar__menu, .topbar__logout-button, .sidebar .sidebar__link, .sidebar__group-title, .sidebar__collapse, .statusbar__item {
   transition: transform .45s cubic-bezier(.3, 1.8, .4, 1), background .2s, color .2s, border-color .2s;
 }
-.topbar__menu:active, .topbar__logout-button:active, .topbar__side:active, .sidebar .sidebar__link:active, .statusbar__item:active { transform: scale(1.06); transition-duration: .12s; }
+.topbar__menu:active, .topbar__logout-button:active, .sidebar .sidebar__link:active, .statusbar__item:active { transform: scale(1.06); transition-duration: .12s; }
 
 /* ===== 上方細列 ===== */
 .topbar {
@@ -203,16 +203,20 @@ html[data-staff-ui] body[data-page="error-page"] .page.narrow { margin-top: 2rem
 }
 
 /* ===== 登出固定在上方、選單靠左／靠右 ===== */
+/* 上方列的控制項同一種外觀：2.5rem 圓形、無框、滑過淡圓底。選單鈕與鈴鐺只有圖示；登出是圖示加文字；帳號是頭像加名字 */
 .topbar__logout { margin: 0; }
-.topbar__logout-button, .topbar__side {
-  display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; padding: 0 .8rem; white-space: nowrap;
+.topbar__logout-button, .topbar .snav-bell, .topbar .account-menu__button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: var(--ctl-h, 2.5rem); padding: 0 .85rem; white-space: nowrap;
   border: 0; border-radius: 999px; background: transparent; color: var(--ink);
   font: inherit; font-size: var(--ctl-fs, .9375rem); font-weight: 700; cursor: pointer;
 }
-.topbar__side { font-weight: 400; color: var(--soft, var(--muted)); }
-.topbar__logout-button:hover, .topbar__side:hover { background: var(--accent-soft); color: var(--ink); }
-@media (max-width: 1180px) { .topbar__logout-button, .topbar__side { min-height: 44px; } }
-@media (max-width: 640px) { .topbar__side-text { display: none; } .topbar__side { padding: 0 .6rem; } }
+.topbar .snav-bell { min-width: var(--ctl-h, 2.5rem); padding: 0 .6rem; }
+.topbar .account-menu__button { border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 70%, transparent); }
+.topbar__logout-button:hover, .topbar .snav-bell:hover, .topbar .account-menu__button:hover { background: var(--accent-soft); color: var(--ink); }
+.topbar__menu { min-width: var(--ctl-h, 2.5rem); justify-content: center; padding: 0 .6rem; }
+.account-menu__item .sicon { margin-right: .5rem; vertical-align: -4px; }
+@media (max-width: 1180px) { .topbar__logout-button { min-height: 44px; } .topbar__menu { min-width: 44px; } }
+@media (max-width: 640px) { .topbar__logout-button { min-width: 44px; padding: 0 .6rem; font-size: 0; gap: 0; } }  /* 手機只留圖示，文字由 aria-label 提供 */
 
 /* 選單靠右：側欄、內容留白、手機抽屜、收合鈕都換邊 */
 html[data-sidebar-side="right"] .sidebar { inset: var(--sb-gap) var(--sb-gap) var(--sb-gap) auto; }
@@ -255,3 +259,6 @@ html[data-staff-ui] .work-metric {
 /* 學生端 `a { color: accent }` 的權重比篩選項高，狀態列文字要明確用墨色，目前項用淺色字 */
 html[data-staff-ui] .statusbar__item { color: var(--ink); }
 html[data-staff-ui] .statusbar__item.is-current { color: var(--on, #fff); }
+
+/* 帳號選單裡「字體大小」標籤不要斷成兩行 */
+.topbar .account-menu__label { white-space: nowrap; }

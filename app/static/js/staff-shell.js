@@ -35,9 +35,8 @@
     const right = root.getAttribute("data-sidebar-side") === "right";
     if (!sideButton) return;
     sideButton.setAttribute("aria-pressed", String(right));
-    const label = sideButton.querySelector(".topbar__side-text");
-    if (label) label.textContent = right ? "選單靠左" : "選單靠右";
-    sideButton.title = right ? "把選單換到左邊" : "把選單換到右邊";
+    const label = sideButton.querySelector(".side-toggle-label");
+    if (label) label.textContent = right ? "選單位置：靠右（點一下換回左邊）" : "選單位置：靠左（點一下換到右邊）";
   };
   if (sideButton) {
     sideButton.addEventListener("click", () => {
