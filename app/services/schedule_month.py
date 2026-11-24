@@ -32,11 +32,21 @@ def _event_days(event):
     return [first + timedelta(days=n) for n in range((last - first).days + 1)]
 
 
+def _meta(event):
+    from app.services.student_calendar import CATEGORIES, COLORS, DEFAULT_COLOR
+    category = event.get("category", "admission")
+    color = event.get("color") if event.get("color") in COLORS else DEFAULT_COLOR.get(category, "teal")
+    return {"category": category, "category_label": CATEGORIES.get(category, ""), "color": color}
+
+
 def _when(event):
     fmt = "%Y/%m/%d" if event.get("all_day") else "%Y/%m/%d %H:%M"
-    text = event["start"].strftime(fmt)
-    if event.get("end") and event["end"] != event["start"]:
-        text += " 至 " + event["end"].strftime(fmt)
+    start, end = event["start"], event.get("end")
+    if end and end > start and end.time() == time.min and event.get("all_day"):
+        end -= timedelta(days=1)  # 整天行程的結束是隔天 00:00，顯示成最後一天
+    text = start.strftime(fmt)
+    if end and end != start and (not event.get("all_day") or end.date() != start.date()):
+        text += " 至 " + end.strftime(fmt)
     return text
 
 
@@ -82,12 +92,14 @@ def build_month(events, month, selected=None, today=None):
                 "day": day, "in_month": day.month == month.month, "is_today": day == today,
                 "is_selected": day == selected, "count": len(items),
                 "items": [{"uid": e["uid"], "name": e["name"], "short": e["name"].split("：", 1)[-1],
-                           "state": _state(e, today)} for e in items],
+                           "state": _state(e, today), **_meta(e),
+                           "time": e["start"].strftime("%H:%M") if not e.get("all_day") and e["start"].date() == day and e["start"].time() != time.min else ""}
+                          for e in items],
             })
         weeks.append(row)
     detail = [
         {"uid": e["uid"], "name": e["name"], "when": _when(e), "state": _state(e, today), "countdown": _countdown(e, today), "note": e.get("description") or "",
-         "url": e.get("url") or ""}
+         "url": e.get("url") or "", "row": e.get("fields"), **_meta(e)}
         for e in by_day.get(selected, [])
     ] if selected else []
     return {
