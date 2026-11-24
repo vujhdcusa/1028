@@ -1,6 +1,7 @@
 {# 列出導師所屬班級的學生，並提供詳細資料入口。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
+{% from "partials/page_frame.html" import status_filter, empty_state %}
 {% set page_name = "teacher-roster" %}
 {% set nav_active = "學生名單" %}
 
@@ -14,6 +15,12 @@
     <div><h1>學生名單</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}點任一列就能打開學生資料。</p></div>
   </header>
   {% include "partials/teacher_class_filter.html" %}
+  {# 固定外框：狀態篩選＋件數（2026-11-24 第 6 項）。「待確認」＝有備審資料等導師確認的學生。 #}
+  {% set pending_count = class_rows|selectattr("pending")|list|length %}
+  {% if class_rows %}{{ status_filter([
+    ("all", "全部學生", class_rows|length, url_for("main.teacher_roster", class_name=selected_class or None)),
+    ("pending", "待確認", pending_count, url_for("main.teacher_roster", class_name=selected_class or None, pending=1)),
+  ], "pending" if only_pending else "all", "依待確認狀態篩選") }}{% endif %}
   <section class="work-panel" id="class-roster" data-class-roster data-tour="只會列出分派給你的班級學生；點任一列查看。" data-tour-order="4">
     <div class="work-panel__head"><div><h2>本班學生</h2><p>各類資料筆數包含草稿與學生已確認資料；空格代表還沒有資料。標「待確認」的學生有備審資料等你確認。目標校系的準備度依已確認資料和簡章配分估算，不是錄取機率；待補是還沒備齊的資料類別。</p></div></div>
     {% if class_rows %}
@@ -38,7 +45,9 @@
         <a class="button button--line button--export-excel" data-tour="一鍵匯出全班 Excel，含統計公式。" data-tour-order="5" href="{{ url_for('teacher.class_overview_export', class_name=selected_class) if selected_class else url_for('teacher.class_overview_export') }}" download>匯出 Excel</a>
       </div>
     </div>
-    <div class="table-wrap teacher-roster-wrap">
+    {% set nobody_pending = only_pending and not pending_count %}
+    {% if nobody_pending %}{{ empty_state("目前沒有待確認的學生", "本班學生都沒有等你確認的備審資料。學生送出新資料後，會出現在這裡。", ("看全部學生", url_for("main.teacher_roster", class_name=selected_class or None))) }}{% endif %}
+    <div class="table-wrap teacher-roster-wrap"{% if nobody_pending %} hidden{% endif %}>
       <table class="data-table data-table--rowlink teacher-roster-table" id="teacher-roster-table">
         <thead>
           <tr>
@@ -110,7 +119,7 @@
     </div>
     <script src="{{ url_for('static', filename='js/teacher-roster.js') }}" defer></script>
     {% else %}
-    <p class="work-empty"><strong>還沒有負責的班級。</strong><span>請系統管理者在「導師班級」設定。</span></p>
+    {{ empty_state("還沒有負責的班級", "請系統管理者在「導師班級」設定你負責的班級，設定後學生會出現在這裡。") }}
     {% endif %}
   </section>
 </section>

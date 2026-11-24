@@ -1,0 +1,42 @@
+"""導師學生名單套用固定外框：標題＋一句說明、狀態篩選加件數、空資料提示（2026-11-24 第 6 項）。僅為測試資料。"""
+import re
+
+from app.extensions import db
+from app.models import ClassAdvisor
+from tests.test_graduation_case_pages import as_user, make_case, pages_app
+
+
+def test_roster_has_status_filter_with_counts_matching_the_table(tmp_path):
+    app = pages_app(tmp_path)
+    make_case(app)
+    html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
+    bar = html[html.index('class="statusbar"'):html.index("</nav>", html.index('class="statusbar"'))]
+    counts = [int(n) for n in re.findall(r"<b>(\d+)</b>", bar)]
+    rows = re.findall(r'data-label="待確認" data-num="(\d+)"', html)
+    assert counts[0] == len(rows)  # 全部 = 表格列數
+    assert counts[1] == len([n for n in rows if int(n) > 0])  # 待確認 = 有待確認的列
+    assert 'aria-current="true"' in bar and "全部" in bar and "待確認" in bar
+    assert 'id="roster-filter-pending"' in html  # 搜尋與排序仍照舊（前端篩選用）
+
+
+def test_pending_link_marks_current_filter_and_empty_pending_shows_hint(tmp_path):
+    app = pages_app(tmp_path)
+    make_case(app)
+    client = as_user(app, "tea")
+    html = client.get("/teacher/roster?pending=1").get_data(as_text=True)
+    bar = html[html.index('class="statusbar"'):html.index("</nav>", html.index('class="statusbar"'))]
+    assert re.search(r'is-current"[^>]*aria-current="true"[^>]*>待確認', bar)
+    rows = re.findall(r'data-label="待確認" data-num="(\d+)"', html)
+    if not any(int(n) > 0 for n in rows):  # 沒有人待確認時，要說明原因並給回到全部的連結
+        assert 'class="empty-state"' in html and "目前沒有待確認的學生" in html
+
+
+def test_teacher_without_class_sees_empty_state_not_blank(tmp_path):
+    app = pages_app(tmp_path)
+    make_case(app)
+    with app.app_context():
+        ClassAdvisor.query.delete()
+        db.session.commit()
+    html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
+    assert 'class="empty-state"' in html and "還沒有負責的班級" in html
+    assert "statusbar" not in html

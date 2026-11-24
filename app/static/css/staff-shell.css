@@ -248,3 +248,6 @@ html[data-staff-ui] .work-metric {
   border-radius: 20px; border: 1px solid var(--glass-line, var(--line));
   background: color-mix(in srgb, var(--card) 72%, transparent); box-shadow: var(--shadow);
 }
+
+/* 手機：標題區靠左排（原本 align-items 設成靠下，遇到 theme-campus 窄版改直排時會把標題擠到右邊） */
+@media (max-width: 640px) { html[data-staff-ui] .work-heading { align-items: flex-start; } }
