@@ -35,8 +35,9 @@ flowchart TD
     Enough -- 否 --> Missing[列出還缺什麼]:::alert
     Missing --> Upload
     Enough -- 是 --> Teacher[學生送審，老師查看送審版本<br/>可加段落註解、修改自傳（見圖 8）]:::teacher
+    Teacher -.- Stat[「我的目標」頁首顯示各送審狀態件數<br/>已送審的版本之後修改會另存新版]:::note
     Teacher --> Reasonable{內容合理？}
-    Reasonable -- 否 --> Advice[老師按「請學生修改」並留下建議]:::teacher
+    Reasonable -- 否 --> Advice[老師按「請學生修改」並留下建議<br/>學生在「我的目標」看到退回原因與「去修改」]:::teacher
     Advice --> Confirm
     Reasonable -- 是 --> Output[導師確認送審的那一版，系統留下審核紀錄<br/>自傳可由 AI 依確認過的資料協助撰寫]:::system
     Output --> Print([學生下載列印<br/>備審 Word 隨時可下載，不必等導師確認])

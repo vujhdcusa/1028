@@ -1,0 +1,26 @@
+%%{init: {'theme':'base','themeVariables': {'fontSize':'18px','fontFamily':'DFKai-SB, BiauKai, serif','primaryColor':'#F3F4F6','primaryTextColor':'#111827','primaryBorderColor':'#9CA3AF','lineColor':'#6B7280','edgeLabelBackground':'#FFFFFF'},'flowchart':{'wrappingWidth':400}}}%%
+flowchart TD
+    classDef student fill:#DBEAFE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef teacher fill:#DCFCE7,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef admin fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef system fill:#E0F2FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef store fill:#F3F4F6,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef ai fill:#FFEDD5,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef alert fill:#FEE2E2,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef pending fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    classDef staff fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef note fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    Start([科辦人員登入並開啟「達成率與預警」]):::staff --> Title{職稱？}
+    Title -- 主任或副主任 --> Chief[看全部彙總<br/>按班、年級、入學學年度篩選<br/>畢業門檻達成率、證照取得率、備審完成率<br/>二技目標分布、預警人數]:::staff
+    Title -- 科助 --> Assist[只看彙總<br/>預警不含缺曠，沒有名單]:::staff
+    Title -- 其他行政人員 --> Deny[顯示沒有使用權限（403）]:::alert
+    Chief --> Num{點數字看名單？}
+    Num -- 是 --> List[名單只顯示原因，不顯示缺曠數字]:::staff
+    List --> Log[寫入操作紀錄：查看名單]:::system
+    Num -- 否 --> Export
+    Chief --> Export[匯出 Excel：彙總、二技目標分布、名單、口徑說明<br/>數字與畫面同一套算法]:::system
+    Assist --> Export2[匯出 Excel：沒有名單工作表]:::system
+    Export --> Log2[寫入操作紀錄：匯出]:::system
+    Export2 --> Log2
+    Chief -.- Rule[預警＝畢業門檻有缺口、備審被退回、缺曠合計偏高<br/>缺曠偏高的門檻是提議值，尚未和學則核對]:::pending
+    Chief -.- Src[資料來源：畢業檢核、已確認證照、導師送審確認、缺曠學期合計<br/>缺曠不送外部 AI]:::note

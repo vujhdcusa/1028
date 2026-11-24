@@ -1,0 +1,25 @@
+%%{init: {'theme':'base','themeVariables': {'fontSize':'18px','fontFamily':'DFKai-SB, BiauKai, serif','primaryColor':'#F3F4F6','primaryTextColor':'#111827','primaryBorderColor':'#9CA3AF','lineColor':'#6B7280','edgeLabelBackground':'#FFFFFF'},'flowchart':{'wrappingWidth':400}}}%%
+flowchart TD
+    classDef student fill:#DBEAFE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef teacher fill:#DCFCE7,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef admin fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef system fill:#E0F2FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef store fill:#F3F4F6,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef ai fill:#FFEDD5,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef alert fill:#FEE2E2,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef pending fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    classDef staff fill:#EDE9FE,stroke:#9CA3AF,color:#111827,stroke-width:1px;
+    classDef note fill:#FFFFFF,stroke:#9CA3AF,color:#6B7280,stroke-width:1px,stroke-dasharray:5 3;
+    Start([管理員開啟「批次新增學生」]):::admin --> Sample[可下載範例檔（CSV 或 Excel）]:::system
+    Sample --> Upload[上傳 CSV 或 Excel<br/>最多 500 列]:::admin
+    Upload --> Cols{欄位名稱對得上？<br/>學號、姓名、班級、入學學年度}
+    Cols -- 否 --> ColErr[顯示欄位錯誤，請改檔重傳]:::alert
+    ColErr --> Upload
+    Cols -- 是 --> Check[逐列檢查<br/>資料庫已有的學號、檔內重複學號<br/>缺姓名、格式錯誤、信箱網域]:::system
+    Check --> Preview[預覽：可建立與需修正的列、錯誤原因<br/>預覽不寫入資料庫<br/>暫存檔不放密碼，30 分鐘失效、只能用一次]:::system
+    Preview --> Bad{還有錯誤列？}
+    Bad -- 是，想先修正 --> Upload
+    Bad -- 否，或同意略過錯誤列 --> Confirm[管理員按確認並填初始密碼<br/>不填密碼就只能用學校 Google 登入]:::admin
+    Confirm --> Recheck[再檢查一次資料庫]:::system
+    Recheck --> Create[只建立仍然正確的列<br/>錯誤列略過]:::system
+    Create --> Log[整批只留一筆操作紀錄，只記人數<br/>不記姓名與學號]:::system

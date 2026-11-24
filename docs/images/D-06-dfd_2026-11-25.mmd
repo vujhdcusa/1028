@@ -60,3 +60,21 @@ flowchart TD
     Staff[科助與科主任（表單下載區）]:::admin --> P12[12.0 表單下載區]:::system
     P12 --> D13[(D13 表單與版本)]:::store
     D13 --> FormDL[學生、老師依開放對象下載]:::student
+    D4 --> P14[14.0 達成率與預警統計<br/>按班、年級、入學學年度]:::system
+    D5 --> P14
+    D9 -. 只有科主任的預警用到，科助不含 .-> P14
+    Chief[科主任（含副主任）]:::admin --> P14
+    Staff --> P14
+    P14 --> Xls[畫面、名單、Excel 同一套算法<br/>查看名單與匯出寫操作紀錄]:::store
+    Admin --> P15[15.0 批次新增學生<br/>預覽確認後才建立]:::system
+    P15 --> D15[(D15 學生帳號)]:::store
+    Admin --> P16[16.0 AI 執行紀錄<br/>只讀，遮蔽姓名學號]:::system
+    D3b -.-> P16
+    D4 -.-> P16
+    D5 --> P18[18.0 送審狀態件數與退回原因]:::system
+    P18 --> Student
+    D1 -.-> P17[17.0 招生時程月曆]:::pending
+    P17 -.-> Student
+    D4 -.-> P19[19.0 班上誰需要關心預警（待合併）]:::pending
+    D5 -.-> P19
+    P19 -.-> Teacher
