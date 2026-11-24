@@ -23,6 +23,13 @@
 - 修改檔案：`app/templates/` 內 student_targets、student_matching、student_matching_detail、student_autobiography、student_autobiography_batch、student_gap、student_home、student_portfolio、student_internship_resume、staff_forms、staff_form_detail、staff_form_links、staff_meeting_list、admin_ai_runs、admin_student_batch、admin_google_workspace、admin_storage、admin_storage_migration、admin_dashboard、dashboard、notifications、term_review、partials/target_explorer、partials/workbench_shell；`app/services/staff_nav.py`；測試 `tests/test_matching_page.py`、`test_staff_shell.py`、`test_form_library_routes.py`。
 - 驗證：相關測試 226 通過（含比對按鈕文字的測試）；另起假資料站（埠號 5733，已關閉），手機 390、平板 768、1024、電腦 1440 載入七個學生頁無橫向溢出，目標校系頁截圖確認兩組按鈕。`git diff --stat` 無整檔換行改動。
 - 下一步：S-05／S-06／S-09 等元件歸併，S-10 待使用者決定圓角。
+## 2026-11-25｜Claude（W9 教職員側欄可拖拉調整寬度）
+
+- 目標：導師、科助、主任、管理員的側欄與內容區之間加一條可拖拉的分隔線，調整整個側欄寬度（不是字體）。
+- 修改檔案：`app/templates/partials/staff_shell.html`（新增 `role="separator"` 分隔線，含 `aria-valuemin／max／now`、`tabindex="0"`）、`app/templates/base.html`（畫面畫出來前先套用記住的寬度，避免換頁閃動）、`app/static/css/staff-shell.css`（`col-resize` 游標、拖拉中不播動畫、收合與寬度 900px 以下不顯示）、`app/static/js/staff-shell.js`（拖拉、雙擊或 Enter 恢復預設、左右方向鍵 16px／Shift 48px、Home／End）、`tests/test_staff_shell.py`（新增 7 組測試，先寫先失敗）。
+- 規則：最小 208px、最大 480px，且內容區至少留 520px（視窗窄時最大值自動縮小）；寬度存 `localStorage` 的 `staff-sidebar-width`，讀寫都包 `try/catch`，讀不到就用預設寬度（電腦 256px、平板橫向 224px）；右側選單位置也能拖；學生端不載入。
+- 驗證：`python -m pytest tests/test_staff_shell.py -q` 28 項全部通過（只跑相關測試）。另啟全新假資料站（埠 5391，已關閉）實測：導師、科助（主任帳號）、管理員三種帳號分隔線都在，拖拉後寬度 256→388 並存下，重新載入保留；方向鍵、Home／End、雙擊恢復預設、收合時隱藏皆正常；1440、1024 顯示，768、390 不顯示且無橫向捲軸。「科助」職稱與主任共用同一份範本，以自動化測試涵蓋，未另登入。
+- 下一步：合併後在總驗收時再看一次深淺色與清透模式下分隔線的顏色。
 
 ## 2026-11-25｜Claude（W2 學生端走查修正）｜P-04、P-07、P-08、P-09
 
