@@ -1,7 +1,7 @@
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from app.extensions import db
-from app.models import PortfolioSubmission
+from app.models import PortfolioSubmission, StudentProfile
 from app.routes.main import role_required
 from app.services.review_service import record_review_result
 
@@ -154,3 +154,67 @@ def transfer_confirm(student_id):
     db.session.commit()
     sync_after_commit(student)
     return redirect(url_for("staff.transfer_students"))
+
+
+# ---------- 開會數據：科主任與科助（2026-11-24） ----------
+def _meeting_viewer():
+    """科主任與科助可以看；其他行政人員不行。"""
+    from app.routes.main import get_current_user
+    from app.services import staff_roles
+    user = get_current_user()
+    if not (staff_roles.is_chief(user) or staff_roles.is_assistant(user)):
+        abort(403)
+    return user
+
+
+def _meeting_filters():
+    from app.services import meeting_stats
+    group_by = request.args.get("group_by", "class")
+    return {"group_by": group_by if group_by in meeting_stats.GROUP_BY else "class",
+            "grade": request.args.get("grade", type=int) if request.args.get("grade", type=int) in meeting_stats.GRADE_LABELS else None,
+            "class_name": request.args.get("class_name", "").strip(),
+            "cohort": request.args.get("cohort", type=int)}
+
+
+@staff_bp.get("/staff/meeting")
+@role_required("staff")
+def meeting_data():
+    from app.services import chief_student_view, meeting_stats
+    user = _meeting_viewer()
+    filters = _meeting_filters()
+    data = meeting_stats.build(user, **filters)
+    cohorts = sorted({row.admission_year for row in StudentProfile.query.all() if row.admission_year}, reverse=True)
+    return render_template("staff_meeting.html", user=user, data=data, filters=filters, group_names=meeting_stats.GROUP_BY,
+                           grades=meeting_stats.GRADE_LABELS, classes=chief_student_view.class_names(), cohorts=cohorts,
+                           rules=meeting_stats.RULES)
+
+
+@staff_bp.get("/staff/meeting/list")
+@role_required("staff")
+def meeting_list():
+    """點數字看名單：只有科主任；每次查看都留下操作紀錄（只記指標與分組，不記學生內容）。"""
+    from app.services import audit_service, meeting_stats
+    user = _chief_or_403()
+    filters = _meeting_filters()
+    metric = request.args.get("metric", "")
+    group = request.args.get("group", "").strip()
+    if metric not in meeting_stats.METRICS:
+        abort(404)
+    rows = meeting_stats.members(user, metric, group=group, **filters)
+    audit_service.record(user, "staff.meeting_list", None, None,
+                         {"metric": metric, "group_by": filters["group_by"], "group": group, "count": len(rows)}, commit=True)
+    return render_template("staff_meeting_list.html", user=user, rows=rows, metric=metric, metric_label=meeting_stats.METRICS[metric],
+                           group=group, filters=filters, group_names=meeting_stats.GROUP_BY)
+
+
+@staff_bp.get("/staff/meeting/export.xlsx")
+@role_required("staff")
+def meeting_export():
+    from flask import send_file
+    from app.services import audit_service, meeting_stats
+    user = _meeting_viewer()
+    filters = _meeting_filters()
+    stream = meeting_stats.export_xlsx(user, **filters)
+    audit_service.record(user, "staff.meeting_export", None, None, {"group_by": filters["group_by"]}, commit=True)
+    return send_file(stream, as_attachment=True, download_name="開會數據.xlsx",
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
