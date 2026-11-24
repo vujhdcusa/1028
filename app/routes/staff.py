@@ -166,7 +166,7 @@ def transfer_confirm(student_id):
     return redirect(url_for("staff.transfer_students"))
 
 
-# ---------- 開會數據：科主任與科助（2026-11-24） ----------
+# ---------- 達成率與預警：科主任與科助（2026-11-24） ----------
 def _meeting_viewer():
     """科主任與科助可以看；其他行政人員不行。"""
     from app.routes.main import get_current_user
@@ -226,5 +226,5 @@ def meeting_export():
     filters = _meeting_filters()
     stream = meeting_stats.export_xlsx(user, **filters)
     audit_service.record(user, "staff.meeting_export", None, None, {"group_by": filters["group_by"]}, commit=True)
-    return send_file(stream, as_attachment=True, download_name="開會數據.xlsx",
+    return send_file(stream, as_attachment=True, download_name="達成率與預警.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

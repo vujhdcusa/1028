@@ -1,4 +1,4 @@
-"""科主任與科助的開會數據：按班、年級、入學學年度看達成率；畫面與 Excel 同一套口徑（2026-11-24）。
+"""科主任與科助的達成率與預警：按班、年級、入學學年度看達成率；畫面與 Excel 同一套口徑（2026-11-24）。
 全部是假資料，僅為測試資料；缺曠只用學期合計。"""
 from datetime import date
 from io import BytesIO
@@ -195,3 +195,9 @@ def test_export_writes_audit_log(setup):
     login(setup, "chief").get("/staff/meeting/export.xlsx")
     with setup.app_context():
         assert AuditLog.query.filter_by(action="staff.meeting_export").count() == 1
+
+
+def test_sidebar_has_meeting_link_for_chief_and_assistant_only(setup):
+    for name, expect in (("chief", True), ("assist", True), ("clerk", False)):
+        page = login(setup, name).get("/staff/dashboard").get_data(as_text=True)
+        assert ("/staff/meeting" in page) is expect, name
