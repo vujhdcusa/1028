@@ -5,7 +5,8 @@
 {% block title %}開會數據名單｜科主任{% endblock %}
 {% block navigation %}{{ masthead(user, "年級總覽") }}{% endblock %}
 {% block content %}
-<section class="work-shell" data-work-role="staff">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/staff-meeting.css') }}">
+<section class="work-shell meeting-page" data-work-role="staff">
   <header class="work-heading"><div><h1>{{ metric_label }}：{{ group or "合計" }}</h1>
     <p>按{{ group_names[filters.group_by] }}分組的名單，共 {{ rows|length }} 位。每次查看都會留下操作紀錄；缺曠只顯示原因，不顯示數字。</p></div>
     <a class="button button--secondary" href="{{ url_for('staff.meeting_data', **filters) }}">回開會數據</a></header>

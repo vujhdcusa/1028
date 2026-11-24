@@ -1,7 +1,12 @@
 /* 開會數據頁：沿用 design-system.css 的變數，只補比率下的細條與數字排版（staff_meeting.html） */
+
 .meeting-table td { vertical-align: top; }
 .meeting-rate { display: block; font-size: var(--fs-md); font-weight: 700; color: var(--ink); }
 .meeting-count { display: block; font-size: var(--fs-xs); color: var(--muted); }
 .meeting-bar { display: block; height: 5px; margin-top: 4px; background: var(--paper-deep); border-radius: var(--radius); overflow: hidden; }
 .meeting-bar::after { content: ""; display: block; height: 100%; width: var(--v, 0%); background: var(--accent); }
 .meeting-total th, .meeting-total td { border-top: 2px solid var(--line-strong); font-weight: 600; }
+/* 觸控區：各寬度的按鈕與下拉選單都至少 44px 高 */
+.meeting-page .button, .meeting-page select, .meeting-page input { min-height: 44px; }
+.meeting-page .button { display: inline-flex; align-items: center; justify-content: center; }
+.meeting-page .admin-inline-form select, .meeting-page .admin-inline-form input { height: 44px; min-height: 44px; }
