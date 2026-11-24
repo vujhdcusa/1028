@@ -89,6 +89,16 @@
 - 修改檔案：`app/services/assistant_permissions.py`（新）、`app/routes/staff.py`、`forms.py`、`main.py`、`transfer_review.py`、`app/services/staff_nav.py`、`audit_service.py`、模板 `staff_assistant_permissions.html`（新）、`staff_forms.html`、`staff_form_detail.html`、`staff_meeting.html`、`staff_transfer_students.html`、`app/static/css/staff-permissions.css`（新）、`tests/test_assistant_permissions.py`（新，25 項）。
 - 驗證結果：新測試先失敗（缺模組）後通過 25 項（預設現狀、關掉後每個路由科助 403／主任不受影響、其他行政人員、管理員、匯出需查看權、主任頁權限、儲存與只記有變動的紀錄、側欄與按鈕隨開關）。本機環境缺 `segno`，已依 `requirements.txt` 的固定版本 `segno==1.6.6` 從 PyPI 安裝。畫面用另啟的假資料站（埠 5871，用完已關）在 390、768、1024、1440 四種寬度檢查，無橫向捲動、開關與說明可讀。完整測試 2375 項中 2373 通過、8 略過、2 失敗：`tests/test_staff_shell.py` 主任側欄的預期清單少了新的「科助權限」，已更新該測試並重跑通過；`tests/test_work_layer.py::test_teacher_dashboard_hides_retired_project_review`（導師側欄多一項「資料」）在未修改的基底提交 `a173c131` 同樣失敗，與本次無關，未處理，請導師頁負責的視窗確認。
 - 下一步：合併後角色走查第三輪時，請用科助帳號關掉各項再走一次；若主任想讓科助也能核准表單，屬新增權限，需另外決定。
+## 2026-11-25｜Claude（W6）｜學期回顧草稿（導師看自己班、科主任看全科）
+
+- 目標：參考別組 AI 結案報告，依班級／全科彙總數字產生學期回顧草稿；建議要人選負責人與期限、按「確認成立／不採用」才生效；頁面顯示產生方式與執行紀錄。
+- 內容：整體概況、與上學期比較（和同範圍上一份不同學期的回顧比，沒有就說明還不能比）、需要關心的群體（只寫人數）、改善建議（最多 4 條）。
+- 資安：送外部 AI 的只有白名單內的匿名人數（`AI_FIELDS`），沒有姓名、學號、帳號、電子郵件、自由文字，也沒有缺曠；缺曠偏高人數只在本機算、只顯示在畫面。範圍少於 5 人不送；送出前、AI 回傳後各掃一次學生個資，命中就丟棄改用規則。AI 未啟用、失敗、回傳不合格都用規則產生同格式草稿。操作紀錄只記範圍、學期、方式、人數。
+- 資料：新增 `term_reviews`、`term_review_suggestions` 兩張表與資料庫遷移 `f20261125a01`（接在 `f20261124b01` 之後；其他分支若也新增遷移，合併時要接成單一鏈）；歷史保留不提供刪除。
+- 檔案：`app/models/term_review.py`、`app/services/term_review_service.py`、`app/routes/term_review.py`、`app/templates/term_review.html`、`app/static/css/term-review.css`、`migrations/versions/f20261125a01_term_reviews.py`、`tests/test_term_review.py`；小改 `app/__init__.py`（註冊藍圖）、`app/models/__init__.py`、`app/services/audit_service.py`（動作名稱）、`app/services/staff_nav.py`（導師與主任側欄加「學期回顧」）。
+- 入口：導師 `/teacher/term-review`、科主任 `/staff/term-review`（科助與其他行政人員 403）。時間一律顯示台灣時間。
+- 驗證結果：新測試 14 項先寫、實作後通過（含「送出內容不含任何姓名、學號、帳號、電子郵件、缺曠」）；另啟全新假資料站（埠 5231，已關閉）以 390、768、1024、1440 四種寬度看過，沒有橫向捲動。完整測試第一次 2358 項通過、6 項失敗（遷移外鍵物件重複使用；側欄清單測試少了「學期回顧」，`test_staff_shell.py`、`test_work_layer.py` 已更新），修正後這 6 項與新測試共 49 項重跑通過。完整測試約 37 分鐘，未再整份重跑。
+- 下一步：合併後角色走查納入學期回顧；若要在展示站看到「與上學期比較」，需先在上學期產生一份回顧（目前沒有歷史資料）。
 
 ## 2026-11-24｜Claude｜操作紀錄頁套用篩選與空資料提示
 

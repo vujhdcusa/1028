@@ -1,0 +1,116 @@
+{# 學期回顧草稿：導師看自己班、科主任看全科。只顯示彙總人數，不出現任何學生姓名或學號。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "term-review" %}
+{% block title %}學期回顧｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, nav_active) }}{% endblock %}
+{% block content %}
+{% set base = "/teacher/term-review" if user.role == "teacher" else "/staff/term-review" %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/term-review.css') }}">
+<section class="work-shell term-review" data-work-role="{{ user.role }}">
+  <header class="work-heading">
+    <div><h1>學期回顧</h1>
+      <p>範圍：{{ scope.label }}（{{ scope.students|length }} 位在學學生）。草稿只用彙總人數產生；每條建議要你選負責人與期限、按「確認成立」才生效。</p></div>
+    <form method="post" action="{{ generate_url }}"><button class="button" type="submit" data-term-generate>產生本學期回顧草稿</button></form>
+  </header>
+
+  {% if not review %}
+  <section class="work-panel"><p class="muted">還沒有學期回顧草稿。按右上角「產生本學期回顧草稿」，系統會整理這個範圍的人數、和上學期比較，並提出改善建議。</p></section>
+  {% else %}
+  <section class="work-panel tr-meta" data-term-meta>
+    <p><strong>{{ review.term_label }}</strong>　{{ review.scope_label }}</p>
+    <p class="small muted">產生方式：
+      {% if review.mode == "ai" %}<span class="tr-tag tr-tag--ai">AI 輔助（{{ review.provider }}）</span>文字由 AI 依匿名人數撰寫，數字與群體由本機計算。
+      {% else %}<span class="tr-tag">規則產生</span>沒有使用外部 AI，依固定規則與本機數字產生。{% endif %}
+      　產生時間 {{ tw(review.created_at) }}</p>
+    <p class="small muted">送給外部 AI 的只有匿名人數；姓名、學號、自由文字與缺曠明細都不會送出。</p>
+  </section>
+
+  <section class="work-panel" data-section="overview">
+    <h2>整體概況</h2>
+    <p>{{ review.content_json.overview }}</p>
+    <ul class="tr-stats">
+      {% for key in ["students", "grad_met", "grad_gap", "cert_have", "review_done", "alerts"] %}
+      <li><span>{{ labels[key] }}</span><strong>{{ review.stats_json[key] }}</strong></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="work-panel" data-section="comparison">
+    <h2>與上學期比較</h2>
+    <p>{{ review.content_json.comparison }}</p>
+    {% if review.content_json.comparison_rows %}
+    <div class="table-wrap"><table class="data-table tr-compare">
+      <caption class="visually-hidden">與 {{ review.content_json.previous_term }} 的人數比較</caption>
+      <thead><tr><th scope="col">項目</th><th scope="col">{{ review.content_json.previous_term }}</th><th scope="col">本學期</th><th scope="col">變化</th></tr></thead>
+      <tbody>{% for row in review.content_json.comparison_rows %}
+        <tr><th scope="row">{{ row.label }}</th><td>{{ row.previous }}</td><td>{{ row.current }}</td>
+          <td class="tr-trend tr-trend--{{ row.trend }}">{% if row.delta > 0 %}＋{{ row.delta }}{% elif row.delta < 0 %}－{{ -row.delta }}{% else %}持平{% endif %}{% if row.trend == "better" %}（較好）{% elif row.trend == "worse" %}（需留意）{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  </section>
+
+  <section class="work-panel" data-section="groups">
+    <h2>需要關心的群體</h2>
+    <p class="small muted">只寫人數，不列名單；要看是誰，請到畢業門檻、學生名單或達成率與預警頁。</p>
+    {% if review.content_json.groups %}
+    <ul class="tr-groups">{% for group in review.content_json.groups %}
+      <li><strong>{{ group.count }}</strong><span>人</span><div><b>{{ group.label }}</b><small>{{ group.basis }}</small></div></li>
+    {% endfor %}</ul>
+    {% else %}<p class="muted">目前沒有需要特別關心的群體。</p>{% endif %}
+  </section>
+
+  <section class="work-panel" data-section="suggestions">
+    <h2>改善建議</h2>
+    <p class="small muted">{{ review.content_json.suggestions_note }}</p>
+    <ol class="tr-suggestions">
+      {% for s in review.suggestions %}
+      <li id="s{{ s.id }}" class="tr-sug tr-sug--{{ s.status }}" data-suggestion data-status="{{ s.status }}">
+        <p class="tr-sug__text">{{ s.text }}</p>
+        {% if s.reason %}<p class="small muted">依據：{{ s.reason }}</p>{% endif %}
+        {% if s.status == "pending" %}
+        <form method="post" action="{{ base }}/suggestions/{{ s.id }}" class="tr-sug__form">
+          <label>負責人
+            <select name="owner_id" required><option value="">請選負責人</option>
+              {% for o in owners %}<option value="{{ o.id }}">{{ o.display_name or o.username }}{% if o.job_title %}（{{ o.job_title }}）{% elif o.role == "teacher" %}（導師）{% elif o.role == "admin" %}（管理員）{% endif %}</option>{% endfor %}
+            </select></label>
+          <label>期限<input type="date" name="due" required></label>
+          <div class="tr-sug__buttons">
+            <button class="button" type="submit" name="action" value="confirm">確認成立</button>
+            <button class="button button--secondary" type="submit" name="action" value="reject" formnovalidate>不採用</button>
+          </div>
+        </form>
+        {% elif s.status == "confirmed" %}
+        <p class="tr-sug__state"><span class="tr-tag tr-tag--ok">已確認成立</span>負責人：{{ s.owner.display_name if s.owner else "—" }}　期限：{{ s.due_date }}</p>
+        {% else %}
+        <p class="tr-sug__state"><span class="tr-tag">不採用</span>已留下紀錄。</p>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section class="work-panel" data-section="run-log">
+    <h2>執行紀錄</h2>
+    <p class="small muted">這份草稿是怎麼產生的，每一步都留下來，方便核對有沒有送出不該送的資料。</p>
+    <ol class="tr-log">
+      {% for step in review.run_log_json %}
+      <li class="tr-log__{{ step.status }}"><span class="tr-log__time">{{ step.time }}</span>
+        <b>{{ step.name }}</b> <span class="tr-tag{% if step.status == 'ok' %} tr-tag--ok{% elif step.status == 'failed' %} tr-tag--bad{% endif %}">{{ {"ok": "完成", "failed": "失敗", "skipped": "略過"}[step.status] }}</span>
+        <span class="tr-log__detail">{{ step.detail }}</span></li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if history|length > 1 %}
+  <section class="work-panel" data-section="history">
+    <h2>過去的回顧</h2>
+    <ul class="tr-history">{% for r in history %}
+      <li>{% if review and r.id == review.id %}<b>{{ r.term_label }}</b>（目前顯示）{% else %}<a href="{{ base }}?id={{ r.id }}">{{ r.term_label }}</a>{% endif %}　{{ tw(r.created_at) }}　{{ "AI 輔助" if r.mode == "ai" else "規則產生" }}</li>
+    {% endfor %}</ul>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
