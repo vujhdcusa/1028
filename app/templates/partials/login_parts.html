@@ -18,7 +18,7 @@
 </form>
 {% endmacro %}
 
-{% macro demo_accounts(action, roles) %}
+{% macro demo_accounts(action, roles, next_path=None) %}
 {% set accounts = (config.get("DEMO_ACCOUNTS") or []) | selectattr("role", "in", roles) | list %}
 {% if accounts and config.get("FLASK_ENV") != "production" %}
 <section class="demo-login" aria-labelledby="demo-login-title">
@@ -29,6 +29,7 @@
     <li>
       <form method="post" action="{{ action }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
         <input type="hidden" name="username" value="{{ account.username }}">
         <input type="hidden" name="password" value="{{ account.password }}">
         <button class="demo-login__account demo-login__account--{{ account.role }}" type="submit">

@@ -638,7 +638,7 @@ def enable_school_ai(app, monkeypatch, result=FAKE_PARAGRAPHS):
             raise result
         return result
 
-    app.config.update(AI_ENABLED=True, AI_PROVIDER="gemini", AI_API_KEY="school-key-for-test")
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="gemini", AI_API_KEY="school-key-for-test", SCHOOL_AI_DAILY_LIMIT=5)
     monkeypatch.setattr(autobiography_service, "generate_json", fake_generate_json)
     return calls
 
@@ -700,6 +700,7 @@ def test_page_shows_remaining_school_turns(app, monkeypatch):
 
 
 def test_demo_mode_does_not_count(app):
+    app.config['SCHOOL_AI_DAILY_LIMIT'] = 5
     from app.services.ai_quota_service import remaining
     client = login(app)
     pid = program_id(app)
@@ -716,7 +717,7 @@ def test_award_import_counts_toward_school_turns(app, monkeypatch):
     from app.services import gemini_client
     from app.services.ai_quota_service import consume, remaining
     calls = []
-    app.config.update(AI_ENABLED=True, AI_PROVIDER="gemini", AI_API_KEY="school-key-for-test")
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="gemini", AI_API_KEY="school-key-for-test", SCHOOL_AI_DAILY_LIMIT=5)
     monkeypatch.setattr(gemini_client, "generate_json", lambda *a, **k: calls.append(1) or {"rows": []})
     from app.services import ai_gateway  # 11-11：AI 不讀檔案，先轉成文字（這裡直接給轉好的文字）
     monkeypatch.setattr(ai_gateway, "document_text", lambda path: "獎懲記錄 嘉獎一次")
@@ -861,6 +862,7 @@ def test_student_saving_an_old_version_is_refused(app):
 
 def test_quota_exceeded_does_not_roll_back_the_callers_work(app):
     """P1：額度用完時不要把呼叫端還沒存的變更一起丟掉。"""
+    app.config['SCHOOL_AI_DAILY_LIMIT'] = 5
     from app.services.ai_quota_service import QuotaExceeded, consume
     with app.app_context():
         student = User.query.filter_by(username="stu").one()

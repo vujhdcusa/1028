@@ -229,7 +229,7 @@ def _complete_login(user, next_path=None):
     action = "student.login" if user.role == "student" else "user.login"
     db.session.add(AuditLog(user_id=user.id, action=action, ip_address=request.remote_addr))
     db.session.commit()
-    if user.role == "student" and not _welcome_done(user):
+    if user.role == "student" and not next_path and not _welcome_done(user):
         return redirect(url_for("main.student_welcome"))
     return redirect(next_path or url_for(endpoint))  # 被登出前想看的頁面；權限照樣由那一頁檢查
 

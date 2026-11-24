@@ -25,7 +25,7 @@
       </ul>
       {% endif %}
     </div>
-    {% if not blocked %}{{ parts.demo_accounts(url_for('main.admin_login'), ["admin"]) }}{% endif %}
+    {% if not blocked %}{{ parts.demo_accounts(url_for('main.admin_login'), ["admin"], next_path) }}{% endif %}
   </div>
 </section>
 {% endblock %}

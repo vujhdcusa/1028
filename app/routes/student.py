@@ -1855,6 +1855,11 @@ def schedule():
         "student_schedule.html",
         user=user,
         calendar_url=calendar_url,
+        calendar_events=[
+            {**event, "google_url": calendar_feed.google_event_url(event)}
+            for event in calendar_feed.collect_events(user)
+            if (event["end"] or event["start"]).date() >= date.today()
+        ],
         skill=latest_timeline("skill_review"),
         checked_on=CHECKED_ON,
         targets=[{"program": t.program, "schedule": timeline(t.program), "channel_label": channel_label(t.program),

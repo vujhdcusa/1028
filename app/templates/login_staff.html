@@ -30,7 +30,7 @@
       {{ parts.password_form(url_for('main.staff_login'), next_path) }}
       <p class="auth__switch small">學生請到 <a href="{{ url_for('main.login') }}">學生登入</a></p>
     </div>
-    {{ parts.demo_accounts(url_for('main.staff_login'), ["teacher", "staff"]) }}
+    {{ parts.demo_accounts(url_for('main.staff_login'), ["teacher", "staff"], next_path) }}
   </div>
 </section>
 {% endblock %}

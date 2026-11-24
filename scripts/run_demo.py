@@ -12,7 +12,8 @@
     科辦  staff01   / demo1234（林科助，職稱科助：可審核、建立電子獎狀，要等主任核准）
     科辦  chief01   / demo1234（陳主任，職稱主任：核准電子獎狀、看科辦全部操作紀錄、核准表單上架）
     管理者 admin     / demo1234
-每次啟動都會重建 instance/demo.db。
+每次啟動都會重建 instance/demo.db。指定 DEMO_EXISTING_INSTANCE 時，
+改用該目錄已存在的展示資料庫與上傳目錄，不重建或載入示範資料。
 """
 
 import os
@@ -300,20 +301,27 @@ class DemoRequestHandler(WSGIRequestHandler):
 
 def main():
     port = int(os.getenv("DEMO_PORT", "5000"))
+    existing_instance = os.getenv("DEMO_EXISTING_INSTANCE")
+    instance = Path(existing_instance).resolve() if existing_instance else PROJECT_ROOT / "instance"
     # 不同埠號用不同資料庫檔，可以同時開兩個展示網站
-    demo_db = PROJECT_ROOT / "instance" / ("demo.db" if port == 5000 else f"demo-{port}.db")
-    demo_db.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        demo_db.unlink(missing_ok=True)
-    except PermissionError:
-        demo_db = PROJECT_ROOT / "instance" / f"demo-{port}-{os.getpid()}.db"
+    demo_db = instance / ("demo.db" if port == 5000 else f"demo-{port}.db")
+    uploads = instance / "demo-uploads"
+    if existing_instance:
+        if not demo_db.is_file() or not uploads.is_dir():
+            raise SystemExit("指定的展示資料庫或上傳目錄不存在，停止啟動。")
+    else:
+        instance.mkdir(parents=True, exist_ok=True)
         try:
             demo_db.unlink(missing_ok=True)
         except PermissionError:
-            pass
+            demo_db = instance / f"demo-{port}-{os.getpid()}.db"
+            try:
+                demo_db.unlink(missing_ok=True)
+            except PermissionError:
+                pass
     app = create_app({
         "SQLALCHEMY_DATABASE_URI": f"sqlite:///{demo_db.as_posix()}",
-        "UPLOAD_FOLDER": str(PROJECT_ROOT / "instance" / "demo-uploads"),
+        "UPLOAD_FOLDER": str(uploads),
         "DEMO_ACCOUNTS": DEMO_ACCOUNTS,  # 登入頁顯示展示帳號；正式環境不要設定
         # 瀏覽器的 cookie 只分主機、不分埠：同時開 5020、5021 會互相蓋掉登入（10-27 實測問題 6）
         "SESSION_COOKIE_NAME": f"demo_session_{port}",
@@ -323,9 +331,10 @@ def main():
     })
     app.config["DOCUMENT_ANALYSIS_PROVIDER"] = real_ocr_provider(app.config["DOCUMENT_ANALYSIS_PROVIDER"])
     print(f"OCR 模式：{app.config['DOCUMENT_ANALYSIS_PROVIDER']}")
-    with app.app_context():
-        db.create_all()
-        seed()
+    if not existing_instance:
+        with app.app_context():
+            db.create_all()
+            seed()
     print(f"展示網站：http://127.0.0.1:{port}")
     print(f"帳號（密碼都是 {DEMO_PASSWORD}）：學生 113534901、113534902、113534903｜導師 teacher01｜科辦 staff01（科助）、chief01（主任）｜管理者 admin")
     app.run(port=port, debug=False, request_handler=DemoRequestHandler)

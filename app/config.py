@@ -8,6 +8,7 @@ load_dotenv()
 class Config:
     FLASK_ENV = os.getenv("FLASK_ENV", "development")
     SECRET_KEY = os.getenv("SECRET_KEY")
+    # 對外通道（ngrok、Cloudflare）時設為 1，讓連結使用對外的 https 網址
     TRUST_PROXY = os.getenv("TRUST_PROXY", "0") == "1"
 
     if not SECRET_KEY:
@@ -90,7 +91,8 @@ class Config:
     AGENT_PROGRAM_KEYWORDS = [k.strip() for k in os.getenv("AGENT_PROGRAM_KEYWORDS", "資訊管理,資管,資訊應用,資訊工程").split(",") if k.strip()]
     AGENT_SOURCE_FOLDER = os.getenv("AGENT_SOURCE_FOLDER", "instance/agent-sources")
     # 資管科小助手：學校金鑰額度與送審年級
-    SCHOOL_AI_DAILY_LIMIT = int(os.getenv("SCHOOL_AI_DAILY_LIMIT", "5"))
+    # 0 或負數代表不限次數（2026-11-24 使用者決定先假設學校沒有上限）
+    SCHOOL_AI_DAILY_LIMIT = int(os.getenv("SCHOOL_AI_DAILY_LIMIT", "0"))
     MIN_REVIEW_GRADE = int(os.getenv("MIN_REVIEW_GRADE", "2"))
     # 生成自傳要到這個年級才開放（專一到專四只收集拼圖）；送審仍看 MIN_REVIEW_GRADE
     AUTOBIOGRAPHY_OPEN_GRADE = int(os.getenv("AUTOBIOGRAPHY_OPEN_GRADE", "5"))

@@ -5,6 +5,7 @@
 """
 import re
 import time
+from html import unescape
 
 import pytest
 
@@ -53,6 +54,20 @@ def logged_in_role(client):
 
 
 # ---------- 頁面內容 ----------
+
+def test_demo_login_preserves_autobiography_return_path():
+    client = make_app().test_client()
+    target = "/student/autobiography?program_id=3&redo=1"
+    protected = client.get(target)
+    assert protected.status_code == 401
+    login_link = re.search(r'href="(/login\?next=[^"]+)"', protected.get_data(as_text=True))
+    assert login_link is not None
+    html = client.get(unescape(login_link.group(1))).get_data(as_text=True)
+    form = html.split('id="demo-login-title"', 1)[1]
+    assert 'name="next" value="/student/autobiography?program_id=3&amp;redo=1"' in form
+    response = client.post("/login", data={"username": "stu", "password": "pw", "next": target})
+    assert response.location == target
+
 
 def test_student_page_puts_google_first_and_folds_password():
     html = make_app().test_client().get("/login").get_data(as_text=True)

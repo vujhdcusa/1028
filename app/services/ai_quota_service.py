@@ -24,7 +24,12 @@ class QuotaExceeded(RuntimeError):
 
 
 def _limit():
-    return current_app.config.get("SCHOOL_AI_DAILY_LIMIT", 5)
+    return int(current_app.config.get("SCHOOL_AI_DAILY_LIMIT", 0) or 0)
+
+
+def _unlimited():
+    """0 或負數代表不限次數：不計次、不顯示剩餘次數。"""
+    return _limit() <= 0
 
 
 def _used(user, today):
@@ -34,7 +39,7 @@ def _used(user, today):
 
 def remaining(user, today=None):
     """今天還能用幾次；不限次數的角色回傳 None。"""
-    if user.role != "student":
+    if user.role != "student" or _unlimited():
         return None
     return max(_limit() - _used(user, today or date.today()), 0)
 
@@ -45,8 +50,8 @@ def exceeded_message():
 
 
 def consume(user, today=None):
-    """學生用學校金鑰前先扣一次；用完時丟 QuotaExceeded。"""
-    if user.role != "student":
+    """學生用學校金鑰前先扣一次；用完時丟 QuotaExceeded。不限次數時直接返回。"""
+    if user.role != "student" or _unlimited():
         return
     today = today or date.today()
     if not AiDailyUsage.query.filter_by(user_id=user.id, usage_date=today, key_kind=SCHOOL).first():

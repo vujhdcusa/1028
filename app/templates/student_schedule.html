@@ -17,7 +17,25 @@
   </div>
 
   <section class="sheet mb-1" id="calendar" aria-labelledby="calendar-title" data-calendar-feed data-tour="複製私人網址訂閱 Google 日曆，或下載 ICS 檔案。" data-tour-order="1">
-    <h2 id="calendar-title">訂閱 Google 日曆</h2>
+    <h2 id="calendar-title">加入 Google 日曆</h2>
+    <p>在手機點選一筆行程，登入 Google 後核對日期並儲存。可在 Google 日曆為該事件設定通知。</p>
+    {% if calendar_events %}
+    <ul class="plain-list">
+      {% for event in calendar_events %}
+      <li class="mb-1">
+        <strong>{{ event.name }}</strong>
+        {% set date_format = '%Y/%m/%d' if event.all_day else '%Y/%m/%d %H:%M' %}
+        <span class="small">{{ event.start.strftime(date_format) }}{% if event.end and event.end != event.start %} 至 {{ event.end.strftime(date_format) }}{% endif %}</span>
+        <a href="{{ event.google_url }}" target="_blank" rel="noopener noreferrer"
+           aria-label="加入 Google 日曆：{{ event.name }}">加入 Google 日曆</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>目前沒有已公告的未來行程。</p>
+    {% endif %}
+    <details>
+    <summary>訂閱多筆行程與下載 ICS</summary>
     <p class="small">訂閱後，二技、目標校系與畢業檢核時程會隨 Google 日曆定期更新。</p>
     <label for="calendar-subscription-url">私人訂閱網址</label>
     <input id="calendar-subscription-url" type="text" readonly value="{{ calendar_url }}" style="width:100%;box-sizing:border-box">
@@ -35,6 +53,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="button button--small button--line" type="submit">重設網址</button>
       </form>
+    </details>
     </details>
   </section>
 

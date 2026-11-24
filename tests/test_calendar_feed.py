@@ -1,5 +1,25 @@
 """備審時間線行事曆訂閱（.ics）。（僅為測試資料）"""
 from datetime import datetime
+from urllib.parse import parse_qs, urlsplit
+
+
+def test_single_google_event_preserves_two_all_day_dates():
+    from app.services.calendar_feed import google_event_url
+
+    url = urlsplit(google_event_url({
+        "name": "軟體應用乙級證照",
+        "start": datetime(2026, 11, 25),
+        "end": datetime(2026, 11, 26),
+        "all_day": True,
+        "uid": "local-only",
+    }))
+    assert url.netloc == "calendar.google.com"
+    assert parse_qs(url.query) == {
+        "action": ["TEMPLATE"],
+        "text": ["軟體應用乙級證照"],
+        "dates": ["20261125/20261127"],
+        "ctz": ["Asia/Taipei"],
+    }
 
 import pytest
 

@@ -8,6 +8,7 @@
 
 import secrets
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode
 
 from app.extensions import db
 
@@ -82,6 +83,21 @@ def _escape(text):
 
 def _utc(local):
     return (local - TAIPEI).strftime("%Y%m%dT%H%M%SZ")
+
+
+def google_event_url(event):
+    """開啟單筆事件的 Google 日曆新增畫面。"""
+    start, end = event["start"], event["end"]
+    if event["all_day"]:
+        first = start.date()
+        last = end.date() if end else first
+        dates = f"{first:%Y%m%d}/{last + timedelta(days=1):%Y%m%d}"
+    else:
+        dates = f"{_utc(start)}/{_utc(end or start + timedelta(hours=1))}"
+    query = urlencode({
+        "action": "TEMPLATE", "text": event["name"], "dates": dates, "ctz": "Asia/Taipei",
+    })
+    return f"https://calendar.google.com/calendar/render?{query}"
 
 
 def _fold(line):

@@ -32,7 +32,7 @@
       </details>
       <p class="auth__switch small">老師與科辦人員請到 <a href="{{ url_for('main.staff_login') }}">教職員登入</a></p>
     </div>
-    {{ parts.demo_accounts(url_for('main.login'), ["student"]) }}
+    {{ parts.demo_accounts(url_for('main.login'), ["student"], next_path) }}
   </div>
 </section>
 {% endblock %}
