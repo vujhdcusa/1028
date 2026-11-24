@@ -75,10 +75,14 @@ def chief_students():
     class_name = request.args.get("class_name", "").strip()
     query = request.args.get("q", "").strip()
     status = request.args.get("status", "")
-    rows = view.students(grade if grade in view.GRADE_LABELS else None, class_name, query,
-                         status if status in view.STATUS_FILTERS else "")
+    # 狀態件數依「年級、班級、搜尋」目前的條件計算，點狀態只改這一項
+    all_rows = view.students(grade if grade in view.GRADE_LABELS else None, class_name, query, "")
+    status = status if status in view.STATUS_FILTERS else ""
+    counts = {key: sum(1 for row in all_rows if row["status_key"] == key) for key in view.STATUS_FILTERS}
+    rows = [row for row in all_rows if row["status_key"] == status] if status else all_rows
     return render_template("staff_students.html", user=user, rows=rows, grade=grade, class_name=class_name, query=query,
-                           status=status, grades=view.GRADE_LABELS, classes=view.class_names(), statuses=view.STATUS_FILTERS)
+                           status=status, grades=view.GRADE_LABELS, classes=view.class_names(), statuses=view.STATUS_FILTERS,
+                           total_count=len(all_rows), status_counts=counts)
 
 
 # 全年級學生詳細頁走主任權限檢查，並留下查閱紀錄。
@@ -126,8 +130,14 @@ def transfer_students():
     user = get_current_user()
     if request.method == "POST":
         abort(403)
-    return render_template("staff_transfer_students.html", user=user, rows=service.rows(), error=None, created=None,
-                           classes=chief_student_view.class_names(), status_labels=STATUS_LABELS())
+    all_rows = service.rows()
+    status = request.args.get("status", "")
+    status = status if status in ("pending", "confirmed") else ""
+    confirmed_count = sum(1 for row in all_rows if row["record"].teacher_confirmed)
+    rows = [row for row in all_rows if bool(row["record"].teacher_confirmed) == (status == "confirmed")] if status else all_rows
+    return render_template("staff_transfer_students.html", user=user, rows=rows, error=None, created=None,
+                           classes=chief_student_view.class_names(), status_labels=STATUS_LABELS(), status=status,
+                           total_count=len(all_rows), confirmed_count=confirmed_count)
 
 
 

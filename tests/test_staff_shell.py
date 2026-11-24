@@ -1,0 +1,212 @@
+"""教職員端共用版型（2026-11-24 第 6 項）：側欄、頁面外框元件、友善錯誤頁。僅為測試資料。"""
+import re
+from pathlib import Path
+
+import pytest
+from flask import render_template_string
+
+from app import create_app
+from app.extensions import db
+from app.models import SystemSetting, User
+from app.services.e_certificate_switch import KEY
+
+ROOT = Path(__file__).resolve().parents[1]
+CSS = ROOT / "app" / "static" / "css" / "staff-shell.css"
+JS = ROOT / "app" / "static" / "js" / "staff-shell.js"
+
+
+def shell_app(*, e_cert=True, **extra):
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True,
+                      "WTF_CSRF_ENABLED": False, **extra})
+    with app.app_context():
+        db.create_all()
+        if e_cert:
+            db.session.add(SystemSetting(key=KEY, value="1"))  # 開關打開，側欄也不能出現電子獎狀
+        for username, role, title in (
+            ("st-student", "student", None), ("st-teacher", "teacher", None),
+            ("st-staff", "staff", "科助"), ("st-chief", "staff", "主任"), ("st-admin", "admin", None),
+        ):
+            user = User(username=username, display_name=f"測試{role}", role=role, job_title=title)
+            user.set_password("test-password")
+            db.session.add(user)
+        db.session.commit()
+    return app
+
+
+def login(client, username):
+    client.post("/login", data={"username": username, "password": "test-password"})
+    return client
+
+
+def sidebar_of(html):
+    assert '<aside class="sidebar"' in html, "找不到側欄"
+    return html.split('<aside class="sidebar"', 1)[1].split("</aside>", 1)[0]
+
+
+def labels_of(side):
+    return [re.sub(r"<[^>]+>", "", m).strip() for m in re.findall(r'<a class="sidebar__link[^"]*"[^>]*>(.*?)</a>', side, re.S)]
+
+
+ROLES = [
+    ("st-teacher", "/teacher/dashboard", ["工作台", "學生名單", "畢業門檻", "目標校系", "表單下載"]),
+    ("st-staff", "/staff/dashboard", ["工作台", "年級總覽", "轉學生", "表單下載區", "操作紀錄"]),
+    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "全年級學生", "導師班級", "轉學生", "表單下載區", "操作紀錄"]),
+]
+
+
+@pytest.mark.parametrize("username,path,expected", ROLES)
+def test_staff_roles_get_grouped_sidebar_with_current_page_marked(username, path, expected):
+    client = login(shell_app().test_client(), username)
+    html = client.get(path).get_data(as_text=True)
+    side = sidebar_of(html)
+    assert labels_of(side) == expected
+    assert 'class="sidebar__group"' in side and 'class="sidebar__group-title"' in side  # 兩層：大類＋子項目
+    assert side.count('aria-current="page"') == 1
+    current = re.search(r'<a class="sidebar__link[^"]*"[^>]*aria-current="page"[^>]*>(.*?)</a>', side, re.S)
+    assert re.sub(r"<[^>]+>", "", current.group(1)).strip() == "工作台"
+    assert "電子獎狀" not in side  # 已整個拿掉，開關打開也不顯示
+    assert 'data-sidebar-collapse' in side  # 底部收合鈕
+    assert '<svg' in side  # 大類圖示
+
+
+def test_admin_sidebar_groups_all_management_links_without_e_certificate():
+    client = login(shell_app().test_client(), "st-admin")
+    html = client.get("/admin/dashboard").get_data(as_text=True)
+    side = sidebar_of(html)
+    titles = re.findall(r'class="sidebar__group-title"[^>]*>.*?<span class="sidebar__group-name">(.*?)</span>', side, re.S)
+    assert titles == ["帳號與角色", "課程與招生", "資料與紀錄", "系統設定"]
+    labels = labels_of(side)
+    for label in ("系統總覽", "帳號管理", "導師班級", "課程規則", "校系資料", "招生資料 Agent", "OCR 辨識設定",
+                  "檔案存放設定", "操作紀錄", "AI 設定", "年級總覽"):
+        assert label in labels
+    assert "電子獎狀" not in side and "專題規則" not in side
+    assert re.sub(r"<[^>]+>", "", re.search(r'aria-current="page"[^>]*>(.*?)</a>', side, re.S).group(1)).strip() == "系統總覽"
+
+
+def test_current_page_follows_url_even_when_page_passes_another_label():
+    client = login(shell_app().test_client(), "st-chief")
+    side = sidebar_of(client.get("/staff/students").get_data(as_text=True))
+    current = re.search(r'<a class="sidebar__link[^"]*"[^>]*aria-current="page"[^>]*>(.*?)</a>', side, re.S)
+    assert re.sub(r"<[^>]+>", "", current.group(1)).strip() == "全年級學生"
+
+
+def test_topbar_has_drawer_button_account_font_switch_and_logout_for_all_staff_roles():
+    for username, path in (("st-teacher", "/teacher/dashboard"), ("st-staff", "/staff/dashboard"),
+                           ("st-chief", "/staff/dashboard"), ("st-admin", "/admin/dashboard")):
+        html = login(shell_app().test_client(), username).get(path).get_data(as_text=True)
+        top = html[html.index('<header class="topbar"'):html.index("</header>")]
+        assert 'data-sidebar-open' in top and 'aria-controls="staff-sidebar"' in top and 'aria-expanded="false"' in top
+        assert top.index('class="account-menu__panel"') < top.index('class="font-switch"')  # 字體大小收在帳號選單，不放在上方細列
+        assert all(f'data-font-size-set="{s}"' in top for s in ("sm", "md", "lg"))
+        assert ">登出</button>" in top
+        assert 'id="staff-sidebar"' in html and 'data-sidebar-scrim' in html
+
+
+def test_head_restores_sidebar_state_before_drawing_for_staff_only():
+    app = shell_app()
+    staff_head = login(app.test_client(), "st-teacher").get("/teacher/dashboard").get_data(as_text=True).split("</head>")[0]
+    assert 'localStorage.getItem("staff-sidebar")' in staff_head
+    assert "css/staff-shell.css" in staff_head
+    student = login(app.test_client(), "st-student").get("/student/dashboard").get_data(as_text=True)
+    assert "staff-sidebar" not in student and "staff-shell.css" not in student and "staff-shell.js" not in student
+    assert 'class="sidebar"' not in student and "masthead--student" in student  # 學生端版型不動
+
+
+def test_logged_out_pages_keep_public_header():
+    html = shell_app().test_client().get("/login").get_data(as_text=True)
+    assert '<header class="masthead">' in html and "sidebar" not in html.split("<main")[0].replace("staff-sidebar", "")
+
+
+def test_shell_assets_follow_design_rules():
+    css = CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.sidebar__scroll\s*\{[^}]*overflow-y:\s*auto", css)  # 側欄獨立捲動
+    assert "@media (max-width: 900px)" in css and "translateX(calc(-100% - 16px))" in css  # 手機改抽屜
+    assert "prefers-reduced-motion" in css
+    assert "linear-gradient" not in css  # 不用漸層長條
+    assert "backdrop-filter" in css and "var(--glass-line" in css  # 跟學生端同一套液態玻璃（使用者 11-24 要求）
+    assert "border-radius: 999px" in css and "cubic-bezier(.3, 1.8, .4, 1)" in css  # 圓形控制項與水滴按壓
+    assert "3px 3px 0" not in css and "1.5px solid var(--ink)" not in css  # 不用硬陰影與粗墨框
+    js = JS.read_text(encoding="utf-8")
+    assert '"staff-sidebar"' in js and "Escape" in js and "data-sidebar-collapse" in js
+
+
+def test_page_frame_macros_render_title_note_filter_counts_and_empty_state():
+    app = shell_app()
+    with app.test_request_context("/"):
+        html = render_template_string(
+            '{% from "partials/page_frame.html" import page_head, status_filter, empty_state %}'
+            '{% call page_head("待審清單", "學生送來、等你看的備審資料。") %}<a class="button" href="#">匯出</a>{% endcall %}'
+            '{{ status_filter([("all", "全部", 7, "/x"), ("wait", "待審", 3, "/x?s=wait"), ("back", "已退回", 0, "/x?s=back")], "wait") }}'
+            '{{ empty_state("目前沒有待審資料", "學生送審後會出現在這裡。", ("回工作台", "/teacher/dashboard")) }}')
+    assert '<h1>待審清單</h1>' in html and "學生送來、等你看的備審資料。" in html and "匯出" in html
+    assert html.count('class="statusbar__item"') + html.count('class="statusbar__item is-current"') == 3
+    assert re.search(r'is-current"[^>]*aria-current="true"[^>]*>待審\s*<b>3</b>', html)
+    assert "<b>0</b>" in html
+    assert 'class="empty-state"' in html and "目前沒有待審資料" in html and 'href="/teacher/dashboard"' in html
+
+
+def test_not_found_page_for_staff_is_friendly_and_points_to_their_workbench():
+    client = login(shell_app().test_client(), "st-teacher")
+    response = client.get("/teacher/這頁不存在")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 404
+    assert "找不到這一頁" in html and '<aside class="sidebar"' in html
+    assert 'href="/teacher/dashboard"' in html.split("<main", 1)[1]  # 回自己的工作台，不是回首頁
+
+
+def test_forbidden_page_explains_who_can_open_it():
+    client = login(shell_app().test_client(), "st-staff")
+    response = client.get("/admin/dashboard")
+    html = response.get_data(as_text=True)
+    assert response.status_code in (401, 403)
+    assert "沒有權限" in html or "請先登入" in html
+    assert 'href="/staff/dashboard"' in html.split("<main", 1)[1]
+
+
+def test_server_error_page_is_friendly_and_hides_details():
+    app = shell_app(PROPAGATE_EXCEPTIONS=False)
+
+    @app.route("/boom")
+    def boom():
+        raise RuntimeError("secret-internal-detail")
+
+    client = login(app.test_client(), "st-teacher")
+    response = client.get("/boom")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 500
+    assert "系統暫時出了問題" in html and "secret-internal-detail" not in html and "Traceback" not in html
+    assert '<aside class="sidebar"' in html
+    json_response = client.get("/boom", headers={"Accept": "application/json"})
+    assert json_response.status_code == 500 and json_response.get_json()["error"] == "系統暫時出了問題"
+
+
+def test_logout_sits_in_topbar_and_side_switch_is_remembered():
+    """2026-11-24 使用者：側欄太長時登出被擠掉 → 登出固定在上方；選單可靠左／靠右並記住。"""
+    for username, path in (("st-teacher", "/teacher/dashboard"), ("st-staff", "/staff/dashboard"),
+                           ("st-chief", "/staff/dashboard"), ("st-admin", "/admin/dashboard")):
+        html = login(shell_app().test_client(), username).get(path).get_data(as_text=True)
+        top = html[html.index('<header class="topbar"'):html.index("</header>")]
+        direct = top.split('class="account-menu"')[0]  # 帳號選單之前＝直接露出的工具列
+        assert 'class="topbar__logout"' in direct and ">登出</button>" in direct
+        assert "data-side-toggle" in direct
+        assert 'localStorage.getItem("staff-sidebar-side")' in html.split("</head>")[0]
+        assert 'class="topbar__logout"' not in sidebar_of(html)
+    css = CSS.read_text(encoding="utf-8")
+    assert 'html[data-sidebar-side="right"] .sidebar' in css and "translateX(calc(100% + 16px))" in css
+    assert '"staff-sidebar-side"' in JS.read_text(encoding="utf-8")
+
+
+def test_new_admin_pages_join_the_sidebar_only_when_their_routes_exist():
+    app = shell_app()
+    html = login(app.test_client(), "st-admin").get("/admin/dashboard").get_data(as_text=True)
+    assert "批次新增學生" not in html and "AI 執行紀錄" not in html  # 路由還沒合併進來時不顯示，也不會出錯
+    app2 = shell_app()
+    app2.add_url_rule("/admin/ai-runs", endpoint="admin.ai_runs_page", view_func=lambda: "ok")
+    app2.add_url_rule("/admin/accounts/batch-students", endpoint="admin.student_batch_page", view_func=lambda: "ok")
+    side = sidebar_of(login(app2.test_client(), "st-admin").get("/admin/dashboard").get_data(as_text=True))
+    assert "批次新增學生" in labels_of(side) and "AI 執行紀錄" in labels_of(side)
+
+
+def test_file_inputs_stay_visible_on_staff_pages():
+    css = CSS.read_text(encoding="utf-8")
+    assert re.search(r'html\[data-staff-ui\]\[data-ui\] input\[type="file"\][^{]*\{[^}]*clip-path: none', css)

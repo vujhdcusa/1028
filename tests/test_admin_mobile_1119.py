@@ -11,9 +11,10 @@ def test_ocr_device_choices_have_explicit_single_column_layout():
 
 
 def test_admin_mobile_menu_can_scroll_within_viewport():
-    css = (ROOT / 'app/static/css/student-v2/staff.css').read_text(encoding='utf-8')
-    assert 'max-height: calc(100dvh' in css
-    assert 'overflow-y: auto' in css
+    # 2026-11-24：管理員選單改成共用側欄抽屜（css/staff-shell.css）；抽屜固定在視窗內，選單區自己捲動
+    css = (ROOT / 'app/static/css/staff-shell.css').read_text(encoding='utf-8')
+    assert 'inset: 8px auto 8px 8px' in css
+    assert '.sidebar__scroll' in css and 'overflow-y: auto' in css
 
 
 def test_stacked_admin_table_content_can_wrap_on_narrow_screens():

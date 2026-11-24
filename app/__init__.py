@@ -140,18 +140,29 @@ def create_app(config_overrides=None):
         from app.services.ocr_queue import recover_on_startup
         recover_on_startup(app)
 
+    from app.services.staff_nav import current_href, staff_nav_groups
+    app.jinja_env.globals.update(staff_nav_groups=staff_nav_groups, staff_nav_current=current_href)
+
     error_texts = {
         400: ("資料沒有存", "送出的資料有問題，這次沒有存。請回上一頁重新整理後再試一次。"),
         401: ("請先登入", "這一頁要登入後才能看。你目前還沒有登入，請先登入再繼續。"),
         403: ("沒有權限", "你的帳號不能看這一頁。如果你覺得應該可以，請洽導師或系統管理員。"),
         404: ("找不到這一頁", "網址可能打錯了，或這筆資料不是你的、已經不存在。"),
+        500: ("系統暫時出了問題", "這次操作沒有完成，資料不會因此遺失。請稍後再試一次；如果一直出現，請把剛才做的步驟告訴系統管理員。"),
+    }
+    staff_error_texts = {
+        403: ("沒有權限", "你的帳號看不到這一頁。這一頁依角色開放（例如全年級資料只給主任、副主任，系統設定只給管理員）；如果你覺得應該可以，請洽系統管理員。"),
+        404: ("找不到這一頁", "網址可能打錯了、這筆資料已經不存在，或不是你能看的資料（例如別班的學生）。請按「回我的工作台」，或從選單挑要做的功能。"),
     }
 
     def friendly_error(error):
         """400、401、403、404 改成中文頁面（10-27 實測問題 5；400 為 11-18 補）；狀態碼不變，給程式讀的請求照樣回 JSON。"""
-        from flask import jsonify, render_template, request
+        from flask import jsonify, render_template, request, url_for
         from app.routes.main import get_current_user
         title, message = error_texts[error.code]
+        if error.code == 500:
+            # 細節只進伺服器紀錄，不給使用者看
+            app.logger.error("未處理的錯誤", exc_info=getattr(error, "original_exception", None) or error)
         back = None
         if error.code == 400:
             # 2026-11-18 四角色實走：表單填錯時原本跳出英文「Bad Request」空白頁。
@@ -173,9 +184,14 @@ def create_app(config_overrides=None):
         next_path = request.full_path.rstrip("?") if error.code == 401 and request.method == "GET" else None
         user = get_current_user()
         admin_logged_out = error.code == 401 and bool(session.pop(LOGGED_OUT, None))
+        home_url = None
+        if user is not None and user.role in ("teacher", "staff", "admin"):
+            # 教職員的錯誤頁：說明依角色寫清楚，並回自己的工作台（不是公開首頁）
+            title, message = staff_error_texts.get(error.code, (title, message))
+            home_url = url_for({"teacher": "main.teacher_dashboard", "staff": "main.staff_dashboard", "admin": "main.admin_dashboard"}[user.role])
         return render_template("error_page.html", user=user, code=error.code, title=title,
                                message=message, next_path=next_path, admin_logged_out=admin_logged_out,
-                               back=back), error.code
+                               back=back, home_url=home_url), error.code
 
     for code in error_texts:
         app.register_error_handler(code, friendly_error)

@@ -1,0 +1,31 @@
+{# 教職員頁面的固定外框（2026-11-24 第 6 項）：每頁都是「標題、一句說明、篩選與件數、表格、空資料提示」。
+   只提供結構與 class，樣式在 css/staff-shell.css。用法：
+     {% from "partials/page_frame.html" import page_head, status_filter, empty_state %}
+     {% call page_head("待審清單", "學生送來、等你看的備審資料。") %}<a class="button" href="...">匯出</a>{% endcall %}
+     {{ status_filter([("all", "全部", 7, url_all), ("wait", "待審", 3, url_wait)], current_key) }}
+     {{ empty_state("目前沒有待審資料", "學生送審後會出現在這裡。", ("回工作台", url)) }}
+   說明只寫一句；右上角的按鈕放在 {% call %} 裡。 #}
+{% macro page_head(title, note="") %}
+<header class="work-heading page-head">
+  <div class="page-head__text"><h1>{{ title }}</h1>{% if note %}<p>{{ note }}</p>{% endif %}</div>
+  {% if caller is defined %}<div class="page-head__actions">{{ caller() }}</div>{% endif %}
+</header>
+{% endmacro %}
+
+{# 狀態篩選＋件數：options = [(代號, 名稱, 件數, 網址)]；件數是 0 也照樣列出，讓人知道「沒有」而不是「沒做」。 #}
+{% macro status_filter(options, current="", label="依狀態篩選") %}
+<nav class="statusbar" aria-label="{{ label }}">
+  {% for key, name, count, href in options %}
+  <a class="statusbar__item{% if key == current %} is-current{% endif %}" href="{{ href }}"{% if key == current %} aria-current="true"{% endif %}>{{ name }} <b>{{ count }}</b></a>
+  {% endfor %}
+</nav>
+{% endmacro %}
+
+{# 空資料提示：說明為什麼是空的、下一步可以做什麼。action = (按鈕文字, 網址) 或不給。 #}
+{% macro empty_state(title, hint="", action=none) %}
+<div class="empty-state" role="status">
+  <p class="empty-state__title">{{ title }}</p>
+  {% if hint %}<p class="empty-state__hint">{{ hint }}</p>{% endif %}
+  {% if action %}<a class="button button--line" href="{{ action[1] }}">{{ action[0] }}</a>{% endif %}
+</div>
+{% endmacro %}

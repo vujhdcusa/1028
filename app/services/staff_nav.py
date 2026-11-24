@@ -1,0 +1,90 @@
+"""教職員側欄的內容（2026-11-24 第 6 項）：導師、科助、主任、管理員各看到哪些大類與子項目。
+
+放在程式裡而不是模板，是為了好測、好改：新增一頁只要在這裡加一行。
+電子獎狀已整個拿掉（程式保留、預設關閉），任何角色的側欄都不列；專題規則依 2026-10 決定先隱藏。
+"""
+from flask import url_for
+from werkzeug.routing import BuildError
+
+
+def _optional(label, endpoint, icon):
+    """其他分支才有的頁面（例如批次新增學生、AI 執行紀錄）：路由存在才列出，合併前後都不會出錯。"""
+    try:
+        return [(label, url_for(endpoint), icon)]
+    except BuildError:
+        return []
+
+
+def _chief(user):
+    return user.role == "staff" and user.job_title in ("主任", "副主任")
+
+
+def staff_nav_groups(user):
+    """回傳 [(大類名稱, 圖示, [(子項目, 網址, 圖示)])]；只有一個子項目的大類在側欄直接顯示成一條連結。"""
+    if user.role == "teacher":
+        return [
+            ("開始", "home", [("工作台", url_for("main.teacher_dashboard"), "home")]),
+            ("班級照護", "people", [
+                ("學生名單", url_for("main.teacher_roster"), "list"),
+                ("畢業門檻", url_for("main.teacher_graduation"), "check"),
+                ("目標校系", url_for("main.teacher_targets"), "target"),
+            ]),
+            ("資源", "file", [("表單下載", url_for("forms.form_list"), "file")]),
+        ]
+    if user.role == "staff":
+        data = [("年級總覽", url_for("main.grade_overview"), "chart")]
+        if _chief(user):
+            data += [("全年級學生", url_for("staff.chief_students"), "people"), ("導師班級", url_for("staff.classes"), "class")]
+        data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
+        return [
+            ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),
+            ("學生資料", "people", data),
+            ("表單與紀錄", "file", [
+                ("表單下載區", url_for("forms.staff_forms"), "file"),
+                ("操作紀錄", url_for("main.staff_activity"), "log"),
+            ]),
+        ]
+    if user.role == "admin":
+        return [
+            ("開始", "home", [("系統總覽", url_for("main.admin_dashboard"), "home")]),
+            ("帳號與角色", "user", [
+                ("帳號管理", url_for("admin.accounts"), "user"),
+                ("導師班級", url_for("admin.classes"), "class"),
+                ("Google 登入設定", url_for("admin.google_workspace_page"), "key"),
+            ] + _optional("批次新增學生", "admin.student_batch_page", "people")),
+            ("課程與招生", "book", [
+                ("修業科目表", url_for("admin.curriculum_home"), "book"),
+                ("課程規則", url_for("admin.course_rules"), "rule"),
+                ("校系資料", url_for("admin.programs"), "school"),
+                ("學校資料", url_for("admin_schools.schools_page"), "school"),
+                ("招生資料 Agent", url_for("admin.agent_home"), "spark"),
+                ("排行篩選選項", url_for("admin.match_filters"), "rule"),
+            ]),
+            ("資料與紀錄", "chart", [
+                ("年級總覽", url_for("main.grade_overview"), "chart"),
+                ("表單下載", url_for("forms.form_list"), "file"),
+                ("操作紀錄", url_for("admin.audit_logs"), "log"),
+            ] + _optional("AI 執行紀錄", "admin.ai_runs_page", "spark")),
+            ("系統設定", "gear", [
+                ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
+                ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
+                ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
+            ]),
+        ]
+    return []
+
+
+def current_href(groups, active, path):
+    """目前頁面的網址：先看頁面傳來的名稱；對不到就看網址（完全相同優先，其次取最長的上層路徑）。
+    整個側欄只會有一條亮起來。"""
+    items = [(label, href) for _name, _icon, rows in groups for label, href, _i in rows]
+    if active:
+        for label, href in items:
+            if label == active:
+                return href
+    best = None
+    for _label, href in items:
+        if path == href or path.startswith(href + "/"):
+            if best is None or len(href) > len(best):
+                best = href
+    return best
