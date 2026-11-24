@@ -1,0 +1,86 @@
+{# 管理員批次新增學生：上傳 → 預覽（標出錯誤）→ 確認建立。預覽時不會寫入任何資料。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-student-batch" %}
+
+{% block title %}批次新增學生｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "帳號管理") }}{% endblock %}
+
+{% block content %}
+<style>
+  /* 學生版共用樣式會把所有 input[type=file] 縮成 1px（shell.css），這頁要讓管理員真的點得到 */
+  [data-student-batch] input[type="file"] { position: static !important; width: 100% !important; height: auto !important; min-height: 44px !important; clip: auto !important; clip-path: none !important; overflow: visible !important; padding: .5rem !important; border: 1px solid var(--line) !important; }
+  /* 手機：預覽表每列變一張卡片，不用左右捲動；按鈕加高好點 */
+  @media (max-width: 640px) {
+    [data-batch-preview] .data-table, [data-batch-preview] .data-table tbody, [data-batch-preview] .data-table tr, [data-batch-preview] .data-table td { display: block; width: 100%; }
+    [data-batch-preview] .data-table thead { display: none; }
+    [data-batch-preview] .data-table tr { padding: .5rem 0; border-bottom: 2px solid var(--line); }
+    [data-batch-preview] .data-table td { border: 0; padding: .2rem .25rem; }
+    [data-batch-preview] .data-table td::before { content: attr(data-label) "："; color: var(--muted); }
+    [data-student-batch] .button { min-height: 44px; }
+    [data-batch-confirm] .button, [data-batch-upload] .button { width: 100%; }
+  }
+</style>
+<section class="work-shell work-shell--wide" data-work-role="admin" data-student-batch="{{ stage }}">
+  <header class="work-heading"><div><h1>批次新增學生</h1><p>上傳 Excel（.xlsx）或 CSV，系統先預覽並標出每一列的問題，你確認後才會建立帳號。一次最多 500 位。</p></div>
+    <a class="button button--quiet" href="{{ url_for('admin.accounts') }}">回帳號管理</a></header>
+  {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
+
+  {% if stage == "done" %}
+  <section class="work-panel" data-batch-done>
+    <h2>建立了 {{ created }} 位學生，略過 {{ skipped|length }} 列</h2>
+    <p class="small">操作紀錄已記下這次批次（只記人數，不記姓名與學號）。沒設起始密碼的學生，只能用學校 Google 信箱登入。</p>
+    {% if skipped %}
+    <p class="small">略過的列（確認前資料庫或檔案內容有變）：</p>
+    <ul class="small">{% for row in skipped %}<li>第 {{ row.line }} 列：{{ row.errors|join("；") }}</li>{% endfor %}</ul>
+    {% endif %}
+    <p><a class="button" href="{{ url_for('admin.accounts') }}">到帳號管理看名單</a>
+       <a class="button button--quiet" href="{{ url_for('admin.student_batch_page') }}">再匯入一批</a></p>
+  </section>
+
+  {% else %}
+  <section class="work-panel mb-1" data-batch-upload>
+    <h2>1. 選檔案</h2>
+    <p class="small">第一列要是欄位名稱：{% for name in columns %}<b>{{ name }}</b>{% if name not in required %}（選填）{% endif %}{% if not loop.last %}、{% endif %}{% endfor %}。學校信箱不填，系統會用「學號@stu.ukn.edu.tw」。學號要 9 碼數字。</p>
+    <p class="small">範例檔：<a href="{{ url_for('admin.student_batch_sample_xlsx') }}" data-sample="xlsx">下載 Excel 範例</a>｜<a href="{{ url_for('admin.student_batch_sample_csv') }}" data-sample="csv">下載 CSV 範例</a>（內容都是測試資料）</p>
+    <form method="post" action="{{ url_for('admin.student_batch_preview') }}" enctype="multipart/form-data" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">學生名單檔<input type="file" name="file" accept=".csv,.xlsx" required></label>
+      <div><button class="button" type="submit">上傳並預覽</button></div>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if stage == "preview" %}
+  <section class="work-panel" data-batch-preview>
+    <h2>2. 預覽：{{ good }} 列正確，{{ bad }} 列有問題</h2>
+    <p class="small">有問題的列不會建立，請改好檔案後重新上傳；正確的列可以先建立。這一步還沒有寫入任何資料。</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>列</th><th>學號</th><th>姓名</th><th>班級</th><th>入學學年度</th><th>學校信箱</th><th>檢查結果</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr {% if row.errors %}data-row-error{% else %}data-row-ok{% endif %}>
+            <td data-label="列">{{ row.line }}</td><td data-label="學號">{{ row["學號"] }}</td><td data-label="姓名">{{ row["姓名"] }}</td><td data-label="班級">{{ row["班級"] }}</td><td data-label="入學學年度">{{ row["入學學年度"] }}</td><td data-label="學校信箱">{{ row["學校信箱"] or "（自動產生）" }}</td>
+            <td data-label="檢查結果">{% if row.errors %}<span class="tag tag--warn">需修正</span> {{ row.errors|join("；") }}{% else %}<span class="tag tag--ok">可建立</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if token %}
+    <form method="post" action="{{ url_for('admin.student_batch_confirm') }}" class="form-stack mt-1" data-batch-confirm>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <label class="field">起始密碼（選填）<small>全部學生共用，至少 10 個字元、英文字母與數字都要有；請學生登入後立刻到「修改密碼」換掉。不填就只能用學校 Google 登入。</small>
+        <input name="password" type="password" autocomplete="new-password" maxlength="128"></label>
+      <div><button class="button" type="submit" data-ask="確定建立 {{ good }} 位學生帳號嗎？{% if bad %}有問題的 {{ bad }} 列會略過。{% endif %}" onclick="return confirm(this.dataset.ask)">確認建立 {{ good }} 位學生</button></div>
+    </form>
+    {% else %}
+    <p class="alert" role="alert">沒有任何一列可以建立，請改好檔案再上傳。</p>
+    {% endif %}
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

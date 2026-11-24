@@ -45,6 +45,13 @@ body { isolation: isolate; }
 /* 老師、科辦、管理員頁：以效率為優先，方塊再淡一半 */
 [data-staff-ui] .bg-squares:not(.bg-squares--panel) { opacity: .55; }
 
+/* 管理員頁（2026-11-24 使用者回報「看不到方塊」）：上面那條把濃度壓到約 10%，管理員頁的卡片又是不透明底色，
+   方塊只剩縫隙裡一點點。管理員頁改回完整濃度，並讓卡片略為透明，方塊才看得到；文字對比不受影響（卡片仍有 62% 以上底色）。 */
+html[data-staff-ui="admin"] .bg-squares:not(.bg-squares--panel) { opacity: 1; --sq-strength: .34; }
+html[data-staff-ui="admin"][data-theme="dark"] .bg-squares:not(.bg-squares--panel) { --sq-strength: .3; }
+html[data-staff-ui="admin"] .work-panel,
+html[data-staff-ui="admin"] .work-heading { background: color-mix(in srgb, var(--card, #fff) 62%, transparent); }
+
 /* 登入頁左側深色欄：欄內自己一層，方塊用欄的文字色（白），像參考網站的彩色帶裡的白方塊 */
 .auth__side { position: relative; isolation: isolate; overflow: hidden; background: #1c2230; color: #fffdf8; }
 /* 2026-11-18：文字顏色寫死，不跟主題變數走；之前在某些主題下欄是米白、字是淺灰，看不見 */
