@@ -37,6 +37,13 @@
 - 檔案：`app/routes/student.py`、`app/templates/student_autobiography_overview.html`（新）、`student_autobiography_batch.html`、`app/static/css/autobiography-overview.css`（新）、`design-system.css`、`app/static/js/pet-batch.js`、`help.html`、`app/content/help.py`、`student_home.html`、`assistant_agent_service.py`、`quick_dock.html`、新增 `tests/test_autobiography_entry.py`、調整 `test_journey_home.py` 與 `test_home_desk_resume.py` 的連結。
 - 驗證結果：新測試先失敗後通過；375、768、1024、1440 四種寬度看過總覽與批量生成頁，沒有橫向捲動，勾選計數與變淡正常。完整測試 1056 項中 1055 項通過；唯一失敗 `tests/test_work_layer.py::test_teacher_dashboard_hides_retired_project_review` 是導師側欄多了「行事曆」項（起點提交 728e3b0f 已加入，與本次無關，未處理）。
 - 下一步：展示站換版時一併帶入；總覽頁可再加完成回饋動畫。
+## 2026-11-25｜Claude（W4 導師催辦）｜關心預警一鍵發站內提醒
+
+- 目標：導師在「班上誰需要關心」對預警學生一鍵提醒，學生首頁與通知看得到，點了直接到要處理的頁面。
+- 做法：預警每項原因（缺件、學分落後、缺曠偏高、久未登入、被退回未修改）各有兩個範本，導師可再加一句話（80 字內）；同一位學生同一原因 3 天內只發一次，畫面改顯示「已提醒」；只能對本班學生、且該原因目前成立才能發；缺曠範本不含節數；每次留操作紀錄 `teacher.nudge`。提醒用既有站內通知存（以 `nudge:原因:時間` 去重鍵），沒有資料庫遷移。學生首頁最上方列未讀的導師提醒，點了標為已讀並前往對應頁面。
+- 檔案：新增 `app/services/teacher_nudge.py`、`tests/test_teacher_nudge.py`、`app/templates/partials/teacher_nudge_home.html`；修改 `app/routes/teacher.py`（新路由）、`app/routes/main.py`（預警列補已提醒與範本、學生首頁帶入未讀提醒）、`partials/teacher_attention.html`、`student_home.html`、`teacher-attention.css`、`audit_service.py`（動作名稱）。預警判定（`teacher_attention.build`）與畢業缺口判定沒有動。
+- 驗證結果：新測試 10 項先失敗後通過；全新假資料站（埠號 5233，用完已關）以導師送出提醒、學生首頁看到，390、768、1024、1440 四種寬度都沒有橫向捲動。完整測試第一次跑到 2346 項時停在 `test_work_layer.py::test_teacher_dashboard_hides_retired_project_review`（側欄多了行事曆入口，提交 `728e3b0f` 起就失敗，與本次無關，已在乾淨的 HEAD 重現）；其餘 2345 項通過。
+- 下一步：合併後與 W1 的導師頁面模板核對；展示站預警學生要有資料才看得到催辦表單。
 
  2026-11-24｜Claude（科主任與科助達成率與預警視窗）｜按班、年級、入學學年度看達成率與預警並匯出 Excel
 ## 2026-11-25｜Claude｜教職員頁首整理
