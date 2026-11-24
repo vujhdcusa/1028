@@ -25,6 +25,7 @@
   </nav>
   <nav class="target-page-tools__links" aria-label="升學資源"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看招生時程</a><a class="button button--small button--quiet" data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small button--quiet" data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>
   </div>
+  <p class="notice notice--warn mb-1" data-year-notice>{{ year_notice }}</p>
   {% if focus %}{% include "partials/focus.html" %}{% endif %}
   {% if error %}
   <div class="mb-1">

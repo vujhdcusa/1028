@@ -46,6 +46,7 @@ from app.services.admission_links import admission_links, load_school_links
 from app.services import school_directory, target_filters
 from app.services.admission_schedule import CHECKED_ON, channel_label, latest_timeline, timeline
 from app.services.matching_service import rank_programs
+from app.services.admission_year_notice import year_notice
 from app.services.transfer_exam import is_transfer
 from app.services import graduation_check_service
 
@@ -1625,6 +1626,7 @@ def target_list():
         "student_targets.html",
         user=user,
         programs=programs,
+        year_notice=year_notice(programs),
         track=track,
         track_counts=track_counts,
         old_targets=old_targets,
@@ -1841,6 +1843,7 @@ def matching():
     return render_template(
         "student_matching.html",
         user=user,
+        year_notice=year_notice([r["program"] for r in rows]),
         preference_full=track == "twotech" and len(target_preferences.current(user)) >= target_preferences.LIMIT,
         rows=rows[:show],
         matched=len(rows),
