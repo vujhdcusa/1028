@@ -441,7 +441,7 @@ def project_types():
         except ValueError:
             abort(400, description="學年度要填數字。")
         if not code or not name or ProjectType.query.filter_by(code=code).first():
-            abort(400, description="專題類型的代碼與名稱都要填，而且不能和既有的重複。")
+            abort(400, description="清單類型的代碼與名稱都要填，而且不能和既有的重複。")
         db.session.add(
             ProjectType(code=code, name=name, school_year=school_year, is_active=True)
         )
@@ -474,7 +474,7 @@ def create_requirement_template(project_type_id):
     name = request.form.get("name", "").strip()
     version = request.form.get("version", "").strip()
     if not name or not version:
-        abort(400, description="模板名稱與版本都要填。")
+        abort(400, description="清單名稱與版本都要填。")
     db.session.add(
         RequirementTemplate(
             project_type_id=project_type.id,
@@ -506,7 +506,7 @@ def create_requirement_item(template_id):
         abort(404)
     title = request.form.get("title", "").strip()
     if not title:
-        abort(400, description="要求項目的標題要填。")
+        abort(400, description="檢查項目的標題要填。")
     try:
         sort_order = int(request.form.get("sort_order", "0"))
     except ValueError:
