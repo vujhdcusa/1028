@@ -41,6 +41,8 @@
       if (element.matches(".sv2-tabbar, .assistant__toggle, .tour-invite")) return;
       var style = window.getComputedStyle(element);
       if (style.position !== "fixed" && style.position !== "sticky") return;
+      // 黏在上方的工具列（例如自傳 A4 工具列）剛好排在第一屏底部時，不能當成底部功能列藏起來（2026-11-25 測試報告 T01）
+      if (style.position === "sticky" && style.bottom === "auto") return;
       var rect = element.getBoundingClientRect();
       var viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       var horizontal = rect.width >= window.innerWidth * 0.45;
