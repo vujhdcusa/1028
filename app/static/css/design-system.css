@@ -6154,3 +6154,12 @@ html[data-theme="dark"] .teacher-mode-pill a:not(.is-active) {
 [data-page="student-autobiography-batch"] [data-batch-choice-list] label { min-height: 44px; display: flex; align-items: center; gap: .5rem; }
 [data-page="student-autobiography-batch"] .batch-paper--skipped { opacity: .45; filter: grayscale(.6); transition: opacity .25s ease, filter .25s ease; }
 @media (prefers-reduced-motion: reduce) { [data-page="student-autobiography-batch"] .batch-paper--skipped { transition: none; } }
+
+/* 左上角標誌改用資管科正式標誌（2026-11-25）：原本是畫的「IM」方塊。
+   學生端、教職員頁各自把標誌改成圓形，這裡統一蓋過去，標誌是橫的，圓形會切掉字 */
+.brand__mark {
+  width: 2.75rem !important; height: 2rem !important; padding: 0 !important; border: 0 !important;
+  border-radius: 6px !important; font-size: 0 !important; color: transparent !important;
+  background: #171c60 url("../img/mis-logo.png") center / contain no-repeat !important;
+}
+.brand__mark::before { display: none !important; }
