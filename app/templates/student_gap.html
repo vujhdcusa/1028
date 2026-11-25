@@ -145,11 +145,11 @@
         {% endif %}
         {% if review_timeline %}
         <details class="gap-section gap-section--nested" data-gap-section>
-          <summary data-tour="每次送審都留一版，看得到導師的結果。" data-tour-order="2">送審紀錄（{{ review_timeline|length }} 版）</summary>
+          <summary data-tour="每次送審都留紀錄，看得到導師的結果。" data-tour-order="2">送審紀錄（{{ review_timeline|length }} 次）</summary>
         <ol class="review-timeline" data-review-timeline aria-label="送審版本時間軸">
           {% for item in review_timeline %}
           <li>
-            <span>第 {{ item.version }} 版</span>
+            <span>第 {{ item.version }} 次送審{% if item.bio_version %}（自傳第 {{ item.bio_version }} 版）{% endif %}</span>
             <span class="review-timeline__status review-timeline__status--{{ item.status }}">{{ item.status_text }}</span>
             <time datetime="{{ item.requested_at|taipei_time('%Y-%m-%d') }}">{{ item.requested_at|taipei_time('%Y-%m-%d') }}</time>
             {% if item.is_latest %}<span class="tag">最新</span>{% endif %}

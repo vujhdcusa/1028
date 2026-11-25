@@ -16,6 +16,8 @@ def review_timeline(student, program):
                .order_by(PackageReview.requested_at, PackageReview.id).all())
     return [{
         "version": version,
+        # 走查 P1-11（2026-11-25）：送審次數和自傳版本分開寫，學生、導師才不會把兩種「第幾版」搞混
+        "bio_version": ((review.snapshot_json or {}).get("autobiography") or {}).get("version"),
         "status": review.status,
         "status_text": REVIEW_STATUS_TEXT.get(review.status, review.status),
         "requested_at": review.requested_at,
