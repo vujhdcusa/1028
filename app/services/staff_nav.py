@@ -39,19 +39,23 @@ def staff_nav_groups(user):
         if user.job_title in ("主任", "副主任", "科助") and assistant_permissions.allowed(user, "meeting_view"):
             data.append(("達成率與預警", url_for("staff.meeting_data"), "chart"))
         if _chief(user):
-            data += [("全年級學生", url_for("staff.chief_students"), "people"), ("導師班級", url_for("staff.classes"), "class")]
+            data += [("全年級學生", url_for("staff.chief_students"), "people")]
             data += _optional("學期回顧", "term_review.chief_page", "chart")
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
         groups = [
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),
             ("學生資料", "people", data),
+        ]
+        if _chief(user):
+            # 設計評審 C1（2026-11-25）：導師班級、科助權限都是「誰負責什麼」，放同一類，不再散在學生資料和最後一個大類
+            groups.append(("班級與權限", "key", [("導師班級", url_for("staff.classes"), "class"),
+                                              ("科助權限", url_for("staff.assistant_permission_page"), "key")]))
+        groups += [
             ("表單與紀錄", "file", [
                 ("表單管理", url_for("forms.staff_forms"), "file"),
                 ("操作紀錄", url_for("main.staff_activity"), "log"),
             ] + _optional("行事曆", "calendar.page", "calendar")),
         ]
-        if _chief(user):
-            groups.append(("科助權限", "key", [("科助權限", url_for("staff.assistant_permission_page"), "key")]))
         return groups
     if user.role == "admin":
         return [

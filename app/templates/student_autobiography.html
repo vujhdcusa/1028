@@ -201,10 +201,7 @@
   {% if gdoc.message %}<p class="{{ 'notice' if gdoc.message[0] == 'ok' else 'notice notice--warn' }} mb-1"
     role="status">{{ gdoc.message[1] }}</p>{% endif %}
 
-  <nav class="bio-quick-links" aria-label="自傳頁內操作">
-    <a href="#bio-a4-panel" data-writing-stage="draft" aria-current="step">編輯完整備審 A4 ↓</a>
-    <a href="#bio-tools">其他工具與版本紀錄</a>
-  </nav>
+  {# 設計評審 S3：「編輯完整備審 A4 ↓」「其他工具與版本紀錄」和頁面下方重複，拿掉；A4 就在下面，工具在頁尾 #}
 
 
   {% if data_updates %}

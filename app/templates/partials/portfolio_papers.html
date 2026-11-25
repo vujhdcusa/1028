@@ -31,14 +31,14 @@
         {% for chapter in data.toc %}
         <li>
           <a class="pv-toc__link" href="#chapter-{{ chapter.code }}">
-            <span class="pv-toc__chapter">{{ chapter.no }}　{{ chapter.title }}{% if chapter.weight > 0 %}<small>佔 {{ chapter.weight }}%</small>{% endif %}</span>
+            <span class="pv-toc__chapter">{{ chapter.no }}　{{ chapter.title }}{% if chapter.weight > 0 %}<small>{% if chapter.weight_item %}{{ chapter.weight_item }} {% else %}佔 {% endif %}{{ chapter.weight }}%</small>{% endif %}</span>
             <span class="pv-toc__leader" aria-hidden="true"></span>
 
           </a>
         </li>
         {% endfor %}
       </ol>
-      <p class="pv-toc__note">章節依本校系備審項目加權排序，佔分高的在前</p>
+      <p class="pv-toc__note">章節依本校系備審項目加權排序，佔分高的在前；後面標的是這章算在哪個審查項目（同一項目的章節共用同一個比例）</p>
 
     </section>
 

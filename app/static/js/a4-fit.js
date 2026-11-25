@@ -79,5 +79,5 @@
   // A4 區一開始是 hidden，打開時才量得到寬度
   var panel = document.getElementById("bio-a4-panel");
   if (panel) new MutationObserver(schedule).observe(panel, {attributes: true, attributeFilter: ["hidden"]});
-  schedule();
+  fillPages(); layout();   // 第一次直接排好，不等計時器（避免切換鈕晚一下才出現）
 })();

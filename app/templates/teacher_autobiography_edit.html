@@ -114,13 +114,12 @@
                 <span style="flex-grow:1;"></span>
 
                 <!-- 模式切換膠囊（檢視／建議／編輯） -->
-                <div role="radiogroup" aria-label="模式" class="teacher-mode-pill">
-                  <button type="button" class="{% if mode == 'view' %}is-active{% endif %}"
-                    data-mode-btn="view">檢視</button>
-                  <button type="button" class="{% if mode == 'suggest' %}is-active{% endif %}"
-                    data-mode-btn="suggest">建議</button>
-                  <button type="button" class="{% if mode == 'edit' %}is-active{% endif %}"
-                    data-mode-btn="edit">編輯</button>
+                {# 設計評審 T6：改用全站共用的分段控制 .seg（選中那段用 aria-pressed 標示） #}
+                <div role="group" aria-label="模式" class="seg teacher-mode-seg">
+                  {% for key, label in (("view", "檢視"), ("suggest", "建議"), ("edit", "編輯")) %}
+                  <button type="button" class="{% if mode == key %}is-active{% endif %}" aria-pressed="{{ 'true' if mode == key else 'false' }}"
+                    data-mode-btn="{{ key }}">{{ label }}</button>
+                  {% endfor %}
                 </div>
               </div>
 
@@ -437,6 +436,7 @@
           if (paperEl) paperEl.dataset.mode = m;
           modeBtns.forEach(function (btn) {
             btn.classList.toggle("is-active", btn.dataset.modeBtn === m);
+            btn.setAttribute("aria-pressed", String(btn.dataset.modeBtn === m));
           });
           viewBoxes.forEach(function (vb) {
             vb.style.display = m === "edit" ? "none" : "block";

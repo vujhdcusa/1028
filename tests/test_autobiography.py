@@ -655,7 +655,7 @@ def test_writing_progress_guides_first_draft_before_review(app):
     response = client.post('/student/autobiography/manual', data={'program_id': program_id})
     assert response.status_code == 302
     draft = client.get(response.location).get_data(as_text=True)
-    assert 'data-writing-stage="draft" aria-current="step"' in draft
+    assert 'id="bio-a4-panel"' in draft and 'bio-quick-links' not in draft
     # 設計評審 R1：送審進度直接在自傳頁，送出按鈕就在這裡
     assert 'data-review-track' in draft and '送導師確認' in draft
 

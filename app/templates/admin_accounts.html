@@ -43,7 +43,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="field">每行一位：學號,入學學年度（可以從學校名單的 Excel 直接複製兩欄貼上）
         <textarea name="rows" rows="5" placeholder="113534901,113&#10;113534902,113"></textarea></label>
-      <div><button class="button" type="submit">匯入</button></div>
+      <div><button class="button button--line" type="submit">匯入</button></div>{# 設計評審 M4：主要按鈕只留「建立帳號」 #}
     </form>
   </section>
   <section class="work-panel" id="staff-create" aria-labelledby="staff-create-title" data-staff-create data-tour="新增教職員時，填資料並建立帳號。" data-tour-order="3">
@@ -80,7 +80,7 @@
   <form class="admin-inline-form" method="get" action="{{ url_for('admin.accounts') }}#account-list" data-account-search>
     {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
     <label>搜尋<input name="q" value="{{ q }}" maxlength="50" placeholder="姓名、帳號、學號、班級或信箱" autocomplete="off"></label>
-    <button class="button" type="submit">搜尋</button>
+    <button class="button button--quiet" type="submit">搜尋</button>
     {% if q %}<a class="button button--line" href="{{ url_for('admin.accounts', role=role or None) }}#account-list">清除</a>{% endif %}
   </form>
   <p class="small muted" data-account-total>符合 {{ total }} 筆，每頁 20 筆。</p>

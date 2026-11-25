@@ -1,3 +1,10 @@
+## 2026-11-25｜Claude｜設計評審第二批：備審第四步送審進度、各角色工作台與按鈕層級、統一字體設定
+
+- 目標：使用者確認方向後，繼續做會議紀錄裡「12/3 前做」的項目；會中追加：教職員字體設定改成學生端那種、首頁拿掉字體切換。
+- 修改內容：備審頁第 ④ 步換送審進度並調整主次按鈕；導覽邀請每帳號只問一次、歡迎頁不問；手機步驟分頁四格；自傳頁拿掉重複連結；A4 目錄改標所屬審查項目（原本每章「佔 30%」）；學生首頁一個主要按鈕；小助手不再蓋住自傳頁分頁列；導師工作台去重複、審閱模式改 `.seg`、標題「?」縮小；科辦工作台列出全部可用功能；主任側欄新增「班級與權限」；匯出、學校資料、帳號管理按鈕降級；修 `components.js` 上傳框錯誤；檔案欄位隱藏只套學生頁；教職員帳號選單改用學生端字體滑桿等設定，首頁拿掉「Aa 小 中 大」。
+- 修改檔案：`app/templates/student_gap.html`、`student_autobiography.html`、`student_home.html`、`dashboard.html`、`teacher_autobiography_edit.html`、`staff_meeting.html`、`staff_students.html`、`admin_schools.html`、`admin_accounts.html`、`partials/teacher_review_counts.html`、`partials/portfolio_papers.html`、`partials/staff_shell.html`、`partials/nav.html`；`app/services/staff_nav.py`、`gap_service.py`、`portfolio_view.py`；`app/static/js/components.js`、`assistant-window.js`、`student-v2.js`、`a4-fit.js`；`app/static/css/workbench.css`、`student-v2/shell.css`；測試 `test_autobiography.py`、`test_staff_shell.py`、`test_mobile_upload_input.py`、`test_font_size_switch.py`、`test_perf_guard.py`；文件會議紀錄（第二批）、任務清單、截圖 13～18。
+- 驗證結果：相關測試 24 個檔案 335 項（其中 1 項修正後重跑通過）、字體與側欄相關 58 項、導覽列相關 60 項、小助手腳本 2 項全部通過；5031 手機實際看過第四步、導師與科辦工作台、導師帳號選單、首頁。沒有跑完整測試。
+- 下一步：報告後再做的項目（三種回饋合併、畢業門檻重排、年級總覽與達成率合併、校系資料分頁等）；建議合併前跑一次完整測試。
 ## 2026-11-25｜Claude｜設計評審會議（參考蘋果人機介面指南）第一批：自傳送審進度、A4 固定版面、導師審閱防錯、AI 費用示範試算
 
 - 目標：以「蘋果設計團隊優化我們系統」的設計評審會議形式，盤點五個角色頁面並先改 2～3 個代表頁（含自傳流程）；使用者會中加碼要求自傳紙張固定 A4，不隨手機變形。

@@ -94,7 +94,7 @@ def build(student, program):
             chapter = {**chapter, "title": "求學歷程"}
             pages = max(1, len(years))
         toc.append({"no": f"{position:02d}", "code": chapter["code"], "title": chapter["title"],
-                    "weight": chapter["weight"], "page": page, "pages": pages})
+                    "weight": chapter["weight"], "weight_item": chapter.get("weight_item", ""), "page": page, "pages": pages})
         page += pages
     return {
         "cover": {"year": program.admission_year, "school": program.school_name,

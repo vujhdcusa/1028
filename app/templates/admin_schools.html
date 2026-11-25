@@ -20,7 +20,7 @@
     <div class="check-row">
       <a class="button button--line" href="{{ url_for('admin_schools.export', kind='schools') }}">匯出學校（CSV）</a>
       <a class="button button--line" href="{{ url_for('admin_schools.export', kind='departments') }}">匯出科系網址（CSV）</a>
-      <form method="post" action="{{ url_for('admin_schools.check_links') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button data-feature-id="admin-schools-check-links" class="button" type="submit" data-busy-text="正在檢查所有網址…">檢查連結</button></form>
+      <form method="post" action="{{ url_for('admin_schools.check_links') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button data-feature-id="admin-schools-check-links" class="button button--line" type="submit" data-busy-text="正在檢查所有網址…">檢查連結</button></form>
       <form method="post" action="{{ url_for('admin_schools.load_defaults') }}" onsubmit="return confirm('載入預設資料會用專案附的資料更新同名學校，你改過的欄位會被覆蓋。確定嗎？')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--quiet" type="submit">載入預設資料</button></form>
     </div>
     <form class="admin-inline-form mt-1" method="post" action="{{ url_for('admin_schools.import_csv') }}" enctype="multipart/form-data" data-tour="批次更新時選擇 CSV 匯入學校資料。" data-tour-order="1">
@@ -64,7 +64,7 @@
         <label>官網<input type="url" name="website_url" value="{{ school.website_url or '' }}"></label>
         <label>招生網站<input type="url" name="admission_url" value="{{ school.admission_url or '' }}"></label>
         <label>確認日期<input type="date" name="checked_on" value="{{ school.checked_on or '' }}"></label>
-        <button class="button" type="submit">儲存</button>
+        <button class="button button--line" type="submit">儲存</button>{# 設計評審 M2：每列一個儲存，改次要，不讓整頁 81 個實心按鈕一起喊 #}
       </form>
       <h3 class="h3 mt-1">科系網址</h3>
       <ul class="plain-list">
@@ -93,7 +93,7 @@
       <label>經度<input name="longitude" inputmode="decimal" required placeholder="例如 120.684"></label>
       <label>官網<input type="url" name="website_url"></label>
       <label>招生網站<input type="url" name="admission_url"></label>
-      <button class="button" type="submit">新增學校</button>
+      <button class="button button--line" type="submit">新增學校</button>
     </form>
   </section>
 </section>

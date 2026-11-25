@@ -45,10 +45,11 @@ def test_every_page_loads_perf_assets_before_student_v2(client):
 
 
 def test_staff_account_menu_has_three_way_effects_switch(client):
+    # 2026-11-25：教職員改用學生端同一組設定（js/student-v2.js 插入「特效」三段：自動／全開／精簡），伺服器不再另畫一組
     html = _login(client, "teacher_syn").get_data(as_text=True)
-    assert html.count("data-perf-set=") == 3
-    for value in ("auto", "full", "lite"):
-        assert f'data-perf-set="{value}"' in html
+    assert "data-perf-set=" not in html and 'id="account-menu-panel"' in html and "js/student-v2.js" in html
+    js = (STATIC / "js" / "student-v2.js").read_text(encoding="utf-8")
+    assert 'segHtml("ui-perf", [["auto"' in js and '["full", "全開"' in js and '["lite", "精簡' in js
 
 
 def test_bg_squares_keyframes_have_no_var():

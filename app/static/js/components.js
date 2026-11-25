@@ -136,25 +136,25 @@ document.querySelectorAll("[data-upload]").forEach((zone) => {
 
   const show = () => {
     const file = input.files[0];
-    if (preview.src) URL.revokeObjectURL(preview.src);
-    preview.removeAttribute("src");
-    preview.hidden = true;
-    tools.hidden = true;
+    if (preview?.src) URL.revokeObjectURL(preview.src);
+    preview?.removeAttribute("src");
+    if (preview) preview.hidden = true;
+    if (tools) tools.hidden = true;
     zone.classList.remove("is-chosen", "is-error");
-    status.textContent = "";
+    if (status) status.textContent = "";
     if (!file) return;
     if (maxBytes && file.size > maxBytes) {
       input.value = "";
       zone.classList.add("is-error");
-      status.textContent = `「${file.name}」有 ${toMB(file.size)}，超過上限 ${toMB(maxBytes)}。請裁切或壓縮後再選一次。`;
+      if (status) status.textContent = `「${file.name}」有 ${toMB(file.size)}，超過上限 ${toMB(maxBytes)}。請裁切或壓縮後再選一次。`;
       return;
     }
     zone.classList.add("is-chosen");
-    status.textContent = `已選擇：${file.name}（${toMB(file.size)}）`;
-    if (file.type.startsWith("image/")) {
+    if (status) status.textContent = `已選擇：${file.name}（${toMB(file.size)}）`;
+    if (file.type.startsWith("image/") && preview) {
       preview.src = URL.createObjectURL(file);
       preview.hidden = false;
-      tools.hidden = false;
+      if (tools) tools.hidden = false;
     }
   };
 
@@ -178,7 +178,8 @@ document.querySelectorAll("[data-upload]").forEach((zone) => {
       show();
     }, type, 0.92);
   };
-  tools.querySelectorAll("[data-rotate]").forEach((button) => {
+  // 有些上傳框沒有旋轉工具（例如批次匯入），沒有就略過，不要每頁報錯（設計評審 X3）
+  tools?.querySelectorAll("[data-rotate]").forEach((button) => {
     button.addEventListener("click", () => rotate(Number(button.dataset.rotate)));
   });
 
@@ -968,7 +969,12 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     window.visualViewport?.removeEventListener("scroll", placeInvite);
   }
   // 只有按「不用」才停止提醒，並且只記住目前帳號的這個頁面。
-  const declined = () => { try { return localStorage.getItem(dismissKey) === "1"; } catch (e) { return true; } };
+  // 設計評審 X1（2026-11-25）：「需要導覽嗎？」每個帳號只主動問一次（第一個有導覽的頁面），
+  // 之後每頁都還能從小助手的「本頁導覽」或「?」自己打開，不再每頁跳出來蓋住底部按鈕。
+  const offeredKey = `tour-offered:${assistant?.dataset.user || ""}`;
+  const declined = () => {
+    try { return localStorage.getItem(dismissKey) === "1" || localStorage.getItem(offeredKey) === "1"; } catch (e) { return true; }
+  };
   const offer = () => {
     if (!launcher || assistant.hasAttribute("data-tour-quiet") || assistant.classList.contains("is-open") ||
         !steps().length || layer || invite || declined()) return;
@@ -984,6 +990,7 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     invite.querySelector(".tour-invite__question").textContent =
       pageTitle && pageTitle !== "資管科智慧學習歷程系統" ? `需要導覽【${pageTitle}】嗎？` : "需要本頁導覽嗎？";
     document.body.appendChild(invite);
+    try { localStorage.setItem(offeredKey, "1"); } catch (e) { /* 存不了就照舊每頁問 */ }
     placeInvite();
     inviteObserver = new MutationObserver(placeInvite);
     inviteObserver.observe(launcher, { attributes: true, attributeFilter: ["style"] });
@@ -1039,7 +1046,7 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
       };
       wait();
     }
-  } else if (page !== "help" && !declined()) {
+  } else if (page !== "help" && page !== "student-welcome" && !declined()) {   // 歡迎頁本身就是導覽，不再疊一個邀請（S1）
     setTimeout(offer, 900);
   }
 })();

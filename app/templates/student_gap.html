@@ -111,10 +111,38 @@
         <p class="small muted mb-1">回答引導問題，AI 會依你的資料和這個系的加權寫草稿，你再改成自己的話。</p>
         <a class="button button--line" href="{{ url_for('student.autobiography', program_id=program.id) }}">{{ "繼續修改自傳" if autobiography else "開始寫自傳" }}</a>
       </details>
-      <details class="sheet review-box gap-section" id="review" data-gap-section{% if request.args.get("sent") or request.args.get("no_teacher") %} open{% endif %}>
+      <details class="sheet review-box gap-section" id="review" data-gap-section{% if request.args.get("sent") or request.args.get("no_teacher") or request.args.get("unchanged") or not review or review.status != "confirmed" %} open{% endif %}>
         <summary data-tour="資料齊了，從這裡請導師確認。" data-tour-order="2"><h2 id="review-title">導師確認
           {% if review %}{% set label, cls = review_text[review.status] %}<span class="tag {{ cls }}">{{ label }}</span>{% else %}<span class="tag">尚未送出</span>{% endif %}
         </h2></summary>
+        {# 設計評審 R1 延伸（2026-11-25）：和自傳頁同一條送審進度；退回留言直接顯示，送出按鈕在進度裡 #}
+        {% from "partials/review_track.html" import review_track with context %}
+        {% set sent_auto = (review.snapshot_json or {}).get("autobiography") if review else none %}
+        {% if request.args.get("sent") %}<p class="notice mb-1" role="status">已送出。導師看到的是現在這一份內容，之後再改要重新送出。</p>{% endif %}
+        {% if request.args.get("unchanged") %}<p class="alert mb-1" role="alert" data-resend-unchanged>導師退回後，你的資料和自傳都還沒修改，所以這次沒有送出。請先依導師留言修改（例如補證照、改自傳），存好後再送。</p>{% endif %}
+        {% if request.args.get("no_teacher") %}<p class="alert mb-1" role="alert">目前沒有找到你班級的導師，尚未送出導師通知。請聯絡系統管理員確認班級與導師設定。</p>{% endif %}
+        {% if autobiography %}
+        {{ review_track(review, autobiography, program, viewer="student", closed_note=review_preference_error) }}
+        {% elif not review_preference_error %}
+        <p class="small mb-1">還沒有自傳也可以先請導師看資料。</p>
+        {% endif %}
+        {% if review and review.status in ("pending", "confirmed") %}<p class="small muted mb-1" data-review-note>已送審；之後修改會另存新版，要讓導師看到新內容請重新送出。</p>{% endif %}
+        {% if review and review.status == "pending" and autobiography and (not sent_auto or sent_auto.output_id != autobiography.id) %}<p class="visually-hidden" data-resend-hint>你送審後自傳又存了新版，導師不能確認舊的那份。</p>{% endif %}
+        {% if review and review.status == "confirmed" and review.autobiography_viewed is not none %}<p class="small"><span data-review-confirmed-label>{{ "導師已確認（已檢視自傳）" if review.autobiography_viewed else "導師已確認（未檢視自傳）" }}</span>，可以產出備審資料。</p>{% endif %}
+        {% if review_preference_error %}
+        <p class="notice">{{ review_preference_error }} <a href="{{ url_for('student.target_list', _anchor='my-targets') }}">管理二技志願</a></p>
+        {% elif not autobiography and (not review or review.status == "needs_revision") %}
+        <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button data-feature-id="student-gap-request-review" class="button" type="submit">{{ "依留言改好了，重新送出" if review else "請導師確認內容" }}</button>
+        </form>
+        {% elif review and review.status in ("pending", "confirmed") and (not autobiography or (sent_auto and sent_auto.output_id == autobiography.id)) %}
+        {# 自傳沒改、但補了證照或成績單：第三級按鈕，不搶主要動作 #}
+        <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="mt-1">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button--small button--quiet" type="submit">補了證照或成績單？送出新的一版</button>
+        </form>
+        {% endif %}
         {% if review_timeline %}
         <details class="gap-section gap-section--nested" data-gap-section>
           <summary data-tour="每次送審都留一版，看得到導師的結果。" data-tour-order="2">送審紀錄（{{ review_timeline|length }} 版）</summary>
@@ -130,37 +158,9 @@
         </ol>
         </details>
         {% endif %}
-        {% if review and review.status == "needs_revision" %}<details class="gap-section gap-section--nested" data-gap-section><summary>查看導師退回留言</summary><blockquote><b>{{ review.teacher.display_name if review.teacher else "導師" }}：</b>{{ review.comment }}</blockquote></details>{% endif %}
-        {% if review and review.status == "confirmed" %}<p class="small">{{ review.teacher.display_name if review.teacher else "導師" }} 已確認內容合理，可以產出備審資料。{% if review.autobiography_viewed is not none %}<span data-review-confirmed-label>{{ "導師已確認（已檢視自傳）" if review.autobiography_viewed else "導師已確認（未檢視自傳）" }}</span>{% endif %}</p>{% endif %}
-        {% if review and review.status in ("pending", "confirmed") %}<p class="small muted mb-1" data-review-note>這一版已送審，之後修改會另存新版；要讓導師看到新內容，請重新送出。</p>{% endif %}
-        {% if request.args.get("sent") %}<p class="notice mb-1" role="status">已送出。導師看到的是現在這一份內容，之後再改要重新送出。</p>{% endif %}
-        {% if request.args.get("unchanged") %}<p class="alert mb-1" role="alert" data-resend-unchanged>導師退回後，你的資料和自傳都還沒修改，所以這次沒有送出。請先依導師留言修改（例如補證照、改自傳），存好後再送。</p>{% endif %}
-        {% if review and review.status == "needs_revision" and not request.args.get("unchanged") %}<p class="small muted mb-1">請先依導師留言修改資料或自傳；沒有修改就重送，系統會擋下來。</p>{% endif %}
-        {% if request.args.get("no_teacher") %}<p class="alert mb-1" role="alert">目前沒有找到你班級的導師，尚未送出導師通知。請聯絡系統管理員確認班級與導師設定。</p>{% endif %}
-        {% if review and review.snapshot_json and review.snapshot_json.autobiography %}<p class="small muted mb-1">送出的自傳是第 {{ review.snapshot_json.autobiography.version }} 版。</p>{% endif %}
-        {% if target_track == "twotech" and not review_preference_error %}
-        <p class="small"><a href="{{ url_for('student.autobiography', program_id=program.id) }}">先檢查這個校系的自傳</a>，確認內容後再送出這一校。</p>
-        {% endif %}
-        {% set sent_auto = (review.snapshot_json or {}).get("autobiography") if review else none %}
-        {% if review and review.status == "pending" and autobiography and (not sent_auto or sent_auto.output_id != autobiography.id) %}<p class="notice notice--warn mb-1" role="status" data-resend-hint>你送審後自傳又存了新版，導師不能確認舊的那份。改好後請按下面「資料有改，更新送出的內容」重新送審。</p>{% endif %}
-        {% if review_preference_error %}
-        <p class="notice">{{ review_preference_error }} <a href="{{ url_for('student.target_list', _anchor='my-targets') }}">管理二技志願</a></p>
-        {% elif not review or review.status != "pending" %}
-        <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button data-feature-id="student-gap-request-review" class="button button--line" type="submit">{{ "有新資料，送出新的一版請導師確認" if review else "請導師確認內容" }}</button>
-        </form>
-        {% if review and review.status == "confirmed" %}<p class="small muted mt-1">例如送審後才考到新證照：確認證照後再送一次，導師之前確認的版本會保留。</p>{% endif %}
-        {% else %}
-        <p class="small muted">已於 {{ review.requested_at|taipei_time("%Y-%m-%d") }} 送出，導師確認後這裡會更新。</p>
-        <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="mt-1">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="button button--small button--quiet" type="submit">資料有改，更新送出的內容</button>
-        </form>
-        {% endif %}
       </details>
 
-      <div class="gap-finish-links"><a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">← 回預覽 A4</a> <a data-feature-id="student-gap-word" class="button button--accent" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word 備審</a></div>
+      <div class="gap-finish-links"><a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">← 回預覽 A4</a> <a data-feature-id="student-gap-word" class="button {{ 'button--accent' if review and review.status == 'confirmed' else 'button--line' }}" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word 備審</a></div>
       <details class="sheet sheet--ink gap-section" id="package-title" data-gap-section{% if request.args.get("mailed") %} open{% endif %}>
         <summary data-tour="在這裡查看下載前檢查清單。" data-tour-order="3"><h2>產出備審資料</h2></summary>
         <p class="small mb-1">依上面的目錄順序產出 Word，可以再編輯後列印。{% if not review or review.status != "confirmed" %}還沒經導師確認，文件上會註明。{% endif %}</p>

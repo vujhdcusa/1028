@@ -20,8 +20,10 @@ def test_page_applies_saved_size_before_drawing_and_shows_switch():
 
     head = html.split("</head>")[0]
     assert 'localStorage.getItem("font-size")' in head  # 在 <head> 先套用，避免閃動
-    assert 'class="font-switch"' in html
-    assert all(f'data-font-size-set="{size}"' in html for size in ("sm", "md", "lg"))
+    # 2026-11-25 使用者：未登入首頁不放字體切換；登入後在帳號選單用 14–24px 滑桿（js/student-v2.js）
+    assert 'class="font-switch"' not in html
+    js = (ROOT / "app" / "static" / "js" / "student-v2.js").read_text(encoding="utf-8")
+    assert 'sliderHtml("ui-fs")' in js and 'root.removeAttribute("data-font-size")' in js
 
 
 def test_shared_css_uses_size_tokens_not_one_off_rem_values():

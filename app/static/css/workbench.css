@@ -56,3 +56,9 @@
 @media (max-width: 699px) {
   .wb-page { padding-top: .5rem; }
 }
+/* 設計評審 S2（2026-11-25）：手機上四個階段一列排滿、不用橫滑，第 ④ 步不再被切到畫面外 */
+@media (max-width: 699px) {
+  .wb__stages ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; overflow: visible; }
+  .wb__stage a { flex-direction: column; justify-content: center; gap: .1rem; padding: .3rem .2rem; min-height: 52px;
+    white-space: normal; text-align: center; line-height: 1.2; font-size: var(--fs-xs, .8125rem); }
+}
