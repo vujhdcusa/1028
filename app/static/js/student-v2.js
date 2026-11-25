@@ -2,7 +2,7 @@
    - 帳號選單：字體大小滑桿（14–24px）、外觀（淺色／深色／跟系統）、玻璃效果滑桿、折射開關。
    - 手機（≤720px）：主選單改成底部浮動分頁列，往下捲縮成一顆。
    - 設定只存在這台瀏覽器的 localStorage；全部包在函式裡，不留全域變數。
-   - 只在學生頁載入（base.html 判斷 user.role == "student"）。 */
+   - 所有登入後頁面都載入；教職員版型（.topbar）只插外觀、折射、玻璃效果（字體與特效用版型自己的按鈕）。 */
 (function () {
   "use strict";
   var root = document.documentElement;
@@ -92,19 +92,24 @@
   }
 
   var panel = document.getElementById("account-menu-panel");
-  if (panel && document.querySelector(".masthead--student, .masthead--app")) {
+  // 教職員新版型（staff_shell.html 的 .topbar，2026-11-24）已有自己的「字體大小」「特效」按鈕，
+  // 這裡只補外觀、折射、玻璃效果（2026-11-25 使用者發現換版型後清透與深淺色不見了）
+  var staffTop = document.querySelector(".topbar");
+  if (panel && (staffTop || document.querySelector(".masthead--student, .masthead--app"))) {
     var prefs = document.createElement("div");
     prefs.className = "sv2-prefs";
-    prefs.innerHTML =
-      '<h4 id="sv2-fs-title">字體大小</h4>' + sliderHtml("ui-fs") +
-      '<div class="sv2-row"><div><h4>外觀</h4>' +
+    var look = '<div class="sv2-row"><div><h4>外觀</h4>' +
       segHtml("ui-theme", [["light", "淺色", ICON.sun], ["dark", "深色", ICON.moon], ["auto", "跟系統", ICON.auto]], false) +
       "</div><div><h4>折射</h4>" +
       segHtml("ui-lens", [["on", "折射開", ICON.lens], ["off", "折射關", ICON.flat]], !isChromium) +
-      "</div></div><h4>玻璃效果</h4>" + sliderHtml("ui-glass-v") +
+      "</div></div><h4>玻璃效果</h4>" + sliderHtml("ui-glass-v");
+    prefs.innerHTML = staffTop ? look :
+      '<h4 id="sv2-fs-title">字體大小</h4>' + sliderHtml("ui-fs") + look +
       "<h4>特效</h4>" + segHtml("ui-perf", [["auto", "自動（電腦吃力時自動降低特效）", ICON.auto], ["full", "全開", ICON.lens], ["lite", "精簡（關閉背景動畫與毛玻璃）", ICON.flat]], false);
+    var rows = panel.querySelectorAll(".account-menu__row");
     var who = panel.querySelector(".account-menu__who");
-    if (who && who.nextSibling) { panel.insertBefore(prefs, who.nextSibling); } else { panel.insertBefore(prefs, panel.firstChild); }
+    var after = staffTop && rows.length ? rows[rows.length - 1] : who;
+    if (after && after.nextSibling) { panel.insertBefore(prefs, after.nextSibling); } else { panel.insertBefore(prefs, panel.firstChild); }
 
     function sync() {
       prefs.querySelectorAll(".sv2-seg").forEach(function (seg) {

@@ -19,7 +19,10 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
     const tabs = document.querySelector('.sv2-tabbar');
     const tabRect = tabs && tabs.getBoundingClientRect();
     const top = Math.max(12, header ? header.getBoundingClientRect().bottom + 12 : 12);
-    const bottom = tabRect && getComputedStyle(tabs).display !== 'none' ? tabRect.top - 12 : innerHeight - 16;
+    // 分頁列往下捲縮成左下一顆（is-min）時，右側的空間讓出來，小助手可以拖到底（2026-11-25 使用者實測下不去）
+    const tabsShown = tabRect && getComputedStyle(tabs).display !== 'none';
+    const minimized = tabs && tabs.classList.contains('is-min') && position.side === 'right';
+    const bottom = tabsShown && !minimized ? tabRect.top - 12 : innerHeight - 16;
     return { top, max: Math.max(top, bottom - launcher.offsetHeight), width: launcher.offsetWidth };
   };
   const place = () => {
@@ -37,9 +40,14 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   };
   // 手機底部分頁列由 student-v2.js 稍後才插入：它出現（或整頁載入完）後重新量一次，入口才不會蓋住第五個分頁（P-07）
   const replace = () => { if (!drag && !root.classList.contains('is-open')) place(); };
+  const watchTabs = (bar) => new MutationObserver(replace).observe(bar, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver((records) => {
-    if (records.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && n.matches && n.matches('.sv2-tabbar')))) replace();
+    records.forEach((r) => [...r.addedNodes].forEach((n) => {
+      if (n.nodeType === 1 && n.matches && n.matches('.sv2-tabbar')) { watchTabs(n); replace(); }
+    }));
   }).observe(document.body, { childList: true });
+  const existingTabs = document.querySelector('.sv2-tabbar');
+  if (existingTabs) watchTabs(existingTabs);
   window.addEventListener('load', replace);
   launcher.style.touchAction = 'none';
   launcher.addEventListener('pointerdown', (event) => {

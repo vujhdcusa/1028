@@ -46,11 +46,13 @@
           <label><input type="radio" name="credential_upload_mode" value="ocr"{% if not manual %} checked{% endif %}><span><strong>OCR 辨識</strong><small class="muted">適合勞動部技術士證照</small></span></label>
           <label><input type="radio" name="credential_upload_mode" value="manual"{% if manual %} checked{% endif %}><span><strong>手動登錄</strong><small class="muted">適合國際證照、打字或語言檢定</small></span></label>
         </div>
+        {# 2026-11-25 使用者實測：選手動登錄後看不到填寫欄位，以為不能打字。說清楚是兩步：先附證書當佐證，下一頁再填 #}
+        <p class="notice mt-1 mb-0" data-manual-hint{% if not manual %} hidden{% endif %}>手動登錄分兩步：① 先在下面附上證書照片或 PDF（當佐證）；② 按「下一步：填寫證照資料」，下一頁再打證照名稱、發證單位、取得日期與分數。</p>
       </fieldset>
       {% endif %}
       <div data-feature-id="student-upload-picker" data-tour="選擇要上傳的成績單或證照檔案。" data-tour-order="1">{{ upload_field(hint="PDF、PNG、JPG", accept="image/png,image/jpeg,.pdf") }}</div>
       <div class="record-card__actions">
-        <button data-feature-id="student-upload-submit" class="button" type="submit" data-busy-text="上傳中…" data-tour="選好檔案後按上傳，再核對辨識結果。" data-tour-order="2">上傳</button>
+        <button data-feature-id="student-upload-submit" class="button" type="submit" data-busy-text="上傳中…" data-tour="選好檔案後按上傳，再核對辨識結果。" data-tour-order="2" data-upload-submit>{{ "下一步：填寫證照資料" if manual else "上傳" }}</button>
         <a class="button button--line" href="{{ back_url }}">取消</a>
       </div>
       <p class="muted small">上傳後請逐筆確認。系統不會保存你的學校帳號密碼。
@@ -64,4 +66,15 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}{% if user and user.role == "student" %}<script src="{{ url_for('static', filename='js/student-v2-drop.js') }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if user and user.role == "student" %}<script src="{{ url_for('static', filename='js/student-v2-drop.js') }}" defer></script>{% endif %}
+{% if document_type == "credential" %}<script>
+  // 切換登錄方式時，同步顯示手動登錄的兩步說明與按鈕文字
+  document.addEventListener("change", function (event) {
+    if (!event.target.matches('[name="credential_upload_mode"]')) { return; }
+    var manual = event.target.value === "manual";
+    var hint = document.querySelector("[data-manual-hint]");
+    var submit = document.querySelector("[data-upload-submit]");
+    if (hint) { hint.hidden = !manual; }
+    if (submit) { submit.textContent = manual ? "下一步：填寫證照資料" : "上傳"; }
+  });
+</script>{% endif %}{% endblock %}

@@ -36,7 +36,7 @@
       {% if not portfolio %}{% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}{% endif %}
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {{ record_fields(categories, category_labels, values, fixed_project=project_mode) }}
-      {% if project_mode and not portfolio %}<p class="small muted">GitHub、YouTube 或企劃書連結可以在儲存後貼到「作品網址」，也可以上傳佐證檔案。</p>{% endif %}
+      {% if project_mode and not portfolio %}<p class="small muted">要貼 GitHub、YouTube 或企劃書連結：按下面「存草稿並貼作品連結」，下一個畫面就會出現「作品網址」欄位可以貼；也可以上傳佐證檔案。</p>{% endif %}
       <p class="small muted">確認過的經歷才會被 AI 寫進自傳；之後再修改，要重新確認。</p>
       <div class="record-card__actions">
       <button class="button" type="submit" name="confirm" value="1" data-tour="資料核對無誤後，確認並儲存。" data-tour-order="2">確認並儲存</button>
