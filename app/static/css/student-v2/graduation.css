@@ -918,29 +918,50 @@
 .gd-go--small { min-height: 44px; font-size: var(--fs-sm); }
 .gd-yay { color: var(--accent); font-weight: 700; }
 
+/* 門檻卡片（2026-11-25 使用者定案 U4）：不用左側色條。清透玻璃卡；狀態靠大數字顏色＋10 格進度，
+   有缺口的整圈框換成警示色；已達成的收進下方「已達成 N 項」摺疊列（.gd-met-fold）。 */
 .gd-block {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-left: 5px solid var(--line);
-  border-radius: 14px;
+  --c: var(--warn);
+  background: var(--card-glass);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--card-r);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
   box-shadow: var(--shadow);
   min-width: 0;
 }
 
-.gd-block[data-result="met"] {
-  border-left-color: var(--accent);
-}
+.gd-block[data-result="met"] { --c: var(--accent); }
+.gd-block[data-result="gap"] { --c: var(--danger, var(--warn)); border-color: var(--c); }
 
-.gd-block[data-result="gap"] {
-  border-left-color: var(--danger, var(--warn));
-}
+.gd-block__fig b { font-size: 1.6em; font-weight: 900; color: var(--c); line-height: 1; }
 
-.gd-block[data-result="progress"],
-.gd-block[data-result="insufficient_data"],
-.gd-block[data-result="rule_unverified"],
-.gd-block[data-result="transfer_pending"] {
-  border-left-color: var(--warn-line);
+.gd-block__cells { grid-column: 2 / -2; grid-row: 2; display: flex; gap: 2px; }
+.gd-block__cells i { flex: 1; height: 6px; background: var(--line); }
+.gd-block__cells i:first-child { border-radius: 3px 0 0 3px; }
+.gd-block__cells i:last-child { border-radius: 0 3px 3px 0; }
+.gd-block__cells i.on { background: var(--c); }
+.gd-block[data-result="gap"] .gd-block__cells i.miss { animation: gd-miss 1.2s ease 1s 2; }
+@keyframes gd-miss { 50% { background: var(--danger-soft, var(--warn-soft)); outline: 1px solid var(--c); } }
+
+.gd-met-fold {
+  background: var(--card-glass);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--card-r);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  min-width: 0;
 }
+.gd-met-fold > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 10px 18px; font-weight: 700; color: var(--ink);
+}
+.gd-met-fold > summary::-webkit-details-marker { display: none; }
+.gd-met-fold > summary::after { content: "展開"; margin-left: auto; color: var(--soft); font-weight: 400; font-size: var(--fs-sm); }
+.gd-met-fold[open] > summary::after { content: "收起"; }
+.gd-met-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--card-r); }
+.gd-met-fold__mark { color: var(--accent); font-weight: 900; }
+.gd-met-fold__list { display: grid; gap: 10px; padding: 0 10px 10px; }
 
 .gd-block>summary {
   list-style: none;
@@ -1341,6 +1362,14 @@
     grid-row: 1;
   }
 
+  .gd-block__cells {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+
+  .gd-met-fold > summary { padding: 10px 14px; }
+  .gd-met-fold__list { padding: 0 6px 6px; }
+
   .gd-block__body {
     padding: 0 14px 16px;
   }
@@ -1424,3 +1453,12 @@
 @media (max-width: 900px) { .gd-rings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 380px) { .gd-rings { grid-template-columns: 1fr; } .gd-clock--row .gd-clock__todo { margin-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .gd-mini__fg { transition: none; } }
+
+/* 2026-11-25 U4：1099px 以下門檻列被 design-system.css 改成 flex（44px 觸控），
+   這裡讓它可以換行：標題不被擠成直排，10 格進度自己佔一整行。 */
+@media (max-width: 1099.98px) {
+  [data-ui="student-v2"] .gd-block > summary { flex-wrap: wrap; gap: 8px 10px; }
+  [data-ui="student-v2"] .gd-block__title { flex: 1 1 6em; min-width: 6em; }
+  [data-ui="student-v2"] .gd-block__fig { white-space: nowrap; }
+  [data-ui="student-v2"] .gd-block__cells { flex: 1 0 100%; order: 9; }
+}

@@ -3100,13 +3100,15 @@ body[data-page="student-internship-resume"].is-typing .rz-bar {
 .rz-cellremove { width: 44px; height: 44px; }
 
 /* 導師提醒（2026-11-25）：原本套 .notice（淡青底＋整段底線連結），看起來像一般說明。
-   改成卡片：左側暖色粗線＋「導師提醒」標頭，訊息用正文色不加底線，「去處理」「關閉」兩顆按鈕分開。深淺色都只用色票。 */
+   改成清透卡片（使用者定案 U4）：不用左側色條，靠「導師提醒」標頭顏色分類別；訊息用正文色不加底線，「去處理」「關閉」兩顆按鈕分開。 */
 [data-ui="student-v2"] .teacher-nudge {
-  background: var(--card);
+  background: var(--card-glass);
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-left: 6px solid var(--warn);
-  border-radius: 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--card-r);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  box-shadow: var(--shadow);
   padding: 14px 18px;
   margin-bottom: 20px; /* 走查 P0-3：底部不要貼住下面的「你在這裡」標題 */
 }

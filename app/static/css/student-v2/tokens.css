@@ -21,6 +21,11 @@ html[data-ui="student-v2"] {
   --shadow: 0 1px 0 rgb(43 38 34 / .05), 0 12px 28px -20px rgb(70 50 30 / .4);
   --glass: rgb(248 244 238 / .72);
   --glass-line: rgb(255 252 247 / .8);
+  /* 清透卡片（2026-11-25 使用者定案 U4）：取代「左側色條＋圓角框」。50% 玻璃＋模糊，圓角 12px。 */
+  --card-glass: rgb(248 244 238 / .5);
+  --card-blur: blur(10px) saturate(1.2);
+  --card-r: 12px;
+  --danger-glass: rgb(243 220 216 / .65);
   --font: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", "Noto Sans TC", sans-serif;
   /* 液態玻璃：由帳號選單的「玻璃效果」滑桿改 --galpha／--gblur */
   --gblur: 24px;
@@ -50,6 +55,8 @@ html[data-ui="student-v2"][data-theme="dark"] {
   --stripe: #332d26;
   --glass: rgb(40 35 30 / .72);
   --glass-line: rgb(255 240 220 / .1);
+  --card-glass: rgb(40 35 30 / .5);
+  --danger-glass: rgb(61 36 32 / .65);
   --shadow: 0 1px 0 rgb(0 0 0 / .2), 0 14px 30px -18px rgb(0 0 0 / .7);
   color-scheme: dark;
 }
