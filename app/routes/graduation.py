@@ -170,7 +170,7 @@ def recheck():
     else:
         case_service.sync_all()
     db.session.commit()
-    return redirect(url_for("main.admin_dashboard"))
+    return redirect(url_for("main.admin_settings") + "#admin-graduation")
 
 
 @graduation_bp.post("/admin/graduation/check-dates")
@@ -181,8 +181,8 @@ def save_check_dates():
     try:
         check_dates.save(get_current_user(), request.form)
     except ValueError as exc:
-        return redirect(url_for("main.admin_dashboard", check_dates_error=str(exc)))
-    return redirect(url_for("main.admin_dashboard"))
+        return redirect(url_for("main.admin_settings", check_dates_error=str(exc)) + "#admin-graduation")
+    return redirect(url_for("main.admin_settings") + "#admin-graduation")
 
 
 def _parse_id(raw):

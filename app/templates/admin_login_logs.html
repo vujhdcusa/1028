@@ -9,7 +9,7 @@
 
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="admin">
-  {{ page_head("登入紀錄", "誰在什麼時候登入成功或失敗。失敗紀錄只記輸入的帳號文字與網路位址，不記密碼。") }}
+  <header class="work-heading"><div><h1>登入紀錄</h1><p>誰在什麼時候登入成功或失敗。失敗紀錄只記輸入的帳號文字與網路位址，不記密碼。</p></div></header>
   {{ status_filter([
     ("", "全部", counts[""], url_for("admin_security.login_logs", q=q or None)),
     ("success", "成功", counts["success"], url_for("admin_security.login_logs", result="success", q=q or None)),

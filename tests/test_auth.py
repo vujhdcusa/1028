@@ -98,9 +98,10 @@ def test_admin_navigation_groups_all_management_links_without_losing_access():
     assert 'aria-label="功能分類"' in page
     for label in ('帳號與角色', '課程與招生', '資料與紀錄', '系統設定'):
         assert f'<span class="sidebar__group-name">{label}</span>' in page  # 2026-11-24 共用側欄：兩層分組
-    for label in ('帳號管理', '導師班級', '課程規則', '排行篩選選項', '校系資料', '招生資料 Agent', 'OCR 辨識設定', '檔案存放設定', '操作紀錄'):
+    for label in ('帳號管理', '導師班級', '課程規則', '校系資料', '招生資料 Agent', 'OCR 辨識設定', '檔案存放設定', '操作紀錄'):
         assert label in page
     # 規格：清單類型與送審檢查清單先隱藏，只拿掉選單（路由與資料保留）
     assert '送審檢查清單' not in page and '/admin/project-types' not in page
+    assert '/admin/match-filters' not in page  # 2026-11-26：學生端篩選不讀這頁，先拿掉選單
     assert client.get('/admin/project-types').status_code == 200
     assert '系統總覽' in page and '登出' in page

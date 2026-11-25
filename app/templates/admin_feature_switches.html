@@ -22,12 +22,11 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="feature" value="{{ name }}">
       <input type="hidden" name="enabled" value="{{ 0 if enabled else 1 }}">
-      <button class="feature-switch__toggle" type="submit" role="switch" aria-checked="{{ 'true' if enabled else 'false' }}"
+      {# 11-26 使用者指定：膠囊裡寫「已開啟／已關閉」，一按畫面就翻過去（js/switch.js），再送出儲存 #}
+      <button class="pill-switch" type="submit" role="switch" aria-checked="{{ 'true' if enabled else 'false' }}"
               aria-label="{{ spec.label }}：目前{{ '開啟' if enabled else '關閉' }}，按一下{{ '關閉' if enabled else '開啟' }}">
-        <span class="feature-switch__track" aria-hidden="true"><span class="feature-switch__knob"></span></span>
-        <span class="feature-switch__state">{{ "開啟" if enabled else "關閉" }}</span>
+        <span class="pill-switch__track" aria-hidden="true"><span class="pill-switch__on">已開啟</span><span class="pill-switch__off">已關閉</span><span class="pill-switch__knob"></span></span>
       </button>
-      <span class="muted small">按一下{{ "關閉" if enabled else "開啟" }}</span>
     </form>
     <p class="muted small">{{ spec.shown_effect if enabled else spec.hidden_effect }}</p>
     {% if saved == name %}<p class="notice mb-1" role="status">已{{ "開啟" if enabled else "關閉" }}{{ spec.label }}，其他人重新整理頁面後生效。</p>{% endif %}
@@ -36,15 +35,5 @@
 </section>
 <style>
   .feature-switch { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .25rem 0 .5rem; }
-  .feature-switch__toggle { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; padding: 0 .25rem;
-    background: none; border: 0; color: var(--ink); font: inherit; font-size: var(--fs-base); font-weight: 700; cursor: pointer; }
-  .feature-switch__track { position: relative; width: 52px; height: 30px; border-radius: 15px; flex: none;
-    background: #8d8780; transition: background .2s; } /* 關閉：固定中灰，深淺色都看得出白色圓鈕 */
-  .feature-switch__knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
-    background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s; }
-  .feature-switch__toggle[aria-checked="true"] .feature-switch__track { background: var(--ok, #2f7d4f); }
-  .feature-switch__toggle[aria-checked="true"] .feature-switch__knob { transform: translateX(22px); }
-  .feature-switch__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
-  @media (prefers-reduced-motion: reduce) { .feature-switch__track, .feature-switch__knob { transition: none; } }
 </style>
 {% endblock %}

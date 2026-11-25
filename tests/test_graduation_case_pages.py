@@ -312,11 +312,11 @@ def test_recheck_bad_student_id_and_redirect(tmp_path):
     assert admin.post("/admin/graduation/recheck", data={"student_id": "²"}).status_code == 404
     assert admin.post("/admin/graduation/recheck", data={"student_id": "abc"}).status_code == 404
     response = admin.post("/admin/graduation/recheck")
-    assert response.status_code == 302 and response.headers["Location"].endswith("/admin/dashboard")
+    assert response.status_code == 302 and response.headers["Location"].endswith("/admin/settings#admin-graduation")
     with app.app_context():
         student_id = User.query.filter_by(username="stu").one().id
     response = admin.post("/admin/graduation/recheck", data={"student_id": str(student_id)})
-    assert response.status_code == 302 and response.headers["Location"].endswith("/admin/dashboard")
+    assert response.status_code == 302 and response.headers["Location"].endswith("/admin/settings#admin-graduation")
 
 
 def test_teacher_answers_inquiry(tmp_path):

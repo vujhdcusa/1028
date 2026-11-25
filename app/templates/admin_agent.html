@@ -26,12 +26,12 @@
   </ol>
 
   <section class="work-panel">
-    <div class="work-panel__head"><div><h2>升學 Agent 巡查</h2><p>Agent 會檢查全部官方來源，把有更新的簡章擷取成候選校系；有設定 AI 時由 AI 決定步驟，沒有時走固定流程。結果仍要你核准。排程執行：<span class="mono">flask agent-patrol</span>。</p></div></div>
+    <div class="work-panel__head"><div><h2>升學 Agent 巡查</h2><p>Agent 會檢查全部官方來源，把有更新的簡章擷取成候選校系；有設定 AI 時由 AI 決定步驟，沒有時走固定流程。結果仍要你核准。要定期自動巡查，請系統維護人員設定排程（見維修手冊）。</p></div></div>
     <form method="post" action="{{ url_for('admin.agent_patrol') }}" data-tour="要查官方招生更新時，啟動巡查。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-busy-text="Agent 上網找資料並巡查中…（約 1～3 分鐘）">讓 Agent 上網找資料並巡查</button></form>
   </section>
 
   <section class="work-panel" id="public-sources" data-tour="查看來源狀態，也可新增網址或上傳簡章。" data-tour-order="2">
-    <div class="work-panel__head"><div><h2>官方來源</h2><p>只擷取科系名稱含「{{ keywords|join("、") }}」的校系（可在 .env 的 AGENT_PROGRAM_KEYWORDS 修改）。</p></div></div>
+    <div class="work-panel__head"><div><h2>官方來源</h2><p>只擷取科系名稱含「{{ keywords|join("、") }}」的校系（要改關鍵字請找系統維護人員）。</p></div></div>
     {% if sources %}
     <div class="table-wrap">
       <table class="data-table">
@@ -131,7 +131,7 @@
   {% endif %}
 
   <section class="work-panel">
-    <div class="work-panel__head"><div><h2>執行紀錄</h2><p>最近 15 次。排程執行：<span class="mono">flask agent-check</span>（可用 Windows 工作排程器每月跑一次）。</p></div></div>
+    <div class="work-panel__head"><div><h2>執行紀錄</h2><p>最近 15 次。按上面的按鈕或定期排程跑過之後，結果會列在這裡。</p></div></div>
     <ul class="rule-item-list">
       {% for task in tasks %}
       {% set label, cls = task_status.get(task.status, (task.status, "tag")) %}

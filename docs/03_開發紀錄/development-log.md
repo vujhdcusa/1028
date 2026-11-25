@@ -1,3 +1,18 @@
+## 2026-11-26｜Claude｜管理員端第二輪：一般設定頁、總覽 U4 卡片、開關統一、新增一位學生
+
+- 目標：使用者要求把走查清單剩下的項目也修掉；功能開關「按下去沒反應」；總覽「不是很清楚」，要用全站定案的卡片樣式。
+- 修改：新增 `/admin/settings`「一般設定」（`app/templates/admin_settings.html`，從總覽搬出檢核日期、電子郵件通知、登入網段，儲存後回到這頁）；總覽改 U4 卡片（只在本頁模板內寫樣式，色票沿用 `--card-glass` 等，沒有就用 `--sheet`）；共用小開關 `app/static/css/switch.css`、`app/static/js/switch.js`（`base.html` 載入），套到功能開關、一般設定、修改密碼、Google 登入設定、科助權限；修業科目表列出內建學分；課程規則空白說明；帳號管理「新增一位學生」（`POST /admin/accounts/student`）。開關樣式依使用者先後回饋從膠囊大開關改回小開關、拿掉文字。
+- 測試：`tests/test_admin_walkthrough_1126.py` 共 12 項通過；相關 20 個測試檔依序執行 206 項通過；總覽與畢業門檻相關 5 檔後再跑，修正 `test_graduation_case_pages.py` 轉址斷言後 22 項通過。依規定沒有跑整套。
+- 瀏覽器：預覽站 5126 實際按功能開關（開→關）、總覽電子郵件開關一按即存、總覽新版面手機寬度截圖確認。
+
+## 2026-11-26｜Claude｜管理員端走查與修正 19 項
+
+- 目標：使用者說管理員端「不懂系統的人會覺得操作邏輯很奇怪」，要逐頁實際操作、列清單、逐一修。清單與未修項目見 `docs/05_交接與專案管理/管理員端走查問題清單_2026-11-26.md`。
+- 主要修正：帳號管理加重設密碼（臨時密碼只顯示一次）、停用前確認、雙重驗證關閉時不掛警示、清單顯示班級、角色排序；學校法人全名對不到名錄（也影響學生端地圖）；AI 設定與安全自我檢查不再把「勾了沒金鑰」說成已開啟；導師班級顯示每班學生數與沒導師的班；操作紀錄編號可點到帳號、對象改中文；排行篩選選項（學生端不讀）移出側欄；側欄亮錯頁；開發者指令改白話。
+- 修改檔案：`app/routes/admin.py`、`app/routes/admin_schools.py`、`app/services/{audit_service,school_directory,security_check,class_assignment_service,staff_nav}.py`、`app/templates/{admin_accounts,admin_ai,admin_ai_runs,admin_ai_run_detail,admin_agent,admin_audit_logs,admin_classes,admin_dashboard,admin_google_workspace,admin_login_logs,admin_match_filters,admin_programs,admin_security_check,admin_student_batch,forms_list}.html`；測試新增 `tests/test_admin_walkthrough_1126.py`（8 項），調整 `tests/test_admin_w3_pages.py`、`tests/test_auth.py`、`tests/test_work_layer.py` 的舊字樣。
+- 驗證：管理員相關 24 個測試檔 178 通過、1 失敗（`test_admin_ocr_device` 受本工作樹 `.env` 的 `OCR_DEVICE` 影響，改 CPU 後 8 項通過，與本次無關）；新增 8 項通過。獨立預覽站 5126 實際操作重設密碼、帳號清單、學校、導師班級、AI、安全檢查、Google、表單、操作紀錄，結果符合。完整測試開跑後依使用者規定（不跑整套、避免 CPU 滿載）中途停止，沒有完整測試結果。
+- 下一步：5097 換版要使用者同意；總覽頁設定搬移等 5 項待決定。
+
 ## 2026-11-26｜Claude｜功能開關頁改成開／關切換
 
 - 目標：使用者看 5097 的「功能開關」頁說「要有可以關閉的功能」；問清楚後選「改成開／關切換」：一眼看出開或關，用字「開啟／關閉」，不再寫「隱藏／打開」。效果不變。

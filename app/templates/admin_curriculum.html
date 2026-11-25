@@ -59,8 +59,11 @@
     <div class="work-panel__head"><div><h2>目前使用中的版本</h2></div></div>
     {% if published %}
     <ul>{% for year, version in published|dictsort(reverse=true) %}<li>{{ year }} 學年度：{{ version.total_credits }} 學分（必修 {{ version.required_credits }}、選修 {{ version.elective_credits }}），{{ version.reviewed_at|taipei_time("%Y-%m-%d") if version.reviewed_at else "" }} 確認</li>{% endfor %}</ul>
-    {% else %}
-    <p class="muted">還沒有確認過的版本，畢業門檻沿用人工核對的 111、113 學年度資料。</p>
+    {% endif %}
+    {% if builtin_rules %}
+    <p class="small muted mt-1">{% if published %}其他屆別{% else %}還沒有確認過的版本，{% endif %}畢業門檻目前用的是系統內建、人工核對過的數字：</p>
+    <ul data-builtin-curriculum>{% for year, rule in builtin_rules|dictsort(reverse=true) %}<li>{{ year }} 學年度入學：總學分 {{ rule.total }}（必修 {{ rule.required }}、選修 {{ rule.elective }}），依據「{{ rule.source }}」</li>{% endfor %}</ul>
+    <p class="small muted">其他入學年度還沒有核對過的科目表，學生的學分項目會顯示「待人工確認」。按上面「檢查網站更新」抓到新版，確認後就會改用。</p>
     {% endif %}
     {% if history %}<details class="small"><summary>舊版與不採用的紀錄</summary><ul>{% for version in history %}<li>{{ version.admission_year }} 學年度　{{ status_labels[version.status][0] }}　{{ version.created_at|taipei_time("%Y-%m-%d") }}</li>{% endfor %}</ul></details>{% endif %}
   </section>

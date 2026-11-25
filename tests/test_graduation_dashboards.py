@@ -272,5 +272,5 @@ def test_staff_dashboard_has_no_graduation_cases(tmp_path):
         db.session.commit()
     html = as_user(app, "sta").get("/staff/dashboard").get_data(as_text=True)
     assert number not in html and "畢業缺口" not in html and "recheck" not in html
-    admin = as_user(app, "adm").get("/admin/dashboard").get_data(as_text=True)
+    admin = as_user(app, "adm").get("/admin/settings").get_data(as_text=True)
     assert "/admin/graduation/recheck" in admin and "data-grad-recheck" in admin

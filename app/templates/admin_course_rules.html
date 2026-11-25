@@ -38,7 +38,7 @@
             <td><form method="post" action="{{ url_for('admin.toggle_course_rule_active', rule_id=rule.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">{{ "停用" if rule.is_active else "啟用" }}</button></form></td>
           </tr>
           {% else %}
-          <tr class="empty-row"><td colspan="6">尚無規則。</td></tr>
+          <tr class="empty-row"><td colspan="6">還沒有任何課程規則。畢業門檻不受影響（看的是「修業科目表」）；學生的學習成果摘要與備審資料裡的「課程能力對照」會少一段，要補時從上面「新增規則」一筆一筆加。</td></tr>
           {% endfor %}
         </tbody>
       </table>

@@ -44,7 +44,7 @@ def test_accounts_paginated_with_role_counts():
     client = admin_client(make_app())
     html = client.get("/admin/accounts").get_data(as_text=True)
     assert "測試學生00" in html and "測試學生24" not in html  # 每頁 20 筆
-    assert "學生 <b>25</b>" in html and "老師 <b>1</b>" in html and "管理員 <b>1</b>" in html
+    assert "學生 <b>25</b>" in html and "導師 <b>1</b>" in html and "管理員 <b>1</b>" in html
     page2 = client.get("/admin/accounts?role=student&page=2").get_data(as_text=True)
     assert "測試學生24" in page2 and "測試學生00" not in page2
 

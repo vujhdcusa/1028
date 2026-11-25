@@ -178,8 +178,8 @@ def save_login_security():
         message = admin_guard.save_networks(user, request.form.get("networks", ""))
     except ValueError as error:
         db.session.rollback()
-        return redirect(url_for("main.admin_dashboard", login_security_error=str(error)) + "#login-security")
-    return redirect(url_for("main.admin_dashboard", login_security_message=message) + "#login-security")
+        return redirect(url_for("main.admin_settings", login_security_error=str(error)) + "#login-security")
+    return redirect(url_for("main.admin_settings", login_security_message=message) + "#login-security")
 
 
 @main_bp.post("/admin/email-notify")
@@ -193,7 +193,7 @@ def save_email_notify():
         abort(403)
     email_notify.set_globally_enabled(request.form.get("enabled") == "on", user)
     db.session.commit()
-    return redirect(url_for("main.admin_dashboard") + "#email-notify")
+    return redirect(url_for("main.admin_settings") + "#email-notify")
 
 
 def _finish_login(user, next_path=None):
@@ -744,6 +744,16 @@ def admin_dashboard():
         student_count=User.query.filter_by(role="student", is_active=True).count(),
         teacher_count=User.query.filter_by(role="teacher", is_active=True).count(),
         staff_count=User.query.filter_by(role="staff", is_active=True).count(),
+    )
+
+
+@main_bp.get("/admin/settings")
+@role_required("admin")
+def admin_settings():
+    """系統設定（2026-11-26 從總覽搬出）：畢業門檻重新對照與教務處檢核日期、電子郵件通知、管理員登入網段。"""
+    return render_template(
+        "admin_settings.html",
+        user=db.session.get(User, session["user_id"]),
         check_dates=check_dates_service.dates(),
         email_notify_enabled=_email_notify_enabled(),
         email_smtp_ready=_email_smtp_ready(),

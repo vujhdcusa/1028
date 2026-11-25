@@ -106,7 +106,7 @@ def test_admin_sets_check_dates_and_grade_four_student_sees_countdown():
     app = make_app(admission_year=110)  # 113 下學期是專四下
     admin = app.test_client()
     admin.post("/login", data={"username": "admin", "password": "pw"})
-    page = admin.get("/admin/dashboard").get_data(as_text=True)
+    page = admin.get("/admin/settings").get_data(as_text=True)
     assert "data-check-dates" in page
     admin.post("/admin/graduation/check-dates",
                data={"first": "2025-06-09", "second": "2025-12-29", "today": TODAY.isoformat()})
