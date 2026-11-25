@@ -993,3 +993,15 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
   [data-ui="student-v2"] .sv2-sld__ticks button:not(:first-child):not(:last-child):not(.is-default):not(.is-on) { visibility: hidden; }
   [data-ui="student-v2"] .sv2-sld__ticks button { font-size: .75rem; }
 }
+/* 2026-11-25 使用者要求檢查各角色帳號選單：平板與手機的「頂端列按鈕至少 44px」規則（上面 .masthead button !important）
+   也套到了選單裡滑桿的刻度字，刻度被撐成 46px 高往下掉、壓到滑桿，左右也互撞。刻度只是快捷點，真正操作的是滑桿本身，
+   所以刻度不套 44px；滑桿與分段按鈕維持原本大小。 */
+[data-ui="student-v2"] .account-menu__panel .sv2-sld__ticks button {
+  min-height: 0 !important; min-width: 0 !important; height: auto !important; padding: 2px 0 !important;
+}
+/* 導師工作台「畢業門檻：需要優先關心的學生」收合區（設計評審 T1）：右側加箭頭，看得出可以點開 */
+[data-grad-overview] > summary { list-style: none; cursor: pointer; position: relative; padding-right: 2rem; }
+[data-grad-overview] > summary::-webkit-details-marker { display: none; }
+[data-grad-overview] > summary::after { content: ""; position: absolute; right: .4rem; top: 1.1rem; width: .55rem; height: .55rem;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s; opacity: .7; }
+[data-grad-overview][open] > summary::after { transform: rotate(-135deg); top: 1.35rem; }

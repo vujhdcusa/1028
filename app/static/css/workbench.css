@@ -54,7 +54,7 @@
   main#main-content:has(> .wb-page) > .wb-page { padding-left: 16px; }
 }
 @media (max-width: 699px) {
-  .wb-page { padding-top: .5rem; }
+  .wb-page { padding-top: .5rem; padding-bottom: .25rem !important; }   /* 2026-11-25：一般 .page 的 64px 底部留白讓步驟分頁和下面內容之間空一大塊 */
 }
 /* 設計評審 S2（2026-11-25）：手機上四個階段一列排滿、不用橫滑，第 ④ 步不再被切到畫面外 */
 @media (max-width: 699px) {
