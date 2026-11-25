@@ -62,8 +62,10 @@
   .wb__stage a { flex-direction: column; justify-content: center; gap: .1rem; padding: .3rem .2rem; min-height: 52px;
     white-space: normal; text-align: center; line-height: 1.2; font-size: var(--fs-xs, .8125rem); }
 }
-/* 2026-11-25 使用者指出排版：電腦版四個階段擠在左邊、右邊空一大塊 → 四格平均拉滿整排（側欄版 .wb-page 不變） */
+/* 2026-11-25 使用者指出排版：電腦版四個階段擠在左邊、右邊空一大塊 → 四格平均拉滿整排。
+   只限「橫排在頁面上方」的版本；備審資料頁的左側欄（.wb 在 .page.wb-page 裡）維持原本的直列，
+   第一次寫成 .wb:not(.wb-page) 沒擋到側欄，側欄被塞成四欄、字變直排（使用者截圖指出），已改正。 */
 @media (min-width: 700px) {
-  .wb:not(.wb-page) .wb__stages ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
-  .wb:not(.wb-page) .wb__stage a { justify-content: center; }
+  .page:not(.wb-page) > .wb .wb__stages ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .page:not(.wb-page) > .wb .wb__stage a { justify-content: center; }
 }
