@@ -149,13 +149,18 @@
   function mix(a, b, t) { return a + (b - a) * t; }
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
+  var HOLD = 0.2;  // 每兩幕之間頭尾各 20% 停住＝每一幕約 40% 的捲動距離畫面不動
   var lastP = -1;
   function frame() {
     ticking = false;
     var rect = film.getBoundingClientRect();
     var vh = window.innerHeight;
     var span = Math.max(1, rect.height - vh);
-    var p = clamp(-rect.top / span, 0, 1) * (C - 1);
+    var raw = clamp(-rect.top / span, 0, 1) * (C - 1);
+    // 2026-11-25 使用者：「太快，沒看到字就沒了」。每兩幕之間頭尾各 HOLD 的捲動距離畫面停住（停留區），
+    // 中間才換幕；換幕用 ease 讓起步、收尾放慢。所有依 p 的動作（資料夾、小助手、字幕）一起跟著停。
+    var seg = Math.min(Math.floor(raw), C - 2), f = raw - seg;
+    var p = seg + ease(clamp((f - HOLD) / (1 - 2 * HOLD), 0, 1));
     if (Math.abs(p - lastP) > 0.0005) {
       lastP = p;
       for (var k = 0; k < C; k++) {
@@ -163,6 +168,8 @@
         var ch = chapters[k];
         ch.style.setProperty("--t", clamp(d, -1, 1).toFixed(3));
         ch.style.setProperty("--vis", vis.toFixed(3));
+        // 字幕等畫面停穩才出現：離正中 1/6 幕以內才開始顯示，停住時完全清楚
+        ch.style.setProperty("--rest", clamp(1 - Math.abs(d) * 6, 0, 1).toFixed(3));
         ch.classList.toggle("is-on", vis > 0.001);
         if (dots[k]) dots[k].classList.toggle("is-on", Math.round(p) === k);
       }

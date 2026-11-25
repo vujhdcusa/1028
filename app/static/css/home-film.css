@@ -32,11 +32,13 @@
 .film__dots { display: none; }
 
 /* 有動畫時：舞台固定一個畫面高，8 幕疊在一起，看 --vis 淡入淡出 */
-.js .film { height: 860svh; margin-top: -70px; }
+.js .film { height: 1100svh; margin-top: -70px; } /* 2026-11-25：860→1100，加了停留區後換幕不會太急 */
 .js .film__stage { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
 .js .film__ch { position: absolute; inset: 0; min-height: 0; opacity: var(--vis, 0); visibility: hidden; }
 .js .film__ch.is-on { visibility: visible; }
 .js .film__ch .film__cap { transform: translateY(calc(var(--t, 0) * -40px)); }
+/* 字幕等畫面停穩才出現（js/home-film.js 給 --rest：停住＝1、換幕途中＝0）；減少動態時沒有 --rest，維持完全顯示 */
+.js .film__ch .film__cap { opacity: var(--rest, 1); transition: opacity .25s ease; }
 .js .film__dots { display: grid; gap: 10px; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); z-index: 9; margin: 0; padding: 0; list-style: none; }
 .film__dots li { width: 7px; height: 7px; border-radius: 50%; background: rgb(28 34 48 / 22%); transition: transform .3s, background .3s; }
 .film__dots li.is-on { background: var(--ph-blue); transform: scale(1.6); }
@@ -178,6 +180,7 @@ html[data-pub-theme="dark"] .film__years p { color: var(--ph-soft); }
   .js .film { height: auto; margin-top: 0; }
   .js .film__stage { position: relative; height: auto; overflow: visible; }
   .js .film__ch { position: relative; min-height: 92svh; opacity: 1; visibility: visible; --t: 0; }
+  .js .film__ch .film__cap { opacity: 1; transition: none; }
   .film__flyers, .film__dots { display: none !important; }
   .film__blur { animation: none; }
 }
