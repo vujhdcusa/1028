@@ -27,7 +27,7 @@
   </section>
 
   {% else %}
-  <section class="work-panel mb-1" data-batch-upload>
+  <section class="work-panel mb-1" data-batch-upload data-tour="先下載範例檔，照欄位填好學校名單再上傳；上傳後只會先預覽，不會馬上建立帳號。" data-tour-order="1">
     <h2>1. 選檔案</h2>
     <p class="small">第一列要是欄位名稱：{% for name in columns %}<b>{{ name }}</b>{% if name not in required %}（選填）{% endif %}{% if not loop.last %}、{% endif %}{% endfor %}。學校信箱不填，系統會用「學號@stu.ukn.edu.tw」。學號要 9 碼數字。</p>
     <p class="small">範例檔：<a href="{{ url_for('admin.student_batch_sample_xlsx') }}" data-sample="xlsx">下載 Excel 範例</a>｜<a href="{{ url_for('admin.student_batch_sample_csv') }}" data-sample="csv">下載 CSV 範例</a>（內容都是測試資料）</p>
@@ -40,7 +40,7 @@
   {% endif %}
 
   {% if stage == "preview" %}
-  <section class="work-panel" data-batch-preview>
+  <section class="work-panel" data-batch-preview data-tour="有問題的列會標紅並寫原因；確認沒問題再按建立，有問題的列會自動略過。" data-tour-order="1">
     <h2>2. 預覽：{{ good }} 列正確，{{ bad }} 列有問題</h2>
     <div class="insight-bar" role="img" aria-label="正確 {{ good }} 列，有問題 {{ bad }} 列">
       {% if good %}<span class="seg-done" style="flex: {{ good }} 1 0">{{ good }}</span>{% endif %}{% if bad %}<span class="seg-fail" style="flex: {{ bad }} 1 0">{{ bad }}</span>{% endif %}

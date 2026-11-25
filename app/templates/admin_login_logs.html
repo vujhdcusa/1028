@@ -14,7 +14,7 @@
     ("", "全部", counts[""], url_for("admin_security.login_logs", q=q or None)),
     ("success", "成功", counts["success"], url_for("admin_security.login_logs", result="success", q=q or None)),
     ("failed", "失敗或鎖定", counts["failed"], url_for("admin_security.login_logs", result="failed", q=q or None))], result, "依結果篩選") }}
-  <section class="work-panel">
+  <section class="work-panel" data-tour="輸入帳號的一部分，就能查那個人最近的登入。" data-tour-order="1">
     <form class="admin-inline-form" method="get">
       {% if result %}<input type="hidden" name="result" value="{{ result }}">{% endif %}
       <label>帳號<input name="q" value="{{ q }}" maxlength="50" placeholder="輸入帳號的一部分" autocomplete="off"></label>
@@ -22,7 +22,7 @@
       {% if q %}<a class="button button--line" href="{{ url_for('admin_security.login_logs', result=result or None) }}">清除</a>{% endif %}
     </form>
   </section>
-  <section class="work-panel">
+  <section class="work-panel" data-tour="失敗或被鎖住的登入會標出來；有人說登不進去時，先來這裡看原因，再到帳號管理解除鎖定或重設密碼。" data-tour-order="2">
     {% if logs %}<div class="table-wrap"><table class="data-table">
       <thead><tr><th>時間</th><th>結果</th><th>帳號</th><th>角色</th><th>網路位址</th><th></th></tr></thead>
       <tbody>{% for log in logs %}

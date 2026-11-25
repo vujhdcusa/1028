@@ -31,7 +31,7 @@
     <p class="small muted range-bar__note">目前：{{ start.strftime("%Y-%m-%d") }} ～ {{ end.strftime("%Y-%m-%d") }}，共 {{ totals.count }} 次。{% if notice %}<b class="warn-text">{{ notice }}</b>{% endif %}</p>
   </nav>
 
-  <section class="work-panel mb-1" data-insights aria-labelledby="insight-title">
+  <section class="work-panel mb-1" data-insights aria-labelledby="insight-title" data-tour="先看這一區：AI 有失敗或等人確認的，會列在這裡並附處理按鈕。" data-tour-order="1">
     <div class="work-panel__head"><div><h2 id="insight-title">現在要注意的</h2><p>依下面的數字自動整理，點右邊按鈕直接去處理。</p></div></div>
     <ul class="insight-list">
       {% for item in insights %}
@@ -88,7 +88,7 @@
   </section>
   {% endfor %}
 
-  <section class="work-panel mb-1" data-cost aria-labelledby="cost-title">
+  <section class="work-panel mb-1" data-cost aria-labelledby="cost-title" data-tour="這是粗估的 AI 費用，不是帳單，用來看大概會花多少。" data-tour-order="2">
     <div class="work-panel__head"><div><h2 id="cost-title">估計費用（估算，不是帳單）</h2><p>系統沒有記錄實際用了多少 token，下面是「執行次數 × 每次平均 token 的假設值 × 單價」推出來的粗估，只能看趨勢與比例。</p></div></div>
     <p class="insight-head"><span class="insight-head__num">約 {{ "%.4f"|format(totals.cost_usd) }}</span><span class="insight-head__unit">USD（區間內，{{ totals.costed }} 次會花到 AI 費用）</span></p>
     <div class="table-wrap"><table class="data-table">

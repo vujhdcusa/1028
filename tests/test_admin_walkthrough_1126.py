@@ -200,3 +200,14 @@ def test_ocr_page_does_not_show_dev_laptop_model():
     app = make_app()
     html = login(app).get("/admin/ocr").get_data(as_text=True)
     assert "RTX 4060" not in html and "開發筆電" not in html and "有獨立顯示卡時一頁約 6 秒" in html
+
+
+def test_dashboard_has_start_here_guide_and_admin_pages_have_tour_steps():
+    app = make_app()
+    client = login(app)
+    html = client.get("/admin/dashboard").get_data(as_text=True)
+    assert "data-admin-guide" in html and "從這裡開始" in html
+    assert "/admin/accounts/batch-students" in html and "/admin/classes" in html and "/admin/settings" in html
+    for path in ("/admin/settings", "/admin/security-check", "/admin/login-logs", "/admin/ai-runs",
+                 "/admin/accounts/batch-students"):
+        assert 'data-tour="' in client.get(path).get_data(as_text=True), path
