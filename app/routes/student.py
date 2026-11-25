@@ -5,6 +5,7 @@ import math
 import re
 from datetime import date, datetime, timezone
 from urllib.parse import urlparse
+from types import SimpleNamespace
 from uuid import uuid4
 from urllib.parse import urlparse
 
@@ -2434,6 +2435,130 @@ def _autobiography_program(user, program_id):
     return targets[0], targets
 
 
+def _f5_data(draft, paragraph_reviews, budgets=None, suggestions=(), review=None):
+    """融合 5 寫作室要用的資料（放進頁面給 bio-fusion5.js 讀）：每段的證據章、找不到根據的句子。
+
+    paragraph_reviews 和草稿段落同順序（index＝段落在 content_json["paragraphs"] 的位置）。
+    """
+    paragraphs = {}
+    for index, check in enumerate(paragraph_reviews):
+        paragraphs[str(index)] = {
+            "evidence": [{"id": e["id"], "title": e["title"], "text": e["text"]} for e in check.get("evidence", [])],
+            "unsupported": list(check.get("unsupported", [])),
+        }
+    facts = [{"id": f["id"], "kind": f["text"].split("：", 1)[0], "short": autobiography_service.fact_short(f["text"]), "text": f["text"]}
+             for f in (draft.content_json or {}).get("facts", [])]
+    budgets = budgets or {}
+    for index, paragraph in enumerate((draft.content_json or {}).get("paragraphs", [])):
+        entry = paragraphs.setdefault(str(index), {"evidence": [], "unsupported": []})
+        entry["budget"] = budgets.get((paragraph.get("title") or "").strip(), 250)
+    # 第 8 項：導師的建議修改（像追蹤修訂：刪除線＋新字，學生接受／不接受）
+    authors = {u.id: u.display_name for u in User.query.filter(
+        User.id.in_({item.author_id for item in suggestions} or {0})).all()}
+    for item in suggestions:
+        entry = paragraphs.setdefault(str(item.paragraph), {"evidence": [], "unsupported": []})
+        entry.setdefault("suggestions", []).append({
+            "id": item.id, "original": item.original, "replacement": item.replacement,
+            "author": authors.get(item.author_id, "導師"),
+            "accept": url_for("student.autobiography_suggestion_action", suggestion_id=item.id, action="accept"),
+            "reject": url_for("student.autobiography_suggestion_action", suggestion_id=item.id, action="reject"),
+        })
+    # 第 8 項：和導師看過的那一版比較（送審時存下的版本）
+    seen = None
+    sent = (review.snapshot_json or {}).get("autobiography") if review else None
+    if sent and sent.get("output_id") and sent["output_id"] != draft.id:
+        old = db.session.get(LearningProfileOutput, sent["output_id"])
+        if old and old.student_id == draft.student_id:
+            seen = {"version": autobiography_service.version_of(old),
+                    "paragraphs": [{"changed": d["changed"], "html": str(d["html"])}
+                                   for d in autobiography_service.version_diff(draft, old)]}
+    return {"paragraphs": paragraphs, "facts": facts, "total_budget": autobiography_service.TOTAL_CHAR_BUDGET,
+            "chars_per_page": 700, "seen": seen}
+
+
+def _f5_schools(user, targets):
+    """融合 5 第 10 項：校系切換選單上每所的狀態（第幾版、送審狀態；還沒起稿的可用目前這份當起點）。"""
+    labels = {"pending": "等導師回覆", "needs_revision": "導師請你修改", "confirmed": "導師已確認"}
+    rows = []
+    for index, target in enumerate(targets, start=1):
+        draft = autobiography_service.latest_draft(user, target)
+        review = latest_review(user, target) if draft else None
+        rows.append({"id": target.id, "name": f"{target.school_name.replace('國立', '')} {target.department_name}",
+                     "rank": index, "version": autobiography_service.version_of(draft) if draft else None,
+                     "status": labels.get(review.status) if review else None})
+    return rows
+
+
+def _f5_versions(user, program, draft):
+    """融合 5 第 9 項：版本紀錄面板（新到舊）：第幾版、時間、誰改的、是不是送給導師的那一版。"""
+    review = latest_review(user, program)
+    sent = (review.snapshot_json or {}).get("autobiography") if review else None
+    sent_id = sent.get("output_id") if sent else None
+    outputs = list(reversed(autobiography_service.versions(user, program)))
+    editor_ids = {o.content_json.get("editor_id") for o in outputs} - {None, user.id}
+    names = {u.id: u.display_name for u in User.query.filter(User.id.in_(editor_ids)).all()} if editor_ids else {}
+    labels = {"sample": "用範例起稿", "pasted": "貼上起稿", "manual": "自己起稿", "demo": "小助手起稿",
+              "gemini": "小助手起稿", "ollama": "小助手起稿"}
+    rows = []
+    for output in outputs:
+        content = output.content_json or {}
+        role = content.get("editor_role")
+        if content.get("origin") == "restore":
+            who = "你（還原舊版）"
+        elif role == "teacher":
+            who = names.get(content.get("editor_id"), "導師")
+        elif not content.get("based_on") or not content.get("edited"):
+            who = labels.get(content.get("provider"), "起稿")
+        else:
+            who = "你"
+        rows.append({"id": output.id, "version": autobiography_service.version_of(output), "time": output.created_at,
+                     "who": who, "current": output.id == draft.id, "sent": output.id == sent_id})
+    return rows
+
+
+def _send_checklist(draft, review, paragraph_reviews, comment_threads, pending_suggestions):
+    """融合 5 第 2 項：按「送給導師」先跳出的檢查清單。只提醒、不擋送出。
+
+    回傳 {can_send, label, items:[{ok, text}]}；can_send／label 和送審進度（review_track）的規則一樣。
+    """
+    from app.services import autobiography_style, package_service
+    content = draft.content_json or {}
+    paragraphs = content.get("paragraphs", [])
+    status = review.status if review else None
+    sent = (review.snapshot_json or {}).get("autobiography") if review else None
+    changed = bool(review) and (not sent or sent.get("output_id") != draft.id)
+    can_send = not review or status == "needs_revision" or changed
+    if not review:
+        label = "送給導師"
+    elif status == "needs_revision":
+        label = "改好了，重新送出" if changed else "我改了其他資料，重新送出"
+    else:
+        label = "送出新版給導師"
+    items = []
+    if status == "needs_revision":
+        threads_n = sum(len(t) if isinstance(t, (list, tuple)) else 1 for t in comment_threads)
+        waiting = len(pending_suggestions)
+        items.append({"ok": waiting == 0,
+                      "text": f"導師上次的意見：{threads_n} 則段落留言"
+                              + (f"，還有 {waiting} 則建議修改沒決定接不接受" if waiting else "，建議修改都處理了")})
+    elif not review:
+        items.append({"ok": True, "text": "這是第一次送給導師"})
+    blanks = autobiography_style.count_blanks(content)
+    items.append({"ok": not blanks, "text": f"還有 {blanks} 處【請補】沒填" if blanks else "【請補】都填好了"})
+    unsupported = [s for r in paragraph_reviews for s in r.get("unsupported", [])]
+    items.append({"ok": not unsupported,
+                  "text": (f"{len(unsupported)} 句找不到根據：「{unsupported[0][:24]}」" if unsupported
+                           else "每句都找得到根據")})
+    empty = [p.get("title") or "未命名段落" for p in paragraphs if not (p.get("text") or "").strip()]
+    has_plan = any(w in (p.get("title") or "") for p in paragraphs for w in package_service.PLAN_WORDS
+                   if (p.get("text") or "").strip())
+    if not has_plan:
+        empty.append("讀書計畫")
+    items.append({"ok": not empty, "text": ("還沒寫：" + "、".join(dict.fromkeys(empty))) if empty else "每章都有內容"})
+    return {"can_send": can_send, "label": label, "items": items, "first_unsupported": unsupported[0] if unsupported else "",
+            "problems": sum(1 for item in items if not item["ok"])}
+
+
 def _render_autobiography(user, program, targets, error=None, answers=None, status=503, stale=None):
     """stale：用舊頁面存檔被擋下時，顯示最新版，並把沒存到的文字列出來（不讓學生白打）。"""
     draft = autobiography_service.latest_draft(user, program) if program else None
@@ -2451,8 +2576,25 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     from app.services import autobiography_suggestion_service
     pending_suggestions = autobiography_suggestion_service.pending(user, program.id) if program else []
     from app.services import portfolio_view as paper_view
+    start_preview = None
+    if asking and not error:
+        # 還沒起稿（或要換開始方式）：先給學生看用自己資料排好的完整 A4 範例；這份不存資料庫
+        sample = SimpleNamespace(id=None, content_json={
+            "paragraphs": autobiography_service.sample_paragraphs(user, program)})
+        start_preview = paper_view.build(user, program, keep_empty=True, draft=sample)
+    pasted_unsupported = []
+    if draft and request.args.get("started") == "paste":
+        pasted_unsupported = [sentence for review in paragraph_reviews for sentence in review.get("unsupported", [])][:8]
     return render_template(
         "student_autobiography.html",
+        start_preview=start_preview,
+        pasted_unsupported=pasted_unsupported,
+        f5_schools=(_f5_schools(user, targets) if draft and not asking and not stale else []),
+        f5_versions=(_f5_versions(user, program, draft) if draft and not asking and not stale else []),
+        f5_data=(_f5_data(draft, paragraph_reviews, autobiography_service.paragraph_budgets(program),
+                          pending_suggestions, latest_review(user, program)) if draft and not asking and not stale else None),
+        send_check=(_send_checklist(draft, latest_review(user, program), paragraph_reviews, comment_threads,
+                                    pending_suggestions) if draft and not asking and not stale else None),
         user=user,
         blank_draft_message=str(autobiography_service.EmptyDraft()) if request.args.get("blank_draft") else None,
         target_track="transfer" if program and is_transfer(program) else "twotech",
@@ -2741,6 +2883,80 @@ def autobiography_batch_retry():
     if not ok:
         return jsonify(error="這個工作不能重試。"), 400
     return jsonify(ok=True)
+
+
+@student_bp.post("/student/autobiography/start")
+@role_required("student")
+def autobiography_start():
+    """三種開始方式：看範例直接改、自己寫、貼上別處寫好的。都存成新的一版（舊版不刪），然後回到 A4。"""
+    user = get_current_user()
+    program, targets = _autobiography_program(user, request.form.get("program_id", type=int))
+    if not program:
+        return redirect(url_for("student.target_list"))
+    reason = student_rules.autobiography_block_reason(user)
+    if reason:
+        return _blocked(user, reason)
+    mode = request.form.get("mode", "sample")
+    if mode not in autobiography_service.START_MODES:
+        abort(400)
+    try:
+        output = autobiography_service.start_draft(user, program, mode, request.form.get("pasted", ""))
+    except ValueError as exc:
+        return _render_autobiography(user, program, targets, error=str(exc), status=400)
+    audit_service.record(user, "autobiography.start", "learning_profile_output", output.id,
+                         detail={"program_id": program.id, "mode": mode}, commit=True)
+    return redirect(url_for("student.autobiography", program_id=program.id, started=mode))
+
+
+@student_bp.post("/student/autobiography/<int:output_id>/restore")
+@role_required("student")
+def autobiography_restore(output_id):
+    """融合 5 第 9 項：把舊版內容「還原」＝另存成最新的一版；中間的版本都還在，不刪任何一版。"""
+    user = get_current_user()
+    output = db.session.get(LearningProfileOutput, output_id)
+    if not output or output.output_type != autobiography_service.OUTPUT_TYPE:
+        abort(404)
+    if output.student_id != user.id:
+        abort(403)
+    program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
+    if not program:
+        abort(404)
+    reason = student_rules.autobiography_block_reason(user)
+    if reason:
+        return _blocked(user, reason)
+    latest = autobiography_service.latest_draft(user, program)
+    if latest.id == output.id:
+        return redirect(url_for("student.autobiography", program_id=program.id))
+    paragraphs = [{key: value for key, value in p.items() if key in ("title", "text", "sources", "images")}
+                  for p in output.content_json.get("paragraphs", [])]
+    restored = autobiography_service.save_imported(latest, paragraphs, user, origin="restore")
+    audit_service.record(user, "autobiography.restore", "learning_profile_output", restored.id,
+                         detail={"from_output_id": output.id}, commit=True)
+    return redirect(url_for("student.autobiography", program_id=program.id,
+                            restored=autobiography_service.version_of(output)))
+
+
+@student_bp.post("/student/autobiography/copy")
+@role_required("student")
+def autobiography_copy():
+    """融合 5 第 10 項：把目前這所的自傳複製到另一所目標校系，當那所的第一版起點（之後各改各的，互不影響）。"""
+    user = get_current_user()
+    source_program, targets = _autobiography_program(user, request.form.get("from_program_id", type=int))
+    target_program, _ = _autobiography_program(user, request.form.get("program_id", type=int))
+    if not source_program or not target_program or source_program.id == target_program.id:
+        abort(400)
+    reason = student_rules.autobiography_block_reason(user)
+    if reason:
+        return _blocked(user, reason)
+    source = autobiography_service.latest_draft(user, source_program)
+    if not source:
+        abort(400)
+    if autobiography_service.latest_draft(user, target_program):
+        return redirect(url_for("student.autobiography", program_id=target_program.id))
+    output = autobiography_service.copy_to_program(user, source, target_program)
+    audit_service.record(user, "autobiography.copy", "learning_profile_output", output.id,
+                         detail={"from_program_id": source_program.id, "program_id": target_program.id}, commit=True)
+    return redirect(url_for("student.autobiography", program_id=target_program.id, copied=source_program.id))
 
 
 @student_bp.post("/student/autobiography/manual")

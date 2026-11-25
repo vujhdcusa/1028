@@ -1,3 +1,169 @@
+## 2026-11-26｜Claude｜融合 5 驗收修正 7：目錄同時只有一章反白
+
+- 驗收（5093，1920）：點「04 自傳」後 04 正確反白，但「10 其他有利審查資料」也有灰底，像兩章同時被選。
+- 查證：10 的灰底是滑鼠停留（:hover）樣式，和「目前章節」用同一個底色；不是殘留的 class（實測只有 04 帶 is-current，10 只符合 :hover）。
+- 修正：目錄項目滑鼠停留時只把字變主色、不塗底；鍵盤焦點用外框；底色＋左色條只留給目前章節。只改 `student-writing-layout.css`。
+- 驗證（5094）：真的用滑鼠點 04 再停在 10 → 只有 04 有底色，10 只有字變色；1920 點 04 只有 04 有底色；375 目錄抽屜只有一章有底色。截圖 `instance/shots/fusion5/fix7_before_1920.png`（驗收截圖）、`fix7_before_1280.png`、`fix7_after_{1920,1280,375}`。
+- 測試：只改樣式，`test_portfolio_view.py` 7 通過。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 6：目錄標出目前看到的章
+
+- 驗收指出捲到「04 自傳」時左側反白的是「10 其他有利審查資料」。查證：原本程式沒有任何「目前章節」標示，看到的反白是滑鼠停留或焦點殘留，不代表位置。
+- 新增目前章節標示：依紙區上緣往下三分之一落在哪一章（每章從章名那張紙算到下一章前），標淡底＋左側色條，並設 `aria-current="location"`；點目錄跳頁時馬上標那一章，平滑捲動結束後再依實際位置確認；目錄本身會捲到看得到被標的那一項。
+- 修改：`bio-fusion5.js`、`student-writing-layout.css`。
+- 驗證（5094）：點「04 自傳」→ 立刻標 04，捲動完仍是 04；手動捲到 06 → 標 06，再捲回 04 → 標 04；1920 點 05 → 標 05；375 打開目錄抽屜時標 04。截圖 `instance/shots/fusion5/fix6_{before,after}_{1920,1280,375}.jpg`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py` 一組跑，21 通過。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 5：找不到根據改成原文裡的虛線底線，不重複寫句子
+
+- 驗收指出每段先有標楷體原文，下面又用一般字體把句子重寫一次並標「找不到根據」。
+- 拿掉段落下方的重寫；改在原文裡畫橘色虛線底線＋淡底：文字框沒辦法只替幾個字加樣式，所以在框底下墊一層字型、行距、換行、縮排都複製自文字框的底圖畫線，打字時即時重畫（改掉那句，線就消失）。游標停在那句時，下方出現「找不到根據」說明與「@ 插入資料」。列印不顯示，Word 本來就不含。
+- 修改：`bio-fusion5.js`、`student-writing-layout.css`。
+- 驗證（5094）：自傳 3 段各有 1 句底線、段落下方不再有重複句子；底圖和文字框高度相同（1280：109／109、375：50／50），線落在原文字下；游標放進那句出現說明。截圖 `instance/shots/fusion5/fix5_{before,after}_{1920,1280,375}.jpg`、`fix5_after_1280_zoom.png`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py` 一組跑，21 通過。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 4：寫作室滿版
+
+- 使用者：「怎麼沒有用滿的畫面」。1920 寬時編輯區只用中間 1200px（`.page--banded` 與頁首用 `--page` 限寬）。
+- A4 畫面時整頁（頁首麵包屑、步驟條、寫作室、下方「其他工具與版本紀錄」）改用視窗寬、左右各留 20px；紙張維持真 A4（794px）在中間欄置中；1600 以上左目錄 280、右面板 420、寫作室高度加大。切到「編輯文字」恢復原本寬度。只改 `student-writing-layout.css`。
+- 驗證（5094）：1920×1000 寫作室 x=20、寬 1865，紙 794 置中，下方工具區同寬；1280 寫作室 x=20、寬 1225；375 不左右捲動。截圖 `instance/shots/fusion5/fix4_{before,after}_{1920,1280,375}.jpg`。
+- 測試：只改樣式，跑 `test_portfolio_view.py` 確認頁面結構不變，7 通過。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 3：一進來第一屏就看到 A4 紙
+
+- 驗收指出 A4 上方疊太多區塊。原本 1280×800 紙從 y=724 才開始（上方：頁首大標題 79、步驟條 79、送審進度 213、儲存狀態 24、範本句提示 51、「A4 紙面／編輯文字」40）。
+- 在 A4 寫作室時：送審進度收起（「送給導師」清單與上方狀態已涵蓋；導師請你修改時照常顯示，導師整體留言一眼看得到；送出／沒送出等事件通知照舊）；和上方一列重複的儲存狀態、範本句提示、「A4 紙面／編輯文字」切換、頁首大標題、步驟條上的校系名稱都不顯示。切到「編輯文字」時全部照常出現。
+- 修改：`student_autobiography.html`（送審進度外包 `f5-track-wrap`、儲存狀態標 `data-f5-quiet`）、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 1 項）。
+- 驗證：1280×800 一進來紙從 y=246 開始，可見 554／1123px（上半頁）；375×812 紙從 y=266 開始，可見 518px；按「編輯文字」切換列與標題回來，再回 A4 又收起。截圖 `instance/shots/fusion5/fix3_{before,after}_{1280,375}_firstscreen.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，103 通過。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 2：上方工具列不橫向捲動，放不下收進「⋯ 更多」
+
+- 驗收指出 1280 寬打開右側面板時工具列被擠（「整頁／100%」被截、出現橫向捲軸）。
+- 工具列設為不捲動；按鈕不再被擠扁（只有校系名稱、狀態字可縮，狀態字至少留「第 N 版 · 字數」）；空間不夠時依序把「預覽與列印 → 編輯文字 → 版本紀錄 → 尋找」收進「⋯ 更多」選單，空間夠了自動放回（`bio-fusion5.js`，用 ResizeObserver 偵測）。電腦寬度不顯示「整頁／100%」（第 8 項已做）。
+- 另修：「和導師看過的版本比較」在沒有可比的版本時仍顯示（按鈕樣式蓋過 hidden），改為真的隱藏。
+- 驗證：1280 開面板：工具列寬 1198、內容 1198，不捲動、不需要「更多」；1100 開面板：預覽、編輯文字、版本紀錄收進「⋯」，打開選單可點；375：工具列 374／374、不捲動。截圖 `instance/shots/fusion5/fix2_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py` 一組跑，20 通過（新增 1 項檢查「更多」選單）。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 1：紙面與 Word 拿掉段落粗體小標題
+
+- 主對話驗收指出：A4 紙面段落上方有粗體小標題（例如「在競賽裡，學會把需求做成系統」），違反使用者規則「紙面不要粗體、不要小標題，只有章名」。
+- `partials/portfolio_papers.html` 不再印段落標題（自傳頁 A4、預覽 A4、導師端共用）；`package_service._chapter_body` 的 04 自傳、05 讀書計畫不再加段落標題，Word 與紙面一致。段落標題仍保留在資料、左側目錄與編輯文字畫面。
+- 新增測試：紙面、預覽頁與 Word 都沒有段落小標題，正文仍在。
+- 驗證：5093 自傳章只剩「04　自傳」章名，段落直接接正文。截圖 `instance/shots/fusion5/fix1_{before,after}_{1280,375}.jpg`。
+- 測試：`test_package_docx.py test_portfolio_view.py test_autobiography.py test_autobiography_fusion5.py` 一組跑 81 通過；新測試加入後 `test_autobiography_fusion5.py` 12 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 10 項：多校版本切換
+
+- 左上校系選單列出每所目標校系的自傳狀態：第幾志願、第幾版、送審狀態（等導師回覆／導師請你修改／導師已確認）；還沒起稿的校系可「用這份當起點」或「從頭開始」。
+- 新增 `POST /student/autobiography/copy` 與 `autobiography_service.copy_to_program`：把目前這所的最新版複製成另一所的第 1 版（證據清單用那所的已確認資料重算），之後兩所各改各的；那所已經有自傳就不覆蓋；只能複製到自己的目標校系；留操作紀錄 `autobiography.copy`。
+- 手機：校系切換獨立一行放在按鈕上面（原本手機看不到）；視窗寬度改變時目錄跟著收起／展開。
+- 修改：`student.py`（`_f5_schools`、複製路由）、`autobiography_service.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 2 項）。
+- 驗證：5093 專五加到 5 個志願 → 選單顯示第 1 志願第 1 版、其餘「還沒起稿」→ 對第 2 志願按「用這份當起點」→ 跳到虎尾科大第 1 版、內容已複製、選單兩所都是第 1 版。375 選單寬 356、不左右捲動。截圖 `instance/shots/fusion5/item10_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，100 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 9 項：版本紀錄面板（時鐘）
+
+- 上方時鐘改成打開「版本紀錄」面板（新到舊）：第幾版、時間、誰改的（你／導師名字／用範例起稿／貼上起稿／你（還原舊版））、哪一版是送給導師的；舊版有「看這版改了什麼」（連到原本的版本頁逐段比較）和「還原成這版」。手機版時鐘放在下方圖示軌。
+- 新增 `POST /student/autobiography/<id>/restore`：只能還原自己的版本；把舊版段落用 `save_imported` 另存成最新一版（origin=restore），中間的版本都保留，留操作紀錄 `autobiography.restore`；專五以前照舊停用。
+- 修改：`student.py`（`_f5_versions`、還原路由）、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 2 項：還原另存新版、不能還原別人的版本）。
+- 驗證：5093 用範例起稿成第 2 版 → 時鐘面板列 2 版 → 還原第 1 版 → 變第 3 版「你（還原舊版）」，第 1、2 版還在，上方提示「已把第 1 版的內容另存成最新的第 3 版」。375 圖示軌 6 個、上方一列右緣 368px。截圖 `instance/shots/fusion5/item9_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py test_autobiography_backup.py` 一組跑，41 通過、1 失敗（`test_drive_mode_backs_up_to_school_drive`）；同一個測試在融合 5 之前的 3908b8f2 也失敗，屬既有的雲端備份測試環境問題，和這次修改無關。
+
+## 2026-11-26｜Claude｜融合 5 第 8 項：導師建議像追蹤修訂＋和導師看過的版本比較
+
+- 導師的建議修改直接標在該段下方：紅色刪除線＝建議拿掉、綠底＝建議換成，旁邊「接受／不接受」送到既有的 `student.autobiography_suggestion_action`（接受會存成新版，不刪舊版）。
+- 「導師意見」面板新增「和導師看過的第 N 版比較」：用送審時存的版本（`snapshot_json.autobiography.output_id`）和現在比，逐段 `version_diff`，有改的段落下方攤開差異；再按一次收起。
+- 中等寬度筆電上方一列不再擠成兩行：文字鈕不換行；1360 以下不顯示導師狀態字（送出清單、送審進度、圖示軌紅點都還有）；1100 以上不顯示「整頁／100%」（電腦版紙面一定放得下）。
+- 修改：`student.py`（`_f5_data` 加建議與比較；修正迴圈變數蓋掉 review 參數）、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證（5093 走真實流程）：學生送審 → 導師 teacher01 對第 1 段提出「研究電腦遊戲的設定檔 → 拆解電腦遊戲的設定檔」→ 學生改一段並存成第 3 版 → 紙上出現 1 處追蹤修訂，比較顯示 1 段有改 → 按「接受」後變第 4 版、文字已替換、標記消失。375 不左右捲動。截圖 `instance/shots/fusion5/item8_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_suggestions.py test_autobiography_start.py test_portfolio_view.py` 一組跑，33 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 7 項：字數與頁數估算
+
+- 每段 A4 文字下方右側顯示「122／250 字」，超過建議字數變色並提示；上方一列顯示「532／2200 字 · 約 1 頁」，打字即時更新。手機上方一列放不下，總字數同時放在「這章需要什麼」面板最上面。
+- 每段上限沿用 `autobiography_service.paragraph_budgets`（依簡章比重分配；標題對不上的段落用 250），總量 2200 字、一頁約 700 字（和 `portfolio_view.CHARS_PER_PAGE` 一致）。列印不顯示。
+- 修改：`student.py`（`_f5_data` 加每段上限）、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證：5093 種子草稿 5 段 149／122／101／83／77 字、全份 532 字約 1 頁；375 面板顯示「全份 532／2200 字 · 約 1 頁」。截圖 `instance/shots/fusion5/item7_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py test_autobiography.py` 一組跑，67 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 6 項：尋找（放大鏡／Ctrl+F）
+
+- 上方一列加放大鏡；A4 寫作室顯示時 Ctrl+F 開本頁的尋找。尋找框浮在紙區右上，顯示「1／24 · 第 5 頁」，↑↓ 或 Enter／Shift+Enter 換上一個、下一個，Esc 關閉。
+- 紙上固定文字用瀏覽器的標示功能（CSS Highlight，不改動頁面內容、不影響存檔）；可打字的段落把框標亮並選起那段字。頁碼和紙下方「— N —」一致。
+- 手機上方一列放不下，「尋找」放到下方圖示軌第 5 個，尋找框改成整列寬。
+- 修改：`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證：5093 Ctrl+F 搜「資料」24 筆，按 6 次 Enter 到「7／24 · 第 5 頁」並標亮；375 搜「網頁」9 筆，框寬 361、不左右捲動。截圖 `instance/shots/fusion5/item6_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py` 一組跑，12 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 5 項：@ 插入資料；修正自動儲存後按「儲存」被擋
+
+- 紙上打 @（或點每段下方「@ 插入資料」）跳出已確認資料清單（F 編號、短名稱、類別），@ 後面打字可篩選，↑↓ 選、Enter 插入、Esc 取消；插入的是資料短名稱。
+- 存檔時新增 `autobiography_service.link_sources`：段落文字出現某筆已確認資料的名稱，就記成這段的證據（只加不減），所以插入的句子存檔後會帶證據章。短名稱規則抽成 `fact_short`。
+- 修正既有問題：A4 打字觸發自動儲存（每 2 秒存成新版）後，再按「儲存」會送到舊版而被擋（409「這段期間學生已經存了第 N 版」）。自動儲存成功後同步更新表單送出位址（`student_autobiography.html` 自動儲存程式）。
+- 修改：`autobiography_service.py`、`student.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 2 項）。
+- 驗證：5093 在第 1 段打「我考取@網頁」→ 清單出現 F3、F10、F15 → ↓ Enter 插入「網頁設計乙級」→ 按儲存成功（第 3 版，不再 409）→ 第 1 段出現 F10 證據章。375 清單寬 340、不超出。截圖 `instance/shots/fusion5/item5_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_autobiography.py test_autobiography_review.py test_autobiography_suggestions.py test_package_docx.py` 一組跑，97 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 4 項：句子證據章、找不到根據
+
+- 每段 A4 文字下方加「根據 F1 F2…」證據章，點一下展開那筆已確認資料（標題、內容）；找不到根據的句子另列在下方，虛線底＋「找不到根據」，點了會在紙上選取那句。
+- 資料來源是既有 `autobiography_review.review_paragraphs`（上次儲存時檢查）；後端新增 `_f5_data` 把每段證據與疑點以 JSON 放進頁面。只在螢幕顯示，列印與 Word 都不含（新測試確認 Word 不含）。
+- 修改：`student.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證：5093 種子草稿顯示 3 句找不到根據；範例草稿 11 個證據章，點 F1 展開「成績：資訊科技（1 年級，92 分）」。375 不左右捲動。截圖 `instance/shots/fusion5/item4_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py test_package_docx.py` 一組跑，29 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 3 項：【請補】N ↓
+
+- 上方一列新增「【請補】N ↓」：數紙上所有【請補】，點一下捲到下一個並選起來（循環），打字時數字即時更新，全部補完就隱藏。
+- 修正：`bio-fusion5.js` 改放在 A4 編輯程式之後載入（原本先跑，數不到紙上的文字框）。
+- 手機上方一列放不下：手機版「【請補】」縮成「補」、「送給導師」縮成「送出」、不顯示「下一步（重做）」，上一步保留。
+- 修改：`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`；新增 `tests/test_autobiography_fusion5.py`。
+- 驗證：5093 範例草稿 8 處【請補】，連按兩次依序選到第 1、2 個；375 上方一列右緣 368px，不超出。截圖 `instance/shots/fusion5/item3_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py` 一組跑，19 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 2 項：送給導師＋送出前檢查；拿掉粉紅色 AI 說明框
+
+- 目標：按「送給導師」先跳出檢查清單，可「先去補」或「還是送出」，不擋送出；沿用既有送審（`student.target_request_review`，next=bio）。
+- 清單內容（`app/routes/student.py` 的 `_send_checklist`）：導師上次退回時的段落留言數與還沒決定的建議修改數（第一次送出則註明）、還有幾處【請補】、幾句找不到根據（列第一句）、哪些章還沒寫（含讀書計畫）。送出規則與送審進度相同；已送出且沒改時改成「這一版已經送出，等導師回覆」。
+- 「先去補」：依序跳到第一個【請補】、空白段落、找不到根據的那句，並在紙上選取。有未儲存的修改時，清單提醒先「存成新版本」。按鈕上有待補項目數；Esc 或點外面關閉。
+- 使用者要求：A4 下方與起稿頁的粉紅色「AI 與資料使用說明」框拿掉，說明改成小助手面板裡一行字（內容不變）。
+- 手機：清單在上方一列下方展開、左右留邊；「存成新版本」在手機顯示「儲存」，上方一列不再重疊。
+- 修改：`student.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_start.py`（新增 2 項）。
+- 驗證：5093 專五實測：清單 4 項正確（3 句找不到根據）；「先去補」選到那句；按「還是送出」後網址帶 sent=1、狀態變「等待導師回覆」。375 清單寬 355、頁面不左右捲動。截圖 `instance/shots/fusion5/item2_*.jpg`。
+- 測試：`test_autobiography_start.py test_autobiography_junior_blocked.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，91 通過。
+- 下一步：第 3 項【請補】N ↓。
+
+## 2026-11-26｜Claude｜融合 5 第 1 項：版面骨架（Google 文件式寫作室）
+
+- 目標：照使用者貼來的融合 5 電腦版設計稿重排 A4 編輯區，並套用系統 student-v2 版型與字級；手機、平板設計稿沒有，由 Claude 自行設計。
+- 電腦（≥1100）：上方一列（目錄鈕＝紙加三條線、校系切換、上一步／下一步、第幾版與儲存狀態、導師狀態、時鐘＝版本紀錄、預覽、存成新版本＝第三級、送給導師＝主要）｜左目錄 240（可收起，收起整欄拿掉）｜連續 A4（每頁下方「— N —」）｜右側面板 370（預設不開）｜圖示軌 64（這章需要什麼、我的資料、小助手、導師意見）。右下「到最底／回到頂端」。
+- 平板（721–1099）：目錄改從左側拉出的抽屜；面板開啟時佔一欄，紙面自動縮小不被蓋住。手機（≤720）：上方一列只留常用鈕；紙面佔大半個畫面；圖示軌在紙面下方一排；面板從下方拉起。
+- 修改：`student_autobiography.html`（A4 區改版，保留既有程式用的所有 data 屬性）、新增 `app/static/js/bio-fusion5.js`、`student-writing-layout.css` 新增融合 5 區塊（只用共用變數）。`tests/test_portfolio_view.py` 更新一個 class 名稱的檢查。
+- 暫時做法：「送給導師」先捲到送審進度並聚焦送出鈕（第 2 項改成送出前檢查清單）；導師意見面板顯示數量，完整接受／不接受仍在「編輯文字」的導師分頁（第 8 項再搬到紙上）。
+- 驗證：5093 專五實測 1280：欄寬 240｜紙｜370｜64，頁面不左右捲動；375：上方一列 7 鈕放得下、紙面高 612px、面板從下方拉起。截圖 `instance/shots/fusion5/item1_before_*.jpg`、`item1_after_*.jpg`。
+- 測試：`test_autobiography_start.py test_autobiography_junior_blocked.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，89 通過。
+- 下一步：第 2 項送給導師＋送出前檢查。
+
+## 2026-11-26｜Claude｜融合 5 第 0 項：一進來就是完整 A4，三種開始方式
+
+- 目標：使用者 11-26 03:30 決定拿掉「先填五題申論題」。第一次進自傳頁就看到用自己資料排好的完整 A4，選一種方式開始：看範例直接改（預設）、自己寫、貼上別處寫好的。
+- 修改：`app/services/autobiography_service.py` 新增 `sample_paragraphs`（只用已確認資料與以前寫過的回答排範例，沒資料留【請補】，不呼叫 AI）、`blank_paragraphs`（章名＋淡灰提示）、`split_pasted`（依小標題分章，分不出來全放「自傳」）、`start_draft`。`app/routes/student.py` 新增 `POST /student/autobiography/start`，頁面多給 `start_preview`（不存資料庫的範例 A4）與貼上後找不到根據的句子。`portfolio_view.build` 可傳暫時草稿。`student_autobiography.html` 上方三選一、下方範例 A4（自動停在 04 自傳頁），五題引導收進「想被一步一步問？」摺疊區；`portfolio_papers.html`、`autobiography-preview-mode.js` 空段落顯示淡灰提示。
+- 版型統一：新樣式只用 student-v2 共用變數（`--card`、`--line`、`--ink`、`--accent`、`--radius-card`、`--fs-*`、`--rz-font`），深淺色跟著系統走。
+- 規則照舊：專三以下看得到範例 A4，三個開始鈕停用；換方式會另存新版，舊版不刪；貼上空白不存。
+- 驗證：5093 專五 113534903 實測貼上三段 → 分到學習動機、困難與成長、未來規劃，「全國程式競賽冠軍」被標為找不到根據；1280、375 都不左右捲動。截圖 `instance/shots/fusion5/item0_after_*.jpg`（改前畫面是五題引導表單，這次沒有另外截）。
+- 測試：新增 `tests/test_autobiography_start.py`（9 項：三種入口、空白貼上、換方式保留舊版、專三停用、導師端與 Word 內容一致）；`test_autobiography_start.py test_autobiography_junior_blocked.py test_autobiography.py test_portfolio_view.py test_package_docx.py` 一組跑，81 通過（修正一個舊測試的步驟名稱）。
+- 下一步：第 1 項版面骨架（上方一列、左目錄、連續 A4、右圖示軌）。
+
+## 2026-11-26｜Codex｜備審 A4 手機工具列與檔案縮圖
+
+- 目標：改善 375px 工具列折行、儲存鍵太窄，以及大綱和素材擠壓紙面的問題。核對「我的檔案」的顯示。
+- 修改：`student_autobiography.html`、`student-writing-layout.css`、`a4-fit.js`、`autobiography-preview-mode.js`。手機工具列改為單排，整頁與 100% 共用一個切換位置。大綱及素材各自可在紙面下方開啟，一次只顯示一個。紙張依可用寬度縮放。
+- 原因與修正：「我的檔案」原本只有檔名連結，上一輪截圖的灰塊是遮蔽檔名的效果。圖片現在使用既有本人檔案檢視路由載入縮圖，PDF 會標示檔案類型。
+- 瀏覽器驗證：375px 儲存鍵由 44×44 變成 64×44，紙面寬由 320 增為 345，素材開啟時可捲動的紙面區高度由 201 增為 409。五張示範檔案都成功載入及解碼。1280px 素材仍可和大綱同時分欄顯示。截圖在 `logs/a4-browser/mobile-*-375-*.png`。
+- 自動化驗證：`test_portfolio_view.py`、`test_autobiography_images.py`、`test_autobiography.py` 共 69 項通過（91.79 秒）。新增檢查圖片檢視路由及 PDF 類型標示。
+- 版本：本輪前已依核准順序完成合併 `f2c619eb`、A4 修改 `d5930919`。本輪修正留在同一工作樹待檢視。
+- Claude 接手驗收（11-26）：5093 測試站專五 113534903 實看。375px 工具列 7 顆同一列、儲存 64×44、頁面不左右捲動，五張縮圖都載入；1280px 仍是大綱／紙面／素材三欄。`tests/test_portfolio_view.py tests/test_package_docx.py` 16 通過。截圖 `instance/shots/fusion5/step1_*.jpg`。已提交。
 ## 2026-11-26｜Claude｜修正：導覽邀請泡泡在手機功能開關頁蓋住開關標題
 
 - 目標：E 子任務轉達（D 在 `3a26c05b` 新增第三個開關時發現）：手機 375 的 `/admin/feature-switches`，「需要導覽【功能開關】嗎？」泡泡蓋住「系統效能：省效能模式（平衡靜態版）」的標題，違反準則 A2。

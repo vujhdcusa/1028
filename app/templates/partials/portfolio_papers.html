@@ -126,8 +126,8 @@
       {% if loop.first %}<h1 class="pv-paper__title">{{ chapter.no }}　{{ chapter.title }}</h1>{% endif %}
             {% for paragraph in page_paragraphs %}
       <article class="pv-paragraph">
-        <h2>{{ paragraph.title }}</h2>
-        <p{% if embedded %} data-inline-paragraph="{{ paragraph.index }}"{% endif %}>{{ paragraph.text }}</p>
+        {# 使用者規則（2026-11-26 融合 5 驗收）：紙面不要粗體、不要小標題，只有章名；段落標題只留在資料與目錄，不印在紙上 #}
+        <p{% if embedded %} data-inline-paragraph="{{ paragraph.index }}"{% if paragraph.hint %} data-hint="{{ paragraph.hint }}"{% endif %}{% endif %}>{{ paragraph.text }}</p>
       </article>
             {% endfor %}
 

@@ -9,6 +9,8 @@
   const files = panel.querySelector('.bio-material-drawer');
   const filesToggle = panel.querySelector('.bio-a4-files');
   const stage = page.querySelector('[data-a4-stage]');
+  const compact = matchMedia('(max-width: 999px)');
+  const outline = page.querySelector('#bio-outline details');
   const materialStatus = panel.querySelector('[data-a4-material-status]');
   const side = files?.querySelector('[data-material-side]');
   const expand = files?.querySelector('[data-material-expand]');
@@ -17,6 +19,7 @@
     side.title = left ? '移到右側' : '移到左側'; side.setAttribute('aria-label', side.title);
   }
   function showFiles(open) {
+    if (open && compact.matches && outline) outline.open = false;
     files.hidden = !open;
     filesToggle.setAttribute('aria-expanded', String(open));
   }
@@ -38,6 +41,12 @@
       filesToggle.focus();
     }
     files.querySelector('[data-material-close]').addEventListener('click', close);
+    files.addEventListener('error', event => {
+      const image = event.target;
+      if (!image.matches('[data-a4-file-thumbnail]')) return;
+      image.hidden = true;
+      image.nextElementSibling.hidden = false;
+    }, true);
     document.addEventListener('keydown', event => {
       const focused = document.activeElement;
       if (event.key === 'Escape' && !panel.hidden && !files.hidden
@@ -262,6 +271,7 @@
     field.rows = Math.max(3, Math.ceil(source.value.length / 36));
     field.setAttribute('aria-label', source.getAttribute('aria-label'));
     field.value = source.value;
+    if (paragraph.dataset.hint) field.placeholder = paragraph.dataset.hint;
     field.addEventListener('focus', () => { activeField = field; });
     field.addEventListener('dragover', event => {
       if (event.dataTransfer.types.includes('application/x-portfolio-material')) event.preventDefault();
@@ -395,12 +405,23 @@
     form.requestSubmit(document.getElementById('btn-manual-save'));
   });
   tools.hidden = false;
-  const outline = page.querySelector('#bio-outline details');
-  if (outline && matchMedia('(min-width: 1000px)').matches) outline.open = true;
-  // 工具列的「章節目錄」：跳到大綱並展開，手機上不用捲過整疊紙也能直接跳到任一章
-  tools.querySelector('a[href="#bio-outline"]')?.addEventListener('click', () => {
-    if (outline) outline.open = true;
-  });
+  const outlineToggle = tools.querySelector('a[href="#bio-outline"]');
+  if (outline && outlineToggle) {
+    outline.open = !compact.matches;
+    outlineToggle.addEventListener('click', event => {
+      if (!compact.matches) {
+        outline.open = true;
+        return;
+      }
+      event.preventDefault();
+      showFiles(false);
+      outline.open = !outline.open;
+      if (outline.open) outline.scrollIntoView({block: 'nearest'});
+    });
+    outline.addEventListener('click', event => {
+      if (compact.matches && event.target.closest('a[href^="#"]')) outline.open = false;
+    });
+  }
 
   // 測試報告 T01（2026-11-25）：A4 紙面 ⇄ 編輯文字自由切換，不用先儲存。
   // 兩邊共用同一份表單：A4 上打的字即時寫回編輯器；切回 A4 時再把編輯器的字帶回紙上。
