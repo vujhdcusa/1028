@@ -151,7 +151,8 @@ html[data-theme="dark"] .attendance-page {
   gap: .35rem;
   flex: 1 1 12.75rem;
   padding: .15rem .42rem;
-  border-inline-start: 3px solid var(--register-blue);
+  border: 1px solid var(--register-blue); /* U4：不用左線 */
+  border-radius: 6px;
   background: var(--register-soft);
 }
 
