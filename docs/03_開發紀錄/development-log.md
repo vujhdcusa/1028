@@ -1,3 +1,13 @@
+## 2026-11-26｜Claude｜主任端走查與修正 13 項
+
+- 目標：使用者要求以主任身分實際點每一頁，列出「不懂系統的人會覺得奇怪」的地方並逐一修。用使用者開好的 5097（本分支）、陳主任帳號操作。
+- 修正：(1) 主任登入工作台標題寫「科辦工作台」→ 主任顯示「主任工作台」；(2) 工作台只把側欄 10 頁再列一次、看不出要做什麼 → 上方改成實際待辦卡（表單待核准上架、轉科案件待你確認／核對、轉學抵免待確認，0 件不列）與主任要留意的「有缺口／資料待確認的學生」人數，原清單移到下面改名「其他功能」（`app/routes/main.py` `_staff_todos`、`_chief_attention`，`dashboard.html`）；(3) 換帳號後按上一頁回到別人的工作台網址看到「沒有權限」→ 直接轉回自己的工作台（`app/__init__.py`）；(4) 轉科案件只藏在轉學生頁的小字連結 → 側欄「學生資料」加「轉科案件」，頁名統一（`staff_nav.py`、`transfer_reviews.html`）；(5) 轉學生頁空白說明寫「科辦或主任建立紀錄後」但頁面沒有建立入口 → 改成實際來源（學生自己填抵免進度），拿掉混放的轉科連結（`staff_transfer_students.html`）；(6) 全年級學生、年級總覽等表格在側欄打開約 800px 寬時姓名、表頭一字一行 → 表頭不換行、中文不拆字、長欄留最小寬度（`student-v2/staff.css`）；(7) 全年級學生上方狀態鈕與下拉「畢業狀態」重複 → 拿掉下拉（`staff_students.html`）；(8) 學生詳細頁證照寫「修課中」→「尚未達成」（`chief_student_view.py`）；(9) 操作紀錄對象顯示「user #1」→ 學生姓名與學號（`main.py` `staff_activity`、`staff_activity.html`）；(10) 達成率與預警三顆意思重疊的匯出按鈕 → 收成「匯出 Excel」選單（`staff_meeting.html`、`staff-meeting.css`）；(11) 表單管理沒有看得到的頁面標題 → 補標題與說明（`staff_forms.html`）；(12) 年級總覽右上黑色主按鈕其實只是跳頁 → 改成外框小按鈕（`grade_overview.html`）；(13) 通知頁對科辦顯示學生用的副標與畢業免責聲明 → 科辦不顯示（`notifications.html`）。分頁標題「｜科主任」「｜科辦」統一成系統名稱。
+- 沒改（已由其他對話處理）：電子獎狀關閉後鈴鐺仍顯示「有 1 張電子獎狀申請等待處理」、點了是「此功能目前未開放」——導師端對話已在 `graduation.py` 過濾。
+- 測試：相關 35 個測試檔 456 項，第一次 5 項失敗：3 項是本次預期的改變（側欄多「轉科案件」、別的角色工作台改轉址），已更新 `tests/test_staff_shell.py` 並新增 2 項（主任工作台、轉址），該檔 30 項通過；另 2 項（`test_form_library_routes.py::test_forms_page_search_and_empty_state`、`test_graduation_dashboards.py::test_teacher_split_pages_open_filter_and_guard_roles`）來自其他對話未提交的改動（學生表單頁文字、導師稱謂），不是本次造成，未處理。沒有跑整套。
+- 瀏覽器驗證（使用者同意後重開 5097，同一指令、顯示卡 OCR，工作目錄本分支）：以陳主任逐頁檢查 10 頁皆 200、標題與文字正確；打開 `/teacher/dashboard` 自動轉回主任工作台；鈴鐺不再有電子獎狀通知；1024 寬下全年級學生表格不再一字一行、改框內左右捲。驗證時另發現並修正：匯出選單用絕對定位，按鈕換行到左邊時選單被側欄蓋住 → 改在按鈕正下方展開（`staff-meeting.css`）；全年級學生頁兩顆匯出按鈕也收成同樣選單；工作台「轉科案件」卡補說明。
+- 其他對話造成、未處理的測試失敗：`test_award_certificates.py::test_staff_dashboard_hides_disabled_awards_and_keeps_role_entries[assistant…]`、`test_w1_data_consistency.py::test_assistant_export_has_no_roster_and_other_roles_blocked`——都是同日另一個對話讓科助也能看全年級學生，測試仍寫科助不可看。
+- 未提交：同一批檔案（`dashboard.html`、`app/__init__.py`、`staff_nav.py`、`chief_student_view.py`、`staff_meeting.html`）混有其他對話未提交的段落，提交時要逐段挑。
+
 ## 2026-11-26｜Claude｜科助開放查看個別學生、教職員每頁導覽補完整
 
 - 目標：使用者問科助為什麼看不到學生的證照、出缺勤、被當、記過、重修，決定「全部開放給科助」；另外反映不知道怎麼操作，要求「每頁導覽寫得更完整」。

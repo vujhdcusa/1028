@@ -3,12 +3,12 @@
 {% from "partials/nav.html" import masthead with context %}
 {% from "partials/page_frame.html" import status_filter, empty_state %}
 {% set page_name = "staff-transfer-students" %}
-{% block title %}轉學生｜科辦{% endblock %}
+{% block title %}轉學生｜資管科智慧學習歷程系統{% endblock %}
 {% block navigation %}{{ masthead(user, "轉學生") }}{% endblock %}
 {% block content %}
 <section class="work-shell" data-work-role="staff">
-  <header class="work-heading" data-tour="轉學生自填的抵免進度；正式抵免以教務處為準。" data-tour-order="1"><div><h1>轉學生</h1><p>轉學生抵免進度由科辦與主任確認。轉學抵免不代表學校正式審核結果。</p></div></header>
-  {% if user.job_title in ("科助", "主任", "副主任") %}<p><a href="{{ url_for('staff.transfer_reviews') }}">轉科待核案件</a></p>{% endif %}
+  <header class="work-heading" data-tour="轉學生自填的抵免進度；正式抵免以教務處為準。" data-tour-order="1"><div><h1>轉學生</h1><p>核對轉學生自己填寫的抵免進度，按「確認」表示已核對。轉學抵免不代表學校正式審核結果；轉科案件在左側「轉科案件」。</p></div></header>
+  {# 主任端走查 2026-11-26：轉科案件改在側欄「轉科案件」，這頁只處理轉學抵免，不再混放 #}
   {# 固定外框：確認狀態篩選＋件數 #}
   {% if total_count %}{{ status_filter([
     ("", "全部", total_count, url_for("staff.transfer_students")),
@@ -30,7 +30,7 @@
         {% endfor %}
       </tbody>
     </table></div>{% elif total_count %}{{ empty_state("這個狀態目前沒有轉學生", "換成「全部」可以看到所有轉學生。", ("看全部", url_for("staff.transfer_students"))) }}
-    {% else %}{{ empty_state("還沒有轉學生", "科辦或主任替學生建立轉學抵免紀錄後，會列在這裡讓你核對。") }}{% endif %}
+    {% else %}{{ empty_state("還沒有轉學生的抵免進度", "轉學生在自己的「轉學抵免」頁填寫抵免進度後，會列在這裡讓你核對與確認。轉學生帳號由系統管理員在轉科案件建立。") }}{% endif %}
   </section>
 </section>
 {% endblock %}

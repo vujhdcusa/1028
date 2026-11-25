@@ -701,8 +701,16 @@ def staff_activity():
     ids = [member.id for member in staff if not person or member.id == person]
     logs = (AuditLog.query.filter(AuditLog.user_id.in_(ids))
             .order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(200).all()) if ids else []
+    # 主任端走查 2026-11-26：「對象」原本顯示 user #1 這種資料庫編號，看不出是誰；改成學生姓名與學號
+    user_ids = {log.target_id for log in logs if log.target_type == "user" and log.target_id}
+    people = {}
+    if user_ids:
+        for member in User.query.filter(User.id.in_(user_ids)).all():
+            profile = getattr(member, "student_profile", None)
+            number = profile.student_no if profile and profile.student_no else member.username
+            people[member.id] = f"{member.display_name}（{number}）"
     return render_template("staff_activity.html", user=user, logs=logs, staff=staff, person=person,
-                           see_all=see_all, label=audit_service.label)
+                           see_all=see_all, label=audit_service.label, people=people)
 
 
 @main_bp.get("/staff/dashboard")
@@ -717,15 +725,56 @@ def staff_dashboard():
         pending_certificates = AwardCertificate.query.filter_by(status="pending")
         certificate_count = pending_certificates.count()
         certificate_rows = pending_certificates.order_by(AwardCertificate.created_at, AwardCertificate.id).limit(5).all()
+    is_chief = staff_roles.is_chief(user)
     return render_template(
         "dashboard.html",
-        title="科辦工作台",
+        title="主任工作台" if is_chief else "科辦工作台",
         user=user,
         show_e_certificate=show_e_certificate,
-        staff_is_chief=staff_roles.is_chief(user),
+        staff_is_chief=is_chief,
         staff_pending_certificates=certificate_count,
         staff_certificate_rows=certificate_rows,
+        staff_todos=_staff_todos(user, is_chief),
+        staff_attention=_chief_attention() if is_chief else [],
     )
+
+
+def _staff_todos(user, is_chief):
+    """主任端走查 2026-11-26：工作台原本只把側欄再列一次，看不出今天要做什麼。
+    改成列出「等這個人處理」的件數，每張卡直接連到處理的地方；0 件的不列。"""
+    from app.models import TransferCreditRecord, TransferReviewCase
+    from app.services import assistant_permissions, form_source_agent
+    todos = []
+    if is_chief:
+        count = len(form_source_agent.pending_items())
+        if count:
+            todos.append(("表單待核准上架", count, url_for("forms.staff_forms") + "#pending", "核准後學生與老師才看得到"))
+    if (is_chief or staff_roles.is_assistant(user)) and assistant_permissions.allowed(user, "transfer_review"):
+        status = "chief_pending" if is_chief else "assistant_pending"
+        count = TransferReviewCase.query.filter_by(status=status).count()
+        if count:
+            todos.append(("轉科案件待你" + ("確認" if is_chief else "核對"), count, url_for("staff.transfer_reviews"),
+                          "管理員送來的轉科案件"))
+    if assistant_permissions.allowed(user, "transfer_credit"):
+        count = TransferCreditRecord.query.filter(TransferCreditRecord.teacher_confirmed.isnot(True)).count()
+        if count:
+            todos.append(("轉學抵免待確認", count, url_for("staff.transfer_students", status="pending"),
+                          "核對學生填的抵免進度"))
+    return todos
+
+
+def _chief_attention():
+    """主任要留意的學生人數（不算待辦，只是提醒）：有缺口、資料待確認。"""
+    from app.services import chief_student_view
+    try:
+        rows = chief_student_view.students()
+    except Exception:  # noqa: BLE001  統計失敗不要讓工作台打不開
+        return []
+    cards = []
+    for key, hint in (("gap", "畢業門檻還有缺口"), ("check", "成績單或證照還沒確認，無法判斷")):
+        cards.append((chief_student_view.STATUS_FILTERS[key], sum(1 for row in rows if row["status_key"] == key),
+                      url_for("staff.chief_students", status=key), hint))
+    return cards
 
 
 @main_bp.get("/admin/dashboard")

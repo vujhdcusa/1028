@@ -199,6 +199,15 @@ def create_app(config_overrides=None):
         from app.services.admin_guard import LOGGED_OUT
         next_path = request.full_path.rstrip("?") if error.code == 401 and request.method == "GET" else None
         user = get_current_user()
+        if error.code == 403 and request.method == "GET" and user is not None:
+            # 主任端走查 2026-11-26：同一個瀏覽器換帳號登入後按「上一頁」，會回到上一個角色的工作台網址而看到「沒有權限」。
+            # 打開的是別的角色的工作台時，直接帶回自己的工作台，不顯示錯誤。
+            from app.services.feature_switches import HOME_ENDPOINTS
+            dashboards = {url_for(endpoint) for endpoint in HOME_ENDPOINTS.values()}
+            own = HOME_ENDPOINTS.get(user.role)
+            if own and request.path in dashboards and request.path != url_for(own):
+                from flask import redirect
+                return redirect(url_for(own))
         admin_logged_out = error.code == 401 and bool(session.pop(LOGGED_OUT, None))
         home_url = None
         if user is not None and user.role in ("teacher", "staff", "admin"):

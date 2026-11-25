@@ -46,6 +46,9 @@ def staff_nav_groups(user):
             # 2026-11-26 使用者決定：科助也要看個別學生的證照、不及格／重修、缺曠、獎懲（主任可在科助權限關掉）
             data += [("全年級學生", url_for("staff.chief_students"), "people")]
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
+        # 主任端走查 2026-11-26：轉科案件要主任確認，但入口只是「轉學生」頁裡的一個小字連結；改成側欄一項
+        if user.job_title in ("主任", "副主任", "科助") and assistant_permissions.allowed(user, "transfer_review"):
+            data.append(("轉科案件", url_for("staff.transfer_reviews"), "swap"))
         groups = [
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),
             ("學生資料", "people", data),

@@ -8,7 +8,7 @@
 <section class="work-shell">
   <header class="work-heading" data-tour="查看送審、獎狀與案件的提醒。" data-tour-order="1">
     <div>
-      <p class="small">畢業缺口案件、備審送審{% if show_e_certificate %}、電子獎狀{% endif %}與二技公告</p>
+      {% if user.role != "staff" %}<p class="small">畢業缺口案件、備審送審{% if show_e_certificate %}、電子獎狀{% endif %}與二技公告</p>{% endif %}
       <h1>通知</h1>
       <p>只做提醒與追蹤。點通知可開啟相關資料，開啟後會標為已讀。</p>
     </div>
@@ -43,6 +43,6 @@
     <p class="muted">目前沒有通知。</p>
     {% endif %}
   </section>
-  <p class="small muted">{{ "僅供提醒，本系統只幫你先對照。正式畢業資格審查由教務處負責（專四下、專五上教務處會請學生填寫自評表），以學校審核結果為準。" }}</p>
+  {% if user.role != "staff" %}<p class="small muted">{{ "僅供提醒，本系統只幫你先對照。正式畢業資格審查由教務處負責（專四下、專五上教務處會請學生填寫自評表），以學校審核結果為準。" }}</p>{% endif %}
 </section>
 {% endblock %}
