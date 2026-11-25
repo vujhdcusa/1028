@@ -7,7 +7,7 @@
 from flask import url_for
 from werkzeug.routing import BuildError
 
-from app.services import assistant_permissions
+from app.services import assistant_permissions, teacher_permissions
 
 
 def _optional(label, endpoint, icon):
@@ -31,7 +31,7 @@ def staff_nav_groups(user):
                 ("學生名單", url_for("main.teacher_roster"), "list"),
                 ("畢業門檻", url_for("main.teacher_graduation"), "check"),
                 ("目標校系", url_for("main.teacher_targets"), "target"),
-            ] + _optional("學期回顧", "term_review.teacher_page", "chart")),
+            ] + (_optional("學期回顧", "term_review.teacher_page", "chart") if teacher_permissions.allowed(user, "term_review") else [])),
             ("資源", "file", [("表單下載", url_for("forms.form_list"), "file")]
              + _optional("行事曆", "calendar.page", "calendar")),
         ]
@@ -50,7 +50,8 @@ def staff_nav_groups(user):
         if _chief(user):
             # 設計評審 C1（2026-11-25）：導師班級、科助權限都是「誰負責什麼」，放同一類，不再散在學生資料和最後一個大類
             groups.append(("班級與權限", "key", [("導師班級", url_for("staff.classes"), "class"),
-                                              ("科助權限", url_for("staff.assistant_permission_page"), "key")]))
+                                              ("科助權限", url_for("staff.assistant_permission_page"), "key"),
+                                              ("導師權限", url_for("staff.teacher_permission_page"), "key")]))
         groups += [
             ("表單與紀錄", "file", [
                 ("表單管理", url_for("forms.staff_forms"), "file"),

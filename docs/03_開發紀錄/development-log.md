@@ -1,3 +1,11 @@
+## 2026-11-26｜Claude｜導師權限：科主任可以開關導師的五項功能
+
+- 目標：使用者問「老師怎麼沒歸類在主任的權限管理」，要主任也能管導師（例如匯出 Excel）。
+- 做法：照科助權限同一套。新增 `app/services/teacher_permissions.py`（五項：匯出班級 Excel、查看學生資料摘要、送提醒給學生、學期回顧、用小助手改寫學生自傳；預設全開）。查看本班學生、確認或退回備審、段落留言是核心工作，不能關；修改自傳和留言同一個表單，這次不列。
+- 修改：`app/routes/teacher.py`、`app/routes/term_review.py`（後端強制檢查，關掉回 403）、`app/routes/staff.py`（`/staff/teacher-permissions` 頁與存檔、`teacher_can` 給模板用）、`app/services/staff_nav.py`（主任側欄「班級與權限」多「導師權限」；導師「學期回顧」跟著開關）、`staff_assistant_permissions.html` 改成兩種權限共用、`teacher_roster.html`／`teacher_student.html`／`partials/teacher_attention.html`／`teacher_autobiography_edit.html` 入口跟著藏。
+- 驗證：新增 `tests/test_teacher_permissions.py` 9 項；導師、科辦、學期回顧、科助權限相關 15 個測試檔共 146 項通過（`test_staff_shell.py` 側欄預期清單加上「導師權限」）。5091 實測：主任關掉「匯出班級 Excel」→ 導師名單按鈕消失、直接打下載網址 403 → 開回來按鈕恢復；手機 375 無橫向捲動，主控台 0 錯誤。
+- 下一步：隨 `claude/sellable-pass` 併進定版。
+
 ## 2026-11-26｜Claude｜賣給學校標準補強（分支 claude/sellable-pass）
 
 - 目標：使用者要求依「把系統賣給學校」的標準完成系統。

@@ -358,8 +358,8 @@
             aria-label="選取操作">
             <button type="button" class="button button--small button--accent" id="popover-btn-suggest"
               style="min-height:44px; padding:0 12px;">建議修改</button>
-            <button type="button" class="button button--small button--accent" id="popover-btn-ai-rewrite"
-              style="min-height:44px; padding:0 12px; background:var(--theme, #3b5998);">小助手幫我改</button>
+            {% if teacher_can("bio_ai") %}<button type="button" class="button button--small button--accent" id="popover-btn-ai-rewrite"
+              style="min-height:44px; padding:0 12px; background:var(--theme, #3b5998);">小助手幫我改</button>{% endif %}
             <button type="button" class="button button--small button--line" id="popover-btn-comment"
               style="min-height:44px; padding:0 12px;">加上註解</button>
           </div>

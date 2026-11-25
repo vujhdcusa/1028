@@ -43,7 +43,7 @@
         </button>
       </div>
       <div class="teacher-roster-actions">
-        <a class="button button--line button--export-excel" data-tour="一鍵匯出全班 Excel，含統計公式。" data-tour-order="5" href="{{ url_for('teacher.class_overview_export', class_name=selected_class) if selected_class else url_for('teacher.class_overview_export') }}" download>匯出 Excel</a>
+        {% if teacher_can("class_export") %}<a class="button button--line button--export-excel" data-tour="一鍵匯出全班 Excel，含統計公式。" data-tour-order="5" href="{{ url_for('teacher.class_overview_export', class_name=selected_class) if selected_class else url_for('teacher.class_overview_export') }}" download>匯出 Excel</a>{% endif %}
       </div>
     </div>
     {% set nobody_pending = only_pending and not pending_count %}

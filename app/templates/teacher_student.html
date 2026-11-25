@@ -19,7 +19,7 @@
     </div>
   </header>
 
-  <form method="post" action="{{ url_for('teacher.student_summary', student_id=student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">查看學生資料摘要</button><small>僅在本機統計，不傳送學生個人資料。</small></form>
+  {% if teacher_can("student_summary") %}<form method="post" action="{{ url_for('teacher.student_summary', student_id=student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">查看學生資料摘要</button><small>僅在本機統計，不傳送學生個人資料。</small></form>{% endif %}
 
   <nav class="work-panel" aria-label="學生資料快速導覽" data-tour="選項目直接跳到學生資料或送審紀錄。" data-tour-order="1">
     <div class="work-panel__head"><div><h2>快速查看</h2><p>點選項目，直接前往學生資料。</p></div></div>
@@ -124,7 +124,7 @@
       </div>
     </div>
     {% if target.old %}<p class="small muted mt-1">這是舊學年度簡章的校系，新的簡章已公布；送審紀錄保留，不需要再提醒準備。</p>{% endif %}
-    {% if not target.cancelled and not target.old %}
+    {% if not target.cancelled and not target.old and teacher_can("remind") %}
     {% if reminded == target.program.id %}<p class="notice mt-1" role="status">提醒已送出，學生點站內通知就會到這個校系的備審頁。</p>{% endif %}
     <details class="target-remind mt-1" data-target-remind><summary>提醒學生準備這個校系</summary>
       <form class="form-stack mt-1" method="post" action="{{ url_for('teacher.remind_target', student_id=student.id, program_id=target.program.id) }}">
