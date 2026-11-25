@@ -8,7 +8,7 @@
 {% set base = "/teacher/term-review" if user.role == "teacher" else "/staff/term-review" %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/term-review.css') }}">
 <section class="work-shell term-review" data-work-role="{{ user.role }}">
-  <header class="work-heading">
+  <header class="work-heading" data-tour="期末按右上角按鈕，產生本學期回顧草稿。" data-tour-order="1">
     <div><h1>學期回顧</h1>
       <p>範圍：{{ scope.label }}（{{ scope.students|length }} 位在學學生）。草稿只用彙總人數產生；每條建議要你選負責人與期限、按「確認成立」才生效。</p></div>
     <form method="post" action="{{ generate_url }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-term-generate>產生本學期回顧草稿</button></form>
@@ -26,7 +26,7 @@
     <p class="small muted">送給外部 AI 的只有匿名人數；姓名、學號、自由文字與缺曠明細都不會送出。</p>
   </section>
 
-  <section class="work-panel" data-section="overview">
+  <section class="work-panel" data-section="overview" data-tour="整體概況：只有人數，沒有名單。" data-tour-order="2">
     <h2>整體概況</h2>
     <p>{{ review.content_json.overview }}</p>
     <ul class="tr-stats">
@@ -51,9 +51,9 @@
     {% endif %}
   </section>
 
-  <section class="work-panel" data-section="groups">
+  <section class="work-panel" data-section="groups" data-tour="需要關心的群體只寫人數，名單到指定頁看。" data-tour-order="3">
     <h2>需要關心的群體</h2>
-    <p class="small muted">只寫人數，不列名單；要看是誰，請到畢業門檻、學生名單或達成率與預警頁。</p>
+    <p class="small muted">只寫人數，不列名單；要看是誰，請到{% if user.role == "teacher" %}「畢業門檻」或「學生名單」{% else %}「達成率與預警」或「年級總覽」{% endif %}。</p>
     {% if review.content_json.groups %}
     <ul class="tr-groups">{% for group in review.content_json.groups %}
       <li><strong>{{ group.count }}</strong><span>人</span><div><b>{{ group.label }}</b><small>{{ group.basis }}</small></div></li>
@@ -61,7 +61,7 @@
     {% else %}<p class="muted">目前沒有需要特別關心的群體。</p>{% endif %}
   </section>
 
-  <section class="work-panel" data-section="suggestions">
+  <section class="work-panel" data-section="suggestions" data-tour="選負責人與期限，按「確認成立」才算數。" data-tour-order="4">
     <h2>改善建議</h2>
     <p class="small muted">{{ review.content_json.suggestions_note }}</p>
     <ol class="tr-suggestions">
@@ -74,7 +74,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label>負責人
             <select name="owner_id" required><option value="">請選負責人</option>
-              {% for o in owners %}<option value="{{ o.id }}">{{ o.display_name or o.username }}{% if o.job_title %}（{{ o.job_title }}）{% elif o.role == "teacher" %}（導師）{% elif o.role == "admin" %}（管理員）{% endif %}</option>{% endfor %}
+              {% for o in owners %}<option value="{{ o.id }}"{% if o.id == user.id %} selected{% endif %}>{{ o.display_name or o.username }}{% if o.job_title %}（{{ o.job_title }}）{% elif o.role == "teacher" %}（導師）{% elif o.role == "admin" %}（管理員）{% endif %}</option>{% endfor %}
             </select></label>
           <label>期限<input type="date" name="due" required></label>
           <div class="tr-sug__buttons">
@@ -106,7 +106,7 @@
   {% endif %}
 
   {% if history|length > 1 %}
-  <section class="work-panel" data-section="history">
+  <section class="work-panel" data-section="history" data-tour="以前的回顧都留在這裡，可以點進去對照。" data-tour-order="5">
     <h2>過去的回顧</h2>
     <ul class="tr-history">{% for r in history %}
       <li>{% if review and r.id == review.id %}<b>{{ r.term_label }}</b>（目前顯示）{% else %}<a href="{{ base }}?id={{ r.id }}">{{ r.term_label }}</a>{% endif %}　{{ tw(r.created_at) }}　{{ "AI 輔助" if r.mode == "ai" else "規則產生" }}</li>

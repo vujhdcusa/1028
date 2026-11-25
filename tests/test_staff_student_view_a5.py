@@ -149,8 +149,12 @@ def test_chief_views_student_detail_with_internship_and_autobiography(app):
 
 
 def test_assistant_cannot_view_chief_pages_403(app):
-    """驗證科助（非主任）存取全年級學生與詳細頁被拒絕（403 Forbidden）。"""
+    """主任關掉科助的「查看全年級學生」後，科助存取全年級學生與詳細頁被拒絕（403）；預設是開的（2026-11-26）。"""
     _, asst_id, student_id, _ = _setup_staff_and_student(app)
+    from app.models import SystemSetting
+    with app.app_context():
+        db.session.add(SystemSetting(key="assistant_perm.student_view", value="0"))
+        db.session.commit()
     client = app.test_client()
 
     # 科助登入

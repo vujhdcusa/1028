@@ -61,6 +61,14 @@ def app(tmp_path):
     return app, ids
 
 
+def _assistant_student_view_off(app_):
+    """主任把科助的「查看全年級學生」關掉（2026-11-26 起預設開）。"""
+    from app.models import SystemSetting
+    with app_.app_context():
+        db.session.add(SystemSetting(key="assistant_perm.student_view", value="0"))
+        db.session.commit()
+
+
 def login(app, name):
     client = app.test_client()
     path = "/staff/login" if name in ("chief", "vice", "assist", "clerk", "t1") else "/login"
@@ -70,8 +78,14 @@ def login(app, name):
 
 # ---------- 只有科主任看得到 ----------
 
-def test_only_chief_and_vice_can_open_the_student_overview_and_detail(app):
+def test_chief_vice_and_assistant_can_open_the_student_overview_and_detail(app):
+    """2026-11-26 使用者決定：科助預設也能看；主任關掉「查看全年級學生」後科助看不到。"""
     app_, ids = app
+    for name in ("chief", "vice", "assist"):
+        client = login(app_, name)
+        assert client.get("/staff/students").status_code == 200, name
+        assert client.get(f"/staff/students/{ids['s1']}").status_code == 200, name
+    _assistant_student_view_off(app_)
     for name in ("chief", "vice"):
         client = login(app_, name)
         assert client.get("/staff/students").status_code == 200
@@ -146,3 +160,25 @@ def test_staff_confirms_existing_transfer_credit(app):
         record = TransferCreditRecord.query.filter_by(student_id=ids["s1"]).one()
         assert record.teacher_confirmed and record.teacher_id == ids["assist"]
     assert login(app_, "t1").post(f"/teacher/students/{ids['s1']}/transfer-credit/confirm", data={"confirmed": "1"}).status_code == 403
+
+
+def test_failed_and_retake_courses_and_punishments_for_assistant(app):
+    """2026-11-26：科助也看得到不及格、需重修與懲處；之後同名科目及格就不算需重修。"""
+    app_, ids = app
+    with app_.app_context():
+        for year, sem, name, score in [(1, "下", "會計學", 45), (2, "上", "會計學", 70), (2, "下", "統計學", 52)]:
+            db.session.add(LearningCourseRecord(student_id=ids["s1"], school_year=year, semester=sem, course_name=name,
+                                                normalized_course_name=name, credits=3, score=score,
+                                                confirmation_status="confirmed"))
+        db.session.add(SchoolAwardRecord(student_id=ids["s1"], record_key="k2", record_type="punishment", date="114/11/01",
+                                         name="小過", count=1, reason="僅為測試資料"))
+        db.session.commit()
+    client = login(app_, "assist")
+    listing = client.get("/staff/students").get_data(as_text=True)
+    assert "2 科" in listing and "1 需重修" in listing and "1 筆" in listing
+    detail = client.get(f"/staff/students/{ids['s1']}").get_data(as_text=True)
+    section = detail.split('id="failed"')[1].split("</section>")[0]
+    assert "統計學" in section and "需重修" in section and "已補修及格" in section
+    assert "全年級學生" in client.get("/staff/dashboard").get_data(as_text=True)
+    _assistant_student_view_off(app_)
+    assert "/staff/students" not in login(app_, "assist").get("/staff/dashboard").get_data(as_text=True)

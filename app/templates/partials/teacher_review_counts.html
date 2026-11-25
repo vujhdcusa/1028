@@ -2,7 +2,7 @@
    dashboard：連到名單並帶 ?status；roster：當作篩選按鈕（data-status-filter）。 #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/teacher-attention.css') }}">
 {% set class_arg = {"class_name": selected_class} if selected_class else {} %}
-<div class="review-counts" data-review-counts role="group" aria-label="送審件數">
+<div class="review-counts" data-review-counts role="group" aria-label="送審件數" data-tour="備審件數；點「待審」直接到該學生審核區。" data-tour-order="3">
   {% for key, label, hint in [("pending", "待審", "等你確認"), ("returned", "已退回", "等學生修改"), ("confirmed", "已確認", "你已確認")] %}
   {% if in_roster %}
   <button type="button" class="review-count review-count--{{ key }}" data-status-filter="{{ key }}" aria-pressed="false"><span>{{ label }}</span><strong>{{ review_counts[key] }}</strong><small>件 · {{ hint }}</small></button>

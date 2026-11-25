@@ -72,6 +72,14 @@ def setup(monkeypatch):
     return app
 
 
+def _assistant_student_view_off(app_):
+    """主任把科助的「查看全年級學生」關掉（2026-11-26 起預設開）。"""
+    from app.models import SystemSetting
+    with app_.app_context():
+        db.session.add(SystemSetting(key="assistant_perm.student_view", value="0"))
+        db.session.commit()
+
+
 def viewer(app, name):
     return User.query.filter_by(username=name).first()
 
@@ -115,6 +123,9 @@ def test_target_distribution(setup):
 
 def test_assistant_numbers_exclude_absence(setup):
     with setup.app_context():
+        assert meeting_stats.build(viewer(setup, "assist"))["include_absence"] is True   # 預設開（2026-11-26）
+    _assistant_student_view_off(setup)
+    with setup.app_context():
         result = meeting_stats.build(viewer(setup, "assist"))
         assert result["include_absence"] is False
         assert result["total"]["alerts"] == 2                           # 只剩 B、F，D 因為只有缺曠而不計
@@ -130,6 +141,9 @@ def test_members_drilldown_matches_counts_and_is_chief_only(setup):
         assert sorted(m["student_no"] for m in meeting_stats.members(chief, "review_done", group_by="class", group="甲班")) == ["A"]
         assert sorted(m["student_no"] for m in meeting_stats.members(chief, "review_open", group_by="class", group="甲班")) == ["B", "C"]
         assert sorted(m["student_no"] for m in meeting_stats.members(chief, "students", group_by="grade", group="專一")) == ["E", "F"]
+        assert len(meeting_stats.members(viewer(setup, "assist"), "alert", group_by="class", group="甲班")) == 2
+    _assistant_student_view_off(setup)
+    with setup.app_context():
         with pytest.raises(PermissionError):
             meeting_stats.members(viewer(setup, "assist"), "alert", group_by="class", group="甲班")
 
@@ -153,6 +167,7 @@ def test_excel_same_numbers_as_screen(setup):
 
 
 def test_excel_for_assistant_has_no_roster(setup):
+    _assistant_student_view_off(setup)
     with setup.app_context():
         book = openpyxl.load_workbook(BytesIO(meeting_stats.export_xlsx(viewer(setup, "assist")).getvalue()))
         assert book.sheetnames == ["彙總", "二技目標分布", "口徑說明"]
@@ -174,6 +189,8 @@ def test_routes_permissions(setup):
     assert assist.get("/staff/meeting").status_code == 200
     assert clerk.get("/staff/meeting").status_code == 403
     assert chief.get("/staff/meeting/list?metric=alert&group_by=class&group=甲班").status_code == 200
+    assert assist.get("/staff/meeting/list?metric=alert&group_by=class&group=甲班").status_code == 200
+    _assistant_student_view_off(setup)
     assert assist.get("/staff/meeting/list?metric=alert&group_by=class&group=甲班").status_code == 403
     assert chief.get("/staff/meeting/export.xlsx").status_code == 200
     assert assist.get("/staff/meeting/export.xlsx").status_code == 200
@@ -184,6 +201,8 @@ def test_page_shows_numbers_links_and_hides_names_from_assistant(setup):
     page = login(setup, "chief").get("/staff/meeting?group_by=class").get_data(as_text=True)
     assert "甲班" in page and "50.0%" in page and "測試大學 資訊管理系" in page
     assert "/staff/meeting/list?" in page and "學生B" not in page       # 數字可點，名單在下一頁
+    assert "/staff/meeting/list?" in login(setup, "assist").get("/staff/meeting?group_by=class").get_data(as_text=True)
+    _assistant_student_view_off(setup)
     assistant = login(setup, "assist").get("/staff/meeting?group_by=class").get_data(as_text=True)
     assert "/staff/meeting/list?" not in assistant and "不含缺曠" in assistant
     names = login(setup, "chief").get("/staff/meeting/list?metric=alert&group_by=class&group=甲班").get_data(as_text=True)
