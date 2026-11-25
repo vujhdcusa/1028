@@ -7,6 +7,9 @@
 {% block navigation %}{{ masthead() }}{% endblock %}
 
 {% block content %}
+{# 2026-11-25：六幕連成一段跟著捲動的動畫（js/story-flight.js），外框改成和系統一致的玻璃頂端列與膠囊按鈕。構圖、顏色不變 #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/story-flight.css') }}">
+<script src="{{ url_for('static', filename='js/story-flight.js') }}" defer></script>
 {# 六幕故事 01：散落碎片 #}
 <section class="cover story-scene story-scene--scatter" data-story-step="1" aria-labelledby="story-1-title">
   <div class="scatter" data-scatter role="img" aria-label="藍色資料夾散落成海，一位學生站在中央">
