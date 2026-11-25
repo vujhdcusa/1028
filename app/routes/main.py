@@ -783,7 +783,9 @@ def inject_e_certificate_switch():
     """電子獎狀、雙重驗證是否顯示入口（系統管理員「功能開關」頁控制，預設隱藏；app/services/feature_switches.py）。"""
     from app.services import feature_switches
     return {"show_e_certificate": e_certificate_switch.is_enabled(),
-            "show_two_factor": feature_switches.is_enabled("two_factor")}
+            "show_two_factor": feature_switches.is_enabled("two_factor"),
+            # 系統效能（11-26）：管理員打開省效能模式時，base.html 在 <html> 加 data-perf-saver 與 data-perf="lite"
+            "perf_saver": feature_switches.is_enabled("perf_saver")}
 
 
 @main_bp.app_context_processor

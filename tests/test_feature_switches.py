@@ -66,7 +66,7 @@ def test_both_switches_are_hidden_by_default_and_listed_on_admin_page(app):
         assert feature_switches.is_enabled("two_factor") is False
     client = login(app, "adm")
     html = page(client, "/admin/feature-switches")
-    assert html.count('role="switch" aria-checked="false"') == 2  # 2026-11-26 開關樣式，兩個都關閉
+    assert html.count('role="switch" aria-checked="false"') == 3  # 2026-11-26 開關樣式：獎狀、雙重驗證、省效能都關閉
     assert "電子獎狀：目前關閉，按一下開啟" in html and "雙重驗證（六位數驗證碼）：目前關閉，按一下開啟" in html
     assert 'href="/admin/feature-switches"' in page(client, "/admin/dashboard")  # 側欄「系統設定」看得到
 
@@ -176,3 +176,44 @@ def test_open_two_factor_asks_for_code_again(app):
     assert logged_in(client) is None
     student = login(app, "stu")  # 沒有設定、不是學校信箱：照原規定不用驗證碼
     assert 'href="/account/two-factor"' in page(student, "/notifications")
+
+
+# ---- 系統效能：省效能模式（2026-11-26）----
+
+def test_perf_saver_is_off_by_default_so_squares_keep_animating(app):
+    with app.app_context():
+        assert feature_switches.is_enabled("perf_saver") is False
+    for username in ("stu", "chief", "adm"):
+        html = login(app, username).get(
+            {"stu": "/notifications", "chief": "/staff/dashboard", "adm": "/admin/dashboard"}[username]).get_data(as_text=True)
+        assert "data-perf-saver" not in html.split("<head>")[0]
+    assert "data-perf-saver" not in page(app.test_client(), "/login").split("<head>")[0]
+
+
+def test_perf_saver_on_applies_to_every_role_and_public_pages_then_off_restores(app):
+    switch(app, "perf_saver", True)
+    pages = [(login(app, "stu"), "/notifications"), (login(app, "chief"), "/staff/dashboard"),
+             (login(app, "adm"), "/admin/feature-switches"), (app.test_client(), "/login"), (app.test_client(), "/")]
+    for client, path in pages:
+        head = page(client, path).split("<head>")[0]
+        assert 'data-perf-saver="on" data-perf="lite"' in head, path
+    switch(app, "perf_saver", False)
+    for client, path in pages:
+        assert "data-perf-saver" not in page(client, path).split("<head>")[0], path
+    with app.app_context():
+        logs = [log.detail_json for log in AuditLog.query.filter_by(action="system.perf_saver_switch")]
+    assert logs == [{"from": False, "to": True}, {"from": True, "to": False}]
+
+
+def test_only_the_admin_switch_stops_background_squares():
+    # 背景方塊只有 data-perf-saver（管理員開關）會停；自動降級 data-perf="lite" 不准停（見 test_perf_guard.py）
+    import re
+    from pathlib import Path
+    static = Path(__file__).resolve().parents[1] / "app" / "static"
+    css = re.sub(r"/\*.*?\*/", "", (static / "css" / "bg-squares.css").read_text(encoding="utf-8"), flags=re.S)
+    stops = [sel.strip() for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+             if ".bg-squares" in sel and "animation: none" in body]
+    assert any("data-perf-saver" in sel for sel in stops)
+    assert not any('data-perf="lite"' in sel for sel in stops)
+    js = (static / "js" / "perf-guard.js").read_text(encoding="utf-8")
+    assert "data-perf-saver" in js and 'setAttribute("data-perf-saver"' not in js  # 只有伺服器能打開，前端自動降級不會加

@@ -44,6 +44,7 @@ ACTION_LABELS = {
     "certificate.batch_issue": "科辦批量開立電子獎狀",
     "system.e_certificate_switch": "管理員切換電子獎狀開關",
     "system.two_factor_switch": "管理員切換雙重驗證開關",
+    "system.perf_saver_switch": "管理員切換省效能模式",
     "user.password_change": "修改密碼",
     "staff.account.create": "新增教職員帳號",
     "staff.job_title.update": "修改職稱",

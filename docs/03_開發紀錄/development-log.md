@@ -1,3 +1,15 @@
+## 2026-11-26｜Claude｜功能開關加「系統效能：省效能模式（平衡靜態版）」
+
+- 目標：使用者怕報告當天組員電腦跑不動、當機，要在系統設定加「系統效能」開關，可選擇要不要開背景動畫、切換成平衡靜態版（E 子任務轉達）。
+- 衝突處理：11-25 使用者規定背景方塊不准在精簡特效或自動降級時停。這次是使用者明確要的管理員手動開關例外：只有管理員打開省效能模式才停方塊；自動降級（`data-perf="lite"`）照舊不准停，原測試 `test_lite_mode_never_stops_background_squares` 保留。
+- 修改內容：
+  - `feature_switches.py` 加第三個開關 `perf_saver`（存 `system_settings` 的 `perf_saver_mode`，預設關閉＝維持原本動畫；切換寫操作紀錄 `system.perf_saver_switch`）。
+  - 打開時 `base.html` 在 `<html>` 加 `data-perf-saver="on" data-perf="lite"`，學生、教職員、公開頁全部生效：背景方塊停在畫面內的位置（和「減少動態效果」同一種靜止排法），並沿用既有精簡特效（毛玻璃改不透明、首頁小人與脈動動畫停止）；`perf-guard.js` 遇到這個屬性就固定精簡、不做自動偵測。版面、配色、首頁 Canva 圖案不變。
+- 修改檔案：`app/services/feature_switches.py`、`app/services/audit_service.py`、`app/routes/main.py`、`app/templates/base.html`、`app/static/js/perf-guard.js`、`app/static/css/bg-squares.css`；測試 `tests/test_feature_switches.py`（加 3 項：預設不影響、四種頁面打開生效關掉恢復並留紀錄、只有管理員開關會停方塊）。
+- 驗證結果：測試站 5247，改前／打開／關回三種狀態 × 學生首頁、學生資料、科辦工作台、管理員功能開關、公開首頁、登入頁 × 電腦 1280／手機 375 × 深淺色，各 28 張；打開時每頁背景方塊 `animation: none`、關回恢復 `bg-square-rise`；主控台 0 錯誤；首頁 Canva 畫面三種狀態一致。完整測試 2549 項通過、0 失敗（略過 1 項）。
+- 另外看到（不屬於這次）：手機上「需要導覽【功能開關】嗎？」泡泡蓋住第三個開關的標題，屬導覽邀請（子任務 C）。
+- 下一步：併主線、等主對話更新展示站。
+
 ## 2026-11-26｜Claude｜功能開關頁改成開／關切換
 
 - 目標：使用者看 5097 的「功能開關」頁說「要有可以關閉的功能」；問清楚後選「改成開／關切換」：一眼看出開或關，用字「開啟／關閉」，不再寫「隱藏／打開」。效果不變。
