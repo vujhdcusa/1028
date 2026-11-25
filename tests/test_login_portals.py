@@ -94,6 +94,19 @@ def test_admin_page_is_separate_and_not_linked_from_home():
     assert "/admin/login" not in client.get("/").get_data(as_text=True)
 
 
+def test_three_login_pages_share_one_layout():
+    """2026-11-25 測試報告 T02：三頁同一個版型（頂端玻璃列、左側深色區、卡片），帳密欄同一條規則：
+    沒有 Google 可用（測試設定、管理員）就直接展開；管理員頂端列沒有任何連結（11-10 決定不放導覽）。"""
+    client = make_app().test_client()
+    pages = {path: client.get(path).get_data(as_text=True) for path in ("/login", "/staff/login", "/admin/login")}
+    for path, html in pages.items():
+        assert '<header class="masthead">' in html and 'class="auth__side"' in html and "css/login-pages.css" in html, path
+        fold = re.search(r'<details class="auth__fallback[^"]*"[^>]*>', html).group(0)
+        assert " open" in fold, path  # Google 沒設定：帳密欄展開
+    admin_bar = pages["/admin/login"].split('<header class="masthead">', 1)[1].split("</header>", 1)[0]
+    assert "<a " not in admin_bar and "data-pub-prefs" in admin_bar  # 只有標誌與外觀設定
+
+
 # ---------- 帳號只能從自己的頁面登入 ----------
 
 def test_each_role_only_logs_in_on_its_own_page():

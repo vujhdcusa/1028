@@ -26,10 +26,9 @@
       {{ parts.error_box(error, wrong_page) }}
       {{ parts.google_button(google_login_enabled, url_for('main.google_login', next=next_path, who='staff'), "使用學校教職員 Google Workspace 帳號登入") }}
       {% if google_login_enabled %}<p class="small" data-google-staff-login>帳號要先由管理員建立並填好學校信箱，系統不會自動給教職員權限。</p>{% endif %}
-      <p class="auth__divider"><span>或用帳號密碼登入</span></p>
-      {{ parts.password_form(url_for('main.staff_login'), next_path) }}
-      <p class="auth__switch small">學生請到 <a href="{{ url_for('main.login') }}">學生登入</a></p>
+      {{ parts.password_section(google_login_enabled, url_for('main.staff_login'), next_path, reopen=(request.method == "POST" and not wrong_page)) }}
     </div>
+    <p class="auth__switch small">學生請到 <a href="{{ url_for('main.login') }}">學生登入</a></p>
     {{ parts.demo_accounts(url_for('main.staff_login'), ["teacher", "staff"], next_path) }}
   </div>
 </section>
