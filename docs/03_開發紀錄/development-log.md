@@ -1,3 +1,12 @@
+## 2026-11-26｜Claude｜融合 5 第 6 項：尋找（放大鏡／Ctrl+F）
+
+- 上方一列加放大鏡；A4 寫作室顯示時 Ctrl+F 開本頁的尋找。尋找框浮在紙區右上，顯示「1／24 · 第 5 頁」，↑↓ 或 Enter／Shift+Enter 換上一個、下一個，Esc 關閉。
+- 紙上固定文字用瀏覽器的標示功能（CSS Highlight，不改動頁面內容、不影響存檔）；可打字的段落把框標亮並選起那段字。頁碼和紙下方「— N —」一致。
+- 手機上方一列放不下，「尋找」放到下方圖示軌第 5 個，尋找框改成整列寬。
+- 修改：`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證：5093 Ctrl+F 搜「資料」24 筆，按 6 次 Enter 到「7／24 · 第 5 頁」並標亮；375 搜「網頁」9 筆，框寬 361、不左右捲動。截圖 `instance/shots/fusion5/item6_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py` 一組跑，12 通過。
+
 ## 2026-11-26｜Claude｜融合 5 第 5 項：@ 插入資料；修正自動儲存後按「儲存」被擋
 
 - 紙上打 @（或點每段下方「@ 插入資料」）跳出已確認資料清單（F 編號、短名稱、類別），@ 後面打字可篩選，↑↓ 選、Enter 插入、Esc 取消；插入的是資料短名稱。

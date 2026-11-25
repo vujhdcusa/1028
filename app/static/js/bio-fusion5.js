@@ -400,3 +400,125 @@ var F5 = (function () {
     box.appendChild(button);
   });
 })();
+
+/* 融合 5 第 6 項：尋找（放大鏡或 Ctrl+F）。浮在紙區右上，顯示「1／3 · 第 4 頁」，上一個／下一個。
+   紙上的固定文字用瀏覽器的標示功能（不改動頁面內容）；可打字的段落把框標亮並選起那段字。 */
+(function () {
+  "use strict";
+  var page = document.querySelector("[data-f5]");
+  var box = page && page.querySelector("[data-f5-find]");
+  if (!box) return;
+  var input = box.querySelector("[data-f5-find-input]");
+  var count = box.querySelector("[data-f5-find-count]");
+  var opener = page.querySelector("[data-f5-find-open]");
+  var stage = page.querySelector("[data-a4-stage]");
+  var canMark = typeof CSS !== "undefined" && CSS.highlights && typeof Highlight === "function";
+  var hits = [], current = -1;
+
+  function papers() { return Array.prototype.slice.call(page.querySelectorAll(".pv-paper")); }
+  function pageOf(el) { var paper = el.closest(".pv-paper"); return paper ? papers().indexOf(paper) + 1 : 0; }
+  function clearMarks() {
+    if (canMark) { CSS.highlights.delete("f5-find"); CSS.highlights.delete("f5-find-now"); }
+    page.querySelectorAll(".f5-find-hit").forEach(function (el) { el.classList.remove("f5-find-hit"); });
+  }
+  function collect(query) {
+    var list = [];
+    if (!query) return list;
+    var walker = document.createTreeWalker(page.querySelector(".pv-pages") || stage, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        var parent = node.parentElement;
+        if (!parent || parent.closest("textarea, script, .f5-marks, [data-inline-paragraph], [hidden]")) return NodeFilter.FILTER_REJECT;
+        return node.nodeValue.indexOf(query) >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+    });
+    var node;
+    while ((node = walker.nextNode())) {
+      var at = node.nodeValue.indexOf(query);
+      while (at >= 0) { list.push({node: node, start: at, el: node.parentElement}); at = node.nodeValue.indexOf(query, at + query.length); }
+    }
+    page.querySelectorAll("textarea.pv-inline-text").forEach(function (field) {
+      var at = field.value.indexOf(query);
+      while (at >= 0) { list.push({field: field, start: at, el: field}); at = field.value.indexOf(query, at + query.length); }
+    });
+    list.sort(function (a, b) {
+      if (a.el === b.el) return a.start - b.start;
+      return a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
+    return list;
+  }
+  function range(hit, length) {
+    var r = document.createRange();
+    r.setStart(hit.node, hit.start);
+    r.setEnd(hit.node, hit.start + length);
+    return r;
+  }
+  function search() {
+    var query = input.value.trim();
+    clearMarks();
+    hits = collect(query);
+    current = hits.length ? 0 : -1;
+    if (canMark && hits.length) {
+      var all = new Highlight();
+      hits.forEach(function (h) { if (h.node) all.add(range(h, query.length)); });
+      CSS.highlights.set("f5-find", all);
+    }
+    show();
+  }
+  function show() {
+    var query = input.value.trim();
+    page.querySelectorAll(".f5-find-hit").forEach(function (el) { el.classList.remove("f5-find-hit"); });
+    if (canMark) CSS.highlights.delete("f5-find-now");
+    if (!query) { count.textContent = ""; return; }
+    if (current < 0) { count.textContent = "找不到"; return; }
+    var hit = hits[current];
+    count.textContent = (current + 1) + "／" + hits.length + " · 第 " + pageOf(hit.el) + " 頁";
+    if (hit.field) {
+      hit.field.classList.add("f5-find-hit");
+      hit.field.setSelectionRange(hit.start, hit.start + query.length);
+    } else if (canMark) {
+      CSS.highlights.set("f5-find-now", new Highlight(range(hit, query.length)));
+    }
+    var target = hit.el.getBoundingClientRect(), view = stage.getBoundingClientRect();
+    if (target.top < view.top + 40 || target.bottom > view.bottom - 40) {
+      stage.scrollTop += target.top - view.top - view.height / 3;
+    }
+  }
+  function step(delta) {
+    if (!hits.length) return;
+    current = (current + delta + hits.length) % hits.length;
+    show();
+  }
+  function open() {
+    box.hidden = false;
+    opener.setAttribute("aria-expanded", "true");
+    var selected = String(window.getSelection() || "").trim();
+    if (selected && selected.length < 40) input.value = selected;
+    input.focus();
+    input.select();
+    if (input.value) search();
+  }
+  function close() {
+    box.hidden = true;
+    opener.setAttribute("aria-expanded", "false");
+    clearMarks();
+    opener.focus();
+  }
+  opener.addEventListener("click", function () { if (box.hidden) open(); else close(); });
+  var railFind = page.querySelector("[data-f5-find-rail]");   // 手機：上方一列放不下，尋找在下方圖示軌
+  if (railFind) railFind.addEventListener("click", function () { if (box.hidden) open(); else close(); });
+  input.addEventListener("input", search);
+  input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") { event.preventDefault(); step(event.shiftKey ? -1 : 1); }
+    else if (event.key === "Escape") { event.preventDefault(); close(); }
+  });
+  box.querySelector("[data-f5-find-prev]").addEventListener("click", function () { step(-1); });
+  box.querySelector("[data-f5-find-next]").addEventListener("click", function () { step(1); });
+  box.querySelector("[data-f5-find-close]").addEventListener("click", close);
+  document.addEventListener("keydown", function (event) {
+    var panel = document.getElementById("bio-a4-panel");
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && panel && !panel.hidden) {
+      event.preventDefault();
+      open();
+    }
+  });
+})();

@@ -76,3 +76,11 @@ def test_saving_links_inserted_fact_as_evidence(app):
         latest = autobiography_service.latest_draft(student, db.session.get(AdmissionProgram, program(app)))
         assert "校園黑客松" in latest.content_json["paragraphs"][0]["text"]
         assert fact["id"] in latest.content_json["paragraphs"][0]["sources"]
+
+
+def test_find_box_is_on_the_page(app):
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app)
+    html = _page(client, app)
+    assert "data-f5-find-open" in html and 'role="search"' in html and "data-f5-find-rail" in html
