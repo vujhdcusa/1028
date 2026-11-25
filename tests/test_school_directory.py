@@ -45,7 +45,8 @@ def test_default_data_has_regions_coordinates_and_three_links(app):
         assert len(schools) >= 60 and {s.region for s in schools} == {"北部", "中部", "南部", "東部"}
         assert any(not s.name.startswith("國立") for s in schools)
         assert all(s.website_url and s.latitude and s.city for s in schools)
-        assert sum(1 for s in schools if s.admission_url) >= len(schools) - 15  # 官網找不到招生頁的留空，不自己猜
+        # 官網找不到招生頁的留空，不自己猜；2026-11-25 補上 15 所插大學校的座標與官網，招生頁待查證後再補
+        assert sum(1 for s in schools if s.admission_url) >= len(schools) - 30
         x, y = directory.project(121.53846, 25.01682)  # 臺大在台北：地圖右上方
         assert 0 < x < directory.MAP_WIDTH and 0 < y < directory.MAP_HEIGHT * 0.15
 

@@ -737,9 +737,10 @@ body[data-page="student-search"] form[role="search"] .button { justify-self: sta
   }
 }
 
-/* 第三輪覆寫：原規則在第 194 行；避免檔案輸入框以可見的 1px 控制項出現在畫面 */
+/* 第三輪覆寫：原規則在第 194 行；避免檔案輸入框以可見的 1px 控制項出現在畫面
+   上傳框（.dropzone__input）不能縮：它要透明蓋滿整個框，手機點框才會跳出選檔（2026-11-25 使用者實測成績單選不了檔） */
 body[data-page="student-internship-resume"] input[type="file"],
-[data-ui="student-v2"] input[type="file"]:not([class*="rz-visually-hidden"]) {
+[data-ui="student-v2"] input[type="file"]:not([class*="rz-visually-hidden"]):not(.dropzone__input) {
   position: absolute;
   width: 1px;
   height: 1px;
