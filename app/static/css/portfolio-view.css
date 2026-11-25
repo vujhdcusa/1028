@@ -555,7 +555,7 @@ body:has(.pv-shell--embedded) :is(.sv2-tabbar, .skip-link, .bg-squares, [data-as
 
 /* 證照證明章的證照圖片：兩欄格、圖下寫名稱，和 Word 匯出一樣（測試報告 T01） */
 .pv-credential-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; margin-top: 6mm; }
-.pv-credential-images figure { margin: 0; padding: 3mm; border: 1px solid #9ca7b0; text-align: center; break-inside: avoid; }
+.pv-credential-images figure { margin: 0; text-align: center; break-inside: avoid; }
 .pv-credential-images img { display: block; width: 100%; max-height: 90mm; object-fit: contain; }
 .pv-credential-images figcaption { margin-top: 2mm; font-size: 10pt; }
 .pv-paper-materials { margin-top: 1rem; padding-top: .55rem; border-top: 1px solid #9ca7b0; }
