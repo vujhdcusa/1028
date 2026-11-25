@@ -118,13 +118,17 @@ def _password_login(portal):
     password = request.form.get("password", "")
     # 只有管理員頁鎖帳號（2026-11-12 使用者決定）：學號、教職員帳號容易被別人知道，
     # 在學生與教職員頁鎖帳號，任何人輸錯 5 次就能讓對方 15 分鐘登不進來。
-    is_locked, minutes = login_guard.password_status(portal, username) if portal == "admin" else (False, 0)
+    # 學生與教職員頁改擋「同一個 IP 猜太多次」（不鎖帳號）。
+    is_locked, minutes = (login_guard.password_status(portal, username) if portal == "admin"
+                          else login_guard.ip_status(portal))
     if is_locked:
-        return _render_portal(portal, 429, error=login_guard.locked_message(minutes))
+        message = login_guard.locked_message if portal == "admin" else login_guard.ip_locked_message
+        return _render_portal(portal, 429, error=message(minutes))
     user = User.query.filter_by(username=username).first() if len(username) <= 100 else None
     ok = bool(user and user.check_password(password))
     if not ok or (user.role == "admin") != (portal == "admin"):
         if portal != "admin":
+            login_guard.record_ip_failure(portal, username)
             return _render_portal(portal, 401, error="帳號或密碼錯誤")
         left = login_guard.record_password_failure(portal, username)
         return _render_portal(portal, 429 if left <= 0 else 401, error=login_guard.wrong_password_message(left))

@@ -87,6 +87,22 @@ def password_status(portal, username):
     return False, 0
 
 
+def ip_status(portal):
+    """學生與教職員頁只擋「同一個 IP 短時間猜太多次」，不鎖帳號（11-12 決定：不讓別人故意輸錯鎖住同學）。
+    回傳 (被擋了嗎, 還要等幾分鐘)。11-26 驗收：原本這兩頁完全沒有防暴力猜密碼。"""
+    rows = _recent([PASSWORD_ACTIONS[portal]])
+    by_ip = [row for row in rows if row.ip_address == request.remote_addr]
+    if len(by_ip) >= IP_LIMITS[portal]:
+        return True, _wait_minutes(by_ip[:IP_LIMITS[portal]][-MAX_FAILURES:])
+    return False, 0
+
+
+def record_ip_failure(portal, username):
+    """記一次密碼錯誤（只為了算同一個 IP 的次數，不鎖帳號）。"""
+    audit_service.record(None, PASSWORD_ACTIONS[portal], detail={"username": (username or "")[:100]})
+    db.session.commit()
+
+
 def record_password_failure(portal, username):
     """記一次密碼錯誤；回傳還能試幾次（0 表示這次之後就鎖了）。"""
     username = (username or "")[:100]
@@ -100,6 +116,10 @@ def record_password_failure(portal, username):
                              detail={"username": username, "kind": "password", "portal": portal})
     db.session.commit()
     return max(0, left)
+
+
+def ip_locked_message(minutes):
+    return f"這台電腦短時間內輸錯密碼太多次，請 {minutes} 分鐘後再試。忘記密碼請洽導師或系統管理員。"
 
 
 def locked_message(minutes):

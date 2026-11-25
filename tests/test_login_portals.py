@@ -324,3 +324,37 @@ def test_five_demo_accounts_can_switch_in_one_browser_session():
             result = client.post("/logout", data={"csrf_token": token})
             assert result.status_code == 302 and result.location == path
             assert client.get(home).status_code == 401
+
+
+# ---------- 11-26 驗收：學生與教職員頁擋同一個 IP 猜太多次，但不鎖帳號 ----------
+
+def test_student_page_blocks_one_ip_after_many_failures_but_not_the_account():
+    app = make_app()
+    with app.app_context():
+        attacker = app.test_client()
+        for _ in range(30):
+            assert post_login(attacker, "/login", "stu", "wrong").status_code == 401
+        blocked = post_login(attacker, "/login", "stu", "pw")  # 同一個 IP，密碼對了也先擋
+        assert blocked.status_code == 429 and "這台電腦" in blocked.get_data(as_text=True)
+        other = app.test_client()  # 別台電腦（不同 IP）同一個帳號照樣登入
+        response = other.post("/login", data={"username": "stu", "password": "pw"},
+                              environ_base={"REMOTE_ADDR": "10.9.9.9"})
+        assert response.status_code == 302 and logged_in_role(other) == "student"
+
+
+def test_staff_page_also_counts_ip_failures():
+    app = make_app()
+    with app.app_context():
+        client = app.test_client()
+        for _ in range(30):
+            post_login(client, "/staff/login", "teacher", "wrong")
+        assert post_login(client, "/staff/login", "teacher").status_code == 429
+
+
+def test_security_headers_and_cookie_samesite():
+    app = make_app()
+    response = app.test_client().get("/login")
+    assert response.headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert app.config["SESSION_COOKIE_SAMESITE"] == "Lax"
