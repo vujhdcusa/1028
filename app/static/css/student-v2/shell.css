@@ -1085,3 +1085,6 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 [data-ui="student-v2"] .band:has(+ .page--banded) { width: var(--page, min(1200px, calc(100% - 2.5rem))); }
 /* 送審進度四格跟著外框拉滿（原本限 34rem，只占左邊三分之一） */
 [data-ui="student-v2"] .review-track__steps { max-width: none; }
+/* 2026-11-26 使用者：「我的資料」五個分頁裡，成績單、證照是 1100 寬、和上方分頁列對齊；
+   活動與經歷、專題與作品集、我的檔案是全站 1200 寬，凸出分頁列。統一成 1100（同 ocr.css 的成績單頁）。 */
+[data-ui="student-v2"] body:is([data-page="student-portfolio"], [data-page="student-files"]) :is(.band, .page) { width: min(1100px, calc(100% - 32px)); }

@@ -52,8 +52,15 @@
 
   <section class="work-panel">
     <div class="work-panel__head"><div><h2>學校（{{ schools|length }}）</h2></div></div>
+    {# 2026-11-25 T07：78 所學校全部列出，手機要捲 9 屏；加搜尋，預設先列前 10 所（電腦 30 所），按「顯示更多」再加 #}
+    {% if schools|length > 3 %}
+    <div class="mb-1" data-school-finder>
+      <label class="field">找學校<input type="search" data-school-query placeholder="校名、地區或縣市" autocomplete="off"></label>
+      <p class="small muted" data-school-count aria-live="polite">共 {{ schools|length }} 所學校</p>
+    </div>
+    {% endif %}
     {% for school in schools %}
-    <details class="mb-1" id="school-{{ school.id }}"{% if loop.length <= 3 %} open{% endif %}>
+    <details class="mb-1" id="school-{{ school.id }}" data-school-card data-school-text="{{ school.name }} {{ school.region or '' }} {{ school.city or '' }}"{% if loop.length <= 3 %} open{% endif %}>
       <summary><b>{{ school.name }}</b> <span class="muted small">{{ school.region }} · {{ school.city }}{% if school.checked_on %} · 確認於 {{ school.checked_on }}{% endif %}{% if school.link_problems %} · <span class="tag tag--warn">{{ school.link_problems }} 個連結有問題</span>{% endif %}</span></summary>
       <form class="admin-inline-form mt-1" method="post" action="{{ url_for('admin_schools.school_update', school_id=school.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -80,11 +87,15 @@
     {% else %}
     <p class="muted">還沒有學校資料。按上面的「載入預設資料」，或匯入學校 CSV。</p>
     {% endfor %}
+    <div data-school-more-wrap hidden><button class="button button--line" type="button" data-school-more>顯示更多學校</button></div>
   </section>
 
   <section class="work-panel">
     <div class="work-panel__head"><div><h2>新增學校</h2></div></div>
-    <form class="admin-inline-form" method="post" action="{{ url_for('admin_schools.school_create') }}" data-tour="缺少學校時填寫資料並新增。" data-tour-order="2">
+    {# 2026-11-25 T07：新增學校不常用，表單先收合；導覽步驟掛在收合標題上 #}
+    <details data-tour="缺少學校時填寫資料並新增。" data-tour-order="2">
+    <summary>展開新增學校表單</summary>
+    <form class="admin-inline-form mt-1" method="post" action="{{ url_for('admin_schools.school_create') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>學校（和簡章校名一樣）<input name="name" maxlength="100" required></label>
       <label>地區<select name="region">{% for region in regions %}<option>{{ region }}</option>{% endfor %}</select></label>
@@ -95,6 +106,44 @@
       <label>招生網站<input type="url" name="admission_url"></label>
       <button class="button button--line" type="submit">新增學校</button>
     </form>
+    </details>
   </section>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var finder = document.querySelector("[data-school-finder]");
+  var moreWrap = document.querySelector("[data-school-more-wrap]");
+  if (!finder || !moreWrap) return;
+  var query = finder.querySelector("[data-school-query]");
+  var count = finder.querySelector("[data-school-count]");
+  var moreBtn = moreWrap.querySelector("[data-school-more]");
+  var cards = Array.prototype.slice.call(document.querySelectorAll("[data-school-card]"));
+  var step = window.matchMedia("(max-width: 767px)").matches ? 10 : 30;
+  var limit = step;
+  // 網址指定的學校（#school-編號，例如儲存後回來）一定要顯示
+  var pinned = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+  function apply() {
+    var words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var matched = 0, shown = 0;
+    cards.forEach(function (card) {
+      var text = card.getAttribute("data-school-text").toLowerCase();
+      var ok = words.every(function (w) { return text.indexOf(w) !== -1; });
+      if (ok) matched += 1;
+      var visible = ok && (matched <= limit || card === pinned);
+      card.style.display = visible ? "" : "none";
+      if (visible) shown += 1;
+    });
+    var head = matched === cards.length ? "共 " + cards.length + " 所學校" : "符合 " + matched + " 所，共 " + cards.length + " 所學校";
+    count.textContent = shown < matched ? head + "，先列出 " + shown + " 所" : head;
+    moreWrap.hidden = shown >= matched;
+    moreBtn.textContent = "顯示更多學校（還有 " + (matched - shown) + " 所）";
+  }
+  moreBtn.addEventListener("click", function () { limit += step; apply(); });
+  query.addEventListener("input", function () { limit = step; apply(); });
+  apply();
+})();
+</script>
 {% endblock %}

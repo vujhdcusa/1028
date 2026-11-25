@@ -8,13 +8,16 @@
 
 from datetime import date
 from io import BytesIO
+from pathlib import Path
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+from docx.image.exceptions import UnrecognizedImageError
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
+from PIL import Image, ImageOps
 
 from app.models import (CourseRule, CredentialRecord, CurriculumCourse, CurriculumVersion, LearningCourseRecord,
                         PackageReview, Portfolio)
@@ -31,8 +34,24 @@ REVIEW_TEXT = {
 UNCONFIRMED_NOTE = "本文件尚未經導師確認，內容僅供學生自行檢查，送出前請先請導師確認。"
 UNCONFIRMED_HEADER = "【尚未經導師確認】"
 
+LOGO_PATH = Path(__file__).resolve().parents[1] / "static" / "img" / "mis-logo.png"
+
 BODY_FONT = "標楷體"  # 學校公文與學長姐範例都用標楷體
 LATIN_FONT = "Times New Roman"
+
+RESUME_SECTIONS = (
+    ("competitions", "競賽紀錄", "07"),
+    ("credentials", "專業證照", "06"),
+    ("leaderships", "幹部經驗", "09"),
+    ("projects", "專題與作品集", "08"),
+)
+RESUME_ITEM_LIMIT = 3
+
+
+def package_chapters(program):
+    resume = {"code": "resume", "title": "簡歷表", "weight": 0, "keys": ()}
+    return [resume] + [chapter for chapter in chapter_order(program) if chapter["code"] != "01"]
+
 
 # 課程名稱關鍵字 → （學到的能力, 可對應的證照與成果關鍵字）。
 # 只是通用的資管科課程常識；有管理員確認的修業科目表時，再加上表上「備註」寫的對應證照，
@@ -176,13 +195,26 @@ def _table(document, headers, rows, widths=None):
     return table
 
 
-def _image_grid(document, images):
+def _add_grid_picture(run, path):
+    try:
+        run.add_picture(str(path), width=Cm(7.2))
+    except UnrecognizedImageError:
+        # 有些檔名是 .png 的證照實際上是 WebP，瀏覽器可看，Word 需要轉成 PNG。
+        stream = BytesIO()
+        with Image.open(path) as source, ImageOps.exif_transpose(source).convert("RGBA") as picture:
+            picture.save(stream, format="PNG")
+        stream.seek(0)
+        run.add_picture(stream, width=Cm(7.2))
+
+
+def _image_grid(document, images, *, bordered=True):
     """兩欄圖片格，每格下方寫名稱（學校履歷格式的證照／競賽頁）。images：[(路徑, 說明)]，路徑是 None 的略過。"""
     images = [(path, caption) for path, caption in images if path]
     if not images:
         return
     table = document.add_table(rows=0, cols=2)
-    table.style = "Table Grid"
+    if bordered:
+        table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     for start in range(0, len(images), 2):
         cells = table.add_row().cells
@@ -190,7 +222,7 @@ def _image_grid(document, images):
             picture = cell.paragraphs[0]
             picture.alignment = WD_ALIGN_PARAGRAPH.CENTER
             try:
-                picture.add_run().add_picture(str(path), width=Cm(7.2))
+                _add_grid_picture(picture.add_run(), path)
             except Exception:  # 圖檔壞掉或格式不支援：留文字，不讓整份文件失敗
                 _font(picture.add_run("（佐證圖片無法放入，請另附）"), size=10)
             label = cell.add_paragraph()
@@ -227,6 +259,42 @@ def _confirmed_records(student, categories=None, required=None):
         query = query.filter(Portfolio.category.in_(categories))
     records = query.order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all()
     return records if required is None else package_exclusion.keep_portfolios(records, required)
+
+
+def credential_images(credentials):
+    for credential in credentials:
+        source = credential.source_document
+        if source and (path := _image_path(source.file_path, source.display_name)):
+            yield source.id, credential.credential_name, path
+
+
+def paper_resume(student, program, draft):
+    required = package_exclusion.required_keys(program)
+    records = _confirmed_records(student, required=required)
+    credentials = _confirmed_credentials(student, required)
+    profile = student.student_profile
+    identity = draft.content_json.get("paper_identity", {}) if draft else {}
+
+    def record_rows(category):
+        return [{"title": record.title, "detail": record.description or ""}
+                for record in records if record.category == category]
+
+    return {
+        "photo": identity.get("photo"),
+        "name": identity.get("name") or student.display_name,
+        "class_name": identity.get("class_name") or (profile.class_name if profile else "") or "",
+        "student_no": profile.student_no if profile else "",
+        "competitions": record_rows("competition"),
+        "credentials": [{"title": item.credential_name, "detail": item.level or ""} for item in credentials],
+        "credential_images": [{"title": title, "document_id": document_id}
+                              for document_id, title, _path in credential_images(credentials)],
+        "leaderships": record_rows("leadership"),
+        "activities": record_rows("activity"),
+        "projects": [
+            {"title": record.title, "detail": record.description or ""}
+            for record in records if "project" in package_exclusion.portfolio_keys(record)
+        ],
+    }
 
 
 def _unconfirmed_count(student, categories):
@@ -331,8 +399,7 @@ def _credential_body(document, student, required=None):
                [(c.credential_name, c.level or "", c.issuing_organization or "",
                  c.issue_date.isoformat() if c.issue_date else "") for c in credentials],
                widths=[6, 2.2, 4, 3])
-        _image_grid(document, [(_image_path(c.source_document.file_path, c.source_document.display_name),
-                                c.credential_name) for c in credentials if c.source_document])
+        _image_grid(document, [(path, title) for _id, title, path in credential_images(credentials)], bordered=False)
     else:
         document.add_paragraph("（尚未提供證照資料）")
     pending = CredentialRecord.query.filter(CredentialRecord.student_id == student.id,
@@ -424,12 +491,45 @@ def _chapter_body(document, student, chapter, program):
     _records_body(document, student, codes, required)
 
 
+def _resume_body(document, student, resume):
+    photo_id = resume["photo"]
+    path = autobiography_images.image_path(student.id, photo_id) if photo_id else None
+    identity = document.add_table(rows=2, cols=3 if path else 2)
+    identity.style = "Table Grid"
+    for row, label, value in zip(identity.rows, ("學生姓名", "就讀班級"), (resume["name"], resume["class_name"])):
+        row.cells[0].text = label
+        row.cells[1].text = value
+    if path:
+        photo = identity.cell(0, 2).merge(identity.cell(1, 2)).paragraphs[0]
+        photo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        try:
+            size = autobiography_images.size_of(student.id, photo_id)
+            if size:
+                width, height = size
+                photo.add_run().add_picture(str(path), width=Cm(min(3.5, 4.5 * width / height)))
+        except (OSError, UnrecognizedImageError):
+            photo.add_run("（照片無法放入）")
+    for key, title, _chapter in RESUME_SECTIONS:
+        document.add_heading(title, level=2)
+        if resume[key]:
+            for item in resume[key][:RESUME_ITEM_LIMIT]:
+                document.add_paragraph(item["title"], style="List Bullet")
+        else:
+            document.add_paragraph("尚無已確認資料")
+
+
 # ---------- 封面、目錄、頁首頁尾 ----------
 
 def _cover(document, student, program, review, confirmed):
     profile = student.student_profile
-    for _ in range(3):
+    # 封面最上面放資管科正式標誌與科名，審查老師一看就知道是哪一科的學生（2026-11-25）
+    if LOGO_PATH.exists():
+        logo = document.add_paragraph()
+        logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        logo.add_run().add_picture(str(LOGO_PATH), width=Cm(3.2))
+    else:
         document.add_paragraph()
+    _centered(document, "資訊管理科", 14, space_after=24)
     _centered(document, f"{program.admission_year} 學年度", 16)
     _centered(document, program.school_name, 26, bold=True)
     _centered(document, program.department_name, 22, bold=True)
@@ -497,8 +597,7 @@ def build_package_docx(student, program):
     review = latest_review(student, program)
     confirmed = bool(review and review.status == "confirmed")
     gap = analyze_gap(student, program)
-    # 01 封面與目錄就是下面的封面頁與目錄頁；其餘章節依校系加權排序
-    chapters = [chapter for chapter in chapter_order(program) if chapter["code"] != "01"]
+    chapters = package_chapters(program)
 
     document = Document()
     _setup_styles(document)
@@ -514,7 +613,7 @@ def build_package_docx(student, program):
     _page_break(document)
     evidence = {chapter["code"]: chapter_evidence(student, chapter, program) for chapter in chapters}
     optional = {chapter["code"] for chapter in chapters
-                if program.items and not chapter["weight"] and chapter["code"] not in ("02", "03", "10")}  # 10 其他有利資料老師說不可空白，不標選放
+                if program.items and not chapter["weight"] and chapter["code"] not in ("resume", "02", "03", "10")}
     _toc(document, chapters, evidence, optional)
 
     requirements = [item for item in program.items if item.requirement]
@@ -532,12 +631,8 @@ def build_package_docx(student, program):
         if program.source_note:
             document.add_paragraph(f"來源：{program.source_note}" + (f"　{program.source_url}" if program.source_url else ""))
 
-    materials = paper_materials_for(student, program, latest_draft(student, program))
-    if materials.get("resume"):
-        _page_break(document)
-        document.add_heading("簡歷表補充素材", level=1)
-        for item in materials["resume"]:
-            document.add_paragraph(item["text"], style="List Bullet")
+    draft = latest_draft(student, program)
+    materials = paper_materials_for(student, program, draft)
 
     for position, chapter in enumerate(chapters, start=1):
         _page_break(document)
@@ -547,7 +642,10 @@ def build_package_docx(student, program):
         _bookmark(heading, f"_Toc_ch{position:02d}", position)
         if not confirmed:
             _note(document, "（本章內容尚未經導師確認）")
-        _chapter_body(document, student, chapter, program)
+        if chapter["code"] == "resume":
+            _resume_body(document, student, paper_resume(student, program, draft))
+        else:
+            _chapter_body(document, student, chapter, program)
         if materials.get(chapter["code"]):
             document.add_heading("補充素材", level=2)
             for item in materials[chapter["code"]]:

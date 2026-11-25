@@ -72,6 +72,11 @@
 .smonth__more { color: var(--soft); font-size: .6rem; }
 .smonth__num::after { content: ""; position: absolute; inset: 0; }  /* 整格都是觸控區（至少 44px） */
 .smonth__nav > a, .smonth__nav > button { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+/* 手機：四顆換成兩排各兩顆，字不折行（原本擠成兩三行的圓鈕） */
+@media (max-width: 479px) {
+  .smonth__nav { flex-wrap: wrap; }
+  .smonth__nav > a, .smonth__nav > button { flex: 1 1 calc(50% - .25rem); white-space: nowrap; }
+}
 .smonth__num:focus-visible, .smonth__chip:focus-visible, .smonth__more:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .smonth__detail { margin-top: 1rem; scroll-margin-top: 4rem; }
 .smonth__event { display: grid; gap: .25rem; border-bottom: 1px solid var(--line); padding-block: .6rem; }
