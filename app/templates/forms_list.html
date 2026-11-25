@@ -15,6 +15,9 @@
   .forms-row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; padding: .7rem 0; border-top: 1px solid var(--line); }
   .forms-row__text { min-width: 0; flex: 1 1 16rem; }
   .forms-row__text p { margin: .2rem 0 0; }
+  /* 一列一個連結：整列高度至少 44px 好點（手機） */
+  .forms-row:has(> a) { padding-block: .1rem; }
+  .forms-row > a { display: inline-flex; align-items: center; min-height: 44px; }
   .forms-search { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin-bottom: 1rem; }
   .forms-search .field { flex: 1 1 14rem; margin: 0; }
 </style>
