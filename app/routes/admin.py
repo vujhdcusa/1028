@@ -337,7 +337,9 @@ def toggle_account_active(user_id):
 @role_required("admin")
 def reset_two_factor(user_id):
     """使用者手機遺失、又沒有備用碼時，管理員重設；對方下次登入要重新設定。管理員自己的請用 flask reset-2fa。"""
-    from app.services import two_factor
+    from app.services import feature_switches, two_factor
+    if not feature_switches.is_enabled("two_factor"):
+        return feature_switches.closed_response("two_factor")
     target = db.session.get(User, user_id)
     if target is None:
         abort(404)
@@ -915,20 +917,23 @@ def ai_settings_page():
 
 @admin_bp.get("/admin/e-certificate")
 @admin_bp.post("/admin/e-certificate")
+@admin_bp.get("/admin/feature-switches")
+@admin_bp.post("/admin/feature-switches")
 @role_required("admin")
-def e_certificate_switch_page():
-    """電子獎狀預設關閉；需要時管理員在這裡打開，科辦選單與工作台才會出現。"""
-    from app.services import e_certificate_switch
+def feature_switches_page():
+    """功能開關（2026-11-25 使用者決定）：電子獎狀、雙重驗證預設隱藏，管理員在這裡打開或關閉。
+    舊網址 /admin/e-certificate 保留，同一頁；沒有帶 feature 的舊表單當作電子獎狀。"""
+    from app.services import feature_switches
 
     if request.method == "POST":
-        e_certificate_switch.save(request.form.get("enabled") == "1", get_current_user())
+        name = request.form.get("feature") or "e_certificate"
+        if name not in feature_switches.SWITCHES:
+            abort(400)
+        feature_switches.save(name, request.form.get("enabled") == "1", get_current_user())
         db.session.commit()
-        return redirect(url_for("admin.e_certificate_switch_page", saved=1))
-    return render_template(
-        "admin_e_certificate.html",
-        user=get_current_user(),
-        enabled=e_certificate_switch.is_enabled(),
-    )
+        return redirect(url_for("admin.feature_switches_page", saved=name))
+    return render_template("admin_feature_switches.html", user=get_current_user(),
+                           switches=feature_switches.status(), saved=request.args.get("saved"))
 
 
 @admin_bp.get("/admin/ocr")

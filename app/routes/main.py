@@ -199,7 +199,10 @@ def save_email_notify():
 def _finish_login(user, next_path=None):
     """帳號密碼或學校 Google 驗證成功後：要雙重驗證的人先到第二步（app/routes/two_factor.py），還不算登入。"""
     from app.routes import two_factor as second_step
-    from app.services import two_factor as two_factor_rules
+    from app.services import feature_switches, two_factor as two_factor_rules
+    # 2026-11-25 使用者決定：管理員在「功能開關」隱藏雙重驗證時，登入不再要求六位數（金鑰與備用碼保留）
+    if not feature_switches.is_enabled("two_factor"):
+        return _complete_login(user, next_path)
     # 正式站管理員仍一定要驗證碼（11-10 決定）；示範站一律不要（11-18 決定）
     admin_must = (user.role == "admin" and current_app.config.get("ADMIN_TWO_FACTOR_REQUIRED", True)
                   and not two_factor_rules.demo_site())
@@ -457,7 +460,13 @@ def help_page():
         "admin": ("admin-dashboard", "main.admin_dashboard"),
     }
     tour_page, tour_endpoint = tour_routes[user.role]
-    return render_template("help.html", user=user, sections=HELP.get(user.role, HELP["student"]),
+    sections = HELP.get(user.role, HELP["student"])
+    if not e_certificate_switch.is_enabled():
+        # 電子獎狀隱藏時（2026-11-25 功能開關），說明頁不列電子獎狀的問答
+        sections = [dict(section, items=[item for item in section["items"]
+                                         if not str(item.get("link", "")).startswith("certificate.")])
+                    for section in sections]
+    return render_template("help.html", user=user, sections=sections,
                            tour_page=tour_page, tour_url=url_for(tour_endpoint, tour=1))
 
 
@@ -771,8 +780,10 @@ def role_dashboard(role):
 
 @main_bp.app_context_processor
 def inject_e_certificate_switch():
-    """電子獎狀是否在選單與工作台顯示（由系統管理員的開關控制，預設關閉）。"""
-    return {"show_e_certificate": e_certificate_switch.is_enabled()}
+    """電子獎狀、雙重驗證是否顯示入口（系統管理員「功能開關」頁控制，預設隱藏；app/services/feature_switches.py）。"""
+    from app.services import feature_switches
+    return {"show_e_certificate": e_certificate_switch.is_enabled(),
+            "show_two_factor": feature_switches.is_enabled("two_factor")}
 
 
 @main_bp.app_context_processor

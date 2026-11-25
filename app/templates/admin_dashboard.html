@@ -30,7 +30,7 @@
     <div class="work-metrics">
       <article class="work-metric"><span>學生</span><strong>{{ student_count }}</strong><small>整理成績、證照與學習歷程</small></article>
       <article class="work-metric"><span>導師</span><strong>{{ teacher_count }}</strong><small>查看本班學生的畢業門檻與備審資料</small></article>
-      <article class="work-metric"><span>科辦</span><strong>{{ staff_count }}</strong><small>核准電子獎狀、管理表單管理</small></article>
+      <article class="work-metric"><span>科辦</span><strong>{{ staff_count }}</strong><small>{% if show_e_certificate %}核准電子獎狀、{% endif %}管理表單</small></article>
     </div>
   </section>
 
@@ -59,7 +59,7 @@
   </section>
 
   <section class="work-panel" id="login-security" tabindex="-1" data-login-security>
-    <div class="work-panel__head"><div><h2>管理員登入安全</h2><p>管理員登入網址不放在公開頁面：<code>/admin/login</code>。{% if config.get('ADMIN_TWO_FACTOR_REQUIRED') %}一定要六位數驗證碼{% else %}六位數驗證碼目前沒有強制（本機展示站或測試）{% endif %}，密碼錯 5 次鎖 15 分鐘，閒置 15 分鐘自動登出。</p></div></div>
+    <div class="work-panel__head"><div><h2>管理員登入安全</h2><p>管理員登入網址不放在公開頁面：<code>/admin/login</code>。{% if not show_two_factor %}六位數驗證碼目前在「功能開關」隱藏，登入不要求{% elif config.get('ADMIN_TWO_FACTOR_REQUIRED') %}一定要六位數驗證碼{% else %}六位數驗證碼目前沒有強制（本機展示站或測試）{% endif %}，密碼錯 5 次鎖 15 分鐘，閒置 15 分鐘自動登出。</p></div></div>
     <form class="form-stack mt-1" method="post" action="{{ url_for('main.save_login_security') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <h3>只能從學校網路登入</h3>

@@ -1,36 +1,19 @@
-"""電子獎狀顯示開關：預設關閉（不在科辦選單與工作台顯示），系統管理員可在「系統設定」打開。
+"""電子獎狀顯示開關：預設關閉（隱藏入口），系統管理員可在「系統設定 → 功能開關」打開。
 
+2026-11-25 起與雙重驗證開關共用 app/services/feature_switches.py；這裡保留舊名稱給既有程式與測試用。
 程式、資料表與既有獎狀資料都保留；關閉時只是隱藏入口。每次切換都記入操作紀錄。
 """
-from sqlalchemy.exc import SQLAlchemyError
+from app.services import feature_switches
 
-from app.extensions import db
-
-KEY = "show_e_certificate"
+NAME = "e_certificate"
+KEY = feature_switches.SWITCHES[NAME]["key"]
 
 
 def is_enabled():
     """目前是否顯示電子獎狀入口；資料表或資料有問題時一律當作關閉。"""
-    from app.models import SystemSetting
-
-    try:
-        row = SystemSetting.query.filter_by(key=KEY).first()
-    except SQLAlchemyError:
-        db.session.rollback()
-        return False
-    return bool(row and row.value == "1")
+    return feature_switches.is_enabled(NAME)
 
 
 def save(enabled, user):
     """儲存開關並寫入操作紀錄；呼叫端負責 commit。"""
-    from app.models import AuditLog, SystemSetting
-
-    row = SystemSetting.query.filter_by(key=KEY).first()
-    previous = bool(row and row.value == "1")
-    value = "1" if enabled else "0"
-    if row:
-        row.value, row.updated_by_id = value, user.id
-    else:
-        db.session.add(SystemSetting(key=KEY, value=value, updated_by_id=user.id))
-    db.session.add(AuditLog(user_id=user.id, action="system.e_certificate_switch", target_type="system_setting",
-                            detail_json={"from": previous, "to": bool(enabled)}))
+    return feature_switches.save(NAME, enabled, user)

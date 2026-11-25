@@ -41,7 +41,7 @@
           <p class="account-menu__who">{{ name }}<small>學生</small></p>
           {# 字體大小等設定由 js/student-v2.js 插在這裡（和學生端同一組滑桿） #}
           <button type="button" class="account-menu__item" data-tour-start hidden>看這頁的導覽</button>
-          <a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>
+          {% if show_two_factor %}<a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>{% endif %}
           <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
           <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
           <form method="post" action="{{ url_for('main.logout') }}">
@@ -149,7 +149,7 @@
           {# 表單下載區（UC-28）：學生從帳號選單進入，主選單維持 5 項 #}
           <a class="account-menu__item" href="{{ url_for('forms.form_list') }}"{% if active == "表單下載" %} aria-current="page"{% endif %}>表單下載</a>
           <a class="account-menu__item" href="{{ url_for('student.journey_docx') }}" data-journey-docx>匯出五年資料（Word）</a>
-          <a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>
+          {% if show_two_factor %}<a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>{% endif %}
           <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
           <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
           <form method="post" action="{{ url_for('main.logout') }}">

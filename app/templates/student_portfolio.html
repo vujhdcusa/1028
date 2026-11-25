@@ -115,7 +115,7 @@
           {% if record.semester %}<span class="tag">{{ semester_labels.get(record.semester) }}</span>{% endif %}
           {% if record.evidence_items %}<span class="tag">佐證 {{ record.evidence_items|length }}</span>{% endif %}
           {% if record.source != "student" %}<span class="tag tag--source">{{ record.source_label }}</span>{% endif %}
-          {% if record.certificate and record.certificate.status == "approved" %}<span class="tag tag--ok">科辦電子獎狀</span>{% endif %}
+          {% if show_e_certificate and record.certificate and record.certificate.status == "approved" %}<span class="tag tag--ok">科辦電子獎狀</span>{% endif %}
         </div>
       </a>
       {% if fits %}

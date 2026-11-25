@@ -25,7 +25,8 @@ DEMO = [
 ]
 
 
-def make_app(**overrides):
+def make_app(show_two_factor=False, **overrides):
+    """show_two_factor：管理員「功能開關」裡的雙重驗證是否打開（2026-11-25 起預設隱藏）。"""
     config = {"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "WTF_CSRF_ENABLED": False,
               "DEMO_ACCOUNTS": DEMO}
     config.update(overrides)
@@ -37,6 +38,9 @@ def make_app(**overrides):
                         role=account["role"], job_title=account.get("job_title"))
             user.set_password("pw")
             db.session.add(user)
+        if show_two_factor:
+            from app.models import SystemSetting
+            db.session.add(SystemSetting(key="show_two_factor", value="1"))
         db.session.commit()
     return app
 
@@ -117,7 +121,7 @@ def test_each_role_only_logs_in_on_its_own_page():
 
 
 def test_admin_login_always_requires_authenticator_when_enabled():
-    app = make_app(ADMIN_TWO_FACTOR_REQUIRED=True)
+    app = make_app(ADMIN_TWO_FACTOR_REQUIRED=True, show_two_factor=True)
     client = app.test_client()
     response = post_login(client, "/admin/login", "admin")
     assert response.status_code == 302 and "/login/two-factor" in response.location

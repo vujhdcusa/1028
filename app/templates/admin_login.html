@@ -19,7 +19,7 @@
       {{ parts.error_box(error) }}
       {{ parts.password_form(url_for('main.admin_login'), next_path) }}
       <ul class="auth__rules small">
-        {% if config.get('ADMIN_TWO_FACTOR_REQUIRED') %}<li>密碼正確後，還要輸入手機 Authenticator 的六位數驗證碼。</li>{% else %}<li>展示站沒有強制六位數驗證碼；正式主機一定要。</li>{% endif %}
+        {% if config.get('ADMIN_TWO_FACTOR_REQUIRED') and show_two_factor %}<li>密碼正確後，還要輸入手機 Authenticator 的六位數驗證碼。</li>{% else %}<li>展示站沒有強制六位數驗證碼；正式主機一定要。</li>{% endif %}
         <li>密碼錯 5 次會鎖住 15 分鐘。</li>
         <li>閒置 15 分鐘會自動登出。</li>
       </ul>
