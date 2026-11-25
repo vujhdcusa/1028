@@ -1,3 +1,12 @@
+## 2026-11-26｜Claude｜融合 5 第 3 項：【請補】N ↓
+
+- 上方一列新增「【請補】N ↓」：數紙上所有【請補】，點一下捲到下一個並選起來（循環），打字時數字即時更新，全部補完就隱藏。
+- 修正：`bio-fusion5.js` 改放在 A4 編輯程式之後載入（原本先跑，數不到紙上的文字框）。
+- 手機上方一列放不下：手機版「【請補】」縮成「補」、「送給導師」縮成「送出」、不顯示「下一步（重做）」，上一步保留。
+- 修改：`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`；新增 `tests/test_autobiography_fusion5.py`。
+- 驗證：5093 範例草稿 8 處【請補】，連按兩次依序選到第 1、2 個；375 上方一列右緣 368px，不超出。截圖 `instance/shots/fusion5/item3_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py` 一組跑，19 通過。
+
 ## 2026-11-26｜Claude｜融合 5 第 2 項：送給導師＋送出前檢查；拿掉粉紅色 AI 說明框
 
 - 目標：按「送給導師」先跳出檢查清單，可「先去補」或「還是送出」，不擋送出；沿用既有送審（`student.target_request_review`，next=bio）。

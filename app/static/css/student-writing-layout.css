@@ -806,3 +806,13 @@ html[data-theme="dark"] .bio-paper-workspace {
 .f5 .f5-short { display: none; }
 @media screen and (max-width: 720px) { .f5 .f5-long { display: none; } .f5 .f5-short { display: inline; } }
 @media screen and (max-width: 720px) { .f5 .f5-top.bio-paper-actions [data-inline-save].f5-btn--third { min-width: 44px; justify-content: center; } }
+/* 融合 5 第 3 項：【請補】N ↓ */
+.f5 .f5-blank { flex: none; min-height: 36px; padding: 0 .8rem; border: 1px solid var(--warn-line); border-radius: 999px; background: var(--warn-soft); color: var(--warn); font: inherit; font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.f5 .f5-blank[hidden] { display: none; }
+.f5 .f5-blank:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media screen and (max-width: 720px) { .f5 .f5-blank { min-height: 40px; padding: 0 .45rem; } }
+@media screen and (max-width: 720px) {
+  .f5 .f5-top [data-bio-history="redo"] { display: none; }
+  .f5 .f5-top .f5-btn--primary { padding: 0 .6rem; }
+  .f5 .f5-top .f5-btn--primary svg { display: none; }
+}

@@ -156,3 +156,46 @@
     }
   }
 })();
+
+/* 融合 5 第 3 項：上方「【請補】N ↓」— 數紙上還有幾處【請補】，點一下跳到下一個並選起來。 */
+(function () {
+  "use strict";
+  var page = document.querySelector("[data-f5]");
+  var button = page && page.querySelector("[data-f5-blank]");
+  if (!button) return;
+  var count = button.querySelector("[data-f5-blank-n]");
+  var MARK = "【請補";
+  function fields() { return Array.prototype.slice.call(page.querySelectorAll("textarea.pv-inline-text")); }
+  function spots() {
+    var list = [];
+    fields().forEach(function (field) {
+      var at = field.value.indexOf(MARK);
+      while (at >= 0) {
+        var end = field.value.indexOf("】", at);
+        list.push({field: field, start: at, end: end < 0 ? at + MARK.length : end + 1});
+        at = field.value.indexOf(MARK, at + 1);
+      }
+    });
+    return list;
+  }
+  function refresh() {
+    var n = spots().length;
+    count.textContent = n;
+    button.hidden = n === 0;
+  }
+  var last = -1;
+  button.addEventListener("click", function () {
+    var list = spots();
+    if (!list.length) { refresh(); return; }
+    last = (last + 1) % list.length;
+    var spot = list[last];
+    spot.field.scrollIntoView({block: "center", behavior: "smooth"});
+    spot.field.focus({preventScroll: true});
+    spot.field.setSelectionRange(spot.start, spot.end);
+    button.setAttribute("aria-label", "第 " + (last + 1) + "／" + list.length + " 個【請補】，再按跳到下一個");
+  });
+  page.addEventListener("input", function (event) {
+    if (event.target.matches("textarea.pv-inline-text")) refresh();
+  });
+  refresh();
+})();
