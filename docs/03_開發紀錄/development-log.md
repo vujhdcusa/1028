@@ -1,3 +1,11 @@
+## 2026-11-26｜Claude｜融合 5 驗收修正 1：紙面與 Word 拿掉段落粗體小標題
+
+- 主對話驗收指出：A4 紙面段落上方有粗體小標題（例如「在競賽裡，學會把需求做成系統」），違反使用者規則「紙面不要粗體、不要小標題，只有章名」。
+- `partials/portfolio_papers.html` 不再印段落標題（自傳頁 A4、預覽 A4、導師端共用）；`package_service._chapter_body` 的 04 自傳、05 讀書計畫不再加段落標題，Word 與紙面一致。段落標題仍保留在資料、左側目錄與編輯文字畫面。
+- 新增測試：紙面、預覽頁與 Word 都沒有段落小標題，正文仍在。
+- 驗證：5093 自傳章只剩「04　自傳」章名，段落直接接正文。截圖 `instance/shots/fusion5/fix1_{before,after}_{1280,375}.jpg`。
+- 測試：`test_package_docx.py test_portfolio_view.py test_autobiography.py test_autobiography_fusion5.py` 一組跑 81 通過；新測試加入後 `test_autobiography_fusion5.py` 12 通過。
+
 ## 2026-11-26｜Claude｜融合 5 第 10 項：多校版本切換
 
 - 左上校系選單列出每所目標校系的自傳狀態：第幾志願、第幾版、送審狀態（等導師回覆／導師請你修改／導師已確認）；還沒起稿的校系可「用這份當起點」或「從頭開始」。

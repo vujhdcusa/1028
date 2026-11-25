@@ -216,3 +216,19 @@ def test_cannot_copy_to_school_that_is_not_my_target(app):
         not_mine = AdmissionProgram.query.filter(AdmissionProgram.id != program(app)).first().id
     response = client.post("/student/autobiography/copy", data={"from_program_id": program(app), "program_id": not_mine})
     assert response.status_code == 404
+
+
+def test_paper_and_word_have_no_paragraph_subheadings(app):
+    import io
+    from docx import Document
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app, "paste", pasted="學習動機\n僅為測試資料：我在專題負責資料表設計。\n\n未來規劃\n僅為測試資料：想學資料分析。")
+    html = _page(client, app)
+    assert "<h2>學習動機</h2>" not in html and "<h2>未來規劃</h2>" not in html
+    preview = client.get(f"/student/portfolio-view/{program(app)}").get_data(as_text=True)
+    assert "<h2>學習動機</h2>" not in preview and "我在專題負責資料表設計" in preview
+    doc = Document(io.BytesIO(client.get(f"/student/targets/{program(app)}/package.docx").data))
+    headings = [p.text for p in doc.paragraphs if p.style.name.startswith("Heading")]
+    assert "學習動機" not in headings and "未來規劃" not in headings
+    assert any("我在專題負責資料表設計" in p.text for p in doc.paragraphs)
