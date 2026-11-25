@@ -941,3 +941,33 @@ def test_send_from_autobiography_page_returns_to_it(app):
     # 沒帶 next 時維持原本行為：回備審頁
     other = client.post(f'/student/targets/{program_id}/review')
     assert '/student/targets/' in other.location
+
+
+def test_a4_editor_keeps_empty_paragraphs_and_blocks_review_for_non_formal_target(app, monkeypatch):
+    """2026-11-25 修正：A4 上沒寫字的段落也要能直接打字；不是正式志願時送審進度不放按鈕，改寫原因（僅為測試資料）"""
+    from app.services import target_preferences
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    saved = client.post('/student/autobiography/manual', data={'program_id': program_id})
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        draft = autobiography_service.latest_draft(student, db.session.get(AdmissionProgram, program_id))
+        total = len(draft.content_json["paragraphs"])
+        empty = sum(1 for p in draft.content_json["paragraphs"] if not p.get("text"))
+    assert empty, "這個測試需要至少一個空段落"
+    html = client.get(saved.location).get_data(as_text=True)
+    assert html.count('data-inline-paragraph=') == total  # 空段落也放上 A4
+    # 校系不再是正式志願（例如舊年度簡章）：送審路由會擋，所以自傳頁不能再放送出按鈕
+    monkeypatch.setattr(target_preferences, "formal_error", lambda *a, **k: target_preferences.NOT_FORMAL)
+    html = client.get(f'/student/autobiography?program_id={program_id}').get_data(as_text=True)
+    assert 'data-review-track' in html and target_preferences.NOT_FORMAL in html
+    assert 'data-feature-id="student-bio-request-review"' not in html
+
+
+def test_upload_script_only_handles_real_dropzones():
+    """A4 的照片／章節圖片輸入框也有 data-upload；components.js 只能抓 .dropzone，不然整支程式會報錯停住。"""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "app/static/js/components.js").read_text(encoding="utf-8")
+    assert 'querySelectorAll(".dropzone[data-upload]")' in js
+    assert 'querySelectorAll("[data-upload]")' not in js

@@ -125,7 +125,9 @@ if (lightbox) {
 }
 
 // 上傳框（partials/files.html 的 upload_field）：選好檔案先預覽；超過大小就清掉並提醒；照片可以旋轉
-document.querySelectorAll("[data-upload]").forEach((zone) => {
+// 只抓真正的上傳框（div.dropzone）：A4 上的照片／章節圖片輸入框也有 data-upload（放上傳網址），
+// 當成上傳框處理會在這裡報錯，後面所有功能（送審確認、帳號選單、小助手…）都不會啟動（2026-11-25 修正）
+document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   const field = zone.parentElement;
   const input = zone.querySelector("input[type=file]");
   const preview = zone.querySelector(".dropzone__preview");

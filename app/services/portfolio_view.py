@@ -47,13 +47,13 @@ def study_years(journey):
     return years
 
 
-def build(student, program):
-    """回傳備審 A4 頁面要用的所有資料。"""
+def build(student, program, *, keep_empty=False):
+    """回傳備審 A4 頁面要用的所有資料。keep_empty＝True（自傳頁 A4 編輯）時連空段落也放上紙面，可以直接打字。"""
     journey = build_journey(student)
     profile = student.student_profile
     years = study_years(journey)
     draft = latest_draft(student, program)
-    bio, plan, heading = _draft_parts(student, program, draft=draft)
+    bio, plan, heading = _draft_parts(student, program, draft=draft, keep_empty=keep_empty)
     draft_paragraphs = draft.content_json.get("paragraphs", []) if draft else []
     indexes = {id(paragraph): index for index, paragraph in enumerate(draft_paragraphs)}
     required = package_exclusion.required_keys(program)

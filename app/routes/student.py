@@ -2456,7 +2456,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         targets=targets,
         draft=draft,
         review=latest_review(user, program) if program else None,
-        paper_data=paper_view.build(user, program) if draft and not asking and not stale else None,
+        paper_data=paper_view.build(user, program, keep_empty=True) if draft and not asking and not stale else None,
         paper_files=SourceDocument.query.filter_by(owner_id=user.id).order_by(SourceDocument.created_at.desc()).all() if draft and not asking and not stale else [],
         paper_evidence=(
             PortfolioEvidence.query.join(Portfolio).filter(
@@ -2481,6 +2481,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         school_turns=ai_quota_service.remaining(user) if ai_ready() and not autobiography_service.ollama_ready() else None,
         ai_on=ai_ready() or autobiography_service.ollama_ready(),
         review_note=student_rules.review_open_note(user),
+        # 不是正式志願的校系不能送審：送審進度不放按鈕，直接寫原因（不然按了會跳到「還不能使用」頁）
+        review_block=target_preferences.formal_error(user, program) if program else None,
         error=error,
         stale=stale,
         budgets=autobiography_service.paragraph_budgets(program) if program else {},

@@ -1,12 +1,22 @@
-{# 學生首頁：導師催辦的未讀提醒。點下去標為已讀並前往要處理的頁面；沒有未讀就不顯示。 #}
+{# 學生首頁：導師催辦的未讀提醒。點文字前往要處理的頁面、按「關閉」只標已讀；兩者都會讓這則不再置頂，
+   「全部通知」仍看得到，導師端顯示「學生已讀」。沒有未讀就不顯示。 #}
 {% if teacher_nudges %}
-<section class="notice mt-1" data-teacher-nudge aria-label="導師提醒">
-  <b>導師提醒</b>
-  <ul class="plain-list">
+<section class="teacher-nudge mt-1" data-teacher-nudge aria-label="導師提醒">
+  <p class="teacher-nudge__head"><b>導師提醒</b><a class="small" href="{{ url_for('graduation.notifications') }}">全部通知 →</a></p>
+  <ul class="teacher-nudge__list">
     {% for note in teacher_nudges %}
-    <li><a href="{{ url_for('graduation.notification_open', notification_id=note.id) }}">{{ note.message }}</a></li>
+    <li class="teacher-nudge__item">
+      <p class="teacher-nudge__msg">{{ note.message }}</p>
+      <div class="teacher-nudge__actions">
+        <a class="button button--small" href="{{ url_for('graduation.notification_open', notification_id=note.id) }}">去處理</a>
+        <form method="post" action="{{ url_for('graduation.notification_dismiss', notification_id=note.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button--line button--small" type="submit" data-nudge-dismiss
+            title="標成已讀，不再顯示在首頁；「全部通知」裡仍看得到">關閉</button>
+        </form>
+      </div>
+    </li>
     {% endfor %}
   </ul>
-  <a class="small" href="{{ url_for('graduation.notifications') }}">全部通知 →</a>
 </section>
 {% endif %}

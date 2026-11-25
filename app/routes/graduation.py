@@ -143,6 +143,20 @@ def notification_open(notification_id):
     return redirect(url_for("graduation.notifications"))
 
 
+@graduation_bp.post("/notifications/<int:notification_id>/dismiss")
+@role_required("student")
+def notification_dismiss(notification_id):
+    """學生首頁的導師提醒按「關閉」：標為已讀、不再置頂；「全部通知」仍看得到，導師端會顯示學生已讀。"""
+    user = get_current_user()
+    note = db.session.get(Notification, notification_id)
+    if note is None or note.recipient_id != user.id:
+        abort(404)
+    if note.read_at is None:
+        note.read_at = datetime.now(timezone.utc)
+        db.session.commit()
+    return redirect(url_for("main.student_dashboard"))
+
+
 @graduation_bp.post("/admin/graduation/recheck")
 @role_required("admin")
 def recheck():

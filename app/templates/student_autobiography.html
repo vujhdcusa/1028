@@ -170,7 +170,7 @@
   {% if request.args.get("sent") %}<p class="notice mb-1" role="status" data-bio-sent>已送給導師。導師看到的是現在這一版；之後再改，這裡會提醒你重送。</p>{% endif %}
   {% if request.args.get("unchanged") %}<p class="alert mb-1" role="alert">導師退回後，你的資料和自傳都還沒修改，所以這次沒有送出。請先依留言修改、儲存後再送。</p>{% endif %}
   {% if request.args.get("no_teacher") %}<p class="alert mb-1" role="alert">目前沒有找到你班級的導師，尚未送出導師通知。請聯絡系統管理員確認班級與導師設定。</p>{% endif %}
-  {{ review_track(review, draft, program, viewer="student", next="bio", closed_note=review_note, version=version) }}
+  {{ review_track(review, draft, program, viewer="student", next="bio", closed_note=review_note or review_block, version=version) }}
   </div>
   <p class="bio-savebar small{% if stale %} alert{% else %} muted{% endif %}" role="status">
     <span data-unsaved-status>{% if stale %}有未儲存的文字（列在下方），請複製後重新編輯並儲存。{% else %}第 {{ version }} 版 · 目前沒有未儲存的修改{% endif %}</span>

@@ -1,3 +1,15 @@
+## 2026-11-25｜Claude｜修正：自傳頁按鈕失效、送審按鈕跳錯誤頁、A4 空段落不能打字；導師提醒加「關閉」
+
+- 目標：使用者回報「自傳頁的部分還不能用」。在自己的工作資料夾（`.worktrees/fix-autobio-nudge`，分支 `claude/fix-autobio-nudge`）開測試站 5131（複製 5013 資料庫），用假學生張小華實際操作：刪除草稿、回答引導題、本機 Ollama 生成、A4 編輯存檔、Word 匯出都能用；找到三個問題。另外依交辦，學生首頁「導師提醒」加關閉按鈕、改外觀，導師端看得到學生已讀。
+- 問題與原因：
+  1. 自傳頁一打開主控台就報錯，之後的功能全部沒啟動（送審前確認視窗、帳號選單、小助手、字體切換、文字框自動長高等）。原因：`components.js` 用 `[data-upload]` 找上傳框，A4 上的照片／章節圖片輸入框也有 `data-upload`（放上傳網址），被當成上傳框處理就報錯停住。不是設計評審提交造成的，展示分支也有（11-23 起）。修法：只抓 `.dropzone[data-upload]`。
+  2. 校系不是正式志願時，自傳頁送審進度的「送導師確認」按了會跳到「還不能使用」頁（8c9d9145 新增的按鈕沒先檢查）。修法：自傳頁先算 `target_preferences.formal_error`，不能送時不放按鈕，直接寫原因。
+  3. A4 紙上只顯示有字的段落（`package_service._draft_parts` 濾掉空段落）。修法：加 `keep_empty` 參數，只有自傳頁 A4 編輯時保留空段落；列印預覽與 Word 不變。
+- 導師提醒：首頁卡片改成卡片樣式（左側暖色粗線、訊息不加底線、「去處理」「關閉」兩顆按鈕）；新增 `POST /notifications/<id>/dismiss`（只限本人，標已讀後回首頁），「全部通知」仍看得到；導師首頁「已提醒」旁顯示「學生已讀 月/日 時:分」或「學生還沒讀」（學生點開或按關閉都算已讀）。
+- 修改檔案：`app/static/js/components.js`、`app/routes/student.py`、`app/templates/student_autobiography.html`、`app/services/package_service.py`、`app/services/portfolio_view.py`、`app/routes/graduation.py`、`app/templates/partials/teacher_nudge_home.html`、`app/templates/partials/teacher_attention.html`、`app/services/teacher_nudge.py`、`app/static/css/student-v2/home-desk.css`；測試 `tests/test_autobiography.py`、`tests/test_teacher_nudge.py`。
+- 驗證結果：測試站 5131 實測——自傳頁主控台沒有錯誤；清空一段存檔後 A4 上仍有那段的輸入框，打字會寫進正確段落；非正式志願顯示原因不放按鈕；深色模式導師提醒卡片清楚，按關閉後首頁不再出現、全部通知仍在，導師首頁顯示「學生已讀」。自傳相關測試 133 項、導師提醒測試 12 項通過；完整測試結果見下一步。
+- 下一步：Ollama 生成的草稿漏掉「卡關最久」那題的回答（模型問題，未處理）；問題 1 在展示分支也存在，要不要帶進展示分支由使用者決定。
+
 ## 2026-11-25｜Claude｜修正：備審資料頁左側欄的四個階段被擠成直排
 
 - 目標：使用者截圖指出備審資料頁（`/student/targets/<id>`）左側欄的「①備齊資料…④送審與下載」變成一格一個字的直排。原因是上一節「四個階段拉滿整排」的選擇器寫成 `.wb:not(.wb-page)`，沒擋到側欄（側欄的 `.wb` 在 `.page.wb-page` 裡）。
