@@ -1,3 +1,4 @@
+import re
 from app import create_app
 from app.extensions import db
 from app.models import User
@@ -29,8 +30,9 @@ def test_public_home_uses_the_shared_design_system_and_motion_shell():
     assert b'data-page="public-home"' in response.data
     assert b"/static/css/design-system.css" in response.data
     assert b"/static/js/motion.js" in response.data
-    assert b"data-scatter" in response.data
-    assert b'id="route"' in response.data
+    # 2026-11-25 首頁改版：和系統同一套識別，開場放產品照（真實元件長相）
+    assert b"data-ph" in response.data and b"ph-shot" in response.data
+    assert b"/static/css/public-home.css" in response.data
 
 
 def test_public_home_no_longer_hardcodes_admission_program_weights():
@@ -45,25 +47,14 @@ def test_public_home_no_longer_hardcodes_admission_program_weights():
     assert "簡章範例" not in html
 
 
-def test_public_home_tells_the_six_step_story_in_order():
-    client = ui_app().test_client()
-
-    response = client.get("/")
-    html = response.get_data(as_text=True)
-
-    assert response.status_code == 200
-    assert html.count("data-story-step=") == 6
-    story_beats = [
-        "把五年，拼成下一站",
-        "散落的資料，開始連成一條路",
-        "專一到專五，各有一格位置",
-        "升學、實習、就業",
-        "只留下和目標有關的證明",
-        "五年，組成一份能出發的資料包",
-    ]
-    positions = [html.index(beat) for beat in story_beats]
+def test_public_home_shows_one_headline_and_four_points_in_order():
+    """2026-11-25 首頁改版（參考蘋果產品頁）：一句話開場，四段各講一件事，最後角色與登入。"""
+    html = ui_app().test_client().get("/").get_data(as_text=True)
+    beats = ["把五年，拼成下一站", "拍一張，就整理好", "每個校系，看得到還差什麼", "導師在線上回覆",
+             "畢業門檻，一眼看完", "每個人，只看自己要做的事"]
+    positions = [html.index(beat) for beat in beats]
     assert positions == sorted(positions)
-    assert html.count("data-route-branch") == 3
+    assert "01" not in re.sub(r"<[^>]+>", "", html.split('data-ph', 1)[1].split("</main>", 1)[0])  # 不用 01／02 編號
 
 
 def test_public_home_finishes_with_a_login_call_to_action():
@@ -72,8 +63,8 @@ def test_public_home_finishes_with_a_login_call_to_action():
     response = client.get("/")
     html = response.get_data(as_text=True)
 
-    assert 'href="/login"' in html
-    assert ">開始我的路徑<" in html
+    assert 'href="/login"' in html and 'href="/staff/login"' in html
+    assert html.count(">學生登入<") == 2  # 開場一顆、結尾一顆
 
 
 def test_student_dashboard_exposes_a_personal_journey_layout():

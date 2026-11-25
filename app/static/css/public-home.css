@@ -1,0 +1,167 @@
+/* 首頁（2026-11-25 設計評審）：和登入後的系統同一套識別。
+   顏色只用系統的暖色紙感與唯一主色深灰藍綠；深色模式跟系統設定。玻璃頂端列、點點格紋、膠囊按鈕。
+   只作用在 body[data-page="public-home"]。 */
+body[data-page="public-home"] {
+  --ph-bg: #f1ebe2; --ph-card: #f8f4ee; --ph-ink: #2b2622; --ph-soft: #6d6359; --ph-line: #e2d8ca;
+  --ph-accent: #2f6672; --ph-accent-soft: rgb(47 102 114 / .12); --ph-warn: #8a4e10; --ph-danger: #b4453a; --ph-on: #fff;
+  --ph-glass: rgb(248 244 238 / .72); --ph-dot: rgb(43 38 34 / .09);
+  background: var(--ph-bg) radial-gradient(var(--ph-dot) 1px, transparent 1.2px) 0 0 / 22px 22px;
+  color: var(--ph-ink);
+}
+@media (prefers-color-scheme: dark) {
+  body[data-page="public-home"] {
+    --ph-bg: #1f1b17; --ph-card: #28231e; --ph-ink: #ece3d6; --ph-soft: #b3a796; --ph-line: #3d362e;
+    --ph-accent: #7cb8c4; --ph-accent-soft: rgb(124 184 196 / .14); --ph-warn: #e2a865; --ph-danger: #f0a08f; --ph-on: #1f1b17;
+    --ph-glass: rgb(40 35 30 / .72); --ph-dot: rgb(236 227 214 / .07);
+  }
+}
+
+/* 頂端列：和系統一樣的玻璃膠囊列 */
+body[data-page="public-home"] .masthead { position: sticky; top: 0; z-index: 20; background: transparent; border: 0; padding: 12px 16px 0; }
+body[data-page="public-home"] .masthead__inner {
+  max-width: 1100px; margin: 0 auto; padding: 8px 10px 8px 14px; border: 1px solid var(--ph-line); border-radius: 999px;
+  background: var(--ph-glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 10px 30px -18px rgb(40 30 20 / .45);
+}
+body[data-page="public-home"] .masthead .brand { color: var(--ph-ink); font-weight: 800; }
+body[data-page="public-home"] .masthead .brand__mark { background: var(--ph-accent); color: var(--ph-on); border-radius: 50%; }
+body[data-page="public-home"] .masthead .button {
+  border-radius: 999px; background: var(--ph-accent); border-color: var(--ph-accent); color: var(--ph-on); min-height: 40px; padding: 0 1.1rem;
+}
+body[data-page="public-home"] .site-footer, body[data-page="public-home"] footer { background: transparent; color: var(--ph-soft); }
+
+.ph { max-width: 1100px; margin: 0 auto; padding: 0 20px 64px; }
+.ph h1, .ph h2 { font-family: inherit; letter-spacing: 0; color: var(--ph-ink); }
+
+/* ---- 開場 ---- */
+.ph-hero { padding: clamp(48px, 9vw, 110px) 0 24px; text-align: center; }
+.ph-eyebrow { margin: 0 0 10px; color: var(--ph-accent); font-weight: 800; font-size: .95rem; }
+.ph-title { margin: 0; font-size: clamp(2.3rem, 7vw, 4.6rem); font-weight: 900; line-height: 1.1; }
+.ph-lead { max-width: 36rem; margin: 18px auto 0; color: var(--ph-soft); font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.7; }
+.ph-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 28px 0 0; }
+.ph-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.5rem; border-radius: 999px;
+  border: 1px solid transparent; font-weight: 800; font-size: 1.05rem; text-decoration: none; transition: transform .2s, box-shadow .2s;
+}
+.ph-btn:active { transform: scale(1.06); }
+.ph-btn--primary { background: var(--ph-accent); color: var(--ph-on); box-shadow: 0 12px 24px -14px var(--ph-accent); }
+.ph-btn--primary:hover { transform: translateY(-1px); }
+.ph-btn--line { background: var(--ph-accent-soft); color: var(--ph-accent); }
+.ph-btn--s { min-height: 40px; font-size: .95rem; padding: 0 1.1rem; }
+.ph-btn:focus-visible { outline: 3px solid var(--ph-accent); outline-offset: 3px; }
+
+/* 產品照：一扇玻璃視窗 */
+.ph-shot { margin: clamp(36px, 6vw, 64px) auto 0; max-width: 960px; }
+.ph-window {
+  border: 1px solid var(--ph-line); border-radius: 28px; background: var(--ph-glass); overflow: hidden; text-align: left;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 40px 80px -40px rgb(40 30 20 / .5);
+}
+.ph-window__bar { display: flex; align-items: center; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--ph-line); overflow: hidden; }
+.ph-brand { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ph-accent); color: var(--ph-on); font: 800 .7rem/1 ui-monospace, monospace; margin-right: 6px; }
+.ph-tab { padding: 6px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: var(--ph-soft); white-space: nowrap; }
+.ph-tab.is-on { background: var(--ph-card); color: var(--ph-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.ph-window__body { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; padding: 18px; }
+.ph-card { padding: 16px; border: 1px solid var(--ph-line); border-radius: 20px; background: var(--ph-card); }
+.ph-card--ready { display: flex; align-items: center; gap: 14px; }
+.ph-card--rings { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ph-big { display: block; font-size: 2rem; font-weight: 900; line-height: 1.1; }
+.ph-muted { color: var(--ph-soft); font-size: .9rem; }
+.ph-strong { margin: 10px 0 0; font-weight: 800; }
+
+/* 圓環（和系統的送審、畢業門檻同一種） */
+.ph-ring { --c: var(--ph-accent); position: relative; display: inline-block; flex: 0 0 auto; width: 64px; height: 64px; }
+.ph-ring--s { width: 46px; height: 46px; }
+.ph-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ph-ring circle { fill: none; stroke-width: 6; stroke: color-mix(in srgb, var(--c) 18%, transparent); stroke-linecap: round; }
+.ph-ring circle.fg { stroke: var(--c); stroke-dasharray: 0 100; transition: stroke-dasharray 1.2s cubic-bezier(.3, 1, .4, 1); }
+.is-in .ph-ring circle.fg { stroke-dasharray: var(--p) 100; }
+.ph-ring i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .8rem; color: var(--c); }
+.ph-mini { --c: var(--ph-accent); display: flex; align-items: center; gap: 10px; }
+.ph-mini .ph-ring { --c: inherit; }
+.ph-mini--gap { --c: var(--ph-danger); } .ph-mini--wip { --c: var(--ph-warn); } .ph-mini--ok { --c: var(--ph-accent); }
+.ph-mini > span:last-child { display: grid; line-height: 1.25; }
+.ph-mini small { color: var(--ph-soft); font-weight: 700; }
+.ph-mini b { font-size: 1.15rem; }
+.ph-mini em { font-style: normal; font-size: .85rem; font-weight: 800; color: var(--c); }
+.ph-mini--col { flex-direction: column; text-align: center; gap: 6px; }
+.ph-caption { margin-top: 10px; text-align: center; color: var(--ph-soft); font-size: .85rem; }
+
+/* 送審四格 */
+.ph-track { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; list-style: none; }
+.ph-track li { position: relative; display: grid; justify-items: center; gap: 6px; font-size: .8rem; font-weight: 800; color: var(--ph-soft); text-align: center; }
+.ph-track li::before { content: ""; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ph-line); background: var(--ph-card); box-sizing: border-box; }
+.ph-track li + li::after { content: ""; position: absolute; top: 10px; right: calc(50% + 14px); left: calc(-50% + 14px); height: 2px; background: var(--ph-line); }
+.ph-track li.done::before { background: var(--ph-accent); border-color: var(--ph-accent); }
+.ph-track li.done + li::after, .ph-track li.done::after { background: var(--ph-accent); }
+.ph-track li.now { color: var(--ph-ink); } .ph-track li.now::before { border-color: var(--ph-accent); box-shadow: inset 0 0 0 4px var(--ph-card), inset 0 0 0 10px var(--ph-accent); }
+.ph-track li.warn { color: var(--ph-danger); } .ph-track li.warn::before { background: var(--ph-danger); border-color: var(--ph-danger); }
+
+/* ---- 四段：一段一件事 ---- */
+.ph-row { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: clamp(24px, 5vw, 64px); padding: clamp(48px, 8vw, 96px) 0 0; }
+.ph-row--flip .ph-row__text { order: 2; }
+.ph-row__text h2 { margin: 0 0 12px; font-size: clamp(1.7rem, 4vw, 2.6rem); font-weight: 900; line-height: 1.2; }
+.ph-row__text p { margin: 0; color: var(--ph-soft); font-size: 1.1rem; line-height: 1.75; max-width: 28rem; }
+.ph-row__art { padding: 22px; border: 1px solid var(--ph-line); border-radius: 26px; background: var(--ph-card); box-shadow: 0 30px 60px -40px rgb(40 30 20 / .45); }
+
+.ph-drop { display: grid; justify-items: center; gap: 6px; padding: 26px 12px; border: 2px dashed var(--ph-line); border-radius: 18px; color: var(--ph-accent); font-weight: 800; }
+.ph-plus { font-size: 1.8rem; line-height: 1; }
+.ph-chips { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.ph-chips li { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 14px; background: var(--ph-accent-soft); font-weight: 700;
+  opacity: 0; transform: translateY(10px); transition: opacity .5s, transform .5s cubic-bezier(.3, 1.5, .4, 1); }
+.ph-chips li:nth-child(2) { transition-delay: .15s; } .ph-chips li:nth-child(3) { transition-delay: .3s; }
+.ph-chips i { font-style: normal; color: var(--ph-accent); }
+.is-in .ph-chips li { opacity: 1; transform: none; }
+
+.ph-vessels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ph-vessel { position: relative; overflow: hidden; display: grid; align-content: space-between; min-height: 170px; padding: 12px; border: 1px solid var(--ph-line); border-radius: 18px; }
+.ph-vessel::before { content: ""; position: absolute; inset: auto 0 0 0; height: 0; background: var(--ph-accent-soft); border-top: 2px solid var(--ph-accent); transition: height 1.2s cubic-bezier(.3, 1, .4, 1); }
+.is-in .ph-vessel::before { height: calc(var(--f) * 1%); }
+.ph-vessel b, .ph-vessel span { position: relative; }
+.ph-vessel b { font-size: 1.5rem; font-weight: 900; }
+.ph-vessel span { font-weight: 800; font-size: .9rem; }
+
+.ph-review { display: grid; gap: 14px; }
+.ph-review blockquote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--ph-danger); border-radius: 0 14px 14px 0; background: color-mix(in srgb, var(--ph-danger) 9%, transparent); line-height: 1.6; }
+.ph-review .ph-btn { justify-self: start; }
+
+.ph-rings4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; justify-items: center; }
+.ph-rings4 .ph-ring { width: 84px; height: 84px; }
+.ph-rings4 .ph-ring i { font-size: .95rem; }
+
+/* ---- 角色、結尾 ---- */
+.ph-roles { padding: clamp(56px, 9vw, 110px) 0 0; text-align: center; }
+.ph-roles h2, .ph-end h2 { margin: 0 0 22px; font-size: clamp(1.7rem, 4vw, 2.6rem); font-weight: 900; }
+.ph-roles ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; text-align: left; }
+.ph-roles li { display: grid; gap: 6px; padding: 18px; border: 1px solid var(--ph-line); border-radius: 20px; background: var(--ph-card); }
+.ph-roles b { font-size: 1.1rem; } .ph-roles span { color: var(--ph-soft); line-height: 1.6; }
+.ph-end { padding: clamp(56px, 9vw, 110px) 0 24px; text-align: center; }
+
+/* 出場：淡入上移 */
+[data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.3, 1, .4, 1); }
+[data-reveal].is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal], .ph-chips li { opacity: 1; transform: none; transition: none; }
+  .ph-ring circle.fg, .ph-vessel::before { transition: none; }
+}
+
+/* ---- 平板、手機 ---- */
+@media (max-width: 860px) {
+  .ph-window__body { grid-template-columns: 1fr; }
+  .ph-card--rings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ph-row { grid-template-columns: 1fr; }
+  .ph-row--flip .ph-row__text { order: 0; }
+  .ph-roles ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .ph { padding: 0 16px 48px; }
+  .ph-cta .ph-btn { width: 100%; }
+  .ph-window__bar .ph-tab:not(.is-on) { display: none; }
+  .ph-vessels, .ph-rings4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ph-rings4 .ph-ring { width: 72px; height: 72px; }
+  .ph-roles ul { grid-template-columns: 1fr; }
+}
+
+/* 舊首頁留下的藍色：品牌圓點上的資料夾小耳朵、背景方塊，改成系統的暖色與主色 */
+body[data-page="public-home"] .brand__mark::before, body[data-page="public-home"] .brand__mark::after { display: none; }
+body[data-page="public-home"] .bg-squares > * { background: color-mix(in srgb, var(--ph-accent) 14%, transparent) !important; border-color: transparent !important; }
+.ph h1, .ph h2, .ph-lead, .ph-row__text p { text-wrap: balance; }   /* 標題不要剩一兩個字自己掉一行 */
