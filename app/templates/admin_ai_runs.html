@@ -31,7 +31,7 @@
     <p class="small muted range-bar__note">目前：{{ start.strftime("%Y-%m-%d") }} ～ {{ end.strftime("%Y-%m-%d") }}，共 {{ totals.count }} 次。{% if notice %}<b class="warn-text">{{ notice }}</b>{% endif %}</p>
   </nav>
 
-  <section class="work-panel mb-1" data-insights aria-labelledby="insight-title" data-tour="先看這一區：AI 有失敗或等人確認的，會列在這裡並附處理按鈕。" data-tour-order="1">
+  <section class="work-panel mb-1" data-insights aria-labelledby="insight-title" data-tour="AI 有失敗或等人確認的，會列在這裡。" data-tour-order="1">
     <div class="work-panel__head"><div><h2 id="insight-title">現在要注意的</h2><p>依下面的數字自動整理，點右邊按鈕直接去處理。</p></div></div>
     <ul class="insight-list">
       {% for item in insights %}

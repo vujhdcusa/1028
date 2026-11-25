@@ -1068,6 +1068,37 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
   const declined = () => {
     try { return localStorage.getItem(dismissKey) === "1" || localStorage.getItem(offeredKey) === "1"; } catch (e) { return true; }
   };
+  // 2026-11-26 使用者：按過一次「不用」就不要再問，並告訴他導覽收在右上角頭像選單（登出那附近）。
+  // 記在伺服器（換網址、換電腦也不會再問）；送不出去時至少還有上面的瀏覽器記錄。
+  const rememberDeclined = () => {
+    const url = assistant?.dataset.tourDeclinedUrl;
+    const token = assistant?.querySelector("[name=csrf_token]")?.value
+      || document.querySelector("[name=csrf_token]")?.value || "";
+    if (!url) return;
+    const data = new FormData();
+    data.append("csrf_token", token);
+    fetch(url, { method: "POST", body: data, credentials: "same-origin" }).catch(() => {});
+    assistant.setAttribute("data-tour-quiet", "");
+  };
+  const showWhereTourLives = () => {
+    const avatar = [...document.querySelectorAll(".account-menu__button")].find((el) => el.offsetParent !== null);
+    const note = document.createElement("div");
+    note.className = "tour-where";
+    note.setAttribute("role", "status");
+    note.innerHTML = '<p>好，之後不會再問。</p><p>想看導覽時：點右上角<b>頭像</b>（登出那裡）→「看這頁的導覽」。</p>'
+      + '<button type="button" class="tour-where__ok">知道了</button>';
+    document.body.appendChild(note);
+    if (avatar) {
+      const rect = avatar.getBoundingClientRect();
+      note.style.top = `${Math.round(rect.bottom + 10)}px`;
+      note.style.right = `${Math.max(12, Math.round(window.innerWidth - rect.right))}px`;
+      avatar.classList.add("tour-where-flash");
+      setTimeout(() => avatar.classList.remove("tour-where-flash"), 2400);
+    }
+    const close = () => note.remove();
+    note.querySelector(".tour-where__ok").addEventListener("click", close);
+    setTimeout(close, 9000);
+  };
   const offer = () => {
     if (!launcher || assistant.hasAttribute("data-tour-quiet") || assistant.classList.contains("is-open") ||
         !steps().length || layer || invite || declined()) return;
@@ -1117,6 +1148,8 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
       removeInvite();
       launcher.focus();
       try { localStorage.setItem(dismissKey, "1"); } catch (e) { /* 存不了也沒關係 */ }
+      rememberDeclined();
+      showWhereTourLives();
     });
   };
   assistant?.addEventListener("assistant-visibility", event => { if (event.detail) removeInvite(); });

@@ -211,3 +211,18 @@ def test_dashboard_has_start_here_guide_and_admin_pages_have_tour_steps():
     for path in ("/admin/settings", "/admin/security-check", "/admin/login-logs", "/admin/ai-runs",
                  "/admin/accounts/batch-students"):
         assert 'data-tour="' in client.get(path).get_data(as_text=True), path
+
+
+def test_tour_declined_is_remembered_on_server_for_every_role():
+    app = make_app()
+    for username in ("wk-admin", "199534901"):
+        client = login(app, username)
+        page = client.get("/admin/dashboard" if username == "wk-admin" else "/student/dashboard").get_data(as_text=True)
+        assert "data-tour-declined-url" in page and "data-tour-quiet" not in page
+        assert client.post("/assistant/tour-declined").get_json() == {"ok": True}
+        client.post("/assistant/tour-declined")  # 按兩次也只存一筆
+        page = client.get("/admin/dashboard" if username == "wk-admin" else "/student/dashboard").get_data(as_text=True)
+        assert "data-tour-quiet" in page
+    from app.models import SystemSetting
+    with app.app_context():
+        assert SystemSetting.query.filter(SystemSetting.key.like("tour_declined:%")).count() == 2

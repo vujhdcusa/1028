@@ -11,7 +11,7 @@
 <section class="work-shell work-shell--wide" data-work-role="admin" data-admin-settings>
   <header class="work-heading"><div><h1>一般設定</h1><p>全系統共用的設定。每次儲存都會記入操作紀錄。</p></div></header>
 
-  <section class="work-panel" id="admin-graduation" tabindex="-1" data-grad-recheck data-tour="教務處公布兩次畢業檢核日期後填在這裡，專四、專五學生和導師會看到倒數。學期跨到專四下、專五上時按一次「重新對照全科」。" data-tour-order="1">
+  <section class="work-panel" id="admin-graduation" tabindex="-1" data-grad-recheck data-tour="教務處公布檢核日期後填這裡，學生會看到倒數。" data-tour-order="1">
     <div class="work-panel__head"><div><h2>畢業門檻重新對照</h2><p>學生改資料時系統會自動對照；學期跨到專四下或專五上時，按一次讓全科案件依新階段開立或結案。正式畢業資格審查由教務處負責。</p></div>
       <form method="post" action="{{ url_for('graduation.recheck') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">重新對照全科</button></form></div>
     <form class="form-stack mt-1" method="post" action="{{ url_for('graduation.save_check_dates') }}" data-check-dates>
@@ -35,7 +35,7 @@
     </form>
   </section>
 
-  <section class="work-panel" id="login-security" tabindex="-1" data-login-security data-tour="想限制管理員只能在學校網路登入時，才需要填這裡；空白就是不限制。" data-tour-order="3">
+  <section class="work-panel" id="login-security" tabindex="-1" data-login-security data-tour="只想在學校網路登入才填；空白就是不限制。" data-tour-order="3">
     <div class="work-panel__head"><div><h2>管理員登入安全</h2><p>管理員登入網址不放在公開頁面：<code>/admin/login</code>。{% if not show_two_factor %}六位數驗證碼目前在「功能開關」隱藏，登入不要求{% elif config.get('ADMIN_TWO_FACTOR_REQUIRED') %}一定要六位數驗證碼{% else %}六位數驗證碼目前沒有強制（本機展示站或測試）{% endif %}，密碼錯 5 次鎖 15 分鐘，閒置 15 分鐘自動登出。</p></div></div>
     <form class="form-stack mt-1" method="post" action="{{ url_for('main.save_login_security') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

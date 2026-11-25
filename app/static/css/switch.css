@@ -36,3 +36,14 @@ html:not(.no-js) [data-switch-autosave] [data-switch-save] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .pill-switch__track, .pill-switch__knob { transition: none; }
 }
+
+/* 2026-11-26：按「不用導覽」後，提示導覽收在右上角頭像選單（js/components.js showWhereTourLives） */
+.tour-where { position: fixed; z-index: 1200; top: 72px; right: 12px; max-width: min(320px, calc(100vw - 24px));
+  padding: .85rem 1rem; border-radius: 12px; border: 1px solid var(--line); background: var(--sheet, #fffdf8);
+  color: var(--ink); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); line-height: 1.6; }
+.tour-where p { margin: 0 0 .25rem; }
+.tour-where__ok { margin-top: .4rem; min-height: 44px; padding: 0 1rem; border-radius: 8px; border: 1px solid var(--line);
+  background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.tour-where-flash { outline: 3px solid var(--accent, #2a9d8f); outline-offset: 3px; animation: tour-where-pulse 1.2s ease-in-out 2; }
+@keyframes tour-where-pulse { 50% { outline-offset: 7px; } }
+@media (prefers-reduced-motion: reduce) { .tour-where-flash { animation: none; } }
