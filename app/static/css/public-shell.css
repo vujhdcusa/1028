@@ -2,14 +2,21 @@
 
 /* 米白玻璃膠囊：首頁、學生／教職員／管理員登入頁同一個樣子（2026-11-25 測試報告 T03，以首頁為準，原本寫在 home-film.css）。
    只有沒登入的頂端列（.masthead 沒有 --app）會載入這支檔案；前面加 html 是為了蓋過 design-system.css 窄螢幕的 static 與內距。 */
-html .masthead:not(.masthead--app) { position: sticky; top: 0; z-index: 30; padding: 12px 16px 0; background: transparent; border: 0; }
+html .masthead:not(.masthead--app) { position: sticky; top: 0; z-index: 30; padding: 10px 16px 0; background: transparent; border: 0; }
 html .masthead:not(.masthead--app) .masthead__inner {
-  max-width: 1160px; margin: 0 auto; padding: 6px 8px 6px 14px; border: 1px solid rgb(28 34 48 / 14%); border-radius: 999px;
+  /* 2026-11-25 使用者：頂端列太大顆。原本被 design-system.css 的 min-height: 64px 撐高，改成 52px（手機上 44px 的可點範圍＋上下各 3px） */
+  max-width: 1160px; min-height: 52px; margin: 0 auto; padding: 3px 6px 3px 14px; border: 1px solid rgb(28 34 48 / 14%); border-radius: 999px;
   background: rgb(243 239 230 / var(--pub-glass, .72)); color: #1c2230;
   -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 12px 30px -20px rgb(28 34 48 / 45%);
+  box-shadow: 0 10px 24px -18px rgb(28 34 48 / 40%);
 }
 .masthead:not(.masthead--app) .button { border-radius: 999px; padding-inline: 1.4rem; }
+/* 手機（2026-11-25 使用者）：螢幕高度有限，頂端列不跟著捲動（捲下去就讓出整個畫面），也更薄、更貼近頂端。
+   44px 是手機可點範圍的下限，所以列高 48（44＋上下各 1px＋邊框）。 */
+@media (max-width: 720px) {
+  html .masthead:not(.masthead--app) { position: relative; padding: 6px 12px 0; }
+  html .masthead:not(.masthead--app) .masthead__inner { min-height: 48px; padding: 1px 4px 1px 10px; box-shadow: 0 6px 16px -14px rgb(28 34 48 / 40%); }
+}
 /* 深色只在有深色版的公開頁（首頁、三個登入頁）；其他公開頁（獎狀驗證、公開公告等）本身沒有深色，頂端列維持淺色 */
 html[data-pub-theme="dark"] :is([data-page="public-home"], [data-page="login"]) .masthead:not(.masthead--app) .masthead__inner { background: rgb(28 34 48 / var(--pub-glass, .72)); color: #f1ebe0; border-color: rgb(255 255 255 / 12%); }
 html[data-pub-theme="dark"] :is([data-page="public-home"], [data-page="login"]) .masthead:not(.masthead--app) .brand { color: #f1ebe0; }

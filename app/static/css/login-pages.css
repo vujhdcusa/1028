@@ -6,9 +6,9 @@
    - 手機寬度：卡片直接在頂端列下面，深色區（含 Demo 快速登入）排到卡片下面；標題留給螢幕閱讀器。
    - 深色模式：跟著頂端列「Aa」或系統設定（html[data-pub-theme="dark"]）。 */
 
-[data-page="login"] .auth { min-height: calc(100svh - 76px); }
+[data-page="login"] .auth { min-height: calc(100svh - 62px); }
 /* 管理員頁原本是單欄滿版（design-system.css :root .auth.auth--admin），改回和另外兩頁同一個兩欄版型 */
-:root [data-page="login"] .auth.auth--admin { grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); min-height: calc(100svh - 76px); background: none; }
+:root [data-page="login"] .auth.auth--admin { grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); min-height: calc(100svh - 62px); background: none; }
 /* bg-squares.css 給管理員頁整頁深一階的底色；三頁改成同一個底色 */
 html body[data-page="login"]:has(> main .auth--admin) { background: var(--paper); }
 /* 沒有 Google 鈕時（管理員）帳密欄緊接在標題下面，不畫分隔線 */

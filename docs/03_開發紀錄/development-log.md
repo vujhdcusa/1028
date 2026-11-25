@@ -8,13 +8,14 @@
   - 深色模式：三頁跟著「Aa」或系統設定變深色（新檔 `css/login-pages.css`）；`base.html` 畫面畫出來前就套用深淺色，不會先白後黑。
   - 頂端列：首頁的米白玻璃膠囊從 `home-film.css` 搬到 `public-shell.css`，所有沒登入的頁共用（高 64、距頂 12、左右內縮與首頁相同、全圓角、玻璃模糊）；首頁本身逐像素比對沒有變。深色頂端列只用在有深色版的首頁與登入頁，獎狀驗證等其他公開頁維持淺色。
   - 獎狀頁 `/certificates/<id>`：列印工具列改成同一條玻璃膠囊（左邊標誌、右邊列印鈕），手機寬度只留狀態與列印鈕；列印時照舊不出現，紙面不變。
+  - 使用者看過後說頂端列「太大顆」、手機空間有限：公開頁頂端列電腦從高 64 改成 52、距頂 12 改成 10（原本被 `design-system.css` 的 `min-height: 64px` 撐高）；手機（≤720 寬）改成高 48、距頂 6，而且不跟著捲動，捲下去就把整個畫面讓給內容（首頁短片在手機上捲動後滿版）。獎狀頁工具列同步。
   - 學生／教職員登入後的頂端列沒有動。
 - 修改檔案：`app/templates/login.html`、`login_staff.html`、`admin_login.html`、`partials/login_parts.html`、`partials/nav.html`、`base.html`、`certificate.html`；`app/static/css/public-shell.css`、`home-film.css`、新增 `login-pages.css`；測試 `tests/test_login_portals.py`（新增三頁同版型）。
 - 驗證結果：
   - 改前改後截圖（電腦 1280、手機 375 × 深淺色）在工作樹 `instance/shots/before`、`instance/shots/final`（獎狀頁在 `after7`）。卡片距頂：1280 寬三頁都是 124px、375 寬都是 114px；375 寬 96px；卡片高 462／437／421px；1280 寬三頁都不用捲；管理員頁 375 寬也不用捲。學生、教職員在手機上要捲 1.35 屏，多出來的是展示站才有的「Demo 快速登入」（在卡片下面）。Demo 搬進深色區後的截圖在 `instance/shots/demo-side2`。
   - 主控台 0 錯誤（沒登入開獎狀頁的 401 是原本就有的權限回應）。
   - 測試員腳本 `ui_audit.py --roles public`（`instance/ui-audit/b`）：U1、U2、S3 都不再出現，只剩首頁短片的 S1（原本就列為例外）。
-  - 相關測試 92 項通過；Demo 搬家後登入相關測試 78 項再跑一次通過；完整測試結果另行回報。
+  - 相關測試 92 項通過；Demo 搬家後登入相關測試 78 項、頂端列縮小後 72 項再跑一次通過；完整測試結果另行回報。縮小後截圖在 `instance/shots/mobile`（含手機捲動後 `scrolled_*.png`）。
 - 下一步：獎狀頁改的是工具列樣式，子任務 D（電子獎狀開關）若也改 `certificate.html` 合併時要留意；登入頁標誌仍是舊的「IM」（準則 U4，不在這次範圍）。
 
 ## 2026-11-25｜Claude｜修正：自傳頁按鈕失效、送審按鈕跳錯誤頁、A4 空段落不能打字；導師提醒加「關閉」
