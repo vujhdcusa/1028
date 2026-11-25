@@ -1,3 +1,16 @@
+## 2026-11-26｜Claude｜「我的資料」分頁寬度統一、缺曠按鈕改名、獎懲拿掉 PDF 上傳
+
+- 目標：使用者截圖指出活動與經歷、專題與作品集、我的檔案三頁比上方分頁列寬、凸出去；缺曠按鈕名稱與樣式和獎懲不一致；獎懲匯入不需要 PDF。
+- 原因：成績單、證照頁由 `ocr.css` 設成 1100 寬，另外三頁沿用全站 1200 寬。
+- 修改：
+  - `app/static/css/student-v2/shell.css`：`student-portfolio`、`student-files` 的標題列與內容改成 1100 寬。
+  - `app/templates/student_portfolio.html`：「缺曠記錄查詢與匯入」改為「從學校缺曠課記錄匯入」，樣式和「從學校獎懲記錄匯入」相同；「查看已保存的懲處紀錄」移到最後。空白提示改成對得上實際按鈕（原本寫「手動新增經歷」，專題頁也誤顯示活動的提示）。
+  - `app/templates/student_graduation_check.html`：同一個缺曠連結改名。
+  - `app/templates/award_upload.html`：拿掉「或上傳 PDF、截圖」整區（會送 Google Gemini），只留貼上；拿掉只剩一個選項的「推薦」標籤。後端上傳路由保留，以前上傳過、未核對完的記錄仍可從頁面下方打開。
+  - `tests/test_award_records.py`：原本檢查頁面有 Gemini 提醒，改成檢查頁面沒有 PDF 上傳欄位。
+- 驗證：相關 10 個測試檔 148 項通過（第一次 1 項失敗即上述預期改動，改測試後 `test_award_records.py` 31 項通過）。隔離展示站 5231 以測試學生登入，量測五個分頁的分頁列、標題列、內容左右邊界一致，內容無超出；截圖確認按鈕與獎懲頁。
+- 未做：`scripts\check.ps1` 不在本工作目錄，沒有跑；完整測試沒跑。公開站 5097 是 `D:\democase\install-rehearsal-1126` 的複本，尚未同步本次修改。
+
 ## 2026-11-26｜Codex｜報告前合併自傳 A4 與 Word 簡歷表
 
 - 目標：在 `claude/fix-autobio-nudge` 合併 `claude/fix-bio-a4-cbfd1d`（`d5930919`）。
