@@ -16,6 +16,8 @@
     {% with bg_panel = true %}{% include "partials/bg_squares.html" %}{% endwith %}
     <div>
       <h1>系統設定，<br>只在這裡調整。</h1>
+      {# 2026-11-25 使用者：Demo 快速登入放在左側深色區，不要右邊空一大塊 #}
+      {% if not blocked %}{{ parts.demo_accounts(url_for('main.admin_login'), ["admin"], next_path) }}{% endif %}
     </div>
     <div class="auth__years" aria-hidden="true">
       {% for n in range(1, 6) %}<span style="--y: var(--year-{{ n }});"></span>{% endfor %}
@@ -37,7 +39,6 @@
       </ul>
       {% endif %}
     </div>
-    {% if not blocked %}{{ parts.demo_accounts(url_for('main.admin_login'), ["admin"], next_path) }}{% endif %}
   </div>
 </section>
 {% endblock %}

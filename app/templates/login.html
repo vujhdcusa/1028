@@ -14,6 +14,8 @@
     {% with bg_panel = true %}{% include "partials/bg_squares.html" %}{% endwith %}
     <div>
       <h1>歡迎回來。<br>上次整理到哪裡了？</h1>
+      {# 2026-11-25 使用者：Demo 快速登入放在左側深色區，不要右邊空一大塊 #}
+      {{ parts.demo_accounts(url_for('main.login'), ["student"], next_path) }}
     </div>
     <div class="auth__years" aria-hidden="true">
       {% for n in range(1, 6) %}<span style="--y: var(--year-{{ n }});"></span>{% endfor %}
@@ -29,7 +31,6 @@
       {{ parts.password_section(google_login_enabled, url_for('main.login'), next_path, "帳號", "學號", reopen=(request.method == "POST" and not wrong_page)) }}
     </div>
     <p class="auth__switch small">老師與科辦人員請到 <a href="{{ url_for('main.staff_login') }}">教職員登入</a></p>
-    {{ parts.demo_accounts(url_for('main.login'), ["student"], next_path) }}
   </div>
 </section>
 {% endblock %}
