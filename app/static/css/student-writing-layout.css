@@ -968,3 +968,11 @@ body:has(#bio-a4-panel:not([hidden]) [data-f5]) .band { width: calc(100% - 40px)
 /* 融合 5 驗收修正 6：目錄標出目前看到的章 */
 .f5 .bio-document-outline a.is-current { background: var(--accent-soft); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
 .f5 .bio-document-outline a.is-current small { color: var(--accent); }
+/* 融合 5 驗收修正 7：目錄同時只有一章有反白。滑鼠停在別章只把字變色，不塗底色（底色＋左色條只給目前章節）；
+   鍵盤移動時用外框表示焦點，也不塗底色。 */
+.f5 .bio-document-outline a:hover { background: transparent; color: var(--accent); }
+.f5 .bio-document-outline a:focus { background: transparent; }
+.f5 .bio-document-outline a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.f5 .bio-document-outline a.is-current,
+.f5 .bio-document-outline a.is-current:hover,
+.f5 .bio-document-outline a.is-current:focus { background: var(--accent-soft); color: var(--ink); }
