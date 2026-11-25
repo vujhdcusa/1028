@@ -8,6 +8,7 @@
 
 from datetime import date
 from io import BytesIO
+from pathlib import Path
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
@@ -30,6 +31,8 @@ REVIEW_TEXT = {
 }
 UNCONFIRMED_NOTE = "本文件尚未經導師確認，內容僅供學生自行檢查，送出前請先請導師確認。"
 UNCONFIRMED_HEADER = "【尚未經導師確認】"
+
+LOGO_PATH = Path(__file__).resolve().parents[1] / "static" / "img" / "mis-logo.png"
 
 BODY_FONT = "標楷體"  # 學校公文與學長姐範例都用標楷體
 LATIN_FONT = "Times New Roman"
@@ -426,8 +429,14 @@ def _chapter_body(document, student, chapter, program):
 
 def _cover(document, student, program, review, confirmed):
     profile = student.student_profile
-    for _ in range(3):
+    # 封面最上面放資管科正式標誌與科名，審查老師一看就知道是哪一科的學生（2026-11-25）
+    if LOGO_PATH.exists():
+        logo = document.add_paragraph()
+        logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        logo.add_run().add_picture(str(LOGO_PATH), width=Cm(3.2))
+    else:
         document.add_paragraph()
+    _centered(document, "資訊管理科", 14, space_after=24)
     _centered(document, f"{program.admission_year} 學年度", 16)
     _centered(document, program.school_name, 26, bold=True)
     _centered(document, program.department_name, 22, bold=True)

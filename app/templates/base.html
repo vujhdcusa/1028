@@ -23,7 +23,8 @@
     {# 學生：畫面畫出來之前先套用深淺色、字體大小、玻璃，避免先白後黑閃一下。包在函式裡，不留全域變數。 #}
     <script>(function () { try { var d = document.documentElement, t = localStorage.getItem("ui-theme") || "auto"; d.setAttribute("data-theme", t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t); var fs = parseFloat(localStorage.getItem("ui-fs")); if (fs >= 14 && fs <= 24) d.style.fontSize = fs + "px"; var g = localStorage.getItem("ui-glass-v"); if (g !== null && +g >= 100) d.setAttribute("data-glass", "solid"); } catch (e) {} })();</script>
     {% endif %}
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 8h11l3 3h14v17H2z' fill='%232448c9'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/mis-icon-32.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/mis-icon-180.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">

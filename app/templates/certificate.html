@@ -5,7 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ cert.title }}｜{% if certs|length > 1 %}共 {{ certs|length }} 張{% else %}{{ cert.student.display_name }}{% endif %}</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 8h11l3 3h14v17H2z' fill='%232448c9'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/mis-icon-32.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/mis-icon-180.png') }}">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700&display=swap">
   <style>
     :root { --green: #596b3e; --gold: #a68b47; --red: #9c343b; --ink: #25251f; }
