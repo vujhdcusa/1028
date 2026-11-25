@@ -1074,3 +1074,14 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
   box-shadow: 0 1px 3px rgb(0 0 0 / .16), 0 0 0 .5px rgb(0 0 0 / .06);
 }
 .dropzone[hidden], .dropzone__tools[hidden] { display: none !important; }   /* 裁切時把選檔框藏起來（原本 display 規則蓋過 hidden） */
+
+/* 送審進度：草稿還有【請補】空格（學生送出前提醒；導師看到還有幾處待補） */
+.review-track__blanks { margin: .5rem 0 0; padding: .5rem .75rem; border-radius: 10px; background: #fff3d6; color: #6b4a00; font-size: .95rem; }
+.review-track__blanks b { font-size: 1.05em; }
+[data-theme="dark"] .review-track__blanks { background: #3a3320; color: #f0d68a; }
+
+/* 2026-11-25 使用者指出自傳頁排版：大標題（.band）寬 1100，下面內容（.page）是全系統的 1200 寬，左邊對不齊。
+   先試過把內容縮成 1100，A4 編輯區變太擠（使用者：也太擠了）→ 改成內容維持原寬，大標題放寬到和內容一樣。 */
+[data-ui="student-v2"] .band:has(+ .page--banded) { width: var(--page, min(1200px, calc(100% - 2.5rem))); }
+/* 送審進度四格跟著外框拉滿（原本限 34rem，只占左邊三分之一） */
+[data-ui="student-v2"] .review-track__steps { max-width: none; }

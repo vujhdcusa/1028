@@ -62,3 +62,8 @@
   .wb__stage a { flex-direction: column; justify-content: center; gap: .1rem; padding: .3rem .2rem; min-height: 52px;
     white-space: normal; text-align: center; line-height: 1.2; font-size: var(--fs-xs, .8125rem); }
 }
+/* 2026-11-25 使用者指出排版：電腦版四個階段擠在左邊、右邊空一大塊 → 四格平均拉滿整排（側欄版 .wb-page 不變） */
+@media (min-width: 700px) {
+  .wb:not(.wb-page) .wb__stages ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .wb:not(.wb-page) .wb__stage a { justify-content: center; }
+}

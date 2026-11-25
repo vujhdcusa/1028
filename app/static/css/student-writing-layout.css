@@ -353,3 +353,24 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
   .bio-paper-actions .bio-a4-zoom { flex: 0 0 auto; overflow: visible; }
   .bio-paper-actions .bio-a4-zoom > button { padding: 0 .55rem; font-size: var(--fs-sm, .9375rem); white-space: nowrap; }
 }
+
+/* 自傳套話檢查與【請補】空格（2026-11-25）：像範本的句子用黃底列在段落下面；簡章參考放在「為什麼是這個系」下面 */
+.bio-cliche { list-style: none; margin: .5rem 0 0; padding: .6rem .8rem; border-radius: 12px; background: #fff8db; display: grid; gap: .35rem; font-size: .92rem; }
+.bio-cliche[hidden] { display: none; }
+.bio-cliche__head { font-weight: 700; color: #7a5a00; }
+.bio-cliche mark { background: #ffe58a; color: inherit; padding: 0 .15em; border-radius: 3px; }
+.bio-cliche small { color: #8a6a10; margin-left: .25rem; }
+.bio-ref { display: grid; gap: .2rem; margin-top: .5rem; padding: .6rem .8rem; border-radius: 12px; background: var(--accent-soft, #eef2fb); font-size: .9rem; font-weight: 400; }
+.bio-ref a { justify-self: start; font-weight: 700; }
+[data-theme="dark"] .bio-cliche { background: #3a3320; } [data-theme="dark"] .bio-cliche mark { background: #6b5718; }
+[data-theme="dark"] .bio-cliche__head, [data-theme="dark"] .bio-cliche small { color: #f0d68a; }
+/* 自傳檢查區（A4 紙上方）：待補空格數＋像範本的句子（黃底），點「第 N 段」跳過去 */
+.bio-check { margin: .4rem 0 .8rem; padding: .8rem 1rem; border-radius: 14px; background: #fff8db; color: #4a3a00; display: grid; gap: .45rem; font-size: .95rem; }
+.bio-check[hidden] { display: none; }
+.bio-check p { margin: 0; }
+.bio-check__head { font-weight: 700; }
+.bio-check .bio-cliche { margin: 0; padding: 0; background: none; }
+.bio-check .bio-cliche li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; }
+.bio-cliche__go { flex: none; min-height: 30px; padding: 0 .6rem; border: 1px solid #d9b840; border-radius: 999px; background: #fff; color: #6b4a00; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+@media print { .bio-check { display: none !important; } }
+[data-theme="dark"] .bio-check { background: #3a3320; color: #f0d68a; }

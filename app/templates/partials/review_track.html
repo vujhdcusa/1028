@@ -7,6 +7,8 @@
 {% set sent = (review.snapshot_json or {}).get('autobiography') if review else none %}
 {% set changed = review and draft and (not sent or sent.output_id != draft.id) %}
 {% set st = review.status if review else none %}
+{# 2026-11-25：草稿裡還沒填的【請補：…】空格。學生送出前提醒；導師一眼看到「還有 N 處待補」 #}
+{% set blank_n = bio_blanks(draft) if draft else 0 %}
 {% set steps = [
   ("寫好自傳", "done" if draft else "doing"),
   ("送導師", "done" if review else ("doing" if draft else "todo")),
@@ -41,6 +43,9 @@
       <p class="review-track__headline">學生還沒送出</p>
     {% endif %}
 
+    {% if blank_n %}
+      <p class="review-track__blanks" role="status" data-bio-blanks="{{ blank_n }}">{% if viewer == "student" %}草稿還有 <b>{{ blank_n }}</b> 處【請補】還沒填。先補上再送，導師比較好給意見。{% else %}學生的草稿還有 <b>{{ blank_n }}</b> 處待補（【請補】）。{% endif %}</p>
+    {% endif %}
     {% if viewer == "student" and changed and st in ("pending", "confirmed") %}
       <p class="review-track__hint" role="status">你送出後又改了自傳{% if version %}（現在第 {{ version }} 版）{% endif %}，導師看到的還是舊的。</p>
     {% elif viewer == "student" and st == "needs_revision" and not changed %}
@@ -51,7 +56,7 @@
       {% if closed_note %}
         <p class="small muted">{{ closed_note }}</p>
       {% elif not review or (st == "needs_revision") or changed %}
-      <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="review-track__action">
+      <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="review-track__action"{% if blank_n %} data-confirm="草稿還有 {{ blank_n }} 處【請補】沒填。確定要先送給導師嗎？"{% endif %}>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         {% if not review %}

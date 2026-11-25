@@ -88,6 +88,14 @@
         <small>{{ q.hint }}。{% if q.important %}這題請一定要用自己的話寫幾句，AI 只幫你整理，不會替你寫。{% else %}想不到可以先跳過，AI 不會替你編。{% endif
           %}</small>
         <textarea name="{{ q.key }}" rows="5" maxlength="1000">{{ answers.get(q.key, "") }}</textarea>
+        {% if q.key == "motivation" and (program.highlights or program.source_url) %}
+        {# 「為什麼是這個系」由學生自己寫：旁邊只放簡章原文的重點和連結給他參考，AI 不會替他編課名 #}
+        <span class="bio-ref">
+          <b>參考：{{ program.school_name }} {{ program.department_name }}簡章</b>
+          {% for h in (program.highlights or [])[:4] %}<span class="bio-ref__item">・{{ h.text }}{% if h.page %}（第 {{ h.page }} 頁）{% endif %}</span>{% endfor %}
+          {% if program.source_url %}<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">打開簡章原文</a>{% endif %}
+        </span>
+        {% endif %}
       </label>
       {% endfor %}
       {% if not config.LOCAL_DEMO_MODE %}<details class="own-key" {% if error %} open{% endif %}>
@@ -353,7 +361,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="program_id" value="{{ program.id }}">
 
-          <div id="bio-paragraphs-container">
+          <div id="bio-paragraphs-container" data-cliches="{{ bio_cliches|join('|') }}">
             {% for paragraph in content.paragraphs %}
             {% set paragraph_budget = budgets.get(paragraph.title, 200) %}
             <section class="bio-paper-para" data-para-idx="{{ loop.index0 }}" data-budget="{{ paragraph_budget }}"
@@ -876,4 +884,5 @@
 <script src="{{ url_for('static', filename='js/autobiography-comments.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/autobiography-images.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/autobiography-unsaved.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/a4-fit.js') }}" defer></script>{% endif %}{% endblock %}
+<script src="{{ url_for('static', filename='js/a4-fit.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/bio-style.js') }}" defer></script>{% endif %}{% endblock %}

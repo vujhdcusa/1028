@@ -412,7 +412,8 @@ def test_custom_draft_prompt_uses_flexible_headings_and_evidence_based_length(ap
         prog = AdmissionProgram.query.filter_by(program_code='208003').one()
         generate_draft(student, prog, ANSWERS, generate=fake_ai)
     assert '1500' in captured['prompt'] and '2500' in captured['prompt']
-    assert '有主張的小標題' in captured['prompt']
+    # 2026-11-25 改寫法：小標題用段落裡的具體名詞；材料不夠留【請補】空格，不准編對方課名
+    assert '具體名詞' in captured['prompt'] and '【請補' in captured['prompt'] and '不准寫出來' in captured['prompt']
     assert '不得編造' in captured['prompt']
 
 
@@ -426,7 +427,8 @@ def test_custom_draft_prompt_uses_flexible_headings_and_evidence_based_length(ap
         prog = AdmissionProgram.query.filter_by(program_code='208003').one()
         generate_draft(student, prog, ANSWERS, generate=fake_ai)
     assert '1500' in captured['prompt'] and '2500' in captured['prompt']
-    assert '有主張的小標題' in captured['prompt']
+    # 2026-11-25 改寫法：小標題用段落裡的具體名詞；材料不夠留【請補】空格，不准編對方課名
+    assert '具體名詞' in captured['prompt'] and '【請補' in captured['prompt'] and '不准寫出來' in captured['prompt']
     assert '不得編造' in captured['prompt']
 
 
