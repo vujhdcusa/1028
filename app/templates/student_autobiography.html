@@ -191,15 +191,6 @@
   </details>
 
   <div class="bio-question-disclosures">
-  <details class="ai-boundary mb-1" aria-labelledby="ai-boundary-title">
-    <summary id="ai-boundary-title">AI 與資料使用說明</summary>
-    <p>給分、退件、核定資格、發布招生規則。</p>
-    <p class="ai-boundary__confirm"><svg class="inline-icon" viewBox="0 0 16 16" width="14" height="14" fill="none"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-        style="vertical-align:-.15em;margin-right:2px;">
-        <polyline points="3 8.5 6.5 12 13 4.5" />
-      </svg>送出前要你自己確認</p>
-  </details>
 
   <details class="strengths-disclosure" aria-labelledby="strengths-title">
     <summary id="strengths-title">已確認資料盤點</summary>
@@ -331,8 +322,26 @@
           <button type="button" data-a4-mode-set="fit" aria-pressed="true">整頁</button>
           <button type="button" data-a4-mode-set="actual" aria-pressed="false" aria-label="實際大小（和列印一樣大）" title="實際大小（和列印一樣大）">100%</button>
         </div>
-        <button type="button" class="button f5-btn f5-btn--third" data-inline-save>存成新版本</button>
-        {% if not review_block %}<a class="button f5-btn f5-btn--primary" href="#review-track" data-f5-send><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>送給導師</a>{% endif %}
+        <button type="button" class="button f5-btn f5-btn--third" data-inline-save aria-label="存成新版本"><span class="f5-long">存成新版本</span><span class="f5-short" aria-hidden="true">儲存</span></button>
+        {% if not review_block and send_check %}<div class="f5-send">
+          <button type="button" class="button f5-btn f5-btn--primary" data-f5-send aria-haspopup="dialog" aria-expanded="false" aria-controls="f5-send-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>送給導師{% if send_check.problems %}<span class="f5-send__n" aria-label="有 {{ send_check.problems }} 項可以先補">{{ send_check.problems }}</span>{% endif %}</button>
+          <div class="f5-send__dialog" id="f5-send-check" role="dialog" aria-labelledby="f5-send-title" hidden data-f5-send-dialog>
+            <b id="f5-send-title">送出前，系統幫你看過一遍</b>
+            <ul class="f5-send__list">{% for item in send_check["items"] %}<li class="{{ 'is-ok' if item.ok else 'is-todo' }}"><span aria-hidden="true">{{ '✓' if item.ok else '○' }}</span>{{ item.text }}</li>{% endfor %}</ul>
+            {% if send_check.can_send %}
+            <p class="f5-send__note">不擋你送出，但先補好導師比較好給意見。送出後導師看到的是現在儲存的這一版。</p>
+            <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="f5-send__actions">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="bio">
+              {% if send_check.problems %}<button type="button" class="button f5-btn f5-btn--second" data-f5-go-fix data-first-unsupported="{{ send_check.first_unsupported }}">先去補</button>{% endif %}
+              <button type="submit" class="button f5-btn f5-btn--primary" data-f5-send-submit>{{ '還是送出' if send_check.problems else send_check.label }}</button>
+            </form>
+            {% else %}
+            <p class="f5-send__note">這一版已經送出，等導師回覆。改了自傳並儲存後，就可以送新版。</p>
+            <div class="f5-send__actions"><button type="button" class="button f5-btn f5-btn--third" data-f5-send-close>知道了</button></div>
+            {% endif %}
+          </div>
+        </div>{% endif %}
         <button type="button" class="bio-a4-files" aria-controls="bio-a4-materials" aria-expanded="false" hidden>我的資料</button>
       </nav>
       <div class="bio-document-layout">
@@ -351,6 +360,7 @@
         </section>
         <section class="f5-panel__body" data-f5-section="helper" hidden>
           <p class="f5-bubble">我是備審小助手。我只問問題、給例句參考，放不放進自傳由你決定，不會替你編經歷。</p>
+          <p class="f5-panel__lead" data-ai-boundary>AI 與資料使用說明：小助手不會給分、退件、核定資格、發布招生規則；送出前要你自己確認。</p>
           <div class="f5-chips">
             <button type="button" class="button f5-btn f5-btn--second" data-paper-assistant>幫我看這段</button>
             <a class="button f5-btn f5-btn--second" href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}#bio-guide-fold">一步一步問我（幾個問題）</a>
@@ -438,15 +448,6 @@
     <script src="{{ url_for('static', filename='js/bio-fusion5.js') }}" defer></script>
     {% endif %}
   </section>
-  <details class="ai-boundary mb-1" aria-labelledby="ai-boundary-title-draft">
-    <summary id="ai-boundary-title-draft">AI 與資料使用說明</summary>
-    <p>給分、退件、核定資格、發布招生規則。</p>
-    <p class="ai-boundary__confirm"><svg class="inline-icon" viewBox="0 0 16 16" width="14" height="14" fill="none"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-        style="vertical-align:-.15em;margin-right:2px;">
-        <polyline points="3 8.5 6.5 12 13 4.5" />
-      </svg>送出前要你自己確認</p>
-  </details>
   <script src="{{ url_for('static', filename='js/autobiography-preview-mode.js') }}" defer></script>
   <div class="bio-main-layout" id="bio-editor" data-budget-total="{{ budget_total }}">
     <!-- 左側寫作欄 -->

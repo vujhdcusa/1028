@@ -99,15 +99,60 @@
     update();
   }
 
-  // 「送給導師」先帶到送審進度（第 2 項會改成送出前檢查清單）
+  // 融合 5 第 2 項：「送給導師」先跳出檢查清單；「先去補」跳到第一個要補的地方，「還是送出」照舊送審，不擋。
   var send = page.querySelector("[data-f5-send]");
-  var track = document.getElementById("review-track");
-  if (send && track) {
-    send.addEventListener("click", function (event) {
-      event.preventDefault();
-      track.scrollIntoView({block: "start", behavior: "smooth"});
-      var button = track.querySelector("form button[type='submit']");
-      if (button) setTimeout(function () { button.focus({preventScroll: true}); }, 400);
+  var dialog = page.querySelector("[data-f5-send-dialog]");
+  if (send && dialog) {
+    var unsaved = dialog.querySelector("[data-f5-unsaved]");
+    if (!unsaved) {
+      unsaved = document.createElement("p");
+      unsaved.className = "f5-send__warn";
+      unsaved.setAttribute("data-f5-unsaved", "");
+      unsaved.hidden = true;
+      unsaved.textContent = "你有還沒儲存的修改；導師只會看到儲存過的版本，請先按「存成新版本」。";
+      dialog.insertBefore(unsaved, dialog.querySelector(".f5-send__note"));
+    }
+    var status = page.querySelector("[data-inline-status]");
+    var showDialog = function (open) {
+      dialog.hidden = !open;
+      send.setAttribute("aria-expanded", String(open));
+      if (open) {
+        unsaved.hidden = !(status && /未儲存/.test(status.textContent));
+        var first = dialog.querySelector("button, a");
+        if (first) first.focus();
+      }
+    };
+    send.addEventListener("click", function () { showDialog(dialog.hidden); });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !dialog.hidden) { showDialog(false); send.focus(); }
     });
+    document.addEventListener("click", function (event) {
+      if (!dialog.hidden && !event.target.closest(".f5-send")) showDialog(false);
+    });
+    var closeBtn = dialog.querySelector("[data-f5-send-close]");
+    if (closeBtn) closeBtn.addEventListener("click", function () { showDialog(false); send.focus(); });
+    var fix = dialog.querySelector("[data-f5-go-fix]");
+    if (fix) {
+      fix.addEventListener("click", function () {
+        showDialog(false);
+        var fields = Array.prototype.slice.call(page.querySelectorAll("textarea.pv-inline-text"));
+        var target = fields.find(function (f) { return f.value.indexOf("【請補") >= 0; })
+          || fields.find(function (f) { return !f.value.trim(); });
+        var phrase = "【請補";
+        var sentence = fix.dataset.firstUnsupported;
+        if (!target && sentence) {
+          target = fields.find(function (f) { return f.value.indexOf(sentence) >= 0; });
+          phrase = sentence;
+        }
+        if (!target) return;
+        target.scrollIntoView({block: "center", behavior: "smooth"});
+        var at = target.value.indexOf(phrase);
+        target.focus({preventScroll: true});
+        if (at >= 0) {
+          var end = phrase === sentence ? at + sentence.length : (target.value.indexOf("】", at) + 1 || at);
+          target.setSelectionRange(at, end);
+        }
+      });
+    }
   }
 })();

@@ -156,3 +156,44 @@ def test_teacher_and_word_see_the_same_a4_text(app):
     tea = login(app, "tea")
     page = tea.get(f"/teacher/students/{sid}/autobiography/{oid}/edit").get_data(as_text=True)
     assert "我在專題負責資料表設計" in page and "想學資料分析" in page
+
+
+def test_send_button_opens_checklist_without_blocking(app):
+    """融合 5 第 2 項：送給導師先列檢查清單（【請補】、找不到根據、還沒寫的章），但「還是送出」照樣送得出去。"""
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app, "sample")
+    html = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
+
+    assert "data-f5-send-dialog" in html
+    assert "送出前，系統幫你看過一遍" in html
+    assert "處【請補】沒填" in html
+    assert "還沒寫：" in html or "每章都有內容" in html
+    assert "data-f5-go-fix" in html and "還是送出" in html
+    # 粉紅色「AI 與資料使用說明」框拿掉，說明改成小助手面板裡的一行字
+    assert 'class="ai-boundary' not in html
+
+    response = client.post(f"/student/targets/{program(app)}/review", data={"next": "bio"})
+    assert response.status_code == 302 and "sent=1" in response.headers["Location"]
+    after = client.get(response.headers["Location"]).get_data(as_text=True)
+    assert "這一版已經送出，等導師回覆" in after
+
+
+def test_checklist_flags_unsupported_and_empty_plan(app):
+    from app.routes.student import _send_checklist
+
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app, "paste", pasted="學習動機\n我曾獲得全國冠軍。")
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        draft = autobiography_service.latest_draft(student, db.session.get(AdmissionProgram, program(app)))
+        from app.services import autobiography_review
+        content = draft.content_json
+        reviews = autobiography_review.review_paragraphs(content["paragraphs"], content["facts"], content.get("answers", {}))
+        check = _send_checklist(draft, None, reviews, [], [])
+    texts = [item["text"] for item in check["items"]]
+    assert check["can_send"] and check["label"] == "送給導師"
+    assert any("找不到根據" in t and "全國冠軍" in t for t in texts)
+    assert any(t.startswith("還沒寫：") and "讀書計畫" in t for t in texts)
+    assert check["problems"] >= 2

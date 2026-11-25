@@ -1,3 +1,15 @@
+## 2026-11-26｜Claude｜融合 5 第 2 項：送給導師＋送出前檢查；拿掉粉紅色 AI 說明框
+
+- 目標：按「送給導師」先跳出檢查清單，可「先去補」或「還是送出」，不擋送出；沿用既有送審（`student.target_request_review`，next=bio）。
+- 清單內容（`app/routes/student.py` 的 `_send_checklist`）：導師上次退回時的段落留言數與還沒決定的建議修改數（第一次送出則註明）、還有幾處【請補】、幾句找不到根據（列第一句）、哪些章還沒寫（含讀書計畫）。送出規則與送審進度相同；已送出且沒改時改成「這一版已經送出，等導師回覆」。
+- 「先去補」：依序跳到第一個【請補】、空白段落、找不到根據的那句，並在紙上選取。有未儲存的修改時，清單提醒先「存成新版本」。按鈕上有待補項目數；Esc 或點外面關閉。
+- 使用者要求：A4 下方與起稿頁的粉紅色「AI 與資料使用說明」框拿掉，說明改成小助手面板裡一行字（內容不變）。
+- 手機：清單在上方一列下方展開、左右留邊；「存成新版本」在手機顯示「儲存」，上方一列不再重疊。
+- 修改：`student.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_start.py`（新增 2 項）。
+- 驗證：5093 專五實測：清單 4 項正確（3 句找不到根據）；「先去補」選到那句；按「還是送出」後網址帶 sent=1、狀態變「等待導師回覆」。375 清單寬 355、頁面不左右捲動。截圖 `instance/shots/fusion5/item2_*.jpg`。
+- 測試：`test_autobiography_start.py test_autobiography_junior_blocked.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，91 通過。
+- 下一步：第 3 項【請補】N ↓。
+
 ## 2026-11-26｜Claude｜融合 5 第 1 項：版面骨架（Google 文件式寫作室）
 
 - 目標：照使用者貼來的融合 5 電腦版設計稿重排 A4 編輯區，並套用系統 student-v2 版型與字級；手機、平板設計稿沒有，由 Claude 自行設計。

@@ -2435,6 +2435,49 @@ def _autobiography_program(user, program_id):
     return targets[0], targets
 
 
+def _send_checklist(draft, review, paragraph_reviews, comment_threads, pending_suggestions):
+    """融合 5 第 2 項：按「送給導師」先跳出的檢查清單。只提醒、不擋送出。
+
+    回傳 {can_send, label, items:[{ok, text}]}；can_send／label 和送審進度（review_track）的規則一樣。
+    """
+    from app.services import autobiography_style, package_service
+    content = draft.content_json or {}
+    paragraphs = content.get("paragraphs", [])
+    status = review.status if review else None
+    sent = (review.snapshot_json or {}).get("autobiography") if review else None
+    changed = bool(review) and (not sent or sent.get("output_id") != draft.id)
+    can_send = not review or status == "needs_revision" or changed
+    if not review:
+        label = "送給導師"
+    elif status == "needs_revision":
+        label = "改好了，重新送出" if changed else "我改了其他資料，重新送出"
+    else:
+        label = "送出新版給導師"
+    items = []
+    if status == "needs_revision":
+        threads_n = sum(len(t) if isinstance(t, (list, tuple)) else 1 for t in comment_threads)
+        waiting = len(pending_suggestions)
+        items.append({"ok": waiting == 0,
+                      "text": f"導師上次的意見：{threads_n} 則段落留言"
+                              + (f"，還有 {waiting} 則建議修改沒決定接不接受" if waiting else "，建議修改都處理了")})
+    elif not review:
+        items.append({"ok": True, "text": "這是第一次送給導師"})
+    blanks = autobiography_style.count_blanks(content)
+    items.append({"ok": not blanks, "text": f"還有 {blanks} 處【請補】沒填" if blanks else "【請補】都填好了"})
+    unsupported = [s for r in paragraph_reviews for s in r.get("unsupported", [])]
+    items.append({"ok": not unsupported,
+                  "text": (f"{len(unsupported)} 句找不到根據：「{unsupported[0][:24]}」" if unsupported
+                           else "每句都找得到根據")})
+    empty = [p.get("title") or "未命名段落" for p in paragraphs if not (p.get("text") or "").strip()]
+    has_plan = any(w in (p.get("title") or "") for p in paragraphs for w in package_service.PLAN_WORDS
+                   if (p.get("text") or "").strip())
+    if not has_plan:
+        empty.append("讀書計畫")
+    items.append({"ok": not empty, "text": ("還沒寫：" + "、".join(dict.fromkeys(empty))) if empty else "每章都有內容"})
+    return {"can_send": can_send, "label": label, "items": items, "first_unsupported": unsupported[0] if unsupported else "",
+            "problems": sum(1 for item in items if not item["ok"])}
+
+
 def _render_autobiography(user, program, targets, error=None, answers=None, status=503, stale=None):
     """stale：用舊頁面存檔被擋下時，顯示最新版，並把沒存到的文字列出來（不讓學生白打）。"""
     draft = autobiography_service.latest_draft(user, program) if program else None
@@ -2465,6 +2508,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         "student_autobiography.html",
         start_preview=start_preview,
         pasted_unsupported=pasted_unsupported,
+        send_check=(_send_checklist(draft, latest_review(user, program), paragraph_reviews, comment_threads,
+                                    pending_suggestions) if draft and not asking and not stale else None),
         user=user,
         blank_draft_message=str(autobiography_service.EmptyDraft()) if request.args.get("blank_draft") else None,
         target_track="transfer" if program and is_transfer(program) else "twotech",

@@ -766,3 +766,43 @@ html[data-theme="dark"] .bio-paper-workspace {
   }
   .f5 .f5-jump { margin: 0 .8rem .8rem 0; }
 }
+
+/* 融合 5 第 2 項：送出前檢查（浮在「送給導師」下方，不擋紙面操作） */
+.f5 .f5-send { position: relative; flex: none; }
+.f5 .f5-send__n { display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; margin-inline-start: .2rem; padding: 0 .3rem; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: var(--fs-xs); }
+.f5 .f5-send__dialog {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 30;
+  display: grid;
+  gap: .7rem;
+  width: min(360px, calc(100vw - 1.5rem));
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card, 22px);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-sm);
+}
+.f5 .f5-send__dialog[hidden] { display: none; }
+.f5 .f5-send__dialog > b { font-size: var(--fs-md); }
+.f5 .f5-send__list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; font-size: var(--fs-base); }
+.f5 .f5-send__list li { display: flex; gap: .4rem; }
+.f5 .f5-send__list .is-ok { color: var(--accent); }
+.f5 .f5-send__list .is-todo { color: var(--warn); }
+.f5 .f5-send__note { margin: 0; color: var(--soft); font-size: var(--fs-xs); }
+.f5 .f5-send__warn { margin: 0; padding: .5rem .7rem; border-radius: 14px; background: var(--warn-soft); color: var(--warn); }
+.f5 .f5-send__warn[hidden] { display: none; }
+.f5 .f5-send__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
+@media screen and (max-width: 720px) {
+  .f5 .f5-send { position: static; }
+  .bio-paper-workspace.f5 { position: relative; }
+  .f5 .f5-send__dialog { inset-block-start: 64px; inset-inline: .6rem; width: auto; }
+}
+.f5 .f5-top.bio-paper-actions [data-inline-save].f5-btn--third { min-width: 0; padding: 0 1rem; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+@media screen and (max-width: 720px) { .f5 .f5-top.bio-paper-actions [data-inline-save].f5-btn--third { padding: 0 .6rem; } }
+.f5 .f5-short { display: none; }
+@media screen and (max-width: 720px) { .f5 .f5-long { display: none; } .f5 .f5-short { display: inline; } }
+@media screen and (max-width: 720px) { .f5 .f5-top.bio-paper-actions [data-inline-save].f5-btn--third { min-width: 44px; justify-content: center; } }
