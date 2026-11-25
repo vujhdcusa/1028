@@ -10,6 +10,11 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
     # 對外通道（ngrok、Cloudflare）時設為 1，讓連結使用對外的 https 網址
     TRUST_PROXY = os.getenv("TRUST_PROXY", "0") == "1"
+    # 個資蒐集告知頁（/privacy）：學校上線前填正式內容
+    PRIVACY_ORG_NAME = os.getenv("PRIVACY_ORG_NAME", "")
+    PRIVACY_RETENTION = os.getenv("PRIVACY_RETENTION", "")
+    PRIVACY_CONTACT = os.getenv("PRIVACY_CONTACT", "")
+    PRIVACY_UPDATED = os.getenv("PRIVACY_UPDATED", "")
 
     if not SECRET_KEY:
         if FLASK_ENV == "production":

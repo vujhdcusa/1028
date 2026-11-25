@@ -318,6 +318,19 @@ def role_required(*allowed_roles):
     return decorator
 
 
+@main_bp.get("/privacy")
+def privacy():
+    """個人資料蒐集告知（公開頁）。機關名稱、保存期間、聯絡窗口可在 .env 設定，學校上線前要改成正式內容。"""
+    cfg = current_app.config
+    return render_template(
+        "privacy.html", user=get_current_user(),
+        org_name=cfg.get("PRIVACY_ORG_NAME") or "【學校名稱】資訊管理科",
+        retention=cfg.get("PRIVACY_RETENTION") or "【5 年，請依學校規定填寫】",
+        contact=cfg.get("PRIVACY_CONTACT") or "【科辦公室電話與信箱，請學校填寫】",
+        updated=cfg.get("PRIVACY_UPDATED") or "2026-11-26",
+    )
+
+
 @main_bp.get("/school-docs/<path:name>")
 @role_required("student", "teacher", "staff", "admin")
 def school_doc(name):
