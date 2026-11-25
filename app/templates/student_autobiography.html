@@ -212,9 +212,13 @@
   {% if request.args.get("sent") %}<p class="notice mb-1" role="status" data-bio-sent>已送給導師。導師看到的是現在這一版；之後再改，這裡會提醒你重送。</p>{% endif %}
   {% if request.args.get("unchanged") %}<p class="alert mb-1" role="alert">導師退回後，你的資料和自傳都還沒修改，所以這次沒有送出。請先依留言修改、儲存後再送。</p>{% endif %}
   {% if request.args.get("no_teacher") %}<p class="alert mb-1" role="alert">目前沒有找到你班級的導師，尚未送出導師通知。請聯絡系統管理員確認班級與導師設定。</p>{% endif %}
+  {# 融合 5 驗收修正 3：A4 寫作室一進來就要看到紙。送審進度平常收起（上方「送給導師」清單與狀態已涵蓋）；
+     導師請你修改時保留，讓導師的整體留言一眼看得到。 #}
+  <div class="f5-track-wrap"{% if paper_data and not (review and review.status == 'needs_revision') %} hidden{% endif %}>
   {{ review_track(review, draft, program, viewer="student", next="bio", closed_note=review_note or review_block, version=version) }}
   </div>
-  <p class="bio-savebar small{% if stale %} alert{% else %} muted{% endif %}" role="status">
+  </div>
+  <p class="bio-savebar small{% if stale %} alert{% else %} muted{% endif %}" role="status"{% if paper_data and not stale %} data-f5-quiet{% endif %}>
     <span data-unsaved-status>{% if stale %}有未儲存的文字（列在下方），請複製後重新編輯並儲存。{% else %}第 {{ version }} 版 · 目前沒有未儲存的修改{% endif %}</span>
     {% if backup_label and backup_label != '備份失敗' %}<span title="每一版都會另存一份 Word 檔，並註明修改者與時間"> · {{ backup_label }}{% if backup_label == '備份中' %}（存檔已完成，Word 備份在背景處理）{% endif %}</span>{% endif %}
   </p>

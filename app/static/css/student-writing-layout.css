@@ -934,3 +934,14 @@ html[data-theme="dark"] .bio-paper-workspace {
 @media screen and (max-width: 720px) { .f5 .f5-top > .f5-school { flex: 1 0 100%; min-width: 0; } }
 .f5 .f5-top > .f5-status { min-width: 10.5rem; }
 @media screen and (max-width: 1099px) { .f5 .f5-top > .f5-status { min-width: 0; } }
+/* 融合 5 驗收修正 3：A4 寫作室一進來就看到紙（1280×800、375 第一屏）。
+   在 A4 畫面時收起和上方一列重複的區塊；切到「編輯文字」時照常顯示。 */
+.f5-track-wrap[hidden] { display: none; }
+body:has(#bio-a4-panel:not([hidden]) [data-f5]) .bio-savebar[data-f5-quiet],
+body:has(#bio-a4-panel:not([hidden]) [data-f5]) .bio-check,
+body:has(#bio-a4-panel:not([hidden]) [data-f5]) .bio-view-modes { display: none; }
+/* 頁首在 A4 寫作室時收細：大標題「小助手寫自傳」與步驟條上的校系名稱和下方重複（麵包屑、步驟條、工具列的校系仍在） */
+body:has(#bio-a4-panel:not([hidden]) [data-f5]) .band__title { display: none; }
+body:has(#bio-a4-panel:not([hidden]) [data-f5]) .wb__school { display: none; }
+body:has(#bio-a4-panel:not([hidden]) [data-f5]) .page--banded { padding-top: .5rem; }
+body:has(#bio-a4-panel:not([hidden]) [data-f5]) .wb { margin-bottom: .6rem; }

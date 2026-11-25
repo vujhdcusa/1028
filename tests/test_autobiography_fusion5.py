@@ -242,3 +242,21 @@ def test_toolbar_has_more_menu_for_secondary_buttons(app):
     assert "data-f5-more" in html and 'aria-label="更多工具"' in html
     for priority in ("1", "2", "3", "4"):
         assert f'data-f5-collapse="{priority}"' in html
+
+
+def test_writing_room_hides_review_track_unless_teacher_asked_for_changes(app):
+    from app.models import PackageReview
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app)
+    html = _page(client, app)
+    assert '<div class="f5-track-wrap" hidden>' in html and "data-review-track" in html
+    assert "data-f5-quiet" in html
+    client.post(f"/student/targets/{program(app)}/review", data={"next": "bio"})
+    with app.app_context():
+        review = PackageReview.query.order_by(PackageReview.id.desc()).first()
+        review.status = "needs_revision"
+        review.comment = "僅為測試資料：第二段請寫你負責哪一塊。"
+        db.session.commit()
+    html = _page(client, app)
+    assert '<div class="f5-track-wrap">' in html and "第二段請寫你負責哪一塊" in html

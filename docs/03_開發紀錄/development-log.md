@@ -1,3 +1,11 @@
+## 2026-11-26｜Claude｜融合 5 驗收修正 3：一進來第一屏就看到 A4 紙
+
+- 驗收指出 A4 上方疊太多區塊。原本 1280×800 紙從 y=724 才開始（上方：頁首大標題 79、步驟條 79、送審進度 213、儲存狀態 24、範本句提示 51、「A4 紙面／編輯文字」40）。
+- 在 A4 寫作室時：送審進度收起（「送給導師」清單與上方狀態已涵蓋；導師請你修改時照常顯示，導師整體留言一眼看得到；送出／沒送出等事件通知照舊）；和上方一列重複的儲存狀態、範本句提示、「A4 紙面／編輯文字」切換、頁首大標題、步驟條上的校系名稱都不顯示。切到「編輯文字」時全部照常出現。
+- 修改：`student_autobiography.html`（送審進度外包 `f5-track-wrap`、儲存狀態標 `data-f5-quiet`）、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 1 項）。
+- 驗證：1280×800 一進來紙從 y=246 開始，可見 554／1123px（上半頁）；375×812 紙從 y=266 開始，可見 518px；按「編輯文字」切換列與標題回來，再回 A4 又收起。截圖 `instance/shots/fusion5/fix3_{before,after}_{1280,375}_firstscreen.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，103 通過。
+
 ## 2026-11-26｜Claude｜融合 5 驗收修正 2：上方工具列不橫向捲動，放不下收進「⋯ 更多」
 
 - 驗收指出 1280 寬打開右側面板時工具列被擠（「整頁／100%」被截、出現橫向捲軸）。
