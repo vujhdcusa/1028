@@ -752,6 +752,25 @@ def paper_materials_for(student, program, draft):
     return materials
 
 
+def fact_short(text):
+    """「證照：電腦軟體應用乙級（乙級）」→「電腦軟體應用乙級」：寫進句子裡用的短名稱。"""
+    body = text.split("：", 1)[-1]
+    for mark in ("—", "（"):
+        body = body.split(mark)[0]
+    return body.strip()
+
+
+def link_sources(paragraph, facts):
+    """融合 5 第 5 項：段落文字裡出現某筆已確認資料的名稱（例如用 @ 插入的），就把它記成這段的證據；只加不減。"""
+    text = paragraph.get("text") or ""
+    sources = list(paragraph.get("sources") or [])
+    for fact in facts:
+        name = fact_short(fact.get("text", ""))
+        if len(name) >= 3 and name in text and fact.get("id") and fact["id"] not in sources:
+            sources.append(fact["id"])
+    paragraph["sources"] = sources
+
+
 def save_edits(output, texts, editor, comments=None, images=None, titles=None, paper_identity=None, paper_materials=None):
     """逐段修改後儲存成**新的一版**，回傳新版本；舊版不動。
 
@@ -782,6 +801,8 @@ def save_edits(output, texts, editor, comments=None, images=None, titles=None, p
             paragraphs.append({"title": t, "text": texts[i].strip(), "sources": []})
     if editor.role == "student" and not any(p["text"].strip() for p in paragraphs):
         raise EmptyDraft()
+    for paragraph in paragraphs:
+        link_sources(paragraph, content.get("facts", []))
     if images is not None:  # 只有學生儲存時傳入；導師修改文字不動學生貼的圖
         for paragraph, ids in zip(paragraphs, images):
             if ids:

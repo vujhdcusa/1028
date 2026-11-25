@@ -277,3 +277,126 @@ var F5 = (function () {
     paragraph.after(box);
   });
 })();
+
+/* 融合 5 第 5 項：「@ 插入資料」— 在紙上打 @（或點每段下方的「@ 插入資料」），跳出已確認資料清單；
+   ↑↓ 選、Enter 插入、Esc 取消。插入的是資料的短名稱，存檔後系統會自動對上證據章。 */
+(function () {
+  "use strict";
+  var page = document.querySelector("[data-f5]");
+  var facts = (F5 && F5.facts) || [];
+  if (!page || !facts.length) return;
+  var list = document.createElement("div");
+  list.className = "f5-at";
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-label", "插入資料");
+  list.hidden = true;
+  document.body.appendChild(list);
+  var field = null, from = -1, items = [], active = 0;
+
+  function matches(query) {
+    var q = query.trim();
+    return facts.filter(function (f) { return !q || f.text.indexOf(q) >= 0 || f.id === q.toUpperCase(); }).slice(0, 8);
+  }
+  function render(query) {
+    items = matches(query);
+    active = 0;
+    list.innerHTML = "";
+    var hint = document.createElement("span");
+    hint.className = "f5-at__hint";
+    hint.textContent = "@" + query + "　↑↓ 選、Enter 插入、Esc 取消";
+    list.appendChild(hint);
+    if (!items.length) {
+      var none = document.createElement("span");
+      none.className = "f5-at__none";
+      none.textContent = "找不到符合的已確認資料";
+      list.appendChild(none);
+    }
+    items.forEach(function (fact, i) {
+      var option = document.createElement("button");
+      option.type = "button";
+      option.setAttribute("role", "option");
+      option.className = "f5-at__item";
+      option.innerHTML = "<b></b>　<span></span>";
+      option.querySelector("b").textContent = fact.id;
+      option.querySelector("span").textContent = fact.short + " · " + fact.kind;
+      option.addEventListener("mousedown", function (event) { event.preventDefault(); pick(i); });
+      list.appendChild(option);
+    });
+    mark();
+  }
+  function mark() {
+    list.querySelectorAll(".f5-at__item").forEach(function (option, i) {
+      option.setAttribute("aria-selected", String(i === active));
+      if (i === active) option.scrollIntoView({block: "nearest"});
+    });
+  }
+  function place() {
+    var box = field.getBoundingClientRect();
+    list.style.left = Math.max(8, Math.min(box.left, innerWidth - 348)) + "px";
+    list.style.top = Math.min(box.bottom + 6, innerHeight - 260) + "px";
+  }
+  function open(target, at) {
+    field = target; from = at; list.hidden = false;
+    render(field.value.slice(from + 1, field.selectionStart));
+    place();
+  }
+  function close() { list.hidden = true; field = null; from = -1; }
+  function pick(i) {
+    var fact = items[i];
+    if (!fact || !field) return close();
+    var end = field.selectionStart;
+    var target = field;
+    target.value = target.value.slice(0, from) + fact.short + target.value.slice(end);
+    var caret = from + fact.short.length;
+    close();
+    target.focus();
+    target.setSelectionRange(caret, caret);
+    target.dispatchEvent(new Event("input", {bubbles: true}));
+    var status = page.querySelector("[data-inline-status]");
+    if (status) status.textContent = "已插入 " + fact.id + "，存檔後會對上證據";
+  }
+
+  page.addEventListener("input", function (event) {
+    var target = event.target;
+    if (!target.matches || !target.matches("textarea.pv-inline-text")) return;
+    var before = target.value.slice(0, target.selectionStart);
+    var at = before.lastIndexOf("@");
+    if (at >= 0 && /^@[^\s@]{0,12}$/.test(before.slice(at))) open(target, at);
+    else if (!list.hidden) close();
+  });
+  page.addEventListener("keydown", function (event) {
+    if (list.hidden || event.target !== field) return;
+    if (event.key === "ArrowDown") { active = Math.min(active + 1, items.length - 1); mark(); event.preventDefault(); }
+    else if (event.key === "ArrowUp") { active = Math.max(active - 1, 0); mark(); event.preventDefault(); }
+    else if (event.key === "Enter") { event.preventDefault(); pick(active); }
+    else if (event.key === "Escape") { event.preventDefault(); close(); }
+  }, true);
+  document.addEventListener("click", function (event) { if (!list.hidden && !list.contains(event.target)) close(); });
+  window.addEventListener("scroll", function () { if (!list.hidden) place(); }, true);
+
+  // 每段下方的「@ 插入資料」鈕：在游標位置打一個 @ 並打開清單
+  page.querySelectorAll("textarea.pv-inline-text").forEach(function (textarea) {
+    var paragraph = textarea.nextElementSibling;
+    if (!paragraph || !paragraph.matches("[data-inline-paragraph]")) return;
+    var box = paragraph.nextElementSibling && paragraph.nextElementSibling.matches(".f5-marks") ? paragraph.nextElementSibling : null;
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "f5-marks";
+      paragraph.after(box);
+    }
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "f5-at-btn";
+    button.textContent = "@ 插入資料";
+    button.addEventListener("click", function (event) {
+      event.stopPropagation();
+      var at = textarea.selectionEnd || textarea.value.length;
+      if (document.activeElement !== textarea) at = textarea.value.length;
+      textarea.value = textarea.value.slice(0, at) + "@" + textarea.value.slice(at);
+      textarea.focus();
+      textarea.setSelectionRange(at + 1, at + 1);
+      open(textarea, at);
+    });
+    box.appendChild(button);
+  });
+})();

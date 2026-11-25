@@ -1,10 +1,19 @@
+## 2026-11-26｜Claude｜融合 5 第 5 項：@ 插入資料；修正自動儲存後按「儲存」被擋
+
+- 紙上打 @（或點每段下方「@ 插入資料」）跳出已確認資料清單（F 編號、短名稱、類別），@ 後面打字可篩選，↑↓ 選、Enter 插入、Esc 取消；插入的是資料短名稱。
+- 存檔時新增 `autobiography_service.link_sources`：段落文字出現某筆已確認資料的名稱，就記成這段的證據（只加不減），所以插入的句子存檔後會帶證據章。短名稱規則抽成 `fact_short`。
+- 修正既有問題：A4 打字觸發自動儲存（每 2 秒存成新版）後，再按「儲存」會送到舊版而被擋（409「這段期間學生已經存了第 N 版」）。自動儲存成功後同步更新表單送出位址（`student_autobiography.html` 自動儲存程式）。
+- 修改：`autobiography_service.py`、`student.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 2 項）。
+- 驗證：5093 在第 1 段打「我考取@網頁」→ 清單出現 F3、F10、F15 → ↓ Enter 插入「網頁設計乙級」→ 按儲存成功（第 3 版，不再 409）→ 第 1 段出現 F10 證據章。375 清單寬 340、不超出。截圖 `instance/shots/fusion5/item5_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_autobiography.py test_autobiography_review.py test_autobiography_suggestions.py test_package_docx.py` 一組跑，97 通過。
+
 ## 2026-11-26｜Claude｜融合 5 第 4 項：句子證據章、找不到根據
 
 - 每段 A4 文字下方加「根據 F1 F2…」證據章，點一下展開那筆已確認資料（標題、內容）；找不到根據的句子另列在下方，虛線底＋「找不到根據」，點了會在紙上選取那句。
 - 資料來源是既有 `autobiography_review.review_paragraphs`（上次儲存時檢查）；後端新增 `_f5_data` 把每段證據與疑點以 JSON 放進頁面。只在螢幕顯示，列印與 Word 都不含（新測試確認 Word 不含）。
 - 修改：`student.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
 - 驗證：5093 種子草稿顯示 3 句找不到根據；範例草稿 11 個證據章，點 F1 展開「成績：資訊科技（1 年級，92 分）」。375 不左右捲動。截圖 `instance/shots/fusion5/item4_*.jpg`。
-- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py test_package_docx.py` 一組跑，見提交前輸出。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py test_package_docx.py` 一組跑，29 通過。
 
 ## 2026-11-26｜Claude｜融合 5 第 3 項：【請補】N ↓
 

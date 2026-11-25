@@ -42,3 +42,37 @@ def test_evidence_and_unsupported_are_sent_to_paper(app):
     # 證據與疑點只在螢幕上，Word 匯出不變
     docx = client.get(f"/student/targets/{program(app)}/package.docx")
     assert docx.status_code == 200 and b"f5-marks" not in docx.data
+
+
+def test_at_insert_gets_confirmed_facts_with_short_names(app):
+    import json
+    import re
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app)
+    html = _page(client, app)
+    data = json.loads(re.search(r'id="f5-data">(.*?)</script>', html, re.S).group(1))
+    facts = data["facts"]
+    assert facts and all({"id", "kind", "short", "text"} <= set(f) for f in facts)
+    hackathon = next(f for f in facts if "校園黑客松" in f["text"])
+    assert hackathon["short"] == "校園黑客松" and hackathon["id"].startswith("F")
+
+
+def test_saving_links_inserted_fact_as_evidence(app):
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app, "paste", pasted="學習動機\n僅為測試資料：我在專題負責資料表設計。")
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        draft = autobiography_service.latest_draft(student, db.session.get(AdmissionProgram, program(app)))
+        fact = next(f for f in draft.content_json["facts"] if "校園黑客松" in f["text"])
+        draft_id, texts = draft.id, [p["text"] for p in draft.content_json["paragraphs"]]
+    texts[0] += "我也參加了校園黑客松。"
+    data = {f"paragraph_{i}": t for i, t in enumerate(texts)}
+    data["paragraph_count"] = str(len(texts))
+    client.post(f"/student/autobiography/{draft_id}/save", data=data)
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        latest = autobiography_service.latest_draft(student, db.session.get(AdmissionProgram, program(app)))
+        assert "校園黑客松" in latest.content_json["paragraphs"][0]["text"]
+        assert fact["id"] in latest.content_json["paragraphs"][0]["sources"]

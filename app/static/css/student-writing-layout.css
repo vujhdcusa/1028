@@ -827,3 +827,12 @@ html[data-theme="dark"] .bio-paper-workspace {
 .f5 .f5-unsupported__text { padding: 0; border: 0; border-bottom: 2px dashed #8a4e10; background: none; color: #2b2622; font: 13px/1.6 var(--rz-font); text-align: start; cursor: pointer; }
 .f5 .f5-unsupported sup { color: #8a4e10; font-size: 11px; }
 @media print { .f5-marks { display: none !important; } }
+/* 融合 5 第 5 項：@ 插入資料 */
+.f5 .f5-at-btn { justify-self: start; min-height: 26px; padding: 0 .6rem; border: 1px dashed #2f6672; border-radius: 999px; background: transparent; color: #2f6672; font: 700 12px/1 var(--font, sans-serif); cursor: pointer; }
+.f5-at { position: fixed; z-index: 60; display: grid; gap: 2px; width: min(340px, calc(100vw - 16px)); max-height: 250px; overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-card, 22px); background: var(--card); color: var(--ink); box-shadow: var(--shadow); font-size: var(--fs-sm); }
+.f5-at[hidden] { display: none; }
+.f5-at__hint, .f5-at__none { padding: .35rem .7rem; color: var(--soft); font-size: var(--fs-xs); }
+.f5-at__item { display: block; min-height: 40px; padding: 0 .7rem; border: 0; border-radius: 14px; background: transparent; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.f5-at__item b { color: var(--accent); }
+.f5-at__item[aria-selected="true"], .f5-at__item:hover { background: var(--accent-soft); }
+@media print { .f5-at-btn { display: none !important; } }

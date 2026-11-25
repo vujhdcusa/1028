@@ -808,6 +808,8 @@
                 var parts = form.dataset.autosaveUrl.split("/");
                 parts[parts.length - 2] = res.data.output_id;
                 form.dataset.autosaveUrl = parts.join("/");
+                // 「儲存」鈕送的表單也要跟著指到最新版，否則自動儲存過後再按儲存會被當成舊版擋下（409）
+                form.action = form.action.replace(/\/\d+\/save$/, "/" + res.data.output_id + "/save");
               }
               // 走查 P1-9：通知 A4 工具列與上方狀態列「已自動儲存」，兩處不再互相矛盾
               document.dispatchEvent(new CustomEvent("bio:autosaved", { detail: res.data }));

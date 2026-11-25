@@ -2446,7 +2446,9 @@ def _f5_data(draft, paragraph_reviews):
             "evidence": [{"id": e["id"], "title": e["title"], "text": e["text"]} for e in review.get("evidence", [])],
             "unsupported": list(review.get("unsupported", [])),
         }
-    return {"paragraphs": paragraphs}
+    facts = [{"id": f["id"], "kind": f["text"].split("：", 1)[0], "short": autobiography_service.fact_short(f["text"]), "text": f["text"]}
+             for f in (draft.content_json or {}).get("facts", [])]
+    return {"paragraphs": paragraphs, "facts": facts}
 
 
 def _send_checklist(draft, review, paragraph_reviews, comment_threads, pending_suggestions):
