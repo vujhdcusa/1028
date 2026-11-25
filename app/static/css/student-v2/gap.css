@@ -127,18 +127,20 @@ html .g2gap .sheet:nth-of-type(n) > .sheet__head:first-child { display: flex; ju
 
 /* 產出備審資料：深色卡＋下載前檢查清單 */
 .g2gap .sheet--ink { background: var(--ink); color: var(--card); border-color: var(--ink); }
+/* 深色卡上的字用不透明的 --accent 去調；--accent-soft 只有 11% 不透明，拿來當字色會幾乎看不到（2026-11-26 使用者回報） */
 .g2gap .sheet--ink h2 { color: var(--card); }
 .g2gap .sheet--ink .small { color: color-mix(in srgb, var(--card) 78%, var(--ink)); }
 .g2gap .download-checklist { gap: 8px; margin: 4px 0 16px; }
 .g2gap .download-checklist__item { font-size: .9375rem; gap: 10px; }
 .g2gap .download-checklist__state { font-size: .8125rem; padding: 2px 9px; border-radius: 99px; }
-.g2gap .download-checklist__item.is-complete .download-checklist__state { background: color-mix(in srgb, var(--accent-soft) 30%, transparent); color: color-mix(in srgb, var(--accent-soft) 70%, var(--card)); }
+.g2gap .download-checklist__item.is-complete .download-checklist__state { background: color-mix(in srgb, var(--accent-soft) 30%, transparent); color: color-mix(in srgb, var(--accent) 30%, var(--card)); }
 .g2gap .download-checklist__item.is-open .download-checklist__state { background: color-mix(in srgb, var(--warn-soft) 25%, transparent); color: color-mix(in srgb, var(--warn-soft) 80%, var(--card)); }
-.g2gap .download-checklist__item.is-open a { color: color-mix(in srgb, var(--accent-soft) 85%, var(--card)); font-size: .875rem; }
-.g2gap .sheet--ink a { color: color-mix(in srgb, var(--accent-soft) 85%, var(--card)); text-decoration: underline; }
+.g2gap .download-checklist__item.is-open a { color: color-mix(in srgb, var(--accent) 30%, var(--card)); font-size: .875rem; }
+.g2gap .sheet--ink a { color: color-mix(in srgb, var(--accent) 30%, var(--card)); text-decoration: underline; }
 .g2gap .sheet--ink .button--accent { background: var(--card); color: var(--ink); border-color: var(--card); }
 html[data-theme="dark"] .g2gap .sheet--ink { background: var(--surface); color: var(--ink); border-color: var(--line); }
 html[data-theme="dark"] .g2gap .sheet--ink h2 { color: var(--ink); }
+html[data-theme="dark"] .g2gap .sheet--ink a { color: var(--accent); }
 html[data-theme="dark"] .g2gap .sheet--ink .small { color: var(--soft); }
 html[data-theme="dark"] .g2gap .download-checklist__item.is-complete .download-checklist__state { background: var(--accent-soft); color: var(--accent); }
 html[data-theme="dark"] .g2gap .download-checklist__item.is-open .download-checklist__state { background: var(--warn-soft); color: var(--warn); }

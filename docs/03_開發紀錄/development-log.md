@@ -1,3 +1,41 @@
+## 2026-11-26｜Claude｜「我的資料」分頁寬度統一、缺曠按鈕改名、獎懲拿掉 PDF 上傳
+
+- 目標：使用者截圖指出活動與經歷、專題與作品集、我的檔案三頁比上方分頁列寬、凸出去；缺曠按鈕名稱與樣式和獎懲不一致；獎懲匯入不需要 PDF。
+- 原因：成績單、證照頁由 `ocr.css` 設成 1100 寬，另外三頁沿用全站 1200 寬。
+- 修改：
+  - `app/static/css/student-v2/shell.css`：`student-portfolio`、`student-files` 的標題列與內容改成 1100 寬。
+  - `app/templates/student_portfolio.html`：「缺曠記錄查詢與匯入」改為「從學校缺曠課記錄匯入」，樣式和「從學校獎懲記錄匯入」相同；「查看已保存的懲處紀錄」移到最後。空白提示改成對得上實際按鈕（原本寫「手動新增經歷」，專題頁也誤顯示活動的提示）。
+  - `app/templates/student_graduation_check.html`：同一個缺曠連結改名。
+  - `app/templates/award_upload.html`：拿掉「或上傳 PDF、截圖」整區（會送 Google Gemini），只留貼上；拿掉只剩一個選項的「推薦」標籤。後端上傳路由保留，以前上傳過、未核對完的記錄仍可從頁面下方打開。
+  - `tests/test_award_records.py`：原本檢查頁面有 Gemini 提醒，改成檢查頁面沒有 PDF 上傳欄位。
+- 驗證：相關 10 個測試檔 148 項通過（第一次 1 項失敗即上述預期改動，改測試後 `test_award_records.py` 31 項通過）。隔離展示站 5231 以測試學生登入，量測五個分頁的分頁列、標題列、內容左右邊界一致，內容無超出；截圖確認按鈕與獎懲頁。
+- 未做：`scripts\check.ps1` 不在本工作目錄，沒有跑；完整測試沒跑。公開站 5097 是 `D:\democase\install-rehearsal-1126` 的複本，尚未同步本次修改。
+
+## 2026-11-26｜Codex｜報告前合併自傳 A4 與 Word 簡歷表
+
+- 目標：在 `claude/fix-autobio-nudge` 合併 `claude/fix-bio-a4-cbfd1d`（`d5930919`）。
+- 變更：沿用來源分支的 A4 工具列、編輯切換、簡歷表、證照匯出與自動儲存修正。唯一衝突在本日誌，兩邊紀錄皆保留。
+- 驗證：`tests/test_portfolio_view.py`、`tests/test_package_docx.py`、`tests/test_package_review_notifications.py` 同一程序執行，22 項通過、1 項 pytest 快取設定警告。`instance/ui-audit/a4-merge-1126/pytest-focused.log`。
+- Chromium 用隔離示範站 5086 與專五測試帳號拍攝合併前後 1280／375 畫面，兩寬度均能從 A4 切至文字編輯器。截圖與尺寸紀錄在 `instance/ui-audit/a4-merge-1126/`。A4 內的圖片在截圖時遮蔽。
+- 下一步：等使用者核准本機合併提交，再開隔離站走完學生撰寫、儲存、送審、導師退回、學生讀留言與重送。融合 5 暫停。
+
+## 2026-11-26｜Claude｜修正：備審資料頁「產出備審資料」深色卡上的字看不到
+
+- 目標：使用者截圖回報，`/student/targets/<id>` 深色卡上的「已完成」「去補」「選擇放進備審的資料」「預覽 A4」幾乎看不到。
+- 原因：`gap.css` 用 `--accent-soft`（只有 11%～14% 不透明）調深色卡上的字色，字接近透明；深色模式的一般連結也一樣。
+- 修改：改用不透明的 `--accent` 調色；深色模式的卡片連結用 `--accent`。
+- 修改檔案：`app/static/css/student-v2/gap.css`。分支 `claude/fix-ink-card`（工作樹 `.claude/worktrees/fix-ink-card`，基底 `claude/fix-autobio-nudge` 的 `8ac02139`；因為自傳 A4 的工作樹有別人正在改，所以另開）。
+- 驗證結果：測試站 5242、學生 113534903、`/student/targets/120`，電腦 1280 與手機 375 × 深淺色，卡片文字最低對比由 1.21 提高到 5.92，主控台 0 錯誤；`tests/test_gap_checklist.py` 通過。改前改後截圖在工作樹 `instance\shots\`。
+- 下一步：使用者同意後已併入 `claude/fix-autobio-nudge`（未推送）；本機 5071、5097 已提供新樣式，網頁重新整理即可看到。
+
+## 2026-11-26｜Codex｜備審 A4 編輯區與 Word 簡歷表
+
+- 目標：核對 A4 的上一步／下一步、直接改字與退出，讓工具列及素材各有位置，並對齊 A4 與 Word 的簡歷表和證照圖片。
+- 修改：`student_autobiography.html`、`student-writing-layout.css`、`autobiography-preview-mode.js`、`a4-fit.js`。工具列排在紙面上方，素材在桌機放於旁欄、手機放於紙面上方。紙面可獨立捲動，工具列有「編輯文字」入口，兩種編輯方式共用文字及復原紀錄。
+- 修改：`package_service.py`、`portfolio_view.py`、`portfolio_papers.html`。簡歷表共用身分欄、照片及確認紀錄，Word 將它列在目錄和第一章。證照圖片共用篩選及排序。Word 證照圖片格移除框線，遇到檔名為 PNG、內容為 WebP 的證照時，匯出過程轉成 PNG。
+- 驗證：十個相關測試檔共 144 項通過。Chrome 1280px／375px 用本機隔離示範站確認改字、復原、重做、退出、目錄跳轉及素材與紙面互不重疊。導師端開到同一位示範學生與原段落。實際下載 Word 解析，四張證照與 A4 順序及像素相同。前後截圖收在本工作樹 `logs/a4-browser/`。
+- 版本：在 `claude/fix-bio-a4-cbfd1d` 本機合併定版 `8ac02139`，合併提交為 `f2c619eb`。日誌衝突兩邊皆保留，11-26 紀錄置前。下一步處理 375px 工具列與素材、檔案預覽。
+
 ## 2026-11-26｜Claude＋GPT｜五角色走查：修導師退回留言學生看不到
 
 - 目標：報告前請 GPT（Codex gpt-6.1-sol）在測試站 5071 依序走查學生、導師、科主任、科助、管理員，電腦與手機都截圖。
@@ -21,6 +59,28 @@
   - 點擊檢查（和公開站一樣的開法，埠 5071）：站內 283 個連結全部可開、主控台 0 錯誤；破圖 1 處已修；「被蓋住」逐條看過都是捲動後可按的誤報。報告：`instance/ui-audit/smoke-5071/報告前檢查.md`。
 - 交接：`docs/05_交接與專案管理/今晚交接_報告前_2026-11-26.md`。
 - 下一步：子任務 H（文件簡報）、I（安裝演練）回報後檢查；自傳新版面（子任務 A）報告後再做。
+
+## 2026-11-25｜Claude｜修正測試報告 T01：自傳 A4 編輯版面可進可出、空章節縮小、上一步／下一步、證照圖片自動放入
+
+- 目標：系統測試報告 T01（`docs/05_交接與專案管理/系統測試報告_2026-11-25.md`）。學生 113534903 開 `/student/autobiography?program_id=120`：一進頁面就被鎖在 A4、沒有按鈕回到原本的編輯器；整份 A4 要捲 20 屏；使用者回報的上一步／下一步不見、證照章要自動放證照圖片。在自己的工作樹 `.claude/worktrees/fix-bio-a4-cbfd1d`（分支 `claude/fix-bio-a4-cbfd1d`）改，測試站 5241（唯讀複製 5013 的資料庫與上傳檔）。
+- 修改內容：
+  1. A4 ⇄ 編輯文字切換：A4 上方加兩顆鈕「A4 紙面（可直接改）」「編輯文字（素材、小助手、導師意見）」，不用儲存就能來回切；兩邊改的是同一份表單，切回 A4 時把編輯器的字帶回紙上；記住這個分頁上次選哪一邊（`sessionStorage`），儲存後重新載入不會又被丟回 A4。用的是 CSS 裡原本就有、沒被使用的 `.bio-view-modes`。
+  2. 空章節不佔整張紙：只有「尚無資料」或「請附上…」的章節，在編輯畫面縮成一小張並註明「匯出 Word 仍會保留一頁」（Word 每章換頁，已核對 `package_service`）；放進素材後自動恢復整頁。工具列「目錄」鈕改成跳到全尺寸的「文件大綱」並展開（手機整頁縮小時，紙上目錄的字太小點不到）。
+  3. 上一步／下一步：從三欄版暫存提交 `87d9cbe4` 只搬撤銷／重做的邏輯與 ↶ ↷ 鈕，放在 A4 工具列與編輯文字工具列；兩邊共用同一份紀錄，連續打字 1 秒內算一步；不搬三欄版版面。
+  4. 證照證明章自動放「已確認、上傳檔是圖片」的證照（兩欄、圖下寫名稱），和 Word 匯出（`_credential_body` 的 `_image_path` 規則）一致；手動上傳圖片保留在下方。預覽 A4 頁一樣會顯示。
+  5. 順帶發現並修的兩個既有問題（不修會讓這頁主控台報錯或工具列消失）：
+     - 自傳「停 2 秒自動儲存」送 JSON、權杖放 `X-CSRFToken` 標頭，但 `app/security.py` 只看表單欄位，瀏覽器裡每次自動儲存都 400。改成表單欄位或該標頭擇一相符即可。
+     - 手機打字時 `typing-mode.js` 會藏起「底部功能列」，A4 工具列（黏在上方）載入時剛好排在第一屏底部，被誤判成底部列，打字時整條工具列（儲存、上一步）消失。改成黏在上方的元件不算。
+  6. 手機 A4 工具列維持一行：原本最右邊的資料夾鈕被切掉一半；加了 ↶ ↷ 後在 440px 以下把「預覽」鈕藏起來（上方步驟卡「③ 預覽 A4」是同一個連結）、儲存鈕只留字、縮小間距；狀態文字換到第二行，不再撐出左右捲動。
+- 修改檔案：`app/static/js/autobiography-preview-mode.js`、`app/static/js/a4-fit.js`、`app/static/js/typing-mode.js`、`app/static/css/student-writing-layout.css`、`app/static/css/portfolio-view.css`、`app/templates/student_autobiography.html`、`app/templates/partials/portfolio_papers.html`、`app/services/portfolio_view.py`、`app/security.py`；測試 `tests/test_portfolio_view.py`（新增證照圖片與 Word 一致的測試）。
+- 驗證結果：
+  - 測試站 5241 用 Playwright 實測（電腦 1280、手機 375）：A4 → 編輯文字 → A4 來回切換，不送出表單；編輯器加的字回到 A4、A4 加的字回到編輯器；上一步兩次回到原文、下一步重做，切到編輯文字再復原，A4 同步；從頁底按「目錄」跳到「自傳」章，章名停在畫面上方 80px；證照章顯示 4 張證照圖片；主控台 0 錯誤；沒有左右捲動。
+  - 頁高：電腦 16053px（20.1 屏）→ 13780px（17.2 屏）；手機 10 屏 → 8.9 屏；A4 區 14953px → 12548px。這份資料只有 3 章是空的（02、08、10），其餘章節有內容，仍照實際頁數排。
+  - 改前改後截圖：`D:\democase\ai\.claude\worktrees\fix-bio-a4-cbfd1d\instance\shots\before\`、`after1\`、`after2\`（電腦／手機 × 深淺色）。
+  - 測試員腳本學生角色：`instance\ui-audit\a\自動發現.md`。自傳頁 0 個主控台錯誤、0 左右捲動；手機 15 個「點擊太小」全是縮小後紙面上的目錄連結與姓名欄（原本就有），不是這次加的鈕。
+  - `tests/test_autobiography.py` 54 項、`tests/test_portfolio_view.py` 7 項通過；完整測試跑完兩次，都是 2524 項通過、1 項略過、11 項失敗，全在 `tests/test_autobiography_backup.py`；同一檔用短暫存路徑單獨跑 15 項通過、用長暫存路徑單獨跑一樣失敗 11 項，推測是 Windows 路徑長度限制（這次沒有動到備份程式）。用短路徑重跑整套時被要求停止（使用者電腦 CPU 滿載），所以沒有一次完整全過的紀錄。
+  - 後續調整：依使用者要求拿掉證照圖片的外框（Word 匯出的圖片格仍有表格線，這次沒改 Word）；之後只跑 `tests/test_portfolio_view.py`，7 項通過。
+- 下一步：使用者回報的 b「工具列與素材面板擋住內容」、c「只能在黑底框改」要先給使用者看截圖確認做法（照三欄版改成右側固定素材欄會動到版面結構）；素材面板標題列的三顆鈕（移到左側、完整顯示、收合）圖示顯示成空白，一起處理。
 
 ## 2026-11-25｜Claude｜功能開關：電子獎狀與雙重驗證由管理員隱藏或打開（測試報告 T05、走查 P1-16）
 

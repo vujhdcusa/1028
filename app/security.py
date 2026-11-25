@@ -32,6 +32,9 @@ def init_security(app):
     def validate_csrf_request():
         if not app.config.get("CSRF_ENABLED", True) or app.testing:
             return None
-        if request.method == "POST" and request.form.get("csrf_token") != session.get("csrf_token"):
+        # 自傳自動儲存送的是 JSON，權杖放在 X-CSRFToken 標頭（別的網站無法自訂這個標頭）；
+        # 以前只看表單欄位，自動儲存在瀏覽器裡一律 400（2026-11-25 測試報告 T01 發現）
+        token = request.form.get("csrf_token") or request.headers.get("X-CSRFToken")
+        if request.method == "POST" and token != session.get("csrf_token"):
             abort(400, description="Invalid CSRF token")
         return None
