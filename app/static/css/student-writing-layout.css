@@ -289,10 +289,29 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
 }
 .bio-document-outline a:hover { background: var(--desk-ground); color: var(--desk-focus); }
 .bio-paper-workspace .pv-pages { min-width: 0; background: var(--desk-ground); }
-.bio-paper-workspace[data-page="student-portfolio-view"] .pv-paper {
-  min-height: 0;
-  font-size: clamp(12px, 1.5cqw, 16px);
+/* 自傳 A4 固定版面（2026-11-25 使用者要求）：紙張永遠是真的 A4（寬 210mm、內距 20mm、12pt），
+   換行位置和匯出的 Word 一樣；螢幕比 A4 窄時由 js/a4-fit.js 把整疊紙等比例縮小（zoom），不改變紙的寬度與行長。
+   每 297mm 畫一條分頁參考線，紙張高度補滿整數頁。 */
+.bio-paper-workspace .pv-pages {
+  box-sizing: content-box;
+  width: 210mm;
+  margin-inline: auto;
+  padding: 16px;
+  transform-origin: 0 0;
 }
+.bio-paper-workspace[data-page="student-portfolio-view"] .pv-pages > .pv-paper {
+  box-sizing: border-box;
+  width: 210mm;
+  max-width: none;
+  min-height: 297mm;
+  padding: 20mm;
+  font-size: 12pt;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(297mm - 1px), rgb(47 102 114 / .35) calc(297mm - 1px) 297mm);
+}
+.bio-document-layout > .bio-a4-stage { min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.bio-paper-actions .bio-a4-zoom { margin: 0; align-self: center; }
+.bio-paper-actions .bio-a4-zoom > button { min-height: 2.5rem; padding: 0 .8rem; }
+.bio-a4-zoom[hidden] { display: none; }
 .bio-paper-workspace .pv-paper.pv-cover { aspect-ratio: 210 / 297; }
 .bio-paper-workspace :is([id^="chapter-"], #pv-toc-title) {
   scroll-margin-top: calc(var(--desk-toolbar-offset) + 6.5rem);
@@ -312,6 +331,25 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
   .bio-material-drawer { width: max(11rem, 52vw); }
   .bio-material-drawer__body { padding: .5rem; }
   .bio-material-cards button { width: 100%; }
-  .bio-paper-workspace .pv-paper { padding: clamp(.7rem, 5cqw, 1.6rem); }
-  .bio-paper-workspace .pv-inline-text { font-size: 16px; }
+}
+/* A4 上直接打字的欄位：字型、字級、行高跟紙張（列印與 Word）一樣，看到的換行就是印出來的換行；
+   不受深色模式影響（白紙黑字），只用一圈淡色虛線提示「這裡可以打字」。 */
+.bio-paper-workspace[data-page="student-portfolio-view"] .pv-paper .pv-inline-text {
+  min-height: 1.7em; padding: 0; border: 0; border-radius: 0;
+  outline: 1px dashed rgb(47 102 114 / .45); outline-offset: 2px;
+  font: inherit; line-height: inherit; letter-spacing: inherit;
+  color: #111 !important; background: transparent !important; box-shadow: none;
+  resize: none; overflow: hidden; field-sizing: content;
+}
+.bio-paper-workspace[data-page="student-portfolio-view"] .pv-paper .pv-inline-text:focus {
+  outline: 2px solid #2f6672; background: rgb(47 102 114 / .05) !important;
+}
+/* 手機：A4 工具列維持一行（目錄、儲存、預覽、整頁／100%、我的資料） */
+@media screen and (max-width: 440px) {
+  .bio-paper-workspace .bio-paper-actions:not([hidden]) { flex-wrap: nowrap; gap: .25rem; }
+  .bio-paper-actions .bio-save-long { display: none; }
+  .bio-paper-actions [data-inline-save] { flex: 0 0 auto; white-space: nowrap; padding-inline: .7rem; }
+  .bio-paper-actions .bio-tool-icon { flex: 0 0 auto; min-width: 2.5rem; width: 2.5rem; padding: 0; }
+  .bio-paper-actions .bio-a4-zoom { flex: 0 0 auto; overflow: visible; }
+  .bio-paper-actions .bio-a4-zoom > button { padding: 0 .55rem; font-size: var(--fs-sm, .9375rem); white-space: nowrap; }
 }

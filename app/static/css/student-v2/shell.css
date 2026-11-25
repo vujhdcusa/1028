@@ -926,3 +926,55 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
   align-items: center !important;
   min-height: 44px !important;
 }
+
+/* ---------- 自傳送審進度（2026-11-25 設計評審 R1）：學生與導師共用同一條四格進度 ----------
+   一格一個狀態：✓ 完成、● 進行中（主色）、! 被退回要修改（警示色）；手機四格一列不換行。 */
+[data-ui="student-v2"] .review-track {
+  display: grid; gap: .6rem; margin: 0 0 1rem; padding: .9rem 1rem;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--card);
+}
+[data-ui="student-v2"] .review-track--needs_revision { border-color: color-mix(in srgb, var(--warn, #b5651d) 55%, var(--line)); }
+[data-ui="student-v2"] .review-track__steps {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 34rem; margin: 0; padding: 0; list-style: none;
+}
+[data-ui="student-v2"] .review-track__step {
+  position: relative; display: grid; justify-items: center; gap: .3rem; text-align: center;
+  color: var(--soft); font-size: var(--fs-xs, .8125rem); font-weight: 700; line-height: 1.3;
+}
+/* 格與格之間的連線：完成的那段變主色 */
+[data-ui="student-v2"] .review-track__step + .review-track__step::before {
+  content: ""; position: absolute; top: .8rem; right: calc(50% + 1rem); left: calc(-50% + 1rem);
+  height: 2px; border-radius: 2px; background: var(--line);
+}
+[data-ui="student-v2"] .review-track__step:is(.is-done, .is-doing, .is-warn)::before { background: var(--accent); }
+[data-ui="student-v2"] .review-track__dot {
+  display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  border: 2px solid var(--line); background: var(--card); color: var(--on); font-size: .8rem; line-height: 1;
+}
+[data-ui="student-v2"] .review-track__step.is-done .review-track__dot { border-color: var(--accent); background: var(--accent); }
+[data-ui="student-v2"] .review-track__step.is-doing { color: var(--ink); }
+[data-ui="student-v2"] .review-track__step.is-doing .review-track__dot { border-color: var(--accent); box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 9px var(--accent); }
+[data-ui="student-v2"] .review-track__step.is-warn { color: var(--warn, #b5651d); }
+[data-ui="student-v2"] .review-track__step.is-warn .review-track__dot { border-color: var(--warn, #b5651d); background: var(--warn, #b5651d); }
+[data-ui="student-v2"] .review-track__body { display: grid; gap: .4rem; }
+[data-ui="student-v2"] .review-track__body > * { margin: 0; }
+[data-ui="student-v2"] .review-track__headline { font-weight: 800; font-size: var(--fs-md, 1.0625rem); color: var(--ink); }
+[data-ui="student-v2"] .review-track__comment {
+  margin: 0; padding: .6rem .8rem; border-left: 3px solid var(--warn, #b5651d); border-radius: 0 12px 12px 0;
+  background: color-mix(in srgb, var(--warn, #b5651d) 9%, transparent); color: var(--ink); white-space: pre-line;
+}
+[data-ui="student-v2"] .review-track__hint { color: var(--soft); font-size: var(--fs-sm, .9375rem); }
+[data-ui="student-v2"] .review-track__action { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 720px) {
+  [data-ui="student-v2"] .review-track__action .button { width: 100%; justify-content: center; min-height: 2.9rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ui="student-v2"] .review-track__step.is-doing .review-track__dot { animation: review-track-pulse 2.4s ease-in-out infinite; }
+}
+@keyframes review-track-pulse { 50% { transform: scale(1.12); } }
+/* 自傳頁：版本＋存檔＋備份縮成一行 */
+[data-ui="student-v2"] .bio-savebar { margin: 0 0 .75rem; }
+/* 導師自傳審閱：空白段落在檢視／建議模式收起（設計評審 R2） */
+#teacher-bio-paper:not([data-mode="edit"]):not(.show-empty) .bio-paper-para.is-empty { display: none; }
+[data-ui="student-v2"] .teacher-empty-note { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0; color: var(--soft); }
+[data-ui="student-v2"] .teacher-bio-howto summary { cursor: pointer; color: var(--soft); }

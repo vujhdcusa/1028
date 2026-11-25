@@ -583,7 +583,8 @@ def test_manual_start_works_without_ai_and_preserves_versions(app, monkeypatch):
     assert response.status_code == 302
     html = client.get(response.headers['Location']).get_data(as_text=True)
     assert '我的手寫動機' in html
-    assert '目前版本' in html and '送審' in html and '未儲存' in html
+    # 設計評審 R1：狀態改成送審進度＋一行存檔狀態
+    assert 'data-review-track' in html and '送導師' in html and '未儲存' in html
     with app.app_context():
         output = LearningProfileOutput.query.filter_by(output_type='autobiography_ai').one()
         assert output.content_json['provider'] == 'manual'
@@ -615,7 +616,7 @@ def test_manual_school_switch_and_review_snapshot(app):
         count = len(output.content_json['paragraphs'])
     client.post(f'/student/autobiography/{output_id}/save', data={f'paragraph_{i}': '更新' for i in range(count)})
     first = client.get(f'/student/autobiography?program_id={program(app)}').get_data(as_text=True)
-    assert '目前版本尚未送審' in first and '送出第 1 版' in first
+    assert '導師看到的還是舊的' in first and '已送出第 1 版' in first and '送出新版給導師' in first
 
 
 def test_manual_start_rejects_another_students_target(app):
@@ -650,12 +651,13 @@ def test_writing_progress_guides_first_draft_before_review(app):
     first = client.get('/student/autobiography').get_data(as_text=True)
     assert 'aria-label="自傳步驟"' in first
     assert 'data-writing-stage="questions" aria-current="step"' in first
-    assert '前往確認送審' not in first
+    assert 'data-review-track' not in first
     response = client.post('/student/autobiography/manual', data={'program_id': program_id})
     assert response.status_code == 302
     draft = client.get(response.location).get_data(as_text=True)
     assert 'data-writing-stage="draft" aria-current="step"' in draft
-    assert '前往確認送審' in draft
+    # 設計評審 R1：送審進度直接在自傳頁，送出按鈕就在這裡
+    assert 'data-review-track' in draft and '送導師確認' in draft
 
 
 def _draft_count(app, username="stu"):
@@ -920,3 +922,20 @@ def test_autobiography_with_one_remaining_paragraph_saves_version(app, endpoint)
         assert [p["text"] for p in versions[1].content_json["paragraphs"]] == [
             texts["paragraph_0"].strip(), *[""] * (len(texts) - 1),
         ]
+
+
+def test_send_from_autobiography_page_returns_to_it(app):
+    """設計評審 R1：自傳頁的送審進度直接送導師，送完回自傳頁（不用跳到第四步）。"""
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    response = client.post('/student/autobiography/manual', data={'program_id': program_id})
+    page = client.get(response.location).get_data(as_text=True)
+    assert 'name="next" value="bio"' in page and '送導師確認' in page
+    sent = client.post(f'/student/targets/{program_id}/review', data={'next': 'bio'})
+    assert sent.status_code == 302 and '/student/autobiography' in sent.location and 'sent=1' in sent.location
+    after = client.get(sent.location).get_data(as_text=True)
+    assert '已送出第 1 版' in after and 'data-bio-sent' in after
+    # 沒帶 next 時維持原本行為：回備審頁
+    other = client.post(f'/student/targets/{program_id}/review')
+    assert '/student/targets/' in other.location

@@ -1,0 +1,71 @@
+{# 自傳送審進度（2026-11-25 設計評審會議決議 R1）：學生與導師看同一條四格進度，一眼知道「現在卡在誰」。
+   寫好 → 送導師 → 導師回覆 → 確認。導師退回的留言直接攤在進度下面，不再藏在第四步的兩層收合裡。
+   學生端：同一個位置只放一個主要按鈕（送導師／改好重送）；導師端只看進度，不放按鈕（導師的決定在頁面底部）。
+   參數：review＝最新送審紀錄（可為 none）、draft＝目前自傳草稿、program＝校系、viewer＝"student" 或 "teacher"、
+   next＝送出後回哪一頁（"bio" 回自傳頁；不給就回備審頁）。不新增資料表欄位，只讀既有的 review.status／snapshot_json。 #}
+{% macro review_track(review, draft, program, viewer="student", next=none, closed_note=none, version=none) %}
+{% set sent = (review.snapshot_json or {}).get('autobiography') if review else none %}
+{% set changed = review and draft and (not sent or sent.output_id != draft.id) %}
+{% set st = review.status if review else none %}
+{% set steps = [
+  ("寫好自傳", "done" if draft else "doing"),
+  ("送導師", "done" if review else ("doing" if draft else "todo")),
+  ("導師回覆", "done" if st in ("needs_revision", "confirmed") else ("doing" if st == "pending" else "todo")),
+  ("確認", "done" if st == "confirmed" else "todo"),
+] %}
+{% if st == "needs_revision" %}{% set steps = steps[:2] + [("請你修改" if viewer == "student" else "已請學生修改", "warn")] + steps[3:] %}{% endif %}
+{% set who = (review.teacher.display_name if review and review.teacher else "導師") %}
+<section class="review-track review-track--{{ st or 'none' }}" aria-label="自傳送審進度" data-review-track>
+  <ol class="review-track__steps">
+    {% for label, state in steps %}
+    <li class="review-track__step is-{{ state }}"{% if state in ("doing", "warn") %} aria-current="step"{% endif %}>
+      <span class="review-track__dot" aria-hidden="true">{{ {"done": "✓", "warn": "!", "doing": "", "todo": ""}[state] }}</span>
+      <span class="review-track__label">{{ label }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+
+  <div class="review-track__body">
+    {% if st == "needs_revision" %}
+      <p class="review-track__headline">{% if viewer == "student" %}{{ who }}請你修改{% else %}已請學生修改，等學生重送{% endif %}</p>
+      {% if review.comment %}<blockquote class="review-track__comment"><b>{{ who }}：</b>{{ review.comment }}</blockquote>
+      {% elif viewer == "student" %}<p class="small muted">導師沒有留整體意見，請看自傳各段的註解。</p>{% endif %}
+    {% elif st == "pending" %}
+      <p class="review-track__headline">{% if viewer == "student" %}已送出第 {{ sent.version if sent else "?" }} 版，等{{ who }}回覆{% else %}學生已送出第 {{ sent.version if sent else "?" }} 版，等你回覆{% endif %}</p>
+      <p class="small muted">{{ review.requested_at|taipei_time("%m/%d %H:%M") }} 送出</p>
+    {% elif st == "confirmed" %}
+      <p class="review-track__headline">{{ who }}已確認{% if sent %}第 {{ sent.version }} 版{% endif %}</p>
+    {% elif viewer == "student" %}
+      <p class="review-track__headline">{% if draft %}寫好後送導師看一次{% else %}先寫好自傳草稿{% endif %}</p>
+    {% else %}
+      <p class="review-track__headline">學生還沒送出</p>
+    {% endif %}
+
+    {% if viewer == "student" and changed and st in ("pending", "confirmed") %}
+      <p class="review-track__hint" role="status">你送出後又改了自傳{% if version %}（現在第 {{ version }} 版）{% endif %}，導師看到的還是舊的。</p>
+    {% elif viewer == "student" and st == "needs_revision" and not changed %}
+      <p class="review-track__hint">照留言改好、儲存後，這裡的按鈕會變成「改好了，重新送出」。</p>
+    {% endif %}
+
+    {% if viewer == "student" and program and draft %}
+      {% if closed_note %}
+        <p class="small muted">{{ closed_note }}</p>
+      {% elif not review or (st == "needs_revision") or changed %}
+      <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="review-track__action">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        {% if not review %}
+          <button class="button" type="submit" data-feature-id="student-bio-request-review">送導師確認</button>
+        {% elif st == "needs_revision" and changed %}
+          <button class="button" type="submit">改好了，重新送出</button>
+        {% elif st == "needs_revision" %}
+          <button class="button button--line" type="submit" title="只改了證照、成績單等資料，沒有改自傳時用這個">我改了其他資料，重新送出</button>
+        {% else %}
+          <button class="button" type="submit">送出新版給導師</button>
+        {% endif %}
+      </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endmacro %}

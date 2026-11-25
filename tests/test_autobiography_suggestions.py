@@ -147,6 +147,8 @@ def test_teacher_review_and_suggestion_full_lifecycle(app, setup):
     assert student.display_name in html
     assert "自傳紙張" in html or "bio-paper" in html
     assert "模式" in html
+    # 設計評審 R1：導師也看得到送審進度（學生還沒送出時顯示「學生還沒送出」）
+    assert "data-review-track" in html and "學生還沒送出" in html
 
     # 2. 導師選取句子提出建議修改
     resp = tea.post(f"/teacher/students/{sid}/autobiography/{oid}/suggestions",
@@ -179,6 +181,11 @@ def test_teacher_review_and_suggestion_full_lifecycle(app, setup):
     with app.test_request_context():
         review = PackageReview.query.filter_by(student_id=student.id, rule_version_id=prog_id).order_by(PackageReview.id.desc()).first()
         assert review is not None
+        new_id = new_output.id
+    # 設計評審 R1、R3：送出後導師頁顯示「等你回覆」，「請修改」意見欄標示必填，手機底部「請修改」不直接送出
+    review_page = tea.get(f"/teacher/students/{sid}/autobiography/{new_id}/edit").get_data(as_text=True)
+    assert "等你回覆" in review_page and "data-review-comment" in review_page and "必填" in review_page
+    assert 'data-ask-revision' in review_page
 
     decide_resp = tea.post(f"/teacher/package-reviews/{review.id}", data={
         "decision": "confirmed",

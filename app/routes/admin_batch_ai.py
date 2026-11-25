@@ -96,6 +96,7 @@ def ai_runs_page():
         trend=ai_run_log.daily_series(sections, start, end), totals=ai_run_log.totals(sections),
         assumptions=ai_run_log.cost_assumptions(), quota=ai_run_log.quota_summary(),
         model_costs=ai_run_log.cost_by_model(sections), what_if=ai_run_log.what_if(sections),
+        demo_what_if=ai_run_log.demo_what_if(), demo_scenario=ai_run_log.DEMO_SCENARIO,
         feature=feature, result=result, rows=rows[(page - 1) * ai_run_log.PAGE_SIZE:page * ai_run_log.PAGE_SIZE],
         row_total=len(rows), page=page, pages=pages, by_feature=by_feature, by_result=by_result, all_count=all_count,
         feature_labels=ai_run_log.FEATURE_LABEL, result_labels=ai_run_log.RESULT_LABEL,

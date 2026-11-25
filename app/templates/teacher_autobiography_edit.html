@@ -24,7 +24,8 @@
             endif %}
           </p>
           <h1 class="h2" style="margin:0;">{{ student.display_name }}的自傳審閱（第 {{ version }} 版）</h1>
-          <p class="small">改文字請按最下面的「儲存成新的一版」，原本的版本會保留，學生看得到你改了哪裡。每段下方可以新增註解或回覆，註解會個別送出、學生會收到通知；自傳文字還沒儲存就送註解，系統會先提醒你。</p>
+          <details class="small teacher-bio-howto"><summary>怎麼審？（選取文字提建議、段落下加註解、最後按通過或請修改）</summary>
+          <p class="small">改文字請按最下面的「儲存成新的一版」，原本的版本會保留，學生看得到你改了哪裡。每段下方可以新增註解或回覆，註解會個別送出、學生會收到通知；自傳文字還沒儲存就送註解，系統會先提醒你。</p></details>
         </div>
 
         <!-- 上一位／下一位學生（手機與平板便利用） -->
@@ -42,6 +43,9 @@
         </div>
       </header>
 
+      {# 設計評審 R1：導師和學生看同一條送審進度 #}
+      {% from "partials/review_track.html" import review_track with context %}
+      {{ review_track(review, output, program, viewer="teacher") }}
       {% if not is_latest %}<p class="alert mb-1" role="alert">這不是最新的一版；要修改請先回到學生資料頁打開最新版。</p>{% endif %}
       {% if comment_error %}<p class="alert mb-1" role="alert">{{ comment_error }}</p>{% endif %}
       {% if stale %}
@@ -125,13 +129,20 @@
                 action="{{ url_for('teacher.autobiography_edit', student_id=student.id, output_id=output.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
+                {# 設計評審 R2：空白段落在檢視／建議模式先收起來，只留一行提示；編輯模式全部顯示 #}
+                {% set empty_count = output.content_json.paragraphs|rejectattr('text')|list|length %}
+                {% if empty_count %}<p class="teacher-empty-note small" data-empty-note>另有 {{ empty_count }} 段學生還沒寫，已先收起來。
+                  <button type="button" class="button button--quiet button--small" data-show-empty aria-pressed="false">顯示空白段落</button></p>{% endif %}
                 <!-- 自傳紙張 -->
-                <article class="bio-paper" id="teacher-bio-paper" aria-label="自傳紙張">
+                <article class="bio-paper" id="teacher-bio-paper" aria-label="自傳紙張" data-mode="{{ mode }}">
                   {% for paragraph in output.content_json.paragraphs %}
                   {% set p_idx = loop.index0 %}
                   {% set p_suggestions = suggestions_by_paragraph[p_idx] if suggestions_by_paragraph|length > p_idx else
                   [] %}
-                  <section class="bio-paper-para" id="paragraph-{{ p_idx }}" data-para-idx="{{ p_idx }}">
+                  {% set p_len = (paragraph.text|replace(' ', '')|replace('
+', '')|replace('
+', ''))|length %}
+                  <section class="bio-paper-para{% if not p_len %} is-empty{% endif %}" id="paragraph-{{ p_idx }}" data-para-idx="{{ p_idx }}">
                     <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px;">
                       <h2 class="bio-para-title h3">{{ paragraph.title }}</h2>
                       <span class="small muted" style="font-family:'Noto Sans TC',system-ui,sans-serif;">第
@@ -279,7 +290,7 @@
 
               <!-- 底端審核決策卡片（通過／請修改） -->
               {% if review %}
-              <div
+              <div id="teacher-decision" data-teacher-decision
                 style="background:var(--sheet); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; margin-top:auto;">
                 <strong style="font-size:var(--fs-sm);">審核備審資料</strong>
                 <p class="small muted" style="margin:0;">目前狀態：<b>{{ {'pending': '待審閱', 'confirmed': '導師已確認',
@@ -290,9 +301,11 @@
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="hidden" name="taken_at" value="{{ (review.snapshot_json or {}).get('taken_at', '') }}">
                   <input type="hidden" name="autobiography_viewed" value="1">
-                  <label class="field small" style="margin:0;">審核意見（可空白，請修改時會附給學生）
-                    <textarea name="comment" rows="2" maxlength="1000" placeholder="例如：自傳修改後請再次送出。"></textarea>
+                  <label class="field small" style="margin:0;">給學生的意見（按「請修改」時必填；通過可空白）
+                    <textarea name="comment" rows="3" maxlength="1000" id="teacher-review-comment" data-review-comment
+                      placeholder="例如：第 6 段請補上你在專題負責的部分，改好再送一次。"></textarea>
                   </label>
+                  <p class="small alert" role="alert" data-review-comment-error hidden>請先寫下要學生改哪裡，學生才知道怎麼改。</p>
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                     <button type="submit" name="decision" value="needs_revision" class="button button--line"
                       style="min-height:44px; border-color:var(--warn); color:var(--warn); font-weight:700;">請修改</button>
@@ -308,7 +321,7 @@
           <!-- 手機底部審核操作列 -->
           {% if review %}
           <nav class="teacher-mobile-bottom-actions" aria-label="手機審核操作">
-            <button type="submit" form="teacher-mobile-decide-form" name="decision" value="needs_revision"
+            <button type="button" data-ask-revision aria-controls="teacher-decision"
               class="button button--line"
               style="min-height:48px; border-color:var(--warn); color:var(--warn); font-weight:700;">請修改</button>
             <button type="submit" form="teacher-mobile-decide-form" name="decision" value="confirmed"
@@ -379,6 +392,37 @@
     {% block scripts %}
     <script src="{{ url_for('static', filename='js/autobiography-comments.js') }}" defer></script>
     <script>
+      /* 設計評審 R2、R3（2026-11-25）：空白段落收合；「請修改」一定要寫原因（伺服器也會擋，這裡先提醒，不讓導師看到錯誤頁） */
+      (function () {
+        "use strict";
+        var paper = document.getElementById("teacher-bio-paper");
+        var toggle = document.querySelector("[data-show-empty]");
+        if (toggle && paper) toggle.addEventListener("click", function () {
+          var on = paper.classList.toggle("show-empty");
+          toggle.setAttribute("aria-pressed", String(on));
+          toggle.textContent = on ? "收起空白段落" : "顯示空白段落";
+        });
+        var box = document.querySelector("[data-review-comment]");
+        var err = document.querySelector("[data-review-comment-error]");
+        var card = document.querySelector("[data-teacher-decision]");
+        function askReason() {
+          if (!box) return;
+          if (card) card.scrollIntoView({behavior: "smooth", block: "center"});
+          if (err) err.hidden = false;
+          box.focus({preventScroll: true});
+        }
+        document.querySelectorAll("[data-ask-revision]").forEach(function (b) {
+          b.addEventListener("click", function () { if (err) err.hidden = true; askReason(); });
+        });
+        if (box) {
+          box.form.addEventListener("submit", function (e) {
+            if (e.submitter && e.submitter.value === "needs_revision" && !box.value.trim()) { e.preventDefault(); askReason(); }
+          });
+          box.addEventListener("input", function () { if (err && box.value.trim()) err.hidden = true; });
+        }
+      })();
+    </script>
+    <script>
       (function () {
         "use strict";
 
@@ -389,6 +433,8 @@
         var editActions = document.getElementById("teacher-edit-actions");
 
         function setMode(m) {
+          var paperEl = document.getElementById("teacher-bio-paper");
+          if (paperEl) paperEl.dataset.mode = m;
           modeBtns.forEach(function (btn) {
             btn.classList.toggle("is-active", btn.dataset.modeBtn === m);
           });

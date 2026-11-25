@@ -2233,13 +2233,20 @@ def target_request_review(program_id):
     reason = target_preferences.formal_error(user, program, locked=True)
     if reason:
         return _blocked(user, reason)
+    # 從自傳頁的送審進度直接送出（設計評審 R1）：送完回自傳頁，不用再跳到第四步
+    back_to_bio = request.form.get("next") == "bio"
     if review_snapshot_service.unchanged_since_revision(user, program):
         audit_service.record(user, "package_review.resend_unchanged_blocked", "admission_program", program.id,
                              commit=True)
+        if back_to_bio:
+            return redirect(url_for("student.autobiography", program_id=program.id, unchanged=1, _anchor="review-track"))
         return redirect(url_for("student.target_gap", program_id=program.id, unchanged=1, _anchor="review"))
     review_snapshot_service.request_review(user, program)
-    return redirect(url_for("student.target_gap", program_id=program.id, sent=1,
-                            no_teacher=1 if not review_snapshot_service.review_teachers(user) else None))
+    no_teacher = 1 if not review_snapshot_service.review_teachers(user) else None
+    if back_to_bio:
+        return redirect(url_for("student.autobiography", program_id=program.id, sent=1, no_teacher=no_teacher,
+                                _anchor="review-track"))
+    return redirect(url_for("student.target_gap", program_id=program.id, sent=1, no_teacher=no_teacher))
 
 
 @student_bp.get("/student/package-reviews/<int:review_id>/result")

@@ -156,29 +156,25 @@
   {% set sent = (review.snapshot_json or {}).get('autobiography') if review else none %}
   {% set gdoc = google_docs_panel(user, program) %}
 
-  <section class="writing-overview mb-1" aria-label="自傳進度">
-    <p class="writing-overview__line">
-      <span>目前版本：<b>{% if draft %}第 {{ version }} 版{% else %}尚未起稿{% endif %}</b></span>
-      <span>送審：<b>{% if review %}{{ {'pending': '等待導師', 'confirmed': '導師已確認', 'needs_revision':
-          '導師請你修改'}.get(review.status, review.status) }}{% else %}尚未送審{% endif %}</b>{% if review %}（{% if sent %}送出第 {{
-        sent.version }} 版{% else %}送出時沒有自傳{% endif %}）{% endif %}</span>
-      <a href="{{ url_for('student.target_gap', program_id=program.id, _anchor='review') }}"
-        style="display:inline-flex; align-items:center; min-height:44px;">前往確認送審 →</a>
-    </p>
-    {% if review and draft and (not sent or sent.output_id != draft.id) %}<p class="notice small">目前版本尚未送審，改好後請重新送出。</p>
-    {% endif %}
-    {% if backup_label %}
-    <p class="small {{ 'muted' if backup_label != '備份失敗' else 'notice notice--warn' }} mb-1" role="status">
-      {{ backup_label }}{% if backup_label == '備份失敗' %}：這一版仍已存在系統裡，只是學校端的 Word 備份自動重試後仍沒有存成功，下次儲存也會再補一次。 <button
-        class="button button--line" type="submit"
-        formaction="{{ url_for('student.autobiography_backup_retry', output_id=draft.id) }}"
-        formnovalidate>再試一次</button>{% elif backup_label == '備份中' %}：存檔已完成，Word 備份正在背景處理，重新整理頁面可看最新狀態。{% else
-      %}（每一版都會另存一份 Word 檔，並註明修改者與時間）{% endif %}
-    </p>
-    {% endif %}
-    <p class="small{% if not stale %} muted{% else %} alert{% endif %}" data-unsaved-status role="status">{% if stale
-      %}有未儲存的文字（列在下方），請複製後重新編輯並儲存。{% else %}目前沒有未儲存的修改。{% endif %}</p>
-  </section>
+  {# 設計評審 R1（2026-11-25）：原本五行狀態文字＋「前往確認送審 →」改成一條送審進度；導師退回留言直接顯示，送出按鈕就在這裡 #}
+  {% from "partials/review_track.html" import review_track with context %}
+  <div id="review-track">
+  {% if request.args.get("sent") %}<p class="notice mb-1" role="status" data-bio-sent>已送給導師。導師看到的是現在這一版；之後再改，這裡會提醒你重送。</p>{% endif %}
+  {% if request.args.get("unchanged") %}<p class="alert mb-1" role="alert">導師退回後，你的資料和自傳都還沒修改，所以這次沒有送出。請先依留言修改、儲存後再送。</p>{% endif %}
+  {% if request.args.get("no_teacher") %}<p class="alert mb-1" role="alert">目前沒有找到你班級的導師，尚未送出導師通知。請聯絡系統管理員確認班級與導師設定。</p>{% endif %}
+  {{ review_track(review, draft, program, viewer="student", next="bio", closed_note=review_note, version=version) }}
+  </div>
+  <p class="bio-savebar small{% if stale %} alert{% else %} muted{% endif %}" role="status">
+    <span data-unsaved-status>{% if stale %}有未儲存的文字（列在下方），請複製後重新編輯並儲存。{% else %}第 {{ version }} 版 · 目前沒有未儲存的修改{% endif %}</span>
+    {% if backup_label and backup_label != '備份失敗' %}<span title="每一版都會另存一份 Word 檔，並註明修改者與時間"> · {{ backup_label }}{% if backup_label == '備份中' %}（存檔已完成，Word 備份在背景處理）{% endif %}</span>{% endif %}
+  </p>
+  {% if backup_label == '備份失敗' %}
+  <form method="post" action="{{ url_for('student.autobiography_backup_retry', output_id=draft.id) }}" class="notice notice--warn small mb-1" role="status">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    備份失敗：這一版仍已存在系統裡，只是學校端的 Word 備份自動重試後仍沒有存成功，下次儲存也會再補一次。
+    <button class="button button--line button--small" type="submit">再試一次</button>
+  </form>
+  {% endif %}
 
   {% if request.args.get("used_own_key") %}
   <p class="alert mb-1" role="alert"><b>記得刪除你的金鑰！</b>剛才用了你自己的 Gemini 金鑰，系統沒有保存。請現在到 <a
@@ -251,8 +247,13 @@
     <div class="bio-paper-workspace" data-page="student-portfolio-view">
       <nav class="pv-inline-tools bio-paper-actions" data-inline-writing data-draft-id="{{ paper_data.draft_id }}" aria-label="備審編輯操作">
         <a class="button button--line bio-tool-icon" href="#pv-toc-title" aria-label="目錄" title="目錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
-        <button type="button" class="button button--accent" data-inline-save><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg><span>儲存備審</span></button>
+        <button type="button" class="button button--accent" data-inline-save><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg><span>儲存<span class="bio-save-long">備審</span></span></button>
         <a class="button button--line bio-tool-icon" href="{{ url_for('student.portfolio_view', program_id=program.id) }}" aria-label="預覽與列印" title="預覽與列印"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></a>
+    {# 手機、平板才出現：整頁＝縮小看整張 A4；實際大小＝和列印一樣大，左右滑動 #}
+    <div class="seg bio-a4-zoom" role="group" aria-label="A4 顯示大小" data-a4-zoom hidden>
+          <button type="button" data-a4-mode-set="fit" aria-pressed="true">整頁</button>
+          <button type="button" data-a4-mode-set="actual" aria-pressed="false" aria-label="實際大小（和列印一樣大）" title="實際大小（和列印一樣大）">100%</button>
+    </div>
     <details class="bio-a4-files">
       <summary class="bio-tool-icon" aria-label="我的資料" title="我的資料"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/></svg></summary>
       <div class="bio-material-drawer" aria-label="備審素材">
@@ -311,9 +312,11 @@
             </ul>
           </details>
         </nav>
+      <div class="bio-a4-stage" data-a4-stage data-a4-mode="fit">
       {% with data=paper_data, embedded=true %}
         {% include "partials/portfolio_papers.html" %}
       {% endwith %}
+      </div>
 
       </div>
     </div>
@@ -875,4 +878,5 @@
 <script src="{{ url_for('static', filename='js/bio-pieces.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/autobiography-comments.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/autobiography-images.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/autobiography-unsaved.js') }}" defer></script>{% endif %}{% endblock %}
+<script src="{{ url_for('static', filename='js/autobiography-unsaved.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/a4-fit.js') }}" defer></script>{% endif %}{% endblock %}
