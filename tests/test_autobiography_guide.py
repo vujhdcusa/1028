@@ -170,7 +170,7 @@ def test_prompt_lists_weighted_answers_and_tells_ai_to_only_tidy(app):
     prompt = seen["prompt"]
     assert "我在專題負責資料庫設計與後端程式。" in prompt
     assert prompt.index("專題製作") < prompt.index("競賽成果")
-    assert "只整理" in prompt
+    assert "不是「代寫」" in prompt and "原句" in prompt  # 2026-11-25：AI 只整理、保留學生原句
 
 
 def test_answers_carry_over_weighted_keys_to_another_program(app):

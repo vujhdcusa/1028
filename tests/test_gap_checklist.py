@@ -94,9 +94,9 @@ def test_gap_page_lists_rejected_and_resent_review_versions(gap_app):
     html = _login(gap_app).get(f"/student/targets/{program_id}").get_data(as_text=True)
 
     assert 'data-review-timeline' in html
-    assert "第 1 版" in html and "2026-10-01" in html and "已確認" in html
-    assert "第 2 版" in html and "2026-10-03" in html and "退回" in html
-    assert "第 3 版" in html and "2026-10-05" in html and "待確認" in html
+    assert "第 1 次送審" in html and "2026-10-01" in html and "已確認" in html
+    assert "第 2 次送審" in html and "2026-10-03" in html and "退回" in html
+    assert "第 3 次送審" in html and "2026-10-05" in html and "待確認" in html
     assert html.count(">最新</span>") == 1
 
 

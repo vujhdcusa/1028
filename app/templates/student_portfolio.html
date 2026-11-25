@@ -33,7 +33,7 @@
       {# 2026-11-25 使用者實測找不到缺曠：11-23 整合時從這頁移走，放回來（只存學期合計、不送外部 AI） #}
       <a class="button button--line" href="{{ url_for('attendance.records') }}" data-tour="要匯入或查看單學期缺曠合計時按這裡。" data-tour-order="2">缺曠記錄查詢與匯入</a>
     </div>
-  </section>
+  </div>{# 2026-11-25：原本這裡誤寫成 </section>，div 沒關，下面整頁被塞進同一個橫排，右半邊空著 #}
 
   <div class="list-head">
     <h2>活動與經歷</h2>
@@ -115,7 +115,7 @@
           {% if record.semester %}<span class="tag">{{ semester_labels.get(record.semester) }}</span>{% endif %}
           {% if record.evidence_items %}<span class="tag">佐證 {{ record.evidence_items|length }}</span>{% endif %}
           {% if record.source != "student" %}<span class="tag tag--source">{{ record.source_label }}</span>{% endif %}
-          {% if record.certificate and record.certificate.status == "approved" %}<span class="tag tag--ok">科辦電子獎狀</span>{% endif %}
+          {% if show_e_certificate and record.certificate and record.certificate.status == "approved" %}<span class="tag tag--ok">科辦電子獎狀</span>{% endif %}
         </div>
       </a>
       {% if fits %}

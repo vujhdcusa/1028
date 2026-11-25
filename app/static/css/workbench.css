@@ -54,5 +54,18 @@
   main#main-content:has(> .wb-page) > .wb-page { padding-left: 16px; }
 }
 @media (max-width: 699px) {
-  .wb-page { padding-top: .5rem; }
+  .wb-page { padding-top: .5rem; padding-bottom: .25rem !important; }   /* 2026-11-25：一般 .page 的 64px 底部留白讓步驟分頁和下面內容之間空一大塊 */
+}
+/* 設計評審 S2（2026-11-25）：手機上四個階段一列排滿、不用橫滑，第 ④ 步不再被切到畫面外 */
+@media (max-width: 699px) {
+  .wb__stages ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; overflow: visible; }
+  .wb__stage a { flex-direction: column; justify-content: center; gap: .1rem; padding: .3rem .2rem; min-height: 52px;
+    white-space: normal; text-align: center; line-height: 1.2; font-size: var(--fs-xs, .8125rem); }
+}
+/* 2026-11-25 使用者指出排版：電腦版四個階段擠在左邊、右邊空一大塊 → 四格平均拉滿整排。
+   只限「橫排在頁面上方」的版本；備審資料頁的左側欄（.wb 在 .page.wb-page 裡）維持原本的直列，
+   第一次寫成 .wb:not(.wb-page) 沒擋到側欄，側欄被塞成四欄、字變直排（使用者截圖指出），已改正。 */
+@media (min-width: 700px) {
+  .page:not(.wb-page) > .wb .wb__stages ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .page:not(.wb-page) > .wb .wb__stage a { justify-content: center; }
 }

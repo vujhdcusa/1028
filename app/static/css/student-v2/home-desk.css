@@ -3098,3 +3098,25 @@ body[data-page="student-internship-resume"].is-typing .rz-bar {
 }
 
 .rz-cellremove { width: 44px; height: 44px; }
+
+/* 導師提醒（2026-11-25）：原本套 .notice（淡青底＋整段底線連結），看起來像一般說明。
+   改成卡片：左側暖色粗線＋「導師提醒」標頭，訊息用正文色不加底線，「去處理」「關閉」兩顆按鈕分開。深淺色都只用色票。 */
+[data-ui="student-v2"] .teacher-nudge {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--warn);
+  border-radius: 16px;
+  padding: 14px 18px;
+  margin-bottom: 20px; /* 走查 P0-3：底部不要貼住下面的「你在這裡」標題 */
+}
+[data-ui="student-v2"] .teacher-nudge__head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin: 0 0 8px;
+}
+[data-ui="student-v2"] .teacher-nudge__head b { color: var(--warn); font-size: 1.05em; }
+[data-ui="student-v2"] .teacher-nudge__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+[data-ui="student-v2"] .teacher-nudge__item + .teacher-nudge__item { border-top: 1px solid var(--line); padding-top: 10px; }
+[data-ui="student-v2"] .teacher-nudge__msg { margin: 0 0 8px; line-height: 1.6; color: var(--ink); }
+[data-ui="student-v2"] .teacher-nudge__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+[data-ui="student-v2"] .teacher-nudge__actions form { margin: 0; }

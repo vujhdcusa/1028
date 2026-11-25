@@ -134,3 +134,31 @@ def test_dashboard_shows_already_nudged_state(app):
     _post(tea, sid, flag="missing", template="default")
     page = tea.get("/teacher/dashboard").get_data(as_text=True)
     assert "data-nudged" in page
+
+
+def test_student_dismisses_nudge_and_teacher_sees_read(app):
+    """2026-11-25：首頁提醒按「關閉」＝標已讀、不再置頂，全部通知仍看得到；導師端顯示學生已讀。（僅為測試資料）"""
+    sid, _ = _ids(app)
+    tea = as_user(app, "tea")
+    _post(tea, sid, flag="missing", template="default", note="記得補")
+    assert "data-nudge-unread" in tea.get("/teacher/dashboard").get_data(as_text=True)
+    note = _nudges(app, sid)[0]
+    stu = as_user(app, "stu")
+    assert "data-nudge-dismiss" in stu.get("/student/dashboard").get_data(as_text=True)
+    res = stu.post(f"/notifications/{note.id}/dismiss", data={"csrf_token": "x"})
+    assert res.status_code == 302 and res.headers["Location"].endswith("/student/dashboard")
+    assert "data-teacher-nudge" not in stu.get("/student/dashboard").get_data(as_text=True)
+    assert "記得補" in stu.get("/notifications").get_data(as_text=True)
+    page = tea.get("/teacher/dashboard").get_data(as_text=True)
+    assert "data-nudge-read" in page and "data-nudged" in page
+
+
+def test_cannot_dismiss_someone_elses_nudge(app):
+    sid, _ = _ids(app)
+    _post(as_user(app, "tea"), sid, flag="missing", template="default")
+    note = _nudges(app, sid)[0]
+    with app.app_context():
+        _user("stu2", "student", "測試學生二")
+        db.session.commit()
+    assert as_user(app, "stu2").post(f"/notifications/{note.id}/dismiss", data={"csrf_token": "x"}).status_code == 404
+    assert _nudges(app, sid)[0].read_at is None

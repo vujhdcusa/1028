@@ -1,5 +1,5 @@
 /* 自動降低特效（2026-11-25，W10 效能量測的結論）
-   - 目的：文書電腦掉格時，自動關掉背景方塊、首頁小人動畫、毛玻璃與折射、側欄收合動畫；一般電腦完全不受影響。
+   - 目的：文書電腦掉格時，自動關掉首頁小人動畫、毛玻璃與折射、側欄收合動畫；一般電腦完全不受影響。背景方塊一律保留動畫（使用者 2026-11-25）。
    - 三種模式（帳號選單 → 外觀 → 特效，存在 localStorage 的 ui-perf）：
        自動（預設）：載入後取樣畫面，持續掉格才降級；全開：永遠不降級；精簡：永遠降級。
    - 降級＝在 <html> 加 data-perf="lite"，樣式在 css/perf-lite.css；毛玻璃由 student-v2.js 聽 perfchange 事件改成不透明。
@@ -49,7 +49,7 @@
     var box = document.createElement("div");
     box.className = "perf-toast"; box.setAttribute("role", "status");
     var text = document.createElement("span");
-    text.textContent = "這台電腦比較吃力，已先關閉背景動畫與毛玻璃。";
+    text.textContent = "這台電腦比較吃力，已先關閉毛玻璃等特效。";
     box.appendChild(text);
     var undo = document.createElement("button");
     undo.type = "button"; undo.textContent = "改回全開";

@@ -361,3 +361,19 @@ def test_today_boundary_uses_taiwan_clock(app, monkeypatch):
     assert ai_run_log.local_now().date() == date(2026, 11, 26)
     start, end, key, _ = ai_run_log.parse_range({"range": "7"})
     assert end == date(2026, 11, 26) and start == date(2026, 11, 20) and key == "7"
+
+
+# ---------- 設計評審 R4（2026-11-25）：沒有 AI 紀錄時不全標「最省」，改顯示可調人數的示範試算 ----------
+
+def test_no_runs_shows_demo_estimate_instead_of_all_zero(app):
+    with app.app_context():
+        rows = ai_run_log.what_if(ai_run_log.summary(ltoday() - timedelta(days=29), ltoday()))
+        assert all(r["cost_usd"] == 0 for r in rows) and not any(r["cheapest"] for r in rows)
+        demo = {r["provider"]: r for r in ai_run_log.demo_what_if()}
+        tin, tout = ai_run_log.TOKEN_ASSUMPTION["autobiography"]
+        p = ai_run_log.price_for("gemini")
+        per = ai_run_log.DEMO_SCENARIO["bio_per_student"] * (tin * p[0] + tout * p[1]) / 1_000_000
+        assert demo["gemini"]["per_student"] == pytest.approx(per)
+        assert demo["ollama"]["local"] and demo["ollama"]["total"] == 0
+    html = login(app, "adm").get("/admin/ai-runs").get_data(as_text=True)
+    assert "示範試算" in html and "data-demo-students" in html and 'class="seg range-bar__seg"' in html

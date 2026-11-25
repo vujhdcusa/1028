@@ -81,13 +81,13 @@ def recent(student_id, flag, now=None):
 
 
 def nudged_map(students):
-    """{student_id: {flag: 最近提醒時間}}，供導師首頁標示「已提醒」。"""
+    """{student_id: {flag: 最近一則提醒}}，供導師首頁標示「已提醒」與學生是否已讀（read_at；學生點開或按關閉都算）。"""
     result = {}
     for student in students:
         for flag in TEMPLATES:
             note = recent(student.id, flag)
             if note:
-                result.setdefault(student.id, {})[flag] = note.created_at
+                result.setdefault(student.id, {})[flag] = note
     return result
 
 

@@ -55,19 +55,9 @@
       </button>
       <div class="account-menu__panel" id="account-menu-panel" hidden>
         <p class="account-menu__who">{{ name }}<small>{{ role_label }}</small></p>
-        <div class="account-menu__row"><span class="account-menu__label" aria-hidden="true">字體大小</span>
-        <div class="font-switch" role="group" aria-label="字體大小">
-      <span class="font-switch__icon" aria-hidden="true">Aa</span>
-      {% for value, label in (("sm", "小"), ("md", "中"), ("lg", "大")) %}<button type="button" data-font-size-set="{{ value }}" aria-pressed="false" title="字體{{ label }}">{{ label }}</button>{% endfor %}
-    </div>
-        </div>
-        <div class="account-menu__row"><span class="account-menu__label">特效</span>
-        <div class="font-switch" role="group" aria-label="特效（電腦吃力時可選精簡）">
-      {% for value, label, tip in (("auto", "自動", "電腦吃力時自動關閉背景動畫與毛玻璃"), ("full", "全開", "永遠開啟背景動畫與毛玻璃"), ("lite", "精簡", "關閉背景動畫與毛玻璃")) %}<button type="button" data-perf-set="{{ value }}" aria-pressed="false" title="{{ tip }}">{{ label }}</button>{% endfor %}
-    </div>
-        </div>
+        {# 設計評審 2026-11-25（使用者要求）：字體大小、外觀、折射、玻璃、特效和學生端用同一組（js/student-v2.js 插在這裡），五個角色一致 #}
         <button type="button" class="account-menu__item" data-tour-start hidden>看這頁的導覽</button>
-        <a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>
+        {% if show_two_factor %}<a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>{% endif %}
         <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
         <button type="button" class="account-menu__item" data-side-toggle aria-pressed="false">{{ sicon("swapside") }}<span class="side-toggle-label">選單位置：靠左</span></button>

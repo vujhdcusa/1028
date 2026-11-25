@@ -412,7 +412,8 @@ def test_custom_draft_prompt_uses_flexible_headings_and_evidence_based_length(ap
         prog = AdmissionProgram.query.filter_by(program_code='208003').one()
         generate_draft(student, prog, ANSWERS, generate=fake_ai)
     assert '1500' in captured['prompt'] and '2500' in captured['prompt']
-    assert '有主張的小標題' in captured['prompt']
+    # 2026-11-25 改寫法：小標題用段落裡的具體名詞；材料不夠留【請補】空格，不准編對方課名
+    assert '具體名詞' in captured['prompt'] and '【請補' in captured['prompt'] and '不准寫出來' in captured['prompt']
     assert '不得編造' in captured['prompt']
 
 
@@ -426,7 +427,8 @@ def test_custom_draft_prompt_uses_flexible_headings_and_evidence_based_length(ap
         prog = AdmissionProgram.query.filter_by(program_code='208003').one()
         generate_draft(student, prog, ANSWERS, generate=fake_ai)
     assert '1500' in captured['prompt'] and '2500' in captured['prompt']
-    assert '有主張的小標題' in captured['prompt']
+    # 2026-11-25 改寫法：小標題用段落裡的具體名詞；材料不夠留【請補】空格，不准編對方課名
+    assert '具體名詞' in captured['prompt'] and '【請補' in captured['prompt'] and '不准寫出來' in captured['prompt']
     assert '不得編造' in captured['prompt']
 
 
@@ -583,7 +585,8 @@ def test_manual_start_works_without_ai_and_preserves_versions(app, monkeypatch):
     assert response.status_code == 302
     html = client.get(response.headers['Location']).get_data(as_text=True)
     assert '我的手寫動機' in html
-    assert '目前版本' in html and '送審' in html and '未儲存' in html
+    # 設計評審 R1：狀態改成送審進度＋一行存檔狀態
+    assert 'data-review-track' in html and '送導師' in html and '未儲存' in html
     with app.app_context():
         output = LearningProfileOutput.query.filter_by(output_type='autobiography_ai').one()
         assert output.content_json['provider'] == 'manual'
@@ -615,7 +618,7 @@ def test_manual_school_switch_and_review_snapshot(app):
         count = len(output.content_json['paragraphs'])
     client.post(f'/student/autobiography/{output_id}/save', data={f'paragraph_{i}': '更新' for i in range(count)})
     first = client.get(f'/student/autobiography?program_id={program(app)}').get_data(as_text=True)
-    assert '目前版本尚未送審' in first and '送出第 1 版' in first
+    assert '導師看到的還是舊的' in first and '已送出第 1 版' in first and '送出新版給導師' in first
 
 
 def test_manual_start_rejects_another_students_target(app):
@@ -650,12 +653,13 @@ def test_writing_progress_guides_first_draft_before_review(app):
     first = client.get('/student/autobiography').get_data(as_text=True)
     assert 'aria-label="自傳步驟"' in first
     assert 'data-writing-stage="questions" aria-current="step"' in first
-    assert '前往確認送審' not in first
+    assert 'data-review-track' not in first
     response = client.post('/student/autobiography/manual', data={'program_id': program_id})
     assert response.status_code == 302
     draft = client.get(response.location).get_data(as_text=True)
-    assert 'data-writing-stage="draft" aria-current="step"' in draft
-    assert '前往確認送審' in draft
+    assert 'id="bio-a4-panel"' in draft and 'bio-quick-links' not in draft
+    # 設計評審 R1：送審進度直接在自傳頁，送出按鈕就在這裡
+    assert 'data-review-track' in draft and '送導師確認' in draft
 
 
 def _draft_count(app, username="stu"):
@@ -920,3 +924,50 @@ def test_autobiography_with_one_remaining_paragraph_saves_version(app, endpoint)
         assert [p["text"] for p in versions[1].content_json["paragraphs"]] == [
             texts["paragraph_0"].strip(), *[""] * (len(texts) - 1),
         ]
+
+
+def test_send_from_autobiography_page_returns_to_it(app):
+    """設計評審 R1：自傳頁的送審進度直接送導師，送完回自傳頁（不用跳到第四步）。"""
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    response = client.post('/student/autobiography/manual', data={'program_id': program_id})
+    page = client.get(response.location).get_data(as_text=True)
+    assert 'name="next" value="bio"' in page and '送導師確認' in page
+    sent = client.post(f'/student/targets/{program_id}/review', data={'next': 'bio'})
+    assert sent.status_code == 302 and '/student/autobiography' in sent.location and 'sent=1' in sent.location
+    after = client.get(sent.location).get_data(as_text=True)
+    assert '已送出第 1 版' in after and 'data-bio-sent' in after
+    # 沒帶 next 時維持原本行為：回備審頁
+    other = client.post(f'/student/targets/{program_id}/review')
+    assert '/student/targets/' in other.location
+
+
+def test_a4_editor_keeps_empty_paragraphs_and_blocks_review_for_non_formal_target(app, monkeypatch):
+    """2026-11-25 修正：A4 上沒寫字的段落也要能直接打字；不是正式志願時送審進度不放按鈕，改寫原因（僅為測試資料）"""
+    from app.services import target_preferences
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    saved = client.post('/student/autobiography/manual', data={'program_id': program_id})
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        draft = autobiography_service.latest_draft(student, db.session.get(AdmissionProgram, program_id))
+        total = len(draft.content_json["paragraphs"])
+        empty = sum(1 for p in draft.content_json["paragraphs"] if not p.get("text"))
+    assert empty, "這個測試需要至少一個空段落"
+    html = client.get(saved.location).get_data(as_text=True)
+    assert html.count('data-inline-paragraph=') == total  # 空段落也放上 A4
+    # 校系不再是正式志願（例如舊年度簡章）：送審路由會擋，所以自傳頁不能再放送出按鈕
+    monkeypatch.setattr(target_preferences, "formal_error", lambda *a, **k: target_preferences.NOT_FORMAL)
+    html = client.get(f'/student/autobiography?program_id={program_id}').get_data(as_text=True)
+    assert 'data-review-track' in html and target_preferences.NOT_FORMAL in html
+    assert 'data-feature-id="student-bio-request-review"' not in html
+
+
+def test_upload_script_only_handles_real_dropzones():
+    """A4 的照片／章節圖片輸入框也有 data-upload；components.js 只能抓 .dropzone，不然整支程式會報錯停住。"""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "app/static/js/components.js").read_text(encoding="utf-8")
+    assert 'querySelectorAll(".dropzone[data-upload]")' in js
+    assert 'querySelectorAll("[data-upload]")' not in js

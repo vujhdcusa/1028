@@ -164,3 +164,10 @@ html[data-theme="dark"] .g2gap .sheet--ink .button--accent { background: var(--a
   .g2gap *, .g2gap *::before, .g2gap *::after { animation: none !important; transition: none !important; }
   .g2gap .toc.is-waiting .toc__bar i { width: min(100%, calc(var(--w) * 2%)); }
 }
+/* 2026-11-25 使用者要求檢查各端重疊：平板一排四張卡片很窄時，右上角的「先補這個」會壓到左上角的「30%」。
+   改成標籤在數字上方自己一行（靠左），數字往下讓位；任何寬度都不會撞。 */
+.g2gap .vessel[data-priority="true"] > .vessel__weight { display: block; padding-top: 26px; }
+.g2gap .vessel[data-priority="true"] > .vessel__weight::after { top: 10px; left: 12px; right: auto; white-space: nowrap; }
+/* 同上：項目名稱（例如「專題作品」）不從中間斷字；放不下時連結整個換到下一行 */
+.g2gap .piece { flex-wrap: wrap; }
+.g2gap .piece b { white-space: nowrap; }

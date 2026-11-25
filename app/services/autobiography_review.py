@@ -76,7 +76,7 @@ def unsupported_sentences(text, facts, answers):
     result = []
     for sentence in SENTENCE_END.split(text or ""):
         sentence = sentence.strip()
-        if not sentence or "請補上" in sentence or not any(word in sentence for word in EXPERIENCE_WORDS):
+        if not sentence or "請補" in sentence or not any(word in sentence for word in EXPERIENCE_WORDS):
             continue
         if _origin_unsupported(sentence, answer_sources) or not _has_support(sentence, sources, keywords):
             result.append(sentence)

@@ -9,7 +9,9 @@ from app.models import AwardCertificate, ClassAdvisor, Notification, Portfolio, 
 from app.services.e_certificate_switch import KEY
 
 
-def cert_app(tmp_path, *, awards_enabled=False):
+def cert_app(tmp_path, *, awards_enabled=True):
+    """awards_enabled：管理員「功能開關」裡的電子獎狀。2026-11-25 起隱藏時連網址都擋，
+    所以測獎狀本身的測試預設打開；測隱藏的測試自己傳 False。"""
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "UPLOAD_FOLDER": str(tmp_path)})
     with app.app_context():
         db.create_all()
@@ -234,7 +236,7 @@ def test_staff_dashboard_shows_pending_certificate_count(tmp_path):
     ("assistant", ("/staff/forms", "/staff/transfer-students"), ("/staff/students", "/staff/classes")),
 ])
 def test_staff_dashboard_hides_disabled_awards_and_keeps_role_entries(tmp_path, username, allowed, restricted):
-    app = cert_app(tmp_path)
+    app = cert_app(tmp_path, awards_enabled=False)
     cert_id = _pending_cert_id(app)  # 僅為測試資料：模擬關閉前已有待核准紀錄
     client = client_for(app, username)
     response = client.get("/staff/dashboard")
@@ -243,7 +245,7 @@ def test_staff_dashboard_hides_disabled_awards_and_keeps_role_entries(tmp_path, 
     assert response.status_code == 200
     assert "0 件待處理" in html
     assert "目前沒有待處理的事項" in html
-    assert "電子獎狀功能目前關閉" in html
+    assert "電子獎狀" not in html  # 走查 P1-16（2026-11-25）：隱藏時完全不提電子獎狀，不再寫「功能目前關閉」
     assert 'id="staff-certificates"' not in html
     assert f'href="/staff/certificates/{cert_id}"' not in html
     entries = re.search(r"<section[^>]*data-staff-work-entries[^>]*>.*?</section>", html, re.S).group()

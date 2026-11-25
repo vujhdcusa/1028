@@ -25,7 +25,8 @@ DEMO = [
 ]
 
 
-def make_app(**overrides):
+def make_app(show_two_factor=False, **overrides):
+    """show_two_factor：管理員「功能開關」裡的雙重驗證是否打開（2026-11-25 起預設隱藏）。"""
     config = {"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "WTF_CSRF_ENABLED": False,
               "DEMO_ACCOUNTS": DEMO}
     config.update(overrides)
@@ -37,6 +38,9 @@ def make_app(**overrides):
                         role=account["role"], job_title=account.get("job_title"))
             user.set_password("pw")
             db.session.add(user)
+        if show_two_factor:
+            from app.models import SystemSetting
+            db.session.add(SystemSetting(key="show_two_factor", value="1"))
         db.session.commit()
     return app
 
@@ -94,6 +98,19 @@ def test_admin_page_is_separate_and_not_linked_from_home():
     assert "/admin/login" not in client.get("/").get_data(as_text=True)
 
 
+def test_three_login_pages_share_one_layout():
+    """2026-11-25 測試報告 T02：三頁同一個版型（頂端玻璃列、左側深色區、卡片），帳密欄同一條規則：
+    沒有 Google 可用（測試設定、管理員）就直接展開；管理員頂端列沒有任何連結（11-10 決定不放導覽）。"""
+    client = make_app().test_client()
+    pages = {path: client.get(path).get_data(as_text=True) for path in ("/login", "/staff/login", "/admin/login")}
+    for path, html in pages.items():
+        assert '<header class="masthead">' in html and 'class="auth__side"' in html and "css/login-pages.css" in html, path
+        fold = re.search(r'<details class="auth__fallback[^"]*"[^>]*>', html).group(0)
+        assert " open" in fold, path  # Google 沒設定：帳密欄展開
+    admin_bar = pages["/admin/login"].split('<header class="masthead">', 1)[1].split("</header>", 1)[0]
+    assert "<a " not in admin_bar and "data-pub-prefs" in admin_bar  # 只有標誌與外觀設定
+
+
 # ---------- 帳號只能從自己的頁面登入 ----------
 
 def test_each_role_only_logs_in_on_its_own_page():
@@ -117,7 +134,7 @@ def test_each_role_only_logs_in_on_its_own_page():
 
 
 def test_admin_login_always_requires_authenticator_when_enabled():
-    app = make_app(ADMIN_TWO_FACTOR_REQUIRED=True)
+    app = make_app(ADMIN_TWO_FACTOR_REQUIRED=True, show_two_factor=True)
     client = app.test_client()
     response = post_login(client, "/admin/login", "admin")
     assert response.status_code == 302 and "/login/two-factor" in response.location

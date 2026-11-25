@@ -19,6 +19,20 @@ SETUP_SECRET = "two_factor_setup_secret"
 ACCOUNT_SECRET = "two_factor_account_secret"
 
 
+@two_factor_bp.before_request
+def closed_when_hidden():
+    """管理員在「功能開關」隱藏雙重驗證時（2026-11-25）：登入中的第二步回到登入頁重新登入（登入流程已不要求驗證碼），
+    帳號頁的雙重驗證顯示「此功能目前未開放」。金鑰、備用碼都不動。"""
+    from app.services import feature_switches
+    if feature_switches.is_enabled("two_factor"):
+        return None
+    if request.endpoint in ("two_factor.verify_page", "two_factor.setup_page"):
+        for key in (PENDING, NEXT, SETUP_SECRET):
+            session.pop(key, None)
+        return redirect(url_for("main.login"))
+    return feature_switches.closed_response("two_factor")
+
+
 def start(user, next_path):
     """密碼或 Google 驗證成功後呼叫：記下「等待第二步」的帳號，轉到驗證或設定頁。"""
     session.clear()

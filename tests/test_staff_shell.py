@@ -50,7 +50,7 @@ def labels_of(side):
 ROLES = [
     ("st-teacher", "/teacher/dashboard", ["工作台", "學生名單", "畢業門檻", "目標校系", "學期回顧", "表單下載", "行事曆"]),
     ("st-staff", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "轉學生", "表單管理", "操作紀錄", "行事曆"]),
-    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "導師班級", "學期回顧", "轉學生", "表單管理", "操作紀錄", "行事曆", "科助權限"]),
+    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "學期回顧", "轉學生", "導師班級", "科助權限", "表單管理", "操作紀錄", "行事曆"]),
 ]
 
 
@@ -108,8 +108,8 @@ def test_topbar_has_drawer_button_account_font_switch_and_logout_for_all_staff_r
         html = login(shell_app().test_client(), username).get(path).get_data(as_text=True)
         top = html[html.index('<header class="topbar"'):html.index("</header>")]
         assert 'data-sidebar-open' in top and 'aria-controls="staff-sidebar"' in top and 'aria-expanded="false"' in top
-        assert top.index('class="account-menu__panel"') < top.index('class="font-switch"')  # 字體大小收在帳號選單，不放在上方細列
-        assert all(f'data-font-size-set="{s}"' in top for s in ("sm", "md", "lg"))
+        # 字體大小等設定和學生端同一組，由 js/student-v2.js 插進帳號選單（2026-11-25），上方細列不放
+        assert 'class="account-menu__panel"' in top and 'class="font-switch"' not in top
         assert ">登出</button>" in top
         assert 'id="staff-sidebar"' in html and 'data-sidebar-scrim' in html
 

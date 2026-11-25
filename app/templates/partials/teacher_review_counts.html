@@ -7,7 +7,9 @@
   {% if in_roster %}
   <button type="button" class="review-count review-count--{{ key }}" data-status-filter="{{ key }}" aria-pressed="false"><span>{{ label }}</span><strong>{{ review_counts[key] }}</strong><small>件 · {{ hint }}</small></button>
   {% else %}
-  <a class="review-count review-count--{{ key }}" href="{{ url_for('main.teacher_roster', status=key, **class_arg) }}" data-review-count="{{ key }}"><span>{{ label }}</span><strong>{{ review_counts[key] }}</strong><small>件 · {{ hint }}</small></a>
+  {# 設計評審 T1：工作台上「待審」直接連到第一位待審學生（原本另一張「等待你確認」卡重複，已拿掉） #}
+  {% set direct = key == "pending" and pending_href is defined and pending_href and review_counts.pending %}
+  <a class="review-count review-count--{{ key }}" href="{{ pending_href if direct else url_for('main.teacher_roster', status=key, **class_arg) }}"{% if direct %} data-pending-link{% endif %} data-review-count="{{ key }}"><span>{{ label }}</span><strong>{{ review_counts[key] }}</strong><small>件 · {{ hint }}</small></a>
   {% endif %}
   {% endfor %}
 </div>

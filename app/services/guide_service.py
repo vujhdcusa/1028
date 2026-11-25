@@ -65,6 +65,12 @@ def guide_cards(user, snoozed=None, now=None):
         first = returned[0]
         text = (f"導師請你修改{first.school_name}的備審。" if len(returned) == 1
                 else f"導師請你修改 {len(returned)} 個校系的備審。")
+        # 走查 P0-1（2026-11-25）：首頁直接帶出最新退回留言前 30 字，學生不用點進去才知道要改什麼
+        from app.services.package_service import latest_review
+        review = latest_review(user, first)
+        comment = " ".join((review.comment or "").split()) if review and review.status == "needs_revision" else ""
+        if comment:
+            text = text.rstrip("。") + f"：「{comment[:30]}{'…' if len(comment) > 30 else ''}」"
         cards.append(_card("returned-review", text, "看原因並修改",
                            url_for("student.target_gap", program_id=first.id, _anchor="review"), "todo"))
     if pending_docs:

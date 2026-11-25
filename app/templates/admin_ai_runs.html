@@ -17,11 +17,12 @@
     </div></header>
 
   <nav class="range-bar work-panel mb-1" aria-label="統計期間" data-range-bar>
-    <ul class="range-bar__chips">
+    {# 設計評審 R4：三選一的期間切換改用分段控制（和學生端目標校系頁同一個元件） #}
+    <div class="seg range-bar__seg" role="group" aria-label="快速選期間">
       {% for key, label in (("7", "近 7 天"), ("30", "近 30 天"), ("90", "近 90 天")) %}
-      <li><a class="pick{% if range_key == key %} is-on{% endif %}" href="{{ url_for('admin.ai_runs_page', range=key) }}"{% if range_key == key %} aria-current="true"{% endif %}>{{ label }}</a></li>
+      <a href="{{ url_for('admin.ai_runs_page', range=key) }}"{% if range_key == key %} aria-current="true"{% endif %}>{{ label }}</a>
       {% endfor %}
-    </ul>
+    </div>
     <form method="get" action="{{ url_for('admin.ai_runs_page') }}" class="range-bar__custom">
       <label>從<input type="date" name="start" value="{{ start.isoformat() }}" max="{{ today.isoformat() }}" required></label>
       <label>到<input type="date" name="end" value="{{ end.isoformat() }}" max="{{ today.isoformat() }}" required></label>
@@ -108,6 +109,45 @@
     </table></div>
     {% else %}<p class="small muted">這段期間還沒有用到 AI 模型的執行。</p>{% endif %}
 
+    {% if not what_if or what_if[0].runs == 0 %}
+    {# 設計評審 R4：沒有 AI 紀錄時（例如公開展示站）全是 0，看起來像沒有這個功能；改成可調人數的示範試算 #}
+    <h3 class="sub-title">示範試算：一學年大約多少錢？</h3>
+    <p class="small muted">這段期間還沒有用到 AI 模型，下面先用<b>假設用量</b>試算：每位學生 {{ demo_scenario.bio_per_student }} 次自傳輔助（3 所志願 × 草稿與兩次改寫建議），每年擷取 {{ demo_scenario.brochures }} 份簡章。不是帳單；有實際紀錄後這裡會改成真的次數。</p>
+    <div class="demo-cost" data-demo-cost>
+      <label class="demo-cost__input">全科學生人數
+        <input type="number" inputmode="numeric" min="1" max="5000" step="10" value="{{ demo_scenario.students }}" data-demo-students>
+        <span class="small muted">人</span>
+      </label>
+      <ul class="whatif">
+        {% for w in demo_what_if %}<li data-demo-row data-per-student="{{ '%.6f'|format(w.per_student) }}" data-fixed="{{ '%.6f'|format(w.fixed) }}" data-local="{{ 1 if w.local else 0 }}">
+          <div class="whatif__name">{{ w.label }}<small class="muted mono">{{ w.model }}</small></div>
+          <div class="whatif__bar" role="img" aria-label="{{ w.label }} 示範試算"><span data-demo-bar></span></div>
+          <div class="whatif__cost"><span><span data-demo-total>{{ '%.2f'|format(w.total) }}</span> USD／年</span>{% if w.local %}<small class="muted">本機，不計費</small>{% endif %}<span class="tag tag--ok" data-demo-cheapest hidden>雲端最省</span></div></li>{% endfor %}
+      </ul>
+    </div>
+    <script>
+      (function () {
+        var box = document.querySelector("[data-demo-cost]");
+        if (!box) return;
+        var input = box.querySelector("[data-demo-students]");
+        var rows = Array.prototype.slice.call(box.querySelectorAll("[data-demo-row]"));
+        function draw() {
+          var n = Math.max(0, parseInt(input.value, 10) || 0);
+          var totals = rows.map(function (r) { return n * parseFloat(r.dataset.perStudent) + parseFloat(r.dataset.fixed); });
+          var peak = Math.max.apply(null, totals.concat([1e-9]));
+          var cloud = totals.filter(function (t, i) { return rows[i].dataset.local !== "1"; });
+          var low = Math.min.apply(null, cloud);
+          rows.forEach(function (r, i) {
+            r.querySelector("[data-demo-total]").textContent = totals[i].toFixed(2);
+            r.querySelector("[data-demo-bar]").style.width = (100 * totals[i] / peak).toFixed(1) + "%";
+            r.querySelector("[data-demo-cheapest]").hidden = !(r.dataset.local !== "1" && totals[i] === low);
+          });
+        }
+        input.addEventListener("input", draw);
+        draw();
+      })();
+    </script>
+    {% else %}
     <h3 class="sub-title">若全部改用某個模型，大約多少錢？</h3>
     <p class="small muted">假設區間內 {{ what_if[0].runs }} 次用到 AI 的執行，全部改用下面的模型。<b>只比價格，不比品質</b>：便宜的模型讀長簡章、寫自傳可能比較不準，改之前先小量試跑再決定。</p>
     <ul class="whatif" data-what-if>
@@ -116,6 +156,7 @@
         <div class="whatif__bar" role="img" aria-label="{{ w.label }} 約 {{ '%.4f'|format(w.cost_usd) }} 美元"><span style="width: {{ w.share }}%"></span></div>
         <div class="whatif__cost">{% if w.cost_usd == 0 %}0{% else %}{{ "%.4f"|format(w.cost_usd) }}{% endif %} USD{% if w.cheapest %} <span class="tag tag--ok">最省</span>{% endif %}</div></li>{% endfor %}
     </ul>
+    {% endif %}
     <p class="small muted">單價都是假設值（輸入／輸出，每百萬 token）：Gemini 預設 {{ assumptions.price_in }}／{{ assumptions.price_out }}（可用設定 <span class="mono">AI_PRICE_IN_PER_M</span>、<span class="mono">AI_PRICE_OUT_PER_M</span> 改），OpenAI 小模型、Claude 小模型與本機模型的假設值在 <span class="mono">BUILTIN_PRICES</span>，也可用 <span class="mono">AI_PRICE_TABLE</span> 一次改成實際方案。本機辨識（OCR、本機小模型）不計費；簡章擷取只算成功的次數。</p>
   </section>
 

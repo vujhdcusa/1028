@@ -16,7 +16,8 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   const save = () => { try { localStorage.setItem(key, JSON.stringify(position)); } catch (_) {} };
   const bounds = () => {
     const header = document.querySelector('.masthead');
-    const tabs = document.querySelector('.sv2-tabbar');
+    // 自傳頁另有一條隱藏的分頁列（bio-mobile-bottom-bar），要找「看得到的那條」，否則小助手會蓋住分頁列（設計評審 S8）
+    const tabs = [...document.querySelectorAll('.sv2-tabbar')].find((el) => getComputedStyle(el).display !== 'none') || null;
     const tabRect = tabs && tabs.getBoundingClientRect();
     const top = Math.max(12, header ? header.getBoundingClientRect().bottom + 12 : 12);
     // 分頁列往下捲縮成左下一顆（is-min）時，右側的空間讓出來，小助手可以拖到底（2026-11-25 使用者實測下不去）

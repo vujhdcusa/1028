@@ -14,6 +14,16 @@ from app.services.teacher_scope import can_view_student
 certificate_bp = Blueprint("certificate", __name__)
 
 
+@certificate_bp.before_request
+def closed_when_hidden():
+    """管理員在「功能開關」隱藏電子獎狀時，直接打網址也只看到「此功能目前未開放」（2026-11-25）。
+    公開驗證頁 /verify 例外：已印出的獎狀上有驗證網址，隱藏期間仍要能查驗。"""
+    from app.services import e_certificate_switch, feature_switches
+    if request.endpoint != "certificate.verify" and not e_certificate_switch.is_enabled():
+        return feature_switches.closed_response("e_certificate")
+    return None
+
+
 @certificate_bp.app_template_global()
 def certificate_kinds(record):
     """學生經歷頁用：這筆紀錄可以申請哪幾種電子獎狀（[(kind, 標題, 說明), ...]）。"""

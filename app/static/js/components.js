@@ -125,7 +125,9 @@ if (lightbox) {
 }
 
 // 上傳框（partials/files.html 的 upload_field）：選好檔案先預覽；超過大小就清掉並提醒；照片可以旋轉
-document.querySelectorAll("[data-upload]").forEach((zone) => {
+// 只抓真正的上傳框（div.dropzone）：A4 上的照片／章節圖片輸入框也有 data-upload（放上傳網址），
+// 當成上傳框處理會在這裡報錯，後面所有功能（送審確認、帳號選單、小助手…）都不會啟動（2026-11-25 修正）
+document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   const field = zone.parentElement;
   const input = zone.querySelector("input[type=file]");
   const preview = zone.querySelector(".dropzone__preview");
@@ -136,25 +138,25 @@ document.querySelectorAll("[data-upload]").forEach((zone) => {
 
   const show = () => {
     const file = input.files[0];
-    if (preview.src) URL.revokeObjectURL(preview.src);
-    preview.removeAttribute("src");
-    preview.hidden = true;
-    tools.hidden = true;
+    if (preview?.src) URL.revokeObjectURL(preview.src);
+    preview?.removeAttribute("src");
+    if (preview) preview.hidden = true;
+    if (tools) tools.hidden = true;
     zone.classList.remove("is-chosen", "is-error");
-    status.textContent = "";
+    if (status) status.textContent = "";
     if (!file) return;
     if (maxBytes && file.size > maxBytes) {
       input.value = "";
       zone.classList.add("is-error");
-      status.textContent = `「${file.name}」有 ${toMB(file.size)}，超過上限 ${toMB(maxBytes)}。請裁切或壓縮後再選一次。`;
+      if (status) status.textContent = `「${file.name}」有 ${toMB(file.size)}，超過上限 ${toMB(maxBytes)}。請裁切或壓縮後再選一次。`;
       return;
     }
     zone.classList.add("is-chosen");
-    status.textContent = `已選擇：${file.name}（${toMB(file.size)}）`;
-    if (file.type.startsWith("image/")) {
+    if (status) status.textContent = `已選擇：${file.name}（${toMB(file.size)}）`;
+    if (file.type.startsWith("image/") && preview) {
       preview.src = URL.createObjectURL(file);
       preview.hidden = false;
-      tools.hidden = false;
+      if (tools) tools.hidden = false;
     }
   };
 
@@ -178,9 +180,80 @@ document.querySelectorAll("[data-upload]").forEach((zone) => {
       show();
     }, type, 0.92);
   };
-  tools.querySelectorAll("[data-rotate]").forEach((button) => {
+  // 有些上傳框沒有旋轉工具（例如批次匯入），沒有就略過，不要每頁報錯（設計評審 X3）
+  tools?.querySelectorAll("[data-rotate]").forEach((button) => {
     button.addEventListener("click", () => rotate(Number(button.dataset.rotate)));
   });
+
+  // 裁切（2026-11-25 使用者要求）：在預覽圖上拖一個框，套用後用畫布裁成新檔案，換掉要上傳的檔案
+  const cropper = field.querySelector("[data-cropper]");
+  const cropOpen = tools?.querySelector("[data-crop-open]");
+  if (cropper && cropOpen) {
+    const stage = cropper.querySelector("[data-crop-stage]");
+    const img = cropper.querySelector("[data-crop-img]");
+    const box = cropper.querySelector("[data-crop-box]");
+    let rect = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };   // 以圖片寬高的比例記錄，換螢幕大小也對
+    const paint = () => {
+      Object.assign(box.style, { left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%` });
+    };
+    cropOpen.addEventListener("click", () => {
+      if (!preview.src) return;
+      img.src = preview.src;
+      rect = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };
+      paint();
+      cropper.hidden = false;
+      zone.hidden = true;
+      tools.hidden = true;
+    });
+    const close = () => { cropper.hidden = true; zone.hidden = false; tools.hidden = !preview.src; };
+    cropper.querySelector("[data-crop-cancel]").addEventListener("click", close);
+    let drag = null;
+    stage.addEventListener("pointerdown", (event) => {
+      const handle = event.target.dataset.h || (event.target === box ? "move" : null);
+      if (!handle) return;
+      event.preventDefault();
+      const r = img.getBoundingClientRect();
+      drag = { handle, sx: event.clientX, sy: event.clientY, start: { ...rect }, w: r.width, h: r.height };
+      stage.setPointerCapture(event.pointerId);
+    });
+    stage.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const dx = (event.clientX - drag.sx) / drag.w;
+      const dy = (event.clientY - drag.sy) / drag.h;
+      const s = drag.start; const min = 0.08;
+      let { x, y, w, h } = s;
+      if (drag.handle === "move") {
+        x = Math.min(1 - w, Math.max(0, s.x + dx)); y = Math.min(1 - h, Math.max(0, s.y + dy));
+      } else {
+        if (drag.handle.includes("w")) { x = Math.min(s.x + s.w - min, Math.max(0, s.x + dx)); w = s.x + s.w - x; }
+        if (drag.handle.includes("e")) { w = Math.min(1 - s.x, Math.max(min, s.w + dx)); }
+        if (drag.handle.includes("n")) { y = Math.min(s.y + s.h - min, Math.max(0, s.y + dy)); h = s.y + s.h - y; }
+        if (drag.handle.includes("s")) { h = Math.min(1 - s.y, Math.max(min, s.h + dy)); }
+      }
+      rect = { x, y, w, h };
+      paint();
+    });
+    const end = () => { drag = null; };
+    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointercancel", end);
+    cropper.querySelector("[data-crop-apply]").addEventListener("click", () => {
+      const file = input.files[0];
+      if (!file) { close(); return; }
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(rect.w * nw); canvas.height = Math.round(rect.h * nh);
+      canvas.getContext("2d").drawImage(img, rect.x * nw, rect.y * nh, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+      const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+      canvas.toBlob((blob) => {
+        const files = new DataTransfer();
+        files.items.add(new File([blob], file.name, { type }));
+        input.files = files.files;
+        close();
+        show();
+        if (status) status.textContent += "（已裁切）";
+      }, type, 0.92);
+    });
+  }
 
   input.addEventListener("change", show);
   // 拖檔案進來時框變色（真正接收檔案的是蓋在上面的 input）
@@ -934,8 +1007,16 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
   let invite = null;
   let inviteObserver = null;
   let inviteSizeObserver = null;
+  // 測試報告 T04／準則 M4、A2（2026-11-25）：泡泡不能蓋住按鈕、連結、輸入框與手機底部功能列。
+  // 依序試「小助手上方 → 小助手左邊 → 小助手下方」，三處都會蓋到東西就這頁不問，留到下一個有空位的頁面。
+  const INVITE_BLOCKERS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, label, [role="button"], [draggable="true"], .sv2-tabbar';
+  const inviteBlockers = () => [...document.querySelectorAll(INVITE_BLOCKERS)]
+    .filter((el) => !invite.contains(el) && !el.closest("[data-assistant], .tour"))
+    .map((el) => el.getBoundingClientRect())
+    .filter((b) => b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < window.innerHeight
+      && b.right > 0 && b.left < window.innerWidth);
   function placeInvite() {
-    if (!invite || !launcher) return;
+    if (!invite || !launcher) return false;
     const box = launcher.getBoundingClientRect();
     const viewport = window.visualViewport;
     const minX = (viewport?.offsetLeft ?? 0) + 12;
@@ -945,16 +1026,29 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     invite.style.maxWidth = `${Math.max(0, maxX - minX)}px`;
     const { offsetWidth: width, offsetHeight: height } = invite;
     const anchorX = (box.left + box.right) / 2;
-    const left = Math.max(minX, Math.min(maxX - width, anchorX - width + 22));
-    const above = box.top - 8 - height;
-    const below = box.bottom + 8;
-    const placeBelow = above < minY && (below + height <= maxY || maxY - below > box.top - minY);
-    const top = Math.max(minY, Math.min(maxY - height, placeBelow ? below : above));
-    invite.dataset.placement = placeBelow ? "below" : "above";
-    invite.style.left = `${left}px`;
-    invite.style.top = `${top}px`;
-    invite.style.setProperty("--tour-invite-tail-x", `${Math.max(12, Math.min(width - 12, anchorX - left))}px`);
+    const anchorY = (box.top + box.bottom) / 2;
+    const besideX = Math.max(minX, Math.min(maxX - width, anchorX - width + 22));
+    const spots = [
+      { placement: "above", left: besideX, top: box.top - 8 - height },
+      { placement: "left", left: box.left - 10 - width, top: anchorY - height / 2 },
+      { placement: "below", left: besideX, top: box.bottom + 8 },
+    ].filter((s) => s.left >= minX && s.left + width <= maxX + 12 && s.top >= minY && s.top + height <= maxY + 12);
+    const blockers = inviteBlockers();
+    const gap = 4;
+    const spot = spots.find((s) => !blockers.some((b) => b.right > s.left - gap && b.left < s.left + width + gap
+      && b.bottom > s.top - gap && b.top < s.top + height + gap));
+    if (!spot) return false;
+    invite.dataset.placement = spot.placement;
+    invite.style.left = `${spot.left}px`;
+    invite.style.top = `${spot.top}px`;
+    invite.style.setProperty("--tour-invite-tail-x", `${Math.max(12, Math.min(width - 12, anchorX - spot.left))}px`);
+    return true;
   }
+  // 版面變了（視窗縮放、小助手移動）就重新找位置，找不到空位就收起來
+  const replaceInvite = () => { if (invite && !placeInvite()) removeInvite(); };
+  // 使用者開始捲動就收起邀請，不跟著畫面蓋住後面的內容；之後仍可從小助手的「本頁導覽」開
+  let inviteScrollStart = 0;
+  const onInviteScroll = () => { if (Math.abs(window.scrollY - inviteScrollStart) > 24) removeInvite(); };
   function removeInvite() {
     if (!invite) return;
     invite.remove();
@@ -963,16 +1057,31 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     inviteObserver = null;
     inviteSizeObserver?.disconnect();
     inviteSizeObserver = null;
-    window.removeEventListener("resize", placeInvite);
-    window.visualViewport?.removeEventListener("resize", placeInvite);
-    window.visualViewport?.removeEventListener("scroll", placeInvite);
+    window.removeEventListener("resize", replaceInvite);
+    window.removeEventListener("scroll", onInviteScroll);
+    window.visualViewport?.removeEventListener("resize", replaceInvite);
+    window.visualViewport?.removeEventListener("scroll", replaceInvite);
   }
-  // 只有按「不用」才停止提醒，並且只記住目前帳號的這個頁面。
-  const declined = () => { try { return localStorage.getItem(dismissKey) === "1"; } catch (e) { return true; } };
+  // 設計評審 X1（2026-11-25）：「需要導覽嗎？」每個帳號只主動問一次（第一個有導覽的頁面），
+  // 之後每頁都還能從小助手的「本頁導覽」或「?」自己打開，不再每頁跳出來蓋住底部按鈕。
+  const offeredKey = `tour-offered:${assistant?.dataset.user || ""}`;
+  const declined = () => {
+    try { return localStorage.getItem(dismissKey) === "1" || localStorage.getItem(offeredKey) === "1"; } catch (e) { return true; }
+  };
   const offer = () => {
     if (!launcher || assistant.hasAttribute("data-tour-quiet") || assistant.classList.contains("is-open") ||
         !steps().length || layer || invite || declined()) return;
     loadStyle();
+    // tour.css 是第一次用到才載入；還沒載完時泡泡沒有樣式、量不出真正大小，等載完再找位置
+    const css = document.getElementById("tour-v2-css");
+    if (css && !css.sheet && !offer.waiting) {
+      offer.waiting = true;
+      const retry = () => { offer.waiting = false; offer(); };
+      css.addEventListener("load", retry, { once: true });
+      css.addEventListener("error", retry, { once: true });
+      return;
+    }
+    if (offer.waiting) return;
     invite = document.createElement("div");
     invite.className = "tour-invite tour-invite--assistant";
     invite.setAttribute("role", "group");
@@ -983,17 +1092,26 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     const pageTitle = document.title.split("｜", 1)[0].trim();
     invite.querySelector(".tour-invite__question").textContent =
       pageTitle && pageTitle !== "資管科智慧學習歷程系統" ? `需要導覽【${pageTitle}】嗎？` : "需要本頁導覽嗎？";
+    invite.style.visibility = "hidden";
     document.body.appendChild(invite);
-    placeInvite();
-    inviteObserver = new MutationObserver(placeInvite);
+    if (!placeInvite()) {   // 這頁沒有不蓋到按鈕的空位：不問、也不記「問過」，下一頁再試
+      invite.remove();
+      invite = null;
+      return;
+    }
+    invite.style.visibility = "";
+    try { localStorage.setItem(offeredKey, "1"); } catch (e) { /* 存不了就照舊每頁問 */ }
+    inviteScrollStart = window.scrollY;
+    inviteObserver = new MutationObserver(replaceInvite);
     inviteObserver.observe(launcher, { attributes: true, attributeFilter: ["style"] });
     if (window.ResizeObserver) {
-      inviteSizeObserver = new ResizeObserver(placeInvite);
+      inviteSizeObserver = new ResizeObserver(replaceInvite);
       inviteSizeObserver.observe(invite);
     }
-    window.addEventListener("resize", placeInvite);
-    window.visualViewport?.addEventListener("resize", placeInvite);
-    window.visualViewport?.addEventListener("scroll", placeInvite);
+    window.addEventListener("resize", replaceInvite);
+    window.addEventListener("scroll", onInviteScroll, { passive: true });
+    window.visualViewport?.addEventListener("resize", replaceInvite);
+    window.visualViewport?.addEventListener("scroll", replaceInvite);
     invite.querySelector("[data-tour-invite-go]").addEventListener("click", () => { launcher.focus(); start(); });
     invite.querySelector("[data-tour-invite-no]").addEventListener("click", () => {
       removeInvite();
@@ -1039,7 +1157,7 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
       };
       wait();
     }
-  } else if (page !== "help" && !declined()) {
+  } else if (page !== "help" && page !== "student-welcome" && !declined()) {   // 歡迎頁本身就是導覽，不再疊一個邀請（S1）
     setTimeout(offer, 900);
   }
 })();
@@ -1272,7 +1390,9 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
   if (!window.matchMedia || !document.querySelectorAll) return;
   const narrow = window.matchMedia("(max-width: 760px)");
   const STEP = 10;
-  document.querySelectorAll("[data-ranking-list], .school-list__items").forEach((list) => {
+  // 走查 P1-2（2026-11-25）：校系排行（[data-ranking-list]）已由 target-views.js 每次顯示 12 個＋「顯示更多校系」，
+  // 這裡再分一次頁會在手機上同時出現兩顆按鈕，所以只處理地圖下的學校清單
+  document.querySelectorAll(".school-list__items").forEach((list) => {
     let shown = STEP;
     const button = document.createElement("button");
     button.type = "button";

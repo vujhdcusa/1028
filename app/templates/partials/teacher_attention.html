@@ -10,7 +10,8 @@
       <ul class="attention-flags">
         {% for flag in row.flags %}
         <li data-flag="{{ flag.key }}"><span class="tag tag--{{ 'danger' if flag.key in ('credit', 'returned_unchanged') else 'warn' }}">{{ flag.label }}</span><span class="attention-basis"><b>判斷依據</b>{{ flag.basis }}</span>
-          {% if row.nudged.get(flag.key) %}<span class="tag tag--ok" data-nudged>{{ row.nudged[flag.key]|taipei_time("%m/%d") }} 已提醒</span>
+          {% if row.nudged.get(flag.key) %}{% set nudge = row.nudged[flag.key] %}<span class="tag tag--ok" data-nudged>{{ nudge.created_at|taipei_time("%m/%d") }} 已提醒</span>
+          {% if nudge.read_at %}<span class="small muted" data-nudge-read>學生已讀 {{ nudge.read_at|taipei_time("%m/%d %H:%M") }}</span>{% else %}<span class="small muted" data-nudge-unread>學生還沒讀</span>{% endif %}
           {% else %}<details class="attention-nudge" data-nudge-form><summary>提醒學生</summary>
             <form class="form-stack" method="post" action="{{ url_for('teacher.nudge_student', student_id=row.student.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

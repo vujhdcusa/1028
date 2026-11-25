@@ -45,6 +45,16 @@ def detail(announcement_id):
                            message=request.args.get("message"))
 
 
+@announcement_bp.get("/news/<int:announcement_id>")
+def public_detail(announcement_id):
+    """首頁公開公告（2026-11-25）：不用登入；只有勾了「公開在首頁」且已發布的看得到，其他一律 404。"""
+    announcement = db.session.get(Announcement, announcement_id)
+    if not service.is_public(announcement):
+        abort(404)
+    return render_template("announcement_public.html", announcement=announcement,
+                           dates=service.key_dates(announcement))
+
+
 @announcement_bp.post("/announcements/<int:announcement_id>/remind")
 @role_required("teacher")
 def remind(announcement_id):
@@ -68,8 +78,9 @@ def _announcement_or_404(announcement_id):
 
 
 def _form_values():
+    picked = request.form.getlist("audience")
     return (request.form.get("title", "").strip(), request.form.get("body", "").strip(),
-            [role for role in service.READER_ROLES if role in request.form.getlist("audience")])
+            [role for role in service.READER_ROLES + (service.PUBLIC,) if role in picked])
 
 
 @announcement_bp.get("/admin/announcements")
@@ -107,11 +118,11 @@ def admin_edit(announcement_id):
         return redirect(url_for("announcement.admin_list", error="已發布或已下架的公告不能再修改"))
     if request.method == "POST":
         title, body, audience = _form_values()
-        if not title or not audience:
+        if not title or not [role for role in audience if role in service.READER_ROLES]:
             return render_template("admin_announcement_form.html", user=user, announcement=announcement,
                                    error="標題和對象都要填", values={"title": title, "body": body, "audience": audience},
                                    dates=service.key_dates(announcement))
-        announcement.title, announcement.body, announcement.audience = title, body, ",".join(audience)
+        announcement.title, announcement.body, announcement.audience = title, body, service.audience_value(audience)
         db.session.commit()
         if request.form.get("action") == "publish":
             count = service.publish(announcement, user)

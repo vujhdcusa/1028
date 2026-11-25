@@ -1,0 +1,24 @@
+{# 首頁公開公告的內容頁（2026-11-25）：沒登入也看得到；只顯示勾了「公開在首頁」且已發布的公告。和首頁同一套外框與深淺色。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer with context %}
+{% set page_name = "public-home" %}
+{% block title %}{{ announcement.title }}｜資管科學習歷程{% endblock %}
+{% block navigation %}{{ masthead() }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home-film.css') }}">
+<article class="ph-news-detail" data-public-announcement>
+  <p class="ph-news-detail__back"><a href="{{ url_for('main.index', _anchor='news') }}">← 回首頁公告</a></p>
+  <p class="ph-news-detail__date">{{ announcement.published_at|taipei_time("%Y-%m-%d") }} 發布</p>
+  <h1>{{ announcement.title }}</h1>
+  <div class="ph-news-detail__body">{{ announcement.body }}</div>
+  {% if dates %}
+  <section class="ph-news-detail__dates" data-key-dates>
+    <h2>重要日期</h2>
+    <ul>{% for row in dates %}<li>{% if row.is_send_review %}<strong>{{ row.name }}：{{ row.span }}</strong>{% else %}{{ row.name }}：{{ row.span }}{% endif %}</li>{% endfor %}</ul>
+    {% if not (dates|selectattr("is_send_review")|list) %}<p class="small">寄送備審資料：簡章未載明</p>{% endif %}
+  </section>
+  {% endif %}
+  <p class="ph-news-detail__login">想看更多、追蹤自己的準備進度？<a class="button" href="{{ url_for('main.login') }}">學生登入</a></p>
+</article>
+{% endblock %}
+{% block footer %}{{ footer() }}{% endblock %}

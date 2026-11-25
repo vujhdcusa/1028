@@ -25,6 +25,9 @@
     if (meta) { meta.setAttribute("content", root.getAttribute("data-theme") === "dark" ? "#1f1b17" : "#f1ebe2"); }
   }
   function applySize() {
+    // 舊的「小／中／大」切換已拿掉：清掉它留下的設定，免得和滑桿疊在一起
+    root.removeAttribute("data-font-size");
+    try { localStorage.removeItem("font-size"); } catch (e) { /* 存不了就算了 */ }
     var v = parseFloat(get("ui-fs"));
     if (v >= 14 && v <= 24) { root.style.fontSize = v + "px"; } else { root.style.removeProperty("font-size"); }
   }
@@ -103,12 +106,13 @@
       "</div><div><h4>折射</h4>" +
       segHtml("ui-lens", [["on", "折射開", ICON.lens], ["off", "折射關", ICON.flat]], !isChromium) +
       "</div></div><h4>玻璃效果</h4>" + sliderHtml("ui-glass-v");
-    prefs.innerHTML = staffTop ? look :
+    // 2026-11-25 使用者要求：教職員也用同一組（字體滑桿、外觀、折射、玻璃、特效），舊的「小／中／大」按鈕拿掉
+    prefs.innerHTML =
       '<h4 id="sv2-fs-title">字體大小</h4>' + sliderHtml("ui-fs") + look +
-      "<h4>特效</h4>" + segHtml("ui-perf", [["auto", "自動（電腦吃力時自動降低特效）", ICON.auto], ["full", "全開", ICON.lens], ["lite", "精簡（關閉背景動畫與毛玻璃）", ICON.flat]], false);
+      "<h4>特效</h4>" + segHtml("ui-perf", [["auto", "自動（電腦吃力時自動降低特效）", ICON.auto], ["full", "全開", ICON.lens], ["lite", "精簡（關閉毛玻璃等特效）", ICON.flat]], false);
     var rows = panel.querySelectorAll(".account-menu__row");
     var who = panel.querySelector(".account-menu__who");
-    var after = staffTop && rows.length ? rows[rows.length - 1] : who;
+    var after = rows.length ? rows[rows.length - 1] : who;
     if (after && after.nextSibling) { panel.insertBefore(prefs, after.nextSibling); } else { panel.insertBefore(prefs, panel.firstChild); }
 
     function sync() {

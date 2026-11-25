@@ -150,3 +150,10 @@
   .whatif__bar { grid-column: 1 / -1; grid-row: 2; }
   [data-cost] .data-table td[data-label]::before { content: attr(data-label) "："; color: var(--muted); }
 }
+/* 設計評審 R4：示範試算的人數欄位 */
+.demo-cost__input { display: inline-flex; align-items: center; gap: .5rem; margin: .25rem 0 .75rem; font-weight: 700; }
+.demo-cost__input input { width: 7rem; min-height: 2.75rem; font-size: max(16px, 1rem); }
+.range-bar__seg { margin-bottom: .5rem; }
+.whatif [data-demo-cheapest][hidden] { display: none; }
+.demo-cost .whatif__cost { display: grid; justify-items: end; gap: .2rem; }
+.demo-cost .whatif li:has([data-demo-cheapest]:not([hidden])) .whatif__bar span { background: var(--c-done); }

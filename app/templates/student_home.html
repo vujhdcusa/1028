@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/year_scene.html" import year_scene_defs %}
 {% from "partials/nav.html" import masthead, footer, guide_deck, next_card with context %}
 {% set page_name = "student-dashboard" %}
 {% set add_links = {"grades": url_for("student.learning_profile_upload_page", type="transcript"), "credential": url_for("student.learning_profile_upload_page", type="credential")} %}
@@ -88,7 +89,8 @@
     {% set puzzle_icon %}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h5V6a3 3 0 0 1 6 0v2h5v4h-2a2 2 0 0 0 0 4h2v4h-6v-2a2 2 0 0 0-4 0v2H4z"/></svg>{% endset %}
     <div class="desk-actions">
       {% if home.resume_open %}
-      <a class="button" href="{{ url_for('student.internship_resume') }}" data-stage-go>{{ resume_icon }}<span>產生學校格式的實習履歷</span></a>
+      {# 設計評審 S5：一頁一個主要按鈕。能生成自傳時，下面的「請小助手拼好拼圖」是主要，履歷退成次要 #}
+      <a class="button{% if not autobiography_note and table is defined and table.count %} button--line{% endif %}" href="{{ url_for('student.internship_resume') }}" data-stage-go>{{ resume_icon }}<span>產生學校格式的實習履歷</span></a>
       {% else %}
       <div class="desk-action-locked">
         <button class="button button--line" type="button" aria-disabled="true" aria-describedby="desk-resume-note">{{ resume_icon }}<span>產生學校格式的實習履歷</span></button>
@@ -146,60 +148,8 @@
   <section class="year-puzzle" aria-labelledby="puzzle-title" data-year-puzzle>
     <h2 id="puzzle-title" class="year-puzzle__title">五年拼圖桌</h2>
 
-    {# 拼好後的整張圖：只定義一次，每一片用 <use> 取自己那一塊 #}
-    <svg class="table-defs" width="0" height="0" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="ts-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f90a3"/><stop offset=".55" stop-color="#bfc0bc"/><stop offset="1" stop-color="#ddd2bf"/></linearGradient>
-        <radialGradient id="ts-sun" cx=".7" cy=".42" r=".45"><stop offset="0" stop-color="#f3e2c4" stop-opacity=".95"/><stop offset="1" stop-color="#f1e6d2" stop-opacity="0"/></radialGradient>
-        <linearGradient id="ts-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8a99"/><stop offset="1" stop-color="#a2a9ae"/></linearGradient>
-        <linearGradient id="ts-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55626e"/><stop offset="1" stop-color="#6e7a7c"/></linearGradient>
-        <linearGradient id="ts-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f5c55"/><stop offset="1" stop-color="#353e3b"/></linearGradient>
-        <linearGradient id="ts-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa6ad"/><stop offset="1" stop-color="#56636c"/></linearGradient>
-        <radialGradient id="ts-vignette" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
-        <filter id="ts-grain" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>
-          <feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .16 0"/>
-        </filter>
-        <clipPath id="ts-whole"><rect x="0" y="0" width="{{ table.scene_w }}" height="{{ table.scene_h }}"/></clipPath>
-        <g id="year-scene">
-          {% if photo_url %}
-          {# 學生自己上傳的這學期照片：拼好就是這張 #}
-          <rect x="-40" y="-40" width="{{ table.scene_w + 80 }}" height="{{ table.scene_h + 80 }}" fill="#6f7479"/>
-          <image href="{{ photo_url }}" x="-30" y="-30" width="{{ table.scene_w + 60 }}" height="{{ table.scene_h + 60 }}" preserveAspectRatio="xMidYMid slice"/>
-          {% else %}
-          {# 預設的圖：低飽和的湖邊校園風景，加細噪點，像一張照片 #}
-          <svg x="-30" y="-30" width="{{ table.scene_w + 60 }}" height="{{ table.scene_h + 60 }}" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" overflow="hidden">
-            <rect width="1600" height="1000" fill="url(#ts-sky)"/>
-            <rect width="1600" height="1000" fill="url(#ts-sun)"/>
-            <path d="M0 520 L140 430 L260 470 L420 360 L560 450 L700 390 L860 470 L1010 380 L1160 455 L1320 400 L1460 460 L1600 420 V700 H0Z" fill="url(#ts-far)" opacity=".85"/>
-            <path d="M0 600 C160 520 300 560 420 520 S700 470 820 540 S1100 500 1240 545 S1480 520 1600 560 V720 H0Z" fill="url(#ts-mid)"/>
-            {# 湖邊的校舍 #}
-            <g fill="#5d676c">
-              <rect x="980" y="520" width="300" height="80"/><rect x="1040" y="480" width="150" height="40"/>
-              <rect x="1300" y="545" width="120" height="55"/><rect x="1232" y="470" width="4" height="60" fill="#4b5458"/>
-            </g>
-            <g fill="#c9c6bd" opacity=".55">
-              {% for wx in range(995, 1270, 26) %}<rect x="{{ wx }}" y="538" width="12" height="9"/><rect x="{{ wx }}" y="562" width="12" height="9"/>{% endfor %}
-              {% for wx in range(1055, 1185, 26) %}<rect x="{{ wx }}" y="492" width="12" height="9"/>{% endfor %}
-            </g>
-            <rect y="600" width="1600" height="400" fill="url(#ts-lake)"/>
-            <g fill="#e6e2d8" opacity=".35">
-              <rect x="1050" y="640" width="260" height="3"/><rect x="980" y="680" width="380" height="2"/><rect x="1100" y="730" width="200" height="3"/>
-              <rect x="300" y="660" width="220" height="2"/><rect x="200" y="760" width="160" height="2"/><rect x="1180" y="800" width="120" height="2"/>
-            </g>
-            <path d="M0 640 C180 610 300 660 460 700 S760 820 900 1000 H0Z" fill="url(#ts-near)"/>
-            <g fill="#3c4644">
-              {% for tx, th in [(40, 210), (110, 260), (180, 200), (250, 240), (330, 180), (400, 150), (90, 170), (470, 120)] %}
-              <path d="M{{ tx }} {{ 720 - th }} L{{ tx - 34 }} {{ 730 }} H{{ tx + 34 }}Z"/>
-              {% endfor %}
-            </g>
-            <path d="M1600 760 C1460 780 1380 840 1340 1000 H1600Z" fill="#4a5452"/>
-            <rect width="1600" height="1000" fill="url(#ts-vignette)"/>
-          </svg>
-          {% endif %}
-        </g>
-      </defs>
-    </svg>
+    {# 拼好後的整張圖：只定義一次，每一片用 <use> 取自己那一塊（共用 partials/year_scene.html） #}
+    {{ year_scene_defs(table.scene_w, table.scene_h, photo_url) }}
 
     {# 桌子：深灰毛氈；片的位置是伺服器依每筆資料的 id 算好的（重新整理不會亂跳） #}
     <div class="ptable{% if not table.count %} is-empty{% endif %}" data-ptable

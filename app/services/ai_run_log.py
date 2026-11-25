@@ -267,9 +267,36 @@ def what_if(sections):
                      "price_in": price_in, "price_out": price_out})
     low = min((r["cost_usd"] for r in rows), default=0)
     peak = max([r["cost_usd"] for r in rows] + [1e-9])
+    tie = low >= max(r["cost_usd"] for r in rows) if rows else True
     for row in rows:
-        row["cheapest"] = row["cost_usd"] == low
+        # 全部一樣（例如都是 0）時不標「最省」，否則四個都寫最省，看起來像壞掉（設計評審 R4）
+        row["cheapest"] = row["cost_usd"] == low and not tie
         row["share"] = round(100 * row["cost_usd"] / peak, 1)
+    return rows
+
+
+# 公開展示站沒有 AI 紀錄時，費用區全是 0、看起來像沒有這個功能（設計評審 R4）。
+# 改顯示「示範試算」：用一學年的假設用量，讓管理員調人數就看得到各模型大約多少錢。數字都是假設值、不是帳單。
+DEMO_SCENARIO = {
+    "students": 200,                 # 全科五個年級約 200 人（可在頁面上改）
+    "bio_per_student": 9,            # 每人 3 所志願 × （1 份草稿＋2 次改寫建議）
+    "brochures": 80,                 # 每年要擷取的二技、插大簡章份數
+}
+
+
+def demo_what_if():
+    """示範試算：每個模型「每位學生」與「每年固定（簡章擷取）」各要多少錢，頁面上的人數欄位用這兩個數字即時算總額。"""
+    bio_in, bio_out = TOKEN_ASSUMPTION["autobiography"]
+    bro_in, bro_out = TOKEN_ASSUMPTION["brochure"]
+    rows = []
+    for provider in WHAT_IF_MODELS:
+        price_in, price_out = price_for(provider)
+        per_student = DEMO_SCENARIO["bio_per_student"] * (bio_in * price_in + bio_out * price_out) / 1_000_000
+        fixed = DEMO_SCENARIO["brochures"] * (bro_in * price_in + bro_out * price_out) / 1_000_000
+        label, model = _model_info(provider)
+        rows.append({"provider": provider, "label": label, "model": model, "per_student": per_student,
+                     "fixed": fixed, "total": per_student * DEMO_SCENARIO["students"] + fixed,
+                     "local": (price_in, price_out) == (0.0, 0.0)})
     return rows
 
 

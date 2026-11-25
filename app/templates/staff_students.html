@@ -9,7 +9,7 @@
 <section class="work-shell" data-work-role="staff">
   <header class="work-heading"><div><h1>全年級學生</h1><p>科主任可以查看全年級學生的證照、成績、缺曠合計、獎懲、畢業狀況與自傳（唯讀）。每次打開學生的詳細頁都會留下操作紀錄；缺曠只存合計、不送外部 AI。</p></div>
     <div class="meeting-exports">
-      <a class="button" href="{{ url_for('staff.meeting_export', scope='all') }}" data-export-all>匯出全年級 Excel</a>
+      <a class="button button--line" href="{{ url_for('staff.meeting_export', scope='all') }}" data-export-all>匯出全年級 Excel</a>
       <a class="button button--line" href="{{ url_for('staff.meeting_export', scope='by_class') }}" data-export-by-class>依班級匯出 Excel</a>
     </div></header>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-meeting.css') }}">

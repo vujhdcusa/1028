@@ -22,21 +22,13 @@
   <form method="post" action="{{ url_for('main.teacher_class_summary') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="class_name" value="{{ selected_class }}"><button class="button button--small button--line" type="submit">產生目前班級的資料摘要</button><small>僅傳送匿名總數，資料少於 5 人時只顯示本機統計；不包含缺曠。</small></form>
 
   {% include "partials/teacher_review_counts.html" %}
-  <div class="work-metrics" data-tour="等你確認的備審和有缺口的學生，點數字卡可直接過去。" data-tour-order="2">
-    <article class="work-metric"><span>本班學生</span><strong>{{ class_rows|length }}</strong><small>人</small></article>
-    {% if pending_total and pending_href %}
-    <a class="work-metric work-metric--link" href="{{ pending_href }}" data-pending-link><span>等待你確認</span><strong>{{ pending_total }}</strong><small>份備審資料 · 點這裡確認</small></a>
-    {% else %}
-    <article class="work-metric"><span>等待你確認</span><strong>{{ pending_total }}</strong><small>份備審資料</small></article>
-    {% endif %}
-    <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_graduation', **class_arg) }}" data-gap-link><span>有缺口</span><strong>{{ grad.gap }}</strong><small>人 · 看畢業門檻</small></a>
-  </div>
-
+  {# 設計評審 T1（2026-11-25）：原本這裡還有一排「本班學生／等待你確認／有缺口」數字卡，和上面的送審件數、下面的入口卡重複，拿掉 #}
   {% include "partials/teacher_attention.html" %}
 
-  <section class="work-panel" data-grad-overview data-tour="最需要關心的學生放在這裡，完整名單在「畢業門檻」。" data-tour-order="3">
-    <div class="work-panel__head"><div><h2>需要優先關心的學生</h2><p>依學生已確認的證照與成績單整理，專四下起才會正式列出缺口。</p></div>
-      <a class="button button--line button--small" href="{{ url_for('main.teacher_graduation', **class_arg) }}">全部畢業門檻</a></div>
+  {# 設計評審 T1：和上面「班上誰需要關心」性質相近，收成一個可展開的區塊（漸進揭露） #}
+  <details class="work-panel" data-grad-overview data-tour="最需要關心的學生放在這裡，完整名單在「畢業門檻」。" data-tour-order="3">
+    <summary class="work-panel__head"><div><h2>畢業門檻：需要優先關心的學生（{{ grad.priority|length }}）</h2><p>依學生已確認的證照與成績單整理，專四下起才會正式列出缺口。</p></div></summary>
+    <p><a class="button button--line button--small" href="{{ url_for('main.teacher_graduation', **class_arg) }}">全部畢業門檻</a></p>
     {% if grad.priority %}
     <ul class="work-list" data-priority-preview>
       {% for row in grad.priority[:5] %}
@@ -50,7 +42,7 @@
     <p class="muted">目前沒有需要優先關心的學生。</p>
     {% endif %}
     <p class="small muted">{{ grad_disclaimer }}</p>
-  </section>
+  </details>
 
   <div class="work-metrics teacher-entries" data-teacher-entries data-tour="完整內容各自一頁：畢業門檻、學生名單、目標校系。" data-tour-order="4">
     <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_graduation', **class_arg) }}"><span>畢業門檻</span><strong>{{ grad.total }}</strong><small>人 · 已達門檻 {{ grad.met }}、有缺口 {{ grad.gap }}、資料待確認 {{ grad.data }}、修課中 {{ grad.other }}</small></a>
@@ -64,20 +56,23 @@
   <header class="work-heading" data-tour="這裡是科辦今天要處理的事情。" data-tour-order="1">
     <div>
       <h1>科辦工作台</h1>
-      <p>{% if staff_total %}有 {{ staff_total }} 件電子獎狀待核准。{% else %}目前沒有待處理的事項。{% if not show_e_certificate %}電子獎狀功能目前關閉。{% endif %}{% endif %}</p>
+      <p>{% if staff_total %}有 {{ staff_total }} 件電子獎狀待核准。{% else %}目前沒有待處理的事項。{% endif %}</p>
     </div>
     <span class="queue-badge{% if staff_total %} queue-badge--strong{% endif %}">{{ staff_total }} 件待處理</span>
   </header>
   <section data-staff-work-entries aria-labelledby="staff-work-entries-title" data-tour="從這裡進入常用的科辦工作。" data-tour-order="2">
     <div class="work-panel__head"><h2 id="staff-work-entries-title">常用工作</h2></div>
+    {# 設計評審 A1（2026-11-25）：原本只有兩個連結、看起來像沒功能。改成列出側欄裡這個帳號能用的每一頁（和側欄同一份清單，權限一致）並附一句用途 #}
+    {% set staff_hints = {
+      "年級總覽": "各年級資料完成度一眼看完", "達成率與預警": "畢業門檻達成率、需要預警的學生",
+      "全年級學生": "查閱各年級學生與已確認資料", "導師班級": "管理導師與班級的對應",
+      "學期回顧": "產生本學期回顧草稿", "轉學生": "查閱及確認抵免資料",
+      "表單管理": "查找及管理科辦表單", "操作紀錄": "誰在什麼時候做了什麼",
+      "行事曆": "本學期重要日期", "科助權限": "設定科助能看哪些頁面"} %}
     <div class="work-metrics">
-      {% if staff_is_chief %}
-      <a class="work-metric work-metric--link" href="{{ url_for('staff.chief_students') }}"><span>全年級學生</span><small>查閱各年級學生與已確認資料</small></a>
-      <a class="work-metric work-metric--link" href="{{ url_for('staff.classes') }}"><span>導師班級</span><small>管理導師與班級的對應</small></a>
-      {% else %}
-      <a class="work-metric work-metric--link" href="{{ url_for('forms.staff_forms') }}"><span>表單管理</span><small>查找及管理科辦表單</small></a>
-      <a class="work-metric work-metric--link" href="{{ url_for('staff.transfer_students') }}"><span>轉學生</span><small>查閱及確認抵免資料</small></a>
-      {% endif %}
+      {% for _group, _icon, rows in staff_nav_groups(user) %}{% for label, href, _i in rows if label != "工作台" %}
+      <a class="work-metric work-metric--link" href="{{ href }}"><span>{{ label }}</span><small>{{ staff_hints.get(label, "") }}</small></a>
+      {% endfor %}{% endfor %}
       {% if show_e_certificate and not staff_is_chief %}
       <a class="work-metric work-metric--link" href="{{ url_for('certificate.staff_issue') }}"><span>開立電子獎狀</span><small>建立獎狀並交由主任核准</small></a>
       {% endif %}

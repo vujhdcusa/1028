@@ -18,7 +18,23 @@
   <div class="dropzone__tools" hidden>
     <button class="button button--small button--line" type="button" data-rotate="-90">↺ 向左轉</button>
     <button class="button button--small button--line" type="button" data-rotate="90">↻ 向右轉</button>
-    <span class="muted small">照片歪了就轉到正面再上傳</span>
+    <button class="button button--small button--line" type="button" data-crop-open>✂ 裁切</button>
+    <span class="muted small">照片歪了就轉正；拍到太多背景就裁切</span>
+  </div>
+  {# 2026-11-25 使用者：上傳時可以裁切。拖框的四角調大小、拖中間移動，按「套用」後上傳的就是裁好的圖 #}
+  <div class="cropper" data-cropper hidden>
+    <div class="cropper__stage" data-crop-stage>
+      <img class="cropper__img" alt="要裁切的照片" data-crop-img>
+      <div class="cropper__box" data-crop-box tabindex="0" aria-label="裁切範圍，可以拖曳">
+        <span class="cropper__h cropper__h--nw" data-h="nw"></span><span class="cropper__h cropper__h--ne" data-h="ne"></span>
+        <span class="cropper__h cropper__h--sw" data-h="sw"></span><span class="cropper__h cropper__h--se" data-h="se"></span>
+      </div>
+    </div>
+    <div class="cropper__bar">
+      <button class="button button--small" type="button" data-crop-apply>套用裁切</button>
+      <button class="button button--small button--quiet" type="button" data-crop-cancel>取消</button>
+      <span class="muted small">拖四個角調整大小，拖中間移動</span>
+    </div>
   </div>
   <p class="dropzone__status small" aria-live="polite"></p>
 </div>

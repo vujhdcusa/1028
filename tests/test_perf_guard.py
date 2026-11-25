@@ -45,10 +45,11 @@ def test_every_page_loads_perf_assets_before_student_v2(client):
 
 
 def test_staff_account_menu_has_three_way_effects_switch(client):
+    # 2026-11-25：教職員改用學生端同一組設定（js/student-v2.js 插入「特效」三段：自動／全開／精簡），伺服器不再另畫一組
     html = _login(client, "teacher_syn").get_data(as_text=True)
-    assert html.count("data-perf-set=") == 3
-    for value in ("auto", "full", "lite"):
-        assert f'data-perf-set="{value}"' in html
+    assert "data-perf-set=" not in html and 'id="account-menu-panel"' in html and "js/student-v2.js" in html
+    js = (STATIC / "js" / "student-v2.js").read_text(encoding="utf-8")
+    assert 'segHtml("ui-perf", [["auto"' in js and '["full", "全開"' in js and '["lite", "精簡' in js
 
 
 def test_bg_squares_keyframes_have_no_var():
@@ -71,3 +72,12 @@ def test_lite_mode_keeps_layout_and_only_removes_effects():
     # 精簡模式只能動 animation／transition／backdrop-filter，不得改版面屬性
     for forbidden in ("display: none", "width:", "height:", "margin", "padding: 0", "font-size"):
         assert forbidden not in css.split("自動降級後的一次性提示")[0]
+
+
+def test_lite_mode_never_stops_background_squares():
+    # 使用者 2026-11-25：背景方塊要一直是原本「往上飄、邊飄邊轉」的動畫，精簡模式不得把它停成靜止的正方形
+    css = re.sub(r"/\*.*?\*/", "", (STATIC / "css" / "perf-lite.css").read_text(encoding="utf-8"), flags=re.S)
+    rules = re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+    for selector, body in rules:
+        if "bg-squares" in selector and 'data-perf="lite"' in selector:
+            assert "animation" not in body, selector

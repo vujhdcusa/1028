@@ -47,6 +47,10 @@ def create_app(config_overrides=None):
     app.add_template_filter(taipei_time, "taipei_time")
     from app.content.portfolio_tips import tips_for as portfolio_tips_for
     app.add_template_global(portfolio_tips_for, "portfolio_tips_for")
+    # 自傳待補空格數與套話詞表（2026-11-25）：學生自傳頁、送審進度、導師審閱頁共用
+    from app.services import autobiography_style
+    app.add_template_global(lambda draft: autobiography_style.count_blanks(getattr(draft, "content_json", draft) or {}), "bio_blanks")
+    app.add_template_global(autobiography_style.CLICHES, "bio_cliches")
 
     from app.routes.main import main_bp
     from app.routes.admin import admin_bp

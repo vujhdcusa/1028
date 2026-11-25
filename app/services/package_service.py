@@ -347,13 +347,15 @@ def _credential_body(document, student, required=None):
 PLAN_WORDS = ("未來", "規劃", "讀書計畫", "入學後")
 
 
-def _draft_parts(student, program, *, draft=None):
-    """自傳草稿的段落分成（自傳, 讀書計畫）：標題含「未來、規劃」的算讀書計畫（老師版型 04 自傳、05 讀書計畫分開）。"""
+def _draft_parts(student, program, *, draft=None, keep_empty=False):
+    """自傳草稿的段落分成（自傳, 讀書計畫）：標題含「未來、規劃」的算讀書計畫（老師版型 04 自傳、05 讀書計畫分開）。
+    keep_empty＝True 時保留還沒寫字的段落（學生在 A4 上直接編輯時要看得到、打得進去）；列印與 Word 仍只放有字的段落。"""
     draft = draft if draft is not None else latest_draft(student, program)
     paragraphs = (draft.content_json.get("paragraphs", []) if draft else [])
     heading = lambda p: (p.get("title") or p.get("heading") or "").strip()  # noqa: E731
-    plan = [p for p in paragraphs if p.get("text") and any(w in heading(p) for w in PLAN_WORDS)]
-    bio = [p for p in paragraphs if p.get("text") and p not in plan]
+    kept = [p for p in paragraphs if keep_empty or p.get("text")]
+    plan = [p for p in kept if any(w in heading(p) for w in PLAN_WORDS)]
+    bio = [p for p in kept if p not in plan]
     return bio, plan, heading
 
 

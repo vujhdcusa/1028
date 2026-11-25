@@ -31,11 +31,17 @@ OUTPUT_TYPE = "autobiography_ai"
 CONFIRMED_PORTFOLIO_STATUSES = ("confirmed",)
 
 # 問題（key, 題目, 提示）。要改題目只要改這裡。
+# 2026-11-25 使用者決定改寫法：大哉問（「為什麼想讀資管」）只會換來空話，改成問「具體的一件事」，
+# 時間、數字、卡在哪裡這些細節只有學生自己知道。key 不變，舊的回答照樣沿用。
 QUESTIONS = [
-    ("motivation", "為什麼想繼續讀資管，或特別想讀這個系？", "例如：哪一門課、哪一次經驗讓你確定方向"),
-    ("proud", "五年中最有成就感的一件事是什麼？你負責做了什麼？", "寫你自己做的部分，越具體越好"),
-    ("challenge", "遇過最大的困難是什麼？你怎麼解決？", "可以是課業、專題或團隊合作"),
-    ("future", "進二技後想學什麼？之後想做什麼工作？", "和這個系的課程或特色連起來會更好"),
+    ("motivation", "為什麼是這個系？說出對方的一門課、一個實驗室或一個方向，和你為什麼想學它。",
+     "這題 AI 不會替你寫，對方的課名也不會幫你編；可以看下面的簡章重點，或到對方系網查課程"),
+    ("proud", "五年裡你最拿得出手的一件事：那時在做什麼？哪一塊是你自己做的？有沒有一個數字（人數、分數、次數、花了多久）？",
+     "寫一件就好，越具體越好，例如「我寫的借用系統，一學期記了 312 筆」"),
+    ("challenge", "哪一次卡關最久？卡在哪裡（哪一步、哪一個錯誤、跟誰意見不合）？最後怎麼解決，或到現在還沒解決？",
+     "失敗也可以寫，審查老師最記得的常常是這一段"),
+    ("future", "進二技後，第一個想學會的東西是什麼？想用它做出什麼？",
+     "和對方的課程連起來會更好，但課名請你自己查、自己寫"),
 ]
 
 # 依簡章比重引導（導師 2026-11-12）：比重高的項目一定要學生自己寫到，AI 只整理。
@@ -70,7 +76,7 @@ def guided_questions(program):
             focus[key] = {
                 "key": key,
                 "text": f"簡章評分項目「{item.source_item_name}」占 {item.weight_percent}%："
-                        "你有哪些相關經驗？你自己做了什麼、結果如何？",
+                        "挑一件相關的事：什麼時候、你自己做了什麼、結果如何（有數字更好）？",
                 "hint": "可以寫：" + "；".join(FOCUS_HINTS[k] for k in keys),
                 "weight": item.weight_percent,
                 "item": item.source_item_name,
@@ -257,6 +263,13 @@ def build_evidence_package(student, program):
 
 
 def _prompt(student, program, facts, answers, questions=None):
+    """2026-11-25 改寫法（使用者決定）：
+    - 具體細節（時間、數字、卡在哪）只能來自學生回答；材料不夠就留【請補：…】空格，不准用空話補滿。
+    - 不規定開頭公式：從學生回答裡最具體的一件事開始；段落長短跟著材料走；學生原句盡量保留。
+    - 「為什麼是這個系」只能用學生自己寫的；不准編對方的課名、實驗室、老師或特色。
+    - 套話詞表（autobiography_style.CLICHES）也寫進規則，生成後自傳頁另外用同一份詞表標黃底。"""
+    from app.services.autobiography_style import CLICHES
+
     known = known_identities()
     questions = questions or guided_questions(program)
     fact_lines = "\n".join(f"{fact['id']}. {outbound_payload(fact['text'], known)}"
@@ -266,18 +279,26 @@ def _prompt(student, program, facts, answers, questions=None):
     outline = "→".join(f"{title}（約{budgets.get(title, 200)}字內）" for title in outline_titles(program, questions))
     answer_lines = "\n".join(f"- {question['text']}\n  回答：{outbound_payload(answers.get(question['key']) or '（未回答）', known)}"
                              for question in questions)
-    return f"""你是五專資管科學生的自傳寫作助手。請幫學生寫申請「{program.school_name} {program.department_name}」的自傳草稿。
+    cliches = "、".join(CLICHES)
+    return f"""你是五專資管科學生的自傳編輯。請把學生自己的回答，整理成申請「{program.school_name} {program.department_name}」的自傳草稿。
+你的工作是「整理」，不是「代寫」：讀的人要看得出這是這位學生本人，而不是範本。
 
 規則：
-1. 使用繁體中文、第一人稱，語氣真誠自然，像高職／五專學生寫的，不要浮誇或使用空泛形容詞。
-2. 只能使用下面的「學生資料」和「學生回答」，不得編造任何獎項、分數、證照、職位或經歷。資料不足就少寫，不要補。
-3. 學生沒回答的題目，那一段的 text 只寫「（請補上：題目內容）」，sources 給空陣列；不要從其他資料推想他的感受、心得或經過。
-4. 依校系加權，把加權高的項目相關經驗寫得比較完整。
-5. 段落（目錄）請照這個大綱的順序，段落數量與順序不要增減：{outline}。每段的 title 請寫成「有主張的小標題」，格式像「從電腦興趣，走進資訊管理」「在社團中，學會負責與合作」（約 8 到 16 字，點出這段的成長主軸，不要只寫類別名稱）；括號裡的名稱只是這段的主題，不是標題。
-5-1. 每段內文寫 3 到 5 句：先講一件具體的事（用學生資料或回答），再講做了什麼、得到什麼，最後用一兩句寫自己的體會，像學生自己說話，不要口號。
-長度依簡章規定；沒有規定時以約 1500～2500 字為目標，資料不足時寧可較短，不得為湊字數編造。
-6. 每段的 sources 列出這段用到的學生資料編號（例如 F2）；只用到學生回答就給空陣列。
-7. 學生回答是自傳的主體：你只整理語句、順序與段落，不替學生新增他沒寫的經歷、感受或結論。
+1. 繁體中文、第一人稱。學生回答裡寫得好的句子直接用原句（只修錯字、標點和前後順序），保留他自己的說法和口氣。
+2. 只能使用下面的「學生資料」和「學生回答」，不得編造任何獎項、分數、證照、職位、經歷、感受或心得。
+3. 具體細節（什麼時候、多少人、幾分、花了多久、卡在哪一步、跟誰）只能來自學生回答。學生沒寫的細節，不要用空泛的話帶過，
+   直接在那個位置留一個空格：【請補：針對這裡缺的細節問一個具體問題】，例如【請補：是哪一次比賽？你負責哪一部分？】。
+   學生完全沒回答的題目，那一段的 text 只寫一個空格【請補：題目內容】，sources 給空陣列。
+4. 第一段從學生回答裡「最具體的一件事」開始寫，不要從自我介紹、「我從小就…」或大道理開始。
+5. 段落長短跟著材料走：材料多就寫長、材料少就寫短。不要每段都一樣的句數，也不要每段最後都用一句心得或總結收尾。
+6. 「為什麼是這個系」只能用學生自己寫的內容。學生沒寫到的對方課名、實驗室、老師或科系特色，一律不准寫出來；
+   需要的話留【請補：你想修對方的哪一門課？為什麼？】。
+7. 不要用這些套話：{cliches}；也不要用「不僅…更…」句型。
+8. 依校系加權，把加權高的項目相關經驗寫得比較完整（前提是學生有寫；沒寫就留空格，不要擴寫）。
+9. 段落（目錄）照這個大綱的順序，段落數量與順序不要增減：{outline}。括號裡的名稱只是這段的主題。
+   每段的 title 用這段裡的一個具體名詞或學生原句的片段（8 到 16 字），不要寫成口號，也不要用「從某某，走進某某」這種句型。
+   長度依簡章規定；沒有規定時以約 1500～2500 字為上限，資料不足時寧可很短、多留空格，不得為湊字數編造。
+10. 每段的 sources 列出這段用到的學生資料編號（例如 F2）；只用到學生回答就給空陣列。
 
 學生資料（只能引用這些）：
 {fact_lines}
@@ -327,18 +348,18 @@ def _demo_paragraphs(facts, answers, questions=()):
     """
     experience = [f for f in facts["items"] if f["text"].split("：", 1)[0] in ("競賽", "活動", "幹部經歷")][:3]
     titles = "、".join(f["text"].split("：", 1)[1].split("—")[0] for f in experience)
-    proud = answers.get("proud") or "（請補上你最有成就感的經驗）"
+    proud = answers.get("proud") or "【請補：五年裡你最拿得出手的一件事？哪一塊是你自己做的？】"
     focus = [q for q in questions if q.get("weight")][:MAX_FOCUS_SECTIONS]
-    middle = [{"title": q["item"][:30], "text": answers.get(q["key"]) or f"（請補上你在「{q['item']}」的相關經驗）",
+    middle = [{"title": q["item"][:30], "text": answers.get(q["key"]) or f"【請補：你在「{q['item']}」有哪一件相關的事？】",
                "sources": []} for q in focus]
     if not focus or answers.get("proud"):  # 學生回答了「最有成就感的事」就保留成一段，不因為有簡章項目而消失
         middle.append({"title": "學習歷程與具體經驗", "text": proud + (f"另外，我也參與了{titles}。" if titles else ""),
                        "sources": [f["id"] for f in experience]})
     return [
-        {"title": "學習動機", "text": answers.get("motivation") or "（請補上你想讀這個系的原因）", "sources": []},
+        {"title": "學習動機", "text": answers.get("motivation") or "【請補：為什麼是這個系？說出對方的一門課或一個方向】", "sources": []},
         *middle,
-        {"title": "困難與成長", "text": answers.get("challenge") or "（請補上你遇過的困難與解決方式）", "sources": []},
-        {"title": "未來規劃", "text": answers.get("future") or "（請補上進二技後的學習計畫）", "sources": []},
+        {"title": "困難與成長", "text": answers.get("challenge") or "【請補：哪一次卡關最久？卡在哪裡？怎麼解決？】", "sources": []},
+        {"title": "未來規劃", "text": answers.get("future") or "【請補：進二技後第一個想學會的東西是什麼？】", "sources": []},
     ]
 
 
@@ -416,7 +437,7 @@ def _kept_paragraphs(previous):
     if not content.get("edited"):
         return content.get("kept_paragraphs", [])
     return [{"title": p.get("title", ""), "text": p["text"]} for p in content.get("paragraphs", [])
-            if p.get("text", "").strip() and not p["text"].startswith("（請補上")]
+            if p.get("text", "").strip() and not p["text"].startswith(("（請補上", "【請補"))]
 
 
 def own_words(content, questions):

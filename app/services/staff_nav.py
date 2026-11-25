@@ -1,7 +1,8 @@
 """教職員側欄的內容（2026-11-24 第 6 項）：導師、科助、主任、管理員各看到哪些大類與子項目。
 
 放在程式裡而不是模板，是為了好測、好改：新增一頁只要在這裡加一行。
-電子獎狀已整個拿掉（程式保留、預設關閉），任何角色的側欄都不列；專題規則依 2026-10 決定先隱藏。
+電子獎狀已整個拿掉（程式保留、預設關閉），任何角色的側欄都不列（2026-11-24 使用者決定：開關打開也不列）；
+開關打開時入口只在科辦工作台。開關頁：系統設定 →「功能開關」（2026-11-25）。
 """
 from flask import url_for
 from werkzeug.routing import BuildError
@@ -39,19 +40,23 @@ def staff_nav_groups(user):
         if user.job_title in ("主任", "副主任", "科助") and assistant_permissions.allowed(user, "meeting_view"):
             data.append(("達成率與預警", url_for("staff.meeting_data"), "chart"))
         if _chief(user):
-            data += [("全年級學生", url_for("staff.chief_students"), "people"), ("導師班級", url_for("staff.classes"), "class")]
+            data += [("全年級學生", url_for("staff.chief_students"), "people")]
             data += _optional("學期回顧", "term_review.chief_page", "chart")
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
         groups = [
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),
             ("學生資料", "people", data),
+        ]
+        if _chief(user):
+            # 設計評審 C1（2026-11-25）：導師班級、科助權限都是「誰負責什麼」，放同一類，不再散在學生資料和最後一個大類
+            groups.append(("班級與權限", "key", [("導師班級", url_for("staff.classes"), "class"),
+                                              ("科助權限", url_for("staff.assistant_permission_page"), "key")]))
+        groups += [
             ("表單與紀錄", "file", [
                 ("表單管理", url_for("forms.staff_forms"), "file"),
                 ("操作紀錄", url_for("main.staff_activity"), "log"),
             ] + _optional("行事曆", "calendar.page", "calendar")),
         ]
-        if _chief(user):
-            groups.append(("科助權限", "key", [("科助權限", url_for("staff.assistant_permission_page"), "key")]))
         return groups
     if user.role == "admin":
         return [
@@ -81,6 +86,7 @@ def staff_nav_groups(user):
                 ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
                 ("系統安全自我檢查", url_for("admin_security.security_check_page"), "key"),
+                ("功能開關", url_for("admin.feature_switches_page"), "rule"),
             ]),
         ]
     return []

@@ -49,7 +49,7 @@
 
   {% set cert_kinds = certificate_kinds(portfolio) if portfolio else [] %}
   {% set club_note = certificate_club_reminder(portfolio) if portfolio else None %}
-  {% if portfolio and (portfolio.certificate or cert_kinds or club_note) %}
+  {% if show_e_certificate and portfolio and (portfolio.certificate or cert_kinds or club_note) %}
   {% set cert = portfolio.certificate %}
   <section class="sheet mt-1" aria-labelledby="certificate-title">
     <div class="sheet__head"><h2 id="certificate-title">電子獎狀</h2></div>

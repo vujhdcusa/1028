@@ -1,0 +1,86 @@
+/* 三個登入頁（學生 /login、教職員 /staff/login、管理員 /admin/login）共用版型與深色模式。
+   2026-11-25 測試報告 T02：原本三頁三種版型（卡片距頂、高度不同，管理員沒有左側深色區），深色模式不變色，
+   1280 寬只多 64px 也要捲。base.html 只在 page_name == "login" 時載入這支檔案。
+   - 版型：頂端玻璃列（public-shell.css）＋左側深色區＋右側卡片；卡片一律從同一個高度開始（不再垂直置中）。
+   - 「Demo 快速登入」放在左側深色區標題下面（2026-11-25 使用者：右邊不要空一大塊），整頁收在一個畫面內。
+   - 手機寬度：卡片直接在頂端列下面，深色區（含 Demo 快速登入）排到卡片下面；標題留給螢幕閱讀器。
+   - 深色模式：跟著頂端列「Aa」或系統設定（html[data-pub-theme="dark"]）。 */
+
+[data-page="login"] .auth { min-height: calc(100svh - 62px); }
+/* 管理員頁原本是單欄滿版（design-system.css :root .auth.auth--admin），改回和另外兩頁同一個兩欄版型 */
+:root [data-page="login"] .auth.auth--admin { grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); min-height: calc(100svh - 62px); background: none; }
+/* bg-squares.css 給管理員頁整頁深一階的底色；三頁改成同一個底色 */
+html body[data-page="login"]:has(> main .auth--admin) { background: var(--paper); }
+/* 沒有 Google 鈕時（管理員）帳密欄緊接在標題下面，不畫分隔線 */
+[data-page="login"] .auth__card h2 + .auth__fallback { margin-top: 0; padding-top: 0; border-top: 0; }
+
+[data-page="login"] .auth__form {
+  grid-template-columns: minmax(0, var(--auth-card-width)); justify-content: center;
+  place-items: start stretch; align-content: start; gap: 1.5rem; padding: clamp(1.5rem, 6vh, 3.5rem) 1.25rem 2rem;
+}
+[data-page="login"] .auth__card { width: 100%; }
+[data-page="login"] .auth__card h2 { margin-bottom: 1.25rem; }
+/* 校園主題給一般頁的底部留白（4～4.5rem）會讓登入頁多捲一小段 */
+body[data-page="login"] main#main-content { padding-bottom: 0; }
+[data-page="login"] .auth__side h1 { text-wrap: balance; }
+[data-page="login"] .auth__fallback > summary { min-height: 32px; padding-top: .25rem; }
+/* 沒有 Google 可選時（展示站、管理員）帳密欄就是唯一的登入方式，不需要「展開」那一行 */
+[data-page="login"] .auth__fallback--plain > summary { display: none; }
+/* 「老師與科辦人員請到…」放在卡片外面、卡片正下方（三頁卡片高度才一致） */
+[data-page="login"] .auth__form > .auth__switch { margin: -.75rem 0 0; grid-column: 1; }
+[data-page="login"] .auth__fallback[open] > summary { margin-bottom: .6rem; }
+[data-page="login"] .auth__card .form-stack { gap: .85rem; }
+
+/* 左側深色區裡的 Demo 快速登入：深色半透明底、淺字，虛線框沿用便條紙的暖色，和正式登入卡片分得出來 */
+[data-page="login"] .auth__side { justify-content: flex-start; padding-block: clamp(1.5rem, 5vh, 3rem); }
+[data-page="login"] .auth__side > div:first-of-type { position: relative; z-index: 1; }
+[data-page="login"] .auth__side h1 { margin: 0; }
+[data-page="login"] .auth__side .auth__years { margin-top: auto; }
+[data-page="login"] .auth__side .demo-login {
+  width: min(100%, 420px); margin-top: clamp(1.25rem, 4vh, 2.25rem);
+  background: rgb(255 255 255 / 6%); border-color: #e3b25e; color: #f1ebe0;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+[data-page="login"] .auth__side .demo-login h3 { color: #e3b25e; }
+[data-page="login"] .auth__side .demo-login > p { color: #c9cfda; }
+[data-page="login"] .auth__side .demo-login__account { background: rgb(255 255 255 / 8%); color: #f1ebe0; border-color: rgb(255 255 255 / 16%); border-left-color: var(--role); }
+[data-page="login"] .auth__side .demo-login__account:hover { background: rgb(255 255 255 / 13%); }
+[data-page="login"] .auth__side .demo-login__account:focus-visible { outline-color: #a9c1f5; }
+[data-page="login"] .auth__side .demo-login__who small, [data-page="login"] .auth__side .demo-login__cred { color: #c9cfda; }
+/* 年級色在深底上要夠亮（第一年的深藍看不清楚） */
+[data-page="login"] .auth__side .demo-login__account--student { --role: #84a6f2; }
+[data-page="login"] .auth__side .demo-login__account--teacher { --role: #5fc4b2; }
+[data-page="login"] .auth__side .demo-login__account--staff { --role: #e9b04a; }
+[data-page="login"] .auth__side .demo-login__account--admin { --role: #f08a76; }
+
+/* Google 鈕在平板、手機折成兩行會讓學生／教職員卡片比管理員高一截；字小一級、維持一行 */
+@media (max-width: 1099px) {
+  [data-page="login"] .google-login--primary { font-size: var(--fs-sm); gap: .5rem; padding-inline: .75rem; }
+}
+
+@media (max-width: 720px) {
+  [data-page="login"] .auth, :root [data-page="login"] .auth.auth--admin { grid-template-columns: 1fr; min-height: 0; }
+  [data-page="login"] .auth__side { order: 2; padding: 1rem 1rem .9rem; gap: 1rem; }
+  [data-page="login"] .auth__side .bg-squares--panel { display: none; }
+  [data-page="login"] .auth__side h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [data-page="login"] .auth__side .demo-login { width: 100%; margin-top: 0; }
+  [data-page="login"] .auth__years span { height: 6px; }
+  [data-page="login"] .auth__form { padding: 1.25rem 1rem 1.5rem; gap: 1.25rem; background: none; }
+}
+
+/* ---------- 深色模式 ---------- */
+html[data-pub-theme="dark"] body[data-page="login"] {
+  --paper: #131821; --paper-deep: #1a2030; --sheet: #1d2431; --ink: #f1ebe0; --ink-soft: #d6d0c4; --muted: #a9b1c1;
+  --line: rgb(255 255 255 / 14%); --line-strong: rgb(255 255 255 / 30%);
+  --accent: #84a6f2; --accent-soft: rgb(132 166 242 / 18%);
+  --warn: #e3b25e; --warn-soft: #262216; --danger: #f08a76; --danger-soft: #2c1c1a;
+  background: var(--paper); color: var(--ink); color-scheme: dark;
+}
+html[data-pub-theme="dark"] [data-page="login"] .auth__form { background: none; }
+html[data-pub-theme="dark"] [data-page="login"] .auth__side { background: #0b0f16; color: #f1ebe0; }
+html[data-pub-theme="dark"] [data-page="login"] .auth__side h1 { color: #f1ebe0; }
+html[data-pub-theme="dark"] [data-page="login"] .button:not(.google-login) { background: #f1ebe0; border-color: #f1ebe0; color: #131821; }
+html[data-pub-theme="dark"] [data-page="login"] .auth__portal--admin { background: #f1ebe0; color: #131821; }
+html[data-pub-theme="dark"] [data-page="login"] :is(input, select, textarea) { background: #10151e; color: var(--ink); border-color: var(--line-strong); }
+html[data-pub-theme="dark"] [data-page="login"] a { color: #a9c1f5; }
+html[data-pub-theme="dark"] [data-page="login"] .masthead a.brand, html[data-pub-theme="dark"] [data-page="login"] .masthead .pub-link { color: inherit; }

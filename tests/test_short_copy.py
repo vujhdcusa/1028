@@ -28,7 +28,7 @@ def test_story_scenes_keep_one_short_heading_and_one_short_sentence():
     html = create_app({"TESTING": True}).test_client().get("/").get_data(as_text=True)
     scenes = re.findall(r'<section[^>]+data-story-step="\d"[\s\S]*?</section>', html)
 
-    assert len(scenes) == 6
+    assert len(scenes) == 8   # 2026-11-25 首頁重做成 8 幕
     for scene in scenes:
         assert len(re.findall(r"<h[12][^>]*>[\s\S]*?</h[12]>", scene)) == 1
         leads = re.findall(r'class="story-scene__lead"[^>]*>(.*?)</p>', scene, re.S)
@@ -44,4 +44,4 @@ def test_story_scenes_keep_one_short_heading_and_one_short_sentence():
     assert len(extra_paragraphs) == len(FIVE_YEAR_PLAN) + len(NEXT_STOPS)
     assert all(len(re.sub(r"<[^>]+>|\s+", "", text)) <= MAX_LINE for text in extra_paragraphs)
     all_paragraphs = re.findall(r"<p(?:\s[^>]*)?>(.*?)</p>", "".join(scenes), re.S)
-    assert len(all_paragraphs) == 6 + len(extra_paragraphs) + 6  # 每幕眉題、主句，加上八張內容卡
+    assert len(all_paragraphs) == 8 + len(extra_paragraphs)  # 2026-11-25 重做：每幕只有一句主句（拿掉眉題），加上五年與三個下一站

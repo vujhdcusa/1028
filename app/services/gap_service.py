@@ -185,10 +185,18 @@ def analyze_gap(student, program, journey=None, evidence=None):
 
 def chapter_order(program):
     """01、02 固定在最前面，其餘章節依對應項目的最高加權由大到小排列。"""
-    def weight_of(keys):
-        return max((item.weight_percent for item in program.items if set(item.category_keys) & set(keys)), default=0)
+    def best_item(keys):
+        matched = [item for item in program.items if set(item.category_keys) & set(keys)]
+        return max(matched, key=lambda item: item.weight_percent or 0, default=None)
 
-    chapters = [{"code": code, "title": title, "keys": keys, "weight": weight_of(keys)} for code, title, keys in CHAPTERS]
+    def weight_of(keys):
+        item = best_item(keys)
+        return (item.weight_percent or 0) if item else 0
+
+    # weight_item：這章算在哪個審查項目（設計評審 S4：目錄只寫「佔 30%」會讓人以為每章各佔 30%）
+    chapters = [{"code": code, "title": title, "keys": keys, "weight": weight_of(keys),
+                 "weight_item": (best_item(keys).source_item_name if best_item(keys) else "")}
+                for code, title, keys in CHAPTERS]
     fixed, rest = chapters[:2], chapters[2:]
     rest.sort(key=lambda chapter: -chapter["weight"])  # sort 是穩定排序，同加權維持原本編號順序
     return fixed + rest

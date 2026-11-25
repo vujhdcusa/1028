@@ -121,6 +121,24 @@ def test_teacher_decision_notifies_student_and_links_to_result(review_setup, dec
     assert other_student.get(link).status_code == 404
 
 
+def test_revision_comment_shows_to_student_without_autobiography(review_setup):
+    """走查 2026-11-26：學生還沒寫自傳就送審，導師退回的留言學生端要看得到。"""
+    app, ids = review_setup
+    student_client, teacher_client = app.test_client(), app.test_client()
+    login(student_client, "student")
+    student_client.post(f"/student/targets/{ids['program']}/review")
+    with app.app_context():
+        review = PackageReview.query.one()
+        review_id, taken_at = review.id, review.snapshot_json["taken_at"]
+    login(teacher_client, "teacher1", staff=True)
+    teacher_client.post(f"/teacher/package-reviews/{review_id}",
+                        data={"decision": "needs_revision", "comment": "請先補上自傳", "taken_at": taken_at})
+    page = student_client.get(f"/student/package-reviews/{review_id}/result", follow_redirects=True)
+    html = page.get_data(as_text=True)
+    assert "data-review-comment-nobio" in html
+    assert "請先補上自傳" in html
+
+
 def test_updated_pending_submission_notifies_teachers_without_duplicates_per_action(review_setup):
     app, ids = review_setup
     client = app.test_client()

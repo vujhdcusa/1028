@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_student_v2_hide_rule_skips_dropzone_input():
     css = (ROOT / "app/static/css/student-v2/shell.css").read_text(encoding="utf-8")
-    assert '[data-ui="student-v2"] input[type="file"]:not([class*="rz-visually-hidden"]):not(.dropzone__input)' in css
+    assert 'html[data-ui="student-v2"]:not([data-staff-ui]) input[type="file"]:not([class*="rz-visually-hidden"]):not(.dropzone__input)' in css
+    # 設計評審 X4：教職員頁（有 data-staff-ui）不縮檔案欄位
     assert '[data-ui="student-v2"] input[type="file"]:not([class*="rz-visually-hidden"]) {' not in css
 
 

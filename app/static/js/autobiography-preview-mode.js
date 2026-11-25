@@ -66,6 +66,28 @@
 
   const status = tools.querySelector('[data-inline-status]');
   const save = tools.querySelector('[data-inline-save]');
+  // 走查 P1-9（2026-11-25）：上方狀態列跟著工具列走。文字停 2 秒會自動儲存；素材、圖片、照片要按「儲存備審」
+  const savebar = document.querySelector('.bio-savebar [data-unsaved-status]');
+  let version = savebar ? savebar.textContent.split('·')[0].trim() : '';
+  function showBar(text, dirty) {
+    if (!savebar) return;
+    savebar.textContent = version ? `${version} · ${text}` : text;
+    savebar.parentElement.classList.toggle('alert', dirty);
+    savebar.parentElement.classList.toggle('muted', !dirty);
+  }
+  if (status && savebar && /^第/.test(version)) {
+    new MutationObserver(() => {
+      const text = status.textContent.trim();
+      if (/未儲存|請儲存/.test(text)) showBar(text, true);
+    }).observe(status, { childList: true, characterData: true, subtree: true });
+    document.addEventListener('bio:autosaved', event => {
+      if (status.textContent.trim() !== '有未儲存的文字') return;  // 素材或圖片還沒存，維持提醒
+      const message = (event.detail && event.detail.message) || '已自動儲存';
+      if (event.detail && event.detail.version) version = `第 ${event.detail.version} 版`;
+      status.textContent = message;
+      showBar(message, false);
+    });
+  }
   const chapterSelect = files?.querySelector('[data-material-chapter]');
   const sections = new Map(Array.from(page.querySelectorAll('[data-chapter-materials]')).map(section => {
     const code = section.dataset.chapterMaterials;

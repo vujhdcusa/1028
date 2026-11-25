@@ -54,7 +54,8 @@ html[data-glass="solid"] :is(.topbar, .sidebar) { -webkit-backdrop-filter: none;
 .topbar__brand { display: none; align-items: center; gap: .5rem; min-width: 0; color: var(--ink); font-weight: 700; text-decoration: none; }
 .topbar__tools { display: flex; align-items: center; gap: .6rem; margin-left: auto; min-width: 0; }
 .topbar .account-menu { position: relative; }
-.topbar .account-menu__panel { position: absolute; top: calc(100% + .4rem); right: 0; left: auto; width: 15rem; max-height: calc(100dvh - 5rem); overflow: auto; }
+/* 寬度和學生端帳號選單一樣（320px）：字體與玻璃滑桿的刻度才不會擠在一起（2026-11-25 使用者指出 240px 時「14px／標準」「霧面／不透明」重疊） */
+.topbar .account-menu__panel { position: absolute; top: calc(100% + .4rem); right: 0; left: auto; width: min(20rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 5rem); overflow: auto; }
 
 /* ===== 側欄 ===== */
 .sidebar {
