@@ -550,6 +550,8 @@ body:has(.pv-shell--embedded) :is(.sv2-tabbar, .skip-link, .bg-squares, [data-as
 .pv-inline-identity { min-height: 2.5rem; }
 
 .pv-resume-sheet__photo img { max-width: 100%; max-height: 5em; object-fit: contain; }
+/* 2026-11-26 報告前檢查：還沒放照片時 <img> 帶 hidden，但被別的 display 規則蓋過，畫出破圖小圖示 */
+.pv-resume-sheet__photo img[hidden] { display: none; }
 .pv-inline-photo input { max-width: 100%; }
 @media print { .pv-inline-photo { display: none !important; } }
 

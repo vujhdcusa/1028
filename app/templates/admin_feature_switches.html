@@ -1,0 +1,37 @@
+{# 功能開關（2026-11-25）：電子獎狀、雙重驗證預設隱藏，管理員需要時打開。隱藏只是收起入口，程式與資料都保留。
+   11-24 使用者回報勾選框看不見、打開後不知道怎麼關，所以每個功能依目前狀態只給一個明確按鈕。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-feature-switches" %}
+
+{% block title %}功能開關｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "功能開關") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell" data-work-role="admin">
+  <header class="work-heading">
+    <div><h1>功能開關</h1><p>暫時不用的功能可以在這裡隱藏。隱藏只是收起入口，程式、資料與其他功能都照常；需要時再打開，一切恢復。每次切換都會記入操作紀錄。</p></div>
+  </header>
+
+  {% for name, spec, enabled in switches %}
+  <section class="work-panel" id="switch-{{ name }}" data-feature-switch="{{ name }}" data-enabled="{{ 1 if enabled else 0 }}"{% if loop.first %} data-tour="每個功能依目前狀態只有一個按鈕：打開或隱藏。" data-tour-order="1"{% endif %}>
+    <div class="work-panel__head"><div><h2>{{ spec.label }}</h2></div></div>
+    <p><strong>{{ "目前：開放" if enabled else "目前：隱藏" }}</strong></p>
+    <p class="muted small">{{ spec.shown_effect if enabled else spec.hidden_effect }}</p>
+    {% if saved == name %}<p class="notice mb-1" role="status">已儲存，其他人重新整理頁面後生效。</p>{% endif %}
+    <form method="post" action="{{ url_for('admin.feature_switches_page') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="feature" value="{{ name }}">
+      {% if enabled %}
+        <input type="hidden" name="enabled" value="0">
+        <button class="button" type="submit">隱藏{{ spec.label }}</button>
+      {% else %}
+        <input type="hidden" name="enabled" value="1">
+        <button class="button" type="submit">打開{{ spec.label }}</button>
+      {% endif %}
+    </form>
+  </section>
+  {% endfor %}
+</section>
+{% endblock %}

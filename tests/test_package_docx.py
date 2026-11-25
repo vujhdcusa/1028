@@ -105,6 +105,13 @@ def test_cover_lists_program_and_student_fields_before_toc():
     assert texts.index("備 審 資 料") < texts.index("目　錄")
 
 
+def test_cover_starts_with_department_logo_and_name():
+    package = _build("confirmed")
+    first = package.paragraphs[0]
+    assert first._p.xpath(".//pic:pic"), "封面第一段應該是資管科標誌圖片"
+    assert package.paragraphs[1].text == "資訊管理科"
+
+
 def test_toc_lists_every_chapter_with_page_number_field():
     package = _build("confirmed")
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
@@ -172,7 +179,7 @@ def test_confirmed_evidence_images_are_placed_in_two_column_grid(tmp_path):
         db.session.commit()
         package = Document(build_package_docx(student, program))
 
-    assert len(package.inline_shapes) == 1  # PDF 不放、未確認經歷的圖不放
+    assert len(package.inline_shapes) == 2  # 封面標誌＋1 張佐證；PDF 不放、未確認經歷的圖不放
     grid = next(t for t in package.tables if t._tbl.xml.count("<pic:pic") == 1)
     assert len(grid.columns) == 2
     assert "商業類技藝競賽 佳作" in grid.rows[0].cells[0].text

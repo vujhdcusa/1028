@@ -66,7 +66,7 @@ def test_success_resets_the_count():
 
 
 def test_admin_can_unlock_two_factor_lock_and_it_is_logged():
-    app = make_app(TWO_FACTOR_REQUIRED=True, ADMIN_TWO_FACTOR_REQUIRED=False)
+    app = make_app(TWO_FACTOR_REQUIRED=True, ADMIN_TWO_FACTOR_REQUIRED=False, show_two_factor=True)
     enroll(app)
     client = app.test_client()
     post_login(client, "/login", "stu")
@@ -116,7 +116,7 @@ def enroll(app, username="stu"):
 
 
 def test_two_factor_lock_survives_clearing_cookies():
-    app = make_app(TWO_FACTOR_REQUIRED=True)
+    app = make_app(TWO_FACTOR_REQUIRED=True, show_two_factor=True)
     enroll(app)
     client = app.test_client()
     post_login(client, "/login", "stu")

@@ -141,7 +141,12 @@
       {% if target.autobiography %}<a href="{{ url_for('teacher.autobiography_edit', student_id=student.id, output_id=target.autobiography.id) }}">查看段落留言與學生回覆</a>{% endif %}
       {% if target.review and target.review.status == 'confirmed' %}<p class="small">自傳：{% if target.review.autobiography_viewed is none %}未記錄是否查看{% elif target.review.autobiography_viewed %}已查看{% else %}未查看{% endif %}</p>{% endif %}
     </div>
+    {# 2026-11-25 T07：簡章提示每個校系都有一長串（手機約 1100px），導師頁先收合；送審紀錄與確認表單不收 #}
+    {% if portfolio_tips_for(target.program) %}
+    <details class="source-doc mt-1" data-teacher-tips><summary>這所學校的備審，簡章這樣說</summary>
     {% with program=target.program %}{% include "partials/portfolio_tips.html" %}{% endwith %}
+    </details>
+    {% endif %}
     {% if snap %}
     <div class="snapshot-box mt-1">
       <p class="small"><b>送審內容</b>：{{ target.review.requested_at|taipei_time("%Y-%m-%d %H:%M") }} 送出時的資料{% if snap.autobiography %}，自傳依據第 {{ snap.autobiography.version }} 版{% if target.current_version and target.current_version != snap.autobiography.version %}（目前第 {{ target.current_version }} 版）{% endif %}{% else %}，當時還沒有自傳{% endif %}。學生之後再改，這份內容不會變。</p>
@@ -179,6 +184,10 @@
       {% endfor %}
     </details>
     {% endif %}
+    {# 2026-11-25 T07：評分項目比對表在手機每列一張卡（約 1000px），先收合；摘要直接寫出各情形幾項 #}
+    {% set gap_counts = namespace(text=[]) %}
+    {% for key in ["missing", "partial", "prepare", "complete"] %}{% set n = gap["items"]|selectattr("status", "equalto", key)|list|length %}{% if n %}{% set gap_counts.text = gap_counts.text + [status_text[key] ~ " " ~ n ~ " 項"] %}{% endif %}{% endfor %}
+    <details class="source-doc mt-1" data-teacher-gap><summary>評分項目比對（{{ gap["items"]|length }} 項{% if gap_counts.text %}：{{ gap_counts.text|join("、") }}{% endif %}）</summary>
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr><th>評分項目</th><th>加權</th><th>情形</th><th>已有</th><th>缺少</th></tr></thead>
@@ -194,6 +203,7 @@
         </tbody>
       </table>
     </div>
+    </details>
     {% if target.autobiography %}
     {% set auto = target.autobiography.content_json %}
     <details class="source-doc mt-1">
@@ -269,16 +279,32 @@
       {% endfor %}
     </div>
     {% for year in teacher_years %}
-    <section class="teacher-year-data" id="{{ 'teacher-year-' ~ year.grade if year.grade else 'teacher-year-unsorted' }}">
-      <h3 class="mt-1">{{ year.label }} <span class="mono muted small">{{ year.count }} 筆</span></h3>
+    {# 2026-11-25 T07：五年資料每個年級先收合成一列；上方「五年留下的資料」點年級會跳到這裡並自動展開 #}
+    <details class="teacher-year-data mt-1" id="{{ 'teacher-year-' ~ year.grade if year.grade else 'teacher-year-unsorted' }}">
+      <summary><b>{{ year.label }}</b><span class="muted small">　·　{{ year.count }} 筆</span></summary>
       <ul class="rule-item-list">
         {% for key in category_keys %}{% for item in year.categories[key] %}<li><strong>{{ item.title }}</strong><span>{{ category_labels[key] }}{% if item.detail %} · {{ item.detail }}{% endif %} <span class="tag {{ 'tag--ok' if item.confirmation_status == 'confirmed' else 'tag--warn' }}">{{ '學生已確認' if item.confirmation_status == 'confirmed' else ('草稿' if item.confirmation_status == 'draft' else '狀態待確認') }}</span>{% if item.source %} <span class="tag tag--source">{{ item.source }}</span>{% endif %}</span></li>{% endfor %}{% endfor %}
       </ul>
-    </section>
+    </details>
     {% else %}
     <p class="muted">這個狀態目前沒有資料。</p>
     {% endfor %}
   </section>
 </section>
 {{ lightbox() }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// 點上方「五年留下的資料」的年級（同一頁的 #teacher-year-N）時，展開那個年級
+(function () {
+  function openFromHash() {
+    if (!location.hash || location.hash.indexOf("#teacher-year-") !== 0) return;
+    var target = document.getElementById(location.hash.slice(1));
+    if (target && target.tagName === "DETAILS") target.open = true;
+  }
+  window.addEventListener("hashchange", openFromHash);
+  openFromHash();
+})();
+</script>
 {% endblock %}

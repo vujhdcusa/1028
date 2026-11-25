@@ -57,7 +57,7 @@
         <p class="account-menu__who">{{ name }}<small>{{ role_label }}</small></p>
         {# 設計評審 2026-11-25（使用者要求）：字體大小、外觀、折射、玻璃、特效和學生端用同一組（js/student-v2.js 插在這裡），五個角色一致 #}
         <button type="button" class="account-menu__item" data-tour-start hidden>看這頁的導覽</button>
-        <a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>
+        {% if show_two_factor %}<a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>{% endif %}
         <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
         <button type="button" class="account-menu__item" data-side-toggle aria-pressed="false">{{ sicon("swapside") }}<span class="side-toggle-label">選單位置：靠左</span></button>

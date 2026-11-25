@@ -56,7 +56,7 @@
   <header class="work-heading" data-tour="這裡是科辦今天要處理的事情。" data-tour-order="1">
     <div>
       <h1>科辦工作台</h1>
-      <p>{% if staff_total %}有 {{ staff_total }} 件電子獎狀待核准。{% else %}目前沒有待處理的事項。{% if not show_e_certificate %}電子獎狀功能目前關閉。{% endif %}{% endif %}</p>
+      <p>{% if staff_total %}有 {{ staff_total }} 件電子獎狀待核准。{% else %}目前沒有待處理的事項。{% endif %}</p>
     </div>
     <span class="queue-badge{% if staff_total %} queue-badge--strong{% endif %}">{{ staff_total }} 件待處理</span>
   </header>

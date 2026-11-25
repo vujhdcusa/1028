@@ -1,7 +1,8 @@
 """教職員側欄的內容（2026-11-24 第 6 項）：導師、科助、主任、管理員各看到哪些大類與子項目。
 
 放在程式裡而不是模板，是為了好測、好改：新增一頁只要在這裡加一行。
-電子獎狀已整個拿掉（程式保留、預設關閉），任何角色的側欄都不列；專題規則依 2026-10 決定先隱藏。
+電子獎狀已整個拿掉（程式保留、預設關閉），任何角色的側欄都不列（2026-11-24 使用者決定：開關打開也不列）；
+開關打開時入口只在科辦工作台。開關頁：系統設定 →「功能開關」（2026-11-25）。
 """
 from flask import url_for
 from werkzeug.routing import BuildError
@@ -85,6 +86,7 @@ def staff_nav_groups(user):
                 ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
                 ("系統安全自我檢查", url_for("admin_security.security_check_page"), "key"),
+                ("功能開關", url_for("admin.feature_switches_page"), "rule"),
             ]),
         ]
     return []

@@ -41,14 +41,17 @@ def run():
                        "已獨立設定。" if own_2fa_key else "沒有獨立設定，由網站簽章金鑰推導；換簽章金鑰後大家要重設雙重驗證。",
                        "" if own_2fa_key else "在 .env 設定 TWO_FACTOR_KEY。"))
 
-    all_2fa = bool(cfg.get("TWO_FACTOR_REQUIRED"))
+    from app.services import feature_switches
+    switch_on = feature_switches.is_enabled("two_factor")  # 管理員「功能開關」隱藏時，登入完全不要求驗證碼
+    hidden_note, hidden_fix = "雙重驗證目前在「功能開關」隱藏，登入不要求驗證碼。", "需要時到「功能開關」打開雙重驗證。"
+    all_2fa = bool(cfg.get("TWO_FACTOR_REQUIRED")) and switch_on
     items.append(_item("two_factor_required", "全體雙重驗證", "ok" if (all_2fa and not demo) else "warn",
-                       "學校信箱帳號登入都要六位數驗證碼。" if (all_2fa and not demo) else "沒有強制所有帳號使用驗證碼。",
-                       "" if (all_2fa and not demo) else "TWO_FACTOR_REQUIRED 設為 true 並關閉展示模式。"))
-    admin_2fa = bool(cfg.get("ADMIN_TWO_FACTOR_REQUIRED", True)) and not demo
+                       "學校信箱帳號登入都要六位數驗證碼。" if (all_2fa and not demo) else (hidden_note if not switch_on else "沒有強制所有帳號使用驗證碼。"),
+                       "" if (all_2fa and not demo) else (hidden_fix if not switch_on else "TWO_FACTOR_REQUIRED 設為 true 並關閉展示模式。")))
+    admin_2fa = bool(cfg.get("ADMIN_TWO_FACTOR_REQUIRED", True)) and not demo and switch_on
     items.append(_item("admin_two_factor", "管理員驗證碼", "ok" if admin_2fa else "bad",
-                       "管理員登入一定要六位數驗證碼。" if admin_2fa else "管理員登入沒有強制驗證碼。",
-                       "" if admin_2fa else "關閉展示模式並維持 ADMIN_TWO_FACTOR_REQUIRED。"))
+                       "管理員登入一定要六位數驗證碼。" if admin_2fa else (hidden_note if not switch_on else "管理員登入沒有強制驗證碼。"),
+                       "" if admin_2fa else (hidden_fix if not switch_on else "關閉展示模式並維持 ADMIN_TWO_FACTOR_REQUIRED。")))
     no_2fa_admins = sum(1 for a in User.query.filter_by(role="admin", is_active=True).all() if not a.two_factor_enabled)
     items.append(_item("admin_without_two_factor", "未設定驗證碼的管理員", "ok" if not no_2fa_admins else "warn",
                        "所有啟用中的管理員都已設定驗證碼。" if not no_2fa_admins else f"有 {no_2fa_admins} 位啟用中的管理員還沒設定驗證碼。",
