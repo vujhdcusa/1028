@@ -36,6 +36,8 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
     overlay.style.setProperty('--as-vw', `${v ? v.width : innerWidth}px`);
     overlay.style.setProperty('--as-top', `${v ? v.offsetTop : 0}px`);
     overlay.style.setProperty('--as-left', `${v ? v.offsetLeft : 0}px`);
+    // 手機鍵盤打開時可視高度很小：收起捷徑列與說明、視窗貼滿，讓對話區多一點空間（2026-11-25 使用者實測太擠）
+    root.classList.toggle('as-compact', (v ? v.height : innerHeight) < 560);
     if (!drag && !root.classList.contains('is-open')) place();
   };
   // 手機底部分頁列由 student-v2.js 稍後才插入：它出現（或整頁載入完）後重新量一次，入口才不會蓋住第五個分頁（P-07）
@@ -124,5 +126,8 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   });
   addEventListener('resize', viewport);
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', viewport); window.visualViewport.addEventListener('scroll', viewport); }
+  // 點輸入框（手機會跳出鍵盤）後，把對話捲到最新一則，打字時看得到前文
+  const box = root.querySelector('textarea'), log = root.querySelector('.assistant__log');
+  if (box && log) box.addEventListener('focus', () => setTimeout(() => { log.scrollTop = log.scrollHeight; }, 350));
   viewport();
 });

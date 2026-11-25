@@ -63,10 +63,12 @@ function setup() {
   root.querySelector = (sel) => map[sel] || null;
   panel.querySelectorAll = () => [textarea];
   const context = {
-    document: doc, window: {}, innerWidth: 1024, innerHeight: 768,
+    document: doc, window: { addEventListener() {} }, innerWidth: 1024, innerHeight: 768,
     localStorage: { getItem: () => null, setItem() {} },
     getComputedStyle: () => ({ display: 'block' }),
     addEventListener() {}, setTimeout,
+    // 腳本會監看手機分頁列出現與收合（P-07、2026-11-25），測試環境給一個空的替身
+    MutationObserver: class { observe() {} disconnect() {} },
     CustomEvent: class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } },
     Number, Math, JSON, Object, String,
   };

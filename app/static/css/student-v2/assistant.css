@@ -187,6 +187,13 @@ html.as-open { overflow: hidden; scrollbar-gutter: stable; }
   .assistant.as-v2 .assistant__history-button { padding: 6px; font-size: .75rem; }
 }
 
+/* 手機鍵盤打開（可視高度 < 560px，assistant-window.js 加 as-compact）：視窗貼滿可視區，收起捷徑與說明，對話區最大 */
+.assistant.as-v2.as-compact .assistant__overlay { padding: 0; }
+.assistant.as-v2.as-compact .assistant__panel { width: 100%; height: 100%; border-radius: 0; border: 0; }
+.assistant.as-v2.as-compact :is(.assistant__context, .assistant__note) { display: none; }
+.assistant.as-v2.as-compact .assistant__head { padding: 6px 10px; }
+.assistant.as-v2.as-compact .assistant__form { padding: 8px 10px; }
+
 .assistant.as-v2 > .assistant__toggle {
   width: 3.25rem; height: 3.25rem; min-height: 3.25rem; padding: 0;
   justify-content: center; border-radius: 50%;
