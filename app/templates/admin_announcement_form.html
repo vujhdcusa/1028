@@ -25,7 +25,10 @@
         {% for role in ("student", "teacher", "staff") %}
         <label><input type="checkbox" name="audience" value="{{ role }}"{% if role in values.audience %} checked{% endif %}> {{ role_labels[role] }}</label>
         {% endfor %}
-      </div></fieldset>
+      </div>
+      {# 2026-11-25：勾了就會出現在首頁「最新公告」，沒登入也看得到全文；不要放個資 #}
+      <label class="mt-1"><input type="checkbox" name="audience" value="public"{% if "public" in values.audience %} checked{% endif %}> 也公開在首頁 <small class="muted">（沒登入的人也看得到全文，請勿放個資）</small></label>
+    </fieldset>
     {% if dates %}
     <div class="mt-1" data-key-dates>
       <h2>重要日期（發布後學生看到的）</h2>

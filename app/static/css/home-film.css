@@ -1,0 +1,297 @@
+/* 首頁 8 幕短片（2026-11-25）。照蘋果產品頁：一幕一句大字、留白；畫面固定，捲動＝推進鏡頭。
+   每一幕的畫面自己畫（CSS／SVG），主視覺照使用者 Canva 第 1～5 頁與 20 張參考圖。
+   有 JavaScript 時（html.js 且沒有要求減少動態）：舞台固定、各幕疊在一起，js/home-film.js 給每一幕 --t（-1 進場前、0 正中、1 離場後）與 --vis（0～1）。
+   沒有 JavaScript 或減少動態：8 幕一幕一幕排下來，每幕顯示完成後的樣子。 */
+[data-page="public-home"] {
+  --ph-paper: #f3efe6; --ph-ink: #1c2230; --ph-soft: #5b6270; --ph-blue: #3158bd; --ph-folder: #4f84dc; --ph-line: rgb(28 34 48 / 14%);
+  background: var(--ph-paper); color: var(--ph-ink); overflow-x: clip;
+}
+[data-page="public-home"] main { overflow: visible; }
+
+/* ---------- 頂端列：米白玻璃膠囊 ---------- */
+[data-page="public-home"] .masthead { position: sticky; top: 0; z-index: 30; padding: 12px 16px 0; background: transparent; border: 0; }
+[data-page="public-home"] .masthead__inner {
+  max-width: 1160px; margin: 0 auto; padding: 6px 8px 6px 14px; border: 1px solid var(--ph-line); border-radius: 999px;
+  background: rgb(243 239 230 / var(--pub-glass, .72)); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 12px 30px -20px rgb(28 34 48 / 45%);
+}
+[data-page="public-home"] .masthead .button, [data-page="public-home"] .story-cta { border-radius: 999px; padding-inline: 1.4rem; }
+
+/* ---------- 舞台與每一幕（靜態版是預設） ---------- */
+.film { position: relative; }
+.film__stage { position: relative; }
+.film__ch { position: relative; min-height: 92svh; overflow: hidden; display: grid; align-content: start; }
+.film__cap { position: relative; z-index: 6; padding: 16svh clamp(20px, 6vw, 96px) 0; }
+.film__cap h1, .film__cap h2 {
+  margin: 0; max-width: 13em; font-family: "Noto Sans TC", system-ui, sans-serif; font-weight: 900; letter-spacing: -.025em;
+  font-size: clamp(2.2rem, 5.4vw, 4.6rem); line-height: 1.1; color: var(--ph-ink);
+}
+.film__cap .story-scene__lead { margin: 1rem 0 0; max-width: 24em; font-size: clamp(1.05rem, 1.8vw, 1.4rem); line-height: 1.6; color: var(--ph-soft); }
+.film__cap .story-cta { margin-top: 1.8rem; min-height: 54px; font-size: 1.1rem; display: inline-flex; align-items: center; }
+.film__v { position: absolute; inset: 0; pointer-events: none; }
+.film__dots { display: none; }
+
+/* 有動畫時：舞台固定一個畫面高，8 幕疊在一起，看 --vis 淡入淡出 */
+.js .film { height: 860svh; margin-top: -70px; }
+.js .film__stage { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
+.js .film__ch { position: absolute; inset: 0; min-height: 0; opacity: var(--vis, 0); visibility: hidden; }
+.js .film__ch.is-on { visibility: visible; }
+.js .film__ch .film__cap { transform: translateY(calc(var(--t, 0) * -40px)); }
+.js .film__dots { display: grid; gap: 10px; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); z-index: 9; margin: 0; padding: 0; list-style: none; }
+.film__dots li { width: 7px; height: 7px; border-radius: 50%; background: rgb(28 34 48 / 22%); transition: transform .3s, background .3s; }
+.film__dots li.is-on { background: var(--ph-blue); transform: scale(1.6); }
+
+/* 小人物 */
+.ppl { width: 100%; height: auto; overflow: visible; }
+.ppl circle { fill: var(--ph-ink); }
+.ppl path { fill: none; stroke: var(--ph-ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ppl .ppl__coat { fill: #efb7ad; stroke-width: 2; }
+
+/* ===== ① 資料夾海（img-003）：3D 透視，鏡頭隨捲動推進 ===== */
+.film__ch--cover .film__cap { padding: 0; position: absolute; text-align: center; min-height: 92svh; }
+.film__title { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(5.5rem, 13vw, 11rem); max-width: none !important; }
+.film__title span:first-child { text-align: right; color: #52745d; }
+.film__title span:last-child { text-align: left; color: var(--ph-blue); }
+.film__title span { text-shadow: 0 0 24px var(--ph-paper), 0 0 8px var(--ph-paper); }
+.film__ch--cover .story-scene__lead { position: absolute; left: 50%; top: 15svh; transform: translateX(-50%); margin: 0; padding: .3rem .9rem; width: max-content; max-width: 90vw;
+  border-radius: 999px; background: rgb(243 239 230 / 82%); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.film__ch--cover .film__cap { inset: 0 !important; height: 100%; }
+.js .film__ch--cover .film__cap { transform: none; }
+.film__ch--cover .film__title { position: absolute; left: 0; right: 0; bottom: 9svh; }
+.film__walker { bottom: 7svh !important; }
+.film__sea { perspective: 640px; perspective-origin: 50% -12%; overflow: hidden; }
+.film__cam { position: absolute; inset: 0; transform-style: preserve-3d; transform: translate3d(0, 0, calc(max(var(--t, 0), 0) * 700px)); }
+.film__seafolder {
+  position: absolute; left: 50%; top: 64%; width: 120px; height: 92px; margin-left: -60px; border-radius: 3px 8px 4px 4px;
+  background: linear-gradient(180deg, #6a9fe8 0%, #3f73cd 100%);
+  box-shadow: inset 0 6px 0 rgb(255 255 255 / 90%), inset 0 7px 0 rgb(0 0 0 / 8%), 8px 14px 18px -10px rgb(20 40 90 / 40%);
+}
+.film__seafolder::before { content: ""; position: absolute; left: 8%; top: -11%; width: 42%; height: 14%; border-radius: 4px 7px 0 0; background: #6a9fe8; }
+.film__seafolder.is-far { filter: blur(1.4px) saturate(.8); }
+.film__seafolder.is-source { opacity: calc(1 - var(--lift, 0)); }
+.film__walker { position: absolute; left: 50%; bottom: 6svh; width: 40px; margin-left: -20px; z-index: 5; }
+
+/* 飛行資料夾（① → ②）：由 JS 定位 */
+.film__flyers { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.film__flyer { position: absolute; left: 0; top: 0; width: 100px; height: 78px; transform-origin: 0 0; will-change: transform, opacity; border-radius: 3px 8px 4px 4px;
+  box-shadow: inset 0 5px 0 rgb(255 255 255 / 75%), 6px 10px 16px -10px rgb(20 30 60 / 45%); }
+.film__flyer::before { content: ""; position: absolute; left: 8%; top: -12%; width: 42%; height: 15%; border-radius: 4px 7px 0 0; background: inherit; }
+.film__queue { display: none; }
+
+/* ===== ③ 五年玻璃方片（img-001）：15 片半透明方片沿斜線一片接一片排開，每年 3 片、顏色紫→藍→青綠→灰，細線拉出每一年的大字 ===== */
+.film__sheets { --x0: 28%; --y0: 74%; --dx: 3.2%; --dy: 3.3%; }
+.film__sheet {
+  --n: calc(var(--g) * 3 + var(--s));
+  position: absolute; left: calc(var(--x0) + var(--n) * var(--dx)); top: calc(var(--y0) - var(--n) * var(--dy));
+  width: clamp(70px, 9vw, 128px); aspect-ratio: .8; transform: skewY(-30deg); border-radius: 3px;
+  background: var(--c); opacity: .5; mix-blend-mode: multiply; border: 1px solid rgb(255 255 255 / 50%);
+}
+.film__sheet[style*="--g: 0"] { --c: #b9a5f4; } .film__sheet[style*="--g: 1"] { --c: #8f9ef3; } .film__sheet[style*="--g: 2"] { --c: #6aa8f0; }
+.film__sheet[style*="--g: 3"] { --c: #45c4bd; } .film__sheet[style*="--g: 4"] { --c: #a9afb9; }
+.js .film__sheet { --in: clamp(0, (var(--t, 0) + .8 - var(--n) * .035) * 6, 1); opacity: calc(.5 * var(--in)); translate: calc((1 - var(--in)) * -40px) calc((1 - var(--in)) * 40px); }
+/* 年級大字：一律放在斜線右下方的空白處，細線往左上連到自己那一組 */
+.film__years { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; z-index: 5; }
+/* 舊首頁在 design-system.css 的 .stop 樣式（資料夾卡片、旋轉）在這裡全部歸零 */
+[data-page="public-home"] .film__years .stop, [data-page="public-home"] .film__years .stop:nth-child(even) { position: absolute; width: min(16rem, 24vw); min-height: 0; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; display: block; justify-self: auto; transform: none;
+  left: calc(28% + (var(--g) * 3 + 1) * 3.2% + 14vw); top: calc(74% - (var(--g) * 3 + 1) * 3.3% + 12%); }
+[data-page="public-home"] .film__years .stop::before { content: ""; position: absolute; left: -5.5vw; top: -1.2rem; width: 5vw; height: 1px; border: 0; border-radius: 0; background: currentColor; opacity: .4; transform: rotate(-32deg); transform-origin: right center; }
+.film__years .stop__tab { display: none; }
+[data-page="public-home"] .film__years h3 { margin: 0; font-size: clamp(1.2rem, 2.1vw, 1.8rem); font-weight: 900; letter-spacing: -.01em; }
+.film__years .stop:nth-child(1) { color: #8b74e0; } .film__years .stop:nth-child(2) { color: #6672d8; } .film__years .stop:nth-child(3) { color: #3f86d9; }
+.film__years .stop:nth-child(4) { color: #2a9e9b; } .film__years .stop:nth-child(5) { color: #7b828d; }
+[data-page="public-home"] .film__years p { margin: .15rem 0 0; color: var(--ph-soft); font-size: .9rem; }
+.js .film__years .stop { opacity: clamp(0, (var(--t, 0) + .65 - var(--g) * .1) * 5, 1); }
+.film__ch--years .film__cap { max-width: 44%; }
+.film__ch--years .film__cap h2 { font-size: clamp(2rem, 4.2vw, 3.6rem); }
+
+/* ===== ④ 人群裡的你（img-019） ===== */
+.film__crowd { overflow: hidden; }
+.film__blur { position: absolute; width: calc(clamp(34px, 4vw, 56px) * var(--z, 1)); top: calc(var(--y) * 1%); left: calc(var(--x) * 1%);
+  filter: blur(5px); opacity: .55; animation: film-pass calc(5s + var(--i) * .3s) linear infinite; animation-delay: calc(var(--i) * -.7s); }
+@keyframes film-pass { from { translate: -12vw 0; } to { translate: 12vw 0; } }
+.film__you { position: absolute; left: 56%; top: 34%; width: clamp(46px, 5vw, 70px); z-index: 3; }
+.film__frame { position: absolute; inset: -18% -45%; border: 2px solid var(--ph-blue); font-style: normal; transform: scale(calc(1.4 - .4 * clamp(0, (var(--t, 0) + .6) * 3, 1))); opacity: clamp(0, (var(--t, 0) + .6) * 3, 1); }
+.film__frame b { position: absolute; top: -1.6rem; left: -2px; padding: 2px 8px; background: var(--ph-blue); color: #fff; font-size: .8rem; }
+.film__label { position: absolute; padding: .45rem .8rem; border: 1.5px dashed var(--ph-blue); background: rgb(255 255 255 / 85%); font-weight: 700; font-size: .95rem; white-space: nowrap; }
+.film__label b { color: var(--ph-blue); margin-right: .3rem; }
+.film__label--1 { left: 68%; top: 26%; } .film__label--2 { left: 70%; top: 46%; } .film__label--3 { left: 64%; top: 64%; }
+.js .film__label { opacity: clamp(0, (var(--t, 0) + .4 - var(--k, 0)) * 5, 1); }
+.film__label--1 { --k: 0; } .film__label--2 { --k: .12; } .film__label--3 { --k: .24; }
+
+/* ===== ⑤ 懸浮介面卡片（img-011、015） ===== */
+.film__iso { perspective: 1200px; }
+.film__isoplane { position: absolute; right: -4%; top: 14%; width: min(640px, 56vw); aspect-ratio: 1; transform: rotateX(55deg) rotateZ(-40deg); transform-style: preserve-3d;
+  background-image: linear-gradient(rgb(28 34 48 / 7%) 1px, transparent 1px), linear-gradient(90deg, rgb(28 34 48 / 7%) 1px, transparent 1px); background-size: 40px 40px; }
+.film__wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+.film__wires path { fill: none; stroke: var(--ph-blue); stroke-width: 3; stroke-dasharray: 900; stroke-dashoffset: calc(900 - 900 * clamp(0, (var(--t, 0) + .7) * 1.2, 1)); }
+.film__card {
+  position: absolute; width: 34%; padding: 14px 16px; border-radius: 14px; background: #fff; box-shadow: 0 18px 30px -16px rgb(28 34 48 / 45%), 0 1px 0 rgb(28 34 48 / 8%);
+  display: grid; gap: 4px; transform: translateZ(calc(20px + var(--lit, 1) * 30px)); transition: background .3s;
+}
+.film__card:nth-child(2) { left: 4%; top: 72%; } .film__card:nth-child(3) { left: 28%; top: 50%; } .film__card:nth-child(4) { left: 52%; top: 56%; }
+.film__card:nth-child(5) { left: 66%; top: 32%; } .film__card:nth-child(6) { left: 78%; top: 8%; }
+.film__card b { font-size: 1.05rem; } .film__card small { color: var(--ph-soft); }
+.js .film__card { --lit: clamp(0, (var(--t, 0) + .55 - var(--k) * .14) * 6, 1); opacity: calc(.35 + .65 * var(--lit)); }
+.film__card:last-child b { color: var(--ph-blue); }
+
+/* ===== ⑥ 拼圖（img-020） ===== */
+.film__puzzle { display: grid; place-items: center; }
+.film__board { position: absolute; right: 5%; top: 18%; width: min(560px, 52vw); height: auto; color: rgb(255 255 255 / 55%); overflow: visible; }
+.film__piece--0 { fill: #4f6fae; } .film__piece--1 { fill: #e7c9b8; } .film__piece--2 { fill: #c8d3e8; }
+.film__city { pointer-events: none; }
+.film__slot { fill: #2b2f3a; opacity: .55; }
+.film__last { fill: #f0c24a; filter: drop-shadow(0 14px 14px rgb(0 0 0 / 30%)); }
+.film__last text { fill: #1c2230; font-size: 30px; font-weight: 900; }
+.js .film__last { --snap: clamp(0, (var(--t, 0) + .55) * 1.6, 1); transform: translate(calc((1 - var(--snap)) * 160px), calc((1 - var(--snap)) * -140px)) rotate(calc((1 - var(--snap)) * 18deg)); transform-box: fill-box; transform-origin: center; }
+
+/* ===== ⑦ 蜂巢抬起一格（img-005、018） ===== */
+.film__hexfield { perspective: 900px; }
+.film__hexplane { position: absolute; left: 50%; bottom: -14%; width: 1100px; margin-left: -550px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+  transform: rotateX(58deg); transform-origin: 50% 100%; transform-style: preserve-3d; }
+.film__hexplane span { aspect-ratio: 1.15; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: #dccfa2; }
+.film__hexplane span:nth-child(2n) { background: #e5d9b0; }
+.film__hexplane span.is-lifted { background: #f0c24a; transform: translateZ(calc(20px + 60px * clamp(0, (var(--t, 0) + .6) * 2, 1))); }
+.film__climber { position: absolute; left: 50%; bottom: 30%; width: 38px; margin-left: -19px; transform: translateY(calc(-40px * clamp(0, (var(--t, 0) + .6) * 2, 1))); z-index: 3; }
+.film__ch--fork .tickets { position: absolute; left: clamp(20px, 6vw, 96px); right: clamp(20px, 6vw, 96px); top: 46svh; z-index: 6;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; max-width: 980px; }
+.film__ch--fork .ticket { position: relative; display: grid; grid-template-columns: 54px 1fr; border-radius: 18px; background: #fff; box-shadow: 0 20px 40px -24px rgb(28 34 48 / 40%); }
+.js .film__ch--fork .ticket { opacity: clamp(0, (var(--t, 0) + .45 - var(--k) * .12) * 5, 1); transform: translateY(calc((1 - clamp(0, (var(--t, 0) + .45 - var(--k) * .12) * 5, 1)) * 24px)); }
+.film__ch--fork .ticket__branch { display: none; }
+.film__ch--fork .ticket__stub { display: grid; place-items: center; font-weight: 900; font-size: 1.3rem; color: var(--ph-blue); border-right: 1px dashed var(--ph-line); }
+.film__ch--fork .ticket__body { padding: .9rem 1rem; }
+.film__ch--fork .ticket__body h3 { margin: 0 0 .25rem; font-size: 1.15rem; } .film__ch--fork .ticket__body p { margin: 0; color: var(--ph-soft); }
+
+/* ===== ⑧ 資料包（Canva 第 5 頁） ===== */
+.film__ch--bundle .bundle-stack { left: auto; right: 4vw; top: 18vh; width: min(46vw, 560px); height: min(62vh, 520px); perspective: 1000px; }
+.film__ch--bundle .bundle-stack span {
+  position: absolute; left: calc(var(--i) * 9%); top: calc(var(--i) * 9%); width: 68%; aspect-ratio: 1.25 / 1; border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 60%); background: linear-gradient(135deg, rgb(160 140 220 / 55%), rgb(110 150 230 / 55%) 50%, rgb(120 200 180 / 50%));
+  transform: rotateX(48deg) rotateZ(-28deg); box-shadow: 0 30px 60px -30px rgb(40 50 120 / 45%);
+}
+.js .film__ch--bundle .bundle-stack span { translate: 0 calc((1 - clamp(0, (var(--t, 0) + .6 - var(--i) * .06) * 4, 1)) * -80px); opacity: clamp(0, (var(--t, 0) + .6 - var(--i) * .06) * 4, 1); }
+
+/* ---------- 短片之後 ---------- */
+.ph-say { padding: clamp(6rem, 18vh, 11rem) clamp(20px, 8vw, 120px); }
+.ph-say__text { max-width: 20em; margin: 0 auto; font-weight: 900; font-size: clamp(1.8rem, 4.2vw, 3.6rem); line-height: 1.3; letter-spacing: -.015em; }
+.ph-say__text span { opacity: .16; transition: opacity .25s; }
+.ph-say__text span.is-lit { opacity: 1; }
+.ph-bento, .ph-extra { width: min(1160px, calc(100% - 2.5rem)); margin: 0 auto; }
+.ph-bento { padding-bottom: clamp(4rem, 10vh, 7rem); }
+.ph-bento h2, .ph-extra h2, .ph-final h2 { margin: 0 0 1.5rem; font-weight: 900; font-size: clamp(1.9rem, 4vw, 3.2rem); letter-spacing: -.015em; }
+.ph-bento__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(190px, auto); gap: 14px; }
+.ph-tile { display: grid; align-content: space-between; gap: 1rem; padding: 1.6rem; border-radius: 30px; background: #fff; }
+.ph-tile--wide { grid-column: span 2; } .ph-tile--tall { grid-row: span 2; background: var(--ph-blue); color: #fff; }
+.ph-tile--tall span { color: rgb(255 255 255 / 85%) !important; }
+.ph-tile__big { font-size: clamp(2.2rem, 4.5vw, 3.8rem); font-weight: 900; line-height: 1; letter-spacing: -.03em; }
+.ph-tile:nth-child(2) .ph-tile__big { color: var(--ph-blue); }
+.ph-tile span { color: var(--ph-soft); font-size: 1.05rem; line-height: 1.6; font-weight: 600; }
+.ph-extra { padding: clamp(3rem, 8vh, 5rem) 0 0; }
+.ph-news__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.ph-news__list a { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; padding: 1rem 1.2rem; border-radius: 18px; background: #fff; color: inherit; text-decoration: none; font-weight: 700; }
+.ph-news__list time { color: var(--ph-blue); font-variant-numeric: tabular-nums; }
+.ph-extra__empty, .ph-extra__source { color: var(--ph-soft); }
+.ph-picks__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.ph-picks__grid a { display: grid; gap: .4rem; height: 100%; box-sizing: border-box; padding: 1.3rem; border-radius: 22px; background: #fff; color: inherit; text-decoration: none; transition: transform .25s; }
+.ph-picks__grid a:hover { transform: translateY(-4px); }
+.ph-picks__grid b { font-size: 1.15rem; } .ph-picks__grid span { color: var(--ph-soft); }
+.ph-extra__source { font-size: .9rem; margin-top: 1rem; }
+.ph-final { text-align: center; padding: clamp(5rem, 14vh, 9rem) 20px; }
+.ph-final .story-cta { min-height: 54px; display: inline-flex; align-items: center; font-size: 1.1rem; }
+
+/* 公開公告內容頁 */
+.ph-news-detail { width: min(760px, calc(100% - 2.5rem)); margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) 0; }
+.ph-news-detail h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 900; margin: .25rem 0 1rem; }
+.ph-news-detail__date, .ph-news-detail__back { color: var(--ph-soft); font-size: .9rem; margin: 0; }
+.ph-news-detail__body { white-space: pre-line; line-height: 1.9; padding: 1.25rem; border-radius: 18px; background: #fff; }
+.ph-news-detail__login { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+
+/* ---------- 平板、手機 ---------- */
+@media (max-width: 900px) {
+  .film__ch--years .film__cap { max-width: none; }
+  .film__sheets { --x0: 6%; --y0: 88%; --dx: 5.6%; --dy: 2.6%; }
+  [data-page="public-home"] .film__years .stop { width: 44vw; }
+  [data-page="public-home"] .film__years .stop:nth-child(odd), [data-page="public-home"] .film__years .stop:nth-child(even) { left: auto; right: 4vw; top: calc(36% + var(--g) * 7.5%); text-align: right; }
+  .film__years .stop p { display: none; }
+  [data-page="public-home"] .film__years .stop::before { display: none; }
+  .film__isoplane { right: 50%; margin-right: -38vw; top: 38%; width: 76vw; }
+  .film__board { left: 50%; right: auto; margin-left: -42vw; top: 42%; width: 84vw; }
+  .film__label--1 { left: 8%; top: 70%; } .film__label--2 { left: 40%; top: 80%; } .film__label--3 { left: 14%; top: 88%; }
+  .film__ch--bundle .bundle-stack { right: -12vw; top: auto; bottom: 4vh; width: 84vw; height: 42vh; }
+  .ph-bento__grid, .ph-picks__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .film__cap { padding-top: 13svh; }
+  .film__title { gap: 4.2rem; font-size: clamp(1.9rem, 9vw, 2.5rem) !important; }
+  .film__seafolder { width: 82px; height: 63px; margin-left: -41px; }
+  .film__ch--fork .tickets { grid-template-columns: 1fr; top: 40svh; }
+  .film__hexplane { width: 700px; margin-left: -350px; }
+  .ph-bento__grid { grid-template-columns: 1fr; } .ph-tile--wide { grid-column: auto; } .ph-tile--tall { grid-row: auto; }
+  .ph-picks__grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- 深色（使用者決定首頁也跟著變深色） ---------- */
+html[data-pub-theme="dark"] [data-page="public-home"] { --ph-paper: #131821; --ph-ink: #f1ebe0; --ph-soft: #a9b1c1; --ph-blue: #84a6f2; --ph-line: rgb(255 255 255 / 12%); }
+html[data-pub-theme="dark"] [data-page="public-home"] .masthead__inner { background: rgb(28 34 48 / var(--pub-glass, .72)); color: var(--ph-ink); }
+html[data-pub-theme="dark"] [data-page="public-home"] .masthead .brand { color: var(--ph-ink); }
+html[data-pub-theme="dark"] .film__title span:first-child { color: #9cc3a6; }
+html[data-pub-theme="dark"] .film__ch--cover .story-scene__lead { background: rgb(19 24 33 / 82%); }
+html[data-pub-theme="dark"] .film__card, html[data-pub-theme="dark"] .ph-tile:not(.ph-tile--tall), html[data-pub-theme="dark"] .ph-news__list a,
+html[data-pub-theme="dark"] .ph-picks__grid a, html[data-pub-theme="dark"] .film__ch--fork .ticket, html[data-pub-theme="dark"] .ph-news-detail__body { background: #1d2431; }
+html[data-pub-theme="dark"] .film__label { background: rgb(29 36 49 / 90%); }
+html[data-pub-theme="dark"] .film__sheet { mix-blend-mode: screen; opacity: .42; }
+html[data-pub-theme="dark"] .film__hexplane span { background: #34352f; } html[data-pub-theme="dark"] .film__hexplane span:nth-child(2n) { background: #3e3e36; }
+html[data-pub-theme="dark"] .film__isoplane { background-image: linear-gradient(rgb(255 255 255 / 6%) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 6%) 1px, transparent 1px); }
+html[data-pub-theme="dark"] .film__years p { color: var(--ph-soft); }
+
+/* ---------- 減少動態：不跑短片，8 幕一幕一幕排 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .js .film { height: auto; margin-top: 0; }
+  .js .film__stage { position: relative; height: auto; overflow: visible; }
+  .js .film__ch { position: relative; min-height: 92svh; opacity: 1; visibility: visible; --t: 0; }
+  .film__flyers, .film__dots { display: none !important; }
+  .film__blur { animation: none; }
+}
+
+/* ---------- 擋掉舊首頁（design-system.css 六幕故事）留下的樣式 ---------- */
+.motion-ready [data-page="public-home"] .film__ch--bundle .bundle-stack span,
+[data-page="public-home"] .film__ch--bundle .bundle-stack span { left: calc(var(--i) * 9%) !important; top: calc(var(--i) * 9%) !important; }
+.js.motion-ready [data-page="public-home"] .film__ch--bundle .bundle-stack span { opacity: clamp(0, (var(--t, 0) + .6 - var(--i) * .06) * 4, 1) !important; }
+[data-page="public-home"] .film__ch--fork .tickets::before, [data-page="public-home"] .film__ch--fork .tickets::after { display: none; }
+[data-page="public-home"] .film__ch--fork .ticket::before, [data-page="public-home"] .film__ch--fork .ticket::after { background: var(--ph-paper); left: 43px; }
+[data-page="public-home"] .film__ch--fork .ticket { border: 0; color: var(--ph-ink); }
+
+/* ---------- 版面微調（2026-11-25 逐幕截圖後） ---------- */
+.film__cap h1, .film__cap h2, .ph-say__text, .ph-bento h2, .ph-final h2 { text-wrap: balance; }
+/* ⑤ 懸浮卡片：往中間、放大，不被右邊切掉 */
+.film__isoplane { right: 8%; top: 22%; width: min(700px, 52vw); }
+/* ⑥ 拼圖：移到標題下方，不壓字 */
+.film__board { top: 30%; right: 7%; width: min(520px, 46vw); }
+/* ⑦ 小人物站在抬起的那一格上；那一格浮得更高 */
+.film__hexplane span.is-lifted { transform: translateZ(calc(30px + 90px * clamp(0, (var(--t, 0) + .6) * 2, 1))); filter: brightness(1.08) drop-shadow(0 0 18px rgb(240 194 74 / 60%)); }
+.film__climber { bottom: 21%; z-index: 7; transform: translateY(calc(-70px * clamp(0, (var(--t, 0) + .6) * 2, 1))); }
+.film__ch--fork .tickets { top: 40svh; }
+@media (max-width: 900px) {
+  .film__isoplane { right: 50%; margin-right: -40vw; top: 40%; width: 80vw; }
+  .film__board { left: 50%; right: auto; margin-left: -42vw; top: 44%; width: 84vw; }
+}
+/* ⑧ 舊首頁 .bundle-stack 是 relative＋min-height，會把字推出畫面；這裡固定在右側 */
+[data-page="public-home"] .film__ch--bundle .bundle-stack { position: absolute; left: auto; right: 5vw; top: 20vh; width: min(44vw, 540px); height: min(60vh, 500px); min-height: 0; }
+@media (max-width: 900px) { [data-page="public-home"] .film__ch--bundle .bundle-stack { right: -10vw; top: auto; bottom: 3vh; width: 84vw; height: 40vh; } }
+[data-page="public-home"] .film__ch--bundle .bundle-stack span {
+  background: linear-gradient(135deg, rgb(150 120 230 / 78%), rgb(90 130 235 / 74%) 50%, rgb(70 190 170 / 70%));
+  border-color: rgb(255 255 255 / 70%); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.ph-tile:last-child { grid-column: 1 / -1; }   /* 最後一格撐滿，不留空格 */
+@media (max-width: 600px) {
+  .film__title { gap: 3.6rem; font-size: clamp(1.5rem, 7.2vw, 2.1rem) !important; }
+  .film__title span { white-space: nowrap; }
+  .film__ch--cover .story-scene__lead { font-size: .9rem; }
+}
+/* 手機實測（2026-11-25）：③ 年份字和疊起來的紙互壓 → 年份移到左上、紙往下壓低；⑦ 三張下一站卡蓋住小人物 → 卡片貼著標題、小人物留在下面 */
+@media (max-width: 600px) {
+  .film__sheets { --x0: 4%; --y0: 94%; --dx: 5.8%; --dy: 2.2%; }
+  [data-page="public-home"] .film__years .stop:nth-child(odd), [data-page="public-home"] .film__years .stop:nth-child(even) { left: 6vw; right: auto; top: calc(37% + var(--g) * 6%); width: 70vw; white-space: nowrap; text-align: left; }
+  [data-page="public-home"] .film__years h3 { font-size: 1.15rem; }
+  .film__ch--fork .tickets { top: 30svh; gap: .5rem; }
+  .film__climber { bottom: 12%; }
+}

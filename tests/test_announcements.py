@@ -480,3 +480,25 @@ def test_notifications_page_mentions_admission_notices(tmp_path):
     app = _app(tmp_path)
     page = _client(app, "s5").get("/notifications").get_data(as_text=True)
     assert "畢業缺口案件、備審送審、電子獎狀與二技公告" in page
+
+
+# ---- 2026-11-25 首頁公開公告：管理員勾「也公開在首頁」才會出現在首頁與 /news/<id>（不改資料表，audience 多一個 public） ----
+
+def test_public_announcement_shows_on_home_and_detail_without_login(tmp_path):
+    app = _app(tmp_path)
+    with app.app_context():
+        shown = svc.create_manual("科上說明會（僅為測試資料）", "週三中午在 E301", {"student", "public"}, _user("admin"))
+        hidden = svc.create_manual("只給學生（僅為測試資料）", "不公開", {"student"}, _user("admin"))
+        draft = svc.create_manual("還沒發布（僅為測試資料）", "草稿", {"student", "public"}, _user("admin"))
+        svc.publish(shown, _user("admin"))
+        svc.publish(hidden, _user("admin"))
+        assert shown.audience == "student,public"
+        assert [row.id for row in svc.public_list()] == [shown.id]
+        ids = shown.id, hidden.id, draft.id
+    client = app.test_client()
+    home = client.get("/").get_data(as_text=True)
+    assert "科上說明會（僅為測試資料）" in home and "只給學生（僅為測試資料）" not in home
+    page = client.get(f"/news/{ids[0]}")
+    assert page.status_code == 200 and "週三中午在 E301" in page.get_data(as_text=True)
+    assert client.get(f"/news/{ids[1]}").status_code == 404
+    assert client.get(f"/news/{ids[2]}").status_code == 404

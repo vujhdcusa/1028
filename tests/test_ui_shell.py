@@ -29,7 +29,7 @@ def test_public_home_uses_the_shared_design_system_and_motion_shell():
     assert b'data-page="public-home"' in response.data
     assert b"/static/css/design-system.css" in response.data
     assert b"/static/js/motion.js" in response.data
-    assert b"data-scatter" in response.data
+    assert b"data-scatter" in response.data and b"data-film" in response.data
     assert b'id="route"' in response.data
 
 
@@ -45,25 +45,23 @@ def test_public_home_no_longer_hardcodes_admission_program_weights():
     assert "簡章範例" not in html
 
 
-def test_public_home_tells_the_six_step_story_in_order():
+def test_public_home_tells_the_eight_scene_story_in_order():
+    """2026-11-25 首頁重做：依使用者 Canva 基準與 20 張參考圖分鏡成 8 幕，捲動推進。"""
     client = ui_app().test_client()
 
     response = client.get("/")
     html = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    assert html.count("data-story-step=") == 6
+    assert html.count("data-story-step=") == 8
     story_beats = [
-        "把五年，拼成下一站",
-        "散落的資料，開始連成一條路",
-        "專一到專五，各有一格位置",
-        "升學、實習、就業",
-        "只留下和目標有關的證明",
-        "五年，組成一份能出發的資料包",
+        "把五年，", "留下，只是第一步", "每一年，都疊在前一年上面", "在一群人裡，被看見的是你",
+        "拍一張，剩下的它來整理", "每一件事，都是一塊拼圖", "同一段累積，走向不同的下一站", "五年，組成一份能出發的資料包",
     ]
     positions = [html.index(beat) for beat in story_beats]
     assert positions == sorted(positions)
     assert html.count("data-route-branch") == 3
+    assert "js/home-film.js" in html and "css/home-film.css" in html
 
 
 def test_public_home_finishes_with_a_login_call_to_action():

@@ -53,11 +53,13 @@ def get_current_user():
 
 @main_bp.route("/")
 def index():
-    return render_template(
-        "index.html",
-        plan=FIVE_YEAR_PLAN,
-        next_stops=NEXT_STOPS,
-    )
+    from app.services import announcement_service
+    try:
+        news = announcement_service.public_list(4)   # 2026-11-25：勾了「公開在首頁」的公告
+    except SQLAlchemyError:
+        db.session.rollback()
+        news = []                                    # 資料庫暫時連不上時，首頁照常顯示，只是沒有公告
+    return render_template("index.html", plan=FIVE_YEAR_PLAN, next_stops=NEXT_STOPS, news=news)
 
 
 @main_bp.get("/health")

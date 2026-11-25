@@ -14,6 +14,8 @@ from app.services.journey_service import current_grade
 from app.services.teacher_scope import students_for_teacher
 
 READER_ROLES = ("student", "teacher", "staff")
+# 2026-11-25 使用者決定：公告可以「公開在首頁」，沒登入也能看全文。不改資料表：在對象欄位多存一個 public
+PUBLIC = "public"
 SEND_REVIEW_KEYWORD = "寄送備審"
 NOT_STATED = "簡章未載明"
 
@@ -66,11 +68,17 @@ def draft_from_schedule(channel, year, actor):
     return draft
 
 
+def audience_value(audience):
+    """表單勾選的對象 → 存進資料庫的字串（角色在前，公開首頁在最後）。"""
+    chosen = set(audience)
+    return ",".join([role for role in READER_ROLES if role in chosen] + ([PUBLIC] if PUBLIC in chosen else []))
+
+
 def create_manual(title, body, audience, actor):
     roles = [role for role in READER_ROLES if role in set(audience)]
     if not title.strip() or not roles:
         raise ValueError("標題和對象都要填")
-    announcement = Announcement(kind="admission", title=title.strip(), body=body.strip(), audience=",".join(roles),
+    announcement = Announcement(kind="admission", title=title.strip(), body=body.strip(), audience=audience_value(audience),
                                 created_by=actor.id)
     db.session.add(announcement)
     db.session.commit()
@@ -110,6 +118,17 @@ def visible_for(user):
     rows = Announcement.query.filter_by(status="published").order_by(Announcement.published_at.desc(),
                                                                       Announcement.id.desc()).all()
     return [row for row in rows if user.role in row.audience_roles]
+
+
+def public_list(limit=None):
+    """首頁用：已發布、勾了「公開在首頁」的公告，新的在前。"""
+    rows = [row for row in Announcement.query.filter_by(status="published").order_by(
+        Announcement.published_at.desc(), Announcement.id.desc()).all() if PUBLIC in row.audience_roles]
+    return rows[:limit] if limit else rows
+
+
+def is_public(announcement):
+    return announcement is not None and announcement.status == "published" and PUBLIC in announcement.audience_roles
 
 
 def can_read(user, announcement):

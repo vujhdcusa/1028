@@ -61,9 +61,28 @@
       <span>資管科學習歷程</span>
     </a>
     <nav class="masthead__links" aria-label="主要導覽">
-        {# 未登入首頁不放字體切換（2026-11-25 使用者：太醜）；登入後在帳號選單調 #}
+        {# 2026-11-25 使用者：玻璃列只有一顆登入太空。加上公告、官網、外觀設定（和登入後同一組設定，存在這台瀏覽器） #}
+        <a class="pub-link" href="{{ url_for('main.index', _anchor='news') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><span>公告</span></a>
+        <a class="pub-link" href="https://im.ukn.edu.tw/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/></svg><span>資管科官網</span></a>
+        <div class="pub-prefs" data-pub-prefs>
+          <button type="button" class="pub-link pub-prefs__btn" aria-expanded="false" aria-controls="pub-prefs-panel" data-pub-prefs-toggle><b aria-hidden="true">Aa</b><span class="visually-hidden">外觀設定</span></button>
+          <div class="pub-prefs__panel" id="pub-prefs-panel" role="group" aria-label="外觀設定" hidden>
+            <label class="pub-prefs__row"><span>字體大小 <output data-pub-fs-out>16px</output></span>
+              <input type="range" min="14" max="24" step="1" value="16" data-pub-fs aria-label="字體大小"></label>
+            <div class="pub-prefs__row"><span>外觀</span>
+              <div class="pub-seg" role="group" aria-label="深淺色">
+                <button type="button" data-pub-theme="light" aria-pressed="false">淺色</button>
+                <button type="button" data-pub-theme="dark" aria-pressed="false">深色</button>
+                <button type="button" data-pub-theme="auto" aria-pressed="true">跟系統</button>
+              </div></div>
+            <label class="pub-prefs__row"><span>玻璃效果 <output data-pub-glass-out>標準</output></span>
+              <input type="range" min="0" max="100" step="5" value="40" data-pub-glass aria-label="玻璃效果（清透到不透明）"></label>
+          </div>
+        </div>
         {% if active != "login" %}<a class="button button--small" href="{{ url_for('main.login') }}">登入</a>{% endif %}
     </nav>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/public-shell.css') }}">
+    <script src="{{ url_for('static', filename='js/public-prefs.js') }}" defer></script>
   </div>
 </header>
 {% endif %}

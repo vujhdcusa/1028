@@ -1,0 +1,33 @@
+/* 公開頁頂端列（2026-11-25）：公告、資管科官網、Aa 外觀設定、登入。外觀和登入後的帳號選單同一組設定。 */
+.masthead__links { display: flex; align-items: center; gap: .25rem; }
+.pub-link {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; padding: 0 .75rem; border: 0; border-radius: 999px;
+  background: transparent; color: inherit; font: inherit; font-size: .95rem; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.pub-link:hover { background: rgb(28 34 48 / 7%); }
+.pub-link:focus-visible { outline: 3px solid #3158bd; outline-offset: 2px; }
+.pub-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pub-prefs { position: relative; }
+.pub-prefs__btn b { font-family: var(--font-serif, serif); font-size: 1.05rem; }
+.pub-prefs__panel {
+  position: absolute; right: 0; top: calc(100% + .5rem); z-index: 40; width: min(19rem, calc(100vw - 2rem)); display: grid; gap: .9rem;
+  padding: 1rem; border: 1px solid rgb(28 34 48 / 12%); border-radius: 22px; background: #f8f5ee; color: #1c2230;
+  box-shadow: 0 24px 50px -24px rgb(28 34 48 / 45%);
+}
+.pub-prefs__panel[hidden] { display: none; }
+.pub-prefs__row { display: grid; gap: .4rem; font-size: .9rem; font-weight: 700; }
+.pub-prefs__row span { display: flex; justify-content: space-between; }
+.pub-prefs__row output { color: #3158bd; }
+.pub-prefs__row input[type="range"] { width: 100%; accent-color: #3158bd; min-height: 28px; }
+.pub-seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(28 34 48 / 8%); }
+.pub-seg button { flex: 1; min-height: 36px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.pub-seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 16%); color: #3158bd; }
+@media (max-width: 640px) {
+  .pub-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pub-link { padding: 0 .55rem; min-width: 40px; justify-content: center; }
+}
+html[data-pub-theme="dark"] .pub-link:hover { background: rgb(255 255 255 / 8%); }
+html[data-pub-theme="dark"] .pub-prefs__panel { background: #232a3a; color: #ece6da; border-color: rgb(255 255 255 / 10%); }
+html[data-pub-theme="dark"] .pub-seg { background: rgb(255 255 255 / 8%); }
+html[data-pub-theme="dark"] .pub-seg button[aria-pressed="true"] { background: #33405a; color: #a9c1f5; }
+html[data-pub-theme="dark"] .pub-prefs__row output { color: #a9c1f5; }

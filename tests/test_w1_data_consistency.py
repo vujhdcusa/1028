@@ -130,7 +130,7 @@ def test_every_page_uses_the_same_number_and_wording(world):
 def test_dashboard_and_pages_show_the_gap_person(world):
     client = login(world, "tea")
     home = client.get("/teacher/dashboard").get_data(as_text=True)
-    assert re.search(r"有缺口</span><strong>1</strong>", home)
+    assert "有缺口 1、" in home  # 設計評審 T1 拿掉重複數字卡，人數改在「畢業門檻」入口卡
     assert "缺口生" in client.get("/teacher/graduation").get_data(as_text=True)
     chief = login(world, "chief")
     page = chief.get("/staff/students").get_data(as_text=True)
