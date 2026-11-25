@@ -183,3 +183,20 @@ def test_curriculum_page_shows_builtin_credit_rules():
     app = make_app()
     page = login(app).get("/admin/curriculum").get_data(as_text=True)
     assert "data-builtin-curriculum" in page and "111 學年度入學：總學分 220" in page
+
+
+def test_account_status_is_label_not_button_and_disable_is_danger():
+    """「啟用中」原本用 queue-badge，看起來像按鈕（教師端對話轉交；做法沿用 e13fa9fd）。"""
+    app = make_app()
+    client = login(app)
+    html = client.get("/admin/accounts").get_data(as_text=True)
+    listing = html.split('class="work-list admin-account-list"', 1)[1]
+    assert 'class="account-state account-state--on" data-account-active-status>啟用中' in listing
+    assert "queue-badge" not in listing
+    assert 'account-toggle--danger" type="submit">停用</button>' in listing
+
+
+def test_ocr_page_does_not_show_dev_laptop_model():
+    app = make_app()
+    html = login(app).get("/admin/ocr").get_data(as_text=True)
+    assert "RTX 4060" not in html and "開發筆電" not in html and "有獨立顯示卡時一頁約 6 秒" in html
