@@ -183,6 +183,76 @@ document.querySelectorAll("[data-upload]").forEach((zone) => {
     button.addEventListener("click", () => rotate(Number(button.dataset.rotate)));
   });
 
+  // 裁切（2026-11-25 使用者要求）：在預覽圖上拖一個框，套用後用畫布裁成新檔案，換掉要上傳的檔案
+  const cropper = field.querySelector("[data-cropper]");
+  const cropOpen = tools?.querySelector("[data-crop-open]");
+  if (cropper && cropOpen) {
+    const stage = cropper.querySelector("[data-crop-stage]");
+    const img = cropper.querySelector("[data-crop-img]");
+    const box = cropper.querySelector("[data-crop-box]");
+    let rect = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };   // 以圖片寬高的比例記錄，換螢幕大小也對
+    const paint = () => {
+      Object.assign(box.style, { left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%` });
+    };
+    cropOpen.addEventListener("click", () => {
+      if (!preview.src) return;
+      img.src = preview.src;
+      rect = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };
+      paint();
+      cropper.hidden = false;
+      zone.hidden = true;
+      tools.hidden = true;
+    });
+    const close = () => { cropper.hidden = true; zone.hidden = false; tools.hidden = !preview.src; };
+    cropper.querySelector("[data-crop-cancel]").addEventListener("click", close);
+    let drag = null;
+    stage.addEventListener("pointerdown", (event) => {
+      const handle = event.target.dataset.h || (event.target === box ? "move" : null);
+      if (!handle) return;
+      event.preventDefault();
+      const r = img.getBoundingClientRect();
+      drag = { handle, sx: event.clientX, sy: event.clientY, start: { ...rect }, w: r.width, h: r.height };
+      stage.setPointerCapture(event.pointerId);
+    });
+    stage.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const dx = (event.clientX - drag.sx) / drag.w;
+      const dy = (event.clientY - drag.sy) / drag.h;
+      const s = drag.start; const min = 0.08;
+      let { x, y, w, h } = s;
+      if (drag.handle === "move") {
+        x = Math.min(1 - w, Math.max(0, s.x + dx)); y = Math.min(1 - h, Math.max(0, s.y + dy));
+      } else {
+        if (drag.handle.includes("w")) { x = Math.min(s.x + s.w - min, Math.max(0, s.x + dx)); w = s.x + s.w - x; }
+        if (drag.handle.includes("e")) { w = Math.min(1 - s.x, Math.max(min, s.w + dx)); }
+        if (drag.handle.includes("n")) { y = Math.min(s.y + s.h - min, Math.max(0, s.y + dy)); h = s.y + s.h - y; }
+        if (drag.handle.includes("s")) { h = Math.min(1 - s.y, Math.max(min, s.h + dy)); }
+      }
+      rect = { x, y, w, h };
+      paint();
+    });
+    const end = () => { drag = null; };
+    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointercancel", end);
+    cropper.querySelector("[data-crop-apply]").addEventListener("click", () => {
+      const file = input.files[0];
+      if (!file) { close(); return; }
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(rect.w * nw); canvas.height = Math.round(rect.h * nh);
+      canvas.getContext("2d").drawImage(img, rect.x * nw, rect.y * nh, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+      const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+      canvas.toBlob((blob) => {
+        const files = new DataTransfer();
+        files.items.add(new File([blob], file.name, { type }));
+        input.files = files.files;
+        close();
+        show();
+        if (status) status.textContent += "（已裁切）";
+      }, type, 0.92);
+    });
+  }
+
   input.addEventListener("change", show);
   // 拖檔案進來時框變色（真正接收檔案的是蓋在上面的 input）
   input.addEventListener("dragenter", () => zone.classList.add("is-dragging"));

@@ -94,54 +94,46 @@
     </div>
   </section>
 
-  {# ---- 總覽：總學分環＋四條量表＋倒數 ---- #}
-  {% set total_meter = board.meters[3] %}
-  <section data-feature-id="student-graduation-progress" class="gd-top" aria-labelledby="gd-top-heading" data-gd-top data-tour="查看目前進度，了解學分與證照狀況。" data-tour-order="2">
+  {# ---- 總覽（2026-11-25 設計評審改版）：原本一個大環只畫總學分，旁邊四條量表＋四顆標籤重複說同一件事。
+       改成像「健身」App 的活動圓環：四個門檻各一張卡、各一個小圓環，卡上只放一個大數字和一句白話狀態；
+       顏色就是狀態（達到＝主色、有缺口＝紅、修課中／待確認＝琥珀），不再另外貼標籤。點卡片打開下面對應的區塊。 ---- #}
+  {% set state_words = {"met": "達到", "gap": "有缺口", "progress": "修課中", "insufficient_data": "有資料待確認",
+                         "rule_unverified": "待人工確認", "transfer_pending": "抵免待核對"} %}
+  <section data-feature-id="student-graduation-progress" class="gd-top gd-top--rings" aria-labelledby="gd-top-heading" data-gd-top data-tour="四個畢業門檻各一個圓環，點一張看細項。" data-tour-order="2">
     <h2 id="gd-top-heading" class="gd-sr">整體進度</h2>
-    <div class="gd-ring{% if overall == 'met' %} is-done{% endif %}" data-gd-ring style="--p: {{ total_meter.pct }}">
-      <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-        <circle class="gd-ring__bg" cx="60" cy="60" r="52"></circle>
-        <circle class="gd-ring__fg" cx="60" cy="60" r="52" pathLength="100"></circle>
-      </svg>
-      <div class="gd-ring__txt">
-        {% if total_meter.have is none %}
-        <b>？</b><span>總學分待確認</span>
-        {% else %}
-        <b data-count="{{ total_meter.have }}">{{ total_meter.have }}</b><span>／{{ total_meter.need }} 總學分</span>
-        {% endif %}
-      </div>
-    </div>
-
-    <div class="gd-top__main">
-      <div class="g2-status">
-        <p class="tag {{ tag }} g2-pill" role="status" data-grad-overall="{{ overall }}">{{ label }}</p>
-        <span class="g2-count">目前階段：{{ stage_text }}{% if not stage.formal %}（專四下以後才會正式列為缺口）{% endif %}</span>
-      </div>
-      <ul class="gd-meters" data-credit-bars>
-        {% for m in board.meters %}
-        {% set data = items[m.item] %}
-        {% set rlabel, rtag = check.RESULT_LABELS[data.result] %}
-        <li data-meter-key="{{ m.item }}" data-meter-value="{{ 0 if m.have is none else m.have }}" data-meter-pct="{{ m.pct }}" data-meter-name="{{ m.name }}" data-meter-need="{{ m.need }}">
-          <a class="gd-meter gd-meter--{{ data.result }}" href="#gd-{{ m.item }}" data-open-block="{{ m.item }}">
-            <span class="gd-meter__name">{{ m.name }}</span>
-            <span class="g2-track" role="img" aria-label="{{ m.name }} {% if m.have is none %}待確認{% else %}已有 {{ m.have }}／{{ m.need }} {{ m.unit }}{% endif %}"><i style="--w: {{ m.pct }}%"></i></span>
-            <span class="gd-meter__num">{% if m.have is none %}待確認{% else %}<b>{{ m.have }}</b>／{{ m.need }}{% if m.short %}<em>還差 {{ m.short }}</em>{% else %}<em class="ok">達到</em>{% endif %}{% endif %}</span>
-            <span class="tag {{ rtag }}">{{ rlabel }}</span>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-      <p class="g2-small">數字是目前已確認資料的累計數字；是否算缺口看各區塊的判斷結果。</p>
-    </div>
-
-    <div class="gd-clock" data-check-countdown-box>
-      {% if countdown and countdown.days is not none and countdown.days >= 0 %}
-      <p class="gd-clock__days"><b data-count="{{ countdown.days }}">{{ countdown.days }}</b><span>天</span></p>
-      {% endif %}
-      {% if countdown %}<p class="notice g2-countdown" data-check-countdown>{{ countdown.text }}</p>
+    <header class="gd-sum">
+      <p class="gd-sum__line gd-sum__line--{{ overall }}" role="status" data-grad-overall="{{ overall }}">{{ label }}</p>
+      <span class="gd-sum__stage">目前階段：{{ stage_text }}{% if not stage.formal %}（專四下以後才會正式列為缺口）{% endif %}</span>
+    </header>
+    <ul class="gd-rings" data-credit-bars data-gd-ring>
+      {% for m in board.meters %}
+      {% set data = items[m.item] %}
+      <li data-meter-key="{{ m.item }}" data-meter-value="{{ 0 if m.have is none else m.have }}" data-meter-pct="{{ m.pct }}" data-meter-name="{{ m.name }}" data-meter-need="{{ m.need }}">
+        <a class="gd-card gd-card--{{ data.result }}" href="#gd-{{ m.item }}" data-open-block="{{ m.item }}"
+           aria-label="{{ m.name }}：{% if m.have is none %}待確認{% else %}{{ m.have }}／{{ m.need }} {{ m.unit }}{% endif %}，{{ state_words.get(data.result, '') }}">
+          <span class="gd-mini" style="--p: {{ m.pct }}" aria-hidden="true">
+            <svg viewBox="0 0 44 44" focusable="false"><circle class="gd-mini__bg" cx="22" cy="22" r="18"></circle><circle class="gd-mini__fg" cx="22" cy="22" r="18" pathLength="100"></circle></svg>
+            {% if data.result == "met" %}<i>✓</i>{% else %}<i>{{ m.pct|round|int }}%</i>{% endif %}
+          </span>
+          <span class="gd-card__name">{{ m.name }}</span>
+          <span class="gd-card__num">{% if m.have is none %}<b>？</b>{% else %}<b data-count="{{ m.have }}">{{ m.have }}</b><small>／{{ m.need }} {{ m.unit }}</small>{% endif %}</span>
+          <span class="gd-card__state">
+            {%- if m.have is none -%}資料待確認
+            {%- elif m.short -%}還差 {{ m.short }} {{ m.unit }}{% if data.result == "progress" %} · 修課中{% elif data.result != "gap" %} · {{ state_words.get(data.result, "") }}{% endif %}
+            {%- elif data.result == "met" -%}達到
+            {%- else -%}數量夠了，{{ state_words.get(data.result, "") }}{%- endif -%}
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="gd-clock gd-clock--row" data-check-countdown-box>
+      {% if countdown and countdown.days is not none and countdown.days >= 0 %}<p class="gd-clock__days"><b data-count="{{ countdown.days }}">{{ countdown.days }}</b><span>天</span></p>{% endif %}
+      {% if countdown %}<p class="g2-countdown" data-check-countdown>{{ countdown.text }}</p>
       {% else %}<p class="g2-small">專四、專五上才有教務處的畢業檢核，到時這裡會倒數。</p>{% endif %}
-      <p class="gd-clock__todo">{% if board.steps %}下一步還有 <b>{{ board.steps|length }}</b> 件{% else %}目前沒有要補的事{% endif %}</p>
+      {% if board.steps %}<a class="gd-clock__todo" href="#gd-steps-heading">下一步還有 <b>{{ board.steps|length }}</b> 件 →</a>{% else %}<p class="gd-clock__todo">目前沒有要補的事</p>{% endif %}
     </div>
+    <p class="g2-small">數字是目前已確認資料的累計；還沒確認的檔案不算。</p>
   </section>
 
   <div class="gd-grid">

@@ -17,7 +17,8 @@ SKEW_LIMIT = 3.0  # 度
 SKEW_ANGLES = [x / 2 for x in range(-24, 25)]  # -12°～+12°，每 0.5° 一格
 LAPLACIAN = ImageFilter.Kernel((3, 3), [0, 1, 0, 1, -4, 1, 0, 1, 0], scale=1, offset=128)
 
-MESSAGE = "這張照片可能看不清楚，建議重拍：{reasons}。系統沒有擋下，請對照原圖確認辨識結果。"
+# 2026-11-25 使用者看不懂原本的句子（「系統沒有擋下」是工程用語）。改成白話：發生什麼事、會怎樣、你可以怎麼做
+MESSAGE = "{reasons}，電腦可能讀錯字，建議重拍。不重拍也可以：請對照原圖，把下面每一格看一遍。"
 
 
 def _gray(image, long_side):

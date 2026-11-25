@@ -68,9 +68,10 @@
     </details>
   </form>
   {% if map_points %}
-  <div class="seg target-view-switch mb-1" role="group" aria-label="校系檢視" data-target-view-switch hidden>
-    <button class="button button--small button--line" type="button" data-target-view="list" aria-controls="target-list-panel" aria-pressed="true">清單</button>
-    <button class="button button--small button--line" type="button" data-target-view="map" aria-controls="target-map-panel" aria-pressed="false">地圖</button>
+  {# 2026-11-25 使用者：清單／地圖切換太小找不到。撐滿整列、加圖示，隨版面寬度伸縮 #}
+  <div class="seg seg--full seg--big target-view-switch mb-1" role="group" aria-label="校系檢視" data-target-view-switch hidden>
+    <button type="button" data-target-view="list" aria-controls="target-list-panel" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>清單</button>
+    <button type="button" data-target-view="map" aria-controls="target-map-panel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>地圖</button>
   </div>
   <div id="target-map-panel">{% include "partials/school_map.html" %}</div>
   {% endif %}

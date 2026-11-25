@@ -1005,3 +1005,72 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 [data-grad-overview] > summary::after { content: ""; position: absolute; right: .4rem; top: 1.1rem; width: .55rem; height: .55rem;
   border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s; opacity: .7; }
 [data-grad-overview][open] > summary::after { transform: rotate(-135deg); top: 1.35rem; }
+
+/* ---------- 上傳頁（2026-11-25 使用者：有些人不看字、只會按下一步） ---------- */
+/* 手動登錄兩步：目前這步亮起來，做完打勾 */
+[data-ui="student-v2"] .upload-steps { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: 0; list-style: none; }
+[data-ui="student-v2"] .upload-steps[hidden] { display: none; }
+[data-ui="student-v2"] .upload-steps__step { display: flex; align-items: center; gap: .55rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 16px; color: var(--soft); }
+[data-ui="student-v2"] .upload-steps__step b { display: grid; place-items: center; flex: 0 0 1.8rem; height: 1.8rem; border-radius: 50%; border: 2px solid currentColor; font-size: .9rem; }
+[data-ui="student-v2"] .upload-steps__step span { display: grid; font-weight: 700; line-height: 1.35; }
+[data-ui="student-v2"] .upload-steps__step small { font-weight: 400; color: var(--soft); }
+[data-ui="student-v2"] .upload-steps__step.is-now { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+[data-ui="student-v2"] .upload-steps__step.is-now b { background: var(--accent); border-color: var(--accent); color: var(--on); }
+[data-ui="student-v2"] .upload-steps__step.is-done b { background: var(--accent); border-color: var(--accent); color: transparent; position: relative; }
+[data-ui="student-v2"] .upload-steps__step.is-done b::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--on); }
+/* 還沒選檔案：按鈕看起來暫時不能按（仍可按，按了會把選檔框亮起來） */
+[data-ui="student-v2"] .button.is-waiting { background: transparent; color: var(--soft); border: 1.5px dashed var(--line); }
+/* 沒選檔就按：選檔框閃一下＋輕輕搖，眼睛自然看過去 */
+@keyframes dropzone-nudge { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+[data-ui="student-v2"] .dropzone.is-nudge { border-color: var(--accent) !important; box-shadow: 0 0 0 4px var(--accent-soft); animation: dropzone-nudge .45s ease; }
+@media (prefers-reduced-motion: reduce) { [data-ui="student-v2"] .dropzone.is-nudge { animation: none; } }
+@media (max-width: 520px) { [data-ui="student-v2"] .upload-steps { grid-template-columns: 1fr; } }
+/* 照片品質提醒：一句白話＋右邊一顆「重拍再傳」 */
+[data-ui="student-v2"] .photo-check { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; }
+[data-ui="student-v2"] .photo-check > span { flex: 1 1 18rem; }
+/* 刪除類第三級按鈕：外框＋紅字（蘋果「破壞性動作用紅色」），按了一定先確認 */
+[data-ui="student-v2"] .button--danger-text { color: var(--danger, #b4453a); }
+[data-ui="student-v2"] .button--danger-text:hover { border-color: var(--danger, #b4453a); }
+/* 上傳裁切（2026-11-25）：圖片上一個可拖的框，框外變暗；四角圓點 24px（觸控 44px 由透明外圈補） */
+.cropper { display: grid; gap: .6rem; }
+.cropper[hidden] { display: none; }
+.cropper__stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; touch-action: none; user-select: none; }
+.cropper__img { display: block; max-width: 100%; max-height: 60vh; }
+.cropper__box { position: absolute; box-sizing: border-box; border: 2px solid #fff; cursor: move; box-shadow: 0 0 0 9999px rgb(0 0 0 / .55); }
+.cropper__stage { overflow: hidden; border-radius: 12px; }
+.cropper__h { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .4); }
+.cropper__h::after { content: ""; position: absolute; inset: -11px; }
+.cropper__h--nw { left: -11px; top: -11px; cursor: nwse-resize; } .cropper__h--se { right: -11px; bottom: -11px; cursor: nwse-resize; }
+.cropper__h--ne { right: -11px; top: -11px; cursor: nesw-resize; } .cropper__h--sw { left: -11px; bottom: -11px; cursor: nesw-resize; }
+.cropper__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+/* ---------- 分段控制加大版（2026-11-25 使用者：清單／地圖找不到）----------
+   撐滿整列、隨版面寬度伸縮；每段有圖示＋字，選中那段浮起來。和頂端導覽的膠囊（玻璃列裡的按鈕）長得不一樣，
+   一眼分得出「這是這一區裡的切換」。 */
+[data-ui="student-v2"] .seg--big { display: flex; width: 100%; padding: 4px; border-radius: 16px; }
+[data-ui="student-v2"] .seg--big > :is(a, button) {
+  flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 2.9rem; border-radius: 12px; font-size: var(--fs-md, 1.0625rem); text-decoration: none !important;
+}
+[data-ui="student-v2"] .seg--big svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[data-ui="student-v2"] .seg--big > [aria-pressed="true"], [data-ui="student-v2"] .seg--big > [aria-current] { color: var(--accent); }
+[data-ui="student-v2"] .target-view-switch.seg--big > button[aria-pressed="true"] { text-decoration: none; border: 0; }
+
+/* 「我的資料」子分頁改成同一種分段控制（凹槽＋選中那段浮起），撐滿內容寬度；手機放不下就左右滑。
+   頂端導覽是玻璃列上的膠囊、這裡是凹進去的槽，兩層長得不同，不會像「卡著兩排一樣的東西」。 */
+[data-ui="student-v2"] .subnav__inner {
+  display: flex; flex-wrap: nowrap; align-items: stretch; gap: 2px; padding: 4px; margin: 0 auto;
+  border-radius: 16px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow-x: auto; scrollbar-width: none;
+}
+[data-ui="student-v2"] .subnav__inner::-webkit-scrollbar { display: none; }
+[data-ui="student-v2"] .subnav__title { display: none; }
+[data-ui="student-v2"] .subnav a {
+  flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1rem;
+  border: 0; border-radius: 12px; background: transparent; color: var(--soft); white-space: nowrap;
+}
+[data-ui="student-v2"] .subnav a:hover { background: color-mix(in srgb, var(--card) 55%, transparent); border: 0; }
+[data-ui="student-v2"] .subnav a[aria-current="page"] {
+  background: var(--card); color: var(--accent); font-weight: 800;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .16), 0 0 0 .5px rgb(0 0 0 / .06);
+}
+.dropzone[hidden], .dropzone__tools[hidden] { display: none !important; }   /* 裁切時把選檔框藏起來（原本 display 規則蓋過 hidden） */
