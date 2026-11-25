@@ -138,7 +138,8 @@ def test_local_autobiography_page_labels_the_draft_as_local_simulation():
     app = create_local_demo_app()
     with app.app_context():
         student = User.query.filter_by(username="student_demo").one()
-        program = AdmissionProgram.query.filter_by(program_code="208003").one()
+        program = (AdmissionProgram.query.filter_by(program_code="208003", status="published")
+                   .order_by(AdmissionProgram.admission_year.desc()).first())  # 新版資料同代碼有兩個學年度
         db.session.add(StudentTarget(student_id=student.id, rule_version_id=program.id))
         db.session.commit()
         program_id = program.id

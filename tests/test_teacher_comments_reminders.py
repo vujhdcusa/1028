@@ -212,6 +212,12 @@ def test_teacher_decision_shows_success_message(setup):
                         data={"decision": "needs_revision", "comment": "請補上第二段的成果（測試資料）", "taken_at": taken_at},
                         follow_redirects=True).get_data(as_text=True)
     assert "已送出修改建議" in page
+    with app.app_context():  # 模擬學生已依留言修改（退回後沒改不能重送，走查 P-12）
+        returned = db.session.get(PackageReview, review_id)
+        changed = dict(returned.snapshot_json)
+        changed["facts"] = list(changed.get("facts", [])) + [{"text": "退回前的舊資料（測試資料）"}]
+        returned.snapshot_json = changed
+        db.session.commit()
     student.post(f"/student/targets/{ids['im']}/review")  # 學生重送
     with app.app_context():
         review = PackageReview.query.order_by(PackageReview.id.desc()).first()
