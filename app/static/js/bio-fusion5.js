@@ -732,3 +732,52 @@ var F5 = (function () {
     paint();
   });
 })();
+
+/* 融合 5 驗收修正 6：左側目錄標出「目前看到的章」，跟著紙張捲動位置走；點目錄跳頁後也馬上標對。
+   判斷方式：紙區上緣往下三分之一的位置落在哪一章（每章從它的標題那張紙開始，到下一章開始前為止）。 */
+(function () {
+  "use strict";
+  var page = document.querySelector("[data-f5]");
+  var stage = page && page.querySelector("[data-a4-stage]");
+  var links = page ? Array.prototype.slice.call(page.querySelectorAll("#bio-outline a[href^='#']")) : [];
+  if (!stage || !links.length) return;
+  var targets = links.map(function (link) {
+    return {link: link, el: page.querySelector(link.getAttribute("href"))};
+  }).filter(function (t) { return t.el; });
+  var current = null;
+  function mark(link) {
+    if (link === current) return;
+    if (current) { current.classList.remove("is-current"); current.removeAttribute("aria-current"); }
+    current = link;
+    if (link) {
+      link.classList.add("is-current");
+      link.setAttribute("aria-current", "location");
+      var box = link.closest(".bio-document-outline");
+      if (box) {
+        var l = link.getBoundingClientRect(), b = box.getBoundingClientRect();
+        if (l.top < b.top || l.bottom > b.bottom) box.scrollTop += l.top - b.top - b.height / 3;
+      }
+    }
+  }
+  function update() {
+    var view = stage.getBoundingClientRect();
+    var line = view.top + view.height / 3;
+    var found = null;
+    targets.forEach(function (t) { if (t.el.getBoundingClientRect().top <= line) found = t.link; });
+    mark(found);
+  }
+  var ticking = false;
+  stage.addEventListener("scroll", function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () { ticking = false; update(); });
+  }, {passive: true});
+  links.forEach(function (link) {
+    link.addEventListener("click", function () {
+      mark(link);
+      setTimeout(update, 700);   // 平滑捲動結束後再依實際位置確認一次
+    });
+  });
+  window.addEventListener("resize", update);
+  update();
+})();
