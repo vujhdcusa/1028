@@ -56,7 +56,7 @@ def test_public_home_tells_the_eight_scene_story_in_order():
     assert html.count("data-story-step=") == 8
     story_beats = [
         "把五年，", "留下，只是第一步", "每一年，都疊在前一年上面", "在一群人裡，被看見的是你",
-        "拍一張，剩下的它來整理", "每一件事，都是一塊拼圖", "同一段累積，走向不同的下一站", "五年，組成一份能出發的資料包",
+        "拍一張，剩下的它來整理", "每一件事，都是一塊拼圖", "同一段累積，走向不同的下一站", "五年，一鍵打包成備審資料",
     ]
     positions = [html.index(beat) for beat in story_beats]
     assert positions == sorted(positions)

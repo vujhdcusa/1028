@@ -42,6 +42,57 @@
     say.setAttribute("data-split", "1");
     if (reduce) sayChars.forEach(function (x) { x.classList.add("is-lit"); });
   }
+
+  // ---- ④ 資管科小助手：捲到第四幕時蹦出來；可以拖著走；點一下（或 Enter／空白鍵）打開介紹卡 ----
+  var helper = film.querySelector("[data-helper]");
+  var card = document.getElementById("helper-card");
+  function placeCard() {
+    if (!helper || !card) return;
+    var b = helper.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 32);
+    var x = b.right + 12 + w > window.innerWidth - 16 ? b.left - w - 12 : b.right + 12;
+    x = Math.max(16, Math.min(x, window.innerWidth - w - 16));
+    var y = Math.max(80, Math.min(b.top, window.innerHeight - 340));
+    card.style.setProperty("--cx", x + "px"); card.style.setProperty("--cy", y + "px");
+  }
+  function openCard(open) {
+    if (!card) return;
+    card.hidden = !open; helper.setAttribute("aria-expanded", String(open));
+    if (open) placeCard();
+  }
+  if (helper) {
+    var dx = 0, dy = 0, start = null, moved = false;
+    helper.addEventListener("pointerdown", function (e) {
+      start = { x: e.clientX, y: e.clientY, dx: dx, dy: dy }; moved = false;
+      helper.setPointerCapture(e.pointerId);
+    });
+    helper.addEventListener("pointermove", function (e) {
+      if (!start) return;
+      var mx = e.clientX - start.x, my = e.clientY - start.y;
+      if (!moved && Math.abs(mx) + Math.abs(my) < 6) return;
+      moved = true; helper.classList.add("is-dragging");
+      var hb = stage ? stage.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+      dx = Math.max(-hb.width * 0.5, Math.min(hb.width * 0.4, start.dx + mx));
+      dy = Math.max(-hb.height * 0.25, Math.min(hb.height * 0.5, start.dy + my));
+      helper.style.setProperty("--dx", dx + "px"); helper.style.setProperty("--dy", dy + "px");
+      if (card && !card.hidden) placeCard();
+    });
+    function end() { if (!start) return; helper.classList.remove("is-dragging"); if (!moved) openCard(card && card.hidden); start = null; }
+    helper.addEventListener("pointerup", end);
+    helper.addEventListener("pointercancel", function () { start = null; helper.classList.remove("is-dragging"); });
+    helper.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCard(card && card.hidden); } });
+    if (card) {
+      card.querySelector("[data-helper-close]").addEventListener("click", function () { openCard(false); helper.focus(); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !card.hidden) { openCard(false); helper.focus(); } });
+    }
+    if (reduce) helper.classList.add("is-popped");
+  }
+
+  // 短片後的六格功能：捲到才依序浮現
+  var reveal = document.querySelector("[data-reveal]");
+  if (reveal) {
+    if (reduce || !("IntersectionObserver" in window)) { reveal.classList.add("is-in"); }
+    else { var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { reveal.classList.add("is-in"); io.disconnect(); } }); }, { threshold: 0.2 }); io.observe(reveal); }
+  }
   if (reduce || !stage || !C) return;
 
   // ---- ② 飛行資料夾 ----
@@ -58,7 +109,10 @@
   for (var n = 0; n < N; n++) { var fl = document.createElement("span"); fl.className = "film__flyer"; layer.appendChild(fl); flyers.push(fl); }
   var BLUE = [79, 132, 220], BRIGHT = [56, 152, 236];
   var QUEUE = [[229, 183, 189], [223, 176, 127], [174, 191, 232], [212, 189, 114], [169, 182, 194]];
-  var L0 = [], L1 = [];
+  var L0 = [], L1 = [], L2 = [];
+  var sheets = Array.prototype.slice.call(film.querySelectorAll(".film__sheet"));
+  var TAN30 = Math.tan(30 * Math.PI / 180);
+  function rgb(str) { var m = (str || "").match(/\d+/g); return m ? [+m[0], +m[1], +m[2]] : BLUE; }
 
   function measure() {
     var sr = stage.getBoundingClientRect();
@@ -80,6 +134,14 @@
       L1.push({ x: W * (x0 + (x1 - x0) * uu), y: H * (y0 + (y1 - y0) * uu) - base * 0.4,
                 w: a === half ? base * 1.35 : base * (1 - uu * 0.35), ry: a === half ? -16 : -44,
                 c: a === half ? BRIGHT : QUEUE[a % QUEUE.length] });
+    }
+    // ③ 落點：第三幕的玻璃方片（img-001）。資料夾壓扁、側傾成方片，再交給真正的方片
+    L2 = [];
+    for (var b = 0; b < N; b++) {
+      var sh = sheets[Math.round(b * (sheets.length - 1) / Math.max(1, N - 1))];
+      if (!sh) { L2.push(L1[b]); continue; }
+      var sw = sh.offsetWidth, shh = sh.offsetHeight;
+      L2.push({ x: sh.offsetLeft, y: sh.offsetTop + sw / 2 * TAN30, w: sw, h: shh, c: rgb(getComputedStyle(sh).backgroundColor) });
     }
   }
 
@@ -105,18 +167,29 @@
         if (dots[k]) dots[k].classList.toggle("is-on", Math.round(p) === k);
       }
       if (sea) sea.style.setProperty("--lift", clamp(p * 2.5, 0, 1).toFixed(2));
-      // 資料夾從海裡飛起來 → 排成隊列 → 到第三幕前淡出
-      var o = p < 1 ? clamp(p * 4, 0, 1) : clamp(1 - (p - 1) * 2.4, 0, 1);
+      if (helper) {
+        var near = p > 2.52 && p < 3.75;
+        if (near && !helper.classList.contains("is-popped")) helper.classList.add("is-popped");
+        if (!near && helper.classList.contains("is-popped") && (p < 2.3 || p > 3.9)) { helper.classList.remove("is-popped"); openCard(false); }
+      }
+      // 資料夾從海裡飛起來 → 排成隊列（②）→ 慢慢壓扁、側傾成玻璃方片（③）→ 交給真正的方片
+      var o = p < 1 ? clamp(p * 4, 0, 1) : clamp(1 - (p - 1.86) * 7, 0, 1);
       layer.style.opacity = o.toFixed(3);
-      if (o > 0) {
+      if (o > 0 && L2.length) {
         for (var n2 = 0; n2 < N; n2++) {
-          var A = L0[n2], B = L1[n2];
-          var t = ease(clamp(p * 1.3 - n2 * 0.3 / N, 0, 1));   // 一個接一個起飛，彼此錯開
-          var x = mix(A.x, B.x, t), y = mix(A.y, B.y, t), w = mix(A.w, B.w, t), ry = mix(A.ry, B.ry, t);
-          var col = [mix(A.c[0], B.c[0], t) | 0, mix(A.c[1], B.c[1], t) | 0, mix(A.c[2], B.c[2], t) | 0];
-          var el = flyers[n2];
-          el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) perspective(700px) rotateY(" + ry.toFixed(1) + "deg) scale(" + (w / 100).toFixed(3) + ")";
+          var A = L0[n2], B = L1[n2], S = L2[n2], el = flyers[n2];
+          var t = ease(clamp(p * 1.3 - n2 * 0.3 / N, 0, 1));                        // 一個接一個起飛，彼此錯開
+          var m = ease(clamp((p - 1.08) * 1.6 - n2 * 0.25 / N, 0, 1));             // 變成方片，也錯開
+          var x = mix(mix(A.x, B.x, t), S.x, m), y = mix(mix(A.y, B.y, t), S.y, m);
+          var w = mix(A.w, B.w, t), ry = mix(mix(A.ry, B.ry, t), 0, m);
+          var sx = mix(w, S.w, m) / 100, sy = mix(w * 0.78, S.h, m) / 78;
+          var c1 = [mix(A.c[0], B.c[0], t), mix(A.c[1], B.c[1], t), mix(A.c[2], B.c[2], t)];
+          var col = [mix(c1[0], S.c[0], m) | 0, mix(c1[1], S.c[1], m) | 0, mix(c1[2], S.c[2], m) | 0];
+          el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) perspective(700px) rotateY(" + ry.toFixed(1) +
+            "deg) skewY(" + (-30 * m).toFixed(1) + "deg) scale(" + sx.toFixed(3) + "," + sy.toFixed(3) + ")";
           el.style.backgroundColor = "rgb(" + col.join(",") + ")";
+          el.style.opacity = (1 - 0.45 * m).toFixed(3);
+          el.style.setProperty("--m", m.toFixed(3));
         }
       }
     }

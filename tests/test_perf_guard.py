@@ -72,3 +72,12 @@ def test_lite_mode_keeps_layout_and_only_removes_effects():
     # 精簡模式只能動 animation／transition／backdrop-filter，不得改版面屬性
     for forbidden in ("display: none", "width:", "height:", "margin", "padding: 0", "font-size"):
         assert forbidden not in css.split("自動降級後的一次性提示")[0]
+
+
+def test_lite_mode_never_stops_background_squares():
+    # 使用者 2026-11-25：背景方塊要一直是原本「往上飄、邊飄邊轉」的動畫，精簡模式不得把它停成靜止的正方形
+    css = re.sub(r"/\*.*?\*/", "", (STATIC / "css" / "perf-lite.css").read_text(encoding="utf-8"), flags=re.S)
+    rules = re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+    for selector, body in rules:
+        if "bg-squares" in selector and 'data-perf="lite"' in selector:
+            assert "animation" not in body, selector

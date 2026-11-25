@@ -2,17 +2,14 @@
    兩個來源：
    1. 系統設定「減少動態效果」（prefers-reduced-motion）：只停動畫，毛玻璃照舊。
    2. <html data-perf="lite">（perf-guard.js：使用者選「精簡」，或自動偵測到持續掉格）：停動畫＋毛玻璃改不透明＋折射關閉。
-   背景方塊的靜態位置沿用 bg-squares.css 的 --sq-static-bottom。 */
+   背景方塊不在這裡停（使用者 2026-11-25 決定一律保留動畫）。 */
 @media (prefers-reduced-motion: reduce) {
   .desk__me, .desk__me *, .jwalker, .jwalker *, .stop-node__pulse { animation: none !important; }
   html.sb-ready .sidebar, html.sb-ready .sidebar__text, html.sb-ready .sidebar__group-name { transition: none !important; }
 }
 
-html[data-perf="lite"] .bg-squares span {
-  --sq-static-bottom: calc(8% + var(--x) * .74);
-  animation: none;
-  will-change: auto;
-}
+/* 背景方塊一律保留原本「往上飄、邊飄邊轉」的動畫，精簡模式也不停（使用者 2026-11-25：不要再變成靜止的正方形）。
+   方塊只動 transform，很省；只有系統「減少動態效果」時才停，見 bg-squares.css。 */
 html[data-perf="lite"] :is(.desk__me, .desk__me *, .jwalker, .jwalker *, .stop-node__pulse, .hub-pulse, .vessel--missing, .piece--missing) { animation: none !important; }
 html[data-perf="lite"] :is(.sidebar, .sidebar__text, .sidebar__group-name) { transition: none !important; }
 html[data-perf="lite"] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer with context %}
+{% from "partials/year_scene.html" import year_scene_defs %}
+{% from "partials/pet.html" import pet %}
 {% set page_name = "public-home" %}
 
 {% block title %}資管科智慧學習歷程系統｜把五年，拼成下一站{% endblock %}
@@ -11,6 +13,9 @@
    ① 資料夾海＋小人物（img-003）② 斜向資料隊列（img-009）③ 五年玻璃方片＋大字標註（img-001、Canva 第 5 頁）
    ④ 人群裡被框出來的你（img-019）⑤ 懸浮介面卡片連成流程（img-011、015）⑥ 最後一塊拼圖（img-020）
    ⑦ 蜂巢抬起一格、望向三個下一站（img-005、018）⑧ 資料包＋登入。
+   2026-11-25 晚使用者回饋後：③ 資料夾慢慢壓成玻璃方片（img-001）；⑤ 流程卡分支蔓開（img-011）；
+   ⑥ 拼圖改成系統拼圖桌同一種咬合片與湖邊校園圖，拼好變成自傳草稿（系統是生成自傳時才拼）；
+   ⑦ 乙級證照門票落到腳下變成黃色平台，把小人物抬起來；⑧ 改成備審一鍵打包成壓縮檔（img-009 資料流進資料夾）。
    做法照蘋果產品頁：一幕一句大字、留白多；畫面固定，捲動＝推進鏡頭（js/home-film.js）。圖都用 CSS／SVG 自己畫，不放參考圖。
    不寫無法證明的比較（分鏡規格）。沒有 JavaScript 或要求減少動態時，8 幕一幕一幕排下來（css/home-film.css）。 #}
 {% block content %}
@@ -64,6 +69,10 @@
       <div class="film__v film__crowd" aria-hidden="true">
         {% for i in range(18) %}<span class="film__blur" style="--i: {{ i }}; --x: {{ (i * 53 + 7) % 96 }}; --y: {{ 22 + (i * 37) % 60 }}; --z: {{ 0.7 + ((i * 29) % 7) / 10 }};">{{ person_svg }}</span>{% endfor %}
         <span class="film__you">{{ person_svg }}<i class="film__frame"><b>#你</b></i></span>
+        {# 2026-11-25 使用者點子：聚焦的人很厲害，突然蹦出資管科小助手在旁邊幫他對焦，傳一則訊息「Ciallo～(∠・ω<)⌒★」；可以拖著走，點一下看介紹。小助手本體不改，用系統的 partials/pet.html #}
+        <div class="film__helper" data-helper role="button" tabindex="0" aria-label="資管科小助手，按一下看介紹，也可以拖著移動" aria-expanded="false" aria-controls="helper-card">
+          {{ pet(state="happy", class_name="film__pet", bubble="Ciallo～(∠・ω<)⌒★", id="home-helper") }}
+        </div>
         <span class="film__label film__label--1"><b>#證照</b> 網頁設計乙級</span>
         <span class="film__label film__label--2"><b>#專題</b> 購物網站</span>
         <span class="film__label film__label--3"><b>#幹部</b> 資管科學會</span>
@@ -74,49 +83,82 @@
       </div>
     </section>
 
-    {# ⑤ 懸浮介面卡片連成流程（參考 img-011、015） #}
+    {# ⑤ 拍照之後一路分支蔓開（參考 img-011：等角平面上的卡片用線一層層往外長） #}
     <section class="film__ch film__ch--flow" data-story-step="5" data-ch="4" aria-labelledby="story-5-title">
       <div class="film__cap">
         <h2 id="story-5-title">拍一張，剩下的它來整理。</h2>
-        <p class="story-scene__lead">以前要自己整理一整個資料夾，現在只要確認。</p>
+        <p class="story-scene__lead">一張照片，長成你需要的每一份資料。</p>
       </div>
+      {% set nodes = [
+        (100, 900, "拍照上傳", "手機拍一張", 0),
+        (220, 780, "電腦讀字", "自動辨識", 1),
+        (340, 660, "你確認", "按一下就算數", 2),
+        (269, 349, "成績單", "89 門課", 3), (396, 476, "證照", "網頁設計乙級", 3), (524, 604, "競賽獎狀", "全國技能競賽", 3), (651, 731, "專題作品", "購物網站", 3),
+        (389, 229, "畢業門檻", "4 個圓環", 4), (516, 356, "準備度", "59%", 4), (644, 484, "自傳素材", "3 段故事", 4), (771, 611, "實習履歷", "自動帶入", 4),
+        (573, 173, "備審資料", "二技技優", 5), (827, 427, "導師回覆", "可以送出了 ✓", 5),
+      ] %}
+      {# 使用者 2026-11-25：要從上往下長，不要往上擋到標題 → x、y 對調，根在上、分支往下蔓開 #}
+      {% set edges = [(0,1),(1,2),(2,3),(2,4),(2,5),(2,6),(3,7),(4,8),(5,9),(6,10),(7,11),(8,11),(9,12),(10,12)] %}
       <div class="film__v film__iso" aria-hidden="true">
         <div class="film__isoplane">
-          <svg class="film__wires" viewBox="0 0 600 600"><path d="M80 470 L220 330 L360 360 L470 220 L540 90"/></svg>
-          {% for label, sub in [("拍照上傳", "手機拍證照"), ("電腦讀字", "自動辨識"), ("你確認", "按一下就算數"), ("排進備審", "準備度 59%"), ("導師回覆", "可以送出了 ✓")] %}
-          <div class="film__card" style="--k: {{ loop.index0 }};"><b>{{ label }}</b><small>{{ sub }}</small></div>
+          <svg class="film__wires" viewBox="0 0 1000 1000">
+            {% for e in edges %}{% set n1 = nodes[e[0]] %}{% set n2 = nodes[e[1]] %}
+            <path pathLength="1" style="--k: {{ n2[4] }};" d="M{{ n1[1] }} {{ n1[0] }} L{{ n2[1] }} {{ n2[0] }}"/>
+            {% endfor %}
+          </svg>
+          {% for n in nodes %}
+          <div class="film__card{% if n[4] == 5 %} is-goal{% endif %}" style="--k: {{ n[4] }}; left: {{ n[1] / 10 }}%; top: {{ n[0] / 10 }}%;"><b>{{ n[2] }}</b><small>{{ n[3] }}</small></div>
           {% endfor %}
         </div>
       </div>
     </section>
 
-    {# ⑥ 最後一塊拼圖（參考 img-020） #}
+    {# ⑥ 拼圖（和系統的拼圖桌同一種咬合片、同一張湖邊校園圖；系統是按「請小助手拼好拼圖、生成自傳」才拼起來） #}
     <section class="film__ch film__ch--puzzle" data-story-step="6" data-ch="5" aria-labelledby="story-6-title">
       <div class="film__cap">
         <h2 id="story-6-title">每一件事，都是一塊拼圖。</h2>
-        <p class="story-scene__lead">最後一塊，由你放上去。</p>
+        <p class="story-scene__lead">拼好了，就是你的自傳草稿。</p>
       </div>
+      {# 2026-11-25 使用者：用原版拼圖外觀（方塊＋圓凸耳、城市紋），每片換成五年色系；全部拼上後換成學生放在系統上的照片
+         （首頁沒有學生，用系統預設的湖邊校園圖代替），再慢慢縮成一份 A4 自傳 #}
+      {% set year_colors = ["#b9a5f4", "#8f9ef3", "#6aa8f0", "#45c4bd", "#a9afb9"] %}
       <div class="film__v film__puzzle" aria-hidden="true">
-        <svg viewBox="0 0 500 400" class="film__board">
+        {{ year_scene_defs(500, 400) }}
+        <svg viewBox="0 0 500 400" class="film__board" overflow="visible">
           <defs>
             <pattern id="film-city" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M6 44V20h10v24M20 44V12h12v32M36 44V26h8v18M4 44h42" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M10 26h2M10 32h2M24 18h4M24 24h4M24 30h4" stroke="currentColor" stroke-width="1"/></pattern>
+            <clipPath id="film-board-clip">
+              {% for r in range(4) %}{% for c in range(5) %}<rect x="{{ c * 100 + 2 }}" y="{{ r * 100 + 2 }}" width="96" height="96" rx="8"/>{% if c < 4 %}<circle cx="{{ c * 100 + 100 }}" cy="{{ r * 100 + 50 }}" r="14"/>{% endif %}{% endfor %}{% endfor %}
+            </clipPath>
           </defs>
-          {% for r in range(4) %}{% for c in range(5) %}{% if not (r == 1 and c == 3) %}
-          <rect x="{{ c * 100 + 2 }}" y="{{ r * 100 + 2 }}" width="96" height="96" rx="8" class="film__piece film__piece--{{ (r + c) % 3 }}"/>
-          <circle cx="{{ c * 100 + 100 }}" cy="{{ r * 100 + 50 }}" r="14" class="film__piece film__piece--{{ (r + c) % 3 }}"/>
-          {% endif %}{% endfor %}{% endfor %}
+          {% for r in range(4) %}{% for c in range(5) %}{% set i = r * 5 + c %}
+          <g class="film__pc{% if r == 1 and c == 3 %} is-you{% endif %}" style="--sx: {{ (i * 137) % 420 - 210 }}px; --sy: {{ (i * 91) % 320 - 160 }}px; --sr: {{ (i * 53) % 70 - 35 }}deg; --k: {{ ((i * 7) % 20) / 20 }}; fill: {{ year_colors[(r * 2 + c) % 5] }};">
+            <rect x="{{ c * 100 + 2 }}" y="{{ r * 100 + 2 }}" width="96" height="96" rx="8"/>{% if c < 4 %}<circle cx="{{ c * 100 + 100 }}" cy="{{ r * 100 + 50 }}" r="14"/>{% endif %}
+            {% if r == 1 and c == 3 %}<text x="350" y="160" text-anchor="middle">你</text>{% endif %}
+          </g>
+          {% endfor %}{% endfor %}
           <rect x="0" y="0" width="500" height="400" fill="url(#film-city)" class="film__city"/>
-          <rect x="302" y="102" width="96" height="96" rx="8" class="film__slot"/>
-          <g class="film__last"><rect x="302" y="102" width="96" height="96" rx="8"/><circle cx="400" cy="152" r="14"/><text x="350" y="158" text-anchor="middle">你</text></g>
+          <g class="film__photo" clip-path="url(#film-board-clip)"><use href="#year-scene"/></g>
         </svg>
+        <div class="film__a4">
+          <svg class="film__a4-photo" viewBox="0 0 500 400" preserveAspectRatio="xMidYMid slice"><use href="#year-scene"/></svg>
+          <b>自傳草稿</b>
+          <i style="--w: 92%"></i><i style="--w: 100%"></i><i style="--w: 86%"></i><i style="--w: 64%"></i><i style="--w: 96%"></i>
+        </div>
       </div>
     </section>
 
-    {# ⑦ 選下一站（參考 img-005、018） #}
+    {# ⑦ 選下一站（參考 img-005、018）：乙級證照門票落到小人物腳下，變成黃色平台把人抬起來——二技技優甄審乙級證照加分很重 #}
     <section class="film__ch film__ch--fork" data-story-step="7" data-ch="6" aria-labelledby="story-7-title">
       <div class="film__v film__hexfield" aria-hidden="true">
-        <div class="film__hexplane">{% for i in range(35) %}<span{% if i == 17 %} class="is-lifted"{% endif %}></span>{% endfor %}</div>
-        <div class="film__climber">{{ person_svg }}</div>
+        <div class="film__hexplane">
+          {% for i in range(35) %}<span{% if i == 17 %} class="is-hole"{% endif %}></span>{% endfor %}
+          <div class="film__lift">
+            <i class="film__plate"><b>乙級</b></i>
+            <div class="film__pass"><b>乙級證照</b><small>國立二技的門票</small></div>
+            <div class="film__rider">{{ person_svg }}</div>
+          </div>
+        </div>
       </div>
       <div class="film__cap">
         <h2 id="story-7-title">同一段累積，走向不同的下一站。</h2>
@@ -130,12 +172,22 @@
       </div>
     </section>
 
-    {# ⑧ 資料包（Canva 第 5 頁） #}
+    {# ⑧ 備審一鍵打包（參考 img-009：一長串資料流進一個資料夾）：對應系統「一個校系一個壓縮檔」 #}
     <section class="film__ch film__ch--bundle" data-story-step="8" data-ch="7" aria-labelledby="story-8-title">
-      <div class="film__v bundle-stack" aria-hidden="true">{% for i in range(5) %}<span style="--i: {{ i }};"></span>{% endfor %}</div>
+      {# 2026-11-25 使用者：太花 → 一個主角（資料夾）、五個檔案依序落進去、拉上拉鍊；檔名和系統 package_zip 打包的一致 #}
+      <div class="film__v film__pack" aria-hidden="true">
+        <div class="film__box">
+          <i class="film__folder-back"></i>
+          {% for name in ["01_備審資料.docx", "02_自傳.docx", "03_成績單與證照", "04_經歷佐證", "清單.txt"] %}
+          <span class="film__file" style="--k: {{ loop.index0 }};"><b>{{ name }}</b></span>
+          {% endfor %}
+          <i class="film__folder-front"><span class="film__zipper"></span></i>
+          <span class="film__zipname"><b>備審資料_校名科系.zip</b><small>只放你已確認的資料</small></span>
+        </div>
+      </div>
       <div class="film__cap">
-        <h2 id="story-8-title">五年，組成一份能出發的資料包。</h2>
-        <p class="story-scene__lead">帶著自己的故事往前走。</p>
+        <h2 id="story-8-title">五年，一鍵打包成備審資料。</h2>
+        <p class="story-scene__lead">一個校系一個壓縮檔，下載或寄到自己信箱。</p>
         <a class="button story-cta" href="{{ url_for('main.login') }}" data-tour="準備開始時，按此進入學生登入。" data-tour-order="1">開始我的路徑</a>
       </div>
     </section>
@@ -144,19 +196,29 @@
   </div>
 </div>
 
+<div class="helper-card" id="helper-card" role="dialog" aria-labelledby="helper-card-title" hidden>
+  <button type="button" class="helper-card__close" data-helper-close aria-label="關閉">×</button>
+  <h3 id="helper-card-title">資管科小助手</h3>
+  <p>登入後在每一頁右下角。問它下一步、目標校系還缺什麼，它先列出計畫，你同意後才建立待辦。</p>
+  <ul class="helper-card__asks"><li>目標校系還缺什麼？</li><li>檢查我的自傳</li><li>二技什麼時候報名？</li></ul>
+  <p class="helper-card__note">它只會排序、提醒、產生草稿；決定權在你。</p>
+  <a class="button story-cta" href="{{ url_for('main.login') }}">登入試試看</a>
+</div>
+
 <section class="ph-say" aria-label="我們想做的事">
-  <p class="ph-say__text" data-say>不是另一個上傳、下載的網站。是把你五年留下的每一件事，整理成看得見的能力，陪你走到下一站。</p>
+  <p class="ph-say__text" data-say>不只是上傳。是看得見的五年。</p>
 </section>
 
-<section class="ph-bento" aria-labelledby="bento-title">
+{# 2026-11-25 使用者：原本的數字卡片牆好醜（也違反「不做大量統計卡片」）→ 改成沒有卡片的六格：線條圖示＋功能名＋原本那一句；捲到才依序浮現 #}
+<section class="ph-feats" aria-labelledby="bento-title">
   <h2 id="bento-title">每一步，都替你想好了。</h2>
-  <ul class="ph-bento__grid">
-    <li class="ph-tile ph-tile--wide"><b class="ph-tile__big">拍一張</b><span>證照、成績單用手機拍，電腦先把字讀出來。</span></li>
-    <li class="ph-tile"><b class="ph-tile__big">59%</b><span>每個目標校系的準備度，一眼看到還差什麼。</span></li>
-    <li class="ph-tile ph-tile--tall"><b class="ph-tile__big">✓</b><span>導師在線上看、留言、確認，每一版都留著。</span></li>
-    <li class="ph-tile"><b class="ph-tile__big">A4</b><span>自傳直接寫在 A4 上，匯出的 Word 一模一樣。</span></li>
-    <li class="ph-tile"><b class="ph-tile__big">4 個圓環</b><span>證照與學分，畢業門檻一眼看完。</span></li>
-    <li class="ph-tile ph-tile--wide"><b class="ph-tile__big">Aa</b><span>字體大小、深淺色、玻璃效果，照你習慣調。</span></li>
+  <ul class="ph-feats__grid" data-reveal>
+    <li class="ph-feat" style="--k: 0;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg><h3>拍照上傳</h3><p>證照、成績單用手機拍，電腦先把字讀出來。</p></li>
+    <li class="ph-feat" style="--k: 1;"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v4M22 12h-4"/></svg><h3>目標校系</h3><p>每個目標校系的準備度，一眼看到還差什麼。</p></li>
+    <li class="ph-feat" style="--k: 2;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="m8.5 10.5 2.5 2.5 4.5-5"/></svg><h3>導師確認</h3><p>導師在線上看、留言、確認，每一版都留著。</p></li>
+    <li class="ph-feat" style="--k: 3;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 14h7M9 17h4"/></svg><h3>A4 自傳</h3><p>自傳直接寫在 A4 上，匯出的 Word 一模一樣。</p></li>
+    <li class="ph-feat" style="--k: 4;"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><circle cx="16" cy="8" r="4"/><circle cx="8" cy="16" r="4"/><circle cx="16" cy="16" r="4"/></svg><h3>畢業門檻</h3><p>證照與學分，畢業門檻一眼看完。</p></li>
+    <li class="ph-feat" style="--k: 5;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 8 6l5 12M5 14h6M15 18v-5.5a2.5 2.5 0 0 1 5 0V18M20 15h-3.5a1.75 1.75 0 0 0 0 3.5H20"/></svg><h3>照你習慣</h3><p>字體大小、深淺色、玻璃效果，照你習慣調。</p></li>
   </ul>
 </section>
 
