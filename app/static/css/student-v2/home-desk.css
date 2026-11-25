@@ -3108,6 +3108,7 @@ body[data-page="student-internship-resume"].is-typing .rz-bar {
   border-left: 6px solid var(--warn);
   border-radius: 16px;
   padding: 14px 18px;
+  margin-bottom: 20px; /* 走查 P0-3：底部不要貼住下面的「你在這裡」標題 */
 }
 [data-ui="student-v2"] .teacher-nudge__head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 12px;

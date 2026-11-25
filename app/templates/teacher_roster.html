@@ -77,7 +77,7 @@
             <td class="small cell-targets" data-label="送審校系" data-target-progress>
               {% if row.targets %}
                 {% for t in row.target_progress %}
-                  <a href="{{ url_for('teacher.student_detail', student_id=row.student.id, _anchor='teacher-target-' ~ t.program.id) }}" title="{{ t.program.school_name }} {{ t.program.department_name }}" style="min-height: 44px; display: inline-flex; align-items: center; white-space: normal; overflow: visible;">{{ t.program.school_name }} {{ t.program.department_name }}</a>
+                  <a href="{{ url_for('teacher.student_detail', student_id=row.student.id, _anchor='teacher-target-' ~ t.program.id) }}" title="{{ t.program.school_name }} {{ t.program.department_name }}" style="min-height: 44px; display: inline-flex; align-items: center; white-space: normal; overflow: visible;">{{ t.program.school_name }} {{ t.program.department_name }}</a>{% if t.old %} <span class="tag" data-old-target>舊學年度</span>{% endif %}
                   {% if t.needs %}<span class="visually-hidden">待補：{{ t.needs|join("、") }}</span>{% endif %}
                   {% if not loop.last %}、{% endif %}
                 {% endfor %}

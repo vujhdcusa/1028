@@ -128,6 +128,8 @@ def test_guide_card_returned_comes_first_and_points_to_gap_page(app):
         assert cards[0]["id"] == "returned-review"
         assert "測試學校3" in cards[0]["text"]
         assert cards[0]["href"].endswith(f"{ids[3]}") or f"/{ids[3]}" in cards[0]["href"]
+        # 走查 P0-1：首頁卡片直接帶出退回留言前 30 字
+        assert "專題成果請補上你負責的部分" in cards[0]["text"]
 
 
 def test_progress_next_action_prefers_returned_review(app):

@@ -119,7 +119,10 @@ def student_detail(student_id):
     ]
     from app.services import target_preferences
     ranked_targets = target_preferences.display_rows(student)
-    programs = [row.program for row, _ in ranked_targets]
+    # 走查 P1-3（2026-11-25）：舊學年度簡章的目標排最後並標「舊學年度」（和學生端一致），不提醒準備
+    from app.services.admission_service import published_programs
+    newest = {program.id for program in published_programs()}
+    programs = sorted((row.program for row, _ in ranked_targets), key=lambda program: program.id not in newest)
     preferences = {row.rule_version_id: rank for row, rank in ranked_targets}
     chosen = {program.id for program in programs}
     # 學生取消的目標：送審紀錄與快照保留，導師仍看得到（規格 10.4）
@@ -136,6 +139,7 @@ def student_detail(student_id):
         targets.append({
             "program": program,
             "cancelled": program.id not in chosen,
+            "old": program.id not in newest,
             "preference_rank": preferences.get(program.id),
             "gap": gap,
             "reminder_suggestion": reminder_suggestion(gap),

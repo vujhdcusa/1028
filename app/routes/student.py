@@ -1569,8 +1569,10 @@ def target_list():
         return _is_home_major(program, major_known)
 
     def readiness_order(program):
+        # 走查 P1-1（2026-11-25）：準備度同分時本科系排前面（原本同分照學校名排，護理、調理保健跑到第一）
         return (gaps[program.id]["readiness"] is None,
                 -(gaps[program.id]["readiness"] or 0),
+                not is_home_major(program),
                 program.school_name, program.department_name, program.id)
 
     formal = target_preferences.current(user, targets=track_targets) if track == "twotech" else []

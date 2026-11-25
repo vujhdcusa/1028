@@ -12,7 +12,7 @@ from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
 from app.models import LearningProfileOutput, StudentTarget
-from app.services import graduation_case_service, graduation_check_service
+from app.services import graduation_case_service, graduation_check_service, student_rules
 from app.services.autobiography_service import OUTPUT_TYPE, latest_draft
 from app.services.journey_service import build_journey
 from app.services.package_service import latest_review
@@ -28,13 +28,18 @@ def _target_progress(student, journey, targets):
     if not targets:
         return []
     evidence = student_evidence(student, journey)
+    from app.services.admission_service import published_programs
+    newest = {program.id for program in published_programs()}
     rows = []
     for target in targets:
+        old = target.rule_version_id not in newest
         gap = analyze_gap(student, target.program, journey, evidence)
         rows.append({
             "program": target.program,
+            # 走查 P1-3（2026-11-25）：舊學年度簡章的目標和學生端一樣標「舊學年度」，不列待補
+            "old": old,
             "readiness": gap["readiness"],
-            "needs": gap_needs(gap),
+            "needs": [] if old else gap_needs(gap),
             "pending_mapping": any(item["mapping_pending"] or item["fraction"] is None for item in gap["items"]),
         })
     return rows
@@ -58,7 +63,9 @@ def build_class_overview_rows(students):
     rows = []
     for student in students:
         journey = build_journey(student)
-        targets = StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at).all()
+        # 走查 P1-3：舊學年度的目標排在最後（和學生端「舊學年度的目標校系」一致）
+        slots = student_rules.target_slots(student)
+        targets = slots["current"] + slots["old"]
         target_programs = [target.program for target in targets]
         reviews = [latest_review(student, target.program) for target in targets]
 
@@ -69,7 +76,9 @@ def build_class_overview_rows(students):
 
         # 送審校系（多個用「、」）
         if target_programs:
-            target_programs_text = "、".join(f"{p.school_name} {p.department_name}" for p in target_programs)
+            old_ids = {t.rule_version_id for t in slots["old"]}
+            target_programs_text = "、".join(f"{p.school_name} {p.department_name}{'（舊學年度）' if p.id in old_ids else ''}"
+                                            for p in target_programs)
         else:
             target_programs_text = "—"
 

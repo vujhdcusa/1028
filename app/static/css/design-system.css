@@ -2106,6 +2106,8 @@ html.info-tip-open { overflow: hidden; }
 /* 手機上的長清單一次先顯示 10 個（components.js「手機上的長清單」） */
 li.is-folded { display: none !important; }
 .list-more { display: block; margin: .75rem auto 0; }
+/* 走查 P1-2（2026-11-25）：上面的 display 會蓋過 hidden 屬性，目標校系頁同時出現「再顯示 0 個」「沒有校系」「顯示更多」 */
+.list-more[hidden], .paper-empty[data-filter-empty][hidden], [data-target-more][hidden] { display: none; }
 
 /* =========================================================
    導師班級總覽表（Teacher Class Overview Roster）
@@ -2548,17 +2550,20 @@ li.is-folded { display: none !important; }
 
   /* 下方 2 欄格線項目（依需求次序） */
   /* 1. 送審校系 */
+  /* 走查 P1-8（2026-11-25）：原本只拿半欄又不換行，校系名被擠成一字一行；改成整列寬、可換行 */
   table.teacher-roster-table td.cell-targets {
     order: 2 !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    grid-column: 1 / -1 !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    column-gap: 0.35rem;
+    white-space: normal;
   }
 
   table.teacher-roster-table td.cell-targets a {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal !important;
+    min-height: 0 !important;
+    min-width: 0;
     max-width: 100%;
     color: var(--ink, #1c2230);
     text-decoration: underline;
@@ -2569,6 +2574,13 @@ li.is-folded { display: none !important; }
   table.teacher-roster-table td.cell-auto-status {
     order: 3 !important;
     align-items: center !important;
+  }
+
+  /* 走查 P1-8：半欄寬放不下「已送審」「1 份送審」，標籤換到欄名下一行，不再被切 */
+  table.teacher-roster-table td.cell-auto-status,
+  table.teacher-roster-table td.cell-pending {
+    flex-wrap: wrap !important;
+    row-gap: 0.2rem;
   }
 
   table.teacher-roster-table td.cell-auto-status .tag {
@@ -2617,9 +2629,8 @@ li.is-folded { display: none !important; }
   /* 6. 畢業門檻狀態 */
   table.teacher-roster-table td.cell-grad-status {
     order: 7 !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    grid-column: 1 / -1 !important; /* 走查 P1-8：「有缺口（必修學分有缺口…）」放半欄會擠成直排 */
+    white-space: normal;
   }
 
   /* 最底「前往」按鈕滿版、高度 44px */

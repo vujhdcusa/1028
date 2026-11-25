@@ -1351,7 +1351,9 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
   if (!window.matchMedia || !document.querySelectorAll) return;
   const narrow = window.matchMedia("(max-width: 760px)");
   const STEP = 10;
-  document.querySelectorAll("[data-ranking-list], .school-list__items").forEach((list) => {
+  // 走查 P1-2（2026-11-25）：校系排行（[data-ranking-list]）已由 target-views.js 每次顯示 12 個＋「顯示更多校系」，
+  // 這裡再分一次頁會在手機上同時出現兩顆按鈕，所以只處理地圖下的學校清單
+  document.querySelectorAll(".school-list__items").forEach((list) => {
     let shown = STEP;
     const button = document.createElement("button");
     button.type = "button";

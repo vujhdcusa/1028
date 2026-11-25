@@ -119,10 +119,12 @@
         <p>{% if target.program.program_code.isdigit() %}志願代碼 {{ target.program.program_code }} · {% endif %}{{ target.program.admission_year }} 學年度 · {{ target.program.admission_category or "" }} · 準備度 {{ gap.readiness if gap.readiness is not none else "—" }}%</p></div>
       <div class="record-card__actions">
         {% if target.cancelled %}<span class="tag tag--danger">學生已取消這個目標</span>{% endif %}
-        {% if target.review %}{% set label, cls = review_text[target.review.status] %}<span class="tag {{ cls }}">{{ label }}</span>{% else %}<span class="tag">學生尚未送出</span>{% endif %}
+        {% if target.old %}<span class="tag" data-old-target>舊學年度</span>{% endif %}
+        {% if target.review %}{% set label, cls = review_text[target.review.status] %}<span class="tag {{ cls }}">{{ label }}</span>{% elif not target.old %}<span class="tag">學生尚未送出</span>{% endif %}
       </div>
     </div>
-    {% if not target.cancelled %}
+    {% if target.old %}<p class="small muted mt-1">這是舊學年度簡章的校系，新的簡章已公布；送審紀錄保留，不需要再提醒準備。</p>{% endif %}
+    {% if not target.cancelled and not target.old %}
     {% if reminded == target.program.id %}<p class="notice mt-1" role="status">提醒已送出，學生點站內通知就會到這個校系的備審頁。</p>{% endif %}
     <details class="target-remind mt-1" data-target-remind><summary>提醒學生準備這個校系</summary>
       <form class="form-stack mt-1" method="post" action="{{ url_for('teacher.remind_target', student_id=student.id, program_id=target.program.id) }}">
