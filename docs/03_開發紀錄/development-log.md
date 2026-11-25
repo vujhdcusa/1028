@@ -39,6 +39,29 @@
 - 修改檔案：`app/static/css/student-schedule-month.css`、`app/templates/forms_list.html`、`app/static/css/student-v2/graduation.css`、`app/static/css/student-v2/ocr.css`、`app/static/css/design-system.css`、`app/templates/account_password.html`。
 - 驗證結果：完整測試 `python -m pytest -q` 2534 項通過、1 項略過。改後四組截圖比對版面沒有跑掉，上面各頁主控台 0 錯誤。測試員腳本快速模式重跑（`instance/ui-audit/e/自動發現.md`）：`/forms`、`/student/graduation-check`、成績單確認頁的 A3 消失；`/account/two-factor`、`/student/search`、`/student/autobiography/overview`、教師 `/help` 的 S3 消失。仍列出但可接受：`/calendar` A3 39 個（日期格與標籤內勾選框）、`/student/internship-resume` A3 23 個（標籤內單選鈕）、`/teacher/students/7` A3 3 個（句中文字連結）、教師 `/account/password` S3 多 89px（設定卡片頁）、科主任／科助 `/help` S3 多 130px（內容在一屏內，只有全站頁尾超出）。
 - 下一步：日期格數字、包在標籤裡的勾選框會讓測試員腳本繼續算進 A3（腳本只看元素本身高度），建議腳本改成「可點的祖先標籤或 `::after` 觸控區 ≥ 44px 就不算」。腳本另外抓到不在本次清單的 S3：`/staff/forms/links`（手機多 32px）、`/admin/transfer-reviews`（手機多 195px），未處理。
+## 2026-11-25｜Claude｜修正 T07、T08：後台與導師頁手機太長、導師名單表頭直排
+
+- 目標：系統測試報告（`docs/05_交接與專案管理/系統測試報告_2026-11-25.md`）子任務 F。T07：五個後台與導師頁在手機 375 寬要捲 7～81 屏（準則 S1）；T08：導師名單 768 寬表頭一字一行、1280 寬姓名一字一行（準則 A7）。教職員頁以效率為優先，只用「先列前幾筆＋顯示更多」、搜尋、收合，不刪資料、不改功能。
+- 工作位置：工作樹 `.claude/worktrees/fix-long-pages-91bb10`（分支 `claude/fix-long-pages-91bb10`），測試站 5251（唯讀複製 5013 資料庫與上傳檔）。
+- 修改內容：
+  - 導師名單：只在名單頁（`[data-page="teacher-roster"]`）、768 寬以上生效——短表頭、學號、姓名、班級、自傳狀態不換行；送審校系、學分缺口、待確認送審數表頭可換行；儲存格左右內距 0.75rem → 0.5rem，1280 寬整張表放得下，768 寬由表格外框左右捲動。手機卡片版沒動。
+  - 校系資料：先列前 20 個（手機 10 個），「顯示更多校系（還有 N 個）」；搜尋與「只看待確認」仍找全部 240 個；網址 `#program-編號` 或 `?open=編號` 指定的校系一定顯示。
+  - 科辦操作紀錄：先列前 50 筆（手機 10 筆）＋顯示更多。
+  - 學校資料：加「找學校」搜尋（校名、地區、縣市），先列前 30 所（手機 10 所）；「新增學校」表單收合，導覽步驟改掛在收合標題上。
+  - 帳號管理：匯入入學學年度、新增教職員帳號兩個表單收合（有結果訊息時自動展開）；每個帳號的編輯表單收成「編輯班級與學校信箱」「編輯學校信箱與職稱」，缺班級的警示標籤顯示在收合標題上。
+  - 導師看學生：每個校系的「簡章這樣說」、評分項目比對表（標題寫出各情形幾項）收合；五年資料每個年級收成一列，點上方年級會跳過去並展開。送審紀錄、舊學年度標籤、段落留言連結、退回／確認表單都沒有收。
+- 修改檔案：`app/static/css/design-system.css`（名單頁區塊）、`app/templates/admin_programs.html`、`app/templates/staff_activity.html`、`app/templates/admin_schools.html`、`app/templates/admin_accounts.html`、`app/templates/teacher_student.html`。
+- 驗證結果（手機 375／電腦 1280 寬，改前 → 改後要捲幾屏）：
+  - `/admin/programs` 80.9 → 4.0（電腦 45.1 → 4.3）
+  - `/staff/activity`（科主任）19.5 → 3.7
+  - `/teacher/students/7` 12.9 → 7.0（電腦 6.9 → 4.8）
+  - `/admin/schools` 9.3 → 3.1；`/admin/accounts` 7.2 → 3.5
+  - `/teacher/roster` 擠字：768 寬 4 處 → 0、1280 寬 1 處 → 0；手機 2.83 屏不變。
+  - 改前改後截圖（電腦淺／深、768、手機淺／深，含捲動帶）在工作樹 `instance/shots/before`、`instance/shots/after`；主控台 0 錯誤。互動實測：顯示更多、搜尋、網址指定校系與學校、科辦紀錄顯示更多、年級跳轉展開都正常。
+  - `/teacher/students/7` 手機仍 7 屏（超過 6 屏）：剩下的是兩個校系的送審紀錄、確認表單和成績單原始檔對照，屬於導師要直接看到的內容，依交辦不收合。
+  - 測試員腳本（`--roles teacher,chief,admin --quick`，結果在工作樹 `instance/ui-audit/f/自動發現.md`）：上述五頁與名單頁的 S1、A7 都消失，只剩 `/teacher/students/7` 手機 7.03 屏（原因同上）。帳號頁仍有「A3 點擊太小」，是原本就有的文字連結與選項框，屬子任務 E。
+  - 相關測試 188 項通過；完整測試 2532 項通過、2 項失敗（`tests/test_autobiography_backup.py` 的雲端備份位置），該檔單獨執行 15 項全過，是整批執行時的順序問題，和這次修改的模板與樣式無關。
+- 下一步：交回原對話決定是否合併；手機上校系資料的「只看待確認」核取方塊很小，不在這次範圍。
 
 ## 2026-11-25｜Claude｜修正：自傳頁按鈕失效、送審按鈕跳錯誤頁、A4 空段落不能打字；導師提醒加「關閉」
 
