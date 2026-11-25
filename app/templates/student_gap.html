@@ -124,7 +124,15 @@
         {% if autobiography %}
         {{ review_track(review, autobiography, program, viewer="student", closed_note=review_preference_error) }}
         {% elif not review_preference_error %}
+        {# 走查 2026-11-26：還沒寫自傳時退回，留言原本整段不顯示 #}
+        {% if review and review.status == "needs_revision" %}
+        <div class="review-track__body" data-review-comment-nobio>
+          <p class="review-track__headline">導師請你修改</p>
+          {% if review.comment %}<blockquote class="review-track__comment"><b>導師：</b>{{ review.comment }}</blockquote>{% endif %}
+        </div>
+        {% else %}
         <p class="small mb-1">還沒有自傳也可以先請導師看資料。</p>
+        {% endif %}
         {% endif %}
         {% if review and review.status in ("pending", "confirmed") %}<p class="small muted mb-1" data-review-note>已送審；之後修改會另存新版，要讓導師看到新內容請重新送出。</p>{% endif %}
         {% if review and review.status == "pending" and autobiography and (not sent_auto or sent_auto.output_id != autobiography.id) %}<p class="visually-hidden" data-resend-hint>你送審後自傳又存了新版，導師不能確認舊的那份。</p>{% endif %}
