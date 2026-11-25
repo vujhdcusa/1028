@@ -39,14 +39,17 @@ body[data-page="login"] main#main-content { padding-bottom: 0; }
   [data-page="login"] .auth__form:has(.demo-login) > .demo-login { grid-column: 2; grid-row: 1 / span 2; }
 }
 
+/* Google 鈕在平板、手機折成兩行會讓學生／教職員卡片比管理員高一截；字小一級、維持一行 */
+@media (max-width: 1099px) {
+  [data-page="login"] .google-login--primary { font-size: var(--fs-sm); gap: .5rem; padding-inline: .75rem; }
+}
+
 @media (max-width: 720px) {
   [data-page="login"] .auth, :root [data-page="login"] .auth.auth--admin { grid-template-columns: 1fr; min-height: 0; }
   [data-page="login"] .auth__side { padding: 12px 16px 0; background: none; gap: 0; }
   [data-page="login"] .auth__side .bg-squares--panel { display: none; }
   [data-page="login"] .auth__side h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   [data-page="login"] .auth__years span { height: 6px; }
-  /* Google 鈕在手機折成兩行會讓學生／教職員卡片比管理員高一截；字小一級、維持一行 */
-  [data-page="login"] .google-login--primary { font-size: var(--fs-sm); gap: .5rem; padding-inline: .75rem; }
   [data-page="login"] .auth__form { padding: 1.25rem 1rem 1.5rem; gap: 1.25rem; background: none; }
 }
 

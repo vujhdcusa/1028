@@ -10,8 +10,9 @@ html .masthead:not(.masthead--app) .masthead__inner {
   box-shadow: 0 12px 30px -20px rgb(28 34 48 / 45%);
 }
 .masthead:not(.masthead--app) .button { border-radius: 999px; padding-inline: 1.4rem; }
-html[data-pub-theme="dark"] .masthead:not(.masthead--app) .masthead__inner { background: rgb(28 34 48 / var(--pub-glass, .72)); color: #f1ebe0; border-color: rgb(255 255 255 / 12%); }
-html[data-pub-theme="dark"] .masthead:not(.masthead--app) .brand { color: #f1ebe0; }
+/* 深色只在有深色版的公開頁（首頁、三個登入頁）；其他公開頁（獎狀驗證、公開公告等）本身沒有深色，頂端列維持淺色 */
+html[data-pub-theme="dark"] :is([data-page="public-home"], [data-page="login"]) .masthead:not(.masthead--app) .masthead__inner { background: rgb(28 34 48 / var(--pub-glass, .72)); color: #f1ebe0; border-color: rgb(255 255 255 / 12%); }
+html[data-pub-theme="dark"] :is([data-page="public-home"], [data-page="login"]) .masthead:not(.masthead--app) .brand { color: #f1ebe0; }
 .masthead__links { display: flex; align-items: center; gap: .25rem; }
 .pub-link {
   display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; padding: 0 .75rem; border: 0; border-radius: 999px;
