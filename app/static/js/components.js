@@ -1007,8 +1007,16 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
   let invite = null;
   let inviteObserver = null;
   let inviteSizeObserver = null;
+  // 測試報告 T04／準則 M4、A2（2026-11-25）：泡泡不能蓋住按鈕、連結、輸入框與手機底部功能列。
+  // 依序試「小助手上方 → 小助手左邊 → 小助手下方」，三處都會蓋到東西就這頁不問，留到下一個有空位的頁面。
+  const INVITE_BLOCKERS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, label, [role="button"], [draggable="true"], .sv2-tabbar';
+  const inviteBlockers = () => [...document.querySelectorAll(INVITE_BLOCKERS)]
+    .filter((el) => !invite.contains(el) && !el.closest("[data-assistant], .tour"))
+    .map((el) => el.getBoundingClientRect())
+    .filter((b) => b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < window.innerHeight
+      && b.right > 0 && b.left < window.innerWidth);
   function placeInvite() {
-    if (!invite || !launcher) return;
+    if (!invite || !launcher) return false;
     const box = launcher.getBoundingClientRect();
     const viewport = window.visualViewport;
     const minX = (viewport?.offsetLeft ?? 0) + 12;
@@ -1018,16 +1026,29 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     invite.style.maxWidth = `${Math.max(0, maxX - minX)}px`;
     const { offsetWidth: width, offsetHeight: height } = invite;
     const anchorX = (box.left + box.right) / 2;
-    const left = Math.max(minX, Math.min(maxX - width, anchorX - width + 22));
-    const above = box.top - 8 - height;
-    const below = box.bottom + 8;
-    const placeBelow = above < minY && (below + height <= maxY || maxY - below > box.top - minY);
-    const top = Math.max(minY, Math.min(maxY - height, placeBelow ? below : above));
-    invite.dataset.placement = placeBelow ? "below" : "above";
-    invite.style.left = `${left}px`;
-    invite.style.top = `${top}px`;
-    invite.style.setProperty("--tour-invite-tail-x", `${Math.max(12, Math.min(width - 12, anchorX - left))}px`);
+    const anchorY = (box.top + box.bottom) / 2;
+    const besideX = Math.max(minX, Math.min(maxX - width, anchorX - width + 22));
+    const spots = [
+      { placement: "above", left: besideX, top: box.top - 8 - height },
+      { placement: "left", left: box.left - 10 - width, top: anchorY - height / 2 },
+      { placement: "below", left: besideX, top: box.bottom + 8 },
+    ].filter((s) => s.left >= minX && s.left + width <= maxX + 12 && s.top >= minY && s.top + height <= maxY + 12);
+    const blockers = inviteBlockers();
+    const gap = 4;
+    const spot = spots.find((s) => !blockers.some((b) => b.right > s.left - gap && b.left < s.left + width + gap
+      && b.bottom > s.top - gap && b.top < s.top + height + gap));
+    if (!spot) return false;
+    invite.dataset.placement = spot.placement;
+    invite.style.left = `${spot.left}px`;
+    invite.style.top = `${spot.top}px`;
+    invite.style.setProperty("--tour-invite-tail-x", `${Math.max(12, Math.min(width - 12, anchorX - spot.left))}px`);
+    return true;
   }
+  // 版面變了（視窗縮放、小助手移動）就重新找位置，找不到空位就收起來
+  const replaceInvite = () => { if (invite && !placeInvite()) removeInvite(); };
+  // 使用者開始捲動就收起邀請，不跟著畫面蓋住後面的內容；之後仍可從小助手的「本頁導覽」開
+  let inviteScrollStart = 0;
+  const onInviteScroll = () => { if (Math.abs(window.scrollY - inviteScrollStart) > 24) removeInvite(); };
   function removeInvite() {
     if (!invite) return;
     invite.remove();
@@ -1036,11 +1057,11 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     inviteObserver = null;
     inviteSizeObserver?.disconnect();
     inviteSizeObserver = null;
-    window.removeEventListener("resize", placeInvite);
-    window.visualViewport?.removeEventListener("resize", placeInvite);
-    window.visualViewport?.removeEventListener("scroll", placeInvite);
+    window.removeEventListener("resize", replaceInvite);
+    window.removeEventListener("scroll", onInviteScroll);
+    window.visualViewport?.removeEventListener("resize", replaceInvite);
+    window.visualViewport?.removeEventListener("scroll", replaceInvite);
   }
-  // 只有按「不用」才停止提醒，並且只記住目前帳號的這個頁面。
   // 設計評審 X1（2026-11-25）：「需要導覽嗎？」每個帳號只主動問一次（第一個有導覽的頁面），
   // 之後每頁都還能從小助手的「本頁導覽」或「?」自己打開，不再每頁跳出來蓋住底部按鈕。
   const offeredKey = `tour-offered:${assistant?.dataset.user || ""}`;
@@ -1051,6 +1072,16 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     if (!launcher || assistant.hasAttribute("data-tour-quiet") || assistant.classList.contains("is-open") ||
         !steps().length || layer || invite || declined()) return;
     loadStyle();
+    // tour.css 是第一次用到才載入；還沒載完時泡泡沒有樣式、量不出真正大小，等載完再找位置
+    const css = document.getElementById("tour-v2-css");
+    if (css && !css.sheet && !offer.waiting) {
+      offer.waiting = true;
+      const retry = () => { offer.waiting = false; offer(); };
+      css.addEventListener("load", retry, { once: true });
+      css.addEventListener("error", retry, { once: true });
+      return;
+    }
+    if (offer.waiting) return;
     invite = document.createElement("div");
     invite.className = "tour-invite tour-invite--assistant";
     invite.setAttribute("role", "group");
@@ -1061,18 +1092,26 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     const pageTitle = document.title.split("｜", 1)[0].trim();
     invite.querySelector(".tour-invite__question").textContent =
       pageTitle && pageTitle !== "資管科智慧學習歷程系統" ? `需要導覽【${pageTitle}】嗎？` : "需要本頁導覽嗎？";
+    invite.style.visibility = "hidden";
     document.body.appendChild(invite);
+    if (!placeInvite()) {   // 這頁沒有不蓋到按鈕的空位：不問、也不記「問過」，下一頁再試
+      invite.remove();
+      invite = null;
+      return;
+    }
+    invite.style.visibility = "";
     try { localStorage.setItem(offeredKey, "1"); } catch (e) { /* 存不了就照舊每頁問 */ }
-    placeInvite();
-    inviteObserver = new MutationObserver(placeInvite);
+    inviteScrollStart = window.scrollY;
+    inviteObserver = new MutationObserver(replaceInvite);
     inviteObserver.observe(launcher, { attributes: true, attributeFilter: ["style"] });
     if (window.ResizeObserver) {
-      inviteSizeObserver = new ResizeObserver(placeInvite);
+      inviteSizeObserver = new ResizeObserver(replaceInvite);
       inviteSizeObserver.observe(invite);
     }
-    window.addEventListener("resize", placeInvite);
-    window.visualViewport?.addEventListener("resize", placeInvite);
-    window.visualViewport?.addEventListener("scroll", placeInvite);
+    window.addEventListener("resize", replaceInvite);
+    window.addEventListener("scroll", onInviteScroll, { passive: true });
+    window.visualViewport?.addEventListener("resize", replaceInvite);
+    window.visualViewport?.addEventListener("scroll", replaceInvite);
     invite.querySelector("[data-tour-invite-go]").addEventListener("click", () => { launcher.focus(); start(); });
     invite.querySelector("[data-tour-invite-no]").addEventListener("click", () => {
       removeInvite();

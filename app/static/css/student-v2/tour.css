@@ -147,6 +147,14 @@ body .tour-invite.tour-invite--assistant {
   bottom: auto;
   transform: translateX(-50%) rotate(225deg);
 }
+/* 2026-11-25 T04：上方會蓋到按鈕時改放小助手左邊，小尖角朝右指向小助手 */
+.tour-invite--assistant[data-placement="left"]::after {
+  left: auto;
+  right: -5px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%) rotate(-45deg);
+}
 @media (max-width: 720px) {
   .tour-invite { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 88px); font-size: .875rem; }
 }
