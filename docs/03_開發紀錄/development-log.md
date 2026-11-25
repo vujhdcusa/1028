@@ -5,7 +5,7 @@
 - 修改：改用不透明的 `--accent` 調色；深色模式的卡片連結用 `--accent`。
 - 修改檔案：`app/static/css/student-v2/gap.css`。分支 `claude/fix-ink-card`（工作樹 `.claude/worktrees/fix-ink-card`，基底 `claude/fix-autobio-nudge` 的 `8ac02139`；因為自傳 A4 的工作樹有別人正在改，所以另開）。
 - 驗證結果：測試站 5242、學生 113534903、`/student/targets/120`，電腦 1280 與手機 375 × 深淺色，卡片文字最低對比由 1.21 提高到 5.92，主控台 0 錯誤；`tests/test_gap_checklist.py` 通過。改前改後截圖在工作樹 `instance\shots\`。
-- 下一步：尚未合併、未推送；合併後展示站要重啟或重新整理才看得到。
+- 下一步：使用者同意後已併入 `claude/fix-autobio-nudge`（未推送）；本機 5071、5097 已提供新樣式，網頁重新整理即可看到。
 
 ## 2026-11-26｜Claude＋GPT｜五角色走查：修導師退回留言學生看不到
 
