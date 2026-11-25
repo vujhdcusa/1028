@@ -529,3 +529,240 @@ html[data-theme="dark"] .bio-paper-workspace {
   .bio-start__pick { min-height: 56px; }
   .bio-start-preview__paper .bio-a4-stage { max-height: 70dvh; }
 }
+
+/* ===== 融合 5 第 1 項（2026-11-26）：Google 文件式寫作室 =====
+   電腦（≥1100）：上方一列｜左目錄 240｜中間連續 A4｜右面板 370（點了才開）｜圖示軌 64。
+   平板（721–1099）：目錄改成從左拉出的抽屜，面板開啟時佔一欄（紙面自動縮小，不被蓋住）。
+   手機（≤720）：圖示軌改到紙面下方一排，面板從下方拉起；上方一列只留常用鈕。
+   顏色、字級、按鈕一律用 student-v2 共用變數。 */
+.bio-paper-workspace.f5 {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card, 22px);
+  overflow: hidden;
+  background: var(--bg);
+}
+.f5 .f5-top.bio-paper-actions:not([hidden]) {
+  position: static;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: .5rem;
+  min-height: 60px;
+  padding: .5rem 1rem;
+  background: var(--surface);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  font-size: var(--fs-base);
+}
+.f5 .f5-icon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 .5rem;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.f5 .f5-icon svg { width: 22px; height: 22px; flex: none; }
+.f5 .f5-icon:hover { background: var(--accent-soft); }
+.f5 .f5-icon[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.f5 .f5-icon:disabled { opacity: .4; cursor: default; background: transparent; }
+.f5 .f5-icon:focus-visible, .f5 .f5-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.f5 .f5-toc-toggle[aria-pressed="true"] { color: var(--ink); }
+.f5 .f5-spacer { flex: 1 1 auto; }
+.f5 .f5-school { position: relative; flex: 0 1 auto; min-width: 0; }
+.f5 .f5-school > summary, .f5 .f5-school--one {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  max-width: 18rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: var(--ctl-fs, .9375rem);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  list-style: none;
+}
+.f5 .f5-school > summary::-webkit-details-marker { display: none; }
+.f5 .f5-school__menu {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  width: min(20rem, 80vw);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card, 22px);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.f5 .f5-school__menu a { display: flex; justify-content: space-between; gap: .5rem; padding: .55rem .8rem; border-radius: 14px; color: var(--ink); text-decoration: none; font-size: var(--fs-sm); }
+.f5 .f5-school__menu a[aria-current="page"], .f5 .f5-school__menu a:hover { background: var(--accent-soft); }
+.f5 .f5-school__menu small { color: var(--soft); }
+.f5 .f5-status { display: flex; gap: .25rem; font-size: var(--fs-xs); line-height: 1.35; color: var(--soft); white-space: nowrap; }
+.f5 .f5-status b { color: var(--ink); }
+.f5 .f5-status__review--needs_revision { color: var(--bio-warn, #9b3d36); font-weight: 700; }
+.f5 .f5-status [data-inline-status] { color: var(--accent); }
+.f5 .f5-text-btn { min-height: 40px; padding: 0 .7rem; border: 0; border-radius: 999px; background: transparent; color: var(--soft); font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
+.f5 .f5-text-btn:hover { background: var(--accent-soft); color: var(--ink); }
+.f5 .f5-btn { display: inline-flex; align-items: center; gap: .35rem; min-height: var(--ctl-h, 2.5rem); padding: 0 1rem; border-radius: 999px; font-size: var(--ctl-fs, .9375rem); font-weight: 700; white-space: nowrap; text-decoration: none; box-shadow: none; }
+.f5 .f5-btn svg { width: 18px; height: 18px; }
+.f5 .f5-btn--primary { background: var(--ink); border: 1px solid var(--ink); color: var(--on); }
+.f5 .f5-btn--second { background: var(--accent-soft); border: 1px solid transparent; color: var(--accent); }
+.f5 .f5-btn--third { background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+.f5 .f5-label { font-size: var(--fs-xs); }
+.f5 .f5-top .f5-label { font-size: var(--fs-sm); }
+
+/* 主體四欄 */
+.f5 .bio-document-layout {
+  position: relative;
+  display: grid;
+  grid-template: "outline paper panel rail" minmax(0, 1fr) / auto minmax(0, 1fr) auto 64px;
+  height: clamp(30rem, calc(100dvh - 9rem), 64rem);
+}
+.f5 .bio-document-outline {
+  grid-area: outline;
+  width: 240px;
+  max-height: none;
+  overflow: auto;
+  padding: 1rem .9rem;
+  background: var(--surface);
+  border: 0;
+  border-inline-end: 1px solid var(--line);
+  border-radius: 0;
+}
+.f5.f5--toc-closed .bio-document-outline { display: none; }
+.f5 .bio-document-outline summary { list-style: none; pointer-events: none; font-size: var(--fs-xs); font-weight: 400; color: var(--soft); margin-block-end: .6rem; }
+.f5 .bio-document-outline summary::-webkit-details-marker { display: none; }
+.f5 .bio-document-outline ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.f5 .bio-document-outline a { display: flex; justify-content: space-between; gap: .4rem; padding: .45rem .6rem; border-radius: 14px; color: var(--ink); text-decoration: none; font-size: var(--fs-sm); }
+.f5 .bio-document-outline a:hover { background: var(--accent-soft); }
+.f5 .bio-document-outline a small { color: var(--soft); font-size: var(--fs-xs); white-space: nowrap; }
+.f5 .bio-a4-stage { grid-area: paper; min-width: 0; overflow: auto; background: var(--bg); }
+.f5 .bio-a4-stage .pv-pages { counter-reset: f5-page 0; }
+.f5 .bio-a4-stage .pv-paper { position: relative; counter-increment: f5-page; }
+.f5 .bio-a4-stage .pv-paper::after {
+  content: "— " counter(f5-page) " —";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 10px;
+  text-align: center;
+  font: 12px/1 var(--font, sans-serif);
+  color: #888;
+}
+.f5 .f5-panel.bio-material-drawer {
+  grid-area: panel;
+  position: static;
+  width: 370px;
+  max-height: none;
+  margin: 0;
+  overflow: auto;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--card);
+  box-shadow: none;
+}
+.f5 .f5-panel[hidden] { display: none; }
+.f5 .f5-panel__head { display: flex; align-items: center; gap: .5rem; padding: .85rem 1.1rem; border-bottom: 1px solid var(--line); }
+.f5 .f5-panel__head b { flex: 1; font-size: var(--fs-md); }
+.f5 .f5-panel__head [data-material-side], .f5 .f5-panel__head [data-material-expand] { display: none; }
+.f5 .f5-panel__body { display: grid; gap: .8rem; padding: 1rem 1.1rem; font-size: var(--fs-sm); }
+.f5 .f5-panel__body[hidden], .f5 .f5-panel__files[hidden] { display: none; }
+.f5 .f5-panel__lead { margin: 0; color: var(--soft); }
+.f5 .f5-need { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; font-size: var(--fs-base); }
+.f5 .f5-need small { display: block; color: var(--soft); font-size: var(--fs-xs); }
+.f5 .f5-bubble { margin: 0; padding: .8rem 1rem; border-radius: 22px 22px 22px 6px; background: var(--surface); font-size: var(--fs-base); line-height: 1.6; }
+.f5 .f5-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.f5 .f5-rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .6rem;
+  padding-block-start: 1rem;
+  background: var(--surface);
+  border-inline-start: 1px solid var(--line);
+}
+.f5 .f5-rail .f5-icon { width: 52px; height: auto; min-height: 52px; flex-direction: column; gap: 2px; border-radius: 16px; padding: .3rem 0; }
+.f5 .f5-rail .f5-label { font-weight: 700; }
+.f5 .f5-dot { position: absolute; inset-block-start: 6px; inset-inline-end: 8px; width: 9px; height: 9px; border-radius: 999px; background: var(--bio-warn, #9b3d36); border: 2px solid var(--surface); }
+.f5 .f5-jump {
+  grid-area: paper;
+  align-self: end;
+  justify-self: end;
+  z-index: 3;
+  margin: 0 1.2rem 1.2rem 0;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  box-shadow: 0 12px 28px -12px rgb(47 102 114 / .7);
+  cursor: pointer;
+}
+.f5 .f5-jump[hidden] { display: none; }
+
+/* 平板：目錄改抽屜（蓋在紙面左側），面板仍佔一欄 */
+@media screen and (max-width: 1099px) {
+  .f5 .f5-status { display: none; }
+  .f5 .f5-school > summary, .f5 .f5-school--one { max-width: 11rem; }
+  .f5 .bio-document-outline { position: absolute; inset-block: 0; inset-inline-start: 0; z-index: 6; box-shadow: var(--shadow); }
+  .f5 .f5-panel.bio-material-drawer { width: 320px; }
+}
+/* 手機：一列放常用鈕；紙面佔大半；圖示軌到下方一排；面板從下方拉起 */
+@media screen and (max-width: 720px) {
+  #bio-a4-panel .bio-paper-workspace.f5 { margin-inline: -.6rem; border-radius: 0; border-inline: 0; }
+  .f5 .f5-top.bio-paper-actions:not([hidden]) { gap: .15rem; padding: .35rem .4rem; }
+  .f5 .f5-top .f5-label, .f5 .f5-school, .f5 .f5-top a[href*="versions"], .f5 .f5-top a[href*="portfolio-view"] { display: none; }
+  .f5 .f5-top .f5-icon { min-width: 40px; padding: 0 .3rem; }
+  .f5 .f5-btn { padding: 0 .7rem; }
+  .f5 .f5-top [data-bio-exit-a4] { display: none; }   /* 上方已有「A4 紙面／編輯文字」切換 */
+  .f5 .f5-top .bio-a4-zoom { flex: none; padding: 0; }
+  .f5 .f5-top .bio-a4-zoom > button { min-height: 40px; padding: 0 .4rem; white-space: nowrap; }
+  .f5 .bio-document-layout {
+    grid-template: "paper" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
+    height: calc(100dvh - 8.5rem);
+    min-height: 26rem;
+  }
+  .f5 .bio-document-outline { width: min(80vw, 280px); }
+  .f5 .f5-rail { flex-direction: row; justify-content: space-around; padding: .25rem; border-inline-start: 0; border-block-start: 1px solid var(--line); }
+  .f5 .f5-rail .f5-icon { width: auto; flex: 1; min-height: 52px; }
+  .f5 .f5-panel.bio-material-drawer {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 62px;
+    z-index: 7;
+    width: auto;
+    max-height: 62%;
+    border: 1px solid var(--line);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -14px 30px -18px rgb(0 0 0 / .45);
+  }
+  .f5 .f5-jump { margin: 0 .8rem .8rem 0; }
+}

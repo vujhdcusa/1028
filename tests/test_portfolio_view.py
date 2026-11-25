@@ -52,7 +52,7 @@ def test_autobiography_renders_shared_a4_without_iframe(app):
     response = client.get(f"/student/autobiography?program_id={program_id}")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert 'class="bio-paper-workspace"' in html
+    assert 'class="bio-paper-workspace f5"' in html   # 融合 5 版面
     assert 'id="chapter-resume"' in html
     assert 'data-inline-paragraph=' in html
     assert 'id="bio-a4-frame"' not in html
