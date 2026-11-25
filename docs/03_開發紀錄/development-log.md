@@ -1,3 +1,11 @@
+## 2026-11-26｜Claude｜融合 5 第 7 項：字數與頁數估算
+
+- 每段 A4 文字下方右側顯示「122／250 字」，超過建議字數變色並提示；上方一列顯示「532／2200 字 · 約 1 頁」，打字即時更新。手機上方一列放不下，總字數同時放在「這章需要什麼」面板最上面。
+- 每段上限沿用 `autobiography_service.paragraph_budgets`（依簡章比重分配；標題對不上的段落用 250），總量 2200 字、一頁約 700 字（和 `portfolio_view.CHARS_PER_PAGE` 一致）。列印不顯示。
+- 修改：`student.py`（`_f5_data` 加每段上限）、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證：5093 種子草稿 5 段 149／122／101／83／77 字、全份 532 字約 1 頁；375 面板顯示「全份 532／2200 字 · 約 1 頁」。截圖 `instance/shots/fusion5/item7_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py test_autobiography.py` 一組跑，67 通過。
+
 ## 2026-11-26｜Claude｜融合 5 第 6 項：尋找（放大鏡／Ctrl+F）
 
 - 上方一列加放大鏡；A4 寫作室顯示時 Ctrl+F 開本頁的尋找。尋找框浮在紙區右上，顯示「1／24 · 第 5 頁」，↑↓ 或 Enter／Shift+Enter 換上一個、下一個，Esc 關閉。

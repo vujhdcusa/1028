@@ -856,3 +856,9 @@ html[data-theme="dark"] .bio-paper-workspace {
   .f5 .f5-top [data-f5-find-open] { display: none; }
   .f5 .f5-rail .f5-rail__find { display: inline-flex; }
 }
+/* 融合 5 第 7 項：字數與頁數 */
+.f5 .f5-count { justify-self: end; color: #888; font: 11px/1.4 var(--font, sans-serif); }
+.f5 .f5-count.is-over { color: #8a4e10; font-weight: 700; }
+.f5 [data-f5-total].is-over { color: var(--warn); font-weight: 700; }
+@media print { .f5-count { display: none !important; } }
+.f5 .f5-panel__total { margin: 0; font-size: var(--fs-base); }

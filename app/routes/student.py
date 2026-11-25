@@ -2435,7 +2435,7 @@ def _autobiography_program(user, program_id):
     return targets[0], targets
 
 
-def _f5_data(draft, paragraph_reviews):
+def _f5_data(draft, paragraph_reviews, budgets=None):
     """融合 5 寫作室要用的資料（放進頁面給 bio-fusion5.js 讀）：每段的證據章、找不到根據的句子。
 
     paragraph_reviews 和草稿段落同順序（index＝段落在 content_json["paragraphs"] 的位置）。
@@ -2448,7 +2448,12 @@ def _f5_data(draft, paragraph_reviews):
         }
     facts = [{"id": f["id"], "kind": f["text"].split("：", 1)[0], "short": autobiography_service.fact_short(f["text"]), "text": f["text"]}
              for f in (draft.content_json or {}).get("facts", [])]
-    return {"paragraphs": paragraphs, "facts": facts}
+    budgets = budgets or {}
+    for index, paragraph in enumerate((draft.content_json or {}).get("paragraphs", [])):
+        entry = paragraphs.setdefault(str(index), {"evidence": [], "unsupported": []})
+        entry["budget"] = budgets.get((paragraph.get("title") or "").strip(), 250)
+    return {"paragraphs": paragraphs, "facts": facts, "total_budget": autobiography_service.TOTAL_CHAR_BUDGET,
+            "chars_per_page": 700}
 
 
 def _send_checklist(draft, review, paragraph_reviews, comment_threads, pending_suggestions):
@@ -2524,7 +2529,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         "student_autobiography.html",
         start_preview=start_preview,
         pasted_unsupported=pasted_unsupported,
-        f5_data=(_f5_data(draft, paragraph_reviews) if draft and not asking and not stale else None),
+        f5_data=(_f5_data(draft, paragraph_reviews, autobiography_service.paragraph_budgets(program)) if draft and not asking and not stale else None),
         send_check=(_send_checklist(draft, latest_review(user, program), paragraph_reviews, comment_threads,
                                     pending_suggestions) if draft and not asking and not stale else None),
         user=user,

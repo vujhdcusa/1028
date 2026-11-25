@@ -522,3 +522,46 @@ var F5 = (function () {
     }
   });
 })();
+
+/* 融合 5 第 7 項：字數與頁數估算 — 每段「182／300 字」（超過變色），上方「全份 532／2200 字 · 約 1 頁」。
+   字數上限沿用 autobiography_service.paragraph_budgets（依簡章比重分配）；頁數以一頁約 700 字估。 */
+(function () {
+  "use strict";
+  var page = document.querySelector("[data-f5]");
+  if (!page || !F5 || !F5.paragraphs) return;
+  var totals = page.querySelectorAll("[data-f5-total]");   // 上方一列＋「這章需要什麼」面板（手機看這裡）
+  var perPage = F5.chars_per_page || 700;
+  var counters = [];
+  function length(text) { return (text || "").replace(/\s/g, "").length; }
+  page.querySelectorAll("textarea.pv-inline-text").forEach(function (field) {
+    var paragraph = field.nextElementSibling;
+    if (!paragraph || !paragraph.matches("[data-inline-paragraph]")) return;
+    var info = F5.paragraphs[paragraph.dataset.inlineParagraph] || {};
+    var budget = info.budget || 250;
+    var box = paragraph.nextElementSibling && paragraph.nextElementSibling.matches(".f5-marks") ? paragraph.nextElementSibling : null;
+    if (!box) { box = document.createElement("div"); box.className = "f5-marks"; paragraph.after(box); }
+    var counter = document.createElement("span");
+    counter.className = "f5-count";
+    box.insertBefore(counter, box.firstChild);
+    counters.push({field: field, counter: counter, budget: budget});
+  });
+  function refresh() {
+    var sum = 0;
+    counters.forEach(function (c) {
+      var n = length(c.field.value);
+      sum += n;
+      c.counter.textContent = n + "／" + c.budget + " 字";
+      c.counter.classList.toggle("is-over", n > c.budget);
+      c.counter.title = n > c.budget ? "超過建議字數 " + (n - c.budget) + " 字，審查老師比較沒耐心看長段落" : "建議字數 " + c.budget + " 字以內";
+    });
+    var pages = Math.max(1, Math.ceil(sum / perPage));
+    totals.forEach(function (total) {
+      total.textContent = sum + "／" + (F5.total_budget || 2200) + " 字 · 約 " + pages + " 頁";
+      total.classList.toggle("is-over", sum > (F5.total_budget || 2200));
+    });
+  }
+  page.addEventListener("input", function (event) {
+    if (event.target.matches && event.target.matches("textarea.pv-inline-text")) refresh();
+  });
+  refresh();
+})();

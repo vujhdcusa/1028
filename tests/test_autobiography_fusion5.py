@@ -84,3 +84,17 @@ def test_find_box_is_on_the_page(app):
     _start(client, app)
     html = _page(client, app)
     assert "data-f5-find-open" in html and 'role="search"' in html and "data-f5-find-rail" in html
+
+
+def test_word_budget_per_paragraph_and_total(app):
+    import json
+    import re
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app)
+    html = _page(client, app)
+    data = json.loads(re.search(r'id="f5-data">(.*?)</script>', html, re.S).group(1))
+    assert data["total_budget"] == 2200 and data["chars_per_page"] == 700
+    budgets = [p["budget"] for p in data["paragraphs"].values()]
+    assert budgets and all(isinstance(b, int) and 100 <= b <= 500 for b in budgets)
+    assert "data-f5-total" in html
