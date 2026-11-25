@@ -17,7 +17,7 @@
 <div class="page page--banded">
   {% set keep = dict(active_filters, track=track, chart=chart, major=major_filter) %}
   <div class="target-page-tools mb-1">
-  <nav class="match-tabs" aria-label="招生管道" data-tour="選二技或插大，切換招生管道。" data-tour-order="1">
+  <nav class="match-tabs seg" aria-label="招生管道" data-tour="選二技或插大，切換招生管道。" data-tour-order="1">
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.matching', track='twotech', chart=chart) }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
     <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.matching', track='transfer', chart=chart) }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
   </nav>

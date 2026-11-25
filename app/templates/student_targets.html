@@ -19,7 +19,7 @@
 {% endcall %}
 <div class="page page--banded">
   <div class="target-page-tools mb-1">
-  <nav class="match-tabs" aria-label="升學管道" data-tour="切換二技或插大，查看不同招生管道。" data-tour-order="1">
+  <nav class="match-tabs seg" aria-label="升學管道" data-tour="切換二技或插大，查看不同招生管道。" data-tour-order="1">
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.target_list', track='twotech') }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
     <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.target_list', track='transfer') }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
   </nav>
@@ -34,6 +34,13 @@
   </div>
   {% endif %}
 
+  {# 手機（≤720px）：「我的目標／探索校系」改成分段切換，一次只看一區，地圖與清單不再被推到兩個畫面以下（2026-11-25 使用者實測） #}
+  {% if all_program_count %}
+  <div class="seg seg--full target-section-switch mb-1" role="group" aria-label="切換區塊" data-target-sections hidden>
+    <button type="button" data-show-section="mine" aria-pressed="false">我的目標（{{ selected_programs|length }}）</button>
+    <button type="button" data-show-section="explore" aria-pressed="false">探索校系</button>
+  </div>
+  {% endif %}
   <section class="target-ranking my-targets" id="my-targets" aria-labelledby="my-targets-title" data-tour="點已選校系查看缺件，或探索其他校系。" data-tour-order="3">
     <div class="target-ranking__head">
       <h2 id="my-targets-title">我的目標 <span class="muted small">{% if needs_preferences %}待整理（原有 {{ selected_programs|length }} 所）{% elif track == "twotech" %}二技已選 {{ selected_programs|length }}／{{ preference_limit }}{% else %}已選 {{ selected_programs|length }} 所{% endif %}</span></h2>
@@ -156,6 +163,42 @@
   {% endif %}
   <p class="muted small mt-1">校系資料整理自各校招生簡章，學年度標在校系展開明細中；正式規定以當年度簡章與各校系分則為準。準備度只依你已確認的資料計算，不代表錄取機率。</p>
 </div>
+<script>
+  /* 手機分段切換「我的目標／探索校系」：只在 ≤720px 生效；電腦兩區都顯示。選過的記在這台瀏覽器。 */
+  (function () {
+    var sw = document.querySelector("[data-target-sections]");
+    if (!sw || !window.matchMedia) { return; }
+    var root = document.documentElement, mq = window.matchMedia("(max-width: 720px)"), KEY = "target-section";
+    var stored = null;
+    try { stored = sessionStorage.getItem(KEY); } catch (e) { /* 不能存就用預設 */ }
+    var current = location.hash === "#my-targets" ? "mine" : location.hash.indexOf("target-") === 1 ? "explore"
+      : stored || ({{ 'true' if selected_programs else 'false' }} ? "mine" : "explore");
+    function set(value) {
+      current = value;
+      try { sessionStorage.setItem(KEY, value); } catch (e) { /* 略過 */ }
+      if (!mq.matches) { return; }
+      root.setAttribute("data-target-section", value);
+      sw.querySelectorAll("[data-show-section]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.showSection === value)); });
+    }
+    function sync() {
+      sw.hidden = !mq.matches;
+      if (mq.matches) { set(current); } else { root.removeAttribute("data-target-section"); }
+    }
+    sw.addEventListener("click", function (event) {
+      var b = event.target.closest("[data-show-section]");
+      if (b) { set(b.dataset.showSection); sw.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    });
+    // 頁面裡跳到探索區或我的目標的連結，順便切換分段
+    document.addEventListener("click", function (event) {
+      var a = event.target.closest('a[href^="#"]');
+      if (!a || !mq.matches) { return; }
+      if (a.getAttribute("href") === "#my-targets") { set("mine"); }
+      else if (/^#target-/.test(a.getAttribute("href"))) { set("explore"); }
+    });
+    if (mq.addEventListener) { mq.addEventListener("change", sync); }
+    sync();
+  })();
+</script>
 {% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}

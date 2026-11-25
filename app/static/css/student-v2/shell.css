@@ -230,10 +230,47 @@
 [data-ui="student-v2"] .button:hover { transform: none; box-shadow: 0 8px 18px -10px rgb(40 30 20 / .5); }
 [data-ui="student-v2"] .button:active { transform: scale(1.06); transition-duration: .12s; }
 [data-ui="student-v2"] .button--small { min-height: 2.25rem; padding: 0 .9rem; font-size: var(--fs-sm); }
-[data-ui="student-v2"] .button--line,
+/* 按鈕三級（2026-11-25 參考蘋果人機介面：主要＝實心、次要＝淡色底、第三＝外框），一眼分得出「哪個最重要」 */
+[data-ui="student-v2"] .button--line { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 [data-ui="student-v2"] .button--quiet { background: var(--card); color: var(--ink); border-color: var(--line); }
-[data-ui="student-v2"] .button--line:hover,
+[data-ui="student-v2"] .button--line:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: none; }
 [data-ui="student-v2"] .button--quiet:hover { border-color: var(--accent); box-shadow: none; }
+
+/* 分段控制（蘋果 segmented control）：二選一、三選一的切換，不再長得像一排按鈕。
+   選中的那段浮起來（白底＋陰影），其他段是淡字；用 aria-current 或 aria-pressed 標示選中。 */
+[data-ui="student-v2"] .seg {
+  display: inline-flex; flex-wrap: nowrap; gap: 2px; width: fit-content; max-width: 100%; padding: 3px;
+  border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow-x: auto;
+}
+[data-ui="student-v2"] .seg > :is(a, button) {
+  flex: 0 0 auto; min-height: 2.25rem; margin: 0; padding: 0 1rem; border: 0; border-radius: 999px;
+  background: transparent; color: var(--soft); font-weight: 700; box-shadow: none; text-decoration: none;
+}
+[data-ui="student-v2"] .seg > :is(a, button):hover { background: color-mix(in srgb, var(--card) 55%, transparent); box-shadow: none; }
+[data-ui="student-v2"] .seg > :is([aria-current="page"], [aria-current="true"], [aria-pressed="true"]) {
+  background: var(--card); color: var(--ink); font-weight: 800;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .16), 0 0 0 .5px rgb(0 0 0 / .06);
+}
+/* 目標校系頁手機版：一次只看一區（student_targets.html 的分段切換），說明文字收短 */
+@media (max-width: 720px) {
+  html[data-target-section="explore"] .my-targets,
+  html[data-target-section="mine"] .target-explorer { display: none; }
+  [data-ui="student-v2"] :is(.target-filter__hint, .target-explorer__head p) { display: none; }
+  [data-ui="student-v2"] [data-year-notice] {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    padding: .45rem .75rem; font-size: var(--fs-xs, .8125rem); line-height: 1.5; max-height: calc(3em + .9rem);
+  }
+  /* 篩選結果一行：符合幾個＋清除；進度條手機不畫。關鍵字標題用輸入框的提示字代替（標籤留給讀屏） */
+  [data-ui="student-v2"] .target-filter__result { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding-bottom: .5rem; }
+  [data-ui="student-v2"] .target-filter__result p { margin: 0; }
+  [data-ui="student-v2"] .target-filter__meter { display: none; }
+  [data-ui="student-v2"] .target-filter__search label { font-size: 0; }
+  [data-ui="student-v2"] .target-filter__search label input { font-size: max(16px, var(--fs-sm, 1rem)); }
+  [data-ui="student-v2"] .target-explorer__head { margin-bottom: .25rem; }
+}
+[data-ui="student-v2"] .seg--full { display: flex; width: 100%; }
+[data-ui="student-v2"] .seg[hidden] { display: none; }
+[data-ui="student-v2"] .seg--full > :is(a, button) { flex: 1 1 0; justify-content: center; }
 [data-ui="student-v2"] .button--accent { background: var(--accent); border-color: var(--accent); color: var(--on); }
 [data-ui="student-v2"] .button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 

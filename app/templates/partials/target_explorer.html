@@ -59,7 +59,7 @@
     </div>
     <div class="target-filter__actions">
       <button class="button button--small" type="submit" name="major" value="{{ major_filter }}">套用</button>
-      <div class="record-card__actions" role="group" aria-label="校系類別">
+      <div class="seg" role="group" aria-label="校系類別">
         {% for value, label in [('all', '全部校系'), ('home', '本科系（資訊管理）'), ('other', '非本科系')] %}
         {% if value == 'all' or major_known %}<button class="button button--small {{ '' if major_filter == value else 'button--line' }}" type="submit" name="major" value="{{ value }}" aria-pressed="{{ 'true' if major_filter == value else 'false' }}">{{ label }}</button>{% endif %}
         {% endfor %}
@@ -68,7 +68,7 @@
     </details>
   </form>
   {% if map_points %}
-  <div class="record-card__actions target-view-switch mb-1" role="group" aria-label="校系檢視" data-target-view-switch hidden>
+  <div class="seg target-view-switch mb-1" role="group" aria-label="校系檢視" data-target-view-switch hidden>
     <button class="button button--small button--line" type="button" data-target-view="list" aria-controls="target-list-panel" aria-pressed="true">清單</button>
     <button class="button button--small button--line" type="button" data-target-view="map" aria-controls="target-map-panel" aria-pressed="false">地圖</button>
   </div>
