@@ -6,139 +6,126 @@
 
 {% block navigation %}{{ masthead() }}{% endblock %}
 
-{# 首頁（2026-11-25 設計評審，使用者要求和系統同一套風格）：
-   參考蘋果產品頁的做法——一句話、一個主要按鈕、直接秀出真實畫面、一段只講一件事。
-   外觀用系統自己的識別：暖色紙感、唯一主色深灰藍綠、玻璃卡、點點格紋、膠囊按鈕；不用 01／02 編號、不用藍色資料夾。
-   畫面裡的數字都是示範用的假資料（僅為測試資料）。樣式在 css/public-home.css。 #}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/public-home.css') }}">
-<div class="ph" data-ph>
+{# 六幕故事 01：散落碎片 #}
+<section class="cover story-scene story-scene--scatter" data-story-step="1" aria-labelledby="story-1-title">
+  <div class="scatter" data-scatter role="img" aria-label="藍色資料夾散落成海，一位學生站在中央">
+    {% set folders = [
+      (5, 8, -8, 1), (23, 5, 5, 2), (43, 10, -3, 3), (65, 5, 8, 4), (83, 12, -6, 5),
+      (12, 27, 6, 2), (34, 24, -7, 4), (59, 29, 4, 1), (77, 25, -4, 3),
+      (3, 47, -5, 5), (24, 45, 7, 1), (70, 48, -8, 2), (87, 43, 5, 4),
+      (9, 68, 8, 3), (31, 70, -4, 5), (57, 66, 6, 2), (78, 71, -6, 1),
+      (18, 86, -7, 4), (46, 84, 4, 3), (72, 87, -3, 5)
+    ] %}
+    {% for x, y, r, d in folders %}
+    <span class="story-folder story-folder--blue" style="--x: {{ x }}%; --y: {{ y }}%; --r: {{ r }}deg; --d: {{ d }};" aria-hidden="true"></span>
+    {% endfor %}
+    <svg class="story-person" viewBox="0 0 44 92" aria-hidden="true">
+      <circle cx="22" cy="12" r="10"/>
+      <path d="M12 27h20l5 34H7z" class="story-person__coat"/>
+      <path d="M14 60 10 90M30 60l4 30M10 34 2 22M34 34l8 22"/>
+    </svg>
+  </div>
+  <div class="cover__copy" data-motion="reveal">
+    <p class="story-eyebrow">五專五年學習歷程</p>
+    <h1 class="cover__title" id="story-1-title"><span>把五年，</span><span>拼成下一站</span></h1>
+    <p class="story-scene__lead">散落的每一件事，都能成為出發的線索。</p>
+  </div>
+</section>
 
-  {# ---- 開場：一句話＋一個主要按鈕＋產品照 ---- #}
-  <section class="ph-hero" aria-labelledby="ph-title">
-    <p class="ph-eyebrow">康寧大學資管科 · 五專學習歷程</p>
-    <h1 class="ph-title" id="ph-title">把五年，拼成下一站。</h1>
-    <p class="ph-lead">成績單、證照、活動拍一張就整理好；選好校系，自傳和備審跟著長出來，導師在線上幫你看。</p>
-    <div class="ph-cta">
-      <a class="ph-btn ph-btn--primary" href="{{ url_for('main.login') }}" data-tour="準備開始時，按此進入學生登入。" data-tour-order="1">學生登入</a>
-      <a class="ph-btn ph-btn--line" href="{{ url_for('main.staff_login') }}">老師與科辦登入</a>
+{# 六幕故事 02：路徑連結 #}
+<section class="chapter story-scene story-scene--link" data-story-step="2" aria-labelledby="story-2-title">
+  <div class="story-scene__inner" data-motion="reveal">
+    <div>
+      <p class="story-eyebrow">02 · 連起來</p>
+      <h2 id="story-2-title">散落的資料，開始連成一條路</h2>
+      <p class="story-scene__lead">細線穿過每個片段，讓累積有了方向。</p>
     </div>
+    <svg class="link-map" viewBox="0 0 900 300" role="img" aria-label="資料夾由細線連成一條路">
+      <path class="link-map__path" d="M70 215 C190 70 285 245 410 125 S645 55 830 170"/>
+      {% for x, y in [(70, 215), (240, 140), (410, 125), (620, 78), (830, 170)] %}
+      <g class="link-map__folder" transform="translate({{ x - 27 }} {{ y - 21 }})">
+        <path d="M2 10h20l7-8h23v12H2z"/><rect x="2" y="10" width="52" height="36" rx="3"/>
+      </g>
+      {% endfor %}
+    </svg>
+  </div>
+</section>
 
-    {# 產品照：用系統真正的元件長相組成，登入後看到的就是這個樣子 #}
-    <figure class="ph-shot" data-reveal aria-label="系統畫面示意：準備度、送審進度與畢業門檻">
-      <div class="ph-window">
-        <div class="ph-window__bar" aria-hidden="true">
-          <span class="ph-brand">IM</span>
-          <span class="ph-tab">我的五年</span><span class="ph-tab">我的資料</span><span class="ph-tab">畢業門檻</span><span class="ph-tab is-on">目標與備審</span>
-        </div>
-        <div class="ph-window__body">
-          <div class="ph-card ph-card--ready">
-            <span class="ph-ring" style="--p: 59" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" pathLength="100"/></svg></span>
-            <div><b class="ph-big">59%</b><span class="ph-muted">準備度 · 國立臺北商業大學 資訊管理系</span></div>
-          </div>
-          <div class="ph-card ph-card--track">
-            <ol class="ph-track" aria-hidden="true">
-              <li class="done">寫好自傳</li><li class="done">送導師</li><li class="now">導師回覆</li><li>確認</li>
-            </ol>
-            <p class="ph-strong">已送出第 1 版，等導師回覆</p>
-          </div>
-          <div class="ph-card ph-card--rings">
-            {% for name, pct, num, state, kind in [("專業證照", 100, "3／3", "達到", "ok"), ("必修學分", 62, "112／181", "還差 69", "gap"), ("選修學分", 74, "29／39", "修課中", "wip"), ("總學分", 64, "141／220", "還差 79", "gap")] %}
-            <div class="ph-mini ph-mini--{{ kind }}">
-              <span class="ph-ring ph-ring--s" style="--p: {{ pct }}" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" pathLength="100"/></svg></span>
-              <span><small>{{ name }}</small><b>{{ num }}</b><em>{{ state }}</em></span>
-            </div>
-            {% endfor %}
-          </div>
-        </div>
-      </div>
-      <figcaption class="ph-caption">畫面中的數字是示範資料</figcaption>
-    </figure>
-  </section>
+{# 六幕故事 03：五年整理 #}
+<section class="chapter story-scene story-scene--years" id="route" data-story-step="3" aria-labelledby="story-3-title" data-tour="往下看五年資料如何整理成升學準備。" data-tour-order="1">
+  <div class="story-scene__inner">
+    <div data-motion="reveal">
+      <p class="story-eyebrow">03 · 排成五年</p>
+      <h2 id="story-3-title">專一到專五，各有一格位置</h2>
+      <p class="story-scene__lead">每年留下一句話，慢慢看見自己的方向。</p>
+    </div>
+    <div class="route" data-motion="reveal">
+      {% set year_colors = ["#e5b7bd", "#dfb07f", "#aebfe8", "#d4bd72", "#a9b6c2"] %}
+      <ol class="route__stops">
+        {% for stop in plan %}
+        <li class="stop" style="--year: {{ year_colors[loop.index0] }}; --i: {{ loop.index0 }};">
+          <span class="stop__tab">{{ stop.code }}</span>
+          <h3>{{ stop.title }}</h3>
+          <p>{{ stop.summary }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+</section>
 
-  {# ---- 四段：一段只講一件事，左右交錯 ---- #}
-  <section class="ph-row" data-reveal aria-labelledby="ph-1">
-    <div class="ph-row__text">
-      <h2 id="ph-1">拍一張，就整理好。</h2>
-      <p>證照、成績單用手機拍照上傳，電腦先把字讀出來；你核對過、按下確認，才算數。</p>
+{# 六幕故事 04：目標分岔 #}
+<section class="chapter story-scene story-scene--fork" data-story-step="4" aria-labelledby="story-4-title">
+  <div class="story-scene__inner">
+    <div data-motion="reveal">
+      <p class="story-eyebrow">04 · 選下一站</p>
+      <h2 id="story-4-title">升學、實習、就業</h2>
+      <p class="story-scene__lead">同一段累積，可以走向不同的下一站。</p>
     </div>
-    <div class="ph-row__art ph-upload" aria-hidden="true">
-      <div class="ph-drop"><span class="ph-plus">＋</span><span>點這裡選檔案</span></div>
-      <ul class="ph-chips">
-        <li>電腦軟體應用乙級 <i>✓</i></li><li>網頁設計乙級 <i>✓</i></li><li>專三成績單 <i>✓</i></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="ph-row ph-row--flip" data-reveal aria-labelledby="ph-2">
-    <div class="ph-row__text">
-      <h2 id="ph-2">每個校系，看得到還差什麼。</h2>
-      <p>依校系的審查比例排好備審章節；哪一項還空著，一眼就知道先補哪裡。</p>
-    </div>
-    <div class="ph-row__art ph-vessels" aria-hidden="true">
-      {% for name, pct, fill in [("專業成果", "30%", 20), ("學習能力", "30%", 62), ("證照證明", "30%", 100), ("其他", "10%", 100)] %}
-      <div class="ph-vessel" style="--f: {{ fill }}"><b>{{ pct }}</b><span>{{ name }}</span></div>
+    <div class="tickets" data-motion="reveal">
+      {% for item in next_stops %}
+      <article class="ticket">
+        <span class="ticket__branch" data-route-branch aria-hidden="true"></span>
+        <span class="ticket__stub">{{ item.code }}</span>
+        <div class="ticket__body"><h3>{{ item.title }}</h3><p>{{ item.text }}</p></div>
+      </article>
       {% endfor %}
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="ph-row" data-reveal aria-labelledby="ph-3">
-    <div class="ph-row__text">
-      <h2 id="ph-3">導師在線上回覆。</h2>
-      <p>送出、留言、修改、重送都在同一頁，誰在等誰一看就懂；每一版都留著。</p>
+{# 六幕故事 05：相關聚焦 #}
+<section class="chapter story-scene story-scene--focus" data-story-step="5" aria-labelledby="story-5-title">
+  <div class="story-scene__inner">
+    <div data-motion="reveal">
+      <p class="story-eyebrow">05 · 聚焦</p>
+      <h2 id="story-5-title">只留下和目標有關的證明</h2>
+      <p class="story-scene__lead">其他資料淡去，重要的幾件被框出來。</p>
     </div>
-    <div class="ph-row__art ph-review" aria-hidden="true">
-      <ol class="ph-track"><li class="done">寫好自傳</li><li class="done">送導師</li><li class="warn">請你修改</li><li>確認</li></ol>
-      <blockquote><b>陳導師：</b>第 6 段請補上你在專題負責的部分，改好再送一次。</blockquote>
-      <span class="ph-btn ph-btn--primary ph-btn--s">改好了，重新送出</span>
-    </div>
-  </section>
-
-  <section class="ph-row ph-row--flip" data-reveal aria-labelledby="ph-4">
-    <div class="ph-row__text">
-      <h2 id="ph-4">畢業門檻，一眼看完。</h2>
-      <p>證照、必修、選修、總學分各一個圓環；還差多少、下一步做什麼，直接寫給你。</p>
-    </div>
-    <div class="ph-row__art ph-rings4" aria-hidden="true">
-      {% for name, pct, kind in [("證照", 100, "ok"), ("必修", 62, "gap"), ("選修", 74, "wip"), ("總學分", 64, "gap")] %}
-      <div class="ph-mini ph-mini--{{ kind }} ph-mini--col">
-        <span class="ph-ring" style="--p: {{ pct }}"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" pathLength="100"/></svg><i>{{ pct }}%</i></span>
-        <small>{{ name }}</small>
-      </div>
+    <div class="focus-demo" data-motion="focus" role="img" aria-label="專題、證照與實習資料被聚焦框選">
+      {% for name, matched in [("課程筆記", false), ("專題作品", true), ("社團照片", false), ("乙級證照", true), ("服務紀錄", false), ("實習成果", true)] %}
+      <span class="focus-card{% if matched %} is-match{% endif %}">{{ name }}</span>
       {% endfor %}
     </div>
-  </section>
+  </div>
+</section>
 
-  {# ---- 每個角色一句話 ---- #}
-  <section class="ph-roles" data-reveal aria-labelledby="ph-roles-title">
-    <h2 id="ph-roles-title">每個人，只看自己要做的事。</h2>
-    <ul>
-      <li><b>學生</b><span>整理五年資料、選校系、寫自傳、送導師</span></li>
-      <li><b>導師</b><span>看班上誰需要關心、在線上審自傳與備審</span></li>
-      <li><b>科辦與主任</b><span>全年級達成率、預警、表單與轉學生</span></li>
-      <li><b>系統管理員</b><span>帳號、課程規則、校系資料與 AI 設定</span></li>
-    </ul>
-  </section>
+{# 六幕故事 06：資料包組合 #}
+<section class="chapter story-scene story-scene--bundle" data-story-step="6" aria-labelledby="story-6-title">
+  <div class="story-scene__inner story-scene__inner--bundle">
+    <div data-motion="reveal">
+      <p class="story-eyebrow">06 · 組成資料包</p>
+      <h2 id="story-6-title">五年，組成一份能出發的資料包</h2>
+      <p class="story-scene__lead">整理完成後，帶著自己的故事往前走。</p>
+      <a class="button story-cta" href="{{ url_for('main.login') }}" data-tour="準備開始時，按此進入學生登入。" data-tour-order="2">開始我的路徑</a>
+    </div>
+    <div class="bundle-stack" data-motion="bundle" aria-hidden="true">
+      {% for i in range(5) %}<span style="--i: {{ i }};"></span>{% endfor %}
+    </div>
+  </div>
+</section>
 
-  <section class="ph-end" data-reveal>
-    <h2>從今天開始，拼你的下一站。</h2>
-    <a class="ph-btn ph-btn--primary" href="{{ url_for('main.login') }}">學生登入</a>
-  </section>
-</div>
-
-<script>
-  // 滑到才播放（圓環轉、容器裝滿）；要求減少動態或沒有觀察器時直接顯示完成狀態
-  (function () {
-    var items = document.querySelectorAll("[data-reveal]");
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || !("IntersectionObserver" in window)) { items.forEach(function (el) { el.classList.add("is-in"); }); return; }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } });
-    }, { threshold: 0.2 });
-    items.forEach(function (el) { io.observe(el); });
-    setTimeout(function () { items.forEach(function (el) { el.classList.add("is-in"); }); }, 5000);   // 保底：背景分頁也會顯示
-  })();
-</script>
 {% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}
