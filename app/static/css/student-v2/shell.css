@@ -129,7 +129,7 @@
 [data-ui="student-v2"] .sv2-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* 拖拉滑桿（字體大小、玻璃效果）；靠近刻度會吸附 */
-[data-ui="student-v2"] .sv2-sld { position: relative; margin: 0 6px 10px; }
+[data-ui="student-v2"] .sv2-sld { position: relative; margin: 0 6px 16px; }
 [data-ui="student-v2"] .sv2-sld__ticks { position: relative; height: 24px; }
 [data-ui="student-v2"] .sv2-sld__ticks button {
   position: absolute; top: 0; transform: translateX(-50%); padding: 2px 0; border: 0; background: none;
@@ -140,7 +140,7 @@
 [data-ui="student-v2"] .sv2-sld__ticks button.is-default { color: var(--accent); }
 [data-ui="student-v2"] .sv2-sld__ticks button.is-on { color: var(--ink); }
 [data-ui="student-v2"] .sv2-sld input[type="range"] {
-  -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 6px; margin: 6px 0 0; padding: 0;
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 6px; margin: 14px 0 0; padding: 0;  /* 圓點 22px 往上凸 8px，留 14px 才不會壓到刻度字 */
   border: 0; border-radius: 99px; cursor: pointer; box-shadow: none;
   background: linear-gradient(var(--accent), var(--accent)) 0 / var(--p, 50%) 100% no-repeat, var(--line);
 }
@@ -986,3 +986,10 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 [data-staff-work-entries] .work-metric { display: grid; align-content: start; gap: .3rem; min-height: 0; }
 [data-staff-work-entries] .work-metric > span { display: block; font-weight: 800; font-size: var(--fs-md, 1.0625rem); color: var(--ink); }
 [data-staff-work-entries] .work-metric > small { display: block; color: var(--soft); line-height: 1.5; }
+/* 滑桿刻度防撞（2026-11-25）：滑桿比 220px 窄時（例如很小的手機），只留「最小、標準、最大」與目前選中的刻度，
+   其他刻度字收起來，不讓文字疊在一起；滑桿本身仍可拖到任何值。 */
+[data-ui="student-v2"] .sv2-sld { container-type: inline-size; }
+@container (max-width: 220px) {
+  [data-ui="student-v2"] .sv2-sld__ticks button:not(:first-child):not(:last-child):not(.is-default):not(.is-on) { visibility: hidden; }
+  [data-ui="student-v2"] .sv2-sld__ticks button { font-size: .75rem; }
+}
