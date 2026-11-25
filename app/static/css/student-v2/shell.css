@@ -258,8 +258,10 @@
   [data-ui="student-v2"] :is(.target-filter__hint, .target-explorer__head p) { display: none; }
   [data-ui="student-v2"] [data-year-notice] {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-    padding: .45rem .75rem; font-size: var(--fs-xs, .8125rem); line-height: 1.5; max-height: calc(3em + .9rem);
+    padding: .45rem .75rem .45rem 2.1rem; font-size: var(--fs-xs, .8125rem); line-height: 1.5; max-height: calc(3em + .9rem);
   }
+  /* 2026-11-25 U4：提示框左上有狀態圖示，精簡版也要留位置 */
+  [data-ui="student-v2"] [data-year-notice]::before { left: .7rem; top: .55rem; width: 1rem; height: 1rem; }
   /* 篩選結果一行：符合幾個＋清除；進度條手機不畫。關鍵字標題用輸入框的提示字代替（標籤留給讀屏） */
   [data-ui="student-v2"] .target-filter__result { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding-bottom: .5rem; }
   [data-ui="student-v2"] .target-filter__result p { margin: 0; }
@@ -308,8 +310,7 @@
 [data-ui="student-v2"] .sheet > .sheet__head:first-child :is(h2, h3, h4, p, .muted, .small) { color: var(--ink); }
 [data-ui="student-v2"] .sheet > .sheet__head:first-child a { color: var(--accent); }
 [data-ui="student-v2"] .sheet > .sheet__head:first-child .button { border-color: var(--line); background: var(--card); color: var(--ink); }
-[data-ui="student-v2"] .flash { border-radius: 999px; background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); }
-[data-ui="student-v2"] :is(.notice, .alert) { border-radius: 16px; }
+[data-ui="student-v2"] .flash { color: var(--ink); box-shadow: var(--shadow); } /* 2026-11-25 U4：不再用膠囊形，外框同提示框 */
 [data-ui="student-v2"] .footer { background: transparent; border-color: var(--line); color: var(--soft); }
 [data-ui="student-v2"] .data-table { color: var(--ink); }
 [data-ui="student-v2"] .data-table :is(th, td) { border-color: var(--line); }

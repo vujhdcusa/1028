@@ -25,6 +25,7 @@ html[data-ui="student-v2"] {
   --card-glass: rgb(248 244 238 / .5);
   --card-blur: blur(10px) saturate(1.2);
   --card-r: 12px;
+  --card-line: var(--glass-line);
   --danger-glass: rgb(243 220 216 / .65);
   --font: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", "Noto Sans TC", sans-serif;
   /* 液態玻璃：由帳號選單的「玻璃效果」滑桿改 --galpha／--gblur */

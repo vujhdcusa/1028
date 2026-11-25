@@ -155,9 +155,31 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .9rem; }
 .form-stack { display: grid; gap: 1rem; }
-.alert { padding: .8rem 1rem; border-left: 4px solid var(--danger); background: var(--danger-soft); font-size: var(--fs-base); }
-.notice { padding: .8rem 1rem; border-left: 4px solid var(--ok); background: var(--ok-soft); font-size: var(--fs-base); }
-.notice--warn { border-left-color: var(--warn); background: var(--warn-soft); }
+/* 提示框（2026-11-25 使用者定案 U4）：不用左側色條。清透卡片＋左上狀態圖示（打勾＝一般、驚嘆號＝注意、三角＝錯誤），
+   錯誤再加整圈警示色框。學生端玻璃色票在 student-v2/tokens.css；這裡是教職員端（淺色）的預設值。
+   自傳頁（A 子任務）有自己的覆寫，圖示與左側留白先不套到那一頁。 */
+:root {
+  --card-glass: rgb(255 253 248 / .62);
+  --card-line: rgb(214 205 187 / .9); /* 不用 --glass-line：staff-shell.css 以它「沒設值」為前提 */
+  --card-blur: blur(10px) saturate(1.2);
+  --card-r: 12px;
+  --icon-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l2.7 2.7L16 9.5'/%3E%3C/svg%3E");
+  --icon-warn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E");
+  --icon-danger: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.8L2.6 19.8h18.8z'/%3E%3Cpath d='M12 10v4.2M12 17.2h.01'/%3E%3C/svg%3E");
+}
+.alert, .notice, .flash {
+  --c: var(--ok); --icon: var(--icon-ok);
+  position: relative; padding: .8rem 1rem; font-size: var(--fs-base);
+  border: 1px solid var(--card-line); border-radius: var(--card-r);
+  background: var(--card-glass); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
+}
+.notice--warn { --c: var(--warn); --icon: var(--icon-warn); }
+.alert { --c: var(--danger); --icon: var(--icon-danger); border-color: var(--danger); }
+:is(.alert, .notice, .flash):not([data-page="student-autobiography"] *) { padding-left: 2.6rem; }
+:is(.alert, .notice, .flash):not([data-page="student-autobiography"] *)::before {
+  content: ""; position: absolute; left: .9rem; top: .95rem; width: 1.15rem; height: 1.15rem;
+  background: var(--c); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+}
 
 /* 選項卡片（例如上傳時選「成績單／證照」） */
 .choice-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; }
@@ -865,7 +887,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .draft__paragraph textarea { width: 100%; min-height: 120px; padding: .7rem .8rem; border: 1.5px solid var(--line); background: var(--paper); font: inherit; line-height: 1.8; resize: vertical; }
 .draft__paragraph textarea:focus { border-color: var(--ink); outline: none; }
 .draft__sources { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .5rem; color: var(--muted); }
-.alert--soft { border-left-color: var(--warn, var(--warn)); background: var(--paper-deep); }
+.alert--soft { --c: var(--warn); --icon: var(--icon-warn); border-color: var(--card-line); }
 .h3 { font-size: var(--fs-md); font-weight: 700; }
 
 /* 招生資料 Agent：三階段狀態＋候選差異 */
@@ -1467,8 +1489,8 @@ body[data-page="student-welcome"] .assistant { display: none; }
 
 /* 做完一件事後的結果訊息（回到出發頁時顯示在最上方） */
 .flash-stack { width: min(1180px, calc(100% - 2rem)); margin: 1rem auto 0; display: grid; gap: .5rem; }
-.flash { margin: 0; padding: .8rem 1rem; border: 1px solid #abefc6; border-left: 5px solid #17b26a; border-radius: var(--radius); background: #ecfdf3; color: #054f31; font-weight: 700; }
-.flash span { color: #17b26a; }
+.flash { margin: 0; color: var(--ink); font-weight: 700; } /* 外框與圖示見上方「提示框」 */
+.flash span { color: var(--c); }
 
 /* 登入後頂端列（2026-11-08 學生改版；同日套用到老師、科辦、管理員，class 統一為 .masthead--app）：
    主選單 5 項＋右邊「通知」與帳號選單；寬度不夠時依序收起帳號名稱、網站名稱，手機（≤700px）主選單收成「選單」按鈕。
