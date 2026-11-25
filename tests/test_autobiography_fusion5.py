@@ -173,3 +173,46 @@ def test_cannot_restore_other_students_version(app):
         oid = LearningProfileOutput.query.first().id
     other = login(app, "other")
     assert other.post(f"/student/autobiography/{oid}/restore").status_code == 403
+
+
+def _second_target(app, client):
+    with app.app_context():
+        other = AdmissionProgram.query.filter(AdmissionProgram.id != program(app)).first().id
+    client.post("/student/targets", data={"program_id": other})
+    return other
+
+
+def test_school_menu_shows_versions_and_copy_starts_other_school(app):
+    from app.models import LearningProfileOutput
+    client = login(app)
+    choose_target(app, client)
+    other = _second_target(app, client)
+    _start(client, app, "paste", pasted="學習動機\n僅為測試資料：我參加了校園黑客松。")
+    html = _page(client, app)
+    assert "f5-school__menu" in html and "第 1 版" in html and "用這份當起點" in html
+
+    response = client.post("/student/autobiography/copy", data={"from_program_id": program(app), "program_id": other})
+    assert response.status_code == 302 and f"program_id={other}" in response.headers["Location"]
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        copied = autobiography_service.latest_draft(student, db.session.get(AdmissionProgram, other))
+        original = autobiography_service.latest_draft(student, db.session.get(AdmissionProgram, program(app)))
+        assert copied.id != original.id and copied.content_json["program_id"] == other
+        assert "校園黑客松" in copied.content_json["paragraphs"][0]["text"]
+        assert autobiography_service.version_of(copied) == 1
+        assert LearningProfileOutput.query.count() == 2   # 原本那所不變
+    # 再複製一次不會蓋掉那所已經有的自傳
+    again = client.post("/student/autobiography/copy", data={"from_program_id": program(app), "program_id": other})
+    assert again.status_code == 302
+    with app.app_context():
+        assert LearningProfileOutput.query.count() == 2
+
+
+def test_cannot_copy_to_school_that_is_not_my_target(app):
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app)
+    with app.app_context():
+        not_mine = AdmissionProgram.query.filter(AdmissionProgram.id != program(app)).first().id
+    response = client.post("/student/autobiography/copy", data={"from_program_id": program(app), "program_id": not_mine})
+    assert response.status_code == 404

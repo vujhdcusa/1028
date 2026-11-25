@@ -2476,6 +2476,19 @@ def _f5_data(draft, paragraph_reviews, budgets=None, suggestions=(), review=None
             "chars_per_page": 700, "seen": seen}
 
 
+def _f5_schools(user, targets):
+    """融合 5 第 10 項：校系切換選單上每所的狀態（第幾版、送審狀態；還沒起稿的可用目前這份當起點）。"""
+    labels = {"pending": "等導師回覆", "needs_revision": "導師請你修改", "confirmed": "導師已確認"}
+    rows = []
+    for index, target in enumerate(targets, start=1):
+        draft = autobiography_service.latest_draft(user, target)
+        review = latest_review(user, target) if draft else None
+        rows.append({"id": target.id, "name": f"{target.school_name.replace('國立', '')} {target.department_name}",
+                     "rank": index, "version": autobiography_service.version_of(draft) if draft else None,
+                     "status": labels.get(review.status) if review else None})
+    return rows
+
+
 def _f5_versions(user, program, draft):
     """融合 5 第 9 項：版本紀錄面板（新到舊）：第幾版、時間、誰改的、是不是送給導師的那一版。"""
     review = latest_review(user, program)
@@ -2576,6 +2589,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         "student_autobiography.html",
         start_preview=start_preview,
         pasted_unsupported=pasted_unsupported,
+        f5_schools=(_f5_schools(user, targets) if draft and not asking and not stale else []),
         f5_versions=(_f5_versions(user, program, draft) if draft and not asking and not stale else []),
         f5_data=(_f5_data(draft, paragraph_reviews, autobiography_service.paragraph_budgets(program),
                           pending_suggestions, latest_review(user, program)) if draft and not asking and not stale else None),
@@ -2920,6 +2934,29 @@ def autobiography_restore(output_id):
                          detail={"from_output_id": output.id}, commit=True)
     return redirect(url_for("student.autobiography", program_id=program.id,
                             restored=autobiography_service.version_of(output)))
+
+
+@student_bp.post("/student/autobiography/copy")
+@role_required("student")
+def autobiography_copy():
+    """融合 5 第 10 項：把目前這所的自傳複製到另一所目標校系，當那所的第一版起點（之後各改各的，互不影響）。"""
+    user = get_current_user()
+    source_program, targets = _autobiography_program(user, request.form.get("from_program_id", type=int))
+    target_program, _ = _autobiography_program(user, request.form.get("program_id", type=int))
+    if not source_program or not target_program or source_program.id == target_program.id:
+        abort(400)
+    reason = student_rules.autobiography_block_reason(user)
+    if reason:
+        return _blocked(user, reason)
+    source = autobiography_service.latest_draft(user, source_program)
+    if not source:
+        abort(400)
+    if autobiography_service.latest_draft(user, target_program):
+        return redirect(url_for("student.autobiography", program_id=target_program.id))
+    output = autobiography_service.copy_to_program(user, source, target_program)
+    audit_service.record(user, "autobiography.copy", "learning_profile_output", output.id,
+                         detail={"from_program_id": source_program.id, "program_id": target_program.id}, commit=True)
+    return redirect(url_for("student.autobiography", program_id=target_program.id, copied=source_program.id))
 
 
 @student_bp.post("/student/autobiography/manual")

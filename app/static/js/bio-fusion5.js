@@ -24,6 +24,8 @@
     if (outline) outline.open = true;
   }
   setToc(wide.matches && recall("f5-toc") !== "closed");
+  // 視窗從電腦寬度縮到平板／手機（或反過來）時，目錄跟著收起／展開，不會蓋在紙上
+  wide.addEventListener("change", function (event) { setToc(event.matches && recall("f5-toc") !== "closed"); });
   if (tocToggle) {
     tocToggle.addEventListener("click", function (event) {
       event.preventDefault();

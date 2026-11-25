@@ -243,6 +243,7 @@
   {% endif %}
   {% if request.args.get("blank_draft") %}<p class="alert mb-1" role="alert">{{ blank_draft_message }}</p>{% endif %}
   {% if request.args.get("restored") %}<p class="notice mb-1" role="status" data-bio-restored>已把第 {{ request.args.get("restored") }} 版的內容另存成最新的第 {{ version }} 版，原本的版本都還在。</p>{% endif %}
+  {% if request.args.get("copied") %}<p class="notice mb-1" role="status" data-bio-copied>已把另一所的自傳複製成這所的第一版。兩所之後各改各的；請照這所看重的項目調整內容。</p>{% endif %}
   {% set started = request.args.get("started") %}
   {% if started == "sample" %}<p class="notice mb-1" role="status" data-bio-started="sample">已用你已確認的資料排好一份，直接在 A4 上改；【請補】的地方換成你自己的話。</p>
   {% elif started == "blank" %}<p class="notice mb-1" role="status" data-bio-started="blank">空白 A4 已開好，每章有一行淡灰提示，直接在紙上打字。</p>
@@ -310,7 +311,21 @@
         <a class="f5-icon f5-toc-toggle" href="#bio-outline" aria-label="目錄（收起或展開）" title="目錄" aria-pressed="true" data-f5-toc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/></svg><span class="f5-label">目錄</span></a>
         {% if targets|length > 1 %}<details class="f5-school">
           <summary>{{ program.school_name|replace("國立", "") }} {{ program.department_name }} <span aria-hidden="true">⌄</span></summary>
-          <div class="f5-school__menu" role="menu">{% for t in targets %}<a role="menuitem" href="{{ url_for('student.autobiography', program_id=t.id) }}"{% if t.id == program.id %} aria-current="page"{% endif %}>{{ t.school_name|replace("國立", "") }} {{ t.department_name }}<small>第 {{ loop.index }} 志願</small></a>{% endfor %}</div>
+          <div class="f5-school__menu" role="menu">
+            <span class="f5-school__hint">每所校系各有一份自傳，各改各的</span>
+            {% for t in f5_schools %}
+            {% if t.version or t.id == program.id %}<a role="menuitem" href="{{ url_for('student.autobiography', program_id=t.id) }}"{% if t.id == program.id %} aria-current="page"{% endif %}><span>{{ t.name }}</span><small>第 {{ t.rank }} 志願 · {% if t.version %}第 {{ t.version }} 版{% if t.status %} · {{ t.status }}{% endif %}{% endif %}</small></a>
+            {% else %}<div class="f5-school__new" role="menuitem"><span>{{ t.name }}<small>第 {{ t.rank }} 志願 · 還沒起稿</small></span>
+              <form method="post" action="{{ url_for('student.autobiography_copy') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="from_program_id" value="{{ program.id }}">
+                <input type="hidden" name="program_id" value="{{ t.id }}">
+                <button type="submit" class="button f5-btn f5-btn--second" data-f5-copy{% if review_note %} disabled{% endif %}>用這份當起點</button>
+              </form>
+              <a href="{{ url_for('student.autobiography', program_id=t.id) }}">從頭開始</a>
+            </div>{% endif %}
+            {% endfor %}
+          </div>
         </details>{% else %}<span class="f5-school f5-school--one">{{ program.school_name|replace("國立", "") }} {{ program.department_name }}</span>{% endif %}
         <button type="button" class="f5-icon" data-bio-history="undo" aria-label="上一步（復原文字修改）" title="上一步" disabled>↶</button>
         <button type="button" class="f5-icon" data-bio-history="redo" aria-label="下一步（重做文字修改）" title="下一步" disabled>↷</button>

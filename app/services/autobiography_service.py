@@ -535,6 +535,35 @@ def start_draft(student, program, mode, pasted=""):
     return output
 
 
+def copy_to_program(student, source, program):
+    """把一份自傳複製成另一所校系的第一版（融合 5 第 10 項）。證據清單用那所的已確認資料重算，舊版不動。"""
+    facts = build_facts(student, program)
+    paragraphs = [{key: value for key, value in p.items() if key in ("title", "text", "images")}
+                  for p in (source.content_json or {}).get("paragraphs", [])]
+    for paragraph in paragraphs:
+        paragraph["sources"] = []
+        link_sources(paragraph, facts["items"])
+    content = {
+        "program_id": program.id, "answers": dict((source.content_json or {}).get("answers", {})),
+        "kept_paragraphs": [], "paragraphs": paragraphs, "facts": facts["items"],
+        "provider": "copied", "start_mode": "copy", "edited": True,
+        "copied_from": {"output_id": source.id, "program_id": (source.content_json or {}).get("program_id")},
+        "version": _next_version(student.id, program.id),
+        "editor_id": student.id, "editor_role": "student", "based_on": None,
+    }
+    autobiography_backup.mark_pending(content)
+    output = LearningProfileOutput(
+        student_id=student.id, output_type=OUTPUT_TYPE, content_json=content,
+        source_snapshot_json={"program_id": program.id, "fact_count": len(facts["items"]),
+                              "evidence_package": {"version": 1, "program_id": program.id, "items": facts["items"]},
+                              "generated_at": datetime.now(timezone.utc).isoformat(), "copied_from": source.id},
+    )
+    db.session.add(output)
+    db.session.commit()
+    autobiography_backup.schedule_after_save(current_app._get_current_object(), output)
+    return output
+
+
 def new_facts_since(draft, current_facts):
     """草稿產生後新增的已確認資料（比對草稿存的資料清單）；用來提示「資料已更新，可重新產生」。"""
     old = {(f.get("text") or "") for f in ((draft.content_json or {}).get("facts") or [])}

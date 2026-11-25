@@ -1,3 +1,12 @@
+## 2026-11-26｜Claude｜融合 5 第 10 項：多校版本切換
+
+- 左上校系選單列出每所目標校系的自傳狀態：第幾志願、第幾版、送審狀態（等導師回覆／導師請你修改／導師已確認）；還沒起稿的校系可「用這份當起點」或「從頭開始」。
+- 新增 `POST /student/autobiography/copy` 與 `autobiography_service.copy_to_program`：把目前這所的最新版複製成另一所的第 1 版（證據清單用那所的已確認資料重算），之後兩所各改各的；那所已經有自傳就不覆蓋；只能複製到自己的目標校系；留操作紀錄 `autobiography.copy`。
+- 手機：校系切換獨立一行放在按鈕上面（原本手機看不到）；視窗寬度改變時目錄跟著收起／展開。
+- 修改：`student.py`（`_f5_schools`、複製路由）、`autobiography_service.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 2 項）。
+- 驗證：5093 專五加到 5 個志願 → 選單顯示第 1 志願第 1 版、其餘「還沒起稿」→ 對第 2 志願按「用這份當起點」→ 跳到虎尾科大第 1 版、內容已複製、選單兩所都是第 1 版。375 選單寬 356、不左右捲動。截圖 `instance/shots/fusion5/item10_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，100 通過。
+
 ## 2026-11-26｜Claude｜融合 5 第 9 項：版本紀錄面板（時鐘）
 
 - 上方時鐘改成打開「版本紀錄」面板（新到舊）：第幾版、時間、誰改的（你／導師名字／用範例起稿／貼上起稿／你（還原舊版））、哪一版是送給導師的；舊版有「看這版改了什麼」（連到原本的版本頁逐段比較）和「還原成這版」。手機版時鐘放在下方圖示軌。

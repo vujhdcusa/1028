@@ -897,3 +897,20 @@ html[data-theme="dark"] .bio-paper-workspace {
   .f5 .f5-rail .f5-rail__history { display: inline-flex; }
   .f5 .f5-rail .f5-icon { min-width: 0; padding-inline: 0; }
 }
+/* 融合 5 第 10 項：多校版本切換 */
+.f5 .f5-school__menu { width: min(24rem, 86vw); }
+.f5 .f5-school__menu a { flex-direction: column; justify-content: flex-start; gap: 2px; }
+.f5 .f5-school__hint { padding: .35rem .8rem; color: var(--soft); font-size: var(--fs-xs); }
+.f5 .f5-school__new { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .3rem .5rem; padding: .55rem .8rem; border-radius: 14px; font-size: var(--fs-sm); }
+.f5 .f5-school__new small { display: block; color: var(--soft); }
+.f5 .f5-school__new form { margin: 0; }
+.f5 .f5-school__new .f5-btn { min-height: 36px; font-size: var(--fs-xs); }
+.f5 .f5-school__new > a { grid-column: 1 / -1; color: var(--accent); font-size: var(--fs-xs); }
+@media screen and (max-width: 720px) {
+  /* 手機：校系切換獨立一行放在按鈕上面（多校同學要能切換） */
+  .f5 .f5-top.bio-paper-actions:not([hidden]) { flex-wrap: wrap; }
+  .f5 .f5-top .f5-school { display: block; order: -1; flex: 1 0 100%; }
+  .f5 .f5-top .f5-school > summary, .f5 .f5-top .f5-school--one { max-width: 100%; min-height: 36px; font-size: var(--fs-sm); }
+  .f5 .f5-school__menu { width: calc(100vw - 1.2rem); }
+  .f5 .bio-document-layout { height: calc(100dvh - 11rem); }
+}
