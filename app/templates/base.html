@@ -19,8 +19,8 @@
     {# 教職員側欄：畫面畫出來之前先套用上次的收合狀態，換頁不會先展開再縮起來。只存在這台瀏覽器。 #}
     <script>try { var d = document.documentElement; if (localStorage.getItem("staff-sidebar") === "collapsed") d.setAttribute("data-sidebar", "collapsed"); if (localStorage.getItem("staff-sidebar-side") === "right") d.setAttribute("data-sidebar-side", "right"); var w = parseInt(localStorage.getItem("staff-sidebar-width"), 10); if (w >= 208 && w <= 480) { d.style.setProperty("--sb-w-user", w + "px"); d.setAttribute("data-sb-resized", ""); } } catch (e) {}</script>
     {% endif %}
-    {% if not student_v2 and page_name|default('') == 'public-home' %}
-    {# 首頁（沒登入）：畫面畫出來前先套用上次選的深淺色與字體大小（和登入後同一組設定，2026-11-25） #}
+    {% if not student_v2 and page_name|default('') in ('public-home', 'login') %}
+    {# 首頁與三個登入頁（沒登入）：畫面畫出來前先套用上次選的深淺色與字體大小（和登入後同一組設定，2026-11-25） #}
     <script>(function () { try { var d = document.documentElement, t = localStorage.getItem("ui-theme") || "auto"; d.setAttribute("data-pub-theme", t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t); var fs = parseFloat(localStorage.getItem("ui-fs")); if (fs >= 14 && fs <= 24) d.style.fontSize = fs + "px"; var g = localStorage.getItem("ui-glass-v"); if (g !== null) d.style.setProperty("--pub-glass", (0.25 + 0.75 * (+g) / 100).toFixed(2)); } catch (e) {} })();</script>
     {% endif %}
     {% if student_v2 %}
@@ -43,6 +43,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">{% endif %}
     {% endif %}
     {% if page_name|default('') in ('student-dashboard', 'student-internship-resume') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/home-desk.css') }}">{% endif %}
+    {% if page_name|default('') == 'login' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/login-pages.css') }}">{% endif %}
     {% if bg_squares %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bg-squares.css') }}">{% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/perf-lite.css') }}">
   </head>
