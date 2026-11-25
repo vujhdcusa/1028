@@ -9,7 +9,7 @@
 輸出：
   report.json      每頁每組合的量測值
   自動發現.md       依規則排好的問題清單（編號 U001…），給測試員逐條看圖判斷
-  pages/P###_<組合>.png         每頁截圖（只拍第一屏；長頁另存 _full.png）
+  pages/P###_<組合>.png         每頁截圖（只拍第一屏；長頁另存 _scroll.jpg：從頭捲到底一屏一張的捲動帶）
   sheets/P###.jpg               同一頁六種組合拼成一張，左上角寫頁碼
   sheets/比對_登入頁.jpg、比對_頂端列.jpg  同類頁面並排
 """
@@ -37,11 +37,20 @@ ACCOUNTS = {  # 展示帳號（假資料，密碼公開於登入頁）
 HOMES = {"public": ["/", "/login", "/staff/login", "/admin/login"], "student": ["/student/dashboard"],
          "student2": ["/student/dashboard"], "teacher": ["/teacher/dashboard"], "chief": ["/staff/dashboard"],
          "staff": ["/staff/dashboard"], "admin": ["/admin"]}
+# 主線頁一定要測（2026-11-25：只跟連結走時漏掉了自傳編輯頁）。{program} 會換成學生的第一個目標校系編號。
+MUST = {"student": ["/student/dashboard", "/student/learning-profile", "/student/targets", "/student/targets/{program}",
+                    "/student/autobiography?program_id={program}", "/student/portfolio-view/{program}", "/student/portfolio",
+                    "/student/graduation-check", "/student/internship-resume", "/notifications"],
+        "teacher": ["/teacher/dashboard", "/teacher/roster", "/teacher/students/7", "/teacher/reviews", "/calendar"],
+        "chief": ["/staff/dashboard", "/staff/certificates"], "staff": ["/staff/dashboard", "/forms"],
+        "admin": ["/admin", "/admin/accounts", "/admin/programs"]}
 SKIP = re.compile(r"logout|/download|\.docx|\.zip|\.pdf|\.xlsx|\.ics|/export|/static/|/uploads?/|mailto:|tel:|/delete|/remove", re.I)
 COMBOS_ALL = [("375", 375, 812, "light"), ("375", 375, 812, "dark"), ("768", 768, 1024, "light"),
               ("768", 768, 1024, "dark"), ("1280", 1280, 800, "light"), ("1280", 1280, 800, "dark")]
 COMBOS_QUICK = [("1280", 1280, 800, "light"), ("375", 375, 812, "light")]
-ALLOWED_FIXED = (".sv2-tabbar", ".assistant__toggle", ".bg-squares", ".skip-link", ".masthead", ".film__stage")  # .film__stage：首頁短片的舞台，刻意黏住
+ALLOWED_FIXED = (".sv2-tabbar", ".assistant__toggle", ".bg-squares", ".skip-link", ".masthead", ".film__stage",
+                 ".topbar", "#staff-sidebar", ".sidebar-resizer")  # 教職員版外框：頂端列與左側欄本來就固定
+ALLOWED_SCROLL = (".sidebar__scroll",)  # 教職員左側欄選單自己捲動，屬外框  # .film__stage：首頁短片的舞台，刻意黏住
 
 # 在頁面裡量測；回傳 dict。只讀 DOM，不改畫面。
 MEASURE_JS = r"""
@@ -122,11 +131,19 @@ def crawl(browser, base, role, limit):
     ctx = browser.new_context(viewport={"width": 1280, "height": 800})
     page = ctx.new_page()
     login(page, base, role)
-    queue, seen, found = list(HOMES[role]), set(), []
+    program = ""
+    if role.startswith("student"):
+        page.goto(base + "/student/targets")
+        hrefs = page.eval_on_selector_all("a[href*='/student/targets/']", "els => els.map(a => a.getAttribute('href'))")
+        ids = [m.group(1) for h in hrefs for m in [re.search(r"/student/targets/(\d+)", h or "")] if m]
+        program = ids[0] if ids else ""
+    must = [u.replace("{program}", program) for u in MUST.get(role.replace("student2", "student"), [])
+            if program or "{program}" not in u]
+    queue, seen, found = list(HOMES[role]) + must, set(), []
     host = urlparse(base).netloc
     while queue and len(found) < limit:
         path = queue.pop(0)
-        key = re.sub(r"\d+", "#", urlparse(path).path)  # 同一種頁面（只差編號）只看一次
+        key = re.sub(r"\d+", "#", path)  # 同一種頁面（只差編號）只看一次；查詢字串也算
         if key in seen:
             continue
         seen.add(key)
@@ -175,13 +192,39 @@ def shoot(browser, base, role, paths, combos, out, start):
             shot.parent.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(shot))
             if m["screens"] > 1.05 and name in ("1280", "375") and scheme == "light":
-                page.screenshot(path=str(shot.with_name(shot.stem + "_full.png")), full_page=True)
+                scroll_strip(page, h, m["scrollHeight"], shot.with_name(shot.stem + "_scroll.jpg"), pid, path)
             m.update({"pid": pid, "role": role, "path": path, "combo": f"{name}-{scheme}", "width": w, "scheme": scheme,
                       "console": list(errors), "shot": str(shot)})
             rows.append(m)
             print(f"{pid} {role:8} {name}-{scheme:5} {path[:60]}  捲 {m['screens']} 屏  錯誤 {len(errors)}", flush=True)
         ctx.close()
     return rows
+
+
+def scroll_strip(page, vh, total, target, pid, path):
+    """像使用者一樣從頭捲到底：每次往下一屏拍一張（最多 12 張，平均分佈），拼成一張捲動帶。"""
+    n = min(12, int(total / vh) + 1)
+    tiles = []
+    for i in range(n):
+        y = int(i * (total - vh) / (n - 1)) if n > 1 else 0
+        page.evaluate(f"window.scrollTo(0, {y})")
+        page.wait_for_timeout(250)
+        tmp = target.with_name(target.stem + f"_{i}.png")
+        page.screenshot(path=str(tmp))
+        im = Image.open(tmp).convert("RGB")
+        im.thumbnail((420, 420))
+        tiles.append(im)
+        tmp.unlink()
+    page.evaluate("window.scrollTo(0, 0)")
+    cols = 6 if tiles[0].width < tiles[0].height else 4
+    rows_n = (len(tiles) + cols - 1) // cols
+    w, h = tiles[0].width, tiles[0].height
+    sheet = Image.new("RGB", (cols * (w + 6) + 6, rows_n * (h + 6) + 56), (90, 90, 90))
+    ImageDraw.Draw(sheet).text((8, 8), f"{pid} {path[:60]}  捲 {round(total / vh, 1)} 屏（由左到右、由上到下）",
+                               font=ImageFont.truetype(r"C:\Windows\Fonts\msjhbd.ttc", 28), fill="white")
+    for i, t in enumerate(tiles):
+        sheet.paste(t, (6 + (i % cols) * (w + 6), 50 + (i // cols) * (h + 6)))
+    sheet.save(target, quality=78)
 
 
 def judge(rows):
@@ -198,11 +241,12 @@ def judge(rows):
         p, c = r["pid"], r["combo"]
         if r["hOverflow"] > 1:
             add("A1 左右捲動", p, r["path"], c, f"多出 {r['hOverflow']}px")
-        bad = [f for f in r["fixed"] if not any(a.strip(".") in f["el"] for a in ALLOWED_FIXED)]
+        bad = [f for f in r["fixed"] if not any(a.lstrip(".#") in f["el"] for a in ALLOWED_FIXED)]
         if bad:
             add("A2 固定元件", p, r["path"], c, "、".join(f"{f['el']}({f['pos']},{f['h']}px)" for f in bad[:4]))
-        if r["innerScrolls"]:
-            add("S2 頁內小捲軸", p, r["path"], c, "、".join(f"{s['el']} {s['h']}/{s['content']}px" for s in r["innerScrolls"][:4]))
+        scrolls = [s for s in r["innerScrolls"] if not any(a in s["el"] for a in ALLOWED_SCROLL)]
+        if scrolls:
+            add("S2 頁內小捲軸", p, r["path"], c, "、".join(f"{s['el']} {s['h']}/{s['content']}px" for s in scrolls[:4]))
         if r["squeezed"]:
             add("A7 直排擠字", p, r["path"], c, "、".join(f"「{s['text']}」寬{s['w']}px" for s in r["squeezed"][:4]))
         if r["clipped"]:
@@ -221,7 +265,9 @@ def judge(rows):
     groups = defaultdict(list)
     for r in rows:
         if "topbar" in r:
-            fam = "public" if r["role"] == "public" else ("student" if r["role"].startswith("student") else "staff")
+            # 依網址分組：公開頁（首頁、登入、公開證書）不管是誰打開都算公開頁
+            pub = r["path"] in ("/", "") or "/login" in r["path"] or r["path"].startswith(("/certificates", "/announcements/public"))
+            fam = "public" if pub else ("student" if r["role"].startswith("student") else "staff")
             groups[(fam, r["combo"])].append(r)
     for (fam, combo), rs in groups.items():
         sig = lambda r: (r["topbar"]["h"], r["topbar"]["top"], r["topbar"]["left"], r["topbar"]["radius"], r["topbar"]["blur"] != "none")
@@ -332,7 +378,17 @@ def main():
     ap.add_argument("--roles", default="public,student,teacher,chief,staff,admin")
     ap.add_argument("--max-pages", type=int, default=30)
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--rejudge", action="store_true", help="不重拍，用 out 裡的 report.json 重新判斷（改規則後用）")
     a = ap.parse_args()
+    if a.rejudge:
+        out = Path(a.out)
+        rows = json.loads((out / "report.json").read_text(encoding="utf-8"))["rows"]
+        issues = judge(rows)
+        (out / "report.json").write_text(json.dumps({"rows": rows, "issues": issues}, ensure_ascii=False, indent=1), encoding="utf-8")
+        sheets(rows, out)
+        write_md(issues, rows, out, a.base)
+        print(f"重新判斷：{len(issues)} 條待確認")
+        return
     port = urlparse(a.base).port
     if port in (5013, 5019, 5021, 5031, 5097):
         sys.exit("不能巡檢展示站埠（5013、5019、5021、5031、5097）：請複製資料庫另開測試站。")
