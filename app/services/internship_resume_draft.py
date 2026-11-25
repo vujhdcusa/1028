@@ -2,7 +2,7 @@
 
 - 不新增資料表：存成 LearningProfileOutput（output_type="internship_resume_draft"），每次儲存新增一筆，舊的保留。
 - 系統有的資料（證照、經歷、自傳段落）只當「素材卡」給學生拖進去；沒有的（出生日期、電話、地址、操行、語文能力、
-  缺曠、證照圖片、競賽圖片、成績單圖片）由學生自己填、自己貼。缺曠是學生自己輸入的數字，系統不自動帶入。
+  缺曠、成績單圖片）由學生自己填、自己貼。證照圖片、競賽圖片：已確認的證照與競賽會自動依系統存檔帶入（11-26），學生可以換掉或拿掉。缺曠是學生自己輸入的數字，系統不自動帶入。
 - 圖片沿用自傳貼圖的存放（autobiography_images）：本人與負責該班的導師看得到，不送 AI。
 """
 
@@ -61,7 +61,61 @@ def load(student):
             if key in base:
                 base[key] = value
         base["include"] = {**empty()["include"], **(base.get("include") or {})}
+    auto_fill_images(student, base)
     return base
+
+
+def _blank(entries, text_key):
+    return all(not entry.get(text_key) and not entry.get("image") for entry in entries)
+
+
+def auto_images(student):
+    """學生「已確認」的證照與競賽，依系統存檔路徑轉成履歷用的圖（11-26 使用者：不用一張一張上傳）。
+
+    證照：已確認的證照紀錄 → 它的原始上傳檔（圖片或 PDF 第一頁），和備審 A4、Word 用同一個來源。
+    競賽：已確認的競賽經歷 → 學生附的佐證檔（獎狀照片、PDF）。轉不成圖的略過，那格留給學生自己放。
+    """
+    from app.models import CredentialRecord, Portfolio
+    from app.services import storage_service
+    from app.services.autobiography_service import CONFIRMED_PORTFOLIO_STATUSES
+
+    certs = []
+    for record in (CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")
+                   .order_by(CredentialRecord.issue_date, CredentialRecord.id).all()):
+        source = record.source_document
+        path = storage_service.local_path_or_none(source.file_path) if source else None
+        image = autobiography_images.import_source_once(student.id, f"doc:{source.id}", path, source.display_name) if path else None
+        if image:
+            certs.append({"name": resume.credential_label(record), "image": image})
+    contests = []
+    records = (Portfolio.active().filter(Portfolio.student_id == student.id, Portfolio.category == "competition",
+                                         Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES))
+               .order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all())
+    for record in records:
+        for evidence in record.evidence_items:
+            if evidence.deleted_at or not evidence.file_path or evidence.external_url:
+                continue
+            path = storage_service.local_path_or_none(evidence.file_path)
+            image = autobiography_images.import_source_once(student.id, f"evidence:{evidence.id}", path,
+                                                            evidence.display_name) if path else None
+            if image:
+                contests.append({"caption": record.title, "image": image})
+                break  # 每一筆競賽放一張就好
+    return certs[:MAX_GRID], contests[:MAX_GRID]
+
+
+def auto_fill_images(student, draft):
+    """證照圖片、競賽圖片那一組完全空白時（學生還沒自己放過），自動帶入；學生放過、改過的不動。"""
+    cert_blank = _blank(draft["certimg"], "name")
+    contest_blank = _blank(draft["contest"], "caption")
+    if not (cert_blank or contest_blank):
+        return draft
+    certs, contests = auto_images(student)
+    if cert_blank and certs:
+        draft["certimg"] = certs + [{"name": "", "image": ""} for _ in range(max(0, CERT_IMAGE_SLOTS - len(certs)))]
+    if contest_blank and contests:
+        draft["contest"] = contests + [{"caption": "", "image": ""} for _ in range(max(0, CONTEST_SLOTS - len(contests)))]
+    return draft
 
 
 def saved_choices(student):

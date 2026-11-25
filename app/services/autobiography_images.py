@@ -117,6 +117,43 @@ def save_image(student_id, stream):
     return image_id
 
 
+def import_source_once(student_id, key, path, display_name):
+    """把學生自己的原始檔（圖片，或 PDF 第一頁）轉成這裡的圖，同一個來源只轉一次（11-26：實習履歷自動放證照圖）。
+
+    key 是來源代號（例如 "doc:12"、"evidence:5"）；圖的編號由學生編號＋key 固定算出，
+    所以重複呼叫拿到同一張，不會每開一次頁面就多一個檔。轉不成圖（壞檔、不支援的格式）回傳 None。
+    """
+    import hashlib
+    from contextlib import closing
+
+    image_id = hashlib.sha256(f"{int(student_id)}:{key}".encode()).hexdigest()[:32]
+    if image_path(student_id, image_id):
+        return image_id
+    suffix = Path(display_name or "").suffix.lower().lstrip(".")
+    try:
+        if suffix in ("png", "jpg", "jpeg", "webp"):
+            with Image.open(path) as source:
+                image = ImageOps.exif_transpose(source).convert("RGB")
+        elif suffix == "pdf":
+            import pypdfium2 as pdfium
+            with closing(pdfium.PdfDocument(str(path))) as pdf, closing(pdf[0]) as page, closing(page.render(scale=2)) as bitmap:
+                image = bitmap.to_pil().convert("RGB")
+        else:
+            return None
+    except Exception:  # noqa: BLE001  壞檔、缺套件都不要讓頁面壞掉，那一格留空讓學生自己放
+        return None
+    try:
+        image.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+        folder = _folder(student_id)
+        folder.mkdir(parents=True, exist_ok=True)
+        temporary = folder / f".img.{image_id}.tmp"
+        image.save(temporary, "JPEG", quality=85)
+        temporary.replace(folder / f"{image_id}.jpg")
+    finally:
+        image.close()
+    return image_id
+
+
 def clean_ids(student_id, ids):
     """只留格式正確、確實是這位學生自己的圖，去重、最多 6 張。"""
     kept = []
