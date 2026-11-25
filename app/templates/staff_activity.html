@@ -28,7 +28,7 @@
   {% endif %}
   <section class="work-panel">
     {% if logs %}<div class="table-wrap" data-tour="查看時間與動作，核對處理紀錄。" data-tour-order="2">
-      <table class="data-table">
+      <table class="data-table" data-activity-table>
         <thead><tr><th>時間</th>{% if see_all %}<th>人員</th>{% endif %}<th>動作</th><th>對象</th></tr></thead>
         <tbody>
           {% for log in logs %}
@@ -41,7 +41,33 @@
           {% endfor %}
         </tbody>
       </table>
-    </div>{% else %}{{ empty_state("還沒有操作紀錄", "開立、核准、退回、表單上架等動作發生後，會記錄在這裡。") }}{% endif %}
+    </div>
+    {# 2026-11-25 T07：最近 200 筆在手機上每筆一張卡、要捲 19 屏；先列前 10 筆（電腦 50 筆），按「顯示更多」再加 #}
+    <div class="mt-1" data-activity-more-wrap hidden><button class="button button--line" type="button" data-activity-more>顯示更多紀錄</button></div>
+    {% else %}{{ empty_state("還沒有操作紀錄", "開立、核准、退回、表單上架等動作發生後，會記錄在這裡。") }}{% endif %}
   </section>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var table = document.querySelector("[data-activity-table]");
+  var wrap = document.querySelector("[data-activity-more-wrap]");
+  if (!table || !wrap) return;
+  var button = wrap.querySelector("[data-activity-more]");
+  var rows = Array.prototype.slice.call(table.tBodies[0].rows);
+  var step = window.matchMedia("(max-width: 767px)").matches ? 10 : 50;
+  var limit = step;
+  function apply() {
+    // 手機版的表格列有自訂 display，hidden 屬性會被蓋過，所以直接設 style
+    rows.forEach(function (row, i) { row.style.display = i >= limit ? "none" : ""; });
+    var rest = rows.length - Math.min(limit, rows.length);
+    wrap.hidden = rest <= 0;
+    button.textContent = "顯示更多紀錄（還有 " + rest + " 筆）";
+  }
+  button.addEventListener("click", function () { limit += step; apply(); });
+  apply();
+})();
+</script>
 {% endblock %}

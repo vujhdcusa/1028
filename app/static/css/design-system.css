@@ -2245,6 +2245,36 @@ li.is-folded { display: none !important; }
     text-align: left;
   }
 
+  /* 名單頁（平板與電腦寬度）：短欄位的表頭、姓名、班級不能被擠成一字一行（T08，2026-11-25）。
+     長表頭（送審校系、學分缺口）可以換行，但至少留 6 個字寬；表格太寬時由 .table-wrap 左右捲動。 */
+  [data-page="teacher-roster"] .teacher-roster-table th .table-sort-btn,
+  [data-page="teacher-roster"] .teacher-roster-table td.cell-student-no,
+  [data-page="teacher-roster"] .teacher-roster-table td.cell-student-name,
+  [data-page="teacher-roster"] .teacher-roster-table td.cell-class-name,
+  [data-page="teacher-roster"] .teacher-roster-table td.cell-auto-status {
+    white-space: nowrap;
+  }
+
+  [data-page="teacher-roster"] .teacher-roster-table th,
+  [data-page="teacher-roster"] .teacher-roster-table td {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  [data-page="teacher-roster"] .teacher-roster-table th.cell-targets .table-sort-btn,
+  [data-page="teacher-roster"] .teacher-roster-table th.cell-grad-status .table-sort-btn,
+  [data-page="teacher-roster"] .teacher-roster-table th.cell-pending .table-sort-btn {
+    white-space: normal;
+    min-width: 4em;
+  }
+
+  [data-page="teacher-roster"] .teacher-roster-table th.cell-targets,
+  [data-page="teacher-roster"] .teacher-roster-table td.cell-targets,
+  [data-page="teacher-roster"] .teacher-roster-table th.cell-grad-status,
+  [data-page="teacher-roster"] .teacher-roster-table td.cell-grad-status {
+    min-width: 7em;
+  }
+
   [data-page="teacher-dashboard"] .teacher-roster-table .sort-indicator,
   [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sort-indicator {
     font-size: var(--fs-xs);
