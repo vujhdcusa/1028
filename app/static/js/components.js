@@ -1009,10 +1009,17 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
   let inviteSizeObserver = null;
   // 測試報告 T04／準則 M4、A2（2026-11-25）：泡泡不能蓋住按鈕、連結、輸入框與手機底部功能列。
   // 依序試「小助手上方 → 小助手左邊 → 小助手下方」，三處都會蓋到東西就這頁不問，留到下一個有空位的頁面。
-  const INVITE_BLOCKERS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, label, [role="button"], [draggable="true"], .sv2-tabbar';
+  // 11-26：也不能蓋住標題（手機功能開關頁曾蓋住第三個開關的標題），所以 h1～h4、legend 也算
+  const INVITE_BLOCKERS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, label, [role="button"], [draggable="true"], .sv2-tabbar, h1, h2, h3, h4, legend';
   const inviteBlockers = () => [...document.querySelectorAll(INVITE_BLOCKERS)]
     .filter((el) => !invite.contains(el) && !el.closest("[data-assistant], .tour"))
-    .map((el) => el.getBoundingClientRect())
+    .map((el) => {
+      if (!el.matches("h1, h2, h3, h4, legend")) return el.getBoundingClientRect();
+      // 標題是整排寬的區塊，只算字實際占的範圍，不然右邊空白處也不能放
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect();
+    })
     .filter((b) => b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < window.innerHeight
       && b.right > 0 && b.left < window.innerWidth);
   function placeInvite() {
