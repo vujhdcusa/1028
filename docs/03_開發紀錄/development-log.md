@@ -1,3 +1,13 @@
+## 2026-11-26｜Claude｜融合 5 第 0 項：一進來就是完整 A4，三種開始方式
+
+- 目標：使用者 11-26 03:30 決定拿掉「先填五題申論題」。第一次進自傳頁就看到用自己資料排好的完整 A4，選一種方式開始：看範例直接改（預設）、自己寫、貼上別處寫好的。
+- 修改：`app/services/autobiography_service.py` 新增 `sample_paragraphs`（只用已確認資料與以前寫過的回答排範例，沒資料留【請補】，不呼叫 AI）、`blank_paragraphs`（章名＋淡灰提示）、`split_pasted`（依小標題分章，分不出來全放「自傳」）、`start_draft`。`app/routes/student.py` 新增 `POST /student/autobiography/start`，頁面多給 `start_preview`（不存資料庫的範例 A4）與貼上後找不到根據的句子。`portfolio_view.build` 可傳暫時草稿。`student_autobiography.html` 上方三選一、下方範例 A4（自動停在 04 自傳頁），五題引導收進「想被一步一步問？」摺疊區；`portfolio_papers.html`、`autobiography-preview-mode.js` 空段落顯示淡灰提示。
+- 版型統一：新樣式只用 student-v2 共用變數（`--card`、`--line`、`--ink`、`--accent`、`--radius-card`、`--fs-*`、`--rz-font`），深淺色跟著系統走。
+- 規則照舊：專三以下看得到範例 A4，三個開始鈕停用；換方式會另存新版，舊版不刪；貼上空白不存。
+- 驗證：5093 專五 113534903 實測貼上三段 → 分到學習動機、困難與成長、未來規劃，「全國程式競賽冠軍」被標為找不到根據；1280、375 都不左右捲動。截圖 `instance/shots/fusion5/item0_after_*.jpg`（改前畫面是五題引導表單，這次沒有另外截）。
+- 測試：新增 `tests/test_autobiography_start.py`（9 項：三種入口、空白貼上、換方式保留舊版、專三停用、導師端與 Word 內容一致）；`test_autobiography_start.py test_autobiography_junior_blocked.py test_autobiography.py test_portfolio_view.py test_package_docx.py` 一組跑，81 通過（修正一個舊測試的步驟名稱）。
+- 下一步：第 1 項版面骨架（上方一列、左目錄、連續 A4、右圖示軌）。
+
 ## 2026-11-26｜Codex｜備審 A4 手機工具列與檔案縮圖
 
 - 目標：改善 375px 工具列折行、儲存鍵太窄，以及大綱和素材擠壓紙面的問題。核對「我的檔案」的顯示。

@@ -363,6 +363,178 @@ def _demo_paragraphs(facts, answers, questions=()):
     ]
 
 
+# ---------- 第一次進自傳頁的三種開始方式（融合 5 第 0 項，使用者 2026-11-26 決定）----------
+# 不再先填五題申論題：一進來就是完整 A4。三種方式最後都是同一份草稿、同一個 A4 編輯器、同樣存版本。
+
+START_MODES = ("sample", "blank", "paste")
+START_HINTS = {
+    "學習動機": "寫一件讓你選資管的事",
+    "學習歷程與具體經驗": "寫一件你做過、拿得出手的事：你負責哪一塊、結果如何",
+    "困難與成長": "寫一次卡關：卡在哪裡、你怎麼解決",
+    "未來規劃": "寫進二技後第一個想學會的東西，和你打算怎麼學",
+}
+PASTE_LIMIT = 8000  # 貼上的字數上限（一份自傳加讀書計畫約 2200 字，留足空間）
+# 貼上的文字裡常見的小標題寫法 → 對應到自傳的章名
+_HEADING_ALIASES = (
+    (("動機", "為什麼"), "學習動機"),
+    (("困難", "成長", "挫折", "挑戰"), "困難與成長"),
+    (("未來", "規劃", "讀書計畫", "入學後", "計畫"), "未來規劃"),
+    (("歷程", "經驗", "經歷", "成果", "專題", "實作"), "學習歷程與具體經驗"),
+)
+
+
+def _start_hint(title):
+    if title in START_HINTS:
+        return START_HINTS[title]
+    return f"寫一件和「{title}」有關、你自己做過的事"
+
+
+def blank_paragraphs(program):
+    """自己寫：只有章名和每章一行淡灰提示，紙上是空的。"""
+    return [{"title": title, "text": "", "hint": _start_hint(title), "sources": []} for title in outline_titles(program)]
+
+
+def sample_paragraphs(student, program):
+    """看範例直接改：用學生自己已確認的資料排出每章都有內容的草稿，沒有資料的地方留【請補：…】。
+
+    只用 build_facts 的已確認資料和學生以前寫過的回答（carried_answers），不呼叫 AI，不會編造經歷。
+    """
+    facts = build_facts(student, program)
+    answers = carried_answers(student)
+    questions = guided_questions(program)
+    label_keys = {label: key for key, label in CATEGORY_LABELS.items()}
+    label_keys.update({"成績": "grades", "證照": "credential"})
+
+    def kind(fact):
+        return label_keys.get(fact["text"].split("：", 1)[0])
+
+    def short(fact):
+        return fact["text"].split("：", 1)[-1].split("—")[0].split("（")[0].strip()
+
+    def listing(found):
+        return "、".join(short(fact) for fact in found)
+
+    paragraphs = _demo_paragraphs(facts, answers, questions)
+    focus = {q["item"][:30]: q["key"].removeprefix("focus_").split("_") for q in questions if q.get("weight")}
+    used = set()
+    for paragraph in paragraphs:
+        title = paragraph["title"]
+        paragraph["hint"] = _start_hint(title)
+        if not paragraph["text"].startswith("【請補"):
+            continue   # 學生以前自己寫過的回答，原樣放上去
+        if title in focus:
+            found = [f for f in facts["items"] if kind(f) in focus[title]][:3]
+            if found:
+                used.update(f["id"] for f in found)
+                paragraph["text"] = (f"和「{title}」有關，我已確認的資料有：{listing(found)}。"
+                                     f"【請補：挑其中一件，寫你負責什麼、結果如何】")
+                paragraph["sources"] = [f["id"] for f in found]
+        elif title == "學習動機":
+            paragraph["text"] = (f"我想就讀{program.school_name}{program.department_name}。"
+                                 "【請補：為什麼是這個系？說出對方的一門課或一個方向】")
+    if not any(p["title"] == "學習歷程與具體經驗" for p in paragraphs):
+        rest = [f for f in facts["items"] if f["id"] not in used and kind(f) != "grades"][:3]
+        if rest:
+            paragraphs.insert(len(paragraphs) - 2, {
+                "title": "學習歷程與具體經驗", "hint": _start_hint("學習歷程與具體經驗"), "sources": [f["id"] for f in rest],
+                "text": f"五年裡我參與過{listing(rest)}。【請補：挑一件最拿得出手的，寫哪一塊是你自己做的】"})
+    return paragraphs
+
+
+def _clean_heading(line):
+    text = line.strip().strip("#*【】[]「」 ").strip()
+    for prefix in ("一、", "二、", "三、", "四、", "五、", "六、", "七、", "八、"):
+        if text.startswith(prefix):
+            text = text[len(prefix):]
+    text = text.lstrip("0123456789０１２３４５６７８９.．、)） ").rstrip("：:").strip()
+    return text
+
+
+def _heading_title(line, titles):
+    """判斷這一行是不是小標題；是的話回傳對應的章名（對不到既有章名就用它自己的字），不是回傳 None。"""
+    text = _clean_heading(line)
+    if not text or len(text) > 20 or text[-1] in "。！？.!?，,；;":
+        return None
+    for title in titles:
+        if title in text or text in title:
+            return title
+    for words, title in _HEADING_ALIASES:
+        if any(word in text for word in words):
+            return title
+    return None
+
+
+def split_pasted(text, program):
+    """貼上別處寫好的：依小標題把段落分到各章；分不出來就全部放「自傳」一章（讀書計畫章留空給學生補）。"""
+    text = (text or "").replace("\r\n", "\n").strip()[:PASTE_LIMIT]
+    titles = outline_titles(program)
+    sections, current = [], None
+    for line in text.split("\n"):
+        heading = _heading_title(line, titles) if line.strip() else None
+        if heading:
+            current = {"title": heading, "lines": []}
+            sections.append(current)
+            continue
+        if current is None:
+            current = {"title": None, "lines": []}
+            sections.append(current)
+        current["lines"].append(line.strip())
+    merged = {}
+    for section in sections:
+        body = "\n".join(part for part in section["lines"] if part).strip()
+        if not body:
+            continue
+        title = section["title"] or "自傳"
+        merged[title] = (merged[title] + "\n" + body) if title in merged else body
+    if not merged:
+        return []
+    if list(merged) == ["自傳"]:
+        return [{"title": "自傳", "text": merged["自傳"], "sources": [], "hint": ""},
+                {"title": "未來規劃", "text": "", "sources": [], "hint": _start_hint("未來規劃")}]
+    return [{"title": title, "text": body, "sources": [], "hint": ""} for title, body in merged.items()]
+
+
+def start_draft(student, program, mode, pasted=""):
+    """依開始方式建立新的一版草稿並回傳；舊版不動（換方式＝另存新版）。貼上的內容是空的時丟 EmptyDraft。"""
+    if mode not in START_MODES:
+        raise ValueError(mode)
+    facts = build_facts(student, program)
+    if mode == "sample":
+        paragraphs = sample_paragraphs(student, program)
+    elif mode == "blank":
+        paragraphs = blank_paragraphs(program)
+    else:
+        paragraphs = split_pasted(pasted, program)
+        if not paragraphs:
+            raise ValueError("請先貼上你寫好的自傳。")
+    previous = latest_draft(student, program)
+    content = {
+        "program_id": program.id,
+        "answers": carried_answers(student) if mode == "sample" else {},
+        "kept_paragraphs": _kept_paragraphs(previous),
+        "paragraphs": paragraphs,
+        "facts": facts["items"],
+        "provider": {"sample": "sample", "blank": "manual", "paste": "pasted"}[mode],
+        "start_mode": mode,
+        "edited": mode != "sample",
+        "version": _next_version(student.id, program.id),
+        "editor_id": student.id,
+        "editor_role": "student",
+        "based_on": previous.id if previous else None,
+    }
+    autobiography_backup.mark_pending(content)
+    output = LearningProfileOutput(
+        student_id=student.id, output_type=OUTPUT_TYPE, content_json=content,
+        source_snapshot_json={"program_id": program.id, "fact_count": len(facts["items"]),
+                              "evidence_package": {"version": 1, "program_id": program.id, "items": facts["items"]},
+                              "generated_at": datetime.now(timezone.utc).isoformat(), "start_mode": mode},
+    )
+    db.session.add(output)
+    db.session.commit()
+    autobiography_backup.schedule_after_save(current_app._get_current_object(), output)
+    return output
+
+
 def new_facts_since(draft, current_facts):
     """草稿產生後新增的已確認資料（比對草稿存的資料清單）；用來提示「資料已更新，可重新產生」。"""
     old = {(f.get("text") or "") for f in ((draft.content_json or {}).get("facts") or [])}

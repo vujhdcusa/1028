@@ -36,7 +36,7 @@
   {% set sent = (review.snapshot_json or {}).get('autobiography') if review else none %}
   {% if asking %}<section class="writing-overview mb-1" aria-label="自傳進度">
     <p class="writing-overview__line">
-      <span role="group" aria-label="自傳步驟"><b data-writing-stage="questions" aria-current="step">回答引導題</b></span>
+      <span role="group" aria-label="自傳步驟"><b data-writing-stage="start" aria-current="step">選開始方式</b></span>
       <span>目前版本：<b>{% if draft %}第 {{ version }} 版{% else %}尚未起稿{% endif %}</b></span>
       <span>送審：<b>{% if review %}{{ {'pending': '等待導師', 'confirmed': '導師已確認', 'needs_revision':
           '導師請你修改'}.get(review.status, review.status) }}{% else %}尚未送審{% endif %}</b>{% if review %}（{% if sent %}送出第 {{
@@ -48,30 +48,80 @@
   </section>{% endif %}
 
   {% if asking %}
-  {# 第一步：回答問題模式 #}
-
-
-  <form class="sheet bio-experience-start" method="post" action="{{ url_for('student.autobiography_manual') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="program_id" value="{{ program.id }}">
-    <h2>先選一段經歷</h2>
-    <label class="field">我想寫的經歷
-      <select name="starter_fact">
-        <option value="">用自己的經歷開始</option>
-        {% for item in facts["items"] %}<option value="{{ item.evidence_id }}">{{ item.text }}</option>{% endfor %}
-      </select>
-    </label>
-    <div class="bio-experience-fields">
-      <label class="field">你做了什麼？<textarea name="starter_work" rows="2" maxlength="300" required placeholder="例如：在資料庫課做器材借用紀錄。"></textarea></label>
-      <label class="field">哪部分是你負責的？<textarea name="starter_role" rows="2" maxlength="300" placeholder="例如：我設計資料表，請組員試用。"></textarea></label>
-      <label class="field">結果如何，或學到什麼？<textarea name="starter_result" rows="2" maxlength="300" placeholder="例如：我學會用測試資料找出重複登記。"></textarea></label>
+  {# 融合 5 第 0 項（使用者 2026-11-26）：不再先填五題申論題。一進來就是完整 A4，選一種方式開始；三種方式都是同一份 A4、同樣存版本。 #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
+  <section class="bio-start" aria-labelledby="bio-start-title" data-bio-start-band>
+    <div class="bio-start__intro">
+      <h2 id="bio-start-title">備審長這樣，直接在紙上改</h2>
+      <p>下面是用你<b>已確認的資料</b>排好的完整 A4。沒有資料的地方留【請補】，小助手不會替你編經歷。</p>
     </div>
-    {% if review_note %}<p class="notice" role="status">{{ review_note }}；現在可以先看題目，開放後才能儲存。</p>{% endif %}
-    <div class="ask__nav">
-      <button class="button button--accent" type="submit" data-bio-save-first{% if review_note %} disabled{% endif %}>儲存第一段並開啟 A4</button>
-      <a class="button button--line" href="#bio-guided-questions">改用引導題</a>
+    {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+    {% if draft %}<p class="notice small" data-bio-start-keep>換一種方式會另存成新的一版，原本的第 {{ version }} 版不會刪掉。</p>{% endif %}
+    {% if review_note %}<p class="notice" role="status">{{ review_note }}；現在可以先看範例 A4，開放後才能儲存。</p>{% endif %}
+    <div class="bio-start__modes" role="group" aria-label="開始方式">
+      <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__mode bio-start__mode--main">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="program_id" value="{{ program.id }}">
+        <input type="hidden" name="mode" value="sample">
+        <button type="submit" class="bio-start__pick" data-bio-start="sample"{% if review_note %} disabled{% endif %}>
+          <span class="bio-start__name">看範例直接改</span>
+          <span class="bio-start__desc">就用下面這份，點進去改字</span>
+        </button>
+      </form>
+      <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__mode">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="program_id" value="{{ program.id }}">
+        <input type="hidden" name="mode" value="blank">
+        <button type="submit" class="bio-start__pick" data-bio-start="blank"{% if review_note %} disabled{% endif %}>
+          <span class="bio-start__name">自己寫</span>
+          <span class="bio-start__desc">空白 A4，每章一行提示</span>
+        </button>
+      </form>
+      <details class="bio-start__mode bio-start__paste"{% if error and request.form.get('mode') == 'paste' %} open{% endif %}>
+        <summary class="bio-start__pick" data-bio-start-paste>
+          <span class="bio-start__name">貼上別處寫好的</span>
+          <span class="bio-start__desc">從 Word 或其他 AI 貼過來</span>
+        </summary>
+        <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__paste-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="program_id" value="{{ program.id }}">
+          <input type="hidden" name="mode" value="paste">
+          <label class="field">貼在這裡（有小標題會自動分到各章，分不出來就全部放在「自傳」）
+            <textarea name="pasted" rows="8" maxlength="8000" required placeholder="例如：&#10;學習動機&#10;專二參加校園黑客松後……">{{ request.form.get('pasted', '') }}</textarea>
+          </label>
+          <p class="small muted">貼上後系統會標出「在你的資料裡找不到根據」的句子，請自己確認或改寫。</p>
+          <button type="submit" class="button" data-bio-start="paste"{% if review_note %} disabled{% endif %}>放進 A4</button>
+        </form>
+      </details>
     </div>
-  </form>
+  </section>
+
+  {% if start_preview %}
+  <section class="bio-start-preview" aria-label="範例 A4（還沒存）">
+    <p class="bio-start-preview__note small">這是範例預覽，還沒存。按上面「看範例直接改」就能在紙上打字。</p>
+    <div class="bio-paper-workspace bio-start-preview__paper" data-page="student-portfolio-view">
+      <div class="bio-a4-stage" data-a4-stage data-a4-mode="fit">
+      {% with data=start_preview, embedded=false %}
+        {% include "partials/portfolio_papers.html" %}
+      {% endwith %}
+      </div>
+    </div>
+    <script>
+      /* 範例 A4 一打開就停在「自傳」那頁（不是封面），學生先看到用自己資料排好的內容 */
+      window.addEventListener("load", function () {
+        var stage = document.querySelector(".bio-start-preview [data-a4-stage]");
+        var bio = stage && stage.querySelector("#chapter-04");
+        if (!bio) return;
+        var y = window.scrollY;   // 只捲紙區，不捲整頁
+        bio.scrollIntoView({block: "start"});
+        window.scrollTo(0, y);
+      });
+    </script>
+  </section>
+  {% endif %}
+
+  <details class="sheet bio-guide-fold" id="bio-guide-fold"{% if error and answers and request.form.get('mode') != 'paste' %} open{% endif %}>
+    <summary>想被一步一步問？讓小助手用幾個問題帶你寫</summary>
   <div class="split bio-question-layout" id="bio-guided-questions">
     <form class="sheet ask" method="post" action="{{ url_for('student.autobiography_generate') }}" data-steps
       data-tour="先用自己的話回答問題，AI 幫你整理成草稿。" data-tour-order="1">
@@ -138,6 +188,7 @@
       </details>
     </div>
   </div>
+  </details>
 
   <div class="bio-question-disclosures">
   <details class="ai-boundary mb-1" aria-labelledby="ai-boundary-title">
@@ -200,6 +251,13 @@
   </div>
   {% endif %}
   {% if request.args.get("blank_draft") %}<p class="alert mb-1" role="alert">{{ blank_draft_message }}</p>{% endif %}
+  {% set started = request.args.get("started") %}
+  {% if started == "sample" %}<p class="notice mb-1" role="status" data-bio-started="sample">已用你已確認的資料排好一份，直接在 A4 上改；【請補】的地方換成你自己的話。</p>
+  {% elif started == "blank" %}<p class="notice mb-1" role="status" data-bio-started="blank">空白 A4 已開好，每章有一行淡灰提示，直接在紙上打字。</p>
+  {% elif started == "paste" %}<div class="notice mb-1" role="status" data-bio-started="paste"><p>已把貼上的文字放進 A4，請檢查有沒有分到對的章節。</p>
+    {% if pasted_unsupported %}<p class="small">下面 {{ pasted_unsupported|length }} 句在你的資料裡<b>找不到根據</b>：補一筆資料，或改寫成你真的做過的事。</p>
+    <ul class="bio-unsupported-list" data-bio-unsupported>{% for sentence in pasted_unsupported %}<li>{{ sentence }}</li>{% endfor %}</ul>{% endif %}</div>
+  {% endif %}
   {% if request.args.get("saved") %}<p class="notice mb-1" role="status">已儲存成新的一版。下載備審資料時，「自傳」章節會使用最新版。</p>{% endif %}
   {% if content.editor_role == "teacher" %}<p class="notice notice--warn mb-1">這一版是導師修改的。<a
       href="{{ url_for('student.autobiography_versions', program_id=program.id) }}">看導師改了哪裡 →</a></p>{% endif %}
@@ -285,7 +343,7 @@
         {% endfor %}
         </select>
       </label>
-      <div class="bio-material-drawer__links"><button type="button" class="button button--line" data-paper-assistant><svg class="bio-toolbar-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>備審小助手</button><a href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}">自傳起稿</a></div>
+      <div class="bio-material-drawer__links"><button type="button" class="button button--line" data-paper-assistant><svg class="bio-toolbar-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>備審小助手</button><a href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}">換開始方式</a></div>
       <details class="bio-source-files"><summary>我的檔案（{{ paper_files|length + paper_evidence|length }}）</summary>
         <p class="small">可將圖片或 PDF 的第一頁放進證照、競賽章節。</p>
         {% macro source_file(file, href, preview, import_url) %}

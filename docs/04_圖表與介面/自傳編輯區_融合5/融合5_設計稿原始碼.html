@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>融合 5</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{cursor:pointer;font-family:inherit}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; background: #e7e0d5; color: #2b2622; font-family: 'Microsoft JhengHei', '微軟正黑體', 'PingFang TC', 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="height: 44px; flex-shrink: 0; background: #2b2622; color: #f8f4ee; display: flex; align-items: center; gap: 14px; padding: 0 22px">
+    <b style="font-size: 18px">融合 5</b>
+    <span style="font-size: 13px; color: #d6ccbe">融合 4＋寫作功能：點 E-07 看證據、虛線＝找不到根據、導師建議接受／不接受、【請補】下一個、時鐘＝版本紀錄、放大鏡＝尋找、紙上「@ 插入資料」、右上「送給導師」會先幫你檢查</span>
+  </div>
+
+  <div style="height: 60px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: #f1ebe2; border-bottom: 1px solid #d6ccbe">
+    <button aria-label="收起或展開目錄" aria-pressed="{{ showOutline }}" onClick="{{ toggleOutline }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 12px; background: {{ tocBg }}; color: #2b2622; font-size: 14px; font-weight: 700"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h.01M8 6h12M4 12h.01M8 12h12M4 18h.01M8 18h12"/></svg>目錄</button>
+    <div style="position: relative">
+      <button onClick="{{ toggleSchoolMenu }}" aria-haspopup="true" style="min-height: 40px; padding: 0 16px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 15px; font-weight: 700">{{ schoolName }} ⌄</button>
+      <sc-if value="{{ schoolMenu }}" hint-placeholder-val="{{ false }}">
+      <div role="menu" style="position: absolute; top: 46px; left: 0; z-index: 5; width: 320px; padding: 6px; border-radius: 22px; background: #f8f4ee; border: 1px solid #d6ccbe; box-shadow: 0 12px 28px -12px rgb(70 50 30 / .45); display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{ schools }}" as="sc" hint-placeholder-count="3"><button role="menuitem" onClick="{{ sc.pick }}" style="text-align: left; min-height: 40px; padding: 0 14px; border: 0; border-radius: 14px; background: {{ sc.bg }}; color: #2b2622; font-size: 14px">{{ sc.name }} <span style="color: #574e45; font-size: 12px">· {{ sc.note }}</span></button></sc-for>
+      </div>
+      </sc-if>
+    </div>
+    <button aria-label="上一步" title="上一步" onClick="{{ undo }}" style="width: 40px; height: 40px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 18px; margin-left: 6px">↶</button>
+    <button aria-label="下一步" title="下一步" style="width: 40px; height: 40px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 18px">↷</button>
+    <div role="group" aria-label="模式" style="display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(43 38 34 / .09); margin-left: 6px">
+      <button aria-pressed="{{ isWrite }}" onClick="{{ setWrite }}" style="min-height: 36px; padding: 0 18px; border: 0; border-radius: 999px; font-size: 15px; font-weight: 800; background: {{ writeBg }}; color: {{ writeFg }}; box-shadow: {{ writeSh }}">寫作</button>
+      <button aria-pressed="{{ isPreview }}" onClick="{{ setPreview }}" style="min-height: 36px; padding: 0 18px; border: 0; border-radius: 999px; font-size: 15px; font-weight: 800; background: {{ prevBg }}; color: {{ prevFg }}; box-shadow: {{ prevSh }}">預覽 A4</button>
+    </div>
+    <span style="flex-grow: 1"></span>
+    <button aria-label="尋找（Ctrl+F）" title="尋找（Ctrl+F）" onClick="{{ toggleFind }}" style="width: 40px; height: 40px; border: 0; border-radius: 999px; background: {{ findBtnBg }}; color: #2b2622; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
+    <button aria-label="版本紀錄" title="版本紀錄" onClick="{{ openHistory }}" style="width: 40px; height: 40px; border: 0; border-radius: 999px; background: {{ histBg }}; color: {{ histFg }}; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button>
+    <button onClick="{{ nextBlank }}" style="min-height: 36px; padding: 0 14px; border: 1px solid #e3c9a6; border-radius: 999px; background: #f2e3cf; color: #8a4e10; font-size: 14px; font-weight: 700">【請補】{{ blankLeft }} ↓</button>
+    <div role="status" aria-label="目前狀態" style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; line-height: 16px; color: #574e45">
+      <span><b style="color: #2b2622">第 3 版</b> · <span style="color: #2f6672"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align: -2px"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4.5 4.5 0 0 1 17.5 18Z"/><path d="M9.5 13.5l2 2 3.5-4"/></svg> 已儲存</span> · <span style="color: {{ tColor }}">{{ tStatus }}</span></span>
+      <span>{{ wordTotal }}／2200 字 · 約 6 頁（這所限 10 頁）</span>
+    </div>
+    <button style="min-height: 40px; padding: 0 14px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 15px; font-weight: 700">存成新版本</button>
+    <div style="position: relative">
+      <button onClick="{{ openSend }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 18px; border: 1px solid {{ sendBorder }}; border-radius: 999px; background: {{ sendBg }}; color: {{ sendFg }}; font-size: 15px; font-weight: 700"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>{{ sendLabel }}</button>
+      <sc-if value="{{ sendOpen }}" hint-placeholder-val="{{ false }}">
+      <div role="dialog" aria-label="送出前檢查" style="position: absolute; top: 48px; right: 0; z-index: 6; width: 360px; padding: 16px 18px; border-radius: 22px; background: #f8f4ee; border: 1px solid #d6ccbe; box-shadow: 0 12px 28px -12px rgb(70 50 30 / .45); display: flex; flex-direction: column; gap: 10px">
+        <b style="font-size: 16px">送出前，系統幫你看過一遍</b>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+          <span style="color: #2f6672">✓ 導師上次的 2 則留言：1 則已處理、1 則有回覆</span>
+          <span style="color: #8a4e10">○ 還有 {{ blankLeft }} 處【請補】沒填</span>
+          <span style="color: #8a4e10">○ 1 句找不到根據：「我從小就對電腦充滿熱情」</span>
+          <span style="color: #8a4e10">○ 05 讀書計畫還沒寫</span>
+        </div>
+        <span style="font-size: 12px; color: #574e45">不擋你送出，但導師比較好給意見。送出後導師看到的是現在這一版。</span>
+        <div style="display: flex; gap: 8px"><button onClick="{{ goFix }}" style="min-height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; font-size: 15px; font-weight: 700">先去補</button><button onClick="{{ doSend }}" style="min-height: 40px; padding: 0 16px; border: 1px solid #2b2622; border-radius: 999px; background: #2b2622; color: #ffffff; font-size: 15px; font-weight: 700">還是送出</button></div>
+      </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; display: grid; grid-template-columns: {{ cols }}">
+    <sc-if value="{{ showOutline }}" hint-placeholder-val="{{ true }}">
+    <nav aria-label="目錄" style="padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid #d6ccbe; background: #f1ebe2; min-width: 0">
+      <span style="font-size: 13px; color: #574e45">目錄 · 還差 3 章 · 點一下跳到那頁</span>
+      <a href="#" style="font-size: 14px; color: #2b2622; text-decoration: none"><span style="display: flex"><span style="flex-grow: 1">01 簡歷表</span><span style="font-size: 12px">完成</span></span><span style="display: block; height: 4px; background: #2f6672; border-radius: 999px; margin-top: 4px"></span></a>
+      <a href="#" style="font-size: 14px; color: #2b2622; text-decoration: none"><span style="display: flex"><span style="flex-grow: 1">02 報名資格證明</span><span style="font-size: 12px; color: #8a4e10">缺 1</span></span><span style="display: block; height: 4px; background: #d6ccbe; border-radius: 999px; margin-top: 4px"></span></a>
+      <a href="#" style="font-size: 14px; color: #2b2622; text-decoration: none; font-weight: 700; background: rgb(47 102 114 / .11); padding: 8px 10px; border-radius: 14px"><span style="display: flex"><span style="flex-grow: 1">04 自傳 <span style="color: #9b3d36; font-weight: 500">· 2 則留言</span></span><span style="font-size: 12px">532/2200</span></span><span style="display: block; height: 4px; background: #d6ccbe; border-radius: 999px; margin-top: 4px"><span style="display: block; width: 24%; height: 4px; background: #2f6672; border-radius: 999px"></span></span></a>
+      <a href="#" style="font-size: 13px; color: #574e45; text-decoration: none; padding-left: 14px">① 在黑客松裡…</a>
+      <a href="#" style="font-size: 13px; color: #574e45; text-decoration: none; padding-left: 14px">② 用證照打穩基礎</a>
+      <a href="#" style="font-size: 14px; color: #2b2622; text-decoration: none"><span style="display: flex"><span style="flex-grow: 1">05 讀書計畫</span><span style="font-size: 12px; color: #8a4e10">0/800</span></span><span style="display: block; height: 4px; background: #d6ccbe; border-radius: 999px; margin-top: 4px"></span></a>
+      <a href="#" style="font-size: 14px; color: #2b2622; text-decoration: none"><span style="display: flex"><span style="flex-grow: 1">06 證照證明</span><span style="font-size: 12px">{{ certCount }} 張</span></span><span style="display: block; height: 4px; background: #2f6672; border-radius: 999px; margin-top: 4px"></span></a>
+      <a href="#" style="font-size: 14px; color: #2b2622; text-decoration: none"><span style="display: flex"><span style="flex-grow: 1">07 社團與幹部</span><span style="font-size: 12px; color: #8a4e10">缺照片</span></span><span style="display: block; height: 4px; background: #d6ccbe; border-radius: 999px; margin-top: 4px"></span></a>
+    </nav>
+    </sc-if>
+    <sc-if value="{{ showRailLeft }}" hint-placeholder-val="{{ false }}">
+    <nav aria-label="章節細軌" style="border-right: 1px solid #d6ccbe; background: #f1ebe2; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 14px; font-size: 13px">
+      <a href="#" style="width: 40px; height: 36px; display: flex; align-items: center; justify-content: center; color: #574e45; text-decoration: none">01</a>
+      <a href="#" style="width: 40px; height: 36px; display: flex; align-items: center; justify-content: center; background: #2f6672; color: #ffffff; border-radius: 999px; text-decoration: none">04</a>
+      <a href="#" style="width: 40px; height: 36px; display: flex; align-items: center; justify-content: center; color: #8a4e10; text-decoration: none">05</a>
+      <a href="#" style="width: 40px; height: 36px; display: flex; align-items: center; justify-content: center; color: #574e45; text-decoration: none">06</a>
+      <a href="#" style="width: 40px; height: 36px; display: flex; align-items: center; justify-content: center; color: #8a4e10; text-decoration: none">07</a>
+    </nav>
+    </sc-if>
+
+    <div style="position: relative; min-width: 0; min-height: 0">
+      <sc-if value="{{ findOpen }}" hint-placeholder-val="{{ false }}">
+      <div role="search" style="position: absolute; top: 12px; right: 18px; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 14px; border-radius: 999px; background: #f8f4ee; border: 1px solid #d6ccbe; box-shadow: 0 12px 28px -14px rgb(70 50 30 / .5)">
+        <input aria-label="在備審裡尋找" value="努力" style="width: 150px; min-height: 32px; border: 0; background: transparent; font-size: 15px; outline: none">
+        <span style="font-size: 13px; color: #574e45">1／1 · 第 4 頁</span>
+        <button aria-label="上一個" style="width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent">↑</button>
+        <button aria-label="下一個" style="width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent">↓</button>
+        <button aria-label="關閉尋找" onClick="{{ toggleFind }}" style="width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent">×</button>
+      </div>
+      </sc-if>
+      <main ref="{{ mainRef }}" onScroll="{{ onScroll }}" style="position: absolute; inset: 0; overflow-y: auto; background: #e7e0d5; padding: 24px 0 120px; display: flex; flex-direction: column; align-items: center; gap: 22px">
+        <sc-if value="{{ isWrite }}" hint-placeholder-val="{{ true }}">
+        <article style="width: 620px; min-height: 877px; flex-shrink: 0; box-sizing: border-box; background: #ffffff; color: #111; font-family: 'DFKai-SB', 'BiauKai', 'Noto Serif TC', serif; font-size: 17px; line-height: 1.9; padding: 60px 62px; box-shadow: 0 1px 0 rgb(43 38 34 / .05), 0 12px 28px -20px rgb(70 50 30 / .4); position: relative">
+          <h2 style="margin: 0 0 16px; font-size: 22px; border-bottom: 1.5px solid #111; padding-bottom: 8px">04　自傳</h2>
+          <sc-if value="{{ compare }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 12px; padding: 8px 12px; border-radius: 14px; background: rgb(47 102 114 / .08); font-family: 'Microsoft JhengHei', sans-serif; font-size: 13px; color: #2f6672">和第 2 版（導師看過）比：綠底＝新加的、<s style="color: #9b3d36">紅色刪除線＝拿掉的</s></p></sc-if>
+          <div style="position: relative">
+            <span style="position: absolute; right: -58px; top: 6px; font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px; color: #888">182／300</span>
+            <div style="display: flex; align-items: center; gap: 8px; margin: 0 0 6px"><h3 style="margin: 0; font-size: 19px; flex-grow: 1">在黑客松裡，學會把想法做成看得見的東西</h3><span style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #ede5d9; color: #574e45; white-space: nowrap">{{ p1Badge }}</span></div>
+            <p style="margin: 0 0 12px; position: relative"><sc-if value="{{ compare }}" hint-placeholder-val="{{ false }}"><s style="color: #9b3d36">我很喜歡寫程式，</s></sc-if><span title="在你的資料裡找不到這件事：補一筆資料，或改寫成有根據的句子" style="border-bottom: 2px dashed #8a4e10">我從小就對電腦充滿熱情</span><sup style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px; color: #8a4e10">找不到根據</sup>。專二的校園黑客松，<span style="border-bottom: 2px solid {{ p1Line }}; background: {{ p1Bg }}">我負責把小組的點子做成可以操作的網頁</span><button onClick="{{ toggleEv }}" aria-label="看證據 E-07" style="margin: 0 2px; padding: 0 6px; border: 1.5px solid #2f6672; border-radius: 999px; background: #ffffff; color: #2f6672; font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px; font-weight: 700; vertical-align: 2px">E-07</button>。那次只拿到佳作，但我第一次知道，資料整理得清楚，別人才看得懂你的想法。<span style="position: absolute; right: -44px; top: 2px; width: 24px; height: 24px; border-radius: 999px; background: #9b3d36; color: #ffffff; font-family: 'Microsoft JhengHei', sans-serif; font-size: 12px; display: flex; align-items: center; justify-content: center">1</span></p>
+            <sc-if value="{{ evOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="margin: -4px 0 12px; padding: 12px 14px; border-radius: 22px; background: #f8f4ee; border: 1px solid #d6ccbe; font-family: 'Microsoft JhengHei', sans-serif; display: flex; gap: 12px; align-items: center">
+              <div style="width: 64px; height: 48px; flex-shrink: 0; border-radius: 12px; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #ffffff 8px 16px)"></div>
+              <div style="flex-grow: 1; font-size: 13px; line-height: 1.5"><b>E-07 校園黑客松 佳作</b><br><span style="color: #574e45">專二 · 已確認 · 這句話的根據</span></div>
+              <button style="min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; font-size: 13px; font-weight: 700">看原件</button>
+            </div>
+            </sc-if>
+          </div>
+          <div style="position: relative; margin-top: 10px">
+            <span style="position: absolute; right: -58px; top: 6px; font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px; color: #888">96／300</span>
+            <div style="display: flex; align-items: center; gap: 8px; margin: 0 0 6px"><h3 style="margin: 0; font-size: 19px; flex-grow: 1">{{ p2Title }}</h3><span style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; white-space: nowrap">{{ p2Badge }}</span></div>
+            <p style="margin: 0">之後我考取電腦軟體應用乙級<sc-if value="{{ atDone }}" hint-placeholder-val="{{ false }}"><span style="margin: 0 2px; padding: 0 6px; border: 1.5px solid #2f6672; border-radius: 999px; background: #dcebee; color: #2f6672; font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px; font-weight: 700; vertical-align: 2px">E-03</span></sc-if>。<sc-if value="{{ suggPending }}" hint-placeholder-val="{{ true }}"><s style="color: #9b3d36">準備時我很<span style="background: {{ findBg }}">努力</span></s><span style="background: #dcebee; color: #1d4a53">準備時我每週練三次術科題</span></sc-if><sc-if value="{{ suggAccepted }}" hint-placeholder-val="{{ false }}">準備時我每週練三次術科題</sc-if><sc-if value="{{ suggRejected }}" hint-placeholder-val="{{ false }}">準備時我很<span style="background: {{ findBg }}">努力</span></sc-if>，<span style="background: #f2e3cf; outline: {{ blankOutline }}; outline-offset: 3px">【請補：準備證照時最難的一段】</span>。<sc-if value="{{ atIdle }}" hint-placeholder-val="{{ true }}"><button onClick="{{ openAt }}" aria-label="打 @ 插入資料" style="margin-left: 4px; padding: 0 8px; border: 1px dashed #2f6672; border-radius: 999px; background: transparent; color: #2f6672; font-family: 'Microsoft JhengHei', sans-serif; font-size: 12px; font-weight: 700; vertical-align: 2px">@ 插入資料</button></sc-if></p>
+            <sc-if value="{{ atOpen }}" hint-placeholder-val="{{ false }}">
+            <div role="listbox" aria-label="插入資料" style="margin-top: 8px; width: 340px; padding: 6px; border-radius: 22px; background: #f8f4ee; border: 1px solid #d6ccbe; box-shadow: 0 12px 28px -12px rgb(70 50 30 / .45); font-family: 'Microsoft JhengHei', sans-serif; display: flex; flex-direction: column; gap: 2px">
+              <span style="padding: 6px 12px; font-size: 12px; color: #574e45">@ 乙級　↑↓ 選、Enter 插入</span>
+              <button onClick="{{ pickAt }}" style="text-align: left; min-height: 40px; padding: 0 12px; border: 0; border-radius: 14px; background: rgb(47 102 114 / .11); color: #2b2622; font-size: 14px"><b style="color: #2f6672">E-03</b>　電腦軟體應用乙級 · 證照 · 專三</button>
+              <button onClick="{{ pickAt }}" style="text-align: left; min-height: 40px; padding: 0 12px; border: 0; border-radius: 14px; background: transparent; color: #2b2622; font-size: 14px"><b style="color: #2f6672">E-09</b>　網頁設計乙級 · 證照 · 專三</button>
+              <button onClick="{{ closeAt }}" style="text-align: left; min-height: 36px; padding: 0 12px; border: 0; border-radius: 14px; background: transparent; color: #574e45; font-size: 13px">取消（Esc）</button>
+            </div>
+            </sc-if>
+            <sc-if value="{{ suggPending }}" hint-placeholder-val="{{ true }}">
+            <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px; font-family: 'Microsoft JhengHei', sans-serif; font-size: 13px; color: #574e45"><span>陳導師的建議修改</span><button onClick="{{ acceptSugg }}" style="min-height: 34px; padding: 0 14px; border: 1px solid #2b2622; border-radius: 999px; background: #2b2622; color: #ffffff; font-size: 13px; font-weight: 700">接受</button><button onClick="{{ rejectSugg }}" style="min-height: 34px; padding: 0 14px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 13px; font-weight: 700">不接受</button></div>
+            </sc-if>
+            <sc-if value="{{ suggDone }}" hint-placeholder-val="{{ false }}"><p style="margin: 8px 0 0; font-family: 'Microsoft JhengHei', sans-serif; font-size: 12px; color: #2f6672">{{ suggMsg }}</p></sc-if>
+          </div>
+          <span style="position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; font-size: 12px; color: #888">— 4 —</span>
+        </article>
+
+        <article style="width: 620px; min-height: 877px; flex-shrink: 0; box-sizing: border-box; background: #ffffff; color: #111; font-family: 'DFKai-SB', 'BiauKai', 'Noto Serif TC', serif; padding: 60px 62px; box-shadow: 0 1px 0 rgb(43 38 34 / .05), 0 12px 28px -20px rgb(70 50 30 / .4); position: relative; display: flex; flex-direction: column">
+          <h2 style="margin: 0 0 16px; font-size: 22px; border-bottom: 1.5px solid #111; padding-bottom: 8px">05　讀書計畫</h2>
+          <div style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #999; font-family: 'Microsoft JhengHei', sans-serif">
+            <span style="font-size: 15px">這章還沒寫，交出去時這頁會空白</span>
+            <button style="min-height: 40px; padding: 0 18px; border: 1px solid transparent; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; font-size: 15px; font-weight: 700">開始寫讀書計畫</button>
+          </div>
+          <span style="position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; font-size: 12px; color: #888">— 5 —</span>
+        </article>
+        <article style="width: 620px; min-height: 877px; flex-shrink: 0; box-sizing: border-box; background: #ffffff; color: #111; font-family: 'DFKai-SB', 'BiauKai', 'Noto Serif TC', serif; padding: 60px 62px; box-shadow: 0 1px 0 rgb(43 38 34 / .05), 0 12px 28px -20px rgb(70 50 30 / .4); position: relative">
+          <h2 style="margin: 0 0 16px; font-size: 22px; border-bottom: 1.5px solid #111; padding-bottom: 8px">06　證照證明</h2>
+          <p style="margin: 0 0 12px; font-family: 'Microsoft JhengHei', sans-serif; font-size: 13px; color: #574e45">已確認的證照會自動放上來（和下載的 Word 一樣）</p>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; font-family: 'Microsoft JhengHei', sans-serif; font-size: 13px; color: #333">
+            <div><div style="height: 150px; border: 1px solid #d6ccbe; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #ffffff 8px 16px)"></div>網頁設計乙級</div>
+            <div><div style="height: 150px; border: 1px solid #d6ccbe; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #ffffff 8px 16px)"></div>電腦硬體裝修丙級</div>
+            <sc-if value="{{ placed }}" hint-placeholder-val="{{ false }}"><div style="outline: 2px solid #2f6672; outline-offset: 3px"><div style="height: 150px; border: 1px solid #d6ccbe; background: repeating-linear-gradient(135deg, #dcebee 0 8px, #ffffff 8px 16px)"></div><b style="color: #2f6672">新</b> 電腦軟體應用乙級</div></sc-if>
+            <sc-if value="{{ showDrop }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ upload }}" style="height: 172px; border: 2px dashed #2f6672; border-radius: 22px; background: rgb(47 102 114 / .05); color: #2f6672; font-size: 14px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px"><span style="font-size: 26px">＋</span>把照片拖到這頁<br>或點這裡上傳圖片</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{ reviewing }}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="系統判斷" style="margin-top: 18px; padding: 16px 18px; border-radius: 22px; background: #f8f4ee; border: 1px solid #d6ccbe; box-shadow: 0 12px 28px -20px rgb(70 50 30 / .4); font-family: 'Microsoft JhengHei', sans-serif; display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 13px; color: #574e45">系統看了這張照片</span>
+            <span style="font-size: 16px; font-weight: 700">是證照：電腦軟體應用乙級（勞動部，2025-06）</span>
+            <span style="font-size: 14px; color: #574e45">建議放在這一章；自傳第 2 段也可以提到它。按「放進這頁」才會放上去。</span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <button onClick="{{ confirmPlace }}" style="min-height: 40px; padding: 0 18px; border: 1px solid #2b2622; border-radius: 999px; background: #2b2622; color: #ffffff; font-size: 15px; font-weight: 700">放進這頁</button>
+              <button style="min-height: 40px; padding: 0 18px; border: 1px solid transparent; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; font-size: 15px; font-weight: 700">改放其他章</button>
+              <button onClick="{{ cancelUpload }}" style="min-height: 40px; padding: 0 18px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 15px; font-weight: 700">取消</button>
+            </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ placed }}" hint-placeholder-val="{{ false }}"><p style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 13px; color: #2f6672; margin: 14px 0 0">已放進這頁。放錯了按上方 ↶ 上一步。</p></sc-if>
+          <span style="position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; font-size: 12px; color: #888">— 6 —</span>
+        </article>
+        <article style="width: 620px; min-height: 877px; flex-shrink: 0; box-sizing: border-box; background: #ffffff; color: #111; font-family: 'DFKai-SB', 'BiauKai', 'Noto Serif TC', serif; padding: 60px 62px; box-shadow: 0 1px 0 rgb(43 38 34 / .05), 0 12px 28px -20px rgb(70 50 30 / .4); position: relative">
+          <h2 style="margin: 0 0 16px; font-size: 22px; border-bottom: 1.5px solid #111; padding-bottom: 8px">07　社團與幹部經歷</h2>
+          <p style="margin: 0 0 16px; font-size: 17px; line-height: 1.9">專四擔任學會活動長，負責迎新活動，協調 12 位幹部……</p>
+          <div style="height: 150px; border: 2px dashed #2f6672; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #2f6672; font-family: 'Microsoft JhengHei', sans-serif; font-size: 14px; font-weight: 700">＋ 把活動照片拖到這頁</div>
+          <span style="position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; font-size: 12px; color: #888">— 7 —</span>
+        </article>
+        </sc-if>
+        <sc-if value="{{ isPreview }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; gap: 22px">
+            <article style="width: 470px; height: 665px; box-sizing: border-box; background: #ffffff; color: #111; font-family: 'DFKai-SB', 'BiauKai', 'Noto Serif TC', serif; font-size: 13px; line-height: 1.85; padding: 44px 46px; box-shadow: 0 12px 28px -20px rgb(70 50 30 / .4); position: relative"><h2 style="margin: 0 0 12px; font-size: 18px; border-bottom: 1.5px solid #111; padding-bottom: 6px">04　自傳</h2><h3 style="margin: 0 0 6px; font-size: 14px">在黑客松裡，學會把想法做成看得見的東西</h3><p style="margin: 0">專二的校園黑客松，我負責把小組的點子做成可以操作的網頁。那次只拿到佳作，但我第一次知道，資料整理得清楚，別人才看得懂你的想法。</p><span style="position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 11px; color: #888">— 4 —</span></article>
+            <article style="width: 470px; height: 665px; box-sizing: border-box; background: #ffffff; color: #111; font-family: 'DFKai-SB', 'BiauKai', 'Noto Serif TC', serif; padding: 44px 46px; box-shadow: 0 12px 28px -20px rgb(70 50 30 / .4); position: relative"><h2 style="margin: 0 0 12px; font-size: 18px; border-bottom: 1.5px solid #111; padding-bottom: 6px">06　證照證明</h2><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; font-size: 12px; font-family: 'Microsoft JhengHei', sans-serif"><div><div style="height: 110px; border: 1px solid #d6ccbe; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #ffffff 8px 16px)"></div>網頁設計乙級</div><div><div style="height: 110px; border: 1px solid #d6ccbe; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #ffffff 8px 16px)"></div>硬體裝修丙級</div><sc-if value="{{ placed }}" hint-placeholder-val="{{ false }}"><div><div style="height: 110px; border: 1px solid #d6ccbe; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #ffffff 8px 16px)"></div>軟體應用乙級</div></sc-if></div><span style="position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 11px; color: #888">— 6 —</span></article>
+          </div>
+        </sc-if>
+      </main>
+      <sc-if value="{{ showDown }}" hint-placeholder-val="{{ false }}">
+      <button aria-label="直接到最底" title="直接到最底" onClick="{{ toBottom }}" style="position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #2f6672; color: #ffffff; font-size: 14px; font-weight: 700; box-shadow: 0 12px 28px -12px rgb(47 102 114 / .7)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>直接到最底</button>
+      </sc-if>
+      <sc-if value="{{ showUp }}" hint-placeholder-val="{{ false }}">
+      <button aria-label="回到頂端" title="回到頂端" onClick="{{ toTop }}" style="position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #2f6672; color: #ffffff; font-size: 14px; font-weight: 700; box-shadow: 0 12px 28px -12px rgb(47 102 114 / .7)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V8M6 14l6-6 6 6M5 4h14"/></svg>回到頂端</button>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ hasPanel }}" hint-placeholder-val="{{ true }}">
+    <aside aria-label="側邊面板" style="border-left: 1px solid #d6ccbe; background: #f8f4ee; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative">
+      <div style="padding: 14px 18px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #d6ccbe">
+        <b style="font-size: 16px; flex-grow: 1">{{ panelTitle }}</b>
+        <button aria-label="收起面板" onClick="{{ closePanel }}" style="min-height: 36px; padding: 0 14px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 14px; font-weight: 700">收起</button>
+      </div>
+
+      <sc-if value="{{ pHistory }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 13px; color: #574e45">每次「存成新版本」都會留一版，舊版不會被蓋掉。</span>
+        <div style="border-radius: 22px; background: #ffffff; padding: 12px 14px; border: 1.5px solid #2f6672"><div style="display: flex; align-items: center; gap: 8px"><b style="font-size: 15px; flex-grow: 1">第 3 版 · 目前這版</b><span style="font-size: 12px; color: #574e45">11/25 23:18</span></div><span style="font-size: 13px; color: #574e45">你 · 還沒送給導師</span></div>
+        <div style="border-radius: 22px; background: #ffffff; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; gap: 8px"><b style="font-size: 15px; flex-grow: 1">第 2 版 · 送審給導師</b><span style="font-size: 12px; color: #574e45">11/25 21:58</span></div><span style="font-size: 13px; color: #9b3d36">陳導師：請你修改</span>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap"><button aria-pressed="{{ compare }}" onClick="{{ toggleCompare }}" style="min-height: 36px; padding: 0 14px; border: 1px solid {{ cmpBorder }}; border-radius: 999px; background: {{ cmpBg }}; color: {{ cmpFg }}; font-size: 14px; font-weight: 700">{{ cmpLabel }}</button><button style="min-height: 36px; padding: 0 14px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 14px; font-weight: 700">還原成這版</button></div>
+        </div>
+        <div style="border-radius: 22px; background: #ffffff; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; gap: 8px"><b style="font-size: 15px; flex-grow: 1">第 1 版 · 小助手起稿</b><span style="font-size: 12px; color: #574e45">11/24 23:26</span></div>
+          <div style="display: flex; gap: 6px"><button style="min-height: 36px; padding: 0 14px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 14px; font-weight: 700">看這版</button><button style="min-height: 36px; padding: 0 14px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 14px; font-weight: 700">還原成這版</button></div>
+        </div>
+        <span style="font-size: 12px; color: #574e45">「還原」是把舊內容另存成第 4 版，中間的版本都還在。</span>
+      </div>
+      </sc-if>
+      <sc-if value="{{ pNeed }}" hint-placeholder-val="{{ true }}">
+      <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+        <span style="font-size: 13px; color: #574e45">臺北商大資管系想在自傳看到</span>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px"><span>✓ 專業實作經驗（已寫：黑客松）</span><span style="color: #8a4e10">○ 證照與學習能力 · 還差「怎麼準備」</span><span style="color: #8a4e10">○ 團隊合作或幹部經驗 · 還沒寫</span></div>
+        <div style="border-top: 1px solid #d6ccbe; padding-top: 12px; display: flex; flex-direction: column; gap: 10px"><b style="font-size: 14px">對得上的素材</b>
+          <div style="display: flex; gap: 10px; align-items: center"><div style="width: 54px; height: 42px; border-radius: 12px; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #ffffff 8px 16px)"></div><div style="flex-grow: 1; font-size: 14px">學會 活動長<br><span style="font-size: 12px; color: #574e45">團隊合作</span></div><button style="min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; font-size: 14px; font-weight: 700">插入</button></div>
+          <div style="display: flex; gap: 10px; align-items: center"><div style="width: 54px; height: 42px; border-radius: 12px; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #ffffff 8px 16px)"></div><div style="flex-grow: 1; font-size: 14px">軟體應用乙級<br><span style="font-size: 12px; color: #574e45">學習能力</span></div><button style="min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; font-size: 14px; font-weight: 700">插入</button></div>
+        </div>
+      </div>
+      </sc-if>
+
+      <sc-if value="{{ pFiles }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #d6ccbe">
+        <input aria-label="搜尋我的資料" placeholder="搜尋：證照、競賽、科目…" style="min-height: 40px; border: 1px solid #d6ccbe; border-radius: 999px; padding: 0 16px; font-size: 15px; background: #ffffff">
+        <div style="display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(43 38 34 / .09); width: fit-content; font-size: 14px"><span style="padding: 7px 14px; border-radius: 999px; background: #f8f4ee; font-weight: 800; box-shadow: 0 1px 3px rgb(0 0 0 / .16)">全部 12</span><span style="padding: 7px 14px; color: #574e45; font-weight: 700">證照 4</span><span style="padding: 7px 14px; color: #574e45; font-weight: 700">競賽 2</span><span style="padding: 7px 14px; color: #574e45; font-weight: 700">成績 4</span></div>
+        <div style="display: flex; align-items: center; gap: 6px">
+          <button aria-label="往左滑" style="width: 32px; height: 32px; flex-shrink: 0; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee">‹</button>
+          <div style="flex-grow: 1; overflow: hidden"><div style="display: flex; gap: 8px; width: 460px; font-size: 13px"><span style="padding: 6px 12px; border-radius: 999px; border: 1px solid #d6ccbe; white-space: nowrap">專一 · 3</span><span style="padding: 6px 12px; border-radius: 999px; border: 1px solid #d6ccbe; white-space: nowrap">專二 · 4</span><span style="padding: 6px 12px; border-radius: 999px; border: 1px solid #d6ccbe; white-space: nowrap">專三 · 3</span><span style="padding: 6px 12px; border-radius: 999px; background: #2f6672; color: #ffffff; white-space: nowrap">專四 · 2</span><span style="padding: 6px 12px; border-radius: 999px; border: 1px dashed #d6ccbe; white-space: nowrap">專五 · 還沒有</span></div></div>
+          <button aria-label="往右滑" style="width: 32px; height: 32px; flex-shrink: 0; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee">›</button>
+        </div>
+        <div aria-hidden="true" style="height: 6px; margin: 0 38px; border-radius: 999px; background: #ede5d9; position: relative"><span style="position: absolute; left: 38%; width: 46%; top: 0; bottom: 0; border-radius: 999px; background: #574e45"></span></div>
+      </div>
+      <div style="padding: 12px 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; position: relative; flex-grow: 1; overflow: hidden">
+        <div style="grid-column: 1 / -1; font-size: 13px; font-weight: 700; color: #574e45">專四 · 專題與實習</div>
+        <div style="border-radius: 22px; background: #ffffff; padding: 10px"><div style="height: 76px; border-radius: 14px; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #f8f4ee 8px 16px)"></div><div style="font-size: 13px; margin-top: 6px; font-weight: 700">學會 活動長</div><div style="font-size: 12px; color: #574e45">還沒用</div></div>
+        <div style="border-radius: 22px; background: #ffffff; padding: 10px"><div style="height: 76px; border-radius: 14px; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #f8f4ee 8px 16px)"></div><div style="font-size: 13px; margin-top: 6px; font-weight: 700">專題 校園地圖</div><div style="font-size: 12px; color: #574e45">還沒用</div></div>
+        <div style="grid-column: 1 / -1; font-size: 13px; font-weight: 700; color: #574e45">專二 · 累積</div>
+        <div style="border-radius: 22px; background: #ffffff; padding: 10px"><div style="height: 76px; border-radius: 14px; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #f8f4ee 8px 16px)"></div><div style="font-size: 13px; margin-top: 6px; font-weight: 700">校園黑客松 佳作</div><div style="font-size: 12px; color: #2f6672">用在 04</div></div>
+        <div style="border-radius: 22px; background: #ffffff; padding: 10px"><div style="height: 76px; border-radius: 14px; background: repeating-linear-gradient(135deg, #ede5d9 0 8px, #f8f4ee 8px 16px)"></div><div style="font-size: 13px; margin-top: 6px; font-weight: 700">網頁設計 88 分</div><div style="font-size: 12px; color: #574e45">還沒用</div></div>
+      </div>
+      </sc-if>
+
+      <sc-if value="{{ pHelper }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; flex-grow: 1">
+        <div style="align-self: flex-start; max-width: 330px; padding: 12px 14px; border-radius: 22px 22px 22px 6px; background: #ffffff; font-size: 15px; line-height: 1.6">{{ helperHello }}</div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap"><button style="min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; font-size: 14px; font-weight: 700">{{ chip1 }}</button><button style="min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; font-size: 14px; font-weight: 700">{{ chip2 }}</button><button style="min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; font-size: 14px; font-weight: 700">我想不起來</button></div>
+        <span style="font-size: 12px; color: #574e45">小助手只問問題、給例句參考，放不放進自傳由你決定。</span>
+        <div style="margin-top: auto; display: flex; gap: 6px"><input aria-label="跟小助手說" placeholder="跟小助手說…" style="flex-grow: 1; min-height: 40px; border: 1px solid #d6ccbe; border-radius: 999px; padding: 0 16px; font-size: 15px; background: #ffffff"><button style="min-height: 40px; padding: 0 18px; border: 1px solid #2b2622; border-radius: 999px; background: #2b2622; color: #ffffff; font-weight: 700">送出</button></div>
+      </div>
+      </sc-if>
+
+      <sc-if value="{{ pTeacher }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 999px; background: #2f6672; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700">陳</span><span style="font-size: 13px; color: #574e45">陳導師 · 第 4 次送審（自傳第 2 版）</span></div>
+        <div style="border-radius: 22px; background: #ffffff; padding: 14px 16px; border: 1.5px solid #9b3d36"><b style="font-size: 14px; color: #9b3d36">請你修改 · 11/25 22:31</b><p style="margin: 6px 0 0; font-size: 15px; line-height: 1.7">第二段的專題請寫出你負責哪一塊、用了什麼工具。（僅為測試資料）</p></div>
+        <div style="border-radius: 22px; background: #ffffff; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; gap: 8px; align-items: center"><span style="width: 22px; height: 22px; border-radius: 999px; background: #9b3d36; color: #ffffff; font-size: 12px; display: flex; align-items: center; justify-content: center">1</span><span style="font-size: 13px; color: #574e45; flex-grow: 1">第 1 段 · 紙上紅底線那句</span><a href="#" style="font-size: 13px; color: #2f6672">跳到這段</a></div>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6">「做成網頁」太籠統，可以寫你用了哪個工具、做了幾個畫面。</p>
+          <button onClick="{{ toggleAgent }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; background: rgb(47 102 114 / .11); color: #2f6672; font-size: 15px; font-weight: 700"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>我沒有想法，讓小助手帶我想</button>
+          <sc-if value="{{ agentOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="align-self: flex-start; padding: 12px 14px; border-radius: 22px 22px 22px 6px; background: rgb(47 102 114 / .08); font-size: 14px; line-height: 1.6">導師想知道「你做了什麼」。那次網頁你負責哪幾個畫面？用了什麼工具？</div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap"><button style="min-height: 36px; padding: 0 14px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; font-size: 14px">做了報名頁和首頁</button><button style="min-height: 36px; padding: 0 14px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; font-size: 14px">用 HTML 和 CSS</button><button style="min-height: 36px; padding: 0 14px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; font-size: 14px">我想不起來</button></div>
+            <span style="font-size: 12px; color: #574e45">小助手只問問題、給例句參考，放不放進自傳由你決定。</span>
+          </div>
+          </sc-if>
+          <div style="display: flex; gap: 6px"><input aria-label="回覆導師" placeholder="回覆導師…" style="flex-grow: 1; min-height: 40px; border: 1px solid #d6ccbe; border-radius: 999px; padding: 0 16px; font-size: 14px; background: #ffffff"><button style="min-height: 40px; padding: 0 14px; border: 1px solid #d6ccbe; border-radius: 999px; background: #f8f4ee; color: #2b2622; font-size: 14px; font-weight: 700">標為已處理</button></div>
+        </div>
+      </div>
+      </sc-if>
+    </aside>
+    </sc-if>
+
+    <div aria-label="側邊圖示軌" style="border-left: 1px solid #d6ccbe; background: #f1ebe2; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px">
+      <sc-for list="{{ rail }}" as="item" hint-placeholder-count="4">
+        <button aria-label="{{ item.label }}" title="{{ item.label }}" onClick="{{ item.pick }}" style="width: 44px; height: 44px; border: 0; border-radius: 999px; background: {{ item.bg }}; color: {{ item.fg }}; position: relative; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ item.d }}"/></svg><sc-if value="{{ item.dot }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 999px; background: #9b3d36; border: 2px solid #f1ebe2"></span></sc-if></button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+const SCHOOLS = [
+  { name: '國立臺北商業大學 資管系', note: '第 1 志願', badge: '這所專用', p2: '用證照打穩資料與網頁的基礎' },
+  { name: '國立高雄科技大學 資管系', note: '第 2 志願', badge: '這所專用（高科大）', p2: '從證照到實作：想在高科大做資料分析' },
+  { name: '國立臺中科技大學 資管系', note: '第 3 志願', badge: '這所專用（中科大）', p2: '把證照學到的，用在中科大的專題課' },
+];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { panel: 'need', mode: 'write', outline: true, upload: 'idle', placed: false, agent: false, teacherSeen: false, helperGuide: false, showDown: false, showUp: false, compare: false, school: 0, schoolMenu: false, ev: false, sugg: 'pending', blank: false, find: false, at: 'idle', send: 'idle' };
+    this.mainRef = { current: null };
+    this.lastTop = 0; this.lastT = 0; this.hideTimer = null;
+  }
+  onScroll(e) {
+    const el = e.currentTarget;
+    const now = Date.now();
+    const v = (el.scrollTop - this.lastTop) / Math.max(now - this.lastT, 1);
+    this.lastTop = el.scrollTop; this.lastT = now;
+    const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 60;
+    const fast = v > 1.2 && !nearBottom;
+    if (nearBottom !== this.state.showUp || (fast && !this.state.showDown) || (nearBottom && this.state.showDown)) {
+      this.setState({ showUp: nearBottom, showDown: fast ? true : (nearBottom ? false : this.state.showDown) });
+    }
+    if (fast) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = setTimeout(() => this.setState({ showDown: false }), 1600);
+    }
+  }
+  scrollTo(top) {
+    const el = this.mainRef.current;
+    if (el) el.scrollTo({ top, behavior: 'smooth' });
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (o) => () => this.setState(o);
+    const preview = s.mode === 'preview';
+    const left = preview ? '56px ' : (s.outline ? '240px ' : '');
+    const panelW = s.panel ? (s.panel === 'files' || s.panel === 'teacher' || s.panel === 'history' ? '420px ' : '370px ') : '';
+    const icons = [
+      { id: 'need', label: '這章需要什麼', d: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5' },
+      { id: 'files', label: '我的資料', d: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z' },
+      { id: 'helper', label: '小助手', d: 'M4 5h16v11H9l-5 4zM8 10h.01M12 10h.01M16 10h.01' },
+      { id: 'teacher', label: '導師意見', d: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-4 4-6 8-6s7 2 8 6' },
+    ];
+    const rail = icons.map((it) => {
+      const on = s.panel === it.id;
+      return {
+        ...it,
+        bg: on ? 'rgb(47 102 114 / .16)' : 'transparent',
+        fg: on ? '#2f6672' : '#2b2622',
+        dot: it.id === 'teacher' && !s.teacherSeen,
+        pick: () => this.setState({ panel: on ? null : it.id, teacherSeen: s.teacherSeen || it.id === 'teacher', helperGuide: false }),
+      };
+    });
+    const titles = { need: '這章需要什麼', files: '我的資料 · 12 筆', helper: '小助手', teacher: '導師意見', history: '版本紀錄' };
+    const seg = (on) => on ? ['#f8f4ee', '#2b2622', '0 1px 3px rgb(0 0 0 / .16), 0 0 0 .5px rgb(0 0 0 / .06)'] : ['transparent', '#574e45', 'none'];
+    const [wb, wf, ws] = seg(!preview);
+    const [pb, pf, ps] = seg(preview);
+    return {
+      rail, mainRef: this.mainRef,
+      onScroll: (e) => this.onScroll(e),
+      toBottom: () => { const el = this.mainRef.current; if (el) this.scrollTo(el.scrollHeight); },
+      toTop: () => this.scrollTo(0),
+      showDown: s.showDown && !s.showUp, showUp: s.showUp,
+      cols: left + 'minmax(0, 1fr) ' + panelW + '64px',
+      showOutline: !preview && s.outline, showRailLeft: preview,
+      isWrite: !preview, isPreview: preview,
+      writeBg: wb, writeFg: wf, writeSh: ws, prevBg: pb, prevFg: pf, prevSh: ps,
+      hasPanel: !!s.panel, panelTitle: titles[s.panel] || '',
+      pHistory: s.panel === 'history',
+      openHistory: set({ panel: s.panel === 'history' ? null : 'history' }),
+      histBg: s.panel === 'history' ? 'rgb(47 102 114 / .16)' : 'transparent', histFg: s.panel === 'history' ? '#2f6672' : '#2b2622',
+      tocBg: (!preview && s.outline) ? 'rgb(47 102 114 / .11)' : 'transparent',
+      cmpLabel: s.compare ? '關閉比較' : '和目前這版比較',
+      findOpen: s.find, toggleFind: set({ find: !s.find }),
+      findBtnBg: s.find ? 'rgb(47 102 114 / .16)' : 'transparent', findBg: s.find ? '#ffe27a' : 'transparent',
+      atIdle: s.at === 'idle', atOpen: s.at === 'open', atDone: s.at === 'done',
+      openAt: set({ at: 'open' }), closeAt: set({ at: 'idle' }), pickAt: set({ at: 'done' }),
+      sendOpen: s.send === 'check',
+      openSend: set({ send: s.send === 'sent' ? 'sent' : (s.send === 'check' ? 'idle' : 'check') }),
+      doSend: set({ send: 'sent', teacherSeen: true }),
+      goFix: () => { this.setState({ send: 'idle', blank: true, panel: 'helper' }); this.scrollTo(0); },
+      sendLabel: s.send === 'sent' ? '已送出' : '送給導師',
+      sendBg: s.send === 'sent' ? 'rgb(47 102 114 / .11)' : '#2b2622', sendFg: s.send === 'sent' ? '#2f6672' : '#ffffff', sendBorder: s.send === 'sent' ? 'transparent' : '#2b2622',
+      tStatus: s.send === 'sent' ? '導師：等待回覆' : '導師：請你修改', tColor: s.send === 'sent' ? '#2f6672' : '#9b3d36',
+      pNeed: s.panel === 'need', pFiles: s.panel === 'files', pHelper: s.panel === 'helper', pTeacher: s.panel === 'teacher',
+      agentOpen: s.agent, toggleAgent: set({ agent: !s.agent }),
+      helperHello: s.blank ? '這格要補「準備證照時最難的一段」。你練習時最常錯哪一題？後來怎麼解決？' : '要我幫什麼？沒想法就按「我沒有想法」，我一步一步問你。',
+      chip1: s.blank ? '術科的資料庫題' : '我沒有想法', chip2: s.blank ? '時間不夠用' : '這段更具體',
+      compare: s.compare, toggleCompare: set({ compare: !s.compare }),
+      cmpBg: s.compare ? 'rgb(47 102 114 / .16)' : '#f8f4ee', cmpFg: s.compare ? '#2f6672' : '#2b2622', cmpBorder: s.compare ? '#2f6672' : '#d6ccbe',
+      p1Line: s.compare ? '#2f6672' : '#9b3d36', p1Bg: s.compare ? 'rgb(47 102 114 / .12)' : 'transparent',
+      schoolMenu: s.schoolMenu, toggleSchoolMenu: set({ schoolMenu: !s.schoolMenu }),
+      schoolName: SCHOOLS[s.school].name,
+      schools: SCHOOLS.map((sc, i) => ({ ...sc, bg: i === s.school ? 'rgb(47 102 114 / .11)' : 'transparent', pick: () => this.setState({ school: i, schoolMenu: false }) })),
+      p1Badge: '三所共用', p2Badge: SCHOOLS[s.school].badge, p2Title: SCHOOLS[s.school].p2,
+      evOpen: s.ev, toggleEv: set({ ev: !s.ev }),
+      suggPending: s.sugg === 'pending', suggAccepted: s.sugg === 'accepted', suggRejected: s.sugg === 'rejected', suggDone: s.sugg !== 'pending',
+      suggMsg: s.sugg === 'accepted' ? '已接受導師建議，存成新版本時一起存（舊版保留）。按 ↶ 可以復原。' : '已保留原句，導師會看到你沒有接受。',
+      acceptSugg: set({ sugg: 'accepted' }), rejectSugg: set({ sugg: 'rejected' }),
+      blankLeft: s.blank ? 1 : 2, blankOutline: s.blank ? '2px solid #8a4e10' : 'none',
+      nextBlank: () => { this.setState({ blank: true, panel: 'helper' }); this.scrollTo(0); },
+      wordTotal: s.sugg === 'accepted' ? 536 : 532,
+
+      placed: s.placed, certCount: s.placed ? 3 : 2,
+      showDrop: !s.placed && s.upload !== 'review', reviewing: s.upload === 'review',
+      upload: set({ upload: 'review' }),
+      confirmPlace: set({ placed: true, upload: 'done' }),
+      cancelUpload: set({ upload: 'idle' }),
+      undo: set({ placed: false, upload: 'idle', sugg: 'pending', at: 'idle' }),
+      toggleOutline: set({ outline: !s.outline }),
+      setWrite: set({ mode: 'write' }), setPreview: set({ mode: 'preview' }),
+      closePanel: set({ panel: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

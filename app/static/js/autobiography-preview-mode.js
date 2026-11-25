@@ -271,6 +271,7 @@
     field.rows = Math.max(3, Math.ceil(source.value.length / 36));
     field.setAttribute('aria-label', source.getAttribute('aria-label'));
     field.value = source.value;
+    if (paragraph.dataset.hint) field.placeholder = paragraph.dataset.hint;
     field.addEventListener('focus', () => { activeField = field; });
     field.addEventListener('dragover', event => {
       if (event.dataTransfer.types.includes('application/x-portfolio-material')) event.preventDefault();

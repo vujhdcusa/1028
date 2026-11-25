@@ -5,6 +5,7 @@ import math
 import re
 from datetime import date, datetime, timezone
 from urllib.parse import urlparse
+from types import SimpleNamespace
 from uuid import uuid4
 from urllib.parse import urlparse
 
@@ -2451,8 +2452,19 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     from app.services import autobiography_suggestion_service
     pending_suggestions = autobiography_suggestion_service.pending(user, program.id) if program else []
     from app.services import portfolio_view as paper_view
+    start_preview = None
+    if asking and not error:
+        # 還沒起稿（或要換開始方式）：先給學生看用自己資料排好的完整 A4 範例；這份不存資料庫
+        sample = SimpleNamespace(id=None, content_json={
+            "paragraphs": autobiography_service.sample_paragraphs(user, program)})
+        start_preview = paper_view.build(user, program, keep_empty=True, draft=sample)
+    pasted_unsupported = []
+    if draft and request.args.get("started") == "paste":
+        pasted_unsupported = [sentence for review in paragraph_reviews for sentence in review.get("unsupported", [])][:8]
     return render_template(
         "student_autobiography.html",
+        start_preview=start_preview,
+        pasted_unsupported=pasted_unsupported,
         user=user,
         blank_draft_message=str(autobiography_service.EmptyDraft()) if request.args.get("blank_draft") else None,
         target_track="transfer" if program and is_transfer(program) else "twotech",
@@ -2741,6 +2753,29 @@ def autobiography_batch_retry():
     if not ok:
         return jsonify(error="這個工作不能重試。"), 400
     return jsonify(ok=True)
+
+
+@student_bp.post("/student/autobiography/start")
+@role_required("student")
+def autobiography_start():
+    """三種開始方式：看範例直接改、自己寫、貼上別處寫好的。都存成新的一版（舊版不刪），然後回到 A4。"""
+    user = get_current_user()
+    program, targets = _autobiography_program(user, request.form.get("program_id", type=int))
+    if not program:
+        return redirect(url_for("student.target_list"))
+    reason = student_rules.autobiography_block_reason(user)
+    if reason:
+        return _blocked(user, reason)
+    mode = request.form.get("mode", "sample")
+    if mode not in autobiography_service.START_MODES:
+        abort(400)
+    try:
+        output = autobiography_service.start_draft(user, program, mode, request.form.get("pasted", ""))
+    except ValueError as exc:
+        return _render_autobiography(user, program, targets, error=str(exc), status=400)
+    audit_service.record(user, "autobiography.start", "learning_profile_output", output.id,
+                         detail={"program_id": program.id, "mode": mode}, commit=True)
+    return redirect(url_for("student.autobiography", program_id=program.id, started=mode))
 
 
 @student_bp.post("/student/autobiography/manual")

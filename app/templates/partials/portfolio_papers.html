@@ -127,7 +127,7 @@
             {% for paragraph in page_paragraphs %}
       <article class="pv-paragraph">
         <h2>{{ paragraph.title }}</h2>
-        <p{% if embedded %} data-inline-paragraph="{{ paragraph.index }}"{% endif %}>{{ paragraph.text }}</p>
+        <p{% if embedded %} data-inline-paragraph="{{ paragraph.index }}"{% if paragraph.hint %} data-hint="{{ paragraph.hint }}"{% endif %}{% endif %}>{{ paragraph.text }}</p>
       </article>
             {% endfor %}
 

@@ -652,7 +652,7 @@ def test_writing_progress_guides_first_draft_before_review(app):
     program_id = program(app)
     first = client.get('/student/autobiography').get_data(as_text=True)
     assert 'aria-label="自傳步驟"' in first
-    assert 'data-writing-stage="questions" aria-current="step"' in first
+    assert 'data-writing-stage="start" aria-current="step"' in first   # 融合 5：第一步是選開始方式，不是先答題
     assert 'data-review-track' not in first
     response = client.post('/student/autobiography/manual', data={'program_id': program_id})
     assert response.status_code == 302
