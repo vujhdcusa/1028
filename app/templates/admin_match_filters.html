@@ -12,6 +12,7 @@
   <header class="work-heading">
     <div><h1>排行篩選選項</h1><p>維護學生端校系排行頁可選的篩選條件。停用的選項不會顯示給學生。</p></div>
   </header>
+  <p class="alert" role="status" data-match-filter-unused>目前學生端「探索校系」的篩選選單（地區、學校、招生管道、群類別等）是依校系資料自動產生的，<b>不會讀這一頁的選項</b>，在這裡新增或停用都不會改變學生看到的畫面。這頁先保留資料，不在選單出現。</p>
   <section class="work-panel">
     <div class="work-panel__head"><div><h2>新增選項</h2></div></div>
     <form class="admin-inline-form" method="post" action="{{ url_for('admin.match_filters') }}" data-tour="填寫分類與名稱，新增學生可用的篩選。" data-tour-order="1">

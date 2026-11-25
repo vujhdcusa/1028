@@ -233,7 +233,7 @@ def test_staff_dashboard_shows_pending_certificate_count(tmp_path):
 
 @pytest.mark.parametrize(("username", "allowed", "restricted"), [
     ("staff", ("/staff/students", "/staff/classes"), ()),
-    ("assistant", ("/staff/forms", "/staff/transfer-students"), ("/staff/students", "/staff/classes")),
+    ("assistant", ("/staff/forms", "/staff/transfer-students", "/staff/students"), ("/staff/classes",)),  # 11-26 起科助可看全年級學生
 ])
 def test_staff_dashboard_hides_disabled_awards_and_keeps_role_entries(tmp_path, username, allowed, restricted):
     app = cert_app(tmp_path, awards_enabled=False)

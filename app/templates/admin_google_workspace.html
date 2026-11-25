@@ -9,8 +9,7 @@
 {% block content %}
 <style>
   /* 開關要一眼看出開或關：用看得到的核取方塊，不用只靠框線表示的選項卡 */
-  .ws-toggle { display: grid; grid-template-columns: auto 1fr; gap: .75rem; align-items: start; padding: .9rem 1rem; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--sheet); cursor: pointer; }
-  .ws-toggle input { width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+  .ws-toggle { display: flex; gap: .9rem; align-items: center; padding: .9rem 1rem; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--sheet); cursor: pointer; }
   .ws-toggle b { display: block; }
   .ws-toggle small { display: block; color: var(--muted); }
   .ws-toggle:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
@@ -44,8 +43,8 @@
     {% if request.args.get("saved") and not error %}<p class="notice mb-1" role="status">已儲存，立即生效，不用重開網站。</p>{% endif %}
     <form class="form-stack" method="post" data-tour="調整登入規則後儲存，並核對帳號設定。" data-tour-order="2">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="ws-toggle"><input type="checkbox" name="enabled" value="1" {{ "checked" if settings.enabled }}><span><b>開放學校 Google 一鍵登入</b><small>關掉後登入頁的 Google 按鈕會停用，只能用帳號密碼登入。</small></span></label>
-      <label class="ws-toggle"><input type="checkbox" name="auto_create" value="1" {{ "checked" if settings.auto_create }}><span><b>學生第一次 Google 登入自動建立帳號</b><small>學號取信箱 @ 前面的 9 碼數字；入學學年度預填學號前三碼（例如 113534901 → 113 學年度），班級留空，請之後在「帳號管理」或「導師班級」補上。關掉時，學生要由你先建帳號並綁信箱。</small></span></label>
+      <label class="ws-toggle pill-switch"><input class="pill-switch__input" type="checkbox" name="enabled" value="1" role="switch" {{ "checked" if settings.enabled }}><span class="pill-switch__track" aria-hidden="true"><span class="pill-switch__on">已開啟</span><span class="pill-switch__off">已關閉</span><span class="pill-switch__knob"></span></span><span class="pill-switch__label"><b>開放學校 Google 一鍵登入</b><small>關掉後登入頁的 Google 按鈕會停用，只能用帳號密碼登入。</small>{% if not ready %}<small class="tag tag--warn" data-google-not-ready>上面的 Google Cloud 連線還沒設定，勾了也還不會生效</small>{% endif %}</span></label>
+      <label class="ws-toggle pill-switch"><input class="pill-switch__input" type="checkbox" name="auto_create" value="1" role="switch" {{ "checked" if settings.auto_create }}><span class="pill-switch__track" aria-hidden="true"><span class="pill-switch__on">已開啟</span><span class="pill-switch__off">已關閉</span><span class="pill-switch__knob"></span></span><span class="pill-switch__label"><b>學生第一次 Google 登入自動建立帳號</b><small>學號取信箱 @ 前面的 9 碼數字；入學學年度預填學號前三碼（例如 113534901 → 113 學年度），班級留空，請之後在「帳號管理」補上。關掉時，學生要由你先建帳號並綁信箱。</small></span></label>
       <label class="field">教職員 Google 網域<input name="staff_domain" value="{{ settings.staff_domain }}" required autocomplete="off"><small>老師、科辦、管理員的學校信箱網域；不能和學生網域相同。</small></label>
       <button class="button" type="submit">儲存</button>
     </form>

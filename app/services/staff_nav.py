@@ -42,7 +42,13 @@ def staff_nav_groups(user):
         if _chief(user):
             data += [("全年級學生", url_for("staff.chief_students"), "people")]
             data += _optional("學期回顧", "term_review.chief_page", "chart")
+        elif user.job_title == "科助" and assistant_permissions.allowed(user, "student_view"):
+            # 2026-11-26 使用者決定：科助也要看個別學生的證照、不及格／重修、缺曠、獎懲（主任可在科助權限關掉）
+            data += [("全年級學生", url_for("staff.chief_students"), "people")]
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
+        # 主任端走查 2026-11-26：轉科案件要主任確認，但入口只是「轉學生」頁裡的一個小字連結；改成側欄一項
+        if user.job_title in ("主任", "副主任", "科助") and assistant_permissions.allowed(user, "transfer_review"):
+            data.append(("轉科案件", url_for("staff.transfer_reviews"), "swap"))
         groups = [
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),
             ("學生資料", "people", data),
@@ -72,7 +78,8 @@ def staff_nav_groups(user):
                 ("校系資料", url_for("admin.programs"), "school"),
                 ("學校資料", url_for("admin_schools.schools_page"), "school"),
                 ("招生資料 Agent", url_for("admin.agent_home"), "spark"),
-                ("排行篩選選項", url_for("admin.match_filters"), "rule"),
+                # 2026-11-26 管理員走查：學生端校系篩選是依校系資料自動產生（target_filters），從沒讀過這裡的選項，
+                # 管理員在這頁新增什麼都不會生效；先拿掉選單（路由與資料保留，網址仍可開）
             ]),
             ("資料與紀錄", "chart", [
                 ("年級總覽", url_for("main.grade_overview"), "chart"),
@@ -82,6 +89,7 @@ def staff_nav_groups(user):
             ] + _optional("AI 執行紀錄", "admin.ai_runs_page", "spark")
               + _optional("行事曆", "calendar.page", "calendar")),
             ("系統設定", "gear", [
+                ("一般設定", url_for("main.admin_settings"), "gear"),
                 ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
                 ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),

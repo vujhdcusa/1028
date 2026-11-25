@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "transfer-reviews" %}
-{% block title %}轉科核對案件｜資管科智慧學習歷程系統{% endblock %}
-{% block navigation %}{{ masthead(user, "轉科核對案件") }}{% endblock %}
+{% block title %}轉科案件｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "轉科案件") }}{% endblock %}
 {% block content %}
 {# 2026-11-19 Claude 重排版面：原本是一長串沒有樣式的表單與英文代碼。
    現在：上方三步流程、管理員兩步送核（先查學號再填資料）、案件分「待你處理／其他」、每件有進度條與中文歷程。 #}
@@ -99,7 +99,7 @@
 {% endmacro %}
 
 <div class="work-shell">
-  <header class="work-heading"><div><h1>轉科核對案件</h1>
+  <header class="work-heading"><div><h1>轉科案件</h1>
     <p>轉科要經過三關：管理員送核、科助核對、主任確認。主任確認後，學生的班級與入學學年度才會更新。</p></div></header>
 
   <ol class="tr-flow" aria-label="轉科流程" data-tour="先了解管理員、科助與主任的處理順序。" data-tour-order="1">

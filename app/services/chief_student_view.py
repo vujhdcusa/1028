@@ -1,6 +1,6 @@
 """科主任（含副主任）檢視全年級學生的詳細資料（2026-11-19 使用者決定）。
 
-- 唯讀，只有科主任（`staff_roles.is_chief`）；科助與其他行政人員不行。
+- 唯讀，科主任（`staff_roles.is_chief`）；2026-11-26 起科助也可以（主任可在科助權限「查看全年級學生」關掉）；其他行政人員不行。
 - 每次打開學生詳細頁都寫操作紀錄 `staff.student_view`，只記學生編號與看了哪些區塊，不記內容。
 - 缺曠只存學期合計；這裡顯示合計，不送外部 AI（規則 2026-11-19 改成：本人、班導、科主任可看）。
 """
@@ -23,6 +23,8 @@ def _item_rows(assessment):
     for key, item in (assessment.get("items") or {}).items():
         result = item.get("result")
         label, tag = graduation_check_service.RESULT_LABELS.get(result, (str(result), "tag--warn"))
+        if key == "certificates" and result == "progress":
+            label = "尚未達成"  # 主任端走查 2026-11-26：證照不是「修課中」；專四下以前還沒到正式列缺口的時間
         rows.append({"key": key, "label": graduation_case_service.ITEM_LABELS.get(key, key), "status": result,
                      "status_label": label, "tag": tag, "reason": item.get("detail") or ""})
     return rows
@@ -93,12 +95,29 @@ def students(grade=None, class_name="", query="", status=""):
             "grade_label": GRADE_LABELS.get(student_grade, "—"),
             "status_key": key, "status_label": STATUS_FILTERS[key], "gaps": gaps,
             "certificates": CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").count(),
+            "failed_count": len(course_flags(_confirmed_courses(student))[0]),
+            "retake_count": len(course_flags(_confirmed_courses(student))[1]),
+            "punishments": SchoolAwardRecord.query.filter_by(student_id=student.id, record_type="punishment").count(),
             "transfer": TransferCreditRecord.query.filter_by(student_id=student.id).first() is not None,
             "target_summary": target_summary,
             "bio_status_label": bio_status_label,
             "bio_status_tag": bio_status_tag,
         })
     return rows
+
+
+def course_flags(courses):
+    """不及格與需重修（2026-11-26 科助也要看）。不及格＝已確認成績低於 60 分；
+    需重修＝不及格、而且之後沒有同名科目的及格紀錄。只供提醒，重修與補考以教務處規定為準。"""
+    passed = {c.course_name for c in courses if c.score is not None and c.score >= 60}
+    failed = [c for c in courses if c.score is not None and c.score < 60]
+    retake = [c for c in failed if c.course_name not in passed]
+    return failed, retake
+
+
+def _confirmed_courses(student):
+    return (LearningCourseRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")
+            .order_by(LearningCourseRecord.school_year, LearningCourseRecord.semester).all())
 
 
 def class_names():
@@ -157,8 +176,9 @@ def detail(student):
     return {
         "student": student, "profile": profile, "grade": current_grade(profile.admission_year) if profile else None,
         "status_key": key, "status_label": STATUS_FILTERS[key], "gaps": gaps, "grad_items": items,
-        "courses": (LearningCourseRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")
-                    .order_by(LearningCourseRecord.school_year, LearningCourseRecord.semester).all()),
+        "courses": _confirmed_courses(student),
+        "failed": course_flags(_confirmed_courses(student))[0],
+        "retake": course_flags(_confirmed_courses(student))[1],
         "credentials": (CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")
                         .order_by(CredentialRecord.id).all()),
         "attendance": (AttendanceSummary.query.filter_by(student_id=student.id)

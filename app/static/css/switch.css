@@ -1,0 +1,49 @@
+/* 共用開關（2026-11-26）：只有小開關，不寫字（使用者：文字拿掉）。開啟＝綠色、圓鈕在右；關閉＝灰色、圓鈕在左。
+   使用者先要膠囊裡寫字的大開關，看過後說「原版就很好，簡易版就好」，改回原本的小尺寸（52×30）。
+   兩種用法：
+   1. 勾選框：<label class="pill-switch"><input type="checkbox" class="pill-switch__input">{{ track }}<span>名稱</span></label>
+   2. 按鈕：<button class="pill-switch" role="switch" aria-checked="true|false">{{ track }}</button>（功能開關頁，按下就送出）
+   track：<span class="pill-switch__track" aria-hidden="true"><span class="pill-switch__on">已開啟</span><span class="pill-switch__off">已關閉</span><span class="pill-switch__knob"></span></span>
+   一按畫面就馬上變（勾選框靠 CSS，按鈕靠 switch.js），不必等頁面重新載入才看得出有反應。 */
+.pill-switch { display: inline-flex; align-items: center; gap: .75rem; min-height: 44px; cursor: pointer;
+  background: none; border: 0; padding: 0; color: var(--ink); font: inherit; text-align: left; }
+.pill-switch__input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.pill-switch__track { position: relative; flex: none; display: inline-flex; align-items: center;
+  width: 52px; height: 30px; border-radius: 15px; background: #8d8780;
+  transition: background-color .2s ease; }
+.pill-switch__knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s ease; }
+.pill-switch__on, .pill-switch__off { display: none; }  /* 開或關看顏色與圓鈕位置；狀態仍由 aria-checked／勾選告訴螢幕閱讀器 */
+/* 開啟狀態 */
+.pill-switch__input:checked + .pill-switch__track,
+.pill-switch[aria-checked="true"] .pill-switch__track { background: var(--ok, #2f7d4f); }
+.pill-switch__input:checked + .pill-switch__track .pill-switch__knob,
+.pill-switch[aria-checked="true"] .pill-switch__knob { transform: translateX(22px); }
+.pill-switch__input:checked + .pill-switch__track .pill-switch__on,
+.pill-switch[aria-checked="true"] .pill-switch__on { opacity: 1; }
+.pill-switch__input:checked + .pill-switch__track .pill-switch__off,
+.pill-switch[aria-checked="true"] .pill-switch__off { opacity: 0; }
+/* 鍵盤焦點 */
+.pill-switch__input:focus-visible + .pill-switch__track,
+.pill-switch:focus-visible .pill-switch__track { outline: 3px solid var(--accent, #2a9d8f); outline-offset: 3px; }
+.pill-switch:focus-visible { outline: none; }
+/* 送出中（按鈕型）：避免連按兩次 */
+.pill-switch[aria-busy="true"] { cursor: progress; }
+.pill-switch__label b { display: block; }
+.pill-switch__label small { display: block; color: var(--muted); }
+/* 有 JavaScript 時，單一開關的表單一按就自動儲存，「儲存」鈕收起來；沒有 JavaScript 照常顯示 */
+html:not(.no-js) [data-switch-autosave] [data-switch-save] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pill-switch__track, .pill-switch__knob { transition: none; }
+}
+
+/* 2026-11-26：按「不用導覽」後，提示導覽收在右上角頭像選單（js/components.js showWhereTourLives） */
+.tour-where { position: fixed; z-index: 1200; top: 72px; right: 12px; max-width: min(320px, calc(100vw - 24px));
+  padding: .85rem 1rem; border-radius: 12px; border: 1px solid var(--line); background: var(--sheet, #fffdf8);
+  color: var(--ink); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); line-height: 1.6; }
+.tour-where p { margin: 0 0 .25rem; }
+.tour-where__ok { margin-top: .4rem; min-height: 44px; padding: 0 1rem; border-radius: 8px; border: 1px solid var(--line);
+  background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.tour-where-flash { outline: 3px solid var(--accent, #2a9d8f); outline-offset: 3px; animation: tour-where-pulse 1.2s ease-in-out 2; }
+@keyframes tour-where-pulse { 50% { outline-offset: 7px; } }
+@media (prefers-reduced-motion: reduce) { .tour-where-flash { animation: none; } }

@@ -28,7 +28,7 @@ def test_transfer_review_round_trip_and_permissions(site):
     admin, assist, chief, clerk = [login(site, n) for n in ('admin','assist','chief','clerk')]
     assert assist.post('/staff/transfer-students',data={}).status_code == 403
     assert clerk.get('/staff/transfer-reviews').status_code == 403
-    assert assist.get('/staff/students').status_code == 403
+    assert assist.get('/staff/students').status_code == 200   # 2026-11-26 起科助預設可看全年級學生（主任可關）
     assert admin.post('/admin/transfer-reviews',data={'student_no':'113534991','class_name':'新班','admission_year':'114'}).status_code == 302
     from app.models import TransferReviewCase, TransferReviewEvent
     with site.app_context():

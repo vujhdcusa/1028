@@ -55,6 +55,7 @@ ACTION_LABELS = {
     "transfer_review.withdraw": "轉科案件撤回",
     "account.deactivate": "停用帳號",
     "account.activate": "重新啟用帳號",
+    "account.reset_password": "管理員重設密碼",
     "program.publish": "校系核准為正式",
     "program.unpublish": "校系改回候選",
     "class_advisor.add": "指派導師班級",

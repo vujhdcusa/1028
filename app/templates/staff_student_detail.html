@@ -5,25 +5,31 @@
 {% block navigation %}{{ masthead(user, "全年級學生") }}{% endblock %}
 {% block content %}
 <section class="work-shell" data-work-role="staff">
-  <header class="work-heading">
+  <header class="work-heading" data-tour="一位學生的完整資料（唯讀），由上往下看。" data-tour-order="1">
     <div>
       <p class="small"><a href="{{ url_for('staff.chief_students') }}">← 全年級學生</a> · {{ d.profile.student_no }} · {{ d.profile.class_name or "未填班級" }} · {{ {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade, "—") }}</p>
       <h1>{{ d.student.display_name }}</h1>
-      <p>唯讀。這一頁的檢視已寫入操作紀錄（只記學生編號與區塊，不記內容）。</p>
+      <p>唯讀。這一頁的檢視已寫入操作紀錄（只記學生編號與區塊，不記內容）。缺曠與獎懲是個資，只用在輔導，不要外流。</p>
     </div>
   </header>
 
-  <section class="work-panel" id="grad" data-tour="查看學生的畢業門檻進度。" data-tour-order="1"><h2>畢業門檻</h2>
+  <section class="work-panel" id="grad" data-tour="畢業門檻：學分、證照達成情形與缺口。" data-tour-order="2"><h2>畢業門檻</h2>
     <p><span class="tag {{ {'ok': 'tag--ok', 'gap': 'tag--danger', 'check': 'tag--warn', 'progress': 'tag--info'}[d.status_key] }}">{{ d.status_label }}</span> {% if d.gaps %}缺口：{{ d.gaps|join("、") }}{% endif %}</p>
     <ul>{% for row in d.grad_items %}<li><b>{{ row.label }}</b>：{{ row.status_label }}{% if row.reason %}（{{ row.reason }}）{% endif %}</li>{% endfor %}</ul>
     <p class="small muted">只供提醒，正式畢業資格審查由教務處負責。</p></section>
 
+  <section class="work-panel" id="failed" data-tour="不及格與需重修的科目先列在這裡。" data-tour-order="3"><h2>不及格與需重修</h2>
+    {% if d.failed %}<p>不及格 <b>{{ d.failed|length }}</b> 科{% if d.retake %}，其中 <b class="tag tag--danger">{{ d.retake|length }} 科需重修</b>（之後沒有及格紀錄）{% else %}，都已經補修及格{% endif %}。</p>
+    <ul>{% for c in d.failed %}<li>{{ c.school_year }}{{ c.semester }}　{{ c.course_name }}　{{ c.credits }} 學分　{{ c.score }} 分{% if c in d.retake %} <span class="tag tag--danger">需重修</span>{% else %} <span class="tag tag--ok">已補修及格</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">已確認的成績裡沒有不及格科目。</p>{% endif %}
+    <p class="small muted">只看學生已確認的成績；重修、補考以教務處規定為準。</p></section>
+
   <section class="work-panel" id="courses"><h2>成績（已確認，{{ d.courses|length }} 筆）</h2>
     <div class="table-wrap"><table class="data-table"><thead><tr><th>學年</th><th>學期</th><th>科目</th><th>學分</th><th>成績</th></tr></thead><tbody>
-    {% for c in d.courses %}<tr><td>{{ c.school_year }}</td><td>{{ c.semester }}</td><td>{{ c.course_name }}</td><td>{{ c.credits }}</td><td>{{ c.score if c.score is not none else (c.status_mark or "—") }}</td></tr>{% else %}<tr class="empty-row"><td colspan="5">沒有已確認的成績。</td></tr>{% endfor %}
+    {% for c in d.courses %}<tr><td>{{ c.school_year }}</td><td>{{ c.semester }}</td><td>{{ c.course_name }}</td><td>{{ c.credits }}</td><td>{{ c.score if c.score is not none else (c.status_mark or "—") }}{% if c.score is not none and c.score < 60 %} <span class="tag tag--danger">不及格</span>{% endif %}</td></tr>{% else %}<tr class="empty-row"><td colspan="5">沒有已確認的成績。</td></tr>{% endfor %}
     </tbody></table></div></section>
 
-  <section class="work-panel" id="credentials"><h2>證照（已確認，{{ d.credentials|length }} 張）</h2>
+  <section class="work-panel" id="credentials" data-tour="證照有原檔時可以按「看原檔」核對。" data-tour-order="4"><h2>證照（已確認，{{ d.credentials|length }} 張）</h2>
     <ul>{% for c in d.credentials %}<li>{{ c.credential_name }}{% if c.level and c.level not in c.credential_name %} {{ c.level }}{% endif %}{% if c.issuing_organization %}・{{ c.issuing_organization }}{% endif %}{% if c.issue_date %}・{{ c.issue_date.isoformat() }}{% endif %}{% if c.source_document_id %} <a href="{{ url_for('staff.chief_document_view', document_id=c.source_document_id) }}" target="_blank" rel="noopener">看原檔</a>{% endif %}</li>{% else %}<li>沒有已確認的證照。</li>{% endfor %}</ul></section>
 
   <section class="work-panel" id="attendance"><h2>缺曠合計（學期合計，學生自己確認）</h2>
@@ -33,9 +39,9 @@
     <p class="small muted">只存合計，不存逐日明細，不送外部 AI。</p></section>
 
   <section class="work-panel" id="awards"><h2>獎懲（{{ d.awards|length }} 筆）</h2>
-    <ul>{% for a in d.awards %}<li>{{ a.date or "" }}　{{ "獎勵" if a.record_type == "reward" else "懲處" }}　{{ a.name or "" }}{% if a.count %} {{ a.count }} 次{% endif %}　{{ a.reason }}</li>{% else %}<li>沒有獎懲記錄。</li>{% endfor %}</ul></section>
+    <ul>{% for a in d.awards %}<li>{{ a.date or "" }}　{% if a.record_type == "reward" %}獎勵{% else %}<span class="tag tag--danger">懲處</span>{% endif %}　{{ a.name or "" }}{% if a.count %} {{ a.count }} 次{% endif %}　{{ a.reason }}</li>{% else %}<li>沒有獎懲記錄。</li>{% endfor %}</ul></section>
 
-  <section class="work-panel" id="targets" data-tour="查看學生的目標校系與備審狀態。" data-tour-order="2"><h2>目標校系與備審</h2>
+  <section class="work-panel" id="targets" data-tour="目標校系與備審：導師審核到哪一步。" data-tour-order="5"><h2>目標校系與備審</h2>
     {% for t in d.targets %}<h3>{% if t.preference_rank %}第 {{ t.preference_rank }} 志願 · {% endif %}{{ t.program.school_name }} {{ t.program.department_name }}{% if t.cancelled %}（已移除志願）{% endif %}</h3>
     <p class="small">導師確認狀態：{{ {"pending": "等待導師確認", "confirmed": "導師已確認", "needs_revision": "導師請學生修改"}.get(t.review.status, "") if t.review else "尚未送審" }}{% if t.review and t.review.status == "confirmed" and t.review.autobiography_viewed is not none %}（{{ "已檢視自傳" if t.review.autobiography_viewed else "未檢視自傳" }}）{% endif %}</p>
     {% else %}<p class="muted">還沒有目標校系。</p>{% endfor %}</section>

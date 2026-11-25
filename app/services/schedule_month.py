@@ -110,8 +110,17 @@ def build_month(events, month, selected=None, today=None):
          "url": _source_link(e), "page": e.get("page"), "row": e.get("fields"), **_meta(e)}
         for e in by_day.get(selected, [])
     ] if selected else []
+    # 本月行程清單：沒點日期時在旁邊直接列出，不用一格一格點；跨天的行程只列一次，排在本月第一天
+    agenda, seen = [], set()
+    for day in sorted(d for d in by_day if d.year == month.year and d.month == month.month):
+        for e in by_day[day]:
+            if e["uid"] in seen:
+                continue
+            seen.add(e["uid"])
+            agenda.append({"uid": e["uid"], "name": e["name"], "day": day, "when": _when(e),
+                           "state": _state(e, today), "countdown": _countdown(e, today), **_meta(e)})
     return {
-        "month": month, "weeks": weeks, "selected": selected, "detail": detail,
+        "month": month, "weeks": weeks, "selected": selected, "detail": detail, "agenda": agenda,
         "prev": (month - timedelta(days=1)).replace(day=1),
         "next": (month.replace(day=28) + timedelta(days=4)).replace(day=1),
         "today": today,

@@ -49,8 +49,9 @@ def labels_of(side):
 
 ROLES = [
     ("st-teacher", "/teacher/dashboard", ["工作台", "學生名單", "畢業門檻", "目標校系", "學期回顧", "表單下載", "行事曆"]),
-    ("st-staff", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "轉學生", "表單管理", "操作紀錄", "行事曆"]),
-    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "學期回顧", "轉學生", "導師班級", "科助權限", "表單管理", "操作紀錄", "行事曆"]),
+    # 2026-11-26 主任端走查：轉科案件從「轉學生」頁的小連結改成側欄一項；科助的「全年級學生」是同日另一個對話加的
+    ("st-staff", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "轉學生", "轉科案件", "表單管理", "操作紀錄", "行事曆"]),
+    ("st-chief", "/staff/dashboard", ["工作台", "年級總覽", "達成率與預警", "全年級學生", "學期回顧", "轉學生", "轉科案件", "導師班級", "科助權限", "表單管理", "操作紀錄", "行事曆"]),
 ]
 
 
@@ -166,9 +167,18 @@ def test_not_found_page_for_staff_is_friendly_and_points_to_their_workbench():
     assert 'href="/teacher/dashboard"' in html.split("<main", 1)[1]  # 回自己的工作台，不是回首頁
 
 
+def test_other_roles_dashboard_redirects_to_own_dashboard():
+    # 2026-11-26 主任端走查：同一個瀏覽器換帳號後按「上一頁」回到別人的工作台網址，直接帶回自己的工作台，不顯示「沒有權限」
+    client = login(shell_app().test_client(), "st-chief")
+    for path in ("/teacher/dashboard", "/admin/dashboard", "/student/dashboard"):
+        response = client.get(path)
+        assert response.status_code == 302, path
+        assert response.headers["Location"].endswith("/staff/dashboard"), path
+
+
 def test_forbidden_page_explains_who_can_open_it():
     client = login(shell_app().test_client(), "st-staff")
-    response = client.get("/admin/dashboard")
+    response = client.get("/admin/accounts")
     html = response.get_data(as_text=True)
     assert response.status_code in (401, 403)
     assert "沒有權限" in html or "請先登入" in html
@@ -268,3 +278,13 @@ def test_resizer_js_drag_keyboard_doubleclick_and_safe_storage():
     assert "aria-valuenow" in js
     assert "MIN_W = 208" in js and "MAX_W = 480" in js
     assert "const write = " in js and "try {" in js  # 讀寫都包在 try/catch
+
+
+def test_chief_dashboard_has_own_title_and_attention_cards():
+    # 2026-11-26 主任端走查：主任登入不再顯示「科辦工作台」，也不是只把側欄再列一次
+    html = login(shell_app().test_client(), "st-chief").get("/staff/dashboard").get_data(as_text=True)
+    main = html.split("<main", 1)[1]
+    assert "<h1>主任工作台</h1>" in main and "科辦工作台" not in main
+    assert "data-staff-attention" in main and "/staff/students?status=gap" in main
+    staff = login(shell_app().test_client(), "st-staff").get("/staff/dashboard").get_data(as_text=True)
+    assert "<h1>科辦工作台</h1>" in staff and "data-staff-attention" not in staff

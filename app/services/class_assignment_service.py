@@ -41,9 +41,21 @@ def remove(actor, advisor_id):
 
 def page_data():
     """班級指派頁共用的清單（管理員頁與科主任頁同一個樣板）。"""
+    from collections import Counter
+    from datetime import date
     from app.models import StudentProfile
+    from app.services.journey_service import academic_year_of
+    # 2026-11-26 管理員走查：班級名稱打錯一字，導師就看不到學生，畫面卻沒有任何提示。
+    # 清單每班顯示學生人數（0 人標警示），並列出本學年度還沒有導師的班級；學年度預填本學年度。
+    class_counts = Counter(p.class_name for p in StudentProfile.query.all() if p.class_name)
+    current_year = academic_year_of(date.today())
+    advisors = ClassAdvisor.query.order_by(ClassAdvisor.school_year.desc(), ClassAdvisor.class_name).all()
+    covered = {a.class_name for a in advisors if a.school_year == current_year}
     return {
-        "advisors": ClassAdvisor.query.order_by(ClassAdvisor.school_year.desc(), ClassAdvisor.class_name).all(),
+        "advisors": advisors,
         "teachers": User.query.filter_by(role="teacher", is_active=True).order_by(User.display_name).all(),
-        "class_names": sorted({p.class_name for p in StudentProfile.query.all() if p.class_name}),
+        "class_names": sorted(class_counts),
+        "class_counts": class_counts,
+        "current_year": current_year,
+        "classes_without_advisor": sorted(name for name in class_counts if name not in covered),
     }

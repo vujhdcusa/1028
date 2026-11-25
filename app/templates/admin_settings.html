@@ -1,0 +1,52 @@
+{# 一般設定（2026-11-26 從系統總覽搬出來）：畢業門檻重新對照與檢核日期、電子郵件通知、管理員登入網段。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-settings" %}
+
+{% block title %}一般設定｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "一般設定") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin" data-admin-settings>
+  <header class="work-heading"><div><h1>一般設定</h1><p>全系統共用的設定。每次儲存都會記入操作紀錄。</p></div></header>
+
+  <section class="work-panel" id="admin-graduation" tabindex="-1" data-grad-recheck data-tour="教務處公布檢核日期後填這裡，學生會看到倒數。" data-tour-order="1">
+    <div class="work-panel__head"><div><h2>畢業門檻重新對照</h2><p>學生改資料時系統會自動對照；學期跨到專四下或專五上時，按一次讓全科案件依新階段開立或結案。正式畢業資格審查由教務處負責。</p></div>
+      <form method="post" action="{{ url_for('graduation.recheck') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">重新對照全科</button></form></div>
+    <form class="form-stack mt-1" method="post" action="{{ url_for('graduation.save_check_dates') }}" data-check-dates>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>教務處檢核日期（本學年）</h3>
+      <p class="small muted">填了以後，專四、專五學生和導師會看到還有幾天。空白代表還沒公布。</p>
+      {% if check_dates_error %}<p class="notice notice--warn">{{ check_dates_error }}</p>{% endif %}
+      <label class="field">第一次檢核（專四下）<input type="date" name="first" value="{{ check_dates.first.isoformat() if check_dates.first else '' }}"></label>
+      <label class="field">第二次檢核（專五上）<input type="date" name="second" value="{{ check_dates.second.isoformat() if check_dates.second else '' }}"></label>
+      <label class="field">模擬今天（展示用，空白＝用真正的今天）<input type="date" name="today" value="{{ check_dates.today.isoformat() if check_dates.today else '' }}"></label>
+      <div><button class="button button--small" type="submit">儲存檢核日期</button></div>
+    </form>
+  </section>
+
+  <section class="work-panel" id="email-notify" tabindex="-1" data-email-notify-admin data-tour="要不要寄信提醒學生和導師，按開關就會馬上儲存。" data-tour-order="2">
+    <div class="work-panel__head"><div><h2>電子郵件通知</h2><p>畢業缺口案件、各學期預警、檢核日期倒數會同時寄信給學生與導師（學生、導師可在帳號設定自己關閉）。{% if email_smtp_ready %}SMTP 已設定，會真的寄信。{% else %}目前沒有設定 SMTP（或是展示站），不會寄信，只寫進記錄檔與操作紀錄。{% endif %}</p></div></div>
+    <form class="form-stack mt-1" method="post" action="{{ url_for('main.save_email_notify') }}" data-switch-autosave>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="pill-switch"><input class="pill-switch__input" type="checkbox" name="enabled" role="switch"{% if email_notify_enabled %} checked{% endif %}><span class="pill-switch__track" aria-hidden="true"><span class="pill-switch__on">已開啟</span><span class="pill-switch__off">已關閉</span><span class="pill-switch__knob"></span></span><span class="pill-switch__label"><b>全系統電子郵件通知</b></span></label>
+      <div data-switch-save><button class="button button--small" type="submit">儲存</button></div>
+    </form>
+  </section>
+
+  <section class="work-panel" id="login-security" tabindex="-1" data-login-security data-tour="只想在學校網路登入才填；空白就是不限制。" data-tour-order="3">
+    <div class="work-panel__head"><div><h2>管理員登入安全</h2><p>管理員登入網址不放在公開頁面：<code>/admin/login</code>。{% if not show_two_factor %}六位數驗證碼目前在「功能開關」隱藏，登入不要求{% elif config.get('ADMIN_TWO_FACTOR_REQUIRED') %}一定要六位數驗證碼{% else %}六位數驗證碼目前沒有強制（本機展示站或測試）{% endif %}，密碼錯 5 次鎖 15 分鐘，閒置 15 分鐘自動登出。</p></div></div>
+    <form class="form-stack mt-1" method="post" action="{{ url_for('main.save_login_security') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>只能從學校網路登入</h3>
+      <p class="small muted">填學校的網段（例如 163.17.0.0/16），多個用逗號分開。空白＝不限制。你現在的位置：<span class="mono">{{ current_ip }}</span></p>
+      {% if login_security_error %}<p class="notice notice--warn">{{ login_security_error }}</p>{% endif %}
+      {% if login_security_message %}<p class="notice">{{ login_security_message }}</p>{% endif %}
+      <label class="field">允許的網段<input name="networks" value="{{ login_networks }}" placeholder="空白＝不限制"></label>
+      <div><button class="button button--small" type="submit">儲存</button></div>
+    </form>
+  </section>
+
+</section>
+{% endblock %}

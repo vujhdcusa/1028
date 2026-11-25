@@ -6,7 +6,7 @@
 - 證照取得率：至少有一張「已確認」證照的人數 ÷ 學生數。
 - 備審完成率：有目標校系的學生中，至少一個目標校系最新送審已被導師確認的人數 ÷ 有目標校系的學生數。
 - 預警人數：符合任一原因的學生人數。原因有「畢業門檻有缺口」「備審被退回」「缺曠合計偏高」。
-- 缺曠只用學期合計，且只有科主任可看；科助的預警不含缺曠原因，名單也不給科助。
+- 缺曠只用學期合計；科主任與有「查看全年級學生」權限的科助可看（2026-11-26 使用者決定開放科助），主任關掉權限時科助的預警不含缺曠、也沒有名單。
 - 缺曠偏高門檻（最近一學期「至今缺課總時數」達「應上課 1/3 總時數」的一半）是提議值，尚未和學校學則核對。
 """
 
@@ -39,7 +39,7 @@ RULES = [
     "備審完成率＝至少一個目標校系最新送審已被導師確認的人數 ÷ 有目標校系的人數；沒有目標校系的人不列入分母。",
     "預警人數＝符合任一原因的人數；原因為畢業門檻有缺口、備審被退回、缺曠合計偏高。",
     "缺曠偏高＝最近一學期至今缺課總時數達應上課 1/3 總時數的一半（提議值，尚未和學校學則核對）。",
-    "缺曠只用學期合計，只有科主任可看；科助的預警不含缺曠，也沒有學生名單。",
+    "缺曠只用學期合計，科主任與有「查看全年級學生」權限的科助可看；主任關掉這個權限時，科助的預警不含缺曠，也沒有學生名單。",
     "畫面、點數字看到的名單與 Excel 使用同一套口徑；數字僅供討論參考，正式畢業資格以教務處為準。",
 ]
 
@@ -90,6 +90,14 @@ def _facts(student, active_ids):
     }
 
 
+def full_view(viewer):
+    """看得到缺曠與名單：科主任，以及主任沒關掉「查看全年級學生」的科助（2026-11-26 使用者決定開放給科助）。"""
+    from app.services import assistant_permissions
+    if staff_roles.is_chief(viewer):
+        return True
+    return staff_roles.is_assistant(viewer) and assistant_permissions.allowed(viewer, "student_view")
+
+
 def _collect(include_absence, grade=None, class_name="", cohort=None):
     active_ids = target_preferences.current_program_ids()
     query = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
@@ -136,7 +144,7 @@ def _check_group_by(group_by):
 def build(viewer, group_by="class", grade=None, class_name="", cohort=None):
     """畫面與 Excel 共用的彙總。科助拿到的數字不含缺曠。"""
     group_by = _check_group_by(group_by)
-    include_absence = staff_roles.is_chief(viewer)
+    include_absence = full_view(viewer)
     facts = _collect(include_absence, grade, class_name, cohort)
     groups = {}
     for item in facts:
@@ -166,9 +174,9 @@ _MEMBER_TESTS = {
 
 
 def members(viewer, metric, group_by="class", group="", grade=None, class_name="", cohort=None):
-    """點數字看名單；只有科主任可以。`group` 空白代表合計。"""
-    if not staff_roles.is_chief(viewer):
-        raise PermissionError("名單只給科主任")
+    """點數字看名單；科主任與有「查看全年級學生」權限的科助可以。`group` 空白代表合計。"""
+    if not full_view(viewer):
+        raise PermissionError("名單只給科主任與有權限的科助")
     if metric not in _MEMBER_TESTS:
         raise ValueError(metric)
     group_by = _check_group_by(group_by)
@@ -267,7 +275,7 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
     scope_text = f"　匯出範圍：{EXPORT_SCOPES[scope][0]}" if scope in EXPORT_SCOPES else ""
     notes.append([f"匯出日期：{date.today().isoformat()}　分組：{GROUP_BY[data['group_by']]}{scope_text}"])
     if not chief:
-        notes.append(["本檔不含缺曠（缺曠只有科主任可看），也沒有學生名單。"])
+        notes.append(["本檔不含缺曠，也沒有學生名單（主任關閉了你的「查看全年級學生」權限）。"])
     for line in RULES:
         notes.append([line])
     notes.column_dimensions["A"].width = 100

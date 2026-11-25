@@ -11,27 +11,29 @@
 {% block content %}
 <section class="work-shell" data-work-role="admin">
   <header class="work-heading">
-    <div><h1>功能開關</h1><p>暫時不用的功能可以在這裡隱藏。隱藏只是收起入口，程式、資料與其他功能都照常；需要時再打開，一切恢復。每次切換都會記入操作紀錄。</p></div>
+    <div><h1>功能開關</h1><p>暫時不用的功能可以在這裡關閉。關閉只是收起入口，程式、資料與其他功能都照常；需要時再開啟，一切恢復。每次切換都會記入操作紀錄。</p></div>
   </header>
 
   {% for name, spec, enabled in switches %}
-  <section class="work-panel" id="switch-{{ name }}" data-feature-switch="{{ name }}" data-enabled="{{ 1 if enabled else 0 }}"{% if loop.first %} data-tour="每個功能依目前狀態只有一個按鈕：打開或隱藏。" data-tour-order="1"{% endif %}>
+  <section class="work-panel" id="switch-{{ name }}" data-feature-switch="{{ name }}" data-enabled="{{ 1 if enabled else 0 }}"{% if loop.first %} data-tour="按開關就能開啟或關閉這個功能。" data-tour-order="1"{% endif %}>
     <div class="work-panel__head"><div><h2>{{ spec.label }}</h2></div></div>
-    <p><strong>{{ "目前：開放" if enabled else "目前：隱藏" }}</strong></p>
-    <p class="muted small">{{ spec.shown_effect if enabled else spec.hidden_effect }}</p>
-    {% if saved == name %}<p class="notice mb-1" role="status">已儲存，其他人重新整理頁面後生效。</p>{% endif %}
-    <form method="post" action="{{ url_for('admin.feature_switches_page') }}">
+    {# 11-26 使用者：要一眼看出開或關、可以直接關閉。改成開關樣式，用字「開啟／關閉」；仍是一般表單送出，不靠 JavaScript。 #}
+    <form method="post" action="{{ url_for('admin.feature_switches_page') }}" class="feature-switch">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="feature" value="{{ name }}">
-      {% if enabled %}
-        <input type="hidden" name="enabled" value="0">
-        <button class="button" type="submit">隱藏{{ spec.label }}</button>
-      {% else %}
-        <input type="hidden" name="enabled" value="1">
-        <button class="button" type="submit">打開{{ spec.label }}</button>
-      {% endif %}
+      <input type="hidden" name="enabled" value="{{ 0 if enabled else 1 }}">
+      {# 11-26 使用者指定：膠囊裡寫「已開啟／已關閉」，一按畫面就翻過去（js/switch.js），再送出儲存 #}
+      <button class="pill-switch" type="submit" role="switch" aria-checked="{{ 'true' if enabled else 'false' }}"
+              aria-label="{{ spec.label }}：目前{{ '開啟' if enabled else '關閉' }}，按一下{{ '關閉' if enabled else '開啟' }}">
+        <span class="pill-switch__track" aria-hidden="true"><span class="pill-switch__on">已開啟</span><span class="pill-switch__off">已關閉</span><span class="pill-switch__knob"></span></span>
+      </button>
     </form>
+    <p class="muted small">{{ spec.shown_effect if enabled else spec.hidden_effect }}</p>
+    {% if saved == name %}<p class="notice mb-1" role="status">已{{ "開啟" if enabled else "關閉" }}{{ spec.label }}，其他人重新整理頁面後生效。</p>{% endif %}
   </section>
   {% endfor %}
 </section>
+<style>
+  .feature-switch { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .25rem 0 .5rem; }
+</style>
 {% endblock %}

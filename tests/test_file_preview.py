@@ -161,7 +161,7 @@ def test_teacher_student_page_guides_navigation_review_and_sources(app):
     with app.app_context():
         student_id = User.query.filter_by(username='stu').one().id
     page = login(app, 'teacher').get(f'/teacher/students/{student_id}').get_data(as_text=True)
-    assert 'data-tour="選項目直接跳到學生資料或送審紀錄。"' in page
-    assert 'data-tour="查看畢業門檻與需要追蹤的事項。"' in page
-    assert 'data-tour="對照學生上傳的成績單與證照原檔。"' in page
-    assert 'data-tour="點佐證照片放大，核對活動資料。"' in page
+    assert 'data-tour="點這裡的項目，直接跳到該區資料。"' in page
+    assert 'data-tour="畢業門檻：學分、證照的進度與不及格科目。"' in page
+    assert 'data-tour="可點開成績單、證照原檔，對照有沒有打錯。"' in page
+    assert 'data-tour="活動、競賽的佐證照片，點照片放大核對。"' in page

@@ -165,8 +165,32 @@ def export_department_links():
     return "﻿" + out.getvalue()
 
 
+def canonical_name(name):
+    """簡章有時用法人全名（例如「嘉藥學校財團法人嘉南藥理大學」），名錄用一般校名（嘉南藥理大學）。
+    2026-11-26 管理員走查：這 4 校因此被列成「缺學校」，學生端地圖與學校卡片也找不到；比對前先去掉法人前綴。"""
+    name = (name or "").strip()
+    if "學校財團法人" in name:
+        name = name.split("學校財團法人", 1)[1]
+    elif name.startswith("財團法人"):
+        name = name[len("財團法人"):]
+    return name.strip()
+
+
+class _SchoolLookup(dict):
+    """以校名查學校，簡章的法人全名也查得到（鍵一律存一般校名）。"""
+
+    def __getitem__(self, name):
+        return super().__getitem__(canonical_name(name))
+
+    def __contains__(self, name):
+        return super().__contains__(canonical_name(name))
+
+    def get(self, name, default=None):
+        return super().get(canonical_name(name), default)
+
+
 def by_name():
-    return {school.name: school for school in School.query.all()}
+    return _SchoolLookup({canonical_name(school.name): school for school in School.query.all()})
 
 
 def school_links(program, schools=None):

@@ -55,8 +55,8 @@ body { isolation: isolate; }
    方塊只剩縫隙裡一點點。管理員頁改回完整濃度，並讓卡片略為透明，方塊才看得到；文字對比不受影響（卡片仍有 62% 以上底色）。 */
 html[data-staff-ui="admin"] .bg-squares:not(.bg-squares--panel) { opacity: 1; --sq-strength: .34; }
 html[data-staff-ui="admin"][data-theme="dark"] .bg-squares:not(.bg-squares--panel) { --sq-strength: .3; }
-html[data-staff-ui="admin"] .work-panel,
-html[data-staff-ui="admin"] .work-heading { background: color-mix(in srgb, var(--card, #fff) 62%, transparent); }
+html[data-staff-ui="admin"] .work-panel { background: color-mix(in srgb, var(--card, #fff) 62%, transparent); }
+/* 2026-11-26 使用者回報：頁面標題列（例如「年級總覽 ?」）後面多一塊白底框，不好看。標題列只留底線，不加底色。 */
 
 /* 登入頁左側深色欄：欄內自己一層，方塊用欄的文字色（白），像參考網站的彩色帶裡的白方塊 */
 .auth__side { position: relative; isolation: isolate; overflow: hidden; background: #1c2230; color: #fffdf8; }
