@@ -392,14 +392,6 @@ html[data-pub-theme="dark"] .ph-news__list a, html[data-pub-theme="dark"] .ph-pi
 .film__helper.is-dragging { cursor: grabbing; }
 .film__helper:focus-visible { outline: 3px solid var(--ph-blue); outline-offset: 4px; }
 @keyframes helper-pop { 0% { scale: 0; rotate: -25deg; } 70% { scale: 1.12; rotate: 6deg; } 100% { scale: 1; rotate: 0deg; } }
-.film__pet { position: relative; }
-.film__pet .pet-svg { display: block; width: 100%; height: auto; overflow: visible; color: #1f2937; }
-.film__pet .pet-shadow { fill: rgb(0 0 0 / 12%); }
-.film__pet .pet-face-base, .film__pet .pet-hand { fill: #fffdfa; stroke: #1f2937; }
-.film__pet .pet-antenna-bulb, .film__pet .pet-foot { fill: var(--ph-blue); stroke: #1f2937; stroke-width: 2.5; }
-.film__pet .pet-eye { fill: #1f2937; } .film__pet .pet-eye-glint { fill: #fff; }
-.film__pet .pet-face, .film__pet .pet-limbs-muscle, .film__pet .pet-wand-group { display: none; }
-.film__pet .pet-bubble { position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; padding: .35rem .7rem; border-radius: 999px; background: #fff; color: #1c2230;
   font-weight: 800; font-size: clamp(.72rem, .9vw, .9rem); white-space: nowrap; box-shadow: 0 10px 20px -12px rgb(28 34 48 / 45%); opacity: 0; }
 .film__helper.is-popped .pet-bubble { animation: helper-bubble .35s .55s ease-out forwards; }
 @keyframes helper-bubble { from { opacity: 0; translate: -50% 6px; } to { opacity: 1; translate: -50% 0; } }
@@ -424,17 +416,23 @@ html[data-pub-theme="dark"] .helper-card { background: #1d2431; color: var(--ph-
 .film__helper { width: clamp(130px, 12vw, 180px); left: calc(56% - clamp(140px, 13vw, 195px)); top: 27%; }
 
 /* 小助手用系統原本的「開心」表情；Ciallo～(∠・ω<)⌒★ 是它傳出來的一則訊息（聊天泡泡，有小尾巴） */
-.film__pet[data-pet-state="happy"] .pet-face--happy { display: block; }
-.film__pet .pet-eye-happy, .film__pet .pet-mouth { stroke: #1f2937; }
-.film__pet .pet-mouth--laugh { fill: #1f2937; } .film__pet .pet-tongue { fill: #f28b8b; }
-.film__pet .pet-blush { opacity: .9; }
-.film__pet .pet-bubble { left: 62%; bottom: calc(100% - 6px); translate: 0 0; border-radius: 16px 16px 16px 4px; padding: .45rem .8rem; background: var(--ph-blue); color: #fff; }
-.film__pet .pet-bubble::after { content: ""; position: absolute; left: 0; bottom: -7px; width: 14px; height: 10px; background: var(--ph-blue); clip-path: polygon(0 0, 100% 0, 0 100%); }
 @keyframes helper-bubble { from { opacity: 0; translate: -6px 8px; scale: .7; } to { opacity: 1; translate: 0 0; scale: 1; } }
-.film__pet .pet-bubble { transform-origin: 0 100%; }
-@media (prefers-reduced-motion: reduce) { .film__helper { scale: 1; } .film__pet .pet-bubble { opacity: 1; } }
 .film__helper { top: 38%; }
-.film__pet .pet-bubble { left: auto; right: 58%; bottom: calc(100% - 18px); border-radius: 16px 16px 4px 16px; transform-origin: 100% 100%; }
-.film__pet .pet-bubble::after { left: auto; right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
 @keyframes helper-bubble { from { opacity: 0; translate: 6px 8px; scale: .7; } to { opacity: 1; translate: 0 0; scale: 1; } }
-@media (max-width: 600px) { .film__helper { top: 40%; } .film__pet .pet-bubble { right: 30%; } }
+
+/* ④ 小助手第三版：資管科徽章上的電腦螢幕吉祥物（淺藍機身、白色畫面、眨眼笑臉） */
+.film__mascot { display: block; width: 100%; height: auto; overflow: visible; }
+.film__mascot-body { fill: #8cc8e6; stroke: #3f8fbf; stroke-width: 3; }
+.film__mascot-screen { fill: #f4fbff; stroke: #3f8fbf; stroke-width: 2; }
+.film__mascot-stand { fill: #8cc8e6; stroke: #3f8fbf; stroke-width: 2.5; stroke-linejoin: round; }
+.film__mascot-ink { fill: #24506b; }
+.film__mascot-line { fill: none; stroke: #24506b; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.film__mascot-blush { fill: #f6a9b0; opacity: .7; }
+.film__mascot-shadow { fill: rgb(0 0 0 / 12%); }
+.film__say { position: absolute; right: 70%; bottom: 88%; z-index: 1; padding: .45rem .8rem; border-radius: 16px 16px 4px 16px; background: var(--ph-blue); color: #fff;
+  font-weight: 800; font-size: clamp(.72rem, .9vw, .9rem); white-space: nowrap; box-shadow: 0 10px 20px -12px rgb(28 34 48 / 45%);
+  opacity: 0; transform-origin: 100% 100%; pointer-events: none; }
+.film__say::after { content: ""; position: absolute; right: 0; bottom: -7px; width: 14px; height: 10px; background: var(--ph-blue); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.film__helper.is-popped .film__say { animation: helper-bubble .35s .55s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .film__say { opacity: 1; } }
+@media (max-width: 600px) { .film__say { right: 40%; } }
