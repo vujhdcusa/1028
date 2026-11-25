@@ -14,7 +14,6 @@
   var pageH = probe.getBoundingClientRect().height;   // 297mm 換成像素
   var pageW = probe.getBoundingClientRect().width;
   probe.remove();
-  var natural = pageW + 32;                              // 紙寬＋左右 16px
 
   // 測試報告 T01（2026-11-25）：還沒有內容的章節（只有「尚無資料」或「請附上…」）在編輯畫面縮成一小張，
   // 不補滿整頁，免得要捲過好幾張空白 A4；放進素材或圖片後就恢復成整頁。匯出 Word 仍每章一頁。
@@ -36,6 +35,8 @@
     var el = pages();
     var avail = stage.clientWidth;
     if (!avail) return;
+    var style = getComputedStyle(el);
+    var natural = pageW + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     var z = Math.min(1, avail / natural);
     var small = z < 0.999;
     if (seg) seg.hidden = !small;
@@ -63,6 +64,7 @@
     var seen = papers.find(function (p) { return p.getBoundingClientRect().bottom > top; });
     setMode(btn.dataset.a4ModeSet);
     if (seen) stage.scrollBy(0, seen.getBoundingClientRect().top - top);
+    if (!btn.getClientRects().length) seg.querySelector('[aria-pressed="false"]').focus({preventScroll: true});
   });
   // 整頁模式字很小：點進文字欄就自動切到實際大小，並把那一欄捲到畫面中間（整頁看版面、點進去就放大寫）
   stage.addEventListener("focusin", function (e) {

@@ -245,6 +245,7 @@ html[data-theme="dark"] .bio-paper-workspace {
 .bio-paper-workspace .bio-tool-icon:hover,
 .bio-a4-files[aria-expanded="true"] { color: var(--desk-focus); background: var(--desk-ground); }
 .bio-a4-files { margin-inline-start: auto; }
+.bio-exit-short { display: none; }
 .bio-material-drawer {
   grid-area: materials;
   min-width: 0;
@@ -288,11 +289,27 @@ html[data-theme="dark"] .bio-paper-workspace {
   border: 1px solid var(--desk-border);
   border-radius: 8px;
 }
-.bio-material-cards li span { flex-basis: 100%; }
+.bio-material-cards [data-material-item] > span { flex-basis: 100%; }
 .bio-material-cards button { min-height: 44px; padding-inline: .5rem; white-space: normal; }
+.bio-material-cards .bio-source-file { align-items: center; }
+.bio-source-file > a {
+  display: flex;
+  flex: 1 1 9rem;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+.bio-source-file img {
+  width: 48px;
+  height: 36px;
+  object-fit: contain;
+  flex: none;
+}
+.bio-source-file__name { overflow-wrap: anywhere; }
+.bio-source-file__fallback { flex: none; color: var(--desk-muted); font-size: .8rem; }
 .bio-document-layout {
   display: grid;
-  grid-template: "outline" auto "materials" auto "paper" minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: "paper" minmax(0, 1fr) "outline" auto "materials" auto / minmax(0, 1fr);
   height: clamp(23rem, 72dvh, 58rem);
 }
 .bio-document-outline {
@@ -375,14 +392,19 @@ html[data-theme="dark"] .bio-paper-workspace {
   .bio-material-drawer { border-inline: 1px solid var(--desk-border); border-block-end: 0; }
 }
 @media screen and (max-width: 999px) {
-  .bio-document-outline { max-height: min(23dvh, 9rem); }
-  .bio-material-drawer { max-height: min(35dvh, 15rem); }
+  .bio-document-outline,
+  .bio-material-drawer {
+    max-height: min(22dvh, 11rem);
+    border-block-start: 1px solid var(--desk-border);
+    border-block-end: 0;
+  }
+  .bio-document-outline:not(:has(details[open])) { display: none; }
   .bio-material-drawer :is([data-material-side], [data-material-expand]) { display: none; }
 }
 @media screen and (max-width: 600px) {
   .bio-paper-workspace .bio-paper-actions:not([hidden]) { padding-inline: .4rem; }
   .bio-material-drawer__body { padding: .5rem; }
-  .bio-material-cards button { width: 100%; }
+  .bio-material-cards [data-material-item] > button { width: 100%; }
 }
 /* A4 上直接打字的欄位：字型、字級、行高跟紙張（列印與 Word）一樣，看到的換行就是印出來的換行；
    不受深色模式影響（白紙黑字），只用一圈淡色虛線提示「這裡可以打字」。 */
@@ -396,19 +418,32 @@ html[data-theme="dark"] .bio-paper-workspace {
 .bio-paper-workspace[data-page="student-portfolio-view"] .pv-paper .pv-inline-text:focus {
   outline: 2px solid #2f6672; background: rgb(47 102 114 / .05) !important;
 }
-/* 手機：A4 工具列維持一行（目錄、儲存、預覽、整頁／100%、我的資料） */
+/* 窄螢幕：操作排在同一列，儲存狀態另排一列。 */
 @media screen and (max-width: 440px) {
-  /* 按鈕維持一行；狀態文字（已自動儲存、未儲存）換到下一行，不要把頁面撐出左右捲動（測試報告 T01） */
-  .bio-paper-workspace .bio-paper-actions:not([hidden]) { flex-wrap: wrap; gap: .1rem; padding-inline: .25rem; }
-  .bio-paper-actions .bio-save-long { display: none; }
-  .bio-paper-actions [data-inline-save] { flex: 0 0 auto; white-space: nowrap; padding-inline: .35rem; }
-  .bio-paper-actions .bio-tool-icon { flex: 0 0 auto; min-width: 2.5rem; width: 2.5rem; padding: 0; }
-  .bio-paper-actions .bio-exit-a4 { padding-inline: .35rem; }
-  .bio-paper-actions .bio-a4-zoom { flex: 0 0 auto; overflow: visible; }
-  /* 放進上一步／下一步後還要維持一行：手機上「預覽」改走上方步驟卡「③ 預覽 A4」，儲存鈕只留字 */
-  .bio-paper-actions a.bio-tool-icon[href*="portfolio-view"] { display: none; }
-  .bio-paper-actions [data-inline-save] svg { display: none; }
-  .bio-paper-actions .bio-a4-zoom > button { padding: 0 .25rem; font-size: var(--fs-sm, .9375rem); white-space: nowrap; }
+  #bio-a4-panel { margin-inline: -.6rem; }
+  .bio-paper-workspace .pv-pages { padding: 6px; }
+  .bio-paper-workspace .bio-paper-actions:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 40px)) max-content max-content max-content minmax(0, 1fr);
+    gap: .15rem;
+    padding: .35rem;
+  }
+  .bio-paper-actions [data-inline-status] { grid-column: 1 / -1; }
+  .bio-paper-workspace .bio-paper-actions [data-inline-save] {
+    min-width: clamp(54px, 17vw, 64px);
+    justify-content: center;
+    padding-inline: .55rem;
+  }
+  .bio-paper-actions .bio-tool-icon { width: min(100%, 40px); min-width: 0; }
+  .bio-paper-actions .bio-exit-a4 { padding-inline: .4rem; }
+  .bio-paper-actions .bio-a4-zoom { padding: 0; }
+  .bio-paper-actions .bio-a4-zoom > button { min-height: 40px; padding: 0 .35rem; white-space: nowrap; }
+  .bio-paper-actions .bio-a4-zoom > button[aria-pressed="true"],
+  .bio-paper-actions :is(.bio-save-long, .bio-exit-label, a.bio-tool-icon[href*="portfolio-view"], [data-inline-save] svg) {
+    display: none;
+  }
+  .bio-paper-actions .bio-exit-short { display: inline; }
+  .bio-paper-actions .bio-a4-files { justify-self: end; }
 }
 
 /* 自傳套話檢查與【請補】空格（2026-11-25）：像範本的句子用黃底列在段落下面；簡章參考放在「為什麼是這個系」下面 */
