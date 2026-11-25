@@ -216,7 +216,7 @@ var F5 = (function () {
     var info = F5.paragraphs[paragraph.dataset.inlineParagraph];
     var field = paragraph.previousElementSibling;
     if (!info || !field || !field.matches("textarea.pv-inline-text")) return;
-    if (!info.evidence.length && !info.unsupported.length) return;
+    if (!info.evidence.length) return;
     var box = document.createElement("div");
     box.className = "f5-marks";
     box.setAttribute("data-f5-marks", paragraph.dataset.inlineParagraph);
@@ -257,25 +257,6 @@ var F5 = (function () {
       });
       box.appendChild(row);
     }
-    info.unsupported.forEach(function (sentence) {
-      var line = document.createElement("p");
-      line.className = "f5-unsupported";
-      line.title = "在你的資料裡找不到這件事：補一筆資料，或改寫成有根據的句子";
-      var quote = document.createElement("button");
-      quote.type = "button";
-      quote.className = "f5-unsupported__text";
-      quote.textContent = sentence;
-      quote.addEventListener("click", function () {
-        var at = field.value.indexOf(sentence);
-        field.focus();
-        if (at >= 0) field.setSelectionRange(at, at + sentence.length);
-      });
-      var tag = document.createElement("sup");
-      tag.textContent = "找不到根據";
-      line.appendChild(quote);
-      line.appendChild(tag);
-      box.appendChild(line);
-    });
     paragraph.after(box);
   });
 })();
@@ -679,4 +660,75 @@ var F5 = (function () {
   menu.addEventListener("click", function () { more.open = false; });
   document.addEventListener("click", function (event) { if (more.open && !more.contains(event.target)) more.open = false; });
   fit();
+})();
+
+/* 融合 5 驗收修正 5：找不到根據的句子直接在紙上原文畫橘色虛線底線，不再在段落下方重寫一次。
+   文字框沒辦法只替幾個字加樣式，所以在框底下墊一層字型、行距、換行都相同的底圖畫線；
+   游標停在那句時，下方出現「找不到根據」說明和「@ 插入資料」。列印與 Word 都不含這些標記。 */
+(function () {
+  "use strict";
+  var page = document.querySelector("[data-f5]");
+  if (!page || !F5 || !F5.paragraphs) return;
+  var COPY = ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "textIndent", "textAlign",
+              "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "wordBreak", "overflowWrap"];
+  function esc(text) { return text.replace(/[&<>]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]; }); }
+  page.querySelectorAll("[data-inline-paragraph]").forEach(function (paragraph) {
+    var info = F5.paragraphs[paragraph.dataset.inlineParagraph];
+    var field = paragraph.previousElementSibling;
+    if (!info || !info.unsupported || !info.unsupported.length) return;
+    if (!field || !field.matches("textarea.pv-inline-text")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "f5-hl";
+    field.before(wrap);
+    var back = document.createElement("div");
+    back.className = "f5-hl__back";
+    back.setAttribute("aria-hidden", "true");
+    wrap.appendChild(back);
+    wrap.appendChild(field);
+    var style = getComputedStyle(field);
+    COPY.forEach(function (key) { back.style[key] = style[key]; });
+    var tip = document.createElement("div");
+    tip.className = "f5-hl__tip";
+    tip.setAttribute("role", "note");
+    tip.hidden = true;
+    tip.innerHTML = "<b>找不到根據</b><span>在你已確認的資料裡找不到這件事：補一筆資料，或改寫成你真的做過、有根據的句子。</span>";
+    var at = document.createElement("button");
+    at.type = "button";
+    at.className = "f5-at-btn";
+    at.textContent = "@ 插入資料";
+    tip.appendChild(at);
+    wrap.after(tip);
+    at.addEventListener("click", function () {
+      var marks = paragraph.nextElementSibling && paragraph.nextElementSibling.matches(".f5-marks") ? paragraph.nextElementSibling : null;
+      var real = marks && marks.querySelector(".f5-at-btn");
+      if (real) real.click();
+    });
+    function ranges() {
+      var list = [];
+      info.unsupported.forEach(function (sentence) {
+        var from = field.value.indexOf(sentence);
+        if (from >= 0) list.push([from, from + sentence.length]);
+      });
+      return list.sort(function (a, b) { return a[0] - b[0]; });
+    }
+    function paint() {
+      var text = field.value, html = "", pos = 0;
+      ranges().forEach(function (r) {
+        if (r[0] < pos) return;
+        html += esc(text.slice(pos, r[0])) + "<mark class=\"f5-hl__mark\">" + esc(text.slice(r[0], r[1])) + "</mark>";
+        pos = r[1];
+      });
+      back.innerHTML = html + esc(text.slice(pos)) + "\n";
+      wrap.classList.toggle("has-marks", pos > 0);
+    }
+    function caretCheck() {
+      var caret = field.selectionStart;
+      tip.hidden = !ranges().some(function (r) { return caret >= r[0] && caret <= r[1]; });
+    }
+    field.addEventListener("input", function () { paint(); caretCheck(); });
+    field.addEventListener("click", caretCheck);
+    field.addEventListener("keyup", caretCheck);
+    field.addEventListener("blur", function () { setTimeout(function () { if (!tip.contains(document.activeElement)) tip.hidden = true; }, 150); });
+    paint();
+  });
 })();
