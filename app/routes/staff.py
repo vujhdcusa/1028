@@ -260,6 +260,40 @@ def assistant_permission_save():
     return redirect(url_for("staff.assistant_permission_page", message=message))
 
 
+# ---------- 導師權限設定：只有科主任（含副主任）（2026-11-26） ----------
+@staff_bp.get("/staff/teacher-permissions")
+@role_required("staff")
+def teacher_permission_page():
+    from app.services import teacher_permissions
+    user = _chief_or_403()
+    return render_template("staff_assistant_permissions.html", user=user, permissions=teacher_permissions.PERMISSIONS,
+                           state=teacher_permissions.settings(), message=request.args.get("message"),
+                           page_title="導師權限", save_endpoint="staff.teacher_permission_save",
+                           intro="這裡只列導師原本就能做、但不一定要開放的功能，預設全部開啟。查看本班學生、確認或退回備審、段落留言是導師的核心工作，不能關。"
+                                 "關掉的項目，導師的畫面會隱藏入口，後端也會直接拒絕；每次切換都會留下操作紀錄。",
+                           footnote="開關套用在所有導師帳號；主任、副主任不受影響。")
+
+
+@staff_bp.post("/staff/teacher-permissions")
+@role_required("staff")
+def teacher_permission_save():
+    from app.services import teacher_permissions
+    user = _chief_or_403()
+    wanted = {key: request.form.get(key) == "1" for key in teacher_permissions.KEYS}
+    changed = teacher_permissions.save(user, wanted)
+    db.session.commit()
+    message = f"已更新 {len(changed)} 項：{'、'.join(changed)}" if changed else "沒有變動。"
+    return redirect(url_for("staff.teacher_permission_page", message=message))
+
+
+@staff_bp.app_context_processor
+def inject_teacher_can():
+    """模板用：`teacher_can('class_export')`（只管畫面，真正檢查在路由）。"""
+    from app.routes.main import get_current_user
+    from app.services import teacher_permissions
+    return {"teacher_can": lambda key: teacher_permissions.allowed(get_current_user(), key)}
+
+
 @staff_bp.app_context_processor
 def inject_staff_can():
     """模板用：`staff_can('form_manage')` 判斷目前登入者能不能做這件事（只管畫面，真正檢查在路由）。"""

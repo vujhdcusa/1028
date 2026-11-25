@@ -39,6 +39,8 @@ def _page(user):
 @term_review_bp.get("/teacher/term-review")
 @role_required("teacher")
 def teacher_page():
+    from app.services import teacher_permissions
+    teacher_permissions.require(get_current_user(), "term_review")
     return _page(_viewer())
 
 
@@ -58,6 +60,8 @@ def _generate():
 @term_review_bp.post("/teacher/term-review/generate")
 @role_required("teacher")
 def teacher_generate():
+    from app.services import teacher_permissions
+    teacher_permissions.require(get_current_user(), "term_review")
     return _generate()
 
 
@@ -90,6 +94,8 @@ def _decide(suggestion_id):
 @term_review_bp.post("/teacher/term-review/suggestions/<int:suggestion_id>")
 @role_required("teacher")
 def teacher_decide(suggestion_id):
+    from app.services import teacher_permissions
+    teacher_permissions.require(get_current_user(), "term_review")
     return _decide(suggestion_id)
 
 

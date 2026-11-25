@@ -225,4 +225,12 @@ def create_app(config_overrides=None):
         except OSError:
             pass
 
+    @app.after_request
+    def _security_headers(response):
+        """基本安全標頭（11-26 驗收補上）：不讓別的網站把本站框進去、瀏覽器不猜檔案類型、外連不帶完整網址。"""
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
+
     return app

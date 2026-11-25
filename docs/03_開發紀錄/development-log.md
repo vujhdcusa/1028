@@ -1,3 +1,18 @@
+## 2026-11-26｜Claude｜導師權限：科主任可以開關導師的五項功能
+
+- 目標：使用者問「老師怎麼沒歸類在主任的權限管理」，要主任也能管導師（例如匯出 Excel）。
+- 做法：照科助權限同一套。新增 `app/services/teacher_permissions.py`（五項：匯出班級 Excel、查看學生資料摘要、送提醒給學生、學期回顧、用小助手改寫學生自傳；預設全開）。查看本班學生、確認或退回備審、段落留言是核心工作，不能關；修改自傳和留言同一個表單，這次不列。
+- 修改：`app/routes/teacher.py`、`app/routes/term_review.py`（後端強制檢查，關掉回 403）、`app/routes/staff.py`（`/staff/teacher-permissions` 頁與存檔、`teacher_can` 給模板用）、`app/services/staff_nav.py`（主任側欄「班級與權限」多「導師權限」；導師「學期回顧」跟著開關）、`staff_assistant_permissions.html` 改成兩種權限共用、`teacher_roster.html`／`teacher_student.html`／`partials/teacher_attention.html`／`teacher_autobiography_edit.html` 入口跟著藏。
+- 驗證：新增 `tests/test_teacher_permissions.py` 9 項；導師、科辦、學期回顧、科助權限相關 15 個測試檔共 146 項通過（`test_staff_shell.py` 側欄預期清單加上「導師權限」）。5091 實測：主任關掉「匯出班級 Excel」→ 導師名單按鈕消失、直接打下載網址 403 → 開回來按鈕恢復；手機 375 無橫向捲動，主控台 0 錯誤。
+- 下一步：隨 `claude/sellable-pass` 併進定版。
+
+## 2026-11-26｜Claude｜賣給學校標準補強（分支 claude/sellable-pass）
+
+- 目標：使用者要求依「把系統賣給學校」的標準完成系統。
+- 修改：`scripts/backup_restore.py`（新，備份還原）、`/privacy` 個資蒐集告知（`app/templates/privacy.html`、`main.py`、`config.py`、登入頁與頁尾連結）、學生與教職員登入擋同一 IP 猜密碼（`login_guard.py`、`main.py`，不鎖帳號）、安全標頭與 cookie SameSite（`app/__init__.py`、`config.py`）、`run.py` 預設關除錯、導師名單「展開」被整列連結蓋住（`design-system.css`）。
+- 驗證：新增與相關測試 `test_backup_restore.py` 3、`test_privacy_page.py` 3、`test_login_portals.py`＋`test_admin_w3_pages.py` 共 41 項通過；MySQL 備份還原實測 75 表逐表一致；5091 點擊檢查連結 283 個全開、破圖 0、主控台錯誤 0。
+- 未做：正式伺服器（PyPI 連不上，waitress 沒裝成）、MySQL 8、Google 實測、效能、https。詳見 `docs/05_交接與專案管理/賣給學校標準_驗收報告_2026-11-26.md`。
+- 下一步：等定版資料夾的「系統管理員 bug 清單」對話提交後合併；完整測試等其他測試跑完再跑一次。
 ## 2026-11-26｜Claude｜實習履歷自動放入已確認的證照與競賽圖片
 
 - 目標：使用者說自傳已能依系統存檔路徑放圖，實習履歷也要一樣，學生不用一張一張上傳證照、獎狀圖片。

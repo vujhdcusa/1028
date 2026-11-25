@@ -118,13 +118,17 @@ def _password_login(portal):
     password = request.form.get("password", "")
     # 只有管理員頁鎖帳號（2026-11-12 使用者決定）：學號、教職員帳號容易被別人知道，
     # 在學生與教職員頁鎖帳號，任何人輸錯 5 次就能讓對方 15 分鐘登不進來。
-    is_locked, minutes = login_guard.password_status(portal, username) if portal == "admin" else (False, 0)
+    # 學生與教職員頁改擋「同一個 IP 猜太多次」（不鎖帳號）。
+    is_locked, minutes = (login_guard.password_status(portal, username) if portal == "admin"
+                          else login_guard.ip_status(portal))
     if is_locked:
-        return _render_portal(portal, 429, error=login_guard.locked_message(minutes))
+        message = login_guard.locked_message if portal == "admin" else login_guard.ip_locked_message
+        return _render_portal(portal, 429, error=message(minutes))
     user = User.query.filter_by(username=username).first() if len(username) <= 100 else None
     ok = bool(user and user.check_password(password))
     if not ok or (user.role == "admin") != (portal == "admin"):
         if portal != "admin":
+            login_guard.record_ip_failure(portal, username)
             return _render_portal(portal, 401, error="帳號或密碼錯誤")
         left = login_guard.record_password_failure(portal, username)
         return _render_portal(portal, 429 if left <= 0 else 401, error=login_guard.wrong_password_message(left))
@@ -316,6 +320,19 @@ def role_required(*allowed_roles):
         return wrapped
 
     return decorator
+
+
+@main_bp.get("/privacy")
+def privacy():
+    """個人資料蒐集告知（公開頁）。機關名稱、保存期間、聯絡窗口可在 .env 設定，學校上線前要改成正式內容。"""
+    cfg = current_app.config
+    return render_template(
+        "privacy.html", user=get_current_user(),
+        org_name=cfg.get("PRIVACY_ORG_NAME") or "【學校名稱】資訊管理科",
+        retention=cfg.get("PRIVACY_RETENTION") or "【5 年，請依學校規定填寫】",
+        contact=cfg.get("PRIVACY_CONTACT") or "【科辦公室電話與信箱，請學校填寫】",
+        updated=cfg.get("PRIVACY_UPDATED") or "2026-11-26",
+    )
 
 
 @main_bp.get("/school-docs/<path:name>")
