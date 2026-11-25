@@ -2435,16 +2435,16 @@ def _autobiography_program(user, program_id):
     return targets[0], targets
 
 
-def _f5_data(draft, paragraph_reviews, budgets=None):
+def _f5_data(draft, paragraph_reviews, budgets=None, suggestions=(), review=None):
     """融合 5 寫作室要用的資料（放進頁面給 bio-fusion5.js 讀）：每段的證據章、找不到根據的句子。
 
     paragraph_reviews 和草稿段落同順序（index＝段落在 content_json["paragraphs"] 的位置）。
     """
     paragraphs = {}
-    for index, review in enumerate(paragraph_reviews):
+    for index, check in enumerate(paragraph_reviews):
         paragraphs[str(index)] = {
-            "evidence": [{"id": e["id"], "title": e["title"], "text": e["text"]} for e in review.get("evidence", [])],
-            "unsupported": list(review.get("unsupported", [])),
+            "evidence": [{"id": e["id"], "title": e["title"], "text": e["text"]} for e in check.get("evidence", [])],
+            "unsupported": list(check.get("unsupported", [])),
         }
     facts = [{"id": f["id"], "kind": f["text"].split("：", 1)[0], "short": autobiography_service.fact_short(f["text"]), "text": f["text"]}
              for f in (draft.content_json or {}).get("facts", [])]
@@ -2452,8 +2452,28 @@ def _f5_data(draft, paragraph_reviews, budgets=None):
     for index, paragraph in enumerate((draft.content_json or {}).get("paragraphs", [])):
         entry = paragraphs.setdefault(str(index), {"evidence": [], "unsupported": []})
         entry["budget"] = budgets.get((paragraph.get("title") or "").strip(), 250)
+    # 第 8 項：導師的建議修改（像追蹤修訂：刪除線＋新字，學生接受／不接受）
+    authors = {u.id: u.display_name for u in User.query.filter(
+        User.id.in_({item.author_id for item in suggestions} or {0})).all()}
+    for item in suggestions:
+        entry = paragraphs.setdefault(str(item.paragraph), {"evidence": [], "unsupported": []})
+        entry.setdefault("suggestions", []).append({
+            "id": item.id, "original": item.original, "replacement": item.replacement,
+            "author": authors.get(item.author_id, "導師"),
+            "accept": url_for("student.autobiography_suggestion_action", suggestion_id=item.id, action="accept"),
+            "reject": url_for("student.autobiography_suggestion_action", suggestion_id=item.id, action="reject"),
+        })
+    # 第 8 項：和導師看過的那一版比較（送審時存下的版本）
+    seen = None
+    sent = (review.snapshot_json or {}).get("autobiography") if review else None
+    if sent and sent.get("output_id") and sent["output_id"] != draft.id:
+        old = db.session.get(LearningProfileOutput, sent["output_id"])
+        if old and old.student_id == draft.student_id:
+            seen = {"version": autobiography_service.version_of(old),
+                    "paragraphs": [{"changed": d["changed"], "html": str(d["html"])}
+                                   for d in autobiography_service.version_diff(draft, old)]}
     return {"paragraphs": paragraphs, "facts": facts, "total_budget": autobiography_service.TOTAL_CHAR_BUDGET,
-            "chars_per_page": 700}
+            "chars_per_page": 700, "seen": seen}
 
 
 def _send_checklist(draft, review, paragraph_reviews, comment_threads, pending_suggestions):
@@ -2529,7 +2549,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         "student_autobiography.html",
         start_preview=start_preview,
         pasted_unsupported=pasted_unsupported,
-        f5_data=(_f5_data(draft, paragraph_reviews, autobiography_service.paragraph_budgets(program)) if draft and not asking and not stale else None),
+        f5_data=(_f5_data(draft, paragraph_reviews, autobiography_service.paragraph_budgets(program),
+                          pending_suggestions, latest_review(user, program)) if draft and not asking and not stale else None),
         send_check=(_send_checklist(draft, latest_review(user, program), paragraph_reviews, comment_threads,
                                     pending_suggestions) if draft and not asking and not stale else None),
         user=user,

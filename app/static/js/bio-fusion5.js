@@ -565,3 +565,81 @@ var F5 = (function () {
   });
   refresh();
 })();
+
+/* 融合 5 第 8 項：導師建議像追蹤修訂（紅色刪除線＝建議拿掉、綠底＝建議換成），每處「接受／不接受」沿用既有流程；
+   「和導師看過的版本比較」：在每段下方攤開和送審那一版的差異（綠底＝新加、紅色刪除線＝拿掉）。 */
+(function () {
+  "use strict";
+  var page = document.querySelector("[data-f5]");
+  if (!page || !F5 || !F5.paragraphs) return;
+  var csrf = (document.querySelector("input[name='csrf_token']") || {}).value || "";
+  function marksFor(paragraph) {
+    var box = paragraph.nextElementSibling && paragraph.nextElementSibling.matches(".f5-marks") ? paragraph.nextElementSibling : null;
+    if (!box) { box = document.createElement("div"); box.className = "f5-marks"; paragraph.after(box); }
+    return box;
+  }
+  function form(action, label, kind) {
+    var f = document.createElement("form");
+    f.method = "post";
+    f.action = action;
+    var token = document.createElement("input");
+    token.type = "hidden"; token.name = "csrf_token"; token.value = csrf;
+    var button = document.createElement("button");
+    button.type = "submit";
+    button.className = "f5-track__btn f5-track__btn--" + kind;
+    button.textContent = label;
+    f.appendChild(token); f.appendChild(button);
+    return f;
+  }
+  page.querySelectorAll("[data-inline-paragraph]").forEach(function (paragraph) {
+    var info = F5.paragraphs[paragraph.dataset.inlineParagraph];
+    if (!info || !info.suggestions || !info.suggestions.length) return;
+    var box = marksFor(paragraph);
+    info.suggestions.forEach(function (item) {
+      var block = document.createElement("div");
+      block.className = "f5-track";
+      var text = document.createElement("p");
+      text.className = "f5-track__text";
+      var del = document.createElement("del");
+      del.textContent = item.original;
+      var ins = document.createElement("ins");
+      ins.textContent = item.replacement;
+      text.appendChild(del); text.appendChild(ins);
+      var bar = document.createElement("div");
+      bar.className = "f5-track__bar";
+      var who = document.createElement("span");
+      who.textContent = item.author + "的建議修改";
+      bar.appendChild(who);
+      bar.appendChild(form(item.accept, "接受", "yes"));
+      bar.appendChild(form(item.reject, "不接受", "no"));
+      block.appendChild(text); block.appendChild(bar);
+      box.insertBefore(block, box.firstChild);
+    });
+  });
+
+  var compare = page.querySelector("[data-f5-compare]");
+  var seen = F5.seen;
+  if (!compare || !seen) return;
+  compare.hidden = false;
+  compare.textContent = "和導師看過的第 " + seen.version + " 版比較";
+  compare.addEventListener("click", function () {
+    var on = compare.getAttribute("aria-pressed") !== "true";
+    compare.setAttribute("aria-pressed", String(on));
+    page.querySelectorAll(".f5-diff").forEach(function (el) { el.remove(); });
+    if (!on) return;
+    var changed = 0;
+    page.querySelectorAll("[data-inline-paragraph]").forEach(function (paragraph) {
+      var diff = seen.paragraphs[Number(paragraph.dataset.inlineParagraph)];
+      if (!diff || !diff.changed) return;
+      changed += 1;
+      var block = document.createElement("div");
+      block.className = "f5-diff";
+      block.innerHTML = "<span class=\"f5-diff__label\">和第 " + seen.version + " 版比：綠底＝新加、紅色刪除線＝拿掉</span><p></p>";
+      block.querySelector("p").innerHTML = diff.html;   // 後端已跳脫，只含 <del>／<ins>
+      marksFor(paragraph).insertBefore(block, marksFor(paragraph).firstChild);
+    });
+    var first = page.querySelector(".f5-diff");
+    if (first) first.scrollIntoView({block: "center", behavior: "smooth"});
+    compare.textContent = changed ? "收起比較（" + changed + " 段有改）" : "和第 " + seen.version + " 版一樣，沒有改";
+  });
+})();

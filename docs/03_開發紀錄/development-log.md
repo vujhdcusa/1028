@@ -1,3 +1,12 @@
+## 2026-11-26｜Claude｜融合 5 第 8 項：導師建議像追蹤修訂＋和導師看過的版本比較
+
+- 導師的建議修改直接標在該段下方：紅色刪除線＝建議拿掉、綠底＝建議換成，旁邊「接受／不接受」送到既有的 `student.autobiography_suggestion_action`（接受會存成新版，不刪舊版）。
+- 「導師意見」面板新增「和導師看過的第 N 版比較」：用送審時存的版本（`snapshot_json.autobiography.output_id`）和現在比，逐段 `version_diff`，有改的段落下方攤開差異；再按一次收起。
+- 中等寬度筆電上方一列不再擠成兩行：文字鈕不換行；1360 以下不顯示導師狀態字（送出清單、送審進度、圖示軌紅點都還有）；1100 以上不顯示「整頁／100%」（電腦版紙面一定放得下）。
+- 修改：`student.py`（`_f5_data` 加建議與比較；修正迴圈變數蓋掉 review 參數）、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證（5093 走真實流程）：學生送審 → 導師 teacher01 對第 1 段提出「研究電腦遊戲的設定檔 → 拆解電腦遊戲的設定檔」→ 學生改一段並存成第 3 版 → 紙上出現 1 處追蹤修訂，比較顯示 1 段有改 → 按「接受」後變第 4 版、文字已替換、標記消失。375 不左右捲動。截圖 `instance/shots/fusion5/item8_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_suggestions.py test_autobiography_start.py test_portfolio_view.py` 一組跑，33 通過。
+
 ## 2026-11-26｜Claude｜融合 5 第 7 項：字數與頁數估算
 
 - 每段 A4 文字下方右側顯示「122／250 字」，超過建議字數變色並提示；上方一列顯示「532／2200 字 · 約 1 頁」，打字即時更新。手機上方一列放不下，總字數同時放在「這章需要什麼」面板最上面。

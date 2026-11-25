@@ -98,3 +98,44 @@ def test_word_budget_per_paragraph_and_total(app):
     budgets = [p["budget"] for p in data["paragraphs"].values()]
     assert budgets and all(isinstance(b, int) and 100 <= b <= 500 for b in budgets)
     assert "data-f5-total" in html
+
+
+def _f5(html):
+    import json
+    import re
+    return json.loads(re.search(r'id="f5-data">(.*?)</script>', html, re.S).group(1))
+
+
+def test_teacher_suggestion_and_seen_version_diff_on_paper(app):
+    from app.models import ClassAdvisor
+    from app.services import autobiography_suggestion_service as sug
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app, "paste", pasted="學習動機\n僅為測試資料：我很努力準備證照。")
+    client.post(f"/student/targets/{program(app)}/review", data={"next": "bio"})
+    with app.test_request_context():
+        student = User.query.filter_by(username="stu").one()
+        teacher = User(username="tea", display_name="陳", role="teacher")
+        teacher.set_password("pw")
+        db.session.add(teacher)
+        db.session.flush()
+        db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name=student.student_profile.class_name, school_year=115))
+        db.session.commit()
+        draft = autobiography_service.latest_draft(student, db.session.get(AdmissionProgram, program(app)))
+        text = draft.content_json["paragraphs"][0]["text"]
+        start = text.index("很努力")
+        sug.add(teacher, student, draft, 0, start, start + 3, "每週練三次術科題")
+        draft_id, texts = draft.id, [p["text"] for p in draft.content_json["paragraphs"]]
+
+    data = _f5(_page(client, app))
+    item = data["paragraphs"]["0"]["suggestions"][0]
+    assert item["original"] == "很努力" and item["replacement"] == "每週練三次術科題" and item["author"] == "陳"
+    assert item["accept"].endswith("/accept") and data["seen"] is None   # 還沒改，導師看的就是這版
+
+    texts[0] += "我也開始整理筆記。"
+    form = {f"paragraph_{i}": t for i, t in enumerate(texts)}
+    form["paragraph_count"] = str(len(texts))
+    client.post(f"/student/autobiography/{draft_id}/save", data=form)
+    data = _f5(_page(client, app))
+    assert data["seen"]["version"] == 1
+    assert "<ins>" in data["seen"]["paragraphs"][0]["html"] and data["seen"]["paragraphs"][0]["changed"]

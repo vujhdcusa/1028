@@ -862,3 +862,20 @@ html[data-theme="dark"] .bio-paper-workspace {
 .f5 [data-f5-total].is-over { color: var(--warn); font-weight: 700; }
 @media print { .f5-count { display: none !important; } }
 .f5 .f5-panel__total { margin: 0; font-size: var(--fs-base); }
+/* 融合 5 第 8 項：導師建議（追蹤修訂）與版本比較（紙上白底，固定顏色） */
+.f5 .f5-track, .f5 .f5-diff { display: grid; gap: .35rem; padding: .55rem .75rem; border: 1px solid #d6ccbe; border-radius: 16px; background: #fbf8f3; color: #2b2622; }
+.f5 .f5-track__text, .f5 .f5-diff p { margin: 0; font: 14px/1.8 var(--rz-font); }
+.f5 .f5-track del, .f5 .f5-diff del { color: #9b3d36; text-decoration: line-through 1.5px; }
+.f5 .f5-track ins, .f5 .f5-diff ins { background: #dcebee; color: #1d4a53; text-decoration: none; }
+.f5 .f5-track__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font: 12px/1.4 var(--font, sans-serif); color: #574e45; }
+.f5 .f5-track__bar form { margin: 0; }
+.f5 .f5-track__btn { min-height: 32px; padding: 0 .9rem; border-radius: 999px; font: 700 12px/1 var(--font, sans-serif); cursor: pointer; }
+.f5 .f5-track__btn--yes { border: 1px solid #2b2622; background: #2b2622; color: #fff; }
+.f5 .f5-track__btn--no { border: 1px solid #d6ccbe; background: #f8f4ee; color: #2b2622; }
+.f5 .f5-diff__label { font: 12px/1.4 var(--font, sans-serif); color: #2f6672; }
+@media print { .f5-track, .f5-diff { display: none !important; } }
+/* 中等寬度筆電：上方一列不擠成兩行 */
+.f5 .f5-text-btn { flex: none; white-space: nowrap; }
+.f5 .f5-status__review::before { content: " · "; color: var(--soft); font-weight: 400; }
+@media screen and (max-width: 1359px) { .f5 .f5-status__review { display: none; } }
+@media screen and (min-width: 1100px) { .f5 .f5-top .bio-a4-zoom { display: none !important; } }
