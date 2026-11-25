@@ -139,3 +139,37 @@ def test_teacher_suggestion_and_seen_version_diff_on_paper(app):
     data = _f5(_page(client, app))
     assert data["seen"]["version"] == 1
     assert "<ins>" in data["seen"]["paragraphs"][0]["html"] and data["seen"]["paragraphs"][0]["changed"]
+
+
+def test_history_panel_lists_versions_and_restore_saves_new_version(app):
+    from app.models import AuditLog, LearningProfileOutput
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app, "paste", pasted="學習動機\n僅為測試資料：第一版的內容。")
+    _start(client, app, "paste", pasted="學習動機\n僅為測試資料：第二版改寫的內容。")
+    html = _page(client, app)
+    assert 'data-f5-open="history"' in html and html.count('<li class="f5-version') == 2
+    assert "目前這版" in html and "還原成這版" in html
+    with app.app_context():
+        first = LearningProfileOutput.query.order_by(LearningProfileOutput.id).first()
+        first_id = first.id
+    response = client.post(f"/student/autobiography/{first_id}/restore")
+    assert response.status_code == 302 and "restored=1" in response.headers["Location"]
+    with app.app_context():
+        outputs = LearningProfileOutput.query.order_by(LearningProfileOutput.id).all()
+        assert len(outputs) == 3                      # 還原＝另存新版，舊的兩版都還在
+        assert "第一版的內容" in outputs[-1].content_json["paragraphs"][0]["text"]
+        assert outputs[-1].content_json.get("origin") == "restore"
+        assert AuditLog.query.filter_by(action="autobiography.restore").count() == 1
+    assert "已把第 1 版的內容另存成最新的第 3 版" in client.get(response.headers["Location"]).get_data(as_text=True)
+
+
+def test_cannot_restore_other_students_version(app):
+    from app.models import LearningProfileOutput
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app)
+    with app.app_context():
+        oid = LearningProfileOutput.query.first().id
+    other = login(app, "other")
+    assert other.post(f"/student/autobiography/{oid}/restore").status_code == 403

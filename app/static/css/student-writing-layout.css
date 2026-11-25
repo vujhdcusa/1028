@@ -879,3 +879,21 @@ html[data-theme="dark"] .bio-paper-workspace {
 .f5 .f5-status__review::before { content: " · "; color: var(--soft); font-weight: 400; }
 @media screen and (max-width: 1359px) { .f5 .f5-status__review { display: none; } }
 @media screen and (min-width: 1100px) { .f5 .f5-top .bio-a4-zoom { display: none !important; } }
+/* 融合 5 第 9 項：版本紀錄面板 */
+.f5 .f5-versions { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.f5 .f5-version { display: grid; gap: .35rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: var(--radius-card, 22px); background: var(--surface); }
+.f5 .f5-version.is-current { border: 1.5px solid var(--accent); }
+.f5 .f5-version__head { display: flex; justify-content: space-between; gap: .5rem; font-size: var(--fs-base); }
+.f5 .f5-version__head time { color: var(--soft); font-size: var(--fs-xs); white-space: nowrap; }
+.f5 .f5-version__who { color: var(--soft); font-size: var(--fs-sm); }
+.f5 .f5-version__who em { color: var(--accent); font-style: normal; font-weight: 700; }
+.f5 .f5-version__actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.f5 .f5-version__actions form { margin: 0; }
+.f5 .f5-version__actions .f5-btn { min-height: 36px; font-size: var(--fs-sm); }
+.f5 .f5-panel__link { font-size: var(--fs-sm); color: var(--accent); }
+.f5 .f5-rail__history { display: none; }
+@media screen and (max-width: 720px) {
+  .f5 .f5-top .f5-history-btn { display: none; }
+  .f5 .f5-rail .f5-rail__history { display: inline-flex; }
+  .f5 .f5-rail .f5-icon { min-width: 0; padding-inline: 0; }
+}

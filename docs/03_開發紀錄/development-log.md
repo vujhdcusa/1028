@@ -1,3 +1,11 @@
+## 2026-11-26｜Claude｜融合 5 第 9 項：版本紀錄面板（時鐘）
+
+- 上方時鐘改成打開「版本紀錄」面板（新到舊）：第幾版、時間、誰改的（你／導師名字／用範例起稿／貼上起稿／你（還原舊版））、哪一版是送給導師的；舊版有「看這版改了什麼」（連到原本的版本頁逐段比較）和「還原成這版」。手機版時鐘放在下方圖示軌。
+- 新增 `POST /student/autobiography/<id>/restore`：只能還原自己的版本；把舊版段落用 `save_imported` 另存成最新一版（origin=restore），中間的版本都保留，留操作紀錄 `autobiography.restore`；專五以前照舊停用。
+- 修改：`student.py`（`_f5_versions`、還原路由）、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 2 項：還原另存新版、不能還原別人的版本）。
+- 驗證：5093 用範例起稿成第 2 版 → 時鐘面板列 2 版 → 還原第 1 版 → 變第 3 版「你（還原舊版）」，第 1、2 版還在，上方提示「已把第 1 版的內容另存成最新的第 3 版」。375 圖示軌 6 個、上方一列右緣 368px。截圖 `instance/shots/fusion5/item9_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py test_autobiography_backup.py` 一組跑，41 通過、1 失敗（`test_drive_mode_backs_up_to_school_drive`）；同一個測試在融合 5 之前的 3908b8f2 也失敗，屬既有的雲端備份測試環境問題，和這次修改無關。
+
 ## 2026-11-26｜Claude｜融合 5 第 8 項：導師建議像追蹤修訂＋和導師看過的版本比較
 
 - 導師的建議修改直接標在該段下方：紅色刪除線＝建議拿掉、綠底＝建議換成，旁邊「接受／不接受」送到既有的 `student.autobiography_suggestion_action`（接受會存成新版，不刪舊版）。

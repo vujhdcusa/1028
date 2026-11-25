@@ -2476,6 +2476,33 @@ def _f5_data(draft, paragraph_reviews, budgets=None, suggestions=(), review=None
             "chars_per_page": 700, "seen": seen}
 
 
+def _f5_versions(user, program, draft):
+    """融合 5 第 9 項：版本紀錄面板（新到舊）：第幾版、時間、誰改的、是不是送給導師的那一版。"""
+    review = latest_review(user, program)
+    sent = (review.snapshot_json or {}).get("autobiography") if review else None
+    sent_id = sent.get("output_id") if sent else None
+    outputs = list(reversed(autobiography_service.versions(user, program)))
+    editor_ids = {o.content_json.get("editor_id") for o in outputs} - {None, user.id}
+    names = {u.id: u.display_name for u in User.query.filter(User.id.in_(editor_ids)).all()} if editor_ids else {}
+    labels = {"sample": "用範例起稿", "pasted": "貼上起稿", "manual": "自己起稿", "demo": "小助手起稿",
+              "gemini": "小助手起稿", "ollama": "小助手起稿"}
+    rows = []
+    for output in outputs:
+        content = output.content_json or {}
+        role = content.get("editor_role")
+        if content.get("origin") == "restore":
+            who = "你（還原舊版）"
+        elif role == "teacher":
+            who = names.get(content.get("editor_id"), "導師")
+        elif not content.get("based_on") or not content.get("edited"):
+            who = labels.get(content.get("provider"), "起稿")
+        else:
+            who = "你"
+        rows.append({"id": output.id, "version": autobiography_service.version_of(output), "time": output.created_at,
+                     "who": who, "current": output.id == draft.id, "sent": output.id == sent_id})
+    return rows
+
+
 def _send_checklist(draft, review, paragraph_reviews, comment_threads, pending_suggestions):
     """融合 5 第 2 項：按「送給導師」先跳出的檢查清單。只提醒、不擋送出。
 
@@ -2549,6 +2576,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         "student_autobiography.html",
         start_preview=start_preview,
         pasted_unsupported=pasted_unsupported,
+        f5_versions=(_f5_versions(user, program, draft) if draft and not asking and not stale else []),
         f5_data=(_f5_data(draft, paragraph_reviews, autobiography_service.paragraph_budgets(program),
                           pending_suggestions, latest_review(user, program)) if draft and not asking and not stale else None),
         send_check=(_send_checklist(draft, latest_review(user, program), paragraph_reviews, comment_threads,
@@ -2864,6 +2892,34 @@ def autobiography_start():
     audit_service.record(user, "autobiography.start", "learning_profile_output", output.id,
                          detail={"program_id": program.id, "mode": mode}, commit=True)
     return redirect(url_for("student.autobiography", program_id=program.id, started=mode))
+
+
+@student_bp.post("/student/autobiography/<int:output_id>/restore")
+@role_required("student")
+def autobiography_restore(output_id):
+    """融合 5 第 9 項：把舊版內容「還原」＝另存成最新的一版；中間的版本都還在，不刪任何一版。"""
+    user = get_current_user()
+    output = db.session.get(LearningProfileOutput, output_id)
+    if not output or output.output_type != autobiography_service.OUTPUT_TYPE:
+        abort(404)
+    if output.student_id != user.id:
+        abort(403)
+    program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
+    if not program:
+        abort(404)
+    reason = student_rules.autobiography_block_reason(user)
+    if reason:
+        return _blocked(user, reason)
+    latest = autobiography_service.latest_draft(user, program)
+    if latest.id == output.id:
+        return redirect(url_for("student.autobiography", program_id=program.id))
+    paragraphs = [{key: value for key, value in p.items() if key in ("title", "text", "sources", "images")}
+                  for p in output.content_json.get("paragraphs", [])]
+    restored = autobiography_service.save_imported(latest, paragraphs, user, origin="restore")
+    audit_service.record(user, "autobiography.restore", "learning_profile_output", restored.id,
+                         detail={"from_output_id": output.id}, commit=True)
+    return redirect(url_for("student.autobiography", program_id=program.id,
+                            restored=autobiography_service.version_of(output)))
 
 
 @student_bp.post("/student/autobiography/manual")

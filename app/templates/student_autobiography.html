@@ -242,6 +242,7 @@
   </div>
   {% endif %}
   {% if request.args.get("blank_draft") %}<p class="alert mb-1" role="alert">{{ blank_draft_message }}</p>{% endif %}
+  {% if request.args.get("restored") %}<p class="notice mb-1" role="status" data-bio-restored>已把第 {{ request.args.get("restored") }} 版的內容另存成最新的第 {{ version }} 版，原本的版本都還在。</p>{% endif %}
   {% set started = request.args.get("started") %}
   {% if started == "sample" %}<p class="notice mb-1" role="status" data-bio-started="sample">已用你已確認的資料排好一份，直接在 A4 上改；【請補】的地方換成你自己的話。</p>
   {% elif started == "blank" %}<p class="notice mb-1" role="status" data-bio-started="blank">空白 A4 已開好，每章有一行淡灰提示，直接在紙上打字。</p>
@@ -318,7 +319,7 @@
         <button type="button" class="f5-blank" data-f5-blank aria-label="跳到下一個【請補】" title="跳到下一個【請補】"{% if not blank_total %} hidden{% endif %}><span class="f5-long">【請補】</span><span class="f5-short" aria-hidden="true">補</span><b data-f5-blank-n>{{ blank_total }}</b> ↓</button>
         <span class="f5-status" role="status"><b>第 {{ version }} 版</b> · <span data-f5-total></span> <span data-inline-status></span>{% if review %}<span class="f5-status__review f5-status__review--{{ review.status }}">{{ {'pending': '等待導師回覆', 'confirmed': '導師已確認', 'needs_revision': '導師：請你修改'}.get(review.status, review.status) }}</span>{% endif %}</span>
         <button type="button" class="f5-icon" data-f5-find-open aria-label="尋找（Ctrl+F）" title="尋找（Ctrl+F）" aria-expanded="false" aria-controls="f5-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
-        <a class="f5-icon" href="{{ url_for('student.autobiography_versions', program_id=program.id) }}" aria-label="版本紀錄" title="版本紀錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></a>
+        <button type="button" class="f5-icon f5-history-btn" data-f5-open="history" aria-pressed="false" aria-label="版本紀錄" title="版本紀錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button>
         <a class="f5-icon" href="{{ url_for('student.portfolio_view', program_id=program.id) }}" aria-label="預覽與列印" title="預覽與列印"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></a>
         <button type="button" class="f5-text-btn bio-exit-a4" data-bio-exit-a4 aria-label="編輯文字"><span class="bio-exit-label">編輯文字</span><span class="bio-exit-short" aria-hidden="true">文字</span></button>
         <div class="seg bio-a4-zoom" role="group" aria-label="A4 顯示大小" data-a4-zoom hidden>
@@ -361,6 +362,25 @@
           <p class="f5-panel__lead">{{ focus_name }}看重的項目（比重高的寫多一點）</p>
           <ul class="f5-need">{% for w in facts.weights %}<li><b>{{ w.weight }}%</b> {{ w.name }}{% if w.categories %}<small>可用：{{ w.categories }}</small>{% endif %}</li>{% else %}<li>這所校系還沒有評分比重資料。</li>{% endfor %}</ul>
           <p class="f5-panel__lead">你已確認的資料 {{ facts["items"]|length }} 筆，打開「我的資料」可以放進章節。</p>
+        </section>
+        <section class="f5-panel__body" data-f5-section="history" hidden>
+          <p class="f5-panel__lead">每次存檔都會留一版，舊版不會被蓋掉。「還原」是把舊內容另存成最新一版，中間的版本都還在。</p>
+          <ol class="f5-versions">
+            {% for v in f5_versions %}
+            <li class="f5-version{% if v.current %} is-current{% endif %}">
+              <div class="f5-version__head"><b>第 {{ v.version }} 版{% if v.current %} · 目前這版{% endif %}</b><time>{{ v.time|taipei_time("%m/%d %H:%M") }}</time></div>
+              <span class="f5-version__who">{{ v.who }}{% if v.sent %} · <em>送給導師的那一版</em>{% endif %}</span>
+              {% if not v.current %}<div class="f5-version__actions">
+                <a class="button f5-btn f5-btn--second" href="{{ url_for('student.autobiography_versions', program_id=program.id, v=v.id) }}">看這版改了什麼</a>
+                <form method="post" action="{{ url_for('student.autobiography_restore', output_id=v.id) }}" data-confirm="把第 {{ v.version }} 版的內容另存成最新一版？目前的版本會保留。">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="button f5-btn f5-btn--third" data-f5-restore{% if review_note %} disabled{% endif %}>還原成這版</button>
+                </form>
+              </div>{% endif %}
+            </li>
+            {% endfor %}
+          </ol>
+          <a class="f5-panel__link" href="{{ url_for('student.autobiography_versions', program_id=program.id) }}">打開完整版本頁（逐段比較、刪除未送審草稿）</a>
         </section>
         <section class="f5-panel__body" data-f5-section="helper" hidden>
           <p class="f5-bubble">我是備審小助手。我只問問題、給例句參考，放不放進自傳由你決定，不會替你編經歷。</p>
@@ -455,6 +475,7 @@
         <button type="button" class="f5-icon" data-f5-open="files" aria-pressed="false" aria-label="我的資料" title="我的資料"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/></svg><span class="f5-label">資料</span></button>
         <button type="button" class="f5-icon" data-f5-open="helper" aria-pressed="false" aria-label="小助手" title="小助手"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg><span class="f5-label">小助手</span></button>
         <button type="button" class="f5-icon" data-f5-open="teacher" aria-pressed="false" aria-label="導師意見" title="導師意見"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>{% if pending_suggestions or (review and review.status == 'needs_revision') %}<span class="f5-dot" aria-hidden="true"></span>{% endif %}<span class="f5-label">導師</span></button>
+        <button type="button" class="f5-icon f5-rail__history" data-f5-open="history" aria-pressed="false" aria-label="版本紀錄" title="版本紀錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span class="f5-label">版本</span></button>
         <button type="button" class="f5-icon f5-rail__find" data-f5-find-rail aria-label="尋找" title="尋找"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="f5-label">尋找</span></button>
       </nav>
       </div>

@@ -11,7 +11,7 @@
   var outline = page.querySelector("#bio-outline details");
   var tocToggle = page.querySelector("[data-f5-toc]");
   var railButtons = page.querySelectorAll("[data-f5-open]");
-  var names = {need: "這章需要什麼", files: "我的資料", helper: "小助手", teacher: "導師意見"};
+  var names = {need: "這章需要什麼", files: "我的資料", helper: "小助手", teacher: "導師意見", history: "版本紀錄"};
   var wide = matchMedia("(min-width: 1100px)");
 
   function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* 私密視窗 */ } }
