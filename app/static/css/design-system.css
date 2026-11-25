@@ -333,7 +333,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .drawer__col { border-top: 1.5px solid var(--ink); padding-top: .6rem; }
 .drawer__col h3 { font-size: var(--fs-sm); display: flex; justify-content: space-between; margin-bottom: .5rem; }
 .drawer__col h3 .mono { color: var(--muted); font-weight: 400; }
-.paper-item { padding: .55rem .65rem; margin-bottom: .45rem; background: var(--paper); border-left: 3px solid var(--year, var(--accent)); font-size: var(--fs-sm); }
+.paper-item { padding: .55rem .65rem; margin-bottom: .45rem; background: var(--paper); border: 1px solid var(--year, var(--accent)); border-radius: 8px; font-size: var(--fs-sm); } /* U4：學年色畫在整圈細框，不用左線 */
 .paper-item b { display: block; font-weight: 600; }
 .paper-item small { color: var(--muted); }
 .paper-empty { display: block; padding: .55rem .65rem; border: 1.5px dashed var(--line); color: var(--muted); font-size: var(--fs-sm); text-decoration: none; }
@@ -626,7 +626,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .target-ranking__value { text-align: right; white-space: nowrap; }
 .target-ranking__bar { grid-column: 1 / -1; height: .8rem; overflow: hidden; background: var(--paper-deep); border: 1px solid var(--ink); }
 .target-ranking__bar > span { display: block; height: 100%; background: var(--accent); }
-.my-targets { border-left: 4px solid var(--accent); }
+.my-targets { border-color: var(--accent); } /* U4：不用左線，整圈框換主色 */
 .target-explorer__head { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: .75rem 1rem; margin: 2rem 0 1rem; }
 .target-explorer__head h2, .target-explorer__head p { margin: 0; }
 .target-explorer .target-ranking__list { gap: 0; }
@@ -710,7 +710,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 
 /* 導師確認狀態 */
 .review-box { display: grid; gap: .8rem; }
-.review-box blockquote { margin: 0; padding: .8rem 1rem; border-left: 4px solid var(--warn); background: var(--warn-soft); }
+.review-box blockquote { margin: 0; padding: .8rem 1rem; border: 1px solid var(--warn); border-radius: var(--card-r); background: var(--card-glass); }
 .decision-form { display: grid; gap: .6rem; }
 .decision-form .choice-group { grid-template-columns: 1fr 1fr; }
 
@@ -757,7 +757,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .band__crumbs > * { white-space: nowrap; }
 .band__note { margin-left: auto; display: flex; align-items: center; padding: 0 1.5rem; font-size: var(--fs-sm); color: var(--ink-soft); }
 /* 首頁的「下一步」卡片：整張可以點，只出現在「我的五年」 */
-.next-card { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: var(--accent-soft); border-left: 4px solid var(--accent); text-decoration: none; color: var(--ink); }
+.next-card { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: var(--card-glass); border: 1px solid var(--card-line); border-radius: var(--card-r); text-decoration: none; color: var(--ink); }
 .next-card:hover { box-shadow: 3px 3px 0 var(--accent); }
 .next-card__progress { color: var(--ink-soft); font-size: var(--fs-sm); }
 .next-card__progress b { color: var(--accent); }
@@ -769,8 +769,11 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
   align-items: center;
   gap: .25rem 1rem;
   padding: .5rem 1.25rem;
-  background: var(--accent-soft);
-  border-left: 4px solid var(--accent);
+  background: var(--card-glass); /* U4：清透卡片，不用左線 */
+  border: 1px solid var(--card-line);
+  border-radius: var(--card-r);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
 }
 .today .guide-next .next-card { margin: 0; padding: .5rem 0; background: none; border: 0; }
 .today .guide-next .next-card:hover { box-shadow: none; }
@@ -1215,7 +1218,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 }
 
 /* 上傳頁只上傳一種文件：說明這頁要放什麼 */
-.upload-kind { margin: 0; padding: .75rem 1rem; border-left: 4px solid var(--accent); background: var(--paper-deep); }
+.upload-kind { margin: 0; padding: .75rem 1rem; border: 1px solid var(--card-line); border-radius: var(--card-r); background: var(--card-glass); }
 
 /* 換成自己的照片 */
 .jig-photo { display: flex; align-items: center; justify-content: center; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }
@@ -1645,7 +1648,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .ocr-ruler__scale { display: flex; justify-content: space-between; color: var(--muted); font-size: var(--fs-xs); }
 .ocr-panel__aside { margin: 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-sm); }
 .ocr-failure { display: grid; gap: 1rem; }
-.ocr-failure__reason { margin: 0; padding: .9rem 1rem; border-left: 4px solid var(--danger); background: var(--danger-soft); }
+.ocr-failure__reason { margin: 0; padding: .9rem 1rem; border: 1px solid var(--danger); border-radius: var(--card-r); background: var(--card-glass); }
 .ocr-failure__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .ocr-failure__actions form { margin: 0; }
 .ocr-failure__tips { margin: 0; padding-left: 1.2rem; color: var(--ink-soft); font-size: var(--fs-sm); }
@@ -1730,7 +1733,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .fit-brief__scope { margin: .35rem 0 0; }
 .fit-brief__scope a { color: var(--accent); font-weight: 700; }
 /* 每筆紀錄下方：對哪些學校的甄審有幫助 */
-.fit-line { margin: 0; padding: .55rem .7rem .6rem; border-left: 3px solid var(--slot, var(--accent)); background: var(--paper-deep); }
+.fit-line { margin: 0; padding: .55rem .7rem .6rem; border: 1px solid var(--slot, var(--accent)); border-radius: 10px; background: var(--paper-deep); } /* U4：學校色畫在整圈細框 */
 .fit-line__label { margin: 0 0 .35rem; font-size: var(--fs-xs); font-weight: 800; letter-spacing: .06em; color: var(--ink-soft); }
 .fit-line__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .fit-line__school { width: 100%; display: grid; gap: .05rem; padding: .3rem .45rem; background: var(--sheet); font-size: var(--fs-sm); }
@@ -1740,7 +1743,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .fit-bar i { display: block; width: var(--w); height: 100%; background: var(--slot, var(--accent)); transform-origin: left; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
 .fit-line__list li:nth-child(2) .fit-bar i { transition-delay: .12s; }
 .fit-line__list li:nth-child(3) .fit-bar i { transition-delay: .24s; }
-.fit-line--empty { font-size: var(--fs-sm); color: var(--muted); border-left-color: var(--line); background: transparent; }
+.fit-line--empty { font-size: var(--fs-sm); color: var(--muted); border-color: var(--line); background: transparent; }
 /* 逐步揭露：JavaScript 加上 fit-ready 後，進到畫面才長出長條與螢光底線；沒有 JavaScript 時直接完整顯示 */
 .fit-ready .fit-line:not(.is-shown) .fit-bar i { transform: scaleX(0); }
 .fit-ready .fit-brief:not(.is-shown) .fit-brief__name { background-size: 0 100%; }
@@ -1991,10 +1994,11 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .pathway-card__dates { padding-left: 1.1rem; }
 .pathway-card a { overflow-wrap: anywhere; }
 
-.transfer-plan { background: var(--sheet); border: 1px solid var(--line); border-left: 5px solid var(--ok); border-radius: var(--radius); padding: 1rem; margin: 0 0 1rem; min-width: 0; }
-.transfer-plan--warn, .transfer-plan--nodate { border-left-color: var(--warn); }
-.transfer-plan--urgent { border-left-color: var(--danger); }
-.transfer-plan--past { border-left-color: var(--muted); }
+/* U4：不用左線；正常＝細框，要注意＝整圈褐框，緊急＝整圈紅框，已過＝虛線框 */
+.transfer-plan { background: var(--card-glass); border: 1px solid var(--card-line); border-radius: var(--card-r); padding: 1rem; margin: 0 0 1rem; min-width: 0; }
+.transfer-plan--warn, .transfer-plan--nodate { border-color: var(--warn); }
+.transfer-plan--urgent { border-color: var(--danger); }
+.transfer-plan--past { border-style: dashed; border-color: var(--muted); }
 .transfer-plan__head { display: flex; gap: 1rem; align-items: center; }
 .transfer-plan__head h2 { margin: 0; font-size: var(--fs-md); }
 .transfer-plan__ring { --ring: 0; flex: 0 0 4.6rem; width: 4.6rem; height: 4.6rem; border-radius: 50%; display: grid; place-content: center; grid-auto-flow: column; align-items: baseline; font-weight: 700; font-size: var(--fs-lg);

@@ -17,7 +17,7 @@
 .review-status[data-key="needs_revision"] { color: var(--bio-warn); }
 .review-status[data-key="confirmed"] { color: var(--accent); }
 .review-status[data-key="pending"] { color: var(--warn); }
-.review-return { margin: .4rem 0 0; padding: .6rem .8rem; border-left: 4px solid var(--bio-warn); background: var(--warn-soft); }
+.review-return { margin: .4rem 0 0; padding: .6rem .8rem; border: 1px solid var(--bio-warn); border-radius: var(--card-r, 12px); background: var(--card-glass, var(--warn-soft)); } /* U4：不用左線 */
 .review-return p { margin: 0 0 .5rem; overflow-wrap: anywhere; }
 .review-return .button { min-height: 44px; display: inline-flex; align-items: center; }
 .review-note { margin: .25rem 0 0; font-size: .875rem; color: var(--soft); }
