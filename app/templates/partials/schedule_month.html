@@ -1,16 +1,51 @@
-{# 招生時程月曆：分類上色、可依分類篩選、點日期看詳情、自己新增行程（純表單與連結，篩選勾選用少量 JavaScript 自動送出）。 #}
+{# 行事曆：最上面「接下來」三件事，下面一列切月份與工具（新增、列印與同步收在一起），再來分類開關與乾淨的月曆。
+   純表單與連結；勾選分類、展開新增表單、標出「接下來」對應日期用少量 JavaScript。 #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-schedule-month.css') }}">
 {% set month_key = month.month.strftime('%Y-%m') %}
 {% set selected_iso = month.selected.isoformat() if month.selected else '' %}
 <section class="sheet mb-1 smonth" id="schedule-month" aria-labelledby="smonth-title" data-schedule-month>
-  <div class="sheet__head"><h2 id="smonth-title">{{ month.month.year }} 年 {{ month.month.month }} 月</h2></div>
+  <div class="smonth__next" aria-labelledby="smonth-next-title">
+    <h2 id="smonth-next-title" class="smonth__next-title">接下來</h2>
+    {% if upcoming %}
+    <ol class="smonth__next-list">
+      {% for item in upcoming %}
+      <li><a class="smonth__next-item is-{{ item.state }}" title="{{ item.name }}：{{ item.when }}" data-color="{{ item.color }}" data-jump="{{ item.day.isoformat() }}"
+             href="{{ url_for(calendar_view, month=item.day.strftime('%Y-%m'), day=item.day.isoformat(), _anchor='schedule-month', **filter_args) }}">
+        <span class="smonth__next-date"><small>{{ item.day.month }} 月</small>{{ item.day.day }}</span>
+        <span class="smonth__next-body"><strong>{{ item.short }}</strong>
+          <span class="small"><i class="smonth__swatch" aria-hidden="true"></i>{{ item.category_label }}{% if item.brief %}・{{ item.brief }}{% endif %}</span></span>
+        <span class="smonth__next-count">{{ item.countdown }}</span>
+      </a></li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="muted smonth__next-empty">目前勾選的分類裡，接下來沒有排定的行程。<a href="#new-calendar-event" data-open-add>自己加一筆</a></p>
+    {% endif %}
+  </div>
+
   <div class="smonth__print-head">{{ month.month.year }} 年 {{ month.month.month }} 月行事曆　顯示分類：{% for key, label in calendar_categories.items() if key in shown %}{{ label }}{% if not loop.last %}、{% endif %}{% else %}（全部隱藏）{% endfor %}</div>
-  <nav class="smonth__nav" aria-label="切換月份">
-    <a class="button button--small button--line" href="{{ url_for(calendar_view, month=month.prev.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}">‹ 上個月</a>
-    <a class="button button--small button--line" href="{{ url_for(calendar_view, _anchor='schedule-month', **filter_args) }}">回到本月</a>
-    <a class="button button--small button--line" href="{{ url_for(calendar_view, month=month.next.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}">下個月 ›</a>
-    <button class="button button--small button--line" type="button" data-print-calendar>列印這個月</button>
-  </nav>
+  <div class="smonth__bar">
+    <nav class="smonth__nav" aria-label="切換月份">
+      <a class="smonth__step" href="{{ url_for(calendar_view, month=month.prev.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}" aria-label="上個月">‹</a>
+      <h2 id="smonth-title" class="smonth__title">{{ month.month.year }} 年 {{ month.month.month }} 月</h2>
+      <a class="smonth__step" href="{{ url_for(calendar_view, month=month.next.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}" aria-label="下個月">›</a>
+      {% if month.month != month.today.replace(day=1) %}<a class="button button--small button--line smonth__today" href="{{ url_for(calendar_view, _anchor='schedule-month', **filter_args) }}">回到本月</a>{% endif %}
+    </nav>
+    <div class="smonth__tools">
+      <a class="button button--small" href="#new-calendar-event" data-open-add>＋ 新增行程</a>
+      {% if calendar_view == 'student.schedule' %}
+      <details class="smonth__menu">
+        <summary class="button button--small button--line">列印與同步</summary>
+        <div class="smonth__menu-list">
+          <button class="button button--small button--line" type="button" data-print-calendar>列印這個月</button>
+          <a class="button button--small button--line" href="#calendar">同步到 Google 日曆、下載</a>
+        </div>
+      </details>
+      {% else %}
+      <button class="button button--small button--line" type="button" data-print-calendar>列印這個月</button>
+      {% endif %}
+    </div>
+  </div>
 
   <form class="smonth__filter" method="get" action="{{ url_for(calendar_view) }}#schedule-month" data-month-filter aria-label="選擇要顯示的行程分類">
     <input type="hidden" name="month" value="{{ month_key }}">
@@ -22,7 +57,7 @@
       <span class="smonth__swatch" aria-hidden="true"></span>{{ label }}
     </label>
     {% endfor %}
-    <button class="button button--small button--line" type="submit">套用</button>
+    <noscript><button class="button button--small button--line" type="submit">套用</button></noscript>
   </form>
 
   <div class="smonth__grid" role="grid" aria-label="{{ month.month.month }} 月行事曆">
