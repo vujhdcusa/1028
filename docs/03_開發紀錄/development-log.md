@@ -1,3 +1,16 @@
+## 2026-11-25｜Claude｜功能開關：電子獎狀與雙重驗證由管理員隱藏或打開（測試報告 T05、走查 P1-16）
+
+- 目標：使用者決定電子獎狀與 Google 驗證器六位數驗證碼「可以不用」，但不刪程式，改成隱藏；開關放在系統管理員頁，隱藏時不影響其他功能。另修走查 P1-16（工作台寫「電子獎狀功能目前關閉、0 件待處理」，獎狀頁卻有待核准）。
+- 修改內容：
+  - 新增 `app/services/feature_switches.py`：兩個開關存在既有 `system_settings`（`show_e_certificate`、`show_two_factor`），預設隱藏，切換寫操作紀錄；沒有加資料表、沒有資料庫遷移。
+  - 管理員側欄「系統設定」新增「功能開關」頁 `/admin/feature-switches`（舊網址 `/admin/e-certificate` 同一頁；原本的電子獎狀開關頁併入，舊模板移除）。
+  - 隱藏電子獎狀：工作台、小助手捷徑、說明頁、學生經歷頁、操作紀錄連結、管理員首頁說明都不出現；獎狀網址顯示「此功能目前未開放」；公開驗證頁 `/verify` 照常可查驗。工作台不再寫「功能目前關閉」；打開時待處理數算進電子獎狀。
+  - 隱藏雙重驗證：登入不要求六位數；帳號選單、帳號管理的重設按鈕不出現；`/account/two-factor` 顯示未開放；安全自我檢查照實顯示警告。金鑰與備用碼保留。
+  - 側欄照 11-24 決定仍不列電子獎狀（開關打開時入口在工作台）。
+- 修改檔案：`app/services/feature_switches.py`（新）、`app/services/e_certificate_switch.py`、`app/routes/admin.py`、`app/routes/certificate.py`、`app/routes/two_factor.py`、`app/routes/main.py`、`app/services/security_check.py`、`app/services/staff_nav.py`、`app/services/audit_service.py`、`app/templates/admin_feature_switches.html`（新）、`admin_e_certificate.html`（移除）、`dashboard.html`、`admin_dashboard.html`、`admin_accounts.html`、`admin_login.html`（只改一個條件）、`notifications.html`、`staff_activity.html`、`student_portfolio.html`、`student_portfolio_form.html`、`partials/nav.html`、`partials/staff_shell.html`、`partials/assistant.html`；測試 `tests/test_feature_switches.py`（新，10 項）及既有獎狀、雙重驗證、登入、工作台測試改成在開關打開時測功能本身。盤點：`docs/05_交接與專案管理/功能開關盤點_電子獎狀與雙重驗證_2026-11-25.md`。
+- 驗證結果：完整測試 2541 項通過、1 項失敗（`test_autobiography_backup.py::test_drive_mode_backs_up_to_school_drive`，與本次無關，單獨重跑該檔 15 項全部通過，是機器忙時的時間相依問題）。測試站 5247（展示資料唯讀複製）用科主任、科助、學生、管理員 × 電腦 1280／手機 375 × 深淺色，改前（基準 `4345ca2a`，埠 5248）、隱藏、開啟各 56 張截圖；隱藏與開啟主控台 0 錯誤、全部 200。對照圖在 `instance/ui-audit/T05/sheets/`。
+- 下一步：使用者確認側欄要不要在開關打開時也列電子獎狀；正式站隱藏雙重驗證後管理員也不用驗證碼，安全檢查會提醒。
+
 ## 2026-11-25｜Claude｜修正：自傳頁按鈕失效、送審按鈕跳錯誤頁、A4 空段落不能打字；導師提醒加「關閉」
 
 - 目標：使用者回報「自傳頁的部分還不能用」。在自己的工作資料夾（`.worktrees/fix-autobio-nudge`，分支 `claude/fix-autobio-nudge`）開測試站 5131（複製 5013 資料庫），用假學生張小華實際操作：刪除草稿、回答引導題、本機 Ollama 生成、A4 編輯存檔、Word 匯出都能用；找到三個問題。另外依交辦，學生首頁「導師提醒」加關閉按鈕、改外觀，導師端看得到學生已讀。
