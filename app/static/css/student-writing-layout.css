@@ -945,3 +945,13 @@ body:has(#bio-a4-panel:not([hidden]) [data-f5]) .band__title { display: none; }
 body:has(#bio-a4-panel:not([hidden]) [data-f5]) .wb__school { display: none; }
 body:has(#bio-a4-panel:not([hidden]) [data-f5]) .page--banded { padding-top: .5rem; }
 body:has(#bio-a4-panel:not([hidden]) [data-f5]) .wb { margin-bottom: .6rem; }
+/* 融合 5 驗收修正 4：寫作室滿版（使用者 11-26「怎麼沒有用滿的畫面」）。A4 畫面時整頁改用視窗寬、左右只留 20px；
+   紙張在中間欄置中、維持 A4 比例，多出的寬度給左右欄與紙張周圍；下方「其他工具與版本紀錄」跟著同寬。 */
+body:has(#bio-a4-panel:not([hidden]) [data-f5]) { --page: calc(100% - 40px); }
+body:has(#bio-a4-panel:not([hidden]) [data-f5]) .page--banded,
+body:has(#bio-a4-panel:not([hidden]) [data-f5]) .band { width: calc(100% - 40px); max-width: none; }
+@media screen and (min-width: 1600px) {
+  .f5 .bio-document-outline { width: 280px; }
+  .f5 .f5-panel.bio-material-drawer { width: 420px; }
+  .f5 .bio-document-layout { height: clamp(30rem, calc(100dvh - 8rem), 80rem); }
+}
