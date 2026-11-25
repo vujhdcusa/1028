@@ -10,11 +10,11 @@
 
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="teacher">
-  <header class="work-heading" data-tour="這一頁看本班畢業門檻的整體情形，從最需要關心的學生開始。" data-tour-order="1">
+  <header class="work-heading" data-tour="負責班級的學分與證照門檻；專四下前多半修課中。" data-tour-order="1">
     <div><h1>畢業門檻</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}點任一列的「查看」，就能打開那位學生的畢業門檻案件。</p></div>
   </header>
   {% include "partials/teacher_class_filter.html" %}
-  <section class="work-panel" data-grad-overview data-tour="看本班畢業門檻的整體情形，從最需要關心的學生開始。" data-tour-order="2">
+  <section class="work-panel" data-grad-overview data-tour="全班分布：已達、有缺口、待確認、修課中。" data-tour-order="3">
     <div class="work-panel__head"><div><h2>畢業門檻提醒</h2><p>依學生已確認的證照與成績單整理，專四下起才會正式列出缺口。</p></div></div>
     <div class="work-metrics work-metrics--five">
       <article class="work-metric"><span>全班人數</span><strong>{{ grad.total }}</strong><small>人</small></article>
@@ -34,7 +34,7 @@
     <h3 class="mt-1">需要優先關心的學生</h3>
     {% if grad.priority %}
     <div class="table-wrap">
-      <table class="data-table data-table--rowlink" data-priority-list>
+      <table class="data-table data-table--rowlink" data-priority-list data-tour="最需要關心的學生；按「查看」可留言或結案。" data-tour-order="4">
         <thead><tr><th>學生</th><th>目前缺口</th><th>建議行動</th><th><span class="visually-hidden">操作</span></th></tr></thead>
         <tbody>
           {% for row in grad.priority %}

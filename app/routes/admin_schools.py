@@ -19,10 +19,13 @@ MAX_CSV_BYTES = 512 * 1024
 
 def _render(problems=None, checked=None, error=None, status=200):
     schools = School.query.order_by(School.region, School.name).all()
-    known = {s.name for s in schools}
-    program_pairs = sorted({(p.school_name, p.department_name) for p in AdmissionProgram.query.all()})
+    known = {directory.canonical_name(s.name) for s in schools}
+    # 簡章用法人全名的學校先換成一般校名再比對（2026-11-26）
+    program_pairs = sorted({(directory.canonical_name(p.school_name), p.department_name)
+                            for p in AdmissionProgram.query.all()})
     missing_schools = sorted({name for name, _ in program_pairs if name not in known})
-    linked = {(link.school.name, link.department_name) for link in SchoolDepartmentLink.query.all()}
+    linked = {(directory.canonical_name(link.school.name), link.department_name)
+              for link in SchoolDepartmentLink.query.all()}
     missing_departments = [pair for pair in program_pairs if pair[0] in known and pair not in linked]
     return render_template("admin_schools.html", user=get_current_user(), schools=schools, regions=directory.REGIONS,
                            missing_schools=missing_schools, missing_departments=missing_departments,

@@ -11,7 +11,7 @@
   <header class="work-heading">
     <div><h1>校系資料</h1>
       <p>學生只看得到「正式」的校系。候選資料（之後由 Agent 擷取）要先在這裡核對加權與對應的資料類別，再改為正式。</p></div>
-    <form method="post" action="{{ url_for('admin.programs_import_seed') }}" data-tour="需要初始校系資料時可匯入種子。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">匯入種子資料</button></form>
+    <form method="post" action="{{ url_for('admin.programs_import_seed') }}" data-tour="需要初始校系資料時，載入系統內建的 116 學年度資料。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">載入內建校系資料</button></form>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
   {% if programs %}
@@ -32,7 +32,7 @@
       </div>
       <div class="admin-action">
         <span class="tag {{ 'tag--ok' if program.status == 'published' else 'tag--warn' }}">{{ "正式" if program.status == "published" else "候選" }}</span>
-        <form method="post" action="{{ url_for('admin.program_toggle_status', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">{{ "改回候選" if program.status == "published" else "核准為正式" }}</button></form>
+        <form method="post" action="{{ url_for('admin.program_toggle_status', program_id=program.id) }}"{% if program.status == "published" %} data-ask="把「{{ program.school_name }} {{ program.department_name }}」改回候選？學生端會立刻看不到這個校系，已設為目標的學生也會受影響。" onsubmit="return confirm(this.dataset.ask)"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">{{ "改回候選" if program.status == "published" else "核准為正式" }}</button></form>
       </div>
     </div>
     {# 2026-11-20：96 個校系的編輯表單一次全部展開，手機上整頁超過 14 萬像素；改成點開才編輯。網址帶 ?open=校系編號 或有待處理的會預設展開 #}
@@ -152,8 +152,14 @@
     </details>
   </section>
   {% else %}
-  <section class="work-panel"><p class="work-empty"><strong>還沒有校系資料。</strong><span>按右上角「匯入種子資料」建立第一批。</span></p></section>
+  <section class="work-panel"><p class="work-empty"><strong>還沒有校系資料。</strong><span>按右上角「載入內建校系資料」建立第一批。</span></p></section>
   {% endfor %}
+  {% if programs %}
+  {# 2026-11-25 T07：240 個校系的標題列在手機上 81 屏；預設只列前 20 個（手機 10 個），按「顯示更多」再加；搜尋與篩選仍找全部 #}
+  <div class="program-more" data-program-more-wrap hidden>
+    <button class="button button--line" type="button" data-program-more>顯示更多校系</button>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}
 
@@ -170,19 +176,35 @@
     return card.querySelector(".tag--warn, .tag--danger") !== null
       || Array.prototype.some.call(card.querySelectorAll("select[name=mapping_status]"), function (s) { return s.value !== "confirmed"; });
   }
+  // 手機每張卡片約 260px 高，一次列 10 個；平板與電腦列 20 個
+  var PAGE = window.matchMedia("(max-width: 767px)").matches ? 10 : 20;
+  var limit = PAGE;
+  var moreWrap = document.querySelector("[data-program-more-wrap]");
+  var moreBtn = document.querySelector("[data-program-more]");
+  // 網址指定的校系（#program-編號 或 ?open=編號）一定要顯示，不被「只列前 20 個」藏掉
+  var openId = new URLSearchParams(location.search).get("open");
+  var pinned = document.getElementById(location.hash ? location.hash.slice(1) : "program-" + openId);
   function apply() {
     var words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    var shown = 0;
+    var matched = 0, shown = 0;
     cards.forEach(function (card) {
       var text = card.getAttribute("data-program-text").toLowerCase();
       var ok = words.every(function (w) { return text.indexOf(w) !== -1; }) && (!todo.checked || needsWork(card));
-      card.style.display = ok ? "" : "none";
-      if (ok) shown += 1;
+      if (ok) matched += 1;
+      var visible = ok && (matched <= limit || card === pinned);
+      card.style.display = visible ? "" : "none";
+      if (visible) shown += 1;
     });
-    count.textContent = shown === cards.length ? "共 " + cards.length + " 個校系" : "符合 " + shown + " 個，共 " + cards.length + " 個校系";
+    var total = cards.length;
+    var head = matched === total ? "共 " + total + " 個校系" : "符合 " + matched + " 個，共 " + total + " 個校系";
+    count.textContent = shown < matched ? head + "，先列出 " + shown + " 個" : head;
+    moreWrap.hidden = shown >= matched;
+    moreBtn.textContent = "顯示更多校系（還有 " + (matched - shown) + " 個）";
   }
-  query.addEventListener("input", apply);
-  todo.addEventListener("change", apply);
+  moreBtn.addEventListener("click", function () { limit += PAGE; apply(); });
+  query.addEventListener("input", function () { limit = PAGE; apply(); });
+  todo.addEventListener("change", function () { limit = PAGE; apply(); });
+  apply();
 })();
 </script>
 {% endblock %}

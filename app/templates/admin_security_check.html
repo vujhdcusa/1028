@@ -10,9 +10,9 @@
 
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="admin">
-  {{ page_head("系統安全自我檢查", "只顯示設定是否安全，不會顯示任何金鑰、密碼或網址內容。") }}
-  <p class="notice" role="status" data-security-summary>共 {{ items|length }} 項：正常 {{ counts.ok }}、注意 {{ counts.warn }}、要處理 {{ counts.bad }}。</p>
-  <section class="work-panel">
+  <header class="work-heading"><div><h1>系統安全自我檢查</h1><p>只顯示設定是否安全，不會顯示任何金鑰、密碼或網址內容。</p></div></header>
+  <p class="notice" role="status" data-security-summary data-tour="這裡只看設定安不安全，不會顯示任何密碼或金鑰。" data-tour-order="1">共 {{ items|length }} 項：正常 {{ counts.ok }}、注意 {{ counts.warn }}、要處理 {{ counts.bad }}。</p>
+  <section class="work-panel" data-tour="「要處理」是上線前要改的，下面寫了怎麼改。" data-tour-order="2">
     <ul class="work-list security-list">
       {% for item in items %}
       <li data-security-item="{{ item.key }}" data-status="{{ item.status }}" style="display:flex; gap:.75rem; align-items:flex-start;">

@@ -190,7 +190,7 @@ def test_teacher_split_pages_open_filter_and_guard_roles(tmp_path):
     app = pages_app(tmp_path)
     make_case(app)
     teacher = as_user(app, "tea")
-    pages = {"/teacher/dashboard": "老師", "/teacher/graduation": "畢業門檻",
+    pages = {"/teacher/dashboard": "工作台", "/teacher/graduation": "畢業門檻",   # 11-26：名字已是「X導師」時不再加「老師」
              "/teacher/roster": "學生名單", "/teacher/targets": "目標校系"}
     for path, heading in pages.items():
         response = teacher.get(path)
@@ -272,5 +272,5 @@ def test_staff_dashboard_has_no_graduation_cases(tmp_path):
         db.session.commit()
     html = as_user(app, "sta").get("/staff/dashboard").get_data(as_text=True)
     assert number not in html and "畢業缺口" not in html and "recheck" not in html
-    admin = as_user(app, "adm").get("/admin/dashboard").get_data(as_text=True)
+    admin = as_user(app, "adm").get("/admin/settings").get_data(as_text=True)
     assert "/admin/graduation/recheck" in admin and "data-grad-recheck" in admin

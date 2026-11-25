@@ -8,14 +8,9 @@
 }
 [data-page="public-home"] main { overflow: visible; }
 
-/* ---------- 頂端列：米白玻璃膠囊 ---------- */
-[data-page="public-home"] .masthead { position: sticky; top: 0; z-index: 30; padding: 12px 16px 0; background: transparent; border: 0; }
-[data-page="public-home"] .masthead__inner {
-  max-width: 1160px; margin: 0 auto; padding: 6px 8px 6px 14px; border: 1px solid var(--ph-line); border-radius: 999px;
-  background: rgb(243 239 230 / var(--pub-glass, .72)); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 12px 30px -20px rgb(28 34 48 / 45%);
-}
-[data-page="public-home"] .masthead .button, [data-page="public-home"] .story-cta { border-radius: 999px; padding-inline: 1.4rem; }
+/* ---------- 頂端列：米白玻璃膠囊 ----------
+   2026-11-25（測試報告 T03）：玻璃列本身搬到 public-shell.css，首頁、登入頁共用同一份。這裡只留短片的按鈕。 */
+[data-page="public-home"] .story-cta { border-radius: 999px; padding-inline: 1.4rem; }
 
 /* ---------- 舞台與每一幕（靜態版是預設） ---------- */
 .film { position: relative; }
@@ -166,8 +161,6 @@
 
 /* ---------- 深色（使用者決定首頁也跟著變深色） ---------- */
 html[data-pub-theme="dark"] [data-page="public-home"] { --ph-paper: #131821; --ph-ink: #f1ebe0; --ph-soft: #a9b1c1; --ph-blue: #84a6f2; --ph-line: rgb(255 255 255 / 12%); }
-html[data-pub-theme="dark"] [data-page="public-home"] .masthead__inner { background: rgb(28 34 48 / var(--pub-glass, .72)); color: var(--ph-ink); }
-html[data-pub-theme="dark"] [data-page="public-home"] .masthead .brand { color: var(--ph-ink); }
 html[data-pub-theme="dark"] .film__title span:first-child { color: #9cc3a6; }
 html[data-pub-theme="dark"] .film__ch--cover .story-scene__lead { background: rgb(19 24 33 / 82%); }
 html[data-pub-theme="dark"] .ph-picks__grid a, html[data-pub-theme="dark"] .film__ch--fork .ticket, html[data-pub-theme="dark"] .ph-news-detail__body { background: #1d2431; }

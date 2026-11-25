@@ -282,3 +282,37 @@ html[data-sidebar="collapsed"] .sidebar-resizer { display: none; }
 @media (max-width: 900px) {
   .sidebar-resizer { display: none; }
 }
+
+/* 2026-11-26 帳號管理「全部帳號」：啟用中／已停用、雙重驗證是狀態，不是按鈕。
+   只限這一頁；選擇器要比 design-system.css 的 .work-list > li span（44px 高、灰字）更強。 */
+body[data-page="admin-accounts"] .admin-account-list > li .account-states {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; margin-right: .5rem;
+  min-height: 0; height: auto; padding: 0; border: 0; background: none;
+}
+body[data-page="admin-accounts"] .admin-account-list > li .account-state {
+  --state-color: var(--soft);
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 0; height: auto; padding: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; cursor: default;
+  color: var(--state-color); font-size: var(--fs-sm, .875rem); font-weight: 700; white-space: nowrap;
+}
+body[data-page="admin-accounts"] .admin-account-list > li .account-state::before {
+  content: ""; flex: none; width: .55em; height: .55em; background: currentColor;
+}
+body[data-page="admin-accounts"] .admin-account-list > li .account-state--on { --state-color: var(--ink); }
+body[data-page="admin-accounts"] .admin-account-list > li .account-state--on::before { background: var(--accent); }
+body[data-page="admin-accounts"] .admin-account-list > li .account-state--warn { --state-color: #8a4e10; }
+body[data-page="admin-accounts"] .admin-account-list > li .account-state--off {
+  --state-color: #a3301f; padding: .15rem .5rem; border-radius: 4px; background: #f8e1dc;
+}
+body[data-page="admin-accounts"] .admin-account-list > li .account-state--off::before { content: "!"; width: auto; height: auto; background: none; font-weight: 900; }
+/* 停用會讓對方無法登入：用警示色外框，不像無害按鈕 */
+body[data-page="admin-accounts"] .admin-account-list .button.account-toggle--danger {
+  color: #a3301f; border-color: #a3301f; background: transparent;
+}
+body[data-page="admin-accounts"] .admin-account-list .button.account-toggle--danger:hover,
+body[data-page="admin-accounts"] .admin-account-list .button.account-toggle--danger:focus-visible { background: #f8e1dc; }
+html[data-theme="dark"] body[data-page="admin-accounts"] .admin-account-list > li .account-state--warn { --state-color: #e2a865; }
+html[data-theme="dark"] body[data-page="admin-accounts"] .admin-account-list > li .account-state--off { --state-color: #f2a594; background: #3d2420; }
+html[data-theme="dark"] body[data-page="admin-accounts"] .admin-account-list .button.account-toggle--danger { color: #f2a594; border-color: #f2a594; }
+html[data-theme="dark"] body[data-page="admin-accounts"] .admin-account-list .button.account-toggle--danger:hover,
+html[data-theme="dark"] body[data-page="admin-accounts"] .admin-account-list .button.account-toggle--danger:focus-visible { background: #3d2420; }

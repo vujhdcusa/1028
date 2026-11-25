@@ -1,7 +1,8 @@
 """教職員側欄的內容（2026-11-24 第 6 項）：導師、科助、主任、管理員各看到哪些大類與子項目。
 
 放在程式裡而不是模板，是為了好測、好改：新增一頁只要在這裡加一行。
-電子獎狀已整個拿掉（程式保留、預設關閉），任何角色的側欄都不列；專題規則依 2026-10 決定先隱藏。
+電子獎狀已整個拿掉（程式保留、預設關閉），任何角色的側欄都不列（2026-11-24 使用者決定：開關打開也不列）；
+開關打開時入口只在科辦工作台。開關頁：系統設定 →「功能開關」（2026-11-25）。
 """
 from flask import url_for
 from werkzeug.routing import BuildError
@@ -41,6 +42,9 @@ def staff_nav_groups(user):
         if _chief(user):
             data += [("全年級學生", url_for("staff.chief_students"), "people")]
             data += _optional("學期回顧", "term_review.chief_page", "chart")
+        elif user.job_title == "科助" and assistant_permissions.allowed(user, "student_view"):
+            # 2026-11-26 使用者決定：科助也要看個別學生的證照、不及格／重修、缺曠、獎懲（主任可在科助權限關掉）
+            data += [("全年級學生", url_for("staff.chief_students"), "people")]
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
         groups = [
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),
@@ -71,7 +75,8 @@ def staff_nav_groups(user):
                 ("校系資料", url_for("admin.programs"), "school"),
                 ("學校資料", url_for("admin_schools.schools_page"), "school"),
                 ("招生資料 Agent", url_for("admin.agent_home"), "spark"),
-                ("排行篩選選項", url_for("admin.match_filters"), "rule"),
+                # 2026-11-26 管理員走查：學生端校系篩選是依校系資料自動產生（target_filters），從沒讀過這裡的選項，
+                # 管理員在這頁新增什麼都不會生效；先拿掉選單（路由與資料保留，網址仍可開）
             ]),
             ("資料與紀錄", "chart", [
                 ("年級總覽", url_for("main.grade_overview"), "chart"),
@@ -81,10 +86,12 @@ def staff_nav_groups(user):
             ] + _optional("AI 執行紀錄", "admin.ai_runs_page", "spark")
               + _optional("行事曆", "calendar.page", "calendar")),
             ("系統設定", "gear", [
+                ("一般設定", url_for("main.admin_settings"), "gear"),
                 ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
                 ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
                 ("系統安全自我檢查", url_for("admin_security.security_check_page"), "key"),
+                ("功能開關", url_for("admin.feature_switches_page"), "rule"),
             ]),
         ]
     return []

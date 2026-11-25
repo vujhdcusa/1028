@@ -35,12 +35,13 @@
     {% set context_prompts = ["怎麼查看學生送審的備審？", "如何給學生自傳修改建議？"] %}
   {% endif %}
 {% elif user.role == "staff" %}
-  {% set context_actions = [("查看電子獎狀", url_for("certificate.staff_list")), ("查看表單", url_for("forms.staff_forms"))] %}
+  {# 電子獎狀隱藏時（管理員「功能開關」，2026-11-25）不出現獎狀捷徑與提問 #}
+  {% set context_actions = ([("查看電子獎狀", url_for("certificate.staff_list"))] if show_e_certificate else []) + [("查看表單", url_for("forms.staff_forms"))] %}
   {% if chief %}
     {% set context_actions = [("查看全年級學生", url_for("staff.chief_students"))] + context_actions %}
-    {% set context_prompts = ["如何查看待核准的電子獎狀？"] %}
+    {% set context_prompts = ["如何查看待核准的電子獎狀？"] if show_e_certificate else ["怎麼查看各年級學生的畢業門檻進度？"] %}
   {% else %}
-    {% set context_prompts = ["怎麼建立電子獎狀並送主任確認？"] %}
+    {% set context_prompts = ["怎麼建立電子獎狀並送主任確認？"] if show_e_certificate else ["怎麼找到要給學生下載的表單？"] %}
   {% endif %}
   {% if endpoint == "forms.staff_forms" %}
     {% set context_prompts = ["怎麼找到要給學生下載的表單？"] %}
@@ -56,7 +57,7 @@
 {% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-hub.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/assistant.css') }}">
-<div class="assistant as-v2" data-assistant data-endpoint="{{ url_for('assistant.assistant_ask') }}" data-user="{{ user.id }}">
+<div class="assistant as-v2" data-assistant data-endpoint="{{ url_for('assistant.assistant_ask') }}" data-user="{{ user.id }}" data-tour-declined-url="{{ url_for('assistant.tour_declined') }}"{% if tour_declined %} data-tour-quiet{% endif %}>
   <button class="assistant__toggle" type="button" data-assistant-toggle aria-label="開啟資管科小助手" title="資管科小助手" aria-expanded="false" aria-controls="assistant-panel">
     <svg class="as-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
   </button>

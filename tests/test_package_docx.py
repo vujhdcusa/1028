@@ -43,11 +43,11 @@ def test_package_follows_weighted_chapter_order_and_lists_records():
     assert "不可引用的草稿" not in joined
     assert "班級學藝股長" in joined
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
-    assert [line[:2] for line in headings] == [f"{n:02d}" for n in range(1, 10)]
+    assert [line[:2] for line in headings] == [f"{n:02d}" for n in range(1, 11)]
     # 北商資管（115 簡章第 70 頁，2026-11-10 核對）：學習能力 30% 含成績、自傳讀書計畫、幹部社團；
     # 專業成果（專題）、證照各 30%；競賽只在「其他」10%。01 封面與目錄改成封面頁＋目錄頁，不再是章節。
     assert [line[3:] for line in headings] == [
-        "報名資格證明", "歷年成績單與排名", "自傳", "讀書計畫", "證照證明",
+        "簡歷表", "報名資格證明", "歷年成績單與排名", "自傳", "讀書計畫", "證照證明",
         "專題／作品集", "社團與幹部經歷", "競賽成果", "其他有利審查資料",
     ]
 
@@ -105,6 +105,13 @@ def test_cover_lists_program_and_student_fields_before_toc():
     assert texts.index("備 審 資 料") < texts.index("目　錄")
 
 
+def test_cover_starts_with_department_logo_and_name():
+    package = _build("confirmed")
+    first = package.paragraphs[0]
+    assert first._p.xpath(".//pic:pic"), "封面第一段應該是資管科標誌圖片"
+    assert package.paragraphs[1].text == "資訊管理科"
+
+
 def test_toc_lists_every_chapter_with_page_number_field():
     package = _build("confirmed")
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
@@ -120,7 +127,7 @@ def test_toc_lists_every_chapter_with_page_number_field():
 def test_chapters_follow_program_weight_order():
     package = _build("confirmed")
     headings = [p.text[3:] for p in package.paragraphs if p.style.name == "Heading 1"]
-    assert headings[0] == "報名資格證明"  # 固定在最前
+    assert headings[:2] == ["簡歷表", "報名資格證明"]
     assert headings.index("證照證明") < headings.index("競賽成果")  # 證照 30% 在競賽 10% 前面
 
 
@@ -172,7 +179,7 @@ def test_confirmed_evidence_images_are_placed_in_two_column_grid(tmp_path):
         db.session.commit()
         package = Document(build_package_docx(student, program))
 
-    assert len(package.inline_shapes) == 1  # PDF 不放、未確認經歷的圖不放
+    assert len(package.inline_shapes) == 2  # 封面標誌＋1 張佐證；PDF 不放、未確認經歷的圖不放
     grid = next(t for t in package.tables if t._tbl.xml.count("<pic:pic") == 1)
     assert len(grid.columns) == 2
     assert "商業類技藝競賽 佳作" in grid.rows[0].cells[0].text

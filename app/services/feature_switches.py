@@ -1,0 +1,85 @@
+"""功能開關（2026-11-25 使用者決定）：電子獎狀、雙重驗證（六位數驗證碼）由系統管理員決定要不要顯示。
+
+- 「隱藏」不是刪程式：程式、資料表、既有資料、測試都保留，只是入口不顯示、直接打網址會被導回並說明「目前未開放」。
+- 預設隱藏（資料庫沒有這筆設定就當作隱藏）；存在 system_settings，不用加資料表或資料庫遷移。
+- 每次切換都寫一筆操作紀錄（Audit_Logs），記下從什麼狀態改成什麼狀態。
+- 開關頁：/admin/feature-switches（側欄「系統設定」→「功能開關」）。
+"""
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.extensions import db
+
+# 名稱 → 設定鍵、操作紀錄動作、畫面上的名稱與說明
+SWITCHES = {
+    "e_certificate": {
+        "key": "show_e_certificate",
+        "action": "system.e_certificate_switch",
+        "label": "電子獎狀",
+        "hidden_effect": "科辦選單、工作台、助理捷徑與學生經歷頁都不出現電子獎狀；直接打網址會導回並說明目前未開放。"
+                         "已核准的獎狀資料保留，紙本上的驗證網址仍可查驗。",
+        "shown_effect": "科辦可以審核、核准、開立電子獎狀，工作台的待處理件數會算進電子獎狀；學生可以在經歷頁申請。",
+    },
+    "two_factor": {
+        "key": "show_two_factor",
+        "action": "system.two_factor_switch",
+        "label": "雙重驗證（六位數驗證碼）",
+        "hidden_effect": "登入只要帳號密碼（或學校 Google），不再要求驗證器的六位數；帳號選單與帳號管理不出現雙重驗證。"
+                         "已設定的金鑰與備用碼保留，重新開啟後照舊使用。",
+        "shown_effect": "已設定驗證器的帳號登入時要輸入六位數；學校信箱帳號與正式站管理員依原本規定必須設定。",
+    },
+}
+
+
+def is_enabled(name):
+    """這個功能目前是否開放；沒有設定、資料表有問題時一律當作隱藏。"""
+    from app.models import SystemSetting
+
+    key = SWITCHES[name]["key"]
+    try:
+        row = SystemSetting.query.filter_by(key=key).first()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return False
+    return bool(row and row.value == "1")
+
+
+def save(name, enabled, user):
+    """儲存開關並寫入操作紀錄；呼叫端負責 commit。回傳是否有改變。"""
+    from app.models import AuditLog, SystemSetting
+
+    spec = SWITCHES[name]
+    row = SystemSetting.query.filter_by(key=spec["key"]).first()
+    previous = bool(row and row.value == "1")
+    value = "1" if enabled else "0"
+    if row:
+        row.value, row.updated_by_id = value, user.id
+    else:
+        db.session.add(SystemSetting(key=spec["key"], value=value, updated_by_id=user.id))
+    db.session.add(AuditLog(user_id=user.id, action=spec["action"], target_type="system_setting",
+                            detail_json={"from": previous, "to": bool(enabled)}))
+    return previous != bool(enabled)
+
+
+def status():
+    """開關頁用：[(名稱, 設定, 目前是否開放)]。"""
+    return [(name, spec, is_enabled(name)) for name, spec in SWITCHES.items()]
+
+
+HOME_ENDPOINTS = {"student": "main.student_dashboard", "teacher": "main.teacher_dashboard",
+                  "staff": "main.staff_dashboard", "admin": "main.admin_dashboard"}
+
+
+def closed_response(name):
+    """功能隱藏時直接打網址：顯示「此功能目前未開放」並給回工作台的按鈕，不出錯誤碼、不改任何資料。"""
+    from flask import render_template, url_for
+
+    from app.routes.main import get_current_user
+
+    user = get_current_user()
+    endpoint = HOME_ENDPOINTS.get(user.role) if user else None
+    label = SWITCHES[name]["label"]
+    return render_template("error_page.html", user=user, code=None, back=None,
+                           title="此功能目前未開放",
+                           message=f"「{label}」目前由系統管理員關閉，暫時不能使用；既有資料都保留。"
+                                   "需要使用時請洽系統管理員。",
+                           home_url=url_for(endpoint) if endpoint else None)

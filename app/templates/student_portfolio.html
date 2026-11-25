@@ -29,9 +29,10 @@
     <p class="muted">填上年級的資料會放進「我的五年」。</p>
     <div class="record-card__actions">
       <a class="button" href="{{ url_for('award.award_upload_page') }}" data-tour="從學校複製獎懲表格後，按這裡匯入。" data-tour-order="1">從學校獎懲記錄匯入</a>
+      {# 2026-11-25 使用者實測找不到缺曠：11-23 整合時從這頁移走，放回來（只存學期合計、不送外部 AI）
+         2026-11-26 使用者：兩個都是從學校匯入，按鈕同樣式、同命名 #}
+      <a class="button" href="{{ url_for('attendance.records') }}" data-tour="要匯入或查看單學期缺曠合計時按這裡。" data-tour-order="2">從學校缺曠課記錄匯入</a>
       <a class="button button--line" href="{{ url_for('award.discipline_records') }}">查看已保存的懲處紀錄</a>
-      {# 2026-11-25 使用者實測找不到缺曠：11-23 整合時從這頁移走，放回來（只存學期合計、不送外部 AI） #}
-      <a class="button button--line" href="{{ url_for('attendance.records') }}" data-tour="要匯入或查看單學期缺曠合計時按這裡。" data-tour-order="2">缺曠記錄查詢與匯入</a>
     </div>
   </div>{# 2026-11-25：原本這裡誤寫成 </section>，div 沒關，下面整頁被塞進同一個橫排，右半邊空著 #}
 
@@ -115,7 +116,7 @@
           {% if record.semester %}<span class="tag">{{ semester_labels.get(record.semester) }}</span>{% endif %}
           {% if record.evidence_items %}<span class="tag">佐證 {{ record.evidence_items|length }}</span>{% endif %}
           {% if record.source != "student" %}<span class="tag tag--source">{{ record.source_label }}</span>{% endif %}
-          {% if record.certificate and record.certificate.status == "approved" %}<span class="tag tag--ok">科辦電子獎狀</span>{% endif %}
+          {% if show_e_certificate and record.certificate and record.certificate.status == "approved" %}<span class="tag tag--ok">科辦電子獎狀</span>{% endif %}
         </div>
       </a>
       {% if fits %}
@@ -153,7 +154,7 @@
       {% endfor %}
     </div>
     <p class="pf-drop-hint" data-pf-drop-hint role="status" hidden>把檔案放在某一張卡片上，就會變成那一筆的佐證；新的紀錄請先按上方新增按鈕。</p>
-    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ ("還沒有專題與作品，按「新增專題與作品集」開始。" if project_view else "還沒有活動與經歷，按「手動新增經歷」開始。") if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
+    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ ("還沒有專題與作品，按「新增專題作品」開始。" if project_mode else "還沒有活動與經歷，按「新增一筆」開始。") if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
   </section>
 
   {% if legacy and not project_mode %}

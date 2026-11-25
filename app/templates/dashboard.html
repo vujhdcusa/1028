@@ -14,8 +14,8 @@
 {% set pending_total = class_rows|sum(attribute="pending") %}
 {% set class_arg = {"class_name": selected_class} if selected_class else {} %}
 <section class="work-shell work-shell--wide" data-work-role="teacher">
-  <header class="work-heading" data-tour="這裡只放現在要處理的事；完整內容在上方各分頁。" data-tour-order="1">
-    <div><h1>{{ user.display_name }} 老師</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}先看等你確認的備審和有缺口的學生，其他內容從下面的入口或上方分頁進去。</p></div>
+  <header class="work-heading" data-tour="你的工作台：每天先看這頁，只放現在要處理的事。" data-tour-order="1">
+    <div><h1>{{ user.display_name|teacher_title }}</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}先看等你確認的備審和有缺口的學生，其他內容從下面的入口或上方分頁進去。</p></div>
   </header>
   {% include "partials/announcement_home.html" %}
   {% include "partials/teacher_class_filter.html" %}
@@ -26,7 +26,7 @@
   {% include "partials/teacher_attention.html" %}
 
   {# 設計評審 T1：和上面「班上誰需要關心」性質相近，收成一個可展開的區塊（漸進揭露） #}
-  <details class="work-panel" data-grad-overview data-tour="最需要關心的學生放在這裡，完整名單在「畢業門檻」。" data-tour-order="3">
+  <details class="work-panel" data-grad-overview data-tour="點開看門檻有缺口的學生，按「查看」進案件頁。" data-tour-order="5">
     <summary class="work-panel__head"><div><h2>畢業門檻：需要優先關心的學生（{{ grad.priority|length }}）</h2><p>依學生已確認的證照與成績單整理，專四下起才會正式列出缺口。</p></div></summary>
     <p><a class="button button--line button--small" href="{{ url_for('main.teacher_graduation', **class_arg) }}">全部畢業門檻</a></p>
     {% if grad.priority %}
@@ -44,7 +44,7 @@
     <p class="small muted">{{ grad_disclaimer }}</p>
   </details>
 
-  <div class="work-metrics teacher-entries" data-teacher-entries data-tour="完整內容各自一頁：畢業門檻、學生名單、目標校系。" data-tour-order="4">
+  <div class="work-metrics teacher-entries" data-teacher-entries data-tour="完整內容在這三張卡，左側選單也能進。" data-tour-order="6">
     <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_graduation', **class_arg) }}"><span>畢業門檻</span><strong>{{ grad.total }}</strong><small>人 · 已達門檻 {{ grad.met }}、有缺口 {{ grad.gap }}、資料待確認 {{ grad.data }}、修課中 {{ grad.other }}</small></a>
     <a data-feature-id="teacher-dashboard-roster" class="work-metric work-metric--link" href="{{ url_for('main.teacher_roster', **class_arg) }}"><span>學生名單</span><strong>{{ class_rows|length }}</strong><small>人 · 搜尋、排序、匯出 Excel</small></a>
     <a class="work-metric work-metric--link" href="{{ url_for('main.teacher_targets', **class_arg) }}"><span>目標校系</span><strong>{{ target_statistics|length }}</strong><small>所學校 · 已選目標校系 {{ class_rows|selectattr("targets")|list|length }} 人</small></a>
@@ -53,14 +53,14 @@
 {% elif user.role == "staff" %}
 {% set staff_total = staff_pending_certificates %}
 <section class="work-shell work-shell--wide" data-work-role="staff" data-work-queue>
-  <header class="work-heading" data-tour="這裡是科辦今天要處理的事情。" data-tour-order="1">
+  <header class="work-heading" data-tour="你的工作台：右上角寫今天有幾件待處理。" data-tour-order="1">
     <div>
       <h1>科辦工作台</h1>
-      <p>{% if staff_total %}有 {{ staff_total }} 件電子獎狀待核准。{% else %}目前沒有待處理的事項。{% if not show_e_certificate %}電子獎狀功能目前關閉。{% endif %}{% endif %}</p>
+      <p>{% if staff_total %}有 {{ staff_total }} 件電子獎狀待核准。{% else %}目前沒有待處理的事項。{% endif %}</p>
     </div>
     <span class="queue-badge{% if staff_total %} queue-badge--strong{% endif %}">{{ staff_total }} 件待處理</span>
   </header>
-  <section data-staff-work-entries aria-labelledby="staff-work-entries-title" data-tour="從這裡進入常用的科辦工作。" data-tour-order="2">
+  <section data-staff-work-entries aria-labelledby="staff-work-entries-title" data-tour="常用工作都在這裡，點卡片進去；左側選單同一組。" data-tour-order="3">
     <div class="work-panel__head"><h2 id="staff-work-entries-title">常用工作</h2></div>
     {# 設計評審 A1（2026-11-25）：原本只有兩個連結、看起來像沒功能。改成列出側欄裡這個帳號能用的每一頁（和側欄同一份清單，權限一致）並附一句用途 #}
     {% set staff_hints = {
@@ -80,7 +80,7 @@
   </section>
 
   {% if show_e_certificate %}
-  <div class="work-metrics staff-todo" data-tour="點數字卡直接到要處理的地方。" data-tour-order="3">
+  <div class="work-metrics staff-todo" data-tour="有待處理時出現數字卡，點它直接去處理。" data-tour-order="2">
     <a class="work-metric work-metric--link" href="#staff-certificates"><span>待核准電子獎狀</span><strong>{{ staff_pending_certificates }}</strong><small>服務證明、TA 證明</small></a>
     {% include "partials/announcement_deadline_card.html" %}
   </div>

@@ -329,9 +329,12 @@ def reviews_for(viewer, limit=10):
 
 
 def owner_choices(viewer):
-    """可選的負責人：啟用中的導師、科辦與管理員（不含學生）。"""
-    return (User.query.filter(User.role.in_(("teacher", "staff", "admin")), User.is_active.is_(True))
+    """可選的負責人：啟用中的導師與科辦（不含學生）；自己排第一個。
+    11-26 走查：改善建議是約談學生、提醒補資料，系統管理員只管帳號與設定，不列進來（管理員自己看時仍列自己）。"""
+    rows = (User.query.filter(User.role.in_(("teacher", "staff")), User.is_active.is_(True))
             .order_by(User.role, User.display_name).all())
+    others = [u for u in rows if u.id != viewer.id]
+    return [viewer, *others] if viewer.is_active else others
 
 
 def decide(viewer, suggestion_id, action, owner_id=None, due=None, today=None):

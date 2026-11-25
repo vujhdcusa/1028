@@ -18,6 +18,34 @@ def graduation_policy_defaults():
     return {"graduation_policy_fallback": FALLBACK, "graduation_policy_source": SOURCE}
 
 
+TOUR_DECLINED_KEY = "tour_declined:{}"
+
+
+@assistant_bp.app_context_processor
+def tour_declined_flag():
+    """按過一次「不用導覽」就記在伺服器（2026-11-26 使用者：原本只記在瀏覽器，換網址或換電腦又一直問）。"""
+    user = get_current_user()
+    if not user:
+        return {}
+    from app.models import SystemSetting
+    row = SystemSetting.query.filter_by(key=TOUR_DECLINED_KEY.format(user.id)).first()
+    return {"tour_declined": bool(row)}
+
+
+@assistant_bp.post("/assistant/tour-declined")
+@role_required("student", "teacher", "staff", "admin")
+def tour_declined():
+    """記住這個帳號不要再主動問「需要導覽嗎？」；每頁仍可從頭像選單「看這頁的導覽」打開。"""
+    from app.extensions import db
+    from app.models import SystemSetting
+    user = get_current_user()
+    key = TOUR_DECLINED_KEY.format(user.id)
+    if not SystemSetting.query.filter_by(key=key).first():
+        db.session.add(SystemSetting(key=key, value="1", updated_by_id=user.id))
+        db.session.commit()
+    return jsonify({"ok": True})
+
+
 @assistant_bp.post("/assistant/graduation-policy")
 @role_required("student", "teacher", "staff", "admin")
 def graduation_policy():

@@ -10,12 +10,12 @@
 
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="teacher">
-  <header class="work-heading" data-tour="這一頁看本班學生選了哪些目標學校與科系。" data-tour-order="1">
+  <header class="work-heading" data-tour="學生想考的二技校系；只代表意願，不是報名。" data-tour-order="1">
     <div><h1>目標校系</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}只代表有意願，不等於報名。</p></div>
   </header>
   {% include "partials/teacher_class_filter.html" %}
   {% if class_rows %}
-  <section class="work-panel" id="target-statistics" data-target-statistics>
+  <section class="work-panel" id="target-statistics" data-target-statistics data-tour="每列一所學校；誰選的看「學生名單」的送審校系。" data-tour-order="3">
     <div class="work-panel__head"><div><h2>本班目標學校統計</h2><p>依學生目前選的目標校系統計，只代表有意願，不等於報名。同一位學生選同一所學校的好幾個科系，學校只算一次；一人可選多校，加總可能超過班級人數。</p></div></div>
     {% if target_statistics %}
     <div class="table-wrap">

@@ -11,7 +11,7 @@ from sqlalchemy import inspect
 
 from app import create_app
 from app.extensions import db
-from app.models import AuditLog, User, UserBackupCode
+from app.models import AuditLog, SystemSetting, User, UserBackupCode
 from app.services import two_factor
 
 
@@ -25,6 +25,8 @@ def make_app(required=True):
             user = User(username=username, display_name=username, role=role, email=f"{username}@stu.ukn.edu.tw")
             user.set_password("pw")
             db.session.add(user)
+        # 2026-11-25 起雙重驗證預設在「功能開關」隱藏；這裡測的是開啟時的行為（隱藏時見 test_feature_switches.py）
+        db.session.add(SystemSetting(key="show_two_factor", value="1"))
         db.session.commit()
     return app
 
@@ -150,6 +152,9 @@ def test_google_login_also_needs_two_factor():
     from tests.test_school_google_login import FakeGoogleLogin, school_app, start
     app, _ = school_app(FakeGoogleLogin())
     app.config["TWO_FACTOR_REQUIRED"] = True
+    with app.app_context():
+        db.session.add(SystemSetting(key="show_two_factor", value="1"))
+        db.session.commit()
     client = app.test_client()
     response = client.get(f"/auth/google/callback?state={start(client)}&code=c")
     assert response.headers["Location"].endswith("/login/two-factor/setup")

@@ -236,6 +236,12 @@ def test_chief_export_all_grades_and_by_class(world):
 
 
 def test_assistant_export_has_no_roster_and_other_roles_blocked(world):
+    # 2026-11-26 起科助預設可看名單；主任關掉「查看全年級學生」後才沒有名單
+    from app.extensions import db
+    from app.models import SystemSetting
+    with world.app_context():
+        db.session.add(SystemSetting(key="assistant_perm.student_view", value="0"))
+        db.session.commit()
     book = openpyxl.load_workbook(BytesIO(login(world, "assist").get("/staff/meeting/export.xlsx?scope=by_class").data))
     assert book.sheetnames[0] == "彙總" and "名單" not in book.sheetnames and "甲班" not in book.sheetnames
     assert login(world, "tea").get("/staff/meeting/export.xlsx?scope=all").status_code in (302, 401, 403)

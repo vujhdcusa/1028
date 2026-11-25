@@ -6,6 +6,157 @@
 - 驗證結果：用新程式重建示範資料（埠 5251，`instance/demo-5251.db`）：`111534903` 能登入、入學學年度 111，畢業門檻頁顯示「111 學年度入學」並用 111 學年度科目表；資料庫沒有舊學號。完整測試 `python -m pytest -q` 2534 項通過、1 項略過。
 - 未處理：展示站 5013、5019、5021、5031、5097 用的是已建好的資料庫（不准動），仍是舊學號，要重建展示站才會換；桌面 11-26 版報告書、簡報、講稿由 H 同步。
 
+
+## 2026-11-26｜Claude｜科助開放查看個別學生、教職員每頁導覽補完整
+
+- 目標：使用者問科助為什麼看不到學生的證照、出缺勤、被當、記過、重修，決定「全部開放給科助」；另外反映不知道怎麼操作，要求「每頁導覽寫得更完整」。
+- 科助開放：新增科助權限「查看全年級學生」（`app/services/assistant_permissions.py`，預設開、主任可關）；`app/routes/staff.py` 新增 `_student_viewer_or_403`，全年級學生名單、學生詳細頁、證照原檔、達成率與預警的點數字名單改用它；`app/services/meeting_stats.py` 新增 `full_view`，有權限的科助預警也算缺曠、Excel 有名單；`app/services/staff_nav.py` 科助側欄加「全年級學生」。`app/services/chief_student_view.py` 新增 `course_flags`：不及格＝已確認成績低於 60 分，需重修＝不及格且之後沒有同名科目及格；名單加「不及格／需重修」「懲處」欄（`staff_students.html`），詳細頁加「不及格與需重修」區塊、成績與懲處標記（`staff_student_detail.html`）。畫面上「缺曠只有主任可看」的說明一併改掉（`staff_meeting.html`、`partials/teacher_attention.html`），專題規則 `AGENTS.md` 第 8 節記下這次決定。
+- 導覽：「需要導覽嗎？」每個帳號只問一次，之後入口藏在帳號選單；`app/static/js/components.js` 讓教職員版型每頁標題旁出現「▶ 這頁怎麼用」。導覽文字改成「要按哪裡、按了會怎樣」，並補步驟：導師工作台 6 步（含共用的班級篩選、送審件數、班上誰需要關心）、學生名單 7 步、畢業門檻 4 步、目標校系 3 步、學期回顧 5 步（原本 0 步）、學生詳細頁 6 步；科辦工作台、年級總覽、達成率與預警、轉學生、操作紀錄、全年級學生、學生詳細頁各 3～5 步。注意：`data-tour-order` 不能用 0（程式把 0 當成排最後）。
+- 測試：更新 `tests/test_chief_all_students.py`、`test_meeting_stats.py`、`test_staff_student_view_a5.py`、`test_w1_data_consistency.py`、`test_transfer_review_nov19.py`、`test_award_certificates.py`（舊斷言「科助看不到」改成「主任關掉權限後看不到」，並驗證預設看得到），`test_chief_classes.py`、`test_file_preview.py`、`test_graduation_dashboards.py` 改成新導覽文字與新標題；新增不及格、需重修、懲處與科助側欄測試。導覽文字依 `test_tour_specific_pages.py` 規定每步 30 字以內，太長的拆成兩步（例如審核表單另一步）。
+- 完整測試（04:3x 時的工作區）：2541 通過、24 失敗。修正後受影響的 14 個測試檔 223 項全部通過。其餘不是這次造成：自傳備份 11 項與表單頁 1 項在已提交版本 `222979d1` 就失敗；`test_auth`、`test_friendly_errors` 是 `app/__init__.py` 裡別的對話未提交的「403 改轉回自己工作台」造成；`test_admin_ocr_device` 是本資料夾 `.env` 把 OCR 設成顯示卡（環境因素）。
+- 瀏覽器（5252，本分支）：科助登入看到「全年級學生」、名單新欄位、詳細頁各區塊；「▶ 這頁怎麼用」播放 3 步正常；達成率與預警 8 個數字可點、名單頁 200。
+- 未做：學生端與管理員頁面的導覽沒動；示範資料沒有不及格與懲處的學生，畫面上這兩種情況只靠自動測試驗證。
+
+## 2026-11-26｜Claude｜導師端走查與修正 8 項（含科辦通知）
+
+- 目標：使用者要求以導師身分實際操作每一頁、列出看不懂或不合理的地方並逐一修。先在 `oral-aligned-1124` 改，後依使用者決定（定版是本分支）把導師端修正搬過來、展示分支還原乾淨；管理員端改由另一個對話負責，這裡不動管理員頁面與 `design-system.css`。
+- 修正：(1) 工作台標題「陳導師 老師」重複稱謂，新增 `teacher_title` 過濾器（`app/__init__.py`，`dashboard.html`、`partials/autobiography_comments.html` 套用）；(2) 學生名單「自傳狀態：已送審」但自傳 0 字——備審先送、還沒寫自傳時改顯示「未起稿」（`app/services/teacher_export.py`）；(3) 學生沒有自傳時審核區不再出現「我已查看自傳」勾選框（`teacher_student.html`）；(4) 學期回顧叫導師去「達成率與預警頁」（導師沒有這頁），依角色改提示；負責人清單不列系統管理員、自己排第一並預設選取（`term_review.html`、`app/services/term_review_service.py`）；(5) 電子獎狀在功能開關隱藏時，科辦、主任仍收到「電子獎狀申請等待處理」，點了跳「目前未開放」——通知數字與列表排除獎狀通知，資料保留（`app/routes/graduation.py`）；(6) 「班上誰需要關心」每人兩顆一樣的「提醒學生」，改標明原因「提醒學生：缺件」；同區塊 `data-attentiondata-tour` 屬性黏在一起，導覽說明失效，已分開（`partials/teacher_attention.html`）；(7) 學生名單「操作」欄被擠出畫面，改固定貼右側（樣式寫在 `teacher_roster.html` 內）。
+- 驗證：預覽站 5252（本分支）以導師實際操作：標題「陳導師」、名單三人自傳狀態正確、林小美審核區無勾選框、送出「需要修改」成功（在 `oral-aligned` 版本測）、學期回顧負責人「*陳導師、林科助、陳主任」；以科助登入通知頁「目前沒有通知」、鈴鐺無數字。完整測試結果見下一步。
+- 轉交管理員端對話：帳號列「啟用中」像按鈕、OCR 頁寫「開發筆電 RTX 4060」；對方已修並提交（`c9b8a618`）。
+- 未做：工作台「班上誰需要關心」與「畢業門檻」的需要關心人數定義不同（學期回顧寫預警 1 人，工作台列 3 人）；學期回顧頁沒有班級篩選；帳號選單的折射、玻璃效果是使用者 11-25 要求保留，沒動。
+
+## 2026-11-26｜Claude｜管理員端第二輪：一般設定頁、總覽 U4 卡片、開關統一、新增一位學生
+
+- 目標：使用者要求把走查清單剩下的項目也修掉；功能開關「按下去沒反應」；總覽「不是很清楚」，要用全站定案的卡片樣式。
+- 修改：新增 `/admin/settings`「一般設定」（`app/templates/admin_settings.html`，從總覽搬出檢核日期、電子郵件通知、登入網段，儲存後回到這頁）；總覽改 U4 卡片（只在本頁模板內寫樣式，色票沿用 `--card-glass` 等，沒有就用 `--sheet`）；共用小開關 `app/static/css/switch.css`、`app/static/js/switch.js`（`base.html` 載入），套到功能開關、一般設定、修改密碼、Google 登入設定、科助權限；修業科目表列出內建學分；課程規則空白說明；帳號管理「新增一位學生」（`POST /admin/accounts/student`）。開關樣式依使用者先後回饋從膠囊大開關改回小開關、拿掉文字。
+- 測試：`tests/test_admin_walkthrough_1126.py` 共 12 項通過；相關 20 個測試檔依序執行 206 項通過；總覽與畢業門檻相關 5 檔後再跑，修正 `test_graduation_case_pages.py` 轉址斷言後 22 項通過。依規定沒有跑整套。
+- 瀏覽器：預覽站 5126 實際按功能開關（開→關）、總覽電子郵件開關一按即存、總覽新版面手機寬度截圖確認。
+
+## 2026-11-26｜Claude｜管理員端走查與修正 19 項
+
+- 目標：使用者說管理員端「不懂系統的人會覺得操作邏輯很奇怪」，要逐頁實際操作、列清單、逐一修。清單與未修項目見 `docs/05_交接與專案管理/管理員端走查問題清單_2026-11-26.md`。
+- 主要修正：帳號管理加重設密碼（臨時密碼只顯示一次）、停用前確認、雙重驗證關閉時不掛警示、清單顯示班級、角色排序；學校法人全名對不到名錄（也影響學生端地圖）；AI 設定與安全自我檢查不再把「勾了沒金鑰」說成已開啟；導師班級顯示每班學生數與沒導師的班；操作紀錄編號可點到帳號、對象改中文；排行篩選選項（學生端不讀）移出側欄；側欄亮錯頁；開發者指令改白話。
+- 修改檔案：`app/routes/admin.py`、`app/routes/admin_schools.py`、`app/services/{audit_service,school_directory,security_check,class_assignment_service,staff_nav}.py`、`app/templates/{admin_accounts,admin_ai,admin_ai_runs,admin_ai_run_detail,admin_agent,admin_audit_logs,admin_classes,admin_dashboard,admin_google_workspace,admin_login_logs,admin_match_filters,admin_programs,admin_security_check,admin_student_batch,forms_list}.html`；測試新增 `tests/test_admin_walkthrough_1126.py`（8 項），調整 `tests/test_admin_w3_pages.py`、`tests/test_auth.py`、`tests/test_work_layer.py` 的舊字樣。
+- 驗證：管理員相關 24 個測試檔 178 通過、1 失敗（`test_admin_ocr_device` 受本工作樹 `.env` 的 `OCR_DEVICE` 影響，改 CPU 後 8 項通過，與本次無關）；新增 8 項通過。獨立預覽站 5126 實際操作重設密碼、帳號清單、學校、導師班級、AI、安全檢查、Google、表單、操作紀錄，結果符合。完整測試開跑後依使用者規定（不跑整套、避免 CPU 滿載）中途停止，沒有完整測試結果。
+- 下一步：5097 換版要使用者同意；總覽頁設定搬移等 5 項待決定。
+
+## 2026-11-26｜Claude｜功能開關頁改成開／關切換
+
+- 目標：使用者看 5097 的「功能開關」頁說「要有可以關閉的功能」；問清楚後選「改成開／關切換」：一眼看出開或關，用字「開啟／關閉」，不再寫「隱藏／打開」。效果不變。
+- 修改內容：每個功能改成一個開關（關閉＝中灰、圓鈕在左；開啟＝主色、圓鈕在右），旁邊寫「開啟／關閉」與「按一下關閉／開啟」，按下就切換並顯示「已關閉電子獎狀，其他人重新整理頁面後生效」。仍是一般表單送出，不靠 JavaScript；開關高度 44px；有螢幕閱讀器用的開關狀態。「此功能目前未開放」頁的說明改寫「由系統管理員關閉」。
+- 修改檔案：`app/templates/admin_feature_switches.html`、`app/services/feature_switches.py`；測試 `tests/test_feature_switches.py`、`tests/test_e_certificate_switch_buttons.py`。
+- 驗證結果：測試站 5247 管理員實際按開關來回切換，電腦 1280／手機 375 × 深淺色八張截圖，主控台 0 錯誤；第一次截圖發現關閉狀態在淺色是黑底、深色是白底白鈕看不清，改成固定中灰後重拍確認。相關測試 49 項通過。
+- 下一步：等主對話把主線更新到展示站。
+## 2026-11-26｜Claude｜「我的資料」分頁寬度統一、缺曠按鈕改名、獎懲拿掉 PDF 上傳
+
+- 目標：使用者截圖指出活動與經歷、專題與作品集、我的檔案三頁比上方分頁列寬、凸出去；缺曠按鈕名稱與樣式和獎懲不一致；獎懲匯入不需要 PDF。
+- 原因：成績單、證照頁由 `ocr.css` 設成 1100 寬，另外三頁沿用全站 1200 寬。
+- 修改：
+  - `app/static/css/student-v2/shell.css`：`student-portfolio`、`student-files` 的標題列與內容改成 1100 寬。
+  - `app/templates/student_portfolio.html`：「缺曠記錄查詢與匯入」改為「從學校缺曠課記錄匯入」，樣式和「從學校獎懲記錄匯入」相同；「查看已保存的懲處紀錄」移到最後。空白提示改成對得上實際按鈕（原本寫「手動新增經歷」，專題頁也誤顯示活動的提示）。
+  - `app/templates/student_graduation_check.html`：同一個缺曠連結改名。
+  - `app/templates/award_upload.html`：拿掉「或上傳 PDF、截圖」整區（會送 Google Gemini），只留貼上；拿掉只剩一個選項的「推薦」標籤。後端上傳路由保留，以前上傳過、未核對完的記錄仍可從頁面下方打開。
+  - `tests/test_award_records.py`：原本檢查頁面有 Gemini 提醒，改成檢查頁面沒有 PDF 上傳欄位。
+- 驗證：相關 10 個測試檔 148 項通過（第一次 1 項失敗即上述預期改動，改測試後 `test_award_records.py` 31 項通過）。隔離展示站 5231 以測試學生登入，量測五個分頁的分頁列、標題列、內容左右邊界一致，內容無超出；截圖確認按鈕與獎懲頁。
+- 未做：`scripts\check.ps1` 不在本工作目錄，沒有跑；完整測試沒跑。公開站 5097 是 `D:\democase\install-rehearsal-1126` 的複本，尚未同步本次修改。
+
+## 2026-11-26｜Codex｜報告前合併自傳 A4 與 Word 簡歷表
+
+- 目標：在 `claude/fix-autobio-nudge` 合併 `claude/fix-bio-a4-cbfd1d`（`d5930919`）。
+- 變更：沿用來源分支的 A4 工具列、編輯切換、簡歷表、證照匯出與自動儲存修正。唯一衝突在本日誌，兩邊紀錄皆保留。
+- 驗證：`tests/test_portfolio_view.py`、`tests/test_package_docx.py`、`tests/test_package_review_notifications.py` 同一程序執行，22 項通過、1 項 pytest 快取設定警告。`instance/ui-audit/a4-merge-1126/pytest-focused.log`。
+- Chromium 用隔離示範站 5086 與專五測試帳號拍攝合併前後 1280／375 畫面，兩寬度均能從 A4 切至文字編輯器。截圖與尺寸紀錄在 `instance/ui-audit/a4-merge-1126/`。A4 內的圖片在截圖時遮蔽。
+- 下一步：等使用者核准本機合併提交，再開隔離站走完學生撰寫、儲存、送審、導師退回、學生讀留言與重送。融合 5 暫停。
+
+## 2026-11-26｜Claude｜修正：備審資料頁「產出備審資料」深色卡上的字看不到
+
+- 目標：使用者截圖回報，`/student/targets/<id>` 深色卡上的「已完成」「去補」「選擇放進備審的資料」「預覽 A4」幾乎看不到。
+- 原因：`gap.css` 用 `--accent-soft`（只有 11%～14% 不透明）調深色卡上的字色，字接近透明；深色模式的一般連結也一樣。
+- 修改：改用不透明的 `--accent` 調色；深色模式的卡片連結用 `--accent`。
+- 修改檔案：`app/static/css/student-v2/gap.css`。分支 `claude/fix-ink-card`（工作樹 `.claude/worktrees/fix-ink-card`，基底 `claude/fix-autobio-nudge` 的 `8ac02139`；因為自傳 A4 的工作樹有別人正在改，所以另開）。
+- 驗證結果：測試站 5242、學生 113534903、`/student/targets/120`，電腦 1280 與手機 375 × 深淺色，卡片文字最低對比由 1.21 提高到 5.92，主控台 0 錯誤；`tests/test_gap_checklist.py` 通過。改前改後截圖在工作樹 `instance\shots\`。
+- 下一步：使用者同意後已併入 `claude/fix-autobio-nudge`（未推送）；本機 5071、5097 已提供新樣式，網頁重新整理即可看到。
+
+## 2026-11-26｜Codex｜備審 A4 編輯區與 Word 簡歷表
+
+- 目標：核對 A4 的上一步／下一步、直接改字與退出，讓工具列及素材各有位置，並對齊 A4 與 Word 的簡歷表和證照圖片。
+- 修改：`student_autobiography.html`、`student-writing-layout.css`、`autobiography-preview-mode.js`、`a4-fit.js`。工具列排在紙面上方，素材在桌機放於旁欄、手機放於紙面上方。紙面可獨立捲動，工具列有「編輯文字」入口，兩種編輯方式共用文字及復原紀錄。
+- 修改：`package_service.py`、`portfolio_view.py`、`portfolio_papers.html`。簡歷表共用身分欄、照片及確認紀錄，Word 將它列在目錄和第一章。證照圖片共用篩選及排序。Word 證照圖片格移除框線，遇到檔名為 PNG、內容為 WebP 的證照時，匯出過程轉成 PNG。
+- 驗證：十個相關測試檔共 144 項通過。Chrome 1280px／375px 用本機隔離示範站確認改字、復原、重做、退出、目錄跳轉及素材與紙面互不重疊。導師端開到同一位示範學生與原段落。實際下載 Word 解析，四張證照與 A4 順序及像素相同。前後截圖收在本工作樹 `logs/a4-browser/`。
+- 版本：在 `claude/fix-bio-a4-cbfd1d` 本機合併定版 `8ac02139`，合併提交為 `f2c619eb`。日誌衝突兩邊皆保留，11-26 紀錄置前。下一步處理 375px 工具列與素材、檔案預覽。
+
+## 2026-11-26｜Claude＋GPT｜五角色走查：修導師退回留言學生看不到
+
+- 目標：報告前請 GPT（Codex gpt-6.1-sol）在測試站 5071 依序走查學生、導師、科主任、科助、管理員，電腦與手機都截圖。
+- 走查結果（`instance/walkthrough-gpt/總報告.md`，截圖 390 張）：科主任、管理員全部通過；五角色 58 組頁面主控台 0 錯誤、0 破圖、0 個 5xx、沒有橫向超出。
+- 修正 P0：學生還沒寫自傳就送審、導師退回時，學生端「導師確認」區塊看不到留言（留言只放在自傳的送審進度裡）。`app/templates/student_gap.html` 在沒有自傳且狀態為「請你修改」時直接顯示導師留言；測試 `tests/test_package_review_notifications.py` 新增一項。
+- 不是錯誤：走查指定的 113534901 是專三，自傳要專五才能儲存（年級限制照設計）；科助沒有帳號、班級管理權限（403 照設計）。
+- 未修 P1：A4 預覽有簡歷表、求學歷程，Word 依學校章節順序產出、沒有簡歷表。要改 Word 匯出主程式，報告後處理。
+- 驗證：`test_package_review_notifications.py`、`test_gap_checklist.py`、`test_main_line_routes.py` 共 22 項通過。
+
+## 2026-11-26｜Claude｜報告前定版：合併 B～F、正式標誌、破圖修正與全站點擊檢查
+
+- 目標：11-26 要把系統報告給老師，今晚定版公開展示站，確定「按得到、圖不破、點了不壞」。
+- 修改內容：
+  - 合併子任務 B（登入頁統一）、C、D（功能開關）、E、F（後台長頁），`admin_accounts.html` 衝突時兩邊都保留。
+  - 把資管科正式標誌（`fbbdde2c`）搬進本分支（`911e0df2`）；展示分支 `codex/oral-aligned-1124` 沒有動。
+  - 簡歷表沒放照片時不再顯示破圖：`app/static/css/portfolio-view.css` 加 `.pv-resume-sheet__photo img[hidden] { display: none; }`。
+  - 測試員技能新增 `.claude/skills/ui-tester/scripts/click_smoke.py`：每個角色 × 電腦／手機，找破圖、被蓋住的按鈕、實際打開站內連結、主控台錯誤。
+  - 桌面 `專題報告_2026-11-26` 的兩個一鍵啟動檔改成 OCR 用顯示卡（`OCR_DEVICE=dml`、`OCR_DML_DEVICE_ID=1`，RTX 4060）。
+- 驗證結果：
+  - 完整測試（`3eedfff0`）：2543 項通過、1 項略過、0 失敗（44 分鐘）。之後只多改 CSS 兩行與檢查腳本，沒有重跑。
+  - 點擊檢查（和公開站一樣的開法，埠 5071）：站內 283 個連結全部可開、主控台 0 錯誤；破圖 1 處已修；「被蓋住」逐條看過都是捲動後可按的誤報。報告：`instance/ui-audit/smoke-5071/報告前檢查.md`。
+- 交接：`docs/05_交接與專案管理/今晚交接_報告前_2026-11-26.md`。
+- 下一步：子任務 H（文件簡報）、I（安裝演練）回報後檢查；自傳新版面（子任務 A）報告後再做。
+
+## 2026-11-25｜Claude｜修正測試報告 T01：自傳 A4 編輯版面可進可出、空章節縮小、上一步／下一步、證照圖片自動放入
+
+- 目標：系統測試報告 T01（`docs/05_交接與專案管理/系統測試報告_2026-11-25.md`）。學生 113534903 開 `/student/autobiography?program_id=120`：一進頁面就被鎖在 A4、沒有按鈕回到原本的編輯器；整份 A4 要捲 20 屏；使用者回報的上一步／下一步不見、證照章要自動放證照圖片。在自己的工作樹 `.claude/worktrees/fix-bio-a4-cbfd1d`（分支 `claude/fix-bio-a4-cbfd1d`）改，測試站 5241（唯讀複製 5013 的資料庫與上傳檔）。
+- 修改內容：
+  1. A4 ⇄ 編輯文字切換：A4 上方加兩顆鈕「A4 紙面（可直接改）」「編輯文字（素材、小助手、導師意見）」，不用儲存就能來回切；兩邊改的是同一份表單，切回 A4 時把編輯器的字帶回紙上；記住這個分頁上次選哪一邊（`sessionStorage`），儲存後重新載入不會又被丟回 A4。用的是 CSS 裡原本就有、沒被使用的 `.bio-view-modes`。
+  2. 空章節不佔整張紙：只有「尚無資料」或「請附上…」的章節，在編輯畫面縮成一小張並註明「匯出 Word 仍會保留一頁」（Word 每章換頁，已核對 `package_service`）；放進素材後自動恢復整頁。工具列「目錄」鈕改成跳到全尺寸的「文件大綱」並展開（手機整頁縮小時，紙上目錄的字太小點不到）。
+  3. 上一步／下一步：從三欄版暫存提交 `87d9cbe4` 只搬撤銷／重做的邏輯與 ↶ ↷ 鈕，放在 A4 工具列與編輯文字工具列；兩邊共用同一份紀錄，連續打字 1 秒內算一步；不搬三欄版版面。
+  4. 證照證明章自動放「已確認、上傳檔是圖片」的證照（兩欄、圖下寫名稱），和 Word 匯出（`_credential_body` 的 `_image_path` 規則）一致；手動上傳圖片保留在下方。預覽 A4 頁一樣會顯示。
+  5. 順帶發現並修的兩個既有問題（不修會讓這頁主控台報錯或工具列消失）：
+     - 自傳「停 2 秒自動儲存」送 JSON、權杖放 `X-CSRFToken` 標頭，但 `app/security.py` 只看表單欄位，瀏覽器裡每次自動儲存都 400。改成表單欄位或該標頭擇一相符即可。
+     - 手機打字時 `typing-mode.js` 會藏起「底部功能列」，A4 工具列（黏在上方）載入時剛好排在第一屏底部，被誤判成底部列，打字時整條工具列（儲存、上一步）消失。改成黏在上方的元件不算。
+  6. 手機 A4 工具列維持一行：原本最右邊的資料夾鈕被切掉一半；加了 ↶ ↷ 後在 440px 以下把「預覽」鈕藏起來（上方步驟卡「③ 預覽 A4」是同一個連結）、儲存鈕只留字、縮小間距；狀態文字換到第二行，不再撐出左右捲動。
+- 修改檔案：`app/static/js/autobiography-preview-mode.js`、`app/static/js/a4-fit.js`、`app/static/js/typing-mode.js`、`app/static/css/student-writing-layout.css`、`app/static/css/portfolio-view.css`、`app/templates/student_autobiography.html`、`app/templates/partials/portfolio_papers.html`、`app/services/portfolio_view.py`、`app/security.py`；測試 `tests/test_portfolio_view.py`（新增證照圖片與 Word 一致的測試）。
+- 驗證結果：
+  - 測試站 5241 用 Playwright 實測（電腦 1280、手機 375）：A4 → 編輯文字 → A4 來回切換，不送出表單；編輯器加的字回到 A4、A4 加的字回到編輯器；上一步兩次回到原文、下一步重做，切到編輯文字再復原，A4 同步；從頁底按「目錄」跳到「自傳」章，章名停在畫面上方 80px；證照章顯示 4 張證照圖片；主控台 0 錯誤；沒有左右捲動。
+  - 頁高：電腦 16053px（20.1 屏）→ 13780px（17.2 屏）；手機 10 屏 → 8.9 屏；A4 區 14953px → 12548px。這份資料只有 3 章是空的（02、08、10），其餘章節有內容，仍照實際頁數排。
+  - 改前改後截圖：`D:\democase\ai\.claude\worktrees\fix-bio-a4-cbfd1d\instance\shots\before\`、`after1\`、`after2\`（電腦／手機 × 深淺色）。
+  - 測試員腳本學生角色：`instance\ui-audit\a\自動發現.md`。自傳頁 0 個主控台錯誤、0 左右捲動；手機 15 個「點擊太小」全是縮小後紙面上的目錄連結與姓名欄（原本就有），不是這次加的鈕。
+  - `tests/test_autobiography.py` 54 項、`tests/test_portfolio_view.py` 7 項通過；完整測試跑完兩次，都是 2524 項通過、1 項略過、11 項失敗，全在 `tests/test_autobiography_backup.py`；同一檔用短暫存路徑單獨跑 15 項通過、用長暫存路徑單獨跑一樣失敗 11 項，推測是 Windows 路徑長度限制（這次沒有動到備份程式）。用短路徑重跑整套時被要求停止（使用者電腦 CPU 滿載），所以沒有一次完整全過的紀錄。
+  - 後續調整：依使用者要求拿掉證照圖片的外框（Word 匯出的圖片格仍有表格線，這次沒改 Word）；之後只跑 `tests/test_portfolio_view.py`，7 項通過。
+- 下一步：使用者回報的 b「工具列與素材面板擋住內容」、c「只能在黑底框改」要先給使用者看截圖確認做法（照三欄版改成右側固定素材欄會動到版面結構）；素材面板標題列的三顆鈕（移到左側、完整顯示、收合）圖示顯示成空白，一起處理。
+
+## 2026-11-25｜Claude｜功能開關：電子獎狀與雙重驗證由管理員隱藏或打開（測試報告 T05、走查 P1-16）
+
+- 目標：使用者決定電子獎狀與 Google 驗證器六位數驗證碼「可以不用」，但不刪程式，改成隱藏；開關放在系統管理員頁，隱藏時不影響其他功能。另修走查 P1-16（工作台寫「電子獎狀功能目前關閉、0 件待處理」，獎狀頁卻有待核准）。
+- 修改內容：
+  - 新增 `app/services/feature_switches.py`：兩個開關存在既有 `system_settings`（`show_e_certificate`、`show_two_factor`），預設隱藏，切換寫操作紀錄；沒有加資料表、沒有資料庫遷移。
+  - 管理員側欄「系統設定」新增「功能開關」頁 `/admin/feature-switches`（舊網址 `/admin/e-certificate` 同一頁；原本的電子獎狀開關頁併入，舊模板移除）。
+  - 隱藏電子獎狀：工作台、小助手捷徑、說明頁、學生經歷頁、操作紀錄連結、管理員首頁說明都不出現；獎狀網址顯示「此功能目前未開放」；公開驗證頁 `/verify` 照常可查驗。工作台不再寫「功能目前關閉」；打開時待處理數算進電子獎狀。
+  - 隱藏雙重驗證：登入不要求六位數；帳號選單、帳號管理的重設按鈕不出現；`/account/two-factor` 顯示未開放；安全自我檢查照實顯示警告。金鑰與備用碼保留。
+  - 側欄照 11-24 決定仍不列電子獎狀（開關打開時入口在工作台）。
+- 修改檔案：`app/services/feature_switches.py`（新）、`app/services/e_certificate_switch.py`、`app/routes/admin.py`、`app/routes/certificate.py`、`app/routes/two_factor.py`、`app/routes/main.py`、`app/services/security_check.py`、`app/services/staff_nav.py`、`app/services/audit_service.py`、`app/templates/admin_feature_switches.html`（新）、`admin_e_certificate.html`（移除）、`dashboard.html`、`admin_dashboard.html`、`admin_accounts.html`、`admin_login.html`（只改一個條件）、`notifications.html`、`staff_activity.html`、`student_portfolio.html`、`student_portfolio_form.html`、`partials/nav.html`、`partials/staff_shell.html`、`partials/assistant.html`；測試 `tests/test_feature_switches.py`（新，10 項）及既有獎狀、雙重驗證、登入、工作台測試改成在開關打開時測功能本身。盤點：`docs/05_交接與專案管理/功能開關盤點_電子獎狀與雙重驗證_2026-11-25.md`。
+- 驗證結果：完整測試 2541 項通過、1 項失敗（`test_autobiography_backup.py::test_drive_mode_backs_up_to_school_drive`，與本次無關，單獨重跑該檔 15 項全部通過，是機器忙時的時間相依問題）。測試站 5247（展示資料唯讀複製）用科主任、科助、學生、管理員 × 電腦 1280／手機 375 × 深淺色，改前（基準 `4345ca2a`，埠 5248）、隱藏、開啟各 56 張截圖；隱藏與開啟主控台 0 錯誤、全部 200。對照圖在 `instance/ui-audit/T05/sheets/`。
+- 下一步：使用者確認側欄要不要在開關打開時也列電子獎狀；正式站隱藏雙重驗證後管理員也不用驗證碼，安全檢查會提醒。
+## 2026-11-25｜Claude｜修正 T04：「需要導覽嗎？」泡泡不再蓋住按鈕與手機底部功能列
+
+- 目標：系統測試報告 T04（走查 P1-13、準則 M4、A2）：學生、導師、科辦、管理員各角色第一頁的導覽邀請泡泡固定浮在小助手上方，手機上壓在底部功能列上方，蓋住卡片與按鈕。
+- 查到的現況：「每個帳號只問一次」（`tour-offered:<帳號>`）11-25 設計評審 X1 已經做了；報告 25 筆其實都是各帳號「第一頁」（6 個寬度×各角色），第二頁之後都沒有。真正剩下的是第一頁會蓋住東西。另外發現導覽樣式 `tour.css` 是第一次用到才載入，泡泡建立時還沒樣式、量到的大小是錯的。
+- 修改內容（只改導覽腳本與樣式，外觀不變）：
+  1. 泡泡位置依序試「小助手上方 → 小助手左邊 → 小助手下方」，會碰到按鈕、連結、輸入框、可拖曳卡片或手機底部功能列的位置都不用；三處都會蓋到就這頁不問，也不記「問過」，留到下一個有空位的頁面。
+  2. 等 `tour.css` 載完才量大小、找位置。
+  3. 出現後使用者一捲動就收起（仍算問過）；視窗縮放後找不到空位也收起。
+  4. 放在小助手左邊時，小尖角朝右指向小助手（`tour.css` 新增一條）。
+  - 導覽本身、小助手「本頁導覽」、「怎麼操作」的重看導覽都沒動；回答「導覽」「不用」或看過一次之後不再自動跳出，同一帳號在這台瀏覽器整站只問一次。各角色共用同一段程式，行為一致。
+- 修改檔案：`app/static/js/components.js`、`app/static/css/student-v2/tour.css`。
+- 驗證結果：測試站 5245（複製 5013 資料庫）。學生、導師、科辦、管理員共 6 種「第一頁→第二頁」情境 × 電腦 1280／手機 375 × 深淺色，改前 48 張、改後 48 張截圖（`instance/invite-shots/before`、`after`）：改前 24 格有泡泡、其中 16 格蓋到按鈕或卡片；改後泡泡出現的格子都沒有蓋到任何按鈕，第二頁都不重問，主控台 0 錯誤。`tests/test_help_and_tour.py` 22 項、`tests/test_assistant_window.cjs` 2 項通過；完整測試 `python -m pytest -q` 2534 項通過、1 項略過。測試員腳本 `ui_audit.py --quick` 重跑（294 張截圖）：固定元件裡的 `.tour-invite` 從 25 筆降到 8 筆，都是各帳號第一個有空位的頁面，每種寬度一次；逐張看過，都沒有蓋到按鈕或底部功能列，只壓到旁邊的文字；主控台 0 錯誤。
+- 已知限制：「只問一次」記在瀏覽器（localStorage），換電腦或清除瀏覽資料會再問一次；要整個帳號跨裝置只問一次需要資料庫欄位，屬新功能，未做。手機版學生首頁卡片鋪滿，泡泡在首頁不會出現，會在之後第一個有空位的頁面出現。
+- 下一步：等使用者決定是否合併到展示分支。
 ## 2026-11-25｜Claude｜測試報告 T06 手機點擊區、T09 只差一點也要捲（子任務 E）
 
 - 目標：修《系統測試報告_2026-11-25》T06（手機按鈕或連結高度不到 44px）與 T09（單一畫面頁只多一點也要捲，登入頁除外，併入 B）。分支 `claude/fix-tap-targets-d05d1d`，測試站 5249（唯讀複製 5013 資料庫）。改前、改後各截電腦 1280、手機 375 深淺色四張比對（`instance/shots/before`、`instance/shots/after`，不提交）。
@@ -21,6 +172,48 @@
 - 修改檔案：`app/static/css/student-schedule-month.css`、`app/templates/forms_list.html`、`app/static/css/student-v2/graduation.css`、`app/static/css/student-v2/ocr.css`、`app/static/css/design-system.css`、`app/templates/account_password.html`。
 - 驗證結果：完整測試 `python -m pytest -q` 2534 項通過、1 項略過。改後四組截圖比對版面沒有跑掉，上面各頁主控台 0 錯誤。測試員腳本快速模式重跑（`instance/ui-audit/e/自動發現.md`）：`/forms`、`/student/graduation-check`、成績單確認頁的 A3 消失；`/account/two-factor`、`/student/search`、`/student/autobiography/overview`、教師 `/help` 的 S3 消失。仍列出但可接受：`/calendar` A3 39 個（日期格與標籤內勾選框）、`/student/internship-resume` A3 23 個（標籤內單選鈕）、`/teacher/students/7` A3 3 個（句中文字連結）、教師 `/account/password` S3 多 89px（設定卡片頁）、科主任／科助 `/help` S3 多 130px（內容在一屏內，只有全站頁尾超出）。
 - 下一步：日期格數字、包在標籤裡的勾選框會讓測試員腳本繼續算進 A3（腳本只看元素本身高度），建議腳本改成「可點的祖先標籤或 `::after` 觸控區 ≥ 44px 就不算」。腳本另外抓到不在本次清單的 S3：`/staff/forms/links`（手機多 32px）、`/admin/transfer-reviews`（手機多 195px），未處理。
+## 2026-11-25｜Claude｜修正 T07、T08：後台與導師頁手機太長、導師名單表頭直排
+
+- 目標：系統測試報告（`docs/05_交接與專案管理/系統測試報告_2026-11-25.md`）子任務 F。T07：五個後台與導師頁在手機 375 寬要捲 7～81 屏（準則 S1）；T08：導師名單 768 寬表頭一字一行、1280 寬姓名一字一行（準則 A7）。教職員頁以效率為優先，只用「先列前幾筆＋顯示更多」、搜尋、收合，不刪資料、不改功能。
+- 工作位置：工作樹 `.claude/worktrees/fix-long-pages-91bb10`（分支 `claude/fix-long-pages-91bb10`），測試站 5251（唯讀複製 5013 資料庫與上傳檔）。
+- 修改內容：
+  - 導師名單：只在名單頁（`[data-page="teacher-roster"]`）、768 寬以上生效——短表頭、學號、姓名、班級、自傳狀態不換行；送審校系、學分缺口、待確認送審數表頭可換行；儲存格左右內距 0.75rem → 0.5rem，1280 寬整張表放得下，768 寬由表格外框左右捲動。手機卡片版沒動。
+  - 校系資料：先列前 20 個（手機 10 個），「顯示更多校系（還有 N 個）」；搜尋與「只看待確認」仍找全部 240 個；網址 `#program-編號` 或 `?open=編號` 指定的校系一定顯示。
+  - 科辦操作紀錄：先列前 50 筆（手機 10 筆）＋顯示更多。
+  - 學校資料：加「找學校」搜尋（校名、地區、縣市），先列前 30 所（手機 10 所）；「新增學校」表單收合，導覽步驟改掛在收合標題上。
+  - 帳號管理：匯入入學學年度、新增教職員帳號兩個表單收合（有結果訊息時自動展開）；每個帳號的編輯表單收成「編輯班級與學校信箱」「編輯學校信箱與職稱」，缺班級的警示標籤顯示在收合標題上。
+  - 導師看學生：每個校系的「簡章這樣說」、評分項目比對表（標題寫出各情形幾項）收合；五年資料每個年級收成一列，點上方年級會跳過去並展開。送審紀錄、舊學年度標籤、段落留言連結、退回／確認表單都沒有收。
+- 修改檔案：`app/static/css/design-system.css`（名單頁區塊）、`app/templates/admin_programs.html`、`app/templates/staff_activity.html`、`app/templates/admin_schools.html`、`app/templates/admin_accounts.html`、`app/templates/teacher_student.html`。
+- 驗證結果（手機 375／電腦 1280 寬，改前 → 改後要捲幾屏）：
+  - `/admin/programs` 80.9 → 4.0（電腦 45.1 → 4.3）
+  - `/staff/activity`（科主任）19.5 → 3.7
+  - `/teacher/students/7` 12.9 → 7.0（電腦 6.9 → 4.8）
+  - `/admin/schools` 9.3 → 3.1；`/admin/accounts` 7.2 → 3.5
+  - `/teacher/roster` 擠字：768 寬 4 處 → 0、1280 寬 1 處 → 0；手機 2.83 屏不變。
+  - 改前改後截圖（電腦淺／深、768、手機淺／深，含捲動帶）在工作樹 `instance/shots/before`、`instance/shots/after`；主控台 0 錯誤。互動實測：顯示更多、搜尋、網址指定校系與學校、科辦紀錄顯示更多、年級跳轉展開都正常。
+  - `/teacher/students/7` 手機仍 7 屏（超過 6 屏）：剩下的是兩個校系的送審紀錄、確認表單和成績單原始檔對照，屬於導師要直接看到的內容，依交辦不收合。
+  - 測試員腳本（`--roles teacher,chief,admin --quick`，結果在工作樹 `instance/ui-audit/f/自動發現.md`）：上述五頁與名單頁的 S1、A7 都消失，只剩 `/teacher/students/7` 手機 7.03 屏（原因同上）。帳號頁仍有「A3 點擊太小」，是原本就有的文字連結與選項框，屬子任務 E。
+  - 相關測試 188 項通過；完整測試 2532 項通過、2 項失敗（`tests/test_autobiography_backup.py` 的雲端備份位置），該檔單獨執行 15 項全過，是整批執行時的順序問題，和這次修改的模板與樣式無關。
+- 下一步：交回原對話決定是否合併；手機上校系資料的「只看待確認」核取方塊很小，不在這次範圍。
+## 2026-11-25｜Claude｜測試報告 T02、T03：三個登入頁同一版型＋深色模式，公開頁頂端列統一成首頁玻璃列
+
+- 目標：系統測試報告 T02（`/login`、`/staff/login`、`/admin/login` 三種版型、深色不變色、1280 寬多 64px 也要捲）、T03（首頁、登入頁、獎狀頁頂端列三種樣子）、T09 的學生登入頁。工作樹 `.claude/worktrees/fix-login-topbar-d171fd`，分支 `claude/fix-login-topbar-d171fd`，測試站 5243（5013 資料庫的唯讀備份複本）。
+- 修改內容：
+  - 三頁同一個版型：頂端玻璃列＋左側深色區＋卡片，卡片一律從同一個高度開始（不再垂直置中）。使用者看過後要求「Demo 快速登入」放進左側深色區（右邊不要空一大塊）：電腦寬度放在深色區標題下面，改深底淺字；手機寬度卡片在最上面，深色區（含 Demo 快速登入）排到卡片下面，標題留給螢幕閱讀器。
+  - 帳密欄同一條規則（新零件 `password_section`）：Google 登入有設定時帳密欄收起、Google 優先；沒設定（展示站）或管理員（本來就沒有 Google）時直接展開。「老師與科辦人員請到…」移到卡片正下方。
+  - 管理員頁：補上左側深色區與頂端列；頂端列只有標誌（不是連結）與「Aa」外觀設定，維持 11-10「不放導覽、不連到其他登入頁」的決定；沒有 Google 鈕。
+  - 深色模式：三頁跟著「Aa」或系統設定變深色（新檔 `css/login-pages.css`）；`base.html` 畫面畫出來前就套用深淺色，不會先白後黑。
+  - 頂端列：首頁的米白玻璃膠囊從 `home-film.css` 搬到 `public-shell.css`，所有沒登入的頁共用（高 64、距頂 12、左右內縮與首頁相同、全圓角、玻璃模糊）；首頁本身逐像素比對沒有變。深色頂端列只用在有深色版的首頁與登入頁，獎狀驗證等其他公開頁維持淺色。
+  - 獎狀頁 `/certificates/<id>`：列印工具列改成同一條玻璃膠囊（左邊標誌、右邊列印鈕），手機寬度只留狀態與列印鈕；列印時照舊不出現，紙面不變。
+  - 使用者看過後說頂端列「太大顆」、手機空間有限：公開頁頂端列電腦從高 64 改成 52、距頂 12 改成 10（原本被 `design-system.css` 的 `min-height: 64px` 撐高）；手機（≤720 寬）改成高 48、距頂 6，而且不跟著捲動，捲下去就把整個畫面讓給內容（首頁短片在手機上捲動後滿版）。獎狀頁工具列同步。
+  - 學生／教職員登入後的頂端列沒有動。
+- 修改檔案：`app/templates/login.html`、`login_staff.html`、`admin_login.html`、`partials/login_parts.html`、`partials/nav.html`、`base.html`、`certificate.html`；`app/static/css/public-shell.css`、`home-film.css`、新增 `login-pages.css`；測試 `tests/test_login_portals.py`（新增三頁同版型）。
+- 驗證結果：
+  - 改前改後截圖（電腦 1280、手機 375 × 深淺色）在工作樹 `instance/shots/before`、`instance/shots/final`（獎狀頁在 `after7`）。卡片距頂：1280 寬三頁都是 124px、375 寬都是 114px；375 寬 96px；卡片高 462／437／421px；1280 寬三頁都不用捲；管理員頁 375 寬也不用捲。學生、教職員在手機上要捲 1.35 屏，多出來的是展示站才有的「Demo 快速登入」（在卡片下面）。Demo 搬進深色區後的截圖在 `instance/shots/demo-side2`。
+  - 主控台 0 錯誤（沒登入開獎狀頁的 401 是原本就有的權限回應）。
+  - 測試員腳本 `ui_audit.py --roles public`（`instance/ui-audit/b`）：U1、U2、S3 都不再出現，只剩首頁短片的 S1（原本就列為例外）。
+  - 相關測試 92 項通過；Demo 搬家後登入相關測試 78 項、頂端列縮小後 72 項再跑一次通過；完整測試（`cd6da28f` 時跑）2524 項通過、11 項失敗，失敗的都在 `tests/test_autobiography_backup.py`（自傳備份）；同一個檔案在改動前的 `4345ca2a` 也是同樣 11 項失敗，是原本就有的問題，和這次無關。縮小後截圖在 `instance/shots/mobile`（含手機捲動後 `scrolled_*.png`）。
+- 下一步：獎狀頁改的是工具列樣式，子任務 D（電子獎狀開關）若也改 `certificate.html` 合併時要留意；登入頁標誌仍是舊的「IM」（準則 U4，不在這次範圍）。
 
 ## 2026-11-25｜Claude｜修正：自傳頁按鈕失效、送審按鈕跳錯誤頁、A4 空段落不能打字；導師提醒加「關閉」
 
@@ -165,6 +358,18 @@
 - 驗證結果：相關測試 15 個檔案 200 項全部通過（自傳、備份、建議修改、送審、退回重送、導師留言、AI 執行紀錄；新增 3 項測試）；測試站 5031 實際操作：手機 390 寬看到送審進度、A4 整頁縮小與 100% 切換、點文字欄自動放大；導師手機按「請修改」不再跳錯誤頁而是帶到意見欄；管理員示範試算可改人數。截圖 12 張在 `docs/02_需求與設計/設計評審截圖_2026-11-25/`。沒有跑完整測試。
 - 未做／注意：沒有新增資料表欄位。會議紀錄其餘「12/3 前做」項目等使用者確認方向後再做。測試站 5031 用的是 5013 的資料庫複本，沒有動 5013、5019、5021、5097。
 - 下一步：使用者確認方向後，依任務清單繼續（先做 R1 延伸到備審頁第 ④ 步、導師工作台合併、科辦工作台空狀態）。
+## 2026-11-25｜Claude｜網站標誌與備審封面改用資管科正式標誌（設計評審 ⑥⑦）
+
+- 目標：使用者決定做設計評審建議的 ⑥（匯出文件用正式標誌）與 ⑦（網站圖示與左上角標誌）；只用資管科標誌，不放學校的。
+- 修改內容：
+  1. 左上角原本畫的「IM」方塊，改成資管科正式標誌 `app/static/img/mis-logo.png`（學生端、教職員、公開頁共用，橫式圓角，不切成圓形）。
+  2. 瀏覽器分頁小圖示、手機「加到主畫面」圖示改用同一個標誌（新增 `mis-icon-32.png`、`mis-icon-180.png`，由原標誌補成正方形）。
+  3. 備審資料 Word 封面最上面加標誌與「資訊管理科」；一鍵打包的 `01_備審資料.docx` 是同一份，壓縮檔裡也有。
+- 修改檔案：`app/static/css/design-system.css`、`app/templates/base.html`、`app/templates/certificate.html`、`app/services/package_service.py`、`app/static/img/mis-icon-32.png`、`app/static/img/mis-icon-180.png`、`tests/test_package_docx.py`。
+- 驗證結果：備審與介面相關測試全部通過；用 Word 開封面確認仍是一頁；5013 首頁左上角已顯示新標誌。
+- 注意：標誌原檔只有 262×187，螢幕上夠用；印刷若要更清楚，需要科辦提供向量原始檔。正式使用前建議跟老師確認可用。
+- 下一步：重啟展示站讓分頁圖示生效（模板要重啟才讀新版）。
+
 ## 2026-11-25｜Claude｜目標校系頁手機版收斂、分段控制、按鈕三級（參考蘋果人機介面指南）
 
 - 目標：使用者手機實測「地圖與清單被推到太下面」「按鈕形狀不好分辨」。

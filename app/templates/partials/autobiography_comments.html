@@ -6,7 +6,7 @@
 {% set c = t.comment %}
 <details class="para-comment{% if c.resolved_at %} para-comment--done{% endif %}" id="comment-{{ c.id }}" data-comment-thread{% if not c.resolved_at %} open{% endif %}>
   <summary>
-    <b>{{ c.author.display_name }} 老師</b>
+    <b>{{ c.author.display_name|teacher_title }}</b>
     <span class="tag {{ 'tag--ok' if c.resolved_at else 'tag--warn' }}">{{ '已處理' if c.resolved_at else '待處理' }}</span>
     <span class="small muted">寫於第 {{ t.version }} 版 · {{ c.created_at|taipei_time("%Y-%m-%d %H:%M") }}</span>
   </summary>

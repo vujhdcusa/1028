@@ -19,22 +19,23 @@
     <form class="admin-inline-form" method="post" action="{{ form_action }}" data-tour="選導師、班級和學年度，新增指派。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>導師<select name="teacher_id" required><option value="">請選擇</option>{% for teacher in teachers %}<option value="{{ teacher.id }}">{{ teacher.display_name }}（{{ teacher.username }}）</option>{% endfor %}</select></label>
-      <label>班級<input name="class_name" list="class-names" placeholder="例如 資管科三甲" required>
+      <label>班級<input name="class_name" list="class-names" placeholder="點一下從學生的班級挑選" required autocomplete="off">
         <datalist id="class-names">{% for name in class_names %}<option value="{{ name }}">{% endfor %}</datalist></label>
-      <label>學年度<input name="school_year" type="number" min="100" max="200" placeholder="例如 115" required></label>
+      <label>學年度<input name="school_year" type="number" min="100" max="200" value="{{ current_year }}" placeholder="例如 {{ current_year }}" required></label>
       <button class="button" type="submit">新增指派</button>
     </form>
   </section>
+  {% if classes_without_advisor %}<p class="alert" role="status" data-classes-without-advisor>{{ current_year }} 學年度還沒有導師的班級：{{ classes_without_advisor|join("、") }}。這些班的學生，導師端看不到。</p>{% endif %}
   <section class="work-panel" data-tour="在清單核對指派，需要時可移除。" data-tour-order="2">
     <div class="table-wrap">
       <table class="data-table">
-        <thead><tr><th>學年度</th><th>班級</th><th>導師</th><th>操作</th></tr></thead>
+        <thead><tr><th>學年度</th><th>班級</th><th>學生數</th><th>導師</th><th>操作</th></tr></thead>
         <tbody>
           {% for advisor in advisors %}
-          <tr><td class="mono">{{ advisor.school_year }}</td><td>{{ advisor.class_name }}</td><td>{{ advisor.teacher.display_name }}</td>
-            <td><form method="post" action="{{ url_for(delete_endpoint, advisor_id=advisor.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">移除</button></form></td></tr>
+          <tr><td class="mono">{{ advisor.school_year }}</td><td>{{ advisor.class_name }}</td><td>{% set n = class_counts.get(advisor.class_name, 0) %}{% if n %}{{ n }} 人{% else %}<b class="tag tag--warn" data-class-empty>0 人，班級名稱可能和學生資料不同</b>{% endif %}</td><td>{{ advisor.teacher.display_name }}</td>
+            <td><form method="post" action="{{ url_for(delete_endpoint, advisor_id=advisor.id) }}" data-ask="移除 {{ advisor.teacher.display_name }} 在 {{ advisor.school_year }} 學年度的 {{ advisor.class_name }}？移除後這位導師就看不到這班學生（學生資料不會刪除）。" onsubmit="return confirm(this.dataset.ask)"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">移除</button></form></td></tr>
           {% else %}
-          <tr class="empty-row"><td colspan="4">還沒有設定任何導師班級。</td></tr>
+          <tr class="empty-row"><td colspan="5">還沒有設定任何導師班級。</td></tr>
           {% endfor %}
         </tbody>
       </table>

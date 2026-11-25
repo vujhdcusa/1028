@@ -91,7 +91,10 @@ def build_class_overview_rows(students):
                 if draft:
                     drafts.append(draft)
                 rev = latest_review(student, target.program)
-                if rev:
+                if rev and not draft:
+                    # 備審可以先送、自傳還沒寫：這一欄講的是自傳，不能因為有送審就寫「已送審」（11-26 走查：已送審卻 0 字）
+                    statuses.append("未起稿")
+                elif rev:
                     if rev.status == "pending":
                         statuses.append("已送審")
                     elif rev.status == "needs_revision":
