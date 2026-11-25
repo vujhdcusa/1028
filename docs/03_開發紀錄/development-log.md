@@ -1,3 +1,11 @@
+## 2026-11-26｜Codex｜報告前合併自傳 A4 與 Word 簡歷表
+
+- 目標：在 `claude/fix-autobio-nudge` 合併 `claude/fix-bio-a4-cbfd1d`（`d5930919`）。
+- 變更：沿用來源分支的 A4 工具列、編輯切換、簡歷表、證照匯出與自動儲存修正。唯一衝突在本日誌，兩邊紀錄皆保留。
+- 驗證：`tests/test_portfolio_view.py`、`tests/test_package_docx.py`、`tests/test_package_review_notifications.py` 同一程序執行，22 項通過、1 項 pytest 快取設定警告。`instance/ui-audit/a4-merge-1126/pytest-focused.log`。
+- Chromium 用隔離示範站 5086 與專五測試帳號拍攝合併前後 1280／375 畫面，兩寬度均能從 A4 切至文字編輯器。截圖與尺寸紀錄在 `instance/ui-audit/a4-merge-1126/`。A4 內的圖片在截圖時遮蔽。
+- 下一步：等使用者核准本機合併提交，再開隔離站走完學生撰寫、儲存、送審、導師退回、學生讀留言與重送。融合 5 暫停。
+
 ## 2026-11-26｜Claude｜修正：備審資料頁「產出備審資料」深色卡上的字看不到
 
 - 目標：使用者截圖回報，`/student/targets/<id>` 深色卡上的「已完成」「去補」「選擇放進備審的資料」「預覽 A4」幾乎看不到。
