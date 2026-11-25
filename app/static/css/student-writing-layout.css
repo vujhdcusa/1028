@@ -141,11 +141,11 @@ body[data-page="student-autobiography"] .bio-paper {
 }
 
 .bio-view-modes:not([hidden]) { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .75rem; }
-.bio-view-modes [aria-pressed="true"] { border-color: var(--accent); font-weight: 700; }
+.bio-view-modes [aria-pressed="true"] { border-color: #2f6672; }
 /* 測試報告 T01：A4 紙面 ⇄ 編輯文字切換鈕；選中的那個用實心，捲回切換鈕時不要被頂端列蓋住 */
 .bio-view-modes { scroll-margin-top: 6rem; }
-.bio-view-modes .button { flex: 1 1 14rem; min-height: 44px; font-weight: 400; }
-.bio-view-modes .button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); font-weight: 700; }
+.bio-view-modes .button { flex: 1 1 14rem; min-height: 40px; border-radius: 999px; font-weight: 400; }
+.bio-view-modes .button[aria-pressed="true"] { background: #2b2622; color: #fff; }
 /* 上一步／下一步：A4 工具列用 .bio-tool-icon；編輯文字工具列用這個 */
 .bio-history-button { min-width: 44px; min-height: 44px; padding: 0 .5rem; font-size: 1.15rem; }
 [data-bio-history]:disabled { opacity: .45; cursor: default; }
@@ -168,12 +168,11 @@ body[data-page="student-autobiography"] .bio-paper {
 }
 
 .bio-paper-workspace {
-  --desk-toolbar-offset: 5rem;
   --desk-surface: #fffdfa;
   --desk-ground: #edf0ed;
   --desk-border: #d4dcd7;
   --desk-muted: #53625e;
-  --desk-focus: #0f6559;
+  --desk-focus: #2f6672;
   color: #1c302b;
   border: 1px solid var(--desk-border);
   border-radius: 14px;
@@ -187,13 +186,7 @@ html[data-theme="dark"] .bio-paper-workspace {
   --desk-focus: #95d9c9;
   color: #edf5f0;
 }
-body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
-  --desk-toolbar-offset: 0px;
-}
 .bio-paper-workspace .bio-paper-actions:not([hidden]) {
-  position: sticky;
-  top: var(--desk-toolbar-offset);
-  z-index: 14;
   margin: 0;
   padding: .55rem .75rem;
   gap: .375rem;
@@ -201,11 +194,18 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
   border-bottom: 1px solid var(--desk-border);
   background: var(--desk-surface);
 }
+.bio-paper-workspace .button {
+  min-height: 40px;
+  border-radius: 999px;
+  font-weight: 400;
+}
 .bio-paper-workspace .bio-paper-actions [data-inline-save] {
   display: inline-flex;
   align-items: center;
   gap: .45rem;
-  min-height: 44px;
+  background: #2b2622;
+  border-color: #2b2622;
+  color: #fff;
 }
 .bio-paper-actions [data-inline-status] { flex-basis: 100%; color: var(--desk-muted); font-size: .8rem; }
 .bio-paper-actions [data-inline-status]:empty { display: none; }
@@ -213,48 +213,47 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
-  width: 44px;
-  min-height: 44px;
+  width: 40px;
+  min-height: 40px;
   padding: 0;
   border: 1px solid var(--desk-border);
-  border-radius: 8px;
+  border-radius: 999px;
   color: inherit;
   background: var(--desk-surface);
 }
-.bio-paper-workspace :is(.bio-tool-icon, [data-inline-save]) svg {
+.bio-paper-workspace :is(.bio-tool-icon, [data-inline-save]) svg,
+.bio-toolbar-symbol {
   width: 19px;
   height: 19px;
   flex: none;
 }
+.bio-toolbar-symbol {
+  vertical-align: middle;
+  margin-inline-end: .3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bio-paper-workspace .bio-tool-icon[href="#bio-outline"] { border-color: transparent; }
 .bio-paper-workspace .bio-tool-icon:focus-visible,
 .bio-document-outline a:focus-visible {
   outline: 2px solid var(--desk-focus);
   outline-offset: 2px;
 }
 .bio-paper-workspace .bio-tool-icon:hover,
-.bio-a4-files[open] > summary { color: var(--desk-focus); background: var(--desk-ground); }
+.bio-a4-files[aria-expanded="true"] { color: var(--desk-focus); background: var(--desk-ground); }
 .bio-a4-files { margin-inline-start: auto; }
-.bio-a4-files > summary { cursor: pointer; list-style: none; }
-.bio-a4-files > summary::-webkit-details-marker { display: none; }
 .bio-material-drawer {
-  position: absolute;
-  inset: 100% .5rem auto auto;
-  width: min(50vw, 24rem);
-  max-height: calc(100dvh - var(--desk-toolbar-offset) - 13rem - env(safe-area-inset-bottom));
-  box-sizing: border-box;
+  grid-area: materials;
+  min-width: 0;
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--desk-surface);
-  border: 1px solid var(--desk-border);
-  border-radius: 12px;
-  box-shadow: 0 12px 30px #0004;
+  border-block-end: 1px solid var(--desk-border);
 }
-.bio-a4-files.is-left .bio-material-drawer { inset-inline: .5rem auto; }
-.bio-a4-files.is-expanded .bio-material-drawer { width: min(calc(100vw - 1.5rem), 48rem); }
 .bio-material-drawer__tools {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   display: flex;
   gap: .3rem;
   align-items: center;
@@ -263,8 +262,13 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
   background: var(--desk-surface);
   border-bottom: 1px solid var(--desk-border);
 }
-.bio-material-drawer__tools h2 { flex: 1 0 max-content; margin: 0; font-size: 1rem; color: inherit; }
-.bio-material-drawer__tools .button { border-radius: 8px; padding-inline: .45rem; min-height: 44px; }
+.bio-material-drawer__tools > span { flex: 1; }
+.bio-material-drawer__tools .button { padding-inline: .45rem; }
+.bio-material-drawer__tools svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+}
 .bio-material-drawer__body { padding: .75rem; min-width: 0; }
 .bio-material-drawer__links { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .65rem; }
 .bio-source-files { border-block: 1px solid var(--desk-border); padding-block: .5rem; }
@@ -286,10 +290,19 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
 }
 .bio-material-cards li span { flex-basis: 100%; }
 .bio-material-cards button { min-height: 44px; padding-inline: .5rem; white-space: normal; }
-.bio-document-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
-.bio-document-outline { padding: .65rem; min-width: 0; border-bottom: 1px solid var(--desk-border); }
-.bio-document-outline { scroll-margin-top: calc(var(--desk-toolbar-offset) + 4.5rem); }
-.bio-document-outline summary { cursor: pointer; font-weight: 700; }
+.bio-document-layout {
+  display: grid;
+  grid-template: "outline" auto "materials" auto "paper" minmax(0, 1fr) / minmax(0, 1fr);
+  height: clamp(23rem, 72dvh, 58rem);
+}
+.bio-document-outline {
+  grid-area: outline;
+  padding: .65rem;
+  min-width: 0;
+  overflow: auto;
+  border-bottom: 1px solid var(--desk-border);
+}
+.bio-document-outline summary { cursor: pointer; }
 .bio-document-outline ul { margin: .4rem 0 0; padding: 0; list-style: none; }
 .bio-document-outline a {
   display: block;
@@ -336,27 +349,38 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
     font: 10pt/1.5 "Noto Sans TC", system-ui, sans-serif;
   }
 }
-.bio-document-layout > .bio-a4-stage { min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.bio-document-layout > .bio-a4-stage {
+  grid-area: paper;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 .bio-paper-actions .bio-a4-zoom { margin: 0; align-self: center; }
 .bio-paper-actions .bio-a4-zoom > button { min-height: 2.5rem; padding: 0 .8rem; }
 .bio-a4-zoom[hidden] { display: none; }
 .bio-paper-workspace .pv-paper.pv-cover { aspect-ratio: 210 / 297; }
-.bio-paper-workspace :is([id^="chapter-"], #pv-toc-title) {
-  scroll-margin-top: calc(var(--desk-toolbar-offset) + 6.5rem);
-}
+.bio-paper-workspace :is([id^="chapter-"], #pv-toc-title) { scroll-margin-top: .75rem; }
 @media screen and (min-width: 1000px) {
-  .bio-document-layout { grid-template-columns: minmax(9.5rem, 17%) minmax(0, 1fr); align-items: start; }
-  .bio-document-outline {
-    position: sticky;
-    top: 9rem;
-    max-height: calc(100dvh - 10rem);
-    overflow: auto;
-    border-bottom: 0;
+  .bio-document-layout {
+    --materials-width: 0px;
+    grid-template: "outline paper materials" minmax(0, 1fr) / minmax(9.5rem, 15%) minmax(0, 1fr) var(--materials-width);
   }
+  .bio-document-layout:has(.bio-material-drawer:not([hidden])) { --materials-width: clamp(15rem, 27%, 23rem); }
+  .bio-document-layout:has(.bio-material-drawer.is-expanded:not([hidden])) { --materials-width: 36%; }
+  .bio-document-layout:has(.bio-material-drawer.is-left:not([hidden])) {
+    grid-template-areas: "materials paper outline";
+    grid-template-columns: var(--materials-width) minmax(0, 1fr) minmax(9.5rem, 15%);
+  }
+  .bio-document-outline { border-bottom: 0; }
+  .bio-material-drawer { border-inline: 1px solid var(--desk-border); border-block-end: 0; }
+}
+@media screen and (max-width: 999px) {
+  .bio-document-outline { max-height: min(23dvh, 9rem); }
+  .bio-material-drawer { max-height: min(35dvh, 15rem); }
+  .bio-material-drawer :is([data-material-side], [data-material-expand]) { display: none; }
 }
 @media screen and (max-width: 600px) {
   .bio-paper-workspace .bio-paper-actions:not([hidden]) { padding-inline: .4rem; }
-  .bio-material-drawer { width: max(11rem, 52vw); }
   .bio-material-drawer__body { padding: .5rem; }
   .bio-material-cards button { width: 100%; }
 }
@@ -379,6 +403,7 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
   .bio-paper-actions .bio-save-long { display: none; }
   .bio-paper-actions [data-inline-save] { flex: 0 0 auto; white-space: nowrap; padding-inline: .35rem; }
   .bio-paper-actions .bio-tool-icon { flex: 0 0 auto; min-width: 2.5rem; width: 2.5rem; padding: 0; }
+  .bio-paper-actions .bio-exit-a4 { padding-inline: .35rem; }
   .bio-paper-actions .bio-a4-zoom { flex: 0 0 auto; overflow: visible; }
   /* 放進上一步／下一步後還要維持一行：手機上「預覽」改走上方步驟卡「③ 預覽 A4」，儲存鈕只留字 */
   .bio-paper-actions a.bio-tool-icon[href*="portfolio-view"] { display: none; }

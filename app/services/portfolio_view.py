@@ -4,11 +4,9 @@
 import math
 import re
 
-from app.services import package_exclusion
+from app.services import package_exclusion, package_service
 from app.services.autobiography_service import latest_draft, paper_materials_for
-from app.services.gap_service import chapter_order
 from app.services.journey_service import build_journey
-from app.services.package_service import _confirmed_credentials, _confirmed_records, _draft_parts, _image_path
 
 CHARS_PER_PAGE = 700  # 自傳一頁約放這麼多字（用來估目錄頁碼）
 TOP_COURSES = 5
@@ -50,47 +48,15 @@ def study_years(journey):
 def build(student, program, *, keep_empty=False):
     """回傳備審 A4 頁面要用的所有資料。keep_empty＝True（自傳頁 A4 編輯）時連空段落也放上紙面，可以直接打字。"""
     journey = build_journey(student)
-    profile = student.student_profile
     years = study_years(journey)
     draft = latest_draft(student, program)
-    bio, plan, heading = _draft_parts(student, program, draft=draft, keep_empty=keep_empty)
+    bio, plan, heading = package_service._draft_parts(student, program, draft=draft, keep_empty=keep_empty)
     draft_paragraphs = draft.content_json.get("paragraphs", []) if draft else []
     indexes = {id(paragraph): index for index, paragraph in enumerate(draft_paragraphs)}
-    required = package_exclusion.required_keys(program)
-    records = _confirmed_records(student, required=required)
-    credentials = _confirmed_credentials(student, required)
-    def record_rows(category):
-        return [
-            {"title": record.title, "detail": record.description or ""}
-            for record in records if record.category == category
-        ]
-
-    identity = draft.content_json.get("paper_identity", {}) if draft else {}
-    resume = {
-        "photo": identity.get("photo"),
-        "name": identity.get("name") or student.display_name,
-        "class_name": identity.get("class_name") or (profile.class_name if profile else ""),
-        "student_no": profile.student_no if profile else "",
-        "competitions": record_rows("competition"),
-        "credentials": [{"title": item.credential_name, "detail": item.level or ""} for item in credentials],
-        # 證照證明章自動附上的證照圖片：跟 Word 匯出（package_service._credential_body）同一套規則，
-        # 只放已確認、上傳檔是圖片且找得到檔案的（測試報告 T01，2026-11-25）
-        "credential_images": [
-            {"title": item.credential_name, "document_id": item.source_document.id}
-            for item in credentials
-            if item.source_document and _image_path(item.source_document.file_path, item.source_document.display_name)
-        ],
-        "leaderships": record_rows("leadership"),
-        "activities": record_rows("activity"),
-        "projects": [
-            {"title": record.title, "detail": record.description or ""}
-            for record in records if "project" in package_exclusion.portfolio_keys(record)
-        ],
-    }
+    resume = package_service.paper_resume(student, program, draft)
     bio_paragraphs = [{"title": heading(p), "text": p["text"], "index": indexes[id(p)]} for p in bio]
     plan_paragraphs = [{"title": heading(p), "text": p["text"], "index": indexes[id(p)]} for p in plan]
-    chapters = [c for c in chapter_order(program) if c["code"] != "01"]
-    chapters.insert(0, {"code": "resume", "title": "簡歷表", "weight": 0})
+    chapters = package_service.package_chapters(program)
     page = 3  # 1 封面、2 目錄
     toc = []
     for position, chapter in enumerate(chapters, start=1):
@@ -107,6 +73,7 @@ def build(student, program, *, keep_empty=False):
         "cover": {"year": program.admission_year, "school": program.school_name,
                   "department": program.department_name, "applicant": student.display_name},
         "toc": toc, "draft_id": draft.id if draft else None, "materials": paper_materials_for(student, program, draft), "resume": resume, "bio": bio_paragraphs, "plan": plan_paragraphs, "years": years,
+        "resume_sections": package_service.RESUME_SECTIONS, "resume_item_limit": package_service.RESUME_ITEM_LIMIT,
         "has_draft": bool(bio_paragraphs or plan_paragraphs),
         "excluded_note": bool(package_exclusion.required_keys(program) is not None),
     }

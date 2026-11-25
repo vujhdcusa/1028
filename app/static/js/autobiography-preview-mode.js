@@ -6,7 +6,9 @@
   const mobileTools = document.querySelector('.bio-mobile-bottom-bar');
 
   let activeField;
-  const files = panel.querySelector('.bio-a4-files');
+  const files = panel.querySelector('.bio-material-drawer');
+  const filesToggle = panel.querySelector('.bio-a4-files');
+  const stage = page.querySelector('[data-a4-stage]');
   const materialStatus = panel.querySelector('[data-a4-material-status]');
   const side = files?.querySelector('[data-material-side]');
   const expand = files?.querySelector('[data-material-expand]');
@@ -14,7 +16,12 @@
     files.classList.toggle('is-left', left);
     side.title = left ? '移到右側' : '移到左側'; side.setAttribute('aria-label', side.title);
   }
-  if (files && side && expand) {
+  function showFiles(open) {
+    files.hidden = !open;
+    filesToggle.setAttribute('aria-expanded', String(open));
+  }
+  if (files && filesToggle && side && expand) {
+    filesToggle.addEventListener('click', () => showFiles(files.hidden));
     try { chooseSide(localStorage.getItem('bio-material-side') === 'left'); } catch {}
     side.addEventListener('click', () => {
       const left = !files.classList.contains('is-left');
@@ -27,12 +34,14 @@
       expand.title = large ? '縮回側欄' : '完整顯示'; expand.setAttribute('aria-label', expand.title);
     });
     function close() {
-      files.open = false;
-      files.querySelector('summary').focus();
+      showFiles(false);
+      filesToggle.focus();
     }
     files.querySelector('[data-material-close]').addEventListener('click', close);
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && files.open) close();
+      const focused = document.activeElement;
+      if (event.key === 'Escape' && !panel.hidden && !files.hidden
+          && (focused === filesToggle || files.contains(focused))) close();
     });
     files.addEventListener('dragstart', event => {
       const item = event.target.closest('[data-material-item]');
@@ -181,7 +190,7 @@
     const choose = event.target.closest('[data-choose-chapter-file]');
     if (choose) {
       chapterSelect.value = choose.dataset.chooseChapterFile;
-      files.open = true;
+      showFiles(true);
       const list = files.querySelector('.bio-source-files');
       list.open = true;
       list.querySelector('summary').focus();
@@ -212,8 +221,8 @@
   if (chapterSelect && 'IntersectionObserver' in window) {
     const active = new IntersectionObserver(entries => {
       const entry = entries.find(value => value.isIntersecting);
-      if (entry && !files.open) chapterSelect.value = entry.target.id.slice(8);
-    }, {rootMargin: '-25% 0px -50% 0px'});
+      if (entry && files.hidden) chapterSelect.value = entry.target.id.slice(8);
+    }, {root: stage, rootMargin: '-25% 0px -50% 0px'});
     sections.forEach(section => {
       const paper = section.closest('.pv-paper');
       if (paper) active.observe(paper);
@@ -386,9 +395,10 @@
     form.requestSubmit(document.getElementById('btn-manual-save'));
   });
   tools.hidden = false;
+  const outline = page.querySelector('#bio-outline details');
+  if (outline && matchMedia('(min-width: 1000px)').matches) outline.open = true;
   // 工具列的「章節目錄」：跳到大綱並展開，手機上不用捲過整疊紙也能直接跳到任一章
   tools.querySelector('a[href="#bio-outline"]')?.addEventListener('click', () => {
-    const outline = document.querySelector('#bio-outline details');
     if (outline) outline.open = true;
   });
 
@@ -420,6 +430,11 @@
       const button = event.target.closest('[data-bio-view]');
       if (!button || button.getAttribute('aria-pressed') === 'true') return;
       showView(button.dataset.bioView);
+      modes.scrollIntoView({block: 'start', behavior: 'instant'});
+    });
+    tools.querySelector('[data-bio-exit-a4]')?.addEventListener('click', () => {
+      showView('editor');
+      modes.querySelector('[data-bio-view="editor"]').focus();
       modes.scrollIntoView({block: 'start', behavior: 'instant'});
     });
   }

@@ -43,11 +43,11 @@ def test_package_follows_weighted_chapter_order_and_lists_records():
     assert "不可引用的草稿" not in joined
     assert "班級學藝股長" in joined
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
-    assert [line[:2] for line in headings] == [f"{n:02d}" for n in range(1, 10)]
+    assert [line[:2] for line in headings] == [f"{n:02d}" for n in range(1, 11)]
     # 北商資管（115 簡章第 70 頁，2026-11-10 核對）：學習能力 30% 含成績、自傳讀書計畫、幹部社團；
     # 專業成果（專題）、證照各 30%；競賽只在「其他」10%。01 封面與目錄改成封面頁＋目錄頁，不再是章節。
     assert [line[3:] for line in headings] == [
-        "報名資格證明", "歷年成績單與排名", "自傳", "讀書計畫", "證照證明",
+        "簡歷表", "報名資格證明", "歷年成績單與排名", "自傳", "讀書計畫", "證照證明",
         "專題／作品集", "社團與幹部經歷", "競賽成果", "其他有利審查資料",
     ]
 
@@ -127,7 +127,7 @@ def test_toc_lists_every_chapter_with_page_number_field():
 def test_chapters_follow_program_weight_order():
     package = _build("confirmed")
     headings = [p.text[3:] for p in package.paragraphs if p.style.name == "Heading 1"]
-    assert headings[0] == "報名資格證明"  # 固定在最前
+    assert headings[:2] == ["簡歷表", "報名資格證明"]
     assert headings.index("證照證明") < headings.index("競賽成果")  # 證照 30% 在競賽 10% 前面
 
 

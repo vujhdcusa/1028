@@ -75,7 +75,8 @@ def test_paper_material_can_be_reused_and_removed_per_chapter(app):
     key = fact["evidence_id"]
     response = client.post(f"/student/autobiography/{draft_id}/save", data={
         "paragraph_0": "測試第一段", "paper_materials_present": "1",
-        "paper_material_03": [key, key], "paper_material_10": key,
+        "paper_name": "僅為測試資料", "paper_class_name": "測試班級",
+        "paper_material_resume": key, "paper_material_03": [key, key], "paper_material_10": key,
     })
     assert response.status_code == 302
     with app.app_context():
@@ -84,7 +85,12 @@ def test_paper_material_can_be_reused_and_removed_per_chapter(app):
         draft = latest_draft(student, target)
         assert draft.content_json["paper_materials"]["03"] == [key]
         assert draft.content_json["paper_materials"]["10"] == [key]
-        assert sum(p.text == fact["text"] for p in Document(build_package_docx(student, target)).paragraphs) == 2
+        word = Document(build_package_docx(student, target))
+        assert sum(p.text == fact["text"] for p in word.paragraphs) == 3
+        resume = portfolio_view.build(student, target)["resume"]
+        fields = {row.cells[0].text: row.cells[1].text for row in word.tables[1].rows}
+        assert fields == {"學生姓名": resume["name"], "就讀班級": resume["class_name"]}
+        assert fields == {"學生姓名": "僅為測試資料", "就讀班級": "測試班級"}
         draft_id = draft.id
     response = client.post(f"/student/autobiography/{draft_id}/save", data={
         "paragraph_0": "測試第一段", "paper_materials_present": "1", "paper_material_10": key,
@@ -156,7 +162,16 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
     with app.app_context():
         student = User.query.filter_by(username="stu").one()
         target = db.session.get(AdmissionProgram, program_id)
-        assert len(Document(build_package_docx(student, target)).inline_shapes) == 3
+        word = Document(build_package_docx(student, target))
+        # 封面另外有正式標誌，只計算有「補充素材」標題的內文圖片。
+        in_materials = False
+        images = 0
+        for paragraph in word.paragraphs:
+            if paragraph.style.name in ("Heading 1", "Heading 2"):
+                in_materials = paragraph.text == "補充素材"
+            if in_materials:
+                images += len(paragraph._p.xpath(".//w:drawing"))
+        assert images == 3
 
 
 def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp_path):
@@ -175,28 +190,37 @@ def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp
     program_id = program(app)
     client.post("/student/autobiography/manual", data={"program_id": program_id, "proud": "測試第一段"})
     picture = tmp_path / "cert.png"
-    Image.new("RGB", (40, 60), color="green").save(picture)
+    webp = tmp_path / "cert-webp.png"
+    with Image.new("RGB", (40, 60), color="green") as image:
+        image.save(picture)
+        image.save(webp, format="WEBP")
     with app.app_context():
         student = User.query.filter_by(username="stu").one()
         documents = [SourceDocument(owner_id=student.id, display_name=name, document_type="credential",
-                                    file_path=str(picture), sha256="0" * 64)
-                     for name in ("測試證照圖.png", "測試證照.pdf", "未確認證照.png")]
+                                    file_path=str(path), sha256="0" * 64)
+                     for name, path in (("測試證照圖.png", picture), ("測試證照網頁圖.png", webp),
+                                        ("測試證照.pdf", picture), ("未確認證照.png", picture))]
         db.session.add_all(documents)
         db.session.flush()
-        for document, name, status in zip(documents, ("測試圖片證照", "測試PDF證照", "測試未確認證照"),
-                                          ("confirmed", "confirmed", "draft")):
+        for document, name, status in zip(documents, ("測試圖片證照", "測試網頁圖證照", "測試PDF證照", "測試未確認證照"),
+                                          ("confirmed", "confirmed", "confirmed", "draft")):
             db.session.add(CredentialRecord(student_id=student.id, source_document_id=document.id,
                                             credential_name=name, issue_date=date(2025, 3, 1),
                                             confirmation_status=status))
         db.session.commit()
-        image_id, pdf_id, draft_id = (d.id for d in documents)
+        image_id, webp_id, pdf_id, draft_id = (d.id for d in documents)
         target = db.session.get(AdmissionProgram, program_id)
-        word_images = len(Document(build_package_docx(student, target)).inline_shapes)
+        word = Document(build_package_docx(student, target))
+        image_table = next(table for table in word.tables if "測試圖片證照" in table.cell(0, 0).text
+                           and "w:drawing" in table._tbl.xml)
+        word_images = sum(len(table._tbl.xpath(".//w:drawing")) for table in word.tables)
+        assert image_table.style.name == "Normal Table"
 
     for url in (f"/student/autobiography?program_id={program_id}", f"/student/portfolio-view/{program_id}"):
         html = client.get(url).get_data(as_text=True)
         chapter = html.split('id="chapter-06"', 1)[1].split('data-chapter-materials', 1)[0]
         assert f'src="/student/learning-profile/documents/{image_id}/view"' in chapter
+        assert f'src="/student/learning-profile/documents/{webp_id}/view"' in chapter
         assert "測試圖片證照" in chapter.split("pv-credential-images", 1)[1]
         assert f"/documents/{pdf_id}/view" not in chapter and f"/documents/{draft_id}/view" not in chapter
-    assert word_images == 1
+    assert word_images == 2
