@@ -914,3 +914,23 @@ html[data-theme="dark"] .bio-paper-workspace {
   .f5 .f5-school__menu { width: calc(100vw - 1.2rem); }
   .f5 .bio-document-layout { height: calc(100dvh - 11rem); }
 }
+/* 融合 5 驗收修正 2：上方一列不橫向捲動，放不下的收進「⋯ 更多」 */
+.f5 .f5-top.bio-paper-actions:not([hidden]) { overflow: hidden; }
+.f5 .f5-top.bio-paper-actions:has(.f5-more[open]) { overflow: visible; }
+.f5 .f5-more { position: relative; flex: none; }
+.f5 .f5-more[hidden] { display: none; }
+.f5 .f5-more > summary { list-style: none; }
+.f5 .f5-more > summary::-webkit-details-marker { display: none; }
+.f5 .f5-more__menu { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; z-index: 30; display: grid; gap: 2px; min-width: 11rem; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-card, 22px); background: var(--card); box-shadow: var(--shadow); }
+.f5 .f5-more__menu > .is-in-more { justify-content: flex-start; width: 100%; height: auto; min-height: 40px; padding: 0 .8rem; border-radius: 14px; }
+.f5 .f5-more__menu > .f5-icon.is-in-more::after { content: attr(aria-label); font-weight: 700; font-size: var(--fs-sm); }
+.f5 .f5-more__menu > .is-in-more:hover { background: var(--accent-soft); }
+.f5 .f5-btn[hidden], .f5 .f5-icon[hidden] { display: none; }
+/* 按鈕不被擠扁：只有校系名稱和狀態字可以縮，其他放不下就收進「更多」 */
+.f5 .f5-top > * { flex-shrink: 0; }
+.f5 .f5-top > .f5-school { flex: 0 1 auto; min-width: 8.5rem; }
+.f5 .f5-top > .f5-status { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.f5 .f5-top > .f5-spacer { flex: 1 1 0; min-width: 0; }
+@media screen and (max-width: 720px) { .f5 .f5-top > .f5-school { flex: 1 0 100%; min-width: 0; } }
+.f5 .f5-top > .f5-status { min-width: 10.5rem; }
+@media screen and (max-width: 1099px) { .f5 .f5-top > .f5-status { min-width: 0; } }

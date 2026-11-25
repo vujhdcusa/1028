@@ -645,3 +645,38 @@ var F5 = (function () {
     compare.textContent = changed ? "收起比較（" + changed + " 段有改）" : "和第 " + seen.version + " 版一樣，沒有改";
   });
 })();
+
+/* 融合 5 驗收修正 2：上方一列空間不夠時（例如 1280 寬打開右側面板），次要的鈕依序收進「⋯ 更多」，
+   工具列永遠不出現橫向捲動；空間夠了再放回原位。收的順序：預覽 → 編輯文字 → 版本紀錄 → 尋找。 */
+(function () {
+  "use strict";
+  var page = document.querySelector("[data-f5]");
+  var bar = page && page.querySelector(".f5-top");
+  var more = bar && bar.querySelector("[data-f5-more]");
+  if (!more) return;
+  var menu = more.querySelector("[data-f5-more-menu]");
+  var items = Array.prototype.slice.call(bar.querySelectorAll("[data-f5-collapse]"))
+    .sort(function (a, b) { return a.dataset.f5Collapse - b.dataset.f5Collapse; })
+    .map(function (el) { var spot = document.createComment("f5-more"); el.before(spot); return {el: el, spot: spot}; });
+  var busy = false;
+  function overflowing() { return bar.scrollWidth > bar.clientWidth + 1; }
+  function fit() {
+    if (busy) return;
+    busy = true;
+    items.forEach(function (item) { if (item.el.parentNode === menu) { item.spot.after(item.el); item.el.classList.remove("is-in-more"); } });
+    more.hidden = true;
+    more.open = false;
+    for (var i = 0; i < items.length && overflowing(); i++) {
+      if (more.hidden) more.hidden = false;
+      menu.appendChild(items[i].el);
+      items[i].el.classList.add("is-in-more");
+    }
+    if (!menu.children.length) more.hidden = true;
+    busy = false;
+  }
+  if (typeof ResizeObserver === "function") new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(bar);
+  window.addEventListener("resize", fit);
+  menu.addEventListener("click", function () { more.open = false; });
+  document.addEventListener("click", function (event) { if (more.open && !more.contains(event.target)) more.open = false; });
+  fit();
+})();

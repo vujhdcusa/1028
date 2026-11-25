@@ -232,3 +232,13 @@ def test_paper_and_word_have_no_paragraph_subheadings(app):
     headings = [p.text for p in doc.paragraphs if p.style.name.startswith("Heading")]
     assert "學習動機" not in headings and "未來規劃" not in headings
     assert any("我在專題負責資料表設計" in p.text for p in doc.paragraphs)
+
+
+def test_toolbar_has_more_menu_for_secondary_buttons(app):
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app)
+    html = _page(client, app)
+    assert "data-f5-more" in html and 'aria-label="更多工具"' in html
+    for priority in ("1", "2", "3", "4"):
+        assert f'data-f5-collapse="{priority}"' in html
