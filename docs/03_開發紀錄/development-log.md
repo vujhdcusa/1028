@@ -1,3 +1,19 @@
+## 2026-11-25｜Claude｜測試報告 T06 手機點擊區、T09 只差一點也要捲（子任務 E）
+
+- 目標：修《系統測試報告_2026-11-25》T06（手機按鈕或連結高度不到 44px）與 T09（單一畫面頁只多一點也要捲，登入頁除外，併入 B）。分支 `claude/fix-tap-targets-d05d1d`，測試站 5249（唯讀複製 5013 資料庫）。改前、改後各截電腦 1280、手機 375 深淺色四張比對（`instance/shots/before`、`instance/shots/after`，不提交）。
+- T06 逐頁查出是哪些元素：
+  - `/calendar`：「上個月／回到本月／下個月／列印這個月」在手機擠成兩三行的圓鈕 → 手機改兩排各兩顆、字不折行（`student-schedule-month.css`）。**可接受**：日期數字（35 個）本身 23px，但 `::after` 已把整格（約 73×43px）變成觸控區；分類勾選框在 44px 高的標籤裡；學生頁「出處第 N 頁」是列表文字尾端的文字連結。
+  - `/forms`：一列一個的「連結：（表單名）」27px → 44px（`forms_list.html` 內的樣式）。改後 0 個。
+  - `/student/graduation-check`：證據區一行一個的連結與「下一步還有 N 件」→ 手機與平板 44px（`graduation.css`，電腦版不變）。改後 0 個。
+  - 成績單確認頁：「要核對的／尚未補過／重補修／全部」36px、「允許修改分數」標籤 27px → 手機與平板 44px（`ocr.css`）。剩 2 個是包在大標籤裡的勾選框（可接受）。
+  - `/student/internship-resume`：23 個都是包在 44px 高標籤裡的單選鈕與勾選框，整個標籤都能點 → **可接受，未改**。
+  - `/teacher/students/7`（模板屬子任務 F，不動模板）：「查看段落留言與學生回覆」用 `[data-review-summary] > a` 放大到 44px（`design-system.css`，`.snapshot-box` 旁，只有這頁用到）。剩 3 個是句子裡的文字連結（「← 本班學生」「草稿 0 筆」）→ **可接受**，要改成按鈕請 F 處理。
+- T09 原因：這幾頁底部疊了三層留白——`main` 4rem＋`.work-shell`／`.page` 4rem＋最後一張卡片外距；教職員沒有底部分頁列卻也預留 96px。修法：在 `design-system.css` 原本 `main` 底部留白規則旁加一段，只限這五頁（`account-password`、`two-factor-account`、`help`、`student-search`、`student-autobiography-overview`）只留一層 1.5rem；雙重驗證頁手機上 QR 縮成 112px、間距收一點（登入流程的設定頁不受影響）。修改密碼頁「收電子郵件通知」勾選框原本被撐成 48px 大方塊置中，改成 `.check-row` 跟文字同一行。
+- 結果（改前 → 改後，超出一屏的 px）：雙重驗證 學生電腦 48→0、學生手機 239→0、教師手機 191→0、教師電腦 2→0；修改密碼 教師電腦 102→0；說明 教師手機 159→0；搜尋 手機 67→0；自傳總覽 手機 78→0。修改密碼 教師手機 331→93、學生手機 700→542：兩到三張設定卡片的頁，不是單一畫面頁，不再壓縮。學生 `/help` 電腦 1499、手機 2530 是本來就長的說明頁，不屬 S3。
+- 修改檔案：`app/static/css/student-schedule-month.css`、`app/templates/forms_list.html`、`app/static/css/student-v2/graduation.css`、`app/static/css/student-v2/ocr.css`、`app/static/css/design-system.css`、`app/templates/account_password.html`。
+- 驗證結果：完整測試 `python -m pytest -q` 2534 項通過、1 項略過。改後四組截圖比對版面沒有跑掉，上面各頁主控台 0 錯誤。測試員腳本快速模式重跑（`instance/ui-audit/e/自動發現.md`）：`/forms`、`/student/graduation-check`、成績單確認頁的 A3 消失；`/account/two-factor`、`/student/search`、`/student/autobiography/overview`、教師 `/help` 的 S3 消失。仍列出但可接受：`/calendar` A3 39 個（日期格與標籤內勾選框）、`/student/internship-resume` A3 23 個（標籤內單選鈕）、`/teacher/students/7` A3 3 個（句中文字連結）、教師 `/account/password` S3 多 89px（設定卡片頁）、科主任／科助 `/help` S3 多 130px（內容在一屏內，只有全站頁尾超出）。
+- 下一步：日期格數字、包在標籤裡的勾選框會讓測試員腳本繼續算進 A3（腳本只看元素本身高度），建議腳本改成「可點的祖先標籤或 `::after` 觸控區 ≥ 44px 就不算」。腳本另外抓到不在本次清單的 S3：`/staff/forms/links`（手機多 32px）、`/admin/transfer-reviews`（手機多 195px），未處理。
+
 ## 2026-11-25｜Claude｜修正：自傳頁按鈕失效、送審按鈕跳錯誤頁、A4 空段落不能打字；導師提醒加「關閉」
 
 - 目標：使用者回報「自傳頁的部分還不能用」。在自己的工作資料夾（`.worktrees/fix-autobio-nudge`，分支 `claude/fix-autobio-nudge`）開測試站 5131（複製 5013 資料庫），用假學生張小華實際操作：刪除草稿、回答引導題、本機 Ollama 生成、A4 編輯存檔、Word 匯出都能用；找到三個問題。另外依交辦，學生首頁「導師提醒」加關閉按鈕、改外觀，導師端看得到學生已讀。

@@ -162,6 +162,9 @@
 [data-ui="student-v2"] body[data-page="learning-profile-review"] .course-review-section :is(th, td) { border-color: var(--line); }
 [data-ui="student-v2"] body[data-page="learning-profile-review"] .course-review-section td[data-label]::before { color: var(--soft); }
 [data-ui="student-v2"] body[data-page="learning-profile-review"] .review-view { min-height: var(--ctl-h); border-color: var(--line); background: var(--card); color: var(--ink); }
+@media (max-width: 1023px) {  /* 手機與平板點擊區至少 44px */
+  [data-ui="student-v2"] body[data-page="learning-profile-review"] :is(.review-view, #allow-score-edit-label) { min-height: 44px; }
+}
 [data-ui="student-v2"] body[data-page="learning-profile-review"] .review-view[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on); }
 [data-ui="student-v2"] body[data-page="learning-profile-review"] .course-review-section tr.needs-review,
 [data-ui="student-v2"] body[data-page="learning-profile-review"] .course-editor .needs-review { background: color-mix(in srgb, var(--warn-soft) 55%, transparent); box-shadow: inset 4px 0 0 var(--warn); }
