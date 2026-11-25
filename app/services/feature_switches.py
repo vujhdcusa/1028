@@ -80,6 +80,6 @@ def closed_response(name):
     label = SWITCHES[name]["label"]
     return render_template("error_page.html", user=user, code=None, back=None,
                            title="此功能目前未開放",
-                           message=f"「{label}」目前由系統管理員設定為隱藏，暫時不能使用；既有資料都保留。"
+                           message=f"「{label}」目前由系統管理員關閉，暫時不能使用；既有資料都保留。"
                                    "需要使用時請洽系統管理員。",
                            home_url=url_for(endpoint) if endpoint else None)

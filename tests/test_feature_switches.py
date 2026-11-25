@@ -66,8 +66,8 @@ def test_both_switches_are_hidden_by_default_and_listed_on_admin_page(app):
         assert feature_switches.is_enabled("two_factor") is False
     client = login(app, "adm")
     html = page(client, "/admin/feature-switches")
-    assert "打開電子獎狀" in html and "打開雙重驗證（六位數驗證碼）" in html
-    assert html.count("目前：隱藏") == 2
+    assert html.count('role="switch" aria-checked="false"') == 2  # 2026-11-26 開關樣式，兩個都關閉
+    assert "電子獎狀：目前關閉，按一下開啟" in html and "雙重驗證（六位數驗證碼）：目前關閉，按一下開啟" in html
     assert 'href="/admin/feature-switches"' in page(client, "/admin/dashboard")  # 側欄「系統設定」看得到
 
 
