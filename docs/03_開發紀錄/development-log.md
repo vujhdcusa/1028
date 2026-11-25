@@ -1,3 +1,11 @@
+## 2026-11-26｜Claude｜示範學生張小華學號改成 111534903（和入學學年度 111 一致）
+
+- 目標：使用者發現示範學生 `113534903` 學號開頭是 113，系統卻用 111 學年度科目表算畢業門檻。原因是示範資料刻意把她設成 111 學年度入學（專五，才能示範產生自傳），學號沿用 1135349xx。使用者決定改學號為 111。
+- 學號規則（`docs/02_需求與設計/AI_設計規格_跨專案帳號與登入_2026-10-13.md`）：前三碼入學年度、第四碼部別、第五六碼科別、第七碼班級、第八九碼座號。新學號 `111534903`：111 入學、五專（5）、資管（34）、第 9 班（現實沒有，不會撞到真實學號）、03 號。不使用任何真實學號。
+- 修改檔案：`scripts/run_demo.py`、`scripts/acceptance_check.py`、`scripts/check_layout_widths.py`、`scripts/qa_accept_59871.py`、`scripts/qa_accept_59873.py`、`scripts/qa_run_59871.py`、`scripts/qa_run_59873.py`、`scripts/qa_run_59874.py`、`.claude/skills/ui-tester/scripts/ui_audit.py`、`tests/test_demo_course_names.py`、`tests/test_google_login_binding_help.py`、`docs/05_交接與專案管理/現況一頁.md`、`docs/05_交接與專案管理/口試演講稿與評審問答.md`。批次新增與公告測試裡的 113534903 只是無關的範例號碼，沒改。有日期的舊報告、舊講稿、開發日誌是歷史紀錄，不改。
+- 驗證結果：用新程式重建示範資料（埠 5251，`instance/demo-5251.db`）：`111534903` 能登入、入學學年度 111，畢業門檻頁顯示「111 學年度入學」並用 111 學年度科目表；資料庫沒有舊學號。完整測試 `python -m pytest -q` 2534 項通過、1 項略過。
+- 未處理：展示站 5013、5019、5021、5031、5097 用的是已建好的資料庫（不准動），仍是舊學號，要重建展示站才會換；桌面 11-26 版報告書、簡報、講稿由 H 同步。
+
 ## 2026-11-25｜Claude｜測試報告 T06 手機點擊區、T09 只差一點也要捲（子任務 E）
 
 - 目標：修《系統測試報告_2026-11-25》T06（手機按鈕或連結高度不到 44px）與 T09（單一畫面頁只多一點也要捲，登入頁除外，併入 B）。分支 `claude/fix-tap-targets-d05d1d`，測試站 5249（唯讀複製 5013 資料庫）。改前、改後各截電腦 1280、手機 375 深淺色四張比對（`instance/shots/before`、`instance/shots/after`，不提交）。
@@ -69,7 +77,7 @@
   - 頂端列「公告」圖示從喇叭（像調音量）換成大聲公。
   - 背景方塊：使用者多次看到方塊變成靜止的正方形，原因是自動降低特效（`perf-guard.js` 偵測到首頁捲動掉格）把方塊動畫停掉。改成精簡模式也不停方塊（`perf-lite.css`），提示文字同步改；新增測試 `test_lite_mode_never_stops_background_squares` 守住。
 - 修改檔案：`app/templates/index.html`、`app/static/css/home-film.css`、`app/static/js/home-film.js`、新增 `app/templates/partials/year_scene.html`、`app/templates/student_home.html`（改用共用的圖，畫面不變）、`app/static/css/perf-lite.css`、`app/static/js/perf-guard.js`、`app/static/js/student-v2.js`（精簡模式說明文字）、`tests/test_ui_shell.py`（第八幕標題）、`tests/test_perf_guard.py`；截圖 26、28～31 更新，新增 36～39。
-- 驗證結果：首頁與學生首頁相關 123 項通過；完整測試結果見下一行。電腦 1280、平板 768、手機 375 逐幕截圖，手機與平板各修一次被後面規則蓋掉的位置。
+- 驗證結果：首頁與學生首頁相關 123 項通過；完整測試 `python -m pytest -q` 2534 項通過、1 項略過。電腦 1280、平板 768、手機 375 逐幕截圖，手機與平板各修一次被後面規則蓋掉的位置。
 - 完整測試：2523 通過、1 跳過（自傳雲端硬碟備份那一項改版前就失敗，排除後另列待查）；之後的小助手、公告圖示與一鍵打包改動另跑相關 144 項通過。
 - 下一步：使用者確認新版節奏；無障礙標章 2.1 另開工作評估。
 ## 2026-11-25｜Claude｜首頁重做成八幕捲動短片、公告公開、頂端列外觀設定
