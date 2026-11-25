@@ -1,3 +1,11 @@
+## 2026-11-26｜Claude｜賣給學校標準補強（分支 claude/sellable-pass）
+
+- 目標：使用者要求依「把系統賣給學校」的標準完成系統。
+- 修改：`scripts/backup_restore.py`（新，備份還原）、`/privacy` 個資蒐集告知（`app/templates/privacy.html`、`main.py`、`config.py`、登入頁與頁尾連結）、學生與教職員登入擋同一 IP 猜密碼（`login_guard.py`、`main.py`，不鎖帳號）、安全標頭與 cookie SameSite（`app/__init__.py`、`config.py`）、`run.py` 預設關除錯、導師名單「展開」被整列連結蓋住（`design-system.css`）。
+- 驗證：新增與相關測試 `test_backup_restore.py` 3、`test_privacy_page.py` 3、`test_login_portals.py`＋`test_admin_w3_pages.py` 共 41 項通過；MySQL 備份還原實測 75 表逐表一致；5091 點擊檢查連結 283 個全開、破圖 0、主控台錯誤 0。
+- 未做：正式伺服器（PyPI 連不上，waitress 沒裝成）、MySQL 8、Google 實測、效能、https。詳見 `docs/05_交接與專案管理/賣給學校標準_驗收報告_2026-11-26.md`。
+- 下一步：等定版資料夾的「系統管理員 bug 清單」對話提交後合併；完整測試等其他測試跑完再跑一次。
+
 ## 2026-11-26｜Claude｜功能開關頁改成開／關切換
 
 - 目標：使用者看 5097 的「功能開關」頁說「要有可以關閉的功能」；問清楚後選「改成開／關切換」：一眼看出開或關，用字「開啟／關閉」，不再寫「隱藏／打開」。效果不變。
