@@ -42,6 +42,9 @@ def staff_nav_groups(user):
         if _chief(user):
             data += [("全年級學生", url_for("staff.chief_students"), "people")]
             data += _optional("學期回顧", "term_review.chief_page", "chart")
+        elif user.job_title == "科助" and assistant_permissions.allowed(user, "student_view"):
+            # 2026-11-26 使用者決定：科助也要看個別學生的證照、不及格／重修、缺曠、獎懲（主任可在科助權限關掉）
+            data += [("全年級學生", url_for("staff.chief_students"), "people")]
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
         groups = [
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),

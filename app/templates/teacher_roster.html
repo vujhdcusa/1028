@@ -10,8 +10,19 @@
 {% block navigation %}{{ masthead(user, nav_active) }}{% endblock %}
 
 {% block content %}
+<style>
+/* 11-26 導師端走查：名單欄位多，「操作」欄常被擠出畫面要橫向捲動才看得到；固定貼在右邊 */
+@media (min-width: 721px) {
+  [data-page] .teacher-roster-table th:last-child,
+  [data-page] .teacher-roster-table td:last-child {
+    position: sticky; right: 0; z-index: 1;
+    background: var(--sheet);
+    box-shadow: -6px 0 8px -6px rgb(0 0 0 / .25);
+  }
+}
+</style>
 <section class="work-shell work-shell--wide" data-work-role="teacher">
-  <header class="work-heading" data-tour="這一頁是本班學生名單，可以搜尋、排序，或只看待確認的學生。" data-tour-order="1">
+  <header class="work-heading" data-tour="負責班級的學生名單，一列一位學生。" data-tour-order="1">
     <div><h1>學生名單</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}點任一列就能打開學生資料。</p></div>
   </header>
   {% include "partials/teacher_class_filter.html" %}
@@ -22,13 +33,13 @@
     ("all", "全部學生", class_rows|length, url_for("main.teacher_roster", class_name=selected_class or None)),
     ("pending", "待確認", pending_count, url_for("main.teacher_roster", class_name=selected_class or None, pending=1)),
   ], "pending" if only_pending else "all", "依待確認狀態篩選") }}{% endif %}
-  <section class="work-panel" id="class-roster" data-class-roster data-tour="只會列出分派給你的班級學生；點任一列查看。" data-tour-order="4">
+  <section class="work-panel" id="class-roster" data-class-roster data-tour="點一列或「前往」打開學生資料與審核區。" data-tour-order="7">
     <div class="work-panel__head"><div><h2>本班學生</h2><p>各類資料筆數包含草稿與學生已確認資料；空格代表還沒有資料。標「待確認」的學生有備審資料等你確認。目標校系的準備度依已確認資料和簡章配分估算，不是錄取機率；待補是還沒備齊的資料類別。</p></div></div>
     {% if class_rows %}
     <div class="teacher-roster-toolbar">
       <div class="teacher-roster-filters">
-        <input type="search" id="roster-search" class="input input--search" placeholder="搜尋學號或姓名…" aria-label="搜尋學號或姓名">
-        <label class="checkbox-label" for="roster-filter-pending" data-tour="只看有待確認的學生，先處理這些。" data-tour-order="6"><input type="checkbox" id="roster-filter-pending"{% if only_pending %} checked{% endif %}> 只看有待確認</label>
+        <input type="search" id="roster-search" class="input input--search" data-tour="打學號或姓名，名單馬上篩出來。" data-tour-order="4" placeholder="搜尋學號或姓名…" aria-label="搜尋學號或姓名">
+        <label class="checkbox-label" for="roster-filter-pending" data-tour="勾這裡只看有備審等你確認的學生。" data-tour-order="5"><input type="checkbox" id="roster-filter-pending"{% if only_pending %} checked{% endif %}> 只看有待確認</label>
       </div>
       <div class="teacher-roster-sort" id="roster-mobile-sort">
         <label for="roster-sort-select" class="roster-sort-label">排序</label>
@@ -43,7 +54,7 @@
         </button>
       </div>
       <div class="teacher-roster-actions">
-        {% if teacher_can("class_export") %}<a class="button button--line button--export-excel" data-tour="一鍵匯出全班 Excel，含統計公式。" data-tour-order="5" href="{{ url_for('teacher.class_overview_export', class_name=selected_class) if selected_class else url_for('teacher.class_overview_export') }}" download>匯出 Excel</a>{% endif %}
+        {% if teacher_can("class_export") %}<a class="button button--line button--export-excel" data-tour="下載全班 Excel（含統計），交科辦時用。" data-tour-order="6" href="{{ url_for('teacher.class_overview_export', class_name=selected_class) if selected_class else url_for('teacher.class_overview_export') }}" download>匯出 Excel</a>{% endif %}
       </div>
     </div>
     {% set nobody_pending = only_pending and not pending_count %}

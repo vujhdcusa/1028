@@ -10,13 +10,13 @@
 
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="staff">
-  <header class="work-heading">
+  <header class="work-heading" data-tour="誰在什麼時候做了什麼，出問題時用來追查。" data-tour-order="1">
     <div><h1>{{ "科辦操作紀錄" if see_all else "我的操作紀錄" }}</h1>
       <p>{% if see_all %}你是{{ user.job_title }}，看得到科辦每個人的動作（開立、核准、退回獎狀、表單上架等），方便核對。{% else %}這裡只列你自己的動作；科辦全部人的紀錄由主任、副主任查看。{% endif %}只記動作與對象編號，不記內容。</p></div>
   </header>
   {% if see_all %}
   <section class="work-panel">
-    <form data-feature-id="staff-activity-filter" class="admin-inline-form" method="get" data-tour="選擇動作並篩選科辦操作紀錄。" data-tour-order="1">
+    <form data-feature-id="staff-activity-filter" class="admin-inline-form" method="get" data-tour="選要看的動作，按「篩選」。" data-tour-order="2">
       <label>人員<select name="person">
         <option value="">科辦全部</option>
         {% for member in staff %}<option value="{{ member.id }}"{% if member.id == person %} selected{% endif %}>{{ member.display_name }}{% if member.job_title %}（{{ member.job_title }}）{% endif %}</option>{% endfor %}
@@ -27,7 +27,7 @@
   </section>
   {% endif %}
   <section class="work-panel">
-    {% if logs %}<div class="table-wrap" data-tour="查看時間與動作，核對處理紀錄。" data-tour-order="2">
+    {% if logs %}<div class="table-wrap" data-tour="每列一筆：時間、誰、做了什麼、對象。" data-tour-order="3">
       <table class="data-table" data-activity-table>
         <thead><tr><th>時間</th>{% if see_all %}<th>人員</th>{% endif %}<th>動作</th><th>對象</th></tr></thead>
         <tbody>

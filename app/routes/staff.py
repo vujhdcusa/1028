@@ -37,6 +37,18 @@ def _chief_or_403():
     return user
 
 
+def _student_viewer_or_403():
+    """全年級學生資料：科主任（含副主任），以及主任沒有關掉「查看全年級學生」的科助（2026-11-26 使用者決定）。"""
+    from app.routes.main import get_current_user
+    from app.services import staff_roles
+    user = get_current_user()
+    if staff_roles.is_chief(user):
+        return user
+    if staff_roles.is_assistant(user) and assistant_permissions.allowed(user, "student_view"):
+        return user
+    abort(403)
+
+
 @staff_bp.get("/staff/classes")
 @staff_bp.post("/staff/classes")
 @role_required("staff")
@@ -71,7 +83,7 @@ def class_delete(advisor_id):
 @role_required("staff")
 def chief_students():
     from app.services import chief_student_view as view
-    user = _chief_or_403()
+    user = _student_viewer_or_403()
     grade = request.args.get("grade", type=int)
     class_name = request.args.get("class_name", "").strip()
     query = request.args.get("q", "").strip()
@@ -93,7 +105,7 @@ def chief_student_detail(student_id):
     from app.extensions import db
     from app.models import User
     from app.services import audit_service, chief_student_view as view
-    user = _chief_or_403()
+    user = _student_viewer_or_403()
     student = db.session.get(User, student_id)
     if not student:
         student = User.query.filter_by(username=str(student_id), role="student").first()
@@ -111,7 +123,7 @@ def chief_document_view(document_id):
     from app.models import SourceDocument
     from app.services import audit_service
     from app.services.file_preview import inline_file
-    user = _chief_or_403()
+    user = _student_viewer_or_403()
     document = db.session.get(SourceDocument, document_id)
     if not document or document.status != "confirmed":
         abort(404)
@@ -205,9 +217,9 @@ def meeting_data():
 @staff_bp.get("/staff/meeting/list")
 @role_required("staff")
 def meeting_list():
-    """點數字看名單：只有科主任；每次查看都留下操作紀錄（只記指標與分組，不記學生內容）。"""
+    """點數字看名單：科主任與有「查看全年級學生」權限的科助；每次查看都留下操作紀錄（只記指標與分組，不記學生內容）。"""
     from app.services import audit_service, meeting_stats
-    user = _chief_or_403()
+    user = _student_viewer_or_403()
     filters = _meeting_filters()
     metric = request.args.get("metric", "")
     group = request.args.get("group", "").strip()

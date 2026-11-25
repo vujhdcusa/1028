@@ -1169,6 +1169,20 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     });
   }
   if (startButton) startButton.addEventListener("click", start);
+  // 2026-11-26 使用者：老師、科辦「不知道怎麼操作」。「需要導覽嗎？」每個帳號只問一次，之後入口藏在帳號選單裡；
+  // 教職員版型（.topbar）每頁標題旁放一顆看得到的「這頁怎麼用」，一按就播這頁的導覽。
+  const workTitle = document.querySelector(".topbar") && document.querySelector(".work-heading h1");
+  if (workTitle && steps().length && !workTitle.querySelector("[data-tour-heading]")) {
+    const howto = document.createElement("button");
+    howto.type = "button";
+    howto.className = "button button--small button--line";
+    howto.dataset.tourHeading = "";
+    howto.textContent = "▶ 這頁怎麼用";
+    howto.title = "一步一步帶你看這頁要按哪裡";
+    howto.style.cssText = "margin-left:.6rem;vertical-align:middle;font-size:var(--fs-sm, .875rem);";
+    howto.addEventListener("click", start);
+    workTitle.append(howto);
+  }
   document.querySelectorAll("[data-tour-replay]").forEach((button) => button.addEventListener("click", () => {
     window.location.href = button.dataset.tourReplayUrl || "/student/dashboard";
   }));

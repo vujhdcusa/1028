@@ -1,5 +1,5 @@
 {# 導師首頁：班上誰需要關心。每一項都寫出判斷依據；缺曠只用學期合計，不送外部 AI。 #}
-<section class="work-panel attention-panel" id="attention" data-attentiondata-tour="需要關心的學生，每項都寫出判斷依據。" data-tour-order="3">
+<section class="work-panel attention-panel" id="attention" data-attention data-tour="挑出要關心的學生；按「提醒學生」可發通知。" data-tour-order="4">
   <div class="work-panel__head"><div><h2>班上誰需要關心</h2><p>只看本班。點學生姓名可打開他的資料；門檻是系統先建議的，是否真的需要關心由導師判斷。</p></div></div>
   {% if attention %}
   <ul class="attention-list">
@@ -12,7 +12,7 @@
         <li data-flag="{{ flag.key }}"><span class="tag tag--{{ 'danger' if flag.key in ('credit', 'returned_unchanged') else 'warn' }}">{{ flag.label }}</span><span class="attention-basis"><b>判斷依據</b>{{ flag.basis }}</span>
           {% if row.nudged.get(flag.key) %}{% set nudge = row.nudged[flag.key] %}<span class="tag tag--ok" data-nudged>{{ nudge.created_at|taipei_time("%m/%d") }} 已提醒</span>
           {% if nudge.read_at %}<span class="small muted" data-nudge-read>學生已讀 {{ nudge.read_at|taipei_time("%m/%d %H:%M") }}</span>{% else %}<span class="small muted" data-nudge-unread>學生還沒讀</span>{% endif %}
-          {% elif teacher_can("remind") %}<details class="attention-nudge" data-nudge-form><summary>提醒學生</summary>
+          {% elif teacher_can("remind") %}<details class="attention-nudge" data-nudge-form><summary>提醒學生：{{ flag.label }}</summary>
             <form class="form-stack" method="post" action="{{ url_for('teacher.nudge_student', student_id=row.student.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="flag" value="{{ flag.key }}">
@@ -30,5 +30,5 @@
   {% else %}
   <p class="muted">目前沒有需要特別關心的學生。</p>
   {% endif %}
-  <p class="small muted">缺曠只使用學生已確認的學期合計，只有本人、導師與主任看得到，不會傳給外部 AI。</p>
+  <p class="small muted">缺曠只使用學生已確認的學期合計，只有本人、導師、主任與科助看得到，不會傳給外部 AI。</p>
 </section>

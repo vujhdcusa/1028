@@ -45,6 +45,12 @@ def create_app(config_overrides=None):
     app.add_template_filter(describe_step, "ocr_step")
     from app.services.agent_engine import taipei_time
     app.add_template_filter(taipei_time, "taipei_time")
+
+    def teacher_title(name):
+        """名字後面加「老師」；名字本身已經是「陳導師」「王老師」這類稱謂時不重複加（避免「陳導師 老師」）。"""
+        name = (name or "").strip()
+        return name if name.endswith(("老師", "導師", "主任", "教授")) else f"{name} 老師"
+    app.add_template_filter(teacher_title, "teacher_title")
     from app.content.portfolio_tips import tips_for as portfolio_tips_for
     app.add_template_global(portfolio_tips_for, "portfolio_tips_for")
     # 自傳待補空格數與套話詞表（2026-11-25）：學生自傳頁、送審進度、導師審閱頁共用

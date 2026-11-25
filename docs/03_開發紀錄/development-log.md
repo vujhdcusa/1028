@@ -1,3 +1,20 @@
+## 2026-11-26｜Claude｜科助開放查看個別學生、教職員每頁導覽補完整
+
+- 目標：使用者問科助為什麼看不到學生的證照、出缺勤、被當、記過、重修，決定「全部開放給科助」；另外反映不知道怎麼操作，要求「每頁導覽寫得更完整」。
+- 科助開放：新增科助權限「查看全年級學生」（`app/services/assistant_permissions.py`，預設開、主任可關）；`app/routes/staff.py` 新增 `_student_viewer_or_403`，全年級學生名單、學生詳細頁、證照原檔、達成率與預警的點數字名單改用它；`app/services/meeting_stats.py` 新增 `full_view`，有權限的科助預警也算缺曠、Excel 有名單；`app/services/staff_nav.py` 科助側欄加「全年級學生」。`app/services/chief_student_view.py` 新增 `course_flags`：不及格＝已確認成績低於 60 分，需重修＝不及格且之後沒有同名科目及格；名單加「不及格／需重修」「懲處」欄（`staff_students.html`），詳細頁加「不及格與需重修」區塊、成績與懲處標記（`staff_student_detail.html`）。畫面上「缺曠只有主任可看」的說明一併改掉（`staff_meeting.html`、`partials/teacher_attention.html`），專題規則 `AGENTS.md` 第 8 節記下這次決定。
+- 導覽：「需要導覽嗎？」每個帳號只問一次，之後入口藏在帳號選單；`app/static/js/components.js` 讓教職員版型每頁標題旁出現「▶ 這頁怎麼用」。導覽文字改成「要按哪裡、按了會怎樣」，並補步驟：導師工作台 6 步（含共用的班級篩選、送審件數、班上誰需要關心）、學生名單 7 步、畢業門檻 4 步、目標校系 3 步、學期回顧 5 步（原本 0 步）、學生詳細頁 6 步；科辦工作台、年級總覽、達成率與預警、轉學生、操作紀錄、全年級學生、學生詳細頁各 3～5 步。注意：`data-tour-order` 不能用 0（程式把 0 當成排最後）。
+- 測試：更新 `tests/test_chief_all_students.py`、`test_meeting_stats.py`、`test_staff_student_view_a5.py`、`test_w1_data_consistency.py`、`test_transfer_review_nov19.py`、`test_award_certificates.py`（舊斷言「科助看不到」改成「主任關掉權限後看不到」，並驗證預設看得到），`test_chief_classes.py`、`test_file_preview.py`、`test_graduation_dashboards.py` 改成新導覽文字與新標題；新增不及格、需重修、懲處與科助側欄測試。導覽文字依 `test_tour_specific_pages.py` 規定每步 30 字以內，太長的拆成兩步（例如審核表單另一步）。
+- 完整測試（04:3x 時的工作區）：2541 通過、24 失敗。修正後受影響的 14 個測試檔 223 項全部通過。其餘不是這次造成：自傳備份 11 項與表單頁 1 項在已提交版本 `222979d1` 就失敗；`test_auth`、`test_friendly_errors` 是 `app/__init__.py` 裡別的對話未提交的「403 改轉回自己工作台」造成；`test_admin_ocr_device` 是本資料夾 `.env` 把 OCR 設成顯示卡（環境因素）。
+- 瀏覽器（5252，本分支）：科助登入看到「全年級學生」、名單新欄位、詳細頁各區塊；「▶ 這頁怎麼用」播放 3 步正常；達成率與預警 8 個數字可點、名單頁 200。
+- 未做：學生端與管理員頁面的導覽沒動；示範資料沒有不及格與懲處的學生，畫面上這兩種情況只靠自動測試驗證。
+
+## 2026-11-26｜Claude｜導師端走查與修正 8 項（含科辦通知）
+
+- 目標：使用者要求以導師身分實際操作每一頁、列出看不懂或不合理的地方並逐一修。先在 `oral-aligned-1124` 改，後依使用者決定（定版是本分支）把導師端修正搬過來、展示分支還原乾淨；管理員端改由另一個對話負責，這裡不動管理員頁面與 `design-system.css`。
+- 修正：(1) 工作台標題「陳導師 老師」重複稱謂，新增 `teacher_title` 過濾器（`app/__init__.py`，`dashboard.html`、`partials/autobiography_comments.html` 套用）；(2) 學生名單「自傳狀態：已送審」但自傳 0 字——備審先送、還沒寫自傳時改顯示「未起稿」（`app/services/teacher_export.py`）；(3) 學生沒有自傳時審核區不再出現「我已查看自傳」勾選框（`teacher_student.html`）；(4) 學期回顧叫導師去「達成率與預警頁」（導師沒有這頁），依角色改提示；負責人清單不列系統管理員、自己排第一並預設選取（`term_review.html`、`app/services/term_review_service.py`）；(5) 電子獎狀在功能開關隱藏時，科辦、主任仍收到「電子獎狀申請等待處理」，點了跳「目前未開放」——通知數字與列表排除獎狀通知，資料保留（`app/routes/graduation.py`）；(6) 「班上誰需要關心」每人兩顆一樣的「提醒學生」，改標明原因「提醒學生：缺件」；同區塊 `data-attentiondata-tour` 屬性黏在一起，導覽說明失效，已分開（`partials/teacher_attention.html`）；(7) 學生名單「操作」欄被擠出畫面，改固定貼右側（樣式寫在 `teacher_roster.html` 內）。
+- 驗證：預覽站 5252（本分支）以導師實際操作：標題「陳導師」、名單三人自傳狀態正確、林小美審核區無勾選框、送出「需要修改」成功（在 `oral-aligned` 版本測）、學期回顧負責人「*陳導師、林科助、陳主任」；以科助登入通知頁「目前沒有通知」、鈴鐺無數字。完整測試結果見下一步。
+- 轉交管理員端對話：帳號列「啟用中」像按鈕、OCR 頁寫「開發筆電 RTX 4060」；對方已修並提交（`c9b8a618`）。
+- 未做：工作台「班上誰需要關心」與「畢業門檻」的需要關心人數定義不同（學期回顧寫預警 1 人，工作台列 3 人）；學期回顧頁沒有班級篩選；帳號選單的折射、玻璃效果是使用者 11-25 要求保留，沒動。
 ## 2026-11-26｜Claude｜融合 5 驗收修正 7：目錄同時只有一章反白
 
 - 驗收（5093，1920）：點「04 自傳」後 04 正確反白，但「10 其他有利審查資料」也有灰底，像兩章同時被選。
