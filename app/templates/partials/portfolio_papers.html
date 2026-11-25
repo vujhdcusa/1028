@@ -164,6 +164,17 @@
         {% endfor %}
       </ul>
       {% else %}<p class="pv-empty">（尚無已確認資料）</p>{% endif %}
+      {% if chapter.code == '06' and data.resume.credential_images %}
+      {# 已確認證照的上傳圖片自動排在這裡，和 Word 匯出相同（兩欄、圖下寫證照名稱）；手動上傳的圖片放在下方「補充素材」 #}
+      <div class="pv-credential-images">
+        {% for image in data.resume.credential_images %}
+        <figure>
+          <img src="{{ url_for('student.learning_profile_document_view', document_id=image.document_id) }}" alt="{{ image.title }} 證照圖片" loading="lazy">
+          <figcaption>{{ image.title }}</figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+      {% endif %}
       {% if chapter.code in ('06', '07') %}
         {% if request.endpoint == 'student.autobiography' %}
         <div class="pv-inline-tools pv-chapter-image-tools" hidden>

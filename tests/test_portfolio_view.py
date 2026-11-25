@@ -157,3 +157,46 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
         student = User.query.filter_by(username="stu").one()
         target = db.session.get(AdmissionProgram, program_id)
         assert len(Document(build_package_docx(student, target)).inline_shapes) == 3
+
+
+def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp_path):
+    """證照證明章自動放「已確認、上傳的是圖片」的證照，跟 Word 匯出同一套規則；未確認或 PDF 不放。（僅為測試資料）"""
+    from datetime import date
+
+    from docx import Document
+    from PIL import Image
+
+    from app.extensions import db
+    from app.models import CredentialRecord, SourceDocument
+    from app.services.package_service import build_package_docx
+
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    client.post("/student/autobiography/manual", data={"program_id": program_id, "proud": "測試第一段"})
+    picture = tmp_path / "cert.png"
+    Image.new("RGB", (40, 60), color="green").save(picture)
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        documents = [SourceDocument(owner_id=student.id, display_name=name, document_type="credential",
+                                    file_path=str(picture), sha256="0" * 64)
+                     for name in ("測試證照圖.png", "測試證照.pdf", "未確認證照.png")]
+        db.session.add_all(documents)
+        db.session.flush()
+        for document, name, status in zip(documents, ("測試圖片證照", "測試PDF證照", "測試未確認證照"),
+                                          ("confirmed", "confirmed", "draft")):
+            db.session.add(CredentialRecord(student_id=student.id, source_document_id=document.id,
+                                            credential_name=name, issue_date=date(2025, 3, 1),
+                                            confirmation_status=status))
+        db.session.commit()
+        image_id, pdf_id, draft_id = (d.id for d in documents)
+        target = db.session.get(AdmissionProgram, program_id)
+        word_images = len(Document(build_package_docx(student, target)).inline_shapes)
+
+    for url in (f"/student/autobiography?program_id={program_id}", f"/student/portfolio-view/{program_id}"):
+        html = client.get(url).get_data(as_text=True)
+        chapter = html.split('id="chapter-06"', 1)[1].split('data-chapter-materials', 1)[0]
+        assert f'src="/student/learning-profile/documents/{image_id}/view"' in chapter
+        assert "測試圖片證照" in chapter.split("pv-credential-images", 1)[1]
+        assert f"/documents/{pdf_id}/view" not in chapter and f"/documents/{draft_id}/view" not in chapter
+    assert word_images == 1

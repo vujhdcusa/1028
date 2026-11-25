@@ -16,9 +16,18 @@
   probe.remove();
   var natural = pageW + 32;                              // 紙寬＋左右 16px
 
+  // 測試報告 T01（2026-11-25）：還沒有內容的章節（只有「尚無資料」或「請附上…」）在編輯畫面縮成一小張，
+  // 不補滿整頁，免得要捲過好幾張空白 A4；放進素材或圖片後就恢復成整頁。匯出 Word 仍每章一頁。
+  function isBlank(paper) {
+    return !!paper.querySelector(":scope > .pv-empty, :scope > .pv-guidance")
+      && !paper.querySelector("[data-material-key]");
+  }
   function fillPages() {
     pages().querySelectorAll(":scope > .pv-paper").forEach(function (paper) {
       paper.style.minHeight = "";
+      var blank = isBlank(paper);
+      paper.classList.toggle("pv-paper--brief", blank);
+      if (blank) return;
       var n = Math.max(1, Math.ceil((paper.scrollHeight - 1) / pageH));
       paper.style.minHeight = (n * pageH) + "px";
     });
@@ -76,6 +85,8 @@
   }).observe(stage);
   window.addEventListener("resize", schedule);
   stage.addEventListener("input", schedule);
+  // 放進或移除章節素材、圖片時（不是打字）也要重算：空章節有了內容就變回整頁
+  new MutationObserver(schedule).observe(stage, {childList: true, subtree: true});
   // A4 區一開始是 hidden，打開時才量得到寬度
   var panel = document.getElementById("bio-a4-panel");
   if (panel) new MutationObserver(schedule).observe(panel, {attributes: true, attributeFilter: ["hidden"]});

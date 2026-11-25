@@ -142,6 +142,17 @@ body[data-page="student-autobiography"] .bio-paper {
 
 .bio-view-modes:not([hidden]) { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .75rem; }
 .bio-view-modes [aria-pressed="true"] { border-color: var(--accent); font-weight: 700; }
+/* 測試報告 T01：A4 紙面 ⇄ 編輯文字切換鈕；選中的那個用實心，捲回切換鈕時不要被頂端列蓋住 */
+.bio-view-modes { scroll-margin-top: 6rem; }
+.bio-view-modes .button { flex: 1 1 14rem; min-height: 44px; font-weight: 400; }
+.bio-view-modes .button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); font-weight: 700; }
+/* 上一步／下一步：A4 工具列用 .bio-tool-icon；編輯文字工具列用這個 */
+.bio-history-button { min-width: 44px; min-height: 44px; padding: 0 .5rem; font-size: 1.15rem; }
+[data-bio-history]:disabled { opacity: .45; cursor: default; }
+@media (max-width: 600px) {
+  .bio-view-modes .button { flex-basis: 0; }
+  .bio-view-modes .bio-view-note { display: none; }
+}
 #bio-editor[hidden], .bio-mobile-bottom-bar[hidden] { display: none !important; }
 #bio-a4-frame { display: block; width: 100%; height: clamp(450px, 76dvh, 900px); border: 1px solid var(--line); }
 
@@ -277,6 +288,7 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
 .bio-material-cards button { min-height: 44px; padding-inline: .5rem; white-space: normal; }
 .bio-document-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
 .bio-document-outline { padding: .65rem; min-width: 0; border-bottom: 1px solid var(--desk-border); }
+.bio-document-outline { scroll-margin-top: calc(var(--desk-toolbar-offset) + 4.5rem); }
 .bio-document-outline summary { cursor: pointer; font-weight: 700; }
 .bio-document-outline ul { margin: .4rem 0 0; padding: 0; list-style: none; }
 .bio-document-outline a {
@@ -307,6 +319,22 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
   padding: 20mm;
   font-size: 12pt;
   background-image: repeating-linear-gradient(to bottom, transparent 0 calc(297mm - 1px), rgb(47 102 114 / .35) calc(297mm - 1px) 297mm);
+}
+/* 測試報告 T01：空章節（js/a4-fit.js 標上 pv-paper--brief）只佔一小張，不畫分頁線；匯出 Word 仍是整頁 */
+.bio-paper-workspace[data-page="student-portfolio-view"] .pv-pages > .pv-paper.pv-paper--brief {
+  min-height: 0;
+  padding-block: 10mm;
+  background-image: none;
+}
+.bio-paper-workspace .pv-paper--brief .pv-paper__title { margin-bottom: 6mm; }
+@media screen {
+  .bio-paper-workspace .pv-paper--brief::after {
+    content: "這章還沒有內容，編輯時先縮小顯示；匯出 Word 仍會保留一頁。";
+    display: block;
+    margin-top: 4mm;
+    color: #555;
+    font: 10pt/1.5 "Noto Sans TC", system-ui, sans-serif;
+  }
 }
 .bio-document-layout > .bio-a4-stage { min-width: 0; overflow-x: auto; overflow-y: hidden; }
 .bio-paper-actions .bio-a4-zoom { margin: 0; align-self: center; }
@@ -346,12 +374,16 @@ body[data-page="student-autobiography"].is-reading .bio-paper-workspace {
 }
 /* 手機：A4 工具列維持一行（目錄、儲存、預覽、整頁／100%、我的資料） */
 @media screen and (max-width: 440px) {
-  .bio-paper-workspace .bio-paper-actions:not([hidden]) { flex-wrap: nowrap; gap: .25rem; }
+  /* 按鈕維持一行；狀態文字（已自動儲存、未儲存）換到下一行，不要把頁面撐出左右捲動（測試報告 T01） */
+  .bio-paper-workspace .bio-paper-actions:not([hidden]) { flex-wrap: wrap; gap: .1rem; padding-inline: .25rem; }
   .bio-paper-actions .bio-save-long { display: none; }
-  .bio-paper-actions [data-inline-save] { flex: 0 0 auto; white-space: nowrap; padding-inline: .7rem; }
+  .bio-paper-actions [data-inline-save] { flex: 0 0 auto; white-space: nowrap; padding-inline: .35rem; }
   .bio-paper-actions .bio-tool-icon { flex: 0 0 auto; min-width: 2.5rem; width: 2.5rem; padding: 0; }
   .bio-paper-actions .bio-a4-zoom { flex: 0 0 auto; overflow: visible; }
-  .bio-paper-actions .bio-a4-zoom > button { padding: 0 .55rem; font-size: var(--fs-sm, .9375rem); white-space: nowrap; }
+  /* 放進上一步／下一步後還要維持一行：手機上「預覽」改走上方步驟卡「③ 預覽 A4」，儲存鈕只留字 */
+  .bio-paper-actions a.bio-tool-icon[href*="portfolio-view"] { display: none; }
+  .bio-paper-actions [data-inline-save] svg { display: none; }
+  .bio-paper-actions .bio-a4-zoom > button { padding: 0 .25rem; font-size: var(--fs-sm, .9375rem); white-space: nowrap; }
 }
 
 /* 自傳套話檢查與【請補】空格（2026-11-25）：像範本的句子用黃底列在段落下面；簡章參考放在「為什麼是這個系」下面 */

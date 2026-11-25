@@ -8,7 +8,7 @@ from app.services import package_exclusion
 from app.services.autobiography_service import latest_draft, paper_materials_for
 from app.services.gap_service import chapter_order
 from app.services.journey_service import build_journey
-from app.services.package_service import _confirmed_credentials, _confirmed_records, _draft_parts
+from app.services.package_service import _confirmed_credentials, _confirmed_records, _draft_parts, _image_path
 
 CHARS_PER_PAGE = 700  # 自傳一頁約放這麼多字（用來估目錄頁碼）
 TOP_COURSES = 5
@@ -73,6 +73,13 @@ def build(student, program, *, keep_empty=False):
         "student_no": profile.student_no if profile else "",
         "competitions": record_rows("competition"),
         "credentials": [{"title": item.credential_name, "detail": item.level or ""} for item in credentials],
+        # 證照證明章自動附上的證照圖片：跟 Word 匯出（package_service._credential_body）同一套規則，
+        # 只放已確認、上傳檔是圖片且找得到檔案的（測試報告 T01，2026-11-25）
+        "credential_images": [
+            {"title": item.credential_name, "document_id": item.source_document.id}
+            for item in credentials
+            if item.source_document and _image_path(item.source_document.file_path, item.source_document.display_name)
+        ],
         "leaderships": record_rows("leadership"),
         "activities": record_rows("activity"),
         "projects": [

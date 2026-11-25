@@ -244,6 +244,11 @@
 
   <!-- 主區：左邊寫作白紙、右邊側欄（素材／小助手／導師意見） -->
 
+  {# 測試報告 T01（2026-11-25）：A4 紙面和原本的文字編輯器可以隨時切換，不用先儲存；兩邊改的是同一份表單 #}
+  <div class="bio-view-modes" role="group" aria-label="編輯方式" data-bio-view-modes hidden>
+    <button type="button" class="button button--line" data-bio-view="a4" aria-pressed="true">A4 紙面<span class="bio-view-note">（可直接改）</span></button>
+    <button type="button" class="button button--line" data-bio-view="editor" aria-pressed="false">編輯文字<span class="bio-view-note">（素材、小助手、導師意見）</span></button>
+  </div>
   <section id="bio-a4-panel" aria-label="完整備審 A4" hidden>
 
 
@@ -251,7 +256,9 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
     <div class="bio-paper-workspace" data-page="student-portfolio-view">
       <nav class="pv-inline-tools bio-paper-actions" data-inline-writing data-draft-id="{{ paper_data.draft_id }}" aria-label="備審編輯操作">
-        <a class="button button--line bio-tool-icon" href="#pv-toc-title" aria-label="目錄" title="目錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
+        <a class="button button--line bio-tool-icon" href="#bio-outline" aria-label="章節目錄（跳到任一章）" title="章節目錄（跳到任一章）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
+        <button type="button" class="button button--line bio-tool-icon" data-bio-history="undo" aria-label="上一步（復原文字修改）" title="上一步（復原文字修改）" disabled>↶</button>
+        <button type="button" class="button button--line bio-tool-icon" data-bio-history="redo" aria-label="下一步（重做文字修改）" title="下一步（重做文字修改）" disabled>↷</button>
         <button type="button" class="button button--accent" data-inline-save><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg><span>儲存<span class="bio-save-long">備審</span></span></button>
         <a class="button button--line bio-tool-icon" href="{{ url_for('student.portfolio_view', program_id=program.id) }}" aria-label="預覽與列印" title="預覽與列印"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></a>
     {# 手機、平板才出現：整頁＝縮小看整張 A4；實際大小＝和列印一樣大，左右滑動 #}
@@ -306,7 +313,7 @@
         <span role="status" data-inline-status></span>
       </nav>
       <div class="bio-document-layout">
-        <nav class="bio-document-outline" aria-label="備審文件大綱">
+        <nav class="bio-document-outline" id="bio-outline" aria-label="備審文件大綱">
           <details open>
             <summary>文件大綱</summary>
             <ul>
@@ -345,6 +352,8 @@
         <span class="bio-char-summary">全份 <b id="bio-total-chars">0</b> ／ 目標 {{ budget_total or 2200 }} 字</span>
         <span style="flex-grow:1;"></span>
         <span id="bio-autosave-status" class="bio-autosave-indicator" role="status">已自動儲存</span>
+        <button type="button" class="button button--line bio-history-button" data-bio-history="undo" aria-label="上一步（復原文字修改）" title="上一步（復原文字修改）" disabled>↶</button>
+        <button type="button" class="button button--line bio-history-button" data-bio-history="redo" aria-label="下一步（重做文字修改）" title="下一步（重做文字修改）" disabled>↷</button>
         <button type="button" class="button" id="btn-add-paragraph"
           style="min-height:44px; padding:0 14px;">新增一段</button>
         <button type="button" class="button button--accent" id="btn-open-assistant"

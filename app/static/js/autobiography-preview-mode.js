@@ -243,10 +243,12 @@
     label.classList.add('pv-inline-print-text');
     label.before(field);
   });
+  const inlinePairs = [];
   page.querySelectorAll('[data-inline-paragraph]').forEach(paragraph => {
     const source = form.elements.namedItem('paragraph_' + paragraph.dataset.inlineParagraph);
     if (!source) return;
     const field = document.createElement('textarea');
+    inlinePairs.push({field, source, paragraph});
     field.className = 'pv-inline-text';
     field.rows = Math.max(3, Math.ceil(source.value.length / 36));
     field.setAttribute('aria-label', source.getAttribute('aria-label'));
@@ -271,6 +273,63 @@
     paragraph.classList.add('pv-inline-print-text');
     paragraph.before(field);
   });
+
+  // 上一步／下一步（從三欄版 87d9cbe4 搬回來，2026-11-25 測試報告 T01）：記錄自傳段落文字的修改，
+  // A4 紙面和編輯文字共用同一份紀錄（兩邊改的都是表單裡同一個段落欄位）；連續打字 1 秒內算同一步。
+  const undo = [];
+  const redo = [];
+  const lastText = new WeakMap();
+  const historyButtons = document.querySelectorAll('[data-bio-history]');
+  let restoring = false;
+  let lastPush = {target: null, time: 0};
+  function updateHistoryButtons() {
+    historyButtons.forEach(button => {
+      button.disabled = !(button.dataset.bioHistory === 'undo' ? undo : redo).length;
+    });
+  }
+  form.querySelectorAll('.bio-para-textarea').forEach(source => lastText.set(source, source.value));
+  form.addEventListener('input', event => {
+    const source = event.target;
+    if (restoring || !source.matches('.bio-para-textarea')) return;
+    if (!lastText.has(source)) lastText.set(source, source.defaultValue);
+    const before = lastText.get(source);
+    if (source.value === before) return;
+    const now = Date.now();
+    if (lastPush.target !== source || now - lastPush.time > 1000) {
+      undo.push({source, value: before});
+      if (undo.length > 100) undo.shift();
+    }
+    lastPush = {target: source, time: now};
+    redo.length = 0;
+    lastText.set(source, source.value);
+    updateHistoryButtons();
+  });
+  function restoreText(from, to) {
+    const change = from.pop();
+    if (!change) return;
+    const {source, value} = change;
+    to.push({source, value: source.value});
+    source.value = value;
+    lastText.set(source, value);
+    lastPush = {target: null, time: 0};
+    const pair = inlinePairs.find(item => item.source === source);
+    if (pair) {
+      pair.field.value = value;
+      pair.paragraph.textContent = value;
+    }
+    restoring = true;
+    source.dispatchEvent(new Event('input', {bubbles: true}));   // 更新字數、觸發自動儲存
+    restoring = false;
+    // 捲到被復原的那一段（A4 上不搶焦點，免得手機自動放大成 100%）
+    const shown = pair && !panel.hidden ? pair.field : source;
+    if (shown.offsetParent) shown.scrollIntoView({block: 'nearest'});
+    status.textContent = '已' + (from === undo ? '復原' : '重做') + '一步，停 2 秒會自動儲存';
+    updateHistoryButtons();
+  }
+  historyButtons.forEach(button => button.addEventListener('click', () => {
+    if (button.dataset.bioHistory === 'undo') restoreText(undo, redo);
+    else restoreText(redo, undo);
+  }));
   const photo = page.querySelector('[data-paper-photo]');
   if (photo) {
     photo.closest('label').hidden = false;
@@ -327,7 +386,44 @@
     form.requestSubmit(document.getElementById('btn-manual-save'));
   });
   tools.hidden = false;
-  editor.hidden = true;
-  panel.hidden = false;
-  if (mobileTools) mobileTools.hidden = true;
+  // 工具列的「章節目錄」：跳到大綱並展開，手機上不用捲過整疊紙也能直接跳到任一章
+  tools.querySelector('a[href="#bio-outline"]')?.addEventListener('click', () => {
+    const outline = document.querySelector('#bio-outline details');
+    if (outline) outline.open = true;
+  });
+
+  // 測試報告 T01（2026-11-25）：A4 紙面 ⇄ 編輯文字自由切換，不用先儲存。
+  // 兩邊共用同一份表單：A4 上打的字即時寫回編輯器；切回 A4 時再把編輯器的字帶回紙上。
+  const modes = document.querySelector('[data-bio-view-modes]');
+  function showView(view) {
+    const a4 = view !== 'editor';
+    if (a4) {
+      inlinePairs.forEach(({field, source, paragraph}) => {
+        if (field.value === source.value) return;
+        field.value = source.value;
+        paragraph.textContent = source.value;
+      });
+      const added = form.querySelectorAll('.bio-para-textarea').length > inlinePairs.length;
+      if (added) status.textContent = '剛新增的段落要先儲存，才會排進 A4。';
+    }
+    editor.hidden = a4;
+    panel.hidden = !a4;
+    if (mobileTools) mobileTools.hidden = a4;
+    modes?.querySelectorAll('[data-bio-view]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.bioView === view));
+    });
+    try { sessionStorage.setItem('bio-view', view); } catch {}
+  }
+  if (modes) {
+    modes.hidden = false;
+    modes.addEventListener('click', event => {
+      const button = event.target.closest('[data-bio-view]');
+      if (!button || button.getAttribute('aria-pressed') === 'true') return;
+      showView(button.dataset.bioView);
+      modes.scrollIntoView({block: 'start', behavior: 'instant'});
+    });
+  }
+  let view = 'a4';
+  try { if (sessionStorage.getItem('bio-view') === 'editor') view = 'editor'; } catch {}
+  showView(view);
 })();
