@@ -10,6 +10,20 @@
 - 修改檔案：`app/services/feature_switches.py`（新）、`app/services/e_certificate_switch.py`、`app/routes/admin.py`、`app/routes/certificate.py`、`app/routes/two_factor.py`、`app/routes/main.py`、`app/services/security_check.py`、`app/services/staff_nav.py`、`app/services/audit_service.py`、`app/templates/admin_feature_switches.html`（新）、`admin_e_certificate.html`（移除）、`dashboard.html`、`admin_dashboard.html`、`admin_accounts.html`、`admin_login.html`（只改一個條件）、`notifications.html`、`staff_activity.html`、`student_portfolio.html`、`student_portfolio_form.html`、`partials/nav.html`、`partials/staff_shell.html`、`partials/assistant.html`；測試 `tests/test_feature_switches.py`（新，10 項）及既有獎狀、雙重驗證、登入、工作台測試改成在開關打開時測功能本身。盤點：`docs/05_交接與專案管理/功能開關盤點_電子獎狀與雙重驗證_2026-11-25.md`。
 - 驗證結果：完整測試 2541 項通過、1 項失敗（`test_autobiography_backup.py::test_drive_mode_backs_up_to_school_drive`，與本次無關，單獨重跑該檔 15 項全部通過，是機器忙時的時間相依問題）。測試站 5247（展示資料唯讀複製）用科主任、科助、學生、管理員 × 電腦 1280／手機 375 × 深淺色，改前（基準 `4345ca2a`，埠 5248）、隱藏、開啟各 56 張截圖；隱藏與開啟主控台 0 錯誤、全部 200。對照圖在 `instance/ui-audit/T05/sheets/`。
 - 下一步：使用者確認側欄要不要在開關打開時也列電子獎狀；正式站隱藏雙重驗證後管理員也不用驗證碼，安全檢查會提醒。
+## 2026-11-25｜Claude｜修正 T04：「需要導覽嗎？」泡泡不再蓋住按鈕與手機底部功能列
+
+- 目標：系統測試報告 T04（走查 P1-13、準則 M4、A2）：學生、導師、科辦、管理員各角色第一頁的導覽邀請泡泡固定浮在小助手上方，手機上壓在底部功能列上方，蓋住卡片與按鈕。
+- 查到的現況：「每個帳號只問一次」（`tour-offered:<帳號>`）11-25 設計評審 X1 已經做了；報告 25 筆其實都是各帳號「第一頁」（6 個寬度×各角色），第二頁之後都沒有。真正剩下的是第一頁會蓋住東西。另外發現導覽樣式 `tour.css` 是第一次用到才載入，泡泡建立時還沒樣式、量到的大小是錯的。
+- 修改內容（只改導覽腳本與樣式，外觀不變）：
+  1. 泡泡位置依序試「小助手上方 → 小助手左邊 → 小助手下方」，會碰到按鈕、連結、輸入框、可拖曳卡片或手機底部功能列的位置都不用；三處都會蓋到就這頁不問，也不記「問過」，留到下一個有空位的頁面。
+  2. 等 `tour.css` 載完才量大小、找位置。
+  3. 出現後使用者一捲動就收起（仍算問過）；視窗縮放後找不到空位也收起。
+  4. 放在小助手左邊時，小尖角朝右指向小助手（`tour.css` 新增一條）。
+  - 導覽本身、小助手「本頁導覽」、「怎麼操作」的重看導覽都沒動；回答「導覽」「不用」或看過一次之後不再自動跳出，同一帳號在這台瀏覽器整站只問一次。各角色共用同一段程式，行為一致。
+- 修改檔案：`app/static/js/components.js`、`app/static/css/student-v2/tour.css`。
+- 驗證結果：測試站 5245（複製 5013 資料庫）。學生、導師、科辦、管理員共 6 種「第一頁→第二頁」情境 × 電腦 1280／手機 375 × 深淺色，改前 48 張、改後 48 張截圖（`instance/invite-shots/before`、`after`）：改前 24 格有泡泡、其中 16 格蓋到按鈕或卡片；改後泡泡出現的格子都沒有蓋到任何按鈕，第二頁都不重問，主控台 0 錯誤。`tests/test_help_and_tour.py` 22 項、`tests/test_assistant_window.cjs` 2 項通過；完整測試 `python -m pytest -q` 2534 項通過、1 項略過。測試員腳本 `ui_audit.py --quick` 重跑（294 張截圖）：固定元件裡的 `.tour-invite` 從 25 筆降到 8 筆，都是各帳號第一個有空位的頁面，每種寬度一次；逐張看過，都沒有蓋到按鈕或底部功能列，只壓到旁邊的文字；主控台 0 錯誤。
+- 已知限制：「只問一次」記在瀏覽器（localStorage），換電腦或清除瀏覽資料會再問一次；要整個帳號跨裝置只問一次需要資料庫欄位，屬新功能，未做。手機版學生首頁卡片鋪滿，泡泡在首頁不會出現，會在之後第一個有空位的頁面出現。
+- 下一步：等使用者決定是否合併到展示分支。
 
 ## 2026-11-25｜Claude｜修正：自傳頁按鈕失效、送審按鈕跳錯誤頁、A4 空段落不能打字；導師提醒加「關閉」
 
