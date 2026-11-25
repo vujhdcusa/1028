@@ -2435,6 +2435,20 @@ def _autobiography_program(user, program_id):
     return targets[0], targets
 
 
+def _f5_data(draft, paragraph_reviews):
+    """融合 5 寫作室要用的資料（放進頁面給 bio-fusion5.js 讀）：每段的證據章、找不到根據的句子。
+
+    paragraph_reviews 和草稿段落同順序（index＝段落在 content_json["paragraphs"] 的位置）。
+    """
+    paragraphs = {}
+    for index, review in enumerate(paragraph_reviews):
+        paragraphs[str(index)] = {
+            "evidence": [{"id": e["id"], "title": e["title"], "text": e["text"]} for e in review.get("evidence", [])],
+            "unsupported": list(review.get("unsupported", [])),
+        }
+    return {"paragraphs": paragraphs}
+
+
 def _send_checklist(draft, review, paragraph_reviews, comment_threads, pending_suggestions):
     """融合 5 第 2 項：按「送給導師」先跳出的檢查清單。只提醒、不擋送出。
 
@@ -2508,6 +2522,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         "student_autobiography.html",
         start_preview=start_preview,
         pasted_unsupported=pasted_unsupported,
+        f5_data=(_f5_data(draft, paragraph_reviews) if draft and not asking and not stale else None),
         send_check=(_send_checklist(draft, latest_review(user, program), paragraph_reviews, comment_threads,
                                     pending_suggestions) if draft and not asking and not stale else None),
         user=user,

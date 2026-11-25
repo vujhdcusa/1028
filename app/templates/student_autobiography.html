@@ -451,7 +451,8 @@
   </section>
   <script src="{{ url_for('static', filename='js/autobiography-preview-mode.js') }}" defer></script>
   {# 融合 5 的寫作功能要等 A4 上的文字框建好，所以放在 A4 編輯程式後面 #}
-  {% if paper_data %}<script src="{{ url_for('static', filename='js/bio-fusion5.js') }}" defer></script>{% endif %}
+  {% if paper_data %}<script type="application/json" id="f5-data">{{ f5_data|tojson }}</script>
+  <script src="{{ url_for('static', filename='js/bio-fusion5.js') }}" defer></script>{% endif %}
   <div class="bio-main-layout" id="bio-editor" data-budget-total="{{ budget_total }}">
     <!-- 左側寫作欄 -->
     <div class="bio-editor-col">

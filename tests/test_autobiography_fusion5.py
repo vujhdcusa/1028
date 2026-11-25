@@ -25,3 +25,20 @@ def test_blank_jump_button_counts_blanks(app):
         n = autobiography_style.count_blanks(draft.content_json)
     assert n > 0
     assert "data-f5-blank" in html and f"<b data-f5-blank-n>{n}</b>" in html
+
+
+def test_evidence_and_unsupported_are_sent_to_paper(app):
+    import json
+    import re
+    client = login(app)
+    choose_target(app, client)
+    _start(client, app, "paste", pasted="學習動機\n專二參加校園黑客松，三人一組完成報名網站。\n我曾獲得全國冠軍。")
+    html = _page(client, app)
+    blob = re.search(r'<script type="application/json" id="f5-data">(.*?)</script>', html, re.S).group(1)
+    data = json.loads(blob)
+    first = data["paragraphs"]["0"]
+    assert any("全國冠軍" in s for s in first["unsupported"])
+    assert all({"id", "title", "text"} <= set(e) for e in first["evidence"])
+    # 證據與疑點只在螢幕上，Word 匯出不變
+    docx = client.get(f"/student/targets/{program(app)}/package.docx")
+    assert docx.status_code == 200 and b"f5-marks" not in docx.data

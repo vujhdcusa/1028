@@ -1,3 +1,11 @@
+## 2026-11-26｜Claude｜融合 5 第 4 項：句子證據章、找不到根據
+
+- 每段 A4 文字下方加「根據 F1 F2…」證據章，點一下展開那筆已確認資料（標題、內容）；找不到根據的句子另列在下方，虛線底＋「找不到根據」，點了會在紙上選取那句。
+- 資料來源是既有 `autobiography_review.review_paragraphs`（上次儲存時檢查）；後端新增 `_f5_data` 把每段證據與疑點以 JSON 放進頁面。只在螢幕顯示，列印與 Word 都不含（新測試確認 Word 不含）。
+- 修改：`student.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證：5093 種子草稿顯示 3 句找不到根據；範例草稿 11 個證據章，點 F1 展開「成績：資訊科技（1 年級，92 分）」。375 不左右捲動。截圖 `instance/shots/fusion5/item4_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py test_package_docx.py` 一組跑，見提交前輸出。
+
 ## 2026-11-26｜Claude｜融合 5 第 3 項：【請補】N ↓
 
 - 上方一列新增「【請補】N ↓」：數紙上所有【請補】，點一下捲到下一個並選起來（循環），打字時數字即時更新，全部補完就隱藏。

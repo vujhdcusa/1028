@@ -199,3 +199,81 @@
   });
   refresh();
 })();
+
+/* 融合 5 第 4 項：每段下方的「證據章」（點開看這段的根據）＋「找不到根據」的句子。
+   證據與疑點是上次儲存時系統檢查的結果（autobiography_review）；改字後要存檔才會重新檢查。只在螢幕顯示，不會印出。 */
+var F5 = (function () {
+  var node = document.getElementById("f5-data");
+  try { return node ? JSON.parse(node.textContent) : {}; } catch (e) { return {}; }
+})();
+(function () {
+  "use strict";
+  var page = document.querySelector("[data-f5]");
+  if (!page || !F5.paragraphs) return;
+  page.querySelectorAll("[data-inline-paragraph]").forEach(function (paragraph) {
+    var info = F5.paragraphs[paragraph.dataset.inlineParagraph];
+    var field = paragraph.previousElementSibling;
+    if (!info || !field || !field.matches("textarea.pv-inline-text")) return;
+    if (!info.evidence.length && !info.unsupported.length) return;
+    var box = document.createElement("div");
+    box.className = "f5-marks";
+    box.setAttribute("data-f5-marks", paragraph.dataset.inlineParagraph);
+    if (info.evidence.length) {
+      var row = document.createElement("div");
+      row.className = "f5-marks__row";
+      var label = document.createElement("span");
+      label.className = "f5-marks__label";
+      label.textContent = "根據";
+      row.appendChild(label);
+      info.evidence.forEach(function (item) {
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "f5-chip";
+        chip.textContent = item.id;
+        chip.title = item.title;
+        chip.setAttribute("aria-label", "看證據 " + item.id + "：" + item.title);
+        chip.setAttribute("aria-expanded", "false");
+        chip.addEventListener("click", function () {
+          var open = box.querySelector(".f5-proof");
+          var same = open && open.dataset.id === item.id;
+          if (open) open.remove();
+          box.querySelectorAll(".f5-chip").forEach(function (c) { c.setAttribute("aria-expanded", "false"); });
+          if (same) return;
+          var card = document.createElement("div");
+          card.className = "f5-proof";
+          card.dataset.id = item.id;
+          var title = document.createElement("b");
+          title.textContent = item.id + "　" + item.title;
+          var text = document.createElement("span");
+          text.textContent = item.text + "（已確認 · 這段的根據）";
+          card.appendChild(title);
+          card.appendChild(text);
+          box.appendChild(card);
+          chip.setAttribute("aria-expanded", "true");
+        });
+        row.appendChild(chip);
+      });
+      box.appendChild(row);
+    }
+    info.unsupported.forEach(function (sentence) {
+      var line = document.createElement("p");
+      line.className = "f5-unsupported";
+      line.title = "在你的資料裡找不到這件事：補一筆資料，或改寫成有根據的句子";
+      var quote = document.createElement("button");
+      quote.type = "button";
+      quote.className = "f5-unsupported__text";
+      quote.textContent = sentence;
+      quote.addEventListener("click", function () {
+        var at = field.value.indexOf(sentence);
+        field.focus();
+        if (at >= 0) field.setSelectionRange(at, at + sentence.length);
+      });
+      var tag = document.createElement("sup");
+      tag.textContent = "找不到根據";
+      line.appendChild(quote);
+      line.appendChild(tag);
+      box.appendChild(line);
+    });
+    paragraph.after(box);
+  });
+})();

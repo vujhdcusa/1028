@@ -816,3 +816,14 @@ html[data-theme="dark"] .bio-paper-workspace {
   .f5 .f5-top .f5-btn--primary { padding: 0 .6rem; }
   .f5 .f5-top .f5-btn--primary svg { display: none; }
 }
+/* 融合 5 第 4 項：證據章與找不到根據（紙上、白紙黑字，不跟深色模式變；不列印） */
+.f5 .f5-marks { display: grid; gap: .3rem; margin: .25rem 0 .9rem; font-family: var(--font, sans-serif); font-size: 12px; line-height: 1.5; color: #574e45; }
+.f5 .f5-marks__row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.f5 .f5-marks__label { color: #777; }
+.f5 .f5-chip { min-height: 24px; padding: 0 .5rem; border: 1.5px solid #2f6672; border-radius: 999px; background: #fff; color: #2f6672; font: 700 11px/1 var(--font, sans-serif); cursor: pointer; }
+.f5 .f5-chip[aria-expanded="true"] { background: #dcebee; }
+.f5 .f5-proof { display: grid; gap: .2rem; padding: .6rem .8rem; border: 1px solid #d6ccbe; border-radius: 16px; background: #f8f4ee; color: #2b2622; font-size: 13px; }
+.f5 .f5-unsupported { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem; margin: 0; }
+.f5 .f5-unsupported__text { padding: 0; border: 0; border-bottom: 2px dashed #8a4e10; background: none; color: #2b2622; font: 13px/1.6 var(--rz-font); text-align: start; cursor: pointer; }
+.f5 .f5-unsupported sup { color: #8a4e10; font-size: 11px; }
+@media print { .f5-marks { display: none !important; } }
