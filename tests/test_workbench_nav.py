@@ -65,3 +65,19 @@ def test_next_stage_skips_done_and_returns_none_at_end():
     assert workbench_nav.next_stage(stages, "gap")["key"] == "bio"
     assert workbench_nav.next_stage(stages, "bio")["key"] == "preview"
     assert workbench_nav.next_stage(stages, "send") is None
+
+
+def test_sent_current_draft_marks_bio_and_preview_done_and_hides_resend(app, monkeypatch):
+    """走查 P1-10（2026-11-25）：送出目前這版自傳後，下一步不再指「② 寫自傳」，備審頁也不放「送出新的一版」。（僅為測試資料）"""
+    from app.services import target_preferences
+    monkeypatch.setattr(target_preferences, "formal_error", lambda *a, **k: None)
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    client.post("/student/autobiography/generate", data={"program_id": program_id, **ANSWERS})
+    client.post(f"/student/targets/{program_id}/review")
+    stages, _ = _ctx(app)
+    assert [s["state"] for s in stages[1:3]] == ["done", "done"]
+    assert workbench_nav.next_stage(stages, "gap")["key"] in ("send",)
+    page = client.get(f"/student/targets/{program_id}").get_data(as_text=True)
+    assert "送出新的一版" not in page

@@ -136,7 +136,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button data-feature-id="student-gap-request-review" class="button" type="submit">{{ "依留言改好了，重新送出" if review else "請導師確認內容" }}</button>
         </form>
-        {% elif review and review.status in ("pending", "confirmed") and (not autobiography or (sent_auto and sent_auto.output_id == autobiography.id)) %}
+        {% elif review and review.status in ("pending", "confirmed") and review_data_changed and (not autobiography or (sent_auto and sent_auto.output_id == autobiography.id)) %}
         {# 自傳沒改、但補了證照或成績單：第三級按鈕，不搶主要動作 #}
         <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="mt-1">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

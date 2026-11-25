@@ -691,6 +691,8 @@
                 parts[parts.length - 2] = res.data.output_id;
                 form.dataset.autosaveUrl = parts.join("/");
               }
+              // 走查 P1-9：通知 A4 工具列與上方狀態列「已自動儲存」，兩處不再互相矛盾
+              document.dispatchEvent(new CustomEvent("bio:autosaved", { detail: res.data }));
             } else {
               if (autosaveStatus) {
                 autosaveStatus.className = "bio-autosave-indicator is-error";

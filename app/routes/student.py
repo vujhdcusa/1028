@@ -2213,6 +2213,9 @@ def target_gap(program_id):
         chapters=autobiography_service.custom_contents(user, program),
         targets=[t.program for t in targets],
         review=review,
+        # 走查 P1-10：送出後資料沒變就不放「送出新的一版」
+        review_data_changed=(review_snapshot_service.changed_since_sent(user, program, review)
+                             if review and review.status in ("pending", "confirmed") else True),
         review_timeline=review_timeline(user, program),
         autobiography=autobiography,
         download_checklist=download_checklist(user, program, gap, review, autobiography),

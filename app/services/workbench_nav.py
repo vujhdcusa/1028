@@ -34,10 +34,17 @@ def stages(student, program):
         bio = "update"
     else:
         bio = "doing"
+    # 走查 P1-10（2026-11-25）：送出的就是目前這版自傳、正在等導師或已確認時，寫自傳與預覽算完成，
+    # 「下一步」才不會在送出後還指向「② 寫自傳」
+    sent = ((review.snapshot_json or {}).get("autobiography") or {}) if review else {}
+    sent_current = bool(draft and review and review.status in ("pending", "confirmed")
+                        and sent.get("output_id") == draft.id)
+    if sent_current and bio == "doing":
+        bio = "done"
     state = {
         "gap": "done" if readiness == 100 else ("doing" if readiness else "todo"),
         "bio": bio,
-        "preview": "doing" if draft else "todo",
+        "preview": "done" if sent_current else ("doing" if draft else "todo"),
         "send": ("done" if review and review.status == "confirmed"
                  else "doing" if review else "todo"),
     }

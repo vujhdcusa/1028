@@ -48,6 +48,13 @@ def unchanged_since_revision(student, program):
     return _fingerprint(build_snapshot(student, program)) == _fingerprint(review.snapshot_json)
 
 
+def changed_since_sent(student, program, review):
+    """送審後資料或自傳有沒有變（走查 P1-10，2026-11-25）：剛送出、沒有新修改時不要再出現「送出新的一版」。"""
+    if not review or not review.snapshot_json:
+        return True
+    return _fingerprint(build_snapshot(student, program)) != _fingerprint(review.snapshot_json)
+
+
 def review_teachers(student):
     """沿用現行班級權限規則，取得所有啟用中的導師；同一老師不重複。"""
     return advisors_for_student(student)
