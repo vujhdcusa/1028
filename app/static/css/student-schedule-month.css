@@ -231,9 +231,14 @@ html:not([data-ui="student-v2"]) .smonth {
   .smonth__menu-list { left: 0; right: 0; min-width: 0; }
 }
 /* 11-26：「顯示」分類收進下拉選單，一個分類一列 */
-.smonth__show > .smonth__filter { display: grid; gap: .35rem; margin: 0; left: 0; right: auto; }
+.smonth__show > .smonth__filter { display: grid; gap: .35rem; margin: 0; left: auto; right: 0; }
 .smonth__show > .smonth__filter > .smonth__filter-item { justify-content: flex-start; }
-@media (max-width: 479px) { .smonth__show > .smonth__filter { left: 0; right: 0; } }
+@media (max-width: 479px) {
+  /* 手機：三顆排一排會超出畫面，「顯示」換到下一行佔滿整行，展開的選單也跟著同寬 */
+  .smonth__tools { flex-wrap: wrap; }
+  .smonth__tools > .smonth__show { flex: 1 1 100%; }
+  .smonth__show > .smonth__filter { left: 0; right: 0; }
+}
 .smonth__fold { margin-top: .25rem; }
 .smonth__fold > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--accent); }
 .smonth__add { scroll-margin-top: 6rem; }
