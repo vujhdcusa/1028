@@ -165,8 +165,8 @@
 
 [data-page="student-portfolio-view"] .pv-journey__year {
   margin: 0 0 10mm;
-  padding-left: 4mm;
-  border-left: 3pt solid var(--accent);
+  padding-bottom: 2mm;
+  border-bottom: 1.5pt solid var(--accent); /* U4：年度標題改底線，不用左線 */
   font-size: 24pt;
 }
 

@@ -79,6 +79,8 @@
       const block = root.querySelector(`[data-gd-block="${link.dataset.openBlock}"]`);
       if (!block) return;
       event.preventDefault();
+      const fold = block.closest("[data-gd-met-fold]"); // 已達成的收在摺疊列裡，要先打開
+      if (fold) fold.open = true;
       block.open = true;
       block.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
       const summary = block.querySelector("summary");

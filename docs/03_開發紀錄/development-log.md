@@ -671,6 +671,18 @@
   - 測試員腳本 `ui_audit.py --roles public`（`instance/ui-audit/b`）：U1、U2、S3 都不再出現，只剩首頁短片的 S1（原本就列為例外）。
   - 相關測試 92 項通過；Demo 搬家後登入相關測試 78 項、頂端列縮小後 72 項再跑一次通過；完整測試（`cd6da28f` 時跑）2524 項通過、11 項失敗，失敗的都在 `tests/test_autobiography_backup.py`（自傳備份）；同一個檔案在改動前的 `4345ca2a` 也是同樣 11 項失敗，是原本就有的問題，和這次無關。縮小後截圖在 `instance/shots/mobile`（含手機捲動後 `scrolled_*.png`）。
 - 下一步：獎狀頁改的是工具列樣式，子任務 D（電子獎狀開關）若也改 `certificate.html` 合併時要留意；登入頁標誌仍是舊的「IM」（準則 U4，不在這次範圍）。
+## 2026-11-26｜Claude｜全站拿掉「左側彩色粗線＋圓角框」卡片，換成使用者定案的清透玻璃卡（U4）
+
+- 目標：使用者不要再看到左邊一條彩色粗線的 AI 風卡片。先盤點全站寫法，再出 10 個方向給使用者挑，連挑五輪：G（大數字）＋H（進度格）→ R5（依嚴重度變形）→ 圓角＋透明度 T3 → 定案 U4（清透玻璃卡、圓角 12px、大數字＋10 格進度、缺的整圈警示框、已達成收成一列）。
+- 修改內容：
+  - 學生端色票新增 `--card-glass`（50% 玻璃）、`--card-blur`、`--card-r`（12px）、`--card-line`；教職員端在 `design-system.css` 給淺色預設值（不用 `--glass-line`，避免改到 `staff-shell.css` 的頂端列）。
+  - 學生首頁導師提醒：拿掉 6px 暖色線，改清透卡片。
+  - 畢業門檻：拿掉左線；數字放大用狀態色、加 10 格進度，有缺口整圈紅框、缺的那格閃兩下；已達成項目收進「已達成 N 項：…」摺疊列（`<details>`，不用額外 JS；點量表會先打開摺疊列）。手機版門檻列原本被 44px 觸控規則改成 flex 擠成直排，順便讓它換行。
+  - 全站提示框 `.notice`／`.alert`／`.flash`：清透卡片＋左上狀態圖示（打勾、驚嘆號、三角），錯誤加整圈紅框；學生端 `.flash` 不再用膠囊形。自傳頁不套。
+  - 學生端其他頁、導師／科辦／管理員頁共約 30 個選擇器：說明類改清透卡片，類別色清單（年度紙條、作品集學校、履歷課程、月曆事件、AI 助手問題卡、升學計畫狀態、版本差異、權限開關）改整圈細框；作品集列印版年度標題改底線。
+- 修改檔案：`app/static/css/student-v2/tokens.css`、`home-desk.css`、`graduation.css`、`shell.css`、`gap.css`、`portfolio.css`；`app/static/css/design-system.css`、`agent-hub.css`、`attendance.css`、`portfolio-view.css`、`proposal-preview.css`、`staff-permissions.css`、`student-review-status.css`、`student-schedule-month.css`、`term-review.css`；`app/templates/student_graduation_check.html`、`app/static/js/student-v2/graduation.js`；任務清單 `docs/05_交接與專案管理/左線卡片改版任務清單.md`。
+- 驗證結果：測試站 5077（複製 5013 資料庫）每頁改前改後截 1280／375 × 深淺色四張比對，圖在 `instance\card-shots\`；整頁高度只差 2～10px（多了上下框線），權限頁 1818→1859px、作品集列印頁多 38px（年度標題改底線）。全站爬五個角色 212 頁 × 兩種寬度：提示框圖示沒有疊字；左線只剩導師名單表格的待處理列標記與自傳頁。完整測試 2532 項通過、2 項失敗（`test_autobiography_backup.py` 兩項雲端備份，單獨跑改版前後都通過，是整批執行時的不穩定，與本次 CSS 無關）。
+- 下一步：自傳頁的左線（A 子任務正在改）、表格列標記、選單目前位置線、校園主題快捷列要不要改，等使用者決定；分支 `claude/upbeat-mccarthy-e0e528` 未推送、未合併。
 
 ## 2026-11-25｜Claude｜修正：自傳頁按鈕失效、送審按鈕跳錯誤頁、A4 空段落不能打字；導師提醒加「關閉」
 

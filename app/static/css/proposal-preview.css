@@ -93,7 +93,7 @@
 .drive-connect span:first-child { display: grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: white; color: #4285f4; font: 800 .82rem Arial,sans-serif; }
 .drive-scope-note { max-width: 37rem; margin: .55rem 0 0 2.75rem; color: var(--muted); font-size: .66rem; line-height: 1.55; }
 .drive-scope-note code { color: var(--ink); }
-.drive-not-configured { display: flex; flex-direction: column; gap: .18rem; margin: 1rem 0 .25rem 2.75rem; padding: .65rem .8rem; border-left: 3px solid var(--warn); background: var(--warn-soft); font-size: .78rem; }
+.drive-not-configured { display: flex; flex-direction: column; gap: .18rem; margin: 1rem 0 .25rem 2.75rem; padding: .65rem .8rem; border: 1px solid var(--warn); border-radius: var(--card-r, 12px); background: var(--warn-soft); font-size: .78rem; } /* U4 */
 .drive-not-configured span { color: var(--ink-soft); font-size: .7rem; }
 .drive-feedback { min-height: 1.3rem; margin: .65rem 0 0 2.75rem; color: var(--muted); font-size: .72rem; }
 .drive-feedback[data-state="error"] { color: var(--danger); }

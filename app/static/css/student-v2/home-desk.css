@@ -810,9 +810,8 @@ html[data-theme="dark"] .dsheet--thick {
   justify-content: space-between;
   gap: .4rem 1rem;
   padding: .5rem .75rem;
-  border: 1px solid var(--line, #d6ccbe);
-  border-left: 4px solid var(--accent);
-  border-radius: 6px;
+  border: 1px solid var(--accent); /* U4：有選＝整圈主色框，拿掉＝灰框（不用左線） */
+  border-radius: 10px;
   background: var(--card, #f8f4ee);
   transition: opacity .2s, border-color .2s, transform .2s;
 }
@@ -852,7 +851,7 @@ html[data-theme="dark"] .dsheet--thick {
 
 .resume-pick.is-out {
   opacity: .55;
-  border-left-color: var(--line, #d6ccbe);
+  border-color: var(--line, #d6ccbe);
   transform: translateX(6px);
 }
 
@@ -1002,9 +1001,9 @@ html[data-theme="dark"] .dsheet--thick {
 
 .resume-courses li {
   padding: .4rem .7rem;
-  border-left: 4px solid var(--line, #d6ccbe);
+  border: 1px solid var(--line, #d6ccbe); /* U4：通過＝主色框、未通過＝褐框 */
   background: var(--card, #f8f4ee);
-  border-radius: 4px;
+  border-radius: 8px;
 }
 
 .resume-courses b {
@@ -1020,11 +1019,11 @@ html[data-theme="dark"] .dsheet--thick {
 }
 
 .resume-courses__pass {
-  border-left-color: var(--accent) !important;
+  border-color: var(--accent) !important;
 }
 
 .resume-courses__fail {
-  border-left-color: var(--warn, #8a4e10) !important;
+  border-color: var(--warn, #8a4e10) !important;
 }
 
 .route-note-stem {
@@ -1113,7 +1112,7 @@ html[data-theme="dark"] .dsheet--thick {
 }
 
 .journey-home .folder-panel .paper-item {
-  border-left-color: var(--line);
+  border-color: var(--line);
 }
 
 .journey-home .target-mini>.sheet__head {
@@ -3100,13 +3099,15 @@ body[data-page="student-internship-resume"].is-typing .rz-bar {
 .rz-cellremove { width: 44px; height: 44px; }
 
 /* 導師提醒（2026-11-25）：原本套 .notice（淡青底＋整段底線連結），看起來像一般說明。
-   改成卡片：左側暖色粗線＋「導師提醒」標頭，訊息用正文色不加底線，「去處理」「關閉」兩顆按鈕分開。深淺色都只用色票。 */
+   改成清透卡片（使用者定案 U4）：不用左側色條，靠「導師提醒」標頭顏色分類別；訊息用正文色不加底線，「去處理」「關閉」兩顆按鈕分開。 */
 [data-ui="student-v2"] .teacher-nudge {
-  background: var(--card);
+  background: var(--card-glass);
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-left: 6px solid var(--warn);
-  border-radius: 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--card-r);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  box-shadow: var(--shadow);
   padding: 14px 18px;
   margin-bottom: 20px; /* 走查 P0-3：底部不要貼住下面的「你在這裡」標題 */
 }

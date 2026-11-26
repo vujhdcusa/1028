@@ -11,7 +11,7 @@
 .tr-trend--better { color: #1f6b41; font-weight: 600; }
 .tr-trend--worse { color: #a1281c; font-weight: 600; }
 .tr-groups { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.tr-groups li { display: flex; align-items: baseline; gap: 6px; padding: 8px 10px; border-left: 4px solid var(--accent); background: var(--paper-deep); }
+.tr-groups li { display: flex; align-items: baseline; gap: 6px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--paper-deep); } /* U4：不用左線 */
 .tr-groups strong { font-size: 1.4rem; }
 .tr-groups small { display: block; color: var(--muted); }
 .tr-suggestions { display: grid; gap: 12px; margin: 8px 0 0; padding-left: 1.4em; }

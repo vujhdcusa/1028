@@ -95,7 +95,7 @@
 }
 [data-ui="student-v2"] .pf-card .record-card__photo { border-radius: 10px; border-color: var(--line); }
 [data-ui="student-v2"] .pf-card .tag { border-radius: 99px; }
-[data-ui="student-v2"] .pf-card .fit-line { border-radius: 0 10px 10px 0; background: var(--surface); color: var(--ink); }
+[data-ui="student-v2"] .pf-card .fit-line { border-radius: 10px; background: var(--surface); color: var(--ink); }
 [data-ui="student-v2"] .pf-card .fit-line__label { color: var(--soft); }
 [data-ui="student-v2"] .pf-card .fit-line__school { border-radius: 10px; background: var(--card); color: var(--ink); border-color: var(--line); }
 [data-ui="student-v2"] .pf-card .fit-line--empty { background: transparent; color: var(--soft); }
