@@ -71,13 +71,15 @@
   </section>
 
   {% if skill %}
-  <section class="sheet mb-1" aria-labelledby="skill-title">
+  <section class="sheet mb-1" id="skill-schedule" aria-labelledby="skill-title">
     <div class="sheet__head"><h2 id="skill-title">{{ skill.year }} 學年度{{ skill.channel_label }}重要日程</h2></div>
     {% if skill.finished %}
     <p class="alert mb-1" role="status">這一屆已經結束。{{ skill.year + 1 }} 學年度的日程尚未公告（{{ checked_on }} 查詢官網）；去年的簡章在 {{ skill.events[0].start.strftime('%m/%d') }} 開放下載，可以先依下面的順序準備。</p>
     {% elif skill.next %}
     <p class="alert mb-1" role="status">下一步：<strong>{{ skill.next.name }}</strong>（{{ skill.next.start.strftime('%Y/%m/%d %H:%M') }}{% if skill.next.end %} 到 {{ skill.next.end.strftime('%m/%d %H:%M') }}{% endif %}）</p>
     {% endif %}
+    <details class="smonth__fold" data-fold>
+    <summary>看全部 {{ skill.events|length }} 項日程與出處</summary>
     <ol class="plain-list">
       {% for event in skill.events %}
       <li class="mb-1">
@@ -89,6 +91,7 @@
       {% endfor %}
     </ol>
     <p class="small muted">出處：<a href="{{ skill.events[0].source }}" target="_blank" rel="noopener noreferrer">技專校院招生委員會聯合會 {{ skill.year }} 學年度重要日程表</a>。日期如有變動，以官方公告為準。</p>
+    </details>
   </section>
   {% endif %}
 

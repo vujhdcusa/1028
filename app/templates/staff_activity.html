@@ -12,7 +12,7 @@
 <section class="work-shell work-shell--wide" data-work-role="staff">
   <header class="work-heading" data-tour="誰在什麼時候做了什麼，出問題時用來追查。" data-tour-order="1">
     <div><h1>{{ "科辦操作紀錄" if see_all else "我的操作紀錄" }}</h1>
-      <p>{% if see_all %}你是{{ user.job_title }}，看得到科辦每個人的動作（開立、核准、退回獎狀、表單上架等），方便核對。{% else %}這裡只列你自己的動作；科辦全部人的紀錄由主任、副主任查看。{% endif %}只記動作與對象編號，不記內容。</p></div>
+      <p>{% if see_all %}你是{{ user.job_title }}，看得到科辦每個人的動作（開立、核准、退回獎狀、表單上架等），方便核對。{% else %}這裡只列你自己的動作；科辦全部人的紀錄由主任、副主任查看。{% endif %}只記動作與對象，不記內容。</p></div>
   </header>
   {% if see_all %}
   <section class="work-panel">
@@ -36,7 +36,7 @@
             <td class="mono">{{ log.created_at|taipei_time }}</td>
             {% if see_all %}<td>{{ log.user.display_name }}{% if log.user.job_title %} <small class="muted">{{ log.user.job_title }}</small>{% endif %}</td>{% endif %}
             <td>{{ label(log.action) }}</td>
-            <td class="mono">{% if log.target_type == "award_certificate" %}{% if show_e_certificate %}<a href="{{ url_for('certificate.certificate_view', cert_id=log.target_id) }}">獎狀 #{{ log.target_id }}</a>{% else %}獎狀 #{{ log.target_id }}{% endif %}{% elif log.target_type %}{{ log.target_type }} #{{ log.target_id }}{% else %}—{% endif %}</td>
+            <td class="mono">{% if log.target_type == "award_certificate" %}{% if show_e_certificate %}<a href="{{ url_for('certificate.certificate_view', cert_id=log.target_id) }}">獎狀 #{{ log.target_id }}</a>{% else %}獎狀 #{{ log.target_id }}{% endif %}{% elif log.target_type == "user" and people.get(log.target_id) %}{{ people[log.target_id] }}{% elif log.target_type %}{{ log.target_type }} #{{ log.target_id }}{% else %}—{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

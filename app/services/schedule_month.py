@@ -110,9 +110,40 @@ def build_month(events, month, selected=None, today=None):
          "url": _source_link(e), "page": e.get("page"), "row": e.get("fields"), **_meta(e)}
         for e in by_day.get(selected, [])
     ] if selected else []
+    # 本月行程清單：沒點日期時在旁邊直接列出，不用一格一格點；跨天的行程只列一次，排在本月第一天
+    agenda, seen = [], set()
+    for day in sorted(d for d in by_day if d.year == month.year and d.month == month.month):
+        for e in by_day[day]:
+            if e["uid"] in seen:
+                continue
+            seen.add(e["uid"])
+            agenda.append({"uid": e["uid"], "name": e["name"], "day": day, "when": _when(e),
+                           "state": _state(e, today), "countdown": _countdown(e, today), **_meta(e)})
     return {
-        "month": month, "weeks": weeks, "selected": selected, "detail": detail,
+        "month": month, "weeks": weeks, "selected": selected, "detail": detail, "agenda": agenda,
         "prev": (month - timedelta(days=1)).replace(day=1),
         "next": (month.replace(day=28) + timedelta(days=4)).replace(day=1),
         "today": today,
     }
+
+
+def upcoming(events, today, limit=3):
+    """「接下來」清單：還沒結束的行程依開始時間排，取前幾筆；進行中的行程跳到今天那格。"""
+    rows = sorted((e for e in events if _state(e, today) != "past"), key=lambda e: e["start"])[:limit]
+    return [
+        {"uid": e["uid"], "name": e["name"], "short": e["name"].split("：", 1)[-1], "when": _when(e),
+         "state": _state(e, today), "countdown": _countdown(e, today),
+         "day": max(e["start"].date(), today), "brief": _brief(e), **_meta(e)}
+        for e in rows
+    ]
+
+
+def _brief(event):
+    """「接下來」日期塊旁的補充：幾點開始，跨天的寫到哪天（日期本身已經在日期塊上）。"""
+    days = _event_days(event)
+    parts = []
+    if not event.get("all_day") and event["start"].time() != time.min:
+        parts.append(event["start"].strftime("%H:%M"))
+    if len(days) > 1:
+        parts.append(f"到 {days[-1].month}/{days[-1].day}")
+    return " ".join(parts)

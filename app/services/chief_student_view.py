@@ -23,6 +23,8 @@ def _item_rows(assessment):
     for key, item in (assessment.get("items") or {}).items():
         result = item.get("result")
         label, tag = graduation_check_service.RESULT_LABELS.get(result, (str(result), "tag--warn"))
+        if key == "certificates" and result == "progress":
+            label = "尚未達成"  # 主任端走查 2026-11-26：證照不是「修課中」；專四下以前還沒到正式列缺口的時間
         rows.append({"key": key, "label": graduation_case_service.ITEM_LABELS.get(key, key), "status": result,
                      "status_label": label, "tag": tag, "reason": item.get("detail") or ""})
     return rows

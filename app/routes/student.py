@@ -1912,6 +1912,7 @@ def schedule():
         calendar_url=calendar_url,
         google_ready=google_calendar_export.configured(current_app.config),
         month=schedule_month.build_month(month_events, month_first, selected_day, today),
+        upcoming=schedule_month.upcoming(month_events, today),
         shown=shown, filter_args=filter_args,
         calendar_view="student.schedule", calendar_save="student.calendar_event_save",
         calendar_delete="student.calendar_event_delete",

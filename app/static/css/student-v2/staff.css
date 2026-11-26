@@ -26,6 +26,12 @@ html[data-staff-ui] .table-wrap {
   html[data-staff-ui] .admin-inline-form { flex-wrap: wrap; }
 }
 
+/* 主任端走查 2026-11-26：中等寬度（側欄打開約 800px）時表格也會把姓名、表頭擠成一字一行。
+   表頭不換行、中文詞不拆字，長說明欄留最小寬度；表格太寬就在 .table-wrap 框內左右捲 */
+html[data-staff-ui] .table-wrap .data-table th { white-space: nowrap; }
+html[data-staff-ui] .table-wrap .data-table td { word-break: keep-all; overflow-wrap: break-word; }
+html[data-staff-ui] .table-wrap .data-table td.cell-wide { min-width: 14rem; }
+
 /* 後台密度：表格列距比學生頁緊一點 */
 html[data-staff-ui] .data-table td,
 html[data-staff-ui] .data-table th { padding-block: .55rem; }

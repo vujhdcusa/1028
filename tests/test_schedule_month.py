@@ -146,3 +146,24 @@ def test_item_state_and_countdown_follow_today():
     past = schedule_month.build_month(EVENTS, date(2026, 4, 1), selected=date(2026, 4, 9), today=date(2026, 5, 1))
     assert cell(past, date(2026, 4, 9))["items"][0]["state"] == "past"
     assert past["detail"][0]["countdown"] == "已結束"
+
+
+def test_upcoming_lists_unfinished_events_in_order_and_jumps_current_ones_to_today():
+    # today = 2026/04/10：報名（4/9～4/13）進行中排第一、跳到今天那格；過去的不列；最多三筆
+    rows = schedule_month.upcoming(EVENTS + [ev("z", "早就結束", datetime(2026, 3, 1, 9, 0))], date(2026, 4, 10))
+    assert [r["name"] for r in rows] == ["報名開始", "單日審查", "繳費截止"]
+    assert rows[0]["day"] == date(2026, 4, 10) and rows[0]["state"] == "current"
+    assert rows[0]["brief"] == "10:00 到 4/13" and rows[1]["brief"] == "10:00"
+    assert rows[1]["countdown"] == "還有 10 天"
+    assert schedule_month.upcoming(EVENTS, date(2026, 4, 10), limit=1)[0]["name"] == "報名開始"
+    assert schedule_month.upcoming(EVENTS, date(2026, 5, 1)) == []
+
+
+def test_page_puts_upcoming_first_and_keeps_grid_cells_first_with_data_day(app):
+    client = app.test_client()
+    login(client)
+    page = client.get("/student/schedule").get_data(as_text=True)
+    month = page[page.index("data-schedule-month"):]
+    assert month.index("smonth__next") < month.index("smonth__grid")
+    assert "data-print-calendar" in month and 'href="#calendar"' in month  # 列印與同步收在同一個選單
+    assert month.index('data-day="') > month.index("smonth__grid")  # 「接下來」不用 data-day，測試與 JS 只認格子

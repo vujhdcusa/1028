@@ -37,6 +37,7 @@ def page():
     return render_template(
         "calendar_page.html", user=user,
         month=schedule_month.build_month(events, month_first, selected_day, today),
+        upcoming=schedule_month.upcoming(events, today),
         shown=shown, filter_args=filter_args,
         calendar_categories=categories, calendar_colors=student_calendar.COLORS,
         creatable_categories=student_calendar.CREATABLE, default_colors=student_calendar.DEFAULT_COLOR,
