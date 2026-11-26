@@ -1,3 +1,13 @@
+## 2026-11-26｜Claude｜116 學年度二技日程、行事曆分類選單、管理員「從官方日程表更新」
+
+- 目標：使用者看到升學時程全部顯示「已過」（還是 115 學年度），指出 116 簡章 11/19 已公布；月曆上方 6 顆分類按鈕太擠；管理員要有更新全體行事曆的按鈕，最好讓 Agent 直接讀 PDF。
+- 修改：
+  - `app/content/admission_schedule.csv`：加入 116 學年度 13 筆（招聯會 115.11.18 公布的 116enterdate.pdf，附頁碼）；`CHECKED_ON` 改 2026-11-26。
+  - `app/templates/partials/schedule_month.html`、`student-schedule-month.css`：6 顆分類收成一顆「顯示：全部 ▾」下拉（學生、導師、科辦、管理員共用）；手機換行佔滿、電腦靠右，不超出畫面。
+  - 新增 `app/services/official_schedule_import.py`：不用 AI，直接讀招聯會官方日程表 PDF（日期格式固定；先做 NFKC 正規化，因為原文「參」「讀」是相容字 U+F96B、U+F95A），存成候選；讀到不到一半視為格式改變不存。`app/routes/admin.py` 新增 `/admin/agent/schedule/official-import` 與預設學年度；`admin_agent.html` 加「從官方日程表更新全體行事曆」區；`admission_schedule._published_events` 從網址的 #page=N 讀出頁碼。
+- 驗證：新增 `tests/test_official_schedule_import.py` 6 項（用官方 PDF 當測試資料 `tests/fixtures/admission/116enterdate.pdf`），讀出的 13 筆和手動核對檔逐筆相同；舊測試寫死 115 日期的 6 個改成 116；Agent、日程、行事曆、公告、管理員相關 357 項通過。公開站 5097 實測：管理員按鈕實際從官網下載、讀出 13 項皆「相同」、核准後自動擬公告草稿；學生端顯示 116 日程與頁碼連結，375 寬無橫向捲動，主控台 0 錯誤。
+- 下一步：Agent 頁「① 手動建立：種子資料（115 學年度）」的說明文字待確認是否該更新。
+
 ## 2026-11-26｜Claude｜整合分支 claude/integration-1126：報告用版本
 
 - 目標：使用者要盡快到報告可用的完整版本；各對話的成果改由一個整合分支統一合併，最後只重開一次展示站。
