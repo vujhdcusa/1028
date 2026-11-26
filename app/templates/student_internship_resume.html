@@ -75,6 +75,9 @@
     {% if just_saved %}<p class="notice" role="status">已儲存草稿。導師可以在你的學生頁看到這一份（唯讀）。</p>{% endif %}
     <div class="rz-bar rz-editonly">
       <p class="small muted" data-resume-count></p>
+      {# 上一步／下一步：和備審一樣（11-26） #}
+      <button type="button" class="button button--line bio-history-button" data-resume-history="undo" aria-label="上一步（復原修改）" title="上一步（復原修改）" disabled>↶</button>
+      <button type="button" class="button button--line bio-history-button" data-resume-history="redo" aria-label="下一步（重做修改）" title="下一步（重做修改）" disabled>↷</button>
       <button class="button button--line" type="submit" name="action" value="save">儲存草稿</button>
       <button class="button button--line" type="submit" name="action" value="cloud" title="做好的 Word 存到你自己的雲端硬碟資料夾">存到我的雲端</button>
       <button class="button" type="submit" name="action" value="download" data-tour="都放好了，從這裡下載 Word。" data-tour-order="5">下載學校格式的實習履歷（Word）</button>
@@ -82,6 +85,11 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-2 6h10l-1 10H8L7 9zm3 2v6h2v-6h-2zm4 0v6h2v-6h-2z"/></svg>
         清空重填
       </button>
+    </div>
+    {# 往下捲、上方工具列藏起來時，左下角仍可按上一步／下一步 #}
+    <div class="rz-history-float rz-editonly" role="group" aria-label="上一步與下一步">
+      <button type="button" class="button button--line bio-history-button" data-resume-history="undo" aria-label="上一步（復原修改）" title="上一步" disabled>↶</button>
+      <button type="button" class="button button--line bio-history-button" data-resume-history="redo" aria-label="下一步（重做修改）" title="下一步" disabled>↷</button>
     </div>
 
     <details class="rz-help">
@@ -393,7 +401,7 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-history.js') }}" defer></script>
 <script>
   (function () {
     var mobile = window.matchMedia("(max-width: 899px)");
