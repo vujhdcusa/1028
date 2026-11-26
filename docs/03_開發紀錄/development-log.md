@@ -1,3 +1,338 @@
+## 2026-11-26｜Claude｜116 學年度二技日程、行事曆分類選單、管理員「從官方日程表更新」
+
+- 目標：使用者看到升學時程全部顯示「已過」（還是 115 學年度），指出 116 簡章 11/19 已公布；月曆上方 6 顆分類按鈕太擠；管理員要有更新全體行事曆的按鈕，最好讓 Agent 直接讀 PDF。
+- 修改：
+  - `app/content/admission_schedule.csv`：加入 116 學年度 13 筆（招聯會 115.11.18 公布的 116enterdate.pdf，附頁碼）；`CHECKED_ON` 改 2026-11-26。
+  - `app/templates/partials/schedule_month.html`、`student-schedule-month.css`：6 顆分類收成一顆「顯示：全部 ▾」下拉（學生、導師、科辦、管理員共用）；手機換行佔滿、電腦靠右，不超出畫面。
+  - 新增 `app/services/official_schedule_import.py`：不用 AI，直接讀招聯會官方日程表 PDF（日期格式固定；先做 NFKC 正規化，因為原文「參」「讀」是相容字 U+F96B、U+F95A），存成候選；讀到不到一半視為格式改變不存。`app/routes/admin.py` 新增 `/admin/agent/schedule/official-import` 與預設學年度；`admin_agent.html` 加「從官方日程表更新全體行事曆」區；`admission_schedule._published_events` 從網址的 #page=N 讀出頁碼。
+- 驗證：新增 `tests/test_official_schedule_import.py` 6 項（用官方 PDF 當測試資料 `tests/fixtures/admission/116enterdate.pdf`），讀出的 13 筆和手動核對檔逐筆相同；舊測試寫死 115 日期的 6 個改成 116；Agent、日程、行事曆、公告、管理員相關 357 項通過。公開站 5097 實測：管理員按鈕實際從官網下載、讀出 13 項皆「相同」、核准後自動擬公告草稿；學生端顯示 116 日程與頁碼連結，375 寬無橫向捲動，主控台 0 錯誤。
+- 下一步：Agent 頁「① 手動建立：種子資料（115 學年度）」的說明文字待確認是否該更新。
+
+## 2026-11-26｜Claude｜整合分支 claude/integration-1126：報告用版本
+
+- 目標：使用者要盡快到報告可用的完整版本；各對話的成果改由一個整合分支統一合併，最後只重開一次展示站。
+- 合併內容：定版 claude/fix-autobio-nudge（含管理員端走查、教師端 89668e3a、主任端 f10b42e6、行事曆共用優化）、sellable-pass（備份還原、個資告知、登入防猜密碼、安全標頭、校內連線、導師權限、紙本手冊）、resume-auto-images（實習履歷自動放證照與競賽圖）、fix-tour-invite-toggles（導覽泡泡不蓋標題）、bio-fusion5（自傳新版面）、clever-kirch-df8b9c（行事曆方案 A）、fix-tap-targets-d05d1d（後台改名、資安檢查頁、系統效能開關、示範學號 111534903）。
+- 衝突：開發日誌兩邊都保留；teacher_attention.html、teacher_roster.html 保留導師權限開關與新文字；test_staff_shell.py 側欄清單合併（全年級學生、轉科案件、導師權限）。
+- 測試跟上新決定：打開別角色的工作台改為轉回自己的工作台（test_auth、test_friendly_errors）；表單頁沒有上架檔案時的文字（test_form_library_routes）。
+- 驗證：完整測試 2618 項通過、1 項略過、0 項失敗（35 分 59 秒）。
+- Google：新增 `一鍵啟動_Google展示站_5021.bat`、`一鍵啟動_公開展示站_含Google.bat`（ngrok 固定網址），金鑰只放 .env（不提交）。Google Cloud「網路用戶端 2」已登記 ngrok、5097、5019、5021、5013 共 20 個回呼網址。實際 Google 登入尚待使用者重開站後驗收。
+- 下一步：使用者用桌面捷徑開站驗收；審核前待辦見交接文件。
+
+## 2026-11-26｜Claude｜後台改名（不像招生系統）與資安檢查頁
+
+- 目標：使用者指出「我們是學習歷程系統，為什麼變成招生系統」，並確認改名表；「系統安全自我檢查」只檢查設定，要看得到系統已有的資安防護。
+- 改名（只改畫面上看得到的字，程式註解不動）：選單分組「課程與招生」→「課程與升學」；「招生資料 Agent」→「升學管道與簡章 Agent」（含公告頁返回連結、巡查訊息、AI 執行紀錄、說明問答、公告頁來源說明）；「校系資料」→「二技升學校系」；「學校資料」→「升學學校與地圖」；學生頁「招生時程」→「升學時程」（頁標題、快捷鈕、地圖卡片、小助手與配對頁的連結、核准訊息）。「招生簡章」「官方招生資料」指的是各校自己的招生，用詞正確，保留。
+- 資安檢查頁（原「系統安全自我檢查」，選單同步改名）：分三塊。①設定檢查（原本的即時檢查）；②系統已有的資安防護：登入錯誤鎖定、密碼規則、雙重驗證、表單防偽造、操作紀錄、送外部 AI 前遮蔽個資、角色權限、上傳限制，能看紀錄的附「去看」連結；③最近一次資安測試（2026-11-25 報告）：H1、H2 已修正（`b8ff121a`），H3、H4 屬部署設定、由上方設定檢查追蹤，中低風險 6 項寫「待確認」，沒有說成已修。資料放在 `security_check.py` 的 `PROTECTIONS`、`LAST_AUDIT`。
+- 合併：定版分支已提交的 `89668e3a`、D 的系統效能開關 `3a26c05b`（使用者同意一起併）。
+- 修改檔案：`app/services/staff_nav.py`、`app/services/security_check.py`、`app/routes/admin_security.py`、`app/routes/admin.py`、`app/routes/student.py`、`app/content/help.py`、`app/services/agent_patrol.py`、`app/services/ai_run_log.py`、`app/services/assistant_agent_service.py`、`app/templates/admin_security_check.html`、`admin_agent.html`、`admin_announcement_form.html`、`admin_announcements.html`、`admin_dashboard.html`、`admin_programs.html`、`admin_schools.html`、`announcement_detail.html`、`student_schedule.html`、`student_targets.html`、`student_matching.html`、`student_matching_detail.html`、`partials/assistant.html`、`partials/quick_dock.html`、`partials/school_map.html`；測試 `tests/test_admin_w3_pages.py`（新增資安頁三區塊與連結可開）、`test_auth.py`、`test_staff_shell.py`、`test_school_directory.py`、`test_matching_page.py`、`test_announcements.py`。
+- 驗證結果：相關測試 151 項通過；測試站 5251（新建示範資料）管理員五頁與學生升學時程頁，1280、375、深淺色共 24 張截圖，標題都是新名稱、主控台 0 錯誤。資安防護清單第一版被共用清單樣式擠成一字一行，已改好再截圖確認。改前截圖沒有從展示站 5097 拍（登入會寫登入紀錄，展示站資料不准動）。完整測試 2566 項通過、1 項略過、1 項失敗：`tests/test_form_library_routes.py::test_forms_page_search_and_empty_state`，原因不是這次修改，是定版分支 `b702df77`（管理員端走查）把表單頁「目前沒有開放給你的表單」在有學校官網連結時改成另一句，測試還在找舊字；已回報主對話。
+- 下一步：依主對話協調，只提交在本分支，由主對話併進整合分支 `claude/integration-1126` 並統一重開 5097。
+
+## 2026-11-26｜Claude｜示範學生張小華學號改成 111534903（和入學學年度 111 一致）
+
+- 目標：使用者發現示範學生 `113534903` 學號開頭是 113，系統卻用 111 學年度科目表算畢業門檻。原因是示範資料刻意把她設成 111 學年度入學（專五，才能示範產生自傳），學號沿用 1135349xx。使用者決定改學號為 111。
+- 學號規則（`docs/02_需求與設計/AI_設計規格_跨專案帳號與登入_2026-10-13.md`）：前三碼入學年度、第四碼部別、第五六碼科別、第七碼班級、第八九碼座號。新學號 `111534903`：111 入學、五專（5）、資管（34）、第 9 班（現實沒有，不會撞到真實學號）、03 號。不使用任何真實學號。
+- 修改檔案：`scripts/run_demo.py`、`scripts/acceptance_check.py`、`scripts/check_layout_widths.py`、`scripts/qa_accept_59871.py`、`scripts/qa_accept_59873.py`、`scripts/qa_run_59871.py`、`scripts/qa_run_59873.py`、`scripts/qa_run_59874.py`、`.claude/skills/ui-tester/scripts/ui_audit.py`、`tests/test_demo_course_names.py`、`tests/test_google_login_binding_help.py`、`docs/05_交接與專案管理/現況一頁.md`、`docs/05_交接與專案管理/口試演講稿與評審問答.md`。批次新增與公告測試裡的 113534903 只是無關的範例號碼，沒改。有日期的舊報告、舊講稿、開發日誌是歷史紀錄，不改。
+- 驗證結果：用新程式重建示範資料（埠 5251，`instance/demo-5251.db`）：`111534903` 能登入、入學學年度 111，畢業門檻頁顯示「111 學年度入學」並用 111 學年度科目表；資料庫沒有舊學號。完整測試 `python -m pytest -q` 2534 項通過、1 項略過。
+- 未處理：展示站 5013、5019、5021、5031、5097 用的是已建好的資料庫（不准動），仍是舊學號，要重建展示站才會換；桌面 11-26 版報告書、簡報、講稿由 H 同步。
+
+## 2026-11-26｜Claude｜行事曆簡化（方案 A：第一屏先看「接下來」）
+
+- 目標：使用者嫌行事曆太複雜。打開時這個月沒有行程就只看到空白月曆；月份四顆鈕、分類勾選加「套用」、詳情、新增、訂閱下載、二技日程、目標校系擠在同一頁。使用者在三個方案中選了 A。
+- 修改：
+  - `app/templates/partials/schedule_month.html`：最上面新增「接下來」三件事，包含日期塊、分類、時間、倒數，點了會跳到那一天。下面一列放「‹ 月份 ›」、「回到本月」（只在不是本月時出現）、「＋ 新增行程」與「列印與同步」選單（學生才有同步項目；導師、科辦、管理員只有「列印這個月」）。分類開關有 JavaScript 時自動套用，「套用」鈕改放進 `noscript`。
+  - `app/static/js/schedule-month.js`：「＋ 新增行程」直接展開表單並把游標放進名稱欄。滑鼠指到「接下來」的某一件時，月曆那一格會亮起來。點進來的日期會捲到畫面中間，並閃一下。選單選完自動收起。
+  - `app/static/css/student-schedule-month.css`：新增上述區塊的樣式。手機的分類開關改成一排橫向滑動。行程標籤、詳情、目標校系日期拿掉左側彩色粗線，改用淡底色。可點的地方都至少 44px。動畫遵守「減少動態效果」設定。
+  - `app/templates/student_schedule.html`：二技重要日程的「下一步／已結束」提示保留在外面，完整清單收進「看全部 N 項日程與出處」。頁面標題「招生時程」沒有動，留給改名的對話處理。
+  - `app/services/schedule_month.py`：新增 `upcoming()`，從既有行程挑出還沒結束的前三筆。`app/routes/calendar.py`、`app/routes/student.py` 各多傳一行 `upcoming`。行程計算與權限都沒有改。
+  - `tests/test_schedule_month.py`：新增兩項，分別檢查「接下來」的排序與跳日，以及頁面順序（「接下來」不用 `data-day`，避免和月曆格子混淆）。
+- 驗證結果：測試站 5167（從 5013 唯讀複製，另外加了標示「（測試）」的行程）。學生 113534901 與導師 teacher01 在電腦 1280、手機 375 下，深淺色都截了改前改後圖，主控台 0 錯誤，沒有橫向超出。學生頁電腦版高度 2614→2190px，手機版 3698→2918px；改後手機版多了三筆「接下來」，仍然比較短。相關測試 79 項通過。完整 `python -m pytest -q`：2548 項通過、1 項略過。
+- 下一步：等使用者看過後再決定是否併入展示站分支 `claude/fix-autobio-nudge`。未推送。
+
+## 2026-11-26｜Claude｜主任端走查與修正 13 項
+
+- 目標：使用者要求以主任身分實際點每一頁，列出「不懂系統的人會覺得奇怪」的地方並逐一修。用使用者開好的 5097（本分支）、陳主任帳號操作。
+- 修正：(1) 主任登入工作台標題寫「科辦工作台」→ 主任顯示「主任工作台」；(2) 工作台只把側欄 10 頁再列一次、看不出要做什麼 → 上方改成實際待辦卡（表單待核准上架、轉科案件待你確認／核對、轉學抵免待確認，0 件不列）與主任要留意的「有缺口／資料待確認的學生」人數，原清單移到下面改名「其他功能」（`app/routes/main.py` `_staff_todos`、`_chief_attention`，`dashboard.html`）；(3) 換帳號後按上一頁回到別人的工作台網址看到「沒有權限」→ 直接轉回自己的工作台（`app/__init__.py`）；(4) 轉科案件只藏在轉學生頁的小字連結 → 側欄「學生資料」加「轉科案件」，頁名統一（`staff_nav.py`、`transfer_reviews.html`）；(5) 轉學生頁空白說明寫「科辦或主任建立紀錄後」但頁面沒有建立入口 → 改成實際來源（學生自己填抵免進度），拿掉混放的轉科連結（`staff_transfer_students.html`）；(6) 全年級學生、年級總覽等表格在側欄打開約 800px 寬時姓名、表頭一字一行 → 表頭不換行、中文不拆字、長欄留最小寬度（`student-v2/staff.css`）；(7) 全年級學生上方狀態鈕與下拉「畢業狀態」重複 → 拿掉下拉（`staff_students.html`）；(8) 學生詳細頁證照寫「修課中」→「尚未達成」（`chief_student_view.py`）；(9) 操作紀錄對象顯示「user #1」→ 學生姓名與學號（`main.py` `staff_activity`、`staff_activity.html`）；(10) 達成率與預警三顆意思重疊的匯出按鈕 → 收成「匯出 Excel」選單（`staff_meeting.html`、`staff-meeting.css`）；(11) 表單管理沒有看得到的頁面標題 → 補標題與說明（`staff_forms.html`）；(12) 年級總覽右上黑色主按鈕其實只是跳頁 → 改成外框小按鈕（`grade_overview.html`）；(13) 通知頁對科辦顯示學生用的副標與畢業免責聲明 → 科辦不顯示（`notifications.html`）。分頁標題「｜科主任」「｜科辦」統一成系統名稱。
+- 沒改（已由其他對話處理）：電子獎狀關閉後鈴鐺仍顯示「有 1 張電子獎狀申請等待處理」、點了是「此功能目前未開放」——導師端對話已在 `graduation.py` 過濾。
+- 測試：相關 35 個測試檔 456 項，第一次 5 項失敗：3 項是本次預期的改變（側欄多「轉科案件」、別的角色工作台改轉址），已更新 `tests/test_staff_shell.py` 並新增 2 項（主任工作台、轉址），該檔 30 項通過；另 2 項（`test_form_library_routes.py::test_forms_page_search_and_empty_state`、`test_graduation_dashboards.py::test_teacher_split_pages_open_filter_and_guard_roles`）來自其他對話未提交的改動（學生表單頁文字、導師稱謂），不是本次造成，未處理。沒有跑整套。
+- 瀏覽器驗證（使用者同意後重開 5097，同一指令、顯示卡 OCR，工作目錄本分支）：以陳主任逐頁檢查 10 頁皆 200、標題與文字正確；打開 `/teacher/dashboard` 自動轉回主任工作台；鈴鐺不再有電子獎狀通知；1024 寬下全年級學生表格不再一字一行、改框內左右捲。驗證時另發現並修正：匯出選單用絕對定位，按鈕換行到左邊時選單被側欄蓋住 → 改在按鈕正下方展開（`staff-meeting.css`）；全年級學生頁兩顆匯出按鈕也收成同樣選單；工作台「轉科案件」卡補說明。
+- 其他對話造成、未處理的測試失敗：`test_award_certificates.py::test_staff_dashboard_hides_disabled_awards_and_keeps_role_entries[assistant…]`、`test_w1_data_consistency.py::test_assistant_export_has_no_roster_and_other_roles_blocked`——都是同日另一個對話讓科助也能看全年級學生，測試仍寫科助不可看。
+- 未提交：同一批檔案（`dashboard.html`、`app/__init__.py`、`staff_nav.py`、`chief_student_view.py`、`staff_meeting.html`）混有其他對話未提交的段落，提交時要逐段挑。
+
+## 2026-11-26｜Claude｜科助開放查看個別學生、教職員每頁導覽補完整
+
+- 目標：使用者問科助為什麼看不到學生的證照、出缺勤、被當、記過、重修，決定「全部開放給科助」；另外反映不知道怎麼操作，要求「每頁導覽寫得更完整」。
+- 科助開放：新增科助權限「查看全年級學生」（`app/services/assistant_permissions.py`，預設開、主任可關）；`app/routes/staff.py` 新增 `_student_viewer_or_403`，全年級學生名單、學生詳細頁、證照原檔、達成率與預警的點數字名單改用它；`app/services/meeting_stats.py` 新增 `full_view`，有權限的科助預警也算缺曠、Excel 有名單；`app/services/staff_nav.py` 科助側欄加「全年級學生」。`app/services/chief_student_view.py` 新增 `course_flags`：不及格＝已確認成績低於 60 分，需重修＝不及格且之後沒有同名科目及格；名單加「不及格／需重修」「懲處」欄（`staff_students.html`），詳細頁加「不及格與需重修」區塊、成績與懲處標記（`staff_student_detail.html`）。畫面上「缺曠只有主任可看」的說明一併改掉（`staff_meeting.html`、`partials/teacher_attention.html`），專題規則 `AGENTS.md` 第 8 節記下這次決定。
+- 導覽：「需要導覽嗎？」每個帳號只問一次，之後入口藏在帳號選單；`app/static/js/components.js` 讓教職員版型每頁標題旁出現「▶ 這頁怎麼用」。導覽文字改成「要按哪裡、按了會怎樣」，並補步驟：導師工作台 6 步（含共用的班級篩選、送審件數、班上誰需要關心）、學生名單 7 步、畢業門檻 4 步、目標校系 3 步、學期回顧 5 步（原本 0 步）、學生詳細頁 6 步；科辦工作台、年級總覽、達成率與預警、轉學生、操作紀錄、全年級學生、學生詳細頁各 3～5 步。注意：`data-tour-order` 不能用 0（程式把 0 當成排最後）。
+- 測試：更新 `tests/test_chief_all_students.py`、`test_meeting_stats.py`、`test_staff_student_view_a5.py`、`test_w1_data_consistency.py`、`test_transfer_review_nov19.py`、`test_award_certificates.py`（舊斷言「科助看不到」改成「主任關掉權限後看不到」，並驗證預設看得到），`test_chief_classes.py`、`test_file_preview.py`、`test_graduation_dashboards.py` 改成新導覽文字與新標題；新增不及格、需重修、懲處與科助側欄測試。導覽文字依 `test_tour_specific_pages.py` 規定每步 30 字以內，太長的拆成兩步（例如審核表單另一步）。
+- 完整測試（04:3x 時的工作區）：2541 通過、24 失敗。修正後受影響的 14 個測試檔 223 項全部通過。其餘不是這次造成：自傳備份 11 項與表單頁 1 項在已提交版本 `222979d1` 就失敗；`test_auth`、`test_friendly_errors` 是 `app/__init__.py` 裡別的對話未提交的「403 改轉回自己工作台」造成；`test_admin_ocr_device` 是本資料夾 `.env` 把 OCR 設成顯示卡（環境因素）。
+- 瀏覽器（5252，本分支）：科助登入看到「全年級學生」、名單新欄位、詳細頁各區塊；「▶ 這頁怎麼用」播放 3 步正常；達成率與預警 8 個數字可點、名單頁 200。
+- 未做：學生端與管理員頁面的導覽沒動；示範資料沒有不及格與懲處的學生，畫面上這兩種情況只靠自動測試驗證。
+
+## 2026-11-26｜Claude｜導師端走查與修正 8 項（含科辦通知）
+
+- 目標：使用者要求以導師身分實際操作每一頁、列出看不懂或不合理的地方並逐一修。先在 `oral-aligned-1124` 改，後依使用者決定（定版是本分支）把導師端修正搬過來、展示分支還原乾淨；管理員端改由另一個對話負責，這裡不動管理員頁面與 `design-system.css`。
+- 修正：(1) 工作台標題「陳導師 老師」重複稱謂，新增 `teacher_title` 過濾器（`app/__init__.py`，`dashboard.html`、`partials/autobiography_comments.html` 套用）；(2) 學生名單「自傳狀態：已送審」但自傳 0 字——備審先送、還沒寫自傳時改顯示「未起稿」（`app/services/teacher_export.py`）；(3) 學生沒有自傳時審核區不再出現「我已查看自傳」勾選框（`teacher_student.html`）；(4) 學期回顧叫導師去「達成率與預警頁」（導師沒有這頁），依角色改提示；負責人清單不列系統管理員、自己排第一並預設選取（`term_review.html`、`app/services/term_review_service.py`）；(5) 電子獎狀在功能開關隱藏時，科辦、主任仍收到「電子獎狀申請等待處理」，點了跳「目前未開放」——通知數字與列表排除獎狀通知，資料保留（`app/routes/graduation.py`）；(6) 「班上誰需要關心」每人兩顆一樣的「提醒學生」，改標明原因「提醒學生：缺件」；同區塊 `data-attentiondata-tour` 屬性黏在一起，導覽說明失效，已分開（`partials/teacher_attention.html`）；(7) 學生名單「操作」欄被擠出畫面，改固定貼右側（樣式寫在 `teacher_roster.html` 內）。
+- 驗證：預覽站 5252（本分支）以導師實際操作：標題「陳導師」、名單三人自傳狀態正確、林小美審核區無勾選框、送出「需要修改」成功（在 `oral-aligned` 版本測）、學期回顧負責人「*陳導師、林科助、陳主任」；以科助登入通知頁「目前沒有通知」、鈴鐺無數字。完整測試結果見下一步。
+- 轉交管理員端對話：帳號列「啟用中」像按鈕、OCR 頁寫「開發筆電 RTX 4060」；對方已修並提交（`c9b8a618`）。
+- 未做：工作台「班上誰需要關心」與「畢業門檻」的需要關心人數定義不同（學期回顧寫預警 1 人，工作台列 3 人）；學期回顧頁沒有班級篩選；帳號選單的折射、玻璃效果是使用者 11-25 要求保留，沒動。
+## 2026-11-26｜Claude｜融合 5 驗收修正 7：目錄同時只有一章反白
+
+- 驗收（5093，1920）：點「04 自傳」後 04 正確反白，但「10 其他有利審查資料」也有灰底，像兩章同時被選。
+- 查證：10 的灰底是滑鼠停留（:hover）樣式，和「目前章節」用同一個底色；不是殘留的 class（實測只有 04 帶 is-current，10 只符合 :hover）。
+- 修正：目錄項目滑鼠停留時只把字變主色、不塗底；鍵盤焦點用外框；底色＋左色條只留給目前章節。只改 `student-writing-layout.css`。
+- 驗證（5094）：真的用滑鼠點 04 再停在 10 → 只有 04 有底色，10 只有字變色；1920 點 04 只有 04 有底色；375 目錄抽屜只有一章有底色。截圖 `instance/shots/fusion5/fix7_before_1920.png`（驗收截圖）、`fix7_before_1280.png`、`fix7_after_{1920,1280,375}`。
+- 測試：只改樣式，`test_portfolio_view.py` 7 通過。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 6：目錄標出目前看到的章
+
+- 驗收指出捲到「04 自傳」時左側反白的是「10 其他有利審查資料」。查證：原本程式沒有任何「目前章節」標示，看到的反白是滑鼠停留或焦點殘留，不代表位置。
+- 新增目前章節標示：依紙區上緣往下三分之一落在哪一章（每章從章名那張紙算到下一章前），標淡底＋左側色條，並設 `aria-current="location"`；點目錄跳頁時馬上標那一章，平滑捲動結束後再依實際位置確認；目錄本身會捲到看得到被標的那一項。
+- 修改：`bio-fusion5.js`、`student-writing-layout.css`。
+- 驗證（5094）：點「04 自傳」→ 立刻標 04，捲動完仍是 04；手動捲到 06 → 標 06，再捲回 04 → 標 04；1920 點 05 → 標 05；375 打開目錄抽屜時標 04。截圖 `instance/shots/fusion5/fix6_{before,after}_{1920,1280,375}.jpg`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py` 一組跑，21 通過。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 5：找不到根據改成原文裡的虛線底線，不重複寫句子
+
+- 驗收指出每段先有標楷體原文，下面又用一般字體把句子重寫一次並標「找不到根據」。
+- 拿掉段落下方的重寫；改在原文裡畫橘色虛線底線＋淡底：文字框沒辦法只替幾個字加樣式，所以在框底下墊一層字型、行距、換行、縮排都複製自文字框的底圖畫線，打字時即時重畫（改掉那句，線就消失）。游標停在那句時，下方出現「找不到根據」說明與「@ 插入資料」。列印不顯示，Word 本來就不含。
+- 修改：`bio-fusion5.js`、`student-writing-layout.css`。
+- 驗證（5094）：自傳 3 段各有 1 句底線、段落下方不再有重複句子；底圖和文字框高度相同（1280：109／109、375：50／50），線落在原文字下；游標放進那句出現說明。截圖 `instance/shots/fusion5/fix5_{before,after}_{1920,1280,375}.jpg`、`fix5_after_1280_zoom.png`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py` 一組跑，21 通過。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 4：寫作室滿版
+
+- 使用者：「怎麼沒有用滿的畫面」。1920 寬時編輯區只用中間 1200px（`.page--banded` 與頁首用 `--page` 限寬）。
+- A4 畫面時整頁（頁首麵包屑、步驟條、寫作室、下方「其他工具與版本紀錄」）改用視窗寬、左右各留 20px；紙張維持真 A4（794px）在中間欄置中；1600 以上左目錄 280、右面板 420、寫作室高度加大。切到「編輯文字」恢復原本寬度。只改 `student-writing-layout.css`。
+- 驗證（5094）：1920×1000 寫作室 x=20、寬 1865，紙 794 置中，下方工具區同寬；1280 寫作室 x=20、寬 1225；375 不左右捲動。截圖 `instance/shots/fusion5/fix4_{before,after}_{1920,1280,375}.jpg`。
+- 測試：只改樣式，跑 `test_portfolio_view.py` 確認頁面結構不變，7 通過。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 3：一進來第一屏就看到 A4 紙
+
+- 驗收指出 A4 上方疊太多區塊。原本 1280×800 紙從 y=724 才開始（上方：頁首大標題 79、步驟條 79、送審進度 213、儲存狀態 24、範本句提示 51、「A4 紙面／編輯文字」40）。
+- 在 A4 寫作室時：送審進度收起（「送給導師」清單與上方狀態已涵蓋；導師請你修改時照常顯示，導師整體留言一眼看得到；送出／沒送出等事件通知照舊）；和上方一列重複的儲存狀態、範本句提示、「A4 紙面／編輯文字」切換、頁首大標題、步驟條上的校系名稱都不顯示。切到「編輯文字」時全部照常出現。
+- 修改：`student_autobiography.html`（送審進度外包 `f5-track-wrap`、儲存狀態標 `data-f5-quiet`）、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 1 項）。
+- 驗證：1280×800 一進來紙從 y=246 開始，可見 554／1123px（上半頁）；375×812 紙從 y=266 開始，可見 518px；按「編輯文字」切換列與標題回來，再回 A4 又收起。截圖 `instance/shots/fusion5/fix3_{before,after}_{1280,375}_firstscreen.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，103 通過。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 2：上方工具列不橫向捲動，放不下收進「⋯ 更多」
+
+- 驗收指出 1280 寬打開右側面板時工具列被擠（「整頁／100%」被截、出現橫向捲軸）。
+- 工具列設為不捲動；按鈕不再被擠扁（只有校系名稱、狀態字可縮，狀態字至少留「第 N 版 · 字數」）；空間不夠時依序把「預覽與列印 → 編輯文字 → 版本紀錄 → 尋找」收進「⋯ 更多」選單，空間夠了自動放回（`bio-fusion5.js`，用 ResizeObserver 偵測）。電腦寬度不顯示「整頁／100%」（第 8 項已做）。
+- 另修：「和導師看過的版本比較」在沒有可比的版本時仍顯示（按鈕樣式蓋過 hidden），改為真的隱藏。
+- 驗證：1280 開面板：工具列寬 1198、內容 1198，不捲動、不需要「更多」；1100 開面板：預覽、編輯文字、版本紀錄收進「⋯」，打開選單可點；375：工具列 374／374、不捲動。截圖 `instance/shots/fusion5/fix2_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py` 一組跑，20 通過（新增 1 項檢查「更多」選單）。
+
+## 2026-11-26｜Claude｜融合 5 驗收修正 1：紙面與 Word 拿掉段落粗體小標題
+
+- 主對話驗收指出：A4 紙面段落上方有粗體小標題（例如「在競賽裡，學會把需求做成系統」），違反使用者規則「紙面不要粗體、不要小標題，只有章名」。
+- `partials/portfolio_papers.html` 不再印段落標題（自傳頁 A4、預覽 A4、導師端共用）；`package_service._chapter_body` 的 04 自傳、05 讀書計畫不再加段落標題，Word 與紙面一致。段落標題仍保留在資料、左側目錄與編輯文字畫面。
+- 新增測試：紙面、預覽頁與 Word 都沒有段落小標題，正文仍在。
+- 驗證：5093 自傳章只剩「04　自傳」章名，段落直接接正文。截圖 `instance/shots/fusion5/fix1_{before,after}_{1280,375}.jpg`。
+- 測試：`test_package_docx.py test_portfolio_view.py test_autobiography.py test_autobiography_fusion5.py` 一組跑 81 通過；新測試加入後 `test_autobiography_fusion5.py` 12 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 10 項：多校版本切換
+
+- 左上校系選單列出每所目標校系的自傳狀態：第幾志願、第幾版、送審狀態（等導師回覆／導師請你修改／導師已確認）；還沒起稿的校系可「用這份當起點」或「從頭開始」。
+- 新增 `POST /student/autobiography/copy` 與 `autobiography_service.copy_to_program`：把目前這所的最新版複製成另一所的第 1 版（證據清單用那所的已確認資料重算），之後兩所各改各的；那所已經有自傳就不覆蓋；只能複製到自己的目標校系；留操作紀錄 `autobiography.copy`。
+- 手機：校系切換獨立一行放在按鈕上面（原本手機看不到）；視窗寬度改變時目錄跟著收起／展開。
+- 修改：`student.py`（`_f5_schools`、複製路由）、`autobiography_service.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 2 項）。
+- 驗證：5093 專五加到 5 個志願 → 選單顯示第 1 志願第 1 版、其餘「還沒起稿」→ 對第 2 志願按「用這份當起點」→ 跳到虎尾科大第 1 版、內容已複製、選單兩所都是第 1 版。375 選單寬 356、不左右捲動。截圖 `instance/shots/fusion5/item10_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，100 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 9 項：版本紀錄面板（時鐘）
+
+- 上方時鐘改成打開「版本紀錄」面板（新到舊）：第幾版、時間、誰改的（你／導師名字／用範例起稿／貼上起稿／你（還原舊版））、哪一版是送給導師的；舊版有「看這版改了什麼」（連到原本的版本頁逐段比較）和「還原成這版」。手機版時鐘放在下方圖示軌。
+- 新增 `POST /student/autobiography/<id>/restore`：只能還原自己的版本；把舊版段落用 `save_imported` 另存成最新一版（origin=restore），中間的版本都保留，留操作紀錄 `autobiography.restore`；專五以前照舊停用。
+- 修改：`student.py`（`_f5_versions`、還原路由）、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 2 項：還原另存新版、不能還原別人的版本）。
+- 驗證：5093 用範例起稿成第 2 版 → 時鐘面板列 2 版 → 還原第 1 版 → 變第 3 版「你（還原舊版）」，第 1、2 版還在，上方提示「已把第 1 版的內容另存成最新的第 3 版」。375 圖示軌 6 個、上方一列右緣 368px。截圖 `instance/shots/fusion5/item9_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py test_autobiography_backup.py` 一組跑，41 通過、1 失敗（`test_drive_mode_backs_up_to_school_drive`）；同一個測試在融合 5 之前的 3908b8f2 也失敗，屬既有的雲端備份測試環境問題，和這次修改無關。
+
+## 2026-11-26｜Claude｜融合 5 第 8 項：導師建議像追蹤修訂＋和導師看過的版本比較
+
+- 導師的建議修改直接標在該段下方：紅色刪除線＝建議拿掉、綠底＝建議換成，旁邊「接受／不接受」送到既有的 `student.autobiography_suggestion_action`（接受會存成新版，不刪舊版）。
+- 「導師意見」面板新增「和導師看過的第 N 版比較」：用送審時存的版本（`snapshot_json.autobiography.output_id`）和現在比，逐段 `version_diff`，有改的段落下方攤開差異；再按一次收起。
+- 中等寬度筆電上方一列不再擠成兩行：文字鈕不換行；1360 以下不顯示導師狀態字（送出清單、送審進度、圖示軌紅點都還有）；1100 以上不顯示「整頁／100%」（電腦版紙面一定放得下）。
+- 修改：`student.py`（`_f5_data` 加建議與比較；修正迴圈變數蓋掉 review 參數）、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證（5093 走真實流程）：學生送審 → 導師 teacher01 對第 1 段提出「研究電腦遊戲的設定檔 → 拆解電腦遊戲的設定檔」→ 學生改一段並存成第 3 版 → 紙上出現 1 處追蹤修訂，比較顯示 1 段有改 → 按「接受」後變第 4 版、文字已替換、標記消失。375 不左右捲動。截圖 `instance/shots/fusion5/item8_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_suggestions.py test_autobiography_start.py test_portfolio_view.py` 一組跑，33 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 7 項：字數與頁數估算
+
+- 每段 A4 文字下方右側顯示「122／250 字」，超過建議字數變色並提示；上方一列顯示「532／2200 字 · 約 1 頁」，打字即時更新。手機上方一列放不下，總字數同時放在「這章需要什麼」面板最上面。
+- 每段上限沿用 `autobiography_service.paragraph_budgets`（依簡章比重分配；標題對不上的段落用 250），總量 2200 字、一頁約 700 字（和 `portfolio_view.CHARS_PER_PAGE` 一致）。列印不顯示。
+- 修改：`student.py`（`_f5_data` 加每段上限）、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證：5093 種子草稿 5 段 149／122／101／83／77 字、全份 532 字約 1 頁；375 面板顯示「全份 532／2200 字 · 約 1 頁」。截圖 `instance/shots/fusion5/item7_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py test_autobiography.py` 一組跑，67 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 6 項：尋找（放大鏡／Ctrl+F）
+
+- 上方一列加放大鏡；A4 寫作室顯示時 Ctrl+F 開本頁的尋找。尋找框浮在紙區右上，顯示「1／24 · 第 5 頁」，↑↓ 或 Enter／Shift+Enter 換上一個、下一個，Esc 關閉。
+- 紙上固定文字用瀏覽器的標示功能（CSS Highlight，不改動頁面內容、不影響存檔）；可打字的段落把框標亮並選起那段字。頁碼和紙下方「— N —」一致。
+- 手機上方一列放不下，「尋找」放到下方圖示軌第 5 個，尋找框改成整列寬。
+- 修改：`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證：5093 Ctrl+F 搜「資料」24 筆，按 6 次 Enter 到「7／24 · 第 5 頁」並標亮；375 搜「網頁」9 筆，框寬 361、不左右捲動。截圖 `instance/shots/fusion5/item6_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_portfolio_view.py` 一組跑，12 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 5 項：@ 插入資料；修正自動儲存後按「儲存」被擋
+
+- 紙上打 @（或點每段下方「@ 插入資料」）跳出已確認資料清單（F 編號、短名稱、類別），@ 後面打字可篩選，↑↓ 選、Enter 插入、Esc 取消；插入的是資料短名稱。
+- 存檔時新增 `autobiography_service.link_sources`：段落文字出現某筆已確認資料的名稱，就記成這段的證據（只加不減），所以插入的句子存檔後會帶證據章。短名稱規則抽成 `fact_short`。
+- 修正既有問題：A4 打字觸發自動儲存（每 2 秒存成新版）後，再按「儲存」會送到舊版而被擋（409「這段期間學生已經存了第 N 版」）。自動儲存成功後同步更新表單送出位址（`student_autobiography.html` 自動儲存程式）。
+- 修改：`autobiography_service.py`、`student.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`（新增 2 項）。
+- 驗證：5093 在第 1 段打「我考取@網頁」→ 清單出現 F3、F10、F15 → ↓ Enter 插入「網頁設計乙級」→ 按儲存成功（第 3 版，不再 409）→ 第 1 段出現 F10 證據章。375 清單寬 340、不超出。截圖 `instance/shots/fusion5/item5_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_autobiography.py test_autobiography_review.py test_autobiography_suggestions.py test_package_docx.py` 一組跑，97 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 4 項：句子證據章、找不到根據
+
+- 每段 A4 文字下方加「根據 F1 F2…」證據章，點一下展開那筆已確認資料（標題、內容）；找不到根據的句子另列在下方，虛線底＋「找不到根據」，點了會在紙上選取那句。
+- 資料來源是既有 `autobiography_review.review_paragraphs`（上次儲存時檢查）；後端新增 `_f5_data` 把每段證據與疑點以 JSON 放進頁面。只在螢幕顯示，列印與 Word 都不含（新測試確認 Word 不含）。
+- 修改：`student.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_fusion5.py`。
+- 驗證：5093 種子草稿顯示 3 句找不到根據；範例草稿 11 個證據章，點 F1 展開「成績：資訊科技（1 年級，92 分）」。375 不左右捲動。截圖 `instance/shots/fusion5/item4_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py test_package_docx.py` 一組跑，29 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 3 項：【請補】N ↓
+
+- 上方一列新增「【請補】N ↓」：數紙上所有【請補】，點一下捲到下一個並選起來（循環），打字時數字即時更新，全部補完就隱藏。
+- 修正：`bio-fusion5.js` 改放在 A4 編輯程式之後載入（原本先跑，數不到紙上的文字框）。
+- 手機上方一列放不下：手機版「【請補】」縮成「補」、「送給導師」縮成「送出」、不顯示「下一步（重做）」，上一步保留。
+- 修改：`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`；新增 `tests/test_autobiography_fusion5.py`。
+- 驗證：5093 範例草稿 8 處【請補】，連按兩次依序選到第 1、2 個；375 上方一列右緣 368px，不超出。截圖 `instance/shots/fusion5/item3_*.jpg`。
+- 測試：`test_autobiography_fusion5.py test_autobiography_start.py test_portfolio_view.py` 一組跑，19 通過。
+
+## 2026-11-26｜Claude｜融合 5 第 2 項：送給導師＋送出前檢查；拿掉粉紅色 AI 說明框
+
+- 目標：按「送給導師」先跳出檢查清單，可「先去補」或「還是送出」，不擋送出；沿用既有送審（`student.target_request_review`，next=bio）。
+- 清單內容（`app/routes/student.py` 的 `_send_checklist`）：導師上次退回時的段落留言數與還沒決定的建議修改數（第一次送出則註明）、還有幾處【請補】、幾句找不到根據（列第一句）、哪些章還沒寫（含讀書計畫）。送出規則與送審進度相同；已送出且沒改時改成「這一版已經送出，等導師回覆」。
+- 「先去補」：依序跳到第一個【請補】、空白段落、找不到根據的那句，並在紙上選取。有未儲存的修改時，清單提醒先「存成新版本」。按鈕上有待補項目數；Esc 或點外面關閉。
+- 使用者要求：A4 下方與起稿頁的粉紅色「AI 與資料使用說明」框拿掉，說明改成小助手面板裡一行字（內容不變）。
+- 手機：清單在上方一列下方展開、左右留邊；「存成新版本」在手機顯示「儲存」，上方一列不再重疊。
+- 修改：`student.py`、`student_autobiography.html`、`bio-fusion5.js`、`student-writing-layout.css`、`tests/test_autobiography_start.py`（新增 2 項）。
+- 驗證：5093 專五實測：清單 4 項正確（3 句找不到根據）；「先去補」選到那句；按「還是送出」後網址帶 sent=1、狀態變「等待導師回覆」。375 清單寬 355、頁面不左右捲動。截圖 `instance/shots/fusion5/item2_*.jpg`。
+- 測試：`test_autobiography_start.py test_autobiography_junior_blocked.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，91 通過。
+- 下一步：第 3 項【請補】N ↓。
+
+## 2026-11-26｜Claude｜融合 5 第 1 項：版面骨架（Google 文件式寫作室）
+
+- 目標：照使用者貼來的融合 5 電腦版設計稿重排 A4 編輯區，並套用系統 student-v2 版型與字級；手機、平板設計稿沒有，由 Claude 自行設計。
+- 電腦（≥1100）：上方一列（目錄鈕＝紙加三條線、校系切換、上一步／下一步、第幾版與儲存狀態、導師狀態、時鐘＝版本紀錄、預覽、存成新版本＝第三級、送給導師＝主要）｜左目錄 240（可收起，收起整欄拿掉）｜連續 A4（每頁下方「— N —」）｜右側面板 370（預設不開）｜圖示軌 64（這章需要什麼、我的資料、小助手、導師意見）。右下「到最底／回到頂端」。
+- 平板（721–1099）：目錄改從左側拉出的抽屜；面板開啟時佔一欄，紙面自動縮小不被蓋住。手機（≤720）：上方一列只留常用鈕；紙面佔大半個畫面；圖示軌在紙面下方一排；面板從下方拉起。
+- 修改：`student_autobiography.html`（A4 區改版，保留既有程式用的所有 data 屬性）、新增 `app/static/js/bio-fusion5.js`、`student-writing-layout.css` 新增融合 5 區塊（只用共用變數）。`tests/test_portfolio_view.py` 更新一個 class 名稱的檢查。
+- 暫時做法：「送給導師」先捲到送審進度並聚焦送出鈕（第 2 項改成送出前檢查清單）；導師意見面板顯示數量，完整接受／不接受仍在「編輯文字」的導師分頁（第 8 項再搬到紙上）。
+- 驗證：5093 專五實測 1280：欄寬 240｜紙｜370｜64，頁面不左右捲動；375：上方一列 7 鈕放得下、紙面高 612px、面板從下方拉起。截圖 `instance/shots/fusion5/item1_before_*.jpg`、`item1_after_*.jpg`。
+- 測試：`test_autobiography_start.py test_autobiography_junior_blocked.py test_autobiography.py test_portfolio_view.py test_package_docx.py test_autobiography_suggestions.py` 一組跑，89 通過。
+- 下一步：第 2 項送給導師＋送出前檢查。
+
+## 2026-11-26｜Claude｜融合 5 第 0 項：一進來就是完整 A4，三種開始方式
+
+- 目標：使用者 11-26 03:30 決定拿掉「先填五題申論題」。第一次進自傳頁就看到用自己資料排好的完整 A4，選一種方式開始：看範例直接改（預設）、自己寫、貼上別處寫好的。
+- 修改：`app/services/autobiography_service.py` 新增 `sample_paragraphs`（只用已確認資料與以前寫過的回答排範例，沒資料留【請補】，不呼叫 AI）、`blank_paragraphs`（章名＋淡灰提示）、`split_pasted`（依小標題分章，分不出來全放「自傳」）、`start_draft`。`app/routes/student.py` 新增 `POST /student/autobiography/start`，頁面多給 `start_preview`（不存資料庫的範例 A4）與貼上後找不到根據的句子。`portfolio_view.build` 可傳暫時草稿。`student_autobiography.html` 上方三選一、下方範例 A4（自動停在 04 自傳頁），五題引導收進「想被一步一步問？」摺疊區；`portfolio_papers.html`、`autobiography-preview-mode.js` 空段落顯示淡灰提示。
+- 版型統一：新樣式只用 student-v2 共用變數（`--card`、`--line`、`--ink`、`--accent`、`--radius-card`、`--fs-*`、`--rz-font`），深淺色跟著系統走。
+- 規則照舊：專三以下看得到範例 A4，三個開始鈕停用；換方式會另存新版，舊版不刪；貼上空白不存。
+- 驗證：5093 專五 113534903 實測貼上三段 → 分到學習動機、困難與成長、未來規劃，「全國程式競賽冠軍」被標為找不到根據；1280、375 都不左右捲動。截圖 `instance/shots/fusion5/item0_after_*.jpg`（改前畫面是五題引導表單，這次沒有另外截）。
+- 測試：新增 `tests/test_autobiography_start.py`（9 項：三種入口、空白貼上、換方式保留舊版、專三停用、導師端與 Word 內容一致）；`test_autobiography_start.py test_autobiography_junior_blocked.py test_autobiography.py test_portfolio_view.py test_package_docx.py` 一組跑，81 通過（修正一個舊測試的步驟名稱）。
+- 下一步：第 1 項版面骨架（上方一列、左目錄、連續 A4、右圖示軌）。
+
+## 2026-11-26｜Codex｜備審 A4 手機工具列與檔案縮圖
+
+- 目標：改善 375px 工具列折行、儲存鍵太窄，以及大綱和素材擠壓紙面的問題。核對「我的檔案」的顯示。
+- 修改：`student_autobiography.html`、`student-writing-layout.css`、`a4-fit.js`、`autobiography-preview-mode.js`。手機工具列改為單排，整頁與 100% 共用一個切換位置。大綱及素材各自可在紙面下方開啟，一次只顯示一個。紙張依可用寬度縮放。
+- 原因與修正：「我的檔案」原本只有檔名連結，上一輪截圖的灰塊是遮蔽檔名的效果。圖片現在使用既有本人檔案檢視路由載入縮圖，PDF 會標示檔案類型。
+- 瀏覽器驗證：375px 儲存鍵由 44×44 變成 64×44，紙面寬由 320 增為 345，素材開啟時可捲動的紙面區高度由 201 增為 409。五張示範檔案都成功載入及解碼。1280px 素材仍可和大綱同時分欄顯示。截圖在 `logs/a4-browser/mobile-*-375-*.png`。
+- 自動化驗證：`test_portfolio_view.py`、`test_autobiography_images.py`、`test_autobiography.py` 共 69 項通過（91.79 秒）。新增檢查圖片檢視路由及 PDF 類型標示。
+- 版本：本輪前已依核准順序完成合併 `f2c619eb`、A4 修改 `d5930919`。本輪修正留在同一工作樹待檢視。
+- Claude 接手驗收（11-26）：5093 測試站專五 113534903 實看。375px 工具列 7 顆同一列、儲存 64×44、頁面不左右捲動，五張縮圖都載入；1280px 仍是大綱／紙面／素材三欄。`tests/test_portfolio_view.py tests/test_package_docx.py` 16 通過。截圖 `instance/shots/fusion5/step1_*.jpg`。已提交。
+## 2026-11-26｜Claude｜修正：導覽邀請泡泡在手機功能開關頁蓋住開關標題
+
+- 目標：E 子任務轉達（D 在 `3a26c05b` 新增第三個開關時發現）：手機 375 的 `/admin/feature-switches`，「需要導覽【功能開關】嗎？」泡泡蓋住「系統效能：省效能模式（平衡靜態版）」的標題，違反準則 A2。
+- 原因：11-25 的 T04 修正只避開按鈕、連結、輸入框與底部功能列，沒把標題算進去。
+- 修改內容：泡泡找位置時，`h1`～`h4`、`legend` 也算不能蓋的東西；標題只算字實際占的範圍（不是整排寬），避免右邊空白處也被擋掉。其他規則不變：三個位置都放不下就這頁不問，留到下一頁。
+- 修改檔案：`app/static/js/components.js`。分支 `claude/fix-tour-invite-toggles`（從 `3a26c05b` 開）。
+- 驗證結果：測試站 5246（複製 5013 資料庫）。功能開關頁 2 種情境（第一頁就是它／從首頁進來）× 375、768、1280 × 深淺色，改前改後各 24 張截圖（`instance/invite-shots/fs-before`、`fs-after`）：改前手機 4 格蓋到標題；改後手機這頁不問，768、1280 位置和改前相同、沒蓋到東西。其他 6 種角色情境 × 1280／375 × 深淺色重跑（`instance/invite-shots/all-after`）：泡泡出現的 10 格位置與改前完全相同、0 格蓋到；原本壓到「新增教職員帳號」標題的管理員帳號管理頁（手機）改成那頁不問。主控台 0 錯誤。`tests/test_help_and_tour.py` 22 項、`tests/test_assistant_window.cjs` 2 項通過；完整測試 2549 項通過、1 項略過。另一個對話在定版 `222979d1` 改了 `offer()` 與「不用」按鈕（記在伺服器、提示導覽在頭像選單），本次只改找位置的避開清單，已試套在該版上沒有衝突。
+- 下一步：等使用者決定是否合併進功能開關分支或展示分支。
+
+## 2026-11-26｜Claude｜功能開關加「系統效能：省效能模式（平衡靜態版）」
+
+- 目標：使用者怕報告當天組員電腦跑不動、當機，要在系統設定加「系統效能」開關，可選擇要不要開背景動畫、切換成平衡靜態版（E 子任務轉達）。
+- 衝突處理：11-25 使用者規定背景方塊不准在精簡特效或自動降級時停。這次是使用者明確要的管理員手動開關例外：只有管理員打開省效能模式才停方塊；自動降級（`data-perf="lite"`）照舊不准停，原測試 `test_lite_mode_never_stops_background_squares` 保留。
+- 修改內容：
+  - `feature_switches.py` 加第三個開關 `perf_saver`（存 `system_settings` 的 `perf_saver_mode`，預設關閉＝維持原本動畫；切換寫操作紀錄 `system.perf_saver_switch`）。
+  - 打開時 `base.html` 在 `<html>` 加 `data-perf-saver="on" data-perf="lite"`，學生、教職員、公開頁全部生效：背景方塊停在畫面內的位置（和「減少動態效果」同一種靜止排法），並沿用既有精簡特效（毛玻璃改不透明、首頁小人與脈動動畫停止）；`perf-guard.js` 遇到這個屬性就固定精簡、不做自動偵測。版面、配色、首頁 Canva 圖案不變。
+- 修改檔案：`app/services/feature_switches.py`、`app/services/audit_service.py`、`app/routes/main.py`、`app/templates/base.html`、`app/static/js/perf-guard.js`、`app/static/css/bg-squares.css`；測試 `tests/test_feature_switches.py`（加 3 項：預設不影響、四種頁面打開生效關掉恢復並留紀錄、只有管理員開關會停方塊）。
+- 驗證結果：測試站 5247，改前／打開／關回三種狀態 × 學生首頁、學生資料、科辦工作台、管理員功能開關、公開首頁、登入頁 × 電腦 1280／手機 375 × 深淺色，各 28 張；打開時每頁背景方塊 `animation: none`、關回恢復 `bg-square-rise`；主控台 0 錯誤；首頁 Canva 畫面三種狀態一致。完整測試 2549 項通過、0 失敗（略過 1 項）。
+- 另外看到（不屬於這次）：手機上「需要導覽【功能開關】嗎？」泡泡蓋住第三個開關的標題，屬導覽邀請（子任務 C）。
+- 下一步：併主線、等主對話更新展示站。
+## 2026-11-26｜Claude｜導師權限：科主任可以開關導師的五項功能
+
+- 目標：使用者問「老師怎麼沒歸類在主任的權限管理」，要主任也能管導師（例如匯出 Excel）。
+- 做法：照科助權限同一套。新增 `app/services/teacher_permissions.py`（五項：匯出班級 Excel、查看學生資料摘要、送提醒給學生、學期回顧、用小助手改寫學生自傳；預設全開）。查看本班學生、確認或退回備審、段落留言是核心工作，不能關；修改自傳和留言同一個表單，這次不列。
+- 修改：`app/routes/teacher.py`、`app/routes/term_review.py`（後端強制檢查，關掉回 403）、`app/routes/staff.py`（`/staff/teacher-permissions` 頁與存檔、`teacher_can` 給模板用）、`app/services/staff_nav.py`（主任側欄「班級與權限」多「導師權限」；導師「學期回顧」跟著開關）、`staff_assistant_permissions.html` 改成兩種權限共用、`teacher_roster.html`／`teacher_student.html`／`partials/teacher_attention.html`／`teacher_autobiography_edit.html` 入口跟著藏。
+- 驗證：新增 `tests/test_teacher_permissions.py` 9 項；導師、科辦、學期回顧、科助權限相關 15 個測試檔共 146 項通過（`test_staff_shell.py` 側欄預期清單加上「導師權限」）。5091 實測：主任關掉「匯出班級 Excel」→ 導師名單按鈕消失、直接打下載網址 403 → 開回來按鈕恢復；手機 375 無橫向捲動，主控台 0 錯誤。
+- 下一步：隨 `claude/sellable-pass` 併進定版。
+
+## 2026-11-26｜Claude｜賣給學校標準補強（分支 claude/sellable-pass）
+
+- 目標：使用者要求依「把系統賣給學校」的標準完成系統。
+- 修改：`scripts/backup_restore.py`（新，備份還原）、`/privacy` 個資蒐集告知（`app/templates/privacy.html`、`main.py`、`config.py`、登入頁與頁尾連結）、學生與教職員登入擋同一 IP 猜密碼（`login_guard.py`、`main.py`，不鎖帳號）、安全標頭與 cookie SameSite（`app/__init__.py`、`config.py`）、`run.py` 預設關除錯、導師名單「展開」被整列連結蓋住（`design-system.css`）。
+- 驗證：新增與相關測試 `test_backup_restore.py` 3、`test_privacy_page.py` 3、`test_login_portals.py`＋`test_admin_w3_pages.py` 共 41 項通過；MySQL 備份還原實測 75 表逐表一致；5091 點擊檢查連結 283 個全開、破圖 0、主控台錯誤 0。
+- 未做：正式伺服器（PyPI 連不上，waitress 沒裝成）、MySQL 8、Google 實測、效能、https。詳見 `docs/05_交接與專案管理/賣給學校標準_驗收報告_2026-11-26.md`。
+- 下一步：等定版資料夾的「系統管理員 bug 清單」對話提交後合併；完整測試等其他測試跑完再跑一次。
+## 2026-11-26｜Claude｜實習履歷自動放入已確認的證照與競賽圖片
+
+- 目標：使用者說自傳已能依系統存檔路徑放圖，實習履歷也要一樣，學生不用一張一張上傳證照、獎狀圖片。
+- 做法：`app/services/internship_resume_draft.py` 新增 `auto_images`、`auto_fill_images`，在 `load()` 時，證照圖片或競賽圖片那一組「完全空白」（學生還沒自己放過）就自動帶入：證照取已確認證照的原始上傳檔（和備審 A4、Word 同一來源），競賽取已確認競賽經歷的佐證檔（每筆一張）；未確認的不帶。學生放過、改過的那一組不動。`app/services/autobiography_images.py` 新增 `import_source_once`：圖片或 PDF 第一頁轉成履歷用的圖，編號由來源固定算出，同一個檔只轉一次、不會越存越多。
+- 驗證：新增 `tests/test_internship_resume_auto_images.py` 4 項（用 `docs/OCR測試資料/電腦軟體應用乙級.png`）；實習履歷相關測試共 61 項通過。測試站 5099 專五學生 113534903：6 張已確認證照中 4 張有原始檔，畫面「證照」頁自動放入 4 張圖與名稱，1280／375 無破圖、無橫向捲動、主控台 0 錯誤；導師端同一份 4 張；下載 Word 內含 4 張圖。示範學生的 2 筆競賽沒有附佐證檔，所以競賽圖片仍空白（正常）。
+- 下一步：併進定版；學生版操作手冊補一句「已確認的證照會自動放進實習履歷」。
+
+## 2026-11-26｜Claude｜拿掉頁面標題列後面的白底框
+
+- 目標：使用者回報「年級總覽 ?」這類標題後面多一塊白框，不好看，要各端都拿掉。
+- 原因：`app/static/css/bg-squares.css` 為了讓管理員頁的背景方塊透出來，把 `.work-panel` 和 `.work-heading` 都設成 62% 不透明白底；標題列本來只該有一條底線。用瀏覽器逐條比對樣式規則，只有這一條讓標題列有底色。
+- 修改：`app/static/css/bg-squares.css` 只保留 `.work-panel`（內容卡片）的半透明底，拿掉 `.work-heading`。
+- 驗證：5097 逐頁檢查頁面標題（h1）往上到 main 的每一層有沒有底色——管理員 22 頁、導師 7 頁、科主任 11 頁全部沒有（科助與主任同為科辦角色，頁面是主任的子集）；`tests/test_perf_guard.py`、`test_bg_squares.py`、`test_admin_ai_runs.py` 共 22 項通過。
+
+## 2026-11-26｜Claude｜行事曆版面與操作優化（學生、導師、科辦、管理員共用）
+
+- 目標：使用者看行事曆後要求「更好的呈現方式、更好的操作」。原本四顆同樣大的按鈕排一列、月份標題和切換分開、分類勾完還要按「套用」、點日期整頁重新整理並跳到最下面、沒點日期時下方只有一句「點日期…」、整個月有什麼行程看不出來。
+- 修改：`app/templates/partials/schedule_month.html`（工具列改成「‹ 2026 年 11 月 ›」＋「＋ 新增行程」「列印這個月」，不在本月才出現「回到本月」；分類改成一點就篩選的色塊，取消時變外框＋刪除線；月曆旁邊（寬螢幕並排、窄螢幕在下）放點選那天的行程與「本月行程」清單；日期標星期、今天標記、✕ 關閉；刪除前確認）、`app/static/css/student-schedule-month.css`（工具列、週末底色、今天圓點、選取格、清單樣式、手機兩列；列印另外隱藏新工具列與清單）、`app/static/js/schedule-month.js`（點日期只換詳情不重新整理、「＋ 新增行程」打開表單並游標放到名稱、刪除確認；沒有 JavaScript 時連結與「套用」照樣可用）、`app/services/schedule_month.py`（`build_month` 多回傳 `agenda` 本月行程清單，跨天行程只列一次）。
+- 測試：`tests/test_calendar_print.py`、`test_schedule_month.py`、`test_schedule_sources.py`、`test_shared_calendar.py`、`test_student_calendar_events.py` 共 70 項通過（暫存資料夾權限問題的 2 項改用 `--basetemp` 重跑通過）。沒有跑整套。
+- 瀏覽器：5097 實際操作——點 17 日不重新整理（網址更新、詳情換成「11 月 17 日（二）」、新增表單帶入該日）；取消「個人行程」立即篩選、「套用」按鈕隱藏；「＋ 新增行程」打開表單且游標在名稱；手機 375 寬沒有橫向捲動；週末底色修正為只套在格子不套在星期列。沒有真的新增或刪除行程（避免動到示範資料）。
+- 未做：學生招生時程頁（同一個部分模板）只靠測試確認，沒有在瀏覽器以學生身分走一次；新增行程預設分類是「個人行程」，若該分類被篩掉，存完看不到，之後可改成自動勾回。
+
+## 2026-11-26｜Claude｜管理員端第二輪：一般設定頁、總覽 U4 卡片、開關統一、新增一位學生
+
+- 目標：使用者要求把走查清單剩下的項目也修掉；功能開關「按下去沒反應」；總覽「不是很清楚」，要用全站定案的卡片樣式。
+- 修改：新增 `/admin/settings`「一般設定」（`app/templates/admin_settings.html`，從總覽搬出檢核日期、電子郵件通知、登入網段，儲存後回到這頁）；總覽改 U4 卡片（只在本頁模板內寫樣式，色票沿用 `--card-glass` 等，沒有就用 `--sheet`）；共用小開關 `app/static/css/switch.css`、`app/static/js/switch.js`（`base.html` 載入），套到功能開關、一般設定、修改密碼、Google 登入設定、科助權限；修業科目表列出內建學分；課程規則空白說明；帳號管理「新增一位學生」（`POST /admin/accounts/student`）。開關樣式依使用者先後回饋從膠囊大開關改回小開關、拿掉文字。
+- 測試：`tests/test_admin_walkthrough_1126.py` 共 12 項通過；相關 20 個測試檔依序執行 206 項通過；總覽與畢業門檻相關 5 檔後再跑，修正 `test_graduation_case_pages.py` 轉址斷言後 22 項通過。依規定沒有跑整套。
+- 瀏覽器：預覽站 5126 實際按功能開關（開→關）、總覽電子郵件開關一按即存、總覽新版面手機寬度截圖確認。
+
+## 2026-11-26｜Claude｜管理員端走查與修正 19 項
+
+- 目標：使用者說管理員端「不懂系統的人會覺得操作邏輯很奇怪」，要逐頁實際操作、列清單、逐一修。清單與未修項目見 `docs/05_交接與專案管理/管理員端走查問題清單_2026-11-26.md`。
+- 主要修正：帳號管理加重設密碼（臨時密碼只顯示一次）、停用前確認、雙重驗證關閉時不掛警示、清單顯示班級、角色排序；學校法人全名對不到名錄（也影響學生端地圖）；AI 設定與安全自我檢查不再把「勾了沒金鑰」說成已開啟；導師班級顯示每班學生數與沒導師的班；操作紀錄編號可點到帳號、對象改中文；排行篩選選項（學生端不讀）移出側欄；側欄亮錯頁；開發者指令改白話。
+- 修改檔案：`app/routes/admin.py`、`app/routes/admin_schools.py`、`app/services/{audit_service,school_directory,security_check,class_assignment_service,staff_nav}.py`、`app/templates/{admin_accounts,admin_ai,admin_ai_runs,admin_ai_run_detail,admin_agent,admin_audit_logs,admin_classes,admin_dashboard,admin_google_workspace,admin_login_logs,admin_match_filters,admin_programs,admin_security_check,admin_student_batch,forms_list}.html`；測試新增 `tests/test_admin_walkthrough_1126.py`（8 項），調整 `tests/test_admin_w3_pages.py`、`tests/test_auth.py`、`tests/test_work_layer.py` 的舊字樣。
+- 驗證：管理員相關 24 個測試檔 178 通過、1 失敗（`test_admin_ocr_device` 受本工作樹 `.env` 的 `OCR_DEVICE` 影響，改 CPU 後 8 項通過，與本次無關）；新增 8 項通過。獨立預覽站 5126 實際操作重設密碼、帳號清單、學校、導師班級、AI、安全檢查、Google、表單、操作紀錄，結果符合。完整測試開跑後依使用者規定（不跑整套、避免 CPU 滿載）中途停止，沒有完整測試結果。
+- 下一步：5097 換版要使用者同意；總覽頁設定搬移等 5 項待決定。
+
+## 2026-11-26｜Claude｜功能開關加「系統效能：省效能模式（平衡靜態版）」
+
+- 目標：使用者怕報告當天組員電腦跑不動、當機，要在系統設定加「系統效能」開關，可選擇要不要開背景動畫、切換成平衡靜態版（E 子任務轉達）。
+- 衝突處理：11-25 使用者規定背景方塊不准在精簡特效或自動降級時停。這次是使用者明確要的管理員手動開關例外：只有管理員打開省效能模式才停方塊；自動降級（`data-perf="lite"`）照舊不准停，原測試 `test_lite_mode_never_stops_background_squares` 保留。
+- 修改內容：
+  - `feature_switches.py` 加第三個開關 `perf_saver`（存 `system_settings` 的 `perf_saver_mode`，預設關閉＝維持原本動畫；切換寫操作紀錄 `system.perf_saver_switch`）。
+  - 打開時 `base.html` 在 `<html>` 加 `data-perf-saver="on" data-perf="lite"`，學生、教職員、公開頁全部生效：背景方塊停在畫面內的位置（和「減少動態效果」同一種靜止排法），並沿用既有精簡特效（毛玻璃改不透明、首頁小人與脈動動畫停止）；`perf-guard.js` 遇到這個屬性就固定精簡、不做自動偵測。版面、配色、首頁 Canva 圖案不變。
+- 修改檔案：`app/services/feature_switches.py`、`app/services/audit_service.py`、`app/routes/main.py`、`app/templates/base.html`、`app/static/js/perf-guard.js`、`app/static/css/bg-squares.css`；測試 `tests/test_feature_switches.py`（加 3 項：預設不影響、四種頁面打開生效關掉恢復並留紀錄、只有管理員開關會停方塊）。
+- 驗證結果：測試站 5247，改前／打開／關回三種狀態 × 學生首頁、學生資料、科辦工作台、管理員功能開關、公開首頁、登入頁 × 電腦 1280／手機 375 × 深淺色，各 28 張；打開時每頁背景方塊 `animation: none`、關回恢復 `bg-square-rise`；主控台 0 錯誤；首頁 Canva 畫面三種狀態一致。完整測試 2549 項通過、0 失敗（略過 1 項）。
+- 另外看到（不屬於這次）：手機上「需要導覽【功能開關】嗎？」泡泡蓋住第三個開關的標題，屬導覽邀請（子任務 C）。
+- 下一步：併主線、等主對話更新展示站。
+
+## 2026-11-26｜Claude｜功能開關頁改成開／關切換
+
+- 目標：使用者看 5097 的「功能開關」頁說「要有可以關閉的功能」；問清楚後選「改成開／關切換」：一眼看出開或關，用字「開啟／關閉」，不再寫「隱藏／打開」。效果不變。
+- 修改內容：每個功能改成一個開關（關閉＝中灰、圓鈕在左；開啟＝主色、圓鈕在右），旁邊寫「開啟／關閉」與「按一下關閉／開啟」，按下就切換並顯示「已關閉電子獎狀，其他人重新整理頁面後生效」。仍是一般表單送出，不靠 JavaScript；開關高度 44px；有螢幕閱讀器用的開關狀態。「此功能目前未開放」頁的說明改寫「由系統管理員關閉」。
+- 修改檔案：`app/templates/admin_feature_switches.html`、`app/services/feature_switches.py`；測試 `tests/test_feature_switches.py`、`tests/test_e_certificate_switch_buttons.py`。
+- 驗證結果：測試站 5247 管理員實際按開關來回切換，電腦 1280／手機 375 × 深淺色八張截圖，主控台 0 錯誤；第一次截圖發現關閉狀態在淺色是黑底、深色是白底白鈕看不清，改成固定中灰後重拍確認。相關測試 49 項通過。
+- 下一步：等主對話把主線更新到展示站。
 ## 2026-11-26｜Claude｜「我的資料」分頁寬度統一、缺曠按鈕改名、獎懲拿掉 PDF 上傳
 
 - 目標：使用者截圖指出活動與經歷、專題與作品集、我的檔案三頁比上方分頁列寬、凸出去；缺曠按鈕名稱與樣式和獎懲不一致；獎懲匯入不需要 PDF。
@@ -221,7 +556,7 @@
   - 頂端列「公告」圖示從喇叭（像調音量）換成大聲公。
   - 背景方塊：使用者多次看到方塊變成靜止的正方形，原因是自動降低特效（`perf-guard.js` 偵測到首頁捲動掉格）把方塊動畫停掉。改成精簡模式也不停方塊（`perf-lite.css`），提示文字同步改；新增測試 `test_lite_mode_never_stops_background_squares` 守住。
 - 修改檔案：`app/templates/index.html`、`app/static/css/home-film.css`、`app/static/js/home-film.js`、新增 `app/templates/partials/year_scene.html`、`app/templates/student_home.html`（改用共用的圖，畫面不變）、`app/static/css/perf-lite.css`、`app/static/js/perf-guard.js`、`app/static/js/student-v2.js`（精簡模式說明文字）、`tests/test_ui_shell.py`（第八幕標題）、`tests/test_perf_guard.py`；截圖 26、28～31 更新，新增 36～39。
-- 驗證結果：首頁與學生首頁相關 123 項通過；完整測試結果見下一行。電腦 1280、平板 768、手機 375 逐幕截圖，手機與平板各修一次被後面規則蓋掉的位置。
+- 驗證結果：首頁與學生首頁相關 123 項通過；完整測試 `python -m pytest -q` 2534 項通過、1 項略過。電腦 1280、平板 768、手機 375 逐幕截圖，手機與平板各修一次被後面規則蓋掉的位置。
 - 完整測試：2523 通過、1 跳過（自傳雲端硬碟備份那一項改版前就失敗，排除後另列待查）；之後的小助手、公告圖示與一鍵打包改動另跑相關 144 項通過。
 - 下一步：使用者確認新版節奏；無障礙標章 2.1 另開工作評估。
 ## 2026-11-25｜Claude｜首頁重做成八幕捲動短片、公告公開、頂端列外觀設定

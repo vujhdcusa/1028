@@ -20,7 +20,7 @@ SCHEDULE_FILE = Path(__file__).resolve().parents[1] / "content" / "admission_sch
 CHANNEL_LABELS = {"skill_review": "二技技優甄審", "transfer": TRANSFER_CATEGORY}
 
 # 最近一次到官網確認「下一屆日程是否公告」的日期；公告後把新日程加進 CSV
-CHECKED_ON = "2026-10-22"
+CHECKED_ON = "2026-11-26"  # 116 學年度日程依官方 116enterdate.pdf 核對
 
 
 def _parse(text):
@@ -33,9 +33,10 @@ def _published_events():
     from app.models import AdmissionScheduleEvent
     groups = {}
     for event in AdmissionScheduleEvent.query.filter_by(status="published").order_by(AdmissionScheduleEvent.id):
+        source, _, page = (event.source_url or "").partition("#page=")  # 官方日程表匯入的會在網址後記頁碼
         groups.setdefault((event.channel, event.admission_year), []).append({
             "name": event.name, "start": event.start_at, "end": event.end_at, "note": event.note or "",
-            "source": event.source_url or "", "page": None,
+            "source": source, "page": int(page) if page.isdigit() else None,
         })
     return groups
 

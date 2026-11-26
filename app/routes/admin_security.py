@@ -85,4 +85,5 @@ def login_log_detail(log_id):
 def security_check_page():
     items = security_check.run()
     return render_template("admin_security_check.html", user=get_current_user(), items=items,
-                           counts=security_check.summary(items))
+                           counts=security_check.summary(items), protections=security_check.PROTECTIONS,
+                           audit=security_check.LAST_AUDIT)

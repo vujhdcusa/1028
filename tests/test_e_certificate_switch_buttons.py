@@ -34,8 +34,8 @@ def is_enabled(app):
 def test_closed_switch_shows_only_an_open_button(app):
     html = admin_client(app).get("/admin/e-certificate").get_data(as_text=True)
 
-    assert "打開電子獎狀" in html
-    assert "隱藏電子獎狀" not in html
+    # 2026-11-26 改成開關樣式：關閉時寫「目前關閉，按一下開啟」
+    assert 'aria-label="電子獎狀：目前關閉，按一下開啟"' in html
     assert 'type="checkbox"' not in html
 
 
@@ -45,8 +45,7 @@ def test_admin_opens_then_closes_with_buttons(app):
     client.post("/admin/e-certificate", data={"enabled": "1"})
     assert is_enabled(app) is True
     html = client.get("/admin/e-certificate").get_data(as_text=True)
-    assert "隱藏電子獎狀" in html  # 2026-11-25 併入「功能開關」頁，關閉的按鈕改叫「隱藏」
-    assert "打開電子獎狀" not in html
+    assert 'aria-label="電子獎狀：目前開啟，按一下關閉"' in html
 
     client.post("/admin/e-certificate", data={"enabled": "0"})
     assert is_enabled(app) is False

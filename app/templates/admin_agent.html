@@ -4,14 +4,14 @@
 {% set task_names = {"admission_source_search": "上網找來源", "admission_source_check": "檢查來源", "admission_extract": "擷取加權", "agent_patrol": "升學 Agent 巡查"} %}
 {% set task_status = {"stopped": ("已停止", "tag--warn"), "succeeded": ("成功", "tag--ok"), "failed": ("失敗", "tag--danger"), "running": ("執行中", "tag--warn"), "pending": ("等待中", "tag")} %}
 
-{% block title %}招生資料 Agent｜資管科智慧學習歷程系統{% endblock %}
+{% block title %}升學管道與簡章 Agent｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "招生資料 Agent") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "升學管道與簡章 Agent") }}{% endblock %}
 
 {% block content %}
 <section class="work-shell" data-work-role="admin">
   <header class="work-heading">
-    <div><h1>招生資料 Agent</h1>
+    <div><h1>升學管道與簡章 Agent</h1>
       <p>Agent 每年檢查官方簡章有沒有更新；有更新就擷取資管相關校系的備審加權，建立「候選」版本。<b>你核准後學生才看得到</b>，Agent 不會自己發布。</p></div>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
@@ -20,18 +20,29 @@
 
   {# 三個步驟一眼看懂 #}
   <ol class="agent-phases">
-    <li class="is-done"><b>① 手動建立</b><span>種子資料（115 學年度）已匯入</span></li>
+    <li class="is-done"><b>① 手動建立</b><span>{% if seed_years %}正式校系：{{ seed_years|join("、") }} 學年度{% else %}還沒有正式校系，先到「二技升學校系」匯入{% endif %}</span></li>
     <li class="{{ 'is-done' if sources else '' }}"><b>② 偵測更新</b><span>{{ sources|length }} 個官方來源</span></li>
     <li class="{{ 'is-done' if ai_ready else 'is-warn' }}"><b>③ 擷取加權</b><span>{{ "AI 已連線" if ai_ready else "尚未設定 AI 金鑰（到「AI 設定」頁看）" }}</span></li>
   </ol>
 
   <section class="work-panel">
-    <div class="work-panel__head"><div><h2>升學 Agent 巡查</h2><p>Agent 會檢查全部官方來源，把有更新的簡章擷取成候選校系；有設定 AI 時由 AI 決定步驟，沒有時走固定流程。結果仍要你核准。排程執行：<span class="mono">flask agent-patrol</span>。</p></div></div>
+    <div class="work-panel__head"><div><h2>升學 Agent 巡查</h2><p>Agent 會檢查全部官方來源，把有更新的簡章擷取成候選校系；有設定 AI 時由 AI 決定步驟，沒有時走固定流程。結果仍要你核准。要定期自動巡查，請系統維護人員設定排程（見維修手冊）。</p></div></div>
     <form method="post" action="{{ url_for('admin.agent_patrol') }}" data-tour="要查官方招生更新時，啟動巡查。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-busy-text="Agent 上網找資料並巡查中…（約 1～3 分鐘）">讓 Agent 上網找資料並巡查</button></form>
   </section>
 
+  {# 11-26 使用者：管理員要能一鍵更新全體行事曆；不用 AI，直接讀招聯會官方日程表 #}
+  <section class="work-panel" id="official-schedule" data-tour="簡章公布後，從官方日程表更新全校的升學時程。" data-tour-order="1">
+    <div class="work-panel__head"><div><h2>從官方日程表更新全體行事曆</h2><p>每年 11 月招聯會公布二技技優簡章後按一次：系統下載官方「招生重要日程表」PDF，直接讀出日期（不用 AI），存成下方的「候選招生日程」。你對照原文核准後，學生的升學時程、所有人的行事曆才會換新；沒核准前什麼都不會變。</p></div></div>
+    <form class="admin-inline-form" method="post" action="{{ url_for('admin.agent_schedule_official_import') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">學年度（民國）<input name="year" type="number" min="100" max="200" value="{{ import_year }}" required></label>
+      <button class="button" type="submit" data-busy-text="下載並讀取官方日程表中…">從官方日程表更新</button>
+    </form>
+    <p class="small muted">來源：技專校院招生委員會聯合會 <code>jctv.ntut.edu.tw/downloads/學年度/enter/學年度enterdate.pdf</code>，每一筆記下頁碼。</p>
+  </section>
+
   <section class="work-panel" id="public-sources" data-tour="查看來源狀態，也可新增網址或上傳簡章。" data-tour-order="2">
-    <div class="work-panel__head"><div><h2>官方來源</h2><p>只擷取科系名稱含「{{ keywords|join("、") }}」的校系（可在 .env 的 AGENT_PROGRAM_KEYWORDS 修改）。</p></div></div>
+    <div class="work-panel__head"><div><h2>官方來源</h2><p>只擷取科系名稱含「{{ keywords|join("、") }}」的校系（要改關鍵字請找系統維護人員）。</p></div></div>
     {% if sources %}
     <div class="table-wrap">
       <table class="data-table">
@@ -72,7 +83,7 @@
   </section>
 
   <section class="work-panel" id="source-changes" data-tour="查看偵測到的更新，擷取候選校系。" data-tour-order="3">
-    <div class="work-panel__head"><div><h2>偵測到的更新</h2><p>按「擷取加權」後，Agent 會建立候選校系，到「校系資料」核對後再核准。</p></div></div>
+    <div class="work-panel__head"><div><h2>偵測到的更新</h2><p>按「擷取加權」後，Agent 會建立候選校系，到「二技升學校系」核對後再核准。</p></div></div>
     {% if changes %}
     <div class="table-wrap">
       <table class="data-table">
@@ -102,7 +113,7 @@
 
   {% if schedule_groups %}
   <section class="work-panel" id="candidate-schedules" data-tour="對照原文後核准或退回候選日程。" data-tour-order="4">
-    <div class="work-panel__head"><div><h2>候選招生日程</h2><p>Agent 從官方日程表擷取的日程。<b>請對照原文</b>，整組核准後才會取代招生時程頁的日程；退回不會影響目前的日程。</p></div></div>
+    <div class="work-panel__head"><div><h2>候選招生日程</h2><p>Agent 從官方日程表擷取的日程。<b>請對照原文</b>，整組核准後才會取代升學時程頁的日程；退回不會影響目前的日程。</p></div></div>
     {% for group in schedule_groups %}
     <h3>{{ group.year }} 學年度{{ group.label }}（{{ group.rows|length }} 項）{% if group.source %}<span class="small">：<a href="{{ group.source }}" target="_blank" rel="noopener noreferrer">原文</a></span>{% endif %}</h3>
     <div class="table-wrap">
@@ -121,7 +132,7 @@
         </tbody>
       </table>
     </div>
-    {% if group.missing %}<p class="small">目前日程有、這次沒擷取到：{{ group.missing|join("、") }}（核准後這些項目會從招生時程頁消失，請確認原文真的沒有）。</p>{% endif %}
+    {% if group.missing %}<p class="small">目前日程有、這次沒擷取到：{{ group.missing|join("、") }}（核准後這些項目會從升學時程頁消失，請確認原文真的沒有）。</p>{% endif %}
     <div class="record-card__actions mb-1">
       <form method="post" action="{{ url_for('admin.agent_schedule_decide', channel=group.channel, year=group.year, decision='approve') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit">核准這一組（取代目前的日程）</button></form>
       <form method="post" action="{{ url_for('admin.agent_schedule_decide', channel=group.channel, year=group.year, decision='reject') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">退回</button></form>
@@ -131,7 +142,7 @@
   {% endif %}
 
   <section class="work-panel">
-    <div class="work-panel__head"><div><h2>執行紀錄</h2><p>最近 15 次。排程執行：<span class="mono">flask agent-check</span>（可用 Windows 工作排程器每月跑一次）。</p></div></div>
+    <div class="work-panel__head"><div><h2>執行紀錄</h2><p>最近 15 次。按上面的按鈕或定期排程跑過之後，結果會列在這裡。</p></div></div>
     <ul class="rule-item-list">
       {% for task in tasks %}
       {% set label, cls = task_status.get(task.status, (task.status, "tag")) %}

@@ -35,7 +35,7 @@ def test_demo_students_have_no_unmatched_courses():
         db.create_all()
         seed()
         from app.models import User
-        for username in ("113534901", "113534902", "113534903"):
+        for username in ("113534901", "113534902", "111534903"):
             result = credit_status(User.query.filter_by(username=username).one())
             assert result["unmatched"] == [], username
             assert result["duplicates"] == [], username
@@ -49,7 +49,7 @@ def test_demo_site_starts_with_sample_notifications():
         db.create_all()
         seed()
         from app.models import Notification, User
-        for username in ("113534901", "113534902", "113534903", "teacher01", "staff01", "chief01"):
+        for username in ("113534901", "113534902", "111534903", "teacher01", "staff01", "chief01"):
             user = User.query.filter_by(username=username).one()
             rows = Notification.query.filter_by(recipient_id=user.id).all()
             assert rows, username

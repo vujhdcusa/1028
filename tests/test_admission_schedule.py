@@ -126,8 +126,9 @@ def test_schedule_page_lists_official_dates_and_says_next_year_is_not_out(site):
     html = login(site).get("/student/schedule").get_data(as_text=True)
 
     assert "網路報名" in html and "登記就讀志願序" in html
-    assert "https://www.jctv.ntut.edu.tw/downloads/115/enter/115enterdate.pdf" in html
-    assert "116" in html and "尚未公告" in html
+    # 11-26：116 學年度簡章已於 115.11.19 公布，日程改用 116 官方日程表
+    assert "https://www.jctv.ntut.edu.tw/downloads/116/enter/116enterdate.pdf" in html
+    assert "尚未公告" not in html
 
 
 def test_schedule_page_tells_school_application_targets_to_check_the_school(site):

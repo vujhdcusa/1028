@@ -13,17 +13,21 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-meeting.css') }}">
 <section class="work-shell meeting-page" data-work-role="staff">
   <header class="work-heading"><div><h1>達成率與預警</h1>
-    <p>按班級、年級或入學學年度，看畢業門檻、證照、備審與預警。{% if is_chief_view %}點數字可以看名單。{% else %}科助只看彙總數字，不含缺曠，也沒有學生名單。{% endif %}</p></div>
+    <p>按班級、年級或入學學年度，看畢業門檻、證照、備審與預警。{% if is_chief_view %}點數字可以看名單。{% else %}主任已關閉你的「查看全年級學生」權限，只能看彙總數字，不含缺曠，也沒有學生名單。{% endif %}</p></div>
 {% if staff_can('meeting_export') %}
-    <div class="meeting-exports" data-tour="三種匯出：目前篩選的範圍、全年級、依班級。" data-tour-order="1">
-      <a class="button button--line" href="{{ url_for('staff.meeting_export', scope='all') }}" data-export-all>匯出全年級 Excel</a>
-      <a class="button button--line" href="{{ url_for('staff.meeting_export', scope='by_class') }}" data-export-by-class>依班級匯出 Excel</a>
-      <a class="button button--line" href="{{ url_for('staff.meeting_export', group_by=filters.group_by, grade=filters.grade, class_name=filters.class_name, cohort=filters.cohort) }}" data-meeting-export>匯出目前篩選</a>
-    </div>
+    {# 主任端走查 2026-11-26：原本三顆並排的匯出按鈕意思重疊，收成一個選單，第一項就是畫面上這張表 #}
+    <details class="meeting-exports meeting-exports--menu" data-tour="要交報表按「匯出 Excel」，可選全年級或每班一表。" data-tour-order="5">
+      <summary class="button button--line">匯出 Excel</summary>
+      <div class="meeting-exports__list">
+        <a href="{{ url_for('staff.meeting_export', group_by=filters.group_by, grade=filters.grade, class_name=filters.class_name, cohort=filters.cohort) }}" data-meeting-export>畫面上這張表（目前篩選）</a>
+        <a href="{{ url_for('staff.meeting_export', scope='all') }}" data-export-all>全年級（一張表）</a>
+        <a href="{{ url_for('staff.meeting_export', scope='by_class') }}" data-export-by-class>依班級（每班一個工作表）</a>
+      </div>
+    </details>
 {% endif %}
   </header>
   <section class="work-panel">
-    <form method="get" class="admin-inline-form" role="search" data-tour="選分組與範圍後按篩選，Excel 用同樣條件。" data-tour-order="1">
+    <form method="get" class="admin-inline-form" role="search" data-tour="先選分組與範圍，按「篩選」；Excel 用同樣條件。" data-tour-order="1">
       <label>分組<select name="group_by">{% for key, name in group_names.items() %}<option value="{{ key }}"{% if filters.group_by == key %} selected{% endif %}>按{{ name }}</option>{% endfor %}</select></label>
       <label>年級<select name="grade"><option value="">全部</option>{% for key, name in grades.items() %}<option value="{{ key }}"{% if filters.grade == key %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
       <label>班級<select name="class_name"><option value="">全部</option>{% for name in classes %}<option value="{{ name }}"{% if filters.class_name == name %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
@@ -31,8 +35,8 @@
       <button class="button" type="submit">篩選</button>
     </form>
   </section>
-  <section class="work-panel" data-tour="每列一個分組，細條方便比較比率。" data-tour-order="2">
-    <p class="small muted" data-meeting-count>目前範圍共 {{ data.total.students }} 位在學學生。{% if not is_chief_view %}預警人數不含缺曠（缺曠只有科主任可看）。{% endif %}</p>
+  <section class="work-panel" data-tour="每列一個分組的比率與預警；點數字看是哪些學生。" data-tour-order="2">
+    <p class="small muted" data-meeting-count>目前範圍共 {{ data.total.students }} 位在學學生。{% if not is_chief_view %}預警人數不含缺曠（主任關閉了你的「查看全年級學生」權限）。{% endif %}</p>
     <div class="table-wrap">
       <table class="data-table meeting-table" data-meeting-table>
         <thead><tr><th scope="col">{{ group_names[data.group_by] }}</th><th scope="col">學生數</th><th scope="col">畢業門檻達成率</th><th scope="col">證照取得率</th><th scope="col">備審完成率</th><th scope="col">預警人數</th></tr></thead>
@@ -53,7 +57,7 @@
       </table>
     </div>
   </section>
-  <section class="work-panel" data-tour="每位學生的每個目標校系各算一次。" data-tour-order="3">
+  <section class="work-panel" data-tour="二技目標分布：每個校系有幾位學生選。" data-tour-order="3">
     <h2>二技目標分布</h2>
     {% if data.targets %}
     <div class="table-wrap"><table class="data-table" data-meeting-targets>

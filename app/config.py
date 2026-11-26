@@ -10,6 +10,14 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
     # 對外通道（ngrok、Cloudflare）時設為 1，讓連結使用對外的 https 網址
     TRUST_PROXY = os.getenv("TRUST_PROXY", "0") == "1"
+    # 登入 cookie：別的網站發的請求不帶本站 cookie（Lax 仍允許從 Google 登入導回）；正式站走 https 時設 SESSION_COOKIE_SECURE=true
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
+    # 個資蒐集告知頁（/privacy）：學校上線前填正式內容
+    PRIVACY_ORG_NAME = os.getenv("PRIVACY_ORG_NAME", "")
+    PRIVACY_RETENTION = os.getenv("PRIVACY_RETENTION", "")
+    PRIVACY_CONTACT = os.getenv("PRIVACY_CONTACT", "")
+    PRIVACY_UPDATED = os.getenv("PRIVACY_UPDATED", "")
 
     if not SECRET_KEY:
         if FLASK_ENV == "production":

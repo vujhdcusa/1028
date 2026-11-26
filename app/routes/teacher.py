@@ -40,6 +40,8 @@ teacher_bp = Blueprint("teacher", __name__)
 @role_required("teacher")
 def class_overview_export():
     """匯出該導師負責班級的班級總覽 Excel 檔案。可選帶 ?class_name= 篩選。"""
+    from app.services import teacher_permissions
+    teacher_permissions.require(get_current_user(), "class_export")
     teacher = get_current_user()
     classes = advised_classes(teacher)
     selected_class = request.args.get("class_name", "").strip()
@@ -68,6 +70,8 @@ def class_overview_export():
 @teacher_bp.post("/teacher/students/<int:student_id>/summary")
 @role_required("teacher")
 def student_summary(student_id):
+    from app.services import teacher_permissions
+    teacher_permissions.require(get_current_user(), "student_summary")
     from app.services.teacher_ai_summary import summarize
     teacher = get_current_user()
     student = db.session.get(User, student_id)
@@ -227,6 +231,8 @@ def reminder_suggestion(gap):
 @role_required("teacher")
 def remind_target(student_id, program_id):
     """導師看完校系明細後，改好提醒文字送站內通知；學生點通知直接到該校系的備審頁。"""
+    from app.services import teacher_permissions
+    teacher_permissions.require(get_current_user(), "remind")
     teacher = get_current_user()
     student = _student_or_403(teacher, student_id)
     if not StudentTarget.query.filter_by(student_id=student.id, rule_version_id=program_id).first():
@@ -249,6 +255,8 @@ def remind_target(student_id, program_id):
 @role_required("teacher")
 def nudge_student(student_id):
     """導師在「班上誰需要關心」一鍵提醒本班學生：選範本、可加一句話；同原因短時間內不重複發。"""
+    from app.services import teacher_permissions
+    teacher_permissions.require(get_current_user(), "remind")
     from app.services import teacher_nudge
     teacher = get_current_user()
     student = _student_or_403(teacher, student_id)
@@ -468,6 +476,8 @@ def autobiography_suggest(student_id, output_id):
 @role_required("teacher")
 def autobiography_teacher_assistant_rewrite(student_id, output_id):
     """導師在學生自傳選取文字後呼叫小助手幫我改。"""
+    from app.services import teacher_permissions
+    teacher_permissions.require(get_current_user(), "bio_ai")
     teacher = get_current_user()
     student = _student_or_403(teacher, student_id)
     output = db.session.get(LearningProfileOutput, output_id)

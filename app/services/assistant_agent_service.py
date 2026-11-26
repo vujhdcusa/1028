@@ -73,7 +73,7 @@ def navigation_links(user, message):
     if any(word in text for word in ("自傳", "備審", "書審")):
         links.append(_link("前往備審資料與自傳", "autobiography"))
     if any(word in text for word in ("報名", "時程", "日期")):
-        links.append(_link("查看招生時程", "schedule"))
+        links.append(_link("查看升學時程", "schedule"))
     unique = []
     for link in links:
         if link not in unique:

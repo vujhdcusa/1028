@@ -45,17 +45,18 @@ def study_years(journey):
     return years
 
 
-def build(student, program, *, keep_empty=False):
-    """回傳備審 A4 頁面要用的所有資料。keep_empty＝True（自傳頁 A4 編輯）時連空段落也放上紙面，可以直接打字。"""
+def build(student, program, *, keep_empty=False, draft=None):
+    """回傳備審 A4 頁面要用的所有資料。keep_empty＝True（自傳頁 A4 編輯）時連空段落也放上紙面，可以直接打字。
+    draft：還沒起稿時用來預覽範例 A4 的暫時草稿（不存資料庫，id 是 None）；沒給就用最新一版。"""
     journey = build_journey(student)
     years = study_years(journey)
-    draft = latest_draft(student, program)
+    draft = draft if draft is not None else latest_draft(student, program)
     bio, plan, heading = package_service._draft_parts(student, program, draft=draft, keep_empty=keep_empty)
     draft_paragraphs = draft.content_json.get("paragraphs", []) if draft else []
     indexes = {id(paragraph): index for index, paragraph in enumerate(draft_paragraphs)}
     resume = package_service.paper_resume(student, program, draft)
-    bio_paragraphs = [{"title": heading(p), "text": p["text"], "index": indexes[id(p)]} for p in bio]
-    plan_paragraphs = [{"title": heading(p), "text": p["text"], "index": indexes[id(p)]} for p in plan]
+    bio_paragraphs = [{"title": heading(p), "text": p["text"], "index": indexes[id(p)], "hint": p.get("hint", "")} for p in bio]
+    plan_paragraphs = [{"title": heading(p), "text": p["text"], "index": indexes[id(p)], "hint": p.get("hint", "")} for p in plan]
     chapters = package_service.package_chapters(program)
     page = 3  # 1 封面、2 目錄
     toc = []

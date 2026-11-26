@@ -5,7 +5,7 @@
 
 {% block title %}AI 執行紀錄｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "AI 設定") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "AI 執行紀錄") }}{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-insight.css') }}">
@@ -31,7 +31,7 @@
     <p class="small muted range-bar__note">目前：{{ start.strftime("%Y-%m-%d") }} ～ {{ end.strftime("%Y-%m-%d") }}，共 {{ totals.count }} 次。{% if notice %}<b class="warn-text">{{ notice }}</b>{% endif %}</p>
   </nav>
 
-  <section class="work-panel mb-1" data-insights aria-labelledby="insight-title">
+  <section class="work-panel mb-1" data-insights aria-labelledby="insight-title" data-tour="AI 有失敗或等人確認的，會列在這裡。" data-tour-order="1">
     <div class="work-panel__head"><div><h2 id="insight-title">現在要注意的</h2><p>依下面的數字自動整理，點右邊按鈕直接去處理。</p></div></div>
     <ul class="insight-list">
       {% for item in insights %}
@@ -88,7 +88,7 @@
   </section>
   {% endfor %}
 
-  <section class="work-panel mb-1" data-cost aria-labelledby="cost-title">
+  <section class="work-panel mb-1" data-cost aria-labelledby="cost-title" data-tour="這是粗估的 AI 費用，不是帳單，用來看大概會花多少。" data-tour-order="2">
     <div class="work-panel__head"><div><h2 id="cost-title">估計費用（估算，不是帳單）</h2><p>系統沒有記錄實際用了多少 token，下面是「執行次數 × 每次平均 token 的假設值 × 單價」推出來的粗估，只能看趨勢與比例。</p></div></div>
     <p class="insight-head"><span class="insight-head__num">約 {{ "%.4f"|format(totals.cost_usd) }}</span><span class="insight-head__unit">USD（區間內，{{ totals.costed }} 次會花到 AI 費用）</span></p>
     <div class="table-wrap"><table class="data-table">
@@ -157,7 +157,7 @@
         <div class="whatif__cost">{% if w.cost_usd == 0 %}0{% else %}{{ "%.4f"|format(w.cost_usd) }}{% endif %} USD{% if w.cheapest %} <span class="tag tag--ok">最省</span>{% endif %}</div></li>{% endfor %}
     </ul>
     {% endif %}
-    <p class="small muted">單價都是假設值（輸入／輸出，每百萬 token）：Gemini 預設 {{ assumptions.price_in }}／{{ assumptions.price_out }}（可用設定 <span class="mono">AI_PRICE_IN_PER_M</span>、<span class="mono">AI_PRICE_OUT_PER_M</span> 改），OpenAI 小模型、Claude 小模型與本機模型的假設值在 <span class="mono">BUILTIN_PRICES</span>，也可用 <span class="mono">AI_PRICE_TABLE</span> 一次改成實際方案。本機辨識（OCR、本機小模型）不計費；簡章擷取只算成功的次數。</p>
+    <p class="small muted">單價都是假設值（輸入／輸出，每百萬 token）：Gemini 預設 {{ assumptions.price_in }}／{{ assumptions.price_out }}，其他 AI 也各有一組假設單價；要換成學校實際簽的方案，請系統維護人員改設定。本機辨識（OCR、本機小模型）不計費；簡章擷取只算成功的次數。</p>
   </section>
 
   <section class="work-panel mb-1 run-list" data-run-list aria-labelledby="runs-title">

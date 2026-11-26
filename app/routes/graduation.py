@@ -39,8 +39,19 @@ def inject_unread_notifications():
     user = get_current_user()
     if user is None or user.role not in ("student", "teacher", "staff"):
         return {}
-    count = Notification.query.filter_by(recipient_id=user.id, read_at=None).count()
+    count = _visible_notifications(user).filter(Notification.read_at.is_(None)).count()
     return {"unread_notification_count": count}
+
+
+def _visible_notifications(user):
+    """本人看得到的通知。電子獎狀在「功能開關」隱藏時，獎狀通知不算未讀、也不列出（資料保留，打開後照舊顯示），
+    免得科辦點了通知卻跳到「目前未開放」。"""
+    from app.services import e_certificate_switch
+
+    query = Notification.query.filter_by(recipient_id=user.id)
+    if not e_certificate_switch.is_enabled():
+        query = query.filter(~Notification.message.contains("電子獎狀"))
+    return query
 
 
 def _render_case(case, user, error=None, status=200):
@@ -118,8 +129,7 @@ def create_inquiry():
 @role_required("student", "teacher", "staff")
 def notifications():
     user = get_current_user()
-    rows = (Notification.query.filter_by(recipient_id=user.id)
-            .order_by(Notification.id.desc()).limit(100).all())
+    rows = _visible_notifications(user).order_by(Notification.id.desc()).limit(100).all()
     return render_template("notifications.html", user=user, rows=rows)
 
 
@@ -170,7 +180,7 @@ def recheck():
     else:
         case_service.sync_all()
     db.session.commit()
-    return redirect(url_for("main.admin_dashboard"))
+    return redirect(url_for("main.admin_settings") + "#admin-graduation")
 
 
 @graduation_bp.post("/admin/graduation/check-dates")
@@ -181,8 +191,8 @@ def save_check_dates():
     try:
         check_dates.save(get_current_user(), request.form)
     except ValueError as exc:
-        return redirect(url_for("main.admin_dashboard", check_dates_error=str(exc)))
-    return redirect(url_for("main.admin_dashboard"))
+        return redirect(url_for("main.admin_settings", check_dates_error=str(exc)) + "#admin-graduation")
+    return redirect(url_for("main.admin_settings") + "#admin-graduation")
 
 
 def _parse_id(raw):

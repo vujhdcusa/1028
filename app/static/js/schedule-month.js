@@ -1,11 +1,118 @@
-// 招生時程月曆：勾選分類後立刻套用篩選（沒有 JavaScript 時，按「套用」按鈕也能用）。
+// 行事曆月曆的少量互動（沒有 JavaScript 時，連結與「套用」按鈕照樣能用）：
+// 1. 勾選分類立刻篩選；2. 點日期只換掉旁邊的詳情，不重新整理整頁、不跳位置；
+// 3. 「＋ 新增行程」打開表單並把游標放進名稱欄；4. 刪除前再確認一次；5. 列印。
 (function () {
+  var root = document.querySelector("[data-schedule-month]");
+  if (!root) return;
+  root.classList.add("has-js");
+  var pushed = false;
+
   document.querySelectorAll("[data-print-calendar]").forEach(function (button) {
     button.addEventListener("click", function () { window.print(); });
   });
-  var form = document.querySelector("[data-month-filter]");
-  if (!form) return;
-  form.addEventListener("change", function (event) {
-    if (event.target && event.target.name === "show") form.submit();
+
+  var form = root.querySelector("[data-month-filter]");
+  if (form) {
+    form.addEventListener("change", function (event) {
+      if (event.target && event.target.name === "show") form.submit();
+    });
+  }
+
+  function openAdd(focus) {
+    var add = root.querySelector("#new-calendar-event");
+    if (!add) return;
+    add.open = true;
+    add.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (focus) {
+      var title = add.querySelector('input[name="title"]');
+      if (title) title.focus({ preventScroll: true });
+    }
+  }
+
+  function detailIsBeside() {
+    var detail = root.querySelector("[data-month-detail]");
+    var grid = root.querySelector(".smonth__grid");
+    return detail && grid && detail.getBoundingClientRect().left > grid.getBoundingClientRect().left + 10;
+  }
+
+  function loadDay(url) {
+    fetch(url, { headers: { "X-Requested-With": "fetch" }, credentials: "same-origin" })
+      .then(function (response) {
+        if (!response.ok) throw new Error(response.status);
+        return response.text();
+      })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var fresh = doc.querySelector("[data-month-detail]");
+        var current = root.querySelector("[data-month-detail]");
+        if (!fresh || !current) { window.location.href = url; return; }
+        current.innerHTML = fresh.innerHTML;
+        // 月曆格子的選取框、篩選表單裡記住的日期，一起換成新的
+        var freshCells = doc.querySelectorAll(".smonth__cell");
+        root.querySelectorAll(".smonth__cell").forEach(function (cell, index) {
+          var other = freshCells[index];
+          if (!other) return;
+          cell.classList.toggle("is-selected", other.classList.contains("is-selected"));
+          if (other.hasAttribute("aria-current")) cell.setAttribute("aria-current", "date");
+          else cell.removeAttribute("aria-current");
+        });
+        var freshFilter = doc.querySelector("[data-month-filter]");
+        if (freshFilter && form) {
+          var day = form.querySelector('input[name="day"]');
+          var freshDay = freshFilter.querySelector('input[name="day"]');
+          if (day) day.remove();
+          if (freshDay) form.insertBefore(freshDay, form.querySelector('input[name="filtered"]'));
+        }
+        history.pushState({ calendarDay: true }, "", url);
+        pushed = true;
+        if (!detailIsBeside()) current.scrollIntoView({ behavior: "smooth", block: "start" });
+      })
+      .catch(function () { window.location.href = url; });
+  }
+
+  root.addEventListener("click", function (event) {
+    var opener = event.target.closest("[data-open-add]");
+    if (opener) { event.preventDefault(); openAdd(true); return; }
+    var link = event.target.closest("a[data-day-link]");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    loadDay(link.href);
   });
+
+  // 「接下來」與月曆連動：同一個月才有那一格，指到就標出來（11-26 方案 A）
+  root.querySelectorAll("[data-jump]").forEach(function (item) {
+    var cell = root.querySelector('.smonth__cell[data-day="' + item.getAttribute("data-jump") + '"]');
+    if (!cell) return;
+    function on() { cell.classList.add("is-hinted"); }
+    function off() { cell.classList.remove("is-hinted"); }
+    item.addEventListener("mouseenter", on);
+    item.addEventListener("focus", on);
+    item.addEventListener("mouseleave", off);
+    item.addEventListener("blur", off);
+  });
+
+  // 學生的「列印與同步」選單：選了其中一項就收起來
+  root.querySelectorAll(".smonth__menu").forEach(function (menu) {
+    menu.addEventListener("click", function (event) {
+      if (event.target.closest(".smonth__menu-list a, .smonth__menu-list button")) menu.open = false;
+    });
+  });
+
+  // 從選單跳到收起來的區塊（二技日程）時，自動展開
+  function openTarget() {
+    var target = location.hash && document.getElementById(location.hash.slice(1));
+    var fold = target && target.querySelector("details[data-fold]");
+    if (fold) fold.open = true;
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+
+  root.addEventListener("submit", function (event) {
+    if (event.target.matches("[data-confirm-delete]") && !window.confirm("確定要刪除這筆行程嗎？刪除後無法復原。")) {
+      event.preventDefault();
+    }
+  });
+
+  // 只有點過日期（換過網址）才在「上一頁」時重新載入，避免影響頁面上其他錨點連結
+  window.addEventListener("popstate", function () { if (pushed) window.location.reload(); });
 })();

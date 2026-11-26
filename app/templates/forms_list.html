@@ -60,7 +60,9 @@
   {% elif q and not school_links %}
     <p class="notice notice--warn">找不到符合「{{ q }}」的表單，換個關鍵字試試。</p>
   {% elif not q %}
-    <p class="notice notice--warn">目前沒有開放給你的表單。</p>
+    {# 2026-11-26 管理員走查：下面明明列著學校官網的表單連結，上面卻用警示框寫「沒有表單」，看起來互相矛盾 #}
+    {% if school_links %}<p class="small muted" data-no-uploaded-forms>科辦還沒有上架自己的表單檔案，下面是學校官網的表單連結，點了會開到學校網站。</p>
+    {% else %}<p class="notice notice--warn">目前沒有開放給你的表單。</p>{% endif %}
   {% endif %}
   {% if school_links %}
   <h2>學校官網表單連結</h2>

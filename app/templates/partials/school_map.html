@@ -96,7 +96,7 @@
       <ul class="school-card__links">
         {% if school.website_url %}<li><a href="{{ school.website_url }}" target="_blank" rel="noopener">學校官網 ↗</a></li>{% endif %}
         {% if school.admission_url %}<li><a href="{{ school.admission_url }}" target="_blank" rel="noopener">招生網站 ↗</a></li>{% endif %}
-        <li><a href="{{ url_for('student.schedule') }}">招生時程 →</a></li>
+        <li><a href="{{ url_for('student.schedule') }}">升學時程 →</a></li>
         <li><a href="{{ school_card.maps_url }}" target="_blank" rel="noopener">在 Google 地圖開啟 ↗</a></li>
       </ul>
       <h4>這所學校的校系（{{ school_card.programs|length }}）</h4>
@@ -245,7 +245,7 @@
       '<h3 id="school-card-title">' + title + '</h3>' +
       '<p class="small muted">' + escapeHtml(school.region) + ' · ' + escapeHtml(school.city) + (school.checked ? ' · 資料確認於 ' + escapeHtml(school.checked) : '') + '</p>' +
       '<ul class="school-card__links">' + link(school.website, "學校官網") + link(school.admission, "招生網站") +
-      '<li><a href="' + escapeHtml(root.getAttribute("data-schedule-url") || "/student/schedule") + '">招生時程 →</a></li>' + link(school.maps, "在 Google 地圖開啟") + '</ul>' +
+      '<li><a href="' + escapeHtml(root.getAttribute("data-schedule-url") || "/student/schedule") + '">升學時程 →</a></li>' + link(school.maps, "在 Google 地圖開啟") + '</ul>' +
       '<h4>這所學校的校系（' + school.programs.length + '）</h4><ul class="school-card__programs">' + programs + '</ul>' +
       '<p class="small muted">科系名稱有 ↗ 的可以直接開科系網站；沒有的請從學校官網找科系。</p>' +
       '<p><a class="small" href="#" data-back-to-list>← 回到' + escapeHtml(school.region) + '學校清單</a></p></article>';
@@ -625,7 +625,7 @@
       '<span class="map-school__meta small muted">' + escapeHtml(s.city) + ' · ' + entry.rows.length + ' 個校系</span>' +
       '<span class="map-school__best">' + meter(best) + '<span class="small">最高 ' + pct(best) + '</span></span></summary>' +
       '<div class="map-school__body"><ul class="map-school__links">' + link(s.website, "學校官網") + link(s.admission, "招生網站") +
-      '<li><a href="' + escapeHtml(root.getAttribute("data-schedule-url") || "/student/schedule") + '">招生時程 →</a></li>' + link(s.maps, "Google 地圖") + '</ul>' +
+      '<li><a href="' + escapeHtml(root.getAttribute("data-schedule-url") || "/student/schedule") + '">升學時程 →</a></li>' + link(s.maps, "Google 地圖") + '</ul>' +
       '<ol class="map-school__programs">' + entry.rows.map(programHtml).join("") + '</ol></div></details>';
   }
   function renderSheet() {

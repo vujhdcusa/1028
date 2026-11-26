@@ -111,7 +111,7 @@ def test_admin_dashboard_exposes_system_overview():
     for old in ("全部送件", "最近送件動態", "共同審查", "指派的審查", "Work layer submission", ">submitted<"):
         assert old not in page
     # 2026-11-25：電子獎狀預設在「功能開關」隱藏，科辦卡片不再寫「核准電子獎狀」
-    assert "科辦" in page and "管理表單" in page and "核准電子獎狀" not in page
+    assert "科辦" in page and "表單" in page and "電子獎狀" not in page
 
 
 def test_staff_nav_has_workbench_and_no_e_certificate_even_when_switch_is_on():

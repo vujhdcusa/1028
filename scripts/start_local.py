@@ -155,11 +155,24 @@ def main():
     app = create_app()
     prepare_schema(app)
 
+    # 11-26 驗收：預設只給這台電腦用；要讓校內其他電腦連，在 .env 設 APP_HOST=0.0.0.0（並開防火牆該埠）。
+    host = os.getenv("APP_HOST", "127.0.0.1")
     print(f"\n系統網址：{url}")
+    if host != "127.0.0.1":
+        import socket
+        print(f"校內其他電腦：http://{socket.gethostbyname(socket.gethostname())}:{port}（記得在 Windows 防火牆開放 {port} 埠）")
     print("關閉這個視窗即停止系統（MySQL 會繼續在背景執行）。\n")
     if os.getenv("NO_BROWSER") != "1":
         threading.Thread(target=open_browser_when_ready, args=(url, port), daemon=True).start()
-    app.run(host="127.0.0.1", port=port, debug=False, threaded=True)
+    try:  # 有裝 waitress（pip install -r requirements-production.txt）就用正式伺服器，多人同時用比較穩
+        from waitress import serve
+    except ImportError:
+        if host != "127.0.0.1":
+            print("提醒：還沒安裝正式伺服器 waitress，多人同時使用請先執行 pip install -r requirements-production.txt")
+        app.run(host=host, port=port, debug=False, threaded=True)
+    else:
+        print("使用正式伺服器 waitress。")
+        serve(app, host=host, port=port, threads=int(os.getenv("APP_THREADS", "8")))
 
 
 if __name__ == "__main__":

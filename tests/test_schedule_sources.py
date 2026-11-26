@@ -59,12 +59,12 @@ def login(app):
 
 def test_month_detail_links_to_the_pdf_page(app):
     client = login(app)
-    detail = client.get("/student/schedule?month=2026-05&day=2026-05-08").get_data(as_text=True)
+    detail = client.get("/student/schedule?month=2027-05&day=2027-05-07").get_data(as_text=True)
     block = detail[detail.index("data-month-detail"):]
-    assert "第 2 頁" in block and "115enterdate.pdf#page=2" in block
-    first = client.get("/student/schedule?month=2026-04&day=2026-04-09").get_data(as_text=True)
+    assert "第 2 頁" in block and "116enterdate.pdf#page=2" in block
+    first = client.get("/student/schedule?month=2027-04&day=2027-04-08").get_data(as_text=True)
     block = first[first.index("data-month-detail"):]
-    assert "第 1 頁" in block and "115enterdate.pdf#page=1" in block
+    assert "第 1 頁" in block and "116enterdate.pdf#page=1" in block
 
 
 def test_bottom_list_shows_link_and_page_for_every_row(app):

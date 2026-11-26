@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
 ACCOUNTS = {  # 展示帳號（假資料，密碼公開於登入頁）
-    "student": ("113534903", "/login"),
+    "student": ("111534903", "/login"),
     "student2": ("113534901", "/login"),
     "teacher": ("teacher01", "/staff/login"),
     "chief": ("chief01", "/staff/login"),

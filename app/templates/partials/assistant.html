@@ -20,7 +20,7 @@
     {% set context_actions = [("上傳成績單或證照", url_for("student.learning_profile_upload_page")), ("查看學習資料", url_for("student.learning_profile"))] %}
     {% set context_prompts = ["上傳後要怎麼確認資料？"] %}
   {% elif endpoint in ("student.target_list", "student.matching", "student.target_gap") %}
-    {% set context_actions = [("查看目標校系", url_for("student.target_list")), ("查看招生時程", url_for("student.schedule"))] %}
+    {% set context_actions = [("查看目標校系", url_for("student.target_list")), ("查看升學時程", url_for("student.schedule"))] %}
     {% set context_prompts = ["怎麼看校系的採計項目和準備度？", "目標校系還缺什麼？"] %}
   {% elif endpoint == "student.autobiography" %}
     {% set context_actions = [("回目標校系", url_for("student.target_list"))] %}
@@ -57,7 +57,7 @@
 {% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-hub.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/assistant.css') }}">
-<div class="assistant as-v2" data-assistant data-endpoint="{{ url_for('assistant.assistant_ask') }}" data-user="{{ user.id }}">
+<div class="assistant as-v2" data-assistant data-endpoint="{{ url_for('assistant.assistant_ask') }}" data-user="{{ user.id }}" data-tour-declined-url="{{ url_for('assistant.tour_declined') }}"{% if tour_declined %} data-tour-quiet{% endif %}>
   <button class="assistant__toggle" type="button" data-assistant-toggle aria-label="開啟資管科小助手" title="資管科小助手" aria-expanded="false" aria-controls="assistant-panel">
     <svg class="as-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
   </button>

@@ -37,7 +37,7 @@
       <fieldset class="field">
         <legend>辨識裝置</legend>
         <label class="choice"><input type="radio" name="device" value="cpu" {{ "checked" if device == "cpu" }}><span><b>CPU</b><small>任何電腦都能用；成績單一頁約 30 秒</small></span></label>
-        <label class="choice"><input type="radio" name="device" value="dml" {{ "checked" if device == "dml" }} {{ "disabled" if not gpu_available }}><span><b>顯示卡（DirectML）</b><small>開發筆電 RTX 4060 實測約 6 秒；會佔用約 3～5 GB 顯示卡記憶體</small></span></label>
+        <label class="choice"><input type="radio" name="device" value="dml" {{ "checked" if device == "dml" }} {{ "disabled" if not gpu_available }}><span><b>顯示卡（DirectML）</b><small>有獨立顯示卡時一頁約 6 秒；會佔用約 3～5 GB 顯示卡記憶體</small></span></label>
       </fieldset>
       <label>顯示卡編號<input name="dml_device_id" type="number" min="0" max="15" value="{{ dml_device_id }}" required></label>
       <button class="button" type="submit">儲存</button>

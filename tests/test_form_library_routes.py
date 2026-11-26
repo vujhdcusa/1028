@@ -253,7 +253,9 @@ def test_nav_entries(tmp_path):
 def test_forms_page_search_and_empty_state(tmp_path):
     app = forms_app(tmp_path)
     student = login(app, "stu")
-    assert "目前沒有" in student.get("/forms").get_data(as_text=True)
+    # 管理員端走查（b702df77）：有學校官網表單連結時，改說「科辦還沒有上架自己的表單檔案」並列出連結
+    empty = student.get("/forms").get_data(as_text=True)
+    assert "目前沒有" in empty or "還沒有上架" in empty
     publish(app, login(app, "staff"))
     page = student.get("/forms").get_data(as_text=True)
     assert "常用表格" in page and "公假申請單" in page

@@ -116,7 +116,7 @@ rec("小助手共用置中視窗控制", home_check.ok and all(marker in home_ch
     'data-assistant-expand', 'js/assistant-window.js')))
 locked_resume = s.get(BASE + "/student/internship-resume")
 rec("專三實習履歷尚未開放", locked_resume.ok and "data-resume-form" not in locked_resume.text)
-resume_session, _ = login("/login", "113534903")
+resume_session, _ = login("/login", "111534903")
 resume_page = resume_session.get(BASE + "/student/internship-resume")
 rec("專五可整理實習履歷", resume_page.ok and "data-resume-form" in resume_page.text)
 resume_download = resume_session.post(BASE + "/student/internship-resume", data={"csrf_token": csrf(resume_page.text)})
@@ -319,7 +319,7 @@ def ocr_upload_check():
     image = tmp / "fake_transcript.png"
     subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "make_fake_transcript.py"), str(image)], check=True)
     expected = json.loads(Path(str(image) + ".json").read_text(encoding="utf-8"))
-    s3, _ = login("/login", "113534903")
+    s3, _ = login("/login", "111534903")
     page = s3.get(BASE + "/student/learning-profile/upload").text
     r = s3.post(BASE + "/student/learning-profile/documents", data={"csrf_token": csrf(page), "document_type": "transcript"},
                 files={"file": ("fake_transcript.png", image.read_bytes(), "image/png")}, allow_redirects=False)
@@ -440,12 +440,12 @@ if sid902 and pid:
         rec("提醒送出後導師頁顯示已送出", rr.ok and "提醒已送出" in rr.text)
         rec("學生收到導師提醒並連到校系頁", "老師提醒：請補齊備審資料（驗收測試）" in text_of(s.get(BASE + "/notifications").text)
             and f'/student/targets/{pid}' in s.get(BASE + "/notifications").text)
-# 自傳段落註解與送審版本：要專五才能產生自傳，用 113534903（張小華，資管科五甲，也由 teacher01 帶）
-s5, _ = login("/login", "113534903")
-row = re.search(r"113534903</td>.*?/teacher/students/(\d+)", dash, flags=re.S)
+# 自傳段落註解與送審版本：要專五才能產生自傳，用 111534903（張小華，資管科五甲，也由 teacher01 帶）
+s5, _ = login("/login", "111534903")
+row = re.search(r"111534903</td>.*?/teacher/students/(\d+)", dash, flags=re.S)
 sid903 = row.group(1) if row else None
 pid5 = (sorted(set(re.findall(r"/student/targets/(\d+)\"", s5.get(BASE + "/student/targets").text))) or [None])[0]
-rec("導師班上有專五學生 113534903 且有目標校系", bool(sid903 and pid5))
+rec("導師班上有專五學生 111534903 且有目標校系", bool(sid903 and pid5))
 if sid903 and pid5:
     s, pid, sid902 = s5, pid5, sid903  # 下面沿用變數名稱
     # 自傳：沒有就先用示範模式產生一份（展示站沒有 AI 金鑰）

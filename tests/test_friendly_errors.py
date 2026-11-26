@@ -49,7 +49,7 @@ def test_forbidden_and_missing_pages_are_chinese(tmp_path):
     client = records_app(tmp_path).test_client()
     login(client)
 
-    assert "沒有權限" in client.get("/admin/dashboard").get_data(as_text=True)
+    assert "沒有權限" in client.get("/admin/accounts").get_data(as_text=True)  # 別角色的工作台改為轉回，見 test_auth
     assert "找不到這一頁" in client.get("/student/agent/runs/999").get_data(as_text=True)
 
 

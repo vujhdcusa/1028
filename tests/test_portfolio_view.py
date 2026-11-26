@@ -52,7 +52,7 @@ def test_autobiography_renders_shared_a4_without_iframe(app):
     response = client.get(f"/student/autobiography?program_id={program_id}")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert 'class="bio-paper-workspace"' in html
+    assert 'class="bio-paper-workspace f5"' in html   # 融合 5 版面
     assert 'id="chapter-resume"' in html
     assert 'data-inline-paragraph=' in html
     assert 'id="bio-a4-frame"' not in html
@@ -143,6 +143,10 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
     assert 'data-chapter-image-upload="06"' in editor and 'data-chapter-image-upload="07"' in editor
     assert f'data-import-chapter-image="/student/internship-resume/import/{source_id}"' in editor
     assert f'data-import-chapter-image="/student/autobiography/import-evidence/{evidence_id}"' in editor
+    assert f'<img src="/student/learning-profile/documents/{source_id}/view"' in editor
+    assert f'<img src="/student/evidence/{evidence_id}/view"' not in editor
+    assert 'class="bio-source-file__fallback">PDF</span>' in editor
+    assert client.get(f"/student/learning-profile/documents/{source_id}/view").data == picture_bytes
     imported = client.post(f"/student/internship-resume/import/{source_id}").get_json()
     contest = client.post(f"/student/autobiography/import-evidence/{evidence_id}").get_json()
     uploaded = client.post("/student/autobiography/images", data={

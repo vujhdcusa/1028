@@ -185,6 +185,7 @@ def accounts():
     from sqlalchemy import func, or_
     q = request.args.get("q", "").strip()[:50]
     role = request.args.get("role", "")
+    uid = request.args.get("uid", type=int)  # 從操作紀錄點使用者編號過來，只列那一個帳號
     if role not in ("student", "teacher", "staff", "admin"):
         role = ""
 
@@ -200,6 +201,8 @@ def accounts():
     role_counts = dict(_searched(db.session.query(User.role, func.count(User.id.distinct()))
                                  .select_from(User)).group_by(User.role).all())
     listing = _searched(User.query)
+    if uid:
+        listing = listing.filter(User.id == uid)
     if role:
         listing = listing.filter(User.role == role)
     total = listing.count()
@@ -209,13 +212,17 @@ def accounts():
     except ValueError:
         page = 1
     page = min(max(page, 1), pages)
-    page_accounts = (listing.order_by(User.role.asc(), User.username.asc())
+    # 2026-11-26 管理員走查：原本依英文角色代碼排序，變成「管理員、科辦、學生、老師」，老師被擠到最後；
+    # 改成依身分高低固定順序：管理員、科辦、導師、學生
+    from sqlalchemy import case
+    role_order = case({"admin": 0, "staff": 1, "teacher": 2, "student": 3}, value=User.role, else_=9)
+    page_accounts = (listing.order_by(role_order, User.username.asc())
                      .offset((page - 1) * ACCOUNT_PAGE_SIZE).limit(ACCOUNT_PAGE_SIZE).all())
     return render_template(
         "admin_accounts.html",
         user=get_current_user(),
         accounts=page_accounts,
-        q=q, role=role, role_counts=role_counts, total=total, page=page, pages=pages,
+        q=q, uid=uid, role=role, role_counts=role_counts, total=total, page=page, pages=pages,
         page_offset=(page - 1) * ACCOUNT_PAGE_SIZE,
         admission_import=session.pop("admission_import", None),
         staff_result=session.pop("staff_account_result", None),
@@ -224,8 +231,73 @@ def accounts():
         locked_usernames=login_guard.locked_usernames(),
         backup_pending=backup_email.pending(),
         backup_result=session.pop("backup_email_result", None),
+        reset_result=session.pop("password_reset_result", None),
+        student_create=session.pop("student_create_result", None),
+        current_year=academic_year_of(date.today()),
+        class_names=sorted({name for (name,) in db.session.query(StudentProfile.class_name).distinct() if name}),
         mail_ready=email_notify.smtp_ready(),
     )
+
+
+def _temporary_password(user):
+    """管理員重設密碼時產生的臨時密碼：12 碼、英文和數字都有、去掉容易看錯的 0／O、1／l。"""
+    import secrets
+    from app.services import password_policy
+    letters, digits = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ", "23456789"
+    while True:
+        chars = [secrets.choice(letters) for _ in range(8)] + [secrets.choice(digits) for _ in range(4)]
+        secrets.SystemRandom().shuffle(chars)
+        password = "".join(chars)
+        if not password_policy.check(password, user):
+            return password
+
+
+@admin_bp.post("/admin/accounts/student")
+@role_required("admin")
+def create_student_account():
+    """新增一位學生（2026-11-26 走查：原本只能整批匯入，轉學生或漏建的一位也要做一份檔案）。
+    檢查規則和批次匯入相同；建好後產生臨時密碼，只顯示一次。"""
+    from app.services import student_batch_import as batch
+    row = {"line": 1, "學號": (request.form.get("student_no") or "").strip(),
+           "姓名": (request.form.get("display_name") or "").strip(),
+           "班級": (request.form.get("class_name") or "").strip(),
+           "入學學年度": (request.form.get("admission_year") or "").strip(),
+           "學校信箱": (request.form.get("school_email") or "").strip()}
+    problems = batch.validate([row])[0]["errors"]
+    if problems:
+        session["student_create_result"] = {"error": "、".join(problems), "form": row}
+        return redirect(url_for("admin.accounts") + "#student-create")
+    batch.create_students(get_current_user(), [row])
+    account = User.query.filter_by(username=row["學號"]).one()
+    password = _temporary_password(account)
+    account.set_password(password)
+    db.session.commit()
+    session["password_reset_result"] = {"user_id": account.id, "name": account.display_name,
+                                        "username": account.username, "password": password, "created": True}
+    return redirect(url_for("admin.accounts", uid=account.id) + "#account-list")
+
+
+@admin_bp.post("/admin/accounts/<int:user_id>/reset-password")
+@role_required("admin")
+def reset_password(user_id):
+    """2026-11-26 管理員走查：學生或老師忘記密碼時，管理員原本完全沒辦法處理。
+    重設後產生一組臨時密碼，只在這一次畫面顯示；同時解除登入鎖定，請對方登入後到「修改密碼」換掉。"""
+    from app.services import login_guard
+    actor = get_current_user()
+    account = db.session.get(User, user_id)
+    if not account:
+        abort(404)
+    if account.id == actor.id:
+        abort(400, description="自己的密碼請到右上角「修改密碼」更改。")
+    password = _temporary_password(account)
+    account.set_password(password)
+    if account.username in login_guard.locked_usernames():
+        login_guard.unlock(actor, account)
+    audit_service.record(actor, "account.reset_password", "user", account.id, detail={"username": account.username})
+    db.session.commit()
+    session["password_reset_result"] = {"user_id": account.id, "name": account.display_name,
+                                        "username": account.username, "password": password}
+    return redirect(url_for("admin.accounts") + f"#account-{account.id}")
 
 
 # 此流程記錄人工核對信箱的結果，實際寄送要由寄信功能另行處理。
@@ -723,7 +795,40 @@ def agent_home():
         keywords=current_app.config["AGENT_PROGRAM_KEYWORDS"],
         message=request.args.get("message"),
         error=request.args.get("error"),
+        import_year=_default_import_year(),
+        seed_years=_published_program_years(),
     )
+
+
+def _published_program_years():
+    """「① 手動建立」卡片：目前有哪些學年度的正式校系（11-26：原本寫死 115）。"""
+    from app.models import AdmissionProgram
+    rows = db.session.query(AdmissionProgram.admission_year).filter_by(status="published").distinct().all()
+    return sorted(year for (year,) in rows if year)
+
+
+def _default_import_year():
+    """下一屆二技招生的學年度：8 月起是「今年民國年＋1」（例如 2026-11 → 116）。"""
+    today = datetime.now(timezone.utc).date()
+    roc = today.year - 1911
+    return roc + 1 if today.month >= 8 else roc
+
+
+@admin_bp.post("/admin/agent/schedule/official-import")
+@role_required("admin")
+def agent_schedule_official_import():
+    """管理員按「從官方日程表更新」：下載招聯會官方日程表 PDF，不用 AI 讀出日程，存成候選等核准（11-26）。"""
+    from app.services import official_schedule_import
+    try:
+        year = int(request.form.get("year", ""))
+    except ValueError:
+        return redirect(url_for("admin.agent_home", error="請輸入學年度（例如 116）。"))
+    if not 100 <= year <= 200:
+        return redirect(url_for("admin.agent_home", error="學年度要是三位數的民國年，例如 116。"))
+    message, ok = official_schedule_import.import_year(year, get_current_user())
+    db.session.commit()
+    key = "message" if ok else "error"
+    return redirect(url_for("admin.agent_home", **{key: message}, _anchor="candidate-schedules" if ok else "official-schedule"))
 
 
 @admin_bp.post("/admin/agent/sources")
@@ -792,7 +897,7 @@ def agent_schedule_decide(channel, year, decision):
         # UC-25：核准後直接打開系統擬好的二技公告草稿，管理員改字後發布
         from app.services.announcement_service import draft_from_schedule
         draft = draft_from_schedule(channel, year, actor)
-        message = (f"{year} 學年度：已核准，招生時程頁改用這一組日程（{len(candidates)} 項）。"
+        message = (f"{year} 學年度：已核准，升學時程頁改用這一組日程（{len(candidates)} 項）。"
                    "公告草稿已擬好，確認內容後按「發布」。")
         return redirect(url_for("announcement.admin_edit", announcement_id=draft.id, message=message))
     text = "已退回這一組候選日程"
@@ -830,7 +935,14 @@ def curriculum_home():
     return render_template("admin_curriculum.html", user=get_current_user(), pending=pending, published=published,
                            history=[v for v in versions if v.status in ("superseded", "rejected")][:20],
                            index_url=curriculum.INDEX_URL, min_year=curriculum.MIN_YEAR,
-                           message=request.args.get("message"), error=request.args.get("error"))
+                           message=request.args.get("message"), error=request.args.get("error"),
+                           builtin_rules=_builtin_credit_rules(published))
+
+
+def _builtin_credit_rules(published):
+    """還沒有確認過的版本時，畢業門檻用的內建學分規則（2026-11-26 走查：原本頁面只寫一句話，看不到實際在用的數字）。"""
+    from app.services.graduation_check_service import CREDIT_RULES
+    return {year: rule for year, rule in CREDIT_RULES.items() if year not in published}
 
 
 @admin_bp.post("/admin/curriculum/check")
@@ -1003,4 +1115,18 @@ def audit_logs():
         role_counts=counts,
         actions=sorted(known | set(audit_service.ACTION_LABELS)),
         label=audit_service.label,
+        target_labels=AUDIT_TARGET_LABELS,
     )
+
+
+# 操作紀錄「對象」欄原本直接顯示程式代碼（package_review #1），管理員看不懂（2026-11-26 走查）
+AUDIT_TARGET_LABELS = {
+    "admission_program": "校系", "learning_profile_output": "成績單或證照辨識", "source_document": "上傳檔",
+    "student_calendar_event": "個人行程", "award_certificate": "電子獎狀", "form_item": "表單",
+    "portfolio_evidence": "佐證", "transfer_plan": "轉科轉學案件", "autobiography_suggestion": "自傳修改建議",
+    "school": "學校", "portfolio": "經歷", "curriculum_version": "修業科目表版本", "form_category": "表單分類",
+    "notification": "通知", "autobiography_comment": "自傳註解", "system_setting": "系統設定",
+    "class_advisor": "導師班級", "attendance_summary": "缺曠合計", "autobiography_image": "自傳圖片",
+    "graduation_case": "畢業門檻案件", "package_review": "備審送審", "term_review": "學期回顧",
+    "autobiography": "自傳", "submission": "送審",
+}

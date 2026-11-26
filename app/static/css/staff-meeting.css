@@ -13,3 +13,14 @@
 /* 匯出入口：全年級、依班級、目前篩選（手機直向排列） */
 .meeting-exports { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 @media (max-width: 640px) { .meeting-exports { width: 100%; flex-direction: column; align-items: stretch; } }
+/* 主任端走查 2026-11-26：三顆匯出按鈕收成一個選單 */
+.meeting-exports--menu { position: relative; display: block; }
+.meeting-exports--menu > summary { list-style: none; cursor: pointer; }
+.meeting-exports--menu > summary::-webkit-details-marker { display: none; }
+.meeting-exports--menu > summary::after { content: " ▾"; }
+/* 選單在按鈕正下方展開、推開下面內容（用絕對定位時，按鈕換行到左邊會被側欄蓋住） */
+.meeting-exports__list { position: static; display: grid; width: max-content; max-width: 100%; margin-top: .35rem;
+  padding: .35rem; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet, #fff); box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+.meeting-exports__list a { padding: .55rem .7rem; border-radius: 8px; text-decoration: none; color: inherit; }
+.meeting-exports__list a:hover, .meeting-exports__list a:focus-visible { background: var(--surface, rgba(0,0,0,.05)); }
+@media (max-width: 640px) { .meeting-exports__list { width: auto; } }

@@ -1,6 +1,6 @@
 """升學 Agent 的背景巡查：T0 上網找官方來源 → T1 檢查官方來源有沒有更新 → T2 把更新的簡章擷取成候選校系。
 
-排程（flask agent-patrol）或管理員在「招生資料 Agent」頁按「讓 Agent 上網找資料並巡查」時執行。
+排程（flask agent-patrol）或管理員在「升學管道與簡章 Agent」頁按「讓 Agent 上網找資料並巡查」時執行。
 擷取結果都是候選（status=candidate），管理員核准後學生才看得到；Agent 不會自己發布。
 AI 不能用時改走固定流程：照樣檢查來源，擷取（需要 AI）留給管理員之後處理。
 """
@@ -124,11 +124,11 @@ def _fixed_plan(can_extract, can_search=False):
         searched = next((s for s in steps if s["tool"] == "search_sources"), None)
         parts = [f"巡查完成：{searched['summary']}" if searched else "巡查完成：（AI 不能用，這次沒有上網找新來源）", check]
         if created:
-            parts.append(f"建立 {len(created)} 個候選校系（{'、'.join(created)}），請到招生資料 Agent 頁比對後核准。")
+            parts.append(f"建立 {len(created)} 個候選校系（{'、'.join(created)}），請到升學管道與簡章 Agent 頁比對後核准。")
         if schedule:
-            parts.append(f"建立 {schedule} 個候選日程，請到招生資料 Agent 頁比對後核准。")
+            parts.append(f"建立 {schedule} 個候選日程，請到升學管道與簡章 Agent 頁比對後核准。")
         if pending and not can_extract:
-            parts.append(f"有 {len(pending)} 個變更等待擷取；擷取需要 AI（尚未設定或暫時不能用），請之後在招生資料 Agent 頁按「擷取加權」。")
+            parts.append(f"有 {len(pending)} 個變更等待擷取；擷取需要 AI（尚未設定或暫時不能用），請之後在升學管道與簡章 Agent 頁按「擷取加權」。")
         elif not pending and not created and not schedule:
             parts.append("沒有需要擷取的更新。")
         return {"finish": "".join(parts)}

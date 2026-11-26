@@ -1,18 +1,20 @@
-{# 系統安全自我檢查：只顯示狀態，不顯示任何金鑰或密碼。 #}{% extends "base.html" %}
+{# 資安檢查：設定檢查（即時）、系統已有的資安防護、最近一次資安測試。只顯示狀態，不顯示任何金鑰或密碼。
+   2026-11-26 使用者：原本只有「系統安全自我檢查」（部署設定），看不到系統做了哪些資安防護。 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% from "partials/page_frame.html" import page_head %}
 {% set page_name = "admin-security-check" %}
 {% set status_text = {"ok": "正常", "warn": "注意", "bad": "要處理"} %}
 {% set status_class = {"ok": "tag--ok", "warn": "tag--warn", "bad": "tag--warn"} %}
 
-{% block title %}系統安全自我檢查｜資管科智慧學習歷程系統{% endblock %}
-{% block navigation %}{{ masthead(user, "系統安全自我檢查") }}{% endblock %}
+{% block title %}資安檢查｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "資安檢查") }}{% endblock %}
 
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="admin">
-  {{ page_head("系統安全自我檢查", "只顯示設定是否安全，不會顯示任何金鑰、密碼或網址內容。") }}
-  <p class="notice" role="status" data-security-summary>共 {{ items|length }} 項：正常 {{ counts.ok }}、注意 {{ counts.warn }}、要處理 {{ counts.bad }}。</p>
-  <section class="work-panel">
+  <header class="work-heading"><div><h1>資安檢查</h1><p>設定檢查、系統已有的資安防護、最近一次資安測試。只顯示狀態，不會顯示任何金鑰、密碼或網址內容。</p></div></header>
+
+  <section class="work-panel" data-security-settings data-tour="「要處理」是上線前要改的，下面寫了怎麼改。" data-tour-order="1">
+    <div class="work-panel__head"><div><h2>設定檢查</h2><p data-security-summary>共 {{ items|length }} 項：正常 {{ counts.ok }}、注意 {{ counts.warn }}、要處理 {{ counts.bad }}。每次打開這頁都重新檢查。</p></div></div>
     <ul class="work-list security-list">
       {% for item in items %}
       <li data-security-item="{{ item.key }}" data-status="{{ item.status }}" style="display:flex; gap:.75rem; align-items:flex-start;">
@@ -21,6 +23,31 @@
       </li>
       {% endfor %}
     </ul>
+  </section>
+
+  <section class="work-panel" data-security-protections data-tour="系統已經做好的資安防護，可以點進去看紀錄。" data-tour-order="2">
+    <div class="work-panel__head"><div><h2>系統已有的資安防護</h2><p>程式裡已經做好的保護，不用另外設定。</p></div></div>
+    <ul class="work-list security-list">
+      {% for label, text, endpoint in protections %}
+      <li data-protection="{{ label }}" style="display:block;">
+        <div style="min-width:0; width:100%;"><strong>{{ label }}</strong><span style="display:block">{{ text }}</span>{% if endpoint %}<a class="small" href="{{ url_for(endpoint) }}">去看 →</a>{% endif %}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="work-panel" data-security-audit>
+    <div class="work-panel__head"><div><h2>最近一次資安測試</h2><p>{{ audit.date }}：高風險 {{ audit.counts["高"] }} 項、中風險 {{ audit.counts["中"] }} 項、低風險 {{ audit.counts["低"] }} 項。</p></div></div>
+    <div class="table-wrap">
+      <table class="data-table table--stack">
+        <thead><tr><th>編號</th><th>風險</th><th>發現</th><th>目前狀態</th></tr></thead>
+        <tbody>
+          {% for code, level, finding, state in audit["items"] %}
+          <tr><td class="mono" data-label="編號">{{ code }}</td><td data-label="風險">{{ level }}</td><td data-label="發現">{{ finding }}</td><td data-label="目前狀態">{{ state }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </section>
 </section>
 {% endblock %}

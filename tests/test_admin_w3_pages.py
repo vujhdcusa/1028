@@ -44,7 +44,7 @@ def test_accounts_paginated_with_role_counts():
     client = admin_client(make_app())
     html = client.get("/admin/accounts").get_data(as_text=True)
     assert "測試學生00" in html and "測試學生24" not in html  # 每頁 20 筆
-    assert "學生 <b>25</b>" in html and "老師 <b>1</b>" in html and "管理員 <b>1</b>" in html
+    assert "學生 <b>25</b>" in html and "導師 <b>1</b>" in html and "管理員 <b>1</b>" in html
     page2 = client.get("/admin/accounts?role=student&page=2").get_data(as_text=True)
     assert "測試學生24" in page2 and "測試學生00" not in page2
 
@@ -107,6 +107,25 @@ def test_security_check_shows_status_not_secrets():
     assert "金鑰" in html and "範例" in html
     for secret in ("dev-secret-key", "REAL-LOOKING-KEY-12345", "ANOTHER-SECRET-VALUE", "smtp-pass-xyz"):
         assert secret not in html
+
+
+def test_security_page_shows_protections_and_last_audit():
+    """2026-11-26 使用者：資安檢查頁除了設定檢查，也要列出已有的資安防護與最近一次資安測試。"""
+    from app.services import security_check
+    app = make_app()
+    client = admin_client(app)
+    html = client.get("/admin/security-check").get_data(as_text=True)
+    assert "<h1>資安檢查</h1>" in html
+    for marker in ("data-security-settings", "data-security-protections", "data-security-audit"):
+        assert marker in html
+    for label, _, _ in security_check.PROTECTIONS:
+        assert label in html
+    assert "高風險 4 項" in html and "已修正" in html and "待確認" in html
+    with app.test_request_context():
+        from flask import url_for
+        links = [url_for(endpoint) for _, _, endpoint in security_check.PROTECTIONS if endpoint]
+    for link in links:  # 每個「去看」連結都要能打開
+        assert client.get(link).status_code == 200, link
 
 
 def test_security_check_service_flags():

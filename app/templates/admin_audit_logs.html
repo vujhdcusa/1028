@@ -12,7 +12,7 @@
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="admin">
   <header class="work-heading">
-    <div><h1>操作紀錄</h1><p>登入、確認、送審、刪除、上傳等動作的最近 200 筆。只記動作與對象編號，不記內容、姓名與學號；要知道是誰，用使用者編號到帳號管理查。</p></div>
+    <div><h1>操作紀錄</h1><p>登入、確認、送審、刪除、上傳等動作的最近 200 筆。只記動作與對象編號，不記內容、姓名與學號；要知道是誰，點使用者編號會開到那個帳號。</p></div>
   </header>
   {# 固定外框：依角色篩選＋件數（依目前選的動作計算） #}
   {% set ns = namespace(opts=[("", "全部", role_counts.values()|sum, url_for("admin.audit_logs", action=action or None))]) %}
@@ -38,9 +38,9 @@
           <tr>
             <td class="mono">{{ log.created_at|taipei_time }}</td>
             <td>{{ role_labels.get(log.user.role, log.user.role) if log.user else "系統" }}</td>
-            <td class="mono">{{ log.user_id or "—" }}</td>
-            <td>{{ label(log.action) }}<br><small class="muted mono">{{ log.action }}</small></td>
-            <td class="mono">{% if log.target_type %}{{ log.target_type }} #{{ log.target_id }}{% else %}—{% endif %}</td>
+            <td class="mono">{% if log.user_id %}<a href="{{ url_for('admin.accounts', uid=log.user_id) }}#account-list" title="到帳號管理看是哪個帳號" data-audit-user>{{ log.user_id }}</a>{% else %}—{% endif %}</td>
+            <td title="{{ log.action }}">{{ label(log.action) }}</td>
+            <td>{% if log.target_type %}{% if log.target_type in ("user", "student") and log.target_id %}<a href="{{ url_for('admin.accounts', uid=log.target_id) }}#account-list">帳號 #{{ log.target_id }}</a>{% else %}{{ target_labels.get(log.target_type, log.target_type) }} #{{ log.target_id }}{% endif %}{% else %}—{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

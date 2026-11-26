@@ -465,12 +465,11 @@ def _chapter_body(document, student, chapter, program):
         _credential_body(document, student, required)
         return
     if chapter["code"] == "04":
-        # 自傳：有學生儲存過的「自傳小幫手」版本就放進來（標題用段落標題），沒有就留撰寫提示
+        # 自傳：有學生儲存過的「自傳小幫手」版本就放進來，沒有就留撰寫提示。
+        # 使用者規則（2026-11-26）：紙面只有章名，不放段落小標題（和 A4 預覽一致）
         bio, _plan, heading = _draft_parts(student, program)
         if bio:
             for paragraph in bio:
-                if heading(paragraph):
-                    document.add_heading(heading(paragraph), level=2)
                 document.add_paragraph(paragraph["text"]).paragraph_format.first_line_indent = Pt(24)
             return
         document.add_paragraph("請在此撰寫。可用系統的「小助手寫自傳」產生草稿，或參考「我的五年」中的活動、證照與競賽整理自己的經歷。")
@@ -479,8 +478,6 @@ def _chapter_body(document, student, chapter, program):
         _bio, plan, heading = _draft_parts(student, program)
         if plan:
             for paragraph in plan:
-                if heading(paragraph):
-                    document.add_heading(heading(paragraph), level=2)
                 document.add_paragraph(paragraph["text"]).paragraph_format.first_line_indent = Pt(24)
             return
         document.add_paragraph("請在此撰寫讀書計畫：進二技後的學習目標、想修的課程與畢業後規劃。")

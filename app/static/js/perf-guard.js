@@ -17,7 +17,9 @@
   function set(k, v) { try { if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); } } catch (e) { /* 存不了就只在這一頁生效 */ } }
   function mode() { var m = get(KEY); return m === "full" || m === "lite" ? m : "auto"; }
   function autoLite() { var t = +get(AUTO); return t > 0 && Date.now() - t < 7 * 864e5; }
-  function isLite() { var m = mode(); return m === "lite" || (m === "auto" && autoLite()); }
+  // 管理員在「功能開關」打開省效能模式（伺服器在 <html> 加 data-perf-saver）：每一台都用精簡特效，不看個人選擇
+  function saver() { return root.hasAttribute("data-perf-saver"); }
+  function isLite() { var m = mode(); return saver() || m === "lite" || (m === "auto" && autoLite()); }
   function apply() {
     if (isLite()) { root.setAttribute("data-perf", "lite"); } else { root.removeAttribute("data-perf"); }
     document.dispatchEvent(new Event("perfchange"));
@@ -136,6 +138,6 @@
     }, 1500);
   }
 
-  if (mode() !== "auto" || autoLite() || !window.requestAnimationFrame || window.matchMedia("print").matches) { return; }
+  if (saver() || mode() !== "auto" || autoLite() || !window.requestAnimationFrame || window.matchMedia("print").matches) { return; }
   if (document.readyState === "complete") { start(); } else { window.addEventListener("load", start); }
 })();

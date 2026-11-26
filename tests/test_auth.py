@@ -72,9 +72,10 @@ def test_student_cannot_open_admin_dashboard():
         data={"username": "student001", "password": "test-password"},
     )
 
+    # 主任端走查 2026-11-26：打開別的角色的工作台，改成帶回自己的工作台（仍然打不開管理員頁）
     response = client.get("/admin/dashboard")
-
-    assert response.status_code == 403
+    assert response.status_code == 302 and "/admin" not in response.headers["Location"]
+    assert client.get("/admin/accounts").status_code == 403  # 工作台以外的管理員頁仍是 403
 
 
 def test_logout_clears_session():
@@ -96,11 +97,12 @@ def test_admin_navigation_groups_all_management_links_without_losing_access():
     client.post('/login', data={'username': 'admin', 'password': 'test-password'})
     page = client.get('/admin/dashboard').get_data(as_text=True)
     assert 'aria-label="功能分類"' in page
-    for label in ('帳號與角色', '課程與招生', '資料與紀錄', '系統設定'):
+    for label in ('帳號與角色', '課程與升學', '資料與紀錄', '系統設定'):
         assert f'<span class="sidebar__group-name">{label}</span>' in page  # 2026-11-24 共用側欄：兩層分組
-    for label in ('帳號管理', '導師班級', '課程規則', '排行篩選選項', '校系資料', '招生資料 Agent', 'OCR 辨識設定', '檔案存放設定', '操作紀錄'):
+    for label in ('帳號管理', '導師班級', '課程規則', '二技升學校系', '升學管道與簡章 Agent', 'OCR 辨識設定', '檔案存放設定', '操作紀錄'):
         assert label in page
     # 規格：清單類型與送審檢查清單先隱藏，只拿掉選單（路由與資料保留）
     assert '送審檢查清單' not in page and '/admin/project-types' not in page
+    assert '/admin/match-filters' not in page  # 2026-11-26：學生端篩選不讀這頁，先拿掉選單
     assert client.get('/admin/project-types').status_code == 200
     assert '系統總覽' in page and '登出' in page

@@ -31,6 +31,7 @@
       {{ parts.password_section(google_login_enabled, url_for('main.login'), next_path, "帳號", "學號", reopen=(request.method == "POST" and not wrong_page)) }}
     </div>
     <p class="auth__switch small">老師與科辦人員請到 <a href="{{ url_for('main.staff_login') }}">教職員登入</a></p>
+    <p class="auth__switch small">登入即表示你已閱讀 <a href="{{ url_for('main.privacy') }}">個人資料蒐集告知</a></p>
   </div>
 </section>
 {% endblock %}
