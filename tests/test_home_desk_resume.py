@@ -353,7 +353,8 @@ def test_desk_shows_both_actions_at_each_grade(app):
         use_app = app if grade == 4 else _make_app(grade)
         page = _login(use_app).get("/student/dashboard").get_data(as_text=True)
         actions = page.split('class="desk-actions"', 1)[1].split('<nav class="maker-row"', 1)[0]
-        assert "產生學校格式的實習履歷" in actions
+        # 11-26 使用者：專五起實習履歷唯讀，按鈕改成「查看我的實習履歷」
+        assert ("查看我的實習履歷" if grade >= 5 else "產生學校格式的實習履歷") in actions
         assert "拼好拼圖、生成自傳" in actions
         assert ('href="/student/internship-resume"' in actions) == (grade >= 4)
         assert ('href="/student/autobiography/overview"' in actions) == (grade >= 5)
