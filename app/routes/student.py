@@ -1272,6 +1272,7 @@ def project_analyze(portfolio_id):
         abort(404)
     links = [item for item in portfolio.evidence_items if item.external_url and item.is_available]
     result, error, source = None, None, None
+    selected = links[0].id if links else None  # 預設選第一個，學生不用先點選才能按分析（11-26）
     if request.method == "POST":
         selected = request.form.get("evidence_id", type=int)
         item = next ( (entry for entry in links if entry.id == selected), None )
@@ -1295,10 +1296,16 @@ def project_analyze(portfolio_id):
                 result["evidence"] = "無法核對模型提供的原文，請自行開啟來源確認。"
         except project_link_reader.ReadError as exc:
             error = str(exc)
-        except (AIUnavailable, ValueError):
-            error = "小助手目前無法完成分析，請稍後再試或直接開啟原始連結。"
+        except AIUnavailable as exc:
+            # 說出真正原因（11-26：沒開 AI 卻寫「請稍後再試」，再試幾次都一樣）
+            if not ai_gateway.order():
+                error = "系統還沒有開啟 AI 小助手，請管理員到「AI 設定」啟用（例如本機 Ollama）。你也可以直接開啟原始連結。"
+            else:
+                error = f"小助手目前無法完成分析（{str(exc)[:200]}）。可以稍後再試或直接開啟原始連結。"
+        except ValueError:
+            error = "小助手回傳的格式不正確，請再按一次分析，或直接開啟原始連結。"
     return render_template("student_project_analysis.html", user=user, portfolio=portfolio,
-                           links=links, result=result, error=error, source=source)
+                           links=links, result=result, error=error, source=source, selected=selected)
 
 
 @student_bp.post("/student/portfolio/<int:portfolio_id>/confirm")

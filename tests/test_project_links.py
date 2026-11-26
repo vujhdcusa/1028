@@ -228,3 +228,58 @@ def test_teacher_sees_project_link_as_link_not_unpreviewable_file():
     evidence_part = html.split('id="teacher-evidence"', 1)[1].split("</section>", 1)[0]
     assert 'href="https://github.com/example/learning"' in evidence_part
     assert "無法預覽" not in evidence_part
+
+
+def _analysis_setup(tmp_path, monkeypatch):
+    from tests.test_student_portfolio import portfolio_app, login
+    from app.extensions import db
+    from app.models import User, PortfolioEvidence
+    from app.services import project_link_reader
+    app = portfolio_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student").one()
+        p = Portfolio(student_id=student.id, title="相同照片檢查", category="project", status="confirmed")
+        db.session.add(p); db.session.flush()
+        e = PortfolioEvidence(portfolio_id=p.id, evidence_type="link", display_name="說明", external_url="https://github.com/example/repo")
+        db.session.add(e); db.session.commit(); pid, eid = p.id, e.id
+    monkeypatch.setattr(project_link_reader, "fetch", lambda url: "這個系統會找出相同的照片。")
+    client = app.test_client(); login(client)
+    return app, client, pid, eid
+
+
+def test_analysis_preselects_first_link(tmp_path, monkeypatch):
+    """11-26：沒選網址時按鈕送不出去、畫面沒反應，所以預設選好第一個。"""
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    page = client.get(f"/student/portfolio/{pid}/analyze").get_data(as_text=True)
+    assert f'value="{eid}" required checked' in page
+
+
+def test_analysis_says_ai_is_not_enabled_instead_of_try_later(tmp_path, monkeypatch):
+    """11-26：沒開 AI 時要說出真正原因，不是「請稍後再試」。"""
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    app.config.update(AI_ENABLED=False)
+    text = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
+    assert "系統還沒有開啟 AI 小助手" in text and "請稍後再試" not in text
+
+
+def test_analysis_shows_provider_reason_when_ai_fails(tmp_path, monkeypatch):
+    from app.services import ai_gateway
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama")
+    def down(text, schema):
+        raise ai_gateway.AIUnavailable("連不上")
+    monkeypatch.setitem(ai_gateway.CALLERS, "ollama", down)
+    text = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
+    assert "本機 Ollama" in text and "連不上" in text
+
+
+def test_env_can_turn_on_local_ollama_with_chosen_model(tmp_path, monkeypatch):
+    """展示站每次重建資料庫，啟動檔用環境變數開本機 AI 與模型。"""
+    from app.services import ai_gateway
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama", AI_OLLAMA_MODEL="qwen2.5-coder:7b")
+    with app.app_context():
+        assert ai_gateway.order() == ["ollama"]
+        assert ai_gateway.model("ollama") == "qwen2.5-coder:7b"
+        app.config.update(AI_OLLAMA_MODEL="")
+        assert ai_gateway.model("ollama") == "qwen2.5:14b"

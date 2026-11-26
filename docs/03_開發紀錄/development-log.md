@@ -1,3 +1,14 @@
+## 2026-11-26｜Claude｜作品連結分析改用本機 Ollama，錯誤說出真正原因
+
+- 目標：使用者在公開站分析 GitHub 作品 CR3，一直出現「小助手目前無法完成分析，請稍後再試」。查出原因是展示站沒開任何 AI（.env 只有 Google 設定，本機 Ollama 已安裝但沒開）；畫面卻叫人稍後再試。另外沒選網址時按鈕送不出去，畫面看起來沒反應。
+- 修改：
+  - `app/routes/student.py` 作品連結分析：沒開 AI 時寫「系統還沒有開啟 AI 小助手，請管理員到 AI 設定啟用」；有開但失敗時寫出哪一家、什麼原因；格式不對另寫一句。預設選好第一個網址（`student_project_analysis.html` 加 checked）。
+  - `app/services/ai_gateway.py`：沒在管理員頁設定過時，`AI_ENABLED=true` 加 `AI_PROVIDER` 可指定任何一家（原本只認 gemini）；Ollama 模型可用 `AI_OLLAMA_MODEL` 指定（空白仍是 qwen2.5:14b）。`app/config.py` 加這個設定。
+  - `一鍵啟動_Google展示站_5021.bat`、`一鍵啟動_公開展示站_含Google.bat`：開站前若 11434 沒在跑就開 Ollama（模型在 D:\AI\OllamaModels），並設定用 qwen2.5-coder:7b。理由：顯示卡 RTX 4060 只有 8 GB，14b（約 9 GB）放不下會分給 CPU；7b 全在顯示卡。5021 每次重建資料庫，所以用環境變數而不是管理員頁設定。桌面捷徑呼叫的是同名檔，不用另外改。
+  - 公開站 5097 的資料庫只改了 AI 設定一項（用 `ai_gateway.save`，有操作紀錄）：啟用 Ollama、模型 7b。
+- 驗證：公開站實測分析 CR3 成功（約 2.5 秒，回傳原文依據、摘要、無法確認的部分）。`tests/test_project_links.py` 新增 4 項（預設選網址、沒開 AI 的訊息、失敗原因、環境變數開 Ollama 與模型），27 項通過；其他用到 AI 設定的 15 個測試檔 221 項通過。
+- 注意：自傳的 AI 用另一個設定 `AUTOBIOGRAPHY_AI_PROVIDER`，這次沒動。讀簡章若要較準，可在管理員 AI 設定把模型切回 qwen2.5:14b（會較慢、較吃 CPU）。
+
 ## 2026-11-26｜Claude｜116 學年度二技日程、行事曆分類選單、管理員「從官方日程表更新」
 
 - 目標：使用者看到升學時程全部顯示「已過」（還是 115 學年度），指出 116 簡章 11/19 已公布；月曆上方 6 顆分類按鈕太擠；管理員要有更新全體行事曆的按鈕，最好讓 Agent 直接讀 PDF。

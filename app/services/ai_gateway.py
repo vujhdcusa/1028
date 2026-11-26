@@ -57,15 +57,16 @@ def order():
     if saved is not None:
         return [name for name in saved.split(",") if name in PROVIDERS]
     config = current_app.config
-    default = ["gemini"] if config.get("AI_ENABLED") and config.get("AI_PROVIDER") == "gemini" else []
-    return default
+    # 11-26：啟動檔可用 AI_ENABLED=true、AI_PROVIDER=ollama 直接開本機 AI（展示站每次重建資料庫，管理員頁的設定會不見）
+    provider = config.get("AI_PROVIDER")
+    return [provider] if config.get("AI_ENABLED") and provider in PROVIDERS else []
 
 
 def model(name):
     if name == "gemini":
         fallback = current_app.config.get("GEMINI_MODEL") or PROVIDERS[name]["default_model"]
     else:  # Ollama 預設 qwen2.5:14b（11-11 實測 7B 程式碼模型讀簡章不準）；自傳另外用 OLLAMA_MODEL，不受影響
-        fallback = PROVIDERS[name]["default_model"]
+        fallback = (current_app.config.get("AI_OLLAMA_MODEL") if name == "ollama" else None) or PROVIDERS[name]["default_model"]
     return _setting(MODEL_KEY.format(name)) or fallback
 
 
