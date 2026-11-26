@@ -31,15 +31,16 @@
   const counters = [...root.querySelectorAll("[data-count]")];
   const countUp = (el) => {
     const end = Number(el.dataset.count);
-    if (!Number.isFinite(end) || end <= 0) return;
-    const start = performance.now();
+    if (!Number.isFinite(end) || end <= 0 || document.hidden) return;
+    // 11-26：第一個畫面開始畫時才從 0 跳起；動畫沒跑，數字維持伺服器印的正確值（不會卡在 0）
+    let start = null;
     const dur = 1300;
     const tick = (now) => {
+      if (start === null) start = now;
       const t = Math.min((now - start) / dur, 1);
       el.textContent = String(Math.round(end * (1 - Math.pow(1 - t, 3))));
       if (t < 1) requestAnimationFrame(tick);
     };
-    el.textContent = "0";
     requestAnimationFrame(tick);
   };
   if (top && !reduce && "IntersectionObserver" in window) {

@@ -76,12 +76,14 @@ def guide_cards(user, snoozed=None, now=None):
     if pending_docs:
         cards.append(_card("confirm-docs", f"你有 {pending_docs} 份上傳的資料還沒確認。", "去確認",
                            url_for("student.learning_profile"), "todo"))
+    # 2026-11-26 指導老師：先有目標才知道要準備什麼。每個年級還沒選目標，第一張就是選目標（專五另有自己的卡）
+    if not has_target and grade < 5:
+        cards.append(_card("pick-target", "先選一兩所想去的二技校系，系統會照它告訴你要準備什麼。", "選目標校系",
+                           url_for("student.target_list")))
 
     if grade == 1:
         if not welcome_done:
             cards.append(_card("welcome", "五年的成果，在這裡一次收好。", "30 秒認識系統", url_for("main.student_welcome")))
-        if not has_target:
-            cards.append(_card("meet-schools", "先看看二技有哪些學校，挑一兩所想去的。", "去看學校", url_for("student.target_list")))
         if not has_any:
             cards.append(_card("first-save", "上課作品、社團、比賽，先存起來就不會忘。", "存第一份成果",
                                url_for("student.learning_profile_upload_page")))
@@ -97,13 +99,9 @@ def guide_cards(user, snoozed=None, now=None):
             cards.append(_card("certificates", "整理你的證照，備審用得到。", "上傳證照", url_for("student.learning_profile_upload_page", type="credential")))
         if not totals["competition"]:
             cards.append(_card("competition", "參加過比賽嗎？記下來。", "新增競賽", url_for("student.portfolio_new", category="competition")))
-        if not has_target:
-            cards.append(_card("see-requirements", "看看想去的學校，備審要什麼。", "看各校要求", url_for("student.target_list")))
     elif grade == 4:
         if not year_records:
             cards.append(_card("internship", "實習的經驗，現在就整理。", "新增經歷", url_for("student.portfolio_new", category="activity")))
-        if not has_target:
-            cards.append(_card("see-requirements", "明年就要申請了，先看各校要求。", "看各校要求", url_for("student.target_list")))
     else:
         if not has_target:
             cards.append(_card("target-five", "選出最想申請的學校。", "選校系", url_for("student.target_list"), "todo"))

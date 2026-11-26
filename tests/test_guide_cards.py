@@ -41,7 +41,8 @@ def test_first_year_student_sees_welcome_cards(app):
     with app.test_request_context():
         cards = guide_cards(make_student(0))
 
-    assert ids(cards)[0] == "welcome"
+    # 11-26 指導老師：先有目標才知道要準備什麼，還沒選目標時第一張是選目標
+    assert ids(cards)[:2] == ["pick-target", "welcome"]
     assert len(cards) <= MAX_CARDS
 
 
@@ -74,10 +75,10 @@ def test_target_card_disappears_after_choosing_target(app):
 
     with app.test_request_context():
         user = make_student(0)
-        assert "meet-schools" in ids(guide_cards(user))
+        assert "pick-target" in ids(guide_cards(user))
         db.session.add(StudentTarget(student_id=user.id, rule_version_id=AdmissionProgram.query.first().id))
         db.session.commit()
-        assert "meet-schools" not in ids(guide_cards(user))
+        assert "pick-target" not in ids(guide_cards(user))
 
 
 def test_snoozed_card_hidden_until_time_passes(app):

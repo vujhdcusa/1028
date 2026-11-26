@@ -9,6 +9,7 @@ from app.services.transfer_exam import is_transfer
 
 LIMIT = 5
 FULL = "二技正式志願最多 5 個。請先移除一個，再新增。"
+FULL_TARGETS = "目標校系最多 5 個。請先移除一個，再新增；專五上學期再排正式志願順序。"
 RESOLVE = "請先從已選校系選出最多 5 個二技正式志願。"
 NOT_FORMAL = "請先把這個校系加入目前的二技正式志願。"
 

@@ -34,11 +34,13 @@ def states(progress):
     return [step["state"] for step in progress["steps"]]
 
 
-def test_new_student_starts_by_uploading_transcript(student):
+def test_new_student_starts_by_choosing_target(student):
+    """11-26 指導老師：先有目標才知道要準備什麼，主線第一步是選目標校系。"""
     progress = student_progress(student)
 
+    assert [step["title"] for step in progress["steps"]][:2] == ["選目標校系", "收集資料"]
     assert states(progress) == ["current", "todo", "todo", "todo"]
-    assert "成績單" in progress["next"]["text"]
+    assert "目標校系" in progress["next"]["text"]
 
 
 def test_unconfirmed_upload_is_the_next_action(student):
@@ -49,14 +51,14 @@ def test_unconfirmed_upload_is_the_next_action(student):
     assert "確認" in student_progress(student)["next"]["text"]
 
 
-def test_after_grades_next_step_is_choosing_target(student):
+def test_with_grades_but_no_target_next_step_is_still_choosing_target(student):
     db.session.add(LearningCourseRecord(student_id=student.id, school_year=1, course_name="程式",
                                         normalized_course_name="程式", score=90))
     db.session.commit()
 
     progress = student_progress(student)
 
-    assert states(progress) == ["done", "current", "todo", "todo"]
+    assert states(progress) == ["current", "done", "todo", "todo"]
     assert "目標校系" in progress["next"]["text"]
 
 

@@ -14,9 +14,11 @@ STAGES = [("gap", "① 備齊資料"), ("bio", "② 寫自傳"), ("preview", "�
 
 
 def schools(student, current_id=None):
-    """優先列二技正式志願，其他目標沿用加入順序。"""
+    """優先列二技正式志願，其他目標沿用加入順序。專五上以前只是目標校系，不寫「第幾志願」（11-26）。"""
+    from app.services import student_rules
+    show_rank = student_rules.can_rank_preferences(student)
     return [{"program_id": row.program.id,
-             "name": (f"第 {rank} 志願 · " if rank else "") + f"{row.program.school_name} {row.program.department_name}",
+             "name": (f"第 {rank} 志願 · " if rank and show_rank else "") + f"{row.program.school_name} {row.program.department_name}",
              "current": row.program.id == current_id,
              "url": url_for("student.target_gap", program_id=row.program.id)}
             for row, rank in target_preferences.display_rows(student)]

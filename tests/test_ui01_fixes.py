@@ -173,11 +173,11 @@ def test_r6_fourth_year_cards_disappear_when_done(app):
     with app.test_request_context():
         user = make_student(4)
         ids = [card["id"] for card in guide_cards(user)]
-        assert "internship" in ids and "see-requirements" in ids
+        assert "internship" in ids and "pick-target" in ids  # 11-26：選目標卡改名 pick-target、排第一
         db.session.add(Portfolio(student_id=user.id, title="實習", category="activity", school_year=4))
         target(user, make_program("600001", [("歷年成績", 100, "grades", "confirmed")]))
         ids = [card["id"] for card in guide_cards(user)]
-        assert "internship" not in ids and "see-requirements" not in ids
+        assert "internship" not in ids and "pick-target" not in ids
 
 
 # 建議 5：畫面上的要求數是完整總數，不被動畫上限截掉
