@@ -283,3 +283,57 @@ def test_env_can_turn_on_local_ollama_with_chosen_model(tmp_path, monkeypatch):
         assert ai_gateway.model("ollama") == "qwen2.5-coder:7b"
         app.config.update(AI_OLLAMA_MODEL="")
         assert ai_gateway.model("ollama") == "qwen2.5:14b"
+
+
+def test_github_reader_collects_description_language_files_and_extra_docs(monkeypatch):
+    """11-26：原本只讀 README（CR3 只有 171 字）；改成一起讀簡介、語言、檔案清單與其他說明檔。僅為測試資料。"""
+    import base64
+    from app.services import project_link_reader as reader
+    def b64(text):
+        return {"content": base64.b64encode(text.encode("utf-8")).decode("ascii")}
+    calls = []
+    responses = {
+        "/repos/demo/photo": {"description": "找出相同照片的小工具", "language": "Python"},
+        "/repos/demo/photo/readme": {"path": "README.md", **b64("# 相同照片檢查\n簡短說明")},
+        "/repos/demo/photo/git/trees/HEAD?recursive=1": {"tree": [
+            {"type": "blob", "path": "README.md", "size": 20},
+            {"type": "blob", "path": "README2.md", "size": 200},
+            {"type": "blob", "path": "AGENTS.md", "size": 500},
+            {"type": "blob", "path": "docs/空白.md", "size": 0},
+            {"type": "blob", "path": ".idea/misc.xml", "size": 10},
+            {"type": "blob", "path": "main.py", "size": 48}]},
+        "/repos/demo/photo/contents/README2.md": b64("這是一個 Python 桌面應用程式，用 Pillow 比對照片內容。"),
+    }
+    def fake_api(path):
+        calls.append(path)
+        if path not in responses:
+            raise reader.ReadError("網站回應 404")
+        return responses[path]
+    monkeypatch.setattr(reader, "_api", fake_api)
+    text = reader.fetch("https://github.com/demo/photo.git")
+    assert "簡介：找出相同照片的小工具" in text and "主要語言：Python" in text
+    assert "main.py" in text and ".idea" not in text
+    assert "【README2.md】" in text and "Pillow" in text
+    assert not any("AGENTS.md" in c or "空白" in c for c in calls)  # 給 AI 工具的指示檔、空檔不讀
+
+
+def test_github_reader_reports_private_or_missing_repo(monkeypatch):
+    import pytest
+    from app.services import project_link_reader as reader
+    def missing(path):
+        raise reader.ReadError("網站回應 404，可能需要登入、拒絕存取或要求轉址。")
+    monkeypatch.setattr(reader, "_api", missing)
+    with pytest.raises(reader.ReadError, match="404"):
+        reader.fetch("https://github.com/demo/private")
+
+
+def test_analysis_summary_is_split_into_lines(tmp_path, monkeypatch):
+    """模型用「/」串成一行、還把 uncertain 混進摘要時，整理成四行。僅為測試資料。"""
+    from app.services import ai_gateway
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(ai_gateway, "generate_json", lambda *a, **k: ({
+        "evidence": "這個系統會找出相同的照片。",
+        "summary": "用途：找相同照片。/使用技術：Python/主要功能：分組顯示。/目前進度：主程式未完成。/uncertain：不確定速度。",
+        "uncertain": "不確定速度。"}, "fake"))
+    text = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
+    assert "用途：找相同照片。\n使用技術：Python\n主要功能：分組顯示。\n目前進度：主程式未完成。</p>" in text
