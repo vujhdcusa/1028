@@ -72,9 +72,10 @@ def test_student_cannot_open_admin_dashboard():
         data={"username": "student001", "password": "test-password"},
     )
 
+    # 主任端走查 2026-11-26：打開別的角色的工作台，改成帶回自己的工作台（仍然打不開管理員頁）
     response = client.get("/admin/dashboard")
-
-    assert response.status_code == 403
+    assert response.status_code == 302 and "/admin" not in response.headers["Location"]
+    assert client.get("/admin/accounts").status_code == 403  # 工作台以外的管理員頁仍是 403
 
 
 def test_logout_clears_session():
