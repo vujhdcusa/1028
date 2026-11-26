@@ -81,7 +81,9 @@ def test_prompt_asks_for_the_schedule_table():
 def test_candidates_do_not_change_the_schedule_until_approved(app):
     extract(new_change())
 
-    assert ("skill_review", 116) not in load_schedule()
+    # 11-26 起檔案已有官方 116 日程：候選資料在核准前不能蓋掉它（和只讀檔案的結果一致）
+    from app.services.admission_schedule import SCHEDULE_FILE
+    assert load_schedule().get(("skill_review", 116)) == load_schedule(SCHEDULE_FILE).get(("skill_review", 116))
 
 
 def approve(client, year=116):

@@ -117,7 +117,7 @@ def test_default_color_follows_category(app):
 
 def test_official_events_are_split_into_admission_and_check_categories(app):
     client = login(app.test_client())
-    html = page(client, "month=2026-04")
+    html = page(client, "month=2027-04")  # 116 學年度招生日程
     assert 'data-category="admission"' in html
     assert student_calendar.CATEGORIES["admission"] and student_calendar.CATEGORIES["check"]
 

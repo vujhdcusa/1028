@@ -66,10 +66,11 @@ def test_print_header_lists_only_checked_categories(app):
 
 def test_print_shows_every_event_not_just_the_first_two(app):
     client = client_for(app, "prt_stu")
-    section = month_html(client.get("/student/schedule?month=2026-04").get_data(as_text=True))
-    cell = section[section.index('data-day="2026-04-20"'):]
+    # 11-26 起顯示 116 學年度日程：2027/4/19 同樣有 4 筆（資格審查結果、網路報名、繳費、寄送備審）
+    section = month_html(client.get("/student/schedule?month=2027-04").get_data(as_text=True))
+    cell = section[section.index('data-day="2027-04-19"'):]
     cell = cell[:cell.index("</div>")]
-    # 4/20 有 4 筆行程：畫面只顯示前兩筆，其餘多出的用 smonth__chip--extra 標記，列印時才顯示
+    # 4/19 有 4 筆行程：畫面只顯示前兩筆，其餘多出的用 smonth__chip--extra 標記，列印時才顯示
     assert cell.count('class="smonth__chip') >= 4 and "smonth__chip--extra" in cell
 
 

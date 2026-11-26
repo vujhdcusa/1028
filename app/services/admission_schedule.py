@@ -20,7 +20,7 @@ SCHEDULE_FILE = Path(__file__).resolve().parents[1] / "content" / "admission_sch
 CHANNEL_LABELS = {"skill_review": "二技技優甄審", "transfer": TRANSFER_CATEGORY}
 
 # 最近一次到官網確認「下一屆日程是否公告」的日期；公告後把新日程加進 CSV
-CHECKED_ON = "2026-10-22"
+CHECKED_ON = "2026-11-26"  # 116 學年度日程依官方 116enterdate.pdf 核對
 
 
 def _parse(text):

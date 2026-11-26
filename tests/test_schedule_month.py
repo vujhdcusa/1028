@@ -113,7 +113,7 @@ def test_schedule_page_month_includes_every_two_tech_date_from_the_list(app):
         # 格子只放前兩筆，其餘點日期後在詳情看得到；兩種方式都算「出現在月曆」
         detail = client.get(f"/student/schedule?month={month}&day={event['start']:%Y-%m-%d}").get_data(as_text=True)
         assert event["name"] in detail[detail.index('data-month-detail'):], event["name"]
-    april = client.get("/student/schedule?month=2026-04").get_data(as_text=True)
+    april = client.get("/student/schedule?month=2027-04").get_data(as_text=True)  # 116 學年度
     assert 'class="smonth__chip is-' in april and skill["events"][1]["name"] in april  # 格子直接標名稱
 
 
