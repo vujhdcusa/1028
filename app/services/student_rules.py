@@ -69,6 +69,12 @@ def review_open_note(student, today=None):
     return f"{GRADE_LABELS[opening]}開放生成自傳"
 
 
+def can_rank_preferences(student, today=None):
+    """專五上學期起才能排二技正式志願順序；之前只是先選目標校系（11-26）。"""
+    grade = grade_of(student, today)
+    return grade is not None and grade >= current_app.config.get("PREFERENCE_RANK_GRADE", 5)
+
+
 def internship_share_note(student, today=None):
     """實習履歷還不能給導師看時回傳說明（例如「專四開放給導師查看實習履歷」）；可以就回傳 None。（11-26）"""
     grade = grade_of(student, today)

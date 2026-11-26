@@ -1702,6 +1702,7 @@ def target_list():
         selected=selected,
         selected_programs=selected_programs,
         preference_limit=target_preferences.LIMIT,
+        can_rank=student_rules.can_rank_preferences(user),  # 專五上才排志願順序
         needs_preferences=needs_preferences,
         slots=student_rules.target_slots(user),
         cancelled_programs=[p for p in _cancelled_autobiography_programs(user)
@@ -2194,6 +2195,9 @@ def target_preferences_save():
     target_preferences.lock(user)
     formal = target_preferences.current(user, locked=True)
     by_id = {row.rule_version_id: row for row in formal}
+    if ((request.form.get("move") or request.form.get("reorder") == "1")
+            and not student_rules.can_rank_preferences(user)):
+        abort(403, description="專五上學期才開放排正式志願順序，現在先選想去的目標校系就好。")
     try:
         ordered = [int(value) for value in request.form.getlist("program_id")]
     except ValueError:

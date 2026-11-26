@@ -79,3 +79,28 @@ def test_home_button_says_view_from_grade_five(app):
     _grade(app, 5)
     page = login(app, "stu").get("/student/dashboard").get_data(as_text=True)
     assert "查看我的實習履歷" in page and "產生學校格式的實習履歷" not in page
+
+
+def test_nav_puts_targets_first(app):
+    """11-26 使用者：目標與備審排在我的五年前面。"""
+    page = login(app, "stu").get("/student/dashboard").get_data(as_text=True)
+    nav = page.split('id="student-mainnav"', 1)[1].split("</nav>", 1)[0]
+    assert nav.index("目標與備審") < nav.index("我的五年") < nav.index("我的資料") < nav.index("畢業門檻")
+
+
+def test_preference_ranking_opens_at_grade_five(app):
+    from app.services import student_rules
+    with app.app_context():
+        stu = User.query.filter_by(username="stu").one()
+        profile = StudentProfile.query.filter_by(user_id=stu.id).one()
+        profile.admission_year = academic_year_of(date.today()) - 3
+        db.session.commit()
+        assert student_rules.can_rank_preferences(stu) is False
+        profile.admission_year = academic_year_of(date.today()) - 4
+        db.session.commit()
+        assert student_rules.can_rank_preferences(stu) is True
+    _grade(app, 4)
+    client = login(app, "stu")
+    page = client.get("/student/targets").get_data(as_text=True)
+    assert "專五上學期再排正式志願順序" in page
+    assert client.post("/student/targets/preferences", data={"move": "up", "move_id": "1"}).status_code == 403

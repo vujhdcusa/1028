@@ -13,7 +13,7 @@
     <summary class="info-tip__btn" aria-label="目標校系說明" title="目標校系說明"><span aria-hidden="true">?</span></summary>
     <div class="info-tip__body">
       {% if config.LOCAL_DEMO_MODE %}<p>本機展示使用示範校系資料，學年度與招生條件請以當年度官方簡章確認。</p>{% endif %}
-      <p>{% if track == "twotech" %}可比較所有校系，並選最多 {{ preference_limit }} 個二技正式志願。{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>
+      <p>{% if track == "twotech" %}{% if can_rank %}可比較所有校系，並選最多 {{ preference_limit }} 個二技正式志願。{% else %}專一起先選最多 {{ preference_limit }} 個想去的目標校系，照目標準備資料；專五上學期再排正式志願順序。{% endif %}{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>
     </div>
   </details>
 {% endcall %}
@@ -70,7 +70,7 @@
       </ul>
     </div>
     <script src="{{ url_for('static', filename='js/review-status-filter.js') }}" defer></script>
-    <p class="small muted">{% if track == "twotech" %}二技正式志願依自己的就讀意願排列，第 1 志願最想去。{% else %}已選校系依準備度排列。{% endif %}點校系可看採計項目與待補資料。百分比是資料準備度，並非錄取機率。</p>
+    <p class="small muted">{% if track == "twotech" and not can_rank %}現在先選想去的目標校系，照目標準備資料；專五上學期才開放排正式志願順序。{% elif track == "twotech" %}二技正式志願依自己的就讀意願排列，第 1 志願最想去。{% else %}已選校系依準備度排列。{% endif %}點校系可看採計項目與待補資料。百分比是資料準備度，並非錄取機率。</p>
     {% if selected_programs %}
     <div class="my-targets__batch-action mt-1 mb-1">
       <a class="button button--line" href="{{ url_for('student.autobiography_batch', track=track) }}">
@@ -78,13 +78,14 @@
       </a>
     </div>
     {% endif %}
-    <ol class="target-ranking__list"{% if track == 'twotech' and selected_programs|length > 1 %} data-preference-reorder data-save-url="{{ url_for('student.target_preferences_save') }}"{% endif %}>
+    {% set rankable = track == 'twotech' and can_rank %}
+    <ol class="target-ranking__list"{% if rankable and selected_programs|length > 1 %} data-preference-reorder data-save-url="{{ url_for('student.target_preferences_save') }}"{% endif %}>
       {% for program in selected_programs %}
       {% set gap = gaps[program.id] %}
       <li data-review-key="{{ review_status.rows[program.id].status }}"{% if track == 'twotech' %} data-preference-id="{{ program.id }}"{% endif %}>
-        {% if track == 'twotech' and selected_programs|length > 1 %}<span class="preference-grip" data-preference-grip title="拖曳調整志願" aria-hidden="true" hidden>⠿</span>{% endif %}
+        {% if rankable and selected_programs|length > 1 %}<span class="preference-grip" data-preference-grip title="拖曳調整志願" aria-hidden="true" hidden>⠿</span>{% endif %}
         <a data-feature-id="student-targets-my-gap" class="target-ranking__row" href="{{ url_for('student.target_gap', program_id=program.id) }}">
-          <span class="target-ranking__name"><span class="target-ranking__number">{{ loop.index }}.</span> {{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span></span>
+          <span class="target-ranking__name">{% if rankable %}<span class="target-ranking__number">{{ loop.index }}.</span> {% endif %}{{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span></span>
           <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
           <span class="target-ranking__bar" role="img" aria-label="{{ program.school_name }} {{ program.department_name }}準備度 {{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}"><span style="width: {{ gap.readiness or 0 }}%"></span></span>
         </a>
@@ -103,19 +104,21 @@
           <form method="post" action="{{ url_for('student.target_preferences_save') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="move_id" value="{{ program.id }}">
+            {% if rankable %}
             <button class="button button--line" type="submit" name="move" value="up"{% if loop.first %} disabled{% endif %}>往上移</button>
             <button class="button button--line" type="submit" name="move" value="down"{% if loop.last %} disabled{% endif %}>往下移</button>
+            {% endif %}
           </form>
           <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="button button--quiet" type="submit">移除志願</button>
+            <button class="button button--quiet" type="submit">{{ "移除志願" if rankable else "移除目標" }}</button>
           </form>
         </div>
         {% endif %}
       </li>
       {% endfor %}
     </ol>
-    {% if track == 'twotech' and selected_programs|length > 1 %}
+    {% if rankable and selected_programs|length > 1 %}
     <p class="small" data-preference-status role="status"></p>
     <script src="{{ url_for('static', filename='js/preference-reorder.js') }}" defer></script>
     {% endif %}
