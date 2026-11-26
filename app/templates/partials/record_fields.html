@@ -4,6 +4,22 @@
 {% set current_category = v.category if v.category is defined else v.get("category", "") %}
 {% set current_year = (v.school_year if v.school_year is defined else v.get("school_year", "")) or "" %}
 {% set current_semester = (v.semester if v.semester is defined else v.get("semester", "")) or "" %}
+{# 2026-11-26 使用者：不同類別要有不同的填寫頁（例如競賽要能上傳獎狀）。欄位相同、只換名稱與提示，不改資料表。 #}
+{% set cat_text = {
+  "activity": {"title": "活動名稱", "title_ph": "例如：資訊週志工、校慶園遊會", "desc": "活動內容", "desc_hint": "做了什麼，之後寫自傳會用到",
+               "role_hint": "團體活動裡哪些是你自己做的？例如：負責報到與動線規劃", "ach": "數字成果", "ach_hint": "人數、件數、花了多久。例如：報名 120 人、辦了 2 天",
+               "upload": "活動照片或參加證明（選填）", "upload_hint": "可以先不放，之後在下方「佐證」補"},
+  "competition": {"title": "競賽名稱", "title_ph": "例如：全國技藝競賽 資訊類、校內程式設計比賽", "desc": "比賽內容", "desc_hint": "比賽題目、你們做的作品或解法",
+                  "role_hint": "參賽身分與負責的部分，例如：隊長，負責程式與簡報", "ach": "得獎名次", "ach_hint": "例如：第一名、佳作、入圍；沒得獎也可以寫「參賽」",
+                  "upload": "獎狀照片或 PDF（選填）", "upload_hint": "拍獎狀正面就好，之後可以放進備審與實習履歷"},
+  "service": {"title": "服務名稱", "title_ph": "例如：社區長照據點電腦教學、圖書館志工", "desc": "服務內容", "desc_hint": "服務單位、服務對象、做了什麼",
+              "role_hint": "你負責的服務工作，例如：教長輩用手機視訊", "ach": "服務時數", "ach_hint": "例如：共 24 小時、服務 15 位長輩",
+              "upload": "服務證明或時數單（選填）", "upload_hint": "時數證明、感謝狀或服務照片"},
+  "leadership": {"title": "職務名稱", "title_ph": "例如：班級學藝股長、資管學會活動長", "desc": "工作內容", "desc_hint": "這個職務平常要做哪些事",
+                 "role_hint": "你主導或負責的事，例如：規劃迎新活動與經費", "ach": "任期與成果", "ach_hint": "例如：專三上下學期、辦了 3 場活動",
+                 "upload": "幹部證明或聘書（選填）", "upload_hint": "聘書、幹部證明或活動照片"},
+} %}
+{% set ct = cat_text.get(current_category) or cat_text["activity"] %}
 {% if fixed_project %}<input type="hidden" name="category" value="project">
 {% else %}<fieldset class="field">
   <legend>類別</legend>
@@ -13,7 +29,7 @@
     {% endfor %}
   </div>
 </fieldset>{% endif %}
-<label class="field">{{ "作品名稱" if fixed_project else "名稱" }}<input name="title" value="{{ (v.title if v.title is defined else v.get('title', '')) or '' }}" placeholder="{{ '例如：校園導覽網站、社區文化短片' if fixed_project else '例如：資訊週志工、班級學藝股長' }}" required></label>
+<label class="field">{% if fixed_project %}作品名稱{% else %}<span data-cat-text="title">{{ ct.title }}</span>{% endif %}<input name="title" value="{{ (v.title if v.title is defined else v.get('title', '')) or '' }}" placeholder="{{ '例如：校園導覽網站、社區文化短片' if fixed_project else ct.title_ph }}"{% if not fixed_project %} data-cat-placeholder="title_ph"{% endif %} required></label>
 <div class="field-row">
   <label class="field">年級
     <select name="school_year">
@@ -31,7 +47,12 @@
     </select>
   </label>
 </div>
-<label class="field">{{ "作品簡介" if fixed_project else "說明" }} <small>{{ "介紹作品做了什麼、解決什麼問題。" if fixed_project else "做了什麼，之後寫自傳會用到" }}</small><textarea name="description">{{ (v.description if v.description is defined else v.get('description', '')) or '' }}</textarea></label>
+<label class="field">{% if fixed_project %}作品簡介 <small>介紹作品做了什麼、解決什麼問題。</small>{% else %}<span data-cat-text="desc">{{ ct.desc }}</span> <small data-cat-text="desc_hint">{{ ct.desc_hint }}</small>{% endif %}<textarea name="description">{{ (v.description if v.description is defined else v.get('description', '')) or '' }}</textarea></label>
+{% if not fixed_project %}
+{# 新增時就能附上檔案（競賽的獎狀等）；不放也可以 #}
+{% from "partials/files.html" import upload_field with context %}
+<div data-cat-upload>{{ upload_field(name="evidence_file", label=ct.upload, hint=ct.upload_hint, accept="image/png,image/jpeg,.pdf", required=false, label_key="upload") }}</div>
+{% endif %}
 {# 寫自傳用的四個細節（設計書 D-1）：各校備審指引都要求團體作品寫個人貢獻、成果與反思。都可以先留空。 #}
 <fieldset class="field story-fields">
   <legend>寫自傳用的細節 <small>都可以先留空，之後再補</small></legend>
@@ -41,9 +62,32 @@
     ("learned", "學到什麼", "原本不會什麼、過程遇到什麼困難、後來怎麼解決", 3),
     ("domain_tags", "相關領域", "用頓號分開，例如：系統開發、醫療資訊、數位學習", 0)] %}
   {% set current = (v[key] if v[key] is defined else v.get(key, '')) or '' %}
-  <label class="field">{{ label }} <small>{{ hint }}</small>
+  {% if not fixed_project and key == "role" %}<label class="field">{{ label }} <small data-cat-text="role_hint">{{ ct.role_hint }}</small>
+  {% elif not fixed_project and key == "achievement" %}<label class="field"><span data-cat-text="ach">{{ ct.ach }}</span> <small data-cat-text="ach_hint">{{ ct.ach_hint }}</small>
+  {% else %}<label class="field">{{ label }} <small>{{ hint }}</small>{% endif %}
     {% if rows %}<textarea name="{{ key }}" rows="{{ rows }}">{{ current }}</textarea>{% else %}<input name="{{ key }}" value="{{ current }}">{% endif %}
   </label>
   {% endfor %}
 </fieldset>
+{% if not fixed_project %}
+<script type="application/json" data-cat-texts>{{ cat_text|tojson }}</script>
+<script>
+(function () {
+  var data = document.querySelector("[data-cat-texts]");
+  var form = data && data.closest("form");
+  if (!form) return;
+  var texts = JSON.parse(data.textContent);
+  function apply(cat) {
+    var t = texts[cat];
+    if (!t) return;
+    form.querySelectorAll("[data-cat-text]").forEach(function (el) { var v = t[el.getAttribute("data-cat-text")]; if (v !== undefined) el.textContent = v; });
+    form.querySelectorAll("[data-cat-placeholder]").forEach(function (el) { el.placeholder = t[el.getAttribute("data-cat-placeholder")] || el.placeholder; });
+    form.setAttribute("data-category", cat);
+  }
+  form.addEventListener("change", function (e) { if (e.target.name === "category") apply(e.target.value); });
+  var checked = form.querySelector('input[name="category"]:checked');
+  if (checked) apply(checked.value);
+})();
+</script>
+{% endif %}
 {% endmacro %}
