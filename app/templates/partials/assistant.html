@@ -20,7 +20,7 @@
     {% set context_actions = [("上傳成績單或證照", url_for("student.learning_profile_upload_page")), ("查看學習資料", url_for("student.learning_profile"))] %}
     {% set context_prompts = ["上傳後要怎麼確認資料？"] %}
   {% elif endpoint in ("student.target_list", "student.matching", "student.target_gap") %}
-    {% set context_actions = [("查看目標校系", url_for("student.target_list")), ("查看招生時程", url_for("student.schedule"))] %}
+    {% set context_actions = [("查看目標校系", url_for("student.target_list")), ("查看升學時程", url_for("student.schedule"))] %}
     {% set context_prompts = ["怎麼看校系的採計項目和準備度？", "目標校系還缺什麼？"] %}
   {% elif endpoint == "student.autobiography" %}
     {% set context_actions = [("回目標校系", url_for("student.target_list"))] %}

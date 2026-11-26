@@ -69,12 +69,12 @@ def staff_nav_groups(user):
                 ("導師班級", url_for("admin.classes"), "class"),
                 ("Google 登入設定", url_for("admin.google_workspace_page"), "key"),
             ] + _optional("批次新增學生", "admin.student_batch_page", "people")),
-            ("課程與招生", "book", [
+            ("課程與升學", "book", [
                 ("修業科目表", url_for("admin.curriculum_home"), "book"),
                 ("課程規則", url_for("admin.course_rules"), "rule"),
-                ("校系資料", url_for("admin.programs"), "school"),
-                ("學校資料", url_for("admin_schools.schools_page"), "school"),
-                ("招生資料 Agent", url_for("admin.agent_home"), "spark"),
+                ("二技升學校系", url_for("admin.programs"), "school"),
+                ("升學學校與地圖", url_for("admin_schools.schools_page"), "school"),
+                ("升學管道與簡章 Agent", url_for("admin.agent_home"), "spark"),
                 # 2026-11-26 管理員走查：學生端校系篩選是依校系資料自動產生（target_filters），從沒讀過這裡的選項，
                 # 管理員在這頁新增什麼都不會生效；先拿掉選單（路由與資料保留，網址仍可開）
             ]),
@@ -90,7 +90,7 @@ def staff_nav_groups(user):
                 ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
                 ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
-                ("系統安全自我檢查", url_for("admin_security.security_check_page"), "key"),
+                ("資安檢查", url_for("admin_security.security_check_page"), "key"),
                 ("功能開關", url_for("admin.feature_switches_page"), "rule"),
             ]),
         ]

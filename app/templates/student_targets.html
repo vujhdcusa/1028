@@ -23,7 +23,7 @@
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.target_list', track='twotech') }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
     <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.target_list', track='transfer') }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
   </nav>
-  <nav class="target-page-tools__links" aria-label="升學資源"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看招生時程</a><a class="button button--small button--quiet" data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small button--quiet" data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>
+  <nav class="target-page-tools__links" aria-label="升學資源"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看升學時程</a><a class="button button--small button--quiet" data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small button--quiet" data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>
   </div>
   <p class="notice notice--warn mb-1" data-year-notice>{{ year_notice }}</p>
   {% if focus %}{% include "partials/focus.html" %}{% endif %}

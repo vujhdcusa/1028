@@ -64,7 +64,7 @@ HELP["staff"] = [{"title": "科辦", "items": [
     {"q": "主任怎麼確認轉科結案？", "a": "主任核對案件後確認結案，系統才更新學生班級與學年度。", "link": "staff.transfer_reviews", "label": "轉科核對案件", "gif": "chief-transfer-close.gif", "gif_alt": "主任核對轉科案件並確認結案的操作動畫"},
 ]}]
 HELP["admin"] = [{"title": "管理員", "items": [
-    {"q": "招生資料怎麼更新？", "a": "招生資料 Agent 抓到的是候選版本，比對差異、人工核准後才會發布。", "link": "admin.agent_home", "label": "去招生資料"},
+    {"q": "升學簡章資料怎麼更新？", "a": "升學管道與簡章 Agent 抓到的是候選版本，比對差異、人工核准後才會發布。", "link": "admin.agent_home", "label": "去招生資料"},
     {"q": "怎麼建立教職員帳號？", "a": "在帳號管理選身分並填寫資料，設定登入方式後建立。", "link": "admin.accounts", "label": "去帳號管理", "gif": "admin-create-teacher.gif", "gif_alt": "填寫教職員資料並建立帳號的操作動畫"},
     {"q": "怎麼送核及更正轉科案件？", "a": "先查九碼學號並送科助核對；退回時更正資料後重送。", "link": "admin.transfer_reviews", "label": "轉科核對案件", "gif": "admin-transfer-review-clear.gif", "gif_alt": "管理員查學號送核並在退回後更正重送的操作動畫"},
 ]}]

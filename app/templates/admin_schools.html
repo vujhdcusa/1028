@@ -3,14 +3,14 @@
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-schools" %}
 
-{% block title %}學校資料｜資管科智慧學習歷程系統{% endblock %}
+{% block title %}升學學校與地圖｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "學校資料") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "升學學校與地圖") }}{% endblock %}
 
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="admin">
   <header class="work-heading">
-    <div><h1>學校資料</h1><p>學生端「目標校系」的台灣地圖、北中南東地區按鈕與學校卡片都讀這裡。學校名稱要和簡章上的校名一樣，科系名稱也要和簡章一樣，才對得上。</p></div>
+    <div><h1>升學學校與地圖</h1><p>學生端「目標校系」的台灣地圖、北中南東地區按鈕與學校卡片都讀這裡。學校名稱要和簡章上的校名一樣，科系名稱也要和簡章一樣，才對得上。</p></div>
   </header>
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
 

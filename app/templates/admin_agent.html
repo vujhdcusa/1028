@@ -4,14 +4,14 @@
 {% set task_names = {"admission_source_search": "上網找來源", "admission_source_check": "檢查來源", "admission_extract": "擷取加權", "agent_patrol": "升學 Agent 巡查"} %}
 {% set task_status = {"stopped": ("已停止", "tag--warn"), "succeeded": ("成功", "tag--ok"), "failed": ("失敗", "tag--danger"), "running": ("執行中", "tag--warn"), "pending": ("等待中", "tag")} %}
 
-{% block title %}招生資料 Agent｜資管科智慧學習歷程系統{% endblock %}
+{% block title %}升學管道與簡章 Agent｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "招生資料 Agent") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "升學管道與簡章 Agent") }}{% endblock %}
 
 {% block content %}
 <section class="work-shell" data-work-role="admin">
   <header class="work-heading">
-    <div><h1>招生資料 Agent</h1>
+    <div><h1>升學管道與簡章 Agent</h1>
       <p>Agent 每年檢查官方簡章有沒有更新；有更新就擷取資管相關校系的備審加權，建立「候選」版本。<b>你核准後學生才看得到</b>，Agent 不會自己發布。</p></div>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
@@ -72,7 +72,7 @@
   </section>
 
   <section class="work-panel" id="source-changes" data-tour="查看偵測到的更新，擷取候選校系。" data-tour-order="3">
-    <div class="work-panel__head"><div><h2>偵測到的更新</h2><p>按「擷取加權」後，Agent 會建立候選校系，到「校系資料」核對後再核准。</p></div></div>
+    <div class="work-panel__head"><div><h2>偵測到的更新</h2><p>按「擷取加權」後，Agent 會建立候選校系，到「二技升學校系」核對後再核准。</p></div></div>
     {% if changes %}
     <div class="table-wrap">
       <table class="data-table">
@@ -102,7 +102,7 @@
 
   {% if schedule_groups %}
   <section class="work-panel" id="candidate-schedules" data-tour="對照原文後核准或退回候選日程。" data-tour-order="4">
-    <div class="work-panel__head"><div><h2>候選招生日程</h2><p>Agent 從官方日程表擷取的日程。<b>請對照原文</b>，整組核准後才會取代招生時程頁的日程；退回不會影響目前的日程。</p></div></div>
+    <div class="work-panel__head"><div><h2>候選招生日程</h2><p>Agent 從官方日程表擷取的日程。<b>請對照原文</b>，整組核准後才會取代升學時程頁的日程；退回不會影響目前的日程。</p></div></div>
     {% for group in schedule_groups %}
     <h3>{{ group.year }} 學年度{{ group.label }}（{{ group.rows|length }} 項）{% if group.source %}<span class="small">：<a href="{{ group.source }}" target="_blank" rel="noopener noreferrer">原文</a></span>{% endif %}</h3>
     <div class="table-wrap">
@@ -121,7 +121,7 @@
         </tbody>
       </table>
     </div>
-    {% if group.missing %}<p class="small">目前日程有、這次沒擷取到：{{ group.missing|join("、") }}（核准後這些項目會從招生時程頁消失，請確認原文真的沒有）。</p>{% endif %}
+    {% if group.missing %}<p class="small">目前日程有、這次沒擷取到：{{ group.missing|join("、") }}（核准後這些項目會從升學時程頁消失，請確認原文真的沒有）。</p>{% endif %}
     <div class="record-card__actions mb-1">
       <form method="post" action="{{ url_for('admin.agent_schedule_decide', channel=group.channel, year=group.year, decision='approve') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit">核准這一組（取代目前的日程）</button></form>
       <form method="post" action="{{ url_for('admin.agent_schedule_decide', channel=group.channel, year=group.year, decision='reject') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">退回</button></form>

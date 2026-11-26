@@ -67,7 +67,7 @@ def test_student_filters_by_region_and_sees_school_card(app):
 
     card = client.get("/student/targets?school=國立臺中科技大學&region=中部").get_data(as_text=True)
     assert 'id="school-card"' in card
-    for text in ("https://www.nutc.edu.tw/", "https://admission.nutc.edu.tw/", "在 Google 地圖開啟", "招生時程",
+    for text in ("https://www.nutc.edu.tw/", "https://admission.nutc.edu.tw/", "在 Google 地圖開啟", "升學時程",
                  "https://im.nutc.edu.tw/"):  # 官網、招生網站、科系介紹＝至少三個網站
         assert text in card
     # 亂填地區或學校就當沒選
@@ -93,7 +93,7 @@ def test_import_rejects_bad_rows_and_updates_existing(app):
 def test_admin_edits_exports_imports_and_checks_links(app, monkeypatch):
     admin = login(app, "adm")
     page = admin.get("/admin/schools").get_data(as_text=True)
-    assert "學校資料" in page and "匯出學校" in page and "檢查連結" in page
+    assert "升學學校與地圖" in page and "匯出學校" in page and "檢查連結" in page
 
     with app.app_context():
         school_id = School.query.filter_by(name="國立中興大學").one().id

@@ -1,3 +1,13 @@
+## 2026-11-26｜Claude｜後台改名（不像招生系統）與資安檢查頁
+
+- 目標：使用者指出「我們是學習歷程系統，為什麼變成招生系統」，並確認改名表；「系統安全自我檢查」只檢查設定，要看得到系統已有的資安防護。
+- 改名（只改畫面上看得到的字，程式註解不動）：選單分組「課程與招生」→「課程與升學」；「招生資料 Agent」→「升學管道與簡章 Agent」（含公告頁返回連結、巡查訊息、AI 執行紀錄、說明問答、公告頁來源說明）；「校系資料」→「二技升學校系」；「學校資料」→「升學學校與地圖」；學生頁「招生時程」→「升學時程」（頁標題、快捷鈕、地圖卡片、小助手與配對頁的連結、核准訊息）。「招生簡章」「官方招生資料」指的是各校自己的招生，用詞正確，保留。
+- 資安檢查頁（原「系統安全自我檢查」，選單同步改名）：分三塊。①設定檢查（原本的即時檢查）；②系統已有的資安防護：登入錯誤鎖定、密碼規則、雙重驗證、表單防偽造、操作紀錄、送外部 AI 前遮蔽個資、角色權限、上傳限制，能看紀錄的附「去看」連結；③最近一次資安測試（2026-11-25 報告）：H1、H2 已修正（`b8ff121a`），H3、H4 屬部署設定、由上方設定檢查追蹤，中低風險 6 項寫「待確認」，沒有說成已修。資料放在 `security_check.py` 的 `PROTECTIONS`、`LAST_AUDIT`。
+- 合併：定版分支已提交的 `89668e3a`、D 的系統效能開關 `3a26c05b`（使用者同意一起併）。
+- 修改檔案：`app/services/staff_nav.py`、`app/services/security_check.py`、`app/routes/admin_security.py`、`app/routes/admin.py`、`app/routes/student.py`、`app/content/help.py`、`app/services/agent_patrol.py`、`app/services/ai_run_log.py`、`app/services/assistant_agent_service.py`、`app/templates/admin_security_check.html`、`admin_agent.html`、`admin_announcement_form.html`、`admin_announcements.html`、`admin_dashboard.html`、`admin_programs.html`、`admin_schools.html`、`announcement_detail.html`、`student_schedule.html`、`student_targets.html`、`student_matching.html`、`student_matching_detail.html`、`partials/assistant.html`、`partials/quick_dock.html`、`partials/school_map.html`；測試 `tests/test_admin_w3_pages.py`（新增資安頁三區塊與連結可開）、`test_auth.py`、`test_staff_shell.py`、`test_school_directory.py`、`test_matching_page.py`、`test_announcements.py`。
+- 驗證結果：相關測試 151 項通過；測試站 5251（新建示範資料）管理員五頁與學生升學時程頁，1280、375、深淺色共 24 張截圖，標題都是新名稱、主控台 0 錯誤。資安防護清單第一版被共用清單樣式擠成一字一行，已改好再截圖確認。改前截圖沒有從展示站 5097 拍（登入會寫登入紀錄，展示站資料不准動）。完整測試 2566 項通過、1 項略過、1 項失敗：`tests/test_form_library_routes.py::test_forms_page_search_and_empty_state`，原因不是這次修改，是定版分支 `b702df77`（管理員端走查）把表單頁「目前沒有開放給你的表單」在有學校官網連結時改成另一句，測試還在找舊字；已回報主對話。
+- 下一步：依主對話協調，只提交在本分支，由主對話併進整合分支 `claude/integration-1126` 並統一重開 5097。
+
 ## 2026-11-26｜Claude｜示範學生張小華學號改成 111534903（和入學學年度 111 一致）
 
 - 目標：使用者發現示範學生 `113534903` 學號開頭是 113，系統卻用 111 學年度科目表算畢業門檻。原因是示範資料刻意把她設成 111 學年度入學（專五，才能示範產生自傳），學號沿用 1135349xx。使用者決定改學號為 111。

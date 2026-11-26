@@ -2084,7 +2084,7 @@ def calendar_ics(token):
     headers = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"}
     if student is None:
         return current_app.response_class(
-            "訂閱網址無效或已重設。請登入系統，在招生時程頁取得目前的網址。",
+            "訂閱網址無效或已重設。請登入系統，在升學時程頁取得目前的網址。",
             status=404, mimetype="text/plain", headers=headers,
         )
     headers["Content-Disposition"] = 'inline; filename="schedule.ics"'
