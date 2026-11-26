@@ -99,14 +99,16 @@ document.querySelectorAll("[data-gap-board]").forEach((board) => {
 document.querySelectorAll("[data-count]").forEach((el) => {
   const target = Number(el.dataset.count);
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce || Number.isNaN(target)) { el.textContent = target; return; }
-  const start = performance.now();
+  // 2026-11-26 實測：原本先把數字改成 0 再等動畫；分頁在背景或特效關閉時動畫不跑，就一直顯示 0%。
+  // 改成第一個畫面真的開始畫時才從 0 跳起；動畫沒跑，數字就維持伺服器印的正確值。
+  if (reduce || Number.isNaN(target) || document.hidden) { el.textContent = target; return; }
+  let start = null;
   const step = (now) => {
+    if (start === null) start = now;
     const t = Math.min((now - start) / 1400, 1);
     el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
     if (t < 1) requestAnimationFrame(step);
   };
-  el.textContent = "0";
   requestAnimationFrame(step);
 });
 

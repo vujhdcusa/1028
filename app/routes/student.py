@@ -1588,7 +1588,9 @@ def target_list():
         if not is_transfer(program) and not any(p.id == program.id for p in published_programs()):
             error = target_preferences.NOT_FORMAL
         elif len(formal) >= target_preferences.LIMIT:
-            error = target_preferences.RESOLVE if len(formal) > target_preferences.LIMIT else target_preferences.FULL
+            error = (target_preferences.RESOLVE if len(formal) > target_preferences.LIMIT
+                     else target_preferences.FULL if student_rules.can_rank_preferences(user)
+                     else target_preferences.FULL_TARGETS)  # 專四以前叫目標校系（11-26）
         else:
             target = StudentTarget(student_id=user.id, rule_version_id=program.id)
             if not is_transfer(program):
@@ -1905,6 +1907,7 @@ def matching():
         user=user,
         year_notice=year_notice([r["program"] for r in rows]),
         preference_full=track == "twotech" and len(target_preferences.current(user)) >= target_preferences.LIMIT,
+        can_rank=student_rules.can_rank_preferences(user),
         rows=rows[:show],
         matched=len(rows),
         more=len(rows) > show,
@@ -1936,6 +1939,7 @@ def matching_detail(program_id):
         "student_matching_detail.html",
         user=user,
         preference_full=not is_transfer(program) and len(target_preferences.current(user)) >= target_preferences.LIMIT,
+        can_rank=student_rules.can_rank_preferences(user),
         row=row,
         selected=selected,
         days_left=days_left,

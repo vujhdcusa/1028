@@ -77,6 +77,8 @@
               data-title="{{ sheet.title }}" data-detail="{{ sheet.detail }}" data-href="{{ sheet.href }}"
               style="--x: {{ sheet.x }}%; --y: {{ sheet.y }}%; --mx: {{ sheet.mx }}%; --my: {{ sheet.my }}%; --r: {{ sheet.turn }}deg; --p: {{ sheet.pages }}; --d: {{ (loop.index0 * 0.05) | round(2) }}s; --cat: var(--cat-{{ sheet.key }});"
               aria-label="{{ sheet.label }}，{{ sheet.grade_label }}：{{ sheet.title }}，按下打開">
+        {# 2026-11-26 指導老師：資料多時不能一張一張點開才知道是什麼，紙上直接印分類與標題 #}
+        <span class="dsheet__face" aria-hidden="true"><span class="dsheet__kind">{{ sheet.label }}</span><span class="dsheet__title">{{ sheet.title }}</span></span>
         <span class="dsheet__tag">{{ sheet.title }}</span>
       </button>
       {% endfor %}

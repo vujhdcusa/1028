@@ -1,7 +1,7 @@
 """學生主線的四個步驟，以及「下一步該做什麼」。
 
-① 收集資料：至少有一筆已確認的成績（成績單是備審的基礎）
-② 選目標校系：選了至少一個
+① 選目標校系：選了至少一個（2026-11-26 指導老師：先有目標才知道要準備什麼，所以排第一）
+② 收集資料：至少有一筆已確認的成績（成績單是備審的基礎）
 ③ 補齊缺件：第一個目標校系的準備度達到 100%
 ④ 導師確認與下載：第一個目標校系的導師確認狀態為「已確認」
 
@@ -17,7 +17,7 @@ from app.services.journey_service import build_journey
 from app.services.package_service import latest_review
 from app.services import student_review_status
 
-STEP_TITLES = ["收集資料", "選目標校系", "補齊缺件", "導師確認與下載"]
+STEP_TITLES = ["選目標校系", "收集資料", "補齊缺件", "導師確認與下載"]
 
 
 def _add_link(category):
@@ -37,13 +37,13 @@ def student_progress(user):
     review = latest_review(user, program) if program else None
 
     done = [
-        journey["totals"]["grades"] > 0,
         program is not None,
+        journey["totals"]["grades"] > 0,
         bool(gap) and gap["readiness"] == 100,
         bool(review) and review.status == "confirmed",
     ]
     gap_url = url_for("student.target_gap", program_id=program.id) if program else url_for("student.target_list")
-    hrefs = [url_for("main.student_dashboard"), url_for("student.target_list"), gap_url, gap_url + "#review"]
+    hrefs = [url_for("student.target_list"), url_for("main.student_dashboard"), gap_url, gap_url + "#review"]
 
     current = next((index for index, finished in enumerate(done) if not finished), None)
     steps = [{
@@ -61,9 +61,9 @@ def student_progress(user):
     elif pending_docs:
         action = {"text": f"確認你上傳的 {pending_docs} 份文件", "href": url_for("student.learning_profile")}
     elif not done[0]:
-        action = {"text": "上傳成績單，開始整理", "href": url_for("student.learning_profile_upload_page")}
+        action = {"text": "先選一個想去的目標校系，才知道要準備什麼", "href": url_for("student.target_list")}
     elif not done[1]:
-        action = {"text": "選一個想申請的目標校系", "href": url_for("student.target_list")}
+        action = {"text": "上傳成績單，開始整理", "href": url_for("student.learning_profile_upload_page")}
     elif not done[2] and gap["priority_id"]:
         item = next(item for item in gap["items"] if item["id"] == gap["priority_id"])
         category = item["next_key"]
