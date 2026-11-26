@@ -97,9 +97,9 @@ def test_admin_navigation_groups_all_management_links_without_losing_access():
     client.post('/login', data={'username': 'admin', 'password': 'test-password'})
     page = client.get('/admin/dashboard').get_data(as_text=True)
     assert 'aria-label="功能分類"' in page
-    for label in ('帳號與角色', '課程與招生', '資料與紀錄', '系統設定'):
+    for label in ('帳號與角色', '課程與升學', '資料與紀錄', '系統設定'):
         assert f'<span class="sidebar__group-name">{label}</span>' in page  # 2026-11-24 共用側欄：兩層分組
-    for label in ('帳號管理', '導師班級', '課程規則', '校系資料', '招生資料 Agent', 'OCR 辨識設定', '檔案存放設定', '操作紀錄'):
+    for label in ('帳號管理', '導師班級', '課程規則', '二技升學校系', '升學管道與簡章 Agent', 'OCR 辨識設定', '檔案存放設定', '操作紀錄'):
         assert label in page
     # 規格：清單類型與送審檢查清單先隱藏，只拿掉選單（路由與資料保留）
     assert '送審檢查清單' not in page and '/admin/project-types' not in page

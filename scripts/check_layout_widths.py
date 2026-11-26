@@ -20,22 +20,22 @@ ALLOWED_FIXED = ("sv2-tabbar", "assistant__toggle", "bg-squares", "skip-link", "
 # 頁首 .masthead 允許黏在頂端（填寫頁會在打字與閱讀時收起，由 B1 檢查）；彩蛋提示會自動消失。
 # (角色帳號, 頁面路徑, 名稱, 打字測試的輸入框選擇器)
 PAGES = [
-    ("113534903", "/student/dashboard", "學生首頁", None),
-    ("113534903", "/student/learning-profile", "我的資料", None),
-    ("113534903", "/student/graduation-check", "畢業門檻", None),
-    ("113534903", "/student/targets", "目標校系", None),
-    ("113534903", "/student/targets/{program}", "備審資料", None),
-    ("113534903", "/student/autobiography?program_id={program}", "寫自傳", "textarea[name^=paragraph_]"),
-    ("113534903", "/student/portfolio-view/{program}", "預覽 A4", None),
-    ("113534903", "/student/autobiography/batch", "批次生成", None),
-    ("113534903", "/student/internship-resume", "實習履歷", "textarea[name^=text_]"),
+    ("111534903", "/student/dashboard", "學生首頁", None),
+    ("111534903", "/student/learning-profile", "我的資料", None),
+    ("111534903", "/student/graduation-check", "畢業門檻", None),
+    ("111534903", "/student/targets", "目標校系", None),
+    ("111534903", "/student/targets/{program}", "備審資料", None),
+    ("111534903", "/student/autobiography?program_id={program}", "寫自傳", "textarea[name^=paragraph_]"),
+    ("111534903", "/student/portfolio-view/{program}", "預覽 A4", None),
+    ("111534903", "/student/autobiography/batch", "批次生成", None),
+    ("111534903", "/student/internship-resume", "實習履歷", "textarea[name^=text_]"),
     ("teacher01", "/teacher/dashboard", "導師工作台", None),
     ("teacher01", "/teacher/graduation", "導師畢業門檻", None),
     ("teacher01", "/teacher/roster", "導師學生名單", None),
     ("teacher01", "/teacher/targets", "導師目標校系", None),
-    ("teacher01", "/teacher/autobiography/review/113534903", "導師審閱", None),
+    ("teacher01", "/teacher/autobiography/review/111534903", "導師審閱", None),
     ("chief01", "/staff/students", "主任學生名單", None),
-    ("chief01", "/staff/students/113534903", "主任學生詳細", None),
+    ("chief01", "/staff/students/111534903", "主任學生詳細", None),
 ]
 
 CHECK_JS = r"""

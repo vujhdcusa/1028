@@ -87,9 +87,9 @@ def test_admin_sidebar_groups_all_management_links_without_e_certificate():
     html = client.get("/admin/dashboard").get_data(as_text=True)
     side = sidebar_of(html)
     titles = re.findall(r'class="sidebar__group-title"[^>]*>.*?<span class="sidebar__group-name">(.*?)</span>', side, re.S)
-    assert titles == ["帳號與角色", "課程與招生", "資料與紀錄", "系統設定"]
+    assert titles == ["帳號與角色", "課程與升學", "資料與紀錄", "系統設定"]
     labels = labels_of(side)
-    for label in ("系統總覽", "帳號管理", "導師班級", "課程規則", "校系資料", "招生資料 Agent", "OCR 辨識設定",
+    for label in ("系統總覽", "帳號管理", "導師班級", "課程規則", "二技升學校系", "升學管道與簡章 Agent", "OCR 辨識設定",
                   "檔案存放設定", "操作紀錄", "AI 設定", "年級總覽"):
         assert label in labels
     assert "電子獎狀" not in side and "專題規則" not in side

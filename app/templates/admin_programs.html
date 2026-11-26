@@ -2,14 +2,14 @@
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-programs" %}
 
-{% block title %}校系資料｜資管科智慧學習歷程系統{% endblock %}
+{% block title %}二技升學校系｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "校系資料") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "二技升學校系") }}{% endblock %}
 
 {% block content %}
 <section class="work-shell" data-work-role="admin">
   <header class="work-heading">
-    <div><h1>校系資料</h1>
+    <div><h1>二技升學校系</h1>
       <p>學生只看得到「正式」的校系。候選資料（之後由 Agent 擷取）要先在這裡核對加權與對應的資料類別，再改為正式。</p></div>
     <form method="post" action="{{ url_for('admin.programs_import_seed') }}" data-tour="需要初始校系資料時，載入系統內建的 116 學年度資料。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">載入內建校系資料</button></form>
   </header>

@@ -484,11 +484,11 @@ def insights(sections):
     if b["failed"]:
         out.append({"level": "warn", "title": f"簡章擷取失敗 {b['failed']} 次",
                     "hint": "失敗的簡章要重新檢查來源，或直接手動建立候選校系。",
-                    "href": url_for("admin.agent_home"), "action": "招生資料 Agent"})
+                    "href": url_for("admin.agent_home"), "action": "升學管道與簡章 Agent"})
     if b["pending"]:
         out.append({"level": "warn", "title": f"{b['pending']} 批擷取出的候選校系等你核准",
                     "hint": "核准前學生看不到；請對照簡章原文確認加權與報名資格。",
-                    "href": url_for("admin.programs"), "action": "校系資料"})
+                    "href": url_for("admin.programs"), "action": "二技升學校系"})
     quota = quota_summary()
     if quota["at_limit"]:
         out.append({"level": "warn", "title": f"今天有 {quota['at_limit']} 位學生用完學校 AI 額度（每人 {quota['limit']} 次）",

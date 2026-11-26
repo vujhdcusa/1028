@@ -461,7 +461,7 @@ def test_approve_redirect_keeps_approved_message(tmp_path):
     _candidate_schedule(app)
     page = _client(app, "admin").post("/admin/agent/schedule/skill_review/117/approve",
                                       follow_redirects=True).get_data(as_text=True)
-    assert "117 學年度：已核准，招生時程頁改用這一組日程（2 項）" in page
+    assert "117 學年度：已核准，升學時程頁改用這一組日程（2 項）" in page
     assert "公告草稿已擬好" in page
 
 

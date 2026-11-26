@@ -1,3 +1,21 @@
+## 2026-11-26｜Claude｜後台改名（不像招生系統）與資安檢查頁
+
+- 目標：使用者指出「我們是學習歷程系統，為什麼變成招生系統」，並確認改名表；「系統安全自我檢查」只檢查設定，要看得到系統已有的資安防護。
+- 改名（只改畫面上看得到的字，程式註解不動）：選單分組「課程與招生」→「課程與升學」；「招生資料 Agent」→「升學管道與簡章 Agent」（含公告頁返回連結、巡查訊息、AI 執行紀錄、說明問答、公告頁來源說明）；「校系資料」→「二技升學校系」；「學校資料」→「升學學校與地圖」；學生頁「招生時程」→「升學時程」（頁標題、快捷鈕、地圖卡片、小助手與配對頁的連結、核准訊息）。「招生簡章」「官方招生資料」指的是各校自己的招生，用詞正確，保留。
+- 資安檢查頁（原「系統安全自我檢查」，選單同步改名）：分三塊。①設定檢查（原本的即時檢查）；②系統已有的資安防護：登入錯誤鎖定、密碼規則、雙重驗證、表單防偽造、操作紀錄、送外部 AI 前遮蔽個資、角色權限、上傳限制，能看紀錄的附「去看」連結；③最近一次資安測試（2026-11-25 報告）：H1、H2 已修正（`b8ff121a`），H3、H4 屬部署設定、由上方設定檢查追蹤，中低風險 6 項寫「待確認」，沒有說成已修。資料放在 `security_check.py` 的 `PROTECTIONS`、`LAST_AUDIT`。
+- 合併：定版分支已提交的 `89668e3a`、D 的系統效能開關 `3a26c05b`（使用者同意一起併）。
+- 修改檔案：`app/services/staff_nav.py`、`app/services/security_check.py`、`app/routes/admin_security.py`、`app/routes/admin.py`、`app/routes/student.py`、`app/content/help.py`、`app/services/agent_patrol.py`、`app/services/ai_run_log.py`、`app/services/assistant_agent_service.py`、`app/templates/admin_security_check.html`、`admin_agent.html`、`admin_announcement_form.html`、`admin_announcements.html`、`admin_dashboard.html`、`admin_programs.html`、`admin_schools.html`、`announcement_detail.html`、`student_schedule.html`、`student_targets.html`、`student_matching.html`、`student_matching_detail.html`、`partials/assistant.html`、`partials/quick_dock.html`、`partials/school_map.html`；測試 `tests/test_admin_w3_pages.py`（新增資安頁三區塊與連結可開）、`test_auth.py`、`test_staff_shell.py`、`test_school_directory.py`、`test_matching_page.py`、`test_announcements.py`。
+- 驗證結果：相關測試 151 項通過；測試站 5251（新建示範資料）管理員五頁與學生升學時程頁，1280、375、深淺色共 24 張截圖，標題都是新名稱、主控台 0 錯誤。資安防護清單第一版被共用清單樣式擠成一字一行，已改好再截圖確認。改前截圖沒有從展示站 5097 拍（登入會寫登入紀錄，展示站資料不准動）。完整測試 2566 項通過、1 項略過、1 項失敗：`tests/test_form_library_routes.py::test_forms_page_search_and_empty_state`，原因不是這次修改，是定版分支 `b702df77`（管理員端走查）把表單頁「目前沒有開放給你的表單」在有學校官網連結時改成另一句，測試還在找舊字；已回報主對話。
+- 下一步：依主對話協調，只提交在本分支，由主對話併進整合分支 `claude/integration-1126` 並統一重開 5097。
+
+## 2026-11-26｜Claude｜示範學生張小華學號改成 111534903（和入學學年度 111 一致）
+
+- 目標：使用者發現示範學生 `113534903` 學號開頭是 113，系統卻用 111 學年度科目表算畢業門檻。原因是示範資料刻意把她設成 111 學年度入學（專五，才能示範產生自傳），學號沿用 1135349xx。使用者決定改學號為 111。
+- 學號規則（`docs/02_需求與設計/AI_設計規格_跨專案帳號與登入_2026-10-13.md`）：前三碼入學年度、第四碼部別、第五六碼科別、第七碼班級、第八九碼座號。新學號 `111534903`：111 入學、五專（5）、資管（34）、第 9 班（現實沒有，不會撞到真實學號）、03 號。不使用任何真實學號。
+- 修改檔案：`scripts/run_demo.py`、`scripts/acceptance_check.py`、`scripts/check_layout_widths.py`、`scripts/qa_accept_59871.py`、`scripts/qa_accept_59873.py`、`scripts/qa_run_59871.py`、`scripts/qa_run_59873.py`、`scripts/qa_run_59874.py`、`.claude/skills/ui-tester/scripts/ui_audit.py`、`tests/test_demo_course_names.py`、`tests/test_google_login_binding_help.py`、`docs/05_交接與專案管理/現況一頁.md`、`docs/05_交接與專案管理/口試演講稿與評審問答.md`。批次新增與公告測試裡的 113534903 只是無關的範例號碼，沒改。有日期的舊報告、舊講稿、開發日誌是歷史紀錄，不改。
+- 驗證結果：用新程式重建示範資料（埠 5251，`instance/demo-5251.db`）：`111534903` 能登入、入學學年度 111，畢業門檻頁顯示「111 學年度入學」並用 111 學年度科目表；資料庫沒有舊學號。完整測試 `python -m pytest -q` 2534 項通過、1 項略過。
+- 未處理：展示站 5013、5019、5021、5031、5097 用的是已建好的資料庫（不准動），仍是舊學號，要重建展示站才會換；桌面 11-26 版報告書、簡報、講稿由 H 同步。
+
 ## 2026-11-26｜Claude｜行事曆簡化（方案 A：第一屏先看「接下來」）
 
 - 目標：使用者嫌行事曆太複雜。打開時這個月沒有行程就只看到空白月曆；月份四顆鈕、分類勾選加「套用」、詳情、新增、訂閱下載、二技日程、目標校系擠在同一頁。使用者在三個方案中選了 A。
@@ -276,6 +294,18 @@
 - 驗證：管理員相關 24 個測試檔 178 通過、1 失敗（`test_admin_ocr_device` 受本工作樹 `.env` 的 `OCR_DEVICE` 影響，改 CPU 後 8 項通過，與本次無關）；新增 8 項通過。獨立預覽站 5126 實際操作重設密碼、帳號清單、學校、導師班級、AI、安全檢查、Google、表單、操作紀錄，結果符合。完整測試開跑後依使用者規定（不跑整套、避免 CPU 滿載）中途停止，沒有完整測試結果。
 - 下一步：5097 換版要使用者同意；總覽頁設定搬移等 5 項待決定。
 
+## 2026-11-26｜Claude｜功能開關加「系統效能：省效能模式（平衡靜態版）」
+
+- 目標：使用者怕報告當天組員電腦跑不動、當機，要在系統設定加「系統效能」開關，可選擇要不要開背景動畫、切換成平衡靜態版（E 子任務轉達）。
+- 衝突處理：11-25 使用者規定背景方塊不准在精簡特效或自動降級時停。這次是使用者明確要的管理員手動開關例外：只有管理員打開省效能模式才停方塊；自動降級（`data-perf="lite"`）照舊不准停，原測試 `test_lite_mode_never_stops_background_squares` 保留。
+- 修改內容：
+  - `feature_switches.py` 加第三個開關 `perf_saver`（存 `system_settings` 的 `perf_saver_mode`，預設關閉＝維持原本動畫；切換寫操作紀錄 `system.perf_saver_switch`）。
+  - 打開時 `base.html` 在 `<html>` 加 `data-perf-saver="on" data-perf="lite"`，學生、教職員、公開頁全部生效：背景方塊停在畫面內的位置（和「減少動態效果」同一種靜止排法），並沿用既有精簡特效（毛玻璃改不透明、首頁小人與脈動動畫停止）；`perf-guard.js` 遇到這個屬性就固定精簡、不做自動偵測。版面、配色、首頁 Canva 圖案不變。
+- 修改檔案：`app/services/feature_switches.py`、`app/services/audit_service.py`、`app/routes/main.py`、`app/templates/base.html`、`app/static/js/perf-guard.js`、`app/static/css/bg-squares.css`；測試 `tests/test_feature_switches.py`（加 3 項：預設不影響、四種頁面打開生效關掉恢復並留紀錄、只有管理員開關會停方塊）。
+- 驗證結果：測試站 5247，改前／打開／關回三種狀態 × 學生首頁、學生資料、科辦工作台、管理員功能開關、公開首頁、登入頁 × 電腦 1280／手機 375 × 深淺色，各 28 張；打開時每頁背景方塊 `animation: none`、關回恢復 `bg-square-rise`；主控台 0 錯誤；首頁 Canva 畫面三種狀態一致。完整測試 2549 項通過、0 失敗（略過 1 項）。
+- 另外看到（不屬於這次）：手機上「需要導覽【功能開關】嗎？」泡泡蓋住第三個開關的標題，屬導覽邀請（子任務 C）。
+- 下一步：併主線、等主對話更新展示站。
+
 ## 2026-11-26｜Claude｜功能開關頁改成開／關切換
 
 - 目標：使用者看 5097 的「功能開關」頁說「要有可以關閉的功能」；問清楚後選「改成開／關切換」：一眼看出開或關，用字「開啟／關閉」，不再寫「隱藏／打開」。效果不變。
@@ -506,7 +536,7 @@
   - 頂端列「公告」圖示從喇叭（像調音量）換成大聲公。
   - 背景方塊：使用者多次看到方塊變成靜止的正方形，原因是自動降低特效（`perf-guard.js` 偵測到首頁捲動掉格）把方塊動畫停掉。改成精簡模式也不停方塊（`perf-lite.css`），提示文字同步改；新增測試 `test_lite_mode_never_stops_background_squares` 守住。
 - 修改檔案：`app/templates/index.html`、`app/static/css/home-film.css`、`app/static/js/home-film.js`、新增 `app/templates/partials/year_scene.html`、`app/templates/student_home.html`（改用共用的圖，畫面不變）、`app/static/css/perf-lite.css`、`app/static/js/perf-guard.js`、`app/static/js/student-v2.js`（精簡模式說明文字）、`tests/test_ui_shell.py`（第八幕標題）、`tests/test_perf_guard.py`；截圖 26、28～31 更新，新增 36～39。
-- 驗證結果：首頁與學生首頁相關 123 項通過；完整測試結果見下一行。電腦 1280、平板 768、手機 375 逐幕截圖，手機與平板各修一次被後面規則蓋掉的位置。
+- 驗證結果：首頁與學生首頁相關 123 項通過；完整測試 `python -m pytest -q` 2534 項通過、1 項略過。電腦 1280、平板 768、手機 375 逐幕截圖，手機與平板各修一次被後面規則蓋掉的位置。
 - 完整測試：2523 通過、1 跳過（自傳雲端硬碟備份那一項改版前就失敗，排除後另列待查）；之後的小助手、公告圖示與一鍵打包改動另跑相關 144 項通過。
 - 下一步：使用者確認新版節奏；無障礙標章 2.1 另開工作評估。
 ## 2026-11-25｜Claude｜首頁重做成八幕捲動短片、公告公開、頂端列外觀設定

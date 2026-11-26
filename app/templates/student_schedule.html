@@ -3,12 +3,12 @@
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-schedule" %}
 
-{% block title %}招生時程｜資管科智慧學習歷程系統{% endblock %}
+{% block title %}升學時程｜資管科智慧學習歷程系統{% endblock %}
 
 {% block navigation %}{{ masthead(user, "目標校系") }}{% endblock %}
 
 {% block content %}
-{{ page_band("招生時程") }}
+{{ page_band("升學時程") }}
 <div class="page page--banded">
   <div class="record-card__actions mb-1">
     <a class="button button--small button--quiet" href="{{ url_for('student.target_list') }}">← 回目標校系</a>
