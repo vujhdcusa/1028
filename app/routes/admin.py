@@ -796,7 +796,15 @@ def agent_home():
         message=request.args.get("message"),
         error=request.args.get("error"),
         import_year=_default_import_year(),
+        seed_years=_published_program_years(),
     )
+
+
+def _published_program_years():
+    """「① 手動建立」卡片：目前有哪些學年度的正式校系（11-26：原本寫死 115）。"""
+    from app.models import AdmissionProgram
+    rows = db.session.query(AdmissionProgram.admission_year).filter_by(status="published").distinct().all()
+    return sorted(year for (year,) in rows if year)
 
 
 def _default_import_year():

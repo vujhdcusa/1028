@@ -20,7 +20,7 @@
 
   {# 三個步驟一眼看懂 #}
   <ol class="agent-phases">
-    <li class="is-done"><b>① 手動建立</b><span>種子資料（115 學年度）已匯入</span></li>
+    <li class="is-done"><b>① 手動建立</b><span>{% if seed_years %}正式校系：{{ seed_years|join("、") }} 學年度{% else %}還沒有正式校系，先到「二技升學校系」匯入{% endif %}</span></li>
     <li class="{{ 'is-done' if sources else '' }}"><b>② 偵測更新</b><span>{{ sources|length }} 個官方來源</span></li>
     <li class="{{ 'is-done' if ai_ready else 'is-warn' }}"><b>③ 擷取加權</b><span>{{ "AI 已連線" if ai_ready else "尚未設定 AI 金鑰（到「AI 設定」頁看）" }}</span></li>
   </ol>
