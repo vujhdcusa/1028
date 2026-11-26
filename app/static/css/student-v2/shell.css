@@ -1074,6 +1074,12 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
   background: var(--card); color: var(--accent); font-weight: 800;
   box-shadow: 0 1px 3px rgb(0 0 0 / .16), 0 0 0 .5px rgb(0 0 0 / .06);
 }
+/* 11-27 手機破圖：子分頁放不下時左右滑，但看不出能滑，「我的檔案」被切掉、目前那頁可能在畫面外。
+   窄螢幕改成自動換列（例如 3＋2），每一項都看得到；寬螢幕維持一排。 */
+@media (max-width: 720px) {
+  [data-ui="student-v2"] .subnav__inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr)); overflow: visible; }
+  [data-ui="student-v2"] .subnav a { padding: 0 .5rem; }
+}
 .dropzone[hidden], .dropzone__tools[hidden] { display: none !important; }   /* 裁切時把選檔框藏起來（原本 display 規則蓋過 hidden） */
 
 /* 送審進度：草稿還有【請補】空格（學生送出前提醒；導師看到還有幾處待補） */

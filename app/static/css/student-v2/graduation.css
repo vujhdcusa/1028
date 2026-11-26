@@ -1455,6 +1455,15 @@
 }
 .gd-clock--row .gd-clock__days b { font-size: 1.6rem; }
 @media (max-width: 900px) { .gd-rings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 11-27 手機破圖：兩欄時每張卡只剩約 160px，圓環和文字左右並排，字被擠成一字一行。
+   改看卡片本身的寬度（字體放大時也算得到）：太窄就圓環在上、文字在下 */
+.gd-rings > li { container-type: inline-size; }
+.gd-card__num small { white-space: nowrap; }
+@container (max-width: 240px) {
+  .gd-card { grid-template-columns: 1fr; grid-template-rows: none; justify-items: start; row-gap: 4px; padding: 12px 14px; }
+  .gd-mini { grid-row: auto; width: 48px; height: 48px; margin-bottom: 4px; }
+  .gd-card__num b { font-size: 1.5rem; }
+}
 @media (max-width: 380px) { .gd-rings { grid-template-columns: 1fr; } .gd-clock--row .gd-clock__todo { margin-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .gd-mini__fg { transition: none; } }
 
