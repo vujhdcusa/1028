@@ -1,3 +1,13 @@
+## 2026-11-26｜Claude｜整合分支 claude/integration-1126：報告用版本
+
+- 目標：使用者要盡快到報告可用的完整版本；各對話的成果改由一個整合分支統一合併，最後只重開一次展示站。
+- 合併內容：定版 claude/fix-autobio-nudge（含管理員端走查、教師端 89668e3a、主任端 f10b42e6、行事曆共用優化）、sellable-pass（備份還原、個資告知、登入防猜密碼、安全標頭、校內連線、導師權限、紙本手冊）、resume-auto-images（實習履歷自動放證照與競賽圖）、fix-tour-invite-toggles（導覽泡泡不蓋標題）、bio-fusion5（自傳新版面）、clever-kirch-df8b9c（行事曆方案 A）、fix-tap-targets-d05d1d（後台改名、資安檢查頁、系統效能開關、示範學號 111534903）。
+- 衝突：開發日誌兩邊都保留；teacher_attention.html、teacher_roster.html 保留導師權限開關與新文字；test_staff_shell.py 側欄清單合併（全年級學生、轉科案件、導師權限）。
+- 測試跟上新決定：打開別角色的工作台改為轉回自己的工作台（test_auth、test_friendly_errors）；表單頁沒有上架檔案時的文字（test_form_library_routes）。
+- 驗證：完整測試 2618 項通過、1 項略過、0 項失敗（35 分 59 秒）。
+- Google：新增 `一鍵啟動_Google展示站_5021.bat`、`一鍵啟動_公開展示站_含Google.bat`（ngrok 固定網址），金鑰只放 .env（不提交）。Google Cloud「網路用戶端 2」已登記 ngrok、5097、5019、5021、5013 共 20 個回呼網址。實際 Google 登入尚待使用者重開站後驗收。
+- 下一步：使用者用桌面捷徑開站驗收；審核前待辦見交接文件。
+
 ## 2026-11-26｜Claude｜後台改名（不像招生系統）與資安檢查頁
 
 - 目標：使用者指出「我們是學習歷程系統，為什麼變成招生系統」，並確認改名表；「系統安全自我檢查」只檢查設定，要看得到系統已有的資安防護。
