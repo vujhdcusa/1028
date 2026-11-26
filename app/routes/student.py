@@ -409,7 +409,8 @@ def internship_resume():
                            draft=draft, saved=saved, drafts=drafts, just_saved=bool(request.args.get("saved")),
                            cloud_state=request.args.get("cloud", ""),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
-                           fill_source=INTERNSHIP_SOURCE)
+                           fill_source=INTERNSHIP_SOURCE,
+                           share_note=student_rules.internship_share_note(user))
 
 
 @student_bp.post("/student/internship-resume/reset")
@@ -1159,6 +1160,29 @@ def _record_form_values(user):
     }
 
 
+def _form_evidence_file():
+    """新增或編輯經歷時一起附的檔案（競賽的獎狀等，11-26）。沒附回傳 None；格式不對丟 ValueError。"""
+    uploaded = request.files.get("evidence_file")
+    if not uploaded or not uploaded.filename:
+        return None
+    try:
+        name = validate_upload_filename(uploaded.filename, current_app.config["ALLOWED_UPLOAD_EXTENSIONS"])
+    except ValueError as exc:
+        raise ValueError("附的檔案格式不支援，請改用 PNG、JPG 或 PDF。") from exc
+    return name, uploaded.read()
+
+
+def _attach_evidence(portfolio, attached, user):
+    if not attached:
+        return
+    name, content = attached
+    location = storage_service.save(content, owner_id=user.id, folder="", filename=name)
+    evidence = PortfolioEvidence(portfolio_id=portfolio.id, evidence_type="file", display_name=name, file_path=location)
+    db.session.add(evidence)
+    db.session.flush()
+    audit_service.record(user, "evidence.upload", "portfolio_evidence", evidence.id)
+
+
 # 經歷的四個細節欄位（key, 名稱, 字數上限），表單與錯誤訊息共用
 STORY_FIELDS = (("role", "我負責的部分", 1000), ("achievement", "數字成果", 300),
                  ("learned", "學到什麼", 1000), ("domain_tags", "相關領域", 200))
@@ -1205,10 +1229,13 @@ def portfolio_list():
         before = readiness(user, program)
         try:
             values = _record_form_values(user)
+            attached = _form_evidence_file()
         except ValueError as exc:
             return _render_record_form(user, values=request.form, error=str(exc), next_path=next_path)
         portfolio = Portfolio(student_id=user.id, status=_record_status(), **values)
         db.session.add(portfolio)
+        db.session.flush()
+        _attach_evidence(portfolio, attached, user)
         db.session.commit()
         flash_done(f"已新增「{values['title']}」。", user, program, before)
         if not next_path and portfolio.category == "project":
@@ -1249,10 +1276,12 @@ def portfolio_edit(portfolio_id):
     if request.method == "POST":
         try:
             values = _record_form_values(user)
+            attached = _form_evidence_file()
         except ValueError as exc:
             return _render_record_form(user, portfolio, values=request.form, error=str(exc))
         for key, value in values.items():
             setattr(portfolio, key, value)
+        _attach_evidence(portfolio, attached, user)
         # 內容改過就要重新確認（舊流程 submitted 的也一樣），未確認的不會進自傳
         portfolio.status = _record_status()
         db.session.commit()
@@ -2224,6 +2253,7 @@ def target_gap(program_id):
         workbench=_workbench(user, program, "gap"),
         target_track="transfer" if is_transfer(program) else "twotech",
         review_preference_error=target_preferences.formal_error(user, program),
+        review_grade_note=student_rules.review_block_reason(user),  # 11-26：專五才能送導師，低年級不顯示按鈕
         gap=gap,
         chapters=autobiography_service.custom_contents(user, program),
         targets=[t.program for t in targets],

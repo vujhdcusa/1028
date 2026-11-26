@@ -42,7 +42,7 @@ SCHOOL_FORM_LINKS = (
     ("校級下載區", (
         ("教務處各組表單", "https://daa.ukn.edu.tw/"),
         ("課外活動組表單", "https://ukn05.ukn.edu.tw/p/412-1003-1033.php?Lang=zh-tw"),
-        ("衛生保健組保險表單", "https://sa.ukn.edu.tw/files/11-1009-968.php"),
+        ("衛生保健組保險表單", "https://ukn05.ukn.edu.tw/p/412-1003-968.php?Lang=zh-tw"),
         ("宿舍管理表格", "https://ukn05.ukn.edu.tw/p/412-1003-1213.php?Lang=zh-tw"),
     )),
 )

@@ -131,13 +131,15 @@
           {% if review.comment %}<blockquote class="review-track__comment"><b>導師：</b>{{ review.comment }}</blockquote>{% endif %}
         </div>
         {% else %}
-        <p class="small mb-1">還沒有自傳也可以先請導師看資料。</p>
+        {% if not review_grade_note %}<p class="small mb-1">還沒有自傳也可以先請導師看資料。</p>{% endif %}
         {% endif %}
         {% endif %}
         {% if review and review.status in ("pending", "confirmed") %}<p class="small muted mb-1" data-review-note>已送審；之後修改會另存新版，要讓導師看到新內容請重新送出。</p>{% endif %}
         {% if review and review.status == "pending" and autobiography and (not sent_auto or sent_auto.output_id != autobiography.id) %}<p class="visually-hidden" data-resend-hint>你送審後自傳又存了新版，導師不能確認舊的那份。</p>{% endif %}
         {% if review and review.status == "confirmed" and review.autobiography_viewed is not none %}<p class="small"><span data-review-confirmed-label>{{ "導師已確認（已檢視自傳）" if review.autobiography_viewed else "導師已確認（未檢視自傳）" }}</span>，可以產出備審資料。</p>{% endif %}
-        {% if review_preference_error %}
+        {% if review_grade_note %}
+        <p class="notice" data-review-grade-note>{{ review_grade_note }}</p>
+        {% elif review_preference_error %}
         <p class="notice">{{ review_preference_error }} <a href="{{ url_for('student.target_list', _anchor='my-targets') }}">管理二技志願</a></p>
         {% elif not autobiography and (not review or review.status == "needs_revision") %}
         <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}">

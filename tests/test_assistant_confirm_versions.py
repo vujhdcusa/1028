@@ -25,7 +25,8 @@ GRADE3_ADMISSION_YEAR = academic_year_of(date.today()) - 2
 
 @pytest.fixture()
 def app(tmp_path):
-    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "UPLOAD_FOLDER": str(tmp_path)})
+    # 這裡測送審流程本身；年級門檻（預設專五）另由 test_grade_share_rules.py 測
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "UPLOAD_FOLDER": str(tmp_path), "MIN_REVIEW_GRADE": 3})
     with app.app_context():
         db.create_all()
         import_seed_programs()
@@ -366,7 +367,7 @@ def test_first_year_student_can_look_but_not_send_or_write(app):
     assert gap.status_code == 200
     assert review.status_code == 403
     assert generate.status_code == 403
-    assert "專二" in review.get_data(as_text=True)
+    assert "專三" in review.get_data(as_text=True)  # 這個測試設定的送審門檻
     with app.app_context():
         assert PackageReview.query.count() == 0
         assert LearningProfileOutput.query.count() == 0

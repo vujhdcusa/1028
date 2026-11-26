@@ -549,3 +549,11 @@ def test_reset_starts_blank_and_keeps_previous_versions(app):
     with app.app_context():
         assert LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE).count() == 2
         assert AuditLog.query.filter_by(action="student.internship_resume_reset").count() == 1
+
+
+def test_resume_page_has_undo_redo_like_autobiography(app):
+    """11-26：實習履歷也要有上一步／下一步（和備審一樣）；上方工具列一組，往下捲時左下角浮動一組。"""
+    page = login(app, "stu").get("/student/internship-resume").get_data(as_text=True)
+    assert page.count('data-resume-history="undo"') == 2 and page.count('data-resume-history="redo"') == 2
+    assert 'aria-label="上一步（復原修改）"' in page and "js/resume-history.js" in page
+    assert 'class="rz-history-float rz-editonly"' in page

@@ -513,6 +513,11 @@ html[data-theme="dark"] .bio-paper-workspace {
 .bio-start__desc { font-size: var(--fs-sm); color: var(--soft); }
 .bio-start__mode--main .bio-start__pick { background: var(--ink); border-color: var(--ink); color: var(--on); }
 .bio-start__mode--main .bio-start__desc { color: var(--on); opacity: .8; }
+/* 11-26：還沒開放時三個按鈕一致：淡色虛線框、寫「開放後可用」，主按鈕不再變成像「已選取」的深灰 */
+.bio-start--locked .bio-start__pick:disabled,
+.bio-start--locked .bio-start__mode--main .bio-start__pick:disabled { background: transparent; border: 1px dashed var(--line); color: var(--soft); opacity: 1; }
+.bio-start--locked .bio-start__pick:disabled .bio-start__desc { color: var(--soft); opacity: 1; }
+.bio-start--locked .bio-start__pick:disabled:hover { border-color: var(--line); }
 .bio-start__paste[open] { grid-column: 1 / -1; }
 .bio-start__paste[open] > .bio-start__pick { border-color: var(--accent); background: var(--accent-soft); }
 .bio-start__paste-form { display: grid; gap: .5rem; margin-block-start: .6rem; }

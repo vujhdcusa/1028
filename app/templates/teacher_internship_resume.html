@@ -14,7 +14,9 @@
       <p>唯讀。這是學生最後一次按「儲存」或「下載」時的內容{% if saved_at %}（{{ saved_at|taipei_time("%Y-%m-%d %H:%M") }}）{% endif %}；學生下載的 Word 就是照這一份產生。</p>
     </div>
   </header>
-  {% if not saved and not drafts.has_content(draft) %}
+  {% if share_note %}
+  <section class="work-panel" data-resume-share-note><p class="muted">{{ share_note }}；{{ student.display_name }} 升上去之前，實習履歷只有學生自己看得到。</p></section>
+  {% elif not saved and not drafts.has_content(draft) %}
   <section class="work-panel"><p class="muted">學生還沒有儲存過實習履歷。</p></section>
   {% else %}
   <section class="work-panel" data-teacher-resume data-tour="查看學生填寫的基本資料。" data-tour-order="1">

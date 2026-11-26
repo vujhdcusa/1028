@@ -3120,3 +3120,26 @@ body[data-page="student-internship-resume"].is-typing .rz-bar {
 [data-ui="student-v2"] .teacher-nudge__msg { margin: 0 0 8px; line-height: 1.6; color: var(--ink); }
 [data-ui="student-v2"] .teacher-nudge__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 [data-ui="student-v2"] .teacher-nudge__actions form { margin: 0; }
+
+/* ----- 實習履歷：上一步／下一步（11-26，和備審一樣）----- */
+.rz-bar .bio-history-button { flex: 0 0 auto; min-width: 44px; }
+.rz-history-float { display: none; }
+body.is-reading[data-page="student-internship-resume"] .rz-history-float {
+  display: flex;
+  gap: .35rem;
+  position: fixed;
+  left: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+  z-index: 40;
+  margin: 0;
+}
+body.is-reading[data-page="student-internship-resume"] .rz-history-float .bio-history-button {
+  background: var(--surface, #fff);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+  border-radius: 999px;
+}
+.rz-history-float .bio-history-button:disabled { opacity: .45; }
+@media (min-width: 900px) {
+  body.is-reading[data-page="student-internship-resume"] .rz-history-float { bottom: 24px; }
+}
+@media print { .rz-history-float { display: none !important; } }

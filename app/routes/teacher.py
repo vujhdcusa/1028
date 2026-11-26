@@ -294,10 +294,15 @@ def internship_resume_view(student_id):
     student = db.session.get(User, student_id)
     if not student or not can_view_student(teacher, student):
         abort(403)
+    from app.services import student_rules
+    share_note = student_rules.internship_share_note(student)
+    if share_note:  # 11-26 使用者：專四才給導師看實習履歷
+        return render_template("teacher_internship_resume.html", user=teacher, student=student, share_note=share_note,
+                               draft={}, saved=None, saved_at=None, drafts=drafts)
     row = drafts.latest_row(student)
     return render_template("teacher_internship_resume.html", user=teacher, student=student,
                            draft=drafts.load(student), saved=drafts.saved_choices(student),
-                           saved_at=row.created_at if row else None, drafts=drafts)
+                           saved_at=row.created_at if row else None, drafts=drafts, share_note=None)
 
 
 @teacher_bp.get("/teacher/documents/<int:document_id>/view")

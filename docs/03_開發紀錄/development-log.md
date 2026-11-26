@@ -1,3 +1,54 @@
+## 2026-11-26｜Claude｜校方連結檢查：3 個失效網址換成學校新網址
+
+- 目標：使用者指出畢業門檻頁「校方標準與查詢入口」有些連結失效、有舊版。
+- 檢查：程式裡 57 個不同的學校網址逐一連線（依序、不平行）。54 個正常，3 個回 404：學校網站從 `/files/`、`ezfiles/10/1010` 舊系統搬到新系統。
+- 修改：
+  - 資管科畢業門檻實施要點（113 年 3 月 27 日修訂）：`im.ukn.edu.tw/ezfiles/10/1010/img/1218/381478996.pdf` → `im.ukn.edu.tw/var/file/28/1028/img/1218/381478996.pdf`（同一份檔案搬家，已下載核對修訂紀錄）。`app/services/graduation_policy_summary.py`。
+  - 康寧大學專科班學則：原本連到教務處已刪除的公告 `daa.ukn.edu.tw/p/406-1021-42550` → 註冊組「相關法規」頁目前公告的 `daa.ukn.edu.tw/var/file/21/1021/img/593525586.pdf`。`app/templates/student_graduation_check.html`。
+  - 衛生保健組保險表單：`sa.ukn.edu.tw/files/11-1009-968.php` → 學務處新網站「學生團體保險」`ukn05.ukn.edu.tw/p/412-1003-968.php`（同一頁碼 968）。`app/services/school_form_links.py`。
+  - 113 學年度入學科目表連結正確（資管科網站也已有 114 年度版本，系統依入學年自動選）。
+- 驗證：新網址三個都回 200；畢業門檻、表單連結相關 23 個測試檔 251 項通過。
+
+## 2026-11-26｜Claude｜年級規則：實習履歷專四才給導師看、備審資料專五才能送導師
+
+- 目標：使用者決定「專四實習自傳才可以傳給導師，到專五才可以把備審資料傳給導師檢查」。原本備審送導師是專二起（`MIN_REVIEW_GRADE=2`），實習履歷導師隨時看得到。
+- 修改：
+  - `app/config.py`：`MIN_REVIEW_GRADE` 預設改 5；新增 `INTERNSHIP_SHARE_GRADE`（預設 4）。
+  - `app/services/student_rules.py`：新增 `internship_share_note`；`review_block_reason` 預設門檻改 5（說明自動寫「要到專五才能使用」）。
+  - `app/routes/teacher.py`、`teacher_internship_resume.html`：學生未到專四時，導師的實習履歷頁只顯示「專四開放給導師查看實習履歷」，不顯示內容。
+  - `app/routes/student.py`、`student_internship_resume.html`：存檔與清空的提示依規則調整（學生端本來就專四才開放實習履歷）。
+  - `student_gap.html`：未到專五時第四步不顯示「請導師確認內容」按鈕，改顯示說明（原本按了才被擋）。
+- 驗證：新增 `tests/test_grade_share_rules.py` 3 項；`test_autobiography.py` 的舊規則測試改成新規則；`test_assistant_confirm_versions.py`、`test_main_line_routes.py` 是測送審流程本身，在測試設定固定 `MIN_REVIEW_GRADE=3`。送審、年級、實習履歷相關 50 個測試檔先跑出 15 項舊規則失敗，修正後這 5 個檔 143 項＋新測試 3 項通過。
+- 注意：自傳專五（`AUTOBIOGRAPHY_OPEN_GRADE=5`）與備審下載不限年級都維持不變。
+
+## 2026-11-26｜Claude｜自傳「開始方式」：還沒開放時三個按鈕一致、範例 A4 頁首對齊
+
+- 目標：使用者截圖 5021 林小美（專三）的「備審長這樣，直接在紙上改」。問題：還沒開放時「看範例直接改」變成深灰，看起來像「已選取」；「自己寫」很淡；「貼上別處寫好的」還能點開，三個不一致。範例 A4 框跳到「自傳」頁時頁首往下偏 80px，上面露出前一頁白邊。
+- 修改：
+  - `app/templates/student_autobiography.html`：還沒開放時區塊加 `bio-start--locked`；三個開始方式都停用並寫「開放後可用」；「貼上」改成停用的按鈕（不能再點開）；提示改成「開放後才能選開始方式、存成自己的版本」。範例 A4 改用框內捲動量對齊「自傳」頁首（留 12px），不受捲動留白影響；說明加「框裡可以上下捲，看其他頁」。
+  - `app/static/css/student-writing-layout.css`：鎖住時三個按鈕同樣是淡色虛線框，主按鈕不再變深灰。
+- 驗證：測試站 5075 用林小美（專三）實測：三個按鈕都停用、都寫「開放後可用」；A4 框裡「自傳」頁首距框頂 12px（原本 80px）；淺色、深色都看過。`tests/test_autobiography_junior_blocked.py` 新增 2 項；自傳相關 18 個測試檔 202 項通過。
+- 備註：專五才開放是設定 `AUTOBIOGRAPHY_OPEN_GRADE`（預設 5），這次沒改。
+
+## 2026-11-26｜Claude｜經歷依類別有不同的填寫頁；新增時就能附獎狀等檔案
+
+- 目標：使用者問「類別能不能做不同的填寫頁面？像是競賽可以上傳的地方」。原本四個類別（活動、競賽、服務學習、幹部經歷）欄位名稱都一樣，而且要先存檔、到編輯頁才能上傳佐證。
+- 修改：
+  - `app/templates/partials/record_fields.html`：依類別換欄位名稱、提示與範例（競賽：競賽名稱、比賽內容、得獎名次、「獎狀照片或 PDF」；服務學習：服務名稱、服務時數、服務證明或時數單；幹部經歷：職務名稱、工作內容、任期與成果、幹部證明或聘書；活動：活動名稱、數字成果、活動照片或參加證明）。伺服器先依目前類別顯示，切換類別時由頁面小程式換字。說明欄下方加選填的上傳區（沿用既有上傳元件，可預覽、轉向、裁切）。欄位與資料表不變，不需要資料庫遷移。
+  - `app/templates/partials/files.html`：`upload_field` 加 `required`（預設仍必填）與 `label_key`（可換字）參數，其他頁行為不變。
+  - `app/templates/student_portfolio_form.html`：表單改成可傳檔案；經歷欄位模板改用 `with context` 匯入（上傳元件要讀大小上限）。
+  - `app/routes/student.py`：新增 `_form_evidence_file`、`_attach_evidence`；新增與編輯經歷時一起存附的檔案（存成佐證、留操作紀錄）。格式不對時整張表單不存，顯示「附的檔案格式不支援」。
+- 驗證：新增 `tests/test_portfolio_category_forms.py` 5 項（各類別文字、新增時附獎狀、不附也能存、壞檔不存、編輯時附檔）；用到上傳元件與經歷頁的 33 個測試檔 476 項通過。測試站 5075（複製的資料庫）手機 375 寬實測：選「競賽」後欄位變成競賽名稱、比賽內容、獎狀照片或 PDF；附一張測試獎狀圖按「確認並儲存」，資料庫有這筆競賽（佳作）與佐證 award-test.png，編輯頁佐證區看得到；無橫向捲動、主控台 0 錯誤。
+
+## 2026-11-26｜Claude｜實習履歷加上一步／下一步（和備審一樣）
+
+- 目標：使用者要求實習履歷也要有撤回、還原的圖示，跟備審一樣。
+- 修改：
+  - 新增 `app/static/js/resume-history.js`：記錄文字框、自傳段落、單選（性別、操行、語言）、勾選（放進履歷的資料、「這一頁放進履歷」）的修改；連續打字 1 秒內算同一步，最多 100 步。打字前用 `beforeinput` 記下原值，程式拖卡片進來（有發 input 事件）也記得到。復原後會發 input／change 事件，字數與「這一頁放進履歷」的顯示會跟著更新。文字框外可用 Ctrl+Z／Ctrl+Y。圖片、PDF 不在紀錄裡（有自己的「不放」「轉 90 度」）。
+  - `app/templates/student_internship_resume.html`：上方工具列加 ↶ ↷；另加一組 `.rz-history-float`，往下捲、上方工具列藏起來時出現在左下角（手機在底部選單上方 96px，電腦 24px）。
+  - `app/static/css/student-v2/home-desk.css`：兩組按鈕的樣式（44px 點擊區、列印時不顯示、375 寬時不被拉成半寬）。
+- 驗證：測試站 5075（複製的資料庫）實測：電話欄真的打字後「上一步」亮起，按下恢復原值、「下一步」亮起；性別、「這一頁放進履歷」勾選的復原與重做都正確；手機 375 寬往下捲時左下角浮動按鈕出現，不擋底部選單；電腦寬無橫向捲動、主控台 0 錯誤。`tests/test_internship_resume_draft.py` 新增 1 項，實習履歷 34 項通過。
+
 ## 2026-11-26｜Claude｜作品連結分析：GitHub 讀更多資料、摘要分四行
 
 - 目標：使用者問「AI 小助手抓到的資料就這些嗎」。原本只讀 GitHub 的 README.md，CR3 只讀到 171 字；倉庫裡的 README2.md（約 2 千字）、程式語言、檔案清單都沒讀。

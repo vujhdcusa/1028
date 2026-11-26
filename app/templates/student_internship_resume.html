@@ -63,7 +63,7 @@
   {% endmacro %}
 
   {% set d = draft %}
-  {% if request.args.get("reset") %}<p class="notice" role="status">已清空，從空白重新填寫。之前存的版本仍保留，導師看得到的是最新這份。</p>{% endif %}
+  {% if request.args.get("reset") %}<p class="notice" role="status">已清空，從空白重新填寫。之前存的版本仍保留{% if not share_note %}，導師看得到的是最新這份{% endif %}。</p>{% endif %}
   <form id="rz-reset-form" method="post" action="{{ url_for('student.internship_resume_reset') }}" class="rz-reset rz-reset--hidden" data-confirm="確定要清空整份實習履歷、從空白重新填寫嗎？之前存的版本會保留，但畫面會回到空白。">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   </form>
@@ -72,9 +72,12 @@
     {% if cloud_state == "drive" %}<p class="notice" role="status">已把這一份實習履歷（Word）存到你的 Google 雲端硬碟。</p>
     {% elif cloud_state == "local" %}<p class="notice notice--warn" role="status">你的 Google 雲端硬碟還沒連線，這一份先存在系統裡（本機）。連線後再按一次「存到我的雲端」就會存到雲端硬碟。</p>
     {% elif cloud_state == "fail" %}<p class="alert" role="alert">這次沒存成功，草稿還在，請稍後再按一次。</p>{% endif %}
-    {% if just_saved %}<p class="notice" role="status">已儲存草稿。導師可以在你的學生頁看到這一份（唯讀）。</p>{% endif %}
+    {% if just_saved %}<p class="notice" role="status">已儲存草稿。{% if share_note %}{{ share_note }}，現在只有你自己看得到。{% else %}導師可以在你的學生頁看到這一份（唯讀）。{% endif %}</p>{% endif %}
     <div class="rz-bar rz-editonly">
       <p class="small muted" data-resume-count></p>
+      {# 上一步／下一步：和備審一樣（11-26） #}
+      <button type="button" class="button button--line bio-history-button" data-resume-history="undo" aria-label="上一步（復原修改）" title="上一步（復原修改）" disabled>↶</button>
+      <button type="button" class="button button--line bio-history-button" data-resume-history="redo" aria-label="下一步（重做修改）" title="下一步（重做修改）" disabled>↷</button>
       <button class="button button--line" type="submit" name="action" value="save">儲存草稿</button>
       <button class="button button--line" type="submit" name="action" value="cloud" title="做好的 Word 存到你自己的雲端硬碟資料夾">存到我的雲端</button>
       <button class="button" type="submit" name="action" value="download" data-tour="都放好了，從這裡下載 Word。" data-tour-order="5">下載學校格式的實習履歷（Word）</button>
@@ -82,6 +85,11 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-2 6h10l-1 10H8L7 9zm3 2v6h2v-6h-2zm4 0v6h2v-6h-2z"/></svg>
         清空重填
       </button>
+    </div>
+    {# 往下捲、上方工具列藏起來時，左下角仍可按上一步／下一步 #}
+    <div class="rz-history-float rz-editonly" role="group" aria-label="上一步與下一步">
+      <button type="button" class="button button--line bio-history-button" data-resume-history="undo" aria-label="上一步（復原修改）" title="上一步" disabled>↶</button>
+      <button type="button" class="button button--line bio-history-button" data-resume-history="redo" aria-label="下一步（重做修改）" title="下一步" disabled>↷</button>
     </div>
 
     <details class="rz-help">
@@ -393,7 +401,7 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-history.js') }}" defer></script>
 <script>
   (function () {
     var mobile = window.matchMedia("(max-width: 899px)");

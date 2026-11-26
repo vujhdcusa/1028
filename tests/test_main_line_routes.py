@@ -15,7 +15,8 @@ from app.services.admission_service import import_seed_programs
 
 @pytest.fixture()
 def app():
-    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True})
+    # 這裡測送審流程本身；年級門檻（預設專五）另由 test_grade_share_rules.py 測
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "MIN_REVIEW_GRADE": 3})
     with app.app_context():
         db.create_all()
         import_seed_programs()

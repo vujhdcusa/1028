@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
-{% from "partials/record_fields.html" import record_fields %}
+{% from "partials/record_fields.html" import record_fields with context %}
 {% from "partials/files.html" import upload_field, evidence_grid, lightbox with context %}
 {# 新增和編輯共用這一頁：portfolio 是 None 就是新增。 #}
 {% set page_name = "student-portfolio-edit" if portfolio else "student-portfolio-new" %}
@@ -32,7 +32,7 @@
       <a class="button button--line" href="#evidence-title">上傳佐證檔案</a>
     </div>
     {% endif %}
-  <form id="record-form" method="post" class="form-stack" action="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) if portfolio else url_for('student.portfolio_list') }}" data-tour="填寫這筆活動的類型、時間與內容。" data-tour-order="1">
+  <form id="record-form" method="post" enctype="multipart/form-data" class="form-stack" action="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) if portfolio else url_for('student.portfolio_list') }}" data-tour="填寫這筆活動的類型、時間與內容。" data-tour-order="1">
       {% if not portfolio %}{% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}{% endif %}
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {{ record_fields(categories, category_labels, values, fixed_project=project_mode) }}

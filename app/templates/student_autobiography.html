@@ -50,14 +50,14 @@
   {% if asking %}
   {# 融合 5 第 0 項（使用者 2026-11-26）：不再先填五題申論題。一進來就是完整 A4，選一種方式開始；三種方式都是同一份 A4、同樣存版本。 #}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
-  <section class="bio-start" aria-labelledby="bio-start-title" data-bio-start-band>
+  <section class="bio-start{% if review_note %} bio-start--locked{% endif %}" aria-labelledby="bio-start-title" data-bio-start-band>
     <div class="bio-start__intro">
       <h2 id="bio-start-title">備審長這樣，直接在紙上改</h2>
       <p>下面是用你<b>已確認的資料</b>排好的完整 A4。沒有資料的地方留【請補】，小助手不會替你編經歷。</p>
     </div>
     {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
     {% if draft %}<p class="notice small" data-bio-start-keep>換一種方式會另存成新的一版，原本的第 {{ version }} 版不會刪掉。</p>{% endif %}
-    {% if review_note %}<p class="notice" role="status">{{ review_note }}；現在可以先看範例 A4，開放後才能儲存。</p>{% endif %}
+    {% if review_note %}<p class="notice" role="status">{{ review_note }}；現在可以先看下面的範例 A4，開放後才能選開始方式、存成自己的版本。</p>{% endif %}
     <div class="bio-start__modes" role="group" aria-label="開始方式">
       <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__mode bio-start__mode--main">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -65,7 +65,7 @@
         <input type="hidden" name="mode" value="sample">
         <button type="submit" class="bio-start__pick" data-bio-start="sample"{% if review_note %} disabled{% endif %}>
           <span class="bio-start__name">看範例直接改</span>
-          <span class="bio-start__desc">就用下面這份，點進去改字</span>
+          <span class="bio-start__desc">{% if review_note %}開放後可用{% else %}就用下面這份，點進去改字{% endif %}</span>
         </button>
       </form>
       <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__mode">
@@ -74,9 +74,17 @@
         <input type="hidden" name="mode" value="blank">
         <button type="submit" class="bio-start__pick" data-bio-start="blank"{% if review_note %} disabled{% endif %}>
           <span class="bio-start__name">自己寫</span>
-          <span class="bio-start__desc">空白 A4，每章一行提示</span>
+          <span class="bio-start__desc">{% if review_note %}開放後可用{% else %}空白 A4，每章一行提示{% endif %}</span>
         </button>
       </form>
+      {% if review_note %}
+      <div class="bio-start__mode">
+        <button type="button" class="bio-start__pick" data-bio-start="paste" disabled>
+          <span class="bio-start__name">貼上別處寫好的</span>
+          <span class="bio-start__desc">開放後可用</span>
+        </button>
+      </div>
+      {% else %}
       <details class="bio-start__mode bio-start__paste"{% if error and request.form.get('mode') == 'paste' %} open{% endif %}>
         <summary class="bio-start__pick" data-bio-start-paste>
           <span class="bio-start__name">貼上別處寫好的</span>
@@ -90,15 +98,16 @@
             <textarea name="pasted" rows="8" maxlength="8000" required placeholder="例如：&#10;學習動機&#10;專二參加校園黑客松後……">{{ request.form.get('pasted', '') }}</textarea>
           </label>
           <p class="small muted">貼上後系統會標出「在你的資料裡找不到根據」的句子，請自己確認或改寫。</p>
-          <button type="submit" class="button" data-bio-start="paste"{% if review_note %} disabled{% endif %}>放進 A4</button>
+          <button type="submit" class="button" data-bio-start="paste">放進 A4</button>
         </form>
       </details>
+      {% endif %}
     </div>
   </section>
 
   {% if start_preview %}
   <section class="bio-start-preview" aria-label="範例 A4（還沒存）">
-    <p class="bio-start-preview__note small">這是範例預覽，還沒存。按上面「看範例直接改」就能在紙上打字。</p>
+    <p class="bio-start-preview__note small">這是範例預覽，還沒存{% if not review_note %}。按上面「看範例直接改」就能在紙上打字{% endif %}；框裡可以上下捲，看其他頁。</p>
     <div class="bio-paper-workspace bio-start-preview__paper" data-page="student-portfolio-view">
       <div class="bio-a4-stage" data-a4-stage data-a4-mode="fit">
       {% with data=start_preview, embedded=false %}
@@ -112,9 +121,8 @@
         var stage = document.querySelector(".bio-start-preview [data-a4-stage]");
         var bio = stage && stage.querySelector("#chapter-04");
         if (!bio) return;
-        var y = window.scrollY;   // 只捲紙區，不捲整頁
-        bio.scrollIntoView({block: "start"});
-        window.scrollTo(0, y);
+        var page = bio.closest(".pv-paper") || bio;
+        stage.scrollTop += page.getBoundingClientRect().top - stage.getBoundingClientRect().top - 12;   // 只捲紙區，頁首對齊框頂
       });
     </script>
   </section>
