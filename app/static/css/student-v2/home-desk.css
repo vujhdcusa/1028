@@ -3144,35 +3144,12 @@ body.is-reading[data-page="student-internship-resume"] .rz-history-float .bio-hi
 }
 @media print { .rz-history-float { display: none !important; } }
 
-/* ----- 首頁資料卡：紙上直接印分類與標題（11-26 指導老師：不用一張一張點開）----- */
-.dsheet::before { display: none; }  /* 原本的裝飾橫線，改成真的內容 */
-.dsheet__face {
-  position: absolute;
-  inset: 12% 10% 10%;
-  display: flex;
-  flex-direction: column;
-  gap: .25em;
-  overflow: hidden;
-  text-align: left;
-  font-size: clamp(9px, .85vw + 2px, 12.5px);
-  line-height: 1.3;
-  pointer-events: none;
-}
-.dsheet__kind {
-  color: var(--cat, var(--accent));
-  font-weight: 700;
-  font-size: .9em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dsheet__title {
-  color: var(--paper-ink);
-  font-weight: 600;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.dsheet--note .dsheet__kind { padding-right: 12px; }  /* 右上角小圓點不要壓到字 */
+/* ----- 首頁資料卡清單（11-26 指導老師：資料多時不能一張一張點開；使用者：字印在紙上太醜）
+   桌面維持原樣，下方可展開一份整齊的清單 ----- */
+.desk-list { margin: .6rem 0 0; }
+.desk-list > summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; color: var(--accent); }
+.desk-list__items { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .35rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.desk-list__items a { display: flex; align-items: baseline; gap: .6rem; min-height: 44px; padding: .5rem .75rem; border-radius: 10px; background: var(--desk-paper); color: var(--paper-ink); text-decoration: none; border: 1px solid var(--paper-line); }
+.desk-list__items a:hover, .desk-list__items a:focus-visible { border-color: var(--accent); }
+.desk-list__kind { flex: none; font-size: .82em; font-weight: 700; color: var(--cat, var(--accent)); }
+.desk-list__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -77,14 +77,23 @@
               data-title="{{ sheet.title }}" data-detail="{{ sheet.detail }}" data-href="{{ sheet.href }}"
               style="--x: {{ sheet.x }}%; --y: {{ sheet.y }}%; --mx: {{ sheet.mx }}%; --my: {{ sheet.my }}%; --r: {{ sheet.turn }}deg; --p: {{ sheet.pages }}; --d: {{ (loop.index0 * 0.05) | round(2) }}s; --cat: var(--cat-{{ sheet.key }});"
               aria-label="{{ sheet.label }}，{{ sheet.grade_label }}：{{ sheet.title }}，按下打開">
-        {# 2026-11-26 指導老師：資料多時不能一張一張點開才知道是什麼，紙上直接印分類與標題 #}
-        <span class="dsheet__face" aria-hidden="true"><span class="dsheet__kind">{{ sheet.label }}</span><span class="dsheet__title">{{ sheet.title }}</span></span>
         <span class="dsheet__tag">{{ sheet.title }}</span>
       </button>
       {% endfor %}
       <button type="button" class="desk__reset" data-desk-reset hidden>整理回原位</button>
     </div>
     {% if desk.more %}<p class="small muted desk__more">桌上放最新的 {{ desk.sheets|length }} 張，另外 {{ desk.more }} 筆在下面的五年資料夾。</p>{% endif %}
+    {# 2026-11-26 指導老師：資料多時不能一張一張點開才知道是什麼。桌面維持原樣，這裡列出整齊的清單 #}
+    {% if desk.sheets %}
+    <details class="desk-list" data-desk-list>
+      <summary>列出桌上的 {{ desk.sheets|length }} 筆資料</summary>
+      <ul class="desk-list__items">
+        {% for sheet in desk.sheets %}
+        <li><a href="{{ sheet.href }}" style="--cat: var(--cat-{{ sheet.key }});"><span class="desk-list__kind">{{ sheet.label }}・{{ sheet.grade_label }}</span><span class="desk-list__title">{{ sheet.title }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
 
     {# 兩個會把紙變成拼圖的按鈕：沒有 JS 或減少動態效果時就是一般連結 #}
     {% set resume_icon %}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 6V4h8v2M3 7h18v13H3zM3 12l7 2m4 0 7-2M10 12h4v4h-4z"/></svg>{% endset %}
