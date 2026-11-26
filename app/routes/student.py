@@ -388,9 +388,19 @@ def internship_resume():
         return render_template("student_internship_resume.html", user=user, locked=True, options=None, piece_d="")
     from app.services import internship_resume_draft as drafts
     options = resume.build_options(user, build_journey(user))
+    closed = resume.is_closed(grade)
     if request.method == "POST":
         choices = resume.read_choices(request.form, options)
         draft = drafts.parse(request.form, user)
+        if closed:  # 專五起唯讀：不存新版、不傳給導師；只能下載
+            if request.form.get("action") != "download":
+                return redirect(url_for("student.internship_resume", closed=1))
+            audit_service.record(user, "student.internship_resume_docx", "user", user.id, commit=True)
+            return send_file(
+                drafts.build_docx(user, options, choices, draft), as_attachment=True,
+                download_name=f"實習履歷-{user.display_name}.docx",
+                mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
         drafts.save(user, draft, choices)  # 下載前也存一份，老師看得到學生實際交出去的內容
         if request.form.get("action") == "save":
             audit_service.record(user, "student.internship_resume_save", "user", user.id, commit=True)
@@ -410,15 +420,19 @@ def internship_resume():
                            cloud_state=request.args.get("cloud", ""),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
                            fill_source=INTERNSHIP_SOURCE,
-                           share_note=student_rules.internship_share_note(user))
+                           share_note=student_rules.internship_share_note(user), closed=closed)
 
 
 @student_bp.post("/student/internship-resume/reset")
 @role_required("student")
 def internship_resume_reset():
     """清空重填（2026-11-19 使用者決定）：存一份空白草稿當最新版；之前的版本保留（不實體刪除），導師看到的是最新這份。"""
-    from app.services import internship_resume_draft as drafts
+    from app.services import internship_resume as resume, internship_resume_draft as drafts
+    from app.services.journey_service import current_grade
     user = get_current_user()
+    profile = user.student_profile
+    if resume.is_closed(current_grade(profile.admission_year if profile else None)):
+        return redirect(url_for("student.internship_resume", closed=1))  # 專五起唯讀，不能清空
     drafts.save(user, drafts.empty())
     audit_service.record(user, "student.internship_resume_reset", "user", user.id)
     db.session.commit()

@@ -260,6 +260,7 @@ def board_progress(journey):
 
 
 def journey_home(user, journey=None, now=None):
+    from app.services import internship_resume
     journey = journey or build_journey(user)
     grade = journey["current_grade"] or 1
     words = {stop["grade"]: stop["title"].split("・")[-1] for stop in FIVE_YEAR_PLAN}
@@ -296,6 +297,7 @@ def journey_home(user, journey=None, now=None):
         "table": table,
         "desk": desk_sheets(table["pieces"]),
         "resume_open": grade >= RESUME_FROM_GRADE,
+        "resume_closed": internship_resume.is_closed(grade),  # 專五起唯讀
         "sample_piece": SAMPLE_PIECE,
         "makers": [{"key": key, "label": PIECE_LABELS[key], "href": _add_link(key)} for key in CATEGORY_KEYS],
         "away_days": away_days(user, now),

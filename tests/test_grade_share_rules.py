@@ -45,3 +45,37 @@ def test_review_send_needs_grade_five(app):
         StudentProfile.query.filter_by(user_id=stu.id).one().admission_year = academic_year_of(date.today()) - 4
         db.session.commit()
         assert student_rules.review_block_reason(stu) is None
+
+
+def _resume_rows(app):
+    from app.models import LearningProfileOutput
+    from app.services.internship_resume_draft import OUTPUT_TYPE
+    with app.app_context():
+        stu = User.query.filter_by(username="stu").one()
+        return LearningProfileOutput.query.filter_by(student_id=stu.id, output_type=OUTPUT_TYPE).count()
+
+
+def test_grade_five_resume_is_read_only_but_downloadable(app):
+    """11-26 使用者：專五上起不能再把實習履歷傳給導師；導師看專四最後存的那一版。"""
+    student_id = _grade(app, 4)
+    login(app, "stu").post("/student/internship-resume", data={**FIELDS, "action": "save"})
+    before = _resume_rows(app)
+    _grade(app, 5)
+    client = login(app, "stu")
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    assert "data-resume-closed" in page and 'value="save"' not in page and "rz-reset-button" not in page
+    assert 'value="download"' in page
+    changed = {**FIELDS, "addr_2": "專五改過的地址"}
+    assert client.post("/student/internship-resume", data={**changed, "action": "save"}).status_code == 302
+    assert client.post("/student/internship-resume/reset").status_code == 302
+    download = client.post("/student/internship-resume", data={**changed, "action": "download"})
+    assert download.status_code == 200 and "wordprocessingml" in download.mimetype
+    assert _resume_rows(app) == before  # 專五沒有存任何新版
+    teacher = login(app, "t1").get(f"/teacher/students/{student_id}/internship-resume").get_data(as_text=True)
+    assert "測試路1號" in teacher and "專五改過的地址" not in teacher
+
+
+def test_home_button_says_view_from_grade_five(app):
+    _grade(app, 5)
+    page = login(app, "stu").get("/student/dashboard").get_data(as_text=True)
+    assert "查看我的實習履歷" in page and "產生學校格式的實習履歷" not in page

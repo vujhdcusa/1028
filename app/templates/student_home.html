@@ -90,7 +90,7 @@
     <div class="desk-actions">
       {% if home.resume_open %}
       {# 設計評審 S5：一頁一個主要按鈕。能生成自傳時，下面的「請小助手拼好拼圖」是主要，履歷退成次要 #}
-      <a class="button{% if not autobiography_note and table is defined and table.count %} button--line{% endif %}" href="{{ url_for('student.internship_resume') }}" data-stage-go>{{ resume_icon }}<span>產生學校格式的實習履歷</span></a>
+      <a class="button{% if not autobiography_note and table is defined and table.count %} button--line{% endif %}" href="{{ url_for('student.internship_resume') }}" data-stage-go>{{ resume_icon }}<span>{{ "查看我的實習履歷" if home.resume_closed else "產生學校格式的實習履歷" }}</span></a>
       {% else %}
       <div class="desk-action-locked">
         <button class="button button--line" type="button" aria-disabled="true" aria-describedby="desk-resume-note">{{ resume_icon }}<span>產生學校格式的實習履歷</span></button>

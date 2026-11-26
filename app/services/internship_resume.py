@@ -110,6 +110,12 @@ def is_open(grade):
     return bool(grade) and grade >= OPEN_FROM_GRADE
 
 
+def is_closed(grade):
+    """專五上學期起改成唯讀：不能再存新版（導師看到的就是專四最後存的那一版），仍可看、可下載。（11-26）"""
+    from flask import current_app
+    return bool(grade) and grade >= current_app.config.get("INTERNSHIP_RESUME_CLOSE_GRADE", 5)
+
+
 def guess_column(credential):
     """猜這張證照該填在哪一欄；只是先幫學生分好，頁面上可以改。"""
     text = " ".join(part for part in (credential.credential_name, credential.level, credential.issuing_organization,
