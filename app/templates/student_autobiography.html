@@ -269,7 +269,7 @@
 
   {% if data_updates %}
   <div class="notice mb-1" data-budget-data-update>
-    <strong>資料有更新：</strong>從上次起稿至今，您新增了 {{ data_updates|length }} 筆資料（如：{{ data_updates|join('、') }}），可至右側素材庫取用。
+    <strong>資料有更新：</strong>從上次起稿至今，新增了 {{ data_updates|length }} 筆資料：{{ data_updates[:3]|join('、') }}{% if data_updates|length > 3 %} 等{% endif %}。可以到「我的資料」取用。
   </div>
   {% endif %}
 
@@ -462,9 +462,11 @@
       <p class="small" role="status" data-a4-material-status>選一個章節後，可以點「放入章節」或拖到 A4。也可先點文字欄，再按「放進段落」。</p>
       <ul class="bio-material-cards">
         {% for item in facts["items"] %}
-        <li draggable="true" data-material-item><span>{{ item.text }}</span>
-          <button type="button" class="button button--line" data-chapter-add="{{ item.evidence_id }}" data-material-text="{{ item.text }}">放入章節</button>
-          <button type="button" class="button button--line" data-a4-material="{{ item.text }}">放進段落</button>
+        {% set brief = item.text|fact_brief %}
+        <li draggable="true" data-material-item><span>{{ brief }}</span>
+          {% if brief != item.text %}<details class="bio-material-full"><summary>看完整內容</summary><p>{{ item.text }}</p></details>{% endif %}
+          <button type="button" class="button button--line" data-chapter-add="{{ item.evidence_id }}" data-material-text="{{ brief }}">放入章節</button>
+          <button type="button" class="button button--line" data-a4-material="{{ brief }}">放進段落</button>
         </li>{% else %}<li>目前沒有已確認的素材。</li>{% endfor %}
       </ul></div>
         </section>
