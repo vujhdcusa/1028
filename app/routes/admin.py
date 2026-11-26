@@ -28,6 +28,7 @@ from app.models import (
 from app.services import class_assignment_service
 from app.services import admission_agent_service as agent
 from app.services import audit_service, backup_email, email_notify
+from app.services import staff_accounts
 from app.services.staff_accounts import STAFF_TITLES
 from app.services.admission_service import import_seed_programs, published_programs, refresh_seed_details
 from app.services.admission_eligibility_service import validate_eligibility_condition
@@ -221,6 +222,8 @@ def accounts():
     return render_template(
         "admin_accounts.html",
         user=get_current_user(),
+        primary_admin_id=(staff_accounts.primary_admin().id if staff_accounts.primary_admin() else None),
+        actor_is_primary=staff_accounts.is_primary_admin(get_current_user()),
         accounts=page_accounts,
         q=q, uid=uid, role=role, role_counts=role_counts, total=total, page=page, pages=pages,
         page_offset=(page - 1) * ACCOUNT_PAGE_SIZE,
@@ -287,6 +290,7 @@ def reset_password(user_id):
     account = db.session.get(User, user_id)
     if not account:
         abort(404)
+    staff_accounts.require_can_manage(get_current_user(), account)  # 主管理員與其他管理員的限制（11-26）
     if account.id == actor.id:
         abort(400, description="自己的密碼請到右上角「修改密碼」更改。")
     password = _temporary_password(account)
@@ -346,6 +350,7 @@ def set_job_title(user_id):
     account = db.session.get(User, user_id)
     if not account:
         abort(404)
+    staff_accounts.require_can_manage(get_current_user(), account)  # 主管理員與其他管理員的限制（11-26）
     try:
         staff_accounts.set_title(get_current_user(), account, request.form.get("job_title"),
                                  request.form.get("job_title_other"))
@@ -396,6 +401,7 @@ def toggle_account_active(user_id):
     account = db.session.get(User, user_id)
     if not account:
         abort(404)
+    staff_accounts.require_can_manage(get_current_user(), account)  # 主管理員與其他管理員的限制（11-26）
     if account.id == actor.id:
         abort(400, description="不能停用自己正在使用的管理員帳號。")
     account.is_active = not account.is_active
@@ -415,6 +421,7 @@ def reset_two_factor(user_id):
     target = db.session.get(User, user_id)
     if target is None:
         abort(404)
+    staff_accounts.require_can_manage(get_current_user(), target)  # 主管理員與其他管理員的限制（11-26）
     two_factor.reset(target, get_current_user())
     db.session.commit()
     return redirect(url_for("admin.accounts"))
@@ -462,6 +469,7 @@ def bind_school_email(user_id):
     account = db.session.get(User, user_id)
     if not account:
         abort(404)
+    staff_accounts.require_can_manage(get_current_user(), account)  # 主管理員與其他管理員的限制（11-26）
     if account.role != "student":
         return _bind_staff_email(actor, account)
     school_account = request.form.get("school_account", "").strip().lower()
