@@ -55,7 +55,14 @@
         {% else %}
         <p>這一屆的畢業學分標準待確認。請先對照校方公布的同屆修業科目表。</p>
         {% endif %}
-        {% set official_curricula = {111: "https://im.ukn.edu.tw/var/file/28/1028/img/14/145580794.pdf", 113: "https://im.ukn.edu.tw/var/file/28/1028/img/519/224506297.pdf", 114: "https://im.ukn.edu.tw/var/file/28/1028/img/519/800645289.pdf"} %}
+        {# 2026-11-26 對照資管科網站「修業科目表」頁目前掛的版本（111、112 為 114/6/25 修訂版；原本 111 連到 113/9/18 的舊版） #}
+        {% set official_curricula = {
+          109: "https://im.ukn.edu.tw/var/file/28/1028/img/519/487786148.pdf",
+          110: "https://im.ukn.edu.tw/var/file/28/1028/img/519/781166206.pdf",
+          111: "https://im.ukn.edu.tw/var/file/28/1028/img/519/369604849.pdf",
+          112: "https://im.ukn.edu.tw/var/file/28/1028/img/519/426228224.pdf",
+          113: "https://im.ukn.edu.tw/var/file/28/1028/img/519/224506297.pdf",
+          114: "https://im.ukn.edu.tw/var/file/28/1028/img/519/800645289.pdf"} %}
         {% set curriculum_url = (credit_rule.source_url if credit_rule else none) or official_curricula.get(admission_year) %}
         <ul>
           {% if curriculum_url %}<li><a href="{{ curriculum_url }}" target="_blank" rel="noopener noreferrer">看 {{ admission_year }} 學年度入學科目表 ↗</a></li>{% endif %}
