@@ -1,3 +1,15 @@
+## 2026-11-26｜Claude｜年級規則：實習履歷專四才給導師看、備審資料專五才能送導師
+
+- 目標：使用者決定「專四實習自傳才可以傳給導師，到專五才可以把備審資料傳給導師檢查」。原本備審送導師是專二起（`MIN_REVIEW_GRADE=2`），實習履歷導師隨時看得到。
+- 修改：
+  - `app/config.py`：`MIN_REVIEW_GRADE` 預設改 5；新增 `INTERNSHIP_SHARE_GRADE`（預設 4）。
+  - `app/services/student_rules.py`：新增 `internship_share_note`；`review_block_reason` 預設門檻改 5（說明自動寫「要到專五才能使用」）。
+  - `app/routes/teacher.py`、`teacher_internship_resume.html`：學生未到專四時，導師的實習履歷頁只顯示「專四開放給導師查看實習履歷」，不顯示內容。
+  - `app/routes/student.py`、`student_internship_resume.html`：存檔與清空的提示依規則調整（學生端本來就專四才開放實習履歷）。
+  - `student_gap.html`：未到專五時第四步不顯示「請導師確認內容」按鈕，改顯示說明（原本按了才被擋）。
+- 驗證：新增 `tests/test_grade_share_rules.py` 3 項；`test_autobiography.py` 的舊規則測試改成新規則；`test_assistant_confirm_versions.py`、`test_main_line_routes.py` 是測送審流程本身，在測試設定固定 `MIN_REVIEW_GRADE=3`。送審、年級、實習履歷相關 50 個測試檔先跑出 15 項舊規則失敗，修正後這 5 個檔 143 項＋新測試 3 項通過。
+- 注意：自傳專五（`AUTOBIOGRAPHY_OPEN_GRADE=5`）與備審下載不限年級都維持不變。
+
 ## 2026-11-26｜Claude｜自傳「開始方式」：還沒開放時三個按鈕一致、範例 A4 頁首對齊
 
 - 目標：使用者截圖 5021 林小美（專三）的「備審長這樣，直接在紙上改」。問題：還沒開放時「看範例直接改」變成深灰，看起來像「已選取」；「自己寫」很淡；「貼上別處寫好的」還能點開，三個不一致。範例 A4 框跳到「自傳」頁時頁首往下偏 80px，上面露出前一頁白邊。

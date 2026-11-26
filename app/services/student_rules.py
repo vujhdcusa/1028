@@ -2,7 +2,7 @@
 
 - 沒有入學學年度就不知道年級：擋下並請學生先補，不猜年級。
 - 不能填寫比目前年級更高的成績或經歷。
-- 送審與送審相關的 AI（自傳）要到 MIN_REVIEW_GRADE 年級才能用；更低年級只能看。
+- 備審送導師檢查要到 MIN_REVIEW_GRADE（預設專五）；實習履歷到 INTERNSHIP_SHARE_GRADE（預設專四）導師才看得到；更低年級只能自己看、自己存。
 - 目標校系不限所數；最新學年度與舊學年度分開列出。
 """
 
@@ -37,7 +37,7 @@ def review_block_reason(student, today=None):
     reason = grade_block_reason(student, today)
     if reason:
         return reason
-    minimum = current_app.config.get("MIN_REVIEW_GRADE", 2)
+    minimum = current_app.config.get("MIN_REVIEW_GRADE", 5)
     grade = grade_of(student, today)
     if grade < minimum:
         return (f"你現在是{GRADE_LABELS[grade]}，可以先看目標校系的要求和還缺什麼；"
@@ -67,6 +67,17 @@ def review_open_note(student, today=None):
         return MISSING_ADMISSION_YEAR
     opening = current_app.config.get("AUTOBIOGRAPHY_OPEN_GRADE", 5)
     return f"{GRADE_LABELS[opening]}開放生成自傳"
+
+
+def internship_share_note(student, today=None):
+    """實習履歷還不能給導師看時回傳說明（例如「專四開放給導師查看實習履歷」）；可以就回傳 None。（11-26）"""
+    grade = grade_of(student, today)
+    if grade is None:
+        return MISSING_ADMISSION_YEAR
+    opening = current_app.config.get("INTERNSHIP_SHARE_GRADE", 4)
+    if grade < opening:
+        return f"{GRADE_LABELS[opening]}開放給導師查看實習履歷"
+    return None
 
 
 def check_record_year(student, school_year, today=None):

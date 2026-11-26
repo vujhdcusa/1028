@@ -380,14 +380,17 @@ def test_grade_five_can_generate_autobiography(app, monkeypatch):
     assert len(calls) == 1
 
 
-def test_grade_three_can_still_submit_for_review(app):
-    """送審維持專二規則：專三不受自傳專五限制影響。"""
+def test_grade_three_cannot_submit_for_review_until_grade_five(app):
+    """11-26 使用者：備審資料專五才可以送導師檢查（原本專二）。"""
     from app.services import student_rules
     _set_grade(app, 3)
     with app.app_context():
         stu = User.query.filter_by(username="stu").one()
-        assert student_rules.review_block_reason(stu) is None
+        assert "專五" in student_rules.review_block_reason(stu)
         assert "專五" in student_rules.autobiography_block_reason(stu)
+    _set_grade(app, 5)
+    with app.app_context():
+        assert student_rules.review_block_reason(User.query.filter_by(username="stu").one()) is None
 
 
 

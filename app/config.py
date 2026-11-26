@@ -102,7 +102,9 @@ class Config:
     # 資管科小助手：學校金鑰額度與送審年級
     # 0 或負數代表不限次數（2026-11-24 使用者決定先假設學校沒有上限）
     SCHOOL_AI_DAILY_LIMIT = int(os.getenv("SCHOOL_AI_DAILY_LIMIT", "0"))
-    MIN_REVIEW_GRADE = int(os.getenv("MIN_REVIEW_GRADE", "2"))
+    # 2026-11-26 使用者：備審資料專五才可以送導師檢查（原本專二）；實習履歷專四才給導師看
+    MIN_REVIEW_GRADE = int(os.getenv("MIN_REVIEW_GRADE", "5"))
+    INTERNSHIP_SHARE_GRADE = int(os.getenv("INTERNSHIP_SHARE_GRADE", "4"))
     # 生成自傳要到這個年級才開放（專一到專四只收集拼圖）；送審仍看 MIN_REVIEW_GRADE
     AUTOBIOGRAPHY_OPEN_GRADE = int(os.getenv("AUTOBIOGRAPHY_OPEN_GRADE", "5"))
     DOCUMENT_ANALYSIS_PROVIDER = os.getenv("DOCUMENT_ANALYSIS_PROVIDER", "fake")

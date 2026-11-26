@@ -409,7 +409,8 @@ def internship_resume():
                            draft=draft, saved=saved, drafts=drafts, just_saved=bool(request.args.get("saved")),
                            cloud_state=request.args.get("cloud", ""),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
-                           fill_source=INTERNSHIP_SOURCE)
+                           fill_source=INTERNSHIP_SOURCE,
+                           share_note=student_rules.internship_share_note(user))
 
 
 @student_bp.post("/student/internship-resume/reset")
@@ -2252,6 +2253,7 @@ def target_gap(program_id):
         workbench=_workbench(user, program, "gap"),
         target_track="transfer" if is_transfer(program) else "twotech",
         review_preference_error=target_preferences.formal_error(user, program),
+        review_grade_note=student_rules.review_block_reason(user),  # 11-26：專五才能送導師，低年級不顯示按鈕
         gap=gap,
         chapters=autobiography_service.custom_contents(user, program),
         targets=[t.program for t in targets],
