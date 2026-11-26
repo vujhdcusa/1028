@@ -175,10 +175,17 @@ def table_pieces(journey):
 
 
 # 首頁第一屏「散落的紙張」：一筆資料一張紙，最多 SHEET_LIMIT 張（新的年級優先），其餘在五年資料夾。
+# 2026-11-27 指導老師：紙都長得一樣，要一張張點開才知道是什麼 → 紙依分類換顏色、字直接寫在紙上，
+# 位置改成「格子＋小偏移」：看起來還是散的，但不會互相蓋住、不會超出桌面；角度只轉 ±4 度。
 SHEET_LIMIT = 24
-SHEET_PHONE = 20  # 手機只鋪這麼多張（4 欄，中間 2×2 格留給小人）
-# 手機版的格子：4 欄 × 7 列，跳過中間四格（小人站的地方）。照設計示範 _design-demo/student-v2/index.html。
-PHONE_CELLS = [n for n in range(28) if n not in (9, 10, 13, 14)]
+# 電腦：7 欄 × 4 列，中間那一欄的第 2、3 列留給小人
+DESK_COLS, DESK_ROWS = 7, 4
+DESK_CELLS = [n for n in range(DESK_COLS * DESK_ROWS) if n not in (10, 17)]
+# 手機：3 欄 × 5 列，第 2 列中間那格留給小人；只鋪這麼多張
+PHONE_COLS, PHONE_ROWS = 3, 5
+PHONE_CELLS = [n for n in range(PHONE_COLS * PHONE_ROWS) if n != 4]
+SHEET_PHONE = len(PHONE_CELLS)
+SHEET_TURN = 4  # 最多轉幾度
 
 
 def _sheet_link(key):
@@ -188,32 +195,58 @@ def _sheet_link(key):
 
 
 def _sheet_pages(piece):
-    """這張紙有「幾頁」（1～6）：成績看有幾門課、經歷看寫了多少說明。頁數越多紙越大、越厚（照設計示範）。"""
+    """這張紙有「幾頁」（1～6）：成績看有幾門課、經歷看寫了多少說明。5 頁以上疊成厚厚一疊。"""
     if piece["key"] == "grades":
         return min(1 + piece.get("size", 0) // 3, 6)
     return min(1 + len(piece.get("detail") or "") // 40, 4)
 
 
+def _merge_grades(pieces):
+    """各年級的成績合成一張「歷年成績」（11-27：一學年一張太占位置，16 張變十來張）。"""
+    grades = [piece for piece in pieces if piece["key"] == "grades"]
+    if len(grades) < 2:
+        return list(pieces)
+    total = sum(piece.get("size", 0) for piece in grades)
+    merged = {
+        **grades[-1], "id": "grades-all", "size": total,
+        "title": f"歷年成績・{total} 門課",
+        "detail": "、".join(piece["title"] for piece in grades),
+    }
+    out, placed = [], False
+    for piece in pieces:
+        if piece["key"] != "grades":
+            out.append(piece)
+        elif not placed:
+            out.append(merged)
+            placed = True
+    return out
+
+
+def _cell_spot(index, count, cells):
+    """紙少的時候也平均鋪滿整個桌面（隔格放），每張一格、不重複。"""
+    step = len(cells) / max(count, 1)
+    spot = int(index * step + ((index // 2) % 2) * (step - 1))
+    return cells[min(spot, len(cells) - 1)]
+
+
 def desk_sheets(pieces):
     """把拼圖桌的同一批資料變成散落的紙：位置、角度依資料 id 雜湊（重新整理不會亂跳）。
 
-    電腦版繞著中間的小人散開；手機鋪成 4 欄、中間四格空給小人（照設計示範 _design-demo/student-v2/index.html）。
-    紙的大小依「頁數」：寫得越多越大張，5 頁以上疊成厚厚一疊；有寫說明的右上角多一個小圓點。
+    電腦與手機都是「格子＋小偏移」：每張一格，中間空給小人；紙依分類換顏色（樣式在 home-desk.css）。
     """
-    chosen = list(reversed(pieces))[:SHEET_LIMIT]
-    phone_count = max(min(len(chosen), SHEET_PHONE), 1)
+    merged = _merge_grades(pieces)
+    chosen = list(reversed(merged))[:SHEET_LIMIT]
+    desk_count = min(len(chosen), len(DESK_CELLS))
+    phone_count = min(len(chosen), SHEET_PHONE)
     sheets = []
     for index, piece in enumerate(chosen):
-        angle, far, jitter, turn = _hash("sheet-" + piece["id"])
-        radians = angle * 2 * math.pi
-        reach = 22 + far * 24
-        x = min(max(50 + math.cos(radians) * reach * 1.7, 7), 93)
-        y = min(max(46 + math.sin(radians) * reach * 1.0, 10), 84)
-        # 手機：紙少的時候也平均鋪滿整個桌面（隔格放），不會全擠在上半部
-        step = len(PHONE_CELLS) / phone_count
-        spot = int(index * step + ((index // 2) % 2) * (step - 1))  # 每兩張錯開一格，四欄都用得到
-        cell = PHONE_CELLS[min(spot, len(PHONE_CELLS) - 1)] if index < phone_count else PHONE_CELLS[index % len(PHONE_CELLS)]
-        col, row = cell % 4, cell // 4
+        _, far, jitter, turn = _hash("sheet-" + piece["id"])
+        cell = _cell_spot(index, desk_count, DESK_CELLS)
+        col, row = cell % DESK_COLS, cell // DESK_COLS
+        x = (col + 0.5) * 100 / DESK_COLS + (jitter - 0.5) * 4
+        y = 13 + row * 24.5 + (far - 0.5) * 3
+        pcell = _cell_spot(index, phone_count, PHONE_CELLS) if index < SHEET_PHONE else PHONE_CELLS[0]
+        pcol, prow = pcell % PHONE_COLS, pcell // PHONE_COLS
         pages = _sheet_pages(piece)
         sheets.append({
             "id": piece["id"], "key": piece["key"], "label": piece["label"],
@@ -222,11 +255,11 @@ def desk_sheets(pieces):
             "pages": pages, "thick": pages >= 5, "note": bool(piece.get("detail")),
             "phone": index < SHEET_PHONE,
             "x": round(x, 2), "y": round(y, 2),
-            "mx": round(12 + col * 25.3 + (jitter - 0.5) * 8, 2),
-            "my": round(9 + row * 11 + (far - 0.5) * 4, 2),
-            "turn": round(-25 + 50 * turn, 1),
+            "mx": round((pcol + 0.5) * 100 / PHONE_COLS + (jitter - 0.5) * 4, 2),
+            "my": round(10.5 + prow * 19.5 + (far - 0.5) * 2, 2),
+            "turn": round(-SHEET_TURN + 2 * SHEET_TURN * turn, 1),
         })
-    return {"sheets": sheets, "count": len(pieces), "more": max(len(pieces) - len(chosen), 0)}
+    return {"sheets": sheets, "count": len(pieces), "more": max(len(merged) - len(chosen), 0)}
 
 
 def _add_link(category):

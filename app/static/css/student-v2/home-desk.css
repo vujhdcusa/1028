@@ -3191,3 +3191,51 @@ body.is-reading[data-page="student-internship-resume"] .rz-history-float .bio-hi
   -webkit-line-clamp: 3;
   background-image: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), rgb(43 38 34 / .14) calc(var(--rule) - 1px) var(--rule));
 }
+
+/* ----- 首頁資料卡第四版（2026-11-27 指導老師：紙都長得一樣，要一張張點開才知道是什麼）
+   每一類一種淡色紙＋同色系深色分類字與圖示；標題直接寫在紙上。深淺色模式紙都是淺色（像真的紙放在桌上）。
+   位置由 journey_home.desk_sheets 排成格子，這裡只管大小：紙放大、字放大，最多轉 ±4 度。 ----- */
+.dsheet--grades      { --sheet: #eaf3de; --sheet-edge: #97c459; --sheet-ink: #27500a; }
+.dsheet--credential  { --sheet: #e6f1fb; --sheet-edge: #85b7eb; --sheet-ink: #0c447c; }
+.dsheet--activity    { --sheet: #eeedfe; --sheet-edge: #afa9ec; --sheet-ink: #3c3489; }
+.dsheet--competition { --sheet: #faeeda; --sheet-edge: #ef9f27; --sheet-ink: #633806; }
+.dsheet--service     { --sheet: #e1f5ee; --sheet-edge: #5dcaa5; --sheet-ink: #085041; }
+.dsheet--leadership  { --sheet: #fbeaf0; --sheet-edge: #ed93b1; --sheet-ink: #72243e; }
+.dsheet {
+  width: clamp(96px, 11%, 140px);
+  aspect-ratio: 1 / 1.08;
+  background: var(--sheet, var(--desk-paper));
+  border-color: var(--sheet-edge, var(--paper-line));
+}
+.dsheet--thick,
+html[data-theme="dark"] .dsheet--thick {
+  box-shadow: 0 14px 24px -16px rgb(40 30 20 / .5), 5px 6px 0 -1px var(--sheet, var(--desk-paper)), 5px 6px 0 0 var(--sheet-edge, var(--paper-line));
+}
+.dsheet--note::after { background: var(--sheet-ink, var(--accent)); }
+.dsheet__face { inset: 10% 10% 9%; gap: 4px; font-size: clamp(11px, .45vw + 7px, 13px); text-align: left; }
+.dsheet__kind {
+  display: flex; align-items: center; gap: 3px;
+  font-size: .85em; letter-spacing: .06em; color: var(--sheet-ink, var(--cat, var(--accent)));
+}
+.dsheet__icon { flex: none; width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dsheet__title {
+  --rule: 1.5em;
+  color: #2b2622;
+  font-size: 1.05em;
+  word-break: keep-all;      /* 中文在詞（空白）之間換行，不會「校園黑客／松」 */
+  overflow-wrap: anywhere;   /* 太長沒有空白時才硬換行 */
+  background-image: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), color-mix(in srgb, var(--sheet-edge, #2b2622) 45%, transparent) calc(var(--rule) - 1px) var(--rule));
+}
+/* 筆數提示移到桌子上方（不再壓在桌面底部） */
+.desk__center {
+  position: static; transform: none; display: block; margin: 0 0 .5rem; text-align: center;
+  white-space: normal; pointer-events: auto;
+}
+.desk__me { top: 50%; }
+
+@media (max-width: 720px) {
+  .dsheet { width: 27%; aspect-ratio: 1 / 1.05; }
+  .dsheet__face { font-size: 12px; }
+  .desk__me { top: 30%; width: 3rem; }
+  .desk__center { width: auto; }
+}

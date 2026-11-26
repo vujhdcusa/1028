@@ -318,9 +318,9 @@ def test_sheets_grow_with_content_and_thick_stacks_for_many_courses(app):
     assert grades["pages"] == 5 and grades["thick"]
     assert sheets["資訊社社課"]["note"] and not sheets["資訊社社課"]["thick"]
     assert sheets["校內程式競賽佳作"]["pages"] == 1 and not sheets["校內程式競賽佳作"]["note"]
-    # 手機格子避開中間四格（小人站的地方）
-    from app.services.journey_home import PHONE_CELLS
-    assert not {9, 10, 13, 14} & set(PHONE_CELLS)
+    # 手機格子（11-27 改 3 欄 × 5 列）避開第 2 列中間那格（小人站的地方）；電腦避開中間欄第 2、3 列
+    from app.services.journey_home import DESK_CELLS, PHONE_CELLS
+    assert 4 not in PHONE_CELLS and not {10, 17} & set(DESK_CELLS)
 
 
 def test_route_is_irregular_and_carries_the_school_plan(app):
@@ -371,3 +371,25 @@ def test_dashboard_discloses_locked_actions_and_initially_hides_reset():
     assert 'data-desk-owner="' in page
     assert 'data-desk-reset hidden' in page
     assert 'class="route-legend"' in page
+
+
+def test_desk_sheets_do_not_overlap_and_merge_grades():
+    """11-27 指導老師：紙依分類換顏色、不重疊；各年級成績合成一張，角度最多 ±4 度。"""
+    from app.services.journey_home import DESK_CELLS, PHONE_CELLS, SHEET_TURN, desk_sheets
+    pieces = [{"id": f"grades-{g}", "key": "grades", "label": "成績", "grade_label": f"專{g}",
+               "title": f"專{g}成績 3 門課", "detail": "", "size": 3} for g in (1, 2, 3)]
+    pieces += [{"id": f"p{n}", "key": "credential", "label": "證照", "grade_label": "專三",
+                "title": f"證照{n}", "detail": ""} for n in range(20)]
+    with create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "SERVER_NAME": "t"}).test_request_context():
+        desk = desk_sheets(pieces)
+    sheets = desk["sheets"]
+    grades = [s for s in sheets if s["key"] == "grades"]
+    assert len(grades) == 1 and grades[0]["title"] == "歷年成績・9 門課"
+    assert desk["count"] == 23 and len(sheets) == 21
+    assert all(abs(s["turn"]) <= SHEET_TURN for s in sheets)
+    # 每張紙一格：電腦與手機的格子都不重複（手機只鋪前 len(PHONE_CELLS) 張）
+    desk_spots = {(int(s["x"] // (100 / 7)), round((s["y"] - 13) / 24.5)) for s in sheets}
+    assert len(desk_spots) == len(sheets)
+    phone = [s for s in sheets if s["phone"]]
+    assert len(phone) == len(PHONE_CELLS)
+    assert len({(int(s["mx"] // (100 / 3)), round((s["my"] - 10.5) / 19.5)) for s in phone}) == len(phone)
