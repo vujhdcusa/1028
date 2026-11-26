@@ -33,9 +33,10 @@ def _published_events():
     from app.models import AdmissionScheduleEvent
     groups = {}
     for event in AdmissionScheduleEvent.query.filter_by(status="published").order_by(AdmissionScheduleEvent.id):
+        source, _, page = (event.source_url or "").partition("#page=")  # 官方日程表匯入的會在網址後記頁碼
         groups.setdefault((event.channel, event.admission_year), []).append({
             "name": event.name, "start": event.start_at, "end": event.end_at, "note": event.note or "",
-            "source": event.source_url or "", "page": None,
+            "source": source, "page": int(page) if page.isdigit() else None,
         })
     return groups
 

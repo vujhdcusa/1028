@@ -795,7 +795,32 @@ def agent_home():
         keywords=current_app.config["AGENT_PROGRAM_KEYWORDS"],
         message=request.args.get("message"),
         error=request.args.get("error"),
+        import_year=_default_import_year(),
     )
+
+
+def _default_import_year():
+    """下一屆二技招生的學年度：8 月起是「今年民國年＋1」（例如 2026-11 → 116）。"""
+    today = datetime.now(timezone.utc).date()
+    roc = today.year - 1911
+    return roc + 1 if today.month >= 8 else roc
+
+
+@admin_bp.post("/admin/agent/schedule/official-import")
+@role_required("admin")
+def agent_schedule_official_import():
+    """管理員按「從官方日程表更新」：下載招聯會官方日程表 PDF，不用 AI 讀出日程，存成候選等核准（11-26）。"""
+    from app.services import official_schedule_import
+    try:
+        year = int(request.form.get("year", ""))
+    except ValueError:
+        return redirect(url_for("admin.agent_home", error="請輸入學年度（例如 116）。"))
+    if not 100 <= year <= 200:
+        return redirect(url_for("admin.agent_home", error="學年度要是三位數的民國年，例如 116。"))
+    message, ok = official_schedule_import.import_year(year, get_current_user())
+    db.session.commit()
+    key = "message" if ok else "error"
+    return redirect(url_for("admin.agent_home", **{key: message}, _anchor="candidate-schedules" if ok else "official-schedule"))
 
 
 @admin_bp.post("/admin/agent/sources")

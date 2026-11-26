@@ -30,6 +30,17 @@
     <form method="post" action="{{ url_for('admin.agent_patrol') }}" data-tour="要查官方招生更新時，啟動巡查。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-busy-text="Agent 上網找資料並巡查中…（約 1～3 分鐘）">讓 Agent 上網找資料並巡查</button></form>
   </section>
 
+  {# 11-26 使用者：管理員要能一鍵更新全體行事曆；不用 AI，直接讀招聯會官方日程表 #}
+  <section class="work-panel" id="official-schedule" data-tour="簡章公布後，從官方日程表更新全校的升學時程。" data-tour-order="1">
+    <div class="work-panel__head"><div><h2>從官方日程表更新全體行事曆</h2><p>每年 11 月招聯會公布二技技優簡章後按一次：系統下載官方「招生重要日程表」PDF，直接讀出日期（不用 AI），存成下方的「候選招生日程」。你對照原文核准後，學生的升學時程、所有人的行事曆才會換新；沒核准前什麼都不會變。</p></div></div>
+    <form class="admin-inline-form" method="post" action="{{ url_for('admin.agent_schedule_official_import') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">學年度（民國）<input name="year" type="number" min="100" max="200" value="{{ import_year }}" required></label>
+      <button class="button" type="submit" data-busy-text="下載並讀取官方日程表中…">從官方日程表更新</button>
+    </form>
+    <p class="small muted">來源：技專校院招生委員會聯合會 <code>jctv.ntut.edu.tw/downloads/學年度/enter/學年度enterdate.pdf</code>，每一筆記下頁碼。</p>
+  </section>
+
   <section class="work-panel" id="public-sources" data-tour="查看來源狀態，也可新增網址或上傳簡章。" data-tour-order="2">
     <div class="work-panel__head"><div><h2>官方來源</h2><p>只擷取科系名稱含「{{ keywords|join("、") }}」的校系（要改關鍵字請找系統維護人員）。</p></div></div>
     {% if sources %}
