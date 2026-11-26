@@ -155,9 +155,31 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .9rem; }
 .form-stack { display: grid; gap: 1rem; }
-.alert { padding: .8rem 1rem; border-left: 4px solid var(--danger); background: var(--danger-soft); font-size: var(--fs-base); }
-.notice { padding: .8rem 1rem; border-left: 4px solid var(--ok); background: var(--ok-soft); font-size: var(--fs-base); }
-.notice--warn { border-left-color: var(--warn); background: var(--warn-soft); }
+/* 提示框（2026-11-25 使用者定案 U4）：不用左側色條。清透卡片＋左上狀態圖示（打勾＝一般、驚嘆號＝注意、三角＝錯誤），
+   錯誤再加整圈警示色框。學生端玻璃色票在 student-v2/tokens.css；這裡是教職員端（淺色）的預設值。
+   自傳頁（A 子任務）有自己的覆寫，圖示與左側留白先不套到那一頁。 */
+:root {
+  --card-glass: rgb(255 253 248 / .62);
+  --card-line: rgb(214 205 187 / .9); /* 不用 --glass-line：staff-shell.css 以它「沒設值」為前提 */
+  --card-blur: blur(10px) saturate(1.2);
+  --card-r: 12px;
+  --icon-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l2.7 2.7L16 9.5'/%3E%3C/svg%3E");
+  --icon-warn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E");
+  --icon-danger: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.8L2.6 19.8h18.8z'/%3E%3Cpath d='M12 10v4.2M12 17.2h.01'/%3E%3C/svg%3E");
+}
+.alert, .notice, .flash {
+  --c: var(--ok); --icon: var(--icon-ok);
+  position: relative; padding: .8rem 1rem; font-size: var(--fs-base);
+  border: 1px solid var(--card-line); border-radius: var(--card-r);
+  background: var(--card-glass); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
+}
+.notice--warn { --c: var(--warn); --icon: var(--icon-warn); }
+.alert { --c: var(--danger); --icon: var(--icon-danger); border-color: var(--danger); }
+:is(.alert, .notice, .flash):not([data-page="student-autobiography"] *) { padding-left: 2.6rem; }
+:is(.alert, .notice, .flash):not([data-page="student-autobiography"] *)::before {
+  content: ""; position: absolute; left: .9rem; top: .95rem; width: 1.15rem; height: 1.15rem;
+  background: var(--c); -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+}
 
 /* 選項卡片（例如上傳時選「成績單／證照」） */
 .choice-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; }
@@ -311,7 +333,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .drawer__col { border-top: 1.5px solid var(--ink); padding-top: .6rem; }
 .drawer__col h3 { font-size: var(--fs-sm); display: flex; justify-content: space-between; margin-bottom: .5rem; }
 .drawer__col h3 .mono { color: var(--muted); font-weight: 400; }
-.paper-item { padding: .55rem .65rem; margin-bottom: .45rem; background: var(--paper); border-left: 3px solid var(--year, var(--accent)); font-size: var(--fs-sm); }
+.paper-item { padding: .55rem .65rem; margin-bottom: .45rem; background: var(--paper); border: 1px solid var(--year, var(--accent)); border-radius: 8px; font-size: var(--fs-sm); } /* U4：學年色畫在整圈細框，不用左線 */
 .paper-item b { display: block; font-weight: 600; }
 .paper-item small { color: var(--muted); }
 .paper-empty { display: block; padding: .55rem .65rem; border: 1.5px dashed var(--line); color: var(--muted); font-size: var(--fs-sm); text-decoration: none; }
@@ -604,7 +626,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .target-ranking__value { text-align: right; white-space: nowrap; }
 .target-ranking__bar { grid-column: 1 / -1; height: .8rem; overflow: hidden; background: var(--paper-deep); border: 1px solid var(--ink); }
 .target-ranking__bar > span { display: block; height: 100%; background: var(--accent); }
-.my-targets { border-left: 4px solid var(--accent); }
+.my-targets { border-color: var(--accent); } /* U4：不用左線，整圈框換主色 */
 .target-explorer__head { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: .75rem 1rem; margin: 2rem 0 1rem; }
 .target-explorer__head h2, .target-explorer__head p { margin: 0; }
 .target-explorer .target-ranking__list { gap: 0; }
@@ -688,7 +710,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 
 /* 導師確認狀態 */
 .review-box { display: grid; gap: .8rem; }
-.review-box blockquote { margin: 0; padding: .8rem 1rem; border-left: 4px solid var(--warn); background: var(--warn-soft); }
+.review-box blockquote { margin: 0; padding: .8rem 1rem; border: 1px solid var(--warn); border-radius: var(--card-r); background: var(--card-glass); }
 .decision-form { display: grid; gap: .6rem; }
 .decision-form .choice-group { grid-template-columns: 1fr 1fr; }
 
@@ -735,7 +757,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .band__crumbs > * { white-space: nowrap; }
 .band__note { margin-left: auto; display: flex; align-items: center; padding: 0 1.5rem; font-size: var(--fs-sm); color: var(--ink-soft); }
 /* 首頁的「下一步」卡片：整張可以點，只出現在「我的五年」 */
-.next-card { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: var(--accent-soft); border-left: 4px solid var(--accent); text-decoration: none; color: var(--ink); }
+.next-card { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: var(--card-glass); border: 1px solid var(--card-line); border-radius: var(--card-r); text-decoration: none; color: var(--ink); }
 .next-card:hover { box-shadow: 3px 3px 0 var(--accent); }
 .next-card__progress { color: var(--ink-soft); font-size: var(--fs-sm); }
 .next-card__progress b { color: var(--accent); }
@@ -747,8 +769,11 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
   align-items: center;
   gap: .25rem 1rem;
   padding: .5rem 1.25rem;
-  background: var(--accent-soft);
-  border-left: 4px solid var(--accent);
+  background: var(--card-glass); /* U4：清透卡片，不用左線 */
+  border: 1px solid var(--card-line);
+  border-radius: var(--card-r);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
 }
 .today .guide-next .next-card { margin: 0; padding: .5rem 0; background: none; border: 0; }
 .today .guide-next .next-card:hover { box-shadow: none; }
@@ -865,7 +890,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .draft__paragraph textarea { width: 100%; min-height: 120px; padding: .7rem .8rem; border: 1.5px solid var(--line); background: var(--paper); font: inherit; line-height: 1.8; resize: vertical; }
 .draft__paragraph textarea:focus { border-color: var(--ink); outline: none; }
 .draft__sources { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .5rem; color: var(--muted); }
-.alert--soft { border-left-color: var(--warn, var(--warn)); background: var(--paper-deep); }
+.alert--soft { --c: var(--warn); --icon: var(--icon-warn); border-color: var(--card-line); }
 .h3 { font-size: var(--fs-md); font-weight: 700; }
 
 /* 招生資料 Agent：三階段狀態＋候選差異 */
@@ -875,7 +900,7 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .agent-phases li.is-warn { border-top-color: var(--warn); }
 .agent-phases span { font-size: var(--fs-sm); color: var(--muted); }
 .agent-add { display: grid; gap: 1rem; }
-.agent-diff { padding: .75rem 1rem; background: var(--accent-soft); border-left: 4px solid var(--accent); }
+.agent-diff { padding: .75rem 1rem; background: var(--card-glass); border: 1px solid var(--accent); border-radius: var(--card-r); } /* U4：不用左線 */
 .agent-diff__rows { margin: .4rem 0; padding-left: 1.2rem; font-size: var(--fs-sm); }
 .agent-diff__rows .is-changed { font-weight: 700; color: var(--accent); }
 @media (max-width: 640px) { .agent-phases { grid-template-columns: 1fr; } }
@@ -947,8 +972,8 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 /* 導師看學生頁的送審紀錄：獨立一行的「查看段落留言」連結，手機點擊區至少 44px（只有這一處用 data-review-summary） */
 [data-review-summary] > a { display: inline-flex; align-items: center; min-height: 44px; }
 .diff-list { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; gap: .25rem; font-size: var(--fs-sm); }
-.diff-list__add { padding: .25rem .6rem; border-left: 4px solid var(--ok); background: var(--ok-soft); }
-.diff-list__remove { padding: .25rem .6rem; border-left: 4px solid var(--danger); background: var(--danger-soft); text-decoration: line-through; }
+.diff-list__add { padding: .25rem .6rem; border: 1px solid var(--ok); border-radius: 6px; background: var(--ok-soft); } /* U4：新增＝整圈綠框 */
+.diff-list__remove { padding: .25rem .6rem; border: 1px dashed var(--danger); border-radius: 6px; background: var(--danger-soft); text-decoration: line-through; } /* 刪除＝紅虛線框 */
 .version-text { white-space: pre-wrap; line-height: 1.8; }
 .page ins { text-decoration: none; background: var(--ok-soft); color: var(--ok); }
 .page del { background: var(--danger-soft); color: var(--danger); }
@@ -1006,6 +1031,9 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .welcome__choices .choice b { font-size: var(--fs-md); }
 .welcome__choices .choice small { color: var(--muted); }
 .welcome__choices .choice--quiet { border-style: dashed; background: none; }
+.welcome__choices .choice--main { grid-column: 1 / -1; background: var(--accent); border-color: var(--accent); color: var(--on, #fff); padding: 1.4rem 1rem; }  /* 11-27：先選學校是主要選項，撐滿一整列 */
+.welcome__choices .choice--main small { color: color-mix(in srgb, var(--on, #fff) 82%, transparent); }
+.welcome__choices .choice--main b { font-size: var(--fs-lg, 1.25rem); }
 .welcome__nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 40rem; width: 100%; margin: 0 auto; padding: 1rem 0 .5rem; }
 .welcome__back { background: none; border: 0; font: inherit; color: var(--muted); cursor: pointer; padding: .5rem; }
 .welcome__dots { display: flex; gap: .5rem; list-style: none; margin: 0; padding: 0; }
@@ -1195,7 +1223,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 }
 
 /* 上傳頁只上傳一種文件：說明這頁要放什麼 */
-.upload-kind { margin: 0; padding: .75rem 1rem; border-left: 4px solid var(--accent); background: var(--paper-deep); }
+.upload-kind { margin: 0; padding: .75rem 1rem; border: 1px solid var(--card-line); border-radius: var(--card-r); background: var(--card-glass); }
 
 /* 換成自己的照片 */
 .jig-photo { display: flex; align-items: center; justify-content: center; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }
@@ -1469,8 +1497,8 @@ body[data-page="student-welcome"] .assistant { display: none; }
 
 /* 做完一件事後的結果訊息（回到出發頁時顯示在最上方） */
 .flash-stack { width: min(1180px, calc(100% - 2rem)); margin: 1rem auto 0; display: grid; gap: .5rem; }
-.flash { margin: 0; padding: .8rem 1rem; border: 1px solid #abefc6; border-left: 5px solid #17b26a; border-radius: var(--radius); background: #ecfdf3; color: #054f31; font-weight: 700; }
-.flash span { color: #17b26a; }
+.flash { margin: 0; color: var(--ink); font-weight: 700; } /* 外框與圖示見上方「提示框」 */
+.flash span { color: var(--c); }
 
 /* 登入後頂端列（2026-11-08 學生改版；同日套用到老師、科辦、管理員，class 統一為 .masthead--app）：
    主選單 5 項＋右邊「通知」與帳號選單；寬度不夠時依序收起帳號名稱、網站名稱，手機（≤700px）主選單收成「選單」按鈕。
@@ -1625,7 +1653,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .ocr-ruler__scale { display: flex; justify-content: space-between; color: var(--muted); font-size: var(--fs-xs); }
 .ocr-panel__aside { margin: 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-sm); }
 .ocr-failure { display: grid; gap: 1rem; }
-.ocr-failure__reason { margin: 0; padding: .9rem 1rem; border-left: 4px solid var(--danger); background: var(--danger-soft); }
+.ocr-failure__reason { margin: 0; padding: .9rem 1rem; border: 1px solid var(--danger); border-radius: var(--card-r); background: var(--card-glass); }
 .ocr-failure__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .ocr-failure__actions form { margin: 0; }
 .ocr-failure__tips { margin: 0; padding-left: 1.2rem; color: var(--ink-soft); font-size: var(--fs-sm); }
@@ -1710,7 +1738,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .fit-brief__scope { margin: .35rem 0 0; }
 .fit-brief__scope a { color: var(--accent); font-weight: 700; }
 /* 每筆紀錄下方：對哪些學校的甄審有幫助 */
-.fit-line { margin: 0; padding: .55rem .7rem .6rem; border-left: 3px solid var(--slot, var(--accent)); background: var(--paper-deep); }
+.fit-line { margin: 0; padding: .55rem .7rem .6rem; border: 1px solid var(--slot, var(--accent)); border-radius: 10px; background: var(--paper-deep); } /* U4：學校色畫在整圈細框 */
 .fit-line__label { margin: 0 0 .35rem; font-size: var(--fs-xs); font-weight: 800; letter-spacing: .06em; color: var(--ink-soft); }
 .fit-line__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .fit-line__school { width: 100%; display: grid; gap: .05rem; padding: .3rem .45rem; background: var(--sheet); font-size: var(--fs-sm); }
@@ -1720,7 +1748,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .fit-bar i { display: block; width: var(--w); height: 100%; background: var(--slot, var(--accent)); transform-origin: left; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
 .fit-line__list li:nth-child(2) .fit-bar i { transition-delay: .12s; }
 .fit-line__list li:nth-child(3) .fit-bar i { transition-delay: .24s; }
-.fit-line--empty { font-size: var(--fs-sm); color: var(--muted); border-left-color: var(--line); background: transparent; }
+.fit-line--empty { font-size: var(--fs-sm); color: var(--muted); border-color: var(--line); background: transparent; }
 /* 逐步揭露：JavaScript 加上 fit-ready 後，進到畫面才長出長條與螢光底線；沒有 JavaScript 時直接完整顯示 */
 .fit-ready .fit-line:not(.is-shown) .fit-bar i { transform: scaleX(0); }
 .fit-ready .fit-brief:not(.is-shown) .fit-brief__name { background-size: 0 100%; }
@@ -1972,10 +2000,11 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .pathway-card__dates { padding-left: 1.1rem; }
 .pathway-card a { overflow-wrap: anywhere; }
 
-.transfer-plan { background: var(--sheet); border: 1px solid var(--line); border-left: 5px solid var(--ok); border-radius: var(--radius); padding: 1rem; margin: 0 0 1rem; min-width: 0; }
-.transfer-plan--warn, .transfer-plan--nodate { border-left-color: var(--warn); }
-.transfer-plan--urgent { border-left-color: var(--danger); }
-.transfer-plan--past { border-left-color: var(--muted); }
+/* U4：不用左線；正常＝細框，要注意＝整圈褐框，緊急＝整圈紅框，已過＝虛線框 */
+.transfer-plan { background: var(--card-glass); border: 1px solid var(--card-line); border-radius: var(--card-r); padding: 1rem; margin: 0 0 1rem; min-width: 0; }
+.transfer-plan--warn, .transfer-plan--nodate { border-color: var(--warn); }
+.transfer-plan--urgent { border-color: var(--danger); }
+.transfer-plan--past { border-style: dashed; border-color: var(--muted); }
 .transfer-plan__head { display: flex; gap: 1rem; align-items: center; }
 .transfer-plan__head h2 { margin: 0; font-size: var(--fs-md); }
 .transfer-plan__ring { --ring: 0; flex: 0 0 4.6rem; width: 4.6rem; height: 4.6rem; border-radius: 50%; display: grid; place-content: center; grid-auto-flow: column; align-items: baseline; font-weight: 700; font-size: var(--fs-lg);

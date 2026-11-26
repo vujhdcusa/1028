@@ -55,6 +55,11 @@
   <section class="today" aria-labelledby="today-title">
     <h1 id="route-title" class="route-map__title" tabindex="-1">{% if user.display_name %}<span class="route-map__name">{{ user.display_name }}</span>・{% endif %}{{ home.grade_label }}，你在這裡。</h1>
 
+    {# 11-27：筆數提示移到桌子上方，手機上不會被底部選單和聊天泡泡蓋住 #}
+    <p class="desk__center">
+      {% if desk.count %}<b class="mono">{{ desk.count }}</b> 筆資料・拖拖看，或點一張打開
+      {% else %}<b>還沒有資料</b>・用下面的按鈕留下第一筆{% endif %}
+    </p>
     <div class="desk{% if not desk.count %} is-empty{% endif %}" data-desk data-desk-owner="{{ user.id }}" role="group" aria-label="散落的紙張，共 {{ desk.count }} 筆資料"
          data-tour="這些紙是你五年留下的資料，拖拖看，或點一張打開。" data-tour-order="1">
       {# 中間站著的火柴人：和下面五年路線上走路的小人物同一個造型（使用者 2026-11-17 指定） #}
@@ -68,17 +73,13 @@
           <line class="jwalker__arm desk__me-arm desk__me-arm--r" x1="7" y1="-32" x2="11" y2="-20"/>
         </g>
       </svg>
-      <p class="desk__center">
-        {% if desk.count %}<b class="mono">{{ desk.count }}</b> 筆資料・拖拖看，或點一張打開
-        {% else %}<b>還沒有資料</b>・用下面的按鈕留下第一筆{% endif %}
-      </p>
       {% for sheet in desk.sheets %}
-      <button type="button" class="dsheet{% if sheet.thick %} dsheet--thick{% endif %}{% if sheet.note %} dsheet--note{% endif %}{% if not sheet.phone %} dsheet--wide-only{% endif %}" data-sheet="{{ sheet.id }}" data-kind="{{ sheet.label }}・{{ sheet.grade_label }}"
+      <button type="button" class="dsheet dsheet--{{ sheet.key }}{% if sheet.thick %} dsheet--thick{% endif %}{% if sheet.note %} dsheet--note{% endif %}{% if not sheet.phone %} dsheet--wide-only{% endif %}" data-sheet="{{ sheet.id }}" data-kind="{{ sheet.label }}・{{ sheet.grade_label }}"
               data-title="{{ sheet.title }}" data-detail="{{ sheet.detail }}" data-href="{{ sheet.href }}"
               style="--x: {{ sheet.x }}%; --y: {{ sheet.y }}%; --mx: {{ sheet.mx }}%; --my: {{ sheet.my }}%; --r: {{ sheet.turn }}deg; --p: {{ sheet.pages }}; --d: {{ (loop.index0 * 0.05) | round(2) }}s; --cat: var(--cat-{{ sheet.key }});"
               aria-label="{{ sheet.label }}，{{ sheet.grade_label }}：{{ sheet.title }}，按下打開">
-        {# 2026-11-26：紙上直接寫分類與標題，像手寫在橫線上（使用者：要直接在紙上顯示，但要好看） #}
-        <span class="dsheet__face" aria-hidden="true"><span class="dsheet__kind">{{ sheet.label }}</span><span class="dsheet__title">{{ sheet.title }}</span></span>
+        {# 2026-11-27 指導老師：紙依分類換顏色（樣式 .dsheet--分類），分類圖示＋標題直接寫在紙上，掃一眼就找得到 #}
+        <span class="dsheet__face" aria-hidden="true"><span class="dsheet__kind"><svg class="dsheet__icon" viewBox="0 0 20 20"><path d="{{ maker_icons.get(sheet.key, '') }}"/></svg>{{ sheet.label }}</span><span class="dsheet__title">{{ sheet.title }}</span></span>
         <span class="dsheet__tag">{{ sheet.title }}</span>
       </button>
       {% endfor %}

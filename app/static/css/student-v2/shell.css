@@ -258,8 +258,10 @@
   [data-ui="student-v2"] :is(.target-filter__hint, .target-explorer__head p) { display: none; }
   [data-ui="student-v2"] [data-year-notice] {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-    padding: .45rem .75rem; font-size: var(--fs-xs, .8125rem); line-height: 1.5; max-height: calc(3em + .9rem);
+    padding: .45rem .75rem .45rem 2.1rem; font-size: var(--fs-xs, .8125rem); line-height: 1.5; max-height: calc(3em + .9rem);
   }
+  /* 2026-11-25 U4：提示框左上有狀態圖示，精簡版也要留位置 */
+  [data-ui="student-v2"] [data-year-notice]::before { left: .7rem; top: .55rem; width: 1rem; height: 1rem; }
   /* 篩選結果一行：符合幾個＋清除；進度條手機不畫。關鍵字標題用輸入框的提示字代替（標籤留給讀屏） */
   [data-ui="student-v2"] .target-filter__result { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding-bottom: .5rem; }
   [data-ui="student-v2"] .target-filter__result p { margin: 0; }
@@ -308,8 +310,7 @@
 [data-ui="student-v2"] .sheet > .sheet__head:first-child :is(h2, h3, h4, p, .muted, .small) { color: var(--ink); }
 [data-ui="student-v2"] .sheet > .sheet__head:first-child a { color: var(--accent); }
 [data-ui="student-v2"] .sheet > .sheet__head:first-child .button { border-color: var(--line); background: var(--card); color: var(--ink); }
-[data-ui="student-v2"] .flash { border-radius: 999px; background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); }
-[data-ui="student-v2"] :is(.notice, .alert) { border-radius: 16px; }
+[data-ui="student-v2"] .flash { color: var(--ink); box-shadow: var(--shadow); } /* 2026-11-25 U4：不再用膠囊形，外框同提示框 */
 [data-ui="student-v2"] .footer { background: transparent; border-color: var(--line); color: var(--soft); }
 [data-ui="student-v2"] .data-table { color: var(--ink); }
 [data-ui="student-v2"] .data-table :is(th, td) { border-color: var(--line); }
@@ -492,7 +493,7 @@ html.map-locked, html.map-sheet-open { overflow: hidden; }
 .map-sheet__where { margin: 0 0 .15rem; color: var(--soft); font-weight: 700; letter-spacing: .02em; }
 .map-sheet__head h2 { margin: 0; font-size: 1.35rem; }
 .map-sheet__summary { margin: .3rem 0 0; color: var(--soft); }
-.map-sheet__top { display: block; margin-top: .35rem; padding-left: .6rem; border-left: 3px solid var(--warn); color: var(--ink); }
+.map-sheet__top { display: block; margin-top: .35rem; padding: .3rem .6rem; border: 1px solid var(--warn-line, var(--line)); border-radius: 8px; color: var(--ink); } /* U4 */
 .map-sheet__close { flex: 0 0 auto; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 1.05rem; cursor: pointer; }
 .map-sheet__close:hover { border-color: var(--ink); }
 .map-sheet__close:focus-visible, .map-sheet summary:focus-visible, .map-sheet__link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -523,7 +524,7 @@ html.map-locked, html.map-sheet-open { overflow: hidden; }
 .map-program[open] > summary .map-program__name { color: var(--accent); }
 .map-program__body { padding: .1rem 0 .7rem; }
 .map-program__gap { margin: .2rem 0; font-weight: 700; }
-.map-program__next { margin: .2rem 0; padding: .4rem .6rem; border-left: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.map-program__next { margin: .2rem 0; padding: .4rem .6rem; border: 1px solid var(--warn-line, var(--line)); border-radius: 8px; background: color-mix(in srgb, var(--warn) 10%, transparent); } /* U4 */
 .map-program__detail .target-program__detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .5rem 0 0; border: 0; background: transparent; }
 .map-program__detail h4 { margin: .4rem 0 .2rem; font-size: .95rem; }
 @media (prefers-reduced-motion: no-preference) {
@@ -961,8 +962,8 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 [data-ui="student-v2"] .review-track__body > * { margin: 0; }
 [data-ui="student-v2"] .review-track__headline { font-weight: 800; font-size: var(--fs-md, 1.0625rem); color: var(--ink); }
 [data-ui="student-v2"] .review-track__comment {
-  margin: 0; padding: .6rem .8rem; border-left: 3px solid var(--warn, #b5651d); border-radius: 0 12px 12px 0;
-  background: color-mix(in srgb, var(--warn, #b5651d) 9%, transparent); color: var(--ink); white-space: pre-line;
+  margin: 0; padding: .6rem .8rem; border: 1px solid var(--warn-line, var(--line)); border-radius: var(--card-r); /* U4：不用左線 */
+  background: var(--card-glass); color: var(--ink); white-space: pre-line;
 }
 [data-ui="student-v2"] .review-track__hint { color: var(--soft); font-size: var(--fs-sm, .9375rem); }
 [data-ui="student-v2"] .review-track__action { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -1073,6 +1074,12 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
   background: var(--card); color: var(--accent); font-weight: 800;
   box-shadow: 0 1px 3px rgb(0 0 0 / .16), 0 0 0 .5px rgb(0 0 0 / .06);
 }
+/* 11-27 手機破圖：子分頁放不下時左右滑，但看不出能滑，「我的檔案」被切掉、目前那頁可能在畫面外。
+   窄螢幕改成自動換列（例如 3＋2），每一項都看得到；寬螢幕維持一排。 */
+@media (max-width: 720px) {
+  [data-ui="student-v2"] .subnav__inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr)); overflow: visible; }
+  [data-ui="student-v2"] .subnav a { padding: 0 .5rem; }
+}
 .dropzone[hidden], .dropzone__tools[hidden] { display: none !important; }   /* 裁切時把選檔框藏起來（原本 display 規則蓋過 hidden） */
 
 /* 送審進度：草稿還有【請補】空格（學生送出前提醒；導師看到還有幾處待補） */
@@ -1088,3 +1095,20 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 /* 2026-11-26 使用者：「我的資料」五個分頁裡，成績單、證照是 1100 寬、和上方分頁列對齊；
    活動與經歷、專題與作品集、我的檔案是全站 1200 寬，凸出分頁列。統一成 1100（同 ocr.css 的成績單頁）。 */
 [data-ui="student-v2"] body:is([data-page="student-portfolio"], [data-page="student-files"]) :is(.band, .page) { width: min(1100px, calc(100% - 32px)); }
+
+/* 11-27 目標校系：頁面上方「用地圖找學校／看全部校系清單」兩個大入口（使用者：地圖和清單標示不明顯） */
+[data-ui="student-v2"] .target-find { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 10px; }
+[data-ui="student-v2"] .target-find__go {
+  display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: var(--card-r, 16px);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--ink); text-decoration: none;
+  transition: transform .2s, border-color .2s;
+}
+[data-ui="student-v2"] .target-find__go:hover, [data-ui="student-v2"] .target-find__go:focus-visible { border-color: var(--accent); transform: translateY(-2px); }
+[data-ui="student-v2"] .target-find__go svg { flex: none; width: 30px; height: 30px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[data-ui="student-v2"] .target-find__go span { display: grid; gap: 2px; min-width: 0; }
+[data-ui="student-v2"] .target-find__go b { font-size: 1.05rem; color: var(--accent); }
+[data-ui="student-v2"] .target-find__go small { color: var(--soft); font-size: var(--fs-sm); }
+/* 班別（日間部／進修部）快速按鈕 */
+.target-filter__session { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .6rem 0 .2rem; }
+.target-filter__session .button { min-height: 44px; display: inline-flex; align-items: center; }

@@ -1,7 +1,7 @@
 /* 科助權限設定頁：開關旁直接寫「關掉會怎樣」 */
 .perm-page .perm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
 .perm-item { display: grid; grid-template-columns: minmax(14rem, 20rem) 1fr; gap: 1rem; align-items: start; padding: .9rem 1rem; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 8px; }
-.perm-item.is-off { border-color: #d9a441; box-shadow: inset 4px 0 0 #d9a441; }
+.perm-item.is-off { border-color: #d9a441; border-style: dashed; } /* U4：關掉＝黃色虛線框，不用左側色條 */
 .perm-switch { display: flex; gap: .75rem; align-items: center; cursor: pointer; min-height: 2.75rem; }
 .perm-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .perm-switch__track { flex: none; width: 2.75rem; height: 1.5rem; border-radius: 1rem; background: #aab2bf; position: relative; transition: background .15s; }
@@ -12,7 +12,7 @@
 .perm-switch__text { display: grid; gap: .1rem; }
 .perm-switch__text small { opacity: .75; }
 .perm-desc p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
-.perm-off { border-left: 3px solid #d9a441; padding-left: .6rem; }
+.perm-off { border: 1px solid #d9a441; border-radius: 8px; padding: .1rem .6rem; }
 .perm-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-top: 1rem; }
 @media (max-width: 760px) { .perm-item { grid-template-columns: 1fr; } .perm-actions .button { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .perm-switch__track, .perm-switch__knob { transition: none; } }

@@ -147,7 +147,16 @@
     {# ---- 左：四個門檻區塊 ---- #}
     <div class="gd-blocks" aria-label="各項目判斷結果">
       <h2 id="assess-heading" class="gd-h">各項目判斷結果</h2>
-      {% for m in board.meters %}
+      {# 2026-11-25 使用者定案 U4：還要處理的項目在前；已達成的收成一列「已達成 N 項」，點開才看。 #}
+      {% set met_ns = namespace(names=[]) %}
+      {% for m in board.meters %}{% if items[m.item].result == "met" %}{% set met_ns.names = met_ns.names + [m.name] %}{% endif %}{% endfor %}
+      {% for pass in ("todo", "met") %}
+      {% if pass == "met" and met_ns.names %}
+      <details class="gd-met-fold" data-gd-met-fold{% if met_ns.names|length == board.meters|length %} open{% endif %}>
+        <summary><span class="gd-met-fold__mark" aria-hidden="true">✓</span><span>已達成 {{ met_ns.names|length }} 項：{{ met_ns.names|join("、") }}</span></summary>
+        <div class="gd-met-fold__list">
+      {% endif %}
+      {% for m in board.meters if (items[m.item].result == "met") == (pass == "met") %}
       {% set item = m.item %}
       {% set data = items[item] %}
       {% set rlabel, rtag = check.RESULT_LABELS[data.result] %}
@@ -156,8 +165,9 @@
         <summary>
           <span class="gd-block__mark" aria-hidden="true">{% if data.result == "met" %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% endif %}</span>
           <span class="gd-block__title">{{ m.name }}</span>
-          <span class="gd-block__fig">{% if m.have is none %}待確認{% else %}{{ m.have }}／{{ m.need }} {{ m.unit }}{% endif %}</span>
+          <span class="gd-block__fig">{% if m.have is none %}待確認{% else %}<b>{{ m.have }}</b>／{{ m.need }} {{ m.unit }}{% endif %}</span>
           <span class="tag {{ rtag }}">{{ rlabel }}</span>
+          {% if m.have is not none %}<span class="gd-block__cells" aria-hidden="true">{% for i in range(10) %}<i{% if (m.pct // 10) > i %} class="on"{% elif (m.pct // 10) == i %} class="miss"{% endif %}></i>{% endfor %}</span>{% endif %}
         </summary>
         <div class="gd-block__body">
           {% if data.amount is not none and data.result in ("gap", "progress", "transfer_pending") %}<p class="gd-short">還差 <b>{{ data.amount }}</b> {{ data.unit }}。</p>{% endif %}
@@ -242,6 +252,11 @@
           {% endif %}
         </div>
       </details>
+      {% endfor %}
+      {% if pass == "met" and met_ns.names %}
+        </div>
+      </details>
+      {% endif %}
       {% endfor %}
       {% if other_cases %}
       <h3 class="g2-sub">其他案件</h3>
