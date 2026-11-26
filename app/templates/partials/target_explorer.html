@@ -11,6 +11,13 @@
      沒有 JavaScript 時按「套用」照網址參數由伺服器篩；有 JavaScript 時選了就即時篩、更新網址（可分享、上一頁回得去）。 #}
   {% set shown_total = programs|rejectattr("id", "in", hidden_program_ids)|list|length %}
   {% set has_filter = filter_values or region_filter or school_filter or search_query or program_filter or major_filter != 'all' %}
+  {% if map_points %}
+  {# 2026-11-25 使用者：清單／地圖切換太小找不到。撐滿整列、加圖示；11-27 移到篩選上面，一進探索區就看到 #}
+  <div class="seg seg--full seg--big target-view-switch mb-1" role="group" aria-label="校系檢視" data-target-view-switch hidden>
+    <button type="button" data-target-view="list" aria-controls="target-list-panel" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>清單</button>
+    <button type="button" data-target-view="map" aria-controls="target-map-panel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>地圖</button>
+  </div>
+  {% endif %}
   <form data-feature-id="student-targets-filter" class="target-filter" method="get" action="{{ url_for('student.target_list') }}#target-explorer-title" aria-label="校系篩選" data-target-filter>
     <input type="hidden" name="track" value="{{ track }}">
     <p class="small muted target-filter__hint">篩選會同時套用到下方的清單和地圖。例如，選「中部」就能查看中部有哪些校系。</p>
@@ -25,6 +32,26 @@
       </label>
       <button class="button button--small" type="submit" name="major" value="{{ major_filter }}">搜尋</button>
     </div>
+    {# 11-27 使用者：有些學生只想看日間部、不看進修部（夜間）。原本藏在「進階篩選」裡，拉出來放在搜尋下面；按鈕會帶動下面的選單 #}
+    {% set session_opt = filter_options|selectattr("name", "equalto", "session")|first %}
+    {% if session_opt %}
+    {% set session_now = filter_values.get("session", "") %}
+    <div class="target-filter__session" role="group" aria-label="日間部或進修部" data-session-picks>
+      <span class="small muted">班別</span>
+      <a class="button button--small {{ 'button--line' if session_now else '' }}" data-session-pick="" aria-pressed="{{ 'false' if session_now else 'true' }}"
+         href="{{ url_for('student.target_list', track=track) }}#target-explorer-title">全部</a>
+      {% for choice in session_opt.choices %}
+      <a class="button button--small {{ '' if session_now == choice.value else 'button--line' }}" data-session-pick="{{ choice.value }}" aria-pressed="{{ 'true' if session_now == choice.value else 'false' }}"
+         href="{{ url_for('student.target_list', track=track, session=choice.value) }}#target-explorer-title">{{ choice.value }}{{ '（白天上課）' if choice.value == '日間部' else '（晚上或假日上課）' if choice.value == '進修部' else '' }}・{{ choice.count }}</a>
+      {% endfor %}
+    </div>
+    {% else %}
+    {% set kinds = namespace(v=[]) %}
+    {% for program in programs %}{% set value = program_facets[program.id].session %}{% if value and value not in kinds.v %}{% set kinds.v = kinds.v + [value] %}{% endif %}{% endfor %}
+    {% if kinds.v|length == 1 %}
+    <p class="small muted target-filter__session">班別：目前收錄的{{ '二技' if track == 'twotech' else '插大' }}校系都是{{ kinds.v[0] }}{{ '（白天上課）' if kinds.v[0] == '日間部' else '' }}；其他班別的簡章公告後再補上。</p>
+    {% endif %}
+    {% endif %}
     <details class="target-filter__advanced"{% if has_filter and not search_query %} open{% endif %}>
       <summary>進階篩選</summary>
       <div class="target-filter__menus">
@@ -67,12 +94,31 @@
     </div>
     </details>
   </form>
+  <script>
+  /* 11-27 班別按鈕：選了就設定「日間或進修部」選單並觸發即時篩選；選單改了按鈕也跟著亮 */
+  (function () {
+    var picks = document.querySelector("[data-session-picks]");
+    var menu = document.querySelector('select[data-filter-key="session"]');
+    if (!picks || !menu) return;
+    function mark() {
+      picks.querySelectorAll("[data-session-pick]").forEach(function (b) {
+        var on = b.getAttribute("data-session-pick") === menu.value;
+        b.setAttribute("aria-pressed", String(on));
+        b.classList.toggle("button--line", !on);
+      });
+    }
+    picks.addEventListener("click", function (event) {
+      var b = event.target.closest("[data-session-pick]");
+      if (!b) return;
+      event.preventDefault();
+      menu.value = b.getAttribute("data-session-pick");
+      menu.dispatchEvent(new Event("change", { bubbles: true }));
+      mark();
+    });
+    menu.addEventListener("change", mark);
+  })();
+  </script>
   {% if map_points %}
-  {# 2026-11-25 使用者：清單／地圖切換太小找不到。撐滿整列、加圖示，隨版面寬度伸縮 #}
-  <div class="seg seg--full seg--big target-view-switch mb-1" role="group" aria-label="校系檢視" data-target-view-switch hidden>
-    <button type="button" data-target-view="list" aria-controls="target-list-panel" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>清單</button>
-    <button type="button" data-target-view="map" aria-controls="target-map-panel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>地圖</button>
-  </div>
   <div id="target-map-panel">{% include "partials/school_map.html" %}</div>
   {% endif %}
   <script>

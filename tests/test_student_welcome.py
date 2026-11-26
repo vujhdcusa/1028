@@ -85,3 +85,13 @@ def test_milestone_popup_is_no_longer_shown(client):
     script = (Path(client.application.root_path) / "static" / "js" / "easter-eggs.js").read_text(encoding="utf-8")
     live = [line for line in script.splitlines() if "window.showMilestone(item)" in line and not line.lstrip().startswith("//")]
     assert live == [], "里程碑卡片不應該在載入頁面時自動跳出來"
+
+
+def test_welcome_last_step_leads_to_twotech_schools_with_tour(client):
+    """11-27 指導老師：一進來先認識二技的學校；最後一步主要按鈕直接開二技校系頁並播放導覽。"""
+    login(client)
+    page = client.get("/student/welcome").get_data(as_text=True)
+    assert "先選你想去的學校吧" in page and 'class="choice choice--main" name="to" value="schools"' in page
+
+    location = client.post("/student/welcome/done", data={"to": "schools"}).headers["Location"]
+    assert "/student/targets" in location and "track=twotech" in location and "tour=1" in location

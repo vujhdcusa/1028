@@ -1031,6 +1031,9 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .welcome__choices .choice b { font-size: var(--fs-md); }
 .welcome__choices .choice small { color: var(--muted); }
 .welcome__choices .choice--quiet { border-style: dashed; background: none; }
+.welcome__choices .choice--main { grid-column: 1 / -1; background: var(--accent); border-color: var(--accent); color: var(--on, #fff); padding: 1.4rem 1rem; }  /* 11-27：先選學校是主要選項，撐滿一整列 */
+.welcome__choices .choice--main small { color: color-mix(in srgb, var(--on, #fff) 82%, transparent); }
+.welcome__choices .choice--main b { font-size: var(--fs-lg, 1.25rem); }
 .welcome__nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 40rem; width: 100%; margin: 0 auto; padding: 1rem 0 .5rem; }
 .welcome__back { background: none; border: 0; font: inherit; color: var(--muted); cursor: pointer; padding: .5rem; }
 .welcome__dots { display: flex; gap: .5rem; list-style: none; margin: 0; padding: 0; }

@@ -26,6 +26,13 @@
   <nav class="target-page-tools__links" aria-label="升學資源"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看升學時程</a><a class="button button--small button--quiet" data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small button--quiet" data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>
   </div>
   <p class="notice notice--warn mb-1" data-year-notice>{{ year_notice }}</p>
+  {# 11-27 使用者：我們是技職體系，要告知統測時間（二技日間部申請入學另計統測；四技也考統測） #}
+  {% if tcte %}
+  <p class="notice{% if tcte.urgent %} notice--warn{% endif %} mb-1 target-tcte" data-tcte-notice data-tour="技職體系要考統測：這裡寫報名和考試日期，還有幾天。" data-tour-order="2">
+    <b>116 學年度統測</b>：報名 {{ tcte.apply_start.month }}/{{ tcte.apply_start.day }}～{{ tcte.apply_end.month }}/{{ tcte.apply_end.day }}，考試 {{ tcte.exam.year }} 年 {{ tcte.exam.month }} 月 {{ tcte.exam.day }} 日起・<strong>{{ tcte.phase }}</strong>。
+    {{ '二技申請入學、進修部也要看統測（二技統一入學測驗，技優甄審不用），' if track == 'twotech' else '' }}<a href="{{ url_for('student.pathways') }}">看三條升學路怎麼選</a>
+  </p>
+  {% endif %}
   {% if focus %}{% include "partials/focus.html" %}{% endif %}
   {% if error %}
   <div class="mb-1">
@@ -38,8 +45,19 @@
   {% if all_program_count %}
   <div class="seg seg--full target-section-switch mb-1" role="group" aria-label="切換區塊" data-target-sections hidden>
     <button type="button" data-show-section="mine" aria-pressed="false">我的目標（{{ selected_programs|length }}）</button>
-    <button type="button" data-show-section="explore" aria-pressed="false">探索校系</button>
+    <button type="button" data-show-section="explore" aria-pressed="false">找學校</button>
   </div>
+  {# 11-27 使用者：之前做的地圖和清單標示不明顯，學生不知道去哪裡查學校 → 頁面上方放兩個大入口 #}
+  <nav class="target-find mb-1" aria-label="找學校" data-tour="想認識二技的學校，從這裡用地圖或清單找；找到喜歡的就加入目標。" data-tour-order="2">
+    <a class="target-find__go" href="{{ url_for('student.target_list', track=track, view='map') }}#target-explorer-title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>
+      <span><b>用地圖找學校</b><small>點地區、看附近有哪些{{ '二技' if track == 'twotech' else '插大' }}學校</small></span>
+    </a>
+    <a class="target-find__go" href="{{ url_for('student.target_list', track=track) }}#target-programs">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>
+      <span><b>看全部校系清單</b><small>{{ all_program_count }} 個校系，可篩日間部或進修部</small></span>
+    </a>
+  </nav>
   {% endif %}
   <section class="target-ranking my-targets" id="my-targets" aria-labelledby="my-targets-title" data-tour="點已選校系查看缺件，或探索其他校系。" data-tour-order="3">
     <div class="target-ranking__head">

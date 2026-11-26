@@ -45,6 +45,7 @@ from app.services.admission_service import published_programs
 from app.services.gap_service import ALL_LABELS, analyze_gap, chapter_order, student_evidence
 from app.services.admission_links import admission_links, load_school_links
 from app.services import school_directory, target_filters
+from app.services import pathways as pathways_service
 from app.services.admission_schedule import CHECKED_ON, channel_label, latest_timeline, timeline
 from app.services.matching_service import rank_programs
 from app.services.admission_year_notice import year_notice
@@ -1724,6 +1725,7 @@ def target_list():
         map_hidden_ids=map_hidden_ids,
         filter_hidden_ids=filter_hidden_ids,
         program_facets=program_facets,
+        tcte=pathways_service.tcte_notice(),  # 11-27 統測提醒（技職體系：二技也要考統測）
         # 地圖彈出視窗：每個校系還缺什麼、先補哪一項（2026-11-16）
         gap_hints={p.id: target_filters.gap_hint(gaps[p.id]) for p in programs},
         filter_options=filter_options,

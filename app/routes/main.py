@@ -453,6 +453,9 @@ def student_welcome_done():
     }
     choice = request.form.get("to", "")
     endpoint = destinations.get(choice, "main.student_dashboard")
+    if choice == "schools":
+        # 11-27 指導老師：一進來先認識二技的學校 → 直接開二技校系頁，並播放那一頁的導覽（?tour=1）
+        return redirect(url_for(endpoint, track="twotech", tour=1))
     return redirect(url_for(endpoint, category="activity") if choice == "activity" else url_for(endpoint))
 
 

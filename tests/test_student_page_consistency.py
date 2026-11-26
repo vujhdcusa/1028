@@ -169,7 +169,7 @@ def test_six_student_pages_use_consistent_terms(consistency_app, tmp_path):
     assert "確認上傳內容" in pages[1]
     assert "確認並儲存" in pages[1]
     assert "確認並儲存" in pages[2]
-    assert "先看目標校系" in pages[4]
+    assert "去看二技校系" in pages[4]  # 11-27 指導老師：歡迎頁最後一步先去看二技校系
     for html in pages:
         assert "未確認" not in html
         assert "目標學校" not in html

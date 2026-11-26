@@ -87,3 +87,18 @@ def build_pathways(target_url_twotech, target_url_transfer):
             "link": None,
         },
     ]
+
+
+def tcte_notice(today=None):
+    """目標校系頁上方的統測提醒（11-27 使用者：我們是技職體系，要告知統測考試時間；二技也要考統測）。"""
+    today = today or date.today()
+    if today > TCTE_116_EXAM:
+        return None
+    if today < TCTE_116_APPLY_START:
+        phase = f"報名還有 {(TCTE_116_APPLY_START - today).days} 天開始"
+    elif today <= TCTE_116_APPLY_END:
+        phase = f"報名中，{(TCTE_116_APPLY_END - today).days} 天後截止"
+    else:
+        phase = f"距離考試還有 {(TCTE_116_EXAM - today).days} 天"
+    return {"apply_start": TCTE_116_APPLY_START, "apply_end": TCTE_116_APPLY_END, "exam": TCTE_116_EXAM,
+            "phase": phase, "urgent": TCTE_116_APPLY_START <= today <= TCTE_116_APPLY_END, "url": TCTE_SCHEDULE_URL}
