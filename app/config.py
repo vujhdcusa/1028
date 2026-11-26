@@ -109,6 +109,9 @@ class Config:
     INTERNSHIP_RESUME_CLOSE_GRADE = int(os.getenv("INTERNSHIP_RESUME_CLOSE_GRADE", "5"))
     # 11-26 使用者：專一起先選目標校系；專五上學期才排二技正式志願順序
     PREFERENCE_RANK_GRADE = int(os.getenv("PREFERENCE_RANK_GRADE", "5"))
+    # 11-26 指導老師問「怎麼判斷是資管科」：學號第 4～6 碼是科別代碼，資管科是 534（例如 111534105）。
+    # 第一次用學校 Google 登入時，代碼不在這裡的學生不自動建帳號；多個代碼用逗號分開。
+    STUDENT_DEPARTMENT_CODES = os.getenv("STUDENT_DEPARTMENT_CODES", "534")
     # 生成自傳要到這個年級才開放（專一到專四只收集拼圖）；送審仍看 MIN_REVIEW_GRADE
     AUTOBIOGRAPHY_OPEN_GRADE = int(os.getenv("AUTOBIOGRAPHY_OPEN_GRADE", "5"))
     DOCUMENT_ANALYSIS_PROVIDER = os.getenv("DOCUMENT_ANALYSIS_PROVIDER", "fake")

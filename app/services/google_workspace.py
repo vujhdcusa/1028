@@ -2,6 +2,7 @@
 
 - 學生（@stu.ukn.edu.tw）：第一次登入自動建立學生帳號。學號＝信箱 @ 前面的 9 碼數字；
   入學學年度＝學號前三碼（例如 111534105 → 111 學年度），不合理就留空給管理員補（10-10 決定由管理者匯入，這裡只是預填，管理員仍可改）。
+  科別＝學號第 4～6 碼（資管科 534，設定 STUDENT_DEPARTMENT_CODES）；不是資管科的學號不自動建立，交給管理員（11-26）。
   已有同學號、沒填信箱的學生帳號：直接綁上，不重複建立。
 - 老師、科辦、管理員（預設 @ukn.edu.tw）：不自動建立、不自動給權限，管理員先在帳號管理建好帳號、填好信箱才能登入。
 - 學生網域只能登入學生帳號，教職員網域只能登入非學生帳號，避免學生信箱被綁到管理員帳號。
@@ -91,6 +92,21 @@ def admission_year_from(student_no, today=None):
     return year if 90 <= year <= this_year else None
 
 
+def department_code(student_no):
+    """學號第 4～6 碼是科別代碼（例如 111534105 → 534）。"""
+    return student_no[3:6]
+
+
+def is_our_department(student_no):
+    from flask import current_app
+    codes = {code.strip() for code in str(current_app.config.get("STUDENT_DEPARTMENT_CODES", "534")).split(",") if code.strip()}
+    return department_code(student_no) in codes
+
+
+NOT_OUR_DEPARTMENT = ("學號 {student_no} 的科別代碼是 {code}，不是資管科（534），系統不會自動建立帳號。"
+                      "如果是轉科或其他特殊情況，請洽管理員在「帳號管理」建立帳號。")
+
+
 def _role_fits(user, kind):
     return (user.role == "student") == (kind == "student")
 
@@ -146,4 +162,6 @@ def resolve(claims, name=None):
             return None, NOT_BOUND.format(email=email)
         existing.email, existing.google_sub = email, sub
         return existing, None
+    if not is_our_department(student_no):  # 管理員事先建好的帳號（例如轉科生）已在上面處理，這裡只擋自動建立
+        return None, NOT_OUR_DEPARTMENT.format(student_no=student_no, code=department_code(student_no))
     return _create_student(email, sub, name, student_no), None
