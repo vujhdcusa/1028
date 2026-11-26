@@ -57,6 +57,12 @@ def prepare_course_review_rows(courses):
     prepared = []
     for course in courses:
         row = dict(course)
+        # 被擋下重新顯示時，表單送回的學分、分數是文字（"3"）；轉回數字，
+        # 不然重補修配對與「不及格／待確認」分類會跟第一次打開不一樣（11-26：6 門變 7 門）
+        for field in ("credits", "score"):
+            value = row.get(field)
+            if isinstance(value, str) and value.strip().isdigit():
+                row[field] = int(value.strip())
         # Display links are derived afresh, never trusted from an older draft.
         row.pop("retake", None)
         row.pop("retake_of", None)

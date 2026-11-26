@@ -352,3 +352,29 @@ def test_advanced_json_cannot_confirm_unread_transcript_score(tmp_path):
     assert "還有 1 門課成績沒補" in response.get_data(as_text=True)
     with app.app_context():
         assert LearningCourseRecord.query.count() == 0
+
+
+def test_blocked_confirmation_keeps_same_attention_count(tmp_path):
+    """11-26 實測：送出前寫 6 門要看，被擋下重新顯示變 7 門（表單的學分是文字，重補修配對失效）。"""
+    courses = [
+        {"course_name": "程式設計", "credits": 3, "score": 40,
+         "semester": "第一學期", "grade_level": "一年級"},
+        {"course_name": "程式設計", "credits": 3, "score": 70, "makeup_season": "summer",
+         "semester": "第二學期", "grade_level": "一年級"},
+        {"course_name": "輸入練習", "credits": 2, "score": None,
+         "semester": "第二學期", "grade_level": "一年級"},
+    ]
+    app, client, document_id = _review_app(tmp_path, courses)
+    url = f"/student/learning-profile/documents/{document_id}/review"
+    before = client.get(url).get_data(as_text=True)
+    assert "讀到 3 門課，有 1 門要請你看一下" in before
+    data = {"course_input_mode": "fields"}
+    for index, course in enumerate(courses):
+        for field in ("course_name", "credits", "score", "semester", "grade_level"):
+            value = course[field]
+            data[f"course_{index}_{field}"] = "" if value is None else str(value)
+    response = client.post(f"{url}/confirm", data=data)
+    assert response.status_code == 400
+    after = response.get_data(as_text=True)
+    assert "還有 1 門課成績沒補" in after
+    assert "讀到 3 門課，有 1 門要請你看一下" in after
