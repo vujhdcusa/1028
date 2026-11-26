@@ -15,7 +15,7 @@ from app.extensions import db
 from app.models import SystemSetting
 from app.services import ai_gateway, form_source_agent
 
-SOURCE = "https://im.ukn.edu.tw/ezfiles/10/1010/img/1218/381478996.pdf"
+SOURCE = "https://im.ukn.edu.tw/var/file/28/1028/img/1218/381478996.pdf"
 KEY = "graduation.certificate_policy_summary"
 REFRESH_AFTER = timedelta(days=1)
 RETRY_AFTER = 15 * 60
