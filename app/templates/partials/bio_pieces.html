@@ -13,6 +13,7 @@
     {% for item in items %}
     <li class="bio-piece" draggable="true" data-bio-piece="{{ item.insert }}">
       <span class="bio-piece__text">{% if item.tag %}<b class="bio-piece__tag">{{ item.tag }}</b> {% endif %}{{ item.text }}</span>
+      {% if item.full and item.full != item.text %}<details class="bio-material-full"><summary>看完整內容</summary><p>{{ item.full }}</p></details>{% endif %}
       <button class="button button--line bio-piece__put" type="button" data-bio-put>放進去</button>
     </li>
     {% endfor %}

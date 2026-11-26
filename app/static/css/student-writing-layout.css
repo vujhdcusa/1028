@@ -290,6 +290,10 @@ html[data-theme="dark"] .bio-paper-workspace {
   border-radius: 8px;
 }
 .bio-material-cards [data-material-item] > span { flex-basis: 100%; }
+/* 11-26：專題、作品集的長說明收起來，卡片只顯示名稱＋第一句 */
+.bio-material-full { flex-basis: 100%; font-size: .9em; color: var(--desk-muted, inherit); }
+.bio-material-full summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.bio-material-full p { margin: .25rem 0 0; white-space: pre-line; overflow-wrap: anywhere; max-height: 14rem; overflow-y: auto; }
 .bio-material-cards button { min-height: 44px; padding-inline: .5rem; white-space: normal; }
 .bio-material-cards .bio-source-file { align-items: center; }
 .bio-source-file > a {

@@ -228,3 +228,112 @@ def test_teacher_sees_project_link_as_link_not_unpreviewable_file():
     evidence_part = html.split('id="teacher-evidence"', 1)[1].split("</section>", 1)[0]
     assert 'href="https://github.com/example/learning"' in evidence_part
     assert "無法預覽" not in evidence_part
+
+
+def _analysis_setup(tmp_path, monkeypatch):
+    from tests.test_student_portfolio import portfolio_app, login
+    from app.extensions import db
+    from app.models import User, PortfolioEvidence
+    from app.services import project_link_reader
+    app = portfolio_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student").one()
+        p = Portfolio(student_id=student.id, title="相同照片檢查", category="project", status="confirmed")
+        db.session.add(p); db.session.flush()
+        e = PortfolioEvidence(portfolio_id=p.id, evidence_type="link", display_name="說明", external_url="https://github.com/example/repo")
+        db.session.add(e); db.session.commit(); pid, eid = p.id, e.id
+    monkeypatch.setattr(project_link_reader, "fetch", lambda url: "這個系統會找出相同的照片。")
+    client = app.test_client(); login(client)
+    return app, client, pid, eid
+
+
+def test_analysis_preselects_first_link(tmp_path, monkeypatch):
+    """11-26：沒選網址時按鈕送不出去、畫面沒反應，所以預設選好第一個。"""
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    page = client.get(f"/student/portfolio/{pid}/analyze").get_data(as_text=True)
+    assert f'value="{eid}" required checked' in page
+
+
+def test_analysis_says_ai_is_not_enabled_instead_of_try_later(tmp_path, monkeypatch):
+    """11-26：沒開 AI 時要說出真正原因，不是「請稍後再試」。"""
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    app.config.update(AI_ENABLED=False)
+    text = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
+    assert "系統還沒有開啟 AI 小助手" in text and "請稍後再試" not in text
+
+
+def test_analysis_shows_provider_reason_when_ai_fails(tmp_path, monkeypatch):
+    from app.services import ai_gateway
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama")
+    def down(text, schema):
+        raise ai_gateway.AIUnavailable("連不上")
+    monkeypatch.setitem(ai_gateway.CALLERS, "ollama", down)
+    text = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
+    assert "本機 Ollama" in text and "連不上" in text
+
+
+def test_env_can_turn_on_local_ollama_with_chosen_model(tmp_path, monkeypatch):
+    """展示站每次重建資料庫，啟動檔用環境變數開本機 AI 與模型。"""
+    from app.services import ai_gateway
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama", AI_OLLAMA_MODEL="qwen2.5-coder:7b")
+    with app.app_context():
+        assert ai_gateway.order() == ["ollama"]
+        assert ai_gateway.model("ollama") == "qwen2.5-coder:7b"
+        app.config.update(AI_OLLAMA_MODEL="")
+        assert ai_gateway.model("ollama") == "qwen2.5:14b"
+
+
+def test_github_reader_collects_description_language_files_and_extra_docs(monkeypatch):
+    """11-26：原本只讀 README（CR3 只有 171 字）；改成一起讀簡介、語言、檔案清單與其他說明檔。僅為測試資料。"""
+    import base64
+    from app.services import project_link_reader as reader
+    def b64(text):
+        return {"content": base64.b64encode(text.encode("utf-8")).decode("ascii")}
+    calls = []
+    responses = {
+        "/repos/demo/photo": {"description": "找出相同照片的小工具", "language": "Python"},
+        "/repos/demo/photo/readme": {"path": "README.md", **b64("# 相同照片檢查\n簡短說明")},
+        "/repos/demo/photo/git/trees/HEAD?recursive=1": {"tree": [
+            {"type": "blob", "path": "README.md", "size": 20},
+            {"type": "blob", "path": "README2.md", "size": 200},
+            {"type": "blob", "path": "AGENTS.md", "size": 500},
+            {"type": "blob", "path": "docs/空白.md", "size": 0},
+            {"type": "blob", "path": ".idea/misc.xml", "size": 10},
+            {"type": "blob", "path": "main.py", "size": 48}]},
+        "/repos/demo/photo/contents/README2.md": b64("這是一個 Python 桌面應用程式，用 Pillow 比對照片內容。"),
+    }
+    def fake_api(path):
+        calls.append(path)
+        if path not in responses:
+            raise reader.ReadError("網站回應 404")
+        return responses[path]
+    monkeypatch.setattr(reader, "_api", fake_api)
+    text = reader.fetch("https://github.com/demo/photo.git")
+    assert "簡介：找出相同照片的小工具" in text and "主要語言：Python" in text
+    assert "main.py" in text and ".idea" not in text
+    assert "【README2.md】" in text and "Pillow" in text
+    assert not any("AGENTS.md" in c or "空白" in c for c in calls)  # 給 AI 工具的指示檔、空檔不讀
+
+
+def test_github_reader_reports_private_or_missing_repo(monkeypatch):
+    import pytest
+    from app.services import project_link_reader as reader
+    def missing(path):
+        raise reader.ReadError("網站回應 404，可能需要登入、拒絕存取或要求轉址。")
+    monkeypatch.setattr(reader, "_api", missing)
+    with pytest.raises(reader.ReadError, match="404"):
+        reader.fetch("https://github.com/demo/private")
+
+
+def test_analysis_summary_is_split_into_lines(tmp_path, monkeypatch):
+    """模型用「/」串成一行、還把 uncertain 混進摘要時，整理成四行。僅為測試資料。"""
+    from app.services import ai_gateway
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(ai_gateway, "generate_json", lambda *a, **k: ({
+        "evidence": "這個系統會找出相同的照片。",
+        "summary": "用途：找相同照片。/使用技術：Python/主要功能：分組顯示。/目前進度：主程式未完成。/uncertain：不確定速度。",
+        "uncertain": "不確定速度。"}, "fake"))
+    text = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
+    assert "用途：找相同照片。\n使用技術：Python\n主要功能：分組顯示。\n目前進度：主程式未完成。</p>" in text

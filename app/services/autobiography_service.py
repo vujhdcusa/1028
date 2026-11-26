@@ -12,6 +12,7 @@ content_json 記錄 version（第幾版）、editor_id、editor_role（ai／stud
 """
 
 import difflib
+import re
 from datetime import datetime, timezone
 
 from markupsafe import Markup, escape
@@ -567,7 +568,7 @@ def copy_to_program(student, source, program):
 def new_facts_since(draft, current_facts):
     """草稿產生後新增的已確認資料（比對草稿存的資料清單）；用來提示「資料已更新，可重新產生」。"""
     old = {(f.get("text") or "") for f in ((draft.content_json or {}).get("facts") or [])}
-    return [f["text"] for f in current_facts.get("items", []) if f.get("text") and f["text"] not in old]
+    return [fact_label(f["text"]) for f in current_facts.get("items", []) if f.get("text") and f["text"] not in old]
 
 
 def generate_draft(student, program, answers, generate=None, api_key=None):
@@ -653,7 +654,8 @@ def bio_pieces(student, program, draft=None):
     """自傳頁可拖放的素材（B1）。facts：已確認資料，插入「內容（F 編號）」讓依據檢查對得到；own：學生自己寫的原文。
     有草稿時用草稿存的資料（和段落引用的編號一致），沒有就用目前已確認的資料。"""
     items = draft.content_json.get("facts", []) if draft else build_facts(student, program)["items"]
-    facts = [{"tag": f["id"], "text": f["text"], "insert": f"{f['text'].split('：', 1)[-1]}（{f['id']}）"} for f in items]
+    facts = [{"tag": f["id"], "text": fact_brief(f["text"]), "full": f["text"],
+              "insert": f"{fact_brief(f['text']).split('：', 1)[-1]}（{f['id']}）"} for f in items]
     own = ([{"tag": "", "text": f"{w['label']}：{w['text']}", "insert": w["text"]}
             for w in own_words(draft.content_json, guided_questions(program))] if draft else [])
     return {"facts": facts, "own": own}
@@ -779,6 +781,24 @@ def paper_materials_for(student, program, draft):
             for key in keys if key in facts or key in images
         ]
     return materials
+
+
+def fact_label(text):
+    """「專題與作品集：CR3相同照片檢查—很長的說明（我負責…）」→「專題與作品集：CR3相同照片檢查」：提示與清單用（11-26）。"""
+    kind, _, body = (text or "").partition("：")
+    return f"{kind}：{fact_short(text)}" if body else fact_short(text)
+
+
+def fact_brief(text, limit=40):
+    """素材卡片與放進段落用的短版：名稱＋說明第一句（最多 limit 字）。完整內容仍照樣給 AI（11-26：專題說明整段塞進來太長）。"""
+    if len(text or "") <= 60:  # 成績、證照這類短資料原樣（保留分數、級別）
+        return text
+    label = fact_label(text)
+    _, _, rest = (text or "").partition("—")
+    first = re.split(r"[\n。]", rest.split("（")[0].strip())[0].strip() if rest else ""
+    if not first:
+        return label
+    return f"{label}—{first[:limit]}{'…' if len(first) > limit else ''}"
 
 
 def fact_short(text):

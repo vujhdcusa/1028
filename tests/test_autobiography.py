@@ -971,3 +971,29 @@ def test_upload_script_only_handles_real_dropzones():
     js = (Path(__file__).resolve().parents[1] / "app/static/js/components.js").read_text(encoding="utf-8")
     assert 'querySelectorAll(".dropzone[data-upload]")' in js
     assert 'querySelectorAll("[data-upload]")' not in js
+
+
+def test_long_project_text_is_shortened_in_notice_and_material_cards(app):
+    """11-26：專題說明整段塞進「資料有更新」和素材卡片，太長；只顯示名稱＋第一句，完整內容仍給 AI。僅為測試資料。"""
+    from app.services.autobiography_service import build_facts, new_facts_since, fact_brief
+    client = login(app)
+    choose_target(app, client)
+    client.post("/student/autobiography/generate", data={"program_id": program(app), **ANSWERS})
+    long_desc = "解決相機記憶卡存了大量 RAW 檔的問題\n" + "這是一段很長的專題說明。" * 30
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        prog = AdmissionProgram.query.filter_by(program_code="208003").one()
+        draft = autobiography_service.latest_draft(student, prog)
+        db.session.add(Portfolio(student_id=student.id, title="相同照片檢查", category="project", school_year=3,
+                                 status="confirmed", description=long_desc, role="主要功能", learned="Python"))
+        db.session.commit()
+        facts = build_facts(student, prog)
+        assert new_facts_since(draft, facts) == ["專題與作品集：相同照片檢查"]
+        full = next(f["text"] for f in facts["items"] if "相同照片檢查" in f["text"])
+        assert "我負責：主要功能" in full  # 給 AI 的仍是完整內容
+        brief = fact_brief(full)
+        assert brief.startswith("專題與作品集：相同照片檢查—解決相機記憶卡") and "我負責" not in brief and len(brief) < 70
+        assert fact_brief("證照：電腦軟體應用乙級（乙級）") == "證照：電腦軟體應用乙級（乙級）"
+    page = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
+    assert "新增了 1 筆資料：專題與作品集：相同照片檢查。" in page
+    assert "這是一段很長的專題說明。這是一段很長的專題說明。" not in page.split("data-budget-data-update")[1][:600]
