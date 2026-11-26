@@ -77,6 +77,8 @@
               data-title="{{ sheet.title }}" data-detail="{{ sheet.detail }}" data-href="{{ sheet.href }}"
               style="--x: {{ sheet.x }}%; --y: {{ sheet.y }}%; --mx: {{ sheet.mx }}%; --my: {{ sheet.my }}%; --r: {{ sheet.turn }}deg; --p: {{ sheet.pages }}; --d: {{ (loop.index0 * 0.05) | round(2) }}s; --cat: var(--cat-{{ sheet.key }});"
               aria-label="{{ sheet.label }}，{{ sheet.grade_label }}：{{ sheet.title }}，按下打開">
+        {# 2026-11-26：紙上直接寫分類與標題，像手寫在橫線上（使用者：要直接在紙上顯示，但要好看） #}
+        <span class="dsheet__face" aria-hidden="true"><span class="dsheet__kind">{{ sheet.label }}</span><span class="dsheet__title">{{ sheet.title }}</span></span>
         <span class="dsheet__tag">{{ sheet.title }}</span>
       </button>
       {% endfor %}

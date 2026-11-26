@@ -3153,3 +3153,40 @@ body.is-reading[data-page="student-internship-resume"] .rz-history-float .bio-hi
 .desk-list__items a:hover, .desk-list__items a:focus-visible { border-color: var(--accent); }
 .desk-list__kind { flex: none; font-size: .82em; font-weight: 700; color: var(--cat, var(--accent)); }
 .desk-list__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ----- 首頁資料卡：紙上手寫（11-26 使用者：要直接在紙上顯示，但前一版粗黑體塞滿很醜）
+   分類是紙頭的小色字；標題用標楷體一行一行寫在橫線上，最多三行 ----- */
+.dsheet::before { display: none; }  /* 橫線改由標題那一區畫，字才會剛好落在線上 */
+.dsheet__face {
+  position: absolute;
+  inset: 13% 12% 10%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  font-size: clamp(9px, .55vw + 6px, 12px);
+}
+.dsheet__kind {
+  font-size: .78em;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: var(--cat, var(--accent));
+  white-space: nowrap;
+  overflow: hidden;
+}
+.dsheet--note .dsheet__kind { padding-right: 11px; }  /* 右上角小圓點不壓字 */
+.dsheet__title {
+  flex: 1;
+  --rule: 1.6em;
+  font-family: "DFKai-SB", "BiauKai", "Kaiti TC", "標楷體", serif;
+  font-weight: 400;
+  color: #3d362f;
+  line-height: var(--rule);
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  background-image: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), rgb(43 38 34 / .14) calc(var(--rule) - 1px) var(--rule));
+}

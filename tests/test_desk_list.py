@@ -9,4 +9,4 @@ def test_dashboard_lists_desk_items_below_the_desk(app):
     assert "data-desk-list" in page and "列出桌上的" in page
     listing = page.split("data-desk-list", 1)[1].split("</details>", 1)[0]
     assert "校內程式競賽佳作" in listing and "desk-list__kind" in listing
-    assert "dsheet__face" not in page  # 紙片上不再印字
+    assert "dsheet__face" in page and "dsheet__title" in page  # 紙上手寫分類與標題（11-26 第三版）
