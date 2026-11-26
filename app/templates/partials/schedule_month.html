@@ -49,23 +49,26 @@
       {% else %}
       <button class="button button--small button--line" type="button" data-print-calendar>列印這個月</button>
       {% endif %}
+      {# 11-26 使用者：六顆分類按鈕太擠，收成一顆「顯示」下拉選單；勾選與送出方式不變 #}
+      <details class="smonth__menu smonth__show">
+        <summary class="button button--small button--line">顯示：{% if shown|length == calendar_categories|length %}全部{% else %}{{ shown|length }} 類{% endif %}</summary>
+        <form class="smonth__filter smonth__menu-list" method="get" action="{{ url_for(calendar_view) }}#schedule-month" data-month-filter aria-label="選擇要顯示的行程分類">
+          <input type="hidden" name="month" value="{{ month_key }}">
+          {% if selected_iso %}<input type="hidden" name="day" value="{{ selected_iso }}">{% endif %}
+          <input type="hidden" name="filtered" value="1">
+          {% for key, label in calendar_categories.items() %}
+          <label class="smonth__filter-item" data-color="{{ default_colors[key] }}">
+            <input type="checkbox" name="show" value="{{ key }}"{% if key in shown %} checked{% endif %}>
+            <span class="smonth__swatch" aria-hidden="true"></span>{{ label }}
+          </label>
+          {% endfor %}
+          <button class="button button--small button--line" type="submit" data-filter-submit>套用</button>
+        </form>
+      </details>
     </div>
   </div>
   <div class="smonth__print-head">{{ month.month.year }} 年 {{ month.month.month }} 月行事曆　顯示分類：{% for key, label in calendar_categories.items() if key in shown %}{{ label }}{% if not loop.last %}、{% endif %}{% else %}（全部隱藏）{% endfor %}</div>
 
-  <form class="smonth__filter" method="get" action="{{ url_for(calendar_view) }}#schedule-month" data-month-filter aria-label="選擇要顯示的行程分類">
-    <span class="smonth__filter-label" aria-hidden="true">顯示</span>
-    <input type="hidden" name="month" value="{{ month_key }}">
-    {% if selected_iso %}<input type="hidden" name="day" value="{{ selected_iso }}">{% endif %}
-    <input type="hidden" name="filtered" value="1">
-    {% for key, label in calendar_categories.items() %}
-    <label class="smonth__filter-item" data-color="{{ default_colors[key] }}">
-      <input type="checkbox" name="show" value="{{ key }}"{% if key in shown %} checked{% endif %}>
-      <span class="smonth__swatch" aria-hidden="true"></span>{{ label }}
-    </label>
-    {% endfor %}
-    <button class="button button--small button--line" type="submit" data-filter-submit>套用</button>
-  </form>
 
   <div class="smonth__body">
     <div class="smonth__grid" role="grid" aria-label="{{ month.month.month }} 月行事曆">
