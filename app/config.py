@@ -107,6 +107,8 @@ class Config:
     INTERNSHIP_SHARE_GRADE = int(os.getenv("INTERNSHIP_SHARE_GRADE", "4"))
     # 11-26 使用者：專五上起不能再把實習履歷傳給導師（改成唯讀，導師看專四最後存的那一版）
     INTERNSHIP_RESUME_CLOSE_GRADE = int(os.getenv("INTERNSHIP_RESUME_CLOSE_GRADE", "5"))
+    # 11-26 使用者：專一起先選目標校系；專五上學期才排二技正式志願順序
+    PREFERENCE_RANK_GRADE = int(os.getenv("PREFERENCE_RANK_GRADE", "5"))
     # 生成自傳要到這個年級才開放（專一到專四只收集拼圖）；送審仍看 MIN_REVIEW_GRADE
     AUTOBIOGRAPHY_OPEN_GRADE = int(os.getenv("AUTOBIOGRAPHY_OPEN_GRADE", "5"))
     DOCUMENT_ANALYSIS_PROVIDER = os.getenv("DOCUMENT_ANALYSIS_PROVIDER", "fake")

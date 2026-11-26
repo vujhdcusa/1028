@@ -109,11 +109,12 @@
 {% set in_data = active in data_tabs|map("first")|list or active == "我的檔案" %}
 {# 「目標校系」與「備審資料」合併：選了校系就直接進第一個校系的備審頁，還沒選就到選校系頁 #}
 {% set active = "目標與備審" if active in ("目標校系", "備審資料") else active %}
+{# 2026-11-26 使用者：目標校系排第一（專一就先選想去的目標校系，再準備資料；專五上才排正式志願）。手機底部列照這個順序產生 #}
 {% set items = [
+  ("目標與備審", gap_href, active == "目標與備審"),
   ("我的五年", url_for("main.student_dashboard"), active == "我的五年"),
   ("我的資料", data_tabs[0][1], in_data),
   ("畢業門檻", url_for("student.graduation_check"), active == "畢業門檻"),
-  ("目標與備審", gap_href, active == "目標與備審"),
 ] %}
 {% set todo_count = agent_todos.open if agent_todos is defined else 0 %}
 {% set name = user.display_name or user.username %}
