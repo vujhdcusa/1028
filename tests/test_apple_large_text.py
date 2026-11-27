@@ -77,3 +77,12 @@ def test_labels_and_big_entries_wrap(browser, tmp_path, path):
         page.evaluate("html => document.querySelector('main').insertAdjacentHTML('beforeend', html)", PARTS[path])
         page.wait_for_timeout(300)
         assert page.evaluate(OVERFLOW) == {"extra": 0, "out": []}
+
+
+def test_header_uses_at_most_two_rows_at_double_size(browser, tmp_path):
+    client = login(make_app(tmp_path))
+    with open_page(browser, client, "/student/my-data", width=320, head_css=DOUBLE) as page:
+        page.wait_for_timeout(500)
+        assert page.evaluate("document.querySelector('.masthead__inner').getBoundingClientRect().height") < 160
+        toggle = page.locator(".assistant__toggle").bounding_box()
+        assert toggle["width"] <= 64, "右下角的小幫手鈕不能擋住大半畫面"

@@ -107,3 +107,11 @@ html body .footer a { display: inline-flex; align-items: center; justify-content
   html body .g2gap b { white-space: normal; }
 }
 @media (max-width: 720px) { html body .piece-list .piece b { white-space: normal; overflow-wrap: anywhere; } }
+
+/* ---------- #8 圖示鈕不跟著字體無限放大，字放大時頂端列最多兩行 ---------- */
+@media (max-width: 720px) {
+  html[data-ui="student-v2"] .masthead--student :is(.student-search-link, .snav-bell) { width: min(var(--ctl-h), 52px); height: min(var(--ctl-h), 52px); min-height: 44px; flex: none; }
+  html[data-ui="student-v2"] .masthead--student .masthead__tools { column-gap: 4px; }
+  html[data-ui="student-v2"] .masthead--student .account-menu__avatar { width: min(2rem, 40px); height: min(2rem, 40px); }
+  html body .assistant.as-v2:not(.is-open) > .assistant__toggle { width: min(3.25rem, 60px); height: min(3.25rem, 60px); }
+}
