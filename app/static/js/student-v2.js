@@ -191,17 +191,26 @@
       bar.appendChild(tab);
     });
     document.body.appendChild(bar);
+    // 表單下載、怎麼操作、修改密碼這些頁面沒有「目前分頁」，縮小後會一格都不剩，所以不縮小。
+    var current = bar.querySelector("[aria-current]");
+    // 縮小後只剩一顆圖示鈕，要給讀得出來的名稱；展開後拿掉，改用看得到的文字。
+    function setMin(on) {
+      bar.classList.toggle("is-min", on);
+      if (!on) { current.removeAttribute("aria-label"); return; }
+      var name = current.querySelector("span").textContent;
+      current.setAttribute("aria-label", "目前在：" + name + "，按一下展開選單");
+    }
     var last = window.scrollY;
     window.addEventListener("scroll", function () {
       var y = window.scrollY;
-      if (Math.abs(y - last) < 6) { return; }
-      bar.classList.toggle("is-min", y > last && y > 120);
+      if (!current || Math.abs(y - last) < 6) { return; }
+      setMin(y > last && y > 120);
       last = y;
     }, { passive: true });
     bar.addEventListener("click", function (event) {
       if (bar.classList.contains("is-min") && event.target.closest("[aria-current]")) {
         event.preventDefault();
-        bar.classList.remove("is-min");
+        setMin(false);
       }
     });
   }
