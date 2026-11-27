@@ -6,7 +6,7 @@
 
 {% block title %}獎狀｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "獎狀") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "獎狀" if show_my_data_overview is not defined or show_my_data_overview else "活動與經歷") }}{% endblock %}
 
 {% block content %}
 {{ page_band("獎狀") }}

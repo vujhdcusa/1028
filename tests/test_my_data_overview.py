@@ -99,3 +99,51 @@ def test_old_switch_save_logs_off_to_on(tmp_path):
         db.session.commit()
         log = AuditLog.query.filter_by(action="system.two_factor_switch").one()
         assert log.detail_json == {"from": False, "to": True}
+
+
+def _current_labels(html):
+    import re
+    return re.findall(r'<a href="[^"]*" aria-current="[^"]*">([^<]+)</a>', html)
+
+
+def test_filtered_list_pages_keep_my_data_nav_lit(tmp_path):
+    """清單篩選頁（實習、學習檔案、獎狀分類）也要讓「我的資料」與子分頁亮起。資料僅為測試資料。"""
+    from tests.test_cloud_storage_routes import login, make_app
+    app = make_app(tmp_path)
+    client = login(app)
+    for category in ("internship", "coursework", "award"):
+        html = client.get(f"/student/portfolio?category={category}").get_data(as_text=True)
+        assert 'aria-label="我的資料"' in html, category
+        labels = _current_labels(html)
+        assert "我的資料" in labels and "活動與經歷" in labels, (category, labels)
+    html = client.get("/student/portfolio?category=project").get_data(as_text=True)
+    assert "專題與作品集" in _current_labels(html)
+
+
+def test_summary_and_project_analysis_pages_keep_nav_lit(tmp_path):
+    from tests.test_cloud_storage_routes import login, make_app
+    app = make_app(tmp_path)
+    with app.app_context():
+        student = _student()
+        ids = {}
+        for category in ("internship", "project"):
+            record = Portfolio(student_id=student.id, title=f"合成{category}", category=category)
+            db.session.add(record)
+            db.session.flush()
+            ids[category] = record.id
+        db.session.commit()
+    client = login(app)
+    html = client.get(f"/student/portfolio/{ids['internship']}/summarize").get_data(as_text=True)
+    assert {"我的資料", "活動與經歷"} <= set(_current_labels(html))
+    html = client.get(f"/student/portfolio/{ids['project']}/analyze").get_data(as_text=True)
+    assert {"我的資料", "專題與作品集"} <= set(_current_labels(html))
+
+
+def test_awards_page_nav_when_overview_switched_off(tmp_path):
+    from tests.test_cloud_storage_routes import login, make_app
+    app = make_app(tmp_path)
+    with app.app_context():
+        db.session.add(SystemSetting(key="show_my_data_overview", value="0"))
+        db.session.commit()
+    html = login(app).get("/student/awards").get_data(as_text=True)
+    assert {"我的資料", "活動與經歷"} <= set(_current_labels(html))

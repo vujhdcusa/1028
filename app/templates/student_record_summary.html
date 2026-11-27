@@ -2,7 +2,7 @@
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% block title %}請 AI 整理{% endblock %}
-{% block navigation %}{{ masthead(user, "活動與獎懲") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "活動與經歷") }}{% endblock %}
 {% block content %}
 {{ page_band("請 AI 整理", [("回這筆經歷", url_for('student.portfolio_edit', portfolio_id=portfolio.id))]) }}
 <div class="page narrow page--banded"><section class="sheet">
