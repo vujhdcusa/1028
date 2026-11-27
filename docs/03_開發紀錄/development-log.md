@@ -33,6 +33,14 @@
 - 共用 CSS：`shell.css`（子分頁手機單列、1100 寬規則加兩頁）、`ocr.css`（`sv2-table--stack`）、`design-system.css`（連結清單換行）。
 - 驗證：相關測試逐檔跑，結果見 `.superpowers/sdd/2026-11-27-my-data-overview/walk-fix-A-report.md`。
 
+### 走查修正 B 批（2026-11-28）
+
+- 目標：照走查報告第五節修 B 批的 P1、P2，再加 A 批審查留下的三項（A1～A3）。提交範圍 `5e7a2460` 之後共 12 個。
+- 項目：R4a 成績單依年級學期收合；R5b 備審頁兩欄限寬 1100 置中，AI 整理頁與專題分析頁與分頁列同寬；R8 首頁「待確認」可點、待辦頁名改成「我的待辦」、桌上筆數註明；R11 畢業門檻缺口先看、校方連結移最下；R18 導師名單待確認欄移到姓名旁，1100px 以下改卡片版；R13 專五前批次生成自傳鎖住；R14 導覽泡泡文字縮短；R15 首頁手機「＋活動」；R16 獎狀卡檔名兩行；R17 錯字；R19 點擊範圍 44px；R20 手機內文 14px；A1 分頁列自動捲到目前那一格；A2 簡歷與網頁目錄章節統一；A3 實習與學習檔案上傳佐證回各自清單。
+- 主要修改檔案：`app/routes/student.py`、`app/templates/`（learning_profile、student_home、student_graduation_check、teacher_roster、student_targets、student_awards 等）、`app/static/css/`（design-system、student-v2/shell、home-desk、ocr、workbench、agent-hub、student-my-data）、`app/static/js/`（components、student-v2）、`app/services/package_service.py`、`app/services/autobiography_service.py`、對應測試。
+- 驗證：新增 `tests/test_walk_fix_b_transcript.py`（12 項）；各項改完跑所改模組的測試檔加 `test_my_data_overview`、`test_my_data_categories`，皆通過。`test_staff_shell.py` 有 2 項失敗，在 A 批提交 `5e7a2460` 原本就失敗（導覽選單項目順序），與本批無關。沒有跑整套，沒有啟動伺服器。
+- 不修：R12、R4b、R21。下一步：實機看 1100px 前後的導師名單、手機分頁列與導覽泡泡位置。
+
 ## 2026-11-27｜Claude｜移植 11-24 導師送審競態修正；下載功能全部實測
 
 - 目標：使用者要確認 11-24 的競態修正與首頁改版有沒有合進現在的版本，以及 T1「點下載後當掉」修了沒。
