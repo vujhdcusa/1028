@@ -9,6 +9,8 @@
 
 from datetime import datetime, timezone
 
+from sqlalchemy import func, update
+
 from app.extensions import db
 from app.models import AuditLog, Notification, PackageReview
 from app.services import audit_service, autobiography_service
@@ -182,12 +184,36 @@ def decide(review, teacher, decision, comment, seen_taken_at=None, autobiography
         raise ReviewChanged("no_autobiography", NOTICES["no_autobiography"])
     if decision == "confirmed" and autobiography_changed(review):
         raise ReviewChanged("autobiography_changed", NOTICES["autobiography_changed"])
-    review.status = decision
-    review.comment = comment or None
-    # 導師自己選有沒有看自傳；只記是／否，不存自傳內容。沒有勾選就是「未檢視」，不擋任何流程
-    review.autobiography_viewed = bool(autobiography_viewed)
-    review.teacher_id = teacher.id
-    review.reviewed_at = datetime.now(timezone.utc)
+    # 11-24 競態修正（原在 ai-wt-story 未提交，11-27 移植）：兩位導師同時決定時只有第一個生效。
+    # 用「狀態仍是 pending、快照時間沒變」當條件更新，更新到 0 筆就代表別人先決定了。
+    taken_at = PackageReview.snapshot_json["taken_at"].as_string()
+    result = db.session.execute(
+        update(PackageReview)
+        .where(
+            PackageReview.id == review.id,
+            PackageReview.status == "pending",
+            func.coalesce(taken_at, "") == (seen_taken_at or ""),
+        )
+        .values(
+            status=decision,
+            comment=comment or None,
+            # 導師自己選有沒有看自傳；只記是／否，不存自傳內容。沒有勾選就是「未檢視」，不擋任何流程
+            autobiography_viewed=bool(autobiography_viewed),
+            teacher_id=teacher.id,
+            reviewed_at=datetime.now(timezone.utc),
+        )
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        db.session.rollback()
+        db.session.refresh(review)
+        code = "done"
+        if review.status == "pending":
+            _check_latest(review)
+            if (review.snapshot_json or {}).get("taken_at", "") != (seen_taken_at or ""):
+                code = "changed"
+        raise ReviewChanged(code, NOTICES[code])
+    db.session.refresh(review)
     _log(teacher, "package_review.confirm" if decision == "confirmed" else "package_review.needs_revision", review,
          autobiography_viewed=review.autobiography_viewed)
     result = "已確認" if decision == "confirmed" else "建議修改"
