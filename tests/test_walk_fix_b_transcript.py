@@ -166,3 +166,11 @@ def test_c2_pending_note_points_returned_reviews_to_targets_page(tmp_path):
     html = _client(tmp_path).get("/student/dashboard").get_data(as_text=True)
     stats = html.split('class="today__stats"', 1)[1].split("</p>", 1)[0]
     assert "被導師退回的備審請到" in stats and "/student/targets" in stats
+
+
+# ---- C5：路線圖平板寬度不被切 ----
+def test_c5_route_board_keeps_side_margin_on_tablet():
+    css = open("app/static/css/student-v2/home-desk.css", encoding="utf-8").read()
+    block = css.split("C5（走查 B 批）", 1)[1]
+    assert "@media (min-width: 721px) and (max-width: 1099.98px)" in block
+    assert ".route-board { width: calc(100% - 24px); }" in block

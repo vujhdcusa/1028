@@ -3254,3 +3254,9 @@ html[data-theme="dark"] .dsheet--thick {
 
 /* R19（走查 B 批）：實習履歷表單的單選項，整個標籤可點且至少 44px 高 */
 .rz-page label:has(> input[type="radio"]) { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+
+/* C5（走查 B 批）：平板寬度（721～1099）路線圖最左邊的節點會超出畫面約 5px 被切掉。
+   整張圖兩側各留 12px（寬度扣 24px，等比縮小，節點座標和 JS 用的比例都不變）。≤720 手機本來就不顯示這張圖。 */
+@media (min-width: 721px) and (max-width: 1099.98px) {
+  .route-board { width: calc(100% - 24px); }
+}
