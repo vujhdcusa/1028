@@ -260,3 +260,38 @@ def test_l5_error_opens_all_and_hash_script_present(tmp_path):
     for marker in ("寫自傳用的細節", '<h2 id="project-links-title">', '<h2 id="evidence-title">'):
         assert " open" in _fold_tag(html, marker), marker
     assert 'closest("details")' in html
+
+
+# ---- L6：活動與經歷頁匯入收成一顆、適用校系預設收合 ----
+def test_l6_import_buttons_collapsed_into_one_menu(tmp_path):
+    from tests.test_cloud_storage_routes import login, make_app
+    html = login(make_app(tmp_path)).get("/student/portfolio").get_data(as_text=True)
+    menu = html.split('<details class="import-menu"', 1)[1].split("</details>", 1)[0]
+    assert " open" not in menu.split(">", 1)[0]
+    for text in ("從學校獎懲記錄匯入", "從學校缺曠課記錄匯入", "查看已保存的懲處紀錄"):
+        assert text in menu
+        assert html.count(text) == 1
+
+
+def test_l6_fit_brief_list_is_folded_but_status_stays_visible(tmp_path):
+    from app.extensions import db
+    from app.models import AdmissionProgram, Portfolio, StudentTarget, User
+    from tests.test_cloud_storage_routes import login, make_app
+    app = make_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student_syn").one()
+        db.session.add(Portfolio(student_id=student.id, title="測試活動", category="activity", status="confirmed", school_year=3))
+        db.session.commit()
+    html = login(app).get("/student/portfolio").get_data(as_text=True)
+    if 'class="fit-brief__list"' in html:
+        fold = html.split('<details class="fit-brief__fold"', 1)[1]
+        assert " open" not in fold.split(">", 1)[0]
+        assert fold.index('class="fit-brief__list"') < fold.index("</details>")
+        assert html.index('id="fit-status"') > html.index("</details>", html.index('class="fit-brief__fold"'))
+
+
+def test_l6_fit_brief_template_structure():
+    text = (ROOT / "app" / "templates" / "student_portfolio.html").read_text(encoding="utf-8")
+    start = text.index('<details class="fit-brief__fold">')
+    assert text.index('class="fit-brief__list"') > start
+    assert text.index("</details>", start) < text.index('id="fit-status"')

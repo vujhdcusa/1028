@@ -223,3 +223,10 @@
 .pf-form .story-fold { padding: .5rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
 .pf-form .story-fold[open] > summary { margin-bottom: .5rem; }
 .pf-form .sheet-fold[open] > summary { margin-bottom: .75rem; }
+
+/* 走查 L6：活動與經歷頁。匯入三顆按鈕收成一顆「從學校匯入」，適用校系排行預設收合。 */
+.import-menu { position: relative; }
+.import-menu > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.import-menu > summary::-webkit-details-marker { display: none; }
+.import-menu__list { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.fit-brief__fold > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }

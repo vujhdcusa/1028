@@ -39,11 +39,16 @@
   <div class="list-head">
     <p class="muted">填上年級的資料會放進「我的五年」。</p>
     <div class="record-card__actions">
-      <a class="button" href="{{ url_for('award.award_upload_page') }}" data-tour="從學校複製獎懲表格後，按這裡匯入。" data-tour-order="1">從學校獎懲記錄匯入</a>
+<details class="import-menu" data-tour="從學校匯入獎懲或缺曠：先按這顆，再選要匯入哪一種。" data-tour-order="1">
+        <summary class="button">從學校匯入　▾</summary>
+        <div class="import-menu__list">
+      <a class="button" href="{{ url_for('award.award_upload_page') }}">從學校獎懲記錄匯入</a>
       {# 2026-11-25 使用者實測找不到缺曠：11-23 整合時從這頁移走，放回來（只存學期合計、不送外部 AI）
-         2026-11-26 使用者：兩個都是從學校匯入，按鈕同樣式、同命名 #}
-      <a class="button" href="{{ url_for('attendance.records') }}" data-tour="要匯入或查看單學期缺曠合計時按這裡。" data-tour-order="2">從學校缺曠課記錄匯入</a>
+         2026-11-26 使用者：兩個都是從學校匯入，按鈕同樣式、同命名。2026-11-28 走查 L6：三顆收成一顆「從學校匯入」，展開後再選 #}
+      <a class="button" href="{{ url_for('attendance.records') }}">從學校缺曠課記錄匯入</a>
       <a class="button button--line" href="{{ url_for('award.discipline_records') }}">查看已保存的懲處紀錄</a>
+        </div>
+      </details>
     </div>
   </div>{# 2026-11-25：原本這裡誤寫成 </section>，div 沒關，下面整頁被塞進同一個橫排，右半邊空著 #}
 
@@ -64,6 +69,8 @@
   {% if not project_mode and not own_page %}<section class="fit-brief pf-fit" id="fit-brief" aria-labelledby="fit-brief-title" data-tour="點學校，查看哪些活動可能用得上。" data-tour-order="5">
     {% if fit.summary %}
     <h2 id="fit-brief-title" class="fit-brief__title">你的 {{ fit.record_count }} 筆活動，最能用在：{% for school in fit.summary_schools %}<span class="fit-brief__name">{{ school }}</span>{% if not loop.last %}、{% endif %}{% endfor %}</h2>
+    <details class="fit-brief__fold">
+    <summary>各校幫得上幾筆（{{ fit.summary|length }} 所）：點開再選學校</summary>
     <ol class="fit-brief__list">
       {% for row in fit.summary %}
       <li>
@@ -75,6 +82,7 @@
       </li>
       {% endfor %}
     </ol>
+    </details>
     <p class="fit-brief__hint" id="fit-status" role="status">點一間學校，看你哪幾筆紀錄用得上。</p>
     {% elif fit.record_count %}
     <h2 id="fit-brief-title" class="fit-brief__title">你的 {{ fit.record_count }} 筆活動，{{ fit.empty_note }}。</h2>
