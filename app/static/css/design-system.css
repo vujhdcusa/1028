@@ -6217,5 +6217,7 @@ ul[data-project-links] { overflow-wrap: anywhere; }
 .evidence-grid--awards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .evidence-tile__bar--stack { flex-direction: column; align-items: flex-start; gap: .1rem; }
 .evidence-tile__bar--stack > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* C6：檔名可以換成兩行再省略（不再單行就截斷）；「來自」仍單行 */
+.evidence-tile__bar--stack > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 /* R19：佐證「刪除」按鈕點擊範圍至少 44px（只用在學生端的佐證卡） */
 .evidence-tile .link-button { min-height: 44px; min-width: 44px; }

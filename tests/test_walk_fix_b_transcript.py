@@ -174,3 +174,10 @@ def test_c5_route_board_keeps_side_margin_on_tablet():
     block = css.split("C5（走查 B 批）", 1)[1]
     assert "@media (min-width: 721px) and (max-width: 1099.98px)" in block
     assert ".route-board { width: calc(100% - 24px); }" in block
+
+
+# ---- C6：獎狀檔名兩行 ----
+def test_c6_award_filename_clamps_to_two_lines():
+    css = open("app/static/css/design-system.css", encoding="utf-8").read()
+    rule = css.split(".evidence-tile__bar--stack > span {", 1)[1].split("}", 1)[0]
+    assert "-webkit-line-clamp: 2" in rule and "white-space: normal" in rule
