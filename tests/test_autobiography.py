@@ -451,6 +451,23 @@ def test_custom_contents_lists_only_confirmed_evidence_in_weighted_order(app):
         assert weighted == sorted(weighted, reverse=True)
 
 
+def test_custom_contents_maps_award_and_internship_by_portfolio_keys(app):
+    """獎狀算競賽、實習算專題作品（資料僅為測試資料）。"""
+    from app.services.autobiography_service import custom_contents
+    with app.app_context():
+        student = User.query.filter_by(username='stu').one()
+        prog = AdmissionProgram.query.filter_by(program_code='208003').one()
+        db.session.add(Portfolio(student_id=student.id, title='測試獎狀乙', category='award', status='confirmed'))
+        db.session.add(Portfolio(student_id=student.id, title='測試實習丙', category='internship', status='confirmed'))
+        db.session.commit()
+        by_key = {}
+        for chapter in custom_contents(student, prog):
+            for key in chapter['keys']:
+                by_key.setdefault(key, []).extend(e['name'] for e in chapter['evidence'])
+        assert '測試獎狀乙' in by_key.get('competition', [])
+        assert '測試實習丙' in by_key.get('project', [])
+
+
 def test_course_evidence_is_summarized_not_listed_course_by_course():
     """11-04 實測：備審目錄把 85 門課逐一列出（含勞作教育、體育）。"""
     from types import SimpleNamespace

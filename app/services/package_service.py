@@ -253,11 +253,12 @@ def _confirmed_credentials(student, required=None):
 
 
 def _confirmed_records(student, categories=None, required=None):
+    """已確認的經歷。categories 依 portfolio_keys 對應（實習、學習檔案也算專題，獎狀也算競賽）。"""
     query = Portfolio.active().filter(Portfolio.student_id == student.id,
                                       Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES))
-    if categories is not None:
-        query = query.filter(Portfolio.category.in_(categories))
     records = query.order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all()
+    if categories is not None:
+        records = [r for r in records if set(categories) & package_exclusion.portfolio_keys(r)]
     return records if required is None else package_exclusion.keep_portfolios(records, required)
 
 
@@ -277,7 +278,7 @@ def paper_resume(student, program, draft):
 
     def record_rows(category):
         return [{"title": record.title, "detail": record.description or ""}
-                for record in records if record.category == category]
+                for record in records if category in package_exclusion.portfolio_keys(record)]
 
     return {
         "photo": identity.get("photo"),
@@ -298,8 +299,9 @@ def paper_resume(student, program, draft):
 
 
 def _unconfirmed_count(student, categories):
-    return Portfolio.active().filter(Portfolio.student_id == student.id, Portfolio.category.in_(categories),
-                                     ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).count()
+    records = Portfolio.active().filter(Portfolio.student_id == student.id,
+                                        ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).all()
+    return sum(1 for r in records if set(categories) & package_exclusion.portfolio_keys(r))
 
 
 def _curriculum_notes(student):

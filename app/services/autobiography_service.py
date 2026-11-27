@@ -251,8 +251,7 @@ def custom_contents(student, program):
         if "credential" in chapter["keys"]:
             evidence.extend({"name": credential_label(c), "evidence_id": f"credential:{c.id}"} for c in credentials)
         for record in records:
-            if record.category in chapter["keys"] or ("project" in chapter["keys"] and
-                    ("專題" in record.title or "作品" in record.title)):
+            if set(chapter["keys"]) & package_exclusion.portfolio_keys(record):
                 evidence.append({"name": record.title, "evidence_id": f"portfolio:{record.id}"})
         chapter["evidence"] = evidence
     return chapters
