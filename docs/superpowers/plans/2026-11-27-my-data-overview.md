@@ -31,7 +31,7 @@
 
 ---
 
-### 任務 1：新分類，並讓準備度和備審認得它們
+### Task 1: 新分類，並讓準備度和備審認得它們
 
 **Files：**
 - 修改：`app/services/journey_service.py`（`CATEGORY_LABELS`、`EXPERIENCE_CATEGORIES`）
@@ -56,7 +56,7 @@
 - [ ] **步驟 4：重跑這個測試檔，再跑 `tests/test_journey_service.py`、`tests/test_portfolio_toc.py`，都要通過**
 - [ ] **步驟 5：提交**
 
-### 任務 2：上傳上限 30MB、實習與學習檔案多收簡報檔
+### Task 2: 上傳上限 30MB、實習與學習檔案多收簡報檔
 
 **Files：**
 - 修改：`app/config.py:68`（預設 `"30"`）
@@ -79,7 +79,7 @@
 - [ ] **步驟 4：重跑測試，再跑 `tests/test_my_files.py`，都要通過**
 - [ ] **步驟 5：提交**
 
-### 任務 3：雲端連結嵌入預覽
+### Task 3: 雲端連結嵌入預覽
 
 **Files：**
 - 新增：`app/services/link_preview.py`
@@ -108,7 +108,7 @@
 - [ ] **步驟 4：重跑測試，要通過**
 - [ ] **步驟 5：提交**
 
-### 任務 4：經歷清單能依任一分類篩選，新增表單有新分類
+### Task 4: 經歷清單能依任一分類篩選，新增表單有新分類
 
 **Files：**
 - 修改：`app/routes/student.py`（`portfolio_list`、`_render_record_form`、`_portfolio_list_url`）
@@ -129,7 +129,7 @@
 - [ ] **步驟 4：重跑測試，再跑 `tests/test_portfolio_category_forms.py`、`tests/test_portfolio_view.py`，都要通過**
 - [ ] **步驟 5：提交**
 
-### 任務 5：總覽頁與功能開關
+### Task 5: 總覽頁與功能開關
 
 **Files：**
 - 新增：`app/services/my_data_service.py`
@@ -169,7 +169,7 @@
 - [ ] **步驟 4：重跑測試，再跑 `tests/test_feature_switches.py`，都要通過**
 - [ ] **步驟 5：提交**
 
-### 任務 6：獎狀頁
+### Task 6: 獎狀頁
 
 **Files：**
 - 新增：`app/services/award_gallery.py`
@@ -198,7 +198,7 @@
 - [ ] **步驟 4：重跑測試，要通過**
 - [ ] **步驟 5：提交**
 
-### 任務 7：教職員頁、備審 ZIP、示範資料
+### Task 7: 教職員頁、備審 ZIP、示範資料
 
 **Files：**
 - 修改：`app/templates/teacher_student.html`、`app/templates/staff_student_detail.html`（如果它們用固定的分類清單，就改成 `EXPERIENCE_CATEGORIES`）
