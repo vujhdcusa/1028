@@ -37,3 +37,29 @@ def test_courses_grouped_in_details_and_only_latest_open(tmp_path):
 def test_group_summary_shows_count_and_average(tmp_path):
     html = _client(tmp_path).get("/student/learning-profile").get_data(as_text=True)
     assert "2 門" in html and "平均 85" in html
+
+
+# ---- 對齊分頁列：AI 整理頁、專題分析頁（走查 B 批）----
+def test_ai_pages_have_page_names_and_shell_aligns_them(tmp_path):
+    from app.models import Portfolio
+    from tests.test_cloud_storage_routes import login, make_app
+    app = make_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student_syn").one()
+        intern = Portfolio(student_id=student.id, title="測試實習", category="internship", status="confirmed")
+        proj = Portfolio(student_id=student.id, title="測試專題", category="project", status="confirmed")
+        db.session.add_all([intern, proj])
+        db.session.commit()
+        ids = (intern.id, proj.id)
+    client = login(app)
+    assert b'data-page="student-record-summary"' in client.get(f"/student/portfolio/{ids[0]}/summarize").data
+    assert b'data-page="student-project-analysis"' in client.get(f"/student/portfolio/{ids[1]}/analyze").data
+    css = open("app/static/css/student-v2/shell.css", encoding="utf-8").read()
+    rule = [l for l in css.splitlines() if 'data-page="student-my-data"' in l and "min(1100px" in l][0]
+    assert 'data-page="student-record-summary"' in rule and 'data-page="student-project-analysis"' in rule
+
+
+def test_workbench_grid_is_centered_and_limited_on_wide_screens():
+    css = open("app/static/css/workbench.css", encoding="utf-8").read()
+    block = css.split("@media (min-width: 1280px)", 1)[1]
+    assert "max-width: 1100px" in block and "margin-inline: auto" in block

@@ -1095,7 +1095,7 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 [data-ui="student-v2"] .review-track__steps { max-width: none; }
 /* 2026-11-26 使用者：「我的資料」五個分頁裡，成績單、證照是 1100 寬、和上方分頁列對齊；
    活動與經歷、專題與作品集、我的檔案是全站 1200 寬，凸出分頁列。統一成 1100（同 ocr.css 的成績單頁）。 */
-[data-ui="student-v2"] body:is([data-page="student-portfolio"], [data-page="student-files"], [data-page="student-my-data"], [data-page="student-awards"]) :is(.band, .page) { width: min(1100px, calc(100% - 32px)); }
+[data-ui="student-v2"] body:is([data-page="student-portfolio"], [data-page="student-files"], [data-page="student-my-data"], [data-page="student-awards"], [data-page="student-record-summary"], [data-page="student-project-analysis"]) :is(.band, .page) { width: min(1100px, calc(100% - 32px)); }
 
 /* 11-27 目標校系：頁面上方「用地圖找學校／看全部校系清單」兩個大入口（使用者：地圖和清單標示不明顯） */
 [data-ui="student-v2"] .target-find { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 10px; }

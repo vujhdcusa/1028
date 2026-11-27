@@ -69,3 +69,9 @@
   .page:not(.wb-page) > .wb .wb__stages ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
   .page:not(.wb-page) > .wb .wb__stage a { justify-content: center; }
 }
+
+/* R5b（走查 B 批）：1280 以上，側欄加內容的兩欄格線限寬 1100 並置中，側欄不再貼在畫面左緣。
+   只影響有 .wb-page 的備審流程頁。 */
+@media (min-width: 1280px) {
+  main#main-content:has(> .wb-page) { max-width: 1100px; margin-inline: auto; }
+}

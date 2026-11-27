@@ -1,6 +1,7 @@
 {# 呈現專題作品的分析結果與相關素材。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-project-analysis" %}
 {% block title %}作品連結分析{% endblock %}
 {% block navigation %}{{ masthead(user, "專題與作品集") }}{% endblock %}
 {% block content %}
