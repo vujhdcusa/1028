@@ -89,3 +89,18 @@ def test_assistant_points_file_questions_to_my_files(tmp_path):
     reply = client.post("/assistant/ask", data={"message": "我剛剛上傳的成績單在哪裡？"}).get_json()
     assert "我的資料 → 我的檔案" in reply["answer"]
     assert "重補修" not in reply["answer"]
+
+
+def test_r1_my_files_tables_use_stack_class_for_mobile(tmp_path):
+    """R1：我的檔案兩個表格要有手機直排專用類別，操作格不能擠成一直欄。"""
+    app = make_app(tmp_path)
+    mine = make_portfolio(app)
+    client = login(app)
+    upload_transcript(client)
+    post_evidence(client, mine)
+
+    page = client.get("/student/files").get_data(as_text=True)
+
+    assert page.count("sv2-table--stack") == 2
+    css = open("app/static/css/student-v2/ocr.css", encoding="utf-8").read()
+    assert ".sv2-table.sv2-table--stack" in css and "grid-template-columns: minmax(0, 1fr)" in css

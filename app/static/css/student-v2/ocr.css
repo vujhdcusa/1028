@@ -66,6 +66,11 @@
   [data-ui="student-v2"] .sv2-table--docs td:last-child { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
   [data-ui="student-v2"] .sv2-table--docs td:last-child .inline-form { margin: 0; }
   [data-ui="student-v2"] .sv2-table--docs td:last-child .button { width: 100%; }
+  /* R1：操作格有多顆按鈕的表格（我的檔案、證照與成績單）改單欄直排，按鈕橫排換行，不再擠成窄直欄 */
+  [data-ui="student-v2"] .sv2-table.sv2-table--stack tr { grid-template-columns: minmax(0, 1fr); }
+  [data-ui="student-v2"] .sv2-table.sv2-table--stack td:last-child { grid-column: 1; grid-row: auto; display: flex; flex-flow: row wrap; gap: 8px; align-items: center; justify-content: flex-start; margin-top: 8px; text-align: left; }
+  [data-ui="student-v2"] .sv2-table.sv2-table--stack td:last-child .inline-form { margin: 0; }
+  [data-ui="student-v2"] .sv2-table.sv2-table--stack td:last-child .button { width: auto; min-height: 44px; }
   /* 成績表：課名當卡片標題，年級、學期、學分、分數排在下面 */
   [data-ui="student-v2"] .course-table td[data-label="課程"] { order: -1; color: var(--ink); font-size: var(--fs-base); font-weight: 900; }
   [data-ui="student-v2"] .course-table td[data-label="課程"]::before { content: none !important; }

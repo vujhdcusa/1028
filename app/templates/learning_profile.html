@@ -37,7 +37,7 @@
         <div class="record-group__head"><h2 id="docs-title">我上傳的文件</h2><span class="muted small">{{ documents|length }} 份</span></div>
         {% if documents %}
         <div class="table-wrap">
-          <table class="data-table sv2-table sv2-table--docs">
+          <table class="data-table sv2-table sv2-table--docs sv2-table--stack">
             <thead><tr><th>檔案</th><th>狀態</th><th>上傳時間</th><th><span class="visually-hidden">操作</span></th></tr></thead>
             <tbody class="sv2-deal">
               {% for document in documents %}
