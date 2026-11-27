@@ -6,7 +6,7 @@
      {{ lightbox() }}   ← 有縮圖的頁面放一次就好 #}
 
 {# 上傳框：點一下選檔案（手機可拍照），也可以把檔案拖進來；選好後先預覽，太大會直接提醒。 #}
-{% macro upload_field(name="file", label="檔案", hint="", accept="image/png,image/jpeg,.pdf", required=true, label_key="") %}
+{% macro upload_field(name="file", label="檔案", hint="", accept="image/png,image/jpeg,.pdf,.ppt,.pptx,.doc,.docx", required=true, label_key="") %}
 {% set limit_mb = config.MAX_CONTENT_LENGTH // (1024 * 1024) %}
 <div class="field">
   <span class="field__label"><span{% if label_key %} data-cat-text="{{ label_key }}"{% endif %}>{{ label }}</span> <small><span{% if label_key %} data-cat-text="{{ label_key }}_hint"{% endif %}>{{ hint }}</span>{% if hint %}；{% endif %}最大 {{ limit_mb }}MB</small></span>

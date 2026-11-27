@@ -1301,7 +1301,7 @@ def portfolio_edit(portfolio_id):
     if request.method == "POST":
         try:
             values = _record_form_values(user)
-            attached = _form_evidence_file(portfolio.category)
+            attached = _form_evidence_file(values["category"])
         except ValueError as exc:
             return _render_record_form(user, portfolio, values=request.form, error=str(exc))
         for key, value in values.items():

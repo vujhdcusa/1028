@@ -51,7 +51,7 @@
 {% if not fixed_project %}
 {# 新增時就能附上檔案（競賽的獎狀等）；不放也可以 #}
 {% from "partials/files.html" import upload_field with context %}
-<div data-cat-upload>{{ upload_field(name="evidence_file", label=ct.upload, hint=ct.upload_hint, accept="image/png,image/jpeg,.pdf", required=false, label_key="upload") }}</div>
+<div data-cat-upload>{{ upload_field(name="evidence_file", label=ct.upload, hint=ct.upload_hint, accept="image/png,image/jpeg,.pdf,.ppt,.pptx,.doc,.docx", required=false, label_key="upload") }}</div>
 {% endif %}
 {# 寫自傳用的四個細節（設計書 D-1）：各校備審指引都要求團體作品寫個人貢獻、成果與反思。都可以先留空。 #}
 <fieldset class="field story-fields">

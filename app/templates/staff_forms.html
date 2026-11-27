@@ -79,7 +79,7 @@
           <label><input type="checkbox" name="open_to_students" value="1"{% if not form or form.get('open_to_students') %} checked{% endif %}> 學生</label>
           <label><input type="checkbox" name="open_to_teachers" value="1"{% if form.get('open_to_teachers') %} checked{% endif %}> 老師</label>
         </div></fieldset>
-      <label class="field"><span class="field__label">檔案 <small>PDF、Word、Excel、ODT、ODS，單檔 10 MB 以內；檔案和下面的連結至少要有一個</small></span>
+      <label class="field"><span class="field__label">檔案 <small>PDF、Word、Excel、ODT、ODS，單檔 {{ config.MAX_CONTENT_LENGTH // 1048576 }} MB 以內；檔案和下面的連結至少要有一個</small></span>
         <input type="file" name="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods"></label>
       <label class="field"><span class="field__label">學校網站連結 <small>選填，http 或 https 開頭；之後可以按「檢查連結」看有沒有失效</small></span>
         <input type="url" name="source_url" maxlength="500" value="{{ form.get('source_url', '') }}" placeholder="https://"></label>

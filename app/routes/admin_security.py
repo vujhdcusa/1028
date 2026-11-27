@@ -3,7 +3,7 @@
 登入紀錄讀 audit_logs，只顯示白名單欄位（帳號文字、網路位址），不傾印 detail_json 全部內容。
 安全自我檢查只顯示狀態，不顯示任何金鑰或密碼（見 app/services/security_check.py）。
 """
-from flask import Blueprint, abort, render_template, request, url_for
+from flask import Blueprint, abort, current_app, render_template, request, url_for
 
 from app.extensions import db
 from app.models import AuditLog, User
@@ -85,5 +85,5 @@ def login_log_detail(log_id):
 def security_check_page():
     items = security_check.run()
     return render_template("admin_security_check.html", user=get_current_user(), items=items,
-                           counts=security_check.summary(items), protections=security_check.PROTECTIONS,
+                           counts=security_check.summary(items), protections=security_check.protections(current_app.config["MAX_CONTENT_LENGTH"] // 1048576),
                            audit=security_check.LAST_AUDIT)
