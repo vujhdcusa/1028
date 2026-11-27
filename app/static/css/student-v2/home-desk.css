@@ -3260,3 +3260,9 @@ html[data-theme="dark"] .dsheet--thick {
 @media (min-width: 721px) and (max-width: 1099.98px) {
   .route-board { width: calc(100% - 24px); }
 }
+
+/* F2（2026-11-28）：五年資料夾搬到總覽後，首頁只留入口與目標校系 */
+.folders-link { margin: 0 0 2rem; display: grid; gap: .75rem; max-width: 40rem; }
+.folders-link__go { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.25rem; border-radius: 14px; background: var(--accent); color: var(--on); font-weight: 700; font-size: 1.125rem; text-decoration: none; justify-self: start; }
+.folders-link__go:hover, .folders-link__go:focus-visible { filter: brightness(1.08); }
+.folders-link p { margin: 0; }

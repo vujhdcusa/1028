@@ -147,13 +147,14 @@ def test_summary_stats_and_today_tasks(app):
     assert "只是累積比例，不是錄取機率" in page
 
 
-def test_folders_drawer_comes_before_the_puzzle(app):
-    """五年資料夾往前放：在「今天先完成哪一步」之後、拼圖之前，不用捲過整個拼圖才看得到。"""
+def test_folders_link_comes_after_the_route_map(app):
+    """F2（2026-11-28）：資料夾搬到總覽，首頁路線下面只留「看我的資料夾」入口（原本測資料夾抽屜的位置）。"""
     client = app.test_client()
     client.post("/login", data={"username": "stu", "password": "pw"})
     page = client.get("/student/dashboard").get_data(as_text=True)
     # 2026-11-17 改版：拼圖桌平常收起來（按按鈕才整頁攤開），五年路線移到最底下，資料夾緊接在路線下面
-    assert page.index('id="today-title"') < page.index('class="route-map"') < page.index('id="folders"')
+    assert page.index('id="today-title"') < page.index('class="route-map"') < page.index('id="folders-link"')
+    assert 'id="folders"' not in page and "看我的資料夾 →" in page
 
 
 def _dashboard(app):

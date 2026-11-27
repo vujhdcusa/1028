@@ -66,3 +66,29 @@ def my_data_cards(user):
             _portfolio_card("activity_group", "活動・幹部・服務", ("activity", "leadership", "service"), records),
         ]},
     ]
+
+
+def folder_links():
+    """資料夾裡每一類的「看全部」與「新增」連結（分類代號沿用首頁資料夾原本的六類）。"""
+    def portfolio(category):
+        return {"all": url_for("student.portfolio_list", category=category),
+                "add": url_for("student.portfolio_new", category=category)}
+    return {
+        "grades": {"all": url_for("student.learning_profile"),
+                   "add": url_for("student.learning_profile_upload_page", type="transcript")},
+        "credential": {"all": url_for("student.learning_profile_credentials"),
+                       "add": url_for("student.learning_profile_upload_page", type="credential")},
+        "activity": portfolio("activity"), "competition": portfolio("competition"),
+        "service": portfolio("service"), "leadership": portfolio("leadership"),
+    }
+
+
+def my_data_folder(user, requested_grade=None):
+    """總覽的五年資料夾：沿用首頁原本的資料來源 build_journey，加上開哪一年與每類連結。"""
+    from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, build_journey
+    journey = build_journey(user, include_evidence=True)
+    grades = [year["grade"] for year in journey["years"]]
+    initial = requested_grade if requested_grade in grades else (journey["current_grade"] or 1)
+    from app.services.journey_home import SCHOOL_YEAR_PLAN
+    return {"journey": journey, "initial_grade": initial, "plans": SCHOOL_YEAR_PLAN, "category_keys": CATEGORY_KEYS,
+            "category_labels": CATEGORY_LABELS, "links": folder_links()}

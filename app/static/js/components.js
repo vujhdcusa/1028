@@ -29,6 +29,22 @@ document.querySelectorAll("[data-folders]").forEach((root) => {
   if (initial) select(initial);
 });
 
+// 資料夾分頁：捲到最右邊就把右邊的漸淡提示收起來；選到的分頁自動捲進畫面（F3）
+document.querySelectorAll("[data-folder-scroll]").forEach((wrap) => {
+  const scroller = wrap.querySelector(".folder-tabs");
+  if (!scroller) return;
+  const update = () => { wrap.classList.toggle("is-end", scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 4); };
+  scroller.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  scroller.addEventListener("click", (event) => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab) scroller.scrollTo({ left: tab.offsetLeft - 16, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+  const picked = scroller.querySelector('[aria-selected="true"]');
+  if (picked) scroller.scrollLeft = Math.max(picked.offsetLeft - 16, 0);
+  update();
+});
+
 // ---------- 可編輯表格：送出時轉成 JSON 給後端 ----------
 document.querySelectorAll("[data-record-table]").forEach((table) => {
   const body = table.querySelector("tbody");

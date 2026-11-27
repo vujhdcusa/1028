@@ -11,7 +11,81 @@
 {{ page_band("我的資料總覽") }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-my-data.css') }}">
 <div class="page page--banded md-page">
-  <p class="muted md-intro">你的資料依三個區塊整理在這裡。點卡片看全部，沒有資料的卡片可以直接新增。</p>
+  <p class="muted md-intro">先選年級打開資料夾，裡面依分類列出那一年的資料；每一類都能看全部或直接新增。</p>
+  {# F2（2026-11-28）：五年資料夾從首頁搬到這裡，沿用首頁原本的資料來源與樣式（.folders／.folder-tab／.folder-panel／.drawer） #}
+  <section class="md-folder" aria-label="我的資料夾">
+    <section class="folders" data-folders aria-label="五年資料夾">
+      <div class="folder-scroll" data-folder-scroll>
+        <div class="folder-tabs" role="tablist" aria-label="選擇年級">
+          {% for year in folder.journey.years %}
+          <button class="folder-tab" type="button" role="tab" id="tab-{{ year.grade }}" aria-controls="year-{{ year.grade }}"
+                  style="--year: var(--year-{{ year.grade }}, var(--accent));"
+                  data-initial="{{ 'true' if year.grade == folder.initial_grade else 'false' }}">
+            <span class="folder-tab__name">{{ year.label }}</span>
+            {% if year.grade == folder.journey.current_grade %}<span class="folder-tab__now">目前</span>{% endif %}
+            <span class="folder-tab__count">{{ year.count }} 筆</span>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+      {% for year in folder.journey.years %}
+      <div class="folder-panel" role="tabpanel" id="year-{{ year.grade }}" aria-labelledby="tab-{{ year.grade }}"
+           style="--year: var(--year-{{ year.grade }}, var(--accent));" data-year-folder="{{ year.grade }}">
+        <div class="folder-panel__head">
+          <h2>{{ year.label }}</h2>
+          <span class="muted small">{{ year.count }} 筆</span>
+        </div>
+        {% set plan = folder.plans.get(year.grade) %}
+        {% if plan %}
+        <div class="year-guide">
+          <section class="year-guide__card" aria-label="校方規劃與出處">
+            <h3>學校{{ year.label }}的規劃：{{ plan.todo }}</h3>
+            <details>
+              <summary>課程、證照與準備事項</summary>
+              <p>課程：{{ plan.courses|join("、") }}</p>
+              {% if plan.certs %}<p>可以考：{{ plan.certs|join("、") }}</p>{% endif %}
+              <p>{{ plan.tip }}</p>
+            </details>
+            <p class="small muted">打開科目表，找「{{ year.label }}」的欄位。請比對自己的入學年度。</p>
+            {% for name, url in plan.sources %}
+            <a class="year-guide__source" href="{{ url }}" target="_blank" rel="noopener">{{ name }} ↗</a>
+            {% endfor %}
+          </section>
+        </div>
+        {% endif %}
+        <div class="drawer">
+          {% for key in folder.category_keys %}
+          {% set items = year.categories[key] %}
+          <div class="drawer__col">
+            <h3>{{ folder.category_labels[key] }} <span class="mono">{{ items|length }}</span></h3>
+            {% for item in items %}
+            <div class="paper-item">
+              <b>{{ item.title }}</b>{% if item.detail %}<small>{{ item.detail }}</small>{% endif %}
+              {% if item.document_id %}
+              <a href="{{ url_for('student.learning_profile_document_view', document_id=item.document_id) }}" aria-label="看{{ item.title }}的原始檔">看原始檔 →</a>
+              {% endif %}
+              {% for evidence_id, name, preview_kind in item.attachments %}
+              <a href="{{ url_for('student.evidence_view' if preview_kind else 'student.evidence_download', evidence_id=evidence_id) }}">{{ name }} →</a>
+              {% endfor %}
+            </div>
+            {% else %}
+            <p class="paper-empty-note muted small">這一年還沒有資料</p>
+            {% endfor %}
+            <div class="drawer__actions">
+              <a href="{{ folder.links[key].all }}">看全部</a>
+              <a href="{{ folder.links[key].add }}">＋ 新增{{ folder.category_labels[key] }}</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      {% if folder.journey.unsorted_count %}
+      <p class="notice mt-1">有 {{ folder.journey.unsorted_count }} 筆資料還沒填年級，補上年級就會放進資料夾。</p>
+      {% endif %}
+    </section>
+  </section>
+  <h2 class="md-all-title">全部年級一次看</h2>
   {% for group in groups %}
   <section class="md-group" aria-labelledby="md-group-{{ loop.index }}">
     <h2 id="md-group-{{ loop.index }}" class="md-group__title">{{ group.group }}</h2>
