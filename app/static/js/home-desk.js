@@ -96,9 +96,14 @@
       if (reduce) sheet.classList.add("is-landed");
 
       let ox = 0, oy = 0, x = 0, y = 0, W = 0, H = 0, frame = 0, fling = 0;
-      const paint = () => { frame = 0; place(x + "px", y + "px"); };
-      const clampX = (v) => Math.max(20, Math.min(W - 20, v));
-      const clampY = (v) => Math.max(24, Math.min(H - 24, v));
+      // 11-27：限制範圍照紙片實際大小算（紙放大後原本 20px 邊界會讓半張紙跑出桌面、被切掉）
+      const halfW = () => sheet.offsetWidth / 2 + 4;
+      const halfH = () => sheet.offsetHeight / 2 + 4;
+      // 紙靠近桌子底部時，滑過才出現的完整標題改顯示在紙的上方，不會被桌子邊緣切掉
+      const markLow = () => sheet.classList.toggle("is-low", sheet.offsetTop + halfH() + 40 > desk.clientHeight);
+      const paint = () => { frame = 0; place(x + "px", y + "px"); markLow(); };
+      const clampX = (v) => Math.max(halfW(), Math.min(W - halfW(), v));
+      const clampY = (v) => Math.max(halfH(), Math.min(H - halfH(), v));
       const keep = () => {
         saved[key] = [+(x / W * 100).toFixed(2), +(y / H * 100).toFixed(2), parseFloat(sheet.style.getPropertyValue("--r")) || 0];
         store();
@@ -131,14 +136,21 @@
           if (reduce) return;
           const step = () => {
             vx *= 0.9; vy *= 0.9; x += vx; y += vy;
-            if (x < 20 || x > W - 20) { vx *= -0.5; x = clampX(x); }
-            if (y < 24 || y > H - 24) { vy *= -0.5; y = clampY(y); }
+            if (x !== clampX(x)) { vx *= -0.5; x = clampX(x); }
+            if (y !== clampY(y)) { vy *= -0.5; y = clampY(y); }
             paint();
             if (Math.hypot(vx, vy) > 0.4) fling = requestAnimationFrame(step); else keep();
           };
           fling = requestAnimationFrame(step);
         },
         tap: () => open(sheet),
+      });
+      // 打開頁面時：之前存下、已經超出桌面的位置拉回來；靠底部的紙標題改到上方
+      requestAnimationFrame(() => {
+        W = desk.clientWidth; H = desk.clientHeight;
+        const cx = sheet.offsetLeft, cy = sheet.offsetTop;
+        if (W && H && (cx !== clampX(cx) || cy !== clampY(cy))) { x = clampX(cx); y = clampY(cy); place(x + "px", y + "px"); }
+        markLow();
       });
     });
     if (reset) {

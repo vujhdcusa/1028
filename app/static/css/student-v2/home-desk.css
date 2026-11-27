@@ -3239,3 +3239,5 @@ html[data-theme="dark"] .dsheet--thick {
   .desk__me { top: 30%; width: 3rem; }
   .desk__center { width: auto; }
 }
+/* 11-27：靠桌子底部的紙，滑過才出現的完整標題改在紙的上方（不然會被桌子邊緣切掉） */
+.dsheet.is-low .dsheet__tag { bottom: auto; top: -2.2em; }
