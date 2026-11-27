@@ -206,6 +206,7 @@ html:not([data-ui="student-v2"]) .smonth {
 .smonth__next-date small { font-size: .7rem; font-weight: 700; }
 .smonth__next-body { display: grid; gap: .1rem; min-width: 0; }
 .smonth__next-body strong { overflow-wrap: anywhere; }
+.smonth__next-tag { display: inline-block; margin-right: .4em; padding: 0 .45em; border: 1px solid currentColor; border-radius: 6px; font-size: .78em; font-weight: 700; line-height: 1.6; vertical-align: .1em; }  /* 11-27：管道小標籤（二技技優、統測…） */
 .smonth__next-body .small { color: var(--soft); }
 .smonth__next-count { grid-column: 2; font-weight: 700; font-size: .9rem; color: var(--accent); }
 .smonth__next-item.is-current .smonth__next-count { color: var(--warn); }
@@ -272,3 +273,4 @@ html:not([data-ui="student-v2"]) .smonth {
   .smonth__chip.is-past { opacity: 1; }
   .smonth__num::after { content: none; }
 }
+.smonth__later-title { margin-top: 1.2rem; }  /* 11-27：之後的行程 */

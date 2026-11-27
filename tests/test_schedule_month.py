@@ -47,7 +47,8 @@ def test_chip_drops_repeated_channel_prefix_but_keeps_full_name():
     events = [ev("p", "二技技優甄審：網路報名", datetime(2026, 4, 20, 10, 0))]
     model = schedule_month.build_month(events, date(2026, 4, 1), today=date(2026, 4, 1))
     item = cell(model, date(2026, 4, 20))["items"][0]
-    assert item["short"] == "網路報名" and item["name"] == "二技技優甄審：網路報名"
+    # 11-27 使用者：格子裡要看得出管道，改成短標籤＋項目
+    assert item["short"] == "技優｜網路報名" and item["name"] == "二技技優甄審：網路報名"
 
 
 def test_midnight_end_does_not_spill_to_next_day():

@@ -353,3 +353,13 @@ def test_teacher_summary_uses_admin_ai_order(app, monkeypatch):
         result = summarize(students)
     assert result["mode"] == "ai" and "建議逐項核對" in result["text"]
     assert "111534100" not in seen[0] and "缺曠" not in seen[0]
+
+
+@pytest.mark.parametrize("question, title_part", [
+    ("轉科要怎麼辦？", "轉科"),
+    ("重補修要怎麼選課？", "重補修"),
+    ("畢業門檻是什麼？", "畢業門檻"),
+])
+def test_question_words_do_not_outrank_the_topic(question, title_part):
+    """11-27 走查：「轉科要怎麼辦？」的「怎麼」吃到實習文件「怎麼填」的標題分數，轉科規定排到第 4。"""
+    assert title_part in search(question, limit=1)[0]["title"]

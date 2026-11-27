@@ -186,3 +186,9 @@ def test_student_and_teacher_assistant_endpoints(app):
         data={"paragraph": "0", "start": "0", "end": "5"}
     )
     assert t_resp.status_code in {200, 302}
+    # 11-27 走查：頁面上的按鈕用 JSON 送出，回傳時少匯入 jsonify 造成 500
+    j_resp = tea_client.post(
+        f"/teacher/students/{sid}/autobiography/{oid}/assistant-rewrite",
+        json={"paragraph": 0, "start": 0, "end": 5}
+    )
+    assert j_resp.status_code == 200 and j_resp.get_json()["ok"] is True

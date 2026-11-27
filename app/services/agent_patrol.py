@@ -122,7 +122,7 @@ def _fixed_plan(can_extract, can_search=False):
         created = [code for s in steps if s["tool"] == "extract_change" for code in s["result"].get("created", [])]
         schedule = sum(s["result"].get("schedule_created", 0) for s in steps if s["tool"] == "extract_change")
         searched = next((s for s in steps if s["tool"] == "search_sources"), None)
-        parts = [f"巡查完成：{searched['summary']}" if searched else "巡查完成：（AI 不能用，這次沒有上網找新來源）", check]
+        parts = [f"巡查完成：{searched['summary']}" if searched else "巡查完成：（上網找新來源要用 Google Gemini 的搜尋，目前沒有設定 Gemini 金鑰，這次只檢查已登記的來源）", check]
         if created:
             parts.append(f"建立 {len(created)} 個候選校系（{'、'.join(created)}），請到升學管道與簡章 Agent 頁比對後核准。")
         if schedule:

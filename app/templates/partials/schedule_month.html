@@ -18,7 +18,7 @@
       <li><a class="smonth__next-item is-{{ item.state }}" title="{{ item.name }}：{{ item.when }}" data-color="{{ item.color }}" data-jump="{{ item.day.isoformat() }}"{% if same_month %} data-day-link{% endif %}
              href="{{ url_for(calendar_view, month=item.day.strftime('%Y-%m'), day=item.day.isoformat(), _anchor='month-detail', **filter_args) }}">
         <span class="smonth__next-date"><small>{{ item.day.month }} 月</small>{{ item.day.day }}</span>
-        <span class="smonth__next-body"><strong>{{ item.short }}</strong>
+        <span class="smonth__next-body"><strong>{% if item.tag %}<span class="smonth__next-tag">{{ item.tag }}</span>{% endif %}{{ item.short }}</strong>
           <span class="small"><i class="smonth__swatch" aria-hidden="true"></i>{{ item.category_label }}{% if item.brief %}・{{ item.brief }}{% endif %}</span></span>
         <span class="smonth__next-count">{{ item.countdown }}</span>
       </a></li>
@@ -133,6 +133,21 @@
         </ol>
         {% else %}
         <p class="muted smonth__empty">這個月{% if shown|length < calendar_categories|length %}（目前勾選的分類）{% endif %}沒有行程。點月曆上的日期，或按「＋ 新增行程」加一筆。</p>
+        {% endif %}
+        {% if month.later %}
+        {# 11-27 使用者：本月行程之外也要看到之後的行程 #}
+        <h3 class="smonth__later-title">之後的行程<span class="muted">（最近 {{ month.later|length }} 筆）</span></h3>
+        <ol class="smonth__agenda-list smonth__later-list">
+          {% for item in month.later %}
+          <li class="is-{{ item.state }}" data-color="{{ item.color }}">
+            <a href="{{ url_for(calendar_view, month=item.day.strftime('%Y-%m'), day=item.day.isoformat(), _anchor='month-detail', **filter_args) }}">
+              <span class="smonth__agenda-date">{{ item.day.month }}/{{ item.day.day }}<small>（{{ weekday_names[item.day.weekday()] }}）</small></span>
+              <span class="smonth__agenda-name"><i class="smonth__swatch" aria-hidden="true"></i>{{ item.name }}</span>
+              <span class="smonth__count is-{{ item.state }}">{{ item.countdown }}</span>
+            </a>
+          </li>
+          {% endfor %}
+        </ol>
         {% endif %}
       </div>
     </div>

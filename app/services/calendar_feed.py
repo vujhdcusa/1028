@@ -67,8 +67,47 @@ def collect_events(student):
         tl = timeline(target.program)
         if tl:
             add_timeline(tl, f"{tl['channel_label']}：")
+    events.extend(tcte_events())
     events.extend(check_events())
     return events
+
+
+def shared_admission_events():
+    """全體共用的招生日程（老師、科辦、管理員的行事曆也看得到；11-27 使用者：全體行事曆都沒有二技日程）。
+
+    只放全國共用的二技技優甄審日程與統測日期；各校自辦的管道、學生個人的目標校系不放。
+    """
+    from app.services.admission_schedule import latest_timeline
+    events = []
+    tl = latest_timeline("skill_review")
+    if tl:
+        note = "（去年日程，僅供參考）" if tl.get("reference") else ""
+        for index, event in enumerate(tl["events"]):
+            events.append({
+                "uid": f"adm-{tl['channel']}-{tl['year']}-{index}",
+                "name": f"二技技優甄審：{event['name']}{note}",
+                "start": event["start"], "end": event["end"], "all_day": False,
+                "description": event.get("note") or "", "url": event.get("source") or "",
+                "page": event.get("page"),
+            })
+    return events + tcte_events()
+
+
+def tcte_events():
+    """116 學年度統測的報名期間與考試日（日期沿用 pathways 裡已查證的官方日程；考過就不列）。"""
+    from app.services import pathways
+    one_day = timedelta(days=1)
+    start, end, exam = pathways.TCTE_116_APPLY_START, pathways.TCTE_116_APPLY_END, pathways.TCTE_116_EXAM
+    day = lambda d: datetime(d.year, d.month, d.day)  # noqa: E731
+    return [
+        {"uid": f"tcte-116-apply-{start.isoformat()}", "name": "116 學年度統測：報名",
+         "start": day(start), "end": day(end) + one_day, "all_day": True,
+         "description": "技專校院統一入學測驗網路報名（二技申請入學、進修部也要看統測；技優甄審不用）。",
+         "url": pathways.TCTE_SCHEDULE_URL},
+        {"uid": f"tcte-116-exam-{exam.isoformat()}", "name": "116 學年度統測：考試",
+         "start": day(exam), "end": None, "all_day": True,
+         "description": "統一入學測驗考試日（起）。", "url": pathways.TCTE_SCHEDULE_URL},
+    ]
 
 
 def check_events():

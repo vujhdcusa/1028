@@ -43,3 +43,9 @@ def test_route_returns_sections_and_is_locked_before_grade_four():
     assert "顧店" in data["sections"]["family"]
     locked = _login(_make_app(2)).post("/student/internship-resume/bio/generate")
     assert locked.status_code == 403
+
+
+def test_route_is_read_only_from_grade_five():
+    """11-27 走查：專五起實習履歷唯讀，產生自傳的網址也要擋（不只是藏按鈕）。"""
+    response = _login(_make_app(5)).post("/student/internship-resume/bio/generate")
+    assert response.status_code == 403 and "唯讀" in response.get_json()["error"]

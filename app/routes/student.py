@@ -2744,6 +2744,8 @@ def internship_resume_bio_generate():
     grade = current_grade(profile.admission_year if profile else None) or 1
     if not resume.is_open(grade):
         return jsonify(error="實習履歷還沒開放。"), 403
+    if resume.is_closed(grade):  # 11-27 走查：專五起唯讀，頁面按鈕已隱藏，網址也要擋
+        return jsonify(error="專五上已經實習完，實習履歷改成唯讀，只能下載。"), 403
     options = resume.build_options(user, build_journey(user))
     choices = resume.read_choices(request.form, options)
     result = resume_bio_ai.generate(user, choices)

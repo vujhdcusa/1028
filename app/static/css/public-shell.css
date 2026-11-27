@@ -52,3 +52,5 @@ html[data-pub-theme="dark"] .pub-prefs__panel { background: #232a3a; color: #ece
 html[data-pub-theme="dark"] .pub-seg { background: rgb(255 255 255 / 8%); }
 html[data-pub-theme="dark"] .pub-seg button[aria-pressed="true"] { background: #33405a; color: #a9c1f5; }
 html[data-pub-theme="dark"] .pub-prefs__row output { color: #a9c1f5; }
+/* 11-27：寬度 481～600px 時，design-system.css 的手機規則把 margin-left 歸零，「公告／官網／Aa」沒有靠右。公開頁首一律靠右 */
+.masthead:not(.masthead--app) .masthead__links { margin-left: auto; }
