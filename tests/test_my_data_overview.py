@@ -78,3 +78,24 @@ def test_switch_off_restores_old_tabs(tmp_path):
     html = client.get("/student/learning-profile").get_data(as_text=True)
     assert _main_nav_href(html) == "/student/learning-profile"
     assert ">總覽</a>" not in html
+
+
+def test_switch_read_error_returns_false(tmp_path, monkeypatch):
+    from sqlalchemy.exc import SQLAlchemyError
+    app = make_app(tmp_path)
+    with app.app_context():
+        def boom(*args, **kwargs):
+            raise SQLAlchemyError("測試用的資料庫錯誤")
+        monkeypatch.setattr(SystemSetting, "query", type("Q", (), {"filter_by": boom}))
+        assert feature_switches.is_enabled("my_data_overview") is False
+
+
+def test_old_switch_save_logs_off_to_on(tmp_path):
+    from app.models import AuditLog
+    app = make_app(tmp_path)
+    with app.app_context():
+        admin = User.query.filter_by(username="admin_syn").one()
+        assert feature_switches.save("two_factor", True, admin) is True
+        db.session.commit()
+        log = AuditLog.query.filter_by(action="system.two_factor_switch").one()
+        assert log.detail_json == {"from": False, "to": True}

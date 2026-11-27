@@ -60,7 +60,8 @@ def is_enabled(name):
         row = SystemSetting.query.filter_by(key=spec["key"]).first()
     except SQLAlchemyError:
         db.session.rollback()
-        return default
+        # 資料庫壞掉時一律當作關閉（不看 default）：退回舊的分頁，不把可能壞掉的入口亮出來
+        return False
     if row is None:
         return default
     return row.value == "1"

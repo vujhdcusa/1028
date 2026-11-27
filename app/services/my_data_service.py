@@ -27,7 +27,8 @@ def my_data_cards(user):
                .order_by(Portfolio.created_at.desc(), Portfolio.id.desc()).all())
 
     courses = (LearningCourseRecord.query.filter_by(student_id=user.id)
-               .order_by(LearningCourseRecord.school_year.desc(), LearningCourseRecord.id.desc()).all())
+               .order_by(LearningCourseRecord.school_year.desc(), LearningCourseRecord.semester.desc(),
+                       LearningCourseRecord.id.desc()).all())
     credentials = (CredentialRecord.query.filter_by(student_id=user.id)
                    .order_by(CredentialRecord.id.desc()).all())
     transcript = {"key": "transcript", "label": "成績單", "count": len(courses),
