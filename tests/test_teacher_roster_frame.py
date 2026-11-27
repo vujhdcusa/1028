@@ -40,3 +40,16 @@ def test_teacher_without_class_sees_empty_state_not_blank(tmp_path):
     html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
     assert 'class="empty-state"' in html and "還沒有負責的班級" in html
     assert "statusbar" not in html
+
+
+def test_pending_column_sits_next_to_name_and_cards_below_1100(tmp_path):
+    """走查 R18：待確認送審數欄緊接在姓名後面；1100px 以下改用手機卡片版。"""
+    app = pages_app(tmp_path)
+    make_case(app)
+    html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
+    head = html[html.index("<thead>"):html.index("</thead>")]
+    assert head.index("cell-student-name") < head.index("cell-pending") < head.index("cell-class-name")
+    row = html[html.index('<tr class="row-link'):]
+    assert row.index("cell-student-name") < row.index('class="cell-pending"') < row.index('class="cell-class-name"')
+    css = open("app/static/css/design-system.css", encoding="utf-8").read()
+    assert "@media (max-width: 1099.98px) {\n  [data-page=\"teacher-dashboard\"] .teacher-roster-toolbar" in css

@@ -2220,8 +2220,8 @@ li.is-folded { display: none !important; }
   box-sizing: border-box;
 }
 
-/* 桌機版（>= 768px）：標準表格排版與固定欄位（sticky） */
-@media (min-width: 768px) {
+/* 桌機版（>= 1100px，走查 R18 由 768 改成 1100）：標準表格排版與固定欄位（sticky）；1100 以下用下面的卡片版 */
+@media (min-width: 1100px) {
   .teacher-roster-sort,
   .roster-mobile-inline {
     display: none !important;
@@ -2369,8 +2369,8 @@ li.is-folded { display: none !important; }
   }
 }
 
-/* 手機版（< 768px）：緊湊卡片、下拉排序、2 欄格線項目、44px 滿版按鈕 */
-@media (max-width: 767px) {
+/* 平板與手機版（< 1100px，走查 R18 由 768 改成 1100）：緊湊卡片、下拉排序、2 欄格線項目、44px 滿版按鈕 */
+@media (max-width: 1099.98px) {
   [data-page="teacher-dashboard"] .teacher-roster-toolbar,
   [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-toolbar {
     flex-direction: column;
