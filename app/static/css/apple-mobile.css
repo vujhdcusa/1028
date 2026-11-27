@@ -32,3 +32,29 @@
   html[data-ui="student-v2"] .sv2-tabbar .sv2-tab span { max-width: 100%; overflow-wrap: anywhere; }
   html[data-ui="student-v2"] .sv2-tabbar .sv2-tab svg { max-width: 100%; }
 }
+
+/* ---------- #14 #21 降低透明度、增強對比：毛玻璃改成實心底 ---------- */
+/* 降低透明度：使用者若在帳號選單自己調過「玻璃效果」（data-glass-chosen），照他的選擇 */
+@media (prefers-reduced-transparency: reduce) {
+  html:not([data-glass-chosen]), html:not([data-glass-chosen]) * {
+    --card-glass: var(--card, #f8f4ee) !important; --danger-glass: var(--card, #f8f4ee) !important;
+    --card-blur: none !important; --galpha: 1 !important; --gblur: 0px !important; --pub-glass: 1 !important;
+  }
+  html:not([data-glass-chosen]) *, html:not([data-glass-chosen]) *::before, html:not([data-glass-chosen]) *::after {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+}
+/* 增強對比：一律實心 */
+@media (prefers-contrast: more) {
+  html, html * {
+    --card-glass: var(--card, #f8f4ee) !important; --danger-glass: var(--card, #f8f4ee) !important;
+    --card-blur: none !important; --galpha: 1 !important; --gblur: 0px !important; --pub-glass: 1 !important;
+  }
+  html *, html *::before, html *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+
+/* ---------- #13 對比不足的幾處 ---------- */
+html body a.skip-link { color: #fff; background: #1c2230; }
+html body .tag--danger { color: color-mix(in srgb, var(--danger, #a8453c) 82%, var(--ink, #1c2230)); }
+html body .smonth__next-date { color: color-mix(in srgb, var(--c, var(--accent)) 58%, var(--ink, #2b2622)); }
+html body .smonth__next-date .smonth__year { opacity: 1; }
