@@ -41,6 +41,11 @@
 - 驗證：新增 `tests/test_walk_fix_b_transcript.py`（12 項）；各項改完跑所改模組的測試檔加 `test_my_data_overview`、`test_my_data_categories`，皆通過。`test_staff_shell.py` 有 2 項失敗，在 A 批提交 `5e7a2460` 原本就失敗（導覽選單項目順序），與本批無關。沒有跑整套，沒有啟動伺服器。
 - 不修：R12、R4b、R21。下一步：實機看 1100px 前後的導師名單、手機分頁列與導覽泡泡位置。
 
+#### 走查修正 C 批（B 批審查與實機驗收）
+
+- C1、C2 首頁桌上筆數說明只在真的合併成績或超過 24 張時顯示對應文字；「待確認」說明寫明被退回的備審請到「目標與備審」。C3 手機小字選擇器收窄為 `.page`、`.work-shell` 底下的 `p`、`li` 的小字與次要文字（前綴權重歸零）。C4 導師名單欄名縮成「門檻狀態」、門檻狀態與送審校系可換行並收窄內距。C5 平板寬度路線圖兩側留 12px。C6 獎狀檔名兩行。C7 拖檔回分類清單時檢查 `list_category`。C8 成績單群組標題 `school_year` 大於 10 顯示「N 學年度」。
+- 驗證：`test_walk_fix_b_transcript.py` 18 項、`test_teacher_roster_frame.py` 5 項、`test_my_files.py` 8 項、`test_journey_home.py`、`test_home_desk_resume.py`、`test_my_data_overview.py`、`test_my_data_categories.py` 皆通過。C4、C5 沒有實機量測寬度（沒有啟動伺服器）。
+
 ## 2026-11-27｜Claude｜移植 11-24 導師送審競態修正；下載功能全部實測
 
 - 目標：使用者要確認 11-24 的競態修正與首頁改版有沒有合進現在的版本，以及 T1「點下載後當掉」修了沒。
