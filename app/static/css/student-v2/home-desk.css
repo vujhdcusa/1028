@@ -3266,3 +3266,4 @@ html[data-theme="dark"] .dsheet--thick {
 .folders-link__go { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.25rem; border-radius: 14px; background: var(--accent); color: var(--on); font-weight: 700; font-size: 1.125rem; text-decoration: none; justify-self: start; }
 .folders-link__go:hover, .folders-link__go:focus-visible { filter: brightness(1.08); }
 .folders-link p { margin: 0; }
+.folders-link .paper-item small { font-size: max(12px, .8125rem); }  /* 字級最小的設定下也不低於 11px（蘋果規範 #11） */

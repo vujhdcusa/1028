@@ -120,6 +120,29 @@
   ("我的資料", data_tabs[0][1], in_data),
   ("畢業門檻", url_for("student.graduation_check"), active == "畢業門檻"),
 ] %}
+{# F1（2026-11-28）：主選單的大型下拉面板。照 apple.com 的做法，但做成圓角卡片、字級用我們自己的規定。
+   有子頁的項目（目標與備審、我的五年、我的資料）才做面板；沒有子頁的（畢業門檻、我的待辦）維持一般連結。
+   面板放在 .masthead__inner 後面（不在 #student-mainnav 裡），因為手機底部分頁列是從 #student-mainnav 的連結產生的。 #}
+{% set data_groups = [
+  ("修課紀錄", [("成績單", url_for("student.learning_profile"))]),
+  ("課程學習成果", [("學習檔案", url_for("student.portfolio_list", category="coursework")), ("專題作品", url_for("student.portfolio_list", category="project")), ("實習", url_for("student.portfolio_list", category="internship"))]),
+  ("多元表現", [("證照", url_for("student.learning_profile_credentials")), ("競賽", url_for("student.portfolio_list", category="competition")), ("獎狀", url_for("student.awards")), ("活動・幹部・服務", url_for("student.portfolio_list"))]),
+] if overview_on else [
+  ("修課紀錄", [("成績單", url_for("student.learning_profile"))]),
+  ("課程學習成果", [("專題與作品集", url_for("student.portfolio_list", category="project"))]),
+  ("多元表現", [("證照", url_for("student.learning_profile_credentials")), ("活動與經歷", url_for("student.portfolio_list"))]),
+] %}
+{% set data_quick = [("我的檔案", url_for("student.my_files")), ("上傳成績單", url_for("student.learning_profile_upload_page", type="transcript")), ("新增經歷", url_for("student.portfolio_new"))] + ([("總覽", url_for("student.my_data"))] if overview_on else []) %}
+{% set megas = {
+  "目標與備審": {"id": "mega-goal", "groups": [("準備備審", [("目標校系", url_for("student.target_list")), ("備審資料", gap_href), ("自傳", url_for("student.autobiography"))])],
+                 "quick": [("表單下載", url_for("forms.form_list")), ("搜尋功能與資料", url_for("main.student_search"))]},
+  "我的五年": {"id": "mega-years", "groups": [("回顧", [("五年路線", url_for("main.student_dashboard"))] + ([("我的資料夾", url_for("student.my_data"))] if overview_on else []))],
+               "quick": [("匯出五年資料（Word）", url_for("student.journey_docx")), ("怎麼操作", url_for("main.help_page"))]},
+  "我的資料": {"id": "mega-data", "groups": data_groups, "quick": data_quick},
+} %}
+{# 一個面板至少要有兩個子頁才算「已有內容」 #}
+{% set mega_ids = {} %}
+{% for label, m in megas.items() %}{% if m.groups|map(attribute=1)|map("length")|sum >= 2 %}{% set _ = mega_ids.update({label: m.id}) %}{% endif %}{% endfor %}
 {% set todo_count = agent_todos.open if agent_todos is defined else 0 %}
 {% set name = user.display_name or user.username %}
 <header class="masthead masthead--app masthead--student">
@@ -128,15 +151,18 @@
       <span class="brand__mark" aria-hidden="true">IM</span>
       <span class="brand__name">資管科學習歷程</span>
     </a>
-    <button type="button" class="snav-toggle" data-menu-toggle aria-expanded="false" aria-controls="student-mainnav">
-      <span class="snav-toggle__bars" aria-hidden="true"></span>選單
+    <button type="button" class="snav-toggle" data-mnav-toggle aria-expanded="false" aria-controls="student-mobile-menu">
+      <span class="snav-toggle__bars" aria-hidden="true"></span><span class="snav-toggle__text">選單</span>
     </button>
     <nav class="mainnav" id="student-mainnav" aria-label="主要導覽">
       {% for label, href, current in items %}
+      <span class="mainnav__item">
       <a href="{{ href }}"{% if current %} aria-current="{{ 'true' if label == '我的資料' else 'page' }}"{% endif %}>{{ label }}</a>
+      {% if label in mega_ids %}<button type="button" class="mega-toggle" data-mega-toggle aria-expanded="false" aria-controls="{{ mega_ids[label] }}" aria-label="展開{{ label }}選單"><span class="mega-toggle__caret" aria-hidden="true"></span></button>{% endif %}
+      </span>
       {% endfor %}
       {# 小助手規劃的待辦：放主選單、顯示數字；有等你同意的計畫時亮一個點 #}
-      <a class="mainnav__todo" href="{{ url_for('agent_plan.issues') }}"{% if active == "我的待辦" %} aria-current="page"{% endif %}>我的待辦{% if todo_count %} <span class="mainnav__count" aria-label="{{ todo_count }} 項未完成">{{ todo_count }}</span>{% endif %}{% if agent_todos is defined and agent_todos.pending_plan %}<span class="mainnav__dot" title="有規劃提案等你同意" aria-label="有規劃提案等你同意"></span>{% endif %}</a>
+      <span class="mainnav__item"><a class="mainnav__todo" href="{{ url_for('agent_plan.issues') }}"{% if active == "我的待辦" %} aria-current="page"{% endif %}>我的待辦{% if todo_count %} <span class="mainnav__count" aria-label="{{ todo_count }} 項未完成">{{ todo_count }}</span>{% endif %}{% if agent_todos is defined and agent_todos.pending_plan %}<span class="mainnav__dot" title="有規劃提案等你同意" aria-label="有規劃提案等你同意"></span>{% endif %}</a></span>
     </nav>
     <div class="masthead__tools">
       <a class="student-search-link" data-student-search-open href="{{ url_for('main.student_search') }}" aria-label="搜尋功能與我的資料" title="搜尋功能與我的資料"{% if request.endpoint == "main.student_search" %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></a>
@@ -168,15 +194,55 @@
       </div>
     </div>
   </div>
+  {# F1：大型下拉面板（電腦）；手機同一份面板變成全螢幕的第二層，有「‹ 返回」 #}
+  {% for label, href, current in items %}{% if label in mega_ids %}{% set m = megas[label] %}
+  <div class="mega" id="{{ m.id }}" role="region" aria-label="{{ label }}選單" data-mega-panel hidden>
+    <div class="mega__bar"><button type="button" class="mega__back" data-mega-back>‹ 返回</button><span class="mega__name">{{ label }}</span></div>
+    <div class="mega__grid">
+      <div class="mega__main">
+        <a class="mega__title" href="{{ href }}">{{ label }} →</a>
+        {% for group, links in m.groups %}
+        <section class="mega__group" aria-labelledby="{{ m.id }}-g{{ loop.index }}">
+          <h3 class="mega__h" id="{{ m.id }}-g{{ loop.index }}">{{ group }}</h3>
+          <ul>{% for text, link in links %}<li><a class="mega__link" href="{{ link }}">{{ text }}</a></li>{% endfor %}</ul>
+        </section>
+        {% endfor %}
+      </div>
+      <div class="mega__side">
+        <h3 class="mega__h">快速連結</h3>
+        <ul>{% for text, link in m.quick %}<li><a class="mega__quick" href="{{ link }}">{{ text }}</a></li>{% endfor %}</ul>
+      </div>
+    </div>
+  </div>
+  {% endif %}{% endfor %}
+  {# 手機主選單：按「選單」全螢幕展開；有子頁的項目是按鈕（點下去進第二層），其他是一般連結 #}
+  <div class="mmenu" id="student-mobile-menu" data-mobile-menu hidden>
+    <ul class="mmenu__list">
+      {% for label, href, current in items %}
+      <li>{% if label in mega_ids %}<button type="button" class="mmenu__row" data-mega-toggle aria-expanded="false" aria-controls="{{ mega_ids[label] }}">{{ label }} ›</button>
+        {% else %}<a class="mmenu__row" href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ label }}</a>{% endif %}</li>
+      {% endfor %}
+      <li><a class="mmenu__row" href="{{ url_for('agent_plan.issues') }}"{% if active == "我的待辦" %} aria-current="page"{% endif %}>我的待辦{% if todo_count %} <span class="mainnav__count" aria-label="{{ todo_count }} 項未完成">{{ todo_count }}</span>{% endif %}</a></li>
+    </ul>
+  </div>
+  <div class="mega-scrim" data-mega-scrim hidden></div>
 </header>
 {% if in_data %}
-{# 「我的資料」的分頁標籤：目前這頁加 aria-current，換頁就是一般連結 #}
-<nav class="subnav" aria-label="我的資料">
-  <div class="subnav__inner">
-    <span class="subnav__title" aria-hidden="true">我的資料</span>
-    {% for label, href in data_tabs %}
-    <a href="{{ href }}"{% if label == active %} aria-current="page"{% endif %}>{{ label }}</a>
-    {% endfor %}
+{# F1：「區域導覽列」（蘋果產品頁那種）取代原本 10 格分頁列：左邊是區名，右邊是常用連結；
+   「目前頁名 ▾」按鈕打開完整清單，目前所在頁標 aria-current。手機上常用連結收進清單前面，只留按鈕。 #}
+{% set current_label = active if active in data_tabs|map("first")|list else ("我的檔案" if active == "我的檔案" else "我的資料") %}
+<nav class="localnav" aria-label="我的資料" data-localnav>
+  <div class="localnav__inner">
+    <a class="localnav__title" href="{{ data_tabs[0][1] }}">我的資料</a>
+    <div class="localnav__right">
+      {% for text, link in data_quick if text != "總覽" %}<a class="localnav__quick" href="{{ link }}">{{ text }}</a>{% endfor %}
+      <button type="button" class="localnav__toggle" data-localnav-toggle aria-expanded="false" aria-controls="localnav-list">{{ current_label }}<span class="localnav__caret" aria-hidden="true"> ▾</span></button>
+    </div>
+    <ul class="localnav__list" id="localnav-list" hidden>
+      {% for label, href in data_tabs %}
+      <li><a href="{{ href }}"{% if label == active %} aria-current="page"{% endif %}>{{ label }}</a></li>
+      {% endfor %}
+    </ul>
   </div>
 </nav>
 {% endif %}

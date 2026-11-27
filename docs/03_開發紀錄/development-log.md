@@ -64,6 +64,18 @@
 - F5：小助手標題列的「我的待辦」換成「AI 會用到的資料」，連到新頁 `/student/ai-data`（`student.ai_data`）。頁面先分類（`<details>`，寫筆數）、再列清單，每筆可點開看內容，鉛筆連到編輯頁。沒選校系時列出所有已確認資料並說明；有選就用第一志願。「我的待辦」頁與主選單入口沒動。
 - 測試：`tests/test_f4_ai_analysis.py`、`tests/test_f5_ai_data.py`；相關舊測試逐檔跑過皆通過。
 
+### F1 F2 F3（2026-11-28，Claude 子代理）：主選單大型下拉、五年資料夾搬到總覽、資料夾手機版面
+
+- F2：首頁拿掉五年資料夾，只留「看我的資料夾 →」（連到總覽）和目標校系；路線節點、路線備註、手機年級列都改連 `/student/my-data?grade=N`。總覽改成資料夾，依年級分頁（專一到專五），沿用 `build_journey` 與原本的 `.folders`／`.folder-tab`／`.folder-panel`／`.drawer` 樣式，每一類有「看全部」「新增」；各年校方規劃（課程、證照、出處連結）一併搬進資料夾面板。原本三大塊的卡片留在資料夾下面（標題「全部年級一次看」）。總覽功能開關關閉時維持舊行為（導回成績單，首頁不顯示資料夾按鈕）。
+- F3：資料夾分頁可左右滑，右邊緣漸淡提示（捲到底就收起來）；分頁文字 `white-space: nowrap`、筆數寫「N 筆」不折行不直排；375／768／1280 用瀏覽器量過不溢出。
+- F1：主選單五項中，目標與備審、我的五年、我的資料有子頁，各有一個圓角下拉面板（背景模糊、降低透明度或玻璃調到實心時改實心底）；畢業門檻、我的待辦沒有子頁，維持一般連結。「我的資料」面板依三大塊分組，右欄快速連結（我的檔案、上傳成績單、新增經歷、總覽）。字級：主要連結 18px、快速連結 16px、小標題 14px，每列至少 44px 高。支援滑鼠滑過展開、鍵盤（Enter 打開並進入面板、Esc 關閉回到按鈕、Tab 離開面板就關）、點面板外面關閉。面板放在 `#student-mainnav` 外面，因為手機底部分頁列是由那裡的連結產生。
+- F1 頁內導覽：拿掉 10 格分頁列（`.subnav`），改成「區域導覽列」`.localnav`：左邊區名「我的資料」，右邊常用連結，加一顆「目前頁名 ▾」打開完整清單，目前所在頁標 `aria-current="page"`；手機只剩區名和「目前頁名 ▾」。
+- F1 手機：「選單」按鈕找回來（`data-mnav-toggle`，控制 `#student-mobile-menu`），點開全螢幕，「我的資料 ›」進第二層（同一份面板變全螢幕，有「‹ 返回」）；底部分頁列不動。320px 且字放到最大時，頂端列放不下，所以 360px 以下隱藏標誌旁文字與帳號鈕的小箭頭。
+- 新增檔案：`app/static/css/student-v2/mega-nav.css`、`app/static/js/mega-nav.js`、`tests/test_f1_mega_nav.py`、`tests/test_f2_folder_in_overview.py`。修改：`app/templates/partials/nav.html`、`base.html`（載入新檔）、`student_home.html`、`student_my_data.html`、`app/services/my_data_service.py`、`app/routes/student.py`、`student-my-data.css`、`home-desk.css`、`components.js`。
+- 測試改動：`test_student_nav`（選單按鈕改控制手機選單、分頁列改測 `localnav`）、`test_transcript_credential_split`、`test_student_flow`（分頁列改測區域導覽列）、`test_apple_large_text_looks`（兩處 `.subnav` 改 `.localnav`）、`test_journey_home`、`test_home_desk_resume`、`test_ui_shell`（資料夾從首頁搬到總覽）。
+- 沒碰：`app/static/css/apple-mobile.css` 與截圖（另一個工作階段在改）。舊的 `.subnav` 樣式和 `student-v2.js` 的 `centerCurrentSubnavTab` 沒刪（現在找不到 `.subnav`，不會作用），之後可清掉。
+- 下一步：控制者在 5075 實測（電腦滑過展開、手機選單兩層、資料夾分頁左右滑）。
+
 ## 2026-11-28｜Claude｜管理員後台七項修正
 
 - 目標：修掉蘋果規範現況檢查第八節的 7 項，另補升學學校匯出鈕間距、使用者編號連結寬度。提交 `9eca1ee7`。
