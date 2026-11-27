@@ -59,3 +59,21 @@ def test_header_stays_on_one_line_at_normal_size(browser, tmp_path, width):
     with open_page(browser, client, "/student/my-data", width=width) as page:
         page.wait_for_timeout(300)
         assert page.evaluate("document.querySelector('.masthead__inner').getBoundingClientRect().height") < 72
+
+
+# 展示資料裡才會出現的元件（狀態標籤、目標校系兩個大入口），放一份一樣的標記
+PARTS = {
+    "/student/files": '<div class="record-card__meta"><span class="status-chip status-chip--confirmed">已確認（導師已看過）</span>'
+                      '<span class="tag mono">2025-11-02</span><span class="tag tag--warn">還差一點就達到門檻</span></div>',
+    "/student/targets": '<div class="target-find"><a class="target-find__go" href="#"><span><b>用地圖找學校</b>'
+                        '<small>點地區、看附近有哪些二技學校</small></span></a></div>',
+}
+
+
+@pytest.mark.parametrize("path", list(PARTS))
+def test_labels_and_big_entries_wrap(browser, tmp_path, path):
+    client = login(make_app(tmp_path))
+    with open_page(browser, client, path, width=320, head_css=DOUBLE) as page:
+        page.evaluate("html => document.querySelector('main').insertAdjacentHTML('beforeend', html)", PARTS[path])
+        page.wait_for_timeout(300)
+        assert page.evaluate(OVERFLOW) == {"extra": 0, "out": []}

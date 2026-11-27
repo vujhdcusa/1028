@@ -96,3 +96,14 @@ html body .footer a { display: inline-flex; align-items: center; justify-content
   html body[data-page="student-portfolio-view"] .pv-toc__link { position: relative; }
   html body[data-page="student-portfolio-view"] .pv-toc__link::after { content: ""; position: absolute; inset: -3.5mm 0; }
 }
+
+/* ---------- #8 狀態標籤與目標校系大入口：字放大時換行 ---------- */
+@media (max-width: 720px) {
+  html body :is(.tag, .status-chip) { white-space: normal; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+  html body .record-card__meta { flex-wrap: wrap; min-width: 0; }
+  html[data-ui="student-v2"] .target-find { grid-template-columns: minmax(0, 1fr); }
+  html[data-ui="student-v2"] .target-find__go { min-width: 0; }
+  html[data-ui="student-v2"] .target-find__go :is(span, b, small) { min-width: 0; overflow-wrap: anywhere; }
+  html body .g2gap b { white-space: normal; }
+}
+@media (max-width: 720px) { html body .piece-list .piece b { white-space: normal; overflow-wrap: anywhere; } }
