@@ -22,7 +22,7 @@
   <ol class="agent-phases">
     <li class="is-done"><b>① 手動建立</b><span>{% if seed_years %}正式校系：{{ seed_years|join("、") }} 學年度{% else %}還沒有正式校系，先到「二技升學校系」匯入{% endif %}</span></li>
     <li class="{{ 'is-done' if sources else '' }}"><b>② 偵測更新</b><span>{{ sources|length }} 個官方來源</span></li>
-    <li class="{{ 'is-done' if ai_ready else 'is-warn' }}"><b>③ 擷取加權</b><span>{{ "AI 已連線" if ai_ready else "尚未設定 AI 金鑰（到「AI 設定」頁看）" }}</span></li>
+    <li class="{{ 'is-done' if ai_ready else 'is-warn' }}"><b>③ 擷取加權</b><span>{{ "AI 已開啟（照「AI 設定」的順序）" if ai_ready else "還沒有開啟任何 AI（到「AI 設定」頁開）" }}</span></li>
   </ol>
 
   <section class="work-panel">
@@ -105,7 +105,7 @@
         </tbody>
       </table>
     </div>
-    {% if not ai_ready %}<p class="small muted mt-1">要擷取加權需要 Gemini 金鑰：在 .env 設定 <span class="mono">AI_ENABLED=true</span>、<span class="mono">AI_PROVIDER=gemini</span>、<span class="mono">AI_API_KEY=…</span> 後重新啟動。</p>{% endif %}
+    {% if not ai_ready %}<p class="small muted mt-1">要擷取加權，請先到「AI 設定」開啟至少一家 AI（本機 Ollama 不用金鑰）。「上網搜尋簡章」只有 Google Gemini 能用。</p>{% endif %}
     {% else %}
     <p class="muted">還沒有偵測到任何更新。</p>
     {% endif %}
