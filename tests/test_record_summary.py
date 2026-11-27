@@ -167,3 +167,28 @@ def test_save_partial_keeps_empty_fields(tmp_path, fake_ai):
     with app.app_context():
         portfolio = db.session.get(Portfolio, pid)
         assert portfolio.description == "原本的說明" and portfolio.achievement == "新重點"
+
+
+def test_r3b_ai_form_has_busy_text_and_draft_anchor(tmp_path, fake_ai):
+    """走查 R3b：按鈕要有處理中提示，表單送出後捲到草稿區；錯誤訊息也在同一區。W5：label 後不留多餘換行。"""
+    app, client, pid, eid = setup(tmp_path)
+    page = client.get(f"/student/portfolio/{pid}/summarize").get_data(as_text=True)
+    assert 'data-busy-text="整理中，約 5～30 秒…"' in page
+    assert 'action="#ai-draft"' in page
+    assert "</label><br>" not in page
+    shown = client.post(f"/student/portfolio/{pid}/summarize",
+                        data={"action": "analyze", "evidence_id": eid}).get_data(as_text=True)
+    assert shown.index('id="ai-draft"') < shown.index("假AI摘要內容")
+    from pathlib import Path
+    assert "</label><br>" not in Path("app/templates/student_project_analysis.html").read_text(encoding="utf-8")
+
+
+def test_r3b_error_is_inside_anchor_area(tmp_path, monkeypatch):
+    app, client, pid, eid = setup(tmp_path)
+
+    def boom(*args, **kwargs):
+        raise AIUnavailable("測試用")
+    monkeypatch.setattr(ai_gateway, "generate_json", boom)
+    page = client.post(f"/student/portfolio/{pid}/summarize",
+                       data={"action": "analyze", "evidence_id": eid}).get_data(as_text=True)
+    assert page.index('id="ai-draft"') < page.index('role="alert"')
