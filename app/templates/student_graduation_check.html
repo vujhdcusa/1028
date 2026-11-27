@@ -110,9 +110,7 @@
         <summary>
           <span class="gd-block__mark" aria-hidden="true">{% if data.result == "met" %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% endif %}</span>
           <span class="gd-block__title">{{ m.name }}</span>
-          <span class="gd-block__fig">{% if m.have is none %}待確認{% else %}<b>{{ m.have }}</b>／{{ m.need }} {{ m.unit }}{% endif %}</span>
           <span class="tag {{ rtag }}">{{ rlabel }}</span>
-          {% if m.have is not none %}<span class="gd-block__cells" aria-hidden="true">{% for i in range(10) %}<i{% if (m.pct // 10) > i %} class="on"{% elif (m.pct // 10) == i %} class="miss"{% endif %}></i>{% endfor %}</span>{% endif %}
         </summary>
         <div class="gd-block__body">
           {% if data.amount is not none and data.result in ("gap", "progress", "transfer_pending") %}<p class="gd-short">還差 <b>{{ data.amount }}</b> {{ data.unit }}。</p>{% endif %}

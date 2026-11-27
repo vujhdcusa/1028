@@ -199,3 +199,13 @@ def test_l3_filtered_records_open_and_hash_script_opens_parent():
     block = html.split("<h2>五年資料</h2>", 1)[0].rsplit("<details", 1)[1]
     assert "open" in block.split(">", 1)[0]
     assert 'closest("details.teacher-fold")' in html
+
+
+# ---- L4：畢業門檻頁四個項目只出現一組（圓環當摘要，項目區塊不再重複數字與進度格）----
+def test_l4_graduation_items_listed_once(tmp_path):
+    from tests.test_cloud_storage_routes import login, make_app
+    html = login(make_app(tmp_path)).get("/student/graduation-check").get_data(as_text=True)
+    assert html.count('data-open-block="') == 4  # 圓環那組還在
+    assert "gd-block__fig" not in html and "gd-block__cells" not in html
+    css = css_text("student-v2/graduation.css")
+    assert "grid-template-columns: 26px minmax(0, 1fr) auto auto 14px;" not in css
