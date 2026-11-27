@@ -1077,7 +1077,7 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 /* 11-27 手機破圖：子分頁放不下時左右滑，但看不出能滑，「我的檔案」被切掉、目前那頁可能在畫面外。
    窄螢幕改成自動換列（例如 3＋2），每一項都看得到；寬螢幕維持一排。 */
 @media (max-width: 720px) {
-  /* 走查 R2：項目變多後換列會占 144px 高，改回單列、可左右滑，並在右緣留漸層提示還有內容 */
+  /* 走查 R2：項目變多後換列會占 144px 高，改回單列、可左右滑，捲動時對齊每一格 */
   [data-ui="student-v2"] .subnav__inner { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
   [data-ui="student-v2"] .subnav a { flex: 0 0 auto; padding: 0 .9rem; scroll-snap-align: center; }
 }
