@@ -48,6 +48,7 @@
     {% if bg_squares %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bg-squares.css') }}">{% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/perf-lite.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/switch.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-mobile.css') }}">
   </head>
   <body data-page="{{ page_name|default('workspace') }}"{% if page_name|default('workspace') not in ('student-dashboard', 'public-home') %} data-theme="campus"{% endif %}>
     {% if bg_squares %}{% include "partials/bg_squares.html" %}{% endif %}

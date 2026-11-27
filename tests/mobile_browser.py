@@ -27,8 +27,10 @@ def browser():
 
 
 @contextmanager
-def open_page(browser, client, path, width=375, height=812, storage=None, **context):
-    """用 client（已登入的 Flask 測試客戶端）開 path。storage 是開頁前先寫進 localStorage 的值。"""
+def open_page(browser, client, path, width=375, height=812, storage=None, head_css="", **context):
+    """用 client（已登入的 Flask 測試客戶端）開 path。
+    storage 是開頁前先寫進 localStorage 的值；head_css 是一開頁就生效的樣式（例如放大的字級）。
+    """
     context.setdefault("reduced_motion", "reduce")
     ctx = browser.new_context(viewport={"width": width, "height": height}, locale="zh-TW", **context)
     for key, value in (storage or {}).items():
@@ -40,8 +42,10 @@ def open_page(browser, client, path, width=375, height=812, storage=None, **cont
             return route.abort()
         parts = urlsplit(url)
         response = client.get(parts.path + (f"?{parts.query}" if parts.query else ""), follow_redirects=True)
-        route.fulfill(status=response.status_code, body=response.get_data(),
-                      headers={"Content-Type": response.headers.get("Content-Type", "text/html")})
+        body, kind = response.get_data(), response.headers.get("Content-Type", "text/html")
+        if head_css and kind.startswith("text/html"):
+            body = body.replace(b"</head>", f"<style>{head_css}</style></head>".encode(), 1)
+        route.fulfill(status=response.status_code, body=body, headers={"Content-Type": kind})
         response.close()
 
     ctx.route("**/*", serve)

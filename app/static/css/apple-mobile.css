@@ -1,0 +1,34 @@
+/* 蘋果設計規範的手機修正（2026-11-28）。只放新增的覆寫，不改其他樣式檔的既有規則。
+   對照表：docs/05_交接與專案管理/蘋果設計規範檢查表_2026-11-28.md（# 號就是表裡的編號）。 */
+
+/* ---------- #8 #9 字放大到 200%：放不下就換行，不把畫面撐寬 ---------- */
+@media (max-width: 720px) {
+  /* 頂端列：一般字級仍是一行；字放大放不下時，右邊工具換到下一行 */
+  html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .masthead__inner { flex-wrap: wrap; }
+  html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .masthead__tools { flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; margin-left: auto; }
+
+  /* 首頁直式路線：欄寬跟著畫面走，放不下的字換行 */
+  html body .route-list { grid-template-columns: minmax(0, 1fr); }
+  html body .route-list__stop a { display: flex; flex-wrap: wrap; }
+  html body .route-list__here { margin-left: auto; white-space: normal; }
+  html body .route-list__word { white-space: normal; }
+  html body .route-list__plan { flex-basis: 100%; margin-top: 0; padding-left: 3.35rem; }
+
+  /* 怎麼操作 */
+  html body .help-v2 { grid-template-columns: minmax(0, 1fr); }
+  html body .help-v2 :is(input, button, .button) { min-width: 0; max-width: 100%; }
+  html body .help-v2 .help__lead { overflow-wrap: anywhere; }
+}
+
+/* 公開頁頂端列（public-shell.css 在 body 裡載入，這裡用比較高的權重） */
+@media (max-width: 480px) {
+  html body .masthead:not(.masthead--app) .masthead__inner { flex-wrap: wrap; }
+  html body .masthead:not(.masthead--app) .masthead__links { flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; }
+}
+
+/* 底部列：五格固定在一排，標籤最多放大到約 14px（和 iOS 分頁列一樣不跟著無限放大），放不下就折行 */
+@media (max-width: 720px) {
+  html[data-ui="student-v2"] .sv2-tabbar .sv2-tab { min-width: 0; font-size: min(var(--fs-xs), max(13px, 3.6vw)); line-height: 1.25; text-align: center; }
+  html[data-ui="student-v2"] .sv2-tabbar .sv2-tab span { max-width: 100%; overflow-wrap: anywhere; }
+  html[data-ui="student-v2"] .sv2-tabbar .sv2-tab svg { max-width: 100%; }
+}
