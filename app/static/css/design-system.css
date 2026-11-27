@@ -2318,6 +2318,13 @@ li.is-folded { display: none !important; }
     color: var(--muted, #6a6f78);
   }
 
+  /* C4（走查 B 批）：1280 寬時表格 993px、容器只有 906px，「操作」欄要左右捲。
+     欄名縮成「門檻狀態」，門檻狀態與送審校系兩欄限寬並允許換行，並收窄儲存格左右內距，讓表格放得進容器。 */
+  [data-page="teacher-roster"] .teacher-roster-table td.cell-grad-status { min-width: 6em; max-width: 11em; white-space: normal; overflow-wrap: anywhere; }
+  [data-page="teacher-roster"] .teacher-roster-table td.cell-targets { max-width: 15em; white-space: normal; }
+  [data-page="teacher-roster"] .teacher-roster-table th,
+  [data-page="teacher-roster"] .teacher-roster-table td { padding-left: 0.4rem; padding-right: 0.4rem; }
+
   /* Sticky columns for desktop table scrolling */
   [data-page="teacher-dashboard"] .teacher-roster-table .sticky-col,
   [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col {

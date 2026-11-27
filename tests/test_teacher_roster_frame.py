@@ -53,3 +53,15 @@ def test_pending_column_sits_next_to_name_and_cards_below_1100(tmp_path):
     assert row.index("cell-student-name") < row.index('class="cell-pending"') < row.index('class="cell-class-name"')
     css = open("app/static/css/design-system.css", encoding="utf-8").read()
     assert "@media (max-width: 1099.98px) {\n  [data-page=\"teacher-dashboard\"] .teacher-roster-toolbar" in css
+
+
+def test_c4_roster_table_columns_are_compact_for_1100_and_up(tmp_path):
+    """走查 C4：欄名縮短、門檻狀態與送審校系可換行，表格放得進容器（操作欄不用左右捲）。"""
+    app = pages_app(tmp_path)
+    make_case(app)
+    html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
+    assert 'title="學分缺口或畢業門檻狀態"' in html and "門檻狀態 <span" in html
+    css = open("app/static/css/design-system.css", encoding="utf-8").read()
+    block = css.split("C4（走查 B 批）", 1)[1].split("/* Sticky columns", 1)[0]
+    assert "td.cell-grad-status { min-width: 6em; max-width: 11em; white-space: normal;" in block
+    assert "td.cell-targets { max-width: 15em; white-space: normal; }" in block
