@@ -11,7 +11,7 @@
 <p>內容會先遮蓋系統已知的姓名、學號等資料，再送給 AI；自動遮蓋可能無法辨識所有個資，請確認檔案適合傳送。</p>
 {% if sources %}<form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <input type="hidden" name="action" value="analyze">
-<fieldset><legend>選擇要讀取的資料</legend>{% for item in sources %}<label><input type="radio" name="evidence_id" value="{{ item.id }}" required{% if item.id == selected %} checked{% endif %}> {{ item.display_name }}{% if item.external_url %}：{{ item.external_url }}{% endif %}</label><br>{% endfor %}</fieldset>
+<fieldset class="source-pick"><legend>選擇要讀取的資料</legend>{% for item in sources %}<label><input type="radio" name="evidence_id" value="{{ item.id }}" required{% if item.id == selected %} checked{% endif %}> {{ item.display_name }}{% if item.external_url %}：{{ item.external_url }}{% endif %}</label><br>{% endfor %}</fieldset>
 <button class="button" type="submit">開始整理</button></form>{% else %}<p>請先回這筆經歷上傳檔案或貼上連結。</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 {% if draft %}

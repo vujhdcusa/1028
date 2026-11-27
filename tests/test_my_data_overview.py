@@ -147,3 +147,25 @@ def test_awards_page_nav_when_overview_switched_off(tmp_path):
         db.session.commit()
     html = login(app).get("/student/awards").get_data(as_text=True)
     assert {"我的資料", "活動與經歷"} <= set(_current_labels(html))
+
+
+def test_ai_source_pick_fieldset_cannot_overflow(tmp_path):
+    """V3：長網址不能撐破手機版面。只能檢查標記與樣式規則（不啟動伺服器、不量寬度）。"""
+    from pathlib import Path
+    from tests.test_cloud_storage_routes import login, make_app
+    app = make_app(tmp_path)
+    with app.app_context():
+        student = _student()
+        record = Portfolio(student_id=student.id, title="合成實習", category="internship")
+        db.session.add(record)
+        db.session.flush()
+        from app.models import PortfolioEvidence
+        db.session.add(PortfolioEvidence(portfolio_id=record.id, evidence_type="link", display_name="長網址",
+                                         external_url="https://drive.google.com/file/d/" + "A" * 120 + "/view"))
+        db.session.commit()
+        record_id = record.id
+    html = login(app).get(f"/student/portfolio/{record_id}/summarize").get_data(as_text=True)
+    assert 'class="source-pick"' in html
+    css = (Path(app.root_path) / "static" / "css" / "design-system.css").read_text(encoding="utf-8")
+    rule = css[css.index("fieldset.source-pick {"):]
+    assert "min-width: 0" in rule.split("}")[0] and "overflow-wrap: anywhere" in rule.split("fieldset.source-pick label")[1].split("}")[0]

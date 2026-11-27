@@ -153,6 +153,11 @@ p { margin: 0; }
 .field textarea { min-height: 96px; resize: vertical; }
 fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 fieldset.field legend { padding: 0; margin-bottom: .35rem; }
+/* 「請 AI 整理」「專題分析」的資料選項：fieldset 預設 min-inline-size 是 min-content，長網址會把版面撐出右邊。
+   只改這兩頁，不動全站其他 fieldset（後台表單另有自己的版面）。 */
+fieldset.source-pick { min-width: 0; max-width: 100%; }
+fieldset.source-pick label { display: block; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+fieldset.source-pick + .button { max-width: 100%; }
 .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .9rem; }
 .form-stack { display: grid; gap: 1rem; }
 /* 提示框（2026-11-25 使用者定案 U4）：不用左側色條。清透卡片＋左上狀態圖示（打勾＝一般、驚嘆號＝注意、三角＝錯誤），
