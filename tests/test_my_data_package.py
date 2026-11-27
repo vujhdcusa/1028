@@ -1,12 +1,13 @@
 """「我的資料」改版：備審 ZIP 的連結清單、導師看得到實習。資料僅為測試資料。"""
 import io
+from datetime import datetime
 import zipfile
 from datetime import date
 
 from app.extensions import db
 from app.models import (AdmissionProgram, ClassAdvisor, Portfolio, PortfolioEvidence, StudentProfile, User)
 from app.services import package_zip
-from tests.test_package_send import _seed, _stu, app  # noqa: F401  同一組合成資料與夾具
+from tests.test_package_send import _stu, app  # noqa: F401  同一組合成資料與夾具
 
 LINK = "https://drive.google.com/file/d/TESTID123/view"
 
@@ -73,3 +74,38 @@ def test_demo_students_have_internship_and_coursework_samples():
             for category in ("internship", "coursework"):
                 rows = Portfolio.query.filter_by(student_id=student.id, category=category).all()
                 assert len(rows) == 1 and "（僅為測試資料）" in rows[0].title
+
+
+def _link_record(title, category="internship", **fields):
+    record = Portfolio(student_id=_stu().id, title=title, category=category, **{"status": "confirmed", **fields})
+    db.session.add(record)
+    db.session.flush()
+    db.session.add(PortfolioEvidence(portfolio_id=record.id, evidence_type="link", display_name="連結",
+                                     external_url=f"https://drive.google.com/file/d/{abs(hash(title)) % 99999}/view"))
+    return record
+
+
+def test_link_list_keeps_one_line_per_link(app):
+    with app.app_context():
+        _link_record("換行\n標題｜含分隔  與空白")
+        db.session.commit()
+    archive = _build(app)
+    name = next(n for n in archive.namelist() if n.endswith("/連結清單.txt"))
+    lines = archive.read(name).decode("utf-8").splitlines()
+    assert len(lines) == 1
+    assert lines[0].startswith("換行 標題/含分隔 與空白｜連結｜https://")
+
+
+def test_link_list_leaves_out_excluded_unconfirmed_and_deleted(app):
+    with app.app_context():
+        _link_record("放進去的實習")
+        _link_record("排除的實習", excluded_from_package=True)
+        _link_record("草稿的實習", status="draft")
+        _link_record("刪掉的實習", deleted_at=datetime(2026, 11, 1))
+        db.session.commit()
+    archive = _build(app)
+    name = next(n for n in archive.namelist() if n.endswith("/連結清單.txt"))
+    text = archive.read(name).decode("utf-8")
+    assert "放進去的實習" in text
+    for hidden in ("排除的實習", "草稿的實習", "刪掉的實習"):
+        assert hidden not in text

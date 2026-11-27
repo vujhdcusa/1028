@@ -30,6 +30,11 @@ def _safe(text, fallback="未命名"):
     return _UNSAFE.sub("_", str(text or "")).strip(" .")[:80] or fallback
 
 
+def _link_field(value):
+    """連結清單一行一筆：換行與連續空白換成一個空格，分隔用的「｜」換成「/」。"""
+    return re.sub(r"\s+", " ", str(value or "")).replace("｜", "/").strip()
+
+
 def root_name(program):
     return f"備審資料_{_safe(program.school_name + program.department_name)}"
 
@@ -136,7 +141,8 @@ def build_zip(student, program):
         for record in records:
             for evidence in record.evidence_items:
                 if evidence.external_url and evidence.is_available:
-                    link_rows.append(f"{record.title}｜{evidence.display_name}｜{evidence.external_url}")
+                    link_rows.append("｜".join(_link_field(value) for value in
+                                              (record.title, evidence.display_name, evidence.external_url)))
                     included.append(f"作品連結：{record.title}／{evidence.display_name}：{evidence.external_url}")
                     continue
                 if not evidence.file_path or not evidence.is_available:
