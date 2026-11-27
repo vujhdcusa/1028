@@ -205,4 +205,23 @@
       }
     });
   }
+
+  // A1（走查 B 批）：手機分頁列改成單列可左右滑後，目前所在的那一格要自動捲到分頁列中間。
+  // 只捲分頁列本身（改它的 scrollLeft），整頁不會跟著捲；開啟「減少動態效果」時不用平滑捲動。
+  function centerCurrentSubnavTab() {
+    var current = document.querySelector(".subnav a[aria-current]");
+    if (!current) { return; }
+    var scroller = current.parentElement;
+    while (scroller && scroller.scrollWidth <= scroller.clientWidth + 1) {
+      if (scroller.classList && scroller.classList.contains("subnav")) { return; }
+      scroller = scroller.parentElement;
+    }
+    if (!scroller) { return; }
+    var box = scroller.getBoundingClientRect();
+    var tab = current.getBoundingClientRect();
+    var left = scroller.scrollLeft + (tab.left - box.left) - (box.width - tab.width) / 2;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroller.scrollTo({ left: Math.max(0, left), top: 0, behavior: reduce ? "auto" : "smooth" });
+  }
+  centerCurrentSubnavTab();
 })();

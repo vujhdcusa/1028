@@ -123,3 +123,13 @@ def test_phone_small_text_is_scoped_to_student_main_and_token_unchanged():
     assert "--fs-xs: .78rem;" in ds  # 全站字級變數不動，教職員頁不受影響
     review = open("app/templates/learning_profile_review.html", encoding="utf-8").read()
     assert 'data-heading-text>{{ heading }}（{{ entries|length }} 門）</span></h4>' in review
+
+
+# ---- A1：手機分頁列自動捲到目前所在那一格 ----
+def test_subnav_current_tab_is_centered_without_scrolling_the_page():
+    js = open("app/static/js/student-v2.js", encoding="utf-8").read()
+    body = js.split("function centerCurrentSubnavTab()", 1)[1]
+    assert '.subnav a[aria-current]' in body
+    assert "scroller.scrollTo(" in body and "prefers-reduced-motion: reduce" in body
+    assert "scrollIntoView" not in body  # 不用會連整頁一起捲的做法
+    assert "centerCurrentSubnavTab();" in body
