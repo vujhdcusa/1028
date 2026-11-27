@@ -121,9 +121,9 @@ def test_activity_photos_only_listed_when_name_looks_like_award(tmp_path):
         db.session.add_all([contest, activity])
         db.session.flush()
         for owner, name in ((contest, "比賽現場.png"), (activity, "營隊合照.jpg"), (activity, "感謝狀.jpg"),
-                            (activity, "結業證書.pdf"), (activity, "優良獎.png"), (activity, "榮譽狀.png")):
+                            (activity, "結業證書.pdf"), (activity, "優良獎.png"), (activity, "狀況說明.png"), (activity, "現狀.jpg")):
             db.session.add(PortfolioEvidence(portfolio_id=owner.id, evidence_type="file", display_name=name,
                                              file_path=f"x/{name}", is_available=True))
         db.session.commit()
         names = {item.display_name for item, _portfolio in award_gallery(student)["evidence"]}
-        assert names == {"比賽現場.png", "感謝狀.jpg", "結業證書.pdf", "優良獎.png", "榮譽狀.png"}
+        assert names == {"比賽現場.png", "感謝狀.jpg", "結業證書.pdf", "優良獎.png"}  # 走查 W6：單獨的「狀」不算

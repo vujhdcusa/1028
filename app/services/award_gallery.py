@@ -1,7 +1,7 @@
 """獎狀頁的資料：把三個來源放在同一頁。
 
 1. 學校獎懲記錄裡的獎勵（懲處不列）。
-2. 競賽經歷底下的圖片或 PDF 佐證，加上活動經歷底下名稱含「獎、狀、證書、感謝」的（已刪除的不算）。
+2. 競賽經歷底下的圖片或 PDF 佐證，加上活動經歷底下名稱含「獎、獎狀、證書、感謝狀」的（已刪除的不算）。
 3. 學生自己新增、分類是「獎狀」的經歷。
 """
 
@@ -10,7 +10,7 @@ from app.services.file_preview import preview_kind
 
 EVIDENCE_CATEGORIES = ("competition", "activity")
 # 活動底下的照片很多是活動花絮；名稱看起來像獎狀的才列入。競賽底下的圖片與 PDF 全部列入。
-AWARD_NAME_WORDS = ("獎", "狀", "證書", "感謝")
+AWARD_NAME_WORDS = ("獎狀", "證書", "感謝狀", "獎")  # 單獨的「狀」會誤判（例如「狀況說明」），所以不收
 
 
 def _is_image_or_pdf(evidence):
