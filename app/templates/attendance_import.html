@@ -89,7 +89,7 @@
   <section class="attendance-register" aria-labelledby="attendance-register-title">
     <header class="attendance-register__head">
       <div>
-        <h2 id="attendance-register-title">缺曠記錄查詢</h2>
+        <h2 id="attendance-register-title">核對缺曠合計</h2>
         <p>核對學期合計{% if from_award %} · 已辨識為缺曠記錄{% endif %}</p>
       </div>
       <a href="{{ url_for('main.student_dashboard') }}">← 我的五年</a>
@@ -144,7 +144,7 @@
   {% else %}
   <section class="attendance-register" aria-labelledby="attendance-import-title">
     <header class="attendance-register__head">
-      <div><h2 id="attendance-import-title">缺曠記錄查詢</h2><p>匯入明細與合計</p></div>
+      <div><h2 id="attendance-import-title">匯入缺曠記錄</h2><p>匯入明細與合計</p></div>
       <a href="{{ url_for('main.student_dashboard') }}">← 我的五年</a>
     </header>
     <div class="attendance-register__body">
@@ -171,7 +171,7 @@
   <section class="attendance-register" id="saved-attendance" aria-labelledby="saved-attendance-title" data-tour="在這裡查看已確認儲存的學期合計。" data-tour-order="3">
     <header class="attendance-register__head attendance-register__head--sub">
       {% if student %}
-      <div data-tour="確認目前查看的學生與已儲存合計。" data-tour-order="1"><h2 id="saved-attendance-title">缺曠記錄查詢</h2><p>{{ student.display_name }} · 已儲存的學期合計</p></div>
+      <div data-tour="確認目前查看的學生與已儲存合計。" data-tour-order="1"><h2 id="saved-attendance-title">學生已儲存的缺曠合計</h2><p>{{ student.display_name }} · 已儲存的學期合計</p></div>
       <a href="{{ url_for('teacher.student_detail', student_id=student.id) }}">← 學生資料</a>
       {% else %}
       <h2 id="saved-attendance-title">已儲存的學期合計</h2>

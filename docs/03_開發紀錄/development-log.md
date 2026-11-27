@@ -56,6 +56,7 @@
 - 縮短：L1 我的檔案手機每份只剩檔名與狀態，按鈕收進「⋯」；L3 導師看單一學生的原始檔、佐證照片、五年資料預設收合；L4 畢業門檻項目區塊拿掉重複的數字與進度格；L5 實習編輯頁三區塊預設收合（有內容或錯誤才展開）；L6 匯入收成「從學校匯入」，適用校系排行預設收合。
 - 主要修改檔案：`app/static/css/`（agent-hub、design-system、portfolio-view、attendance、student-v2/ocr、graduation、portfolio）、`app/templates/`（student_files、teacher_student、student_graduation_check、student_portfolio、student_portfolio_form、partials/record_fields、forms_list、notifications、account_password、attendance_import 等）、`tests/test_walk_fix_d.py`（新，21 項）。
 - 驗證：各項改完跑所改模組測試加 `test_my_data_overview`、`test_my_data_categories`、`test_walk_fix_b_transcript`，都通過；沒有啟動伺服器，手機屏數待控制者在 5075 實測。
+- 第 1 輪修正（審查仍有必修）：DF1 我的檔案選單隨螢幕寬度變化並帶檔名、載入不閃；DF2 修訂刪除字對比 4.5 以上；DF3 大標題與 `.work-shell` 同寬；DF4 摺疊列加記號、空區塊寫明、錨點展開後捲動；DF5 未來年級不再整個淡化；DF6 缺曠頁 h2 改名、N1 提示與按鈕一致。`test_walk_fix_d.py` 共 28 項。
 
 ## 2026-11-27｜Claude｜移植 11-24 導師送審競態修正；下載功能全部實測
 

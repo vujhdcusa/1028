@@ -67,7 +67,7 @@
 {% set ns_story = namespace(filled=false) %}
 {% for key in ("role", "achievement", "learned", "domain_tags") %}{% if ((v[key] if v[key] is defined else v.get(key, '')) or '') %}{% set ns_story.filled = true %}{% endif %}{% endfor %}
 <details class="field story-fields story-fold"{% if ns_story.filled or error %} open{% endif %}>
-  <summary>寫自傳用的細節 <small>都可以先留空，之後再補</small></summary>
+  <summary>寫自傳用的細節 <small>{{ "已填寫，點開修改" if ns_story.filled else "目前是空的・可新增，都可以先留空" }}</small></summary>
   {% for key, label, hint, rows in [
     ("role", "我負責的部分", "團體活動或專題裡，哪些是你自己做的？例如：負責後端 API 與資料庫設計", 3),
     ("achievement", "作品成果（選填）" if fixed_project else "數字成果", "寫下完成的功能或測試結果，例如：完成網頁版與桌面版。沒有要補充可以留空。" if fixed_project else "人數、名次、件數、花了多久。例如：兩週完成、報名 120 人、全國優勝", 0),

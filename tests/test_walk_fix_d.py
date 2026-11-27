@@ -87,7 +87,7 @@ def test_d5_future_stop_text_not_faded():
     css = css_text("design-system.css")
     assert ".teacher-journey-map__stop--future {" not in css, "不要整個 li 淡化"
     dot = rule_body(css, ".teacher-journey-map__stop--future .teacher-journey-map__dot")
-    assert "opacity" in dot
+    assert "opacity" not in dot  # DF5 起圓點也不設透明度
     small = rule_body(css, ".teacher-journey-map__stop small")
     assert prop(small, "color") in ("var(--ink-soft)", "var(--ink)")
     # 淺色底 #fffdf8、深色底 #28231e 上，ink-soft 都要夠
@@ -101,7 +101,8 @@ def test_n1_empty_hint_names_the_category(tmp_path):
     client = login(make_app(tmp_path))
     for category, name in (("coursework", "學習檔案"), ("internship", "實習"), ("award", "獎狀")):
         html = client.get(f"/student/portfolio?category={category}").get_data(as_text=True)
-        assert f"還沒有{name}，按「新增一筆」開始。" in html, category
+        expected = "＋ 新增" + name if category != "award" else "新增一筆"
+        assert f"還沒有{name}，按「{expected}」開始。" in html, category
     html = client.get("/student/portfolio").get_data(as_text=True)
     assert "還沒有活動與經歷，按「新增一筆」開始。" in html
 
@@ -295,3 +296,89 @@ def test_l6_fit_brief_template_structure():
     start = text.index('<details class="fit-brief__fold">')
     assert text.index('class="fit-brief__list"') > start
     assert text.index("</details>", start) < text.index('id="fit-status"')
+
+
+# ======== 第 1 輪修正（DF1～DF6）========
+def test_df1_files_menu_follows_viewport_changes_and_names_the_file(tmp_path):
+    html = _files_client(tmp_path).get("/student/files").get_data(as_text=True)
+    assert "更多操作：合成成績單.pdf" in html and "更多操作：合成佐證.jpg" in html
+    assert 'matchMedia("(max-width: 720px)")' in html and 'addEventListener("change"' in html
+    # 載入時不先展開再收起：腳本先在頁面標記窄螢幕，CSS 在同步完成前先藏起內容
+    assert "files-narrow" in html
+    css = css_text("student-v2/ocr.css")
+    assert re.search(r"\.files-narrow [^{]*file-actions:not\(\[data-sync\]\)[^{]*\{[^}]*display:\s*none", css)
+
+
+def _contrast_of_rule(css, selector, fallback_bg=None):
+    body = rule_body(css, selector)
+    return contrast(prop(body, "color"), prop(body, "background"))
+
+
+def test_df2_revision_del_rules_pass_in_both_themes_and_teacher_inline_uses_class():
+    css = css_text("design-system.css")
+    for selector in (".page del", ".teacher-suggestion-del"):
+        assert _contrast_of_rule(css, selector) >= 4.5, selector
+        assert _contrast_of_rule(css, f'html[data-theme="dark"] {selector}') >= 4.5, selector
+    text = (ROOT / "app" / "templates" / "teacher_autobiography_edit.html").read_text(encoding="utf-8")
+    assert '<del class="sugg-del">' in text and "<del style=" not in text
+
+
+def test_df3_band_aligns_with_work_shell_for_student_and_staff():
+    student = css_text("student-v2/shell.css")
+    assert re.search(r'\[data-ui="student-v2"\] \.band:has\(\+ \.work-shell\)\s*\{[^}]*width:\s*var\(--page', student)
+    staff = css_text("staff-shell.css")
+    band = re.search(r'html\[data-staff-ui\] \.band:has\(\+ \.work-shell\)\s*\{[^}]*width:\s*([^;]+);', staff)
+    shell = re.search(r'html\[data-staff-ui\] \.work-shell\s*\{[^}]*width:\s*([^;]+);', staff)
+    assert band and shell and band.group(1).strip() == shell.group(1).strip()
+
+
+def test_df3_band_is_directly_followed_by_work_shell(tmp_path):
+    from tests.test_cloud_storage_routes import login, make_app
+    client = login(make_app(tmp_path))
+    for url in ("/account/password", "/notifications"):
+        html = client.get(url).get_data(as_text=True)
+        after = html.split('class="band__crumbs"', 1)[1].split("</nav>", 1)[1]
+        after = re.sub(r"\s+", "", re.sub(r"<span class=\"band__note\">.*?</span>", "", after))
+        assert after.find("</div><sectionclass=\"work-shell\"") == 0, url
+
+
+def test_df4_folds_show_marker_summary_text_and_scroll_after_open(tmp_path):
+    css = css_text("design-system.css") + css_text("student-v2/portfolio.css")
+    for name in (".teacher-fold", ".sheet-fold", ".story-fold"):
+        assert re.search(re.escape(name) + r" > summary::before[^{]*\{[^}]*content:\s*\"▸\"", css), name
+        assert re.search(re.escape(name) + r"\[open\] > summary::before[^{]*\{[^}]*content:\s*\"▾\"", css), name
+    html = _internship_page(tmp_path)
+    plain = re.sub(r"<[^>]+>", "", html)
+    assert "相關連結（0）・可新增" in plain and "佐證（0）・可上傳" in plain
+    assert "scrollIntoView" in html
+    teacher = _teacher_html()
+    assert "scrollIntoView" in teacher and "prefers-reduced-motion" in teacher
+
+
+def test_df5_future_dots_not_faded_and_tokens_pass():
+    css = css_text("design-system.css")
+    dot = rule_body(css, ".teacher-journey-map__stop--future .teacher-journey-map__dot")
+    assert "opacity" not in dot
+    assert ".route-list__stop--future {" not in css
+    tokens = css_text("student-v2/tokens.css")
+    light = tokens.split('[data-theme="dark"]', 1)[0]
+    dark = tokens.split('[data-theme="dark"] {', 1)[1].split("}", 1)[0]
+    for block in (light, dark):
+        card = re.search(r"--card:\s*(#[0-9a-fA-F]{6})", block).group(1)
+        ink = re.search(r"--ink:\s*(#[0-9a-fA-F]{6})", block).group(1)
+        soft = re.search(r"--soft:\s*(#[0-9a-fA-F]{6})", block).group(1)
+        assert contrast(ink, card) >= 4.5 and contrast(soft, card) >= 4.5
+    assert prop(dot, "background") in ("var(--sheet)", "transparent")
+    assert prop(rule_body(css, ".teacher-journey-map__stop small"), "color") == "var(--ink-soft)"
+
+
+def test_df6_attendance_h2_not_duplicate_of_h1_and_n1_names_real_button(tmp_path):
+    from tests.test_cloud_storage_routes import login, make_app
+    client = login(make_app(tmp_path))
+    html = client.get("/student/attendance-records").get_data(as_text=True)
+    assert "<h2" in html and not re.search(r"<h2[^>]*>缺曠記錄查詢</h2>", html)
+    for category, name in (("coursework", "學習檔案"), ("internship", "實習"), ("award", "獎狀")):
+        page = client.get(f"/student/portfolio?category={category}").get_data(as_text=True)
+        if category != "award":
+            assert f"按「＋ 新增{name}」開始" in page
+            assert f"＋ 新增{name}</a>" in page

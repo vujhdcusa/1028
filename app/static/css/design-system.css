@@ -982,7 +982,9 @@ fieldset.source-pick + .button { max-width: 100%; }
 .diff-list__remove { padding: .25rem .6rem; border: 1px dashed var(--danger); border-radius: 6px; background: var(--danger-soft); text-decoration: line-through; } /* 刪除＝紅虛線框 */
 .version-text { white-space: pre-wrap; line-height: 1.8; }
 .page ins { text-decoration: none; background: var(--ok-soft); color: var(--ok); }
-.page del { background: var(--danger-soft); color: var(--danger); }
+/* 走查 DF2：原本 danger 對 danger-soft 只有 4.11；改成自帶色值，淺色 #8f2f1f 對 #f8e1dc、深色 #f0a08f 對 #3d2420 */
+.page del { background: #f8e1dc; color: #8f2f1f; }
+html[data-theme="dark"] .page del { background: #3d2420; color: #f0a08f; }
 /* 走查 D3：導師建議的刪除字，底色與字色都自帶，放在白紙或深色面板上都夠 */
 .sugg-del { color: #8f2f1f; background: #f8e1dc; padding: 0 2px; }
 html[data-theme="dark"] .sugg-del { color: #f0a08f; background: #3d2420; }
@@ -1254,7 +1256,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
   .route-list__dot { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 3px solid var(--year); background: var(--sheet); color: #fff; font-weight: 700; animation: node-pop .4s ease-out both; animation-delay: calc(var(--n) * .15s); }
   .route-list__stop--past .route-list__dot, .route-list__stop--now .route-list__dot { background: var(--year); }
   .route-list__stop--now .route-list__dot { box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--year); }
-  .route-list__stop--future { opacity: .55; }
+  .route-list__stop--future .route-list__dot { border-style: dashed; border-color: var(--line); background: var(--sheet); color: var(--ink); } /* DF5：不整列淡化 */
   .route-list__word { color: var(--muted); font-size: var(--fs-base); }
   .route-list__here { justify-self: end; padding: .2rem .6rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: var(--fs-sm); font-weight: 700; }
   .place-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; max-width: 22rem; margin: 0 auto; }
@@ -1485,7 +1487,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .teacher-journey-map__stop--past .teacher-journey-map__dot { background: var(--year-3); color: #fff; }
 .teacher-journey-map__stop--now .teacher-journey-map__dot { background: var(--accent); border-color: var(--accent); color: #fff; outline: 3px solid var(--sheet); box-shadow: 0 0 0 6px var(--accent); }
 /* 走查 D5：整個淡化會讓字對比掉到 2.7；只淡化圓點，字維持原色 */
-.teacher-journey-map__stop--future .teacher-journey-map__dot { opacity: .5; border-style: dashed; }
+.teacher-journey-map__stop--future .teacher-journey-map__dot { background: var(--sheet); border-color: var(--line); border-style: dashed; color: var(--ink); } /* DF5：不設 opacity，數字維持 ink 對 sheet 的對比 */
 .teacher-journey-map__stop small { color: var(--ink-soft); line-height: 1.35; }
 .teacher-journey-map__stop > a:hover b { text-decoration: underline; text-underline-offset: .2em; }
 .teacher-journey-map__stop > a:focus-visible { border-radius: var(--radius); outline: 3px solid var(--accent); outline-offset: 4px; }
@@ -1494,6 +1496,10 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .teacher-fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; min-height: 44px; cursor: pointer; }
 .teacher-fold > summary h2 { display: inline; margin: 0; font-size: var(--fs-md); }
 .teacher-fold[open] > summary { margin-bottom: .6rem; }
+.teacher-fold > summary { list-style: none; }
+.teacher-fold > summary::-webkit-details-marker { display: none; }
+.teacher-fold > summary::before { content: "▸"; color: var(--accent); }
+.teacher-fold[open] > summary::before { content: "▾"; }
 
 @media (max-width: 600px) {
   .teacher-journey-map { padding: 1rem; }
@@ -6102,11 +6108,12 @@ html[data-theme="dark"] .bio-editor-toolbar .button--accent {
   min-width: 0;
 }
 .teacher-suggestion-del {
-  background: var(--danger-soft);
-  color: var(--danger);
+  background: #f8e1dc;
+  color: #8f2f1f;
   text-decoration: line-through;
   padding: 0 2px;
 }
+html[data-theme="dark"] .teacher-suggestion-del { background: #3d2420; color: #f0a08f; }
 .teacher-suggestion-ins {
   background: var(--ok-soft);
   color: var(--ok);

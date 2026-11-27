@@ -1091,6 +1091,8 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 /* 2026-11-25 使用者指出自傳頁排版：大標題（.band）寬 1100，下面內容（.page）是全系統的 1200 寬，左邊對不齊。
    先試過把內容縮成 1100，A4 編輯區變太擠（使用者：也太擠了）→ 改成內容維持原寬，大標題放寬到和內容一樣。 */
 [data-ui="student-v2"] .band:has(+ .page--banded) { width: var(--page, min(1200px, calc(100% - 2.5rem))); }
+/* 走查 DF3：修改密碼、通知這類 .work-shell 頁，大標題也和內容同寬同左緣 */
+[data-ui="student-v2"] .band:has(+ .work-shell) { width: var(--page, min(1200px, calc(100% - 2.5rem))); }
 /* 送審進度四格跟著外框拉滿（原本限 34rem，只占左邊三分之一） */
 [data-ui="student-v2"] .review-track__steps { max-width: none; }
 /* 2026-11-26 使用者：「我的資料」五個分頁裡，成績單、證照是 1100 寬、和上方分頁列對齊；

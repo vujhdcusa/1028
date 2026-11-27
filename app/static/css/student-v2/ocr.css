@@ -546,3 +546,6 @@
   .my-files .file-actions > summary::-webkit-details-marker { display: none; }
   .my-files .file-actions[open] .file-actions__body { margin-top: 8px; }
 }
+
+/* 走查 DF1：窄螢幕載入時，腳本還沒同步前先藏起操作內容，避免先展開再收起的閃動；沒有 JavaScript 時沒有 files-narrow 標記，仍然展開 */
+.files-narrow .my-files .file-actions:not([data-sync]) .file-actions__body { display: none; }

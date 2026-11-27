@@ -106,7 +106,7 @@
   <section class="sheet mt-1" aria-labelledby="project-links-title">
     {# 走查 L5：專題維持展開；實習、學習檔案已經有連結或頁面有錯誤時展開，否則收合 #}
     <details class="sheet-fold"{% if portfolio.category == "project" or has_links or error %} open{% endif %}>
-    <summary><h2 id="project-links-title">{{ "作品連結" if portfolio.category == "project" else "相關連結" }}</h2>{% if has_links %}<span class="muted small">已加入連結</span>{% endif %}</summary>
+    <summary>{% set link_n = portfolio.evidence_items|selectattr("external_url")|selectattr("is_available")|list|length %}<h2 id="project-links-title">{{ "作品連結" if portfolio.category == "project" else "相關連結" }}（{{ link_n }}）</h2><span class="muted small">{{ "・可新增" if not link_n else "・點開看或新增" }}</span></summary>
     <p>{% if portfolio.category == "project" %}可逐一加入 GitHub、YouTube、企劃書或其他作品網址。{% else %}檔案太大時，可以上傳到雲端硬碟後貼網址（Google 雲端、Canva、OneDrive 都可以）。{% endif %}檔案可另外上傳到下方佐證區。</p>
     <ul data-project-links>{% for item in portfolio.evidence_items if item.external_url and item.is_available %}<li><b>{{ item.display_name }}</b>
       {{ link_preview(item) }}
@@ -135,7 +135,7 @@
   <section class="sheet mt-1" aria-labelledby="evidence-title">
     {% set shown_evidence = portfolio.evidence_items|selectattr("file_path")|list if link_mode else portfolio.evidence_items %}
     <details class="sheet-fold"{% if shown_evidence or error %} open{% endif %}>
-    <summary><h2 id="evidence-title">佐證（照片、證明）</h2>{% if shown_evidence %}<span class="muted small">{{ shown_evidence|length }} 個</span>{% endif %}</summary>
+    <summary><h2 id="evidence-title">佐證（{{ shown_evidence|length }}）</h2><span class="muted small">{{ "・可上傳照片、證明" if not shown_evidence else "・照片、證明，點開看或新增" }}</span></summary>
     {% if shown_evidence %}
     <div class="mb-1">{{ evidence_grid(shown_evidence, "student.evidence_view", download_endpoint="student.evidence_download", delete_endpoint="student.evidence_delete") }}</div>
     {% endif %}
@@ -165,7 +165,10 @@
   function openHash() {
     var t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
     var d = t && t.closest("details");
-    while (d) { d.open = true; d = d.parentElement && d.parentElement.closest("details"); }
+    var opened = false;
+    while (d) { if (!d.open) opened = true; d.open = true; d = d.parentElement && d.parentElement.closest("details"); }
+    // 走查 DF4：展開後再捲到目標；開了減少動態效果就不平滑捲動
+    if (opened && t) t.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   window.addEventListener("hashchange", openHash);
   openHash();
