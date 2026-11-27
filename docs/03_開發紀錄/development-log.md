@@ -79,6 +79,22 @@
 - F1 F2 F3 第 1 輪修正（審查）：遮罩改在面板與頂端列下面（真滑鼠可點面板連結、停在項目上不再閃）；總覽開關關閉時首頁照舊放五年資料夾（`partials/home_folders.html`）；電腦鍵盤 Tab 接回下一個主選單項目；手機選單改對話框（`inert`、焦點管理）；滑鼠開的面板點箭頭只釘住；目標與備審面板自傳旁寫原因、去掉重複連結；首頁只在開關關閉時載入佐證；區域導覽列目前頁連結加 `aria-current`。新增 `tests/test_f123_fix1.py`。
 - F123-9：手機全螢幕選單改成一次列出五個區塊（圓角積木卡片、兩欄、窄螢幕一欄、圖示沿用底部列、子頁直接列出、目前頁標示），拿掉第二層與「‹ 返回」；頂端「選單」鈕與底部分頁列都保留。320、375、720 用 Playwright 量過全部項目可見、不溢出。
 
+
+### G 批 AI 與 Agent 分類（2026-11-28｜Claude 子代理）
+
+- 目標：管理員找東西第一個念頭是「AI 在哪裡」，把 AI 相關頁面集中成一個側欄分類，並補總覽、小助手、模型、額度與每項功能的開關。
+- G1：側欄「AI 與 Agent」排第二，依序 AI 總覽、AI 設定、AI 模型設定、小助手、升學管道與簡章 Agent、AI 執行紀錄與額度；舊位置的項目已移走，不重複。使用者更正：OCR 是本機顯示卡文字辨識、不是 AI，仍留在「系統設定」。
+- G2：新頁 `/admin/ai-overview`（只有管理員）；功能清單在 `app/services/ai_catalog.py`，`tests/test_ai_catalog.py` 掃描 `app/` 底下呼叫 `generate_json(` 的檔案，沒列進清單會失敗。G3：主任、科助側欄沒有 AI 專屬頁面，不用加。
+- G4：「我的資料」成績單、證照的「＋ 新增」改到上傳頁（參數是 `type=transcript`、`type=credential`）。
+- G5：`/admin/ai-assistant` 小助手頁，工具清單直接讀 `assistant_tools` 登記的工具；補聊天與規劃待辦的差別、沒開 AI 時的離線回答。
+- G6：AI 總覽改成積木版面（`app/static/css/admin-ai-overview.css`，手機一欄、平板兩欄、電腦四欄）。
+- G7：「AI 執行紀錄」改名「AI 執行紀錄與額度」，分成執行紀錄與額度兩段；額度原本只能看（`SCHOOL_AI_DAILY_LIMIT` 在 `.env`），頁面上寫明怎麼調整。
+- G8：`/admin/ai-models` 模型獨立成一頁，和「AI 設定」同一份設定（`ai.model.<名稱>`），改模型寫操作紀錄 `ai.model`；自傳用的 `OLLAMA_MODEL` 只顯示、不在頁面改；本機 Ollama 清單連不上時只顯示說明。
+- G9：總覽每塊有開關，存 `system_settings` 的 `ai_feature_<代號>`，沒設定＝開啟、資料庫出錯也當開啟（和總覽頁開關相反，避免一次錯誤讓整站 AI 失效），切換寫 `ai.feature_switch`。關閉後：小助手改離線回答、自傳草稿改範本段落、其餘功能走原本的「AI 不能用」替代做法；資料都不刪。
+- 修改的既有測試：`tests/test_staff_shell.py` 的管理員大類清單加上「AI 與 Agent」（`test_admin_sidebar_groups_all_management_links_without_e_certificate`）。同檔另 2 項（科助、主任側欄）原本就失敗，與本批無關，未動。
+- 驗證：新增 `tests/test_g4_my_data_add_links.py`、`test_admin_ai_hub.py`、`test_ai_catalog.py`、`test_admin_ai_switches.py`，並逐檔跑過受影響的既有測試（見報告）。
+- 下一步：學生端各入口若要在畫面上直接顯示「管理員已關閉這項 AI 功能」，需要動學生端模板，留待與學生端工作階段協調。
+
 ## 2026-11-28｜Claude｜管理員後台七項修正
 
 - 目標：修掉蘋果規範現況檢查第八節的 7 項，另補升學學校匯出鈕間距、使用者編號連結寬度。提交 `9eca1ee7`。
