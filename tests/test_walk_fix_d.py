@@ -209,3 +209,54 @@ def test_l4_graduation_items_listed_once(tmp_path):
     assert "gd-block__fig" not in html and "gd-block__cells" not in html
     css = css_text("student-v2/graduation.css")
     assert "grid-template-columns: 26px minmax(0, 1fr) auto auto 14px;" not in css
+
+
+# ---- L5：實習編輯頁三個區塊預設收合；有內容或錯誤就展開 ----
+def _internship_page(tmp_path, role="", with_link=False, with_file=False, post_blank=False):
+    from app.extensions import db
+    from app.models import Portfolio, PortfolioEvidence, User
+    from tests.test_cloud_storage_routes import login, make_app
+    app = make_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student_syn").one()
+        item = Portfolio(student_id=student.id, title="測試實習", category="internship", status="draft",
+                         description="合成內容", role=role or None)
+        db.session.add(item)
+        db.session.flush()
+        if with_link:
+            db.session.add(PortfolioEvidence(portfolio_id=item.id, evidence_type="link", display_name="合成連結",
+                                             external_url="https://drive.google.com/file/d/X1/view"))
+        if with_file:
+            db.session.add(PortfolioEvidence(portfolio_id=item.id, evidence_type="file", display_name="合成佐證.jpg",
+                                             file_path="x/c.jpg"))
+        db.session.commit()
+        pid = item.id
+    client = login(app)
+    if post_blank:
+        return client.post(f"/student/portfolio/{pid}/edit", data={"title": "", "category": "internship"}).get_data(as_text=True)
+    return client.get(f"/student/portfolio/{pid}/edit").get_data(as_text=True)
+
+
+def _fold_tag(html, marker):
+    return html.split(marker, 1)[0].rsplit("<details", 1)[1].split(">", 1)[0]
+
+
+def test_l5_empty_internship_page_folds_three_sections(tmp_path):
+    html = _internship_page(tmp_path)
+    for marker in ("寫自傳用的細節", '<h2 id="project-links-title">', '<h2 id="evidence-title">'):
+        tag = _fold_tag(html, marker)
+        assert "fold" in tag and " open" not in tag, marker
+
+
+def test_l5_sections_with_content_open(tmp_path):
+    html = _internship_page(tmp_path, role="我負責後端", with_link=True, with_file=True)
+    for marker in ("寫自傳用的細節", '<h2 id="project-links-title">', '<h2 id="evidence-title">'):
+        assert " open" in _fold_tag(html, marker), marker
+
+
+def test_l5_error_opens_all_and_hash_script_present(tmp_path):
+    html = _internship_page(tmp_path, post_blank=True)
+    assert 'role="alert"' in html
+    for marker in ("寫自傳用的細節", '<h2 id="project-links-title">', '<h2 id="evidence-title">'):
+        assert " open" in _fold_tag(html, marker), marker
+    assert 'closest("details")' in html

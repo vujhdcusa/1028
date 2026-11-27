@@ -63,8 +63,11 @@
 <div data-cat-upload>{{ upload_field(name="evidence_file", label=ct.upload, hint=ct.upload_hint, accept="image/png,image/jpeg,.pdf,.ppt,.pptx,.doc,.docx", required=false, label_key="upload") }}</div>
 {% endif %}
 {# 寫自傳用的四個細節（設計書 D-1）：各校備審指引都要求團體作品寫個人貢獻、成果與反思。都可以先留空。 #}
-<fieldset class="field story-fields">
-  <legend>寫自傳用的細節 <small>都可以先留空，之後再補</small></legend>
+{# 走查 L5：四個細節預設收合；其中任何一格已經有內容，或頁面有錯誤訊息時才展開 #}
+{% set ns_story = namespace(filled=false) %}
+{% for key in ("role", "achievement", "learned", "domain_tags") %}{% if ((v[key] if v[key] is defined else v.get(key, '')) or '') %}{% set ns_story.filled = true %}{% endif %}{% endfor %}
+<details class="field story-fields story-fold"{% if ns_story.filled or error %} open{% endif %}>
+  <summary>寫自傳用的細節 <small>都可以先留空，之後再補</small></summary>
   {% for key, label, hint, rows in [
     ("role", "我負責的部分", "團體活動或專題裡，哪些是你自己做的？例如：負責後端 API 與資料庫設計", 3),
     ("achievement", "作品成果（選填）" if fixed_project else "數字成果", "寫下完成的功能或測試結果，例如：完成網頁版與桌面版。沒有要補充可以留空。" if fixed_project else "人數、名次、件數、花了多久。例如：兩週完成、報名 120 人、全國優勝", 0),
@@ -77,7 +80,7 @@
     {% if rows %}<textarea name="{{ key }}" rows="{{ rows }}">{{ current }}</textarea>{% else %}<input name="{{ key }}" value="{{ current }}">{% endif %}
   </label>
   {% endfor %}
-</fieldset>
+</details>
 {% if not fixed_project %}
 <script type="application/json" data-cat-texts>{{ cat_text|tojson }}</script>
 <script>

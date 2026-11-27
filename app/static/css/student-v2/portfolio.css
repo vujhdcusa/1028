@@ -213,3 +213,13 @@
 @media (max-width: 767px) {
   [data-ui="student-v2"] .pf-cat { min-height: 44px; }
 }
+
+/* 走查 L5：實習編輯頁的「寫自傳用的細節」「相關連結」「佐證」預設收合（有內容或有錯誤才展開）。
+   影響頁面：student_portfolio_form.html（新增與編輯共用）；record_fields.html 的細節欄位也用在新增頁。 */
+.pf-form :is(.sheet-fold, .story-fold) > summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; min-height: 44px; cursor: pointer; font-weight: 700;
+}
+.pf-form .sheet-fold > summary h2 { display: inline; margin: 0; font-size: var(--fs-md); }
+.pf-form .story-fold { padding: .5rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.pf-form .story-fold[open] > summary { margin-bottom: .5rem; }
+.pf-form .sheet-fold[open] > summary { margin-bottom: .75rem; }
