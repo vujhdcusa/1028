@@ -1,0 +1,55 @@
+{# 管理員「小助手」（2026-11-28 G5）：右下角小助手能做的事。工具清單由程式登記的工具產生（app/services/ai_assistant_catalog.py）。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-ai-assistant" %}
+
+{% block title %}小助手｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "小助手") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin" data-ai-assistant>
+  <header class="work-heading">
+    <div><h1>小助手</h1><p>右下角的小助手能做什麼、誰可以用、會讀哪些資料。下表直接從程式登記的工具產生，新增工具會自動出現。</p></div>
+  </header>
+
+  <section class="work-panel mb-1" aria-labelledby="tools-title">
+    <h2 id="tools-title">小助手能做的事（{{ tools|length + 1 }} 項）</h2>
+    <div class="table-wrap">
+      <table class="data-table" data-assistant-tools>
+        <thead><tr><th>功能</th><th>做什麼</th><th>誰可以用</th><th>會讀哪些資料</th><th>範例問法</th></tr></thead>
+        <tbody>
+          {% for t in tools %}
+          <tr data-tool="{{ t.name }}">
+            <td><b>{{ t.label }}</b><br><small class="muted mono">{{ t.name }}</small></td>
+            <td>{{ t.description }}</td>
+            <td>{{ t.roles|join("、") }}</td>
+            <td>{{ t.reads }}</td>
+            <td>{{ t.example }}</td>
+          </tr>
+          {% endfor %}
+          <tr data-tool="offline-search">
+            <td><b>科上文件查詢（本機）</b></td>
+            <td>用關鍵字從科上文件找最相關的段落原文節錄，不呼叫 AI。</td>
+            <td>{{ roles.staff }}、{{ roles.admin }}（只有這一項）</td>
+            <td>科上規定文件的原文段落。</td>
+            <td>「畢業門檻」「重補修」「轉科」</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="work-panel mb-1" data-assistant-modes>
+    <h2>「聊天」和「規劃待辦」有什麼不同</h2>
+    <p><b>聊天</b>：學生或導師問問題，AI 會自己挑上表的工具去查資料再回答；只讀資料，不改任何東西，對話也不存。送出前姓名、學號已換成代號。</p>
+    <p><b>規劃待辦</b>（只有學生）：訊息裡出現「{{ planning.words|join("」「") }}」這類詞，小助手會先提出一份計畫，列出將讀取哪些資料、會產生哪些待辦。<b>學生按「同意」才建立</b>，{{ planning.hours }} 小時沒決定就作廢；不會新增、修改或刪除學習歷程資料。</p>
+  </section>
+
+  <section class="work-panel mb-1" data-assistant-offline>
+    <h2>沒開 AI 時，小助手怎麼回答</h2>
+    <p>「AI 設定」沒有啟用任何 AI、或 AI 連不上時，小助手改用<b>本機文件查詢</b>（程式裡的 <span class="mono">offline_answer</span>）：從科上文件找出最相關的 {{ passages }} 段，直接節錄原文給使用者，並附來源連結；找不到就請使用者換關鍵字或詢問導師、科辦。科辦與管理員的小助手一律是這種方式。</p>
+    <p class="small"><a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>　<a href="{{ url_for('admin.ai_overview') }}">AI 總覽</a></p>
+  </section>
+</section>
+{% endblock %}

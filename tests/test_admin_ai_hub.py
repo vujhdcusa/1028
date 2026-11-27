@@ -52,7 +52,7 @@ def test_admin_sidebar_has_ai_group_second_in_order(app):
     assert titles[0] == "AI 與 Agent"  # 「開始」只有一項，直接顯示成連結；AI 與 Agent 是第一個大類，緊接在它後面
     assert side.index("系統總覽") < side.index("AI 與 Agent") < side.index("帳號與角色")
     ai = dict(sidebar_groups(html))["AI 與 Agent"]
-    assert ai == ["AI 總覽", "AI 設定", "升學管道與簡章 Agent", "OCR 辨識設定", "AI 執行紀錄"]
+    assert ai == ["AI 總覽", "AI 設定", "小助手", "升學管道與簡章 Agent", "AI 執行紀錄"]
 
 
 def test_ai_items_not_duplicated_in_other_groups(app):
@@ -60,7 +60,7 @@ def test_ai_items_not_duplicated_in_other_groups(app):
     for name, labels in groups:
         if name == "AI 與 Agent":
             continue
-        for label in ("AI 設定", "升學管道與簡章 Agent", "OCR 辨識設定", "AI 執行紀錄"):
+        for label in ("AI 設定", "升學管道與簡章 Agent", "AI 執行紀錄"):
             assert label not in labels, f"{label} 還留在「{name}」"
     flat = [label for _name, labels in groups for label in labels]
     assert len(flat) == len(set(flat))
@@ -83,9 +83,11 @@ def test_ai_overview_shows_status_and_groups(app):
         assert label in html
     for name in ("幫學生擬自傳草稿", "自傳小助手", "右下角小助手聊天", "把實習與學習檔案整理成摘要", "專題作品分析",
                  "獎懲紀錄分類", "學期檢視草稿", "畢業規定摘要", "導師班級資料 AI 摘要", "實習履歷自傳",
-                 "升學簡章 Agent", "Agent 巡檢", "文字辨識（OCR）", "資安檢查"):
+                 "升學簡章 Agent", "Agent 巡檢", "資安檢查"):
         assert name in html, name
     assert "沒有紀錄" in html
+    assert "OCR" not in html.split("<main", 1)[-1].replace("圖片先在本機辨識成文字", "")  # OCR 不是 AI，不出現在總覽
+    assert "不會把圖片送給 AI" in html
 
 
 def test_every_overview_link_opens(app):
@@ -95,3 +97,44 @@ def test_every_overview_link_opens(app):
     assert len(links) >= 5
     for link in links:
         assert client.get(link).status_code == 200, link
+
+
+# ---------- G5：小助手 ----------
+
+def test_assistant_page_lists_registered_tools_and_explains(app):
+    from app.services import assistant_tools
+    html = login(app, "adm").get("/admin/ai-assistant").get_data(as_text=True)
+    registries = list(assistant_tools.STUDENT_TOOLS.values()) + list(assistant_tools.TEACHER_TOOLS.values())
+    for name in assistant_tools.STUDENT_TOOLS.keys() | assistant_tools.TEACHER_TOOLS.keys():
+        assert f'data-tool="{name}"' in html, name
+    for _fn, declaration, _label in registries:
+        assert declaration["description"] in html
+    assert "規劃待辦" in html and "按「同意」才建立" in html
+    assert "offline_answer" in html and "沒開 AI" in html
+    assert "科辦與主任" in html and "管理員" in html
+
+
+def test_every_registered_tool_has_reads_and_example():
+    from app.services import ai_assistant_catalog
+    for row in ai_assistant_catalog.tools():
+        assert row["reads"] and row["example"], f"{row['name']} 缺「會讀哪些資料」或「範例問法」"
+        assert row["roles"]
+
+
+def test_tool_roles_follow_registries():
+    from app.services import ai_assistant_catalog
+    by_name = {row["name"]: row["roles"] for row in ai_assistant_catalog.tools()}
+    assert by_name["search_department_rules"] == ["學生", "導師"]
+    assert by_name["get_my_overview"] == ["學生"] and by_name["list_my_class_students"] == ["導師"]
+
+
+def test_assistant_page_only_admin(app):
+    assert login(app, "adm").get("/admin/ai-assistant").status_code == 200
+    for username in ("113534903", "chief", "tea"):
+        assert login(app, username).get("/admin/ai-assistant").status_code == 403
+
+
+def test_ocr_stays_in_system_settings_not_ai_group(app):
+    groups = dict(sidebar_groups(login(app, "adm").get("/admin/dashboard").get_data(as_text=True)))
+    assert "OCR 辨識設定" in groups["系統設定"]
+    assert "OCR 辨識設定" not in groups["AI 與 Agent"]

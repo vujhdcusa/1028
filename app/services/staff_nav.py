@@ -75,8 +75,8 @@ def staff_nav_groups(user):
             ("AI 與 Agent", "spark", [
                 ("AI 總覽", url_for("admin.ai_overview"), "spark"),
                 ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
+                ("小助手", url_for("admin.ai_assistant_page"), "spark"),
                 ("升學管道與簡章 Agent", url_for("admin.agent_home"), "spark"),
-                ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
             ] + _optional("AI 執行紀錄", "admin.ai_runs_page", "spark")),
             ("帳號與角色", "user", [
                 ("帳號管理", url_for("admin.accounts"), "user"),
@@ -99,6 +99,8 @@ def staff_nav_groups(user):
             ] + _optional("行事曆", "calendar.page", "calendar")),
             ("系統設定", "gear", [
                 ("一般設定", url_for("main.admin_settings"), "gear"),
+                # 2026-11-28 使用者：OCR 是本機顯示卡跑的文字辨識，不是 AI，留在系統設定
+                ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
                 ("資安檢查", url_for("admin_security.security_check_page"), "key"),
                 ("功能開關", url_for("admin.feature_switches_page"), "rule"),

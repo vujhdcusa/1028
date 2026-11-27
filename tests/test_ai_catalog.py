@@ -38,5 +38,13 @@ def test_catalog_modules_exist_and_keys_unique():
 def test_catalog_has_required_features():
     names = "".join(item["name"] for item in ai_catalog.ITEMS)
     for word in ("自傳草稿", "自傳小助手", "小助手聊天", "實習與學習檔案", "專題作品", "獎懲紀錄", "學期檢視", "畢業規定",
-                 "導師班級", "實習履歷自傳", "簡章", "巡檢", "OCR", "資安檢查"):
+                 "導師班級", "實習履歷自傳", "簡章", "巡檢", "資安檢查"):
         assert word in names, word
+
+
+def test_ocr_is_not_an_ai_call_site():
+    """OCR 是本機文字辨識，不是 AI：不在清單裡，也不算呼叫點。"""
+    for item in ai_catalog.ITEMS:
+        assert "ocr" not in item["key"].lower()
+        assert not any("ocr" in rel.lower() for rel in item["modules"])
+    assert not any("ocr" in rel.lower() for rel in call_sites())
