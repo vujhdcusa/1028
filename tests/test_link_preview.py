@@ -117,3 +117,34 @@ def test_adding_link_returns_record_to_draft(tmp_path, category, to_draft):
     with app.app_context():
         status = Portfolio.query.get(portfolio_id).status
     assert (status == "draft") is to_draft
+
+
+def test_w2_adding_link_to_internship_explains_draft_and_returns_to_link_area(tmp_path):
+    """走查 W2：實習貼連結後被退回草稿，要說出來並導回連結區。"""
+    app, client, portfolio_id = _page_with_link(tmp_path, "internship")
+    response = client.post(f"/student/portfolio/{portfolio_id}/evidence",
+                           data={"link_name": "新連結", "external_url": "https://www.canva.com/design/DAF1/xyz/view"})
+    assert response.headers["Location"].endswith(f"/student/portfolio/{portfolio_id}/edit#project-links-title")
+    page = client.get(f"/student/portfolio/{portfolio_id}/edit").get_data(as_text=True)
+    assert "內容有變更，請確認後再按確認" in page
+
+
+def test_w7_r22_r3c_edit_page_link_area(tmp_path):
+    from pathlib import Path
+    _app, client, portfolio_id = _page_with_link(tmp_path, "internship")
+    html = client.get(f"/student/portfolio/{portfolio_id}/edit").get_data(as_text=True)
+    # W7：同一個連結只出現一個可點的入口，但移除按鈕還在
+    assert html.count('href="https://drive.google.com/file/d/X1/view"') == 1
+    assert "移除連結" in html
+    # R22：預覽旁有說明
+    assert "看不到預覽時" in html
+    # R3c：頁首兩顆錨點按鈕與錨點目標
+    assert 'href="#evidence-title">上傳檔案</a>' in html and 'href="#ai-summarize">請 AI 整理</a>' in html
+    assert 'id="ai-summarize"' in html and 'id="evidence-title"' in html
+    assert "ul[data-project-links] { overflow-wrap: anywhere; }" in Path("app/static/css/design-system.css").read_text(encoding="utf-8")
+
+
+def test_w4_link_mode_has_parentheses():
+    from pathlib import Path
+    text = Path("app/templates/student_portfolio_form.html").read_text(encoding="utf-8")
+    assert 'portfolio and (portfolio.category == "project" or portfolio.category in LEARNING_OUTCOME_CATEGORIES)' in text

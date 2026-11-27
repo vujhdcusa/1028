@@ -1506,8 +1506,9 @@ def evidence_upload(portfolio_id):
         db.session.flush()
         audit_service.record(get_current_user(), "evidence.upload", "portfolio_evidence", link.id)
         db.session.commit()
-        if portfolio.category == "project":
-            flash(f"已新增「{link_name}」連結；請確認作品內容後再按確認。")
+        if portfolio.category in ("project", *LEARNING_OUTCOME_CATEGORIES):
+            # 走查 W2：加連結會退回草稿，要說清楚並導回連結區（實習與學習檔案比照專題）
+            flash(f"已新增「{link_name}」連結。內容有變更，請確認後再按確認。")
             return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
         return _after_evidence_upload(portfolio, link_name)
     uploaded = request.files.get("file")

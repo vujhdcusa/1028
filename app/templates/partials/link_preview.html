@@ -6,7 +6,9 @@
 <div class="link-preview">
   {% if embed %}
   <iframe class="link-preview__frame" src="{{ embed }}" loading="lazy" referrerpolicy="no-referrer"
-          title="{{ label }}預覽：{{ evidence.display_name }}" allowfullscreen></iframe>
+          title="{{ label }}預覽：{{ evidence.display_name }}" allowfullscreen onerror="this.hidden=true"></iframe>
+  {# 走查 R22：預覽被對方網站擋住時只會是一塊灰框，而且抓不到錯誤，所以固定放一句說明 #}
+  <p class="link-preview__note small muted">看不到預覽時，請按下面的「在新分頁開啟」。</p>
   {% endif %}
   {% if (evidence.external_url or "").lower().startswith(("http://", "https://")) %}
   <a class="link-preview__open" href="{{ evidence.external_url }}" target="_blank" rel="noopener noreferrer">在新分頁開啟（{{ label }}）</a>
