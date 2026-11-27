@@ -195,3 +195,28 @@ html[data-ui="student-v2"] .masthead--student .masthead__inner { border-radius: 
   html[data-ui="student-v2"] .masthead--student .masthead__tools { flex-wrap: nowrap; gap: 0; margin-left: auto; }
   html[data-ui="student-v2"] .masthead--student .account-menu__name { display: none; }
 }
+
+/* ---------- 管理員後台（蘋果規範現況檢查第八節） ---------- */
+/* 1 長網址折行，不被卡片切掉 */
+html[data-staff-ui] .work-panel :is(p, li, code, b) { overflow-wrap: anywhere; }
+/* 2 帳號列的按鈕不擠成直排，彼此隔開 */
+html[data-staff-ui] .admin-action { flex-wrap: wrap; gap: 12px; }
+html[data-staff-ui] .admin-action :is(button, .button, .tag) { white-space: nowrap; }
+/* 3、5 標題列：「?」緊跟標題，「這頁怎麼用」排在後面，放不下就整顆換到下一行，彼此 12px */
+html[data-staff-ui] .work-heading h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+html[data-staff-ui] .work-heading h1 [data-tour-heading] { order: 2; width: auto !important; margin: 0 !important; flex: none; }
+html[data-staff-ui] .work-heading h1 .info-tip__btn { order: 1; margin: 0; flex: none; }
+/* 4 並排的確認／不採用 */
+html[data-staff-ui] .mt-1:has(> form + form) { display: flex; flex-wrap: wrap; gap: 12px; }
+/* 6 篩選小鈕、匯出與返回、期間切換、分頁數字 */
+html[data-staff-ui] :has(> a.pick) { display: flex; flex-wrap: wrap; gap: 12px !important; }
+html[data-staff-ui] .work-heading__actions { gap: 12px !important; }
+html[data-staff-ui] .pager a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+@media (max-width: 1099.98px) { html[data-staff-ui] .range-bar__seg > * { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; } }
+/* 7 選檔欄與卡片標題旁的小連結 */
+html[data-staff-ui] input[type="file"] { min-height: 44px !important; }
+html[data-staff-ui] .work-panel__head a.small, html[data-staff-ui] .sheet__head a.small { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+html[data-staff-ui] .filter-chips { margin-block: 12px !important; }  /* 功能與結果兩排之間也隔開 */
+html[data-staff-ui] .check-row { gap: 12px !important; }
+/* 操作紀錄表裡只有一兩個數字的連結（使用者編號） */
+html[data-staff-ui] td.mono a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
