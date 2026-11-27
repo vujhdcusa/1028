@@ -63,8 +63,8 @@ def test_c4_roster_table_columns_are_compact_for_1100_and_up(tmp_path):
     assert 'title="學分缺口或畢業門檻狀態"' in html and "門檻狀態 <span" in html
     css = open("app/static/css/design-system.css", encoding="utf-8").read()
     block = css.split("C4（走查 B 批）", 1)[1].split("/* Sticky columns", 1)[0]
-    assert "td.cell-grad-status { min-width: 6em; max-width: 11em; white-space: normal;" in block
-    assert "td.cell-targets { max-width: 15em; white-space: normal; }" in block
+    assert "td.cell-grad-status { min-width: 6em; max-width: 9em; white-space: normal;" in block
+    assert "td.cell-targets { max-width: 11em; white-space: normal; }" in block
 
 
 def test_c4_roster_container_is_wider_only_on_roster_page(tmp_path):

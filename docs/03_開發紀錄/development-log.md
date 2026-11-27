@@ -46,6 +46,7 @@
 - C1、C2 首頁桌上筆數說明只在真的合併成績或超過 24 張時顯示對應文字；「待確認」說明寫明被退回的備審請到「目標與備審」。C3 手機小字選擇器收窄為 `.page`、`.work-shell` 底下的 `p`、`li` 的小字與次要文字（前綴權重歸零）。C4 導師名單欄名縮成「門檻狀態」、門檻狀態與送審校系可換行並收窄內距。C5 平板寬度路線圖兩側留 12px。C6 獎狀檔名兩行。C7 拖檔回分類清單時檢查 `list_category`。C8 成績單群組標題 `school_year` 大於 10 顯示「N 學年度」。
 - 驗證：`test_walk_fix_b_transcript.py` 18 項、`test_teacher_roster_frame.py` 5 項、`test_my_files.py` 8 項、`test_journey_home.py`、`test_home_desk_resume.py`、`test_my_data_overview.py`、`test_my_data_categories.py` 皆通過。C4、C5 沒有實機量測寬度（沒有啟動伺服器）。
 - C4 第二步：實測 1280 寬表格 961px、外框 906px，仍要左右捲；導師名單頁外框改 `calc(100% - 0.5rem)`、名單面板左右內距 0.5rem、儲存格內距 0.3rem，只綁 `body[data-page="teacher-roster"]`。
+- C4 第三步：1180 寬仍差 43px；送審校系欄最大寬度改 11em、門檻狀態欄改 9em。
 
 ## 2026-11-27｜Claude｜移植 11-24 導師送審競態修正；下載功能全部實測
 
