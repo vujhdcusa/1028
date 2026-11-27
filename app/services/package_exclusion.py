@@ -32,8 +32,12 @@ def required_keys(program):
 
 
 def portfolio_keys(record):
-    """一筆經歷算在哪些類別：自己的類別，標題含「專題／作品」再加專題作品。"""
+    """一筆經歷算在哪些類別：自己的類別；實習、學習檔案再加專題作品，獎狀再加競賽；標題含「專題／作品」也加專題作品。"""
     keys = {record.category}
+    if record.category in ("internship", "coursework"):
+        keys.add("project")
+    if record.category == "award":
+        keys.add("competition")
     if PROJECT_PATTERN.search(record.title or ""):
         keys.add("project")
     return keys

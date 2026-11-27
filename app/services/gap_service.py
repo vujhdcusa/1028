@@ -84,14 +84,17 @@ def _summarize(courses, credentials, records):
     totals["grades"] = len(courses)
     totals["credential"] = len(credentials)
     for record in records:
-        if record.category in EXPERIENCE_CATEGORIES and record.category != "project":
-            totals[record.category] += 1
+        # 獎狀算進競賽；實習與學習檔案算進專題作品（見 project_count），沒有自己的計數欄。
+        key = "competition" if record.category == "award" else record.category
+        if key in EXPERIENCE_CATEGORIES and key in totals:
+            totals[key] += 1
     return {
         "totals": totals,
         "scores": [course.score for course in courses if course.score is not None],
         "course_count": len(courses),
         "credential_names": [credential.credential_name or "" for credential in credentials],
-        "project_count": sum(1 for record in records if record.category == "project" or PROJECT_PATTERN.search(record.title or "")),
+        "project_count": sum(1 for record in records if record.category in ("project", "internship", "coursework")
+                                or PROJECT_PATTERN.search(record.title or "")),
     }
 
 
