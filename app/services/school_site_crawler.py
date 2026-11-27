@@ -8,16 +8,20 @@
 安全：只連學校（.edu.tw）與政府（.gov.tw）網址；每頁有逾時與大小上限；只讀公開網頁，不送任何學生資料。
 """
 import csv
+import re
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin, urlparse
 
 from app.models import PublicSource
 
 CONTENT = Path(__file__).resolve().parents[1] / "content"
 SOURCE_PREFIX = "Agent 找到（學校網站）："
 BROCHURE_WORDS = ("簡章",)
-TOPIC_WORDS = ("二技", "二年制", "轉學", "插班", "轉學生", "技優", "進修部")
-SKIP_WORDS = ("碩士", "博士", "研究所", "在職專班", "外國學生", "僑生", "陸生", "身心障礙")
+TOPIC_WORDS = ("二技", "二年制", "轉學", "插班", "轉學生", "暑轉", "寒轉", "技優", "進修部")
+SKIP_WORDS = ("碩士", "博士", "研究所", "在職專班", "外國學生", "僑生", "陸生", "身心障礙", "退除役", "退伍軍人",
+              "大陸地區", "師資", "產學攜手", "歷史公告")
+# 民國年：「115學年度」「114暑轉」這類寫法（2026-11-27 實跑發現同一頁會列好幾年）
+YEAR_PATTERN = re.compile(r"(?<!\d)(1[01]\d)(?=\s*(?:學|年|暑|寒|轉|二技|簡章|夏|冬))")
 
 
 def school_admission_urls():
@@ -62,9 +66,37 @@ def brochure_links(html, base_url):
             continue
         if not any(word in haystack for word in TOPIC_WORDS) or any(word in label for word in SKIP_WORDS):
             continue
+        if _is_home_page(url):
+            continue  # 只是招生首頁，不是簡章本身
         seen.add(url)
-        found.append((label[:120] or url, url))
-    return found
+        found.append((label[:120] or url, url, haystack))
+    return _latest_year_only(found)
+
+
+def _is_home_page(url):
+    parts = urlparse(url)
+    return parts.path in ("", "/") and not parts.query
+
+
+def _kind(text):
+    """同一種簡章才比年度：二技、轉學（再分寒暑）、其他。"""
+    if any(word in text for word in ("轉學", "插班", "暑轉", "寒轉")):
+        return "轉學" + ("暑" if "暑" in text else "寒" if "寒" in text else "")
+    return "二技" if any(word in text for word in ("二技", "二年制")) else "其他"
+
+
+def _latest_year_only(found):
+    """同一頁、同一種簡章有好幾年時，只留最新一年；看不出年度的照留。"""
+    rows = []
+    for title, url, haystack in found:
+        text = f"{haystack} {unquote(url)}"
+        years = [int(year) for year in YEAR_PATTERN.findall(text)]
+        rows.append((title, url, _kind(text), max(years) if years else None))
+    newest = {}
+    for _title, _url, kind, year in rows:
+        if year is not None:
+            newest[kind] = max(newest.get(kind, 0), year)
+    return [(title, url) for title, url, kind, year in rows if year is None or year >= newest[kind]]
 
 
 def crawl(fetch=None, schools=None):

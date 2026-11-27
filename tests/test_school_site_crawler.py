@@ -32,6 +32,25 @@ def test_brochure_links_keep_only_official_twotech_or_transfer_brochures():
                     "https://admission.example.edu.tw/transfer.pdf"]
 
 
+FILTER_PAGE = """
+<html><body>
+<a href="/t/115summer.pdf">115暑轉（定案）簡章</a>
+<a href="/t/114summer.pdf">114暑轉簡章（定案）</a>
+<a href="/t/113summer.pdf">113暑轉簡章（核定版）</a>
+<a href="/t/116twotech.pdf">116學年度二技招生簡章</a>
+<a href="/docs/veteran.pdf">進修部_退除役官兵簡章</a>
+<a href="https://recruit.example.edu.tw/">二技轉學招生簡章</a>
+</body></html>
+"""
+
+
+def test_brochure_links_keep_latest_year_and_skip_veteran_and_home_pages():
+    links = crawler.brochure_links(FILTER_PAGE, "https://recruit.example.edu.tw/")
+    urls = [url for _title, url in links]
+    assert urls == ["https://recruit.example.edu.tw/t/115summer.pdf",
+                    "https://recruit.example.edu.tw/t/116twotech.pdf"]
+
+
 def test_crawl_registers_new_links_once_and_survives_broken_sites(app):
     schools = [("測試科技大學", "https://admission.example.edu.tw/"), ("連不上大學", "https://down.example.edu.tw/")]
 
