@@ -74,3 +74,9 @@ def test_macro_does_not_link_javascript_or_inject_html(tmp_path):
     app = make_app(tmp_path)
     assert 'href="javascript:' not in _render(app, "javascript:alert(1)")
     assert "<script>" not in _render(app, 'https://example.com/"><script>alert(1)</script>')
+
+
+def test_macro_accepts_missing_url(tmp_path):
+    app = make_app(tmp_path)
+    html = _render(app, None)
+    assert "<iframe" not in html and "<a " not in html

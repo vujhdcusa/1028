@@ -8,7 +8,7 @@
   <iframe class="link-preview__frame" src="{{ embed }}" loading="lazy" referrerpolicy="no-referrer"
           title="{{ label }}預覽：{{ evidence.display_name }}" allowfullscreen></iframe>
   {% endif %}
-  {% if evidence.external_url.lower().startswith(("http://", "https://")) %}
+  {% if (evidence.external_url or "").lower().startswith(("http://", "https://")) %}
   <a class="link-preview__open" href="{{ evidence.external_url }}" target="_blank" rel="noopener noreferrer">在新分頁開啟（{{ label }}）</a>
   {% else %}
   <span class="link-preview__open">{{ evidence.external_url }}</span>
