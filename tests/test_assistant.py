@@ -225,11 +225,12 @@ def test_staff_pages_render_assistant(app):
 
 def test_teacher_summary_only_sends_anonymous_counts(app, monkeypatch):
     from app.services.teacher_ai_summary import summarize
+    from app.services import ai_gateway
     seen = []
-    def fake_chat(contents, tools, instruction):
-        seen.append(json.dumps(contents, ensure_ascii=False))
-        return {"parts": [{"text": "建議逐項核對資料。"}]}
-    monkeypatch.setattr(assistant_service.gemini_client, "chat", fake_chat)
+    def fake_generate(prompt, schema, documents=(), known=(), callers=None):  # 11-27 改走 ai_gateway
+        seen.append(prompt)
+        return {"text": "建議逐項核對資料。"}, "gemini"
+    monkeypatch.setattr(ai_gateway, "generate_json", fake_generate)
     with app.app_context():
         students = [user(app, "stu")]
         for i in range(4):
@@ -251,6 +252,8 @@ def test_teacher_summary_does_not_send_small_group_to_ai(app, monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError("small groups must not be sent")
     monkeypatch.setattr(assistant_service.gemini_client, "chat", forbidden)
+    from app.services import ai_gateway
+    monkeypatch.setattr(ai_gateway, "generate_json", forbidden)
     with app.app_context():
         result = summarize([user(app, "stu")])
     assert result["mode"] == "local"
@@ -279,3 +282,74 @@ def test_chat_preserves_nonempty_function_declarations(app, monkeypatch):
     with app.app_context():
         gemini_client.chat([], [{"name": "sample"}], "test")
     assert seen[0]["tools"] == [{"functionDeclarations": [{"name": "sample"}]}]
+
+
+def _use_local_ai(app):
+    """模擬公開站：AI 設定是本機 Ollama、沒有 Gemini 金鑰（11-27 老師看到「AI 不能執行」）。"""
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama", AI_API_KEY="")
+
+
+def test_assistant_uses_admin_ai_order_when_gemini_is_not_set(app, monkeypatch):
+    from app.services import ai_gateway
+    _use_local_ai(app)
+    seen = []
+
+    def fake_generate(prompt, schema, documents=(), known=(), callers=None):
+        seen.append({"prompt": prompt, "known": list(known)})
+        return {"answer": "依科上規定，畢業前要取得專業證照。"}, "ollama"
+
+    def gemini_must_not_run(*args, **kwargs):
+        raise AssertionError("沒有 Gemini 金鑰時不能呼叫 Gemini")
+
+    monkeypatch.setattr(ai_gateway, "generate_json", fake_generate)
+    monkeypatch.setattr(assistant_service.gemini_client, "chat", gemini_must_not_run)
+    client = app.test_client()
+    client.post("/login", data={"username": "stu", "password": "pw"})
+    result = client.post("/assistant/ask", data={"message": "畢業門檻要幾張證照？", "history": "[]"}).get_json()
+
+    assert "沒有開啟" not in result["answer"]
+    assert "依科上規定，畢業前要取得專業證照" in result["answer"]
+    assert any("畢業門檻" in s["title"] for s in result["sources"])
+    assert result["steps"] == ["查科上規定"]
+    assert seen and "畢業門檻" in seen[0]["prompt"] and seen[0]["known"]  # 送出前會去識別化
+
+
+def test_assistant_local_ai_failure_falls_back_to_quotes(app, monkeypatch):
+    from app.services import ai_gateway
+    from app.services.gemini_client import AIUnavailable
+    _use_local_ai(app)
+
+    def broken(*args, **kwargs):
+        raise AIUnavailable("本機 AI 沒有回應。")
+
+    monkeypatch.setattr(ai_gateway, "generate_json", broken)
+    client = app.test_client()
+    client.post("/login", data={"username": "stu", "password": "pw"})
+    result = client.post("/assistant/ask", data={"message": "畢業門檻要幾張證照？", "history": "[]"}).get_json()
+
+    assert "本機 AI 沒有回應" in result["answer"] and "原文節錄" in result["answer"]
+    assert any("畢業門檻" in s["title"] for s in result["sources"])
+
+
+def test_teacher_summary_uses_admin_ai_order(app, monkeypatch):
+    from app.services import ai_gateway
+    from app.services.teacher_ai_summary import summarize
+    _use_local_ai(app)
+    seen = []
+
+    def fake_generate(prompt, schema, documents=(), known=(), callers=None):
+        seen.append(prompt)
+        return {"text": "建議逐項核對資料。"}, "ollama"
+
+    monkeypatch.setattr(ai_gateway, "generate_json", fake_generate)
+    with app.app_context():
+        students = [user(app, "stu")]
+        for i in range(4):
+            extra = User(username=f"local-{i}", display_name=f"測試{i}", role="student")
+            extra.set_password("pw")
+            db.session.add(extra)
+            students.append(extra)
+        db.session.flush()
+        result = summarize(students)
+    assert result["mode"] == "ai" and "建議逐項核對" in result["text"]
+    assert "111534100" not in seen[0] and "缺曠" not in seen[0]

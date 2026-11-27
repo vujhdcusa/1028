@@ -18,8 +18,12 @@ def summarize(students):
         return {"mode": "local", "text": local + " 人數較少，僅顯示本機統計。"}
     prompt = "請依下列匿名班級總數提供簡短資料整理建議，不推測個人身分或作出正式判斷：" + local
     try:
-        response = gemini_client.chat([{"role": "user", "parts": [{"text": prompt}]}], [], "以繁體中文提出簡短建議，不做正式決定。")
-        text = "".join(part.get("text", "") for part in response.get("parts", [])).strip()
+        # 11-27：改走 ai_gateway，照管理員「AI 設定」的順序（本機 Ollama 也能用），不再只認 Gemini
+        from app.services import ai_gateway
+        result, _provider = ai_gateway.generate_json(
+            "以繁體中文提出簡短建議，不做正式決定。" + prompt,
+            {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]})
+        text = str(result.get("text", "")).strip() if isinstance(result, dict) else ""
         if text:
             return {"mode": "ai", "text": local + "\nAI 建議（僅供參考）：" + text}
     except gemini_client.AIUnavailable:

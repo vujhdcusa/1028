@@ -32,7 +32,7 @@ from app.services import staff_accounts
 from app.services.staff_accounts import STAFF_TITLES
 from app.services.admission_service import import_seed_programs, published_programs, refresh_seed_details
 from app.services.admission_eligibility_service import validate_eligibility_condition
-from app.services.gemini_client import ai_ready
+from app.services.ai_gateway import ready as ai_gateway_ready
 from app.services.gap_service import ALL_LABELS
 from app.services.journey_service import academic_year_of
 from app.models.match_filter import MATCH_FILTER_CATEGORIES
@@ -799,7 +799,8 @@ def agent_home():
         latest=latest,
         changes=changes,
         tasks=tasks,
-        ai_ready=ai_ready(),
+        # 11-27：擷取加權走 ai_gateway（本機 Ollama 也可以），狀態燈也照「AI 設定」判斷，不再只認 Gemini
+        ai_ready=ai_gateway_ready(),
         keywords=current_app.config["AGENT_PROGRAM_KEYWORDS"],
         message=request.args.get("message"),
         error=request.args.get("error"),
