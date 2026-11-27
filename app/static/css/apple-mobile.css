@@ -63,3 +63,21 @@ html body .smonth__next-date .smonth__year { opacity: 1; }
 html body :is(.maker-row, .desk-actions, .demo-login__list, .wb__stages ol) { gap: max(12px, .75rem); }
 html body .my-files .file-actions__body { gap: max(12px, .75rem); }
 html body .info-tip__btn { margin-inline-start: 8px; }
+
+/* ---------- #11 任何字都不小於 11px（字體滑桿調到 14px 時 rem 小字會縮到 11 以下） ---------- */
+html:root { --fs-xs: max(11px, .78rem); }
+html body :is(.field, .field__label, .dropzone__hint, summary, .md-card__latest, .sidebar__brand-text) small,
+html body :is(.field, .field__label, .dropzone__hint, summary) small * { font-size: max(11px, .85em); }
+html body p.small small, html body p small { font-size: max(11px, .85em); }
+html body :is(p, li) > span > small, html body :is(p, li) > span > small a { font-size: max(11px, .85em); }
+html body p.small small a { font-size: 1em; }
+html body .sv2-editable, html body .next-card__text .muted { font-size: max(11px, .85em); }
+html body .dsheet .dsheet__face .dsheet__kind { font-size: max(11px, .85em); }
+html body .smonth__next-date small, html body .smonth__agenda-date .smonth__year { font-size: max(11px, .72rem); }
+html body .smonth__chip, html body .smonth__more { font-size: max(11px, .8rem); }
+html body .gd-card:not(.gd-card--met) .gd-mini i, html body .gd-mini i { font-size: max(11px, .75rem); }
+html body .gd-card--met .gd-mini i { font-size: 1.2rem; }
+html[data-ui="student-v2"] .sv2-tabbar .sv2-tab .sv2-dot { font-size: 11px; }
+html body .film__card small { font-size: clamp(11px, .9vw, .85rem); }
+html body .film__file b { font-size: max(11px, .75vw); }
+html body .smonth__next-tag { font-size: max(11px, .78em); }
