@@ -3,18 +3,21 @@
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-ai-runs" %}
 
-{% block title %}AI 執行紀錄｜資管科智慧學習歷程系統{% endblock %}
+{% block title %}AI 執行紀錄與額度｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "AI 執行紀錄") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "AI 執行紀錄與額度") }}{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-insight.css') }}">
 <section class="work-shell work-shell--wide" data-work-role="admin" data-insight="ai-runs" data-range="{{ range_key }}">
-  <header class="work-heading"><div><h1>AI 執行紀錄</h1><p>AI 用在哪、成不成功、有沒有轉成人工、有沒有人確認，以及學校金鑰的額度。AI 的結果只是輔助，要人確認才生效。這頁不顯示姓名與學號。</p></div>
+  <header class="work-heading"><div><h1>AI 執行紀錄與額度</h1><p>分成兩段：「執行紀錄」看 AI 用在哪、成不成功、有沒有轉成人工、有沒有人確認；「額度」看學校金鑰每人每天的次數。AI 的結果只是輔助，要人確認才生效。這頁不顯示姓名與學號。</p></div>
     <div class="work-heading__actions">
       <a class="button button--quiet" href="{{ url_for('admin.ai_runs_csv', **query) }}" data-export>匯出 CSV</a>
       <a class="button button--quiet" href="{{ url_for('admin.ai_settings_page') }}">← 回 AI 設定</a>
     </div></header>
+
+  <nav class="work-panel mb-1 small" aria-label="本頁兩段" data-part-nav><a href="#runs-part">執行紀錄</a>　<a href="#quota-part">額度</a></nav>
+  <h2 id="runs-part" class="switch-group">執行紀錄</h2>
 
   <nav class="range-bar work-panel mb-1" aria-label="統計期間" data-range-bar>
     {# 設計評審 R4：三選一的期間切換改用分段控制（和學生端目標校系頁同一個元件） #}
@@ -189,6 +192,7 @@
     {% else %}<p class="small muted">這個條件下沒有執行紀錄。</p>{% endif %}
   </section>
 
+  <h2 id="quota-part" class="switch-group">額度</h2>
   <section class="work-panel mb-1" data-quota data-today-used="{{ quota.today_used }}" data-limit="{{ quota.limit }}" aria-labelledby="quota-title">
     <div class="work-panel__head"><div><h2 id="quota-title">學校金鑰額度</h2><p>學生用學校的 AI 金鑰時，每人每天有次數上限；用自己金鑰的學生不扣額度。</p></div></div>
     <p class="insight-head"><span class="insight-head__num">{{ quota.today_used }}</span><span class="insight-head__unit">次今天已用，{{ quota.today_students }} 位學生{% if quota.unlimited %}（目前設定為不限次數）{% else %}（每人上限 {{ quota.limit }} 次{% if quota.at_limit %}，<b class="warn-text">{{ quota.at_limit }} 位已達上限</b>{% endif %}）{% endif %}</span></p>
@@ -199,6 +203,7 @@
     {% if quota.top %}
     <p class="small"><b>今天用最多的：</b>{% for t in quota.top %}{{ t.who }} {{ t.count }} 次{% if t.full %}（已達上限）{% endif %}{% if not loop.last %}、{% endif %}{% endfor %}</p>
     {% endif %}
+    <p class="small" data-quota-howto><b>怎麼調整額度：</b>目前只能改伺服器的設定，這頁不能直接改。在 <span class="mono">.env</span> 設定 <span class="mono">SCHOOL_AI_DAILY_LIMIT</span>（每人每天幾次，0 或不寫＝不限次數），存檔後重新啟動網站才會生效。</p>
     <p class="small muted">注意：這是「被額度扣掉的次數」，<b>不等於</b>上面的成功次數。AI 失敗時次數會退回，所以扣次數的數字通常比執行次數少或相等；此外上面也包含管理員與導師用學校金鑰、不扣額度的執行。</p>
   </section>
 </section>

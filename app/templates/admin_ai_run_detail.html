@@ -5,13 +5,13 @@
 
 {% block title %}AI 執行詳情｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "AI 執行紀錄") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "AI 執行紀錄與額度") }}{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-insight.css') }}">
 <section class="work-shell work-shell--wide" data-work-role="admin" data-insight="ai-run-detail">
   <header class="work-heading"><div><h1>{{ feature_label }}　第 {{ run.id }} 筆</h1><p>這一次 AI 執行的完整資訊。為了保護個資，不顯示姓名、學號與檔名。</p></div>
-    <a class="button button--quiet" href="{{ url_for('admin.ai_runs_page') }}">回 AI 執行紀錄</a></header>
+    <a class="button button--quiet" href="{{ url_for('admin.ai_runs_page') }}">回 AI 執行紀錄與額度</a></header>
   <section class="work-panel">
     <dl class="detail-grid">
       <dt>時間</dt><dd>{{ run.when.strftime("%Y-%m-%d %H:%M") }}（台灣時間）</dd>

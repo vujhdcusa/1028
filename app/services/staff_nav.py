@@ -77,7 +77,7 @@ def staff_nav_groups(user):
                 ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
                 ("小助手", url_for("admin.ai_assistant_page"), "spark"),
                 ("升學管道與簡章 Agent", url_for("admin.agent_home"), "spark"),
-            ] + _optional("AI 執行紀錄", "admin.ai_runs_page", "spark")),
+            ] + _optional("AI 執行紀錄與額度", "admin.ai_runs_page", "spark")),
             ("帳號與角色", "user", [
                 ("帳號管理", url_for("admin.accounts"), "user"),
                 ("導師班級", url_for("admin.classes"), "class"),

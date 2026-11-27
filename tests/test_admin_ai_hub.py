@@ -52,7 +52,7 @@ def test_admin_sidebar_has_ai_group_second_in_order(app):
     assert titles[0] == "AI 與 Agent"  # 「開始」只有一項，直接顯示成連結；AI 與 Agent 是第一個大類，緊接在它後面
     assert side.index("系統總覽") < side.index("AI 與 Agent") < side.index("帳號與角色")
     ai = dict(sidebar_groups(html))["AI 與 Agent"]
-    assert ai == ["AI 總覽", "AI 設定", "小助手", "升學管道與簡章 Agent", "AI 執行紀錄"]
+    assert ai == ["AI 總覽", "AI 設定", "小助手", "升學管道與簡章 Agent", "AI 執行紀錄與額度"]
 
 
 def test_ai_items_not_duplicated_in_other_groups(app):
@@ -60,7 +60,7 @@ def test_ai_items_not_duplicated_in_other_groups(app):
     for name, labels in groups:
         if name == "AI 與 Agent":
             continue
-        for label in ("AI 設定", "升學管道與簡章 Agent", "AI 執行紀錄"):
+        for label in ("AI 設定", "升學管道與簡章 Agent", "AI 執行紀錄與額度"):
             assert label not in labels, f"{label} 還留在「{name}」"
     flat = [label for _name, labels in groups for label in labels]
     assert len(flat) == len(set(flat))
@@ -138,3 +138,24 @@ def test_ocr_stays_in_system_settings_not_ai_group(app):
     groups = dict(sidebar_groups(login(app, "adm").get("/admin/dashboard").get_data(as_text=True)))
     assert "OCR 辨識設定" in groups["系統設定"]
     assert "OCR 辨識設定" not in groups["AI 與 Agent"]
+
+
+# ---------- G7：AI 執行紀錄與額度 ----------
+
+def test_ai_runs_page_renamed_with_two_parts_and_quota_howto(app):
+    client = login(app, "adm")
+    html = client.get("/admin/ai-runs").get_data(as_text=True)
+    assert "<h1>AI 執行紀錄與額度</h1>" in html
+    assert 'id="runs-part"' in html and 'id="quota-part"' in html
+    assert html.index('id="runs-part"') < html.index('id="quota-part"')
+    assert "SCHOOL_AI_DAILY_LIMIT" in html and "data-quota-howto" in html
+    assert "data-quota" in html  # 原本的額度區塊還在
+    side = html.split('<aside class="sidebar"', 1)[1].split("</aside>", 1)[0]
+    assert "AI 執行紀錄與額度" in side and ">AI 執行紀錄<" not in side
+    assert 'aria-current="page"' in side
+    assert client.get("/admin/ai-runs?range=7").status_code == 200  # 舊網址與篩選照常
+
+
+def test_ai_runs_still_only_admin(app):
+    for username in ("113534903", "chief", "tea"):
+        assert login(app, username).get("/admin/ai-runs").status_code == 403
