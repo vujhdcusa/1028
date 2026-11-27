@@ -58,3 +58,8 @@ html body a.skip-link { color: #fff; background: #1c2230; }
 html body .tag--danger { color: color-mix(in srgb, var(--danger, #a8453c) 82%, var(--ink, #1c2230)); }
 html body .smonth__next-date { color: color-mix(in srgb, var(--c, var(--accent)) 58%, var(--ink, #2b2622)); }
 html body .smonth__next-date .smonth__year { opacity: 1; }
+
+/* ---------- #16 相鄰按鈕至少間隔 12px（rem 會跟著字體滑桿縮小，所以用 max 保底） ---------- */
+html body :is(.maker-row, .desk-actions, .demo-login__list, .wb__stages ol) { gap: max(12px, .75rem); }
+html body .my-files .file-actions__body { gap: max(12px, .75rem); }
+html body .info-tip__btn { margin-inline-start: 8px; }
