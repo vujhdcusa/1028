@@ -1117,8 +1117,9 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 /* R19（走查 B 批）：學生端麵包屑連結點擊範圍至少 44px（教職員頁不受影響） */
 [data-ui="student-v2"] .band__crumbs a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }
 
-/* R20（走查 B 批）：手機上的內文與資訊列至少 14px。只動學生端主內容區的 .small、small、.muted，
+/* R20（走查 B 批，C3 收窄）：手機上的內文段落與資訊列至少 14px。只動 .page／.work-shell 底下的 p、li 的 small／muted，
+   用 :where 把前綴的權重歸零，桌上卡片、.md-card__latest small 這類刻意縮小的元件（用 small 標籤或自己的類別）不受影響。
    不改全站 --fs-xs，所以教職員頁與管理後台不受影響。 */
 @media (max-width: 720px) {
-  [data-ui="student-v2"] main#main-content :is(.small, small, p.muted, .muted) { font-size: .875rem; }
+  :where([data-ui="student-v2"] :is(.page, .work-shell)) :is(p, li):is(.small, .muted) { font-size: .875rem; }
 }

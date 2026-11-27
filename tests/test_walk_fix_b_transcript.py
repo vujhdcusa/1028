@@ -118,7 +118,9 @@ def test_touch_targets_at_least_44px_in_css():
 # ---- P2：R20 ----
 def test_phone_small_text_is_scoped_to_student_main_and_token_unchanged():
     shell = open("app/static/css/student-v2/shell.css", encoding="utf-8").read()
-    assert '@media (max-width: 720px) {\n  [data-ui="student-v2"] main#main-content :is(.small, small, p.muted, .muted) { font-size: .875rem; }' in shell
+    rule = shell.split("R20（走查 B 批，C3 收窄）", 1)[1].split("}", 1)[0]
+    assert ":where([data-ui=\"student-v2\"] :is(.page, .work-shell)) :is(p, li):is(.small, .muted)" in rule
+    assert "main#main-content" not in rule and "small, p.muted" not in rule
     ds = open("app/static/css/design-system.css", encoding="utf-8").read()
     assert "--fs-xs: .78rem;" in ds  # 全站字級變數不動，教職員頁不受影響
     review = open("app/templates/learning_profile_review.html", encoding="utf-8").read()
