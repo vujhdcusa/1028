@@ -154,3 +154,41 @@ def test_upcoming_date_block_shows_year(app):
     html = client_for(app, "tch1").get("/calendar?month=2026-12").get_data(as_text=True)
     upcoming = html[html.index("smonth__next-list"):]
     assert '<small class="smonth__year">2027</small><small>4 月</small>8' in upcoming[:upcoming.index("</ol>")]
+
+
+def _add_suggestions(app):
+    """建一份檢討（tch1 建立）：一條已確認、負責人 tch2、期限 2026-12-15；一條還沒確認。"""
+    from datetime import date
+
+    from app.models import TermReview, TermReviewSuggestion
+    users = {u.username: u for u in User.query.all()}
+    chief = User(username="chf1", display_name="合成主任", role="staff", job_title="主任")
+    chief.set_password("pw-123456789")
+    db.session.add(chief)
+    review = TermReview(scope_key="dept", scope_label="資管科", term_label="114-1", created_by_id=users["tch1"].id,
+                        mode="rule", stats_json={}, content_json={}, run_log_json={})
+    db.session.add(review)
+    db.session.flush()
+    db.session.add_all([
+        TermReviewSuggestion(review_id=review.id, position=0, text="加開證照輔導", status="confirmed",
+                             owner_id=users["tch2"].id, due_date=date(2026, 12, 15)),
+        TermReviewSuggestion(review_id=review.id, position=1, text="還沒確認的建議", status="pending",
+                             owner_id=users["tch2"].id, due_date=date(2026, 12, 16)),
+    ])
+    db.session.commit()
+
+
+@pytest.mark.parametrize("name", ["tch2", "tch1", "chf1"])
+def test_confirmed_suggestion_due_date_on_owner_creator_and_chief_calendar(app, name):
+    """11-27 使用者：改善建議期限放進負責老師與主任的行事曆；沒確認的不放。"""
+    _add_suggestions(app)
+    html = client_for(app, name).get("/calendar?month=2026-12").get_data(as_text=True)
+    assert "改善建議：加開證照輔導" in html and "改善建議期限" in html
+    assert "還沒確認的建議" not in html
+
+
+@pytest.mark.parametrize("name", ["stf1", "adm1"])
+def test_suggestion_due_date_hidden_from_unrelated_users(app, name):
+    _add_suggestions(app)
+    html = client_for(app, name).get("/calendar?month=2026-12").get_data(as_text=True)
+    assert "加開證照輔導" not in html

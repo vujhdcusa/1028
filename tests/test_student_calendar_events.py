@@ -138,8 +138,9 @@ def test_category_filter_hides_unchecked_categories_and_keeps_state_in_links(app
 
 def test_legend_lists_each_category_with_a_checkbox(app):
     html = page(login(app.test_client()))
-    for key in student_calendar.CATEGORIES:
+    for key in student_calendar.STUDENT_CATEGORIES:
         assert f'name="show" value="{key}"' in html
+    assert 'value="review"' not in html  # 改善建議期限是老師與主任的，學生不列
 
 
 def test_bad_form_is_rejected_without_saving(app):

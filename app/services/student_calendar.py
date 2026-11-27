@@ -14,13 +14,16 @@ CATEGORIES = {
     "school": "校內報告",
     "exam": "考試與證照",
     "personal": "個人行程",
+    "review": "改善建議期限",
 }
 CREATABLE = ("school", "exam", "personal")
 DEFAULT_COLOR = {"admission": "teal", "target": "blue", "check": "amber", "school": "olive", "exam": "brick",
-                 "personal": "stone"}
+                 "personal": "stone", "review": "blue"}
 COLORS = {"teal": "青綠", "amber": "琥珀", "blue": "灰藍", "brick": "磚紅", "olive": "橄欖", "stone": "石灰"}
 # 老師、科辦、管理員：11-27 起也有全體共用的招生日程（二技技優甄審、統測）；目標校系是學生個人的，不放
-STAFF_CATEGORIES = ("admission", "check", "school", "exam", "personal")
+STAFF_CATEGORIES = ("admission", "check", "review", "school", "exam", "personal")
+# 改善建議期限是老師與主任的工作，學生的篩選不列
+STUDENT_CATEGORIES = tuple(key for key in CATEGORIES if key != "review")
 MAX_SPAN_DAYS = 366
 
 
@@ -134,7 +137,7 @@ def all_events(student):
 
 
 def categories_for(user):
-    keys = CATEGORIES if user.role == "student" else STAFF_CATEGORIES
+    keys = STUDENT_CATEGORIES if user.role == "student" else STAFF_CATEGORIES
     return {key: CATEGORIES[key] for key in keys}
 
 
@@ -149,7 +152,28 @@ def filter_state(values, categories):
 def staff_events(user):
     from app.services.calendar_feed import check_events, shared_admission_events
     return ([{**event, "category": official_category(event)} for event in shared_admission_events()]
-            + [{**event, "category": "check"} for event in check_events()] + list(personal_events(user)))
+            + [{**event, "category": "check"} for event in check_events()]
+            + list(review_due_events(user)) + list(personal_events(user)))
+
+
+def review_due_events(user):
+    """期末檢討「確認成立」的改善建議期限（11-27 使用者）：只給負責老師、建立這份檢討的人與科主任看，不給全體。"""
+    from app.extensions import db
+    from app.models import TermReview, TermReviewSuggestion
+    from app.services import staff_roles
+    query = (TermReviewSuggestion.query.join(TermReview, TermReviewSuggestion.review_id == TermReview.id)
+             .filter(TermReviewSuggestion.status == "confirmed", TermReviewSuggestion.due_date.isnot(None)))
+    if not staff_roles.is_chief(user):
+        query = query.filter((TermReviewSuggestion.owner_id == user.id) | (TermReview.created_by_id == user.id))
+    for row in query.order_by(TermReviewSuggestion.due_date, TermReviewSuggestion.id):
+        owner = row.owner.display_name if row.owner else "未指定"
+        review = db.session.get(TermReview, row.review_id)
+        yield {
+            "uid": f"review-{row.id}", "name": f"改善建議：{row.text}",
+            "start": datetime.combine(row.due_date, time.min), "end": None, "all_day": True,
+            "description": f"{review.scope_label} {review.term_label} 期末檢討；負責人：{owner}；這天是期限。",
+            "url": "", "category": "review",
+        }
 
 
 def save_event(user, form, event_id=None):

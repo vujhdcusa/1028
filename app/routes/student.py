@@ -1980,7 +1980,7 @@ def schedule():
         shown=shown, filter_args=filter_args,
         calendar_view="student.schedule", calendar_save="student.calendar_event_save",
         calendar_delete="student.calendar_event_delete",
-        calendar_categories=student_calendar.CATEGORIES, calendar_colors=student_calendar.COLORS,
+        calendar_categories=student_calendar.categories_for(user), calendar_colors=student_calendar.COLORS,
         creatable_categories=student_calendar.CREATABLE, default_colors=student_calendar.DEFAULT_COLOR,
         calendar_events=[
             {**event, "google_url": calendar_feed.google_event_url(event)}
@@ -2001,10 +2001,10 @@ def schedule():
 
 def _calendar_filter(values):
     """月曆分類篩選：有 filtered 參數時只顯示勾選的分類（全不勾就是全部隱藏），沒有就全部顯示。"""
-    from app.services.student_calendar import CATEGORIES
+    from app.services.student_calendar import STUDENT_CATEGORIES
     if not values.get("filtered"):
-        return set(CATEGORIES), {}
-    shown = [key for key in values.getlist("show") if key in CATEGORIES]
+        return set(STUDENT_CATEGORIES), {}
+    shown = [key for key in values.getlist("show") if key in STUDENT_CATEGORIES]
     return set(shown), {"filtered": 1, "show": shown}
 
 
