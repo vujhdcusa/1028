@@ -91,3 +91,39 @@ def test_gallery_excludes_others_deleted_and_unavailable(tmp_path):
     for text in ("別人圖.png", "別人的獎狀", "刪經歷圖.png", "不可用.png", "已刪獎狀"):
         assert text not in page
     assert "正常.png" in page
+
+
+def test_imported_award_not_counted_twice(tmp_path):
+    """獎懲匯入會同時建一筆經歷；獎狀頁不能把同一筆算兩次。"""
+    app = make_app(tmp_path)
+    with app.app_context():
+        student = _student(app)
+        imported = Portfolio(student_id=student.id, title="匯入的嘉獎", category="award", source="award_record")
+        linked = Portfolio(student_id=student.id, title="連到獎勵的經歷", category="award")
+        mine = Portfolio(student_id=student.id, title="自己加的獎狀", category="award")
+        db.session.add_all([imported, linked, mine])
+        db.session.flush()
+        reward = _reward(student.id, "合成獎勵原因")
+        reward.portfolio_id = linked.id
+        db.session.add(reward)
+        db.session.commit()
+        data = award_gallery(student)
+        assert [p.title for p in data["own"]] == ["自己加的獎狀"]
+        assert data["count"] == 2
+
+
+def test_activity_photos_only_listed_when_name_looks_like_award(tmp_path):
+    app = make_app(tmp_path)
+    with app.app_context():
+        student = _student(app)
+        contest = Portfolio(student_id=student.id, title="合成競賽", category="competition")
+        activity = Portfolio(student_id=student.id, title="合成活動", category="activity")
+        db.session.add_all([contest, activity])
+        db.session.flush()
+        for owner, name in ((contest, "比賽現場.png"), (activity, "營隊合照.jpg"), (activity, "感謝狀.jpg"),
+                            (activity, "結業證書.pdf"), (activity, "優良獎.png"), (activity, "榮譽狀.png")):
+            db.session.add(PortfolioEvidence(portfolio_id=owner.id, evidence_type="file", display_name=name,
+                                             file_path=f"x/{name}", is_available=True))
+        db.session.commit()
+        names = {item.display_name for item, _portfolio in award_gallery(student)["evidence"]}
+        assert names == {"比賽現場.png", "感謝狀.jpg", "結業證書.pdf", "優良獎.png", "榮譽狀.png"}
