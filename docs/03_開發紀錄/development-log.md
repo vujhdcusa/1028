@@ -48,6 +48,15 @@
 - C4 第二步：實測 1280 寬表格 961px、外框 906px，仍要左右捲；導師名單頁外框改 `calc(100% - 0.5rem)`、名單面板左右內距 0.5rem、儲存格內距 0.3rem，只綁 `body[data-page="teacher-roster"]`。
 - C4 第三步：1180 寬仍差 43px；送審校系欄最大寬度改 11em、門檻狀態欄改 9em。
 
+### 走查修正 D 批（2026-11-28，Claude 子代理）
+
+- 目標：照走查報告第七節修深色對比（D1～D5）、新找到的問題（N1～N3）、縮短手機長頁（L1、L3～L6）。提交範圍 `57cc7fd2` 之後共 7 個。
+- 對比：D1 深色通知紅點改深字；D2 跳到主要內容改實色加白邊；D3 自傳白紙上的按鈕與導師建議刪除字改自帶配色；D5 導師五年簡圖只淡化「尚未到」的圓點，字不再整個淡化。D3 的刪除字只能由樣式量到，沒有開頁面親眼確認。
+- 新問題：N1 空清單提示寫分類名稱；N2 表單下載頁標題移到頁面外，和內容同左緣；N3 修改密碼、通知、缺曠紀錄加大標題與麵包屑；D4 缺曠紀錄 CSS 改接共用變數，不再自成藍色面板。
+- 縮短：L1 我的檔案手機每份只剩檔名與狀態，按鈕收進「⋯」；L3 導師看單一學生的原始檔、佐證照片、五年資料預設收合；L4 畢業門檻項目區塊拿掉重複的數字與進度格；L5 實習編輯頁三區塊預設收合（有內容或錯誤才展開）；L6 匯入收成「從學校匯入」，適用校系排行預設收合。
+- 主要修改檔案：`app/static/css/`（agent-hub、design-system、portfolio-view、attendance、student-v2/ocr、graduation、portfolio）、`app/templates/`（student_files、teacher_student、student_graduation_check、student_portfolio、student_portfolio_form、partials/record_fields、forms_list、notifications、account_password、attendance_import 等）、`tests/test_walk_fix_d.py`（新，21 項）。
+- 驗證：各項改完跑所改模組測試加 `test_my_data_overview`、`test_my_data_categories`、`test_walk_fix_b_transcript`，都通過；沒有啟動伺服器，手機屏數待控制者在 5075 實測。
+
 ## 2026-11-27｜Claude｜移植 11-24 導師送審競態修正；下載功能全部實測
 
 - 目標：使用者要確認 11-24 的競態修正與首頁改版有沒有合進現在的版本，以及 T1「點下載後當掉」修了沒。
