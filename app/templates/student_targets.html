@@ -91,9 +91,13 @@
     <p class="small muted">{% if track == "twotech" and not can_rank %}現在先選想去的目標校系，照目標準備資料；專五上學期才開放排正式志願順序。{% elif track == "twotech" %}二技正式志願依自己的就讀意願排列，第 1 志願最想去。{% else %}已選校系依準備度排列。{% endif %}點校系可看採計項目與待補資料。百分比是資料準備度，並非錄取機率。</p>
     {% if selected_programs %}
     <div class="my-targets__batch-action mt-1 mb-1">
+      {% if autobiography_note %}
+      <span class="button button--line is-disabled" role="link" aria-disabled="true" data-autobiography-locked><span>批次生成自傳草稿（{{ autobiography_note.replace("開放生成自傳", "開放") }}）</span></span>
+      {% else %}
       <a class="button button--line" href="{{ url_for('student.autobiography_batch', track=track) }}">
         <span>批次生成自傳草稿</span>
       </a>
+      {% endif %}
     </div>
     {% endif %}
     {% set rankable = track == 'twotech' and can_rank %}

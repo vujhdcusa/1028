@@ -1812,6 +1812,7 @@ def target_list():
         selected_programs=selected_programs,
         preference_limit=target_preferences.LIMIT,
         can_rank=student_rules.can_rank_preferences(user),  # 專五上才排志願順序
+        autobiography_note=student_rules.review_open_note(user),  # 專五前批次生成自傳先鎖住並寫明何時開放
         needs_preferences=needs_preferences,
         slots=student_rules.target_slots(user),
         cancelled_programs=[p for p in _cancelled_autobiography_programs(user)

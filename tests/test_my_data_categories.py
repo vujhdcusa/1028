@@ -205,3 +205,21 @@ def test_r10_activity_still_returns_to_general_list(tmp_path):
     response = client.post("/student/portfolio", data={"title": "合成活動甲", "category": "activity", "school_year": "1"})
     assert "category=" not in response.headers["Location"]
     assert "#record-" in response.headers["Location"]
+
+
+def test_targets_batch_autobiography_locked_before_open_grade(tmp_path, monkeypatch):
+    """走查 R13：專五以前，批次生成自傳草稿鎖住並寫「專五開放」，不給可點的連結。"""
+    from app.services import student_rules
+    app = make_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student_syn").one()
+        program = AdmissionProgram(program_code="TEST-R13", admission_year=116, school_name="測試大學",
+                                   department_name="資訊管理系", admission_category="測試入學", status="published")
+        db.session.add(program)
+        db.session.flush()
+        db.session.add(StudentTarget(student_id=student.id, rule_version_id=program.id))
+        db.session.commit()
+    monkeypatch.setattr(student_rules, "grade_of", lambda student, today=None: 3)
+    html = login(app).get("/student/targets").get_data(as_text=True)
+    assert "批次生成自傳草稿（專五開放）" in html
+    assert "/student/autobiography/batch" not in html
