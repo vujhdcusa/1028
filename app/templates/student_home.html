@@ -125,7 +125,7 @@
       {% for maker in home.makers %}
       <a class="button button--line button--small maker" href="{{ maker.href }}" data-make-piece="{{ maker.key }}" style="--cat: var(--cat-{{ maker.key }});">
         <svg class="maker__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ maker_icons[maker.key] }}"/></svg>
-        <span>＋{{ "手動記活動" if maker.key == "activity" else maker.label }}</span>
+        <span>＋{% if maker.key == "activity" %}<span class="maker__long">手動記</span>活動{% else %}{{ maker.label }}{% endif %}</span>
       </a>
       {% endfor %}
     </nav>

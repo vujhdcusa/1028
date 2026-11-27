@@ -1129,9 +1129,8 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     invite.innerHTML = '<span class="tour-invite__question"></span><span class="tour-invite__actions">'
       + '<button type="button" class="tour-invite__go" data-tour-invite-go>導覽</button>'
       + '<button type="button" class="tour-invite__no" data-tour-invite-no>不用</button></span>';
-    const pageTitle = document.title.split("｜", 1)[0].trim();
-    invite.querySelector(".tour-invite__question").textContent =
-      pageTitle && pageTitle !== "資管科智慧學習歷程系統" ? `需要導覽【${pageTitle}】嗎？` : "需要本頁導覽嗎？";
+    // R14（走查 B 批）：字縮短成一句，不再帶頁名，泡泡才不會又寬又蓋住內容
+    invite.querySelector(".tour-invite__question").textContent = "需要導覽這一頁嗎？";
     invite.style.visibility = "hidden";
     document.body.appendChild(invite);
     if (!placeInvite()) {   // 這頁沒有不蓋到按鈕的空位：不問、也不記「問過」，下一頁再試

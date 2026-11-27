@@ -82,3 +82,16 @@ def test_graduation_gap_comes_before_official_links(tmp_path):
     html = _client(tmp_path).get("/student/graduation-check").get_data(as_text=True)
     assert html.index('id="gd-top-heading"') < html.index('id="graduation-sources"')
     assert html.index('id="gd-ask"') < html.index('id="graduation-sources"')
+
+
+# ---- P2：R14、R15 ----
+def test_home_activity_maker_short_label_on_phone(tmp_path):
+    html = _client(tmp_path).get("/student/dashboard").get_data(as_text=True)
+    assert '＋<span class="maker__long">手動記</span>活動' in html
+    css = open("app/static/css/student-v2/home-desk.css", encoding="utf-8").read()
+    assert ".today .maker .maker__long { display: none; }" in css
+
+
+def test_tour_invite_text_is_short():
+    js = open("app/static/js/components.js", encoding="utf-8").read()
+    assert '"需要導覽這一頁嗎？"' in js and "需要導覽【" not in js
