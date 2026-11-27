@@ -228,3 +228,25 @@ def test_w1_record_appears_in_only_one_chapter():
         assert "專題實習乙（僅為測試資料）" in titles(["project"])
         assert "專題實習乙（僅為測試資料）" not in titles(["competition"])
         assert "舊分類專題丙（僅為測試資料）" in titles(["project"])  # 補位
+
+
+def test_a2_paper_resume_and_web_toc_use_same_single_chapter_as_word():
+    """走查 A2：標題含「專題」的競賽，簡歷只出現在「競賽」欄、網頁目錄只出現在競賽章，不再重複放進專題章。（僅為測試資料）"""
+    from app.services.autobiography_service import custom_contents
+    from app.services.package_service import paper_resume
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True})
+    with app.app_context():
+        db.create_all()
+        import_seed_programs()
+        student, program = _seed_student("confirmed")
+        title = "專題競賽甲（僅為測試資料）"
+        db.session.add(Portfolio(student_id=student.id, category="competition", title=title, status="confirmed"))
+        db.session.commit()
+        resume = paper_resume(student, program, None)
+        assert title in [row["title"] for row in resume["competitions"]]
+        assert title not in [row["title"] for row in resume["projects"]]
+        holders = [c["keys"] for c in custom_contents(student, program)
+                   if title in [e["name"] for e in c["evidence"]]]
+        assert holders, "競賽章要有這一筆"
+        assert all("competition" in keys for keys in holders)
+        assert not any("project" in keys and "competition" not in keys for keys in holders)

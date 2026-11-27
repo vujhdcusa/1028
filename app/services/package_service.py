@@ -278,7 +278,7 @@ def paper_resume(student, program, draft):
 
     def record_rows(category):
         return [{"title": record.title, "detail": record.description or ""}
-                for record in records if category in package_exclusion.portfolio_keys(record)]
+                for record in records if category in package_exclusion.chapter_keys(record)]
 
     return {
         "photo": identity.get("photo"),
@@ -293,7 +293,7 @@ def paper_resume(student, program, draft):
         "activities": record_rows("activity"),
         "projects": [
             {"title": record.title, "detail": record.description or ""}
-            for record in records if "project" in package_exclusion.portfolio_keys(record)
+            for record in records if "project" in package_exclusion.chapter_keys(record)
         ],
     }
 
