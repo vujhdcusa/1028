@@ -113,3 +113,13 @@ def test_touch_targets_at_least_44px_in_css():
     assert '[data-ui="student-v2"] .band__crumbs a { display: inline-flex; align-items: center; min-height: 44px' in css("app/static/css/student-v2/shell.css")
     assert ".hub-chip { display: inline-flex; align-items: center; min-height: 44px; }" in css("app/static/css/agent-hub.css")
     assert ".evidence-tile .link-button { min-height: 44px; min-width: 44px; }" in css("app/static/css/design-system.css")
+
+
+# ---- P2：R20 ----
+def test_phone_small_text_is_scoped_to_student_main_and_token_unchanged():
+    shell = open("app/static/css/student-v2/shell.css", encoding="utf-8").read()
+    assert '@media (max-width: 720px) {\n  [data-ui="student-v2"] main#main-content :is(.small, small, p.muted, .muted) { font-size: .875rem; }' in shell
+    ds = open("app/static/css/design-system.css", encoding="utf-8").read()
+    assert "--fs-xs: .78rem;" in ds  # 全站字級變數不動，教職員頁不受影響
+    review = open("app/templates/learning_profile_review.html", encoding="utf-8").read()
+    assert 'data-heading-text>{{ heading }}（{{ entries|length }} 門）</span></h4>' in review
