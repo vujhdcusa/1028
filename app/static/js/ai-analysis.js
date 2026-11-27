@@ -1,0 +1,66 @@
+/* F4：按下「請 AI 寫草稿」時跳出「AI 分析中」視窗，一筆一筆列出正在看的資料名稱。
+   名單來自頁面上的 #ai-analysis-data（只有名稱與筆數）。表單照原本方式送出，頁面跳轉前視窗都開著。 */
+(function () {
+  "use strict";
+  var form = document.querySelector("form[data-ai-analysis]");
+  var dialog = document.querySelector("[data-ai-analysis-dialog]");
+  var source = document.getElementById("ai-analysis-data");
+  if (!form || !dialog || !source) return;
+  var data;
+  try { data = JSON.parse(source.textContent); } catch (error) { return; }
+  var list = dialog.querySelector("[data-ai-list]");
+  var counts = dialog.querySelector("[data-ai-counts]");
+  var timer = null;
+
+  function reduced() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function add(parent, tag, text) {
+    var node = document.createElement(tag);
+    node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+  function fillCounts() {
+    counts.textContent = "";
+    data.groups.forEach(function (group) { add(counts, "li", group.label + " " + group.count + " 筆"); });
+  }
+  function names() {
+    var all = [];
+    data.groups.forEach(function (group) {
+      group.names.forEach(function (name) { all.push(group.label + "：" + name); });
+    });
+    return all;
+  }
+  function start() {
+    var all = names();
+    list.textContent = "";
+    fillCounts();
+    if (reduced() || all.length === 0) {
+      all.forEach(function (text) { add(list, "li", text); });
+      return;
+    }
+    var index = 0;
+    var step = Math.max(40, Math.min(160, Math.floor(4000 / all.length)));
+    timer = window.setInterval(function () {
+      if (index >= all.length) { window.clearInterval(timer); timer = null; return; }
+      add(list, "li", all[index++]);
+      list.scrollTop = list.scrollHeight;
+    }, step);
+  }
+  function stop() {
+    if (timer) { window.clearInterval(timer); timer = null; }
+    if (dialog.open) dialog.close();
+  }
+
+  form.addEventListener("submit", function (event) {
+    var submitter = event.submitter;
+    // 「自己寫草稿（不使用 AI）」換了送出位置，不跳視窗
+    if (submitter && submitter.getAttribute("formaction")) return;
+    if (!dialog.showModal || dialog.open) return;
+    start();
+    dialog.showModal();
+  });
+  dialog.addEventListener("cancel", function (event) { event.preventDefault(); });  // 送出中不讓 Esc 關掉
+  window.addEventListener("pageshow", stop);  // 按「上一頁」回來時收起
+})();

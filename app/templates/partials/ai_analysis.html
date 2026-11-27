@@ -1,0 +1,16 @@
+{# F4：按下「請 AI 寫草稿」後的「AI 分析中」視窗。名單來自 build_facts，只放名稱與筆數，只有學生本人看得到。 #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ai-analysis.css') }}">
+<script type="application/json" id="ai-analysis-data">{{ ai_modal|tojson }}</script>
+<dialog class="ai-dialog" data-ai-analysis-dialog aria-labelledby="ai-dialog-title" aria-describedby="ai-dialog-note">
+  <div class="ai-dialog__head">
+    <span class="ai-dialog__spinner" aria-hidden="true"></span>
+    <h2 id="ai-dialog-title">AI 分析中</h2>
+  </div>
+  <p id="ai-dialog-note" class="ai-dialog__note" role="status">正在看你已確認的資料，共 <b data-ai-total>{{ ai_modal.total }}</b> 筆。送出前已遮蔽姓名與學號。</p>
+  <ol class="ai-dialog__list" data-ai-list aria-label="正在看的資料"></ol>
+  <details class="ai-dialog__counts">
+    <summary>各類別看了幾筆</summary>
+    <ul data-ai-counts></ul>
+  </details>
+</dialog>
+<script src="{{ url_for('static', filename='js/ai-analysis.js') }}" defer></script>

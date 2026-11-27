@@ -1,0 +1,34 @@
+/* F4：「AI 分析中」視窗與「這次 AI 參考了哪些資料」。不用斜體、膠囊、漸層。 */
+.ai-dialog {
+  width: min(32rem, calc(100vw - 2rem)); max-height: min(36rem, calc(100vh - 2rem));
+  padding: 1.25rem 1.4rem; border: 1px solid var(--card-line, var(--line, #d6ccbe)); border-radius: var(--card-r, 12px);
+  background: var(--paper, #fffdf9); color: inherit; box-shadow: 0 12px 40px rgb(0 0 0 / .25);
+}
+.ai-dialog[open] { display: flex; flex-direction: column; gap: .75rem; }
+.ai-dialog::backdrop { background: rgb(20 20 20 / .45); }
+.ai-dialog__head { display: flex; align-items: center; gap: .75rem; }
+.ai-dialog__head h2 { margin: 0; font-size: 1.2rem; }
+.ai-dialog__spinner {
+  width: 1.4rem; height: 1.4rem; flex: none; border-radius: 50%;
+  border: 3px solid var(--line, #d6ccbe); border-top-color: var(--accent, #2f6672);
+  animation: ai-spin .9s linear infinite;
+}
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+.ai-dialog__note { margin: 0; font-size: .95rem; }
+.ai-dialog__list {
+  margin: 0; padding: .5rem .75rem .5rem 2rem; min-height: 6rem; flex: 1; overflow-y: auto;
+  border: 1px solid var(--line, #d6ccbe); border-radius: 8px; font-size: .95rem; line-height: 1.7;
+}
+.ai-dialog__list li { overflow-wrap: anywhere; animation: ai-in .25s ease both; }
+@keyframes ai-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.ai-dialog__counts summary, .ai-used summary { cursor: pointer; font-weight: 600; }
+.ai-dialog__counts ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+
+.ai-used { margin: 0 0 1rem; padding: .7rem 1rem; border: 1px solid var(--card-line, var(--line, #d6ccbe)); border-radius: var(--card-r, 12px); }
+.ai-used__groups { margin: .5rem 0; padding-left: 1.2rem; }
+.ai-used__groups ul { margin: .2rem 0 .5rem; padding-left: 1.2rem; font-size: .95rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-dialog__spinner { animation: none; border-top-color: var(--line, #d6ccbe); }
+  .ai-dialog__list li { animation: none; }
+}

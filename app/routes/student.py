@@ -2765,8 +2765,15 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     pasted_unsupported = []
     if draft and request.args.get("started") == "paste":
         pasted_unsupported = [sentence for review in paragraph_reviews for sentence in review.get("unsupported", [])][:8]
+    from app.services import ai_data_service
+    # 這次會送給 AI 的資料（只有名稱與筆數）；有草稿時，另外整理「這次 AI 參考了哪些資料」
+    ai_data = ai_data_service.overview(user, program, items=facts_now["items"]) if program else None
+    ai_used = ai_data_service.overview(user, program, items=(draft.content_json or {}).get("facts") or []) if draft else None
     return render_template(
         "student_autobiography.html",
+        ai_data=ai_data,
+        ai_used=ai_used,
+        ai_modal=ai_data_service.modal_payload(ai_data) if ai_data else None,
         start_preview=start_preview,
         pasted_unsupported=pasted_unsupported,
         f5_schools=(_f5_schools(user, targets) if draft and not asking and not stale else []),
