@@ -38,13 +38,17 @@ def test_desktop_header_and_tabs_at_largest_slider(browser, tmp_path):
         assert page.evaluate("document.querySelector('.subnav a[aria-current]').textContent.trim()") == "我的檔案"
 
 
-@pytest.mark.parametrize("width", [721, 900, 1024])
-def test_wrapped_header_is_not_a_blob(browser, tmp_path, width):
+@pytest.mark.parametrize("storage", [{}, {"ui-fs": "24"}])
+@pytest.mark.parametrize("width", [320, 375, 600, 721, 768, 900, 1280])
+def test_student_header_is_the_same_full_round_bar_as_staff(browser, tmp_path, width, storage):
+    """使用者 11-28：學生頂端列的圓角要和系統管理員的一樣（整條全圓角），而且維持一行。"""
     client = login(make_app(tmp_path))
-    with open_page(browser, client, "/student/files", width=width, storage={"ui-fs": "24"}) as page:
-        page.wait_for_timeout(400)
+    with open_page(browser, client, "/student/files", width=width, storage=storage) as page:
+        page.wait_for_timeout(300)
+        height = page.evaluate(HEIGHT)
         radius = page.evaluate("parseFloat(getComputedStyle(document.querySelector('.masthead__inner')).borderTopLeftRadius)")
-        assert page.evaluate(HEIGHT) < 80 or radius <= 28
+        assert height < 80 and radius >= height / 2, (height, radius)
+        assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0
 
 
 def test_segments_long_buttons_and_notice_are_not_cut(browser, tmp_path):

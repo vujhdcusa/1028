@@ -119,7 +119,7 @@ html[data-ui="student-v2"] .subnav a { font-size: min(.9375rem, 16px); padding-i
 /* 平板、電腦：分頁列放不下就換行，最後面的功能不會被切掉；折成兩行的列不用膠囊圓角 */
 @media (min-width: 721px) {
   html[data-ui="student-v2"] .subnav__inner { flex-wrap: wrap; row-gap: 4px; }
-  html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .masthead__inner { border-radius: 26px; }
+  /* 使用者 11-28：頂端列圓角和教職員、管理員的一樣（整條全圓角），所以列要維持一行 */
 }
 @media (max-width: 720px) {
   html[data-ui="student-v2"] .masthead--student :is(.student-search-link, .snav-bell) { width: min(var(--ctl-h), 46px); min-width: 44px; padding-inline: 0; }
@@ -183,3 +183,15 @@ html body :is(.target-page-tools, .target-find, .target-filter__session, .gap-se
 html body .gap-finish-links { display: flex; flex-wrap: wrap; }
 html body .row-link__action > * + * { margin-inline-start: 12px !important; }
 @media (max-width: 1099.98px) { html body td.row-link__action > * + * { margin-block-start: 12px !important; margin-inline-start: 0 !important; } }
+
+/* 學生頂端列：圓角比照教職員側欄外殼的 .topbar */
+html[data-ui="student-v2"] .masthead--student .masthead__inner { border-radius: 999px; }
+/* 平板直向放不下整排時，只留標誌、導覽字距收緊，不折成兩行 */
+@media (min-width: 721px) and (max-width: 860px) {
+  html[data-ui="student-v2"] .masthead--student .masthead__inner { flex-wrap: nowrap; gap: 2px; }
+  html[data-ui="student-v2"] .masthead--student .brand > span:not(.brand__mark) { display: none; }
+  html[data-ui="student-v2"] .masthead--student .mainnav { flex-wrap: nowrap; gap: 0; }
+  html[data-ui="student-v2"] .masthead--student .mainnav a { padding-inline: 8px; white-space: nowrap; }
+  html[data-ui="student-v2"] .masthead--student .masthead__tools { flex-wrap: nowrap; gap: 0; margin-left: auto; }
+  html[data-ui="student-v2"] .masthead--student .account-menu__name { display: none; }
+}
