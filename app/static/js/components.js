@@ -1395,10 +1395,8 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     // 前一個元素要略過看不見的 <script>、<style>（「我的檔案」頁的說明段落前面就有一段）
     let previous = p.previousElementSibling;
     while (previous && /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(previous.tagName)) previous = previous.previousElementSibling;
-    // 頁首標題在 .band 裡，不在 .page 裡：.page 的第一段說明就把問號接到那個 h1 後面
-    const page = p.closest(".page");
-    const band = !previous && page && p.parentElement === page ? page.previousElementSibling : null;
-    const title = band && band.matches(".band, .work-heading") ? band.querySelector("h1") : null;
+    // 頁首標題在 .band 裡，不在 .page 裡：前面沒有可接的標題或段落時，把問號接到頁首的 h1 後面
+    const title = document.querySelector(".band h1, .work-heading h1");
     if (previous && /^(H1|H2|P)$/.test(previous.tagName) && !previous.dataset.tipHolder) {
       previous.append(" ", button);          // 接在標題或前一段句尾，不另佔一行
     } else if (title && !title.querySelector(".info-tip__btn")) {

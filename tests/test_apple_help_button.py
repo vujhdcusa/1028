@@ -16,3 +16,10 @@ def test_files_page_help_button_sits_in_the_title(browser, tmp_path, width):
         assert h1["y"] - 1 <= button["y"] + button["height"] / 2 <= h1["y"] + h1["height"] + 1
         page.locator(".band h1 .info-tip__btn").click()
         assert page.locator("dialog.info-tip-dialog[open]").inner_text().find("上傳過的所有原始檔案") >= 0
+
+
+@pytest.mark.parametrize("path", ["/notifications", "/account/password"])
+def test_no_page_leaves_the_help_button_alone_on_a_line(browser, tmp_path, path):
+    client = login(make_app(tmp_path))
+    with open_page(browser, client, path) as page:
+        assert page.locator(".info-tip__row").count() == 0
