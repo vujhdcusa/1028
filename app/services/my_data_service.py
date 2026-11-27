@@ -33,11 +33,12 @@ def my_data_cards(user):
                    .order_by(CredentialRecord.id.desc()).all())
     transcript = {"key": "transcript", "label": "成績單", "count": len(courses),
                   "latest": courses[0].course_name if courses else None,
-                  "href": url_for("student.learning_profile"), "add_href": url_for("student.learning_profile")}
+                  "href": url_for("student.learning_profile"),
+                  "add_href": url_for("student.learning_profile_upload_page", type="transcript")}
     credential = {"key": "credential", "label": "證照", "count": len(credentials),
                   "latest": credentials[0].credential_name if credentials else None,
                   "href": url_for("student.learning_profile_credentials"),
-                  "add_href": url_for("student.learning_profile_credentials")}
+                  "add_href": url_for("student.learning_profile_upload_page", type="credential")}
 
     # 獎狀：學校獎勵、競賽與活動的獎狀照片、自己新增的獎狀，三段加總（和獎狀頁同一個算法）
     gallery = award_gallery(user)
