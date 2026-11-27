@@ -2,10 +2,10 @@
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/status.html" import status_chip %}
 {% set page_name = "student-portfolio" %}
-{% set slot_colors = {"activity": "var(--year-3)", "competition": "var(--year-4)", "service": "var(--year-2)", "leadership": "var(--year-5)", "project": "var(--year-1)"} %}
+{% set slot_colors = {"activity": "var(--year-3)", "competition": "var(--year-4)", "service": "var(--year-2)", "leadership": "var(--year-5)", "project": "var(--year-1)", "internship": "var(--year-2)", "coursework": "var(--year-3)", "award": "var(--year-4)"} %}
 {% set semester_labels = {1: "上學期", 2: "下學期"} %}
-{% set project_mode = request.args.get("category") == "project" %}
-{% set page_title = "專題與作品集" if project_mode else "活動與經歷" %}
+{% set project_mode = active_category == "project" %}
+{% set page_title = "專題與作品集" if project_mode else (category_labels[active_category] if active_category else "活動與經歷") %}
 
 {% block title %}{{ page_title }}｜資管科智慧學習歷程系統{% endblock %}
 
@@ -41,6 +41,7 @@
     <p class="muted">有參與、但沒有出現在學校獎懲表上的經歷，可以手動新增。</p>
   </div>
   {% endif %}
+  {% if active_category and not project_mode %}<p class="muted mb-1">目前只看「{{ category_labels[active_category] }}」。<a href="{{ url_for('student.portfolio_list') }}">看全部活動與經歷</a></p>{% endif %}
   {% if request.args.get("imported") is not none %}<p class="notice mb-1" role="status">已從獎懲記錄匯入 {{ request.args.get("imported") }} 筆（已經匯入過的不會重複）。</p>{% endif %}
   {% if request.args.get("deleted") %}<p class="notice mb-1" role="status">已刪除這筆經歷。</p>{% endif %}
   {% if request.args.get("confirmed") %}<p class="notice mb-1" role="status">已確認，這筆經歷之後可以在小助手寫自傳時引用。</p>{% endif %}
@@ -82,7 +83,7 @@
   {% for key in categories if not project_mode or key == "project" %}{% for record in grouped[key] %}{% set ns.rows = ns.rows + [(key, record)] %}{% endfor %}{% endfor %}
   {% set has_other = ns.rows|selectattr("1.school_year")|rejectattr("1.school_year", "le", 5)|list or ns.rows|rejectattr("1.school_year")|list %}
   <section class="pf-cabinet" aria-labelledby="pf-cabinet-title" data-pf-cabinet>
-    <h2 id="pf-cabinet-title" class="visually-hidden">{{ "我的專題作品" if project_mode else "我的活動與經歷" }}</h2>
+    <h2 id="pf-cabinet-title" class="visually-hidden">{{ "我的專題作品" if project_mode else ("我的" ~ category_labels[active_category] if active_category else "我的活動與經歷") }}</h2>
     <div class="pf-tabs" role="tablist" aria-label="依年級看" data-tour="依年級或類別篩選，找出想看的紀錄。" data-tour-order="6">
       <button type="button" class="pf-tab" role="tab" data-pf-grade="all" aria-selected="true">全部<small>{{ ns.rows|length }}</small></button>
       {% for n in range(1, 6) %}
@@ -96,7 +97,7 @@
       {% endfor %}
     </div>{% endif %}
     <div class="pf-cards" id="pf-cards" data-tour="點紀錄卡片編輯，或拖入佐證檔案。" data-tour-order="7">
-      <a class="pf-add" href="{{ url_for('student.portfolio_new', category='project') if project_mode else url_for('student.portfolio_new') }}" data-pf-add data-pf-add-base="{{ url_for('student.portfolio_new') }}">
+      <a class="pf-add" href="{{ url_for('student.portfolio_new', category=active_category) if active_category else url_for('student.portfolio_new') }}" data-pf-add data-pf-add-base="{{ url_for('student.portfolio_new') }}">
         <span class="pf-add__plus" aria-hidden="true">＋</span>
         <b>{{ "新增專題作品" if project_mode else "新增一筆" }}</b>
         <small>佐證檔案可以直接拖到下面的卡片上</small>
@@ -179,7 +180,7 @@
 (function () {
   var cabinet = document.querySelector("[data-pf-cabinet]");
   if (!cabinet) return;
-  var grade = "all", cat = new URLSearchParams(window.location.search).get("category") === "project" ? "project" : null;
+  var grade = "all", cat = {{ (active_category or "")|tojson }} || null;
   var cards = [].slice.call(cabinet.querySelectorAll(".pf-card"));
   var add = cabinet.querySelector("[data-pf-add]");
   var empty = cabinet.querySelector("[data-pf-empty]");

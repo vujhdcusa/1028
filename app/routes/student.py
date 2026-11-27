@@ -1269,16 +1269,21 @@ def portfolio_list():
             return redirect(url_for("student.portfolio_list", category="project"))
         return redirect(next_path or url_for("student.portfolio_list", added=values["category"]))
     records = Portfolio.active().filter_by(student_id=user.id).order_by(Portfolio.created_at.desc()).all()
-    project_view = request.args.get("category") == "project"
-    categories = [key for key in EXPERIENCE_CATEGORIES if (key == "project") == project_view]
+    # 帶了認得的分類只列那一類；沒帶或不認得，照舊列專題以外的所有分類
+    active_category = request.args.get("category")
+    if active_category not in EXPERIENCE_CATEGORIES:
+        active_category = None
+    project_view = active_category == "project"
+    categories = [active_category] if active_category else [key for key in EXPERIENCE_CATEGORIES if key != "project"]
     visible_records = [record for record in records if record.category in categories]
     return render_template(
         "student_portfolio.html",
         user=user,
         grouped={key: [r for r in visible_records if r.category == key] for key in categories},
-        legacy=[] if project_view else [r for r in records if r.category not in EXPERIENCE_CATEGORIES],
+        legacy=[] if active_category else [r for r in records if r.category not in EXPERIENCE_CATEGORIES],
         unconfirmed_count=sum(1 for r in visible_records if r.status != "confirmed"),
         categories=categories,
+        active_category=active_category,
         category_labels=CATEGORY_LABELS,
         record_state=portfolio_state,
         fit=build_activity_fit(user, visible_records),

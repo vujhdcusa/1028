@@ -22,6 +22,9 @@ from pathlib import Path
 from app.services import gemini_client
 from app.services.journey_service import EXPERIENCE_CATEGORIES
 
+# 學校獎懲不會是實習或學習檔案，交給 AI 分類與讓學生選的類別都排除這兩種
+AWARD_CATEGORIES = [key for key in EXPERIENCE_CATEGORIES if key not in ("internship", "coursework")]
+
 RULES_FILE = Path(__file__).resolve().parents[1] / "content" / "award_rules.json"
 MIME_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 BLANK_ROWS = 3  # 沒有 AI 時，確認頁先給幾列空白讓學生手動填
@@ -39,8 +42,8 @@ ROW_SCHEMA = {
                     "count": {"type": "integer", "description": "數量"},
                     "reason": {"type": "string", "description": "獎懲事由，完整照抄原文，不要改寫"},
                     "revoked": {"type": "string", "description": "銷過欄位的內容，沒有就空字串"},
-                    "category": {"type": "string", "enum": EXPERIENCE_CATEGORIES + ["none"],
-                                 "description": "activity 活動、competition 競賽、service 服務學習、leadership 幹部經歷；都不像就填 none"},
+                    "category": {"type": "string", "enum": AWARD_CATEGORIES + ["none"],
+                                 "description": "activity 活動、competition 競賽、service 服務學習、leadership 幹部經歷、award 獎狀；都不像就填 none"},
                 },
                 "required": ["date", "name", "count", "reason", "revoked", "category"],
             },
@@ -136,7 +139,7 @@ def build_draft(rows, warnings=None):
             continue
 
         ai_category = row.get("category")
-        category = classify(reason) or (ai_category if ai_category in EXPERIENCE_CATEGORIES else "")
+        category = classify(reason) or (ai_category if ai_category in AWARD_CATEGORIES else "")
         draft.append({
             "key": record_key("reward", date, name, count, reason),
             "reason": reason,

@@ -86,10 +86,12 @@
   </section>
   {% endif %}
 
-  {% if portfolio and portfolio.category == "project" %}
+  {# 專題、實習、學習檔案都能貼連結（簡報太大時可以放雲端硬碟再貼網址）；只有專題有「請小助手分析」 #}
+  {% set link_mode = portfolio and portfolio.category in ("project", "internship", "coursework") %}
+  {% if link_mode %}
   <section class="sheet mt-1" aria-labelledby="project-links-title">
-    <h2 id="project-links-title">作品連結</h2>
-    <p>可逐一加入 GitHub、YouTube、企劃書或其他作品網址。檔案可另外上傳到下方佐證區。</p>
+    <h2 id="project-links-title">{{ "作品連結" if portfolio.category == "project" else "相關連結" }}</h2>
+    <p>{% if portfolio.category == "project" %}可逐一加入 GitHub、YouTube、企劃書或其他作品網址。{% else %}檔案太大時，可以上傳到雲端硬碟後貼網址（Google 雲端、Canva、OneDrive 都可以）。{% endif %}檔案可另外上傳到下方佐證區。</p>
     <ul data-project-links>{% for item in portfolio.evidence_items if item.external_url and item.is_available %}<li><a href="{{ item.external_url }}" target="_blank" rel="noopener noreferrer">{{ item.display_name }}</a>：{{ item.external_url }}
       <form method="post" action="{{ url_for('student.evidence_delete', evidence_id=item.id) }}" data-confirm="確定要移除「{{ item.display_name }}」這個連結嗎？" style="display:inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -98,17 +100,19 @@
     <form method="post" action="{{ url_for('student.evidence_upload', portfolio_id=portfolio.id) }}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="field">連結名稱<input name="link_name" maxlength="150"></label>
-      <label class="field">作品網址<input type="url" name="external_url" maxlength="500" required></label>
+      <label class="field">{{ "作品網址" if portfolio.category == "project" else "網址" }}<input type="url" name="external_url" maxlength="500" required></label>
       <button class="button button--small" type="submit">新增連結</button>
     </form>
+    {% if portfolio.category == "project" %}
     <p class="small muted">新增連結後請重新確認作品內容。</p>
     <a class="button button--line" href="{{ url_for('student.project_analyze', portfolio_id=portfolio.id) }}">請小助手分析</a>
+    {% endif %}
   </section>
   {% endif %}
   {% if portfolio %}
   <section class="sheet mt-1" aria-labelledby="evidence-title">
     <div class="sheet__head"><h2 id="evidence-title">佐證（照片、證明）</h2></div>
-    {% set shown_evidence = portfolio.evidence_items|selectattr("file_path")|list if portfolio.category == "project" else portfolio.evidence_items %}
+    {% set shown_evidence = portfolio.evidence_items|selectattr("file_path")|list if link_mode else portfolio.evidence_items %}
     {% if shown_evidence %}
     <div class="mb-1">{{ evidence_grid(shown_evidence, "student.evidence_view", download_endpoint="student.evidence_download", delete_endpoint="student.evidence_delete") }}</div>
     {% endif %}

@@ -39,3 +39,85 @@ def test_gap_page_with_internship_record(tmp_path):
         program_id = program.id
     response = login(app).get(f"/student/targets/{program_id}")
     assert response.status_code == 200
+
+
+def _add_records(app, *pairs):
+    with app.app_context():
+        student = User.query.filter_by(username="student_syn").one()
+        for category, title in pairs:
+            db.session.add(Portfolio(student_id=student.id, title=title, category=category, status="confirmed"))
+        db.session.commit()
+
+
+def test_list_filters_internship(tmp_path):
+    app = make_app(tmp_path)
+    _add_records(app, ("internship", "測試實習甲"), ("activity", "測試活動乙"))
+    html = login(app).get("/student/portfolio?category=internship").get_data(as_text=True)
+    assert "測試實習甲" in html
+    assert "測試活動乙" not in html
+
+
+def test_unknown_category_falls_back_to_default_list(tmp_path):
+    app = make_app(tmp_path)
+    _add_records(app, ("internship", "測試實習甲"), ("activity", "測試活動乙"), ("project", "測試專題丙"))
+    response = login(app).get("/student/portfolio?category=nonsense")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "測試活動乙" in html and "測試實習甲" in html
+    assert "測試專題丙" not in html
+
+
+def test_new_form_preselects_coursework(tmp_path):
+    app = make_app(tmp_path)
+    html = login(app).get("/student/portfolio/new?category=coursework").get_data(as_text=True)
+    import re
+    tag = re.search(r'<input[^>]*value="coursework"[^>]*>', html).group(0)
+    assert "checked" in tag
+    assert 'value="internship"' in html and 'value="award"' in html
+    assert 'value="project"' not in html
+
+
+def test_project_form_only_offers_project(tmp_path):
+    app = make_app(tmp_path)
+    html = login(app).get("/student/portfolio/new?category=project").get_data(as_text=True)
+    assert 'value="internship"' not in html
+
+
+def test_internship_edit_page_has_link_field(tmp_path):
+    app = make_app(tmp_path)
+    _add_records(app, ("internship", "測試實習甲"))
+    with app.app_context():
+        pid = Portfolio.query.filter_by(title="測試實習甲").one().id
+    html = login(app).get(f"/student/portfolio/{pid}/edit").get_data(as_text=True)
+    assert 'name="external_url"' in html
+
+
+def test_legacy_category_still_listed(tmp_path):
+    app = make_app(tmp_path)
+    _add_records(app, ("other", "測試舊資料"))
+    response = login(app).get("/student/portfolio")
+    assert response.status_code == 200
+    assert "測試舊資料" in response.get_data(as_text=True)
+
+
+def test_award_categories_exclude_internship_and_coursework():
+    from app.services import award_record_service
+    assert "internship" not in award_record_service.AWARD_CATEGORIES
+    assert "coursework" not in award_record_service.AWARD_CATEGORIES
+    assert "award" in award_record_service.AWARD_CATEGORIES
+
+
+def test_resume_options_with_internship_do_not_break(tmp_path):
+    from app.services import internship_resume
+    from app.services.journey_service import build_journey
+    app = make_app(tmp_path)
+    _add_records(app, ("internship", "測試實習甲"), ("activity", "測試活動乙"))
+    with app.app_context():
+        for row in Portfolio.query.all():
+            row.school_year = 3
+        db.session.commit()
+        student = User.query.filter_by(username="student_syn").one()
+        options = internship_resume.build_options(student, build_journey(student))
+        titles = [item["title"] for item in options["experiences"]]
+    # 五年地圖把實習放進「活動」欄，履歷選項跟著列出，不會出錯
+    assert "測試活動乙" in titles and "測試實習甲" in titles
