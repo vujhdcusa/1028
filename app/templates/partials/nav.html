@@ -134,7 +134,7 @@
 ] %}
 {% set data_quick = [("我的檔案", url_for("student.my_files")), ("上傳成績單", url_for("student.learning_profile_upload_page", type="transcript")), ("新增經歷", url_for("student.portfolio_new"))] + ([("總覽", url_for("student.my_data"))] if overview_on else []) %}
 {% set megas = {
-  "目標與備審": {"id": "mega-goal", "groups": [("準備備審", [("目標校系", url_for("student.target_list")), ("備審資料", gap_href), ("自傳", url_for("student.autobiography"))])],
+  "目標與備審": {"id": "mega-goal", "groups": [("準備備審", [("目標校系", url_for("student.target_list"))] + ([("備審資料", gap_href)] if student_progress.program else []) + [("自傳", url_for("student.autobiography"), autobiography_lock_note if autobiography_lock_note is defined else None)])],
                  "quick": [("表單下載", url_for("forms.form_list")), ("搜尋功能與資料", url_for("main.student_search"))]},
   "我的五年": {"id": "mega-years", "groups": [("回顧", [("五年路線", url_for("main.student_dashboard"))] + ([("我的資料夾", url_for("student.my_data"))] if overview_on else []))],
                "quick": [("匯出五年資料（Word）", url_for("student.journey_docx")), ("怎麼操作", url_for("main.help_page"))]},
@@ -204,7 +204,7 @@
         {% for group, links in m.groups %}
         <section class="mega__group" aria-labelledby="{{ m.id }}-g{{ loop.index }}">
           <h3 class="mega__h" id="{{ m.id }}-g{{ loop.index }}">{{ group }}</h3>
-          <ul>{% for text, link in links %}<li><a class="mega__link" href="{{ link }}">{{ text }}</a></li>{% endfor %}</ul>
+          <ul>{% for item in links %}<li><a class="mega__link" href="{{ item[1] }}">{{ item[0] }}</a>{% if item[2] %}<small class="mega__note">{{ item[2] }}</small>{% endif %}</li>{% endfor %}</ul>
         </section>
         {% endfor %}
       </div>
@@ -216,7 +216,7 @@
   </div>
   {% endif %}{% endfor %}
   {# 手機主選單：按「選單」全螢幕展開；有子頁的項目是按鈕（點下去進第二層），其他是一般連結 #}
-  <div class="mmenu" id="student-mobile-menu" data-mobile-menu hidden>
+  <div class="mmenu" id="student-mobile-menu" role="dialog" aria-modal="true" aria-label="主選單" data-mobile-menu hidden>
     <ul class="mmenu__list">
       {% for label, href, current in items %}
       <li>{% if label in mega_ids %}<button type="button" class="mmenu__row" data-mega-toggle aria-expanded="false" aria-controls="{{ mega_ids[label] }}">{{ label }} ›</button>
@@ -235,7 +235,7 @@
   <div class="localnav__inner">
     <a class="localnav__title" href="{{ data_tabs[0][1] }}">我的資料</a>
     <div class="localnav__right">
-      {% for text, link in data_quick if text != "總覽" %}<a class="localnav__quick" href="{{ link }}">{{ text }}</a>{% endfor %}
+      {% for text, link in data_quick if text != "總覽" %}<a class="localnav__quick" href="{{ link }}"{% if text == active %} aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}
       <button type="button" class="localnav__toggle" data-localnav-toggle aria-expanded="false" aria-controls="localnav-list">{{ current_label }}<span class="localnav__caret" aria-hidden="true"> ▾</span></button>
     </div>
     <ul class="localnav__list" id="localnav-list" hidden>

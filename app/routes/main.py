@@ -385,7 +385,8 @@ def student_search():
 @role_required("student")
 def student_dashboard():
     user = get_current_user()
-    journey = build_journey(user, include_evidence=True)
+    from app.services import feature_switches
+    journey = build_journey(user, include_evidence=not feature_switches.is_enabled("my_data_overview"))  # 只有開關關閉、首頁還要顯示資料夾時才載入佐證
     targets = [
         {"program": target.program, "readiness": analyze_gap(user, target.program, journey)["readiness"]}
         for target in StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all()
@@ -882,6 +883,7 @@ def inject_student_progress():
         # 「我的待辦」放在學生主選單，旁邊顯示還沒完成幾項（11-04 使用者：原本藏在聊天視窗太不明顯）
         from app.services import milestones
         return {"student_progress": student_progress(user), "has_transfer_record": has_transfer,
+                "autobiography_lock_note": student_rules.review_open_note(user),  # 自傳還沒開放時，導覽面板寫原因（蘋果規範 #31）
                 "agent_todos": open_todo_count(user), "student_milestones": milestones.reached(user)}
     return {}
 

@@ -16,9 +16,15 @@
 
   const togglesOf = (id) => toggles.filter((t) => t.getAttribute("aria-controls") === id);
   const openPanel = () => panels.find((p) => !p.hidden);
+  const visible = (el) => el.offsetParent !== null || el.getClientRects().length > 0;
+
+  // 手機全螢幕選單是對話框：打開時背後的內容設 inert，讀螢幕軟體和 Tab 都進不去
+  const behind = () => [...document.body.children].filter((el) => el !== header && !["SCRIPT", "STYLE"].includes(el.tagName));
+  function setInert(on) { behind().forEach((el) => { if (on) el.setAttribute("inert", ""); else el.removeAttribute("inert"); }); }
 
   function showPanel(panel, open) {
     panel.hidden = !open;
+    if (!open) delete panel.dataset.hover;
     togglesOf(panel.id).forEach((t) => t.setAttribute("aria-expanded", String(open)));
   }
   function syncScrim() {
@@ -30,9 +36,10 @@
     panels.forEach((p) => { if (p !== except && !p.hidden) showPanel(p, false); });
     syncScrim();
   }
-  function open(panel) {
+  function open(panel, byHover) {
     closePanels(panel);
     showPanel(panel, true);
+    if (byHover) panel.dataset.hover = "1";  // 滑鼠滑過開的：之後點一下只是把它釘住，不關掉
     syncScrim();
   }
   function setMobileMenu(on) {
@@ -40,11 +47,13 @@
     mmenu.hidden = !on;
     mnavToggle.setAttribute("aria-expanded", String(on));
     if (!on) closePanels();
+    setInert(on);
     syncScrim();
+    if (on) { const first = mmenu.querySelector(".mmenu__row"); if (first) first.focus(); }
   }
   function closeAll(returnFocus) {
     const panel = openPanel();
-    const trigger = panel ? (togglesOf(panel.id).find((t) => t.offsetParent !== null) || null) : null;
+    const trigger = panel ? (togglesOf(panel.id).find(visible) || null) : null;
     closePanels();
     if (mmenu && !mmenu.hidden && phone.matches && !panel) setMobileMenu(false);
     if (returnFocus && trigger) trigger.focus();
@@ -54,13 +63,17 @@
     toggle.addEventListener("click", (event) => {
       const panel = document.getElementById(toggle.getAttribute("aria-controls"));
       if (!panel) return;
-      if (!panel.hidden) { closePanels(); toggle.focus(); return; }
+      if (!panel.hidden) {
+        if (panel.dataset.hover) { delete panel.dataset.hover; return; }  // 滑鼠開的，點一下就釘住
+        closePanels(); toggle.focus(); return;
+      }
       open(panel);
-      // 用鍵盤（Enter／空白鍵）打開時，焦點直接進到面板第一個連結，Tab 才走得進面板
-      if (event.detail === 0) { const first = panel.querySelector("a"); if (first) first.focus(); }
+      const first = panel.querySelector(phone.matches ? "[data-mega-back]" : "a");
+      // 手機第二層（不論點的或鍵盤）焦點移到「‹ 返回」；電腦用鍵盤打開時焦點進面板第一個連結
+      if (first && (phone.matches || event.detail === 0)) first.focus();
     });
     toggle.addEventListener("keydown", (event) => {
-      if (event.key !== "ArrowDown") return;
+      if (event.key !== "ArrowDown" || phone.matches) return;
       const panel = document.getElementById(toggle.getAttribute("aria-controls"));
       if (!panel) return;
       event.preventDefault();
@@ -69,6 +82,9 @@
       if (first) first.focus();
     });
   });
+
+  // 頂端列裡 Tab 順序的清單（面板不算），用來讓 Tab 走出面板後接回下一個主選單項目
+  const barFocusables = () => [...header.querySelectorAll(".masthead__inner a[href], .masthead__inner button:not([disabled])")].filter(visible);
 
   panels.forEach((panel) => {
     panel.addEventListener("click", (event) => {
@@ -81,7 +97,24 @@
       closePanels();
       if (trigger) trigger.focus();
     });
-    // 電腦版：Tab 走出面板就收起來
+    // 電腦版鍵盤：最後一個連結按 Tab 接回下一個主選單項目；第一個連結按 Shift+Tab 回到箭頭按鈕
+    panel.addEventListener("keydown", (event) => {
+      if (event.key !== "Tab" || phone.matches) return;
+      const links = [...panel.querySelectorAll("a")].filter(visible);
+      const toggle = togglesOf(panel.id).find(visible);
+      if (!links.length || !toggle) return;
+      if (event.shiftKey && document.activeElement === links[0]) {
+        event.preventDefault();
+        toggle.focus();
+      } else if (!event.shiftKey && document.activeElement === links[links.length - 1]) {
+        event.preventDefault();
+        const bar = barFocusables();
+        const next = bar[bar.indexOf(toggle) + 1];
+        closePanels();
+        if (next) next.focus();
+      }
+    });
+    // 電腦版：焦點離開面板（不是回到按鈕）就收起來
     panel.addEventListener("focusout", (event) => {
       if (phone.matches || !event.relatedTarget) return;
       const trigger = togglesOf(panel.id);
@@ -92,24 +125,25 @@
   // 電腦：滑到有面板的項目就展開（像 apple.com），移開稍等一下才收，避免滑過去時閃一下
   document.querySelectorAll(".mainnav__item").forEach((item) => {
     const toggle = item.querySelector("[data-mega-toggle]");
-    const link = item.querySelector("a");
     const stay = () => clearTimeout(hoverTimer);
-    const leave = () => { clearTimeout(hoverTimer); hoverTimer = setTimeout(() => closePanels(), 220); };
+    const leave = () => {
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => { const p = openPanel(); if (p && p.dataset.hover) closePanels(); }, 220);
+    };
     if (!toggle) {
-      // 沒有面板的項目：滑過去時把別的面板收起來
-      item.addEventListener("mouseenter", () => { if (hoverable.matches && openPanel()) { stay(); hoverTimer = setTimeout(() => closePanels(), 120); } });
+      // 沒有面板的項目：滑過去時把滑鼠開的面板收起來
+      item.addEventListener("mouseenter", () => { const p = openPanel(); if (hoverable.matches && p && p.dataset.hover) { stay(); hoverTimer = setTimeout(() => closePanels(), 120); } });
       return;
     }
     const panel = document.getElementById(toggle.getAttribute("aria-controls"));
     item.addEventListener("mouseenter", () => {
       if (!hoverable.matches) return;
       stay();
-      hoverTimer = setTimeout(() => open(panel), 90);
+      if (panel.hidden) hoverTimer = setTimeout(() => open(panel, true), 90);
     });
     item.addEventListener("mouseleave", leave);
     panel.addEventListener("mouseenter", () => { if (hoverable.matches) stay(); });
     panel.addEventListener("mouseleave", () => { if (hoverable.matches) leave(); });
-    if (link) link.addEventListener("focus", () => {});
   });
 
   if (scrim) scrim.addEventListener("click", () => closePanels());

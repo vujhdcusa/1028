@@ -45,6 +45,7 @@ html[data-ui="student-v2"] .masthead--student .mainnav__item > a { min-width: 0;
 .mega__group, .mega__side { min-width: 0; }
 .mega__group ul, .mega__side ul { list-style: none; margin: 0; padding: 0; }
 .mega__h { margin: 0 0 4px; font-size: 14px; font-weight: 700; letter-spacing: 0; color: var(--soft); }
+.mega__note { display: block; margin: -4px 0 4px; font-size: 14px; color: var(--soft); }
 .mega__link {
   display: flex; align-items: center; min-height: 44px; padding: 0 10px; margin-inline: -10px; border-radius: 12px;
   font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--ink); text-decoration: none; overflow-wrap: anywhere;
@@ -61,7 +62,7 @@ html[data-ui="student-v2"] .masthead--student .mainnav__item > a { min-width: 0;
 
 /* 面板打開時，背後的頁面變模糊；點一下遮罩就收起來 */
 .mega-scrim {
-  position: fixed; inset: 0; z-index: 20; background: rgb(30 22 14 / .16);
+  position: fixed; inset: 0; z-index: 0; background: rgb(30 22 14 / .16);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: mega-fade .2s ease;
 }
 .mega-scrim[hidden] { display: none; }

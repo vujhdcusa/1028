@@ -1,0 +1,90 @@
+{# 首頁的五年資料夾（舊版）。F2 把資料夾搬到「我的資料總覽」；總覽功能開關關閉時首頁還是用這一份，維持舊行為。 #}
+{% set add_links = {"grades": url_for("student.learning_profile_upload_page", type="transcript"), "credential": url_for("student.learning_profile_upload_page", type="credential")} %}
+  {# 五年資料夾：收起來，點路線上的節點才打開；放在拼圖前面，不用捲過拼圖才找得到 #}
+  <details class="folders-drawer" id="folders" data-folders-drawer data-tour="五年所有資料都收在這裡。" data-tour-order="5">
+    <summary>五年資料夾</summary>
+    <div class="split mt-1">
+      <section class="folders" data-folders aria-label="五年資料夾">
+        <div class="folder-tabs" role="tablist" aria-label="選擇年級">
+          {% for year in journey.years %}
+          <button class="folder-tab" type="button" role="tab" id="tab-{{ year.grade }}" aria-controls="year-{{ year.grade }}"
+                  style="--year: var(--year-{{ year.grade }});"
+                  data-initial="{{ 'true' if year.grade == (journey.current_grade or 1) else 'false' }}">
+            <span class="mono">0{{ year.grade }}</span>{{ year.label }}{% if year.grade == journey.current_grade %}<span class="folder-tab__now">目前</span>{% endif %}
+            <span class="folder-tab__count">{{ year.count }}</span>
+          </button>
+          {% endfor %}
+        </div>
+        {% for year in journey.years %}
+        <div class="folder-panel" role="tabpanel" id="year-{{ year.grade }}" aria-labelledby="tab-{{ year.grade }}"
+             style="--year: var(--year-{{ year.grade }});" data-year-folder="{{ year.grade }}">
+          <div class="folder-panel__head">
+            <h2>{{ year.label }}</h2>
+            <span class="muted small">{{ year.count }} 筆</span>
+          </div>
+          {% set stop = home.stops[loop.index0] %}
+          {% if stop.plan %}
+          <div class="year-guide">
+            <section class="year-guide__card" aria-label="校方規劃與出處">
+              <h3>學校{{ year.label }}的規劃：{{ stop.plan.todo }}</h3>
+              <details>
+                <summary>課程、證照與準備事項</summary>
+                <p>課程：{{ stop.plan.courses|join("、") }}</p>
+                {% if stop.plan.certs %}<p>可以考：{{ stop.plan.certs|join("、") }}</p>{% endif %}
+                <p>{{ stop.plan.tip }}</p>
+              </details>
+              <p class="small muted">打開科目表，找「{{ year.label }}」的欄位。請比對自己的入學年度。</p>
+              {% for name, url in stop.plan.sources %}
+              <a class="year-guide__source" href="{{ url }}" target="_blank" rel="noopener">{{ name }} ↗</a>
+              {% endfor %}
+            </section>
+            <section class="year-guide__card" aria-label="查看這一年的佐證">
+              <h3>查看{{ year.label }}佐證</h3>
+              <p>在下方找成績、證照或經歷。已附檔的項目會顯示「看原始檔」或檔名。</p>
+              <a class="year-guide__source" href="{{ url_for('student.my_files') }}">到我的檔案找上傳紀錄 →</a>
+            </section>
+          </div>
+          {% endif %}
+          <div class="drawer">
+            {% for key in category_keys %}
+            {% set items = year.categories[key] %}
+            <div class="drawer__col">
+              <h3>{{ category_labels[key] }} <span class="mono">{{ items|length }}</span></h3>
+              {% for item in items %}
+              <div class="paper-item">
+                <b>{{ item.title }}</b>{% if item.detail %}<small>{{ item.detail }}</small>{% endif %}
+                {% if item.document_id %}
+                <a href="{{ url_for('student.learning_profile_document_view', document_id=item.document_id) }}" aria-label="看{{ item.title }}的原始檔">看原始檔 →</a>
+                {% endif %}
+                {% for evidence_id, name, preview_kind in item.attachments %}
+                <a href="{{ url_for('student.evidence_view' if preview_kind else 'student.evidence_download', evidence_id=evidence_id) }}">{{ name }} →</a>
+                {% endfor %}
+              </div>
+              {% else %}
+              <a class="paper-empty" href="{{ add_links.get(key, url_for('student.portfolio_new', category=key)) }}">＋ 新增{{ category_labels[key] }}</a>
+              {% endfor %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+        {% if journey.unsorted_count %}
+        <p class="notice mt-1">有 {{ journey.unsorted_count }} 筆資料還沒填年級，補上年級就會放進資料夾。</p>
+        {% endif %}
+      </section>
+
+      <aside class="sticky form-stack">
+        <section class="sheet target-mini">
+          <div class="sheet__head"><h2>目標校系</h2></div>
+          {% for target in targets %}
+          <a class="paper-item" href="{{ url_for('student.target_gap', program_id=target.program.id) }}">
+            <b>{{ target.program.school_name|replace("國立", "") }} {{ target.program.department_name }}</b>
+            <small>準備度 {{ target.readiness if target.readiness is not none else "—" }}%</small>
+          </a>
+          {% else %}
+          <a class="paper-item" href="{{ url_for('student.target_list') }}"><b>還沒選</b><small>去看學校 →</small></a>
+          {% endfor %}
+        </section>
+      </aside>
+    </div>
+  </details>

@@ -2,10 +2,9 @@
 {% from "partials/year_scene.html" import year_scene_defs %}
 {% from "partials/nav.html" import masthead, footer, guide_deck, next_card with context %}
 {% set page_name = "student-dashboard" %}
-{# F2（2026-11-28）：五年資料夾搬到「我的資料總覽」；首頁只留一顆連過去的按鈕，路線節點帶年級過去 #}
+{# F2（2026-11-28）：五年資料夾搬到「我的資料總覽」；首頁只留一顆連過去的按鈕，路線節點帶年級過去。總覽開關關閉時維持舊行為：首頁照舊放資料夾 #}
 {% set overview_on = show_my_data_overview is not defined or show_my_data_overview %}
-{% set folder_href = url_for('student.my_data') if overview_on else url_for('student.learning_profile') %}
-{% set add_links = {"grades": url_for("student.learning_profile_upload_page", type="transcript"), "credential": url_for("student.learning_profile_upload_page", type="credential")} %}
+{% set folder_href = url_for('student.my_data') if overview_on else '#folders' %}
 {# 五個節點的位置（viewBox 0 0 1000 390）。2026-11-17 換成設計示範那種彎來彎去、不規則的路（使用者要求）：
    每一段都由左往右（x 只增不減），components.js 的小人物才找得到每一站。走過的路只畫到今年那一站。 #}
 {% set route_h = 390 %}
@@ -265,7 +264,7 @@
       <line class="route-note-stem" x1="{{ x }}" x2="{{ x }}" y1="{{ y }}" y2="{{ y - 34 if y < 200 else y + 66 }}"
             style="--year: var(--year-{{ stop.grade }});" aria-hidden="true"/>
       {% endif %}
-      <a href="{{ folder_href }}{% if overview_on %}?grade={{ stop.grade }}{% endif %}" data-stop="{{ stop.grade }}" class="stop-node stop-node--{{ stop.state }}"
+      <a href="{{ folder_href }}{% if overview_on %}?grade={{ stop.grade }}{% else %}" data-open-year="{{ stop.grade }}{% endif %}" data-stop="{{ stop.grade }}" class="stop-node stop-node--{{ stop.state }}"
          style="--year: var(--year-{{ stop.grade }}); --d: {{ loop.index0 * 0.35 }}s;"{% if stop.state == "now" %} aria-current="step"{% endif %}>
         {% if stop.state == "past" %}
         {% for n in range([stop.count, 6]|min) %}
@@ -297,7 +296,7 @@
     {% for stop in home.stops %}
     {% set x, y = stop_xy[loop.index0] %}
     {% if stop.plan %}
-    <a href="{{ folder_href }}{% if overview_on %}?grade={{ stop.grade }}{% endif %}" class="route-note route-note--{{ 'up' if y < 200 else 'down' }} route-note--{{ stop.state }}"
+    <a href="{{ folder_href }}{% if overview_on %}?grade={{ stop.grade }}{% else %}" data-open-year="{{ stop.grade }}{% endif %}" class="route-note route-note--{{ 'up' if y < 200 else 'down' }} route-note--{{ stop.state }}"
        style="--year: var(--year-{{ stop.grade }}); left: {{ x / 10 }}%; {% if y < 200 %}bottom: {{ ((route_h - y + 34) / route_h * 100) | round(2) }}%{% else %}top: {{ ((y + 66) / route_h * 100) | round(2) }}%{% endif %};">
       <b>學校{{ stop.label }}的規劃</b>
       <span>{{ stop.plan.todo }}</span>
@@ -312,7 +311,7 @@
     <ol class="route-list">
       {% for stop in home.stops %}
       <li class="route-list__stop route-list__stop--{{ stop.state }}" style="--year: var(--year-{{ stop.grade }}); --n: {{ loop.index0 }};"{% if stop.state == "now" %} aria-current="step"{% endif %}>
-        <a href="{{ folder_href }}{% if overview_on %}?grade={{ stop.grade }}{% endif %}">
+        <a href="{{ folder_href }}{% if overview_on %}?grade={{ stop.grade }}{% else %}" data-open-year="{{ stop.grade }}{% endif %}">
           <span class="route-list__dot">{{ stop.count if stop.state != "future" else "" }}</span>
           <b>{{ stop.label }}</b><span class="route-list__word">{{ stop.word }}</span>
           {% if stop.state == "now" %}<span class="route-list__here">你在這裡</span>{% endif %}
@@ -328,10 +327,11 @@
     </nav>
   </section>
 
+{% if overview_on %}
   {# F2：五年資料夾搬到總覽；這裡只留入口和目標校系 #}
   <section class="folders-link" id="folders-link" data-tour="五年所有資料都收在「我的資料夾」，依年級分頁。" data-tour-order="5">
-    {% if overview_on %}<a class="folders-link__go" href="{{ url_for('student.my_data') }}">看我的資料夾 →</a>
-    <p class="muted small">專一到專五的成績、證照、活動，依年級分頁收在總覽。</p>{% endif %}
+    <a class="folders-link__go" href="{{ url_for('student.my_data') }}">看我的資料夾 →</a>
+    <p class="muted small">專一到專五的成績、證照、活動，依年級分頁收在總覽。</p>
     <aside class="sheet target-mini">
       <div class="sheet__head"><h2>目標校系</h2></div>
       {% for target in targets %}
@@ -344,6 +344,9 @@
       {% endfor %}
     </aside>
   </section>
+{% else %}
+{% include "partials/home_folders.html" %}
+{% endif %}
 
 </div>
 {% endblock %}
