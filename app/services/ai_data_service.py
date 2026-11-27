@@ -9,6 +9,7 @@ from flask import url_for
 
 from app.models import CredentialRecord, LearningCourseRecord, Portfolio
 from app.services import autobiography_service
+from app.services.ai_privacy import outbound_payload
 from app.services.journey_service import CATEGORY_LABELS
 
 # 還沒選校系時，沒有「簡章必備」的例外，只套用學生自己標的「不放進備審」
@@ -31,6 +32,14 @@ def _lookup(student, items):
         for record in model.query.filter(model.id.in_(ids), model.student_id == student.id):
             found[f"{kind}:{record.id}"] = record
     return found
+
+
+OMITTED = "[已省略敏感內容]"
+
+
+def is_sensitive(text):
+    """和送給 AI 前的遮蔽用同一個規則：含缺曠、請假、遲到這類字樣的整段會被換成 [已省略敏感內容]。"""
+    return outbound_payload(text) == OMITTED
 
 
 def _describe(item, record):
@@ -61,16 +70,20 @@ def overview(student, program=None, items=None):
     for item in items:
         key, label, name, edit_url = _describe(item, records.get(item.get("evidence_id")))
         group = groups.setdefault(key, {"key": key, "label": label, "rows": []})
-        group["rows"].append({"name": name, "detail": item["text"], "edit_url": edit_url})
+        group["rows"].append({"name": name, "detail": item["text"], "edit_url": edit_url,
+                              "skipped": is_sensitive(item["text"])})
     order = ["course", "credential"] + [f"portfolio:{key}" for key in CATEGORY_LABELS]
     ordered = sorted(groups.values(), key=lambda g: order.index(g["key"]) if g["key"] in order else len(order))
     for group in ordered:
-        group["count"] = len(group["rows"])
-    return {"total": len(items), "groups": ordered}
+        group["count"] = sum(1 for row in group["rows"] if not row["skipped"])
+        group["skipped"] = len(group["rows"]) - group["count"]
+    skipped = sum(group["skipped"] for group in ordered)
+    return {"total": len(items) - skipped, "skipped": skipped, "groups": ordered}
 
 
 def modal_payload(data):
-    """放進頁面給「AI 分析中」視窗用：只有類別、筆數與名稱，不含內容與連結。"""
-    return {"total": data["total"],
-            "groups": [{"label": g["label"], "count": g["count"], "names": [i["name"] for i in g["rows"]]}
-                       for g in data["groups"]]}
+    """放進頁面給「AI 分析中」視窗用：只有類別、筆數與名稱，不含內容與連結；會被略過的敏感資料不列。"""
+    return {"total": data["total"], "skipped": data["skipped"],
+            "groups": [{"label": g["label"], "count": g["count"],
+                        "names": [i["name"] for i in g["rows"] if not i["skipped"]]}
+                       for g in data["groups"] if g["count"]]}

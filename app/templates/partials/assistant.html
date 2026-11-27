@@ -66,7 +66,7 @@
     <div class="as-grab" data-assistant-grab aria-hidden="true"></div>
     <header class="assistant__head">
       <div><b id="assistant-title">資管科小助手</b><small>問操作、規定、進度；規劃前會先問你</small></div>
-      {% if user.role == "student" %}<a class="assistant__history-button" href="{{ url_for('student.ai_data') }}">AI 會用到的資料</a>{% endif %}
+      {% if user.role == "student" %}<a class="assistant__history-button" href="{{ url_for('student.ai_data') }}" aria-label="AI 會用到的資料" title="AI 會用到的資料"><span class="as-long">AI 會用到的資料</span><span class="as-short" aria-hidden="true">AI 資料</span></a>{% endif %}
       <button class="assistant__window-action" type="button" data-assistant-reset title="恢復入口預設位置" aria-label="恢復入口預設位置">↺</button>
       <button class="assistant__window-action assistant__expand" type="button" data-assistant-expand aria-label="放大視窗" aria-pressed="false" title="放大視窗">⛶</button>
       <button class="assistant__close" type="button" data-assistant-toggle aria-label="關閉">×</button>

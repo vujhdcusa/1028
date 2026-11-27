@@ -5,7 +5,7 @@
 
 {% block title %}AI 會用到的資料｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "我的資料") }}{% endblock %}
+{% block navigation %}{{ masthead(user, "總覽" if show_my_data_overview is not defined or show_my_data_overview else "成績單") }}{% endblock %}
 
 {% block content %}
 {{ page_band("AI 會用到的資料") }}
@@ -22,7 +22,7 @@
   </section>
 
   {% if data.groups %}
-  <p class="aid-total" role="status">共 {{ data.total }} 筆，分成 {{ data.groups|length }} 類。</p>
+  <p class="aid-total" role="status">共 {{ data.total }} 筆，分成 {{ data.groups|length }} 類。{% if data.skipped %}另有 {{ data.skipped }} 筆含敏感字樣（缺曠、請假、遲到等），送出前會整筆略過。{% endif %}</p>
   <div class="aid-groups">
     {% for group in data.groups %}
     <details class="aid-group" data-ai-group="{{ group.key }}">
@@ -31,7 +31,7 @@
         {% for row in group.rows %}
         <li class="aid-row">
           <details class="aid-row__body">
-            <summary>{{ row.name }}</summary>
+            <summary>{{ row.name }}{% if row.skipped %}（含敏感字樣，已略過）{% endif %}</summary>
             <p class="aid-row__detail">{{ row.detail }}</p>
           </details>
           <a class="aid-row__edit" href="{{ row.edit_url }}" aria-label="編輯：{{ row.name }}" title="編輯">

@@ -5,7 +5,7 @@
   <ul class="ai-used__groups">
     {% for group in ai_used.groups %}
     <li><b>{{ group.label }}</b>　{{ group.count }} 筆
-      <ul>{% for item in group.rows %}<li>{{ item.name }}</li>{% endfor %}</ul>
+      <ul>{% for item in group.rows %}<li>{{ item.name }}{% if item.skipped %}（含敏感字樣，已略過）{% endif %}</li>{% endfor %}</ul>
     </li>
     {% endfor %}
   </ul>

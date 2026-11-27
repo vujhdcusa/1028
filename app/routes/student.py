@@ -323,7 +323,9 @@ def ai_data():
     """「AI 會用到的資料」：列出 AI 會讀的已確認資料（先分類再列清單），每筆可點開看內容並連到編輯頁。"""
     from app.services import ai_data_service
     user = get_current_user()
-    programs = _target_programs_in_order(user)
+    from app.services import target_preferences
+    formal = target_preferences.current(user)  # 第一志願照系統的志願順序（preference_rank）
+    programs = [t.program for t in formal] or _target_programs_in_order(user)
     program = programs[0] if programs else None
     return render_template("student_ai_data.html", user=user, program=program,
                            data=ai_data_service.overview(user, program))

@@ -100,3 +100,60 @@ def test_assets_respect_reduced_motion_and_untouched_shared_files():
     assert "prefers-reduced-motion" in js and "prefers-reduced-motion" in css
     assert "textContent" in js and "innerHTML" not in js
     assert "italic" not in css and "gradient" not in css and "999px" not in css
+
+
+# ---- F45-1：視窗與 AI 實際收到的一致 ----
+def test_sensitive_facts_flagged_like_outbound_payload(app):
+    from app.services.ai_privacy import outbound_payload
+    _seed(app)
+    with app.app_context():
+        stu = User.query.filter_by(username="stu").one()
+        db.session.add(Portfolio(student_id=stu.id, title="測試請假志工", category="service", school_year=3,
+                                 status="confirmed"))
+        db.session.commit()
+    client = login(app)
+    choose_target(app, client)
+    html = client.get("/student/autobiography").get_data(as_text=True)
+    data = _modal_json(html)
+    with app.app_context():
+        stu = User.query.filter_by(username="stu").one()
+        facts = build_facts(stu, AdmissionProgram.query.filter_by(program_code="208003").one())["items"]
+    omitted = [f for f in facts if outbound_payload(f["text"]) == "[已省略敏感內容]"]
+    assert len(omitted) == 1
+    assert data["skipped"] == 1 and data["total"] == len(facts) - 1
+    assert sum(g["count"] for g in data["groups"]) == data["total"]
+    assert "測試請假志工" not in json.dumps(data, ensure_ascii=False)
+
+
+def test_used_list_marks_sensitive_and_adjusts_count(app):
+    _seed(app)
+    with app.app_context():
+        stu = User.query.filter_by(username="stu").one()
+        db.session.add(Portfolio(student_id=stu.id, title="測試遲到經驗", category="service", school_year=3,
+                                 status="confirmed"))
+        db.session.commit()
+    client = login(app)
+    choose_target(app, client)
+    with app.app_context():
+        stu = User.query.filter_by(username="stu").one()
+        prog = AdmissionProgram.query.filter_by(program_code="208003").one()
+        generate_draft(stu, prog, ANSWERS, generate=lambda prompt, schema: {
+            "paragraphs": [{"title": "動機", "text": "我想讀資管。", "sources": ["F1"]}]})
+        n_facts = len(build_facts(stu, prog)["items"])
+    html = client.get("/student/autobiography").get_data(as_text=True)
+    block = re.search(r'<details class="ai-used"[^>]*>(.*?)</details>\s*(?=<)', html, re.S).group(0)
+    assert "含敏感字樣，已略過" in block and "測試遲到經驗" in block
+    assert f"（{n_facts - 1} 筆）" in block
+
+
+# ---- F45-2、F45-5：視窗操作 ----
+def test_dialog_focus_progress_and_close_button(app):
+    _seed(app)
+    client = login(app)
+    choose_target(app, client)
+    html = client.get("/student/autobiography").get_data(as_text=True)
+    assert re.search(r'<h2 id="ai-dialog-title" tabindex="-1">', html)
+    assert re.search(r'data-ai-progress[^>]*aria-live="polite"|aria-live="polite"[^>]*data-ai-progress', html)
+    assert re.search(r'<button[^>]*data-ai-close[^>]*hidden', html)
+    js = (ROOT / "app/static/js/ai-analysis.js").read_text(encoding="utf-8")
+    assert "60000" in js and "focus(" in js and "已看" in js

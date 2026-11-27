@@ -10,8 +10,9 @@ from tests.test_f4_ai_analysis import _seed
 def test_assistant_panel_link_replaced(app):
     client = login(app)
     html = client.get("/student/portfolio").get_data(as_text=True)
-    link = re.search(r'<a class="assistant__history-button" href="([^"]+)">([^<]+)</a>', html)
-    assert link and link.group(1) == "/student/ai-data" and link.group(2) == "AI 會用到的資料"
+    link = re.search(r'<a class="assistant__history-button" href="([^"]+)"[^>]*>(.*?)</a>', html, re.S)
+    assert link and link.group(1) == "/student/ai-data"
+    assert "AI 會用到的資料" in link.group(2) and "AI 資料" in link.group(2)  # 電腦完整、手機精簡
     assert "assistant__history-button" in html and 'assistant__history-button" href="/student/agent/issues"' not in html
 
 
@@ -76,3 +77,64 @@ def test_with_target_note_names_first_choice(app):
 
 def test_requires_student_role(app):
     assert app.test_client().get("/student/ai-data").status_code in (302, 401, 403)
+
+
+# ---- F45-3：第一志願照 preference_rank ----
+def test_first_choice_uses_preference_rank(app):
+    from app.models import AdmissionProgram
+    from app.services.admission_service import published_programs
+    from app.services.transfer_exam import is_transfer
+    client = login(app)
+    choose_target(app, client)
+    with app.app_context():
+        stu = User.query.filter_by(username="stu").one()
+        first = StudentTarget.query.filter_by(student_id=stu.id).one()
+        other = next(p for p in published_programs() if not is_transfer(p) and p.id != first.rule_version_id)
+        first.preference_rank = 2
+        db.session.add(StudentTarget(student_id=stu.id, rule_version_id=other.id, preference_rank=1))
+        db.session.commit()
+        expected = other.department_name
+    html = client.get("/student/ai-data").get_data(as_text=True)
+    assert f"第一志願「{other_label(app, expected)}" in html
+
+
+def other_label(app, department):
+    from app.models import AdmissionProgram
+    with app.app_context():
+        program = AdmissionProgram.query.filter_by(department_name=department).first()
+        return f"{program.school_name} {program.department_name}"
+
+
+# ---- F45-4：小助手按鈕樣式 ----
+def test_assistant_button_css_not_pill_and_short_on_mobile():
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "app/static/css/student-v2/assistant.css").read_text(encoding="utf-8")
+    block = re.search(r"\.as-v2 \.assistant__history-button \{([^}]*)\}", css).group(1)
+    assert "999px" not in block and "border-radius" in block
+    assert "white-space: nowrap" in css and "flex: none" in css or "flex: 0 0 auto" in css
+    assert ".as-long" in css and ".as-short" in css
+
+
+# ---- F45-6：主選單亮起與卡片樣式 ----
+def test_my_data_menu_active_and_card_style(app):
+    client = login(app)
+    html = client.get("/student/ai-data").get_data(as_text=True)
+    assert re.search(r'<a href="[^"]*"[^>]*aria-current="true"[^>]*>我的資料</a>', html)
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "app/static/css/ai-data.css").read_text(encoding="utf-8")
+    block = re.search(r"\.aid-group \{([^}]*)\}", css).group(1)
+    assert "background" in block and "border-radius" in block and "var(--card-glass" in block
+
+
+# ---- F45-7：權限 ----
+def test_teacher_blocked_and_anonymous_redirected(app):
+    with app.app_context():
+        teacher = User(username="tch", display_name="tch", role="teacher")
+        teacher.set_password("pw")
+        db.session.add(teacher)
+        db.session.commit()
+    assert login(app, "tch").get("/student/ai-data").status_code == 403
+    response = app.test_client().get("/student/ai-data")
+    assert response.status_code in (302, 401, 403)
+    if response.status_code == 302:
+        assert "/login" in response.headers["Location"]

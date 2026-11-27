@@ -10,7 +10,13 @@
   try { data = JSON.parse(source.textContent); } catch (error) { return; }
   var list = dialog.querySelector("[data-ai-list]");
   var counts = dialog.querySelector("[data-ai-counts]");
+  var progress = dialog.querySelector("[data-ai-progress]");
+  var closeButton = dialog.querySelector("[data-ai-close]");
+  var title = dialog.querySelector("#ai-dialog-title");
   var timer = null;
+  var closeTimer = null;
+  var canClose = false;
+  var CLOSE_AFTER_MS = 60000;  // 等太久時才讓學生關掉視窗；在那之前 Esc 也擋住，免得誤關
 
   function reduced() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -32,12 +38,18 @@
     });
     return all;
   }
+  function say(done, total) { progress.textContent = total ? "已看 " + done + "／" + total + " 筆" : ""; }
   function start() {
     var all = names();
     list.textContent = "";
     fillCounts();
+    say(0, all.length);
+    canClose = false;
+    closeButton.hidden = true;
+    closeTimer = window.setTimeout(function () { canClose = true; closeButton.hidden = false; }, CLOSE_AFTER_MS);
     if (reduced() || all.length === 0) {
       all.forEach(function (text) { add(list, "li", text); });
+      say(all.length, all.length);
       return;
     }
     var index = 0;
@@ -45,11 +57,13 @@
     timer = window.setInterval(function () {
       if (index >= all.length) { window.clearInterval(timer); timer = null; return; }
       add(list, "li", all[index++]);
+      say(index, all.length);
       list.scrollTop = list.scrollHeight;
     }, step);
   }
   function stop() {
     if (timer) { window.clearInterval(timer); timer = null; }
+    if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = null; }
     if (dialog.open) dialog.close();
   }
 
@@ -60,7 +74,10 @@
     if (!dialog.showModal || dialog.open) return;
     start();
     dialog.showModal();
+    if (title) title.focus();
   });
-  dialog.addEventListener("cancel", function (event) { event.preventDefault(); });  // 送出中不讓 Esc 關掉
+  // 送出中不讓 Esc 關掉；等了一分鐘後才可以
+  dialog.addEventListener("cancel", function (event) { if (!canClose) event.preventDefault(); else stop(); });
+  closeButton.addEventListener("click", stop);
   window.addEventListener("pageshow", stop);  // 按「上一頁」回來時收起
 })();
