@@ -265,6 +265,22 @@ def _course_needs_score(course):
     return _blank_score(course) and str(course.get("status_mark") or "").strip() not in {"抵", "免", "補"}
 
 
+def _course_groups(courses):
+    """成績單依年級、學期分組，最近的學期排最前面；標題列用的門數與平均在這裡算好。"""
+    buckets = {}
+    for course in courses:
+        year = course.year_for_placement
+        label = course.school_year or course.grade_level or "—"
+        buckets.setdefault((year or 0, str(course.semester or ""), str(label)), []).append(course)
+    groups = []
+    for (year, semester, label), items in sorted(buckets.items(), reverse=True):
+        scores = [float(c.score) for c in items if isinstance(c.score, (int, float))]
+        average = round(sum(scores) / len(scores)) if scores else None
+        groups.append({"label": f"{label}年級" if str(label).isdigit() else label,
+                       "semester": semester or "—", "courses": items, "average": average})
+    return groups
+
+
 def _learning_profile_page(kind):
     user = get_current_user()
     documents = SourceDocument.query.filter_by(owner_id=user.id, document_type=kind).order_by(
@@ -281,6 +297,7 @@ def _learning_profile_page(kind):
         documents=documents,
         outputs=outputs,
         courses=courses,
+        course_groups=_course_groups(courses),
         credentials=credentials,
         record_state=learning_profile_state,
     )

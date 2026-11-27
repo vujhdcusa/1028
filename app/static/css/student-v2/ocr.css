@@ -525,3 +525,7 @@
 [data-ui="student-v2"] .sv2-progress__steps li.is-done b::before { content: "✓"; font-size: var(--fs-sm); }
 [data-ui="student-v2"][data-theme="dark"] .sv2-progress__steps li.is-done b { color: #171411; }
 [data-ui="student-v2"] .sv2-progress__hint { margin: 12px 0 0; color: var(--soft); font-size: var(--fs-xs); }
+
+/* R4a 成績單依年級學期收合：只影響 learning_profile.html 的 .course-group */
+[data-ui="student-v2"] .course-group { border-top: 1px solid var(--line); }
+[data-ui="student-v2"] .course-group__head { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; }
