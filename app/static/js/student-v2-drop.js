@@ -152,6 +152,16 @@
       form.submit();
     });
     if (reduce) { box.classList.add("is-reduced"); }
-    xhr.send(new FormData(form));
+    // 11-27：大張照片先在瀏覽器壓縮再送（upload-progress.js 的 uploadShrink；沒有就照原檔送）
+    var shrink = window.uploadShrink || function (f) { return Promise.resolve(f); };
+    shrink(file).then(function (small) {
+      var data = new FormData(form);
+      if (small !== file) {
+        data.set(input.name, small, small.name);
+        var note = box.querySelector(".sv2-progress__title");
+        if (note) { note.setAttribute("title", "已壓縮 " + Math.round(file.size / 1024) + " KB → " + Math.round(small.size / 1024) + " KB"); }
+      }
+      xhr.send(data);
+    });
   });
 })();
