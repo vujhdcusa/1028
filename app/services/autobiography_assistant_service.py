@@ -138,6 +138,7 @@ def generate_rewrite(redacted_text: str, style_hint: str = "concise", callers=No
     }
 
     try:
+        ai_gateway.require("autobiography_assistant")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
         result, _used = ai_gateway.generate_json(prompt, schema, callers=callers)
         rewritten = result.get("rewritten", "").strip()
         if rewritten:

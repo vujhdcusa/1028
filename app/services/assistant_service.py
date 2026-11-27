@@ -245,6 +245,7 @@ def gateway_answer(question, known, user=None, registry=None):
               f"\n問題：{question}"
               + (f"\n使用者的資料（系統查詢結果）：\n{personal}" if personal else "")
               + (f"\n科上文件：\n{context}" if context else ""))
+    ai_gateway.require("assistant_chat")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
     result, _provider = ai_gateway.generate_json(prompt, GATEWAY_SCHEMA, known=known)
     answer = str((result or {}).get("answer", "")).strip() if isinstance(result, dict) else ""
     sources = []
@@ -263,6 +264,10 @@ def ask(user, message, history=None, page="", chat=None):
     message = raw_message[:MAX_TEXT]
     if not message:
         return {"answer": "請輸入你的問題。", "steps": [], "sources": []}
+    from app.services import ai_catalog
+    if not ai_catalog.enabled("assistant_chat"):  # G9：管理員關閉小助手的 AI，改用離線的科上文件查詢
+        answer, found = offline_answer(message, "管理員已關閉這項 AI 功能")
+        return {"answer": answer, "steps": ["查科上規定"], "sources": found}
     student_refs = temporary_student_refs(user) if user.role == "teacher" else {}
     known = known_identities()
     chat_identities = _chat_identities(known, student_refs)

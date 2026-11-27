@@ -46,8 +46,20 @@
     <h2 id="grp-{{ group.code }}" class="switch-group">{{ group.label }}</h2>
     <ul class="bricks">
       {% for item in group["items"] %}
-      <li class="brick{% if (item.reads ~ item.saves)|length > 80 %} brick--wide{% endif %}" data-ai-item="{{ item.key }}" data-brick>
+      <li class="brick{% if (item.reads ~ item.saves)|length > 80 %} brick--wide{% endif %}{% if item.switchable and not item.on %} brick--off{% endif %}" id="brick-{{ item.key }}" data-ai-item="{{ item.key }}" data-brick data-on="{{ 1 if item.on else 0 }}">
+        {% if item.switchable %}
+        <form method="post" action="{{ url_for('admin.ai_feature_switch', key=item.key) }}" class="brick__switch" data-ai-switch="{{ item.key }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="enabled" value="{{ 0 if item.on else 1 }}">
+          <button class="pill-switch" type="submit" role="switch" aria-checked="{{ 'true' if item.on else 'false' }}"{% if item.on %} data-confirm-off="關閉「{{ item.name }}」？關閉後這項功能會改走不用 AI 的做法，資料都不會刪除，隨時可以再開啟。"{% endif %}
+                  aria-label="{{ item.name }}：{{ '開啟中' if item.on else '已關閉' }}，按一下{{ '關閉' if item.on else '開啟' }}">
+            <span class="pill-switch__track" aria-hidden="true"><span class="pill-switch__on">已開啟</span><span class="pill-switch__off">已關閉</span><span class="pill-switch__knob"></span></span>
+          </button>
+        </form>
+        {% endif %}
         <h3><a class="brick__go" href="{{ url_for(item.go) }}">{{ item.name }}</a></h3>
+        {% if item.switchable %}<p class="brick__state" data-ai-state>{{ item.name }}：{% if item.on %}開啟中{% else %}<span class="brick__off-note">已關閉</span>（管理員已關閉這項 AI 功能）{% endif %}</p>
+        {% else %}<p class="brick__state" data-ai-state>不呼叫 AI，沒有開關</p>{% endif %}
         <p class="brick__where">{% if item.link %}<a href="{{ url_for(item.link) }}">{{ item.where }}</a>{% else %}{{ item.where }}{% endif %}</p>
         <dl>
           <dt>會讀哪些資料</dt><dd>{{ item.reads }}</dd>
@@ -61,4 +73,11 @@
   </section>
   {% endfor %}
 </section>
+<script>
+  // 關閉前確認一次，避免誤觸；取消就維持原狀（要比 switch.js 先攔下，所以用捕捉階段）
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest("button[data-confirm-off]");
+    if (button && !window.confirm(button.getAttribute("data-confirm-off"))) { event.preventDefault(); event.stopPropagation(); }
+  }, true);
+</script>
 {% endblock %}

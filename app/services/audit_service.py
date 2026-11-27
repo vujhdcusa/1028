@@ -25,6 +25,7 @@ ACTION_LABELS = {
     "admin.login_security": "設定管理員登入網段",
     "ai.settings": "調整 AI 設定",
     "ai.model": "調整 AI 使用的模型",
+    "ai.feature_switch": "切換單一 AI 功能的開關",
     "ai_runs.export": "匯出 AI 執行紀錄（已遮蔽姓名學號）",
     "admin.student_batch.create": "管理員批次新增學生",
     "student.welcome_done": "看完歡迎頁",

@@ -154,7 +154,7 @@ def run_patrol(requester, decide=AUTO, fetch=None, generate=None, search=None, r
     if decide == AUTO:
         decide = pick_decider(INSTRUCTION)  # 11-27：「AI 設定」裡任一家 AI 都能決定下一步
     from app.services import ai_gateway
-    can_extract = generate is not None or ai_gateway.ready()  # 11-11：任何一家管理員啟用的 AI 都可以擷取
+    can_extract = generate is not None or ai_gateway.ready("admission_agent")  # 11-11：任何一家管理員啟用的 AI 都可以擷取
     can_search = search is not None or ai_ready()
     return run(task_type="agent_patrol", goal=GOAL, tools=_tools(requester, fetch, generate, search, resolve),
                requester=requester, decide=decide, fallback=_fixed_plan(can_extract, can_search), max_steps=12)

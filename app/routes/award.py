@@ -32,7 +32,7 @@ def _read_rows(user, stored_path, safe_name):
     from app.services import ai_gateway
     from app.services.deidentify import known_values_for
     known = known_values_for(user)
-    if not ai_gateway.ready():
+    if not ai_gateway.ready("award_classify"):
         return award_record_service.extract_rows(stored_path, safe_name, known)
     try:
         ai_quota_service.consume(user)

@@ -1,8 +1,9 @@
 # 管理員「AI 與 Agent」分類的頁面（2026-11-28，G 批）。掛在 admin_bp 上，網址都在 /admin 底下。
-from flask import render_template, request
+from flask import abort, redirect, render_template, request, url_for
 
 from app.routes.admin import admin_bp
 from app.routes.main import get_current_user, role_required
+from app.extensions import db
 from app.services import ai_catalog
 
 
@@ -35,3 +36,14 @@ def ai_models_page():
                                                               for name in ai_gateway.PROVIDERS})
         message = f"已儲存，改了 {len(changes)} 家的模型。" if changes else "沒有任何變動。"
     return render_template("admin_ai_models.html", user=get_current_user(), data=ai_models.overview(), message=message)
+
+
+@admin_bp.post("/admin/ai-overview/switch/<key>")
+@role_required("admin")
+def ai_feature_switch(key):
+    """AI 總覽每一塊的開關：點了就切換（關閉前頁面會先確認）。只有管理員；資料都保留，只是功能改走替代做法。"""
+    if not ai_catalog.switchable(key):
+        abort(404)
+    ai_catalog.save_enabled(key, request.form.get("enabled") == "1", get_current_user())
+    db.session.commit()
+    return redirect(url_for("admin.ai_overview", _anchor=f"brick-{key}"))

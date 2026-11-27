@@ -13,6 +13,9 @@
 .brick:hover { border-color: var(--accent, #2a6df4); }
 .brick a:not(.brick__go), .brick button, .brick form { position: relative; z-index: 1; }
 .brick__where { font-size: 0.8rem; color: var(--muted, #5b6470); }
+.brick .brick__switch { position: absolute; top: 0.5rem; right: 0.6rem; z-index: 2; margin: 0; }
+.brick[data-brick] h3 { padding-right: 3.8rem; }
+.brick__state { font-size: 0.85rem; color: var(--muted, #5b6470); }
 .brick--off { opacity: 0.55; background: var(--surface-alt, #f3f4f6); }
 .brick__off-note { font-weight: 700; }
 

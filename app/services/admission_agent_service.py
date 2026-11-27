@@ -472,7 +472,7 @@ def extract_programs(change, requester, generate=None):
         page_text = ""
     except Exception:  # 壞掉或加密的 PDF
         page_text = ""
-    if generate is None and not ai_gateway.ready():
+    if generate is None and not ai_gateway.ready("admission_agent"):
         return _finish(task, "failed", error="AI 沒有開啟：請管理員到「AI 設定」啟用至少一家 AI。")
     if not page_text.strip() and generate is None:
         return _finish(task, "failed", error="這份簡章讀不到文字，也沒辦法用 OCR 辨識，請改上傳文字版 PDF。")
@@ -482,6 +482,7 @@ def extract_programs(change, requester, generate=None):
         if generate is not None:
             result = generate(prompt, EXTRACT_SCHEMA, [])
         else:
+            ai_gateway.require("admission_agent")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
             result, provider = ai_gateway.generate_json(prompt, EXTRACT_SCHEMA)
     except AIUnavailable as exc:
         return _finish(task, "failed", error=str(exc))

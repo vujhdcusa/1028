@@ -263,8 +263,8 @@ def generate(viewer, today=None, ai_call=None, ai_ready=None):
 
     if ai_call is None:
         from app.services import ai_gateway
-        ready = ai_gateway.ready() if ai_ready is None else ai_ready
-        ai_call = ai_gateway.generate_json
+        ready = ai_gateway.ready("term_review") if ai_ready is None else ai_ready
+        ai_call = ai_gateway.generate_json  # 關閉時 ready("term_review") 已是 False，不會呼叫
     else:
         ready = True if ai_ready is None else ai_ready
 

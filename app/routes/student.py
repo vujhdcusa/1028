@@ -1395,6 +1395,7 @@ def project_analyze(portfolio_id):
                       "summary 請分四行寫：用途：…／使用技術：（程式語言、套件或工具）…／主要功能：…／"
                       "目前進度：（依檔案清單與說明判斷，例如主程式是否只是預留位置）…。"
                       "uncertain 寫資料中看不出來的事。\n資料：\n" + content)
+            ai_gateway.require("project_analyze")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
             result, _ = ai_gateway.generate_json(prompt, schema, known=deidentify.known_values_for(user))
             if not isinstance(result, dict):
                 raise ValueError("分析結果格式不正確")
@@ -1409,7 +1410,10 @@ def project_analyze(portfolio_id):
             error = str(exc)
         except AIUnavailable as exc:
             # 說出真正原因（11-26：沒開 AI 卻寫「請稍後再試」，再試幾次都一樣）
-            if not ai_gateway.order():
+            from app.services import ai_catalog
+            if not ai_catalog.enabled("project_analyze"):
+                error = ai_gateway.DISABLED + "。你可以直接開啟原始連結自己閱讀。"
+            elif not ai_gateway.order():
                 error = "系統還沒有開啟 AI 小助手，請管理員到「AI 設定」啟用（例如本機 Ollama）。你也可以直接開啟原始連結。"
             else:
                 error = f"小助手目前無法完成分析（{str(exc)[:200]}）。可以稍後再試或直接開啟原始連結。"
@@ -1461,7 +1465,10 @@ def record_summarize(portfolio_id):
         except storage_service.StorageUnavailable as exc:
             error = str(exc)
         except AIUnavailable as exc:
-            if not ai_gateway.order():
+            from app.services import ai_catalog
+            if not ai_catalog.enabled("record_summary"):
+                error = ai_gateway.DISABLED + "。你可以自己填寫這三段。"
+            elif not ai_gateway.order():
                 error = "系統還沒有開啟 AI 小助手，請管理員到「AI 設定」啟用。你也可以自己填寫這三段。"
             else:
                 error = f"AI 目前無法完成整理（{str(exc)[:200]}）。可以稍後再試，或自己填寫。"
@@ -2989,7 +2996,8 @@ def autobiography_generate():
     used_own_key = bool(own_key)
     try:
         # 學校金鑰每人每天有次數限制；先扣，AI 失敗時 rollback 就會退回
-        if not own_key and ai_ready() and not autobiography_service.ollama_ready():
+        from app.services import ai_catalog
+        if not own_key and ai_ready() and not autobiography_service.ollama_ready() and ai_catalog.enabled("autobiography_draft"):
             ai_quota_service.consume(user)
         output = autobiography_service.generate_draft(user, program, answers, api_key=own_key)
         audit_service.record(user, "autobiography.generate", "learning_profile_output", output.id,

@@ -57,7 +57,7 @@ def refresh_if_due():
     if (
         (cached and checked_at and now - checked_at < REFRESH_AFTER)
         or time.monotonic() < state["retry_at"]
-        or not ai_gateway.ready()
+        or not ai_gateway.ready("graduation_policy")
         or not state["lock"].acquire(blocking=False)
     ):
         return response

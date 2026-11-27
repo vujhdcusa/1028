@@ -117,6 +117,7 @@ class GatewayDecider:
                   "已經可以結束就回 {\"finish\": 給使用者看的繁體中文總結}。工具名稱只能從上面的清單選；"
                   "做過的步驟不要再做一次，資料夠了就結束。")
         known = self.known if self.known is not None else known_identities()
+        ai_gateway.require("agent_patrol")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
         result, _provider = ai_gateway.generate_json(prompt, DECISION_SCHEMA, known=known)
         if not isinstance(result, dict):
             raise AIUnavailable("AI 沒有給出下一步。")
@@ -138,10 +139,13 @@ class GatewayDecider:
 def pick_decider(instruction, chat=None):
     """選誰來決定下一步：有 Gemini（或測試給了假的 chat）用原生工具呼叫；沒有 Gemini 但「AI 設定」開了其他 AI，
     用 GatewayDecider；都沒有回傳 None（固定流程）。"""
+    from app.services import ai_catalog
+    if not ai_catalog.enabled("agent_patrol"):  # 管理員關閉巡檢的 AI：走固定流程
+        return None
     if chat is not None or gemini_client.ai_ready():
         return AiDecider(instruction, chat=chat)
     from app.services import ai_gateway
-    if ai_gateway.ready():
+    if ai_gateway.ready("agent_patrol"):
         return GatewayDecider(instruction)
     return None
 

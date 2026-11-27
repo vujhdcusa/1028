@@ -109,6 +109,7 @@ def draft_summary(portfolio, user, evidence):
               "請用繁體中文、只依資料內容，為這筆經歷寫草稿；資料看不出來的部分寫「無法確認」，不要編造。"
               "summary 寫這段經歷做了什麼（約一段話）；highlights 寫具體成果或數字（一兩句）；"
               "learned 寫學到什麼（用第一人稱，一段話）。\n資料：\n" + content)
+    ai_gateway.require("record_summary")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
     result, _ = ai_gateway.generate_json(prompt, schema, known=known)
     if not isinstance(result, dict):
         raise ValueError("AI 回傳的格式不正確")

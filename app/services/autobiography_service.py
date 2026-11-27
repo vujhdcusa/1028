@@ -581,12 +581,17 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
     known = {fact["id"] for fact in facts["items"]}
     questions = guided_questions(program)
     answers = {question["key"]: (answers.get(question["key"]) or "").strip()[:1000] for question in questions}
-    use_ollama = not api_key and ollama_ready()
+    from app.services import ai_catalog
+    ai_off = generate is None and not ai_catalog.enabled("autobiography_draft")
+    if ai_off:
+        # G9：管理員關閉這項 AI：一律用範本段落（學生自己改寫），不管有沒有自己的金鑰
+        api_key = None
+    use_ollama = not api_key and not ai_off and ollama_ready()
     # 11-27 走查：沒有 Gemini、也沒設自傳專用的 Ollama 時，改照「AI 設定」（OpenAI 相容、Anthropic、本機 Ollama 等）
     from app.services import ai_gateway
-    use_gateway = generate is None and not api_key and not ai_ready() and not use_ollama and ai_gateway.ready()
+    use_gateway = generate is None and not ai_off and not api_key and not ai_ready() and not use_ollama and ai_gateway.ready()
     gateway_provider = None
-    if generate is None and not api_key and not ai_ready() and not use_ollama and not use_gateway:
+    if generate is None and (ai_off or (not api_key and not ai_ready() and not use_ollama and not use_gateway)):
         paragraphs, provider = _demo_paragraphs(facts, answers, questions), "demo"
     else:
         prompt = _prompt(student, program, facts, answers, questions)

@@ -212,6 +212,7 @@ def family_paragraph(student, raw):
     prompt = ("你是資管科的自傳小助手。請把學生說的家庭生活整理成一段自傳文字（第一人稱、約 100 到 200 字、語氣自然誠懇）。"
               "只能使用學生說的內容，不可以編造事實、數字或人物；不要加標題。只輸出 JSON：{\"text\": \"...\"}。\n學生說的：" + safe_text)
     try:
+        ai_gateway.require("internship_resume_bio")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
         result, _provider = ai_gateway.generate_json(prompt, FAMILY_SCHEMA)
         text = str(result.get("text", "")).strip()
         if text:

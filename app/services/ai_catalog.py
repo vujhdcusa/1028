@@ -12,6 +12,7 @@
 - switch：受不受功能開關控制（文字說明）
 - modules：呼叫 AI 的程式檔，給掃描測試核對
 """
+from app.extensions import db
 from app.services import ai_gateway, ai_run_log
 
 GROUPS = (
@@ -117,8 +118,56 @@ ITEMS = (
      "modules": ["app/services/agent_engine.py", "app/services/agent_patrol.py"]},
 )
 
+# 不呼叫 AI 的項目（只是列出讓管理員知道），沒有功能開關
+NO_SWITCH_KEYS = ("staff_rules_search", "security_check")
+SWITCH_PREFIX = "ai_feature_"  # system_settings 的鍵：ai_feature_<key>，值 "1" 開啟、"0" 關閉
+SWITCH_ACTION = "ai.feature_switch"
+
 # 定義或轉接 AI 呼叫的檔案本身，不算「呼叫點」
 DEFINERS = ("app/services/gemini_client.py", "app/services/ollama_client.py", "app/services/ai_gateway.py")
+
+
+def get_item(key):
+    return next((item for item in ITEMS if item["key"] == key), None)
+
+
+def switchable(key):
+    return get_item(key) is not None and key not in NO_SWITCH_KEYS
+
+
+def enabled(key):
+    """這個 AI 功能目前有沒有開。沒設定過＝開啟（跟 feature_switches 的 default: True 一樣）。
+
+    資料庫讀取出錯時也當作「開啟」：和 feature_switches.is_enabled（出錯當關閉）刻意相反。
+    那邊是「不把可能壞掉的入口亮出來」；這裡若出錯就關掉，整站的 AI 功能會因為一次資料庫小錯誤全部失效，
+    傷害更大。功能真的要關，是管理員在總覽按的，不該被錯誤誤觸發。
+    """
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.models import SystemSetting
+    try:
+        row = SystemSetting.query.filter_by(key=SWITCH_PREFIX + key).first()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return True
+    return row is None or row.value != "0"
+
+
+def save_enabled(key, on, actor):
+    """存開關並寫操作紀錄（資料與歷史都不刪）；呼叫端負責 commit。回傳 (有沒有變動)。"""
+    from app.models import AuditLog, SystemSetting
+    if not switchable(key):
+        raise KeyError(key)
+    previous = enabled(key)
+    row = SystemSetting.query.filter_by(key=SWITCH_PREFIX + key).first()
+    value = "1" if on else "0"
+    if row:
+        row.value, row.updated_by_id = value, actor.id
+    else:
+        db.session.add(SystemSetting(key=SWITCH_PREFIX + key, value=value, updated_by_id=actor.id))
+    db.session.add(AuditLog(user_id=actor.id, action=SWITCH_ACTION, target_type="system_setting",
+                            detail_json={"feature": key, "from": previous, "to": bool(on)}))
+    return previous != bool(on)
 
 
 def grouped():
@@ -167,6 +216,7 @@ def overview():
               for name in order]
     counts = _usage_counts()
     groups = [{"code": code, "label": label,
-               "items": [{**item, "usage_text": usage_text(item, counts)} for item in items]}
+               "items": [{**item, "usage_text": usage_text(item, counts), "switchable": switchable(item["key"]),
+                          "on": enabled(item["key"])} for item in items]}
               for code, label, items in grouped()]
     return {"order": order, "models": models, "groups": groups, "item_count": len(ITEMS), "month": usage_month()}

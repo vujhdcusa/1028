@@ -69,6 +69,7 @@ def generate(student, choices):
     names = [(student.display_name or "", "〔姓名〕")] if student.display_name else []
     provider, note = "rules", "AI 目前沒有開啟，先把你寫的和勾選的資料排好，請自己再修。"
     try:
+        ai_gateway.require("internship_resume_bio")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
         result, used = ai_gateway.generate_json(_prompt(material), SCHEMA, known=names)
         sections = {key: str(result.get(key, "")).strip()[:MAX_CHARS * 2] for key in SECTION_KEYS}
         provider, note = used, "小助手已整理，請逐段看過再改成你自己的話，改好按儲存。"
