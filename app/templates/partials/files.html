@@ -1,3 +1,4 @@
+{% from "partials/link_preview.html" import link_preview %}
 {# 上傳與預覽的共用元件。改上傳框或縮圖的樣子，只要改這一個檔案。
    用法：
      {% from "partials/files.html" import upload_field, evidence_grid, lightbox with context %}
@@ -48,8 +49,8 @@
   {% set view_url = url_for(view_endpoint, **{id_arg: evidence.id}) %}
   <li class="evidence-tile">
     {% if evidence.external_url %}
-    {# 作品連結不是檔案：直接開原網址 #}
-    <a class="evidence-tile__thumb evidence-tile__file" href="{{ evidence.external_url }}" target="_blank" rel="noopener noreferrer">連結<small>開啟網址</small></a>
+    {# 作品連結不是檔案：能嵌入的雲端網域直接預覽，其餘只給開啟按鈕 #}
+    {{ link_preview(evidence) }}
     {% elif evidence.preview_kind == "image" %}
     <button type="button" class="evidence-tile__thumb" data-lightbox="{{ view_url }}" aria-label="放大 {{ evidence.display_name }}">
       <img src="{{ view_url }}" alt="{{ evidence.display_name }}" loading="lazy">

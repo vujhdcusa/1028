@@ -1,0 +1,13 @@
+{# 連結佐證：能嵌入的網域放 iframe 預覽，再附「在新分頁開啟」；不能嵌入就只放按鈕。
+   不加 sandbox：Google 雲端與 Canva 的預覽需要執行腳本，加了會變空白；改用 no-referrer 降低外洩。 #}
+{% macro link_preview(evidence) %}
+{% set embed = evidence.external_url | embed_url %}
+{% set label = evidence.external_url | source_label %}
+<div class="link-preview">
+  {% if embed %}
+  <iframe class="link-preview__frame" src="{{ embed }}" loading="lazy" referrerpolicy="no-referrer"
+          title="{{ label }}預覽：{{ evidence.display_name }}" allowfullscreen></iframe>
+  {% endif %}
+  <a class="link-preview__open" href="{{ evidence.external_url }}" target="_blank" rel="noopener noreferrer">在新分頁開啟（{{ label }}）</a>
+</div>
+{% endmacro %}

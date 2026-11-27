@@ -47,6 +47,9 @@ def create_app(config_overrides=None):
     app.add_template_filter(taipei_time, "taipei_time")
     from app.services.autobiography_service import fact_brief
     app.add_template_filter(fact_brief, "fact_brief")  # 自傳素材卡片只顯示短版（11-26）
+    from app.services.link_preview import embed_url, source_label
+    app.add_template_filter(embed_url, "embed_url")  # 雲端連結嵌入預覽
+    app.add_template_filter(source_label, "source_label")
 
     def teacher_title(name):
         """名字後面加「老師」；名字本身已經是「陳導師」「王老師」這類稱謂時不重複加（避免「陳導師 老師」）。"""
