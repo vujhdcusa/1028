@@ -46,7 +46,9 @@ def my_data_cards(user):
     if gallery["own"]:
         award["latest"] = gallery["own"][0].title
     elif gallery["rewards"]:
-        award["latest"] = gallery["rewards"][0].name or gallery["rewards"][0].reason
+        first = gallery["rewards"][0]
+        # 學校獎勵常沒有名稱：改用原因前 20 字，原因也空就寫「學校獎勵」
+        award["latest"] = first.name or (first.reason or "")[:20] or "學校獎勵"
 
     return [
         {"group": "修課紀錄", "cards": [transcript]},

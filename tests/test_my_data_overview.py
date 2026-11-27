@@ -169,3 +169,20 @@ def test_ai_source_pick_fieldset_cannot_overflow(tmp_path):
     css = (Path(app.root_path) / "static" / "css" / "design-system.css").read_text(encoding="utf-8")
     rule = css[css.index("fieldset.source-pick {"):]
     assert "min-width: 0" in rule.split("}")[0] and "overflow-wrap: anywhere" in rule.split("fieldset.source-pick label")[1].split("}")[0]
+
+
+def test_award_card_latest_falls_back_to_reason_then_default(tmp_path):
+    from app.models import SchoolAwardRecord
+    app = make_app(tmp_path)
+    with app.test_request_context():
+        student = _student()
+        reason = "參加合成校慶活動表現優良，特予嘉獎一次以資鼓勵"
+        db.session.add(SchoolAwardRecord(student_id=student.id, record_key="a", record_type="reward", name="",
+                                         count=1, reason=reason, date="114/10/01"))
+        db.session.commit()
+        cards = {c["key"]: c for g in my_data_cards(student) for c in g["cards"]}
+        assert cards["award"]["latest"] == reason[:20]
+        SchoolAwardRecord.query.update({"reason": ""})
+        db.session.commit()
+        cards = {c["key"]: c for g in my_data_cards(student) for c in g["cards"]}
+        assert cards["award"]["latest"] == "學校獎勵"
