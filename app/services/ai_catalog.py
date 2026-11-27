@@ -1,0 +1,168 @@
+"""AI 功能清單（2026-11-28，G 批）：管理員「AI 總覽」頁的資料來源。
+
+程式裡每一個會呼叫 AI 的地方都要列在這裡（tests/test_ai_catalog.py 會掃描 app/ 底下呼叫 `generate_json(` 的檔案，
+沒有出現在任何一項 `modules` 的就算漏列）。新增 AI 功能時，請在 ITEMS 加一項，不要只改畫面。
+
+欄位：
+- key：代號；name：白話功能名稱；group：誰在用（GROUPS 的代號）
+- where：在哪一頁（文字）；link：管理員頁面的 endpoint（學生、導師頁面不放連結，管理員打不開）
+- go：點積木要去的管理員頁（該功能的設定頁或說明）
+- reads：會讀哪些資料；saves：會不會存結果
+- usage：最近 30 天次數的來源，("autobiography", "draft") 這種；沒有就是 None（顯示「沒有紀錄」）
+- switch：受不受功能開關控制（文字說明）
+- modules：呼叫 AI 的程式檔，給掃描測試核對
+"""
+from app.services import ai_gateway, ai_run_log
+
+GROUPS = (
+    ("student", "學生在用"),
+    ("teacher", "導師在用"),
+    ("staff", "科辦與主任在用"),
+    ("admin", "管理員在用"),
+    ("system", "系統自動（Agent 巡檢）"),
+)
+
+NO_SWITCH = "不受功能開關控制；「AI 設定」沒有啟用任何 AI 時，改走不用 AI 的固定流程。"
+
+ITEMS = (
+    # ---------- 學生 ----------
+    {"key": "autobiography_draft", "name": "幫學生擬自傳草稿", "group": "student",
+     "where": "學生端「自傳」頁的「產生草稿」", "link": None, "go": "admin.ai_settings_page",
+     "reads": "學生已確認的成績、證照與經歷、目標校系；姓名、學號先遮蔽再送出。",
+     "saves": "存成草稿，學生讀過、修改、按存檔才算數；有留操作紀錄。",
+     "usage": ("autobiography", "draft"), "switch": NO_SWITCH,
+     "modules": ["app/services/autobiography_service.py"]},
+    {"key": "autobiography_assistant", "name": "自傳小助手（改寫建議）", "group": "student",
+     "where": "學生端「自傳」頁的小助手", "link": None, "go": "admin.ai_settings_page",
+     "reads": "學生正在寫的那一段自傳與已確認資料。",
+     "saves": "只存「建議」，學生按接受才會改到自傳。",
+     "usage": ("autobiography", "rewrite"), "switch": NO_SWITCH,
+     "modules": ["app/services/autobiography_assistant_service.py"]},
+    {"key": "assistant_chat", "name": "右下角小助手聊天", "group": "student",
+     "where": "學生與導師端右下角的小助手", "link": None, "go": "admin.ai_settings_page",
+     "reads": "科上規定文件，以及學生本人的資料概況（導師看自己班的學生，用代號代替姓名）。",
+     "saves": "對話不存；「規劃待辦」要學生按同意才建立紀錄。",
+     "usage": None, "switch": NO_SWITCH,
+     "modules": ["app/services/assistant_service.py", "app/services/assistant_tools.py"]},
+    {"key": "record_summary", "name": "幫學生把實習與學習檔案整理成摘要", "group": "student",
+     "where": "學生端實習、學習檔案的「請 AI 整理」", "link": None, "go": "admin.ai_settings_page",
+     "reads": "學生上傳的檔案或貼的連結（PDF 先抽文字、掃描檔先 OCR），送出前遮蔽個資。",
+     "saves": "先出草稿，學生改好按「存進這筆經歷」才寫入，之後仍要按確認才進備審。",
+     "usage": None, "switch": NO_SWITCH,
+     "modules": ["app/services/record_summary.py"]},
+    {"key": "project_analyze", "name": "專題作品分析", "group": "student",
+     "where": "學生端專題作品的「分析」", "link": None, "go": "admin.ai_settings_page",
+     "reads": "專題作品的說明文字與學生貼的連結內容，送出前遮蔽個資。",
+     "saves": "分析結果顯示給學生參考，學生自己決定要不要採用。",
+     "usage": None, "switch": NO_SWITCH,
+     "modules": ["app/routes/student.py"]},
+    {"key": "award_classify", "name": "獎懲紀錄分類", "group": "student",
+     "where": "學生端上傳獎懲紀錄後的辨識", "link": None, "go": "admin.ai_settings_page",
+     "reads": "獎懲紀錄文件轉成的文字；姓名、學號換成代號。缺曠不送 AI。",
+     "saves": "分類結果要學生核對確認才生效；用學校金鑰會扣每日額度。",
+     "usage": None, "switch": NO_SWITCH,
+     "modules": ["app/services/award_record_service.py"]},
+    {"key": "graduation_policy", "name": "畢業規定摘要", "group": "student",
+     "where": "學生端小助手「畢業規定」", "link": None, "go": "admin.ai_settings_page",
+     "reads": "學校公開的證照畢業規定網頁。",
+     "saves": "摘要快取在系統，到期才重新整理。",
+     "usage": None, "switch": NO_SWITCH,
+     "modules": ["app/services/graduation_policy_summary.py"]},
+    {"key": "internship_resume_bio", "name": "實習履歷自傳（四段）", "group": "student",
+     "where": "學生端「實習履歷」的一鍵生成", "link": None, "go": "admin.ai_settings_page",
+     "reads": "學生勾選的已確認資料，以及學生自己寫的文字；不編造家庭與感受。",
+     "saves": "只是預填，學生逐段修改、按儲存才算數。",
+     "usage": None, "switch": NO_SWITCH,
+     "modules": ["app/services/resume_bio_ai.py", "app/services/internship_resume_draft.py"]},
+    {"key": "ocr_transcript", "name": "成績單與證照的文字辨識（OCR）", "group": "student",
+     "where": "學生端上傳成績單、證照後的辨識", "link": "admin.ocr_settings_page", "go": "admin.ocr_settings_page",
+     "reads": "學生上傳的成績單、證照檔案；在本機辨識成文字，不送外部 AI。",
+     "saves": "辨識結果要學生核對並確認才生效；失敗改手動輸入。",
+     "usage": ("transcript", None), "switch": NO_SWITCH,
+     "modules": ["app/services/ocr_settings.py", "app/services/ocr_queue.py"]},
+    # ---------- 導師 ----------
+    {"key": "teacher_summary", "name": "導師班級資料 AI 摘要", "group": "teacher",
+     "where": "導師端班級總覽的「AI 摘要」", "link": None, "go": "admin.ai_settings_page",
+     "reads": "只有匿名的總數（人數、有已確認資料的人數），沒有姓名、自由文字或缺曠。",
+     "saves": "只顯示在畫面，不存。",
+     "usage": None, "switch": NO_SWITCH,
+     "modules": ["app/services/teacher_ai_summary.py"]},
+    {"key": "term_review", "name": "學期檢視草稿（概況、比較、改善建議）", "group": "teacher",
+     "where": "導師端「學期回顧」；科主任端「學期回顧」（看全科）", "link": None, "go": "admin.ai_settings_page",
+     "reads": "彙總後的匿名整數；範圍少於 5 人不送外部 AI，改用規則。",
+     "saves": "草稿要負責人按「確認成立」才生效，「不採用」也留紀錄。",
+     "usage": None, "switch": "導師權限「學期回顧」可由主任關閉；其餘不受功能開關控制。",
+     "modules": ["app/services/term_review_service.py"]},
+    # ---------- 科辦與主任 ----------
+    {"key": "staff_rules_search", "name": "科上規定文件查詢（本機，不用 AI）", "group": "staff",
+     "where": "科辦與主任端右下角的小助手", "link": None, "go": "admin.ai_settings_page",
+     "reads": "科上規定文件的原文段落。",
+     "saves": "不存。這一項不呼叫外部 AI，列在這裡是讓管理員知道小助手對科辦只做文件查詢。",
+     "usage": None, "switch": "不受功能開關控制。",
+     "modules": ["app/services/assistant_service.py"]},
+    # ---------- 管理員 ----------
+    {"key": "security_check", "name": "資安檢查（確認送出前遮蔽個資）", "group": "admin",
+     "where": "管理員「資安檢查」頁", "link": "admin_security.security_check_page",
+     "go": "admin_security.security_check_page",
+     "reads": "只讀系統設定（有哪幾家 AI、有沒有金鑰），不送任何資料給 AI。",
+     "saves": "只顯示檢查結果。",
+     "usage": None, "switch": "不受功能開關控制。",
+     "modules": ["app/services/security_check.py"]},
+    {"key": "admission_agent", "name": "升學簡章 Agent（擷取校系與加權）", "group": "admin",
+     "where": "管理員「升學管道與簡章 Agent」頁", "link": "admin.agent_home", "go": "admin.agent_home",
+     "reads": "管理員上傳或系統抓到的公開簡章（先轉成文字）。",
+     "saves": "只存「候選」校系，管理員核准後學生才看得到。",
+     "usage": ("brochure", None), "switch": "定期自動巡查可在 Agent 頁關閉。",
+     "modules": ["app/services/admission_agent_service.py"]},
+    # ---------- 系統自動 ----------
+    {"key": "agent_patrol", "name": "Agent 巡檢（定期檢查官方來源有沒有更新）", "group": "system",
+     "where": "管理員「升學管道與簡章 Agent」頁的自動巡查", "link": "admin.agent_home", "go": "admin.agent_home",
+     "reads": "各校公開的招生網頁；Agent 用工具決定下一步（讀來源、比對差異、擷取）。",
+     "saves": "擷取結果都是候選；Agent 不會自己發布。AI 不能用時改走固定流程。",
+     "usage": ("brochure", None), "switch": "定期自動巡查可在 Agent 頁調整間隔或關閉。",
+     "modules": ["app/services/agent_engine.py", "app/services/agent_patrol.py"]},
+)
+
+# 定義或轉接 AI 呼叫的檔案本身，不算「呼叫點」
+DEFINERS = ("app/services/gemini_client.py", "app/services/ollama_client.py", "app/services/ai_gateway.py")
+
+
+def grouped():
+    return [(code, label, [i for i in ITEMS if i["group"] == code]) for code, label in GROUPS]
+
+
+def all_modules():
+    return {path for item in ITEMS for path in item["modules"]}
+
+
+def _usage_counts():
+    """最近 30 天各功能的次數 {(功能, 子類或 None): 次數}；取不到回傳 None。"""
+    try:
+        counts = {}
+        for section in ai_run_log.summary():
+            counts[(section["key"], None)] = section["total"]
+            for run in section["runs"]:
+                sub = run.get("sub")
+                if sub:
+                    counts[(section["key"], sub)] = counts.get((section["key"], sub), 0) + 1
+        return counts
+    except Exception:  # 紀錄表有問題時總覽頁仍要能開
+        return None
+
+
+def usage_text(item, counts):
+    if not item["usage"] or counts is None:
+        return "沒有紀錄"
+    return f"{counts.get(tuple(item['usage']), 0)} 次"
+
+
+def overview():
+    """總覽頁要的資料：目前狀態＋分組的功能清單。"""
+    order = ai_gateway.order()
+    models = [(name, ai_gateway.PROVIDERS[name]["label"], ai_gateway.model(name), ai_gateway.has_key(name))
+              for name in order]
+    counts = _usage_counts()
+    groups = [{"code": code, "label": label,
+               "items": [{**item, "usage_text": usage_text(item, counts)} for item in items]}
+              for code, label, items in grouped()]
+    return {"order": order, "models": models, "groups": groups, "item_count": len(ITEMS)}

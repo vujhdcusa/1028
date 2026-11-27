@@ -1,0 +1,41 @@
+{# 管理員「AI 總覽」（2026-11-28）：這個系統的 AI 可以做什麼、誰在用、讀什麼資料、會不會存。資料來自 app/services/ai_catalog.py。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-ai-overview" %}
+
+{% block title %}AI 總覽｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "AI 總覽") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin" data-ai-overview>
+  <header class="work-heading">
+    <div><h1>AI 總覽</h1><p>系統裡共有 {{ data.item_count }} 項功能和 AI 有關。這頁列出誰在用、讀哪些資料、結果會不會存；要調整就點該項目進設定頁。</p></div>
+  </header>
+  <section class="work-panel mb-1" data-ai-status>
+    <h2>目前狀態</h2>
+    {% if data.models %}
+    <p>啟用中的 AI（照順序）：{% for name, label, model, has_key in data.models %}<b>{{ label }}</b>（模型 {{ model }}{% if not has_key %}，尚未設定金鑰{% endif %}）{% if not loop.last %} → {% endif %}{% endfor %}</p>
+    {% else %}<p class="alert">目前沒有啟用任何 AI；功能會改走不用 AI 的固定流程。</p>{% endif %}
+    <p class="small" data-ai-masking>送出前一律遮蔽姓名、學號、電話、地址；缺曠資料不送外部 AI；AI 的結果只是輔助，要人確認才生效。</p>
+    <p class="small"><a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>　<a href="{{ url_for('admin.ai_runs_page') }}">AI 執行紀錄</a></p>
+  </section>
+  {% for group in data.groups if group["items"] %}
+  <section class="work-panel mb-1" data-ai-group="{{ group.code }}" aria-labelledby="grp-{{ group.code }}">
+    <h2 id="grp-{{ group.code }}">{{ group.label }}</h2>
+    {% for item in group["items"] %}
+    <article class="ai-card" data-ai-item="{{ item.key }}">
+      <h3><a href="{{ url_for(item.go) }}">{{ item.name }}</a></h3>
+      <dl>
+        <dt>在哪一頁</dt><dd>{% if item.link %}<a href="{{ url_for(item.link) }}">{{ item.where }}</a>{% else %}{{ item.where }}{% endif %}</dd>
+        <dt>會讀哪些資料</dt><dd>{{ item.reads }}</dd>
+        <dt>會不會存結果</dt><dd>{{ item.saves }}</dd>
+        <dt>最近 30 天</dt><dd>{{ item.usage_text }}</dd>
+        <dt>功能開關</dt><dd>{{ item.switch }}</dd>
+      </dl>
+    </article>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</section>
+{% endblock %}
