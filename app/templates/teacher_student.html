@@ -230,7 +230,8 @@
         <label class="choice"><input type="radio" name="decision" value="confirmed" required{% if target.autobiography_changed or target.no_autobiography %} disabled{% endif %}><span><b>內容合理，確認</b><small>{% if target.no_autobiography %}學生還沒有自傳，要等學生寫好再重新送審{% elif target.autobiography_changed %}自傳有新版，要等學生重新送審{% else %}學生可以產出正式備審資料{% endif %}</small></span></label>
         <label class="choice"><input type="radio" name="decision" value="needs_revision"{% if target.autobiography_changed or target.no_autobiography %} checked{% endif %}><span><b>需要修改</b><small>請在下方寫下建議</small></span></label>
       </div>
-      <label class="field">給學生的建議<textarea name="comment" placeholder="例如：競賽成果請補上獎狀照片；自傳可以多寫專題中負責的部分。">{% if target.autobiography_changed %}你送審後自傳又改了，請到這個校系的備審頁重新送審，我再確認新的版本。{% endif %}</textarea></label>
+      {% set comment_error = request.args.get("comment_error") == target.review.id|string %}
+      <label class="field" id="review-comment-{{ target.review.id }}">給學生的建議{% if comment_error %}<span class="field__error" role="alert" data-comment-error>請先寫建議（選「需要修改」時，要寫下給學生的建議）</span>{% endif %}<textarea name="comment" data-comment-required{% if target.autobiography_changed or target.no_autobiography or comment_error %} required{% endif %}{% if comment_error %} aria-invalid="true" autofocus{% endif %} placeholder="例如：競賽成果請補上獎狀照片；自傳可以多寫專題中負責的部分。">{% if target.autobiography_changed %}你送審後自傳又改了，請到這個校系的備審頁重新送審，我再確認新的版本。{% endif %}</textarea></label>
       <div><button data-feature-id="teacher-student-review-submit" class="button" type="submit">送出</button></div>
     </form>
     {% elif target.review %}

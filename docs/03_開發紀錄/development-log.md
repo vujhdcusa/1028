@@ -1,3 +1,15 @@
+## 2026-11-28｜Claude（子代理）｜按鈕巡檢 T01～T05
+
+- 目標：修掉按鈕巡檢找到的五項問題，才能推送。
+- T01：升學規劃頁用了 `data-steps`，共用程式誤當自傳問答而出錯，後面的共用功能全沒執行。該頁標記改名 `data-agent-steps`；自傳問答只處理 `form[data-steps]`，找不到子元素就略過；`components.js` 頂層的 26 個區塊各自包 try，個別出錯不影響其他區塊。
+- T02：專五起實習履歷唯讀，「請小助手依我勾選的資料生成自傳」改成不能按並寫明原因。
+- T03：導師沒寫建議就送出，改回原頁並在欄位旁顯示「請先寫建議」；欄位加 `required`（選「需要修改」時），後端也擋。
+- T04：電腦版導師名單表格右側留 5rem，「前往」不會被右下角小幫手蓋住。
+- T05：手機與平板的「展開」「前往」改成外框與實心，間距 12px；移除舊規則的 `margin: 0 !important`。
+- 修改檔案：`app/static/js/components.js`、`app/static/css/design-system.css`、`app/templates/student_agent_run.html`、`app/templates/student_internship_resume.html`、`app/templates/teacher_student.html`、`app/routes/teacher.py`、`tests/test_button_patrol_t01_t05.py`。
+- 驗證：新測試 11 項通過（修改前 T01、T02、T04、T05 失敗）；其餘相關測試結果見報告。
+- 下一步：可推送（推送目標要先問使用者）。
+
 ## 2026-11-27｜Claude（子代理逐項實作）｜「我的資料」改版：新分類、總覽頁、獎狀頁、連結預覽、AI 整理
 
 - 目標：「我的資料」依教育部三大塊整理，新增實習、學習檔案、獎狀；上傳上限 30MB、可傳簡報；雲端連結可預覽。提交範圍 `d31fe26d` 到本次提交，共 8 項任務。

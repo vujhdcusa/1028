@@ -1,6 +1,7 @@
 // 互動元件：五年資料夾分頁、可編輯表格。
 
 // ---------- 五年資料夾分頁 ----------
+try {
 document.querySelectorAll("[data-folders]").forEach((root) => {
   const tabs = [...root.querySelectorAll('[role="tab"]')];
   const panels = [...root.querySelectorAll('[role="tabpanel"]')];
@@ -28,8 +29,10 @@ document.querySelectorAll("[data-folders]").forEach((root) => {
   const initial = tabs.find((t) => t.dataset.initial === "true") || tabs[0];
   if (initial) select(initial);
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 資料夾分頁：捲到最右邊就把右邊的漸淡提示收起來；選到的分頁自動捲進畫面（F3）
+try {
 document.querySelectorAll("[data-folder-scroll]").forEach((wrap) => {
   const scroller = wrap.querySelector(".folder-tabs");
   if (!scroller) return;
@@ -44,8 +47,10 @@ document.querySelectorAll("[data-folder-scroll]").forEach((wrap) => {
   if (picked) scroller.scrollLeft = Math.max(picked.offsetLeft - 16, 0);
   update();
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // ---------- 可編輯表格：送出時轉成 JSON 給後端 ----------
+try {
 document.querySelectorAll("[data-record-table]").forEach((table) => {
   const body = table.querySelector("tbody");
   const template = table.querySelector("template");
@@ -93,8 +98,10 @@ document.querySelectorAll("[data-record-table]").forEach((table) => {
     output.value = JSON.stringify(rows);
   });
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // ---------- 缺件比對：容器依序裝滿、數字往上跳、點容器看細節 ----------
+try {
 document.querySelectorAll("[data-gap-board]").forEach((board) => {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const vessels = [...board.querySelectorAll(".vessel")];
@@ -111,7 +118,9 @@ document.querySelectorAll("[data-gap-board]").forEach((board) => {
   const first = vessels.find((v) => v.dataset.priority === "true") || vessels[0];
   if (first) open(first);
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
+try {
 document.querySelectorAll("[data-count]").forEach((el) => {
   const target = Number(el.dataset.count);
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -127,6 +136,7 @@ document.querySelectorAll("[data-count]").forEach((el) => {
   };
   requestAnimationFrame(step);
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 佐證照片：點縮圖放大（用瀏覽器內建的 <dialog>，按 Esc、× 或點旁邊都能關）
 const lightbox = document.querySelector("[data-lightbox-dialog]");
@@ -145,6 +155,7 @@ if (lightbox) {
 // 上傳框（partials/files.html 的 upload_field）：選好檔案先預覽；超過大小就清掉並提醒；照片可以旋轉
 // 只抓真正的上傳框（div.dropzone）：A4 上的照片／章節圖片輸入框也有 data-upload（放上傳網址），
 // 當成上傳框處理會在這裡報錯，後面所有功能（送審確認、帳號選單、小助手…）都不會啟動（2026-11-25 修正）
+try {
 document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   const field = zone.parentElement;
   const input = zone.querySelector("input[type=file]");
@@ -278,21 +289,27 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   input.addEventListener("dragenter", () => zone.classList.add("is-dragging"));
   ["dragleave", "drop"].forEach((type) => input.addEventListener(type, () => zone.classList.remove("is-dragging")));
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 刪除前先問一次
+try {
 document.querySelectorAll("form[data-confirm]").forEach((form) => {
   form.addEventListener("submit", (event) => {
     if (!window.confirm(form.dataset.confirm)) event.preventDefault();
   });
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 自傳小幫手：一次只顯示一題（沒有 JavaScript 時全部題目都會顯示）
-document.querySelectorAll("[data-steps]").forEach((form) => {
+try {
+document.querySelectorAll("form[data-steps]").forEach((form) => {
   const steps = [...form.querySelectorAll("[data-step]")];
   const progress = form.querySelector("[data-step-progress]");
   const prev = form.querySelector("[data-step-prev]");
   const next = form.querySelector("[data-step-next]");
   const submit = form.querySelector("[data-step-submit]");
+  // 按鈕巡檢 T01：找不到預期的子元素就略過，不要拋錯害後面的共用功能全部沒執行
+  if (!steps.length || !progress || !prev || !next || !submit) return;
   let current = 0;
   const go = (index) => {
     current = Math.max(0, Math.min(index, steps.length - 1));
@@ -301,20 +318,24 @@ document.querySelectorAll("[data-steps]").forEach((form) => {
     prev.hidden = current === 0;
     next.hidden = current === steps.length - 1;
     submit.hidden = current !== steps.length - 1;
-    steps[current].querySelector("textarea").focus();
+    const area = steps[current].querySelector("textarea");
+    if (area) area.focus();
   };
   prev.addEventListener("click", () => go(current - 1));
   next.addEventListener("click", () => go(current + 1));
   go(0);
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 送出後按鈕改成「處理中」，避免重複按（AI 需要一點時間）
+try {
 document.querySelectorAll("[data-busy-text]").forEach((button) => {
   button.form.addEventListener("submit", () => {
     button.disabled = true;
     button.textContent = button.dataset.busyText;
   });
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 草稿段落：輸入框隨內容長高，並顯示總字數
 const charTotal = document.querySelector("[data-char-total]");
@@ -327,6 +348,7 @@ paragraphs.forEach((area) => area.addEventListener("input", refreshDraft));
 refreshDraft();
 
 // 資管科小助手：右下角聊天視窗（partials/assistant.html）
+try {
 document.querySelectorAll("[data-assistant]").forEach((root) => {
   const panel = root.querySelector(".assistant__panel");
   const log = root.querySelector("[data-assistant-log]");
@@ -542,9 +564,11 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
     link.addEventListener("click", () => setOpen(false));
   });
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 
 // 引導卡片「稍後再說」：不換頁，卡片淡出後移除
+try {
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-guide-snooze]").forEach((form) => {
     form.addEventListener("submit", async (event) => {
@@ -564,8 +588,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 聚焦：捲到畫面時，先讓校系要求一張張堆滿，再淡出，只留最重要的 3 件
+try {
 document.querySelectorAll("[data-focus]").forEach((root) => {
   const pieces = root.querySelectorAll(".focus__piece").length;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -588,8 +614,10 @@ document.querySelectorAll("[data-focus]").forEach((root) => {
   }
   root.querySelector("[data-focus-replay]")?.addEventListener("click", play);
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 我的五年路線：點節點打開那一年的資料夾
+try {
 document.querySelectorAll("[data-open-year]").forEach((node) => {
   node.addEventListener("click", (event) => {
     const drawer = document.querySelector("[data-folders-drawer]");
@@ -601,8 +629,10 @@ document.querySelectorAll("[data-open-year]").forEach((node) => {
     drawer.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   });
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 好久不見：焦點留在對話框內；沒有鍵盤焦點在裡面時才自動淡出
+try {
 document.querySelectorAll("[data-return]").forEach((root) => {
   const closeButton = root.querySelector("[data-return-close]");
   let closing = false;
@@ -653,8 +683,10 @@ document.querySelectorAll("[data-return]").forEach((root) => {
   root.querySelector("[data-return-close]").focus();
   scheduleAutoClose();
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 小人物：沿著路線從專一走到今年；點路邊的地方，走過去再進入
+try {
 document.querySelectorAll("[data-walker]").forEach((walker) => {
   const svg = walker.ownerSVGElement;
   const notifyWalked = () => {
@@ -732,10 +764,12 @@ document.querySelectorAll("[data-walker]").forEach((walker) => {
     });
   });
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // ---------- 五年拼圖桌（試用版） ----------
 // 一筆資料＝一片拼圖，位置與角度由伺服器依資料 id 算好；這裡只負責：點一片看說明、新的片落下、
 // 「做拼圖」按鈕的動畫，以及小助手把所有片拼到中間再去自傳頁。
+try {
 (() => {
   const table = document.querySelector("[data-ptable]");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -899,17 +933,21 @@ document.querySelectorAll("[data-walker]").forEach((walker) => {
     animateAssembly(() => window.location.assign(assemble.href));
   });
 })();
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 學期照片：選好檔案就直接上傳
+try {
 document.querySelectorAll("[data-photo-form]").forEach((form) => {
   const input = form.querySelector("[data-photo-input]");
   form.querySelector("[data-photo-submit]").hidden = true;
   input.addEventListener("change", () => { if (input.files.length) form.submit(); });
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // ---------- 網頁導覽：一步一步指出畫面上的功能 ----------
 // 頁面上有 data-tour="一句話" data-tour-order="1" 的元素就是步驟；看不到的元素（例如手機版隱藏）自動略過。
 // 第一次進一頁在小助手旁提示，點選後才播放；Esc、點暗處結束，← → 換步。
+try {
 (() => {
   const page = document.body.dataset.page || "page";
   if (page === "error-page" || page === "upload-too-large") return;
@@ -1232,8 +1270,10 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     setTimeout(offer, 900);
   }
 })();
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 字體大小切換（partials/nav.html 的 font_switch）：小／中／大，記在這台瀏覽器；「中」是預設，不另外存
+try {
 (() => {
   const root = document.documentElement;
   const current = () => root.getAttribute("data-font-size") || "md";
@@ -1254,10 +1294,12 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
   });
   sync();
 })();
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 學生頂端列的開合選單（partials/nav.html）：手機的「選單」和帳號選單。
 // 按鈕 data-menu-toggle＋aria-controls 指到面板；帳號面板用 hidden，主選單交給 CSS 看 aria-expanded。
 // Esc 關閉並回到按鈕、點外面或焦點離開就關；面板裡按了連結／導覽就關（字體大小可以連續調，不關）。
+try {
 (() => {
   const toggles = [...document.querySelectorAll("[data-menu-toggle]")];
   if (!toggles.length) return;
@@ -1297,8 +1339,10 @@ document.querySelectorAll("[data-photo-form]").forEach((form) => {
     });
   });
 })();
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 獎懲記錄貼上（組員版）：從學校網頁複製表格時，剪貼簿有 HTML，轉成 Tab 分隔保留欄列；純文字照瀏覽器原本行為。
+try {
 document.querySelectorAll("[data-award-paste]").forEach((field) => {
   field.addEventListener("paste", (event) => {
     const html = event.clipboardData && event.clipboardData.getData("text/html");
@@ -1314,8 +1358,10 @@ document.querySelectorAll("[data-award-paste]").forEach((field) => {
     field.dispatchEvent(new Event("input", { bubbles: true }));
   });
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // ---------- 登入頁：密碼旁的眼睛，按一下顯示／隱藏 ----------
+try {
 document.querySelectorAll("[data-password-toggle]").forEach((button) => {
   const input = button.parentElement.querySelector("input");
   if (!input) return;
@@ -1331,12 +1377,14 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
   // 送出前一定改回隱藏，瀏覽器才不會把密碼當一般文字記下來
   input.form?.addEventListener("submit", () => { input.type = "password"; });
 });
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // ---------- 長說明收成「?」（2026-11-18 使用者要求：版面整潔，字太多的標題說明不要直接印出來）----------
 // 頁面最上面（標題區）的長說明超過 48 字，整段收進一個「?」圖示，不留半句文字：圖示接在前一段文字的句尾（沒有前一段就單獨一行放在說明原本的位置），
 // 點開才看完整說明；說明本身就是原本那個段落（只是先隱藏），所以文字、屬性（例如 data-registrar-note）都不變。點別處或按 Esc 收起；沒有 JavaScript 時仍然顯示完整文字。
 // 只處理頁首：.work-heading 裡的段落、畢業門檻 .g2-lead／.g2-registrar 一律處理；小助手頁 .hub-note 與頁首的淡色說明 .page／.work-shell 底下的 p.muted，
 // 必須出現在頁面最上方 600px 內才處理（頁面中段的備註不收，免得中間冒出孤單的圖示）。含按鈕、輸入框的段落、含連結的小字段落（麵包屑）不動；要保留完整的加 data-no-tip。
+try {
 (() => {
   // 2026-11-19 使用者要求：點「?」改成跳出彈跳視窗（原本是在標題下面往下展開，手機上會把內容推下去或疊在卡片上）。
   // 原本的段落仍留在原位但隱藏（沒有 JavaScript 時照常顯示完整文字）；視窗只放它的複本。Esc、點視窗外、按「關閉」都會收起並把焦點還給「?」。
@@ -1441,11 +1489,13 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     });
   });
 })();
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 
 // ---------- 手機上的教職員表格：一列一張卡（2026-11-19）----------
 // 老師、科辦、主任、管理員頁的表格在手機寬度時，後面的欄位（操作、對象…）會跑到畫面外，要左右滑才看得到，使用者以為少了欄位。
 // 這裡把每一格標上所屬欄名（data-label），CSS 在窄螢幕把每一列排成一張卡、每格前面印欄名。只處理單純的表格（沒有合併儲存格），要保留原樣的加 data-no-stack。
+try {
 (() => {
   if (!document.documentElement.hasAttribute || !document.documentElement.hasAttribute("data-staff-ui")) return;
   document.querySelectorAll("main table").forEach((table) => {
@@ -1459,10 +1509,12 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     table.classList.add("table--stack");
   });
 })();
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // ---------- 手機上的長清單：一次先顯示 10 個（2026-11-20）----------
 // 目標校系頁在手機上有 96 個校系卡＋地圖下 31 間學校，整頁超過兩萬像素，捲動很卡。窄螢幕時只先畫前 10 個（篩選後還看得到的），
 // 下面放「再顯示 10 個」。篩選改變（項目被加上或拿掉 hidden）就重算；網址指定的校系（#target-program-編號 或已展開的）一定顯示。
+try {
 (() => {
   if (!window.matchMedia || !document.querySelectorAll) return;
   const narrow = window.matchMedia("(max-width: 760px)");
@@ -1495,8 +1547,10 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     apply();
   });
 })();
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
 
 // 網址指到收合區塊裡的東西（例如儲存後回到 #program-12、#eligibility-rule-3）時，自動打開外面的 <details>（2026-11-20）
+try {
 (() => {
   if (!document.querySelector || !window.location || !window.location.hash || window.location.hash.length < 2) return;
   let target = null;
@@ -1508,3 +1562,18 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
     if (node.tagName === "DETAILS") node.open = true;
   }
 })();
+} catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
+
+// 按鈕巡檢 T03：導師選「需要修改」才一定要寫建議（textarea[data-comment-required]）
+try {
+  document.querySelectorAll("form.decision-form").forEach((form) => {
+    const area = form.querySelector("textarea[data-comment-required]");
+    if (!area) return;
+    const sync = () => {
+      const picked = form.querySelector("input[name=decision]:checked");
+      area.required = !!picked && picked.value === "needs_revision";
+    };
+    form.addEventListener("change", sync);
+    sync();
+  });
+} catch (error) { console.error(error); }

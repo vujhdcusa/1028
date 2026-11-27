@@ -206,7 +206,9 @@
           <div class="rz-frame">
           <h2 id="resume-bio" class="rz-head rz-head--title">自傳</h2>
           <div class="rz-bio-assist rz-editonly" data-bio-assist>
-            {% if ai_on("internship_resume_bio") %}<button type="button" class="rz-bio-assist__button" data-bio-generate data-tour="填好資料後按這裡，小助手整理四段自傳。" data-tour-order="6">請小助手依我勾選的資料生成自傳</button>
+            {% if closed %}<button type="button" class="rz-bio-assist__button" disabled aria-describedby="rz-bio-closed-reason" data-bio-closed>請小助手依我勾選的資料生成自傳</button>
+            <p class="rz-bio-assist__note" id="rz-bio-closed-reason" data-bio-closed-reason>專五起實習履歷是唯讀，不能再生成或修改自傳；可以查看、下載 Word。</p>
+            {% elif ai_on("internship_resume_bio") %}<button type="button" class="rz-bio-assist__button" data-bio-generate data-tour="填好資料後按這裡，小助手整理四段自傳。" data-tour-order="6">請小助手依我勾選的資料生成自傳</button>
             {% else %}<p class="rz-bio-assist__note" data-ai-closed>管理員已關閉這項 AI 功能（一鍵生成自傳），請自己填寫四段。</p>{% endif %}
             <p class="rz-bio-assist__status" role="status" aria-live="polite" data-bio-status></p>
             <p class="rz-bio-assist__note" role="status" aria-live="polite" data-bio-note></p>
