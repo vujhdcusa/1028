@@ -30,4 +30,5 @@ def test_upload_compression_script_is_loaded_and_shared_with_drop_upload():
     assert "js/upload-progress.js" in (root / "app/templates/base.html").read_text(encoding="utf-8")
     shared = (root / "app/static/js/upload-progress.js").read_text(encoding="utf-8")
     assert "window.uploadShrink = shrink" in shared and "MAX_SIDE = 2400" in shared
+    assert "var COMPRESS = false;" in shared  # 11-27 使用者決定保留原檔，預設不壓縮
     assert "window.uploadShrink" in (root / "app/static/js/student-v2-drop.js").read_text(encoding="utf-8")
