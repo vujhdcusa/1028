@@ -113,5 +113,16 @@ def test_a3_card_drop_on_internship_and_coursework_returns_to_their_own_list(tmp
     coursework_id = make_portfolio(app, title="合成學習檔案", category="coursework")
     client = login(app)
     for portfolio_id, category in ((internship_id, "internship"), (coursework_id, "coursework")):
-        location = post_evidence(client, portfolio_id, return_to="list").headers["Location"]
+        location = post_evidence(client, portfolio_id, return_to="list", list_category=category).headers["Location"]
         assert f"category={category}" in location and location.endswith(f"#record-{portfolio_id}")
+
+
+def test_c7_card_drop_from_all_list_returns_to_all_list(tmp_path):
+    """走查 C7：從「全部」清單（沒有 list_category）拖檔案進實習卡片，回到原本的全部清單；分類清單頁的卡片表單要帶 list_category。"""
+    app = make_app(tmp_path)
+    internship_id = make_portfolio(app, title="合成實習", category="internship")
+    client = login(app)
+    location = post_evidence(client, internship_id, return_to="list").headers["Location"]
+    assert "category=" not in location and location.endswith(f"#record-{internship_id}")
+    page = client.get("/student/portfolio?category=internship").get_data(as_text=True)
+    assert 'name="list_category" value="internship"' in page

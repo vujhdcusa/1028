@@ -154,7 +154,7 @@
       <form class="pf-drop" method="post" action="{{ url_for('student.evidence_upload', portfolio_id=record.id) }}" enctype="multipart/form-data" data-pf-drop hidden>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="return_to" value="list">
-        {% if project_mode %}<input type="hidden" name="list_category" value="project">{% endif %}
+        {% if active_category in ("project", "internship", "coursework") %}<input type="hidden" name="list_category" value="{{ active_category }}">{% endif %}
         <input type="file" name="file" accept="image/png,image/jpeg,.pdf,.doc,.docx,.odt,.txt" tabindex="-1" aria-hidden="true">
       </form>
       {% if record.status != "confirmed" %}

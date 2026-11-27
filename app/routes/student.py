@@ -1581,7 +1581,8 @@ def _after_evidence_upload(portfolio, name):
     if request.form.get("return_to") == "list":
         if portfolio.category == "project" and request.form.get("list_category") == "project":
             return redirect(url_for("student.portfolio_list", category="project", added=portfolio.id, _anchor=f"record-{portfolio.id}"))
-        if portfolio.category in ("internship", "coursework"):  # 走查 A3：回到各自的分類清單（比照 R10）
+        if portfolio.category in ("internship", "coursework") and request.form.get("list_category") == portfolio.category:
+            # 走查 A3、C7：從各自的分類清單拖進來才回分類清單；從「全部」清單拖進來的回原本的全部清單
             return redirect(_portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
         return redirect(url_for("student.portfolio_list", added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="evidence-title"))
