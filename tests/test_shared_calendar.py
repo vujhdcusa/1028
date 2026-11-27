@@ -147,3 +147,10 @@ def test_month_view_also_lists_later_events(app):
     later = later[:later.index("</ol>")]
     assert "二技技優甄審：報名資格審查" in later and "month=2027-04" in later and "day=2027-04-08" in later
     assert "116 學年度統測：報名" not in later  # 12 月的已經在本月行程，不重複
+    assert "2027 年</small>4/8" in later  # 11-27 使用者：日期要打上年度
+
+
+def test_upcoming_date_block_shows_year(app):
+    html = client_for(app, "tch1").get("/calendar?month=2026-12").get_data(as_text=True)
+    upcoming = html[html.index("smonth__next-list"):]
+    assert '<small class="smonth__year">2027</small><small>4 月</small>8' in upcoming[:upcoming.index("</ol>")]

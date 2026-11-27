@@ -17,7 +17,7 @@
       {% set same_month = item.day.replace(day=1) == month.month %}
       <li><a class="smonth__next-item is-{{ item.state }}" title="{{ item.name }}：{{ item.when }}" data-color="{{ item.color }}" data-jump="{{ item.day.isoformat() }}"{% if same_month %} data-day-link{% endif %}
              href="{{ url_for(calendar_view, month=item.day.strftime('%Y-%m'), day=item.day.isoformat(), _anchor='month-detail', **filter_args) }}">
-        <span class="smonth__next-date"><small>{{ item.day.month }} 月</small>{{ item.day.day }}</span>
+        <span class="smonth__next-date"><small class="smonth__year">{{ item.day.year }}</small><small>{{ item.day.month }} 月</small>{{ item.day.day }}</span>
         <span class="smonth__next-body"><strong>{% if item.tag %}<span class="smonth__next-tag">{{ item.tag }}</span>{% endif %}{{ item.short }}</strong>
           <span class="small"><i class="smonth__swatch" aria-hidden="true"></i>{{ item.category_label }}{% if item.brief %}・{{ item.brief }}{% endif %}</span></span>
         <span class="smonth__next-count">{{ item.countdown }}</span>
@@ -124,7 +124,7 @@
           {% for item in month.agenda %}
           <li class="is-{{ item.state }}{% if item.day == month.selected %} is-selected{% endif %}" data-color="{{ item.color }}">
             <a href="{{ url_for(calendar_view, month=month_key, day=item.day.isoformat(), _anchor='month-detail', **filter_args) }}" data-day-link>
-              <span class="smonth__agenda-date">{{ item.day.month }}/{{ item.day.day }}<small>（{{ weekday_names[item.day.weekday()] }}）</small></span>
+              <span class="smonth__agenda-date"><small class="smonth__year">{{ item.day.year }} 年</small>{{ item.day.month }}/{{ item.day.day }}<small>（{{ weekday_names[item.day.weekday()] }}）</small></span>
               <span class="smonth__agenda-name"><i class="smonth__swatch" aria-hidden="true"></i>{{ item.name }}</span>
               <span class="smonth__count is-{{ item.state }}">{{ item.countdown }}</span>
             </a>
@@ -141,7 +141,7 @@
           {% for item in month.later %}
           <li class="is-{{ item.state }}" data-color="{{ item.color }}">
             <a href="{{ url_for(calendar_view, month=item.day.strftime('%Y-%m'), day=item.day.isoformat(), _anchor='month-detail', **filter_args) }}">
-              <span class="smonth__agenda-date">{{ item.day.month }}/{{ item.day.day }}<small>（{{ weekday_names[item.day.weekday()] }}）</small></span>
+              <span class="smonth__agenda-date"><small class="smonth__year">{{ item.day.year }} 年</small>{{ item.day.month }}/{{ item.day.day }}<small>（{{ weekday_names[item.day.weekday()] }}）</small></span>
               <span class="smonth__agenda-name"><i class="smonth__swatch" aria-hidden="true"></i>{{ item.name }}</span>
               <span class="smonth__count is-{{ item.state }}">{{ item.countdown }}</span>
             </a>
