@@ -1,12 +1,13 @@
 """G9：AI 總覽每一塊的開關。關閉後入口改走替代做法、不出 500；重新開啟恢復；只有管理員能切換。僅為測試資料（合成）。"""
 import re
+from pathlib import Path
 
 import pytest
 
 from app import create_app
 from app.extensions import db
 from app.models import AuditLog, StudentProfile, SystemSetting, User
-from app.services import ai_catalog, ai_gateway
+from app.services import ai_catalog, ai_gateway, gemini_client
 from app.services.gemini_client import AIUnavailable
 
 KEYS = [item["key"] for item in ai_catalog.ITEMS if ai_catalog.switchable(item["key"])]
@@ -90,32 +91,155 @@ def test_overview_shows_switch_label_confirm_and_dims_off_brick(app):
     assert "brick--off" not in admin.get("/admin/ai-overview").get_data(as_text=True)
 
 
-# ---------- 每個功能：關閉後擋住、不出 500、重新開啟恢復 ----------
+# ---------- 每個功能：真的打到呼叫點，關閉後 AI 不會被呼叫、替代做法有出現 ----------
 
-def fake_callers():
-    return {"ollama": lambda text, schema: {"text": "AI 回答", "answer": "AI 回答"}}
+@pytest.fixture()
+def spies(monkeypatch):
+    """所有直接呼叫 AI 的地方都換成會記錄、並丟 AIUnavailable 的假函式。"""
+    from app.services import admission_agent_service, ollama_client
+    calls = []
+
+    def make(name):
+        def spy(*args, **kwargs):
+            calls.append(name)
+            raise AIUnavailable("測試用：AI 不可用")
+        return spy
+
+    monkeypatch.setattr(ai_gateway, "CALLERS", {name: make(name) for name in ai_gateway.PROVIDERS})
+    monkeypatch.setattr(gemini_client, "chat", make("gemini.chat"))
+    monkeypatch.setattr(gemini_client, "generate_json", make("gemini.generate_json"))
+    monkeypatch.setattr(admission_agent_service, "search_web", make("search_web"))
+    monkeypatch.setattr(ollama_client, "generate_json", make("ollama"))
+    return calls
 
 
-@pytest.mark.parametrize("key", KEYS)
-def test_each_feature_blocks_when_off_and_recovers_when_on(app, key):
+def _student():
+    return User.query.filter_by(username="113534904").one()
+
+
+def _admin():
+    return User.query.filter_by(username="adm").one()
+
+
+def _entry_assistant_chat(app):
+    from app.services import assistant_service
+    return assistant_service.ask(_student(), "畢業門檻")["answer"]
+
+
+def _entry_autobiography_assistant(app):
+    from app.services import autobiography_assistant_service as service
+    return service.generate_rewrite("我很喜歡寫程式")
+
+
+def _entry_award(app):
+    from app.services import award_record_service
+    path = Path(app.config["UPLOAD_FOLDER"])
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "x.pdf").write_bytes(b"%PDF-1.4 test")
+    return str(award_record_service.extract_rows(str(path / "x.pdf"), "x.pdf", ())[1])
+
+
+def _entry_teacher_summary(app):
+    from app.services import teacher_ai_summary
+    students = []
+    for index in range(5):
+        user = User(username=f"11353490{index}x", display_name=f"合成{index}", role="student")
+        user.password_hash = "x"
+        db.session.add(user)
+        students.append(user)
+    db.session.flush()
+    return teacher_ai_summary.summarize(students)["mode"]
+
+
+def _entry_patrol(app):
+    from app.services import agent_patrol
+    return agent_patrol.run_patrol(_admin(), fetch=lambda url: (b"x", "application/pdf"))["steps"]
+
+
+def _entry_advisor(app):
+    from app.services import agent_advisor
+    return [step["tool"] for step in agent_advisor.run_advisor(_student())["steps"]]
+
+
+def _entry_discover(app):
+    from app.services import admission_agent_service
+    return admission_agent_service.discover_sources(_admin(), queries=["q"]).status
+
+
+def _entry_record_summary(app):
+    from types import SimpleNamespace
+    from app.services import project_link_reader, record_summary
+    project_link_reader.fetch = lambda url: "實習內容很多字" * 30
+    evidence = SimpleNamespace(file_path=None, external_url="https://github.com/x/y")
+    try:
+        record_summary.draft_summary(None, _student(), evidence)
+    except AIUnavailable as exc:
+        return str(exc)
+
+
+def _entry_resume_bio(app):
+    from app.services import resume_bio_ai
+    return resume_bio_ai.generate(_student(), {"texts": {"study": "我做過專題"}, "experiences": [], "credentials": []})["provider"]
+
+
+def _entry_family(app):
+    from app.services import internship_resume_draft
+    return internship_resume_draft.family_paragraph(_student(), "家人都很支持我")
+
+
+# key -> (呼叫入口, 關閉時應該看到的替代做法、開啟時 AI 會不會被打到)
+ENTRIES = {
+    "assistant_chat": (_entry_assistant_chat, lambda r: "管理員已關閉這項 AI 功能" in r, True),
+    "autobiography_assistant": (_entry_autobiography_assistant, lambda r: bool(r), True),
+    "award_classify": (_entry_award, lambda r: "管理員已關閉這項 AI 功能" in r, False),
+    "teacher_summary": (_entry_teacher_summary, lambda r: r != "ai", True),
+    "agent_patrol": (_entry_patrol, lambda r: r is not None, True),
+    "student_agent": (_entry_advisor, lambda r: r[:2] == ["rank_programs", "list_my_targets"], True),
+    "admission_agent": (_entry_discover, lambda r: r == "succeeded", True),
+    "record_summary": (_entry_record_summary, lambda r: r and "管理員已關閉這項 AI 功能" in r, True),
+    "internship_resume_bio": (_entry_resume_bio, lambda r: r == "rules", True),
+}
+
+
+@pytest.mark.parametrize("key", sorted(ENTRIES))
+def test_entry_calls_no_ai_when_off_and_recovers_when_on(app, spies, key):
+    entry, fallback_ok, reaches_ai_when_on = ENTRIES[key]
     admin = login(app, "adm")
     with app.app_context():
-        # 開啟：可以呼叫
-        assert ai_gateway.ready(key) is True
-        result, used = ai_gateway.generate_json("p", {}, callers=fake_callers(), feature=key)
-        assert used == "ollama"
+        entry(app)
+        if reaches_ai_when_on:
+            assert spies, f"{key}：開啟時應該會打到 AI（測試本身沒有走到呼叫點）"
+    spies.clear()
     set_switch(admin, key, False)
     with app.app_context():
-        # 關閉：入口判斷為「不能用」，直接呼叫只丟 AIUnavailable（各功能都已處理成替代做法），不是 500
-        assert ai_gateway.ready(key) is False
-        with pytest.raises(AIUnavailable) as raised:
-            ai_gateway.generate_json("p", {}, callers=fake_callers(), feature=key)
-        assert "管理員已關閉這項 AI 功能" in str(raised.value)
-    assert admin.get("/admin/ai-overview").status_code == 200
+        result = entry(app)
+        assert spies == [], f"{key}：關閉後 AI 還是被呼叫了：{spies}"
+        assert fallback_ok(result), f"{key}：關閉後沒有走替代做法：{result!r}"
     set_switch(admin, key, True)
     with app.app_context():
-        assert ai_gateway.ready(key) is True
-        assert ai_gateway.generate_json("p", {}, callers=fake_callers(), feature=key)[1] == "ollama"
+        entry(app)
+        if reaches_ai_when_on:
+            assert spies, f"{key}：重新開啟後沒有恢復"
+
+
+def test_family_paragraph_and_graduation_policy_do_not_call_ai_when_off(app, spies):
+    from app.services import graduation_policy_summary
+    admin = login(app, "adm")
+    set_switch(admin, "internship_resume_bio", False)
+    set_switch(admin, "graduation_policy", False)
+    with app.app_context():
+        text, note = _entry_family(app)
+        assert text and spies == []
+        graduation_policy_summary.refresh_if_due()
+        assert spies == []
+
+
+def test_term_review_does_not_call_ai_when_off(app, spies):
+    from app.services import term_review_service
+    set_switch(login(app, "adm"), "term_review", False)
+    with app.app_context():
+        term_review_service.generate(User.query.filter_by(username="chief").one())
+    assert spies == []
 
 
 @pytest.mark.parametrize("key", KEYS)
