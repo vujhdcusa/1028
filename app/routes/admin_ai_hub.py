@@ -1,5 +1,5 @@
 # 管理員「AI 與 Agent」分類的頁面（2026-11-28，G 批）。掛在 admin_bp 上，網址都在 /admin 底下。
-from flask import render_template
+from flask import render_template, request
 
 from app.routes.admin import admin_bp
 from app.routes.main import get_current_user, role_required
@@ -21,3 +21,17 @@ def ai_assistant_page():
     return render_template("admin_ai_assistant.html", user=get_current_user(), tools=ai_assistant_catalog.tools(),
                            roles=ai_assistant_catalog.ROLE_LABEL, planning=ai_assistant_catalog.planning(),
                            passages=ai_assistant_catalog.offline_passages())
+
+
+@admin_bp.get("/admin/ai-models")
+@admin_bp.post("/admin/ai-models")
+@role_required("admin")
+def ai_models_page():
+    """AI 模型設定：每家 AI 用哪個模型（和「AI 設定」同一份設定）、自傳用的本機模型、本機已下載的模型。"""
+    from app.services import ai_gateway, ai_models
+    message = None
+    if request.method == "POST":
+        changes = ai_gateway.save_models(get_current_user(), {name: request.form.get(f"model_{name}", "")
+                                                              for name in ai_gateway.PROVIDERS})
+        message = f"已儲存，改了 {len(changes)} 家的模型。" if changes else "沒有任何變動。"
+    return render_template("admin_ai_models.html", user=get_current_user(), data=ai_models.overview(), message=message)

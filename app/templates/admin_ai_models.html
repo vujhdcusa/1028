@@ -1,0 +1,53 @@
+{# 管理員「AI 模型設定」（2026-11-28 G8）：模型獨立成一頁，和「AI 設定」存同一份設定。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-ai-models" %}
+
+{% block title %}AI 模型設定｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "AI 模型設定") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin" data-ai-models>
+  <header class="work-heading">
+    <div><h1>AI 模型設定</h1><p>每一家 AI 現在用哪個模型、各適合做什麼。要啟用哪幾家、先後順序，請到 <a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>。每次改模型都會記入操作紀錄。</p></div>
+  </header>
+  {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
+
+  <form method="post" class="work-panel mb-1" data-model-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>各家 AI 用的模型</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>AI</th><th>目前模型</th><th>適合做什麼</th></tr></thead>
+        <tbody>
+          {% for row in data.rows %}
+          <tr data-provider="{{ row.name }}">
+            <td><b>{{ row.label }}</b>{% if not row.enabled %}<br><small class="muted">未啟用</small>{% endif %}</td>
+            <td><input name="model_{{ row.name }}" value="{{ row.model }}" aria-label="{{ row.label }} 的模型"><br><small class="muted">預設 {{ row.default }}</small></td>
+            <td>{{ row.note }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div><button class="button" type="submit">儲存</button></div>
+  </form>
+
+  <section class="work-panel mb-1" data-autobiography-model>
+    <h2>自傳生成另外用的本機模型</h2>
+    <p>目前是 <b class="mono">{{ data.autobiography_model or "（未設定）" }}</b>。這個模型是伺服器 <span class="mono">.env</span> 的 <span class="mono">OLLAMA_MODEL</span>，不在這頁改；改完要重新啟動網站。它只管自傳的段落生成，不影響上面各家 AI。</p>
+  </section>
+
+  <section class="work-panel mb-1" data-ollama-installed>
+    <h2>本機已下載的 Ollama 模型</h2>
+    {% if data.installed_error %}<p class="small muted">{{ data.installed_error }}</p>
+    {% elif data.installed %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>模型</th><th>適合做什麼</th></tr></thead>
+      <tbody>{% for m in data.installed %}<tr><td class="mono">{{ m.name }}</td><td>{{ m.note }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="small muted">本機 Ollama 還沒有下載任何模型。</p>{% endif %}
+  </section>
+</section>
+{% endblock %}

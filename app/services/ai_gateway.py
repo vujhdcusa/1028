@@ -97,6 +97,21 @@ def save(actor, enabled_in_order, models):
     db.session.commit()
 
 
+def save_models(actor, models):
+    """只改模型（「AI 模型設定」頁用）；有變動的才寫一筆操作紀錄，記下從哪個模型改成哪個。呼叫端不用另外 commit。"""
+    changes = {}
+    for name, value in models.items():
+        value = (value or "").strip()[:100]
+        if name in PROVIDERS and value and value != model(name):
+            changes[name] = {"from": model(name), "to": value}
+            _set(MODEL_KEY.format(name), value, actor)
+    if changes:
+        from app.services import audit_service
+        audit_service.record(actor, "ai.model", detail={"changes": changes})
+    db.session.commit()
+    return changes
+
+
 def ready():
     """至少有一家 AI 可以試（Ollama 實際能不能用要呼叫才知道）。"""
     return any(has_key(name) for name in order())

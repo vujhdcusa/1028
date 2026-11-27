@@ -37,14 +37,15 @@
             <td><input type="checkbox" name="enabled_{{ p.name }}" value="1" aria-label="啟用 {{ p.label }}"{% if p.enabled %} checked{% endif %}></td>
             <td><input type="number" name="order_{{ p.name }}" value="{{ loop.index }}" min="1" max="9" style="width:4rem" aria-label="{{ p.label }} 的順序"></td>
             <td><b>{{ p.label }}</b></td>
-            <td><input name="model_{{ p.name }}" value="{{ p.model }}" aria-label="{{ p.label }} 的模型"></td>
+            <td data-model-readonly><span class="mono">{{ p.model }}</span></td>
             <td>{% if not p.key_env %}<span class="tag tag--info">不需要</span>{% elif p.has_key %}<span class="tag tag--ok">已設定</span>{% else %}<span class="tag tag--warn">未設定</span> <small class="muted mono">{{ p.key_env }}</small>{% if p.enabled %}<br><small class="muted" data-ai-unusable>已勾選，但沒有金鑰不會被使用</small>{% endif %}{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-    <p class="small muted">本機 Ollama 不連外網；模型欄要填已下載的名稱（例如 <span class="mono">qwen2.5-coder:7b</span>）。本機小模型讀長篇簡章不準，建議放在最後當備援。OpenAI 欄也可以接 DeepSeek、Groq 等相容服務，網址在 .env 的 OPENAI_BASE_URL。</p>
+    <p class="small" data-model-link>要換模型，請到 <a href="{{ url_for('admin.ai_models_page') }}">AI 模型設定</a>（模型獨立成一頁，這裡只顯示目前用的）。</p>
+    <p class="small muted">本機 Ollama 不連外網；模型要填已下載的名稱（例如 <span class="mono">qwen2.5-coder:7b</span>）。本機小模型讀長篇簡章不準，建議放在最後當備援。OpenAI 欄也可以接 DeepSeek、Groq 等相容服務，網址在 .env 的 OPENAI_BASE_URL。</p>
     <div><button class="button" type="submit">儲存</button></div>
   </form>
 </section>

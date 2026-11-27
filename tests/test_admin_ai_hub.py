@@ -52,7 +52,7 @@ def test_admin_sidebar_has_ai_group_second_in_order(app):
     assert titles[0] == "AI 與 Agent"  # 「開始」只有一項，直接顯示成連結；AI 與 Agent 是第一個大類，緊接在它後面
     assert side.index("系統總覽") < side.index("AI 與 Agent") < side.index("帳號與角色")
     ai = dict(sidebar_groups(html))["AI 與 Agent"]
-    assert ai == ["AI 總覽", "AI 設定", "小助手", "升學管道與簡章 Agent", "AI 執行紀錄與額度"]
+    assert ai == ["AI 總覽", "AI 設定", "AI 模型設定", "小助手", "升學管道與簡章 Agent", "AI 執行紀錄與額度"]
 
 
 def test_ai_items_not_duplicated_in_other_groups(app):
@@ -159,3 +159,67 @@ def test_ai_runs_page_renamed_with_two_parts_and_quota_howto(app):
 def test_ai_runs_still_only_admin(app):
     for username in ("113534903", "chief", "tea"):
         assert login(app, username).get("/admin/ai-runs").status_code == 403
+
+
+# ---------- G8：AI 模型設定 ----------
+
+def test_models_page_shows_models_notes_and_ollama_list(app, monkeypatch):
+    from app.services import ai_models
+    monkeypatch.setattr(ai_models, "installed_ollama", lambda timeout=3: (["qwen2.5:14b", "mystery:1b"], None))
+    html = login(app, "adm").get("/admin/ai-models").get_data(as_text=True)
+    for name in ("gemini", "openai", "anthropic", "ollama", "chatgpt"):
+        assert f'data-provider="{name}"' in html
+    assert "gemini-2.5-flash" in html and "OLLAMA_MODEL" in html and "qwen2.5-coder:7b" in html
+    assert "qwen2.5:14b" in html and "mystery:1b" in html and "還沒有用途說明" in html
+    assert "適合做什麼" in html
+
+
+def test_models_page_survives_ollama_down(app, monkeypatch):
+    from app.services import ai_models
+    monkeypatch.setattr(ai_models, "installed_ollama", lambda timeout=3: ([], "連不上本機 Ollama（可能沒開），所以看不到已下載的模型。"))
+    html = login(app, "adm").get("/admin/ai-models").get_data(as_text=True)
+    assert "連不上本機 Ollama" in html
+
+
+def test_installed_ollama_never_raises(app):
+    from app.services import ai_models
+    with app.app_context():
+        app.config["OLLAMA_URL"] = "http://127.0.0.1:1"  # 沒有服務
+        names, error = ai_models.installed_ollama(timeout=1)
+    assert names == [] and error
+
+
+def test_models_save_writes_one_setting_and_audit(app, monkeypatch):
+    from app.models import AuditLog
+    from app.services import ai_gateway, ai_models
+    monkeypatch.setattr(ai_models, "installed_ollama", lambda timeout=3: ([], None))
+    client = login(app, "adm")
+    html = client.post("/admin/ai-models", data={"model_gemini": "gemini-test-1"}).get_data(as_text=True)
+    assert "已儲存" in html
+    with app.app_context():
+        assert ai_gateway.model("gemini") == "gemini-test-1"
+        log = AuditLog.query.filter_by(action="ai.model").one()
+        assert log.detail_json["changes"]["gemini"]["to"] == "gemini-test-1"
+    # 沒變就不再寫紀錄
+    client.post("/admin/ai-models", data={"model_gemini": "gemini-test-1"})
+    with app.app_context():
+        assert AuditLog.query.filter_by(action="ai.model").count() == 1
+
+
+def test_ai_settings_page_points_to_models_page_and_shares_setting(app):
+    from app.services import ai_gateway
+    client = login(app, "adm")
+    html = client.get("/admin/ai").get_data(as_text=True)
+    assert "/admin/ai-models" in html and 'name="model_gemini"' not in html  # 不做兩份會打架的輸入
+    client.post("/admin/ai-models", data={"model_openai": "gpt-shared"})
+    with app.app_context():
+        assert ai_gateway.model("openai") == "gpt-shared"
+    assert "gpt-shared" in client.get("/admin/ai").get_data(as_text=True)
+
+
+def test_models_page_only_admin(app):
+    assert login(app, "adm").get("/admin/ai-models").status_code == 200
+    for username in ("113534903", "chief", "tea"):
+        client = login(app, username)
+        assert client.get("/admin/ai-models").status_code == 403
+        assert client.post("/admin/ai-models", data={"model_gemini": "x"}).status_code == 403
