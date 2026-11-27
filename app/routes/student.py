@@ -1176,15 +1176,24 @@ def _record_form_values(user):
     }
 
 
-def _form_evidence_file():
+def _evidence_extensions(category):
+    """經歷佐證可上傳的副檔名：實習與學習檔案多收簡報檔，其他分類照設定。"""
+    allowed = set(current_app.config["ALLOWED_UPLOAD_EXTENSIONS"])
+    if category in ("internship", "coursework"):
+        return allowed | {"ppt", "pptx"}
+    return allowed
+
+
+def _form_evidence_file(category):
     """新增或編輯經歷時一起附的檔案（競賽的獎狀等，11-26）。沒附回傳 None；格式不對丟 ValueError。"""
     uploaded = request.files.get("evidence_file")
     if not uploaded or not uploaded.filename:
         return None
     try:
-        name = validate_upload_filename(uploaded.filename, current_app.config["ALLOWED_UPLOAD_EXTENSIONS"])
+        allowed = _evidence_extensions(category)
+        name = validate_upload_filename(uploaded.filename, allowed)
     except ValueError as exc:
-        raise ValueError("附的檔案格式不支援，請改用 PNG、JPG 或 PDF。") from exc
+        raise ValueError(f"附的檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。") from exc
     return name, uploaded.read()
 
 
@@ -1245,7 +1254,7 @@ def portfolio_list():
         before = readiness(user, program)
         try:
             values = _record_form_values(user)
-            attached = _form_evidence_file()
+            attached = _form_evidence_file(values["category"])
         except ValueError as exc:
             return _render_record_form(user, values=request.form, error=str(exc), next_path=next_path)
         portfolio = Portfolio(student_id=user.id, status=_record_status(), **values)
@@ -1292,7 +1301,7 @@ def portfolio_edit(portfolio_id):
     if request.method == "POST":
         try:
             values = _record_form_values(user)
-            attached = _form_evidence_file()
+            attached = _form_evidence_file(portfolio.category)
         except ValueError as exc:
             return _render_record_form(user, portfolio, values=request.form, error=str(exc))
         for key, value in values.items():
@@ -1436,9 +1445,10 @@ def evidence_upload(portfolio_id):
     if not uploaded or not uploaded.filename:
         return "file is required", 400
     try:
-        safe_name = validate_upload_filename(uploaded.filename, current_app.config["ALLOWED_UPLOAD_EXTENSIONS"])
+        allowed = _evidence_extensions(portfolio.category)
+        safe_name = validate_upload_filename(uploaded.filename, allowed)
     except ValueError as exc:
-        return render_template("student_input_error.html", message="檔案格式不支援，請選擇允許的格式後重試。", back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
+        return render_template("student_input_error.html", message=f"檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。", back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
     location = storage_service.save(uploaded.read(), owner_id=get_current_user().id, folder="", filename=safe_name)
     evidence = PortfolioEvidence(portfolio_id=portfolio.id, evidence_type="file", display_name=safe_name, file_path=location)
     db.session.add(evidence)
