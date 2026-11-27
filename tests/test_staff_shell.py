@@ -225,7 +225,7 @@ def test_new_admin_pages_join_the_sidebar_only_when_their_routes_exist():
     app = shell_app()
     client = login(app.test_client(), "st-admin")
     side = sidebar_of(client.get("/admin/dashboard").get_data(as_text=True))
-    assert "批次新增學生" in labels_of(side) and "AI 執行紀錄" in labels_of(side)
+    assert "批次新增學生" in labels_of(side) and "AI 執行紀錄與額度" in labels_of(side)  # 11-28 G7 改名
     for url in ("/admin/accounts/batch-students", "/admin/ai-runs"):
         assert client.get(url).status_code == 200
 
