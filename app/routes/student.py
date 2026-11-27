@@ -1401,9 +1401,15 @@ def record_summarize(portfolio_id):
     selected = sources[0].id if sources else None
     draft, error = None, None
     if request.method == "POST" and request.form.get("action") == "save":
-        portfolio.description = request.form.get("summary", "").strip()[:1000]
-        portfolio.achievement = request.form.get("highlights", "").strip()[:300]
-        portfolio.learned = request.form.get("learned", "").strip()[:1000]
+        fields = {"description": request.form.get("summary", "").strip()[:1000],
+                  "achievement": request.form.get("highlights", "").strip()[:300],
+                  "learned": request.form.get("learned", "").strip()[:1000]}
+        if not any(fields.values()):
+            return render_template("student_record_summary.html", user=user, portfolio=portfolio,
+                                   sources=sources, selected=selected, draft=None, error="請至少填一欄。")
+        for key, value in fields.items():
+            if value:  # 空的欄位保留原本的內容
+                setattr(portfolio, key, value)
         portfolio.status = "draft"
         audit_service.record(user, "portfolio.ai_summary_saved", "portfolio", portfolio.id)
         db.session.commit()

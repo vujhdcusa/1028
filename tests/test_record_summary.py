@@ -105,7 +105,8 @@ def test_ai_unavailable_message(tmp_path, monkeypatch):
     monkeypatch.setattr(ai_gateway, "generate_json", boom)
     response = client.post(f"/student/portfolio/{pid}/summarize", data={"action": "analyze", "evidence_id": eid})
     assert response.status_code == 200
-    assert "AI" in response.get_data(as_text=True) and "無法" in response.get_data(as_text=True) or "還沒有開啟" in response.get_data(as_text=True)
+    page = response.get_data(as_text=True)
+    assert ("系統還沒有開啟 AI 小助手" in page) or ("AI 目前無法完成整理" in page)
 
 
 def test_other_category_404(tmp_path):
@@ -113,7 +114,56 @@ def test_other_category_404(tmp_path):
     assert client.get(f"/student/portfolio/{pid}/summarize").status_code == 404
 
 
-def test_other_student_404(tmp_path):
-    # 共用的 owned_portfolio 對別人的經歷回 403（不存在才回 404），這裡沿用，確認進不去
+def test_other_student_forbidden(tmp_path):
+    # 共用的 owned_portfolio 對別人的經歷回 403
     app, _, pid, _ = setup(tmp_path)
-    assert login(app, "other_syn").get(f"/student/portfolio/{pid}/summarize").status_code in (403, 404)
+    assert login(app, "other_syn").get(f"/student/portfolio/{pid}/summarize").status_code == 403
+
+
+def test_corrupt_pptx_shows_message(tmp_path, fake_ai):
+    app, client, pid, eid = setup(tmp_path)
+    with app.app_context():
+        from app.services import storage_service
+        path = storage_service.local_path(db.session.get(PortfolioEvidence, eid).file_path)
+        path.write_bytes(b"not a pptx at all")
+    response = client.post(f"/student/portfolio/{pid}/summarize", data={"action": "analyze", "evidence_id": eid})
+    assert response.status_code == 200
+    assert record_summary.UNREADABLE in response.get_data(as_text=True)
+
+
+def test_document_text_error_shows_message(tmp_path, fake_ai, monkeypatch):
+    app, client, pid, eid = setup(tmp_path)
+    with app.app_context():
+        evidence = db.session.get(PortfolioEvidence, eid)
+        evidence.file_path = evidence.file_path.rsplit(".", 1)[0] + ".png"
+        db.session.commit()
+    monkeypatch.setattr(record_summary.storage_service, "local_path", lambda location: tmp_path)
+
+    def boom(path):
+        raise RuntimeError("壞掉")
+    monkeypatch.setattr(ai_gateway, "document_text", boom)
+    response = client.post(f"/student/portfolio/{pid}/summarize", data={"action": "analyze", "evidence_id": eid})
+    assert response.status_code == 200
+    assert record_summary.UNREADABLE in response.get_data(as_text=True)
+
+
+def test_save_all_empty_keeps_values(tmp_path, fake_ai):
+    app, client, pid, _ = setup(tmp_path)
+    with app.app_context():
+        db.session.get(Portfolio, pid).status = "confirmed"
+        db.session.commit()
+    response = client.post(f"/student/portfolio/{pid}/summarize",
+                           data={"action": "save", "summary": " ", "highlights": "", "learned": ""})
+    assert response.status_code == 200 and "請至少填一欄" in response.get_data(as_text=True)
+    with app.app_context():
+        portfolio = db.session.get(Portfolio, pid)
+        assert portfolio.description == "原本的說明" and portfolio.status == "confirmed"
+
+
+def test_save_partial_keeps_empty_fields(tmp_path, fake_ai):
+    app, client, pid, _ = setup(tmp_path)
+    client.post(f"/student/portfolio/{pid}/summarize",
+                data={"action": "save", "summary": "", "highlights": "新重點", "learned": ""})
+    with app.app_context():
+        portfolio = db.session.get(Portfolio, pid)
+        assert portfolio.description == "原本的說明" and portfolio.achievement == "新重點"

@@ -2,46 +2,84 @@
 
 草稿只顯示給學生修改，不會自動存入；學生存進經歷並按「確認」之後才會進備審。
 """
+from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from app.services import ai_gateway, deidentify, project_link_reader, storage_service
+from app.services.gemini_client import AIUnavailable
 
 MAX_SOURCE = 12000
+MARGIN = 200          # 多讀一點再遮蔽，避免名字剛好被截在邊界
+PDF_PAGES = 20
+UNREADABLE = "這個檔案讀不出內容，可能已損壞或加密，請重新匯出成 PDF 再試。"
 
 
 class SummaryError(ValueError):
     """學生可以直接看懂的中文錯誤說明。"""
 
 
-def _pptx_text(path):
-    from pptx import Presentation
-    lines = []
-    for slide in Presentation(str(path)).slides:
-        for shape in slide.shapes:
-            if shape.has_text_frame:
-                lines.extend(p.text for p in shape.text_frame.paragraphs if p.text.strip())
+def _collect(parts, limit):
+    """一邊讀一邊累計字數，超過上限就停。"""
+    lines, total = [], 0
+    for part in parts:
+        if not part.strip():
+            continue
+        lines.append(part)
+        total += len(part) + 1
+        if total >= limit:
+            break
     return "\n".join(lines)
 
 
-def _docx_text(path):
+def _pptx_text(path, limit):
+    from pptx import Presentation
+
+    def parts():
+        for slide in Presentation(str(path)).slides:
+            for shape in slide.shapes:
+                if shape.has_text_frame:
+                    for paragraph in shape.text_frame.paragraphs:
+                        yield paragraph.text
+    return _collect(parts(), limit)
+
+
+def _docx_text(path, limit):
     from docx import Document
-    return "\n".join(p.text for p in Document(str(path)).paragraphs if p.text.strip())
+    return _collect((p.text for p in Document(str(path)).paragraphs), limit)
 
 
-def source_text(evidence):
-    """取出這份佐證可讀的文字，最多 12000 字。"""
+def _pdf_text(path, limit):
+    """只讀前 20 頁的文字層；完全沒有文字層（掃描檔）才交給 OCR。"""
+    import pypdfium2 as pdfium
+    with closing(pdfium.PdfDocument(str(path))) as pdf:
+        text = _collect((pdf[i].get_textpage().get_text_bounded() for i in range(min(len(pdf), PDF_PAGES))), limit)
+    if len("".join(text.split())) >= ai_gateway.MIN_TEXT:
+        return text
+    return ai_gateway.document_text(path)
+
+
+def _image_text(path, limit):
+    return ai_gateway.document_text(path)
+
+
+_READERS = {".pdf": _pdf_text, ".pptx": _pptx_text, ".docx": _docx_text,
+            ".png": _image_text, ".jpg": _image_text, ".jpeg": _image_text}
+
+
+def _raw_text(evidence):
+    limit = MAX_SOURCE + MARGIN
     if evidence.file_path:
         path = storage_service.local_path(evidence.file_path)
-        suffix = Path(str(evidence.file_path)).suffix.lower()
-        if suffix in (".pdf", ".png", ".jpg", ".jpeg"):
-            text = ai_gateway.document_text(path)
-        elif suffix == ".pptx":
-            text = _pptx_text(path)
-        elif suffix == ".docx":
-            text = _docx_text(path)
-        else:
+        reader = _READERS.get(Path(str(evidence.file_path)).suffix.lower())
+        if reader is None:
             raise SummaryError("這種檔案 AI 讀不了，請改傳 PDF 或 PPTX。")
+        try:
+            text = reader(path, limit)
+        except AIUnavailable:
+            raise
+        except Exception:
+            raise SummaryError(UNREADABLE) from None
     elif evidence.external_url:
         host = (urlsplit(evidence.external_url).hostname or "").lower()
         if host not in project_link_reader.ALLOWED:
@@ -52,13 +90,18 @@ def source_text(evidence):
     text = (text or "").strip()
     if not text:
         raise SummaryError("AI 在這份資料裡讀不到文字，請改傳有文字的 PDF 或 PPTX。")
-    return text[:MAX_SOURCE]
+    return text[:limit]
+
+
+def source_text(evidence):
+    """取出這份佐證可讀的文字，最多 12000 字。"""
+    return _raw_text(evidence)[:MAX_SOURCE]
 
 
 def draft_summary(portfolio, user, evidence):
     """回傳 {'summary', 'highlights', 'learned'}；送出前先遮蔽個資。"""
     known = deidentify.known_values_for(user)
-    content = project_link_reader.redact_public_text(source_text(evidence), known)
+    content = project_link_reader.redact_public_text(_raw_text(evidence), known)[:MAX_SOURCE]  # 先遮蔽再截斷
     schema = {"type": "object", "properties": {
         "summary": {"type": "string"}, "highlights": {"type": "string"},
         "learned": {"type": "string"}}, "required": ["summary", "highlights", "learned"]}
