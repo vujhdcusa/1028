@@ -65,3 +65,16 @@ def test_c4_roster_table_columns_are_compact_for_1100_and_up(tmp_path):
     block = css.split("C4（走查 B 批）", 1)[1].split("/* Sticky columns", 1)[0]
     assert "td.cell-grad-status { min-width: 6em; max-width: 11em; white-space: normal;" in block
     assert "td.cell-targets { max-width: 15em; white-space: normal; }" in block
+
+
+def test_c4_roster_container_is_wider_only_on_roster_page(tmp_path):
+    """走查 C4 第二步：導師名單頁外框加寬、表格內距收窄；規則綁 body[data-page="teacher-roster"]，不影響其他教職員頁。"""
+    app = pages_app(tmp_path)
+    make_case(app)
+    html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
+    assert 'data-page="teacher-roster"' in html and 'id="class-roster"' in html
+    css = open("app/static/css/design-system.css", encoding="utf-8").read()
+    block = css.split("C4 第二步", 1)[1].split("/* Sticky columns", 1)[0]
+    assert 'html body[data-page="teacher-roster"] .work-shell { width: calc(100% - 0.5rem); }' in block
+    assert '#class-roster.work-panel { padding-left: 0.5rem; padding-right: 0.5rem; }' in block
+    assert block.count("work-shell") == 1 and "teacher-dashboard" not in block  # 沒有碰其他頁

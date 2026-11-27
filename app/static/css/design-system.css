@@ -2323,7 +2323,11 @@ li.is-folded { display: none !important; }
   [data-page="teacher-roster"] .teacher-roster-table td.cell-grad-status { min-width: 6em; max-width: 11em; white-space: normal; overflow-wrap: anywhere; }
   [data-page="teacher-roster"] .teacher-roster-table td.cell-targets { max-width: 15em; white-space: normal; }
   [data-page="teacher-roster"] .teacher-roster-table th,
-  [data-page="teacher-roster"] .teacher-roster-table td { padding-left: 0.4rem; padding-right: 0.4rem; }
+  [data-page="teacher-roster"] .teacher-roster-table td { padding-left: 0.3rem; padding-right: 0.3rem; }
+  /* C4 第二步（實測 1280 寬表格 961px、外框 906px 仍要左右捲）：只有導師名單頁，外框多撐 0.5rem 內的寬度、
+     名單面板左右內距收到 0.5rem，外框共多出約 48px；其他教職員頁不受影響（選擇器綁 body[data-page="teacher-roster"]）。 */
+  html body[data-page="teacher-roster"] .work-shell { width: calc(100% - 0.5rem); }
+  html body[data-page="teacher-roster"] #class-roster.work-panel { padding-left: 0.5rem; padding-right: 0.5rem; }
 
   /* Sticky columns for desktop table scrolling */
   [data-page="teacher-dashboard"] .teacher-roster-table .sticky-col,
