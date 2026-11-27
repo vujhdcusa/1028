@@ -15,6 +15,17 @@ from tests.test_cloud_storage_routes import make_app
     ("javascript:alert(1)", None),
     ("http://drive.google.com/file/d/AbC_1/view", None),
     ("", None),
+    ("https://drive.google.com.evil.com/file/d/x/view", None),
+    ("https://evil@drive.google.com/file/d/x/view", None),
+    ("https://drive.google.com/file/d/x\n/view", None),
+    ("https://drive.google.com/file/d/x\t/view", None),
+    ("https://drive.google.com/file/d/x\x00/view", None),
+    ("https://user:pw@onedrive.live.com/embed?resid=1", None),
+    ("https://onedrive.live.com:8443/embed?resid=1", None),
+    ("https://onedrive.live.com/x/embed/y?resid=1", None),
+    ("https://onedrive.live.com/embed?resid=1&evil=1&authkey=a#frag", "https://onedrive.live.com/embed?resid=1&authkey=a"),
+    ("https://www.canva.com/design/DAF1/xyz/edit", None),
+    ("https://www.canva.com/design/DAF1/xyz/view/extra", None),
 ])
 def test_embed_url(url, expected):
     assert embed_url(url) == expected
@@ -46,3 +57,20 @@ def test_macro_renders_iframe_only_when_embeddable(tmp_path):
     assert "<iframe" in ok and 'loading="lazy"' in ok and 'referrerpolicy="no-referrer"' in ok
     assert "/file/d/AbC_1/preview" in ok and "在新分頁開啟" in ok
     assert "<iframe" not in no and "在新分頁開啟" in no
+
+
+def _render(app, url):
+    class Ev:
+        external_url = url
+        display_name = "測試連結"
+
+    tpl = ('{% from "partials/link_preview.html" import link_preview %}'
+           '{{ link_preview(ev) }}')
+    with app.test_request_context():
+        return render_template_string(tpl, ev=Ev())
+
+
+def test_macro_does_not_link_javascript_or_inject_html(tmp_path):
+    app = make_app(tmp_path)
+    assert 'href="javascript:' not in _render(app, "javascript:alert(1)")
+    assert "<script>" not in _render(app, 'https://example.com/"><script>alert(1)</script>')

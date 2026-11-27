@@ -6196,5 +6196,5 @@ html[data-theme="dark"] .teacher-mode-pill a:not(.is-active) {
 
 /* 連結佐證的嵌入預覽 */
 .link-preview { display: grid; gap: 6px; }
-.link-preview__frame { width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line, #ccc); background: var(--paper-deep); }
-.link-preview__open { display: block; padding: 8px; text-align: center; font-size: 0.9rem; background: var(--paper-deep); }
+.link-preview__frame { width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line, #ccc); background: var(--paper-deep, #eee); }
+.link-preview__open { display: block; padding: 8px; text-align: center; font-size: 0.9rem; background: var(--paper-deep, #eee); }
