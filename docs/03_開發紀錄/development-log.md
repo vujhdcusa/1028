@@ -58,6 +58,12 @@
 - 驗證：各項改完跑所改模組測試加 `test_my_data_overview`、`test_my_data_categories`、`test_walk_fix_b_transcript`，都通過；沒有啟動伺服器，手機屏數待控制者在 5075 實測。
 - 第 1 輪修正（審查仍有必修）：DF1 我的檔案選單隨螢幕寬度變化並帶檔名、載入不閃；DF2 修訂刪除字對比 4.5 以上；DF3 大標題與 `.work-shell` 同寬；DF4 摺疊列加記號、空區塊寫明、錨點展開後捲動；DF5 未來年級不再整個淡化；DF6 缺曠頁 h2 改名、N1 提示與按鈕一致。`test_walk_fix_d.py` 共 28 項。
 
+### F4 F5｜讓學生看到 AI 用了自己哪些資料
+
+- F4：自傳頁按「請 AI 寫草稿」會跳出「AI 分析中」視窗（轉圈圈、名稱逐筆出現、可展開各類別筆數）。名單來自 `build_facts`，頁面只放名稱與筆數；表單照原樣送出，視窗開到頁面跳轉；減少動態效果時直接全部顯示。完成後的自傳頁多一個可收合的「這次 AI 參考了哪些資料」，依草稿存下來的事實列出。新檔：`app/services/ai_data_service.py`、`app/static/js/ai-analysis.js`、`app/static/css/ai-analysis.css`、`app/templates/partials/ai_analysis.html`、`ai_used.html`。沒動 `components.js`、`shell.css`。
+- F5：小助手標題列的「我的待辦」換成「AI 會用到的資料」，連到新頁 `/student/ai-data`（`student.ai_data`）。頁面先分類（`<details>`，寫筆數）、再列清單，每筆可點開看內容，鉛筆連到編輯頁。沒選校系時列出所有已確認資料並說明；有選就用第一志願。「我的待辦」頁與主選單入口沒動。
+- 測試：`tests/test_f4_ai_analysis.py`、`tests/test_f5_ai_data.py`；相關舊測試逐檔跑過皆通過。
+
 ## 2026-11-27｜Claude｜移植 11-24 導師送審競態修正；下載功能全部實測
 
 - 目標：使用者要確認 11-24 的競態修正與首頁改版有沒有合進現在的版本，以及 T1「點下載後當掉」修了沒。

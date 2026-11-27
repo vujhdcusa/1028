@@ -317,6 +317,18 @@ def my_data():
     return render_template("student_my_data.html", user=user, groups=my_data_cards(user))
 
 
+@student_bp.get("/student/ai-data")
+@role_required("student")
+def ai_data():
+    """「AI 會用到的資料」：列出 AI 會讀的已確認資料（先分類再列清單），每筆可點開看內容並連到編輯頁。"""
+    from app.services import ai_data_service
+    user = get_current_user()
+    programs = _target_programs_in_order(user)
+    program = programs[0] if programs else None
+    return render_template("student_ai_data.html", user=user, program=program,
+                           data=ai_data_service.overview(user, program))
+
+
 @student_bp.get("/student/learning-profile")
 @role_required("student")
 def learning_profile():

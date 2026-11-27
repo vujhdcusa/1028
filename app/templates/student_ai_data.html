@@ -1,0 +1,50 @@
+{# F5：AI 會用到的資料。先分類（筆數），點開才看到清單；每筆可點開看內容，鉛筆連到編輯頁。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-ai-data" %}
+
+{% block title %}AI 會用到的資料｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "我的資料") }}{% endblock %}
+
+{% block content %}
+{{ page_band("AI 會用到的資料") }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ai-data.css') }}">
+<div class="page page--banded aid-page">
+  <section class="aid-intro" aria-labelledby="aid-intro-title">
+    <h2 id="aid-intro-title" class="aid-intro__title">AI 讀到的是什麼</h2>
+    <p>AI 只會讀這些<b>已確認</b>的資料，送出前會先遮蔽姓名、學號。如果不想某一筆被 AI 用到，可以到它的編輯頁修改，或把它標成「不放進備審」。</p>
+    {% if program %}
+    <p class="small muted">依你的第一志願「{{ program.school_name }} {{ program.department_name }}」整理；簡章規定必備的類別，即使標成不放進備審也會用到。</p>
+    {% else %}
+    <p class="small muted">你還沒選校系，這裡先列出所有已確認、沒有標成「不放進備審」的資料。</p>
+    {% endif %}
+  </section>
+
+  {% if data.groups %}
+  <p class="aid-total" role="status">共 {{ data.total }} 筆，分成 {{ data.groups|length }} 類。</p>
+  <div class="aid-groups">
+    {% for group in data.groups %}
+    <details class="aid-group" data-ai-group="{{ group.key }}">
+      <summary>{{ group.label }}　{{ group.count }} 筆</summary>
+      <ul class="aid-list">
+        {% for row in group.rows %}
+        <li class="aid-row">
+          <details class="aid-row__body">
+            <summary>{{ row.name }}</summary>
+            <p class="aid-row__detail">{{ row.detail }}</p>
+          </details>
+          <a class="aid-row__edit" href="{{ row.edit_url }}" aria-label="編輯：{{ row.name }}" title="編輯">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="notice" role="status">還沒有已確認的資料，AI 目前沒有東西可以用。先到「<a href="{{ url_for('student.my_data') }}">我的資料</a>」上傳成績單或新增經歷，確認後就會出現在這裡。</p>
+  {% endif %}
+</div>
+{% endblock %}
