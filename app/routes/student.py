@@ -64,6 +64,7 @@ from app.services import autobiography_batch as autobiography_batch_service
 from app.services import target_preferences
 from app.services import ai_quota_service, audit_service, autobiography_backup, autobiography_review, autobiography_service, ocr_queue, package_exclusion, review_snapshot_service, storage_service, student_rules, student_review_status
 from app.services.gemini_client import AIUnavailable, ai_ready
+from app.services.project_link_reader import ReadError
 from app.services.course_review_presentation import (
     build_course_review_groups,
     prepare_course_review_rows,
@@ -1384,6 +1385,52 @@ def project_analyze(portfolio_id):
             error = "小助手回傳的格式不正確，請再按一次分析，或直接開啟原始連結。"
     return render_template("student_project_analysis.html", user=user, portfolio=portfolio,
                            links=links, result=result, error=error, source=source, selected=selected)
+
+
+@student_bp.route("/student/portfolio/<int:portfolio_id>/summarize", methods=["GET", "POST"])
+@role_required("student")
+def record_summarize(portfolio_id):
+    """請 AI 整理實習與學習檔案：先出草稿，學生改好按「存進這筆經歷」才寫入，且仍需按確認才進備審。"""
+    from app.services import ai_gateway, record_summary
+    user = get_current_user()
+    portfolio = owned_portfolio(portfolio_id, user)
+    if portfolio.category not in ("internship", "coursework"):
+        abort(404)
+    sources = [item for item in portfolio.evidence_items
+               if item.is_available and not item.deleted_at and (item.file_path or item.external_url)]
+    selected = sources[0].id if sources else None
+    draft, error = None, None
+    if request.method == "POST" and request.form.get("action") == "save":
+        portfolio.description = request.form.get("summary", "").strip()[:1000]
+        portfolio.achievement = request.form.get("highlights", "").strip()[:300]
+        portfolio.learned = request.form.get("learned", "").strip()[:1000]
+        portfolio.status = "draft"
+        audit_service.record(user, "portfolio.ai_summary_saved", "portfolio", portfolio.id)
+        db.session.commit()
+        flash("已存進這筆經歷。內容要按「確認」之後才會進備審，請先檢查一遍。")
+        return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id))
+    if request.method == "POST":
+        selected = request.form.get("evidence_id", type=int)
+        item = next((entry for entry in sources if entry.id == selected), None)
+        if not item:
+            abort(404)
+        try:
+            draft = record_summary.draft_summary(portfolio, user, item)
+        except record_summary.SummaryError as exc:
+            error = str(exc)
+        except ReadError as exc:
+            error = str(exc)
+        except storage_service.StorageUnavailable as exc:
+            error = str(exc)
+        except AIUnavailable as exc:
+            if not ai_gateway.order():
+                error = "系統還沒有開啟 AI 小助手，請管理員到「AI 設定」啟用。你也可以自己填寫這三段。"
+            else:
+                error = f"AI 目前無法完成整理（{str(exc)[:200]}）。可以稍後再試，或自己填寫。"
+        except ValueError:
+            error = "AI 回傳的格式不正確，請再按一次整理。"
+    return render_template("student_record_summary.html", user=user, portfolio=portfolio,
+                           sources=sources, selected=selected, draft=draft, error=error)
 
 
 @student_bp.post("/student/portfolio/<int:portfolio_id>/confirm")

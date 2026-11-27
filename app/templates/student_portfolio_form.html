@@ -107,6 +107,10 @@
     <p class="small muted">新增連結後請重新確認作品內容。</p>
     <a class="button button--line" href="{{ url_for('student.project_analyze', portfolio_id=portfolio.id) }}">請小助手分析</a>
     {% endif %}
+    {% if portfolio.category in ("internship", "coursework") %}
+    <p class="small muted">已上傳檔案或貼了連結後，AI 可以先幫你寫草稿，你改成自己的話再存。</p>
+    <a class="button button--line" href="{{ url_for('student.record_summarize', portfolio_id=portfolio.id) }}">請 AI 整理</a>
+    {% endif %}
   </section>
   {% endif %}
   {% if portfolio %}
