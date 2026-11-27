@@ -1,4 +1,5 @@
-"""任何字都不小於 11px（蘋果規範 #11）。實習履歷 A4 預覽是紙本縮圖，不算。資料僅為合成資料。"""
+"""任何字都不小於 11px（蘋果規範 #11）。資料僅為合成資料。
+例外：實習履歷 A4 預覽是紙本縮圖；公開首頁動畫裡飛起來的小檔案是裝飾（首頁是視覺基準，不放大）。"""
 import pytest
 
 from tests.mobile_browser import browser, open_page  # noqa: F401（browser 是 fixture）
@@ -6,7 +7,7 @@ from tests.test_apple_contrast import inject
 from tests.test_cloud_storage_routes import login, make_app
 
 SMALL = """() => [...document.querySelectorAll('body *')]
-  .filter(e => !e.closest('svg, .visually-hidden, .bg-squares, .brand__mark, [hidden]')
+  .filter(e => !e.closest('svg, .visually-hidden, .bg-squares, .brand__mark, [hidden], .film__file')
     && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
     && e.checkVisibility({checkVisibilityCSS: true}) && e.getBoundingClientRect().width > 1
     && parseFloat(getComputedStyle(e).fontSize) < 10.99)
