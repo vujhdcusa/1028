@@ -1000,3 +1000,22 @@ def test_long_project_text_is_shortened_in_notice_and_material_cards(app):
     page = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
     assert "新增了 1 筆資料：專題與作品集：相同照片檢查。" in page
     assert "這是一段很長的專題說明。這是一段很長的專題說明。" not in page.split("data-budget-data-update")[1][:600]
+
+
+def test_draft_uses_admin_ai_order_when_gemini_is_not_set(app, monkeypatch):
+    """11-27 走查：公開站只設 AI_PROVIDER=ollama，自傳草稿卻拿到範本段落（沒用到 AI）。改照「AI 設定」。"""
+    from app.services import ai_gateway
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama", AI_API_KEY="")
+    seen = []
+
+    def fake(prompt, schema, documents=(), known=(), callers=None):
+        seen.append({"prompt": prompt, "known": list(known)})
+        return {"paragraphs": [{"title": "動機", "text": "我想讀資管。", "sources": ["F1"]}]}, "ollama"
+
+    monkeypatch.setattr(ai_gateway, "generate_json", fake)
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        prog = AdmissionProgram.query.filter_by(program_code="208003").one()
+        output = generate_draft(student, prog, ANSWERS)
+        assert output.content_json["provider"] == "ollama" and output.content_json["paragraphs"][0]["text"] == "我想讀資管。"
+    assert seen and seen[0]["known"]  # 送出前去識別化

@@ -99,7 +99,7 @@ def build_month(events, month, selected=None, today=None):
             row.append({
                 "day": day, "in_month": day.month == month.month, "is_today": day == today,
                 "is_selected": day == selected, "count": len(items),
-                "items": [{"uid": e["uid"], "name": e["name"], "short": e["name"].split("：", 1)[-1],
+                "items": [{"uid": e["uid"], "name": e["name"], "short": _cell_label(e["name"]),
                            "state": _state(e, today), **_meta(e),
                            "time": e["start"].strftime("%H:%M") if not e.get("all_day") and e["start"].date() == day and e["start"].time() != time.min else ""}
                           for e in items],
@@ -107,7 +107,8 @@ def build_month(events, month, selected=None, today=None):
         weeks.append(row)
     detail = [
         {"uid": e["uid"], "name": e["name"], "when": _when(e), "state": _state(e, today), "countdown": _countdown(e, today), "note": e.get("description") or "",
-         "url": _source_link(e), "page": e.get("page"), "row": e.get("fields"), **_meta(e)}
+         "url": _source_link(e), "page": e.get("page"), "row": e.get("fields"),
+         "link_label": e.get("link_label"), **_meta(e)}
         for e in by_day.get(selected, [])
     ] if selected else []
     # 本月行程清單：沒點日期時在旁邊直接列出，不用一格一格點；跨天的行程只列一次，排在本月第一天
@@ -119,23 +120,66 @@ def build_month(events, month, selected=None, today=None):
             seen.add(e["uid"])
             agenda.append({"uid": e["uid"], "name": e["name"], "day": day, "when": _when(e),
                            "state": _state(e, today), "countdown": _countdown(e, today), **_meta(e)})
+    # 11-27 使用者：本月行程之外，也列出這個月以後最近的幾筆（還沒結束的），點了跳到那個月那一天
+    month_end = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
+    later = []
+    for e in sorted(events, key=lambda e: e["start"]):
+        start_day = e["start"].date()
+        if start_day >= month_end and e["uid"] not in seen and _state(e, today) != "past":
+            seen.add(e["uid"])
+            later.append({"uid": e["uid"], "name": e["name"], "day": start_day, "when": _when(e),
+                          "state": _state(e, today), "countdown": _countdown(e, today), **_meta(e)})
+            if len(later) >= LATER_LIMIT:
+                break
     return {
-        "month": month, "weeks": weeks, "selected": selected, "detail": detail, "agenda": agenda,
+        "month": month, "weeks": weeks, "selected": selected, "detail": detail, "agenda": agenda, "later": later,
         "prev": (month - timedelta(days=1)).replace(day=1),
         "next": (month.replace(day=28) + timedelta(days=4)).replace(day=1),
         "today": today,
     }
 
 
+LATER_LIMIT = 8
+
+
 def upcoming(events, today, limit=3):
     """「接下來」清單：還沒結束的行程依開始時間排，取前幾筆；進行中的行程跳到今天那格。"""
     rows = sorted((e for e in events if _state(e, today) != "past"), key=lambda e: e["start"])[:limit]
     return [
-        {"uid": e["uid"], "name": e["name"], "short": e["name"].split("：", 1)[-1], "when": _when(e),
+        {"uid": e["uid"], "name": e["name"], "short": _short(e["name"]), "tag": _tag(e["name"]), "when": _when(e),
          "state": _state(e, today), "countdown": _countdown(e, today),
          "day": max(e["start"].date(), today), "brief": _brief(e), **_meta(e)}
         for e in rows
     ]
+
+
+def _short(name):
+    """「接下來」的標題：拿掉管道前綴（管道改用標題前的小標籤顯示）。"""
+    head, sep, rest = name.partition("：")
+    return rest if sep else name
+
+
+TAG_NAMES = {"二技技優甄審": "二技技優"}
+
+
+def _tag(name):
+    """「接下來」標題前的小標籤：行程屬於哪個管道（11-27 使用者：要看得出是什麼類別）。
+    二技技優甄審 → 二技技優；116 學年度統測 → 統測；學生的目標校系管道照原名；自己的行程沒有標籤。"""
+    head, sep, _rest = name.partition("：")
+    if not sep:
+        return ""
+    if head.endswith("統測"):
+        return "統測"
+    return TAG_NAMES.get(head, head)
+
+
+CELL_TAGS = {"二技技優": "技優"}
+
+
+def _cell_label(name):
+    """月曆格子裡的短字：格子窄，管道用更短的標籤，例如「統測｜報名」「技優｜網路報名」（滑過看完整名稱）。"""
+    tag = _tag(name)
+    return f"{CELL_TAGS.get(tag, tag)}｜{_short(name)}" if tag else name
 
 
 def _brief(event):

@@ -3,15 +3,15 @@
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-announcement-form" %}
 {% set role_labels = {"student": "學生", "teacher": "老師", "staff": "科辦"} %}
-{% block title %}{{ "編輯公告" if announcement else "手動新增公告" }}｜資管科智慧學習歷程系統{% endblock %}
-{% block navigation %}{{ masthead(user, "升學管道與簡章 Agent") }}{% endblock %}
+{% block title %}{{ "編輯公告" if announcement else "新增公告" }}｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, ep.nav) }}{% endblock %}
 {% block content %}
-<section class="work-shell" data-work-role="admin">
+<section class="work-shell" data-work-role="{{ 'staff' if ep.is_chief else 'admin' }}">
   <header class="work-heading">
     <div>
-      <p class="small"><a href="{{ url_for('announcement.admin_list') }}">← 二技公告管理</a></p>
+      <p class="small"><a href="{{ url_for(ep.list) }}">← {{ ep.title }}管理</a></p>
       <h1>{{ "編輯公告草稿" if announcement else "手動新增公告" }}</h1>
-      <p>{% if announcement and announcement.channel %}內容由已核准的招生日程擬好，可以改字。重要日期由 Agent 從官方簡章擷取，不在這裡輸入。{% else %}手動公告不對應招生日程，不會顯示重要日期。{% endif %}</p>
+      <p>{% if announcement and announcement.channel %}內容由已核准的招生日程擬好，可以改字。重要日期由 Agent 從官方簡章擷取，不在這裡輸入。{% elif ep.is_chief %}可以填日期（例如繳交期限）：發布後會出現在對象的行事曆；不填日期就只是一則公告。{% else %}手動公告不對應招生日程，不會顯示重要日期。{% endif %}</p>
     </div>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
@@ -29,6 +29,15 @@
       {# 2026-11-25：勾了就會出現在首頁「最新公告」，沒登入也看得到全文；不要放個資 #}
       <label class="mt-1"><input type="checkbox" name="audience" value="public"{% if "public" in values.audience %} checked{% endif %}> 也公開在首頁 <small class="muted">（沒登入的人也看得到全文，請勿放個資）</small></label>
     </fieldset>
+    {% if ep.is_chief %}
+    {# 二技公告的日期只從 Agent 核准的日程帶出（11-09）；2026-11-27 校內公告可附日期，發布後進對象角色的行事曆；下架就消失 #}
+    <fieldset class="field" data-event-dates><legend class="field__label">日期 <small class="muted">（可不填；只有一天就只填開始）</small></legend>
+      <div class="check-row">
+        <label>開始 <input type="date" name="event_start" value="{{ values.event_start }}"></label>
+        <label>結束 <input type="date" name="event_end" value="{{ values.event_end }}"></label>
+      </div>
+    </fieldset>
+    {% endif %}
     {% if dates %}
     <div class="mt-1" data-key-dates>
       <h2>重要日期（發布後學生看到的）</h2>

@@ -16,7 +16,7 @@ from app.models import LearningProfileOutput, StudentTarget, User
 from app.services import ai_quota_service, autobiography_service, student_rules
 from app.services.agent_file_tool import document_tools
 from app.services.admission_service import published_programs
-from app.services.agent_engine import AiDecider, Tool, ToolError, fail_task, run, start_task
+from app.services.agent_engine import AiDecider, Tool, ToolError, fail_task, pick_decider, run, start_task
 from app.services.gemini_client import AIUnavailable, ai_ready
 from app.services.matching_service import rank_programs
 
@@ -99,11 +99,18 @@ def _tools(student, generate):
         targets = _targets(student)
         statuses = {row["program"].id: row["status_label"] for row in rank_programs(student, targets)} if targets else {}
         has_answers = _latest_answers(student) is not None
+        # 11-27 走查：學生已經用別的方式寫了自傳（例如直接在 A4 上寫），不要再說「還沒回答自傳問題」
+        versions = LearningProfileOutput.query.filter_by(
+            student_id=student.id, output_type=autobiography_service.OUTPUT_TYPE).count()
         if not targets:
             text = "你還沒選目標校系。"
+        elif has_answers:
+            text = f"你選了 {len(targets)} 個目標校系，也回答過自傳問題。"
+        elif versions:
+            text = f"你選了 {len(targets)} 個目標校系，已經有自傳（共 {versions} 版）。"
         else:
-            text = f"你選了 {len(targets)} 個目標校系，" + ("也回答過自傳問題。" if has_answers else "還沒回答自傳問題。")
-        result = {"summary": text, "has_answers": has_answers,
+            text = f"你選了 {len(targets)} 個目標校系，還沒回答自傳問題。"
+        result = {"summary": text, "has_answers": has_answers, "versions": versions,
                 "targets": [{"program_id": str(p.id), "school": p.school_name, "department": p.department_name,
                              "status": statuses.get(p.id, "")} for p in targets]}
         if targets and not has_answers:  # 給學生一個直接去回答自傳問題的連結
@@ -165,6 +172,9 @@ def _summary(steps):
     drafted = next((s for s in steps if s["tool"] == "draft_autobiography"), None)
     if listing and not listing["result"].get("targets"):
         lines.append("你還沒選目標校系：從推薦排序挑你想去的學校按「設為目標校系」，我才能幫你準備自傳。")
+    elif listing and not listing["result"].get("has_answers") and listing["result"].get("versions"):
+        lines.append(f"你已經有自傳（共 {listing['result']['versions']} 版），可以直接到自傳頁修改；"
+                     "想要小助手依你的經驗另寫一份草稿，再到自傳頁回答 4 題引導問題。")
     elif listing and not listing["result"].get("has_answers"):
         lines.append("你已經選了目標校系，但還沒回答自傳問題：請先到自傳頁回答 4 題，我才能依你的經驗寫草稿。")
     elif drafted:
@@ -191,7 +201,8 @@ def _fixed_plan(goal, steps, tools):
 def run_advisor(student, decide=AUTO, generate=None, task_id=None):
     """學生觸發一次升學 Agent。decide=AUTO：有設定 AI 就讓 AI 決定，否則走固定流程。"""
     if decide == AUTO:
-        decide = advisor_decider() if ai_ready() else None
+        # 11-27：不只 Gemini，「AI 設定」裡任一家 AI 都能讓 Agent 決定下一步
+        decide = pick_decider(INSTRUCTION)
     return run(task_type="agent_advisor", goal=GOAL, tools=_tools(student, generate), requester=student,
                decide=decide, fallback=_fixed_plan, max_steps=6, task_id=task_id)
 

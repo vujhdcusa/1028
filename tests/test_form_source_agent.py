@@ -134,8 +134,12 @@ def test_only_director_can_approve_and_students_see_only_approved(app, monkeypat
     monkeypatch.setattr(agent, "SOURCES", SOURCES)
     monkeypatch.setattr(agent, "fetch", fake_site())
     assistant = login(app, "assistant")
-    page = assistant.post("/staff/forms/sync").get_data(as_text=True)
+    response = assistant.post("/staff/forms/sync")
+    # 11-27 走查：按完要跳回表單管理頁，重新整理才不會再抓一次
+    assert response.status_code == 302 and response.headers["Location"].endswith("/staff/forms")
+    page = assistant.get("/staff/forms").get_data(as_text=True)
     assert "新抓到 4 份" in page and "上架要由主任或副主任核准" in page
+    assert "新抓到 4 份" not in assistant.get("/staff/forms").get_data(as_text=True)  # 只顯示一次
     with app.app_context():
         item_id = FormItem.query.filter_by(title="學生公假申請書").one().id
     student = login(app, "stu")

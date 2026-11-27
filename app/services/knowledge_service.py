@@ -69,12 +69,19 @@ def _chunks(folder=KNOWLEDGE_DIR):
     return chunks
 
 
+QUESTION_GRAMS = {"怎麼", "要怎", "麼辦", "麼做", "如何", "什麼", "麼是", "是什", "哪些", "請問", "可以", "需要", "我要",
+                  "要做", "做什", "麼樣", "怎樣", "嗎嗎", "一下", "我想", "想要", "應該", "要如"}
+
+
 def search(query, limit=4):
     """回傳最相關的段落：[{title, heading, text, url}]。找不到就回傳空串列。"""
     for word, replacement in SYNONYMS.items():
         if word in query:
             query += replacement
     query_grams = _bigrams(query)
+    # 11-27 走查：問句用字（怎麼、要怎、如何…）不算關鍵字，不然「轉科要怎麼辦？」會被實習文件的「怎麼填」標題搶走
+    topic_grams = query_grams - QUESTION_GRAMS
+    query_grams = topic_grams or query_grams
     if not query_grams:
         return []
     scored = []

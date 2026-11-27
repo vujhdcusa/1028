@@ -1,6 +1,6 @@
 """導師：查看本班學生資料，確認備審內容或留下修改建議。"""
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 
 from app.extensions import db
 from app.models import (

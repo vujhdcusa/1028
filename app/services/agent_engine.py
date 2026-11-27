@@ -84,6 +84,68 @@ class AiDecider:
         return {"finish": text}
 
 
+DECISION_SCHEMA = {"type": "object", "properties": {
+    "tool": {"type": "string"}, "args": {"type": "object"}, "finish": {"type": "string"}}}
+
+
+class GatewayDecider:
+    """不靠 Gemini 的工具呼叫格式：把工具清單和目前進度寫成文字，請「AI 設定」裡的任一家 AI（Gemini、OpenAI 相容、
+    Anthropic、本機 Ollama、ChatGPT 桌面版）用 JSON 回答下一步（11-27 使用者：之前提的那幾種都要能用）。
+
+    回傳格式同 AiDecider；AI 回了不存在的工具或空白時丟 AIUnavailable，引擎會改走固定流程。
+    送出前由 ai_gateway 依 known 去識別化（姓名、學號等換成代號）。
+    """
+
+    def __init__(self, instruction, known=None):
+        self.instruction = instruction
+        self.known = known
+
+    def __call__(self, goal, steps, tools):
+        import json as _json
+        from app.services import ai_gateway
+        from app.services.ai_privacy import known_identities
+        names = {tool.name for tool in tools}
+        listing = "\n".join(
+            f"- {tool.name}：{tool.description}" + (f"（參數：{'、'.join(f'{k}＝{v}' for k, v in tool.params.items())}）"
+                                                   if tool.params else "（不用參數）")
+            for tool in tools)
+        done = "\n".join(
+            f"{index}. 用了 {step['tool']}，結果：{_json.dumps(step.get('result'), ensure_ascii=False, default=str)[:1500]}"
+            for index, step in enumerate(steps, 1)) or "（還沒有做任何步驟）"
+        prompt = (f"{self.instruction}\n\n目標：{goal}\n\n可以用的工具：\n{listing}\n\n已經做過的步驟：\n{done}\n\n"
+                  "請決定下一步，只回 JSON：要用工具就回 {\"tool\": 工具名稱, \"args\": {參數}}；"
+                  "已經可以結束就回 {\"finish\": 給使用者看的繁體中文總結}。工具名稱只能從上面的清單選；"
+                  "做過的步驟不要再做一次，資料夠了就結束。")
+        known = self.known if self.known is not None else known_identities()
+        result, _provider = ai_gateway.generate_json(prompt, DECISION_SCHEMA, known=known)
+        if not isinstance(result, dict):
+            raise AIUnavailable("AI 沒有給出下一步。")
+        finish = str(result.get("finish") or "").strip()
+        tool = str(result.get("tool") or "").strip()
+        if tool in names:
+            args = result.get("args") if isinstance(result.get("args"), dict) else {}
+            clean = {key: str(value) for key, value in args.items()}
+            if any(step["tool"] == tool and {k: str(v) for k, v in (step.get("args") or {}).items()} == clean
+                   for step in steps):
+                # 11-27 實測：本機小模型會一直重複同一個工具、6 步都沒結論；重複時交給固定流程接手完成
+                raise AIUnavailable("AI 重複選了做過的步驟，改由固定流程完成。")
+            return {"tool": tool, "args": args}
+        if finish:
+            return {"finish": finish}
+        raise AIUnavailable("AI 回的下一步不在工具清單裡。")
+
+
+def pick_decider(instruction, chat=None):
+    """選誰來決定下一步：有 Gemini（或測試給了假的 chat）用原生工具呼叫；沒有 Gemini 但「AI 設定」開了其他 AI，
+    用 GatewayDecider；都沒有回傳 None（固定流程）。"""
+    if chat is not None or gemini_client.ai_ready():
+        return AiDecider(instruction, chat=chat)
+    from app.services import ai_gateway
+    if ai_gateway.ready():
+        return GatewayDecider(instruction)
+    return None
+
+
 def _plain(text):
     """畫面不轉 Markdown：拿掉 AI 常用的 **粗體** 與 # 標題符號。"""
     text = re.sub(r"(\*\*|__)(.+?)\1", r"\2", text)

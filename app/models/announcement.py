@@ -22,6 +22,9 @@ class Announcement(db.Model):
     audience = db.Column(db.String(60), nullable=False, default="student,teacher,staff")
     channel = db.Column(db.String(30), nullable=True)
     admission_year = db.Column(db.Integer, nullable=True)
+    # 2026-11-27 校內公告（kind="dept"，主任、副主任、科助發布）可附日期：發布後出現在對象角色的行事曆
+    event_start = db.Column(db.Date, nullable=True)
+    event_end = db.Column(db.Date, nullable=True)
     status = db.Column(db.String(20), nullable=False, default="draft", index=True)
     created_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     published_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)

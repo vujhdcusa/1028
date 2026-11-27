@@ -242,6 +242,10 @@ def create_app(config_overrides=None):
         except OSError:
             pass
 
+    # 11-27：升學 Agent 定期自動巡查（預設每半年；測試時不啟動）
+    from app.services import agent_scheduler
+    agent_scheduler.start(app)
+
     @app.after_request
     def _security_headers(response):
         """基本安全標頭（11-26 驗收補上）：不讓別的網站把本站框進去、瀏覽器不猜檔案類型、外連不帶完整網址。"""

@@ -310,8 +310,39 @@ def test_assistant_uses_admin_ai_order_when_gemini_is_not_set(app, monkeypatch):
     assert "沒有開啟" not in result["answer"]
     assert "依科上規定，畢業前要取得專業證照" in result["answer"]
     assert any("畢業門檻" in s["title"] for s in result["sources"])
-    assert result["steps"] == ["查科上規定"]
+    assert result["steps"] == ["查你的資料", "查科上規定"]
     assert seen and "畢業門檻" in seen[0]["prompt"] and seen[0]["known"]  # 送出前會去識別化
+
+
+def test_local_ai_assistant_sees_the_students_own_data(app, monkeypatch):
+    """11-27 走查：沒有 Gemini 時，學生問「我的自傳還缺什麼」原本只查科上文件、答非所問。"""
+    from app.services import ai_gateway
+    _use_local_ai(app)
+    seen = []
+    monkeypatch.setattr(ai_gateway, "generate_json",
+                        lambda prompt, schema, documents=(), known=(), callers=None:
+                        (seen.append(prompt) or {"answer": "你已經有網頁設計丙級。"}, "ollama"))
+    client = app.test_client()
+    client.post("/login", data={"username": "stu", "password": "pw"})
+    result = client.post("/assistant/ask", data={"message": "我有哪些證照？", "history": "[]"}).get_json()
+    assert "網頁設計丙級" in seen[0] and "使用者的資料" in seen[0]
+    assert "111534100" not in seen[0]  # 學號不送出
+    assert "查你的資料" in result["steps"]
+
+
+def test_local_ai_teacher_assistant_sees_class_with_student_codes(app, monkeypatch):
+    from app.services import ai_gateway
+    _use_local_ai(app)
+    seen = []
+    monkeypatch.setattr(ai_gateway, "generate_json",
+                        lambda prompt, schema, documents=(), known=(), callers=None:
+                        (seen.append(prompt) or {"answer": "學生代號1 還沒選目標校系。"}, "ollama"))
+    client = app.test_client()
+    client.post("/staff/login", data={"username": "teacher", "password": "pw"})
+    result = client.post("/assistant/ask", data={"message": "我班上誰還沒選目標校系？", "history": "[]"}).get_json()
+    assert "學生代號" in seen[0] and "111534100" not in seen[0] and "111534200" not in seen[0]
+    assert "查本班學生" in result["steps"]
+    assert "stu" in result["answer"]  # 學生代號換回本班學生的名字
 
 
 def test_assistant_local_ai_failure_falls_back_to_quotes(app, monkeypatch):
@@ -353,3 +384,13 @@ def test_teacher_summary_uses_admin_ai_order(app, monkeypatch):
         result = summarize(students)
     assert result["mode"] == "ai" and "建議逐項核對" in result["text"]
     assert "111534100" not in seen[0] and "缺曠" not in seen[0]
+
+
+@pytest.mark.parametrize("question, title_part", [
+    ("轉科要怎麼辦？", "轉科"),
+    ("重補修要怎麼選課？", "重補修"),
+    ("畢業門檻是什麼？", "畢業門檻"),
+])
+def test_question_words_do_not_outrank_the_topic(question, title_part):
+    """11-27 走查：「轉科要怎麼辦？」的「怎麼」吃到實習文件「怎麼填」的標題分數，轉科規定排到第 4。"""
+    assert title_part in search(question, limit=1)[0]["title"]

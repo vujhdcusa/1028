@@ -4,7 +4,7 @@
 """
 from datetime import datetime, timezone
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, session, url_for
 
 from app.extensions import db
 from app.models import FormCategory, FormItem, FormItemVersion
@@ -110,7 +110,7 @@ def staff_links_check():
 @forms_bp.get("/staff/forms")
 @role_required("staff")
 def staff_forms():
-    return _render_manage()
+    return _render_manage(sync_result=session.pop("form_sync_result", None))
 
 
 # 從設定的來源同步表單；是否可發布另走既有權限與審查流程。
@@ -124,7 +124,10 @@ def staff_sync():
     audit_service.record(user, "form.agent_sync", detail={"new": len(result["new"]), "updated": len(result["updated"]),
                                                            "errors": len(result["errors"])})
     db.session.commit()
-    return _render_manage(sync_result=result)
+    # 11-27 走查：結果暫存後跳回管理頁（只顯示一次），重新整理不會再送出一次「更新表單」
+    session["form_sync_result"] = {"new": list(result.get("new", []))[:200], "updated": list(result.get("updated", []))[:200],
+                                   "unchanged": int(result.get("unchanged", 0)), "errors": list(result.get("errors", []))[:200]}
+    return redirect(url_for("forms.staff_forms"))
 
 
 def _approve_or_403(item):

@@ -74,12 +74,49 @@ def audience_value(audience):
     return ",".join([role for role in READER_ROLES if role in chosen] + ([PUBLIC] if PUBLIC in chosen else []))
 
 
-def create_manual(title, body, audience, actor):
+DEPT = "dept"  # 校內公告（主任、副主任、科助發布）
+KIND_PREFIX = {DEPT: "校內公告"}
+
+
+def can_manage(user):
+    """誰能擬稿、發布、下架：管理員（二技公告）與科主任、副主任、科助（校內公告；2026-11-27 使用者決定）。"""
+    from app.services import staff_roles
+    return user is not None and (user.role == "admin" or staff_roles.is_chief(user) or staff_roles.is_assistant(user))
+
+
+def kind_for(user):
+    return DEPT if user.role == "staff" else "admission"
+
+
+def prefix(announcement):
+    return KIND_PREFIX.get(announcement.kind, "二技公告")
+
+
+def parse_dates(start_text, end_text):
+    """公告日期：可不填；結束日要在開始日當天或之後。回傳 (開始, 結束)。"""
+    def one(text):
+        text = (text or "").strip()
+        if not text:
+            return None
+        try:
+            return date.fromisoformat(text)
+        except ValueError:
+            raise ValueError("日期格式不對") from None
+    start, end = one(start_text), one(end_text)
+    if end and not start:
+        raise ValueError("要先填開始日期，才能填結束日期")
+    if start and end and end < start:
+        raise ValueError("結束日期要在開始日期當天或之後")
+    return start, (end if end and end != start else None)
+
+
+def create_manual(title, body, audience, actor, start=None, end=None):
     roles = [role for role in READER_ROLES if role in set(audience)]
     if not title.strip() or not roles:
         raise ValueError("標題和對象都要填")
-    announcement = Announcement(kind="admission", title=title.strip(), body=body.strip(), audience=audience_value(audience),
-                                created_by=actor.id)
+    announcement = Announcement(kind=kind_for(actor), title=title.strip(), body=body.strip(),
+                                audience=audience_value(audience), created_by=actor.id,
+                                event_start=start, event_end=end)
     db.session.add(announcement)
     db.session.commit()
     return announcement
@@ -94,7 +131,7 @@ def publish(announcement, actor, now=None):
     roles = [role for role in READER_ROLES if role in announcement.audience_roles]
     recipients = User.query.filter(User.role.in_(roles), User.is_active.is_(True)).all()
     for user in recipients:
-        db.session.add(Notification(recipient_id=user.id, message=f"二技公告：{announcement.title}"[:255],
+        db.session.add(Notification(recipient_id=user.id, message=f"{prefix(announcement)}：{announcement.title}"[:255],
                                     link=announcement_url(announcement)))
     _log(actor, "announcement.publish", announcement, recipients=len(recipients))
     db.session.commit()
@@ -133,6 +170,27 @@ def is_public(announcement):
 
 def can_read(user, announcement):
     return announcement is not None and announcement.status == "published" and user.role in announcement.audience_roles
+
+
+def calendar_events(user):
+    """有日期、已發布、對象包含這個角色的公告 → 行事曆項目（下架的自然消失）。"""
+    from datetime import time, timedelta
+    if user.role not in READER_ROLES:
+        return []
+    rows = (Announcement.query.filter(Announcement.status == "published", Announcement.event_start.isnot(None))
+            .order_by(Announcement.event_start, Announcement.id).all())
+    events = []
+    for row in rows:
+        if user.role not in row.audience_roles:
+            continue
+        last = row.event_end or row.event_start
+        events.append({
+            "uid": f"notice-{row.id}", "name": f"{prefix(row)}：{row.title}",
+            "start": datetime.combine(row.event_start, time.min),
+            "end": datetime.combine(last + timedelta(days=1), time.min), "all_day": True,
+            "description": (row.body or "")[:300], "url": announcement_url(row), "link_label": "看公告", "category": "notice",
+        })
+    return events
 
 
 def unread_ids(user, announcements):

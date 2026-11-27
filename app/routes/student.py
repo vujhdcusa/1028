@@ -46,6 +46,7 @@ from app.services.gap_service import ALL_LABELS, analyze_gap, chapter_order, stu
 from app.services.admission_links import admission_links, load_school_links
 from app.services import school_directory, target_filters
 from app.services import pathways as pathways_service
+from app.services.ai_gateway import ready as gateway_ai_ready
 from app.services.admission_schedule import CHECKED_ON, channel_label, latest_timeline, timeline
 from app.services.matching_service import rank_programs
 from app.services.admission_year_notice import year_notice
@@ -1979,7 +1980,7 @@ def schedule():
         shown=shown, filter_args=filter_args,
         calendar_view="student.schedule", calendar_save="student.calendar_event_save",
         calendar_delete="student.calendar_event_delete",
-        calendar_categories=student_calendar.CATEGORIES, calendar_colors=student_calendar.COLORS,
+        calendar_categories=student_calendar.categories_for(user), calendar_colors=student_calendar.COLORS,
         creatable_categories=student_calendar.CREATABLE, default_colors=student_calendar.DEFAULT_COLOR,
         calendar_events=[
             {**event, "google_url": calendar_feed.google_event_url(event)}
@@ -2000,10 +2001,10 @@ def schedule():
 
 def _calendar_filter(values):
     """月曆分類篩選：有 filtered 參數時只顯示勾選的分類（全不勾就是全部隱藏），沒有就全部顯示。"""
-    from app.services.student_calendar import CATEGORIES
+    from app.services.student_calendar import STUDENT_CATEGORIES
     if not values.get("filtered"):
-        return set(CATEGORIES), {}
-    shown = [key for key in values.getlist("show") if key in CATEGORIES]
+        return set(STUDENT_CATEGORIES), {}
+    shown = [key for key in values.getlist("show") if key in STUDENT_CATEGORIES]
     return set(shown), {"filtered": 1, "show": shown}
 
 
@@ -2694,7 +2695,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         pieces=autobiography_service.bio_pieces(user, program, draft) if program else {"facts": [], "own": []},
         strength_inventory=autobiography_service.strength_inventory(user, program),
         school_turns=ai_quota_service.remaining(user) if ai_ready() and not autobiography_service.ollama_ready() else None,
-        ai_on=ai_ready() or autobiography_service.ollama_ready(),
+        # 11-27：「AI 設定」裡任一家 AI 都算有接上（不只 Gemini 與自傳專用的 Ollama）
+        ai_on=ai_ready() or autobiography_service.ollama_ready() or gateway_ai_ready(),
         review_note=student_rules.review_open_note(user),
         # 不是正式志願的校系不能送審：送審進度不放按鈕，直接寫原因（不然按了會跳到「還不能使用」頁）
         review_block=target_preferences.formal_error(user, program) if program else None,
@@ -2744,6 +2746,8 @@ def internship_resume_bio_generate():
     grade = current_grade(profile.admission_year if profile else None) or 1
     if not resume.is_open(grade):
         return jsonify(error="實習履歷還沒開放。"), 403
+    if resume.is_closed(grade):  # 11-27 走查：專五起唯讀，頁面按鈕已隱藏，網址也要擋
+        return jsonify(error="專五上已經實習完，實習履歷改成唯讀，只能下載。"), 403
     options = resume.build_options(user, build_journey(user))
     choices = resume.read_choices(request.form, options)
     result = resume_bio_ai.generate(user, choices)

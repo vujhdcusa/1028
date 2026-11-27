@@ -1,3 +1,76 @@
+## 2026-11-27｜Claude｜主任、副主任、科助可發布校內公告，有日期的進對象行事曆
+
+- 目標：使用者希望主任可以發布時間公告；決定由主任、副主任、科助發布，對象先分角色（學生、老師、科辦），行事曆篩選加一項。
+- 修改：
+  - `app/models/announcement.py`＋`migrations/versions/f20261127a01_announcement_dates.py`：公告加 `event_start`、`event_end`（可空白）。`scripts/run_demo.py`：既有展示資料庫啟動時補這兩個欄位（只加欄位，不動資料；暫存複本實測，跑兩次不會重複加）。
+  - `app/services/announcement_service.py`：`can_manage`（管理員、主任、副主任、科助）、`parse_dates`、`calendar_events`；科辦發的公告種類為 `dept`，通知前綴「校內公告：」。
+  - `app/routes/announcement.py`：管理員與科辦共用同一組畫面；新增 `/staff/announcements` 系列網址；科辦只看得到、改得到校內公告；日期只有科辦能填（二技公告照 11-09 決定，日期只從核准的日程帶出）。
+  - `admin_announcements.html`、`admin_announcement_form.html`：網址與標題依身分切換，表單加開始／結束日期。`app/services/staff_nav.py`：主任、副主任、科助側欄加「校內公告 → 發布公告」。
+  - `app/services/student_calendar.py`、`schedule_month.py`、`partials/schedule_month.html`、`student-schedule-month.css`：行事曆分類新增「校內公告」（玫瑰色），學生與教職員的篩選都有；行程詳情的連結寫「看公告」。
+  - 測試：`tests/test_dept_announcements.py` 10 項。
+- 驗證：公告、校內公告、行事曆、學生行事曆、側欄相關測試通過（47＋其餘 98 項中僅舊的「表單不能有日期」失敗，改成日期只給科辦後通過）。沒有在瀏覽器截圖確認。
+
+## 2026-11-27｜Claude｜改善建議期限放進負責老師與主任的行事曆
+
+- 目標：使用者選擇把期末檢討「確認成立」的改善建議期限同步到相關人的行事曆（個人行程仍不同步）。
+- 修改：
+  - `app/services/student_calendar.py`：新增分類「改善建議期限」（灰藍）與 `review_due_events`：已確認、有期限的建議，給負責人、建立這份檢討的人、科主任（主任、副主任）看；其他科辦、管理員、學生看不到；還沒確認的不放。學生的分類篩選改用 `STUDENT_CATEGORIES`，不列這個分類。
+  - `app/routes/student.py`：學生行事曆的分類清單改用 `categories_for`／`STUDENT_CATEGORIES`。
+  - 測試：`tests/test_shared_calendar.py` 新增 5 項（負責人、建立者、主任看得到；科辦、管理員看不到；未確認不放），`tests/test_student_calendar_events.py` 學生篩選不列此分類。
+- 驗證：行事曆、學生行事曆、招生來源、期末檢討相關測試共 117 項通過（78＋45，學生行事曆測試在兩次都有跑）。沒有在瀏覽器截圖確認。
+
+## 2026-11-27｜Claude｜行事曆日期加上年度
+
+- 目標：使用者看到「之後的行程」只寫 4/8，看不出是哪一年，要求打上年度。
+- 修改：`app/templates/partials/schedule_month.html`（「接下來」日期塊上方加年；「本月行程」「之後的行程」日期前加「2027 年」）、`app/static/css/student-schedule-month.css`（年度小字樣式）、`tests/test_shared_calendar.py`（2 項斷言）。學生、導師、科辦、管理員共用同一個月曆模板，一起生效。
+- 同步：二技技優甄審、統測、畢業檢核日期原本就放在所有角色的行事曆；管理員或代理更新招生日程後，所有人的行事曆會一起更新。個人行程維持只有本人看得到。
+- 驗證：`tests/test_shared_calendar.py`、`tests/test_schedule_month.py` 29 項通過。沒有在瀏覽器截圖確認。
+
+## 2026-11-27｜Claude｜各校網站巡查實跑一次，加上簡章篩選
+
+- 目標：使用者同意實際跑巡查；跑完看到混進舊年度、退除役與招生首頁，使用者說「加篩選」。
+- 實跑（只寫測試站 5075 的複製資料庫）：68 所開了 66 所（元培、中華連不上），29 秒找到 33 個連結。
+- 修改：
+  - `app/services/school_site_crawler.py`：同一頁、同一種簡章（二技／寒轉／暑轉／其他）有好幾個民國年時只留最新一年；跳過只是招生首頁的連結；排除退除役、大陸地區、師資、產學攜手、歷史公告；「暑轉」「寒轉」也算轉學。
+  - `tests/test_school_site_crawler.py`：新增篩選測試 1 項。
+- 驗證：`tests/test_school_site_crawler.py`、`tests/test_form_source_agent.py` 13 項通過。不寫資料庫重跑一次：33 個減為 27 個，實踐大學 113、114 年舊簡章、南亞退除役簡章、兩個招生首頁都不見了；之後再加的排除字詞會再去掉陸生聯招、師資保甄、產學攜手、歷史公告 4 個。
+- 下一步：等使用者說「合併推送」。
+
+## 2026-11-27｜Claude｜AI 不只 Gemini：代理、小助手、自傳都照「AI 設定」；到各校網站找簡章；每半年自動巡查
+
+- 目標：使用者說只限定 Gemini 不對，之前提的幾家 AI 都要能用；查找簡章也是；Agent 要排程每半年抓各校最新招生資訊。
+- 修改：
+  - `app/services/agent_engine.py`：新增 `GatewayDecider`（把工具清單與進度寫成文字，請「AI 設定」任一家 AI 用 JSON 回下一步）與 `pick_decider`；AI 重複做過的步驟時交給固定流程完成。升學規劃代理、背景巡查改用它。
+  - `app/services/assistant_service.py`：沒有 Gemini 時先在本機查好使用者的資料（學生「我的資料」、導師「本班學生」，學生換代號）再交給 AI；本班資料改成一人一行，並由程式先算好「誰還沒選目標」「誰在等導師確認」等統計放最上面；問自己或班上時不附科上文件。
+  - `app/services/autobiography_service.py`、`app/routes/student.py`：自傳草稿與自傳頁的 AI 狀態改照「AI 設定」（公開站原本拿到的是範本段落）。
+  - `app/services/school_site_crawler.py`（新）：照各校招生網址清單打開官方網站，找二技、轉學簡章連結並登記成來源，不需要 AI；背景巡查第一步改成它。
+  - `app/services/agent_scheduler.py`（新）＋ `app/__init__.py`、`app/config.py`、`admin_agent.html`、`app/routes/admin.py`：網站開著時每 6 小時檢查一次，預設每半年自動巡查（第一次只開始計時）；管理員可改每季／每半年／每年／關閉。
+  - 測試：代理引擎 5 項、找簡章 4 項、排程 4 項、小助手 3 項、自傳 1 項。
+- 驗證：相關測試通過（代理引擎 42、小助手 27、自傳 56、找簡章與排程 8）。測試站 5075 用本機 Ollama 實測：學生問「我有哪些證照？」列出 6 張證照（5 秒）；導師問「誰還沒選目標」答「沒有」、「誰在等導師確認」答「林小美」（都正確；改之前 7b 與 14b 模型都答錯）；升學規劃代理 AI 模式 5 秒跑完並寫出完整總結。
+- 還沒做：實際讓巡查打開約 70 所學校網站（要幾分鐘、會連外網），等使用者同意再跑。過程中 Ollama 卡住一次，已重開。
+
+## 2026-11-27｜Claude｜行事曆：管道小標籤、統測改用磚紅色、加「之後的行程」
+
+- 目標：使用者看教職員行事曆，要求行程看得出是什麼類別、二技和統測要用顏色分開、本月行程之外也要有之後的行程。
+- 修改：`app/services/schedule_month.py` 與 `partials/schedule_month.html`：「接下來」標題前加管道小標籤（二技技優、統測）；月曆格子用短標籤（「技優｜網路報名」「統測｜報名」）；本月行程下面加「之後的行程」（這個月以後最近 8 筆，點了跳到那天）。`app/services/student_calendar.py`：統測歸「考試與證照」（磚紅），二技技優維持「招生日程」（青綠）。`student-schedule-month.css`：小標籤與標題樣式。
+- 驗證：行事曆相關 11 個測試檔 174 項通過（新增管道標籤、格子短標籤、顏色分開、之後的行程等測試）。測試站導師帳號實看：統測日期塊磚紅、二技青綠，「之後的行程」列出 4/8～4/29 共 8 筆。
+
+## 2026-11-27｜Claude｜AI 功能深度走查：修 8 項（導師幫我改出錯、搜尋問句用字、全體行事曆二技日程等）
+
+- 目標：使用者要求逐一檢查每種使用者的 AI 能不能用，順便找其他錯誤；走查中使用者又發現全體行事曆沒有二技日程。完整結果見 `docs/05_交接與專案管理/AI功能深度走查_2026-11-27.md`。
+- 修改：
+  - `app/routes/teacher.py`：補匯入 `jsonify`（導師「幫我改」用 JSON 送出時 500）。
+  - `app/services/knowledge_service.py`：比對前拿掉問句用字（怎麼、要怎、如何…），「轉科要怎麼辦？」不再找到實習文件。
+  - `app/services/agent_patrol.py`：巡查訊息改成說明「上網找來源需要 Gemini」。
+  - `app/services/agent_advisor.py`：學生已經有自傳時，不再說「還沒回答自傳問題」。
+  - `app/routes/student.py`：專五擋下實習履歷自傳產生。
+  - `app/routes/forms.py`：表單代理按完跳回管理頁（結果只顯示一次），重新整理不會再抓。
+  - `app/static/css/public-shell.css`：公開頁首「公告／官網／Aa」一律靠右。
+  - `app/services/calendar_feed.py`、`app/services/student_calendar.py`：老師、科辦、管理員的行事曆加入全體共用的招生日程（二技技優甄審 116 學年度、116 統測報名與考試）；學生月曆與訂閱也加統測。`app/services/schedule_month.py`：「接下來」短名稱保留「統測」兩字。
+  - 測試：導師 JSON 幫我改、搜尋問句 3 題、專五唯讀、表單跳轉、教職員行事曆招生日程（3 種角色）與短名稱，共新增或更新 8 項。
+- 驗證：每項修正都先寫測試確認失敗再修；小助手與搜尋 31 項、自傳幫我改 4 項、實習履歷 4 項、表單與科助權限 33 項、行事曆 169 項、行事曆與月曆 38 項通過。測試站 5075 重測：導師幫我改 200、轉科問題找到轉科公告（學生端本機 AI 照公告回答）、專五產生實習自傳 403、巡查訊息正確、表單代理回到管理頁、規劃代理說「已經有自傳（共 7 版）」、導師行事曆看得到二技與統測日期；伺服器錯誤紀錄 0 筆。
+- 下一步：本機 AI 時小助手不會查個人與班級資料、7b 小模型偶爾答錯，等使用者決定。
+
 ## 2026-11-27｜Claude｜修「AI 不能執行」：小助手等功能改照「AI 設定」，本機 Ollama 也能用
 
 - 目標：指導老師看到 AI 功能顯示不能執行。使用者要我重開公開站 5097 實測。

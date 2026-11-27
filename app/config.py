@@ -97,7 +97,9 @@ class Config:
     # 小助手對話次數多，用較輕量的模型，和自傳、簡章擷取分開計算每日額度
     ASSISTANT_MODEL = os.getenv("ASSISTANT_MODEL", "gemini-flash-lite-latest")
     # 招生資料 Agent 只擷取科系名稱含這些字的校系（逗號分隔）
-    AGENT_PROGRAM_KEYWORDS = [k.strip() for k in os.getenv("AGENT_PROGRAM_KEYWORDS", "資訊管理,資管,資訊應用,資訊工程").split(",") if k.strip()]
+    # 11-27：升學 Agent 定期自動巡查（間隔在管理員頁設定，預設每半年）；設 false 可完全關掉背景檢查
+    AGENT_AUTO_PATROL = os.getenv("AGENT_AUTO_PATROL", "true").lower() == "true"
+    AGENT_PROGRAM_KEYWORDS =[k.strip() for k in os.getenv("AGENT_PROGRAM_KEYWORDS", "資訊管理,資管,資訊應用,資訊工程").split(",") if k.strip()]
     AGENT_SOURCE_FOLDER = os.getenv("AGENT_SOURCE_FOLDER", "instance/agent-sources")
     # 資管科小助手：學校金鑰額度與送審年級
     # 0 或負數代表不限次數（2026-11-24 使用者決定先假設學校沒有上限）
