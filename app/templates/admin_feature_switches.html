@@ -14,26 +14,49 @@
     <div><h1>功能開關</h1><p>暫時不用的功能可以在這裡關閉。關閉只是收起入口，程式、資料與其他功能都照常；需要時再開啟，一切恢復。每次切換都會記入操作紀錄。</p></div>
   </header>
 
-  {% for name, spec, enabled in switches %}
-  <section class="work-panel" id="switch-{{ name }}" data-feature-switch="{{ name }}" data-enabled="{{ 1 if enabled else 0 }}"{% if loop.first %} data-tour="按開關就能開啟或關閉這個功能。" data-tour-order="1"{% endif %}>
-    <div class="work-panel__head"><div><h2>{{ spec.label }}</h2></div></div>
-    {# 11-26 使用者：要一眼看出開或關、可以直接關閉。改成開關樣式，用字「開啟／關閉」；仍是一般表單送出，不靠 JavaScript。 #}
-    <form method="post" action="{{ url_for('admin.feature_switches_page') }}" class="feature-switch">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <input type="hidden" name="feature" value="{{ name }}">
-      <input type="hidden" name="enabled" value="{{ 0 if enabled else 1 }}">
-      {# 11-26 使用者指定：膠囊裡寫「已開啟／已關閉」，一按畫面就翻過去（js/switch.js），再送出儲存 #}
-      <button class="pill-switch" type="submit" role="switch" aria-checked="{{ 'true' if enabled else 'false' }}"
-              aria-label="{{ spec.label }}：目前{{ '開啟' if enabled else '關閉' }}，按一下{{ '關閉' if enabled else '開啟' }}">
-        <span class="pill-switch__track" aria-hidden="true"><span class="pill-switch__on">已開啟</span><span class="pill-switch__off">已關閉</span><span class="pill-switch__knob"></span></span>
-      </button>
-    </form>
-    <p class="muted small">{{ spec.shown_effect if enabled else spec.hidden_effect }}</p>
-    {% if saved == name %}<p class="notice mb-1" role="status">已{{ "開啟" if enabled else "關閉" }}{{ spec.label }}，其他人重新整理頁面後生效。</p>{% endif %}
+  {# 11-28 使用者：分成兩組；每個開關都是「開啟＝打開」；名稱和開關同一列，開與關各一句並標出目前狀態 #}
+  {% for group, group_name in (("feature", "功能"), ("display", "畫面效果")) %}
+  <h2 class="switch-group">{{ group_name }}</h2>
+  {% for name, spec, enabled in switches if spec.get("group", "feature") == group %}
+  {% set shown_on = (not enabled) if spec.get("inverted") else enabled %}
+  {% set title = spec.get("ui_label", spec.label) %}
+  <section class="work-panel switch-card" id="switch-{{ name }}" data-feature-switch="{{ name }}" data-enabled="{{ 1 if enabled else 0 }}"{% if name == "e_certificate" %} data-tour="按開關就能開啟或關閉這個功能。" data-tour-order="1"{% endif %}>
+    <div class="switch-card__head">
+      <h3>{{ title }}</h3>
+      {# 11-26 使用者：要一眼看出開或關、可以直接關閉。仍是一般表單送出，不靠 JavaScript。 #}
+      <form method="post" action="{{ url_for('admin.feature_switches_page') }}" class="feature-switch">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="feature" value="{{ name }}">
+        <input type="hidden" name="enabled" value="{{ 0 if enabled else 1 }}">
+        <button class="pill-switch" type="submit" role="switch" aria-checked="{{ 'true' if shown_on else 'false' }}"
+                aria-label="{{ title }}：目前{{ '開啟' if shown_on else '關閉' }}，按一下{{ '關閉' if shown_on else '開啟' }}">
+          <span class="pill-switch__track" aria-hidden="true"><span class="pill-switch__on">已開啟</span><span class="pill-switch__off">已關閉</span><span class="pill-switch__knob"></span></span>
+        </button>
+      </form>
+    </div>
+    <dl class="switch-card__states">
+      {% for is_on, word, text in ((true, "開啟", spec.on_text), (false, "關閉", spec.off_text)) %}
+      <div{% if is_on == shown_on %} class="is-current"{% endif %}>
+        <dt>{{ word }}</dt>
+        <dd>{{ text }}{% if is_on == shown_on %} <span class="switch-card__now">目前</span>{% endif %}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+    {% if saved == name %}<p class="notice mb-1" role="status">已{{ "開啟" if shown_on else "關閉" }}{{ title }}，其他人重新整理頁面後生效。</p>{% endif %}
   </section>
+  {% endfor %}
   {% endfor %}
 </section>
 <style>
-  .feature-switch { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .25rem 0 .5rem; }
+  .switch-group { margin: 1.5rem 0 .5rem; font-size: var(--fs-md, 1.05rem); }
+  .switch-card + .switch-card { margin-top: .75rem; }
+  .switch-card__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+  .switch-card__head h3 { margin: 0; min-width: 0; font-size: var(--fs-base, 1rem); }
+  .switch-card__head form { flex: none; margin: 0; }
+  .switch-card__states { margin: .5rem 0 0; display: grid; gap: .25rem; font-size: var(--fs-sm, .88rem); }
+  .switch-card__states > div { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: .5rem; padding: .3rem .5rem; border: 1px solid transparent; border-radius: 8px; color: var(--soft, var(--muted)); }
+  .switch-card__states > div.is-current { border-color: var(--line); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); font-weight: 700; }
+  .switch-card__states dt, .switch-card__states dd { margin: 0; }
+  .switch-card__now { margin-left: .35rem; padding: 0 .35rem; border: 1px solid currentColor; border-radius: 4px; font-size: max(11px, .75rem); white-space: nowrap; }
 </style>
 {% endblock %}
