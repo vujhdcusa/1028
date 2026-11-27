@@ -1,4 +1,6 @@
 """獎狀頁：獎勵紀錄、競賽與活動的圖片佐證、自己新增的獎狀經歷，三個來源放在同一頁。資料僅為測試資料。"""
+from datetime import datetime
+
 from app.extensions import db
 from app.models import Portfolio, PortfolioEvidence, SchoolAwardRecord, User
 from app.services.award_gallery import award_gallery
@@ -27,7 +29,7 @@ def _seed(app):
                                          file_path="x/獎狀照.png", is_available=True))
         db.session.add(PortfolioEvidence(portfolio_id=contest.id, evidence_type="file", display_name="已刪.png",
                                          file_path="x/del.png", is_available=True,
-                                         deleted_at=__import__("datetime").datetime(2026, 1, 1)))
+                                         deleted_at=datetime(2026, 1, 1)))
         db.session.add(PortfolioEvidence(portfolio_id=contest.id, evidence_type="file", display_name="講義.docx",
                                          file_path="x/a.docx", is_available=True))
         db.session.commit()
@@ -64,3 +66,28 @@ def test_awards_page_links_back(tmp_path):
     page = login(app).get("/student/awards").get_data(as_text=True)
     assert f"/student/portfolio/{contest_id}/edit" in page
     assert "獎狀照.png" in page and "講義.docx" not in page and "已刪.png" not in page
+
+
+def test_gallery_excludes_others_deleted_and_unavailable(tmp_path):
+    app = make_app(tmp_path)
+    with app.app_context():
+        mine, other = _student(app), _student(app, "other_syn")
+        theirs = Portfolio(student_id=other.id, title="別人的競賽", category="competition")
+        theirs_award = Portfolio(student_id=other.id, title="別人的獎狀", category="award")
+        gone = Portfolio(student_id=mine.id, title="已刪經歷", category="competition", deleted_at=datetime(2026, 1, 1))
+        gone_award = Portfolio(student_id=mine.id, title="已刪獎狀", category="award", deleted_at=datetime(2026, 1, 1))
+        live = Portfolio(student_id=mine.id, title="我的競賽", category="competition")
+        db.session.add_all([theirs, theirs_award, gone, gone_award, live])
+        db.session.flush()
+        for portfolio, name, available in ((theirs, "別人圖.png", True), (gone, "刪經歷圖.png", True),
+                                           (live, "不可用.png", False), (live, "正常.png", True)):
+            db.session.add(PortfolioEvidence(portfolio_id=portfolio.id, evidence_type="file", display_name=name,
+                                             file_path="x/" + name, is_available=available))
+        db.session.commit()
+        data = award_gallery(mine)
+        assert [item.display_name for item, _ in data["evidence"]] == ["正常.png"]
+        assert data["own"] == [] and data["count"] == 1
+    page = login(app).get("/student/awards").get_data(as_text=True)
+    for text in ("別人圖.png", "別人的獎狀", "刪經歷圖.png", "不可用.png", "已刪獎狀"):
+        assert text not in page
+    assert "正常.png" in page

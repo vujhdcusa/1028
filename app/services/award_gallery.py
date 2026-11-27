@@ -14,7 +14,7 @@ EVIDENCE_CATEGORIES = ("competition", "activity")
 def _is_image_or_pdf(evidence):
     if evidence.evidence_type != "file":
         return False
-    return bool(preview_kind(evidence.display_name or "") or preview_kind(evidence.file_path or ""))
+    return bool(preview_kind(evidence.display_name or ""))
 
 
 def award_gallery(user):
