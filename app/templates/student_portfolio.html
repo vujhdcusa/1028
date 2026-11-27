@@ -57,7 +57,8 @@
   {% if request.args.get("deleted") %}<p class="notice mb-1" role="status">已刪除這筆經歷。</p>{% endif %}
   {% if request.args.get("confirmed") %}<p class="notice mb-1" role="status">已確認，這筆經歷之後可以在小助手寫自傳時引用。</p>{% endif %}
   {% if unconfirmed_count and not project_mode %}<p class="notice notice--warn mb-1">有 {{ unconfirmed_count }} 筆經歷還沒確認。<b>確認過的經歷才會被 AI 寫進自傳、送給導師確認。</b></p>{% endif %}
-  {% if request.args.get("added") %}<p class="notice mb-1" role="status">已新增一筆{{ category_labels.get(request.args.get("added"), "") }}。</p>{% endif %}
+  {# added 帶分類代號才提示；帶筆數編號時只用卡片亮一下，成功訊息已由頁面上方那一則說了（走查 R10） #}
+  {% if request.args.get("added") in category_labels %}<p class="notice mb-1" role="status">已新增一筆{{ category_labels[request.args.get("added")] }}。</p>{% endif %}
 
   {# DEMO-03：活動適合學校。點學校，用得到的紀錄會亮起來 #}
   {% if not project_mode and not own_page %}<section class="fit-brief pf-fit" id="fit-brief" aria-labelledby="fit-brief-title" data-tour="點學校，查看哪些活動可能用得上。" data-tour-order="5">

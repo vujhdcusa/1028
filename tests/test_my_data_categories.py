@@ -160,3 +160,47 @@ def test_r6_new_form_uses_category_specific_labels(tmp_path):
         assert title == labels[0], category
         assert labels[1] in html, category
         assert "資訊週志工" not in html.split("data-cat-texts")[0], category
+
+
+def _give_admission_year(app):
+    from datetime import date
+    from app.models import StudentProfile
+    from app.services.student_rules import academic_year_of
+    with app.app_context():
+        student = User.query.filter_by(username="student_syn").one()
+        db.session.add(StudentProfile(user_id=student.id, student_no="111534999", class_name="資管科三甲",
+                                      admission_year=academic_year_of(date.today()) - 2))
+        db.session.commit()
+
+
+def test_r10_save_returns_to_original_category_list_with_anchor(tmp_path):
+    """走查 R10：存檔後回原分類清單並帶錨點；成功訊息只留一則；返回與麵包屑回原分類。"""
+    import re
+    app = make_app(tmp_path)
+    _give_admission_year(app)
+    client = login(app)
+    response = client.post("/student/portfolio", data={"title": "合成實習單位", "category": "internship", "school_year": "1"})
+    with app.app_context():
+        pid = Portfolio.query.filter_by(title="合成實習單位").one().id
+    location = response.headers["Location"]
+    assert "category=internship" in location and location.endswith(f"#record-{pid}")
+    page = client.get(location.split("#")[0]).get_data(as_text=True)
+    assert page.count("已新增") == 1 and "已新增「合成實習單位」" in page
+    assert f'id="record-{pid}"' in page
+
+    response = client.post(f"/student/portfolio/{pid}/edit", data={"title": "合成實習單位", "category": "internship", "school_year": "1"})
+    assert "category=internship" in response.headers["Location"]
+    assert response.headers["Location"].endswith(f"#record-{pid}")
+
+    edit = client.get(f"/student/portfolio/{pid}/edit").get_data(as_text=True)
+    assert re.search(r'href="/student/portfolio\?category=internship">返回實習</a>', edit)
+    assert edit.count('href="/student/portfolio?category=internship"') >= 2  # 返回鈕與麵包屑
+
+
+def test_r10_activity_still_returns_to_general_list(tmp_path):
+    app = make_app(tmp_path)
+    _give_admission_year(app)
+    client = login(app)
+    response = client.post("/student/portfolio", data={"title": "合成活動甲", "category": "activity", "school_year": "1"})
+    assert "category=" not in response.headers["Location"]
+    assert "#record-" in response.headers["Location"]

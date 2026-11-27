@@ -6,13 +6,18 @@
 {# 新增和編輯共用這一頁：portfolio 是 None 就是新增。 #}
 {% set page_name = "student-portfolio-edit" if portfolio else "student-portfolio-new" %}
 {% set project_mode = (portfolio.category if portfolio else values.get("category")) == "project" %}
-{% set parent_title = "專題與作品集" if project_mode else "活動與經歷" %}
-{% set parent_url = url_for('student.portfolio_list', category='project') if project_mode else url_for('student.portfolio_list') %}
+{# 走查 R10：返回鈕與麵包屑回到原分類的清單；導覽列亮對應的格子（總覽開關關掉時回到「活動與經歷」） #}
+{% set overview_on = show_my_data_overview is not defined or show_my_data_overview %}
+{% set record_category = portfolio.category if portfolio else values.get("category") %}
+{% set own_list = record_category in ("internship", "coursework", "award") %}
+{% set parent_title = "專題與作品集" if project_mode else (category_labels[record_category] if own_list else "活動與經歷") %}
+{% set parent_url = url_for('student.portfolio_list', category=record_category) if (project_mode or own_list) else url_for('student.portfolio_list') %}
+{% set nav_label = "專題與作品集" if project_mode else (parent_title if record_category in ("internship", "coursework") and overview_on else "活動與經歷") %}
 {% set page_title = ("編輯專題作品" if portfolio else "新增專題作品") if project_mode else ("編輯經歷" if portfolio else "新增經歷") %}
 
 {% block title %}{{ page_title }}｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, parent_title) }}{% endblock %}
+{% block navigation %}{{ masthead(user, nav_label) }}{% endblock %}
 
 {% block content %}
 {{ page_band(page_title, [(parent_title, parent_url)], note=portfolio.title if portfolio else "") }}

@@ -1233,7 +1233,8 @@ def _record_status():
 
 
 def _portfolio_list_url(category, **params):
-    if category == "project":
+    # 專題、實習、學習檔案、獎狀各有自己的清單；其他分類回全部活動與經歷
+    if category in ("project", "internship", "coursework", "award"):
         params["category"] = category
     return url_for("student.portfolio_list", **params)
 
@@ -1277,11 +1278,10 @@ def portfolio_list():
         _attach_evidence(portfolio, attached, user)
         db.session.commit()
         flash_done(f"已新增「{values['title']}」。", user, program, before)
-        if not next_path and portfolio.category == "project":
-            if portfolio.status == "draft":
-                return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
-            return redirect(url_for("student.portfolio_list", category="project"))
-        return redirect(next_path or url_for("student.portfolio_list", added=values["category"]))
+        if not next_path and portfolio.category == "project" and portfolio.status == "draft":
+            return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
+        # 走查 R10：回到原分類的清單並捲到剛存的那一筆；成功訊息只留上面那一則
+        return redirect(next_path or _portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     records = Portfolio.active().filter_by(student_id=user.id).order_by(Portfolio.created_at.desc()).all()
     # 帶了認得的分類只列那一類；沒帶或不認得，照舊列專題以外的所有分類
     active_category = request.args.get("category")
@@ -1329,9 +1329,7 @@ def portfolio_edit(portfolio_id):
         # 內容改過就要重新確認（舊流程 submitted 的也一樣），未確認的不會進自傳
         portfolio.status = _record_status()
         db.session.commit()
-        if portfolio.category == "project":
-            return redirect(url_for("student.portfolio_list", category="project"))
-        return redirect(url_for("student.portfolio_list"))
+        return redirect(_portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     return _render_record_form(user, portfolio, values=portfolio)
 
 
