@@ -75,3 +75,10 @@ def test_home_pending_is_a_link_and_agent_page_named_like_menu(tmp_path):
     todo = client.get("/student/agent/issues").get_data(as_text=True)
     assert "<title>我的待辦" in todo
     assert "小助手規劃</h1>" not in todo
+
+
+# ---- R11 畢業門檻：自己的缺口在前，校方連結在最下面 ----
+def test_graduation_gap_comes_before_official_links(tmp_path):
+    html = _client(tmp_path).get("/student/graduation-check").get_data(as_text=True)
+    assert html.index('id="gd-top-heading"') < html.index('id="graduation-sources"')
+    assert html.index('id="gd-ask"') < html.index('id="graduation-sources"')
