@@ -276,7 +276,9 @@ def _course_groups(courses):
     for (year, semester, label), items in sorted(buckets.items(), reverse=True):
         scores = [float(c.score) for c in items if isinstance(c.score, (int, float))]
         average = round(sum(scores) / len(scores)) if scores else None
-        groups.append({"label": f"{label}年級" if str(label).isdigit() else label,
+        # C8：school_year 大於 10 是民國學年度（例如 112），不能寫成「112年級」
+        text = (f"{label} 學年度" if int(label) > 10 else f"{label}年級") if str(label).isdigit() else label
+        groups.append({"label": text,
                        "semester": semester or "—", "courses": items, "average": average})
     return groups
 

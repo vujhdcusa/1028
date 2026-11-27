@@ -181,3 +181,17 @@ def test_c6_award_filename_clamps_to_two_lines():
     css = open("app/static/css/design-system.css", encoding="utf-8").read()
     rule = css.split(".evidence-tile__bar--stack > span {", 1)[1].split("}", 1)[0]
     assert "-webkit-line-clamp: 2" in rule and "white-space: normal" in rule
+
+
+def test_c8_group_heading_uses_academic_year_when_over_10(tmp_path):
+    client = _client(tmp_path)
+    with client.application.app_context():
+        student = User.query.filter_by(username="stu").one()
+        db.session.add(LearningCourseRecord(student_id=student.id, course_name="戊課", normalized_course_name="戊課",
+                                            school_year=112, semester="1", credits=2, score=75,
+                                            confirmation_status="confirmed"))
+        db.session.commit()
+    html = client.get("/student/learning-profile").get_data(as_text=True)
+    assert "112 學年度　第 1 學期" in html
+    assert "112年級" not in html
+    assert "1年級　第 1 學期" in html  # 小於等於 10 的照舊當年級
