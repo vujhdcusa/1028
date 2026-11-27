@@ -1,24 +1,13 @@
-/* The query register uses compact, gridded tables inside the app shell. */
+/* 走查 D4：缺曠紀錄頁改用共用變數（卡片底、墨色、主色），不再自成一套藍色面板；深色外觀跟著共用變數走。 */
 .attendance-page {
-  --register-bg: #fff;
-  --register-ink: #233443;
-  --register-blue: #065b84;
-  --register-blue-strong: #10476a;
-  --register-line: #bdced9;
-  --register-soft: #edf5fa;
-  --register-total: #123f70;
-  --register-note: #496478;
-}
-
-html[data-theme="dark"] .attendance-page {
-  --register-bg: #202d39;
-  --register-ink: #eaf2f8;
-  --register-blue: #155a7c;
-  --register-blue-strong: #124360;
-  --register-line: #516d80;
-  --register-soft: #263b4b;
-  --register-total: #c4e3ff;
-  --register-note: #b8cedf;
+  --register-bg: var(--card, var(--sheet, #fff));
+  --register-ink: var(--ink);
+  --register-blue: var(--accent);
+  --register-blue-strong: var(--accent);
+  --register-line: var(--line);
+  --register-soft: var(--accent-soft);
+  --register-total: var(--ink);
+  --register-note: var(--ink-soft, var(--soft, var(--ink)));
 }
 
 .attendance-register,
@@ -32,7 +21,7 @@ html[data-theme="dark"] .attendance-page {
 
 .attendance-register {
   border: 1px solid var(--register-line);
-  border-radius: .4rem;
+  border-radius: var(--card-r, .4rem);
   background: var(--register-bg);
   color: var(--register-ink);
   overflow: clip;
@@ -66,12 +55,12 @@ html[data-theme="dark"] .attendance-page {
   align-items: center;
   flex-wrap: wrap;
   gap: .3rem 1rem;
-  padding: .5rem clamp(.65rem, 2vw, 1rem);
-  background: var(--register-blue-strong);
-  color: #fff;
+  padding: .6rem clamp(.65rem, 2vw, 1rem);
+  border-block-end: 1px solid var(--register-line);
+  color: var(--register-ink);
 }
 
-.attendance-register__head h1 {
+.attendance-register__head h2 {
   color: inherit;
   font-size: clamp(1.15rem, 2.6vw, 1.45rem);
   line-height: 1.25;
@@ -88,7 +77,7 @@ html[data-theme="dark"] .attendance-page {
 
 .attendance-register__head p,
 .attendance-register__head a {
-  color: #e2f3ff;
+  color: var(--register-note);
   font-size: .8rem;
   margin: 0;
 }
@@ -220,7 +209,7 @@ html[data-theme="dark"] .attendance-page {
 
 .attendance-table thead th {
   background: var(--register-blue);
-  color: #fff;
+  color: var(--on, #fff);
   padding-block: .37rem;
 }
 
@@ -270,7 +259,7 @@ html[data-theme="dark"] .attendance-page {
 
 .attendance-register__foot button.button {
   background: var(--register-blue-strong);
-  color: #fff;
+  color: var(--on, #fff);
   border-color: var(--register-blue-strong);
 }
 
@@ -305,7 +294,7 @@ html[data-theme="dark"] .attendance-page {
 .attendance-register .attendance-register__body .button {
   border-color: var(--register-blue-strong);
   background: var(--register-blue-strong);
-  color: #fff;
+  color: var(--on, #fff);
 }
 
 .attendance-register .attendance-register__body .button--line {

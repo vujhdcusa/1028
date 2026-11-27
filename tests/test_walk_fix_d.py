@@ -112,3 +112,29 @@ def test_n2_forms_band_outside_banded_page(tmp_path):
     html = login(make_app(tmp_path)).get("/forms").get_data(as_text=True)
     assert html.index('class="band"') < html.index('<div class="page page--banded">')
     assert '<div class="page">' not in html
+
+
+# ---- N3：修改密碼、通知、缺曠紀錄的頁首和其他學生頁一樣（大標題＋麵包屑）----
+def test_n3_three_pages_have_band_title_and_crumbs(tmp_path):
+    from tests.test_cloud_storage_routes import login, make_app
+    client = login(make_app(tmp_path))
+    for url, title in (("/account/password", "修改密碼"), ("/notifications", "通知"),
+                       ("/student/attendance-records", "缺曠記錄查詢")):
+        html = client.get(url).get_data(as_text=True)
+        assert html.count("<h1") == 1, url
+        assert f'<h1 class="band__title">{title}</h1>' in html, url
+        assert 'class="band__crumbs"' in html, url
+
+
+# ---- D4：缺曠紀錄頁改用共用卡片樣式，不再自成一套藍色面板 ----
+def test_d4_attendance_uses_shared_tokens_not_own_blue_palette():
+    css = css_text("attendance.css")
+    assert not re.search(r"#(065b84|10476a|123f70|496478|bdced9|edf5fa|233443|202d39)", css, re.I)
+    page = rule_body(css, ".attendance-page")
+    assert "var(--card" in prop(page, "--register-bg")
+    assert prop(page, "--register-ink") == "var(--ink)"
+    head = rule_body(css, ".attendance-register__head")
+    assert "register-blue" not in head and "#fff" not in head.lower()
+    assert "dark" not in css  # 深色靠共用變數，不另寫一套
+    reg = rule_body(css, ".attendance-register")
+    assert "var(--card-r" in reg  # 圓角與卡片一致
