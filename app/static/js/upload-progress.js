@@ -15,6 +15,8 @@
   var MAX_SIDE = 2400;
   var MIN_BYTES = 1.5 * 1024 * 1024;
   var QUALITY = 0.9;
+  // 11-27 使用者決定「保留原檔」：伺服器要存原始照片，所以預設不壓縮，只保留進度條。要改回壓縮把這裡改成 true。
+  var COMPRESS = false;
   var IMAGE = /^image\/(jpeg|png|webp)$/;
 
   function wanted(file) { return file && (IMAGE.test(file.type) || file.type === "application/pdf"); }
@@ -37,7 +39,7 @@
   }
 
   function shrink(file) {
-    if (!IMAGE.test(file.type)) { return Promise.resolve(file); }
+    if (!COMPRESS || !IMAGE.test(file.type)) { return Promise.resolve(file); }
     return loadImage(file).then(function (img) {
       var w = img.width, h = img.height, long = Math.max(w, h);
       if (file.size <= MIN_BYTES && long <= MAX_SIDE) { return file; }
