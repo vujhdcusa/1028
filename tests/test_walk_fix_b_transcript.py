@@ -133,3 +133,34 @@ def test_subnav_current_tab_is_centered_without_scrolling_the_page():
     assert "scroller.scrollTo(" in body and "prefers-reduced-motion: reduce" in body
     assert "scrollIntoView" not in body  # 不用會連整頁一起捲的做法
     assert "centerCurrentSubnavTab();" in body
+
+
+# ---- C1、C2：桌上筆數說明要符合實際情況 ----
+def _desk_summary(html):
+    return html.split("<summary>列出桌上的", 1)[1].split("</summary>", 1)[0]
+
+
+def test_c1_desk_note_only_for_real_cases(tmp_path):
+    html = _client(tmp_path).get("/student/dashboard").get_data(as_text=True)
+    note = _desk_summary(html)
+    assert "所有年級的成績合成一張歷年成績" in note   # 兩個年級的成績確實合成一張
+    assert "最多放" not in note                       # 沒超過 24 張就不說
+
+
+def test_c1_desk_note_mentions_limit_when_over_24(tmp_path):
+    from app.models import Portfolio
+    client = _client(tmp_path)
+    app = client.application
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        for n in range(26):
+            db.session.add(Portfolio(student_id=student.id, title=f"活動{n}", category="activity", school_year=4))
+        db.session.commit()
+    note = _desk_summary(client.get("/student/dashboard").get_data(as_text=True))
+    assert "桌上最多放 24 張最新的" in note
+
+
+def test_c2_pending_note_points_returned_reviews_to_targets_page(tmp_path):
+    html = _client(tmp_path).get("/student/dashboard").get_data(as_text=True)
+    stats = html.split('class="today__stats"', 1)[1].split("</p>", 1)[0]
+    assert "被導師退回的備審請到" in stats and "/student/targets" in stats

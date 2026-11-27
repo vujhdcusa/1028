@@ -261,7 +261,8 @@ def desk_sheets(pieces):
             "my": round(10.5 + prow * 19.5 + (far - 0.5) * 2, 2),
             "turn": round(-SHEET_TURN + 2 * SHEET_TURN * turn, 1),
         })
-    return {"sheets": sheets, "count": len(pieces), "more": max(len(merged) - len(chosen), 0)}
+    return {"sheets": sheets, "count": len(pieces), "more": max(len(merged) - len(chosen), 0),
+            "merged_grades": len(pieces) - len(merged)}  # 被合成一張歷年成績而少掉的張數
 
 
 def _add_link(category):
