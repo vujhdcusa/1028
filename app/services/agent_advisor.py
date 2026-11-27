@@ -16,7 +16,7 @@ from app.models import LearningProfileOutput, StudentTarget, User
 from app.services import ai_quota_service, autobiography_service, student_rules
 from app.services.agent_file_tool import document_tools
 from app.services.admission_service import published_programs
-from app.services.agent_engine import AiDecider, Tool, ToolError, fail_task, run, start_task
+from app.services.agent_engine import AiDecider, Tool, ToolError, fail_task, pick_decider, run, start_task
 from app.services.gemini_client import AIUnavailable, ai_ready
 from app.services.matching_service import rank_programs
 
@@ -201,7 +201,8 @@ def _fixed_plan(goal, steps, tools):
 def run_advisor(student, decide=AUTO, generate=None, task_id=None):
     """學生觸發一次升學 Agent。decide=AUTO：有設定 AI 就讓 AI 決定，否則走固定流程。"""
     if decide == AUTO:
-        decide = advisor_decider() if ai_ready() else None
+        # 11-27：不只 Gemini，「AI 設定」裡任一家 AI 都能讓 Agent 決定下一步
+        decide = pick_decider(INSTRUCTION)
     return run(task_type="agent_advisor", goal=GOAL, tools=_tools(student, generate), requester=student,
                decide=decide, fallback=_fixed_plan, max_steps=6, task_id=task_id)
 

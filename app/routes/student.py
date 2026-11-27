@@ -46,6 +46,7 @@ from app.services.gap_service import ALL_LABELS, analyze_gap, chapter_order, stu
 from app.services.admission_links import admission_links, load_school_links
 from app.services import school_directory, target_filters
 from app.services import pathways as pathways_service
+from app.services.ai_gateway import ready as gateway_ai_ready
 from app.services.admission_schedule import CHECKED_ON, channel_label, latest_timeline, timeline
 from app.services.matching_service import rank_programs
 from app.services.admission_year_notice import year_notice
@@ -2694,7 +2695,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         pieces=autobiography_service.bio_pieces(user, program, draft) if program else {"facts": [], "own": []},
         strength_inventory=autobiography_service.strength_inventory(user, program),
         school_turns=ai_quota_service.remaining(user) if ai_ready() and not autobiography_service.ollama_ready() else None,
-        ai_on=ai_ready() or autobiography_service.ollama_ready(),
+        # 11-27：「AI 設定」裡任一家 AI 都算有接上（不只 Gemini 與自傳專用的 Ollama）
+        ai_on=ai_ready() or autobiography_service.ollama_ready() or gateway_ai_ready(),
         review_note=student_rules.review_open_note(user),
         # 不是正式志願的校系不能送審：送審進度不放按鈕，直接寫原因（不然按了會跳到「還不能使用」頁）
         review_block=target_preferences.formal_error(user, program) if program else None,

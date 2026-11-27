@@ -158,7 +158,7 @@ def test_patrol_fixed_plan_checks_sources_and_extracts_candidates(app):
 
     created = AdmissionProgram.query.filter_by(program_code="208099").one()
     assert created.status == "candidate" and created.data_origin == "agent"
-    assert [step["tool"] for step in result["steps"]] == ["check_sources", "list_pending_changes", "extract_change"]
+    assert [step["tool"] for step in result["steps"]] == ["crawl_school_sites", "check_sources", "list_pending_changes", "extract_change"]
     assert "候選" in result["summary"]
     assert PublicSourceChange.query.one().status == "extracted"
 
@@ -168,7 +168,7 @@ def test_patrol_without_ai_only_checks_and_leaves_changes_for_admin(app):
 
     result = run_patrol(user("admin"), fetch=lambda url: (b"%PDF new", "application/pdf"), decide=None)
 
-    assert [step["tool"] for step in result["steps"]] == ["check_sources", "list_pending_changes"]
+    assert [step["tool"] for step in result["steps"]] == ["crawl_school_sites", "check_sources", "list_pending_changes"]
     assert "需要 AI" in result["summary"]
     assert PublicSourceChange.query.one().status == "candidate"
 
@@ -458,7 +458,7 @@ def test_agent_buttons_tell_the_user_to_wait(app):
     admin_html = login(app, "admin").get("/admin/agent").get_data(as_text=True)
 
     assert 'data-busy-text="小助手正在規劃' in html
-    assert 'data-busy-text="Agent 上網找資料並巡查中' in admin_html
+    assert 'data-busy-text="Agent 到各校網站找簡章並巡查中' in admin_html
 
 
 # ---------- 邊做邊顯示（DEMO-01） ----------
@@ -586,3 +586,62 @@ def test_recent_running_task_is_not_marked_interrupted(app):
     data = login(app, "stu").get(f"/student/agent/runs/{task_id}/progress").get_json()
 
     assert data["done"] is False
+
+
+# ---------- 11-27：不只 Gemini，「AI 設定」裡的每一家都能讓 Agent 決定下一步 ----------
+
+def _local_ai(app):
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama", AI_API_KEY="")
+
+
+def test_pick_decider_uses_admin_ai_order_when_gemini_is_not_set(app):
+    from app.services.agent_engine import GatewayDecider, pick_decider
+    assert pick_decider("說明") is None  # 什麼 AI 都沒開：固定流程
+    _local_ai(app)
+    assert isinstance(pick_decider("說明"), GatewayDecider)
+    app.config.update(AI_PROVIDER="gemini", AI_API_KEY="test-key")
+    assert isinstance(pick_decider("說明"), AiDecider)
+
+
+def test_gateway_decider_turns_json_into_tool_calls_and_finish(app, monkeypatch):
+    from app.services import ai_gateway
+    from app.services.agent_engine import GatewayDecider
+    _local_ai(app)
+    answers = [{"tool": "echo", "args": {"text": "你好"}}, {"finish": "做完了"}]
+    prompts = []
+
+    def fake(prompt, schema, documents=(), known=(), callers=None):
+        prompts.append(prompt)
+        return answers.pop(0), "ollama"
+
+    monkeypatch.setattr(ai_gateway, "generate_json", fake)
+    calls = []
+    result = run(task_type="test", goal="打招呼", tools=[echo_tool(calls)], requester=user("admin"),
+                 decide=GatewayDecider("你是測試 Agent"), fallback=finish_plan)
+    assert calls == ["你好"] and result["mode"] == "ai" and result["summary"] == "做完了"
+    assert "echo" in prompts[0] and "收到 你好" in prompts[1]  # 第二輪看得到上一步的結果
+
+
+def test_gateway_decider_bad_answer_falls_back_to_fixed_plan(app, monkeypatch):
+    from app.services import ai_gateway
+    from app.services.agent_engine import GatewayDecider
+    _local_ai(app)
+    monkeypatch.setattr(ai_gateway, "generate_json", lambda *a, **k: ({"tool": "沒有這個"}, "ollama"))
+    result = run(task_type="test", goal="打招呼", tools=[echo_tool([])], requester=user("admin"),
+                 decide=GatewayDecider("你是測試 Agent"), fallback=finish_plan)
+    assert result["mode"] == "rule" and result["summary"] == "固定流程完成"
+
+
+def test_advisor_uses_local_ai_when_only_ollama_is_on(app, monkeypatch):
+    from app.services import ai_gateway
+    _local_ai(app)
+    seen = []
+
+    def fake(prompt, schema, documents=(), known=(), callers=None):
+        seen.append(prompt)
+        return ({"tool": "rank_programs", "args": {}} if len(seen) == 1 else {"finish": "排好了"}), "ollama"
+
+    monkeypatch.setattr(ai_gateway, "generate_json", fake)
+    result = run_advisor(user("stu"))
+    assert result["mode"] == "ai" and [s["tool"] for s in result["steps"]] == ["rank_programs"]
+    assert "111534100" not in "".join(seen)  # 送出前去識別化

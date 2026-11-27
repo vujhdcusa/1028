@@ -583,7 +583,11 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
     questions = guided_questions(program)
     answers = {question["key"]: (answers.get(question["key"]) or "").strip()[:1000] for question in questions}
     use_ollama = not api_key and ollama_ready()
-    if generate is None and not api_key and not ai_ready() and not use_ollama:
+    # 11-27 走查：沒有 Gemini、也沒設自傳專用的 Ollama 時，改照「AI 設定」（OpenAI 相容、Anthropic、本機 Ollama 等）
+    from app.services import ai_gateway
+    use_gateway = generate is None and not api_key and not ai_ready() and not use_ollama and ai_gateway.ready()
+    gateway_provider = None
+    if generate is None and not api_key and not ai_ready() and not use_ollama and not use_gateway:
         paragraphs, provider = _demo_paragraphs(facts, answers, questions), "demo"
     else:
         prompt = _prompt(student, program, facts, answers, questions)
@@ -592,6 +596,9 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
         elif use_ollama:
             from app.services import ollama_client
             result = ollama_client.generate_json(prompt, PARAGRAPH_SCHEMA)
+        elif use_gateway:
+            from app.services.ai_privacy import known_identities
+            result, gateway_provider = ai_gateway.generate_json(prompt, PARAGRAPH_SCHEMA, known=known_identities())
         else:
             result = generate_json(prompt, PARAGRAPH_SCHEMA, api_key=api_key)
         paragraphs = [{
@@ -601,7 +608,7 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
         } for p in result.get("paragraphs", []) if str(p.get("text", "")).strip()]
         if not paragraphs:
             raise AIUnavailable("AI 沒有產生內容，請再試一次。")
-        provider = "ollama" if use_ollama and generate is None else "gemini"
+        provider = gateway_provider or ("ollama" if use_ollama and generate is None else "gemini")
     content = {
         "program_id": program.id,
         "answers": answers,

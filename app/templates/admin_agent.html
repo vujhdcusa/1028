@@ -26,8 +26,20 @@
   </ol>
 
   <section class="work-panel">
-    <div class="work-panel__head"><div><h2>升學 Agent 巡查</h2><p>Agent 會檢查全部官方來源，把有更新的簡章擷取成候選校系；有設定 AI 時由 AI 決定步驟，沒有時走固定流程。結果仍要你核准。要定期自動巡查，請系統維護人員設定排程（見維修手冊）。</p></div></div>
-    <form method="post" action="{{ url_for('admin.agent_patrol') }}" data-tour="要查官方招生更新時，啟動巡查。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-busy-text="Agent 上網找資料並巡查中…（約 1～3 分鐘）">讓 Agent 上網找資料並巡查</button></form>
+    <div class="work-panel__head"><div><h2>升學 Agent 巡查</h2><p>Agent 先到各校招生網站找二技、轉學簡章，再檢查全部官方來源，把有更新的簡章擷取成候選校系。「AI 設定」裡任一家 AI 都能讓 Agent 決定步驟與擷取；都沒開時走固定流程。結果仍要你核准。</p></div></div>
+    <form method="post" action="{{ url_for('admin.agent_patrol') }}" data-tour="要查官方招生更新時，啟動巡查。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-busy-text="Agent 到各校網站找簡章並巡查中…（約 3～5 分鐘）">讓 Agent 上網找資料並巡查</button></form>
+    {# 11-27 使用者：Agent 要定期自動巡查（預設每半年），網站開著時到期就自動跑 #}
+    <div class="agent-auto" data-auto-patrol>
+      <p><b>定期自動巡查：{{ auto_patrol.label }}</b>
+        {% if auto_patrol.days %}・上次 {{ auto_patrol.last.strftime('%Y-%m-%d') if auto_patrol.last else '（剛開始計時）' }}
+        ・下次約 {{ auto_patrol.next.strftime('%Y-%m-%d') if auto_patrol.next else '—' }}{% endif %}</p>
+      <form method="post" action="{{ url_for('admin.agent_auto_patrol') }}" class="agent-auto__form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>間隔 <select name="days">{% for value, label in auto_patrol.choices %}<option value="{{ value }}"{% if value == auto_patrol.days %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <button class="button button--small button--line" type="submit">儲存間隔</button>
+      </form>
+      <p class="small muted">網站開著時每 6 小時看一次是否到期；網站關著不會跑，下次開站到期就補跑。結果一樣要你核准才會給學生看。</p>
+    </div>
   </section>
 
   {# 11-26 使用者：管理員要能一鍵更新全體行事曆；不用 AI，直接讀招聯會官方日程表 #}

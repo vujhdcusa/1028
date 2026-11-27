@@ -8,7 +8,7 @@ AI 不能用時改走固定流程：照樣檢查來源，擷取（需要 AI）�
 from app.extensions import db
 from app.models import PublicSource, PublicSourceChange, PublicSourceSnapshot
 from app.services import admission_agent_service as admission_agent
-from app.services.agent_engine import AiDecider, Tool, ToolError, run
+from app.services.agent_engine import AiDecider, Tool, ToolError, pick_decider, run
 from app.services.gemini_client import ai_ready
 
 GOAL = "請巡查招生資料的官方來源：先上網搜尋有沒有新的官方招生簡章或備審資料準備指引，再檢查有沒有更新，再把等待擷取的簡章擷取成候選校系，最後總結這次做了什麼、管理員要處理什麼。"
@@ -51,6 +51,14 @@ def _tools(requester, fetch, generate, search=None, resolve=None):
         text += f"（另有 {result.get('already_known', 0)} 個已登記、{result.get('skipped_unofficial', 0)} 個非官方網站略過）。"
         return {"summary": text, "added": added}
 
+    def crawl_school_sites():
+        from app.services import school_site_crawler
+        result = school_site_crawler.crawl(fetch=fetch)
+        text = (f"打開 {result['opened']}／{result['schools']} 所學校的招生網站，找到 {len(result['added'])} 個新的簡章連結"
+                f"（另有 {result['already_known']} 個已登記）")
+        text += f"，{len(result['failed'])} 所連不上。" if result["failed"] else "。"
+        return {"summary": text, "added": result["added"], "failed": result["failed"][:10]}
+
     def check_sources():
         tasks = admission_agent.check_all(requester, fetch=fetch or admission_agent.fetch_url)
         if not tasks:
@@ -91,6 +99,8 @@ def _tools(requester, fetch, generate, search=None, resolve=None):
                 "skipped": len(task.result_json.get("skipped", []))}
 
     return [
+        Tool("crawl_school_sites", "到各校招生網站找簡章", "打開系統登記的各校官方招生網站，找出二技、轉學相關的招生簡章連結，"
+             "新的網址自動登記成來源（只監看，不發布）。不需要 AI。", crawl_school_sites),
         Tool("search_sources", "上網找官方來源", "用 Google 搜尋臺灣學校或政府網站上的二技招生簡章與備審資料準備指引，"
              "新的官方網址會自動登記成來源（只監看，不發布）。query 留空就用預設關鍵字。", search_sources,
              params={"query": "搜尋關鍵字，例如「116 學年度 二技技優甄審 招生簡章」；留空用預設關鍵字"}),
@@ -105,6 +115,8 @@ def _fixed_plan(can_extract, can_search=False):
     """固定流程：上網找來源（有 AI 才能搜尋）→ 檢查 → 列出 → 逐一擷取（有 AI 才擷取）→ 總結。"""
     def plan(goal, steps, tools):
         done = [step["tool"] for step in steps]
+        if "crawl_school_sites" not in done:  # 11-27：先到各校招生網站找簡章（不需要 AI）
+            return {"tool": "crawl_school_sites", "args": {}}
         if can_search and "search_sources" not in done:
             return {"tool": "search_sources", "args": {"query": ""}}
         if "check_sources" not in done:
@@ -122,7 +134,9 @@ def _fixed_plan(can_extract, can_search=False):
         created = [code for s in steps if s["tool"] == "extract_change" for code in s["result"].get("created", [])]
         schedule = sum(s["result"].get("schedule_created", 0) for s in steps if s["tool"] == "extract_change")
         searched = next((s for s in steps if s["tool"] == "search_sources"), None)
-        parts = [f"巡查完成：{searched['summary']}" if searched else "巡查完成：（上網找新來源要用 Google Gemini 的搜尋，目前沒有設定 Gemini 金鑰，這次只檢查已登記的來源）", check]
+        crawled = next((s for s in steps if s["tool"] == "crawl_school_sites"), None)
+        parts = ["巡查完成：", crawled["summary"] if crawled else "",
+                 searched["summary"] if searched else "（另外用 Google 搜尋找更多來源需要 Gemini 金鑰，這次沒有搜尋）", check]
         if created:
             parts.append(f"建立 {len(created)} 個候選校系（{'、'.join(created)}），請到升學管道與簡章 Agent 頁比對後核准。")
         if schedule:
@@ -138,7 +152,7 @@ def _fixed_plan(can_extract, can_search=False):
 def run_patrol(requester, decide=AUTO, fetch=None, generate=None, search=None, resolve=None):
     """執行一次巡查。decide=AUTO：有設定 AI 就讓 AI 決定，否則走固定流程。fetch／generate／search／resolve 測試時換成假的。"""
     if decide == AUTO:
-        decide = patrol_decider() if ai_ready() else None
+        decide = pick_decider(INSTRUCTION)  # 11-27：「AI 設定」裡任一家 AI 都能決定下一步
     from app.services import ai_gateway
     can_extract = generate is not None or ai_gateway.ready()  # 11-11：任何一家管理員啟用的 AI 都可以擷取
     can_search = search is not None or ai_ready()

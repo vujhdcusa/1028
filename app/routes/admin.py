@@ -33,6 +33,7 @@ from app.services.staff_accounts import STAFF_TITLES
 from app.services.admission_service import import_seed_programs, published_programs, refresh_seed_details
 from app.services.admission_eligibility_service import validate_eligibility_condition
 from app.services.ai_gateway import ready as ai_gateway_ready
+from app.services import agent_scheduler
 from app.services.gap_service import ALL_LABELS
 from app.services.journey_service import academic_year_of
 from app.models.match_filter import MATCH_FILTER_CATEGORIES
@@ -801,6 +802,7 @@ def agent_home():
         tasks=tasks,
         # 11-27：擷取加權走 ai_gateway（本機 Ollama 也可以），狀態燈也照「AI 設定」判斷，不再只認 Gemini
         ai_ready=ai_gateway_ready(),
+        auto_patrol=agent_scheduler.status(),
         keywords=current_app.config["AGENT_PROGRAM_KEYWORDS"],
         message=request.args.get("message"),
         error=request.args.get("error"),
@@ -879,6 +881,19 @@ def agent_patrol():
     from app.services.agent_patrol import run_patrol
     result = run_patrol(get_current_user())
     return redirect(url_for("admin.agent_home", message=result["summary"]))
+
+
+@admin_bp.post("/admin/agent/auto-patrol")
+@role_required("admin")
+def agent_auto_patrol():
+    """11-27：定期自動巡查的間隔（每季、每半年、每年或關閉）。"""
+    try:
+        agent_scheduler.set_interval(request.form.get("days", type=int), get_current_user())
+    except ValueError as error:
+        return redirect(url_for("admin.agent_home", error=str(error)))
+    audit_service.record(get_current_user(), "agent.auto_patrol_interval", detail={"days": request.form.get("days")})
+    db.session.commit()
+    return redirect(url_for("admin.agent_home", message=f"定期自動巡查改成{agent_scheduler.status()['label']}。"))
 
 
 @admin_bp.post("/admin/agent/schedule/<channel>/<int:year>/<decision>")
