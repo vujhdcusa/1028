@@ -98,3 +98,21 @@ def test_other_button_groups(browser, tmp_path, name, width):
     with open_page(browser, client, "/student/files", width=width) as page:
         inject(page, html, css)
         check(page, selector)
+
+
+# 工具列類的容器：放兩顆按鈕，間距要至少 12px
+BARS = ["target-page-tools", "target-find", "target-filter__session", "gap-section-tools", "gap-finish-links",
+        "smonth__bar", "smonth__tools", "match-chart-toggle", "match-filter", "rz-bar", "rz-addbar", "rz-slot__actions",
+        "pv-inline-tools", "f5-track__bar", "review-counts", "row-link__action"]
+
+
+@pytest.mark.parametrize("width", [375, 1280])
+def test_toolbars_keep_buttons_apart(browser, tmp_path, width):
+    client = login(make_app(tmp_path))
+    with open_page(browser, client, "/student/files", width=width) as page:
+        # 這些容器在原本的頁面是彈性排版，這裡直接指定，只驗間距規則
+        inject(page, "".join(f'<div class="{name}" style="display:flex;flex-wrap:wrap"><button class="button button--small">甲</button>'
+                             f'<button class="button button--small">乙</button></div>' for name in BARS))
+        bad = {name: result for name in BARS
+               if (result := page.evaluate(MIN_GAP, f".{name} .button"))["min"] < 11.9}
+        assert bad == {}

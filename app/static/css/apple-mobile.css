@@ -175,3 +175,11 @@ html body :is(.pf-cats, .record-card__actions, .smonth__nav, .smonth__next-list,
 @media (min-width: 721px) {
   html body .sv2-table td:last-child > * + * { margin-inline-start: 9px !important; }
 }
+
+/* #16 工具列類的容器（A4 紙面上的小編號籤、接受／不接受、格子刪除鈕不算，它們是紙面的一部分） */
+html body :is(.target-page-tools, .target-find, .target-filter__session, .gap-section-tools, .gap-finish-links,
+  .smonth__bar, .smonth__tools, .match-chart-toggle, .match-filter, .rz-bar, .rz-addbar, .rz-slot__actions,
+  .pv-inline-tools, .f5-track__bar, .review-counts) { column-gap: max(12px, .75rem) !important; row-gap: max(12px, .75rem) !important; }
+html body .gap-finish-links { display: flex; flex-wrap: wrap; }
+html body .row-link__action > * + * { margin-inline-start: 12px !important; }
+@media (max-width: 1099.98px) { html body td.row-link__action > * + * { margin-block-start: 12px !important; margin-inline-start: 0 !important; } }
