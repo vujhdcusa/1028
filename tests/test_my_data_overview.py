@@ -1,0 +1,80 @@
+"""「我的資料」總覽頁與功能開關。資料僅為測試資料。"""
+import re
+from datetime import datetime
+
+from app.extensions import db
+from app.models import Portfolio, SystemSetting, User
+from app.services import feature_switches
+from app.services.my_data_service import my_data_cards
+from tests.test_cloud_storage_routes import login, make_app
+
+
+def _student():
+    return User.query.filter_by(username="student_syn").one()
+
+
+def _main_nav_href(html, label="我的資料"):
+    match = re.search(r'<a href="([^"]+)"[^>]*>' + label + "</a>", html)
+    return match.group(1) if match else None
+
+
+def test_cards_grouped_by_ministry_blocks(tmp_path):
+    app = make_app(tmp_path)
+    with app.test_request_context():
+        groups = my_data_cards(_student())
+        assert [g["group"] for g in groups] == ["修課紀錄", "課程學習成果", "多元表現"]
+        assert [[c["label"] for c in g["cards"]] for g in groups] == [
+            ["成績單"], ["學習檔案", "專題作品", "實習"], ["證照", "競賽", "獎狀", "活動・幹部・服務"]]
+        for card in groups[1]["cards"]:
+            assert set(card) == {"key", "label", "count", "latest", "href", "add_href"}
+            assert card["count"] == 0 and card["latest"] is None
+
+
+def test_card_count_and_latest(tmp_path):
+    app = make_app(tmp_path)
+    with app.test_request_context():
+        student = _student()
+        db.session.add(Portfolio(student_id=student.id, title="測試舊實習", category="internship",
+                                 created_at=datetime(2026, 1, 1)))
+        db.session.add(Portfolio(student_id=student.id, title="測試新實習", category="internship",
+                                 created_at=datetime(2026, 5, 1)))
+        db.session.add(Portfolio(student_id=student.id, title="測試服務", category="service"))
+        db.session.add(Portfolio(student_id=student.id, title="測試幹部", category="leadership"))
+        db.session.commit()
+        cards = {c["key"]: c for g in my_data_cards(student) for c in g["cards"]}
+        assert cards["internship"]["count"] == 2
+        assert cards["internship"]["latest"] == "測試新實習"
+        assert cards["activity_group"]["count"] == 2
+        assert cards["activity_group"]["href"] == "/student/portfolio"
+        assert cards["activity_group"]["add_href"] == "/student/portfolio/new"
+
+
+def test_overview_page_renders_for_demo_student(tmp_path):
+    app = make_app(tmp_path)
+    response = login(app).get("/student/my-data")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "課程學習成果" in html and "還沒有，點這裡新增" in html
+
+
+def test_switch_defaults_on(tmp_path):
+    app = make_app(tmp_path)
+    with app.app_context():
+        assert feature_switches.is_enabled("my_data_overview") is True
+        assert feature_switches.is_enabled("two_factor") is False
+    html = login(app).get("/student/my-data").get_data(as_text=True)
+    assert _main_nav_href(html) == "/student/my-data"
+    assert ">總覽</a>" in html and ">獎狀</a>" in html
+
+
+def test_switch_off_restores_old_tabs(tmp_path):
+    app = make_app(tmp_path)
+    with app.app_context():
+        db.session.add(SystemSetting(key="show_my_data_overview", value="0"))
+        db.session.commit()
+    client = login(app)
+    response = client.get("/student/my-data")
+    assert response.status_code == 302 and response.headers["Location"].endswith("/student/learning-profile")
+    html = client.get("/student/learning-profile").get_data(as_text=True)
+    assert _main_nav_href(html) == "/student/learning-profile"
+    assert ">總覽</a>" not in html

@@ -285,6 +285,18 @@ def _learning_profile_page(kind):
     )
 
 
+@student_bp.get("/student/my-data")
+@role_required("student")
+def my_data():
+    """「我的資料」總覽：依教育部三個區塊列出每一類資料與最新一筆。功能開關關閉時導回成績單頁。"""
+    from app.services import feature_switches
+    from app.services.my_data_service import my_data_cards
+    if not feature_switches.is_enabled("my_data_overview"):
+        return redirect(url_for("student.learning_profile"))
+    user = get_current_user()
+    return render_template("student_my_data.html", user=user, groups=my_data_cards(user))
+
+
 @student_bp.get("/student/learning-profile")
 @role_required("student")
 def learning_profile():

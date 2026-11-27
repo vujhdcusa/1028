@@ -98,9 +98,12 @@
 {% macro student_masthead(user, active="") %}
 {% set gap_href = url_for("student.target_gap", program_id=student_progress.program.id) if student_progress.program else url_for("student.target_list") %}
 {# 「我的資料」底下的子頁；轉學生多一個「抵免進度」 #}
-{% set data_tabs = [
+{# 2026-11-27：開關「我的資料」總覽頁（預設開）打開時，最前面加「總覽」、證照後面加「獎狀」，主選單改連到總覽 #}
+{% set overview_on = show_my_data_overview is not defined or show_my_data_overview %}
+{% set data_tabs = ([("總覽", url_for("student.my_data"))] if overview_on else []) + [
   ("成績單", url_for("student.learning_profile")),
   ("證照", url_for("student.learning_profile_credentials")),
+] + ([("獎狀", url_for("student.awards"))] if overview_on else []) + [
   ("活動與經歷", url_for("student.portfolio_list")),
   ("專題與作品集", url_for("student.portfolio_list", category="project")),
   ("我的檔案", url_for("student.my_files")),

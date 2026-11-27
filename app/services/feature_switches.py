@@ -2,7 +2,7 @@
 2026-11-26 加「系統效能」：省效能模式（平衡靜態版），怕報告當天組員電腦跑不動；預設關閉＝維持原本動畫。
 
 - 「隱藏」不是刪程式：程式、資料表、既有資料、測試都保留，只是入口不顯示、直接打網址會被導回並說明「目前未開放」。
-- 預設隱藏（資料庫沒有這筆設定就當作隱藏）；存在 system_settings，不用加資料表或資料庫遷移。
+- 預設隱藏（資料庫沒有這筆設定就當作隱藏；設定裡寫 "default": True 的開關，沒有設定時當作開啟）；存在 system_settings，不用加資料表或資料庫遷移。
 - 每次切換都寫一筆操作紀錄（Audit_Logs），記下從什麼狀態改成什麼狀態。
 - 開關頁：/admin/feature-switches（側欄「系統設定」→「功能開關」）。
 """
@@ -28,6 +28,15 @@ SWITCHES = {
                          "已設定的金鑰與備用碼保留，重新開啟後照舊使用。",
         "shown_effect": "已設定驗證器的帳號登入時要輸入六位數；學校信箱帳號與正式站管理員依原本規定必須設定。",
     },
+    # 「我的資料」總覽頁（2026-11-27）：預設開啟；關閉就回到原本的成績單、證照分頁。
+    "my_data_overview": {
+        "key": "show_my_data_overview",
+        "action": "system.my_data_overview_switch",
+        "label": "「我的資料」總覽頁",
+        "default": True,
+        "hidden_effect": "主選單「我的資料」回到成績單頁，分頁列不出現「總覽」；直接打總覽網址會導回成績單頁。獎狀頁與所有資料都保留。",
+        "shown_effect": "主選單「我的資料」進入總覽頁，依教育部的區塊（修課紀錄、課程學習成果、多元表現）列出每一類資料與最新一筆。",
+    },
     # 注意方向相反：開啟＝省效能（停動畫）。預設關閉＝背景方塊照原本往上飄。
     # 使用者 11-25 規定自動降級不准停背景方塊；只有這個管理員手動開關可以停（11-26 使用者要求的例外）。
     "perf_saver": {
@@ -42,16 +51,19 @@ SWITCHES = {
 
 
 def is_enabled(name):
-    """這個功能目前是否開放；沒有設定、資料表有問題時一律當作隱藏。"""
+    """這個功能目前是否開放；沒有設定、資料表有問題時，照開關的預設值（沒寫 default 就是隱藏）。"""
     from app.models import SystemSetting
 
-    key = SWITCHES[name]["key"]
+    spec = SWITCHES[name]
+    default = bool(spec.get("default", False))
     try:
-        row = SystemSetting.query.filter_by(key=key).first()
+        row = SystemSetting.query.filter_by(key=spec["key"]).first()
     except SQLAlchemyError:
         db.session.rollback()
-        return False
-    return bool(row and row.value == "1")
+        return default
+    if row is None:
+        return default
+    return row.value == "1"
 
 
 def save(name, enabled, user):
@@ -60,7 +72,7 @@ def save(name, enabled, user):
 
     spec = SWITCHES[name]
     row = SystemSetting.query.filter_by(key=spec["key"]).first()
-    previous = bool(row and row.value == "1")
+    previous = is_enabled(name)
     value = "1" if enabled else "0"
     if row:
         row.value, row.updated_by_id = value, user.id

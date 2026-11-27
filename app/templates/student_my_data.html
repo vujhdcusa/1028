@@ -1,0 +1,66 @@
+{# 「我的資料」總覽：依教育部學習歷程檔案的三個區塊列出每一類資料，重點是分類名稱與最新一筆，筆數只是輔助 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-my-data" %}
+
+{% block title %}總覽｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "總覽") }}{% endblock %}
+
+{% block content %}
+{{ page_band("我的資料總覽") }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-my-data.css') }}">
+<div class="page page--banded md-page">
+  <p class="muted md-intro">你的資料依三個區塊整理在這裡。點卡片看全部，沒有資料的卡片可以直接新增。</p>
+  {% for group in groups %}
+  <section class="md-group" aria-labelledby="md-group-{{ loop.index }}">
+    <h2 id="md-group-{{ loop.index }}" class="md-group__title">{{ group.group }}</h2>
+    <div class="md-grid">
+      {% for card in group.cards %}
+      <article class="md-card{% if not card.count %} md-card--empty{% endif %}" data-md-card="{{ card.key }}">
+        <h3 class="md-card__label">{{ card.label }}</h3>
+        {% if card.count %}
+        <a class="md-card__main" href="{{ card.href }}" aria-label="{{ card.label }}，共 {{ card.count }} 筆，最新：{{ card.latest or '尚無名稱' }}">
+          <span class="md-card__latest"><small>最新一筆</small>{{ card.latest or "（沒有名稱）" }}</span>
+          <span class="md-card__count"><b data-md-count="{{ card.count }}">{{ card.count }}</b> 筆</span>
+        </a>
+        <a class="md-card__add" href="{{ card.add_href }}">＋ 新增</a>
+        {% else %}
+        <a class="md-card__main md-card__main--empty" href="{{ card.add_href }}">還沒有，點這裡新增</a>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* 筆數由 0 跳到實際數字；系統設定「減少動態效果」時不播放，直接顯示數字 */
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+  function play(el) {
+    var target = parseInt(el.getAttribute("data-md-count"), 10);
+    if (!target) return;
+    var start = null;
+    function step(now) {
+      if (start === null) start = now;
+      var t = Math.min((now - start) / 600, 1);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(step);
+    }
+    el.textContent = "0";
+    requestAnimationFrame(step);
+  }
+  document.querySelectorAll("[data-md-card]").forEach(function (card) {
+    var number = card.querySelector("[data-md-count]");
+    if (!number) return;
+    play(number);
+    card.addEventListener("pointerenter", function () { play(number); });
+  });
+})();
+</script>
+{% endblock %}
