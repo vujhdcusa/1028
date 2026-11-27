@@ -2,6 +2,7 @@
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/record_fields.html" import record_fields with context %}
 {% from "partials/files.html" import upload_field, evidence_grid, lightbox with context %}
+{% from "partials/link_preview.html" import link_preview %}
 {# 新增和編輯共用這一頁：portfolio 是 None 就是新增。 #}
 {% set page_name = "student-portfolio-edit" if portfolio else "student-portfolio-new" %}
 {% set project_mode = (portfolio.category if portfolio else values.get("category")) == "project" %}
@@ -93,6 +94,7 @@
     <h2 id="project-links-title">{{ "作品連結" if portfolio.category == "project" else "相關連結" }}</h2>
     <p>{% if portfolio.category == "project" %}可逐一加入 GitHub、YouTube、企劃書或其他作品網址。{% else %}檔案太大時，可以上傳到雲端硬碟後貼網址（Google 雲端、Canva、OneDrive 都可以）。{% endif %}檔案可另外上傳到下方佐證區。</p>
     <ul data-project-links>{% for item in portfolio.evidence_items if item.external_url and item.is_available %}<li><a href="{{ item.external_url }}" target="_blank" rel="noopener noreferrer">{{ item.display_name }}</a>：{{ item.external_url }}
+      {{ link_preview(item) }}
       <form method="post" action="{{ url_for('student.evidence_delete', evidence_id=item.id) }}" data-confirm="確定要移除「{{ item.display_name }}」這個連結嗎？" style="display:inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="button button--small button--line" type="submit">移除連結</button>

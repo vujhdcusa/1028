@@ -80,3 +80,40 @@ def test_macro_accepts_missing_url(tmp_path):
     app = make_app(tmp_path)
     html = _render(app, None)
     assert "<iframe" not in html and "<a " not in html
+
+
+def _page_with_link(tmp_path, category):
+    from app.extensions import db
+    from app.models import Portfolio, PortfolioEvidence, User
+    from tests.test_cloud_storage_routes import login
+    app = make_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student_syn").one()
+        record = Portfolio(student_id=student.id, title="合成經歷", category=category, status="confirmed")
+        db.session.add(record)
+        db.session.flush()
+        db.session.add(PortfolioEvidence(portfolio_id=record.id, evidence_type="link", display_name="簡報",
+                                         external_url="https://drive.google.com/file/d/X1/view"))
+        db.session.commit()
+        portfolio_id = record.id
+    client = login(app)
+    return app, client, portfolio_id
+
+
+@pytest.mark.parametrize("category", ["internship", "coursework", "project"])
+def test_edit_page_embeds_link_preview(tmp_path, category):
+    _app, client, portfolio_id = _page_with_link(tmp_path, category)
+    html = client.get(f"/student/portfolio/{portfolio_id}/edit").get_data(as_text=True)
+    assert "<iframe" in html and "/file/d/X1/preview" in html
+
+
+@pytest.mark.parametrize("category, to_draft", [("internship", True), ("coursework", True), ("project", True),
+                                                ("activity", False)])
+def test_adding_link_returns_record_to_draft(tmp_path, category, to_draft):
+    from app.models import Portfolio
+    app, client, portfolio_id = _page_with_link(tmp_path, category)
+    client.post(f"/student/portfolio/{portfolio_id}/evidence",
+                data={"link_name": "新連結", "external_url": "https://www.canva.com/design/DAF1/xyz/view"})
+    with app.app_context():
+        status = Portfolio.query.get(portfolio_id).status
+    assert (status == "draft") is to_draft

@@ -1503,7 +1503,7 @@ def evidence_upload(portfolio_id):
             external_url=external_url,
         )
         db.session.add(link)
-        if portfolio.category == "project":
+        if portfolio.category in ("project", "internship", "coursework"):
             portfolio.status = "draft"
         db.session.flush()
         audit_service.record(get_current_user(), "evidence.upload", "portfolio_evidence", link.id)
