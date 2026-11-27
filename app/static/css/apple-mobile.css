@@ -164,3 +164,14 @@ html[data-ui="student-v2"] .subnav__inner { padding: min(.25rem, 4px); }
 html body .demo-login__cred { font-size: min(var(--fs-xs), 12px); overflow-wrap: normal; }
 html body .demo-login__account { grid-template-columns: minmax(3em, auto) minmax(0, 1fr) auto; }
 @media (max-width: 30em) { html body .demo-login__account { grid-template-columns: minmax(3em, auto) minmax(0, 1fr); } }
+
+/* #16 其他並排的按鈕：成績單與證照列、經歷分類、表單送出、行事曆、導師狀態列、自傳開始方式
+   （自傳 A4 內的小編號籤 F3、F10 是紙面註記，不動） */
+html body :is(.pf-cats, .record-card__actions, .smonth__nav, .smonth__next-list, .statusbar, .bio-start__modes) { gap: max(12px, .75rem) !important; }
+@media (max-width: 720px) {
+  html[data-ui="student-v2"] .sv2-table.sv2-table--stack td:last-child { gap: max(12px, .75rem); }
+  html[data-ui="student-v2"] .sv2-table--docs td:last-child { gap: max(12px, .75rem); }
+}
+@media (min-width: 721px) {
+  html body .sv2-table td:last-child > * + * { margin-inline-start: 9px !important; }
+}

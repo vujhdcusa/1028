@@ -67,3 +67,34 @@ def test_help_mark_next_to_a_button(browser, tmp_path):
         inject(page, '<div><button class="button button--small" type="button">這頁怎麼用</button> '
                      '<button class="info-tip__btn" type="button">?</button></div>')
         check(page, "main > div:last-child button")
+
+
+# 展示資料裡才會出現的幾組按鈕（證照列、經歷分類、表單送出、行事曆、狀態列、自傳開始方式）
+GROUPS = {
+    "doc_row": ('<table class="data-table sv2-table sv2-table--docs sv2-table--stack"><tbody><tr><td>檔名</td><td>狀態</td><td>日期</td>'
+                '<td><a class="button button--small">修改</a> <form class="inline-form"><button class="button button--small">重新辨識</button></form> '
+                '<form class="inline-form"><button class="button button--small">刪除</button></form></td></tr></tbody></table>',
+                ".sv2-table .button", "/static/css/student-v2/ocr.css"),
+    "categories": ('<div class="pf-cats"><button class="pf-cat">活動</button><button class="pf-cat">競賽</button></div>',
+                   ".pf-cat", "/static/css/student-v2/portfolio.css"),
+    "form_actions": ('<div class="record-card__actions"><button class="button">確認並儲存</button>'
+                     '<button class="button button--line">先存成草稿</button></div>', ".record-card__actions .button", None),
+    "calendar": ('<nav class="smonth__nav"><a class="smonth__arrow" href="#">‹</a><a class="smonth__arrow" href="#">›</a></nav>',
+                 ".smonth__arrow", "/static/css/student-schedule-month.css"),
+    "next_list": ('<ol class="smonth__next-list"><li><a class="smonth__next-item" href="#">一</a></li><li><a class="smonth__next-item" href="#">二</a></li></ol>',
+                  ".smonth__next-item", "/static/css/student-schedule-month.css"),
+    "statusbar": ('<nav class="statusbar"><a class="statusbar__item" href="#">全部學生 3</a><a class="statusbar__item" href="#">待確認 1</a></nav>',
+                  ".statusbar__item", "/static/css/staff-shell.css"),
+    "bio_start": ('<div class="bio-start__modes"><button class="bio-start__pick">看範例</button><button class="bio-start__pick">自己寫</button></div>',
+                  ".bio-start__pick", "/static/css/student-writing-layout.css"),
+}
+
+
+@pytest.mark.parametrize("width", [375, 1280])
+@pytest.mark.parametrize("name", list(GROUPS))
+def test_other_button_groups(browser, tmp_path, name, width):
+    html, selector, css = GROUPS[name]
+    client = login(make_app(tmp_path))
+    with open_page(browser, client, "/student/files", width=width) as page:
+        inject(page, html, css)
+        check(page, selector)
