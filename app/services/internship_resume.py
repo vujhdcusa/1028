@@ -21,7 +21,7 @@ from docx.enum.table import WD_ROW_HEIGHT_RULE
 
 from app.models import CredentialRecord, LearningCourseRecord, LearningProfileOutput, Portfolio
 from app.services.eligibility_service import normalize_course_name
-from app.services.journey_service import EXPERIENCE_CATEGORIES, GRADE_LABELS
+from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, GRADE_LABELS, MAP_FOLDER_OF
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "content" / "internship_resume_template.docx"
 OPEN_FROM_GRADE = 4
@@ -195,18 +195,20 @@ def build_options(student, journey):
         "doc_id": record.source_document_id if record.source_document_id in doc_ids else None,
     } for record in CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").order_by(CredentialRecord.id).all()]
 
-    confirmed_ids = {f"portfolio-{record.id}" for record in Portfolio.active().filter_by(
+    confirmed_category = {f"portfolio-{record.id}": record.category for record in Portfolio.active().filter_by(
         student_id=student.id, status="confirmed").all()}
     experiences = []
     for year in journey["years"]:
         for key in EXPERIENCE_CATEGORIES:
             for item in year["categories"].get(key, []):
-                if item["id"] not in confirmed_ids:
+                if item["id"] not in confirmed_category:
                     continue
+                real = confirmed_category[item["id"]]  # 五年地圖把實習、獎狀等放進別的欄，履歷照真正的分類標示
+                kind = CATEGORY_LABELS[real] if real in MAP_FOLDER_OF else KIND_LABELS[key]
                 experiences.append({
-                    "id": item["id"], "key": key, "kind": KIND_LABELS[key], "section": SECTION_OF[key],
+                    "id": item["id"], "key": key, "kind": kind, "section": SECTION_OF[key],
                     "grade_label": GRADE_LABELS[year["grade"]], "title": item["title"],
-                    "line": f"{GRADE_LABELS[year['grade']]}{KIND_LABELS[key]}：{item['title']}",
+                    "line": f"{GRADE_LABELS[year['grade']]}{kind}：{item['title']}",
                 })
 
     bio = latest_autobiography(student)

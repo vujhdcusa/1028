@@ -79,3 +79,13 @@ def test_page_for_staff_and_admin_only():
     teacher = app.test_client()
     teacher.post("/login", data={"username": "tea", "password": "pw"})
     assert teacher.get("/grade-overview").status_code == 403
+
+
+def test_award_category_counts_as_awards():
+    app = make_app()
+    with app.app_context():
+        senior = student("111000001", 111)
+        db.session.add(Portfolio(student_id=senior.id, title="測試獎狀", category="award", status="confirmed"))
+        db.session.commit()
+        rows = {row["grade"]: row for row in grade_overview.build(TODAY)["rows"]}
+        assert rows[5]["awards"] == 1 and rows[5]["experiences"] == 0

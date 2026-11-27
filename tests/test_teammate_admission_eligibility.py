@@ -274,3 +274,13 @@ def test_unsafe_source_url_does_not_confirm_eligibility(app):
     result = evaluate_program(student, program)
     assert result["status"] == "needs_review"
     assert result["conditions"][0]["source"] is None
+
+
+def test_confirmed_award_counts_as_competition_experience(app):
+    student = make_student()
+    db.session.add(Portfolio(student_id=student.id, title="測試獎狀（僅為測試資料）", category="award",
+                             status="confirmed"))
+    program = make_program([{"type": "competition", "operator": "has_competition",
+                             "value": {"category": "competition"}}])
+    result = evaluate_program(student, program)
+    assert result["conditions"][0]["status"] == "matched"

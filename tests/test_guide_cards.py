@@ -138,3 +138,10 @@ def test_fifth_year_cards_do_not_repeat_the_same_destination(app):
 
     hrefs = [card["href"].split("?")[0] for card in cards]
     assert len(hrefs) == len(set(hrefs))
+
+
+def test_fourth_year_internship_card_links_to_internship_form(app):
+    with app.test_request_context():
+        cards = guide_cards(make_student(3))
+    card = next(c for c in cards if c["id"] == "internship")
+    assert "category=internship" in card["href"]

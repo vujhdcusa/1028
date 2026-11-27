@@ -16,7 +16,7 @@ from docx.shared import Cm
 
 from app.extensions import db
 from app.models import LearningProfileOutput
-from app.services import autobiography_images, internship_resume as resume
+from app.services import autobiography_images, internship_resume as resume, package_exclusion
 
 OUTPUT_TYPE = "internship_resume_draft"
 CONDUCT = ["優", "甲", "乙", "丙", "丁"]
@@ -88,9 +88,10 @@ def auto_images(student):
         if image:
             certs.append({"name": resume.credential_label(record), "image": image})
     contests = []
-    records = (Portfolio.active().filter(Portfolio.student_id == student.id, Portfolio.category == "competition",
-                                         Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES))
-               .order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all())
+    records = [record for record in (Portfolio.active().filter(Portfolio.student_id == student.id,
+                                                              Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES))
+                                     .order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all())
+               if "competition" in package_exclusion.portfolio_keys(record)]
     for record in records:
         for evidence in record.evidence_items:
             if evidence.deleted_at or not evidence.file_path or evidence.external_url:

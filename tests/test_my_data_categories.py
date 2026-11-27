@@ -121,3 +121,18 @@ def test_resume_options_with_internship_do_not_break(tmp_path):
         titles = [item["title"] for item in options["experiences"]]
     # 五年地圖把實習放進「活動」欄，履歷選項跟著列出，不會出錯
     assert "測試活動乙" in titles and "測試實習甲" in titles
+
+
+def test_resume_options_label_internship_and_award_by_real_category(tmp_path):
+    from app.services import internship_resume
+    from app.services.journey_service import build_journey
+    app = make_app(tmp_path)
+    _add_records(app, ("internship", "測試實習甲"), ("award", "測試獎狀乙"), ("activity", "測試活動丙"))
+    with app.app_context():
+        for row in Portfolio.query.all():
+            row.school_year = 3
+        db.session.commit()
+        student = User.query.filter_by(username="student_syn").one()
+        options = internship_resume.build_options(student, build_journey(student))
+        kinds = {item["title"]: item["kind"] for item in options["experiences"]}
+    assert kinds == {"測試實習甲": "實習", "測試獎狀乙": "獎狀", "測試活動丙": "活動"}

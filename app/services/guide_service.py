@@ -101,7 +101,7 @@ def guide_cards(user, snoozed=None, now=None):
             cards.append(_card("competition", "參加過比賽嗎？記下來。", "新增競賽", url_for("student.portfolio_new", category="competition")))
     elif grade == 4:
         if not year_records:
-            cards.append(_card("internship", "實習的經驗，現在就整理。", "新增經歷", url_for("student.portfolio_new", category="activity")))
+            cards.append(_card("internship", "實習的經驗，現在就整理。", "新增經歷", url_for("student.portfolio_new", category="internship")))
     else:
         if not has_target:
             cards.append(_card("target-five", "選出最想申請的學校。", "選校系", url_for("student.target_list"), "todo"))

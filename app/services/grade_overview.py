@@ -6,6 +6,7 @@
 from collections import defaultdict
 
 from app.models import CredentialRecord, LearningCourseRecord, Portfolio, SourceDocument, StudentProfile, User
+from app.services import package_exclusion
 from app.services.journey_service import EXPERIENCE_CATEGORIES, GRADE_LABELS, current_grade
 
 
@@ -43,7 +44,7 @@ def build(today=None):
                                                     CredentialRecord.confirmation_status == "confirmed"):
             rows[grade_of[record.student_id]]["credentials"] += 1
         for item in Portfolio.query.filter(Portfolio.student_id.in_(ids), Portfolio.status == "confirmed"):
-            if item.category == "competition":
+            if "competition" in package_exclusion.portfolio_keys(item):
                 rows[grade_of[item.student_id]]["awards"] += 1
             elif item.category in EXPERIENCE_CATEGORIES:
                 rows[grade_of[item.student_id]]["experiences"] += 1
