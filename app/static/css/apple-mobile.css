@@ -81,3 +81,10 @@ html[data-ui="student-v2"] .sv2-tabbar .sv2-tab .sv2-dot { font-size: 11px; }
 html body .film__card small { font-size: clamp(11px, .9vw, .85rem); }
 html body .film__file b { font-size: max(11px, .75vw); }
 html body .smonth__next-tag { font-size: max(11px, .78em); }
+
+/* ---------- #31 鎖住的按鈕：原因直接寫在按鈕下面，不用先點才看得到 ---------- */
+html body .desk-action-locked .desk-action-tip {
+  position: static; visibility: visible; width: auto; margin: .35rem auto 0; padding: 0;
+  background: none; box-shadow: none; color: var(--soft, var(--muted)); pointer-events: auto;
+}
+html body .desk-action-locked { display: flex; flex-direction: column; align-items: stretch; align-self: flex-start; }
