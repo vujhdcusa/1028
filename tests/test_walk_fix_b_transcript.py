@@ -63,3 +63,15 @@ def test_workbench_grid_is_centered_and_limited_on_wide_screens():
     css = open("app/static/css/workbench.css", encoding="utf-8").read()
     block = css.split("@media (min-width: 1280px)", 1)[1]
     assert "max-width: 1100px" in block and "margin-inline: auto" in block
+
+
+# ---- R8 首頁待確認可點、頁名一致、筆數註明 ----
+def test_home_pending_is_a_link_and_agent_page_named_like_menu(tmp_path):
+    client = _client(tmp_path)
+    html = client.get("/student/dashboard").get_data(as_text=True)
+    assert "待處理" not in html.split('class="today__stats"', 1)[1].split("</p>", 1)[0]
+    stats = html.split('class="today__stats"', 1)[1].split("</p>", 1)[0]
+    assert '<a class="today__pending" href="/student/files">待確認 <b>' in stats
+    todo = client.get("/student/agent/issues").get_data(as_text=True)
+    assert "<title>我的待辦" in todo
+    assert "小助手規劃</h1>" not in todo

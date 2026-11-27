@@ -3241,3 +3241,6 @@ html[data-theme="dark"] .dsheet--thick {
 }
 /* 11-27：靠桌子底部的紙，滑過才出現的完整標題改在紙的上方（不然會被桌子邊緣切掉） */
 .dsheet.is-low .dsheet__tag { bottom: auto; top: -2.2em; }
+
+/* R8 首頁「待確認 N」可點，點擊範圍至少 44px（只影響學生首頁） */
+.today__stats .today__pending { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }

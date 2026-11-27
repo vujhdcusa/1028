@@ -89,7 +89,7 @@
     {# 2026-11-26 指導老師：資料多時不能一張一張點開才知道是什麼。桌面維持原樣，這裡列出整齊的清單 #}
     {% if desk.sheets %}
     <details class="desk-list" data-desk-list>
-      <summary>列出桌上的 {{ desk.sheets|length }} 筆資料</summary>
+      <summary>列出桌上的 {{ desk.sheets|length }} 張紙{% if desk.count != desk.sheets|length %}（共 {{ desk.count }} 筆資料，同一年的成績合成一張）{% endif %}</summary>
       <ul class="desk-list__items">
         {% for sheet in desk.sheets %}
         <li><a href="{{ sheet.href }}" style="--cat: var(--cat-{{ sheet.key }});"><span class="desk-list__kind">{{ sheet.label }}・{{ sheet.grade_label }}</span><span class="desk-list__title">{{ sheet.title }}</span></a></li>
@@ -139,7 +139,7 @@
     {% if guide %}{{ guide_deck(guide) }}{% else %}{{ next_card() }}{% endif %}
     <p class="today__stats">
       <span>五年累積 <b>{{ home.summary.percent }}%</b> <small>只是累積比例，不是錄取機率</small></span>
-      <span>待處理 <b>{{ home.summary.pending }}</b></span>
+      <span><a class="today__pending" href="{{ url_for('student.my_files') }}">待確認 <b>{{ home.summary.pending }}</b></a> <small>上傳檔、草稿與被退回的備審</small></span>
       <span>最近成果 <b>{{ home.summary.latest or "還沒有" }}</b></span>
     </p>
   </section>
