@@ -108,6 +108,7 @@ def build_journey(student, today=None, *, include_evidence=False):
             "id": f"portfolio-{record.id}",
             "title": record.title,
             "confirmation_status": record.status,
+            "category": record.category,  # 原始分類（走查 R7：首頁便條用原本的名稱）
             "detail": (f"{CATEGORY_LABELS[record.category]} · " if record.category in MAP_FOLDER_OF else "") + (record.description or ""),
             "source": "" if record.source == "student" else record.source_label,
             "attachments": [

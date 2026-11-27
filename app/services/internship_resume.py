@@ -204,7 +204,7 @@ def build_options(student, journey):
                 if item["id"] not in confirmed_category:
                     continue
                 real = confirmed_category[item["id"]]  # 五年地圖把實習、獎狀等放進別的欄，履歷照真正的分類標示
-                kind = CATEGORY_LABELS[real] if real in MAP_FOLDER_OF else KIND_LABELS[key]
+                kind = ("專題" if real == "project" else CATEGORY_LABELS[real]) if real in MAP_FOLDER_OF else KIND_LABELS[key]  # 走查 W3：專題只寫「專題」
                 experiences.append({
                     "id": item["id"], "key": key, "kind": kind, "section": SECTION_OF[key],
                     "grade_label": GRADE_LABELS[year["grade"]], "title": item["title"],

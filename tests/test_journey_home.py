@@ -188,6 +188,21 @@ def test_every_record_in_five_years_is_one_piece(app):
     assert len({p["id"] for p in table["pieces"]}) == 3
 
 
+def test_r7_internship_note_keeps_original_label(app):
+    """走查 R7：實習、學習檔案、專題、獎狀的便條文字用原本的分類名，顏色沿用「活動」或「競賽」。"""
+    with app.test_request_context():
+        user = student()
+        for title, category in (("甲", "internship"), ("乙", "coursework"), ("丙", "project"), ("丁", "award"), ("戊", "activity")):
+            db.session.add(Portfolio(student_id=user.id, title=title, category=category, school_year=1))
+        db.session.commit()
+        pieces = {p["title"]: p for p in journey_home(user)["table"]["pieces"]}
+    assert (pieces["甲"]["label"], pieces["甲"]["key"]) == ("實習", "activity")
+    assert pieces["乙"]["label"] == "學習檔案" and pieces["乙"]["key"] == "activity"
+    assert pieces["丙"]["label"] == "專題" and pieces["丙"]["key"] == "activity"
+    assert (pieces["丁"]["label"], pieces["丁"]["key"]) == ("獎狀", "competition")
+    assert (pieces["戊"]["label"], pieces["戊"]["key"]) == ("活動", "activity")
+
+
 def test_courses_of_one_year_make_one_piece(app):
     """11-04 實測：一門課一片，上傳成績單後一次 89 片；改成每個年級的成績一片。"""
     with app.test_request_context():
