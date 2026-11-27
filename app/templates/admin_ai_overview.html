@@ -1,4 +1,4 @@
-{# 管理員「AI 總覽」（2026-11-28）：這個系統的 AI 可以做什麼、誰在用、讀什麼資料、會不會存。資料來自 app/services/ai_catalog.py。 #}
+{# 管理員「AI 總覽」（2026-11-28）：積木版面。這個系統的 AI 可以做什麼、誰在用、讀什麼資料、會不會存。資料來自 app/services/ai_catalog.py。 #}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-ai-overview" %}
@@ -8,33 +8,56 @@
 {% block navigation %}{{ masthead(user, "AI 總覽") }}{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-ai-overview.css') }}">
 <section class="work-shell work-shell--wide" data-work-role="admin" data-ai-overview>
   <header class="work-heading">
-    <div><h1>AI 總覽</h1><p>系統裡共有 {{ data.item_count }} 項功能和 AI 有關。這頁列出誰在用、讀哪些資料、結果會不會存；要調整就點該項目進設定頁。</p></div>
+    <div><h1>AI 總覽</h1><p>系統裡共有 {{ data.item_count }} 項功能和 AI 有關。每一塊是一個功能：誰在用、讀哪些資料、結果會不會存。點一塊就能進它的設定頁或說明。</p></div>
   </header>
-  <section class="work-panel mb-1" data-ai-status>
-    <h2>目前狀態</h2>
-    {% if data.models %}
-    <p>啟用中的 AI（照順序）：{% for name, label, model, has_key in data.models %}<b>{{ label }}</b>（模型 {{ model }}{% if not has_key %}，尚未設定金鑰{% endif %}）{% if not loop.last %} → {% endif %}{% endfor %}</p>
-    {% else %}<p class="alert">目前沒有啟用任何 AI；功能會改走不用 AI 的固定流程。</p>{% endif %}
-    <p class="small" data-ai-masking>送出前一律遮蔽姓名、學號、電話、地址；缺曠資料不送外部 AI；AI 的結果只是輔助，要人確認才生效。</p>
-    <p class="small"><a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>　<a href="{{ url_for('admin.ai_runs_page') }}">AI 執行紀錄</a></p>
-  </section>
+
+  <ul class="bricks" data-ai-status aria-label="目前狀態">
+    <li class="brick brick--status brick--wide" data-brick="ai-on">
+      <h2>啟用中的 AI</h2>
+      {% if data.models %}
+      <p>{% for name, label, model, has_key in data.models %}<b>{{ label }}</b>{% if not has_key %}（尚未設定金鑰）{% endif %}{% if not loop.last %} → {% endif %}{% endfor %}</p>
+      <p class="brick__where">照順序呼叫，前一家不能用就換下一家。<a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a></p>
+      {% else %}<p class="alert">目前沒有啟用任何 AI；功能會改走不用 AI 的固定流程。<a href="{{ url_for('admin.ai_settings_page') }}">去 AI 設定</a></p>{% endif %}
+    </li>
+    <li class="brick brick--status" data-brick="models">
+      <h2>使用的模型</h2>
+      {% if data.models %}{% for name, label, model, has_key in data.models %}<p>{{ label.split("（")[0] }}：<span class="mono">{{ model }}</span></p>{% endfor %}{% else %}<p>沒有啟用的 AI。</p>{% endif %}
+      <p class="brick__where"><a href="{{ url_for('admin.ai_models_page') }}">AI 模型設定</a></p>
+    </li>
+    <li class="brick brick--status" data-brick="usage">
+      <h2>本月用量與額度</h2>
+      {% if data.month %}
+      <p>近 30 天共執行 {{ data.month.total }} 次。</p>
+      <p>學校金鑰今天已扣 {{ data.month.today_used }} 次，{% if data.month.unlimited %}每人不限次數{% else %}每人每天上限 {{ data.month.limit }} 次{% endif %}。</p>
+      {% else %}<p>沒有紀錄。</p>{% endif %}
+      <p class="brick__where"><a href="{{ url_for('admin.ai_runs_page') }}">AI 執行紀錄與額度</a></p>
+    </li>
+    <li class="brick brick--status brick--wide" data-brick="masking" data-ai-masking>
+      <h2>送出前一律遮蔽個資</h2>
+      <p>姓名、學號、電話、地址送出前先換成代號；缺曠資料不送外部 AI；AI 的結果只是輔助，要人確認才生效。</p>
+    </li>
+  </ul>
+
   {% for group in data.groups if group["items"] %}
-  <section class="work-panel mb-1" data-ai-group="{{ group.code }}" aria-labelledby="grp-{{ group.code }}">
-    <h2 id="grp-{{ group.code }}">{{ group.label }}</h2>
-    {% for item in group["items"] %}
-    <article class="ai-card" data-ai-item="{{ item.key }}">
-      <h3><a href="{{ url_for(item.go) }}">{{ item.name }}</a></h3>
-      <dl>
-        <dt>在哪一頁</dt><dd>{% if item.link %}<a href="{{ url_for(item.link) }}">{{ item.where }}</a>{% else %}{{ item.where }}{% endif %}</dd>
-        <dt>會讀哪些資料</dt><dd>{{ item.reads }}</dd>
-        <dt>會不會存結果</dt><dd>{{ item.saves }}</dd>
-        <dt>最近 30 天</dt><dd>{{ item.usage_text }}</dd>
-        <dt>功能開關</dt><dd>{{ item.switch }}</dd>
-      </dl>
-    </article>
-    {% endfor %}
+  <section data-ai-group="{{ group.code }}" aria-labelledby="grp-{{ group.code }}">
+    <h2 id="grp-{{ group.code }}" class="switch-group">{{ group.label }}</h2>
+    <ul class="bricks">
+      {% for item in group["items"] %}
+      <li class="brick{% if (item.reads ~ item.saves)|length > 80 %} brick--wide{% endif %}" data-ai-item="{{ item.key }}" data-brick>
+        <h3><a class="brick__go" href="{{ url_for(item.go) }}">{{ item.name }}</a></h3>
+        <p class="brick__where">{% if item.link %}<a href="{{ url_for(item.link) }}">{{ item.where }}</a>{% else %}{{ item.where }}{% endif %}</p>
+        <dl>
+          <dt>會讀哪些資料</dt><dd>{{ item.reads }}</dd>
+          <dt>會不會存結果</dt><dd>{{ item.saves }}</dd>
+          <dt>最近 30 天</dt><dd>{{ item.usage_text }}</dd>
+          <dt>功能開關</dt><dd>{{ item.switch }}</dd>
+        </dl>
+      </li>
+      {% endfor %}
+    </ul>
   </section>
   {% endfor %}
 </section>

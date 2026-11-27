@@ -78,7 +78,7 @@ def test_ai_overview_only_admin(app):
 
 def test_ai_overview_shows_status_and_groups(app):
     html = login(app, "adm").get("/admin/ai-overview").get_data(as_text=True)
-    assert "data-ai-masking" in html and "遮蔽姓名、學號" in html
+    assert "data-ai-masking" in html and "送出前一律遮蔽個資" in html
     for label in ("學生在用", "導師在用", "科辦與主任在用", "管理員在用", "系統自動"):
         assert label in html
     for name in ("幫學生擬自傳草稿", "自傳小助手", "右下角小助手聊天", "把實習與學習檔案整理成摘要", "專題作品分析",
@@ -223,3 +223,28 @@ def test_models_page_only_admin(app):
         client = login(app, username)
         assert client.get("/admin/ai-models").status_code == 403
         assert client.post("/admin/ai-models", data={"model_gemini": "x"}).status_code == 403
+
+
+# ---------- G6：積木版面 ----------
+
+def test_overview_is_bricks_with_four_header_bricks_and_link_per_item(app):
+    from app.services import ai_catalog
+    html = login(app, "adm").get("/admin/ai-overview").get_data(as_text=True)
+    assert "css/admin-ai-overview.css" in html
+    for brick in ("ai-on", "models", "usage", "masking"):
+        assert f'data-brick="{brick}"' in html
+    assert "本月用量與額度" in html
+    assert html.count("data-ai-item=") == len(ai_catalog.ITEMS)
+    for item in ai_catalog.ITEMS:  # 每一塊都能點進設定頁或說明
+        block = html.split(f'data-ai-item="{item["key"]}"', 1)[1].split("</li>", 1)[0]
+        assert 'class="brick__go"' in block and 'href="/admin/' in block
+
+
+def test_brick_css_is_grid_one_two_four_columns():
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "app/static/css/admin-ai-overview.css").read_text(encoding="utf-8")
+    assert "display: grid" in css
+    assert "grid-template-columns: 1fr" in css          # 手機一欄
+    assert "min-width: 700px" in css and "repeat(2, 1fr)" in css   # 平板兩欄
+    assert "min-width: 1100px" in css and "repeat(4, 1fr)" in css  # 電腦四欄
+    assert "span 2" in css                               # 大小不一

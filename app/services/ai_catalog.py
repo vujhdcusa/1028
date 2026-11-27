@@ -144,6 +144,16 @@ def _usage_counts():
         return None
 
 
+def usage_month():
+    """頁首「用量與額度」積木：近 30 天 AI 執行總數、今天學校金鑰已扣次數與每人上限。取不到就是 None。"""
+    try:
+        total = sum(section["total"] for section in ai_run_log.summary())
+        quota = ai_run_log.quota_summary()
+        return {"total": total, "today_used": quota["today_used"], "limit": quota["limit"], "unlimited": quota["unlimited"]}
+    except Exception:
+        return None
+
+
 def usage_text(item, counts):
     if not item["usage"] or counts is None:
         return "沒有紀錄"
@@ -159,4 +169,4 @@ def overview():
     groups = [{"code": code, "label": label,
                "items": [{**item, "usage_text": usage_text(item, counts)} for item in items]}
               for code, label, items in grouped()]
-    return {"order": order, "models": models, "groups": groups, "item_count": len(ITEMS)}
+    return {"order": order, "models": models, "groups": groups, "item_count": len(ITEMS), "month": usage_month()}
