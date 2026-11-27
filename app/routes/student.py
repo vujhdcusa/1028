@@ -54,7 +54,7 @@ from app.services.transfer_exam import is_transfer
 from app.services import graduation_check_service
 
 from app.services.gap_checklist import download_checklist, review_timeline
-from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, build_journey
+from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, LEARNING_OUTCOME_CATEGORIES, build_journey
 from app.services.package_service import build_package_docx, latest_review
 from app.services.file_preview import inline_file
 from app.services.award_gallery import award_gallery
@@ -1193,7 +1193,7 @@ def _record_form_values(user):
 def _evidence_extensions(category):
     """經歷佐證可上傳的副檔名：實習與學習檔案多收簡報檔，其他分類照設定。"""
     allowed = set(current_app.config["ALLOWED_UPLOAD_EXTENSIONS"])
-    if category in ("internship", "coursework"):
+    if category in LEARNING_OUTCOME_CATEGORIES:
         return allowed | {"ppt", "pptx"}
     return allowed
 
@@ -1394,7 +1394,7 @@ def record_summarize(portfolio_id):
     from app.services import ai_gateway, record_summary
     user = get_current_user()
     portfolio = owned_portfolio(portfolio_id, user)
-    if portfolio.category not in ("internship", "coursework"):
+    if portfolio.category not in LEARNING_OUTCOME_CATEGORIES:
         abort(404)
     sources = [item for item in portfolio.evidence_items
                if item.is_available and not item.deleted_at and (item.file_path or item.external_url)]
@@ -1503,7 +1503,7 @@ def evidence_upload(portfolio_id):
             external_url=external_url,
         )
         db.session.add(link)
-        if portfolio.category in ("project", "internship", "coursework"):
+        if portfolio.category in ("project", *LEARNING_OUTCOME_CATEGORIES):
             portfolio.status = "draft"
         db.session.flush()
         audit_service.record(get_current_user(), "evidence.upload", "portfolio_evidence", link.id)

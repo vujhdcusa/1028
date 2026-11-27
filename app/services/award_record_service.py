@@ -20,10 +20,10 @@ from hashlib import sha256
 from pathlib import Path
 
 from app.services import gemini_client
-from app.services.journey_service import EXPERIENCE_CATEGORIES
+from app.services.journey_service import EXPERIENCE_CATEGORIES, LEARNING_OUTCOME_CATEGORIES
 
 # 學校獎懲不會是實習或學習檔案，交給 AI 分類與讓學生選的類別都排除這兩種
-AWARD_CATEGORIES = [key for key in EXPERIENCE_CATEGORIES if key not in ("internship", "coursework")]
+AWARD_CATEGORIES = [key for key in EXPERIENCE_CATEGORIES if key not in LEARNING_OUTCOME_CATEGORIES]
 
 RULES_FILE = Path(__file__).resolve().parents[1] / "content" / "award_rules.json"
 MIME_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}

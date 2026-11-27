@@ -136,3 +136,10 @@ def test_resume_options_label_internship_and_award_by_real_category(tmp_path):
         options = internship_resume.build_options(student, build_journey(student))
         kinds = {item["title"]: item["kind"] for item in options["experiences"]}
     assert kinds == {"測試實習甲": "實習", "測試獎狀乙": "獎狀", "測試活動丙": "活動"}
+
+
+def test_learning_outcome_categories_constant_is_shared(tmp_path):
+    from app.services.journey_service import LEARNING_OUTCOME_CATEGORIES
+    assert LEARNING_OUTCOME_CATEGORIES == ("internship", "coursework")
+    app = make_app(tmp_path)
+    assert app.jinja_env.globals["LEARNING_OUTCOME_CATEGORIES"] == LEARNING_OUTCOME_CATEGORIES

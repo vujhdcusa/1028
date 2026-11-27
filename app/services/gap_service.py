@@ -20,7 +20,7 @@ from pathlib import Path
 
 from app.models import CredentialRecord, LearningCourseRecord, Portfolio
 from app.services import package_exclusion
-from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, EXPERIENCE_CATEGORIES, build_journey
+from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, EXPERIENCE_CATEGORIES, LEARNING_OUTCOME_CATEGORIES, build_journey
 
 RULES_FILE = Path(__file__).resolve().parent.parent / "content" / "readiness_rules.csv"
 PROJECT_PATTERN = package_exclusion.PROJECT_PATTERN
@@ -93,7 +93,7 @@ def _summarize(courses, credentials, records):
         "scores": [course.score for course in courses if course.score is not None],
         "course_count": len(courses),
         "credential_names": [credential.credential_name or "" for credential in credentials],
-        "project_count": sum(1 for record in records if record.category in ("project", "internship", "coursework")
+        "project_count": sum(1 for record in records if record.category in ("project", *LEARNING_OUTCOME_CATEGORIES)
                                 or PROJECT_PATTERN.search(record.title or "")),
     }
 

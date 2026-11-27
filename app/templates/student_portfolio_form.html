@@ -88,7 +88,7 @@
   {% endif %}
 
   {# 專題、實習、學習檔案都能貼連結（簡報太大時可以放雲端硬碟再貼網址）；只有專題有「請小助手分析」 #}
-  {% set link_mode = portfolio and portfolio.category in ("project", "internship", "coursework") %}
+  {% set link_mode = portfolio and portfolio.category == "project" or portfolio.category in LEARNING_OUTCOME_CATEGORIES %}
   {% if link_mode %}
   <section class="sheet mt-1" aria-labelledby="project-links-title">
     <h2 id="project-links-title">{{ "作品連結" if portfolio.category == "project" else "相關連結" }}</h2>
@@ -109,7 +109,7 @@
     <p class="small muted">新增連結後請重新確認作品內容。</p>
     <a class="button button--line" href="{{ url_for('student.project_analyze', portfolio_id=portfolio.id) }}">請小助手分析</a>
     {% endif %}
-    {% if portfolio.category in ("internship", "coursework") %}
+    {% if portfolio.category in LEARNING_OUTCOME_CATEGORIES %}
     <p class="small muted">已上傳檔案或貼了連結後，AI 可以先幫你寫草稿，你改成自己的話再存。</p>
     <a class="button button--line" href="{{ url_for('student.record_summarize', portfolio_id=portfolio.id) }}">請 AI 整理</a>
     {% endif %}
@@ -124,7 +124,7 @@
     {% endif %}
     <form method="post" action="{{ url_for('student.evidence_upload', portfolio_id=portfolio.id) }}" enctype="multipart/form-data" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      {{ upload_field(label="新增佐證", hint="PNG、JPG、PDF 可以直接預覽", accept="image/png,image/jpeg,.pdf,.doc,.docx,.odt,.txt" ~ (",.ppt,.pptx" if portfolio.category in ("internship", "coursework") else "")) }}
+      {{ upload_field(label="新增佐證", hint="PNG、JPG、PDF 可以直接預覽", accept="image/png,image/jpeg,.pdf,.doc,.docx,.odt,.txt" ~ (",.ppt,.pptx" if portfolio.category in LEARNING_OUTCOME_CATEGORIES else "")) }}
       <div><button class="button button--small" type="submit">上傳佐證</button></div>
     </form>
   </section>

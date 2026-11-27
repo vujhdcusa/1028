@@ -11,6 +11,8 @@
 
 import re
 
+from app.services.journey_service import LEARNING_OUTCOME_CATEGORIES
+
 REQUIRED_WORDS = re.compile(r"必繳|必備|必附")
 PROJECT_PATTERN = re.compile(r"專題|作品")
 
@@ -34,7 +36,7 @@ def required_keys(program):
 def portfolio_keys(record):
     """一筆經歷算在哪些類別：自己的類別；實習、學習檔案再加專題作品，獎狀再加競賽；標題含「專題／作品」也加專題作品。"""
     keys = {record.category}
-    if record.category in ("internship", "coursework"):
+    if record.category in LEARNING_OUTCOME_CATEGORIES:
         keys.add("project")
     if record.category == "award":
         keys.add("competition")

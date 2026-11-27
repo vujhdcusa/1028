@@ -50,6 +50,8 @@ def create_app(config_overrides=None):
     from app.services.link_preview import embed_url, source_label
     app.add_template_filter(embed_url, "embed_url")  # 雲端連結嵌入預覽
     app.add_template_filter(source_label, "source_label")
+    from app.services.journey_service import LEARNING_OUTCOME_CATEGORIES
+    app.jinja_env.globals["LEARNING_OUTCOME_CATEGORIES"] = LEARNING_OUTCOME_CATEGORIES
 
     def teacher_title(name):
         """名字後面加「老師」；名字本身已經是「陳導師」「王老師」這類稱謂時不重複加（避免「陳導師 老師」）。"""

@@ -22,6 +22,9 @@ CATEGORY_LABELS = {
     "award": "獎狀",
 }
 
+# 實習與學習檔案：可傳簡報檔、可貼雲端連結、可請 AI 整理，也都算專題作品。各處都用這個常數，不要再寫死。
+LEARNING_OUTCOME_CATEGORIES = ("internship", "coursework")
+
 # 由學生自行新增的經歷與作品（成績與證照來自上傳的文件）
 EXPERIENCE_CATEGORIES = ["activity", "competition", "service", "leadership", "project", "internship", "coursework", "award"]
 
