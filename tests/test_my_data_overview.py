@@ -115,7 +115,10 @@ def test_filtered_list_pages_keep_my_data_nav_lit(tmp_path):
         html = client.get(f"/student/portfolio?category={category}").get_data(as_text=True)
         assert 'aria-label="我的資料"' in html, category
         labels = _current_labels(html)
-        assert "我的資料" in labels and "活動與經歷" in labels, (category, labels)
+        lit = {"internship": "實習", "coursework": "學習檔案", "award": "活動與經歷"}[category]
+        assert "我的資料" in labels and lit in labels, (category, labels)
+        if category != "award":
+            assert "活動與經歷" not in labels, (category, labels)
     html = client.get("/student/portfolio?category=project").get_data(as_text=True)
     assert "專題與作品集" in _current_labels(html)
 
@@ -134,7 +137,7 @@ def test_summary_and_project_analysis_pages_keep_nav_lit(tmp_path):
         db.session.commit()
     client = login(app)
     html = client.get(f"/student/portfolio/{ids['internship']}/summarize").get_data(as_text=True)
-    assert {"我的資料", "活動與經歷"} <= set(_current_labels(html))
+    assert {"我的資料", "實習"} <= set(_current_labels(html))
     html = client.get(f"/student/portfolio/{ids['project']}/analyze").get_data(as_text=True)
     assert {"我的資料", "專題與作品集"} <= set(_current_labels(html))
 
@@ -202,3 +205,37 @@ def test_award_card_latest_uses_competition_title_when_only_evidence(tmp_path):
         cards = {c["key"]: c for g in my_data_cards(student) for c in g["cards"]}
         assert cards["award"]["count"] == 1
         assert "校內程式設計比賽" in cards["award"]["latest"]
+
+
+def test_r2_internship_and_coursework_list_like_project(tmp_path):
+    """走查 R2：實習、學習檔案清單頁首直接放新增，不放獎懲缺曠匯入與第二標題；分頁列多兩格。"""
+    from tests.test_cloud_storage_routes import login, make_app
+    app = make_app(tmp_path)
+    client = login(app)
+    for category, label in (("internship", "實習"), ("coursework", "學習檔案")):
+        html = client.get(f"/student/portfolio?category={category}").get_data(as_text=True)
+        assert f"＋ 新增{label}" in html, category
+        assert "從學校獎懲記錄匯入" not in html and "從學校缺曠課記錄匯入" not in html
+        assert "<h2>活動與經歷</h2>" not in html
+        import re
+        assert re.search(rf'category={category}"[^>]*>{label}</a>', html), category
+    html = client.get("/student/portfolio").get_data(as_text=True)
+    assert "從學校獎懲記錄匯入" in html and "<h2>活動與經歷</h2>" in html
+
+
+def test_r2_extra_tabs_only_when_overview_on(tmp_path):
+    from tests.test_cloud_storage_routes import login, make_app
+    app = make_app(tmp_path)
+    with app.app_context():
+        db.session.add(SystemSetting(key="show_my_data_overview", value="0"))
+        db.session.commit()
+    html = login(app).get("/student/portfolio?category=internship").get_data(as_text=True)
+    assert "category=coursework\">學習檔案</a>" not in html
+    assert "活動與經歷" in _current_labels(html)
+
+
+def test_r2_mobile_subnav_is_single_scroll_row():
+    from pathlib import Path
+    css = Path("app/static/css/student-v2/shell.css").read_text(encoding="utf-8")
+    assert "repeat(auto-fit, minmax(6.5em" not in css
+    assert "student-my-data" in css and "student-awards" in css

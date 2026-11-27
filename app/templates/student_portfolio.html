@@ -5,11 +5,15 @@
 {% set slot_colors = {"activity": "var(--year-3)", "competition": "var(--year-4)", "service": "var(--year-2)", "leadership": "var(--year-5)", "project": "var(--year-1)", "internship": "var(--year-2)", "coursework": "var(--year-3)", "award": "var(--year-4)"} %}
 {% set semester_labels = {1: "上學期", 2: "下學期"} %}
 {% set project_mode = active_category == "project" %}
+{# 走查 R2：實習、學習檔案比照專題，頁首直接放新增與清單；導覽列亮自己的那一格（開關關掉時回到「活動與經歷」） #}
+{% set overview_on = show_my_data_overview is not defined or show_my_data_overview %}
+{% set own_page = active_category in ("internship", "coursework") %}
 {% set page_title = "專題與作品集" if project_mode else (category_labels[active_category] if active_category else "活動與經歷") %}
+{% set nav_label = "專題與作品集" if project_mode else (category_labels[active_category] if own_page and overview_on else "活動與經歷") %}
 
 {% block title %}{{ page_title }}｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, "專題與作品集" if project_mode else "活動與經歷") }}{% endblock %}
+{% block navigation %}{{ masthead(user, nav_label) }}{% endblock %}
 
 {% block content %}
 {{ page_band(page_title) }}
@@ -22,6 +26,13 @@
       <a class="button" href="{{ url_for('student.portfolio_new', category='project') }}" data-tour="先新增專題作品，再加上作品網址或佐證檔案。" data-tour-order="1">＋ 新增專題作品</a>
       <a class="button button--line" href="https://im.ukn.edu.tw/p/412-1028-1194.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科專題表格 ↗</a>
       <a class="button button--line" href="https://im.ukn.edu.tw/p/404-1028-29646.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科實務專題 ↗</a>
+    </div>
+  </div>
+  {% elif own_page %}
+  <div class="list-head">
+    <p>{{ "整理實習的單位、做了什麼和學到什麼。建立後可上傳實習證明、心得，再請 AI 整理摘要。" if active_category == "internship" else "整理重要的作業、報告和作品。建立後可上傳檔案或貼雲端連結，再請 AI 整理摘要。" }}</p>
+    <div class="record-card__actions">
+      <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增一筆，再上傳檔案或貼連結。" data-tour-order="1">＋ 新增{{ category_labels[active_category] }}</a>
     </div>
   </div>
   {% else %}
@@ -49,7 +60,7 @@
   {% if request.args.get("added") %}<p class="notice mb-1" role="status">已新增一筆{{ category_labels.get(request.args.get("added"), "") }}。</p>{% endif %}
 
   {# DEMO-03：活動適合學校。點學校，用得到的紀錄會亮起來 #}
-  {% if not project_mode %}<section class="fit-brief pf-fit" id="fit-brief" aria-labelledby="fit-brief-title" data-tour="點學校，查看哪些活動可能用得上。" data-tour-order="5">
+  {% if not project_mode and not own_page %}<section class="fit-brief pf-fit" id="fit-brief" aria-labelledby="fit-brief-title" data-tour="點學校，查看哪些活動可能用得上。" data-tour-order="5">
     {% if fit.summary %}
     <h2 id="fit-brief-title" class="fit-brief__title">你的 {{ fit.record_count }} 筆活動，最能用在：{% for school in fit.summary_schools %}<span class="fit-brief__name">{{ school }}</span>{% if not loop.last %}、{% endif %}{% endfor %}</h2>
     <ol class="fit-brief__list">
@@ -91,7 +102,7 @@
       {% endfor %}
       {% if has_other %}<button type="button" class="pf-tab" role="tab" data-pf-grade="0" aria-selected="false">未分年級<small>{{ has_other|length }}</small></button>{% endif %}
     </div>
-    {% if not project_mode %}<div class="pf-cats" aria-label="依類別篩選">
+    {% if not project_mode and not own_page %}<div class="pf-cats" aria-label="依類別篩選">
       {% for key in categories %}
       <button type="button" class="pf-cat" data-pf-cat="{{ key }}" aria-pressed="false" style="--slot: {{ slot_colors[key] }};">{{ category_labels[key] }}<b>{{ grouped[key]|length }}</b></button>
       {% endfor %}

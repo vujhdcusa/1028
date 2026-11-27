@@ -1077,8 +1077,9 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 /* 11-27 手機破圖：子分頁放不下時左右滑，但看不出能滑，「我的檔案」被切掉、目前那頁可能在畫面外。
    窄螢幕改成自動換列（例如 3＋2），每一項都看得到；寬螢幕維持一排。 */
 @media (max-width: 720px) {
-  [data-ui="student-v2"] .subnav__inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr)); overflow: visible; }
-  [data-ui="student-v2"] .subnav a { padding: 0 .5rem; }
+  /* 走查 R2：項目變多後換列會占 144px 高，改回單列、可左右滑，並在右緣留漸層提示還有內容 */
+  [data-ui="student-v2"] .subnav__inner { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  [data-ui="student-v2"] .subnav a { flex: 0 0 auto; padding: 0 .9rem; scroll-snap-align: center; }
 }
 .dropzone[hidden], .dropzone__tools[hidden] { display: none !important; }   /* 裁切時把選檔框藏起來（原本 display 規則蓋過 hidden） */
 
@@ -1094,7 +1095,7 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 [data-ui="student-v2"] .review-track__steps { max-width: none; }
 /* 2026-11-26 使用者：「我的資料」五個分頁裡，成績單、證照是 1100 寬、和上方分頁列對齊；
    活動與經歷、專題與作品集、我的檔案是全站 1200 寬，凸出分頁列。統一成 1100（同 ocr.css 的成績單頁）。 */
-[data-ui="student-v2"] body:is([data-page="student-portfolio"], [data-page="student-files"]) :is(.band, .page) { width: min(1100px, calc(100% - 32px)); }
+[data-ui="student-v2"] body:is([data-page="student-portfolio"], [data-page="student-files"], [data-page="student-my-data"], [data-page="student-awards"]) :is(.band, .page) { width: min(1100px, calc(100% - 32px)); }
 
 /* 11-27 目標校系：頁面上方「用地圖找學校／看全部校系清單」兩個大入口（使用者：地圖和清單標示不明顯） */
 [data-ui="student-v2"] .target-find { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 10px; }

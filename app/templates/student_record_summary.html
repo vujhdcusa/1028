@@ -2,7 +2,9 @@
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% block title %}請 AI 整理{% endblock %}
-{% block navigation %}{{ masthead(user, "活動與經歷") }}{% endblock %}
+{% set overview_on = show_my_data_overview is not defined or show_my_data_overview %}
+{% set nav_label = {"internship": "實習", "coursework": "學習檔案"}.get(portfolio.category, "活動與經歷") if overview_on else "活動與經歷" %}
+{% block navigation %}{{ masthead(user, nav_label) }}{% endblock %}
 {% block content %}
 {{ page_band("請 AI 整理", [("回這筆經歷", url_for('student.portfolio_edit', portfolio_id=portfolio.id))]) }}
 <div class="page narrow page--banded"><section class="sheet">

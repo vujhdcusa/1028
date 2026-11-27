@@ -105,6 +105,7 @@
   ("證照", url_for("student.learning_profile_credentials")),
 ] + ([("獎狀", url_for("student.awards"))] if overview_on else []) + [
   ("活動與經歷", url_for("student.portfolio_list")),
+] + ([("實習", url_for("student.portfolio_list", category="internship")), ("學習檔案", url_for("student.portfolio_list", category="coursework"))] if overview_on else []) + [
   ("專題與作品集", url_for("student.portfolio_list", category="project")),
   ("我的檔案", url_for("student.my_files")),
 ] %}
