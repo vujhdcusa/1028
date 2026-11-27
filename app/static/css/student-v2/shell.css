@@ -1113,3 +1113,6 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 /* 班別（日間部／進修部）快速按鈕 */
 .target-filter__session { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .6rem 0 .2rem; }
 .target-filter__session .button { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* R19（走查 B 批）：學生端麵包屑連結點擊範圍至少 44px（教職員頁不受影響） */
+[data-ui="student-v2"] .band__crumbs a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }

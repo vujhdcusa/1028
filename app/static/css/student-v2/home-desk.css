@@ -3251,3 +3251,6 @@ html[data-theme="dark"] .dsheet--thick {
   .today .maker > span { overflow: hidden; text-overflow: ellipsis; }
   .today .maker .maker__long { display: none; }
 }
+
+/* R19（走查 B 批）：實習履歷表單的單選項，整個標籤可點且至少 44px 高 */
+.rz-page label:has(> input[type="radio"]) { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }

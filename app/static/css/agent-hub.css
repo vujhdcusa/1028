@@ -284,3 +284,6 @@ html[data-theme="dark"] .hub-tabs a[aria-current="page"] { color: var(--ink); }
 @media (hover: none) and (pointer: coarse) {
   html:not([data-staff-ui="admin"]) .hub-pulse { animation: none; }
 }
+
+/* R19（走查 B 批）：待辦分類鈕高度至少 44px */
+.hub-chip { display: inline-flex; align-items: center; min-height: 44px; }

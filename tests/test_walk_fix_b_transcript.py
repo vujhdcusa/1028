@@ -95,3 +95,21 @@ def test_home_activity_maker_short_label_on_phone(tmp_path):
 def test_tour_invite_text_is_short():
     js = open("app/static/js/components.js", encoding="utf-8").read()
     assert '"需要導覽這一頁嗎？"' in js and "需要導覽【" not in js
+
+
+# ---- P2：R16、R17、R19 ----
+def test_award_cards_stack_filename_and_source_and_gap_typo_fixed(tmp_path):
+    tpl = open("app/templates/student_awards.html", encoding="utf-8").read()  # 測試帳號沒有獎狀照片，直接查模板
+    assert "evidence-grid evidence-grid--awards" in tpl and "evidence-tile__bar--stack" in tpl
+    assert "寫自傳寫" not in open("app/templates/student_gap.html", encoding="utf-8").read()
+    ds = open("app/static/css/design-system.css", encoding="utf-8").read()
+    assert ".evidence-grid--awards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }" in ds
+
+
+def test_touch_targets_at_least_44px_in_css():
+    def css(path):
+        return open(path, encoding="utf-8").read()
+    assert "min-height: 44px; min-width: 44px" in css("app/static/css/student-my-data.css").split(".md-card__add", 1)[1].split("}", 1)[0]
+    assert '[data-ui="student-v2"] .band__crumbs a { display: inline-flex; align-items: center; min-height: 44px' in css("app/static/css/student-v2/shell.css")
+    assert ".hub-chip { display: inline-flex; align-items: center; min-height: 44px; }" in css("app/static/css/agent-hub.css")
+    assert ".evidence-tile .link-button { min-height: 44px; min-width: 44px; }" in css("app/static/css/design-system.css")
