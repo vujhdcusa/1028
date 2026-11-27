@@ -233,7 +233,7 @@ def test_overview_is_bricks_with_four_header_bricks_and_link_per_item(app):
     assert "css/admin-ai-overview.css" in html
     for brick in ("ai-on", "models", "usage", "masking"):
         assert f'data-brick="{brick}"' in html
-    assert "本月用量與額度" in html
+    assert "近 30 天用量與額度" in html
     assert html.count("data-ai-item=") == len(ai_catalog.ITEMS)
     for item in ai_catalog.ITEMS:  # 每一塊都能點進設定頁或說明
         block = html.split(f'data-ai-item="{item["key"]}"', 1)[1].split("</li>", 1)[0]

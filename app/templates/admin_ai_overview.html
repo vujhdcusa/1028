@@ -28,7 +28,7 @@
       <p class="brick__where"><a href="{{ url_for('admin.ai_models_page') }}">AI 模型設定</a></p>
     </li>
     <li class="brick brick--status" data-brick="usage">
-      <h2>本月用量與額度</h2>
+      <h2>近 30 天用量與額度</h2>
       {% if data.month %}
       <p>近 30 天共執行 {{ data.month.total }} 次。</p>
       <p>學校金鑰今天已扣 {{ data.month.today_used }} 次，{% if data.month.unlimited %}每人不限次數{% else %}每人每天上限 {{ data.month.limit }} 次{% endif %}。</p>

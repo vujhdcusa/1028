@@ -161,10 +161,14 @@ def default_search_queries(roc_year=None):
 
 def discover_sources(requester, queries=None, search=None, resolve=None):
     """讓 Agent 自己上網找官方來源並登記；回傳這次的 agent_task。search／resolve 測試時換成假的。"""
+    from app.services import ai_catalog, ai_gateway
     search = search or search_web
     resolve = resolve or resolve_url
     queries = queries or default_search_queries()
     task = _start_task("admission_source_search", requester, None, None)
+    if not ai_catalog.enabled("admission_agent"):
+        # G-F2：這個功能關閉時不上網搜尋（搜尋會用 Gemini），只用既有的來源清單
+        return _finish(task, "succeeded", {"queries": [], "added": [], "skipped": ai_gateway.DISABLED + "，這次不上網搜尋，只用既有的來源清單。"})
     known = {source.url for source in PublicSource.query.all()}
     added, already, unofficial = [], 0, 0
     try:
@@ -472,6 +476,9 @@ def extract_programs(change, requester, generate=None):
         page_text = ""
     except Exception:  # 壞掉或加密的 PDF
         page_text = ""
+    from app.services import ai_catalog
+    if generate is None and not ai_catalog.enabled("admission_agent"):
+        return _finish(task, "failed", error=ai_gateway.DISABLED)
     if generate is None and not ai_gateway.ready("admission_agent"):
         return _finish(task, "failed", error="AI 沒有開啟：請管理員到「AI 設定」啟用至少一家 AI。")
     if not page_text.strip() and generate is None:

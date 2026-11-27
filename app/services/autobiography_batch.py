@@ -49,7 +49,8 @@ def _run_one(student, program):
     if problem:
         return FAILED, problem
     try:
-        if ai_ready() and not autobiography_service.ollama_ready():
+        from app.services import ai_catalog
+        if ai_ready() and not autobiography_service.ollama_ready() and ai_catalog.enabled("autobiography_draft"):
             ai_quota_service.consume(student)
         output = autobiography_service.generate_draft(student, program, answers)
         audit_service.record(student, "autobiography.generate", "learning_profile_output", output.id,
