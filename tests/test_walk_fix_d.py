@@ -174,3 +174,28 @@ def test_l1_mobile_css_hides_extra_columns():
     css = css_text("student-v2/ocr.css")
     assert re.search(r"\.my-files [^{]*td\.files-extra[^{]*\{[^}]*display:\s*none", css)
     assert re.search(r"\.my-files [^{]*\.file-actions[^{]*\{", css)
+
+
+# ---- L3：導師看單一學生，原始檔、佐證照片、五年資料預設收合 ----
+def _teacher_html(query=""):
+    from tests.test_teacher_journey_map import teacher_journey_app
+    app, student_id = teacher_journey_app()
+    client = app.test_client()
+    client.post("/login", data={"username": "journey-teacher", "password": "pw"})
+    return client.get(f"/teacher/students/{student_id}{query}").get_data(as_text=True)
+
+
+def test_l3_three_long_sections_start_collapsed():
+    html = _teacher_html()
+    for marker in ("成績單與證照原始檔", "佐證照片", "五年資料"):
+        block = html.split(f"<h2>{marker}</h2>", 1)[0].rsplit("<details", 1)[1]
+        assert block.startswith(' class="teacher-fold"'), marker
+        assert " open" not in block.split(">", 1)[0], marker
+    assert html.count('<details class="teacher-fold"') == 3
+
+
+def test_l3_filtered_records_open_and_hash_script_opens_parent():
+    html = _teacher_html("?record_status=draft")
+    block = html.split("<h2>五年資料</h2>", 1)[0].rsplit("<details", 1)[1]
+    assert "open" in block.split(">", 1)[0]
+    assert 'closest("details.teacher-fold")' in html

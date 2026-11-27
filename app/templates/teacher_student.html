@@ -253,27 +253,29 @@
 
   {# 學生上傳的成績單、證照原始檔（學生已確認的） #}
   <section class="work-panel" data-tour="可點開成績單、證照原檔，對照有沒有打錯。" data-tour-order="6">
-    <div class="work-panel__head"><div><h2>成績單與證照原始檔</h2><p>和下面的資料對照，確認學生輸入的內容沒有錯。</p></div></div>
+    <details class="teacher-fold"><summary><h2>成績單與證照原始檔</h2><span class="muted small">{{ documents|length }} 份　點開對照原檔</span></summary>
     {% if documents %}
     {{ evidence_grid(documents, "teacher.document_view", id_arg="document_id") }}
     {% else %}
     <p class="muted">學生還沒有確認過任何成績單或證照。</p>
     {% endif %}
+    </details>
   </section>
 
   {# 學生上傳的佐證照片：導師確認時可以直接看，不用下載 #}
   <section class="work-panel" id="teacher-evidence" data-tour="活動、競賽的佐證照片，點照片放大核對。" data-tour-order="7">
-    <div class="work-panel__head"><div><h2>佐證照片</h2><p>包含草稿與已確認經歷的佐證；點照片可以放大。</p></div></div>
+    <details class="teacher-fold"><summary><h2>佐證照片</h2><span class="muted small">{{ records_with_evidence|length }} 筆經歷有佐證　點開看照片</span></summary>
     {% for record in records_with_evidence %}
     <h3 class="mt-1">{{ record.title }} <span class="muted small">{{ category_labels.get(record.category, record.category) }}</span> <span class="tag {{ 'tag--ok' if record.status == 'confirmed' else 'tag--warn' }}">{{ '學生已確認' if record.status == 'confirmed' else ('草稿' if record.status == 'draft' else '狀態待確認') }}</span></h3>
     {{ evidence_grid(record.evidence_items, "teacher.evidence_view") }}
     {% else %}
     <p class="muted">學生還沒有上傳佐證。</p>
     {% endfor %}
+    </details>
   </section>
 
   <section class="work-panel" id="teacher-records">
-    <div class="work-panel__head"><div><h2>五年資料</h2></div></div>
+    <details class="teacher-fold"{% if record_status != "all" %} open{% endif %}><summary><h2>五年資料</h2><span class="muted small">{{ teacher_years|sum(attribute="count") }} 筆　點開看各年級</span></summary>
     <div class="record-card__actions" aria-label="篩選五年資料狀態">
       {% for value, label in [('all', '全部'), ('draft', '草稿'), ('confirmed', '學生已確認'), ('other', '狀態待確認')] %}
       <a class="button button--small {{ 'button--line' if record_status != value else '' }}" href="{{ url_for('teacher.student_detail', student_id=student.id, record_status=value, _anchor='teacher-records') }}"{% if record_status == value %} aria-current="true"{% endif %}>{{ label }}</a>
@@ -290,6 +292,7 @@
     {% else %}
     <p class="muted">這個狀態目前沒有資料。</p>
     {% endfor %}
+    </details>
   </section>
 </section>
 {{ lightbox() }}
@@ -300,9 +303,13 @@
 // 點上方「五年留下的資料」的年級（同一頁的 #teacher-year-N）時，展開那個年級
 (function () {
   function openFromHash() {
-    if (!location.hash || location.hash.indexOf("#teacher-year-") !== 0) return;
+    if (!location.hash || !/^#teacher-(year-|evidence|records)/.test(location.hash)) return;
     var target = document.getElementById(location.hash.slice(1));
-    if (target && target.tagName === "DETAILS") target.open = true;
+    if (!target) return;
+    if (target.tagName === "DETAILS") target.open = true;
+    // 走查 L3：目標在收合的區塊裡（五年資料、佐證照片）時，連外層一起展開；區塊本身是目標時展開它的摺疊
+    var outer = target.closest("details.teacher-fold") || target.querySelector(":scope > details.teacher-fold");
+    if (outer) outer.open = true;
   }
   window.addEventListener("hashchange", openFromHash);
   openFromHash();

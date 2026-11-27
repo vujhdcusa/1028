@@ -1490,6 +1490,10 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .teacher-journey-map__stop > a:hover b { text-decoration: underline; text-underline-offset: .2em; }
 .teacher-journey-map__stop > a:focus-visible { border-radius: var(--radius); outline: 3px solid var(--accent); outline-offset: 4px; }
 .teacher-year-data { scroll-margin-top: 6rem; }
+/* 走查 L3：導師看單一學生，三個長區塊預設收合，標題列就是開關（影響頁面：teacher_student.html） */
+.teacher-fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; min-height: 44px; cursor: pointer; }
+.teacher-fold > summary h2 { display: inline; margin: 0; font-size: var(--fs-md); }
+.teacher-fold[open] > summary { margin-bottom: .6rem; }
 
 @media (max-width: 600px) {
   .teacher-journey-map { padding: 1rem; }
