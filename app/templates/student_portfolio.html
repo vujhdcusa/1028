@@ -167,7 +167,7 @@
       {% endfor %}
     </div>
     <p class="pf-drop-hint" data-pf-drop-hint role="status" hidden>把檔案放在某一張卡片上，就會變成那一筆的佐證；新的紀錄請先按上方新增按鈕。</p>
-    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ ("還沒有專題與作品，按「新增專題作品」開始。" if project_mode else "還沒有活動與經歷，按「新增一筆」開始。") if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
+    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ ("還沒有專題與作品，按「新增專題作品」開始。" if project_mode else ("還沒有" ~ category_labels[active_category] ~ "，按「新增一筆」開始。" if active_category in category_labels else "還沒有活動與經歷，按「新增一筆」開始。")) if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
   </section>
 
   {% if legacy and not project_mode %}

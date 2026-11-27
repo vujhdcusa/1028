@@ -685,7 +685,7 @@
             style="border:1px solid var(--warn); border-radius:10px; padding:10px; background:var(--warn-soft); display:flex; flex-direction:column; gap:6px;">
             <span class="small muted">第 {{ s.paragraph + 1 }} 段 · 導師建議</span>
             <p style="margin:0; font-size:var(--fs-xs); line-height:1.6;">
-              <del style="color:var(--danger); background:rgba(194,65,45,0.1); padding:0 2px;">{{ s.original }}</del>
+              <del class="sugg-del">{{ s.original }}</del>
               <span style="margin:0 4px;">→</span>
               <ins
                 style="color:var(--ok); background:rgba(31,138,122,0.1); text-decoration:none; font-weight:700; padding:0 2px;">{{

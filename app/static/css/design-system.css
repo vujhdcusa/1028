@@ -104,7 +104,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.25; }
 p { margin: 0; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.skip-link { position: fixed; z-index: 100; left: 1rem; top: -4rem; padding: .6rem 1rem; color: var(--sheet); background: var(--ink); }
+/* 走查 D2：用實色（不靠會被深色模式換掉的變數），白字深底加白邊，兩種外觀都看得到 */
+.skip-link { position: fixed; z-index: 100; left: 1rem; top: -4rem; padding: .6rem 1rem; color: #ffffff; background: #1c2230; border: 2px solid #ffffff; outline: 2px solid #1c2230; font-weight: 700; }
 .skip-link:focus { top: 1rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -982,6 +983,9 @@ fieldset.source-pick + .button { max-width: 100%; }
 .version-text { white-space: pre-wrap; line-height: 1.8; }
 .page ins { text-decoration: none; background: var(--ok-soft); color: var(--ok); }
 .page del { background: var(--danger-soft); color: var(--danger); }
+/* 走查 D3：導師建議的刪除字，底色與字色都自帶，放在白紙或深色面板上都夠 */
+.sugg-del { color: #8f2f1f; background: #f8e1dc; padding: 0 2px; }
+html[data-theme="dark"] .sugg-del { color: #f0a08f; background: #3d2420; }
 .version-list { display: grid; gap: .4rem; padding-left: 1.2rem; }
 .version-list li[aria-current] a { font-weight: 700; }
 .version-list li span { display: block; }
@@ -1480,8 +1484,9 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .teacher-journey-map__dot { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 3px solid var(--year-3); border-radius: 50%; background: var(--sheet); font-weight: 800; line-height: 1; }
 .teacher-journey-map__stop--past .teacher-journey-map__dot { background: var(--year-3); color: #fff; }
 .teacher-journey-map__stop--now .teacher-journey-map__dot { background: var(--accent); border-color: var(--accent); color: #fff; outline: 3px solid var(--sheet); box-shadow: 0 0 0 6px var(--accent); }
-.teacher-journey-map__stop--future { opacity: .48; }
-.teacher-journey-map__stop small { color: var(--muted); line-height: 1.35; }
+/* 走查 D5：整個淡化會讓字對比掉到 2.7；只淡化圓點，字維持原色 */
+.teacher-journey-map__stop--future .teacher-journey-map__dot { opacity: .5; border-style: dashed; }
+.teacher-journey-map__stop small { color: var(--ink-soft); line-height: 1.35; }
 .teacher-journey-map__stop > a:hover b { text-decoration: underline; text-underline-offset: .2em; }
 .teacher-journey-map__stop > a:focus-visible { border-radius: var(--radius); outline: 3px solid var(--accent); outline-offset: 4px; }
 .teacher-year-data { scroll-margin-top: 6rem; }

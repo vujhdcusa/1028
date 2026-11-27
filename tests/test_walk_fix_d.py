@@ -1,0 +1,114 @@
+"""走查修正 D 批：深色對比、新找到的問題、縮短長頁（合成資料，僅為測試資料）。"""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CSS = ROOT / "app" / "static" / "css"
+
+
+def css_text(name):
+    return (CSS / name).read_text(encoding="utf-8")
+
+
+def luminance(hex_color):
+    value = hex_color.lstrip("#")
+    if len(value) == 3:
+        value = "".join(c * 2 for c in value)
+    channels = []
+    for i in (0, 2, 4):
+        c = int(value[i:i + 2], 16) / 255
+        channels.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def contrast(fg, bg):
+    a, b = luminance(fg), luminance(bg)
+    hi, lo = max(a, b), min(a, b)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def rule_body(css, selector):
+    """取出選擇器完全等於 selector 的規則內容。"""
+    match = re.search(r"(?m)^[ 	]*" + re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    assert match, f"找不到規則 {selector}"
+    return match.group(1)
+
+
+def prop(body, name):
+    match = re.search(r"(?:^|[;\s])" + re.escape(name) + r"\s*:\s*([^;]+)", body)
+    assert match, f"規則內沒有 {name}"
+    return match.group(1).strip()
+
+
+def test_contrast_helper_sanity():
+    assert contrast("#000000", "#ffffff") > 20
+    assert round(contrast("#ffffff", "#f0a08f"), 2) < 2.2  # 走查量到的 2.07 就是這組
+
+
+# ---- D1：教職員通知紅點深色 ----
+def test_d1_notification_count_dark_contrast():
+    body = rule_body(css_text("agent-hub.css"), 'html[data-theme="dark"] .mainnav__count')
+    fg = prop(body, "color")
+    tokens = css_text("student-v2/tokens.css")
+    bg = re.search(r'\[data-theme="dark"\] body \{[^}]*--danger:\s*(#[0-9a-fA-F]{6})', tokens).group(1)
+    assert contrast(fg, bg) >= 4.5
+
+
+# ---- D2：跳到主要內容 ----
+def test_d2_skip_link_solid_high_contrast():
+    css = css_text("design-system.css")
+    base = rule_body(css, ".skip-link")
+    fg, bg = prop(base, "color"), prop(base, "background")
+    assert fg.startswith("#") and bg.startswith("#"), "要用實色，不靠會被覆寫的變數"
+    assert contrast(fg, bg) >= 7
+    assert "border" in base
+
+
+# ---- D3：自傳頁按鈕與刪除字 ----
+def test_d3_inline_tools_button_has_own_colors_in_dark():
+    css = css_text("portfolio-view.css")
+    body = rule_body(css, 'html[data-theme="dark"] .pv-paper .pv-inline-tools .button--line')
+    assert contrast(prop(body, "color"), prop(body, "background")) >= 4.5
+
+
+def test_d3_suggestion_del_uses_self_contained_colors():
+    css = css_text("design-system.css")
+    light = rule_body(css, ".sugg-del")
+    dark = rule_body(css, 'html[data-theme="dark"] .sugg-del')
+    assert contrast(prop(light, "color"), prop(light, "background")) >= 4.5
+    assert contrast(prop(dark, "color"), prop(dark, "background")) >= 4.5
+    for name in ("student_autobiography.html", "staff_student_detail.html"):
+        text = (ROOT / "app" / "templates" / name).read_text(encoding="utf-8")
+        assert "<del class=\"sugg-del\">" in text
+
+
+# ---- D5：導師看學生的「尚未到」年級 ----
+def test_d5_future_stop_text_not_faded():
+    css = css_text("design-system.css")
+    assert ".teacher-journey-map__stop--future {" not in css, "不要整個 li 淡化"
+    dot = rule_body(css, ".teacher-journey-map__stop--future .teacher-journey-map__dot")
+    assert "opacity" in dot
+    small = rule_body(css, ".teacher-journey-map__stop small")
+    assert prop(small, "color") in ("var(--ink-soft)", "var(--ink)")
+    # 淺色底 #fffdf8、深色底 #28231e 上，ink-soft 都要夠
+    assert contrast("#3a4252", "#fffdf8") >= 4.5
+    assert contrast("#b9ad9d", "#28231e") >= 4.5
+
+
+# ---- N1：空清單提示寫分類名稱 ----
+def test_n1_empty_hint_names_the_category(tmp_path):
+    from tests.test_cloud_storage_routes import login, make_app
+    client = login(make_app(tmp_path))
+    for category, name in (("coursework", "學習檔案"), ("internship", "實習"), ("award", "獎狀")):
+        html = client.get(f"/student/portfolio?category={category}").get_data(as_text=True)
+        assert f"還沒有{name}，按「新增一筆」開始。" in html, category
+    html = client.get("/student/portfolio").get_data(as_text=True)
+    assert "還沒有活動與經歷，按「新增一筆」開始。" in html
+
+
+# ---- N2：表單下載頁標題與內容左緣對齊（band 在 page 外、page--banded，和其他頁同一套）----
+def test_n2_forms_band_outside_banded_page(tmp_path):
+    from tests.test_cloud_storage_routes import login, make_app
+    html = login(make_app(tmp_path)).get("/forms").get_data(as_text=True)
+    assert html.index('class="band"') < html.index('<div class="page page--banded">')
+    assert '<div class="page">' not in html
