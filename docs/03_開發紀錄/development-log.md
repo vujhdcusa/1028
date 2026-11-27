@@ -64,6 +64,13 @@
 - F5：小助手標題列的「我的待辦」換成「AI 會用到的資料」，連到新頁 `/student/ai-data`（`student.ai_data`）。頁面先分類（`<details>`，寫筆數）、再列清單，每筆可點開看內容，鉛筆連到編輯頁。沒選校系時列出所有已確認資料並說明；有選就用第一志願。「我的待辦」頁與主選單入口沒動。
 - 測試：`tests/test_f4_ai_analysis.py`、`tests/test_f5_ai_data.py`；相關舊測試逐檔跑過皆通過。
 
+## 2026-11-28｜Claude｜管理員後台七項修正
+
+- 目標：修掉蘋果規範現況檢查第八節的 7 項，另補升學學校匯出鈕間距、使用者編號連結寬度。提交 `9eca1ee7`。
+- 修改檔案：`app/static/css/apple-mobile.css`（只加規則，限教職員與管理員頁）、`tests/test_apple_admin.py`（新）。其中標題列「?」緊跟標題的排法也套用到導師、科辦頁。
+- 驗證：新測試 17 項、`test_admin_walkthrough_1126`、`test_apple_spacing`、`test_apple_switch_page`、`test_apple_help_button`、`test_admin_mobile_1119`、`test_my_data_overview`、`test_walk_fix_d` 通過；`test_staff_shell` 仍有改版前就失敗的 2 項。5077 重量管理員 25 頁。
+- 下一步：使用者實機看畫面。
+
 ## 2026-11-28｜Claude｜功能開關頁改版、管理員後台照蘋果規範補測
 
 - 目標：使用者回報功能開關頁看不出開與關的差別、系統效能開關方向相反；並測管理員後台是否符合蘋果規範。
