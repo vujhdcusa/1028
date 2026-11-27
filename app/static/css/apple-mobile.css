@@ -115,3 +115,4 @@ html body .footer a { display: inline-flex; align-items: center; justify-content
   html[data-ui="student-v2"] .masthead--student .account-menu__avatar { width: min(2rem, 40px); height: min(2rem, 40px); }
   html body .assistant.as-v2:not(.is-open) > .assistant__toggle { width: min(3.25rem, 60px); height: min(3.25rem, 60px); }
 }
+@media (max-width: 720px) { html body .g2gap .sheet__head { flex-wrap: wrap; } html body .g2gap .sheet__head > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; } html body .g2gap .sheet__head h3 { white-space: normal; } }
