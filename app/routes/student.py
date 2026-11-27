@@ -57,6 +57,7 @@ from app.services.gap_checklist import download_checklist, review_timeline
 from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, build_journey
 from app.services.package_service import build_package_docx, latest_review
 from app.services.file_preview import inline_file
+from app.services.award_gallery import award_gallery
 from app.services.record_status import learning_profile_state, portfolio_state
 from app.services import autobiography_comment_service
 from app.services import autobiography_batch as autobiography_batch_service
@@ -1482,6 +1483,14 @@ def my_files():
         where=lambda path: ("學校的 Google 雲端硬碟（你的學生資料夾）" if path and path.startswith(storage_service.DRIVE_PREFIX)
                             else "本系統的伺服器" if path else "外部連結"),
     )
+
+
+@student_bp.get("/student/awards")
+@role_required("student")
+def awards():
+    """獎狀：學校獎勵、競賽與活動的獎狀照片、自己新增的獎狀放在同一頁。"""
+    user = get_current_user()
+    return render_template("student_awards.html", user=user, gallery=award_gallery(user))
 
 
 def _after_evidence_upload(portfolio, name):
