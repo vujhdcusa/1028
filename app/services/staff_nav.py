@@ -58,6 +58,9 @@ def staff_nav_groups(user):
             groups.append(("班級與權限", "key", [("導師班級", url_for("staff.classes"), "class"),
                                               ("科助權限", url_for("staff.assistant_permission_page"), "key"),
                                               ("導師權限", url_for("staff.teacher_permission_page"), "key")]))
+        if user.job_title in ("主任", "副主任", "科助"):
+            # 2026-11-27 使用者：主任、副主任、科助可以發校內公告（有日期的進對象行事曆）
+            groups.append(("校內公告", "file", [("發布公告", url_for("announcement.staff_list"), "file")]))
         groups += [
             ("表單與紀錄", "file", [
                 ("表單管理", url_for("forms.staff_forms"), "file"),

@@ -1,3 +1,15 @@
+## 2026-11-27｜Claude｜主任、副主任、科助可發布校內公告，有日期的進對象行事曆
+
+- 目標：使用者希望主任可以發布時間公告；決定由主任、副主任、科助發布，對象先分角色（學生、老師、科辦），行事曆篩選加一項。
+- 修改：
+  - `app/models/announcement.py`＋`migrations/versions/f20261127a01_announcement_dates.py`：公告加 `event_start`、`event_end`（可空白）。`scripts/run_demo.py`：既有展示資料庫啟動時補這兩個欄位（只加欄位，不動資料；暫存複本實測，跑兩次不會重複加）。
+  - `app/services/announcement_service.py`：`can_manage`（管理員、主任、副主任、科助）、`parse_dates`、`calendar_events`；科辦發的公告種類為 `dept`，通知前綴「校內公告：」。
+  - `app/routes/announcement.py`：管理員與科辦共用同一組畫面；新增 `/staff/announcements` 系列網址；科辦只看得到、改得到校內公告；日期只有科辦能填（二技公告照 11-09 決定，日期只從核准的日程帶出）。
+  - `admin_announcements.html`、`admin_announcement_form.html`：網址與標題依身分切換，表單加開始／結束日期。`app/services/staff_nav.py`：主任、副主任、科助側欄加「校內公告 → 發布公告」。
+  - `app/services/student_calendar.py`、`schedule_month.py`、`partials/schedule_month.html`、`student-schedule-month.css`：行事曆分類新增「校內公告」（玫瑰色），學生與教職員的篩選都有；行程詳情的連結寫「看公告」。
+  - 測試：`tests/test_dept_announcements.py` 10 項。
+- 驗證：公告、校內公告、行事曆、學生行事曆、側欄相關測試通過（47＋其餘 98 項中僅舊的「表單不能有日期」失敗，改成日期只給科辦後通過）。沒有在瀏覽器截圖確認。
+
 ## 2026-11-27｜Claude｜改善建議期限放進負責老師與主任的行事曆
 
 - 目標：使用者選擇把期末檢討「確認成立」的改善建議期限同步到相關人的行事曆（個人行程仍不同步）。

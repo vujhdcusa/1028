@@ -107,7 +107,8 @@ def build_month(events, month, selected=None, today=None):
         weeks.append(row)
     detail = [
         {"uid": e["uid"], "name": e["name"], "when": _when(e), "state": _state(e, today), "countdown": _countdown(e, today), "note": e.get("description") or "",
-         "url": _source_link(e), "page": e.get("page"), "row": e.get("fields"), **_meta(e)}
+         "url": _source_link(e), "page": e.get("page"), "row": e.get("fields"),
+         "link_label": e.get("link_label"), **_meta(e)}
         for e in by_day.get(selected, [])
     ] if selected else []
     # 本月行程清單：沒點日期時在旁邊直接列出，不用一格一格點；跨天的行程只列一次，排在本月第一天

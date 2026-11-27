@@ -96,7 +96,7 @@
           <span class="smonth__count is-{{ event.state }}">{{ event.countdown }}</span></span>
         <span class="small">{{ event.when }}</span>
         {% if event.note %}<span class="small muted">{{ event.note }}</span>{% endif %}
-        {% if event.url %}<a class="small" href="{{ event.url }}" target="_blank" rel="noopener noreferrer">{{ '出處' if event.row else '官方日程' }}{% if event.page %}（第 {{ event.page }} 頁）{% endif %}</a>{% elif event.page %}<span class="small muted">出處：第 {{ event.page }} 頁</span>{% endif %}
+        {% if event.url %}<a class="small" href="{{ event.url }}" target="_blank" rel="noopener noreferrer">{{ event.link_label or ('出處' if event.row else '官方日程') }}{% if event.page %}（第 {{ event.page }} 頁）{% endif %}</a>{% elif event.page %}<span class="small muted">出處：第 {{ event.page }} 頁</span>{% endif %}
         {% if event.row %}
         <details class="smonth__edit">
           <summary>編輯或刪除</summary>

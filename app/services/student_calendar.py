@@ -15,13 +15,15 @@ CATEGORIES = {
     "exam": "考試與證照",
     "personal": "個人行程",
     "review": "改善建議期限",
+    "notice": "校內公告",
 }
 CREATABLE = ("school", "exam", "personal")
 DEFAULT_COLOR = {"admission": "teal", "target": "blue", "check": "amber", "school": "olive", "exam": "brick",
-                 "personal": "stone", "review": "blue"}
-COLORS = {"teal": "青綠", "amber": "琥珀", "blue": "灰藍", "brick": "磚紅", "olive": "橄欖", "stone": "石灰"}
+                 "personal": "stone", "review": "blue",
+                 "notice": "rose"}
+COLORS = {"teal": "青綠", "amber": "琥珀", "blue": "灰藍", "brick": "磚紅", "olive": "橄欖", "stone": "石灰", "rose": "玫瑰"}
 # 老師、科辦、管理員：11-27 起也有全體共用的招生日程（二技技優甄審、統測）；目標校系是學生個人的，不放
-STAFF_CATEGORIES = ("admission", "check", "review", "school", "exam", "personal")
+STAFF_CATEGORIES = ("admission", "check", "notice", "review", "school", "exam", "personal")
 # 改善建議期限是老師與主任的工作，學生的篩選不列
 STUDENT_CATEGORIES = tuple(key for key in CATEGORIES if key != "review")
 MAX_SPAN_DAYS = 366
@@ -133,7 +135,8 @@ def personal_events(student):
 
 
 def all_events(student):
-    return official_events(student) + list(personal_events(student))
+    from app.services.announcement_service import calendar_events
+    return official_events(student) + calendar_events(student) + list(personal_events(student))
 
 
 def categories_for(user):
@@ -153,7 +156,13 @@ def staff_events(user):
     from app.services.calendar_feed import check_events, shared_admission_events
     return ([{**event, "category": official_category(event)} for event in shared_admission_events()]
             + [{**event, "category": "check"} for event in check_events()]
-            + list(review_due_events(user)) + list(personal_events(user)))
+            + announcement_events(user) + list(review_due_events(user)) + list(personal_events(user)))
+
+
+def announcement_events(user):
+    """主任、副主任、科助發布、有日期的校內公告（11-27 使用者）：對象角色的行事曆都看得到。"""
+    from app.services.announcement_service import calendar_events
+    return calendar_events(user)
 
 
 def review_due_events(user):

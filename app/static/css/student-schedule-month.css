@@ -139,12 +139,14 @@
 [data-color="brick"] { --c: #a8453c; }
 [data-color="olive"] { --c: #6b7a32; }
 [data-color="stone"] { --c: #7d7266; }
+[data-color="rose"] { --c: #a34d6d; }
 html[data-theme="dark"] [data-color="teal"] { --c: #7cb8c4; }
 html[data-theme="dark"] [data-color="amber"] { --c: #e2a865; }
 html[data-theme="dark"] [data-color="blue"] { --c: #8fb0e0; }
 html[data-theme="dark"] [data-color="brick"] { --c: #e8a39b; }
 html[data-theme="dark"] [data-color="olive"] { --c: #b4c46a; }
 html[data-theme="dark"] [data-color="stone"] { --c: #b9ad9d; }
+html[data-theme="dark"] [data-color="rose"] { --c: #e6a0b8; }
 .smonth__swatch { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; background: var(--c, var(--accent)); margin-right: .35rem; vertical-align: -1px; }
 /* 分類篩選：一點就切換（有 JavaScript 時「套用」按鈕隱藏）；勾選＝實心色塊，取消＝淡色＋刪除線 */
 .smonth__filter { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; align-items: center; }
