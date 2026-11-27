@@ -207,3 +207,24 @@ def test_award_and_internship_appear_in_competition_and_project_chapters():
         assert _unconfirmed_count(student, ["project"]) == 1
     assert "測試獎狀甲（僅為測試資料）" in text
     assert "測試實習乙（僅為測試資料）" in text
+
+
+def test_w1_record_appears_in_only_one_chapter():
+    """走查 W1：標題含「專題」的競賽只出現在 07 章；實習只在 08 章；分類不屬於任何章節時才用 portfolio_keys 補位。"""
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True})
+    with app.app_context():
+        db.create_all()
+        import_seed_programs()
+        student, program = _seed_student("confirmed")
+        for category, title in (("competition", "專題競賽甲（僅為測試資料）"), ("internship", "專題實習乙（僅為測試資料）"),
+                                ("legacy_other", "舊分類專題丙（僅為測試資料）")):
+            db.session.add(Portfolio(student_id=student.id, category=category, title=title, status="confirmed"))
+        db.session.commit()
+        from app.services.package_service import _confirmed_records
+        def titles(codes):
+            return [r.title for r in _confirmed_records(student, codes)]
+        assert "專題競賽甲（僅為測試資料）" in titles(["competition"])
+        assert "專題競賽甲（僅為測試資料）" not in titles(["project"])
+        assert "專題實習乙（僅為測試資料）" in titles(["project"])
+        assert "專題實習乙（僅為測試資料）" not in titles(["competition"])
+        assert "舊分類專題丙（僅為測試資料）" in titles(["project"])  # 補位
