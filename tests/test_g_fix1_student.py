@@ -128,3 +128,38 @@ def test_award_page_says_ai_classification_is_closed(app):
     assert OFF not in client.get("/student/award-records").get_data(as_text=True)
     flip(app, "award_classify", False)
     assert OFF in client.get("/student/award-records").get_data(as_text=True)
+
+
+# ---------- G-F9：自傳小助手改寫 ----------
+
+def _draft_id(app, client):
+    choose_target(app, client)
+    client.post("/student/autobiography/generate", data={"program_id": program(app), **ANSWERS})
+    with app.app_context():
+        return LearningProfileOutput.query.filter_by(output_type="autobiography_ai").one().id
+
+
+def test_assistant_rewrite_entry_hidden_and_direct_call_safe_when_off(app, spies):
+    client = login(app)
+    draft = _draft_id(app, client)
+    page = f"/student/autobiography?program_id={program(app)}"
+    assert 'id="btn-open-assistant"' in client.get(page).get_data(as_text=True)
+    flip(app, "autobiography_assistant", False)
+    html = client.get(page).get_data(as_text=True)
+    assert 'id="btn-open-assistant"' not in html and OFF in html
+    url = f"/student/autobiography/{draft}/assistant-rewrite"
+    ajax = client.post(url, json={"paragraph": 0, "start": 0, "end": 3})
+    assert ajax.status_code == 200 and ajax.get_json()["ok"] is False and OFF in ajax.get_json()["error"]
+    form = client.post(url, data={"paragraph": 0, "start": 0, "end": 3})
+    assert form.status_code == 302 and spies == []
+    assert OFF in client.get(form.headers["Location"]).get_data(as_text=True)
+    flip(app, "autobiography_assistant", True)
+    assert 'id="btn-open-assistant"' in client.get(page).get_data(as_text=True)
+
+
+def test_autobiography_generate_reaches_ai_when_on(app, spies):
+    app.config.update(AUTOBIOGRAPHY_AI_PROVIDER="ollama", AI_ENABLED=True)
+    client = login(app)
+    choose_target(app, client)
+    client.post("/student/autobiography/generate", data={"program_id": program(app), **ANSWERS})
+    assert "ollama" in spies  # 開啟時真的打到呼叫點

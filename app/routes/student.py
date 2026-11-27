@@ -48,6 +48,11 @@ from app.services import school_directory, target_filters
 from app.services import pathways as pathways_service
 from app.services.ai_gateway import ready as gateway_ai_ready
 from app.services.ai_catalog import enabled as ai_catalog_enabled
+
+
+def ai_gateway_disabled_text():
+    from app.services import ai_gateway
+    return ai_gateway.DISABLED
 from app.services.admission_schedule import CHECKED_ON, channel_label, latest_timeline, timeline
 from app.services.matching_service import rank_programs
 from app.services.admission_year_notice import year_notice
@@ -2895,6 +2900,8 @@ def internship_resume_bio_generate():
     from app.services import resume_bio_ai
     from app.services.journey_service import build_journey, current_grade
     user = get_current_user()
+    if not ai_catalog_enabled("internship_resume_bio"):  # G-F9：管理員關閉時不整理，回說明（頁面按鈕也已隱藏）
+        return jsonify(error=ai_gateway_disabled_text()), 403
     profile = user.student_profile
     grade = current_grade(profile.admission_year if profile else None) or 1
     if not resume.is_open(grade):
@@ -3431,6 +3438,11 @@ def autobiography_assistant_rewrite(output_id):
     if output.student_id != user.id:
         return jsonify(ok=False, error="權限不足。"), 403
 
+    if not ai_catalog_enabled("autobiography_assistant"):  # G-F9：關閉時不改寫，回同一句說明
+        if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return jsonify(ok=False, error=ai_gateway_disabled_text(), code="ai_disabled")
+        flash(ai_gateway_disabled_text() + "。")
+        return redirect(url_for("student.autobiography", program_id=(output.content_json or {}).get("program_id")))
     data = request.get_json(silent=True) or request.form
     try:
         paragraph = int(data.get("paragraph"))

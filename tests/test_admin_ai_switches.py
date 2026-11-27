@@ -313,3 +313,97 @@ def test_data_is_never_deleted_by_switching(app):
     with app.app_context():
         assert User.query.count() == 4
         assert AuditLog.query.filter_by(action="ai.feature_switch").count() == len(KEYS) * 2
+
+
+# ---------- G-F9：開啟時一定打得到呼叫點（避免測試其實什麼都沒測到） ----------
+
+def test_term_review_reaches_ai_when_on_and_enough_students(app, spies):
+    from app.models import StudentProfile
+    from app.services import term_review_service
+    with app.app_context():
+        for index in range(6):
+            user = User(username=f"11353481{index}", display_name=f"合成學生{index}", role="student")
+            user.password_hash = "x"
+            db.session.add(user)
+            db.session.flush()
+            db.session.add(StudentProfile(user_id=user.id, student_no=f"11353481{index}", class_name="資管科三甲",
+                                          admission_year=113))
+        db.session.commit()
+        chief = User.query.filter_by(username="chief").one()
+        term_review_service.generate(chief)
+        assert spies, "人數達門檻、AI 開啟時，學期檢視應該會呼叫 AI"
+        spies.clear()
+    set_switch(login(app, "adm"), "term_review", False)
+    with app.app_context():
+        term_review_service.generate(User.query.filter_by(username="chief").one())
+        assert spies == []
+
+
+def test_graduation_policy_reaches_ai_when_on(app, spies, monkeypatch):
+    from app.services import graduation_policy_summary as policy
+
+    class FakePage:
+        def get_textpage(self):
+            return self
+
+        def get_text_bounded(self):
+            return "畢業門檻 證照不符時可補救"
+
+        def close(self):
+            pass
+
+    class FakePdf:
+        def __init__(self, content):
+            pass
+
+        def __len__(self):
+            return 1
+
+        def __getitem__(self, index):
+            return FakePage()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(policy.form_source_agent, "fetch", lambda source: b"%PDF fake")
+    monkeypatch.setattr(policy.pypdfium2, "PdfDocument", FakePdf)
+    with app.app_context():
+        policy.refresh_if_due()
+        assert spies, "開啟時應該會呼叫 AI 摘要"
+        spies.clear()
+        app.extensions[policy.KEY]["retry_at"] = 0
+    set_switch(login(app, "adm"), "graduation_policy", False)
+    with app.app_context():
+        app.extensions[policy.KEY]["retry_at"] = 0
+        policy.refresh_if_due()
+        assert spies == []
+
+
+def test_project_analyze_reaches_ai_when_on_and_not_when_off(app, spies, monkeypatch):
+    from app.models import Portfolio, PortfolioEvidence
+    from app.services import project_link_reader
+    monkeypatch.setattr(project_link_reader, "fetch", lambda url: "這個系統用 Flask 整理學習資料。")
+    with app.app_context():
+        student = _student()
+        record = Portfolio(student_id=student.id, title="學習系統", category="project", status="confirmed")
+        db.session.add(record)
+        db.session.flush()
+        link = PortfolioEvidence(portfolio_id=record.id, evidence_type="link", display_name="說明",
+                                 external_url="https://github.com/example/repo")
+        db.session.add(link)
+        db.session.commit()
+        pid, eid = record.id, link.id
+    student_client = login(app, "113534904")
+    response = student_client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid})
+    assert response.status_code == 200 and spies, "開啟時應該會呼叫 AI 分析"
+    spies.clear()
+    set_switch(login(app, "adm"), "project_analyze", False)
+    response = student_client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid})
+    assert response.status_code == 200 and spies == [] and "管理員已關閉這項 AI 功能" in response.get_data(as_text=True)
+
+
+def test_resume_bio_reaches_ai_when_on(app, spies):
+    from app.services import resume_bio_ai
+    with app.app_context():
+        resume_bio_ai.generate(_student(), {"texts": {"study": "我做過專題"}, "experiences": [], "credentials": []})
+        assert spies

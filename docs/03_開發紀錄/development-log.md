@@ -95,6 +95,7 @@
 - 驗證：新增 `tests/test_g4_my_data_add_links.py`、`test_admin_ai_hub.py`、`test_ai_catalog.py`、`test_admin_ai_switches.py`，並逐檔跑過受影響的既有測試（見報告）。
 - 下一步：學生端各入口若要在畫面上直接顯示「管理員已關閉這項 AI 功能」，需要動學生端模板，留待與學生端工作階段協調。
 - 第 1 輪修正（G-F1～G-F8）：學生的升學 Agent 獨立成一塊並有自己的開關；簡章 Agent 關閉時不再用 Gemini 搜尋網頁；自傳關閉不扣額度；掃描測試改成逐函式比對、開關測試改成真的打到呼叫點；用量不含 OCR；`ai_catalog.enabled` 不 autoflush、不 rollback；學生端入口關閉時直接隱藏或寫「管理員已關閉這項 AI 功能」（樣板用 `ai_on(key)`）。`test_agent_web_search` 有 1 項因 `crawl_school_sites` 先於搜尋而失敗，非本輪造成。
+- 第 2 輪小修（G-F9）：實習履歷「一鍵生成自傳」與自傳「小助手幫我改」關閉時隱藏入口並顯示說明、直接呼叫不出錯；補五項功能「開啟時確實打到 AI」的測試。
 
 ## 2026-11-28｜Claude｜管理員後台七項修正
 
