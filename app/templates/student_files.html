@@ -23,13 +23,13 @@
           {% for document in documents %}
           <tr>
             <td>{{ document.display_name }}<br><span class="muted small">{{ document.created_at|taipei_time("%Y-%m-%d") }} 上傳</span></td>
-            <td data-label="種類">{{ {"transcript": "成績單", "credential": "證照", "award_record": "獎懲記錄"}.get(document.document_type, "其他") }}</td>
+            <td class="files-extra" data-label="種類">{{ {"transcript": "成績單", "credential": "證照", "award_record": "獎懲記錄"}.get(document.document_type, "其他") }}</td>
             <td data-label="狀態">{{ status_chip(record_state(document)) }}</td>
-            <td data-label="存在哪">{{ where(document.file_path) }}</td>
-            <td data-label="備審">{{ "會放進備審打包" if document.status == "confirmed" else "確認後才會放進備審" }}</td>
-            <td><a class="button button--small button--line" href="{{ url_for('student.learning_profile_document_view', document_id=document.id) }}" target="_blank" rel="noopener">看檔案</a>
+            <td class="files-extra" data-label="存在哪">{{ where(document.file_path) }}</td>
+            <td class="files-extra" data-label="備審">{{ "會放進備審打包" if document.status == "confirmed" else "確認後才會放進備審" }}</td>
+            <td><details class="file-actions" open><summary><span aria-hidden="true">⋯</span><span class="visually-hidden">更多操作</span></summary><div class="file-actions__body"><a class="button button--small button--line" href="{{ url_for('student.learning_profile_document_view', document_id=document.id) }}" target="_blank" rel="noopener">看檔案</a>
               {% if document.status not in ("queued", "processing") %}<a class="button button--small{{ ' button--line' if document.status == 'confirmed' else '' }}" href="{{ url_for('student.learning_profile_document_review', document_id=document.id) }}">{{ "修改" if document.status == "confirmed" else "去確認" }}</a>{% endif %}
-              {% if document.status in ("uploaded", "extracted", "analysis_failed", "failed") %}<form method="post" action="{{ url_for('student.learning_profile_document_delete', document_id=document.id) }}" data-confirm="確定要刪除「{{ document.display_name }}」嗎？還沒確認的檔案刪除後不能復原；已確認的檔案不能刪。" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">刪除</button></form>{% endif %}</td>
+              {% if document.status in ("uploaded", "extracted", "analysis_failed", "failed") %}<form method="post" action="{{ url_for('student.learning_profile_document_delete', document_id=document.id) }}" data-confirm="確定要刪除「{{ document.display_name }}」嗎？還沒確認的檔案刪除後不能復原；已確認的檔案不能刪。" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">刪除</button></form>{% endif %}</div></details></td>
           </tr>
           {% endfor %}
         </tbody>
@@ -51,10 +51,10 @@
           <tr>
             <td>{{ item.display_name }}{% if item.created_at %}<br><span class="muted small">{{ item.created_at|taipei_time("%Y-%m-%d") }} 上傳</span>{% endif %}</td>
             <td data-label="經歷"><a href="{{ url_for('student.portfolio_edit', portfolio_id=item.portfolio.id) }}">{{ item.portfolio.title }}</a></td>
-            <td data-label="存在哪">{{ where(item.file_path) }}</td>
-            <td data-label="備審">{{ "會放進備審打包" if item.portfolio.status == "confirmed" else "這筆經歷確認後才會放進備審" }}</td>
-            <td>{% if item.external_url %}<a class="button button--small button--line" href="{{ item.external_url }}" target="_blank" rel="noopener">開連結</a>
-              {% else %}<a class="button button--small button--line" href="{{ url_for('student.evidence_view', evidence_id=item.id) }}" target="_blank" rel="noopener">看檔案</a>{% endif %}</td>
+            <td class="files-extra" data-label="存在哪">{{ where(item.file_path) }}</td>
+            <td class="files-extra" data-label="備審">{{ "會放進備審打包" if item.portfolio.status == "confirmed" else "這筆經歷確認後才會放進備審" }}</td>
+            <td><details class="file-actions" open><summary><span aria-hidden="true">⋯</span><span class="visually-hidden">更多操作</span></summary><div class="file-actions__body">{% if item.external_url %}<a class="button button--small button--line" href="{{ item.external_url }}" target="_blank" rel="noopener">開連結</a>
+              {% else %}<a class="button button--small button--line" href="{{ url_for('student.evidence_view', evidence_id=item.id) }}" target="_blank" rel="noopener">看檔案</a>{% endif %}</div></details></td>
           </tr>
           {% endfor %}
         </tbody>
@@ -65,6 +65,13 @@
     {% endif %}
   </section>
 </div>
+<script>
+  // 手機（720px 以下）把操作選單預設收合；沒有 JavaScript 時維持展開，按鈕還是點得到
+  (function () {
+    if (!window.matchMedia || !window.matchMedia("(max-width: 720px)").matches) return;
+    document.querySelectorAll(".my-files details.file-actions").forEach(function (d) { d.open = false; });
+  })();
+</script>
 {% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}

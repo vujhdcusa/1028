@@ -138,3 +138,39 @@ def test_d4_attendance_uses_shared_tokens_not_own_blue_palette():
     assert "dark" not in css  # 深色靠共用變數，不另寫一套
     reg = rule_body(css, ".attendance-register")
     assert "var(--card-r" in reg  # 圓角與卡片一致
+
+
+# ---- L1：我的檔案手機每份只顯示兩行，按鈕收進「⋯」 ----
+def _files_client(tmp_path):
+    from app.extensions import db
+    from app.models import Portfolio, PortfolioEvidence, SourceDocument, User
+    from tests.test_cloud_storage_routes import login, make_app
+    app = make_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student_syn").one()
+        db.session.add(SourceDocument(owner_id=student.id, document_type="transcript", display_name="合成成績單.pdf",
+                                      file_path="x/a.pdf", sha256="0" * 64, status="confirmed"))
+        db.session.add(SourceDocument(owner_id=student.id, document_type="credential", display_name="合成證照.png",
+                                      file_path="x/b.png", sha256="1" * 64, status="uploaded"))
+        item = Portfolio(student_id=student.id, title="測試實習", category="internship", status="confirmed")
+        db.session.add(item)
+        db.session.flush()
+        db.session.add(PortfolioEvidence(portfolio_id=item.id, evidence_type="file", display_name="合成佐證.jpg",
+                                         file_path="x/c.jpg"))
+        db.session.commit()
+    return login(app)
+
+
+def test_l1_each_file_has_collapsed_actions_menu(tmp_path):
+    html = _files_client(tmp_path).get("/student/files").get_data(as_text=True)
+    assert html.count('<details class="file-actions"') == 3
+    assert html.count("更多操作") >= 3
+    # 看檔案按鈕仍在選單裡
+    first = html.split('<details class="file-actions"', 1)[1].split("</details>", 1)[0]
+    assert "看檔案" in first
+
+
+def test_l1_mobile_css_hides_extra_columns():
+    css = css_text("student-v2/ocr.css")
+    assert re.search(r"\.my-files [^{]*td\.files-extra[^{]*\{[^}]*display:\s*none", css)
+    assert re.search(r"\.my-files [^{]*\.file-actions[^{]*\{", css)
