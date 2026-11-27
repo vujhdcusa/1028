@@ -97,24 +97,11 @@ def test_f123_4_mobile_menu_is_a_modal_dialog_with_managed_focus(browser, tmp_pa
     with open_page(browser, client, "/student/files", width=375, height=700) as page:
         page.wait_for_timeout(300)
         page.click(".snav-toggle")
-        assert page.evaluate("document.activeElement.classList.contains('mmenu__row')")
+        assert page.evaluate("document.activeElement.closest('#student-mobile-menu') !== null && document.activeElement.tagName === 'A'")
         assert page.evaluate("document.querySelector('main').hasAttribute('inert')")
-        page.keyboard.press("Tab")
-        page.focus("#student-mobile-menu [aria-controls='mega-data']")
-        page.keyboard.press("Enter")  # 用鍵盤進第二層
-        assert page.evaluate("document.activeElement.hasAttribute('data-mega-back')")
-        page.click("#mega-data [data-mega-back]")
         page.keyboard.press("Escape")
         assert not page.evaluate("document.querySelector('main').hasAttribute('inert')")
-
-
-def test_f123_4_touch_into_second_level_moves_focus_to_back(browser, tmp_path):
-    client = login(make_app(tmp_path))
-    with open_page(browser, client, "/student/files", width=375, height=700) as page:
-        page.wait_for_timeout(300)
-        page.click(".snav-toggle")
-        page.click("#student-mobile-menu [aria-controls='mega-data']")
-        assert page.evaluate("document.activeElement.hasAttribute('data-mega-back')")
+        assert page.evaluate("document.activeElement.classList.contains('snav-toggle')")
 
 
 # ---- 6：目標與備審面板 ----

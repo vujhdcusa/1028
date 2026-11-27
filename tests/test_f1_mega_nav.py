@@ -45,15 +45,19 @@ def test_data_panel_groups_categories_and_has_quick_links(page_html):
     side = panel.split('class="mega__side"', 1)[1]
     for label in ("我的檔案", "上傳成績單", "新增經歷", "總覽"):
         assert re.search(rf'class="mega__quick"[^>]*>{label}</a>', side), label
-    assert "data-mega-back" in panel and "‹ 返回" in panel  # 手機進入下一層後的返回
+    assert "data-mega-back" not in panel and "‹ 返回" not in panel  # F123-9：手機不再有第二層
 
 
-def test_mobile_menu_is_a_separate_fullscreen_layer_controlled_by_the_menu_button(page_html):
+def test_mobile_menu_lists_all_five_blocks_with_their_pages_at_once(page_html):
+    """F123-9：手機選單打開就看到全部，五個區塊各有圖示與標題，子頁直接列出，沒有第二層。"""
     top = _header(page_html)
     assert re.search(r'<button type="button" class="snav-toggle" data-mnav-toggle aria-expanded="false" aria-controls="student-mobile-menu">', top)
-    menu = re.search(r'<div class="mmenu" id="student-mobile-menu"[^>]*hidden>.*?</ul>', top, re.S).group(0)
-    assert re.search(r'<button type="button" class="mmenu__row" data-mega-toggle aria-expanded="false" aria-controls="mega-data">我的資料 ›</button>', menu)
-    assert ">畢業門檻</a>" in menu
+    menu = re.search(r'<div class="mmenu" id="student-mobile-menu".*?<div class="mega-scrim"', top, re.S).group(0)
+    assert menu.count('<section class="mcard') == 5 and menu.count('class="mcard__icon"') == 5
+    assert re.findall(r'class="mcard__title"[^>]*>([^<]+)', menu) == ["目標與備審", "我的五年", "我的資料", "畢業門檻", "我的待辦"]
+    for label in ("成績單", "學習檔案", "專題作品", "實習", "證照", "競賽", "獎狀", "目標校系", "五年路線", "上傳成績單"):
+        assert f">{label}</a>" in menu, label
+    assert "data-mega-toggle" not in menu and "data-mega-back" not in menu and "›" not in menu
 
 
 def test_section_nav_replaces_the_ten_tab_bar(page_html):
@@ -154,21 +158,34 @@ def test_desktop_keyboard_can_open_the_panel_and_reach_its_links(browser, tmp_pa
         assert page.evaluate("document.activeElement.getAttribute('aria-controls')") == "mega-data"
 
 
-@pytest.mark.parametrize("width", [320, 375])
-def test_phone_menu_goes_two_levels_with_back_and_does_not_overflow(browser, tmp_path, width):
+@pytest.mark.parametrize("width", [320, 375, 720])
+def test_phone_menu_shows_everything_in_tile_cards_without_overflow(browser, tmp_path, width):
     client = login(make_app(tmp_path))
-    with open_page(browser, client, "/student/files", width=width, height=700) as page:
+    with open_page(browser, client, "/student/learning-profile", width=width, height=700) as page:
         page.wait_for_timeout(300)
         assert page.evaluate("document.querySelector('.masthead__inner').getBoundingClientRect().height") < 80
         page.click(".snav-toggle")
         assert page.is_visible("#student-mobile-menu") and page.get_attribute(".snav-toggle", "aria-expanded") == "true"
-        page.click("#student-mobile-menu [aria-controls='mega-data']")
-        assert page.is_visible("#mega-data") and page.is_visible("#mega-data [data-mega-back]")
-        box = page.evaluate("(() => { const r = document.querySelector('#mega-data').getBoundingClientRect(); return [r.width, r.height]; })()")
-        assert box[0] >= width - 1 and box[1] >= 600, box  # 全螢幕
-        assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0
-        page.click("#mega-data [data-mega-back]")
-        assert not page.is_visible("#mega-data") and page.is_visible("#student-mobile-menu")
+        # 全部項目都在（先捲到最底下再看，每個連結都有實際大小）
+        report = page.evaluate("""() => { const m = document.querySelector('#student-mobile-menu');
+          const links = [...m.querySelectorAll('a')];
+          const cards = [...m.querySelectorAll('.mcard')].map(c => c.getBoundingClientRect());
+          return {n: links.length, small: links.filter(a => a.getBoundingClientRect().height < 44 || a.getBoundingClientRect().width < 20).length,
+                  wide: links.filter(a => a.getBoundingClientRect().right > innerWidth + 1 || a.getBoundingClientRect().left < -1).length,
+                  cols: new Set(cards.map(c => Math.round(c.left))).size, cardRight: Math.max(...cards.map(c => c.right)),
+                  radius: parseFloat(getComputedStyle(m.querySelector('.mcard')).borderTopLeftRadius),
+                  sizes: ['mcard__title', 'mcard__link', 'mcard__quick', 'mcard__h'].map(c => parseFloat(getComputedStyle(m.querySelector('.' + c)).fontSize)),
+                  current: m.querySelector('.mcard__link[aria-current]') && m.querySelector('.mcard__link[aria-current]').textContent.trim(),
+                  scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
+        assert report["n"] >= 20 and report["small"] == 0 and report["wide"] == 0, report
+        assert report["scroll"] == 0 and report["cardRight"] <= width + 1 and report["radius"] >= 16, report
+        assert report["cols"] == (1 if width < 340 else 2), report  # 兩欄，寬度不夠就一欄
+        assert report["sizes"][0] >= 18 and report["sizes"][1] >= 18 and report["sizes"][2] >= 16 and report["sizes"][3] >= 14, report
+        assert report["current"] == "成績單", report  # 目前所在頁標出來
+        assert page.evaluate("document.activeElement.classList.contains('mcard__title')")
+        last = page.evaluate("""() => { const m = document.querySelector('#student-mobile-menu'); m.scrollTop = m.scrollHeight;
+          const r = [...m.querySelectorAll('a')].pop().getBoundingClientRect(); return [r.bottom, innerHeight]; }""")
+        assert last[0] <= last[1] + 1, last  # 捲到底能看到最後一個項目
         page.keyboard.press("Escape")
         assert not page.is_visible("#student-mobile-menu")
 

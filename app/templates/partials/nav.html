@@ -197,7 +197,6 @@
   {# F1：大型下拉面板（電腦）；手機同一份面板變成全螢幕的第二層，有「‹ 返回」 #}
   {% for label, href, current in items %}{% if label in mega_ids %}{% set m = megas[label] %}
   <div class="mega" id="{{ m.id }}" role="region" aria-label="{{ label }}選單" data-mega-panel hidden>
-    <div class="mega__bar"><button type="button" class="mega__back" data-mega-back>‹ 返回</button><span class="mega__name">{{ label }}</span></div>
     <div class="mega__grid">
       <div class="mega__main">
         <a class="mega__title" href="{{ href }}">{{ label }} →</a>
@@ -215,15 +214,35 @@
     </div>
   </div>
   {% endif %}{% endfor %}
-  {# 手機主選單：按「選單」全螢幕展開；有子頁的項目是按鈕（點下去進第二層），其他是一般連結 #}
+  {# 手機主選單（F123-9）：按「選單」全螢幕展開，五個區塊一次全部列出來，每塊有圖示、標題，子頁直接列在下面（不再進第二層）。
+     圖示沿用底部分頁列那五個；目前所在頁用 aria-current 標出來。 #}
+  {% set mm_icons = {
+    "目標與備審": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+    "我的五年": '<path d="M4 18c3-8 6 2 9-6s5-4 7-6"/><circle cx="4" cy="18" r="1.6"/><circle cx="20" cy="6" r="1.6"/>',
+    "我的資料": '<path d="M3 7h6l2 2h10v10H3z"/>',
+    "畢業門檻": '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+    "我的待辦": '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'} %}
+  {% set mm_cards = items + [("我的待辦", url_for('agent_plan.issues'), active == "我的待辦")] %}
+  {% set here = request.full_path|trim("?") %}
   <div class="mmenu" id="student-mobile-menu" role="dialog" aria-modal="true" aria-label="主選單" data-mobile-menu hidden>
-    <ul class="mmenu__list">
-      {% for label, href, current in items %}
-      <li>{% if label in mega_ids %}<button type="button" class="mmenu__row" data-mega-toggle aria-expanded="false" aria-controls="{{ mega_ids[label] }}">{{ label }} ›</button>
-        {% else %}<a class="mmenu__row" href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ label }}</a>{% endif %}</li>
+    <div class="mmenu__grid">
+      {% for label, href, current in mm_cards %}
+      <section class="mcard{% if current %} mcard--current{% endif %}" aria-labelledby="mcard-{{ loop.index }}">
+        <h3 class="mcard__head">
+          <svg class="mcard__icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ mm_icons[label]|safe }}</svg>
+          <a class="mcard__title" id="mcard-{{ loop.index }}" href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ label }}{% if label == "我的待辦" and todo_count %} <span class="mainnav__count" aria-label="{{ todo_count }} 項未完成">{{ todo_count }}</span>{% endif %}</a>
+        </h3>
+        {% if label in mega_ids %}{% set m = megas[label] %}
+        {% for group, links in m.groups %}
+        <h4 class="mcard__h">{{ group }}</h4>
+        <ul class="mcard__list">{% for item in links %}<li><a class="mcard__link" href="{{ item[1] }}"{% if item[1] == here %} aria-current="page"{% endif %}>{{ item[0] }}</a>{% if item[2] %}<small class="mega__note">{{ item[2] }}</small>{% endif %}</li>{% endfor %}</ul>
+        {% endfor %}
+        <h4 class="mcard__h">快速連結</h4>
+        <ul class="mcard__list">{% for text, link in m.quick %}<li><a class="mcard__quick" href="{{ link }}"{% if link == here %} aria-current="page"{% endif %}>{{ text }}</a></li>{% endfor %}</ul>
+        {% endif %}
+      </section>
       {% endfor %}
-      <li><a class="mmenu__row" href="{{ url_for('agent_plan.issues') }}"{% if active == "我的待辦" %} aria-current="page"{% endif %}>我的待辦{% if todo_count %} <span class="mainnav__count" aria-label="{{ todo_count }} 項未完成">{{ todo_count }}</span>{% endif %}</a></li>
-    </ul>
+    </div>
   </div>
   <div class="mega-scrim" data-mega-scrim hidden></div>
 </header>

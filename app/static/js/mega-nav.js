@@ -49,7 +49,7 @@
     if (!on) closePanels();
     setInert(on);
     syncScrim();
-    if (on) { const first = mmenu.querySelector(".mmenu__row"); if (first) first.focus(); }
+    if (on) { const first = mmenu.querySelector("a"); if (first) first.focus(); }
   }
   function closeAll(returnFocus) {
     const panel = openPanel();
@@ -68,9 +68,8 @@
         closePanels(); toggle.focus(); return;
       }
       open(panel);
-      const first = panel.querySelector(phone.matches ? "[data-mega-back]" : "a");
-      // 手機第二層（不論點的或鍵盤）焦點移到「‹ 返回」；電腦用鍵盤打開時焦點進面板第一個連結
-      if (first && (phone.matches || event.detail === 0)) first.focus();
+      // 用鍵盤（Enter／空白鍵）打開時，焦點直接進到面板第一個連結，Tab 才走得進面板
+      if (event.detail === 0) { const first = panel.querySelector("a"); if (first) first.focus(); }
     });
     toggle.addEventListener("keydown", (event) => {
       if (event.key !== "ArrowDown" || phone.matches) return;
@@ -88,14 +87,7 @@
 
   panels.forEach((panel) => {
     panel.addEventListener("click", (event) => {
-      if (event.target.closest("a")) { closePanels(); if (mmenu) setMobileMenu(false); }
-    });
-    // 手機第二層的「‹ 返回」：回到第一層，焦點回到剛才那一列
-    const back = panel.querySelector("[data-mega-back]");
-    if (back) back.addEventListener("click", () => {
-      const trigger = togglesOf(panel.id).find((t) => t.closest("[data-mobile-menu]"));
-      closePanels();
-      if (trigger) trigger.focus();
+      if (event.target.closest("a")) closePanels();
     });
     // 電腦版鍵盤：最後一個連結按 Tab 接回下一個主選單項目；第一個連結按 Shift+Tab 回到箭頭按鈕
     panel.addEventListener("keydown", (event) => {
