@@ -21,3 +21,13 @@ def test_every_transfer_school_has_coordinates():
     school_key = next(k for k in rows[0] if "學校" in k)
     missing = sorted({r[school_key].strip() for r in rows if r[school_key].strip() not in directory})
     assert not missing, f"學校目錄缺這些插大學校：{missing}"
+
+
+def test_upload_compression_script_is_loaded_and_shared_with_drop_upload():
+    """11-27 使用者：公開站上傳圖片、證照卡頓。共用程式在每頁載入，學生上傳頁的進度條送出前也會先壓縮。（僅為測試資料）"""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    assert "js/upload-progress.js" in (root / "app/templates/base.html").read_text(encoding="utf-8")
+    shared = (root / "app/static/js/upload-progress.js").read_text(encoding="utf-8")
+    assert "window.uploadShrink = shrink" in shared and "MAX_SIDE = 2400" in shared
+    assert "window.uploadShrink" in (root / "app/static/js/student-v2-drop.js").read_text(encoding="utf-8")
