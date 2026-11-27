@@ -88,3 +88,11 @@ html body .desk-action-locked .desk-action-tip {
   background: none; box-shadow: none; color: var(--soft, var(--muted)); pointer-events: auto;
 }
 html body .desk-action-locked { display: flex; flex-direction: column; align-items: stretch; align-self: flex-start; }
+
+/* ---------- #15 點擊範圍 ---------- */
+html body .footer a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+/* 備審預覽目錄在縮小的 A4 紙上：版面不動，只把點得到的範圍上下加大 */
+@media (max-width: 1099.98px) {
+  html body[data-page="student-portfolio-view"] .pv-toc__link { position: relative; }
+  html body[data-page="student-portfolio-view"] .pv-toc__link::after { content: ""; position: absolute; inset: -3.5mm 0; }
+}
