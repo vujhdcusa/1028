@@ -80,6 +80,7 @@
       </div>
       {% if endpoint == "graduation.notifications" %}<p class="small">點通知即可開啟相關資料，並將該則通知標為已讀。</p>{% endif %}
     </details>
+    {% if not ai_on("assistant_chat") %}<p class="notice small" data-assistant-closed>管理員已關閉這項 AI 功能；小助手目前只做科上文件查詢。</p>{% endif %}
     <div class="assistant__log" data-assistant-log aria-live="polite">
       <details class="assistant__msg assistant__msg--bot">
         <summary>證照畢業門檻與補救重點</summary>

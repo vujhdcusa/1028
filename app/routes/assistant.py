@@ -18,6 +18,13 @@ def graduation_policy_defaults():
     return {"graduation_policy_fallback": FALLBACK, "graduation_policy_source": SOURCE}
 
 
+@assistant_bp.app_context_processor
+def ai_feature_switch_for_templates():
+    """G-F8：模板用 ai_on("功能代號") 問某個 AI 功能有沒有被管理員關閉（沒設定＝開啟）。"""
+    from app.services import ai_catalog
+    return {"ai_on": ai_catalog.enabled}
+
+
 TOUR_DECLINED_KEY = "tour_declined:{}"
 
 

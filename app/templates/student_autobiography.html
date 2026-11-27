@@ -157,7 +157,8 @@
         {% endif %}
       </label>
       {% endfor %}
-      {% if not config.LOCAL_DEMO_MODE %}<details class="own-key" {% if error %} open{% endif %}>
+      {% if not ai_on("autobiography_draft") %}<p class="notice" data-ai-closed>管理員已關閉這項 AI 功能，草稿只用你的資料與回答排成範本，請自己改寫。</p>{% endif %}
+      {% if not config.LOCAL_DEMO_MODE and ai_on("autobiography_draft") %}<details class="own-key" {% if error %} open{% endif %}>
         <summary>用自己的 Gemini 金鑰（選填）</summary>
         <label class="field">Gemini API 金鑰
           <input type="password" name="own_api_key" autocomplete="off" spellcheck="false" placeholder="貼上金鑰，只用這一次">
@@ -166,7 +167,7 @@
             href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>
           刪除這把金鑰。</p>
       </details>
-      {% elif not ai_on %}<p class="notice">本機展示站目前沒有設定 AI 金鑰，草稿只用合成資料在本機排列。</p>{% endif %}
+      {% elif ai_on("autobiography_draft") and not ai_draft_on %}<p class="notice">本機展示站目前沒有設定 AI 金鑰，草稿只用合成資料在本機排列。</p>{% endif %}
       {% if school_turns is not none %}<p class="small muted">今天學校 AI 還能用 {{ school_turns }} 次（每人每天 {{
         config.SCHOOL_AI_DAILY_LIMIT }} 次）；用自己的金鑰不限次數。</p>{% endif %}
       {% if review_note %}<p class="notice" role="status">{{ review_note }}。</p>{% endif %}
@@ -174,8 +175,8 @@
         <button class="button button--line" type="button" data-step-prev>← 上一題</button>
         <button data-feature-id="student-bio-next" class="button button--line" type="button" data-step-next>下一題 →</button>
         <button data-feature-id="student-bio-generate" class="button" type="submit" data-step-submit{% if review_note %} disabled{% endif %}
-          data-busy-text="{{ 'AI 正在寫草稿，請稍候…' if ai_on else '正在整理示範草稿…' }}">
-          {{ "請 AI 寫草稿" if ai_on else "產生示範草稿" }}
+          data-busy-text="{{ 'AI 正在寫草稿，請稍候…' if ai_draft_on else '正在整理示範草稿…' }}">
+          {{ "請 AI 寫草稿" if ai_draft_on else "產生示範草稿" }}
         </button>
         <button class="button button--line" type="submit" data-bio-manual
           formaction="{{ url_for('student.autobiography_manual') }}"{% if review_note %} disabled{% endif %}>自己寫草稿（不使用 AI）</button>

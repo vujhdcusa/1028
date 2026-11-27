@@ -28,6 +28,7 @@
   {# 2026-11-26 使用者：獎懲只用貼上，不要 PDF／截圖上傳（會送外部 AI、缺曠也沒有）→ 拿掉上傳區。
      後端路由先保留，讓以前上傳過、還沒核對完的記錄仍能從下面打開。 #}
   <p class="muted small">系統不會登入學校系統，也不會保存你的學校帳號密碼。</p>
+  {% if not ai_on("award_classify") %}<p class="notice small" data-ai-closed>管理員已關閉這項 AI 功能（獎懲 AI 分類）：請用上面的貼上表格整理，或自己填寫。</p>{% endif %}
 
   {% if documents %}
   <section class="sheet" data-tour="點已上傳的記錄，繼續核對內容。" data-tour-order="2">

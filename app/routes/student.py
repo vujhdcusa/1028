@@ -47,6 +47,7 @@ from app.services.admission_links import admission_links, load_school_links
 from app.services import school_directory, target_filters
 from app.services import pathways as pathways_service
 from app.services.ai_gateway import ready as gateway_ai_ready
+from app.services.ai_catalog import enabled as ai_catalog_enabled
 from app.services.admission_schedule import CHECKED_ON, channel_label, latest_timeline, timeline
 from app.services.matching_service import rank_programs
 from app.services.admission_year_notice import year_notice
@@ -1378,7 +1379,11 @@ def project_analyze(portfolio_id):
     links = [item for item in portfolio.evidence_items if item.external_url and item.is_available]
     result, error, source = None, None, None
     selected = links[0].id if links else None  # 預設選第一個，學生不用先點選才能按分析（11-26）
-    if request.method == "POST":
+    from app.services import ai_catalog
+    closed = not ai_catalog.enabled("project_analyze")  # G-F8：管理員關閉時，網址或表單進來都只顯示說明
+    if closed:
+        error = ai_gateway.DISABLED + "。你可以直接開啟原始連結自己閱讀。"
+    if request.method == "POST" and not closed:
         selected = request.form.get("evidence_id", type=int)
         item = next ( (entry for entry in links if entry.id == selected), None )
         if not item:
@@ -1436,6 +1441,8 @@ def record_summarize(portfolio_id):
                if item.is_available and not item.deleted_at and (item.file_path or item.external_url)]
     selected = sources[0].id if sources else None
     draft, error = None, None
+    from app.services import ai_catalog
+    closed = not ai_catalog.enabled("record_summary")  # G-F8：關閉時只能自己填，不能請 AI 整理（存檔仍可用）
     if request.method == "POST" and request.form.get("action") == "save":
         fields = {"description": request.form.get("summary", "").strip()[:1000],
                   "achievement": request.form.get("highlights", "").strip()[:300],
@@ -1451,7 +1458,9 @@ def record_summarize(portfolio_id):
         db.session.commit()
         flash("已存進這筆經歷。內容要按「確認」之後才會進備審，請先檢查一遍。")
         return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id))
-    if request.method == "POST":
+    if closed:
+        error = ai_gateway.DISABLED + "。你可以自己填寫這三段。"
+    if request.method == "POST" and not closed:
         selected = request.form.get("evidence_id", type=int)
         item = next((entry for entry in sources if entry.id == selected), None)
         if not item:
@@ -2297,6 +2306,9 @@ def calendar_ics(token):
 def agent_advise():
     """升學 Agent：排序校系，並為已選的目標校系準備自傳草稿。背景執行，結果頁邊做邊顯示每一步。"""
     from app.services.agent_advisor import start_advisor
+    if not ai_catalog_enabled("student_agent"):  # G-F8：管理員關閉時回到原本的頁面並顯示同一句說明
+        flash("管理員已關閉這項 AI 功能。")
+        return redirect(url_for("student.matching"))
     config = current_app.config
     # 測試與 5013 記憶體展示站（所有請求共用一條 SQLite 連線）照舊同步執行
     background = config.get("AGENT_BACKGROUND", not (current_app.testing or config.get("LOCAL_DEMO_MODE")))
@@ -2836,7 +2848,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         strength_inventory=autobiography_service.strength_inventory(user, program),
         school_turns=ai_quota_service.remaining(user) if ai_ready() and not autobiography_service.ollama_ready() else None,
         # 11-27：「AI 設定」裡任一家 AI 都算有接上（不只 Gemini 與自傳專用的 Ollama）
-        ai_on=ai_ready() or autobiography_service.ollama_ready() or gateway_ai_ready(),
+        ai_draft_on=(ai_ready() or autobiography_service.ollama_ready() or gateway_ai_ready())
+        and ai_catalog_enabled("autobiography_draft"),
         review_note=student_rules.review_open_note(user),
         # 不是正式志願的校系不能送審：送審進度不放按鈕，直接寫原因（不然按了會跳到「還不能使用」頁）
         review_block=target_preferences.formal_error(user, program) if program else None,
