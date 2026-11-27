@@ -178,6 +178,38 @@ GATEWAY_SCHEMA = {"type": "object", "properties": {"answer": {"type": "string"}}
 PERSONAL_TOOL = {"student": "get_my_overview", "teacher": "list_my_class_students"}
 
 
+def _class_lines(result):
+    """本班學生一人一行：代號｜年級｜目標校系（準備度、缺件、導師確認、自傳）或「還沒選目標校系」。"""
+    lines = []
+    for student in (result or {}).get("students", []):
+        targets = student.get("targets") or []
+        if targets:
+            parts = [f"{t.get('school_department')}（準備度 {t.get('readiness_percent')}%"
+                     + (f"，缺：{'、'.join(t['missing_categories'])}" if t.get("missing_categories") else "")
+                     + f"，{t.get('teacher_review') or '還沒送導師'}，自傳：{t.get('autobiography') or '還沒寫'}）"
+                     for t in targets]
+            target_text = f"已選 {len(targets)} 個目標校系：" + "；".join(parts)
+        else:
+            target_text = "還沒選目標校系"
+        lines.append(f"{student.get('student_ref')}｜{student.get('current_grade') or '年級不明'}｜{target_text}")
+    if not lines:
+        return "本班沒有學生資料。"
+    # 11-27 實測：本機 7b、14b 模型都會數錯；可以數的事由程式先算好放最上面，AI 照抄就好
+    students = (result or {}).get("students", [])
+    def who(test):
+        names = [s.get("student_ref") for s in students if test(s)]
+        return "、".join(names) if names else "沒有"
+    reviews = lambda s: {t.get("teacher_review") for t in s.get("targets") or []}  # noqa: E731
+    summary = [
+        f"本班共 {len(students)} 位學生。",
+        f"還沒選目標校系：{who(lambda s: not s.get('targets'))}",
+        f"等待導師確認：{who(lambda s: '等待導師確認' in reviews(s))}",
+        f"導師已確認：{who(lambda s: '導師已確認' in reviews(s))}",
+        f"還沒送導師確認：{who(lambda s: s.get('targets') and not reviews(s) & {'等待導師確認', '導師已確認'})}",
+    ]
+    return "【統計（系統算好的，請直接引用）】\n" + "\n".join(summary) + "\n【每位學生】\n" + "\n".join(lines)
+
+
 def gateway_answer(question, known, user=None, registry=None):
     """沒有 Gemini、但管理員在「AI 設定」開了其他 AI（例如本機 Ollama）時用（11-27 老師看到「AI 不能執行」）。
 
@@ -195,8 +227,13 @@ def gateway_answer(question, known, user=None, registry=None):
     if user is not None and registry and tool in registry:
         result = _run_tool(user, registry, tool, {})
         if isinstance(result, dict) and not result.get("error"):
-            personal = _json.dumps(outbound_payload(result, known), ensure_ascii=False, default=str)[:3000]
+            safe = outbound_payload(result, known)
+            # 11-27 實測：本機小模型讀巢狀 JSON 會看漏（明明有目標校系卻答「還沒選」），本班資料改成一人一行
+            personal = (_class_lines(safe) if tool == "list_my_class_students" else
+                        _json.dumps(safe, ensure_ascii=False, default=str))[:3000]
             steps.append(registry[tool][2])
+    if personal and any(word in question for word in ("我的", "我有", "我班", "班上", "本班", "學生代號", "哪些學生", "哪位")):
+        passages = []  # 11-27 實測：問自己或班上時再附科上文件，本機小模型會被干擾而答錯
     if not passages and not personal:
         return None, [], []
     context = "\n\n".join(

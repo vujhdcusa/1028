@@ -645,3 +645,15 @@ def test_advisor_uses_local_ai_when_only_ollama_is_on(app, monkeypatch):
     result = run_advisor(user("stu"))
     assert result["mode"] == "ai" and [s["tool"] for s in result["steps"]] == ["rank_programs"]
     assert "111534100" not in "".join(seen)  # 送出前去識別化
+
+
+def test_gateway_decider_repeating_a_step_hands_over_to_fixed_plan(app, monkeypatch):
+    """11-27 實測：本機小模型一直重複同一個工具，6 步都沒結論；重複時改由固定流程完成。"""
+    from app.services import ai_gateway
+    from app.services.agent_engine import GatewayDecider
+    _local_ai(app)
+    monkeypatch.setattr(ai_gateway, "generate_json", lambda *a, **k: ({"tool": "echo", "args": {"text": "同一句"}}, "ollama"))
+    calls = []
+    result = run(task_type="test", goal="打招呼", tools=[echo_tool(calls)], requester=user("admin"),
+                 decide=GatewayDecider("你是測試 Agent"), fallback=finish_plan)
+    assert calls == ["同一句"] and result["mode"] == "rule" and result["summary"] == "固定流程完成"

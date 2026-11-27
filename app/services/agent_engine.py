@@ -114,7 +114,8 @@ class GatewayDecider:
             for index, step in enumerate(steps, 1)) or "（還沒有做任何步驟）"
         prompt = (f"{self.instruction}\n\n目標：{goal}\n\n可以用的工具：\n{listing}\n\n已經做過的步驟：\n{done}\n\n"
                   "請決定下一步，只回 JSON：要用工具就回 {\"tool\": 工具名稱, \"args\": {參數}}；"
-                  "已經可以結束就回 {\"finish\": 給使用者看的繁體中文總結}。工具名稱只能從上面的清單選。")
+                  "已經可以結束就回 {\"finish\": 給使用者看的繁體中文總結}。工具名稱只能從上面的清單選；"
+                  "做過的步驟不要再做一次，資料夠了就結束。")
         known = self.known if self.known is not None else known_identities()
         result, _provider = ai_gateway.generate_json(prompt, DECISION_SCHEMA, known=known)
         if not isinstance(result, dict):
@@ -123,6 +124,11 @@ class GatewayDecider:
         tool = str(result.get("tool") or "").strip()
         if tool in names:
             args = result.get("args") if isinstance(result.get("args"), dict) else {}
+            clean = {key: str(value) for key, value in args.items()}
+            if any(step["tool"] == tool and {k: str(v) for k, v in (step.get("args") or {}).items()} == clean
+                   for step in steps):
+                # 11-27 實測：本機小模型會一直重複同一個工具、6 步都沒結論；重複時交給固定流程接手完成
+                raise AIUnavailable("AI 重複選了做過的步驟，改由固定流程完成。")
             return {"tool": tool, "args": args}
         if finish:
             return {"finish": finish}
