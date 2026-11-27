@@ -64,3 +64,21 @@ def test_session_filter_is_visible_without_opening_advanced(client):
         assert 'data-session-pick="日間部"' in page
     else:  # 資料只有一種班別時，直接寫出來
         assert page.index("班別：目前收錄的") < advanced
+
+
+def test_transfer_night_rows_have_official_sources():
+    """11-27 補插大進修部資料：每一筆都要有官方簡章網址、出處頁碼與查詢日期，且會被判成進修部。"""
+    import csv
+    from types import SimpleNamespace
+
+    from app.services.target_filters import session_of
+    from app.services.transfer_exam import TRANSFER_FILE
+    with open(TRANSFER_FILE, encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    night = [row for row in rows if "進修部" in row["科系"]]
+    assert {row["志願代碼"] for row in night} >= {"TRF-NUTC-IM-N-2", "TRF-NUTC-CSIE-N-2"}
+    for row in night:
+        assert row["招生類別"] == "插大（轉學考）"
+        assert row["簡章網址"].startswith("https://") and "頁" in row["出處"] and row["查詢日期"]
+        program = SimpleNamespace(admission_category=row["招生類別"], department_name=row["科系"])
+        assert session_of(program, row["招生類別"]) == "進修部"
