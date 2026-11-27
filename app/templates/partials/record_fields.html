@@ -18,6 +18,15 @@
   "leadership": {"title": "職務名稱", "title_ph": "例如：班級學藝股長、資管學會活動長", "desc": "工作內容", "desc_hint": "這個職務平常要做哪些事",
                  "role_hint": "你主導或負責的事，例如：規劃迎新活動與經費", "ach": "任期與成果", "ach_hint": "例如：專三上下學期、辦了 3 場活動",
                  "upload": "幹部證明或聘書（選填）", "upload_hint": "聘書、幹部證明或活動照片"},
+  "internship": {"title": "實習單位與職位", "title_ph": "例如：某某科技公司　資訊助理（範例）", "desc": "做了什麼", "desc_hint": "實習期間負責的工作與完成的事",
+                 "role_hint": "你自己負責的部分，例如：整理客戶資料表、協助測試網站", "ach": "實習時數", "ach_hint": "例如：共 160 小時、暑假 4 週",
+                 "upload": "實習證明或心得簡報（選填）", "upload_hint": "實習證明、心得報告；檔案太大可以之後貼雲端連結"},
+  "coursework": {"title": "作業或報告名稱", "title_ph": "例如：資料庫期末報告（範例）", "desc": "課程與內容", "desc_hint": "是哪一門課、作業或報告做了什麼",
+                 "role_hint": "分組時你負責的部分，例如：負責資料表設計與簡報", "ach": "成績或老師回饋", "ach_hint": "例如：全班第 3 名、老師評語；沒有也可以留空",
+                 "upload": "作業或報告檔案（選填）", "upload_hint": "簡報、報告或截圖；檔案太大可以之後貼雲端連結"},
+  "award": {"title": "獎項名稱", "title_ph": "例如：校內程式設計比賽第二名（範例）", "desc": "頒發單位", "desc_hint": "頒發的單位，以及得獎的原因",
+            "role_hint": "你在這次得獎中做了什麼，例如：負責程式與簡報", "ach": "名次或等第", "ach_hint": "例如：第二名、佳作、優等",
+            "upload": "獎狀照片或 PDF（選填）", "upload_hint": "拍獎狀正面就好，之後可以放進備審"},
 } %}
 {% set ct = cat_text.get(current_category) or cat_text["activity"] %}
 {% if fixed_project %}<input type="hidden" name="category" value="project">

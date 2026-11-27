@@ -143,3 +143,20 @@ def test_learning_outcome_categories_constant_is_shared(tmp_path):
     assert LEARNING_OUTCOME_CATEGORIES == ("internship", "coursework")
     app = make_app(tmp_path)
     assert app.jinja_env.globals["LEARNING_OUTCOME_CATEGORIES"] == LEARNING_OUTCOME_CATEGORIES
+
+
+def test_r6_new_form_uses_category_specific_labels(tmp_path):
+    """走查 R6：實習、學習檔案、獎狀的欄位名稱與例子不能寫成活動。"""
+    import re
+    app = make_app(tmp_path)
+    client = login(app)
+    expected = {"internship": ("實習單位與職位", "實習時數"),
+                "coursework": ("作業或報告名稱", "課程與內容"),
+                "award": ("獎項名稱", "頒發單位")}
+    for category, labels in expected.items():
+        html = client.get(f"/student/portfolio/new?category={category}").get_data(as_text=True)
+        # 伺服器端畫出的初始文字（不靠 JavaScript 切換）
+        title = re.search(r'<span data-cat-text="title">([^<]*)</span>', html).group(1)
+        assert title == labels[0], category
+        assert labels[1] in html, category
+        assert "資訊週志工" not in html.split("data-cat-texts")[0], category
