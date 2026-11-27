@@ -186,3 +186,19 @@ def test_award_card_latest_falls_back_to_reason_then_default(tmp_path):
         db.session.commit()
         cards = {c["key"]: c for g in my_data_cards(student) for c in g["cards"]}
         assert cards["award"]["latest"] == "學校獎勵"
+
+
+def test_award_card_latest_uses_competition_title_when_only_evidence(tmp_path):
+    from app.models import PortfolioEvidence
+    app = make_app(tmp_path)
+    with app.test_request_context():
+        student = _student()
+        contest = Portfolio(student_id=student.id, title="校內程式設計比賽", category="competition")
+        db.session.add(contest)
+        db.session.flush()
+        db.session.add(PortfolioEvidence(portfolio_id=contest.id, evidence_type="file", display_name="award.png",
+                                         file_path="x/award.png", is_available=True))
+        db.session.commit()
+        cards = {c["key"]: c for g in my_data_cards(student) for c in g["cards"]}
+        assert cards["award"]["count"] == 1
+        assert "校內程式設計比賽" in cards["award"]["latest"]

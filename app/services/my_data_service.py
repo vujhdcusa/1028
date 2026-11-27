@@ -49,6 +49,8 @@ def my_data_cards(user):
         first = gallery["rewards"][0]
         # 學校獎勵常沒有名稱：改用原因前 20 字，原因也空就寫「學校獎勵」
         award["latest"] = first.name or (first.reason or "")[:20] or "學校獎勵"
+    elif gallery["evidence"]:
+        award["latest"] = f"{gallery['evidence'][0][1].title}的獎狀"  # 只有競賽或活動底下的獎狀照片時
 
     return [
         {"group": "修課紀錄", "cards": [transcript]},
