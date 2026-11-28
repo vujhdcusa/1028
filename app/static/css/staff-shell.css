@@ -318,3 +318,22 @@ html[data-theme="dark"] body[data-page="admin-accounts"] .admin-account-list > l
 html[data-theme="dark"] body[data-page="admin-accounts"] .admin-account-list .button.account-toggle--danger { color: #f2a594; border-color: #f2a594; }
 html[data-theme="dark"] body[data-page="admin-accounts"] .admin-account-list .button.account-toggle--danger:hover,
 html[data-theme="dark"] body[data-page="admin-accounts"] .admin-account-list .button.account-toggle--danger:focus-visible { background: #3d2420; }
+
+/* ===== 可展開的欄位加向下箭頭（2026-11-28 使用者：看不出哪些可以點開）=====
+   和左側欄群組同一個箭頭；展開時轉成向上。只套用在沒有自己箭頭的展開欄位
+   （沒有 class 的 details，以及帳號管理的 .account-edit）。 */
+html[data-staff-ui] main :is(details:not([class]):not([data-grad-overview]), details.account-edit) > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: .55rem;
+}
+html[data-staff-ui] main :is(details:not([class]):not([data-grad-overview]), details.account-edit) > summary::-webkit-details-marker { display: none; }
+html[data-staff-ui] main :is(details:not([class]):not([data-grad-overview]), details.account-edit) > summary::after {
+  content: ""; flex: none; width: .5rem; height: .5rem; margin: 0 .15rem .2rem;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg); transition: transform .15s ease; opacity: .7;
+}
+html[data-staff-ui] main :is(details:not([class]):not([data-grad-overview]), details.account-edit)[open] > summary::after {
+  transform: rotate(225deg); margin-bottom: -.2rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-staff-ui] main details > summary::after { transition: none; }
+}

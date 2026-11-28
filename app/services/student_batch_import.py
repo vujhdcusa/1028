@@ -74,9 +74,31 @@ def _table_from_file(filename, data):
     raise BatchFileError("不支援這種檔案，請上傳 .csv 或 .xlsx。")
 
 
+def read_text(text):
+    """直接貼上的名單（2026-11-28 使用者要求）：從 Excel 複製的幾列（以 Tab 分隔），或用逗號分隔。
+    第一列有「學號」就當欄位名稱；沒有的話照「學號、姓名、班級、入學學年度、學校信箱」的順序讀。"""
+    lines = [line for line in (text or "").splitlines() if line.strip()]
+    if not lines:
+        raise BatchFileError("請貼上學生名單。")
+
+    def split(line):
+        if "\t" in line:
+            return [_cell(cell) for cell in line.split("\t")]
+        if "," in line or "，" in line:
+            return [_cell(cell) for cell in re.split(r"[,，]", line)]
+        return [_cell(cell) for cell in line.split()]
+    table = [split(line) for line in lines]
+    if "學號" not in table[0]:
+        table.insert(0, list(COLUMNS))
+    return _rows_from_table(table)
+
+
 def read_rows(filename, data):
     """回傳 [{"line": 試算表列號, 學號, 姓名, 班級, 入學學年度, 學校信箱}]；檔案有問題丟 BatchFileError。"""
-    table = [row for row in _table_from_file(filename, data)]
+    return _rows_from_table([row for row in _table_from_file(filename, data)])
+
+
+def _rows_from_table(table):
     while table and not any(table[0]):
         table.pop(0)
     if not table:

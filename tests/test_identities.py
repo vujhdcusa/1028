@@ -231,3 +231,20 @@ def test_admin_quick_login_only_on_local_direct(app):
     assert "只在本機顯示" not in remote and "demo-pw" not in remote
     app.config["DEMO_ADMIN_QUICK_PASSWORD"] = None
     assert "只在本機顯示" not in client.get("/admin/login", base_url="http://localhost").get_data(as_text=True)
+
+
+def test_batch_students_paste_text_without_header():
+    from app.services import student_batch_import as batch
+    rows = batch.read_text("113534901\t測試生甲（僅為測試資料）\t五資三忠\t113\n113534902,測試生乙（僅為測試資料）,五資三忠,113\n")
+    assert [r["學號"] for r in rows] == ["113534901", "113534902"]
+    assert rows[0]["班級"] == "五資三忠" and rows[0]["學校信箱"] == ""
+
+
+def test_batch_students_paste_text_with_header_and_preview(app):
+    from app.services import student_batch_import as batch
+    rows = batch.read_text("學號\t姓名\t班級\t入學學年度\n113534911\t測試生丙（僅為測試資料）\t五資三孝\t113")
+    assert rows[0]["姓名"].startswith("測試生丙")
+    client = login(app, "adm")
+    page = client.post("/admin/accounts/batch-students/preview",
+                       data={"rows_text": "113534912\t測試生丁（僅為測試資料）\t五資三孝\t113"}).get_data(as_text=True)
+    assert "1 列正確" in page and "（自動產生）" in page
