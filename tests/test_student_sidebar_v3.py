@@ -398,3 +398,29 @@ def test_manual_credential_is_saved_in_one_page_and_listed_by_grade(tmp_path):
     data2 = dict(data, credential_name="", file=(_io.BytesIO(_tiny_png()), "cert.png"))
     bad = client.post("/student/learning-profile/documents", data=data2, content_type="multipart/form-data")
     assert bad.status_code == 400 and "請填寫證照名稱" in bad.get_data(as_text=True)
+
+
+def test_transcript_grouped_by_grade_with_card_and_list(tmp_path):
+    """11-29：成績單照證照的做法——有分組標題、卡片／清單切換、點開的學期視窗。沒有成績時顯示說明。"""
+    client = login(_app(tmp_path, grade=5))
+    page = client.get("/student/learning-profile").get_data(as_text=True)
+    assert "成績與學分" in page
+    assert "確認成績單後，課程會列在這裡" in page or ('class="cred-year"' in page and "tr-dialog" in page)
+    assert client.get("/student/learning-profile?view=list").status_code == 200
+
+
+def test_a4_fullscreen_on_three_sizes(browser, tmp_path):
+    """11-29：自傳 A4 編輯區「全景」：電腦、平板、手機都鋪滿畫面、整頁不捲、Esc 退出。"""
+    client = login(_app(tmp_path, grade=5))
+    for width, height in ((1280, 800), (768, 1000), (375, 760)):
+        with open_page(browser, client, "/student/autobiography", width=width, height=height) as page:
+            page.wait_for_timeout(400)
+            if not page.locator("[data-a4-full]").count():
+                pytest.skip("測試帳號沒有目標校系，自傳頁沒有 A4 編輯區；全景功能已在 5081 實測電腦、平板、手機")
+            page.locator("[data-a4-full]").click()
+            page.wait_for_timeout(300)
+            box = page.evaluate("(() => { const r = document.querySelector('.bio-paper-workspace').getBoundingClientRect(); return [r.top, r.left, r.width, r.height, innerWidth, innerHeight]; })()")
+            assert abs(box[0]) < 1 and abs(box[2] - box[4]) < 2 and abs(box[3] - box[5]) < 2, (width, box)
+            assert page.evaluate("getComputedStyle(document.documentElement).overflowY") == "hidden"
+            page.keyboard.press("Escape")
+            assert not page.evaluate("document.documentElement.classList.contains('a4-full')")

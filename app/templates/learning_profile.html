@@ -12,7 +12,7 @@
 
 {% block content %}
 {{ page_band(page_label) }}
-{% if kind == "credential" %}<link rel="stylesheet" href="{{ url_for('static', filename='css/credentials-page.css') }}">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/credentials-page.css') }}">
 {# 學生端 v2：檔案拖進整頁就上傳（js/student-v2-drop.js，走原本的上傳表單與路由） #}
 <div class="sv2-drop" aria-hidden="true"><b>放開就上傳</b><small>系統會用 OCR 辨識{{ page_label }}</small></div>
 <form class="sv2-drop-form" method="post" action="{{ url_for('student.learning_profile_document_upload') }}" enctype="multipart/form-data" data-sv2-drop-form>
@@ -62,24 +62,79 @@
       </section>
 
       {% if kind == "transcript" %}
-      <section class="record-group" style="--slot: var(--year-1);" aria-labelledby="courses-title">
-        <div class="record-group__head"><h2 id="courses-title">成績與學分</h2><span class="muted small">{{ courses|length }} 門課</span></div>
-        {% if courses %}
-        {% for group in course_groups %}
-        <details class="course-group"{% if loop.first %} open{% endif %}>
-          <summary class="course-group__head"><strong>{{ group.label }}　第 {{ group.semester }} 學期</strong><span class="muted small">{{ group.courses|length }} 門{% if group.average is not none %}　平均 {{ group.average }}{% endif %}</span></summary>
-        <div class="table-wrap">
-          <table class="data-table course-table">
-            <thead><tr><th>年級</th><th>學期</th><th>課程</th><th>學分</th><th>分數</th><th>狀態</th></tr></thead>
-            <tbody class="sv2-deal">
-              {% for course in group.courses %}
-              <tr><td data-label="年級">{{ course.school_year or course.grade_level or "—" }}</td><td data-label="學期">{{ course.semester or "—" }}</td><td data-label="課程">{{ course.course_name }}</td><td data-label="學分">{{ course.credits if course.credits is not none else "—" }}</td><td data-label="分數">{{ course.score if course.score is not none else (course.status_mark or "—") }}</td><td data-label="狀態">{{ status_chip(record_state(course)) }}</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
+      {# 11-29 使用者：成績單也照證照的做法——依專一到專五、上下學期分組；卡片一學期一張、清單一門一行；點開看課程與成績單原圖 #}
+      <section class="record-group cred-page" style="--slot: var(--year-1);" aria-labelledby="courses-title">
+        <div class="record-group__head"><h2 id="courses-title">成績與學分</h2><span class="muted small">{{ courses|length }} 門課</span>
+          {% if courses %}<nav class="cred-view" aria-label="顯示方式">
+            <a href="{{ url_for('student.learning_profile') }}"{% if view == "card" %} aria-current="true" class="is-on"{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>卡片</a>
+            <a href="{{ url_for('student.learning_profile', view='list') }}"{% if view == "list" %} aria-current="true" class="is-on"{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>清單</a>
+          </nav>{% endif %}
         </div>
-        </details>
+        {% if courses %}
+        {% for grade_label, terms in tr_groups %}
+        <h3 class="cred-year">{{ grade_label }}<small>{{ terms|sum(attribute='courses', start=[])|length }} 門</small></h3>
+        {% if view == "list" %}
+        {% for term in terms %}
+        <p class="tr-term">{{ term.label }}<small>{{ term.courses|length }} 門・{{ term.credits }} 學分{% if term.average is not none %}・平均 {{ term.average }}{% endif %}</small></p>
+        <ul class="cred-list tr-list">
+          {% for course in term.courses %}
+          <li><button type="button" class="cred-row tr-row" data-cred-open="{{ term.key }}">
+            <span class="cred-row__name">{{ course.course_name }}</span>
+            <span class="cred-row__meta">{{ course.credits if course.credits is not none else "—" }} 學分</span>
+            <span class="tr-score{% if course.score is not none and course.score < 60 %} is-fail{% endif %}">{{ course.score if course.score is not none else (course.status_mark or "—") }}</span>
+            {{ status_chip(record_state(course)) }}
+          </button></li>
+          {% endfor %}
+        </ul>
         {% endfor %}
+        {% else %}
+        <div class="record-cards sv2-deal">
+          {% for term in terms %}
+          <button type="button" class="record-card cred-card" data-cred-open="{{ term.key }}" aria-haspopup="dialog">
+            <span class="cred-card__name">{{ grade_label }} {{ term.label }}</span>
+            <span class="tr-stats"><b>{{ term.courses|length }}</b> 門<b>{{ term.credits }}</b> 學分{% if term.average is not none %}<b>{{ term.average }}</b> 平均{% endif %}</span>
+            <span class="cred-card__org">{{ term.courses[:3]|map(attribute='course_name')|join('、') }}{% if term.courses|length > 3 %}…{% endif %}</span>
+            <span class="cred-card__open">點開看課程與成績單 →</span>
+          </button>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% endfor %}
+        {# 點開：這學期的課程＋成績單原圖 #}
+        {% for grade_label, terms in tr_groups %}{% for term in terms %}
+        <dialog class="cred-dialog tr-dialog" id="{{ term.key }}" aria-labelledby="{{ term.key }}-title">
+          <div class="cred-dialog__head"><h2 id="{{ term.key }}-title">{{ grade_label }} {{ term.label }}</h2><span class="muted small">{{ term.courses|length }} 門・{{ term.credits }} 學分{% if term.average is not none %}・平均 {{ term.average }}{% endif %}</span><button type="button" class="cred-dialog__close" data-cred-close aria-label="關閉">×</button></div>
+          <div class="cred-dialog__body">
+            <div class="cred-dialog__img">
+              {% set doc = term.docs[0] if term.docs else none %}
+              {% if doc and not doc.display_name.lower().endswith('.pdf') %}<img src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" alt="{{ grade_label }}{{ term.label }}成績單" loading="lazy">
+              {% elif doc %}<iframe src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" title="{{ grade_label }}{{ term.label }}成績單 PDF" loading="lazy"></iframe>
+              {% else %}<p class="muted">這學期的成績沒有對應的成績單檔案。</p>{% endif %}
+            </div>
+            <div class="tr-dialog__courses">
+              <table class="tr-table">
+                <thead><tr><th>課程</th><th>學分</th><th>分數</th></tr></thead>
+                <tbody>{% for course in term.courses %}<tr><td>{{ course.course_name }}</td><td>{{ course.credits if course.credits is not none else "—" }}</td><td class="{{ 'is-fail' if course.score is not none and course.score < 60 else '' }}">{{ course.score if course.score is not none else (course.status_mark or "—") }}</td></tr>{% endfor %}</tbody>
+              </table>
+            </div>
+          </div>
+          {% if term.docs %}<div class="cred-dialog__actions">
+            {% for d in term.docs %}<a class="button button--small" href="{{ url_for('student.learning_profile_document_review', document_id=d.id) }}">修改成績{% if term.docs|length > 1 %}（{{ d.display_name }}）{% endif %}</a>
+            <a class="button button--small button--line" href="{{ url_for('student.learning_profile_document_view', document_id=d.id) }}" target="_blank" rel="noopener">開新分頁看原檔</a>{% endfor %}
+          </div>{% endif %}
+        </dialog>
+        {% endfor %}{% endfor %}
+        <script>
+          (function () {
+            document.querySelectorAll("[data-cred-open]").forEach(function (b) {
+              b.addEventListener("click", function () { var d = document.getElementById(b.getAttribute("data-cred-open")); if (d && d.showModal) d.showModal(); });
+            });
+            document.querySelectorAll(".cred-dialog").forEach(function (d) {
+              d.querySelector("[data-cred-close]").addEventListener("click", function () { d.close(); });
+              d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+            });
+          })();
+        </script>
         {% else %}
         <p class="paper-empty">確認成績單後，課程會列在這裡。</p>
         {% endif %}

@@ -779,3 +779,32 @@ html[data-staff-ui="student"] .dropzone > input.dropzone__input[type="file"] {
   [data-layout="v3"] .v3-files::before, [data-layout="v3"] .v3-files__glow::before { animation: none !important; }
 }
 html[data-layout="v3"][data-perf-saver="on"] :is(.v3-files::before, .v3-files__glow::before) { animation: none !important; }
+
+/* 11-29：自傳「送出前，系統幫你看過一遍」只看到「知道了」（使用者截圖）。
+   原因：視窗接在送出鈕旁、往上展開，但外層工具列與寫作區都是 overflow: hidden，超出寫作區上緣的部分被裁掉。
+   改成固定在畫面正中央（不受外層裁切），內容太長時視窗內捲動。 */
+html[data-layout="v3"] .f5 .f5-send__dialog:not([hidden]) {
+  position: fixed !important; top: 50% !important; left: 50% !important; right: auto !important; bottom: auto !important;
+  inset-block-start: 50% !important; inset-inline: auto !important;
+  transform: translate(-50%, -50%); z-index: 95; width: min(420px, calc(100vw - 24px)) !important;
+  max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+/* 上面的置中用 transform 會被視窗原本的打開動畫蓋掉（手機偏出畫面）；改用四邊 0＋margin auto 置中 */
+html[data-layout="v3"] .f5 .f5-send__dialog:not([hidden]) {
+  inset: 0 !important; margin: auto !important; transform: none; height: fit-content;
+}
+
+/* 11-29：自傳／備審 A4 編輯區「全景」（js/layout-v3/a4-fullscreen.js）。電腦、平板、手機都鋪滿畫面，只剩紙張區一條捲軸 */
+html.a4-full, html.a4-full body { overflow: hidden !important; }
+html.a4-full .bio-paper-workspace.is-a4-full {
+  position: fixed !important; inset: 0 !important; z-index: 85; margin: 0 !important; width: auto !important; max-width: none !important;
+  height: 100vh !important; height: 100dvh !important; max-height: none !important; border-radius: 0 !important;
+  background: var(--bg, #f1ebe2); box-shadow: none !important;
+}
+html.a4-full .bio-paper-workspace.is-a4-full > .bio-document-layout {
+  height: calc(100dvh - var(--a4-bar, 68px)) !important; max-height: none !important;
+}
+html.a4-full .bio-paper-workspace.is-a4-full .bio-a4-stage { height: 100% !important; max-height: none !important; }
+html.a4-full :is(.topbar, .v3-tabbar, .v3-files, .v3-edge, .assistant, #staff-sidebar, .sidebar-resizer, .rz-history-float, .tour-invite) { visibility: hidden !important; }
+.a4-full-btn { flex: none; }
+.a4-full-btn[aria-pressed="true"] { background: var(--ink, #2b2622) !important; color: var(--card, #fff) !important; border-radius: 999px; }

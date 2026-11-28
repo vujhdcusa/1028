@@ -1,3 +1,20 @@
+## 2026-11-29｜Claude｜成績單照證照改版；自傳送出檢查視窗看不到修正；A4 編輯區「全景」（分支 claude/sidebar-1128）
+
+- 使用者：
+  - 成績單也照證照這樣改。
+  - 自傳「送出前，系統幫你看過一遍」只看到「知道了」。
+  - A4 編輯區要能點進去全景檢視、有退出；不然整頁一條捲軸、紙張區又一條，太擠。電腦、平板、手機都要考慮。
+- 修改：
+  - `app/routes/student.py`：成績依 `year_for_placement` 換算專一到專五，再分上學期、下學期（各種寫法統一），每學期算門數、學分、平均，並找出對應的成績單原檔。
+  - `app/templates/learning_profile.html`、`app/static/css/credentials-page.css`：成績與學分改成年級分組；卡片一學期一張（門數、學分、平均、前三門課），清單一門一行（課程、學分、分數、狀態，不及格標紅）；點開是學期視窗：左邊成績單原圖或 PDF、右邊課程表，附修改成績、開新分頁看原檔。原本標題「3年級／112 學年度」混用的問題一併統一。
+  - `app/static/css/layout-v3/student-sidebar.css`：
+    - 送出檢查視窗：原本接在送出鈕旁往上展開，但外層工具列與寫作區都是 overflow: hidden，被裁到只剩「知道了」；改成固定在畫面正中央（四邊 0＋margin auto 置中，不用 transform，避免被打開動畫蓋掉），內容長時視窗內捲動。
+    - 全景樣式：編輯區固定鋪滿畫面、整頁不捲動、紙張區高度＝畫面高度減工具列實際高度；頂端列、側欄、底部列、小幫手先藏起來。
+  - 新增 `app/static/js/layout-v3/a4-fullscreen.js`（`base.html` 載入）：工具列加「全景」鈕，按下變「退出」，Esc 也能退出；量工具列實際高度（手機會換行變高）。
+  - 測試：`tests/test_student_sidebar_v3.py` 新增成績單頁與全景兩項（全景在測試帳號沒有 A4 編輯區時明白顯示略過，實際功能以 5081 實測為準）；`tests/test_course_grade_level.py` 改成檢查「只填三年級」的課程放在專三那一組；`tests/test_record_status.py` 成績單的狀態標籤改從清單版數。
+- 驗證：5081 自傳頁全景：1280 寬鋪滿、工具列 60px、紙張區到底、整頁不捲、紙張區可捲、頂端列藏起；768 寬同樣；375 寬鋪滿，紙張區到手機工具列（需要、資料、小助手…）上方；三種寬度 Esc 都退出。送出檢查視窗：1180×566 深色與 375 寬都完整置中、標題看得到。成績單（113534901）：專一 32 門、專二 31 門、專三 24 門，學期卡片 6 張，點開 16 門課並顯示成績單 PDF。測試：`test_student_sidebar_v3.py` 43 項通過 1 項略過、`test_record_status.py` 5、`test_course_grade_level.py` 6、`test_learning_profile_upload.py` 32、`test_learning_profile_reanalysis.py` 34、`test_award_records.py` 31、`test_end_to_end_mainline.py` 1、`test_my_data_overview.py` 16、`test_apple_spacing.py` 31、`test_walk_fix_d.py` 28 項通過。
+- 下一步：分支未合併、未推送。
+
 ## 2026-11-29｜Claude｜證照頁分年級、可點開看圖、卡片／清單切換；手動登錄同一頁上傳加填寫；我的檔案光圈改跑動光點（分支 claude/sidebar-1128）
 
 - 使用者：

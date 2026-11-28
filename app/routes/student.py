@@ -327,10 +327,49 @@ def _learning_profile_page(kind):
         for key in (1, 2, 3, 4, 5, None):
             if key in buckets:
                 cred_groups.append((names[key], sorted(buckets[key], key=lambda c: (c.issue_date is None, c.issue_date, c.id))))
+    # 11-29 使用者：成績單也照證照的做法——依專一到專五、再依上下學期分組；一學期一張卡（點開看課程與成績單原圖），清單一門一行
+    tr_groups = []
+    if kind == "transcript":
+        from app.services.journey_service import grade_for
+        profile = user.student_profile
+        admission = profile.admission_year if profile else None
+
+        def term_of(value):
+            text = str(value or "").strip()
+            if text in ("1", "上", "上學期", "第一學期", "第1學期"):
+                return 1
+            if text in ("2", "下", "下學期", "第二學期", "第2學期"):
+                return 2
+            return 0
+        years = {}
+        for course in courses:
+            year = course.year_for_placement
+            grade = grade_for(year, admission) if isinstance(year, int) else None
+            years.setdefault(grade if grade in (1, 2, 3, 4, 5) else None, {}).setdefault(term_of(course.semester), []).append(course)
+        names = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五", None: "年級不明"}
+        term_names = {1: "上學期", 2: "下學期", 0: "學期不明"}
+        for grade in (1, 2, 3, 4, 5, None):
+            if grade not in years:
+                continue
+            terms = []
+            for term in (1, 2, 0):
+                items = years[grade].get(term)
+                if not items:
+                    continue
+                scores = [float(c.score) for c in items if isinstance(c.score, (int, float))]
+                credits = sum(c.credits for c in items if isinstance(c.credits, int))
+                docs = []
+                for c in items:
+                    if c.source_document and c.source_document not in docs:
+                        docs.append(c.source_document)
+                terms.append({"key": f"tr-{grade or 0}-{term}", "label": term_names[term], "courses": items,
+                              "average": round(sum(scores) / len(scores)) if scores else None,
+                              "credits": credits, "docs": docs})
+            tr_groups.append((names[grade], terms))
     view = "list" if request.args.get("view") == "list" else "card"
     return render_template(
         "learning_profile.html",
-        cred_groups=cred_groups, view=view,
+        cred_groups=cred_groups, tr_groups=tr_groups, view=view,
         user=user,
         kind=kind,
         documents=documents,

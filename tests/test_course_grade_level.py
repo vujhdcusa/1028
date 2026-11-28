@@ -51,8 +51,9 @@ def test_my_five_years_places_course_with_only_grade_level_into_that_grade(tmp_p
 def test_learning_profile_list_shows_grade_level_when_school_year_missing(tmp_path):
     html = grade_app(tmp_path).get("/student/learning-profile").get_data(as_text=True)
 
-    row = html.split("模擬資料結構", 1)[0].rsplit("<tr>", 1)[1]
-    assert "三年級" in row
+    # 11-29 起成績依專一到專五分組：只有 grade_level「三年級」的課程要放在「專三」那一組（點開的學期視窗標題是「專三 …」）
+    dialog = next(part for part in html.split("<dialog")[1:] if "模擬資料結構" in part.split("</dialog>", 1)[0])
+    assert "專三" in dialog.split("</h2>", 1)[0]
 
 
 def test_confirm_rejects_grade_level_above_students_current_grade(tmp_path):
