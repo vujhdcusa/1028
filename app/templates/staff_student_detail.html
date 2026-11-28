@@ -46,6 +46,13 @@
     <p class="small">導師確認狀態：{{ {"pending": "等待導師確認", "confirmed": "導師已確認", "needs_revision": "導師請學生修改"}.get(t.review.status, "") if t.review else "尚未送審" }}{% if t.review and t.review.status == "confirmed" and t.review.autobiography_viewed is not none %}（{{ "已檢視自傳" if t.review.autobiography_viewed else "未檢視自傳" }}）{% endif %}</p>
     {% else %}<p class="muted">還沒有目標校系。</p>{% endfor %}</section>
 
+  {# 2026-11-29 使用者決定：科助看得到學生全部資料，只有自傳與實習履歷不能看（只有科主任看得到） #}
+  {% if d.private_hidden %}
+  <section class="work-panel" id="autobiography" data-private-hidden>
+    <h2>自傳與實習履歷</h2>
+    <p class="muted">自傳與實習履歷只有科主任與班導看得到。</p>
+  </section>
+  {% else %}
   <section class="work-panel" id="autobiography">
     <h2>自傳</h2>
     {% for t in d.targets if t.autobiography %}
@@ -130,6 +137,7 @@
       <p class="muted">學生尚未填寫實習履歷草稿。</p>
     {% endif %}
   </section>
+  {% endif %}
 
   {% if d.transfer %}<section class="work-panel" id="transfer"><h2>轉學抵免進度</h2>
     <p>狀態：{{ {"not_started": "尚未申請", "submitted": "已送出申請", "needs_documents": "需要補交資料", "completed": "本人記錄已完成"}.get(d.transfer.status, "未知") }}{% if d.transfer.teacher_confirmed %}　已由 {{ d.transfer.teacher.display_name if d.transfer.teacher else "科辦" }} 確認{% endif %}</p>

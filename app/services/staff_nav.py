@@ -7,7 +7,7 @@
 from flask import url_for
 from werkzeug.routing import BuildError
 
-from app.services import assistant_permissions, teacher_permissions
+from app.services import assistant_permissions, staff_roles, teacher_permissions
 
 
 def _optional(label, endpoint, icon):
@@ -19,7 +19,12 @@ def _optional(label, endpoint, icon):
 
 
 def _chief(user):
-    return user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任")
+    return staff_roles.is_chief(user)
+
+
+def _chief_or_assistant(user):
+    # 2026-11-29 檢視身分組合併：原本寫死 ("主任", "副主任", "科助")，漏了代理主任；改用 staff_roles 同一份名單
+    return staff_roles.is_chief(user) or staff_roles.is_assistant(user)
 
 
 def staff_nav_groups(user):
@@ -37,7 +42,7 @@ def staff_nav_groups(user):
         ]
     if user.role == "staff":
         data = [("年級總覽", url_for("main.grade_overview"), "chart")] if assistant_permissions.allowed(user, "grade_overview") else []
-        if user.job_title in ("主任", "副主任", "科助") and assistant_permissions.allowed(user, "meeting_view"):
+        if _chief_or_assistant(user) and assistant_permissions.allowed(user, "meeting_view"):
             data.append(("達成率與預警", url_for("staff.meeting_data"), "chart"))
         if _chief(user):
             data += [("全年級學生", url_for("staff.chief_students"), "people")]
@@ -47,7 +52,7 @@ def staff_nav_groups(user):
             data += [("全年級學生", url_for("staff.chief_students"), "people")]
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
         # 主任端走查 2026-11-26：轉科案件要主任確認，但入口只是「轉學生」頁裡的一個小字連結；改成側欄一項
-        if user.job_title in ("主任", "副主任", "科助") and assistant_permissions.allowed(user, "transfer_review"):
+        if _chief_or_assistant(user) and assistant_permissions.allowed(user, "transfer_review"):
             data.append(("轉科案件", url_for("staff.transfer_reviews"), "swap"))
         groups = [
             ("開始", "home", [("工作台", url_for("main.staff_dashboard"), "home")]),
@@ -58,7 +63,7 @@ def staff_nav_groups(user):
             groups.append(("班級與權限", "key", [("導師班級", url_for("staff.classes"), "class"),
                                               ("科助權限", url_for("staff.assistant_permission_page"), "key"),
                                               ("導師權限", url_for("staff.teacher_permission_page"), "key")]))
-        if user.job_title in ("主任", "副主任", "科助"):
+        if _chief_or_assistant(user):
             # 2026-11-27 使用者：主任、副主任、科助可以發校內公告（有日期的進對象行事曆）
             groups.append(("校內公告", "file", [("發布公告", url_for("announcement.staff_list"), "file")]))
         groups += [

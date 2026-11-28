@@ -71,10 +71,22 @@ ADMIN_PASSWORD = os.environ.get("DEMO_ADMIN_PASSWORD") or DEMO_PASSWORD
 # 2026-11-29 使用者：通行金鑰與「管理員一定要第二步驗證」還沒實測完，先拿出來，管理員照舊走快速登入。
 # 程式保留（資料庫遷移有前後順序，不能整段撤掉）；實測通過後在 .env 設 DEMO_ADMIN_SECOND_STEP=1 就恢復（風險評鑑 R1、R4）。
 ADMIN_SECOND_STEP = os.environ.get("DEMO_ADMIN_SECOND_STEP", "").strip().lower() in ("1", "true", "yes")
+CUSTOM_ADMIN_PASSWORD = bool(os.environ.get("DEMO_ADMIN_PASSWORD"))
 DEMO_ACCOUNTS.append(
-    # 開第二步驗證時管理員不放密碼：不出現在快速登入，要自己輸入密碼並通過第二步驗證
-    {"role": "admin", "label": "管理者", "username": "admin", "password": None if ADMIN_SECOND_STEP else ADMIN_PASSWORD,
-     "name": "系統管理者"})
+    # 開第二步驗證時管理員不放密碼：不出現在快速登入，要自己輸入密碼並通過第二步驗證。
+    # 2026-11-29 檢視：.env 設了自己的 DEMO_ADMIN_PASSWORD 也不放，否則這組密碼會印在公開登入頁上
+    {"role": "admin", "label": "管理者", "username": "admin",
+     "password": None if (ADMIN_SECOND_STEP or CUSTOM_ADMIN_PASSWORD) else DEMO_PASSWORD, "name": "系統管理者"})
+
+
+def local_admin_quick_password():
+    """只在伺服器電腦上（localhost）顯示的管理員快速登入要帶哪組密碼；None 表示不顯示。
+    - 第二步驗證關、用自己的密碼：公開登入頁不列，只有本機列（帶自己的密碼）。
+    - 第二步驗證開、沿用示範密碼：本機列（之後仍要第二步驗證）。
+    - 其他情況：公開清單已經有管理員，或設了自己的密碼又要第二步，就不列。"""
+    if CUSTOM_ADMIN_PASSWORD:
+        return None if ADMIN_SECOND_STEP else ADMIN_PASSWORD
+    return DEMO_PASSWORD if ADMIN_SECOND_STEP else None
 
 # 展示資料庫每次重開都重建：管理員的驗證碼、備用碼、通行金鑰在重建前讀出、重建後寫回（風險評鑑 R5）
 ADMIN_SECURITY_TABLES = {"user_backup_codes": ("code_hash", "used_at", "created_at"),
@@ -443,7 +455,7 @@ def main():
         # 11-28 使用者要求：在伺服器電腦上直接開（localhost）時，管理員也有快速登入；經公開網址看不到。
         # 只有管理員密碼沿用示範密碼時才給；在 .env 設了 DEMO_ADMIN_PASSWORD 就不顯示
         # 第二步驗證關著時，管理員已經在一般快速登入清單裡，這裡不用再多列一個
-        "DEMO_ADMIN_QUICK_PASSWORD": None if (os.environ.get("DEMO_ADMIN_PASSWORD") or not ADMIN_SECOND_STEP) else DEMO_PASSWORD,
+        "DEMO_ADMIN_QUICK_PASSWORD": local_admin_quick_password(),
     })
     app.config["DOCUMENT_ANALYSIS_PROVIDER"] = real_ocr_provider(app.config["DOCUMENT_ANALYSIS_PROVIDER"])
     print(f"OCR 模式：{app.config['DOCUMENT_ANALYSIS_PROVIDER']}")
@@ -462,7 +474,8 @@ def main():
     print(f"展示網站：http://127.0.0.1:{port}")
     print(f"帳號（密碼都是 {DEMO_PASSWORD}）：學生 113534901、113534902、111534903｜導師 teacher01｜科辦 staff01（科助）、chief01（主任）")
     print("管理者 admin：密碼" + ("由 .env 的 DEMO_ADMIN_PASSWORD 設定" if os.environ.get("DEMO_ADMIN_PASSWORD")
-                                 else "沿用示範密碼（建議在 .env 設 DEMO_ADMIN_PASSWORD）") + "，登入一定要第二步驗證。")
+                                 else "沿用示範密碼（建議在 .env 設 DEMO_ADMIN_PASSWORD）")
+          + ("，登入一定要第二步驗證。" if ADMIN_SECOND_STEP else "，第二步驗證目前關著（DEMO_ADMIN_SECOND_STEP）。"))
     print("管理者的驗證設定：" + ("已保留，照常用手機或通行金鑰登入。" if kept
                               else f"還沒綁定，請在這台電腦上開 http://localhost:{port}/admin/login 完成第一次設定。"))
     app.run(port=port, debug=False, request_handler=DemoRequestHandler)

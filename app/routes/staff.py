@@ -111,8 +111,11 @@ def chief_student_detail(student_id):
         student = User.query.filter_by(username=str(student_id), role="student").first()
     if not student or student.role != "student" or not student.student_profile:
         abort(404)
-    audit_service.record(user, "staff.student_view", "user", student.id, {"sections": view.SECTIONS}, commit=True)
-    return render_template("staff_student_detail.html", user=user, d=view.detail(student))
+    from app.services import staff_roles
+    include_private = staff_roles.is_chief(user)  # 科助看不到自傳與實習履歷（2026-11-29 使用者決定）
+    audit_service.record(user, "staff.student_view", "user", student.id,
+                         {"sections": view.sections_for(include_private)}, commit=True)
+    return render_template("staff_student_detail.html", user=user, d=view.detail(student, include_private))
 
 
 @staff_bp.get("/staff/documents/<int:document_id>/view")

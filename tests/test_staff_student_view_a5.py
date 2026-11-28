@@ -187,3 +187,21 @@ def test_chief_students_list_displays_targets_and_bio_status(app):
     # 檢查學生列內容
     assert "國立臺北商業大學" in html
     assert "草稿中" in html or "已通過" in html or "待審閱" in html
+
+
+def test_assistant_detail_hides_autobiography_and_internship_resume(app):
+    """2026-11-29 使用者決定：科助看得到學生全部資料，只有自傳與實習履歷不能看。"""
+    _, asst_id, student_id, _ = _setup_staff_and_student(app)
+    client = app.test_client()
+    client.post("/staff/login", data={"username": "asst_a5", "password": "pw"})
+    resp = client.get(f"/staff/students/{student_id}")
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+    assert "data-private-hidden" in html
+    for secret in ("從小就對資訊管理充滿熱情", "從專科一年級起", "這句寫得很具體", "115年2月至6月", "家境純樸", "0912345678"):
+        assert secret not in html
+    assert "目標校系與備審" in html and "國立臺北商業大學" in html  # 其他資料照常看得到
+    with app.app_context():
+        log = AuditLog.query.filter_by(user_id=asst_id, action="staff.student_view").order_by(AuditLog.id.desc()).first()
+        sections = (log.detail_json or {}).get("sections", [])
+        assert "自傳" not in sections and "實習履歷" not in sections and "獎懲" in sections

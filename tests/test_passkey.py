@@ -320,3 +320,19 @@ def test_demo_admin_second_step_switch_defaults_off(monkeypatch):
     on = load_run_demo()
     admin = [a for a in on.DEMO_ACCOUNTS if a["role"] == "admin"]
     assert on.ADMIN_SECOND_STEP is True and admin[0]["password"] is None  # 開了就不放密碼、要第二步
+
+
+def test_custom_admin_password_never_on_public_login(monkeypatch):
+    """2026-11-29 檢視：第二步驗證關著時，.env 設的 DEMO_ADMIN_PASSWORD 不能出現在公開登入頁的快速登入；只在本機列。"""
+    monkeypatch.delenv("DEMO_ADMIN_SECOND_STEP", raising=False)
+    monkeypatch.setenv("DEMO_ADMIN_PASSWORD", "only-on-server-1129")
+    demo = load_run_demo()
+    assert all(a["password"] != "only-on-server-1129" for a in demo.DEMO_ACCOUNTS)
+    assert [a["password"] for a in demo.DEMO_ACCOUNTS if a["role"] == "admin"] == [None]
+    assert demo.local_admin_quick_password() == "only-on-server-1129"
+    monkeypatch.setenv("DEMO_ADMIN_SECOND_STEP", "1")
+    assert load_run_demo().local_admin_quick_password() is None
+    monkeypatch.delenv("DEMO_ADMIN_PASSWORD")
+    assert load_run_demo().local_admin_quick_password() == load_run_demo().DEMO_PASSWORD
+    monkeypatch.delenv("DEMO_ADMIN_SECOND_STEP")
+    assert load_run_demo().local_admin_quick_password() is None  # 公開清單已經有管理員（示範密碼）

@@ -79,3 +79,14 @@ def test_local_emails_fill_teachers_without_overwriting(app, tmp_path):
 
 def test_testing_mode_ignores_instance_file(app):
     assert roster_seed.apply_local_emails() == 0
+
+
+def test_transfer_students_appear_on_transfer_page(app):
+    """2026-11-29 檢視：10 位轉學生要有轉學抵免紀錄，轉學生頁才列得出來；重跑不重複。"""
+    from app.models import TransferCreditRecord
+    from app.services import transfer_student_service
+    roster_seed.seed(TODAY)
+    roster_seed.seed(TODAY)
+    assert TransferCreditRecord.query.count() == 10
+    rows = transfer_student_service.rows()
+    assert len(rows) == 10 and all("轉學生" in row["record"].student.display_name for row in rows)

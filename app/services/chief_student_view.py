@@ -124,8 +124,27 @@ def class_names():
     return sorted({p.class_name for p in StudentProfile.query.all() if p.class_name})
 
 
-def detail(student):
-    """學生詳細頁要的所有區塊（唯讀）。"""
+PRIVATE_SECTIONS = ("自傳", "實習履歷")
+
+
+def sections_for(include_private):
+    """這次打開詳細頁看得到的區塊（寫進操作紀錄）。"""
+    return [name for name in SECTIONS if include_private or name not in PRIVATE_SECTIONS]
+
+
+def detail(student, include_private=True):
+    """學生詳細頁要的所有區塊（唯讀）。
+    include_private=False（科助）：拿掉自傳、導師建議、段落註解與實習履歷（2026-11-29 使用者決定：科助只有這兩項不能看）。"""
+    data = _detail(student)
+    if not include_private:
+        for target in data["targets"]:
+            target.update(autobiography=None, suggestions=[], comments=[])
+        data["internship_resume"] = None
+    data["private_hidden"] = not include_private
+    return data
+
+
+def _detail(student):
     from app.models.attendance import AttendanceSummary
     from app.models import AutobiographySuggestion, AutobiographyComment
     from app.services import internship_resume_draft

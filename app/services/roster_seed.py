@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import current_app
 
 from app.extensions import db
-from app.models import StudentProfile, User
+from app.models import StudentProfile, TransferCreditRecord, User
 from app.services import identities
 from app.services.journey_service import academic_year_of
 
@@ -72,7 +72,7 @@ def _add_user(username, name, role, title=None):
     return user
 
 
-def _add_student(rng, student_no, name, class_name, admission_year):
+def _add_student(rng, student_no, name, class_name, admission_year, transfer=False):
     if StudentProfile.query.filter_by(student_no=student_no).first():
         return False
     user = _add_user(student_no, name + TEST_MARK, "student")
@@ -80,6 +80,9 @@ def _add_student(rng, student_no, name, class_name, admission_year):
         return False
     db.session.add(StudentProfile(user_id=user.id, student_no=student_no, class_name=class_name,
                                   admission_year=admission_year))
+    if transfer:
+        # 2026-11-29 檢視：轉學生頁只列有轉學抵免紀錄的學生；和管理員建立轉學生帳號一樣補一筆「尚未申請」
+        db.session.add(TransferCreditRecord(student_id=user.id, status="not_started", note="轉學生帳號建立"))
     return True
 
 
@@ -144,7 +147,7 @@ def seed(today=None, emails_file=None):
         year = current - grade + 1
         class_name = f"五資{GRADE_NAMES[grade - 1]}{CLASSES_PER_GRADE[index % 2]}"
         added["transfer"] += _add_student(rng, f"{year}534{982 + index}", _name(rng) + "（轉學生）",
-                                          class_name, year)
+                                          class_name, year, transfer=True)
     added["emails"] = apply_local_emails(emails_file)
     db.session.commit()
     return added

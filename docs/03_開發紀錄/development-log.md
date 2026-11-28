@@ -1,3 +1,16 @@
+## 2026-11-29｜Claude｜身分組合併檢視：修 4 個錯誤（分支 codex/oral-aligned-1124）
+
+- 目標：檢查另一個對話 11-28～11-29 把身分組、高峰名單合進展示版（`6d40db6f`）有沒有改錯。完整報告：`docs/05_交接與專案管理/身分組合併檢視_2026-11-29.md`。
+- 合併本身：`git merge-tree` 自動合併結果和 `6d40db6f` 完全相同；兩邊沒有改到同一個檔案，展示版原本的功能沒有被蓋掉。
+- 修正：
+  1. 代理主任側欄少「達成率與預警」「轉科案件」「發布公告」、年級總覽少連結：`app/services/staff_nav.py` 改用 `staff_roles.is_chief`／`is_assistant`；`app/templates/grade_overview.html` 補「代理主任」。
+  2. 科助看得到自傳與實習履歷（違反使用者決定，合併前就有）：`app/routes/staff.py`、`app/services/chief_student_view.py`（`detail(student, include_private)`、`sections_for`）、`app/templates/staff_student_detail.html`；科主任照舊全看得到，操作紀錄的區塊同步。
+  3. 高峰名單 10 位轉學生沒有轉學抵免紀錄、轉學生頁 0 人：`app/services/roster_seed.py` 補一筆「尚未申請」。
+  4. `.env` 設了 `DEMO_ADMIN_PASSWORD` 而第二步驗證關著時，管理員密碼會印在公開登入頁：`scripts/run_demo.py` 改成設了自己的密碼就只在伺服器電腦上快速登入（`local_admin_quick_password`）。
+- 驗證：新增 5 項測試（`tests/test_identities.py` 2、`tests/test_staff_student_view_a5.py` 1、`tests/test_roster_seed.py` 1、`tests/test_passkey.py` 1），換回修正前程式時 5 項全失敗、修正後通過。逐檔重跑：身分組 32、科助詳細頁 4、名單 7、通行金鑰 20、全年級學生 7、側欄外框 30、本機展示 14、管理員頁 10、校內公告 10、達成率 11，全部通過。沒跑整套、沒開瀏覽器、沒推送、沒重開公開站。
+- 另外查證：名單數量（老師 21、科助 1、學生 376 含延畢 6、轉學生 10）與重跑不重複都正確；遷移只有一個 head（`i20261129a01`），空資料庫與既有資料庫都能升級；那 3 項沒過的測試在展示版有 2 項通過，30MB 那項是 worktree 讀到主資料夾 `.env` 的 `MAX_CONTENT_LENGTH_MB=10`，不是程式錯。
+- 下一步：使用者決定公開站 `.env` 要不要設 `DEMO_ADMIN_PASSWORD`、`MAX_CONTENT_LENGTH_MB` 要不要改回 30；launch.json 備份在那個對話的暫存資料夾，要保留請另存。
+
 ## 2026-11-29｜Claude｜展示版先關掉管理員通行金鑰與強制第二步驗證，管理員照舊走快速登入（分支 codex/oral-aligned-1124）
 
 - 使用者：通行金鑰「不是還沒有做好嗎？那就先由快速登錄管道進去」（原本說好等使用者在 5079 實測通過才合，但合併整合版時一起進了展示版）。

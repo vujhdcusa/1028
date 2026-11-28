@@ -112,6 +112,29 @@ def test_acting_chief_is_chief(app):
     assert staff_roles.is_chief(staff)
 
 
+def test_acting_chief_nav_same_as_chief(app):
+    """2026-11-29 檢視：側欄原本寫死 ("主任", "副主任", "科助")，代理主任少了達成率、轉科案件、校內公告。"""
+    from app.services.staff_nav import staff_nav_groups
+    staff = get("stf")
+    with app.test_request_context():
+        staff.job_title = "主任"
+        chief_labels = [label for _, _, items in staff_nav_groups(staff) for label, _, _ in items]
+        staff.job_title = "代理主任"
+        acting_labels = [label for _, _, items in staff_nav_groups(staff) for label, _, _ in items]
+    assert acting_labels == chief_labels
+    assert {"達成率與預警", "轉科案件", "發布公告", "全年級學生"} <= set(acting_labels)
+
+
+def test_acting_chief_sees_meeting_link_on_grade_overview(app):
+    staff = get("stf")
+    staff.job_title = "代理主任"
+    db.session.commit()
+    client = app.test_client()
+    client.post("/staff/login", data={"username": "stf", "password": "pw"})
+    html = client.get("/grade-overview").get_data(as_text=True)
+    assert "data-meeting-link" in html
+
+
 def test_staff_account_create_writes_identity(app):
     from app.services import staff_accounts
     user = staff_accounts.create(get("adm"), {"role": "staff", "username": "newstaff", "display_name": "新科辦（僅為測試資料）",

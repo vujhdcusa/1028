@@ -12,7 +12,7 @@
   <header class="work-heading" data-tour="各年級一列，只算學生已確認的資料。" data-tour-order="1">
     <div><h1>年級總覽</h1>
       <p>以年級為單位，看專一到專五的成績、證照、獎項與上傳檔案。只算學生已確認的資料；年級依入學學年度換算。</p></div>
-    {% if user.role == "staff" and user.job_title in ("主任", "副主任", "科助") %}<a class="button button--line button--small" href="{{ url_for('staff.meeting_data') }}" data-meeting-link>看各班達成率與預警 →</a>{% endif %}
+    {% if user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任", "科助") %}<a class="button button--line button--small" href="{{ url_for('staff.meeting_data') }}" data-meeting-link>看各班達成率與預警 →</a>{% endif %}
   </header>
   <section class="work-panel">
     <p class="small muted mb-1">在學學生 {{ overview.total }} 人{% if overview.unknown_grade %}，其中 {{ overview.unknown_grade }} 人還沒有入學學年度，無法分年級（請管理員在「帳號管理」匯入）{% endif %}。</p>
