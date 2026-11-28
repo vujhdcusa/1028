@@ -55,8 +55,8 @@ def student_nav_groups(user, has_transfer_record=False):
 
     # 11-29 使用者：「我的檔案」底下的子選單要恢復（11-28 曾改成單一入口，使用者要求優先做回來）
     # 11-29 使用者：「我的資料總覽」也要收在側欄「我的檔案」底下（恢復子選單時漏了），放第一項
-    files = [("我的資料總覽", url_for("student.my_data"), "folder"),
-             item("成績單", url_for("student.learning_profile"), "file")]
+    files = [("我的資料總覽", url_for("student.my_data"), "grid"),
+             item("成績單", url_for("student.learning_profile"), "transcript")]
     if has_transfer_record:
         files.append(item("抵免進度", url_for("transfer_credit.student_transfer_credit"), "swap"))
     files += [
@@ -67,10 +67,10 @@ def student_nav_groups(user, has_transfer_record=False):
         item("課程學習成果", url_for("student.portfolio_list", category="coursework"), "book"),
     ]
     school = [
-        ("匯入獎懲", url_for("award.award_upload_page"), "file"),
+        ("匯入獎懲", url_for("award.award_upload_page"), "import"),
         ("幹部、社團、志工服務", url_for("student.portfolio_list", category="clubs"), "people"),
-        ("競賽／獎狀", url_for("student.awards"), "award"),
-        ("匯入缺曠", url_for("attendance.records"), "calendar"),
+        ("競賽／獎狀", url_for("student.awards"), "trophy"),
+        ("匯入缺曠", url_for("attendance.records"), "clock"),
         ("作品集", url_for("student.portfolio_list", category="works"), "spark"),
     ]
     return [
@@ -82,19 +82,19 @@ def student_nav_groups(user, has_transfer_record=False):
             ("插大", url_for("student.target_list", track="transfer"), "school"),
             ("地圖找學校", url_for("student.target_list", view="map"), "map"),
             ("推薦排序", url_for("student.matching"), "chart"),
-            ("升學路線比較", url_for("student.pathways"), "swap"),
+            ("升學路線比較", url_for("student.pathways"), "split"),
             ("升學時程", url_for("student.schedule"), "calendar"),
-            ("插大準備", url_for("student.transfer_plans"), "list"),
+            ("插大準備", url_for("student.transfer_plans"), "clipboard"),
             # 「目標校系與志願序」和「二技」是同一頁同一個分頁，拿掉重複的一項（11-28 逐項檢查）
             # 「小助手升學規劃」原本連到的其實是「我的待辦」頁；請小助手規劃的按鈕在「推薦排序」頁
-            ("我的待辦", url_for("agent_plan.issues"), "list"),
+            ("我的待辦", url_for("agent_plan.issues"), "checklist"),
         ]),
         # 自傳收在備審資料底下（11-28 使用者第二次決定：兩個是同一件事，收在一起）
         ("備審資料", "file", [
             ("備審資料", url_for("student.workbench"), "file"),
-            ("自傳", url_for("student.autobiography"), "book"),
+            ("自傳", url_for("student.autobiography"), "pen"),
         ]),
-        ("畢業門檻", "grad", [("畢業門檻", url_for("student.graduation_check"), "grad")]),
+        ("畢業門檻", "flag", [("畢業門檻", url_for("student.graduation_check"), "flag")]),
     ]
 
 

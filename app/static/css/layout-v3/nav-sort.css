@@ -92,3 +92,14 @@ html[data-sidebar="collapsed"] .sb-sort-bar__msg { display: none; }
 @media (prefers-reduced-motion: reduce) {
   [data-nav-sort] :is(.is-pressing, .is-dropped), .sb-sort-bar { transition: none; animation: none; }
 }
+
+/* 11-29 使用者：側欄底下排成一列——「編輯選單排列」在最左邊、「收合側欄」縮成圖示放最右邊；
+   收合側欄時只剩收合的圖示（鉛筆藏起來） */
+@media (min-width: 901px) {
+  .sidebar__foot:has(.sidebar__navedit) { display: flex; align-items: center; gap: 4px; }
+  .sidebar__foot .sidebar__navedit { flex: 1 1 auto; min-width: 0; width: auto; }
+  .sidebar__foot:has(.sidebar__navedit) [data-sidebar-collapse] { flex: none; width: 40px; padding: 0; justify-content: center; }
+  .sidebar__foot:has(.sidebar__navedit) [data-sidebar-collapse] .sidebar__text { display: none; }
+  html[data-sidebar="collapsed"] .sidebar__foot .sidebar__navedit { display: none; }
+  html[data-sidebar="collapsed"] .sidebar__foot:has(.sidebar__navedit) [data-sidebar-collapse] { width: 100%; }
+}
