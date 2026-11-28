@@ -37,7 +37,7 @@
 {% set cur_href = staff_nav_current(groups, active, request.path) %}
 {% set name = user.display_name or user.username %}
 {% set role_label = {"teacher": "導師", "staff": "科助", "admin": "系統管理員"}.get(user.role, "") %}
-{% if user.role == "staff" and user.job_title in ("主任", "副主任") %}{% set role_label = "科主任" ~ ("（副主任）" if user.job_title == "副主任" else "") %}
+{% if user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任") %}{% set role_label = "科主任" ~ ("（副主任）" if user.job_title == "副主任" else ("（代理）" if user.job_title == "代理主任" else "")) %}
 {% elif user.role == "teacher" and user.job_title %}{% set role_label = "導師 · " ~ user.job_title %}{% endif %}
 <header class="topbar" role="banner">
   <button type="button" class="topbar__menu" data-sidebar-open aria-label="開啟選單" aria-expanded="false" aria-controls="staff-sidebar">{{ sicon("menu") }}</button>

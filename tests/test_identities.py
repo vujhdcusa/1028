@@ -1,0 +1,152 @@
+"""身分組與切換目前身分（2026-11-28）：一個人可以同時是導師與代理主任，用選單切換。全部用合成假資料。"""
+import pytest
+
+from app import create_app
+from app.extensions import db
+from app.models import AuditLog, ClassAdvisor, StudentProfile, User, UserIdentity
+from app.services import identities, staff_roles
+
+
+@pytest.fixture()
+def app():
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True,
+                      "WTF_CSRF_ENABLED": False, "TWO_FACTOR_REQUIRED": False,
+                      "ADMIN_TWO_FACTOR_REQUIRED": False, "SECRET_KEY": "test-identities"})
+    with app.app_context():
+        db.create_all()
+        for username, role, title in (("adm", "admin", None), ("tea", "teacher", None),
+                                      ("stf", "staff", "科助"), ("stu", "student", None)):
+            user = User(username=username, display_name=f"{username}（僅為測試資料）", role=role, job_title=title)
+            user.set_password("pw")
+            db.session.add(user)
+        db.session.commit()
+        yield app
+
+
+def get(username):
+    return User.query.filter_by(username=username).one()
+
+
+def actions():
+    return [row.action for row in AuditLog.query.order_by(AuditLog.id)]
+
+
+def test_legacy_user_without_rows_has_single_identity(app):
+    assert identities.available(get("tea")) == [("teacher", None)]
+    assert identities.available(get("adm")) == []
+
+
+def test_grant_staff_identity_to_teacher_keeps_teacher(app):
+    identities.grant(get("adm"), get("tea"), "staff", "代理主任")
+    db.session.commit()
+    teacher = get("tea")
+    assert set(identities.available(teacher)) == {("teacher", None), ("staff", "代理主任")}
+    assert teacher.role == "teacher"  # 給身分不會順便切換
+    assert identities.has_role(teacher, "staff") and identities.has_role(teacher, "teacher")
+    assert "identity.add" in actions()
+
+
+def test_grant_again_updates_title(app):
+    identities.grant(get("adm"), get("tea"), "staff", "科助")
+    identities.grant(get("adm"), get("tea"), "staff", "主任")
+    db.session.commit()
+    assert UserIdentity.query.filter_by(user_id=get("tea").id, role="staff").one().job_title == "主任"
+
+
+@pytest.mark.parametrize("role", ["admin", "student"])
+def test_cannot_grant_admin_or_student(app, role):
+    with pytest.raises(ValueError):
+        identities.grant(get("adm"), get("tea"), role)
+
+
+@pytest.mark.parametrize("username", ["stu", "adm"])
+def test_cannot_grant_to_student_or_admin_account(app, username):
+    with pytest.raises(ValueError):
+        identities.grant(get("adm"), get(username), "staff", "科助")
+
+
+def test_staff_title_must_be_valid(app):
+    with pytest.raises(ValueError):
+        identities.grant(get("adm"), get("tea"), "staff", "校長")
+
+
+def test_switch_changes_current_role_and_title(app):
+    identities.grant(get("adm"), get("tea"), "staff", "代理主任")
+    identities.switch(get("tea"), "staff")
+    db.session.commit()
+    teacher = get("tea")
+    assert (teacher.role, teacher.job_title) == ("staff", "代理主任")
+    assert staff_roles.is_chief(teacher)
+    identities.switch(teacher, "teacher")
+    db.session.commit()
+    assert (get("tea").role, get("tea").job_title) == ("teacher", None)
+    assert actions().count("identity.switch") == 2
+
+
+@pytest.mark.parametrize("role", ["staff", "admin", "student"])
+def test_switch_to_ungranted_role_rejected(app, role):
+    with pytest.raises(ValueError):
+        identities.switch(get("tea"), role)
+    assert get("tea").role == "teacher"
+
+
+def test_revoke_current_identity_falls_back(app):
+    identities.grant(get("adm"), get("tea"), "staff", "代理主任")
+    identities.switch(get("tea"), "staff")
+    identities.revoke(get("adm"), get("tea"), "staff")
+    db.session.commit()
+    teacher = get("tea")
+    assert (teacher.role, teacher.job_title) == ("teacher", None)
+    assert identities.available(teacher) == [("teacher", None)]
+    assert "identity.remove" in actions()
+
+
+def test_revoke_last_identity_rejected(app):
+    with pytest.raises(ValueError):
+        identities.revoke(get("adm"), get("tea"), "teacher")
+
+
+def test_acting_chief_is_chief(app):
+    staff = get("stf")
+    staff.job_title = "代理主任"
+    assert staff_roles.is_chief(staff)
+
+
+def test_staff_account_create_writes_identity(app):
+    from app.services import staff_accounts
+    user = staff_accounts.create(get("adm"), {"role": "staff", "username": "newstaff", "display_name": "新科辦（僅為測試資料）",
+                                              "job_title": "代理主任", "password": "Abcdefg12345!"}, "ukn.edu.tw")
+    db.session.commit()
+    assert UserIdentity.query.filter_by(user_id=user.id).one().job_title == "代理主任"
+
+
+# ---- 任務 2：目前身分是科辦時，仍然是導師 ----
+
+def _advise(app):
+    student = get("stu")
+    db.session.add(StudentProfile(user_id=student.id, student_no="115534910", class_name="五資三孝",
+                                  admission_year=113))
+    from app.services.teacher_scope import effective_school_year
+    db.session.add(ClassAdvisor(teacher_id=get("tea").id, class_name="五資三孝", school_year=effective_school_year()))
+    identities.grant(get("adm"), get("tea"), "staff", "代理主任")
+    db.session.commit()
+
+
+def test_advisor_still_found_while_switched_to_staff(app):
+    from app.services import teacher_scope
+    _advise(app)
+    identities.switch(get("tea"), "staff")
+    db.session.commit()
+    assert [u.username for u in teacher_scope.advisors_for_student(get("stu"))] == ["tea"]
+    assert teacher_scope.advised_classes(get("tea")) == ["五資三孝"]
+
+
+def test_class_assignment_accepts_teacher_identity_while_staff(app):
+    from app.services import class_assignment_service
+    identities.grant(get("adm"), get("tea"), "staff", "代理主任")
+    identities.switch(get("tea"), "staff")
+    db.session.commit()
+    class_assignment_service.add(get("adm"), get("tea").id, "五資三忠", 115)
+    assert get("tea") in class_assignment_service.page_data()["teachers"]
+    with pytest.raises(class_assignment_service.AssignmentError):
+        class_assignment_service.add(get("adm"), get("stf").id, "五資三忠", 115)

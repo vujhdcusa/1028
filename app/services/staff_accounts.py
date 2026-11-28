@@ -12,7 +12,7 @@ from app.models import AuditLog, User
 from app.services import password_policy
 
 ROLES = {"teacher": "老師", "staff": "科辦", "admin": "管理員"}
-STAFF_TITLES = ("主任", "副主任", "科助", "其他行政人員")
+STAFF_TITLES = ("主任", "副主任", "代理主任", "科助", "其他行政人員")
 USERNAME = re.compile(r"[A-Za-z0-9._-]{3,50}")
 
 
@@ -57,7 +57,7 @@ def clean_title(role, title, other=""):
     other = (other or "").strip()
     if role == "staff":
         if title not in STAFF_TITLES:
-            raise ValueError("請選擇科辦職稱：主任、副主任、科助或其他行政人員。")
+            raise ValueError("請選擇科辦職稱：主任、副主任、代理主任、科助或其他行政人員。")
         if title == "其他行政人員" and other:
             title = other
     elif title == "其他行政人員" and other:
@@ -105,6 +105,8 @@ def create(actor, form, staff_domain):
     db.session.flush()
     db.session.add(AuditLog(user_id=actor.id, action="staff.account.create", target_type="user", target_id=user.id,
                             detail_json={"role": role, "job_title": title, "google_only": google_only}))
+    from app.services import identities
+    identities.record_new_account(user, actor)
     return user
 
 

@@ -91,6 +91,11 @@ WRONG_PAGE = {
 }
 
 
+def _teacher_ids():
+    from app.services import identities
+    return identities.teacher_ids_subquery()
+
+
 def _portal_of(role):
     return next((name for name, portal in PORTALS.items() if role in portal["roles"]), "student")
 
@@ -813,7 +818,7 @@ def admin_dashboard():
         todos=todos,
         todo_total=sum(1 for todo in todos if todo["count"]),
         student_count=User.query.filter_by(role="student", is_active=True).count(),
-        teacher_count=User.query.filter_by(role="teacher", is_active=True).count(),
+        teacher_count=User.query.filter(User.id.in_(_teacher_ids()), User.is_active.is_(True)).count(),
         staff_count=User.query.filter_by(role="staff", is_active=True).count(),
     )
 
