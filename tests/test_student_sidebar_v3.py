@@ -460,3 +460,22 @@ def test_works_page_like_credentials(tmp_path):
     assert "還沒有作品" in page or 'class="cred-year"' in page
     assert client.get("/student/portfolio?category=works&view=list").status_code == 200
     assert "<section class=\"pf-cabinet\"" in client.get("/student/portfolio?category=project").get_data(as_text=True)
+
+
+def test_page_change_shows_a_thin_top_progress_line_every_time(browser, tmp_path):
+    """11-29 使用者：換頁大卡片只在等超過 0.3 秒時跳出來，看起來隨機、礙眼 → 改成頂端 3px 細進度線，每次換頁都一樣。"""
+    client = login(_app(tmp_path))
+    page_html = _html(client)
+    assert 'class="v3-progress" data-v3-progress' in page_html and "v3-loader" not in page_html
+    with open_page(browser, client, "/student/dashboard", width=1280, height=800) as page:
+        page.wait_for_timeout(300)
+        line = page.locator("[data-v3-progress]")
+        box = line.bounding_box()
+        assert box["y"] == 0 and box["height"] == 3 and box["width"] >= 1279  # 貼在最上面、整條寬、3px
+        assert page.evaluate("getComputedStyle(document.querySelector('[data-v3-progress] > span')).opacity") == "0"  # 平常看不到
+        page.click('#staff-sidebar a[href="/student/graduation-check"]')
+        page.wait_for_load_state("load")
+        cls = page.get_attribute("[data-v3-progress]", "class")
+        assert "is-arrive" in cls, cls  # 新頁接著上一頁的線跑滿
+        page.wait_for_timeout(900)
+        assert page.evaluate("getComputedStyle(document.querySelector('[data-v3-progress] > span')).opacity") == "0"  # 跑滿後淡出

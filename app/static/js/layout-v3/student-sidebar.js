@@ -141,42 +141,34 @@
     });
   });
 
-  // 換頁載入：點連結後 0.3 秒新頁還沒出現，才蓋上五年路線（11-28 設計：不能拖慢操作）
-  var loader = document.querySelector("[data-v3-loader]");
-  if (loader) {
-    var timer = null;
-    var hide = function () { clearTimeout(timer); loader.hidden = true; };
-    // 11-29 修正：點了只開視窗、不換頁的連結（例如首頁桌面的紙卡）也跳出「資料載入中」。
-    // 原因：這裡在捕獲階段先判斷，頁面自己的程式還沒來得及取消換頁。
-    // 改成 0.3 秒到時再確認兩件事：點擊沒被頁面取消，而且瀏覽器真的開始換頁（beforeunload 有發生）。
-    var leaving = false;
-    window.addEventListener("beforeunload", function () { leaving = true; });
+  // 換頁載入：頂端細進度線（11-29 使用者：原本的大卡片只在等超過 0.3 秒時出現，看起來隨機、礙眼）。
+  // 規則固定：只要真的離開這一頁（beforeunload）就從左往右跑；新頁一出來就從八成跑滿再淡出。
+  // 下載檔案的連結不算換頁；被別的「確定要離開嗎」擋下來時，10 秒後自己收掉。
+  var bar = document.querySelector("[data-v3-progress]");
+  if (bar) {
+    var KEY = "v3-progress", skip = false, stuck = null;
     document.addEventListener("click", function (event) {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       var a = event.target.closest && event.target.closest("a[href]");
-      if (!a || a.target || a.hasAttribute("download") || a.hasAttribute("data-journey-docx") || a.hasAttribute("data-no-loader")) return;
-      var url;
-      try { url = new URL(a.href, location.href); } catch (e) { return; }
-      if (url.origin !== location.origin || /\.(docx|zip|pdf|xlsx|png|jpe?g)$/i.test(url.pathname)) return;
-      if (url.pathname === location.pathname && url.search === location.search) return;  // 同一頁、只換錨點
-      clearTimeout(timer);
-      leaving = false;
-      timer = setTimeout(function () {
-        if (event.defaultPrevented || !leaving) return;
-        // 每次重新播：先拿掉再放回，動畫才會從頭開始
-        var clone = loader.cloneNode(true);
-        clone.hidden = false;
-        loader.parentNode.replaceChild(clone, loader);
-        loader = clone;
-        setTimeout(hide, 12000);
-      }, 300);
+      skip = !!(a && (a.target || a.hasAttribute("download") || a.hasAttribute("data-journey-docx") || a.hasAttribute("data-no-loader") ||
+        /\.(docx|zip|pdf|xlsx|png|jpe?g)$/i.test(a.pathname || "")));
     }, true);
-    window.addEventListener("pageshow", hide);
-    window.addEventListener("pagehide", function () { clearTimeout(timer); });
-    // 使用者按 Esc 或停止載入：收掉動畫；最久 12 秒也一定收掉，不會一直蓋著畫面
-    document.addEventListener("keydown", function (event) { if (event.key === "Escape") hide(); });
-    document.addEventListener("click", function (event) { if (!loader.hidden && event.target.closest("[data-v3-loader]")) hide(); });
-    setTimeout(hide, 0);
+    window.addEventListener("beforeunload", function () {
+      if (skip) { skip = false; return; }
+      bar.className = "v3-progress";
+      void bar.offsetWidth;  // 先回到 0，動畫才會從頭跑
+      bar.classList.add("is-going");
+      try { sessionStorage.setItem(KEY, "1"); } catch (e) { /* 不記也沒關係 */ }
+      clearTimeout(stuck);
+      stuck = setTimeout(function () { bar.className = "v3-progress"; }, 10000);
+    });
+    var came = false;
+    try { came = sessionStorage.getItem(KEY) === "1"; sessionStorage.removeItem(KEY); } catch (e) { came = false; }
+    if (came) {
+      bar.classList.add("is-arrive");
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bar.classList.add("is-done"); }); });
+    }
+    // 按上一頁從快取回來：線收乾淨
+    window.addEventListener("pageshow", function (event) { if (event.persisted) bar.className = "v3-progress"; });
   }
 
   // 「我的檔案」泡泡選單

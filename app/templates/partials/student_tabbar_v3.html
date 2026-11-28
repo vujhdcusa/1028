@@ -64,24 +64,7 @@
   <a class="v3-bubble v3-bubble--all" role="menuitem" href="{{ url_for('student.my_data') }}" style="--c: #5F5E5A; --i: {{ bubbles|length }}; --col: 2; --row: 2;"><span class="v3-bubble__dot">{{ sicon("folder") }}</span><span class="v3-bubble__text">打開我的檔案</span></a>
 </div>
 <div class="v3-bubbles-scrim" data-v3-bubbles-scrim hidden></div>
-{# 換頁載入動畫（11-28 使用者：路線變成進度條，學生在專幾就停在專幾，像小彩蛋）。
-   點連結後 0.3 秒新頁還沒出來才出現；路線從專一亮到目前年級，停的地方放一片小拼圖；專五亮到底拼上最後一塊。 #}
-{% set g = grade or 1 %}
-<div class="v3-loader" data-v3-loader data-grade="{{ g }}" role="status" aria-live="polite" hidden>
-  <div class="v3-loader__card">
-    <svg class="v3-loader__route" viewBox="0 0 320 90" aria-hidden="true">
-      <path class="v3-loader__track" d="M20 60 C 70 10, 110 80, 160 40 S 250 20, 300 50"/>
-      <path class="v3-loader__lit" d="M20 60 C 70 10, 110 80, 160 40 S 250 20, 300 50" pathLength="100" style="--to: {{ (g - 1) * 25 }};"/>
-      {% for x, y in [(20, 60), (88, 41), (160, 40), (228, 31), (300, 50)] %}
-      <circle class="v3-loader__dot{% if loop.index <= g %} is-lit{% endif %}" cx="{{ x }}" cy="{{ y }}" r="6" style="--i: {{ loop.index0 }};"/>
-      <text class="v3-loader__label" x="{{ x }}" y="{{ y + 24 }}">專{{ "一二三四五"[loop.index0] }}</text>
-      {% endfor %}
-      {% set px, py = [(20, 60), (88, 41), (160, 40), (228, 31), (300, 50)][g - 1] %}
-      <g class="v3-loader__piece{% if g == 5 %} is-last{% endif %}" style="transform-origin: {{ px }}px {{ py - 20 }}px;">
-        <path d="M{{ px - 9 }} {{ py - 29 }}h6a3 3 0 1 1 6 0h6v6a3 3 0 1 1 0 6v6h-18z"/>
-      </g>
-    </svg>
-    <p class="v3-loader__text">資料載入中…</p>
-  </div>
-</div>
+{# 換頁載入：頂端一條 3px 細進度線（11-29 使用者：原本的五年路線大卡片只在等超過 0.3 秒時才跳出來，看起來隨機出現、很礙眼；
+   改成每次換頁都一樣——從左往右跑到八成，新頁出來接著跑滿再淡出）。程式在 layout-v3/student-sidebar.js。 #}
+<div class="v3-progress" data-v3-progress aria-hidden="true"><span></span></div>
 {% endmacro %}
