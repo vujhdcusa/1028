@@ -1,3 +1,25 @@
+## 2026-11-29｜Claude｜箭頭、批次貼上名單、Google 帳號的備用密碼
+
+- 目標：使用者看不出哪些欄位能點開；批次新增學生只能上傳檔案；只用學校 Google 登入的學生沒辦法自己設系統密碼（使用者決定保留系統密碼當 Google 當掉時的備用）。
+- 做法：
+  - 教職員頁展開欄位加上和側欄一樣的箭頭；逐頁檢查管理員、導師、主任、學生約 100 頁，另補 9 種看不出能點開的欄位。
+  - 批次新增學生可直接貼上（從 Excel 複製，Tab 或逗號分隔，有無欄位名稱列都可）。
+  - 帳號表新增 `password_unset`（遷移 `i20261129a01`）：只用 Google 登入建立的帳號標成「還沒設系統密碼」；本人登入後先提醒設備用密碼（可按之後再說），設定時不用輸入目前密碼；操作紀錄 `user.password_set`。
+- 驗證：相關測試 148 項通過、遷移相關 48 項通過；成績單與目標校系頁截圖確認箭頭位置。
+- 資料庫：資料表 76 張（加 `user_identities`）；`users` 多一個欄位 `password_unset`。資料字典與 ERD 圖一合併時要一起更新。
+- 下一步：完整測試；使用者在測試站看過後再決定合併。
+
+## 2026-11-28｜Claude｜身分組（一人多身分、可切換）＋高峰名單灌入
+
+- 目標：學校實際有一人多身分（周建羽是導師，也是代理主任）。使用者要在審核現場示範：管理員給帳號「身分組」，本人在導師、主任之間切換；同時灌入高峰時期名單，導師由主任在現場指派。
+- 分支：`claude/roles-1128`（從 `claude/integration-1126` 開），設計 `docs/superpowers/specs/2026-11-28-identity-groups-design.md`、計畫 `docs/superpowers/plans/2026-11-28-identity-groups.md`。
+- 做法：新資料表 `user_identities` 記可切換的身分；`users.role`／`job_title` 當作目前身分，切換就改這兩欄，原有權限檢查不用改。身分組只能是老師或科辦，管理員、學生不行。查「誰是導師」改看身分組，切到主任時班級仍有導師。新增「代理主任」職稱，權限同主任。
+- 名單：`flask seed-roster`（展示站重建時自動帶入），老師 20 位與科助蘇渝婷用官網公開真名（使用者決定的例外，只放姓名職稱），學生 376 位假名（10 班各 36、延畢 6 位不掛班、轉學生 10 位）；不預先指派導師、不預先給主任。400 個帳號密碼相同，雜湊只算一次共用。
+- 修改檔案：`app/models/identity.py`、`app/services/identities.py`、`app/services/roster_seed.py`、`app/routes/identity.py`、`migrations/versions/h20261128a01_user_identities.py`、`app/services/teacher_scope.py`、`app/services/class_assignment_service.py`、`app/services/staff_roles.py`、`app/services/staff_accounts.py`、`app/services/certificate_service.py`、`app/services/staff_nav.py`、`app/services/audit_service.py`、`app/routes/main.py`、`app/__init__.py`、`app/templates/admin_accounts.html`、`app/templates/partials/staff_shell.html`、`app/templates/partials/assistant.html`、`scripts/run_demo.py`、`tests/test_identities.py`、`tests/test_roster_seed.py`。
+- 驗證：身分組與名單 31 項通過；班級指派、主任、科辦帳號、獎狀相關 77 項通過；整套測試結果見回報。資料表 75 → 76。
+- 還沒做：轉學生目前只在姓名後標「（轉學生）」，延畢生也沒有標示；學生的成績、證照等明細還沒灌。
+- 下一步：使用者實測切換身分；確認後合併、推送另外問。
+
 ## 2026-11-28｜Claude｜推送前整套測試第二輪
 
 - 目標：併入下午的新提交後，整套測試要全部通過。在 `fc7683bb` 跑整套：3205 通過、11 沒過、1 略過。

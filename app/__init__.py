@@ -119,6 +119,15 @@ def create_app(config_overrides=None):
     app.register_blueprint(account_password_bp)
     from app.routes.term_review import term_review_bp
     app.register_blueprint(term_review_bp)
+    from app.routes.identity import identity_bp  # 2026-11-28 身分組
+    app.register_blueprint(identity_bp)
+
+    @app.cli.command("seed-roster")
+    def seed_roster_command():
+        """灌入高峰時期名單（老師、科助真名；學生假名）。可重複執行，不會重複新增。"""
+        from app.services import roster_seed
+        added = roster_seed.seed()
+        print("已新增：" + "、".join(f"{k} {v}" for k, v in added.items()))
 
     @app.cli.command("reset-2fa")
     @click.argument("username")

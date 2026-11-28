@@ -4,7 +4,6 @@
 """
 
 import re
-import secrets
 from datetime import datetime, timezone
 
 from app.extensions import db
@@ -49,7 +48,7 @@ def create(actor, form, create_credit=True):
         raise ValueError("只用學校 Google 登入時，要填學校信箱；或填起始密碼。")
     user = User(username=student_no, display_name=name, role="student", email=email or None)
     if google_only:
-        user.set_password(secrets.token_urlsafe(32))
+        user.set_unknown_password()
     else:
         problems = password_policy.check(password, user)
         if problems:

@@ -91,6 +91,11 @@ WRONG_PAGE = {
 }
 
 
+def _teacher_ids():
+    from app.services import identities
+    return identities.teacher_ids_subquery()
+
+
 def _portal_of(role):
     return next((name for name, portal in PORTALS.items() if role in portal["roles"]), "student")
 
@@ -241,6 +246,9 @@ def _complete_login(user, next_path=None):
     db.session.commit()
     if user.role == "student" and not next_path and not _welcome_done(user):
         return redirect(url_for("main.student_welcome"))
+    if user.password_unset and user.role != "admin" and not next_path:
+        # 2026-11-29：只用 Google 登入、還沒有系統密碼的人，登入後先請他設一組備用密碼（可以按「之後再說」）
+        return redirect(url_for("account_password.password_page", setup=1))
     return redirect(next_path or url_for(endpoint))  # 被登出前想看的頁面；權限照樣由那一頁檢查
 
 
@@ -457,8 +465,13 @@ def student_welcome_done():
     endpoint = destinations.get(choice, "main.student_dashboard")
     if choice == "schools":
         # 11-27 指導老師：一進來先認識二技的學校 → 直接開二技校系頁，並播放那一頁的導覽（?tour=1）
-        return redirect(url_for(endpoint, track="twotech", tour=1))
-    return redirect(url_for(endpoint, category="activity") if choice == "activity" else url_for(endpoint))
+        target = url_for(endpoint, track="twotech", tour=1)
+    else:
+        target = url_for(endpoint, category="activity") if choice == "activity" else url_for(endpoint)
+    if user.password_unset:
+        # 2026-11-29 使用者：第一次登入看完歡迎頁，接著請他設備用密碼；設好或按「之後再說」再去原本選的地方
+        return redirect(url_for("account_password.password_page", setup=1, next=target))
+    return redirect(target)
 
 
 @main_bp.get("/ocr/acceptance")
@@ -813,7 +826,7 @@ def admin_dashboard():
         todos=todos,
         todo_total=sum(1 for todo in todos if todo["count"]),
         student_count=User.query.filter_by(role="student", is_active=True).count(),
-        teacher_count=User.query.filter_by(role="teacher", is_active=True).count(),
+        teacher_count=User.query.filter(User.id.in_(_teacher_ids()), User.is_active.is_(True)).count(),
         staff_count=User.query.filter_by(role="staff", is_active=True).count(),
     )
 

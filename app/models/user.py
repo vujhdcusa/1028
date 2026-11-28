@@ -35,6 +35,8 @@ class User(db.Model):
     calendar_token = db.Column(db.String(64), unique=True, nullable=True)
     email_notify = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
     google_sub = db.Column(db.String(255), unique=True, nullable=True, index=True)
+    # 2026-11-29：只用學校 Google 登入建立的帳號，系統密碼是沒人知道的亂碼；本人登入後可直接設一組備用密碼
+    password_unset = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     # 教職員職稱（11-10）：科辦可以有很多人，用職稱區分主任、副主任、科助、其他行政人員；學生不用
     job_title = db.Column(db.String(30), nullable=True)
@@ -65,6 +67,13 @@ class User(db.Model):
         if not password_input_ok(password):
             raise ValueError("密碼不能含有看不見的控制字元，長度也不能超過 256 字。")
         self.password_hash = generate_password_hash(password)
+        self.password_unset = False
+
+    def set_unknown_password(self):
+        """只用學校 Google 登入：密碼設成沒人知道的亂碼，本人之後可以直接設一組備用密碼。"""
+        import secrets
+        self.password_hash = generate_password_hash(secrets.token_urlsafe(32))
+        self.password_unset = True
 
     def check_password(self, password):
         if not password_input_ok(password):
