@@ -20,10 +20,22 @@ LOCKED_UNTIL = "password_change_locked_until"
 MAX_FAILURES = 5
 
 
+def _next_url(user):
+    """「之後再說」與設定完成後要去的地方：歡迎頁帶來的站內路徑，不然回自己的首頁。"""
+    target = request.values.get("next", "")
+    if target.startswith("/") and not target.startswith("//") and "\\" not in target:
+        return target
+    return url_for({"student": "main.student_dashboard", "teacher": "main.teacher_dashboard",
+                    "staff": "main.staff_dashboard"}.get(user.role, "main.admin_dashboard"))
+
+
 def _render(user, status=200, **context):
     from app.services import email_notify
     return render_template("account_password.html", user=user, rules=password_policy.rules_text(),
-                           google_only=bool(user.google_sub), email_saved=request.args.get("email_saved"),
+                           google_only=bool(user.google_sub), password_unset=user.password_unset,
+                           setup_prompt=request.args.get("setup") == "1",
+                           home_url=_next_url(user),
+                           email_saved=request.args.get("email_saved"),
                            email_global=email_notify.globally_enabled(),
                            backup_status=request.args.get("backup"),
                            mail_ready=email_notify.smtp_ready(),
@@ -54,7 +66,8 @@ def password_change():
     current = request.form.get("current_password", "")
     new = request.form.get("new_password", "")
     confirm = request.form.get("confirm_password", "")
-    if not user.check_password(current):
+    # 2026-11-29：只用學校 Google 登入、從沒設過系統密碼的人（密碼是亂碼），不用輸入目前密碼就能設備用密碼
+    if not user.password_unset and not user.check_password(current):
         failures = session.get(FAILURES, 0) + 1
         session[FAILURES] = failures
         if failures >= MAX_FAILURES:
@@ -67,8 +80,10 @@ def password_change():
         problems.append("兩次輸入的新密碼不一樣。")
     if problems:
         return _render(user, 400, problems=problems)
+    first_time = user.password_unset
     user.set_password(new)
-    db.session.add(AuditLog(user_id=user.id, action="user.password_change", ip_address=request.remote_addr))
+    db.session.add(AuditLog(user_id=user.id, action="user.password_set" if first_time else "user.password_change",
+                            ip_address=request.remote_addr))
     db.session.commit()
     session[password_policy.SESSION_KEY] = password_policy.fingerprint(user)  # 這台留著，其他裝置登出
     return _render(user, done=True)

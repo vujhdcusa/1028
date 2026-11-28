@@ -19,7 +19,7 @@ def _optional(label, endpoint, icon):
 
 
 def _chief(user):
-    return user.role == "staff" and user.job_title in ("主任", "副主任")
+    return user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任")
 
 
 def student_grade(user):

@@ -3,7 +3,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "h20261129a01"
-down_revision = "g20261128a01"
+down_revision = "i20261129a01"  # 11-29 合併整合分支後接在身分組、備用密碼後面（原本接 g20261128a01，會分岔成兩個 head）
 branch_labels = None
 depends_on = None
 

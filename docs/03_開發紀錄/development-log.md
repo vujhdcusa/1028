@@ -1,3 +1,19 @@
+## 2026-11-29｜Claude｜檢視另一個對話的 5083 工作，把整合分支合併進側欄分支；排法改成分身分存（分支 claude/sidebar-1128）
+
+- 使用者：另一個對話把 5083 改跑整合分支（21 位老師、13 位有信箱、學生 379、帳號 405），「請檢視一下，並把它做的部分整合一下」。
+- 檢視結果：
+  - 整合分支 `claude/integration-1126` 比共同起點多 16 個提交：身分組（同一帳號可切換老師／科助／主任身分）、高峰名單灌入、各頁展開箭頭、批次貼上學生名單、只用 Google 登入的帳號可設備用密碼、伺服器本機開時管理員有快速登入、老師補陳宗騰共 21 位。
+  - 老師信箱只放在本機 `instance/teacher_emails.csv`（14 行），被 `.gitignore` 的 `instance/` 排除，沒有提交；程式裡沒有寫死信箱；新增內容沒有金鑰。
+  - 另一個對話說改 `D:\democase\.claude\launch.json` 前有備份，但在該資料夾附近沒找到備份檔（launch.json 本身內容正常，5083 指向 integration-1126）。
+- 合併：`git merge claude/integration-1126` 到 `claude/sidebar-1128`。
+  - 衝突 1：`partials/staff_shell.html` 的身分名稱——保留側欄分支的「學生 · 專幾」與點標誌回自己首頁，主任那一行改用整合分支新版（多了「代理主任」）。
+  - 衝突 2：開發日誌兩邊都在最上面加了新節——兩邊都保留。
+  - 資料庫遷移分岔：整合分支的 `h20261128a01`（身分組）→ `i20261129a01`（備用密碼），和側欄分支的 `h20261129a01`（選單排列）都接在 `g20261128a01` 後面，會變成兩個 head；把選單排列改接在 `i20261129a01` 後面，確認只剩一個 head。
+  - 帳號選單：整合分支的「切換身分」與側欄分支的「調整選單排列」都在。
+- 合併後發現的連動問題：切換身分會真的改帳號的角色與職稱，但選單排列原本一個帳號只存一份——在老師身分存了，切到科助再存就會蓋掉老師的排法。改成依身分分開存（`role` 或 `staff/職稱`）；恢復預設只動目前身分；今天稍早存的舊格式照樣讀得到，下次儲存換成新格式。
+- 修改檔案（合併以外）：`app/services/nav_prefs.py`、`migrations/versions/h20261129a01_user_nav_preferences.py`、`tests/test_nav_prefs.py`。
+- 驗證：合併後逐檔跑 `test_identities.py` 30、`test_roster_seed.py` 6、`test_nav_prefs.py` 15（新增分身分存兩項）、`test_staff_shell.py` 30、`test_student_sidebar_v3.py` 48（1 項略過）、`test_student_nav.py` 12，全部通過。
+
 ## 2026-11-29｜Claude｜換頁載入大卡片改成頂端細進度線（分支 claude/sidebar-1128）
 
 - 使用者：「過程動畫好礙眼……都隨機出現，沒有出現的規定和軌跡」；看過對照圖後選「改成細進度線」。
@@ -424,6 +440,42 @@
 - 驗證：`test_student_sidebar_v3` 12 項（含真的開瀏覽器：1280 寬側欄、按「/」、點鎖頭跳說明；375、768 抽屜不超出畫面）、`test_feature_switches` 11、`test_student_nav` 12、`test_staff_shell` 30、`test_f1_mega_nav` 12、`test_admin_ai_switches` 38 全部通過。測試站 5081（複製 5075 資料、只在這份打開開關）用 1280、375 淺色深色截圖。
 - 還沒做（之後的步驟）：手機底部列與「我的檔案」大圓鈕、鉛筆自訂排法、升學與備審合併選項、頁面標題改名（例如「學習檔案」→「課程學習成果」）、白底。
 - 下一步：使用者看過 5081 後討論；不合併、不推送。
+
+## 2026-11-29｜Claude｜老師名單補陳宗騰（21 位）
+
+- 使用者從資圖中心軟體開發組網頁找到陳宗騰老師（副教授兼資圖中心主任，也是任課老師）。`roster_seed.TEACHERS` 加第 21 位（帳號 `t_21`），測試改成老師 21、總帳號 398；`run_demo.py` 註解同步。
+- 本機 `instance/teacher_emails.csv` 加上他的學校信箱（共 13 位，不提交）；桌面 `資管科老師信箱.xlsx` 加一列。
+- 驗證：`tests/test_roster_seed.py` 6 項通過。高峰條件文件（主專案 `示範資料條件_高峰400帳號_2026-11-28.md`）仍寫老師 20，待更新。
+
+## 2026-11-29｜Claude｜導師學校信箱只存本機，報告時可用 Google 一鍵登入
+
+- 目標：使用者要讓導師在報告現場直接用學校 Google 一鍵登入；信箱是真實老師的聯絡方式，使用者決定只存本機、不寫進程式。
+- 做法：`app/services/roster_seed.py` 新增 `apply_local_emails()`，讀 `instance/teacher_emails.csv`（每列「姓名,信箱」，`instance/` 已在 `.gitignore`）；替同名、還沒有信箱的老師或科辦帳號填上。已有信箱的不覆蓋、信箱被別人用掉的跳過；測試模式不讀本機檔。`seed()` 回傳多一個 `emails` 筆數，`run_demo.py` 與 `flask seed-roster` 都會順便填。
+- 本機檔：`instance/teacher_emails.csv` 放了 12 位（導師名單圖片 7 位，加上使用者登入的學校 Moodle 個人頁公開的 5 位：嚴竹華、李岳倫、許惠雅、張丕白、秦宥林），`git check-ignore` 確認不會提交。李春南、謝印展的個人頁沒有公開信箱，另外 6 位兼任老師在 Moodle 搜尋不到，都沒有填、也沒有用帳號猜信箱。整理表另存使用者桌面 `資管科老師信箱.xlsx`（不在專案裡）。
+- 驗證：`tests/test_roster_seed.py`、`test_identities.py`、`test_backup_password.py` 共 43 項通過（新增 2 項：填信箱不覆蓋、測試模式不讀本機檔）。
+- 下一步：重開測試站後，老師帳號才會有信箱；在別的資料夾或正式機器要另外放一份這個檔。尚未提交。
+
+## 2026-11-29｜Claude｜箭頭、批次貼上名單、Google 帳號的備用密碼
+
+- 目標：使用者看不出哪些欄位能點開；批次新增學生只能上傳檔案；只用學校 Google 登入的學生沒辦法自己設系統密碼（使用者決定保留系統密碼當 Google 當掉時的備用）。
+- 做法：
+  - 教職員頁展開欄位加上和側欄一樣的箭頭；逐頁檢查管理員、導師、主任、學生約 100 頁，另補 9 種看不出能點開的欄位。
+  - 批次新增學生可直接貼上（從 Excel 複製，Tab 或逗號分隔，有無欄位名稱列都可）。
+  - 帳號表新增 `password_unset`（遷移 `i20261129a01`）：只用 Google 登入建立的帳號標成「還沒設系統密碼」；本人登入後先提醒設備用密碼（可按之後再說），設定時不用輸入目前密碼；操作紀錄 `user.password_set`。
+- 驗證：相關測試 148 項通過、遷移相關 48 項通過；成績單與目標校系頁截圖確認箭頭位置。
+- 資料庫：資料表 76 張（加 `user_identities`）；`users` 多一個欄位 `password_unset`。資料字典與 ERD 圖一合併時要一起更新。
+- 下一步：完整測試；使用者在測試站看過後再決定合併。
+
+## 2026-11-28｜Claude｜身分組（一人多身分、可切換）＋高峰名單灌入
+
+- 目標：學校實際有一人多身分（周建羽是導師，也是代理主任）。使用者要在審核現場示範：管理員給帳號「身分組」，本人在導師、主任之間切換；同時灌入高峰時期名單，導師由主任在現場指派。
+- 分支：`claude/roles-1128`（從 `claude/integration-1126` 開），設計 `docs/superpowers/specs/2026-11-28-identity-groups-design.md`、計畫 `docs/superpowers/plans/2026-11-28-identity-groups.md`。
+- 做法：新資料表 `user_identities` 記可切換的身分；`users.role`／`job_title` 當作目前身分，切換就改這兩欄，原有權限檢查不用改。身分組只能是老師或科辦，管理員、學生不行。查「誰是導師」改看身分組，切到主任時班級仍有導師。新增「代理主任」職稱，權限同主任。
+- 名單：`flask seed-roster`（展示站重建時自動帶入），老師 20 位與科助蘇渝婷用官網公開真名（使用者決定的例外，只放姓名職稱），學生 376 位假名（10 班各 36、延畢 6 位不掛班、轉學生 10 位）；不預先指派導師、不預先給主任。400 個帳號密碼相同，雜湊只算一次共用。
+- 修改檔案：`app/models/identity.py`、`app/services/identities.py`、`app/services/roster_seed.py`、`app/routes/identity.py`、`migrations/versions/h20261128a01_user_identities.py`、`app/services/teacher_scope.py`、`app/services/class_assignment_service.py`、`app/services/staff_roles.py`、`app/services/staff_accounts.py`、`app/services/certificate_service.py`、`app/services/staff_nav.py`、`app/services/audit_service.py`、`app/routes/main.py`、`app/__init__.py`、`app/templates/admin_accounts.html`、`app/templates/partials/staff_shell.html`、`app/templates/partials/assistant.html`、`scripts/run_demo.py`、`tests/test_identities.py`、`tests/test_roster_seed.py`。
+- 驗證：身分組與名單 31 項通過；班級指派、主任、科辦帳號、獎狀相關 77 項通過；整套測試結果見回報。資料表 75 → 76。
+- 還沒做：轉學生目前只在姓名後標「（轉學生）」，延畢生也沒有標示；學生的成績、證照等明細還沒灌。
+- 下一步：使用者實測切換身分；確認後合併、推送另外問。
 
 ## 2026-11-28｜Claude｜推送前整套測試第二輪
 

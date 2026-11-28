@@ -10,7 +10,6 @@
 """
 
 import re
-import secrets
 from datetime import date
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -113,7 +112,7 @@ def _role_fits(user, kind):
 
 def _create_student(email, sub, name, student_no):
     user = User(username=student_no, display_name=name or student_no, role="student", email=email, google_sub=sub)
-    user.set_password(secrets.token_urlsafe(32))  # 沒有人知道的密碼：這個帳號只能用 Google 登入，之後可由管理員重設
+    user.set_unknown_password()  # 沒有人知道的密碼：這個帳號只能用 Google 登入，之後可由管理員重設
     db.session.add(user)
     db.session.flush()
     db.session.add(StudentProfile(user_id=user.id, student_no=student_no, admission_year=admission_year_from(student_no)))

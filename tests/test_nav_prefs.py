@@ -87,7 +87,7 @@ def test_save_route_stores_and_page_uses_the_new_order(tmp_path):
     with app.app_context():
         user = User.query.filter_by(username="student_syn").one()
         row = UserNavPreference.query.filter_by(user_id=user.id).one()
-        assert json.loads(row.data)["sidebar_groups"] == ["備審資料"]
+        assert json.loads(row.data)["by_identity"]["student"]["sidebar_groups"] == ["備審資料"]
     page = client.get("/student/dashboard").get_data(as_text=True)
     side = page.split('id="staff-sidebar"', 1)[1].split("</aside>", 1)[0]
     # 備審資料排到最上面；自傳收起來後只剩一項，變成單一連結
@@ -288,3 +288,38 @@ def test_collapse_and_fold_all_really_hide_items(browser, tmp_path):
             page.wait_for_timeout(300)
             visible = page.eval_on_selector_all("#staff-sidebar .sidebar__items", "els => els.filter(e => e.getBoundingClientRect().height > 0).length")
             assert visible == 0, (width, visible)
+
+
+def test_prefs_are_kept_per_identity(tmp_path):
+    """合併身分組後，同一個帳號切換老師／科助身分，各自的排法分開存，存一邊不會蓋掉另一邊；恢復預設也只動目前身分。"""
+    app = _app(tmp_path)
+    with app.app_context():
+        u = User(username="dual_syn", display_name="合成雙身分", role="teacher")
+        u.set_password("pw")
+        db.session.add(u)
+        db.session.commit()
+        teacher_groups = [("開始", "home", [("工作台", "/teacher/dashboard", "home")]), ("班級照護", "people", [("學生名單", "/t1", "list"), ("目標校系", "/t2", "target")])]
+        staff_groups = [("開始", "home", [("工作台", "/staff/dashboard", "home")]), ("學生資料", "people", [("轉學生", "/s1", "swap"), ("轉科", "/s2", "swap")])]
+        nav_prefs.save(u, {"sidebar_groups": ["班級照護"], "sidebar_labels": {"班級照護": "我的班"}}, teacher_groups, ())
+        u.role, u.job_title = "staff", "科助"
+        assert nav_prefs.load(u) == {}  # 科助身分還沒排過
+        nav_prefs.save(u, {"sidebar_groups": ["學生資料"]}, staff_groups, ())
+        u.role, u.job_title = "teacher", None
+        assert nav_prefs.load(u)["sidebar_labels"] == {"班級照護": "我的班"}  # 老師身分的沒被蓋掉
+        nav_prefs.reset(u)
+        assert nav_prefs.load(u) == {}
+        u.role, u.job_title = "staff", "科助"
+        assert nav_prefs.load(u)["sidebar_groups"] == ["學生資料"]  # 恢復預設只動老師身分
+
+
+def test_old_unscoped_prefs_still_load(tmp_path):
+    """今天稍早存的舊格式（沒分身分）照樣讀得到；下次儲存就換成新格式。"""
+    app = _app(tmp_path)
+    with app.app_context():
+        user = User.query.filter_by(username="student_syn").one()
+        db.session.add(UserNavPreference(user_id=user.id, data=json.dumps({"sidebar_groups": ["備審資料"]})))
+        db.session.commit()
+        assert nav_prefs.load(user)["sidebar_groups"] == ["備審資料"]
+        nav_prefs.save(user, {"sidebar_groups": ["我要升學！"]}, GROUPS, nav_prefs.BUBBLE_LABELS)
+        stored = json.loads(UserNavPreference.query.filter_by(user_id=user.id).one().data)
+        assert list(stored) == ["by_identity"] and stored["by_identity"]["student"]["sidebar_groups"] == ["我要升學！"]

@@ -7,7 +7,7 @@
   "admin": ["畢業門檻是什麼？", "重補修怎麼辦理？", "專題報告要交什麼？"],
 }[user.role] %}
 {% set endpoint = request.endpoint %}
-{% set chief = user.role == "staff" and user.job_title in ("主任", "副主任") %}
+{% set chief = user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任") %}
 {% set context_actions = [] %}
 {% set context_prompts = [] %}
 {% if endpoint == "graduation.notifications" %}

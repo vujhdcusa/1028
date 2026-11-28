@@ -41,10 +41,12 @@ def student_batch_sample_xlsx():
 def student_batch_preview():
     """只讀檔、檢查、存暫存檔；不建立任何帳號。"""
     upload = request.files.get("file")
-    if upload is None or not upload.filename:
-        return _batch_page(stage="upload", error="請先選一個 .csv 或 .xlsx 檔。"), 400
-    try:  # 檔名只用來判斷副檔名，不存檔
-        rows = batch.validate(batch.read_rows(upload.filename, upload.read()))
+    pasted = request.form.get("rows_text", "")
+    if (upload is None or not upload.filename) and not pasted.strip():
+        return _batch_page(stage="upload", error="請選一個 .csv 或 .xlsx 檔，或直接貼上名單。"), 400
+    try:  # 檔名只用來判斷副檔名，不存檔；2026-11-28 起也可以直接貼上
+        rows = batch.validate(batch.read_text(pasted) if pasted.strip()
+                              else batch.read_rows(upload.filename, upload.read()))
     except batch.BatchFileError as error:
         return _batch_page(stage="upload", error=str(error)), 400
     good = [row for row in rows if not row["errors"]]

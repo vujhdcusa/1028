@@ -383,7 +383,8 @@ class DemoRequestHandler(WSGIRequestHandler):
 
 
 # 既有的展示資料庫是 create_all 建的、沒有遷移紀錄：新版加的欄位在這裡補上（只加可空白的新欄位，不改不刪資料）
-NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE"))}  # 2026-11-27 校內公告日期
+NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE")),  # 2026-11-27 校內公告日期
+               "users": (("password_unset", "BOOLEAN NOT NULL DEFAULT 0"),)}  # 2026-11-29 備用密碼
 
 
 def add_missing_columns():
@@ -434,6 +435,9 @@ def main():
         "TWO_FACTOR_REQUIRED": False,
         "ADMIN_TWO_FACTOR_REQUIRED": True,
         "DEMO_PORT": port,
+        # 11-28 使用者要求：在伺服器電腦上直接開（localhost）時，管理員也有快速登入；經公開網址看不到。
+        # 只有管理員密碼沿用示範密碼時才給；在 .env 設了 DEMO_ADMIN_PASSWORD 就不顯示
+        "DEMO_ADMIN_QUICK_PASSWORD": None if os.environ.get("DEMO_ADMIN_PASSWORD") else DEMO_PASSWORD,
     })
     app.config["DOCUMENT_ANALYSIS_PROVIDER"] = real_ocr_provider(app.config["DOCUMENT_ANALYSIS_PROVIDER"])
     print(f"OCR 模式：{app.config['DOCUMENT_ANALYSIS_PROVIDER']}")
@@ -441,6 +445,8 @@ def main():
         with app.app_context():
             db.create_all()
             seed()
+            from app.services import roster_seed  # 11-28 高峰名單：老師 21、科助 1、學生 376
+            roster_seed.seed()
             kept = restore_admin_security(saved_admin)
     else:
         with app.app_context():

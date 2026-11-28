@@ -28,17 +28,32 @@ LIMIT = 60  # 每一種清單最多幾項，避免亂塞
 NAME_MAX = 20  # 自訂名稱最多幾個字（11-29 使用者：側欄名稱可以自己改，例如「我要升學！」改成「目標校系」）
 
 
+def _identity(user):
+    """排法分身分存：合併「身分組」後同一個帳號可以切換老師／科助／主任，各身分的側欄不一樣（11-29）。"""
+    title = (getattr(user, "job_title", None) or "") if user.role == "staff" else ""
+    return f"{user.role}/{title}" if title else user.role
+
+
+def _all(row):
+    try:
+        data = json.loads(row.data or "{}") if row else {}
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        return {}
+    if "by_identity" not in data:  # 早期存的格式（沒分身分）：當成目前這個身分的
+        return {"by_identity": {}, "legacy": data} if data else {"by_identity": {}}
+    return data
+
+
 def load(user):
     if user is None:
         return {}
-    row = UserNavPreference.query.filter_by(user_id=user.id).first()
-    if row is None:
-        return {}
-    try:
-        data = json.loads(row.data or "{}")
-    except ValueError:
-        return {}
-    return data if isinstance(data, dict) else {}
+    data = _all(UserNavPreference.query.filter_by(user_id=user.id).first())
+    mine = data["by_identity"].get(_identity(user))
+    if mine is None:
+        mine = data.get("legacy") or {}
+    return mine if isinstance(mine, dict) else {}
 
 
 def _strings(value, allowed=None):
@@ -83,16 +98,27 @@ def save(user, raw, groups, bubble_labels):
     if row is None:
         row = UserNavPreference(user_id=user.id)
         db.session.add(row)
-    row.data = json.dumps(data, ensure_ascii=False)
+    stored = _all(row)
+    stored.pop("legacy", None)
+    stored["by_identity"][_identity(user)] = data
+    row.data = json.dumps(stored, ensure_ascii=False)
     db.session.commit()
     return data
 
 
 def reset(user):
+    """只恢復目前這個身分的排法；其他身分的不動。"""
     row = UserNavPreference.query.filter_by(user_id=user.id).first()
-    if row is not None:
+    if row is None:
+        return
+    stored = _all(row)
+    stored.pop("legacy", None)
+    stored["by_identity"].pop(_identity(user), None)
+    if stored["by_identity"]:
+        row.data = json.dumps(stored, ensure_ascii=False)
+    else:
         db.session.delete(row)
-        db.session.commit()
+    db.session.commit()
 
 
 def _ordered(items, order, key):
