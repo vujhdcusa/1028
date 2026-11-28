@@ -25,17 +25,27 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
     const tabsShown = tabRect && getComputedStyle(tabs).display !== 'none';
     const minimized = tabs && (tabs.classList.contains('is-min') || tabs.classList.contains('is-hidden')) && position.side === 'right';
     let bottom = tabsShown && !minimized ? tabRect.top - 12 : innerHeight - 16;
+    // 11-29：電腦版側欄固定在畫面左或右邊時，小助手停在側欄旁邊，不要躲到側欄底下（使用者：選單換到右邊，我的 AI 就不見了）
+    let edgeLeft = 12, edgeRight = innerWidth - 12;
+    const sidebar = document.querySelector('#staff-sidebar');
+    if (sidebar && innerWidth > 900 && getComputedStyle(sidebar).display !== 'none') {
+      const s = sidebar.getBoundingClientRect();
+      if (s.width > 0 && s.width < innerWidth * 0.6 && s.right > 0 && s.left < innerWidth) {
+        if (s.left + s.width / 2 > innerWidth / 2) edgeRight = Math.min(edgeRight, s.left - 12);
+        else edgeLeft = Math.max(edgeLeft, s.right + 12);
+      }
+    }
     // 新版版面電腦版右下角有「我的檔案」浮動鈕：小助手停在它上面，不要疊在一起
     const files = document.querySelector('.v3-files');
     if (files && position.side === 'right' && getComputedStyle(files).display !== 'none') {
       const r = files.getBoundingClientRect();
-      if (r.right > innerWidth - 120) bottom = Math.min(bottom, r.top - 12);
+      if (r.right > edgeRight - 120) bottom = Math.min(bottom, r.top - 12);
     }
-    return { top, max: Math.max(top, bottom - launcher.offsetHeight), width: launcher.offsetWidth };
+    return { top, max: Math.max(top, bottom - launcher.offsetHeight), width: launcher.offsetWidth, edgeLeft, edgeRight };
   };
   const place = () => {
     const b = bounds();
-    const left = position.side === 'left' ? 12 : Math.max(12, innerWidth - b.width - 12);
+    const left = position.side === 'left' ? b.edgeLeft : Math.max(b.edgeLeft, b.edgeRight - b.width);
     Object.assign(launcher.style, { left: `${left}px`, right: 'auto', top: `${b.top + position.y * (b.max - b.top)}px`, bottom: 'auto' });
   };
   const viewport = () => {
@@ -56,6 +66,8 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
       if (n.nodeType === 1 && n.matches && n.matches('.sv2-tabbar, .v3-tabbar')) { watchTabs(n); replace(); }
     }));
   }).observe(document.body, { childList: true });
+  // 側欄換邊、收合、拖寬時重新對位（11-29）
+  new MutationObserver(replace).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sidebar', 'data-sidebar-side', 'data-sb-resized', 'style'] });
   const existingTabs = document.querySelector('.sv2-tabbar, .v3-tabbar');
   if (existingTabs) watchTabs(existingTabs);
   window.addEventListener('load', replace);
@@ -72,7 +84,7 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
     if (!drag.moved && Math.hypot(dx, dy) < 8) return;
     drag.moved = true;
     const b = bounds();
-    launcher.style.left = `${Math.max(12, Math.min(innerWidth - b.width - 12, drag.x + dx))}px`;
+    launcher.style.left = `${Math.max(b.edgeLeft, Math.min(b.edgeRight - b.width, drag.x + dx))}px`;
     launcher.style.top = `${Math.max(b.top, Math.min(b.max, drag.y + dy))}px`;
   });
   const release = (event) => {

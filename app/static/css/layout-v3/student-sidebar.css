@@ -632,3 +632,31 @@ html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none
   }
   [data-layout="v3"] .v3-files { box-shadow: 0 6px 16px rgba(15, 20, 40, .25); border-radius: 24px; }
 }
+
+/* 11-29：選單換到右邊時，右下角「我的檔案」移到選單左側，不被選單蓋住（使用者） */
+@media (min-width: 901px) {
+  html[data-staff-ui][data-layout="v3"][data-sidebar-side="right"] .v3-files { right: calc(var(--sb-w) + var(--sb-gap, 12px) * 2 + 12px); }
+}
+
+/* 11-29：手機上「整個畫面霧霧的」（使用者）：
+   - 底部列往下滑收起時，下緣模糊也淡掉（原本底部列不在了，模糊還留著）
+   - 手機畫面小，上下模糊占比大：最重一層 14px→8px、顏色 82%→55%、下緣只墊在底部列後面 */
+@media (max-width: 720px) {
+  html[data-layout="v3"].v3-bar-off .v3-edge--bottom { opacity: 0 !important; }
+  html[data-layout="v3"] .v3-edge--bottom { height: calc(76px + env(safe-area-inset-bottom)); }
+  html[data-layout="v3"] .v3-edge > i:nth-child(3) { -webkit-backdrop-filter: blur(5px) !important; backdrop-filter: blur(5px) !important; }
+  html[data-layout="v3"] .v3-edge > i:nth-child(4) { -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
+  html[data-layout="v3"] .v3-edge--top > .v3-edge__tint { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg, #f3efe6) 55%, transparent) 0%, color-mix(in srgb, var(--bg, #f3efe6) 25%, transparent) 50%, transparent 100%); }
+  html[data-layout="v3"] .v3-edge--bottom > .v3-edge__tint { background: linear-gradient(to top, color-mix(in srgb, var(--bg, #f3efe6) 55%, transparent) 0%, color-mix(in srgb, var(--bg, #f3efe6) 25%, transparent) 50%, transparent 100%); }
+}
+
+/* 11-29：手機上帳號選單最下面的「登出」被底部列和資料夾鈕蓋住，按不到（使用者）
+   帳號選單或通知小視窗打開時，底部列、資料夾鈕、下緣模糊往下收起；選單高度限制在畫面內，可以捲到最底 */
+@media (max-width: 720px) {
+  html[data-layout="v3"]:has(.account-menu__panel:not([hidden]), .notif-pop:not([hidden])) :is(.v3-tabbar, .v3-files, .v3-edge--bottom) {
+    transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none;
+  }
+  html[data-layout="v3"] .topbar .account-menu__panel {
+    max-height: calc(100dvh - var(--top-h, 56px) - 24px - env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain;
+  }
+}

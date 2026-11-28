@@ -85,6 +85,7 @@
       var y = window.scrollY;
       if (Math.abs(y - lastY) < 8) return;
       bar.classList.toggle("is-hidden", y > lastY && y > 80);
+      root.classList.toggle("v3-bar-off", bar.classList.contains("is-hidden"));  // 11-29：底部列收起時，下緣模糊一起淡掉
       lastY = y;
     }, { passive: true });
     // 長按跳出名稱（只有圖示，怕看不懂）
