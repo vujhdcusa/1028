@@ -465,8 +465,13 @@ def student_welcome_done():
     endpoint = destinations.get(choice, "main.student_dashboard")
     if choice == "schools":
         # 11-27 指導老師：一進來先認識二技的學校 → 直接開二技校系頁，並播放那一頁的導覽（?tour=1）
-        return redirect(url_for(endpoint, track="twotech", tour=1))
-    return redirect(url_for(endpoint, category="activity") if choice == "activity" else url_for(endpoint))
+        target = url_for(endpoint, track="twotech", tour=1)
+    else:
+        target = url_for(endpoint, category="activity") if choice == "activity" else url_for(endpoint)
+    if user.password_unset:
+        # 2026-11-29 使用者：第一次登入看完歡迎頁，接著請他設備用密碼；設好或按「之後再說」再去原本選的地方
+        return redirect(url_for("account_password.password_page", setup=1, next=target))
+    return redirect(target)
 
 
 @main_bp.get("/ocr/acceptance")

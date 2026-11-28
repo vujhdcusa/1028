@@ -20,13 +20,21 @@ LOCKED_UNTIL = "password_change_locked_until"
 MAX_FAILURES = 5
 
 
+def _next_url(user):
+    """「之後再說」與設定完成後要去的地方：歡迎頁帶來的站內路徑，不然回自己的首頁。"""
+    target = request.values.get("next", "")
+    if target.startswith("/") and not target.startswith("//") and "\\" not in target:
+        return target
+    return url_for({"student": "main.student_dashboard", "teacher": "main.teacher_dashboard",
+                    "staff": "main.staff_dashboard"}.get(user.role, "main.admin_dashboard"))
+
+
 def _render(user, status=200, **context):
     from app.services import email_notify
     return render_template("account_password.html", user=user, rules=password_policy.rules_text(),
                            google_only=bool(user.google_sub), password_unset=user.password_unset,
                            setup_prompt=request.args.get("setup") == "1",
-                           home_url=url_for({"student": "main.student_dashboard", "teacher": "main.teacher_dashboard",
-                                             "staff": "main.staff_dashboard"}.get(user.role, "main.admin_dashboard")),
+                           home_url=_next_url(user),
                            email_saved=request.args.get("email_saved"),
                            email_global=email_notify.globally_enabled(),
                            backup_status=request.args.get("backup"),

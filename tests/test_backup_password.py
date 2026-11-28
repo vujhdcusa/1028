@@ -70,3 +70,26 @@ def test_batch_without_password_marks_unset(app):
     batch.create_students(admin, rows)
     db.session.commit()
     assert User.query.filter_by(username="113534960").one().password_unset is True
+
+
+def test_welcome_done_goes_to_backup_password_then_back(app):
+    client = client_for(app, "113534950")
+    response = client.post("/student/welcome/done", data={"to": "upload"})
+    location = response.headers["Location"]
+    assert "/account/password?setup=1" in location and "next=" in location
+    page = client.get(location).get_data(as_text=True)
+    assert "data-setup-later" in page and 'name="next"' in page
+    done = client.post("/account/password", data={"new_password": NEW, "confirm_password": NEW,
+                                                  "next": "/student/learning-profile/upload"}).get_data(as_text=True)
+    assert "data-password-continue" in done and "/student/learning-profile/upload" in done
+
+
+def test_next_must_be_site_path(app):
+    client = client_for(app, "113534950")
+    page = client.get("/account/password?setup=1&next=//evil.example").get_data(as_text=True)
+    assert "evil.example" not in page
+
+
+def test_welcome_done_without_unset_keeps_destination(app):
+    client = client_for(app, "113534951")
+    assert "/account/password" not in client.post("/student/welcome/done", data={"to": "upload"}).headers["Location"]
