@@ -200,3 +200,71 @@ html[data-layout="v3"][data-perf-saver="on"] .v3-files__glow::before { animation
 [data-layout="v3"] .rz-page { max-width: none; }
 
 /* 小幫手的位置由 js/assistant-window.js 計算，會避開底部列與「我的檔案」浮動鈕 */
+
+/* 手機的「我的檔案」：按鈕做成資料夾形狀（11-28 使用者：方形、左上角凸出去，正中間一個圓形加號） */
+[data-layout="v3"] .v3-files__badge { display: none; }
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-files {
+    width: 62px; height: 48px; margin-left: -31px; border-radius: 0; bottom: calc(20px + env(safe-area-inset-bottom));
+    animation: v3-folder-glow 6s linear infinite;
+  }
+  [data-layout="v3"] .v3-files__glow { display: none; }
+  [data-layout="v3"] .v3-files__face {
+    border-radius: 4px 12px 12px 12px; padding: 0;
+    background: linear-gradient(160deg, #26406b, #0c447c);
+  }
+  /* 左上角凸出去的資料夾標籤 */
+  [data-layout="v3"] .v3-files__face::before {
+    content: ""; position: absolute; left: 0; top: -8px; width: 26px; height: 10px;
+    border-radius: 6px 8px 0 0; background: #26406b;
+  }
+  [data-layout="v3"] .v3-files__face > .sicon, [data-layout="v3"] .v3-files__plus { display: none; }
+  /* 正中間的圓形加號 */
+  [data-layout="v3"] .v3-files__badge {
+    display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
+    background: #fff; color: #0c447c; font-size: 21px; font-weight: 800; line-height: 1;
+    transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);
+  }
+  [data-layout="v3"] .v3-files[aria-expanded="true"] .v3-files__badge { transform: rotate(45deg); }
+  [data-layout="v3"] .v3-files:active .v3-files__badge { transform: scale(.9); }
+}
+/* 資料夾外圈的彩色光暈（顏色慢慢輪替；不用紫色） */
+@keyframes v3-folder-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 #FAC775) drop-shadow(0 0 6px #FAC775); }
+  33% { filter: drop-shadow(0 0 0 #5DCAA5) drop-shadow(0 0 6px #5DCAA5); }
+  66% { filter: drop-shadow(0 0 0 #378ADD) drop-shadow(0 0 6px #378ADD); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-layout="v3"] .v3-files { animation: none; filter: drop-shadow(0 0 5px #5DCAA5); }
+}
+html[data-layout="v3"][data-perf-saver="on"] .v3-files { animation: none; }
+
+/* 11-28 第三輪：搜尋搬到頂端列（電腦版是搜尋框，手機是放大鏡）；側欄不放搜尋 */
+[data-layout="v3"] .topbar__search { display: none; }
+@media (min-width: 901px) {
+  [data-layout="v3"] .topbar__search {
+    display: flex; align-items: center; gap: 8px; margin-right: auto; width: min(420px, 50vw); min-height: 44px; padding: 0 14px;
+    border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted);
+  }
+  [data-layout="v3"] .topbar__search .sicon { flex: none; width: 18px; height: 18px; }
+  [data-layout="v3"] .topbar__search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; outline: none; }
+  [data-layout="v3"] .topbar__search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  [data-layout="v3"] .topbar__tools { flex: 1; }
+}
+[data-layout="v3"] .sidebar__fold { justify-content: flex-end; margin: 6px 12px 0; }
+[data-layout="v3"] .sidebar__fold-icon[hidden] { display: none; }
+[data-layout="v3"] .sidebar__fold-icon { display: inline-flex; }
+
+/* 電腦版「我的檔案」光暈：比照參考對象的「開始創作」——後面一圈模糊的彩色光霧慢慢轉，外面一圈細光環（11-28 使用者） */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files::before {
+    content: ""; position: absolute; inset: -10px; border-radius: 34px; z-index: 0; pointer-events: none;
+    background: conic-gradient(from 0deg, #FAC775, #5DCAA5, #378ADD, #F0997B, #FAC775);
+    filter: blur(14px); opacity: .55; animation: v3-spin 6s linear infinite;
+  }
+  [data-layout="v3"] .v3-files__glow { inset: -2px; }
+  [data-layout="v3"] .v3-files__glow, [data-layout="v3"] .v3-files__face { z-index: 1; }
+  [data-layout="v3"] .v3-files:hover::before { opacity: .8; }
+}
+@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .v3-files::before { animation: none; } }
+html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none; }

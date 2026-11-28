@@ -43,15 +43,26 @@
     else window.addEventListener("resize", fitPaper);
   }
 
-  // 全部展開／全部收合：只按「狀態不一樣」的分組標題，沿用 staff-shell.js 的開合與記憶
-  document.querySelectorAll("[data-groups-all]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      var want = button.getAttribute("data-groups-all") === "open" ? "true" : "false";
-      document.querySelectorAll("#staff-sidebar .sidebar__group-title").forEach(function (title) {
-        if (title.getAttribute("aria-expanded") !== want) title.click();
-      });
+  // 全部展開／全部收合：一顆鈕來回切換。有任何一組是收起來的就先「全部展開」，否則「全部收合」
+  var foldBtn = document.querySelector("[data-groups-toggle]");
+  if (foldBtn) {
+    var titles = function () { return Array.prototype.slice.call(document.querySelectorAll("#staff-sidebar .sidebar__group-title")); };
+    var syncFold = function () {
+      var anyClosed = titles().some(function (t) { return t.getAttribute("aria-expanded") !== "true"; });
+      var label = anyClosed ? "全部展開" : "全部收合";
+      foldBtn.setAttribute("aria-label", label);
+      foldBtn.setAttribute("title", label);
+      foldBtn.querySelector('[data-fold-icon="open"]').hidden = !anyClosed;
+      foldBtn.querySelector('[data-fold-icon="close"]').hidden = anyClosed;
+    };
+    foldBtn.addEventListener("click", function () {
+      var want = titles().some(function (t) { return t.getAttribute("aria-expanded") !== "true"; }) ? "true" : "false";
+      titles().forEach(function (t) { if (t.getAttribute("aria-expanded") !== want) t.click(); });
+      syncFold();
     });
-  });
+    titles().forEach(function (t) { t.addEventListener("click", function () { setTimeout(syncFold, 0); }); });
+    setTimeout(syncFold, 0);
+  }
 
   // 手機底部列：往下滑藏起來、往上滑就回來（中間「我的檔案」鈕一直在）
   var bar = document.querySelector("[data-v3-tabbar]");

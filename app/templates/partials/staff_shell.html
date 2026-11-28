@@ -61,7 +61,14 @@
   <button type="button" class="topbar__menu" data-sidebar-open aria-label="開啟選單" aria-expanded="false" aria-controls="staff-sidebar">{{ sicon("menu") }}</button>
   <a class="topbar__brand" href="{{ home_href }}"><span class="brand__mark" aria-hidden="true">IM</span><span>{{ "管理後台" if user.role == "admin" else "資管科學習歷程" }}</span></a>
   <div class="topbar__tools">
-    {% if is_student %}<a class="student-search-link" data-student-search-open href="{{ url_for('main.student_search') }}" aria-label="搜尋功能與我的資料" title="搜尋功能與我的資料">{{ sicon("search") }}</a>{% endif %}
+    {% if is_student %}
+    {# 搜尋：電腦版是頂端列上的搜尋框（11-28 使用者：不要放側欄，頂端列太空），手機是放大鏡 #}
+    <form class="topbar__search" action="{{ url_for('main.student_search') }}" method="get" role="search">
+      <label class="visually-hidden" for="topbar-search-q">搜尋功能或我的資料</label>
+      {{ sicon("search") }}<input id="topbar-search-q" type="search" name="q" maxlength="60" placeholder="搜尋功能或我的資料" data-sidebar-search><kbd class="sidebar__kbd" aria-hidden="true">/</kbd>
+    </form>
+    <a class="student-search-link" data-student-search-open href="{{ url_for('main.student_search') }}" aria-label="搜尋功能與我的資料" title="搜尋功能與我的資料">{{ sicon("search") }}</a>
+    {% endif %}
     {% if unread_notification_count is defined and user.role in ("teacher", "staff", "student") %}
     <a class="snav-bell" href="{{ url_for('graduation.notifications') }}"{% if active == "通知" %} aria-current="page"{% endif %} aria-label="通知" title="通知"><svg class="snav-bell__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>{% if unread_notification_count %} <span class="mainnav__count" aria-label="{{ unread_notification_count }} 則未讀通知">{{ unread_notification_count }}</span>{% endif %}</a>
     {% endif %}
@@ -100,15 +107,9 @@
     <button type="button" class="sidebar__close" data-sidebar-close aria-label="關閉選單">×</button>
   </div>
   {% if is_student %}
-  {# 搜尋框固定在側欄最上面（11-28 使用者：「我們還有搜尋」）；按「/」也能直接開始搜尋 #}
-  <form class="sidebar__search" action="{{ url_for('main.student_search') }}" method="get" role="search">
-    <label class="visually-hidden" for="sidebar-search-q">搜尋功能或我的資料</label>
-    {{ sicon("search") }}<input id="sidebar-search-q" type="search" name="q" maxlength="60" placeholder="搜尋功能或資料" data-sidebar-search><kbd class="sidebar__kbd" aria-hidden="true">/</kbd>
-  </form>
-  {# 全部展開、全部收合（11-28 使用者：用圖示，不要寫成文字） #}
-  <div class="sidebar__fold" role="group" aria-label="分組開合">
-    <button type="button" class="sidebar__fold-btn" data-groups-all="open" aria-label="全部展開" title="全部展開">{{ sicon("unfold") }}</button>
-    <button type="button" class="sidebar__fold-btn" data-groups-all="close" aria-label="全部收合" title="全部收合">{{ sicon("fold") }}</button>
+  {# 全部展開／全部收合：一顆圖示鈕來回切換（11-28 使用者：兩顆合成一顆） #}
+  <div class="sidebar__fold">
+    <button type="button" class="sidebar__fold-btn" data-groups-toggle aria-label="全部收合" title="全部收合"><span class="sidebar__fold-icon" data-fold-icon="close">{{ sicon("fold") }}</span><span class="sidebar__fold-icon" data-fold-icon="open" hidden>{{ sicon("unfold") }}</span></button>
   </div>
   {% endif %}
   <nav class="sidebar__scroll" aria-label="功能分類">

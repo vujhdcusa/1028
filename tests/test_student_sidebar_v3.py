@@ -55,16 +55,18 @@ def test_switch_on_uses_the_left_sidebar_with_the_users_groups(tmp_path):
     # 每一項都連到不同的頁（11-28 逐項檢查：作品集原本和實務專題同一頁）
     hrefs = re.findall(r'<a class="sidebar__link[^"]*" href="([^"]+)"', page.split('id="staff-sidebar"', 1)[1].split("</aside>", 1)[0])
     assert len(hrefs) == len(set(hrefs)), hrefs
-    # 全部展開、全部收合是兩顆圖示鈕
-    assert 'data-groups-all="open" aria-label="全部展開"' in page and 'data-groups-all="close" aria-label="全部收合"' in page
+    # 全部展開、全部收合合成一顆圖示鈕（11-28 使用者）
+    assert page.count("data-groups-toggle") == 1 and 'data-fold-icon="open"' in page and 'data-fold-icon="close"' in page
 
 
-def test_search_box_sits_at_the_top_of_the_sidebar(tmp_path):
+def test_search_box_is_in_the_top_bar_not_the_sidebar(tmp_path):
+    """11-28 使用者：搜尋不要放側欄（頂端列太空），電腦版放頂端列，手機是放大鏡。"""
     page = _html(login(_app(tmp_path)))
-    sidebar = page.split('id="staff-sidebar"', 1)[1]
-    assert sidebar.index('class="sidebar__search"') < sidebar.index('class="sidebar__scroll"')
-    assert re.search(r'<form class="sidebar__search" action="/student/search" method="get" role="search">', sidebar)
-    assert 'name="q"' in sidebar.split("</form>", 1)[0]
+    sidebar = page.split('id="staff-sidebar"', 1)[1].split("</aside>", 1)[0]
+    assert 'role="search"' not in sidebar
+    top = page.split('<header class="topbar"', 1)[1].split("</header>", 1)[0]
+    assert re.search(r'<form class="topbar__search" action="/student/search" method="get" role="search">', top)
+    assert 'name="q"' in top and "data-student-search-open" in top
 
 
 def test_brand_goes_to_the_students_own_home_not_the_visitor_page(tmp_path):
@@ -110,9 +112,14 @@ def test_desktop_sidebar_fits_and_lock_opens_the_reason(browser, tmp_path):
     with open_page(browser, client, "/student/dashboard", width=1280, height=800) as page:
         page.wait_for_timeout(300)
         assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0
-        assert page.is_visible("#staff-sidebar") and page.is_visible(".sidebar__search")
+        assert page.is_visible("#staff-sidebar") and page.is_visible(".topbar__search")
         page.keyboard.press("/")
-        assert page.evaluate("document.activeElement.id") == "sidebar-search-q"
+        assert page.evaluate("document.activeElement.id") == "topbar-search-q"
+        page.click("[data-groups-toggle]")  # 先全部收合（預設都展開）
+        assert page.evaluate("[...document.querySelectorAll('.sidebar__group-title')].every(t => t.getAttribute('aria-expanded') === 'false')")
+        assert page.get_attribute("[data-groups-toggle]", "aria-label") == "全部展開"
+        page.click("[data-groups-toggle]")
+        assert page.evaluate("[...document.querySelectorAll('.sidebar__group-title')].every(t => t.getAttribute('aria-expanded') === 'true')")
         page.click('.sidebar__link--locked[data-lock-title="企業實習"]')
         assert page.is_visible("#sidebar-lock-dialog")
         assert "專四開放" in page.inner_text("#sidebar-lock-dialog")
@@ -202,7 +209,7 @@ def test_phone_bottom_bar_hides_on_scroll_and_bubbles_open(browser, tmp_path, wi
         page.wait_for_timeout(300)
         assert page.is_visible("[data-v3-tabbar]") and page.is_visible("[data-v3-files]")
         size = page.evaluate("document.querySelector('[data-v3-files]').getBoundingClientRect().width")
-        assert 44 <= size <= 56, size  # 不要太大
+        assert 44 <= size <= 64, size  # 資料夾形狀，不要太大
         page.click("[data-v3-files]")
         assert page.is_visible("#v3-bubbles")
         page.keyboard.press("Escape")

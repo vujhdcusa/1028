@@ -36,7 +36,8 @@
 </nav>
 <button type="button" class="v3-files" data-v3-files aria-expanded="false" aria-controls="v3-bubbles" aria-label="我的檔案：選擇要放什麼資料">
   <span class="v3-files__glow" aria-hidden="true"></span>
-  <span class="v3-files__face">{{ sicon("folder") }}<span class="v3-files__plus" aria-hidden="true">+</span><span class="v3-files__text">我的檔案</span></span>
+  {# 手機：按鈕本身就是一個資料夾（方形＋左上角凸出的標籤），正中間一個圓形「＋」（11-28 使用者畫的） #}
+  <span class="v3-files__face">{{ sicon("folder") }}<span class="v3-files__plus" aria-hidden="true">+</span><span class="v3-files__badge" aria-hidden="true">+</span><span class="v3-files__text">我的檔案</span></span>
 </button>
 <div class="v3-bubbles" id="v3-bubbles" role="menu" aria-label="要放什麼資料" data-v3-bubbles hidden>
   {% for label, href, icon, color, lock in bubbles %}
