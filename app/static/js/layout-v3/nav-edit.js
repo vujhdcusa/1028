@@ -15,6 +15,17 @@
   document.addEventListener("click", function (e) {
     if (e.target.closest("[data-nav-edit-open]")) {
       e.preventDefault();
+      if (document.documentElement.hasAttribute("data-nav-changed")) {
+        // 剛在側欄上拖過，視窗裡的順序是舊的：重新整理後自動打開
+        location.hash = "nav-edit";
+        location.reload();
+        return;
+      }
+      // 手機抽屜開著就先關掉
+      if (document.documentElement.hasAttribute("data-sidebar-open")) {
+        var closeBtn = document.querySelector("[data-sidebar-close]");
+        if (closeBtn) closeBtn.click();
+      }
       // 先收起個人選單（面板是 [hidden] 切換的）
       var panel = e.target.closest(".account-menu__panel");
       if (panel) {
@@ -26,6 +37,10 @@
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     }
   });
+  if (location.hash === "#nav-edit") {
+    history.replaceState(null, "", location.pathname + location.search);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  }
   dlg.addEventListener("click", function (e) {
     if (e.target === dlg || e.target.closest("[data-nav-edit-close]")) dlg.close();
   });

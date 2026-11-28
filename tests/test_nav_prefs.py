@@ -5,6 +5,7 @@ import re
 from app.extensions import db
 from app.models import SystemSetting, User, UserNavPreference
 from app.services import nav_prefs
+from tests.mobile_browser import browser  # noqa: F401（browser 是 fixture）
 from tests.test_cloud_storage_routes import login, make_app
 
 GROUPS = [
@@ -111,3 +112,70 @@ def test_save_route_needs_csrf_token(tmp_path):
     res = client.post("/student/nav-prefs", data="{}", content_type="application/json")
     assert res.status_code == 400
     assert _post(client, {"action": "reset"}).status_code == 200
+
+
+def test_sidebar_has_long_press_sort_and_edit_button_at_the_bottom(tmp_path):
+    """11-29 使用者：側欄上長按就能拖曳排序；側欄底下多一顆「編輯選單排列」。"""
+    client = login(_app(tmp_path))
+    page = client.get("/student/dashboard").get_data(as_text=True)
+    nav = re.search(r'<nav class="sidebar__scroll"[^>]*>', page).group(0)
+    assert "data-nav-sort" in nav and 'data-url="/student/nav-prefs"' in nav and "data-prefs=" in nav
+    assert "layout-v3/sidebar-sort.js" in page
+    foot = page.split('class="sidebar__foot"', 1)[1].split("</div>", 1)[0]
+    assert "data-nav-edit-open" in foot and "編輯選單排列" in foot
+
+
+def test_long_press_drag_in_sidebar_saves_the_new_order(browser, tmp_path):
+    """長按「我要升學！」標題拖到最上面，按「儲存」才存；拖完那一下不會被當成點擊收合。"""
+    from tests.mobile_browser import open_page
+    app = _app(tmp_path)
+    client = login(app)
+    with open_page(browser, client, "/student/dashboard", width=1280, height=900) as page:
+        page.wait_for_timeout(300)
+
+        def post(route):  # 測試工具只轉送 GET；儲存排法的 POST 在這裡轉給測試伺服器
+            res = client.post("/student/nav-prefs", data=route.request.post_data, content_type="application/json")
+            route.fulfill(status=res.status_code, body=res.get_data(), headers={"Content-Type": "application/json"})
+        page.route("**/student/nav-prefs", post)
+        title = page.locator('[data-sidebar-group="我要升學！"] .sidebar__group-title')
+        first = page.locator("#staff-sidebar .sidebar__group").first
+        tb, fb = title.bounding_box(), first.bounding_box()
+        page.mouse.move(tb["x"] + 20, tb["y"] + 10)
+        page.mouse.down()
+        page.wait_for_timeout(650)
+        page.mouse.move(tb["x"] + 20, fb["y"] + 4, steps=12)
+        page.mouse.up()
+        page.wait_for_timeout(600)
+        order = page.eval_on_selector_all("#staff-sidebar .sidebar__group", "els => els.map(e => e.dataset.sidebarGroup)")
+        assert order[0] == "我要升學！", order
+        assert page.get_attribute('[data-sidebar-group="我要升學！"] .sidebar__group-title', "aria-expanded") == "true"  # 拖完不會被當成點擊收合
+        # 使用者：要多一個儲存功能——拖完先不存，底下出現「儲存／取消」
+        assert page.is_visible("[data-sort-bar]") and page.locator(".sb-sort-toast").count() == 0
+        page.click("[data-sort-save]")
+        page.wait_for_timeout(500)
+        assert page.inner_text(".sb-sort-toast.is-on") == "已儲存新的排列"
+        assert not page.is_visible("[data-sort-bar]")
+        page.reload()
+        page.wait_for_timeout(300)
+        order = page.eval_on_selector_all("#staff-sidebar .sidebar__group", "els => els.map(e => e.dataset.sidebarGroup)")
+        assert order[0] == "我要升學！", order  # 存起來了，重新整理還是新順序
+
+
+def test_long_press_drag_then_cancel_puts_the_order_back(browser, tmp_path):
+    from tests.mobile_browser import open_page
+    client = login(_app(tmp_path))
+    with open_page(browser, client, "/student/dashboard", width=1280, height=900) as page:
+        page.wait_for_timeout(300)
+        before = page.eval_on_selector_all("#staff-sidebar .sidebar__group", "els => els.map(e => e.dataset.sidebarGroup)")
+        tb = page.locator('[data-sidebar-group="我要升學！"] .sidebar__group-title').bounding_box()
+        fb = page.locator("#staff-sidebar .sidebar__group").first.bounding_box()
+        page.mouse.move(tb["x"] + 20, tb["y"] + 10)
+        page.mouse.down()
+        page.wait_for_timeout(650)
+        page.mouse.move(tb["x"] + 20, fb["y"] + 4, steps=12)
+        page.mouse.up()
+        moved = page.eval_on_selector_all("#staff-sidebar .sidebar__group", "els => els.map(e => e.dataset.sidebarGroup)")
+        assert moved != before
+        page.click("[data-sort-cancel]")
+        after = page.eval_on_selector_all("#staff-sidebar .sidebar__group", "els => els.map(e => e.dataset.sidebarGroup)")
+        assert after == before and not page.is_visible("[data-sort-bar]")
