@@ -278,6 +278,8 @@ def test_resume_zoom_mode_on_phone(browser, tmp_path):
     with open_page(browser, client, "/student/internship-resume", width=375, height=760) as page:
         page.wait_for_timeout(400)
         assert not page.is_visible(".v3-tabbar")
+        # 履歷是紙本表單：科目表不能被手機「一列一張卡」改掉（11-29 使用者：放大時要跟紙本一樣是表格）
+        assert page.evaluate("document.querySelectorAll('[data-paper] table.table--stack').length") == 0
         page.click("[data-rz-zoom-open]")
         page.wait_for_timeout(200)
         assert page.evaluate("document.documentElement.classList.contains('rz-zoom-on')")
