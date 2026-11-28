@@ -1,3 +1,14 @@
+## 2026-11-29｜Claude｜展示版先關掉管理員通行金鑰與強制第二步驗證，管理員照舊走快速登入（分支 codex/oral-aligned-1124）
+
+- 使用者：通行金鑰「不是還沒有做好嗎？那就先由快速登錄管道進去」（原本說好等使用者在 5079 實測通過才合，但合併整合版時一起進了展示版）。
+- 做法：不撤掉通行金鑰的程式——資料庫遷移有前後順序（通行金鑰 `g20261128a01` → 身分組 `h20261128a01` → 備用密碼 `i20261129a01`），整段撤掉會讓後面的遷移斷掉。改成加一個開關：
+  - `scripts/run_demo.py` 新增 `ADMIN_SECOND_STEP`，讀 `.env` 的 `DEMO_ADMIN_SECOND_STEP`，預設關。
+  - 關著時：管理員回到快速登入清單（密碼沿用示範密碼，或 `DEMO_ADMIN_PASSWORD`）、`ADMIN_TWO_FACTOR_REQUIRED` 為否（不強制第二步驗證、不出現通行金鑰）、本機管理員快速登入不重複列。
+  - 開著時（設成 1）：恢復 11-28 的嚴格做法（管理員不在快速登入、一定要第二步驗證、第一次綁定只能在伺服器電腦）。
+  - `.env.example` 補上這個設定的說明。
+- 驗證：新增 `test_demo_admin_second_step_switch_defaults_off`（沒設時管理員在快速登入、設 1 時不放密碼）；`tests/test_passkey.py` 19 項、`tests/test_identities.py` 30 項、`tests/test_local_demo.py` 14 項通過。沒有重開公開站、沒有推送。
+- 之後要恢復：使用者在 5079 實測通行金鑰通過後，`.env` 設 `DEMO_ADMIN_SECOND_STEP=1` 與自己的 `DEMO_ADMIN_PASSWORD`，再重開公開站。
+
 ## 2026-11-29｜Claude｜老師名單補陳宗騰（21 位）
 
 - 使用者從資圖中心軟體開發組網頁找到陳宗騰老師（副教授兼資圖中心主任，也是任課老師）。`roster_seed.TEACHERS` 加第 21 位（帳號 `t_21`），測試改成老師 21、總帳號 398；`run_demo.py` 註解同步。

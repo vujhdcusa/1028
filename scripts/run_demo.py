@@ -64,12 +64,17 @@ DEMO_ACCOUNTS = [
      "name": "陳主任", "note": "核准電子獎狀、核准表單上架"},
     {"role": "staff", "label": "科辦", "username": "staff01", "password": DEMO_PASSWORD,
      "name": "林科助", "note": "科助：審核、建立電子獎狀"},
-    # 管理員不放密碼：不出現在快速登入，要自己輸入密碼並通過第二步驗證（2026-11-28，風險評鑑 R1）
-    {"role": "admin", "label": "管理者", "username": "admin", "password": None, "name": "系統管理者"},
 ]
 
 # 管理員密碼改由 .env 的 DEMO_ADMIN_PASSWORD 設定；沒設才沿用示範密碼（啟動時會提醒）
 ADMIN_PASSWORD = os.environ.get("DEMO_ADMIN_PASSWORD") or DEMO_PASSWORD
+# 2026-11-29 使用者：通行金鑰與「管理員一定要第二步驗證」還沒實測完，先拿出來，管理員照舊走快速登入。
+# 程式保留（資料庫遷移有前後順序，不能整段撤掉）；實測通過後在 .env 設 DEMO_ADMIN_SECOND_STEP=1 就恢復（風險評鑑 R1、R4）。
+ADMIN_SECOND_STEP = os.environ.get("DEMO_ADMIN_SECOND_STEP", "").strip().lower() in ("1", "true", "yes")
+DEMO_ACCOUNTS.append(
+    # 開第二步驗證時管理員不放密碼：不出現在快速登入，要自己輸入密碼並通過第二步驗證
+    {"role": "admin", "label": "管理者", "username": "admin", "password": None if ADMIN_SECOND_STEP else ADMIN_PASSWORD,
+     "name": "系統管理者"})
 
 # 展示資料庫每次重開都重建：管理員的驗證碼、備用碼、通行金鑰在重建前讀出、重建後寫回（風險評鑑 R5）
 ADMIN_SECURITY_TABLES = {"user_backup_codes": ("code_hash", "used_at", "created_at"),
@@ -431,13 +436,14 @@ def main():
         # 瀏覽器的 cookie 只分主機、不分埠：同時開 5020、5021 會互相蓋掉登入（10-27 實測問題 6）
         "SESSION_COOKIE_NAME": f"demo_session_{port}",
         # 示範帳號（密碼公開）不要雙重驗證（2026-11-18 使用者要求）；
-        # 管理員例外，11-28 起一定要第二步驗證，第一次綁定只能在伺服器電腦上做（風險評鑑 R1、R4）
+        # 管理員要不要第二步驗證看 DEMO_ADMIN_SECOND_STEP（11-29 先關，見上面 ADMIN_SECOND_STEP）
         "TWO_FACTOR_REQUIRED": False,
-        "ADMIN_TWO_FACTOR_REQUIRED": True,
+        "ADMIN_TWO_FACTOR_REQUIRED": ADMIN_SECOND_STEP,
         "DEMO_PORT": port,
         # 11-28 使用者要求：在伺服器電腦上直接開（localhost）時，管理員也有快速登入；經公開網址看不到。
         # 只有管理員密碼沿用示範密碼時才給；在 .env 設了 DEMO_ADMIN_PASSWORD 就不顯示
-        "DEMO_ADMIN_QUICK_PASSWORD": None if os.environ.get("DEMO_ADMIN_PASSWORD") else DEMO_PASSWORD,
+        # 第二步驗證關著時，管理員已經在一般快速登入清單裡，這裡不用再多列一個
+        "DEMO_ADMIN_QUICK_PASSWORD": None if (os.environ.get("DEMO_ADMIN_PASSWORD") or not ADMIN_SECOND_STEP) else DEMO_PASSWORD,
     })
     app.config["DOCUMENT_ANALYSIS_PROVIDER"] = real_ocr_provider(app.config["DOCUMENT_ANALYSIS_PROVIDER"])
     print(f"OCR 模式：{app.config['DOCUMENT_ANALYSIS_PROVIDER']}")

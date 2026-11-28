@@ -307,3 +307,16 @@ def test_read_admin_security_returns_none_without_binding(tmp_path):
         db.engine.dispose()
     assert run_demo.read_admin_security(old_db) is None
     assert run_demo.read_admin_security(tmp_path / "missing.db") is None
+
+
+def test_demo_admin_second_step_switch_defaults_off(monkeypatch):
+    """11-29 使用者：通行金鑰還沒實測完先拿出來，展示站管理員照舊走快速登入；.env 設 DEMO_ADMIN_SECOND_STEP=1 才恢復。"""
+    monkeypatch.delenv("DEMO_ADMIN_SECOND_STEP", raising=False)
+    monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
+    off = load_run_demo()
+    admin = [a for a in off.DEMO_ACCOUNTS if a["role"] == "admin"]
+    assert off.ADMIN_SECOND_STEP is False and len(admin) == 1 and admin[0]["password"] == off.DEMO_PASSWORD  # 快速登入有管理員
+    monkeypatch.setenv("DEMO_ADMIN_SECOND_STEP", "1")
+    on = load_run_demo()
+    admin = [a for a in on.DEMO_ACCOUNTS if a["role"] == "admin"]
+    assert on.ADMIN_SECOND_STEP is True and admin[0]["password"] is None  # 開了就不放密碼、要第二步
