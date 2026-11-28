@@ -117,8 +117,9 @@ def test_local_demo_login_page_shows_the_current_synthetic_credentials():
     # 11-10 登入頁分開：各角色的示範帳號列在自己的登入頁
     page = "".join(client.get(path).get_data(as_text=True) for path in ("/login", "/staff/login", "/admin/login"))
 
-    for username in ("student_demo", "teacher_demo", "staff_demo", "admin_demo"):
+    for username in ("student_demo", "teacher_demo", "staff_demo"):
         assert username in page
+    assert "admin_demo" not in page  # 11-28 管理員不列在快速登入（風險評鑑 R1）
     assert "demo2026" in page
     assert "demo1234" not in page
     assert "111534105" not in page

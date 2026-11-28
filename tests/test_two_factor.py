@@ -266,15 +266,25 @@ def test_only_school_mailbox_accounts_must_set_up_two_factor():
     assert not logged_in(client)
 
 
-def test_demo_site_never_asks_for_two_factor_even_for_admin():
+def test_demo_site_skips_two_factor_except_admin():
+    """11-18 決定示範站一律不要；11-28 改成管理員例外（示範站密碼公開，風險評鑑 R1）。"""
     app = make_app()
     app.config["LOCAL_DEMO_MODE"] = True
     app.config["ADMIN_TWO_FACTOR_REQUIRED"] = True
-    for username in ("stu", "tea", "adm"):
+    for username in ("stu", "tea"):
         client = app.test_client()
         response = login(client, username)
         assert "/two-factor" not in response.headers.get("Location", ""), username
         assert logged_in(client), username
+    client = app.test_client()
+    response = login(client, "adm")
+    assert "/login/two-factor" in response.headers["Location"]
+    assert not logged_in(client)
+
+
+def test_demo_defaults_now_require_admin_second_step():
+    demo = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "LOCAL_DEMO_MODE": True, "SECRET_KEY": "x"})
+    assert demo.config["ADMIN_TWO_FACTOR_REQUIRED"] is True
 
 
 def test_two_factor_pages_have_no_assistant():

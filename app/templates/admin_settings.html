@@ -36,7 +36,7 @@
   </section>
 
   <section class="work-panel" id="login-security" tabindex="-1" data-login-security data-tour="只想在學校網路登入才填；空白就是不限制。" data-tour-order="3">
-    <div class="work-panel__head"><div><h2>管理員登入安全</h2><p>管理員登入網址不放在公開頁面：<code>/admin/login</code>。{% if not show_two_factor %}六位數驗證碼目前在「功能開關」隱藏，登入不要求{% elif config.get('ADMIN_TWO_FACTOR_REQUIRED') %}一定要六位數驗證碼{% else %}六位數驗證碼目前沒有強制（本機展示站或測試）{% endif %}，密碼錯 5 次鎖 15 分鐘，閒置 15 分鐘自動登出。</p></div></div>
+    <div class="work-panel__head"><div><h2>管理員登入安全</h2><p>管理員登入網址不放在公開頁面：<code>/admin/login</code>。{% if config.get('ADMIN_TWO_FACTOR_REQUIRED') %}管理員一定要第二步驗證（六位數驗證碼或通行金鑰，不受「功能開關」影響）{% else %}第二步驗證目前沒有強制（自動化測試）{% endif %}，密碼錯 5 次鎖 15 分鐘，閒置 15 分鐘自動登出。</p></div></div>
     <form class="form-stack mt-1" method="post" action="{{ url_for('main.save_login_security') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <h3>只能從學校網路登入</h3>

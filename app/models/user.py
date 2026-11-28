@@ -87,6 +87,22 @@ class UserBackupCode(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
+class UserPasskey(db.Model):
+    """通行金鑰（FIDO2／WebAuthn，2026-11-28）：第二步驗證的另一種方式，擋得了釣魚網站。
+    只存公鑰，私鑰留在使用者的電腦或手機裡。網域（rp_id）不同就是不同的金鑰，本機網址與公開網址要各自註冊。"""
+    __tablename__ = "user_passkeys"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    credential_id = db.Column(db.String(512), unique=True, nullable=False)  # base64url
+    public_key = db.Column(db.Text, nullable=False)  # base64url（COSE 格式公鑰）
+    sign_count = db.Column(db.Integer, nullable=False, default=0)
+    name = db.Column(db.String(60), nullable=False)
+    rp_id = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    last_used_at = db.Column(db.DateTime, nullable=True)
+
+
 class StudentProfile(db.Model):
     __tablename__ = "student_profiles"
 

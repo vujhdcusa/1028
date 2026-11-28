@@ -1,3 +1,33 @@
+## 2026-11-28｜Claude｜管理員登入資安（ISO 27001 風險評鑑＋通行金鑰）
+
+- 目標：公開展示站的管理員不用第二步驗證，密碼又顯示在登入頁（風險評鑑 R1，9 分）。使用者決定照 ISO 27001 的方法處理：先做風險評鑑，再依風險加控制措施，並加通行金鑰。
+- 文件（`D:\democase\ai\docs\01_正式規格\正式報告書\資安管理_ISO27001\`）：
+  - 01 範圍與資產清冊：15 項資產。
+  - 02 風險評鑑表：12 條風險，接受準則為 6 分以上必處理。
+  - 03 適用性聲明：93 項，是 40、部分 24、否 29（逐列計算）。
+  - 04 事件處理程序。
+- 程式：
+  - 通行金鑰：新資料表 `user_passkeys`（遷移 `g20261128a01`）、`app/services/passkey.py`、`app/static/js/passkey.js`；帳號頁可新增、改名、移除；登入第二步可改用通行金鑰。要先開六位數驗證碼才能加。
+  - 管理員一定要第二步驗證：展示站也要（`run_demo.py`、`app/__init__.py`），功能開關隱藏雙重驗證時也不能跳過（`main._finish_login`、`two_factor.closed_when_hidden`）。這一點改了 11-18「示範站一律不要」與 11-25「隱藏時不要求」兩項決定的管理員部分；其他角色照舊。
+  - 第一次綁定只能在伺服器電腦上直接連線（沒有 `X-Forwarded-For`、主機是 localhost）。
+  - 展示站重開時保留管理員的驗證碼、備用碼、通行金鑰（`read_admin_security`、`restore_admin_security`）。
+  - 快速登入不列管理員；管理員密碼改從 `.env` 的 `DEMO_ADMIN_PASSWORD` 讀。
+  - 重設雙重驗證時一併清掉通行金鑰。
+- 修改檔案：
+  - `app/models/user.py`、`app/models/__init__.py`、`migrations/versions/g20261128a01_user_passkeys.py`
+  - `app/services/passkey.py`、`app/services/two_factor.py`、`app/services/security_check.py`、`app/services/audit_service.py`
+  - `app/routes/two_factor.py`、`app/routes/main.py`、`app/__init__.py`、`app/config.py`、`app/demo.py`
+  - `app/static/js/passkey.js`
+  - `app/templates/two_factor_verify.html`、`two_factor_account.html`、`two_factor_local_only.html`、`admin_login.html`、`admin_settings.html`、`partials/login_parts.html`
+  - `scripts/run_demo.py`、`requirements.txt`、`.env.example`
+  - `tests/test_passkey.py`（新）、`tests/test_two_factor.py`、`tests/test_local_demo.py`
+- 安裝：`webauthn==3.0.1` 到 `D:\democase\ai\.venv`（記在安裝與移除清單）。
+- 驗證：
+  - 自動化測試：通行金鑰、雙重驗證、功能開關、登入入口、管理員頁面等相關測試共 94 項通過；另跑管理員與展示站相關的 17 個測試檔 273 項，1 項因管理員不再列在快速登入而改寫後通過。完整測試沒有跑。
+  - 5079 測試站實測：本機可以進第一次綁定；綁定後重開，直接進「輸入驗證碼」，輸入後進入管理後台；新增通行金鑰時伺服器回傳 `localhost` 網域並要求使用者驗證。
+  - Windows Hello 實際註冊要使用者在自己的 Chrome 試。
+- 下一步：使用者實測通行金鑰；合進展示版前在 `.env` 設 `DEMO_ADMIN_PASSWORD`，公開站的啟動設定 `public-demo-5097` 裡的 `Config.ADMIN_TWO_FACTOR_REQUIRED = False` 不影響（`run_demo.py` 直接覆寫為 True）。資料表變 75 張，資料字典與 ERD 圖一要更新。
+
 ## 2026-11-28｜Claude｜手機分類列與選單鈕
 
 - 目標：使用者說左右滑的分類列手機很難用（後面的分類看不到），頂端只有三條線的選單鈕看不懂。

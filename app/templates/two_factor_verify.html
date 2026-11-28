@@ -28,6 +28,18 @@
         </label>
         <button class="button" type="submit">確認登入 →</button>
       </form>
+      {% if has_passkey %}
+      <div class="mt-1" data-tour="已註冊通行金鑰的話，可以改用電腦的 Windows Hello 或指紋登入。" data-tour-order="2">
+        <p class="small">或改用<b>通行金鑰</b>（Windows Hello、指紋、手機）：</p>
+        <form method="post" action="{{ url_for('two_factor.login_passkey') }}" id="passkey-login-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="credential">
+        </form>
+        <button class="button button--line" type="button" data-passkey="login" data-form="passkey-login-form"
+                data-options-url="{{ url_for('two_factor.login_passkey_options') }}">用通行金鑰登入</button>
+        <p class="alert mt-1" role="alert" id="passkey-error" hidden></p>
+      </div>
+      {% endif %}
       <details class="small mt-1" data-tour="手機不在時，展開查看備用碼用法。" data-tour-order="2">
         <summary>手機不在身邊？</summary>
         <p>在上面的欄位輸入設定時拿到的<b>備用碼</b>（例如 <span class="mono">abcd-2345</span>），每組只能用一次。沒有備用碼的話，請聯絡管理員重設。</p>
@@ -40,3 +52,5 @@
   </div>
 </section>
 {% endblock %}
+
+{% block scripts %}{% if has_passkey %}<script src="{{ url_for('static', filename='js/passkey.js') }}" defer></script>{% endif %}{% endblock %}

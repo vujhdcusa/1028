@@ -27,7 +27,7 @@ from app.models.learning_profile import (
     LearningProfileOutput,
     SourceDocument,
 )
-from app.models.user import StudentProfile, User, UserBackupCode
+from app.models.user import StudentProfile, User, UserBackupCode, UserPasskey
 from app.models.transfer_plan import TransferPlan, TransferPlanSubject
 from app.models.admission import (
     AdmissionEligibilityRule,
@@ -126,6 +126,7 @@ __all__ = [
     "CurriculumVersion",
     "CurriculumCourse",
     "UserBackupCode",
+    "UserPasskey",
     "TransferPlan",
     "TransferPlanSubject",
     "Announcement",

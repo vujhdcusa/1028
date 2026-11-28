@@ -1,0 +1,29 @@
+{# 示範站管理員第一次綁定只能在伺服器電腦上做（2026-11-28，風險評鑑 R4）。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "two-factor-local-only" %}
+
+{% block title %}請在伺服器電腦上設定｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead() }}{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth__side">
+    {% with bg_panel = true %}{% include "partials/bg_squares.html" %}{% endwith %}
+    <div><h1>管理員帳號<br>還沒設定第二步驗證。</h1></div>
+  </div>
+  <div class="auth__form">
+    <div class="auth__card">
+      <h2>請在伺服器電腦上完成第一次設定</h2>
+      <p>為了避免別人搶先綁上自己的手機，管理員的第一次設定只能在執行網站的那台電腦上進行：</p>
+      <ol class="small">
+        <li>在伺服器電腦上打開 <code>http://localhost{% if config.get('DEMO_PORT') %}:{{ config.DEMO_PORT }}{% endif %}/admin/login</code></li>
+        <li>登入後掃描 QR code，綁定手機的 Authenticator</li>
+        <li>之後從任何地方登入，都要輸入手機上的六位數</li>
+      </ol>
+      <a class="button button--line mt-1" href="{{ url_for('main.login') }}">回登入頁</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

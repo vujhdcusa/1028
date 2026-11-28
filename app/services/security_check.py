@@ -53,10 +53,11 @@ def run():
         items.append(_item("two_factor_required", "全體雙重驗證", "ok" if all_2fa else "warn",
                            "學校信箱帳號登入都要六位數驗證碼。" if all_2fa else "沒有強制所有帳號使用驗證碼。",
                            "" if all_2fa else "TWO_FACTOR_REQUIRED 設為 true 並關閉展示模式。"))
-        admin_2fa = bool(cfg.get("ADMIN_TWO_FACTOR_REQUIRED", True)) and not demo
+        # 11-28 起示範站管理員也要第二步驗證，不再因展示模式扣分
+        admin_2fa = bool(cfg.get("ADMIN_TWO_FACTOR_REQUIRED", True))
         items.append(_item("admin_two_factor", "管理員驗證碼", "ok" if admin_2fa else "bad",
-                           "管理員登入一定要六位數驗證碼。" if admin_2fa else "管理員登入沒有強制驗證碼。",
-                           "" if admin_2fa else "關閉展示模式並維持 ADMIN_TWO_FACTOR_REQUIRED。"))
+                           "管理員登入一定要第二步驗證（六位數驗證碼或通行金鑰）。" if admin_2fa else "管理員登入沒有強制第二步驗證。",
+                           "" if admin_2fa else "維持 ADMIN_TWO_FACTOR_REQUIRED 為開啟。"))
         no_2fa_admins = sum(1 for a in User.query.filter_by(role="admin", is_active=True).all() if not a.two_factor_enabled)
         items.append(_item("admin_without_two_factor", "未設定驗證碼的管理員", "ok" if not no_2fa_admins else "warn",
                            "所有啟用中的管理員都已設定驗證碼。" if not no_2fa_admins else f"有 {no_2fa_admins} 位啟用中的管理員還沒設定驗證碼。",

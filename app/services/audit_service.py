@@ -129,6 +129,9 @@ ACTION_LABELS = {
     "two_factor.failed": "雙重驗證碼錯誤",
     "two_factor.backup_code": "使用雙重驗證備用碼",
     "two_factor.backup_regenerate": "重新產生備用碼",
+    "passkey.add": "新增通行金鑰",
+    "passkey.login": "用通行金鑰登入",
+    "passkey.remove": "移除通行金鑰",
 }
 
 

@@ -25,7 +25,8 @@ DEMO_ACCOUNTS = [
     {"role": "student", "label": "學生", "username": "student_demo", "password": DEMO_PASSWORD, "name": "合成學生"},
     {"role": "teacher", "label": "導師", "username": "teacher_demo", "password": DEMO_PASSWORD, "name": "合成導師"},
     {"role": "staff", "label": "科辦", "username": "staff_demo", "password": DEMO_PASSWORD, "name": "合成主任"},
-    {"role": "admin", "label": "管理者", "username": "admin_demo", "password": DEMO_PASSWORD, "name": "合成管理者"},
+    # 管理員不放密碼：不出現在快速登入（2026-11-28，風險評鑑 R1）
+    {"role": "admin", "label": "管理者", "username": "admin_demo", "password": None, "name": "合成管理者"},
 ]
 
 
