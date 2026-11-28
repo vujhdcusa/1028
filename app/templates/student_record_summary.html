@@ -1,0 +1,34 @@
+{# 請 AI 整理實習與學習檔案：先看草稿、自己改，再存進這筆經歷。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-record-summary" %}
+{% block title %}請 AI 整理{% endblock %}
+{% set overview_on = show_my_data_overview is not defined or show_my_data_overview %}
+{% set nav_label = {"internship": "實習", "coursework": "學習檔案"}.get(portfolio.category, "活動與經歷") if overview_on else "活動與經歷" %}
+{% block navigation %}{{ masthead(user, nav_label) }}{% endblock %}
+{% block content %}
+{{ page_band("請 AI 整理", [("回這筆經歷", url_for('student.portfolio_edit', portfolio_id=portfolio.id))]) }}
+<div class="page narrow page--banded"><section class="sheet">
+<h2>{{ portfolio.title }}</h2>
+<p>選一份你上傳的檔案或連結，AI 會讀過之後寫出摘要、重點和學到什麼的草稿。草稿不會自動存入，你改好才算數。</p>
+<p>內容會先遮蓋系統已知的姓名、學號等資料，再送給 AI；自動遮蓋可能無法辨識所有個資，請確認檔案適合傳送。</p>
+{% if sources and ai_on("record_summary") %}<form method="post" action="#ai-draft" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="action" value="analyze">
+<fieldset class="source-pick"><legend>選擇要讀取的資料</legend>{% for item in sources %}<label><input type="radio" name="evidence_id" value="{{ item.id }}" required{% if item.id == selected %} checked{% endif %}> {{ item.display_name }}{% if item.external_url %}：{{ item.external_url }}{% endif %}</label>{% endfor %}</fieldset>
+<button class="button" type="submit" data-busy-text="整理中，約 5～30 秒…">開始整理</button></form>{% elif not sources %}<p>請先回這筆經歷上傳檔案或貼上連結。</p>{% endif %}
+<div id="ai-draft" tabindex="-1">
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+{% if draft %}
+<h3>AI 的草稿</h3>
+<p class="alert">這是 AI 依你的檔案推測，請改成你自己的話</p>
+<form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="action" value="save">
+<label class="field">摘要<textarea name="summary" rows="5" maxlength="1000">{{ draft.summary }}</textarea></label>
+<label class="field">重點<textarea name="highlights" rows="3" maxlength="300">{{ draft.highlights }}</textarea></label>
+<label class="field">學到什麼<textarea name="learned" rows="5" maxlength="1000">{{ draft.learned }}</textarea></label>
+<button class="button" type="submit">存進這筆經歷</button>
+<p class="small muted">存進去之後仍是草稿，要回編輯頁按「確認」才會進備審。</p></form>
+{% endif %}
+</div>
+</section></div>{% endblock %}
+{% block footer %}{{ footer() }}{% endblock %}

@@ -50,7 +50,7 @@ TOOL_LINEUP = [
 
 
 def advisor_decider(chat=None):
-    return AiDecider(INSTRUCTION, chat=chat)
+    return AiDecider(INSTRUCTION, chat=chat, feature="student_agent")
 
 
 def _latest_answers(student):
@@ -133,7 +133,8 @@ def _tools(student, generate):
         if problem:  # 比重高的項目學生還沒自己寫：不替他產生草稿
             return {"error": problem, "link": link}
         try:
-            if generate is None and ai_ready():
+            from app.services import ai_catalog
+            if generate is None and ai_ready() and ai_catalog.enabled("autobiography_draft"):  # 自傳 AI 關閉時走範本，不扣額度
                 ai_quota_service.consume(student)  # 和自傳頁一樣計次；AI 失敗時 rollback 退回
             output = autobiography_service.generate_draft(student, program, answers, generate=generate)
         except ai_quota_service.QuotaExceeded as exc:
@@ -202,7 +203,7 @@ def run_advisor(student, decide=AUTO, generate=None, task_id=None):
     """學生觸發一次升學 Agent。decide=AUTO：有設定 AI 就讓 AI 決定，否則走固定流程。"""
     if decide == AUTO:
         # 11-27：不只 Gemini，「AI 設定」裡任一家 AI 都能讓 Agent 決定下一步
-        decide = pick_decider(INSTRUCTION)
+        decide = pick_decider(INSTRUCTION, feature="student_agent")
     return run(task_type="agent_advisor", goal=GOAL, tools=_tools(student, generate), requester=student,
                decide=decide, fallback=_fixed_plan, max_steps=6, task_id=task_id)
 

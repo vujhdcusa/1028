@@ -65,7 +65,7 @@ class Config:
     MAIL_MAX_ATTACHMENT_MB = float(os.getenv("MAIL_MAX_ATTACHMENT_MB", "15"))
     UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "instance/uploads")
     
-    max_mb = int(os.getenv("MAX_CONTENT_LENGTH_MB", "10"))
+    max_mb = int(os.getenv("MAX_CONTENT_LENGTH_MB", "30"))
     MAX_CONTENT_LENGTH = max_mb * 1024 * 1024
     
     AI_ENABLED = os.getenv("AI_ENABLED", "false").lower() == "true"

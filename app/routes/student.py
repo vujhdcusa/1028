@@ -47,6 +47,12 @@ from app.services.admission_links import admission_links, load_school_links
 from app.services import school_directory, target_filters
 from app.services import pathways as pathways_service
 from app.services.ai_gateway import ready as gateway_ai_ready
+from app.services.ai_catalog import enabled as ai_catalog_enabled
+
+
+def ai_gateway_disabled_text():
+    from app.services import ai_gateway
+    return ai_gateway.DISABLED
 from app.services.admission_schedule import CHECKED_ON, channel_label, latest_timeline, timeline
 from app.services.matching_service import rank_programs
 from app.services.admission_year_notice import year_notice
@@ -54,15 +60,17 @@ from app.services.transfer_exam import is_transfer
 from app.services import graduation_check_service
 
 from app.services.gap_checklist import download_checklist, review_timeline
-from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, build_journey
+from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, LEARNING_OUTCOME_CATEGORIES, build_journey
 from app.services.package_service import build_package_docx, latest_review
 from app.services.file_preview import inline_file
+from app.services.award_gallery import award_gallery
 from app.services.record_status import learning_profile_state, portfolio_state
 from app.services import autobiography_comment_service
 from app.services import autobiography_batch as autobiography_batch_service
 from app.services import target_preferences
 from app.services import ai_quota_service, audit_service, autobiography_backup, autobiography_review, autobiography_service, ocr_queue, package_exclusion, review_snapshot_service, storage_service, student_rules, student_review_status
 from app.services.gemini_client import AIUnavailable, ai_ready
+from app.services.project_link_reader import ReadError
 from app.services.course_review_presentation import (
     build_course_review_groups,
     prepare_course_review_rows,
@@ -263,6 +271,24 @@ def _course_needs_score(course):
     return _blank_score(course) and str(course.get("status_mark") or "").strip() not in {"抵", "免", "補"}
 
 
+def _course_groups(courses):
+    """成績單依年級、學期分組，最近的學期排最前面；標題列用的門數與平均在這裡算好。"""
+    buckets = {}
+    for course in courses:
+        year = course.year_for_placement
+        label = course.school_year or course.grade_level or "—"
+        buckets.setdefault((year or 0, str(course.semester or ""), str(label)), []).append(course)
+    groups = []
+    for (year, semester, label), items in sorted(buckets.items(), reverse=True):
+        scores = [float(c.score) for c in items if isinstance(c.score, (int, float))]
+        average = round(sum(scores) / len(scores)) if scores else None
+        # C8：school_year 大於 10 是民國學年度（例如 112），不能寫成「112年級」
+        text = (f"{label} 學年度" if int(label) > 10 else f"{label}年級") if str(label).isdigit() else label
+        groups.append({"label": text,
+                       "semester": semester or "—", "courses": items, "average": average})
+    return groups
+
+
 def _learning_profile_page(kind):
     user = get_current_user()
     documents = SourceDocument.query.filter_by(owner_id=user.id, document_type=kind).order_by(
@@ -279,9 +305,41 @@ def _learning_profile_page(kind):
         documents=documents,
         outputs=outputs,
         courses=courses,
+        course_groups=_course_groups(courses),
         credentials=credentials,
         record_state=learning_profile_state,
     )
+
+
+@student_bp.get("/student/my-data")
+@role_required("student")
+def my_data():
+    """「我的資料」總覽：依教育部三個區塊列出每一類資料與最新一筆。功能開關關閉時導回成績單頁。"""
+    from app.services import feature_switches
+    from app.services.my_data_service import my_data_cards, my_data_folder
+    if not feature_switches.is_enabled("my_data_overview"):
+        return redirect(url_for("student.learning_profile"))
+    user = get_current_user()
+    # 2026-11-28 動線簡化：預設看「全部」分類卡；網址帶 ?grade=N 才只看那個年級（年級是篩選，不再是資料夾）
+    grade = request.args.get("grade", type=int)
+    folder = my_data_folder(user, grade)
+    selected = next((year for year in folder["journey"]["years"] if year["grade"] == grade), None) if grade else None
+    return render_template("student_my_data.html", user=user, groups=my_data_cards(user),
+                           folder=folder, selected_year=selected)
+
+
+@student_bp.get("/student/ai-data")
+@role_required("student")
+def ai_data():
+    """「AI 會用到的資料」：列出 AI 會讀的已確認資料（先分類再列清單），每筆可點開看內容並連到編輯頁。"""
+    from app.services import ai_data_service
+    user = get_current_user()
+    from app.services import target_preferences
+    formal = target_preferences.current(user)  # 第一志願照系統的志願順序（preference_rank）
+    programs = [t.program for t in formal] or _target_programs_in_order(user)
+    program = programs[0] if programs else None
+    return render_template("student_ai_data.html", user=user, program=program,
+                           data=ai_data_service.overview(user, program))
 
 
 @student_bp.get("/student/learning-profile")
@@ -1176,15 +1234,24 @@ def _record_form_values(user):
     }
 
 
-def _form_evidence_file():
+def _evidence_extensions(category):
+    """經歷佐證可上傳的副檔名：實習與學習檔案多收簡報檔，其他分類照設定。"""
+    allowed = set(current_app.config["ALLOWED_UPLOAD_EXTENSIONS"])
+    if category in LEARNING_OUTCOME_CATEGORIES:
+        return allowed | {"ppt", "pptx"}
+    return allowed
+
+
+def _form_evidence_file(category):
     """新增或編輯經歷時一起附的檔案（競賽的獎狀等，11-26）。沒附回傳 None；格式不對丟 ValueError。"""
     uploaded = request.files.get("evidence_file")
     if not uploaded or not uploaded.filename:
         return None
     try:
-        name = validate_upload_filename(uploaded.filename, current_app.config["ALLOWED_UPLOAD_EXTENSIONS"])
+        allowed = _evidence_extensions(category)
+        name = validate_upload_filename(uploaded.filename, allowed)
     except ValueError as exc:
-        raise ValueError("附的檔案格式不支援，請改用 PNG、JPG 或 PDF。") from exc
+        raise ValueError(f"附的檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。") from exc
     return name, uploaded.read()
 
 
@@ -1210,7 +1277,8 @@ def _record_status():
 
 
 def _portfolio_list_url(category, **params):
-    if category == "project":
+    # 專題、實習、學習檔案、獎狀各有自己的清單；其他分類回全部活動與經歷
+    if category in ("project", "internship", "coursework", "award"):
         params["category"] = category
     return url_for("student.portfolio_list", **params)
 
@@ -1245,7 +1313,7 @@ def portfolio_list():
         before = readiness(user, program)
         try:
             values = _record_form_values(user)
-            attached = _form_evidence_file()
+            attached = _form_evidence_file(values["category"])
         except ValueError as exc:
             return _render_record_form(user, values=request.form, error=str(exc), next_path=next_path)
         portfolio = Portfolio(student_id=user.id, status=_record_status(), **values)
@@ -1254,22 +1322,26 @@ def portfolio_list():
         _attach_evidence(portfolio, attached, user)
         db.session.commit()
         flash_done(f"已新增「{values['title']}」。", user, program, before)
-        if not next_path and portfolio.category == "project":
-            if portfolio.status == "draft":
-                return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
-            return redirect(url_for("student.portfolio_list", category="project"))
-        return redirect(next_path or url_for("student.portfolio_list", added=values["category"]))
+        if not next_path and portfolio.category == "project" and portfolio.status == "draft":
+            return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
+        # 走查 R10：回到原分類的清單並捲到剛存的那一筆；成功訊息只留上面那一則
+        return redirect(next_path or _portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     records = Portfolio.active().filter_by(student_id=user.id).order_by(Portfolio.created_at.desc()).all()
-    project_view = request.args.get("category") == "project"
-    categories = [key for key in EXPERIENCE_CATEGORIES if (key == "project") == project_view]
+    # 帶了認得的分類只列那一類；沒帶或不認得，照舊列專題以外的所有分類
+    active_category = request.args.get("category")
+    if active_category not in EXPERIENCE_CATEGORIES:
+        active_category = None
+    project_view = active_category == "project"
+    categories = [active_category] if active_category else [key for key in EXPERIENCE_CATEGORIES if key != "project"]
     visible_records = [record for record in records if record.category in categories]
     return render_template(
         "student_portfolio.html",
         user=user,
         grouped={key: [r for r in visible_records if r.category == key] for key in categories},
-        legacy=[] if project_view else [r for r in records if r.category not in EXPERIENCE_CATEGORIES],
+        legacy=[] if active_category else [r for r in records if r.category not in EXPERIENCE_CATEGORIES],
         unconfirmed_count=sum(1 for r in visible_records if r.status != "confirmed"),
         categories=categories,
+        active_category=active_category,
         category_labels=CATEGORY_LABELS,
         record_state=portfolio_state,
         fit=build_activity_fit(user, visible_records),
@@ -1292,7 +1364,7 @@ def portfolio_edit(portfolio_id):
     if request.method == "POST":
         try:
             values = _record_form_values(user)
-            attached = _form_evidence_file()
+            attached = _form_evidence_file(values["category"])
         except ValueError as exc:
             return _render_record_form(user, portfolio, values=request.form, error=str(exc))
         for key, value in values.items():
@@ -1301,9 +1373,7 @@ def portfolio_edit(portfolio_id):
         # 內容改過就要重新確認（舊流程 submitted 的也一樣），未確認的不會進自傳
         portfolio.status = _record_status()
         db.session.commit()
-        if portfolio.category == "project":
-            return redirect(url_for("student.portfolio_list", category="project"))
-        return redirect(url_for("student.portfolio_list"))
+        return redirect(_portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     return _render_record_form(user, portfolio, values=portfolio)
 
 
@@ -1318,7 +1388,11 @@ def project_analyze(portfolio_id):
     links = [item for item in portfolio.evidence_items if item.external_url and item.is_available]
     result, error, source = None, None, None
     selected = links[0].id if links else None  # 預設選第一個，學生不用先點選才能按分析（11-26）
-    if request.method == "POST":
+    from app.services import ai_catalog
+    closed = not ai_catalog.enabled("project_analyze")  # G-F8：管理員關閉時，網址或表單進來都只顯示說明
+    if closed:
+        error = ai_gateway.DISABLED + "。你可以直接開啟原始連結自己閱讀。"
+    if request.method == "POST" and not closed:
         selected = request.form.get("evidence_id", type=int)
         item = next ( (entry for entry in links if entry.id == selected), None )
         if not item:
@@ -1335,6 +1409,7 @@ def project_analyze(portfolio_id):
                       "summary 請分四行寫：用途：…／使用技術：（程式語言、套件或工具）…／主要功能：…／"
                       "目前進度：（依檔案清單與說明判斷，例如主程式是否只是預留位置）…。"
                       "uncertain 寫資料中看不出來的事。\n資料：\n" + content)
+            ai_gateway.require("project_analyze")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
             result, _ = ai_gateway.generate_json(prompt, schema, known=deidentify.known_values_for(user))
             if not isinstance(result, dict):
                 raise ValueError("分析結果格式不正確")
@@ -1349,7 +1424,10 @@ def project_analyze(portfolio_id):
             error = str(exc)
         except AIUnavailable as exc:
             # 說出真正原因（11-26：沒開 AI 卻寫「請稍後再試」，再試幾次都一樣）
-            if not ai_gateway.order():
+            from app.services import ai_catalog
+            if not ai_catalog.enabled("project_analyze"):
+                error = ai_gateway.DISABLED + "。你可以直接開啟原始連結自己閱讀。"
+            elif not ai_gateway.order():
                 error = "系統還沒有開啟 AI 小助手，請管理員到「AI 設定」啟用（例如本機 Ollama）。你也可以直接開啟原始連結。"
             else:
                 error = f"小助手目前無法完成分析（{str(exc)[:200]}）。可以稍後再試或直接開啟原始連結。"
@@ -1357,6 +1435,65 @@ def project_analyze(portfolio_id):
             error = "小助手回傳的格式不正確，請再按一次分析，或直接開啟原始連結。"
     return render_template("student_project_analysis.html", user=user, portfolio=portfolio,
                            links=links, result=result, error=error, source=source, selected=selected)
+
+
+@student_bp.route("/student/portfolio/<int:portfolio_id>/summarize", methods=["GET", "POST"])
+@role_required("student")
+def record_summarize(portfolio_id):
+    """請 AI 整理實習與學習檔案：先出草稿，學生改好按「存進這筆經歷」才寫入，且仍需按確認才進備審。"""
+    from app.services import ai_gateway, record_summary
+    user = get_current_user()
+    portfolio = owned_portfolio(portfolio_id, user)
+    if portfolio.category not in LEARNING_OUTCOME_CATEGORIES:
+        abort(404)
+    sources = [item for item in portfolio.evidence_items
+               if item.is_available and not item.deleted_at and (item.file_path or item.external_url)]
+    selected = sources[0].id if sources else None
+    draft, error = None, None
+    from app.services import ai_catalog
+    closed = not ai_catalog.enabled("record_summary")  # G-F8：關閉時只能自己填，不能請 AI 整理（存檔仍可用）
+    if request.method == "POST" and request.form.get("action") == "save":
+        fields = {"description": request.form.get("summary", "").strip()[:1000],
+                  "achievement": request.form.get("highlights", "").strip()[:300],
+                  "learned": request.form.get("learned", "").strip()[:1000]}
+        if not any(fields.values()):
+            return render_template("student_record_summary.html", user=user, portfolio=portfolio,
+                                   sources=sources, selected=selected, draft=None, error="請至少填一欄。")
+        for key, value in fields.items():
+            if value:  # 空的欄位保留原本的內容
+                setattr(portfolio, key, value)
+        portfolio.status = "draft"
+        audit_service.record(user, "portfolio.ai_summary_saved", "portfolio", portfolio.id)
+        db.session.commit()
+        flash("已存進這筆經歷。內容要按「確認」之後才會進備審，請先檢查一遍。")
+        return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id))
+    if closed:
+        error = ai_gateway.DISABLED + "。你可以自己填寫這三段。"
+    if request.method == "POST" and not closed:
+        selected = request.form.get("evidence_id", type=int)
+        item = next((entry for entry in sources if entry.id == selected), None)
+        if not item:
+            abort(404)
+        try:
+            draft = record_summary.draft_summary(portfolio, user, item)
+        except record_summary.SummaryError as exc:
+            error = str(exc)
+        except ReadError as exc:
+            error = str(exc)
+        except storage_service.StorageUnavailable as exc:
+            error = str(exc)
+        except AIUnavailable as exc:
+            from app.services import ai_catalog
+            if not ai_catalog.enabled("record_summary"):
+                error = ai_gateway.DISABLED + "。你可以自己填寫這三段。"
+            elif not ai_gateway.order():
+                error = "系統還沒有開啟 AI 小助手，請管理員到「AI 設定」啟用。你也可以自己填寫這三段。"
+            else:
+                error = f"AI 目前無法完成整理（{str(exc)[:200]}）。可以稍後再試，或自己填寫。"
+        except ValueError:
+            error = "AI 回傳的格式不正確，請再按一次整理。"
+    return render_template("student_record_summary.html", user=user, portfolio=portfolio,
+                           sources=sources, selected=selected, draft=draft, error=error)
 
 
 @student_bp.post("/student/portfolio/<int:portfolio_id>/confirm")
@@ -1423,22 +1560,24 @@ def evidence_upload(portfolio_id):
             external_url=external_url,
         )
         db.session.add(link)
-        if portfolio.category == "project":
+        if portfolio.category in ("project", *LEARNING_OUTCOME_CATEGORIES):
             portfolio.status = "draft"
         db.session.flush()
         audit_service.record(get_current_user(), "evidence.upload", "portfolio_evidence", link.id)
         db.session.commit()
-        if portfolio.category == "project":
-            flash(f"已新增「{link_name}」連結；請確認作品內容後再按確認。")
+        if portfolio.category in ("project", *LEARNING_OUTCOME_CATEGORIES):
+            # 走查 W2：加連結會退回草稿，要說清楚並導回連結區（實習與學習檔案比照專題）
+            flash(f"已新增「{link_name}」連結。內容有變更，請確認後再按確認。")
             return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
         return _after_evidence_upload(portfolio, link_name)
     uploaded = request.files.get("file")
     if not uploaded or not uploaded.filename:
         return "file is required", 400
     try:
-        safe_name = validate_upload_filename(uploaded.filename, current_app.config["ALLOWED_UPLOAD_EXTENSIONS"])
+        allowed = _evidence_extensions(portfolio.category)
+        safe_name = validate_upload_filename(uploaded.filename, allowed)
     except ValueError as exc:
-        return render_template("student_input_error.html", message="檔案格式不支援，請選擇允許的格式後重試。", back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
+        return render_template("student_input_error.html", message=f"檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。", back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
     location = storage_service.save(uploaded.read(), owner_id=get_current_user().id, folder="", filename=safe_name)
     evidence = PortfolioEvidence(portfolio_id=portfolio.id, evidence_type="file", display_name=safe_name, file_path=location)
     db.session.add(evidence)
@@ -1469,6 +1608,14 @@ def my_files():
     )
 
 
+@student_bp.get("/student/awards")
+@role_required("student")
+def awards():
+    """獎狀：學校獎勵、競賽與活動的獎狀照片、自己新增的獎狀放在同一頁。"""
+    user = get_current_user()
+    return render_template("student_awards.html", user=user, gallery=award_gallery(user))
+
+
 def _after_evidence_upload(portfolio, name):
     """上傳佐證後說清楚放到哪裡（B27，2026-11-14 假學生實測：拖完跳到編輯頁沒有提示，以為沒傳成功）。
     從活動頁卡片拖曳上傳的留在活動頁，捲到那張卡片並閃一下；在編輯頁上傳的捲到佐證區。"""
@@ -1476,6 +1623,9 @@ def _after_evidence_upload(portfolio, name):
     if request.form.get("return_to") == "list":
         if portfolio.category == "project" and request.form.get("list_category") == "project":
             return redirect(url_for("student.portfolio_list", category="project", added=portfolio.id, _anchor=f"record-{portfolio.id}"))
+        if portfolio.category in ("internship", "coursework") and request.form.get("list_category") == portfolio.category:
+            # 走查 A3、C7：從各自的分類清單拖進來才回分類清單；從「全部」清單拖進來的回原本的全部清單
+            return redirect(_portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
         return redirect(url_for("student.portfolio_list", added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="evidence-title"))
 
@@ -1707,6 +1857,7 @@ def target_list():
         selected_programs=selected_programs,
         preference_limit=target_preferences.LIMIT,
         can_rank=student_rules.can_rank_preferences(user),  # 專五上才排志願順序
+        autobiography_note=student_rules.review_open_note(user),  # 專五前批次生成自傳先鎖住並寫明何時開放
         needs_preferences=needs_preferences,
         slots=student_rules.target_slots(user),
         cancelled_programs=[p for p in _cancelled_autobiography_programs(user)
@@ -2164,6 +2315,9 @@ def calendar_ics(token):
 def agent_advise():
     """升學 Agent：排序校系，並為已選的目標校系準備自傳草稿。背景執行，結果頁邊做邊顯示每一步。"""
     from app.services.agent_advisor import start_advisor
+    if not ai_catalog_enabled("student_agent"):  # G-F8：管理員關閉時回到原本的頁面並顯示同一句說明
+        flash("管理員已關閉這項 AI 功能。")
+        return redirect(url_for("student.matching"))
     config = current_app.config
     # 測試與 5013 記憶體展示站（所有請求共用一條 SQLite 連線）照舊同步執行
     background = config.get("AGENT_BACKGROUND", not (current_app.testing or config.get("LOCAL_DEMO_MODE")))
@@ -2654,8 +2808,15 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     pasted_unsupported = []
     if draft and request.args.get("started") == "paste":
         pasted_unsupported = [sentence for review in paragraph_reviews for sentence in review.get("unsupported", [])][:8]
+    from app.services import ai_data_service
+    # 這次會送給 AI 的資料（只有名稱與筆數）；有草稿時，另外整理「這次 AI 參考了哪些資料」
+    ai_data = ai_data_service.overview(user, program, items=facts_now["items"]) if program else None
+    ai_used = ai_data_service.overview(user, program, items=(draft.content_json or {}).get("facts") or []) if draft else None
     return render_template(
         "student_autobiography.html",
+        ai_data=ai_data,
+        ai_used=ai_used,
+        ai_modal=ai_data_service.modal_payload(ai_data) if ai_data else None,
         start_preview=start_preview,
         pasted_unsupported=pasted_unsupported,
         f5_schools=(_f5_schools(user, targets) if draft and not asking and not stale else []),
@@ -2696,7 +2857,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         strength_inventory=autobiography_service.strength_inventory(user, program),
         school_turns=ai_quota_service.remaining(user) if ai_ready() and not autobiography_service.ollama_ready() else None,
         # 11-27：「AI 設定」裡任一家 AI 都算有接上（不只 Gemini 與自傳專用的 Ollama）
-        ai_on=ai_ready() or autobiography_service.ollama_ready() or gateway_ai_ready(),
+        ai_draft_on=(ai_ready() or autobiography_service.ollama_ready() or gateway_ai_ready())
+        and ai_catalog_enabled("autobiography_draft"),
         review_note=student_rules.review_open_note(user),
         # 不是正式志願的校系不能送審：送審進度不放按鈕，直接寫原因（不然按了會跳到「還不能使用」頁）
         review_block=target_preferences.formal_error(user, program) if program else None,
@@ -2742,6 +2904,8 @@ def internship_resume_bio_generate():
     from app.services import resume_bio_ai
     from app.services.journey_service import build_journey, current_grade
     user = get_current_user()
+    if not ai_catalog_enabled("internship_resume_bio"):  # G-F9：管理員關閉時不整理，回說明（頁面按鈕也已隱藏）
+        return jsonify(error=ai_gateway_disabled_text()), 403
     profile = user.student_profile
     grade = current_grade(profile.admission_year if profile else None) or 1
     if not resume.is_open(grade):
@@ -2856,7 +3020,8 @@ def autobiography_generate():
     used_own_key = bool(own_key)
     try:
         # 學校金鑰每人每天有次數限制；先扣，AI 失敗時 rollback 就會退回
-        if not own_key and ai_ready() and not autobiography_service.ollama_ready():
+        from app.services import ai_catalog
+        if not own_key and ai_ready() and not autobiography_service.ollama_ready() and ai_catalog.enabled("autobiography_draft"):
             ai_quota_service.consume(user)
         output = autobiography_service.generate_draft(user, program, answers, api_key=own_key)
         audit_service.record(user, "autobiography.generate", "learning_profile_output", output.id,
@@ -3277,6 +3442,11 @@ def autobiography_assistant_rewrite(output_id):
     if output.student_id != user.id:
         return jsonify(ok=False, error="權限不足。"), 403
 
+    if not ai_catalog_enabled("autobiography_assistant"):  # G-F9：關閉時不改寫，回同一句說明
+        if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return jsonify(ok=False, error=ai_gateway_disabled_text(), code="ai_disabled")
+        flash(ai_gateway_disabled_text() + "。")
+        return redirect(url_for("student.autobiography", program_id=(output.content_json or {}).get("program_id")))
     data = request.get_json(silent=True) or request.form
     try:
         paragraph = int(data.get("paragraph"))

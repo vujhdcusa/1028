@@ -1,0 +1,215 @@
+/* F1（2026-11-28）：學生端主選單的大型下拉面板、手機全螢幕選單、頁內「區域導覽列」。
+   做法參考 apple.com 的導覽，但字級用我們自己的規定（不照搬蘋果的小字）：
+   面板主要連結至少 18px、快速連結至少 16px、小標題至少 14px，每一列至少 44px 高（蘋果規範 #11、#15）。
+   玻璃效果與 shell.css 的頂端列同一套變數；系統或使用者要求減少透明時改成實心底（蘋果規範 #16 之外的透明度規定）。 */
+
+/* ---------- 頂端列：讓面板有定位基準，頂端列自己壓在面板上面 ---------- */
+html[data-ui="student-v2"] .masthead--student .masthead__inner { position: relative; z-index: 2; }
+html[data-ui="student-v2"] .masthead--student .mainnav__item { display: inline-flex; align-items: center; }
+html[data-ui="student-v2"] .masthead--student .mainnav__item > a { min-width: 0; }
+
+/* 主選單項目旁的小箭頭按鈕：打開那一項的面板 */
+.mega-toggle {
+  display: inline-grid; place-items: center; width: 28px; min-height: 40px; margin-left: -6px; padding: 0;
+  border: 0; border-radius: 12px; background: transparent; color: var(--ink); cursor: pointer;
+}
+.mega-toggle:hover, .mega-toggle[aria-expanded="true"] { background: var(--accent-soft); }
+.mega-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.mega-toggle__caret {
+  width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform .2s ease;
+}
+.mega-toggle[aria-expanded="true"] .mega-toggle__caret { transform: translateY(1px) rotate(-135deg); }
+
+/* ---------- 電腦：圓角的大面板，浮在頂端列下方、和頂端列同寬 ---------- */
+.mega {
+  position: absolute; z-index: 1; top: calc(100% + 8px); left: 0; right: 0; margin-inline: auto;
+  width: min(1100px, calc(100% - 32px)); max-height: calc(100dvh - 110px); overflow: auto; overscroll-behavior: contain;
+  padding: 22px 28px 24px; border-radius: 28px;
+  border: 1px solid var(--glass-line);
+  background: color-mix(in srgb, var(--card) calc(var(--galpha, .62) * 100% + 18%), transparent);
+  -webkit-backdrop-filter: blur(var(--gblur, 24px)) saturate(var(--gsat, 1.4));
+  backdrop-filter: blur(var(--gblur, 24px)) saturate(var(--gsat, 1.4));
+  box-shadow: inset 0 1px 0 var(--glass-line), 0 24px 60px -20px rgb(40 30 20 / .45);
+  color: var(--ink); animation: mega-in .22s ease;
+}
+.mega[hidden] { display: none; }
+@keyframes mega-in { from { opacity: 0; transform: translateY(-8px) scale(.985); } to { opacity: 1; transform: none; } }
+.mega__grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 28px; }
+.mega__main { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 4px 24px; align-content: start; }
+.mega__title {
+  grid-column: 1 / -1; display: inline-flex; align-items: center; min-height: 44px; width: fit-content;
+  font-size: 20px; font-weight: 700; color: var(--accent); text-decoration: none;
+}
+.mega__group, .mega__side { min-width: 0; }
+.mega__group ul, .mega__side ul { list-style: none; margin: 0; padding: 0; }
+.mega__h { margin: 0 0 4px; font-size: 14px; font-weight: 700; letter-spacing: 0; color: var(--soft); }
+.mega__note { display: block; margin: -4px 0 4px; font-size: 14px; color: var(--soft); }
+.mega__link {
+  display: flex; align-items: center; min-height: 44px; padding: 0 10px; margin-inline: -10px; border-radius: 12px;
+  font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--ink); text-decoration: none; overflow-wrap: anywhere;
+}
+.mega__quick {
+  display: flex; align-items: center; min-height: 44px; padding: 0 10px; margin-inline: -10px; border-radius: 12px;
+  font-size: 16px; font-weight: 500; line-height: 1.3; color: var(--ink); text-decoration: none; overflow-wrap: anywhere;
+}
+.mega__side { padding-left: 24px; border-left: 1px solid var(--line); }
+.mega__link:hover, .mega__quick:hover, .mega__link:focus-visible, .mega__quick:focus-visible,
+.mega__title:hover, .mega__title:focus-visible { background: var(--accent-soft); outline: none; }
+.mega__link:focus-visible, .mega__quick:focus-visible, .mega__title:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.mega__link[aria-current], .mega__quick[aria-current] { background: var(--ink); color: var(--on); }
+
+/* 面板打開時，背後的頁面變模糊；點一下遮罩就收起來 */
+.mega-scrim {
+  position: fixed; inset: 0; z-index: 0; background: rgb(30 22 14 / .16);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: mega-fade .2s ease;
+}
+.mega-scrim[hidden] { display: none; }
+@keyframes mega-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- 手機選單：預設不顯示，電腦版整個不存在 ---------- */
+.mmenu { display: none; }
+
+/* ---------- 區域導覽列（頁內，取代 10 格分頁列） ---------- */
+.localnav { position: relative; padding: 14px 16px 0; background: transparent; }
+.localnav__inner {
+  width: min(1100px, 100%); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  padding: 6px 8px 6px 20px; border-radius: 24px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--card) calc(var(--galpha, .62) * 100% + 12%), transparent);
+  -webkit-backdrop-filter: blur(var(--gblur, 24px)); backdrop-filter: blur(var(--gblur, 24px));
+}
+.localnav__title {
+  display: inline-flex; align-items: center; min-height: 44px; margin-right: auto;
+  font-size: 18px; font-weight: 700; color: var(--ink); text-decoration: none;
+}
+.localnav__right { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-width: 0; }
+.localnav__quick {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px;
+  font-size: 16px; font-weight: 500; color: var(--ink); text-decoration: none; white-space: nowrap;
+}
+.localnav__quick:hover, .localnav__quick:focus-visible { background: var(--accent-soft); }
+.localnav__toggle {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; max-width: 100%;
+}
+.localnav__toggle:hover, .localnav__toggle[aria-expanded="true"] { background: var(--accent-soft); }
+.localnav__toggle:focus-visible, .localnav__quick:focus-visible, .localnav__title:focus-visible, .localnav__list a:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.localnav__caret { display: inline-block; transition: transform .2s ease; }
+.localnav__toggle[aria-expanded="true"] .localnav__caret { transform: rotate(180deg); }
+.localnav__list {
+  flex: 1 1 100%; list-style: none; margin: 4px 0 2px; padding: 8px 0 4px; border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 12px;
+}
+.localnav__list[hidden] { display: none; }
+.localnav__list a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px;
+  font-size: 18px; font-weight: 500; color: var(--ink); text-decoration: none; overflow-wrap: anywhere;
+}
+.localnav__list a:hover { background: var(--accent-soft); }
+.localnav__list a[aria-current="page"] { background: var(--ink); color: var(--on); font-weight: 700; }
+.localnav__list a[aria-current="page"]::before { content: "✓"; margin-right: 8px; }
+
+/* ---------- 手機（720px 以下）：全螢幕主選單；下拉面板變成第二層 ---------- */
+@media (max-width: 720px) {
+  .mega-toggle { display: none; }
+  /* 學生端手機本來只用底部分頁列；這裡把「選單」按鈕找回來，打開全螢幕選單（有第二層） */
+  html[data-ui="student-v2"].sv2-js .masthead--student .snav-toggle {
+    display: inline-flex !important; order: 3; align-items: center; justify-content: center; gap: 6px; flex: none;
+    min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 22px; background: transparent; color: var(--ink);
+    font-size: 16px; font-weight: 700;
+  }
+  html[data-ui="student-v2"].sv2-js .masthead--student .snav-toggle[aria-expanded="true"] { background: var(--accent-soft); }
+  html[data-ui="student-v2"] .masthead--student .snav-toggle__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html[data-ui="student-v2"] .masthead--student .masthead__tools { order: 4; }
+
+  /* F123-9：全螢幕主選單，五個區塊一次列出來；每塊是圓角積木卡片，兩欄，放不下就一欄 */
+  .mmenu {
+    position: fixed; z-index: 1; inset: 0; padding: 84px 16px 28px; overflow: auto; overscroll-behavior: contain;
+    background: color-mix(in srgb, var(--card) calc(var(--galpha, .62) * 100% + 30%), transparent);
+    -webkit-backdrop-filter: blur(var(--gblur, 24px)); backdrop-filter: blur(var(--gblur, 24px));
+  }
+  .mmenu:not([hidden]) { display: block; animation: mega-fade .2s ease; }
+  .mmenu__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  @media (max-width: 339px) { .mmenu__grid { grid-template-columns: minmax(0, 1fr); } }
+  .mcard { min-width: 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+  .mcard--current { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .mcard__head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; }
+  .mcard__icon { flex: none; box-sizing: content-box; padding: 8px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+  .mcard__title {
+    display: flex; align-items: center; flex: 1; min-width: 0; min-height: 44px; gap: 6px;
+    font-size: 20px; font-weight: 700; color: var(--ink); text-decoration: none; overflow-wrap: anywhere;
+  }
+  .mcard__h { margin: 8px 0 0; font-size: 14px; font-weight: 700; color: var(--soft); }
+  .mcard__list { list-style: none; margin: 0; padding: 0; }
+  .mcard__link, .mcard__quick {
+    display: flex; align-items: center; min-height: 44px; padding: 0 8px; margin-inline: -8px; border-radius: 12px;
+    color: var(--ink); text-decoration: none; line-height: 1.3; overflow-wrap: anywhere;
+  }
+  .mcard__link { font-size: 18px; font-weight: 700; }
+  .mcard__quick { font-size: 16px; font-weight: 500; }
+  .mcard__link:hover, .mcard__quick:hover, .mcard__title:hover { background: var(--accent-soft); }
+  .mcard a:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .mcard a[aria-current] { background: var(--ink); color: var(--on); padding-inline: 8px; }
+  .mcard a[aria-current]::before { content: "✓"; margin-right: 6px; }
+  .mcard .mega__note { margin: -4px 0 4px; }
+
+  /* 電腦版的下拉面板在手機不用 */
+  .mega, .mega-scrim { display: none !important; }
+  html.mega-lock { overflow: hidden; }
+
+  /* 區域導覽列：只留區名和「目前頁名 ▾」 */
+  .localnav { padding: 10px 12px 0; }
+  .localnav__inner { padding-left: 16px; }
+  .localnav__quick { display: none; }
+  .localnav__right { flex: 0 1 auto; }
+  .localnav__list { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 平板直向（721–860px）：頂端列很擠，箭頭按鈕縮小 */
+@media (min-width: 721px) and (max-width: 860px) {
+  .mega-toggle { position: relative; width: 14px; margin-left: -3px; }
+  .mega-toggle::after { content: ""; position: absolute; inset: -4px -7px; }  /* 看起來窄，點得到的範圍照樣夠大 */
+}
+/* 很窄的手機（320px 附近，字放到最大）：選單鈕與標誌縮一點，頂端列維持一行 */
+@media (max-width: 400px) {
+  html[data-ui="student-v2"].sv2-js .masthead--student .snav-toggle { min-width: 40px; padding: 0 4px; }
+  html[data-ui="student-v2"] .masthead--student .brand { padding-right: 0; }
+}
+@media (max-width: 360px) {
+  html[data-ui="student-v2"] .masthead--student .brand > span:not(.brand__mark) { display: none; }  /* 只留標誌，名稱已經在頁面標題裡 */
+  html[data-ui="student-v2"] .masthead--student .account-menu__caret { display: none; }  /* 帳號鈕只留頭像，騰出位置給「選單」鈕 */
+}
+
+/* ---------- 減少透明度：改成實心底（系統設定，或使用者在帳號選單選了「實心」） ---------- */
+@supports not (backdrop-filter: blur(1px)) {
+  .mega, .mmenu, .localnav__inner { background: var(--card); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-ui="student-v2"]:not([data-glass-chosen]) :is(.mega, .mmenu, .localnav__inner) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--card); }
+  [data-ui="student-v2"]:not([data-glass-chosen]) .mega-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(30 22 14 / .4); }
+}
+[data-ui="student-v2"][data-glass="solid"] :is(.mega, .mmenu, .localnav__inner) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--card); }
+[data-ui="student-v2"][data-glass="solid"] .mega-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(30 22 14 / .4); }
+
+/* ---------- 減少動態效果：不播淡入、滑入與轉動 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .mega, .mega-scrim, .mmenu:not([hidden]) { animation: none; }
+  .mega-toggle__caret, .localnav__caret { transition: none; }
+}
+
+/* 2026-11-28 動線簡化：「我的資料」分類一排全部攤開（不用「▾」展開）。電腦可換行，手機單列左右滑 */
+.localnav--flat .localnav__inner { padding: 6px; }
+.localnav__row { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; padding: 0; list-style: none; min-width: 0; width: 100%; }
+.localnav__row a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  color: var(--ink); text-decoration: none; font-weight: 600; white-space: nowrap;
+}
+.localnav__row a:hover { background: var(--accent-soft); }
+.localnav__row a:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.localnav__row a[aria-current="page"] { background: var(--ink); color: var(--on); font-weight: 700; }
+@media (max-width: 720px) {
+  .localnav--flat .localnav__inner { padding: 4px; }
+  .localnav__row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .localnav__row::-webkit-scrollbar { display: none; }
+  .localnav__row a { padding: 0 14px; }
+}

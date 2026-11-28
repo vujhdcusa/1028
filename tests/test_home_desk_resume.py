@@ -87,8 +87,10 @@ def test_home_page_shows_sheets_dialog_and_bottom_route(app):
     assert "data-sheet-doc" in page and 'data-title="資訊社社課"' in page
     assert "js/home-desk.js" in page and "css/student-v2/home-desk.css" in page
     # 紙張在最上面，「今天先完成哪一步」縮在紙張下面，五年路線在最底下
-    assert page.index("data-desk ") < page.index('id="today-title"') < page.index('class="route-map"') < page.index('id="folders"')
-    assert "學校專四的規劃：上學期交實習申請，下學期去實習" in page
+    assert page.index("data-desk ") < page.index('id="today-title"') < page.index('class="route-map"') < page.index('id="folders-link"')
+    # F2：各年的詳細規劃（課程、證照）搬到總覽的資料夾；首頁只留路線上的摘要
+    assert "上學期交實習申請，下學期去實習" in page
+    assert "學校專四的規劃：上學期交實習申請，下學期去實習" in _login(app).get("/student/my-data").get_data(as_text=True)
 
 
 def test_sheet_titles_are_escaped(app):
@@ -327,9 +329,10 @@ def test_route_is_irregular_and_carries_the_school_plan(app):
     """數線圖：彎來彎去的路，每一站插著學校那一年的規劃（出自 113 年度入學修業科目表）。"""
     page = _login(app).get("/student/dashboard").get_data(as_text=True)
     assert page.count('class="route-note ') == 5
-    for text in ("學校專一的規劃", "打基本功：程式、會計、管理", "可以考：硬體裝修丙級、軟體應用丙級",
-                 "上學期交實習申請，下學期去實習", "做實務專題，準備二技備審"):
+    overview = _login(app).get("/student/my-data").get_data(as_text=True)  # F2：課程與證照明細在總覽的資料夾
+    for text in ("學校專一的規劃", "打基本功：程式、會計、管理", "上學期交實習申請，下學期去實習", "做實務專題，準備二技備審"):
         assert text in page
+    assert "可以考：硬體裝修丙級、軟體應用丙級" in overview
     assert "資管科修業科目表（113 年度入學）" in page
     assert page.count('class="route-list__plan"') == 5  # 手機直式列表也有
     # 專四的學生：走過的路畫到第四站，預設小人物停在專四
@@ -343,8 +346,10 @@ def test_school_plan_and_resume_format_link_to_the_school_originals(app):
     client = _login(app)
     page = client.get("/student/dashboard").get_data(as_text=True)
     subject_list = 'href="https://im.ukn.edu.tw/p/405-1028-609,c82-1.php"'
-    assert page.count(subject_list) == 6  # 路線下方一次＋五個年級的規劃各一次
-    assert page.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 2  # 路線下方＋專四
+    overview = client.get("/student/my-data").get_data(as_text=True)  # F2：各年級的規劃連結搬到總覽的資料夾
+    assert page.count(subject_list) == 1 and overview.count(subject_list) == 5  # 首頁路線下方一次；總覽五個年級各一次
+    assert page.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 1  # 路線下方
+    assert overview.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 1  # 專四
     resume_page = client.get("/student/internship-resume").get_data(as_text=True)
     assert 'href="https://im.ukn.edu.tw/p/405-1028-7223,c1193.php?Lang=zh-tw"' in resume_page
 

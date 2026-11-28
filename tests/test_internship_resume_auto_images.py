@@ -109,3 +109,19 @@ def test_word_export_contains_the_auto_images(app):
 class _Form(dict):
     def getlist(self, key):
         return []
+
+
+def test_award_category_images_are_filled_as_contest(app, tmp_path):
+    with app.app_context():
+        student = db.session.get(User, app.config["STU_ID"])
+        extra = tmp_path / "award2.png"
+        shutil.copy(SAMPLE, extra)
+        award = Portfolio(student_id=student.id, title="校內獎狀（測試）", category="award", school_year=3,
+                          status="confirmed")
+        db.session.add(award)
+        db.session.flush()
+        db.session.add(PortfolioEvidence(portfolio_id=award.id, evidence_type="file", display_name="獎狀2.png",
+                                         file_path=str(extra)))
+        db.session.commit()
+        captions = [c["caption"] for c in drafts.load(student)["contest"] if c["image"]]
+        assert "校內獎狀（測試）" in captions

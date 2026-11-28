@@ -36,7 +36,7 @@
 {% if staff_can('form_manage') %}
     <form method="post" action="{{ url_for('forms.staff_new_version', item_id=item.id) }}" enctype="multipart/form-data" class="form-stack" data-tour="檔案有更新時上傳新版，舊版仍保留。" data-tour-order="2">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="field"><span class="field__label">檔案 <small>PDF、Word、Excel、ODT、ODS，單檔 10 MB 以內</small></span>
+      <label class="field"><span class="field__label">檔案 <small>PDF、Word、Excel、ODT、ODS，單檔 {{ config.MAX_CONTENT_LENGTH // 1048576 }} MB 以內</small></span>
         <input type="file" name="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods"></label>
       <label class="field"><span class="field__label">改了什麼 <small>選填</small></span><input name="note" maxlength="200" placeholder="例如：更新簽核欄位"></label>
       <div><button class="button" type="submit">上傳新版本</button></div>

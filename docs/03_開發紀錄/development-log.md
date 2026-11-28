@@ -1,3 +1,164 @@
+## 2026-11-28｜Claude｜動線簡化（使用者覺得一緊張會迷路）
+
+- 目標：去同一個地方原本有六、七種走法，收斂成一條主線，任何地方最多點兩下；功能不刪，只收掉重複入口。
+- 頂端列：拿掉電腦版的小箭頭下拉面板與遮罩，點字直接到那一頁。手機「選單」照舊一次列出全部。
+- 「我的資料」分類列：全部分類一排攤開（電腦可換行，手機單列左右滑、目前分類自動捲進畫面），拿掉「▾」展開清單與重複的快速連結。
+- 總覽：預設是分類卡；年級改成「全部｜專一～專五」一排篩選連結（`?grade=N`），選了年級只顯示那一年的資料，不再是「選年級 → 打開資料夾 → 再選分類」。首頁入口改名「看我的資料總覽」。
+- 手機底部列：固定五格，往下滑不再縮成圓鈕（原做法在 `83849cb8`）。
+- 修改檔案：`app/templates/partials/nav.html`、`app/templates/student_my_data.html`、`app/templates/student_home.html`、`app/routes/student.py`、`app/static/js/student-v2.js`、`app/static/css/student-v2/mega-nav.css`、`app/static/css/student-my-data.css`，以及 11 個相關測試檔（舊的下拉面板測試移除，改測新走法）。
+- 驗證：逐檔執行，`test_f2_folder_in_overview` 8 項、`test_f1_mega_nav` 11 項、`test_f123_fix1` 6 項、`test_apple_tabbar` 2 項、`test_student_nav` 12 項、`test_transcript_credential_split` 13 項、`test_ui_shell` 8 項、`test_apple_large_text_looks` 29 項全部通過。5075 用 375／768／1280 實測總覽、年級篩選、專題頁：都沒有左右捲動，畫面上沒有下拉箭頭，手機往下滑後底部列仍是 5 格。
+- 提交：`b59897b7`。整合分支裡另有其他代理未提交的通行金鑰修改，沒有動；5075 改用乾淨副本（`scratchpad\wt5075`）執行。
+- 下一步：使用者看過 5075 後，說「合併推送」才合併到展示分支並推送。
+
+## 2026-11-28｜Claude（子代理）｜按鈕巡檢 T01～T05
+
+- 目標：修掉按鈕巡檢找到的五項問題，才能推送。
+- T01：升學規劃頁用了 `data-steps`，共用程式誤當自傳問答而出錯，後面的共用功能全沒執行。該頁標記改名 `data-agent-steps`；自傳問答只處理 `form[data-steps]`，找不到子元素就略過；`components.js` 頂層的 26 個區塊各自包 try，個別出錯不影響其他區塊。
+- T02：專五起實習履歷唯讀，「請小助手依我勾選的資料生成自傳」改成不能按並寫明原因。
+- T03：導師沒寫建議就送出，改回原頁並在欄位旁顯示「請先寫建議」；欄位加 `required`（選「需要修改」時），後端也擋。
+- T04：電腦版導師名單表格右側留 5rem，「前往」不會被右下角小幫手蓋住。
+- T05：手機與平板的「展開」「前往」改成外框與實心，間距 12px；移除舊規則的 `margin: 0 !important`。
+- 修改檔案：`app/static/js/components.js`、`app/static/css/design-system.css`、`app/templates/student_agent_run.html`、`app/templates/student_internship_resume.html`、`app/templates/teacher_student.html`、`app/routes/teacher.py`、`tests/test_button_patrol_t01_t05.py`。
+- 驗證：新測試 11 項通過（修改前 T01、T02、T04、T05 失敗）；其餘相關測試結果見報告。
+- 下一步：可推送（推送目標要先問使用者）。
+
+## 2026-11-27｜Claude（子代理逐項實作）｜「我的資料」改版：新分類、總覽頁、獎狀頁、連結預覽、AI 整理
+
+- 目標：「我的資料」依教育部三大塊整理，新增實習、學習檔案、獎狀；上傳上限 30MB、可傳簡報；雲端連結可預覽。提交範圍 `d31fe26d` 到本次提交，共 8 項任務。
+- 各任務：
+  1. 新分類 `internship`、`coursework`、`award`；準備度與備審認得它們（實習、學習檔案算專題類，獎狀算競賽類）；五年地圖放進「活動」「競賽」欄。
+  2. 上傳上限預設 30MB；實習與學習檔案可傳 ppt、pptx；超過上限的頁面提示壓縮或改貼雲端連結。
+  3. 雲端連結嵌入預覽，只限 Google 雲端、Canva、OneDrive 嵌入網址，其餘只放「在新分頁開啟」。
+  4. 經歷清單可依任一分類篩選；實習、學習檔案表單有連結欄位與預選分類。
+  5. 「我的資料」總覽頁與功能開關（預設開啟，資料庫出錯時一律關閉）。
+  6. 獎狀頁：集中學校獎勵、競賽與活動的獎狀照片、自己新增的獎狀。
+  7. 導師頁確認本來就列出實習（走五年地圖的「活動」欄），只補測試；科主任頁沒有分類清單，不用改；備審 ZIP 新增 `連結清單.txt`（一行一筆「經歷標題｜連結名稱｜網址」，沒有連結就不放）；示範資料每位示範學生各加一筆實習、一筆學習檔案（標題含「（僅為測試資料）」，內容合成）。
+  8. AI 整理實習與學習檔案：先出草稿，學生修改存入後仍需按確認才進備審；送出前先遮蔽個資。
+- 本次修改檔案：`app/services/package_zip.py`、`scripts/run_demo.py`、`tests/test_my_data_package.py`（新）。
+- 驗證：`tests/test_my_data_package.py` 4 項通過、`tests/test_journey_docx.py` 2 項、`tests/test_package_send.py` 34 項、`tests/test_demo_course_names.py` 4 項通過。各任務自己的測試見 `.superpowers/sdd/2026-11-27-my-data-overview/task-N-report.md`。沒有跑整套測試。
+- 下一步：在測試站實機點一遍（總覽、實習新增貼雲端連結、獎狀頁、導師頁），再由使用者驗收；「現況一頁2.md」在主資料夾，由控制者更新。
+
+### 總審查修正（同日）
+
+- 備審 Word、自傳素材、簡歷競賽欄、實習履歷競賽圖、年級統計、資格判斷的競賽條件，全部改用 `portfolio_keys` 對應分類，不再各寫一份；獎狀進競賽成果、實習進專題作品集。
+- 實習、學習檔案編輯頁的連結清單套用嵌入預覽；貼連結後和專題一樣退回草稿。
+- 清單篩選頁、AI 整理頁、專題分析頁的導覽改亮「活動與經歷」或「專題與作品集」；獎狀頁在總覽關閉時亮「活動與經歷」。
+- 獎狀頁不再重複計算匯入的獎狀；活動底下只列名稱含「獎、狀、證書、感謝」的檔案，競賽底下全列。
+- 總覽獎狀卡最新一筆沒名稱時用原因前 20 字，再不行寫「學校獎勵」；實習履歷把實習、獎狀標成真正的分類；四年級卡片改連實習表單。
+- 手機版 AI 整理與專題分析頁的選項區不再被長網址撐出畫面（只改這兩頁，沒動全站 fieldset）；只驗了樣式規則，沒有啟動伺服器量 375／768／1280 寬度。
+- 新增常數 `LEARNING_OUTCOME_CATEGORIES`（`journey_service`，模板用同名全域變數），取代各處寫死的實習、學習檔案組合。
+
+### 走查修正 A 批（2026-11-28，Claude 子代理）
+
+- 目標：依走查報告第五節修正手機版流暢度與找不到的問題。
+- R1 我的檔案與證照表格手機改單欄（`sv2-table--stack`）；R2 實習、學習檔案清單比照專題版面，分頁列加「實習」「學習檔案」（總覽開關開時才加），手機分頁單列可滑，導覽亮對應格子；R5a 總覽與獎狀頁寬度對齊分頁列。
+- R3b AI 整理按鈕加處理中提示、送出後捲到草稿區；R3c 編輯頁頁首加「上傳檔案」「請 AI 整理」錨點；R6 三個新分類的欄位名稱與例子；R10 存檔後回原分類清單並捲到該筆；R7 首頁便條用原始分類名；R22 預覽旁加說明。
+- W1 備審 Word 每筆只放進一個主要章節；W2 貼連結退回草稿有提示；W3 履歷專題只標「專題」；W4 補括號；W5 拿掉多餘換行；W6 獎狀判斷改比對「獎狀、證書、感謝狀、獎」；W7 連結不重複。
+- 共用 CSS：`shell.css`（子分頁手機單列、1100 寬規則加兩頁）、`ocr.css`（`sv2-table--stack`）、`design-system.css`（連結清單換行）。
+- 驗證：相關測試逐檔跑，結果見 `.superpowers/sdd/2026-11-27-my-data-overview/walk-fix-A-report.md`。
+
+### 走查修正 B 批（2026-11-28）
+
+- 目標：照走查報告第五節修 B 批的 P1、P2，再加 A 批審查留下的三項（A1～A3）。提交範圍 `5e7a2460` 之後共 12 個。
+- 項目：R4a 成績單依年級學期收合；R5b 備審頁兩欄限寬 1100 置中，AI 整理頁與專題分析頁與分頁列同寬；R8 首頁「待確認」可點、待辦頁名改成「我的待辦」、桌上筆數註明；R11 畢業門檻缺口先看、校方連結移最下；R18 導師名單待確認欄移到姓名旁，1100px 以下改卡片版；R13 專五前批次生成自傳鎖住；R14 導覽泡泡文字縮短；R15 首頁手機「＋活動」；R16 獎狀卡檔名兩行；R17 錯字；R19 點擊範圍 44px；R20 手機內文 14px；A1 分頁列自動捲到目前那一格；A2 簡歷與網頁目錄章節統一；A3 實習與學習檔案上傳佐證回各自清單。
+- 主要修改檔案：`app/routes/student.py`、`app/templates/`（learning_profile、student_home、student_graduation_check、teacher_roster、student_targets、student_awards 等）、`app/static/css/`（design-system、student-v2/shell、home-desk、ocr、workbench、agent-hub、student-my-data）、`app/static/js/`（components、student-v2）、`app/services/package_service.py`、`app/services/autobiography_service.py`、對應測試。
+- 驗證：新增 `tests/test_walk_fix_b_transcript.py`（12 項）；各項改完跑所改模組的測試檔加 `test_my_data_overview`、`test_my_data_categories`，皆通過。`test_staff_shell.py` 有 2 項失敗，在 A 批提交 `5e7a2460` 原本就失敗（導覽選單項目順序），與本批無關。沒有跑整套，沒有啟動伺服器。
+- 不修：R12、R4b、R21。下一步：實機看 1100px 前後的導師名單、手機分頁列與導覽泡泡位置。
+
+#### 走查修正 C 批（B 批審查與實機驗收）
+
+- C1、C2 首頁桌上筆數說明只在真的合併成績或超過 24 張時顯示對應文字；「待確認」說明寫明被退回的備審請到「目標與備審」。C3 手機小字選擇器收窄為 `.page`、`.work-shell` 底下的 `p`、`li` 的小字與次要文字（前綴權重歸零）。C4 導師名單欄名縮成「門檻狀態」、門檻狀態與送審校系可換行並收窄內距。C5 平板寬度路線圖兩側留 12px。C6 獎狀檔名兩行。C7 拖檔回分類清單時檢查 `list_category`。C8 成績單群組標題 `school_year` 大於 10 顯示「N 學年度」。
+- 驗證：`test_walk_fix_b_transcript.py` 18 項、`test_teacher_roster_frame.py` 5 項、`test_my_files.py` 8 項、`test_journey_home.py`、`test_home_desk_resume.py`、`test_my_data_overview.py`、`test_my_data_categories.py` 皆通過。C4、C5 沒有實機量測寬度（沒有啟動伺服器）。
+- C4 第二步：實測 1280 寬表格 961px、外框 906px，仍要左右捲；導師名單頁外框改 `calc(100% - 0.5rem)`、名單面板左右內距 0.5rem、儲存格內距 0.3rem，只綁 `body[data-page="teacher-roster"]`。
+- C4 第三步：1180 寬仍差 43px；送審校系欄最大寬度改 11em、門檻狀態欄改 9em。
+
+### 走查修正 D 批（2026-11-28，Claude 子代理）
+
+- 目標：照走查報告第七節修深色對比（D1～D5）、新找到的問題（N1～N3）、縮短手機長頁（L1、L3～L6）。提交範圍 `57cc7fd2` 之後共 7 個。
+- 對比：D1 深色通知紅點改深字；D2 跳到主要內容改實色加白邊；D3 自傳白紙上的按鈕與導師建議刪除字改自帶配色；D5 導師五年簡圖只淡化「尚未到」的圓點，字不再整個淡化。D3 的刪除字只能由樣式量到，沒有開頁面親眼確認。
+- 新問題：N1 空清單提示寫分類名稱；N2 表單下載頁標題移到頁面外，和內容同左緣；N3 修改密碼、通知、缺曠紀錄加大標題與麵包屑；D4 缺曠紀錄 CSS 改接共用變數，不再自成藍色面板。
+- 縮短：L1 我的檔案手機每份只剩檔名與狀態，按鈕收進「⋯」；L3 導師看單一學生的原始檔、佐證照片、五年資料預設收合；L4 畢業門檻項目區塊拿掉重複的數字與進度格；L5 實習編輯頁三區塊預設收合（有內容或錯誤才展開）；L6 匯入收成「從學校匯入」，適用校系排行預設收合。
+- 主要修改檔案：`app/static/css/`（agent-hub、design-system、portfolio-view、attendance、student-v2/ocr、graduation、portfolio）、`app/templates/`（student_files、teacher_student、student_graduation_check、student_portfolio、student_portfolio_form、partials/record_fields、forms_list、notifications、account_password、attendance_import 等）、`tests/test_walk_fix_d.py`（新，21 項）。
+- 驗證：各項改完跑所改模組測試加 `test_my_data_overview`、`test_my_data_categories`、`test_walk_fix_b_transcript`，都通過；沒有啟動伺服器，手機屏數待控制者在 5075 實測。
+- 第 1 輪修正（審查仍有必修）：DF1 我的檔案選單隨螢幕寬度變化並帶檔名、載入不閃；DF2 修訂刪除字對比 4.5 以上；DF3 大標題與 `.work-shell` 同寬；DF4 摺疊列加記號、空區塊寫明、錨點展開後捲動；DF5 未來年級不再整個淡化；DF6 缺曠頁 h2 改名、N1 提示與按鈕一致。`test_walk_fix_d.py` 共 28 項。
+
+### F4 F5｜讓學生看到 AI 用了自己哪些資料
+
+- F4：自傳頁按「請 AI 寫草稿」會跳出「AI 分析中」視窗（轉圈圈、名稱逐筆出現、可展開各類別筆數）。名單來自 `build_facts`，頁面只放名稱與筆數；表單照原樣送出，視窗開到頁面跳轉；減少動態效果時直接全部顯示。完成後的自傳頁多一個可收合的「這次 AI 參考了哪些資料」，依草稿存下來的事實列出。新檔：`app/services/ai_data_service.py`、`app/static/js/ai-analysis.js`、`app/static/css/ai-analysis.css`、`app/templates/partials/ai_analysis.html`、`ai_used.html`。沒動 `components.js`、`shell.css`。
+- F5：小助手標題列的「我的待辦」換成「AI 會用到的資料」，連到新頁 `/student/ai-data`（`student.ai_data`）。頁面先分類（`<details>`，寫筆數）、再列清單，每筆可點開看內容，鉛筆連到編輯頁。沒選校系時列出所有已確認資料並說明；有選就用第一志願。「我的待辦」頁與主選單入口沒動。
+- 測試：`tests/test_f4_ai_analysis.py`、`tests/test_f5_ai_data.py`；相關舊測試逐檔跑過皆通過。
+
+### F1 F2 F3（2026-11-28，Claude 子代理）：主選單大型下拉、五年資料夾搬到總覽、資料夾手機版面
+
+- F2：首頁拿掉五年資料夾，只留「看我的資料夾 →」（連到總覽）和目標校系；路線節點、路線備註、手機年級列都改連 `/student/my-data?grade=N`。總覽改成資料夾，依年級分頁（專一到專五），沿用 `build_journey` 與原本的 `.folders`／`.folder-tab`／`.folder-panel`／`.drawer` 樣式，每一類有「看全部」「新增」；各年校方規劃（課程、證照、出處連結）一併搬進資料夾面板。原本三大塊的卡片留在資料夾下面（標題「全部年級一次看」）。總覽功能開關關閉時維持舊行為（導回成績單，首頁不顯示資料夾按鈕）。
+- F3：資料夾分頁可左右滑，右邊緣漸淡提示（捲到底就收起來）；分頁文字 `white-space: nowrap`、筆數寫「N 筆」不折行不直排；375／768／1280 用瀏覽器量過不溢出。
+- F1：主選單五項中，目標與備審、我的五年、我的資料有子頁，各有一個圓角下拉面板（背景模糊、降低透明度或玻璃調到實心時改實心底）；畢業門檻、我的待辦沒有子頁，維持一般連結。「我的資料」面板依三大塊分組，右欄快速連結（我的檔案、上傳成績單、新增經歷、總覽）。字級：主要連結 18px、快速連結 16px、小標題 14px，每列至少 44px 高。支援滑鼠滑過展開、鍵盤（Enter 打開並進入面板、Esc 關閉回到按鈕、Tab 離開面板就關）、點面板外面關閉。面板放在 `#student-mainnav` 外面，因為手機底部分頁列是由那裡的連結產生。
+- F1 頁內導覽：拿掉 10 格分頁列（`.subnav`），改成「區域導覽列」`.localnav`：左邊區名「我的資料」，右邊常用連結，加一顆「目前頁名 ▾」打開完整清單，目前所在頁標 `aria-current="page"`；手機只剩區名和「目前頁名 ▾」。
+- F1 手機：「選單」按鈕找回來（`data-mnav-toggle`，控制 `#student-mobile-menu`），點開全螢幕，「我的資料 ›」進第二層（同一份面板變全螢幕，有「‹ 返回」）；底部分頁列不動。320px 且字放到最大時，頂端列放不下，所以 360px 以下隱藏標誌旁文字與帳號鈕的小箭頭。
+- 新增檔案：`app/static/css/student-v2/mega-nav.css`、`app/static/js/mega-nav.js`、`tests/test_f1_mega_nav.py`、`tests/test_f2_folder_in_overview.py`。修改：`app/templates/partials/nav.html`、`base.html`（載入新檔）、`student_home.html`、`student_my_data.html`、`app/services/my_data_service.py`、`app/routes/student.py`、`student-my-data.css`、`home-desk.css`、`components.js`。
+- 測試改動：`test_student_nav`（選單按鈕改控制手機選單、分頁列改測 `localnav`）、`test_transcript_credential_split`、`test_student_flow`（分頁列改測區域導覽列）、`test_apple_large_text_looks`（兩處 `.subnav` 改 `.localnav`）、`test_journey_home`、`test_home_desk_resume`、`test_ui_shell`（資料夾從首頁搬到總覽）。
+- 沒碰：`app/static/css/apple-mobile.css` 與截圖（另一個工作階段在改）。舊的 `.subnav` 樣式和 `student-v2.js` 的 `centerCurrentSubnavTab` 沒刪（現在找不到 `.subnav`，不會作用），之後可清掉。
+- 下一步：控制者在 5075 實測（電腦滑過展開、手機選單兩層、資料夾分頁左右滑）。
+
+- F1 F2 F3 第 1 輪修正（審查）：遮罩改在面板與頂端列下面（真滑鼠可點面板連結、停在項目上不再閃）；總覽開關關閉時首頁照舊放五年資料夾（`partials/home_folders.html`）；電腦鍵盤 Tab 接回下一個主選單項目；手機選單改對話框（`inert`、焦點管理）；滑鼠開的面板點箭頭只釘住；目標與備審面板自傳旁寫原因、去掉重複連結；首頁只在開關關閉時載入佐證；區域導覽列目前頁連結加 `aria-current`。新增 `tests/test_f123_fix1.py`。
+- F123-9：手機全螢幕選單改成一次列出五個區塊（圓角積木卡片、兩欄、窄螢幕一欄、圖示沿用底部列、子頁直接列出、目前頁標示），拿掉第二層與「‹ 返回」；頂端「選單」鈕與底部分頁列都保留。320、375、720 用 Playwright 量過全部項目可見、不溢出。
+
+
+### G 批 AI 與 Agent 分類（2026-11-28｜Claude 子代理）
+
+- 目標：管理員找東西第一個念頭是「AI 在哪裡」，把 AI 相關頁面集中成一個側欄分類，並補總覽、小助手、模型、額度與每項功能的開關。
+- G1：側欄「AI 與 Agent」排第二，依序 AI 總覽、AI 設定、AI 模型設定、小助手、升學管道與簡章 Agent、AI 執行紀錄與額度；舊位置的項目已移走，不重複。使用者更正：OCR 是本機顯示卡文字辨識、不是 AI，仍留在「系統設定」。
+- G2：新頁 `/admin/ai-overview`（只有管理員）；功能清單在 `app/services/ai_catalog.py`，`tests/test_ai_catalog.py` 掃描 `app/` 底下呼叫 `generate_json(` 的檔案，沒列進清單會失敗。G3：主任、科助側欄沒有 AI 專屬頁面，不用加。
+- G4：「我的資料」成績單、證照的「＋ 新增」改到上傳頁（參數是 `type=transcript`、`type=credential`）。
+- G5：`/admin/ai-assistant` 小助手頁，工具清單直接讀 `assistant_tools` 登記的工具；補聊天與規劃待辦的差別、沒開 AI 時的離線回答。
+- G6：AI 總覽改成積木版面（`app/static/css/admin-ai-overview.css`，手機一欄、平板兩欄、電腦四欄）。
+- G7：「AI 執行紀錄」改名「AI 執行紀錄與額度」，分成執行紀錄與額度兩段；額度原本只能看（`SCHOOL_AI_DAILY_LIMIT` 在 `.env`），頁面上寫明怎麼調整。
+- G8：`/admin/ai-models` 模型獨立成一頁，和「AI 設定」同一份設定（`ai.model.<名稱>`），改模型寫操作紀錄 `ai.model`；自傳用的 `OLLAMA_MODEL` 只顯示、不在頁面改；本機 Ollama 清單連不上時只顯示說明。
+- G9：總覽每塊有開關，存 `system_settings` 的 `ai_feature_<代號>`，沒設定＝開啟、資料庫出錯也當開啟（和總覽頁開關相反，避免一次錯誤讓整站 AI 失效），切換寫 `ai.feature_switch`。關閉後：小助手改離線回答、自傳草稿改範本段落、其餘功能走原本的「AI 不能用」替代做法；資料都不刪。
+- 修改的既有測試：`tests/test_staff_shell.py` 的管理員大類清單加上「AI 與 Agent」（`test_admin_sidebar_groups_all_management_links_without_e_certificate`）。同檔另 2 項（科助、主任側欄）原本就失敗，與本批無關，未動。
+- 驗證：新增 `tests/test_g4_my_data_add_links.py`、`test_admin_ai_hub.py`、`test_ai_catalog.py`、`test_admin_ai_switches.py`，並逐檔跑過受影響的既有測試（見報告）。
+- 下一步：學生端各入口若要在畫面上直接顯示「管理員已關閉這項 AI 功能」，需要動學生端模板，留待與學生端工作階段協調。
+- 第 1 輪修正（G-F1～G-F8）：學生的升學 Agent 獨立成一塊並有自己的開關；簡章 Agent 關閉時不再用 Gemini 搜尋網頁；自傳關閉不扣額度；掃描測試改成逐函式比對、開關測試改成真的打到呼叫點；用量不含 OCR；`ai_catalog.enabled` 不 autoflush、不 rollback；學生端入口關閉時直接隱藏或寫「管理員已關閉這項 AI 功能」（樣板用 `ai_on(key)`）。`test_agent_web_search` 有 1 項因 `crawl_school_sites` 先於搜尋而失敗，非本輪造成。
+- 第 2 輪小修（G-F9）：實習履歷「一鍵生成自傳」與自傳「小助手幫我改」關閉時隱藏入口並顯示說明、直接呼叫不出錯；補五項功能「開啟時確實打到 AI」的測試。
+
+## 2026-11-28｜Claude｜全系統按鈕與版面巡檢（只記錄、不改程式）
+
+- 目標：使用者要求確認哪些按鈕能按、哪些重複或藏在奇怪位置。受測 `2fe4a91c`，用全新假資料庫。
+- 結果：`docs/05_交接與專案管理/系統測試報告_2026-11-28.md`（T01～T11）；T01 為會讓整頁選單失靈的錯誤。
+- 沒有修改程式、沒有推送、沒有合併。
+
+## 2026-11-28｜Claude｜管理員後台七項修正
+
+- 目標：修掉蘋果規範現況檢查第八節的 7 項，另補升學學校匯出鈕間距、使用者編號連結寬度。提交 `9eca1ee7`。
+- 修改檔案：`app/static/css/apple-mobile.css`（只加規則，限教職員與管理員頁）、`tests/test_apple_admin.py`（新）。其中標題列「?」緊跟標題的排法也套用到導師、科辦頁。
+- 驗證：新測試 17 項、`test_admin_walkthrough_1126`、`test_apple_spacing`、`test_apple_switch_page`、`test_apple_help_button`、`test_admin_mobile_1119`、`test_my_data_overview`、`test_walk_fix_d` 通過；`test_staff_shell` 仍有改版前就失敗的 2 項。5077 重量管理員 25 頁。
+- 下一步：使用者實機看畫面。
+
+## 2026-11-28｜Claude｜功能開關頁改版、管理員後台照蘋果規範補測
+
+- 目標：使用者回報功能開關頁看不出開與關的差別、系統效能開關方向相反；並測管理員後台是否符合蘋果規範。
+- 修改檔案：`app/services/feature_switches.py`、`app/templates/admin_feature_switches.html`、`tests/test_feature_switches.py`、`tests/test_apple_switch_page.py`（新）。儲存的設定值與意思不變，只有畫面反過來顯示「背景動畫與毛玻璃」。
+- 驗證：新測試 5 項與 `test_feature_switches`、`test_admin_walkthrough_1126`、`test_perf_guard`、`test_my_data_overview`、`test_walk_fix_d` 通過。管理員 25 頁量測結果寫在 `docs/05_交接與專案管理/蘋果規範現況檢查_2026-11-28.md` 第八節。
+- 下一步：第八節的 7 項問題尚未修。
+
+## 2026-11-28｜Claude｜蘋果規範改版（HIG1～HIG11、學生頂端列圓角）
+
+- 目標：照 `docs/05_交接與專案管理/蘋果規範現況檢查_2026-11-28.md` 的前 10 項修手機實用性；另修「?」按鈕孤立（HIG11）與使用者回報的放大跑版、頂端列圓角。
+- 做了什麼：底部列、字放大版面（導覽列字級設上限，內文照常放大）、毛玻璃實心、對比、按鈕間距、鎖住原因、最小字級、減少動態、點擊範圍與確認、說明按鈕位置、學生頂端列全圓角。
+- 修改檔案：新增 `app/static/css/apple-mobile.css`、`app/static/js/reduce-motion.js`、`tests/mobile_browser.py`、`tests/test_apple_*.py`；修改 `app/templates/base.html`、`app/templates/student_schedule.html`、`app/static/js/student-v2.js`、`app/static/js/components.js`。樣式檔影響全站所有套 `base.html` 的頁面。
+- 驗證：新測試與相關舊測試逐檔執行通過；5077 測試站量 31 頁，320、375、768、1280 一般字級沒有左右捲動，小於 11px 的字 0 頁，對比不足 0 處，減少動態效果時 0 個動畫在跑。瀏覽器測試用電腦上的 Edge，沒有瀏覽器時略過。
+- 沒做完：字放大 200% 時自傳與實習履歷 A4 紙面仍左右捲；底部列彈性動畫、OCR 取消、登入帳號數字鍵盤未做。
+- 注意：這台電腦的 Windows「透明效果」是關的，沒自己調過「玻璃效果」的瀏覽器會看到實心卡片。`tests/test_staff_shell.py` 2 項在改版前就失敗。
+- 下一步：使用者實機看畫面；清單第六節的下一批。
+
+## 2026-11-27｜Claude｜移植 11-24 導師送審競態修正；下載功能全部實測
+
+- 目標：使用者要確認 11-24 的競態修正與首頁改版有沒有合進現在的版本，以及 T1「點下載後當掉」修了沒。
+- 查核：競態修正只在 `D:\democase\ai-wt-story`（分支 `feat/google-docs-autobiography`）未提交，**沒有**合進整合分支。首頁改版是 11-10「五年旅程手帳」，已被現在的資料卡桌面首頁取代，不移植。
+- 修改：`app/services/review_snapshot_service.py` 的 `decide` 改成條件更新（狀態仍是 pending、快照時間沒變才更新），更新到 0 筆就回「已經有人決定了」，只留一筆操作紀錄與一則學生通知；保留現在版本的自傳檢查與「已檢視自傳」欄位。`tests/test_review_decide_race.py`（新）模擬兩個資料庫連線交錯決定。
+- 驗證：競態測試 1 項通過；用到送審決定的 8 個測試檔共 153 項通過。
+- T1 下載實測（測試站 5075）：三位學生的五年歷程 Word、行事曆、備審 Word／ZIP，導師班級總覽 Excel，主任與科助科務會議 Excel 全部 200、都在 1 秒內產生。專五學生的備審 ZIP 有 12.9 MB、Word 6.6 MB，經過公開網址（約 0.78 MB/s）要十幾秒，畫面沒有提示，可能就是老師看到的「當掉」。程式沒有改。
+
 ## 2026-11-27｜Claude｜上傳改回保留原檔，只留進度條
 
 - 目標：使用者得知伺服器只會存壓縮後的照片，決定「保留原檔：上傳時不壓縮，只留進度條」。

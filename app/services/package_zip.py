@@ -5,6 +5,7 @@
 - 02_自傳_第N版.docx：最新一版自傳（還沒寫就沒有）。
 - 03_成績單與證照原始檔／：學生上傳、已確認的原始檔。
 - 04_經歷佐證／<經歷標題>／：已確認經歷的佐證檔。
+- 連結清單.txt：已確認經歷的連結佐證（雲端網址），沒有連結就不放。
 - 清單.txt：放了哪些、哪些沒放與原因；自傳提到學生選擇不放的經歷或證照時，另外提醒（自傳是學生的文字，系統不改）。
 
 只放學生已確認的資料；學生選擇「不放進備審」的不放（簡章規定必備的類別除外，規則見 package_exclusion）。
@@ -27,6 +28,11 @@ _UNSAFE = re.compile(r"[/\\:*?\"<>|\r\n\t]+")
 
 def _safe(text, fallback="未命名"):
     return _UNSAFE.sub("_", str(text or "")).strip(" .")[:80] or fallback
+
+
+def _link_field(value):
+    """連結清單一行一筆：換行與連續空白換成一個空格，分隔用的「｜」換成「/」。"""
+    return re.sub(r"\s+", " ", str(value or "")).replace("｜", "/").strip()
 
 
 def root_name(program):
@@ -131,15 +137,21 @@ def build_zip(student, program):
             for evidence in record.evidence_items:
                 if evidence.file_path and evidence.is_available:
                     skipped.append(f"佐證：{record.title}／{evidence.display_name}：這筆經歷你選擇不放進備審，佐證沒有放")
+        link_rows = []
         for record in records:
             for evidence in record.evidence_items:
                 if evidence.external_url and evidence.is_available:
+                    link_rows.append("｜".join(_link_field(value) for value in
+                                              (record.title, evidence.display_name, evidence.external_url)))
                     included.append(f"作品連結：{record.title}／{evidence.display_name}：{evidence.external_url}")
                     continue
                 if not evidence.file_path or not evidence.is_available:
                     continue
                 add_stored(f"04_經歷佐證/{_safe(record.title)}/{_safe(evidence.display_name)}", evidence.file_path,
                            f"佐證：{record.title}／{evidence.display_name}")
+
+        if link_rows:  # 一行一筆「經歷標題｜連結名稱｜網址」；沒有連結就不放這個檔
+            archive.writestr(f"{root}/連結清單.txt", "\r\n".join(link_rows) + "\r\n")
 
         now = datetime.now(TAIPEI).strftime("%Y-%m-%d %H:%M")
         lines = [f"備審資料打包｜{program.school_name} {program.department_name}", f"產生時間：{now}（台北時間）", "",

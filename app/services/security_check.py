@@ -102,8 +102,13 @@ PROTECTIONS = [
     ("操作紀錄", "新增、修改、停用、鎖定、解鎖、功能切換都留紀錄，不提供刪除。", "admin.audit_logs"),
     ("送外部 AI 前遮蔽個資", "姓名、學號、電話、地址先遮蔽；缺曠資料不送外部 AI。", "admin.ai_settings_page"),
     ("角色權限", "學生只看自己；導師只看自己班（依學年度）；科助與主任權限分開。", "admin.accounts"),
-    ("上傳限制", "單次上傳有大小上限（預設 10 MB），並檢查檔案類型。", None),
+    ("上傳限制", "單次上傳有大小上限（目前上限 {limit_mb} MB），並檢查檔案類型。", None),
 ]
+
+def protections(limit_mb):
+    """已做好的防護清單；上傳上限的數字依目前設定顯示。"""
+    return [(label, text.replace("{limit_mb}", str(limit_mb)), endpoint) for label, text, endpoint in PROTECTIONS]
+
 
 # 最近一次資安測試（報告：資安深度測試報告_2026-11-25.md）。只寫查證過的狀態，沒查證的寫「待確認」。
 LAST_AUDIT = {

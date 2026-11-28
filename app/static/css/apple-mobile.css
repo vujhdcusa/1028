@@ -1,0 +1,222 @@
+/* 蘋果設計規範的手機修正（2026-11-28）。只放新增的覆寫，不改其他樣式檔的既有規則。
+   對照表：docs/05_交接與專案管理/蘋果設計規範檢查表_2026-11-28.md（# 號就是表裡的編號）。 */
+
+/* ---------- #8 #9 字放大到 200%：放不下就換行，不把畫面撐寬 ---------- */
+@media (max-width: 720px) {
+  /* 首頁直式路線：欄寬跟著畫面走，放不下的字換行 */
+  html body .route-list { grid-template-columns: minmax(0, 1fr); }
+  html body .route-list__stop a { display: flex; flex-wrap: wrap; }
+  html body .route-list__here { margin-left: auto; white-space: normal; }
+  html body .route-list__word { white-space: normal; }
+  html body .route-list__plan { flex-basis: 100%; margin-top: 0; padding-left: 3.35rem; }
+
+  /* 怎麼操作 */
+  html body .help-v2 { grid-template-columns: minmax(0, 1fr); }
+  html body .help-v2 :is(input, button, .button) { min-width: 0; max-width: 100%; }
+  html body .help-v2 .help__lead { overflow-wrap: anywhere; }
+}
+
+/* 底部列：五格固定在一排，標籤最多放大到約 14px（和 iOS 分頁列一樣不跟著無限放大），放不下就折行 */
+@media (max-width: 720px) {
+  html[data-ui="student-v2"] .sv2-tabbar .sv2-tab { min-width: 0; font-size: min(var(--fs-xs), max(13px, 3.6vw)); line-height: 1.25; text-align: center; }
+  html[data-ui="student-v2"] .sv2-tabbar .sv2-tab span { max-width: 100%; overflow-wrap: anywhere; }
+  html[data-ui="student-v2"] .sv2-tabbar .sv2-tab svg { max-width: 100%; }
+}
+
+/* ---------- #14 #21 降低透明度、增強對比：毛玻璃改成實心底 ---------- */
+/* 降低透明度：使用者若在帳號選單自己調過「玻璃效果」（data-glass-chosen），照他的選擇 */
+@media (prefers-reduced-transparency: reduce) {
+  html:not([data-glass-chosen]), html:not([data-glass-chosen]) * {
+    --card-glass: var(--card, #f8f4ee) !important; --danger-glass: var(--card, #f8f4ee) !important;
+    --card-blur: none !important; --galpha: 1 !important; --gblur: 0px !important; --pub-glass: 1 !important;
+  }
+  html:not([data-glass-chosen]) *, html:not([data-glass-chosen]) *::before, html:not([data-glass-chosen]) *::after {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+}
+/* 增強對比：一律實心 */
+@media (prefers-contrast: more) {
+  html, html * {
+    --card-glass: var(--card, #f8f4ee) !important; --danger-glass: var(--card, #f8f4ee) !important;
+    --card-blur: none !important; --galpha: 1 !important; --gblur: 0px !important; --pub-glass: 1 !important;
+  }
+  html *, html *::before, html *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+
+/* ---------- #13 對比不足的幾處 ---------- */
+html body a.skip-link { color: #fff; background: #1c2230; }
+html body .tag--danger { color: color-mix(in srgb, var(--danger, #a8453c) 82%, var(--ink, #1c2230)); }
+html body .smonth__next-date { color: color-mix(in srgb, var(--c, var(--accent)) 58%, var(--ink, #2b2622)); }
+html body .smonth__next-date .smonth__year { opacity: 1; }
+
+/* ---------- #16 相鄰按鈕至少間隔 12px（rem 會跟著字體滑桿縮小，所以用 max 保底） ---------- */
+html body :is(.maker-row, .desk-actions, .demo-login__list, .wb__stages ol) { gap: max(12px, .75rem); }
+html body .my-files .file-actions__body { gap: max(12px, .75rem); }
+html body .info-tip__btn { margin-inline-start: 8px; }
+
+/* ---------- #11 任何字都不小於 11px（字體滑桿調到 14px 時 rem 小字會縮到 11 以下） ---------- */
+html:root { --fs-xs: max(11px, .78rem); }
+html body :is(.field, .field__label, .dropzone__hint, summary, .md-card__latest, .sidebar__brand-text) small,
+html body :is(.field, .field__label, .dropzone__hint, summary) small * { font-size: max(11px, .85em); }
+html body p.small small, html body p small { font-size: max(11px, .85em); }
+html body :is(p, li) > span > small, html body :is(p, li) > span > small a { font-size: max(11px, .85em); }
+html body p.small small a { font-size: 1em; }
+html body .sv2-editable, html body .next-card__text .muted { font-size: max(11px, .85em); }
+html body .dsheet .dsheet__face .dsheet__kind { font-size: max(11px, .85em); }
+html body .smonth__next-date small, html body .smonth__agenda-date .smonth__year { font-size: max(11px, .72rem); }
+html body .smonth__chip, html body .smonth__more { font-size: max(11px, .8rem); }
+html body .gd-card:not(.gd-card--met) .gd-mini i, html body .gd-mini i { font-size: max(11px, .75rem); }
+html body .gd-card--met .gd-mini i { font-size: 1.2rem; }
+html[data-ui="student-v2"] .sv2-tabbar .sv2-tab .sv2-dot { font-size: 11px; }
+html body .film__card small { font-size: clamp(11px, .9vw, .85rem); }
+html body .smonth__next-tag { font-size: max(11px, .78em); }
+
+/* ---------- #31 鎖住的按鈕：原因直接寫在按鈕下面，不用先點才看得到 ---------- */
+html body .desk-action-locked .desk-action-tip {
+  position: static; visibility: visible; width: auto; margin: .35rem auto 0; padding: 0;
+  background: none; box-shadow: none; color: var(--soft, var(--muted)); pointer-events: auto;
+}
+html body .desk-action-locked { display: flex; flex-direction: column; align-items: stretch; align-self: flex-start; }
+
+/* ---------- #15 點擊範圍 ---------- */
+html body .footer a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+/* 備審預覽目錄在縮小的 A4 紙上：版面不動，只把點得到的範圍上下加大 */
+@media (max-width: 1099.98px) {
+  html body[data-page="student-portfolio-view"] .pv-toc__link { position: relative; }
+  html body[data-page="student-portfolio-view"] .pv-toc__link::after { content: ""; position: absolute; inset: -3.5mm 0; }
+}
+
+/* ---------- #8 狀態標籤與目標校系大入口：字放大時換行 ---------- */
+@media (max-width: 720px) {
+  html body :is(.tag, .status-chip) { white-space: normal; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+  html body .record-card__meta { flex-wrap: wrap; min-width: 0; }
+  html[data-ui="student-v2"] .target-find { grid-template-columns: minmax(0, 1fr); }
+  html[data-ui="student-v2"] .target-find__go { min-width: 0; }
+  html[data-ui="student-v2"] .target-find__go :is(span, b, small) { min-width: 0; overflow-wrap: anywhere; }
+  html body .g2gap b { white-space: normal; }
+}
+@media (max-width: 720px) { html body .piece-list .piece b { white-space: normal; overflow-wrap: anywhere; } }
+
+@media (max-width: 720px) { html body .g2gap .sheet__head { flex-wrap: wrap; } html body .g2gap .sheet__head > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; } html body .g2gap .sheet__head h3 { white-space: normal; } }
+
+/* ---------- #8 導覽列（頂端列、分頁列）：字只放大到上限，和 iOS 的列一樣；內文照常放大 ---------- */
+/* 登入後的頂端列與「我的資料」分頁列 */
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app), html[data-ui="student-v2"] .subnav {
+  --ctl-h: min(2.5rem, 46px); --ctl-fs: min(.9375rem, 16px); --fs-xs: max(11px, min(.78rem, 13px)); --fs-sm: min(.88rem, 15px);
+  font-size: min(1rem, 17px);
+}
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .masthead__inner { padding: min(.375rem, 6px); gap: min(8px, .5rem); }
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .brand { font-size: min(1rem, 16px); padding-inline: min(.25rem, 6px) min(.625rem, 10px); }
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .brand img { max-height: min(2.25rem, 40px); width: auto; }
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .brand__mark { max-width: min(4rem, 62px); max-height: min(2.25rem, 40px); }
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .mainnav a { font-size: var(--ctl-fs); padding-inline: min(.9rem, 14px); }
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) :is(.account-menu__button, .account-menu__name) { font-size: var(--ctl-fs); }
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .account-menu__button { padding-block: 2px; padding-inline: min(.25rem, 4px) min(.55rem, 9px); gap: min(.45rem, 7px); }
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) .account-menu__avatar { width: min(2rem, 34px); height: min(2rem, 34px); font-size: min(.9rem, 15px); }
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) :is(.student-search-link, .snav-bell) { flex: none; }
+html[data-ui="student-v2"] :is(.masthead--student, .masthead--app) :is(.student-search-link, .snav-bell) svg { width: min(1.25rem, 22px); height: min(1.25rem, 22px); }
+html[data-ui="student-v2"] .subnav a { font-size: min(.9375rem, 16px); padding-inline: min(.9rem, 14px); }
+/* 平板、電腦：分頁列放不下就換行，最後面的功能不會被切掉；折成兩行的列不用膠囊圓角 */
+@media (min-width: 721px) {
+  html[data-ui="student-v2"] .subnav__inner { flex-wrap: wrap; row-gap: 4px; }
+  /* 使用者 11-28：頂端列圓角和教職員、管理員的一樣（整條全圓角），所以列要維持一行 */
+}
+@media (max-width: 720px) {
+  html[data-ui="student-v2"] .masthead--student :is(.student-search-link, .snav-bell) { width: min(var(--ctl-h), 46px); min-width: 44px; padding-inline: 0; }
+  html[data-ui="student-v2"] .masthead--student .masthead__tools { gap: 4px; margin-left: auto; }
+  html body .assistant.as-v2:not(.is-open) > .assistant__toggle { width: min(3.25rem, 56px); height: min(3.25rem, 56px); }
+}
+/* 沒登入的公開頁頂端列：維持一行 */
+html body .masthead:not(.masthead--app) { --fs-sm: min(.88rem, 15px); --ctl-fs: min(.9375rem, 15px); }
+html body .masthead:not(.masthead--app) .masthead__inner { min-height: 0; }
+html body .masthead:not(.masthead--app) :is(.brand, .pub-link, .masthead__links a, .button) { font-size: min(.9rem, 15px); }
+html body .masthead:not(.masthead--app) .pub-link b { font-size: min(1.1rem, 18px); }
+html body .masthead:not(.masthead--app) .brand img, html body .masthead:not(.masthead--app) .brand__mark { max-height: min(2.25rem, 36px); max-width: min(4rem, 58px); }
+html body .masthead:not(.masthead--app) .pub-link svg { width: min(1.1rem, 20px); height: min(1.1rem, 20px); }
+@media (max-width: 480px) {
+  html body .masthead:not(.masthead--app) .masthead__inner { padding: 4px 6px; gap: 4px; }
+  html body .masthead:not(.masthead--app) .masthead__links { gap: 2px; min-width: 0; }
+  html body .masthead:not(.masthead--app) .masthead__links .pub-link { min-width: 40px; padding-inline: 4px; }
+  html body .masthead:not(.masthead--app) .masthead__links a.button { padding-inline: 12px; min-height: 40px; margin: 0; }
+}
+
+/* ---------- #8 內文區：折行後仍然整齊，東西不被切掉 ---------- */
+html body main :is(h1, h2, h3), html body .band :is(h1, h2) { text-wrap: balance; }
+@media (max-width: 720px) {
+  html body .today h1.route-map__title { font-size: min(1.45rem, 8.4vw); }
+  html[data-ui="student-v2"] main .button { border-radius: min(999px, 22px); }
+  html[data-ui="student-v2"] main .seg { flex-wrap: wrap; border-radius: 22px; max-width: 100%; }
+  html body main .notice { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; max-height: none; }
+}
+
+/* 手機分頁列：格子高度不跟著字放大 */
+html[data-ui="student-v2"] .subnav a { min-height: 44px; height: auto; padding-block: min(.5rem, 8px); }
+html[data-ui="student-v2"] .subnav__inner { padding: min(.25rem, 4px); }
+/* 目標校系的簡章年度公告：不用兩行截字 */
+@media (max-width: 720px) {
+  html[data-ui="student-v2"] main [data-year-notice] { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; max-height: none; }
+}
+/* 公開首頁大標：字放大時仍排在畫面內（只限制上限，平常大小和原本一樣） */
+@media (max-width: 480px) {
+  html body .film__ch .film__title { font-size: min(7.2vw, 2.1rem) !important; gap: min(3.6rem, 18vw) !important; }
+}
+/* 示範登入的帳號密碼 */
+html body .demo-login__cred { font-size: min(var(--fs-xs), 12px); overflow-wrap: normal; }
+html body .demo-login__account { grid-template-columns: minmax(3em, auto) minmax(0, 1fr) auto; }
+@media (max-width: 30em) { html body .demo-login__account { grid-template-columns: minmax(3em, auto) minmax(0, 1fr); } }
+
+/* #16 其他並排的按鈕：成績單與證照列、經歷分類、表單送出、行事曆、導師狀態列、自傳開始方式
+   （自傳 A4 內的小編號籤 F3、F10 是紙面註記，不動） */
+html body :is(.pf-cats, .record-card__actions, .smonth__nav, .smonth__next-list, .statusbar, .bio-start__modes) { gap: max(12px, .75rem) !important; }
+@media (max-width: 720px) {
+  html[data-ui="student-v2"] .sv2-table.sv2-table--stack td:last-child { gap: max(12px, .75rem); }
+  html[data-ui="student-v2"] .sv2-table--docs td:last-child { gap: max(12px, .75rem); }
+}
+@media (min-width: 721px) {
+  html body .sv2-table td:last-child > * + * { margin-inline-start: 9px !important; }
+}
+
+/* #16 工具列類的容器（A4 紙面上的小編號籤、接受／不接受、格子刪除鈕不算，它們是紙面的一部分） */
+html body :is(.target-page-tools, .target-find, .target-filter__session, .gap-section-tools, .gap-finish-links,
+  .smonth__bar, .smonth__tools, .match-chart-toggle, .match-filter, .rz-bar, .rz-addbar, .rz-slot__actions,
+  .pv-inline-tools, .f5-track__bar, .review-counts) { column-gap: max(12px, .75rem) !important; row-gap: max(12px, .75rem) !important; }
+html body .gap-finish-links { display: flex; flex-wrap: wrap; }
+html body .row-link__action > * + * { margin-inline-start: 12px !important; }
+@media (max-width: 1099.98px) { html body td.row-link__action > * + * { margin-block-start: 12px !important; margin-inline-start: 0 !important; } }
+
+/* 學生頂端列：圓角比照教職員側欄外殼的 .topbar */
+html[data-ui="student-v2"] .masthead--student .masthead__inner { border-radius: 999px; }
+/* 平板直向放不下整排時，只留標誌、導覽字距收緊，不折成兩行 */
+@media (min-width: 721px) and (max-width: 860px) {
+  html[data-ui="student-v2"] .masthead--student .masthead__inner { flex-wrap: nowrap; gap: 2px; }
+  html[data-ui="student-v2"] .masthead--student .brand > span:not(.brand__mark) { display: none; }
+  html[data-ui="student-v2"] .masthead--student .mainnav { flex-wrap: nowrap; gap: 0; }
+  html[data-ui="student-v2"] .masthead--student .mainnav a { padding-inline: 8px; white-space: nowrap; }
+  html[data-ui="student-v2"] .masthead--student .masthead__tools { flex-wrap: nowrap; gap: 0; margin-left: auto; }
+  html[data-ui="student-v2"] .masthead--student .account-menu__name { display: none; }
+}
+
+/* ---------- 管理員後台（蘋果規範現況檢查第八節） ---------- */
+/* 1 長網址折行，不被卡片切掉 */
+html[data-staff-ui] .work-panel :is(p, li, code, b) { overflow-wrap: anywhere; }
+/* 2 帳號列的按鈕不擠成直排，彼此隔開 */
+html[data-staff-ui] .admin-action { flex-wrap: wrap; gap: 12px; }
+html[data-staff-ui] .admin-action :is(button, .button, .tag) { white-space: nowrap; }
+/* 3、5 標題列：「?」緊跟標題，「這頁怎麼用」排在後面，放不下就整顆換到下一行，彼此 12px */
+html[data-staff-ui] .work-heading h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+html[data-staff-ui] .work-heading h1 [data-tour-heading] { order: 2; width: auto !important; margin: 0 !important; flex: none; }
+html[data-staff-ui] .work-heading h1 .info-tip__btn { order: 1; margin: 0; flex: none; }
+/* 4 並排的確認／不採用 */
+html[data-staff-ui] .mt-1:has(> form + form) { display: flex; flex-wrap: wrap; gap: 12px; }
+/* 6 篩選小鈕、匯出與返回、期間切換、分頁數字 */
+html[data-staff-ui] :has(> a.pick) { display: flex; flex-wrap: wrap; gap: 12px !important; }
+html[data-staff-ui] .work-heading__actions { gap: 12px !important; }
+html[data-staff-ui] .pager a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+@media (max-width: 1099.98px) { html[data-staff-ui] .range-bar__seg > * { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; } }
+/* 7 選檔欄與卡片標題旁的小連結 */
+html[data-staff-ui] input[type="file"] { min-height: 44px !important; }
+html[data-staff-ui] .work-panel__head a.small, html[data-staff-ui] .sheet__head a.small { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+html[data-staff-ui] .filter-chips { margin-block: 12px !important; }  /* 功能與結果兩排之間也隔開 */
+html[data-staff-ui] .check-row { gap: 12px !important; }
+/* 操作紀錄表裡只有一兩個數字的連結（使用者編號） */
+html[data-staff-ui] td.mono a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }

@@ -1,0 +1,98 @@
+/* 「我的資料」總覽頁：手機一欄、平板兩欄、桌機四欄。
+   卡片重點是分類名稱與最新一筆，筆數只是小字；沒有資料的卡片用虛線框提示可以新增。 */
+.md-intro { margin: 0 0 1.25rem; }
+.md-group { margin: 0 0 2rem; }
+.md-group__title { margin: 0 0 .75rem; font-size: 1.15rem; border-bottom: 2px solid var(--accent, #2f6672); padding-bottom: .35rem; display: inline-block; }
+
+.md-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 640px) { .md-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .md-grid { grid-template-columns: repeat(4, 1fr); } }
+
+.md-card {
+  position: relative; display: flex; flex-direction: column; gap: .5rem; min-height: 9rem;
+  padding: 1rem 1.1rem; border-radius: var(--card-r, 12px);
+  background: var(--card-glass, rgb(248 244 238 / .5)); backdrop-filter: var(--card-blur, none);
+  border: 1px solid var(--card-line, var(--line, #d6ccbe)); box-shadow: var(--shadow, none);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.md-card:hover, .md-card:focus-within { transform: translateY(-3px); }
+.md-card__label { margin: 0; font-size: 1rem; color: var(--soft, #574e45); }
+
+/* 整張卡都能點：主連結撐滿卡片，「＋ 新增」浮在上層 */
+.md-card__main { color: inherit; text-decoration: none; display: flex; flex-direction: column; gap: .6rem; flex: 1; }
+.md-card__main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.md-card__main:focus-visible { outline: 3px solid var(--accent, #2f6672); outline-offset: 2px; }
+.md-card__latest { font-size: 1.15rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.md-card__latest small { display: block; font-size: .78rem; font-weight: 400; color: var(--soft, #574e45); }
+.md-card__count { font-size: .85rem; color: var(--soft, #574e45); }
+.md-card__count b { font-variant-numeric: tabular-nums; color: var(--accent, #2f6672); }
+.md-card__add { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; position: relative; z-index: 1; align-self: flex-start; font-size: .9rem; color: var(--accent, #2f6672); }
+
+.md-card--empty { border-style: dashed; background: transparent; }
+.md-card__main--empty { align-items: flex-start; justify-content: center; font-weight: 700; color: var(--accent, #2f6672); }
+
+@media (prefers-reduced-motion: reduce) {
+  .md-card { transition: none; }
+  .md-card:hover, .md-card:focus-within { transform: none; }
+}
+
+/* ===== F2、F3（2026-11-28）：總覽裡的五年資料夾 ===== */
+.md-folder { margin: 0 0 2.25rem; min-width: 0; max-width: 100%; }
+.md-folder .folders { min-width: 0; margin-top: 0; }
+.md-all-title { margin: 0 0 .75rem; font-size: 1.15rem; }
+
+/* 分頁：左右滑；右邊緣用漸淡提示後面還有。文字一律不折行、不直排，筆數完整顯示 */
+.md-folder .folder-scroll { position: relative; min-width: 0; }
+.md-folder .folder-scroll::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 6px; width: 2.5rem; pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--card, #fff));
+  transition: opacity .2s ease;
+}
+.md-folder .folder-scroll.is-end::after { opacity: 0; }
+.md-folder .folder-tabs {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; padding-right: 2.5rem;
+}
+.md-folder .folder-tabs::-webkit-scrollbar { display: none; }
+.md-folder .folder-tab {
+  flex: 0 0 auto; display: flex; align-items: center; gap: .4rem; min-width: 0; min-height: 48px; padding: .55rem 1rem .5rem;
+  white-space: nowrap; writing-mode: horizontal-tb; font-size: 1.0625rem; scroll-snap-align: start;
+}
+.md-folder .folder-tab__name { white-space: nowrap; }
+.md-folder .folder-tab .folder-tab__now,
+.md-folder .folder-tab .folder-tab__count { position: static; white-space: nowrap; font-size: .875rem; padding: .05rem .4rem; border-radius: 6px; background: var(--accent-soft); color: var(--ink); }
+.md-folder .folder-tab .folder-tab__now { margin-left: 0; }
+.md-folder .folder-panel { min-width: 0; max-width: 100%; border-color: var(--line-strong, var(--line)); background: var(--card); box-shadow: 5px 5px 0 var(--line); overflow-wrap: anywhere; }
+.md-folder .folder-panel__head h2 { font-family: inherit; }
+.md-folder .drawer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.md-folder .drawer__col { min-width: 0; }
+.md-folder .paper-item { display: block; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: .6rem .75rem; margin-bottom: .5rem; }
+.md-folder .paper-item small { display: block; }
+.md-folder .paper-item a { display: block; width: fit-content; min-height: 44px; line-height: 44px; margin-top: .1rem; }
+.md-folder .drawer__actions { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .5rem; }
+.md-folder .drawer__actions a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--accent); }
+.md-folder .paper-empty-note { margin: 0 0 .5rem; }
+@media (max-width: 899px) { .md-folder .drawer { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 599px) {
+  .md-folder .drawer { grid-template-columns: minmax(0, 1fr); }
+  .md-folder .folder-panel { padding: 1rem; box-shadow: 3px 3px 0 var(--line); }
+  .md-folder .folder-panel__head { flex-wrap: wrap; gap: .25rem 1rem; }
+  .md-page { overflow-x: clip; }
+}
+@media (prefers-reduced-motion: reduce) { .md-folder .folder-scroll::after { transition: none; } }
+
+/* 2026-11-28 動線簡化：年級篩選一排（電腦換行，手機左右滑），目前選的用實心 */
+.md-grade { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 1.5rem; }
+.md-grade a {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; white-space: nowrap;
+}
+.md-grade a:hover { border-color: var(--accent); }
+.md-grade a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.md-grade a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
+.md-grade small { font-size: .8rem; font-weight: 500; }
+.md-grade__n { font-size: .85rem; opacity: .75; }
+@media (max-width: 720px) {
+  .md-grade { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .md-grade::-webkit-scrollbar { display: none; }
+}

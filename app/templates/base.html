@@ -27,6 +27,7 @@
     {# 學生：畫面畫出來之前先套用深淺色、字體大小、玻璃，避免先白後黑閃一下。包在函式裡，不留全域變數。 #}
     <script>(function () { try { var d = document.documentElement, t = localStorage.getItem("ui-theme") || "auto"; d.setAttribute("data-theme", t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t); var fs = parseFloat(localStorage.getItem("ui-fs")); if (fs >= 14 && fs <= 24) d.style.fontSize = fs + "px"; var g = localStorage.getItem("ui-glass-v"); if (g !== null && +g >= 100) d.setAttribute("data-glass", "solid"); } catch (e) {} })();</script>
     {% endif %}
+    <script src="{{ url_for('static', filename='js/reduce-motion.js') }}"></script>
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/mis-icon-32.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/mis-icon-180.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,6 +40,7 @@
     {% if student_v2 %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/shell.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/mega-nav.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/ocr.css') }}">
     {% if staff_v2 %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/staff.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">{% endif %}
@@ -48,6 +50,7 @@
     {% if bg_squares %}<link rel="stylesheet" href="{{ url_for('static', filename='css/bg-squares.css') }}">{% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/perf-lite.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/switch.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-mobile.css') }}">
   </head>
   <body data-page="{{ page_name|default('workspace') }}"{% if page_name|default('workspace') not in ('student-dashboard', 'public-home') %} data-theme="campus"{% endif %}>
     {% if bg_squares %}{% include "partials/bg_squares.html" %}{% endif %}
@@ -101,6 +104,7 @@
     <script src="{{ url_for('static', filename='js/perf-guard.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/switch.js') }}" defer></script>
     {% if student_v2 %}<script src="{{ url_for('static', filename='js/student-v2.js') }}" defer></script>{% endif %}
+    {% if student_v2 %}<script src="{{ url_for('static', filename='js/mega-nav.js') }}" defer></script>{% endif %}
     {% if staff_v2 %}<script src="{{ url_for('static', filename='js/staff-shell.js') }}" defer></script>{% endif %}
     {% if user is defined and user and user.role == "student" and session.get("user_id") %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/easter-eggs.css') }}">

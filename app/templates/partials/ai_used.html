@@ -1,0 +1,14 @@
+{# F4：生成完成後，可收合的「這次 AI 參考了哪些資料」。 #}
+<details class="ai-used" data-ai-used>
+  <summary>這次 AI 參考了哪些資料（{{ ai_used.total }} 筆）</summary>
+  {% if ai_used.groups %}
+  <ul class="ai-used__groups">
+    {% for group in ai_used.groups %}
+    <li><b>{{ group.label }}</b>　{{ group.count }} 筆
+      <ul>{% for item in group.rows %}<li>{{ item.name }}{% if item.skipped %}（含敏感字樣，已略過）{% endif %}</li>{% endfor %}</ul>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="small muted">這一版沒有用到已確認的資料。</p>{% endif %}
+  <p class="small muted">只有你看得到這份清單。想讓某一筆不被用到，可以到它的編輯頁修改，或標成「不放進備審」。</p>
+</details>

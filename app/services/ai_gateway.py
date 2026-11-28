@@ -31,6 +31,7 @@ PROVIDERS = {
     "chatgpt": {"label": "ChatGPT 桌面版橋接（慢、一次一個、電腦要開著；備案用）", "key_env": None,
                 "default_model": "chatgpt-desktop"},
 }
+DISABLED = "管理員已關閉這項 AI 功能"  # 總覽頁每個功能的開關關掉時，對使用者顯示的同一句話（G9）
 MIN_TEXT = 20  # PDF 文字層少於這麼多字，當成掃描檔改用 OCR
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
 
@@ -97,8 +98,34 @@ def save(actor, enabled_in_order, models):
     db.session.commit()
 
 
-def ready():
-    """至少有一家 AI 可以試（Ollama 實際能不能用要呼叫才知道）。"""
+def save_models(actor, models):
+    """只改模型（「AI 模型設定」頁用）；有變動的才寫一筆操作紀錄，記下從哪個模型改成哪個。呼叫端不用另外 commit。"""
+    changes = {}
+    for name, value in models.items():
+        value = (value or "").strip()[:100]
+        if name in PROVIDERS and value and value != model(name):
+            changes[name] = {"from": model(name), "to": value}
+            _set(MODEL_KEY.format(name), value, actor)
+    if changes:
+        from app.services import audit_service
+        audit_service.record(actor, "ai.model", detail={"changes": changes})
+    db.session.commit()
+    return changes
+
+
+def require(feature):
+    """功能被管理員關閉就丟 AIUnavailable（呼叫端都已有「AI 不能用」的替代做法）。"""
+    from app.services import ai_catalog
+    if not ai_catalog.enabled(feature):
+        raise AIUnavailable(DISABLED)
+
+
+def ready(feature=None):
+    """至少有一家 AI 可以試（Ollama 實際能不能用要呼叫才知道）。feature：功能代號，該功能被管理員關閉就回傳 False。"""
+    if feature:
+        from app.services import ai_catalog
+        if not ai_catalog.enabled(feature):
+            return False
     return any(has_key(name) for name in order())
 
 
@@ -275,11 +302,15 @@ CALLERS = {"gemini": _call_gemini, "openai": _call_openai, "anthropic": _call_an
            "chatgpt": _call_chatgpt}
 
 
-def generate_json(prompt, schema, documents=(), known=(), callers=None):
+def generate_json(prompt, schema, documents=(), known=(), callers=None, feature=None):
     """依順序試每一家 AI，回傳 (結果, 用的是哪一家)。全部失敗丟 AIUnavailable，訊息列出每家的原因。
 
     documents：本機檔案路徑，會轉成文字（圖片走 OCR）並去識別化後接在提示後面；known：要換成代號的個資值。
     """
+    if feature:  # 功能被管理員關閉：不送任何資料，呼叫端照「AI 不能用」的替代做法走
+        from app.services import ai_catalog
+        if not ai_catalog.enabled(feature):
+            raise AIUnavailable(DISABLED)
     callers = callers or CALLERS
     parts = [prompt]
     for index, path in enumerate(documents, start=1):

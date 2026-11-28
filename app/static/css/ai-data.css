@@ -1,0 +1,21 @@
+/* F5：AI 會用到的資料。先分類再列清單；不用斜體、膠囊、漸層與統計卡片。 */
+.aid-intro { margin: 0 0 1rem; }
+.aid-intro__title { margin: 0 0 .4rem; font-size: 1.15rem; }
+.aid-total { margin: 0 0 .75rem; }
+.aid-groups { display: flex; flex-direction: column; gap: .6rem; }
+.aid-group {
+  padding: .2rem 1rem; border-radius: var(--card-r, 12px);
+  background: var(--card-glass, rgb(248 244 238 / .5)); backdrop-filter: var(--card-blur, none);
+  border: 1px solid var(--card-line, var(--line, #d6ccbe)); box-shadow: var(--shadow, none);
+}
+.aid-group > summary { cursor: pointer; font-weight: 700; padding: .7rem 0; }
+.aid-list { list-style: none; margin: 0; padding: 0 0 .6rem; }
+.aid-row { display: flex; align-items: flex-start; gap: .5rem; padding: .35rem 0; border-top: 1px solid var(--line, #d6ccbe); }
+.aid-row__body { flex: 1; min-width: 0; }
+.aid-row__body > summary { cursor: pointer; overflow-wrap: anywhere; }
+.aid-row__detail { margin: .4rem 0 .2rem; font-size: .92rem; color: var(--soft, #574e45); overflow-wrap: anywhere; }
+.aid-row__edit {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2.75rem; min-height: 2.75rem; border-radius: 8px; color: var(--accent, #2f6672);
+}
+.aid-row__edit:hover, .aid-row__edit:focus-visible { background: var(--card-glass, rgb(248 244 238 / .5)); outline: 2px solid var(--accent, #2f6672); }

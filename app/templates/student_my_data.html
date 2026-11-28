@@ -1,0 +1,130 @@
+{# 「我的資料」總覽：依教育部學習歷程檔案的三個區塊列出每一類資料，重點是分類名稱與最新一筆，筆數只是輔助 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-my-data" %}
+
+{% block title %}總覽｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "總覽") }}{% endblock %}
+
+{% block content %}
+{{ page_band("我的資料總覽") }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-my-data.css') }}">
+<div class="page page--banded md-page">
+  <p class="muted md-intro">點一個分類就能看全部或新增；想只看某一年，按上面的年級。</p>
+  {# 2026-11-28 使用者覺得動線太複雜：年級改成一排篩選（連結，不靠程式也能用），不再是「選年級 → 打開資料夾 → 再選分類」 #}
+  <nav class="md-grade" aria-label="依年級篩選">
+    <a href="{{ url_for('student.my_data') }}"{% if not selected_year %} aria-current="page"{% endif %}>全部</a>
+    {% for year in folder.journey.years %}
+    <a href="{{ url_for('student.my_data', grade=year.grade) }}"{% if selected_year and selected_year.grade == year.grade %} aria-current="page"{% endif %}>{{ year.label }}{% if year.grade == folder.journey.current_grade %}<small>（目前）</small>{% endif %} <span class="md-grade__n">{{ year.count }}</span></a>
+    {% endfor %}
+  </nav>
+  {% if selected_year %}{% set year = selected_year %}
+  <section class="md-folder" aria-labelledby="md-year-title">
+      <div class="folder-panel" style="--year: var(--year-{{ year.grade }}, var(--accent));" data-year-folder="{{ year.grade }}">
+        <div class="folder-panel__head">
+          <h2 id="md-year-title">{{ year.label }}的資料</h2>
+          <span class="muted small">{{ year.count }} 筆</span>
+        </div>
+        {% set plan = folder.plans.get(year.grade) %}
+        {% if plan %}
+        <div class="year-guide">
+          <section class="year-guide__card" aria-label="校方規劃與出處">
+            <h3>學校{{ year.label }}的規劃：{{ plan.todo }}</h3>
+            <details>
+              <summary>課程、證照與準備事項</summary>
+              <p>課程：{{ plan.courses|join("、") }}</p>
+              {% if plan.certs %}<p>可以考：{{ plan.certs|join("、") }}</p>{% endif %}
+              <p>{{ plan.tip }}</p>
+            </details>
+            <p class="small muted">打開科目表，找「{{ year.label }}」的欄位。請比對自己的入學年度。</p>
+            {% for name, url in plan.sources %}
+            <a class="year-guide__source" href="{{ url }}" target="_blank" rel="noopener">{{ name }} ↗</a>
+            {% endfor %}
+          </section>
+        </div>
+        {% endif %}
+        <div class="drawer">
+          {% for key in folder.category_keys %}
+          {% set items = year.categories[key] %}
+          <div class="drawer__col">
+            <h3>{{ folder.category_labels[key] }} <span class="mono">{{ items|length }}</span></h3>
+            {% for item in items %}
+            <div class="paper-item">
+              <b>{{ item.title }}</b>{% if item.detail %}<small>{{ item.detail }}</small>{% endif %}
+              {% if item.document_id %}
+              <a href="{{ url_for('student.learning_profile_document_view', document_id=item.document_id) }}" aria-label="看{{ item.title }}的原始檔">看原始檔 →</a>
+              {% endif %}
+              {% for evidence_id, name, preview_kind in item.attachments %}
+              <a href="{{ url_for('student.evidence_view' if preview_kind else 'student.evidence_download', evidence_id=evidence_id) }}">{{ name }} →</a>
+              {% endfor %}
+            </div>
+            {% else %}
+            <p class="paper-empty-note muted small">這一年還沒有資料</p>
+            {% endfor %}
+            <div class="drawer__actions">
+              <a href="{{ folder.links[key].all }}">看全部</a>
+              <a href="{{ folder.links[key].add }}">＋ 新增{{ folder.category_labels[key] }}</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+  </section>
+  {% else %}
+  {% if folder.journey.unsorted_count %}
+  <p class="notice mb-1">有 {{ folder.journey.unsorted_count }} 筆資料還沒填年級，補上年級就能用年級篩選找到。</p>
+  {% endif %}
+  {% for group in groups %}
+  <section class="md-group" aria-labelledby="md-group-{{ loop.index }}">
+    <h2 id="md-group-{{ loop.index }}" class="md-group__title">{{ group.group }}</h2>
+    <div class="md-grid">
+      {% for card in group.cards %}
+      <article class="md-card{% if not card.count %} md-card--empty{% endif %}" data-md-card="{{ card.key }}">
+        <h3 class="md-card__label">{{ card.label }}</h3>
+        {% if card.count %}
+        <a class="md-card__main" href="{{ card.href }}" aria-label="{{ card.label }}，共 {{ card.count }} 筆，最新：{{ card.latest or '尚無名稱' }}">
+          <span class="md-card__latest"><small>最新一筆</small>{{ card.latest or "（沒有名稱）" }}</span>
+          <span class="md-card__count"><b data-md-count="{{ card.count }}">{{ card.count }}</b> 筆</span>
+        </a>
+        <a class="md-card__add" href="{{ card.add_href }}">＋ 新增</a>
+        {% else %}
+        <a class="md-card__main md-card__main--empty" href="{{ card.add_href }}">還沒有，點這裡新增</a>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* 筆數由 0 跳到實際數字；系統設定「減少動態效果」時不播放，直接顯示數字 */
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+  function play(el) {
+    var target = parseInt(el.getAttribute("data-md-count"), 10);
+    if (!target) return;
+    var start = null;
+    function step(now) {
+      if (start === null) start = now;
+      var t = Math.min((now - start) / 600, 1);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(step);
+    }
+    el.textContent = "0";
+    requestAnimationFrame(step);
+  }
+  document.querySelectorAll("[data-md-card]").forEach(function (card) {
+    var number = card.querySelector("[data-md-count]");
+    if (!number) return;
+    play(number);
+    card.addEventListener("pointerenter", function () { play(number); });
+  });
+})();
+</script>
+{% endblock %}

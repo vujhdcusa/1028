@@ -183,3 +183,70 @@ def test_confirmed_evidence_images_are_placed_in_two_column_grid(tmp_path):
     grid = next(t for t in package.tables if t._tbl.xml.count("<pic:pic") == 1)
     assert len(grid.columns) == 2
     assert "商業類技藝競賽 佳作" in grid.rows[0].cells[0].text
+
+
+def test_award_and_internship_appear_in_competition_and_project_chapters():
+    """獎狀要算競賽成果、實習要算專題／作品集（以 portfolio_keys 為唯一依據）。資料僅為測試資料。"""
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True})
+    with app.app_context():
+        db.create_all()
+        import_seed_programs()
+        student, program = _seed_student("confirmed")
+        db.session.add(Portfolio(student_id=student.id, category="award", title="測試獎狀甲（僅為測試資料）",
+                                 status="confirmed"))
+        db.session.add(Portfolio(student_id=student.id, category="internship", title="測試實習乙（僅為測試資料）",
+                                 status="confirmed"))
+        db.session.add(Portfolio(student_id=student.id, category="internship", title="測試草稿實習丙", status="draft"))
+        db.session.commit()
+        text = _all_text(Document(build_package_docx(student, program)))
+        from app.services.package_service import _confirmed_records, _unconfirmed_count
+        assert [r.title for r in _confirmed_records(student, ["competition"])
+                if r.category == "award"] == ["測試獎狀甲（僅為測試資料）"]
+        assert [r.title for r in _confirmed_records(student, ["project"])
+                if r.category == "internship"] == ["測試實習乙（僅為測試資料）"]
+        assert _unconfirmed_count(student, ["project"]) == 1
+    assert "測試獎狀甲（僅為測試資料）" in text
+    assert "測試實習乙（僅為測試資料）" in text
+
+
+def test_w1_record_appears_in_only_one_chapter():
+    """走查 W1：標題含「專題」的競賽只出現在 07 章；實習只在 08 章；分類不屬於任何章節時才用 portfolio_keys 補位。"""
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True})
+    with app.app_context():
+        db.create_all()
+        import_seed_programs()
+        student, program = _seed_student("confirmed")
+        for category, title in (("competition", "專題競賽甲（僅為測試資料）"), ("internship", "專題實習乙（僅為測試資料）"),
+                                ("legacy_other", "舊分類專題丙（僅為測試資料）")):
+            db.session.add(Portfolio(student_id=student.id, category=category, title=title, status="confirmed"))
+        db.session.commit()
+        from app.services.package_service import _confirmed_records
+        def titles(codes):
+            return [r.title for r in _confirmed_records(student, codes)]
+        assert "專題競賽甲（僅為測試資料）" in titles(["competition"])
+        assert "專題競賽甲（僅為測試資料）" not in titles(["project"])
+        assert "專題實習乙（僅為測試資料）" in titles(["project"])
+        assert "專題實習乙（僅為測試資料）" not in titles(["competition"])
+        assert "舊分類專題丙（僅為測試資料）" in titles(["project"])  # 補位
+
+
+def test_a2_paper_resume_and_web_toc_use_same_single_chapter_as_word():
+    """走查 A2：標題含「專題」的競賽，簡歷只出現在「競賽」欄、網頁目錄只出現在競賽章，不再重複放進專題章。（僅為測試資料）"""
+    from app.services.autobiography_service import custom_contents
+    from app.services.package_service import paper_resume
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True})
+    with app.app_context():
+        db.create_all()
+        import_seed_programs()
+        student, program = _seed_student("confirmed")
+        title = "專題競賽甲（僅為測試資料）"
+        db.session.add(Portfolio(student_id=student.id, category="competition", title=title, status="confirmed"))
+        db.session.commit()
+        resume = paper_resume(student, program, None)
+        assert title in [row["title"] for row in resume["competitions"]]
+        assert title not in [row["title"] for row in resume["projects"]]
+        holders = [c["keys"] for c in custom_contents(student, program)
+                   if title in [e["name"] for e in c["evidence"]]]
+        assert holders, "競賽章要有這一筆"
+        assert all("competition" in keys for keys in holders)
+        assert not any("project" in keys and "competition" not in keys for keys in holders)

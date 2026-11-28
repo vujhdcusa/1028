@@ -21,6 +21,7 @@ from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, GRADE_L
 
 RETURN_DAYS = 60
 RESUME_FROM_GRADE = 4  # 專四上學期起，首頁多一個「產生學校格式的實習履歷」按鈕
+NOTE_LABELS = {"project": "專題", "internship": "實習", "coursework": "學習檔案", "award": "獎狀"}
 PIECE_LABELS = {"grades": "成績", "credential": "證照", "activity": "活動", "competition": "競賽", "service": "服務", "leadership": "幹部"}
 
 # 五年桌板：一筆資料＝一片拼圖，散在桌子四邊；拼起來是同一張圖（學期照片或預設風景）。
@@ -140,7 +141,8 @@ def table_pieces(journey):
                 items.append({
                     "id": piece_id,
                     "key": key,
-                    "label": PIECE_LABELS[key],
+                    # 走查 R7：便條文字用原始分類（實習不再標成活動）；顏色仍跟著 key
+                    "label": NOTE_LABELS.get(item.get("category")) or PIECE_LABELS[key],
                     "grade_label": GRADE_LABELS[year["grade"]],
                     "title": title,
                     "detail": item.get("detail") or "",
@@ -259,7 +261,8 @@ def desk_sheets(pieces):
             "my": round(10.5 + prow * 19.5 + (far - 0.5) * 2, 2),
             "turn": round(-SHEET_TURN + 2 * SHEET_TURN * turn, 1),
         })
-    return {"sheets": sheets, "count": len(pieces), "more": max(len(merged) - len(chosen), 0)}
+    return {"sheets": sheets, "count": len(pieces), "more": max(len(merged) - len(chosen), 0),
+            "merged_grades": len(pieces) - len(merged)}  # 被合成一張歷年成績而少掉的張數
 
 
 def _add_link(category):

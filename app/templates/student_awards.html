@@ -1,0 +1,76 @@
+{# 獎狀頁：學校獎勵、競賽與活動的獎狀佐證、自己新增的獎狀放在一起 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% from "partials/files.html" import lightbox %}
+{% set page_name = "student-awards" %}
+
+{% block title %}獎狀｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "獎狀" if show_my_data_overview is not defined or show_my_data_overview else "活動與經歷") }}{% endblock %}
+
+{% block content %}
+{{ page_band("獎狀") }}
+<div class="page page--banded my-files">
+  <div class="list-head">
+    <p class="muted">學校的獎勵、競賽與活動留下的獎狀照片，和你自己新增的獎狀，都會集中在這裡（共 {{ gallery.count }} 項）。</p>
+    <div class="record-card__actions">
+      <a class="button" href="{{ url_for('student.portfolio_new', category='award') }}">新增一張獎狀</a>
+    </div>
+  </div>
+
+  <section class="record-group" aria-labelledby="award-rewards-title">
+    <div class="record-group__head"><h2 id="award-rewards-title">學校獎勵</h2><span class="muted small">{{ gallery.rewards|length }} 筆</span></div>
+    {% if gallery.rewards %}
+    <ul class="plain-list">
+      {% for record in gallery.rewards %}
+      <li><b>{{ record.name or "獎勵" }}{% if record.count %} {{ record.count }} 次{% endif %}</b>
+        <span class="muted small">{{ record.date or "" }}{% if record.school_year %}（{{ record.school_year }} 學年度{% if record.semester %}第 {{ record.semester }} 學期{% endif %}）{% endif %}</span><br>{{ record.reason }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">還沒有學校獎勵。可以到「活動與經歷」匯入學校獎懲記錄。</p>
+    {% endif %}
+  </section>
+
+  <section class="record-group" aria-labelledby="award-evidence-title">
+    <div class="record-group__head"><h2 id="award-evidence-title">競賽與活動的獎狀照片</h2><span class="muted small">{{ gallery.evidence|length }} 份</span></div>
+    {% if gallery.evidence %}
+    <ul class="evidence-grid evidence-grid--awards">
+      {% for item, portfolio in gallery.evidence %}
+      {% set view_url = url_for('student.evidence_view', evidence_id=item.id) %}
+      <li class="evidence-tile">
+        {% if item.preview_kind == "image" %}
+        <button type="button" class="evidence-tile__thumb" data-lightbox="{{ view_url }}" aria-label="放大 {{ item.display_name }}">
+          <img src="{{ view_url }}" alt="{{ item.display_name }}" loading="lazy">
+        </button>
+        {% else %}
+        <a class="evidence-tile__thumb evidence-tile__file" href="{{ view_url }}" target="_blank" rel="noopener">PDF<small>點我開啟</small></a>
+        {% endif %}
+        <div class="evidence-tile__bar evidence-tile__bar--stack">
+          <span class="small" title="{{ item.display_name }}">{{ item.display_name }}</span>
+          <a class="small" href="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) }}">來自：{{ portfolio.title }}</a>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">競賽與活動的佐證裡，還沒有圖片或 PDF。</p>
+    {% endif %}
+  </section>
+
+  <section class="record-group" aria-labelledby="award-own-title">
+    <div class="record-group__head"><h2 id="award-own-title">我新增的獎狀</h2><span class="muted small">{{ gallery.own|length }} 筆</span></div>
+    {% if gallery.own %}
+    <ul class="plain-list">
+      {% for portfolio in gallery.own %}
+      <li><a href="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) }}">{{ portfolio.title }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">還沒有自己新增的獎狀。</p>
+    {% endif %}
+  </section>
+</div>
+{{ lightbox() }}
+{{ footer() }}
+{% endblock %}

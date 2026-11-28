@@ -36,7 +36,7 @@ def with_school_years(query, roc_year=None):
 
 
 def patrol_decider(chat=None):
-    return AiDecider(INSTRUCTION, chat=chat)
+    return AiDecider(INSTRUCTION, chat=chat, feature="agent_patrol")
 
 
 def _tools(requester, fetch, generate, search=None, resolve=None):
@@ -154,7 +154,9 @@ def run_patrol(requester, decide=AUTO, fetch=None, generate=None, search=None, r
     if decide == AUTO:
         decide = pick_decider(INSTRUCTION)  # 11-27：「AI 設定」裡任一家 AI 都能決定下一步
     from app.services import ai_gateway
-    can_extract = generate is not None or ai_gateway.ready()  # 11-11：任何一家管理員啟用的 AI 都可以擷取
-    can_search = search is not None or ai_ready()
+    can_extract = generate is not None or ai_gateway.ready("admission_agent")  # 11-11：任何一家管理員啟用的 AI 都可以擷取
+    from app.services import ai_catalog
+    # G-F2：網路搜尋跟著「升學簡章 Agent」的開關（關閉就只用既有的來源清單）
+    can_search = (search is not None or ai_ready()) and ai_catalog.enabled("admission_agent")
     return run(task_type="agent_patrol", goal=GOAL, tools=_tools(requester, fetch, generate, search, resolve),
                requester=requester, decide=decide, fallback=_fixed_plan(can_extract, can_search), max_steps=12)

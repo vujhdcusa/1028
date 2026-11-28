@@ -71,6 +71,14 @@ def staff_nav_groups(user):
     if user.role == "admin":
         return [
             ("開始", "home", [("系統總覽", url_for("main.admin_dashboard"), "home")]),
+            # 2026-11-28 使用者：管理員找東西第一個念頭是「AI 在哪裡」，AI 相關頁面統一放這一類（原本散在三個大類）
+            ("AI 與 Agent", "spark", [
+                ("AI 總覽", url_for("admin.ai_overview"), "spark"),
+                ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
+                ("AI 模型設定", url_for("admin.ai_models_page"), "spark"),
+                ("小助手", url_for("admin.ai_assistant_page"), "spark"),
+                ("升學管道與簡章 Agent", url_for("admin.agent_home"), "spark"),
+            ] + _optional("AI 執行紀錄與額度", "admin.ai_runs_page", "spark")),
             ("帳號與角色", "user", [
                 ("帳號管理", url_for("admin.accounts"), "user"),
                 ("導師班級", url_for("admin.classes"), "class"),
@@ -81,7 +89,6 @@ def staff_nav_groups(user):
                 ("課程規則", url_for("admin.course_rules"), "rule"),
                 ("二技升學校系", url_for("admin.programs"), "school"),
                 ("升學學校與地圖", url_for("admin_schools.schools_page"), "school"),
-                ("升學管道與簡章 Agent", url_for("admin.agent_home"), "spark"),
                 # 2026-11-26 管理員走查：學生端校系篩選是依校系資料自動產生（target_filters），從沒讀過這裡的選項，
                 # 管理員在這頁新增什麼都不會生效；先拿掉選單（路由與資料保留，網址仍可開）
             ]),
@@ -90,11 +97,10 @@ def staff_nav_groups(user):
                 ("表單下載", url_for("forms.form_list"), "file"),
                 ("操作紀錄", url_for("admin.audit_logs"), "log"),
                 ("登入紀錄", url_for("admin_security.login_logs"), "log"),
-            ] + _optional("AI 執行紀錄", "admin.ai_runs_page", "spark")
-              + _optional("行事曆", "calendar.page", "calendar")),
+            ] + _optional("行事曆", "calendar.page", "calendar")),
             ("系統設定", "gear", [
                 ("一般設定", url_for("main.admin_settings"), "gear"),
-                ("AI 設定", url_for("admin.ai_settings_page"), "spark"),
+                # 2026-11-28 使用者：OCR 是本機顯示卡跑的文字辨識，不是 AI，留在系統設定
                 ("OCR 辨識設定", url_for("admin.ocr_settings_page"), "scan"),
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
                 ("資安檢查", url_for("admin_security.security_check_page"), "key"),

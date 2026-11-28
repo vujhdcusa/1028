@@ -20,6 +20,7 @@ def summarize(students):
     try:
         # 11-27：改走 ai_gateway，照管理員「AI 設定」的順序（本機 Ollama 也能用），不再只認 Gemini
         from app.services import ai_gateway
+        ai_gateway.require("teacher_summary")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
         result, _provider = ai_gateway.generate_json(
             "以繁體中文提出簡短建議，不做正式決定。" + prompt,
             {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]})

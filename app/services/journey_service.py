@@ -17,10 +17,19 @@ CATEGORY_LABELS = {
     "service": "服務學習",
     "leadership": "幹部經歷",
     "project": "專題與作品集",
+    "internship": "實習",
+    "coursework": "學習檔案",
+    "award": "獎狀",
 }
 
+# 實習與學習檔案：可傳簡報檔、可貼雲端連結、可請 AI 整理，也都算專題作品。各處都用這個常數，不要再寫死。
+LEARNING_OUTCOME_CATEGORIES = ("internship", "coursework")
+
 # 由學生自行新增的經歷與作品（成績與證照來自上傳的文件）
-EXPERIENCE_CATEGORIES = ["activity", "competition", "service", "leadership", "project"]
+EXPERIENCE_CATEGORIES = ["activity", "competition", "service", "leadership", "project", "internship", "coursework", "award"]
+
+# 不在五年地圖六個欄裡的經歷分類，地圖上放到哪一欄。
+MAP_FOLDER_OF = {"project": "activity", "internship": "activity", "coursework": "activity", "award": "competition"}
 
 GRADE_LABELS = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}
 
@@ -93,11 +102,14 @@ def build_journey(student, today=None, *, include_evidence=False):
         if record.category not in EXPERIENCE_CATEGORIES:
             unsorted_count += 1
             continue
-        place(grade_for(record.school_year, admission_year), "activity" if record.category == "project" else record.category, {
+        # 五年地圖只有六個欄：專題、實習、學習檔案放「活動」，獎狀放「競賽」，明細前面標出原本的分類。
+        folder_key = MAP_FOLDER_OF.get(record.category, record.category)
+        place(grade_for(record.school_year, admission_year), folder_key, {
             "id": f"portfolio-{record.id}",
             "title": record.title,
             "confirmation_status": record.status,
-            "detail": ("專題與作品集 · " if record.category == "project" else "") + (record.description or ""),
+            "category": record.category,  # 原始分類（走查 R7：首頁便條用原本的名稱）
+            "detail": (f"{CATEGORY_LABELS[record.category]} · " if record.category in MAP_FOLDER_OF else "") + (record.description or ""),
             "source": "" if record.source == "student" else record.source_label,
             "attachments": [
                 (evidence.id, evidence.display_name, evidence.preview_kind)

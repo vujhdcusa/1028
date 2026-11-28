@@ -49,7 +49,7 @@
       <details>
         <summary>管理私人訂閱網址</summary>
         <p class="small muted">知道網址的人就能讀取日程，請勿分享。重設後舊網址會立刻失效，請用新網址重新訂閱。</p>
-        <form method="post" action="{{ url_for('student.calendar_reset') }}">
+        <form method="post" action="{{ url_for('student.calendar_reset') }}" data-confirm="確定要重設訂閱網址嗎？舊網址會立刻失效，已經訂閱的日曆要用新網址重新訂閱。">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="button button--small button--line" type="submit">重設網址</button>
         </form>
@@ -110,7 +110,7 @@
         {% for link in target.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}
         <div class="smonth__target-dates" data-target-dates>
           {% for row in target.dates %}
-          <form method="post" action="{{ url_for('student.calendar_event_delete', event_id=row.id) }}" class="smonth__target-date">
+          <form method="post" action="{{ url_for('student.calendar_event_delete', event_id=row.id) }}" class="smonth__target-date" data-confirm="確定要刪除「{{ row.title }}」嗎？刪除後無法復原。">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <a href="{{ url_for('student.schedule', month=row.day.strftime('%Y-%m'), day=row.day.isoformat(), _anchor='month-detail') }}">{{ row.day.strftime('%Y/%m/%d') }}{% if row.start_time %} {{ row.start_time.strftime('%H:%M') }}{% endif %}　{{ row.title.split('：', 1)[-1] }}</a>
             <button class="button button--small button--quiet" type="submit" aria-label="刪除 {{ row.title }}">刪除</button>

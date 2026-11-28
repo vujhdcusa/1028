@@ -10,7 +10,7 @@ from app.routes.attendance import review_pasted_totals
 from app.routes.main import get_current_user, role_required
 from app.security import validate_upload_filename
 from app.services import ai_quota_service, attendance_import, award_record_service, storage_service
-from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, grade_for
+from app.services.journey_service import CATEGORY_LABELS, grade_for
 
 award_bp = Blueprint("award", __name__)
 
@@ -32,7 +32,7 @@ def _read_rows(user, stored_path, safe_name):
     from app.services import ai_gateway
     from app.services.deidentify import known_values_for
     known = known_values_for(user)
-    if not ai_gateway.ready():
+    if not ai_gateway.ready("award_classify"):
         return award_record_service.extract_rows(stored_path, safe_name, known)
     try:
         ai_quota_service.consume(user)
@@ -137,7 +137,7 @@ def _render_review(user, document, rows, warnings, punishments, error=None, stat
                 for _ in range(award_record_service.BLANK_ROWS)]
     return render_template(
         "award_review.html", user=user, document=document, rows=rows, warnings=warnings, error=error,
-        punishments=punishments, categories=EXPERIENCE_CATEGORIES, category_labels=CATEGORY_LABELS,
+        punishments=punishments, categories=award_record_service.AWARD_CATEGORIES, category_labels=CATEGORY_LABELS,
     ), status
 
 
@@ -179,7 +179,7 @@ def award_confirm(document_id):
         return _render_review(user, document, rows, [], punishments,
                               error="請至少勾選一列要匯入的紀錄。", status=400)
     for index, row in chosen:
-        if row["category"] not in EXPERIENCE_CATEGORIES:
+        if row["category"] not in award_record_service.AWARD_CATEGORIES:
             return _render_review(user, document, rows, [], punishments,
                                   error=f"第 {index + 1} 列請選擇類別。", status=400)
 

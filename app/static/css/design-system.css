@@ -104,7 +104,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.25; }
 p { margin: 0; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.skip-link { position: fixed; z-index: 100; left: 1rem; top: -4rem; padding: .6rem 1rem; color: var(--sheet); background: var(--ink); }
+/* 走查 D2：用實色（不靠會被深色模式換掉的變數），白字深底加白邊，兩種外觀都看得到 */
+.skip-link { position: fixed; z-index: 100; left: 1rem; top: -4rem; padding: .6rem 1rem; color: #ffffff; background: #1c2230; border: 2px solid #ffffff; outline: 2px solid #1c2230; font-weight: 700; }
 .skip-link:focus { top: 1rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -153,6 +154,11 @@ p { margin: 0; }
 .field textarea { min-height: 96px; resize: vertical; }
 fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 fieldset.field legend { padding: 0; margin-bottom: .35rem; }
+/* 「請 AI 整理」「專題分析」的資料選項：fieldset 預設 min-inline-size 是 min-content，長網址會把版面撐出右邊。
+   只改這兩頁，不動全站其他 fieldset（後台表單另有自己的版面）。 */
+fieldset.source-pick { min-width: 0; max-width: 100%; }
+fieldset.source-pick label { display: block; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+fieldset.source-pick + .button { max-width: 100%; }
 .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .9rem; }
 .form-stack { display: grid; gap: 1rem; }
 /* 提示框（2026-11-25 使用者定案 U4）：不用左側色條。清透卡片＋左上狀態圖示（打勾＝一般、驚嘆號＝注意、三角＝錯誤），
@@ -976,7 +982,12 @@ fieldset.field legend { padding: 0; margin-bottom: .35rem; }
 .diff-list__remove { padding: .25rem .6rem; border: 1px dashed var(--danger); border-radius: 6px; background: var(--danger-soft); text-decoration: line-through; } /* 刪除＝紅虛線框 */
 .version-text { white-space: pre-wrap; line-height: 1.8; }
 .page ins { text-decoration: none; background: var(--ok-soft); color: var(--ok); }
-.page del { background: var(--danger-soft); color: var(--danger); }
+/* 走查 DF2：原本 danger 對 danger-soft 只有 4.11；改成自帶色值，淺色 #8f2f1f 對 #f8e1dc、深色 #f0a08f 對 #3d2420 */
+.page del { background: #f8e1dc; color: #8f2f1f; }
+html[data-theme="dark"] .page del { background: #3d2420; color: #f0a08f; }
+/* 走查 D3：導師建議的刪除字，底色與字色都自帶，放在白紙或深色面板上都夠 */
+.sugg-del { color: #8f2f1f; background: #f8e1dc; padding: 0 2px; }
+html[data-theme="dark"] .sugg-del { color: #f0a08f; background: #3d2420; }
 .version-list { display: grid; gap: .4rem; padding-left: 1.2rem; }
 .version-list li[aria-current] a { font-weight: 700; }
 .version-list li span { display: block; }
@@ -1245,7 +1256,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
   .route-list__dot { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 3px solid var(--year); background: var(--sheet); color: #fff; font-weight: 700; animation: node-pop .4s ease-out both; animation-delay: calc(var(--n) * .15s); }
   .route-list__stop--past .route-list__dot, .route-list__stop--now .route-list__dot { background: var(--year); }
   .route-list__stop--now .route-list__dot { box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--year); }
-  .route-list__stop--future { opacity: .55; }
+  .route-list__stop--future .route-list__dot { border-style: dashed; border-color: var(--line); background: var(--sheet); color: var(--ink); } /* DF5：不整列淡化 */
   .route-list__word { color: var(--muted); font-size: var(--fs-base); }
   .route-list__here { justify-self: end; padding: .2rem .6rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: var(--fs-sm); font-weight: 700; }
   .place-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; max-width: 22rem; margin: 0 auto; }
@@ -1475,11 +1486,20 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .teacher-journey-map__dot { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 3px solid var(--year-3); border-radius: 50%; background: var(--sheet); font-weight: 800; line-height: 1; }
 .teacher-journey-map__stop--past .teacher-journey-map__dot { background: var(--year-3); color: #fff; }
 .teacher-journey-map__stop--now .teacher-journey-map__dot { background: var(--accent); border-color: var(--accent); color: #fff; outline: 3px solid var(--sheet); box-shadow: 0 0 0 6px var(--accent); }
-.teacher-journey-map__stop--future { opacity: .48; }
-.teacher-journey-map__stop small { color: var(--muted); line-height: 1.35; }
+/* 走查 D5：整個淡化會讓字對比掉到 2.7；只淡化圓點，字維持原色 */
+.teacher-journey-map__stop--future .teacher-journey-map__dot { background: var(--sheet); border-color: var(--line); border-style: dashed; color: var(--ink); } /* DF5：不設 opacity，數字維持 ink 對 sheet 的對比 */
+.teacher-journey-map__stop small { color: var(--ink-soft); line-height: 1.35; }
 .teacher-journey-map__stop > a:hover b { text-decoration: underline; text-underline-offset: .2em; }
 .teacher-journey-map__stop > a:focus-visible { border-radius: var(--radius); outline: 3px solid var(--accent); outline-offset: 4px; }
 .teacher-year-data { scroll-margin-top: 6rem; }
+/* 走查 L3：導師看單一學生，三個長區塊預設收合，標題列就是開關（影響頁面：teacher_student.html） */
+.teacher-fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; min-height: 44px; cursor: pointer; }
+.teacher-fold > summary h2 { display: inline; margin: 0; font-size: var(--fs-md); }
+.teacher-fold[open] > summary { margin-bottom: .6rem; }
+.teacher-fold > summary { list-style: none; }
+.teacher-fold > summary::-webkit-details-marker { display: none; }
+.teacher-fold > summary::before { content: "▸"; color: var(--accent); }
+.teacher-fold[open] > summary::before { content: "▾"; }
 
 @media (max-width: 600px) {
   .teacher-journey-map { padding: 1rem; }
@@ -2215,8 +2235,8 @@ li.is-folded { display: none !important; }
   box-sizing: border-box;
 }
 
-/* 桌機版（>= 768px）：標準表格排版與固定欄位（sticky） */
-@media (min-width: 768px) {
+/* 桌機版（>= 1100px，走查 R18 由 768 改成 1100）：標準表格排版與固定欄位（sticky）；1100 以下用下面的卡片版 */
+@media (min-width: 1100px) {
   .teacher-roster-sort,
   .roster-mobile-inline {
     display: none !important;
@@ -2313,6 +2333,17 @@ li.is-folded { display: none !important; }
     color: var(--muted, #6a6f78);
   }
 
+  /* C4（走查 B 批）：1280 寬時表格 993px、容器只有 906px，「操作」欄要左右捲。
+     欄名縮成「門檻狀態」，門檻狀態與送審校系兩欄限寬並允許換行，並收窄儲存格左右內距，讓表格放得進容器。 */
+  [data-page="teacher-roster"] .teacher-roster-table td.cell-grad-status { min-width: 6em; max-width: 9em; white-space: normal; overflow-wrap: anywhere; }
+  [data-page="teacher-roster"] .teacher-roster-table td.cell-targets { max-width: 11em; white-space: normal; }
+  [data-page="teacher-roster"] .teacher-roster-table th,
+  [data-page="teacher-roster"] .teacher-roster-table td { padding-left: 0.3rem; padding-right: 0.3rem; }
+  /* C4 第二步（實測 1280 寬表格 961px、外框 906px 仍要左右捲）：只有導師名單頁，外框多撐 0.5rem 內的寬度、
+     名單面板左右內距收到 0.5rem，外框共多出約 48px；其他教職員頁不受影響（選擇器綁 body[data-page="teacher-roster"]）。 */
+  html body[data-page="teacher-roster"] .work-shell { width: calc(100% - 0.5rem); }
+  html body[data-page="teacher-roster"] #class-roster.work-panel { padding-left: 0.5rem; padding-right: 0.5rem; }
+
   /* Sticky columns for desktop table scrolling */
   [data-page="teacher-dashboard"] .teacher-roster-table .sticky-col,
   [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-table .sticky-col {
@@ -2364,8 +2395,8 @@ li.is-folded { display: none !important; }
   }
 }
 
-/* 手機版（< 768px）：緊湊卡片、下拉排序、2 欄格線項目、44px 滿版按鈕 */
-@media (max-width: 767px) {
+/* 平板與手機版（< 1100px，走查 R18 由 768 改成 1100）：緊湊卡片、下拉排序、2 欄格線項目、44px 滿版按鈕 */
+@media (max-width: 1099.98px) {
   [data-page="teacher-dashboard"] .teacher-roster-toolbar,
   [data-page="work-dashboard"] [data-work-role="teacher"] .teacher-roster-toolbar {
     flex-direction: column;
@@ -2699,7 +2730,8 @@ li.is-folded { display: none !important; }
   table.teacher-roster-table td.cell-action {
     grid-column: 1 / -1 !important;
     order: 8 !important;
-    display: block !important;
+    display: flex !important;
+    gap: 0.75rem;
     margin-top: 0.25rem !important;
     padding-top: 0.35rem !important;
     border-top: 1px solid var(--line, #d6cdbb) !important;
@@ -2715,17 +2747,26 @@ li.is-folded { display: none !important; }
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 100% !important;
+    flex: 1 1 0;
+    width: auto !important;
     min-height: 44px !important;
     height: 44px !important;
     box-sizing: border-box !important;
     font-size: var(--fs-sm, 0.875rem) !important;
     font-weight: 600 !important;
     border-radius: 4px !important;
-    margin: 0 !important;
     text-decoration: none !important;
+  }
+  /* 按鈕巡檢 T05：兩顆分主次（前往實心、展開外框），間距 0.75rem（12px） */
+  table.teacher-roster-table td.cell-action .row-link__target {
     background: var(--ink, #1c2230) !important;
     color: var(--sheet, #ffffff) !important;
+    border: 1px solid var(--ink, #1c2230) !important;
+  }
+  table.teacher-roster-table td.cell-action .row-expand-btn {
+    background: transparent !important;
+    color: var(--ink, #1c2230) !important;
+    border: 1px solid var(--ink, #1c2230) !important;
   }
 
   /* 查無結果列在手機上的排版 */
@@ -6077,11 +6118,12 @@ html[data-theme="dark"] .bio-editor-toolbar .button--accent {
   min-width: 0;
 }
 .teacher-suggestion-del {
-  background: var(--danger-soft);
-  color: var(--danger);
+  background: #f8e1dc;
+  color: #8f2f1f;
   text-decoration: line-through;
   padding: 0 2px;
 }
+html[data-theme="dark"] .teacher-suggestion-del { background: #3d2420; color: #f0a08f; }
 .teacher-suggestion-ins {
   background: var(--ok-soft);
   color: var(--ok);
@@ -6193,3 +6235,26 @@ html[data-theme="dark"] .teacher-mode-pill a:not(.is-active) {
   background: #171c60 url("../img/mis-logo.png") center / contain no-repeat !important;
 }
 .brand__mark::before { display: none !important; }
+
+/* 連結佐證的嵌入預覽 */
+.link-preview { display: grid; gap: 6px; }
+.link-preview__frame { width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line, #ccc); background: var(--paper-deep, #eee); }
+.link-preview__note { margin: 0; }
+ul[data-project-links] { overflow-wrap: anywhere; }
+.link-preview__open { display: block; padding: 8px; text-align: center; font-size: 0.9rem; background: var(--paper-deep, #eee); }
+
+/* R16（走查 B 批）：獎狀卡的檔名與「來自」上下兩行，卡片最小寬 220px；只用在獎狀頁（evidence-grid--awards） */
+.evidence-grid--awards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.evidence-tile__bar--stack { flex-direction: column; align-items: flex-start; gap: .1rem; }
+.evidence-tile__bar--stack > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* C6：檔名可以換成兩行再省略（不再單行就截斷）；「來自」仍單行 */
+.evidence-tile__bar--stack > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+/* R19：佐證「刪除」按鈕點擊範圍至少 44px（只用在學生端的佐證卡） */
+.evidence-tile .link-button { min-height: 44px; min-width: 44px; }
+
+/* 按鈕巡檢 T04（2026-11-28）：電腦版導師名單最右邊的「前往」不能被右下角小幫手蓋住，表格右側留出小幫手按鈕的寬度 */
+@media (min-width: 1100px) {
+  body[data-page="teacher-roster"] .teacher-roster-wrap { padding-right: 5rem; }
+}
+.rz-bio-assist__button:disabled { opacity: .55; cursor: not-allowed; }
+.field__error { display: block; color: var(--danger); font-weight: 700; margin: .25rem 0; }

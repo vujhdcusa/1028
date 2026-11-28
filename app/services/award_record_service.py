@@ -20,7 +20,10 @@ from hashlib import sha256
 from pathlib import Path
 
 from app.services import gemini_client
-from app.services.journey_service import EXPERIENCE_CATEGORIES
+from app.services.journey_service import EXPERIENCE_CATEGORIES, LEARNING_OUTCOME_CATEGORIES
+
+# 學校獎懲不會是實習或學習檔案，交給 AI 分類與讓學生選的類別都排除這兩種
+AWARD_CATEGORIES = [key for key in EXPERIENCE_CATEGORIES if key not in LEARNING_OUTCOME_CATEGORIES]
 
 RULES_FILE = Path(__file__).resolve().parents[1] / "content" / "award_rules.json"
 MIME_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
@@ -39,8 +42,8 @@ ROW_SCHEMA = {
                     "count": {"type": "integer", "description": "數量"},
                     "reason": {"type": "string", "description": "獎懲事由，完整照抄原文，不要改寫"},
                     "revoked": {"type": "string", "description": "銷過欄位的內容，沒有就空字串"},
-                    "category": {"type": "string", "enum": EXPERIENCE_CATEGORIES + ["none"],
-                                 "description": "activity 活動、competition 競賽、service 服務學習、leadership 幹部經歷；都不像就填 none"},
+                    "category": {"type": "string", "enum": AWARD_CATEGORIES + ["none"],
+                                 "description": "activity 活動、competition 競賽、service 服務學習、leadership 幹部經歷、award 獎狀；都不像就填 none"},
                 },
                 "required": ["date", "name", "count", "reason", "revoked", "category"],
             },
@@ -95,12 +98,16 @@ def extract_rows(file_path, display_name, known=()):
     再把學生的姓名、學號等個資換成代號（known），才交給管理員設定的 AI（app/services/ai_gateway.py）。
     """
     from app.services import ai_gateway
-    if not ai_gateway.ready():
+    if not ai_gateway.ready("award_classify"):
+        from app.services import ai_catalog
+        if not ai_catalog.enabled("award_classify"):
+            return [], [ai_gateway.DISABLED + "，請對照上方的原始檔，自己把要匯入的列填進下面的表格。"]
         return [], ["尚未接上 AI，請對照上方的原始檔，自己把要匯入的列填進下面的表格。"]
     mime_type = MIME_TYPES.get(Path(display_name).suffix.lower())
     if not mime_type:
         return [], ["這種檔案 AI 讀不了，請改傳 PDF 或照片，或自己填寫下面的表格。"]
     try:
+        ai_gateway.require("award_classify")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
         result, _provider = ai_gateway.generate_json(PROMPT, ROW_SCHEMA, documents=[file_path], known=known)
     except (gemini_client.AIUnavailable, RuntimeError) as exc:  # RuntimeError：OCR 讀不了這個檔案
         return [], [f"AI 這次沒有讀出來：{exc} 你可以重新上傳，或自己填寫下面的表格。"]
@@ -136,7 +143,7 @@ def build_draft(rows, warnings=None):
             continue
 
         ai_category = row.get("category")
-        category = classify(reason) or (ai_category if ai_category in EXPERIENCE_CATEGORIES else "")
+        category = classify(reason) or (ai_category if ai_category in AWARD_CATEGORIES else "")
         draft.append({
             "key": record_key("reward", date, name, count, reason),
             "reason": reason,

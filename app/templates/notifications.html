@@ -1,15 +1,15 @@
 {# 列出與目前帳號有關的通知及後續入口。
 #}{% extends "base.html" %}
-{% from "partials/nav.html" import masthead with context %}
+{% from "partials/nav.html" import masthead, page_band with context %}
 {% set page_name = "notifications" %}
 {% block title %}通知｜資管科學習歷程{% endblock %}
 {% block navigation %}{{ masthead(user, "通知") }}{% endblock %}
 {% block content %}
+{{ page_band("通知") }}
 <section class="work-shell">
   <header class="work-heading" data-tour="查看送審、獎狀與案件的提醒。" data-tour-order="1">
     <div>
       {% if user.role != "staff" %}<p class="small">畢業缺口案件、備審送審{% if show_e_certificate %}、電子獎狀{% endif %}與二技公告</p>{% endif %}
-      <h1>通知</h1>
       <p>只做提醒與追蹤。點通知可開啟相關資料，開啟後會標為已讀。</p>
     </div>
   </header>

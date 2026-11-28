@@ -270,6 +270,8 @@ html[data-theme="dark"] .hub-tabs a[aria-current="page"] { color: var(--ink); }
 /* ---- 學生主選單「我的待辦」：數字徽章＋等你同意的小點（agent-hub.css 由小助手視窗載入，學生每頁都有） ---- */
 .mainnav__todo { position: relative; display: inline-flex; align-items: center; gap: .35rem; }
 .mainnav__count { min-width: 1.35rem; padding: 0 .4rem; border-radius: 999px; background: var(--danger); color: #fff; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 700; line-height: 1.35rem; text-align: center; }
+/* 走查 D1：深色下底色是淺粉紅（--danger #f0a08f），白字只有 2.07；改深字，對比 8 以上 */
+html[data-theme="dark"] .mainnav__count { color: #171411; }
 .mainnav__dot { width: .55rem; height: .55rem; border-radius: 50%; background: #ca9954; box-shadow: 0 0 0 3px rgb(202 153 84 / 30%); }
 
 /* 這張卡固定深色底與淺字，避免深色主題的文字變數把背景變成淺色。 */
@@ -284,3 +286,6 @@ html[data-theme="dark"] .hub-tabs a[aria-current="page"] { color: var(--ink); }
 @media (hover: none) and (pointer: coarse) {
   html:not([data-staff-ui="admin"]) .hub-pulse { animation: none; }
 }
+
+/* R19（走查 B 批）：待辦分類鈕高度至少 44px */
+.hub-chip { display: inline-flex; align-items: center; min-height: 44px; }

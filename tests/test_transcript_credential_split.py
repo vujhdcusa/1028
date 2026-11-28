@@ -78,7 +78,7 @@ def test_manual_credential_upload_confirms_without_ocr(app, client, monkeypatch,
 
 
 def tabs_html(html):
-    return re.search(r'<nav class="subnav" aria-label="我的資料">.*?</nav>', html, re.S).group(0)
+    return re.search(r'<nav class="localnav[^"]*" aria-label="我的資料[^"]*".*?</nav>', html, re.S).group(0)
 
 
 def test_navigation_has_separate_transcript_and_credential_items(client):
@@ -137,7 +137,7 @@ def test_every_upload_link_names_its_document_type(app):
     guide = root.joinpath("services", "guide_service.py").read_text(encoding="utf-8")
     assert '"上傳成績單", url_for("student.learning_profile_upload_page", type="transcript")' in guide
     assert guide.count('"上傳證照", url_for("student.learning_profile_upload_page", type="credential")') == 2
-    for name in ("student_home.html", "student_gap.html"):
+    for name in ("partials/home_folders.html", "student_gap.html"):  # F123-2：首頁的資料夾搬進片段
         template = root.joinpath("templates", name).read_text(encoding="utf-8")
         assert 'learning_profile_upload_page", type="transcript"' in template
         assert 'learning_profile_upload_page", type="credential"' in template

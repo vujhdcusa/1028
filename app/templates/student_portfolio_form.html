@@ -2,16 +2,22 @@
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/record_fields.html" import record_fields with context %}
 {% from "partials/files.html" import upload_field, evidence_grid, lightbox with context %}
+{% from "partials/link_preview.html" import link_preview %}
 {# 新增和編輯共用這一頁：portfolio 是 None 就是新增。 #}
 {% set page_name = "student-portfolio-edit" if portfolio else "student-portfolio-new" %}
 {% set project_mode = (portfolio.category if portfolio else values.get("category")) == "project" %}
-{% set parent_title = "專題與作品集" if project_mode else "活動與經歷" %}
-{% set parent_url = url_for('student.portfolio_list', category='project') if project_mode else url_for('student.portfolio_list') %}
+{# 走查 R10：返回鈕與麵包屑回到原分類的清單；導覽列亮對應的格子（總覽開關關掉時回到「活動與經歷」） #}
+{% set overview_on = show_my_data_overview is not defined or show_my_data_overview %}
+{% set record_category = portfolio.category if portfolio else values.get("category") %}
+{% set own_list = record_category in ("internship", "coursework", "award") %}
+{% set parent_title = "專題與作品集" if project_mode else (category_labels[record_category] if own_list else "活動與經歷") %}
+{% set parent_url = url_for('student.portfolio_list', category=record_category) if (project_mode or own_list) else url_for('student.portfolio_list') %}
+{% set nav_label = "專題與作品集" if project_mode else (parent_title if record_category in ("internship", "coursework") and overview_on else "活動與經歷") %}
 {% set page_title = ("編輯專題作品" if portfolio else "新增專題作品") if project_mode else ("編輯經歷" if portfolio else "新增經歷") %}
 
 {% block title %}{{ page_title }}｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(user, parent_title) }}{% endblock %}
+{% block navigation %}{{ masthead(user, nav_label) }}{% endblock %}
 
 {% block content %}
 {{ page_band(page_title, [(parent_title, parent_url)], note=portfolio.title if portfolio else "") }}
@@ -30,6 +36,13 @@
     <div class="record-card__actions">
       <a class="button button--line" href="#project-links-title">加入作品網址</a>
       <a class="button button--line" href="#evidence-title">上傳佐證檔案</a>
+    </div>
+    {% endif %}
+    {% if portfolio and portfolio.category in LEARNING_OUTCOME_CATEGORIES %}
+    {# 走查 R3c：AI 整理原本藏在頁面最底下，頁首直接放兩顆錨點按鈕 #}
+    <div class="record-card__actions">
+      <a class="button button--line" href="#evidence-title">上傳檔案</a>
+      {% if ai_on("record_summary") %}<a class="button button--line" href="#ai-summarize">請 AI 整理</a>{% endif %}
     </div>
     {% endif %}
   <form id="record-form" method="post" enctype="multipart/form-data" class="form-stack" action="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) if portfolio else url_for('student.portfolio_list') }}" data-tour="填寫這筆活動的類型、時間與內容。" data-tour-order="1">
@@ -86,11 +99,17 @@
   </section>
   {% endif %}
 
-  {% if portfolio and portfolio.category == "project" %}
+  {# 專題、實習、學習檔案都能貼連結（簡報太大時可以放雲端硬碟再貼網址）；只有專題有「請小助手分析」 #}
+  {% set link_mode = portfolio and (portfolio.category == "project" or portfolio.category in LEARNING_OUTCOME_CATEGORIES) %}
+  {% if link_mode %}
+  {% set has_links = portfolio.evidence_items|selectattr("external_url")|selectattr("is_available")|list|length > 0 %}
   <section class="sheet mt-1" aria-labelledby="project-links-title">
-    <h2 id="project-links-title">作品連結</h2>
-    <p>可逐一加入 GitHub、YouTube、企劃書或其他作品網址。檔案可另外上傳到下方佐證區。</p>
-    <ul data-project-links>{% for item in portfolio.evidence_items if item.external_url and item.is_available %}<li><a href="{{ item.external_url }}" target="_blank" rel="noopener noreferrer">{{ item.display_name }}</a>：{{ item.external_url }}
+    {# 走查 L5：專題維持展開；實習、學習檔案已經有連結或頁面有錯誤時展開，否則收合 #}
+    <details class="sheet-fold"{% if portfolio.category == "project" or has_links or error %} open{% endif %}>
+    <summary>{% set link_n = portfolio.evidence_items|selectattr("external_url")|selectattr("is_available")|list|length %}<h2 id="project-links-title">{{ "作品連結" if portfolio.category == "project" else "相關連結" }}（{{ link_n }}）</h2><span class="muted small">{{ "・可新增" if not link_n else "・點開看或新增" }}</span></summary>
+    <p>{% if portfolio.category == "project" %}可逐一加入 GitHub、YouTube、企劃書或其他作品網址。{% else %}檔案太大時，可以上傳到雲端硬碟後貼網址（Google 雲端、Canva、OneDrive 都可以）。{% endif %}檔案可另外上傳到下方佐證區。</p>
+    <ul data-project-links>{% for item in portfolio.evidence_items if item.external_url and item.is_available %}<li><b>{{ item.display_name }}</b>
+      {{ link_preview(item) }}
       <form method="post" action="{{ url_for('student.evidence_delete', evidence_id=item.id) }}" data-confirm="確定要移除「{{ item.display_name }}」這個連結嗎？" style="display:inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="button button--small button--line" type="submit">移除連結</button>
@@ -98,25 +117,36 @@
     <form method="post" action="{{ url_for('student.evidence_upload', portfolio_id=portfolio.id) }}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="field">連結名稱<input name="link_name" maxlength="150"></label>
-      <label class="field">作品網址<input type="url" name="external_url" maxlength="500" required></label>
+      <label class="field">{{ "作品網址" if portfolio.category == "project" else "網址" }}<input type="url" name="external_url" maxlength="500" required></label>
       <button class="button button--small" type="submit">新增連結</button>
     </form>
+    {% if portfolio.category == "project" %}
     <p class="small muted">新增連結後請重新確認作品內容。</p>
-    <a class="button button--line" href="{{ url_for('student.project_analyze', portfolio_id=portfolio.id) }}">請小助手分析</a>
+    {% if ai_on("project_analyze") %}<a class="button button--line" href="{{ url_for('student.project_analyze', portfolio_id=portfolio.id) }}">請小助手分析</a>
+    {% else %}<p class="small muted" data-ai-closed>管理員已關閉這項 AI 功能（請小助手分析）。</p>{% endif %}
+    {% endif %}
+    {% if portfolio.category in LEARNING_OUTCOME_CATEGORIES %}
+    <p class="small muted" id="ai-summarize">{% if ai_on("record_summary") %}已上傳檔案或貼了連結後，AI 可以先幫你寫草稿，你改成自己的話再存。{% else %}請自己填寫這筆經歷的說明。{% endif %}</p>
+    {% if ai_on("record_summary") %}<a class="button button--line" href="{{ url_for('student.record_summarize', portfolio_id=portfolio.id) }}">請 AI 整理</a>
+    {% else %}<p class="small muted" data-ai-closed>管理員已關閉這項 AI 功能（請 AI 整理）。</p>{% endif %}
+    {% endif %}
+    </details>
   </section>
   {% endif %}
   {% if portfolio %}
   <section class="sheet mt-1" aria-labelledby="evidence-title">
-    <div class="sheet__head"><h2 id="evidence-title">佐證（照片、證明）</h2></div>
-    {% set shown_evidence = portfolio.evidence_items|selectattr("file_path")|list if portfolio.category == "project" else portfolio.evidence_items %}
+    {% set shown_evidence = portfolio.evidence_items|selectattr("file_path")|list if link_mode else portfolio.evidence_items %}
+    <details class="sheet-fold"{% if shown_evidence or error %} open{% endif %}>
+    <summary><h2 id="evidence-title">佐證（{{ shown_evidence|length }}）</h2><span class="muted small">{{ "・可上傳照片、證明" if not shown_evidence else "・照片、證明，點開看或新增" }}</span></summary>
     {% if shown_evidence %}
     <div class="mb-1">{{ evidence_grid(shown_evidence, "student.evidence_view", download_endpoint="student.evidence_download", delete_endpoint="student.evidence_delete") }}</div>
     {% endif %}
     <form method="post" action="{{ url_for('student.evidence_upload', portfolio_id=portfolio.id) }}" enctype="multipart/form-data" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      {{ upload_field(label="新增佐證", hint="PNG、JPG、PDF 可以直接預覽", accept="image/png,image/jpeg,.pdf,.doc,.docx,.odt,.txt") }}
+      {{ upload_field(label="新增佐證", hint="PNG、JPG、PDF 可以直接預覽", accept="image/png,image/jpeg,.pdf,.doc,.docx,.odt,.txt" ~ (",.ppt,.pptx" if portfolio.category in LEARNING_OUTCOME_CATEGORIES else "")) }}
       <div><button class="button button--small" type="submit">上傳佐證</button></div>
     </form>
+    </details>
   </section>
   {{ lightbox() }}
   <form class="mt-1" method="post" action="{{ url_for('student.portfolio_delete', portfolio_id=portfolio.id) }}" data-confirm="確定要刪除「{{ portfolio.title }}」嗎？已送導師確認的經歷不能刪除。">
@@ -131,6 +161,21 @@
 
 {% block scripts %}
 {% if portfolio %}
+<script>
+/* 走查 L5：頁首的錨點按鈕（上傳檔案、請 AI 整理）指到收合的區塊時，連外層一起展開 */
+(function () {
+  function openHash() {
+    var t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var d = t && t.closest("details");
+    var opened = false;
+    while (d) { if (!d.open) opened = true; d.open = true; d = d.parentElement && d.parentElement.closest("details"); }
+    // 走查 DF4：展開後再捲到目標；開了減少動態效果就不平滑捲動
+    if (opened && t) t.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+  window.addEventListener("hashchange", openHash);
+  openHash();
+})();
+</script>
 <script>
 /* 學生端 v2：把檔案拖進這一頁任何地方，都放進下方「新增佐證」（原本的上傳表單），確認後按「上傳佐證」 */
 (function () {
@@ -150,6 +195,7 @@
     var files = event.dataTransfer.files;
     if (!files.length) return;
     try { var box = new DataTransfer(); box.items.add(files[0]); input.files = box.files; } catch (e) { input.files = files; }
+    var fold = input.closest("details"); if (fold) fold.open = true;
     input.dispatchEvent(new Event("change", { bubbles: true }));
     input.closest(".sheet").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });

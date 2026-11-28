@@ -18,6 +18,15 @@
   "leadership": {"title": "職務名稱", "title_ph": "例如：班級學藝股長、資管學會活動長", "desc": "工作內容", "desc_hint": "這個職務平常要做哪些事",
                  "role_hint": "你主導或負責的事，例如：規劃迎新活動與經費", "ach": "任期與成果", "ach_hint": "例如：專三上下學期、辦了 3 場活動",
                  "upload": "幹部證明或聘書（選填）", "upload_hint": "聘書、幹部證明或活動照片"},
+  "internship": {"title": "實習單位與職位", "title_ph": "例如：某某科技公司　資訊助理（範例）", "desc": "做了什麼", "desc_hint": "實習期間負責的工作與完成的事",
+                 "role_hint": "你自己負責的部分，例如：整理客戶資料表、協助測試網站", "ach": "實習時數", "ach_hint": "例如：共 160 小時、暑假 4 週",
+                 "upload": "實習證明或心得簡報（選填）", "upload_hint": "實習證明、心得報告；檔案太大可以之後貼雲端連結"},
+  "coursework": {"title": "作業或報告名稱", "title_ph": "例如：資料庫期末報告（範例）", "desc": "課程與內容", "desc_hint": "是哪一門課、作業或報告做了什麼",
+                 "role_hint": "分組時你負責的部分，例如：負責資料表設計與簡報", "ach": "成績或老師回饋", "ach_hint": "例如：全班第 3 名、老師評語；沒有也可以留空",
+                 "upload": "作業或報告檔案（選填）", "upload_hint": "簡報、報告或截圖；檔案太大可以之後貼雲端連結"},
+  "award": {"title": "獎項名稱", "title_ph": "例如：校內程式設計比賽第二名（範例）", "desc": "頒發單位", "desc_hint": "頒發的單位，以及得獎的原因",
+            "role_hint": "你在這次得獎中做了什麼，例如：負責程式與簡報", "ach": "名次或等第", "ach_hint": "例如：第二名、佳作、優等",
+            "upload": "獎狀照片或 PDF（選填）", "upload_hint": "拍獎狀正面就好，之後可以放進備審"},
 } %}
 {% set ct = cat_text.get(current_category) or cat_text["activity"] %}
 {% if fixed_project %}<input type="hidden" name="category" value="project">
@@ -51,11 +60,14 @@
 {% if not fixed_project %}
 {# 新增時就能附上檔案（競賽的獎狀等）；不放也可以 #}
 {% from "partials/files.html" import upload_field with context %}
-<div data-cat-upload>{{ upload_field(name="evidence_file", label=ct.upload, hint=ct.upload_hint, accept="image/png,image/jpeg,.pdf", required=false, label_key="upload") }}</div>
+<div data-cat-upload>{{ upload_field(name="evidence_file", label=ct.upload, hint=ct.upload_hint, accept="image/png,image/jpeg,.pdf,.ppt,.pptx,.doc,.docx", required=false, label_key="upload") }}</div>
 {% endif %}
 {# 寫自傳用的四個細節（設計書 D-1）：各校備審指引都要求團體作品寫個人貢獻、成果與反思。都可以先留空。 #}
-<fieldset class="field story-fields">
-  <legend>寫自傳用的細節 <small>都可以先留空，之後再補</small></legend>
+{# 走查 L5：四個細節預設收合；其中任何一格已經有內容，或頁面有錯誤訊息時才展開 #}
+{% set ns_story = namespace(filled=false) %}
+{% for key in ("role", "achievement", "learned", "domain_tags") %}{% if ((v[key] if v[key] is defined else v.get(key, '')) or '') %}{% set ns_story.filled = true %}{% endif %}{% endfor %}
+<details class="field story-fields story-fold"{% if ns_story.filled or error %} open{% endif %}>
+  <summary>寫自傳用的細節 <small>{{ "已填寫，點開修改" if ns_story.filled else "目前是空的・可新增，都可以先留空" }}</small></summary>
   {% for key, label, hint, rows in [
     ("role", "我負責的部分", "團體活動或專題裡，哪些是你自己做的？例如：負責後端 API 與資料庫設計", 3),
     ("achievement", "作品成果（選填）" if fixed_project else "數字成果", "寫下完成的功能或測試結果，例如：完成網頁版與桌面版。沒有要補充可以留空。" if fixed_project else "人數、名次、件數、花了多久。例如：兩週完成、報名 120 人、全國優勝", 0),
@@ -68,7 +80,7 @@
     {% if rows %}<textarea name="{{ key }}" rows="{{ rows }}">{{ current }}</textarea>{% else %}<input name="{{ key }}" value="{{ current }}">{% endif %}
   </label>
   {% endfor %}
-</fieldset>
+</details>
 {% if not fixed_project %}
 <script type="application/json" data-cat-texts>{{ cat_text|tojson }}</script>
 <script>

@@ -515,6 +515,8 @@ html[data-theme="dark"] [data-page="student-portfolio-view"] .pv-paper :is(h1, h
 body:has(.pv-shell--embedded) :is(.sv2-tabbar, .skip-link, .bg-squares, [data-assistant], .assistant-launcher) { display: none !important; }
 .pv-shell--embedded .pv-reader:not([hidden]) { top: 0; scroll-margin-top: 0; }
 
+/* 走查 D3：白紙上的按鈕，深色外觀會變成淺藍字（對比 2.0）；自帶深字白底 */
+html[data-theme="dark"] .pv-paper .pv-inline-tools .button--line { color: #1c2230; background: #ffffff; border: 1px solid #1c2230; }
 .pv-inline-tools:not([hidden]) { display: flex; flex-wrap: wrap; gap: .4rem; margin-block: .5rem; }
 .pv-inline-text {
   display: block; box-sizing: border-box; width: 100%; min-height: 4rem;

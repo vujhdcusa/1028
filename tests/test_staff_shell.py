@@ -87,7 +87,7 @@ def test_admin_sidebar_groups_all_management_links_without_e_certificate():
     html = client.get("/admin/dashboard").get_data(as_text=True)
     side = sidebar_of(html)
     titles = re.findall(r'class="sidebar__group-title"[^>]*>.*?<span class="sidebar__group-name">(.*?)</span>', side, re.S)
-    assert titles == ["帳號與角色", "課程與升學", "資料與紀錄", "系統設定"]
+    assert titles == ["AI 與 Agent", "帳號與角色", "課程與升學", "資料與紀錄", "系統設定"]  # 11-28 G1：AI 相關頁面集中成一類
     labels = labels_of(side)
     for label in ("系統總覽", "帳號管理", "導師班級", "課程規則", "二技升學校系", "升學管道與簡章 Agent", "OCR 辨識設定",
                   "檔案存放設定", "操作紀錄", "AI 設定", "年級總覽"):
@@ -225,7 +225,7 @@ def test_new_admin_pages_join_the_sidebar_only_when_their_routes_exist():
     app = shell_app()
     client = login(app.test_client(), "st-admin")
     side = sidebar_of(client.get("/admin/dashboard").get_data(as_text=True))
-    assert "批次新增學生" in labels_of(side) and "AI 執行紀錄" in labels_of(side)
+    assert "批次新增學生" in labels_of(side) and "AI 執行紀錄與額度" in labels_of(side)  # 11-28 G7 改名
     for url in ("/admin/accounts/batch-students", "/admin/ai-runs"):
         assert client.get(url).status_code == 200
 

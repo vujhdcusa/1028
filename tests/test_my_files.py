@@ -7,10 +7,10 @@ from app.services.assistant_agent_service import is_file_question, navigation_li
 from tests.test_cloud_storage_routes import FakeDriveClient, login, make_app, png_bytes, upload_transcript
 
 
-def make_portfolio(app, username="student_syn", title="合成經歷"):
+def make_portfolio(app, username="student_syn", title="合成經歷", category="activity"):
     with app.app_context():
         student = User.query.filter_by(username=username).one()
-        portfolio = Portfolio(student_id=student.id, title=title, category="activity")
+        portfolio = Portfolio(student_id=student.id, title=title, category=category)
         db.session.add(portfolio)
         db.session.commit()
         return portfolio.id
@@ -89,3 +89,40 @@ def test_assistant_points_file_questions_to_my_files(tmp_path):
     reply = client.post("/assistant/ask", data={"message": "我剛剛上傳的成績單在哪裡？"}).get_json()
     assert "我的資料 → 我的檔案" in reply["answer"]
     assert "重補修" not in reply["answer"]
+
+
+def test_r1_my_files_tables_use_stack_class_for_mobile(tmp_path):
+    """R1：我的檔案兩個表格要有手機直排專用類別，操作格不能擠成一直欄。"""
+    app = make_app(tmp_path)
+    mine = make_portfolio(app)
+    client = login(app)
+    upload_transcript(client)
+    post_evidence(client, mine)
+
+    page = client.get("/student/files").get_data(as_text=True)
+
+    assert page.count("sv2-table--stack") == 2
+    css = open("app/static/css/student-v2/ocr.css", encoding="utf-8").read()
+    assert ".sv2-table.sv2-table--stack" in css and "grid-template-columns: minmax(0, 1fr)" in css
+
+
+def test_a3_card_drop_on_internship_and_coursework_returns_to_their_own_list(tmp_path):
+    """走查 A3：實習、學習檔案的清單卡片上傳佐證後，回到各自的分類清單並捲到那一筆。"""
+    app = make_app(tmp_path)
+    internship_id = make_portfolio(app, title="合成實習", category="internship")
+    coursework_id = make_portfolio(app, title="合成學習檔案", category="coursework")
+    client = login(app)
+    for portfolio_id, category in ((internship_id, "internship"), (coursework_id, "coursework")):
+        location = post_evidence(client, portfolio_id, return_to="list", list_category=category).headers["Location"]
+        assert f"category={category}" in location and location.endswith(f"#record-{portfolio_id}")
+
+
+def test_c7_card_drop_from_all_list_returns_to_all_list(tmp_path):
+    """走查 C7：從「全部」清單（沒有 list_category）拖檔案進實習卡片，回到原本的全部清單；分類清單頁的卡片表單要帶 list_category。"""
+    app = make_app(tmp_path)
+    internship_id = make_portfolio(app, title="合成實習", category="internship")
+    client = login(app)
+    location = post_evidence(client, internship_id, return_to="list").headers["Location"]
+    assert "category=" not in location and location.endswith(f"#record-{internship_id}")
+    page = client.get("/student/portfolio?category=internship").get_data(as_text=True)
+    assert 'name="list_category" value="internship"' in page

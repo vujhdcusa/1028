@@ -191,18 +191,25 @@
       bar.appendChild(tab);
     });
     document.body.appendChild(bar);
-    var last = window.scrollY;
-    window.addEventListener("scroll", function () {
-      var y = window.scrollY;
-      if (Math.abs(y - last) < 6) { return; }
-      bar.classList.toggle("is-min", y > last && y > 120);
-      last = y;
-    }, { passive: true });
-    bar.addEventListener("click", function (event) {
-      if (bar.classList.contains("is-min") && event.target.closest("[aria-current]")) {
-        event.preventDefault();
-        bar.classList.remove("is-min");
-      }
-    });
+    // 2026-11-28 使用者：動線要簡單，底部列固定顯示五格，往下滑也不縮成圓鈕（原本縮小的做法在 83849cb8）。
   }
+
+  // A1（走查 B 批）：手機分頁列改成單列可左右滑後，目前所在的那一格要自動捲到分頁列中間。
+  // 只捲分頁列本身（改它的 scrollLeft），整頁不會跟著捲；開啟「減少動態效果」時不用平滑捲動。
+  function centerCurrentSubnavTab() {
+    var current = document.querySelector(".subnav a[aria-current], .localnav__row a[aria-current]");
+    if (!current) { return; }
+    var scroller = current.parentElement;
+    while (scroller && scroller.scrollWidth <= scroller.clientWidth + 1) {
+      if (scroller.classList && (scroller.classList.contains("subnav") || scroller.classList.contains("localnav__row"))) { return; }
+      scroller = scroller.parentElement;
+    }
+    if (!scroller) { return; }
+    var box = scroller.getBoundingClientRect();
+    var tab = current.getBoundingClientRect();
+    var left = scroller.scrollLeft + (tab.left - box.left) - (box.width - tab.width) / 2;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroller.scrollTo({ left: Math.max(0, left), top: 0, behavior: reduce ? "auto" : "smooth" });
+  }
+  centerCurrentSubnavTab();
 })();

@@ -43,8 +43,13 @@
 .as-v2 .assistant__head b { font-size: var(--fs-md, 1.0625rem); }
 .as-v2 .assistant__head small { color: var(--soft, #574e45); font-size: var(--fs-xs, .8125rem); opacity: 1; }
 .as-v2 .assistant__history-button {
-  margin: 0; padding: 6px 10px; border-radius: 999px; text-decoration: none;
+  margin: 0; padding: 6px 10px; border-radius: 8px; text-decoration: none; flex: none; white-space: nowrap;
   background: var(--accent-soft, rgb(47 102 114 / .11)); color: var(--accent, #2f6672); font-size: var(--fs-sm, .875rem); font-weight: 700;
+}
+.as-v2 .as-short { display: none; }
+@media (max-width: 720px) {
+  .as-v2 .as-long { display: none; }
+  .as-v2 .as-short { display: inline; }
 }
 .as-v2 .assistant__close {
   width: 36px; height: 36px; flex: 0 0 36px; border: 0; border-radius: 50%;

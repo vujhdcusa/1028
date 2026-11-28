@@ -4,6 +4,7 @@ from datetime import date
 from urllib.parse import urlparse
 
 from app.models import CredentialRecord, Portfolio
+from app.services import package_exclusion
 
 LEVEL_RANK = {"丙級": 1, "乙級": 2, "甲級": 3, "特級": 4}
 RESULT_MATCHED = "matched"
@@ -166,7 +167,8 @@ def _condition(rule, program, student):
         return result
 
     if rule.condition_type == "competition":
-        records = Portfolio.query.filter_by(student_id=student.id, category="competition", deleted_at=None).all()
+        records = [record for record in Portfolio.query.filter_by(student_id=student.id, deleted_at=None).all()
+                   if "competition" in package_exclusion.portfolio_keys(record)]
         confirmed = [record for record in records if record.status == "confirmed"]
         if confirmed:
             result["status"] = RESULT_MATCHED

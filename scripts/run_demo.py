@@ -189,10 +189,27 @@ def seed():
     _seed_senior(teacher, program)  # 專五學生：示範產生自傳與修改草稿頁的拖放（2026-11-13，B10）
     # 2026-11-13 不放合成表單：表單由科辦按「從學校網站更新表單」抓真的，沒有的請學生到科辦拿紙本
     db.session.flush()
+    _seed_my_data_samples(student, classmate, User.query.filter_by(username="111534903").one())
     # 示範學生用假學號（113 學年入學＝專三），不綁學校信箱：真的學生用學校 Google 登入時會建立自己的帳號
     db.session.commit()
     review_snapshot_service.request_review(classmate, program)  # 送審時存快照
     _seed_notifications(student, classmate, teacher, (staff, chief))
+
+
+def _seed_my_data_samples(*students):
+    """「我的資料」改版的示範：每位示範學生各一筆實習、一筆學習檔案。內容合成，僅為測試資料。
+
+    要在 `_seed_senior` 之後呼叫（專五學生要先建好）；專五學生放 5 年級，其他學生放 3 年級。
+    """
+    rows = [
+        ("internship", "暑期實習：資訊部門助理（僅為測試資料）", "合成的實習紀錄：協助整理設備清單與使用手冊。"),
+        ("coursework", "資料庫課程期末報告（僅為測試資料）", "合成的學習檔案：以範例資料設計簡單的資料表並完成查詢。"),
+    ]
+    for student in students:
+        grade = 5 if student.username == "111534903" else 3
+        for category, title, description in rows:
+            db.session.add(Portfolio(student_id=student.id, category=category, school_year=grade, semester=1,
+                                     title=title, description=description, status="confirmed"))
 
 
 def _seed_notifications(student, classmate, teacher, staff_users):

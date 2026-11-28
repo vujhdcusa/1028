@@ -143,17 +143,18 @@ def test_summary_stats_and_today_tasks(app):
     client.post("/login", data={"username": "stu", "password": "pw"})
     page = client.get("/student/dashboard").get_data(as_text=True)
     assert "今天先完成哪一步" in page
-    assert "五年累積" in page and "待處理" in page and "最近成果" in page
+    assert "五年累積" in page and "待確認" in page and "最近成果" in page
     assert "只是累積比例，不是錄取機率" in page
 
 
-def test_folders_drawer_comes_before_the_puzzle(app):
-    """五年資料夾往前放：在「今天先完成哪一步」之後、拼圖之前，不用捲過整個拼圖才看得到。"""
+def test_folders_link_comes_after_the_route_map(app):
+    """F2（2026-11-28）：資料夾搬到總覽，首頁路線下面只留「看我的資料總覽」入口（原本測資料夾抽屜的位置）。"""
     client = app.test_client()
     client.post("/login", data={"username": "stu", "password": "pw"})
     page = client.get("/student/dashboard").get_data(as_text=True)
     # 2026-11-17 改版：拼圖桌平常收起來（按按鈕才整頁攤開），五年路線移到最底下，資料夾緊接在路線下面
-    assert page.index('id="today-title"') < page.index('class="route-map"') < page.index('id="folders"')
+    assert page.index('id="today-title"') < page.index('class="route-map"') < page.index('id="folders-link"')
+    assert 'id="folders"' not in page and "看我的資料總覽 →" in page
 
 
 def _dashboard(app):
@@ -186,6 +187,21 @@ def test_every_record_in_five_years_is_one_piece(app):
     assert [(p["key"], p["grade_label"], p["title"]) for p in table["pieces"]] == [
         ("activity", "專一", "迎新"), ("grades", "專三", "專三成績 1 門課"), ("service", "專三", "資訊週")]
     assert len({p["id"] for p in table["pieces"]}) == 3
+
+
+def test_r7_internship_note_keeps_original_label(app):
+    """走查 R7：實習、學習檔案、專題、獎狀的便條文字用原本的分類名，顏色沿用「活動」或「競賽」。"""
+    with app.test_request_context():
+        user = student()
+        for title, category in (("甲", "internship"), ("乙", "coursework"), ("丙", "project"), ("丁", "award"), ("戊", "activity")):
+            db.session.add(Portfolio(student_id=user.id, title=title, category=category, school_year=1))
+        db.session.commit()
+        pieces = {p["title"]: p for p in journey_home(user)["table"]["pieces"]}
+    assert (pieces["甲"]["label"], pieces["甲"]["key"]) == ("實習", "activity")
+    assert pieces["乙"]["label"] == "學習檔案" and pieces["乙"]["key"] == "activity"
+    assert pieces["丙"]["label"] == "專題" and pieces["丙"]["key"] == "activity"
+    assert (pieces["丁"]["label"], pieces["丁"]["key"]) == ("獎狀", "competition")
+    assert (pieces["戊"]["label"], pieces["戊"]["key"]) == ("活動", "activity")
 
 
 def test_courses_of_one_year_make_one_piece(app):

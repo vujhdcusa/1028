@@ -40,3 +40,41 @@ def test_teacher_without_class_sees_empty_state_not_blank(tmp_path):
     html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
     assert 'class="empty-state"' in html and "還沒有負責的班級" in html
     assert "statusbar" not in html
+
+
+def test_pending_column_sits_next_to_name_and_cards_below_1100(tmp_path):
+    """走查 R18：待確認送審數欄緊接在姓名後面；1100px 以下改用手機卡片版。"""
+    app = pages_app(tmp_path)
+    make_case(app)
+    html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
+    head = html[html.index("<thead>"):html.index("</thead>")]
+    assert head.index("cell-student-name") < head.index("cell-pending") < head.index("cell-class-name")
+    row = html[html.index('<tr class="row-link'):]
+    assert row.index("cell-student-name") < row.index('class="cell-pending"') < row.index('class="cell-class-name"')
+    css = open("app/static/css/design-system.css", encoding="utf-8").read()
+    assert "@media (max-width: 1099.98px) {\n  [data-page=\"teacher-dashboard\"] .teacher-roster-toolbar" in css
+
+
+def test_c4_roster_table_columns_are_compact_for_1100_and_up(tmp_path):
+    """走查 C4：欄名縮短、門檻狀態與送審校系可換行，表格放得進容器（操作欄不用左右捲）。"""
+    app = pages_app(tmp_path)
+    make_case(app)
+    html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
+    assert 'title="學分缺口或畢業門檻狀態"' in html and "門檻狀態 <span" in html
+    css = open("app/static/css/design-system.css", encoding="utf-8").read()
+    block = css.split("C4（走查 B 批）", 1)[1].split("/* Sticky columns", 1)[0]
+    assert "td.cell-grad-status { min-width: 6em; max-width: 9em; white-space: normal;" in block
+    assert "td.cell-targets { max-width: 11em; white-space: normal; }" in block
+
+
+def test_c4_roster_container_is_wider_only_on_roster_page(tmp_path):
+    """走查 C4 第二步：導師名單頁外框加寬、表格內距收窄；規則綁 body[data-page="teacher-roster"]，不影響其他教職員頁。"""
+    app = pages_app(tmp_path)
+    make_case(app)
+    html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
+    assert 'data-page="teacher-roster"' in html and 'id="class-roster"' in html
+    css = open("app/static/css/design-system.css", encoding="utf-8").read()
+    block = css.split("C4 第二步", 1)[1].split("/* Sticky columns", 1)[0]
+    assert 'html body[data-page="teacher-roster"] .work-shell { width: calc(100% - 0.5rem); }' in block
+    assert '#class-roster.work-panel { padding-left: 0.5rem; padding-right: 0.5rem; }' in block
+    assert block.count("work-shell") == 1 and "teacher-dashboard" not in block  # 沒有碰其他頁

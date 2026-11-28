@@ -163,6 +163,8 @@ html.sb-ready .sidebar__text, html.sb-ready .sidebar__group-name { transition: o
 
 /* ===== 頁面外框：標題、一句說明、篩選與件數、空資料提示 ===== */
 html[data-staff-ui] .work-shell { width: min(1240px, calc(100% - 2rem)); padding: 1.5rem 0 3rem; }
+/* 走查 DF3：教職員頁的大標題和內容同寬（要比 student-v2 的 .band 規則更具體） */
+html[data-staff-ui] .band:has(+ .work-shell) { width: min(1240px, calc(100% - 2rem)); }
 html[data-staff-ui] .work-heading {
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1.5rem;
   margin: 0 0 1rem; padding: 0 0 .9rem; border-bottom: 1px solid var(--line);

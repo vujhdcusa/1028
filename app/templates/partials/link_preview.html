@@ -1,0 +1,19 @@
+{# 連結佐證：能嵌入的網域放 iframe 預覽，再附「在新分頁開啟」；不能嵌入就只放按鈕。
+   不加 sandbox：Google 雲端與 Canva 的預覽需要執行腳本，加了會變空白；改用 no-referrer 降低外洩。 #}
+{% macro link_preview(evidence) %}
+{% set embed = evidence.external_url | embed_url %}
+{% set label = evidence.external_url | source_label %}
+<div class="link-preview">
+  {% if embed %}
+  <iframe class="link-preview__frame" src="{{ embed }}" loading="lazy" referrerpolicy="no-referrer"
+          title="{{ label }}預覽：{{ evidence.display_name }}" allowfullscreen onerror="this.hidden=true"></iframe>
+  {# 走查 R22：預覽被對方網站擋住時只會是一塊灰框，而且抓不到錯誤，所以固定放一句說明 #}
+  <p class="link-preview__note small muted">看不到預覽時，請按下面的「在新分頁開啟」。</p>
+  {% endif %}
+  {% if (evidence.external_url or "").lower().startswith(("http://", "https://")) %}
+  <a class="link-preview__open" href="{{ evidence.external_url }}" target="_blank" rel="noopener noreferrer">在新分頁開啟（{{ label }}）</a>
+  {% else %}
+  <span class="link-preview__open">{{ evidence.external_url }}</span>
+  {% endif %}
+</div>
+{% endmacro %}

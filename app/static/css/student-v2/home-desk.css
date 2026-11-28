@@ -3241,3 +3241,29 @@ html[data-theme="dark"] .dsheet--thick {
 }
 /* 11-27：靠桌子底部的紙，滑過才出現的完整標題改在紙的上方（不然會被桌子邊緣切掉） */
 .dsheet.is-low .dsheet__tag { bottom: auto; top: -2.2em; }
+
+/* R8 首頁「待確認 N」可點，點擊範圍至少 44px（只影響學生首頁） */
+.today__stats .today__pending { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+
+/* R15（走查 B 批）：手機三欄時「＋手動記活動」超出外框，改顯示「＋活動」並讓文字不撐破格子 */
+@media (max-width: 720px) {
+  .today .maker { min-width: 0; overflow: hidden; }
+  .today .maker > span { overflow: hidden; text-overflow: ellipsis; }
+  .today .maker .maker__long { display: none; }
+}
+
+/* R19（走查 B 批）：實習履歷表單的單選項，整個標籤可點且至少 44px 高 */
+.rz-page label:has(> input[type="radio"]) { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+
+/* C5（走查 B 批）：平板寬度（721～1099）路線圖最左邊的節點會超出畫面約 5px 被切掉。
+   整張圖兩側各留 12px（寬度扣 24px，等比縮小，節點座標和 JS 用的比例都不變）。≤720 手機本來就不顯示這張圖。 */
+@media (min-width: 721px) and (max-width: 1099.98px) {
+  .route-board { width: calc(100% - 24px); }
+}
+
+/* F2（2026-11-28）：五年資料夾搬到總覽後，首頁只留入口與目標校系 */
+.folders-link { margin: 0 0 2rem; display: grid; gap: .75rem; max-width: 40rem; }
+.folders-link__go { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.25rem; border-radius: 14px; background: var(--accent); color: var(--on); font-weight: 700; font-size: 1.125rem; text-decoration: none; justify-self: start; }
+.folders-link__go:hover, .folders-link__go:focus-visible { filter: brightness(1.08); }
+.folders-link p { margin: 0; }
+.folders-link .paper-item small { font-size: max(12px, .8125rem); }  /* 字級最小的設定下也不低於 11px（蘋果規範 #11） */

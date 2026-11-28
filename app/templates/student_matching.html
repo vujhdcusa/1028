@@ -21,7 +21,8 @@
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.matching', track='twotech', chart=chart) }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
     <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.matching', track='transfer', chart=chart) }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
   </nav>
-    <form method="post" action="{{ url_for('student.agent_advise') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" data-busy-text="小助手正在規劃…（約 30 秒～1 分鐘）">請小助手幫我規劃升學</button></form>
+    {% if ai_on("student_agent") %}<form method="post" action="{{ url_for('student.agent_advise') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" data-busy-text="小助手正在規劃…（約 30 秒～1 分鐘）">請小助手幫我規劃升學</button></form>
+    {% else %}<p class="small muted" data-ai-closed>管理員已關閉這項 AI 功能（請小助手幫我規劃升學）。</p>{% endif %}
   </div>
   <p class="notice notice--warn mb-1" data-year-notice>{{ year_notice }}</p>
   <form class="match-filter mb-1" method="get" action="{{ url_for('student.matching') }}" role="search" data-tour="輸入學校或科系，篩選推薦清單。" data-tour-order="2">

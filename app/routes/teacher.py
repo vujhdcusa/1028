@@ -327,7 +327,9 @@ def decide_review(review_id):
     if decision not in {"confirmed", "needs_revision"}:
         abort(400, description="請選擇「確認」或「需要修改」")
     if decision == "needs_revision" and not comment:
-        abort(400, description="需要修改時，請寫下給學生的建議")
+        # 按鈕巡檢 T03：沒寫建議就留在原頁，在欄位旁提示，不要換成錯誤頁
+        return redirect(url_for("teacher.student_detail", student_id=review.student_id, comment_error=review.id)
+                        + f"#review-comment-{review.id}")
     try:
         review_snapshot_service.decide(review, teacher, decision, comment, request.form.get("taken_at", ""),
                                       autobiography_viewed=request.form.get("autobiography_viewed") == "1")

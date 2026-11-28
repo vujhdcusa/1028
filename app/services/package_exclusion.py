@@ -11,6 +11,8 @@
 
 import re
 
+from app.services.journey_service import LEARNING_OUTCOME_CATEGORIES
+
 REQUIRED_WORDS = re.compile(r"必繳|必備|必附")
 PROJECT_PATTERN = re.compile(r"專題|作品")
 
@@ -32,11 +34,28 @@ def required_keys(program):
 
 
 def portfolio_keys(record):
-    """一筆經歷算在哪些類別：自己的類別，標題含「專題／作品」再加專題作品。"""
+    """一筆經歷算在哪些類別：自己的類別；實習、學習檔案再加專題作品，獎狀再加競賽；標題含「專題／作品」也加專題作品。"""
     keys = {record.category}
+    if record.category in LEARNING_OUTCOME_CATEGORIES:
+        keys.add("project")
+    if record.category == "award":
+        keys.add("competition")
     if PROJECT_PATTERN.search(record.title or ""):
         keys.add("project")
     return keys
+
+
+# 備審 Word 的章節：每一筆經歷只放進一個主要章節（走查 W1：標題含「專題」的競賽原本會在 07、08 兩章重複出現）。
+# 競賽、獎狀 → 07；專題、實習、學習檔案 → 08；活動、幹部 → 09；服務學習 → 10。
+CHAPTER_PRIMARY_KEY = {"competition": "competition", "award": "competition", "project": "project",
+                       "internship": "project", "coursework": "project", "activity": "activity",
+                       "leadership": "leadership", "service": "service"}
+
+
+def chapter_keys(record):
+    """這筆經歷在備審 Word 裡歸哪一章（用章節的類別代號表示）。分類不屬於任何章節時，才用 portfolio_keys 補位。"""
+    primary = CHAPTER_PRIMARY_KEY.get(record.category)
+    return {primary} if primary else portfolio_keys(record)
 
 
 def is_kept(record, keys, required):
