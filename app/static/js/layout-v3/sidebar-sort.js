@@ -191,7 +191,8 @@
     input.placeholder = def;
     input.setAttribute("aria-label", "改名（原本叫「" + def + "」，按 Enter 儲存，Esc 放棄）");
     group.classList.add("is-renaming");
-    t.after(input);
+    // 放在名稱「前面」：收合規則是「標題後面緊接的清單」，插在中間會讓收合起來的大類露出項目
+    t.before(input);
     input.focus();
     input.select();
     var finished = false;

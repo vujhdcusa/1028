@@ -127,16 +127,17 @@
       <button type="button" class="sidebar__rename-btn" data-rename-for="{{ href }}" aria-label="改名：{{ nav_label(nav_prefs, href, label) }}" title="改名">{{ sicon("pencil") }}</button>
       {% else %}
       <button type="button" class="sidebar__group-title" aria-expanded="true" aria-controls="sbg-{{ loop.index }}" title="{{ nav_label(nav_prefs, group_name, group_name) }}" data-label-key="{{ group_name }}" data-label-default="{{ group_name }}">{{ sicon(group_icon) }}<span class="sidebar__group-name">{{ nav_label(nav_prefs, group_name, group_name) }}</span><span class="sidebar__chev" aria-hidden="true"></span></button>
-      <button type="button" class="sidebar__rename-btn" data-rename-for="{{ group_name }}" aria-label="改名：{{ nav_label(nav_prefs, group_name, group_name) }}" title="改名">{{ sicon("pencil") }}</button>
       <ul class="sidebar__items" id="sbg-{{ loop.index }}">
         {% for label, href, icon in items %}
         {% if label in locks %}{% set open_at = "專" ~ grade_names[locks[label][0] - 1] %}
-        <li><a class="sidebar__link sidebar__link--locked" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} data-lock-title="{{ label }}" data-lock-grade="{{ open_at }}開放" data-lock-note="{{ locks[label][1] }}" title="{{ label }}（{{ open_at }}開放）"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon("lock") }}</span><span class="sidebar__text">{{ label }}</span><span class="sidebar__lock">{{ sicon("lock") }}{{ open_at }}</span></a><button type="button" class="sidebar__rename-btn" data-rename-for="{{ href }}" aria-label="改名：{{ nav_label(nav_prefs, href, label) }}" title="改名">{{ sicon("pencil") }}</button></li>
+        <li><a class="sidebar__link sidebar__link--locked" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} data-lock-title="{{ label }}" data-lock-grade="{{ open_at }}開放" data-lock-note="{{ locks[label][1] }}" title="{{ nav_label(nav_prefs, href, label) }}（{{ open_at }}開放）" data-label-key="{{ href }}" data-label-default="{{ label }}"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon("lock") }}</span><span class="sidebar__text">{{ nav_label(nav_prefs, href, label) }}</span><span class="sidebar__lock">{{ sicon("lock") }}{{ open_at }}</span></a><button type="button" class="sidebar__rename-btn" data-rename-for="{{ href }}" aria-label="改名：{{ nav_label(nav_prefs, href, label) }}" title="改名">{{ sicon("pencil") }}</button></li>
         {% else %}
         <li><a class="sidebar__link" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} title="{{ nav_label(nav_prefs, href, label) }}" data-label-key="{{ href }}" data-label-default="{{ label }}"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon(icon) }}</span><span class="sidebar__text">{{ nav_label(nav_prefs, href, label) }}</span></a><button type="button" class="sidebar__rename-btn" data-rename-for="{{ href }}" aria-label="改名：{{ nav_label(nav_prefs, href, label) }}" title="改名">{{ sicon("pencil") }}</button></li>
         {% endif %}
         {% endfor %}
       </ul>
+      {# 鉛筆要放在清單後面：收合規則是「標題後面緊接的清單」（.sidebar__group-title + .sidebar__items），放中間會讓收合失效（11-29 使用者回報） #}
+      <button type="button" class="sidebar__rename-btn" data-rename-for="{{ group_name }}" aria-label="改名：{{ nav_label(nav_prefs, group_name, group_name) }}" title="改名">{{ sicon("pencil") }}</button>
       {% endif %}
     </section>
     {% endfor %}

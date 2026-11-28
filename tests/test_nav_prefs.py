@@ -262,3 +262,29 @@ def test_pencil_rename_and_enter_saves(browser, tmp_path):
         assert page.inner_text('#staff-sidebar a[href="/student/targets?track=transfer"] .sidebar__text') == "升學"
         page.click("[data-sort-cancel]")
         assert page.inner_text('#staff-sidebar a[href="/student/targets?track=transfer"] .sidebar__text') == "插大"
+
+
+def test_collapse_and_fold_all_really_hide_items(browser, tmp_path):
+    """11-29 使用者回報「全部展開／收合不能用」：鉛筆鈕插在標題和清單中間，收合規則（標題 + 清單）失效，
+    箭頭有變、項目卻沒藏起來。這裡檢查項目真的看不到／看得到，不只看 aria-expanded。電腦、手機都測。"""
+    from tests.mobile_browser import open_page
+    client = login(_app(tmp_path))
+    for width in (1280, 375):
+        with open_page(browser, client, "/student/dashboard", width=width, height=900) as page:
+            page.wait_for_timeout(300)
+            if width < 900:
+                page.click(".topbar__menu")
+                page.wait_for_timeout(400)
+            group = '[data-sidebar-group="我要升學！"]'
+            items = page.locator(f"{group} .sidebar__items")
+            assert items.is_visible()
+            page.click(f"{group} .sidebar__group-title")
+            page.wait_for_timeout(300)
+            assert not items.is_visible(), width  # 點標題收起來，項目真的不見
+            page.click("[data-groups-toggle]")  # 有收起來的 → 全部展開
+            page.wait_for_timeout(300)
+            assert items.is_visible(), width
+            page.click("[data-groups-toggle]")  # 全部收合
+            page.wait_for_timeout(300)
+            visible = page.eval_on_selector_all("#staff-sidebar .sidebar__items", "els => els.filter(e => e.getBoundingClientRect().height > 0).length")
+            assert visible == 0, (width, visible)
