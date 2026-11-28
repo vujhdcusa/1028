@@ -268,3 +268,145 @@ html[data-layout="v3"][data-perf-saver="on"] .v3-files { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) { [data-layout="v3"] .v3-files::before { animation: none; } }
 html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none; }
+
+/* ======================= 動畫（11-28 第四輪） =======================
+   原則：每個動作都跟意思有關、0.2～0.4 秒就停、不擋操作；減少動態效果、省電模式時全部不動（本段最後統一關掉）。 */
+
+/* 1. 帳號選單：從頭像長出來（沿用 sv2-grow），裡面的項目一個接一個淡入 */
+[data-layout="v3"] .account-menu__panel:not([hidden]) > * { animation: v3-item-in .28s cubic-bezier(.2, .8, .2, 1) both; }
+[data-layout="v3"] .account-menu__panel:not([hidden]) > *:nth-child(2) { animation-delay: 30ms; }
+[data-layout="v3"] .account-menu__panel:not([hidden]) > *:nth-child(3) { animation-delay: 60ms; }
+[data-layout="v3"] .account-menu__panel:not([hidden]) > *:nth-child(4) { animation-delay: 90ms; }
+[data-layout="v3"] .account-menu__panel:not([hidden]) > *:nth-child(5) { animation-delay: 120ms; }
+[data-layout="v3"] .account-menu__panel:not([hidden]) > *:nth-child(n+6) { animation-delay: 150ms; }
+@keyframes v3-item-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* 2. 側欄分組：平滑展開、收合（原本是一下子消失） */
+html[data-layout="v3"]:not([data-sidebar="collapsed"]) .sidebar__group-title + .sidebar__items {
+  display: block; max-height: 900px; overflow: hidden; opacity: 1;
+  transition: max-height .32s cubic-bezier(.2, .8, .2, 1), opacity .22s, margin .32s;
+}
+html[data-layout="v3"]:not([data-sidebar="collapsed"]) .sidebar__group-title[aria-expanded="false"] + .sidebar__items {
+  display: block; max-height: 0; opacity: 0; margin-top: 0; margin-bottom: 0; visibility: hidden;
+  transition: max-height .26s cubic-bezier(.4, 0, .6, 1), opacity .16s, margin .26s, visibility 0s .26s;
+}
+[data-layout="v3"] .sidebar__chev { transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); }
+/* 目前這一項的白底，進頁面時輕輕亮起來 */
+[data-layout="v3"] .sidebar__link[aria-current="page"] { animation: v3-lit .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes v3-lit { from { filter: brightness(.85); transform: scale(.97); } to { transform: none; } }
+
+/* 3. 每個圖示自己的小動作（滑過、按下時） */
+[data-layout="v3"] .sicon { transform-box: fill-box; }
+[data-layout="v3"] :is(a, button, .v3-tab):is(:hover, :active) .sicon--home { animation: v3-bob .4s; }
+[data-layout="v3"] :is(a, button, .v3-tab):is(:hover, :active) .sicon--route { animation: v3-route .5s; }
+[data-layout="v3"] :is(a, button, .v3-tab):is(:hover, :active) .sicon--target { animation: v3-pulse .4s; }
+[data-layout="v3"] :is(a, button, .v3-tab):is(:hover, :active) .sicon--grad { animation: v3-toss .5s cubic-bezier(.3, 1.4, .5, 1); }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--folder { animation: v3-open .4s; }
+[data-layout="v3"] :is(a, button, .v3-tab):is(:hover, :active) .sicon--file { animation: v3-lift .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--check { animation: v3-pulse .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--award { animation: v3-swing .55s; transform-origin: 50% 10%; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--briefcase { animation: v3-bob .4s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--book { animation: v3-open .4s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--present { animation: v3-lift .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--people { animation: v3-bob .4s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--calendar { animation: v3-flip .45s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--spark { animation: v3-spin-once .5s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--lock { animation: v3-shake .4s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--search { animation: v3-pulse .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--list { animation: v3-lift .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--swap { animation: v3-route .5s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--chart { animation: v3-lift .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--fold,
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--unfold { animation: v3-pulse .35s; }
+[data-layout="v3"] .snav-bell:is(:hover, :active) .snav-bell__icon { animation: v3-ring .6s; transform-origin: 50% 15%; }
+@keyframes v3-bob { 40% { transform: translateY(-3px); } }
+@keyframes v3-route { 30% { transform: translateX(-2px) rotate(-4deg); } 65% { transform: translateX(2px) rotate(4deg); } }
+@keyframes v3-pulse { 40% { transform: scale(.82); } 75% { transform: scale(1.08); } }
+@keyframes v3-toss { 45% { transform: translateY(-5px) rotate(-12deg); } }
+@keyframes v3-open { 45% { transform: perspective(40px) rotateX(18deg) translateY(-1px); } }
+@keyframes v3-lift { 45% { transform: translateY(-3px) rotate(-3deg); } }
+@keyframes v3-swing { 25% { transform: rotate(14deg); } 55% { transform: rotate(-10deg); } 80% { transform: rotate(4deg); } }
+@keyframes v3-flip { 50% { transform: rotateX(70deg); } }
+@keyframes v3-spin-once { to { transform: rotate(180deg); } }
+@keyframes v3-shake { 20%, 60% { transform: translateX(-2px); } 40%, 80% { transform: translateX(2px); } }
+@keyframes v3-ring { 15% { transform: rotate(16deg); } 35% { transform: rotate(-14deg); } 55% { transform: rotate(8deg); } 75% { transform: rotate(-4deg); } }
+/* 舊的「每個圖示都歪一下」拿掉，改成上面各自的動作 */
+[data-layout="v3"] .sidebar__link:hover .sicon, [data-layout="v3"] .sidebar__group-title:hover .sicon, [data-layout="v3"] .v3-tab:active .sicon { transform: none; }
+
+/* 4. 底部列：亮起的白底從上一頁那格滑過來 */
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-tab.is-on { background: transparent; box-shadow: none; }
+  [data-layout="v3"] .v3-tab-ind {
+    position: absolute; top: 6px; left: 0; height: 46px; width: 0; border-radius: 23px; pointer-events: none;
+    background: var(--surface, #fff); box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+    transition: transform .38s cubic-bezier(.3, 1.3, .5, 1), width .38s;
+  }
+  [data-layout="v3"] .v3-tab { z-index: 1; }
+}
+
+/* 5. 換頁載入：五年路線進度條 */
+.v3-loader[hidden] { display: none !important; }
+[data-layout="v3"] .v3-loader {
+  position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--bg, #000) 45%, transparent); animation: v3-fade .2s both;
+}
+[data-layout="v3"] .v3-loader__card {
+  width: min(360px, calc(100vw - 40px)); padding: 18px 18px 14px; border-radius: 24px; text-align: center;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .25);
+}
+[data-layout="v3"] .v3-loader__route { width: 100%; height: auto; overflow: visible; }
+[data-layout="v3"] .v3-loader__track { fill: none; stroke: var(--line); stroke-width: 5; stroke-linecap: round; }
+[data-layout="v3"] .v3-loader__lit {
+  fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round;
+  stroke-dasharray: 100; stroke-dashoffset: 100; animation: v3-light 1.1s cubic-bezier(.3, .8, .3, 1) .1s forwards;
+}
+@keyframes v3-light { to { stroke-dashoffset: calc(100 - var(--to, 0)); } }
+[data-layout="v3"] .v3-loader__dot { fill: var(--card); stroke: var(--line); stroke-width: 3; }
+[data-layout="v3"] .v3-loader__dot.is-lit { animation: v3-dot .3s both; animation-delay: calc(.1s + var(--i) * .25s); }
+@keyframes v3-dot { to { fill: var(--accent); stroke: var(--accent); } }
+[data-layout="v3"] .v3-loader__label { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+[data-layout="v3"] .v3-loader__piece path { fill: #FAC775; stroke: #BA7517; stroke-width: 1.5; }
+[data-layout="v3"] .v3-loader__piece { animation: v3-piece .5s cubic-bezier(.3, 1.6, .5, 1) 1.05s both; }
+[data-layout="v3"] .v3-loader__piece.is-last { animation: v3-piece .5s cubic-bezier(.3, 1.6, .5, 1) 1.05s both, v3-snap .4s 1.6s; }
+@keyframes v3-piece { from { opacity: 0; transform: translateY(-14px) scale(.4) rotate(-30deg); } to { opacity: 1; transform: none; } }
+@keyframes v3-snap { 50% { transform: scale(1.35); } }
+[data-layout="v3"] .v3-loader__text { margin: 4px 0 0; color: var(--muted); }
+@keyframes v3-fade { from { opacity: 0; } }
+
+/* 減少動態效果、省電模式：上面的動畫全部不播（載入時只顯示文字與停好的路線） */
+@media (prefers-reduced-motion: reduce) {
+  [data-layout="v3"] *, [data-layout="v3"] *::before, [data-layout="v3"] *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; }
+}
+html[data-layout="v3"][data-perf-saver="on"] *, html[data-layout="v3"][data-perf-saver="on"] *::before { animation-duration: .001s !important; animation-delay: 0s !important; }
+
+/* 11-28 第五輪：電腦版「我的檔案」放進側欄（浮動鈕不再擋內容）。平板、手機照舊（側欄是抽屜，看不到時才需要浮動鈕） */
+[data-layout="v3"] .sidebar__files { display: none; }
+@media (min-width: 901px) {
+  [data-layout="v3"] .v3-files { display: none !important; }
+  [data-layout="v3"] .sidebar__files {
+    position: relative; display: flex; align-items: center; gap: 10px; margin: 10px 12px 4px; min-height: 46px; padding: 0 16px;
+    border: 0; border-radius: 999px; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg, #26406b, #0c447c); isolation: isolate;
+  }
+  /* 和浮動鈕一樣的旋轉光暈，只是收在側欄裡 */
+  [data-layout="v3"] .sidebar__files::before {
+    content: ""; position: absolute; inset: -2px; border-radius: inherit; z-index: -1;
+    background: conic-gradient(from var(--v3-a, 0deg), #FAC775, #5DCAA5, #378ADD, #F0997B, #FAC775);
+    animation: v3-hue 6s linear infinite;
+  }
+  [data-layout="v3"] .sidebar__files::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: linear-gradient(135deg, #26406b, #0c447c); }
+  [data-layout="v3"] .sidebar__files .sicon { width: 22px; height: 22px; }
+  [data-layout="v3"] .sidebar__files-plus {
+    position: absolute; left: 30px; top: 9px; width: 13px; height: 13px; border-radius: 50%; background: #fff; color: #0c447c;
+    font-size: 12px; line-height: 13px; text-align: center; font-weight: 800; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);
+  }
+  [data-layout="v3"] .sidebar__files[aria-expanded="true"] .sidebar__files-plus,
+  [data-layout="v3"] .sidebar__files:hover .sidebar__files-plus { transform: translateY(-3px) rotate(90deg); }
+  html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__files { justify-content: center; padding: 0; margin: 10px 8px 4px; }
+  html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__files .sidebar__text { display: none; }
+  /* 從側欄打開時，泡泡出現在側欄右邊 */
+  [data-layout="v3"] .v3-bubbles.is-from-side:not([hidden]) { right: auto; left: calc(var(--sb-w-user, var(--sb-w)) + 28px); top: 120px; bottom: auto; }
+}
+@property --v3-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes v3-hue { to { --v3-a: 360deg; } }
+@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .sidebar__files::before { animation: none; } }

@@ -73,8 +73,8 @@ def student_nav_groups(user, has_transfer_record=False):
             ("匯入缺曠", url_for("attendance.records"), "calendar"),
             ("作品集", url_for("student.portfolio_list", category="works"), "spark"),
         ]),
-        ("我要升學！", "school", [
-            ("二技", url_for("student.target_list", track="twotech"), "school"),
+        ("我要升學！", "target", [
+            ("二技", url_for("student.target_list", track="twotech"), "grad"),
             ("插大", url_for("student.target_list", track="transfer"), "school"),
             ("地圖找學校", url_for("student.target_list", view="map"), "map"),
             ("推薦排序", url_for("student.matching"), "chart"),
@@ -85,9 +85,11 @@ def student_nav_groups(user, has_transfer_record=False):
             # 「小助手升學規劃」原本連到的其實是「我的待辦」頁；請小助手規劃的按鈕在「推薦排序」頁
             ("我的待辦", url_for("agent_plan.issues"), "list"),
         ]),
-        # 備審資料、自傳各自獨立（11-28 使用者：「自傳怎麼會跟備審合在一起？應該分開」）
-        ("備審資料", "file", [("備審資料", url_for("student.workbench"), "file")]),
-        ("自傳", "book", [("自傳", url_for("student.autobiography"), "book")]),
+        # 自傳收在備審資料底下（11-28 使用者第二次決定：兩個是同一件事，收在一起）
+        ("備審資料", "file", [
+            ("備審資料", url_for("student.workbench"), "file"),
+            ("自傳", url_for("student.autobiography"), "book"),
+        ]),
         ("畢業門檻", "grad", [("畢業門檻", url_for("student.graduation_check"), "grad")]),
     ]
 

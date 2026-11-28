@@ -42,16 +42,17 @@ def test_switch_on_uses_the_left_sidebar_with_the_users_groups(tmp_path):
     assert re.search(r'<html[^>]*data-staff-ui="student"[^>]*data-layout="v3"', page)
     assert 'id="staff-sidebar"' in page and 'id="student-mainnav"' not in page
     groups = re.findall(r'class="sidebar__group-name">([^<]+)<', page)
-    assert groups == ["我的檔案", "學校獎懲和缺曠", "我要升學！"], groups
+    assert groups == ["我的檔案", "學校獎懲和缺曠", "我要升學！", "備審資料"], groups
     for label in ("成績單", "企業實習", "實習履歷", "實務專題", "檢定證照", "課程學習成果", "匯入獎懲",
                   "幹部、社團、志工服務", "競賽／獎狀", "匯入缺曠", "推薦排序", "升學時程", "自傳"):
         assert f'<span class="sidebar__text">{label}</span>' in page, label
     # 只有一個子項目的大類直接是一條連結：首頁、畢業門檻
     assert re.search(r'sidebar__link--solo" href="/student/dashboard"[^>]*aria-current="page"', page)
     assert re.search(r'sidebar__link--solo" href="/student/graduation-check"', page)
-    # 備審資料、自傳各自一項（11-28 使用者：不要合在一起）
-    assert re.search(r'sidebar__link--solo" href="/student/workbench"[^>]*title="備審資料"', page)
-    assert re.search(r'sidebar__link--solo" href="/student/autobiography"[^>]*title="自傳"', page)
+    # 自傳收在備審資料底下（11-28 使用者第二次決定）
+    assert '<span class="sidebar__text">備審資料</span>' in page and '<span class="sidebar__text">自傳</span>' in page
+    # 電腦版「我的檔案」在側欄裡
+    assert 'class="sidebar__files" data-v3-files' in page
     # 每一項都連到不同的頁（11-28 逐項檢查：作品集原本和實務專題同一頁）
     hrefs = re.findall(r'<a class="sidebar__link[^"]*" href="([^"]+)"', page.split('id="staff-sidebar"', 1)[1].split("</aside>", 1)[0])
     assert len(hrefs) == len(set(hrefs)), hrefs
@@ -207,12 +208,24 @@ def test_phone_bottom_bar_hides_on_scroll_and_bubbles_open(browser, tmp_path, wi
     client = login(_app(tmp_path, grade=2))
     with open_page(browser, client, "/student/portfolio?category=coursework", width=width, height=700) as page:
         page.wait_for_timeout(300)
-        assert page.is_visible("[data-v3-tabbar]") and page.is_visible("[data-v3-files]")
-        size = page.evaluate("document.querySelector('[data-v3-files]').getBoundingClientRect().width")
+        assert page.is_visible("[data-v3-tabbar]") and page.is_visible(".v3-files")
+        size = page.evaluate("document.querySelector('.v3-files').getBoundingClientRect().width")
         assert 44 <= size <= 64, size  # 資料夾形狀，不要太大
-        page.click("[data-v3-files]")
+        assert not page.is_visible(".sidebar__files")  # 手機上側欄是抽屜，用底部列中間的鈕
+        page.click(".v3-files")
         assert page.is_visible("#v3-bubbles")
         page.keyboard.press("Escape")
         assert not page.is_visible("#v3-bubbles")
         assert not page.is_visible(".topbar__brand")  # 手機頂端列不放標誌
         assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0
+
+
+def test_desktop_my_files_lives_in_the_sidebar_and_floating_button_is_gone(browser, tmp_path):
+    client = login(_app(tmp_path, grade=2))
+    with open_page(browser, client, "/student/dashboard", width=1280, height=800) as page:
+        page.wait_for_timeout(300)
+        assert page.is_visible(".sidebar__files") and not page.is_visible(".v3-files")
+        page.click(".sidebar__files")
+        assert page.is_visible("#v3-bubbles")
+        box = page.evaluate("(() => { const b = document.getElementById('v3-bubbles').getBoundingClientRect(), s = document.getElementById('staff-sidebar').getBoundingClientRect(); return [b.left, s.right, b.right, innerWidth]; })()")
+        assert box[0] >= box[1] and box[2] <= box[3], box  # 出現在側欄右邊，不超出畫面

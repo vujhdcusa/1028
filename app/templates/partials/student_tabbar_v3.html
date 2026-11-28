@@ -3,7 +3,7 @@
    - 中間「我的檔案」：資料夾＋小加號，比旁邊的格子大一點、凸出一點（11-28 使用者：「不要那麼大」）。
    - 往下滑整條藏起來、往上滑就回來；中間的鈕一直浮著。
    - 按中間的鈕（電腦版是右下角的浮動鈕）彈出彩色泡泡，選要放什麼。還沒到年級的顯示鎖頭。 #}
-{% macro student_tabbar(locks, sicon) %}
+{% macro student_tabbar(locks, sicon, grade=None) %}
 {% set p = request.path %}
 {% set tab_now = "home" if p == "/student/dashboard" else
    ("plan" if p.startswith(("/student/targets", "/student/matching", "/student/pathways", "/student/schedule", "/student/transfer-plans", "/student/agent")) and not p.startswith("/student/targets/") else
@@ -26,6 +26,7 @@
   ("作品集", url_for("student.portfolio_new", category="works"), "spark", "#993C1D", None),
 ] %}
 <nav class="v3-tabbar" aria-label="常用功能" data-v3-tabbar>
+  <span class="v3-tab-ind" aria-hidden="true" data-v3-ind></span>
   {% for key, label, href, icon in tabs[:2] %}
   <a class="v3-tab{% if tab_now == key %} is-on{% endif %}" href="{{ href }}" aria-label="{{ label }}" data-v3-label="{{ label }}"{% if tab_now == key %} aria-current="page"{% endif %}>{{ sicon(icon) }}</a>
   {% endfor %}
@@ -49,4 +50,24 @@
   <a class="v3-bubble v3-bubble--all" role="menuitem" href="{{ url_for('student.my_data') }}" style="--c: #5F5E5A; --i: {{ bubbles|length }};"><span class="v3-bubble__dot">{{ sicon("folder") }}</span><span class="v3-bubble__text">打開我的檔案</span></a>
 </div>
 <div class="v3-bubbles-scrim" data-v3-bubbles-scrim hidden></div>
+{# 換頁載入動畫（11-28 使用者：路線變成進度條，學生在專幾就停在專幾，像小彩蛋）。
+   點連結後 0.3 秒新頁還沒出來才出現；路線從專一亮到目前年級，停的地方放一片小拼圖；專五亮到底拼上最後一塊。 #}
+{% set g = grade or 1 %}
+<div class="v3-loader" data-v3-loader data-grade="{{ g }}" role="status" aria-live="polite" hidden>
+  <div class="v3-loader__card">
+    <svg class="v3-loader__route" viewBox="0 0 320 90" aria-hidden="true">
+      <path class="v3-loader__track" d="M20 60 C 70 10, 110 80, 160 40 S 250 20, 300 50"/>
+      <path class="v3-loader__lit" d="M20 60 C 70 10, 110 80, 160 40 S 250 20, 300 50" pathLength="100" style="--to: {{ (g - 1) * 25 }};"/>
+      {% for x, y in [(20, 60), (88, 41), (160, 40), (228, 31), (300, 50)] %}
+      <circle class="v3-loader__dot{% if loop.index <= g %} is-lit{% endif %}" cx="{{ x }}" cy="{{ y }}" r="6" style="--i: {{ loop.index0 }};"/>
+      <text class="v3-loader__label" x="{{ x }}" y="{{ y + 24 }}">專{{ "一二三四五"[loop.index0] }}</text>
+      {% endfor %}
+      {% set px, py = [(20, 60), (88, 41), (160, 40), (228, 31), (300, 50)][g - 1] %}
+      <g class="v3-loader__piece{% if g == 5 %} is-last{% endif %}" style="transform-origin: {{ px }}px {{ py - 20 }}px;">
+        <path d="M{{ px - 9 }} {{ py - 29 }}h6a3 3 0 1 1 6 0h6v6a3 3 0 1 1 0 6v6h-18z"/>
+      </g>
+    </svg>
+    <p class="v3-loader__text">資料載入中…</p>
+  </div>
+</div>
 {% endmacro %}

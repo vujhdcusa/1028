@@ -84,19 +84,88 @@
     });
   }
 
+
+  // ======== 動畫（11-28 第四輪） ========
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // 底部列：亮起的白底從上一頁那格滑過來（記住上一頁是哪一格，只存在這次瀏覽）
+  var ind = document.querySelector("[data-v3-ind]");
+  if (ind && bar) {
+    var tabsAll = Array.prototype.slice.call(bar.querySelectorAll(".v3-tab"));
+    var on = bar.querySelector(".v3-tab.is-on");
+    var placeAt = function (tab) {
+      var b = bar.getBoundingClientRect(), r = tab.getBoundingClientRect();
+      ind.style.width = r.width + "px";
+      ind.style.transform = "translateX(" + (r.left - b.left) + "px)";
+    };
+    if (on) {
+      var prev = null;
+      try { prev = sessionStorage.getItem("v3-tab"); } catch (e) {}
+      var from = prev !== null ? tabsAll[+prev] : null;
+      if (from && from !== on && !reduce) {
+        ind.style.transition = "none";
+        placeAt(from);
+        ind.getBoundingClientRect();  // 先畫在上一格，再滑過去
+        ind.style.transition = "";
+        requestAnimationFrame(function () { placeAt(on); });
+      } else {
+        placeAt(on);
+      }
+      try { sessionStorage.setItem("v3-tab", String(tabsAll.indexOf(on))); } catch (e) {}
+      window.addEventListener("resize", function () { placeAt(on); });
+    } else {
+      ind.style.display = "none";
+    }
+  }
+
+  // 換頁載入：點連結後 0.3 秒新頁還沒出現，才蓋上五年路線（11-28 設計：不能拖慢操作）
+  var loader = document.querySelector("[data-v3-loader]");
+  if (loader) {
+    var timer = null;
+    var hide = function () { clearTimeout(timer); loader.hidden = true; };
+    document.addEventListener("click", function (event) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      var a = event.target.closest && event.target.closest("a[href]");
+      if (!a || a.target || a.hasAttribute("download") || a.hasAttribute("data-journey-docx") || a.hasAttribute("data-no-loader")) return;
+      var url;
+      try { url = new URL(a.href, location.href); } catch (e) { return; }
+      if (url.origin !== location.origin || /\.(docx|zip|pdf|xlsx|png|jpe?g)$/i.test(url.pathname)) return;
+      if (url.pathname === location.pathname && url.search === location.search) return;  // 同一頁、只換錨點
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        // 每次重新播：先拿掉再放回，動畫才會從頭開始
+        var clone = loader.cloneNode(true);
+        clone.hidden = false;
+        loader.parentNode.replaceChild(clone, loader);
+        loader = clone;
+        setTimeout(hide, 12000);
+      }, 300);
+    }, true);
+    window.addEventListener("pageshow", hide);
+    window.addEventListener("pagehide", function () { clearTimeout(timer); });
+    // 使用者按 Esc 或停止載入：收掉動畫；最久 12 秒也一定收掉，不會一直蓋著畫面
+    document.addEventListener("keydown", function (event) { if (event.key === "Escape") hide(); });
+    document.addEventListener("click", function (event) { if (!loader.hidden && event.target.closest("[data-v3-loader]")) hide(); });
+    setTimeout(hide, 0);
+  }
+
   // 「我的檔案」泡泡選單
-  var files = document.querySelector("[data-v3-files]");
+  // 開關鈕有兩顆：手機底部列中間的資料夾、電腦版側欄裡的「我的檔案」；從哪顆打開，泡泡就出現在它旁邊
+  var fileButtons = Array.prototype.slice.call(document.querySelectorAll("[data-v3-files]"));
+  var files = fileButtons[0] || null;
   var bubbles = document.querySelector("[data-v3-bubbles]");
   var scrim = document.querySelector("[data-v3-bubbles-scrim]");
-  function setBubbles(open) {
+  function setBubbles(open, from) {
     if (!files || !bubbles) return;
+    if (from) files = from;
     bubbles.hidden = !open;
+    bubbles.classList.toggle("is-from-side", open && files.classList.contains("sidebar__files"));
     if (scrim) scrim.hidden = !open;
-    files.setAttribute("aria-expanded", String(open));
+    fileButtons.forEach(function (b) { b.setAttribute("aria-expanded", String(open && b === files)); });
     if (open) { var first = bubbles.querySelector("a"); if (first) first.focus(); }
   }
   if (files && bubbles) {
-    files.addEventListener("click", function () { setBubbles(bubbles.hidden); });
+    fileButtons.forEach(function (b) { b.addEventListener("click", function () { setBubbles(bubbles.hidden, b); }); });
     if (scrim) scrim.addEventListener("click", function () { setBubbles(false); });
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && !bubbles.hidden) { setBubbles(false); files.focus(); }

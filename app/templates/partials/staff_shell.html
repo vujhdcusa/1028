@@ -5,7 +5,7 @@
    開合與記憶由 js/staff-shell.js 處理，樣式在 css/staff-shell.css。 #}
 
 {# 圖示：24x24 單線條，沒有裝飾色。大類與（收合時顯示的）子項目共用。 #}
-{% macro sicon(name) %}<svg class="sicon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ {
+{% macro sicon(name) %}<svg class="sicon sicon--{{ name }}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ {
   "home": '<path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/>',
   "calendar": '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   "people": '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.5-3.2 2.6-5 5.5-5s5 1.8 5.5 5"/><path d="M15.5 6a3 3 0 0 1 0 5.6"/><path d="M17 14.3c1.8.5 3.1 2 3.5 4.7"/>',
@@ -107,6 +107,8 @@
     <button type="button" class="sidebar__close" data-sidebar-close aria-label="關閉選單">×</button>
   </div>
   {% if is_student %}
+  {# 電腦版「我的檔案」放在側欄裡（11-28 使用者：浮在右下角會擋到備審資料等頁面），按了一樣彈出泡泡選單 #}
+  <button type="button" class="sidebar__files" data-v3-files aria-expanded="false" aria-controls="v3-bubbles" aria-label="我的檔案：選擇要放什麼資料">{{ sicon("folder") }}<span class="sidebar__files-plus" aria-hidden="true">+</span><span class="sidebar__text">我的檔案</span></button>
   {# 全部展開／全部收合：一顆圖示鈕來回切換（11-28 使用者：兩顆合成一顆） #}
   <div class="sidebar__fold">
     <button type="button" class="sidebar__fold-btn" data-groups-toggle aria-label="全部收合" title="全部收合"><span class="sidebar__fold-icon" data-fold-icon="close">{{ sicon("fold") }}</span><span class="sidebar__fold-icon" data-fold-icon="open" hidden>{{ sicon("unfold") }}</span></button>
@@ -140,7 +142,7 @@
 {# 側欄與內容區之間的分隔線（W9）：滑鼠拖拉、雙擊恢復預設、Tab 聚焦後左右方向鍵調整；收合與手機抽屜不顯示（由 CSS 控制） #}
 <div class="sidebar-resizer" data-sidebar-resizer role="separator" aria-orientation="vertical" aria-label="調整側欄寬度（左右方向鍵微調，連點兩下恢復預設）" aria-controls="staff-sidebar" aria-valuemin="208" aria-valuemax="480" aria-valuenow="256" tabindex="0" title="拖拉調整側欄寬度，連點兩下恢復預設"></div>
 <div class="sidebar-scrim" data-sidebar-scrim hidden></div>
-{% if is_student %}{% from "partials/student_tabbar_v3.html" import student_tabbar with context %}{{ student_tabbar(locks, sicon) }}{% endif %}
+{% if is_student %}{% from "partials/student_tabbar_v3.html" import student_tabbar with context %}{{ student_tabbar(locks, sicon, student_grade(user)) }}{% endif %}
 {% if is_student and locks %}
 {# 鎖頭說明（11-28 使用者：要顯示原因，並給快速連結：小助手介紹實習、資管科官網、修業科目表） #}
 <dialog class="lock-dialog" id="sidebar-lock-dialog" aria-labelledby="lock-dialog-title">
