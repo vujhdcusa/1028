@@ -622,3 +622,13 @@ html.rz-zoom-on .rz-history-float .bio-history-button:disabled { opacity: 1; col
 }
 @media (prefers-reduced-motion: reduce) { [data-layout="v3"] .v3-files::before { animation: none; } }
 html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none; }
+
+/* 11-29 第二次：使用者「又有圖形框往外跑，要線條形式，跟參考一樣」→ 拿掉外面的模糊柔光，只留沿外框轉的彩虹細線 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files::before { content: none !important; display: none !important; }
+  [data-layout="v3"] .v3-files__glow { inset: -1.5px; }
+  [data-layout="v3"] .v3-files__glow::before {
+    background: conic-gradient(from 0deg, #ff4f9a, #ff9f43, #ffe066, #2ee6a6, #3fb6ff, #4f6bff, #ff4f9a);
+  }
+  [data-layout="v3"] .v3-files { box-shadow: 0 6px 16px rgba(15, 20, 40, .25); border-radius: 24px; }
+}
