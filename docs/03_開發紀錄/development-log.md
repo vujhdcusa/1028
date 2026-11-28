@@ -1,3 +1,16 @@
+## 2026-11-28｜Claude｜新版版面第一步：學生左側欄（分支 claude/sidebar-1128，給使用者討論）
+
+- 目標：照使用者自己排的結構，做學生電腦版左側欄，另開分支讓使用者看過再討論。
+- 做法：新增功能開關「新版版面」（`new_layout`，預設關閉；關閉時學生頁完全跟現在一樣）。打開後學生改用教職員那一套側欄外殼（`partials/staff_shell.html`、`staff-shell.css`、`staff-shell.js`），可收合、手機變左側抽屜、會記住狀態。
+- 分組（`app/services/staff_nav.py` 的 `student_nav_groups`）：首頁（我的五年）／我的檔案（成績單、抵免進度＊轉學生、企業實習、實習履歷、實務專題、檢定證照、課程學習成果）／學校獎懲和缺曠（匯入獎懲、幹部社團志工服務、競賽／獎狀、匯入缺曠、作品集）／我要升學！（二技、插大、地圖找學校、推薦排序、升學路線比較、升學時程、插大準備、目標校系與志願序、小助手升學規劃、我的待辦）／備審資料（備審資料、自傳）／畢業門檻。
+- 側欄最上面是搜尋框，按「/」直接搜尋（手機不顯示提示）。標誌點了回學生自己的首頁（開關打開時；關閉時照舊）。
+- 鎖頭：專一～專三的企業實習、實習履歷（專四開放）、實務專題（專五開放）顯示鎖頭，不隱藏；點了跳出說明視窗，附修業科目表、資管科官網實習介紹、「問小助手」（打開小助手並先填好問題），另有「我還是要先看看」。
+- 帳號選單多了原始檔、匯出五年資料、表單下載、AI 會用到的資料。
+- 修改檔案：`app/services/feature_switches.py`、`app/services/staff_nav.py`、`app/routes/main.py`、`app/__init__.py`、`app/templates/base.html`、`app/templates/partials/nav.html`、`app/templates/partials/staff_shell.html`；新檔 `app/static/css/layout-v3/student-sidebar.css`、`app/static/js/layout-v3/student-sidebar.js`、`tests/test_student_sidebar_v3.py`；`tests/test_feature_switches.py`（預設關閉的開關多一個）。
+- 驗證：`test_student_sidebar_v3` 12 項（含真的開瀏覽器：1280 寬側欄、按「/」、點鎖頭跳說明；375、768 抽屜不超出畫面）、`test_feature_switches` 11、`test_student_nav` 12、`test_staff_shell` 30、`test_f1_mega_nav` 12、`test_admin_ai_switches` 38 全部通過。測試站 5081（複製 5075 資料、只在這份打開開關）用 1280、375 淺色深色截圖。
+- 還沒做（之後的步驟）：手機底部列與「我的檔案」大圓鈕、鉛筆自訂排法、升學與備審合併選項、頁面標題改名（例如「學習檔案」→「課程學習成果」）、白底。
+- 下一步：使用者看過 5081 後討論；不合併、不推送。
+
 ## 2026-11-28｜Claude｜推送前整套測試第二輪
 
 - 目標：併入下午的新提交後，整套測試要全部通過。在 `fc7683bb` 跑整套：3205 通過、11 沒過、1 略過。

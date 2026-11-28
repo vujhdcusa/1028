@@ -22,6 +22,77 @@ def _chief(user):
     return user.role == "staff" and user.job_title in ("主任", "副主任")
 
 
+def student_grade(user):
+    """學生目前年級（1～5）；沒有入學年度時回傳 None。"""
+    from app.services.journey_service import current_grade
+    profile = getattr(user, "student_profile", None)
+    return current_grade(profile.admission_year if profile else None)
+
+
+# 還沒到年級的項目：側欄顯示鎖頭，點了跳出說明（2026-11-28 使用者：要寫原因，並給快速連結）
+STUDENT_LOCKS = {
+    "企業實習": (4, "實習在專四：專四上學期交實習志願序與實習履歷，專四下學期到企業實習一整學期（資訊產業實務實習 9 學分）。"),
+    "實習履歷": (4, "實習履歷在專四上學期才能產生，系統會把「我的五年」的資料帶進來。"),
+    "實務專題": (5, "實務專題在專五，照學校規範一路做下來；專題成果也能放進二技備審。"),
+}
+
+
+def student_locks(user):
+    """{項目名稱: (開放年級, 說明)}，只列出這位學生現在還沒到年級的。"""
+    grade = student_grade(user)
+    if grade is None:
+        return {}
+    return {label: info for label, info in STUDENT_LOCKS.items() if grade < info[0]}
+
+
+def student_nav_groups(user, has_transfer_record=False):
+    """學生的新版左側欄（2026-11-28 使用者自己排的結構，新版版面開關打開時才用）。
+    兩層：大類＋子項目；子項目第三個欄位是圖示，還沒到年級的改成 "lock"。"""
+    locks = student_locks(user)
+
+    def item(label, href, icon):
+        return (label, href, "lock" if label in locks else icon)
+
+    files = [item("成績單", url_for("student.learning_profile"), "file")]
+    if has_transfer_record:
+        files.append(item("抵免進度", url_for("transfer_credit.student_transfer_credit"), "swap"))
+    files += [
+        item("企業實習", url_for("student.portfolio_list", category="internship"), "briefcase"),
+        item("實習履歷", url_for("student.internship_resume"), "user"),
+        item("實務專題", url_for("student.portfolio_list", category="project"), "present"),
+        item("檢定證照", url_for("student.learning_profile_credentials"), "check"),
+        item("課程學習成果", url_for("student.portfolio_list", category="coursework"), "book"),
+    ]
+    return [
+        ("首頁", "home", [("首頁（我的五年）", url_for("main.student_dashboard"), "home")]),
+        ("我的檔案", "folder", files),
+        ("學校獎懲和缺曠", "award", [
+            ("匯入獎懲", url_for("award.award_upload_page"), "file"),
+            ("幹部、社團、志工服務", url_for("student.portfolio_list", category="leadership"), "people"),
+            ("競賽／獎狀", url_for("student.awards"), "award"),
+            ("匯入缺曠", url_for("attendance.records"), "calendar"),
+            ("作品集", url_for("student.portfolio_list", category="project") + "#portfolio-links", "spark"),
+        ]),
+        ("我要升學！", "school", [
+            ("二技", url_for("student.target_list", track="twotech"), "school"),
+            ("插大", url_for("student.target_list", track="transfer"), "school"),
+            ("地圖找學校", url_for("student.target_list", view="map"), "map"),
+            ("推薦排序", url_for("student.matching"), "chart"),
+            ("升學路線比較", url_for("student.pathways"), "swap"),
+            ("升學時程", url_for("student.schedule"), "calendar"),
+            ("插大準備", url_for("student.transfer_plans"), "list"),
+            ("目標校系與志願序", url_for("student.target_list"), "target"),
+            ("小助手升學規劃", url_for("agent_plan.proposals"), "spark"),
+            ("我的待辦", url_for("agent_plan.issues"), "list"),
+        ]),
+        ("備審資料", "file", [
+            ("備審資料", url_for("student.target_list") + "#my-targets-title", "file"),
+            ("自傳", url_for("student.autobiography"), "book"),
+        ]),
+        ("畢業門檻", "grad", [("畢業門檻", url_for("student.graduation_check"), "grad")]),
+    ]
+
+
 def staff_nav_groups(user):
     """回傳 [(大類名稱, 圖示, [(子項目, 網址, 圖示)])]；只有一個子項目的大類在側欄直接顯示成一條連結。"""
     if user.role == "teacher":
@@ -118,8 +189,16 @@ def current_href(groups, active, path):
         for label, href in items:
             if label == active:
                 return href
+    # 學生側欄有同一頁帶不同參數的項目（例如 ?category=internship），網址含參數時先找完全相同的
+    if "?" in path:
+        for _label, href in items:
+            if href == path:
+                return href
+        path = path.split("?", 1)[0]
     best = None
     for _label, href in items:
+        if "?" in href or "#" in href:
+            continue
         if path == href or path.startswith(href + "/"):
             if best is None or len(href) > len(best):
                 best = href

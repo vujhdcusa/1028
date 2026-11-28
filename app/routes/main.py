@@ -868,7 +868,9 @@ def inject_e_certificate_switch():
             # 「我的資料」總覽頁（11-27）：預設開啟；導覽列依此決定要不要放「總覽」與「獎狀」分頁
             "show_my_data_overview": feature_switches.is_enabled("my_data_overview"),
             # 系統效能（11-26）：管理員打開省效能模式時，base.html 在 <html> 加 data-perf-saver 與 data-perf="lite"
-            "perf_saver": feature_switches.is_enabled("perf_saver")}
+            "perf_saver": feature_switches.is_enabled("perf_saver"),
+            # 新版版面（11-28）：學生改用左側欄；base.html、partials/nav.html 依此切換
+            "new_layout": feature_switches.is_enabled("new_layout")}
 
 
 @main_bp.app_context_processor

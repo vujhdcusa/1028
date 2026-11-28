@@ -165,8 +165,9 @@ def create_app(config_overrides=None):
         from app.services.ocr_queue import recover_on_startup
         recover_on_startup(app)
 
-    from app.services.staff_nav import current_href, staff_nav_groups
-    app.jinja_env.globals.update(staff_nav_groups=staff_nav_groups, staff_nav_current=current_href)
+    from app.services.staff_nav import current_href, staff_nav_groups, student_grade, student_locks, student_nav_groups
+    app.jinja_env.globals.update(staff_nav_groups=staff_nav_groups, staff_nav_current=current_href,
+                                 student_nav_groups=student_nav_groups, student_nav_locks=student_locks, student_grade=student_grade)
 
     error_texts = {
         400: ("資料沒有存", "送出的資料有問題，這次沒有存。請回上一頁重新整理後再試一次。"),

@@ -1,0 +1,126 @@
+"""新版版面（2026-11-28）：學生左側欄。開關預設關閉，關閉時學生頁跟現在一樣；打開後學生改用教職員那一套外殼，
+分組照使用者自己排的結構（我的檔案、學校獎懲和缺曠、我要升學！、備審資料、畢業門檻）。資料僅為測試資料。"""
+import re
+from datetime import date
+
+import pytest
+
+from app.extensions import db
+from app.models import SystemSetting, User
+from app.models.user import StudentProfile
+from app.services.journey_service import academic_year_of
+from tests.mobile_browser import browser, open_page  # noqa: F401（browser 是 fixture）
+from tests.test_cloud_storage_routes import login, make_app
+
+
+def _app(tmp_path, *, on=True, grade=None):
+    app = make_app(tmp_path)
+    with app.app_context():
+        if on:
+            db.session.add(SystemSetting(key="show_new_layout", value="1"))
+        if grade:
+            student = User.query.filter_by(username="student_syn").one()
+            year = academic_year_of(date.today()) - grade + 1
+            db.session.add(StudentProfile(user_id=student.id, student_no="TEST0001", admission_year=year))
+        db.session.commit()
+    return app
+
+
+def _html(client, path="/student/dashboard"):
+    return client.get(path).get_data(as_text=True)
+
+
+def test_switch_off_keeps_the_old_student_header(tmp_path):
+    page = _html(login(_app(tmp_path, on=False)))
+    assert 'data-layout="v3"' not in page and 'id="staff-sidebar"' not in page
+    assert 'id="student-mainnav"' in page
+    assert "layout-v3/student-sidebar" not in page
+
+
+def test_switch_on_uses_the_left_sidebar_with_the_users_groups(tmp_path):
+    page = _html(login(_app(tmp_path)))
+    assert re.search(r'<html[^>]*data-staff-ui="student"[^>]*data-layout="v3"', page)
+    assert 'id="staff-sidebar"' in page and 'id="student-mainnav"' not in page
+    groups = re.findall(r'class="sidebar__group-name">([^<]+)<', page)
+    assert groups == ["我的檔案", "學校獎懲和缺曠", "我要升學！", "備審資料"], groups
+    for label in ("成績單", "企業實習", "實習履歷", "實務專題", "檢定證照", "課程學習成果", "匯入獎懲",
+                  "幹部、社團、志工服務", "競賽／獎狀", "匯入缺曠", "推薦排序", "升學時程", "自傳"):
+        assert f'<span class="sidebar__text">{label}</span>' in page, label
+    # 只有一個子項目的大類直接是一條連結：首頁、畢業門檻
+    assert re.search(r'sidebar__link--solo" href="/student/dashboard"[^>]*aria-current="page"', page)
+    assert re.search(r'sidebar__link--solo" href="/student/graduation-check"', page)
+
+
+def test_search_box_sits_at_the_top_of_the_sidebar(tmp_path):
+    page = _html(login(_app(tmp_path)))
+    sidebar = page.split('id="staff-sidebar"', 1)[1]
+    assert sidebar.index('class="sidebar__search"') < sidebar.index('class="sidebar__scroll"')
+    assert re.search(r'<form class="sidebar__search" action="/student/search" method="get" role="search">', sidebar)
+    assert 'name="q"' in sidebar.split("</form>", 1)[0]
+
+
+def test_brand_goes_to_the_students_own_home_not_the_visitor_page(tmp_path):
+    page = _html(login(_app(tmp_path)))
+    assert re.search(r'class="sidebar__brand" href="/student/dashboard"', page)
+    assert re.search(r'class="topbar__brand" href="/student/dashboard"', page)
+
+
+def test_page_with_a_category_lights_up_only_its_own_item(tmp_path):
+    page = _html(login(_app(tmp_path)), "/student/portfolio?category=coursework")
+    lit = re.findall(r'aria-current="page" title="([^"]+)"', page)
+    assert lit == ["課程學習成果"], lit
+
+
+@pytest.mark.parametrize("grade,locked", [(1, ["企業實習", "實習履歷", "實務專題"]), (4, ["實務專題"]), (5, [])])
+def test_items_not_open_yet_show_a_lock_and_reason(tmp_path, grade, locked):
+    page = _html(login(_app(tmp_path, grade=grade)))
+    found = re.findall(r'sidebar__link--locked"[^>]*data-lock-title="([^"]+)"', page)
+    assert found == locked, found
+    if locked:
+        assert 'id="sidebar-lock-dialog"' in page and "看修業科目表" in page
+        assert re.search(r'data-lock-title="實務專題" data-lock-grade="專五開放" data-lock-note="實務專題在專五', page)
+    else:
+        assert 'id="sidebar-lock-dialog"' not in page
+    assert f"學生 · 專{'一二三四五'[grade - 1]}" in page
+
+
+def test_teacher_pages_are_unchanged_when_the_switch_is_off(tmp_path):
+    app = make_app(tmp_path)
+    with app.app_context():
+        teacher = User(username="teacher_syn", display_name="合成導師", role="teacher")
+        teacher.set_password("pw")
+        db.session.add(teacher)
+        db.session.commit()
+    page = _html(login(app, "teacher_syn"), "/teacher/dashboard")
+    assert re.search(r'class="sidebar__brand" href="/"', page)  # 開關關閉：跟現在一樣
+    assert 'data-layout="v3"' not in page
+
+
+# ---- 真的開瀏覽器 ----
+def test_desktop_sidebar_fits_and_lock_opens_the_reason(browser, tmp_path):
+    client = login(_app(tmp_path, grade=2))
+    with open_page(browser, client, "/student/dashboard", width=1280, height=800) as page:
+        page.wait_for_timeout(300)
+        assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0
+        assert page.is_visible("#staff-sidebar") and page.is_visible(".sidebar__search")
+        page.keyboard.press("/")
+        assert page.evaluate("document.activeElement.id") == "sidebar-search-q"
+        page.click('.sidebar__link--locked[data-lock-title="企業實習"]')
+        assert page.is_visible("#sidebar-lock-dialog")
+        assert "專四開放" in page.inner_text("#sidebar-lock-dialog")
+        assert page.url.endswith("/student/dashboard")  # 鎖住的項目不直接跳頁
+        page.click("[data-lock-close]")
+        assert not page.is_visible("#sidebar-lock-dialog")
+
+
+@pytest.mark.parametrize("width", [375, 768])
+def test_phone_and_tablet_open_the_same_list_as_a_drawer(browser, tmp_path, width):
+    client = login(_app(tmp_path))
+    with open_page(browser, client, "/student/dashboard", width=width, height=800) as page:
+        page.wait_for_timeout(300)
+        assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0
+        page.click("[data-sidebar-open]")
+        page.wait_for_timeout(300)
+        box = page.evaluate("(() => { const r = document.getElementById('staff-sidebar').getBoundingClientRect(); return [r.left, r.right]; })()")
+        assert box[0] >= -1 and box[1] <= width + 1, box
+        assert page.is_visible("text=學校獎懲和缺曠")

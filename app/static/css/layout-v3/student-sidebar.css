@@ -1,0 +1,50 @@
+/* 新版版面（2026-11-28）：學生左側欄。外殼沿用 css/staff-shell.css（html[data-staff-ui]），這裡只補學生才有的東西：
+   側欄最上面的搜尋框、還沒到年級的鎖頭、鎖頭說明視窗。只在 html[data-layout="v3"] 生效，開關關閉時完全不載入。 */
+
+/* 搜尋框：固定在側欄最上面，收合成一排圖示時只剩放大鏡 */
+[data-layout="v3"] .sidebar__search {
+  display: flex; align-items: center; gap: 8px; margin: 10px 12px 6px; padding: 0 12px;
+  min-height: 44px; border-radius: 999px; background: var(--card); color: var(--muted);
+  border: 1px solid var(--line);
+}
+[data-layout="v3"] .sidebar__search .sicon { flex: none; width: 18px; height: 18px; }
+[data-layout="v3"] .sidebar__search input {
+  flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; outline: none;
+}
+[data-layout="v3"] .sidebar__search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+[data-layout="v3"] .sidebar__kbd { flex: none; font-family: inherit; font-size: 12px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); }
+html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__search { justify-content: center; padding: 0; margin: 10px 8px 6px; }
+html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__search input,
+html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__kbd { display: none; }
+
+/* 還沒到年級：項目照樣列出（不隱藏），變淡並在右邊標「🔒 專四」 */
+[data-layout="v3"] .sidebar__link--locked { opacity: .72; }
+[data-layout="v3"] .sidebar__link--locked:hover,
+[data-layout="v3"] .sidebar__link--locked:focus-visible { opacity: 1; }
+[data-layout="v3"] .sidebar__lock {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 3px; flex: none;
+  font-size: 12px; white-space: nowrap; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor;
+}
+[data-layout="v3"] .sidebar__lock .sicon { width: 13px; height: 13px; }
+html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__lock { display: none; }
+
+/* 鎖頭說明視窗 */
+.lock-dialog {
+  width: min(440px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 24px; padding: 22px 22px 18px;
+  background: var(--card); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .22);
+}
+.lock-dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.lock-dialog h2 { margin: 0 0 8px; font-size: 20px; }
+.lock-dialog h2 small { font-size: 14px; font-weight: 600; color: var(--muted); }
+.lock-dialog p { margin: 0 0 12px; line-height: 1.7; }
+.lock-dialog__links { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
+.lock-dialog__links a, .lock-dialog__links button {
+  display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; width: 100%;
+  border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.lock-dialog__links a:hover, .lock-dialog__links button:hover { border-color: var(--accent); }
+.lock-dialog__actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+.lock-dialog__actions .button { min-height: 44px; }
+
+/* 手機、平板沒有實體鍵盤：不顯示「/」提示 */
+@media (pointer: coarse) { [data-layout="v3"] .sidebar__kbd { display: none; } }

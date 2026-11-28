@@ -3,7 +3,7 @@
 
 {# 共用刊頭導覽。用法：{% from "partials/nav.html" import masthead %}{{ masthead(user, "我的五年") }} #}
 {% macro masthead(user=None, active="", public_links=True) %}
-{% if user and user.role == "student" and student_progress is defined %}{{ student_masthead(user, active) }}{% else %}
+{% if user and user.role == "student" and student_progress is defined and new_layout is defined and new_layout %}{{ staff_shell(user, active) }}{% elif user and user.role == "student" and student_progress is defined %}{{ student_masthead(user, active) }}{% else %}
 {% set links = {
   "student": [("我的五年", url_for("main.student_dashboard")), ("成績單", url_for("student.learning_profile")), ("證照", url_for("student.learning_profile_credentials")), ("活動與獎懲", url_for("student.portfolio_list")), ("目標校系", url_for("student.target_list"))],
 } %}
