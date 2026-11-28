@@ -481,11 +481,7 @@ html[data-layout="v3"][data-perf-saver="on"] *, html[data-layout="v3"][data-perf
   [data-layout="v3"] .v3-files.is-hidden-desk { display: none !important; }
   [data-layout="v3"] main { padding-bottom: 96px; }
 }
-@media (max-width: 720px) {
-  [data-layout="v3"] .v3-files.is-here .v3-files__face { background: #fff; color: #0c447c; box-shadow: inset 0 0 0 2px #0c447c; }
-  [data-layout="v3"] .v3-files.is-here .v3-files__face::before { background: #0c447c; }
-  [data-layout="v3"] .v3-files.is-here .v3-files__badge { background: #0c447c; color: #fff; }
-}
+/* 11-29 使用者：手機中間的資料夾鈕在「我的檔案」頁也維持原本的深藍資料夾（原本改成白底藍框，看起來像壞掉） */
 @property --v3-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes v3-hue { to { --v3-a: 360deg; } }
 @media (prefers-reduced-motion: reduce) { [data-layout="v3"] .sidebar__files::before { animation: none; } }

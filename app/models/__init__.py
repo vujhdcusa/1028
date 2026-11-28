@@ -135,3 +135,4 @@ __all__ = [
 
 from app.models.transfer_review import TransferReviewCase, TransferReviewEvent
 from app.models.term_review import TermReview, TermReviewSuggestion
+from app.models.nav_pref import UserNavPreference

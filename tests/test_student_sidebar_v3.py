@@ -42,9 +42,9 @@ def test_switch_on_uses_the_left_sidebar_with_the_users_groups(tmp_path):
     assert re.search(r'<html[^>]*data-staff-ui="student"[^>]*data-layout="v3"', page)
     assert 'id="staff-sidebar"' in page and 'id="student-mainnav"' not in page
     groups = re.findall(r'class="sidebar__group-name">([^<]+)<', page)
-    assert groups == ["學校獎懲和缺曠", "我要升學！", "備審資料"], groups  # 我的檔案改成單一入口
-    assert re.search(r'sidebar__link--solo" href="/student/my-data"', page)
-    for label in ("實習履歷", "匯入獎懲",
+    # 11-29 使用者：「我的檔案」子選單恢復（成績單、企業實習、實習履歷、實務專題、檢定證照、課程學習成果）
+    assert groups == ["我的檔案", "學校獎懲和缺曠", "我要升學！", "備審資料"], groups
+    for label in ("成績單", "企業實習", "實務專題", "檢定證照", "課程學習成果", "實習履歷", "匯入獎懲",
                   "幹部、社團、志工服務", "競賽／獎狀", "匯入缺曠", "推薦排序", "升學時程", "自傳"):
         assert f'<span class="sidebar__text">{label}</span>' in page, label
     # 只有一個子項目的大類直接是一條連結：首頁、畢業門檻
@@ -80,17 +80,18 @@ def test_brand_goes_to_the_students_own_home_not_the_visitor_page(tmp_path):
 def test_page_with_a_category_lights_up_only_its_own_item(tmp_path):
     page = _html(login(_app(tmp_path)), "/student/portfolio?category=coursework")
     lit = re.findall(r'aria-current="page" title="([^"]+)"', page)
-    assert lit == ["我的檔案"], lit  # 11-28：我的檔案底下的各類都亮「我的檔案」
+    assert lit == ["課程學習成果"], lit  # 11-29：子選單恢復，各類亮自己那一項
 
 
-@pytest.mark.parametrize("grade,locked", [(1, ["實習履歷"]), (4, []), (5, [])])
+@pytest.mark.parametrize("grade,locked", [(1, ["企業實習", "實習履歷", "實務專題"]), (4, ["實務專題"]), (5, [])])
 def test_items_not_open_yet_show_a_lock_and_reason(tmp_path, grade, locked):
     page = _html(login(_app(tmp_path, grade=grade)))
     found = re.findall(r'sidebar__link--locked"[^>]*data-lock-title="([^"]+)"', page)
     assert found == locked, found
     if locked:
         assert 'id="sidebar-lock-dialog"' in page and "看修業科目表" in page
-        assert re.search(r'data-lock-title="實習履歷" data-lock-grade="專四開放"', page)
+        if "實習履歷" in locked:
+            assert re.search(r'data-lock-title="實習履歷" data-lock-grade="專四開放"', page)
     assert f"學生 · 專{'一二三四五'[grade - 1]}" in page
 
 
@@ -148,7 +149,8 @@ def test_phone_and_tablet_open_the_same_list_as_a_drawer(browser, tmp_path, widt
     ("/student/targets/24", "備審資料"),
     ("/student/targets", "二技"),
     ("/student/targets?track=transfer", "插大"),
-    ("/student/learning-profile/upload?type=credential", "我的檔案"),
+    ("/student/learning-profile/upload?type=credential", "檢定證照"),
+    ("/student/learning-profile/upload?type=transcript", "成績單"),
 ])
 def test_current_item_by_url(tmp_path, path, label):
     """照網址判斷目前在哪一項（不靠舊頁面傳來的名稱）；備審、自傳在沒有目標時會轉到目標校系，所以直接測判斷函式。"""
@@ -162,10 +164,10 @@ def test_current_item_by_url(tmp_path, path, label):
 
 
 @pytest.mark.parametrize("path,label", [
-    ("/student/portfolio/new?category=coursework", "我的檔案"),
+    ("/student/portfolio/new?category=coursework", "課程學習成果"),
     ("/student/portfolio?category=works", "作品集"),
     ("/student/portfolio?category=clubs", "幹部、社團、志工服務"),
-    ("/student/learning-profile/upload?type=transcript", "我的檔案"),
+    ("/student/learning-profile/upload?type=transcript", "成績單"),
     ("/student/agent/issues", "我的待辦"),
 ])
 def test_each_page_lights_up_its_own_item(tmp_path, path, label):
@@ -238,9 +240,10 @@ def test_sidebar_keeps_scroll_position_after_clicking(browser, tmp_path):
     with open_page(browser, client, "/student/dashboard", width=1280, height=560) as page:
         page.wait_for_timeout(300)
         page.evaluate("document.querySelector('#staff-sidebar .sidebar__scroll').scrollTop = 260")
+        link = page.locator('#staff-sidebar .sidebar__link[href="/student/targets?track=transfer"]')
+        link.scroll_into_view_if_needed()  # 11-29 側欄變長，先讓連結在畫面內，點的時候才不會再捲
         before = page.evaluate("document.querySelector('#staff-sidebar .sidebar__scroll').scrollTop")
         assert before > 100
-        link = page.locator('#staff-sidebar .sidebar__link[href="/student/targets?track=transfer"]')
         link.click()
         page.wait_for_load_state("load")
         page.wait_for_timeout(300)

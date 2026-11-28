@@ -1,3 +1,25 @@
+## 2026-11-29｜Claude｜鉛筆功能：學生自己排側欄、手機底部列、我的檔案泡泡；側欄「我的檔案」子選單恢復（分支 claude/sidebar-1128）
+
+- 使用者：
+  - 請實做鉛筆的功能；排法現在就存資料庫；入口先放在個人檔案選單底下；範圍是左側欄、手機底部列、我的檔案泡泡。
+  - 手機中間的資料夾鈕在「我的檔案」頁變成白底藍框，要改回原本的樣子。
+  - 側欄「我的檔案」底下原本的成績單、企業實習、實習履歷、實務專題、檢定證照、課程學習成果要優先做回來。
+- 做了什麼：
+  - 新資料表 `user_nav_preferences`（每人一筆，排法存 JSON 文字），資料庫遷移 `h20261129a01`。
+  - `app/services/nav_prefs.py`：只收認得的大類、網址、底部列代號、泡泡名稱，數量有上限；底部列一定要剛好 4 個，不然用預設；首頁、我的檔案不能收起來；沒排到的項目（例如之後新增的功能）接在後面不會不見。
+  - `POST /student/nav-prefs`：儲存或恢復預設，都寫操作紀錄；送 JSON，權杖放 `X-CSRFToken`。
+  - 個人選單多一項「調整選單排列」，打開視窗分三頁：左側欄（大類與項目都能排、可勾掉不顯示）、手機底部列（7 個候選選 4 個並排序）、我的檔案泡泡（排序）。拖曳把手、↑↓ 鈕、鍵盤上下鍵都能排；拖到清單邊緣會自動捲動。手機從下方滑上來，只用拖曳把手（全站手機按鈕至少 44px，↑↓ 鈕放不下）。
+  - 側欄「我的檔案」子選單恢復成 11-28 單一入口之前的樣子；實習履歷搬回我的檔案、抵免進度（轉學生）也搬回；「目前在哪一項」改回各類亮自己那一項，上傳證照亮「檢定證照」。
+  - 手機資料夾鈕在我的檔案頁不再改成白底，維持深藍資料夾。
+  - 側欄變長後發現：點到被底邊切一半的項目，換頁後會被捲到中間；改成整項完全看不到才捲。
+- 修改檔案：`app/models/nav_pref.py`（新）、`app/models/__init__.py`、`migrations/versions/h20261129a01_user_nav_preferences.py`（新）、`app/services/nav_prefs.py`（新）、`app/services/staff_nav.py`、`app/routes/student.py`、`app/__init__.py`、`app/templates/partials/staff_shell.html`、`app/templates/partials/student_tabbar_v3.html`、`app/templates/partials/nav_edit.html`（新）、`app/static/js/layout-v3/nav-edit.js`（新）、`app/static/css/layout-v3/nav-edit.css`（新）、`app/static/css/layout-v3/student-sidebar.css`、`app/static/js/staff-shell.js`、`tests/test_nav_prefs.py`（新）、`tests/test_student_sidebar_v3.py`。
+- 驗證：
+  - `tests/test_nav_prefs.py` 6 項通過（清理、套用、存檔後頁面照新排法、恢復預設、沒有權杖會被擋）。
+  - `tests/test_student_sidebar_v3.py` 47 項通過、1 項略過；`test_student_nav.py` 12、`test_student_navigation.py` 12、`test_apple_tabbar.py` 2 項通過。
+  - 測試站 5081 實測（電腦 1280、平板 768、手機 375）：視窗開得起來、沒有超出畫面、沒有程式錯誤；拖曳把「備審資料」大類往上排、收掉「升學時程」、底部列換成競賽／獎狀放第一格、泡泡把作品集排第一，存完重新整理都生效；恢復預設回到原本四格。測試排法已恢復預設。
+  - 改了測試：鎖頭測試期望值改回恢復前的（專一鎖企業實習、實習履歷、實務專題）；捲動測試先讓連結在畫面內再量；「目前在哪一項」的期望值改成各類自己那一項。
+- 下一步：使用者看過後決定要不要把鉛筆入口另外放到側欄上；合併、推送等使用者說。
+
 ## 2026-11-29｜Claude｜「專題組員待辦」張馨羽(本機)分頁改成最新在上（使用者授權）
 
 - 使用者：授權把「張馨羽(本機)」分頁的順序改成最新在最上面（原本最舊在上）。

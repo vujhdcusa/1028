@@ -41,12 +41,16 @@
   "route": '<path d="M5 18c3-8 6 2 9-6s4-4 5-6"/><circle cx="5" cy="18" r="1.8"/><circle cx="19" cy="6" r="1.8"/>',
   "unfold": '<path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/>',
   "fold": '<path d="m7 4 5 5 5-5"/><path d="m7 20 5-5 5 5"/>',
+  "pencil": '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
 }[name] | safe }}</svg>{% endmacro %}
 
 {% macro staff_shell(user, active="") %}
 {# 2026-11-28 新版版面：學生也走這一套外殼（開關打開時，由 partials/nav.html 呼叫），分組來自 student_nav_groups #}
 {% set is_student = user.role == "student" %}
-{% set groups = student_nav_groups(user, has_transfer_record is defined and has_transfer_record) if is_student else staff_nav_groups(user) %}
+{# 11-29 鉛筆功能：學生自己的排法（存在資料庫 user_nav_preferences），側欄照排法重排、拿掉收起來的項目 #}
+{% set nav_prefs = student_nav_prefs(user) if is_student else {} %}
+{% set groups_full = student_nav_groups(user, has_transfer_record is defined and has_transfer_record) if is_student else staff_nav_groups(user) %}
+{% set groups = apply_nav_sidebar(groups_full, nav_prefs) if is_student else groups_full %}
 {% set locks = student_nav_locks(user) if is_student else {} %}
 {% set cur_href = student_nav_current(groups, request.full_path.rstrip("?")) if is_student else staff_nav_current(groups, active, request.path) %}
 {% set name = user.display_name or user.username %}
@@ -92,6 +96,7 @@
         {% if show_two_factor %}<a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>{% endif %}
         <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
+        {% if is_student %}<button type="button" class="account-menu__item" data-nav-edit-open>{{ sicon("pencil") }}<span>調整選單排列</span></button>{% endif %}
         <button type="button" class="account-menu__item" data-side-toggle aria-pressed="false">{{ sicon("swapside") }}<span class="side-toggle-label">選單位置：靠左</span></button>
         <form method="post" action="{{ url_for('main.logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -145,7 +150,7 @@
 {# 11-29：上下邊緣分層漸變模糊（樣式在 layout-v3/student-sidebar.css，只在新版版面顯示） #}
 {% if is_student %}<div class="v3-edge v3-edge--top" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="v3-edge__tint"></i></div>
 <div class="v3-edge v3-edge--bottom" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="v3-edge__tint"></i></div>{% endif %}
-{% if is_student %}{% from "partials/student_tabbar_v3.html" import student_tabbar with context %}{{ student_tabbar(locks, sicon, student_grade(user)) }}{% endif %}
+{% if is_student %}{% from "partials/student_tabbar_v3.html" import student_tabbar with context %}{{ student_tabbar(locks, sicon, student_grade(user), nav_prefs) }}{% include "partials/nav_edit.html" %}{% endif %}
 {% if is_student and locks %}
 {# 鎖頭說明（11-28 使用者：要顯示原因，並給快速連結：小助手介紹實習、資管科官網、修業科目表） #}
 <dialog class="lock-dialog" id="sidebar-lock-dialog" aria-labelledby="lock-dialog-title">

@@ -1690,6 +1690,23 @@ def my_files():
     )
 
 
+@student_bp.post("/student/nav-prefs")
+@role_required("student")
+def nav_prefs_save():
+    """鉛筆功能（11-29）：存學生自己的側欄、底部列、泡泡排法；action=reset 恢復預設。送 JSON，權杖放 X-CSRFToken 標頭。"""
+    from app.services import nav_prefs
+    from app.services.staff_nav import student_nav_groups
+    user = get_current_user()
+    body = request.get_json(silent=True) or {}
+    if body.get("action") == "reset":
+        nav_prefs.reset(user)
+        audit_service.record(user, "nav_prefs.reset", "user", user.id, commit=True)
+        return jsonify(ok=True)
+    data = nav_prefs.save(user, body.get("data"), student_nav_groups(user, True), nav_prefs.BUBBLE_LABELS)
+    audit_service.record(user, "nav_prefs.save", "user", user.id, commit=True)
+    return jsonify(ok=True, data=data)
+
+
 @student_bp.get("/student/awards")
 @role_required("student")
 def awards():

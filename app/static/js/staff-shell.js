@@ -173,7 +173,8 @@
       const current = scroller.querySelector('[aria-current="page"]');
       if (current) {
         const box = scroller.getBoundingClientRect(), r = current.getBoundingClientRect();
-        if (r.top < box.top || r.bottom > box.bottom) scroller.scrollTop += r.top - box.top - box.height / 3;
+        // 11-29：只有整項完全看不到才捲（點到被底邊切一半的項目時，換頁後不要跳）
+        if (r.bottom <= box.top || r.top >= box.bottom) scroller.scrollTop += r.top - box.top - box.height / 3;
       }
     };
     restore();

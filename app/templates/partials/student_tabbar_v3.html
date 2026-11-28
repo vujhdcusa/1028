@@ -3,24 +3,32 @@
    - 中間「我的檔案」：資料夾＋小加號，比旁邊的格子大一點、凸出一點（11-28 使用者：「不要那麼大」）。
    - 往下滑整條藏起來、往上滑就回來；中間的鈕一直浮著。
    - 按中間的鈕（電腦版是右下角的浮動鈕）彈出彩色泡泡，選要放什麼。還沒到年級的顯示鎖頭。 #}
-{% macro student_tabbar(locks, sicon, grade=None) %}
+{% macro student_tabbar(locks, sicon, grade=None, prefs=None) %}
 {% set p = request.path %}
 {% set tab_now = "home" if p == "/student/dashboard" else
    ("plan" if p.startswith(("/student/targets", "/student/matching", "/student/pathways", "/student/schedule", "/student/transfer-plans", "/student/agent")) and not p.startswith("/student/targets/") else
    ("review" if p.startswith(("/student/workbench", "/student/targets/", "/student/package-exclusions")) else
-   ("grad" if p.startswith("/student/graduation") else ""))) %}
+   ("grad" if p.startswith("/student/graduation") else
+   ("awards" if p.startswith("/student/awards") else
+   ("autobio" if p.startswith("/student/autobiography") else
+   ("mydata" if p == "/student/my-data" else "")))))) %}
 {# 「我的檔案」會帶去的頁面：在這些頁面上，電腦版右下角的鈕消失（你已經在這裡了），手機中間的鈕改成亮起
    （11-28 使用者：參考網站在「新建分鏡」頁就不顯示「開始創作」） #}
 {% set files_here = p == "/student/my-data" or p.startswith(("/student/learning-profile", "/student/files", "/student/portfolio", "/student/award-records", "/student/evidence")) %}
 {# 11-28 使用者：在「我的檔案」和「備審資料」的頁面裡，右下角的鈕都不用出現 #}
 {% set review_here = p.startswith(("/student/workbench", "/student/targets/", "/student/package-exclusions", "/student/autobiography", "/student/internship-resume")) %}
-{% set tabs = [
-  ("home", "首頁（我的五年）", url_for("main.student_dashboard"), "route"),
-  ("plan", "我要升學", url_for("student.target_list"), "target"),
-  ("review", "備審資料", url_for("student.workbench"), "file"),
-  ("grad", "畢業門檻", url_for("student.graduation_check"), "grad"),
-] %}
-{% set bubbles = [
+{# 11-29 鉛筆功能：底部列四格放哪四個由學生自己選（預設首頁、我要升學、備審資料、畢業門檻） #}
+{% set tab_all = {
+  "home": ("首頁（我的五年）", url_for("main.student_dashboard"), "route"),
+  "plan": ("我要升學", url_for("student.target_list"), "target"),
+  "review": ("備審資料", url_for("student.workbench"), "file"),
+  "grad": ("畢業門檻", url_for("student.graduation_check"), "grad"),
+  "awards": ("競賽／獎狀", url_for("student.awards"), "award"),
+  "autobio": ("自傳", url_for("student.autobiography"), "book"),
+  "mydata": ("我的檔案", url_for("student.my_data"), "folder"),
+} %}
+{% set tabs = [] %}{% for k in nav_tab_keys(prefs) %}{% set _ = tabs.append((k,) + tab_all[k]) %}{% endfor %}
+{% set bubbles_default = [
   ("成績單", url_for("student.learning_profile_upload_page", type="transcript"), "file", "#378ADD", None),
   ("檢定證照", url_for("student.learning_profile_upload_page", type="credential"), "check", "#1D9E75", None),
   ("課程學習成果", url_for("student.portfolio_new", category="coursework"), "book", "#BA7517", None),
@@ -30,6 +38,7 @@
   ("幹部、社團、志工", url_for("student.portfolio_new", category="leadership"), "people", "#185FA5", None),
   ("作品集", url_for("student.portfolio_new", category="works"), "spark", "#993C1D", None),
 ] %}
+{% set bubbles = nav_bubble_order(bubbles_default, prefs) %}
 <nav class="v3-tabbar" aria-label="常用功能" data-v3-tabbar>
   <span class="v3-tab-ind" aria-hidden="true" data-v3-ind></span>
   {% for key, label, href, icon in tabs[:2] %}
