@@ -18,8 +18,40 @@
 [data-nav-sort] .is-dropped { animation: sb-dropped .5s ease-out; }
 @keyframes sb-dropped { from { background: color-mix(in srgb, var(--accent, #2563eb) 18%, transparent); } }
 
-/* 連點兩下改名：標題換成輸入框 */
-.sidebar__group.is-renaming > .sidebar__group-title { display: none; }
+/* 改名：滑過名稱時右邊出現小鉛筆（11-29 使用者：連點兩下不好發現）；手機沒有「滑過」，鉛筆一直淡淡顯示 */
+.sidebar__group, .sidebar__items > li { position: relative; }
+.sidebar__rename-btn {
+  position: absolute; top: 50%; right: 8px; translate: 0 -50%; z-index: 2;
+  display: grid; place-items: center; width: 30px; height: 30px; min-height: 0 !important; min-width: 0 !important; padding: 0;
+  border: 0; border-radius: 8px; background: var(--card, #fff); color: var(--muted, #6b6259); cursor: pointer;
+  opacity: 0; pointer-events: none; transition: opacity .15s ease, background .15s ease;
+}
+.sidebar__rename-btn .sicon { width: 16px; height: 16px; }
+/* 大類的鉛筆對齊標題那一列，放在展開箭頭左邊 */
+.sidebar__group > .sidebar__group-title ~ .sidebar__rename-btn { top: 22px; right: 36px; }
+.sidebar__group:has(> :is(.sidebar__group-title, .sidebar__link--solo):hover) > .sidebar__rename-btn,
+.sidebar__items > li:has(> .sidebar__link:hover) > .sidebar__rename-btn,
+.sidebar__rename-btn:hover, .sidebar__rename-btn:focus-visible { opacity: 1; pointer-events: auto; }
+.sidebar__rename-btn:hover { color: var(--ink, #2b2622); background: color-mix(in srgb, var(--accent, #2563eb) 14%, var(--card, #fff)); }
+.sidebar__rename-btn:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 1px; }
+/* 目前所在那一項是深色底：鉛筆改成白色、透明底 */
+.sidebar__link[aria-current="page"] ~ .sidebar__rename-btn { background: transparent; color: rgba(255, 255, 255, .85); }
+.sidebar__link[aria-current="page"] ~ .sidebar__rename-btn:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+@media (hover: none) {
+  .sidebar__rename-btn { opacity: .5; pointer-events: auto; }
+  [data-nav-sort] :is(.sidebar__items .sidebar__link, .sidebar__link--solo) { padding-right: 40px; }
+  [data-nav-sort] .sidebar__group-title { padding-right: 70px; }
+}
+html[data-sidebar="collapsed"] .sidebar__rename-btn { display: none; }
+/* 收合側欄（只剩圖示）不顯示捲軸：Windows 傳統捲軸約 10px，會讓圖示偏左、和標誌不對齊（11-29 使用者回報）。滾輪照樣能捲。 */
+@media (min-width: 901px) {
+  html[data-sidebar="collapsed"] .sidebar__scroll { scrollbar-width: none; }
+  html[data-sidebar="collapsed"] .sidebar__scroll::-webkit-scrollbar { display: none; }
+}
+[data-nav-sort].is-sorting .sidebar__rename-btn { opacity: 0 !important; pointer-events: none !important; }
+
+/* 改名中：名稱換成輸入框 */
+.is-renaming > :is(.sidebar__group-title, .sidebar__link, .sidebar__rename-btn) { display: none !important; }
 .sidebar__rename {
   display: block; width: calc(100% - 8px); margin: 2px 4px; min-height: 40px; padding: 0 12px;
   border: 2px solid var(--accent, #2563eb); border-radius: 12px; background: var(--card, #fff); color: var(--ink, #1f2937);

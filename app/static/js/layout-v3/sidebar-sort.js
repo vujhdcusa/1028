@@ -4,7 +4,7 @@
      還沒儲存就點側欄的連結會先問要不要放棄。
    - 按住不到 0.45 秒、或按住時手指／滑鼠先移動了（在捲動），就當作一般點擊或捲動，不會進入拖曳。
    - 拖曳後的那一下點擊不會換頁、不會收合大類。
-   - 11-29 使用者：連點兩下大類名稱就能改名（例如「我要升學！」改成「目標校系」）；按 Enter 直接儲存，
+   - 11-29 使用者：滑過名稱出現小鉛筆、點了就能改名（例如「我要升學！」改成「目標校系」）；按 Enter 直接儲存，
      或改完點別處、再按側欄底下的「儲存」；Esc 放棄這次改名；清空就恢復原本的名稱。全體使用者都能用。 */
 (function () {
   "use strict";
@@ -17,6 +17,7 @@
   var bar = document.querySelector("[data-sort-bar]");
 
   function target(el) {
+    if (el.closest("[data-rename-for], .sidebar__rename")) return null;
     var li = el.closest(".sidebar__items > li");
     if (li) return li;
     if (el.closest(".sidebar__group-title, .sidebar__link--solo")) return el.closest(".sidebar__group");
@@ -160,18 +161,15 @@
     if (span) span.textContent = text;
     t.title = text;
   }
-  // 自己判斷「0.4 秒內點同一個標題兩次」：有些手機（例如 iPhone）不會送出 dblclick
-  var lastTap = null;
+  // 11-29 使用者：連點兩下不好發現 → 改成滑過名稱時右邊出現小鉛筆（手機一直淡淡顯示），點鉛筆改名。
+  // 電腦連點兩下大類名稱仍然可以改（順手留著）。
   nav.addEventListener("click", function (e) {
-    var t = e.target.closest(".sidebar__group-title");
-    if (!t || drag) return;
-    var now = Date.now();
-    if (lastTap && lastTap.t === t && now - lastTap.at < 400) {
-      lastTap = null;
-      startRename(t);
-    } else {
-      lastTap = { t: t, at: now };
-    }
+    var b = e.target.closest("[data-rename-for]");
+    if (!b || drag) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var t = titleOf(b.getAttribute("data-rename-for"));
+    if (t) startRename(t);
   });
   nav.addEventListener("dblclick", function (e) {
     var t = e.target.closest(".sidebar__group-title");
@@ -180,13 +178,12 @@
     startRename(t);
   });
   function startRename(t) {
-    var group = t.closest(".sidebar__group");
-    if (group.querySelector(".sidebar__rename")) return;
+    // 大類標題、單一連結的外框是 section；一般項目的外框是 li
+    var group = t.parentNode;
+    if (group.querySelector(":scope > .sidebar__rename")) return;
     var key = t.getAttribute("data-label-key"), def = t.getAttribute("data-label-default");
-    var span = t.querySelector(".sidebar__group-name");
+    var span = t.querySelector(".sidebar__group-name, .sidebar__text");
     var before = span.textContent;
-    // 連點兩下會先收合再展開，這裡確保維持展開
-    if (t.getAttribute("aria-expanded") === "false") t.click();
     var input = document.createElement("input");
     input.className = "sidebar__rename";
     input.value = before;

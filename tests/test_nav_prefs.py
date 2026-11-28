@@ -219,8 +219,8 @@ def test_teacher_can_sort_and_rename_too(tmp_path):
     assert '<span class="sidebar__group-name">我的班</span>' in side
 
 
-def test_double_click_rename_and_enter_saves(browser, tmp_path):
-    """連點兩下「我要升學！」→ 輸入「目標校系」→ Enter 就存；Esc 放棄。"""
+def test_pencil_rename_and_enter_saves(browser, tmp_path):
+    """滑過「我要升學！」出現小鉛筆 → 點了改名 → Enter 就存；Esc 放棄；小項目也能改。"""
     from tests.mobile_browser import open_page
     client = login(_app(tmp_path))
     with open_page(browser, client, "/student/dashboard", width=1280, height=900) as page:
@@ -231,13 +231,19 @@ def test_double_click_rename_and_enter_saves(browser, tmp_path):
             route.fulfill(status=res.status_code, body=res.get_data(), headers={"Content-Type": "application/json"})
         page.route("**/nav-prefs", post)
         title = page.locator('[data-sidebar-group="我要升學！"] .sidebar__group-title')
-        title.dblclick()
+        pen = page.locator('[data-sidebar-group="我要升學！"] > .sidebar__rename-btn')
+        assert pen.evaluate("e => getComputedStyle(e).opacity") == "0"  # 平常看不到
+        title.hover()
+        page.wait_for_timeout(250)
+        assert pen.evaluate("e => getComputedStyle(e).opacity") == "1"  # 滑過出現小鉛筆
+        pen.click()
         box = page.locator(".sidebar__rename")
         assert box.is_visible() and box.input_value() == "我要升學！"
         box.fill("先不要")
         box.press("Escape")
         assert title.inner_text().strip() == "我要升學！" and not page.is_visible("[data-sort-bar]")
-        title.dblclick()
+        assert title.get_attribute("aria-expanded") == "true"  # 點鉛筆不會收合大類
+        title.dblclick()  # 電腦連點兩下也還可以
         page.locator(".sidebar__rename").fill("目標校系")
         page.locator(".sidebar__rename").press("Enter")
         page.wait_for_timeout(500)
@@ -246,10 +252,13 @@ def test_double_click_rename_and_enter_saves(browser, tmp_path):
         page.reload()
         page.wait_for_timeout(300)
         assert page.inner_text('[data-sidebar-group="我要升學！"] .sidebar__group-name') == "目標校系"
-        # 改完點別處：出現儲存列，按儲存才存
-        page.locator('[data-sidebar-group="我要升學！"] .sidebar__group-title').dblclick()
+        # 改完點別處（小項目）：出現儲存列，按儲存才存
+        # 小項目也能改：滑過「插大」點鉛筆
+        page.locator('#staff-sidebar a[href="/student/targets?track=transfer"]').hover()
+        page.locator('#staff-sidebar li:has(> a[href="/student/targets?track=transfer"]) > .sidebar__rename-btn').click()
         page.locator(".sidebar__rename").fill("升學")
         page.locator("main").click(position={"x": 5, "y": 5})
         assert page.inner_text("[data-sort-msg]") == "名稱有變更"
+        assert page.inner_text('#staff-sidebar a[href="/student/targets?track=transfer"] .sidebar__text') == "升學"
         page.click("[data-sort-cancel]")
-        assert page.inner_text('[data-sidebar-group="我要升學！"] .sidebar__group-name') == "目標校系"
+        assert page.inner_text('#staff-sidebar a[href="/student/targets?track=transfer"] .sidebar__text') == "插大"

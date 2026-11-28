@@ -903,6 +903,10 @@ html.a4-full :is(.topbar, .v3-tabbar, .v3-files, .v3-edge, .assistant, #staff-si
   html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__fold { display: flex !important; }
 }
 [data-layout="v3"] .sidebar__head .sidebar__brand { margin-right: auto; }
+/* 11-29 使用者：收合側欄時標誌沒置中（上面這條 margin-right:auto 把空間吃掉、標誌被推到左邊）；電腦版收合時改回 0 */
+@media (min-width: 901px) {
+  html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__head .sidebar__brand { margin-right: 0; }
+}
 [data-layout="v3"] .sidebar__head .sidebar__fold { margin-left: 0 !important; }
 [data-layout="v3"] .sidebar__head .sidebar__close { margin-left: 0 !important; }
 /* 側欄長按排序、改名、儲存列的樣式搬到 layout-v3/nav-sort.css（11-29 開放給全體使用者） */
