@@ -169,12 +169,14 @@ def _entry_discover(app):
 def _entry_record_summary(app):
     from types import SimpleNamespace
     from app.services import project_link_reader, record_summary
-    project_link_reader.fetch = lambda url: "實習內容很多字" * 30
-    evidence = SimpleNamespace(file_path=None, external_url="https://github.com/x/y")
-    try:
-        record_summary.draft_summary(None, _student(), evidence)
-    except AIUnavailable as exc:
-        return str(exc)
+    # 要用 MonkeyPatch 包起來：直接指定會一直留著，害後面讀連結的測試全部失效
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(project_link_reader, "fetch", lambda url: "實習內容很多字" * 30)
+        evidence = SimpleNamespace(file_path=None, external_url="https://github.com/x/y")
+        try:
+            record_summary.draft_summary(None, _student(), evidence)
+        except AIUnavailable as exc:
+            return str(exc)
 
 
 def _entry_resume_bio(app):

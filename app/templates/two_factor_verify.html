@@ -29,7 +29,7 @@
         <button class="button" type="submit">確認登入 →</button>
       </form>
       {% if has_passkey %}
-      <div class="mt-1" data-tour="已註冊通行金鑰的話，可以改用電腦的 Windows Hello 或指紋登入。" data-tour-order="2">
+      <div class="mt-1" data-tour="有通行金鑰時，可用 Windows Hello 或指紋登入。" data-tour-order="2">
         <p class="small">或改用<b>通行金鑰</b>（Windows Hello、指紋、手機）：</p>
         <form method="post" action="{{ url_for('two_factor.login_passkey') }}" id="passkey-login-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

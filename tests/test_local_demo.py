@@ -106,8 +106,13 @@ def test_local_demo_accounts_open_only_their_role_workspaces():
         response = client.post("/login", data={"csrf_token": token,
                                                "username": f"{role}_demo", "password": "demo2026"})
         assert response.status_code == 302
-        assert response.headers["Location"].endswith(path)
-        assert client.get(path).status_code == 200
+        if role == "admin":
+            # 11-28 資安：展示站的管理員一定要第二步驗證，其他角色照舊
+            assert response.headers["Location"].endswith("/login/two-factor/setup")
+            assert client.get(path).status_code != 200
+        else:
+            assert response.headers["Location"].endswith(path)
+            assert client.get(path).status_code == 200
         client.post("/logout")
 
 
