@@ -61,6 +61,21 @@ def demo_site():
     return bool(current_app.config.get("LOCAL_DEMO_MODE"))
 
 
+def direct_local_request():
+    """這次連線是不是直接在伺服器電腦上開的（沒經過 ngrok 等對外通道）。
+    對外通道一定會加 X-Forwarded-For；主機名稱也必須是 localhost 或 127.0.0.1。"""
+    from flask import request
+    return (request.remote_addr in ("127.0.0.1", "::1") and not request.headers.get("X-Forwarded-For")
+            and request.host.split(":")[0] in ("127.0.0.1", "localhost"))
+
+
+def first_setup_must_be_local(user):
+    """示範站管理員的第一次綁定只能在伺服器電腦上做（2026-11-28，風險評鑑 R4）：
+    示範站密碼公開，不限制的話，第一個登入的人就能綁上自己的手機。"""
+    public_passwords = demo_site() or bool(current_app.config.get("DEMO_ACCOUNTS"))  # run_demo.py 沒設 LOCAL_DEMO_MODE
+    return public_passwords and user.role == "admin" and not user.two_factor_enabled
+
+
 def required_for(user):
     """這個帳號是不是一定要雙重驗證：只有學校信箱 @stu.ukn.edu.tw 的帳號（2026-11-18 使用者決定）。"""
     if demo_site():
@@ -161,6 +176,8 @@ def reset(user, actor, reason="admin"):
     user.two_factor_enabled_at = None
     user.two_factor_last_counter = None
     UserBackupCode.query.filter_by(user_id=user.id).delete()
+    from app.services import passkey
+    passkey.remove_all(user)  # 通行金鑰是加在驗證碼之上的，重設時一起清掉（2026-11-28）
     audit_service.record(actor, "two_factor.reset", "user", user.id, detail={"by": reason})
 
 

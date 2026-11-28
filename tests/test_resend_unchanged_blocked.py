@@ -48,7 +48,7 @@ def test_pending_or_confirmed_reviews_are_not_blocked(app):
 
 def test_resend_route_blocks_and_explains(app, monkeypatch):
     stu_id, pid = _returned(app)
-    monkeypatch.setattr("app.services.student_rules.review_block_reason", lambda user: None)
+    monkeypatch.setattr("app.services.student_rules.review_block_reason", lambda *args, **kwargs: None)
     monkeypatch.setattr("app.services.target_preferences.formal_error", lambda *a, **k: None)
     client = login(app, "stu")
     response = client.post(f"/student/targets/{pid}/review")

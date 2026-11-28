@@ -28,13 +28,15 @@
 
   {% else %}
   <section class="work-panel mb-1" data-batch-upload data-tour="照範例檔填好名單上傳，會先預覽不會馬上建立。" data-tour-order="1">
-    <h2>1. 選檔案</h2>
+    <h2>1. 選檔案或直接貼上</h2>
     <p class="small">第一列要是欄位名稱：{% for name in columns %}<b>{{ name }}</b>{% if name not in required %}（選填）{% endif %}{% if not loop.last %}、{% endif %}{% endfor %}。學校信箱不填，系統會用「學號@stu.ukn.edu.tw」。學號要 9 碼數字。</p>
     <p class="small">範例檔：<a href="{{ url_for('admin.student_batch_sample_xlsx') }}" data-sample="xlsx">下載 Excel 範例</a>｜<a href="{{ url_for('admin.student_batch_sample_csv') }}" data-sample="csv">下載 CSV 範例</a>（內容都是測試資料）</p>
     <form method="post" action="{{ url_for('admin.student_batch_preview') }}" enctype="multipart/form-data" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="field">學生名單檔<input type="file" name="file" accept=".csv,.xlsx" required></label>
-      <div><button class="button" type="submit">上傳並預覽</button></div>
+      <label class="field">學生名單檔<input type="file" name="file" accept=".csv,.xlsx"></label>
+      <label class="field">或直接貼上名單<small>從 Excel 選好幾列複製貼上即可；每行一位，依序是學號、姓名、班級、入學學年度（學校信箱可省略）。第一行是欄位名稱也可以。有貼上就用貼上的。</small>
+        <textarea name="rows_text" rows="6" placeholder="113534901	測試生甲	五資三忠	113" data-batch-paste></textarea></label>
+      <div><button class="button" type="submit">預覽</button></div>
     </form>
   </section>
   {% endif %}

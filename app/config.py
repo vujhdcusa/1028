@@ -42,6 +42,8 @@ class Config:
     ADMIN_IDLE_MINUTES = int(os.getenv("ADMIN_IDLE_MINUTES", "15"))
     # 加密 Authenticator 金鑰用；沒設就由 SECRET_KEY 推導（換 SECRET_KEY 後大家要重設雙重驗證）
     TWO_FACTOR_KEY = os.getenv("TWO_FACTOR_KEY")
+    # 通行金鑰（2026-11-28，app/services/passkey.py）：只接受這些網域，逗號分隔；空白表示依連線的主機名稱
+    PASSKEY_RP_IDS = os.getenv("PASSKEY_RP_IDS", "")
     # 電子郵件通知（2026-11-12，app/services/email_notify.py）。只放 .env，不要把真實帳密寫進程式或文件。
     # .env 範例（數值換成學校提供的）：
     #   MAIL_SMTP_HOST=smtp.example.edu.tw

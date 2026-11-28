@@ -37,7 +37,7 @@
 {% set cur_href = staff_nav_current(groups, active, request.path) %}
 {% set name = user.display_name or user.username %}
 {% set role_label = {"teacher": "導師", "staff": "科助", "admin": "系統管理員"}.get(user.role, "") %}
-{% if user.role == "staff" and user.job_title in ("主任", "副主任") %}{% set role_label = "科主任" ~ ("（副主任）" if user.job_title == "副主任" else "") %}
+{% if user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任") %}{% set role_label = "科主任" ~ ("（副主任）" if user.job_title == "副主任" else ("（代理）" if user.job_title == "代理主任" else "")) %}
 {% elif user.role == "teacher" and user.job_title %}{% set role_label = "導師 · " ~ user.job_title %}{% endif %}
 <header class="topbar" role="banner">
   <button type="button" class="topbar__menu" data-sidebar-open aria-label="開啟選單" aria-expanded="false" aria-controls="staff-sidebar">{{ sicon("menu") }}</button>
@@ -58,6 +58,11 @@
         {# 設計評審 2026-11-25（使用者要求）：字體大小、外觀、折射、玻璃、特效和學生端用同一組（js/student-v2.js 插在這裡），五個角色一致 #}
         <button type="button" class="account-menu__item" data-tour-start hidden>看這頁的導覽</button>
         {% if show_two_factor %}<a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>{% endif %}
+        {% for role, role_name, current in identity_choices(user) %}{% if loop.first %}<p class="account-menu__who small">切換身分</p>{% endif %}
+        <form method="post" action="{{ url_for('identity.switch') }}" data-identity-switch>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="account-menu__item" type="submit" name="role" value="{{ role }}"{% if current %} aria-current="true" disabled{% endif %}>{{ role_name }}{% if current %}（目前）{% endif %}</button>
+        </form>{% endfor %}
         <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
         <button type="button" class="account-menu__item" data-side-toggle aria-pressed="false">{{ sicon("swapside") }}<span class="side-toggle-label">選單位置：靠左</span></button>

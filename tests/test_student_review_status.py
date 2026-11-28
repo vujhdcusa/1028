@@ -117,7 +117,7 @@ def test_home_page_shows_returned_card_with_reason_link(app):
     html = client.get("/student/dashboard").get_data(as_text=True)
     assert "導師請你修改" in html
     assert re.search(rf'href="[^"]*/{ids[3]}[^"]*#review"', html)  # 卡片直接連到該校系的送審區
-    assert re.search(r"待處理\s*<b>1</b>", html)
+    assert re.search(r"待確認\s*<b>1</b>", html)
 
 
 def test_guide_card_returned_comes_first_and_points_to_gap_page(app):

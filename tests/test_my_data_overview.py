@@ -113,7 +113,7 @@ def test_filtered_list_pages_keep_my_data_nav_lit(tmp_path):
     client = login(app)
     for category in ("internship", "coursework", "award"):
         html = client.get(f"/student/portfolio?category={category}").get_data(as_text=True)
-        assert 'aria-label="我的資料"' in html, category
+        assert 'aria-label="我的資料的分類"' in html, category
         labels = _current_labels(html)
         lit = {"internship": "實習", "coursework": "學習檔案", "award": "活動與經歷"}[category]
         assert "我的資料" in labels and lit in labels, (category, labels)

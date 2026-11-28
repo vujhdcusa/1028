@@ -15,7 +15,8 @@ class AssignmentError(ValueError):
 def add(actor, teacher_id, class_name, school_year):
     teacher = db.session.get(User, teacher_id or 0)
     class_name = (class_name or "").strip()
-    if not teacher or teacher.role != "teacher" or not teacher.is_active:
+    from app.services import identities
+    if not teacher or not teacher.is_active or not identities.has_role(teacher, "teacher"):
         raise AssignmentError("請選擇導師帳號")
     if not class_name or not school_year:
         raise AssignmentError("請填寫班級與學年度")
@@ -45,6 +46,7 @@ def page_data():
     from datetime import date
     from app.models import StudentProfile
     from app.services.journey_service import academic_year_of
+    from app.services import identities
     # 2026-11-26 管理員走查：班級名稱打錯一字，導師就看不到學生，畫面卻沒有任何提示。
     # 清單每班顯示學生人數（0 人標警示），並列出本學年度還沒有導師的班級；學年度預填本學年度。
     class_counts = Counter(p.class_name for p in StudentProfile.query.all() if p.class_name)
@@ -53,7 +55,8 @@ def page_data():
     covered = {a.class_name for a in advisors if a.school_year == current_year}
     return {
         "advisors": advisors,
-        "teachers": User.query.filter_by(role="teacher", is_active=True).order_by(User.display_name).all(),
+        "teachers": User.query.filter(User.id.in_(identities.teacher_ids_subquery()), User.is_active.is_(True))
+                    .order_by(User.display_name).all(),  # 2026-11-28 身分組：切到科辦的導師也列出
         "class_names": sorted(class_counts),
         "class_counts": class_counts,
         "current_year": current_year,

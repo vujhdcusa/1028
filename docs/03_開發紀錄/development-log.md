@@ -1,3 +1,86 @@
+## 2026-11-29｜Claude｜老師名單補陳宗騰（21 位）
+
+- 使用者從資圖中心軟體開發組網頁找到陳宗騰老師（副教授兼資圖中心主任，也是任課老師）。`roster_seed.TEACHERS` 加第 21 位（帳號 `t_21`），測試改成老師 21、總帳號 398；`run_demo.py` 註解同步。
+- 本機 `instance/teacher_emails.csv` 加上他的學校信箱（共 13 位，不提交）；桌面 `資管科老師信箱.xlsx` 加一列。
+- 驗證：`tests/test_roster_seed.py` 6 項通過。高峰條件文件（主專案 `示範資料條件_高峰400帳號_2026-11-28.md`）仍寫老師 20，待更新。
+
+## 2026-11-29｜Claude｜導師學校信箱只存本機，報告時可用 Google 一鍵登入
+
+- 目標：使用者要讓導師在報告現場直接用學校 Google 一鍵登入；信箱是真實老師的聯絡方式，使用者決定只存本機、不寫進程式。
+- 做法：`app/services/roster_seed.py` 新增 `apply_local_emails()`，讀 `instance/teacher_emails.csv`（每列「姓名,信箱」，`instance/` 已在 `.gitignore`）；替同名、還沒有信箱的老師或科辦帳號填上。已有信箱的不覆蓋、信箱被別人用掉的跳過；測試模式不讀本機檔。`seed()` 回傳多一個 `emails` 筆數，`run_demo.py` 與 `flask seed-roster` 都會順便填。
+- 本機檔：`instance/teacher_emails.csv` 放了 12 位（導師名單圖片 7 位，加上使用者登入的學校 Moodle 個人頁公開的 5 位：嚴竹華、李岳倫、許惠雅、張丕白、秦宥林），`git check-ignore` 確認不會提交。李春南、謝印展的個人頁沒有公開信箱，另外 6 位兼任老師在 Moodle 搜尋不到，都沒有填、也沒有用帳號猜信箱。整理表另存使用者桌面 `資管科老師信箱.xlsx`（不在專案裡）。
+- 驗證：`tests/test_roster_seed.py`、`test_identities.py`、`test_backup_password.py` 共 43 項通過（新增 2 項：填信箱不覆蓋、測試模式不讀本機檔）。
+- 下一步：重開測試站後，老師帳號才會有信箱；在別的資料夾或正式機器要另外放一份這個檔。尚未提交。
+
+## 2026-11-29｜Claude｜箭頭、批次貼上名單、Google 帳號的備用密碼
+
+- 目標：使用者看不出哪些欄位能點開；批次新增學生只能上傳檔案；只用學校 Google 登入的學生沒辦法自己設系統密碼（使用者決定保留系統密碼當 Google 當掉時的備用）。
+- 做法：
+  - 教職員頁展開欄位加上和側欄一樣的箭頭；逐頁檢查管理員、導師、主任、學生約 100 頁，另補 9 種看不出能點開的欄位。
+  - 批次新增學生可直接貼上（從 Excel 複製，Tab 或逗號分隔，有無欄位名稱列都可）。
+  - 帳號表新增 `password_unset`（遷移 `i20261129a01`）：只用 Google 登入建立的帳號標成「還沒設系統密碼」；本人登入後先提醒設備用密碼（可按之後再說），設定時不用輸入目前密碼；操作紀錄 `user.password_set`。
+- 驗證：相關測試 148 項通過、遷移相關 48 項通過；成績單與目標校系頁截圖確認箭頭位置。
+- 資料庫：資料表 76 張（加 `user_identities`）；`users` 多一個欄位 `password_unset`。資料字典與 ERD 圖一合併時要一起更新。
+- 下一步：完整測試；使用者在測試站看過後再決定合併。
+
+## 2026-11-28｜Claude｜身分組（一人多身分、可切換）＋高峰名單灌入
+
+- 目標：學校實際有一人多身分（周建羽是導師，也是代理主任）。使用者要在審核現場示範：管理員給帳號「身分組」，本人在導師、主任之間切換；同時灌入高峰時期名單，導師由主任在現場指派。
+- 分支：`claude/roles-1128`（從 `claude/integration-1126` 開），設計 `docs/superpowers/specs/2026-11-28-identity-groups-design.md`、計畫 `docs/superpowers/plans/2026-11-28-identity-groups.md`。
+- 做法：新資料表 `user_identities` 記可切換的身分；`users.role`／`job_title` 當作目前身分，切換就改這兩欄，原有權限檢查不用改。身分組只能是老師或科辦，管理員、學生不行。查「誰是導師」改看身分組，切到主任時班級仍有導師。新增「代理主任」職稱，權限同主任。
+- 名單：`flask seed-roster`（展示站重建時自動帶入），老師 20 位與科助蘇渝婷用官網公開真名（使用者決定的例外，只放姓名職稱），學生 376 位假名（10 班各 36、延畢 6 位不掛班、轉學生 10 位）；不預先指派導師、不預先給主任。400 個帳號密碼相同，雜湊只算一次共用。
+- 修改檔案：`app/models/identity.py`、`app/services/identities.py`、`app/services/roster_seed.py`、`app/routes/identity.py`、`migrations/versions/h20261128a01_user_identities.py`、`app/services/teacher_scope.py`、`app/services/class_assignment_service.py`、`app/services/staff_roles.py`、`app/services/staff_accounts.py`、`app/services/certificate_service.py`、`app/services/staff_nav.py`、`app/services/audit_service.py`、`app/routes/main.py`、`app/__init__.py`、`app/templates/admin_accounts.html`、`app/templates/partials/staff_shell.html`、`app/templates/partials/assistant.html`、`scripts/run_demo.py`、`tests/test_identities.py`、`tests/test_roster_seed.py`。
+- 驗證：身分組與名單 31 項通過；班級指派、主任、科辦帳號、獎狀相關 77 項通過；整套測試結果見回報。資料表 75 → 76。
+- 還沒做：轉學生目前只在姓名後標「（轉學生）」，延畢生也沒有標示；學生的成績、證照等明細還沒灌。
+- 下一步：使用者實測切換身分；確認後合併、推送另外問。
+
+## 2026-11-28｜Claude｜推送前整套測試第二輪
+
+- 目標：併入下午的新提交後，整套測試要全部通過。在 `fc7683bb` 跑整套：3205 通過、11 沒過、1 略過。
+- 原因：下午「動線簡化」讓 6 項沒過（五年規劃改在年級篩選頁、分類列改名、首頁導覽句超過 30 字）；管理員登入資安讓展示站快速登入那 1 項沒過（改版是刻意的）；讀連結的 4 項是 `test_admin_ai_switches.py` 換掉函式後沒有還原。另外管理員第二步驗證頁有一句導覽超過 30 字。
+- 修改檔案：`app/templates/student_home.html`、`app/templates/two_factor_verify.html`（兩句導覽縮短），以及 `tests/` 裡 4 個測試檔。
+- 驗證：受影響的測試檔通過；整套重跑結果見回報。
+- 下一步：整套通過後併入整合分支，詢問推送目標。
+
+## 2026-11-28｜Claude｜推送前整套測試：修掉沒通過的項目
+
+- 目標：推送前整套測試要全部通過。在 `3e4134ec` 跑整套：3190 通過、15 沒過、1 略過。
+- 原因：8 項是畫面或流程改版後舊測試沒跟著改（五年資料夾搬到總覽、側欄多了「發布公告」、首頁改叫「待確認」、巡查先到各校網站找、導師空白建議改成留在原頁、測試用的假函式參數太少，側欄兩個身分各算一項）；1 項是 `design-system.css` 有一行字級沒用變數；6 項只在乾淨副本的執行環境出現（辨識裝置環境變數、上傳上限讀到主資料夾的 `.env`、連外部網站的 4 項重跑通過）。
+- 修改檔案：`app/static/css/design-system.css`（一行字級），以及 `tests/` 裡 7 個測試檔。
+- 驗證：相關 8 個測試檔 91 項通過。整套重跑結果見回報。
+- 發現但沒改：首頁「待確認」的數字含導師退回的備審，點進去的「我的檔案」看不到那一筆；`.env.example` 的上傳上限仍寫 10MB，和程式預設 30MB 不同，照範例設定的電腦只能傳 10MB。
+- 下一步：整套通過後詢問推送目標。
+
+## 2026-11-28｜Claude｜管理員登入資安（ISO 27001 風險評鑑＋通行金鑰）
+
+- 目標：公開展示站的管理員不用第二步驗證，密碼又顯示在登入頁（風險評鑑 R1，9 分）。使用者決定照 ISO 27001 的方法處理：先做風險評鑑，再依風險加控制措施，並加通行金鑰。
+- 文件（`D:\democase\ai\docs\01_正式規格\正式報告書\資安管理_ISO27001\`）：
+  - 01 範圍與資產清冊：15 項資產。
+  - 02 風險評鑑表：12 條風險，接受準則為 6 分以上必處理。
+  - 03 適用性聲明：93 項，是 40、部分 24、否 29（逐列計算）。
+  - 04 事件處理程序。
+- 程式：
+  - 通行金鑰：新資料表 `user_passkeys`（遷移 `g20261128a01`）、`app/services/passkey.py`、`app/static/js/passkey.js`；帳號頁可新增、改名、移除；登入第二步可改用通行金鑰。要先開六位數驗證碼才能加。
+  - 管理員一定要第二步驗證：展示站也要（`run_demo.py`、`app/__init__.py`），功能開關隱藏雙重驗證時也不能跳過（`main._finish_login`、`two_factor.closed_when_hidden`）。這一點改了 11-18「示範站一律不要」與 11-25「隱藏時不要求」兩項決定的管理員部分；其他角色照舊。
+  - 第一次綁定只能在伺服器電腦上直接連線（沒有 `X-Forwarded-For`、主機是 localhost）。
+  - 展示站重開時保留管理員的驗證碼、備用碼、通行金鑰（`read_admin_security`、`restore_admin_security`）。
+  - 快速登入不列管理員；管理員密碼改從 `.env` 的 `DEMO_ADMIN_PASSWORD` 讀。
+  - 重設雙重驗證時一併清掉通行金鑰。
+- 修改檔案：
+  - `app/models/user.py`、`app/models/__init__.py`、`migrations/versions/g20261128a01_user_passkeys.py`
+  - `app/services/passkey.py`、`app/services/two_factor.py`、`app/services/security_check.py`、`app/services/audit_service.py`
+  - `app/routes/two_factor.py`、`app/routes/main.py`、`app/__init__.py`、`app/config.py`、`app/demo.py`
+  - `app/static/js/passkey.js`
+  - `app/templates/two_factor_verify.html`、`two_factor_account.html`、`two_factor_local_only.html`、`admin_login.html`、`admin_settings.html`、`partials/login_parts.html`
+  - `scripts/run_demo.py`、`requirements.txt`、`.env.example`
+  - `tests/test_passkey.py`（新）、`tests/test_two_factor.py`、`tests/test_local_demo.py`
+- 安裝：`webauthn==3.0.1` 到 `D:\democase\ai\.venv`（記在安裝與移除清單）。
+- 驗證：
+  - 自動化測試：通行金鑰、雙重驗證、功能開關、登入入口、管理員頁面等相關測試共 94 項通過；另跑管理員與展示站相關的 17 個測試檔 273 項，1 項因管理員不再列在快速登入而改寫後通過。完整測試沒有跑。
+  - 5079 測試站實測：本機可以進第一次綁定；綁定後重開，直接進「輸入驗證碼」，輸入後進入管理後台；新增通行金鑰時伺服器回傳 `localhost` 網域並要求使用者驗證。
+  - Windows Hello 實際註冊要使用者在自己的 Chrome 試。
+- 下一步：使用者實測通行金鑰；合進展示版前在 `.env` 設 `DEMO_ADMIN_PASSWORD`，公開站的啟動設定 `public-demo-5097` 裡的 `Config.ADMIN_TWO_FACTOR_REQUIRED = False` 不影響（`run_demo.py` 直接覆寫為 True）。資料表變 75 張，資料字典與 ERD 圖一要更新。
+
 ## 2026-11-28｜Claude｜手機分類列與選單鈕
 
 - 目標：使用者說左右滑的分類列手機很難用（後面的分類看不到），頂端只有三條線的選單鈕看不懂。

@@ -48,8 +48,12 @@ ACTION_LABELS = {
     "system.two_factor_switch": "管理員切換雙重驗證開關",
     "system.perf_saver_switch": "管理員切換省效能模式",
     "user.password_change": "修改密碼",
+    "user.password_set": "設定備用密碼",
     "staff.account.create": "新增教職員帳號",
     "staff.job_title.update": "修改職稱",
+    "identity.add": "給身分組",
+    "identity.remove": "拿掉身分組",
+    "identity.switch": "切換身分",
     "admin.transfer_student.create": "管理員建立轉科／轉學生帳號",
     "transfer_review.submitted": "轉科案件送核",
     "transfer_review.confirm": "轉科案件確認",
@@ -129,6 +133,9 @@ ACTION_LABELS = {
     "two_factor.failed": "雙重驗證碼錯誤",
     "two_factor.backup_code": "使用雙重驗證備用碼",
     "two_factor.backup_regenerate": "重新產生備用碼",
+    "passkey.add": "新增通行金鑰",
+    "passkey.login": "用通行金鑰登入",
+    "passkey.remove": "移除通行金鑰",
 }
 
 

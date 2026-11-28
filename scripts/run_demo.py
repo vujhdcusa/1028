@@ -64,8 +64,73 @@ DEMO_ACCOUNTS = [
      "name": "陳主任", "note": "核准電子獎狀、核准表單上架"},
     {"role": "staff", "label": "科辦", "username": "staff01", "password": DEMO_PASSWORD,
      "name": "林科助", "note": "科助：審核、建立電子獎狀"},
-    {"role": "admin", "label": "管理者", "username": "admin", "password": DEMO_PASSWORD, "name": "系統管理者"},
+    # 管理員不放密碼：不出現在快速登入，要自己輸入密碼並通過第二步驗證（2026-11-28，風險評鑑 R1）
+    {"role": "admin", "label": "管理者", "username": "admin", "password": None, "name": "系統管理者"},
 ]
+
+# 管理員密碼改由 .env 的 DEMO_ADMIN_PASSWORD 設定；沒設才沿用示範密碼（啟動時會提醒）
+ADMIN_PASSWORD = os.environ.get("DEMO_ADMIN_PASSWORD") or DEMO_PASSWORD
+
+# 展示資料庫每次重開都重建：管理員的驗證碼、備用碼、通行金鑰在重建前讀出、重建後寫回（風險評鑑 R5）
+ADMIN_SECURITY_TABLES = {"user_backup_codes": ("code_hash", "used_at", "created_at"),
+                         "user_passkeys": ("credential_id", "public_key", "sign_count", "name", "rp_id",
+                                           "created_at", "last_used_at")}
+
+
+def read_admin_security(db_path):
+    """從舊的展示資料庫讀出管理員的第二步驗證設定；沒有就回傳 None。只讀，不改檔。"""
+    import sqlite3
+    if not Path(db_path).is_file():
+        return None
+    try:
+        con = sqlite3.connect(f"file:{Path(db_path).as_posix()}?mode=ro", uri=True)
+    except sqlite3.Error:
+        return None
+    try:
+        row = con.execute("SELECT id, two_factor_secret, two_factor_enabled_at, two_factor_last_counter "
+                          "FROM users WHERE username = 'admin'").fetchone()
+        if not row or not row[1] or not row[2]:
+            return None
+        saved = {"secret": row[1], "enabled_at": row[2], "last_counter": row[3]}
+        tables = {name for (name,) in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        for table, columns in ADMIN_SECURITY_TABLES.items():
+            saved[table] = ([dict(zip(columns, r)) for r in
+                             con.execute(f"SELECT {', '.join(columns)} FROM {table} WHERE user_id = ?", (row[0],))]
+                            if table in tables else [])
+        return saved
+    except sqlite3.Error:
+        return None
+    finally:
+        con.close()
+
+
+def restore_admin_security(saved):
+    """把 read_admin_security 讀出的設定寫回新建的展示資料庫。金鑰解不開（換了 SECRET_KEY）就放棄。"""
+    from datetime import datetime
+    from app.models import UserBackupCode, UserPasskey
+    from app.services import two_factor
+    if not saved:
+        return False
+    if two_factor.decrypt_secret(saved["secret"]) is None:
+        print("注意：管理員驗證碼金鑰解不開（SECRET_KEY 或 TWO_FACTOR_KEY 改過），要在伺服器電腦上重新綁定。")
+        return False
+
+    def as_time(value):
+        return datetime.fromisoformat(value) if isinstance(value, str) else value
+
+    admin = User.query.filter_by(username="admin").one()
+    admin.two_factor_secret = saved["secret"]
+    admin.two_factor_enabled_at = as_time(saved["enabled_at"])
+    admin.two_factor_last_counter = saved["last_counter"]
+    for row in saved.get("user_backup_codes", []):
+        db.session.add(UserBackupCode(user_id=admin.id, code_hash=row["code_hash"], used_at=as_time(row["used_at"]),
+                                      created_at=as_time(row["created_at"])))
+    for row in saved.get("user_passkeys", []):
+        db.session.add(UserPasskey(user_id=admin.id, credential_id=row["credential_id"], public_key=row["public_key"],
+                                   sign_count=row["sign_count"] or 0, name=row["name"], rp_id=row["rp_id"],
+                                   created_at=as_time(row["created_at"]), last_used_at=as_time(row["last_used_at"])))
+    db.session.commit()
+    return True
 
 
 SAMPLE_DIR = Path(os.environ.get("DEMO_SAMPLE_DIR") or "D:/democase/ai/docs/OCR測試資料")
@@ -115,7 +180,7 @@ def seed():
     staff = User(username="staff01", display_name="林科助", role="staff", job_title="科助")
     chief = User(username="chief01", display_name="陳主任", role="staff", job_title="主任")  # 僅為測試資料
     for user in (student, teacher, admin, staff, chief):
-        user.set_password(DEMO_PASSWORD)
+        user.set_password(ADMIN_PASSWORD if user is admin else DEMO_PASSWORD)
         db.session.add(user)
     db.session.flush()
     db.session.add(StudentProfile(user_id=student.id, student_no="113534901", class_name="資管科三甲", admission_year=113))
@@ -318,7 +383,8 @@ class DemoRequestHandler(WSGIRequestHandler):
 
 
 # 既有的展示資料庫是 create_all 建的、沒有遷移紀錄：新版加的欄位在這裡補上（只加可空白的新欄位，不改不刪資料）
-NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE"))}  # 2026-11-27 校內公告日期
+NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE")),  # 2026-11-27 校內公告日期
+               "users": (("password_unset", "BOOLEAN NOT NULL DEFAULT 0"),)}  # 2026-11-29 備用密碼
 
 
 def add_missing_columns():
@@ -346,8 +412,10 @@ def main():
     if existing_instance:
         if not demo_db.is_file() or not uploads.is_dir():
             raise SystemExit("指定的展示資料庫或上傳目錄不存在，停止啟動。")
-    else:
+    saved_admin = None
+    if not existing_instance:
         instance.mkdir(parents=True, exist_ok=True)
+        saved_admin = read_admin_security(demo_db)  # 重建前先讀出管理員的驗證設定（風險評鑑 R5）
         try:
             demo_db.unlink(missing_ok=True)
         except PermissionError:
@@ -362,9 +430,14 @@ def main():
         "DEMO_ACCOUNTS": DEMO_ACCOUNTS,  # 登入頁顯示展示帳號；正式環境不要設定
         # 瀏覽器的 cookie 只分主機、不分埠：同時開 5020、5021 會互相蓋掉登入（10-27 實測問題 6）
         "SESSION_COOKIE_NAME": f"demo_session_{port}",
-        # 示範帳號（密碼公開）一律不要雙重驗證，包含管理員（2026-11-18 使用者要求；正式站仍一定要）
+        # 示範帳號（密碼公開）不要雙重驗證（2026-11-18 使用者要求）；
+        # 管理員例外，11-28 起一定要第二步驗證，第一次綁定只能在伺服器電腦上做（風險評鑑 R1、R4）
         "TWO_FACTOR_REQUIRED": False,
-        "ADMIN_TWO_FACTOR_REQUIRED": False,
+        "ADMIN_TWO_FACTOR_REQUIRED": True,
+        "DEMO_PORT": port,
+        # 11-28 使用者要求：在伺服器電腦上直接開（localhost）時，管理員也有快速登入；經公開網址看不到。
+        # 只有管理員密碼沿用示範密碼時才給；在 .env 設了 DEMO_ADMIN_PASSWORD 就不顯示
+        "DEMO_ADMIN_QUICK_PASSWORD": None if os.environ.get("DEMO_ADMIN_PASSWORD") else DEMO_PASSWORD,
     })
     app.config["DOCUMENT_ANALYSIS_PROVIDER"] = real_ocr_provider(app.config["DOCUMENT_ANALYSIS_PROVIDER"])
     print(f"OCR 模式：{app.config['DOCUMENT_ANALYSIS_PROVIDER']}")
@@ -372,11 +445,20 @@ def main():
         with app.app_context():
             db.create_all()
             seed()
+            from app.services import roster_seed  # 11-28 高峰名單：老師 21、科助 1、學生 376
+            roster_seed.seed()
+            kept = restore_admin_security(saved_admin)
     else:
         with app.app_context():
+            db.create_all()  # 只補新資料表（例如 11-28 的 user_passkeys），不動既有資料
             add_missing_columns()
+            kept = bool(User.query.filter_by(username="admin").first().two_factor_enabled)
     print(f"展示網站：http://127.0.0.1:{port}")
-    print(f"帳號（密碼都是 {DEMO_PASSWORD}）：學生 113534901、113534902、111534903｜導師 teacher01｜科辦 staff01（科助）、chief01（主任）｜管理者 admin")
+    print(f"帳號（密碼都是 {DEMO_PASSWORD}）：學生 113534901、113534902、111534903｜導師 teacher01｜科辦 staff01（科助）、chief01（主任）")
+    print("管理者 admin：密碼" + ("由 .env 的 DEMO_ADMIN_PASSWORD 設定" if os.environ.get("DEMO_ADMIN_PASSWORD")
+                                 else "沿用示範密碼（建議在 .env 設 DEMO_ADMIN_PASSWORD）") + "，登入一定要第二步驗證。")
+    print("管理者的驗證設定：" + ("已保留，照常用手機或通行金鑰登入。" if kept
+                              else f"還沒綁定，請在這台電腦上開 http://localhost:{port}/admin/login 完成第一次設定。"))
     app.run(port=port, debug=False, request_handler=DemoRequestHandler)
 
 

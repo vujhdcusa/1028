@@ -19,7 +19,8 @@ def create_app(config_overrides=None):
     # 雙重驗證：自動化測試與本機展示站（帳號密碼公開在登入頁）預設不強制，仍可自己到帳號選單開啟
     if (app.config.get("TESTING") or app.config.get("LOCAL_DEMO_MODE")) and "TWO_FACTOR_REQUIRED" not in (config_overrides or {}):
         app.config["TWO_FACTOR_REQUIRED"] = False
-    if (app.config.get("TESTING") or app.config.get("LOCAL_DEMO_MODE")) and "ADMIN_TWO_FACTOR_REQUIRED" not in (config_overrides or {}):
+    # 管理員：只有自動化測試預設不強制；本機展示站 11-28 起也要（密碼公開，風險評鑑 R1）
+    if app.config.get("TESTING") and "ADMIN_TWO_FACTOR_REQUIRED" not in (config_overrides or {}):
         app.config["ADMIN_TWO_FACTOR_REQUIRED"] = False
     if app.config.get("TESTING") and "OCR_QUEUE_MODE" not in (config_overrides or {}):
         app.config["OCR_QUEUE_MODE"] = "inline"
@@ -118,6 +119,15 @@ def create_app(config_overrides=None):
     app.register_blueprint(account_password_bp)
     from app.routes.term_review import term_review_bp
     app.register_blueprint(term_review_bp)
+    from app.routes.identity import identity_bp  # 2026-11-28 身分組
+    app.register_blueprint(identity_bp)
+
+    @app.cli.command("seed-roster")
+    def seed_roster_command():
+        """灌入高峰時期名單（老師、科助真名；學生假名）。可重複執行，不會重複新增。"""
+        from app.services import roster_seed
+        added = roster_seed.seed()
+        print("已新增：" + "、".join(f"{k} {v}" for k, v in added.items()))
 
     @app.cli.command("reset-2fa")
     @click.argument("username")
@@ -129,9 +139,9 @@ def create_app(config_overrides=None):
         if user is None:
             print(f"找不到帳號 {username}。")
             return
-        two_factor.reset(user, None, reason="cli")
+        two_factor.reset(user, None, reason="cli")  # 驗證碼、備用碼、通行金鑰一起清掉
         db.session.commit()
-        print(f"已重設 {username} 的雙重驗證，下次登入要重新設定。")
+        print(f"已重設 {username} 的雙重驗證（含通行金鑰），下次登入要重新設定。")
     app.register_blueprint(announcement_bp)
 
     @app.cli.command("agent-check")

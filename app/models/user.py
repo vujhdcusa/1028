@@ -35,6 +35,8 @@ class User(db.Model):
     calendar_token = db.Column(db.String(64), unique=True, nullable=True)
     email_notify = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
     google_sub = db.Column(db.String(255), unique=True, nullable=True, index=True)
+    # 2026-11-29：只用學校 Google 登入建立的帳號，系統密碼是沒人知道的亂碼；本人登入後可直接設一組備用密碼
+    password_unset = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     # 教職員職稱（11-10）：科辦可以有很多人，用職稱區分主任、副主任、科助、其他行政人員；學生不用
     job_title = db.Column(db.String(30), nullable=True)
@@ -65,6 +67,13 @@ class User(db.Model):
         if not password_input_ok(password):
             raise ValueError("密碼不能含有看不見的控制字元，長度也不能超過 256 字。")
         self.password_hash = generate_password_hash(password)
+        self.password_unset = False
+
+    def set_unknown_password(self):
+        """只用學校 Google 登入：密碼設成沒人知道的亂碼，本人之後可以直接設一組備用密碼。"""
+        import secrets
+        self.password_hash = generate_password_hash(secrets.token_urlsafe(32))
+        self.password_unset = True
 
     def check_password(self, password):
         if not password_input_ok(password):
@@ -85,6 +94,22 @@ class UserBackupCode(db.Model):
     code_hash = db.Column(db.String(255), nullable=False)
     used_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class UserPasskey(db.Model):
+    """通行金鑰（FIDO2／WebAuthn，2026-11-28）：第二步驗證的另一種方式，擋得了釣魚網站。
+    只存公鑰，私鑰留在使用者的電腦或手機裡。網域（rp_id）不同就是不同的金鑰，本機網址與公開網址要各自註冊。"""
+    __tablename__ = "user_passkeys"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    credential_id = db.Column(db.String(512), unique=True, nullable=False)  # base64url
+    public_key = db.Column(db.Text, nullable=False)  # base64url（COSE 格式公鑰）
+    sign_count = db.Column(db.Integer, nullable=False, default=0)
+    name = db.Column(db.String(60), nullable=False)
+    rp_id = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    last_used_at = db.Column(db.DateTime, nullable=True)
 
 
 class StudentProfile(db.Model):

@@ -133,7 +133,8 @@ def test_patrol_searches_before_checking_sources(app):
     result = run_patrol(admin(), decide=None, fetch=fetch, generate=generate, search=search, resolve=lambda uri: uri)
 
     tools = [step["tool"] for step in result["steps"]]
-    assert tools[0] == "search_sources" and tools.index("search_sources") < tools.index("check_sources")
+    # 11-27 起先到各校招生網站找（不需要 AI），再上網搜尋，最後檢查
+    assert tools.index("crawl_school_sites") < tools.index("search_sources") < tools.index("check_sources")
     assert PublicSource.query.filter_by(url="https://www.jctv.ntut.edu.tw/enter/116.pdf").count() == 1
     assert "找到" in result["summary"]
 

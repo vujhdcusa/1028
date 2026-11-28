@@ -112,13 +112,13 @@ def test_credential_confirmation_rejects_bad_issue_date(tmp_path):
     assert response.status_code == 400
 
 
-def test_student_home_shows_record_inside_its_year_folder(tmp_path):
+def test_my_data_shows_record_inside_its_year_folder(tmp_path):
     app = records_app(tmp_path)
     client = app.test_client()
     login(client)
     client.post("/student/portfolio", data={"title": "班級幹部－學藝股長", "category": "leadership", "school_year": "2"})
 
-    html = client.get("/student/dashboard").get_data(as_text=True)
+    html = client.get("/student/my-data?grade=2").get_data(as_text=True)
 
     folder = html.split('data-year-folder="2"', 1)[1].split("data-year-folder=", 1)[0]
     assert "班級幹部－學藝股長" in folder

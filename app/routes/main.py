@@ -91,6 +91,11 @@ WRONG_PAGE = {
 }
 
 
+def _teacher_ids():
+    from app.services import identities
+    return identities.teacher_ids_subquery()
+
+
 def _portal_of(role):
     return next((name for name, portal in PORTALS.items() if role in portal["roles"]), "student")
 
@@ -203,13 +208,14 @@ def save_email_notify():
 def _finish_login(user, next_path=None):
     """帳號密碼或學校 Google 驗證成功後：要雙重驗證的人先到第二步（app/routes/two_factor.py），還不算登入。"""
     from app.routes import two_factor as second_step
-    from app.services import feature_switches, two_factor as two_factor_rules
-    # 2026-11-25 使用者決定：管理員在「功能開關」隱藏雙重驗證時，登入不再要求六位數（金鑰與備用碼保留）
-    if not feature_switches.is_enabled("two_factor"):
+    from app.services import feature_switches
+    # 管理員一定要第二步驗證（11-10 決定）。示範站其他角色不要（11-18 決定），
+    # 但管理員從 11-28 起示範站也要：示範站密碼公開，風險評鑑 R1 是 9 分（docs/01_正式規格/正式報告書/資安管理_ISO27001/）
+    admin_must = user.role == "admin" and current_app.config.get("ADMIN_TWO_FACTOR_REQUIRED", True)
+    # 2026-11-25 使用者決定：「功能開關」隱藏雙重驗證時，登入不再要求六位數（金鑰與備用碼保留）。
+    # 11-28 起管理員例外：開關預設隱藏，又是管理員自己能關，不能拿來跳過管理員的第二步
+    if not feature_switches.is_enabled("two_factor") and not admin_must:
         return _complete_login(user, next_path)
-    # 正式站管理員仍一定要驗證碼（11-10 決定）；示範站一律不要（11-18 決定）
-    admin_must = (user.role == "admin" and current_app.config.get("ADMIN_TWO_FACTOR_REQUIRED", True)
-                  and not two_factor_rules.demo_site())
     if user.role in ("student", "teacher", "staff", "admin") and (admin_must or second_step.needs_second_step(user)):
         return second_step.start(user, next_path)
     return _complete_login(user, next_path)
@@ -240,6 +246,9 @@ def _complete_login(user, next_path=None):
     db.session.commit()
     if user.role == "student" and not next_path and not _welcome_done(user):
         return redirect(url_for("main.student_welcome"))
+    if user.password_unset and user.role != "admin" and not next_path:
+        # 2026-11-29：只用 Google 登入、還沒有系統密碼的人，登入後先請他設一組備用密碼（可以按「之後再說」）
+        return redirect(url_for("account_password.password_page", setup=1))
     return redirect(next_path or url_for(endpoint))  # 被登出前想看的頁面；權限照樣由那一頁檢查
 
 
@@ -456,8 +465,13 @@ def student_welcome_done():
     endpoint = destinations.get(choice, "main.student_dashboard")
     if choice == "schools":
         # 11-27 指導老師：一進來先認識二技的學校 → 直接開二技校系頁，並播放那一頁的導覽（?tour=1）
-        return redirect(url_for(endpoint, track="twotech", tour=1))
-    return redirect(url_for(endpoint, category="activity") if choice == "activity" else url_for(endpoint))
+        target = url_for(endpoint, track="twotech", tour=1)
+    else:
+        target = url_for(endpoint, category="activity") if choice == "activity" else url_for(endpoint)
+    if user.password_unset:
+        # 2026-11-29 使用者：第一次登入看完歡迎頁，接著請他設備用密碼；設好或按「之後再說」再去原本選的地方
+        return redirect(url_for("account_password.password_page", setup=1, next=target))
+    return redirect(target)
 
 
 @main_bp.get("/ocr/acceptance")
@@ -812,7 +826,7 @@ def admin_dashboard():
         todos=todos,
         todo_total=sum(1 for todo in todos if todo["count"]),
         student_count=User.query.filter_by(role="student", is_active=True).count(),
-        teacher_count=User.query.filter_by(role="teacher", is_active=True).count(),
+        teacher_count=User.query.filter(User.id.in_(_teacher_ids()), User.is_active.is_(True)).count(),
         staff_count=User.query.filter_by(role="staff", is_active=True).count(),
     )
 
