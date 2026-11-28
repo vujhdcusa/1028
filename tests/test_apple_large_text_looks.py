@@ -83,8 +83,9 @@ def test_phone_subnav_tabs_stay_compact(browser, tmp_path):
     client = login(make_app(tmp_path))
     with open_page(browser, client, "/student/files", width=375, head_css=DOUBLE) as page:
         page.wait_for_timeout(300)
-        # 2026-11-28：手機分類列只佔一列，其餘左右滑
-        assert page.evaluate("new Set([...document.querySelectorAll('.localnav__row a')].map(a => Math.round(a.getBoundingClientRect().top))).size") == 1
+        # 2026-11-28：手機分類列是三欄格子，九格都看得到、不左右滑
+        assert page.evaluate("(() => { const r = document.querySelector('.localnav__row'); return r.scrollWidth - r.clientWidth; })()") <= 0
+        assert page.evaluate(CUT, ".localnav__inner") == []
 
 
 def test_year_notice_is_not_clipped_at_large_text(browser, tmp_path):

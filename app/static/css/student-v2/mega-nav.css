@@ -115,11 +115,11 @@ html[data-ui="student-v2"] .masthead--student .mainnav__item > a { min-width: 0;
   /* 學生端手機本來只用底部分頁列；這裡把「選單」按鈕找回來，打開全螢幕選單（有第二層） */
   html[data-ui="student-v2"].sv2-js .masthead--student .snav-toggle {
     display: inline-flex !important; order: 3; align-items: center; justify-content: center; gap: 6px; flex: none;
-    min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 22px; background: transparent; color: var(--ink);
-    font-size: 16px; font-weight: 700;
+    min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong, var(--line)); border-radius: 22px; background: var(--card); color: var(--ink);
+    font-size: 16px; font-weight: 700; white-space: nowrap;
   }
   html[data-ui="student-v2"].sv2-js .masthead--student .snav-toggle[aria-expanded="true"] { background: var(--accent-soft); }
-  html[data-ui="student-v2"] .masthead--student .snav-toggle__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* 2026-11-28 使用者：只有三條線看不懂，「選單」兩個字要看得到 */
   html[data-ui="student-v2"] .masthead--student .masthead__tools { order: 4; }
 
   /* F123-9：全螢幕主選單，五個區塊一次列出來；每塊是圓角積木卡片，兩欄，放不下就一欄 */
@@ -172,12 +172,14 @@ html[data-ui="student-v2"] .masthead--student .mainnav__item > a { min-width: 0;
 }
 /* 很窄的手機（320px 附近，字放到最大）：選單鈕與標誌縮一點，頂端列維持一行 */
 @media (max-width: 400px) {
-  html[data-ui="student-v2"].sv2-js .masthead--student .snav-toggle { min-width: 40px; padding: 0 4px; }
+  html[data-ui="student-v2"].sv2-js .masthead--student .snav-toggle { min-width: 40px; padding: 0 10px; gap: 5px; }
   html[data-ui="student-v2"] .masthead--student .brand { padding-right: 0; }
 }
 @media (max-width: 360px) {
   html[data-ui="student-v2"] .masthead--student .brand > span:not(.brand__mark) { display: none; }  /* 只留標誌，名稱已經在頁面標題裡 */
   html[data-ui="student-v2"] .masthead--student .account-menu__caret { display: none; }  /* 帳號鈕只留頭像，騰出位置給「選單」鈕 */
+  /* 320 寬（分割畫面）放不下字，只留圖示；螢幕閱讀器照樣念「選單」 */
+  html[data-ui="student-v2"] .masthead--student .snav-toggle__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 /* ---------- 減少透明度：改成實心底（系統設定，或使用者在帳號選單選了「實心」） ---------- */
@@ -207,9 +209,12 @@ html[data-ui="student-v2"] .masthead--student .mainnav__item > a { min-width: 0;
 .localnav__row a:hover { background: var(--accent-soft); }
 .localnav__row a:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .localnav__row a[aria-current="page"] { background: var(--ink); color: var(--on); font-weight: 700; }
+/* 手機：不要左右滑（會看不到後面的分類），改成三欄格子，九個分類一次全部看得到 */
 @media (max-width: 720px) {
-  .localnav--flat .localnav__inner { padding: 4px; }
-  .localnav__row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .localnav__row::-webkit-scrollbar { display: none; }
-  .localnav__row a { padding: 0 14px; }
+  .localnav--flat .localnav__inner { padding: 6px; border-radius: 20px; }
+  .localnav__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .localnav__row a {
+    justify-content: center; width: 100%; padding: 4px 6px; border-radius: 14px;
+    font-size: 15px; line-height: 1.25; text-align: center; white-space: normal;
+  }
 }

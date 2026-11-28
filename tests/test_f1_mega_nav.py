@@ -109,19 +109,27 @@ def test_phone_menu_shows_everything_in_tile_cards_without_overflow(browser, tmp
 
 
 @pytest.mark.parametrize("width", [320, 375])
-def test_section_row_slides_sideways_on_phone_and_shows_current(browser, tmp_path, width):
+def test_section_row_shows_every_category_on_phone_without_sliding(browser, tmp_path, width):
+    """2026-11-28 使用者：左右滑的分類列手機很難用。改成三欄格子，九格一次全部看得到。"""
     client = login(make_app(tmp_path))
     with open_page(browser, client, "/student/portfolio?category=project", width=width) as page:
         page.wait_for_timeout(400)
-        info = page.evaluate("""() => { const row = document.querySelector('.localnav__row');
-          const cur = row.querySelector('[aria-current=page]').getBoundingClientRect(); const box = row.getBoundingClientRect();
+        info = page.evaluate("""() => { const row = document.querySelector('.localnav__row'); const box = row.getBoundingClientRect();
           const links = [...row.querySelectorAll('a')].map(a => a.getBoundingClientRect());
-          return {slide: row.scrollWidth - row.clientWidth, overflowX: getComputedStyle(row).overflowX,
-                  inView: cur.left >= box.left - 1 && cur.right <= box.right + 1,
-                  minH: Math.min(...links.map(r => r.height)), rows: new Set(links.map(r => Math.round(r.top))).size,
+          return {slide: row.scrollWidth - row.clientWidth, n: links.length,
+                  cut: links.filter(r => r.left < box.left - 1 || r.right > box.right + 1).length,
+                  minH: Math.min(...links.map(r => r.height)), cols: new Set(links.map(r => Math.round(r.left))).size,
                   page: document.documentElement.scrollWidth - document.documentElement.clientWidth}; }""")
-        assert info["overflowX"] == "auto" and info["slide"] > 0 and info["rows"] == 1, info
-        assert info["inView"] and info["minH"] >= 44 and info["page"] == 0, info
+        assert info["n"] >= 9 and info["slide"] <= 0 and info["cut"] == 0 and info["cols"] == 3, info
+        assert info["minH"] >= 44 and info["page"] == 0, info
+
+
+def test_phone_menu_button_shows_its_label(browser, tmp_path):
+    client = login(make_app(tmp_path))
+    with open_page(browser, client, "/student/files", width=375) as page:
+        page.wait_for_timeout(300)
+        box = page.evaluate("(() => { const r = document.querySelector('.snav-toggle__text').getBoundingClientRect(); return [r.width, r.height]; })()")
+        assert box[0] > 20 and box[1] > 10 and page.inner_text(".snav-toggle").strip() == "選單", box
 
 
 def test_section_row_on_desktop_shows_all_categories_without_a_toggle(browser, tmp_path):
