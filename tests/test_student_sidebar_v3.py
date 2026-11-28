@@ -44,7 +44,8 @@ def test_switch_on_uses_the_left_sidebar_with_the_users_groups(tmp_path):
     groups = re.findall(r'class="sidebar__group-name">([^<]+)<', page)
     # 11-29 使用者：「我的檔案」子選單恢復（成績單、企業實習、實習履歷、實務專題、檢定證照、課程學習成果）
     assert groups == ["我的檔案", "學校獎懲和缺曠", "我要升學！", "備審資料"], groups
-    for label in ("成績單", "企業實習", "實務專題", "檢定證照", "課程學習成果", "實習履歷", "匯入獎懲",
+    assert re.search(r'<a class="sidebar__link" href="/student/my-data"', page)  # 11-29：我的資料總覽收在我的檔案底下
+    for label in ("我的資料總覽", "成績單", "企業實習", "實務專題", "檢定證照", "課程學習成果", "實習履歷", "匯入獎懲",
                   "幹部、社團、志工服務", "競賽／獎狀", "匯入缺曠", "推薦排序", "升學時程", "自傳"):
         assert f'<span class="sidebar__text">{label}</span>' in page, label
     # 只有一個子項目的大類直接是一條連結：首頁、畢業門檻
@@ -165,6 +166,7 @@ def test_current_item_by_url(tmp_path, path, label):
 
 @pytest.mark.parametrize("path,label", [
     ("/student/portfolio/new?category=coursework", "課程學習成果"),
+    ("/student/my-data", "我的資料總覽"),
     ("/student/portfolio?category=works", "作品集"),
     ("/student/portfolio?category=clubs", "幹部、社團、志工服務"),
     ("/student/learning-profile/upload?type=transcript", "成績單"),

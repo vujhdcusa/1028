@@ -54,7 +54,9 @@ def student_nav_groups(user, has_transfer_record=False):
         return (label, href, "lock" if label in locks else icon)
 
     # 11-29 使用者：「我的檔案」底下的子選單要恢復（11-28 曾改成單一入口，使用者要求優先做回來）
-    files = [item("成績單", url_for("student.learning_profile"), "file")]
+    # 11-29 使用者：「我的資料總覽」也要收在側欄「我的檔案」底下（恢復子選單時漏了），放第一項
+    files = [("我的資料總覽", url_for("student.my_data"), "folder"),
+             item("成績單", url_for("student.learning_profile"), "file")]
     if has_transfer_record:
         files.append(item("抵免進度", url_for("transfer_credit.student_transfer_credit"), "swap"))
     files += [
