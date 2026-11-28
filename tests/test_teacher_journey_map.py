@@ -182,8 +182,9 @@ def test_student_search_only_shows_own_records_and_function_links():
     client.post("/login", data={"username": "journey-student", "password": "pw"})
     response = client.get("/student/search?q=搜尋活動")
     assert response.status_code == 200
-    assert "獨有搜尋活動" in response.get_data(as_text=True)
-    assert "他人搜尋活動" not in response.get_data(as_text=True)
+    # 11-29 起結果頁會把打到的字標亮
+    assert "獨有<mark>搜尋活動</mark>" in response.get_data(as_text=True)
+    assert "他人" not in response.get_data(as_text=True)
     assert "畢業門檻" in client.get("/student/search?q=畢業").get_data(as_text=True)
     assert client.get("/student/search", query_string={"q": "搜尋活動", "kind": "證照", "format": "json"}).json == {"results": []}
     response = client.get("/student/search", query_string={"q": "搜尋活動", "kind": "經歷", "format": "json"})

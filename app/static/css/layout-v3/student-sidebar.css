@@ -674,3 +674,71 @@ html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none
   /* 還沒載入動畫（沒有滑動底色）時，選中那格自己畫深色膠囊 */
   html[data-layout="v3"] .v3-tabbar:not(:has(.v3-tab-ind[style*="width"])) .v3-tab.is-on { background: var(--ink, #2b2622); }
 }
+
+/* 11-29：使用者的做法——選單靠右時，「我的檔案」自動移到左下角，「＋」放到文字後面；換回左邊時回到右下角、「＋」在前面。
+   泡泡也跟著換邊從左下展開；實習履歷的上一步／下一步往上讓位。 */
+@media (min-width: 901px) {
+  html[data-staff-ui][data-layout="v3"][data-sidebar-side="right"] .v3-files { right: auto !important; left: 24px; }
+  html[data-staff-ui][data-layout="v3"][data-sidebar-side="right"] .v3-files__face { flex-direction: row-reverse; }
+  html[data-staff-ui][data-layout="v3"][data-sidebar-side="right"] .v3-bubbles:not([hidden]) { right: auto; left: 24px; }
+  html[data-staff-ui][data-layout="v3"][data-sidebar-side="right"] .v3-bubble { --fx: calc(var(--col) * -144px - 40px); }
+}
+
+/* 11-29：頂端搜尋框跑版（使用者截圖：放大鏡掉到左下、提示字被切）。
+   原因：學生版通用的搜尋輸入框樣式（外框、底色、高度）優先權比頂端列高，輸入框自己長出一個框把高度撐大。這裡用更高優先權蓋回去。 */
+@media (min-width: 901px) {
+  html[data-layout="v3"] .topbar form.topbar__search { position: relative; flex-wrap: nowrap; }
+  html[data-layout="v3"] .topbar form.topbar__search input[type="search"] {
+    flex: 1 1 auto; width: auto; min-width: 0; height: 40px; min-height: 0; margin: 0; padding: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+    line-height: 40px; font-size: 15px;
+  }
+  html[data-layout="v3"] .topbar form.topbar__search > .sicon { align-self: center; }
+}
+/* 頂端即時搜尋結果（js/layout-v3/topbar-search.js） */
+.tsearch[hidden] { display: none !important; }
+.tsearch {
+  position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 110; max-height: min(460px, calc(100vh - 100px)); overflow: auto;
+  padding: 6px; border: 1px solid var(--line, #d6cdbb); border-radius: 16px; background: var(--card, #fbf8f3); color: var(--ink, #2b2622);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .18); animation: notif-pop-in .18s cubic-bezier(.2, .8, .2, 1);
+}
+.tsearch__group { display: flex; align-items: center; gap: 6px; margin: 8px 10px 4px; font-size: 13px; font-weight: 700; color: var(--muted, #6b625a); }
+.tsearch__item { display: block; padding: 9px 12px; border-radius: 10px; color: var(--ink, #2b2622); text-decoration: none; font-size: 15px; }
+.tsearch__item:hover, .tsearch__item.is-active { background: color-mix(in srgb, var(--accent, #2f6672) 12%, transparent); }
+.tsearch__empty { margin: 0; padding: 14px 12px; color: var(--muted, #6b625a); }
+.tsearch__all { display: block; margin-top: 4px; padding: 10px 12px; border-top: 1px solid var(--line, #d6cdbb); color: var(--accent, #2f6672); font-weight: 700; text-decoration: none; }
+.tsearch__all:hover { background: color-mix(in srgb, var(--accent, #2f6672) 8%, transparent); border-radius: 0 0 10px 10px; }
+
+/* 11-29：滑鼠移到「我的檔案」上，比照參考網站：藍色漸層從按鈕底部往上慢慢填滿（取代原本加號轉一圈）。移開時往下退。 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files__face { overflow: hidden; isolation: isolate; }
+  [data-layout="v3"] .v3-files__face::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(0deg, #1d4ed8 0%, #2f6ff0 55%, #4f9bff 100%);
+    transform: translateY(101%); transition: transform .45s cubic-bezier(.3, .7, .2, 1);
+  }
+  [data-layout="v3"] .v3-files:is(:hover, :focus-visible) .v3-files__face::after,
+  [data-layout="v3"] .v3-files[aria-expanded="true"] .v3-files__face::after { transform: translateY(0); }
+  [data-layout="v3"] .v3-files:hover .v3-files__plus { transform: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .v3-files__face::after { transition: none; } }
+
+/* 11-29 實際操作參考網站後修正：它不是「藍色由下往上填」，而是按鈕底色本身是一條斜 135 度、寬 2.5 倍的長漸層
+   （深藍黑→灰藍→藍→亮藍），平常露出左邊深色段；滑鼠移上去 0.35 秒把漸層滑到右邊，露出藍色段。照這個做法重寫，拿掉上一版的填色層。 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files__face::after { content: none !important; }
+  [data-layout="v3"] .v3-files__face {
+    background: linear-gradient(135deg, #0f172a, #1e293b, #1d4ed8, #2563eb) !important;
+    background-size: 250% 100% !important; background-position: 0% 50% !important;
+    transition: background-position .35s cubic-bezier(.16, 1, .3, 1);
+  }
+  [data-layout="v3"] .v3-files:is(:hover, :focus-visible, [aria-expanded="true"]) .v3-files__face { background-position: 100% 50% !important; }
+}
+@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .v3-files__face { transition: none; } }
+/* 11-29：學生版通用規則把搜尋表單排成格子（grid），頂端列的「橫向一排、輸入框撐滿」沒作用，輸入框只剩 113px、「/」掉到下一格 */
+@media (min-width: 901px) {
+  html[data-layout="v3"] .topbar form.topbar__search { display: flex !important; align-items: center !important; grid-template-columns: none; }
+  html[data-layout="v3"] .topbar form.topbar__search .sidebar__kbd { align-self: center; margin: 0; }
+}
+/* 頂端即時搜尋的標亮（每頁都要有，不能只寫在結果頁） */
+.tsearch mark { background: color-mix(in srgb, #fac775 55%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }

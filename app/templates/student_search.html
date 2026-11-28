@@ -1,18 +1,58 @@
 {# 提供搜尋個人歷程與系統功能的入口。
-#}{% extends "base.html" %}
+   11-29 改版：大搜尋框＋放大鏡、類型改成一排膠囊、結果依類型分組成卡片並標亮關鍵字、找不到時給建議。 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-search" %}
 {% block title %}搜尋｜資管科智慧學習歷程系統{% endblock %}
 {% block navigation %}{{ masthead(user, "") }}{% endblock %}
-{% block content %}{{ page_band("搜尋", [("我的五年", url_for("main.student_dashboard"))]) }}<div class="page page--banded"><section class="sheet"><h1>搜尋功能與我的資料</h1>
-<form data-tour="輸入關鍵字並選擇要搜尋的資料類型。" data-tour-order="1" action="{{ url_for('main.student_search') }}" method="get" role="search">
-  <label for="student-search-query">搜尋關鍵字</label>
-  <input id="student-search-query" type="search" name="q" maxlength="60" value="{{ q }}" placeholder="例如：畢業門檻、網頁設計" required>
-  <label for="student-search-kind">資料類型</label>
-  <select id="student-search-kind" name="kind">
-    {% for key, label in kinds.items() %}<option value="{{ key }}"{% if kind == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
-  </select>
-  <button type="submit" class="button" data-tour="填好條件後按搜尋，查看符合的資料。" data-tour-order="2">搜尋</button>
-</form>
-{% if q %}<p data-tour="查看符合的結果，點名稱開啟資料。" data-tour-order="3">「{{ q }}」找到 {{ results|length }} 筆。</p><ul>{% for kind, title, href in results %}<li><span>{{ kind }}</span> <a href="{{ href }}">{{ title }}</a></li>{% else %}<li>沒有找到符合的功能或資料。</li>{% endfor %}</ul>{% endif %}</section></div>{% endblock %}
+{% macro kind_icon(k) -%}
+<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if k == "功能" %}<path d="M4 6h16M4 12h16M4 18h10"/>
+{%- elif k == "成績" %}<path d="M7 3.5h7l4 4V20H7z"/><path d="M9.5 13h5M9.5 16.5h5"/>
+{%- elif k == "證照" %}<circle cx="12" cy="9" r="5"/><path d="m9 13.5-1.5 7L12 18l4.5 2.5-1.5-7"/>
+{%- else %}<path d="M4 20V10l8-6 8 6v10z"/><path d="M10 20v-6h4v6"/>{% endif %}
+</svg>
+{%- endmacro %}
+{% block content %}{{ page_band("搜尋", [("我的五年", url_for("main.student_dashboard"))]) }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-search-page.css') }}">
+<div class="page page--banded ssearch">
+  <form class="ssearch__form" data-tour="輸入關鍵字，按 Enter 搜尋。" data-tour-order="1" action="{{ url_for('main.student_search') }}" method="get" role="search">
+    <label class="ssearch__box" for="student-search-query">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <span class="visually-hidden">搜尋關鍵字</span>
+      <input id="student-search-query" type="search" name="q" maxlength="60" value="{{ q }}" placeholder="搜尋功能或我的資料，例如：畢業門檻、網頁設計" required autofocus>
+      <button type="submit" class="ssearch__go">搜尋</button>
+    </label>
+    <input type="hidden" name="kind" value="{{ kind }}">
+  </form>
+  <nav class="ssearch__kinds" aria-label="資料類型" data-tour="只想找某一種，就點上面的類型。" data-tour-order="2">
+    {% for key, label in kinds.items() %}
+    <a class="ssearch__kind{% if kind == key %} is-on{% endif %}" href="{{ url_for('main.student_search', q=q, kind=key) if q else url_for('main.student_search', kind=key) }}"{% if kind == key %} aria-current="true"{% endif %}>{% if key %}{{ kind_icon(key) }}{% endif %}{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if q %}
+  <p class="ssearch__count" role="status" data-tour="點結果打開那一頁。" data-tour-order="3">「{{ q }}」找到 <b>{{ results|length }}</b> 筆{% if kind %}（只看{{ kind }}）{% endif %}</p>
+  {% if results %}
+  {% for group in results|groupby(0) %}
+  <section class="ssearch__group" aria-labelledby="ssg-{{ loop.index }}">
+    <h2 class="ssearch__group-title" id="ssg-{{ loop.index }}"><span class="ssearch__icon ssearch__icon--{{ group.grouper }}">{{ kind_icon(group.grouper) }}</span>{{ group.grouper }}<small>{{ group.list|length }}</small></h2>
+    <ul class="ssearch__list">
+      {% for _k, title, href in group.list %}
+      <li><a class="ssearch__item" href="{{ href }}"><span class="ssearch__title">{{ title }}</span><svg class="ssearch__arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% else %}
+  <div class="ssearch__empty">
+    <p>沒有找到符合的功能或資料。換個說法試試：</p>
+    <p class="ssearch__suggest">{% for word in ("畢業門檻", "證照", "自傳", "升學時程", "缺曠") %}<a href="{{ url_for('main.student_search', q=word) }}">{{ word }}</a>{% endfor %}</p>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="ssearch__empty">
+    <p>可以找功能（例如「升學時程」），也可以找你自己的資料（成績、證照、經歷）。常用：</p>
+    <p class="ssearch__suggest">{% for word in ("畢業門檻", "證照", "自傳", "升學時程", "缺曠") %}<a href="{{ url_for('main.student_search', q=word) }}">{{ word }}</a>{% endfor %}</p>
+  </div>
+  {% endif %}
+</div>{% endblock %}
 {% block footer %}{{ footer() }}{% endblock %}

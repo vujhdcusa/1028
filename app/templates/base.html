@@ -113,6 +113,7 @@
     {% if staff_v2 or student_shell %}<script src="{{ url_for('static', filename='js/staff-shell.js') }}" defer></script>{% endif %}
     {% if staff_v2 or student_shell %}<script src="{{ url_for('static', filename='js/notification-pop.js') }}" defer></script>{% endif %}
     {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/student-sidebar.js') }}" defer></script>{% endif %}
+    {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/topbar-search.js') }}" defer></script>{% endif %}
     {% if user is defined and user and user.role == "student" and session.get("user_id") %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/easter-eggs.css') }}">
     {% include "partials/milestones.html" %}

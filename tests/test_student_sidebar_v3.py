@@ -339,3 +339,28 @@ def test_bell_opens_popover_with_arrow(browser, tmp_path):
             return Math.abs((a.left + a.width / 2) - (b.left + b.width / 2)) < 3; })()""")
         page.keyboard.press("Escape")
         assert page.evaluate("document.querySelector('.notif-pop').hidden")
+
+
+def test_search_finds_every_sidebar_page_and_marks_keyword(tmp_path):
+    """11-29：搜尋的「功能」找得到側欄每一頁（含別名），結果頁把打到的字標亮且不會把資料變成網頁程式。"""
+    client = login(_app(tmp_path, grade=3))
+    data = client.get("/student/search?format=json&q=缺曠").get_json()
+    assert any(r[0] == "功能" and r[1] == "匯入缺曠" for r in data["results"])
+    assert any(r[1] == "匯入缺曠" for r in client.get("/student/search?format=json&q=請假").get_json()["results"])
+    page = client.get("/student/search?q=時程").get_data(as_text=True)
+    assert "升學<mark>時程</mark>" in page and "&lt;mark&gt;" not in page
+    assert 'class="ssearch__kind is-on"' in page
+
+
+def test_topbar_search_shows_results_while_typing(browser, tmp_path):
+    client = login(_app(tmp_path, grade=3))
+    with open_page(browser, client, "/student/dashboard", width=1280, height=800) as page:
+        page.wait_for_timeout(300)
+        width = page.evaluate("document.querySelector('#topbar-search-q').getBoundingClientRect().width")
+        assert width > 250, width  # 不再被排成格子擠成一小格
+        page.click("#topbar-search-q")
+        page.keyboard.type("時程")
+        page.wait_for_selector(".tsearch:not([hidden]) .tsearch__item")
+        assert "升學時程" in page.inner_text(".tsearch")
+        page.keyboard.press("Escape")
+        assert page.evaluate("document.querySelector('.tsearch').hidden")
