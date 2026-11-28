@@ -1,3 +1,15 @@
+## 2026-11-28｜Claude｜動線簡化（使用者覺得一緊張會迷路）
+
+- 目標：去同一個地方原本有六、七種走法，收斂成一條主線，任何地方最多點兩下；功能不刪，只收掉重複入口。
+- 頂端列：拿掉電腦版的小箭頭下拉面板與遮罩，點字直接到那一頁。手機「選單」照舊一次列出全部。
+- 「我的資料」分類列：全部分類一排攤開（電腦可換行，手機單列左右滑、目前分類自動捲進畫面），拿掉「▾」展開清單與重複的快速連結。
+- 總覽：預設是分類卡；年級改成「全部｜專一～專五」一排篩選連結（`?grade=N`），選了年級只顯示那一年的資料，不再是「選年級 → 打開資料夾 → 再選分類」。首頁入口改名「看我的資料總覽」。
+- 手機底部列：固定五格，往下滑不再縮成圓鈕（原做法在 `83849cb8`）。
+- 修改檔案：`app/templates/partials/nav.html`、`app/templates/student_my_data.html`、`app/templates/student_home.html`、`app/routes/student.py`、`app/static/js/student-v2.js`、`app/static/css/student-v2/mega-nav.css`、`app/static/css/student-my-data.css`，以及 11 個相關測試檔（舊的下拉面板測試移除，改測新走法）。
+- 驗證：逐檔執行，`test_f2_folder_in_overview` 8 項、`test_f1_mega_nav` 11 項、`test_f123_fix1` 6 項、`test_apple_tabbar` 2 項、`test_student_nav` 12 項、`test_transcript_credential_split` 13 項、`test_ui_shell` 8 項、`test_apple_large_text_looks` 29 項全部通過。5075 用 375／768／1280 實測總覽、年級篩選、專題頁：都沒有左右捲動，畫面上沒有下拉箭頭，手機往下滑後底部列仍是 5 格。
+- 提交：`b59897b7`。整合分支裡另有其他代理未提交的通行金鑰修改，沒有動；5075 改用乾淨副本（`scratchpad\wt5075`）執行。
+- 下一步：使用者看過 5075 後，說「合併推送」才合併到展示分支並推送。
+
 ## 2026-11-28｜Claude（子代理）｜按鈕巡檢 T01～T05
 
 - 目標：修掉按鈕巡檢找到的五項問題，才能推送。
