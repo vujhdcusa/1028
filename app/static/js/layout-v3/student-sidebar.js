@@ -150,7 +150,7 @@
   }
 
   // 「我的檔案」泡泡選單
-  // 開關鈕有兩顆：手機底部列中間的資料夾、電腦版側欄裡的「我的檔案」；從哪顆打開，泡泡就出現在它旁邊
+  // 開關鈕：手機是底部列中間的資料夾，電腦是右下角的「我的檔案」（同一顆，樣式隨寬度改變）
   var fileButtons = Array.prototype.slice.call(document.querySelectorAll("[data-v3-files]"));
   var files = fileButtons[0] || null;
   var bubbles = document.querySelector("[data-v3-bubbles]");
@@ -159,7 +159,6 @@
     if (!files || !bubbles) return;
     if (from) files = from;
     bubbles.hidden = !open;
-    bubbles.classList.toggle("is-from-side", open && files.classList.contains("sidebar__files"));
     if (scrim) scrim.hidden = !open;
     fileButtons.forEach(function (b) { b.setAttribute("aria-expanded", String(open && b === files)); });
     if (open) { var first = bubbles.querySelector("a"); if (first) first.focus(); }

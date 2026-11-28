@@ -9,6 +9,9 @@
    ("plan" if p.startswith(("/student/targets", "/student/matching", "/student/pathways", "/student/schedule", "/student/transfer-plans", "/student/agent")) and not p.startswith("/student/targets/") else
    ("review" if p.startswith(("/student/workbench", "/student/targets/", "/student/package-exclusions")) else
    ("grad" if p.startswith("/student/graduation") else ""))) %}
+{# 「我的檔案」會帶去的頁面：在這些頁面上，電腦版右下角的鈕消失（你已經在這裡了），手機中間的鈕改成亮起
+   （11-28 使用者：參考網站在「新建分鏡」頁就不顯示「開始創作」） #}
+{% set files_here = p == "/student/my-data" or p.startswith(("/student/portfolio/new", "/student/learning-profile/upload", "/student/award-records", "/student/files")) %}
 {% set tabs = [
   ("home", "首頁（我的五年）", url_for("main.student_dashboard"), "route"),
   ("plan", "我要升學", url_for("student.target_list"), "target"),
@@ -35,7 +38,7 @@
   <a class="v3-tab{% if tab_now == key %} is-on{% endif %}" href="{{ href }}" aria-label="{{ label }}" data-v3-label="{{ label }}"{% if tab_now == key %} aria-current="page"{% endif %}>{{ sicon(icon) }}</a>
   {% endfor %}
 </nav>
-<button type="button" class="v3-files" data-v3-files aria-expanded="false" aria-controls="v3-bubbles" aria-label="我的檔案：選擇要放什麼資料">
+<button type="button" class="v3-files{% if files_here %} is-here{% endif %}" data-v3-files aria-expanded="false" aria-controls="v3-bubbles" aria-label="我的檔案：選擇要放什麼資料"{% if files_here %} aria-current="page"{% endif %}>
   <span class="v3-files__glow" aria-hidden="true"></span>
   {# 手機：按鈕本身就是一個資料夾（方形＋左上角凸出的標籤），正中間一個圓形「＋」（11-28 使用者畫的） #}
   <span class="v3-files__face">{{ sicon("folder") }}<span class="v3-files__plus" aria-hidden="true">+</span><span class="v3-files__badge" aria-hidden="true">+</span><span class="v3-files__text">我的檔案</span></span>

@@ -107,8 +107,6 @@
     <button type="button" class="sidebar__close" data-sidebar-close aria-label="關閉選單">×</button>
   </div>
   {% if is_student %}
-  {# 電腦版「我的檔案」放在側欄裡（11-28 使用者：浮在右下角會擋到備審資料等頁面），按了一樣彈出泡泡選單 #}
-  <button type="button" class="sidebar__files" data-v3-files aria-expanded="false" aria-controls="v3-bubbles" aria-label="我的檔案：選擇要放什麼資料">{{ sicon("folder") }}<span class="sidebar__files-plus" aria-hidden="true">+</span><span class="sidebar__text">我的檔案</span></button>
   {# 全部展開／全部收合：一顆圖示鈕來回切換（11-28 使用者：兩顆合成一顆） #}
   <div class="sidebar__fold">
     <button type="button" class="sidebar__fold-btn" data-groups-toggle aria-label="全部收合" title="全部收合"><span class="sidebar__fold-icon" data-fold-icon="close">{{ sicon("fold") }}</span><span class="sidebar__fold-icon" data-fold-icon="open" hidden>{{ sicon("unfold") }}</span></button>

@@ -51,8 +51,8 @@ def test_switch_on_uses_the_left_sidebar_with_the_users_groups(tmp_path):
     assert re.search(r'sidebar__link--solo" href="/student/graduation-check"', page)
     # 自傳收在備審資料底下（11-28 使用者第二次決定）
     assert '<span class="sidebar__text">備審資料</span>' in page and '<span class="sidebar__text">自傳</span>' in page
-    # 電腦版「我的檔案」在側欄裡
-    assert 'class="sidebar__files" data-v3-files' in page
+    # 電腦版「我的檔案」在右下角，不在側欄（11-28 使用者：放側欄太擠）
+    assert "sidebar__files" not in page
     # 每一項都連到不同的頁（11-28 逐項檢查：作品集原本和實務專題同一頁）
     hrefs = re.findall(r'<a class="sidebar__link[^"]*" href="([^"]+)"', page.split('id="staff-sidebar"', 1)[1].split("</aside>", 1)[0])
     assert len(hrefs) == len(set(hrefs)), hrefs
@@ -211,7 +211,6 @@ def test_phone_bottom_bar_hides_on_scroll_and_bubbles_open(browser, tmp_path, wi
         assert page.is_visible("[data-v3-tabbar]") and page.is_visible(".v3-files")
         size = page.evaluate("document.querySelector('.v3-files').getBoundingClientRect().width")
         assert 44 <= size <= 64, size  # 資料夾形狀，不要太大
-        assert not page.is_visible(".sidebar__files")  # 手機上側欄是抽屜，用底部列中間的鈕
         page.click(".v3-files")
         assert page.is_visible("#v3-bubbles")
         page.keyboard.press("Escape")
@@ -220,12 +219,15 @@ def test_phone_bottom_bar_hides_on_scroll_and_bubbles_open(browser, tmp_path, wi
         assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0
 
 
-def test_desktop_my_files_lives_in_the_sidebar_and_floating_button_is_gone(browser, tmp_path):
+def test_desktop_my_files_is_bottom_right_and_hides_on_its_own_pages(browser, tmp_path):
+    """比照參考對象：「我的檔案」固定在右下角；在它自己會帶去的頁面不顯示。"""
     client = login(_app(tmp_path, grade=2))
     with open_page(browser, client, "/student/dashboard", width=1280, height=800) as page:
         page.wait_for_timeout(300)
-        assert page.is_visible(".sidebar__files") and not page.is_visible(".v3-files")
-        page.click(".sidebar__files")
+        box = page.evaluate("(() => { const r = document.querySelector('.v3-files').getBoundingClientRect(); return [r.right, r.bottom, innerWidth, innerHeight]; })()")
+        assert box[2] - box[0] < 40 and box[3] - box[1] < 40, box  # 右下角
+        page.click(".v3-files")
         assert page.is_visible("#v3-bubbles")
-        box = page.evaluate("(() => { const b = document.getElementById('v3-bubbles').getBoundingClientRect(), s = document.getElementById('staff-sidebar').getBoundingClientRect(); return [b.left, s.right, b.right, innerWidth]; })()")
-        assert box[0] >= box[1] and box[2] <= box[3], box  # 出現在側欄右邊，不超出畫面
+    with open_page(browser, client, "/student/my-data", width=1280, height=800) as page:
+        page.wait_for_timeout(300)
+        assert not page.is_visible(".v3-files")

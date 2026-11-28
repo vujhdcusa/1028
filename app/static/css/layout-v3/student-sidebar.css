@@ -379,33 +379,17 @@ html[data-layout="v3"]:not([data-sidebar="collapsed"]) .sidebar__group-title[ari
 }
 html[data-layout="v3"][data-perf-saver="on"] *, html[data-layout="v3"][data-perf-saver="on"] *::before { animation-duration: .001s !important; animation-delay: 0s !important; }
 
-/* 11-28 第五輪：電腦版「我的檔案」放進側欄（浮動鈕不再擋內容）。平板、手機照舊（側欄是抽屜，看不到時才需要浮動鈕） */
-[data-layout="v3"] .sidebar__files { display: none; }
-@media (min-width: 901px) {
-  [data-layout="v3"] .v3-files { display: none !important; }
-  [data-layout="v3"] .sidebar__files {
-    position: relative; display: flex; align-items: center; gap: 10px; margin: 10px 12px 4px; min-height: 46px; padding: 0 16px;
-    border: 0; border-radius: 999px; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
-    background: linear-gradient(135deg, #26406b, #0c447c); isolation: isolate;
-  }
-  /* 和浮動鈕一樣的旋轉光暈，只是收在側欄裡 */
-  [data-layout="v3"] .sidebar__files::before {
-    content: ""; position: absolute; inset: -2px; border-radius: inherit; z-index: -1;
-    background: conic-gradient(from var(--v3-a, 0deg), #FAC775, #5DCAA5, #378ADD, #F0997B, #FAC775);
-    animation: v3-hue 6s linear infinite;
-  }
-  [data-layout="v3"] .sidebar__files::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: linear-gradient(135deg, #26406b, #0c447c); }
-  [data-layout="v3"] .sidebar__files .sicon { width: 22px; height: 22px; }
-  [data-layout="v3"] .sidebar__files-plus {
-    position: absolute; left: 30px; top: 9px; width: 13px; height: 13px; border-radius: 50%; background: #fff; color: #0c447c;
-    font-size: 12px; line-height: 13px; text-align: center; font-weight: 800; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);
-  }
-  [data-layout="v3"] .sidebar__files[aria-expanded="true"] .sidebar__files-plus,
-  [data-layout="v3"] .sidebar__files:hover .sidebar__files-plus { transform: translateY(-3px) rotate(90deg); }
-  html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__files { justify-content: center; padding: 0; margin: 10px 8px 4px; }
-  html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__files .sidebar__text { display: none; }
-  /* 從側欄打開時，泡泡出現在側欄右邊 */
-  [data-layout="v3"] .v3-bubbles.is-from-side:not([hidden]) { right: auto; left: calc(var(--sb-w-user, var(--sb-w)) + 28px); top: 120px; bottom: auto; }
+/* 11-28 第五輪（修正）：電腦版「我的檔案」放回右下角（放側欄太擠）。
+   比照參考對象：在它自己會帶去的頁面（我的檔案總覽、新增經歷、上傳成績單或證照、匯入獎懲）就不顯示；
+   手機中間的鈕在這些頁面改成亮起。內容底部多留空間，最後一段不會被按鈕蓋住。 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files.is-here { display: none !important; }
+  [data-layout="v3"] main { padding-bottom: 96px; }
+}
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-files.is-here .v3-files__face { background: #fff; color: #0c447c; box-shadow: inset 0 0 0 2px #0c447c; }
+  [data-layout="v3"] .v3-files.is-here .v3-files__face::before { background: #0c447c; }
+  [data-layout="v3"] .v3-files.is-here .v3-files__badge { background: #0c447c; color: #fff; }
 }
 @property --v3-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes v3-hue { to { --v3-a: 360deg; } }
