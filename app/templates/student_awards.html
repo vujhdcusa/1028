@@ -1,7 +1,7 @@
-{# 獎狀頁：學校獎勵、競賽與活動的獎狀佐證、自己新增的獎狀放在一起 #}
+{# 獎狀頁：學校獎勵、競賽與活動的獎狀佐證、自己新增的獎狀放在一起。
+   11-29 使用者：照證照的做法——合成同一種卡片、依專一到專五分組、可切卡片／清單、點開看獎狀圖片與內容。 #}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
-{% from "partials/files.html" import lightbox %}
 {% set page_name = "student-awards" %}
 
 {% block title %}獎狀｜資管科智慧學習歷程系統{% endblock %}
@@ -10,6 +10,7 @@
 
 {% block content %}
 {{ page_band("獎狀") }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/credentials-page.css') }}">
 <div class="page page--banded my-files">
   <div class="list-head">
     <p class="muted">學校的獎勵、競賽與活動留下的獎狀照片，和你自己新增的獎狀，都會集中在這裡（共 {{ gallery.count }} 項）。</p>
@@ -18,59 +19,80 @@
     </div>
   </div>
 
-  <section class="record-group" aria-labelledby="award-rewards-title">
-    <div class="record-group__head"><h2 id="award-rewards-title">學校獎勵</h2><span class="muted small">{{ gallery.rewards|length }} 筆</span></div>
-    {% if gallery.rewards %}
-    <ul class="plain-list">
-      {% for record in gallery.rewards %}
-      <li><b>{{ record.name or "獎勵" }}{% if record.count %} {{ record.count }} 次{% endif %}</b>
-        <span class="muted small">{{ record.date or "" }}{% if record.school_year %}（{{ record.school_year }} 學年度{% if record.semester %}第 {{ record.semester }} 學期{% endif %}）{% endif %}</span><br>{{ record.reason }}</li>
+  <section class="record-group cred-page" aria-labelledby="awards-title">
+    <div class="record-group__head"><h2 id="awards-title">獎狀</h2><span class="muted small">{{ gallery.count }} 項</span>
+      {% if gallery.count %}<nav class="cred-view" aria-label="顯示方式">
+        <a href="{{ url_for('student.awards') }}"{% if view == "card" %} aria-current="true" class="is-on"{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>卡片</a>
+        <a href="{{ url_for('student.awards', view='list') }}"{% if view == "list" %} aria-current="true" class="is-on"{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>清單</a>
+      </nav>{% endif %}
+    </div>
+    {% if gallery.count %}
+    {% for grade_label, items in award_groups %}
+    <h3 class="cred-year">{{ grade_label }}<small>{{ items|length }} 項</small></h3>
+    {% if view == "list" %}
+    <ul class="cred-list">
+      {% for card in items %}{% set ev = card.evidence %}
+      <li><button type="button" class="cred-row award-row" data-cred-open="aw-{{ card.id }}">
+        <span class="cred-row__thumb">{% if ev and ev.preview_kind == "image" %}<img src="{{ url_for('student.evidence_view', evidence_id=ev.id) }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">{{ "PDF" if ev else "—" }}</span>{% endif %}</span>
+        <span class="cred-row__name">{{ card.title }}</span>
+        <span class="cred-row__meta">{{ card.sub }}</span>
+        <span class="cred-row__meta mono">{{ card.date }}</span>
+        <span class="award-tag award-tag--{{ card.kind }}">{{ card.kind }}</span>
+      </button></li>
       {% endfor %}
     </ul>
     {% else %}
-    <p class="muted">還沒有學校獎勵。可以到「活動與經歷」匯入學校獎懲記錄。</p>
+    <div class="record-cards sv2-deal">
+      {% for card in items %}{% set ev = card.evidence %}
+      <button type="button" class="record-card cred-card award-card" data-cred-open="aw-{{ card.id }}" aria-haspopup="dialog">
+        {% if ev and ev.preview_kind == "image" %}<span class="award-card__img"><img src="{{ url_for('student.evidence_view', evidence_id=ev.id) }}" alt="" loading="lazy"></span>{% endif %}
+        <span class="record-card__meta"><span class="award-tag award-tag--{{ card.kind }}">{{ card.kind }}</span>{% if card.date %}<span class="tag mono">{{ card.date }}</span>{% endif %}</span>
+        <span class="cred-card__name">{{ card.title }}</span>
+        {% if card.sub %}<span class="cred-card__org">{{ card.sub }}</span>{% endif %}
+        <span class="cred-card__open">點開看獎狀 →</span>
+      </button>
+      {% endfor %}
+    </div>
     {% endif %}
-  </section>
-
-  <section class="record-group" aria-labelledby="award-evidence-title">
-    <div class="record-group__head"><h2 id="award-evidence-title">競賽與活動的獎狀照片</h2><span class="muted small">{{ gallery.evidence|length }} 份</span></div>
-    {% if gallery.evidence %}
-    <ul class="evidence-grid evidence-grid--awards">
-      {% for item, portfolio in gallery.evidence %}
-      {% set view_url = url_for('student.evidence_view', evidence_id=item.id) %}
-      <li class="evidence-tile">
-        {% if item.preview_kind == "image" %}
-        <button type="button" class="evidence-tile__thumb" data-lightbox="{{ view_url }}" aria-label="放大 {{ item.display_name }}">
-          <img src="{{ view_url }}" alt="{{ item.display_name }}" loading="lazy">
-        </button>
-        {% else %}
-        <a class="evidence-tile__thumb evidence-tile__file" href="{{ view_url }}" target="_blank" rel="noopener">PDF<small>點我開啟</small></a>
-        {% endif %}
-        <div class="evidence-tile__bar evidence-tile__bar--stack">
-          <span class="small" title="{{ item.display_name }}">{{ item.display_name }}</span>
-          <a class="small" href="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) }}">來自：{{ portfolio.title }}</a>
+    {% endfor %}
+    {# 點開：獎狀圖片＋內容 #}
+    {% for grade_label, items in award_groups %}{% for card in items %}{% set ev = card.evidence %}
+    <dialog class="cred-dialog" id="aw-{{ card.id }}" aria-labelledby="aw-{{ card.id }}-title">
+      <div class="cred-dialog__head"><h2 id="aw-{{ card.id }}-title">{{ card.title }}</h2><button type="button" class="cred-dialog__close" data-cred-close aria-label="關閉">×</button></div>
+      <div class="cred-dialog__body">
+        <div class="cred-dialog__img">
+          {% if ev and ev.preview_kind == "image" %}<img src="{{ url_for('student.evidence_view', evidence_id=ev.id) }}" alt="{{ card.title }} 獎狀" loading="lazy">
+          {% elif ev %}<iframe src="{{ url_for('student.evidence_view', evidence_id=ev.id) }}" title="{{ card.title }} 獎狀 PDF" loading="lazy"></iframe>
+          {% else %}<p class="muted">這筆沒有附獎狀照片。可以到「修改」補上。</p>{% endif %}
         </div>
-      </li>
-      {% endfor %}
-    </ul>
+        <dl class="cred-dialog__facts">
+          <div><dt>來源</dt><dd><span class="award-tag award-tag--{{ card.kind }}">{{ card.kind }}</span></dd></div>
+          <div><dt>年級</dt><dd>{{ grade_label }}{% if grade_label == "還沒填年級" %}<small class="muted">（按「修改」補上，就會放進對應年級）</small>{% endif %}</dd></div>
+          {% if card.date %}<div><dt>日期</dt><dd>{{ card.date }}</dd></div>{% endif %}
+          {% if card.sub %}<div><dt>{{ "事由" if card.kind == "學校獎勵" else "說明" }}</dt><dd>{{ card.sub }}</dd></div>{% endif %}
+        </dl>
+      </div>
+      <div class="cred-dialog__actions">
+        <a class="button button--small" href="{{ card.edit_url }}">{{ "修改／補照片" if card.kind != "學校獎勵" or ev else "看獎懲匯入" }}</a>
+        {% if ev %}<a class="button button--small button--line" href="{{ url_for('student.evidence_view', evidence_id=ev.id) }}" target="_blank" rel="noopener">開新分頁看原檔</a>{% endif %}
+      </div>
+    </dialog>
+    {% endfor %}{% endfor %}
+    <script>
+      (function () {
+        document.querySelectorAll("[data-cred-open]").forEach(function (b) {
+          b.addEventListener("click", function () { var d = document.getElementById(b.getAttribute("data-cred-open")); if (d && d.showModal) d.showModal(); });
+        });
+        document.querySelectorAll(".cred-dialog").forEach(function (d) {
+          d.querySelector("[data-cred-close]").addEventListener("click", function () { d.close(); });
+          d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+        });
+      })();
+    </script>
     {% else %}
-    <p class="muted">競賽與活動的佐證裡，還沒有圖片或 PDF。</p>
-    {% endif %}
-  </section>
-
-  <section class="record-group" aria-labelledby="award-own-title">
-    <div class="record-group__head"><h2 id="award-own-title">我新增的獎狀</h2><span class="muted small">{{ gallery.own|length }} 筆</span></div>
-    {% if gallery.own %}
-    <ul class="plain-list">
-      {% for portfolio in gallery.own %}
-      <li><a href="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) }}">{{ portfolio.title }}</a></li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="muted">還沒有自己新增的獎狀。</p>
+    <p class="paper-empty">還沒有獎狀。可以到「匯入獎懲」匯入學校獎懲記錄，或按上面「新增一張獎狀」。</p>
     {% endif %}
   </section>
 </div>
-{{ lightbox() }}
 {{ footer() }}
 {% endblock %}

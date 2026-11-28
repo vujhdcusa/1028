@@ -870,3 +870,31 @@ html.a4-full :is(.topbar, .v3-tabbar, .v3-files, .v3-edge, .assistant, #staff-si
     background-size: 250% 100% !important;
   }
 }
+
+/* 11-29 使用者說明正確效果：滑鼠移上去時，淺藍光跟著滑鼠在按鈕上移動、邊框靠近滑鼠那段也亮起；按下去才整顆變成漸層（有動畫）。
+   滑鼠位置由 student-sidebar.js 寫進 --mx、--my（相對按鈕的百分比）。 */
+@media (min-width: 721px) and (hover: hover) {
+  [data-layout="v3"] .v3-files:hover .v3-files__face { background-position: 0% 50% !important; }
+  [data-layout="v3"] .v3-files__face::before {
+    content: "" !important; display: block !important; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%), rgba(96, 165, 250, .55), rgba(59, 130, 246, .18) 45%, transparent 70%);
+    opacity: 0; transition: opacity .25s; top: 0; left: 0; width: auto; height: auto;
+  }
+  [data-layout="v3"] .v3-files:hover .v3-files__face::before { opacity: 1; }
+  /* 邊框跟著亮：光圈那一層再疊一團淺藍光，只在 2px 外框露出來 */
+  [data-layout="v3"] .v3-files__glow::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(70px circle at var(--mx, 50%) var(--my, 50%), #bfdbfe, rgba(147, 197, 253, .6) 40%, transparent 72%);
+    opacity: 0; transition: opacity .25s;
+  }
+  [data-layout="v3"] .v3-files:hover .v3-files__glow::after { opacity: 1; }
+}
+/* 按下去：整顆滑成漸層色、輕輕縮一下；泡泡開著時維持漸層 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files:active .v3-files__face,
+  [data-layout="v3"] .v3-files[aria-expanded="true"] .v3-files__face { background-position: 100% 50% !important; }
+  [data-layout="v3"] .v3-files:active .v3-files__face::before,
+  [data-layout="v3"] .v3-files[aria-expanded="true"] .v3-files__face::before { opacity: 0 !important; }
+  [data-layout="v3"] .v3-files { transition: transform .18s cubic-bezier(.3, 1.4, .5, 1); }
+  [data-layout="v3"] .v3-files:active { transform: scale(.96); }
+}

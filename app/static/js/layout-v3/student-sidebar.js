@@ -132,6 +132,15 @@
     }
   }
 
+  // 11-29：「我的檔案」淺藍光跟著滑鼠移動（寫進 --mx、--my，CSS 用來畫光的位置）
+  document.querySelectorAll(".v3-files").forEach(function (btn) {
+    btn.addEventListener("pointermove", function (event) {
+      var r = btn.getBoundingClientRect();
+      btn.style.setProperty("--mx", ((event.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+      btn.style.setProperty("--my", ((event.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+    });
+  });
+
   // 換頁載入：點連結後 0.3 秒新頁還沒出現，才蓋上五年路線（11-28 設計：不能拖慢操作）
   var loader = document.querySelector("[data-v3-loader]");
   if (loader) {

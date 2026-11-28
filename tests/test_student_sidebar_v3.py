@@ -424,3 +424,12 @@ def test_a4_fullscreen_on_three_sizes(browser, tmp_path):
             assert page.evaluate("getComputedStyle(document.documentElement).overflowY") == "hidden"
             page.keyboard.press("Escape")
             assert not page.evaluate("document.documentElement.classList.contains('a4-full')")
+
+
+def test_awards_page_like_credentials(tmp_path):
+    """11-29：獎狀照證照的做法——有卡片／清單切換；沒有獎狀時顯示說明。"""
+    client = login(_app(tmp_path, grade=5))
+    page = client.get("/student/awards").get_data(as_text=True)
+    assert "新增一張獎狀" in page
+    assert "還沒有獎狀" in page or ('class="cred-year"' in page and "cred-dialog" in page)
+    assert client.get("/student/awards?view=list").status_code == 200

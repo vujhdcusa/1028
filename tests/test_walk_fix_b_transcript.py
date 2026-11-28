@@ -26,12 +26,12 @@ def _client(tmp_path):
 
 
 def test_courses_grouped_in_details_and_only_latest_open(tmp_path):
+    # 11-29 起成績單照證照的做法：依專一到專五、上下學期分組，一學期一張卡片＋一個點開視窗（取代原本的展開收合）
     html = _client(tmp_path).get("/student/learning-profile").get_data(as_text=True)
-    assert html.count('<details class="course-group"') == 3
-    assert html.count('<details class="course-group" open') == 1
-    latest = html.split('<details class="course-group"', 1)[1]
-    assert "open" in latest.split(">", 1)[0]  # 最近一學期排第一並展開
-    assert "丁課" in latest.split("</details>", 1)[0]
+    assert html.count('class="cred-dialog tr-dialog"') == 3  # 三個學期各一個視窗
+    assert html.count('class="record-card cred-card"') == 3
+    dialogs = html.split('class="cred-dialog tr-dialog"')[1:]
+    assert any("丁課" in d.split("</dialog>", 1)[0] for d in dialogs)
 
 
 def test_group_summary_shows_count_and_average(tmp_path):
@@ -100,7 +100,8 @@ def test_tour_invite_text_is_short():
 # ---- P2：R16、R17、R19 ----
 def test_award_cards_stack_filename_and_source_and_gap_typo_fixed(tmp_path):
     tpl = open("app/templates/student_awards.html", encoding="utf-8").read()  # 測試帳號沒有獎狀照片，直接查模板
-    assert "evidence-grid evidence-grid--awards" in tpl and "evidence-tile__bar--stack" in tpl
+    # 11-29 起獎狀照證照的做法：卡片寫名稱、說明（檔名）與來源標籤，點開視窗看獎狀
+    assert "award-card" in tpl and "award-tag" in tpl and "card.sub" in tpl and "cred-dialog" in tpl
     assert "寫自傳寫" not in open("app/templates/student_gap.html", encoding="utf-8").read()
     ds = open("app/static/css/design-system.css", encoding="utf-8").read()
     assert ".evidence-grid--awards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }" in ds
@@ -192,6 +193,6 @@ def test_c8_group_heading_uses_academic_year_when_over_10(tmp_path):
                                             confirmation_status="confirmed"))
         db.session.commit()
     html = client.get("/student/learning-profile").get_data(as_text=True)
-    assert "112 學年度　第 1 學期" in html
-    assert "112年級" not in html
-    assert "1年級　第 1 學期" in html  # 小於等於 10 的照舊當年級
+    # 11-29 起分組標題改成「專一～專五」：民國學年度用入學年換算，不能寫成「112年級」；換不出來就放「年級不明」
+    assert "112年級" not in html and "戊課" in html
+    assert "專一" in html  # 小於等於 5 的照舊當年級

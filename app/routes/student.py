@@ -1695,7 +1695,11 @@ def my_files():
 def awards():
     """獎狀：學校獎勵、競賽與活動的獎狀照片、自己新增的獎狀放在同一頁。"""
     user = get_current_user()
-    return render_template("student_awards.html", user=user, gallery=award_gallery(user))
+    # 11-29 使用者：獎狀也照證照的做法——三個來源合成同一種卡片，依專一到專五分組，可切卡片／清單、點開看獎狀
+    from app.services.award_gallery import award_cards
+    view = "list" if request.args.get("view") == "list" else "card"
+    return render_template("student_awards.html", user=user, gallery=award_gallery(user),
+                           award_groups=award_cards(user), view=view)
 
 
 def _after_evidence_upload(portfolio, name):

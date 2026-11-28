@@ -1,3 +1,16 @@
+## 2026-11-29｜Claude｜獎狀照證照改版；「我的檔案」光跟著滑鼠、按下才變漸層（分支 claude/sidebar-1128）
+
+- 使用者：
+  - 獎狀也照證照這樣改。
+  - 「我的檔案」正確效果：滑鼠移過去時，淺藍色跟著滑鼠在邊緣移動變色，按下去才變成漸層色，要有動畫感。
+- 修改：
+  - `app/services/award_gallery.py`：新增 `award_cards()`，把學校獎勵、競賽／活動獎狀照片、自己新增的獎狀合成同一種卡片（來源、名稱、說明、日期、第一張圖片或 PDF、修改連結），依專一到專五分組（學校獎勵用民國學年度換算、經歷用年級），沒填年級的放「還沒填年級」。原本 `award_gallery()` 不變。
+  - `app/routes/student.py`、`app/templates/student_awards.html`、`app/static/css/credentials-page.css`：獎狀頁改成和證照同樣的年級分組、卡片（有圖的顯示縮圖）／清單切換、點開視窗（圖片或 PDF、來源、年級、日期、事由或說明、修改／補照片、開新分頁看原檔）；來源標籤分色（學校獎勵、競賽獎狀、活動獎狀、我新增的）。
+  - `app/static/css/layout-v3/student-sidebar.css`、`app/static/js/layout-v3/student-sidebar.js`：滑鼠在「我的檔案」上移動時寫入位置（--mx、--my），按鈕上一團淺藍光與外框那一段跟著滑鼠亮；滑過時底色維持深色，按下（:active）或泡泡打開時才滑成漸層，按下時縮到 0.96。
+  - 測試：`tests/test_student_sidebar_v3.py` 新增獎狀頁一項；`tests/test_walk_fix_b_transcript.py` 三項舊排法檢查改成新排法（成績三個學期各一張卡與視窗、獎狀卡片有說明與來源、民國學年度不寫成「112年級」）。
+- 驗證：5081 專五帳號獎狀頁：2 張競賽獎狀（這兩筆經歷沒填年級，放「還沒填年級」），點開圖片載入，清單 2 列縮圖載入。我的檔案：滑鼠在左 15%、右 85% 時光的位置跟著變、底色維持 0%；按住時漸層位置 100%；截圖確認。測試：`test_student_sidebar_v3.py` 44 項通過 1 項略過、`test_award_gallery.py` 6、`test_my_data_overview.py` 16、`test_walk_fix_b_transcript.py` 18 項通過。
+- 下一步：分支未合併、未推送。
+
 ## 2026-11-29｜Claude｜自傳「資料有更新」改成上方小通知；平板手機頂端不顯示系名；我的檔案滑過漸層更明顯（分支 claude/sidebar-1128）
 
 - 使用者：
