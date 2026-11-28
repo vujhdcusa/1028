@@ -445,7 +445,7 @@ def main():
         with app.app_context():
             db.create_all()
             seed()
-            from app.services import roster_seed  # 11-28 高峰名單：老師 20、科助 1、學生 376
+            from app.services import roster_seed  # 11-28 高峰名單：老師 21、科助 1、學生 376
             roster_seed.seed()
             kept = restore_admin_security(saved_admin)
     else:
