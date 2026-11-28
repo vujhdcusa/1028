@@ -898,3 +898,14 @@ html.a4-full :is(.topbar, .v3-tabbar, .v3-files, .v3-edge, .assistant, #staff-si
   [data-layout="v3"] .v3-files { transition: transform .18s cubic-bezier(.3, 1.4, .5, 1); }
   [data-layout="v3"] .v3-files:active { transform: scale(.96); }
 }
+
+/* 11-29 使用者：手機選單的「全部收合」不見、叉叉貼在名字旁邊。
+   原因 1：「側欄收合時隱藏收合鈕」沒限定電腦版；電腦上收合過（瀏覽器記住 data-sidebar="collapsed"），手機抽屜也被藏。
+   原因 2：叉叉沒有自己靠右，是靠前面收合鈕的 margin-left:auto 推過去；收合鈕一藏，叉叉就貼到名字旁。
+   修正：收合鈕只在電腦版窄側欄才藏；改成系名自己把後面推到右邊，叉叉一律在最右上角。 */
+@media (max-width: 900px) {
+  html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__fold { display: flex !important; }
+}
+[data-layout="v3"] .sidebar__head .sidebar__brand { margin-right: auto; }
+[data-layout="v3"] .sidebar__head .sidebar__fold { margin-left: 0 !important; }
+[data-layout="v3"] .sidebar__head .sidebar__close { margin-left: 0 !important; }

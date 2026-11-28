@@ -433,3 +433,17 @@ def test_awards_page_like_credentials(tmp_path):
     assert "新增一張獎狀" in page
     assert "還沒有獎狀" in page or ('class="cred-year"' in page and "cred-dialog" in page)
     assert client.get("/student/awards?view=list").status_code == 200
+
+
+def test_phone_drawer_head_ok_even_if_collapsed_on_desktop(browser, tmp_path):
+    """11-29：電腦上收合過側欄（瀏覽器記住 collapsed），手機選單的「全部收合」仍要在、叉叉在最右上角。"""
+    client = login(_app(tmp_path, grade=5))
+    with open_page(browser, client, "/student/dashboard", width=513, height=777) as page:
+        page.evaluate("localStorage.setItem('staff-sidebar', 'collapsed')")
+        page.reload()
+        page.wait_for_timeout(300)
+        page.click("[data-sidebar-open]")
+        page.wait_for_timeout(400)
+        assert page.is_visible("#staff-sidebar [data-groups-toggle]")
+        gap = page.evaluate("(() => { const h = document.querySelector('#staff-sidebar .sidebar__head').getBoundingClientRect(), c = document.querySelector('#staff-sidebar .sidebar__close').getBoundingClientRect(); return h.right - c.right; })()")
+        assert gap < 20, gap
