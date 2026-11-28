@@ -1,0 +1,16 @@
+{# 鈴鐺小視窗的內容（11-29）：由 /notifications/panel 回傳，js/notification-pop.js 放進小視窗裡。 #}
+{% from "partials/notification_items.html" import notification_list %}
+<div class="notif-pop__head">
+  <h2 class="notif-pop__title" id="notif-pop-title">通知</h2>
+  <a class="notif-pop__all" href="{{ url_for('graduation.notifications') }}">查看全部</a>
+</div>
+<div class="notif-pop__body">
+  {% if items %}
+  {% set unread = items|selectattr("unread")|list %}
+  {% set read = items|rejectattr("unread")|list %}
+  {% if unread %}<p class="notif-pop__group">未讀</p>{{ notification_list(unread) }}{% endif %}
+  {% if read %}<p class="notif-pop__group">{{ "更早" if unread else "最近" }}</p>{{ notification_list(read) }}{% endif %}
+  {% else %}
+  <p class="notif-pop__empty">目前沒有通知。</p>
+  {% endif %}
+</div>

@@ -174,8 +174,15 @@ def create_app(config_overrides=None):
         from app.services.ocr_queue import recover_on_startup
         recover_on_startup(app)
 
-    from app.services.staff_nav import current_href, staff_nav_groups
-    app.jinja_env.globals.update(staff_nav_groups=staff_nav_groups, staff_nav_current=current_href)
+    from app.services.staff_nav import current_href, staff_nav_groups, student_crumb, student_current_href, student_grade, student_locks, student_nav_groups
+    app.jinja_env.globals.update(staff_nav_groups=staff_nav_groups, staff_nav_current=current_href,
+                                 student_nav_groups=student_nav_groups, student_nav_locks=student_locks, student_grade=student_grade,
+                                 student_nav_current=student_current_href, student_nav_crumb=student_crumb)
+    # 鉛筆功能（11-29）：學生自己的選單排法
+    from app.services import nav_prefs as _nav_prefs
+    app.jinja_env.globals.update(student_nav_prefs=_nav_prefs.load, apply_nav_sidebar=_nav_prefs.apply_sidebar,
+                                 nav_tab_keys=_nav_prefs.tab_keys, nav_bubble_order=_nav_prefs.bubble_order,
+                                 nav_edit_model=_nav_prefs.edit_model, nav_label=_nav_prefs.label)
 
     error_texts = {
         400: ("資料沒有存", "送出的資料有問題，這次沒有存。請回上一頁重新整理後再試一次。"),

@@ -1,0 +1,70 @@
+{# 新版版面（2026-11-28）：學生手機底部列＋「我的檔案」泡泡選單。由 partials/staff_shell.html 在學生時載入。
+   - 底部列只有圖示（11-28 使用者：「文字拿掉，只留圖示動畫」），每格有讀屏名稱，長按跳出名稱。
+   - 中間「我的檔案」：資料夾＋小加號，比旁邊的格子大一點、凸出一點（11-28 使用者：「不要那麼大」）。
+   - 往下滑整條藏起來、往上滑就回來；中間的鈕一直浮著。
+   - 按中間的鈕（電腦版是右下角的浮動鈕）彈出彩色泡泡，選要放什麼。還沒到年級的顯示鎖頭。 #}
+{% macro student_tabbar(locks, sicon, grade=None, prefs=None) %}
+{% set p = request.path %}
+{% set tab_now = "home" if p == "/student/dashboard" else
+   ("plan" if p.startswith(("/student/targets", "/student/matching", "/student/pathways", "/student/schedule", "/student/transfer-plans", "/student/agent")) and not p.startswith("/student/targets/") else
+   ("review" if p.startswith(("/student/workbench", "/student/targets/", "/student/package-exclusions")) else
+   ("grad" if p.startswith("/student/graduation") else
+   ("awards" if p.startswith("/student/awards") else
+   ("autobio" if p.startswith("/student/autobiography") else
+   ("mydata" if p == "/student/my-data" else "")))))) %}
+{# 「我的檔案」會帶去的頁面：在這些頁面上，電腦版右下角的鈕消失（你已經在這裡了），手機中間的鈕改成亮起
+   （11-28 使用者：參考網站在「新建分鏡」頁就不顯示「開始創作」） #}
+{% set files_here = p == "/student/my-data" or p.startswith(("/student/learning-profile", "/student/files", "/student/portfolio", "/student/award-records", "/student/evidence")) %}
+{# 11-28 使用者：在「我的檔案」和「備審資料」的頁面裡，右下角的鈕都不用出現 #}
+{% set review_here = p.startswith(("/student/workbench", "/student/targets/", "/student/package-exclusions", "/student/autobiography", "/student/internship-resume")) %}
+{# 11-29 鉛筆功能：底部列四格放哪四個由學生自己選（預設首頁、我要升學、備審資料、畢業門檻） #}
+{% set tab_all = {
+  "home": ("首頁（我的五年）", url_for("main.student_dashboard"), "route"),
+  "plan": ("我要升學", url_for("student.target_list"), "target"),
+  "review": ("備審資料", url_for("student.workbench"), "file"),
+  "grad": ("畢業門檻", url_for("student.graduation_check"), "grad"),
+  "awards": ("競賽／獎狀", url_for("student.awards"), "award"),
+  "autobio": ("自傳", url_for("student.autobiography"), "book"),
+  "mydata": ("我的檔案", url_for("student.my_data"), "folder"),
+} %}
+{% set tabs = [] %}{% for k in nav_tab_keys(prefs) %}{% set _ = tabs.append((k,) + tab_all[k]) %}{% endfor %}
+{% set bubbles_default = [
+  ("成績單", url_for("student.learning_profile_upload_page", type="transcript"), "file", "#378ADD", None),
+  ("檢定證照", url_for("student.learning_profile_upload_page", type="credential"), "check", "#1D9E75", None),
+  ("課程學習成果", url_for("student.portfolio_new", category="coursework"), "book", "#BA7517", None),
+  ("企業實習", url_for("student.portfolio_new", category="internship"), "briefcase", "#D85A30", locks.get("企業實習")),
+  ("實務專題", url_for("student.portfolio_new", category="project"), "present", "#D4537E", locks.get("實務專題")),
+  ("競賽／獎狀", url_for("award.award_upload_page"), "award", "#639922", None),
+  ("幹部、社團、志工", url_for("student.portfolio_new", category="leadership"), "people", "#185FA5", None),
+  ("作品集", url_for("student.portfolio_new", category="works"), "spark", "#993C1D", None),
+] %}
+{% set bubbles = nav_bubble_order(bubbles_default, prefs) %}
+<nav class="v3-tabbar" aria-label="常用功能" data-v3-tabbar>
+  <span class="v3-tab-ind" aria-hidden="true" data-v3-ind></span>
+  {% for key, label, href, icon in tabs[:2] %}
+  <a class="v3-tab{% if tab_now == key %} is-on{% endif %}" href="{{ href }}" aria-label="{{ label }}" data-v3-label="{{ label }}"{% if tab_now == key %} aria-current="page"{% endif %}>{{ sicon(icon) }}</a>
+  {% endfor %}
+  <span class="v3-tab v3-tab--slot" aria-hidden="true"></span>
+  {% for key, label, href, icon in tabs[2:] %}
+  <a class="v3-tab{% if tab_now == key %} is-on{% endif %}" href="{{ href }}" aria-label="{{ label }}" data-v3-label="{{ label }}"{% if tab_now == key %} aria-current="page"{% endif %}>{{ sicon(icon) }}</a>
+  {% endfor %}
+</nav>
+<button type="button" class="v3-files{% if files_here %} is-here{% endif %}{% if files_here or review_here %} is-hidden-desk{% endif %}" data-v3-files aria-expanded="false" aria-controls="v3-bubbles" aria-label="我的檔案：選擇要放什麼資料"{% if files_here %} aria-current="page"{% endif %}>
+  <span class="v3-files__glow" aria-hidden="true"></span>
+  {# 手機：按鈕本身就是一個資料夾（方形＋左上角凸出的標籤），正中間一個圓形「＋」（11-28 使用者畫的） #}
+  <span class="v3-files__face">{{ sicon("folder") }}<span class="v3-files__plus" aria-hidden="true">+</span><span class="v3-files__badge" aria-hidden="true">+</span><span class="v3-files__text">我的檔案</span></span>
+</button>
+<div class="v3-bubbles" id="v3-bubbles" role="menu" aria-label="要放什麼資料" data-v3-bubbles hidden>
+  {% for label, href, icon, color, lock in bubbles %}
+  <a class="v3-bubble{% if lock %} is-locked{% endif %}" role="menuitem" href="{{ href }}" style="--c: {{ color }}; --i: {{ loop.index0 }}; --col: {{ loop.index0 % 3 }}; --row: {{ loop.index0 // 3 }};"
+     {% if lock %}data-lock-title="{{ label }}" data-lock-grade="專{{ '一二三四五'[lock[0] - 1] }}開放" data-lock-note="{{ lock[1] }}"{% endif %}>
+    <span class="v3-bubble__dot">{{ sicon("lock" if lock else icon) }}</span><span class="v3-bubble__text">{{ label }}</span>
+  </a>
+  {% endfor %}
+  <a class="v3-bubble v3-bubble--all" role="menuitem" href="{{ url_for('student.my_data') }}" style="--c: #5F5E5A; --i: {{ bubbles|length }}; --col: 2; --row: 2;"><span class="v3-bubble__dot">{{ sicon("folder") }}</span><span class="v3-bubble__text">打開我的檔案</span></a>
+</div>
+<div class="v3-bubbles-scrim" data-v3-bubbles-scrim hidden></div>
+{# 換頁載入：頂端一條 3px 細進度線（11-29 使用者：原本的五年路線大卡片只在等超過 0.3 秒時才跳出來，看起來隨機出現、很礙眼；
+   改成每次換頁都一樣——從左往右跑到八成，新頁出來接著跑滿再淡出）。程式在 layout-v3/student-sidebar.js。 #}
+<div class="v3-progress" data-v3-progress aria-hidden="true"><span></span></div>
+{% endmacro %}

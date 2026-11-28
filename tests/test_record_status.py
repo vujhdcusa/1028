@@ -155,10 +155,12 @@ def test_learning_profile_page_uses_the_same_status_chips_for_every_record_type(
     _login(client)
 
     # 成績單與證照已分成兩頁；兩頁合起來仍是同一套狀態標籤
-    html = (client.get("/student/learning-profile").get_data(as_text=True)
+    # 11-29 起成績單卡片一學期一張，每門課的狀態標籤在「清單」顯示
+    html = (client.get("/student/learning-profile?view=list").get_data(as_text=True)
             + client.get("/student/learning-profile/credentials").get_data(as_text=True))
 
-    assert html.count('class="status-chip status-chip--confirmed"') == 3
+    # 11-29 起證照可以點開看詳細，視窗裡也有同一個標籤：證照卡片 1＋點開視窗 1＋成績單 2
+    assert html.count('class="status-chip status-chip--confirmed"') == 4
     assert html.count('class="status-chip status-chip--draft"') == 1
     assert "待你確認" not in html
     assert "已上傳" not in html

@@ -1,0 +1,892 @@
+/* 新版版面（2026-11-28）：學生左側欄。外殼沿用 css/staff-shell.css（html[data-staff-ui]），這裡只補學生才有的東西：
+   側欄最上面的搜尋框、還沒到年級的鎖頭、鎖頭說明視窗。只在 html[data-layout="v3"] 生效，開關關閉時完全不載入。 */
+
+/* 搜尋框：固定在側欄最上面，收合成一排圖示時只剩放大鏡 */
+[data-layout="v3"] .sidebar__search {
+  display: flex; align-items: center; gap: 8px; margin: 10px 12px 6px; padding: 0 12px;
+  min-height: 44px; border-radius: 999px; background: var(--card); color: var(--muted);
+  border: 1px solid var(--line);
+}
+[data-layout="v3"] .sidebar__search .sicon { flex: none; width: 18px; height: 18px; }
+[data-layout="v3"] .sidebar__search input {
+  flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; outline: none;
+}
+[data-layout="v3"] .sidebar__search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+[data-layout="v3"] .sidebar__kbd { flex: none; font-family: inherit; font-size: 12px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); }
+html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__search { justify-content: center; padding: 0; margin: 10px 8px 6px; }
+html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__search input,
+html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__kbd { display: none; }
+
+/* 還沒到年級：項目照樣列出（不隱藏），變淡並在右邊標「🔒 專四」 */
+[data-layout="v3"] .sidebar__link--locked { opacity: .72; }
+[data-layout="v3"] .sidebar__link--locked:hover,
+[data-layout="v3"] .sidebar__link--locked:focus-visible { opacity: 1; }
+[data-layout="v3"] .sidebar__lock {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 3px; flex: none;
+  font-size: 12px; white-space: nowrap; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor;
+}
+[data-layout="v3"] .sidebar__lock .sicon { width: 13px; height: 13px; }
+html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__lock { display: none; }
+
+/* 鎖頭說明視窗 */
+.lock-dialog {
+  width: min(440px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 24px; padding: 22px 22px 18px;
+  background: var(--card); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .22);
+}
+.lock-dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.lock-dialog h2 { margin: 0 0 8px; font-size: 20px; }
+.lock-dialog h2 small { font-size: 14px; font-weight: 600; color: var(--muted); }
+.lock-dialog p { margin: 0 0 12px; line-height: 1.7; }
+.lock-dialog__links { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
+.lock-dialog__links a, .lock-dialog__links button {
+  display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; width: 100%;
+  border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.lock-dialog__links a:hover, .lock-dialog__links button:hover { border-color: var(--accent); }
+.lock-dialog__actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+.lock-dialog__actions .button { min-height: 44px; }
+
+/* 手機、平板沒有實體鍵盤：不顯示「/」提示 */
+@media (pointer: coarse) { [data-layout="v3"] .sidebar__kbd { display: none; } }
+
+/* 每一項都有自己的圖示（11-28 使用者：「每一個分頁旁邊加上一個圖標」），不用小圓點 */
+[data-layout="v3"] .sidebar__items .sidebar__dot { display: none; }
+[data-layout="v3"] .sidebar__items .sidebar__mini { display: inline-flex; flex: none; width: 20px; justify-content: center; opacity: .85; }
+[data-layout="v3"] .sidebar__items .sidebar__link { gap: 10px; }
+[data-layout="v3"] .sidebar__items .sidebar__link[aria-current="page"] .sidebar__mini { opacity: 1; }
+
+/* 全部展開／全部收合：兩顆圖示鈕，放在搜尋框下面靠右 */
+[data-layout="v3"] .sidebar__fold { display: flex; justify-content: flex-end; gap: 4px; margin: 0 12px 2px; }
+[data-layout="v3"] .sidebar__fold-btn {
+  width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px;
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+}
+[data-layout="v3"] .sidebar__fold-btn::after { content: ""; position: absolute; inset: -4px; }
+[data-layout="v3"] .sidebar__fold-btn { position: relative; }
+[data-layout="v3"] .sidebar__fold-btn:hover { background: var(--accent-soft); color: var(--ink); }
+html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__fold { display: none; }
+
+/* ---------- 手機底部列（720px 以下才出現） ---------- */
+.v3-tabbar, .v3-files, .v3-bubbles, .v3-bubbles-scrim { display: none; }
+@media (max-width: 720px) {
+  [data-layout="v3"] body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  [data-layout="v3"] .v3-tabbar {
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; z-index: 60;
+    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); height: 58px; padding: 0 6px;
+    border-radius: 29px; border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .16);
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .28s;
+  }
+  [data-layout="v3"] .v3-tabbar.is-hidden { transform: translateY(calc(100% + 24px)); opacity: 0; }
+  [data-layout="v3"] .v3-tab {
+    position: relative; display: flex; align-items: center; justify-content: center; height: 46px; margin: 0 2px;
+    border-radius: 23px; color: var(--muted); text-decoration: none;
+  }
+  [data-layout="v3"] .v3-tab .sicon { width: 23px; height: 23px; }
+  [data-layout="v3"] .v3-tab.is-on { background: var(--surface, #fff); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .10); }
+  [data-layout="v3"] .v3-tab.is-on .sicon { stroke-width: 2.3; }
+  [data-layout="v3"] .v3-tab--slot { pointer-events: none; }
+  /* 長按時跳出名稱 */
+  [data-layout="v3"] .v3-tab.is-peek::after {
+    content: attr(data-v3-label); position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+    white-space: nowrap; font-size: 14px; padding: 4px 10px; border-radius: 10px; background: var(--ink); color: var(--card);
+  }
+
+  /* 中間「我的檔案」：資料夾＋小加號，凸出一點、不要太大 */
+  [data-layout="v3"] .v3-files {
+    display: flex; position: fixed; z-index: 62; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+    width: 52px; height: 52px; margin-left: -26px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  }
+  [data-layout="v3"] .v3-files__text { display: none; }
+}
+/* 電腦、平板：右下角浮動鈕「＋ 我的檔案」（小幫手往上讓位） */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files {
+    display: flex; position: fixed; z-index: 62; right: 24px; bottom: 24px; height: 48px; padding: 0; border: 0;
+    border-radius: 24px; background: transparent; cursor: pointer;
+  }
+}
+[data-layout="v3"] .v3-files__face {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%;
+  padding: 0 18px; border-radius: inherit; color: #fff; font-weight: 700; font-size: 15px;
+  background: linear-gradient(135deg, #1f2a44, #0c447c);
+}
+@media (max-width: 720px) { [data-layout="v3"] .v3-files__face { padding: 0; } }
+[data-layout="v3"] .v3-files__face .sicon { width: 22px; height: 22px; }
+[data-layout="v3"] .v3-files__plus {
+  position: absolute; left: calc(50% + 4px); top: calc(50% - 2px); width: 13px; height: 13px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; background: #fff; color: #0c447c; font-weight: 800;
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);
+}
+@media (min-width: 721px) { [data-layout="v3"] .v3-files__plus { left: 30px; top: 12px; } }
+/* 外圈慢慢轉的彩色光暈（我們的顏色，不用紫色） */
+/* 光暈只在外圈：外框不轉，裡面一大片彩色方塊在轉，露出來的只有一圈 */
+[data-layout="v3"] .v3-files__glow {
+  position: absolute; inset: -3px; border-radius: inherit; overflow: hidden;
+}
+[data-layout="v3"] .v3-files__glow::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 300%; aspect-ratio: 1; margin: -150% 0 0 -150%;
+  background: conic-gradient(from 0deg, #FAC775, #5DCAA5, #378ADD, #F0997B, #FAC775);
+  animation: v3-spin 6s linear infinite;
+}
+@keyframes v3-spin { to { transform: rotate(1turn); } }
+[data-layout="v3"] .v3-files:hover .v3-files__plus,
+[data-layout="v3"] .v3-files[aria-expanded="true"] .v3-files__plus { transform: translateY(-4px) rotate(90deg); }
+[data-layout="v3"] .v3-files:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+
+/* 泡泡選單：從按鈕彈出，一顆一顆出來 */
+[data-layout="v3"] .v3-bubbles:not([hidden]) {
+  display: grid; gap: 10px; position: fixed; z-index: 61; right: 24px; bottom: 84px; width: min(300px, calc(100vw - 32px));
+}
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-bubbles:not([hidden]) {
+    left: 50%; right: auto; transform: translateX(-50%); bottom: calc(90px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(3, 1fr); width: calc(100vw - 24px);
+  }
+}
+[data-layout="v3"] .v3-bubbles-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(0, 0, 0, .28); }
+[data-layout="v3"] .v3-bubble {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px 6px 6px; border-radius: 24px;
+  background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; border: 1px solid var(--line);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .14);
+  animation: v3-pop .32s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(var(--i) * 35ms);
+}
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-bubble { flex-direction: column; gap: 4px; padding: 8px 4px; border-radius: 18px; text-align: center; font-size: 13px; }
+}
+[data-layout="v3"] .v3-bubble__dot {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--c); color: #fff;
+}
+[data-layout="v3"] .v3-bubble.is-locked { opacity: .7; }
+[data-layout="v3"] .v3-bubble.is-locked .v3-bubble__dot { background: var(--muted); }
+@keyframes v3-pop { from { opacity: 0; transform: translateY(16px) scale(.6); } to { opacity: 1; transform: none; } }
+
+/* ---------- 圖示小動作（滑過或按下時動一下，約 0.3 秒） ---------- */
+[data-layout="v3"] .sidebar__link .sicon, [data-layout="v3"] .v3-tab .sicon, [data-layout="v3"] .sidebar__group-title .sicon { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+[data-layout="v3"] .sidebar__link:hover .sicon, [data-layout="v3"] .sidebar__group-title:hover .sicon, [data-layout="v3"] .v3-tab:active .sicon { transform: translateY(-2px) rotate(-6deg) scale(1.08); }
+[data-layout="v3"] .sidebar__group-title[aria-expanded="true"] .sidebar__chev { transition: transform .25s; }
+
+/* 減少動態效果、省電模式：都不動 */
+@media (prefers-reduced-motion: reduce) {
+  [data-layout="v3"] .v3-files__glow::before, [data-layout="v3"] .v3-bubble { animation: none; }
+  [data-layout="v3"] .v3-tabbar, [data-layout="v3"] .sicon, [data-layout="v3"] .v3-files__plus { transition: none; }
+}
+html[data-layout="v3"][data-perf-saver="on"] .v3-files__glow::before { animation: none; }
+
+/* 手機頂端列不放標誌（11-28 使用者：收進選單裡），只留選單、搜尋、通知、頭像 */
+@media (max-width: 720px) { [data-layout="v3"] .topbar__brand { display: none; } }
+
+/* 電腦版（側欄一直在）：頂端列不要空框（11-28 使用者：「空空的，為什麼有兩個搜尋」）
+   - 搜尋只留側欄裡那個；頂端列沒有外框、沒有底色，通知和帳號浮在右上角
+   - 往下捲才淡淡出現毛玻璃底，避免字和內容疊在一起 */
+@media (min-width: 901px) {
+  [data-layout="v3"] .topbar .student-search-link { display: none; }
+  html[data-staff-ui][data-layout="v3"] .topbar {
+    background: transparent; border-color: transparent; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .25s, border-color .25s;
+  }
+  html[data-staff-ui][data-layout="v3"].v3-scrolled .topbar {
+    background: color-mix(in srgb, var(--card) 80%, transparent); border-color: var(--line);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  html[data-staff-ui][data-layout="v3"][data-glass="solid"].v3-scrolled .topbar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* 實習履歷：紙維持真的 A4 寬，由 student-sidebar.js 等比例縮小，不讓紙超出畫面 */
+[data-layout="v3"] .rz-paper { min-width: 0; }
+[data-layout="v3"] .rz-page { max-width: none; }
+
+/* 小幫手的位置由 js/assistant-window.js 計算，會避開底部列與「我的檔案」浮動鈕 */
+
+/* 手機的「我的檔案」：按鈕做成資料夾形狀（11-28 使用者：方形、左上角凸出去，正中間一個圓形加號） */
+[data-layout="v3"] .v3-files__badge { display: none; }
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-files {
+    width: 62px; height: 48px; margin-left: -31px; border-radius: 0; bottom: calc(20px + env(safe-area-inset-bottom));
+    animation: v3-folder-glow 6s linear infinite;
+  }
+  [data-layout="v3"] .v3-files__glow { display: none; }
+  [data-layout="v3"] .v3-files__face {
+    border-radius: 4px 12px 12px 12px; padding: 0;
+    background: linear-gradient(160deg, #26406b, #0c447c);
+  }
+  /* 左上角凸出去的資料夾標籤 */
+  [data-layout="v3"] .v3-files__face::before {
+    content: ""; position: absolute; left: 0; top: -8px; width: 26px; height: 10px;
+    border-radius: 6px 8px 0 0; background: #26406b;
+  }
+  [data-layout="v3"] .v3-files__face > .sicon, [data-layout="v3"] .v3-files__plus { display: none; }
+  /* 正中間的圓形加號 */
+  [data-layout="v3"] .v3-files__badge {
+    display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
+    background: #fff; color: #0c447c; font-size: 21px; font-weight: 800; line-height: 1;
+    transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);
+  }
+  [data-layout="v3"] .v3-files[aria-expanded="true"] .v3-files__badge { transform: rotate(45deg); }
+  [data-layout="v3"] .v3-files:active .v3-files__badge { transform: scale(.9); }
+}
+/* 資料夾外圈的彩色光暈（顏色慢慢輪替；不用紫色） */
+@keyframes v3-folder-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 #FAC775) drop-shadow(0 0 6px #FAC775); }
+  33% { filter: drop-shadow(0 0 0 #5DCAA5) drop-shadow(0 0 6px #5DCAA5); }
+  66% { filter: drop-shadow(0 0 0 #378ADD) drop-shadow(0 0 6px #378ADD); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-layout="v3"] .v3-files { animation: none; filter: drop-shadow(0 0 5px #5DCAA5); }
+}
+html[data-layout="v3"][data-perf-saver="on"] .v3-files { animation: none; }
+
+/* 11-28 第三輪：搜尋搬到頂端列（電腦版是搜尋框，手機是放大鏡）；側欄不放搜尋 */
+[data-layout="v3"] .topbar__search { display: none; }
+@media (min-width: 901px) {
+  [data-layout="v3"] .topbar__search {
+    display: flex; align-items: center; gap: 8px; margin-right: auto; width: min(420px, 50vw); min-height: 44px; padding: 0 14px;
+    border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted);
+  }
+  [data-layout="v3"] .topbar__search .sicon { flex: none; width: 18px; height: 18px; }
+  [data-layout="v3"] .topbar__search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; outline: none; }
+  [data-layout="v3"] .topbar__search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  [data-layout="v3"] .topbar__tools { flex: 1; }
+}
+[data-layout="v3"] .sidebar__fold { justify-content: flex-end; margin: 6px 12px 0; }
+[data-layout="v3"] .sidebar__fold-icon[hidden] { display: none; }
+[data-layout="v3"] .sidebar__fold-icon { display: inline-flex; }
+
+/* 電腦版「我的檔案」光暈：比照參考對象的「開始創作」——後面一圈模糊的彩色光霧慢慢轉，外面一圈細光環（11-28 使用者） */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files::before {
+    content: ""; position: absolute; inset: -10px; border-radius: 34px; z-index: 0; pointer-events: none;
+    background: conic-gradient(from 0deg, #FAC775, #5DCAA5, #378ADD, #F0997B, #FAC775);
+    filter: blur(14px); opacity: .55; animation: v3-spin 6s linear infinite;
+  }
+  [data-layout="v3"] .v3-files__glow { inset: -2px; }
+  [data-layout="v3"] .v3-files__glow, [data-layout="v3"] .v3-files__face { z-index: 1; }
+  [data-layout="v3"] .v3-files:hover::before { opacity: .8; }
+}
+@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .v3-files::before { animation: none; } }
+html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none; }
+
+/* ======================= 動畫（11-28 第四輪） =======================
+   原則：每個動作都跟意思有關、0.2～0.4 秒就停、不擋操作；減少動態效果、省電模式時全部不動（本段最後統一關掉）。 */
+
+/* 1. 帳號選單：從頭像長出來（沿用 sv2-grow），裡面的項目一個接一個淡入 */
+[data-layout="v3"] .account-menu__panel:not([hidden]) > * { animation: v3-item-in .28s cubic-bezier(.2, .8, .2, 1) both; }
+[data-layout="v3"] .account-menu__panel:not([hidden]) > *:nth-child(2) { animation-delay: 30ms; }
+[data-layout="v3"] .account-menu__panel:not([hidden]) > *:nth-child(3) { animation-delay: 60ms; }
+[data-layout="v3"] .account-menu__panel:not([hidden]) > *:nth-child(4) { animation-delay: 90ms; }
+[data-layout="v3"] .account-menu__panel:not([hidden]) > *:nth-child(5) { animation-delay: 120ms; }
+[data-layout="v3"] .account-menu__panel:not([hidden]) > *:nth-child(n+6) { animation-delay: 150ms; }
+@keyframes v3-item-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* 2. 側欄分組：平滑展開、收合（原本是一下子消失） */
+html[data-layout="v3"]:not([data-sidebar="collapsed"]) .sidebar__group-title + .sidebar__items {
+  display: block; max-height: 900px; overflow: hidden; opacity: 1;
+  transition: max-height .32s cubic-bezier(.2, .8, .2, 1), opacity .22s, margin .32s;
+}
+html[data-layout="v3"]:not([data-sidebar="collapsed"]) .sidebar__group-title[aria-expanded="false"] + .sidebar__items {
+  display: block; max-height: 0; opacity: 0; margin-top: 0; margin-bottom: 0; visibility: hidden;
+  transition: max-height .26s cubic-bezier(.4, 0, .6, 1), opacity .16s, margin .26s, visibility 0s .26s;
+}
+[data-layout="v3"] .sidebar__chev { transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); }
+/* 目前這一項的白底，進頁面時輕輕亮起來 */
+[data-layout="v3"] .sidebar__link[aria-current="page"] { animation: v3-lit .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes v3-lit { from { filter: brightness(.85); transform: scale(.97); } to { transform: none; } }
+
+/* 3. 每個圖示自己的小動作（滑過、按下時） */
+[data-layout="v3"] .sicon { transform-box: fill-box; }
+[data-layout="v3"] :is(a, button, .v3-tab):is(:hover, :active) .sicon--home { animation: v3-bob .4s; }
+[data-layout="v3"] :is(a, button, .v3-tab):is(:hover, :active) .sicon--route { animation: v3-route .5s; }
+[data-layout="v3"] :is(a, button, .v3-tab):is(:hover, :active) .sicon--target { animation: v3-pulse .4s; }
+[data-layout="v3"] :is(a, button, .v3-tab):is(:hover, :active) .sicon--grad { animation: v3-toss .5s cubic-bezier(.3, 1.4, .5, 1); }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--folder { animation: v3-open .4s; }
+[data-layout="v3"] :is(a, button, .v3-tab):is(:hover, :active) .sicon--file { animation: v3-lift .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--check { animation: v3-pulse .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--award { animation: v3-swing .55s; transform-origin: 50% 10%; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--briefcase { animation: v3-bob .4s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--book { animation: v3-open .4s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--present { animation: v3-lift .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--people { animation: v3-bob .4s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--calendar { animation: v3-flip .45s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--spark { animation: v3-spin-once .5s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--lock { animation: v3-shake .4s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--search { animation: v3-pulse .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--list { animation: v3-lift .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--swap { animation: v3-route .5s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--chart { animation: v3-lift .35s; }
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--fold,
+[data-layout="v3"] :is(a, button):is(:hover, :active) .sicon--unfold { animation: v3-pulse .35s; }
+[data-layout="v3"] .snav-bell:is(:hover, :active) .snav-bell__icon { animation: v3-ring .6s; transform-origin: 50% 15%; }
+@keyframes v3-bob { 40% { transform: translateY(-3px); } }
+@keyframes v3-route { 30% { transform: translateX(-2px) rotate(-4deg); } 65% { transform: translateX(2px) rotate(4deg); } }
+@keyframes v3-pulse { 40% { transform: scale(.82); } 75% { transform: scale(1.08); } }
+@keyframes v3-toss { 45% { transform: translateY(-5px) rotate(-12deg); } }
+@keyframes v3-open { 45% { transform: perspective(40px) rotateX(18deg) translateY(-1px); } }
+@keyframes v3-lift { 45% { transform: translateY(-3px) rotate(-3deg); } }
+@keyframes v3-swing { 25% { transform: rotate(14deg); } 55% { transform: rotate(-10deg); } 80% { transform: rotate(4deg); } }
+@keyframes v3-flip { 50% { transform: rotateX(70deg); } }
+@keyframes v3-spin-once { to { transform: rotate(180deg); } }
+@keyframes v3-shake { 20%, 60% { transform: translateX(-2px); } 40%, 80% { transform: translateX(2px); } }
+@keyframes v3-ring { 15% { transform: rotate(16deg); } 35% { transform: rotate(-14deg); } 55% { transform: rotate(8deg); } 75% { transform: rotate(-4deg); } }
+/* 舊的「每個圖示都歪一下」拿掉，改成上面各自的動作 */
+[data-layout="v3"] .sidebar__link:hover .sicon, [data-layout="v3"] .sidebar__group-title:hover .sicon, [data-layout="v3"] .v3-tab:active .sicon { transform: none; }
+
+/* 4. 底部列：亮起的白底從上一頁那格滑過來 */
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-tab.is-on { background: transparent; box-shadow: none; }
+  [data-layout="v3"] .v3-tab-ind {
+    position: absolute; top: 6px; left: 0; height: 46px; width: 0; border-radius: 23px; pointer-events: none;
+    background: var(--surface, #fff); box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+    transition: transform .38s cubic-bezier(.3, 1.3, .5, 1), width .38s;
+  }
+  [data-layout="v3"] .v3-tab { z-index: 1; }
+}
+
+/* 5. 換頁載入：頂端 3px 細進度線（11-29 改，取代五年路線大卡片）
+   離開這頁：從 0 慢慢跑到 80%（越後面越慢）；新頁出來：從 80% 跑滿、再淡出。每次換頁都一樣，不擋畫面。 */
+.v3-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1300; pointer-events: none; }
+.v3-progress > span { display: block; width: 0; height: 100%; opacity: 0; background: var(--accent, #2563eb); border-radius: 0 2px 2px 0; }
+.v3-progress.is-going > span { opacity: 1; width: 80%; transition: width 4s cubic-bezier(.1, .7, .2, 1); }
+.v3-progress.is-arrive > span { opacity: 1; width: 80%; }
+.v3-progress.is-arrive.is-done > span { width: 100%; opacity: 0; transition: width .25s ease-out, opacity .3s ease .25s; }
+@keyframes v3-fade { from { opacity: 0; } }
+
+/* ===== 11-28 第六輪：泡泡改成九宮格，像彩虹一樣沿弧線從按鈕飛出；背景蓋一層霧 =====
+   - 3×3 九宮格；中間那一欄比兩邊高一點，排起來像一道彩虹的弧
+   - 每顆從按鈕的位置出發，越遠的越晚到，看起來是一圈一圈往外展開
+   - 背景：一層霧＋輕微模糊，後面的字還看得出來 */
+[data-layout="v3"] .v3-bubbles:not([hidden]) {
+  display: grid !important; grid-template-columns: repeat(3, 132px); gap: 12px 12px;
+  position: fixed; z-index: 61; right: 24px; left: auto; top: auto; bottom: 96px; width: auto; transform: none;
+  padding-top: 22px;
+}
+[data-layout="v3"] .v3-bubble {
+  flex-direction: column; justify-content: center; gap: 6px; min-height: 96px; padding: 10px 6px; border-radius: 22px;
+  text-align: center; font-size: 14px; line-height: 1.3;
+  /* 從右下角的按鈕出發 */
+  --fx: calc((2 - var(--col)) * 144px + 40px);
+  --fy: calc((2 - var(--row)) * 108px + 70px);
+  --lift: 0px;
+  transform: translateY(var(--lift));
+  animation: v3-arc .46s cubic-bezier(.25, 1.35, .45, 1) both;
+  animation-delay: calc((var(--col) * -1 + 2 + (2 - var(--row))) * 45ms);
+}
+/* 中間那一欄抬高：九宮格排成彩虹的弧 */
+[data-layout="v3"] .v3-bubble[style*="--col: 1"] { --lift: -18px; }
+[data-layout="v3"] .v3-bubble__dot { width: 40px; height: 40px; }
+@keyframes v3-arc {
+  0% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.25) rotate(-25deg); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(var(--lift)); }
+}
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-bubbles:not([hidden]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)); right: 12px; left: 12px; width: auto;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  [data-layout="v3"] .v3-bubble {
+    min-height: 88px; font-size: 13px;
+    /* 手機從底部列正中間的資料夾出發 */
+    --fx: calc((1 - var(--col)) * 112px);
+    --fy: calc((2 - var(--row)) * 100px + 70px);
+  }
+}
+/* 背景內容本身輕微模糊（字還看得出來）。用 filter 不用 backdrop-filter：
+   系統「降低透明度」時全站會關掉 backdrop-filter，這裡要照樣有霧的感覺（11-28 使用者要求）。 */
+[data-layout="v3"] :is(#main-content, #staff-sidebar, .topbar, .bg-squares) { transition: filter .25s; }
+html.v3-fog[data-layout="v3"] :is(#main-content, #staff-sidebar, .topbar, .bg-squares) { filter: blur(1.6px) saturate(.85); }
+html.v3-fog[data-layout="v3"][data-perf="lite"] :is(#main-content, #staff-sidebar, .topbar, .bg-squares) { filter: none; }
+/* 背景一層霧：變淡、輕微模糊，後面的東西還看得到 */
+[data-layout="v3"] .v3-bubbles-scrim:not([hidden]) {
+  background: color-mix(in srgb, var(--bg, #f3efe6) 55%, transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(.9); backdrop-filter: blur(3px) saturate(.9);
+  animation: v3-fade .25s both;
+}
+
+/* ===== 11-29 第七輪：上下邊緣「分層漸變模糊」（參考網站模板庫的做法） =====
+   - 好幾層模糊疊在一起：越靠邊緣越糊、越往內越清楚，每層用漸層遮罩接起來，看不到分界線
+   - 再蓋一層顏色漸層：邊緣顏色較深，往內慢慢透明
+   - 頂端：往下捲才慢慢出現（--v3-edge-t 由 0 到 1）；底部：還沒捲到底時出現，到底就淡掉（--v3-edge-b）
+   - 使用者 11-29 決定：不管系統「降低透明度」、省效能、實心玻璃設定，一律保留模糊，所以用 !important 蓋過全站關閉規則 */
+.v3-edge { display: none; }
+html[data-layout="v3"] .v3-edge {
+  display: block; position: fixed; left: 0; right: 0; z-index: 29; pointer-events: none;
+  transition: opacity .2s linear;
+}
+html[data-layout="v3"] .v3-edge--top { top: 0; height: calc(var(--top-h, 56px) + var(--sb-gap, 12px) + 34px); opacity: var(--v3-edge-t, 0); }
+html[data-layout="v3"] .v3-edge--bottom { bottom: 0; height: 72px; opacity: var(--v3-edge-b, 0); }
+html[data-layout="v3"] .v3-edge > i { position: absolute; inset: 0; }
+/* 四層模糊：第 1 層最輕、範圍最大；第 4 層最重、只貼著邊緣 */
+html[data-layout="v3"] .v3-edge > i:nth-child(1) { -webkit-backdrop-filter: blur(1px) !important; backdrop-filter: blur(1px) !important; --m0: 70%; --m1: 100%; }
+html[data-layout="v3"] .v3-edge > i:nth-child(2) { -webkit-backdrop-filter: blur(3px) !important; backdrop-filter: blur(3px) !important; --m0: 45%; --m1: 78%; }
+html[data-layout="v3"] .v3-edge > i:nth-child(3) { -webkit-backdrop-filter: blur(7px) !important; backdrop-filter: blur(7px) !important; --m0: 25%; --m1: 58%; }
+html[data-layout="v3"] .v3-edge > i:nth-child(4) { -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; --m0: 8%; --m1: 38%; }
+html[data-layout="v3"] .v3-edge--top > i:not(.v3-edge__tint) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 var(--m0), transparent var(--m1));
+  mask-image: linear-gradient(to bottom, #000 0%, #000 var(--m0), transparent var(--m1));
+}
+html[data-layout="v3"] .v3-edge--bottom > i:not(.v3-edge__tint) {
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 var(--m0), transparent var(--m1));
+  mask-image: linear-gradient(to top, #000 0%, #000 var(--m0), transparent var(--m1));
+}
+/* 顏色漸層：邊緣深、往內透明 */
+html[data-layout="v3"] .v3-edge--top > .v3-edge__tint { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg, #f3efe6) 82%, transparent) 0%, color-mix(in srgb, var(--bg, #f3efe6) 45%, transparent) 45%, transparent 100%); }
+html[data-layout="v3"] .v3-edge--bottom > .v3-edge__tint { background: linear-gradient(to top, color-mix(in srgb, var(--bg, #f3efe6) 82%, transparent) 0%, color-mix(in srgb, var(--bg, #f3efe6) 45%, transparent) 45%, transparent 100%); }
+/* 手機、平板：底部列在最下面，模糊區拉高到蓋過底部列後面；頂端少一點高度 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] .v3-edge--bottom { height: calc(110px + env(safe-area-inset-bottom)); }
+}
+/* 頂端列本身不再有底色或毛玻璃：字和按鈕直接浮在漸變模糊上（各寬度都一樣） */
+html[data-staff-ui][data-layout="v3"] .topbar,
+html[data-staff-ui][data-layout="v3"].v3-scrolled .topbar,
+html[data-staff-ui][data-layout="v3"][data-glass="solid"].v3-scrolled .topbar {
+  background: transparent; border-color: transparent; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* 泡泡打開時，邊緣模糊也一起蓋在霧下面 */
+html.v3-fog[data-layout="v3"] .v3-edge { opacity: 0; }
+
+/* 減少動態效果、省電模式：上面的動畫全部不播（載入時只顯示文字與停好的路線） */
+@media (prefers-reduced-motion: reduce) {
+  [data-layout="v3"] *, [data-layout="v3"] *::before, [data-layout="v3"] *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; }
+}
+html[data-layout="v3"][data-perf-saver="on"] *, html[data-layout="v3"][data-perf-saver="on"] *::before { animation-duration: .001s !important; animation-delay: 0s !important; }
+
+/* 11-28 第五輪（修正）：電腦版「我的檔案」放回右下角（放側欄太擠）。
+   比照參考對象：在它自己會帶去的頁面（我的檔案總覽、新增經歷、上傳成績單或證照、匯入獎懲）就不顯示；
+   手機中間的鈕在這些頁面改成亮起。內容底部多留空間，最後一段不會被按鈕蓋住。 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files.is-hidden-desk { display: none !important; }
+  [data-layout="v3"] main { padding-bottom: 96px; }
+}
+/* 11-29 使用者：手機中間的資料夾鈕在「我的檔案」頁也維持原本的深藍資料夾（原本改成白底藍框，看起來像壞掉） */
+@property --v3-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes v3-hue { to { --v3-a: 360deg; } }
+@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .sidebar__files::before { animation: none; } }
+
+/* ===== 11-29 手機底部列縮成一般大小；側欄抽屜打開時底部列讓開 =====
+   使用者：「左側選單被底部列擋住，而且底部列太大了，請調整成正常 size」
+   - 底部列 58→50px、每格 46→40px、圖示 23→21px；中間資料夾 62×48→52×40、加號 26→22px
+   - 抽屜打開（html[data-sidebar-open]）：底部列、資料夾鈕、泡泡、下緣模糊往下收起，不擋選單 */
+@media (max-width: 720px) {
+  [data-layout="v3"] body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+  [data-layout="v3"] .v3-tabbar { height: 50px; bottom: calc(8px + env(safe-area-inset-bottom)); border-radius: 25px; padding: 0 4px; }
+  [data-layout="v3"] .v3-tab { height: 40px; border-radius: 20px; }
+  [data-layout="v3"] .v3-tab .sicon { width: 21px; height: 21px; }
+  [data-layout="v3"] .v3-tab-ind { top: 4px; height: 40px; border-radius: 20px; }
+  [data-layout="v3"] .v3-files { width: 52px; height: 40px; margin-left: -26px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  [data-layout="v3"] .v3-files__face::before { top: -6px; width: 22px; height: 8px; }
+  [data-layout="v3"] .v3-files__badge { width: 22px; height: 22px; font-size: 18px; }
+  [data-layout="v3"] .v3-bubbles:not([hidden]) { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  [data-layout="v3"] .v3-edge--bottom { height: calc(90px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 900px) {
+  html[data-layout="v3"][data-sidebar-open] :is(.v3-tabbar, .v3-files, .v3-edge--bottom) {
+    transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none;
+  }
+  html[data-layout="v3"][data-sidebar-open] :is(.v3-bubbles, .v3-bubbles-scrim) { display: none !important; }
+}
+
+/* 11-29：首頁「打開我的檔案」鈕在新版版面字色和底色一樣（--on 沒有定義，字吃到連結色），看不到字 */
+html[data-layout="v3"] .folders-link__go, html[data-layout="v3"] .folders-link__go:visited { color: var(--card, #fff); }
+
+/* 11-29：手機底部列也做成半透明毛玻璃（使用者：「這裡應該一樣能改透明度吧」）
+   底色只留 55%，後面內容透過模糊看得到；和上下邊緣一樣不受「降低透明度」關閉 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] .v3-tabbar {
+    background: color-mix(in srgb, var(--card) 55%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3) !important; backdrop-filter: blur(16px) saturate(1.3) !important;
+    border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  }
+  html[data-layout="v3"] .v3-tab-ind { background: color-mix(in srgb, var(--surface, #fff) 80%, transparent); }
+}
+
+/* 11-29：往下滑時中間資料夾鈕跟底部列一起收起來（使用者：「這個怎麼下滑還沒有消失？」） */
+@media (max-width: 720px) {
+  html[data-layout="v3"] .v3-files { transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .28s; }
+  html[data-layout="v3"] .v3-tabbar.is-hidden ~ .v3-files:not([aria-expanded="true"]) {
+    transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none;
+  }
+}
+
+/* 11-29：寫自傳、編輯實習履歷時拿掉手機底部列（使用者：底部列擋住上一步／下一步、很占位置）
+   要去別頁可以按左上角選單；上一步、下一步往下貼到底部 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]) :is(.v3-tabbar, .v3-files) { display: none !important; }
+  html[data-layout="v3"] body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]) { padding-bottom: env(safe-area-inset-bottom); }
+  html[data-layout="v3"] body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]) .v3-edge--bottom { height: 56px; }
+  html[data-layout="v3"] body.is-reading[data-page="student-internship-resume"] .rz-history-float { bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
+
+/* 11-29：上一步／下一步被下緣模糊與半透明吃掉看不清楚（使用者） →
+   寫作頁不放下緣模糊；按鈕改實心白底＋外框＋陰影；不能按時只淡一點（字仍清楚） */
+html[data-layout="v3"] body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]) .v3-edge--bottom { display: none !important; }
+html[data-layout="v3"] .rz-history-float .bio-history-button,
+html.rz-zoom-on .rz-history-float .bio-history-button {
+  background: var(--surface, #fff) !important; border: 1px solid var(--line, #d6cdbb) !important; color: var(--accent, #2f6672);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .22); font-size: 20px; opacity: 1;
+}
+html[data-layout="v3"] .rz-history-float .bio-history-button:disabled,
+html.rz-zoom-on .rz-history-float .bio-history-button:disabled { opacity: 1; color: var(--muted, #8a8178); background: var(--surface, #fff) !important; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+
+/* 11-29：電腦版側欄固定在左邊時，上一步／下一步原本 left:12px，壓在側欄底部「展開／收合側欄」上，按不到（使用者）
+   改成貼在側欄右邊（收合、展開、拖寬都跟著 --sb-w 走）；側欄放右邊時維持左下角 */
+@media (min-width: 901px) {
+  html[data-staff-ui][data-layout="v3"]:not([data-sidebar-side="right"]) body.is-reading[data-page="student-internship-resume"] .rz-history-float {
+    left: calc(var(--sb-w) + var(--sb-gap, 12px) * 2 + 12px);
+  }
+}
+
+/* 11-29：「全部收合／展開」移進側欄標題列（使用者：原本自己占一整列，空太大），靠右放在系名旁邊 */
+[data-layout="v3"] .sidebar__head .sidebar__fold { margin: 0 0 0 auto; flex: none; }
+[data-layout="v3"] .sidebar__head .sidebar__fold + .sidebar__close { margin-left: -6px; }
+[data-layout="v3"] .sidebar__head .sidebar__brand { flex: 0 1 auto; min-width: 0; }
+[data-layout="v3"] .sidebar__head .sidebar__brand-text { white-space: nowrap; }
+
+/* 11-29：電腦、平板沒有底部列，下緣漸變模糊只會把最下面的內容弄糊（使用者：「為什麼底下有一列模糊」）→ 只在手機（墊在底部列後面）保留 */
+@media (min-width: 721px) {
+  html[data-layout="v3"] .v3-edge--bottom { display: none !important; }
+}
+
+/* 11-29：電腦版右下角「我的檔案」比照參考網站「開始創作」的樣子（使用者），用我們自己的寫法重做：
+   - 深藍膠囊、白色「＋ 我的檔案」（拿掉資料夾圖示）
+   - 2px 霓虹彩虹邊沿著外框轉（粉、橘、綠、藍；不用紫色）
+   - 外面的光霧收小，只貼著按鈕一點點柔光，不再向外擴占位置 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files { height: 46px; }
+  [data-layout="v3"] .v3-files__face {
+    gap: 10px; padding: 0 22px; font-size: 15px; letter-spacing: .04em;
+    background: linear-gradient(180deg, #252c47, #131a2e);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+  }
+  [data-layout="v3"] .v3-files__face > .sicon { display: none; }
+  [data-layout="v3"] .v3-files__plus {
+    position: static; width: auto; height: auto; background: none; color: #fff; font-size: 20px; font-weight: 500; line-height: 1;
+  }
+  [data-layout="v3"] .v3-files__glow { inset: -2px; }
+  [data-layout="v3"] .v3-files__glow::before {
+    background: conic-gradient(from 0deg, #ff5fa2, #ffb057, #ffe27a, #3be3a5, #4fb4ff, #4f7dff, #ff5fa2);
+    animation-duration: 4s;
+  }
+  [data-layout="v3"] .v3-files::before {
+    inset: 2px; border-radius: 26px; filter: blur(10px); opacity: .45;
+    background: conic-gradient(from 0deg, #ff5fa2, #ffb057, #3be3a5, #4fb4ff, #ff5fa2);
+    animation-duration: 4s;
+  }
+  [data-layout="v3"] .v3-files:hover::before { opacity: .65; }
+  [data-layout="v3"] .v3-files:hover .v3-files__plus { transform: rotate(90deg); }
+}
+
+/* 11-29：側欄窄的時候（例如 1040 寬只剩 224px），標題列左右留白縮小，系名不被收合鈕擠到 */
+[data-layout="v3"] .sidebar__head { padding: 0 .5rem 0 .75rem; }
+[data-layout="v3"] .sidebar__head .sidebar__fold-btn { width: 36px; }
+@media (min-width: 901px) and (max-width: 1180px) {
+  html[data-layout="v3"]:not([data-sb-resized]) .sidebar__head .sidebar__brand-text { font-size: 14px; }
+}
+
+/* 11-29：外面那圈柔光原本是「整塊長方形在旋轉」，轉到直的時候會甩到按鈕上下 60px 外（使用者：向外轉、占位置）。
+   改成柔光本身不動、只轉裡面的顏色角度（--v3-a），光永遠貼著按鈕 */
+@keyframes v3-ang { to { --v3-a: 360deg; } }
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files::before {
+    transform: none !important;
+    background: conic-gradient(from var(--v3-a), #ff5fa2, #ffb057, #3be3a5, #4fb4ff, #ff5fa2);
+    animation: v3-ang 4s linear infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .v3-files::before { animation: none; } }
+html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none; }
+
+/* 11-29 第二次：使用者「又有圖形框往外跑，要線條形式，跟參考一樣」→ 拿掉外面的模糊柔光，只留沿外框轉的彩虹細線 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files::before { content: none !important; display: none !important; }
+  [data-layout="v3"] .v3-files__glow { inset: -1.5px; }
+  [data-layout="v3"] .v3-files__glow::before {
+    background: conic-gradient(from 0deg, #ff4f9a, #ff9f43, #ffe066, #2ee6a6, #3fb6ff, #4f6bff, #ff4f9a);
+  }
+  [data-layout="v3"] .v3-files { box-shadow: 0 6px 16px rgba(15, 20, 40, .25); border-radius: 24px; }
+}
+
+/* 11-29：選單換到右邊時，右下角「我的檔案」移到選單左側，不被選單蓋住（使用者） */
+@media (min-width: 901px) {
+  html[data-staff-ui][data-layout="v3"][data-sidebar-side="right"] .v3-files { right: calc(var(--sb-w) + var(--sb-gap, 12px) * 2 + 12px); }
+}
+
+/* 11-29：手機上「整個畫面霧霧的」（使用者）：
+   - 底部列往下滑收起時，下緣模糊也淡掉（原本底部列不在了，模糊還留著）
+   - 手機畫面小，上下模糊占比大：最重一層 14px→8px、顏色 82%→55%、下緣只墊在底部列後面 */
+@media (max-width: 720px) {
+  html[data-layout="v3"].v3-bar-off .v3-edge--bottom { opacity: 0 !important; }
+  html[data-layout="v3"] .v3-edge--bottom { height: calc(76px + env(safe-area-inset-bottom)); }
+  html[data-layout="v3"] .v3-edge > i:nth-child(3) { -webkit-backdrop-filter: blur(5px) !important; backdrop-filter: blur(5px) !important; }
+  html[data-layout="v3"] .v3-edge > i:nth-child(4) { -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
+  html[data-layout="v3"] .v3-edge--top > .v3-edge__tint { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg, #f3efe6) 55%, transparent) 0%, color-mix(in srgb, var(--bg, #f3efe6) 25%, transparent) 50%, transparent 100%); }
+  html[data-layout="v3"] .v3-edge--bottom > .v3-edge__tint { background: linear-gradient(to top, color-mix(in srgb, var(--bg, #f3efe6) 55%, transparent) 0%, color-mix(in srgb, var(--bg, #f3efe6) 25%, transparent) 50%, transparent 100%); }
+}
+
+/* 11-29：手機上帳號選單最下面的「登出」被底部列和資料夾鈕蓋住，按不到（使用者）
+   帳號選單或通知小視窗打開時，底部列、資料夾鈕、下緣模糊往下收起；選單高度限制在畫面內，可以捲到最底 */
+@media (max-width: 720px) {
+  html[data-layout="v3"]:has(.account-menu__panel:not([hidden]), .notif-pop:not([hidden])) :is(.v3-tabbar, .v3-files, .v3-edge--bottom) {
+    transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none;
+  }
+  html[data-layout="v3"] .topbar .account-menu__panel {
+    max-height: calc(100dvh - var(--top-h, 56px) - 24px - env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain;
+  }
+}
+
+/* 11-29：手機底部列看不出點到哪一格（使用者：選中的半透明白底放在半透明列上幾乎一樣）。
+   改成「反過來」：選中那格是深色實心膠囊、圖示白色；沒選中的圖示淡一點；按下去膠囊縮一下。深色模式自動相反（淺色膠囊、深色圖示）。 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] .v3-tab-ind {
+    background: var(--ink, #2b2622) !important; box-shadow: 0 4px 12px rgba(0, 0, 0, .22) !important;
+  }
+  html[data-layout="v3"] .v3-tab { color: color-mix(in srgb, var(--ink, #2b2622) 55%, transparent); transition: color .25s; }
+  html[data-layout="v3"] .v3-tab.is-on { color: var(--card, #fff) !important; }
+  html[data-layout="v3"] .v3-tab.is-on .sicon { stroke-width: 2.2; }
+  html[data-layout="v3"] .v3-tab:active { transform: scale(.92); transition: transform .1s; }
+  /* 還沒載入動畫（沒有滑動底色）時，選中那格自己畫深色膠囊 */
+  html[data-layout="v3"] .v3-tabbar:not(:has(.v3-tab-ind[style*="width"])) .v3-tab.is-on { background: var(--ink, #2b2622); }
+}
+
+/* 11-29：使用者的做法——選單靠右時，「我的檔案」自動移到左下角，「＋」放到文字後面；換回左邊時回到右下角、「＋」在前面。
+   泡泡也跟著換邊從左下展開；實習履歷的上一步／下一步往上讓位。 */
+@media (min-width: 901px) {
+  html[data-staff-ui][data-layout="v3"][data-sidebar-side="right"] .v3-files { right: auto !important; left: 24px; }
+  html[data-staff-ui][data-layout="v3"][data-sidebar-side="right"] .v3-files__face { flex-direction: row-reverse; }
+  html[data-staff-ui][data-layout="v3"][data-sidebar-side="right"] .v3-bubbles:not([hidden]) { right: auto; left: 24px; }
+  html[data-staff-ui][data-layout="v3"][data-sidebar-side="right"] .v3-bubble { --fx: calc(var(--col) * -144px - 40px); }
+}
+
+/* 11-29：頂端搜尋框跑版（使用者截圖：放大鏡掉到左下、提示字被切）。
+   原因：學生版通用的搜尋輸入框樣式（外框、底色、高度）優先權比頂端列高，輸入框自己長出一個框把高度撐大。這裡用更高優先權蓋回去。 */
+@media (min-width: 901px) {
+  html[data-layout="v3"] .topbar form.topbar__search { position: relative; flex-wrap: nowrap; }
+  html[data-layout="v3"] .topbar form.topbar__search input[type="search"] {
+    flex: 1 1 auto; width: auto; min-width: 0; height: 40px; min-height: 0; margin: 0; padding: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+    line-height: 40px; font-size: 15px;
+  }
+  html[data-layout="v3"] .topbar form.topbar__search > .sicon { align-self: center; }
+}
+/* 頂端即時搜尋結果（js/layout-v3/topbar-search.js） */
+.tsearch[hidden] { display: none !important; }
+.tsearch {
+  position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 110; max-height: min(460px, calc(100vh - 100px)); overflow: auto;
+  padding: 6px; border: 1px solid var(--line, #d6cdbb); border-radius: 16px; background: var(--card, #fbf8f3); color: var(--ink, #2b2622);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .18); animation: notif-pop-in .18s cubic-bezier(.2, .8, .2, 1);
+}
+.tsearch__group { display: flex; align-items: center; gap: 6px; margin: 8px 10px 4px; font-size: 13px; font-weight: 700; color: var(--muted, #6b625a); }
+.tsearch__item { display: block; padding: 9px 12px; border-radius: 10px; color: var(--ink, #2b2622); text-decoration: none; font-size: 15px; }
+.tsearch__item:hover, .tsearch__item.is-active { background: color-mix(in srgb, var(--accent, #2f6672) 12%, transparent); }
+.tsearch__empty { margin: 0; padding: 14px 12px; color: var(--muted, #6b625a); }
+.tsearch__all { display: block; margin-top: 4px; padding: 10px 12px; border-top: 1px solid var(--line, #d6cdbb); color: var(--accent, #2f6672); font-weight: 700; text-decoration: none; }
+.tsearch__all:hover { background: color-mix(in srgb, var(--accent, #2f6672) 8%, transparent); border-radius: 0 0 10px 10px; }
+
+/* 11-29：滑鼠移到「我的檔案」上，比照參考網站：藍色漸層從按鈕底部往上慢慢填滿（取代原本加號轉一圈）。移開時往下退。 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files__face { overflow: hidden; isolation: isolate; }
+  [data-layout="v3"] .v3-files__face::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(0deg, #1d4ed8 0%, #2f6ff0 55%, #4f9bff 100%);
+    transform: translateY(101%); transition: transform .45s cubic-bezier(.3, .7, .2, 1);
+  }
+  [data-layout="v3"] .v3-files:is(:hover, :focus-visible) .v3-files__face::after,
+  [data-layout="v3"] .v3-files[aria-expanded="true"] .v3-files__face::after { transform: translateY(0); }
+  [data-layout="v3"] .v3-files:hover .v3-files__plus { transform: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .v3-files__face::after { transition: none; } }
+
+/* 11-29 實際操作參考網站後修正：它不是「藍色由下往上填」，而是按鈕底色本身是一條斜 135 度、寬 2.5 倍的長漸層
+   （深藍黑→灰藍→藍→亮藍），平常露出左邊深色段；滑鼠移上去 0.35 秒把漸層滑到右邊，露出藍色段。照這個做法重寫，拿掉上一版的填色層。 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files__face::after { content: none !important; }
+  [data-layout="v3"] .v3-files__face {
+    background: linear-gradient(135deg, #0f172a, #1e293b, #1d4ed8, #2563eb) !important;
+    background-size: 250% 100% !important; background-position: 0% 50% !important;
+    transition: background-position .35s cubic-bezier(.16, 1, .3, 1);
+  }
+  [data-layout="v3"] .v3-files:is(:hover, :focus-visible, [aria-expanded="true"]) .v3-files__face { background-position: 100% 50% !important; }
+}
+@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .v3-files__face { transition: none; } }
+/* 11-29：學生版通用規則把搜尋表單排成格子（grid），頂端列的「橫向一排、輸入框撐滿」沒作用，輸入框只剩 113px、「/」掉到下一格 */
+@media (min-width: 901px) {
+  html[data-layout="v3"] .topbar form.topbar__search { display: flex !important; align-items: center !important; grid-template-columns: none; }
+  html[data-layout="v3"] .topbar form.topbar__search .sidebar__kbd { align-self: center; margin: 0; }
+}
+/* 頂端即時搜尋的標亮（每頁都要有，不能只寫在結果頁） */
+.tsearch mark { background: color-mix(in srgb, #fac775 55%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+/* 11-29：學生改用教職員外殼後，staff-shell.css「教職員頁的檔案欄位要看得到」也套到學生的上傳框，
+   原本透明鋪滿上傳框的選檔按鈕被還原成「選擇檔案／未選擇任何檔案」露出來（使用者截圖）。學生頁的上傳框改回透明鋪滿。 */
+html[data-staff-ui="student"] .dropzone > input.dropzone__input[type="file"] {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  padding: 0 !important; border: 0 !important; opacity: 0 !important; cursor: pointer; min-height: 0 !important;
+}
+
+/* 11-29：使用者同意照參考網站的光圈原理重做「我的檔案」（說明見開發日誌）：
+   1. 光圈只有一段有顏色（藍→紫→粉→橘→白色亮點→綠），其餘透明，3.2 秒繞一圈——看起來是一顆光在跑，不是一整圈靜止彩虹
+   2. 同一段光再疊一層模糊 8px 的柔光，只往外 4px，跟著光點走（不整圈往外散）
+   3. 按鈕加寬到 160px，「＋」和字之間留白大一點 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files { min-width: 160px; }
+  [data-layout="v3"] .v3-files__face { padding: 0 26px; gap: 12px; }
+  [data-layout="v3"] .v3-files__glow { inset: -2px; }
+  [data-layout="v3"] .v3-files__glow::before {
+    background: conic-gradient(from 0deg, transparent 0deg, rgba(56, 189, 248, .2) 10deg, rgba(59, 130, 246, .75) 35deg,
+      rgba(147, 51, 234, .85) 60deg, rgba(236, 72, 153, .9) 85deg, rgba(251, 146, 60, .95) 105deg, #fff 115deg,
+      rgba(52, 211, 153, .85) 125deg, transparent 150deg, transparent 360deg) !important;
+    animation: v3-spin 3.2s linear infinite !important;
+  }
+  [data-layout="v3"] .v3-files::before {
+    content: "" !important; display: block !important; position: absolute; inset: -4px; z-index: 0; border-radius: 28px; pointer-events: none;
+    background: conic-gradient(from var(--v3-a), transparent 0deg, rgba(59, 130, 246, .55) 35deg, rgba(147, 51, 234, .6) 60deg,
+      rgba(236, 72, 153, .65) 85deg, rgba(251, 146, 60, .65) 105deg, rgba(255, 255, 255, .7) 115deg, rgba(52, 211, 153, .55) 125deg, transparent 150deg) !important;
+    filter: blur(8px); opacity: .85; transform: none !important;
+    animation: v3-ang 3.2s linear infinite !important;
+    transition: opacity .3s, filter .3s;
+  }
+  [data-layout="v3"] .v3-files:hover::before { opacity: 1; filter: blur(10px); }
+  [data-layout="v3"] .v3-files__glow, [data-layout="v3"] .v3-files__face { z-index: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-layout="v3"] .v3-files::before, [data-layout="v3"] .v3-files__glow::before { animation: none !important; }
+}
+html[data-layout="v3"][data-perf-saver="on"] :is(.v3-files::before, .v3-files__glow::before) { animation: none !important; }
+
+/* 11-29：自傳「送出前，系統幫你看過一遍」只看到「知道了」（使用者截圖）。
+   原因：視窗接在送出鈕旁、往上展開，但外層工具列與寫作區都是 overflow: hidden，超出寫作區上緣的部分被裁掉。
+   改成固定在畫面正中央（不受外層裁切），內容太長時視窗內捲動。 */
+html[data-layout="v3"] .f5 .f5-send__dialog:not([hidden]) {
+  position: fixed !important; top: 50% !important; left: 50% !important; right: auto !important; bottom: auto !important;
+  inset-block-start: 50% !important; inset-inline: auto !important;
+  transform: translate(-50%, -50%); z-index: 95; width: min(420px, calc(100vw - 24px)) !important;
+  max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+/* 上面的置中用 transform 會被視窗原本的打開動畫蓋掉（手機偏出畫面）；改用四邊 0＋margin auto 置中 */
+html[data-layout="v3"] .f5 .f5-send__dialog:not([hidden]) {
+  inset: 0 !important; margin: auto !important; transform: none; height: fit-content;
+}
+
+/* 11-29：自傳／備審 A4 編輯區「全景」（js/layout-v3/a4-fullscreen.js）。電腦、平板、手機都鋪滿畫面，只剩紙張區一條捲軸 */
+html.a4-full, html.a4-full body { overflow: hidden !important; }
+html.a4-full .bio-paper-workspace.is-a4-full {
+  position: fixed !important; inset: 0 !important; z-index: 85; margin: 0 !important; width: auto !important; max-width: none !important;
+  height: 100vh !important; height: 100dvh !important; max-height: none !important; border-radius: 0 !important;
+  background: var(--bg, #f1ebe2); box-shadow: none !important;
+}
+html.a4-full .bio-paper-workspace.is-a4-full > .bio-document-layout {
+  height: calc(100dvh - var(--a4-bar, 68px)) !important; max-height: none !important;
+}
+html.a4-full .bio-paper-workspace.is-a4-full .bio-a4-stage { height: 100% !important; max-height: none !important; }
+html.a4-full :is(.topbar, .v3-tabbar, .v3-files, .v3-edge, .assistant, #staff-sidebar, .sidebar-resizer, .rz-history-float, .tour-invite) { visibility: hidden !important; }
+.a4-full-btn { flex: none; }
+.a4-full-btn[aria-pressed="true"] { background: var(--ink, #2b2622) !important; color: var(--card, #fff) !important; border-radius: 999px; }
+
+/* 11-29：自傳頁「資料有更新」改成上方跳出的小通知（不蓋住畫面）：鈴鐺搖一下、閃一下，內容一字一字打出來，可下拉看是哪些 */
+.data-toast[hidden] { display: none !important; }
+.data-toast {
+  position: fixed; z-index: 70; top: calc(var(--top-h, 56px) + 18px); left: 50%; transform: translateX(-50%);
+  width: min(460px, calc(100vw - 24px)); box-sizing: border-box;
+  display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: start;
+  padding: 14px 16px; border: 1px solid var(--line, #d6cdbb); border-radius: 18px;
+  background: var(--card, #fbf8f3); color: var(--ink, #2b2622); box-shadow: 0 18px 44px rgba(0, 0, 0, .22);
+  animation: data-toast-in .45s cubic-bezier(.2, 1.3, .4, 1) both;
+}
+.data-toast.is-leaving { animation: data-toast-out .26s ease-in both; }
+@keyframes data-toast-in { from { opacity: 0; transform: translate(-50%, -24px) scale(.96); } }
+@keyframes data-toast-out { to { opacity: 0; transform: translate(-50%, -16px) scale(.97); } }
+.data-toast__bell {
+  display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%;
+  background: color-mix(in srgb, #fac775 45%, transparent); color: #9a5c0e; transform-origin: 50% 15%;
+  animation: data-toast-ring .9s .5s ease-in-out both, data-toast-flash 1.2s .5s ease-out;
+}
+@keyframes data-toast-ring { 15% { transform: rotate(18deg); } 30% { transform: rotate(-16deg); } 45% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 75% { transform: rotate(4deg); } 100% { transform: none; } }
+@keyframes data-toast-flash { 0%, 100% { box-shadow: 0 0 0 0 rgba(250, 199, 117, 0); } 30% { box-shadow: 0 0 0 10px rgba(250, 199, 117, .45); } }
+.data-toast__body { min-width: 0; }
+.data-toast__body strong { display: block; font-size: 16px; }
+.data-toast__text { margin: 2px 0 6px; min-height: 1.5em; color: var(--muted, #6b625a); }
+.data-toast__text [aria-hidden="true"]::after { content: "▍"; margin-left: 1px; opacity: .6; animation: data-toast-caret 1s steps(1) infinite; }
+@keyframes data-toast-caret { 50% { opacity: 0; } }
+.data-toast__more summary { cursor: pointer; color: var(--accent, #2f6672); font-weight: 700; font-size: 14px; }
+.data-toast__more ul { margin: 8px 0; padding-left: 1.2em; max-height: 30vh; overflow: auto; }
+.data-toast__more li { margin: 3px 0; }
+.data-toast__more a { font-size: 14px; font-weight: 700; color: var(--accent, #2f6672); }
+.data-toast__ok {
+  grid-column: 1 / -1; justify-self: end; min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--ink, #2b2622); color: var(--card, #fff); font: inherit; font-weight: 700;
+}
+@media (max-width: 720px) { .data-toast { top: calc(var(--top-h, 56px) + 12px); } }
+@media (prefers-reduced-motion: reduce) { .data-toast, .data-toast__bell, .data-toast.is-leaving { animation: none; } }
+
+/* 11-29 第二次：資料更新通知再縮小（使用者：還是太大）；鈴鐺圖示深色模式橘配橘看不清楚，改成實心淺色圓底＋深色鈴鐺，淺深色都清楚 */
+.data-toast { width: min(380px, calc(100vw - 24px)); padding: 10px 12px; gap: 2px 10px; border-radius: 16px; grid-template-columns: auto 1fr auto; align-items: center; }
+.data-toast__bell { width: 32px; height: 32px; background: #fac775 !important; color: #3d2a0a !important; }
+.data-toast__bell svg { width: 18px; height: 18px; }
+.data-toast__body strong { font-size: 14px; }
+.data-toast__text { margin: 0; font-size: 13px; min-height: 0; line-height: 1.45; }
+.data-toast__more summary { font-size: 13px; margin-top: 2px; }
+.data-toast__more ul { font-size: 13px; margin: 4px 0; }
+.data-toast__ok { grid-column: auto; align-self: start; min-height: 32px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 420px) {
+  .data-toast { grid-template-columns: auto 1fr; }
+  .data-toast__ok { grid-column: 1 / -1; justify-self: end; }
+}
+
+/* 11-29：平板與手機的頂端列不顯示「資管科學習歷程」（左上角選單打開就看得到） */
+@media (max-width: 900px) { [data-layout="v3"] .topbar__brand { display: none !important; } }
+
+/* 11-29：滑過「我的檔案」時要看得出漸層（使用者）：原本露出的那段是藍→亮藍，差太少看起來像一片純藍；
+   後段拉開成 深藍→藍→亮藍→天空藍，滑過時露出明顯的斜向漸層 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files__face {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 32%, #1e3a8a 55%, #2563eb 75%, #60a5fa 100%) !important;
+    background-size: 250% 100% !important;
+  }
+}
+
+/* 11-29 使用者說明正確效果：滑鼠移上去時，淺藍光跟著滑鼠在按鈕上移動、邊框靠近滑鼠那段也亮起；按下去才整顆變成漸層（有動畫）。
+   滑鼠位置由 student-sidebar.js 寫進 --mx、--my（相對按鈕的百分比）。 */
+@media (min-width: 721px) and (hover: hover) {
+  [data-layout="v3"] .v3-files:hover .v3-files__face { background-position: 0% 50% !important; }
+  [data-layout="v3"] .v3-files__face::before {
+    content: "" !important; display: block !important; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%), rgba(96, 165, 250, .55), rgba(59, 130, 246, .18) 45%, transparent 70%);
+    opacity: 0; transition: opacity .25s; top: 0; left: 0; width: auto; height: auto;
+  }
+  [data-layout="v3"] .v3-files:hover .v3-files__face::before { opacity: 1; }
+  /* 邊框跟著亮：光圈那一層再疊一團淺藍光，只在 2px 外框露出來 */
+  [data-layout="v3"] .v3-files__glow::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(70px circle at var(--mx, 50%) var(--my, 50%), #bfdbfe, rgba(147, 197, 253, .6) 40%, transparent 72%);
+    opacity: 0; transition: opacity .25s;
+  }
+  [data-layout="v3"] .v3-files:hover .v3-files__glow::after { opacity: 1; }
+}
+/* 按下去：整顆滑成漸層色、輕輕縮一下；泡泡開著時維持漸層 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files:active .v3-files__face,
+  [data-layout="v3"] .v3-files[aria-expanded="true"] .v3-files__face { background-position: 100% 50% !important; }
+  [data-layout="v3"] .v3-files:active .v3-files__face::before,
+  [data-layout="v3"] .v3-files[aria-expanded="true"] .v3-files__face::before { opacity: 0 !important; }
+  [data-layout="v3"] .v3-files { transition: transform .18s cubic-bezier(.3, 1.4, .5, 1); }
+  [data-layout="v3"] .v3-files:active { transform: scale(.96); }
+}
+
+/* 11-29 使用者：手機選單的「全部收合」不見、叉叉貼在名字旁邊。
+   原因 1：「側欄收合時隱藏收合鈕」沒限定電腦版；電腦上收合過（瀏覽器記住 data-sidebar="collapsed"），手機抽屜也被藏。
+   原因 2：叉叉沒有自己靠右，是靠前面收合鈕的 margin-left:auto 推過去；收合鈕一藏，叉叉就貼到名字旁。
+   修正：收合鈕只在電腦版窄側欄才藏；改成系名自己把後面推到右邊，叉叉一律在最右上角。 */
+@media (max-width: 900px) {
+  html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__fold { display: flex !important; }
+}
+[data-layout="v3"] .sidebar__head .sidebar__brand { margin-right: auto; }
+/* 11-29 使用者：收合側欄時標誌沒置中（上面這條 margin-right:auto 把空間吃掉、標誌被推到左邊）；電腦版收合時改回 0 */
+@media (min-width: 901px) {
+  html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__head .sidebar__brand { margin-right: 0; }
+}
+[data-layout="v3"] .sidebar__head .sidebar__fold { margin-left: 0 !important; }
+[data-layout="v3"] .sidebar__head .sidebar__close { margin-left: 0 !important; }
+/* 側欄長按排序、改名、儲存列的樣式搬到 layout-v3/nav-sort.css（11-29 開放給全體使用者） */

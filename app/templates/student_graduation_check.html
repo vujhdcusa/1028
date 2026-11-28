@@ -32,9 +32,12 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/graduation.css') }}">
 <section class="work-shell g2grad gdash" data-grad-dashboard>
   <header class="work-heading g2-head" data-no-tip>
-    <p class="g2-kick">學習支援 · 畢業門檻提醒</p>
+    {# 11-29 逐頁檢查：新版版面大標跟側欄一致（「畢業門檻」），上方小字換成麵包屑；舊版照舊 #}
+    {% set v3 = new_layout is defined and new_layout %}
+    {% if v3 %}<nav class="g2-kick g2-crumbs" aria-label="目前位置"><a href="{{ url_for('main.student_dashboard') }}">首頁</a><span aria-hidden="true">／</span><span aria-current="page">畢業門檻</span></nav>
+    {% else %}<p class="g2-kick">學習支援 · 畢業門檻提醒</p>{% endif %}
     <div class="g2-heading">
-      <h1>畢業門檻工作台</h1>
+      <h1>{{ "畢業門檻" if v3 else "畢業門檻工作台" }}</h1>
       <details class="g2-help" data-graduation-help>
         <summary class="info-tip__btn"><span aria-hidden="true">?</span><span class="visually-hidden">畢業門檻工作台說明</span></summary>
         <div class="info-tip__body">

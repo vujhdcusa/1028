@@ -5,7 +5,7 @@
    開合與記憶由 js/staff-shell.js 處理，樣式在 css/staff-shell.css。 #}
 
 {# 圖示：24x24 單線條，沒有裝飾色。大類與（收合時顯示的）子項目共用。 #}
-{% macro sicon(name) %}<svg class="sicon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ {
+{% macro sicon(name) %}<svg class="sicon sicon--{{ name }}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ {
   "home": '<path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/>',
   "calendar": '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   "people": '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.5-3.2 2.6-5 5.5-5s5 1.8 5.5 5"/><path d="M15.5 6a3 3 0 0 1 0 5.6"/><path d="M17 14.3c1.8.5 3.1 2 3.5 4.7"/>',
@@ -30,21 +30,61 @@
   "menu": '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
   "swapside": '<path d="M5 8h13l-3-3"/><path d="M19 16H6l3 3"/>',
   "collapse": '<path d="m13.5 7-5 5 5 5"/><path d="M18.5 5v14"/>',
+  "folder": '<path d="M3.5 7.5h6l2 2h9v9.5h-17z"/>',
+  "award": '<circle cx="12" cy="9" r="5"/><path d="m9 13.5-1.5 7 4.5-2.5 4.5 2.5-1.5-7"/>',
+  "grad": '<path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.5c3 2 8 2 11 0v-4.5"/>',
+  "lock": '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  "briefcase": '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V5.5h6v2M3.5 12.5h17"/>',
+  "present": '<path d="M4 4.5h16v10H4z"/><path d="M12 14.5v4M8.5 20h7"/>',
+  "map": '<path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
+  "search": '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+  "route": '<path d="M5 18c3-8 6 2 9-6s4-4 5-6"/><circle cx="5" cy="18" r="1.8"/><circle cx="19" cy="6" r="1.8"/>',
+  "unfold": '<path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/>',
+  "fold": '<path d="m7 4 5 5 5-5"/><path d="m7 20 5-5 5 5"/>',
+  "pencil": '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  "transcript": '<path d="M6 3.5h12V20.5H6z"/><path d="M9 8h6M9 11.5h6M9 15h3"/><path d="m14 15.5 1.2 1.2 2.3-2.6"/>',
+  "import": '<path d="M4 14v5.5h16V14"/><path d="M12 3.5v10"/><path d="m8 9.5 4 4 4-4"/>',
+  "pen": '<path d="M15 4.5 19.5 9 9 19.5H4.5V15z"/><path d="M4.5 20.5h15"/>',
+  "clock": '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  "split": '<path d="M12 20.5V13"/><path d="M12 13 6 6.5"/><path d="m12 13 6-6.5"/><path d="M6 10V6.5h3.5"/><path d="M18 10V6.5h-3.5"/>',
+  "clipboard": '<path d="M8 4.5H6v16h12v-16h-2"/><path d="M9 3.5h6v3H9z"/><path d="M9 11h6M9 14.5h6M9 18h3"/>',
+  "checklist": '<path d="m4 6.5 1.5 1.5L8 5.5"/><path d="m4 12.5 1.5 1.5L8 11.5"/><path d="m4 18.5 1.5 1.5L8 17.5"/><path d="M11 7h9M11 13h9M11 19h9"/>',
+  "grid": '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+  "flag": '<path d="M5.5 21V4"/><path d="M5.5 4.5h12l-2.5 4 2.5 4h-12"/>',
+  "trophy": '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20.5h7M10 17h4v3.5h-4z"/>',
 }[name] | safe }}</svg>{% endmacro %}
 
 {% macro staff_shell(user, active="") %}
-{% set groups = staff_nav_groups(user) %}
-{% set cur_href = staff_nav_current(groups, active, request.path) %}
+{# 2026-11-28 新版版面：學生也走這一套外殼（開關打開時，由 partials/nav.html 呼叫），分組來自 student_nav_groups #}
+{% set is_student = user.role == "student" %}
+{# 11-29 鉛筆功能：學生自己的排法（存在資料庫 user_nav_preferences），側欄照排法重排、拿掉收起來的項目 #}
+{% set nav_prefs = student_nav_prefs(user) %}{# 11-29 使用者：適用於全體使用者 #}
+{% set groups_full = student_nav_groups(user, has_transfer_record is defined and has_transfer_record) if is_student else staff_nav_groups(user) %}
+{% set groups = apply_nav_sidebar(groups_full, nav_prefs) %}
+{% set locks = student_nav_locks(user) if is_student else {} %}
+{% set cur_href = student_nav_current(groups, request.full_path.rstrip("?")) if is_student else staff_nav_current(groups, active, request.path) %}
 {% set name = user.display_name or user.username %}
-{% set role_label = {"teacher": "導師", "staff": "科助", "admin": "系統管理員"}.get(user.role, "") %}
+{% set role_label = {"teacher": "導師", "staff": "科助", "admin": "系統管理員", "student": "學生"}.get(user.role, "") %}
+{% set grade_names = "一二三四五" %}
+{% if is_student and student_grade(user) %}{% set role_label = "學生 · 專" ~ grade_names[student_grade(user) - 1] %}{% endif %}
+{# 新版版面：點標誌回自己的首頁，不再跑回訪客首頁（11-28 使用者：「圖標點下去回到訪客頁面好怪」） #}
+{% set home_href = url_for({"student": "main.student_dashboard", "teacher": "main.teacher_dashboard", "staff": "main.staff_dashboard", "admin": "main.admin_dashboard"}[user.role]) if new_layout is defined and new_layout else url_for("main.index") %}
 {% if user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任") %}{% set role_label = "科主任" ~ ("（副主任）" if user.job_title == "副主任" else ("（代理）" if user.job_title == "代理主任" else "")) %}
 {% elif user.role == "teacher" and user.job_title %}{% set role_label = "導師 · " ~ user.job_title %}{% endif %}
 <header class="topbar" role="banner">
   <button type="button" class="topbar__menu" data-sidebar-open aria-label="開啟選單" aria-expanded="false" aria-controls="staff-sidebar">{{ sicon("menu") }}</button>
-  <a class="topbar__brand" href="{{ url_for('main.index') }}"><span class="brand__mark" aria-hidden="true">IM</span><span>{{ "管理後台" if user.role == "admin" else "資管科學習歷程" }}</span></a>
+  <a class="topbar__brand" href="{{ home_href }}"><span class="brand__mark" aria-hidden="true">IM</span><span>{{ "管理後台" if user.role == "admin" else "資管科學習歷程" }}</span></a>
   <div class="topbar__tools">
-    {% if unread_notification_count is defined and user.role in ("teacher", "staff") %}
-    <a class="snav-bell" href="{{ url_for('graduation.notifications') }}"{% if active == "通知" %} aria-current="page"{% endif %} aria-label="通知" title="通知"><svg class="snav-bell__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>{% if unread_notification_count %} <span class="mainnav__count" aria-label="{{ unread_notification_count }} 則未讀通知">{{ unread_notification_count }}</span>{% endif %}</a>
+    {% if is_student %}
+    {# 搜尋：電腦版是頂端列上的搜尋框（11-28 使用者：不要放側欄，頂端列太空），手機是放大鏡 #}
+    <form class="topbar__search" action="{{ url_for('main.student_search') }}" method="get" role="search">
+      <label class="visually-hidden" for="topbar-search-q">搜尋功能或我的資料</label>
+      {{ sicon("search") }}<input id="topbar-search-q" type="search" name="q" maxlength="60" placeholder="搜尋功能或我的資料" data-sidebar-search><kbd class="sidebar__kbd" aria-hidden="true">/</kbd>
+    </form>
+    <a class="student-search-link" data-student-search-open href="{{ url_for('main.student_search') }}" aria-label="搜尋功能與我的資料" title="搜尋功能與我的資料">{{ sicon("search") }}</a>
+    {% endif %}
+    {% if unread_notification_count is defined and user.role in ("teacher", "staff", "student") %}
+    <a class="snav-bell" href="{{ url_for('graduation.notifications') }}" data-notif-bell data-panel-url="{{ url_for('graduation.notifications_panel') }}" aria-haspopup="dialog" aria-expanded="false"{% if active == "通知" %} aria-current="page"{% endif %} aria-label="通知" title="通知"><svg class="snav-bell__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>{% if unread_notification_count %} <span class="mainnav__count" aria-label="{{ unread_notification_count }} 則未讀通知">{{ unread_notification_count }}</span>{% endif %}</a>
     {% endif %}
     <div class="account-menu">
       <button type="button" class="account-menu__button" data-menu-toggle aria-expanded="false" aria-controls="account-menu-panel">
@@ -57,6 +97,12 @@
         <p class="account-menu__who">{{ name }}<small>{{ role_label }}</small></p>
         {# 設計評審 2026-11-25（使用者要求）：字體大小、外觀、折射、玻璃、特效和學生端用同一組（js/student-v2.js 插在這裡），五個角色一致 #}
         <button type="button" class="account-menu__item" data-tour-start hidden>看這頁的導覽</button>
+        {% if is_student %}
+        <a class="account-menu__item" href="{{ url_for('student.my_files') }}">原始檔（所有上傳過的檔）</a>
+        <a class="account-menu__item" href="{{ url_for('student.journey_docx') }}" data-journey-docx>匯出五年資料（Word）</a>
+        <a class="account-menu__item" href="{{ url_for('forms.form_list') }}"{% if active == "表單下載" %} aria-current="page"{% endif %}>表單下載</a>
+        <a class="account-menu__item" href="{{ url_for('student.ai_data') }}">AI 會用到的資料</a>
+        {% endif %}
         {% if show_two_factor %}<a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>{% endif %}
         {% for role, role_name, current in identity_choices(user) %}{% if loop.first %}<p class="account-menu__who small">切換身分</p>{% endif %}
         <form method="post" action="{{ url_for('identity.switch') }}" data-identity-switch>
@@ -65,6 +111,7 @@
         </form>{% endfor %}
         <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
+        <button type="button" class="account-menu__item" data-nav-edit-open>{{ sicon("pencil") }}<span>調整選單排列</span></button>
         <button type="button" class="account-menu__item" data-side-toggle aria-pressed="false">{{ sicon("swapside") }}<span class="side-toggle-label">選單位置：靠左</span></button>
         <form method="post" action="{{ url_for('main.logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -76,31 +123,77 @@
 </header>
 <aside class="sidebar" id="staff-sidebar" aria-label="主要導覽">
   <div class="sidebar__head">
-    <a class="sidebar__brand" href="{{ url_for('main.index') }}" title="回首頁"><span class="brand__mark" aria-hidden="true">IM</span><span class="sidebar__brand-text">{% if user.role == "admin" %}學習歷程系統<small>管理後台</small>{% else %}資管科學習歷程<small>{{ role_label }}</small>{% endif %}</span></a>
+    <a class="sidebar__brand" href="{{ home_href }}" title="回首頁"><span class="brand__mark" aria-hidden="true">IM</span><span class="sidebar__brand-text">{% if user.role == "admin" %}學習歷程系統<small>管理後台</small>{% else %}資管科學習歷程<small>{{ role_label }}</small>{% endif %}</span></a>
+    {% if is_student %}
+    {# 全部展開／全部收合：一顆圖示鈕來回切換（11-28 使用者：兩顆合成一顆）；11-29 移進標題列，不再自己占一整列 #}
+    <div class="sidebar__fold">
+      <button type="button" class="sidebar__fold-btn" data-groups-toggle aria-label="全部收合" title="全部收合"><span class="sidebar__fold-icon" data-fold-icon="close">{{ sicon("fold") }}</span><span class="sidebar__fold-icon" data-fold-icon="open" hidden>{{ sicon("unfold") }}</span></button>
+    </div>
+    {% endif %}
     <button type="button" class="sidebar__close" data-sidebar-close aria-label="關閉選單">×</button>
   </div>
-  <nav class="sidebar__scroll" aria-label="功能分類">
+  {# 11-29 使用者：側欄上長按就能拖曳排序，放開自動存（js/layout-v3/sidebar-sort.js） #}
+  <nav class="sidebar__scroll" aria-label="功能分類" data-nav-sort data-url="{{ url_for('student.nav_prefs_save') }}" data-csrf="{{ csrf_token() }}" data-prefs='{{ nav_prefs|tojson }}'>
     {% for group_name, group_icon, items in groups %}
         <section class="sidebar__group" data-sidebar-group="{{ group_name }}">
       {% if items|length == 1 %}
       {% set label, href, icon = items[0] %}
-      <a class="sidebar__link sidebar__link--solo" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} title="{{ label }}">{{ sicon(group_icon) }}<span class="sidebar__text">{{ label }}</span></a>
+      <a class="sidebar__link sidebar__link--solo" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} title="{{ nav_label(nav_prefs, href, label) }}" data-label-key="{{ href }}" data-label-default="{{ label }}">{{ sicon(group_icon) }}<span class="sidebar__text">{{ nav_label(nav_prefs, href, label) }}</span></a>
+      <button type="button" class="sidebar__rename-btn" data-rename-for="{{ href }}" aria-label="改名：{{ nav_label(nav_prefs, href, label) }}" title="改名">{{ sicon("pencil") }}</button>
       {% else %}
-      <button type="button" class="sidebar__group-title" aria-expanded="true" aria-controls="sbg-{{ loop.index }}" title="{{ group_name }}">{{ sicon(group_icon) }}<span class="sidebar__group-name">{{ group_name }}</span><span class="sidebar__chev" aria-hidden="true"></span></button>
+      <button type="button" class="sidebar__group-title" aria-expanded="true" aria-controls="sbg-{{ loop.index }}" title="{{ nav_label(nav_prefs, group_name, group_name) }}" data-label-key="{{ group_name }}" data-label-default="{{ group_name }}">{{ sicon(group_icon) }}<span class="sidebar__group-name">{{ nav_label(nav_prefs, group_name, group_name) }}</span><span class="sidebar__chev" aria-hidden="true"></span></button>
       <ul class="sidebar__items" id="sbg-{{ loop.index }}">
         {% for label, href, icon in items %}
-        <li><a class="sidebar__link" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} title="{{ label }}"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon(icon) }}</span><span class="sidebar__text">{{ label }}</span></a></li>
+        {% if label in locks %}{% set open_at = "專" ~ grade_names[locks[label][0] - 1] %}
+        <li><a class="sidebar__link sidebar__link--locked" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} data-lock-title="{{ label }}" data-lock-grade="{{ open_at }}開放" data-lock-note="{{ locks[label][1] }}" title="{{ nav_label(nav_prefs, href, label) }}（{{ open_at }}開放）" data-label-key="{{ href }}" data-label-default="{{ label }}"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon("lock") }}</span><span class="sidebar__text">{{ nav_label(nav_prefs, href, label) }}</span><span class="sidebar__lock">{{ sicon("lock") }}{{ open_at }}</span></a><button type="button" class="sidebar__rename-btn" data-rename-for="{{ href }}" aria-label="改名：{{ nav_label(nav_prefs, href, label) }}" title="改名">{{ sicon("pencil") }}</button></li>
+        {% else %}
+        <li><a class="sidebar__link" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} title="{{ nav_label(nav_prefs, href, label) }}" data-label-key="{{ href }}" data-label-default="{{ label }}"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon(icon) }}</span><span class="sidebar__text">{{ nav_label(nav_prefs, href, label) }}</span></a><button type="button" class="sidebar__rename-btn" data-rename-for="{{ href }}" aria-label="改名：{{ nav_label(nav_prefs, href, label) }}" title="改名">{{ sicon("pencil") }}</button></li>
+        {% endif %}
         {% endfor %}
       </ul>
+      {# 鉛筆要放在清單後面：收合規則是「標題後面緊接的清單」（.sidebar__group-title + .sidebar__items），放中間會讓收合失效（11-29 使用者回報） #}
+      <button type="button" class="sidebar__rename-btn" data-rename-for="{{ group_name }}" aria-label="改名：{{ nav_label(nav_prefs, group_name, group_name) }}" title="改名">{{ sicon("pencil") }}</button>
       {% endif %}
     </section>
     {% endfor %}
   </nav>
+  {# 11-28 使用者：點側欄換頁後，捲動位置要停在原處，不要跳回最上面。這裡同步還原，畫面出來前就到位。 #}
+  <script>(function(){try{var n=document.querySelector("#staff-sidebar .sidebar__scroll"),v=sessionStorage.getItem("staff-sidebar-scroll");if(n&&v)n.scrollTop=+v;}catch(e){}})();</script>
+  {# 11-29 使用者：長按拖曳、改名後要按儲存才算數 #}
+  <div class="sb-sort-bar" data-sort-bar hidden role="region" aria-label="選單排列還沒儲存">
+    <span class="sb-sort-bar__dot" aria-hidden="true"></span>
+    <span class="sb-sort-bar__msg" data-sort-msg>選單有變更</span>
+    <button type="button" class="sb-sort-bar__cancel" data-sort-cancel>取消</button>
+    <button type="button" class="sb-sort-bar__save" data-sort-save>儲存</button>
+  </div>
   <div class="sidebar__foot">
+    <button type="button" class="sidebar__collapse sidebar__navedit" data-nav-edit-open title="編輯選單排列（也可以直接在選單上長按拖曳）">{{ sicon("pencil") }}<span class="sidebar__text">編輯選單排列</span></button>
     <button type="button" class="sidebar__collapse" data-sidebar-collapse aria-pressed="false" title="收合側欄">{{ sicon("collapse") }}<span class="sidebar__text">收合側欄</span></button>
   </div>
 </aside>
+{% include "partials/nav_edit.html" %}<script src="{{ url_for('static', filename='js/layout-v3/sidebar-sort.js') }}" defer></script>
 {# 側欄與內容區之間的分隔線（W9）：滑鼠拖拉、雙擊恢復預設、Tab 聚焦後左右方向鍵調整；收合與手機抽屜不顯示（由 CSS 控制） #}
 <div class="sidebar-resizer" data-sidebar-resizer role="separator" aria-orientation="vertical" aria-label="調整側欄寬度（左右方向鍵微調，連點兩下恢復預設）" aria-controls="staff-sidebar" aria-valuemin="208" aria-valuemax="480" aria-valuenow="256" tabindex="0" title="拖拉調整側欄寬度，連點兩下恢復預設"></div>
 <div class="sidebar-scrim" data-sidebar-scrim hidden></div>
-{% endmacro %}
+{# 11-29：上下邊緣分層漸變模糊（樣式在 layout-v3/student-sidebar.css，只在新版版面顯示） #}
+{% if is_student %}<div class="v3-edge v3-edge--top" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="v3-edge__tint"></i></div>
+<div class="v3-edge v3-edge--bottom" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="v3-edge__tint"></i></div>{% endif %}
+{% if is_student %}{% from "partials/student_tabbar_v3.html" import student_tabbar with context %}{{ student_tabbar(locks, sicon, student_grade(user), nav_prefs) }}{% endif %}
+{% if is_student and locks %}
+{# 鎖頭說明（11-28 使用者：要顯示原因，並給快速連結：小助手介紹實習、資管科官網、修業科目表） #}
+<dialog class="lock-dialog" id="sidebar-lock-dialog" aria-labelledby="lock-dialog-title">
+  <h2 id="lock-dialog-title"><span data-lock-title></span> <small data-lock-grade></small></h2>
+  <p data-lock-note></p>
+  <ul class="lock-dialog__links">
+    <li><a href="https://im.ukn.edu.tw/p/405-1028-609,c82-1.php" target="_blank" rel="noopener">看修業科目表 ↗</a></li>
+    <li><a href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw" target="_blank" rel="noopener">資管科官網：實習介紹 ↗</a></li>
+    <li><button type="button" data-lock-ask>問小助手：學校的實習、專題怎麼進行</button></li>
+  </ul>
+  <div class="lock-dialog__actions">
+    <a class="button button--line" data-lock-go href="#">我還是要先看看</a>
+    <button type="button" class="button" data-lock-close>知道了</button>
+  </div>
+</dialog>
+{% endif %}
+{% endmacro %}{# 11-29 使用者：側欄好幾個項目圖示重複 → 補 transcript、import、pen、clock、split、clipboard、checklist、grid、flag、trophy 10 個，讓每一項各有自己的圖示 #}
+

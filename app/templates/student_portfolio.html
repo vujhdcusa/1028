@@ -4,12 +4,15 @@
 {% set page_name = "student-portfolio" %}
 {% set slot_colors = {"activity": "var(--year-3)", "competition": "var(--year-4)", "service": "var(--year-2)", "leadership": "var(--year-5)", "project": "var(--year-1)", "internship": "var(--year-2)", "coursework": "var(--year-3)", "award": "var(--year-4)"} %}
 {% set semester_labels = {1: "上學期", 2: "下學期"} %}
-{% set project_mode = active_category == "project" %}
+{% set project_mode = active_category in ("project", "works") %}
+{# 2026-11-28：作品集（works）和實務專題（project）用同一套畫面，名稱分開 #}
+{% set pm_name = "作品集" if active_category == "works" else "專題與作品集" %}
+{% set pm_item = "作品" if active_category == "works" else "專題作品" %}
 {# 走查 R2：實習、學習檔案比照專題，頁首直接放新增與清單；導覽列亮自己的那一格（開關關掉時回到「活動與經歷」） #}
 {% set overview_on = show_my_data_overview is not defined or show_my_data_overview %}
 {% set own_page = active_category in ("internship", "coursework") %}
-{% set page_title = "專題與作品集" if project_mode else (category_labels[active_category] if active_category else "活動與經歷") %}
-{% set nav_label = "專題與作品集" if project_mode else (category_labels[active_category] if own_page and overview_on else "活動與經歷") %}
+{% set page_title = group_title if group_title else (pm_name if project_mode else (category_labels[active_category] if active_category else "活動與經歷")) %}
+{% set nav_label = pm_name if project_mode else (category_labels[active_category] if own_page and overview_on else "活動與經歷") %}
 
 {% block title %}{{ page_title }}｜資管科智慧學習歷程系統{% endblock %}
 
@@ -19,11 +22,12 @@
 {{ page_band(page_title) }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/portfolio.css') }}">
 <div class="page page--banded pf-page" data-pf-page>
+  {% if lock_info %}<p class="notice pf-lock-note mb-1" data-lock-notice role="note"><b>{{ lock_info.label }}在{{ lock_info.grade }}開放。</b>{{ lock_info.note }}現在可以先看、先記錄，到時候不用從零開始。</p>{% endif %}
   {% if project_mode %}
   <div class="list-head">
     <p>整理你的專題成果與佐證。建立作品後可加入 GitHub、YouTube、企劃書網址或上傳檔案。</p>
     <div class="record-card__actions">
-      <a class="button" href="{{ url_for('student.portfolio_new', category='project') }}" data-tour="先新增專題作品，再加上作品網址或佐證檔案。" data-tour-order="1">＋ 新增專題作品</a>
+      <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增{{ pm_item }}，再加上作品網址或佐證檔案。" data-tour-order="1">＋ 新增{{ pm_item }}</a>
       <a class="button button--line" href="https://im.ukn.edu.tw/p/412-1028-1194.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科專題表格 ↗</a>
       <a class="button button--line" href="https://im.ukn.edu.tw/p/404-1028-29646.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科實務專題 ↗</a>
     </div>
@@ -100,10 +104,11 @@
 
   {# 學生端 v2：年級分頁＋四類篩選小膠囊（前端篩選，資料與連結不變） #}
   {% set ns = namespace(rows=[]) %}
-  {% for key in categories if not project_mode or key == "project" %}{% for record in grouped[key] %}{% set ns.rows = ns.rows + [(key, record)] %}{% endfor %}{% endfor %}
+  {% for key in categories if not project_mode or key == active_category %}{% for record in grouped[key] %}{% set ns.rows = ns.rows + [(key, record)] %}{% endfor %}{% endfor %}
   {% set has_other = ns.rows|selectattr("1.school_year")|rejectattr("1.school_year", "le", 5)|list or ns.rows|rejectattr("1.school_year")|list %}
+  {% if active_category == "works" %}{% with rows=ns.rows %}{% include "partials/works_gallery.html" %}{% endwith %}{% else %}
   <section class="pf-cabinet" aria-labelledby="pf-cabinet-title" data-pf-cabinet>
-    <h2 id="pf-cabinet-title" class="visually-hidden">{{ "我的專題作品" if project_mode else ("我的" ~ category_labels[active_category] if active_category else "我的活動與經歷") }}</h2>
+    <h2 id="pf-cabinet-title" class="visually-hidden">{{ "我的" ~ pm_item if project_mode else ("我的" ~ category_labels[active_category] if active_category else "我的活動與經歷") }}</h2>
     <div class="pf-tabs" role="tablist" aria-label="依年級看" data-tour="依年級或類別篩選，找出想看的紀錄。" data-tour-order="6">
       <button type="button" class="pf-tab" role="tab" data-pf-grade="all" aria-selected="true">全部<small>{{ ns.rows|length }}</small></button>
       {% for n in range(1, 6) %}
@@ -119,7 +124,7 @@
     <div class="pf-cards" id="pf-cards" data-tour="點紀錄卡片編輯，或拖入佐證檔案。" data-tour-order="7">
       <a class="pf-add" href="{{ url_for('student.portfolio_new', category=active_category) if active_category else url_for('student.portfolio_new') }}" data-pf-add data-pf-add-base="{{ url_for('student.portfolio_new') }}">
         <span class="pf-add__plus" aria-hidden="true">＋</span>
-        <b>{{ "新增專題作品" if project_mode else "新增一筆" }}</b>
+        <b>{{ "新增" ~ pm_item if project_mode else "新增一筆" }}</b>
         <small>佐證檔案可以直接拖到下面的卡片上</small>
       </a>
       {% for key, record in ns.rows %}
@@ -175,8 +180,9 @@
       {% endfor %}
     </div>
     <p class="pf-drop-hint" data-pf-drop-hint role="status" hidden>把檔案放在某一張卡片上，就會變成那一筆的佐證；新的紀錄請先按上方新增按鈕。</p>
-    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ ("還沒有專題與作品，按「新增專題作品」開始。" if project_mode else ("還沒有" ~ category_labels[active_category] ~ "，按「" ~ ("＋ 新增" ~ category_labels[active_category] if own_page else "新增一筆") ~ "」開始。" if active_category in category_labels else "還沒有活動與經歷，按「新增一筆」開始。")) if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
+    <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ ("還沒有" ~ pm_item ~ "，按「新增" ~ pm_item ~ "」開始。" if project_mode else ("還沒有" ~ category_labels[active_category] ~ "，按「" ~ ("＋ 新增" ~ category_labels[active_category] if own_page else "新增一筆") ~ "」開始。" if active_category in category_labels else "還沒有活動與經歷，按「新增一筆」開始。")) if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
   </section>
+  {% endif %}
 
   {% if legacy and not project_mode %}
   <section class="record-group" aria-labelledby="group-legacy">

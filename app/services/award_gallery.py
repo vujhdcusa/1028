@@ -37,3 +37,53 @@ def award_gallery(user):
            if portfolio.id not in imported_ids and portfolio.source != "award_record"]
     return {"rewards": rewards, "evidence": evidence, "own": own,
             "count": len(rewards) + len(evidence) + len(own)}
+
+
+def _first_file(portfolio):
+    """經歷底下第一個可預覽的圖片或 PDF 佐證（給獎狀卡片與點開視窗用）。"""
+    if portfolio is None:
+        return None
+    for item in sorted(portfolio.evidence_items, key=lambda e: e.id):
+        if item.deleted_at is None and getattr(item, "is_available", True) and _is_image_or_pdf(item):
+            return item
+    return None
+
+
+def award_cards(user):
+    """11-29 使用者：獎狀也照證照的做法——三個來源合成同一種卡片，依專一到專五分組。
+    回傳 [(年級名稱, [卡片…]), …]；卡片：kind（來源標籤）、title、sub、date、evidence（圖片或 PDF 佐證，可能沒有）、edit_url。"""
+    from flask import url_for
+    from app.services.journey_service import grade_for
+    profile = user.student_profile
+    admission = profile.admission_year if profile else None
+    gallery = award_gallery(user)
+    cards = []
+    linked = {}
+    ids = [r.portfolio_id for r in gallery["rewards"] if r.portfolio_id]
+    if ids:
+        linked = {p.id: p for p in Portfolio.query.filter(Portfolio.id.in_(ids)).all()}
+    for record in gallery["rewards"]:
+        portfolio = linked.get(record.portfolio_id)
+        cards.append({"id": f"rw{record.id}", "kind": "學校獎勵",
+                      "title": f"{record.name or '獎勵'}{f' {record.count} 次' if record.count else ''}",
+                      "sub": record.reason or "", "date": record.date or "",
+                      "grade": grade_for(record.school_year, admission),
+                      "evidence": _first_file(portfolio),
+                      "edit_url": url_for("student.portfolio_edit", portfolio_id=portfolio.id) if portfolio else url_for("award.award_upload_page")})
+    for item, portfolio in gallery["evidence"]:
+        cards.append({"id": f"ev{item.id}", "kind": "競賽獎狀" if portfolio.category == "competition" else "活動獎狀",
+                      "title": portfolio.title, "sub": item.display_name or "", "date": "",
+                      "grade": grade_for(portfolio.school_year, admission), "evidence": item,
+                      "edit_url": url_for("student.portfolio_edit", portfolio_id=portfolio.id)})
+    for portfolio in gallery["own"]:
+        cards.append({"id": f"own{portfolio.id}", "kind": "我新增的", "title": portfolio.title,
+                      "sub": (portfolio.description or "").strip().split("\n")[0][:60], "date": "",
+                      "grade": grade_for(portfolio.school_year, admission), "evidence": _first_file(portfolio),
+                      "edit_url": url_for("student.portfolio_edit", portfolio_id=portfolio.id)})
+    names = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五", None: "還沒填年級"}
+    groups = []
+    for grade in (1, 2, 3, 4, 5, None):
+        items = [c for c in cards if (c["grade"] if c["grade"] in (1, 2, 3, 4, 5) else None) == grade]
+        if items:
+            groups.append((names[grade], items))
+    return groups

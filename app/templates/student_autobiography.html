@@ -279,9 +279,46 @@
 
 
   {% if data_updates %}
-  <div class="notice mb-1" data-budget-data-update>
-    <strong>資料有更新：</strong>從上次起稿至今，新增了 {{ data_updates|length }} 筆資料：{{ data_updates[:3]|join('、') }}{% if data_updates|length > 3 %} 等{% endif %}。可以到「我的資料」取用。
+  {# 11-29 使用者：不要固定一塊在這裡，改成從上方跳出的小通知（不蓋住畫面）：鈴鐺搖一下、內容一個字一個字打出來、
+     「看是哪些」可以下拉展開，按「好，我知道了」收起；同一批更新收起後不再跳，有新資料才會再出現。 #}
+  <div class="data-toast" data-budget-data-update role="status" aria-live="polite" hidden>
+    <span class="data-toast__bell" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
+    <div class="data-toast__body">
+      <strong>資料有更新</strong>
+      <p class="data-toast__text" data-toast-type="從上次起稿至今，新增了 {{ data_updates|length }} 筆資料，可以放進自傳。"><span class="visually-hidden">從上次起稿至今，新增了 {{ data_updates|length }} 筆資料，可以放進自傳。</span></p>
+      <details class="data-toast__more">
+        <summary>看是哪些（{{ data_updates|length }} 筆）</summary>
+        <ul>{% for item in data_updates %}<li>{{ item }}</li>{% endfor %}</ul>
+        <a href="{{ url_for('student.my_data') }}">到「我的檔案」取用 →</a>
+      </details>
+    </div>
+    <button type="button" class="data-toast__ok" data-toast-ok>好，我知道了</button>
   </div>
+  <script>
+    (function () {
+      var t = document.querySelector(".data-toast");
+      if (!t) return;
+      // 用新增項目的文字算一個代號：同一批看過就不再跳，有新資料（代號不同）才會再出現
+      var src = t.querySelector("ul").textContent, h = 0;
+      for (var n = 0; n < src.length; n++) { h = (h * 31 + src.charCodeAt(n)) | 0; }
+      var key = "data-toast-seen:" + h;
+      try { if (localStorage.getItem(key)) { t.remove(); return; } } catch (e) {}
+      var text = t.querySelector("[data-toast-type]"), full = text.getAttribute("data-toast-type");
+      var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var shown = document.createElement("span"); shown.setAttribute("aria-hidden", "true"); text.appendChild(shown);
+      setTimeout(function () {
+        t.hidden = false;
+        if (reduce) { shown.textContent = full; return; }
+        var i = 0;  // 一個字一個字打出來
+        (function type() { shown.textContent = full.slice(0, ++i); if (i < full.length) setTimeout(type, 38); })();
+      }, 600);
+      t.querySelector("[data-toast-ok]").addEventListener("click", function () {
+        try { localStorage.setItem(key, "1"); } catch (e) {}
+        t.classList.add("is-leaving");
+        setTimeout(function () { t.remove(); }, 260);
+      });
+    })();
+  </script>
   {% endif %}
 
   <!-- 四步驟卡片：電腦四欄、平板 2×2、手機橫向滑動 -->

@@ -104,12 +104,20 @@
       else step(redo, undo, "重做");
     });
   });
-  // 鍵盤：Ctrl+Z／Ctrl+Y（或 Ctrl+Shift+Z）。在文字框裡交給瀏覽器自己的復原，避免一次退兩步。
+  // 鍵盤：Ctrl+Z／Ctrl+Y（或 Ctrl+Shift+Z）。
+  // 11-29 改：文字框裡也用這裡的紀錄（拖卡片進來時程式改了內容，瀏覽器自己的復原紀錄會被清掉，按了沒反應）。
+  // 這裡沒有紀錄可退時才交給瀏覽器，避免一次退兩步。
   document.addEventListener("keydown", function (e) {
-    if (!(e.ctrlKey || e.metaKey) || isText(e.target)) return;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     var key = e.key.toLowerCase();
-    if (key === "z" && !e.shiftKey) { e.preventDefault(); step(undo, redo, "復原"); }
-    else if (key === "y" || (key === "z" && e.shiftKey)) { e.preventDefault(); step(redo, undo, "重做"); }
+    var isUndo = key === "z" && !e.shiftKey;
+    var isRedo = key === "y" || (key === "z" && e.shiftKey);
+    if (!isUndo && !isRedo) return;
+    if (!form.contains(e.target) && e.target !== document.body) return;
+    var stack = isUndo ? undo : redo;
+    if (!stack.length) return;
+    e.preventDefault();
+    if (isUndo) step(undo, redo, "復原"); else step(redo, undo, "重做");
   });
   refresh();
 })();

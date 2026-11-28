@@ -34,7 +34,7 @@
     if (area.value.indexOf(text) >= 0) return;  // 同一段不重複放
     area.value = area.value.trim() ? area.value.replace(/\s+$/, "") + "\n" + text : text;
     area.dispatchEvent(new Event("input", { bubbles: true }));
-    area.style.height = "auto"; area.style.height = area.scrollHeight + "px";
+    growArea(area);
   }
   form.addEventListener("click", function (event) {
     var put = event.target.closest("[data-para-put]");
@@ -42,9 +42,20 @@
     var card = put.closest("[data-card=para]");
     appendText(card.querySelector("[data-para-select]").value, card.getAttribute("data-text") || "");
   });
-  form.querySelectorAll("[data-bio-area]").forEach(function (area) {  // 自傳格子依內容長高，不出現捲軸
-    var grow = function () { area.style.height = "auto"; area.style.height = area.scrollHeight + "px"; };
-    area.addEventListener("input", grow); grow();
+  // 自傳格子依內容長高，不出現捲軸；11-29：右下角可以拖拉調高，拖過的高度當成最小高度（之後打字只會更高，不會縮回去）
+  function growArea(area) {
+    var min = Number(area.getAttribute("data-min-h")) || 0;
+    area.style.height = "auto";
+    area.style.height = Math.max(area.scrollHeight, min) + "px";
+  }
+  form.querySelectorAll("[data-bio-area]").forEach(function (area) {
+    area.addEventListener("input", function () { growArea(area); });
+    var before = 0;
+    area.addEventListener("pointerdown", function () { before = area.offsetHeight; });
+    area.addEventListener("pointerup", function () {
+      if (Math.abs(area.offsetHeight - before) > 2) { area.setAttribute("data-min-h", area.offsetHeight); }
+    });
+    growArea(area);
   });
 
   function place(zone, card) {
@@ -81,6 +92,8 @@
       zone.classList.remove("is-over");
       if (dragging && dragging.type === "card") { event.preventDefault(); place(zone, dragging.el); }
     });
+    // 手機觸控拖放（resume-zoom.js）放下時送來 rz:put
+    zone.addEventListener("rz:put", function (event) { if (event.detail.kind === "card") place(zone, event.detail.el); });
   }
   form.querySelectorAll("[data-zone]").forEach(bindZone);
 
@@ -155,6 +168,7 @@
     var button = document.createElement("button");
     button.type = "button"; button.className = "rz-tray__item"; button.draggable = true;
     button.setAttribute("data-image-id", info.id);
+    if (info.width) { button.setAttribute("data-w", info.width); button.setAttribute("data-h", info.height); }
     var img = document.createElement("img"); img.src = info.url; img.alt = "收納匣的圖片";
     button.appendChild(img);
     button.addEventListener("click", function () { select(info, button); });
@@ -234,6 +248,7 @@
       if (dragging && dragging.type === "image") { fillSlot(slot, dragging.info); return; }
       if (event.dataTransfer.files && event.dataTransfer.files.length) { handleFiles([event.dataTransfer.files[0]], function (info) { fillSlot(slot, info); }, pdfMode); }
     });
+    slot.addEventListener("rz:put", function (event) { if (event.detail.kind === "image") fillSlot(slot, event.detail.info); });
     slot.querySelector("[data-slot-put]").addEventListener("click", function () {
       if (!selected) { say("先在右邊的收納匣點一張圖。"); return; }
       fillSlot(slot, selected);
@@ -548,6 +563,7 @@
         pending -= 1;
       }
     }
+    box.addEventListener("rz:put", function (event) { if (event.detail.kind === "image") add(event.detail.info); });
     form.querySelector("[data-multi-put='" + name + "']").addEventListener("click", function () {
       if (!selected) { say("先在右邊的收納匣點一張圖。"); return; } add(selected);
     });

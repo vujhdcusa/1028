@@ -101,6 +101,16 @@ def learning_profile_document_upload():
 
     if document_type not in ALLOWED_DOCUMENT_TYPES:
         return upload_error("請先選擇要上傳的是成績單還是證照。")
+    # 11-29 使用者：手動登錄改成同一頁上傳加填寫（參考學校的證照登錄），不再分「先上傳、下一頁再填」兩步。
+    # 同一頁送來時有 credential_name；先檢查必填，免得檔案存了才發現漏填
+    one_page = manual and request.form.get("credential_name") is not None
+    if one_page:
+        if request.form.get("credential_category") not in MANUAL_CREDENTIAL_CATEGORIES:
+            return upload_error("請選擇證照類別。")
+        if not request.form.get("credential_name", "").strip():
+            return upload_error("請填寫證照名稱。")
+        if not request.form.get("credential_issuing_organization", "").strip():
+            return upload_error("請填寫發證單位。")
     if not uploaded or not uploaded.filename:
         return upload_error("請先選擇要上傳的檔案。")
     try:
@@ -128,9 +138,10 @@ def learning_profile_document_upload():
         db.session.add(document)
         db.session.flush()
         if manual:
+            # 同一頁送出時不需要草稿版本號（版本號是防止兩個分頁同時改核對頁）
+            result_json = {"courses": [], "credentials": []} if one_page else {"draft_revision": uuid4().hex, "courses": [], "credentials": []}
             db.session.add(DocumentExtraction(
-                source_document_id=document.id, provider="manual", status="extracted",
-                result_json={"draft_revision": uuid4().hex, "courses": [], "credentials": []},
+                source_document_id=document.id, provider="manual", status="extracted", result_json=result_json,
             ))
         audit_service.record(user, "learning_profile.document_upload", "source_document", document.id,
                              detail={"document_type": document_type})
@@ -139,6 +150,9 @@ def learning_profile_document_upload():
         db.session.rollback()
         storage_service.discard(location)
         raise
+    if one_page:
+        # 直接交給核對頁的儲存（沿用同一套檢查：字數、類別、發證單位、建立證照紀錄）
+        return learning_profile_document_confirm(document.id)
     if manual:
         return redirect(url_for("student.learning_profile_document_review", document_id=document.id,
                                 next=safe_next(request.form.get("next"))))
@@ -298,8 +312,64 @@ def _learning_profile_page(kind):
     credentials = CredentialRecord.query.filter_by(student_id=user.id).order_by(
         CredentialRecord.id).all() if kind == "credential" else []
     outputs = LearningProfileOutput.query.filter_by(student_id=user.id).order_by(LearningProfileOutput.created_at.desc()).all()
+    # 11-29 使用者：證照依專一到專五分組（用取得日期換算年級；沒填日期的放最後）；可切換卡片或清單
+    cred_groups = []
+    if kind == "credential":
+        from app.services.journey_service import academic_year_of, grade_for
+        profile = user.student_profile
+        admission = profile.admission_year if profile else None
+        buckets = {}
+        for credential in credentials:
+            year = academic_year_of(credential.issue_date) if credential.issue_date else None
+            grade = grade_for(year, admission) if year else None
+            buckets.setdefault(grade if grade in (1, 2, 3, 4, 5) else None, []).append(credential)
+        names = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五", None: "未填取得日期"}
+        for key in (1, 2, 3, 4, 5, None):
+            if key in buckets:
+                cred_groups.append((names[key], sorted(buckets[key], key=lambda c: (c.issue_date is None, c.issue_date, c.id))))
+    # 11-29 使用者：成績單也照證照的做法——依專一到專五、再依上下學期分組；一學期一張卡（點開看課程與成績單原圖），清單一門一行
+    tr_groups = []
+    if kind == "transcript":
+        from app.services.journey_service import grade_for
+        profile = user.student_profile
+        admission = profile.admission_year if profile else None
+
+        def term_of(value):
+            text = str(value or "").strip()
+            if text in ("1", "上", "上學期", "第一學期", "第1學期"):
+                return 1
+            if text in ("2", "下", "下學期", "第二學期", "第2學期"):
+                return 2
+            return 0
+        years = {}
+        for course in courses:
+            year = course.year_for_placement
+            grade = grade_for(year, admission) if isinstance(year, int) else None
+            years.setdefault(grade if grade in (1, 2, 3, 4, 5) else None, {}).setdefault(term_of(course.semester), []).append(course)
+        names = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五", None: "年級不明"}
+        term_names = {1: "上學期", 2: "下學期", 0: "學期不明"}
+        for grade in (1, 2, 3, 4, 5, None):
+            if grade not in years:
+                continue
+            terms = []
+            for term in (1, 2, 0):
+                items = years[grade].get(term)
+                if not items:
+                    continue
+                scores = [float(c.score) for c in items if isinstance(c.score, (int, float))]
+                credits = sum(c.credits for c in items if isinstance(c.credits, int))
+                docs = []
+                for c in items:
+                    if c.source_document and c.source_document not in docs:
+                        docs.append(c.source_document)
+                terms.append({"key": f"tr-{grade or 0}-{term}", "label": term_names[term], "courses": items,
+                              "average": round(sum(scores) / len(scores)) if scores else None,
+                              "credits": credits, "docs": docs})
+            tr_groups.append((names[grade], terms))
+    view = "list" if request.args.get("view") == "list" else "card"
     return render_template(
         "learning_profile.html",
+        cred_groups=cred_groups, tr_groups=tr_groups, view=view,
         user=user,
         kind=kind,
         documents=documents,
@@ -1276,9 +1346,14 @@ def _record_status():
     return "confirmed" if request.form.get("confirm") else "draft"
 
 
+# 用專題那一套畫面（貼 GitHub 連結、請小助手分析）的分類：實務專題、作品集（2026-11-28 拆開）
+PROJECT_LIKE = ("project", "works")
+# 一頁列好幾類的清單（網址 ?category=<key>）：(頁名, 分類)
+CATEGORY_GROUPS = {"clubs": ("幹部、社團、志工服務", ("leadership", "activity", "service"))}
+
 def _portfolio_list_url(category, **params):
     # 專題、實習、學習檔案、獎狀各有自己的清單；其他分類回全部活動與經歷
-    if category in ("project", "internship", "coursework", "award"):
+    if category in ("project", "internship", "coursework", "award", "works"):
         params["category"] = category
     return url_for("student.portfolio_list", **params)
 
@@ -1286,10 +1361,11 @@ def _portfolio_list_url(category, **params):
 def _render_record_form(user, portfolio=None, values=None, error=None, next_path=None):
     """新增與編輯共用同一個表單頁（student_portfolio_form.html）。"""
     category = portfolio.category if portfolio else (values or {}).get("category")
-    categories = [key for key in EXPERIENCE_CATEGORIES if (key == "project") == (category == "project")]
+    # 專題與作品集（2026-11-28 拆成 project、works 兩類）用專題的表單；其他分類的選單不出現這兩類
+    categories = ([category] if category in PROJECT_LIKE else [key for key in EXPERIENCE_CATEGORIES if key not in PROJECT_LIKE])
     return render_template(
         "student_portfolio_form.html",
-        project_view=category == "project",
+        project_view=category in PROJECT_LIKE,
         list_url=_portfolio_list_url(category),
         user=user,
         portfolio=portfolio,
@@ -1322,17 +1398,22 @@ def portfolio_list():
         _attach_evidence(portfolio, attached, user)
         db.session.commit()
         flash_done(f"已新增「{values['title']}」。", user, program, before)
-        if not next_path and portfolio.category == "project" and portfolio.status == "draft":
+        if not next_path and portfolio.category in PROJECT_LIKE and portfolio.status == "draft":
             return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
         # 走查 R10：回到原分類的清單並捲到剛存的那一筆；成功訊息只留上面那一則
         return redirect(next_path or _portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     records = Portfolio.active().filter_by(student_id=user.id).order_by(Portfolio.created_at.desc()).all()
     # 帶了認得的分類只列那一類；沒帶或不認得，照舊列專題以外的所有分類
     active_category = request.args.get("category")
+    # 2026-11-28 新版側欄：「幹部、社團、志工服務」一頁同時列三類（category=clubs）
+    group_key = active_category if active_category in CATEGORY_GROUPS else None
     if active_category not in EXPERIENCE_CATEGORIES:
         active_category = None
-    project_view = active_category == "project"
-    categories = [active_category] if active_category else [key for key in EXPERIENCE_CATEGORIES if key != "project"]
+    project_view = active_category in PROJECT_LIKE
+    if group_key:
+        categories = list(CATEGORY_GROUPS[group_key][1])
+    else:
+        categories = [active_category] if active_category else [key for key in EXPERIENCE_CATEGORIES if key not in PROJECT_LIKE]
     visible_records = [record for record in records if record.category in categories]
     return render_template(
         "student_portfolio.html",
@@ -1343,9 +1424,21 @@ def portfolio_list():
         categories=categories,
         active_category=active_category,
         category_labels=CATEGORY_LABELS,
+        group_title=CATEGORY_GROUPS[group_key][0] if group_key else None,
         record_state=portfolio_state,
         fit=build_activity_fit(user, visible_records),
+        lock_info=_portfolio_lock_info(user, active_category),
     )
+
+
+def _portfolio_lock_info(user, category):
+    """11-29 使用者：側欄上鎖的企業實習、實務專題直接打網址照樣能看（可先記錄），頁首加上和側欄一樣的上鎖說明。"""
+    from app.services.staff_nav import student_locks
+    label = {"internship": "企業實習", "project": "實務專題"}.get(category)
+    info = student_locks(user).get(label) if label else None
+    if not info:
+        return None
+    return {"label": label, "grade": "專" + "一二三四五"[info[0] - 1], "note": info[1]}
 
 
 @student_bp.get("/student/portfolio/new")
@@ -1383,7 +1476,7 @@ def project_analyze(portfolio_id):
     from app.services import ai_gateway, deidentify, project_link_reader
     user = get_current_user()
     portfolio = owned_portfolio(portfolio_id, user)
-    if portfolio.category != "project":
+    if portfolio.category not in PROJECT_LIKE:
         abort(404)
     links = [item for item in portfolio.evidence_items if item.external_url and item.is_available]
     result, error, source = None, None, None
@@ -1608,12 +1701,36 @@ def my_files():
     )
 
 
+@student_bp.post("/nav-prefs")
+@role_required("student", "teacher", "staff", "admin")
+def nav_prefs_save():
+    """鉛筆功能（11-29）：存自己的側欄排法與自訂名稱；學生另外有手機底部列、泡泡。action=reset 恢復預設。
+    11-29 使用者：這項功能適用於全體使用者。送 JSON，權杖放 X-CSRFToken 標頭。"""
+    from app.services import nav_prefs
+    from app.services.staff_nav import staff_nav_groups, student_nav_groups
+    user = get_current_user()
+    body = request.get_json(silent=True) or {}
+    if body.get("action") == "reset":
+        nav_prefs.reset(user)
+        audit_service.record(user, "nav_prefs.reset", "user", user.id, commit=True)
+        return jsonify(ok=True)
+    is_student = user.role == "student"
+    groups = student_nav_groups(user, True) if is_student else staff_nav_groups(user)
+    data = nav_prefs.save(user, body.get("data"), groups, nav_prefs.BUBBLE_LABELS if is_student else ())
+    audit_service.record(user, "nav_prefs.save", "user", user.id, commit=True)
+    return jsonify(ok=True, data=data)
+
+
 @student_bp.get("/student/awards")
 @role_required("student")
 def awards():
     """獎狀：學校獎勵、競賽與活動的獎狀照片、自己新增的獎狀放在同一頁。"""
     user = get_current_user()
-    return render_template("student_awards.html", user=user, gallery=award_gallery(user))
+    # 11-29 使用者：獎狀也照證照的做法——三個來源合成同一種卡片，依專一到專五分組，可切卡片／清單、點開看獎狀
+    from app.services.award_gallery import award_cards
+    view = "list" if request.args.get("view") == "list" else "card"
+    return render_template("student_awards.html", user=user, gallery=award_gallery(user),
+                           award_groups=award_cards(user), view=view)
 
 
 def _after_evidence_upload(portfolio, name):
@@ -1621,8 +1738,8 @@ def _after_evidence_upload(portfolio, name):
     從活動頁卡片拖曳上傳的留在活動頁，捲到那張卡片並閃一下；在編輯頁上傳的捲到佐證區。"""
     flash(f"已把「{name}」加到「{portfolio.title}」的佐證。所有上傳過的檔案都在「我的資料 → 我的檔案」。")
     if request.form.get("return_to") == "list":
-        if portfolio.category == "project" and request.form.get("list_category") == "project":
-            return redirect(url_for("student.portfolio_list", category="project", added=portfolio.id, _anchor=f"record-{portfolio.id}"))
+        if portfolio.category in PROJECT_LIKE and request.form.get("list_category") == portfolio.category:
+            return redirect(url_for("student.portfolio_list", category=portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
         if portfolio.category in ("internship", "coursework") and request.form.get("list_category") == portfolio.category:
             # 走查 A3、C7：從各自的分類清單拖進來才回分類清單；從「全部」清單拖進來的回原本的全部清單
             return redirect(_portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
@@ -1670,7 +1787,7 @@ def evidence_delete(evidence_id):
         audit_service.record(user, "evidence.delete_blocked", "portfolio_evidence", evidence.id, commit=True)
         return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, locked=1))
     evidence.deleted_at = datetime.now(timezone.utc)  # 只標記，資料列保留（規格 M10）
-    project_link = portfolio.category == "project" and bool(evidence.external_url)
+    project_link = portfolio.category in PROJECT_LIKE and bool(evidence.external_url)
     if project_link:
         portfolio.status = "draft"  # 和新增連結一樣：作品內容變了，要學生重新確認
     audit_service.record(user, "evidence.delete", "portfolio_evidence", evidence.id)

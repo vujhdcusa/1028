@@ -8,6 +8,7 @@
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-writing-layout.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/resume-zoom.css') }}">
 <script src="{{ url_for('static', filename='js/student-writing-layout.js') }}" defer></script>
 {{ page_band("實習履歷", [("我的五年", url_for('main.student_dashboard'))]) }}
 <div class="page page--banded resume-page resume-page--editor" data-resume-page>
@@ -120,7 +121,7 @@
 
     <label class="writing-jump rz-editonly" data-writing-jump hidden>前往履歷頁 <select aria-label="前往履歷頁"><option value="">選擇頁面</option></select></label>
 <div class="rz-layout">
-      <div class="rz-paper" data-paper data-tour="這是學校格式的履歷，空格直接填。" data-tour-order="1">
+      <div class="rz-paper" data-paper data-no-stack data-tour="這是學校格式的履歷，空格直接填。" data-tour-order="1">
         {# 版面照資管科「02_學生實習履歷」：封面、履歷表、自傳、成績單、證照、（競賽）、缺曠記錄，A4 直式、白底黑字、標楷體 #}
         {% set ns = namespace(m={}) %}
         {% for course in options.courses %}{% set _ = ns.m.update({ (course.row ~ "-" ~ course.pair): course }) %}{% endfor %}
@@ -409,7 +410,7 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-history.js') }}" defer></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-zoom.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-history.js') }}" defer></script>
 <script>
   (function () {
     var mobile = window.matchMedia("(max-width: 899px)");

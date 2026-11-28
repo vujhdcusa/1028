@@ -1,0 +1,88 @@
+{# 作品集（11-29 使用者：照證照的做法）：依專一到專五分組、卡片／清單切換、點開看作品圖片與說明。
+   由 student_portfolio.html 在 active_category == "works" 時引入；rows 是 [(分類, 經歷), …]。 #}
+{% set view = "list" if request.args.get("view") == "list" else "card" %}
+{% macro first_file(record) -%}{%- for ev in record.evidence_items if ev.preview_kind in ("image", "pdf") -%}{%- if loop.first -%}{{ ev.id }}:{{ ev.preview_kind }}{%- endif -%}{%- endfor -%}{%- endmacro %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/credentials-page.css') }}">
+<section class="record-group cred-page works-page" aria-labelledby="works-title">
+  <div class="record-group__head"><h2 id="works-title">我的作品</h2><span class="muted small">{{ rows|length }} 件</span>
+    <a class="button button--small" href="{{ url_for('student.portfolio_new', category='works') }}">＋ 新增作品</a>
+    {% if rows %}<nav class="cred-view" aria-label="顯示方式">
+      <a href="{{ url_for('student.portfolio_list', category='works') }}"{% if view == "card" %} aria-current="true" class="is-on"{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>卡片</a>
+      <a href="{{ url_for('student.portfolio_list', category='works', view='list') }}"{% if view == "list" %} aria-current="true" class="is-on"{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>清單</a>
+    </nav>{% endif %}
+  </div>
+  {% if rows %}
+  {% set names = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"} %}
+  {% for grade in [1, 2, 3, 4, 5, None] %}
+  {% set items = rows|selectattr("1.school_year", "equalto", grade)|list if grade else rows|rejectattr("1.school_year", "in", [1, 2, 3, 4, 5])|list %}
+  {% if items %}
+  <h3 class="cred-year">{{ names[grade] if grade else "還沒填年級" }}<small>{{ items|length }} 件</small></h3>
+  {% if view == "list" %}
+  <ul class="cred-list">
+    {% for key, record in items %}{% set f = first_file(record) %}{% set fid = f.split(":")[0] if f else "" %}
+    <li><button type="button" class="cred-row award-row" data-cred-open="wk-{{ record.id }}">
+      <span class="cred-row__thumb">{% if f and f.endswith(":image") %}<img src="{{ url_for('student.evidence_view', evidence_id=fid|int) }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">{{ "PDF" if f else "—" }}</span>{% endif %}</span>
+      <span class="cred-row__name">{{ record.title }}</span>
+      <span class="cred-row__meta">{{ (record.description or "")|truncate(40, true, "…") }}</span>
+      <span class="cred-row__meta">{{ record.achievement or "" }}</span>
+      {{ status_chip(record_state(record)) }}
+    </button></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="record-cards sv2-deal">
+    {% for key, record in items %}{% set f = first_file(record) %}{% set fid = f.split(":")[0] if f else "" %}
+    <button type="button" class="record-card cred-card award-card" id="record-{{ record.id }}" data-cred-open="wk-{{ record.id }}" aria-haspopup="dialog">
+      {% if f and f.endswith(":image") %}<span class="award-card__img"><img src="{{ url_for('student.evidence_view', evidence_id=fid|int) }}" alt="" loading="lazy"></span>{% endif %}
+      <span class="record-card__meta">{{ status_chip(record_state(record)) }}{% if record.course_name %}<span class="tag">{{ record.course_name }}</span>{% endif %}</span>
+      <span class="cred-card__name">{{ record.title }}</span>
+      {% if record.description %}<span class="cred-card__org">{{ record.description|truncate(60, true, "…") }}</span>{% endif %}
+      <span class="cred-card__open">點開看作品 →</span>
+    </button>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endif %}
+  {% endfor %}
+  {# 點開：作品圖片＋說明 #}
+  {% for key, record in rows %}{% set f = first_file(record) %}{% set fid = f.split(":")[0] if f else "" %}
+  <dialog class="cred-dialog" id="wk-{{ record.id }}" aria-labelledby="wk-{{ record.id }}-title">
+    <div class="cred-dialog__head"><h2 id="wk-{{ record.id }}-title">{{ record.title }}</h2><button type="button" class="cred-dialog__close" data-cred-close aria-label="關閉">×</button></div>
+    <div class="cred-dialog__body">
+      <div class="cred-dialog__img">
+        {% if f and f.endswith(":image") %}<img src="{{ url_for('student.evidence_view', evidence_id=fid|int) }}" alt="{{ record.title }} 作品圖片" loading="lazy">
+        {% elif f %}<iframe src="{{ url_for('student.evidence_view', evidence_id=fid|int) }}" title="{{ record.title }} 作品 PDF" loading="lazy"></iframe>
+        {% else %}<p class="muted">這件作品還沒有附圖片或 PDF。可以到「修改」補上。</p>{% endif %}
+      </div>
+      <dl class="cred-dialog__facts">
+        <div><dt>狀態</dt><dd>{{ status_chip(record_state(record)) }}</dd></div>
+        <div><dt>年級</dt><dd>{{ names[record.school_year] if record.school_year in names else "還沒填" }}{% if record.semester %} 第 {{ record.semester }} 學期{% endif %}</dd></div>
+        {% if record.description %}<div><dt>作品說明</dt><dd>{{ record.description }}</dd></div>{% endif %}
+        {% if record.role %}<div><dt>我負責</dt><dd>{{ record.role }}</dd></div>{% endif %}
+        {% if record.achievement %}<div><dt>成果</dt><dd>{{ record.achievement }}</dd></div>{% endif %}
+        {% if record.learned %}<div><dt>學到什麼</dt><dd>{{ record.learned }}</dd></div>{% endif %}
+        {% set more = record.evidence_items|list %}{% if more|length > 1 %}<div><dt>其他佐證</dt><dd>{{ more|length - 1 }} 個檔案或連結（在「修改」裡看）</dd></div>{% endif %}
+      </dl>
+    </div>
+    <div class="cred-dialog__actions">
+      <a class="button button--small" href="{{ url_for('student.portfolio_edit', portfolio_id=record.id) }}">修改／補圖片</a>
+      {% if f %}<a class="button button--small button--line" href="{{ url_for('student.evidence_view', evidence_id=fid|int) }}" target="_blank" rel="noopener">開新分頁看原檔</a>{% endif %}
+      {% if record.status != "confirmed" %}<form class="inline-form" method="post" action="{{ url_for('student.portfolio_confirm', portfolio_id=record.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--accent" type="submit">確認內容正確</button></form>{% endif %}
+    </div>
+  </dialog>
+  {% endfor %}
+  <script>
+    (function () {
+      document.querySelectorAll("[data-cred-open]").forEach(function (b) {
+        b.addEventListener("click", function () { var d = document.getElementById(b.getAttribute("data-cred-open")); if (d && d.showModal) d.showModal(); });
+      });
+      document.querySelectorAll(".cred-dialog").forEach(function (d) {
+        d.querySelector("[data-cred-close]").addEventListener("click", function () { d.close(); });
+        d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+      });
+    })();
+  </script>
+  {% else %}
+  <a class="paper-empty" href="{{ url_for('student.portfolio_new', category='works') }}">還沒有作品，按這裡新增第一件 →</a>
+  {% endif %}
+</section>

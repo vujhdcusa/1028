@@ -27,6 +27,148 @@ def _chief_or_assistant(user):
     return staff_roles.is_chief(user) or staff_roles.is_assistant(user)
 
 
+def student_grade(user):
+    """學生目前年級（1～5）；沒有入學年度時回傳 None。"""
+    from app.services.journey_service import current_grade
+    profile = getattr(user, "student_profile", None)
+    return current_grade(profile.admission_year if profile else None)
+
+
+# 還沒到年級的項目：側欄顯示鎖頭，點了跳出說明（2026-11-28 使用者：要寫原因，並給快速連結）
+STUDENT_LOCKS = {
+    "企業實習": (4, "實習在專四：專四上學期交實習志願序與實習履歷，專四下學期到企業實習一整學期（資訊產業實務實習 9 學分）。"),
+    "實習履歷": (4, "實習履歷在專四上學期才能產生，系統會把「我的五年」的資料帶進來。"),
+    "實務專題": (5, "實務專題在專五，照學校規範一路做下來；專題成果也能放進二技備審。"),
+}
+
+
+def student_locks(user):
+    """{項目名稱: (開放年級, 說明)}，只列出這位學生現在還沒到年級的。"""
+    grade = student_grade(user)
+    if grade is None:
+        return {}
+    return {label: info for label, info in STUDENT_LOCKS.items() if grade < info[0]}
+
+
+def student_nav_groups(user, has_transfer_record=False):
+    """學生的新版左側欄（2026-11-28 使用者自己排的結構，新版版面開關打開時才用）。
+    兩層：大類＋子項目；子項目第三個欄位是圖示，還沒到年級的改成 "lock"。"""
+    locks = student_locks(user)
+
+    def item(label, href, icon):
+        return (label, href, "lock" if label in locks else icon)
+
+    # 11-29 使用者：「我的檔案」底下的子選單要恢復（11-28 曾改成單一入口，使用者要求優先做回來）
+    # 11-29 使用者：「我的資料總覽」也要收在側欄「我的檔案」底下（恢復子選單時漏了），放第一項
+    files = [("我的資料總覽", url_for("student.my_data"), "grid"),
+             item("成績單", url_for("student.learning_profile"), "transcript")]
+    if has_transfer_record:
+        files.append(item("抵免進度", url_for("transfer_credit.student_transfer_credit"), "swap"))
+    files += [
+        item("企業實習", url_for("student.portfolio_list", category="internship"), "briefcase"),
+        item("實習履歷", url_for("student.internship_resume"), "user"),
+        item("實務專題", url_for("student.portfolio_list", category="project"), "present"),
+        item("檢定證照", url_for("student.learning_profile_credentials"), "check"),
+        item("課程學習成果", url_for("student.portfolio_list", category="coursework"), "book"),
+    ]
+    school = [
+        ("匯入獎懲", url_for("award.award_upload_page"), "import"),
+        ("幹部、社團、志工服務", url_for("student.portfolio_list", category="clubs"), "people"),
+        ("競賽／獎狀", url_for("student.awards"), "trophy"),
+        # 11-29 使用者：這頁可匯入也能看已存的合計，側欄改名「缺曠記錄」（原「匯入缺曠」，大標是「缺曠記錄查詢」對不上）
+        ("缺曠記錄", url_for("attendance.records"), "clock"),
+        ("作品集", url_for("student.portfolio_list", category="works"), "spark"),
+    ]
+    return [
+        ("首頁", "route", [("首頁（我的五年）", url_for("main.student_dashboard"), "route")]),
+        ("我的檔案", "folder", files),
+        ("學校獎懲和缺曠", "award", school),
+        ("我要升學！", "target", [
+            ("二技", url_for("student.target_list", track="twotech"), "grad"),
+            ("插大", url_for("student.target_list", track="transfer"), "school"),
+            ("地圖找學校", url_for("student.target_list", view="map"), "map"),
+            ("推薦排序", url_for("student.matching"), "chart"),
+            ("升學路線比較", url_for("student.pathways"), "split"),
+            ("升學時程", url_for("student.schedule"), "calendar"),
+            ("插大準備", url_for("student.transfer_plans"), "clipboard"),
+            # 「目標校系與志願序」和「二技」是同一頁同一個分頁，拿掉重複的一項（11-28 逐項檢查）
+            # 「小助手升學規劃」原本連到的其實是「我的待辦」頁；請小助手規劃的按鈕在「推薦排序」頁
+            ("我的待辦", url_for("agent_plan.issues"), "checklist"),
+        ]),
+        # 自傳收在備審資料底下（11-28 使用者第二次決定：兩個是同一件事，收在一起）
+        ("備審資料", "file", [
+            # 11-29 使用者：大類底下又一項「備審資料」重名，改成「各校備審進度」（點進去一所一所看缺件與送審）
+            ("各校備審進度", url_for("student.workbench"), "file"),
+            ("自傳", url_for("student.autobiography"), "pen"),
+        ]),
+        ("畢業門檻", "flag", [("畢業門檻", url_for("student.graduation_check"), "flag")]),
+    ]
+
+
+# 學生頁的「目前在哪一項」：照網址判斷（舊頁面傳來的名稱是舊選單的，例如自傳頁傳「備審資料」，不能用）。
+# 下面是「這些網址也算在這一項」的補充（前綴比對）。
+STUDENT_EXTRA_PATHS = {
+    # 11-29 我的檔案子選單恢復：上傳、文件頁算在「成績單」（上傳證照另外在下面判斷，亮「檢定證照」）
+    "/student/learning-profile": ("/student/learning-profile/upload", "/student/learning-profile/documents"),
+    "/student/workbench": ("/student/targets/", "/student/package-exclusions"),
+}
+
+
+def student_current_href(groups, full_path):
+    """學生側欄要亮哪一項：先比完整網址（含 ?category=），再比路徑前綴，最後看補充表。新增、編輯經歷頁看 category 參數。"""
+    from urllib.parse import parse_qs, urlsplit
+    items = [href for _n, _i, rows in groups for _l, href, _ic in rows]
+    parts = urlsplit(full_path)
+    path, query = parts.path, parse_qs(parts.query)
+    for href in items:
+        if href == full_path:
+            return href
+    if path == "/student/learning-profile/upload" and (query.get("type") or [None])[0] == "credential":
+        for href in items:
+            if "credential" in href:
+                return href
+    category = (query.get("category") or [None])[0]
+    if category and path.startswith("/student/portfolio"):
+        for href in items:
+            if href.startswith("/student/portfolio?") and f"category={category}" in href:
+                return href
+    best = None
+    for href in items:
+        bare = href.split("#")[0]
+        if "?" in bare:
+            continue
+        if path == bare or path.startswith(bare.rstrip("/") + "/"):
+            if best is None or len(bare) > len(best):
+                best = href
+    # 11-29 二技、插大、地圖找學校拆成三個項目：帶 view=map 的是地圖，track=transfer 是插大，其他（含沒參數）是二技
+    if path == "/student/targets":
+        view = (query.get("view") or [None])[0]
+        track = (query.get("track") or [None])[0]
+        want = ("/student/targets?view=map" if view == "map" else
+                "/student/targets?track=transfer" if track == "transfer" else "/student/targets?track=twotech")
+        if want in items:
+            return want
+    if best:
+        return best
+    for href in items:
+        for prefix in STUDENT_EXTRA_PATHS.get(href, ()):
+            if path.startswith(prefix):
+                return href
+    return None
+
+
+def student_crumb(groups, full_path):
+    """麵包屑用：目前頁屬於哪個側欄大類、哪一項。大類只有一項的（首頁、畢業門檻）不列大類。對不到回傳 None。"""
+    href = student_current_href(groups, full_path)
+    if not href:
+        return None
+    for name, _icon, rows in groups:
+        for label, item_href, _ic in rows:
+            if item_href == href:
+                return {"group": name if len(rows) > 1 else None, "label": label, "href": item_href}
+    return None
+
+
 def staff_nav_groups(user):
     """回傳 [(大類名稱, 圖示, [(子項目, 網址, 圖示)])]；只有一個子項目的大類在側欄直接顯示成一條連結。"""
     if user.role == "teacher":
@@ -123,8 +265,16 @@ def current_href(groups, active, path):
         for label, href in items:
             if label == active:
                 return href
+    # 學生側欄有同一頁帶不同參數的項目（例如 ?category=internship），網址含參數時先找完全相同的
+    if "?" in path:
+        for _label, href in items:
+            if href == path:
+                return href
+        path = path.split("?", 1)[0]
     best = None
     for _label, href in items:
+        if "?" in href or "#" in href:
+            continue
         if path == href or path.startswith(href + "/"):
             if best is None or len(href) > len(best):
                 best = href

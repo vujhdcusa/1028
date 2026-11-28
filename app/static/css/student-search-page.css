@@ -1,0 +1,46 @@
+/* 搜尋結果頁（2026-11-29 改版）：模板 student_search.html；頂端列的即時搜尋在 js/layout-v3/topbar-search.js */
+.ssearch { max-width: 760px; }
+.ssearch__box {
+  display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 16px; border-radius: 999px;
+  border: 1px solid var(--line, #d6cdbb); background: var(--card, #fbf8f3); color: var(--muted, #6b625a);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .06);
+}
+.ssearch__box:focus-within { border-color: var(--accent, #2f6672); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #2f6672) 22%, transparent); }
+.ssearch__box svg { flex: none; }
+.ssearch .ssearch__box input[type="search"] {
+  flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 0 !important; border: 0 !important; background: transparent !important;
+  box-shadow: none !important; color: var(--ink, #2b2622); font: inherit; font-size: 17px; outline: none;
+}
+.ssearch__go {
+  flex: none; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--ink, #2b2622); color: var(--card, #fff); font: inherit; font-weight: 700;
+}
+.ssearch__kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.ssearch__kind {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--line, #d6cdbb); background: transparent; color: var(--ink, #2b2622); text-decoration: none; font-weight: 600;
+}
+.ssearch__kind:hover { background: color-mix(in srgb, var(--accent, #2f6672) 8%, transparent); }
+.ssearch__kind.is-on { background: var(--ink, #2b2622); border-color: var(--ink, #2b2622); color: var(--card, #fff); }
+.ssearch__count { margin: 0 0 12px; color: var(--muted, #6b625a); }
+.ssearch__group { margin: 0 0 16px; border: 1px solid var(--line, #d6cdbb); border-radius: 18px; background: var(--card, #fbf8f3); overflow: hidden; }
+.ssearch__group-title { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 16px; font-size: 16px; border-bottom: 1px solid var(--line, #d6cdbb); }
+.ssearch__group-title small { margin-left: auto; color: var(--muted, #6b625a); font-weight: 600; }
+.ssearch__icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent, #2f6672) 12%, transparent); color: var(--accent, #2f6672); }
+.ssearch__icon--成績 { background: color-mix(in srgb, #2563a8 14%, transparent); color: #2563a8; }
+.ssearch__icon--證照 { background: color-mix(in srgb, #ba7517 16%, transparent); color: #9a5c0e; }
+.ssearch__icon--經歷 { background: color-mix(in srgb, #3b8a5a 16%, transparent); color: #2f7a4d; }
+.ssearch__list { list-style: none; margin: 0; padding: 4px; }
+.ssearch__item { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 12px; color: var(--ink, #2b2622); text-decoration: none; }
+.ssearch__item:hover, .ssearch__item:focus-visible { background: color-mix(in srgb, var(--accent, #2f6672) 8%, transparent); }
+.ssearch__title { flex: 1; font-size: 15px; }
+.ssearch__arrow { flex: none; color: var(--muted, #6b625a); }
+.ssearch mark, .tsearch mark { background: color-mix(in srgb, #fac775 55%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.ssearch__empty { padding: 20px; border: 1px dashed var(--line, #d6cdbb); border-radius: 18px; color: var(--muted, #6b625a); }
+.ssearch__empty p { margin: 0 0 10px; }
+.ssearch__suggest { display: flex; flex-wrap: wrap; gap: 8px; }
+.ssearch__suggest a { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--accent, #2f6672) 10%, transparent); color: var(--accent, #2f6672); text-decoration: none; font-weight: 600; }
+/* 學生版通用規則會把表單排成格子，這裡讓搜尋框撐滿整列 */
+.ssearch form.ssearch__form { display: block !important; }
+.ssearch .ssearch__box { width: 100%; box-sizing: border-box; }

@@ -1,0 +1,53 @@
+/* 通知清單與鈴鐺小視窗（2026-11-29）：程式在 js/notification-pop.js，清單模板在 partials/notification_items.html */
+
+/* ---- 清單（通知頁與小視窗共用） ---- */
+.notif-list { list-style: none; margin: 0; padding: 0; }
+.notif-item + .notif-item { border-top: 1px solid color-mix(in srgb, var(--line, #d6cdbb) 70%, transparent); }
+.notif-item__link {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 12px;
+  color: var(--ink, #2b2622); text-decoration: none;
+}
+.notif-item__link:hover, .notif-item__link:focus-visible { background: color-mix(in srgb, var(--accent, #2f6672) 8%, transparent); }
+.notif-item.is-unread .notif-item__link { background: color-mix(in srgb, var(--accent, #2f6672) 6%, transparent); }
+.notif-item__icon {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent, #2f6672) 12%, transparent); color: var(--accent, #2f6672);
+}
+.notif-item__icon--case { background: color-mix(in srgb, #c2410c 14%, transparent); color: #b4400c; }
+.notif-item__icon--award { background: color-mix(in srgb, #ba7517 16%, transparent); color: #9a5c0e; }
+.notif-item__icon--school { background: color-mix(in srgb, #2563a8 14%, transparent); color: #1f5591; }
+.notif-item__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.notif-item__title { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.notif-item.is-unread .notif-item__title { font-weight: 700; }
+.notif-item__meta { font-size: 13px; color: var(--muted, #6b625a); }
+.notif-item__dot { flex: none; width: 9px; height: 9px; margin-top: 7px; border-radius: 50%; background: #2f7de1; }
+
+/* ---- 鈴鐺小視窗 ---- */
+.notif-pop[hidden] { display: none !important; }
+.notif-pop {
+  position: fixed; z-index: 120; max-height: min(560px, calc(100vh - 90px)); display: flex; flex-direction: column;
+  border: 1px solid var(--line, #d6cdbb); border-radius: 16px; background: var(--card, #fbf8f3); color: var(--ink, #2b2622);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .18), 0 2px 8px rgba(0, 0, 0, .08);
+  transform-origin: var(--arrow-x, 90%) 0; animation: notif-pop-in .2s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes notif-pop-in { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
+/* 指著鈴鐺的小箭頭 */
+.notif-pop__arrow {
+  position: absolute; top: -7px; left: calc(var(--arrow-x, 90%) - 7px); width: 14px; height: 14px; transform: rotate(45deg);
+  background: var(--card, #fbf8f3); border-left: 1px solid var(--line, #d6cdbb); border-top: 1px solid var(--line, #d6cdbb);
+}
+.notif-pop__inner { display: flex; flex-direction: column; min-height: 0; border-radius: inherit; overflow: hidden; }
+.notif-pop__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--line, #d6cdbb);
+}
+.notif-pop__title { margin: 0; font-size: 17px; }
+.notif-pop__all { font-size: 14px; font-weight: 700; color: var(--accent, #2f6672); text-decoration: none; padding: 6px 8px; border-radius: 8px; }
+.notif-pop__all:hover { background: color-mix(in srgb, var(--accent, #2f6672) 10%, transparent); }
+.notif-pop__body { overflow: auto; overscroll-behavior: contain; padding: 4px 6px 8px; }
+.notif-pop__group { margin: 10px 10px 4px; font-size: 13px; font-weight: 700; color: var(--muted, #6b625a); }
+.notif-pop__empty { margin: 0; padding: 28px 16px; text-align: center; color: var(--muted, #6b625a); }
+@media (max-width: 720px) {
+  .notif-pop { max-height: calc(100vh - 160px); }
+}
+@media (prefers-reduced-motion: reduce) { .notif-pop { animation: none; } }

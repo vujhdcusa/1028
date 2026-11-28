@@ -1,9 +1,20 @@
+{# 11-29 explorer_mode：all＝舊版（清單＋地圖切換）；list＝新版二技／插大頁只放清單；map＝新版「地圖找學校」只放地圖 #}
+{% set explorer_mode = explorer_mode if explorer_mode is defined else 'all' %}
+{% set track_word = "插大" if track == "transfer" else "二技" %}
 {% if all_program_count %}
-<section class="target-explorer" aria-labelledby="target-explorer-title">
+<section class="target-explorer" aria-labelledby="target-explorer-title" data-target-mode="{{ explorer_mode }}" data-list-url="{{ url_for('student.target_list', track=track) }}">
   <div class="target-explorer__head">
     <div>
+      {% if explorer_mode == "map" %}
+      <h2 id="target-explorer-title">{{ track_word }}學校地圖</h2>
+      <p class="small muted">點地區放大、點學校看有哪些校系；「看準備度」會帶你到{{ track_word }}頁加入目標。</p>
+      {% elif explorer_mode == "list" %}
+      <h2 id="target-explorer-title">全部{{ track_word }}校系</h2>
+      <p class="small muted">依準備度排列，展開一列看採計比例，再決定要不要加入目標。</p>
+      {% else %}
       <h2 id="target-explorer-title">探索校系</h2>
       <p class="small muted">比較其他校系的準備度，展開一列再看採計比例與加入目標。</p>
+      {% endif %}
     </div>
     <a class="button button--small button--quiet" href="{{ url_for('student.matching', track=track) }}">查看推薦依據</a>
   </div>
@@ -11,7 +22,7 @@
      沒有 JavaScript 時按「套用」照網址參數由伺服器篩；有 JavaScript 時選了就即時篩、更新網址（可分享、上一頁回得去）。 #}
   {% set shown_total = programs|rejectattr("id", "in", hidden_program_ids)|list|length %}
   {% set has_filter = filter_values or region_filter or school_filter or search_query or program_filter or major_filter != 'all' %}
-  {% if map_points %}
+  {% if map_points and explorer_mode == "all" %}
   {# 2026-11-25 使用者：清單／地圖切換太小找不到。撐滿整列、加圖示；11-27 移到篩選上面，一進探索區就看到 #}
   <div class="seg seg--full seg--big target-view-switch mb-1" role="group" aria-label="校系檢視" data-target-view-switch hidden>
     <button type="button" data-target-view="list" aria-controls="target-list-panel" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>清單</button>
@@ -20,11 +31,11 @@
   {% endif %}
   <form data-feature-id="student-targets-filter" class="target-filter" method="get" action="{{ url_for('student.target_list') }}#target-explorer-title" aria-label="校系篩選" data-target-filter>
     <input type="hidden" name="track" value="{{ track }}">
-    <p class="small muted target-filter__hint">篩選會同時套用到下方的清單和地圖。例如，選「中部」就能查看中部有哪些校系。</p>
+    <p class="small muted target-filter__hint">{% if explorer_mode == "map" %}篩選會套用到下方的地圖。{% elif explorer_mode == "list" %}篩選會套用到下方的清單。{% else %}篩選會同時套用到下方的清單和地圖。{% endif %}例如，選「中部」就能查看中部有哪些校系。</p>
     <div class="target-filter__result">
       <p aria-live="polite">符合 <strong data-filter-shown>{{ shown_total }}</strong>／<span data-filter-total>{{ programs|length }}</span> 個校系</p>
       <span class="target-filter__meter" aria-hidden="true"><span data-filter-meter style="width: {{ (shown_total * 100 / programs|length)|round|int if programs else 0 }}%"></span></span>
-      <a class="small" href="{{ url_for('student.target_list', track=track) }}#target-explorer-title" data-filter-clear{% if not has_filter %} hidden{% endif %}>清除篩選</a>
+      <a class="small" href="{{ url_for('student.target_list', track=track, view=('map' if explorer_mode == 'map' else none)) }}#target-explorer-title" data-filter-clear{% if not has_filter %} hidden{% endif %}>清除篩選</a>
     </div>
     <div class="target-filter__search">
       <label>學校或科系關鍵字
@@ -118,7 +129,7 @@
     menu.addEventListener("change", mark);
   })();
   </script>
-  {% if map_points %}
+  {% if map_points and explorer_mode != "list" %}
   <div id="target-map-panel">{% include "partials/school_map.html" %}</div>
   {% endif %}
   <script>
@@ -230,7 +241,8 @@
   })();
   </script>
 
-  <div id="target-list-panel">
+  {# 地圖頁：清單留在頁面裡（地圖的篩選與計數要用），但不顯示 #}
+  <div id="target-list-panel"{% if explorer_mode == "map" %} hidden{% endif %}>
   {% if programs %}
   <p class="small muted mb-1">全部校系依準備度由高到低排列，標有「本科」的是資訊管理相關科系；可用上方按鈕切換。目前無法計算的校系排在最後。自傳、專題等尚無法自動核對的文件會先視為待準備。補上並確認資料後，重新開啟本頁即可看到更新的順序。</p>
   <section class="target-ranking" id="target-programs" aria-labelledby="target-ranking-title" data-tour="展開校系列查看採計比例，再決定是否加入目標。" data-tour-order="4">
@@ -295,7 +307,7 @@
     </div>
     {% endfor %}
   </section>
-  <p class="paper-empty" data-filter-empty{% if programs|rejectattr("id", "in", hidden_program_ids)|list %} hidden{% endif %}>這些條件下沒有校系。放寬一個條件試試，或<a href="{{ url_for('student.target_list', track=track) }}#target-explorer-title" data-filter-clear>清除篩選</a>。</p>
+  <p class="paper-empty" data-filter-empty{% if programs|rejectattr("id", "in", hidden_program_ids)|list %} hidden{% endif %}>這些條件下沒有校系。放寬一個條件試試，或<a href="{{ url_for('student.target_list', track=track, view=('map' if explorer_mode == 'map' else none)) }}#target-explorer-title" data-filter-clear>清除篩選</a>。</p>
   {% else %}
   <div class="paper-empty" id="target-programs"><p>沒有符合目前篩選條件的校系。</p><a class="button button--small" href="{{ url_for('student.target_list', track=track) }}">查看全部校系</a></div>
   {% endif %}

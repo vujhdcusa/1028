@@ -68,10 +68,19 @@
     if (firstNew) firstNew.querySelector("summary").focus();
   });
   document.addEventListener("target-filter:refresh", renderRows);
+  // 11-29 新版「地圖找學校」是獨立一頁、不顯示清單：點「看準備度」直接換到二技／插大頁的那一列
+  const explorer = list.closest("[data-target-mode]");
+  const mapOnly = explorer && explorer.dataset.targetMode === "map";
   document.addEventListener("click", event => {
     const link = event.target.closest("[data-open-program], [data-sheet-goto], a[href='#target-programs']");
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const id = link.dataset.openProgram || link.dataset.sheetGoto;
+    if (mapOnly) {
+      event.preventDefault();
+      event.stopPropagation();
+      location.href = explorer.dataset.listUrl + (id ? "#target-program-" + id : "#target-programs");
+      return;
+    }
     if (id) {
       const url = new URL(location.href);
       url.searchParams.delete("view");

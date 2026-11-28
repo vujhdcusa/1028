@@ -1,0 +1,90 @@
+{# 11-29 鉛筆功能：自己排側欄、改名稱（全體使用者）；學生另有手機底部列、「我的檔案」泡泡。排法存資料庫（POST /nav-prefs）。
+   拖曳把手或用上下鍵、上下箭頭鈕都能排；首頁與我的檔案鎖住不能收起來。程式在 js/layout-v3/nav-edit.js。 #}
+{% set m = nav_edit_model(groups_full, nav_prefs) %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/nav-edit.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/nav-sort.css') }}">
+<dialog id="nav-edit" class="nav-edit" aria-labelledby="nav-edit-title" data-url="{{ url_for('student.nav_prefs_save') }}" data-csrf="{{ csrf_token() }}">
+  <div class="nav-edit__box">
+    <header class="nav-edit__head">
+      <h2 id="nav-edit-title">{{ sicon("pencil") }}調整選單排列</h2>
+      <button type="button" class="nav-edit__x" data-nav-edit-close aria-label="關閉">×</button>
+    </header>
+    <div class="nav-edit__tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-nav-edit-tab="side">左側欄</button>
+      {% if is_student %}<button type="button" role="tab" aria-selected="false" data-nav-edit-tab="bar">手機底部列</button>
+      <button type="button" role="tab" aria-selected="false" data-nav-edit-tab="bubble">我的檔案泡泡</button>{% endif %}
+    </div>
+    <p class="nav-edit__hint">按住 <b>⋮⋮</b> 上下拖曳調整順序（電腦也可以按 ↑↓ 鈕或鍵盤上下鍵）；名稱可以直接改，清空就恢復原名。小技巧：在左側選單上長按可以拖曳；滑鼠移到名稱上，點右邊的小鉛筆可以改名。</p>
+
+    <section class="nav-edit__panel" data-nav-edit-panel="side">
+      <ol class="nav-edit__list" data-sort="groups">
+        {% for g in m.groups %}
+        <li class="nav-edit__group" data-name="{{ g.name }}">
+          <div class="nav-edit__row nav-edit__row--group">
+            <button type="button" class="nav-edit__grip" data-grip aria-label="移動大類：{{ g.name }}">⋮⋮</button>
+            {{ sicon(g.icon) }}{% if g["items"]|length > 1 %}{% set key, shown, dflt = g.name, g.shown_name, g.name %}{% else %}{% set key, shown, dflt = g["items"][0].href, g["items"][0].shown_label, g["items"][0].label %}{% endif %}
+            <input class="nav-edit__name nav-edit__rename" data-label-input data-label-key="{{ key }}" data-label-default="{{ dflt }}" value="{{ shown }}" placeholder="{{ dflt }}" maxlength="20" aria-label="名稱（原本叫「{{ dflt }}」）">
+            <span class="nav-edit__moves"><button type="button" data-move="-1" aria-label="上移">↑</button><button type="button" data-move="1" aria-label="下移">↓</button></span>
+          </div>
+          {% if g["items"]|length > 1 %}
+          <ol class="nav-edit__list nav-edit__list--items" data-sort="items">
+            {% for it in g["items"] %}
+            <li class="nav-edit__item" data-href="{{ it.href }}">
+              <div class="nav-edit__row">
+                <button type="button" class="nav-edit__grip" data-grip aria-label="移動：{{ it.label }}">⋮⋮</button>
+                {{ sicon(it.icon) }}<input class="nav-edit__name nav-edit__rename" data-label-input data-label-key="{{ it.href }}" data-label-default="{{ it.label }}" value="{{ it.shown_label }}" placeholder="{{ it.label }}" maxlength="20" aria-label="名稱（原本叫「{{ it.label }}」）">
+                <label class="nav-edit__show"><input type="checkbox" data-shown{% if it.shown %} checked{% endif %}{% if it.locked %} disabled title="這一項一定要留著"{% endif %}>顯示</label>
+                <span class="nav-edit__moves"><button type="button" data-move="-1" aria-label="上移">↑</button><button type="button" data-move="1" aria-label="下移">↓</button></span>
+              </div>
+            </li>
+            {% endfor %}
+          </ol>
+          {% else %}{% for it in g["items"] %}
+          <div class="nav-edit__single" data-href="{{ it.href }}"><label class="nav-edit__show"><input type="checkbox" data-shown{% if it.shown %} checked{% endif %}{% if it.locked %} disabled title="這一項一定要留著"{% endif %}>顯示</label></div>
+          {% endfor %}{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    {% if is_student %}<section class="nav-edit__panel" data-nav-edit-panel="bar" hidden>
+      <p class="nav-edit__note">勾選剛好 <b>4 個</b>放在手機底部列（中間的資料夾鈕固定不動）。目前勾了 <b data-tab-count>4</b> 個。</p>
+      <ol class="nav-edit__list" data-sort="tabs">
+        {% for t in m.tabs %}
+        <li class="nav-edit__item" data-key="{{ t.key }}">
+          <div class="nav-edit__row">
+            <button type="button" class="nav-edit__grip" data-grip aria-label="移動：{{ t.label }}">⋮⋮</button>
+            {{ sicon(t.icon) }}<span class="nav-edit__name">{{ t.label }}</span>
+            <label class="nav-edit__show"><input type="checkbox" data-tab-on{% if t.on %} checked{% endif %}>放底部列</label>
+            <span class="nav-edit__moves"><button type="button" data-move="-1" aria-label="上移">↑</button><button type="button" data-move="1" aria-label="下移">↓</button></span>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="nav-edit__panel" data-nav-edit-panel="bubble" hidden>
+      <p class="nav-edit__note">按下底部列中間的資料夾鈕後，泡泡會照這個順序展開；「打開我的檔案」固定在最後。</p>
+      <ol class="nav-edit__list" data-sort="bubbles">
+        {% for b in m.bubbles %}
+        <li class="nav-edit__item" data-label="{{ b }}">
+          <div class="nav-edit__row">
+            <button type="button" class="nav-edit__grip" data-grip aria-label="移動：{{ b }}">⋮⋮</button>
+            <span class="nav-edit__name">{{ b }}</span>
+            <span class="nav-edit__moves"><button type="button" data-move="-1" aria-label="上移">↑</button><button type="button" data-move="1" aria-label="下移">↓</button></span>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>{% endif %}
+
+    <p class="nav-edit__msg" data-nav-edit-msg role="status" aria-live="polite"></p>
+    <footer class="nav-edit__foot">
+      <button type="button" class="btn btn-ghost" data-nav-edit-reset>恢復預設</button>
+      <span class="nav-edit__grow"></span>
+      <button type="button" class="btn btn-ghost" data-nav-edit-close>取消</button>
+      <button type="button" class="btn btn-primary" data-nav-edit-save>儲存</button>
+    </footer>
+  </div>
+</dialog>
+<script src="{{ url_for('static', filename='js/layout-v3/nav-edit.js') }}" defer></script>

@@ -15,20 +15,37 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   } catch (_) { /* 儲存不可用時保留預設位置。 */ }
   const save = () => { try { localStorage.setItem(key, JSON.stringify(position)); } catch (_) {} };
   const bounds = () => {
-    const header = document.querySelector('.masthead');
+    const header = document.querySelector('.masthead, .topbar');
     // 自傳頁另有一條隱藏的分頁列（bio-mobile-bottom-bar），要找「看得到的那條」，否則小助手會蓋住分頁列（設計評審 S8）
-    const tabs = [...document.querySelectorAll('.sv2-tabbar')].find((el) => getComputedStyle(el).display !== 'none') || null;
+    // 新版版面（11-28）的底部列是 .v3-tabbar
+    const tabs = [...document.querySelectorAll('.sv2-tabbar, .v3-tabbar')].find((el) => getComputedStyle(el).display !== 'none') || null;
     const tabRect = tabs && tabs.getBoundingClientRect();
     const top = Math.max(12, header ? header.getBoundingClientRect().bottom + 12 : 12);
     // 分頁列往下捲縮成左下一顆（is-min）時，右側的空間讓出來，小助手可以拖到底（2026-11-25 使用者實測下不去）
     const tabsShown = tabRect && getComputedStyle(tabs).display !== 'none';
-    const minimized = tabs && tabs.classList.contains('is-min') && position.side === 'right';
-    const bottom = tabsShown && !minimized ? tabRect.top - 12 : innerHeight - 16;
-    return { top, max: Math.max(top, bottom - launcher.offsetHeight), width: launcher.offsetWidth };
+    const minimized = tabs && (tabs.classList.contains('is-min') || tabs.classList.contains('is-hidden')) && position.side === 'right';
+    let bottom = tabsShown && !minimized ? tabRect.top - 12 : innerHeight - 16;
+    // 11-29：電腦版側欄固定在畫面左或右邊時，小助手停在側欄旁邊，不要躲到側欄底下（使用者：選單換到右邊，我的 AI 就不見了）
+    let edgeLeft = 12, edgeRight = innerWidth - 12;
+    const sidebar = document.querySelector('#staff-sidebar');
+    if (sidebar && innerWidth > 900 && getComputedStyle(sidebar).display !== 'none') {
+      const s = sidebar.getBoundingClientRect();
+      if (s.width > 0 && s.width < innerWidth * 0.6 && s.right > 0 && s.left < innerWidth) {
+        if (s.left + s.width / 2 > innerWidth / 2) edgeRight = Math.min(edgeRight, s.left - 12);
+        else edgeLeft = Math.max(edgeLeft, s.right + 12);
+      }
+    }
+    // 新版版面電腦版右下角有「我的檔案」浮動鈕：小助手停在它上面，不要疊在一起
+    const files = document.querySelector('.v3-files');
+    if (files && position.side === 'right' && getComputedStyle(files).display !== 'none') {
+      const r = files.getBoundingClientRect();
+      if (r.right > edgeRight - 120) bottom = Math.min(bottom, r.top - 12);
+    }
+    return { top, max: Math.max(top, bottom - launcher.offsetHeight), width: launcher.offsetWidth, edgeLeft, edgeRight };
   };
   const place = () => {
     const b = bounds();
-    const left = position.side === 'left' ? 12 : Math.max(12, innerWidth - b.width - 12);
+    const left = position.side === 'left' ? b.edgeLeft : Math.max(b.edgeLeft, b.edgeRight - b.width);
     Object.assign(launcher.style, { left: `${left}px`, right: 'auto', top: `${b.top + position.y * (b.max - b.top)}px`, bottom: 'auto' });
   };
   const viewport = () => {
@@ -43,13 +60,19 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   };
   // 手機底部分頁列由 student-v2.js 稍後才插入：它出現（或整頁載入完）後重新量一次，入口才不會蓋住第五個分頁（P-07）
   const replace = () => { if (!drag && !root.classList.contains('is-open')) place(); };
-  const watchTabs = (bar) => new MutationObserver(replace).observe(bar, { attributes: true, attributeFilter: ['class'] });
+  // 11-29：底部列收起／出現有 0.28 秒滑動動畫，剛換 class 時量到的還是滑動中的位置（往上滑時會把小幫手放到底部列後面，看起來不見了），
+  // 所以動畫結束後再量一次
+  let settle = 0;
+  const replaceSettled = () => { replace(); clearTimeout(settle); settle = setTimeout(replace, 360); };
+  const watchTabs = (bar) => new MutationObserver(replaceSettled).observe(bar, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver((records) => {
     records.forEach((r) => [...r.addedNodes].forEach((n) => {
-      if (n.nodeType === 1 && n.matches && n.matches('.sv2-tabbar')) { watchTabs(n); replace(); }
+      if (n.nodeType === 1 && n.matches && n.matches('.sv2-tabbar, .v3-tabbar')) { watchTabs(n); replace(); }
     }));
   }).observe(document.body, { childList: true });
-  const existingTabs = document.querySelector('.sv2-tabbar');
+  // 側欄換邊、收合、拖寬時重新對位（11-29）
+  new MutationObserver(replace).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sidebar', 'data-sidebar-side', 'data-sb-resized', 'style'] });
+  const existingTabs = document.querySelector('.sv2-tabbar, .v3-tabbar');
   if (existingTabs) watchTabs(existingTabs);
   window.addEventListener('load', replace);
   launcher.style.touchAction = 'none';
@@ -65,7 +88,7 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
     if (!drag.moved && Math.hypot(dx, dy) < 8) return;
     drag.moved = true;
     const b = bounds();
-    launcher.style.left = `${Math.max(12, Math.min(innerWidth - b.width - 12, drag.x + dx))}px`;
+    launcher.style.left = `${Math.max(b.edgeLeft, Math.min(b.edgeRight - b.width, drag.x + dx))}px`;
     launcher.style.top = `${Math.max(b.top, Math.min(b.max, drag.y + dy))}px`;
   });
   const release = (event) => {

@@ -370,10 +370,31 @@ def student_search():
                ("證照", "student.learning_profile_credentials"), ("活動與學校獎懲", "student.portfolio_list"),
                ("畢業門檻", "student.graduation_check"), ("目標校系 備審", "student.target_list"),
                ("我的待辦", "agent_plan.issues")]
+    # 11-29：「功能」也搜得到側欄上的每一頁，並加上學生常打的別名（例如打「缺曠」「請假」找到「缺曠記錄」）
+    from app.services.staff_nav import student_nav_groups
+    aliases = {"缺曠記錄": "缺曠 請假 曠課 出缺席 匯入缺曠", "匯入獎懲": "獎懲 嘉獎 記功 小功 大功", "競賽／獎狀": "比賽 獎狀 競賽",
+               "幹部、社團、志工服務": "幹部 社團 志工 服務", "作品集": "作品 專題作品", "二技": "四技二專 甄選 二技",
+               "插大": "轉學考 插大", "地圖找學校": "地圖 學校 位置", "推薦排序": "推薦 排序 志願", "升學路線比較": "路線 比較 統測",
+               "升學時程": "時程 日期 報名 截止", "插大準備": "準備 讀書計畫", "各校備審進度": "備審 備審資料 學習歷程 打包 缺件",
+               "自傳": "自傳 讀書計畫 自我介紹", "實習履歷": "實習 履歷", "我的檔案": "檔案 資料 成績單 證照 上傳",
+               "首頁（我的五年）": "首頁 我的五年", "畢業門檻": "畢業 學分 門檻"}
+    seen = set()
+    nav_entries = []
+    for _group, _icon, items in student_nav_groups(user):
+        for label, href, _icon2 in items:
+            if href not in seen:
+                seen.add(href)
+                nav_entries.append((label, href, aliases.get(label, "")))
+    for title, endpoint in entries:
+        href = url_for(endpoint)
+        if href not in seen:
+            seen.add(href)
+            nav_entries.append((title.split(" ")[0], href, title))
     if q:
-        for title, endpoint in entries:
-            if kind in ("", "功能") and q.casefold() in title.casefold():
-                results.append(("功能", title, url_for(endpoint)))
+        needle = q.casefold()
+        for title, href, extra in nav_entries:
+            if kind in ("", "功能") and (needle in title.casefold() or needle in extra.casefold()):
+                results.append(("功能", title, href))
         for model, field, label, endpoint in [
             (LearningCourseRecord, LearningCourseRecord.course_name, "成績", "student.learning_profile"),
             (CredentialRecord, CredentialRecord.credential_name, "證照", "student.learning_profile_credentials"),
@@ -387,7 +408,18 @@ def student_search():
             results.extend((label, getattr(row, field.key), url_for(endpoint)) for row in query.limit(20).all())
     if request.args.get("format") == "json":
         return jsonify(results=results)
-    return render_template("student_search.html", user=user, q=q, results=results, kind=kind, kinds=kinds)
+    # 11-29：結果頁把打到的字標亮（先轉義再包 <mark>，不讓資料裡的字變成網頁程式）
+    from markupsafe import Markup, escape
+
+    def _mark(text):
+        text = str(text)
+        i = text.casefold().find(q.casefold()) if q else -1
+        if i < 0:
+            return escape(text)
+        return escape(text[:i]) + Markup("<mark>") + escape(text[i:i + len(q)]) + Markup("</mark>") + escape(text[i + len(q):])
+
+    shown = [(k, _mark(title), href) for k, title, href in results]
+    return render_template("student_search.html", user=user, q=q, results=shown, kind=kind, kinds=kinds)
 
 
 @main_bp.get("/student/dashboard")
@@ -881,7 +913,9 @@ def inject_e_certificate_switch():
             # 「我的資料」總覽頁（11-27）：預設開啟；導覽列依此決定要不要放「總覽」與「獎狀」分頁
             "show_my_data_overview": feature_switches.is_enabled("my_data_overview"),
             # 系統效能（11-26）：管理員打開省效能模式時，base.html 在 <html> 加 data-perf-saver 與 data-perf="lite"
-            "perf_saver": feature_switches.is_enabled("perf_saver")}
+            "perf_saver": feature_switches.is_enabled("perf_saver"),
+            # 新版版面（11-28）：學生改用左側欄；base.html、partials/nav.html 依此切換
+            "new_layout": feature_switches.is_enabled("new_layout")}
 
 
 @main_bp.app_context_processor
