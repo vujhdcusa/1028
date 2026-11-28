@@ -44,6 +44,7 @@
     var pageW = probe.getBoundingClientRect().width + 2;
     probe.remove();
     var fitPaper = function () {
+      if (root.classList.contains("rz-zoom-on")) return;  // 放大編輯中由 resume-zoom.js 控制
       paper.style.zoom = "";
       var avail = paper.clientWidth;
       if (!avail) return;

@@ -81,6 +81,8 @@
       zone.classList.remove("is-over");
       if (dragging && dragging.type === "card") { event.preventDefault(); place(zone, dragging.el); }
     });
+    // 手機觸控拖放（resume-zoom.js）放下時送來 rz:put
+    zone.addEventListener("rz:put", function (event) { if (event.detail.kind === "card") place(zone, event.detail.el); });
   }
   form.querySelectorAll("[data-zone]").forEach(bindZone);
 
@@ -155,6 +157,7 @@
     var button = document.createElement("button");
     button.type = "button"; button.className = "rz-tray__item"; button.draggable = true;
     button.setAttribute("data-image-id", info.id);
+    if (info.width) { button.setAttribute("data-w", info.width); button.setAttribute("data-h", info.height); }
     var img = document.createElement("img"); img.src = info.url; img.alt = "收納匣的圖片";
     button.appendChild(img);
     button.addEventListener("click", function () { select(info, button); });
@@ -234,6 +237,7 @@
       if (dragging && dragging.type === "image") { fillSlot(slot, dragging.info); return; }
       if (event.dataTransfer.files && event.dataTransfer.files.length) { handleFiles([event.dataTransfer.files[0]], function (info) { fillSlot(slot, info); }, pdfMode); }
     });
+    slot.addEventListener("rz:put", function (event) { if (event.detail.kind === "image") fillSlot(slot, event.detail.info); });
     slot.querySelector("[data-slot-put]").addEventListener("click", function () {
       if (!selected) { say("先在右邊的收納匣點一張圖。"); return; }
       fillSlot(slot, selected);
@@ -548,6 +552,7 @@
         pending -= 1;
       }
     }
+    box.addEventListener("rz:put", function (event) { if (event.detail.kind === "image") add(event.detail.info); });
     form.querySelector("[data-multi-put='" + name + "']").addEventListener("click", function () {
       if (!selected) { say("先在右邊的收納匣點一張圖。"); return; } add(selected);
     });

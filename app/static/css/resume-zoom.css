@@ -1,0 +1,52 @@
+/* 實習履歷「放大編輯」（2026-11-29）：程式在 js/resume-zoom.js
+   一般畫面：紙上方一顆「放大編輯」，只在螢幕窄（A4 放不下）時出現
+   放大編輯中：整張紙鋪滿畫面，可兩指縮放、一指拖著看；右上角「完成」退出；「我的資料」與上一步、下一步照樣能用 */
+.rz-zoom-open { display: none; }
+@media (max-width: 900px) {
+  .rz-zoom-open {
+    display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0 0 .6rem; padding: 0 1rem;
+    border: 1px solid var(--line, #d6cdbb); border-radius: 12px; background: var(--card, #fff); color: var(--ink, #2b2622);
+    font: inherit; font-weight: 700; cursor: pointer;
+  }
+}
+.rz-zoom-bar[hidden] { display: none !important; }
+
+html.rz-zoom-on, html.rz-zoom-on body { overflow: hidden !important; }
+html.rz-zoom-on .rz-layout {
+  position: fixed !important; inset: 0 !important; z-index: 80 !important; display: block !important;
+  margin: 0 !important; padding: 64px 12px 96px !important; max-width: none !important; width: auto !important;
+  overflow: auto !important; overscroll-behavior: contain; touch-action: pan-x pan-y;
+  background: #57514b;
+}
+html.rz-zoom-on .rz-layout > .rz-paper { max-width: none !important; min-width: 0 !important; margin: 0 !important; box-sizing: border-box; }
+html.rz-zoom-on .rz-layout > .rz-paper .rz-page { box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
+/* 其他浮在畫面上的東西先收起來，只留「我的資料」和上一步、下一步 */
+html.rz-zoom-on :is(.assistant, .v3-tabbar, .v3-files, .v3-edge, .topbar, .tour-invite, .writing-jump) { display: none !important; }
+html.rz-zoom-on .rz-history-float { display: flex !important; position: fixed !important; left: 12px !important; bottom: calc(16px + env(safe-area-inset-bottom)) !important; z-index: 90 !important; }
+html.rz-zoom-on .rz-history-float .bio-history-button { background: var(--surface, #fff); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); border-radius: 999px; }
+html.rz-zoom-on .rz-layout > .rz-side { z-index: 85 !important; top: 64px !important; }
+
+.rz-zoom-bar {
+  position: fixed; z-index: 88; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; justify-content: space-between;
+  gap: .75rem; padding: 0 12px; box-sizing: border-box; color: #fff;
+  background: linear-gradient(to bottom, rgba(30, 26, 22, .85), rgba(30, 26, 22, 0));
+}
+.rz-zoom-bar__hint { font-size: 14px; opacity: .9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rz-zoom-done {
+  flex: none; min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 22px; background: #fff; color: #1e1a16;
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+
+/* 觸控拖放：跟著手指的小卡，和可以放的格子亮起來 */
+.rz-drag-ghost {
+  position: fixed; z-index: 200; left: 0; top: 0; max-width: 160px; padding: 8px 12px; border-radius: 12px; pointer-events: none;
+  background: var(--card, #fff); color: var(--ink, #2b2622); font-weight: 700; font-size: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .3); border: 2px solid var(--accent, #2f6672); opacity: .95;
+}
+.rz-drag-ghost img { display: block; max-width: 120px; max-height: 120px; border-radius: 6px; }
+html.rz-touch-dragging { -webkit-user-select: none; user-select: none; }
+html.rz-touch-dragging :is([data-zone], [data-image-slot], [data-multi]) { outline: 2px dashed color-mix(in srgb, var(--accent, #2f6672) 60%, transparent); outline-offset: 2px; }
+:is([data-zone], [data-image-slot], [data-multi]).is-over { outline: 3px solid var(--accent, #2f6672) !important; background: color-mix(in srgb, var(--accent, #2f6672) 10%, transparent); }
+:is([data-zone], [data-image-slot], [data-multi]).is-dropped { animation: rz-dropped .6s ease-out; }
+@keyframes rz-dropped { 0% { background: color-mix(in srgb, var(--accent, #2f6672) 30%, transparent); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { :is([data-zone], [data-image-slot], [data-multi]).is-dropped { animation: none; } }

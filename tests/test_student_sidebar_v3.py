@@ -270,3 +270,19 @@ def test_bubbles_stay_inside_the_screen_on_desktop(browser, tmp_path):
         main_filter = page.evaluate("getComputedStyle(document.getElementById('main-content')).filter")
         assert "blur" in main_filter or fog[2] == "lite", (main_filter, fog)
         assert fog[1] != "rgba(0, 0, 0, 0.28)", fog
+
+
+def test_resume_zoom_mode_on_phone(browser, tmp_path):
+    """11-29：手機實習履歷「放大編輯」：進入全螢幕、紙剛好一頁寬、按完成退出；寫作頁沒有底部列。"""
+    client = login(_app(tmp_path, grade=5))
+    with open_page(browser, client, "/student/internship-resume", width=375, height=760) as page:
+        page.wait_for_timeout(400)
+        assert not page.is_visible(".v3-tabbar")
+        page.click("[data-rz-zoom-open]")
+        page.wait_for_timeout(200)
+        assert page.evaluate("document.documentElement.classList.contains('rz-zoom-on')")
+        width = page.evaluate("document.querySelector('[data-paper]').getBoundingClientRect().width")
+        assert 300 < width <= 375, width
+        page.click("[data-rz-zoom-exit]")
+        assert not page.evaluate("document.documentElement.classList.contains('rz-zoom-on')")
+        assert page.evaluate("document.querySelector('[data-paper]').style.width") == ""

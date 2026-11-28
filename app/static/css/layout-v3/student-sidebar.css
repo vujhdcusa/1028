@@ -534,3 +534,23 @@ html[data-layout="v3"] .folders-link__go, html[data-layout="v3"] .folders-link__
     transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none;
   }
 }
+
+/* 11-29：寫自傳、編輯實習履歷時拿掉手機底部列（使用者：底部列擋住上一步／下一步、很占位置）
+   要去別頁可以按左上角選單；上一步、下一步往下貼到底部 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]) :is(.v3-tabbar, .v3-files) { display: none !important; }
+  html[data-layout="v3"] body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]) { padding-bottom: env(safe-area-inset-bottom); }
+  html[data-layout="v3"] body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]) .v3-edge--bottom { height: 56px; }
+  html[data-layout="v3"] body.is-reading[data-page="student-internship-resume"] .rz-history-float { bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
+
+/* 11-29：上一步／下一步被下緣模糊與半透明吃掉看不清楚（使用者） →
+   寫作頁不放下緣模糊；按鈕改實心白底＋外框＋陰影；不能按時只淡一點（字仍清楚） */
+html[data-layout="v3"] body:is([data-page="student-autobiography"], [data-page="student-internship-resume"]) .v3-edge--bottom { display: none !important; }
+html[data-layout="v3"] .rz-history-float .bio-history-button,
+html.rz-zoom-on .rz-history-float .bio-history-button {
+  background: var(--surface, #fff) !important; border: 1px solid var(--line, #d6cdbb) !important; color: var(--accent, #2f6672);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .22); font-size: 20px; opacity: 1;
+}
+html[data-layout="v3"] .rz-history-float .bio-history-button:disabled,
+html.rz-zoom-on .rz-history-float .bio-history-button:disabled { opacity: 1; color: var(--muted, #8a8178); background: var(--surface, #fff) !important; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
