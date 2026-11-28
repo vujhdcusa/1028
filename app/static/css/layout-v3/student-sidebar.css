@@ -742,3 +742,40 @@ html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none
 }
 /* 頂端即時搜尋的標亮（每頁都要有，不能只寫在結果頁） */
 .tsearch mark { background: color-mix(in srgb, #fac775 55%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+/* 11-29：學生改用教職員外殼後，staff-shell.css「教職員頁的檔案欄位要看得到」也套到學生的上傳框，
+   原本透明鋪滿上傳框的選檔按鈕被還原成「選擇檔案／未選擇任何檔案」露出來（使用者截圖）。學生頁的上傳框改回透明鋪滿。 */
+html[data-staff-ui="student"] .dropzone > input.dropzone__input[type="file"] {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  padding: 0 !important; border: 0 !important; opacity: 0 !important; cursor: pointer; min-height: 0 !important;
+}
+
+/* 11-29：使用者同意照參考網站的光圈原理重做「我的檔案」（說明見開發日誌）：
+   1. 光圈只有一段有顏色（藍→紫→粉→橘→白色亮點→綠），其餘透明，3.2 秒繞一圈——看起來是一顆光在跑，不是一整圈靜止彩虹
+   2. 同一段光再疊一層模糊 8px 的柔光，只往外 4px，跟著光點走（不整圈往外散）
+   3. 按鈕加寬到 160px，「＋」和字之間留白大一點 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files { min-width: 160px; }
+  [data-layout="v3"] .v3-files__face { padding: 0 26px; gap: 12px; }
+  [data-layout="v3"] .v3-files__glow { inset: -2px; }
+  [data-layout="v3"] .v3-files__glow::before {
+    background: conic-gradient(from 0deg, transparent 0deg, rgba(56, 189, 248, .2) 10deg, rgba(59, 130, 246, .75) 35deg,
+      rgba(147, 51, 234, .85) 60deg, rgba(236, 72, 153, .9) 85deg, rgba(251, 146, 60, .95) 105deg, #fff 115deg,
+      rgba(52, 211, 153, .85) 125deg, transparent 150deg, transparent 360deg) !important;
+    animation: v3-spin 3.2s linear infinite !important;
+  }
+  [data-layout="v3"] .v3-files::before {
+    content: "" !important; display: block !important; position: absolute; inset: -4px; z-index: 0; border-radius: 28px; pointer-events: none;
+    background: conic-gradient(from var(--v3-a), transparent 0deg, rgba(59, 130, 246, .55) 35deg, rgba(147, 51, 234, .6) 60deg,
+      rgba(236, 72, 153, .65) 85deg, rgba(251, 146, 60, .65) 105deg, rgba(255, 255, 255, .7) 115deg, rgba(52, 211, 153, .55) 125deg, transparent 150deg) !important;
+    filter: blur(8px); opacity: .85; transform: none !important;
+    animation: v3-ang 3.2s linear infinite !important;
+    transition: opacity .3s, filter .3s;
+  }
+  [data-layout="v3"] .v3-files:hover::before { opacity: 1; filter: blur(10px); }
+  [data-layout="v3"] .v3-files__glow, [data-layout="v3"] .v3-files__face { z-index: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-layout="v3"] .v3-files::before, [data-layout="v3"] .v3-files__glow::before { animation: none !important; }
+}
+html[data-layout="v3"][data-perf-saver="on"] :is(.v3-files::before, .v3-files__glow::before) { animation: none !important; }

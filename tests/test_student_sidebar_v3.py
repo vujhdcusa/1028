@@ -364,3 +364,37 @@ def test_topbar_search_shows_results_while_typing(browser, tmp_path):
         assert "升學時程" in page.inner_text(".tsearch")
         page.keyboard.press("Escape")
         assert page.evaluate("document.querySelector('.tsearch').hidden")
+
+
+def _tiny_png():
+    import struct, zlib
+    raw = b"\x00" + b"\x80\x80\x80" * 4
+    def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 4, 1, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def test_manual_credential_is_saved_in_one_page_and_listed_by_grade(tmp_path):
+    """11-29：手動登錄同一頁上傳加填寫就存好；證照頁依年級分組、可切清單、每張都有點開的視窗。"""
+    import io as _io
+    client = login(_app(tmp_path, grade=5))
+    with client.session_transaction() as sess:
+        token = sess.get("csrf_token")
+    page = client.get("/student/learning-profile/upload?type=credential").get_data(as_text=True)
+    assert "data-manual-fields" in page and "upload-steps" not in page
+    data = {"document_type": "credential", "credential_upload_mode": "manual", "credential_category": "語言檢定",
+            "credential_name": "測試檢定（僅為測試資料）", "credential_issuing_organization": "測試單位",
+            "credential_level": "B2", "credential_issue_date": "",
+            "file": (_io.BytesIO(_tiny_png()), "cert.png")}
+    if token:
+        data["csrf_token"] = token
+    res = client.post("/student/learning-profile/documents", data=data, content_type="multipart/form-data")
+    assert res.status_code == 302, res.get_data(as_text=True)[:300]
+    cards = client.get("/student/learning-profile/credentials").get_data(as_text=True)
+    assert "測試檢定（僅為測試資料）" in cards and 'class="cred-year"' in cards and "cred-dialog" in cards
+    assert "未填取得日期" in cards  # 沒填日期的放在最後一組
+    assert 'class="cred-row"' in client.get("/student/learning-profile/credentials?view=list").get_data(as_text=True)
+    # 必填沒填：留在上傳頁說明，不先存檔
+    data2 = dict(data, credential_name="", file=(_io.BytesIO(_tiny_png()), "cert.png"))
+    bad = client.post("/student/learning-profile/documents", data=data2, content_type="multipart/form-data")
+    assert bad.status_code == 400 and "請填寫證照名稱" in bad.get_data(as_text=True)

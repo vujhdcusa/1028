@@ -12,6 +12,7 @@
 
 {% block content %}
 {{ page_band(page_label) }}
+{% if kind == "credential" %}<link rel="stylesheet" href="{{ url_for('static', filename='css/credentials-page.css') }}">{% endif %}
 {# 學生端 v2：檔案拖進整頁就上傳（js/student-v2-drop.js，走原本的上傳表單與路由） #}
 <div class="sv2-drop" aria-hidden="true"><b>放開就上傳</b><small>系統會用 OCR 辨識{{ page_label }}</small></div>
 <form class="sv2-drop-form" method="post" action="{{ url_for('student.learning_profile_document_upload') }}" enctype="multipart/form-data" data-sv2-drop-form>
@@ -85,18 +86,78 @@
       </section>
       {% else %}
 
-      <section class="record-group" style="--slot: var(--year-2);" aria-labelledby="credentials-title">
-        <div class="record-group__head"><h2 id="credentials-title">證照</h2><span class="muted small">{{ credentials|length }} 張</span></div>
+      {# 11-29 使用者：證照點得開（看圖片與資料）、依專一到專五分組、可以切換卡片或清單 #}
+      <section class="record-group cred-page" style="--slot: var(--year-2);" aria-labelledby="credentials-title">
+        <div class="record-group__head"><h2 id="credentials-title">證照</h2><span class="muted small">{{ credentials|length }} 張</span>
+          {% if credentials %}<nav class="cred-view" aria-label="顯示方式">
+            <a href="{{ url_for('student.learning_profile_credentials') }}"{% if view == "card" %} aria-current="true" class="is-on"{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>卡片</a>
+            <a href="{{ url_for('student.learning_profile_credentials', view='list') }}"{% if view == "list" %} aria-current="true" class="is-on"{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>清單</a>
+          </nav>{% endif %}
+        </div>
         {% if credentials %}
+        {% for grade_label, items in cred_groups %}
+        <h3 class="cred-year">{{ grade_label }}<small>{{ items|length }} 張</small></h3>
+        {% if view == "list" %}
+        <ul class="cred-list">
+          {% for credential in items %}
+          <li><button type="button" class="cred-row" data-cred-open="cred-{{ credential.id }}">
+            <span class="cred-row__thumb">{% set doc = credential.source_document %}{% if doc and not doc.display_name.lower().endswith('.pdf') %}<img src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">{{ "PDF" if doc else "—" }}</span>{% endif %}</span>
+            <span class="cred-row__name">{{ credential.credential_name }}</span>
+            <span class="cred-row__meta">{{ credential.level or "" }}</span>
+            <span class="cred-row__meta">{{ credential.issuing_organization or "" }}</span>
+            <span class="cred-row__meta mono">{{ credential.issue_date.isoformat() if credential.issue_date else "未填日期" }}</span>
+            {{ status_chip(record_state(credential)) }}
+          </button></li>
+          {% endfor %}
+        </ul>
+        {% else %}
         <div class="record-cards sv2-deal">
-          {% for credential in credentials %}
-          <article class="record-card">
-            <div class="record-card__meta">{{ status_chip(record_state(credential)) }}{% if credential.level %}<span class="tag tag--info">{{ credential.level }}</span>{% endif %}{% if credential.issue_date %}<span class="tag mono">{{ credential.issue_date.isoformat() }}</span>{% else %}<span class="tag tag--warn">未填取得日期</span>{% endif %}</div>
-            <h3>{{ credential.credential_name }}</h3>
-            {% if credential.issuing_organization %}<p>{{ credential.issuing_organization }}</p>{% endif %}
-          </article>
+          {% for credential in items %}
+          <button type="button" class="record-card cred-card" data-cred-open="cred-{{ credential.id }}" aria-haspopup="dialog">
+            <span class="record-card__meta">{{ status_chip(record_state(credential)) }}{% if credential.level %}<span class="tag tag--info">{{ credential.level }}</span>{% endif %}{% if credential.issue_date %}<span class="tag mono">{{ credential.issue_date.isoformat() }}</span>{% else %}<span class="tag tag--warn">未填取得日期</span>{% endif %}</span>
+            <span class="cred-card__name">{{ credential.credential_name }}</span>
+            {% if credential.issuing_organization %}<span class="cred-card__org">{{ credential.issuing_organization }}</span>{% endif %}
+            <span class="cred-card__open">點開看證照 →</span>
+          </button>
           {% endfor %}
         </div>
+        {% endif %}
+        {% endfor %}
+        {# 點開後的詳細視窗：證照圖片＋資料＋修改／看原檔 #}
+        {% for credential in credentials %}{% set doc = credential.source_document %}
+        <dialog class="cred-dialog" id="cred-{{ credential.id }}" aria-labelledby="cred-{{ credential.id }}-title">
+          <div class="cred-dialog__head"><h2 id="cred-{{ credential.id }}-title">{{ credential.credential_name }}</h2><button type="button" class="cred-dialog__close" data-cred-close aria-label="關閉">×</button></div>
+          <div class="cred-dialog__body">
+            <div class="cred-dialog__img">
+              {% if doc and not doc.display_name.lower().endswith('.pdf') %}<img src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" alt="{{ credential.credential_name }} 證照圖片" loading="lazy">
+              {% elif doc %}<iframe src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" title="{{ credential.credential_name }} 證照 PDF" loading="lazy"></iframe>
+              {% else %}<p class="muted">這張證照沒有附圖片。</p>{% endif %}
+            </div>
+            <dl class="cred-dialog__facts">
+              <div><dt>狀態</dt><dd>{{ status_chip(record_state(credential)) }}</dd></div>
+              <div><dt>級別或分數</dt><dd>{{ credential.level or "—" }}</dd></div>
+              <div><dt>發證單位</dt><dd>{{ credential.issuing_organization or "—" }}</dd></div>
+              <div><dt>取得日期</dt><dd>{{ credential.issue_date.isoformat() if credential.issue_date else "未填" }}</dd></div>
+              {% if credential.category %}<div><dt>類別</dt><dd>{{ credential.category }}</dd></div>{% endif %}
+            </dl>
+          </div>
+          {% if doc %}<div class="cred-dialog__actions">
+            <a class="button button--small" href="{{ url_for('student.learning_profile_document_review', document_id=doc.id) }}">修改資料</a>
+            <a class="button button--small button--line" href="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" target="_blank" rel="noopener">開新分頁看原檔</a>
+          </div>{% endif %}
+        </dialog>
+        {% endfor %}
+        <script>
+          (function () {
+            document.querySelectorAll("[data-cred-open]").forEach(function (b) {
+              b.addEventListener("click", function () { var d = document.getElementById(b.getAttribute("data-cred-open")); if (d && d.showModal) d.showModal(); });
+            });
+            document.querySelectorAll(".cred-dialog").forEach(function (d) {
+              d.querySelector("[data-cred-close]").addEventListener("click", function () { d.close(); });
+              d.addEventListener("click", function (e) { if (e.target === d) d.close(); });  // 點視窗外面關閉
+            });
+          })();
+        </script>
         {% else %}
         <p class="paper-empty">確認證照後，會列在這裡。</p>
         {% endif %}

@@ -101,6 +101,16 @@ def learning_profile_document_upload():
 
     if document_type not in ALLOWED_DOCUMENT_TYPES:
         return upload_error("請先選擇要上傳的是成績單還是證照。")
+    # 11-29 使用者：手動登錄改成同一頁上傳加填寫（參考學校的證照登錄），不再分「先上傳、下一頁再填」兩步。
+    # 同一頁送來時有 credential_name；先檢查必填，免得檔案存了才發現漏填
+    one_page = manual and request.form.get("credential_name") is not None
+    if one_page:
+        if request.form.get("credential_category") not in MANUAL_CREDENTIAL_CATEGORIES:
+            return upload_error("請選擇證照類別。")
+        if not request.form.get("credential_name", "").strip():
+            return upload_error("請填寫證照名稱。")
+        if not request.form.get("credential_issuing_organization", "").strip():
+            return upload_error("請填寫發證單位。")
     if not uploaded or not uploaded.filename:
         return upload_error("請先選擇要上傳的檔案。")
     try:
@@ -128,9 +138,10 @@ def learning_profile_document_upload():
         db.session.add(document)
         db.session.flush()
         if manual:
+            # 同一頁送出時不需要草稿版本號（版本號是防止兩個分頁同時改核對頁）
+            result_json = {"courses": [], "credentials": []} if one_page else {"draft_revision": uuid4().hex, "courses": [], "credentials": []}
             db.session.add(DocumentExtraction(
-                source_document_id=document.id, provider="manual", status="extracted",
-                result_json={"draft_revision": uuid4().hex, "courses": [], "credentials": []},
+                source_document_id=document.id, provider="manual", status="extracted", result_json=result_json,
             ))
         audit_service.record(user, "learning_profile.document_upload", "source_document", document.id,
                              detail={"document_type": document_type})
@@ -139,6 +150,9 @@ def learning_profile_document_upload():
         db.session.rollback()
         storage_service.discard(location)
         raise
+    if one_page:
+        # 直接交給核對頁的儲存（沿用同一套檢查：字數、類別、發證單位、建立證照紀錄）
+        return learning_profile_document_confirm(document.id)
     if manual:
         return redirect(url_for("student.learning_profile_document_review", document_id=document.id,
                                 next=safe_next(request.form.get("next"))))
@@ -298,8 +312,25 @@ def _learning_profile_page(kind):
     credentials = CredentialRecord.query.filter_by(student_id=user.id).order_by(
         CredentialRecord.id).all() if kind == "credential" else []
     outputs = LearningProfileOutput.query.filter_by(student_id=user.id).order_by(LearningProfileOutput.created_at.desc()).all()
+    # 11-29 使用者：證照依專一到專五分組（用取得日期換算年級；沒填日期的放最後）；可切換卡片或清單
+    cred_groups = []
+    if kind == "credential":
+        from app.services.journey_service import academic_year_of, grade_for
+        profile = user.student_profile
+        admission = profile.admission_year if profile else None
+        buckets = {}
+        for credential in credentials:
+            year = academic_year_of(credential.issue_date) if credential.issue_date else None
+            grade = grade_for(year, admission) if year else None
+            buckets.setdefault(grade if grade in (1, 2, 3, 4, 5) else None, []).append(credential)
+        names = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五", None: "未填取得日期"}
+        for key in (1, 2, 3, 4, 5, None):
+            if key in buckets:
+                cred_groups.append((names[key], sorted(buckets[key], key=lambda c: (c.issue_date is None, c.issue_date, c.id))))
+    view = "list" if request.args.get("view") == "list" else "card"
     return render_template(
         "learning_profile.html",
+        cred_groups=cred_groups, view=view,
         user=user,
         kind=kind,
         documents=documents,

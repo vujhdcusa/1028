@@ -158,7 +158,8 @@ def test_learning_profile_page_uses_the_same_status_chips_for_every_record_type(
     html = (client.get("/student/learning-profile").get_data(as_text=True)
             + client.get("/student/learning-profile/credentials").get_data(as_text=True))
 
-    assert html.count('class="status-chip status-chip--confirmed"') == 3
+    # 11-29 起證照可以點開看詳細，視窗裡也有同一個標籤：證照卡片 1＋點開視窗 1＋成績單 2
+    assert html.count('class="status-chip status-chip--confirmed"') == 4
     assert html.count('class="status-chip status-chip--draft"') == 1
     assert "待你確認" not in html
     assert "已上傳" not in html
