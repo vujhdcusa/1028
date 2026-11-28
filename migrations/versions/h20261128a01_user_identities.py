@@ -27,8 +27,10 @@ def upgrade():
             sa.UniqueConstraint("user_id", "role", name="uq_user_identity_role"),
         )
         op.create_index("ix_user_identities_user_id", "user_identities", ["user_id"])
-    if "users" not in sa.inspect(bind).get_table_names():
-        return  # 只跑部分遷移鏈的資料庫（例如測試）沒有帳號表，不用補
+    inspector = sa.inspect(bind)
+    if "users" not in inspector.get_table_names() or not {"role", "job_title"} <= {
+            column["name"] for column in inspector.get_columns("users")}:
+        return  # 只跑部分遷移鏈的資料庫（例如測試）沒有完整的帳號表，不用補
     rows = bind.execute(sa.text(
         "SELECT u.id, u.role, u.job_title FROM users u WHERE u.role IN ('teacher', 'staff') "
         "AND NOT EXISTS (SELECT 1 FROM user_identities i WHERE i.user_id = u.id AND i.role = u.role)")).fetchall()

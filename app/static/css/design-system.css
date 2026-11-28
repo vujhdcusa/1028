@@ -6258,3 +6258,30 @@ ul[data-project-links] { overflow-wrap: anywhere; }
 }
 .rz-bio-assist__button:disabled { opacity: .55; cursor: not-allowed; }
 .field__error { display: block; color: var(--danger); font-weight: 700; margin: .25rem 0; }
+
+/* ===== 看不出能點開的展開欄位：補上和左側欄一樣的向下箭頭（2026-11-28 使用者走查）=====
+   逐頁檢查找到的：管理員首頁說明與「沒事的」、導師「提醒學生」、行事曆新增行程、成績各學期、
+   目標校系排序、學生首頁清單、自傳目錄與其他工具、作品頁各校建議。展開時轉成向上。 */
+:is(details.ov-guide, details.ov-fold, details.attention-nudge, details.smonth__add, details.course-group,
+    details.desk-list, #bio-tools, .bio-document-outline > details, details.fit-brief__fold) > summary {
+  list-style: none;
+}
+:is(details.ov-guide, details.ov-fold, details.attention-nudge, details.smonth__add, details.course-group,
+    details.desk-list, #bio-tools, .bio-document-outline > details, details.fit-brief__fold, details.target-program) > summary::-webkit-details-marker { display: none; }
+:is(details.ov-guide, details.ov-fold, details.attention-nudge, details.smonth__add, details.course-group,
+    details.desk-list, #bio-tools, .bio-document-outline > details, details.fit-brief__fold) > summary::after,
+details.target-program > summary::before {
+  content: ""; display: inline-block; flex: none; width: .5em; height: .5em; margin: 0 .2em .2em .55em;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg); transition: transform .15s ease; opacity: .7; vertical-align: middle;
+}
+:is(details.ov-guide, details.ov-fold, details.attention-nudge, details.smonth__add, details.course-group,
+    details.desk-list, #bio-tools, .bio-document-outline > details, details.fit-brief__fold)[open] > summary::after,
+details.target-program[open] > summary::before { transform: rotate(225deg); margin-bottom: -.2em; }
+/* 目標校系那一列是兩欄的格線，箭頭放在右上角，不佔格子 */
+details.target-program > summary { position: relative; padding-right: 2rem; }
+details.target-program > summary::before { position: absolute; right: .7rem; top: 1.05rem; margin: 0; }
+details.target-program[open] > summary::before { margin: 0; top: 1.2rem; }
+@media (prefers-reduced-motion: reduce) {
+  details > summary::after, details > summary::before { transition: none; }
+}
