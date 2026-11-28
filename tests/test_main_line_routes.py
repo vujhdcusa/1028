@@ -165,7 +165,10 @@ def test_needs_revision_requires_comment(app):
     response = login(app.test_client(), "teacher").post(
         f"/teacher/package-reviews/{review_id}", data={"decision": "needs_revision", "comment": "  "})
 
-    assert response.status_code == 400
+    # 11-28 按鈕巡檢 T03：不換成錯誤頁，留在原頁提示；沒有存
+    assert response.status_code == 302 and "comment_error=" in response.location
+    with app.app_context():
+        assert PackageReview.query.one().status == "pending"
 
 
 def test_student_downloads_package_for_selected_target_only(app):

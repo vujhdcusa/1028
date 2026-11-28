@@ -42,7 +42,7 @@ def grade_app(tmp_path):
 
 
 def test_my_five_years_places_course_with_only_grade_level_into_that_grade(tmp_path):
-    html = grade_app(tmp_path).get("/student/dashboard").get_data(as_text=True)
+    html = grade_app(tmp_path).get("/student/my-data?grade=3").get_data(as_text=True)
 
     folder = html.split('data-year-folder="3"', 1)[1].split("data-year-folder=", 1)[0]
     assert "模擬資料結構" in folder

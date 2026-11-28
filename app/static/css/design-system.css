@@ -6241,7 +6241,7 @@ html[data-theme="dark"] .teacher-mode-pill a:not(.is-active) {
 .link-preview__frame { width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line, #ccc); background: var(--paper-deep, #eee); }
 .link-preview__note { margin: 0; }
 ul[data-project-links] { overflow-wrap: anywhere; }
-.link-preview__open { display: block; padding: 8px; text-align: center; font-size: 0.9rem; background: var(--paper-deep, #eee); }
+.link-preview__open { display: block; padding: 8px; text-align: center; font-size: var(--fs-sm); background: var(--paper-deep, #eee); }
 
 /* R16（走查 B 批）：獎狀卡的檔名與「來自」上下兩行，卡片最小寬 220px；只用在獎狀頁（evidence-grid--awards） */
 .evidence-grid--awards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
