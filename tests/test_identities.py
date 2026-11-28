@@ -150,3 +150,71 @@ def test_class_assignment_accepts_teacher_identity_while_staff(app):
     assert get("tea") in class_assignment_service.page_data()["teachers"]
     with pytest.raises(class_assignment_service.AssignmentError):
         class_assignment_service.add(get("adm"), get("stf").id, "五資三忠", 115)
+
+
+# ---- 任務 3：管理員畫面與切換選單 ----
+
+def login(app, username):
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["user_id"] = get(username).id
+    return client
+
+
+def test_admin_grants_and_removes_identity(app):
+    client = login(app, "adm")
+    tea_id = get("tea").id
+    page = client.get(f"/admin/accounts?uid={tea_id}").get_data(as_text=True)
+    assert "data-identity-groups" in page
+    response = client.post(f"/admin/accounts/{tea_id}/identities", data={"role": "staff", "job_title": "代理主任"})
+    assert response.status_code == 302
+    assert ("staff", "代理主任") in identities.available(get("tea"))
+    assert "科辦：代理主任" in client.get(f"/admin/accounts?uid={tea_id}").get_data(as_text=True)
+    assert client.post(f"/admin/accounts/{tea_id}/identities/staff/remove").status_code == 302
+    assert identities.available(get("tea")) == [("teacher", None)]
+
+
+def test_admin_cannot_grant_admin_role(app):
+    client = login(app, "adm")
+    assert client.post(f"/admin/accounts/{get('tea').id}/identities", data={"role": "admin"}).status_code == 400
+    assert get("tea").role == "teacher"
+
+
+def test_non_admin_cannot_grant(app):
+    client = login(app, "tea")
+    response = client.post(f"/admin/accounts/{get('tea').id}/identities", data={"role": "staff", "job_title": "主任"})
+    assert response.status_code == 403
+    assert identities.available(get("tea")) == [("teacher", None)]
+
+
+def test_switch_route_redirects_to_role_dashboard(app):
+    identities.grant(get("adm"), get("tea"), "staff", "代理主任")
+    db.session.commit()
+    client = login(app, "tea")
+    response = client.post("/account/identity", data={"role": "staff"})
+    assert response.headers["Location"].endswith("/staff/dashboard")
+    assert client.get("/staff/dashboard").status_code == 200
+    assert client.get("/teacher/dashboard").status_code != 200  # 科辦身分進不了導師首頁（會被導走）
+    response = client.post("/account/identity", data={"role": "teacher"})
+    assert response.headers["Location"].endswith("/teacher/dashboard")
+    assert client.get("/teacher/dashboard").status_code == 200
+
+
+@pytest.mark.parametrize("role", ["admin", "student", "staff"])
+def test_forged_switch_forbidden(app, role):
+    client = login(app, "tea")
+    assert client.post("/account/identity", data={"role": role}).status_code == 403
+    assert get("tea").role == "teacher"
+
+
+def test_student_cannot_use_switch(app):
+    assert login(app, "stu").post("/account/identity", data={"role": "teacher"}).status_code == 403
+
+
+def test_menu_shows_switch_only_with_two_identities(app):
+    client = login(app, "tea")
+    assert "data-identity-switch" not in client.get("/teacher/dashboard").get_data(as_text=True)
+    identities.grant(get("adm"), get("tea"), "staff", "代理主任")
+    db.session.commit()
+    page = client.get("/teacher/dashboard").get_data(as_text=True)
+    assert "data-identity-switch" in page and "科辦：代理主任" in page

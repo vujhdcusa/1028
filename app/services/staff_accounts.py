@@ -118,3 +118,7 @@ def set_title(actor, account, title, other=""):
         db.session.add(AuditLog(user_id=actor.id, action="staff.job_title.update", target_type="user",
                                 target_id=account.id, detail_json={"from": account.job_title, "to": new}))
         account.job_title = new
+        from app.models import UserIdentity  # 2026-11-28 身分組：目前身分的職稱一起改
+        row = UserIdentity.query.filter_by(user_id=account.id, role=account.role).first()
+        if row:
+            row.job_title = new
