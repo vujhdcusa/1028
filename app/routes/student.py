@@ -1427,7 +1427,18 @@ def portfolio_list():
         group_title=CATEGORY_GROUPS[group_key][0] if group_key else None,
         record_state=portfolio_state,
         fit=build_activity_fit(user, visible_records),
+        lock_info=_portfolio_lock_info(user, active_category),
     )
+
+
+def _portfolio_lock_info(user, category):
+    """11-29 使用者：側欄上鎖的企業實習、實務專題直接打網址照樣能看（可先記錄），頁首加上和側欄一樣的上鎖說明。"""
+    from app.services.staff_nav import student_locks
+    label = {"internship": "企業實習", "project": "實務專題"}.get(category)
+    info = student_locks(user).get(label) if label else None
+    if not info:
+        return None
+    return {"label": label, "grade": "專" + "一二三四五"[info[0] - 1], "note": info[1]}
 
 
 @student_bp.get("/student/portfolio/new")

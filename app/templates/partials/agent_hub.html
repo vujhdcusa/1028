@@ -4,7 +4,8 @@
 
 {% macro hub_header(tab, counts) %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-hub.css') }}">
-{% call page_band("我的待辦", [("目標校系", url_for("student.target_list"))]) %}
+{# 11-29：中間層原本寫「目標校系」，側欄「我的待辦」在「我要升學！」底下；我的待辦本頁由 page_band 照側欄自動排 #}
+{% call page_band("我的待辦", [("我要升學！", none)]) %}
   <details class="target-heading-help" data-info-tip>
     <summary class="info-tip__btn" aria-label="小助手規劃說明" title="小助手規劃說明"><span aria-hidden="true">?</span></summary>
     <div class="info-tip__body"><p>小助手只會排序、提醒、產生待辦與草稿；目標校系由你決定。準備度是建議值，不是錄取機率，能不能報與錄取以招生簡章為準。聊天內容不會存進資料庫，這裡只記錄動作。</p></div>

@@ -22,6 +22,7 @@
 {{ page_band(page_title) }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/portfolio.css') }}">
 <div class="page page--banded pf-page" data-pf-page>
+  {% if lock_info %}<p class="notice pf-lock-note mb-1" data-lock-notice role="note"><b>{{ lock_info.label }}在{{ lock_info.grade }}開放。</b>{{ lock_info.note }}現在可以先看、先記錄，到時候不用從零開始。</p>{% endif %}
   {% if project_mode %}
   <div class="list-head">
     <p>整理你的專題成果與佐證。建立作品後可加入 GitHub、YouTube、企劃書網址或上傳檔案。</p>

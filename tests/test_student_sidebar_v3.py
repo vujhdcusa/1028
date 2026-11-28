@@ -46,13 +46,15 @@ def test_switch_on_uses_the_left_sidebar_with_the_users_groups(tmp_path):
     assert groups == ["我的檔案", "學校獎懲和缺曠", "我要升學！", "備審資料"], groups
     assert re.search(r'<a class="sidebar__link" href="/student/my-data"', page)  # 11-29：我的資料總覽收在我的檔案底下
     for label in ("我的資料總覽", "成績單", "企業實習", "實務專題", "檢定證照", "課程學習成果", "實習履歷", "匯入獎懲",
-                  "幹部、社團、志工服務", "競賽／獎狀", "匯入缺曠", "推薦排序", "升學時程", "自傳"):
+                  "幹部、社團、志工服務", "競賽／獎狀", "缺曠記錄", "推薦排序", "升學時程", "自傳"):
         assert f'<span class="sidebar__text">{label}</span>' in page, label
     # 只有一個子項目的大類直接是一條連結：首頁、畢業門檻
     assert re.search(r'sidebar__link--solo" href="/student/dashboard"[^>]*aria-current="page"', page)
     assert re.search(r'sidebar__link--solo" href="/student/graduation-check"', page)
     # 自傳收在備審資料底下（11-28 使用者第二次決定）
-    assert '<span class="sidebar__text">備審資料</span>' in page and '<span class="sidebar__text">自傳</span>' in page
+    # 11-29 大類底下那一項原本也叫「備審資料」（重名），改名「各校備審進度」
+    assert '<span class="sidebar__text">各校備審進度</span>' in page and '<span class="sidebar__text">自傳</span>' in page
+    assert '<span class="sidebar__text">備審資料</span>' not in page
     # 電腦版「我的檔案」在右下角，不在側欄（11-28 使用者：放側欄太擠）
     assert "sidebar__files" not in page
     # 每一項都連到不同的頁（11-28 逐項檢查：作品集原本和實務專題同一頁）
@@ -146,10 +148,11 @@ def test_phone_and_tablet_open_the_same_list_as_a_drawer(browser, tmp_path, widt
 @pytest.mark.parametrize("path,label", [
     ("/student/autobiography/overview", "自傳"),
     ("/student/autobiography/versions", "自傳"),
-    ("/student/workbench", "備審資料"),
-    ("/student/targets/24", "備審資料"),
+    ("/student/workbench", "各校備審進度"),
+    ("/student/targets/24", "各校備審進度"),
     ("/student/targets", "二技"),
     ("/student/targets?track=transfer", "插大"),
+    ("/student/targets?view=map&track=transfer", "地圖找學校"),  # 11-29 地圖頁切到插大仍是「地圖找學校」
     ("/student/learning-profile/upload?type=credential", "檢定證照"),
     ("/student/learning-profile/upload?type=transcript", "成績單"),
 ])
@@ -186,6 +189,54 @@ def test_works_and_clubs_pages_have_their_own_titles(tmp_path):
     assert re.search(r'<h1[^>]*>實務專題</h1>', project)
     clubs = _html(client, "/student/portfolio?category=clubs")
     assert re.search(r'<h1[^>]*>幹部、社團、志工服務</h1>', clubs)
+
+
+def _crumbs(page):
+    band = page.split('class="band__crumbs"', 1)[1].split("</nav>", 1)[0]
+    return "／".join(re.findall(r">([^<>／]+)</(?:a|span)>", band))
+
+
+# 11-29 逐頁檢查：每一項的大標＝側欄名稱、麵包屑＝首頁／大類／名稱（舊頁傳來的「活動與獎懲」「目標校系」「我的五年」不再出現）
+@pytest.mark.parametrize("path,title,crumbs", [
+    ("/student/targets?track=twotech", "二技", "首頁／我要升學！／二技"),
+    ("/student/targets?track=transfer", "插大", "首頁／我要升學！／插大"),
+    ("/student/targets?view=map", "地圖找學校", "首頁／我要升學！／地圖找學校"),
+    ("/student/award-records", "匯入獎懲", "首頁／學校獎懲和缺曠／匯入獎懲"),
+    ("/student/attendance-records", "缺曠記錄", "首頁／學校獎懲和缺曠／缺曠記錄"),
+    ("/student/internship-resume", "實習履歷", "首頁／我的檔案／實習履歷"),
+    ("/student/matching", "推薦排序", "首頁／我要升學！／推薦排序"),
+    ("/student/agent/issues", "我的待辦", "首頁／我要升學！／我的待辦"),
+    ("/student/learning-profile", "成績單", "首頁／我的檔案／成績單"),
+])
+def test_each_item_title_and_breadcrumb_match_the_sidebar(tmp_path, path, title, crumbs):
+    page = _html(login(_app(tmp_path, grade=5)), path)
+    assert re.search(rf'<h1[^>]*>{title}</h1>', page), title
+    assert _crumbs(page) == crumbs, _crumbs(page)
+
+
+def test_twotech_transfer_and_map_pages_show_only_their_own_content(tmp_path):
+    client = login(_app(tmp_path, grade=5))
+    twotech = _html(client, "/student/targets?track=twotech")
+    assert 'id="my-targets"' in twotech and 'id="target-map-panel"' not in twotech
+    assert "match-tabs" not in twotech and "target-find" not in twotech  # 二技、插大在側欄已分開
+    transfer = _html(client, "/student/targets?track=transfer")
+    assert 'id="my-targets"' in transfer and "插大目標校系可隨時調整" in transfer
+    mapped = _html(client, "/student/targets?view=map")
+    assert 'id="my-targets"' not in mapped and "target-section-switch" not in mapped  # 測試資料沒有校系，探索區另在 5081 實測
+    assert 'href="/student/targets?track=transfer&amp;view=map"' in mapped  # 地圖頁內可切換二技／插大
+
+
+def test_graduation_page_title_and_breadcrumb(tmp_path):
+    page = _html(login(_app(tmp_path, grade=5)), "/student/graduation-check")
+    assert re.search(r"<h1>畢業門檻</h1>", page) and 'class="g2-kick g2-crumbs"' in page
+    assert "畢業門檻工作台</h1>" not in page
+
+
+@pytest.mark.parametrize("category", ["internship", "project"])
+def test_locked_pages_opened_by_url_show_the_lock_note(tmp_path, category):
+    page = _html(login(_app(tmp_path, grade=3)), f"/student/portfolio?category={category}")
+    assert "data-lock-notice" in page and ("專四開放" in page if category == "internship" else "專五開放" in page)
+    assert "data-lock-notice" not in _html(login(_app(tmp_path / "g5", grade=5)), f"/student/portfolio?category={category}")
 
 
 def test_page_titles_keep_old_names_when_switch_is_off(tmp_path):
@@ -350,8 +401,8 @@ def test_search_finds_every_sidebar_page_and_marks_keyword(tmp_path):
     """11-29：搜尋的「功能」找得到側欄每一頁（含別名），結果頁把打到的字標亮且不會把資料變成網頁程式。"""
     client = login(_app(tmp_path, grade=3))
     data = client.get("/student/search?format=json&q=缺曠").get_json()
-    assert any(r[0] == "功能" and r[1] == "匯入缺曠" for r in data["results"])
-    assert any(r[1] == "匯入缺曠" for r in client.get("/student/search?format=json&q=請假").get_json()["results"])
+    assert any(r[0] == "功能" and r[1] == "缺曠記錄" for r in data["results"])
+    assert any(r[1] == "缺曠記錄" for r in client.get("/student/search?format=json&q=請假").get_json()["results"])
     page = client.get("/student/search?q=時程").get_data(as_text=True)
     assert "升學<mark>時程</mark>" in page and "&lt;mark&gt;" not in page
     assert 'class="ssearch__kind is-on"' in page

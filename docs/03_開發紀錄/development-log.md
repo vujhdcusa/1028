@@ -1,3 +1,17 @@
+## 2026-11-29｜Claude｜學生端側欄逐頁對齊：每一項的大標、麵包屑、內容都和側欄名稱一致（分支 claude/sidebar-1128）
+
+- 目標：左側欄每一項點進去都是它自己的內容，不要好幾項共用同一頁。對照表與結論：`docs/05_交接與專案管理/學生端選單逐頁檢查_2026-11-29.md`。
+- 使用者決定：二技、插大、地圖找學校「內容也分開」；「備審資料」底下那一項改名「各校備審進度」；上鎖項目直接打網址「能看，頁首加上鎖說明」；「匯入缺曠」側欄改名「缺曠記錄」。
+- 做了什麼：
+  - 麵包屑：`page_band` 依目前側欄項目自動排「首頁／大類／（項目）」（新版版面、學生頁），舊頁傳來的「活動與獎懲」「目標校系」「我的五年」不再出現；學生改過的名稱照學生的。新增 `staff_nav.student_crumb`。
+  - 目標校系頁拆成三種：二技頁、插大頁只放該管道的我的目標與校系清單（拿掉頁內二技／插大切換、地圖大入口）；地圖頁只放地圖，頁內可切換二技／插大，地圖裡的連結留在地圖頁，「到二技頁看這一列、加入目標」換頁並展開那一列。側欄判斷：帶 `view=map` 亮地圖、`track=transfer` 亮插大。
+  - 各校備審進度頁大標同名、學校名放右邊；匯入獎懲大標「匯入獎懲」；缺曠頁大標「缺曠記錄」；畢業門檻大標「畢業門檻」並補「首頁／畢業門檻」；我的待辦中間層改「我要升學！」。
+  - 專三開企業實習、實務專題（側欄上鎖）頁首顯示「在專四／專五開放」說明，不擋資料。
+  - 舊版版面（開關關閉）維持原本整頁；教師端看學生用的是另外的頁面，沒有受影響。
+- 修改檔案：`app/services/staff_nav.py`、`app/__init__.py`、`app/routes/main.py`（搜尋別名）、`app/routes/student.py`、`app/templates/partials/nav.html`、`app/templates/partials/target_explorer.html`、`app/templates/partials/school_map.html`、`app/templates/partials/agent_hub.html`、`app/templates/student_targets.html`、`app/templates/student_gap.html`、`app/templates/student_graduation_check.html`、`app/templates/student_portfolio.html`、`app/static/js/target-views.js`、`app/static/css/student-v2/graduation.css`、`tests/test_student_sidebar_v3.py`。
+- 驗證：`tests/test_student_sidebar_v3.py` 63 通過、1 略過（新增 15 項：每項大標與麵包屑、三頁內容分開、畢業門檻、上鎖說明、地圖頁切插大仍亮地圖）；`tests/test_nav_prefs.py` 15、`tests/test_student_nav.py` 12、`tests/test_targets_find_session_tcte.py` 4 通過。5081 重開後兩位學生 × 375／768／1280 點開 24 項共 144 次：大標、麵包屑、亮起項目都一致、沒有橫向超出（只有首頁本來就沒麵包屑、畢業門檻大標後接說明按鈕兩項預期差異）；截圖 `shots1128/r53-*.png`。
+- 下一步：使用者看 5081 確認拆頁後的二技、插大、地圖頁；沒問題再合併。
+
 ## 2026-11-29｜Claude｜側欄重複圖示換掉、底部排成一列；側欄逐項檢查（分支 claude/sidebar-1128）
 
 - 使用者：圖示怎麼有重複；收合側欄放最右、編輯選單排列放最左，收合時只剩收合圖示；所有選單點開測試有沒有邏輯不通。

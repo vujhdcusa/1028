@@ -5,6 +5,8 @@
 {% if map_points %}
 {# B22：地圖的連結也保留篩選選單的條件（招生管道、日間或進修部等） #}
 {% set base_args = dict(filter_values or {}, track=track, major=major_filter) %}
+{# 11-29 新版「地圖找學校」是獨立一頁：地圖裡的換頁連結要留在地圖頁（帶 view=map），不要掉回二技／插大清單頁 #}
+{% if explorer_mode is defined and explorer_mode == "map" %}{% set _ = base_args.update(view="map") %}{% endif %}
 {% set own_filter = (filter_values or {}).get("ownership", "") %}
 {% set own_args = dict(base_args) %}{% set _ = own_args.pop("ownership", None) %}
 {% set own_kinds = ownership_kinds if ownership_kinds is defined else [] %}
@@ -614,7 +616,7 @@
       '<div class="map-program__body"><p class="map-program__gap">' + gap + '</p>' + next +
       (p.url ? '<p class="small"><a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener">科系網站 ↗</a></p>' : '') +
       '<div class="map-program__detail" data-clone-from="' + escapeHtml(row.id) + '"></div>' +
-      '<p class="small"><a href="#target-program-' + escapeHtml(row.id) + '" data-sheet-goto="' + escapeHtml(row.id) + '">在準備度排行裡看這一列 →</a></p>' +
+      '<p class="small"><a href="#target-program-' + escapeHtml(row.id) + '" data-sheet-goto="' + escapeHtml(row.id) + '">{{ ("到" ~ ("插大" if track == "transfer" else "二技") ~ "頁看這一列、加入目標") if explorer_mode is defined and explorer_mode == "map" else "在準備度排行裡看這一列" }} →</a></p>' +
       '</div></details></li>';
   }
   function schoolHtml(entry, index, open) {

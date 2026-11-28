@@ -8,32 +8,42 @@
 {% block navigation %}{{ masthead(user, "目標校系") }}{% endblock %}
 
 {% block content %}
-{% call page_band("目標校系") %}
+{# 11-29 逐頁檢查：新版側欄把「二技」「插大」「地圖找學校」分成三項，各自的大標、說明與內容（使用者選「內容也分開」）。
+   target_mode：twotech／transfer 只放該管道的我的目標＋校系清單；map 只放地圖找學校；舊版版面（all）維持原本整頁。 #}
+{% set v3 = new_layout is defined and new_layout %}
+{% set target_mode = ('map' if request.args.get('view') == 'map' else track) if v3 else 'all' %}
+{% set explorer_mode = 'map' if target_mode == 'map' else ('list' if v3 else 'all') %}
+{% call page_band({"twotech": "二技", "transfer": "插大", "map": "地圖找學校"}.get(target_mode, "目標校系")) %}
   <details class="target-heading-help" data-info-tip>
     <summary class="info-tip__btn" aria-label="目標校系說明" title="目標校系說明"><span aria-hidden="true">?</span></summary>
     <div class="info-tip__body">
       {% if config.LOCAL_DEMO_MODE %}<p>本機展示使用示範校系資料，學年度與招生條件請以當年度官方簡章確認。</p>{% endif %}
-      <p>{% if track == "twotech" %}{% if can_rank %}可比較所有校系，並選最多 {{ preference_limit }} 個二技正式志願。{% else %}專一起先選最多 {{ preference_limit }} 個想去的目標校系，照目標準備資料；專五上學期再排正式志願順序。{% endif %}{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>
+      {% if target_mode == "map" %}<p>點地區或學校，看那裡有哪些{{ "插大" if track == "transfer" else "二技" }}校系；上方可切換二技或插大。想加入目標，點校系的「看準備度」，會帶你到{{ "插大" if track == "transfer" else "二技" }}頁那一列。</p>{% else %}
+      <p>{% if track == "twotech" %}{% if can_rank %}可比較所有校系，並選最多 {{ preference_limit }} 個二技正式志願。{% else %}專一起先選最多 {{ preference_limit }} 個想去的目標校系，照目標準備資料；專五上學期再排正式志願順序。{% endif %}{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>{% endif %}
     </div>
   </details>
 {% endcall %}
 <div class="page page--banded">
   <div class="target-page-tools mb-1">
+  {# 二技、插大在新版側欄已經是兩項，頁內切換只留給地圖頁（地圖要能看兩種學校）與舊版版面 #}
+  {% if target_mode in ("all", "map") %}
+  {% set tab_view = "map" if target_mode == "map" else none %}
   <nav class="match-tabs seg" aria-label="升學管道" data-tour="切換二技或插大，查看不同招生管道。" data-tour-order="1">
-    <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.target_list', track='twotech') }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
-    <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.target_list', track='transfer') }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
+    <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.target_list', track='twotech', view=tab_view) }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
+    <a class="button button--small {{ '' if track == 'transfer' else 'button--line' }}" href="{{ url_for('student.target_list', track='transfer', view=tab_view) }}" aria-current="{{ 'page' if track == 'transfer' else 'false' }}">插大（{{ track_counts.transfer }}）</a>
   </nav>
-  <nav class="target-page-tools__links" aria-label="升學資源"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看升學時程</a><a class="button button--small button--quiet" data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small button--quiet" data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>
+  {% endif %}
+  {% if target_mode != "map" %}<nav class="target-page-tools__links" aria-label="升學資源"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看升學時程</a><a class="button button--small button--quiet" data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small button--quiet" data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>{% endif %}
   </div>
   <p class="notice notice--warn mb-1" data-year-notice>{{ year_notice }}</p>
   {# 11-27 使用者：我們是技職體系，要告知統測時間（二技日間部申請入學另計統測；四技也考統測） #}
-  {% if tcte %}
+  {% if tcte and target_mode != "map" %}
   <p class="notice{% if tcte.urgent %} notice--warn{% endif %} mb-1 target-tcte" data-tcte-notice data-tour="技職體系要考統測：這裡寫報名和考試日期，還有幾天。" data-tour-order="2">
     <b>116 學年度統測</b>：報名 {{ tcte.apply_start.month }}/{{ tcte.apply_start.day }}～{{ tcte.apply_end.month }}/{{ tcte.apply_end.day }}，考試 {{ tcte.exam.year }} 年 {{ tcte.exam.month }} 月 {{ tcte.exam.day }} 日起・<strong>{{ tcte.phase }}</strong>。
     {{ '二技申請入學、進修部也要看統測（二技統一入學測驗，技優甄審不用），' if track == 'twotech' else '' }}<a href="{{ url_for('student.pathways') }}">看三條升學路怎麼選</a>
   </p>
   {% endif %}
-  {% if focus %}{% include "partials/focus.html" %}{% endif %}
+  {% if focus and target_mode != "map" %}{% include "partials/focus.html" %}{% endif %}
   {% if error %}
   <div class="mb-1">
     <p class="alert" role="alert">{{ error }}</p>
@@ -42,12 +52,14 @@
   {% endif %}
 
   {# 手機（≤720px）：「我的目標／探索校系」改成分段切換，一次只看一區，地圖與清單不再被推到兩個畫面以下（2026-11-25 使用者實測） #}
-  {% if all_program_count %}
+  {% if all_program_count and target_mode != "map" %}
   <div class="seg seg--full target-section-switch mb-1" role="group" aria-label="切換區塊" data-target-sections hidden>
     <button type="button" data-show-section="mine" aria-pressed="false">我的目標（{{ selected_programs|length }}）</button>
     <button type="button" data-show-section="explore" aria-pressed="false">找學校</button>
   </div>
   {# 11-27 使用者：之前做的地圖和清單標示不明顯，學生不知道去哪裡查學校 → 頁面上方放兩個大入口 #}
+  {# 地圖已是側欄獨立一項，新版版面不再放這兩個大入口 #}
+  {% if target_mode == "all" %}
   <nav class="target-find mb-1" aria-label="找學校" data-tour="想認識二技學校，用地圖或清單找，喜歡就加入目標。" data-tour-order="2">
     <a class="target-find__go" href="{{ url_for('student.target_list', track=track, view='map') }}#target-explorer-title">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>
@@ -59,6 +71,8 @@
     </a>
   </nav>
   {% endif %}
+  {% endif %}
+  {% if target_mode != "map" %}
   <section class="target-ranking my-targets" id="my-targets" aria-labelledby="my-targets-title" data-tour="點已選校系查看缺件，或探索其他校系。" data-tour-order="3">
     <div class="target-ranking__head">
       <h2 id="my-targets-title">我的目標 <span class="muted small">{% if needs_preferences %}待整理（原有 {{ selected_programs|length }} 所）{% elif track == "twotech" %}二技已選 {{ selected_programs|length }}／{{ preference_limit }}{% else %}已選 {{ selected_programs|length }} 所{% endif %}</span></h2>
@@ -175,8 +189,9 @@
   </section>
   {% endif %}
 
+  {% endif %}
   {% include "partials/target_explorer.html" %}
-  {% if cancelled_programs %}
+  {% if cancelled_programs and target_mode != "map" %}
   <section class="sheet mt-1" aria-labelledby="cancelled-title">
     <div class="sheet__head"><h2 id="cancelled-title">已取消的目標校系（自傳紀錄保留）</h2></div>
     <ul class="plain-list">

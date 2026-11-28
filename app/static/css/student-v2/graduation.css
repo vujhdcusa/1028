@@ -1476,3 +1476,9 @@
   [data-ui="student-v2"] .gd-block__fig { white-space: nowrap; }
   [data-ui="student-v2"] .gd-block__cells { flex: 1 0 100%; order: 9; }
 }
+
+/* 11-29 新版版面：上方小字改成麵包屑（首頁／畢業門檻） */
+.g2-crumbs { font-weight: 400; color: var(--muted, #666); }
+.g2-crumbs a { color: inherit; text-decoration: none; }
+.g2-crumbs span[aria-hidden] { margin: 0 .5em; }
+.g2-crumbs [aria-current] { color: var(--accent); }
