@@ -1015,7 +1015,8 @@ def test_long_project_text_is_shortened_in_notice_and_material_cards(app):
         assert brief.startswith("專題與作品集：相同照片檢查—解決相機記憶卡") and "我負責" not in brief and len(brief) < 70
         assert fact_brief("證照：電腦軟體應用乙級（乙級）") == "證照：電腦軟體應用乙級（乙級）"
     page = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
-    assert "新增了 1 筆資料：專題與作品集：相同照片檢查。" in page
+    # 11-29 起改成上方跳出的小通知：句子只寫筆數，名稱在「看是哪些」下拉清單裡（一樣是短名稱）
+    assert "新增了 1 筆資料" in page and "<li>專題與作品集：相同照片檢查</li>" in page
     assert "這是一段很長的專題說明。這是一段很長的專題說明。" not in page.split("data-budget-data-update")[1][:600]
 
 
