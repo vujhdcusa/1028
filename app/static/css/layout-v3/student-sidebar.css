@@ -660,3 +660,17 @@ html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none
     max-height: calc(100dvh - var(--top-h, 56px) - 24px - env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain;
   }
 }
+
+/* 11-29：手機底部列看不出點到哪一格（使用者：選中的半透明白底放在半透明列上幾乎一樣）。
+   改成「反過來」：選中那格是深色實心膠囊、圖示白色；沒選中的圖示淡一點；按下去膠囊縮一下。深色模式自動相反（淺色膠囊、深色圖示）。 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] .v3-tab-ind {
+    background: var(--ink, #2b2622) !important; box-shadow: 0 4px 12px rgba(0, 0, 0, .22) !important;
+  }
+  html[data-layout="v3"] .v3-tab { color: color-mix(in srgb, var(--ink, #2b2622) 55%, transparent); transition: color .25s; }
+  html[data-layout="v3"] .v3-tab.is-on { color: var(--card, #fff) !important; }
+  html[data-layout="v3"] .v3-tab.is-on .sicon { stroke-width: 2.2; }
+  html[data-layout="v3"] .v3-tab:active { transform: scale(.92); transition: transform .1s; }
+  /* 還沒載入動畫（沒有滑動底色）時，選中那格自己畫深色膠囊 */
+  html[data-layout="v3"] .v3-tabbar:not(:has(.v3-tab-ind[style*="width"])) .v3-tab.is-on { background: var(--ink, #2b2622); }
+}
