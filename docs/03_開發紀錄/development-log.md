@@ -1,3 +1,23 @@
+## 2026-11-29｜Claude｜側欄連點兩下改名、儲存列重新設計、排序與改名開放全體使用者（分支 claude/sidebar-1128）
+
+- 使用者：
+  - 側欄名稱要能改，例如「我要升學！」連點兩下進入編輯，改成「目標校系」，按 Enter 就儲存，也可以按儲存按鈕。
+  - 「儲存你做的不太好看，請你修正。」
+  - 「這項功能適用於全體使用者。」
+- 做了什麼：
+  - 排法多存一份「自訂名稱」`sidebar_labels`（key 是大類名稱或項目網址，最多 20 字，空白就恢復原名）；排序、識別仍用原本名稱，改名不影響排序。Jinja 新增 `nav_label`。
+  - 側欄連點兩下大類名稱 → 變成輸入框；Enter 直接儲存、Esc 放棄、點別處先暫存並出現儲存列。手機（例如 iPhone）不一定送出連點兩下事件，另外自己判斷 0.4 秒內點兩次。
+  - 鉛筆視窗的名稱欄也能直接改（項目、單一連結也能改），Enter 等於按儲存。
+  - 儲存列重新設計：側欄底下一條深色列（黃色小圓點＋「順序有變更／名稱有變更」＋取消＋白色儲存）。樣式搬到 `css/layout-v3/nav-sort.css`，老師、科助、主任、管理員也會載入。
+  - 全體使用者：存檔網址改成 `POST /nav-prefs`（學生、老師、科助、管理員都能用）；老師與科助的側欄可以長按排序、改名，底下也有「編輯選單排列」，個人選單也有「調整選單排列」；鉛筆視窗只有學生顯示「手機底部列」「我的檔案泡泡」分頁。每個角色側欄最上面那一項（學生首頁、老師工作台）不能收起來。
+  - 修到一個舊問題：手機「打字模式」（`typing-mode.js`）會把貼在底部的寬元件藏起來讓出鍵盤空間，手機側欄抽屜被誤判成底部列，在側欄裡打字時整個側欄消失；已把側欄排除。
+- 修改檔案：`app/services/nav_prefs.py`、`app/__init__.py`、`app/routes/student.py`、`app/templates/partials/staff_shell.html`、`app/templates/partials/nav_edit.html`、`app/static/js/layout-v3/sidebar-sort.js`、`app/static/js/layout-v3/nav-edit.js`、`app/static/js/typing-mode.js`、`app/static/css/layout-v3/nav-sort.css`（新）、`app/static/css/layout-v3/nav-edit.css`、`app/static/css/layout-v3/student-sidebar.css`、`tests/test_nav_prefs.py`（程式在提交 9b3f27d5）。
+- 驗證：
+  - `tests/test_nav_prefs.py` 12 項通過（新增：名稱清理與顯示不會變成 HTML、老師也能排序改名而且沒有學生分頁、連點兩下改名 Enter 儲存／Esc 放棄／點別處出現儲存列並可取消）。`test_student_sidebar_v3.py` 47 項通過 1 項略過、`test_student_nav.py` 12、`test_student_navigation.py` 12、`test_staff_shell.py` 30、`test_perf_guard.py` 6 項通過。
+  - 測試站 5081：學生電腦連點兩下改成「目標校系」、儲存後重新整理還在；手機點兩下出現改名框、打字時側欄不會消失；老師 teacher01 長按把「資源」拖到最上面並儲存，視窗只有「左側欄」分頁；都沒有程式錯誤，測試排法已恢復預設。
+- 錄音：使用者說之前放過，全電腦搜尋後，對應位置是 `C:/Users/lisa2/OneDrive/文件/專題錄音檔案`，但裡面最新只到 11-05；11-12、11-26、11-27 的錄音不在這台電腦，逐字稿還沒轉。
+- 下一步：使用者確認「礙眼的過程動畫」指的是哪一個再改；錄音放好後轉逐字稿。
+
 ## 2026-11-29｜Claude｜側欄長按拖曳排序（按儲存才存）、側欄底下「編輯選單排列」（分支 claude/sidebar-1128）
 
 - 使用者：
