@@ -1,4 +1,4 @@
-"""鉛筆功能（2026-11-29）：學生自己排側欄、手機底部列、「我的檔案」泡泡，排法存在 user_nav_preferences。
+"""鉛筆功能（2026-11-29）：自己排側欄（全體使用者）、手機底部列與「我的檔案」泡泡（學生），排法存在 user_nav_preferences。
 
 - load(user)：讀出排法（壞掉或沒有就回空字典，畫面照預設）
 - save(user, raw)：檢查後存起來；只收認得的大類、網址、代號，數量有上限
@@ -16,9 +16,16 @@ from app.models import UserNavPreference
 TAB_CHOICES = ("home", "plan", "review", "grad", "awards", "autobio", "mydata")
 DEFAULT_TABS = ("home", "plan", "review", "grad")
 NEVER_HIDE = ("/student/dashboard", "/student/my-data")
+
+
+def never_hide(groups):
+    """不能收起來的項目：學生的首頁、我的檔案，以及每個角色側欄最上面那一項（老師、科助的「工作台」）。"""
+    first = groups[0][2][0][1] if groups and groups[0][2] else None
+    return set(NEVER_HIDE) | ({first} if first else set())
 # 「我的檔案」泡泡的名稱（和 partials/student_tabbar_v3.html 的 bubbles 一致；「打開我的檔案」固定在最後）
 BUBBLE_LABELS = ("成績單", "檢定證照", "課程學習成果", "企業實習", "實務專題", "競賽／獎狀", "幹部、社團、志工", "作品集")
 LIMIT = 60  # 每一種清單最多幾項，避免亂塞
+NAME_MAX = 20  # 自訂名稱最多幾個字（11-29 使用者：側欄名稱可以自己改，例如「我要升學！」改成「目標校系」）
 
 
 def load(user):
@@ -53,10 +60,20 @@ def clean(raw, groups, bubble_labels):
     data = {"sidebar_groups": _strings(raw.get("sidebar_groups"), set(group_names))}
     items = raw.get("sidebar_items") if isinstance(raw.get("sidebar_items"), dict) else {}
     data["sidebar_items"] = {name: _strings(items.get(name), set(hrefs[name])) for name in group_names if items.get(name)}
-    data["sidebar_hidden"] = [h for h in _strings(raw.get("sidebar_hidden"), all_hrefs) if h not in NEVER_HIDE]
+    locked = never_hide(groups)
+    data["sidebar_hidden"] = [h for h in _strings(raw.get("sidebar_hidden"), all_hrefs) if h not in locked]
     tabs = _strings(raw.get("tabs"), set(TAB_CHOICES))[:4]
     data["tabs"] = tabs if len(tabs) == 4 else list(DEFAULT_TABS)
     data["bubbles"] = _strings(raw.get("bubbles"), set(bubble_labels))
+    # 自訂名稱：key 是大類名稱或項目網址；空白就是改回預設（不存）
+    labels = raw.get("sidebar_labels") if isinstance(raw.get("sidebar_labels"), dict) else {}
+    known = set(group_names) | all_hrefs
+    data["sidebar_labels"] = {}
+    for key, value in list(labels.items())[:LIMIT]:
+        if key in known and isinstance(value, str):
+            name = " ".join(value.split())[:NAME_MAX]
+            if name:
+                data["sidebar_labels"][key] = name
     return data
 
 
@@ -98,6 +115,12 @@ def apply_sidebar(groups, prefs):
     return out
 
 
+def label(prefs, key, default):
+    """側欄顯示的名稱：學生改過就用學生的，否則用預設。"""
+    custom = ((prefs or {}).get("sidebar_labels") or {}).get(key)
+    return custom if isinstance(custom, str) and custom.strip() else default
+
+
 def tab_keys(prefs):
     tabs = (prefs or {}).get("tabs") or []
     return list(tabs) if len(tabs) == 4 and all(t in TAB_CHOICES for t in tabs) else list(DEFAULT_TABS)
@@ -116,12 +139,14 @@ def edit_model(groups, prefs):
     """鉛筆視窗用的資料：目前排法（含收起來的項目，用勾選表示）、底部列選了哪四個、泡泡順序。"""
     prefs = prefs or {}
     hidden = set(prefs.get("sidebar_hidden") or [])
+    locked = never_hide(groups)
     model_groups = []
     for name, icon, items in _ordered(list(groups), prefs.get("sidebar_groups"), lambda g: g[0]):
         ordered = _ordered(list(items), (prefs.get("sidebar_items") or {}).get(name), lambda i: i[1])
-        model_groups.append({"name": name, "icon": icon, "items": [
-            {"label": label, "href": href, "icon": ic, "shown": href not in hidden, "locked": href in NEVER_HIDE}
-            for label, href, ic in ordered]})
+        model_groups.append({"name": name, "shown_name": label(prefs, name, name), "icon": icon, "items": [
+            {"label": text, "shown_label": label(prefs, href, text), "href": href, "icon": ic,
+             "shown": href not in hidden, "locked": href in locked}
+            for text, href, ic in ordered]})
     chosen = tab_keys(prefs)
     tabs = [{"key": k, "label": TAB_LABELS[k][0], "icon": TAB_LABELS[k][1], "on": k in chosen}
             for k in chosen + [k for k in TAB_CHOICES if k not in chosen]]

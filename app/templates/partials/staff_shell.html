@@ -48,9 +48,9 @@
 {# 2026-11-28 新版版面：學生也走這一套外殼（開關打開時，由 partials/nav.html 呼叫），分組來自 student_nav_groups #}
 {% set is_student = user.role == "student" %}
 {# 11-29 鉛筆功能：學生自己的排法（存在資料庫 user_nav_preferences），側欄照排法重排、拿掉收起來的項目 #}
-{% set nav_prefs = student_nav_prefs(user) if is_student else {} %}
+{% set nav_prefs = student_nav_prefs(user) %}{# 11-29 使用者：適用於全體使用者 #}
 {% set groups_full = student_nav_groups(user, has_transfer_record is defined and has_transfer_record) if is_student else staff_nav_groups(user) %}
-{% set groups = apply_nav_sidebar(groups_full, nav_prefs) if is_student else groups_full %}
+{% set groups = apply_nav_sidebar(groups_full, nav_prefs) %}
 {% set locks = student_nav_locks(user) if is_student else {} %}
 {% set cur_href = student_nav_current(groups, request.full_path.rstrip("?")) if is_student else staff_nav_current(groups, active, request.path) %}
 {% set name = user.display_name or user.username %}
@@ -96,7 +96,7 @@
         {% if show_two_factor %}<a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>{% endif %}
         <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
-        {% if is_student %}<button type="button" class="account-menu__item" data-nav-edit-open>{{ sicon("pencil") }}<span>調整選單排列</span></button>{% endif %}
+        <button type="button" class="account-menu__item" data-nav-edit-open>{{ sicon("pencil") }}<span>調整選單排列</span></button>
         <button type="button" class="account-menu__item" data-side-toggle aria-pressed="false">{{ sicon("swapside") }}<span class="side-toggle-label">選單位置：靠左</span></button>
         <form method="post" action="{{ url_for('main.logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -118,20 +118,20 @@
     <button type="button" class="sidebar__close" data-sidebar-close aria-label="關閉選單">×</button>
   </div>
   {# 11-29 使用者：側欄上長按就能拖曳排序，放開自動存（js/layout-v3/sidebar-sort.js） #}
-  <nav class="sidebar__scroll" aria-label="功能分類"{% if is_student %} data-nav-sort data-url="{{ url_for('student.nav_prefs_save') }}" data-csrf="{{ csrf_token() }}" data-prefs='{{ nav_prefs|tojson }}'{% endif %}>
+  <nav class="sidebar__scroll" aria-label="功能分類" data-nav-sort data-url="{{ url_for('student.nav_prefs_save') }}" data-csrf="{{ csrf_token() }}" data-prefs='{{ nav_prefs|tojson }}'>
     {% for group_name, group_icon, items in groups %}
         <section class="sidebar__group" data-sidebar-group="{{ group_name }}">
       {% if items|length == 1 %}
       {% set label, href, icon = items[0] %}
-      <a class="sidebar__link sidebar__link--solo" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} title="{{ label }}">{{ sicon(group_icon) }}<span class="sidebar__text">{{ label }}</span></a>
+      <a class="sidebar__link sidebar__link--solo" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} title="{{ nav_label(nav_prefs, href, label) }}" data-label-key="{{ href }}" data-label-default="{{ label }}">{{ sicon(group_icon) }}<span class="sidebar__text">{{ nav_label(nav_prefs, href, label) }}</span></a>
       {% else %}
-      <button type="button" class="sidebar__group-title" aria-expanded="true" aria-controls="sbg-{{ loop.index }}" title="{{ group_name }}">{{ sicon(group_icon) }}<span class="sidebar__group-name">{{ group_name }}</span><span class="sidebar__chev" aria-hidden="true"></span></button>
+      <button type="button" class="sidebar__group-title" aria-expanded="true" aria-controls="sbg-{{ loop.index }}" title="{{ nav_label(nav_prefs, group_name, group_name) }}（連點兩下可以改名）" data-label-key="{{ group_name }}" data-label-default="{{ group_name }}">{{ sicon(group_icon) }}<span class="sidebar__group-name">{{ nav_label(nav_prefs, group_name, group_name) }}</span><span class="sidebar__chev" aria-hidden="true"></span></button>
       <ul class="sidebar__items" id="sbg-{{ loop.index }}">
         {% for label, href, icon in items %}
         {% if label in locks %}{% set open_at = "專" ~ grade_names[locks[label][0] - 1] %}
         <li><a class="sidebar__link sidebar__link--locked" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} data-lock-title="{{ label }}" data-lock-grade="{{ open_at }}開放" data-lock-note="{{ locks[label][1] }}" title="{{ label }}（{{ open_at }}開放）"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon("lock") }}</span><span class="sidebar__text">{{ label }}</span><span class="sidebar__lock">{{ sicon("lock") }}{{ open_at }}</span></a></li>
         {% else %}
-        <li><a class="sidebar__link" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} title="{{ label }}"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon(icon) }}</span><span class="sidebar__text">{{ label }}</span></a></li>
+        <li><a class="sidebar__link" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} title="{{ nav_label(nav_prefs, href, label) }}" data-label-key="{{ href }}" data-label-default="{{ label }}"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon(icon) }}</span><span class="sidebar__text">{{ nav_label(nav_prefs, href, label) }}</span></a></li>
         {% endif %}
         {% endfor %}
       </ul>
@@ -141,23 +141,26 @@
   </nav>
   {# 11-28 使用者：點側欄換頁後，捲動位置要停在原處，不要跳回最上面。這裡同步還原，畫面出來前就到位。 #}
   <script>(function(){try{var n=document.querySelector("#staff-sidebar .sidebar__scroll"),v=sessionStorage.getItem("staff-sidebar-scroll");if(n&&v)n.scrollTop=+v;}catch(e){}})();</script>
-  {% if is_student %}{# 11-29 使用者：長按拖曳後要按儲存才算數 #}
+  {# 11-29 使用者：長按拖曳、改名後要按儲存才算數 #}
   <div class="sb-sort-bar" data-sort-bar hidden role="region" aria-label="選單排列還沒儲存">
-    <span class="sb-sort-bar__msg">選單順序改了，要儲存嗎？</span>
-    <span class="sb-sort-bar__btns"><button type="button" class="btn btn-ghost" data-sort-cancel>取消</button><button type="button" class="btn btn-primary" data-sort-save>儲存</button></span>
-  </div>{% endif %}
+    <span class="sb-sort-bar__dot" aria-hidden="true"></span>
+    <span class="sb-sort-bar__msg" data-sort-msg>選單有變更</span>
+    <button type="button" class="sb-sort-bar__cancel" data-sort-cancel>取消</button>
+    <button type="button" class="sb-sort-bar__save" data-sort-save>儲存</button>
+  </div>
   <div class="sidebar__foot">
-    {% if is_student %}<button type="button" class="sidebar__collapse sidebar__navedit" data-nav-edit-open title="編輯選單排列（也可以直接在選單上長按拖曳）">{{ sicon("pencil") }}<span class="sidebar__text">編輯選單排列</span></button>{% endif %}
+    <button type="button" class="sidebar__collapse sidebar__navedit" data-nav-edit-open title="編輯選單排列（也可以直接在選單上長按拖曳）">{{ sicon("pencil") }}<span class="sidebar__text">編輯選單排列</span></button>
     <button type="button" class="sidebar__collapse" data-sidebar-collapse aria-pressed="false" title="收合側欄">{{ sicon("collapse") }}<span class="sidebar__text">收合側欄</span></button>
   </div>
 </aside>
+{% include "partials/nav_edit.html" %}<script src="{{ url_for('static', filename='js/layout-v3/sidebar-sort.js') }}" defer></script>
 {# 側欄與內容區之間的分隔線（W9）：滑鼠拖拉、雙擊恢復預設、Tab 聚焦後左右方向鍵調整；收合與手機抽屜不顯示（由 CSS 控制） #}
 <div class="sidebar-resizer" data-sidebar-resizer role="separator" aria-orientation="vertical" aria-label="調整側欄寬度（左右方向鍵微調，連點兩下恢復預設）" aria-controls="staff-sidebar" aria-valuemin="208" aria-valuemax="480" aria-valuenow="256" tabindex="0" title="拖拉調整側欄寬度，連點兩下恢復預設"></div>
 <div class="sidebar-scrim" data-sidebar-scrim hidden></div>
 {# 11-29：上下邊緣分層漸變模糊（樣式在 layout-v3/student-sidebar.css，只在新版版面顯示） #}
 {% if is_student %}<div class="v3-edge v3-edge--top" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="v3-edge__tint"></i></div>
 <div class="v3-edge v3-edge--bottom" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="v3-edge__tint"></i></div>{% endif %}
-{% if is_student %}{% from "partials/student_tabbar_v3.html" import student_tabbar with context %}{{ student_tabbar(locks, sicon, student_grade(user), nav_prefs) }}{% include "partials/nav_edit.html" %}<script src="{{ url_for('static', filename='js/layout-v3/sidebar-sort.js') }}" defer></script>{% endif %}
+{% if is_student %}{% from "partials/student_tabbar_v3.html" import student_tabbar with context %}{{ student_tabbar(locks, sicon, student_grade(user), nav_prefs) }}{% endif %}
 {% if is_student and locks %}
 {# 鎖頭說明（11-28 使用者：要顯示原因，並給快速連結：小助手介紹實習、資管科官網、修業科目表） #}
 <dialog class="lock-dialog" id="sidebar-lock-dialog" aria-labelledby="lock-dialog-title">

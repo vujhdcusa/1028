@@ -173,7 +173,7 @@ def create_app(config_overrides=None):
     from app.services import nav_prefs as _nav_prefs
     app.jinja_env.globals.update(student_nav_prefs=_nav_prefs.load, apply_nav_sidebar=_nav_prefs.apply_sidebar,
                                  nav_tab_keys=_nav_prefs.tab_keys, nav_bubble_order=_nav_prefs.bubble_order,
-                                 nav_edit_model=_nav_prefs.edit_model)
+                                 nav_edit_model=_nav_prefs.edit_model, nav_label=_nav_prefs.label)
 
     error_texts = {
         400: ("資料沒有存", "送出的資料有問題，這次沒有存。請回上一頁重新整理後再試一次。"),

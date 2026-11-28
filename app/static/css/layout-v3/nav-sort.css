@@ -1,0 +1,62 @@
+/* 11-29 側欄長按拖曳排序、連點兩下改名、儲存列（js/layout-v3/sidebar-sort.js）。全體使用者都會載入（partials/nav_edit.html）。 */
+.sidebar__navedit .sicon { transform: none !important; }
+@media (max-width: 900px) {
+  .sidebar__foot:has(.sidebar__navedit) { display: block; }
+  .sidebar__foot [data-sidebar-collapse] { display: none; }
+}
+
+/* 長按、拖曳 */
+[data-nav-sort] :is(.sidebar__link, .sidebar__group-title) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+[data-nav-sort] .is-pressing { transform: scale(.97); transition: transform .45s ease-out; }
+[data-nav-sort] .is-dragging {
+  position: relative; z-index: 3; border-radius: 14px; cursor: grabbing;
+  background: var(--card, #fff); box-shadow: 0 10px 26px rgba(20, 18, 16, .22); transform: scale(1.02);
+}
+[data-nav-sort].is-sorting { cursor: grabbing; }
+[data-nav-sort].is-sorting .sidebar__group:not(.is-dragging),
+[data-nav-sort].is-sorting .sidebar__items > li:not(.is-dragging) { opacity: .75; }
+[data-nav-sort] .is-dropped { animation: sb-dropped .5s ease-out; }
+@keyframes sb-dropped { from { background: color-mix(in srgb, var(--accent, #2563eb) 18%, transparent); } }
+
+/* 連點兩下改名：標題換成輸入框 */
+.sidebar__group.is-renaming > .sidebar__group-title { display: none; }
+.sidebar__rename {
+  display: block; width: calc(100% - 8px); margin: 2px 4px; min-height: 40px; padding: 0 12px;
+  border: 2px solid var(--accent, #2563eb); border-radius: 12px; background: var(--card, #fff); color: var(--ink, #1f2937);
+  font: inherit; font-weight: 700; outline: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #2563eb) 18%, transparent);
+}
+
+/* 儲存列：側欄底下一條深色的列（圓點＋訊息＋取消＋儲存），像手機的提示列 */
+.sb-sort-bar {
+  flex: none; display: flex; align-items: center; gap: 8px; margin: 8px 10px 4px; padding: 6px 6px 6px 12px;
+  border-radius: 14px; background: #2b2622; color: #fff; box-shadow: 0 8px 22px rgba(20, 18, 16, .25);
+  animation: sb-bar-in .24s cubic-bezier(.2, .8, .2, 1);
+}
+.sb-sort-bar[hidden] { display: none; }
+.sb-sort-bar__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #FAC775; box-shadow: 0 0 0 3px rgba(250, 199, 117, .25); }
+.sb-sort-bar__msg { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-sort-bar button {
+  flex: none; min-height: 34px !important; width: auto !important; padding: 0 12px; border-radius: 10px;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border: 0;
+}
+.sb-sort-bar__cancel { background: transparent; color: rgba(255, 255, 255, .78); }
+.sb-sort-bar__cancel:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+.sb-sort-bar__save { background: #fff; color: #2b2622; }
+.sb-sort-bar__save:hover { background: #f1ece4; }
+.sb-sort-bar button:focus-visible { outline: 2px solid #FAC775; outline-offset: 2px; }
+html[data-sidebar="collapsed"] .sb-sort-bar { flex-direction: column; padding: 8px 6px; }
+html[data-sidebar="collapsed"] .sb-sort-bar__msg { display: none; }
+@keyframes sb-bar-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* 存好的提示 */
+.sb-sort-toast {
+  position: fixed; left: 50%; bottom: 96px; z-index: 1200; translate: -50% 12px; opacity: 0; pointer-events: none;
+  padding: 10px 16px; border-radius: 10px; background: #2b2622; color: #fff; font-size: 14px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .22); transition: opacity .2s, translate .2s;
+}
+.sb-sort-toast.is-on { opacity: 1; translate: -50% 0; }
+.sb-sort-toast.is-bad { background: #b91c1c; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-nav-sort] :is(.is-pressing, .is-dropped), .sb-sort-bar { transition: none; animation: none; }
+}

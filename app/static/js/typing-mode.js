@@ -38,7 +38,8 @@
       return;
     }
     Array.from(document.querySelectorAll("body *")).forEach(function (element) {
-      if (element.matches(".sv2-tabbar, .assistant__toggle, .tour-invite")) return;
+      // 手機側欄抽屜是整條高的固定元件，會被誤判成底部列；在裡面打字（例如改選單名稱）時整個側欄被藏掉（11-29）
+      if (element.matches(".sv2-tabbar, .assistant__toggle, .tour-invite, .sidebar, .sidebar-scrim")) return;
       var style = window.getComputedStyle(element);
       if (style.position !== "fixed" && style.position !== "sticky") return;
       // 黏在上方的工具列（例如自傳 A4 工具列）剛好排在第一屏底部時，不能當成底部功能列藏起來（2026-11-25 測試報告 T01）

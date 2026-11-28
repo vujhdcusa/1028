@@ -31,7 +31,7 @@ def _csrf(client):
 
 
 def _post(client, body):
-    return client.post("/student/nav-prefs", data=json.dumps(body), content_type="application/json",
+    return client.post("/nav-prefs", data=json.dumps(body), content_type="application/json",
                        headers={"X-CSRFToken": _csrf(client)})
 
 
@@ -109,7 +109,7 @@ def test_save_route_needs_csrf_token(tmp_path):
     app.testing = False  # 測試模式（和本機 .env 的 CSRF_ENABLED）會略過檢查；這裡打開來看真的會擋
     app.config["CSRF_ENABLED"] = True
     _csrf(client)  # 先讓工作階段有權杖（真的登入時頁面就會產生）
-    res = client.post("/student/nav-prefs", data="{}", content_type="application/json")
+    res = client.post("/nav-prefs", data="{}", content_type="application/json")
     assert res.status_code == 400
     assert _post(client, {"action": "reset"}).status_code == 200
 
@@ -119,7 +119,7 @@ def test_sidebar_has_long_press_sort_and_edit_button_at_the_bottom(tmp_path):
     client = login(_app(tmp_path))
     page = client.get("/student/dashboard").get_data(as_text=True)
     nav = re.search(r'<nav class="sidebar__scroll"[^>]*>', page).group(0)
-    assert "data-nav-sort" in nav and 'data-url="/student/nav-prefs"' in nav and "data-prefs=" in nav
+    assert "data-nav-sort" in nav and 'data-url="/nav-prefs"' in nav and "data-prefs=" in nav
     assert "layout-v3/sidebar-sort.js" in page
     foot = page.split('class="sidebar__foot"', 1)[1].split("</div>", 1)[0]
     assert "data-nav-edit-open" in foot and "編輯選單排列" in foot
@@ -134,9 +134,9 @@ def test_long_press_drag_in_sidebar_saves_the_new_order(browser, tmp_path):
         page.wait_for_timeout(300)
 
         def post(route):  # 測試工具只轉送 GET；儲存排法的 POST 在這裡轉給測試伺服器
-            res = client.post("/student/nav-prefs", data=route.request.post_data, content_type="application/json")
+            res = client.post("/nav-prefs", data=route.request.post_data, content_type="application/json")
             route.fulfill(status=res.status_code, body=res.get_data(), headers={"Content-Type": "application/json"})
-        page.route("**/student/nav-prefs", post)
+        page.route("**/nav-prefs", post)
         title = page.locator('[data-sidebar-group="我要升學！"] .sidebar__group-title')
         first = page.locator("#staff-sidebar .sidebar__group").first
         tb, fb = title.bounding_box(), first.bounding_box()
@@ -153,7 +153,7 @@ def test_long_press_drag_in_sidebar_saves_the_new_order(browser, tmp_path):
         assert page.is_visible("[data-sort-bar]") and page.locator(".sb-sort-toast").count() == 0
         page.click("[data-sort-save]")
         page.wait_for_timeout(500)
-        assert page.inner_text(".sb-sort-toast.is-on") == "已儲存新的排列"
+        assert page.inner_text(".sb-sort-toast.is-on") == "已儲存"
         assert not page.is_visible("[data-sort-bar]")
         page.reload()
         page.wait_for_timeout(300)
@@ -179,3 +179,77 @@ def test_long_press_drag_then_cancel_puts_the_order_back(browser, tmp_path):
         page.click("[data-sort-cancel]")
         after = page.eval_on_selector_all("#staff-sidebar .sidebar__group", "els => els.map(e => e.dataset.sidebarGroup)")
         assert after == before and not page.is_visible("[data-sort-bar]")
+
+
+def test_rename_is_cleaned_and_shown(tmp_path):
+    """11-29 使用者：側欄名稱可以自己改（例如「我要升學！」改成「目標校系」）；清空就恢復原名。"""
+    data = nav_prefs.clean({"sidebar_labels": {"我要升學！": "  目標   校系 ", "/a": "x" * 50, "/nope": "亂寫", "備審資料": "  "}},
+                           GROUPS, nav_prefs.BUBBLE_LABELS)
+    assert data["sidebar_labels"] == {"我要升學！": "目標 校系", "/a": "x" * nav_prefs.NAME_MAX}
+    assert nav_prefs.label(data, "我要升學！", "我要升學！") == "目標 校系"
+    assert nav_prefs.label(data, "備審資料", "備審資料") == "備審資料"
+    app = _app(tmp_path)
+    client = login(app)
+    assert _post(client, {"data": {"sidebar_labels": {"我要升學！": "目標校系<b>"}}}).get_json()["ok"]
+    page = client.get("/student/dashboard").get_data(as_text=True)
+    side = page.split('id="staff-sidebar"', 1)[1].split("</aside>", 1)[0]
+    assert '<span class="sidebar__group-name">目標校系&lt;b&gt;</span>' in side  # 顯示新名字，而且不會變成 HTML
+    assert 'data-sidebar-group="我要升學！"' in side  # 排序用的還是原本的名字
+
+
+def test_teacher_can_sort_and_rename_too(tmp_path):
+    """11-29 使用者：這項功能適用於全體使用者。老師沒有手機底部列、泡泡分頁；工作台不能收起來。"""
+    app = _app(tmp_path)
+    with app.app_context():
+        t = User(username="teacher_syn", display_name="合成老師", role="teacher")
+        t.set_password("pw")
+        db.session.add(t)
+        db.session.commit()
+    client = login(app, "teacher_syn")
+    page = client.get("/teacher/dashboard").get_data(as_text=True)
+    assert "data-nav-sort" in page and "data-nav-edit-open" in page and 'id="nav-edit"' in page
+    assert 'data-nav-edit-tab="bar"' not in page and 'data-nav-edit-tab="bubble"' not in page
+    res = _post(client, {"data": {"sidebar_groups": ["班級照護"], "sidebar_hidden": ["/teacher/dashboard"],
+                                  "sidebar_labels": {"班級照護": "我的班"}}})
+    saved = res.get_json()["data"]
+    assert saved["sidebar_groups"] == ["班級照護"] and saved["sidebar_hidden"] == []
+    page = client.get("/teacher/dashboard").get_data(as_text=True)
+    side = page.split('id="staff-sidebar"', 1)[1].split("</aside>", 1)[0]
+    assert side.index('data-sidebar-group="班級照護"') < side.index('data-sidebar-group="開始"')
+    assert '<span class="sidebar__group-name">我的班</span>' in side
+
+
+def test_double_click_rename_and_enter_saves(browser, tmp_path):
+    """連點兩下「我要升學！」→ 輸入「目標校系」→ Enter 就存；Esc 放棄。"""
+    from tests.mobile_browser import open_page
+    client = login(_app(tmp_path))
+    with open_page(browser, client, "/student/dashboard", width=1280, height=900) as page:
+        page.wait_for_timeout(300)
+
+        def post(route):
+            res = client.post("/nav-prefs", data=route.request.post_data, content_type="application/json")
+            route.fulfill(status=res.status_code, body=res.get_data(), headers={"Content-Type": "application/json"})
+        page.route("**/nav-prefs", post)
+        title = page.locator('[data-sidebar-group="我要升學！"] .sidebar__group-title')
+        title.dblclick()
+        box = page.locator(".sidebar__rename")
+        assert box.is_visible() and box.input_value() == "我要升學！"
+        box.fill("先不要")
+        box.press("Escape")
+        assert title.inner_text().strip() == "我要升學！" and not page.is_visible("[data-sort-bar]")
+        title.dblclick()
+        page.locator(".sidebar__rename").fill("目標校系")
+        page.locator(".sidebar__rename").press("Enter")
+        page.wait_for_timeout(500)
+        assert page.inner_text(".sb-sort-toast.is-on") == "已儲存"
+        assert title.get_attribute("aria-expanded") == "true"
+        page.reload()
+        page.wait_for_timeout(300)
+        assert page.inner_text('[data-sidebar-group="我要升學！"] .sidebar__group-name') == "目標校系"
+        # 改完點別處：出現儲存列，按儲存才存
+        page.locator('[data-sidebar-group="我要升學！"] .sidebar__group-title').dblclick()
+        page.locator(".sidebar__rename").fill("升學")
+        page.locator("main").click(position={"x": 5, "y": 5})
+        assert page.inner_text("[data-sort-msg]") == "名稱有變更"
+        page.click("[data-sort-cancel]")
+        assert page.inner_text('[data-sidebar-group="我要升學！"] .sidebar__group-name') == "目標校系"

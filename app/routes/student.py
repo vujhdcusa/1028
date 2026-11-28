@@ -1690,19 +1690,22 @@ def my_files():
     )
 
 
-@student_bp.post("/student/nav-prefs")
-@role_required("student")
+@student_bp.post("/nav-prefs")
+@role_required("student", "teacher", "staff", "admin")
 def nav_prefs_save():
-    """鉛筆功能（11-29）：存學生自己的側欄、底部列、泡泡排法；action=reset 恢復預設。送 JSON，權杖放 X-CSRFToken 標頭。"""
+    """鉛筆功能（11-29）：存自己的側欄排法與自訂名稱；學生另外有手機底部列、泡泡。action=reset 恢復預設。
+    11-29 使用者：這項功能適用於全體使用者。送 JSON，權杖放 X-CSRFToken 標頭。"""
     from app.services import nav_prefs
-    from app.services.staff_nav import student_nav_groups
+    from app.services.staff_nav import staff_nav_groups, student_nav_groups
     user = get_current_user()
     body = request.get_json(silent=True) or {}
     if body.get("action") == "reset":
         nav_prefs.reset(user)
         audit_service.record(user, "nav_prefs.reset", "user", user.id, commit=True)
         return jsonify(ok=True)
-    data = nav_prefs.save(user, body.get("data"), student_nav_groups(user, True), nav_prefs.BUBBLE_LABELS)
+    is_student = user.role == "student"
+    groups = student_nav_groups(user, True) if is_student else staff_nav_groups(user)
+    data = nav_prefs.save(user, body.get("data"), groups, nav_prefs.BUBBLE_LABELS if is_student else ())
     audit_service.record(user, "nav_prefs.save", "user", user.id, commit=True)
     return jsonify(ok=True, data=data)
 

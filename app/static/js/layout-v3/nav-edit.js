@@ -1,6 +1,6 @@
 /* 11-29 鉛筆功能：調整選單排列視窗。
    個人選單的「調整選單排列」打開；拖曳 ⋮⋮ 把手、上下箭頭鈕、或把手上按鍵盤上下鍵都能排。
-   儲存時把排法送到 /student/nav-prefs（JSON，權杖放 X-CSRFToken），成功就重新整理讓側欄、底部列換成新排法。 */
+   儲存時把排法送到 /nav-prefs（JSON，權杖放 X-CSRFToken），成功就重新整理讓側欄、底部列換成新排法。 */
 (function () {
   "use strict";
   var dlg = document.getElementById("nav-edit");
@@ -72,6 +72,11 @@
     b.focus();
   });
   dlg.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.matches("[data-label-input]")) {
+      e.preventDefault();
+      dlg.querySelector("[data-nav-edit-save]").click();
+      return;
+    }
     var grip = e.target.closest("[data-grip]");
     if (!grip || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
     e.preventDefault();
@@ -131,7 +136,11 @@
   tabCount();
 
   function collect() {
-    var data = { sidebar_groups: [], sidebar_items: {}, sidebar_hidden: [], tabs: [], bubbles: [] };
+    var data = { sidebar_groups: [], sidebar_items: {}, sidebar_hidden: [], tabs: [], bubbles: [], sidebar_labels: {} };
+    dlg.querySelectorAll("[data-label-input]").forEach(function (inp) {
+      var v = inp.value.replace(/\s+/g, " ").trim();
+      if (v && v !== inp.getAttribute("data-label-default")) data.sidebar_labels[inp.getAttribute("data-label-key")] = v;
+    });
     dlg.querySelectorAll('[data-sort="groups"] > .nav-edit__group').forEach(function (g) {
       var name = g.getAttribute("data-name");
       data.sidebar_groups.push(name);
@@ -170,7 +179,7 @@
   }
 
   dlg.querySelector("[data-nav-edit-save]").addEventListener("click", function () {
-    if (tabCount() !== 4) {
+    if (dlg.querySelector('[data-sort="tabs"]') && tabCount() !== 4) {
       say("手機底部列要剛好勾 4 個。", true);
       dlg.querySelector('[data-nav-edit-tab="bar"]').click();
       return;

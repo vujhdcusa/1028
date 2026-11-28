@@ -905,46 +905,4 @@ html.a4-full :is(.topbar, .v3-tabbar, .v3-files, .v3-edge, .assistant, #staff-si
 [data-layout="v3"] .sidebar__head .sidebar__brand { margin-right: auto; }
 [data-layout="v3"] .sidebar__head .sidebar__fold { margin-left: 0 !important; }
 [data-layout="v3"] .sidebar__head .sidebar__close { margin-left: 0 !important; }
-
-/* 11-29 使用者：側欄上長按拖曳排序（js/layout-v3/sidebar-sort.js）＋側欄底下「編輯選單排列」 */
-[data-layout="v3"] .sidebar__navedit .sicon { transform: none !important; }
-[data-layout="v3"] [data-nav-sort] :is(.sidebar__link, .sidebar__group-title) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-[data-layout="v3"] [data-nav-sort] .is-pressing { transform: scale(.97); transition: transform .45s ease-out; }
-[data-layout="v3"] [data-nav-sort] .is-dragging {
-  position: relative; z-index: 3; border-radius: 14px; cursor: grabbing;
-  background: var(--card); box-shadow: 0 10px 26px rgba(20, 18, 16, .22); transform: scale(1.02);
-}
-[data-layout="v3"] [data-nav-sort].is-sorting { cursor: grabbing; }
-[data-layout="v3"] [data-nav-sort].is-sorting .sidebar__group:not(.is-dragging),
-[data-layout="v3"] [data-nav-sort].is-sorting .sidebar__items > li:not(.is-dragging) { opacity: .75; }
-[data-layout="v3"] [data-nav-sort] .is-dropped { animation: sb-dropped .5s ease-out; }
-@keyframes sb-dropped { from { background: color-mix(in srgb, var(--accent) 18%, transparent); } }
-.sb-sort-toast {
-  position: fixed; left: 50%; bottom: 96px; z-index: 1200; translate: -50% 12px; opacity: 0; pointer-events: none;
-  padding: 10px 16px; border-radius: 10px; background: #2b2622; color: #fff; font-size: 14px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, .22); transition: opacity .2s, translate .2s;
-}
-.sb-sort-toast.is-on { opacity: 1; translate: -50% 0; }
-.sb-sort-toast.is-bad { background: #b91c1c; }
-@media (prefers-reduced-motion: reduce) {
-  [data-layout="v3"] [data-nav-sort] :is(.is-pressing, .is-dropped) { transition: none; animation: none; }
-}
-@media (max-width: 900px) {
-  [data-layout="v3"] .sidebar__foot:has(.sidebar__navedit) { display: block; }
-  [data-layout="v3"] .sidebar__foot [data-sidebar-collapse] { display: none; }
-}
-/* 長按拖曳後的「儲存／取消」（側欄底下） */
-[data-layout="v3"] .sb-sort-bar {
-  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 10px 0; padding: 10px 12px;
-  border-radius: 14px; background: var(--card); border: 1px solid var(--accent);
-  box-shadow: 0 6px 18px rgba(20, 18, 16, .14); animation: sb-bar-in .22s ease-out;
-}
-[data-layout="v3"] .sb-sort-bar[hidden] { display: none; }
-[data-layout="v3"] .sb-sort-bar__msg { flex: 1 1 100%; font-size: 13px; font-weight: 600; color: var(--ink); }
-[data-layout="v3"] .sb-sort-bar__btns { display: flex; gap: 8px; margin-left: auto; }
-[data-layout="v3"] .sb-sort-bar .btn { width: auto; min-height: 36px; padding: 0 14px; }
-html[data-sidebar="collapsed"] .sb-sort-bar__msg { display: none; }
-@keyframes sb-bar-in { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .sb-sort-bar { animation: none; } }
-[data-layout="v3"] .sb-sort-bar [data-sort-save] { background: #2b2622; border-color: #2b2622; color: #fff; }
-[data-layout="v3"] .sb-sort-bar [data-sort-save]:hover { background: #000; }
+/* 側欄長按排序、改名、儲存列的樣式搬到 layout-v3/nav-sort.css（11-29 開放給全體使用者） */

@@ -72,3 +72,11 @@
 @media (prefers-reduced-motion: reduce) {
   .nav-edit[open], .is-moved { animation: none; }
 }
+/* 名稱可以直接改（11-29 使用者） */
+.nav-edit__rename {
+  flex: 1 1 auto; min-width: 0; min-height: 34px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: inherit; font: inherit;
+}
+.nav-edit__row--group .nav-edit__rename { font-weight: 600; }
+.nav-edit__rename:hover { border-color: var(--line, #e5e7eb); }
+.nav-edit__rename:focus { outline: none; border-color: var(--accent, #2563eb); background: var(--card, #fff); }

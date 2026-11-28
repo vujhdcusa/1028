@@ -3,13 +3,17 @@
    - 使用者：「要多一個儲存功能」——拖完不自動存，側欄底下出現「儲存／取消」；取消就回到原本順序。
      還沒儲存就點側欄的連結會先問要不要放棄。
    - 按住不到 0.45 秒、或按住時手指／滑鼠先移動了（在捲動），就當作一般點擊或捲動，不會進入拖曳。
-   - 拖曳後的那一下點擊不會換頁、不會收合大類。 */
+   - 拖曳後的那一下點擊不會換頁、不會收合大類。
+   - 11-29 使用者：連點兩下大類名稱就能改名（例如「我要升學！」改成「目標校系」）；按 Enter 直接儲存，
+     或改完點別處、再按側欄底下的「儲存」；Esc 放棄這次改名；清空就恢復原本的名稱。全體使用者都能用。 */
 (function () {
   "use strict";
   var nav = document.querySelector("[data-nav-sort]");
   if (!nav) return;
   var HOLD = 450, SLOP = 8;
   var press = null, drag = null, swallowClick = false, snapshot = null;
+  var pending = {}, originals = {};  // 改過還沒存的名稱、改之前畫面上的名稱（取消時放回去）
+  function dirty() { return !!snapshot || Object.keys(pending).length > 0; }
   var bar = document.querySelector("[data-sort-bar]");
 
   function target(el) {
@@ -76,7 +80,7 @@
     setTimeout(function () { el.classList.remove("is-dropped"); }, 500);
     nav.classList.remove("is-sorting");
     drag = null;
-    if (bar) bar.hidden = false;
+    showBar();
     setTimeout(function () { swallowClick = false; }, 400);
   }
   nav.addEventListener("pointerup", finish);
@@ -84,7 +88,7 @@
 
   // 拖完的那一下點擊不換頁、不收合；長按不要跳出瀏覽器選單、不要拖出連結
   nav.addEventListener("click", function (e) {
-    if (!swallowClick && snapshot && e.target.closest("a[href]") &&
+    if (!swallowClick && dirty() && e.target.closest("a[href]") &&
         !window.confirm("選單排列還沒儲存，要放棄這次的排列嗎？")) {
       e.preventDefault();
       e.stopPropagation();
@@ -125,16 +129,97 @@
     });
   }
   function restore() {
-    if (!snapshot) return;
-    snapshot.forEach(function (s) {
+    if (snapshot) snapshot.forEach(function (s) {
       nav.appendChild(s.g);
       s.lis.forEach(function (li) { s.ul.appendChild(li); });
     });
+    Object.keys(originals).forEach(function (key) { setName(key, originals[key]); });
     done();
   }
   function done() {
     snapshot = null;
+    pending = {};
+    originals = {};
     if (bar) bar.hidden = true;
+  }
+  function showBar() {
+    if (!bar) return;
+    var named = Object.keys(pending).length > 0;
+    bar.querySelector("[data-sort-msg]").textContent = snapshot && named ? "順序和名稱有變更" : named ? "名稱有變更" : "順序有變更";
+    bar.hidden = false;
+  }
+
+  // ---- 連點兩下改名 ----
+  function titleOf(key) {
+    return Array.prototype.find.call(nav.querySelectorAll("[data-label-key]"), function (t) { return t.getAttribute("data-label-key") === key; });
+  }
+  function setName(key, text) {
+    var t = titleOf(key);
+    if (!t) return;
+    var span = t.querySelector(".sidebar__group-name, .sidebar__text");
+    if (span) span.textContent = text;
+    t.title = text;
+  }
+  // 自己判斷「0.4 秒內點同一個標題兩次」：有些手機（例如 iPhone）不會送出 dblclick
+  var lastTap = null;
+  nav.addEventListener("click", function (e) {
+    var t = e.target.closest(".sidebar__group-title");
+    if (!t || drag) return;
+    var now = Date.now();
+    if (lastTap && lastTap.t === t && now - lastTap.at < 400) {
+      lastTap = null;
+      startRename(t);
+    } else {
+      lastTap = { t: t, at: now };
+    }
+  });
+  nav.addEventListener("dblclick", function (e) {
+    var t = e.target.closest(".sidebar__group-title");
+    if (!t || drag) return;
+    e.preventDefault();
+    startRename(t);
+  });
+  function startRename(t) {
+    var group = t.closest(".sidebar__group");
+    if (group.querySelector(".sidebar__rename")) return;
+    var key = t.getAttribute("data-label-key"), def = t.getAttribute("data-label-default");
+    var span = t.querySelector(".sidebar__group-name");
+    var before = span.textContent;
+    // 連點兩下會先收合再展開，這裡確保維持展開
+    if (t.getAttribute("aria-expanded") === "false") t.click();
+    var input = document.createElement("input");
+    input.className = "sidebar__rename";
+    input.value = before;
+    input.maxLength = 20;
+    input.placeholder = def;
+    input.setAttribute("aria-label", "改名（原本叫「" + def + "」，按 Enter 儲存，Esc 放棄）");
+    group.classList.add("is-renaming");
+    t.after(input);
+    input.focus();
+    input.select();
+    var finished = false;
+    function close(commit, andSave) {
+      if (finished) return;
+      finished = true;
+      var v = input.value.replace(/\s+/g, " ").trim() || def;
+      input.remove();
+      group.classList.remove("is-renaming");
+      if (commit && v !== before) {
+        if (!(key in originals)) originals[key] = before;
+        pending[key] = v === def ? "" : v;
+        setName(key, v);
+        group.classList.add("is-dropped");
+        setTimeout(function () { group.classList.remove("is-dropped"); }, 500);
+      }
+      if (andSave && dirty()) save();
+      else if (dirty()) showBar();
+      t.focus({ preventScroll: true });
+    }
+    input.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); close(true, true); }
+      else if (ev.key === "Escape") { ev.preventDefault(); close(false, false); }
+    });
+    input.addEventListener("blur", function () { close(true, false); });
   }
   if (bar) {
     bar.querySelector("[data-sort-save]").addEventListener("click", save);
@@ -152,6 +237,11 @@
     var data = JSON.parse(JSON.stringify(prefs));
     data.sidebar_groups = groups;
     data.sidebar_items = Object.assign({}, data.sidebar_items || {}, items);
+    var labels = Object.assign({}, data.sidebar_labels || {});
+    Object.keys(pending).forEach(function (key) {
+      if (pending[key]) labels[key] = pending[key]; else delete labels[key];
+    });
+    data.sidebar_labels = labels;
     fetch(nav.getAttribute("data-url"), {
       method: "POST",
       credentials: "same-origin",
@@ -163,7 +253,7 @@
         prefs = res.j.data || data;
         document.documentElement.setAttribute("data-nav-changed", "");
         done();
-        toast("已儲存新的排列");
+        toast("已儲存");
       })
       .catch(function () { toast("沒有存到，請再試一次", true); });
   }

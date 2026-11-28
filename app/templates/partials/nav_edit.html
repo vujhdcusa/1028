@@ -1,7 +1,8 @@
-{# 11-29 鉛筆功能：學生自己排側欄、手機底部列、「我的檔案」泡泡。排法存資料庫（POST /student/nav-prefs）。
+{# 11-29 鉛筆功能：自己排側欄、改名稱（全體使用者）；學生另有手機底部列、「我的檔案」泡泡。排法存資料庫（POST /nav-prefs）。
    拖曳把手或用上下鍵、上下箭頭鈕都能排；首頁與我的檔案鎖住不能收起來。程式在 js/layout-v3/nav-edit.js。 #}
 {% set m = nav_edit_model(groups_full, nav_prefs) %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/nav-edit.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/nav-sort.css') }}">
 <dialog id="nav-edit" class="nav-edit" aria-labelledby="nav-edit-title" data-url="{{ url_for('student.nav_prefs_save') }}" data-csrf="{{ csrf_token() }}">
   <div class="nav-edit__box">
     <header class="nav-edit__head">
@@ -10,10 +11,10 @@
     </header>
     <div class="nav-edit__tabs" role="tablist">
       <button type="button" role="tab" aria-selected="true" data-nav-edit-tab="side">左側欄</button>
-      <button type="button" role="tab" aria-selected="false" data-nav-edit-tab="bar">手機底部列</button>
-      <button type="button" role="tab" aria-selected="false" data-nav-edit-tab="bubble">我的檔案泡泡</button>
+      {% if is_student %}<button type="button" role="tab" aria-selected="false" data-nav-edit-tab="bar">手機底部列</button>
+      <button type="button" role="tab" aria-selected="false" data-nav-edit-tab="bubble">我的檔案泡泡</button>{% endif %}
     </div>
-    <p class="nav-edit__hint">按住 <b>⋮⋮</b> 上下拖曳調整順序（電腦也可以按 ↑↓ 鈕或鍵盤上下鍵）。小技巧：在左側選單上直接長按，也能拖曳換位置。</p>
+    <p class="nav-edit__hint">按住 <b>⋮⋮</b> 上下拖曳調整順序（電腦也可以按 ↑↓ 鈕或鍵盤上下鍵）；名稱可以直接改，清空就恢復原名。小技巧：在左側選單上長按可以拖曳、連點兩下大類名稱可以改名。</p>
 
     <section class="nav-edit__panel" data-nav-edit-panel="side">
       <ol class="nav-edit__list" data-sort="groups">
@@ -21,7 +22,8 @@
         <li class="nav-edit__group" data-name="{{ g.name }}">
           <div class="nav-edit__row nav-edit__row--group">
             <button type="button" class="nav-edit__grip" data-grip aria-label="移動大類：{{ g.name }}">⋮⋮</button>
-            {{ sicon(g.icon) }}<span class="nav-edit__name">{{ g.name }}</span>
+            {{ sicon(g.icon) }}{% if g["items"]|length > 1 %}{% set key, shown, dflt = g.name, g.shown_name, g.name %}{% else %}{% set key, shown, dflt = g["items"][0].href, g["items"][0].shown_label, g["items"][0].label %}{% endif %}
+            <input class="nav-edit__name nav-edit__rename" data-label-input data-label-key="{{ key }}" data-label-default="{{ dflt }}" value="{{ shown }}" placeholder="{{ dflt }}" maxlength="20" aria-label="名稱（原本叫「{{ dflt }}」）">
             <span class="nav-edit__moves"><button type="button" data-move="-1" aria-label="上移">↑</button><button type="button" data-move="1" aria-label="下移">↓</button></span>
           </div>
           {% if g["items"]|length > 1 %}
@@ -30,7 +32,7 @@
             <li class="nav-edit__item" data-href="{{ it.href }}">
               <div class="nav-edit__row">
                 <button type="button" class="nav-edit__grip" data-grip aria-label="移動：{{ it.label }}">⋮⋮</button>
-                {{ sicon(it.icon) }}<span class="nav-edit__name">{{ it.label }}</span>
+                {{ sicon(it.icon) }}<input class="nav-edit__name nav-edit__rename" data-label-input data-label-key="{{ it.href }}" data-label-default="{{ it.label }}" value="{{ it.shown_label }}" placeholder="{{ it.label }}" maxlength="20" aria-label="名稱（原本叫「{{ it.label }}」）">
                 <label class="nav-edit__show"><input type="checkbox" data-shown{% if it.shown %} checked{% endif %}{% if it.locked %} disabled title="這一項一定要留著"{% endif %}>顯示</label>
                 <span class="nav-edit__moves"><button type="button" data-move="-1" aria-label="上移">↑</button><button type="button" data-move="1" aria-label="下移">↓</button></span>
               </div>
@@ -45,7 +47,7 @@
       </ol>
     </section>
 
-    <section class="nav-edit__panel" data-nav-edit-panel="bar" hidden>
+    {% if is_student %}<section class="nav-edit__panel" data-nav-edit-panel="bar" hidden>
       <p class="nav-edit__note">勾選剛好 <b>4 個</b>放在手機底部列（中間的資料夾鈕固定不動）。目前勾了 <b data-tab-count>4</b> 個。</p>
       <ol class="nav-edit__list" data-sort="tabs">
         {% for t in m.tabs %}
@@ -74,7 +76,7 @@
         </li>
         {% endfor %}
       </ol>
-    </section>
+    </section>{% endif %}
 
     <p class="nav-edit__msg" data-nav-edit-msg role="status" aria-live="polite"></p>
     <footer class="nav-edit__foot">
