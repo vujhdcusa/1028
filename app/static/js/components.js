@@ -1498,6 +1498,9 @@ try {
 try {
 (() => {
   if (!document.documentElement.hasAttribute || !document.documentElement.hasAttribute("data-staff-ui")) return;
+  // 11-29：新版版面學生也用教職員外殼（data-staff-ui="student"），但學生頁的表格本來就有自己的手機排法（成績單、我的檔案），
+  // 再套一次會把欄名黏在內容前面（例如「檔案7-1~3年級成績單.png」）；履歷紙上的表格也不能改。學生頁一律不轉。
+  if (document.documentElement.getAttribute("data-staff-ui") === "student") return;
   document.querySelectorAll("main table").forEach((table) => {
     if (table.closest("[data-no-stack]") || table.querySelector("thead [colspan], [rowspan]")) return;
     const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim().replace(/\s+/g, " "));

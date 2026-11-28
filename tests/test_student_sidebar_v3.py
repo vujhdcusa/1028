@@ -288,3 +288,12 @@ def test_resume_zoom_mode_on_phone(browser, tmp_path):
         page.click("[data-rz-zoom-exit]")
         assert not page.evaluate("document.documentElement.classList.contains('rz-zoom-on')")
         assert page.evaluate("document.querySelector('[data-paper]').style.width") == ""
+
+
+@pytest.mark.parametrize("path", ["/student/files", "/student/learning-profile"])
+def test_student_tables_keep_their_own_phone_layout(browser, tmp_path, path):
+    """11-29：教職員「手機表格一列一張卡」不套到學生頁（學生頁有自己的手機排法，套了會把欄名黏在內容前）。"""
+    client = login(_app(tmp_path, grade=5))
+    with open_page(browser, client, path, width=375, height=760) as page:
+        page.wait_for_timeout(300)
+        assert page.evaluate("document.querySelectorAll('main table.table--stack').length") == 0
