@@ -447,3 +447,13 @@ def test_phone_drawer_head_ok_even_if_collapsed_on_desktop(browser, tmp_path):
         assert page.is_visible("#staff-sidebar [data-groups-toggle]")
         gap = page.evaluate("(() => { const h = document.querySelector('#staff-sidebar .sidebar__head').getBoundingClientRect(), c = document.querySelector('#staff-sidebar .sidebar__close').getBoundingClientRect(); return h.right - c.right; })()")
         assert gap < 20, gap
+
+
+def test_works_page_like_credentials(tmp_path):
+    """11-29：作品集照證照的做法——新增鈕、年級分組或空白說明、清單也能開；實務專題維持原本的抽屜排法。"""
+    client = login(_app(tmp_path, grade=5))
+    page = client.get("/student/portfolio?category=works").get_data(as_text=True)
+    assert "works-page" in page and "＋ 新增作品" in page and "<section class=\"pf-cabinet\"" not in page
+    assert "還沒有作品" in page or 'class="cred-year"' in page
+    assert client.get("/student/portfolio?category=works&view=list").status_code == 200
+    assert "<section class=\"pf-cabinet\"" in client.get("/student/portfolio?category=project").get_data(as_text=True)

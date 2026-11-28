@@ -105,6 +105,7 @@
   {% set ns = namespace(rows=[]) %}
   {% for key in categories if not project_mode or key == active_category %}{% for record in grouped[key] %}{% set ns.rows = ns.rows + [(key, record)] %}{% endfor %}{% endfor %}
   {% set has_other = ns.rows|selectattr("1.school_year")|rejectattr("1.school_year", "le", 5)|list or ns.rows|rejectattr("1.school_year")|list %}
+  {% if active_category == "works" %}{% with rows=ns.rows %}{% include "partials/works_gallery.html" %}{% endwith %}{% else %}
   <section class="pf-cabinet" aria-labelledby="pf-cabinet-title" data-pf-cabinet>
     <h2 id="pf-cabinet-title" class="visually-hidden">{{ "我的" ~ pm_item if project_mode else ("我的" ~ category_labels[active_category] if active_category else "我的活動與經歷") }}</h2>
     <div class="pf-tabs" role="tablist" aria-label="依年級看" data-tour="依年級或類別篩選，找出想看的紀錄。" data-tour-order="6">
@@ -180,6 +181,7 @@
     <p class="pf-drop-hint" data-pf-drop-hint role="status" hidden>把檔案放在某一張卡片上，就會變成那一筆的佐證；新的紀錄請先按上方新增按鈕。</p>
     <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ ("還沒有" ~ pm_item ~ "，按「新增" ~ pm_item ~ "」開始。" if project_mode else ("還沒有" ~ category_labels[active_category] ~ "，按「" ~ ("＋ 新增" ~ category_labels[active_category] if own_page else "新增一筆") ~ "」開始。" if active_category in category_labels else "還沒有活動與經歷，按「新增一筆」開始。")) if not ns.rows else "這個年級、類別還沒有資料。" }}</p>
   </section>
+  {% endif %}
 
   {% if legacy and not project_mode %}
   <section class="record-group" aria-labelledby="group-legacy">
