@@ -1,17 +1,25 @@
 """高峰時期名單（2026-11-28 使用者決定，條件：docs/05_交接與專案管理/示範資料條件_高峰400帳號_2026-11-28.md）。
 
-- 老師 20 位、科助 1 位：資管科官網公開的真名與職稱（使用者決定的例外）；只放姓名與職稱，不放學歷、分機、信箱。
+- 老師 20 位、科助 1 位：資管科官網公開的真名與職稱（使用者決定的例外）；只放姓名與職稱，不放學歷、分機。
+- 學校信箱不寫在程式裡（2026-11-29 使用者決定）：放在本機的 instance/teacher_emails.csv（instance/ 不會提交），
+  每列「姓名,信箱」；有這個檔就替同名、還沒有信箱的老師或科辦帳號填上，報告時老師可以直接用學校 Google 一鍵登入。
   只有老師（科助是科辦）身分組；主任、副主任、代理主任不預先給，由管理員在現場給。
 - 學生：假名，標示「僅為測試資料」。每年級 2 班、每班 36 人；延畢生 6 位（110 學年入學、不掛班）；轉學生 10 位。
 - 不預先指派導師，由主任在「導師班級指派」現場指派。
 - 可以重複執行：已存在的帳號跳過，不覆蓋管理員給過的身分組與改過的資料。
 """
+import csv
 import random
+from pathlib import Path
+
+from flask import current_app
 
 from app.extensions import db
 from app.models import StudentProfile, User
 from app.services import identities
 from app.services.journey_service import academic_year_of
+
+EMAILS_FILE = "teacher_emails.csv"
 
 PASSWORD = "demo1234"
 TEST_MARK = "（僅為測試資料）"
@@ -74,7 +82,42 @@ def _add_student(rng, student_no, name, class_name, admission_year):
     return True
 
 
-def seed(today=None):
+def _read_emails(path):
+    rows = {}
+    with open(path, encoding="utf-8-sig", newline="") as handle:
+        for cells in csv.reader(handle):
+            cells = [cell.strip() for cell in cells]
+            if len(cells) < 2 or not cells[0] or cells[0] == "姓名":
+                continue
+            email = cells[1].lower()
+            if "@" in email and " " not in email:
+                rows[cells[0]] = email
+    return rows
+
+
+def apply_local_emails(path=None):
+    """替同名、還沒填信箱的老師或科辦帳號填上學校信箱；回傳填了幾位。沒有檔案就什麼都不做。
+    已經有信箱的帳號不覆蓋（管理員可能改過）；信箱已被別的帳號用掉也跳過。呼叫端 commit。"""
+    if path is None:
+        if current_app.config.get("TESTING"):
+            return 0  # 測試不讀本機的真實名單
+        path = Path(current_app.instance_path) / EMAILS_FILE
+    path = Path(path)
+    if not path.is_file():
+        return 0
+    filled = 0
+    for name, email in _read_emails(path).items():
+        if User.query.filter(db.func.lower(User.email) == email).first():
+            continue
+        user = (User.query.filter(User.display_name == name, User.role.in_(("teacher", "staff")))
+                .order_by(User.id).first())
+        if user and not user.email:
+            user.email = email
+            filled += 1
+    return filled
+
+
+def seed(today=None, emails_file=None):
     """灌入名單；回傳這次新增的筆數。呼叫端不用 commit（這裡 commit）。"""
     from datetime import date
     current = academic_year_of(today or date.today())
@@ -101,5 +144,6 @@ def seed(today=None):
         class_name = f"五資{GRADE_NAMES[grade - 1]}{CLASSES_PER_GRADE[index % 2]}"
         added["transfer"] += _add_student(rng, f"{year}534{982 + index}", _name(rng) + "（轉學生）",
                                           class_name, year)
+    added["emails"] = apply_local_emails(emails_file)
     db.session.commit()
     return added

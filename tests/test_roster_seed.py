@@ -21,7 +21,7 @@ def app():
 
 def test_seed_counts(app):
     added = roster_seed.seed(TODAY)
-    assert added == {"teachers": 20, "staff": 1, "students": 360, "delayed": 6, "transfer": 10}
+    assert added == {"teachers": 20, "staff": 1, "students": 360, "delayed": 6, "transfer": 10, "emails": 0}
     assert User.query.filter_by(role="teacher").count() == 20
     assert User.query.filter_by(username="staff_01").one().job_title == "科助"
     assert User.query.filter_by(role="student").count() == 376
@@ -42,7 +42,8 @@ def test_students_marked_test_data_and_teachers_real(app):
 
 def test_seed_twice_no_duplicates(app):
     roster_seed.seed(TODAY)
-    assert roster_seed.seed(TODAY) == {"teachers": 0, "staff": 0, "students": 0, "delayed": 0, "transfer": 0}
+    assert roster_seed.seed(TODAY) == {"teachers": 0, "staff": 0, "students": 0, "delayed": 0, "transfer": 0,
+                                         "emails": 0}
     assert User.query.count() == 397
 
 
@@ -57,3 +58,24 @@ def test_seed_keeps_admin_granted_identities(app):
     roster_seed.seed(TODAY)
     assert ("staff", "代理主任") in identities.available(User.query.filter_by(username="t_02").one())
     assert identities.available(User.query.filter_by(username="t_01").one()) == [("teacher", "副教授")]
+
+
+def test_local_emails_fill_teachers_without_overwriting(app, tmp_path):
+    """學校信箱放本機檔案（2026-11-29）：同名的老師填上，已有信箱的不覆蓋，重複信箱跳過。"""
+    roster_seed.seed(TODAY)
+    User.query.filter_by(username="t_03").one().email = "changed@example.test"  # 朱錦文：管理員改過
+    db.session.commit()
+    path = tmp_path / "teacher_emails.csv"
+    lines = ["姓名,信箱", "周建羽,Teacher.A@example.test", "朱錦文,teacher.b@example.test",
+             "查無此人,nobody@example.test", "彭賓鈺,teacher.a@example.test", "壞資料"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert roster_seed.apply_local_emails(path) == 1
+    db.session.commit()
+    assert User.query.filter_by(username="t_02").one().email == "teacher.a@example.test"
+    assert User.query.filter_by(username="t_03").one().email == "changed@example.test"
+    assert User.query.filter_by(username="t_04").one().email is None  # 信箱已被周建羽用掉
+    assert roster_seed.apply_local_emails(path) == 0  # 重跑不重複
+
+
+def test_testing_mode_ignores_instance_file(app):
+    assert roster_seed.apply_local_emails() == 0

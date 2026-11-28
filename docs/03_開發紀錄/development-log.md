@@ -1,3 +1,11 @@
+## 2026-11-29｜Claude｜導師學校信箱只存本機，報告時可用 Google 一鍵登入
+
+- 目標：使用者要讓導師在報告現場直接用學校 Google 一鍵登入；信箱是真實老師的聯絡方式，使用者決定只存本機、不寫進程式。
+- 做法：`app/services/roster_seed.py` 新增 `apply_local_emails()`，讀 `instance/teacher_emails.csv`（每列「姓名,信箱」，`instance/` 已在 `.gitignore`）；替同名、還沒有信箱的老師或科辦帳號填上。已有信箱的不覆蓋、信箱被別人用掉的跳過；測試模式不讀本機檔。`seed()` 回傳多一個 `emails` 筆數，`run_demo.py` 與 `flask seed-roster` 都會順便填。
+- 本機檔：`instance/teacher_emails.csv` 放了 12 位（導師名單圖片 7 位，加上使用者登入的學校 Moodle 個人頁公開的 5 位：嚴竹華、李岳倫、許惠雅、張丕白、秦宥林），`git check-ignore` 確認不會提交。李春南、謝印展的個人頁沒有公開信箱，另外 6 位兼任老師在 Moodle 搜尋不到，都沒有填、也沒有用帳號猜信箱。整理表另存使用者桌面 `資管科老師信箱.xlsx`（不在專案裡）。
+- 驗證：`tests/test_roster_seed.py`、`test_identities.py`、`test_backup_password.py` 共 43 項通過（新增 2 項：填信箱不覆蓋、測試模式不讀本機檔）。
+- 下一步：重開測試站後，老師帳號才會有信箱；在別的資料夾或正式機器要另外放一份這個檔。尚未提交。
+
 ## 2026-11-29｜Claude｜箭頭、批次貼上名單、Google 帳號的備用密碼
 
 - 目標：使用者看不出哪些欄位能點開；批次新增學生只能上傳檔案；只用學校 Google 登入的學生沒辦法自己設系統密碼（使用者決定保留系統密碼當 Google 當掉時的備用）。
