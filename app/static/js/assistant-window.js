@@ -60,7 +60,11 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   };
   // 手機底部分頁列由 student-v2.js 稍後才插入：它出現（或整頁載入完）後重新量一次，入口才不會蓋住第五個分頁（P-07）
   const replace = () => { if (!drag && !root.classList.contains('is-open')) place(); };
-  const watchTabs = (bar) => new MutationObserver(replace).observe(bar, { attributes: true, attributeFilter: ['class'] });
+  // 11-29：底部列收起／出現有 0.28 秒滑動動畫，剛換 class 時量到的還是滑動中的位置（往上滑時會把小幫手放到底部列後面，看起來不見了），
+  // 所以動畫結束後再量一次
+  let settle = 0;
+  const replaceSettled = () => { replace(); clearTimeout(settle); settle = setTimeout(replace, 360); };
+  const watchTabs = (bar) => new MutationObserver(replaceSettled).observe(bar, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver((records) => {
     records.forEach((r) => [...r.addedNodes].forEach((n) => {
       if (n.nodeType === 1 && n.matches && n.matches('.sv2-tabbar, .v3-tabbar')) { watchTabs(n); replace(); }
