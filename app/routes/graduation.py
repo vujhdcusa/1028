@@ -125,12 +125,69 @@ def create_inquiry():
     return redirect(url_for("graduation.case_detail", case_id=case.id))
 
 
+def _ago(when):
+    """「5 小時前」這種相對時間；超過 7 天就寫日期（台北時間）。"""
+    if when is None:
+        return ""
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    seconds = (datetime.now(timezone.utc) - when).total_seconds()
+    if seconds < 60:
+        return "剛剛"
+    if seconds < 3600:
+        return f"{int(seconds // 60)} 分鐘前"
+    if seconds < 86400:
+        return f"{int(seconds // 3600)} 小時前"
+    if seconds < 86400 * 7:
+        return f"{int(seconds // 86400)} 天前"
+    from zoneinfo import ZoneInfo
+    return when.astimezone(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d")
+
+
+def _notification_kind(row):
+    """依內容分成幾種，給小圖示用。"""
+    text = row.message or ""
+    if row.case_id:
+        return "case"
+    if "獎狀" in text:
+        return "award"
+    if "二技" in text or "插大" in text or "校系" in text:
+        return "school"
+    if "自傳" in text or "備審" in text or "履歷" in text:
+        return "file"
+    return "bell"
+
+
+def _notification_items(user, limit):
+    """通知頁與鈴鐺小視窗共用的清單（11-29）。"""
+    rows = _visible_notifications(user).order_by(Notification.id.desc()).limit(limit).all()
+    items = []
+    for row in rows:
+        if row.case_id:
+            href = url_for("graduation.case_detail", case_id=row.case_id)
+            title = f"{row.case.number} {row.message}" if row.case else row.message
+        else:
+            href = url_for("graduation.notification_open", notification_id=row.id)
+            title = row.message
+        items.append({"href": href, "title": title, "ago": _ago(row.created_at), "unread": row.read_at is None,
+                      "kind": _notification_kind(row), "id": row.id})
+    return items
+
+
 @graduation_bp.get("/notifications")
 @role_required("student", "teacher", "staff")
 def notifications():
     user = get_current_user()
     rows = _visible_notifications(user).order_by(Notification.id.desc()).limit(100).all()
-    return render_template("notifications.html", user=user, rows=rows)
+    return render_template("notifications.html", user=user, rows=rows, items=_notification_items(user, 100))
+
+
+@graduation_bp.get("/notifications/panel")
+@role_required("student", "teacher", "staff")
+def notifications_panel():
+    """鈴鐺按下去彈出的小視窗（11-29）：只回傳最近 20 則的 HTML 片段，點了才抓，不拖慢每一頁。"""
+    user = get_current_user()
+    return render_template("partials/notification_panel.html", user=user, items=_notification_items(user, 20))
 
 
 @graduation_bp.get("/notifications/<int:notification_id>/open")

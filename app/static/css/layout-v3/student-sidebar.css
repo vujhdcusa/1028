@@ -609,3 +609,16 @@ html.rz-zoom-on .rz-history-float .bio-history-button:disabled { opacity: 1; col
 @media (min-width: 901px) and (max-width: 1180px) {
   html[data-layout="v3"]:not([data-sb-resized]) .sidebar__head .sidebar__brand-text { font-size: 14px; }
 }
+
+/* 11-29：外面那圈柔光原本是「整塊長方形在旋轉」，轉到直的時候會甩到按鈕上下 60px 外（使用者：向外轉、占位置）。
+   改成柔光本身不動、只轉裡面的顏色角度（--v3-a），光永遠貼著按鈕 */
+@keyframes v3-ang { to { --v3-a: 360deg; } }
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files::before {
+    transform: none !important;
+    background: conic-gradient(from var(--v3-a), #ff5fa2, #ffb057, #3be3a5, #4fb4ff, #ff5fa2);
+    animation: v3-ang 4s linear infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) { [data-layout="v3"] .v3-files::before { animation: none; } }
+html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none; }

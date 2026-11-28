@@ -315,3 +315,27 @@ def test_resume_text_undo_shortcut_and_resize(browser, tmp_path):
         assert not area.input_value().endswith("XYZ")
         page.keyboard.press("Control+y")
         assert area.input_value().endswith("XYZ")
+
+
+def test_notification_panel_fragment(tmp_path):
+    """11-29：鈴鐺小視窗的內容網址只回傳片段（標題、查看全部、清單或空白說明），不是整頁。"""
+    client = login(_app(tmp_path, grade=3))
+    res = client.get("/notifications/panel")
+    assert res.status_code == 200
+    body = res.get_data(as_text=True)
+    assert 'class="notif-pop__head"' in body and "查看全部" in body
+    assert "<html" not in body.lower()
+
+
+def test_bell_opens_popover_with_arrow(browser, tmp_path):
+    """11-29：按鈴鐺不換頁，從鈴鐺下方彈出小視窗，箭頭對準鈴鐺；Esc 關閉。"""
+    client = login(_app(tmp_path, grade=3))
+    with open_page(browser, client, "/student/my-data", width=1280, height=800) as page:
+        page.wait_for_timeout(300)
+        page.click("[data-notif-bell]")
+        page.wait_for_selector(".notif-pop:not([hidden]) .notif-pop__head")
+        assert page.url.endswith("/student/my-data")
+        assert page.evaluate("""(() => { const a = document.querySelector('.notif-pop__arrow').getBoundingClientRect(), b = document.querySelector('[data-notif-bell]').getBoundingClientRect();
+            return Math.abs((a.left + a.width / 2) - (b.left + b.width / 2)) < 3; })()""")
+        page.keyboard.press("Escape")
+        assert page.evaluate("document.querySelector('.notif-pop').hidden")

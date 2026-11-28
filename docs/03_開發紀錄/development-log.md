@@ -1,3 +1,18 @@
+## 2026-11-29｜Claude｜通知改成從鈴鐺彈出的小視窗；「我的檔案」柔光不再向外甩（分支 claude/sidebar-1128）
+
+- 使用者：通知頁不好看，想要從鈴鐺彈出、有箭頭指著鈴鐺的小視窗（類似 YouTube）。另外右下角「我的檔案」的光還是往外轉、占位置。
+- 修改：
+  - `app/routes/graduation.py`：新增 `_ago()`（剛剛／幾分鐘前／幾小時前／幾天前，超過 7 天寫日期）、`_notification_kind()`（案件、獎狀、校系、備審、一般）、`_notification_items()`（通知頁與小視窗共用）；新增 `GET /notifications/panel`，只回傳最近 20 則的片段，點鈴鐺才抓。
+  - 新增 `app/templates/partials/notification_items.html`（清單：類型圖示、內容、幾小時前、未讀藍點）、`partials/notification_panel.html`（標題「通知」、查看全部、未讀與更早分組）。
+  - `app/templates/notifications.html`：通知頁改用同一種清單。
+  - `app/templates/partials/staff_shell.html`：鈴鐺加 `data-notif-bell`、`aria-haspopup`；`app/templates/base.html` 載入 `js/notification-pop.js` 與 `css/notification-pop.css`。
+  - 新增 `app/static/js/notification-pop.js`：按鈴鐺在下方開小視窗、箭頭對準鈴鐺；點外面、Esc、再按一次鈴鐺關閉；Ctrl／Shift 點或程式失敗時照舊開通知頁。學生、導師、科辦共用同一個鈴鐺，一起套用。
+  - `app/static/css/layout-v3/student-sidebar.css`：「我的檔案」外圈柔光原本是整塊長方形在旋轉，轉直時甩到按鈕上下 60px 外；改成柔光不動、只轉顏色角度（`--v3-a`）。
+  - `tests/test_student_sidebar_v3.py`：新增小視窗片段與瀏覽器點鈴鐺兩項。
+- 驗證：5081（學生 113534901）1280、768、375 寬：按鈴鐺網址不變、沒有載入動畫，小視窗在鈴鐺下方、箭頭對準、不超出畫面（手機寬 359px），列出 2 則未讀；點外面與 Esc 都關閉，焦點回鈴鐺；通知頁顯示 2 則。測試：`test_student_sidebar_v3.py` 39 項、`test_graduation_case_pages.py` 22 項、`test_package_review_notifications.py` 6 項、`test_announcements.py` 37 項、`test_certificate_kinds_notices.py` 19 項、`test_student_nav.py` 12 項通過。
+- 未驗證：示範登入頁找不到導師帳號，導師與科辦的小視窗沒有在瀏覽器實際點過（共用同一段程式）。
+- 下一步：分支未合併、未推送。
+
 ## 2026-11-29｜Claude｜側欄收合鈕移進標題列、電腦版拿掉下緣模糊、右下角鈕改霓虹邊、載入動畫只在真的換頁時出現（分支 claude/sidebar-1128）
 
 - 使用者：
