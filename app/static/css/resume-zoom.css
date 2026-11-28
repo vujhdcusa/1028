@@ -50,3 +50,11 @@ html.rz-touch-dragging :is([data-zone], [data-image-slot], [data-multi]) { outli
 :is([data-zone], [data-image-slot], [data-multi]).is-dropped { animation: rz-dropped .6s ease-out; }
 @keyframes rz-dropped { 0% { background: color-mix(in srgb, var(--accent, #2f6672) 30%, transparent); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { :is([data-zone], [data-image-slot], [data-multi]).is-dropped { animation: none; } }
+
+/* 11-29：履歷的文字格子右下角可以拖拉調整高度（使用者），角落畫三條斜線讓人看得出來可以拉 */
+form[data-resume-form] .rz-page textarea[data-bio-area] {
+  resize: vertical !important; min-height: 4.5em;
+  background-image: linear-gradient(135deg, transparent calc(100% - 13px), #8a8178 calc(100% - 13px), #8a8178 calc(100% - 12px), transparent calc(100% - 12px), transparent calc(100% - 9px), #8a8178 calc(100% - 9px), #8a8178 calc(100% - 8px), transparent calc(100% - 8px), transparent calc(100% - 5px), #8a8178 calc(100% - 5px), #8a8178 calc(100% - 4px), transparent calc(100% - 4px)) !important;
+  background-repeat: no-repeat !important;
+}
+@media print { form[data-resume-form] .rz-page textarea[data-bio-area] { background-image: none !important; resize: none !important; } }

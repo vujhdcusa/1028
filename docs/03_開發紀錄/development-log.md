@@ -1,3 +1,16 @@
+## 2026-11-29｜Claude｜實習履歷：上一步鈕讓開側欄、文字格子裡 Ctrl+Z／Ctrl+Y 可用、格子右下角拖拉高度（分支 claude/sidebar-1128）
+
+- 使用者：電腦版上一步／下一步壓在側欄底部，「展開側欄」按不到；鍵盤快捷鍵沒辦法用；想在格子右下角加調整大小。
+- 修改：
+  - `app/static/css/layout-v3/student-sidebar.css`：電腦版（901px 以上）側欄在左邊時，上一步／下一步改貼在側欄右邊（`--sb-w` 跟著展開、收合、拖寬變化）；側欄放右邊時維持左下角。
+  - `app/static/js/resume-history.js`：Ctrl+Z／Ctrl+Y（Ctrl+Shift+Z）在文字格子裡也用頁面自己的上一步紀錄；沒有紀錄可退時才交給瀏覽器。原本在文字格子裡完全交給瀏覽器，但拖卡片進來等程式改內容的動作不在瀏覽器的紀錄裡。
+  - `app/static/js/resume-editor.js`：格子自動長高改成 `growArea()`，拖拉過的高度記成最小高度，之後打字只會更高、不會縮回。
+  - `app/static/css/resume-zoom.css`：履歷文字格子可上下拖拉，右下角畫三條斜線提示；列印時不顯示。
+  - `tests/test_student_sidebar_v3.py`：新增文字格子快捷鍵與可拖拉的測試。
+- 驗證：5081 實測（1000 寬）：側欄展開時右緣 236、上一步左緣 260；收合時 84 對 108，不重疊，收合後「展開側欄」按得到。1280 寬：打字後按 Ctrl+Z 拿掉剛打的字、Ctrl+Y 回來；拖拉高度 225→349，再打字仍是 349。測試：`test_student_sidebar_v3.py` 37 項、`test_home_desk_resume.py` 22 項、`test_internship_resume_draft.py` 30 項通過。
+- 說明：使用者寫的 Ctrl+D 在瀏覽器是「加入書籤」，沒有改它；復原是 Ctrl+Z。
+- 下一步：分支未合併、未推送。
+
 ## 2026-11-29｜Claude｜逐頁檢查學生頁表格：教職員「一列一張卡」不再套到學生頁（分支 claude/sidebar-1128）
 
 - 使用者：請逐頁檢查其他學生頁的表格有沒有被轉成卡片。

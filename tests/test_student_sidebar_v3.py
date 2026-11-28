@@ -297,3 +297,21 @@ def test_student_tables_keep_their_own_phone_layout(browser, tmp_path, path):
     with open_page(browser, client, path, width=375, height=760) as page:
         page.wait_for_timeout(300)
         assert page.evaluate("document.querySelectorAll('main table.table--stack').length") == 0
+
+
+def test_resume_text_undo_shortcut_and_resize(browser, tmp_path):
+    """11-29：履歷文字格子裡 Ctrl+Z／Ctrl+Y 用頁面自己的上一步紀錄；格子右下角可以拖拉高度。"""
+    client = login(_app(tmp_path, grade=5))
+    with open_page(browser, client, "/student/internship-resume", width=1280, height=800) as page:
+        page.wait_for_timeout(300)
+        area = page.locator("[data-bio-area]").first
+        assert area.evaluate("a => getComputedStyle(a).resize") == "vertical"
+        area.click()
+        page.keyboard.press("Control+End")
+        page.keyboard.type("XYZ")
+        page.wait_for_timeout(1100)
+        assert area.input_value().endswith("XYZ")
+        page.keyboard.press("Control+z")
+        assert not area.input_value().endswith("XYZ")
+        page.keyboard.press("Control+y")
+        assert area.input_value().endswith("XYZ")

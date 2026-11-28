@@ -554,3 +554,11 @@ html.rz-zoom-on .rz-history-float .bio-history-button {
 }
 html[data-layout="v3"] .rz-history-float .bio-history-button:disabled,
 html.rz-zoom-on .rz-history-float .bio-history-button:disabled { opacity: 1; color: var(--muted, #8a8178); background: var(--surface, #fff) !important; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+
+/* 11-29：電腦版側欄固定在左邊時，上一步／下一步原本 left:12px，壓在側欄底部「展開／收合側欄」上，按不到（使用者）
+   改成貼在側欄右邊（收合、展開、拖寬都跟著 --sb-w 走）；側欄放右邊時維持左下角 */
+@media (min-width: 901px) {
+  html[data-staff-ui][data-layout="v3"]:not([data-sidebar-side="right"]) body.is-reading[data-page="student-internship-resume"] .rz-history-float {
+    left: calc(var(--sb-w) + var(--sb-gap, 12px) * 2 + 12px);
+  }
+}

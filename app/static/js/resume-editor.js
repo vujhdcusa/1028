@@ -34,7 +34,7 @@
     if (area.value.indexOf(text) >= 0) return;  // 同一段不重複放
     area.value = area.value.trim() ? area.value.replace(/\s+$/, "") + "\n" + text : text;
     area.dispatchEvent(new Event("input", { bubbles: true }));
-    area.style.height = "auto"; area.style.height = area.scrollHeight + "px";
+    growArea(area);
   }
   form.addEventListener("click", function (event) {
     var put = event.target.closest("[data-para-put]");
@@ -42,9 +42,20 @@
     var card = put.closest("[data-card=para]");
     appendText(card.querySelector("[data-para-select]").value, card.getAttribute("data-text") || "");
   });
-  form.querySelectorAll("[data-bio-area]").forEach(function (area) {  // 自傳格子依內容長高，不出現捲軸
-    var grow = function () { area.style.height = "auto"; area.style.height = area.scrollHeight + "px"; };
-    area.addEventListener("input", grow); grow();
+  // 自傳格子依內容長高，不出現捲軸；11-29：右下角可以拖拉調高，拖過的高度當成最小高度（之後打字只會更高，不會縮回去）
+  function growArea(area) {
+    var min = Number(area.getAttribute("data-min-h")) || 0;
+    area.style.height = "auto";
+    area.style.height = Math.max(area.scrollHeight, min) + "px";
+  }
+  form.querySelectorAll("[data-bio-area]").forEach(function (area) {
+    area.addEventListener("input", function () { growArea(area); });
+    var before = 0;
+    area.addEventListener("pointerdown", function () { before = area.offsetHeight; });
+    area.addEventListener("pointerup", function () {
+      if (Math.abs(area.offsetHeight - before) > 2) { area.setAttribute("data-min-h", area.offsetHeight); }
+    });
+    growArea(area);
   });
 
   function place(zone, card) {
