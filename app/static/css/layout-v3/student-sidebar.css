@@ -425,6 +425,49 @@ html.v3-fog[data-layout="v3"][data-perf="lite"] :is(#main-content, #staff-sideba
   animation: v3-fade .25s both;
 }
 
+/* ===== 11-29 第七輪：上下邊緣「分層漸變模糊」（參考網站模板庫的做法） =====
+   - 好幾層模糊疊在一起：越靠邊緣越糊、越往內越清楚，每層用漸層遮罩接起來，看不到分界線
+   - 再蓋一層顏色漸層：邊緣顏色較深，往內慢慢透明
+   - 頂端：往下捲才慢慢出現（--v3-edge-t 由 0 到 1）；底部：還沒捲到底時出現，到底就淡掉（--v3-edge-b）
+   - 使用者 11-29 決定：不管系統「降低透明度」、省效能、實心玻璃設定，一律保留模糊，所以用 !important 蓋過全站關閉規則 */
+.v3-edge { display: none; }
+html[data-layout="v3"] .v3-edge {
+  display: block; position: fixed; left: 0; right: 0; z-index: 29; pointer-events: none;
+  transition: opacity .2s linear;
+}
+html[data-layout="v3"] .v3-edge--top { top: 0; height: calc(var(--top-h, 56px) + var(--sb-gap, 12px) + 34px); opacity: var(--v3-edge-t, 0); }
+html[data-layout="v3"] .v3-edge--bottom { bottom: 0; height: 72px; opacity: var(--v3-edge-b, 0); }
+html[data-layout="v3"] .v3-edge > i { position: absolute; inset: 0; }
+/* 四層模糊：第 1 層最輕、範圍最大；第 4 層最重、只貼著邊緣 */
+html[data-layout="v3"] .v3-edge > i:nth-child(1) { -webkit-backdrop-filter: blur(1px) !important; backdrop-filter: blur(1px) !important; --m0: 70%; --m1: 100%; }
+html[data-layout="v3"] .v3-edge > i:nth-child(2) { -webkit-backdrop-filter: blur(3px) !important; backdrop-filter: blur(3px) !important; --m0: 45%; --m1: 78%; }
+html[data-layout="v3"] .v3-edge > i:nth-child(3) { -webkit-backdrop-filter: blur(7px) !important; backdrop-filter: blur(7px) !important; --m0: 25%; --m1: 58%; }
+html[data-layout="v3"] .v3-edge > i:nth-child(4) { -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; --m0: 8%; --m1: 38%; }
+html[data-layout="v3"] .v3-edge--top > i:not(.v3-edge__tint) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 var(--m0), transparent var(--m1));
+  mask-image: linear-gradient(to bottom, #000 0%, #000 var(--m0), transparent var(--m1));
+}
+html[data-layout="v3"] .v3-edge--bottom > i:not(.v3-edge__tint) {
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 var(--m0), transparent var(--m1));
+  mask-image: linear-gradient(to top, #000 0%, #000 var(--m0), transparent var(--m1));
+}
+/* 顏色漸層：邊緣深、往內透明 */
+html[data-layout="v3"] .v3-edge--top > .v3-edge__tint { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg, #f3efe6) 82%, transparent) 0%, color-mix(in srgb, var(--bg, #f3efe6) 45%, transparent) 45%, transparent 100%); }
+html[data-layout="v3"] .v3-edge--bottom > .v3-edge__tint { background: linear-gradient(to top, color-mix(in srgb, var(--bg, #f3efe6) 82%, transparent) 0%, color-mix(in srgb, var(--bg, #f3efe6) 45%, transparent) 45%, transparent 100%); }
+/* 手機、平板：底部列在最下面，模糊區拉高到蓋過底部列後面；頂端少一點高度 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] .v3-edge--bottom { height: calc(110px + env(safe-area-inset-bottom)); }
+}
+/* 頂端列本身不再有底色或毛玻璃：字和按鈕直接浮在漸變模糊上（各寬度都一樣） */
+html[data-staff-ui][data-layout="v3"] .topbar,
+html[data-staff-ui][data-layout="v3"].v3-scrolled .topbar,
+html[data-staff-ui][data-layout="v3"][data-glass="solid"].v3-scrolled .topbar {
+  background: transparent; border-color: transparent; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* 泡泡打開時，邊緣模糊也一起蓋在霧下面 */
+html.v3-fog[data-layout="v3"] .v3-edge { opacity: 0; }
+
 /* 減少動態效果、省電模式：上面的動畫全部不播（載入時只顯示文字與停好的路線） */
 @media (prefers-reduced-motion: reduce) {
   [data-layout="v3"] *, [data-layout="v3"] *::before, [data-layout="v3"] *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; }
@@ -446,3 +489,48 @@ html[data-layout="v3"][data-perf-saver="on"] *, html[data-layout="v3"][data-perf
 @property --v3-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes v3-hue { to { --v3-a: 360deg; } }
 @media (prefers-reduced-motion: reduce) { [data-layout="v3"] .sidebar__files::before { animation: none; } }
+
+/* ===== 11-29 手機底部列縮成一般大小；側欄抽屜打開時底部列讓開 =====
+   使用者：「左側選單被底部列擋住，而且底部列太大了，請調整成正常 size」
+   - 底部列 58→50px、每格 46→40px、圖示 23→21px；中間資料夾 62×48→52×40、加號 26→22px
+   - 抽屜打開（html[data-sidebar-open]）：底部列、資料夾鈕、泡泡、下緣模糊往下收起，不擋選單 */
+@media (max-width: 720px) {
+  [data-layout="v3"] body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+  [data-layout="v3"] .v3-tabbar { height: 50px; bottom: calc(8px + env(safe-area-inset-bottom)); border-radius: 25px; padding: 0 4px; }
+  [data-layout="v3"] .v3-tab { height: 40px; border-radius: 20px; }
+  [data-layout="v3"] .v3-tab .sicon { width: 21px; height: 21px; }
+  [data-layout="v3"] .v3-tab-ind { top: 4px; height: 40px; border-radius: 20px; }
+  [data-layout="v3"] .v3-files { width: 52px; height: 40px; margin-left: -26px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  [data-layout="v3"] .v3-files__face::before { top: -6px; width: 22px; height: 8px; }
+  [data-layout="v3"] .v3-files__badge { width: 22px; height: 22px; font-size: 18px; }
+  [data-layout="v3"] .v3-bubbles:not([hidden]) { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  [data-layout="v3"] .v3-edge--bottom { height: calc(90px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 900px) {
+  html[data-layout="v3"][data-sidebar-open] :is(.v3-tabbar, .v3-files, .v3-edge--bottom) {
+    transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none;
+  }
+  html[data-layout="v3"][data-sidebar-open] :is(.v3-bubbles, .v3-bubbles-scrim) { display: none !important; }
+}
+
+/* 11-29：首頁「打開我的檔案」鈕在新版版面字色和底色一樣（--on 沒有定義，字吃到連結色），看不到字 */
+html[data-layout="v3"] .folders-link__go, html[data-layout="v3"] .folders-link__go:visited { color: var(--card, #fff); }
+
+/* 11-29：手機底部列也做成半透明毛玻璃（使用者：「這裡應該一樣能改透明度吧」）
+   底色只留 55%，後面內容透過模糊看得到；和上下邊緣一樣不受「降低透明度」關閉 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] .v3-tabbar {
+    background: color-mix(in srgb, var(--card) 55%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3) !important; backdrop-filter: blur(16px) saturate(1.3) !important;
+    border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  }
+  html[data-layout="v3"] .v3-tab-ind { background: color-mix(in srgb, var(--surface, #fff) 80%, transparent); }
+}
+
+/* 11-29：往下滑時中間資料夾鈕跟底部列一起收起來（使用者：「這個怎麼下滑還沒有消失？」） */
+@media (max-width: 720px) {
+  html[data-layout="v3"] .v3-files { transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .28s; }
+  html[data-layout="v3"] .v3-tabbar.is-hidden ~ .v3-files:not([aria-expanded="true"]) {
+    transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none;
+  }
+}

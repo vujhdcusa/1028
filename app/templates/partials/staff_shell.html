@@ -142,6 +142,9 @@
 {# 側欄與內容區之間的分隔線（W9）：滑鼠拖拉、雙擊恢復預設、Tab 聚焦後左右方向鍵調整；收合與手機抽屜不顯示（由 CSS 控制） #}
 <div class="sidebar-resizer" data-sidebar-resizer role="separator" aria-orientation="vertical" aria-label="調整側欄寬度（左右方向鍵微調，連點兩下恢復預設）" aria-controls="staff-sidebar" aria-valuemin="208" aria-valuemax="480" aria-valuenow="256" tabindex="0" title="拖拉調整側欄寬度，連點兩下恢復預設"></div>
 <div class="sidebar-scrim" data-sidebar-scrim hidden></div>
+{# 11-29：上下邊緣分層漸變模糊（樣式在 layout-v3/student-sidebar.css，只在新版版面顯示） #}
+{% if is_student %}<div class="v3-edge v3-edge--top" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="v3-edge__tint"></i></div>
+<div class="v3-edge v3-edge--bottom" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="v3-edge__tint"></i></div>{% endif %}
 {% if is_student %}{% from "partials/student_tabbar_v3.html" import student_tabbar with context %}{{ student_tabbar(locks, sicon, student_grade(user)) }}{% endif %}
 {% if is_student and locks %}
 {# 鎖頭說明（11-28 使用者：要顯示原因，並給快速連結：小助手介紹實習、資管科官網、修業科目表） #}

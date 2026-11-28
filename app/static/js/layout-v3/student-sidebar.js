@@ -19,7 +19,19 @@
 
   // 電腦版頂端列：往下捲才出現毛玻璃底
   var root = document.documentElement;
-  function markScrolled() { root.classList.toggle("v3-scrolled", window.scrollY > 8); }
+  // 11-29：上下邊緣的漸變模糊跟著捲動淡入淡出（頂端：捲 0～60px 由淡到滿；底部：離底 60px 內慢慢消失）
+  var edgeFrame = 0;
+  function markScrolled() {
+    root.classList.toggle("v3-scrolled", window.scrollY > 8);
+    if (edgeFrame) return;
+    edgeFrame = requestAnimationFrame(function () {
+      edgeFrame = 0;
+      var y = window.scrollY, left = document.documentElement.scrollHeight - window.innerHeight - y;
+      root.style.setProperty("--v3-edge-t", Math.min(1, Math.max(0, y / 60)).toFixed(3));
+      root.style.setProperty("--v3-edge-b", Math.min(1, Math.max(0, left / 60)).toFixed(3));
+    });
+  }
+  window.addEventListener("resize", markScrolled, { passive: true });
   markScrolled();
   window.addEventListener("scroll", markScrolled, { passive: true });
 
