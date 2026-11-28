@@ -104,14 +104,14 @@
 <aside class="sidebar" id="staff-sidebar" aria-label="主要導覽">
   <div class="sidebar__head">
     <a class="sidebar__brand" href="{{ home_href }}" title="回首頁"><span class="brand__mark" aria-hidden="true">IM</span><span class="sidebar__brand-text">{% if user.role == "admin" %}學習歷程系統<small>管理後台</small>{% else %}資管科學習歷程<small>{{ role_label }}</small>{% endif %}</span></a>
+    {% if is_student %}
+    {# 全部展開／全部收合：一顆圖示鈕來回切換（11-28 使用者：兩顆合成一顆）；11-29 移進標題列，不再自己占一整列 #}
+    <div class="sidebar__fold">
+      <button type="button" class="sidebar__fold-btn" data-groups-toggle aria-label="全部收合" title="全部收合"><span class="sidebar__fold-icon" data-fold-icon="close">{{ sicon("fold") }}</span><span class="sidebar__fold-icon" data-fold-icon="open" hidden>{{ sicon("unfold") }}</span></button>
+    </div>
+    {% endif %}
     <button type="button" class="sidebar__close" data-sidebar-close aria-label="關閉選單">×</button>
   </div>
-  {% if is_student %}
-  {# 全部展開／全部收合：一顆圖示鈕來回切換（11-28 使用者：兩顆合成一顆） #}
-  <div class="sidebar__fold">
-    <button type="button" class="sidebar__fold-btn" data-groups-toggle aria-label="全部收合" title="全部收合"><span class="sidebar__fold-icon" data-fold-icon="close">{{ sicon("fold") }}</span><span class="sidebar__fold-icon" data-fold-icon="open" hidden>{{ sicon("unfold") }}</span></button>
-  </div>
-  {% endif %}
   <nav class="sidebar__scroll" aria-label="功能分類">
     {% for group_name, group_icon, items in groups %}
         <section class="sidebar__group" data-sidebar-group="{{ group_name }}">

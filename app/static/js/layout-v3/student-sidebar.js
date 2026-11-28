@@ -136,6 +136,11 @@
   if (loader) {
     var timer = null;
     var hide = function () { clearTimeout(timer); loader.hidden = true; };
+    // 11-29 修正：點了只開視窗、不換頁的連結（例如首頁桌面的紙卡）也跳出「資料載入中」。
+    // 原因：這裡在捕獲階段先判斷，頁面自己的程式還沒來得及取消換頁。
+    // 改成 0.3 秒到時再確認兩件事：點擊沒被頁面取消，而且瀏覽器真的開始換頁（beforeunload 有發生）。
+    var leaving = false;
+    window.addEventListener("beforeunload", function () { leaving = true; });
     document.addEventListener("click", function (event) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       var a = event.target.closest && event.target.closest("a[href]");
@@ -145,7 +150,9 @@
       if (url.origin !== location.origin || /\.(docx|zip|pdf|xlsx|png|jpe?g)$/i.test(url.pathname)) return;
       if (url.pathname === location.pathname && url.search === location.search) return;  // 同一頁、只換錨點
       clearTimeout(timer);
+      leaving = false;
       timer = setTimeout(function () {
+        if (event.defaultPrevented || !leaving) return;
         // 每次重新播：先拿掉再放回，動畫才會從頭開始
         var clone = loader.cloneNode(true);
         clone.hidden = false;

@@ -562,3 +562,50 @@ html.rz-zoom-on .rz-history-float .bio-history-button:disabled { opacity: 1; col
     left: calc(var(--sb-w) + var(--sb-gap, 12px) * 2 + 12px);
   }
 }
+
+/* 11-29：「全部收合／展開」移進側欄標題列（使用者：原本自己占一整列，空太大），靠右放在系名旁邊 */
+[data-layout="v3"] .sidebar__head .sidebar__fold { margin: 0 0 0 auto; flex: none; }
+[data-layout="v3"] .sidebar__head .sidebar__fold + .sidebar__close { margin-left: -6px; }
+[data-layout="v3"] .sidebar__head .sidebar__brand { flex: 0 1 auto; min-width: 0; }
+[data-layout="v3"] .sidebar__head .sidebar__brand-text { white-space: nowrap; }
+
+/* 11-29：電腦、平板沒有底部列，下緣漸變模糊只會把最下面的內容弄糊（使用者：「為什麼底下有一列模糊」）→ 只在手機（墊在底部列後面）保留 */
+@media (min-width: 721px) {
+  html[data-layout="v3"] .v3-edge--bottom { display: none !important; }
+}
+
+/* 11-29：電腦版右下角「我的檔案」比照參考網站「開始創作」的樣子（使用者），用我們自己的寫法重做：
+   - 深藍膠囊、白色「＋ 我的檔案」（拿掉資料夾圖示）
+   - 2px 霓虹彩虹邊沿著外框轉（粉、橘、綠、藍；不用紫色）
+   - 外面的光霧收小，只貼著按鈕一點點柔光，不再向外擴占位置 */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files { height: 46px; }
+  [data-layout="v3"] .v3-files__face {
+    gap: 10px; padding: 0 22px; font-size: 15px; letter-spacing: .04em;
+    background: linear-gradient(180deg, #252c47, #131a2e);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+  }
+  [data-layout="v3"] .v3-files__face > .sicon { display: none; }
+  [data-layout="v3"] .v3-files__plus {
+    position: static; width: auto; height: auto; background: none; color: #fff; font-size: 20px; font-weight: 500; line-height: 1;
+  }
+  [data-layout="v3"] .v3-files__glow { inset: -2px; }
+  [data-layout="v3"] .v3-files__glow::before {
+    background: conic-gradient(from 0deg, #ff5fa2, #ffb057, #ffe27a, #3be3a5, #4fb4ff, #4f7dff, #ff5fa2);
+    animation-duration: 4s;
+  }
+  [data-layout="v3"] .v3-files::before {
+    inset: 2px; border-radius: 26px; filter: blur(10px); opacity: .45;
+    background: conic-gradient(from 0deg, #ff5fa2, #ffb057, #3be3a5, #4fb4ff, #ff5fa2);
+    animation-duration: 4s;
+  }
+  [data-layout="v3"] .v3-files:hover::before { opacity: .65; }
+  [data-layout="v3"] .v3-files:hover .v3-files__plus { transform: rotate(90deg); }
+}
+
+/* 11-29：側欄窄的時候（例如 1040 寬只剩 224px），標題列左右留白縮小，系名不被收合鈕擠到 */
+[data-layout="v3"] .sidebar__head { padding: 0 .5rem 0 .75rem; }
+[data-layout="v3"] .sidebar__head .sidebar__fold-btn { width: 36px; }
+@media (min-width: 901px) and (max-width: 1180px) {
+  html[data-layout="v3"]:not([data-sb-resized]) .sidebar__head .sidebar__brand-text { font-size: 14px; }
+}
