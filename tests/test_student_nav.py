@@ -79,7 +79,7 @@ def test_mobile_menu_button_controls_the_main_menu(client):
 ])
 def test_my_data_pages_show_tabs_with_the_current_one_marked(client, path, current):
     html = client.get(path).get_data(as_text=True)
-    tabs = re.search(r'<nav class="localnav" aria-label="我的資料".*?</nav>', html, re.S).group(0)  # F1：10 格分頁列改成區域導覽列
+    tabs = re.search(r'<nav class="localnav[^"]*" aria-label="我的資料[^"]*".*?</nav>', html, re.S).group(0)  # F1：10 格分頁列改成區域導覽列
 
     assert re.findall(r'aria-current="page">([^<]+)</a>', tabs) == [current]
     for label in ("成績單", "證照", "活動與經歷"):
@@ -89,7 +89,7 @@ def test_my_data_pages_show_tabs_with_the_current_one_marked(client, path, curre
 
 def test_other_pages_have_no_my_data_tabs(client):
     for path in ("/student/dashboard", "/student/graduation-check"):
-        assert 'class="localnav"' not in client.get(path).get_data(as_text=True), path
+        assert 'class="localnav' not in client.get(path).get_data(as_text=True), path
 
 
 def test_home_puts_the_next_step_before_the_route_map(client):

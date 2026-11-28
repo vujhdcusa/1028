@@ -89,8 +89,8 @@ def test_student_dashboard_exposes_a_personal_journey_layout():
     # F2：五年資料夾搬到總覽，首頁沒有資料夾、只有入口
     assert b"data-folders" not in response.data and b"data-year-folder=" not in response.data
     overview = client.get("/student/my-data")
-    assert b"data-folders" in overview.data
-    assert overview.data.count(b"data-year-folder=") == 5
+    assert b"data-md-card=" in overview.data  # 2026-11-28：總覽預設是分類卡，年級是篩選
+    assert client.get("/student/my-data?grade=1").data.count(b"data-year-folder=") == 1
 
 
 def test_student_portfolio_page_stays_in_the_shared_student_experience():

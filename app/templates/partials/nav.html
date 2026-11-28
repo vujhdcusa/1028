@@ -136,7 +136,7 @@
 {% set megas = {
   "目標與備審": {"id": "mega-goal", "groups": [("準備備審", [("目標校系", url_for("student.target_list"))] + ([("備審資料", gap_href)] if student_progress.program else []) + [("自傳", url_for("student.autobiography"), autobiography_lock_note if autobiography_lock_note is defined else None)])],
                  "quick": [("表單下載", url_for("forms.form_list")), ("搜尋功能與資料", url_for("main.student_search"))]},
-  "我的五年": {"id": "mega-years", "groups": [("回顧", [("五年路線", url_for("main.student_dashboard"))] + ([("我的資料夾", url_for("student.my_data"))] if overview_on else []))],
+  "我的五年": {"id": "mega-years", "groups": [("回顧", [("五年路線", url_for("main.student_dashboard"))] + ([("我的資料總覽", url_for("student.my_data"))] if overview_on else []))],
                "quick": [("匯出五年資料（Word）", url_for("student.journey_docx")), ("怎麼操作", url_for("main.help_page"))]},
   "我的資料": {"id": "mega-data", "groups": data_groups, "quick": data_quick},
 } %}
@@ -158,7 +158,6 @@
       {% for label, href, current in items %}
       <span class="mainnav__item">
       <a href="{{ href }}"{% if current %} aria-current="{{ 'true' if label == '我的資料' else 'page' }}"{% endif %}>{{ label }}</a>
-      {% if label in mega_ids %}<button type="button" class="mega-toggle" data-mega-toggle aria-expanded="false" aria-controls="{{ mega_ids[label] }}" aria-label="展開{{ label }}選單"><span class="mega-toggle__caret" aria-hidden="true"></span></button>{% endif %}
       </span>
       {% endfor %}
       {# 小助手規劃的待辦：放主選單、顯示數字；有等你同意的計畫時亮一個點 #}
@@ -194,26 +193,7 @@
       </div>
     </div>
   </div>
-  {# F1：大型下拉面板（電腦）；手機同一份面板變成全螢幕的第二層，有「‹ 返回」 #}
-  {% for label, href, current in items %}{% if label in mega_ids %}{% set m = megas[label] %}
-  <div class="mega" id="{{ m.id }}" role="region" aria-label="{{ label }}選單" data-mega-panel hidden>
-    <div class="mega__grid">
-      <div class="mega__main">
-        <a class="mega__title" href="{{ href }}">{{ label }} →</a>
-        {% for group, links in m.groups %}
-        <section class="mega__group" aria-labelledby="{{ m.id }}-g{{ loop.index }}">
-          <h3 class="mega__h" id="{{ m.id }}-g{{ loop.index }}">{{ group }}</h3>
-          <ul>{% for item in links %}<li><a class="mega__link" href="{{ item[1] }}">{{ item[0] }}</a>{% if item[2] %}<small class="mega__note">{{ item[2] }}</small>{% endif %}</li>{% endfor %}</ul>
-        </section>
-        {% endfor %}
-      </div>
-      <div class="mega__side">
-        <h3 class="mega__h">快速連結</h3>
-        <ul>{% for text, link in m.quick %}<li><a class="mega__quick" href="{{ link }}">{{ text }}</a></li>{% endfor %}</ul>
-      </div>
-    </div>
-  </div>
-  {% endif %}{% endfor %}
+  {# 2026-11-28 使用者覺得動線太複雜：電腦版不再有小箭頭下拉面板，頂端列點字直接到那一頁。手機主選單照舊一次列出全部。 #}
   {# 手機主選單（F123-9）：按「選單」全螢幕展開，五個區塊一次全部列出來，每塊有圖示、標題，子頁直接列在下面（不再進第二層）。
      圖示沿用底部分頁列那五個；目前所在頁用 aria-current 標出來。 #}
   {% set mm_icons = {
@@ -244,20 +224,13 @@
       {% endfor %}
     </div>
   </div>
-  <div class="mega-scrim" data-mega-scrim hidden></div>
 </header>
 {% if in_data %}
-{# F1：「區域導覽列」（蘋果產品頁那種）取代原本 10 格分頁列：左邊是區名，右邊是常用連結；
-   「目前頁名 ▾」按鈕打開完整清單，目前所在頁標 aria-current。手機上常用連結收進清單前面，只留按鈕。 #}
-{% set current_label = active if active in data_tabs|map("first")|list else ("我的檔案" if active == "我的檔案" else "我的資料") %}
-<nav class="localnav" aria-label="我的資料" data-localnav>
+{# 2026-11-28 使用者覺得動線太複雜：「我的資料」的分類一排全部攤開，不用再按「▾」展開，也不放重複的快速連結。
+   手機上這一排可以左右滑，目前所在的分類會自動捲進畫面。 #}
+<nav class="localnav localnav--flat" aria-label="我的資料的分類" data-localnav>
   <div class="localnav__inner">
-    <a class="localnav__title" href="{{ data_tabs[0][1] }}">我的資料</a>
-    <div class="localnav__right">
-      {% for text, link in data_quick if text != "總覽" %}<a class="localnav__quick" href="{{ link }}"{% if text == active %} aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}
-      <button type="button" class="localnav__toggle" data-localnav-toggle aria-expanded="false" aria-controls="localnav-list">{{ current_label }}<span class="localnav__caret" aria-hidden="true"> ▾</span></button>
-    </div>
-    <ul class="localnav__list" id="localnav-list" hidden>
+    <ul class="localnav__row">
       {% for label, href in data_tabs %}
       <li><a href="{{ href }}"{% if label == active %} aria-current="page"{% endif %}>{{ label }}</a></li>
       {% endfor %}

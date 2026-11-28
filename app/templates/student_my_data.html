@@ -11,28 +11,19 @@
 {{ page_band("我的資料總覽") }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-my-data.css') }}">
 <div class="page page--banded md-page">
-  <p class="muted md-intro">先選年級打開資料夾，裡面依分類列出那一年的資料；每一類都能看全部或直接新增。</p>
-  {# F2（2026-11-28）：五年資料夾從首頁搬到這裡，沿用首頁原本的資料來源與樣式（.folders／.folder-tab／.folder-panel／.drawer） #}
-  <section class="md-folder" aria-label="我的資料夾">
-    <section class="folders" data-folders aria-label="五年資料夾">
-      <div class="folder-scroll" data-folder-scroll>
-        <div class="folder-tabs" role="tablist" aria-label="選擇年級">
-          {% for year in folder.journey.years %}
-          <button class="folder-tab" type="button" role="tab" id="tab-{{ year.grade }}" aria-controls="year-{{ year.grade }}"
-                  style="--year: var(--year-{{ year.grade }}, var(--accent));"
-                  data-initial="{{ 'true' if year.grade == folder.initial_grade else 'false' }}">
-            <span class="folder-tab__name">{{ year.label }}</span>
-            {% if year.grade == folder.journey.current_grade %}<span class="folder-tab__now">目前</span>{% endif %}
-            <span class="folder-tab__count">{{ year.count }} 筆</span>
-          </button>
-          {% endfor %}
-        </div>
-      </div>
-      {% for year in folder.journey.years %}
-      <div class="folder-panel" role="tabpanel" id="year-{{ year.grade }}" aria-labelledby="tab-{{ year.grade }}"
-           style="--year: var(--year-{{ year.grade }}, var(--accent));" data-year-folder="{{ year.grade }}">
+  <p class="muted md-intro">點一個分類就能看全部或新增；想只看某一年，按上面的年級。</p>
+  {# 2026-11-28 使用者覺得動線太複雜：年級改成一排篩選（連結，不靠程式也能用），不再是「選年級 → 打開資料夾 → 再選分類」 #}
+  <nav class="md-grade" aria-label="依年級篩選">
+    <a href="{{ url_for('student.my_data') }}"{% if not selected_year %} aria-current="page"{% endif %}>全部</a>
+    {% for year in folder.journey.years %}
+    <a href="{{ url_for('student.my_data', grade=year.grade) }}"{% if selected_year and selected_year.grade == year.grade %} aria-current="page"{% endif %}>{{ year.label }}{% if year.grade == folder.journey.current_grade %}<small>（目前）</small>{% endif %} <span class="md-grade__n">{{ year.count }}</span></a>
+    {% endfor %}
+  </nav>
+  {% if selected_year %}{% set year = selected_year %}
+  <section class="md-folder" aria-labelledby="md-year-title">
+      <div class="folder-panel" style="--year: var(--year-{{ year.grade }}, var(--accent));" data-year-folder="{{ year.grade }}">
         <div class="folder-panel__head">
-          <h2>{{ year.label }}</h2>
+          <h2 id="md-year-title">{{ year.label }}的資料</h2>
           <span class="muted small">{{ year.count }} 筆</span>
         </div>
         {% set plan = folder.plans.get(year.grade) %}
@@ -79,13 +70,11 @@
           {% endfor %}
         </div>
       </div>
-      {% endfor %}
-      {% if folder.journey.unsorted_count %}
-      <p class="notice mt-1">有 {{ folder.journey.unsorted_count }} 筆資料還沒填年級，補上年級就會放進資料夾。</p>
-      {% endif %}
-    </section>
   </section>
-  <h2 class="md-all-title">全部年級一次看</h2>
+  {% else %}
+  {% if folder.journey.unsorted_count %}
+  <p class="notice mb-1">有 {{ folder.journey.unsorted_count }} 筆資料還沒填年級，補上年級就能用年級篩選找到。</p>
+  {% endif %}
   {% for group in groups %}
   <section class="md-group" aria-labelledby="md-group-{{ loop.index }}">
     <h2 id="md-group-{{ loop.index }}" class="md-group__title">{{ group.group }}</h2>
@@ -107,6 +96,7 @@
     </div>
   </section>
   {% endfor %}
+  {% endif %}
 </div>
 {% endblock %}
 

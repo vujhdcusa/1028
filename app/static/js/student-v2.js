@@ -191,38 +191,17 @@
       bar.appendChild(tab);
     });
     document.body.appendChild(bar);
-    // 表單下載、怎麼操作、修改密碼這些頁面沒有「目前分頁」，縮小後會一格都不剩，所以不縮小。
-    var current = bar.querySelector("[aria-current]");
-    // 縮小後只剩一顆圖示鈕，要給讀得出來的名稱；展開後拿掉，改用看得到的文字。
-    function setMin(on) {
-      bar.classList.toggle("is-min", on);
-      if (!on) { current.removeAttribute("aria-label"); return; }
-      var name = current.querySelector("span").textContent;
-      current.setAttribute("aria-label", "目前在：" + name + "，按一下展開選單");
-    }
-    var last = window.scrollY;
-    window.addEventListener("scroll", function () {
-      var y = window.scrollY;
-      if (!current || Math.abs(y - last) < 6) { return; }
-      setMin(y > last && y > 120);
-      last = y;
-    }, { passive: true });
-    bar.addEventListener("click", function (event) {
-      if (bar.classList.contains("is-min") && event.target.closest("[aria-current]")) {
-        event.preventDefault();
-        setMin(false);
-      }
-    });
+    // 2026-11-28 使用者：動線要簡單，底部列固定顯示五格，往下滑也不縮成圓鈕（原本縮小的做法在 83849cb8）。
   }
 
   // A1（走查 B 批）：手機分頁列改成單列可左右滑後，目前所在的那一格要自動捲到分頁列中間。
   // 只捲分頁列本身（改它的 scrollLeft），整頁不會跟著捲；開啟「減少動態效果」時不用平滑捲動。
   function centerCurrentSubnavTab() {
-    var current = document.querySelector(".subnav a[aria-current]");
+    var current = document.querySelector(".subnav a[aria-current], .localnav__row a[aria-current]");
     if (!current) { return; }
     var scroller = current.parentElement;
     while (scroller && scroller.scrollWidth <= scroller.clientWidth + 1) {
-      if (scroller.classList && scroller.classList.contains("subnav")) { return; }
+      if (scroller.classList && (scroller.classList.contains("subnav") || scroller.classList.contains("localnav__row"))) { return; }
       scroller = scroller.parentElement;
     }
     if (!scroller) { return; }

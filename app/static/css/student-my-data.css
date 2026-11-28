@@ -80,3 +80,19 @@
   .md-page { overflow-x: clip; }
 }
 @media (prefers-reduced-motion: reduce) { .md-folder .folder-scroll::after { transition: none; } }
+
+/* 2026-11-28 動線簡化：年級篩選一排（電腦換行，手機左右滑），目前選的用實心 */
+.md-grade { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 1.5rem; }
+.md-grade a {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; white-space: nowrap;
+}
+.md-grade a:hover { border-color: var(--accent); }
+.md-grade a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.md-grade a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
+.md-grade small { font-size: .8rem; font-weight: 500; }
+.md-grade__n { font-size: .85rem; opacity: .75; }
+@media (max-width: 720px) {
+  .md-grade { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .md-grade::-webkit-scrollbar { display: none; }
+}

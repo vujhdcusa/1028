@@ -320,8 +320,12 @@ def my_data():
     if not feature_switches.is_enabled("my_data_overview"):
         return redirect(url_for("student.learning_profile"))
     user = get_current_user()
+    # 2026-11-28 動線簡化：預設看「全部」分類卡；網址帶 ?grade=N 才只看那個年級（年級是篩選，不再是資料夾）
+    grade = request.args.get("grade", type=int)
+    folder = my_data_folder(user, grade)
+    selected = next((year for year in folder["journey"]["years"] if year["grade"] == grade), None) if grade else None
     return render_template("student_my_data.html", user=user, groups=my_data_cards(user),
-                           folder=my_data_folder(user, request.args.get("grade", type=int)))
+                           folder=folder, selected_year=selected)
 
 
 @student_bp.get("/student/ai-data")

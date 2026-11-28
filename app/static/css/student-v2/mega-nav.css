@@ -196,3 +196,20 @@ html[data-ui="student-v2"] .masthead--student .mainnav__item > a { min-width: 0;
   .mega, .mega-scrim, .mmenu:not([hidden]) { animation: none; }
   .mega-toggle__caret, .localnav__caret { transition: none; }
 }
+
+/* 2026-11-28 動線簡化：「我的資料」分類一排全部攤開（不用「▾」展開）。電腦可換行，手機單列左右滑 */
+.localnav--flat .localnav__inner { padding: 6px; }
+.localnav__row { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; padding: 0; list-style: none; min-width: 0; width: 100%; }
+.localnav__row a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  color: var(--ink); text-decoration: none; font-weight: 600; white-space: nowrap;
+}
+.localnav__row a:hover { background: var(--accent-soft); }
+.localnav__row a:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.localnav__row a[aria-current="page"] { background: var(--ink); color: var(--on); font-weight: 700; }
+@media (max-width: 720px) {
+  .localnav--flat .localnav__inner { padding: 4px; }
+  .localnav__row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .localnav__row::-webkit-scrollbar { display: none; }
+  .localnav__row a { padding: 0 14px; }
+}

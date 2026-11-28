@@ -34,8 +34,8 @@ def test_desktop_header_and_tabs_at_largest_slider(browser, tmp_path):
     with open_page(browser, client, "/student/files", width=1280, height=720, storage={"ui-fs": "24"}) as page:
         page.wait_for_timeout(400)
         assert page.evaluate(HEIGHT) < 80, "電腦版頂端列不能折成兩行"
-        assert page.evaluate(CUT, ".localnav__inner") == [], "區域導覽列最右邊的連結不能被切掉"  # F1：10 格分頁列改成區域導覽列
-        assert page.evaluate("document.querySelector('.localnav__toggle').textContent.replace('▾', '').trim()") == "我的檔案"
+        assert page.evaluate(CUT, ".localnav__inner") == [], "分類列的連結不能被切掉"  # 2026-11-28：分類一排攤開，可以換行
+        assert page.evaluate("document.querySelector('.localnav__row [aria-current=page]').textContent.trim()") == "我的檔案"
 
 
 @pytest.mark.parametrize("storage", [{}, {"ui-fs": "24"}])
@@ -83,7 +83,8 @@ def test_phone_subnav_tabs_stay_compact(browser, tmp_path):
     client = login(make_app(tmp_path))
     with open_page(browser, client, "/student/files", width=375, head_css=DOUBLE) as page:
         page.wait_for_timeout(300)
-        assert page.evaluate("document.querySelector('.localnav__inner').getBoundingClientRect().height") <= 66  # F1：手機只剩區名和「目前頁名 ▾」一列
+        # 2026-11-28：手機分類列只佔一列，其餘左右滑
+        assert page.evaluate("new Set([...document.querySelectorAll('.localnav__row a')].map(a => Math.round(a.getBoundingClientRect().top))).size") == 1
 
 
 def test_year_notice_is_not_clipped_at_large_text(browser, tmp_path):

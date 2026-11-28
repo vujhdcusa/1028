@@ -78,7 +78,7 @@ def test_manual_credential_upload_confirms_without_ocr(app, client, monkeypatch,
 
 
 def tabs_html(html):
-    return re.search(r'<nav class="localnav" aria-label="我的資料".*?</nav>', html, re.S).group(0)
+    return re.search(r'<nav class="localnav[^"]*" aria-label="我的資料[^"]*".*?</nav>', html, re.S).group(0)
 
 
 def test_navigation_has_separate_transcript_and_credential_items(client):
