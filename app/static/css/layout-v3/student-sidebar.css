@@ -48,3 +48,155 @@ html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__lock { display: none;
 
 /* 手機、平板沒有實體鍵盤：不顯示「/」提示 */
 @media (pointer: coarse) { [data-layout="v3"] .sidebar__kbd { display: none; } }
+
+/* 每一項都有自己的圖示（11-28 使用者：「每一個分頁旁邊加上一個圖標」），不用小圓點 */
+[data-layout="v3"] .sidebar__items .sidebar__dot { display: none; }
+[data-layout="v3"] .sidebar__items .sidebar__mini { display: inline-flex; flex: none; width: 20px; justify-content: center; opacity: .85; }
+[data-layout="v3"] .sidebar__items .sidebar__link { gap: 10px; }
+[data-layout="v3"] .sidebar__items .sidebar__link[aria-current="page"] .sidebar__mini { opacity: 1; }
+
+/* 全部展開／全部收合：兩顆圖示鈕，放在搜尋框下面靠右 */
+[data-layout="v3"] .sidebar__fold { display: flex; justify-content: flex-end; gap: 4px; margin: 0 12px 2px; }
+[data-layout="v3"] .sidebar__fold-btn {
+  width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px;
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+}
+[data-layout="v3"] .sidebar__fold-btn::after { content: ""; position: absolute; inset: -4px; }
+[data-layout="v3"] .sidebar__fold-btn { position: relative; }
+[data-layout="v3"] .sidebar__fold-btn:hover { background: var(--accent-soft); color: var(--ink); }
+html[data-layout="v3"][data-sidebar="collapsed"] .sidebar__fold { display: none; }
+
+/* ---------- 手機底部列（720px 以下才出現） ---------- */
+.v3-tabbar, .v3-files, .v3-bubbles, .v3-bubbles-scrim { display: none; }
+@media (max-width: 720px) {
+  [data-layout="v3"] body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  [data-layout="v3"] .v3-tabbar {
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; z-index: 60;
+    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); height: 58px; padding: 0 6px;
+    border-radius: 29px; border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .16);
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .28s;
+  }
+  [data-layout="v3"] .v3-tabbar.is-hidden { transform: translateY(calc(100% + 24px)); opacity: 0; }
+  [data-layout="v3"] .v3-tab {
+    position: relative; display: flex; align-items: center; justify-content: center; height: 46px; margin: 0 2px;
+    border-radius: 23px; color: var(--muted); text-decoration: none;
+  }
+  [data-layout="v3"] .v3-tab .sicon { width: 23px; height: 23px; }
+  [data-layout="v3"] .v3-tab.is-on { background: var(--surface, #fff); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .10); }
+  [data-layout="v3"] .v3-tab.is-on .sicon { stroke-width: 2.3; }
+  [data-layout="v3"] .v3-tab--slot { pointer-events: none; }
+  /* 長按時跳出名稱 */
+  [data-layout="v3"] .v3-tab.is-peek::after {
+    content: attr(data-v3-label); position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+    white-space: nowrap; font-size: 14px; padding: 4px 10px; border-radius: 10px; background: var(--ink); color: var(--card);
+  }
+
+  /* 中間「我的檔案」：資料夾＋小加號，凸出一點、不要太大 */
+  [data-layout="v3"] .v3-files {
+    display: flex; position: fixed; z-index: 62; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+    width: 52px; height: 52px; margin-left: -26px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  }
+  [data-layout="v3"] .v3-files__text { display: none; }
+}
+/* 電腦、平板：右下角浮動鈕「＋ 我的檔案」（小幫手往上讓位） */
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-files {
+    display: flex; position: fixed; z-index: 62; right: 24px; bottom: 24px; height: 48px; padding: 0; border: 0;
+    border-radius: 24px; background: transparent; cursor: pointer;
+  }
+}
+[data-layout="v3"] .v3-files__face {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%;
+  padding: 0 18px; border-radius: inherit; color: #fff; font-weight: 700; font-size: 15px;
+  background: linear-gradient(135deg, #1f2a44, #0c447c);
+}
+@media (max-width: 720px) { [data-layout="v3"] .v3-files__face { padding: 0; } }
+[data-layout="v3"] .v3-files__face .sicon { width: 22px; height: 22px; }
+[data-layout="v3"] .v3-files__plus {
+  position: absolute; left: calc(50% + 4px); top: calc(50% - 2px); width: 13px; height: 13px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; background: #fff; color: #0c447c; font-weight: 800;
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);
+}
+@media (min-width: 721px) { [data-layout="v3"] .v3-files__plus { left: 30px; top: 12px; } }
+/* 外圈慢慢轉的彩色光暈（我們的顏色，不用紫色） */
+/* 光暈只在外圈：外框不轉，裡面一大片彩色方塊在轉，露出來的只有一圈 */
+[data-layout="v3"] .v3-files__glow {
+  position: absolute; inset: -3px; border-radius: inherit; overflow: hidden;
+}
+[data-layout="v3"] .v3-files__glow::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 300%; aspect-ratio: 1; margin: -150% 0 0 -150%;
+  background: conic-gradient(from 0deg, #FAC775, #5DCAA5, #378ADD, #F0997B, #FAC775);
+  animation: v3-spin 6s linear infinite;
+}
+@keyframes v3-spin { to { transform: rotate(1turn); } }
+[data-layout="v3"] .v3-files:hover .v3-files__plus,
+[data-layout="v3"] .v3-files[aria-expanded="true"] .v3-files__plus { transform: translateY(-4px) rotate(90deg); }
+[data-layout="v3"] .v3-files:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+
+/* 泡泡選單：從按鈕彈出，一顆一顆出來 */
+[data-layout="v3"] .v3-bubbles:not([hidden]) {
+  display: grid; gap: 10px; position: fixed; z-index: 61; right: 24px; bottom: 84px; width: min(300px, calc(100vw - 32px));
+}
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-bubbles:not([hidden]) {
+    left: 50%; right: auto; transform: translateX(-50%); bottom: calc(90px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(3, 1fr); width: calc(100vw - 24px);
+  }
+}
+[data-layout="v3"] .v3-bubbles-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(0, 0, 0, .28); }
+[data-layout="v3"] .v3-bubble {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px 6px 6px; border-radius: 24px;
+  background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; border: 1px solid var(--line);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .14);
+  animation: v3-pop .32s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(var(--i) * 35ms);
+}
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-bubble { flex-direction: column; gap: 4px; padding: 8px 4px; border-radius: 18px; text-align: center; font-size: 13px; }
+}
+[data-layout="v3"] .v3-bubble__dot {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--c); color: #fff;
+}
+[data-layout="v3"] .v3-bubble.is-locked { opacity: .7; }
+[data-layout="v3"] .v3-bubble.is-locked .v3-bubble__dot { background: var(--muted); }
+@keyframes v3-pop { from { opacity: 0; transform: translateY(16px) scale(.6); } to { opacity: 1; transform: none; } }
+
+/* ---------- 圖示小動作（滑過或按下時動一下，約 0.3 秒） ---------- */
+[data-layout="v3"] .sidebar__link .sicon, [data-layout="v3"] .v3-tab .sicon, [data-layout="v3"] .sidebar__group-title .sicon { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+[data-layout="v3"] .sidebar__link:hover .sicon, [data-layout="v3"] .sidebar__group-title:hover .sicon, [data-layout="v3"] .v3-tab:active .sicon { transform: translateY(-2px) rotate(-6deg) scale(1.08); }
+[data-layout="v3"] .sidebar__group-title[aria-expanded="true"] .sidebar__chev { transition: transform .25s; }
+
+/* 減少動態效果、省電模式：都不動 */
+@media (prefers-reduced-motion: reduce) {
+  [data-layout="v3"] .v3-files__glow::before, [data-layout="v3"] .v3-bubble { animation: none; }
+  [data-layout="v3"] .v3-tabbar, [data-layout="v3"] .sicon, [data-layout="v3"] .v3-files__plus { transition: none; }
+}
+html[data-layout="v3"][data-perf-saver="on"] .v3-files__glow::before { animation: none; }
+
+/* 手機頂端列不放標誌（11-28 使用者：收進選單裡），只留選單、搜尋、通知、頭像 */
+@media (max-width: 720px) { [data-layout="v3"] .topbar__brand { display: none; } }
+
+/* 電腦版（側欄一直在）：頂端列不要空框（11-28 使用者：「空空的，為什麼有兩個搜尋」）
+   - 搜尋只留側欄裡那個；頂端列沒有外框、沒有底色，通知和帳號浮在右上角
+   - 往下捲才淡淡出現毛玻璃底，避免字和內容疊在一起 */
+@media (min-width: 901px) {
+  [data-layout="v3"] .topbar .student-search-link { display: none; }
+  html[data-staff-ui][data-layout="v3"] .topbar {
+    background: transparent; border-color: transparent; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .25s, border-color .25s;
+  }
+  html[data-staff-ui][data-layout="v3"].v3-scrolled .topbar {
+    background: color-mix(in srgb, var(--card) 80%, transparent); border-color: var(--line);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  html[data-staff-ui][data-layout="v3"][data-glass="solid"].v3-scrolled .topbar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* 實習履歷：紙維持真的 A4 寬，由 student-sidebar.js 等比例縮小，不讓紙超出畫面 */
+[data-layout="v3"] .rz-paper { min-width: 0; }
+[data-layout="v3"] .rz-page { max-width: none; }
+
+/* 小幫手的位置由 js/assistant-window.js 計算，會避開底部列與「我的檔案」浮動鈕 */

@@ -243,6 +243,10 @@
 {# 頁面標題列：左邊色塊是頁名，右邊是麵包屑。
    用法：{{ page_band("成績與證照") }} 或 {{ page_band("確認資料", [("成績與證照", url)]) }} #}
 {% macro page_band(title, crumbs=[], note="") %}
+{# 2026-11-28 新版版面：學生頁標題跟側欄名稱一致（開關關閉時照舊） #}
+{% if new_layout is defined and new_layout and request.path.startswith("/student") %}
+{% set title = {"實習": "企業實習", "專題與作品集": "實務專題", "學習檔案": "課程學習成果", "證照": "檢定證照", "獎狀": "競賽／獎狀", "小助手寫自傳": "自傳"}.get(title, title) %}
+{% endif %}
 <div class="band">
   {% if caller is defined %}
   <div class="band__title band__title--with-help"><h1>{{ title }}</h1>{{ caller() }}</div>

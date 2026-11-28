@@ -100,14 +100,14 @@
   {% endif %}
 
   {# 專題、實習、學習檔案都能貼連結（簡報太大時可以放雲端硬碟再貼網址）；只有專題有「請小助手分析」 #}
-  {% set link_mode = portfolio and (portfolio.category == "project" or portfolio.category in LEARNING_OUTCOME_CATEGORIES) %}
+  {% set link_mode = portfolio and (portfolio.category in ("project", "works") or portfolio.category in LEARNING_OUTCOME_CATEGORIES) %}
   {% if link_mode %}
   {% set has_links = portfolio.evidence_items|selectattr("external_url")|selectattr("is_available")|list|length > 0 %}
   <section class="sheet mt-1" aria-labelledby="project-links-title">
     {# 走查 L5：專題維持展開；實習、學習檔案已經有連結或頁面有錯誤時展開，否則收合 #}
-    <details class="sheet-fold"{% if portfolio.category == "project" or has_links or error %} open{% endif %}>
-    <summary>{% set link_n = portfolio.evidence_items|selectattr("external_url")|selectattr("is_available")|list|length %}<h2 id="project-links-title">{{ "作品連結" if portfolio.category == "project" else "相關連結" }}（{{ link_n }}）</h2><span class="muted small">{{ "・可新增" if not link_n else "・點開看或新增" }}</span></summary>
-    <p>{% if portfolio.category == "project" %}可逐一加入 GitHub、YouTube、企劃書或其他作品網址。{% else %}檔案太大時，可以上傳到雲端硬碟後貼網址（Google 雲端、Canva、OneDrive 都可以）。{% endif %}檔案可另外上傳到下方佐證區。</p>
+    <details class="sheet-fold"{% if portfolio.category in ("project", "works") or has_links or error %} open{% endif %}>
+    <summary>{% set link_n = portfolio.evidence_items|selectattr("external_url")|selectattr("is_available")|list|length %}<h2 id="project-links-title">{{ "作品連結" if portfolio.category in ("project", "works") else "相關連結" }}（{{ link_n }}）</h2><span class="muted small">{{ "・可新增" if not link_n else "・點開看或新增" }}</span></summary>
+    <p>{% if portfolio.category in ("project", "works") %}可逐一加入 GitHub、YouTube、企劃書或其他作品網址。{% else %}檔案太大時，可以上傳到雲端硬碟後貼網址（Google 雲端、Canva、OneDrive 都可以）。{% endif %}檔案可另外上傳到下方佐證區。</p>
     <ul data-project-links>{% for item in portfolio.evidence_items if item.external_url and item.is_available %}<li><b>{{ item.display_name }}</b>
       {{ link_preview(item) }}
       <form method="post" action="{{ url_for('student.evidence_delete', evidence_id=item.id) }}" data-confirm="確定要移除「{{ item.display_name }}」這個連結嗎？" style="display:inline">
@@ -117,10 +117,10 @@
     <form method="post" action="{{ url_for('student.evidence_upload', portfolio_id=portfolio.id) }}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="field">連結名稱<input name="link_name" maxlength="150"></label>
-      <label class="field">{{ "作品網址" if portfolio.category == "project" else "網址" }}<input type="url" name="external_url" maxlength="500" required></label>
+      <label class="field">{{ "作品網址" if portfolio.category in ("project", "works") else "網址" }}<input type="url" name="external_url" maxlength="500" required></label>
       <button class="button button--small" type="submit">新增連結</button>
     </form>
-    {% if portfolio.category == "project" %}
+    {% if portfolio.category in ("project", "works") %}
     <p class="small muted">新增連結後請重新確認作品內容。</p>
     {% if ai_on("project_analyze") %}<a class="button button--line" href="{{ url_for('student.project_analyze', portfolio_id=portfolio.id) }}">請小助手分析</a>
     {% else %}<p class="small muted" data-ai-closed>管理員已關閉這項 AI 功能（請小助手分析）。</p>{% endif %}

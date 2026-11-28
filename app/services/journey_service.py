@@ -20,16 +20,17 @@ CATEGORY_LABELS = {
     "internship": "實習",
     "coursework": "學習檔案",
     "award": "獎狀",
+    "works": "作品集",  # 2026-11-28：自己貼 GitHub 連結的作品，和學校規範的實務專題分開
 }
 
 # 實習與學習檔案：可傳簡報檔、可貼雲端連結、可請 AI 整理，也都算專題作品。各處都用這個常數，不要再寫死。
-LEARNING_OUTCOME_CATEGORIES = ("internship", "coursework")
+LEARNING_OUTCOME_CATEGORIES = ("internship", "coursework", "works")
 
 # 由學生自行新增的經歷與作品（成績與證照來自上傳的文件）
-EXPERIENCE_CATEGORIES = ["activity", "competition", "service", "leadership", "project", "internship", "coursework", "award"]
+EXPERIENCE_CATEGORIES = ["activity", "competition", "service", "leadership", "project", "internship", "coursework", "award", "works"]
 
 # 不在五年地圖六個欄裡的經歷分類，地圖上放到哪一欄。
-MAP_FOLDER_OF = {"project": "activity", "internship": "activity", "coursework": "activity", "award": "competition"}
+MAP_FOLDER_OF = {"project": "activity", "internship": "activity", "coursework": "activity", "award": "competition", "works": "activity"}
 
 GRADE_LABELS = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}
 

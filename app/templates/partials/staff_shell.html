@@ -38,6 +38,9 @@
   "present": '<path d="M4 4.5h16v10H4z"/><path d="M12 14.5v4M8.5 20h7"/>',
   "map": '<path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
   "search": '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+  "route": '<path d="M5 18c3-8 6 2 9-6s4-4 5-6"/><circle cx="5" cy="18" r="1.8"/><circle cx="19" cy="6" r="1.8"/>',
+  "unfold": '<path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/>',
+  "fold": '<path d="m7 4 5 5 5-5"/><path d="m7 20 5-5 5 5"/>',
 }[name] | safe }}</svg>{% endmacro %}
 
 {% macro staff_shell(user, active="") %}
@@ -45,7 +48,7 @@
 {% set is_student = user.role == "student" %}
 {% set groups = student_nav_groups(user, has_transfer_record is defined and has_transfer_record) if is_student else staff_nav_groups(user) %}
 {% set locks = student_nav_locks(user) if is_student else {} %}
-{% set cur_href = staff_nav_current(groups, active, request.full_path.rstrip("?") if is_student else request.path) %}
+{% set cur_href = student_nav_current(groups, request.full_path.rstrip("?")) if is_student else staff_nav_current(groups, active, request.path) %}
 {% set name = user.display_name or user.username %}
 {% set role_label = {"teacher": "導師", "staff": "科助", "admin": "系統管理員", "student": "學生"}.get(user.role, "") %}
 {% set grade_names = "一二三四五" %}
@@ -102,6 +105,11 @@
     <label class="visually-hidden" for="sidebar-search-q">搜尋功能或我的資料</label>
     {{ sicon("search") }}<input id="sidebar-search-q" type="search" name="q" maxlength="60" placeholder="搜尋功能或資料" data-sidebar-search><kbd class="sidebar__kbd" aria-hidden="true">/</kbd>
   </form>
+  {# 全部展開、全部收合（11-28 使用者：用圖示，不要寫成文字） #}
+  <div class="sidebar__fold" role="group" aria-label="分組開合">
+    <button type="button" class="sidebar__fold-btn" data-groups-all="open" aria-label="全部展開" title="全部展開">{{ sicon("unfold") }}</button>
+    <button type="button" class="sidebar__fold-btn" data-groups-all="close" aria-label="全部收合" title="全部收合">{{ sicon("fold") }}</button>
+  </div>
   {% endif %}
   <nav class="sidebar__scroll" aria-label="功能分類">
     {% for group_name, group_icon, items in groups %}
@@ -114,7 +122,7 @@
       <ul class="sidebar__items" id="sbg-{{ loop.index }}">
         {% for label, href, icon in items %}
         {% if label in locks %}{% set open_at = "專" ~ grade_names[locks[label][0] - 1] %}
-        <li><a class="sidebar__link sidebar__link--locked" href="{{ href }}" data-lock-title="{{ label }}" data-lock-grade="{{ open_at }}開放" data-lock-note="{{ locks[label][1] }}" title="{{ label }}（{{ open_at }}開放）"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon("lock") }}</span><span class="sidebar__text">{{ label }}</span><span class="sidebar__lock">{{ sicon("lock") }}{{ open_at }}</span></a></li>
+        <li><a class="sidebar__link sidebar__link--locked" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} data-lock-title="{{ label }}" data-lock-grade="{{ open_at }}開放" data-lock-note="{{ locks[label][1] }}" title="{{ label }}（{{ open_at }}開放）"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon("lock") }}</span><span class="sidebar__text">{{ label }}</span><span class="sidebar__lock">{{ sicon("lock") }}{{ open_at }}</span></a></li>
         {% else %}
         <li><a class="sidebar__link" href="{{ href }}"{% if href == cur_href %} aria-current="page"{% endif %} title="{{ label }}"><span class="sidebar__dot" aria-hidden="true"></span><span class="sidebar__mini" aria-hidden="true">{{ sicon(icon) }}</span><span class="sidebar__text">{{ label }}</span></a></li>
         {% endif %}
@@ -131,6 +139,7 @@
 {# 側欄與內容區之間的分隔線（W9）：滑鼠拖拉、雙擊恢復預設、Tab 聚焦後左右方向鍵調整；收合與手機抽屜不顯示（由 CSS 控制） #}
 <div class="sidebar-resizer" data-sidebar-resizer role="separator" aria-orientation="vertical" aria-label="調整側欄寬度（左右方向鍵微調，連點兩下恢復預設）" aria-controls="staff-sidebar" aria-valuemin="208" aria-valuemax="480" aria-valuenow="256" tabindex="0" title="拖拉調整側欄寬度，連點兩下恢復預設"></div>
 <div class="sidebar-scrim" data-sidebar-scrim hidden></div>
+{% if is_student %}{% from "partials/student_tabbar_v3.html" import student_tabbar with context %}{{ student_tabbar(locks, sicon) }}{% endif %}
 {% if is_student and locks %}
 {# 鎖頭說明（11-28 使用者：要顯示原因，並給快速連結：小助手介紹實習、資管科官網、修業科目表） #}
 <dialog class="lock-dialog" id="sidebar-lock-dialog" aria-labelledby="lock-dialog-title">

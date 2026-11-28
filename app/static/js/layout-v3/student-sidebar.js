@@ -17,6 +17,87 @@
     search.focus();
   });
 
+  // 電腦版頂端列：往下捲才出現毛玻璃底
+  var root = document.documentElement;
+  function markScrolled() { root.classList.toggle("v3-scrolled", window.scrollY > 8); }
+  markScrolled();
+  window.addEventListener("scroll", markScrolled, { passive: true });
+
+  // 實習履歷的 A4 紙：側欄占掉寬度（或被拉寬）時，整疊紙等比例縮小，不改紙寬與換行（和自傳的 a4-fit.js 同一個做法）
+  var paper = document.querySelector(".rz-paper");
+  if (paper) {
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:210mm;height:1px";
+    document.body.appendChild(probe);
+    var pageW = probe.getBoundingClientRect().width + 2;
+    probe.remove();
+    var fitPaper = function () {
+      paper.style.zoom = "";
+      var avail = paper.clientWidth;
+      if (!avail) return;
+      var z = Math.min(1, avail / pageW);
+      paper.style.zoom = z < 0.999 ? z.toFixed(4) : "";
+    };
+    fitPaper();
+    if (window.ResizeObserver) new ResizeObserver(fitPaper).observe(paper.parentElement);
+    else window.addEventListener("resize", fitPaper);
+  }
+
+  // 全部展開／全部收合：只按「狀態不一樣」的分組標題，沿用 staff-shell.js 的開合與記憶
+  document.querySelectorAll("[data-groups-all]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var want = button.getAttribute("data-groups-all") === "open" ? "true" : "false";
+      document.querySelectorAll("#staff-sidebar .sidebar__group-title").forEach(function (title) {
+        if (title.getAttribute("aria-expanded") !== want) title.click();
+      });
+    });
+  });
+
+  // 手機底部列：往下滑藏起來、往上滑就回來（中間「我的檔案」鈕一直在）
+  var bar = document.querySelector("[data-v3-tabbar]");
+  if (bar) {
+    var lastY = window.scrollY;
+    window.addEventListener("scroll", function () {
+      var y = window.scrollY;
+      if (Math.abs(y - lastY) < 8) return;
+      bar.classList.toggle("is-hidden", y > lastY && y > 80);
+      lastY = y;
+    }, { passive: true });
+    // 長按跳出名稱（只有圖示，怕看不懂）
+    bar.querySelectorAll("[data-v3-label]").forEach(function (tab) {
+      var timer = null;
+      tab.addEventListener("touchstart", function () { timer = setTimeout(function () { tab.classList.add("is-peek"); }, 450); }, { passive: true });
+      ["touchend", "touchcancel", "touchmove"].forEach(function (name) {
+        tab.addEventListener(name, function () { clearTimeout(timer); setTimeout(function () { tab.classList.remove("is-peek"); }, 600); }, { passive: true });
+      });
+    });
+  }
+
+  // 「我的檔案」泡泡選單
+  var files = document.querySelector("[data-v3-files]");
+  var bubbles = document.querySelector("[data-v3-bubbles]");
+  var scrim = document.querySelector("[data-v3-bubbles-scrim]");
+  function setBubbles(open) {
+    if (!files || !bubbles) return;
+    bubbles.hidden = !open;
+    if (scrim) scrim.hidden = !open;
+    files.setAttribute("aria-expanded", String(open));
+    if (open) { var first = bubbles.querySelector("a"); if (first) first.focus(); }
+  }
+  if (files && bubbles) {
+    files.addEventListener("click", function () { setBubbles(bubbles.hidden); });
+    if (scrim) scrim.addEventListener("click", function () { setBubbles(false); });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !bubbles.hidden) { setBubbles(false); files.focus(); }
+      if (bubbles.hidden || (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "ArrowRight" && event.key !== "ArrowLeft")) return;
+      var items = Array.prototype.slice.call(bubbles.querySelectorAll("a"));
+      var at = items.indexOf(document.activeElement);
+      var step = (event.key === "ArrowDown" || event.key === "ArrowRight") ? 1 : -1;
+      items[(at + step + items.length) % items.length].focus();
+      event.preventDefault();
+    });
+  }
+
   var dialog = document.getElementById("sidebar-lock-dialog");
   if (!dialog || typeof dialog.showModal !== "function") return;
   var title = dialog.querySelector("[data-lock-title]");
@@ -24,9 +105,10 @@
   var note = dialog.querySelector("[data-lock-note]");
   var go = dialog.querySelector("[data-lock-go]");
 
-  document.querySelectorAll(".sidebar__link--locked").forEach(function (link) {
+  document.querySelectorAll(".sidebar__link--locked, .v3-bubble.is-locked").forEach(function (link) {
     link.addEventListener("click", function (event) {
       event.preventDefault();
+      setBubbles(false);
       title.textContent = link.getAttribute("data-lock-title");
       grade.textContent = link.getAttribute("data-lock-grade");
       note.textContent = link.getAttribute("data-lock-note");

@@ -1,0 +1,51 @@
+{# 新版版面（2026-11-28）：學生手機底部列＋「我的檔案」泡泡選單。由 partials/staff_shell.html 在學生時載入。
+   - 底部列只有圖示（11-28 使用者：「文字拿掉，只留圖示動畫」），每格有讀屏名稱，長按跳出名稱。
+   - 中間「我的檔案」：資料夾＋小加號，比旁邊的格子大一點、凸出一點（11-28 使用者：「不要那麼大」）。
+   - 往下滑整條藏起來、往上滑就回來；中間的鈕一直浮著。
+   - 按中間的鈕（電腦版是右下角的浮動鈕）彈出彩色泡泡，選要放什麼。還沒到年級的顯示鎖頭。 #}
+{% macro student_tabbar(locks, sicon) %}
+{% set p = request.path %}
+{% set tab_now = "home" if p == "/student/dashboard" else
+   ("plan" if p.startswith(("/student/targets", "/student/matching", "/student/pathways", "/student/schedule", "/student/transfer-plans", "/student/agent")) and not p.startswith("/student/targets/") else
+   ("review" if p.startswith(("/student/workbench", "/student/targets/", "/student/package-exclusions")) else
+   ("grad" if p.startswith("/student/graduation") else ""))) %}
+{% set tabs = [
+  ("home", "首頁（我的五年）", url_for("main.student_dashboard"), "route"),
+  ("plan", "我要升學", url_for("student.target_list"), "target"),
+  ("review", "備審資料", url_for("student.workbench"), "file"),
+  ("grad", "畢業門檻", url_for("student.graduation_check"), "grad"),
+] %}
+{% set bubbles = [
+  ("成績單", url_for("student.learning_profile_upload_page", type="transcript"), "file", "#378ADD", None),
+  ("檢定證照", url_for("student.learning_profile_upload_page", type="credential"), "check", "#1D9E75", None),
+  ("課程學習成果", url_for("student.portfolio_new", category="coursework"), "book", "#BA7517", None),
+  ("企業實習", url_for("student.portfolio_new", category="internship"), "briefcase", "#D85A30", locks.get("企業實習")),
+  ("實務專題", url_for("student.portfolio_new", category="project"), "present", "#D4537E", locks.get("實務專題")),
+  ("競賽／獎狀", url_for("award.award_upload_page"), "award", "#639922", None),
+  ("幹部、社團、志工", url_for("student.portfolio_new", category="leadership"), "people", "#185FA5", None),
+  ("作品集", url_for("student.portfolio_new", category="works"), "spark", "#993C1D", None),
+] %}
+<nav class="v3-tabbar" aria-label="常用功能" data-v3-tabbar>
+  {% for key, label, href, icon in tabs[:2] %}
+  <a class="v3-tab{% if tab_now == key %} is-on{% endif %}" href="{{ href }}" aria-label="{{ label }}" data-v3-label="{{ label }}"{% if tab_now == key %} aria-current="page"{% endif %}>{{ sicon(icon) }}</a>
+  {% endfor %}
+  <span class="v3-tab v3-tab--slot" aria-hidden="true"></span>
+  {% for key, label, href, icon in tabs[2:] %}
+  <a class="v3-tab{% if tab_now == key %} is-on{% endif %}" href="{{ href }}" aria-label="{{ label }}" data-v3-label="{{ label }}"{% if tab_now == key %} aria-current="page"{% endif %}>{{ sicon(icon) }}</a>
+  {% endfor %}
+</nav>
+<button type="button" class="v3-files" data-v3-files aria-expanded="false" aria-controls="v3-bubbles" aria-label="我的檔案：選擇要放什麼資料">
+  <span class="v3-files__glow" aria-hidden="true"></span>
+  <span class="v3-files__face">{{ sicon("folder") }}<span class="v3-files__plus" aria-hidden="true">+</span><span class="v3-files__text">我的檔案</span></span>
+</button>
+<div class="v3-bubbles" id="v3-bubbles" role="menu" aria-label="要放什麼資料" data-v3-bubbles hidden>
+  {% for label, href, icon, color, lock in bubbles %}
+  <a class="v3-bubble{% if lock %} is-locked{% endif %}" role="menuitem" href="{{ href }}" style="--c: {{ color }}; --i: {{ loop.index0 }};"
+     {% if lock %}data-lock-title="{{ label }}" data-lock-grade="專{{ '一二三四五'[lock[0] - 1] }}開放" data-lock-note="{{ lock[1] }}"{% endif %}>
+    <span class="v3-bubble__dot">{{ sicon("lock" if lock else icon) }}</span><span class="v3-bubble__text">{{ label }}</span>
+  </a>
+  {% endfor %}
+  <a class="v3-bubble v3-bubble--all" role="menuitem" href="{{ url_for('student.my_data') }}" style="--c: #5F5E5A; --i: {{ bubbles|length }};"><span class="v3-bubble__dot">{{ sicon("folder") }}</span><span class="v3-bubble__text">打開我的檔案</span></a>
+</div>
+<div class="v3-bubbles-scrim" data-v3-bubbles-scrim hidden></div>
+{% endmacro %}

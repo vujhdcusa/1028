@@ -64,14 +64,14 @@ def student_nav_groups(user, has_transfer_record=False):
         item("課程學習成果", url_for("student.portfolio_list", category="coursework"), "book"),
     ]
     return [
-        ("首頁", "home", [("首頁（我的五年）", url_for("main.student_dashboard"), "home")]),
+        ("首頁", "route", [("首頁（我的五年）", url_for("main.student_dashboard"), "route")]),
         ("我的檔案", "folder", files),
         ("學校獎懲和缺曠", "award", [
             ("匯入獎懲", url_for("award.award_upload_page"), "file"),
-            ("幹部、社團、志工服務", url_for("student.portfolio_list", category="leadership"), "people"),
+            ("幹部、社團、志工服務", url_for("student.portfolio_list", category="clubs"), "people"),
             ("競賽／獎狀", url_for("student.awards"), "award"),
             ("匯入缺曠", url_for("attendance.records"), "calendar"),
-            ("作品集", url_for("student.portfolio_list", category="project") + "#portfolio-links", "spark"),
+            ("作品集", url_for("student.portfolio_list", category="works"), "spark"),
         ]),
         ("我要升學！", "school", [
             ("二技", url_for("student.target_list", track="twotech"), "school"),
@@ -81,16 +81,59 @@ def student_nav_groups(user, has_transfer_record=False):
             ("升學路線比較", url_for("student.pathways"), "swap"),
             ("升學時程", url_for("student.schedule"), "calendar"),
             ("插大準備", url_for("student.transfer_plans"), "list"),
-            ("目標校系與志願序", url_for("student.target_list"), "target"),
-            ("小助手升學規劃", url_for("agent_plan.proposals"), "spark"),
+            # 「目標校系與志願序」和「二技」是同一頁同一個分頁，拿掉重複的一項（11-28 逐項檢查）
+            # 「小助手升學規劃」原本連到的其實是「我的待辦」頁；請小助手規劃的按鈕在「推薦排序」頁
             ("我的待辦", url_for("agent_plan.issues"), "list"),
         ]),
-        ("備審資料", "file", [
-            ("備審資料", url_for("student.target_list") + "#my-targets-title", "file"),
-            ("自傳", url_for("student.autobiography"), "book"),
-        ]),
+        # 備審資料、自傳各自獨立（11-28 使用者：「自傳怎麼會跟備審合在一起？應該分開」）
+        ("備審資料", "file", [("備審資料", url_for("student.workbench"), "file")]),
+        ("自傳", "book", [("自傳", url_for("student.autobiography"), "book")]),
         ("畢業門檻", "grad", [("畢業門檻", url_for("student.graduation_check"), "grad")]),
     ]
+
+
+# 學生頁的「目前在哪一項」：照網址判斷（舊頁面傳來的名稱是舊選單的，例如自傳頁傳「備審資料」，不能用）。
+# 下面是「這些網址也算在這一項」的補充（前綴比對）。
+STUDENT_EXTRA_PATHS = {
+    "/student/workbench": ("/student/targets/", "/student/package-exclusions"),
+    "/student/learning-profile": ("/student/learning-profile/upload", "/student/learning-profile/documents"),
+}
+
+
+def student_current_href(groups, full_path):
+    """學生側欄要亮哪一項：先比完整網址（含 ?category=），再比路徑前綴，最後看補充表。新增、編輯經歷頁看 category 參數。"""
+    from urllib.parse import parse_qs, urlsplit
+    items = [href for _n, _i, rows in groups for _l, href, _ic in rows]
+    parts = urlsplit(full_path)
+    path, query = parts.path, parse_qs(parts.query)
+    for href in items:
+        if href == full_path:
+            return href
+    category = (query.get("category") or [None])[0]
+    if category and path.startswith("/student/portfolio"):
+        for href in items:
+            if href.startswith("/student/portfolio?") and f"category={category}" in href:
+                return href
+    best = None
+    for href in items:
+        bare = href.split("#")[0]
+        if "?" in bare:
+            continue
+        if path == bare or path.startswith(bare.rstrip("/") + "/"):
+            if best is None or len(bare) > len(best):
+                best = href
+    if best:
+        return best
+    # 沒帶分頁參數的「目標校系」就是二技分頁（預設）
+    if path == "/student/targets" and not query:
+        for href in items:
+            if href == "/student/targets?track=twotech":
+                return href
+    for href in items:
+        for prefix in STUDENT_EXTRA_PATHS.get(href, ()):
+            if path.startswith(prefix):
+                return href
+    return None
 
 
 def staff_nav_groups(user):

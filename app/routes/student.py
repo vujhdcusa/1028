@@ -1276,9 +1276,14 @@ def _record_status():
     return "confirmed" if request.form.get("confirm") else "draft"
 
 
+# 用專題那一套畫面（貼 GitHub 連結、請小助手分析）的分類：實務專題、作品集（2026-11-28 拆開）
+PROJECT_LIKE = ("project", "works")
+# 一頁列好幾類的清單（網址 ?category=<key>）：(頁名, 分類)
+CATEGORY_GROUPS = {"clubs": ("幹部、社團、志工服務", ("leadership", "activity", "service"))}
+
 def _portfolio_list_url(category, **params):
     # 專題、實習、學習檔案、獎狀各有自己的清單；其他分類回全部活動與經歷
-    if category in ("project", "internship", "coursework", "award"):
+    if category in ("project", "internship", "coursework", "award", "works"):
         params["category"] = category
     return url_for("student.portfolio_list", **params)
 
@@ -1286,10 +1291,11 @@ def _portfolio_list_url(category, **params):
 def _render_record_form(user, portfolio=None, values=None, error=None, next_path=None):
     """新增與編輯共用同一個表單頁（student_portfolio_form.html）。"""
     category = portfolio.category if portfolio else (values or {}).get("category")
-    categories = [key for key in EXPERIENCE_CATEGORIES if (key == "project") == (category == "project")]
+    # 專題與作品集（2026-11-28 拆成 project、works 兩類）用專題的表單；其他分類的選單不出現這兩類
+    categories = ([category] if category in PROJECT_LIKE else [key for key in EXPERIENCE_CATEGORIES if key not in PROJECT_LIKE])
     return render_template(
         "student_portfolio_form.html",
-        project_view=category == "project",
+        project_view=category in PROJECT_LIKE,
         list_url=_portfolio_list_url(category),
         user=user,
         portfolio=portfolio,
@@ -1322,17 +1328,22 @@ def portfolio_list():
         _attach_evidence(portfolio, attached, user)
         db.session.commit()
         flash_done(f"已新增「{values['title']}」。", user, program, before)
-        if not next_path and portfolio.category == "project" and portfolio.status == "draft":
+        if not next_path and portfolio.category in PROJECT_LIKE and portfolio.status == "draft":
             return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
         # 走查 R10：回到原分類的清單並捲到剛存的那一筆；成功訊息只留上面那一則
         return redirect(next_path or _portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     records = Portfolio.active().filter_by(student_id=user.id).order_by(Portfolio.created_at.desc()).all()
     # 帶了認得的分類只列那一類；沒帶或不認得，照舊列專題以外的所有分類
     active_category = request.args.get("category")
+    # 2026-11-28 新版側欄：「幹部、社團、志工服務」一頁同時列三類（category=clubs）
+    group_key = active_category if active_category in CATEGORY_GROUPS else None
     if active_category not in EXPERIENCE_CATEGORIES:
         active_category = None
-    project_view = active_category == "project"
-    categories = [active_category] if active_category else [key for key in EXPERIENCE_CATEGORIES if key != "project"]
+    project_view = active_category in PROJECT_LIKE
+    if group_key:
+        categories = list(CATEGORY_GROUPS[group_key][1])
+    else:
+        categories = [active_category] if active_category else [key for key in EXPERIENCE_CATEGORIES if key not in PROJECT_LIKE]
     visible_records = [record for record in records if record.category in categories]
     return render_template(
         "student_portfolio.html",
@@ -1343,6 +1354,7 @@ def portfolio_list():
         categories=categories,
         active_category=active_category,
         category_labels=CATEGORY_LABELS,
+        group_title=CATEGORY_GROUPS[group_key][0] if group_key else None,
         record_state=portfolio_state,
         fit=build_activity_fit(user, visible_records),
     )
@@ -1383,7 +1395,7 @@ def project_analyze(portfolio_id):
     from app.services import ai_gateway, deidentify, project_link_reader
     user = get_current_user()
     portfolio = owned_portfolio(portfolio_id, user)
-    if portfolio.category != "project":
+    if portfolio.category not in PROJECT_LIKE:
         abort(404)
     links = [item for item in portfolio.evidence_items if item.external_url and item.is_available]
     result, error, source = None, None, None
@@ -1621,8 +1633,8 @@ def _after_evidence_upload(portfolio, name):
     從活動頁卡片拖曳上傳的留在活動頁，捲到那張卡片並閃一下；在編輯頁上傳的捲到佐證區。"""
     flash(f"已把「{name}」加到「{portfolio.title}」的佐證。所有上傳過的檔案都在「我的資料 → 我的檔案」。")
     if request.form.get("return_to") == "list":
-        if portfolio.category == "project" and request.form.get("list_category") == "project":
-            return redirect(url_for("student.portfolio_list", category="project", added=portfolio.id, _anchor=f"record-{portfolio.id}"))
+        if portfolio.category in PROJECT_LIKE and request.form.get("list_category") == portfolio.category:
+            return redirect(url_for("student.portfolio_list", category=portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
         if portfolio.category in ("internship", "coursework") and request.form.get("list_category") == portfolio.category:
             # 走查 A3、C7：從各自的分類清單拖進來才回分類清單；從「全部」清單拖進來的回原本的全部清單
             return redirect(_portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
@@ -1670,7 +1682,7 @@ def evidence_delete(evidence_id):
         audit_service.record(user, "evidence.delete_blocked", "portfolio_evidence", evidence.id, commit=True)
         return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, locked=1))
     evidence.deleted_at = datetime.now(timezone.utc)  # 只標記，資料列保留（規格 M10）
-    project_link = portfolio.category == "project" and bool(evidence.external_url)
+    project_link = portfolio.category in PROJECT_LIKE and bool(evidence.external_url)
     if project_link:
         portfolio.status = "draft"  # 和新增連結一樣：作品內容變了，要學生重新確認
     audit_service.record(user, "evidence.delete", "portfolio_evidence", evidence.id)

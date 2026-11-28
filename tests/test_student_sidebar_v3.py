@@ -42,13 +42,21 @@ def test_switch_on_uses_the_left_sidebar_with_the_users_groups(tmp_path):
     assert re.search(r'<html[^>]*data-staff-ui="student"[^>]*data-layout="v3"', page)
     assert 'id="staff-sidebar"' in page and 'id="student-mainnav"' not in page
     groups = re.findall(r'class="sidebar__group-name">([^<]+)<', page)
-    assert groups == ["我的檔案", "學校獎懲和缺曠", "我要升學！", "備審資料"], groups
+    assert groups == ["我的檔案", "學校獎懲和缺曠", "我要升學！"], groups
     for label in ("成績單", "企業實習", "實習履歷", "實務專題", "檢定證照", "課程學習成果", "匯入獎懲",
                   "幹部、社團、志工服務", "競賽／獎狀", "匯入缺曠", "推薦排序", "升學時程", "自傳"):
         assert f'<span class="sidebar__text">{label}</span>' in page, label
     # 只有一個子項目的大類直接是一條連結：首頁、畢業門檻
     assert re.search(r'sidebar__link--solo" href="/student/dashboard"[^>]*aria-current="page"', page)
     assert re.search(r'sidebar__link--solo" href="/student/graduation-check"', page)
+    # 備審資料、自傳各自一項（11-28 使用者：不要合在一起）
+    assert re.search(r'sidebar__link--solo" href="/student/workbench"[^>]*title="備審資料"', page)
+    assert re.search(r'sidebar__link--solo" href="/student/autobiography"[^>]*title="自傳"', page)
+    # 每一項都連到不同的頁（11-28 逐項檢查：作品集原本和實務專題同一頁）
+    hrefs = re.findall(r'<a class="sidebar__link[^"]*" href="([^"]+)"', page.split('id="staff-sidebar"', 1)[1].split("</aside>", 1)[0])
+    assert len(hrefs) == len(set(hrefs)), hrefs
+    # 全部展開、全部收合是兩顆圖示鈕
+    assert 'data-groups-all="open" aria-label="全部展開"' in page and 'data-groups-all="close" aria-label="全部收合"' in page
 
 
 def test_search_box_sits_at_the_top_of_the_sidebar(tmp_path):
@@ -124,3 +132,80 @@ def test_phone_and_tablet_open_the_same_list_as_a_drawer(browser, tmp_path, widt
         box = page.evaluate("(() => { const r = document.getElementById('staff-sidebar').getBoundingClientRect(); return [r.left, r.right]; })()")
         assert box[0] >= -1 and box[1] <= width + 1, box
         assert page.is_visible("text=學校獎懲和缺曠")
+
+
+@pytest.mark.parametrize("path,label", [
+    ("/student/autobiography/overview", "自傳"),
+    ("/student/autobiography/versions", "自傳"),
+    ("/student/workbench", "備審資料"),
+    ("/student/targets/24", "備審資料"),
+    ("/student/targets", "二技"),
+    ("/student/targets?track=transfer", "插大"),
+    ("/student/learning-profile/upload?type=credential", "成績單"),
+])
+def test_current_item_by_url(tmp_path, path, label):
+    """照網址判斷目前在哪一項（不靠舊頁面傳來的名稱）；備審、自傳在沒有目標時會轉到目標校系，所以直接測判斷函式。"""
+    from app.services.staff_nav import student_current_href, student_nav_groups
+    from types import SimpleNamespace
+    app = _app(tmp_path)
+    with app.test_request_context():
+        groups = student_nav_groups(SimpleNamespace(student_profile=None))
+        labels = {href: name for _g, _i, rows in groups for name, href, _ic in rows}
+        assert labels.get(student_current_href(groups, path)) == label
+
+
+@pytest.mark.parametrize("path,label", [
+    ("/student/portfolio/new?category=coursework", "課程學習成果"),
+    ("/student/portfolio?category=works", "作品集"),
+    ("/student/portfolio?category=clubs", "幹部、社團、志工服務"),
+    ("/student/learning-profile/upload?type=transcript", "成績單"),
+    ("/student/agent/issues", "我的待辦"),
+])
+def test_each_page_lights_up_its_own_item(tmp_path, path, label):
+    page = _html(login(_app(tmp_path)), path)
+    lit = re.findall(r'aria-current="page"[^>]*title="([^"]+)"', page.split('id="staff-sidebar"', 1)[1].split("</aside>", 1)[0])
+    assert lit == [label], lit
+
+
+def test_works_and_clubs_pages_have_their_own_titles(tmp_path):
+    client = login(_app(tmp_path))
+    works = _html(client, "/student/portfolio?category=works")
+    assert re.search(r'<h1[^>]*>作品集</h1>', works) and "新增作品" in works
+    project = _html(client, "/student/portfolio?category=project")
+    assert re.search(r'<h1[^>]*>實務專題</h1>', project)
+    clubs = _html(client, "/student/portfolio?category=clubs")
+    assert re.search(r'<h1[^>]*>幹部、社團、志工服務</h1>', clubs)
+
+
+def test_page_titles_keep_old_names_when_switch_is_off(tmp_path):
+    page = _html(login(_app(tmp_path, on=False)), "/student/portfolio?category=project")
+    assert re.search(r'<h1[^>]*>專題與作品集</h1>', page)
+
+
+def test_phone_bottom_bar_and_my_files_bubbles(tmp_path):
+    page = _html(login(_app(tmp_path, grade=2)))
+    bar = page.split("data-v3-tabbar", 1)[1].split("</nav>", 1)[0]
+    labels = re.findall(r'aria-label="([^"]+)"', bar)
+    assert labels == ["首頁（我的五年）", "我要升學", "備審資料", "畢業門檻"], labels
+    assert re.search(r'class="v3-tab is-on" href="/student/dashboard"', bar)
+    assert '<span class="v3-tab v3-tab--slot"' in bar  # 中間留位置給「我的檔案」
+    bubbles = page.split('id="v3-bubbles"', 1)[1].split('data-v3-bubbles-scrim', 1)[0]
+    assert re.findall(r'class="v3-bubble__text">([^<]+)<', bubbles)[:8] == [
+        "成績單", "檢定證照", "課程學習成果", "企業實習", "實務專題", "競賽／獎狀", "幹部、社團、志工", "作品集"]
+    assert re.findall(r'class="v3-bubble is-locked"[^>]*data-lock-title="([^"]+)"', bubbles) == ["企業實習", "實務專題"]
+
+
+@pytest.mark.parametrize("width", [375])
+def test_phone_bottom_bar_hides_on_scroll_and_bubbles_open(browser, tmp_path, width):
+    client = login(_app(tmp_path, grade=2))
+    with open_page(browser, client, "/student/portfolio?category=coursework", width=width, height=700) as page:
+        page.wait_for_timeout(300)
+        assert page.is_visible("[data-v3-tabbar]") and page.is_visible("[data-v3-files]")
+        size = page.evaluate("document.querySelector('[data-v3-files]').getBoundingClientRect().width")
+        assert 44 <= size <= 56, size  # 不要太大
+        page.click("[data-v3-files]")
+        assert page.is_visible("#v3-bubbles")
+        page.keyboard.press("Escape")
+        assert not page.is_visible("#v3-bubbles")
+        assert not page.is_visible(".topbar__brand")  # 手機頂端列不放標誌
+        assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0

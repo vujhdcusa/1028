@@ -15,15 +15,22 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   } catch (_) { /* 儲存不可用時保留預設位置。 */ }
   const save = () => { try { localStorage.setItem(key, JSON.stringify(position)); } catch (_) {} };
   const bounds = () => {
-    const header = document.querySelector('.masthead');
+    const header = document.querySelector('.masthead, .topbar');
     // 自傳頁另有一條隱藏的分頁列（bio-mobile-bottom-bar），要找「看得到的那條」，否則小助手會蓋住分頁列（設計評審 S8）
-    const tabs = [...document.querySelectorAll('.sv2-tabbar')].find((el) => getComputedStyle(el).display !== 'none') || null;
+    // 新版版面（11-28）的底部列是 .v3-tabbar
+    const tabs = [...document.querySelectorAll('.sv2-tabbar, .v3-tabbar')].find((el) => getComputedStyle(el).display !== 'none') || null;
     const tabRect = tabs && tabs.getBoundingClientRect();
     const top = Math.max(12, header ? header.getBoundingClientRect().bottom + 12 : 12);
     // 分頁列往下捲縮成左下一顆（is-min）時，右側的空間讓出來，小助手可以拖到底（2026-11-25 使用者實測下不去）
     const tabsShown = tabRect && getComputedStyle(tabs).display !== 'none';
-    const minimized = tabs && tabs.classList.contains('is-min') && position.side === 'right';
-    const bottom = tabsShown && !minimized ? tabRect.top - 12 : innerHeight - 16;
+    const minimized = tabs && (tabs.classList.contains('is-min') || tabs.classList.contains('is-hidden')) && position.side === 'right';
+    let bottom = tabsShown && !minimized ? tabRect.top - 12 : innerHeight - 16;
+    // 新版版面電腦版右下角有「我的檔案」浮動鈕：小助手停在它上面，不要疊在一起
+    const files = document.querySelector('.v3-files');
+    if (files && position.side === 'right' && getComputedStyle(files).display !== 'none') {
+      const r = files.getBoundingClientRect();
+      if (r.right > innerWidth - 120) bottom = Math.min(bottom, r.top - 12);
+    }
     return { top, max: Math.max(top, bottom - launcher.offsetHeight), width: launcher.offsetWidth };
   };
   const place = () => {
@@ -46,10 +53,10 @@ document.querySelectorAll('[data-assistant]').forEach((root) => {
   const watchTabs = (bar) => new MutationObserver(replace).observe(bar, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver((records) => {
     records.forEach((r) => [...r.addedNodes].forEach((n) => {
-      if (n.nodeType === 1 && n.matches && n.matches('.sv2-tabbar')) { watchTabs(n); replace(); }
+      if (n.nodeType === 1 && n.matches && n.matches('.sv2-tabbar, .v3-tabbar')) { watchTabs(n); replace(); }
     }));
   }).observe(document.body, { childList: true });
-  const existingTabs = document.querySelector('.sv2-tabbar');
+  const existingTabs = document.querySelector('.sv2-tabbar, .v3-tabbar');
   if (existingTabs) watchTabs(existingTabs);
   window.addEventListener('load', replace);
   launcher.style.touchAction = 'none';
