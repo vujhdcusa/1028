@@ -159,6 +159,29 @@
     syncValue();
   }
 
+  // ---- 換頁後側欄停在原本捲到的位置（11-28 使用者） ----
+  // 離開前記下捲動位置（只存在這次瀏覽）；分組收合狀態還原後再對一次。
+  // 如果目前這一項不在看得到的範圍（例如從搜尋或泡泡進來），才把它捲進來。
+  const scroller = sidebar.querySelector(".sidebar__scroll");
+  if (scroller) {
+    const SCROLL_KEY = "staff-sidebar-scroll";
+    const save = () => { try { sessionStorage.setItem(SCROLL_KEY, String(Math.round(scroller.scrollTop))); } catch (e) { /* 不記住就算了 */ } };
+    const restore = () => {
+      let saved = null;
+      try { saved = sessionStorage.getItem(SCROLL_KEY); } catch (e) { /* 略過 */ }
+      if (saved !== null) scroller.scrollTop = Number(saved) || 0;
+      const current = scroller.querySelector('[aria-current="page"]');
+      if (current) {
+        const box = scroller.getBoundingClientRect(), r = current.getBoundingClientRect();
+        if (r.top < box.top || r.bottom > box.bottom) scroller.scrollTop += r.top - box.top - box.height / 3;
+      }
+    };
+    restore();
+    sidebar.addEventListener("click", (event) => { if (event.target.closest && event.target.closest("a[href]")) save(); });
+    scroller.addEventListener("scroll", () => { clearTimeout(scroller._t); scroller._t = setTimeout(save, 120); }, { passive: true });
+    window.addEventListener("pagehide", save);
+  }
+
   // 第一次畫面不播動畫，載入完成後才開
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("sb-ready")));
 })();

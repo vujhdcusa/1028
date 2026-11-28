@@ -133,6 +133,8 @@
     </section>
     {% endfor %}
   </nav>
+  {# 11-28 使用者：點側欄換頁後，捲動位置要停在原處，不要跳回最上面。這裡同步還原，畫面出來前就到位。 #}
+  <script>(function(){try{var n=document.querySelector("#staff-sidebar .sidebar__scroll"),v=sessionStorage.getItem("staff-sidebar-scroll");if(n&&v)n.scrollTop=+v;}catch(e){}})();</script>
   <div class="sidebar__foot">
     <button type="button" class="sidebar__collapse" data-sidebar-collapse aria-pressed="false" title="收合側欄">{{ sicon("collapse") }}<span class="sidebar__text">收合側欄</span></button>
   </div>

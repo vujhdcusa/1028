@@ -1,3 +1,16 @@
+## 2026-11-28｜Claude｜泡泡改九宮格彩虹弧、背景霧化；側欄「我的檔案」單一入口；換頁後側欄不跳回頂端（分支 claude/sidebar-1128）
+
+- 使用者：在「我的檔案」與「備審資料」相關頁面不需要右下角鈕；側欄「我的檔案」底下不必再列各項（點右下角鈕就看得到）；泡泡在電腦版超出畫面，要收成九宮格、像彩虹弧形展開；背景蓋一層霧、字微糊但看得到；點側欄某一項後，側欄捲動會跳回最上面，要停在原處。
+- 修改：
+  - `app/services/staff_nav.py`：「我的檔案」改成單一連結（`/student/my-data`），其底下各類頁面都亮它；抵免移到學校獎懲組、實習履歷移到備審資料組。
+  - `app/templates/partials/student_tabbar_v3.html`：我的檔案、備審資料（含自傳、實習履歷、目標校系、排除清單）頁面的電腦版右下角鈕隱藏；泡泡帶 `--col`、`--row` 位置。
+  - `app/static/css/layout-v3/student-sidebar.css`：泡泡 3×3 九宮格，中間欄抬高成弧形，從按鈕位置沿弧線飛出、由近到遠錯開；背景霧色＋頁面內容 `filter: blur(1.6px)`（不用 `backdrop-filter`，因為系統「降低透明度」時全站會關掉它，本機 Windows 正是這個設定）。
+  - `app/static/js/layout-v3/student-sidebar.js`：開泡泡時在 `<html>` 加 `v3-fog`。
+  - `app/templates/partials/staff_shell.html`、`app/static/js/staff-shell.js`：側欄捲動位置存在 sessionStorage，換頁時在畫面出來前同步還原；目前那一項不在看得到的範圍時才捲進來。教職員側欄也一起受惠。
+  - `tests/test_student_sidebar_v3.py`：更新分組與亮起斷言；新增捲動位置、右下角鈕隱藏、泡泡不超出畫面與霧化共 4 項。
+- 驗證：`tests/test_student_sidebar_v3.py` 33 項通過；`tests/test_my_data_categories.py` 17 項通過。5081 實測（Edge）：1280 與 375 寬泡泡 9 顆都沒有超出畫面；頁面內容 `blur(1.6px)`；側欄捲到 300 後點「插大」，換頁後仍是 300；my-data、workbench（轉到目標校系）、自傳頁右下角鈕不出現，首頁出現。
+- 下一步：等使用者看 5081；鉛筆排序、匯入獎懲 AI 分類仍待做。分支未合併、未推送。
+
 ## 2026-11-28｜Claude｜「我的檔案」放回右下角，在對應頁面消失（分支 claude/sidebar-1128）
 
 - 使用者：放在側欄太擠，要放回原位，並看參考網站「開始創作」在各頁的位置。

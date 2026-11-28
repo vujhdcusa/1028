@@ -373,6 +373,58 @@ html[data-layout="v3"]:not([data-sidebar="collapsed"]) .sidebar__group-title[ari
 [data-layout="v3"] .v3-loader__text { margin: 4px 0 0; color: var(--muted); }
 @keyframes v3-fade { from { opacity: 0; } }
 
+/* ===== 11-28 第六輪：泡泡改成九宮格，像彩虹一樣沿弧線從按鈕飛出；背景蓋一層霧 =====
+   - 3×3 九宮格；中間那一欄比兩邊高一點，排起來像一道彩虹的弧
+   - 每顆從按鈕的位置出發，越遠的越晚到，看起來是一圈一圈往外展開
+   - 背景：一層霧＋輕微模糊，後面的字還看得出來 */
+[data-layout="v3"] .v3-bubbles:not([hidden]) {
+  display: grid !important; grid-template-columns: repeat(3, 132px); gap: 12px 12px;
+  position: fixed; z-index: 61; right: 24px; left: auto; top: auto; bottom: 96px; width: auto; transform: none;
+  padding-top: 22px;
+}
+[data-layout="v3"] .v3-bubble {
+  flex-direction: column; justify-content: center; gap: 6px; min-height: 96px; padding: 10px 6px; border-radius: 22px;
+  text-align: center; font-size: 14px; line-height: 1.3;
+  /* 從右下角的按鈕出發 */
+  --fx: calc((2 - var(--col)) * 144px + 40px);
+  --fy: calc((2 - var(--row)) * 108px + 70px);
+  --lift: 0px;
+  transform: translateY(var(--lift));
+  animation: v3-arc .46s cubic-bezier(.25, 1.35, .45, 1) both;
+  animation-delay: calc((var(--col) * -1 + 2 + (2 - var(--row))) * 45ms);
+}
+/* 中間那一欄抬高：九宮格排成彩虹的弧 */
+[data-layout="v3"] .v3-bubble[style*="--col: 1"] { --lift: -18px; }
+[data-layout="v3"] .v3-bubble__dot { width: 40px; height: 40px; }
+@keyframes v3-arc {
+  0% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.25) rotate(-25deg); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(var(--lift)); }
+}
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-bubbles:not([hidden]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)); right: 12px; left: 12px; width: auto;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  [data-layout="v3"] .v3-bubble {
+    min-height: 88px; font-size: 13px;
+    /* 手機從底部列正中間的資料夾出發 */
+    --fx: calc((1 - var(--col)) * 112px);
+    --fy: calc((2 - var(--row)) * 100px + 70px);
+  }
+}
+/* 背景內容本身輕微模糊（字還看得出來）。用 filter 不用 backdrop-filter：
+   系統「降低透明度」時全站會關掉 backdrop-filter，這裡要照樣有霧的感覺（11-28 使用者要求）。 */
+[data-layout="v3"] :is(#main-content, #staff-sidebar, .topbar, .bg-squares) { transition: filter .25s; }
+html.v3-fog[data-layout="v3"] :is(#main-content, #staff-sidebar, .topbar, .bg-squares) { filter: blur(1.6px) saturate(.85); }
+html.v3-fog[data-layout="v3"][data-perf="lite"] :is(#main-content, #staff-sidebar, .topbar, .bg-squares) { filter: none; }
+/* 背景一層霧：變淡、輕微模糊，後面的東西還看得到 */
+[data-layout="v3"] .v3-bubbles-scrim:not([hidden]) {
+  background: color-mix(in srgb, var(--bg, #f3efe6) 55%, transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(.9); backdrop-filter: blur(3px) saturate(.9);
+  animation: v3-fade .25s both;
+}
+
 /* 減少動態效果、省電模式：上面的動畫全部不播（載入時只顯示文字與停好的路線） */
 @media (prefers-reduced-motion: reduce) {
   [data-layout="v3"] *, [data-layout="v3"] *::before, [data-layout="v3"] *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; }
@@ -383,7 +435,7 @@ html[data-layout="v3"][data-perf-saver="on"] *, html[data-layout="v3"][data-perf
    比照參考對象：在它自己會帶去的頁面（我的檔案總覽、新增經歷、上傳成績單或證照、匯入獎懲）就不顯示；
    手機中間的鈕在這些頁面改成亮起。內容底部多留空間，最後一段不會被按鈕蓋住。 */
 @media (min-width: 721px) {
-  [data-layout="v3"] .v3-files.is-here { display: none !important; }
+  [data-layout="v3"] .v3-files.is-hidden-desk { display: none !important; }
   [data-layout="v3"] main { padding-bottom: 96px; }
 }
 @media (max-width: 720px) {

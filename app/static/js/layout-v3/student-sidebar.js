@@ -160,6 +160,7 @@
     if (from) files = from;
     bubbles.hidden = !open;
     if (scrim) scrim.hidden = !open;
+    document.documentElement.classList.toggle("v3-fog", open);  // 背景內容蓋霧、字微糊
     fileButtons.forEach(function (b) { b.setAttribute("aria-expanded", String(open && b === files)); });
     if (open) { var first = bubbles.querySelector("a"); if (first) first.focus(); }
   }

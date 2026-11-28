@@ -53,26 +53,20 @@ def student_nav_groups(user, has_transfer_record=False):
     def item(label, href, icon):
         return (label, href, "lock" if label in locks else icon)
 
-    files = [item("成績單", url_for("student.learning_profile"), "file")]
-    if has_transfer_record:
-        files.append(item("抵免進度", url_for("transfer_credit.student_transfer_credit"), "swap"))
-    files += [
-        item("企業實習", url_for("student.portfolio_list", category="internship"), "briefcase"),
-        item("實習履歷", url_for("student.internship_resume"), "user"),
-        item("實務專題", url_for("student.portfolio_list", category="project"), "present"),
-        item("檢定證照", url_for("student.learning_profile_credentials"), "check"),
-        item("課程學習成果", url_for("student.portfolio_list", category="coursework"), "book"),
+    # 11-28 使用者：「我的檔案」底下各類點右下角的「我的檔案」就看得到，側欄只留一個入口
+    school = [
+        ("匯入獎懲", url_for("award.award_upload_page"), "file"),
+        ("幹部、社團、志工服務", url_for("student.portfolio_list", category="clubs"), "people"),
+        ("競賽／獎狀", url_for("student.awards"), "award"),
+        ("匯入缺曠", url_for("attendance.records"), "calendar"),
+        ("作品集", url_for("student.portfolio_list", category="works"), "spark"),
     ]
+    if has_transfer_record:
+        school.append(("抵免進度", url_for("transfer_credit.student_transfer_credit"), "swap"))
     return [
         ("首頁", "route", [("首頁（我的五年）", url_for("main.student_dashboard"), "route")]),
-        ("我的檔案", "folder", files),
-        ("學校獎懲和缺曠", "award", [
-            ("匯入獎懲", url_for("award.award_upload_page"), "file"),
-            ("幹部、社團、志工服務", url_for("student.portfolio_list", category="clubs"), "people"),
-            ("競賽／獎狀", url_for("student.awards"), "award"),
-            ("匯入缺曠", url_for("attendance.records"), "calendar"),
-            ("作品集", url_for("student.portfolio_list", category="works"), "spark"),
-        ]),
+        ("我的檔案", "folder", [("我的檔案", url_for("student.my_data"), "folder")]),
+        ("學校獎懲和缺曠", "award", school),
         ("我要升學！", "target", [
             ("二技", url_for("student.target_list", track="twotech"), "grad"),
             ("插大", url_for("student.target_list", track="transfer"), "school"),
@@ -89,6 +83,8 @@ def student_nav_groups(user, has_transfer_record=False):
         ("備審資料", "file", [
             ("備審資料", url_for("student.workbench"), "file"),
             ("自傳", url_for("student.autobiography"), "book"),
+            # 實習履歷也是要交出去的文件，和自傳放一起（側欄的「我的檔案」改成單一入口後搬過來）
+            item("實習履歷", url_for("student.internship_resume"), "user"),
         ]),
         ("畢業門檻", "grad", [("畢業門檻", url_for("student.graduation_check"), "grad")]),
     ]
@@ -97,8 +93,9 @@ def student_nav_groups(user, has_transfer_record=False):
 # 學生頁的「目前在哪一項」：照網址判斷（舊頁面傳來的名稱是舊選單的，例如自傳頁傳「備審資料」，不能用）。
 # 下面是「這些網址也算在這一項」的補充（前綴比對）。
 STUDENT_EXTRA_PATHS = {
+    # 我的檔案底下各類（成績單、證照、實習、專題、課程學習成果、新增經歷、原始檔）都算在「我的檔案」
+    "/student/my-data": ("/student/learning-profile", "/student/portfolio", "/student/files", "/student/evidence", "/student/award-records/upload"),
     "/student/workbench": ("/student/targets/", "/student/package-exclusions"),
-    "/student/learning-profile": ("/student/learning-profile/upload", "/student/learning-profile/documents"),
 }
 
 

@@ -42,8 +42,9 @@ def test_switch_on_uses_the_left_sidebar_with_the_users_groups(tmp_path):
     assert re.search(r'<html[^>]*data-staff-ui="student"[^>]*data-layout="v3"', page)
     assert 'id="staff-sidebar"' in page and 'id="student-mainnav"' not in page
     groups = re.findall(r'class="sidebar__group-name">([^<]+)<', page)
-    assert groups == ["我的檔案", "學校獎懲和缺曠", "我要升學！", "備審資料"], groups
-    for label in ("成績單", "企業實習", "實習履歷", "實務專題", "檢定證照", "課程學習成果", "匯入獎懲",
+    assert groups == ["學校獎懲和缺曠", "我要升學！", "備審資料"], groups  # 我的檔案改成單一入口
+    assert re.search(r'sidebar__link--solo" href="/student/my-data"', page)
+    for label in ("實習履歷", "匯入獎懲",
                   "幹部、社團、志工服務", "競賽／獎狀", "匯入缺曠", "推薦排序", "升學時程", "自傳"):
         assert f'<span class="sidebar__text">{label}</span>' in page, label
     # 只有一個子項目的大類直接是一條連結：首頁、畢業門檻
@@ -79,19 +80,17 @@ def test_brand_goes_to_the_students_own_home_not_the_visitor_page(tmp_path):
 def test_page_with_a_category_lights_up_only_its_own_item(tmp_path):
     page = _html(login(_app(tmp_path)), "/student/portfolio?category=coursework")
     lit = re.findall(r'aria-current="page" title="([^"]+)"', page)
-    assert lit == ["課程學習成果"], lit
+    assert lit == ["我的檔案"], lit  # 11-28：我的檔案底下的各類都亮「我的檔案」
 
 
-@pytest.mark.parametrize("grade,locked", [(1, ["企業實習", "實習履歷", "實務專題"]), (4, ["實務專題"]), (5, [])])
+@pytest.mark.parametrize("grade,locked", [(1, ["實習履歷"]), (4, []), (5, [])])
 def test_items_not_open_yet_show_a_lock_and_reason(tmp_path, grade, locked):
     page = _html(login(_app(tmp_path, grade=grade)))
     found = re.findall(r'sidebar__link--locked"[^>]*data-lock-title="([^"]+)"', page)
     assert found == locked, found
     if locked:
         assert 'id="sidebar-lock-dialog"' in page and "看修業科目表" in page
-        assert re.search(r'data-lock-title="實務專題" data-lock-grade="專五開放" data-lock-note="實務專題在專五', page)
-    else:
-        assert 'id="sidebar-lock-dialog"' not in page
+        assert re.search(r'data-lock-title="實習履歷" data-lock-grade="專四開放"', page)
     assert f"學生 · 專{'一二三四五'[grade - 1]}" in page
 
 
@@ -121,7 +120,7 @@ def test_desktop_sidebar_fits_and_lock_opens_the_reason(browser, tmp_path):
         assert page.get_attribute("[data-groups-toggle]", "aria-label") == "全部展開"
         page.click("[data-groups-toggle]")
         assert page.evaluate("[...document.querySelectorAll('.sidebar__group-title')].every(t => t.getAttribute('aria-expanded') === 'true')")
-        page.click('.sidebar__link--locked[data-lock-title="企業實習"]')
+        page.click('.sidebar__link--locked[data-lock-title="實習履歷"]')
         assert page.is_visible("#sidebar-lock-dialog")
         assert "專四開放" in page.inner_text("#sidebar-lock-dialog")
         assert page.url.endswith("/student/dashboard")  # 鎖住的項目不直接跳頁
@@ -149,7 +148,7 @@ def test_phone_and_tablet_open_the_same_list_as_a_drawer(browser, tmp_path, widt
     ("/student/targets/24", "備審資料"),
     ("/student/targets", "二技"),
     ("/student/targets?track=transfer", "插大"),
-    ("/student/learning-profile/upload?type=credential", "成績單"),
+    ("/student/learning-profile/upload?type=credential", "我的檔案"),
 ])
 def test_current_item_by_url(tmp_path, path, label):
     """照網址判斷目前在哪一項（不靠舊頁面傳來的名稱）；備審、自傳在沒有目標時會轉到目標校系，所以直接測判斷函式。"""
@@ -163,10 +162,10 @@ def test_current_item_by_url(tmp_path, path, label):
 
 
 @pytest.mark.parametrize("path,label", [
-    ("/student/portfolio/new?category=coursework", "課程學習成果"),
+    ("/student/portfolio/new?category=coursework", "我的檔案"),
     ("/student/portfolio?category=works", "作品集"),
     ("/student/portfolio?category=clubs", "幹部、社團、志工服務"),
-    ("/student/learning-profile/upload?type=transcript", "成績單"),
+    ("/student/learning-profile/upload?type=transcript", "我的檔案"),
     ("/student/agent/issues", "我的待辦"),
 ])
 def test_each_page_lights_up_its_own_item(tmp_path, path, label):
@@ -231,3 +230,43 @@ def test_desktop_my_files_is_bottom_right_and_hides_on_its_own_pages(browser, tm
     with open_page(browser, client, "/student/my-data", width=1280, height=800) as page:
         page.wait_for_timeout(300)
         assert not page.is_visible(".v3-files")
+
+
+def test_sidebar_keeps_scroll_position_after_clicking(browser, tmp_path):
+    """11-28 使用者：點側欄某一項換頁後，捲動位置要停在原處。"""
+    client = login(_app(tmp_path, grade=5))
+    with open_page(browser, client, "/student/dashboard", width=1280, height=560) as page:
+        page.wait_for_timeout(300)
+        page.evaluate("document.querySelector('#staff-sidebar .sidebar__scroll').scrollTop = 260")
+        before = page.evaluate("document.querySelector('#staff-sidebar .sidebar__scroll').scrollTop")
+        assert before > 100
+        link = page.locator('#staff-sidebar .sidebar__link[href="/student/targets?track=transfer"]')
+        link.click()
+        page.wait_for_load_state("load")
+        page.wait_for_timeout(300)
+        after = page.evaluate("document.querySelector('#staff-sidebar .sidebar__scroll').scrollTop")
+        assert abs(after - before) < 4, (before, after)
+
+
+@pytest.mark.parametrize("path", ["/student/my-data", "/student/autobiography"])
+def test_files_button_hidden_on_its_own_pages_on_desktop(browser, tmp_path, path):
+    client = login(_app(tmp_path, grade=5))
+    with open_page(browser, client, path, width=1280, height=800) as page:
+        page.wait_for_timeout(300)
+        assert not page.is_visible(".v3-files")
+
+
+def test_bubbles_stay_inside_the_screen_on_desktop(browser, tmp_path):
+    client = login(_app(tmp_path, grade=5))
+    with open_page(browser, client, "/student/dashboard", width=1280, height=720) as page:
+        page.wait_for_timeout(300)
+        page.click(".v3-files")
+        page.wait_for_timeout(900)
+        boxes = page.evaluate("[...document.querySelectorAll('#v3-bubbles .v3-bubble')].map(b => b.getBoundingClientRect()).map(r => [r.left, r.top, r.right, r.bottom])")
+        assert len(boxes) == 9
+        assert all(l >= 0 and t >= 0 and r <= 1280 and b <= 720 for l, t, r, b in boxes), boxes
+        # 背景蓋一層霧；省效能模式（data-perf="lite"）本來就會關掉模糊，只留霧色
+        fog = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('.v3-bubbles-scrim')); return [s.backdropFilter, s.backgroundColor, document.documentElement.dataset.perf || ''] })()")
+        main_filter = page.evaluate("getComputedStyle(document.getElementById('main-content')).filter")
+        assert "blur" in main_filter or fog[2] == "lite", (main_filter, fog)
+        assert fog[1] != "rgba(0, 0, 0, 0.28)", fog
