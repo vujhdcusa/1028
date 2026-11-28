@@ -477,6 +477,14 @@
 - 驗證：`test_student_sidebar_v3` 12 項（含真的開瀏覽器：1280 寬側欄、按「/」、點鎖頭跳說明；375、768 抽屜不超出畫面）、`test_feature_switches` 11、`test_student_nav` 12、`test_staff_shell` 30、`test_f1_mega_nav` 12、`test_admin_ai_switches` 38 全部通過。測試站 5081（複製 5075 資料、只在這份打開開關）用 1280、375 淺色深色截圖。
 - 還沒做（之後的步驟）：手機底部列與「我的檔案」大圓鈕、鉛筆自訂排法、升學與備審合併選項、頁面標題改名（例如「學習檔案」→「課程學習成果」）、白底。
 - 下一步：使用者看過 5081 後討論；不合併、不推送。
+## 2026-11-29｜Claude｜重開公開站（5097）到展示分支 4e4ec3b2
+
+- 使用者：「重開公開站」。
+- 舊站：5097 原本跑在另一個對話暫存資料夾的 `wt5097`（`8630a827`，合併身分組前）。停掉它的 Python 程序，ngrok 通道（`anthem-wand-romp.ngrok-free.dev`）沒動。
+- 新站：展示資料夾 `oral-aligned-1124` 當時有別的對話未提交的變更，所以另建乾淨資料夾 `D:\democase\ai\.worktrees\public-5097-1129`（detached 在 `4e4ec3b2`），複製本機 `instance/teacher_emails.csv`（不提交），用和舊站相同的環境變數啟動 `scripts/run_demo.py`（本機 AI 用 ollama、OCR 用顯示卡），紀錄在 `C:\Users\lisa2\AppData\Local\Temp\claude\site5097-1129.log`。
+- 驗證：本機 `/login` 200、公開網址 `/login` 200；資料庫帳號 405 個（管理員 1、科辦 3、學生 379、老師 22），轉學抵免紀錄 10 筆；讀到 `MAX_CONTENT_LENGTH_MB=30`；管理員維持示範密碼、第二步驗證關著。
+- 注意：重開期間另一個對話把 `claude/sidebar-1128` 合進展示分支（`b6f1005d`），公開站**沒有**包含這次合併。
+
 ## 2026-11-29｜Claude｜公開站上傳上限改成 30MB
 
 - 使用者決定：「改成 30MB」。
