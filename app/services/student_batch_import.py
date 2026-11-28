@@ -248,7 +248,10 @@ def create_students(actor, rows, password=""):
         number = row["學號"]
         email = row["學校信箱"].lower() or f"{number}{SCHOOL_DOMAIN}"
         user = User(username=number, display_name=row["姓名"], role="student", email=email)
-        user.set_password(password or secrets.token_urlsafe(32))
+        if password:
+            user.set_password(password)
+        else:
+            user.set_unknown_password()  # 只用學校 Google 登入；本人登入後可設備用密碼
         db.session.add(user)
         db.session.flush()
         db.session.add(StudentProfile(user_id=user.id, student_no=number, class_name=row["班級"],

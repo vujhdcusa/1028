@@ -5,7 +5,6 @@
 （密碼設成沒有人知道的亂數，要先填學校信箱）。
 """
 import re
-import secrets
 
 from app.extensions import db
 from app.models import AuditLog, User
@@ -94,7 +93,7 @@ def create(actor, form, staff_domain):
     if google_only:
         if not email:
             raise ValueError("只用學校 Google 登入時，要填學校信箱。")
-        user.set_password(secrets.token_urlsafe(32))
+        user.set_unknown_password()
     else:
         password = form.get("password") or ""
         problems = password_policy.check(password, user)

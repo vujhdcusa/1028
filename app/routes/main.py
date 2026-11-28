@@ -246,6 +246,9 @@ def _complete_login(user, next_path=None):
     db.session.commit()
     if user.role == "student" and not next_path and not _welcome_done(user):
         return redirect(url_for("main.student_welcome"))
+    if user.password_unset and user.role != "admin" and not next_path:
+        # 2026-11-29：只用 Google 登入、還沒有系統密碼的人，登入後先請他設一組備用密碼（可以按「之後再說」）
+        return redirect(url_for("account_password.password_page", setup=1))
     return redirect(next_path or url_for(endpoint))  # 被登出前想看的頁面；權限照樣由那一頁檢查
 
 

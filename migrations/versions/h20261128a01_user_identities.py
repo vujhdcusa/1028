@@ -40,5 +40,7 @@ def upgrade():
 
 
 def downgrade():
+    if "user_identities" not in sa.inspect(op.get_bind()).get_table_names():
+        return
     op.drop_index("ix_user_identities_user_id", table_name="user_identities")
     op.drop_table("user_identities")

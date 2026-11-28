@@ -383,7 +383,8 @@ class DemoRequestHandler(WSGIRequestHandler):
 
 
 # 既有的展示資料庫是 create_all 建的、沒有遷移紀錄：新版加的欄位在這裡補上（只加可空白的新欄位，不改不刪資料）
-NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE"))}  # 2026-11-27 校內公告日期
+NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE")),  # 2026-11-27 校內公告日期
+               "users": (("password_unset", "BOOLEAN NOT NULL DEFAULT 0"),)}  # 2026-11-29 備用密碼
 
 
 def add_missing_columns():
