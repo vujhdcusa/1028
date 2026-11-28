@@ -30,6 +30,8 @@
 {% macro demo_accounts(action, roles, next_path=None) %}
 {# 沒附密碼的帳號（管理員，2026-11-28 風險評鑑 R1）不列在快速登入，要自己輸入密碼並通過第二步驗證 #}
 {% set accounts = (config.get("DEMO_ACCOUNTS") or []) | selectattr("role", "in", roles) | selectattr("password") | list %}
+{# 例外：在伺服器電腦上直接開（localhost、沒經過對外通道）時，管理員也列出（2026-11-28 使用者要求） #}
+{% if "admin" in roles and local_admin_quick() %}{% set accounts = accounts + [local_admin_quick()] %}{% endif %}
 {% if accounts and config.get("FLASK_ENV") != "production" %}
 <section class="demo-login" aria-labelledby="demo-login-title">
   <h3 id="demo-login-title">Demo 快速登入</h3>

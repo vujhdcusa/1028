@@ -434,6 +434,9 @@ def main():
         "TWO_FACTOR_REQUIRED": False,
         "ADMIN_TWO_FACTOR_REQUIRED": True,
         "DEMO_PORT": port,
+        # 11-28 使用者要求：在伺服器電腦上直接開（localhost）時，管理員也有快速登入；經公開網址看不到。
+        # 只有管理員密碼沿用示範密碼時才給；在 .env 設了 DEMO_ADMIN_PASSWORD 就不顯示
+        "DEMO_ADMIN_QUICK_PASSWORD": None if os.environ.get("DEMO_ADMIN_PASSWORD") else DEMO_PASSWORD,
     })
     app.config["DOCUMENT_ANALYSIS_PROVIDER"] = real_ocr_provider(app.config["DOCUMENT_ANALYSIS_PROVIDER"])
     print(f"OCR 模式：{app.config['DOCUMENT_ANALYSIS_PROVIDER']}")

@@ -218,3 +218,16 @@ def test_menu_shows_switch_only_with_two_identities(app):
     db.session.commit()
     page = client.get("/teacher/dashboard").get_data(as_text=True)
     assert "data-identity-switch" in page and "科辦：代理主任" in page
+
+
+def test_admin_quick_login_only_on_local_direct(app):
+    app.config["DEMO_ACCOUNTS"] = [{"role": "student", "label": "學生", "username": "stu", "password": "pw", "name": "s"}]
+    app.config["DEMO_ADMIN_QUICK_PASSWORD"] = "demo-pw"
+    client = app.test_client()
+    local = client.get("/admin/login", base_url="http://localhost").get_data(as_text=True)
+    assert "只在本機顯示" in local
+    remote = client.get("/admin/login", base_url="http://localhost",
+                        headers={"X-Forwarded-For": "203.0.113.5"}).get_data(as_text=True)
+    assert "只在本機顯示" not in remote and "demo-pw" not in remote
+    app.config["DEMO_ADMIN_QUICK_PASSWORD"] = None
+    assert "只在本機顯示" not in client.get("/admin/login", base_url="http://localhost").get_data(as_text=True)

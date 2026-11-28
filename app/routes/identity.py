@@ -21,8 +21,19 @@ def inject_identity_choices():
         if len(items) < 2:
             return []
         return [(role, identities.label(role, title), role == user.role) for role, title in items]
+
+    def local_admin_quick():
+        """伺服器電腦上直接開的展示站：管理員快速登入（公開網址一律沒有）。"""
+        from flask import current_app
+        from app.services import two_factor
+        password = current_app.config.get("DEMO_ADMIN_QUICK_PASSWORD")
+        if not password or current_app.config.get("FLASK_ENV") == "production" or not two_factor.direct_local_request():
+            return None
+        return {"role": "admin", "label": "管理員", "username": "admin", "password": password,
+                "name": "管理員", "note": "只在本機顯示"}
+
     return {"identity_choices": identity_choices, "identity_rows": identities.available,
-            "identity_label": identities.label}
+            "identity_label": identities.label, "local_admin_quick": local_admin_quick}
 
 
 def _account(user_id):
