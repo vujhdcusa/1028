@@ -111,17 +111,18 @@
 ] %}
 {% if has_transfer_record %}{% set data_tabs = data_tabs + [("抵免進度", url_for("transfer_credit.student_transfer_credit"))] %}{% endif %}
 {% set in_data = active in data_tabs|map("first")|list or active == "我的檔案" %}
-{# 「目標校系」與「備審資料」合併：選了校系就直接進第一個校系的備審頁，還沒選就到選校系頁 #}
-{% set active = "目標與備審" if active in ("目標校系", "備審資料") else active %}
-{# 2026-11-26 使用者：目標校系排第一（專一就先選想去的目標校系，再準備資料；專五上才排正式志願）。手機底部列照這個順序產生 #}
+{# 11-29（老師 11-26、11-27 試用）：「目標校系」和「備審資料」拆回兩個選單項目、兩頁：
+   目標校系＝選校系、排志願（校系清單）；備審資料＝每一所目標校系的缺件比對與打包（各校備審進度）。
+   手機底部列照這個順序產生（student-v2.js），目標校系仍排第一（11-26 使用者：專一就先選想去的目標校系）。 #}
 {% set items = [
-  ("目標與備審", gap_href, active == "目標與備審"),
+  ("目標校系", url_for("student.target_list"), active == "目標校系"),
+  ("備審資料", url_for("student.workbench"), active == "備審資料"),
   ("我的五年", url_for("main.student_dashboard"), active == "我的五年"),
   ("我的資料", data_tabs[0][1], in_data),
   ("畢業門檻", url_for("student.graduation_check"), active == "畢業門檻"),
 ] %}
 {# F1（2026-11-28）：主選單的大型下拉面板。照 apple.com 的做法，但做成圓角卡片、字級用我們自己的規定。
-   有子頁的項目（目標與備審、我的五年、我的資料）才做面板；沒有子頁的（畢業門檻、我的待辦）維持一般連結。
+   有子頁的項目（目標校系、備審資料、我的五年、我的資料）才做面板；沒有子頁的（畢業門檻、我的待辦）維持一般連結。
    面板放在 .masthead__inner 後面（不在 #student-mainnav 裡），因為手機底部分頁列是從 #student-mainnav 的連結產生的。 #}
 {% set data_groups = [
   ("修課紀錄", [("成績單", url_for("student.learning_profile"))]),
@@ -134,8 +135,10 @@
 ] %}
 {% set data_quick = [("我的檔案", url_for("student.my_files")), ("上傳成績單", url_for("student.learning_profile_upload_page", type="transcript")), ("新增經歷", url_for("student.portfolio_new"))] + ([("總覽", url_for("student.my_data"))] if overview_on else []) %}
 {% set megas = {
-  "目標與備審": {"id": "mega-goal", "groups": [("準備備審", [("目標校系", url_for("student.target_list"))] + ([("備審資料", gap_href)] if student_progress.program else []) + [("自傳", url_for("student.autobiography"), autobiography_lock_note if autobiography_lock_note is defined else None)])],
-                 "quick": [("表單下載", url_for("forms.form_list")), ("搜尋功能與資料", url_for("main.student_search"))]},
+  "目標校系": {"id": "mega-goal", "groups": [("選校系、排志願", [("二技", url_for("student.target_list", track="twotech")), ("插大", url_for("student.target_list", track="transfer")), ("推薦排序", url_for("student.matching"))])],
+               "quick": [("地圖找學校", url_for("student.target_list", view="map")), ("升學時程", url_for("student.schedule"))]},
+  "備審資料": {"id": "mega-review", "groups": [("缺件比對與打包", [("各校備審進度", url_for("student.workbench"))] + ([("缺件比對", gap_href)] if student_progress.program else []) + [("自傳", url_for("student.autobiography"), autobiography_lock_note if autobiography_lock_note is defined else None)])],
+               "quick": [("表單下載", url_for("forms.form_list")), ("搜尋功能與資料", url_for("main.student_search"))]},
   "我的五年": {"id": "mega-years", "groups": [("回顧", [("五年路線", url_for("main.student_dashboard"))] + ([("我的資料總覽", url_for("student.my_data"))] if overview_on else []))],
                "quick": [("匯出五年資料（Word）", url_for("student.journey_docx")), ("怎麼操作", url_for("main.help_page"))]},
   "我的資料": {"id": "mega-data", "groups": data_groups, "quick": data_quick},
@@ -197,7 +200,8 @@
   {# 手機主選單（F123-9）：按「選單」全螢幕展開，五個區塊一次全部列出來，每塊有圖示、標題，子頁直接列在下面（不再進第二層）。
      圖示沿用底部分頁列那五個；目前所在頁用 aria-current 標出來。 #}
   {% set mm_icons = {
-    "目標與備審": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+    "目標校系": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+    "備審資料": '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/>',
     "我的五年": '<path d="M4 18c3-8 6 2 9-6s5-4 7-6"/><circle cx="4" cy="18" r="1.6"/><circle cx="20" cy="6" r="1.6"/>',
     "我的資料": '<path d="M3 7h6l2 2h10v10H3z"/>',
     "畢業門檻": '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',

@@ -7,7 +7,7 @@ from datetime import date, datetime, timezone
 from urllib.parse import urlparse
 from types import SimpleNamespace
 from uuid import uuid4
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlsplit, urlunsplit
 
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 
@@ -42,7 +42,7 @@ from app.services.learning_profile_docx_service import output_to_docx_bytes
 from app.services.learning_profile_service import generate_learning_profile_outputs
 from app.services.activity_fit import build_activity_fit
 from app.services.admission_service import published_programs
-from app.services.gap_service import ALL_LABELS, analyze_gap, chapter_order, student_evidence
+from app.services.gap_service import ALL_LABELS, READINESS_BASE, analyze_gap, chapter_order, student_evidence
 from app.services.admission_links import admission_links, load_school_links
 from app.services import school_directory, target_filters
 from app.services import pathways as pathways_service
@@ -1844,6 +1844,11 @@ def _back_after_target_add(program_id, message):
     back = safe_next(request.form.get("next"))
     if back:
         flash(message)
+        parts = urlsplit(back)
+        if parts.path == url_for("student.matching"):
+            # 11-29 老師試用：推薦排序頁加完要留在剛剛那一間，打開它的卡片、寫「已加入」，可以接著加下一間
+            query = [(key, value) for key, value in parse_qsl(parts.query) if key != "added"] + [("added", str(program_id))]
+            return redirect(urlunsplit(("", "", parts.path, urlencode(query), f"match-{program_id}")))
         return redirect(back)
     args = {key: values for key, values in request.args.lists() if key != "added"}
     return redirect(url_for("student.target_list", **args, added=program_id, _anchor=f"target-program-{program_id}"))
@@ -2198,6 +2203,7 @@ def matching():
     return render_template(
         "student_matching.html",
         user=user,
+        readiness_base=READINESS_BASE,
         year_notice=year_notice([r["program"] for r in rows]),
         preference_full=track == "twotech" and len(target_preferences.current(user)) >= target_preferences.LIMIT,
         can_rank=student_rules.can_rank_preferences(user),
@@ -3089,13 +3095,14 @@ def _workbench(user, program, active):
 @student_bp.get("/student/workbench/<int:program_id>")
 @role_required("student")
 def workbench(program_id=None):
-    """備審工作台入口：沒有目標校系就去選校；有就到該校系的第一個階段。
+    """備審工作台入口：帶校系就到該校系的第一個階段；沒帶校系先列各校備審進度。
     新版版面（11-29 使用者同意，選單逐項檢查問題 2）：側欄「各校備審進度」不帶校系時，先列出每一所目標校系的四個階段，
     沒有目標校系也留在這頁說明，不再直接跳到別的選單。"""
-    from app.services import feature_switches, target_preferences, workbench_nav
+    from app.services import target_preferences, workbench_nav
     user = get_current_user()
     schools = workbench_nav.schools(user, program_id)
-    if program_id is None and feature_switches.is_enabled("new_layout"):
+    # 11-29（老師試用）：頂端選單也拆出「備審資料」，舊版版面一樣先列各校備審進度，不再直接跳去目標校系
+    if program_id is None:
         rows = []
         for (row, _rank), school in zip(target_preferences.display_rows(user), schools):
             stage_list = workbench_nav.stages(user, row.program)

@@ -9,8 +9,13 @@
   - 專題作品：作品類別或舊資料標題含「專題」「作品」的已確認經歷，1 件以上＝1
     （2026-11-17 使用者決定：專題通常只有一件，有一件就算完成）。
 - 項目完成比例 = 各類完成度的平均。
-- 整體準備度 = Σ（項目加權 × 完成比例）÷ Σ（項目加權）。文件項目也列入，所以文件沒寫不會顯示 100%。
-- 每個項目的「補滿可加」= 項目加權 ×（1 − 完成比例）÷ 總加權，給學校引導頁排先後。
+- 整體準備度（11-29 改成「基本分往上加」，老師 11-26／11-27 試用：什麼都沒準備卻顯示高分是錯的）：
+    準備度 = 基本分 20 ＋ Σ（項目可得分 × 完成比例）
+    項目可得分 = 80 × 項目加權 ÷ Σ（全部項目加權）。
+  基本分 20：選了這個校系、還沒準備任何資料時的起點，固定 20，不看資料；其餘 80 分依簡章各評分項目的配分比例分配，
+  準備一項加一項，全部備齊才是 100。還沒對應到資料類別的簡章項目也佔配分（系統看不到，記 0 分，要自己準備）。
+  文件項目也列入，所以文件沒寫不會顯示 100%。這是「依簡章配分的準備程度」，不是錄取機率。
+- 每個項目的「補滿可加」= 項目可得分 ×（1 − 完成比例），給學校引導頁排先後。
 """
 
 import csv
@@ -24,6 +29,9 @@ from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, EXPERIE
 
 RULES_FILE = Path(__file__).resolve().parent.parent / "content" / "readiness_rules.csv"
 PROJECT_PATTERN = package_exclusion.PROJECT_PATTERN
+
+# 準備度的基本分（11-29）：起點 20 分，其餘 80 分依簡章配分往上加。改這個數字時，畫面說明（partials/readiness_explain.html）會跟著變。
+READINESS_BASE = 20
 
 DOCUMENT_LABELS = {"autobiography": "自傳與讀書計畫", "project": "專題作品"}
 ALL_LABELS = {**CATEGORY_LABELS, **DOCUMENT_LABELS}
@@ -189,11 +197,16 @@ def analyze_gap(student, program, journey=None, evidence=None):
             "mapping_pending": item.mapping_status != "confirmed",
             "requirement": item.requirement,
         })
+    span = 100 - READINESS_BASE
     for entry in items:
+        done = entry["fraction"] or 0  # 沒對應的項目記 0 分
+        entry["max_points"] = round(span * (entry["weight"] or 0) / total_weight, 1) if total_weight else 0
+        entry["points"] = round(span * (entry["weight"] or 0) * done / total_weight, 1) if total_weight else 0
+        # 沒對應的項目系統補不了，不列進「最該先補」（和原本一樣 gain＝0）
         open_part = 0 if entry["fraction"] is None else 1 - entry["fraction"]
-        entry["gain"] = round(entry["weight"] * open_part / total_weight * 100) if total_weight else 0
-    # 全部項目都沒對應時仍是「算不出來」（None），不顯示 0%
-    readiness = round(weighted / total_weight * 100) if mapped_weight else None
+        entry["gain"] = round(span * (entry["weight"] or 0) * open_part / total_weight) if total_weight else 0
+    # 全部項目都沒對應時仍是「算不出來」（None），不顯示基本分
+    readiness = round(READINESS_BASE + span * weighted / total_weight) if mapped_weight else None
     missing_keys = sorted({key for item in items for key in item["missing"]}, key=CATEGORY_KEYS.index)
     # 最該先補的項目：補滿可加最多的那一個
     open_items = [item for item in items if item["gain"] > 0]
@@ -203,6 +216,7 @@ def analyze_gap(student, program, journey=None, evidence=None):
         "priority_id": priority["id"] if priority else None,
         "items": items,
         "readiness": readiness,
+        "base": READINESS_BASE,
         "unmapped_weight": unmapped_weight,
         "missing_keys": missing_keys,
         "documents": sorted({key for item in items for key in item["documents"]}),

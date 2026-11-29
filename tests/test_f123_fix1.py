@@ -32,15 +32,15 @@ def test_f123_4_mobile_menu_is_a_modal_dialog_with_managed_focus(browser, tmp_pa
         assert page.evaluate("document.activeElement.classList.contains('snav-toggle')")
 
 
-# ---- 6：手機選單裡的「目標與備審」卡片 ----
+# ---- 6：手機選單裡的「備審資料」卡片（11-29 目標校系與備審資料拆成兩張卡） ----
 def test_f123_6_goal_card_explains_locked_autobiography_and_has_no_duplicate_link(tmp_path):
     app = make_app(tmp_path)
     top = _header(login(app).get("/student/dashboard").get_data(as_text=True))
-    goal = top.split('id="mcard-1"', 1)[1].split('<section class="mcard', 1)[0]
+    goal = top.split('id="mcard-2"', 1)[1].split('<section class="mcard', 1)[0]
     assert re.search(r'>自傳</a>\s*<small class="mega__note">[^<]+</small>', goal)  # 自傳還沒開放時旁邊寫原因
     hrefs = re.findall(r'class="mcard__link" href="([^"]+)"', goal)
     assert len(hrefs) == len(set(hrefs)), hrefs
-    assert ">備審資料</a>" not in goal  # 還沒選目標校系時只留「目標校系」
+    assert ">缺件比對</a>" not in goal  # 還沒選目標校系時沒有單一校系的缺件比對連結
 
 
 # ---- 8：分類列標出目前所在頁 ----

@@ -149,7 +149,7 @@ def test_excluded_records_stay_out_of_evidence_lists_and_readiness(app):
     by_name = {item["name"]: item for item in gap["items"]}
     assert by_name["證照"]["counts"]["credential"] == 1  # 兩張只算沒排除的一張
     assert by_name["證照"]["percent"] == 50
-    assert gap["readiness"] == 50
+    assert gap["readiness"] == 60  # 11-29 基本分：20 + 80×50%
     assert {item["name"]: item for item in gap_required["items"]}["專業證照"]["counts"]["credential"] == 2
 
 

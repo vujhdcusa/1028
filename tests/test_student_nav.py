@@ -46,8 +46,8 @@ def mainnav_labels(html):
 def test_main_menu_has_five_items(client):
     html = client.get("/student/dashboard").get_data(as_text=True)
 
-    # 11-26 使用者：目標與備審排第一
-    assert mainnav_labels(html) == ["目標與備審", "我的五年", "我的資料", "畢業門檻", "我的待辦"]
+    # 11-26 使用者：目標校系排第一；11-29 備審資料拆成第二項
+    assert mainnav_labels(html) == ["目標校系", "備審資料", "我的五年", "我的資料", "畢業門檻", "我的待辦"]
 
 
 def test_tools_are_in_the_account_menu_and_notifications_stay_outside(client):

@@ -37,6 +37,22 @@
   - 歡迎頁四個按鈕的無障礙名稱、導覽框避開按鈕：先前已修好，這次只實際確認（歡迎頁四鈕都有名稱；活動與經歷頁沒有導覽框蓋住分頁）。
 - 驗證：相關 47 個測試檔 555 通過、1 略過、4 失敗；其中 2 個是本次改字造成、已修正並重跑相關 6 檔 131 通過；另 2 個（`test_e_certificate_switch_buttons`、`test_learning_profile_docx::test_course_table_has_labels_for_mobile_cards`）在未改動的基準版同樣失敗。測試站埠 5104 實際點過：名單匯出、備審 ZIP（約 13 MB）、各查看頁、確認頁。
 - 下一步／未做：電子獎狀審核頁沒有實際截圖；手機寬度沒有逐頁看；導師自傳審閱頁在 1180 寬中間欄很窄（原本就如此，本次未改）。
+## 2026-11-29｜Claude｜目標校系與備審資料拆兩項、加完校系留在原頁、準備度改「基本分往上加」（分支 claude/p1130-target-split）
+
+- 依據：老師 11-26、11-27 試用的意見；使用者同意改準備度算法。
+- 目標校系／備審資料拆開：
+  - 舊版頂端選單（`partials/nav.html`）原本合成「目標與備審」，拆回「目標校系」（選校系、排志願：二技、插大、推薦排序；快速連結地圖找學校、升學時程）與「備審資料」（缺件比對與打包：各校備審進度、缺件比對、自傳）兩項；手機全螢幕選單變六張卡、手機底部列變六格（`js/student-v2.js` 補「備審資料」圖示），375 寬度每格 56px、沒有橫向超出。
+  - `/student/workbench`（各校備審進度）不帶校系時，舊版版面也列出每所目標校系的備審進度（原本只有新版側欄才列，舊版會直接跳去目標校系頁）；沒有目標校系時留在這頁說明。新版側欄本來就分開，沒改。
+  - 首頁「備審資料」入口還沒選校系時改到各校備審進度；首頁待確認說明的「目標與備審」改成「備審資料」。
+- 加完目標校系留在原頁：校系清單 11-26 已做（`_back_after_target_add`）；這次補推薦排序頁：加完回到 `?added=<校系>#match-<校系>`，自動打開「逐間看理由與細項」、捲到那一間、卡片內寫「已加入目標校系。可以繼續往下加下一間」（錨點會被頁面其他腳本蓋掉，載入後再捲一次）。
+- 準備度改「基本分往上加」（`app/services/gap_service.py`）：
+  - 準備度 ＝ 基本分 20 ＋ Σ（項目可得分 × 完成比例）；項目可得分 ＝ 80 × 項目配分 ÷ 全部項目配分。什麼都沒準備＝20，全部備齊＝100。
+  - 基本分取 20：讓「選了校系、還沒準備」看得出是起點而不是高分，又保留 80 分給簡章項目，配分差異仍看得出來。常數 `READINESS_BASE`，畫面說明跟著常數。
+  - 今天「沒對應項目要算進分母」的修正保留：沒對應的項目仍佔配分、記 0 分，不列為「最該先補」；全部項目都沒對應時仍顯示「算不出來」。
+  - 新增 `partials/readiness_explain.html`：缺件比對頁、推薦排序頁共用「準備度 X% 怎麼算？」表格（基本分、每個簡章評分項目的配分、目前得到幾分／最多幾分、合計），寫明「不是錄取機率、統測面試筆試不在這裡」。兩頁數字都來自 `analyze_gap`。
+- 修改檔案：`app/services/gap_service.py`、`app/routes/student.py`、`app/templates/partials/nav.html`、`app/templates/partials/readiness_explain.html`（新）、`app/templates/student_gap.html`、`app/templates/student_matching.html`、`app/templates/student_home.html`、`app/templates/student_workbench_list.html`、`app/static/js/student-v2.js`、`app/static/css/design-system.css`；測試：新增 `tests/test_readiness_base.py`（3 項），更新 `test_admission_services.py`、`test_matching_page.py`、`test_matching_service.py`、`test_package_exclusion.py`、`test_gap_checklist.py`、`test_target_add_stay.py`、`test_f1_mega_nav.py`、`test_f123_fix1.py`、`test_grade_share_rules.py`、`test_student_flow.py`、`test_student_nav.py`、`test_student_sidebar_v3.py`、`test_workbench_pages.py` 的舊預期（數字照新公式換算、選單從五項變六項）。
+- 驗證：第一輪 21 個相關測試檔 313 通過、8 項失敗（都是舊準備度數字與舊說明文字的斷言，照新公式換算後更新）；第二輪重跑那 4 個檔＋新測試＋`test_target_add_stay.py` 共 94 項全部通過。5101 測試站（`run_public_demo.py` 自己灌的暫存資料庫）學生 113534901：推薦排序按「設為目標校系」後網址 `?added=24#match-24`、卡片打開並捲到畫面上方；北商資管推薦排序與缺件比對都是 75%，明細 20＋24＋7.1＋24＋0＝75；暫時關掉新版版面看舊頂端選單兩項分開、手機底部六格與選單卡片正常，看完開回去、測試站已關。
+- 沒做：完整測試沒跑（CPU 滿載，只跑相關測試檔）；教師端「目標校系」頁的準備度數字會跟著變（同一個函式），沒另外截圖。
 
 ## 2026-11-29｜Claude｜標題修正與導師自傳履歷推送三個倉庫；公開站重開到 add820e0
 

@@ -30,7 +30,7 @@ def test_top_bar_items_are_plain_links_without_dropdown_panels(page_html):
     nav = re.search(r'<nav class="mainnav".*?</nav>', top, re.S).group(0)
     assert "mega-toggle" not in nav and "data-mega-toggle" not in top
     assert 'class="mega"' not in top and "data-mega-panel" not in top and "data-mega-scrim" not in top
-    for label in ("目標與備審", "我的五年", "我的資料", "畢業門檻", "我的待辦"):
+    for label in ("目標校系", "備審資料", "我的五年", "我的資料", "畢業門檻", "我的待辦"):
         assert re.search(rf'<a [^>]*>{label}', nav), label
 
 
@@ -39,9 +39,9 @@ def test_mobile_menu_lists_all_five_blocks_with_their_pages_at_once(page_html):
     top = _header(page_html)
     assert re.search(r'<button type="button" class="snav-toggle" data-mnav-toggle aria-expanded="false" aria-controls="student-mobile-menu">', top)
     menu = re.search(r'<div class="mmenu" id="student-mobile-menu".*?</header>', top, re.S).group(0)
-    assert menu.count('<section class="mcard') == 5 and menu.count('class="mcard__icon"') == 5
-    assert re.findall(r'class="mcard__title"[^>]*>([^<]+)', menu) == ["目標與備審", "我的五年", "我的資料", "畢業門檻", "我的待辦"]
-    for label in ("成績單", "學習檔案", "專題作品", "實習", "證照", "競賽", "獎狀", "目標校系", "五年路線", "上傳成績單"):
+    assert menu.count('<section class="mcard') == 6 and menu.count('class="mcard__icon"') == 6
+    assert re.findall(r'class="mcard__title"[^>]*>([^<]+)', menu) == ["目標校系", "備審資料", "我的五年", "我的資料", "畢業門檻", "我的待辦"]
+    for label in ("成績單", "學習檔案", "專題作品", "實習", "證照", "競賽", "獎狀", "二技", "插大", "推薦排序", "各校備審進度", "自傳", "五年路線", "上傳成績單"):
         assert f">{label}</a>" in menu, label
     assert "data-mega-toggle" not in menu and "data-mega-back" not in menu and "›" not in menu
 

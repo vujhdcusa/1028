@@ -82,10 +82,10 @@ def test_home_button_says_view_from_grade_five(app):
 
 
 def test_nav_puts_targets_first(app):
-    """11-26 使用者：目標與備審排在我的五年前面。"""
+    """11-26 使用者：目標校系排在我的五年前面（11-29 拆出備審資料，排第二）。"""
     page = login(app, "stu").get("/student/dashboard").get_data(as_text=True)
     nav = page.split('id="student-mainnav"', 1)[1].split("</nav>", 1)[0]
-    assert nav.index("目標與備審") < nav.index("我的五年") < nav.index("我的資料") < nav.index("畢業門檻")
+    assert nav.index("目標校系") < nav.index("備審資料") < nav.index("我的五年") < nav.index("我的資料") < nav.index("畢業門檻")
 
 
 def test_preference_ranking_opens_at_grade_five(app):

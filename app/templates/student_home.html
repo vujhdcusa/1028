@@ -18,7 +18,7 @@
 {% set route_d = "M100 280 " ~ route_segs|join(" ") %}
 {% set walked_d = "M100 280 " ~ route_segs[:home.grade - 1]|join(" ") %}
 {# 路邊的四個地方＝四個主要功能。點了小人物走過去再進入。 #}
-{% set review_href = url_for('student.target_gap', program_id=student_progress.program.id) if student_progress is defined and student_progress.program else url_for('student.target_list') %}
+{% set review_href = url_for('student.target_gap', program_id=student_progress.program.id) if student_progress is defined and student_progress.program else url_for('student.workbench') %}
 {% set places = [
   ("grades", "成績與證照", url_for("student.learning_profile"), 190, 278, "var(--year-1)"),
   ("records", "活動與獎懲", url_for("student.portfolio_list"), 410, 288, "var(--year-3)"),
@@ -141,7 +141,7 @@
     {% if guide %}{{ guide_deck(guide) }}{% else %}{{ next_card() }}{% endif %}
     <p class="today__stats">
       <span>五年累積 <b>{{ home.summary.percent }}%</b> <small>只是累積比例，不是錄取機率</small></span>
-      <span><a class="today__pending" href="{{ url_for('student.my_files') }}">待確認 <b>{{ home.summary.pending }}</b></a> <small>上傳檔與草稿；被導師退回的備審請到<a href="{{ url_for('student.target_list') }}">目標與備審</a>看</small></span>
+      <span><a class="today__pending" href="{{ url_for('student.my_files') }}">待確認 <b>{{ home.summary.pending }}</b></a> <small>上傳檔與草稿；被導師退回的備審請到<a href="{{ url_for('student.workbench') }}">備審資料</a>看</small></span>
       <span>最近成果 <b>{{ home.summary.latest or "還沒有" }}</b></span>
     </p>
   </section>

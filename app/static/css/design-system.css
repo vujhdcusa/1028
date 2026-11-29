@@ -6291,3 +6291,15 @@ details.target-program[open] > summary::before { margin: 0; top: 1.2rem; }
 /* 成績各學期：標題原本左右兩端對齊，多了箭頭後改成「平均」靠右、箭頭在最右邊 */
 details.course-group > summary { justify-content: flex-start; }
 details.course-group > summary > :last-child { margin-left: auto; }
+
+
+/* 準備度怎麼算（11-29 基本分往上加；partials/readiness_explain.html，缺件比對頁與推薦排序頁共用） */
+.readiness-explain { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--paper, #fff); }
+.readiness-explain > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.readiness-explain__table { width: 100%; border-collapse: collapse; margin: .5rem 0; font-size: .95em; }
+.readiness-explain__table th, .readiness-explain__table td { padding: .35rem .5rem; border-bottom: 1px solid var(--line, #d8dde3); text-align: left; vertical-align: top; }
+.readiness-explain__table td:nth-child(n+2), .readiness-explain__table tfoot td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.readiness-explain__table tfoot th, .readiness-explain__table tfoot td { border-bottom: 0; }
+
+/* 推薦排序頁加完目標校系捲回那一張卡片時，不被上方固定列蓋住（11-29） */
+.match-card { scroll-margin-top: 96px; }

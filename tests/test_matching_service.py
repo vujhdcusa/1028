@@ -63,8 +63,8 @@ def test_fit_is_the_same_number_as_gap_readiness(app):
 
     ranked = rank_programs(student, [program], conditions={})
 
-    # 10-30 新規則：證照 1 筆＝一半 → 40×0.5 + 60×0 = 20
-    assert ranked[0]["fit"] == analyze_gap(student, program)["readiness"] == 20
+    # 10-30 新規則：證照 1 筆＝一半 → 40×0.5 + 60×0 = 20%；11-29 基本分 → 20 + 80×20% = 36
+    assert ranked[0]["fit"] == analyze_gap(student, program)["readiness"] == 36
 
 
 def test_graduate_cannot_apply_to_fresh_graduate_only_program_and_is_listed_last(app):
@@ -152,7 +152,7 @@ def test_program_with_only_self_prepared_items_counts_unwritten_documents_as_zer
 
     ranked = rank_programs(student, [program], conditions={})
 
-    assert ranked[0]["fit"] == 0
+    assert ranked[0]["fit"] == 20  # 11-29：沒寫自傳只有基本分 20
     assert ranked[0]["reasons"]
 
 

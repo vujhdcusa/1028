@@ -31,10 +31,12 @@ def test_batch_entry_only_with_two_or_more_targets(app):
 
 def test_workbench_entry_redirects(app):
     client = login(app)
+    # 11-29：不帶校系時列出各校備審進度（頂端選單「備審資料」），帶校系才轉到那一所的缺件比對
     response = client.get("/student/workbench")
-    assert response.status_code == 302 and "/student/targets" in response.headers["Location"]
+    assert response.status_code == 200 and "還沒有目標校系" in response.get_data(as_text=True)
     choose_target(app, client)
-    response = client.get("/student/workbench")
+    assert f"/student/targets/{program(app)}" in client.get("/student/workbench").get_data(as_text=True)
+    response = client.get(f"/student/workbench/{program(app)}")
     assert response.status_code == 302 and f"/student/targets/{program(app)}" in response.headers["Location"]
 
 

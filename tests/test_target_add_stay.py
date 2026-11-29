@@ -32,8 +32,13 @@ def test_add_target_from_matching_returns_to_matching(app):
     client = login(app)
     first, _ = _two_programs(app)
     response = client.post("/student/targets", data={"program_id": first, "next": "/student/matching?sort=gain"})
-    assert response.headers["Location"].endswith("/student/matching?sort=gain")
-    assert "已加入目標校系" in client.get("/student/matching?sort=gain").get_data(as_text=True)
+    # 11-29：回到推薦排序頁同一間的卡片（帶 added、錨點），卡片區打開並寫「已加入」
+    location = response.headers["Location"]
+    assert "/student/matching?sort=gain&added=" in location and location.endswith(f"#match-{first}")
+    page = client.get(location.split("#")[0]).get_data(as_text=True)
+    assert "已加入目標校系" in page
+    if f'id="match-{first}"' in page:
+        assert '<details class="match-cards mb-1" open' in page
 
 
 def test_add_target_ignores_outside_next(app):
