@@ -163,10 +163,10 @@
                           style="display:block; margin-bottom:4px; font-family:'Noto Sans TC',sans-serif; color:var(--warn);">[導師建議：原句「{{
                           s.original }}」改為「{{ s.replacement }}」]</span>
                         {% endfor %}
-                        {{ text }}
+                        <span class="teacher-para-read-text">{{ text }}</span>
                       </p>
                       {% else %}
-                      <p style="margin:0; line-height:1.9;">{{ text }}</p>
+                      <p style="margin:0; line-height:1.9;"><span class="teacher-para-read-text">{{ text }}</span></p>
                       {% endif %}
                     </div>
 
@@ -477,8 +477,10 @@
             return;
           }
 
-          var text = sel.toString().trim();
-          if (!text || text.length > 500) {
+          var selectionText = sel.toString();
+          var text = selectionText.trim();
+          var length = Array.from(text).length;
+          if (!text || length > 500) {
             if (popover) popover.style.display = "none";
             return;
           }
@@ -487,13 +489,20 @@
           var range = sel.getRangeAt(0);
           var container = range.commonAncestorContainer;
           var paraSec = container.nodeType === 1 ? container.closest(".bio-paper-para") : container.parentElement.closest(".bio-paper-para");
-          if (!paraSec) return;
+          // 只接受落在段落原文裡的選取（上方的建議標註不算），位置用選取起點算，重複的字也不會標錯
+          var readText = paraSec && paraSec.querySelector(".teacher-para-read-text");
+          if (!readText || !readText.contains(range.startContainer) || !readText.contains(range.endContainer)) {
+            if (popover) popover.style.display = "none";
+            return;
+          }
 
           var paraIdx = parseInt(paraSec.dataset.paraIdx || "0", 10);
-          var fullText = (paraSec.querySelector(".bio-para-textarea") || {}).value || paraSec.textContent;
-          var startIdx = fullText.indexOf(text);
-          if (startIdx === -1) startIdx = 0;
-          var endIdx = startIdx + text.length;
+          var prefix = document.createRange();
+          prefix.selectNodeContents(readText);
+          prefix.setEnd(range.startContainer, range.startOffset);
+          var leadingSpace = selectionText.match(/^\s*/)[0];
+          var startIdx = Array.from(prefix.toString() + leadingSpace).length;
+          var endIdx = startIdx + length;
 
           currentSelection = {
             paragraph: paraIdx,
@@ -554,7 +563,7 @@
               })
               .catch(function () {
                 btnAiRewrite.disabled = false;
-                window.location.reload();
+                alert("無法取得小助手的改寫結果，請稍後再試。");
               });
           });
         }

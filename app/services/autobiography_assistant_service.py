@@ -10,6 +10,7 @@
 
 import re
 from datetime import datetime, timezone
+from unicodedata import normalize
 
 from flask import current_app
 
@@ -36,6 +37,34 @@ CN_DIGITS = {
     "萬": "10000",
 }
 
+CLAIM_CLAUSES = re.compile(r"[，,。！？!?；;：:\n]")
+SENTENCE_SPANS = re.compile(r"[^。！？!?；;\n]+")
+ATTENDANCE_TERMS = re.compile(
+    r"缺[曠旷勤課课席]|[曠旷][課课]|出缺勤|翹[課课]|[遲迟]到|早退|[請请]假|"
+    r"事假|病假|生理假|公假|[喪丧]假|出席率|(?:出席|到[課课])(?:紀錄|記錄|记录)"
+)
+UNASSERTED_CLAIM = re.compile(r"(?:尚未|沒有|還沒|從未|未曾|未能|希望|計畫|打算|預計|想要|目標是)")
+CLAIM_NAME_MARKS = re.compile(r"[\s「」『』“”\"']")
+CLAIM_NAME_PREFIX = re.compile(r"^(?:以及|及|與|和|並)")
+GENERIC_CLUB = re.compile(r"(?:各類|各項|各種|多元|不同|相關|多個|各個|校內|學校|學生)?社團")
+CLUB_NAME = r"[^、，,:：]{0,60}?(?:學生會|社團|協會|學會|社(?![會區交流群長員]))"
+OFFICE_ACTION = r"(?:擔任|出任|曾任|現任|當過|當上|兼任)"
+OFFICE_TITLE = r"(?:社長助理|會長助理|副社長|副會長|副組長|社長|會長|活動長|負責人|幹部|組長|總務|文書)"
+CLUB_ROLE_CLAIM = re.compile(
+    rf"(?:加入|參加|參與|(?<!現)在|於)\s*[了過]?\s*(?P<club_first>{CLUB_NAME})"
+    rf"[\s」』”\"']*(?:中|裡)?\s*[,，]?\s*(?:並|且|也|後)?\s*(?:曾)?"
+    rf"(?:{OFFICE_ACTION}|當|是)\s*[了過]?\s*(?:社團)?(?P<office_last>{OFFICE_TITLE})"
+    rf"|(?:{OFFICE_ACTION}|我是|曾是|身為)\s*[了過]?\s*(?P<club_last>{CLUB_NAME})"
+    rf"[\s」』”\"']*(?:的)?\s*(?P<office_first>{OFFICE_TITLE})"
+)
+CLAIM_RULES = (
+    ("獎項", re.compile(r"獲頒|榮獲|獲得|贏得|拿下|拿到|得到|得過|獲"),
+     re.compile(r"[^、]{0,60}?(?:獎學金|獎項|獎牌|獎章|獎(?!勵)|特優|優勝(?!獎)|佳作|金牌|銀牌|銅牌|冠軍|亞軍|季軍)")),
+    ("證照", re.compile(r"考取|考到|取得|通過|持有|拿到|獲得|獲頒"),
+     re.compile(r"[^、]{0,60}?(?:合格證明|證照|證書|執照|認證|[甲乙丙丁]級(?:技術士)?)")),
+    ("社團名稱", re.compile(r"加入|參加|參與|投入|隸屬於|我是|身為|曾是"), re.compile(CLUB_NAME)),
+)
+
 
 class FabricationError(SuggestionError):
     """防造假檢查未通過：新增了未經確認的數字或經歷。"""
@@ -46,6 +75,8 @@ def extract_numbers(text: str) -> set[str]:
     if not text:
         return set()
     nums = set(re.findall(r"\d+", text))
+    # 「參加／參與」的「參」是動詞的一部分，單獨當數字使用時仍須比對。
+    text = re.sub(r"參(?=[加與])", "", text)
     for cn_char, val in CN_DIGITS.items():
         if cn_char in text:
             nums.add(val)
@@ -53,8 +84,46 @@ def extract_numbers(text: str) -> set[str]:
     return nums
 
 
+def _club_office_claims(text: str) -> set[tuple[str, str]]:
+    """將已擔任的職務和社團名稱配對，避免把某個社團或職務換成另一個。"""
+    claims = set()
+    for span in SENTENCE_SPANS.finditer(text):
+        sentence = span.group()
+        for match in CLUB_ROLE_CLAIM.finditer(sentence):
+            prefix = sentence[:match.start()].rsplit(",", 1)[-1].rstrip()
+            if UNASSERTED_CLAIM.search(prefix) or prefix.endswith(("想", "未", "不")):
+                continue
+            club = CLAIM_NAME_MARKS.sub("", match["club_first"] or match["club_last"]).casefold()
+            office = match["office_last"] or match["office_first"]
+            if GENERIC_CLUB.fullmatch(club):
+                club = "社團"
+            else:
+                claims.add(("社團名稱", club))
+            claims.add(("社團職務", f"{club}：{office}"))
+    return claims
+
+
+def _experience_claims(text: str) -> set[tuple[str, str]]:
+    """找出具名、已發生的獎項、證照和社團經歷，讓潤飾可保留同一名稱。"""
+    text = normalize("NFKC", text)
+    claims = _club_office_claims(text)
+    for clause in CLAIM_CLAUSES.split(text):
+        for category, verbs, names in CLAIM_RULES:
+            verb = verbs.search(clause)
+            if not verb or UNASSERTED_CLAIM.search(clause[:verb.start()]):
+                continue
+            tail = re.sub(r"^\s*[了過]", "", clause[verb.end():])
+            for index, match in enumerate(names.finditer(tail)):
+                name = CLAIM_NAME_MARKS.sub("", match.group()).casefold()
+                if index:
+                    name = CLAIM_NAME_PREFIX.sub("", name)
+                if category != "社團名稱" or not GENERIC_CLUB.fullmatch(name):
+                    claims.add((category, name))
+    return claims
+
+
 def check_fabrication(original_text: str, revised_text: str) -> None:
-    """防造假比對：新句子嚴禁出現原文沒有的新數字。"""
+    """拒絕選取原文中沒有的新數字或可辨識的具體經歷。"""
     orig_nums = extract_numbers(original_text)
     rev_nums = extract_numbers(revised_text)
     new_nums = rev_nums - orig_nums
@@ -64,6 +133,20 @@ def check_fabrication(original_text: str, revised_text: str) -> None:
         raise FabricationError(
             f"小助手偵測到修改文字新增了原文未提及的數字「{', '.join(display_diff)}」，為維護自傳真實性，禁止新增未經確認的數字。"
         )
+
+    added_claims = _experience_claims(revised_text) - _experience_claims(original_text)
+    if added_claims:
+        categories = "、".join(sorted({category for category, _ in added_claims}))
+        raise FabricationError(f"小助手偵測到修改文字新增了選取原文未確認的{categories}，無法建立這則建議。")
+
+
+def _selection_overlaps_attendance(text: str, start: int, end: int) -> bool:
+    """同一句內的節數等片段也可能是缺曠資料，須比對選取範圍的上下文。"""
+    return any(
+        sentence.start() < end and start < sentence.end()
+        and ATTENDANCE_TERMS.search(re.sub(r"\s+", "", sentence.group()))
+        for sentence in SENTENCE_SPANS.finditer(text)
+    )
 
 
 def redact_personal_info(text: str, student) -> str:
@@ -123,7 +206,7 @@ def generate_rewrite(redacted_text: str, style_hint: str = "concise", callers=No
     prompt = (
         "你是升學自傳寫作小助手。請將下列這段由學生自傳中選取的文字進行語句精修與潤飾，使其語氣更加真誠、具體、精煉且專業。\n"
         "【嚴格規定】\n"
-        "1. 絕對不可新增原文中沒有出現過的任何數字、經歷、獎項、名次、證照或專案。\n"
+        "1. 絕對不可新增原文中沒有出現過的任何數字、經歷、獎項、名次、證照、社團名稱、社團職務或專案。\n"
         "2. 保留第一人稱視角與原始事件核心脈絡。\n"
         "3. 若文字包含 [學生姓名] 或 [學號] 代號，必須原樣保留。\n"
         "4. 僅回傳 JSON 格式：{\"rewritten\": \"修改後的文字\"}。\n\n"
@@ -167,6 +250,8 @@ def rewrite_selection(
         raise SuggestionError("請先選取要請小助手修改的文字範圍。")
     if end - start > MAX_SELECTION:
         raise SuggestionError(f"一次最多選取 {MAX_SELECTION} 字。")
+    if _selection_overlaps_attendance(text, start, end):
+        raise SuggestionError("選取範圍包含缺曠或請假資料，請重新選取不含這些紀錄的句子。")
 
     original_selection = text[start:end]
 

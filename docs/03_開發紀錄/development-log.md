@@ -1,3 +1,19 @@
+## 2026-11-29｜Claude｜搬入組員 111534107 repo 的 3 個自傳修正
+
+- 目標：使用者決定先搬組員 repo（`https://github.com/111534107/smart-learning-portfolio-main`，`main`）裡我們沒有的 3 個自傳修正（Codex 11-22～11-23 在組員那邊做的）；十種排版風格組員沒推送，另案處理。比對清單：`docs/05_交接與專案管理/組員111534107_自傳十種排版_比對清單_2026-11-29.md`。
+- 做法：用組員檔案、我們 11-23 的共同版本、我們現在的版本三方合併，只拿差異，不整檔覆蓋融合 5。
+- 修改檔案：
+  - A 小助手防造假與缺曠攔截：`app/services/autobiography_assistant_service.py`（改寫後新增了原文沒有的獎項、證照、社團名稱、社團職務就擋下；選取範圍同一句提到缺曠、請假就不送 AI；「參加」的「參」不再被當成數字 3）；`app/routes/teacher.py`（導師端小助手出錯回 JSON，頁面才看得到原因）；`tests/test_autobiography_assistant.py`（併入組員的 14 項測試，匯入行手動合併）。
+  - B 學生「編輯文字」模式反白改寫：`app/templates/student_autobiography.html`（按鈕前記住選取範圍、先等自動儲存完再改寫、字數用 Unicode 字元算、建議卡分「小助手建議／導師建議」、改寫後網址帶 `assistant_suggestion` 自動捲到那張卡）。三處合併衝突：保留我們的 `bio:autosaved` 通知、手機抽屜、`a4-fit.js`／`bio-style.js`。
+  - C 導師反白加註解：`app/templates/teacher_autobiography_edit.html`（原文包一層 `teacher-para-read-text`，位置改用選取起點計算，重複的字不會標錯段；只接受選在原文上的字；改寫失敗改為跳提示，不再整頁重新整理）。
+- 驗證：
+  - `tests/test_autobiography_assistant.py`：33 項通過（合併前導師端 4 項失敗，補 `teacher.py` 後通過）。
+  - 自傳相關 25 個測試檔（`test_autobiography*.py`、`test_teacher_autobiography_queue.py`、`test_f5_ai_data.py`、`test_g_fix1_student.py`、`test_teacher_permissions.py`、`test_tour_*`、`test_walk_fix_d.py`）：323 項通過，0 失敗。
+  - 兩個範本內嵌的 JavaScript 用 `node --check` 檢查語法：通過。
+  - 沒有開瀏覽器實際走一次反白改寫與導師註解。
+- 注意：測試要用 `D:\democase\ai\.venv\Scripts\python.exe`（系統 Python 缺 `webauthn`），並加 `--basetemp` 指到可寫的暫存資料夾。
+- 下一步：瀏覽器實走「學生反白→小助手幫我改」「導師反白→建議修改」；使用者同意後提交（本次未提交、未推送）。
+
 ## 2026-11-29｜Claude｜老師名單補陳宗騰（21 位）
 
 - 使用者從資圖中心軟體開發組網頁找到陳宗騰老師（副教授兼資圖中心主任，也是任課老師）。`roster_seed.TEACHERS` 加第 21 位（帳號 `t_21`），測試改成老師 21、總帳號 398；`run_demo.py` 註解同步。
