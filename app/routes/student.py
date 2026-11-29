@@ -1834,6 +1834,17 @@ def _is_home_major(program, known):
     return known and department in {"資管系", "資訊管理系", "資訊管理學系"}
 
 
+def _back_after_target_add(program_id, message):
+    """加完目標校系回到原頁：表單帶站內 next（推薦排序頁）就回那裡並在頁首說明；
+    否則回校系清單，保留篩選、打開剛加的那一列，說明直接寫在那一列（頁首訊息在手機上會被捲走看不到）。"""
+    back = safe_next(request.form.get("next"))
+    if back:
+        flash(message)
+        return redirect(back)
+    args = {key: values for key, values in request.args.lists() if key != "added"}
+    return redirect(url_for("student.target_list", **args, added=program_id, _anchor=f"target-program-{program_id}"))
+
+
 # 探索頁合併目標清單、地區與招生篩選；校系版本由後端選取。
 @student_bp.get("/student/targets")
 @student_bp.post("/student/targets")
@@ -1851,8 +1862,9 @@ def target_list():
             return _blocked(user, reason)
         target_preferences.lock(user)
         targets = target_preferences.rows(user, locked=True)
+        name = f"{program.school_name} {program.department_name}"
         if any(target.rule_version_id == program.id for target in targets):
-            return redirect(url_for("student.target_gap", program_id=program.id))
+            return _back_after_target_add(program.id, f"「{name}」已經是目標校系。")
         formal = target_preferences.current(user, targets=targets) if not is_transfer(program) else []
         if not is_transfer(program) and not any(p.id == program.id for p in published_programs()):
             error = target_preferences.NOT_FORMAL
@@ -1867,7 +1879,8 @@ def target_list():
             db.session.add(target)
             audit_service.record(user, "student_target.add", "admission_program", program.id)
             db.session.commit()
-            return redirect(url_for("student.target_gap", program_id=program.id))
+            # 11-26 老師：加一個就跳到缺件頁、要回來才能加下一個很不人性化 → 留在原頁，可以連續加
+            return _back_after_target_add(program.id, f"已加入目標校系：{name}。可以繼續加下一個。")
         db.session.rollback()
     journey = build_journey(user)
     evidence = student_evidence(user, journey)
@@ -1967,6 +1980,7 @@ def target_list():
         major_known=major_known,
         major_filter=major_filter,
         program_filter=program_filter,
+        added_program=request.args.get("added", ""),
         search_query=search_query,
         home_program_ids=home_program_ids,
         program_groups=program_groups,

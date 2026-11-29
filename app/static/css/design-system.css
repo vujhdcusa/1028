@@ -637,6 +637,9 @@ fieldset.source-pick + .button { max-width: 100%; }
 .target-explorer__head h2, .target-explorer__head p { margin: 0; }
 .target-explorer .target-ranking__list { gap: 0; }
 .target-program { border-bottom: 1px solid var(--line); }
+/* 加完目標校系跳回這一列時，不要被上方固定列蓋住（11-29） */
+.target-program { scroll-margin-top: 6rem; }
+.target-program__added { grid-column: 1 / -1; align-self: start; margin: 0 0 .75rem; }
 .target-program__summary { cursor: pointer; list-style: none; padding: .8rem .5rem; }
 .target-program__summary::-webkit-details-marker { display: none; }
 .target-program__summary:hover, .target-program__summary:focus-visible, .target-program[open] > .target-program__summary { background: var(--paper-deep); }

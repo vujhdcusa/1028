@@ -197,7 +197,8 @@ def test_one_student_walks_the_whole_main_line(app, fake_ai):
     assert matching.status_code == 200
     assert school_name in text(matching)
     response = stu.post("/student/targets", data={"program_id": pid})
-    assert response.headers["Location"].endswith(f"/student/targets/{pid}")
+    # 11-26 起加完留在原頁（可連續加），不再跳到缺件頁
+    assert response.headers["Location"].endswith(f"#target-program-{pid}")
     with app.app_context():
         assert StudentTarget.query.filter_by(student_id=stu_id).one().rule_version_id == pid
 
