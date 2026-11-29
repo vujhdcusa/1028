@@ -491,7 +491,8 @@
 - 舊站：5097 原本跑在另一個對話暫存資料夾的 `wt5097`（`8630a827`，合併身分組前）。停掉它的 Python 程序，ngrok 通道（`anthem-wand-romp.ngrok-free.dev`）沒動。
 - 新站：展示資料夾 `oral-aligned-1124` 當時有別的對話未提交的變更，所以另建乾淨資料夾 `D:\democase\ai\.worktrees\public-5097-1129`（detached 在 `4e4ec3b2`），複製本機 `instance/teacher_emails.csv`（不提交），用和舊站相同的環境變數啟動 `scripts/run_demo.py`（本機 AI 用 ollama、OCR 用顯示卡），紀錄在 `C:\Users\lisa2\AppData\Local\Temp\claude\site5097-1129.log`。
 - 驗證：本機 `/login` 200、公開網址 `/login` 200；資料庫帳號 405 個（管理員 1、科辦 3、學生 379、老師 22），轉學抵免紀錄 10 筆；讀到 `MAX_CONTENT_LENGTH_MB=30`；管理員維持示範密碼、第二步驗證關著。
-- 注意：重開期間另一個對話把 `claude/sidebar-1128` 合進展示分支（`b6f1005d`），公開站**沒有**包含這次合併。
+- 注意：重開期間另一個對話把 `claude/sidebar-1128` 合進展示分支（`b6f1005d`），公開站**沒有**包含這次合併；使用者決定先維持 `4e4ec3b2`。
+- 補充：第一次用對話的背景工作啟動，對話那一輪結束後網站被一起關掉（沒有錯誤訊息，結束代碼 127）。改成獨立程序啟動：`D:\democase\ai\.worktrees\public-5097-1129\instance\start_public_5097.cmd`（不提交；以後要重開就執行它），本機與公開網址 `/login` 都回 200。
 
 ## 2026-11-29｜Claude｜公開站上傳上限改成 30MB
 
