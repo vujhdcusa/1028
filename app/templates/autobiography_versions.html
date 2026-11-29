@@ -1,5 +1,6 @@
 {# 逐版呈現自傳稿，讓學生或導師回看修改。
 #}{% extends "base.html" %}
+{% from "partials/viewing_student.html" import viewing_student %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "autobiography-versions" %}
 {% set role_text = {"ai": "AI 產生", "student": "學生修改", "teacher": "導師修改"} %}
@@ -9,6 +10,7 @@
 {% block navigation %}{{ masthead(user, "工作台" if teacher_view else "備審資料") }}{% endblock %}
 
 {% block content %}
+{% if teacher_view %}{{ viewing_student(student, program.school_name ~ " " ~ program.department_name) }}{% endif %}
 {% if teacher_view %}
 {{ page_band("自傳版本紀錄", [("返回學生資料", url_for('teacher.student_detail', student_id=student.id, _anchor='teacher-target-' ~ program.id))], note=student.display_name ~ "・" ~ program.school_name ~ " " ~ program.department_name) }}
 {% else %}

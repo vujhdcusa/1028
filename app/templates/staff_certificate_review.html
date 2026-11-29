@@ -1,5 +1,6 @@
 {# 讓科辦核對獎狀內容，依職稱顯示儲存、核准與退回操作。
 #}{% extends "base.html" %}
+{% from "partials/viewing_student.html" import viewing_student %}
 {% from "partials/nav.html" import masthead, footer with context %}
 {% set page_name = "staff-certificate-review" %}
 
@@ -8,6 +9,7 @@
 {% block navigation %}{{ masthead(user, "電子獎狀") }}{% endblock %}
 
 {% block content %}
+{{ viewing_student(cert.student) }}
 <style>
   .cert-source { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0 0 .8rem; }
   .cert-source dt { color: var(--muted, #666); }

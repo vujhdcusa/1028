@@ -146,7 +146,7 @@
 <div class="review-headline" role="status">
   {% if not courses %}
   <h2>這份成績單沒有讀到課程</h2>
-  <p>可以在「其他資訊」重新分析，或改用進階 JSON 手動補上。</p>
+  <p>可以在「其他資訊」重新分析，或在最下方「其他資訊：手動編輯資料」自己補上課程。</p>
   {% elif attention.count %}
   <h2>讀到 {{ courses|length }} 門課，有 {{ attention.count }} 門要請你看一下</h2>
   <p>對照原圖，把橘色格子補好、紅色的不及格確認一下，再按最下面的「確認並儲存」。</p>
@@ -175,7 +175,7 @@
 </div>
 {% endif %}
 {% if review_error %}<p role="alert" class="review-warning">{{ review_error }}</p>{% endif %}
-{% for warning in result.get('warnings', []) %}<p class="review-warning">{{ warning }}</p>{% endfor %}
+{% for warning in result.get('warnings', []) %}<p class="review-warning">{{ warning|replace('OCR 信心分數不是正確率；請對照原圖核對，低分也不能自動改成高分。', '電腦讀字時的「把握程度」不等於讀對的比例；請對照原圖逐筆核對。') }}</p>{% endfor %}{# 11-29 舊紀錄的技術用詞在顯示時改白話 #}
 {% if document.status == "analysis_failed" and document.extraction and document.extraction.error_message %}
 <p style="color:#b42318;font-weight:700">檔案目前沒有產生可確認資料：{{ document.extraction.error_message }}</p>
 {% endif %}
@@ -185,7 +185,7 @@
   <summary>其他資訊（說明、重新分析、辨識過程{% if academic_summary %}、學業統計{% endif %}）</summary>
   <p>請對照原檔，只保留你能確認正確的資料。{% if document.document_type == "transcript" %}抵、免、補仍須由課程規則與學校人員確認。{% endif %}</p>
   {% if document.document_type == "transcript" %}
-  <p>空白表示缺漏／待確認，0 表示來源明確記載零值。「看不清楚」是辨識引擎的信心偏低（低於 85%），不代表一定錯；修改欄位不會改變原本的信心分數。</p>
+  <p>空白表示缺漏／待確認，0 表示來源明確記載零值。「看不清楚」表示電腦讀這一格時不太有把握，不代表一定讀錯，請對照原圖確認；你改過的內容會照你填的儲存。</p>
   <p>各年級先分第一、第二學期，每學期依成績由高到低排列；不及格與缺成績另外列出。修改後請儲存，重新開啟時會更新分類。</p>
   {% endif %}
   <div class="review-actions">
@@ -195,18 +195,18 @@
   </div>
   <p>重新分析會建立新草稿；已確認的課程與證照會保留，直到你明確確認並儲存新草稿。尚未儲存的修改不會帶入新分析。</p>
   {% if result.get('history') %}<p>目前保留 {{ result.history|length }} 份先前擷取快照。</p>{% endif %}
-  {% if result.get('source', {}).get('engine') %}<p>辨識引擎：{{ result.source.engine }}</p>{% endif %}
+  {% if result.get('source', {}).get('engine') %}<p>讀字工具：{{ result.source.engine }}</p>{% endif %}
   {% set trace = result.get('processing_steps', []) %}
   {% set raw_text = '' if simulated_credential else result.get('raw_text', '') %}
   <details class="ocr-trace">
-    <summary>查看 OCR 辨識過程</summary>
+    <summary>查看電腦怎麼讀這份檔案（技術紀錄，一般不用看）</summary>
     <p>這些紀錄用來說明系統如何從圖片整理出下方資料。</p>
     <ol>{% for item in trace %}<li>{{ item|ocr_step }}</li>{% else %}<li>目前沒有詳細處理紀錄。</li>{% endfor %}</ol>
     {% if raw_text %}
       {% if document.document_type == 'credential' %}
-        <label>OCR 辨識文字（繁體顯示）<textarea rows="8" readonly>{{ raw_text|traditional_text }}</textarea></label>
+        <label>電腦讀到的文字（繁體顯示）<textarea rows="8" readonly>{{ raw_text|traditional_text }}</textarea></label>
       {% else %}
-        <label>OCR 原始文字<textarea rows="8" readonly>{{ raw_text }}</textarea></label>
+        <label>電腦讀到的原始文字<textarea rows="8" readonly>{{ raw_text }}</textarea></label>
       {% endif %}
     {% endif %}
   </details>
@@ -442,7 +442,7 @@
           <td class="{{ 'field-pending' if field_pending else '' }}{{ ' field-low' if field in ['course_name', 'credits', 'score'] and known and certainty < 0.85 else '' }}" data-label="{{ label }}">
             <input id="course-{{ index }}-{{ field }}" aria-label="第 {{ index + 1 }} 列{{ label }}" aria-describedby="confidence-{{ index }}-{{ field }}" name="course_{{ index }}_{{ field }}" value="{{ value if value is not none and not (field == 'score' and field_pending) else '' }}"{% if field == 'score' and index in (missing_scores|default([])) %} aria-invalid="true"{% endif %} {% if field in ['credits', 'score'] %}type="number" min="0" step="1" {% if field == 'score' %}max="100"{% endif %}{% else %}type="text"{% endif %} {# 空白成績不鎖：本來就沒有值，不會誤改，學生直接補（11-04 實測：空白成績要先解鎖） #}{% if field == 'score' and not field_pending and not scores_unlocked %}readonly class="score-locked" title="成績目前已鎖定"{% elif field_pending %}class="value-pending"{% endif %} {% if field == 'course_name' %}required{% endif %} {% if field == 'grade_level' %}list="grade-options"{% endif %} placeholder="待確認">
             {% if field == 'course_name' and group.highest and group.highest.index == index %}<small class="highest-mark">最高成績</small>{% endif %}
-            {# 只有科目、學分、成績的信心偏低才顯示「看不清楚」；信心正常或未知只留給螢幕閱讀器（11-04 實測 85 列 × 5 個信心值太多；11-06 未知也不再每格顯示） #}{% set show_confidence = field in ['course_name', 'credits', 'score'] and known and certainty < 0.85 %}<small id="confidence-{{ index }}-{{ field }}" class="{{ 'confidence-low' if known and certainty < 0.85 else ('confidence-unknown' if not known else '') }}{{ '' if show_confidence else ' visually-hidden' }}" title="OCR 信心：{% if known %}{{ (certainty * 100)|round|int }}%{% else %}未知{% endif %}（不代表正確率{% if not known or certainty < 0.85 %}，請對照原圖核對{% endif %}）">{% if show_confidence %}看不清楚，請對照原圖{% else %}信心 {% if known %}{{ (certainty * 100)|round|int }}%{% else %}未知{% endif %}{% endif %}</small>
+            {# 只有科目、學分、成績的信心偏低才顯示「看不清楚」；信心正常或未知只留給螢幕閱讀器（11-04 實測 85 列 × 5 個信心值太多；11-06 未知也不再每格顯示） #}{% set show_confidence = field in ['course_name', 'credits', 'score'] and known and certainty < 0.85 %}<small id="confidence-{{ index }}-{{ field }}" class="{{ 'confidence-low' if known and certainty < 0.85 else ('confidence-unknown' if not known else '') }}{{ '' if show_confidence else ' visually-hidden' }}" title="電腦讀字的把握程度：{% if known %}{{ (certainty * 100)|round|int }}%{% else %}未知{% endif %}（不代表讀對的比例{% if not known or certainty < 0.85 %}，請對照原圖核對{% endif %}）">{% if show_confidence %}看不清楚，請對照原圖{% else %}信心 {% if known %}{{ (certainty * 100)|round|int }}%{% else %}未知{% endif %}{% endif %}</small>
             {% if field_pending %}<small class="pending-badge">⚠ 待確認</small>{% endif %}
           </td>
         {% endfor %}
@@ -502,7 +502,7 @@
 <p class="review-rest" id="review-rest">另外 {{ courses|length - attention.count }} 門沒有標出問題，仍建議對照原圖看一遍。
   <button type="button" class="button button--small button--line" data-review-show-all>查看全部 {{ courses|length }} 門</button></p>
 {% endif %}
-{% if not courses %}<p class="empty">目前沒有課程草稿，可重新分析或使用下方 JSON 手動補上。</p>{% endif %}
+{% if not courses %}<p class="empty">目前沒有課程草稿，可重新分析，或展開最下方「其他資訊：手動編輯資料」自己補上。</p>{% endif %}
 <datalist id="grade-options">{% for grade in ['一年級', '二年級', '三年級', '四年級', '五年級', '1年級', '2年級', '3年級', '4年級', '5年級'] %}<option value="{{ grade }}">{% endfor %}</datalist>
 {% elif document.document_type == "credential" %}
 {% set analyses = result.get('credential_analyses') or ([result.get('credential_analysis')] if result.get('credential_analysis') else []) %}
@@ -510,8 +510,8 @@
 {% for analysis in analyses %}
 {% set analysis_index = loop.index0 %}
 {% if analysis.get('document_kind') %}
-<section class="credential-editor" aria-label="證照 OCR 判斷">
-  <h2>OCR 判斷：{% if analysis.get('source_page') %}第 {{ analysis.source_page }} 頁・{% endif %}{{ analysis.get('document_label', '證照類型未辨識') }}</h2>
+<section class="credential-editor" aria-label="電腦讀到的證照內容">
+  <h2>電腦讀到的證照內容：{% if analysis.get('source_page') %}第 {{ analysis.source_page }} 頁・{% endif %}{{ analysis.get('document_label', '證照類型未辨識') }}</h2>
   <p><strong>{{ '需要人工確認' if analysis.get('needs_review') else '已辨識欄位，仍須人工確認' }}</strong>。此結果只供欄位核對，不代表證照真偽。</p>
   {% if analysis.get('classification_reason') %}<p class="review-warning">{{ analysis.classification_reason }}</p>{% endif %}
   <ol>{% for step in analysis.get('steps', []) %}<li>{{ step }}</li>{% endfor %}</ol>
@@ -524,21 +524,21 @@
     <dt>{{ label }}</dt>
     <dd>
       <strong>{{ (field.get('value') or '未辨識')|traditional_text }}</strong>
-      {% if field.get('raw_text') %}<small>OCR 原文（繁體顯示）：{{ field.raw_text|traditional_text }}</small>{% endif %}
+      {% if field.get('raw_text') %}<small>電腦讀到的原文（繁體顯示）：{{ field.raw_text|traditional_text }}</small>{% endif %}
       {% if field.get('page') and field.get('bbox') %}<img class="credential-field-preview" src="{{ url_for('student.learning_profile_credential_field_source', document_id=document.id, analysis_index=analysis_index, field_key=key, revision=result.get('draft_revision')) }}" alt="原圖中「{{ label }}」的位置（第 {{ field.page }} 頁）" loading="lazy">{% endif %}
-      {% if field.get('confidence') is not none %}<small>OCR 信心：{{ (field.confidence * 100)|round|int }}%</small>{% endif %}
+      {% if field.get('confidence') is not none %}<small>電腦讀字把握程度：{{ (field.confidence * 100)|round|int }}%（不代表讀對的比例）</small>{% endif %}
       {% if field.get('reason') %}<small class="review-warning">{{ field.reason }}</small>{% endif %}
     </dd>
   {% endfor %}
   </dl>
-  <p>總編號僅保留在 OCR 核對草稿，不會寫入正式證照紀錄。生效日期與製發日期分開核對。</p>
+  <p>總編號只留在這份核對草稿，不會寫入正式證照紀錄。生效日期與製發日期分開核對。</p>
   {% endif %}
 </section>
 {% endif %}
 {% endfor %}
 <section class="credential-editor">
   <h2>證照資料 <span class="sv2-editable"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>可直接修改</span></h2>
-  {% if credentials|length > 1 %}<p>本檔案有 {{ credentials|length }} 筆證照；下方表單只修改第一筆，其餘筆會保留。若需逐筆修改，請使用下方進階 JSON 編輯。</p>{% endif %}
+  {% if credentials|length > 1 %}<p>本檔案有 {{ credentials|length }} 筆證照；下方表單只修改第一筆，其餘筆會保留。若要逐筆修改，請展開最下方「其他資訊：手動編輯資料」。</p>{% endif %}
   {% if manual_categories %}
     {% set credential = credentials[0] if credentials else {} %}
     <label>證照類別
@@ -590,11 +590,11 @@
   <details{% if editing_json %} open{% endif %}>
     <summary>其他資訊：手動編輯資料</summary>
     {% if document.document_type == 'transcript' %}<label><input type="radio" name="course_input_mode" value="fields"{% if not editing_json %} checked{% endif %}> 用上面表格的修改儲存（一般都選這個）</label>
-    <label><input type="radio" name="course_input_mode" value="json"{% if editing_json %} checked{% endif %}> 改用下方 JSON 儲存課程（忽略表格修改，可增刪列或修改抵／免／補）</label>{% endif %}
-    {% if document.document_type == 'credential' %}<label><input type="radio" name="credential_input_mode" value="json"> 改用下方 JSON 儲存全部證照（忽略上方證照欄位，可增刪筆數）</label>{% endif %}
-    <label>課程資料 JSON</label>
+    <label><input type="radio" name="course_input_mode" value="json"{% if editing_json %} checked{% endif %}> 改用下方文字框的資料儲存課程（給熟悉格式的人：可增刪列或修改抵／免／補，會忽略表格修改）</label>{% endif %}
+    {% if document.document_type == 'credential' %}<label><input type="radio" name="credential_input_mode" value="json"> 改用下方文字框的資料儲存全部證照（給熟悉格式的人：可增刪筆數，會忽略上方證照欄位）</label>{% endif %}
+    <label>課程資料（原始格式）</label>
     <textarea name="courses_json" rows="10">{{ edited_courses_json if editing_json else courses | tojson }}</textarea>
-    <label>證照資料 JSON（進階）</label>
+    <label>證照資料（原始格式）</label>
     <textarea name="credentials_json" rows="10">{{ edited_credentials_json if edited_credentials_json is defined and edited_credentials_json is not none else credentials | tojson }}</textarea>
   </details>
   {% endif %}

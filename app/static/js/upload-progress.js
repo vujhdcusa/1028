@@ -150,3 +150,16 @@
     });
   });
 })();
+
+/* 11-29 下載提示：base.html 另有對話在改，先由這支全站都載入的上傳進度腳本順便載入下載提示。
+ * 之後若在 base.html 直接加 download-hint.js，這段可以刪；腳本本身有防止重複啟動。 */
+(function () {
+  if (window.__downloadHint || document.querySelector("script[data-download-hint-loader]")) return;
+  var me = document.currentScript || document.querySelector("script[src*='upload-progress.js']");
+  if (!me || !me.src) return;
+  var s = document.createElement("script");
+  s.src = me.src.replace("upload-progress.js", "download-hint.js");
+  s.defer = true;
+  s.setAttribute("data-download-hint-loader", "");
+  document.head.appendChild(s);
+})();
