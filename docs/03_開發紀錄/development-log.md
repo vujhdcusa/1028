@@ -1,3 +1,10 @@
+## 2026-11-29｜Claude｜展示分支第二次推送三個倉庫（6d3d1e8c → e4622e3e）
+
+- 使用者：「推三個倉庫」。推送前掃描新增內容沒有金鑰（只有範例字 `name@ukn.edu.tw`）。
+- 用完整網址推 `codex/oral-aligned-1124`，沒有強制覆蓋、沒動 main；三邊 `git ls-remote` 核對都是 `e4622e3e`：小組 GitHub https://github.com/LanyuLiu951127/smart-learning-portfolio.git 、小組 GitLab https://gitlab.com/LanyuLiu951127/smart-learning-portfolio.git 、個人 solo https://github.com/LanyuLiu951127/smart-learning-portfolio-solo.git 。
+- 內容：推送後補的開發日誌、學生端逐頁修正合併、新版側欄預設開、準備度修課涵蓋率。公開站 5097 已在 `e4622e3e`。
+- 這一節日誌同次推送。
+
 ## 2026-11-29｜Claude｜公開站學生改用新版側欄；準備度不再全是 100%；合併學生端逐頁修正（展示分支）
 
 - 使用者看公開站回饋（紀錄：`docs/05_交接與專案管理/公開版排版回饋_2026-11-29.md` 第 2、3 項）。
