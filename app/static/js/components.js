@@ -1394,6 +1394,8 @@ try {
   const MAX = 48;
   const TOP_LIMIT = 600;
   const always = ".work-heading p, .g2-lead, .g2-registrar";
+  // 使用者自己的內容（自傳、A4、預覽、卡片與清單裡的資料）不能收進「?」：11-30 導師審閱頁的表單包在 .work-heading 裡，自傳內文被藏起來
+  const userContent = ".bio-paper, .bio-paper-para, .pv-pages, .a4-page, .a4, [contenteditable], article, .record-card, .card, li, blockquote, .bio-images, [data-user-content]";
   const nearTop = ".hub-note, .page > p.muted, .work-shell > p.muted";
   let dialog = null;
   let opener = null;
@@ -1443,6 +1445,7 @@ try {
 
   document.querySelectorAll(`${always}, ${nearTop}`).forEach((p, index) => {
     if (p.dataset.tipDone || p.closest("[data-no-tip]")) return;
+    if (p.closest(userContent)) return;
     if (p.querySelector("button, input, form, select, textarea, time")) return;
     if (p.classList.contains("small") && p.querySelector("a")) return;   // 麵包屑、返回連結那種小段落不動
     if (p.matches(nearTop) && !p.matches(always) && p.getBoundingClientRect().top + window.scrollY > TOP_LIMIT) return;
@@ -1491,6 +1494,9 @@ try {
   main.querySelectorAll(sectionNotes).forEach((p) => {
     if (p.dataset.tipDone || p.hidden || p.closest("[data-no-tip]") || p.closest(skipInside)) return;
     if (p.querySelector("button, input, form, select, textarea")) return;
+    // 11-30 報告書截圖發現：自傳紙張裡的學生內文被當成說明收進「?」藏起來。使用者自己的內容（自傳、A4、預覽、
+    // 卡片與清單裡的資料）一律不動；只有卡片的說明文字（.card__desc）照收。
+    if (p.closest(userContent) && !p.matches(".card__desc")) return;
     if (p.classList.contains("small") && p.querySelector("a") && p.textContent.trim().length < 40) return;  // 麵包屑、返回連結
     const text = p.textContent.trim().replace(/\s+/g, " ");
     if (text.length < 8 || !/[，。；：、？！]/.test(text)) return;
@@ -1508,6 +1514,7 @@ try {
       }
       node = node.parentElement;
     }
+    if (anchor && anchor.closest(userContent)) anchor = null;   // 自傳段落標題不是區塊標題，不接「?」
     p.dataset.tipDone = "1";
     if (anchor) {
       if (!groups.has(anchor)) groups.set(anchor, []);

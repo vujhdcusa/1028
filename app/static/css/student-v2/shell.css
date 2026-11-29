@@ -662,7 +662,9 @@ html .draft__paragraph, html .draft__paragraph * { font-family: "DFKai-SB", "Bia
 .g2-evidence__totals dd { margin: 0; font-weight: 700; }
 
 /* 長說明收成「?」（components.js 的 info-tip）：頁首長說明整段收進一個圖示，點「?」才展開完整說明（說明本身就是原本的段落） */
-.info-tip__btn { display: inline-grid; place-items: center; width: 44px; height: 44px; position: relative; margin: 0 0 0 .3rem; padding: 0; border: 1.5px solid currentColor; border-radius: 50%; background: transparent; color: var(--accent, #2f6672); font: 700 var(--fs-sm)/1 inherit; cursor: pointer; vertical-align: middle; }
+.info-tip__btn { display: inline-grid; place-items: center; width: 44px; height: 44px; position: relative; margin: 0 0 0 .3rem; padding: 0; border: 1.5px solid currentColor; border-radius: 50%; background: transparent; color: var(--accent, #2f6672); font-family: inherit; font-weight: 700; font-size: var(--fs-sm, 14px); line-height: 1; cursor: pointer; vertical-align: middle; }
+/* 11-30：原本寫 font: 700 … inherit 不合法整條失效，接在 h1 後面的「?」變得和大標一樣大；放在標題裡時字級固定、不跟標題放大 */
+:is(h1, h2, h3, h4) > .info-tip__btn { font-size: 15px !important; font-weight: 700; flex: none; }
 .info-tip__btn:hover, .info-tip__btn[aria-expanded="true"] { background: var(--accent-soft, rgb(47 102 114 / .12)); }
 .info-tip__btn:focus-visible { outline: 3px solid var(--accent, #2f6672); outline-offset: 2px; }
 .info-tip__row { margin: .35rem 0 0; }
