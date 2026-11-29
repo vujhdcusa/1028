@@ -18,19 +18,44 @@
   var sea = film.querySelector("[data-film-sea]");
   var cam = document.createElement("div");
   cam.className = "film__cam";
-  var rows = isPhone ? 9 : 11, cols = isPhone ? 7 : 13, gapX = isPhone ? 104 : 150, depth = isPhone ? 210 : 200;
-  var mid = Math.floor(cols / 2), sources = [];
+  var rows = isPhone ? 9 : 11, cols = isPhone ? 7 : 13, gapX = isPhone ? 104 : 150;
+  var mid = Math.floor(cols / 2), sources = [], seaFolders = [];
   for (var r = rows - 1; r >= 0; r--) {
     for (var c = 0; c < cols; c++) {
       if (c === mid && r < 4) continue;
       var f = document.createElement("span");
       f.className = "film__seafolder" + (r > 6 ? " is-far" : "");
-      f.style.transform = "translate3d(" + ((c - mid) * gapX + (r % 2 ? gapX * 0.18 : 0)) + "px,0," + (-r * depth) + "px)";
       cam.appendChild(f);
+      seaFolders.push({ el: f, c: c, r: r });
       if (r < 2) sources.push({ el: f, c: c, r: r });
     }
   }
   if (sea) sea.appendChild(cam);
+
+  // 2026-11-30 使用者：首頁資料夾又連在一起（11 月已經修過一次又出現）。
+  // 原因：以前每排前後固定差 200px，透視越遠壓得越扁，後面幾排在畫面上的上下間距比資料夾本身還矮，就疊在一起；
+  //       滑鼠讓視角往下偏時更嚴重；畫面越矮（筆電、平板）越早疊。改深度數字只能修一種螢幕，所以每次都會再出現。
+  // 根治：不寫死深度，依「實際畫面高度、實際資料夾高度、視角最低的位置」算每一排的深度，
+  //       保證每一排在畫面上的底邊一定比前一排的頂邊高（再留 6% 間隔）。任何螢幕尺寸、任何滑鼠位置都成立；
+  //       改視窗大小時重算。tests/test_home_folder_sea.py 用真的瀏覽器在三種寬度量，疊在一起就失敗。
+  var SEA_PERSPECTIVE = 640;   // 和 css/home-film.css 的 .film__sea perspective 一致
+  var SEA_TOP = 0.64;          // .film__seafolder 的 top
+  var SEA_ORIGIN_LOW = -0.08;  // 視角最低的位置：-12% 加上滑鼠最多往下 4%（見下方 pointermove）
+  function seaDepths() {
+    var H = (sea && sea.clientHeight) || window.innerHeight;
+    var h = (seaFolders.length ? seaFolders[0].el.offsetHeight : 92) * 1.12;   // 含上緣頁籤（::before 往上 11%）
+    var k = (1 + h / ((SEA_TOP - SEA_ORIGIN_LOW) * H)) * 1.06;
+    var d = [0];
+    for (var i = 1; i < rows; i++) d.push((SEA_PERSPECTIVE + d[i - 1]) * k - SEA_PERSPECTIVE);
+    return d;
+  }
+  function placeSea() {
+    var d = seaDepths();
+    seaFolders.forEach(function (s) {
+      s.el.style.transform = "translate3d(" + ((s.c - mid) * gapX + (s.r % 2 ? gapX * 0.18 : 0)) + "px,0," + (-d[s.r]).toFixed(0) + "px)";
+    });
+  }
+  placeSea();
 
   // ---- 短片後那段話：逐字亮起 ----
   var say = document.querySelector("[data-say]");
@@ -229,7 +254,7 @@
   var ticking = false;
   function schedule() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
   var timer = 0;
-  function remeasure() { clearTimeout(timer); timer = setTimeout(function () { measure(); lastP = -1; lastRaw = -1; schedule(); }, 120); }
+  function remeasure() { clearTimeout(timer); timer = setTimeout(function () { placeSea(); measure(); lastP = -1; lastRaw = -1; schedule(); }, 120); }
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", remeasure);
   window.addEventListener("load", remeasure);
