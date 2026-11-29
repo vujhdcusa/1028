@@ -1,18 +1,21 @@
 {# 讓學生查看或處理轉入後的學分抵免資料。
 #}{% extends "base.html" %}
-{% from "partials/nav.html" import masthead with context %}
+{% from "partials/nav.html" import masthead, page_band with context %}
 {% set page_name = "student-transfer-credit" %}
 {% block title %}轉學生抵免進度｜資管科學習歷程{% endblock %}
 {% block navigation %}{{ masthead(user, "抵免進度") }}{% endblock %}
 {% block content %}
+{# 11-29：新版版面和其他學生頁一樣用頁名帶（路徑在上、大標跟側欄同名）；舊版照舊 #}
+{% set v3 = new_layout is defined and new_layout %}
+{% if v3 %}{{ page_band("抵免進度", [], "在學校正式系統申請後，可回來記下目前進度和待補資料。") }}{% endif %}
 <section class="work-shell">
-  <header class="work-heading">
+  {% if not v3 %}<header class="work-heading">
     <div>
       <p class="small">學習支援</p>
       <h1>轉學生抵免進度</h1>
       <p>在學校正式系統申請後，可回來記下目前進度和待補資料。</p>
     </div>
-  </header>
+  </header>{% endif %}
   {% if saved %}<p class="notice" role="status">抵免進度已儲存。</p>{% endif %}
   <section class="work-panel" data-tour="先到學校抵免系統辦理正式申請。" data-tour-order="1">
     <h2>先到學校系統辦理</h2>

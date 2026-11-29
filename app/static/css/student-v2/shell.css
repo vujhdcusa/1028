@@ -197,6 +197,9 @@
 }
 :is(.target-heading-help, .g2-help) .info-tip__btn:hover > span[aria-hidden="true"] { background: var(--accent-soft); }
 .transfer-plans__new [data-transfer-search-control]:not([hidden]) { display: grid; max-width: 32rem; gap: .3rem; margin-block: .6rem; }
+/* 11-29：範例校選單的選項字很長，手機上會把整頁撐寬 */
+.transfer-plans__new label { min-width: 0; max-width: 100%; }
+.transfer-plans__new select { width: 100%; max-width: 100%; min-width: 0; }
 .transfer-plans__new .transfer-plan-form > button[type="submit"] {
   display: flex;
   justify-content: center;

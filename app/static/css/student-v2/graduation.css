@@ -8,11 +8,26 @@
   color: var(--ink);
 }
 
-.g2grad .g2-head {
+/* 11-29：新版版面讓學生頁也載入 staff-shell.css，它的 html[data-staff-ui] .work-heading 會把路徑和大標排成左右兩端；
+   第二個選擇器的權重要蓋過它 */
+.g2grad .g2-head,
+html[data-staff-ui="student"] .g2grad .g2-head {
   display: block;
+  margin: 0;
   padding: 0;
   border: 0;
   background: none;
+}
+
+/* 大標和其他學生頁一樣大（staff-shell.css 會把 .work-heading h1 縮小） */
+html[data-staff-ui="student"] .g2grad .g2-head h1 {
+  font-size: var(--fs-hero);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+@media (max-width: 720px) {
+  html[data-staff-ui="student"] .g2grad .g2-head h1 { font-size: var(--fs-xl); }
 }
 
 .g2-kick {
