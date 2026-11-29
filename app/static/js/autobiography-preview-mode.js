@@ -231,7 +231,7 @@
     const active = new IntersectionObserver(entries => {
       const entry = entries.find(value => value.isIntersecting);
       if (entry && files.hidden) chapterSelect.value = entry.target.id.slice(8);
-    }, {root: stage, rootMargin: '-25% 0px -50% 0px'});
+    }, {root: null, rootMargin: '-25% 0px -50% 0px'});   // W05：整頁一起捲，用畫面當基準（全景時畫面就是紙張區）
     sections.forEach(section => {
       const paper = section.closest('.pv-paper');
       if (paper) active.observe(paper);
