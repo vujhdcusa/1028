@@ -1,3 +1,13 @@
+## 2026-11-29｜Claude｜導師側欄新增「自傳與履歷」（學生自傳、實習履歷）
+
+- 目標：使用者說老師找不到學生自傳（原本只在學生個人頁的目標校系區塊裡），要多一個選單標題，放「學生自傳」和「實習履歷」兩項。
+- 修改檔案：
+  - `app/services/staff_nav.py`：導師側欄在「班級照護」與「資源」中間加「自傳與履歷」大類。
+  - `app/routes/main.py`：新增 `/teacher/autobiographies`（每位學生、每個目標校系的自傳第幾版、誰改的、送審狀態，連到學生頁對應校系區塊與「修改、留意見」頁）、`/teacher/internship-resumes`（每位學生最後儲存時間；專四前顯示「專四開放給導師查看實習履歷」；連到既有的唯讀履歷頁）。兩頁沿用班級篩選。
+  - 新增 `app/templates/teacher_autobiographies.html`、`app/templates/teacher_internship_resumes.html`、`tests/test_teacher_doc_pages.py`（4 項）。
+- 驗證：`test_teacher_doc_pages.py`、`test_teacher_autobiography_queue.py`、`test_internship_resume_draft.py`、`test_admin_w3_pages.py` 共 45 項通過。本機 5079 用 `teacher01` 登入看兩頁：側欄出現新大類、表格正常、主控台沒有錯誤。完整測試沒有跑。
+- 未做：學生端不需要連動（只是導師端入口）；手機寬度沒截圖；還沒提交，也還沒合進展示版。
+
 ## 2026-11-29｜Claude｜搬入組員 111534107 repo 的 3 個自傳修正
 
 - 目標：使用者決定先搬組員 repo（`https://github.com/111534107/smart-learning-portfolio-main`，`main`）裡我們沒有的 3 個自傳修正（Codex 11-22～11-23 在組員那邊做的）；十種排版風格組員沒推送，另案處理。比對清單：`docs/05_交接與專案管理/組員111534107_自傳十種排版_比對清單_2026-11-29.md`。

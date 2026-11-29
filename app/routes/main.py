@@ -659,6 +659,58 @@ def teacher_targets():
     )
 
 
+REVIEW_STATUS_TEXT = {"pending": "已送審，等你確認", "needs_revision": "你請學生修改", "confirmed": "你已確認"}
+
+
+@main_bp.get("/teacher/autobiographies")
+@role_required("teacher")
+def teacher_autobiographies():
+    """導師：本班每位學生、每個目標校系的自傳（第幾版、誰改的、送審狀態），點進去看全文或修改（2026-11-29）。"""
+    from app.services.autobiography_service import latest_draft, version_of
+    user, classes, selected_class, students, rows = _teacher_class_view()
+    items = []
+    for row in rows:
+        student = row["student"]
+        entries = []
+        for program in row["targets"]:
+            draft = latest_draft(student, program)
+            review = latest_review(student, program)
+            content = (draft.content_json or {}) if draft else {}
+            editor = content.get("editor_role") or ("student" if content.get("edited") else "ai")
+            entries.append({
+                "program": program,
+                "draft": draft,
+                "version": version_of(draft) if draft else None,
+                "editor": {"teacher": "你修改過", "student": "學生已修改", "ai": "AI 草稿，學生還沒改"}.get(editor, ""),
+                "review": REVIEW_STATUS_TEXT.get(review.status, "已送審") if review else "",
+                "waiting": bool(review and review.status == "pending"),
+            })
+        items.append({"student": student, "entries": entries})
+    counts = {
+        "written": sum(1 for item in items if any(e["draft"] for e in item["entries"])),
+        "waiting": sum(1 for item in items for e in item["entries"] if e["waiting"]),
+    }
+    return render_template("teacher_autobiographies.html", title="學生自傳", user=user, classes=classes,
+                           selected_class=selected_class, items=items, counts=counts)
+
+
+@main_bp.get("/teacher/internship-resumes")
+@role_required("teacher")
+def teacher_internship_resumes():
+    """導師：本班學生的實習履歷（專四起開放給導師看；顯示最後儲存時間），點進去看唯讀內容（2026-11-29）。"""
+    from app.services import internship_resume_draft as drafts
+    user, classes, selected_class, students, rows = _teacher_class_view()
+    items = []
+    for row in rows:
+        student = row["student"]
+        note = student_rules.internship_share_note(student)
+        saved = None if note else drafts.latest_row(student)
+        items.append({"student": student, "note": note, "saved_at": saved.created_at if saved else None})
+    return render_template("teacher_internship_resumes.html", title="實習履歷", user=user, classes=classes,
+                           selected_class=selected_class, items=items,
+                           saved_count=sum(1 for item in items if item["saved_at"]))
+
+
 @main_bp.post("/teacher/class-summary")
 @role_required("teacher")
 def teacher_class_summary():

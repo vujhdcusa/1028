@@ -1,0 +1,46 @@
+{# 導師「學生自傳」：本班每位學生、每個目標校系的自傳一覽（2026-11-29）。
+   全文、送審內容與修改都在學生個人頁；這頁只負責「找得到」。#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "teacher-autobiographies" %}
+{% set nav_active = "學生自傳" %}
+
+{% block title %}{{ title }}｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, nav_active) }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="teacher">
+  <header class="work-heading" data-tour="每位學生、每個目標校系各有一份自傳；點「看全文」進學生頁。" data-tour-order="1">
+    <div><h1>學生自傳</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}自傳跟著目標校系，一個校系一份。{% if items %}{{ counts.written }} 位學生寫了自傳{% if counts.waiting %}，{{ counts.waiting }} 份等你確認{% endif %}。{% endif %}</p></div>
+  </header>
+  {% include "partials/teacher_class_filter.html" %}
+  {% if items %}
+  <section class="work-panel" data-teacher-autobiographies>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>學生</th><th>目標校系</th><th>自傳</th><th>送審</th><th></th></tr></thead>
+        <tbody>
+          {% for item in items %}
+          {% set s = item.student %}
+          {% set who %}<b>{{ s.display_name }}</b><br><span class="small muted">{{ s.student_profile.student_no if s.student_profile else "" }}　{{ s.student_profile.class_name if s.student_profile else "" }}</span>{% endset %}
+          {% for e in item.entries %}
+          <tr{% if e.waiting %} data-waiting{% endif %}>
+            {% if loop.first %}<td rowspan="{{ item.entries|length }}">{{ who }}</td>{% endif %}
+            <td>{{ e.program.school_name }} {{ e.program.department_name }}</td>
+            <td>{% if e.draft %}第 {{ e.version }} 版<br><span class="small muted">{{ e.editor }}　{{ e.draft.created_at|taipei_time("%m/%d %H:%M") }}</span>{% else %}<span class="muted">還沒寫</span>{% endif %}</td>
+            <td>{% if e.review %}{% if e.waiting %}<b>{{ e.review }}</b>{% else %}{{ e.review }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td class="nowrap">{% if e.draft %}<a class="button button--small button--line" href="{{ url_for('teacher.student_detail', student_id=s.id) }}#teacher-target-{{ e.program.id }}">看全文</a> <a class="button button--small button--line" href="{{ url_for('teacher.autobiography_edit', student_id=s.id, output_id=e.draft.id) }}">修改、留意見</a>{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td>{{ who }}</td><td colspan="4" class="muted">還沒選目標校系，所以還沒有自傳。</td></tr>
+          {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% else %}
+  <p class="work-empty"><strong>還沒有負責的班級。</strong><span>請系統管理者在「導師班級」設定。</span></p>
+  {% endif %}
+</section>
+{% endblock %}

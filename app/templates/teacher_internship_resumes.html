@@ -1,0 +1,39 @@
+{# 導師「實習履歷」：本班學生的實習履歷一覽（2026-11-29）。專四起才開放給導師看；內容是學生最後一次儲存或下載的那份。#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "teacher-internship-resumes" %}
+{% set nav_active = "實習履歷" %}
+
+{% block title %}{{ title }}｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, nav_active) }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="teacher">
+  <header class="work-heading" data-tour="學生按儲存或下載時會存一份，你看到的就是最新那份。" data-tour-order="1">
+    <div><h1>實習履歷</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}專四起開放給導師查看，內容是學生最後一次儲存或下載的那份。{% if items %}{{ saved_count }} 位學生已存過。{% endif %}</p></div>
+  </header>
+  {% include "partials/teacher_class_filter.html" %}
+  {% if items %}
+  <section class="work-panel" data-teacher-internship-resumes>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>學生</th><th>班級</th><th>最後儲存</th><th></th></tr></thead>
+        <tbody>
+          {% for item in items %}
+          {% set s = item.student %}
+          <tr>
+            <td><b>{{ s.display_name }}</b><br><span class="small muted">{{ s.student_profile.student_no if s.student_profile else "" }}</span></td>
+            <td>{{ s.student_profile.class_name if s.student_profile else "—" }}</td>
+            <td>{% if item.note %}<span class="muted">{{ item.note }}</span>{% elif item.saved_at %}{{ item.saved_at|taipei_time("%Y-%m-%d %H:%M") }}{% else %}<span class="muted">還沒存過</span>{% endif %}</td>
+            <td class="nowrap">{% if item.saved_at %}<a class="button button--small button--line" href="{{ url_for('teacher.internship_resume_view', student_id=s.id) }}">看履歷</a>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% else %}
+  <p class="work-empty"><strong>還沒有負責的班級。</strong><span>請系統管理者在「導師班級」設定。</span></p>
+  {% endif %}
+</section>
+{% endblock %}
