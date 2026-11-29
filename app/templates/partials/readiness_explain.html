@@ -1,0 +1,26 @@
+{# 準備度怎麼算（11-29 老師試用：什麼都沒準備卻顯示高分是錯的 → 改成「基本分往上加」）。
+   缺件比對頁、推薦排序頁共用，數字都來自 gap_service.analyze_gap，兩頁一定一致。
+   用法：{{ readiness_explain(gap) }}；gap.readiness 是 None（簡章項目都還沒對應）時不顯示。 #}
+{% macro readiness_explain(gap, open=False) %}
+{% if gap and gap.readiness is not none %}
+<details class="readiness-explain"{% if open %} open{% endif %}>
+  <summary>準備度 {{ gap.readiness }}% 怎麼算？</summary>
+  <p class="small">起點是<b>基本分 {{ gap.base }} 分</b>（選了這個校系、還沒準備任何資料時的分數）。
+    其餘 {{ 100 - gap.base }} 分照這個校系<b>招生簡章的評分項目與配分比例</b>分配，準備一項加一項，全部備齊才是 100%。</p>
+  <table class="readiness-explain__table">
+    <thead><tr><th scope="col">簡章評分項目</th><th scope="col">簡章配分</th><th scope="col">你目前得到</th></tr></thead>
+    <tbody>
+      <tr><td>基本分</td><td>—</td><td>{{ gap.base }}／{{ gap.base }}</td></tr>
+      {% for item in gap["items"] %}
+      <tr><td>{{ item.name }}{% if item.fraction is none %} <small class="muted">（系統看不到，要自己準備）</small>{% endif %}</td>
+        <td>{{ item.weight }}%</td>
+        <td>{{ "%g"|format(item.points) }}／{{ "%g"|format(item.max_points) }}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row" colspan="2">合計（四捨五入）</th><td><b>{{ gap.readiness }}</b>／100</td></tr></tfoot>
+  </table>
+  <p class="small muted">每一項「你目前得到」＝該項可得分 × 你已確認資料的完成比例（例如成績看平均與修課數、證照看筆數、自傳看有沒有改過）。
+    這是依簡章配分看你準備了多少，<b>不是錄取機率</b>；統測、面試、筆試成績不在這裡。</p>
+</details>
+{% endif %}
+{% endmacro %}

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-gap" %}
+{% from "partials/readiness_explain.html" import readiness_explain %}
 {% set status_text = {"complete": "已備齊", "partial": "還差一點", "missing": "還沒有資料", "prepare": "需自己準備"} %}
 {% set add_links = {"grades": url_for("student.learning_profile_upload_page", type="transcript", next=request.path), "credential": url_for("student.learning_profile_upload_page", type="credential", next=request.path)} %}
 {% set review_text = {"pending": ("等待導師確認", "tag--warn"), "confirmed": ("導師已確認", "tag--ok"), "needs_revision": ("導師建議修改", "tag--danger")} %}
@@ -41,9 +42,11 @@
       {% else %}
       <span>此校系項目都需要自己準備文件</span>
       {% endif %}
-      <small class="readiness__note">準備度只看你確認過的資料，不是錄取機率</small>
+      <small class="readiness__note">基本分 {{ gap.base }} 分起，依簡章配分往上加；不是錄取機率</small>
     </div>
   </header>
+
+  {{ readiness_explain(gap) }}
 
   <nav class="gap-section-tools" aria-label="備審資料快速操作">
     <button type="button" class="button button--small button--line" data-gap-fold hidden>全部收合</button>

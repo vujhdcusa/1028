@@ -546,12 +546,12 @@ def test_files_group_holds_clubs_and_works(tmp_path):
 
 
 def test_workbench_lists_each_school_or_explains(tmp_path):
-    """11-29（問題 2）：「各校備審進度」不再直接跳走；沒有目標校系時留在這頁說明。舊版版面照舊轉到目標校系。"""
+    """11-29（問題 2）：「各校備審進度」不再直接跳走；沒有目標校系時留在這頁說明。舊版頂端選單也拆出「備審資料」，同樣到這頁。"""
     page = _html(login(_app(tmp_path)), "/student/workbench")
     assert "還沒有目標校系" in page and "去二技選學校" in page
     assert "<title>各校備審進度｜" in page
     old = login(_app(tmp_path / "old", on=False)).get("/student/workbench")
-    assert old.status_code == 302 and "/student/targets" in old.headers["Location"]
+    assert old.status_code == 200 and "還沒有目標校系" in old.get_data(as_text=True)
 
 
 def test_awards_page_lists_competitions(tmp_path):

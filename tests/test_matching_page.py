@@ -74,10 +74,10 @@ def test_matching_detail_shows_have_and_missing(site):
     html = _login(site).get(f"/student/matching/{pid}").get_data(as_text=True)
     have, missing = _columns(html)
 
-    # 10-30 新規則：證照 1 筆只算一半 → 50×0.5 + 30×0 + 20×0.25 = 30%
+    # 10-30 新規則：證照 1 筆只算一半 → 50×0.5 + 30×0 + 20×0.25 = 30%；11-29 基本分 → 20 + 80×30% = 44%
     assert "證照證明（部分）" in have
     assert "競賽成果" in missing and "競賽成果" not in have
-    assert "準備度 30%（建議值）" in html
+    assert "準備度 44%（建議值）" in html
     assert "錄取保證" not in html
 
 
@@ -86,10 +86,10 @@ def test_matching_detail_orders_missing_items_by_gain_with_links(site):
     html = _login(site).get(f"/student/matching/{pid}").get_data(as_text=True)
     _, missing = _columns(html)
 
-    # 補滿可加：競賽 30% ＞ 證照 25% ＞ 綜合 15%，第一條標「先做這個」
+    # 補滿可加：競賽 30% ＞ 證照 25% ＞ 綜合 15%，第一條標「先做這個」（11-29 基本分之外的 80 分依配分 → 競賽 24%）
     assert "先做這個：</b>競賽成果" in missing
     assert missing.index("競賽成果") < missing.index("證照證明") < missing.index("綜合成果")
-    assert "補滿可加 30%" in missing
+    assert "補滿可加 24%" in missing
     assert "去補 →" in missing and "/student/portfolio/new?category=competition" in missing
 
 
@@ -223,11 +223,11 @@ def test_matching_detail_owner_only(site):
     # 未公開（候選）的校系沒有細項頁
     assert client.get(f"/student/matching/{ids['candidate']}").status_code == 404
 
-    # 帶別人（什麼都沒有）的學生編號，仍只看到登入者自己的證照：證照證明在已符合、準備度 60%
+    # 帶別人（什麼都沒有）的學生編號，仍只看到登入者自己的證照：證照證明在已符合、準備度 44%（11-29 基本分）
     html = client.get(f"/student/matching/{ids['program']}?student_id={ids['other']}").get_data(as_text=True)
     have, missing = _columns(html)
     assert "證照證明（部分）" in have
-    assert "準備度 30%（建議值）" in html
+    assert "準備度 44%（建議值）" in html
     assert "準備度 0%" not in html
 
 
@@ -525,8 +525,8 @@ def test_unmapped_items_count_against_readiness(site):
         program = _program("900020", "部分對應大學", "published", [("證照證明", 40, "credential"), ("其他書審資料", 60, "")])
         db.session.commit()
         gap = analyze_gap(User.query.filter_by(username="stu").one(), program)
-    # 證照項目只占 40%：不論證照拿到幾成，總準備度最多 40，不能被放大成「只看證照」的分數
-    assert gap["readiness"] == round(gap["items"][0]["fraction"] * 40)
+    # 證照項目只占 40%：不論證照拿到幾成，總準備度最多 20＋32＝52（11-29 基本分），不能被放大成「只看證照」的分數
+    assert gap["readiness"] == round(20 + 0.8 * gap["items"][0]["fraction"] * 40)  # 11-29 基本分 20＋80 分依配分
     assert gap["unmapped_weight"] == 60
 
 

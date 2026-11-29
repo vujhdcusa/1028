@@ -184,9 +184,9 @@ def test_gap_marks_complete_partial_missing_and_documents(app):
     assert skill["missing"] == ["competition"]
     assert skill["documents"] == ["autobiography"]
     # 成績平均 90＝1；證照 1 筆＝0.5、競賽 0、自傳 0 → 專業技能 0.5/3
-    # 30×1 + 50×(1/6) + 20×0 = 38.3
-    assert gap["readiness"] == 38
-    assert skill["gain"] == 42  # 50×(5/6)÷100
+    # 30×1 + 50×(1/6) + 20×0 = 38.3（%）→ 11-29 基本分：20 + 80×38.3% = 50.7
+    assert gap["readiness"] == 51
+    assert skill["gain"] == 33  # 80×50×(5/6)÷100（11-29 基本分 20 之外的 80 分依配分分）
     assert gap["priority_id"] == skill["id"]
 
 
@@ -201,7 +201,7 @@ def test_gap_item_with_only_documents_counts_toward_readiness(app):
     gap = analyze_gap(student, program)
 
     assert gap["items"][1]["status"] == "prepare"
-    assert gap["readiness"] == 40
+    assert gap["readiness"] == 52  # 11-29 基本分：20 + 80×40%
 
 
 def test_one_record_is_half_and_two_records_are_full(app):
@@ -209,7 +209,7 @@ def test_one_record_is_half_and_two_records_are_full(app):
     program = make_program([("競賽成果", 100, "competition")])
     db.session.add(Portfolio(student_id=student.id, title="校內競賽", category="competition", status="confirmed"))
     db.session.flush()
-    assert analyze_gap(student, program)["readiness"] == 50
+    assert analyze_gap(student, program)["readiness"] == 60  # 基本分 20 + 80×50%
 
     db.session.add(Portfolio(student_id=student.id, title="全國競賽", category="competition", status="confirmed"))
     db.session.flush()
@@ -223,11 +223,11 @@ def test_language_item_only_counts_language_certificates(app):
         db.session.add(CredentialRecord(student_id=student.id, credential_name=name, issue_date=date(2025, 3, 1)))
     program = make_program([("外語能力", 100, "credential")])
 
-    assert analyze_gap(student, program)["readiness"] == 0
+    assert analyze_gap(student, program)["readiness"] == 20  # 只有基本分
 
     db.session.add(CredentialRecord(student_id=student.id, credential_name="全民英檢中級", issue_date=date(2025, 5, 1)))
     db.session.flush()
-    assert analyze_gap(student, program)["readiness"] == 50
+    assert analyze_gap(student, program)["readiness"] == 60
 
 
 def test_lower_average_score_lowers_grade_readiness(app):
@@ -238,7 +238,7 @@ def test_lower_average_score_lowers_grade_readiness(app):
                                             normalized_course_name=f"科目{score}", score=score))
     program = make_program([("歷年成績", 100, "grades")])
 
-    assert analyze_gap(student, program)["readiness"] == 50  # 平均 66 分
+    assert analyze_gap(student, program)["readiness"] == 60  # 平均 66 分 → 50%；基本分 20 + 80×50%
 
 
 def test_chapter_order_puts_heaviest_items_first_after_fixed_chapters(app):
@@ -287,17 +287,17 @@ def test_unconfirmed_learning_data_not_used_in_readiness_or_facts(app, kind):
     db.session.add(record)
     db.session.flush()
     before = analyze_gap(student, program)
-    assert before["readiness"] == 0
+    assert before["readiness"] == 20  # 11-29 基本分：什麼都沒準備只有 20
     if kind != "project":
         assert kind in before["missing_keys"]
-    assert rank_programs(student, [program])[0]["fit"] == 0
+    assert rank_programs(student, [program])[0]["fit"] == 20
     assert not build_facts(student, program)["items"]
     if kind in ("grades", "credential"):
         record.confirmation_status = "confirmed"
     else:
         record.status = "confirmed"
     db.session.flush()
-    expected = 100 if kind in ("grades", "project") else 50  # 專題作品 1 件就算完成（2026-11-17 使用者決定）
+    expected = 100 if kind in ("grades", "project") else 60  # 50% → 基本分 20 + 80×50%  # 專題作品 1 件就算完成（2026-11-17 使用者決定）
     assert analyze_gap(student, program)["readiness"] == expected
     assert rank_programs(student, [program])[0]["fit"] == expected
     assert len(build_facts(student, program)["items"]) == 1
@@ -310,5 +310,5 @@ def test_legacy_submitted_without_confirmation_does_not_count(app):
     record = Portfolio(student_id=student.id, title="僅為測試資料 舊送件", category="competition", status="submitted")
     db.session.add(record)
     db.session.flush()
-    assert analyze_gap(student, program)["readiness"] == 0
+    assert analyze_gap(student, program)["readiness"] == 20
     assert not build_facts(student, program)["items"]

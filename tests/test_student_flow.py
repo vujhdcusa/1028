@@ -131,12 +131,12 @@ def test_dashboard_shows_next_steps_before_the_puzzle(client):
     assert html.index('class="today"') < html.index('class="year-puzzle"')
 
 
-# 4. 導覽列：目標校系與備審資料合併；抵免進度只給轉學生
+# 4. 導覽列：目標校系與備審資料分成兩項（11-29 老師試用後拆開）；抵免進度只給轉學生
 def test_navigation_merges_targets_and_package(client):
     nav = nav_html(client.get("/student/dashboard").get_data(as_text=True))
 
-    assert "目標與備審" in nav
-    assert "備審資料" not in nav and ">目標校系<" not in nav
+    assert "目標與備審" not in nav
+    assert ">備審資料<" in nav and ">目標校系<" in nav
 
 
 def test_transfer_credit_is_hidden_from_students_without_a_transfer_record(client, app):

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/matching_detail.html" import matching_detail %}
+{% from "partials/readiness_explain.html" import readiness_explain %}
 {% set page_name = "student-matching" %}
 
 {% block title %}推薦排序｜資管科智慧學習歷程系統{% endblock %}
@@ -60,7 +61,7 @@
       </div>
     </div>
     {# 排序不是只看準備度（11-04 實測：學生以為排錯），把規則寫出來 #}
-    <p class="muted small mb-1">排序方式：不可報的排在最後，其餘依準備度由高到低；需確認不代表可報，請查看資格說明。</p>
+    <p class="muted small mb-1">排序方式：不可報的排在最後，其餘依準備度由高到低；需確認不代表可報，請查看資格說明。準備度＝基本分 {{ readiness_base }} 分＋依各校簡章評分項目配分往上加（滿分 100），和缺件比對頁同一個數字；展開下面「逐間看理由與細項」可看每一項加了幾分。</p>
     <ol class="match-chart match-chart--{{ chart }} plain-list" data-match-chart>
       {% for row in rows %}
       <li class="match-chart__item">
@@ -80,12 +81,13 @@
     </ol>
     {% if more %}<p class="mt-1"><a class="button button--small button--line" href="{{ url_for('student.matching', **dict(keep, show=show + 20)) }}">查看更多</a></p>{% endif %}
   </section>
-  <details class="match-cards mb-1" data-tour="展開後逐間比較理由，也可設為目標。" data-tour-order="4">
+  {% set added_id = request.args.get("added", "") %}
+  <details class="match-cards mb-1"{% if added_id %} open{% endif %} data-tour="展開後逐間比較理由，也可設為目標。" data-tour-order="4">
   <summary>逐間看理由與細項（{{ rows | length }} 間）</summary>
   <ol class="plain-list mt-1">
     {% for row in rows %}
     {% set program = row.program %}
-    <li class="sheet mb-1" data-motion="reveal">
+    <li class="sheet mb-1 match-card" id="match-{{ program.id }}" data-motion="reveal">
       <div class="sheet__head">
         <h2>{{ loop.index }}. {{ program.school_name }} {{ program.department_name }}</h2>
         <span class="tag">{{ row.channel_label }}</span>
@@ -93,6 +95,7 @@
       </div>
       <p class="muted small">{{ program.admission_year }} 學年度{% if program.admission_category and program.admission_category != row.channel_label %} · {{ program.admission_category }}{% endif %}{% if row.transfer %} · 插{{ row.transfer.grade }} · {{ row.transfer.quota }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}</p>
       <p class="mb-1">{% if row.fit_note %}<span class="muted">{{ row.fit_note }}</span>{% elif row.fit is not none %}準備度 <strong>{{ row.fit }}%</strong>（建議值）{% if row.gap.unmapped_weight %}<span class="muted small">；其中 {{ row.gap.unmapped_weight }}% 是系統看不到的書審資料，要自己準備</span>{% endif %}{% else %}<span class="muted">準備度：以自傳等文件為主，系統算不出來</span>{% endif %}</p>
+      {% if not row.fit_note %}{{ readiness_explain(row.gap) }}{% endif %}
       <ul>
         {% for reason in row.reasons %}<li>{{ reason }}</li>{% endfor %}
       </ul>
@@ -115,7 +118,8 @@
       {% if row.status != "ineligible" %}
       <div class="record-card__actions mt-1">
         {% if program.id in selected %}
-        <a class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">已是目標校系，看還缺什麼 →</a>
+        {% if added_id == program.id|string %}<p class="flash target-program__added" role="status">已加入目標校系。可以繼續往下加下一間。</p>{% endif %}
+        <a class="button button--small button--line" href="{{ url_for('student.target_gap', program_id=program.id) }}">已是目標校系，看還缺什麼 →</a>
         {% else %}
         <form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small button--line" type="submit"{% if preference_full %} disabled{% endif %}>{{ ("二技志願已滿" if can_rank else "目標校系已滿") if preference_full else "設為目標校系" }}</button></form>
         {% endif %}
@@ -131,10 +135,18 @@
   <div class="paper-empty"><p>目前還沒有公開的校系資料。</p></div>
   {% endif %}
 
-  <p class="muted small mt-1">準備度是依你已確認的資料和簡章加權算的準備程度，不是錄取機率；能不能報與錄取結果以當年度招生簡章正式審核為準。</p>
+  <p class="muted small mt-1">準備度是基本分 {{ readiness_base }} 分加上依簡章配分、用你已確認的資料算出的準備程度，不是錄取機率；能不能報與錄取結果以當年度招生簡章正式審核為準。</p>
 </div>
 {% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/matching-chart.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/matching-chart.js') }}" defer></script>
+{# 11-29：加完目標校系回到這頁時，捲到剛加的那一間（頁面其他腳本會把錨點捲動蓋掉，載入完再捲一次） #}
+<script>
+window.addEventListener("load", function () {
+  var id = new URLSearchParams(location.search).get("added");
+  var card = id && document.getElementById("match-" + id);
+  if (card) { setTimeout(function () { card.scrollIntoView({block: "start"}); }, 50); }
+});
+</script>{% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}
