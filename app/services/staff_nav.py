@@ -181,6 +181,11 @@ def staff_nav_groups(user):
                 ("畢業門檻", url_for("main.teacher_graduation"), "check"),
                 ("目標校系", url_for("main.teacher_targets"), "target"),
             ] + (_optional("學期回顧", "term_review.teacher_page", "chart") if teacher_permissions.allowed(user, "term_review") else [])),
+            # 2026-11-29 使用者：老師找不到學生自傳（只在學生個人頁裡），另開一類放自傳與實習履歷
+            ("自傳與履歷", "book", [
+                ("學生自傳", url_for("main.teacher_autobiographies"), "book"),
+                ("實習履歷", url_for("main.teacher_internship_resumes"), "file"),
+            ]),
             ("資源", "file", [("表單下載", url_for("forms.form_list"), "file")]
              + _optional("行事曆", "calendar.page", "calendar")),
         ]

@@ -1,3 +1,13 @@
+## 2026-11-29｜Claude｜導師側欄新增「自傳與履歷」（學生自傳、實習履歷）
+
+- 目標：使用者說老師找不到學生自傳（原本只在學生個人頁的目標校系區塊裡），要多一個選單標題，放「學生自傳」和「實習履歷」兩項。
+- 修改檔案：
+  - `app/services/staff_nav.py`：導師側欄在「班級照護」與「資源」中間加「自傳與履歷」大類。
+  - `app/routes/main.py`：新增 `/teacher/autobiographies`（每位學生、每個目標校系的自傳第幾版、誰改的、送審狀態，連到學生頁對應校系區塊與「修改、留意見」頁）、`/teacher/internship-resumes`（每位學生最後儲存時間；專四前顯示「專四開放給導師查看實習履歷」；連到既有的唯讀履歷頁）。兩頁沿用班級篩選。
+  - 新增 `app/templates/teacher_autobiographies.html`、`app/templates/teacher_internship_resumes.html`、`tests/test_teacher_doc_pages.py`（4 項）。
+- 驗證：`test_teacher_doc_pages.py`、`test_teacher_autobiography_queue.py`、`test_internship_resume_draft.py`、`test_admin_w3_pages.py` 共 45 項通過。本機 5079 用 `teacher01` 登入看兩頁：側欄出現新大類、表格正常、主控台沒有錯誤。完整測試沒有跑。
+- 未做：學生端不需要連動（只是導師端入口）；手機寬度沒截圖；還沒提交，也還沒合進展示版。
+
 ## 2026-11-29｜Claude｜檢查並合併 claude/fix-page-heading 進展示分支
 
 - 使用者：「檢查後合進來」。分支 `claude/fix-page-heading`（`ab010124`，蘋果設計規範對話）只有一個提交，接在展示分支 `9e91bc78` 後面：`student-v2/graduation.css`（新版版面時畢業門檻標題不再被 `staff-shell.css` 拉成左右兩端、大標字級和其他學生頁一樣）、`shell.css`（插大準備範例校選單手機不撐寬）、`student_transfer_credit.html`（新版用頁名帶）、新測試 `tests/test_student_headings_new_layout.py`。
