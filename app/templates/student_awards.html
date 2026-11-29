@@ -93,6 +93,37 @@
     <p class="paper-empty">還沒有獎狀。可以到「匯入獎懲」匯入學校獎懲記錄，或按上面「新增一張獎狀」。</p>
     {% endif %}
   </section>
+
+  {# 11-29 使用者同意（選單逐項檢查問題 4）：競賽紀錄（不論有沒有獎狀照片）列在同一頁，選單叫「競賽／獎狀」才名實相符 #}
+  <section class="record-group cred-page award-contests" id="contests" aria-labelledby="contests-title">
+    <div class="record-group__head"><h2 id="contests-title">競賽紀錄</h2><span class="muted small">{{ competitions|length }} 項</span>
+      <a class="button button--small button--line" href="{{ url_for('student.portfolio_new', category='competition') }}">新增一筆競賽</a>
+    </div>
+    {% if competitions %}
+    <style>
+      .contest-list { list-style: none; margin: 0; padding: 0; }
+      .contest-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) auto auto; gap: 12px; align-items: center;
+        min-height: 44px; padding: 12px 4px; border-bottom: 1px solid var(--card-line, rgba(127,127,127,.25)); color: var(--ink); text-decoration: none; }
+      .contest-row:hover .contest-row__name { text-decoration: underline; }
+      .contest-row__name { font-weight: 700; }
+      .contest-row__meta { color: var(--muted); font-size: var(--fs-sm); }
+      @media (max-width: 640px) { .contest-row { grid-template-columns: minmax(0, 1fr) auto; } .contest-row__desc { display: none; } }
+    </style>
+    <ul class="contest-list">
+      {% for record in competitions %}{% set photos = record.evidence_items|length %}
+      <li><a class="contest-row" href="{{ url_for('student.portfolio_edit', portfolio_id=record.id) }}">
+        <span class="contest-row__name">{{ record.title }}</span>
+        <span class="contest-row__meta contest-row__desc">{{ (record.description or "").strip().split("
+")[0][:60] }}</span>
+        <span class="contest-row__meta">{{ "有 " ~ photos ~ " 個佐證" if photos else "還沒有獎狀照片" }}</span>
+        <span class="award-tag">{{ {"draft": "草稿", "confirmed": "已確認", "pending-source": "待補佐證"}[record_state(record)] }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="paper-empty">還沒有競賽紀錄。參加過比賽就按「新增一筆競賽」，有獎狀照片的也會出現在上面的獎狀區。</p>
+    {% endif %}
+  </section>
 </div>
 {{ footer() }}
 {% endblock %}

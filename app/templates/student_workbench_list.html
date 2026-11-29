@@ -1,0 +1,49 @@
+{# 各校備審進度（11-29 使用者同意，選單逐項檢查問題 2）：側欄「備審資料」大類底下的第一項。
+   每一所目標校系一列：四個階段（備齊資料、寫自傳、預覽 A4、送審與下載）各一格，點一格直接到那個階段；
+   整列點開是那一所的缺件比對。沒有目標校系時說明先去二技或插大選學校。只在新版版面使用。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-workbench-list" %}
+
+{% block title %}各校備審進度｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "備審資料") }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/workbench-list.css') }}">
+{{ page_band("各校備審進度") }}
+<div class="page page--banded wbl">
+  {% if rows %}
+  <p class="wbl__lead">每一所學校的備審分四步。格子填滿就是做完；點格子直接到那一步。</p>
+  <ol class="wbl__list">
+    {% for row in rows %}
+    <li class="wbl__row{% if row.done == row.stages|length %} wbl__row--done{% endif %}" style="--wbl-delay: {{ loop.index0 * 70 }}ms">
+      <div class="wbl__head">
+        <span class="wbl__track">{{ row.track }}</span>
+        <a class="wbl__name" href="{{ row.url }}">{{ row.name }}</a>
+        <span class="wbl__count" aria-label="完成 {{ row.done }} 步，共 {{ row.stages|length }} 步"><b>{{ row.done }}</b>／{{ row.stages|length }}</span>
+      </div>
+      <ul class="wbl__steps" aria-label="{{ row.name }} 的四個步驟">
+        {% for stage in row.stages %}
+        <li><a class="wbl__step wbl__step--{{ stage.state }}" href="{{ stage.url }}">
+          <span class="wbl__bar" aria-hidden="true"></span>
+          <span class="wbl__label">{{ stage.label }}</span>
+          <span class="wbl__state">{{ {"done": "完成", "doing": "進行中", "update": "資料有更新", "todo": "還沒開始"}[stage.state] }}</span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% if row.next %}<a class="wbl__next" href="{{ row.next.url }}">下一步：{{ row.next.label }} →</a>
+      {% else %}<p class="wbl__next wbl__next--done">四步都完成了</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <section class="wbl__empty" aria-labelledby="wbl-empty-title">
+    <h2 id="wbl-empty-title">還沒有目標校系</h2>
+    <p>備審資料是照每一所學校的簡章準備的。先選一所想去的學校，這裡就會出現它的備審進度。</p>
+    <p class="wbl__go"><a href="{{ url_for('student.target_list', track='twotech') }}">去二技選學校 →</a><a href="{{ url_for('student.target_list', track='transfer') }}">去插大選學校 →</a></p>
+  </section>
+  {% endif %}
+</div>
+{{ footer() }}
+{% endblock %}

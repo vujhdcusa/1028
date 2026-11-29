@@ -14,7 +14,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f3efe6">
-    <title>{% block title %}資管科智慧學習歷程系統{% endblock %}</title>
+    {# 11-29 選單逐項檢查：新版版面的學生頁，就在側欄某一項的頁面時，分頁標題＝側欄名稱（原本有「實習」「學習檔案」「總覽」「小助手寫自傳」等舊名）。
+       學生改過的名稱直接讀排法，不用 nav_label：有些頁（student_portfolio.html）自己有同名變數會蓋掉它。 #}
+    {% set side_crumb = student_nav_crumb(student_nav_groups(user, has_transfer_record is defined and has_transfer_record), request.full_path.rstrip("?")) if student_shell and request.path.startswith("/student") else none %}
+    <title>{% if side_crumb and side_crumb.href.split("?")[0] == request.path %}{{ (((student_nav_prefs(user) or {}).get("sidebar_labels") or {}).get(side_crumb.href) or side_crumb.label)|trim }}｜資管科智慧學習歷程系統{% else %}{% block title %}資管科智慧學習歷程系統{% endblock %}{% endif %}</title>
     {# 字體大小（小／中／大）：畫面畫出來之前就套用上次的選擇，避免先大後小閃一下。只存在這台瀏覽器。 #}
     <script>try { var fs = localStorage.getItem("font-size"); if (fs === "sm" || fs === "lg") document.documentElement.setAttribute("data-font-size", fs); } catch (e) {}</script>
     {% if staff_v2 or student_shell %}
