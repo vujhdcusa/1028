@@ -1426,7 +1426,7 @@ try {
   };
   const openWith = (button, sources) => {
     const box = ensureDialog();
-    box.querySelector(".info-tip-dialog__title").textContent = pageTitle();
+    box.querySelector(".info-tip-dialog__title").textContent = button.dataset.tipTitle || pageTitle();
     const body = box.querySelector(".info-tip-dialog__body");
     body.textContent = "";
     sources.forEach((source) => {
@@ -1476,6 +1476,80 @@ try {
     }
     p.classList.add("info-tip__body");
     p.hidden = true;
+    button._tipSources = [p];   // 後面區塊說明若接到同一個標題，會併進這份清單
+    button.addEventListener("click", (event) => { event.stopPropagation(); openWith(button, button._tipSources); });
+  });
+
+  // 2026-11-30 使用者：「系統裡的小字介紹全部收進『?』，沒有『?』的頁做出來。」
+  // 頁首以外（區塊裡）的小字說明也收：同一個區塊標題底下的說明合成一個「?」，接在那個標題後面；找不到標題就在說明原位放一個「?」。
+  // 只收「成句的說明」（有中文標點）；資料名稱、短的狀態數字、表格與卡片裡的字、含按鈕或輸入框的段落都不動。要保留在畫面上的加 data-no-tip。
+  const sectionNotes = "p.muted, p.small, p.lead, .hint, .help-text, .work-panel__head p, .section-head p, .card__desc, figcaption, header p";
+  const skipInside = ".info-tip__body, .info-tip-dialog, details:not([open]), nav, .breadcrumb, .crumbs, table, .assistant, .code-loc, footer, [role=dialog], .notice, .alert, [role=alert], [role=status], .error, form .field, label";
+  const groups = new Map();   // 標題元素 → 說明段落們
+  const strays = [];
+  const main = document.querySelector("main") || document.body;
+  main.querySelectorAll(sectionNotes).forEach((p) => {
+    if (p.dataset.tipDone || p.hidden || p.closest("[data-no-tip]") || p.closest(skipInside)) return;
+    if (p.querySelector("button, input, form, select, textarea")) return;
+    if (p.classList.contains("small") && p.querySelector("a") && p.textContent.trim().length < 40) return;  // 麵包屑、返回連結
+    const text = p.textContent.trim().replace(/\s+/g, " ");
+    if (text.length < 8 || !/[，。；：、？！]/.test(text)) return;
+    if (/\d/.test(text) && text.length < 26) return;                    // 「放進履歷 14 筆」這類狀態
+    if (p.closest("li, .card, .chip, .tag, .badge") && text.length < 20) return;
+    // 往前、往上找最近的區塊標題
+    let anchor = null;
+    let node = p;
+    while (node && node !== main && !anchor) {
+      let prev = node.previousElementSibling;
+      while (prev && !anchor) {
+        if (/^H[1-4]$/.test(prev.tagName)) anchor = prev;
+        else if (prev.querySelector) { const h = prev.querySelector("h1, h2, h3, h4"); if (h && !prev.contains(p)) anchor = [...prev.querySelectorAll("h1, h2, h3, h4")].pop(); }
+        prev = prev.previousElementSibling;
+      }
+      node = node.parentElement;
+    }
+    p.dataset.tipDone = "1";
+    if (anchor) {
+      if (!groups.has(anchor)) groups.set(anchor, []);
+      groups.get(anchor).push(p);
+    } else {
+      strays.push(p);
+    }
+  });
+  const makeButton = (label) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "info-tip__btn";
+    button.textContent = "?";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-expanded", "false");
+    return button;
+  };
+  groups.forEach((paragraphs, heading) => {
+    const existing = heading.querySelector(".info-tip__btn");
+    paragraphs.forEach((p) => { p.classList.add("info-tip__body"); p.hidden = true; });
+    if (existing) {           // 標題已經有「?」：把這些說明併進同一個視窗
+      const before = existing._tipSources || [];
+      existing._tipSources = before.concat(paragraphs);
+      return;
+    }
+    const name = heading.textContent.replace(/\?/g, "").trim().slice(0, 20);
+    const button = makeButton(`看「${name}」的說明`);
+    button.dataset.tipTitle = `${name.replace(/\s+\S*已選.*$/, "")}：說明`;
+    button._tipSources = paragraphs;
+    heading.append(" ", button);
+    button.addEventListener("click", (event) => { event.stopPropagation(); openWith(button, button._tipSources); });
+  });
+  strays.forEach((p) => {
+    const button = makeButton("看說明");
+    const row = document.createElement("p");
+    row.className = "info-tip__row";
+    row.append(button);
+    p.before(row);
+    p.classList.add("info-tip__body");
+    p.hidden = true;
     button.addEventListener("click", (event) => { event.stopPropagation(); openWith(button, [p]); });
   });
 
@@ -1484,11 +1558,12 @@ try {
     const summary = details.querySelector("summary");
     const sources = [...details.querySelectorAll(".info-tip__body > p")];
     if (!summary || !sources.length) return;
+    summary._tipSources = sources.concat(summary._tipSources || []);
     summary.setAttribute("aria-haspopup", "dialog");
     summary.addEventListener("click", (event) => {
       event.preventDefault();
       details.open = false;
-      openWith(summary, sources);
+      openWith(summary, summary._tipSources);
     });
   });
 })();
