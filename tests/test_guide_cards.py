@@ -1,10 +1,13 @@
+import re
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
 from app import create_app
 from app.extensions import db
 from app.models import LearningCourseRecord, StudentProfile, StudentTarget, User
+from app.services import guide_service
 from app.services.admission_service import import_seed_programs
 from app.services.guide_service import MAX_CARDS, SNOOZE_HOURS, guide_cards
 
@@ -145,3 +148,24 @@ def test_fourth_year_internship_card_links_to_internship_form(app):
         cards = guide_cards(make_student(3))
     card = next(c for c in cards if c["id"] == "internship")
     assert "category=internship" in card["href"]
+
+
+def test_every_card_on_home_can_be_snoozed(app):
+    """11-29 實測：「選目標校系」卡按稍後再說，整頁跳「資料沒有存」。"""
+    client = app.test_client()
+    with app.app_context():
+        make_student(0, username="stu")
+    client.post("/login", data={"username": "stu", "password": "pw"})
+    page = client.get("/student/dashboard").get_data(as_text=True)
+    shown = re.findall(r'data-guide-card="([^"]+)"', page)
+    assert "pick-target" in shown
+    for card in shown:
+        assert client.post("/student/guide/snooze", data={"card": card}).status_code == 302, card
+    assert 'data-guide-card="pick-target"' not in client.get("/student/dashboard").get_data(as_text=True)
+
+
+def test_every_card_id_in_the_service_is_allowed_to_snooze():
+    """以後新增卡片忘了放進白名單，這裡要先失敗。"""
+    source = Path(guide_service.__file__).read_text(encoding="utf-8")
+    used = set(re.findall(r'_card\("([a-z-]+)"', source))
+    assert used and used <= set(guide_service.CARD_IDS), used - set(guide_service.CARD_IDS)

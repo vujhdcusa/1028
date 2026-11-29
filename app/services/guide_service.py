@@ -20,7 +20,7 @@ SNOOZE_HOURS = 24
 
 # 卡片代號白名單：「稍後再說」只接受這些，避免亂寫入工作階段
 CARD_IDS = (
-    "returned-review", "welcome", "meet-schools", "first-save", "confirm-docs", "upload-grades",
+    "returned-review", "pick-target", "welcome", "meet-schools", "first-save", "confirm-docs", "upload-grades",
     "each-term", "certificates", "see-requirements", "internship",
     "target-five", "write-bio", "grad-next", "competition",
 )
