@@ -135,11 +135,35 @@ def build_month(events, month, selected=None, today=None):
         "month": month, "weeks": weeks, "selected": selected, "detail": detail, "agenda": agenda, "later": later,
         "prev": (month - timedelta(days=1)).replace(day=1),
         "next": (month.replace(day=28) + timedelta(days=4)).replace(day=1),
-        "today": today,
+        "today": today, "soon": soon(events, today),
     }
 
 
 LATER_LIMIT = 8
+SOON_LATER_LIMIT = 3
+
+
+def soon(events, today):
+    """手機版行事曆的「本週＋下週」清單（週日起算）：只列還沒結束的，進行中的算在今天；
+    兩週以後再列最近幾筆，清單才不會是空的。"""
+    start = today - timedelta(days=(today.weekday() + 1) % 7)
+    this_end, next_start, next_end = (start + timedelta(days=n) for n in (6, 7, 13))
+    this_week, next_week, later = [], [], []
+    for e in sorted(events, key=lambda e: e["start"]):
+        if _state(e, today) == "past":
+            continue
+        day = max(e["start"].date(), today)
+        rows = this_week if day <= this_end else next_week if day <= next_end else later
+        if rows is later and len(later) >= SOON_LATER_LIMIT:
+            continue
+        rows.append({"uid": e["uid"], "name": e["name"], "short": _short(e["name"]), "tag": _tag(e["name"]),
+                     "day": day, "when": _when(e), "state": _state(e, today),
+                     "countdown": _countdown(e, today), **_meta(e)})
+    return [
+        {"key": "this", "label": "本週", "range": f"{start.month}/{start.day}～{this_end.month}/{this_end.day}", "rows": this_week},
+        {"key": "next", "label": "下週", "range": f"{next_start.month}/{next_start.day}～{next_end.month}/{next_end.day}", "rows": next_week},
+        {"key": "later", "label": "之後", "range": "", "rows": later},
+    ]
 
 
 def upcoming(events, today, limit=3):

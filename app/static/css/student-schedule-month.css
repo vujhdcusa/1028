@@ -5,19 +5,19 @@
 .smonth__nav { display: flex; align-items: center; gap: .25rem; }
 .smonth__nav h2 { margin: 0; font-size: 1.25rem; min-width: 7.5em; text-align: center; white-space: nowrap; }
 .smonth__arrow {
+  flex: 0 0 auto;
   display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
   border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
   font-size: 1.4rem; line-height: 1; text-decoration: none;
 }
 .smonth__arrow:hover { background: var(--stripe); }
-.smonth__today-link { margin-left: .5rem; min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; color: var(--accent); }
+.smonth__today-link { margin-left: .5rem; min-height: 44px; min-width: 44px; white-space: nowrap; display: inline-flex; align-items: center; font-weight: 700; color: var(--accent); }
 .smonth__tools { display: flex; gap: .5rem; }
 .smonth__tools > a, .smonth__tools > button { min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
 /* 月曆與旁邊的清單：寬螢幕左右並排，窄螢幕上下 */
 .smonth__body { display: grid; gap: 1rem; align-items: start; }
 @media (min-width: 1180px) {
   .smonth__body { grid-template-columns: minmax(0, 1fr) 20rem; }
-  .smonth__detail { position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow: auto; }
 }
 .smonth__grid {
   display: grid;
@@ -43,20 +43,21 @@
 .smonth__cell.is-outside { opacity: .45; }
 .smonth__cell.is-weekend:not(.is-today):not(.is-selected) { background:color-mix(in srgb, var(--stripe) 55%, transparent); }
 .smonth__cell:hover { background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
-.smonth__cell.is-today .smonth__num { background: var(--accent); color: var(--on); }
+.smonth__cell.is-today .smonth__num span { background: var(--accent); color: var(--on); }
 .smonth__cell.is-selected { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+/* 日期連結本身就有 44px 高、整格寬；看得到的圓形數字是裡面的 span */
 .smonth__num {
-  align-self: flex-start;
-  min-width: 1.6rem;
-  height: 1.6rem;
-  line-height: 1.6rem;
-  text-align: center;
+  display: flex;
+  align-items: flex-start;
+  align-self: stretch;
+  min-height: 44px;
+  margin-bottom: -1.1rem;  /* 行程名稱往上靠，格子不因為連結變高而拉長 */
   font-weight: 700;
   font-size: .85rem;
-  border-radius: 999px;
   color: var(--ink);
   text-decoration: none;
 }
+.smonth__num span { min-width: 1.6rem; height: 1.6rem; line-height: 1.6rem; text-align: center; border-radius: 999px; }
 .smonth__chip, .smonth__more {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -268,8 +269,10 @@ html:not([data-ui="student-v2"]) .smonth {
   .smonth__week { background: #eee !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .smonth__cell { min-height: 30mm; padding: 1mm; break-inside: avoid; page-break-inside: avoid; border-color: #888; }
   .smonth__cell.is-outside { opacity: .45; }
-  .smonth__num { color: #000; font-size: 10pt; }
-  .smonth__cell.is-today .smonth__num { background: none; color: #000; text-decoration: underline; }
+  .smonth__num { color: #000; font-size: 10pt; min-height: 0; margin-bottom: 0; }
+  .smonth__cell.is-today .smonth__num span { background: none; color: #000; text-decoration: underline; }
+  .smonth__soon { display: none !important; }
+  .smonth__grid { display: grid !important; }
   .smonth__chip, .smonth__chip--extra {
     display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; word-break: break-all;
     font-size: 7.5pt; color: #000; break-inside: avoid; page-break-inside: avoid;
@@ -279,3 +282,29 @@ html:not([data-ui="student-v2"]) .smonth {
   .smonth__num::after { content: none; }
 }
 .smonth__later-title { margin-top: 1.2rem; }  /* 11-27：之後的行程 */
+
+/* 11-30 W06：手機看「本週＋下週」清單，整月收在「看整月」裡（寬螢幕照舊：接下來＋月曆） */
+.smonth__soon, .smonth__toggle { display: none; }
+.smonth__links { display: flex; flex-wrap: wrap; column-gap: 1rem; }
+.smonth__links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+@media screen and (max-width: 719px) {
+  .smonth__next { display: none; }
+  .smonth__soon { display: block; margin-bottom: 1rem; }
+  .smonth__soon-title { font-size: 1.05rem; margin: .75rem 0 .25rem; }
+  .smonth__soon-title:first-child { margin-top: 0; }
+  .smonth__soon-title span { margin-left: .5rem; font-weight: 400; font-size: .9rem; }
+  .smonth__soon-list { margin-top: 0; }
+  .smonth__soon-list a { grid-template-columns: 3.6rem minmax(0, 1fr) minmax(0, 5rem); min-height: 52px; padding-inline: .25rem; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .smonth__soon-list .smonth__count { white-space: normal; text-align: right; justify-self: end; }
+  .smonth.has-js .smonth__toggle { display: flex; align-items: center; justify-content: center; gap: .35rem; width: 100%; min-height: 48px; margin-top: .75rem; }
+  .smonth.has-js:not(.is-month-open) :is(.smonth__nav, .smonth__grid, .smonth__agenda) { display: none; }
+  .smonth__bar { scroll-margin-top: 4rem; }
+  .smonth__toggle { scroll-margin-top: 4rem; }
+  /* 七欄要各有 44px：月曆往兩邊借一點版心留白 */
+  .smonth__grid { margin-inline: -.9rem; border-radius: 8px; }
+  .smonth__cell { padding: .15rem 0; }
+  .smonth__num span { margin-left: .15rem; }
+}
+/* 欄位不能比自己那一格寬：右側明細只有 20rem，排兩欄（11-30 原本三欄互相疊住） */
+.smonth__form input:not([type="radio"]), .smonth__form select, .smonth__form textarea { width: 100%; min-width: 0; }
+@media screen and (min-width: 1180px) { .smonth__detail .smonth__form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
