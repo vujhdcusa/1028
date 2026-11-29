@@ -834,6 +834,14 @@ html.a4-full :is(.topbar, .v3-tabbar, .v3-files, .v3-edge, .assistant, #staff-si
   .data-toast { grid-template-columns: auto 1fr; }
   .data-toast__ok { grid-column: 1 / -1; justify-self: end; }
 }
+/* 11-30 簡報截圖發現：通知從上方跳出會蓋住自傳頁的四步驟列。改到畫面下方：
+   電腦與平板放右下角；手機放在底部列上方，不擋步驟也不擋底部列 */
+.data-toast { top: auto; left: auto; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom)); transform: none; }
+@keyframes data-toast-in { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+@keyframes data-toast-out { to { opacity: 0; transform: translateY(16px) scale(.97); } }
+@media (max-width: 720px) {
+  .data-toast { top: auto; left: 12px; right: 12px; width: auto; bottom: calc(70px + env(safe-area-inset-bottom)); }
+}
 
 /* 11-29：平板與手機的頂端列不顯示「資管科學習歷程」（左上角選單打開就看得到） */
 @media (max-width: 900px) { [data-layout="v3"] .topbar__brand { display: none !important; } }

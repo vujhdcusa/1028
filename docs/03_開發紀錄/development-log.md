@@ -1,3 +1,11 @@
+## 2026-11-30｜Claude｜簡報截圖發現的三個問題：導師捷徑 500、審閱頁 1280 跑版、資料更新提示蓋住步驟列
+
+- 1. 導師捷徑 `/teacher/autobiography/review/<學號>` 一打開就 500：`app/routes/teacher.py` 用了不存在的 `StudentTarget.user_id`、`target.admission_program`、`draft_or_create`。改成找學生第一個目標校系，導到「依校系打開最新一版」（`teacher.autobiography_latest`）；沒有目標校系或學號不存在回 404。新增 `tests/test_teacher_review_shortcut.py`。
+- 2. 導師自傳審閱頁 1280 寬跑版：左側選單佔掉寬度，內容區只剩約 840px，三欄（260＋340 固定）把中間紙張擠到 211px。`design-system.css` 改看內容區本身寬度（容器查詢）：不到 1100px 時學生佇列改上方橫排，下面紙張＋建議兩欄（紙張 211→525px）；不到 700px 改單欄、紙張內距縮小；段落標題列空間不夠時「第 1 段・字數」換行，不再把標題壓成直排。手機另外收掉頁首外層多餘內距（段落寬 179→239px）。1600 寬維持原本三欄。
+- 3. 學生自傳頁「資料有更新」提示蓋住四步驟列：`layout-v3/student-sidebar.css` 改成電腦與平板在右下角、手機在底部列上方跳出。
+- 驗證：測試站 5113 實際量寬度與截圖（1280、1600、768、375），水平捲動都沒有超出；相關測試 10 項通過；樣式與介面相關 276 項中 273 通過，2 項失敗（`test_link_preview.py::test_w4_link_mode_has_parentheses`、`test_walk_fix_b_transcript.py::test_c2_pending_note_points_returned_reviews_to_targets_page`）檢查的頁面這個分支沒改過，是展示分支原本就過時的測試，另外處理。
+- 下一步：電子證明書分支審核後合併；合進展示分支、推送、重開公開站前先問使用者。
+
 ## 2026-11-30｜Claude｜成績單來源說法更正；小字說明清單（分支 claude/p1130c-fixes）
 
 - 使用者更正：學校沒有電子成績單，只能到行政大樓 2 樓教務處前的學生繳費機列印紙本，學生再拍照或掃描上傳。系統原本寫「從學校系統下載成績單」「學務處印出的 PDF」都是錯的。

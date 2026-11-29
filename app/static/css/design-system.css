@@ -6303,3 +6303,30 @@ details.course-group > summary > :last-child { margin-left: auto; }
 
 /* 推薦排序頁加完目標校系捲回那一張卡片時，不被上方固定列蓋住（11-29） */
 .match-card { scroll-margin-top: 96px; }
+
+/* 11-30 簡報截圖發現：1280 寬的電腦上，左側選單佔掉寬度，內容區只剩約 840px，
+   三欄（260＋340 固定）把中間自傳紙張擠到 211px，標題變直排、兩個「?」疊在一起。
+   改看「內容區本身」的寬度：不到 1100px 時，學生佇列改成上方橫排，下面紙張＋建議兩欄。 */
+.work-panel.draft:has(> .teacher-bio-layout) { container-type: inline-size; container-name: tbio; }
+@container tbio (min-width: 700px) and (max-width: 1099.98px) {
+  .teacher-bio-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
+  .teacher-queue-col { grid-column: 1 / -1; }
+  .teacher-queue-col > div:last-child { flex-direction: row !important; overflow-x: auto; max-height: none !important; padding-bottom: 4px; }
+  .teacher-queue-item { min-width: 200px; flex-shrink: 0; }
+}
+@container tbio (max-width: 699.98px) {
+  .teacher-bio-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .teacher-queue-col > div:last-child { flex-direction: row !important; overflow-x: auto; max-height: none !important; }
+  .teacher-queue-item { min-width: 200px; flex-shrink: 0; }
+}
+/* 手機：審閱表單包在頁首的 .page 裡，兩層左右內距（16＋20）疊起來只剩 229px 寬；這頁手機上收掉外層、內層縮小 */
+@media (max-width: 720px) {
+  .page:has(> .work-panel.draft > .teacher-bio-layout) { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
+  .work-panel.draft:has(> .teacher-bio-layout) { padding-left: 12px; padding-right: 12px; }
+}
+/* 段落標題列：標題＋「?」＋「第 1 段・149 字」擠一排會把標題壓成直排；空間不夠時字數換到下一行 */
+.bio-paper-para > div:first-child { flex-wrap: wrap; row-gap: 2px; }
+.bio-paper-para .bio-para-title { min-width: 0; flex: 1 1 12em; }
+@container tbio (max-width: 699.98px) {
+  .bio-paper, html[data-theme="dark"] .bio-paper { padding: 24px 18px !important; }
+}
