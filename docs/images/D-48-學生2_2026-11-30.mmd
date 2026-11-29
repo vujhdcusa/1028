@@ -1,0 +1,18 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart TB
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+subgraph R1[" "]
+direction LR
+A([接續學生流程一]):::start --> B[目標校系<br/>二技、插大、地圖找學校] --> C[推薦排序加目標<br/>留在原頁、可連續加] --> D[看準備度<br/>基本分 20＋<br/>依簡章配分 80] --> E[備審資料<br/>各校缺件、整理自傳] --> F[可送導師確認<br/>並依意見修改]
+B --> K[比較升學路線<br/>自填插大準備]
+end
+subgraph R2[" "]
+direction LR
+G{要怎麼取得備審？<br/>未經導師確認也可<br/>文件會註明}
+G -- 下載 --> H[下載 Word 或 ZIP<br/>先顯示準備下載提示] --> Z([結束]):::start
+G -- 寄送 --> I[選學校信箱<br/>或已確認的備用信箱] --> J[寄出；須設定寄信帳號] --> Z
+end
+R1 -- 備審整理好 --> R2
+style R1 fill:#fff,stroke:#fff
+style R2 fill:#fff,stroke:#fff

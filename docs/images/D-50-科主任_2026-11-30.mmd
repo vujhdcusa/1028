@@ -1,0 +1,12 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([開始]):::start --> B[科主任登入工作台<br/>含副主任、代理主任] --> C{選擇工作}
+C -- 表單 --> I[核准新表單上架<br/>重新上架、下架] --> Z([結束]):::start
+C -- 轉科與轉學生 --> D[確認轉科案件<br/>確認抵免進度] --> Z
+C -- 全年級學生 --> H[唯讀檢視，含自傳與實習履歷<br/>可篩出延畢生] --> H2[延畢生送審：代替導師<br/>確認或請學生修改] --> Z
+C -- 班級與權限 --> P[指派導師班級<br/>開關科助權限、導師權限] --> Z
+C -- 達成率與預警 --> M[按班、年級、入學學年度看<br/>點數字看名單] --> N[匯出 Excel<br/>查看與匯出留操作紀錄] --> Z
+C -- 校內公告 --> Q[發布公告<br/>有日期的進對象行事曆] --> Z
+C -- 查紀錄 --> J[查看全科辦<br/>操作紀錄] --> Z

@@ -1,0 +1,10 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+classDef note fill:#FFF7E0,stroke:#C9A227,color:#3A2E05;
+A([接續導師流程一]):::start --> B[查看學生送審版本<br/>段落註解、修改自傳] --> C{內容需要修改？}
+C -- 是 --> D[留言請學生修改] --> E[學生修改後重新送審] --> B
+C -- 否 --> F[導師確認送審版本<br/>撤回要寫原因] --> G([結束]):::start
+B --> H[學生未經確認仍可下載<br/>文件註明未經確認] --> G
+F -.- N[延畢生沒有班級：<br/>改由科主任、副主任代替確認]:::note

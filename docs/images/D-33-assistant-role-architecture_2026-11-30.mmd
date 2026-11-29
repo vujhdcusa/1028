@@ -1,0 +1,14 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":400,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart TB
+  classDef note fill:#FFF7E0,stroke:#C9A227,color:#3A2E05;
+  R[科助端（側欄）]
+  R --> A[開始]
+  R --> B[學生資料]
+  R --> C[校內公告]
+  R --> D[表單與紀錄]
+  R --> N[限制]:::note
+  A --> A1[科辦工作台]
+  B --> B1[年級總覽<br/>達成率與預警、匯出<br/>全年級學生：成績、證照<br/>缺曠、獎懲<br/>轉學生抵免確認<br/>轉科案件核對、退回]
+  C --> C1[發布公告<br/>有日期的進對象行事曆]
+  D --> D1[表單管理：建立、更新<br/>新表單待科主任核准<br/>操作紀錄：只看自己的<br/>行事曆]
+  N --> N1[看不到自傳與實習履歷<br/>不能核准表單<br/>不能代替導師確認<br/>各項科主任可關掉]:::note

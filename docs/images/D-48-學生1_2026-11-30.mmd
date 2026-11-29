@@ -1,0 +1,17 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77","clusterBkg":"#FFFFFF","clusterBorder":"#FFFFFF"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart TB
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+subgraph R1[" "]
+direction LR
+A([開始]):::start --> B[學生登入] --> C[上傳成績單或證照] --> D[本機 OCR<br/>辨識內容] --> E{結果正確？}
+E -- 否 --> F[學生修正資料] --> G[學生確認寫入]
+E -- 是 --> G
+end
+subgraph R2[" "]
+direction LR
+K[也可新增經歷<br/>可套常用範本] --> H[我的資料總覽<br/>分類卡：成績單、證照、<br/>獎狀、實習、學習檔案] --> I[畢業門檻積木牆<br/>三張證照、必修、<br/>選修、總學分共 6 塊] --> J([接續學生流程二]):::start
+end
+R1 -- 寫入後 --> R2
+style R1 fill:#fff,stroke:#fff
+style R2 fill:#fff,stroke:#fff

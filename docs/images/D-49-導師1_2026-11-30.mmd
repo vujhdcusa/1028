@@ -1,0 +1,9 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([開始]):::start --> B[導師登入工作台<br/>送審件數、誰需要關心] --> E{要處理什麼？}
+E -- 本班學生 --> C[學生名單<br/>開學生頁標示姓名學號] --> F[查看資料、畢業門檻<br/>插大準備可留言] --> Z([結束]):::start
+E -- 學生自傳 --> G[側欄「學生自傳」<br/>各校系版本與送審狀態] --> H([接續導師流程二]):::start
+E -- 實習履歷 --> I[側欄「實習履歷」<br/>唯讀；專四前顯示開放說明] --> Z
+E -- 兼科辦身分 --> J[帳號選單切換成科辦<br/>改用科辦工作台] --> Z

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="656" viewBox="0 0 1580 656" font-family="Microsoft JhengHei, Noto Sans TC, Arial, sans-serif">
+<rect width="1580" height="656" fill="#FFFFFF"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs>
+<rect x="20" y="20" width="1540" height="616" fill="none" stroke="#9CA3AF" stroke-width="1.5" rx="6"/>
+<text x="40" y="58" font-size="22" fill="#374151">資管科智慧學習歷程系統－科助（各項科主任可在「科助權限」關掉）</text>
+<circle cx="790.0" cy="278.0" r="66" fill="#EDE9FE" stroke="#374151" stroke-width="3"/>
+<text x="790.0" y="288.0" font-size="28" font-weight="bold" text-anchor="middle" fill="#111827">科助</text>
+<ellipse cx="790.0" cy="396.0" rx="38" ry="52" fill="#FFFFFF" stroke="#374151" stroke-width="3"/>
+<path d="M754.0,389.0 L712.0,417.0" stroke="#374151" stroke-width="3" fill="none"/>
+<circle cx="706.0" cy="421.0" r="8" fill="#FFFFFF" stroke="#374151" stroke-width="3"/>
+<path d="M826.0,389.0 L868.0,417.0" stroke="#374151" stroke-width="3" fill="none"/>
+<circle cx="874.0" cy="421.0" r="8" fill="#FFFFFF" stroke="#374151" stroke-width="3"/>
+<path d="M770.0,444.0 L770.0,489.0 L750.0,489.0" stroke="#374151" stroke-width="3" fill="none"/>
+<path d="M810.0,444.0 L810.0,489.0 L830.0,489.0" stroke="#374151" stroke-width="3" fill="none"/>
+<path d="M698.0,421.0 L614,136.0" stroke="#374151" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="90" width="560" height="92" rx="46.0" fill="#FFFFFF" stroke="#374151" stroke-width="2.5"/>
+<text x="330.0" y="130.0" font-size="26" font-weight="bold" text-anchor="middle" fill="#111827">表單管理</text>
+<text x="330.0" y="162.0" font-size="19" text-anchor="middle" fill="#374151">（建立、更新、改版；新表單待科主任核准上架）</text>
+<path d="M698.0,421.0 L614,242.0" stroke="#374151" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="196" width="560" height="92" rx="46.0" fill="#FFFFFF" stroke="#374151" stroke-width="2.5"/>
+<text x="330.0" y="236.0" font-size="26" font-weight="bold" text-anchor="middle" fill="#111827">轉科案件核對</text>
+<text x="330.0" y="268.0" font-size="19" text-anchor="middle" fill="#374151">（核對班級與學年度，有錯附原因退回）</text>
+<path d="M698.0,421.0 L614,348.0" stroke="#374151" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="302" width="560" height="92" rx="46.0" fill="#FFFFFF" stroke="#374151" stroke-width="2.5"/>
+<text x="330.0" y="342.0" font-size="26" font-weight="bold" text-anchor="middle" fill="#111827">確認轉學生抵免進度</text>
+<text x="330.0" y="374.0" font-size="19" text-anchor="middle" fill="#374151">（學生記錄進度，科辦確認）</text>
+<path d="M698.0,421.0 L614,454.0" stroke="#374151" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="408" width="560" height="92" rx="46.0" fill="#FFFFFF" stroke="#374151" stroke-width="2.5"/>
+<text x="330.0" y="448.0" font-size="26" font-weight="bold" text-anchor="middle" fill="#111827">全年級學生</text>
+<text x="330.0" y="480.0" font-size="19" text-anchor="middle" fill="#374151">（成績、證照、缺曠、獎懲；看不到自傳與履歷）</text>
+<path d="M698.0,421.0 L614,560.0" stroke="#374151" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="50" y="514" width="560" height="92" rx="46.0" fill="#FFFFFF" stroke="#374151" stroke-width="2.5"/>
+<text x="330.0" y="554.0" font-size="26" font-weight="bold" text-anchor="middle" fill="#111827">年級總覽</text>
+<text x="330.0" y="586.0" font-size="19" text-anchor="middle" fill="#374151">（專一到專五的統計，只算已確認的資料）</text>
+<path d="M882.0,421.0 L966,136.0" stroke="#374151" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="970" y="90" width="560" height="92" rx="46.0" fill="#FFFFFF" stroke="#374151" stroke-width="2.5"/>
+<text x="1250.0" y="130.0" font-size="26" font-weight="bold" text-anchor="middle" fill="#111827">達成率與預警</text>
+<text x="1250.0" y="162.0" font-size="19" text-anchor="middle" fill="#374151">（按班、年級、入學學年度；名單與 Excel）</text>
+<path d="M882.0,421.0 L966,242.0" stroke="#374151" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="970" y="196" width="560" height="92" rx="46.0" fill="#FFFFFF" stroke="#374151" stroke-width="2.5"/>
+<text x="1250.0" y="236.0" font-size="26" font-weight="bold" text-anchor="middle" fill="#111827">發布校內公告</text>
+<text x="1250.0" y="268.0" font-size="19" text-anchor="middle" fill="#374151">（有日期的公告進對象的行事曆）</text>
+<path d="M882.0,421.0 L966,348.0" stroke="#374151" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="970" y="302" width="560" height="92" rx="46.0" fill="#FFFFFF" stroke="#374151" stroke-width="2.5"/>
+<text x="1250.0" y="342.0" font-size="26" font-weight="bold" text-anchor="middle" fill="#111827">查看自己的操作紀錄</text>
+<text x="1250.0" y="374.0" font-size="19" text-anchor="middle" fill="#374151">（科助只看得到自己的）</text>
+<path d="M882.0,421.0 L966,454.0" stroke="#374151" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="970" y="408" width="560" height="92" rx="46.0" fill="#FFFFFF" stroke="#374151" stroke-width="2.5"/>
+<text x="1250.0" y="463.0" font-size="26" font-weight="bold" text-anchor="middle" fill="#111827">登出</text>
+</svg>
