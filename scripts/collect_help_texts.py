@@ -37,6 +37,11 @@ COLLECT = r"""() => {
     if (!visible(el)) return;
     const t = clean(el.textContent);
     if (t.length < 8 || t.length > 400 || seen.has(t)) return;
+    // 只留「成句的說明」：要有中文標點；資料名稱（證照名、校系代碼）、短的狀態數字（放進履歷 14 筆）、連結文字不算
+    if (!/[，。；：、？！]/.test(t)) return;
+    if (/\d/.test(t) && t.length < 26) return;
+    if (/→\s*$/.test(t) && t.length < 26) return;
+    if (el.closest('li, .card, .chip, .tag, .badge') && t.length < 20) return;
     if ([...seen].some(s => s.includes(t))) return;
     seen.add(t); shown.push({where: where(el), text: t});
   });
