@@ -158,7 +158,7 @@
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
   var HOLD = 0.3;  // 每兩幕之間頭尾各 30% 停住（11-29：0.2→0.3，使用者：動畫跑太快）
-  var lastP = -1;
+  var lastP = -1, lastRaw = -1;
   function frame() {
     ticking = false;
     var rect = film.getBoundingClientRect();
@@ -169,8 +169,9 @@
     // 中間才換幕；換幕用 ease 讓起步、收尾放慢。所有依 p 的動作（資料夾、小助手、字幕）一起跟著停。
     var seg = Math.min(Math.floor(raw), C - 2), f = raw - seg;
     var p = seg + ease(clamp((f - HOLD) / (1 - 2 * HOLD), 0, 1));
-    if (Math.abs(p - lastP) > 0.0005) {
-      lastP = p;
+    // 11-29：停留區裡 p 不變，但進場的 --t 還在走（見下面 enter），所以要看 raw 有沒有變，不能只看 p
+    if (Math.abs(raw - lastRaw) > 0.0005) {
+      lastRaw = raw; lastP = p;
       for (var k = 0; k < C; k++) {
         var d = p - k, vis = clamp(1 - Math.abs(d) * 1.7, 0, 1);
         var ch = chapters[k];
@@ -226,7 +227,7 @@
   var ticking = false;
   function schedule() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
   var timer = 0;
-  function remeasure() { clearTimeout(timer); timer = setTimeout(function () { measure(); lastP = -1; schedule(); }, 120); }
+  function remeasure() { clearTimeout(timer); timer = setTimeout(function () { measure(); lastP = -1; lastRaw = -1; schedule(); }, 120); }
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", remeasure);
   window.addEventListener("load", remeasure);

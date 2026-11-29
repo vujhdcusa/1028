@@ -135,10 +135,12 @@ html body .masthead:not(.masthead--app) .brand img, html body .masthead:not(.mas
 html body .masthead:not(.masthead--app) .pub-link svg { width: min(1.1rem, 20px); height: min(1.1rem, 20px); }
 /* 11-29 使用者：「切到這個大小會這樣」——600px 以下 design-system.css 讓頂端列換行，連結掉到第二層、整列變很高。
    公開頁的連結已經只剩圖示，一列放得下：不換行、連結靠右。 */
-@media (max-width: 600px) {
-  html body .masthead:not(.masthead--app) .masthead__inner { flex-wrap: nowrap; }
-  html body .masthead:not(.masthead--app) .masthead__links { margin-left: auto; flex-wrap: nowrap; }
-}
+/* 第二次（使用者：「這裡還是會，你檢查一下排版到多少就會出現這樣」）：字體調大時 500～740px 仍會換行。
+   改成任何寬度都不換行；放不下時「資管科學習歷程」字樣縮成刪節號，連結與登入永遠留在同一列。 */
+html body .masthead:not(.masthead--app) .masthead__inner { flex-wrap: nowrap; }
+html body .masthead:not(.masthead--app) .masthead__links { margin-left: auto; flex-wrap: nowrap; flex: none; }
+html body .masthead:not(.masthead--app) .brand { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+html body .masthead:not(.masthead--app) .brand > span:not(.brand__mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 480px) {
   html body .masthead:not(.masthead--app) .masthead__inner { padding: 4px 6px; gap: 4px; }
   html body .masthead:not(.masthead--app) .masthead__links { gap: 2px; min-width: 0; }

@@ -456,12 +456,21 @@ html[data-pub-theme="dark"] .helper-card { background: #1d2431; color: var(--ph-
 .js .film__ch--focus .film__crowd { top: var(--capb, 0px); }
 .js .film__ch--fork .tickets { top: max(24svh, var(--capb, 0px)); }
 .js .film__ch--puzzle .film__board { top: max(26%, var(--capb, 0px)); }
+/* 拼好後縮成的 A4 自傳草稿、打包幕飛進資料夾的檔案，也不碰字幕 */
+.js .film__ch--puzzle .film__a4 { top: max(25%, var(--capb, 0px)); }
+@media (min-width: 901px) { .js .film__ch--puzzle .film__a4 { top: max(29%, var(--capb, 0px)); } }
+/* 檔案原本從畫面上方掉下來，會掃過字幕；改成從右側滑進資料夾 */
+.js .film__file { transform: translate(calc((1 - var(--in)) * 32vw), calc((1 - var(--in)) * -4vh)) rotate(calc((1 - var(--in)) * (var(--k) - 2) * 9deg)); }
 @media (max-width: 900px) {
   .js .film__ch--fork .tickets { top: max(30svh, var(--capb, 0px)); }
   .js .film__ch--puzzle .film__board { top: max(36%, var(--capb, 0px)); }
 }
 @media (max-width: 600px) {
   .js .film__ch--fork .tickets { top: max(29svh, var(--capb, 0px)); }
+  .js .film__ch--puzzle .film__a4 { top: max(33%, var(--capb, 0px)); }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  .js .film__ch--puzzle .film__a4 { top: max(32%, var(--capb, 0px)); }
 }
 
 /* 11-29 使用者：「這裡請加上可以打開的箭頭符號，我以為只有文字」——學年、再看幾則都加上箭頭，打開時轉向下 */
