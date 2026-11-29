@@ -217,6 +217,8 @@ def create_app(config_overrides=None):
         if error.code == 500:
             # 細節只進伺服器紀錄，不給使用者看
             app.logger.error("未處理的錯誤", exc_info=getattr(error, "original_exception", None) or error)
+            # 寫入失敗（例如資料庫被鎖住）後交易要先復原，不然下面查使用者又出錯，畫面只剩英文 500（11-30 巡檢）
+            db.session.rollback()
         back = None
         if error.code == 400:
             # 2026-11-18 四角色實走：表單填錯時原本跳出英文「Bad Request」空白頁。

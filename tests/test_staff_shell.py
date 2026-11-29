@@ -1,5 +1,6 @@
 """教職員端共用版型（2026-11-24 第 6 項）：側欄、頁面外框元件、友善錯誤頁。僅為測試資料。"""
 import re
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -201,6 +202,35 @@ def test_server_error_page_is_friendly_and_hides_details():
     assert '<aside class="sidebar"' in html
     json_response = client.get("/boom", headers={"Accept": "application/json"})
     assert json_response.status_code == 500 and json_response.get_json()["error"] == "系統暫時出了問題"
+
+
+@pytest.mark.parametrize("hold", [
+    ("BEGIN IMMEDIATE",),  # 另一個寫入還沒提交：紀錄新增那一步就失敗
+    ("BEGIN", "SELECT count(*) FROM users"),  # 別人只是在讀：提交那一步失敗
+], ids=["writer", "reader"])
+def test_meeting_list_shows_friendly_error_when_database_is_locked(tmp_path, hold):
+    """2026-11-30 巡檢：名單頁開頁要寫操作紀錄，資料庫被另一條連線鎖住時寫不進去回 500；
+    錯誤頁自己又因為交易沒復原而壞掉，畫面只剩英文 Internal Server Error。紀錄寫不進去仍不給看名單。"""
+    path = (tmp_path / "locked.db").as_posix()
+    app = shell_app(PROPAGATE_EXCEPTIONS=False, SQLALCHEMY_DATABASE_URI=f"sqlite:///{path}",
+                    SQLALCHEMY_ENGINE_OPTIONS={"connect_args": {"timeout": 0.2}})
+    client = login(app.test_client(), "st-chief")
+    assert client.get("/staff/meeting/list?metric=students").status_code == 200
+    holder = sqlite3.connect(path, isolation_level=None)
+    try:
+        for statement in hold:
+            holder.execute(statement).fetchall()
+        response = client.get("/staff/meeting/list?metric=students")
+        other = sqlite3.connect(path, timeout=0.2)
+        other.execute("SELECT count(*) FROM users").fetchall()  # 失敗的請求沒有把鎖留下來
+        other.close()
+    finally:
+        holder.close()
+    html = response.get_data(as_text=True)
+    assert response.status_code == 500
+    assert "系統暫時出了問題" in html and "database is locked" not in html
+    assert "data-meeting-members" not in html  # 沒留下紀錄就不顯示名單
+    assert client.get("/staff/meeting/list?metric=students").status_code == 200  # 放開後恢復
 
 
 def test_topbar_is_tidy_logout_inside_account_menu_like_before():
