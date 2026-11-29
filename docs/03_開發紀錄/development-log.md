@@ -1,3 +1,23 @@
+## 2026-11-30｜Claude｜長清單分頁：全年級學生、達成率名單、操作紀錄（企劃書 W01～W03，分支 claude/p1130b-lists）
+
+- 問題：全站走查量到主任、科助 `/staff/students` 手機 276 屏（379 人一次全列）、`?status=check` 218 屏、`/staff/meeting/list` 203 屏、管理員 `/admin/audit-logs` 99 屏；第一屏被匯出、五顆狀態鈕、年級、班級、搜尋佔滿。
+- 做法（只改清單呈現，不改資料）：
+  - 新增 `app/services/paging.py`：每頁 30 筆，清單切片或查詢只撈這一頁；沿用 `partials/pager.html`。
+  - 全年級學生：`chief_student_view.summaries()` 先算全部人的畢業狀態（件數、排序要用），`enrich()` 只對這一頁 30 人算目標校系、自傳、證照、不及格、懲處；原本的 `students()` 保留給工作台統計。預設排序：有缺口 → 資料待確認 → 修課中 → 已達門檻，同狀態依學號。第一屏收成一列「學號或姓名｜搜尋｜篩選▾｜匯出▾」；畢業狀態、年級、班級收進篩選區，有條件時才展開並顯示「篩選（1）」。匯出 Excel 仍走 `meeting_export` 全年級／依班級，不受分頁影響。
+  - 達成率名單：每頁 30 人，有預警原因的排前面，分頁保留指標、分組與篩選。
+  - 操作紀錄：預設最近 7 天、每頁 30 筆；期間（7 天／30 天／全部）、動作、角色收進篩選區；角色件數依期間與動作計算。
+  - 手機名單一行一人（姓名｜班級｜狀態），其他欄位點姓名進詳細頁；操作紀錄一筆兩行。專用樣式 `app/static/css/staff-lists.css`（蓋掉教職員外殼在手機給表格的 36rem 最小寬度），開關篩選 `app/static/js/list-toolbar.js`。
+- 修改檔案：`app/routes/staff.py`、`app/routes/admin.py`、`app/services/chief_student_view.py`、`app/services/paging.py`（新）、`app/templates/staff_students.html`、`app/templates/staff_meeting_list.html`、`app/templates/admin_audit_logs.html`、`app/static/css/staff-lists.css`（新）、`app/static/js/list-toolbar.js`（新）、`tests/test_chief_classes.py`（導覽文字跟著改）、`tests/test_long_list_paging.py`（新，5 項）。
+- 驗證：
+  - 測試：相關 13 個測試檔 171 項，169 項通過；2 項失敗都在這次沒動的檔案（`student_graduation_check.html` 導覽文字超過 30 字、`assistant-window.js`），分支起點就是這樣。
+  - 畫面（測試站 5121，示範資料 379 位學生）改前 → 改後，手機 375／平板 768／電腦 1280 要捲幾屏：
+    - 全年級學生：276.7／25.2／32.3 → 3.05／2.50／3.20；資料待確認：218.4／20.0／25.6 → 3.59／2.63／3.36；有缺口：58.7／5.7／7.3 → 3.45／2.66／3.39；科助同主任。
+    - 達成率名單（全部學生）：203.0／25.1／32.0 → 3.05／2.44／3.10；預警：42.8／5.6／7.1 → 3.05／2.44／3.10。
+    - 操作紀錄：走查時 99 屏（200 筆）；改後每頁 30 筆 3.24／2.33／2.99，選「全部期間」篩選區展開時 3.67／2.49／3.18。
+    - 三種寬度第一屏都看得到第一位學生（手機第一列在 273px，篩選展開時 597px，螢幕高 812）；手機、平板小於 40px 的可點元件 0 個；左右超出 0。
+  - 截圖：`instance/ui-audit/w01-w03/before/`、`instance/ui-audit/w01-w03/after/`（每頁 `<名稱>_<寬度>.png`）。
+- 下一步：合進總分支後重跑全站走查；工作台 `_chief_attention()`（`app/routes/main.py`）仍呼叫完整的 `students()`，可改用 `summaries()` 加快（不在這次範圍）。
+
 ## 2026-11-30｜Claude｜公開首頁第一幕資料夾又連在一起：根治並加自動測試（分支 claude/p1130-news）
 
 - 問題：使用者說首頁資料夾圖案又連在一起。巡檢截圖 1280 寬第一幕，越後面的幾排資料夾互相疊住。
