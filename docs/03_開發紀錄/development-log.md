@@ -1,3 +1,15 @@
+## 2026-11-29｜Claude｜展示分支推送到三個倉庫；公開站 5097 重開到 6d3d1e8c
+
+- 使用者：「推送並重開」；倉庫選小組 GitHub、小組 GitLab、個人 solo 三個。
+- 推送：`codex/oral-aligned-1124` 用完整網址推成同名分支，從 `8630a827` 快轉到 `6d3d1e8c`（110 個提交），沒有強制覆蓋、沒動 main。推送前掃描新增內容：沒有金鑰（只有樣式檔名 `credentials-page.css` 與範例字 `name@ukn.edu.tw`）。三邊用 `git ls-remote` 核對都是 `6d3d1e8c`。
+  - https://github.com/LanyuLiu951127/smart-learning-portfolio.git
+  - https://gitlab.com/LanyuLiu951127/smart-learning-portfolio.git
+  - https://github.com/LanyuLiu951127/smart-learning-portfolio-solo.git
+- 學生端逐頁分支 `claude/student-pages-c9dbd5`（`c0e70598`）：使用者原本要「先檢查合併再推」，試合併有 8 個檔案衝突（它和側欄分支 `6e2f5a3f` 做了重疊的拆頁與麵包屑）。已取消試合併，使用者改成先推現在的；已請那個對話從 `6d3d1e8c` 重新接上、解衝突再交回。
+- 公開站：重開前 5097 與 ngrok 通道都沒在跑（公開網址回 404）。公開站資料夾 `D:\democase\ai\.worktrees\public-5097-1129` 從 `25ece1f6` 切到 `6d3d1e8c`，用 `instance\start_public_5097.cmd` 以獨立程序啟動（重開會重建示範資料），再啟動 `D:\democase\ai\tools\ngrok\ngrok.exe http --url=anthem-wand-romp.ngrok-free.dev 5097`。
+- 驗證：https://anthem-wand-romp.ngrok-free.dev/login 回 200；在公開網址用學生 113534901、111534903，導師 teacher01，科助 staff01，主任 chief01，管理員 admin 各登入一次，都進到各自首頁，沒有錯誤。
+- 這一節日誌是推送之後才提交的，還沒推。
+
 ## 2026-11-29｜Claude｜「加目標校系後留在原頁」合進展示分支
 
 - 使用者說「合進展示版」。側欄分支先前已由另一個對話合進展示分支（`b6f1005d`），這次只差 `841c7fd0`（加目標不跳頁）；合併提交 `2e33ac88`。
