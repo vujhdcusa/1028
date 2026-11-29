@@ -6,6 +6,16 @@
 - 示範資料（`scripts/run_demo.py`）：新增獨立函式 `_seed_readiness_categories`，在 `_seed_my_data_samples` 之後呼叫；三位示範學生缺哪一類（活動、競賽、服務學習、幹部、實務專題）就補一筆已確認的合成資料，標「僅為測試資料」，已經有的類別跳過，方便和延畢生示範資料合併。補完後：113534901 補競賽與專題，113534902 補活動、幹部與專題，111534903 補專題。
 - 驗證：`tests/test_portfolio_presets.py`（新增 3 筆）＋`tests/test_my_data_categories.py`＋`tests/test_demo_course_names.py`＋`tests/test_help_and_tour.py`，共 46 筆通過（第一次 1 筆是測試本身把 JS 字串當標記，改判斷後 20 筆重跑通過）。5103 測試站實測：點「技藝競賽」五個欄位都帶入、細節區自動展開；換成服務學習，範本與建議清單跟著換；手機寬度 375 沒有橫向捲動；示範學生專題頁看得到「校園失物招領網站」。
 - 下一步：合併時若延畢生對話也在 `seed()` 加呼叫，兩行都保留即可。
+## 2026-11-29｜Claude｜管理員專用「顯示程式位置」（口試現場改程式用）
+
+- 目標：指導老師 11-26、11-27 建議口試可能被要求現場改小地方；使用者 11-29 確認要做。只有系統管理員登入時，每頁右下角（小助手上方）有「程式位置」開關，打開後列出這一頁的**路由函式（檔案、函式名、行號）、畫面模板、主要樣式檔**，點一下複製完整路徑；部分模板與程式檔、每頁共用的外框（`base.html`、`design-system.css`、`staff.css`、`staff-shell.css`）收在兩個折疊區。不做網頁上直接改程式。
+- 怎麼做：執行時取得，不靠手寫對照表。主模板用 Flask 的 `before_render_template` 訊號記下；路由用 `request.endpoint` → `view_functions` 找原始檔與行號；部分模板與樣式檔沿用 `app/services/code_map.py` 的模板解析。判斷管理員看登入者本人（`get_current_user()`），不看模板變數 `user`。
+- 身分組：只有老師、科辦能切換身分，管理員帳號不能有身分組也不能切換（`app/services/identities.py`），所以管理員不會「切換後看不到」；老師、科辦切換後也一律不輸出。
+- 學生、導師、科辦與未登入：`base.html` 只在 `code_locator_info()` 有值時才引入，HTML 完全沒有這段（測試檢查沒有 `data-code-loc`、`code-locator` 字樣）。
+- 開關狀態只存在這台瀏覽器（`localStorage` 的 `code-locator`），換頁保留。瀏覽器不允許自動複製時，自動選取路徑文字，按 Ctrl+C 即可。
+- 修改檔案：`app/services/code_locator.py`（新）、`app/templates/partials/code_locator.html`（新）、`app/static/css/code-locator.css`（新）、`app/static/js/code-locator.js`（新）、`app/templates/base.html`（最後加一行引入）、`app/__init__.py`（加兩行註冊）、`tests/test_code_locator.py`（新）。
+- 驗證：`tests/test_code_locator.py`＋`tests/test_code_map.py` 8 項通過（含：所有不帶參數的 `/admin` 頁面都能開且都有程式位置）；`test_admin_w3_pages.py`、`test_identities.py`、`test_admin_management.py` 46 項通過。5106 測試站（本分支重建的展示資料庫）管理員帳號：系統總覽、帳號管理兩頁電腦版與手機 375 寬都不破版，開關跨頁保留，複製失敗時選取的正是完整路徑。
+- 下一步：合併進展示分支後在公開站用管理員帳號實際點一次複製（真人點擊才會得到剪貼簿權限）。
 
 ## 2026-11-29｜Claude｜標題修正與導師自傳履歷推送三個倉庫；公開站重開到 add820e0
 

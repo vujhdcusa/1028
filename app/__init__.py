@@ -121,6 +121,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(term_review_bp)
     from app.routes.identity import identity_bp  # 2026-11-28 身分組
     app.register_blueprint(identity_bp)
+    from app.services import code_locator  # 2026-11-29 顯示程式位置（只有管理員）
+    code_locator.init_app(app)
 
     @app.cli.command("seed-roster")
     def seed_roster_command():
