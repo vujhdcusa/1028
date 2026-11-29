@@ -7,7 +7,13 @@
 - 依學年分組：今年的展開，往年收起來；同一門課檢核的「相關資訊 → 審查結果 → 複評結果」排在一起。
 
 抓到的內容只存本機 instance/im_news.json（不提交：新聞標題可能有學生真名）。
-首頁只讀快取；超過一天會在背景重抓，抓不到就沿用上一次的內容。
+首頁只讀快取；抓不到就沿用上一次的內容。
+
+2026-11-30 使用者：管理員要能管這個 Agent，並做成排程——
+- 排程：網站開著時每小時看一次，到期（預設每天，可改每週或關閉）就在背景抓一次；
+  網站關著不會跑，下次開站到期就補抓。不改 Windows 工作排程器。
+- 管理員頁「資管科最新活動 Agent」：看上次抓取結果（時間、幾則、失敗原因）、立即更新、改間隔、
+  把單則設成不在首頁顯示（抓錯或不適合公開的消息）。設定都存在 system_settings，不加資料表。
 """
 import json
 import os
@@ -102,15 +108,161 @@ def _load():
         return None
 
 
+INTERVAL_KEY = "im_news_interval_hours"
+ATTEMPT_KEY = "im_news_last_attempt"
+HIDDEN_KEY = "im_news_hidden"
+INTERVALS = ((24, "每天"), (168, "每週"), (0, "關閉"))
+DEFAULT_HOURS = 24
+CHECK_EVERY_SECONDS = 3600
+MAX_HIDDEN = 35  # system_settings.value 只有 255 字
+
+
+def _setting(key):
+    from app.models import SystemSetting
+    row = SystemSetting.query.filter_by(key=key).first()
+    return row.value if row else None
+
+
+def _save_setting(key, value, actor=None):
+    from app.extensions import db
+    from app.models import SystemSetting
+    row = SystemSetting.query.filter_by(key=key).first()
+    if row is None:
+        row = SystemSetting(key=key, value=value)
+        db.session.add(row)
+    else:
+        row.value = value
+    if actor is not None:
+        row.updated_by_id = actor.id
+    db.session.commit()
+
+
+def interval_hours():
+    try:
+        return int(_setting(INTERVAL_KEY) or DEFAULT_HOURS)
+    except ValueError:
+        return DEFAULT_HOURS
+
+
+def set_interval(hours, actor):
+    if hours not in {value for value, _label in INTERVALS}:
+        raise ValueError("間隔只能選每天、每週或關閉。")
+    _save_setting(INTERVAL_KEY, str(hours), actor)
+
+
+def last_attempt():
+    """最近一次抓取：{at, ok, count, error}；從沒抓過回傳 None。"""
+    value = _setting(ATTEMPT_KEY)
+    try:
+        return json.loads(value) if value else None
+    except ValueError:
+        return None
+
+
+def _record_attempt(ok, count=0, error=""):
+    try:
+        _save_setting(ATTEMPT_KEY, json.dumps({
+            "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "ok": ok, "count": count, "error": error[:80]}, ensure_ascii=False))
+    except Exception:  # 記不了狀態也不影響抓取結果（例如還沒建資料表）
+        from app.extensions import db
+        db.session.rollback()
+
+
+def _parse_time(value):
+    try:
+        moment = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+def schedule_status(now=None):
+    """給管理員頁看：{hours, label, last, next, choices}；關閉時 next 是 None。"""
+    now = now or datetime.now(timezone.utc)
+    hours = interval_hours()
+    attempt = last_attempt() or {}
+    last = _parse_time(attempt.get("at"))
+    following = (last + timedelta(hours=hours)) if (last and hours) else (now if hours else None)
+    return {"hours": hours, "label": dict(INTERVALS).get(hours, f"每 {hours} 小時"), "last": last,
+            "next": following, "choices": INTERVALS}
+
+
+def run_if_due(now=None, runner=None):
+    """到期就抓一次。回傳 "ran"、"not_due" 或 "off"。從沒抓過算到期。"""
+    now = now or datetime.now(timezone.utc)
+    hours = interval_hours()
+    if not hours:
+        return "off"
+    last = _parse_time((last_attempt() or {}).get("at"))
+    if last is not None and now - last < timedelta(hours=hours):
+        return "not_due"
+    (runner or refresh)()
+    if runner is not None:  # 測試用的 runner 不會自己記時間
+        _save_setting(ATTEMPT_KEY, json.dumps({"at": now.isoformat(timespec="seconds"), "ok": True,
+                                               "count": 0, "error": ""}))
+    return "ran"
+
+
+def hidden_ids():
+    value = _setting(HIDDEN_KEY) or ""
+    return {int(part) for part in value.split(",") if part.strip().isdigit()}
+
+
+def set_hidden(item_id, hidden, actor):
+    ids = hidden_ids()
+    if hidden:
+        ids.add(int(item_id))
+    else:
+        ids.discard(int(item_id))
+    if len(ids) > MAX_HIDDEN:
+        raise ValueError(f"最多只能隱藏 {MAX_HIDDEN} 則，請先取消幾則舊的。")
+    _save_setting(HIDDEN_KEY, ",".join(str(i) for i in sorted(ids)), actor)
+
+
+def admin_items():
+    """管理員頁的清單：最新的在前，標出分類與是否隱藏。"""
+    data = _load() or {}
+    hidden = hidden_ids()
+    rows = [{**item, "category": LABELS[classify(item["title"], item.get("source", "activity"))],
+             "hidden": item["id"] in hidden} for item in data.get("items", [])]
+    return sorted(rows, key=lambda r: -r["id"])
+
+
+def start(app):
+    """在背景啟動排程檢查（daemon 執行緒，網站關掉就跟著結束）。"""
+    if app.config.get("TESTING") or not app.config.get("IM_NEWS_AUTO_REFRESH", True):
+        return None
+
+    def loop():
+        time.sleep(120)  # 開站後等一下再抓，展示當下不會一開站就連外網
+        while True:
+            with app.app_context():
+                try:
+                    run_if_due()
+                except Exception:  # 背景執行沒有人接例外；記在網站紀錄，下次再試
+                    app.logger.exception("資管科最新活動排程抓取失敗")
+                finally:
+                    from app.extensions import db
+                    db.session.remove()
+            time.sleep(CHECK_EVERY_SECONDS)
+
+    thread = threading.Thread(target=loop, name="im-news-schedule", daemon=True)
+    thread.start()
+    return thread
+
+
 def refresh(fetcher=None, pause=0.5):
-    """抓官網、寫快取。成功回傳 True；一則都抓不到時不覆蓋舊快取，回傳 False。"""
+    """抓官網、寫快取。成功回傳 True；一則都抓不到時不覆蓋舊快取，回傳 False。每次結果都記下來給管理員看。"""
     fetcher = fetcher or _school_fetch
     items = []
+    error = ""
     for source, rcg, pages in SOURCES:
         for page in range(1, pages + 1):
             try:
                 html = fetcher(BASE.format(rcg=rcg, page=page))
-            except OSError:
+            except OSError as exc:
+                error = error or str(exc)
                 break
             found = parse_items(html.decode("utf-8", "replace") if isinstance(html, bytes) else html)
             if not found:
@@ -119,6 +271,7 @@ def refresh(fetcher=None, pause=0.5):
             if pause:
                 time.sleep(pause)  # 對學校網站客氣一點
     if not items:
+        _record_attempt(False, error=f"沒有抓到任何消息，首頁沿用上一次的內容。{error}".strip())
         return False
     os.makedirs(current_app.instance_path, exist_ok=True)
     data = {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "items": items}
@@ -126,6 +279,7 @@ def refresh(fetcher=None, pause=0.5):
     with open(tmp, "w", encoding="utf-8") as handle:
         json.dump(data, handle, ensure_ascii=False)
     os.replace(tmp, cache_path())
+    _record_attempt(True, count=len(items))
     return True
 
 
@@ -184,12 +338,19 @@ def home_data(background=True):
     data = _load()
     auto = (background and not current_app.config.get("TESTING") and not os.environ.get("PYTEST_CURRENT_TEST")
             and current_app.config.get("IM_NEWS_AUTO_REFRESH", True))  # 跑測試時絕不連官網
-    if auto and (data is None or _stale(data)):
+    if auto and data is None and interval_hours():
+        # 平常由排程抓（start）；只有完全沒快取時，首頁才順手在背景抓第一次
         _refresh_in_background(current_app._get_current_object())
     if not data:
         return {"categories": [], "fetched_at": None, "official": OFFICIAL_LIST}
     buckets = {key: [] for key, _ in CATEGORIES}
+    try:
+        hidden = hidden_ids()
+    except Exception:  # 還沒建資料表時照常顯示
+        hidden = set()
     for item in data.get("items", []):
+        if item.get("id") in hidden:
+            continue
         category = classify(item["title"], item.get("source", "activity"))
         buckets[category].append({**item, "category": category})
     categories = [{"key": key, "label": label, "count": len(buckets[key]), "years": _group(buckets[key])}

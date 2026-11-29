@@ -896,6 +896,70 @@ def agent_auto_patrol():
     return redirect(url_for("admin.agent_home", message=f"定期自動巡查改成{agent_scheduler.status()['label']}。"))
 
 
+# ---------- 資管科最新活動 Agent（2026-11-30 使用者：首頁最新活動要能管理、做成排程） ----------
+
+@admin_bp.get("/admin/im-news")
+@role_required("admin")
+def im_news_page():
+    from app.services import im_news
+    items = im_news.admin_items()
+    return render_template(
+        "admin_im_news.html",
+        user=get_current_user(),
+        schedule=im_news.schedule_status(),
+        attempt=im_news.last_attempt(),
+        items=items,
+        hidden_count=sum(1 for item in items if item["hidden"]),
+        official=im_news.OFFICIAL_LIST,
+        message=request.args.get("message"),
+        error=request.args.get("error"),
+    )
+
+
+@admin_bp.post("/admin/im-news/refresh")
+@role_required("admin")
+def im_news_refresh():
+    from app.services import im_news
+    try:
+        ok = im_news.refresh()
+    except Exception as exc:  # 官網格式改變等非連線錯誤也要讓管理員看到
+        im_news._record_attempt(False, error=f"抓取時發生錯誤：{exc}")
+        ok = False
+    audit_service.record(get_current_user(), "im_news.refresh", detail={"ok": ok})
+    db.session.commit()
+    if ok:
+        return redirect(url_for("admin.im_news_page", message=f"已更新，抓到 {im_news.last_attempt()['count']} 則。"))
+    return redirect(url_for("admin.im_news_page", error="這次沒有抓到消息，首頁沿用上一次的內容。可以稍後再試。"))
+
+
+@admin_bp.post("/admin/im-news/interval")
+@role_required("admin")
+def im_news_interval():
+    from app.services import im_news
+    try:
+        im_news.set_interval(request.form.get("hours", type=int), get_current_user())
+    except ValueError as error:
+        return redirect(url_for("admin.im_news_page", error=str(error)))
+    audit_service.record(get_current_user(), "im_news.interval", detail={"hours": request.form.get("hours")})
+    db.session.commit()
+    return redirect(url_for("admin.im_news_page", message=f"自動更新改成{im_news.schedule_status()['label']}。"))
+
+
+@admin_bp.post("/admin/im-news/<int:item_id>/hide")
+@role_required("admin")
+def im_news_hide(item_id):
+    from app.services import im_news
+    hidden = request.form.get("hidden") == "1"
+    try:
+        im_news.set_hidden(item_id, hidden, get_current_user())
+    except ValueError as error:
+        return redirect(url_for("admin.im_news_page", error=str(error)))
+    audit_service.record(get_current_user(), "im_news.hide", detail={"id": item_id, "hidden": hidden})
+    db.session.commit()
+    text = "已設成不在首頁顯示。" if hidden else "已恢復在首頁顯示。"
+    return redirect(url_for("admin.im_news_page", message=text, _anchor="news-list"))
+
+
 @admin_bp.post("/admin/agent/schedule/<channel>/<int:year>/<decision>")
 @role_required("admin")
 def agent_schedule_decide(channel, year, decision):

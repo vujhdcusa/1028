@@ -281,6 +281,9 @@ def create_app(config_overrides=None):
     # 11-27：升學 Agent 定期自動巡查（預設每半年；測試時不啟動）
     from app.services import agent_scheduler
     agent_scheduler.start(app)
+    # 11-30：資管科最新活動 Agent 排程（預設每天；測試時不啟動）
+    from app.services import im_news
+    im_news.start(app)
 
     @app.after_request
     def _security_headers(response):
