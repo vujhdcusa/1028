@@ -1,3 +1,11 @@
+## 2026-11-29｜Claude｜帳號選單字體滑桿刻度在最小字體時消失（五種身分共用，展示分支）
+
+- 使用者：導師端字體調到最小時 18px、20px 刻度不見，請檢查其他使用者端（回饋紀錄第 17 項）。
+- 原因：五種身分共用 `js/student-v2.js` 插入的滑桿；`student-v2/shell.css` 用 `@container (max-width: 220px)` 把中間刻度藏起來防撞。選單寬度跟字體一起縮放，最小字體時滑桿約 226px，瀏覽器縮放或寬度稍差就小於 220 而誤藏（字變小時其實放得下）。另外量到手機寬度＋字體最大時「14px」與「標準」重疊 1px。
+- 修正：拿掉固定寬度的隱藏規則，改由 `fitTicks()` 實際量：全部先顯示，只有真的撞到旁邊的中間刻度才藏；最小、最大、標準、目前選中的刻度一定顯示，它們彼此撞到時整排刻度字縮成 12px。選單打開、字體改變、視窗改變時重量。
+- 驗證（5085 測試站）：學生、導師、科助、主任、管理員 × 1280、1536（放大 125%）、1920（放大 150%）、390、320 × 字體 14、16、18、20、24px，全部刻度都顯示、沒有重疊。逐檔 `test_apple_large_text_looks.py` 29、`test_apple_small_text.py` 22、`test_apple_spacing.py` 31、`test_assistant_window.py` 4、`test_font_size_switch.py` 4、`test_perf_guard.py` 6、`test_staff_shell.py` 30、`test_student_nav.py` 12、`test_walk_fix_b_transcript.py` 18、`test_css_integrity.py` 2，全部通過。
+- 修改檔案：`app/static/js/student-v2.js`、`app/static/css/student-v2/shell.css`、回饋紀錄。未推送。
+
 ## 2026-11-29｜Claude｜首頁最後一幕「一鍵打包」播不完的修正（展示分支）
 
 - 使用者：「太慢了，這個動畫裡面的資料都還沒有收進去變壓縮」（回饋紀錄第 16 項）。

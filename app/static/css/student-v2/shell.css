@@ -990,10 +990,11 @@ html[data-theme="dark"] [data-ui="student-v2"] [data-page="student-autobiography
 /* 滑桿刻度防撞（2026-11-25）：滑桿比 220px 窄時（例如很小的手機），只留「最小、標準、最大」與目前選中的刻度，
    其他刻度字收起來，不讓文字疊在一起；滑桿本身仍可拖到任何值。 */
 [data-ui="student-v2"] .sv2-sld { container-type: inline-size; }
+/* 11-29：改由 js/student-v2.js 的 fitTicks() 實際量有沒有撞到才藏（字體很小時選單變窄，固定 220px 會誤藏 18px、20px） */
 @container (max-width: 220px) {
-  [data-ui="student-v2"] .sv2-sld__ticks button:not(:first-child):not(:last-child):not(.is-default):not(.is-on) { visibility: hidden; }
   [data-ui="student-v2"] .sv2-sld__ticks button { font-size: .75rem; }
 }
+[data-ui="student-v2"] .sv2-sld.is-tight .sv2-sld__ticks button { font-size: 12px; letter-spacing: -.02em; }
 /* 2026-11-25 使用者要求檢查各角色帳號選單：平板與手機的「頂端列按鈕至少 44px」規則（上面 .masthead button !important）
    也套到了選單裡滑桿的刻度字，刻度被撐成 46px 高往下掉、壓到滑桿，左右也互撞。刻度只是快捷點，真正操作的是滑桿本身，
    所以刻度不套 44px；滑桿與分段按鈕維持原本大小。 */

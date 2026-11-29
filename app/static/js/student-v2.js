@@ -127,7 +127,34 @@
       r.style.setProperty("--p", ((r.value - r.min) / (r.max - r.min) * 100) + "%");
       r.setAttribute("aria-valuetext", s.fmt(+r.value));
       sl.querySelectorAll(".sv2-sld__ticks button").forEach(function (b) { b.classList.toggle("is-on", +b.dataset.v === +r.value); });
+      prefs.querySelectorAll(".sv2-sld").forEach(fitTicks);   // 字體一變，兩條滑桿的刻度字寬都會變
     }
+    // 刻度字防撞（11-29 使用者：字體調到最小時 18px、20px 不見）：原本用「滑桿窄於 220px 就藏中間刻度」，
+    // 但選單寬度會跟字體一起縮放，字變小時其實放得下。改成實際量：全部先顯示，再把撞到旁邊的中間刻度藏起來；
+    // 最小、最大、標準與目前選中的刻度永遠顯示。
+    function fitTicks(sl) {
+      var bs = Array.prototype.slice.call(sl.querySelectorAll(".sv2-sld__ticks button"));
+      bs.forEach(function (b) { b.style.visibility = ""; });
+      sl.classList.remove("is-tight");
+      if (!sl.offsetWidth) { return; }
+      var keep = function (b, i) { return i === 0 || i === bs.length - 1 || b.classList.contains("is-default") || b.classList.contains("is-on"); };
+      var shown = bs.filter(keep);
+      var near = function (a, c) { var p = a.getBoundingClientRect(), q = c.getBoundingClientRect(); return p.left < q.right + 4 && q.left < p.right + 4; };
+      // 一定要顯示的刻度彼此撞到（手機＋字體最大時「14px」貼著「標準」）：整排刻度字縮小
+      for (var i = 1; i < shown.length; i += 1) { if (near(shown[i - 1], shown[i])) { sl.classList.add("is-tight"); break; } }
+      bs.forEach(function (b, i) {
+        if (keep(b, i)) { return; }
+        var r = b.getBoundingClientRect();
+        var hit = shown.some(function (o) { var q = o.getBoundingClientRect(); return r.left < q.right + 4 && q.left < r.right + 4; });
+        if (hit) { b.style.visibility = "hidden"; } else { shown.push(b); }
+      });
+    }
+    function refitAll() { prefs.querySelectorAll(".sv2-sld").forEach(fitTicks); }
+    window.addEventListener("resize", refitAll);
+    // 選單收起來時量不到寬度，打開時再量一次
+    document.addEventListener("click", function (event) {
+      if (event.target.closest && event.target.closest('[aria-controls="account-menu-panel"]')) { setTimeout(refitAll, 60); }
+    });
     prefs.addEventListener("click", function (event) {
       event.stopPropagation(); // 不要讓 components.js 以為點到外面而關掉選單
       var b = event.target.closest(".sv2-seg button");
