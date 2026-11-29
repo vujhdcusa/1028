@@ -4,6 +4,20 @@
 - 改了：`app/content/help.py`（說明頁問答，縮到 70 字內）、`app/templates/learning_profile.html`、`learning_profile_upload.html`、`learning_profile_processing.html`、`app/services/upload_quality.py`（解析度太低的提示改成「掃描成 PDF 或近拍」）、`app/content/ocr_acceptance.py`；文件：安裝說明、指導老師待辦、展示流程腳本、講稿初稿、兩份預想問答。獎懲紀錄的「從學校系統下載」沒有改（使用者只更正成績單）。
 - 測試：上傳、說明、成績單、OCR 相關 338 項中 336 通過；`test_help_and_tour.py` 因說明超過 70 字失敗，縮短後 22 項全部通過；`test_learning_profile_docx.py::test_course_table_has_labels_for_mobile_cards` 在展示分支 1f361471 上本來就會失敗（找不到 `class="data-table course-table"`），不是這次造成的，另外處理。
 - 新工具 `scripts/collect_help_texts.py`：五種身分逐頁打開測試站，抓出畫面上所有小字說明與已收進「?」的說明，輸出 `docs/05_交接與專案管理/小字說明清單_2026-11-30.md`（畫面上 487 段、已收 103 段），給使用者看過再決定收進「?」。
+## 2026-11-30｜Claude｜管理員兩個長頁縮短（升學 Agent、AI 執行紀錄與額度）
+
+- 目標：`/admin/agent` 手機 38 屏、`/admin/ai-runs` 17 屏降到 4 屏以內。分支 `claude/p1130c-admin-pages`（從 1f361471 開出）。
+- 作法：
+  - 升學 Agent：第一屏是待辦摘要、巡查按鈕、自動巡查間隔；各段收成 `<details>`，一次只開一段，預設只開「有待核准」的段；來源、變更、紀錄先列 10 筆，`?all=` 看全部（失敗的來源排最前面）。
+  - AI 執行紀錄：第一屏加今天次數與失敗次數；篩選收成一列；清單一筆兩行（每頁 20 筆照舊）並移到統計圖表前面；趨勢、各功能、費用、額度收合。
+- 修改檔案：`app/routes/admin.py`、`app/routes/admin_batch_ai.py`、`app/templates/admin_agent.html`、`app/templates/admin_ai_runs.html`、新增 `app/static/css/admin-fold.css`、`app/static/js/admin-fold.js`、`tests/test_admin_long_pages.py`；`tests/test_apple_admin.py` 改成先展開篩選再量。
+- 屏數（改前 → 改後，測試站 5131，合成資料：49 個來源、49 筆變更、1 組候選日程、AI 執行 77 筆）：
+  - 升學 Agent：手機 375：41.0 → 2.9；平板 768：12.7 → 2.4；電腦 1280：9.5 → 3.0。
+  - AI 執行紀錄：手機 375：20.2 → 3.7；平板 768：4.7 → 2.8；電腦 1280：5.9 → 3.5。
+  - 手機小按鈕：升學 Agent 1 → 0；AI 執行紀錄 2 → 0。左右超出與頁中頁捲動都是 0。
+- 超過 4 屏的情況（使用者自己點開才會）：手機展開「偵測到的更新」4.3 屏、「官方來源」4.6 屏；按「看全部」約 8～9 屏。
+- 驗證結果：相關 17 個測試檔 299 項，297 通過、2 失敗；失敗的是改動前就有、本次沒碰的檔案：側欄多了「資管科最新活動 Agent」而 `test_admin_ai_hub.py` 沒更新；`student_graduation_check.html` 導覽文字 34 字超過 30 字上限。完整測試沒有跑。
+- 下一步：合併進總分支；上面兩個舊失敗另外處理。
 
 ## 2026-11-30｜Claude｜總分支 claude/p1130b-all 合併驗收、手機手感巡檢、最新活動頁縮短
 
