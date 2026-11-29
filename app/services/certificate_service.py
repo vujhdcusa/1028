@@ -15,6 +15,7 @@
 - 核准時才產生 8 碼驗證碼；任何人可在 /verify 用驗證碼查到獎狀是否由本系統核發，姓名只顯示遮蔽後的樣子。
 - 核准或退回時寄站內通知給學生，連到獎狀或修改頁。
 - 活動證明（activity）2026-11-12 新增：只有科辦批量開立會用到（見 certificate_batch_service.py），學生不能自己申請。
+- 2026-11-30：TA 證明、服務證明改成學校格式證明書（版面、字號、圖片見 certificate_layout.py）。
 - 新增其他證明類別時，在 KINDS、CLOSINGS 與 eligible_kinds 各加一種；外框共用 templates/certificate.html。
 """
 
@@ -87,19 +88,43 @@ def ta_course(reason):
     return course or None
 
 
+GRADE_WORDS = "一二三四五"
+CLASS_PATTERN = re.compile(r"([一二三四五])年?([^\s\d年班科])班?$")
+SCHOOL_CLOSING = "認真負責、表現卓越"  # 學校格式證明書（11-30）的結語
+
+
+def class_label(profile, grade=None):
+    """「資管科三甲」→「三年甲班」；給了當時的年級（1~5）就用當時的年級。看不出來回傳空字串。"""
+    match = CLASS_PATTERN.search((profile.class_name or "").strip()) if profile else None
+    if not match:
+        return ""
+    word = GRADE_WORDS[grade - 1] if grade and 1 <= grade <= 5 else match.group(1)
+    return f"{word}年{match.group(2)}班"
+
+
 def default_body(record, kind="service"):
     student = record.student
     profile = student.student_profile
-    student_no = f"（學號：{profile.student_no}）" if profile and profile.student_no else ""
+    grade = record.school_year if record.school_year and record.school_year <= 5 else None
     year = record.school_year
     if year and year <= 5 and profile and profile.admission_year:
         year = profile.admission_year + year - 1  # 年級換回民國學年度
+    if kind in ("ta", "service"):
+        # 2026-11-30 改成學校格式證明書的句型（範本：電腦教室維修人員證明書）；不寫學號、不寫時數
+        when = ""
+        if year and year > 5:
+            when = f"於 {year} 學年度第 {record.semester} 學期" if record.semester in (1, 2) else f"於 {year} 學年度"
+        who = f"本校五專資訊管理科{class_label(profile, grade)}{student.display_name}同學"
+        course = ta_course(original_reason(record) or "") if kind == "ta" else None
+        if kind == "ta" and not course and record.course_name:
+            course = record.course_name
+        if course:
+            return f"{who}{when}擔任資訊管理科「{course}」課程 TA，{SCHOOL_CLOSING}。"
+        event = _content(record.title)
+        act = event if event.startswith(("擔任", "參與", "協助")) else f"參與「{event}」"
+        return f"{who}{when}{act}，{SCHOOL_CLOSING}。"
+    student_no = f"（學號：{profile.student_no}）" if profile and profile.student_no else ""
     when = f"於 {year} 學年度{SEMESTER_NAMES.get(record.semester, '')}" if year and year > 5 else ""
-    course = ta_course(original_reason(record) or "") if kind == "ta" else None
-    if course:
-        # 11-09 科長訪談：TA 證明寫誰、哪一學期、協助哪一門課；不寫時數（公文核給時數和實際不同）
-        return (f"茲證明 本校五專資訊管理科 {student.display_name}{student_no} 同學，"
-                f"{when}擔任「{course}」課程 TA（教學助理），{CLOSINGS['ta']}，特此證明。")
     return (f"茲證明 本校五專資訊管理科 {student.display_name}{student_no} 同學，"
             f"{when}參與「{_content(record.title)}」，{CLOSINGS.get(kind, CLOSINGS['service'])}，特此證明。")
 

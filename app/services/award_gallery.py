@@ -3,7 +3,10 @@
 1. 學校獎懲記錄裡的獎勵（懲處不列）。
 2. 競賽經歷底下的圖片或 PDF 佐證，加上活動經歷底下名稱含「獎、獎狀、證書、感謝狀」的（已刪除的不算）。
 3. 學生自己新增、分類是「獎狀」的經歷。
+4. 科辦核准的證明書圖片（2026-11-30：evidence_type="certificate"，不論經歷分類都列入）。
 """
+
+from sqlalchemy import or_
 
 from app.models import Portfolio, PortfolioEvidence, SchoolAwardRecord
 from app.services.file_preview import preview_kind
@@ -14,7 +17,7 @@ AWARD_NAME_WORDS = ("獎狀", "證書", "感謝狀", "獎")  # 單獨的「狀�
 
 
 def _is_image_or_pdf(evidence):
-    if evidence.evidence_type != "file":
+    if evidence.evidence_type not in ("file", "certificate"):
         return False
     return bool(preview_kind(evidence.display_name or ""))
 
@@ -25,11 +28,11 @@ def award_gallery(user):
                          SchoolAwardRecord.id.desc()).all())
     rows = (PortfolioEvidence.query.join(Portfolio, Portfolio.id == PortfolioEvidence.portfolio_id)
             .filter(Portfolio.student_id == user.id, Portfolio.deleted_at.is_(None),
-                    Portfolio.category.in_(EVIDENCE_CATEGORIES),
+                    or_(Portfolio.category.in_(EVIDENCE_CATEGORIES), PortfolioEvidence.evidence_type == "certificate"),
                     PortfolioEvidence.deleted_at.is_(None), PortfolioEvidence.is_available.is_(True))
             .order_by(PortfolioEvidence.id.desc()).with_entities(PortfolioEvidence, Portfolio).all())
     evidence = [(item, portfolio) for item, portfolio in rows
-                if _is_image_or_pdf(item) and (portfolio.category == "competition"
+                if _is_image_or_pdf(item) and (portfolio.category == "competition" or item.evidence_type == "certificate"
                                                or any(word in (item.display_name or "") for word in AWARD_NAME_WORDS))]
     imported_ids = {reward.portfolio_id for reward in rewards if reward.portfolio_id}
     own = [portfolio for portfolio in (Portfolio.active().filter_by(student_id=user.id, category="award")

@@ -42,6 +42,24 @@
       </div>
       {% endfor %}
     </dl>
+    {% if name == "e_certificate" %}
+    {# 11-30：TA 證明、服務證明上的科章。只限系統管理員；檔案存 instance/，不進版本控制；每次上傳寫操作紀錄。 #}
+    <div class="seal-box" id="certificate-seal">
+      <h4>證明書科章</h4>
+      <p class="small muted">有上傳才會在核准的 TA 證明書、服務證明書上蓋章；沒有就只顯示驗證碼。<strong>{{ seal_note }}</strong></p>
+      <div class="seal-box__row">
+        {% if seal_preview %}<img class="seal-box__img" src="{{ seal_preview }}" alt="目前的科章">{% else %}<p class="seal-box__none">尚未上傳科章</p>{% endif %}
+        <form method="post" action="{{ url_for('admin.certificate_seal_upload') }}" enctype="multipart/form-data" class="seal-box__form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="field">{{ "替換科章" if seal_preview else "上傳科章" }}（透明 PNG，或白紙上藍色印章的照片，會自動去背）
+            <input type="file" name="seal" accept="image/png,image/jpeg" required></label>
+          <button class="button button--small" type="submit">上傳</button>
+        </form>
+      </div>
+      {% if seal_message %}<p class="notice mb-1" role="status">{{ seal_message }}</p>{% endif %}
+      {% if seal_error %}<p class="notice notice--error mb-1" role="alert">{{ seal_error }}</p>{% endif %}
+    </div>
+    {% endif %}
     {% if saved == name %}<p class="notice mb-1" role="status">已{{ "開啟" if shown_on else "關閉" }}{{ title }}，其他人重新整理頁面後生效。</p>{% endif %}
   </section>
   {% endfor %}
@@ -57,6 +75,12 @@
   .switch-card__states > div { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: .5rem; padding: .3rem .5rem; border: 1px solid transparent; border-radius: 8px; color: var(--soft, var(--muted)); }
   .switch-card__states > div.is-current { border-color: var(--line); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); font-weight: 700; }
   .switch-card__states dt, .switch-card__states dd { margin: 0; }
+  .seal-box { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+  .seal-box h4 { margin: 0 0 .25rem; font-size: var(--fs-sm, .9rem); }
+  .seal-box__row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+  .seal-box__img { width: 160px; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: .4rem; }
+  .seal-box__none { width: 160px; margin: 0; padding: 1.2rem .4rem; text-align: center; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
+  .seal-box__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; min-width: 0; }
   .switch-card__now { margin-left: .35rem; padding: 0 .35rem; border: 1px solid currentColor; border-radius: 4px; font-size: max(11px, .75rem); white-space: nowrap; }
 </style>
 {% endblock %}

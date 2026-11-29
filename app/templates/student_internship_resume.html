@@ -70,7 +70,7 @@
   <form id="rz-reset-form" method="post" action="{{ url_for('student.internship_resume_reset') }}" class="rz-reset rz-reset--hidden" data-confirm="確定要清空整份實習履歷、從空白重新填寫嗎？之前存的版本會保留，但畫面會回到空白。">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   </form>
-  <form method="post" action="{{ url_for('student.internship_resume') }}" class="resume-form rz" data-resume-form data-import-url="{{ url_for('student.internship_resume_import', document_id=0) }}" data-family-url="{{ url_for('student.internship_resume_family') }}" data-bio-generate-url="{{ url_for('student.internship_resume_bio_generate') }}" data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-pdf-url="{{ url_for('student.internship_resume_pdf') }}" data-view-url="{{ url_for('student.autobiography_image', student_id=user.id, image_id='IMAGE_ID') }}">
+  <form method="post" action="{{ url_for('student.internship_resume') }}" class="resume-form rz" data-resume-form data-import-url="{{ url_for('student.internship_resume_import', document_id=0) }}" data-evidence-import-url="{{ url_for('student.autobiography_import_evidence', evidence_id=0) }}" data-family-url="{{ url_for('student.internship_resume_family') }}" data-bio-generate-url="{{ url_for('student.internship_resume_bio_generate') }}" data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-pdf-url="{{ url_for('student.internship_resume_pdf') }}" data-view-url="{{ url_for('student.autobiography_image', student_id=user.id, image_id='IMAGE_ID') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if cloud_state == "drive" %}<p class="notice" role="status">已把這一份實習履歷（Word）存到你的 Google 雲端硬碟。</p>
     {% elif cloud_state == "local" %}<p class="notice notice--warn" role="status">你的 Google 雲端硬碟還沒連線，這一份先存在系統裡（本機）。連線後再按一次「存到我的雲端」就會存到雲端硬碟。</p>
@@ -404,6 +404,19 @@
             {% for doc in options.documents %}
             <li class="resume-pick"><span class="resume-pick__main"><span><small>{{ doc.kind }}</small>{{ doc.name }}</span></span>
               <button type="button" class="button button--small button--line" data-doc-import="{{ doc.id }}">加到收納匣</button></li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% endif %}
+
+        {% if options.evidence_images %}
+        <section data-for="cert contest basic" class="rz-side__block">
+          <h3>我的經歷圖片（{{ options.evidence_images|length }}）</h3>
+          <p class="small muted">科辦開的證明書、經歷底下的照片都在這裡。按「加到收納匣」，再拖進左邊的格子。</p>
+          <ul class="resume-picks">
+            {% for item in options.evidence_images %}
+            <li class="resume-pick"><span class="resume-pick__main"><span><small>{{ item.kind }}</small>{{ item.title }}／{{ item.name }}</span></span>
+              <button type="button" class="button button--small button--line" data-evidence-import="{{ item.id }}">加到收納匣</button></li>
             {% endfor %}
           </ul>
         </section>

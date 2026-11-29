@@ -63,14 +63,14 @@
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__heading,
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side__body > p.small.muted,
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-assist,
-  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block:has(.rz-tray, [data-doc-import]),
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block:has(.rz-tray, [data-doc-import], [data-evidence-import]),
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side [data-cred-doc] { display: none !important; }
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side #rz-side-body {
     display: grid !important; gap: 1.25rem; max-height: none !important; overflow: visible !important; padding: 0 !important;
   }
   /* 捲到哪一頁只顯示那一頁卡片的規則，在窄版第 1 步不適用：全部攤開 */
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block { display: block !important; margin: 0; }
-  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block:has(.rz-tray, [data-doc-import]),
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block:has(.rz-tray, [data-doc-import], [data-evidence-import]),
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block.rz-assist { display: none !important; }
   /* 放在哪一欄、哪一段、把系統自傳段落放進去：這些是排版，手機上到「放大編輯」裡的「我的資料」再做；
      選單只是藏起來，值照樣送出 */

@@ -25,6 +25,24 @@ def closed_when_hidden():
 
 
 @certificate_bp.app_template_global()
+def certificate_layout(cert):
+    """證明書頁用：學校格式證明書的各欄（標題、字號、內文、日期、要不要蓋章）。規則見 services/certificate_layout.py。"""
+    from app.services import certificate_layout as layout
+    return layout.fields(cert)
+
+
+@certificate_bp.get("/certificates/seal.png")
+@role_required("student", "teacher", "staff", "admin")
+def seal_image():
+    """科章圖片（只放 instance/，不進版本控制；使用需科長同意）。沒有上傳就 404，證明書上不蓋章。"""
+    from flask import send_file
+    from app.services import seal_image as seal
+    if not seal.has_seal():
+        abort(404)
+    return send_file(seal.seal_path(), mimetype="image/png", max_age=300)
+
+
+@certificate_bp.app_template_global()
 def certificate_kinds(record):
     """學生經歷頁用：這筆紀錄可以申請哪幾種電子獎狀（[(kind, 標題, 說明), ...]）。"""
     return [(kind, service.KINDS[kind], service.KIND_HINTS[kind]) for kind in service.eligible_kinds(record)]
@@ -268,6 +286,9 @@ def _render_review(user, cert, error=None):
 def _notify_student(cert):
     """核准或退回時寄站內通知給學生：核准連到獎狀，退回連到修改頁。"""
     if cert.status == "approved":
+        # 11-30：核准時把學校格式證明書畫成圖片，存成這筆經歷的佐證（我的檔案、獎狀頁、備審打包、實習履歷都會帶到）
+        from app.services import certificate_layout
+        certificate_layout.save_as_evidence_safely(cert)
         verb = "開立" if cert.portfolio.source == "department_certificate" else "核准"
         message = f"科辦已{verb}你的電子獎狀「{cert.title}」，可以查看與列印。"
         link = url_for("certificate.certificate_view", cert_id=cert.id)

@@ -265,6 +265,11 @@ def seed():
     db.session.add(AwardCertificate(portfolio=service_record, status="pending",
                                     title=certificate_service.KINDS["service"], issuer=certificate_service.DEFAULT_ISSUER,
                                     body=certificate_service.default_body(service_record)))
+    # 2026-11-30：證照輔導班 TA 證明書（學校格式）。陳主任直接開立＝已核准，核准時產生證明書圖片存成經歷佐證。僅為測試資料
+    ta_cert = certificate_service.staff_issue(chief, classmate, "ta", None, 114, 1, course="電腦軟體應用丙級證照輔導班")
+    ta_cert.portfolio.description = "僅為測試資料"
+    from app.services import certificate_layout
+    certificate_layout.save_as_evidence_safely(ta_cert)
     program = (AdmissionProgram.query.filter_by(program_code="208003")
                .order_by(AdmissionProgram.admission_year.desc()).limit(1).one())
     db.session.add(StudentTarget(student_id=classmate.id, rule_version_id=program.id))
@@ -354,6 +359,9 @@ def _seed_notifications(student, classmate, teacher, staff_users):
     from app.models import SystemSetting
     if os.environ.get("DEMO_NEW_LAYOUT", "1") != "0" and not SystemSetting.query.filter_by(key="show_new_layout").first():
         db.session.add(SystemSetting(key="show_new_layout", value="1"))
+    # 電子獎狀（含 TA 證明書）展示站明確開啟（程式預設 11-30 起也是開啟）
+    if not SystemSetting.query.filter_by(key="show_e_certificate").first():
+        db.session.add(SystemSetting(key="show_e_certificate", value="1"))
     db.session.commit()
 
 

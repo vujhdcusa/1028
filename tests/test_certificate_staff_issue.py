@@ -29,8 +29,8 @@ def test_staff_issues_service_certificate_directly(tmp_path):
         assert response.headers["Location"].endswith(f"/certificates/{cert.id}")
         assert cert.status == "approved" and cert.verify_code and cert.issued_on
         assert cert.kind == "service" and cert.title == "服務證明"
-        assert "王小明" in cert.body and "111534995" in cert.body
-        assert "114 學年度第一學期" in cert.body and "協助資管科課輔班擔任小老師" in cert.body
+        assert "四年甲班王小明同學" in cert.body and "111534995" not in cert.body  # 11-30 學校格式不寫學號
+        assert "114 學年度第 1 學期協助資管科課輔班擔任小老師" in cert.body
         record = cert.portfolio
         assert record.source == "department_certificate" and record.category == "service"
         assert record.student.username == "stu" and record.school_year == 4  # 111 入學，114 學年度是專四
@@ -44,7 +44,7 @@ def test_staff_issues_ta_certificate_with_course_name(tmp_path):
     with app.app_context():
         cert = AwardCertificate.query.one()
         assert cert.title == "TA 證明"
-        assert "擔任「資料庫系統」課程 TA（教學助理）" in cert.body and "114 學年度第二學期" in cert.body
+        assert "擔任資訊管理科「資料庫系統」課程 TA" in cert.body and "114 學年度第 2 學期" in cert.body
 
 
 def test_staff_can_write_own_body(tmp_path):

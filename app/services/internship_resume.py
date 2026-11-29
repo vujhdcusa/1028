@@ -185,6 +185,21 @@ def importable_documents(student):
             for row in rows if extension(row.display_name) in IMPORTABLE]
 
 
+def importable_evidence(student):
+    """學生經歷底下的圖片佐證（含科辦核准的證明書圖片，2026-11-30）：履歷頁可以一鍵加到圖片收納匣再拖進格子。"""
+    from app.models import PortfolioEvidence
+    from app.services.file_preview import extension
+    rows = (PortfolioEvidence.query.join(Portfolio, Portfolio.id == PortfolioEvidence.portfolio_id)
+            .filter(Portfolio.student_id == student.id, Portfolio.deleted_at.is_(None),
+                    PortfolioEvidence.deleted_at.is_(None), PortfolioEvidence.is_available.is_(True),
+                    PortfolioEvidence.file_path.isnot(None))
+            .order_by(PortfolioEvidence.evidence_type != "certificate", PortfolioEvidence.id.desc())
+            .with_entities(PortfolioEvidence, Portfolio.title).all())
+    return [{"id": item.id, "name": item.display_name, "title": title,
+             "kind": "證明書" if item.evidence_type == "certificate" else "經歷佐證"}
+            for item, title in rows if extension(item.display_name) in IMPORTABLE]
+
+
 def build_options(student, journey):
     """實習履歷頁要給學生勾選的東西：證照（含建議的欄位）、經歷、自傳四段的預填文字。"""
     profile = student.student_profile
@@ -230,6 +245,7 @@ def build_options(student, journey):
         "bio": bio,
         "bio_paragraphs": paragraphs,
         "documents": documents,
+        "evidence_images": importable_evidence(student),
         "columns": COLUMNS,
         "cert_rows": CERT_ROWS,
     }
