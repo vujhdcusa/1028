@@ -177,9 +177,13 @@ def learning_profile_document_processing(document_id):
     if state == "done":
         return redirect(url_for("student.learning_profile_document_review", document_id=document.id, next=next_path))
     has_preview = ocr_queue.preview_path(document.file_path).is_file()
+    if state == "failed":
+        ocr_queue.mark_notification_read(document)
     return render_template("learning_profile_processing.html", user=get_current_user(), document=document,
                            state=state, next_path=next_path,
                            ahead=ocr_queue.queue_position(document) if state == "queued" else 0,
+                           progress=ocr_queue.progress_of(document.id, document.document_type),
+                           usual_seconds=ocr_queue.usual_seconds(document.document_type),
                            preview_url=url_for("student.learning_profile_document_preview", document_id=document.id)
                            if has_preview else None,
                            error=document.extraction.error_message if document.extraction else None)
@@ -196,6 +200,8 @@ def learning_profile_document_status(document_id):
         payload["preview"] = url_for("student.learning_profile_document_preview", document_id=document.id)
     if state == "queued":
         payload["ahead"] = ocr_queue.queue_position(document)
+    elif state == "processing":
+        payload.update(ocr_queue.progress_of(document.id, document.document_type))
     elif state == "done":
         result = (document.extraction.result_json if document.extraction else None) or {}
         payload["found"] = len(result.get("courses") or []) + len(result.get("credentials") or [])
@@ -258,6 +264,9 @@ def learning_profile_document_delete(document_id):
             flash("已確認的文件不能刪除：成績或證照已經用它寫入。內容有錯請按「修改」更正。")
         return redirect(safe_next(request.form.get("next")) or url_for("student.my_files"))
     file_path, name, kind = document.file_path, document.display_name, document.document_type
+    # 指向這份文件的辨識通知一起拿掉，不然點下去是找不到頁面
+    from app.models import Notification
+    Notification.query.filter_by(recipient_id=user.id, notify_key=ocr_queue.notify_key(document.id)).delete()
     db.session.delete(document)          # 辨識結果（DocumentExtraction）跟著刪
     audit_service.record(user, "document.delete", "source_document", document_id, detail={"document_type": kind})
     db.session.commit()
@@ -716,6 +725,7 @@ def learning_profile_document_review(document_id):
     if document.status in ocr_queue.PENDING_STATUSES:
         return redirect(url_for("student.learning_profile_document_processing", document_id=document.id,
                                 next=safe_next(request.args.get("next"))))
+    ocr_queue.mark_notification_read(document)
     result = document.extraction.result_json if document.extraction and document.extraction.result_json else {}
     return _render_learning_profile_review(user, document, result, safe_next(request.args.get("next")))
 

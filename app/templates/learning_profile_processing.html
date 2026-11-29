@@ -16,7 +16,8 @@
 {{ page_band(page_label ~ ("辨識失敗" if failed else "辨識中"), [(page_label, back_url)]) }}
 <div class="page page--banded">
   <div class="ocr-desk {{ 'is-failed' if failed else 'is-working' }}" id="ocr-desk"
-       data-status-url="{{ status_url }}" data-state="{{ state }}" data-item-label="{{ item_label }}">
+       data-status-url="{{ status_url }}" data-state="{{ state }}" data-item-label="{{ item_label }}"
+       data-usual="{{ usual_seconds }}" data-elapsed="{{ progress.elapsed or 0 }}">
     <figure class="ocr-bed" data-tour="確認這是剛上傳、準備辨識的文件。" data-tour-order="1">
       <div class="ocr-sheet{{ ' has-preview' if preview_url }}" id="ocr-sheet">
         {% if preview_url %}<img class="ocr-sheet__img is-loaded" id="ocr-preview" src="{{ preview_url }}" alt="你上傳的{{ page_label }}第一頁">
@@ -57,9 +58,17 @@
       {% else %}
       <p class="ocr-panel__eyebrow">{{ page_label }}自動辨識</p>
       <h1 class="ocr-panel__title" id="ocr-title">正在讀你的{{ page_label }}</h1>
-      <p class="ocr-panel__lead" id="ocr-message" role="status" aria-live="polite">讀完會自動打開確認頁，不用重新整理。</p>
-      {# 學生端 v2：辨識中閃爍的骨架卡片；讀完時翻成主色依序彈出（只是裝飾，螢幕閱讀器略過） #}
-      <div class="sv2-skeleton" id="sv2-skeleton" aria-hidden="true">{% for _ in range(3) %}<div><i></i><i></i><i></i></div>{% endfor %}</div>
+      {# 11-30（企劃書 A3）：先講「讀到哪、還要多久」，再講「不用在這裡等」 #}
+      <div class="ocr-wait">
+        <p class="ocr-wait__eta" id="ocr-eta">
+          {%- if state == "queued" %}排隊中，{{ "前面還有 " ~ ahead ~ " 份" if ahead else "下一份就輪到你" }}。輪到後一般大約 {{ usual_seconds }} 秒
+          {%- elif progress.page %}正在辨識第 {{ progress.page }} 頁／共 {{ progress.pages }} 頁{{ "，大約還要 " ~ progress.eta ~ " 秒" if progress.eta else "，比預期久一點" }}
+          {%- else %}正在準備辨識，一般大約 {{ usual_seconds }} 秒{% endif %}</p>
+        <div class="ocr-ruler__track" aria-hidden="true"><span class="ocr-ruler__fill" id="ocr-ruler-fill"></span></div>
+        <p class="ocr-wait__elapsed">已經等了 <span id="ocr-elapsed">{{ progress.elapsed or 0 }}</span> 秒</p>
+      </div>
+      <p class="ocr-panel__lead" id="ocr-message" role="status" aria-live="polite">可以先去做別的事，辨識完會通知你（右上角「通知」）。留在這頁會自動打開確認頁。</p>
+      <p class="ocr-wait__actions"><a class="button ocr-home" href="{{ url_for('main.student_dashboard') }}">回首頁</a></p>
       <ol class="ocr-timeline" aria-label="辨識進度">
         <li class="is-finished"><b>已收到檔案</b><small>原檔只存在本系統，不會傳到外部</small></li>
         {% set reading_note = "一列一列讀出" ~ ("課名、學分與成績" if is_transcript else "證照名稱與日期") %}
@@ -67,12 +76,8 @@
           <small id="ocr-step-read-note">{% if state == "queued" %}{{ "前面還有 " ~ ahead ~ " 份" if ahead else "下一份就輪到你" }}{% else %}{{ reading_note }}{% endif %}</small></li>
         <li id="ocr-step-review"><b>整理成可確認的{{ "課程清單" if is_transcript else "證照資料" }}</b><small>讀到的內容還要你逐筆確認</small></li>
       </ol>
-      <div class="ocr-ruler">
-        <div class="ocr-ruler__head"><b><span id="ocr-elapsed">0</span> 秒</b><span id="ocr-ruler-note">斜線區是平常需要的時間</span></div>
-        <div class="ocr-ruler__track" aria-hidden="true"><span class="ocr-ruler__usual"></span><span class="ocr-ruler__fill" id="ocr-ruler-fill"></span></div>
-        <div class="ocr-ruler__scale" aria-hidden="true"><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60 秒</span></div>
-      </div>
-      <p class="ocr-panel__aside">可以先離開這頁，之後到<a href="{{ back_url }}">{{ page_label }}</a>點這份文件就會回到這裡。</p>
+      {# 學生端 v2：辨識中閃爍的骨架卡片；讀完時翻成主色依序彈出（只是裝飾，螢幕閱讀器略過） #}
+      <div class="sv2-skeleton" id="sv2-skeleton" aria-hidden="true">{% for _ in range(3) %}<div><i></i><i></i><i></i></div>{% endfor %}</div>
       <noscript><meta http-equiv="refresh" content="5"><p>瀏覽器沒有開啟 JavaScript，本頁每 5 秒會自動重新整理。</p></noscript>
       {% endif %}
     </section>
@@ -91,21 +96,35 @@
   var preview = document.getElementById("ocr-preview");
   var elapsed = document.getElementById("ocr-elapsed");
   var fill = document.getElementById("ocr-ruler-fill");
-  var rulerNote = document.getElementById("ocr-ruler-note");
+  var eta = document.getElementById("ocr-eta");
+  var usual = Number(desk.dataset.usual) || 50;
+  var remaining = null;  // 伺服器估的剩餘秒數
   var message = document.getElementById("ocr-message");
   var readStep = document.getElementById("ocr-step-read");
   var itemLabel = desk.dataset.itemLabel;
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var started = Date.now();
+  var started = Date.now() - (Number(desk.dataset.elapsed) || 0) * 1000;
   var failures = 0;
 
   function tick() {
     var seconds = Math.floor((Date.now() - started) / 1000);
     elapsed.textContent = seconds;
-    fill.style.width = Math.min(seconds / 60, 1) * 100 + "%";
-    if (seconds > 30) {
-      rulerNote.textContent = "比平常久一點：沒有顯示卡時可能要 1～2 分鐘";
+    // 進度條最多走到 95%，讀完才補滿，不假裝已經好了
+    var total = remaining ? seconds + remaining : usual;
+    fill.style.width = Math.min(seconds / total, .95) * 100 + "%";
+  }
+
+  function describe(data) {
+    remaining = data.eta || null;
+    if (data.state === "queued") {
+      eta.textContent = "排隊中，" + (data.ahead ? "前面還有 " + data.ahead + " 份" : "下一份就輪到你") + "。輪到後一般大約 " + usual + " 秒";
+    } else if (data.page) {
+      eta.textContent = "正在辨識第 " + data.page + " 頁／共 " + data.pages + " 頁" +
+        (data.eta ? "，大約還要 " + data.eta + " 秒" : "，比預期久一點，再等一下");
+    } else {
+      eta.textContent = "正在準備辨識，一般大約 " + usual + " 秒";
     }
+    if (typeof data.elapsed === "number") { started = Date.now() - data.elapsed * 1000; }
   }
   var ticker = setInterval(tick, 1000);
 
@@ -133,6 +152,8 @@
     document.getElementById("ocr-stamp-count").textContent = data.found ? "找到 " + data.found + " " + itemLabel : "辨識完成";
     stamp.hidden = false;
     stamp.classList.add("is-landing");
+    fill.style.width = "100%";
+    eta.textContent = "辨識完成";
     message.textContent = (data.found ? "找到 " + data.found + " " + itemLabel + "，" : "") + "正在打開確認頁…";
     setTimeout(function () { window.location.assign(data.redirect); }, reduceMotion ? 700 : 1500);
   }
@@ -146,6 +167,7 @@
         if (data.state === "done") { finish(data); return; }
         // 失敗頁由伺服器畫（原因、重新辨識、重新上傳），重新載入即可
         if (data.state === "failed") { window.location.reload(); return; }
+        describe(data);
         if (data.state === "queued") {
           setStep("排隊中", data.ahead ? "前面還有 " + data.ahead + " 份" : "下一份就輪到你");
         } else {

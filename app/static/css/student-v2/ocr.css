@@ -549,3 +549,15 @@
 
 /* 走查 DF1：窄螢幕載入時，腳本還沒同步前先藏起操作內容，避免先展開再收起的閃動；沒有 JavaScript 時沒有 files-narrow 標記，仍然展開 */
 .files-narrow .my-files .file-actions:not([data-sync]) .file-actions__body { display: none; }
+
+/* ---------- 11-30（企劃書 A3）：辨識中先看到「讀到哪、還要多久、可以走了」 ---------- */
+[data-ui="student-v2"] .ocr-wait { display: grid; gap: 8px; }
+[data-ui="student-v2"] .ocr-wait p, [data-ui="student-v2"] .ocr-wait__actions { margin: 0; }
+[data-ui="student-v2"] .ocr-wait__eta { color: var(--ink); font-size: var(--fs-xl); font-weight: 900; line-height: 1.4; }
+[data-ui="student-v2"] .ocr-wait__elapsed { color: var(--soft); font-size: var(--fs-sm); }
+[data-ui="student-v2"] .ocr-home { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 12rem; }
+@media (max-width: 820px) {
+  /* 手機、平板直向：進度和按鈕排在檔案預覽前面，第一屏就看得到 */
+  [data-ui="student-v2"] .ocr-desk .ocr-panel { order: -1; }
+  [data-ui="student-v2"] .ocr-home { width: 100%; }
+}
