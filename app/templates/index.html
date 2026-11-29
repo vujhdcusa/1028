@@ -233,16 +233,19 @@
   </ul>
 </section>
 
+{# 科辦公開的公告：有才顯示（11-29 使用者：空的「最新公告」改放官網最新活動） #}
+{% if news %}
 <section class="ph-extra" id="news" aria-labelledby="news-title" data-tour="科辦公開的最新公告，點標題看全文。" data-tour-order="2">
   <h2 id="news-title">最新公告</h2>
-  {% if news %}
   <ul class="ph-news__list">
     {% for a in news %}
     <li><a href="{{ url_for('announcement.public_detail', announcement_id=a.id) }}"><time datetime="{{ a.published_at|taipei_time('%Y-%m-%d') }}">{{ a.published_at|taipei_time('%m/%d') }}</time><span>{{ a.title }}</span><b aria-hidden="true">→</b></a></li>
     {% endfor %}
   </ul>
-  {% else %}<p class="ph-extra__empty">目前沒有公開的公告。</p>{% endif %}
 </section>
+{% endif %}
+
+{% include "partials/im_news_home.html" %}
 
 <section class="ph-extra" id="im-picks" aria-labelledby="picks-title" data-tour="資管科官網的重點連結，會開到官網。" data-tour-order="3">
   <h2 id="picks-title">資管科官網精選</h2>

@@ -131,6 +131,20 @@
 .ph-picks__grid a { display: grid; gap: .4rem; height: 100%; box-sizing: border-box; padding: 1.3rem; border-radius: 22px; background: #fff; color: inherit; text-decoration: none; transition: transform .25s; }
 .ph-picks__grid a:hover { transform: translateY(-4px); }
 .ph-picks__grid b { font-size: 1.15rem; } .ph-picks__grid span { color: var(--ph-soft); }
+/* 資管科最新活動（11-29）：六類分頁＋依學年收合；分頁用底線標示，不用膠囊按鈕 */
+.im-news__tabs { display: flex; gap: .25rem 1.25rem; flex-wrap: wrap; border-bottom: 1px solid var(--ph-line); margin-bottom: 1rem; }
+.im-news__tabs button { appearance: none; border: 0; background: none; padding: .7rem .1rem; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--ph-soft); font: inherit; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+.im-news__tabs button span { font-weight: 600; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.im-news__tabs button[aria-selected="true"] { color: var(--ph-ink); border-bottom-color: var(--ph-blue); }
+.im-news__tabs button:focus-visible { outline: 2px solid var(--ph-blue); outline-offset: 2px; }
+.im-news__year { margin: 0 0 .75rem; }
+.im-news__year > summary, .im-news__more > summary { cursor: pointer; padding: .6rem 0; font-weight: 800; font-size: 1.1rem; list-style-position: inside; }
+.im-news__year > summary span { color: var(--ph-soft); font-weight: 600; font-size: .9rem; margin-left: .4rem; }
+.im-news__more > summary { font-size: .95rem; color: var(--ph-blue); }
+.im-news .ph-news__list a { grid-template-columns: 1fr auto; }
+.im-news .ph-news__list b { color: var(--ph-blue); }
+html[data-pub-theme="dark"] .im-news .ph-news__list a { background: #1d2431; }
+
 .ph-extra__source { font-size: .9rem; margin-top: 1rem; }
 .ph-final { text-align: center; padding: clamp(5rem, 14vh, 9rem) 20px; }
 .ph-final .story-cta { min-height: 54px; display: inline-flex; align-items: center; font-size: 1.1rem; }

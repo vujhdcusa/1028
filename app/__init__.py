@@ -144,6 +144,12 @@ def create_app(config_overrides=None):
         print(f"已重設 {username} 的雙重驗證（含通行金鑰），下次登入要重新設定。")
     app.register_blueprint(announcement_bp)
 
+    @app.cli.command("im-news-refresh")
+    def im_news_refresh_command():
+        """公開首頁「資管科最新活動」：立刻重抓官網（平常首頁會在超過一天時自動在背景重抓）。"""
+        from app.services import im_news
+        print("已更新" if im_news.refresh() else "抓不到官網，沿用上一次的內容")
+
     @app.cli.command("agent-check")
     def agent_check_command():
         """招生資料 Agent：檢查所有官方來源有沒有更新（給排程用）。"""

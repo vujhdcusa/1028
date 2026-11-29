@@ -20,6 +20,8 @@ def test_landing_page_paragraphs_are_short():
     for tag in ("cover__lead", "chapter__lead"):
         for text in re.findall(rf'class="{tag}">(.*?)</p>', html, re.S):
             assert len(text.strip()) <= MAX_LINE * 2, text
+    # 「資管科最新活動」是從官網抓的標題（11-29），不是首頁自己的文案，不算在字數裡
+    html = re.sub(r'<section class="ph-extra im-news"[\s\S]*?</section>', "", html)
     body = re.sub(r"<(script|style)[\s\S]*?</\1>|<[^>]+>", "", html)
     assert len(re.sub(r"\s+", "", body)) < 1400
 

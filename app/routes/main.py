@@ -59,7 +59,9 @@ def index():
     except SQLAlchemyError:
         db.session.rollback()
         news = []                                    # 資料庫暫時連不上時，首頁照常顯示，只是沒有公告
-    return render_template("index.html", plan=FIVE_YEAR_PLAN, next_stops=NEXT_STOPS, news=news)
+    from app.services import im_news
+    official = im_news.home_data()   # 11-29：資管科官網最新活動，分六類；只讀本機快取，過期在背景重抓
+    return render_template("index.html", plan=FIVE_YEAR_PLAN, next_stops=NEXT_STOPS, news=news, official=official)
 
 
 @main_bp.get("/health")

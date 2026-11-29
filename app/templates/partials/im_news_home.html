@@ -1,0 +1,58 @@
+{# 公開首頁「資管科最新活動」（2026-11-29）：官網最新活動訊息＋資管科新聞，分六類、依學年分組。資料見 app/services/im_news.py #}
+<section class="ph-extra im-news" id="im-news" aria-labelledby="im-news-title" data-tour="資管科官網的最新活動，分成六類；點標題會開到官網原文。" data-tour-order="2">
+  <h2 id="im-news-title">資管科最新活動</h2>
+  {% if official.categories %}
+  <div class="im-news__tabs" role="tablist" aria-label="活動分類" data-im-tabs>
+    {% for c in official.categories %}
+    <button type="button" role="tab" id="im-tab-{{ c.key }}" aria-controls="im-panel-{{ c.key }}" aria-selected="{{ 'true' if loop.first else 'false' }}"{% if not loop.first %} tabindex="-1"{% endif %}>{{ c.label }} <span>{{ c.count }}</span></button>
+    {% endfor %}
+  </div>
+  {% for c in official.categories %}
+  <div class="im-news__panel" role="tabpanel" id="im-panel-{{ c.key }}" aria-labelledby="im-tab-{{ c.key }}" data-im-panel{% if not loop.first %} hidden{% endif %}>
+    {% for y in c.years %}
+    <details class="im-news__year"{% if y.open %} open{% endif %}>
+      <summary>{{ y.label }} <span>{{ y["items"]|length }} 則</span></summary>
+      <ul class="ph-news__list">
+        {% for i in y.shown %}<li><a href="{{ i.url }}" target="_blank" rel="noopener noreferrer"><span>{{ i.title }}</span><b aria-hidden="true">↗</b></a></li>{% endfor %}
+      </ul>
+      {% if y.more %}
+      <details class="im-news__more">
+        <summary>再看 {{ y.more|length }} 則</summary>
+        <ul class="ph-news__list">
+          {% for i in y.more %}<li><a href="{{ i.url }}" target="_blank" rel="noopener noreferrer"><span>{{ i.title }}</span><b aria-hidden="true">↗</b></a></li>{% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+    </details>
+    {% else %}
+    <p class="ph-extra__empty">官網最近沒有這類消息。</p>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  <p class="ph-extra__source">{% if official.fetched_at %}{{ official.fetched_at }} 從{% else %}整理自{% endif %}康寧大學資管科官網「最新活動訊息」「資管科新聞」自動整理，以官網為準。<a href="{{ official.official }}" target="_blank" rel="noopener noreferrer">看官網全部 ↗</a></p>
+  <script>
+    (function () {
+      var tabs = document.querySelector("[data-im-tabs]");
+      if (!tabs) { return; }
+      var buttons = Array.prototype.slice.call(tabs.querySelectorAll("[role=tab]"));
+      function pick(btn) {
+        buttons.forEach(function (b) {
+          var on = b === btn;
+          b.setAttribute("aria-selected", String(on));
+          b.tabIndex = on ? 0 : -1;
+          document.getElementById(b.getAttribute("aria-controls")).hidden = !on;
+        });
+      }
+      tabs.addEventListener("click", function (e) { var b = e.target.closest("[role=tab]"); if (b) { pick(b); } });
+      tabs.addEventListener("keydown", function (e) {
+        var i = buttons.indexOf(document.activeElement);
+        if (i < 0 || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) { return; }
+        var next = buttons[(i + (e.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length];
+        pick(next); next.focus(); e.preventDefault();
+      });
+    })();
+  </script>
+  {% else %}
+  <p class="ph-extra__empty">正在整理官網的最新活動，先到 <a href="{{ official.official }}" target="_blank" rel="noopener noreferrer">資管科官網「最新活動訊息」↗</a> 看。</p>
+  {% endif %}
+</section>
