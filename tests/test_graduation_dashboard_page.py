@@ -73,7 +73,10 @@ def test_dashboard_page_shows_overview_blocks_and_next_steps(tmp_path):
     html = client.get("/student/graduation-check").get_data(as_text=True)
 
     assert "畢業門檻工作台" in html and "data-grad-dashboard" in html
-    assert "data-gd-ring" in html and html.count('data-open-block="') == 4
+    # 11-29 積木牆：三張證照＋必修＋選修＋總學分＝六塊積木，各自點開細項
+    assert "data-gb-wall" in html and html.count('data-open-block="') == 6
+    assert html.count('data-open-block="certificates"') == 3
+    assert "data-claim-btn" in html and "請導師確認" in html
     for item in ("certificates", "required_credits", "elective_credits", "total_credits"):
         assert f'data-gd-block="{item}"' in html
     assert 'data-gd-list="counted"' in html and 'data-gd-list="not-taken"' in html
@@ -113,3 +116,20 @@ def test_formal_credit_gap_gets_an_ask_step():
 
     assert [s["action"] for s in steps] == ["問導師補修方式"]
     assert steps[0]["prefill"] == "畢業門檻顯示必修學分還差 157 學分、總學分還差 196 學分，想請問要怎麼補修。"
+
+
+def test_wall_shows_pending_bricks_for_cohort_without_rules(tmp_path):
+    """11-29 積木牆：沒有核對過修業科目表的屆別，學分積木顯示「待確認」，不自己猜。"""
+    app = records_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        student.student_profile.admission_year = 108
+        db.session.commit()
+    client = app.test_client()
+    login(client)
+    html = client.get("/student/graduation-check").get_data(as_text=True)
+
+    wall = html.split("data-gb-wall", 1)[1].split("gb-legend", 1)[0]
+    assert wall.count("這一屆規則待確認") >= 3
+    assert "gb-brick--wait" in wall
+    assert 'data-gd-block="total_credits"' in html and "請導師確認" in html
