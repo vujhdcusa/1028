@@ -46,14 +46,14 @@ def test_switch_on_uses_the_left_sidebar_with_the_users_groups(tmp_path):
     assert groups == ["我的檔案", "學校獎懲和缺曠", "我要升學！", "備審資料"], groups
     assert re.search(r'<a class="sidebar__link" href="/student/my-data"', page)  # 11-29：我的資料總覽收在我的檔案底下
     for label in ("我的資料總覽", "成績單", "企業實習", "實務專題", "檢定證照", "課程學習成果", "實習履歷", "匯入獎懲",
-                  "幹部、社團、志工服務", "競賽／獎狀", "缺曠記錄", "推薦排序", "升學時程", "自傳"):
+                  "幹部、社團、志工服務", "競賽／獎狀", "缺曠記錄", "推薦排序", "升學時程", "備審 A4 與自傳"):
         assert f'<span class="sidebar__text">{label}</span>' in page, label
     # 只有一個子項目的大類直接是一條連結：首頁、畢業門檻
     assert re.search(r'sidebar__link--solo" href="/student/dashboard"[^>]*aria-current="page"', page)
     assert re.search(r'sidebar__link--solo" href="/student/graduation-check"', page)
     # 自傳收在備審資料底下（11-28 使用者第二次決定）
     # 11-29 大類底下那一項原本也叫「備審資料」（重名），改名「各校備審進度」
-    assert '<span class="sidebar__text">各校備審進度</span>' in page and '<span class="sidebar__text">自傳</span>' in page
+    assert '<span class="sidebar__text">各校備審進度</span>' in page and '<span class="sidebar__text">備審 A4 與自傳</span>' in page
     assert '<span class="sidebar__text">備審資料</span>' not in page
     # 電腦版「我的檔案」在右下角，不在側欄（11-28 使用者：放側欄太擠）
     assert "sidebar__files" not in page
@@ -146,8 +146,8 @@ def test_phone_and_tablet_open_the_same_list_as_a_drawer(browser, tmp_path, widt
 
 
 @pytest.mark.parametrize("path,label", [
-    ("/student/autobiography/overview", "自傳"),
-    ("/student/autobiography/versions", "自傳"),
+    ("/student/autobiography/overview", "備審 A4 與自傳"),
+    ("/student/autobiography/versions", "備審 A4 與自傳"),
     ("/student/workbench", "各校備審進度"),
     ("/student/targets/24", "各校備審進度"),
     ("/student/targets", "二技"),
@@ -532,3 +532,49 @@ def test_page_change_shows_a_thin_top_progress_line_every_time(browser, tmp_path
         assert "is-arrive" in cls, cls  # 新頁接著上一頁的線跑滿
         page.wait_for_timeout(900)
         assert page.evaluate("getComputedStyle(document.querySelector('[data-v3-progress] > span')).opacity") == "0"  # 跑滿後淡出
+
+
+
+def test_files_group_holds_clubs_and_works(tmp_path):
+    """11-29 使用者同意（問題 5）：作品集、幹部社團志工移到「我的檔案」，學校獎懲和缺曠只剩學校匯入的與競賽獎狀。"""
+    page = _html(login(_app(tmp_path)))
+    sidebar = page.split('id="staff-sidebar"', 1)[1].split("</aside>", 1)[0]
+    school = sidebar.split('data-sidebar-group="學校獎懲和缺曠"', 1)[1].split("</section>", 1)[0]
+    files = sidebar.split('data-sidebar-group="我的檔案"', 1)[1].split("</section>", 1)[0]
+    assert re.findall(r'class="sidebar__text">([^<]+)<', school) == ["匯入獎懲", "競賽／獎狀", "缺曠記錄"]
+    assert "幹部、社團、志工服務" in files and "作品集" in files
+
+
+def test_workbench_lists_each_school_or_explains(tmp_path):
+    """11-29（問題 2）：「各校備審進度」不再直接跳走；沒有目標校系時留在這頁說明。舊版版面照舊轉到目標校系。"""
+    page = _html(login(_app(tmp_path)), "/student/workbench")
+    assert "還沒有目標校系" in page and "去二技選學校" in page
+    assert "<title>各校備審進度｜" in page
+    old = login(_app(tmp_path / "old", on=False)).get("/student/workbench")
+    assert old.status_code == 302 and "/student/targets" in old.headers["Location"]
+
+
+def test_awards_page_lists_competitions(tmp_path):
+    """11-29（問題 4）：沒有獎狀照片的競賽紀錄也列在「競賽／獎狀」。"""
+    from app.models import Portfolio
+    app = _app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student_syn").one()
+        db.session.add(Portfolio(student_id=student.id, category="competition", title="測試程式競賽（僅為測試資料）",
+                                 status="draft", source="student"))
+        db.session.commit()
+    page = _html(login(app), "/student/awards")
+    contests = page.split('id="contests-title"', 1)[1]
+    assert "測試程式競賽（僅為測試資料）" in contests and "還沒有獎狀照片" in contests
+
+
+def test_tab_title_and_heading_follow_renamed_items(tmp_path):
+    """11-29：分頁標題＝側欄名稱（原本「實習」「學習檔案」等舊名）；自傳頁大標跟著改名為「備審 A4 與自傳」。"""
+    client = login(_app(tmp_path))
+    assert "<title>企業實習｜" in _html(client, "/student/portfolio?category=internship")
+    assert "<title>課程學習成果｜" in _html(client, "/student/portfolio?category=coursework")
+    bio = _html(client, "/student/autobiography")
+    if "/student/autobiography" in bio and 'class="band' in bio:
+        assert "<title>備審 A4 與自傳｜" in bio
+    clubs = _html(client, "/student/portfolio?category=clubs")
+    assert "<h2>幹部、社團、志工服務</h2>" in clubs

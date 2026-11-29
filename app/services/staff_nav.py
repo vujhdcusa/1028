@@ -70,14 +70,15 @@ def student_nav_groups(user, has_transfer_record=False):
         item("實務專題", url_for("student.portfolio_list", category="project"), "present"),
         item("檢定證照", url_for("student.learning_profile_credentials"), "check"),
         item("課程學習成果", url_for("student.portfolio_list", category="coursework"), "book"),
+        # 11-29 使用者同意（選單逐項檢查問題 5）：作品集、幹部社團志工是自己的經歷，不是學校匯入的獎懲缺曠，移到「我的檔案」
+        ("幹部、社團、志工服務", url_for("student.portfolio_list", category="clubs"), "people"),
+        ("作品集", url_for("student.portfolio_list", category="works"), "spark"),
     ]
     school = [
         ("匯入獎懲", url_for("award.award_upload_page"), "import"),
-        ("幹部、社團、志工服務", url_for("student.portfolio_list", category="clubs"), "people"),
         ("競賽／獎狀", url_for("student.awards"), "trophy"),
         # 11-29 使用者：這頁可匯入也能看已存的合計，側欄改名「缺曠記錄」（原「匯入缺曠」，大標是「缺曠記錄查詢」對不上）
         ("缺曠記錄", url_for("attendance.records"), "clock"),
-        ("作品集", url_for("student.portfolio_list", category="works"), "spark"),
     ]
     return [
         ("首頁", "route", [("首頁（我的五年）", url_for("main.student_dashboard"), "route")]),
@@ -99,7 +100,8 @@ def student_nav_groups(user, has_transfer_record=False):
         ("備審資料", "file", [
             # 11-29 使用者：大類底下又一項「備審資料」重名，改成「各校備審進度」（點進去一所一所看缺件與送審）
             ("各校備審進度", url_for("student.workbench"), "file"),
-            ("自傳", url_for("student.autobiography"), "pen"),
+            # 11-29 使用者同意（選單逐項檢查問題 3）：自傳頁其實是整份備審 A4 編輯
+            ("備審 A4 與自傳", url_for("student.autobiography"), "pen"),
         ]),
         ("畢業門檻", "flag", [("畢業門檻", url_for("student.graduation_check"), "flag")]),
     ]

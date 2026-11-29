@@ -1,0 +1,52 @@
+/* 各校備審進度（11-29）：每所學校一張卡，四格進度條。進場時格子依完成狀態由左往右填滿（和資料本身有關的動畫）。 */
+.wbl__lead { margin: 0 0 16px; color: var(--ink-soft, var(--muted)); }
+.wbl__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.wbl__row {
+  padding: 16px 18px;
+  background: var(--card-glass, var(--card));
+  border: 1px solid var(--card-line, var(--line));
+  border-radius: var(--card-r, 14px);
+  animation: wbl-in .35s ease both;
+  animation-delay: var(--wbl-delay, 0ms);
+}
+.wbl__head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.wbl__track { font-size: var(--fs-sm); font-weight: 700; color: var(--accent); }
+.wbl__name { flex: 1 1 14rem; min-width: 0; font-size: 1.1rem; font-weight: 800; color: var(--ink); text-decoration: none; }
+.wbl__name:hover { text-decoration: underline; }
+.wbl__count { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.wbl__count b { color: var(--accent); font-size: 1.2rem; }
+.wbl__steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.wbl__step { display: grid; gap: 4px; padding: 6px 2px; color: var(--ink); text-decoration: none; min-height: 44px; }
+.wbl__step:hover .wbl__label { text-decoration: underline; }
+.wbl__bar { position: relative; height: 8px; border-radius: 4px; background: var(--card-line, rgba(127, 127, 127, .25)); overflow: hidden; }
+.wbl__bar::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--accent);
+  /* 平常就是最後的長度；動畫只負責「從 0 長出來」，省效能模式關掉動畫時格子仍是對的長度 */
+  transform-origin: left; transform: scaleX(var(--wbl-to, 0)); animation: wbl-fill .6s ease backwards;
+  animation-delay: calc(var(--wbl-delay, 0ms) + 200ms);
+}
+.wbl__step--done .wbl__bar::after { --wbl-to: 1; }
+.wbl__step--doing .wbl__bar::after, .wbl__step--update .wbl__bar::after { --wbl-to: .5; }
+.wbl__step--update .wbl__bar::after { background: #d9a441; }
+.wbl__step--todo .wbl__bar::after { --wbl-to: 0; }
+.wbl__label { font-size: var(--fs-sm); font-weight: 700; }
+.wbl__state { font-size: .8rem; color: var(--muted); }
+.wbl__step--done .wbl__state { color: var(--accent); }
+.wbl__next { display: inline-block; margin-top: 10px; font-weight: 700; color: var(--accent); }
+.wbl__next--done { margin-bottom: 0; color: var(--muted); font-weight: 400; }
+.wbl__row--done .wbl__count b { color: var(--accent); }
+.wbl__empty { padding: 20px; background: var(--card-glass, var(--card)); border: 1px solid var(--card-line, var(--line)); border-radius: var(--card-r, 14px); }
+.wbl__go { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 0; }
+.wbl__go a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--accent); }
+
+/* 進場只位移不透明度：動畫被暫停（背景分頁、省效能）時內容仍看得到 */
+@keyframes wbl-in { from { transform: translateY(6px); } to { transform: none; } }
+@keyframes wbl-fill { from { transform: scaleX(0); } }
+
+@media (max-width: 560px) {
+  .wbl__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wbl__row { animation: none; }
+  .wbl__bar::after { animation: none; transform: scaleX(var(--wbl-to, 0)); }
+}

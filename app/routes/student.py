@@ -1729,8 +1729,12 @@ def awards():
     # 11-29 使用者：獎狀也照證照的做法——三個來源合成同一種卡片，依專一到專五分組，可切卡片／清單、點開看獎狀
     from app.services.award_gallery import award_cards
     view = "list" if request.args.get("view") == "list" else "card"
+    # 11-29 使用者同意（選單逐項檢查問題 4）：側欄叫「競賽／獎狀」，沒有獎狀照片的競賽紀錄也要在這頁看得到
+    competitions = (Portfolio.active().filter_by(student_id=user.id, category="competition")
+                    .order_by(Portfolio.created_at.desc()).all())
     return render_template("student_awards.html", user=user, gallery=award_gallery(user),
-                           award_groups=award_cards(user), view=view)
+                           award_groups=award_cards(user), view=view, competitions=competitions,
+                           record_state=portfolio_state)
 
 
 def _after_evidence_upload(portfolio, name):
@@ -3081,10 +3085,20 @@ def _workbench(user, program, active):
 @student_bp.get("/student/workbench/<int:program_id>")
 @role_required("student")
 def workbench(program_id=None):
-    """備審工作台入口：沒有目標校系就去選校；有就到該校系的第一個階段。"""
-    from app.services import workbench_nav
+    """備審工作台入口：沒有目標校系就去選校；有就到該校系的第一個階段。
+    新版版面（11-29 使用者同意，選單逐項檢查問題 2）：側欄「各校備審進度」不帶校系時，先列出每一所目標校系的四個階段，
+    沒有目標校系也留在這頁說明，不再直接跳到別的選單。"""
+    from app.services import feature_switches, target_preferences, workbench_nav
     user = get_current_user()
     schools = workbench_nav.schools(user, program_id)
+    if program_id is None and feature_switches.is_enabled("new_layout"):
+        rows = []
+        for (row, _rank), school in zip(target_preferences.display_rows(user), schools):
+            stage_list = workbench_nav.stages(user, row.program)
+            rows.append({**school, "track": "插大" if target_preferences.is_transfer(row.program) else "二技",
+                         "stages": stage_list, "done": sum(1 for stage in stage_list if stage["state"] == "done"),
+                         "next": next((stage for stage in stage_list if stage["state"] != "done"), None)})
+        return render_template("student_workbench_list.html", user=user, rows=rows)
     if not schools:
         return redirect(url_for("student.target_list"))
     chosen = next((s for s in schools if s["program_id"] == program_id), schools[0])

@@ -1,3 +1,17 @@
+## 2026-11-29｜Claude｜學生側欄逐頁修正改接到展示分支（分支 claude/student-pages-on-demo）
+
+- 起因：側欄分支 6e2f5a3f 已做了二技／插大／地圖拆頁、麵包屑照側欄、「各校備審進度」「缺曠記錄」改名、畢業門檻大標，並已合進展示分支 `codex/oral-aligned-1124`。`claude/student-pages-c9dbd5`（c0e70598）合併會有 8 個檔案衝突，改成從展示分支 6d3d1e8c 開新分支，只補展示版沒做到的。
+- 補上的：
+  - 作品集、幹部社團志工移到「我的檔案」；「學校獎懲和缺曠」只剩匯入獎懲、競賽／獎狀、缺曠記錄（`staff_nav.py`）。
+  - 「自傳」改名「備審 A4 與自傳」，頁面大標跟著改（`partials/nav.html` 對照表）、搜尋別名（`main.py`）。
+  - 「各校備審進度」頁的內容：新版版面不帶校系時列出每所目標校系四步進度，沒有目標時說明（`student.workbench`、`student_workbench_list.html`、`css/student-v2/workbench-list.css`）；舊版版面照舊轉走。
+  - 「競賽／獎狀」頁加競賽紀錄區（`student.awards`、`student_awards.html`）。
+  - 幹部頁小標改「幹部、社團、志工服務」（`student_portfolio.html`）。
+  - 瀏覽器分頁標題＝側欄名稱（`base.html`，用展示版的 `student_nav_crumb`；學生改過的名稱直接讀排法，因為 `student_portfolio.html` 有同名變數 `nav_label` 會蓋掉）。
+- 沒補（展示版已有，以展示版為準）：二技／插大／地圖拆頁、麵包屑照側欄、地圖頁帶 track 亮地圖、各校備審進度改名、缺曠改名「缺曠記錄」、畢業門檻大標與麵包屑。展示版的「加目標校系後留在原頁」（841c7fd0）沒動到。
+- 驗證：`test_student_sidebar_v3.py` 67 項通過 1 項略過（新增 4 項）、`test_nav_prefs.py` 15、`test_target_add_stay.py` 5、`test_student_nav.py` 12、`test_student_navigation.py` 12、`test_workbench_pages.py` 5、`test_award_gallery.py` 6、`test_award_records.py` 31、`test_activity_fit.py` 8、`test_my_data_overview.py` 16、`test_help_and_tour.py` 22、`test_f1_mega_nav.py` 12、`test_walk_fix_d.py` 28 項通過（一次一個檔案）。測試站 5143（worktree 自己的資料庫）掃描專五、專三各 24 項：大標＝麵包屑最後一層＝側欄亮的那一項＝分頁標題。
+- 未合併、未推送。
+
 ## 2026-11-29｜Claude｜「加目標校系後留在原頁」合進展示分支
 
 - 使用者說「合進展示版」。側欄分支先前已由另一個對話合進展示分支（`b6f1005d`），這次只差 `841c7fd0`（加目標不跳頁）；合併提交 `2e33ac88`。

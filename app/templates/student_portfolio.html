@@ -57,7 +57,7 @@
   </div>{# 2026-11-25：原本這裡誤寫成 </section>，div 沒關，下面整頁被塞進同一個橫排，右半邊空著 #}
 
   <div class="list-head">
-    <h2>活動與經歷</h2>
+    <h2>{{ group_title or "活動與經歷" }}</h2>{# 11-29 選單逐項檢查：幹部、社團、志工那一頁的小標跟選單同名 #}
     <p class="muted">有參與、但沒有出現在學校獎懲表上的經歷，可以手動新增。</p>
   </div>
   {% endif %}
@@ -108,7 +108,7 @@
   {% set has_other = ns.rows|selectattr("1.school_year")|rejectattr("1.school_year", "le", 5)|list or ns.rows|rejectattr("1.school_year")|list %}
   {% if active_category == "works" %}{% with rows=ns.rows %}{% include "partials/works_gallery.html" %}{% endwith %}{% else %}
   <section class="pf-cabinet" aria-labelledby="pf-cabinet-title" data-pf-cabinet>
-    <h2 id="pf-cabinet-title" class="visually-hidden">{{ "我的" ~ pm_item if project_mode else ("我的" ~ category_labels[active_category] if active_category else "我的活動與經歷") }}</h2>
+    <h2 id="pf-cabinet-title" class="visually-hidden">{{ "我的" ~ pm_item if project_mode else ("我的" ~ category_labels[active_category] if active_category else ("我的" ~ group_title if group_title else "我的活動與經歷")) }}</h2>
     <div class="pf-tabs" role="tablist" aria-label="依年級看" data-tour="依年級或類別篩選，找出想看的紀錄。" data-tour-order="6">
       <button type="button" class="pf-tab" role="tab" data-pf-grade="all" aria-selected="true">全部<small>{{ ns.rows|length }}</small></button>
       {% for n in range(1, 6) %}
