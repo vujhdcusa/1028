@@ -1,0 +1,128 @@
+/* 實習履歷：手機、平板窄版單欄三步（W04，2026-11-30）；程式在 js/resume-phone.js
+   - 900px 以上（電腦）：拖曳排版不動，只把右邊「我的資料」改成跟著頁面捲，不再是框裡捲的頁中頁
+   - 899px 以下、沒有在放大編輯：第 1 步勾選資料 → 第 2 步看預覽（小圖） → 第 3 步底部一顆下載
+   這頁的舊規則分散在 home-desk.css、student-writing-layout.css、design-system.css，所以這裡的窄版規則用較高的選擇器與 !important 蓋過去 */
+
+[data-phone-only] { display: none !important; }
+
+/* ---------- 電腦版：右側資料欄不限高度，跟著頁面一起捲 ---------- */
+@media screen and (min-width: 1100px) {
+  body[data-page="student-internship-resume"] .rz-layout > .rz-side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* ---------- 手機、平板窄版 ---------- */
+@media (max-width: 899px) {
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] [data-phone-only] { display: block !important; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz-wide-only { display: none !important; }
+
+  /* 不需要的東西：「前往履歷頁」選單、左下角浮動的上一步／下一步（工具列已有）、電腦版的下載鈕（改成底部那顆） */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] :is(.writing-jump, .rz-history-float) { display: none !important; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz-bar button[value="download"] { display: none !important; }
+
+  /* 工具列：上一步／下一步看得清楚、按得到 */
+  body[data-page="student-internship-resume"] .rz-bar { gap: 12px; justify-content: flex-start; }
+  body[data-page="student-internship-resume"] .rz-bar p { flex: 1 1 10rem; margin: 0; }
+  /* 頁首精簡：頁面標題已經寫「實習履歷」，引言的拼圖與大標在窄版收起來，只留一行說明 */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .resume-lead { display: block; margin-bottom: .75rem; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .resume-lead :is(.resume-lead__piece, h2) { display: none; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .resume-lead p { margin: 0; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz-bar :is(.button, .rz-reset-button) {
+    flex: 0 1 auto; min-height: 44px; min-width: 44px;
+  }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz-bar .bio-history-button {
+    width: 48px; padding: 0; font-size: 1.35rem; opacity: 1;
+    color: var(--ink, #2b2622); background: var(--card, #fff); border: 1px solid var(--ink-soft, #6b6259);
+  }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz-bar .bio-history-button:disabled {
+    color: var(--muted, #8a8178); border-color: var(--line, #d6cdbb);
+  }
+  body[data-page="student-internship-resume"] .rz-help summary { min-height: 44px; display: flex; align-items: center; }
+
+  /* 版面：第 1 步（我的資料）→ 第 2 步標題 → 預覽 */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-layout { display: flex !important; flex-direction: column; align-items: stretch !important; gap: 1.25rem; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-layout > .rz-side { order: 0 !important; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-layout > [data-phone-preview-head] { order: 1; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-layout > .rz-paper { order: 2; }
+
+  .rz-phone-step__title { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .25rem; font-size: var(--fs-md, 1.15rem); }
+  .rz-phone-step__no { flex: none; font-size: var(--fs-sm, .9rem); font-weight: 700; color: var(--accent, #2f6672); }
+  .rz-phone-step p { margin: 0; }
+  [data-phone-preview-head] .rz-zoom-open { margin: .6rem 0 0 !important; }
+
+  /* 第 1 步：「我的資料」不再浮在右上角，直接攤開在頁面裡；沒有拖曳把手 */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-layout > .rz-side {
+    position: static !important; inset: auto !important; width: auto !important; max-width: none !important; max-height: none !important;
+    height: auto !important; overflow: visible !important; transform: none !important; box-shadow: none !important;
+    margin: 0 !important; padding: .75rem !important; border-radius: 8px !important; z-index: auto !important; display: block !important;
+  }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__handle,
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__heading,
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side__body > p.small.muted,
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-assist,
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block:has(.rz-tray, [data-doc-import]),
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side [data-cred-doc] { display: none !important; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side #rz-side-body {
+    display: grid !important; gap: 1.25rem; max-height: none !important; overflow: visible !important; padding: 0 !important;
+  }
+  /* 捲到哪一頁只顯示那一頁卡片的規則，在窄版第 1 步不適用：全部攤開 */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block { display: block !important; margin: 0; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block:has(.rz-tray, [data-doc-import]),
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block.rz-assist { display: none !important; }
+  /* 放在哪一欄、哪一段、把系統自傳段落放進去：這些是排版，手機上到「放大編輯」裡的「我的資料」再做；
+     選單只是藏起來，值照樣送出 */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .resume-pick__col,
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .rz-side__block:has([data-para-put]) { display: none !important; }
+
+  /* 勾選整列可點、至少 44px */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .resume-picks { display: block; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line, #d6cdbb); }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .resume-pick {
+    display: block !important; cursor: default; margin: 0; padding: 0 .25rem;
+    border: 0; border-bottom: 1px solid var(--line, #d6cdbb); border-radius: 0; background: none;
+  }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side :is(.resume-pick__main, .rz-phone-pages__row) {
+    display: flex !important; align-items: center; gap: .75rem; min-height: 48px; cursor: pointer;
+  }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side :is(.resume-pick__main, .rz-phone-pages__row) input[type="checkbox"] {
+    flex: none; width: 22px; height: 22px; margin: 0;
+  }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .resume-pick__main small { display: block; color: var(--muted, #8a8178); }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side .resume-pick__col { display: block; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-side :is(select, .button) {
+    width: 100%; min-height: 44px; margin: 0 0 .25rem; box-sizing: border-box;
+  }
+  .rz-phone-pages__list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rz-phone-pages__row { padding: 0 .5rem; border: 1px solid var(--line, #d6cdbb); border-radius: 8px; background: var(--card, #fff); }
+
+  /* 第 2 步：紙縮成小圖，兩頁一列（平板三頁一列）；點一頁放大編輯 */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-paper {
+    display: grid !important; grid-template-columns: 1fr 1fr; gap: 16px; justify-items: center; align-items: start; cursor: zoom-in;
+  }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-paper > :is(.rz-page, .rz-pagewrap) { zoom: .48; margin: 0 !important; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-pagebar { display: none !important; }
+  /* 預覽小圖一律切成 A4 一張的高度（自傳寫長了也一樣），只是切掉看不到，不是框裡捲動；放大編輯看得到全部 */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-paper .rz-page { max-height: 297mm; overflow: hidden !important; }
+  /* 預覽只看成品：編輯用的按鈕、提示在小圖上藏起來（放大編輯時都在） */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-paper :is(.rz-editonly, .rz-slot__actions, .rz-cellremove, .rz-addbar, .rz-actions, .rz-mobile-save, .rz-multi__tools) { display: none !important; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-pagewrap:has(input[data-include]:not(:checked)) { opacity: .35; filter: grayscale(1); }
+
+  /* 第 3 步：底部固定一顆下載鈕，一行寫完；頁面底部留出位置，不蓋到內容 */
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .resume-page--editor { padding-bottom: 5rem !important; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz-phone-dl {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; /* 比右下角小助手（26）低，小助手鈕浮在列的右側空位上 */
+    padding: 10px 76px calc(10px + env(safe-area-inset-bottom)) 16px;
+    background: color-mix(in srgb, var(--bg, #f4efe6) 92%, transparent);
+    border-top: 1px solid var(--line, #d6cdbb);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .rz-phone-dl__button { width: 100%; min-height: 48px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: center; }
+}
+@media (min-width: 600px) and (max-width: 899px) {
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-paper { grid-template-columns: 1fr 1fr 1fr; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz--phone .rz-paper > :is(.rz-page, .rz-pagewrap) { zoom: .31; }
+  html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz-phone-dl { padding-left: 24px; padding-right: 88px; }
+  .rz-phone-dl__button { max-width: 28rem; }
+}
