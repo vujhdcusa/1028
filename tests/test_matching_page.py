@@ -514,3 +514,46 @@ def test_matching_shows_later_failed_condition(site, monkeypatch):
     html = _login(site).get("/student/matching").get_data(as_text=True)
     chart = html[html.index('<ol class="match-chart'):html.index('</ol>', html.index('<ol class="match-chart'))]
     assert "第二條證照期限不符" in chart
+
+
+# ── 11-29 目標校系「全部 100%」修正（走查 R12） ──
+
+def test_unmapped_items_count_against_readiness(site):
+    """簡章項目還沒對應到資料類別時，配分仍算在分母，不能因為只看得到 40% 就顯示 100%。"""
+    from app.services.gap_service import analyze_gap
+    with site.app_context():
+        program = _program("900020", "部分對應大學", "published", [("證照證明", 40, "credential"), ("其他書審資料", 60, "")])
+        db.session.commit()
+        gap = analyze_gap(User.query.filter_by(username="stu").one(), program)
+    # 證照項目只占 40%：不論證照拿到幾成，總準備度最多 40，不能被放大成「只看證照」的分數
+    assert gap["readiness"] == round(gap["items"][0]["fraction"] * 40)
+    assert gap["unmapped_weight"] == 60
+
+
+def _chart(html):
+    start = html.index('aria-label="準備度圖表"')
+    return html[start:html.index("</section>", start)]
+
+
+def test_matching_same_readiness_puts_home_major_first(site):
+    with site.app_context():
+        other = _program("900021", "一護理大學", "published", [("證照證明", 100, "credential")])
+        home = _program("900022", "乙資管大學", "published", [("證照證明", 100, "credential")])
+        other.department_name = "護理系"
+        home.department_name = "資訊管理系"
+        db.session.commit()
+
+    chart = _chart(_login(site).get("/student/matching").get_data(as_text=True))
+    assert chart.index("乙資管大學") < chart.index("一護理大學")
+
+
+def test_matching_chart_shows_admission_category_for_same_department(site):
+    with site.app_context():
+        for code, category in (("900023", "管理類一"), ("900024", "餐旅類")):
+            program = _program(code, "同系大學", "published", [("證照證明", 100, "credential")])
+            program.admission_category = category
+        db.session.commit()
+
+    chart = _chart(_login(site).get("/student/matching").get_data(as_text=True))
+    assert "同系大學 資管系（管理類一）" in chart
+    assert "同系大學 資管系（餐旅類）" in chart

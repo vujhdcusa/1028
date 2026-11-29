@@ -64,7 +64,8 @@
     <ol class="match-chart match-chart--{{ chart }} plain-list" data-match-chart>
       {% for row in rows %}
       <li class="match-chart__item">
-        <a class="match-chart__label" href="{{ url_for('student.matching_detail', program_id=row.program.id) }}">{{ loop.index }}. {{ row.program.school_name }} {{ row.program.department_name }}</a>
+        <a class="match-chart__label" href="{{ url_for('student.matching_detail', program_id=row.program.id) }}">{{ loop.index }}. {{ row.program.school_name }} {{ row.program.department_name }}{% if row.program.admission_category and row.program.admission_category != row.channel_label and '不限' not in row.program.admission_category and not row.transfer %}（{{ row.program.admission_category }}）{% endif %}</a>
+        {# 11-29 走查 R12：同一系分管理類、餐旅類等不同招生類別時，名稱後面要寫類別，否則看起來像重複三次 #}
         {# 同校同系可能有不同招生管道（技優甄審、日間部申請……），要標出來才分得出兩列（11-04 實測） #}
         {# 兩個標籤包成一格，圖表格線的欄數才不會跑掉 #}
         <span class="match-chart__tags"><span class="tag">{{ row.channel_label }}</span>{% if row.home_major %}<span class="tag">本科</span>{% endif %}<span class="tag {{ {'eligible': 'tag--info', 'needs_check': 'tag--warn', 'ineligible': 'tag--danger'}[row.status] }}">{{ row.status_label }}</span>{% if row.status == 'ineligible' %}<span class="small">{{ row.ineligible_reason }}</span>{% endif %}</span>
@@ -91,7 +92,7 @@
         <span class="tag {{ {'eligible': 'tag--info', 'needs_check': 'tag--warn', 'ineligible': 'tag--danger'}[row.status] }}">{{ row.status_label }}</span>
       </div>
       <p class="muted small">{{ program.admission_year }} 學年度{% if program.admission_category and program.admission_category != row.channel_label %} · {{ program.admission_category }}{% endif %}{% if row.transfer %} · 插{{ row.transfer.grade }} · {{ row.transfer.quota }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}</p>
-      <p class="mb-1">{% if row.fit_note %}<span class="muted">{{ row.fit_note }}</span>{% elif row.fit is not none %}準備度 <strong>{{ row.fit }}%</strong>（建議值）{% else %}<span class="muted">準備度：以自傳等文件為主，系統算不出來</span>{% endif %}</p>
+      <p class="mb-1">{% if row.fit_note %}<span class="muted">{{ row.fit_note }}</span>{% elif row.fit is not none %}準備度 <strong>{{ row.fit }}%</strong>（建議值）{% if row.gap.unmapped_weight %}<span class="muted small">；其中 {{ row.gap.unmapped_weight }}% 是系統看不到的書審資料，要自己準備</span>{% endif %}{% else %}<span class="muted">準備度：以自傳等文件為主，系統算不出來</span>{% endif %}</p>
       <ul>
         {% for reason in row.reasons %}<li>{{ reason }}</li>{% endfor %}
       </ul>

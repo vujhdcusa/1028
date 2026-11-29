@@ -718,13 +718,13 @@
       <div id="bio-panel-teacher" class="bio-panel-content" style="display:none;">
         {% if pending_suggestions %}
         <div style="display:flex; flex-direction:column; gap:10px;">
-          <strong style="font-size:var(--fs-sm); color:var(--warn);">導師建議修改（{{ pending_suggestions|length }}
+          <strong style="font-size:var(--fs-sm); color:var(--warn);">建議修改（{{ pending_suggestions|length }}
             則待回覆）</strong>
           <p class="small" style="margin:0;">接受前，請確認建議沒有加入你未曾參與的活動、社團，或未曾取得的獎項、證照。</p>
           {% for s in pending_suggestions %}
-          <div
+          <div id="bio-suggestion-{{ s.id }}"
             style="border:1px solid var(--warn); border-radius:10px; padding:10px; background:var(--warn-soft); display:flex; flex-direction:column; gap:6px;">
-            <span class="small muted">第 {{ s.paragraph + 1 }} 段 · 導師建議</span>
+            <span class="small muted">第 {{ s.paragraph + 1 }} 段 · {{ '小助手建議' if s.author_id == user.id else '導師建議' }}</span>
             <p style="margin:0; font-size:var(--fs-xs); line-height:1.6;">
               <del class="sugg-del">{{ s.original }}</del>
               <span style="margin:0 4px;">→</span>
@@ -857,8 +857,10 @@
       var container = document.getElementById("bio-paragraphs-container");
       var autosaveStatus = document.getElementById("bio-autosave-status");
       var totalCharsEl = document.getElementById("bio-total-chars");
-      var activeParaIdx = 0;
+      var activeTextarea = null;
+      var lastSelection = null;
       var saveTimer = null;
+      var saveRequest = Promise.resolve(true);
 
       function countChars(str) {
         return (str || "").replace(/\s/g, "").length;
@@ -878,7 +880,9 @@
       }
 
       function triggerAutosave() {
-        if (!form.dataset.autosaveUrl) return;
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        if (!form.dataset.autosaveUrl) return Promise.resolve(false);
         if (autosaveStatus) {
           autosaveStatus.className = "bio-autosave-indicator is-saving";
           autosaveStatus.textContent = "儲存中…";
@@ -890,14 +894,12 @@
           payload["paragraph_" + idx] = ta.value;
         });
 
-        var csrf = (form.querySelector('input[name="csrf_token"]') || {}).value;
-        fetch(form.dataset.autosaveUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": csrf || ""
-          },
-          body: JSON.stringify(payload)
+        payload.csrf_token = form.querySelector('input[name="csrf_token"]').value;
+        saveRequest = saveRequest.then(function () {
+          return fetch(form.dataset.autosaveUrl, {
+            method: "POST",
+            body: new URLSearchParams(payload)
+          });
         })
           .then(function (res) {
             return res.json().then(function (data) {
@@ -920,11 +922,13 @@
               }
               // 走查 P1-9：通知 A4 工具列與上方狀態列「已自動儲存」，兩處不再互相矛盾
               document.dispatchEvent(new CustomEvent("bio:autosaved", { detail: res.data }));
+              return true;
             } else {
               if (autosaveStatus) {
                 autosaveStatus.className = "bio-autosave-indicator is-error";
                 autosaveStatus.textContent = "儲存失敗：" + (res.data.error || "未知錯誤");
               }
+              return false;
             }
           })
           .catch(function (err) {
@@ -932,7 +936,9 @@
               autosaveStatus.className = "bio-autosave-indicator is-error";
               autosaveStatus.textContent = "儲存失敗：網路異常";
             }
+            return false;
           });
+        return saveRequest;
       }
 
       function onTextareaInput() {
@@ -944,10 +950,12 @@
       function attachTextareaListeners(ta) {
         ta.addEventListener("input", onTextareaInput);
         ta.addEventListener("focus", function () {
-          activeParaIdx = parseInt(ta.dataset.paraIdx || "0", 10);
+          activeTextarea = ta;
+          lastSelection = null;
           document.body.classList.add("is-typing");
         });
         ta.addEventListener("blur", function () {
+          lastSelection = { start: ta.selectionStart, end: ta.selectionEnd };
           document.body.classList.remove("is-typing");
         });
       }
@@ -1007,51 +1015,68 @@
         });
       });
 
+      var suggestionId = new URLSearchParams(window.location.search).get("assistant_suggestion");
+      var suggestionCard = suggestionId && document.getElementById("bio-suggestion-" + suggestionId);
+      if (suggestionCard) {
+        switchTab("teacher");
+        suggestionCard.scrollIntoView({ block: "nearest" });
+      }
+
       // 小助手幫我改按鈕
       var btnAiAssist = document.getElementById("btn-open-assistant");
       if (btnAiAssist) {
-        btnAiAssist.addEventListener("click", function () {
-          var activeEl = document.activeElement;
-          var ta = (activeEl && activeEl.classList && activeEl.classList.contains("bio-para-textarea")) ? activeEl : null;
-          if (ta && ta.selectionStart !== undefined && ta.selectionEnd > ta.selectionStart) {
-            var paraIdx = parseInt(ta.dataset.paraIdx || "0", 10);
-            var start = ta.selectionStart;
-            var end = ta.selectionEnd;
-            var draftId = form.dataset.draftId;
-            btnAiAssist.disabled = true;
-            btnAiAssist.textContent = "改寫中…";
-            fetch("/student/autobiography/" + draftId + "/assistant-rewrite", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
-              body: JSON.stringify({
-                paragraph: paraIdx,
-                start: start,
-                end: end,
-                csrf_token: (document.querySelector('input[name="csrf_token"]') || {}).value
-              })
-            })
-              .then(function (r) { return r.json(); })
-              .then(function (data) {
-                btnAiAssist.disabled = false;
-                btnAiAssist.textContent = "小助手幫我改";
-                if (!data.ok) {
-                  alert(data.error || "改寫失敗");
-                  return;
-                }
-                alert(data.message || "小助手已提出建議修改！請在側欄「導師意見／建議修改」查看並決定是否接受。");
-                window.location.reload();
-              })
-              .catch(function () {
-                btnAiAssist.disabled = false;
-                btnAiAssist.textContent = "小助手幫我改";
-                window.location.reload();
-              });
+        btnAiAssist.addEventListener("click", async function () {
+          var ta = activeTextarea;
+          var range = ta && (document.activeElement === ta
+            ? { start: ta.selectionStart, end: ta.selectionEnd } : lastSelection);
+          if (!range || range.end <= range.start) {
+            switchTab("assistant");
+            var aside = document.querySelector(".bio-aside-col");
+            if (narrow.matches) setDrawer(true);
+            else if (aside) aside.scrollIntoView({ behavior: "smooth" });
             return;
           }
-          switchTab("assistant");
-          var aside = document.querySelector(".bio-aside-col");
-          if (narrow.matches) setDrawer(true);
-          else if (aside) aside.scrollIntoView({ behavior: "smooth" });
+
+          var text = ta.value;
+          btnAiAssist.disabled = true;
+          btnAiAssist.textContent = "改寫中…";
+          try {
+            var pendingSave = saveTimer ? triggerAutosave() : saveRequest;
+            if (!(await pendingSave) || saveTimer || pendingSave !== saveRequest || ta.value !== text) {
+              alert("請確認草稿已儲存，再重新選取要修改的文字。");
+              return;
+            }
+
+            var response = await fetch("/student/autobiography/" + form.dataset.outputId + "/assistant-rewrite", {
+              method: "POST",
+              headers: { "X-Requested-With": "XMLHttpRequest" },
+              body: new URLSearchParams({
+                paragraph: parseInt(ta.dataset.paraIdx, 10),
+                start: Array.from(text.slice(0, range.start)).length,
+                end: Array.from(text.slice(0, range.end)).length,
+                csrf_token: form.querySelector('input[name="csrf_token"]').value
+              })
+            });
+            var data = await response.json();
+            if (!response.ok || !data.ok) {
+              alert(data.error || "改寫失敗");
+              return;
+            }
+
+            var latestSave = saveTimer ? triggerAutosave() : saveRequest;
+            if (!(await latestSave) || saveTimer || latestSave !== saveRequest) {
+              alert("建議已產生。請先儲存目前文字，再重新整理查看建議。");
+              return;
+            }
+            var url = new URL(window.location.href);
+            url.searchParams.set("assistant_suggestion", data.suggestion_id);
+            window.location.assign(url.href);
+          } catch (error) {
+            alert("無法取得小助手的改寫結果，請稍後再試。");
+          } finally {
+            btnAiAssist.disabled = false;
+            btnAiAssist.textContent = "小助手幫我改";
+          }
         });
       }
 
@@ -1088,7 +1113,6 @@
         container.appendChild(sec);
 
         attachTextareaListeners(ta);
-        activeParaIdx = currentCount;
         ta.focus();
         triggerAutosave();
       }

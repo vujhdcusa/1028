@@ -504,6 +504,7 @@ def autobiography_teacher_assistant_rewrite(student_id, output_id):
         abort(400, description="選取範圍無效。")
 
     from app.services import autobiography_assistant_service
+    wants_json = request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest"
     try:
         suggestion = autobiography_assistant_service.rewrite_selection(
             actor=teacher,
@@ -513,12 +514,13 @@ def autobiography_teacher_assistant_rewrite(student_id, output_id):
             start=start,
             end=end
         )
-    except autobiography_assistant_service.FabricationError as exc:
-        abort(400, description=str(exc))
     except autobiography_assistant_service.SuggestionError as exc:
+        # 防造假與缺曠攔截的原因要讓導師看到（頁面用 JSON 讀錯誤訊息）
+        if wants_json:
+            return jsonify(ok=False, error=str(exc)), 400
         abort(400, description=str(exc))
 
-    if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+    if wants_json:
         return jsonify(
             ok=True,
             suggestion_id=suggestion.id,

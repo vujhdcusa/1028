@@ -3,14 +3,17 @@
 驗證項目：
 1. 送 AI 前遮蔽個資（姓名、學號換成代號，回傳後換回）。
 2. 以建議修改（AutobiographySuggestion，pending 狀態）呈現，不直接覆蓋原文。
-3. 防造假檢查：比對新句子與原文，禁止新增原文沒有的數字（如「5 個」改「8 個」會被拒絕）。
+3. 防造假檢查：拒絕新增的數字、獎項、證照和具名社團經歷。
 4. 路由整合測試：學生與導師端點正常運作。
 """
 
+from unittest.mock import Mock
+
 import pytest
+
 from app.extensions import db
 from app.models import AdmissionProgram, AutobiographySuggestion, ClassAdvisor, LearningProfileOutput, StudentProfile, StudentTarget, User
-from app.services import autobiography_assistant_service, autobiography_service
+from app.services import ai_gateway, autobiography_assistant_service, autobiography_service
 from tests.test_autobiography import app  # noqa: F401
 
 
@@ -103,6 +106,9 @@ def test_anti_fabrication_detects_new_numbers():
     with pytest.raises(autobiography_assistant_service.FabricationError):
         autobiography_assistant_service.check_fabrication(orig_cn, fraud_cn)
 
+    with pytest.raises(autobiography_assistant_service.FabricationError):
+        autobiography_assistant_service.check_fabrication("我做過實務專案。", "我做過參個實務專案。")
+
     # 包含原文已有的數字，或未新增數字 -> 通過檢查
     valid_rep = "在專科修業期間，我參與了 3 個實務系統的開發與建置。"
     autobiography_assistant_service.check_fabrication(orig, valid_rep)
@@ -110,6 +116,144 @@ def test_anti_fabrication_detects_new_numbers():
     pure_text_orig = "我熱愛撰寫程式並參與社團活動。"
     pure_text_rep = "我熱愛軟體開發，並積極投入各類社團運作。"
     autobiography_assistant_service.check_fabrication(pure_text_orig, pure_text_rep)
+
+
+@pytest.mark.parametrize("added_claim", [
+    "我也獲頒校園程式設計優勝獎。",
+    "我也考取了雲端基礎證照。",
+    "我也加入了星光資訊研究社。",
+], ids=["award", "credential", "club"])
+def test_student_assistant_rejects_new_claim_before_creating_suggestion(app, monkeypatch, added_claim):
+    sid, _, _, oid = _setup_student_with_draft(app)
+    with app.app_context():
+        original = db.session.get(LearningProfileOutput, oid).content_json["paragraphs"][0]["text"]
+    selection_start = original.index("我在專科期間")
+    rewritten = "在專科修業期間，我完成了 3 項資訊系統專案。" + added_claim
+    monkeypatch.setattr(ai_gateway, "generate_json", lambda *args, **kwargs: ({"rewritten": rewritten}, "fake"))
+
+    client = app.test_client()
+    client.post("/login", data={"username": "stu_a4", "password": "pw"})
+    response = client.post(
+        f"/student/autobiography/{oid}/assistant-rewrite",
+        json={"paragraph": 0, "start": selection_start, "end": len(original)},
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "fabrication_rejected"
+    with app.app_context():
+        assert AutobiographySuggestion.query.filter_by(student_id=sid).count() == 0
+        assert db.session.get(LearningProfileOutput, oid).content_json["paragraphs"][0]["text"] == original
+
+
+@pytest.mark.parametrize("actor", ["student", "teacher"])
+@pytest.mark.parametrize(("attendance", "selected"), [
+    ("我本週有曠課紀錄。", "我本週有曠課紀錄"),
+    ("本學期曠課 2 節，另外曾請病假。", "2 節"),
+    ("校方列出本學期的曠 課紀錄。", "本學期"),
+], ids=["explicit-record", "only-count", "spaced-label"])
+def test_assistant_blocks_attendance_before_ai(app, monkeypatch, actor, attendance, selected):
+    sid, _, _, oid = _setup_student_with_draft(app)
+    ordinary = "我熱愛整理資料。"
+    paragraph_text = attendance + ordinary
+    with app.app_context():
+        output = db.session.get(LearningProfileOutput, oid)
+        output.content_json = {**output.content_json, "paragraphs": [{"title": "實測", "text": paragraph_text}]}
+        db.session.commit()
+
+    gateway = Mock(return_value=({"rewritten": "整理資料是我的興趣。"}, "fake"))
+    monkeypatch.setattr(ai_gateway, "generate_json", gateway)
+    client = app.test_client()
+    if actor == "teacher":
+        client.post("/staff/login", data={"username": "tea_a4", "password": "pw"})
+        route = f"/teacher/students/{sid}/autobiography/{oid}/assistant-rewrite"
+    else:
+        client.post("/login", data={"username": "stu_a4", "password": "pw"})
+        route = f"/student/autobiography/{oid}/assistant-rewrite"
+
+    start = paragraph_text.index(selected)
+    headers = {"X-Requested-With": "XMLHttpRequest"}
+    blocked = client.post(route, data={"paragraph": 0, "start": start, "end": start + len(selected)}, headers=headers)
+    gateway.assert_not_called()
+    assert blocked.status_code == 400
+    assert "重新選取" in blocked.get_json()["error"]
+    with app.app_context():
+        assert AutobiographySuggestion.query.filter_by(student_id=sid).count() == 0
+        assert db.session.get(LearningProfileOutput, oid).content_json["paragraphs"][0]["text"] == paragraph_text
+
+    allowed = client.post(route, data={"paragraph": 0, "start": len(attendance), "end": len(paragraph_text)}, headers=headers)
+    assert allowed.status_code == 200
+    gateway.assert_called_once()
+    assert ordinary in gateway.call_args.args[0]
+    assert attendance not in gateway.call_args.args[0]
+
+
+@pytest.mark.parametrize(("original", "rewritten"), [
+    ("我得過校園程式設計優勝獎。", "我曾榮獲校園程式設計傑出獎。"),
+    ("我希望考取雲端基礎證照。", "我已取得雲端基礎證照。"),
+    ("我加入星光資訊研究社。", "我加入星光資料研究社。"),
+    ("我加入星光資訊研究社。", "我加入星光資訊研究社及光點桌遊社。"),
+], ids=["different-award", "plan-is-not-a-credential", "different-club", "additional-club"])
+def test_anti_fabrication_rejects_changed_or_added_claim(original, rewritten):
+    with pytest.raises(autobiography_assistant_service.FabricationError):
+        autobiography_assistant_service.check_fabrication(original, rewritten)
+
+
+@pytest.mark.parametrize(("original", "rewritten"), [
+    ("我得過校園程式設計優勝獎。", "在求學期間，我曾榮獲校園程式設計優勝獎。"),
+    ("我考到雲端基礎證照。", "我在就學期間取得了「雲端基礎證照」。"),
+    ("我加入星光資訊研究社。", "在校期間，我曾參加星光資訊研究社的活動。"),
+    ("我希望考取雲端基礎證照。", "未來，我計畫取得雲端基礎證照。"),
+], ids=["same-award", "same-credential", "same-club", "still-a-plan"])
+def test_anti_fabrication_allows_rephrasing_existing_claim(original, rewritten):
+    autobiography_assistant_service.check_fabrication(original, rewritten)
+
+
+@pytest.mark.parametrize(("original", "rewritten"), [
+    ("我喜歡整理資料。", "我在星光資訊研究社擔任幹部。"),
+    ("我加入星光資訊研究社。", "我加入星光資訊研究社，並擔任幹部。"),
+    ("我加入社團。", "我在社團擔任幹部。"),
+    ("我在星光資訊研究社擔任幹部。", "我曾任星光資訊研究社社長。"),
+    ("我是星光資訊研究社的社長助理。", "我在星光資訊研究社當社長。"),
+    ("我希望在星光資訊研究社擔任幹部。", "我曾擔任星光資訊研究社的幹部。"),
+    ("我在星光資訊研究社擔任幹部，也加入光點桌遊社。", "我擔任光點桌遊社的幹部。"),
+], ids=["new-role", "membership-only", "unnamed-club", "changed-role", "club-president", "plan-is-not-a-role", "different-club-same-role"])
+def test_anti_fabrication_rejects_new_club_role(original, rewritten):
+    with pytest.raises(autobiography_assistant_service.FabricationError, match="社團職務"):
+        autobiography_assistant_service.check_fabrication(original, rewritten)
+
+
+@pytest.mark.parametrize(("original", "rewritten"), [
+    ("我在星光資訊研究社擔任幹部。", "在校期間，我曾擔任「星光資訊研究社」的幹部。"),
+    ("我加入星光資訊研究社，並擔任幹部。", "我曾在星光資訊研究社出任幹部。"),
+    ("我希望在星光資訊研究社擔任幹部。", "我計畫擔任星光資訊研究社的幹部。"),
+], ids=["same-role", "same-role-across-comma", "still-a-plan"])
+def test_anti_fabrication_allows_rephrasing_existing_club_role(original, rewritten):
+    autobiography_assistant_service.check_fabrication(original, rewritten)
+
+
+@pytest.mark.parametrize("actor", ["student", "teacher"])
+def test_assistant_returns_club_role_rejection_without_a_suggestion(app, monkeypatch, actor):
+    sid, _, _, oid = _setup_student_with_draft(app)
+    with app.app_context():
+        original = db.session.get(LearningProfileOutput, oid).content_json["paragraphs"][1]["text"]
+    rewritten = original + "我在星光資訊研究社擔任幹部。"
+    gateway = Mock(return_value=({"rewritten": rewritten}, "fake"))
+    monkeypatch.setattr(ai_gateway, "generate_json", gateway)
+    client = app.test_client()
+    if actor == "teacher":
+        client.post("/staff/login", data={"username": "tea_a4", "password": "pw"})
+        route = f"/teacher/students/{sid}/autobiography/{oid}/assistant-rewrite"
+    else:
+        client.post("/login", data={"username": "stu_a4", "password": "pw"})
+        route = f"/student/autobiography/{oid}/assistant-rewrite"
+    response = client.post(route, json={"paragraph": 1, "start": 0, "end": len(original)})
+
+    gateway.assert_called_once()
+    assert response.status_code == 400
+    assert "社團職務" in response.get_json()["error"]
+    with app.app_context():
+        assert AutobiographySuggestion.query.filter_by(student_id=sid).count() == 0
+        assert db.session.get(LearningProfileOutput, oid).content_json["paragraphs"][1]["text"] == original
 
 
 def test_assistant_rewrite_creates_suggestion_without_overwriting(app):

@@ -54,7 +54,7 @@ def ai_gateway_disabled_text():
     from app.services import ai_gateway
     return ai_gateway.DISABLED
 from app.services.admission_schedule import CHECKED_ON, channel_label, latest_timeline, timeline
-from app.services.matching_service import rank_programs
+from app.services.matching_service import RELATED_ORDER, rank_programs
 from app.services.admission_year_notice import year_notice
 from app.services.transfer_exam import is_transfer
 from app.services import graduation_check_service
@@ -2172,7 +2172,11 @@ def matching():
         major_filter = "all"
     if major_filter != "all":
         rows = [r for r in rows if _is_home_major(r["program"], major_known) == (major_filter == "home")]
-    rows.sort(key=lambda r: (r["status"] == "ineligible", r["fit"] is None, -(r["fit"] or 0), r["program"].school_name, r["program"].department_name, r["program"].id))
+    # 11-29 走查 R12：準備度同分時，本科系排前面、再來是學群相關的科系（原本同分直接照校名排，護理、調理保健排在資管系前面）
+    rows.sort(key=lambda r: (r["status"] == "ineligible", r["fit"] is None, -(r["fit"] or 0),
+                             not _is_home_major(r["program"], major_known), RELATED_ORDER[r["related"]],
+                             r.get("tentative_related") is False,
+                             r["program"].school_name, r["program"].department_name, r["program"].id))
     for row in rows:
         row["home_major"] = _is_home_major(row["program"], major_known)
         row["reasons"] = [reason for reason in row["reasons"] if not (reason.startswith("暫依你的科別") and "排前面" in reason)]
