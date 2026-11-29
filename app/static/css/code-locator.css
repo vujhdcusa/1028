@@ -1,17 +1,23 @@
-/* 顯示程式位置（2026-11-29，只有系統管理員會載入）。右下角在小助手上方，不擋小助手。 */
-.code-loc { position: fixed; right: 1.25rem; bottom: 5.4rem; z-index: 60; font-size: .9rem; }
+/* 顯示程式位置（2026-11-29，只有系統管理員會載入）。
+   11-30 W11：收起時只是左下角一個小圓點（可點範圍 44px），不蓋表格按鈕。
+   - 901px 以上（有側欄）：固定在側欄底部，側欄讓出一列給它；打開時面板靠右停靠、頁面讓出同寬，不蓋內容。
+   - 900px 以下（側欄收成抽屜）：固定位置一定會蓋到捲過去的按鈕，改排在頁面最下面左邊，面板也排在頁面裡。 */
+.code-loc { position: fixed; left: 1.1rem; bottom: 1rem; z-index: 60; font-size: .9rem; }
 .code-loc__toggle {
-  display: block; margin-left: auto; padding: .45rem .7rem; cursor: pointer;
-  color: var(--ink, #1c2230); background: var(--sheet, #fff); border: 2px solid var(--ink, #1c2230);
-  border-radius: 4px; box-shadow: 3px 3px 0 var(--accent, #d9542b); font: inherit; font-weight: 700;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0; cursor: pointer;
+  background: transparent; border: 0; border-radius: 50%;
 }
-.code-loc__toggle[aria-pressed="true"] { color: #fff; background: var(--ink, #1c2230); }
+.code-loc__toggle::before {
+  content: ""; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%;
+  background: var(--accent, #d9542b); border: 2px solid var(--sheet, #fff); box-shadow: 0 0 0 2px var(--ink, #1c2230);
+}
+.code-loc__toggle[aria-pressed="true"]::before { background: var(--ink, #1c2230); }
 .code-loc__toggle:focus-visible, .code-loc__path:focus-visible, .code-loc__close:focus-visible { outline: 3px solid var(--accent, #d9542b); outline-offset: 2px; }
 .code-loc__panel {
-  position: absolute; right: 0; bottom: calc(100% + .5rem); box-sizing: border-box;
-  width: min(34rem, calc(100vw - 2.5rem)); max-height: min(70vh, 34rem); overflow: auto; padding: .8rem .9rem;
+  position: fixed; top: .75rem; right: .75rem; bottom: 5.4rem; box-sizing: border-box;
+  width: min(18rem, 28vw); overflow: auto; padding: .8rem .9rem;
   color: var(--ink, #1c2230); background: var(--sheet, #fff); border: 2px solid var(--ink, #1c2230);
-  border-radius: 4px; box-shadow: 5px 5px 0 var(--accent, #d9542b);
+  border-radius: 4px;
 }
 .code-loc__panel[hidden] { display: none; }
 .code-loc__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
@@ -35,10 +41,22 @@
 .code-loc__hint [role="status"]:not(:empty) { display: block; margin-top: .25rem; color: #2f7d4a; font-weight: 700; }
 /* 打開時在頁面上框出主要內容，表示「這一塊就是上面列的模板」 */
 html.code-loc-on #main-content { outline: 2px dashed var(--accent, #d9542b); outline-offset: 4px; }
-html[data-theme="dark"] .code-loc__toggle, html[data-theme="dark"] .code-loc__panel { color: #eef0f4; background: #1f2430; border-color: #eef0f4; }
-html[data-theme="dark"] .code-loc__toggle[aria-pressed="true"] { color: #1f2430; background: #eef0f4; }
+html[data-theme="dark"] .code-loc__panel { color: #eef0f4; background: #1f2430; border-color: #eef0f4; }
+html[data-theme="dark"] .code-loc__toggle::before { border-color: #1f2430; box-shadow: 0 0 0 2px #eef0f4; }
+html[data-theme="dark"] .code-loc__toggle[aria-pressed="true"]::before { background: #eef0f4; }
 html[data-theme="dark"] .code-loc__meta, html[data-theme="dark"] .code-loc__kind,
 html[data-theme="dark"] .code-loc__note, html[data-theme="dark"] .code-loc__hint, html[data-theme="dark"] .code-loc__empty { color: #b8bdc8; }
 html[data-theme="dark"] .code-loc__path { background: rgb(255 255 255 / .06); }
 html[data-theme="dark"] .code-loc__path.is-copied { color: #1f2430; }
-@media print { .code-loc { display: none; } }
+@media (min-width: 901px) {
+  body:has([data-code-loc]) .sidebar__foot { padding-bottom: 52px; }
+  html.code-loc-on body:has([data-code-loc]) { padding-right: calc(min(18rem, 28vw) + 1.5rem); }
+}
+@media (max-width: 900px) {
+  .code-loc { position: static; padding: 0 .5rem .5rem; }
+  .code-loc__panel { position: static; width: auto; margin: .25rem 0 4.5rem; }
+}
+@media print {
+  .code-loc { display: none; }
+  html.code-loc-on body:has([data-code-loc]) { padding-right: 0; }
+}

@@ -171,21 +171,21 @@
               <details class="gd-list gb-list gb-list--pass" data-gd-list="counted"{% if mine|length <= 12 %} open{% endif %}>
                 <summary><span class="gb-dot gb-dot--pass" aria-hidden="true">✓</span>過了、已算進去 <b>{{ mine|length }}</b> 門，{{ mine|sum(attribute="credits") }} 學分</summary>
                 {% if mine %}
-                <ul class="gd-courses">{% for c in mine %}<li><span>{{ c.name }}</span><small>{{ c.term }}{% if c.term %} · {% endif %}{{ c.credits }} 學分</small></li>{% endfor %}</ul>
+                <ul class="gd-courses">{% for c in mine %}<li><div class="gd-course__row"><span class="gd-course__main"><span class="gd-course__name">{{ c.name }}</span><small class="gd-course__meta">{{ c.term }}{% if c.term %} · {% endif %}{{ c.credits }} 學分</small></span><span class="gd-course__state">已及格</span></div></li>{% endfor %}</ul>
                 {% else %}<p class="g2-small">還沒有已確認、及格的課。</p>{% endif %}
               </details>
               {% if item == "required_credits" %}
                 {% if lists.failed %}
                 <details class="gd-list gb-list gb-list--fail" data-gd-list="failed" open>
                   <summary><span class="gb-dot gb-dot--fail" aria-hidden="true">✕</span>沒過、還沒補及格 <b>{{ lists.failed|length }}</b> 門</summary>
-                  <ul class="gd-courses">{% for c in lists.failed %}<li><label class="gb-claim"><input type="checkbox" data-claim value="{{ c.name }}"><span>{{ c.name }}</span></label><small>{% if c.score is not none %}{{ c.score }} 分{% endif %}</small></li>{% endfor %}</ul>
+                  <ul class="gd-courses">{% for c in lists.failed %}<li><label class="gd-course__row gb-claim"><input type="checkbox" data-claim value="{{ c.name }}"><span class="gd-course__main"><span class="gd-course__name">{{ c.name }}</span>{% if c.score is not none %}<small class="gd-course__meta">{{ c.score }} 分</small>{% endif %}</span><span class="gd-course__state">沒過</span></label></li>{% endfor %}</ul>
                 </details>
                 {% endif %}
                 {% if data.failed_required %}<p>不及格的必修：{{ data.failed_required|join("、") }}</p>{% endif %}
                 <details class="gd-list gb-list gb-list--todo" data-gd-list="not-taken">
                   <summary><span class="gb-dot gb-dot--todo" aria-hidden="true">○</span>還沒修過的必修 <b>{{ lists.not_taken|length }}</b> 門</summary>
                   <p class="g2-small">依你那一屆的修業科目表列出（不含從清單裡挑的通識）；還沒到的學期本來就還沒修，只供對照。</p>
-                  <ul class="gd-courses gd-courses--cols">{% for c in lists.not_taken %}<li><label class="gb-claim"><input type="checkbox" data-claim value="{{ c.name }}"><span>{{ c.name }}</span></label><small>{{ c.category }}</small></li>{% endfor %}</ul>
+                  <ul class="gd-courses gd-courses--cols">{% for c in lists.not_taken %}<li><label class="gd-course__row gb-claim"><input type="checkbox" data-claim value="{{ c.name }}"><span class="gd-course__main"><span class="gd-course__name">{{ c.name }}</span><small class="gd-course__meta">{{ c.category }}</small></span><span class="gd-course__state">還沒修</span></label></li>{% endfor %}</ul>
                 </details>
               {% elif item == "elective_credits" %}
                 <p class="g2-small">選修不用每門都修：從專業選修、校外實習、微學分裡挑，學分加起來夠就好。</p>
@@ -198,7 +198,7 @@
             {% if lists.unmatched and item != "elective_credits" %}
             <div class="gd-check">
               <p>待人工確認（對不到科目表，學分還沒算進去）：</p>
-              <ul class="gd-courses">{% for c in lists.unmatched %}<li><span>{{ c.name }}</span><small>{{ c.credits }} 學分</small></li>{% endfor %}</ul>
+              <ul class="gd-courses">{% for c in lists.unmatched %}<li><div class="gd-course__row"><span class="gd-course__main"><span class="gd-course__name">{{ c.name }}</span><small class="gd-course__meta">{{ c.term }}{% if c.term %} · {% endif %}{{ c.credits }} 學分</small></span><span class="gd-course__state">待確認</span></div></li>{% endfor %}</ul>
             </div>
             {% endif %}
             {% if board.pending.transcript and item == "total_credits" %}<p class="gd-check">有 {{ board.pending.transcript|length }} 份成績單還在辨識或等你確認，確認後才會算進來。</p>{% endif %}

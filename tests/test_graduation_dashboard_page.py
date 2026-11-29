@@ -133,3 +133,16 @@ def test_wall_shows_pending_bricks_for_cohort_without_rules(tmp_path):
     assert wall.count("這一屆規則待確認") >= 3
     assert "gb-brick--wait" in wall
     assert 'data-gd-block="total_credits"' in html and "請導師確認" in html
+
+
+def test_course_lists_are_rows_with_name_term_credits_and_state(tmp_path):
+    """11-30 W08：科目改清單列，每列有科目名、說明（學期、學分或分數）、狀態；勾選的列整列就是 label。"""
+    app = records_app(tmp_path)
+    _seed(app)
+    client = app.test_client()
+    login(client)
+    html = client.get("/student/graduation-check").get_data(as_text=True)
+    assert 'class="gd-course__row gb-claim"' in html  # 整列可點
+    assert 'class="gd-course__name"' in html and 'class="gd-course__meta"' in html
+    for state in ("已及格", "還沒修"):
+        assert f'<span class="gd-course__state">{state}</span>' in html
