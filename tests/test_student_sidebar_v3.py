@@ -273,6 +273,42 @@ def test_phone_bottom_bar_hides_on_scroll_and_bubbles_open(browser, tmp_path, wi
         assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0
 
 
+def test_phone_bottom_keeps_only_tabbar_and_assistant_lives_in_menu(browser, tmp_path):
+    """11-30 W07：手機底部只留底部列——往下滑不藏、小助手圓鈕併進中間「＋」選單、底部固定元件合計不超過 120px。"""
+    client = login(_app(tmp_path, grade=2))
+    with open_page(browser, client, "/student/portfolio?category=coursework", width=375, height=812) as page:
+        page.wait_for_timeout(300)
+        assert not page.is_visible(".assistant__toggle")
+        page.mouse.wheel(0, 900)
+        page.wait_for_timeout(500)
+        assert page.is_visible("[data-v3-tabbar]")
+        assert not page.evaluate("document.querySelector('[data-v3-tabbar]').classList.contains('is-hidden')")
+        covered = page.evaluate("""() => { let top = innerHeight; for (const el of document.querySelectorAll('body *')) {
+            const s = getComputedStyle(el); if (s.position !== 'fixed' || s.display === 'none' || s.visibility === 'hidden') continue;
+            const r = el.getBoundingClientRect(); if (r.height < 8 || r.width < 8 || r.top < innerHeight * 0.4 || r.top >= innerHeight) continue;
+            top = Math.min(top, r.top); } return innerHeight - top; }""")
+        assert covered <= 120, covered
+        page.click(".v3-files")
+        assert page.is_visible("[data-v3-ask]")
+        assert page.evaluate("document.querySelector('[data-v3-ask]').getBoundingClientRect().height") >= 44
+        page.click("[data-v3-ask]")
+        page.wait_for_timeout(300)
+        assert not page.is_visible("#v3-bubbles")
+        assert page.evaluate("document.querySelector('[data-assistant]').classList.contains('is-open')")
+
+
+def test_short_page_fits_one_screen_without_extra_8px(browser, tmp_path):
+    """11-30 W09：頂端列外距穿過 body 塌陷，短頁總高曾是一屏＋8px（電腦＋12px）。"""
+    client = login(_app(tmp_path, grade=2))
+    for width, height in ((375, 812), (1280, 800)):
+        with open_page(browser, client, "/notifications", width=width, height=height) as page:
+            page.wait_for_timeout(300)
+            extra = page.evaluate("document.scrollingElement.scrollHeight - innerHeight")
+            content = page.evaluate("Math.max(...[...document.querySelectorAll('main *')].map(e => e.getBoundingClientRect().bottom))")
+            if content < height - 100:   # 內容本來就不到一屏，就不該能捲
+                assert extra <= 0, (width, extra)
+
+
 def test_desktop_my_files_is_bottom_right_and_hides_on_its_own_pages(browser, tmp_path):
     """比照參考對象：「我的檔案」固定在右下角；在它自己會帶去的頁面不顯示。"""
     client = login(_app(tmp_path, grade=2))
@@ -318,7 +354,8 @@ def test_bubbles_stay_inside_the_screen_on_desktop(browser, tmp_path):
         page.wait_for_timeout(300)
         page.click(".v3-files")
         page.wait_for_timeout(900)
-        boxes = page.evaluate("[...document.querySelectorAll('#v3-bubbles .v3-bubble')].map(b => b.getBoundingClientRect()).map(r => [r.left, r.top, r.right, r.bottom])")
+        # 11-30 W07：「問小助手」只在手機顯示，電腦版仍是九宮格
+        boxes = page.evaluate("[...document.querySelectorAll('#v3-bubbles .v3-bubble')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()).map(r => [r.left, r.top, r.right, r.bottom])")
         assert len(boxes) == 9
         assert all(l >= 0 and t >= 0 and r <= 1280 and b <= 720 for l, t, r, b in boxes), boxes
         # 背景蓋一層霧；省效能模式（data-perf="lite"）本來就會關掉模糊，只留霧色

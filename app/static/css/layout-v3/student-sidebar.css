@@ -898,3 +898,29 @@ html.a4-full :is(.topbar, .v3-tabbar, .v3-files, .v3-edge, .assistant, #staff-si
   html[data-layout="v3"] .v3-files { height: 44px; align-items: center; bottom: calc(11px + env(safe-area-inset-bottom)); }
   html[data-layout="v3"] .v3-files__face { height: 40px; }
 }
+
+/* ===== 11-30 W09：約 40 頁內容只比一屏多 8px（電腦 12px）也要捲 =====
+   原因：頂端列 .topbar 是 sticky、上面有 8px（電腦 12px）外距，這段外距穿過 body 往外「塌陷」，把整個 body 往下推；
+   body 本身又是 min-height:100vh，於是整頁總高＝一屏＋8px。body 改成 flow-root（自己圈住子元素的外距），總高就剛好一屏。
+   這支樣式只在學生新版版面載入，所以只影響學生頁。 */
+html[data-layout="v3"] body { display: flow-root; }
+
+/* ===== 11-30 W07：學生手機底部只留底部列（原本最多疊到 44% 螢幕） =====
+   - 小助手圓鈕在手機不再另外浮著，改從底部列中間「＋」選單的「問小助手」叫出來（電腦版不變）
+   - 寫自傳、實習履歷那兩頁沒有底部列，小助手圓鈕照舊留著（那兩頁最需要小助手）
+   - 底部列往下滑不再藏起來（student-sidebar.js），中間的鈕也就一直在列裡 */
+[data-layout="v3"] .v3-bubble[hidden] { display: none !important; }
+@media (min-width: 721px) {
+  [data-layout="v3"] .v3-bubble--ask { display: none !important; }
+}
+@media (max-width: 720px) {
+  html[data-layout="v3"] body:not(:is([data-page="student-autobiography"], [data-page="student-internship-resume"])) .assistant.as-v2:not(.is-open) > .assistant__toggle {
+    display: none !important;
+  }
+  /* 「問小助手」排在九宮格下面，佔一整列、橫的，手指好按 */
+  [data-layout="v3"] .v3-bubble--ask {
+    grid-column: 1 / -1; flex-direction: row; min-height: 52px; gap: 10px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    --fx: 0px; --fy: 70px; --lift: 0px;
+  }
+  [data-layout="v3"] .v3-bubble--ask .v3-bubble__dot { width: 34px; height: 34px; }
+}
