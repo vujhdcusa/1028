@@ -204,5 +204,6 @@ def test_class_assignment_tour_explains_both_roles_and_steps(setup):
 def test_chief_student_list_guides_filter_and_read_only_detail(setup):
     app, _ = setup
     page = login(app, 'chief').get('/staff/students').get_data(as_text=True)
-    assert 'data-tour="選年級、班級或打姓名，按「篩選」找學生。"' in page
-    assert 'data-tour="看證照、不及格、需重修與懲處；點姓名看完整資料。"' in page
+    # 2026-11-30 走查 W01：年級、班級、畢業狀態收進「篩選」，名單需要處理的排前面
+    assert 'data-tour="打學號或姓名找學生；年級、班級、畢業狀態在「篩選」裡。"' in page
+    assert 'data-tour="需要處理的排在前面；點姓名看完整資料。"' in page

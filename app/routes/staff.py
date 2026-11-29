@@ -82,20 +82,29 @@ def class_delete(advisor_id):
 @staff_bp.get("/staff/students")
 @role_required("staff")
 def chief_students():
-    from app.services import chief_student_view as view
+    """2026-11-30 走查 W01：每頁 30 人、需要處理的排前面；細節欄位只算這一頁（匯出 Excel 另走 meeting_export，不受分頁影響）。"""
+    from app.services import chief_student_view as view, paging
     user = _student_viewer_or_403()
     grade = request.args.get("grade", type=int)
+    grade = grade if grade in view.GRADE_LABELS else None
     class_name = request.args.get("class_name", "").strip()
     query = request.args.get("q", "").strip()
     status = request.args.get("status", "")
     # 狀態件數依「年級、班級、搜尋」目前的條件計算，點狀態只改這一項
-    all_rows = view.students(grade if grade in view.GRADE_LABELS else None, class_name, query, "")
+    all_rows = view.summaries(grade, class_name, query)
     status = status if status in view.STATUS_FILTERS else ""
     counts = {key: sum(1 for row in all_rows if row["status_key"] == key) for key in view.STATUS_FILTERS}
     rows = [row for row in all_rows if row["status_key"] == status] if status else all_rows
-    return render_template("staff_students.html", user=user, rows=rows, grade=grade, class_name=class_name, query=query,
+    paged = paging.paginate(view.sort_attention_first(rows), request.args.get("page"))
+    from app.services import target_preferences
+    active_ids = target_preferences.current_program_ids()
+    for row in paged["items"]:
+        view.enrich(row, active_ids)
+    params = {key: value for key, value in (("grade", grade), ("class_name", class_name), ("q", query), ("status", status)) if value}
+    return render_template("staff_students.html", user=user, rows=paged["items"], paged=paged, pager_params=params,
+                           grade=grade, class_name=class_name, query=query,
                            status=status, grades=view.GRADE_LABELS, classes=view.class_names(), statuses=view.STATUS_FILTERS,
-                           total_count=len(all_rows), status_counts=counts)
+                           total_count=len(all_rows), match_count=len(rows), status_counts=counts)
 
 
 # 全年級學生詳細頁走主任權限檢查，並留下查閱紀錄。
@@ -266,10 +275,16 @@ def meeting_list():
     group = request.args.get("group", "").strip()
     if metric not in meeting_stats.METRICS:
         abort(404)
+    from app.services import paging
     rows = meeting_stats.members(user, metric, group=group, **filters)
     audit_service.record(user, "staff.meeting_list", None, None,
                          {"metric": metric, "group_by": filters["group_by"], "group": group, "count": len(rows)}, commit=True)
-    return render_template("staff_meeting_list.html", user=user, rows=rows, metric=metric, metric_label=meeting_stats.METRICS[metric],
+    # 2026-11-30 走查 W02：名單每頁 30 人，有預警原因的排前面；分頁時保留指標、分組與篩選條件
+    rows = sorted(rows, key=lambda m: (0 if m["reasons"] else 1, m["student_no"] or ""))
+    paged = paging.paginate(rows, request.args.get("page"))
+    params = {key: value for key, value in dict(filters, metric=metric, group=group).items() if value not in (None, "")}
+    return render_template("staff_meeting_list.html", user=user, rows=paged["items"], paged=paged, pager_params=params,
+                           total=len(rows), metric=metric, metric_label=meeting_stats.METRICS[metric],
                            group=group, filters=filters, group_names=meeting_stats.GROUP_BY)
 
 

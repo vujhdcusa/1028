@@ -1168,21 +1168,33 @@ def ocr_settings_page():
 @admin_bp.get("/admin/audit-logs")
 @role_required("admin")
 def audit_logs():
-    """操作紀錄（規格 M11）：最近 200 筆，可依動作篩選。只顯示角色與使用者編號，不顯示姓名與學號。"""
-    from app.services import audit_service
+    """操作紀錄（規格 M11）：預設最近 7 天、每頁 30 筆，可依期間、動作、角色篩選。只顯示角色與使用者編號，不顯示姓名與學號。
+
+    2026-11-30 走查 W03：原本一次列 200 筆，手機要捲 99 屏；改成分頁，件數與篩選都只算所選期間。
+    """
+    from datetime import timedelta
 
     from sqlalchemy import func
 
+    from app.services import audit_service, paging
+
     action = request.args.get("action", "").strip()
     role = request.args.get("role", "").strip()
-    base = AuditLog.query
+    days = request.args.get("days", type=int)
+    days = days if days in AUDIT_PERIODS else AUDIT_DEFAULT_DAYS
+    conditions = []
     if action:
-        base = base.filter_by(action=action)
-    # 角色件數依「動作」條件計算；沒有對應使用者的紀錄算「系統」
+        conditions.append(AuditLog.action == action)
+    if days:
+        # 資料庫存的是不帶時區的 UTC 時間
+        since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
+        conditions.append(AuditLog.created_at >= since)
+    base = AuditLog.query.filter(*conditions)
+    # 角色件數依「期間、動作」條件計算；沒有對應使用者的紀錄算「系統」
     counts = {"system": 0}
     for row_role, total in (db.session.query(User.role, func.count(AuditLog.id))
                             .select_from(AuditLog).outerjoin(User, User.id == AuditLog.user_id)
-                            .filter(*([AuditLog.action == action] if action else []))
+                            .filter(*conditions)
                             .group_by(User.role).all()):
         counts["system" if row_role is None else row_role] = total
     query = base
@@ -1192,19 +1204,32 @@ def audit_logs():
         query = query.join(User, User.id == AuditLog.user_id).filter(User.role == role)
     else:
         role = ""
-    logs = query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(200).all()
+    paged = paging.paginate(query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()), request.args.get("page"))
     known = {row[0] for row in db.session.query(AuditLog.action).distinct()}
+    params = {key: value for key, value in (("action", action), ("role", role)) if value}
+    if days != AUDIT_DEFAULT_DAYS:
+        params["days"] = days
     return render_template(
         "admin_audit_logs.html",
         user=get_current_user(),
-        logs=logs,
+        logs=paged["items"],
+        paged=paged,
+        pager_params=params,
         action=action,
         role=role,
+        days=days,
+        periods=AUDIT_PERIODS,
+        default_days=AUDIT_DEFAULT_DAYS,
         role_counts=counts,
         actions=sorted(known | set(audit_service.ACTION_LABELS)),
         label=audit_service.label,
         target_labels=AUDIT_TARGET_LABELS,
     )
+
+
+# 操作紀錄的期間選項（天數；0＝全部）。預設最近 7 天（2026-11-30 走查 W03）
+AUDIT_PERIODS = {7: "最近 7 天", 30: "最近 30 天", 0: "全部"}
+AUDIT_DEFAULT_DAYS = 7
 
 
 # 操作紀錄「對象」欄原本直接顯示程式代碼（package_review #1），管理員看不懂（2026-11-26 走查）

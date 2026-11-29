@@ -56,10 +56,13 @@ def bio_status(student, targets):
     return "未開始", "tag--warn"
 
 
-def students(grade=None, class_name="", query="", status=""):
-    """依條件篩選學生，每位附年級、畢業狀態、證照數；已停用的學生不列。"""
+# 名單預設排序：需要處理的在前（有缺口 → 資料待確認 → 修課中 → 已達門檻），同一狀態依學號（2026-11-30 走查 W01）
+STATUS_ORDER = {"gap": 0, "check": 1, "progress": 2, "ok": 3}
+
+
+def summaries(grade=None, class_name="", query=""):
+    """只算畢業狀態的輕量名單（件數、排序要用全部的人）；細節欄位交給 enrich() 只算這一頁。已停用的學生不列。"""
     rows = []
-    active_ids = target_preferences.current_program_ids()
     base = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
             .filter(User.role == "student", User.is_active.is_(True)))
     if class_name == DEFERRED_FILTER:  # 延畢生不掛班（2026-11-29），用班級下拉的「延畢生」找
@@ -75,38 +78,52 @@ def students(grade=None, class_name="", query="", status=""):
         if query and query.lower() not in text.lower():
             continue
         key, gaps, _ = graduation_summary(student)
-        if status and status != key:
-            continue
-
-        # 計算目標校系與自傳狀態
-        ranked = target_preferences.display_rows(student, active_ids=active_ids)
-        stu_targets = [row for row, _ in ranked]
-        target_count = len(stu_targets)
-        if target_count == 0:
-            target_summary = "尚未設定"
-            bio_status_label = "未開始"
-            bio_status_tag = "tag--warn"
-        else:
-            first_prog = stu_targets[0].program
-            target_summary = f"{target_count} 個目標校系"
-            if ranked[0][1] == 1:
-                target_summary += f"（第 1 志願：{first_prog.school_name} {first_prog.department_name}）"
-            bio_status_label, bio_status_tag = bio_status(student, stu_targets)
-
         rows.append({
             "student": student, "profile": profile, "grade": student_grade,
             "grade_label": GRADE_LABELS.get(student_grade, "—"),
             "status_key": key, "status_label": STATUS_FILTERS[key], "gaps": gaps,
-            "certificates": CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").count(),
-            "failed_count": len(course_flags(_confirmed_courses(student))[0]),
-            "retake_count": len(course_flags(_confirmed_courses(student))[1]),
-            "punishments": SchoolAwardRecord.query.filter_by(student_id=student.id, record_type="punishment").count(),
-            "transfer": TransferCreditRecord.query.filter_by(student_id=student.id).first() is not None,
-            "target_summary": target_summary,
-            "bio_status_label": bio_status_label,
-            "bio_status_tag": bio_status_tag,
         })
     return rows
+
+
+def sort_attention_first(rows):
+    return sorted(rows, key=lambda row: (STATUS_ORDER.get(row["status_key"], 9), row["profile"].student_no or ""))
+
+
+def enrich(row, active_ids=None):
+    """補上名單細節欄位（目標校系、自傳狀態、證照、不及格、懲處、轉學生）；只對要顯示的那幾位做。"""
+    student = row["student"]
+    if active_ids is None:
+        active_ids = target_preferences.current_program_ids()
+    ranked = target_preferences.display_rows(student, active_ids=active_ids)
+    stu_targets = [target for target, _ in ranked]
+    if not stu_targets:
+        target_summary, bio_status_label, bio_status_tag = "尚未設定", "未開始", "tag--warn"
+    else:
+        first_prog = stu_targets[0].program
+        target_summary = f"{len(stu_targets)} 個目標校系"
+        if ranked[0][1] == 1:
+            target_summary += f"（第 1 志願：{first_prog.school_name} {first_prog.department_name}）"
+        bio_status_label, bio_status_tag = bio_status(student, stu_targets)
+    failed, retake = course_flags(_confirmed_courses(student))[:2]
+    row.update({
+        "certificates": CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").count(),
+        "failed_count": len(failed),
+        "retake_count": len(retake),
+        "punishments": SchoolAwardRecord.query.filter_by(student_id=student.id, record_type="punishment").count(),
+        "transfer": TransferCreditRecord.query.filter_by(student_id=student.id).first() is not None,
+        "target_summary": target_summary,
+        "bio_status_label": bio_status_label,
+        "bio_status_tag": bio_status_tag,
+    })
+    return row
+
+
+def students(grade=None, class_name="", query="", status=""):
+    """依條件篩選學生，每位附年級、畢業狀態與全部細節欄位（工作台統計等不分頁的地方用）。"""
+    active_ids = target_preferences.current_program_ids()
+    return [enrich(row, active_ids) for row in summaries(grade, class_name, query)
+            if not status or row["status_key"] == status]
 
 
 def course_flags(courses):

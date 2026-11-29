@@ -1,0 +1,60 @@
+/* 長清單頁（全年級學生、達成率名單、操作紀錄）：一列工具列＋分頁＋手機一行一人（2026-11-30 走查 W01～W03）
+   沿用 design-system.css 的變數；只在這幾頁載入。 */
+
+/* 工具列：搜尋｜篩選▾｜匯出▾ 一列 */
+.list-toolbar { display: flex; align-items: flex-start; gap: .5rem; margin: 0 0 .75rem; }
+.list-toolbar__search { display: flex; flex: 1 1 auto; min-width: 0; gap: .5rem; }
+.list-toolbar__search input { flex: 1 1 auto; min-width: 0; height: 44px; min-height: 44px; }
+.list-toolbar .button, .list-filter .button, .list-filter select, .list-filter input,
+.list-panel .pager .button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.list-toolbar__toggle::after { content: " ▾"; }
+.list-toolbar__toggle[aria-expanded="true"]::after { content: " ▴"; }
+.list-toolbar__export { flex: 0 0 auto; }
+/* 匯出選單往下展開時疊在清單上，不推開名單；靠右對齊，不會被左側欄蓋住 */
+.list-toolbar__export .meeting-exports__list { position: absolute; right: 0; z-index: 20; }
+
+/* 可展開的篩選區 */
+.list-filter { margin: 0 0 .75rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet, #fff); }
+.list-filter[hidden] { display: none; }
+.list-filter .statusbar { margin: 0 0 .5rem; }
+.list-filter__fields { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; }
+.list-filter__fields label { display: grid; gap: .2rem; flex: 1 1 8rem; }
+.list-filter__fields select { height: 44px; }
+
+.list-count { margin: 0 0 .5rem; }
+.list-toolbar__summary { flex: 1 1 auto; margin: 0; align-self: center; }
+.list-panel .pager { justify-content: center; }
+
+@media (max-width: 640px) {
+  .list-toolbar__search .button { padding-inline: .8rem; }
+  .list-toolbar .button { padding-inline: .7rem; white-space: nowrap; }
+  /* staff-meeting.css 在手機把匯出區撐滿整列；工具列裡只佔自己的寬度 */
+  .list-toolbar .list-toolbar__export { width: auto; flex: 0 0 auto; }
+  .list-toolbar__toggle { flex: 0 0 auto; }
+  .list-count__sort { display: none; }
+  .list-filter__fields .button { flex: 1 1 auto; }
+  /* 手機名單：一行一人（姓名｜班級｜狀態），其他欄位點進詳細頁再看 */
+  .list-table thead, .list-table .col-more { display: none; }
+  /* 教職員外殼在手機給表格 36rem 最小寬度、每格 6rem（staff.css）；這幾頁改成一行一人，不需要 */
+  html[data-staff-ui] .table-wrap .list-table { display: block; width: 100%; min-width: 0; }
+  .list-table tbody { display: block; width: 100%; }
+  html[data-staff-ui] .table-wrap .list-table td:nth-child(n) { min-width: 0; white-space: normal; }
+  .list-table__name a { overflow-wrap: anywhere; word-break: normal; }
+  .list-table tr { display: flex; align-items: center; gap: .5rem; min-height: 48px; border-bottom: 1px solid var(--line); }
+  .list-table tr:last-child { border-bottom: 0; }
+  .list-table td { border: 0; padding: .25rem .2rem; }
+  .list-table__name, .list-table__main { flex: 1 1 auto; min-width: 0; }
+  .list-table__name a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+  .list-table__class { flex: 0 0 auto; color: var(--muted); font-size: var(--fs-sm, .9rem); white-space: nowrap; }
+  .list-table__status { flex: 0 0 auto; }
+  .list-panel .table-wrap { overflow: visible; }
+  .list-panel { padding-inline: .6rem; }
+  /* 操作紀錄：一筆兩行——第一行動作（粗體）；第二行時間・角色・使用者編號・對象（小字） */
+  .list-table--audit tr { flex-wrap: wrap; gap: 0 .6rem; min-height: 0; padding: .3rem 0 0; }
+  html[data-staff-ui] .table-wrap .list-table--audit td:nth-child(n) { padding: 0 .2rem; line-height: 1.35; }
+  .list-table--audit .list-table__main { order: 0; flex: 1 0 100%; font-weight: 600; padding-top: .1rem; }
+  .list-table--audit .list-table__time, .list-table--audit .list-table__role,
+  .list-table--audit .list-table__uid, .list-table--audit .list-table__target { order: 1; flex: 0 0 auto; display: flex; align-items: center;
+    min-height: 44px; font-size: var(--fs-xs, .8rem); color: var(--muted); }
+  .list-table--audit .list-table__uid a, .list-table--audit .list-table__target a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+}

@@ -2,6 +2,7 @@
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% from "partials/page_frame.html" import status_filter, empty_state %}
+{% from "partials/pager.html" import pager %}
 {% set page_name = "admin-audit-logs" %}
 {% set role_labels = {"student": "學生", "teacher": "導師", "staff": "科辦", "admin": "管理者"} %}
 
@@ -11,41 +12,57 @@
 
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="admin">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-lists.css') }}">
   <header class="work-heading">
-    <div><h1>操作紀錄</h1><p>登入、確認、送審、刪除、上傳等動作的最近 200 筆。只記動作與對象編號，不記內容、姓名與學號；要知道是誰，點使用者編號會開到那個帳號。</p></div>
+    <div><h1>操作紀錄</h1><p>登入、確認、送審、刪除、上傳等動作，預設列最近 7 天、每頁 30 筆。只記動作與對象編號，不記內容、姓名與學號；要知道是誰，點使用者編號會開到那個帳號。</p></div>
   </header>
-  {# 固定外框：依角色篩選＋件數（依目前選的動作計算） #}
-  {% set ns = namespace(opts=[("", "全部", role_counts.values()|sum, url_for("admin.audit_logs", action=action or None))]) %}
-  {% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理者"), ("system", "系統")] %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.audit_logs", action=action or None, role=key))] %}{% endfor %}
-  {{ status_filter(ns.opts, role, "依角色篩選") }}
-  <section class="work-panel">
-    <form class="admin-inline-form" method="get" data-tour="選擇動作並篩選，查找操作紀錄。" data-tour-order="1">
+  {# 2026-11-30 走查 W03：期間、角色、動作收進「篩選」；有條件（或不是預設的 7 天）時才展開 #}
+  {% set filtered = action or role or days != default_days %}
+  {% set filter_count = [action, role, days != default_days]|select|list|length %}
+  <div class="list-toolbar">
+    <p class="list-toolbar__summary small muted" data-audit-summary>{{ periods[days] }}・共 {{ paged.total }} 筆{% if paged.pages > 1 %}，第 {{ paged.start }}–{{ paged.start + logs|length - 1 }} 筆{% endif %}</p>
+    <button class="button button--line list-toolbar__toggle" type="button" data-list-filter-toggle aria-controls="audit-filter-panel"
+            aria-expanded="{{ 'true' if filtered else 'false' }}">篩選{% if filter_count %}（{{ filter_count }}）{% endif %}</button>
+  </div>
+  <div class="list-filter" id="audit-filter-panel" data-list-filter{% if not filtered %} hidden{% endif %}>
+    {# 依角色篩選＋件數（依目前選的期間、動作計算） #}
+    {% set keep = {"action": action or None, "days": days if days != default_days else None} %}
+    {% set ns = namespace(opts=[("", "全部", role_counts.values()|sum, url_for("admin.audit_logs", **keep))]) %}
+    {% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理者"), ("system", "系統")] %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.audit_logs", role=key, **keep))] %}{% endfor %}
+    {{ status_filter(ns.opts, role, "依角色篩選") }}
+    <form class="list-filter__fields" method="get" data-tour="選期間與動作，查找操作紀錄。" data-tour-order="1">
       {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
+      <label>期間<select name="days">
+        {% for value, name in periods.items() %}<option value="{{ value }}"{% if value == days %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></label>
       <label>動作<select name="action">
         <option value="">全部動作</option>
         {% for code in actions %}<option value="{{ code }}"{% if code == action %} selected{% endif %}>{{ label(code) }}</option>{% endfor %}
       </select></label>
       <button class="button" type="submit">篩選</button>
-      {% if action %}<a class="button button--line" href="{{ url_for('admin.audit_logs', role=role or None) }}">清除</a>{% endif %}
+      {% if filtered %}<a class="button button--line" href="{{ url_for('admin.audit_logs') }}">清除</a>{% endif %}
     </form>
-  </section>
-  <section class="work-panel">
-    {% if logs %}<div class="table-wrap" data-tour="查看時間、角色與對象編號，核對動作。" data-tour-order="2">
-      <table class="data-table">
+  </div>
+  <section class="work-panel list-panel">
+    {% if logs %}<div class="table-wrap" data-no-stack data-tour="查看時間、角色與對象編號，核對動作。" data-tour-order="2">
+      <table class="data-table list-table list-table--audit">
         <thead><tr><th>時間</th><th>角色</th><th>使用者編號</th><th>動作</th><th>對象</th></tr></thead>
         <tbody>
           {% for log in logs %}
           <tr>
-            <td class="mono">{{ log.created_at|taipei_time }}</td>
-            <td>{{ role_labels.get(log.user.role, log.user.role) if log.user else "系統" }}</td>
-            <td class="mono">{% if log.user_id %}<a href="{{ url_for('admin.accounts', uid=log.user_id) }}#account-list" title="到帳號管理看是哪個帳號" data-audit-user>{{ log.user_id }}</a>{% else %}—{% endif %}</td>
-            <td title="{{ log.action }}">{{ label(log.action) }}</td>
-            <td>{% if log.target_type %}{% if log.target_type in ("user", "student") and log.target_id %}<a href="{{ url_for('admin.accounts', uid=log.target_id) }}#account-list">帳號 #{{ log.target_id }}</a>{% else %}{{ target_labels.get(log.target_type, log.target_type) }} #{{ log.target_id }}{% endif %}{% else %}—{% endif %}</td>
+            <td class="mono list-table__time">{{ log.created_at|taipei_time }}</td>
+            <td class="list-table__role">{{ role_labels.get(log.user.role, log.user.role) if log.user else "系統" }}</td>
+            <td class="mono list-table__uid">{% if log.user_id %}<a href="{{ url_for('admin.accounts', uid=log.user_id) }}#account-list" title="到帳號管理看是哪個帳號" data-audit-user>{{ log.user_id }}</a>{% else %}—{% endif %}</td>
+            <td class="list-table__main" title="{{ log.action }}">{{ label(log.action) }}</td>
+            <td class="list-table__target">{% if log.target_type %}{% if log.target_type in ("user", "student") and log.target_id %}<a href="{{ url_for('admin.accounts', uid=log.target_id) }}#account-list">帳號 #{{ log.target_id }}</a>{% else %}{{ target_labels.get(log.target_type, log.target_type) }} #{{ log.target_id }}{% endif %}{% else %}—{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
-    </div>{% else %}{{ empty_state("沒有符合條件的紀錄" if (action or role) else "還沒有操作紀錄", "換個動作或角色看看，或回到「全部」。" if (action or role) else "使用者登入、確認、送審、上傳等動作發生後，會記錄在這裡。", ("清除篩選", url_for("admin.audit_logs")) if (action or role) else none) }}{% endif %}
+    </div>
+    {{ pager(paged.page, paged.pages, "admin.audit_logs", pager_params) }}
+    {% else %}{{ empty_state("沒有符合條件的紀錄" if filtered else "這段期間沒有操作紀錄", "換個期間、動作或角色看看，或回到「全部」。" if filtered else "使用者登入、確認、送審、上傳等動作發生後，會記錄在這裡。", ("清除篩選", url_for("admin.audit_logs")) if filtered else ("看全部期間", url_for("admin.audit_logs", days=0))) }}{% endif %}
   </section>
 </section>
+<script src="{{ url_for('static', filename='js/list-toolbar.js') }}" defer></script>
 {% endblock %}
