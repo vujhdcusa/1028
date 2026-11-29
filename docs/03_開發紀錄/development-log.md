@@ -1,3 +1,15 @@
+## 2026-11-29｜Claude｜缺曠可以一次匯入多個學期：逐日明細依日期分學期算合計（展示分支）
+
+- 使用者：「怎麼沒辦法匯入全部年級的缺曠紀錄？」→ 提案後「照提案做」（回饋紀錄第 6 項）。
+- 原本：系統只存學期合計，只從校方合計表讀數字；逐日明細日期相隔一年以上或跨學年期，只能核對、不能存（原設計刻意不從日期推算學期）。
+- 改成：
+  - `attendance_import.term_of(日期)`：8/1～1/31 上學期、2/1～7/31 下學期（民國學年度＝8 月那年）。
+  - `attendance_import.totals_by_term(逐日明細)`：依日期分學期，數每個節次格子的正式假別（曠課、遲到、事假…）；「朝會未到」等原表其他字樣不算；有無效日期或節次位置對不上時不推算、維持只能核對。
+  - 匯入頁：明細跨兩個以上學期時，直接列出每學期一組可修改的合計，頁首說明「由逐日明細依日期分學期算出，請和學校的學期合計核對」，按「確認並儲存合計」一次存多個學期（沿用原本多學期儲存）。只存學期合計，不存逐日明細，不送 AI。
+- 修改檔案：`app/services/attendance_import.py`、`app/routes/attendance.py`、`app/templates/attendance_import.html`、`tests/test_attendance_import.py`（舊測試「多年明細只能看」改成新規則）、新增 `tests/test_attendance_split_terms.py`。
+- 驗證：新測試 5 項（修改前 3 項失敗、之後全部通過）；逐檔 `test_attendance_import.py` 13、`test_absence_reader.py` 7、`test_award_records.py` 31、`test_security_scope_and_ai_privacy.py` 6、`test_graduation_check_page.py` 3，全部通過。5085 測試站用校方格式（日期、朝會、一～十五節）的假明細（111/12～114/09）實貼：分成 5 個學期、數字正確，一次儲存成功。沒有真實格式的缺曠範例檔可用。
+- 未推送。
+
 ## 2026-11-29｜Claude｜手機底部列中間資料夾鈕對齊整列中線（展示分支）
 
 - 使用者：「圖標要依據排版置中水平對齊，這裡跑掉了」（回饋紀錄第 5 項）。

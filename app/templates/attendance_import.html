@@ -110,6 +110,9 @@
     {% else %}
     <form method="post" action="{{ url_for('attendance.confirm') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if derived %}
+      <p class="notice" role="status">這份明細跨了 {{ rows|length }} 個學期，已由逐日明細依日期分學期算出合計（8/1～1/31 上學期、2/1～7/31 下學期）。「朝會未到」等原表其他字樣不算進合計；請和學校的學期合計核對，數字可以直接改。只會儲存學期合計，不存逐日明細。</p>
+      {% endif %}
       {% for row in rows %}
       <fieldset class="attendance-review"{% if loop.first %} data-tour="核對學年期與缺曠合計，可直接修正。" data-tour-order="1"{% endif %}>
         <legend class="visually-hidden">學年期{% if rows|length > 1 %} · 第 {{ loop.index }} 筆{% endif %}</legend>

@@ -233,7 +233,8 @@ def test_daily_calendar_validation_flags_invalid_date_and_disables_confirm(tmp_p
     assert "/student/attendance-records/confirm" not in html
 
 
-def test_multi_year_detail_without_source_term_can_only_be_previewed(tmp_path):
+def test_multi_year_detail_is_split_into_terms_for_review(tmp_path):
+    # 11-29 使用者：多年明細原本只能看不能存；改成依日期分學期算出合計，核對後可以存（細節見 test_attendance_split_terms.py）
     app = records_app(tmp_path)
     client = app.test_client()
     login(client)
@@ -243,8 +244,9 @@ def test_multi_year_detail_without_source_term_can_only_be_previewed(tmp_path):
     html = response.get_data(as_text=True)
     assert response.status_code == 200
     assert "113/09/04" in html and "115/03/03" in html
-    assert "明細日期相隔至少一年" in html
-    assert "/student/attendance-records/confirm" not in html
+    assert "明細日期相隔至少一年" not in html
+    assert "/student/attendance-records/confirm" in html
+    assert 'name="school_year" value="113"' in html and 'name="school_year" value="114"' in html
 
 def test_attendance_preview_guides_review_and_confirmation(tmp_path):
     app = records_app(tmp_path)

@@ -14,7 +14,7 @@ from app.services import audit_service, teacher_scope
 attendance_bp = Blueprint("attendance", __name__)
 
 
-def _render(user, *, rows=None, error=None, status=200, student=None, from_award=False, daily=None, preview_only=False, source_range=None):
+def _render(user, *, rows=None, error=None, status=200, student=None, from_award=False, daily=None, preview_only=False, source_range=None, derived=False):
     records = AttendanceSummary.query.filter_by(student_id=(student or user).id).order_by(
         AttendanceSummary.school_year.desc(), AttendanceSummary.semester.desc()
     ).all()
@@ -38,7 +38,7 @@ def _render(user, *, rows=None, error=None, status=200, student=None, from_award
         "attendance_import.html", user=user, absence_labels=service.ABSENCE_LABELS, hours_labels=service.HOURS_LABELS,
         records=records, rows=rows, error=error, student=student, from_award=from_award,
         term_choices=choices, from_term=start, to_term=end, range_error=range_error,
-        daily=daily, preview_only=preview_only, source_range=source_range,
+        daily=daily, preview_only=preview_only, source_range=source_range, derived=derived,
     )
     return response, status, {"Cache-Control": "no-store"}
 
@@ -52,6 +52,17 @@ def _selected_term(parameter):
     return int(value)
 
 
+def _split_by_term(user, daily, *, from_award=False, source_range=None):
+    """跨學期的逐日明細：依日期分學期算出合計給學生核對（11-29）；算不出來回傳 None。"""
+    rows = service.totals_by_term(daily)
+    terms = {(row[service.YEAR], row[service.TERM]) for row in rows}
+    if len(terms) < 2 and not daily.get("overlong_span"):
+        return None
+    if not rows:
+        return None
+    return _render(user, rows=rows, daily=daily, from_award=from_award, source_range=source_range, derived=True)
+
+
 def _preview_source(user, text, *, from_award=False, pdf=False):
     daily = None
     source_range = None
@@ -63,8 +74,12 @@ def _preview_source(user, text, *, from_award=False, pdf=False):
         if start and end and start != end:
             source_range = (start, end)
         preview_only = bool(daily and (source_range or daily["invalid_dates"] or daily["overlong_span"]))
+        if daily and preview_only and (split := _split_by_term(user, daily, from_award=from_award, source_range=source_range)):
+            return split
         rows = service.parse_totals(text, allow_range_preview=preview_only)
     except service.NoTotals as error:
+        if daily and (split := _split_by_term(user, daily, from_award=from_award, source_range=source_range)):
+            return split
         if daily:
             return _render(user, rows=[{}], daily=daily, preview_only=True, from_award=from_award, source_range=source_range)
         if pdf:

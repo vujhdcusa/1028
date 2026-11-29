@@ -188,6 +188,35 @@ def daily_table(text):
     }
 
 
+def term_of(day):
+    """日期屬於哪個學年期（民國學年度, 學期）：8/1～1/31 上學期、2/1～7/31 下學期。"""
+    if day.month >= 8:
+        return day.year - 1911, 1
+    return day.year - 1912, (1 if day.month == 1 else 2)
+
+
+def totals_by_term(daily):
+    """逐日明細依日期分學期，數每個節次格子裡的假別（11-29 使用者：要能一次匯入全部年級）。
+
+    只數正式的假別名稱（曠課、遲到、事假…）；「朝會未到」等原表其他字樣不算進合計。
+    有無效日期或節次位置對不上時回傳 []（不猜，維持只能核對）。
+    """
+    if not daily or daily["invalid_dates"] or daily["unaligned_dates"]:
+        return []
+    terms = {}
+    for date_text, marks in daily["rows"]:
+        day = _calendar_date(date_text)
+        if day is None:
+            return []
+        row = terms.setdefault(term_of(day), {})
+        for value in marks.values():
+            if value in ABSENCE_LABELS:
+                row[value] = row.get(value, 0) + 1
+    rows = [{"school_year": year, "semester": semester, **{label: counts[label] for label in ABSENCE_LABELS if label in counts}}
+            for (year, semester), counts in sorted(terms.items()) if counts]
+    return rows if 1 <= len(rows) <= MAX_TERMS else []
+
+
 def source_term_range(text):
     compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
     match = re.search(r"學年期:?([0-9]{3}[12])(?![0-9])(?:(?:至|到|[-~])([0-9]{3}[12])(?![0-9]))?", compact)
