@@ -1,5 +1,6 @@
 """Local, geometry-first OCR. Raw evidence is separate from editable fields."""
-from contextlib import closing
+from contextlib import closing, contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 import re
 import unicodedata
@@ -52,6 +53,45 @@ def load_document_pages(file_path):
             raise RuntimeError("圖片無法讀取，請確認檔案完整。") from exc
     else:
         raise RuntimeError("OCR 支援 PDF、JPG、JPEG、PNG。")
+
+
+# 11-30：讀到第幾頁回報給「辨識中」頁。用 ContextVar 傳，analyze_document 的參數不用改。
+_page_listener = ContextVar("ocr_page_listener", default=None)
+
+
+@contextmanager
+def watch_progress(listener):
+    """這段期間的辨識每開始讀一頁，就呼叫 listener(第幾頁, 共幾頁)。"""
+    token = _page_listener.set(listener)
+    try:
+        yield
+    finally:
+        _page_listener.reset(token)
+
+
+def report_page(page, total):
+    listener = _page_listener.get()
+    if listener:
+        listener(page, total)
+
+
+def count_pages(file_path):
+    """PDF 有幾頁；圖片算 1 頁。數不出來回傳 None（辨識本身會再丟出中文錯誤）。"""
+    path = Path(file_path)
+    if path.suffix.lower() != ".pdf":
+        return 1
+    try:
+        import pypdfium2 as pdfium
+        with closing(pdfium.PdfDocument(str(path))) as document:
+            return len(document) or None
+    except Exception:
+        return None
+
+
+def numbered_pages(pages, total):
+    for number, page in enumerate(pages, 1):
+        report_page(number, total or number)
+        yield number, page
 
 
 def _groups(values, gap=3):
@@ -472,9 +512,10 @@ def analyze(document_type, file_path, engine):
     warnings, unparsed_pages = [], []
     credential_analysis = None
     credential_analyses = []
+    total_pages = count_pages(file_path) if _page_listener.get() else None
     pages = load_document_pages(file_path)
     try:
-        for page_number, original in enumerate(pages, 1):
+        for page_number, original in numbered_pages(pages, total_pages):
             before_count = len(courses)+len(credentials)
             page_credential_analysis = None
             image, rotation, panels = original, 0, []

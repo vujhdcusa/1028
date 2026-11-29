@@ -8,17 +8,20 @@ OCR_QUEUE_MODE：thread＝背景執行緒（預設）；inline＝在請求裡直
 manual＝只排隊不執行（測試自己呼叫 run_job）。
 只適用單一程序的伺服器：開多個程序時，啟動時的「中斷工作標成失敗」會誤標別的程序的工作。
 """
+from math import ceil
 from pathlib import Path
 import queue
 import threading
+import time
 from uuid import uuid4
 
 from sqlalchemy import inspect
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import AuditLog, DocumentExtraction, SourceDocument
-from app.services import storage_service
+from app.models import AuditLog, DocumentExtraction, Notification, SourceDocument
+from app.models.graduation_case import utcnow
+from app.services import ocr_pipeline, storage_service
 from app.services.document_analysis_service import analyze_document, require_real_provider
 from app.services.upload_quality import resolution_check
 
@@ -27,6 +30,13 @@ PREVIEW_LONG_SIDE = 1100
 UNEXPECTED_ERROR = "辨識時發生未預期的錯誤，請按「重新辨識」或改傳其他檔案。"
 UNREADABLE_ERROR = "檔案讀不出來，可能是檔案損毀、加了密碼，或不是成績單／證照的圖片或 PDF。"
 INTERRUPTED_ERROR = "伺服器重新啟動，這次辨識被中斷了，請按「重新辨識」。"
+
+# 每頁一般要幾秒（11-30 用 docs/OCR測試資料 的檔案、CPU 辨識量到的）；跑過一份之後改用這台電腦實際的秒數
+DEFAULT_PAGE_SECONDS = {"transcript": 50, "credential": 15}
+DOCUMENT_LABELS = {"transcript": "成績單", "credential": "證照"}
+
+_progress = {}       # 辨識中的文件 → 第幾頁、共幾頁、開始時間（只放記憶體，重開就沒了）
+_page_seconds = {}   # 文件類型 → 上一份實際每頁秒數
 
 _jobs = queue.Queue()
 _worker = None
@@ -82,14 +92,21 @@ def run_job(app, document_id):
         document = db.session.get(SourceDocument, document_id)
         provider = app.config["DOCUMENT_ANALYSIS_PROVIDER"]
         result, error, raw_error = None, None, None
+        started = time.monotonic()
+        job = _progress[document_id] = {"started": started, "page": None, "pages": None, "page_started": started}
+
+        def on_page(page, pages):
+            job.update(page=page, pages=pages, page_started=time.monotonic())
+
         try:
             # 檔案可能在 Google 雲端硬碟：先取回本機快取（拿不到會丟出中文的 StorageUnavailable）
             require_real_provider(app.config)
             source_path = storage_service.local_path(document.file_path)
             # 先做第一頁縮圖給「辨識中」頁顯示；PDF 轉圖不能跨執行緒同時做，所以放在同一條執行緒
             make_preview(app, document.file_path)
-            result = analyze_document(document.document_type, source_path, provider,
-                                      ocr_engine=app.config.get("OCR_ENGINE"))
+            with ocr_pipeline.watch_progress(on_page):
+                result = analyze_document(document.document_type, source_path, provider,
+                                          ocr_engine=app.config.get("OCR_ENGINE"))
             result = {**result, "draft_revision": uuid4().hex}
             resolution = resolution_check(document.document_type, source_path.read_bytes(), document.display_name)
             if resolution:
@@ -103,8 +120,11 @@ def run_job(app, document_id):
             app.logger.exception("OCR 辨識發生未預期錯誤：document_id=%s", document_id)
             result, error, raw_error = None, UNEXPECTED_ERROR, repr(exc)
 
+        _progress.pop(document_id, None)
         db.session.rollback()
         document = db.session.get(SourceDocument, document_id)
+        if error is None:
+            _page_seconds[document.document_type] = (time.monotonic() - started) / (job["pages"] or 1)
         extraction = document.extraction or DocumentExtraction(source_document_id=document.id)
         extraction.provider = provider
         if error is None:
@@ -116,6 +136,7 @@ def run_job(app, document_id):
             extraction.error_message = error
             document.status = "analysis_failed"
         db.session.add(extraction)
+        notify_finished(document, error)
         # 有些提供者以 None 表示「此類型沒有這一欄」，所以用 or [] 而不是預設值
         db.session.add(AuditLog(
             user_id=document.owner_id,
@@ -136,6 +157,62 @@ def run_job(app, document_id):
         ))
         db.session.commit()
         return True
+
+
+def usual_seconds(document_type):
+    """一份一頁的文件一般要幾秒。"""
+    return max(5, round(_page_seconds.get(document_type) or DEFAULT_PAGE_SECONDS.get(document_type, 50)))
+
+
+def estimate_remaining(per_page, page, pages, elapsed, page_elapsed):
+    """大約還要幾秒（5 秒一格）；超過預估就回 None，畫面改說「比預期久」。
+
+    page_elapsed 是讀到目前這一頁之前花掉的秒數：有讀完的頁，就用這份文件自己的速度估。
+    """
+    if page > 1 and page_elapsed > 0:
+        per_page = page_elapsed / (page - 1)
+    remaining = per_page * pages - elapsed
+    return int(ceil(remaining / 5) * 5) if remaining > 0 else None
+
+
+def progress_of(document_id, document_type):
+    """正在辨識的文件目前的進度；沒有在跑回傳空字典。"""
+    job = _progress.get(document_id)
+    if not job:
+        return {}
+    elapsed = time.monotonic() - job["started"]
+    return {"page": job["page"], "pages": job["pages"], "elapsed": int(elapsed),
+            "eta": estimate_remaining(usual_seconds(document_type), job["page"] or 1, job["pages"] or 1,
+                                      elapsed, job["page_started"] - job["started"])}
+
+
+def notify_key(document_id):
+    return f"ocr:{document_id}"
+
+
+def notify_finished(document, error):
+    """辨識結束發一則站內通知；同一份文件重新辨識時沿用同一筆，改回未讀。不自己提交。"""
+    label = DOCUMENT_LABELS.get(document.document_type, "文件")
+    base = f"/student/learning-profile/documents/{document.id}"
+    if error is None:
+        message, link = f"{label}辨識完成，請打開確認：{document.display_name}", f"{base}/review"
+    else:
+        message, link = f"{label}辨識失敗，請重新辨識或改傳：{document.display_name}", f"{base}/processing"
+    note = Notification.query.filter_by(recipient_id=document.owner_id, notify_key=notify_key(document.id)).first()
+    if note is None:
+        note = Notification(recipient_id=document.owner_id, notify_key=notify_key(document.id))
+        db.session.add(note)
+    note.message, note.link, note.read_at, note.created_at = message[:255], link, None, utcnow()
+
+
+def mark_notification_read(document):
+    """學生已經看到結果（確認頁或失敗原因頁），那則通知就不用再算未讀。"""
+    rows = Notification.query.filter_by(recipient_id=document.owner_id,
+                                        notify_key=notify_key(document.id), read_at=None).all()
+    for row in rows:
+        row.read_at = utcnow()
+    if rows:
+        db.session.commit()
 
 
 def student_error(message):
@@ -187,6 +264,7 @@ def recover_interrupted_jobs():
         extraction.error_message = INTERRUPTED_ERROR
         document.status = "analysis_failed"
         db.session.add(extraction)
+        notify_finished(document, INTERRUPTED_ERROR)
         db.session.add(AuditLog(
             user_id=document.owner_id,
             action="learning_profile.ocr_failed",
