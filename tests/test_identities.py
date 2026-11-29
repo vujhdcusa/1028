@@ -53,6 +53,22 @@ def test_grant_again_updates_title(app):
     assert UserIdentity.query.filter_by(user_id=get("tea").id, role="staff").one().job_title == "主任"
 
 
+def test_grant_teacher_again_keeps_teacher_rank(app):
+    """11-29 檢視：老師的 job_title 是職級（例如副教授，名單灌入時寫的）；再給一次老師身分不能把它清掉。"""
+    teacher = get("tea")
+    teacher.job_title = "副教授"
+    identities.record_new_account(teacher)
+    identities.grant(get("adm"), teacher, "staff", "代理主任")
+    identities.grant(get("adm"), teacher, "teacher")
+    db.session.commit()
+    teacher = get("tea")
+    assert teacher.job_title == "副教授"
+    assert ("teacher", "副教授") in identities.available(teacher)
+    identities.switch(teacher, "staff")
+    identities.switch(teacher, "teacher")
+    assert teacher.job_title == "副教授"
+
+
 @pytest.mark.parametrize("role", ["admin", "student"])
 def test_cannot_grant_admin_or_student(app, role):
     with pytest.raises(ValueError):
