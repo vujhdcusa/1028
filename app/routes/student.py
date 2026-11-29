@@ -2616,7 +2616,7 @@ def target_request_review(program_id):
             return redirect(url_for("student.autobiography", program_id=program.id, unchanged=1, _anchor="review-track"))
         return redirect(url_for("student.target_gap", program_id=program.id, unchanged=1, _anchor="review"))
     review_snapshot_service.request_review(user, program)
-    no_teacher = 1 if not review_snapshot_service.review_teachers(user) else None
+    no_teacher = 1 if not review_snapshot_service.review_recipients(user) else None  # 延畢生看科主任
     if back_to_bio:
         return redirect(url_for("student.autobiography", program_id=program.id, sent=1, no_teacher=no_teacher,
                                 _anchor="review-track"))

@@ -129,6 +129,11 @@ def create_app(config_overrides=None):
         """灌入高峰時期名單（老師、科助真名；學生假名）。可重複執行，不會重複新增。"""
         from app.services import roster_seed
         added = roster_seed.seed()
+        from datetime import date
+        from app.services import deferred_graduation  # 11-29 延畢生標示（獨立函式）
+        from app.services.journey_service import academic_year_of
+        added["deferred_marked"] = deferred_graduation.mark_demo_students(academic_year_of(date.today()) - 5)
+        db.session.commit()
         print("已新增：" + "、".join(f"{k} {v}" for k, v in added.items()))
 
     @app.cli.command("reset-2fa")

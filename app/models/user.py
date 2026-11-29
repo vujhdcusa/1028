@@ -120,6 +120,8 @@ class StudentProfile(db.Model):
     student_no = db.Column(db.String(20), unique=True, nullable=False, index=True)
     class_name = db.Column(db.String(50), nullable=True)
     admission_year = db.Column(db.Integer, nullable=True)
+    # 延畢生（2026-11-29）：不掛班，由科主任、副主任代替導師確認送審、看畢業門檻缺口
+    deferred_graduation = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     created_at = db.Column(
         db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
     )

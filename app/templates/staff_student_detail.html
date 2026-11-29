@@ -9,11 +9,12 @@
 {{ viewing_student(d.student, {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade)) }}
   <header class="work-heading" data-tour="一位學生的完整資料（唯讀），由上往下看。" data-tour-order="1">
     <div>
-      <p class="small"><a href="{{ url_for('staff.chief_students') }}">← 全年級學生</a> · {{ d.profile.student_no }} · {{ d.profile.class_name or "未填班級" }} · {{ {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade, "—") }}</p>
+      <p class="small"><a href="{{ url_for('staff.chief_students') }}">← 全年級學生</a> · {{ d.profile.student_no }} · {% if d.profile.deferred_graduation %}<span class="tag tag--warn" data-deferred>延畢</span>{% if d.profile.class_name %} {{ d.profile.class_name }}{% else %} 不掛班{% endif %}{% else %}{{ d.profile.class_name or "未填班級" }}{% endif %} · {{ {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade, "—") }}</p>
       <h1>{{ d.student.display_name }}</h1>
       <p>唯讀。這一頁的檢視已寫入操作紀錄（只記學生編號與區塊，不記內容）。缺曠與獎懲是個資，只用在輔導，不要外流。</p>
     </div>
   </header>
+  {% if d.profile.deferred_graduation and not d.profile.class_name %}<p class="alert" role="note" data-deferred-note>延畢生：沒有導師，由科主任、副主任代替導師確認送審、追蹤畢業門檻缺口；科助可以協助處理證照與重補修。</p>{% endif %}
 
   <section class="work-panel" id="grad" data-tour="畢業門檻：學分、證照達成情形與缺口。" data-tour-order="2"><h2>畢業門檻</h2>
     <p><span class="tag {{ {'ok': 'tag--ok', 'gap': 'tag--danger', 'check': 'tag--warn', 'progress': 'tag--info'}[d.status_key] }}">{{ d.status_label }}</span> {% if d.gaps %}缺口：{{ d.gaps|join("、") }}{% endif %}</p>
@@ -45,7 +46,23 @@
 
   <section class="work-panel" id="targets" data-tour="目標校系與備審：導師審核到哪一步。" data-tour-order="5"><h2>目標校系與備審</h2>
     {% for t in d.targets %}<h3>{% if t.preference_rank %}第 {{ t.preference_rank }} 志願 · {% endif %}{{ t.program.school_name }} {{ t.program.department_name }}{% if t.cancelled %}（已移除志願）{% endif %}</h3>
-    <p class="small">導師確認狀態：{{ {"pending": "等待導師確認", "confirmed": "導師已確認", "needs_revision": "導師請學生修改"}.get(t.review.status, "") if t.review else "尚未送審" }}{% if t.review and t.review.status == "confirmed" and t.review.autobiography_viewed is not none %}（{{ "已檢視自傳" if t.review.autobiography_viewed else "未檢視自傳" }}）{% endif %}</p>
+    {% set who = "科主任" if d.profile.deferred_graduation and not d.profile.class_name else "導師" %}
+    <p class="small">{{ who }}確認狀態：{{ {"pending": "等待" ~ who ~ "確認", "confirmed": who ~ "已確認", "needs_revision": who ~ "請學生修改"}.get(t.review.status, "") if t.review else "尚未送審" }}{% if t.review and t.review.status == "confirmed" and t.review.autobiography_viewed is not none %}（{{ "已檢視自傳" if t.review.autobiography_viewed else "未檢視自傳" }}）{% endif %}</p>
+    {% if can_decide and t.review and t.review.status == "pending" and not t.cancelled %}
+    {# 延畢生（2026-11-29）：科主任、副主任代替導師確認；判斷規則和導師頁相同 #}
+    {% set comment_error = request.args.get("comment_error") == t.review.id|string %}
+    <form class="decision-form mt-1" id="review-{{ t.review.id }}" method="post" action="{{ url_for('staff.deferred_decide_review', student_id=d.student.id, review_id=t.review.id) }}" data-deferred-decision>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="taken_at" value="{{ (t.review.snapshot_json or {}).get('taken_at', '') }}">
+      {% if t.autobiography %}<label class="choice"><input type="checkbox" name="autobiography_viewed" value="1"><span><b>我已查看自傳</b><small>自傳在本頁下方；沒勾選就記錄為「未檢視自傳」。</small></span></label>{% endif %}
+      <div class="choice-group">
+        <label class="choice"><input type="radio" name="decision" value="confirmed" required{% if not t.autobiography %} disabled{% endif %}><span><b>代替導師確認</b><small>{% if t.autobiography %}學生可以產出正式備審資料{% else %}學生還沒有自傳，要等學生寫好再重新送審{% endif %}</small></span></label>
+        <label class="choice"><input type="radio" name="decision" value="needs_revision"{% if not t.autobiography %} checked{% endif %}><span><b>需要修改</b><small>請在下方寫下建議</small></span></label>
+      </div>
+      <label class="field">給學生的建議{% if comment_error %}<span class="field__error" role="alert">選「需要修改」時，要寫下給學生的建議</span>{% endif %}<textarea name="comment"{% if comment_error %} aria-invalid="true" autofocus{% endif %} placeholder="例如：證照補考報名後請上傳；必修補修方式請洽科辦確認。"></textarea></label>
+      <div><button class="button" type="submit">送出</button></div>
+    </form>
+    {% endif %}
     {% else %}<p class="muted">還沒有目標校系。</p>{% endfor %}</section>
 
   {# 2026-11-29 使用者決定：科助看得到學生全部資料，只有自傳與實習履歷不能看（只有科主任看得到） #}

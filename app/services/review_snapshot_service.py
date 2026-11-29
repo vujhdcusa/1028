@@ -62,6 +62,14 @@ def review_teachers(student):
     return advisors_for_student(student)
 
 
+def review_recipients(student):
+    """送審要通知誰：一般學生是班級導師；沒有班級的延畢生改成科主任、副主任（2026-11-29）。"""
+    from app.services import deferred_graduation
+    if deferred_graduation.handled_by_chief(student):
+        return deferred_graduation.handlers()
+    return review_teachers(student)
+
+
 def request_review(student, program):
     """學生送審；回傳這次的 PackageReview。"""
     snapshot = build_snapshot(student, program)
@@ -75,12 +83,17 @@ def request_review(student, program):
     db.session.flush()
     audit_service.record(student, "package_review.request", "package_review", review.id,
                          detail={"program_id": program.id})
-    for teacher in review_teachers(student):
-        db.session.add(Notification(
-            recipient_id=teacher.id,
-            message=f"{student.display_name} 已送出 {program.school_name} {program.department_name} 的備審資料，請確認。"[:255],
-            link=f"/teacher/students/{student.id}#teacher-target-{program.id}",
-        ))
+    from app.services import deferred_graduation
+    recipients = review_recipients(student)
+    if deferred_graduation.handled_by_chief(student):
+        # 延畢生沒有導師：改通知科主任、副主任代替導師確認（2026-11-29）
+        link = f"/staff/students/{student.id}#targets"
+        message = f"延畢生 {student.display_name} 已送出 {program.school_name} {program.department_name} 的備審資料，請代替導師確認。"
+    else:
+        link = f"/teacher/students/{student.id}#teacher-target-{program.id}"
+        message = f"{student.display_name} 已送出 {program.school_name} {program.department_name} 的備審資料，請確認。"
+    for teacher in recipients:
+        db.session.add(Notification(recipient_id=teacher.id, message=message[:255], link=link))
     db.session.commit()
     return review
 
@@ -169,7 +182,7 @@ def _check_latest(review):
         raise ReviewChanged("newer", NOTICES["newer"])
 
 
-def decide(review, teacher, decision, comment, seen_taken_at=None, autobiography_viewed=None):
+def decide(review, teacher, decision, comment, seen_taken_at=None, autobiography_viewed=None, reviewer_label="導師"):
     """導師確認（confirmed）或請學生修改（needs_revision）。
 
     seen_taken_at：導師頁面上看到的快照時間。學生在導師開頁後又更新送審時會不一樣，就擋下來，
@@ -219,7 +232,7 @@ def decide(review, teacher, decision, comment, seen_taken_at=None, autobiography
     result = "已確認" if decision == "confirmed" else "建議修改"
     db.session.add(Notification(
         recipient_id=review.student_id,
-        message=f"導師{result}你送審的 {review.program.school_name} {review.program.department_name} 備審資料。"[:255],
+        message=f"{reviewer_label}{result}你送審的 {review.program.school_name} {review.program.department_name} 備審資料。"[:255],
         link=f"/student/package-reviews/{review.id}/result",
     ))
     db.session.commit()
