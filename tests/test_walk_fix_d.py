@@ -206,7 +206,7 @@ def test_l3_filtered_records_open_and_hash_script_opens_parent():
 def test_l4_graduation_items_listed_once(tmp_path):
     from tests.test_cloud_storage_routes import login, make_app
     html = login(make_app(tmp_path)).get("/student/graduation-check").get_data(as_text=True)
-    assert html.count('data-open-block="') == 4  # 圓環那組還在
+    assert html.count('data-open-block="') == 6  # 11-29 改成積木牆：三張證照＋必修＋選修＋總學分
     assert "gd-block__fig" not in html and "gd-block__cells" not in html
     css = css_text("student-v2/graduation.css")
     assert "grid-template-columns: 26px minmax(0, 1fr) auto auto 14px;" not in css

@@ -27,7 +27,7 @@
 {% block navigation %}{{ masthead(user, "畢業門檻") }}{% endblock %}
 
 {% block content %}
-{# 畢業門檻工作台（2026-11-16）：頂端總覽（總學分環、四條量表、檢核倒數）＋ 四個門檻區塊（點開看細項）＋ 右側下一步與學期預警。
+{# 畢業門檻工作台（2026-11-16；11-29 頂端改成積木牆）：頂端六塊積木（三張證照、必修、選修、總學分）＋ 點積木看細項 ＋ 右側下一步與學期預警。
    數字全部沿用 graduation_check_service；graduation_board 只負責整理成工作台要的清單。 #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/graduation.css') }}">
 <section class="work-shell g2grad gdash" data-grad-dashboard>
@@ -49,39 +49,74 @@
   </header>
 
 
-  {# ---- 總覽（2026-11-25 設計評審改版）：原本一個大環只畫總學分，旁邊四條量表＋四顆標籤重複說同一件事。
-       改成像「健身」App 的活動圓環：四個門檻各一張卡、各一個小圓環，卡上只放一個大數字和一句白話狀態；
-       顏色就是狀態（達到＝主色、有缺口＝紅、修課中／待確認＝琥珀），不再另外貼標籤。點卡片打開下面對應的區塊。 ---- #}
   {% set state_words = {"met": "達到", "gap": "有缺口", "progress": "修課中", "insufficient_data": "有資料待確認",
                          "rule_unverified": "待人工確認", "transfer_pending": "抵免待核對"} %}
-  <section data-feature-id="student-graduation-progress" class="gd-top gd-top--rings" aria-labelledby="gd-top-heading" data-gd-top data-tour="查看目前進度：四個畢業門檻各一個圓環，點一張看細項。" data-tour-order="2">
-    <h2 id="gd-top-heading" class="gd-sr">整體進度</h2>
-    <header class="gd-sum">
+  {# ---- 畢業積木牆（2026-11-29 老師 11-26 回饋：新生看不懂圓環）----
+       六塊積木疊成一座小塔：最上面三張證照、中間必修和選修、最底下總學分。
+       每塊積木直接寫「已達成」或「還差多少」，顏色＝狀態（疊滿＝主色實心、有缺口＝紅框、修課中＝黃色進度、待確認＝斜線）。
+       點一塊積木，下面打開那一塊的細項：哪些課過了、哪些還沒修或沒過，覺得系統沒算到可以勾起來請導師確認。
+       數字全部沿用 graduation_check_service／graduation_board，這裡不重算任何學分或證照規則。 #}
+  {% set meter = {} %}{% for m in board.meters %}{% set _ = meter.update({m.item: m}) %}{% endfor %}
+  {% macro brick_state(result, have_none=false) -%}
+    {%- if have_none -%}wait{%- elif result == "met" -%}done{%- elif result == "gap" -%}gap{%- elif result == "progress" -%}doing{%- else -%}wait{%- endif -%}
+  {%- endmacro %}
+  {% set wall = namespace(done=0) %}
+  {% set cert_state = items.certificates.result %}
+  {% for i in range(cert.needed) %}{% if i < cert.counted|length %}{% set wall.done = wall.done + 1 %}{% endif %}{% endfor %}
+  {% for key in ("required_credits", "elective_credits", "total_credits") %}{% if items[key].result == "met" and meter[key].have is not none %}{% set wall.done = wall.done + 1 %}{% endif %}{% endfor %}
+  {% set wall_total = cert.needed + 3 %}
+  <section data-feature-id="student-graduation-progress" class="gd-top gb-top" aria-labelledby="gd-top-heading" data-gd-top data-tour="查看目前進度：一塊積木是一個畢業門檻，點一塊看哪些課過了、哪些還沒。" data-tour-order="2">
+    <header class="gb-top__head">
+      <h2 id="gd-top-heading" class="gb-top__title">疊滿 {{ wall_total }} 塊積木，就達到畢業門檻</h2>
       <p class="gd-sum__line gd-sum__line--{{ overall }}" role="status" data-grad-overall="{{ overall }}">{{ label }}</p>
-      <span class="gd-sum__stage">目前階段：{{ stage_text }}{% if not stage.formal %}（專四下以後才會正式列為缺口）{% endif %}</span>
+      <p class="gb-top__count">已疊上 <b data-count="{{ wall.done }}">{{ wall.done }}</b>／{{ wall_total }} 塊 · <span class="gd-sum__stage">目前階段：{{ stage_text }}{% if not stage.formal %}（專四下以後才會正式列為缺口）{% endif %}</span></p>
     </header>
-    <ul class="gd-rings" data-credit-bars data-gd-ring>
-      {% for m in board.meters %}
-      {% set data = items[m.item] %}
-      <li data-meter-key="{{ m.item }}" data-meter-value="{{ 0 if m.have is none else m.have }}" data-meter-pct="{{ m.pct }}" data-meter-name="{{ m.name }}" data-meter-need="{{ m.need }}">
-        <a class="gd-card gd-card--{{ data.result }}" href="#gd-{{ m.item }}" data-open-block="{{ m.item }}"
-           aria-label="{{ m.name }}：{% if m.have is none %}待確認{% else %}{{ m.have }}／{{ m.need }} {{ m.unit }}{% endif %}，{{ state_words.get(data.result, '') }}">
-          <span class="gd-mini" style="--p: {{ m.pct }}" aria-hidden="true">
-            <svg viewBox="0 0 44 44" focusable="false"><circle class="gd-mini__bg" cx="22" cy="22" r="18"></circle><circle class="gd-mini__fg" cx="22" cy="22" r="18" pathLength="100"></circle></svg>
-            {% if data.result == "met" %}<i>✓</i>{% else %}<i>{{ m.pct|round|int }}%</i>{% endif %}
-          </span>
-          <span class="gd-card__name">{{ m.name }}</span>
-          <span class="gd-card__num">{% if m.have is none %}<b>？</b>{% else %}<b data-count="{{ m.have }}">{{ m.have }}</b><small>／{{ m.need }} {{ m.unit }}</small>{% endif %}</span>
-          <span class="gd-card__state">
-            {%- if m.have is none -%}資料待確認
-            {%- elif m.short -%}還差 {{ m.short }} {{ m.unit }}{% if data.result == "progress" %} · 修課中{% elif data.result != "gap" %} · {{ state_words.get(data.result, "") }}{% endif %}
-            {%- elif data.result == "met" -%}達到
-            {%- else -%}數量夠了，{{ state_words.get(data.result, "") }}{%- endif -%}
-          </span>
+
+    <div class="gb-wall{% if wall.done == wall_total %} is-full{% endif %}" data-gb-wall data-gd-ring role="group" aria-label="畢業門檻積木，點一塊看細項">
+      {# 第一層：證照，一張一塊 #}
+      <div class="gb-row gb-row--cert{% if cert.counted|length >= cert.needed %} is-row-done{% endif %}">
+        {% for i in range(cert.needed) %}
+        {% set got = i < cert.counted|length %}
+        {% set st = "done" if got else brick_state(cert_state) %}
+        <a class="gb-brick gb-brick--{{ st }}" href="#gb-p-certificates" data-open-block="certificates" data-slot="{{ i }}"
+           style="--i: {{ 3 + i }}; --p: {{ 100 if got else 0 }}" aria-controls="gb-p-certificates"
+           aria-label="證照第 {{ i + 1 }} 張：{% if got %}{{ cert.counted[i] }}，已採計{% elif st == 'wait' %}待確認{% else %}還沒有{% endif %}">
+          <i class="gb-fill" aria-hidden="true"></i>
+          <span class="gb-brick__name">證照 {{ i + 1 }}</span>
+          {% if got %}<span class="gb-brick__big gb-brick__big--text">{{ cert.counted[i] }}</span><span class="gb-brick__state">已採計 ✓</span>
+          {% elif st == "wait" %}<span class="gb-brick__big">？</span><span class="gb-brick__state">待確認</span>
+          {% else %}<span class="gb-brick__big">＋</span><span class="gb-brick__state">還差這 1 張</span>{% endif %}
         </a>
-      </li>
+        {% endfor %}
+      </div>
+      {# 第二層：必修、選修；第三層：總學分 #}
+      {% for row in (("required_credits", "elective_credits"), ("total_credits",)) %}
+      <div class="gb-row gb-row--{{ 'mid' if loop.first else 'base' }}">
+        {% for key in row %}
+        {% set m = meter[key] %}
+        {% set data = items[key] %}
+        {% set st = brick_state(data.result, m.have is none) %}
+        <a class="gb-brick gb-brick--{{ st }}" href="#gb-p-{{ key }}" data-open-block="{{ key }}"
+           data-meter-key="{{ key }}" data-meter-value="{{ 0 if m.have is none else m.have }}" data-meter-pct="{{ m.pct }}" data-meter-name="{{ m.name }}" data-meter-need="{{ m.need }}"
+           style="--i: {{ 0 if key == 'total_credits' else (1 if key == 'required_credits' else 2) }}; --p: {{ m.pct }}" aria-controls="gb-p-{{ key }}"
+           aria-label="{{ m.name }}：{% if m.have is none %}這一屆規則待確認{% else %}{{ m.have }}／{{ m.need }} 學分，{% if data.result == 'met' %}已達成{% elif m.short %}還差 {{ m.short }} 學分{% else %}{{ state_words.get(data.result, '') }}{% endif %}{% endif %}">
+          <i class="gb-fill" aria-hidden="true"></i>
+          <span class="gb-brick__name">{{ m.name }}</span>
+          {% if m.have is none %}<span class="gb-brick__big">？</span><span class="gb-brick__state">這一屆規則待確認</span>
+          {% else %}<span class="gb-brick__big"><b>{{ m.have }}</b><small>／{{ m.need }}</small></span>
+          <span class="gb-brick__state">
+            {%- if data.result == "met" -%}已達成 ✓
+            {%- elif m.short -%}還差 {{ m.short }} 學分{% if st == "wait" %} · {{ state_words.get(data.result, "") }}{% endif %}
+            {%- else -%}數量夠了 · {{ state_words.get(data.result, "") }}{%- endif -%}
+          </span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
       {% endfor %}
-    </ul>
+      <p class="gb-wall__cap" aria-hidden="{{ 'false' if wall.done == wall_total else 'true' }}">{% if wall.done == wall_total %}全部疊滿了！專四下、專五上記得對照教務處的自評表。{% endif %}</p>
+    </div>
+    <p class="gb-legend" aria-hidden="true"><span><b class="done"></b>已達成</span><span><b class="doing"></b>還在累積</span><span><b class="gap"></b>有缺口</span><span><b class="wait"></b>待確認</span></p>
+
     <div class="gd-clock gd-clock--row" data-check-countdown-box>
       {% if countdown and countdown.days is not none and countdown.days >= 0 %}<p class="gd-clock__days"><b data-count="{{ countdown.days }}">{{ countdown.days }}</b><span>天</span></p>{% endif %}
       {% if countdown %}<p class="g2-countdown" data-check-countdown>{{ countdown.text }}</p>
@@ -92,41 +127,39 @@
   </section>
 
   <div class="gd-grid">
-    {# ---- 左：四個門檻區塊 ---- #}
+    {# ---- 左：點積木打開的細項（沒有 JavaScript 時全部列出；還要處理的排前面） ---- #}
     <div class="gd-blocks" aria-label="各項目判斷結果">
-      <h2 id="assess-heading" class="gd-h">各項目判斷結果</h2>
-      {# 2026-11-25 使用者定案 U4：還要處理的項目在前；已達成的收成一列「已達成 N 項」，點開才看。 #}
-      {% set met_ns = namespace(names=[]) %}
-      {% for m in board.meters %}{% if items[m.item].result == "met" %}{% set met_ns.names = met_ns.names + [m.name] %}{% endif %}{% endfor %}
+      <h2 id="assess-heading" class="gd-h">積木細項</h2>
+      <p class="g2-small gb-hint" data-gb-hint hidden>點上面一塊積木，這裡就換成那一塊的細項。</p>
       {% for pass in ("todo", "met") %}
-      {% if pass == "met" and met_ns.names %}
-      <details class="gd-met-fold" data-gd-met-fold{% if met_ns.names|length == board.meters|length %} open{% endif %}>
-        <summary><span class="gd-met-fold__mark" aria-hidden="true">✓</span><span>已達成 {{ met_ns.names|length }} 項：{{ met_ns.names|join("、") }}</span></summary>
-        <div class="gd-met-fold__list">
-      {% endif %}
       {% for m in board.meters if (items[m.item].result == "met") == (pass == "met") %}
       {% set item = m.item %}
       {% set data = items[item] %}
       {% set rlabel, rtag = check.RESULT_LABELS[data.result] %}
       {% set case = item_cases.get(item) %}
-      <details class="gd-block g2-item--{{ data.result }}" id="gd-{{ item }}" data-gd-block="{{ item }}" data-result="{{ data.result }}"{% if data.result == "gap" %} open{% endif %}>
-        <summary>
+      <section class="gd-block gb-panel" id="gb-p-{{ item }}" data-gd-block="{{ item }}" data-result="{{ data.result }}" aria-labelledby="gb-h-{{ item }}" tabindex="-1">
+        <header class="gb-panel__head">
           <span class="gd-block__mark" aria-hidden="true">{% if data.result == "met" %}<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% endif %}</span>
-          <span class="gd-block__title">{{ m.name }}</span>
+          <h3 id="gb-h-{{ item }}" class="gd-block__title">{{ m.name }}</h3>
           <span class="tag {{ rtag }}">{{ rlabel }}</span>
-        </summary>
+        </header>
         <div class="gd-block__body">
-          {% if data.amount is not none and data.result in ("gap", "progress", "transfer_pending") %}<p class="gd-short">還差 <b>{{ data.amount }}</b> {{ data.unit }}。</p>{% endif %}
-          {% if data.detail and not (item == "certificates" and data.result in ("gap", "progress")) %}<p>{{ data.detail }}</p>{% endif %}
+          <p class="gb-panel__big">
+            {%- if m.have is none -%}這一屆的規則還沒核對，先顯示<b>待確認</b>
+            {%- elif data.result == "met" -%}<b>已達成</b>：{{ m.have }}／{{ m.need }} {{ m.unit }}
+            {%- elif m.short -%}{{ m.have }}／{{ m.need }} {{ m.unit }}，還差 <b>{{ m.short }}</b> {{ m.unit }}
+            {%- else -%}{{ m.have }}／{{ m.need }} {{ m.unit }}，數量夠了，{{ state_words.get(data.result, "") }}{%- endif -%}
+          </p>
+          {% if data.detail and data.result not in ("met", "gap", "progress") %}<p>{{ data.detail }}</p>{% endif %}
 
           {% if item == "certificates" %}
-            <p class="g2-small">已採計 {{ cert.counted_count }} 張，至少要 {{ cert.needed }} 張；中（英）文輸入證照至多採計 1 張。</p>
+            <p class="g2-small">至少要 {{ cert.needed }} 張；中（英）文輸入證照至多採計 1 張。</p>
             <ul class="g2-slots">
               {% for name in cert.counted %}
-              <li class="g2-slot" style="--d: {{ loop.index0 * 0.1 }}s"><small>採計 {{ loop.index }}</small><b>{{ name }}</b><small aria-hidden="true">✓</small></li>
+              <li class="g2-slot" data-slot="{{ loop.index0 }}" style="--d: {{ loop.index0 * 0.1 }}s"><small>證照 {{ loop.index }}</small><b>{{ name }}</b><small aria-hidden="true">✓</small></li>
               {% endfor %}
               {% for n in range(cert.missing) %}
-              <li class="g2-slot empty" style="--d: {{ (cert.counted|length + loop.index0) * 0.1 }}s"><a href="{{ url_for('student.learning_profile_upload_page', type='credential') }}">＋ 還差 1 張<small>上傳證照</small></a></li>
+              <li class="g2-slot empty" data-slot="{{ cert.counted|length + loop.index0 }}" style="--d: {{ (cert.counted|length + loop.index0) * 0.1 }}s"><a href="{{ url_for('student.learning_profile_upload_page', type='credential') }}">＋ 證照 {{ cert.counted|length + loop.index }} 還沒有<small>上傳證照</small></a></li>
               {% endfor %}
             </ul>
             {% if not cert.counted %}<p class="g2-small">目前沒有已確認、可採計的證照。</p>{% endif %}
@@ -134,26 +167,30 @@
             {% if board.pending.credential %}<p class="gd-check">有 {{ board.pending.credential|length }} 份證照還在辨識或等你確認，確認後才會算進來。</p>{% endif %}
           {% elif lists %}
             {% set mine = lists.required if item == "required_credits" else (lists.elective if item == "elective_credits" else lists.required + lists.elective) %}
-            <details class="gd-list" data-gd-list="counted">
-              <summary>已算進去的課 <b>{{ mine|length }}</b> 門，{{ mine|sum(attribute="credits") }} 學分</summary>
-              {% if mine %}
-              <ul class="gd-courses">{% for c in mine %}<li><span>{{ c.name }}</span><small>{{ c.term }}{% if c.term %} · {% endif %}{{ c.credits }} 學分</small></li>{% endfor %}</ul>
-              {% else %}<p class="g2-small">還沒有已確認、及格的課。</p>{% endif %}
-            </details>
-            {% if item == "required_credits" %}
-              {% if lists.failed %}
-              <div class="gd-check gd-check--warn">
-                <p>不及格、還沒補及格：</p>
-                <ul class="gd-courses">{% for c in lists.failed %}<li><span>{{ c.name }}</span><small>{% if c.score is not none %}{{ c.score }} 分{% endif %}</small></li>{% endfor %}</ul>
-              </div>
-              {% endif %}
-              {% if data.failed_required %}<p>不及格的必修：{{ data.failed_required|join("、") }}</p>{% endif %}
-              <details class="gd-list" data-gd-list="not-taken">
-                <summary>科目表上還沒修過的必修 <b>{{ lists.not_taken|length }}</b> 門</summary>
-                <p class="g2-small">依你那一屆的修業科目表列出（不含從清單裡挑的通識）；還沒到的學期本來就還沒修，只供對照。</p>
-                <ul class="gd-courses gd-courses--cols">{% for c in lists.not_taken %}<li><span>{{ c.name }}</span><small>{{ c.category }}</small></li>{% endfor %}</ul>
+            <div class="gb-lists">
+              <details class="gd-list gb-list gb-list--pass" data-gd-list="counted"{% if mine|length <= 12 %} open{% endif %}>
+                <summary><span class="gb-dot gb-dot--pass" aria-hidden="true">✓</span>過了、已算進去 <b>{{ mine|length }}</b> 門，{{ mine|sum(attribute="credits") }} 學分</summary>
+                {% if mine %}
+                <ul class="gd-courses">{% for c in mine %}<li><span>{{ c.name }}</span><small>{{ c.term }}{% if c.term %} · {% endif %}{{ c.credits }} 學分</small></li>{% endfor %}</ul>
+                {% else %}<p class="g2-small">還沒有已確認、及格的課。</p>{% endif %}
               </details>
-            {% endif %}
+              {% if item == "required_credits" %}
+                {% if lists.failed %}
+                <details class="gd-list gb-list gb-list--fail" data-gd-list="failed" open>
+                  <summary><span class="gb-dot gb-dot--fail" aria-hidden="true">✕</span>沒過、還沒補及格 <b>{{ lists.failed|length }}</b> 門</summary>
+                  <ul class="gd-courses">{% for c in lists.failed %}<li><label class="gb-claim"><input type="checkbox" data-claim value="{{ c.name }}"><span>{{ c.name }}</span></label><small>{% if c.score is not none %}{{ c.score }} 分{% endif %}</small></li>{% endfor %}</ul>
+                </details>
+                {% endif %}
+                {% if data.failed_required %}<p>不及格的必修：{{ data.failed_required|join("、") }}</p>{% endif %}
+                <details class="gd-list gb-list gb-list--todo" data-gd-list="not-taken">
+                  <summary><span class="gb-dot gb-dot--todo" aria-hidden="true">○</span>還沒修過的必修 <b>{{ lists.not_taken|length }}</b> 門</summary>
+                  <p class="g2-small">依你那一屆的修業科目表列出（不含從清單裡挑的通識）；還沒到的學期本來就還沒修，只供對照。</p>
+                  <ul class="gd-courses gd-courses--cols">{% for c in lists.not_taken %}<li><label class="gb-claim"><input type="checkbox" data-claim value="{{ c.name }}"><span>{{ c.name }}</span></label><small>{{ c.category }}</small></li>{% endfor %}</ul>
+                </details>
+              {% elif item == "elective_credits" %}
+                <p class="g2-small">選修不用每門都修：從專業選修、校外實習、微學分裡挑，學分加起來夠就好。</p>
+              {% endif %}
+            </div>
             {% if item == "total_credits" and m.short and stage.remaining_terms %}
               {% set per = ((m.short + stage.remaining_terms - 1) // stage.remaining_terms) %}
               <p class="gd-pace">還有 {{ stage.remaining_terms }} 個學期，平均每學期至少要拿到 <b>{{ per }}</b> 學分才補得完（專五每學期最多修 {{ check.MAX_CREDITS_PER_TERM_SENIOR }} 學分）。</p>
@@ -167,6 +204,7 @@
             {% if board.pending.transcript and item == "total_credits" %}<p class="gd-check">有 {{ board.pending.transcript|length }} 份成績單還在辨識或等你確認，確認後才會算進來。</p>{% endif %}
           {% else %}
             <p>{{ credits.reason }}</p>
+            <p class="g2-small">必修、選修每一屆不同；這一屆的科目表還沒核對完成前，系統不自己猜，請導師或科辦幫你確認。</p>
           {% endif %}
 
           {% if item == "total_credits" and credits.earned is not none %}
@@ -191,18 +229,19 @@
           {% if case %}<p class="g2-case">案件 <a href="{{ url_for('graduation.case_detail', case_id=case.id) }}">{{ case.number }}</a>（{{ case_status[case.status] }}）</p>{% endif %}
 
           {% set mysteps = board.steps|selectattr("item", "equalto", item)|list %}
-          {% if mysteps %}
-          <div class="gd-block__next">{% for s in mysteps %}{{ step_button(s, true) }}{% endfor %}</div>
-          {% elif data.result == "met" %}
-          <p class="gd-yay" data-gd-yay>這一項達成了。</p>
-          {% endif %}
+          <div class="gd-block__next">
+            {% for s in mysteps %}{{ step_button(s, true) }}{% endfor %}
+            {# 學生覺得自己過了、系統沒算到：沿用下方「更正或諮詢」送給導師（graduation.create_inquiry） #}
+            {% if item == "certificates" %}
+            <a class="gb-ask" href="#gd-ask" data-claim-btn data-prefill="我有證照沒有算進畢業門檻，請導師幫我確認：（證照名稱、級別）">我有證照沒算到，請導師確認</a>
+            {% else %}
+            <a class="gb-ask" href="#gd-ask" data-claim-btn data-item-name="{{ m.name }}" data-prefill="畢業門檻的{{ m.name }}跟我自己算的不一樣，我覺得有課已經過了但沒算到，請導師幫我確認：">我覺得我過了，請導師確認</a>
+            {% endif %}
+          </div>
+          {% if data.result == "met" and not mysteps %}<p class="gd-yay" data-gd-yay>這一項達成了。</p>{% endif %}
         </div>
-      </details>
+      </section>
       {% endfor %}
-      {% if pass == "met" and met_ns.names %}
-        </div>
-      </details>
-      {% endif %}
       {% endfor %}
       {% if other_cases %}
       <h3 class="g2-sub">其他案件</h3>
