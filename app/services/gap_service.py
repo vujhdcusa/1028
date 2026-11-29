@@ -55,13 +55,28 @@ def _count_level(count):
     return 0.0 if count == 0 else (0.5 if count == 1 else 1.0)
 
 
-def _grade_level(scores, course_count):
+# 11-29 使用者：「準備度排行怎麼全是 100？」專三只有 4 門課、平均 86 就算成績單滿分。
+# 改成「平均分數 × 修課涵蓋率」：已修完的學期數 × 每學期至少 8 門（資管科每學期約 10～14 門，抓保守值）。
+COURSES_PER_SEMESTER = 8
+
+
+def _grade_level(scores, course_count, expected_courses=0):
     if not course_count:
         return 0.0
     if not scores:
-        return 0.5
-    average = sum(scores) / len(scores)
-    return 1.0 if average >= 85 else 0.75 if average >= 75 else 0.5 if average >= 60 else 0.25
+        base = 0.5
+    else:
+        average = sum(scores) / len(scores)
+        base = 1.0 if average >= 85 else 0.75 if average >= 75 else 0.5 if average >= 60 else 0.25
+    coverage = 1.0 if not expected_courses else min(1.0, course_count / expected_courses)
+    return base * coverage
+
+
+def _expected_courses(student):
+    """已修完的學期該有幾門課；專一或不知道年級時回傳 0（不扣涵蓋率）。"""
+    from app.services.student_rules import grade_of  # 避免互相引用
+    grade = grade_of(student) if student is not None else None
+    return 0 if not grade else (grade - 1) * 2 * COURSES_PER_SEMESTER
 
 
 def student_evidence(student, journey=None):
@@ -76,6 +91,7 @@ def student_evidence(student, journey=None):
                       [c for c in credentials if not c.excluded_from_package],
                       [r for r in records if not r.excluded_from_package])
     kept["full"] = _summarize(courses, credentials, records)
+    kept["expected_courses"] = kept["full"]["expected_courses"] = _expected_courses(student)
     return kept
 
 
@@ -113,7 +129,7 @@ def _key_level(key, item_name, evidence, student, program, required=()):
     evidence = _for_key(evidence, key, required)
     totals = evidence["totals"]
     if key == "grades":
-        return _grade_level(evidence["scores"], evidence["course_count"])
+        return _grade_level(evidence["scores"], evidence["course_count"], evidence.get("expected_courses", 0))
     if key == "credential":
         for item_rule, credential_rule in _credential_rules():
             if item_rule.search(item_name or ""):

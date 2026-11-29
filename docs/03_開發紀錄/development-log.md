@@ -1,3 +1,16 @@
+## 2026-11-29｜Claude｜公開站學生改用新版側欄；準備度不再全是 100%；合併學生端逐頁修正（展示分支）
+
+- 使用者看公開站回饋（紀錄：`docs/05_交接與專案管理/公開版排版回饋_2026-11-29.md` 第 2、3 項）。
+- 第 2 項「學生端之前不是改成側邊選單嗎？」：側欄早已合進展示分支，但功能開關「新版版面」程式預設關閉，公開站每次重開會重建示範資料。`scripts/run_demo.py` 建示範資料時寫入 `show_new_layout=1`（`.env` 設 `DEMO_NEW_LAYOUT=0` 可退回舊版）；程式預設不變，管理員「功能開關」仍可切回。
+- 同時合併 `claude/student-pages-on-demo`（`e4e3f7f4`，合併提交 `97df8f14`）：作品集、幹部社團志工移到「我的檔案」，「自傳」改名「備審 A4 與自傳」，各校備審進度頁內容，競賽紀錄入口。只有開發日誌衝突，兩邊保留。
+- 第 3 項「準備度排行怎麼全是 100？」：
+  - 原因：`gap_service._grade_level` 只看平均分數、不看修了幾門。示範學生林小美（專三）只有 4 門課、平均 86，成績單就滿分，只採計成績單加一兩件佐證的 22 個校系都是 100%。待辦表上組員的「卡在 100%」修正找不到分支，從沒合進來。
+  - 修正：成績單等級＝平均分數等級 × 修課涵蓋率；涵蓋率＝已修門數 ÷（已修完學期數 × 每學期 8 門），專一或不知道年級時不扣。
+  - 結果（複製的示範資料庫）：林小美 100% 的校系 22 → 0（最高 37%）；張小華（專五只有 8 門課）26 → 0（最高 86%）；成績單完整的王小明不變（最高 75%）。
+- 修改檔案：`app/services/gap_service.py`、`scripts/run_demo.py`、`tests/test_admission_services.py`（`make_student` 可指定入學年；4 項舊測試原本用「專三 1 門課＝成績單滿分」，改成專一學生，繼續測分數高低與草稿不算）、新增 `tests/test_readiness_course_coverage.py`、新增回饋紀錄。
+- 驗證（逐檔）：`test_readiness_course_coverage.py` 4 項，修改前 1 項失敗、修改後全部通過；`test_admission_services.py` 20、`test_activity_fit.py` 8、`test_matching_service.py` 37、`test_nutc_official_requirements.py` 6、`test_package_exclusion.py` 11、`test_end_to_end_mainline.py` 1、`test_gap_checklist.py` 4、`test_acceptance_readiness.py` 4、`test_student_sidebar_v3.py` 67（1 略過）、`test_nav_prefs.py` 15、`test_target_add_stay.py` 5，全部通過。
+- 未推送；公開站要重開才會套用。
+
 ## 2026-11-29｜Claude｜學生側欄逐頁修正改接到展示分支（分支 claude/student-pages-on-demo）
 
 - 起因：側欄分支 6e2f5a3f 已做了二技／插大／地圖拆頁、麵包屑照側欄、「各校備審進度」「缺曠記錄」改名、畢業門檻大標，並已合進展示分支 `codex/oral-aligned-1124`。`claude/student-pages-c9dbd5`（c0e70598）合併會有 8 個檔案衝突，改成從展示分支 6d3d1e8c 開新分支，只補展示版沒做到的。

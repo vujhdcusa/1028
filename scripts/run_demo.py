@@ -314,6 +314,11 @@ def _seed_notifications(student, classmate, teacher, staff_users):
         rows.append((staff, "certificate", "有 1 張電子獎狀申請等待處理。", "/staff/certificates"))
     for user, key, message, link in rows:
         db.session.add(Notification(recipient_id=user.id, notify_key=f"demo:{key}", message=message, link=link))
+    # 展示站預設用新版版面（學生左側欄）；程式預設仍是關，管理員「功能開關」可切回舊版。
+    # 11-29 使用者：公開站學生端還是頂端選單，要換成側邊選單。要舊版就在 .env 設 DEMO_NEW_LAYOUT=0。
+    from app.models import SystemSetting
+    if os.environ.get("DEMO_NEW_LAYOUT", "1") != "0" and not SystemSetting.query.filter_by(key="show_new_layout").first():
+        db.session.add(SystemSetting(key="show_new_layout", value="1"))
     db.session.commit()
 
 

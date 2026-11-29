@@ -30,12 +30,13 @@ def app():
         yield app
 
 
-def make_student(username="stu", class_name="資管科三甲"):
+def make_student(username="stu", class_name="資管科三甲", admission_year=113):
     student = User(username=username, display_name=username, role="student")
     student.set_password("pw")
     db.session.add(student)
     db.session.flush()
-    db.session.add(StudentProfile(user_id=student.id, student_no=username, class_name=class_name, admission_year=113))
+    db.session.add(StudentProfile(user_id=student.id, student_no=username, class_name=class_name,
+                                  admission_year=admission_year))
     db.session.flush()
     return student
 
@@ -164,7 +165,8 @@ def test_admin_programs_page_renders_eligibility_review_form(app):
 
 
 def test_gap_marks_complete_partial_missing_and_documents(app):
-    student = make_student()
+    # 專一學生：還沒有修完的學期，不扣修課涵蓋率，只測分數高低（11-29 準備度加涵蓋率）
+    student = make_student(admission_year=115)
     db.session.add(LearningCourseRecord(student_id=student.id, school_year=1, course_name="程式設計",
                                         normalized_course_name="程式設計", score=90))
     db.session.add(CredentialRecord(student_id=student.id, credential_name="丙級", issue_date=date(2025, 3, 1)))
@@ -190,7 +192,8 @@ def test_gap_marks_complete_partial_missing_and_documents(app):
 
 def test_gap_item_with_only_documents_counts_toward_readiness(app):
     # 10-28 人工檢查：文件項目原本不算分母，只有成績的學生在文件佔 60% 的校系也顯示 100%
-    student = make_student()
+    # 專一學生：還沒有修完的學期，不扣修課涵蓋率，只測分數高低（11-29 準備度加涵蓋率）
+    student = make_student(admission_year=115)
     db.session.add(LearningCourseRecord(student_id=student.id, school_year=1, course_name="程式設計",
                                         normalized_course_name="程式設計", score=90))
     program = make_program([("歷年成績", 40, "grades"), ("自傳", 60, "autobiography")])
@@ -228,7 +231,8 @@ def test_language_item_only_counts_language_certificates(app):
 
 
 def test_lower_average_score_lowers_grade_readiness(app):
-    student = make_student()
+    # 專一學生：還沒有修完的學期，不扣修課涵蓋率，只測分數高低（11-29 準備度加涵蓋率）
+    student = make_student(admission_year=115)
     for score in (62, 70):
         db.session.add(LearningCourseRecord(student_id=student.id, school_year=1, course_name=f"科目{score}",
                                             normalized_course_name=f"科目{score}", score=score))
@@ -272,7 +276,7 @@ def test_unconfirmed_learning_data_not_used_in_readiness_or_facts(app, kind):
     from app.services.autobiography_service import build_facts
     from app.services.matching_service import rank_programs
 
-    student = make_student("test_only")
+    student = make_student("test_only", admission_year=115)  # 專一：只測草稿不算、確認才算，不扣修課涵蓋率
     program = make_program([("僅為測試資料", 100, kind)])
     if kind == "grades":
         record = LearningCourseRecord(student_id=student.id, course_name="僅為測試資料", normalized_course_name="僅為測試資料", score=90, confirmation_status="draft")
