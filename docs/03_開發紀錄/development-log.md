@@ -9,7 +9,8 @@
 - 修改檔案：`app/routes/main.py`、`app/templates/dashboard.html`、新增 `app/templates/partials/today_todo.html`、`app/static/css/today-todo.css`、`tests/test_today_todo.py`；舊斷言更新於 `tests/test_award_certificates.py`、`test_feature_switches.py`、`test_local_demo.py`。
 - 驗證：13 個相關測試檔 214 項通過、1 項失敗（`test_work_layer.py::test_teacher_dashboard_hides_retired_project_review`，側欄清單沒列到「學生自傳、實習履歷」，本次沒有改選單）。沒有跑完整測試。
 - 畫面（測試站 5127，375／768／1280）：改前沒有這一塊；改後整塊底部最高 370px，三種寬度第一屏都看得到全部分項，分項高 48px、左右超出 0。頁面長度增加約 0.2 屏（導師手機 2.5→2.7、主任手機 1.9→2.1）。逐行點過，目的頁的篩選件數一致。截圖在 `logs/shots/`。
-- 下一步：合併時確認主任的「有缺口／資料待確認」是否要算進「要你處理」（示範資料會顯示 388 件）。
+- 使用者決定（2026-11-30）：主任的「有缺口／資料待確認」學生算進「要你處理」，維持現狀（示範資料顯示 388 件）。
+- 下一步：合併回展示分支。
 
 ## 2026-11-30｜Claude｜公開首頁第一幕資料夾又連在一起：根治並加自動測試（分支 claude/p1130-news）
 
