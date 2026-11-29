@@ -1,0 +1,108 @@
+%%{init: {'theme':'base','themeVariables': {'fontFamily':'Microsoft JhengHei, Arial, sans-serif','fontSize':'14px','primaryColor':'#F3F4F6','primaryTextColor':'#111827','primaryBorderColor':'#9CA3AF','lineColor':'#6B7280'},'er':{'minEntityWidth':150,'entityPadding':12}}}%%
+erDiagram
+  direction LR
+
+  users["使用者帳號 users"] {
+    int id PK
+    varchar username UK
+    varchar calendar_token UK
+    varchar google_sub UK
+  }
+  student_profiles["學生基本資料 student_profiles"] {
+    int id PK
+    int user_id FK,UK
+    varchar student_no UK
+  }
+  class_advisors["導師班級關係 class_advisors"] {
+    int id PK
+    int teacher_id FK
+  }
+  user_backup_codes["備用驗證碼 user_backup_codes"] {
+    int id PK
+    int user_id FK
+  }
+  user_identities["使用者身分組 user_identities"] {
+    int id PK
+    int user_id FK
+    varchar role
+    int granted_by FK
+  }
+  user_passkeys["通行金鑰 user_passkeys"] {
+    int id PK
+    int user_id FK
+    varchar credential_id UK
+  }
+  user_nav_preferences["使用者選單排列 user_nav_preferences"] {
+    int id PK
+    int user_id FK,UK
+  }
+  api_key_metadata["外部 API 金鑰資訊 api_key_metadata"] {
+    int id PK
+    int student_id FK
+  }
+  ai_daily_usage["AI 每日用量 ai_daily_usage"] {
+    int id PK
+    int user_id FK
+  }
+  agent_tasks["AI 代理工作 agent_tasks"] {
+    int id PK
+    int requester_id FK
+  }
+  audit_logs["操作稽核紀錄 audit_logs"] {
+    bigint id PK
+    int user_id FK
+  }
+  system_settings["系統設定 system_settings"] {
+    int id PK
+    varchar key UK
+    int updated_by_id FK
+  }
+  notifications["通知 notifications"] {
+    int id PK
+    int recipient_id FK
+    int event_id FK
+  }
+  announcements["公告 announcements"] {
+    int id PK
+    int created_by FK
+    int published_by FK
+    int withdrawn_by FK
+  }
+  announcement_reads["公告已讀紀錄 announcement_reads"] {
+    int id PK
+    int announcement_id FK
+    int user_id FK
+  }
+  student_calendar_events["學生行事曆 student_calendar_events"] {
+    int id PK
+    varchar uid UK
+    int student_id FK
+  }
+  student_drive_folders["學生雲端資料夾 student_drive_folders"] {
+    int id PK
+    int student_id FK
+  }
+  graduation_case_events["畢業門檻案件歷程 graduation_case_events（見其他分圖）"] {
+    int id PK
+  }
+  users ||--o| student_profiles : "user_id"
+  users ||--o{ class_advisors : "teacher_id"
+  users ||--o{ user_backup_codes : "user_id"
+  users ||--o{ user_identities : "user_id"
+  users |o--o{ user_identities : "granted_by"
+  users ||--o{ user_passkeys : "user_id"
+  users ||--o| user_nav_preferences : "user_id"
+  users ||--o{ api_key_metadata : "student_id"
+  users ||--o{ ai_daily_usage : "user_id"
+  users ||--o{ agent_tasks : "requester_id"
+  users |o--o{ audit_logs : "user_id"
+  users |o--o{ system_settings : "updated_by_id"
+  users ||--o{ notifications : "recipient_id"
+  graduation_case_events |o--o{ notifications : "event_id"
+  users ||--o{ announcements : "created_by"
+  users |o--o{ announcements : "published_by"
+  users |o--o{ announcements : "withdrawn_by"
+  announcements ||--o{ announcement_reads : "announcement_id"
+  users ||--o{ announcement_reads : "user_id"
+  users ||--o{ student_calendar_events : "student_id"
+  users ||--o{ student_drive_folders : "student_id"
