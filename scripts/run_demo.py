@@ -272,6 +272,7 @@ def seed():
     # 2026-11-13 不放合成表單：表單由科辦按「從學校網站更新表單」抓真的，沒有的請學生到科辦拿紙本
     db.session.flush()
     _seed_my_data_samples(student, classmate, User.query.filter_by(username="111534903").one())
+    _seed_readiness_categories(student, classmate, User.query.filter_by(username="111534903").one())
     # 示範學生用假學號（113 學年入學＝專三），不綁學校信箱：真的學生用學校 Google 登入時會建立自己的帳號
     db.session.commit()
     review_snapshot_service.request_review(classmate, program)  # 送審時存快照
@@ -292,6 +293,40 @@ def _seed_my_data_samples(*students):
         for category, title, description in rows:
             db.session.add(Portfolio(student_id=student.id, category=category, school_year=grade, semester=1,
                                      title=title, description=description, status="confirmed"))
+
+
+# 11-29 老師試用：示範學生準備度有類別是 0（例如專題、競賽），看不出系統怎麼算。
+# 每一類補一筆合理的已確認示範經歷；只補「這位學生還沒有」的類別，不動其他函式建好的資料。內容合成，僅為測試資料。
+READINESS_FILL_ROWS = {
+    "activity": ("資管科資訊週闖關活動（僅為測試資料）", "擔任關主，設計程式小遊戲讓學弟妹闖關。",
+                 "負責關卡題目與計分表", "兩天約 150 人次參加"),
+    "competition": ("校內程式設計比賽 佳作（僅為測試資料）", "兩人一組，限時完成資料排序與查詢的題目。",
+                    "負責寫程式與測試", "全校 24 隊，獲得佳作"),
+    "service": ("社區長者手機教學志工（僅為測試資料）", "到社區據點教長者使用通訊軟體與辨識詐騙訊息。",
+                "負責一對一教學與整理講義", "共 12 小時、服務 10 位長者"),
+    "leadership": ("班級資訊股長（僅為測試資料）", "負責班級電腦設備登記與線上表單整理。",
+                   "整理班級雲端資料夾與表單", "一學年、維護 6 份班級表單"),
+    "project": ("實務專題：校園失物招領網站（僅為測試資料）", "三人一組，用 Flask 與 MySQL 做失物登記、搜尋與認領流程。",
+                "負責資料庫設計與後端程式", "完成 5 個功能頁、校內 20 人試用"),
+}
+
+
+def _seed_readiness_categories(*students):
+    """讓每位示範學生的準備度每一類（活動、競賽、服務學習、幹部、專題作品）都至少一筆已確認資料。
+
+    要在 `_seed_senior`、`_seed_my_data_samples` 之後呼叫；學生已經有該類資料就跳過，方便和其他示範資料合併。
+    """
+    for student in students:
+        have = {record.category for record in Portfolio.query.filter_by(student_id=student.id).all()
+                if record.status == "confirmed"}
+        grade = 5 if student.username == "111534903" else 3
+        for category, (title, description, role, achievement) in READINESS_FILL_ROWS.items():
+            if category in have:
+                continue
+            db.session.add(Portfolio(student_id=student.id, category=category, school_year=grade - 1, semester=2,
+                                     title=title, description=description, role=role, achievement=achievement,
+                                     status="confirmed"))
+    db.session.flush()
 
 
 def _seed_notifications(student, classmate, teacher, staff_users):

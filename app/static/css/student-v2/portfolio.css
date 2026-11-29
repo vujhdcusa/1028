@@ -236,3 +236,10 @@
 .pf-form :is(.sheet-fold, .story-fold) > summary::-webkit-details-marker { display: none; }
 .pf-form .sheet-fold > summary::before, .pf-form .story-fold > summary::before { content: "▸"; color: var(--accent); }
 .pf-form .sheet-fold[open] > summary::before, .pf-form .story-fold[open] > summary::before { content: "▾"; }
+
+/* 11-29 常用範本：點範本後，被帶入的欄位閃一下底色，讓學生看到哪些格子被填了 */
+.preset-box[hidden] { display: none; }
+.preset-box .record-card__actions { margin-top: .4rem; }
+.is-preset-filled { animation: preset-flash 1.2s ease-out; }
+@keyframes preset-flash { from { background-color: color-mix(in srgb, var(--accent) 22%, transparent); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .is-preset-filled { animation: none; } }

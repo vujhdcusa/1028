@@ -38,7 +38,44 @@
     {% endfor %}
   </div>
 </fieldset>{% endif %}
-<label class="field">{% if fixed_project %}作品名稱{% else %}<span data-cat-text="title">{{ ct.title }}</span>{% endif %}<input name="title" value="{{ (v.title if v.title is defined else v.get('title', '')) or '' }}" placeholder="{{ '例如：校園導覽網站、社區文化短片' if fixed_project else ct.title_ph }}"{% if not fixed_project %} data-cat-placeholder="title_ph"{% endif %} required></label>
+{# 11-27 老師試用：新增經歷不要全部手打。常見名稱放進建議清單（datalist），點範本自動帶入說明欄句型；只填空白欄位，已打的字不覆蓋。 #}
+{% set is_new_record = not (v.id is defined and v.id) %}
+{% if not fixed_project and is_new_record %}
+{% set presets = {
+  "activity": {"names": ["資管科迎新宿營", "資訊週闖關活動", "校慶園遊會", "畢業成果展工作人員", "資訊社社團成果發表", "校外參訪（資訊公司）"],
+    "templates": [
+      {"label": "社團或系上活動", "title": "資訊週闖關活動", "description": "參加資管科資訊週，擔任〇〇工作，協助〇〇。", "role": "負責〇〇（例如：設計關卡題目、報到與動線）", "achievement": "活動 〇 天、約 〇 人參加", "learned": "第一次〇〇，學到要先〇〇，遇到〇〇時用〇〇解決。"},
+      {"label": "校外參訪", "title": "校外參訪（資訊公司）", "description": "跟著班上到〇〇公司參訪，了解〇〇部門的工作內容。", "role": "負責記錄參訪重點並整理成心得", "achievement": "參訪 〇 小時、寫成 〇 頁心得", "learned": "發現業界在〇〇方面很重視〇〇，之後想加強〇〇。"}]},
+  "competition": {"names": ["全國技藝競賽 資訊類", "全國商業類技藝競賽 電腦軟體應用", "校內程式設計比賽", "校園黑客松", "全國專題競賽（資訊管理類）", "創意行銷競賽"],
+    "templates": [
+      {"label": "技藝競賽", "title": "全國商業類技藝競賽 電腦軟體應用", "description": "代表學校參加〇〇職類，比賽內容是〇〇。", "role": "參賽選手，負責〇〇", "achievement": "獲得〇〇（名次）", "learned": "賽前練習 〇 週，學會〇〇；比賽時〇〇，下次會〇〇。"},
+      {"label": "專題或程式競賽", "title": "全國專題競賽（資訊管理類）", "description": "〇 人一組，以〇〇為主題做出〇〇系統參賽。", "role": "隊長／組員，負責〇〇（例如：後端程式、簡報）", "achievement": "入圍〇〇、獲得〇〇", "learned": "評審問到〇〇，讓我發現〇〇還可以改進。"}]},
+  "service": {"names": ["社區長者手機教學志工", "圖書館志工", "資訊週服務志工", "國中資訊營隊小老師", "淨灘志工", "科上派服務"],
+    "templates": [
+      {"label": "資訊教學志工", "title": "社區長者手機教學志工", "description": "到〇〇（服務單位）教〇〇（服務對象）使用〇〇。", "role": "負責一對一教學與準備講義", "achievement": "共 〇 小時、服務 〇 位", "learned": "要用對方聽得懂的話說明〇〇，學會放慢速度與耐心。"},
+      {"label": "校內服務", "title": "圖書館志工", "description": "在〇〇協助〇〇工作。", "role": "負責〇〇", "achievement": "共 〇 小時", "learned": "學到〇〇，也更了解〇〇的流程。"}]},
+  "leadership": {"names": ["班長", "副班長", "學藝股長", "資訊股長", "資管科學會 活動長", "資訊社 社長"],
+    "templates": [
+      {"label": "班級幹部", "title": "資訊股長", "description": "負責班上〇〇（例如：電腦設備、線上表單、公告）。", "role": "主導〇〇，協調〇〇", "achievement": "專〇上下學期、處理 〇 件〇〇", "learned": "學會分配工作與提醒同學，遇到〇〇時用〇〇解決。"},
+      {"label": "社團或學會幹部", "title": "資管科學會 活動長", "description": "規劃〇〇活動，和老師、同學協調時間與經費。", "role": "負責活動企劃與分工", "achievement": "辦了 〇 場活動、約 〇 人參加", "learned": "第一次管理預算，學到〇〇。"}]},
+  "internship": {"names": ["暑期實習：資訊部門助理", "校外實習：網站維護助理", "校外實習：門市系統操作", "校內工讀：電腦教室管理"],
+    "templates": [
+      {"label": "資訊部門實習", "title": "暑期實習：資訊部門助理", "description": "在〇〇公司資訊部門實習，協助〇〇。", "role": "負責〇〇（例如：設備清單整理、網站測試）", "achievement": "共 〇 小時、完成 〇 份〇〇", "learned": "學到公司怎麼〇〇，課堂上的〇〇在實務上會用在〇〇。"}]},
+  "coursework": {"names": ["資料庫期末報告", "網頁設計期末作品", "程式設計小專題", "管理資訊系統個案報告", "系統分析與設計期末報告"],
+    "templates": [
+      {"label": "課堂期末作品", "title": "網頁設計期末作品", "description": "〇〇課的期末作品，主題是〇〇，用〇〇工具完成。", "role": "分組時負責〇〇", "achievement": "老師評語：〇〇／成績 〇 分", "learned": "做的過程遇到〇〇，後來用〇〇解決。"}]},
+  "award": {"names": ["校內程式設計比賽 第二名", "全勤獎", "模範生", "學業成績優良獎", "技藝競賽 佳作"],
+    "templates": [
+      {"label": "比賽得獎", "title": "校內程式設計比賽 第二名", "description": "由〇〇（頒發單位）頒發，因為〇〇獲獎。", "role": "負責〇〇", "achievement": "第〇名", "learned": "得獎讓我更有信心〇〇，接下來想挑戰〇〇。"}]},
+} %}
+<div class="field preset-box" data-presets-box>
+  <span class="field__label">常用範本 <small>點一下自動帶入句型，把「〇〇」改成自己的內容；已經打的字不會被蓋掉</small></span>
+  <div class="record-card__actions" data-preset-buttons></div>
+</div>
+<script type="application/json" data-presets>{{ presets|tojson }}</script>
+<datalist id="record-title-suggestions"></datalist>
+{% endif %}
+<label class="field">{% if fixed_project %}作品名稱{% else %}<span data-cat-text="title">{{ ct.title }}</span>{% endif %}<input name="title" value="{{ (v.title if v.title is defined else v.get('title', '')) or '' }}" placeholder="{{ '例如：校園導覽網站、社區文化短片' if fixed_project else ct.title_ph }}"{% if not fixed_project %} data-cat-placeholder="title_ph"{% endif %}{% if not fixed_project and is_new_record %} list="record-title-suggestions" autocomplete="off"{% endif %} required></label>
 <div class="field-row">
   <label class="field">年級
     <select name="school_year">
@@ -95,6 +132,44 @@
     form.querySelectorAll("[data-cat-text]").forEach(function (el) { var v = t[el.getAttribute("data-cat-text")]; if (v !== undefined) el.textContent = v; });
     form.querySelectorAll("[data-cat-placeholder]").forEach(function (el) { el.placeholder = t[el.getAttribute("data-cat-placeholder")] || el.placeholder; });
     form.setAttribute("data-category", cat);
+    renderPresets(cat);
+  }
+  // 常用範本與名稱建議（只在新增時出現）
+  var presetData = form.querySelector("[data-presets]");
+  var presets = presetData ? JSON.parse(presetData.textContent) : {};
+  var autoFilled = {};  // 範本帶入的值；欄位還是這個值時，換範本可以再換掉
+  function renderPresets(cat) {
+    var box = form.querySelector("[data-presets-box]");
+    if (!box) return;
+    var p = presets[cat];
+    var list = form.querySelector("#record-title-suggestions");
+    list.innerHTML = "";
+    (p ? p.names : []).forEach(function (name) { var o = document.createElement("option"); o.value = name; list.appendChild(o); });
+    var row = box.querySelector("[data-preset-buttons]");
+    row.innerHTML = "";
+    box.hidden = !p;
+    if (!p) return;
+    p.templates.forEach(function (tpl) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "button button--small button--line"; b.textContent = tpl.label;
+      b.addEventListener("click", function () { fillPreset(tpl); });
+      row.appendChild(b);
+    });
+  }
+  function fillPreset(tpl) {
+    var touched = 0;
+    ["title", "description", "role", "achievement", "learned"].forEach(function (key) {
+      var el = form.elements[key];
+      if (!el || !tpl[key]) return;
+      if (el.value.trim() === "" || el.value === autoFilled[key]) {
+        el.value = tpl[key]; autoFilled[key] = tpl[key]; touched += 1;
+        el.classList.remove("is-preset-filled"); void el.offsetWidth; el.classList.add("is-preset-filled");
+      }
+    });
+    var fold = form.querySelector(".story-fold");
+    if (fold && touched) fold.open = true;
+    var first = form.elements.description;
+    if (first && touched) first.focus();
   }
   form.addEventListener("change", function (e) { if (e.target.name === "category") apply(e.target.value); });
   var checked = form.querySelector('input[name="category"]:checked');
