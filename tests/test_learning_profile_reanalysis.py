@@ -153,7 +153,7 @@ def test_review_exposes_every_row_editable_fields_confidence_and_source(reviewed
     assert "92%" in page and "40%" in page and "未知" in page
     unknown_score = re.search(r'<small id="confidence-0-score"[^>]*>(.*?)</small>', page).group(1)
     assert "未知" in unknown_score and "0%" not in unknown_score
-    assert "OCR 信心" in page and "不代表正確率" in page
+    assert "把握程度" in page and "不代表讀對的比例" in page
     assert "synthetic-ocr" in page and "Check source" in page and "Review all fields" in page
     assert f"/documents/{doc_id}/courses/0/source" in page
     assert "Uncertain name" in page

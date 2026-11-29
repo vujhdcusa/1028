@@ -25,6 +25,18 @@
 - 修改檔案：`app/templates/student_graduation_check.html`（頂端總覽與左側區塊換成積木牆＋細項面板；右側下一步、學期預警、更正或諮詢、校方標準不變）、`app/static/css/student-v2/graduation.css`（最後加積木牆樣式）、`app/static/js/student-v2/graduation.js`（點積木切換細項、勾選課程寫進詢問內容）、`tests/test_graduation_dashboard_page.py`（入口從 4 個改 6 個、新增沒資料屆別顯示待確認的測試）、`tests/test_walk_fix_d.py`（入口數 4 改 6）。
 - 驗證：相關測試 123 項通過（畢業門檻頁、工作台、案件頁、學期預警、導覽、走查 B／D、背景方塊、標題位置、毛玻璃對比）。5102 測試站（重建的展示資料庫）用 111534903 實際看：電腦、平板 768、手機 390 都沒有橫向超出；深色與淺色主題都清楚；勾兩門課按確認，詢問框內容正確帶入課名。
 - 未做：沒跑完整測試；沒推送、沒合併；公開站 5097、測試站 5075 沒動。教師端畢業門檻頁不受影響（學生端專用模板與樣式）。
+## 2026-11-29（深夜）小修一批：下載提示、標出正在查看的學生、導師名單欄寬、確認頁白話用詞
+
+- 開發者：Claude（分支 `claude/p1130-small-fixes`）。
+- 目標：11/30 向指導老師報告前的小修。
+- 修改：
+  - 新增 `app/static/js/download-hint.js`：點 `.zip`、`.docx`、`.xlsx`、`.pdf`、`/download` 連結時顯示「正在準備下載／約 N MB／進度」，完成後收起，可取消。因 `base.html` 另有人在改，由 `upload-progress.js` 結尾載入。
+  - 新增 `app/templates/partials/viewing_student.html`，套在導師學生詳細頁、自傳審閱、自傳版本紀錄、缺曠查詢、科辦學生詳細頁、電子獎狀審核頁。
+  - `teacher_roster.html`：1100～1439 寬時班級併到姓名下、短欄表頭換行；1180 寬量到表格 981／框 890 → 890／890。
+  - 確認頁用詞改白話（`learning_profile_review.html`、`ocr_trace.py`、`upload_quality.py`、`ocr_pipeline.py`），同步改 3 個測試的預期文字。
+  - 歡迎頁四個按鈕的無障礙名稱、導覽框避開按鈕：先前已修好，這次只實際確認（歡迎頁四鈕都有名稱；活動與經歷頁沒有導覽框蓋住分頁）。
+- 驗證：相關 47 個測試檔 555 通過、1 略過、4 失敗；其中 2 個是本次改字造成、已修正並重跑相關 6 檔 131 通過；另 2 個（`test_e_certificate_switch_buttons`、`test_learning_profile_docx::test_course_table_has_labels_for_mobile_cards`）在未改動的基準版同樣失敗。測試站埠 5104 實際點過：名單匯出、備審 ZIP（約 13 MB）、各查看頁、確認頁。
+- 下一步／未做：電子獎狀審核頁沒有實際截圖；手機寬度沒有逐頁看；導師自傳審閱頁在 1180 寬中間欄很窄（原本就如此，本次未改）。
 
 ## 2026-11-29｜Claude｜標題修正與導師自傳履歷推送三個倉庫；公開站重開到 add820e0
 

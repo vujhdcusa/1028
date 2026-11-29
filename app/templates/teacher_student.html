@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/viewing_student.html" import viewing_student %}
 {% from "partials/nav.html" import masthead with context %}
 {% from "partials/files.html" import evidence_grid, lightbox with context %}
 {% set page_name = "teacher-student" %}
@@ -11,6 +12,7 @@
 
 {% block content %}
 <section class="work-shell" data-work-role="teacher">
+{{ viewing_student(student) }}
   <header class="work-heading">
     <div>
       <p class="small"><a href="{{ url_for('main.teacher_dashboard') }}">← 本班學生</a> · {{ student.student_profile.student_no }} · {{ student.student_profile.class_name }}</p>

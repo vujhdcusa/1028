@@ -664,7 +664,7 @@ def analyze(document_type, file_path, engine):
             "credential_analysis": credential_analysis, "credential_analyses": credential_analyses,
             "academic_summary": [], "raw_text": "\n\n".join(texts), "ocr_evidence": evidence,
             "unparsed_pages": unparsed_pages,
-            "warnings": ["OCR 信心分數不是正確率；請對照原圖核對，低分也不能自動改成高分。", *warnings],
+            "warnings": ["電腦讀字時的「把握程度」不等於讀對的比例；請對照原圖逐筆核對。", *warnings],
             "source": {"file_name": Path(file_path).name, "engine": engine,
                        "document_type": document_type, "page_count": len(evidence)},
             "source_file_available": True, "processing_steps": traces}

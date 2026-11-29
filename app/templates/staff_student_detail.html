@@ -1,10 +1,12 @@
 {% extends "base.html" %}
+{% from "partials/viewing_student.html" import viewing_student %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "staff-student-detail" %}
 {% block title %}{{ d.student.display_name }}｜全年級學生{% endblock %}
 {% block navigation %}{{ masthead(user, "全年級學生") }}{% endblock %}
 {% block content %}
 <section class="work-shell" data-work-role="staff">
+{{ viewing_student(d.student, {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade)) }}
   <header class="work-heading" data-tour="一位學生的完整資料（唯讀），由上往下看。" data-tour-order="1">
     <div>
       <p class="small"><a href="{{ url_for('staff.chief_students') }}">← 全年級學生</a> · {{ d.profile.student_no }} · {{ d.profile.class_name or "未填班級" }} · {{ {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade, "—") }}</p>

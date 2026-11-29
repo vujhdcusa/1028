@@ -1,0 +1,21 @@
+{# 11-29：導師、科助、主任看單一學生的頁面，頁首標出「正在查看：姓名、學號、班級」，
+   避免看錯人。用法：{% from "partials/viewing_student.html" import viewing_student %}{{ viewing_student(student) }} #}
+{% macro viewing_student(student, extra=None) %}
+{% set p = student.student_profile if student else None %}
+<div class="viewing-student" role="note" aria-label="目前查看的學生" data-viewing-student>
+  <span class="viewing-student__label">正在查看</span>
+  <strong class="viewing-student__name">{{ student.display_name }}</strong>
+  <span class="viewing-student__meta">學號 {{ p.student_no if p and p.student_no else "未填" }}</span>
+  {% if p and p.class_name %}<span class="viewing-student__meta">{{ p.class_name }}</span>{% endif %}
+  {% if extra %}<span class="viewing-student__meta">{{ extra }}</span>{% endif %}
+</div>
+<style>
+  .viewing-student{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;
+    margin:0 0 12px;padding:8px 14px;border-radius:10px;border:1px solid var(--line,#d5dbe3);border-left:4px solid var(--accent,#2563eb);
+    background:var(--sheet,#fff);color:var(--ink,#1f2933);box-shadow:0 2px 8px rgba(0,0,0,.06);font-size:15px;line-height:1.4}
+  .viewing-student__label{font-size:13px;color:var(--soft,#5b6675)}
+  .viewing-student__name{font-size:17px}
+  .viewing-student__meta{font-variant-numeric:tabular-nums}
+  @media print{.viewing-student{box-shadow:none}}
+</style>
+{% endmacro %}

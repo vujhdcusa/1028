@@ -220,7 +220,7 @@ def test_older_ocr_draft_offers_traditional_issuer_text_for_confirmation(tmp_pat
     page = client.get(f"/student/learning-profile/documents/{document_id}/review").get_data(as_text=True)
     assert "劳" not in page
     assert "丙级" not in page
-    assert "OCR 原文（繁體顯示）：勞助部發" in page
+    assert "電腦讀到的原文（繁體顯示）：勞助部發" in page
     assert 'name="credential_issuing_organization" value="勞動部"' in page
     assert "總編號不完整" in page
 

@@ -30,7 +30,7 @@ def test_image_credential_page_explains_label_matching():
 
 
 def test_other_steps_are_chinese_and_unknown_steps_are_marked():
-    assert "長邊 2400 像素" in describe_step({"step": "resolution_checked", "long_side": 2400, "level": "low"})
+    assert "最長的一邊 2400 像素" in describe_step({"step": "resolution_checked", "long_side": 2400, "level": "low"})
     assert "偏低" in describe_step({"step": "resolution_checked", "long_side": 2400, "level": "low"})
     assert "需要人工" in describe_step({"step": "credential_fields_parsed", "page": 1,
                                         "document_kind": "taiwan_technician_certificate", "needs_review": True})

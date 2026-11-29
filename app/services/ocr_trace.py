@@ -50,7 +50,7 @@ def _page_ocr(item):
 
 def _resolution(item):
     verdict = {"ok": "足夠", "low": "偏低，可能漏讀，已提醒逐筆核對", "too_small": "太低，仍照樣辨識，已警告手動核對補填"}.get(item.get("level"), "")
-    return f"檢查解析度：長邊 {item.get('long_side')} 像素（{verdict}）。"
+    return f"檢查圖片夠不夠清楚：最長的一邊 {item.get('long_side')} 像素（{verdict}）。"
 
 
 DEMO_NOTE = "（示範模式，沒有真的辨識）"
