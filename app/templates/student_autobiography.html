@@ -357,6 +357,8 @@
 
     {% if paper_data %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
+    {# W05（2026-11-30）：A4 改整頁一起捲、工具列黏頂、手機章節收合 #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/autobiography-scroll.css') }}">
     {# 融合 5 第 1 項（2026-11-26）：上方一列＋左目錄＋中間連續 A4＋右圖示軌與面板。電腦版照設計稿；平板目錄改抽屜；手機圖示軌在下方、面板從下方拉起。 #}
     <div class="bio-paper-workspace f5" data-page="student-portfolio-view" data-f5>
       <nav class="pv-inline-tools bio-paper-actions f5-top" data-inline-writing data-draft-id="{{ paper_data.draft_id }}" aria-label="備審編輯操作">
@@ -558,7 +560,8 @@
   <script src="{{ url_for('static', filename='js/autobiography-preview-mode.js') }}" defer></script>
   {# 融合 5 的寫作功能要等 A4 上的文字框建好，所以放在 A4 編輯程式後面 #}
   {% if paper_data %}<script type="application/json" id="f5-data">{{ f5_data|tojson }}</script>
-  <script src="{{ url_for('static', filename='js/bio-fusion5.js') }}" defer></script>{% endif %}
+  <script src="{{ url_for('static', filename='js/bio-fusion5.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/bio-fold.js') }}" defer></script>{% endif %}
   <div class="bio-main-layout" id="bio-editor" data-budget-total="{{ budget_total }}">
     <!-- 左側寫作欄 -->
     <div class="bio-editor-col">

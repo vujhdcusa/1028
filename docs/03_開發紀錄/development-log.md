@@ -110,6 +110,28 @@
 - 截圖：`instance/ui-audit/w07/`（before_*、after_*，含選單打開、按「問小助手」後）。
 - 測試：`test_student_sidebar_v3.py`（新增 2 項：手機底部只留底部列＋「問小助手」開得起來＋底部固定 ≤120px；短頁不再多 8px）、`test_apple_large_text.py`（手機圓鈕改為可不顯示）、`test_help_and_tour.py`、`test_nav_prefs.py`，共 126 項通過、1 項略過。學生端巡檢（`ui_audit.py --quick --roles student`，30 頁 × 375／1280）：沒有左右超出、沒有主控台錯誤、沒有頁面再多 1～16px；手機小助手圓鈕只剩寫自傳、實習履歷兩頁（那兩頁沒有底部列，刻意保留）、導覽邀請 0 頁。本分支沒有 `scriptseck.ps1`，沒跑。
 - 下一步：主控對話合併後，在總分支重跑學生端巡檢。
+## 2026-11-30｜Claude｜W05 自傳頁拿掉 A4 小框捲動、工具列黏頂、手機章節收合（分支 claude/p1130b-autobio-m）
+
+- 目標：企劃書 W05。自傳頁 `/student/autobiography`（含 `?program_id=`）A4 預覽框固定高度，手機 572px 框裡要捲 6023px、平板 880px 框裡捲 10689px、電腦 656px 框裡捲 10550px（兩層捲動）；手機 20 個可點元件高度不到 40px。
+- 做法：
+  - 新增 `app/static/css/autobiography-scroll.css`（只有自傳頁載入，實習履歷頁不受影響）：主體不限高度，整頁一起捲；工作區外框 `overflow:hidden` 改 `clip`（不然黏頂失效）；工具列黏在頁首下面、按鈕至少 44px；電腦、平板的目錄、面板、圖示軌黏在工具列下面；手機圖示軌黏在底部（右邊留位置給小助手圓鈕）、面板從底部拉起；從目錄跳章時章標題停在工具列下面。「全景」模式照舊（紙張區自己捲）。
+  - 新增 `app/static/js/bio-fold.js`：手機（≤720px）A4 章節用標題收合，預設只展開正在寫的那章（網址 #章節 → 上次打開的章 → 第一個還有【請補】的章 → 自傳章）；點標題展開並收起別章；標題列顯示該章還有幾處【請補】。手機校系名稱移到工具列上方，工具列只排一列。
+  - 紙張有縮放：`a4-fit.js` 把縮放比例寫進 `--a4-z`，紙上的小按鈕（@ 插入資料、從我的檔案選擇、目錄連結、姓名班級欄）在手機、平板螢幕上至少 44px；只影響螢幕，不影響列印與 Word。
+  - 原本依「紙張區自己捲」寫的功能改成跟著整頁捲：「到最底／回到頂端」、尋找、左側目錄標目前章（`bio-fusion5.js`）、切換整頁／100% 時保持位置（`a4-fit.js`）、放入章節的章節判斷（`autobiography-preview-mode.js` 的 IntersectionObserver 改用畫面）。跳到【請補】、先去補、尋找、自傳檢查跳段落前會先展開收起的章（`bio-fusion5.js`、`bio-style.js`）。
+  - 順手修：平板、1280 寬工具列右邊「送給導師」被切掉（「全景」鈕是後來插進工具列的，收納程式沒重算；收完 4 顆仍不夠）。收納程式改成工具列內容變了也重算，收完還擠就依序藏版本字數 → 圖示旁的字 → 校系名稱變短 → 存檔、送導師用短字。
+- 修改檔案：`app/templates/student_autobiography.html`（多載入一個樣式、一個腳本）、`app/static/css/autobiography-scroll.css`（新）、`app/static/js/bio-fold.js`（新）、`app/static/js/a4-fit.js`、`app/static/js/bio-fusion5.js`、`app/static/js/autobiography-preview-mode.js`、`app/static/js/bio-style.js`。沒改 `base.html`、`nav.html`、實習履歷頁、底部列。
+- 驗證（測試站 5123、示範學生 111534903，量法同 `ui_audit.py`）：
+
+  | 寬度 | 頁中頁捲動（改前 → 改後） | 小於 40px 的可點元件（改前 → 改後） | 頁長（屏） |
+  | --- | --- | --- | --- |
+  | 手機 375 | `.bio-a4-stage` 572/6023 → 0 | 20 → 0 | 2.29 → 3.58（紙張不再藏在框裡；章節收合後整份約 3.6 屏） |
+  | 平板 768 | 880/10689 → 0 | 10 → 0 | 1.92 → 11.5（平板不收合，整份 A4 直接捲） |
+  | 電腦 1280 | 656/10550 → 0（只剩左側選單 `.sidebar__scroll`，走查本來就不算） | 0 → 0 | 1.90 → 14.3 |
+
+  - 手機逐章展開檢查 12 章：每章展開時頁中頁 0、紙上小按鈕 0；工具列一列 55px、無橫向溢出；捲動時工具列停在 60px、圖示軌貼底；面板（我的資料）從底部拉起；尋找跳到收起的第 08 章會自動展開；目錄點 03／07 會展開並停在工具列下面。文字編輯模式也沒有頁中頁、工具列黏頂；全景模式紙張區照舊自己捲。
+  - 測試：`test_autobiography_fusion5.py`、`test_autobiography.py`、`test_apple_spacing.py`、`test_apple_contrast.py`、`test_autobiography_style.py`、`test_autobiography_review.py`、`test_autobiography_junior_blocked.py`、`test_portfolio_view.py` 共 153 個通過；其餘自傳相關測試見下一行。
+  - 截圖：`instance\w05-shots\`（`before_*` 改前、`v4_*` 與 `after_*` 改後；`_full` 是整頁）。
+- 下一步：平板、電腦 A4 仍是整份連續紙張（14 屏），之後可考慮平板也收合；手機圖示軌和右下小助手圓鈕位置，等 W07（底部固定元件）一起看。
 
 ## 2026-11-30｜Claude｜公開首頁第一幕資料夾又連在一起：根治並加自動測試（分支 claude/p1130-news）
 
