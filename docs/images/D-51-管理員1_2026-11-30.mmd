@@ -1,0 +1,10 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([開始]):::start --> B[管理員登入系統總覽] --> C{選擇工作}
+C -- 帳號 --> D[帳號管理與導師班級<br/>帳號清單標示延畢] --> E[給老師、科辦帳號身分組<br/>本人可切換目前身分] --> Z([結束]):::start
+C -- 批次新增學生 --> F[上傳 CSV 或 Excel<br/>預覽標出錯誤] --> F2[確認後才建立帳號] --> Z
+C -- Google 登入 --> G[只收學校網域信箱<br/>學號第 4～6 碼 534<br/>才自動建帳] --> G2[其他科別學號<br/>交給管理員處理] --> Z
+C -- 學校資料 --> H[二技升學校系、學校與地圖<br/>逐筆修改或匯入] --> Z
+C -- 課程規則 --> K[修業科目表<br/>課程與證照規則] --> Z

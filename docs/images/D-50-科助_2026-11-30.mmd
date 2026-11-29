@@ -1,0 +1,13 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+classDef note fill:#FFF7E0,stroke:#C9A227,color:#3A2E05;
+A([開始]):::start --> B[科助登入工作台] --> C{選擇工作}
+C -- 表單 --> I[手動建立或從<br/>學校網站更新表單] --> J[新表單等科主任<br/>核准才上架] --> Z([結束]):::start
+C -- 轉科與轉學生 --> D[核對轉科案件、確認抵免<br/>有問題：退回並記錄原因<br/>沒問題：送科主任確認] --> Z
+C -- 全年級學生 --> S[看成績、證照<br/>缺曠、獎懲<br/>看不到自傳與實習履歷] --> Z
+C -- 達成率與預警 --> M[按班、年級看<br/>點數字看名單] --> N[匯出 Excel] --> Z
+C -- 校內公告 --> Q[發布公告<br/>有日期的進對象行事曆] --> Z
+C -- 查紀錄 --> K[只看自己的<br/>操作紀錄] --> Z
+L[科助不能核准、重新上架表單<br/>也不能代替導師確認送審<br/>各項科主任可在<br/>「科助權限」關掉]:::note -.- C

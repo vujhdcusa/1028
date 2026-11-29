@@ -1,0 +1,11 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":300,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart LR
+classDef start fill:#E5F5E8,stroke:#51885F,color:#162D1D;
+classDef pending fill:#fff,stroke:#888,stroke-dasharray:5 3;
+A([開始]):::start --> B[管理員登入系統總覽] --> C{選擇工作}
+C -- 招生資料 --> D[升學管道與簡章 Agent<br/>核對招生資料及校系] --> E[確認後上架<br/>發布二技公告] --> Z([結束]):::start
+C -- 最新活動 --> N[資管科最新活動 Agent<br/>排程：每天、每週或關閉] --> N2[立即更新、看抓取狀態<br/>單則設定不在首頁顯示] --> Z
+C -- AI 紀錄 --> R[AI 執行紀錄與額度<br/>遮蔽姓名學號] --> Z
+C -- 系統設定 --> S[功能開關、OCR 辨識設定<br/>檔案存放、資安檢查] --> Z
+C -- 查核 --> G[查看操作紀錄<br/>與登入紀錄] --> Z
+C -- 找程式 --> P[顯示程式位置<br/>每頁列出路由、模板、樣式檔<br/>只有管理員看得到] --> Z

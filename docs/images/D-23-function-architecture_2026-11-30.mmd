@@ -1,0 +1,15 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Microsoft JhengHei","fontSize":"22px","primaryColor":"#E8F0FE","primaryTextColor":"#15233A","primaryBorderColor":"#5576A5","lineColor":"#455B77"},"flowchart":{"wrappingWidth":400,"nodeSpacing":25,"rankSpacing":45}}}%%
+flowchart TB
+  S[資管科智慧學習歷程系統]
+  S --> ST[學生]
+  S --> TE[班導師]
+  S --> OF[科助]
+  S --> CH[科主任<br/>含副主任、代理]
+  S --> AD[系統管理者]
+  S --> AI[資料整理與推薦]
+  ST --> ST1[目標校系、準備度<br/>基本分 20＋簡章配分<br/>備審：各校缺件、自傳<br/>我的資料總覽<br/>新增經歷範本<br/>畢業門檻 6 塊積木<br/>送導師確認、下載<br/>送審狀態、月曆]
+  TE --> TE1[送審件數、誰要關心<br/>學生名單、畢業門檻<br/>學生自傳、實習履歷<br/>段落註解、修改自傳<br/>確認或退回送審<br/>兼科辦可切換身分]
+  OF --> OF1[表單建立與更新<br/>轉科核對、抵免確認<br/>全年級學生資料<br/>看不到自傳、履歷<br/>達成率與預警<br/>發布校內公告<br/>各項科主任可關]
+  CH --> CH1[核准表單上架<br/>轉科、抵免確認<br/>指派導師班級<br/>科助、導師權限<br/>全年級學生唯讀<br/>延畢生代替導師確認<br/>達成率、全科辦紀錄]
+  AD --> AD1[帳號、身分組<br/>批次新增學生<br/>Google 只收 534<br/>校系、課程規則<br/>簡章 Agent<br/>最新活動 Agent<br/>AI 紀錄、功能開關<br/>顯示程式位置]
+  AI --> AI1[本機 OCR 辨識<br/>整理招生資料<br/>缺件提醒、推薦理由<br/>官網活動自動分類<br/>結果須經人確認]
