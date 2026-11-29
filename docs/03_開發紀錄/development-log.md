@@ -1,3 +1,10 @@
+## 2026-11-30｜Claude｜成績單來源說法更正；小字說明清單（分支 claude/p1130c-fixes）
+
+- 使用者更正：學校沒有電子成績單，只能到行政大樓 2 樓教務處前的學生繳費機列印紙本，學生再拍照或掃描上傳。系統原本寫「從學校系統下載成績單」「學務處印出的 PDF」都是錯的。
+- 改了：`app/content/help.py`（說明頁問答，縮到 70 字內）、`app/templates/learning_profile.html`、`learning_profile_upload.html`、`learning_profile_processing.html`、`app/services/upload_quality.py`（解析度太低的提示改成「掃描成 PDF 或近拍」）、`app/content/ocr_acceptance.py`；文件：安裝說明、指導老師待辦、展示流程腳本、講稿初稿、兩份預想問答。獎懲紀錄的「從學校系統下載」沒有改（使用者只更正成績單）。
+- 測試：上傳、說明、成績單、OCR 相關 338 項中 336 通過；`test_help_and_tour.py` 因說明超過 70 字失敗，縮短後 22 項全部通過；`test_learning_profile_docx.py::test_course_table_has_labels_for_mobile_cards` 在展示分支 1f361471 上本來就會失敗（找不到 `class="data-table course-table"`），不是這次造成的，另外處理。
+- 新工具 `scripts/collect_help_texts.py`：五種身分逐頁打開測試站，抓出畫面上所有小字說明與已收進「?」的說明，輸出 `docs/05_交接與專案管理/小字說明清單_2026-11-30.md`（畫面上 487 段、已收 103 段），給使用者看過再決定收進「?」。
+
 ## 2026-11-30｜Claude｜總分支 claude/p1130b-all 合併驗收、手機手感巡檢、最新活動頁縮短
 
 - 合併：企劃書 8 項（長清單分頁、實習履歷、自傳、行事曆、底部列與多 8px、畢業門檻與程式位置、今天要處理、OCR 進度）、11-30 版正式圖、手機鍵盤三問題，全部合進 `claude/p1130b-all`；只有開發日誌衝突，程式沒有衝突。

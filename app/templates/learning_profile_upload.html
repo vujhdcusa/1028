@@ -45,7 +45,7 @@
       {# 成績單和證照分開上傳，不讓學生選類型，避免傳錯地方 #}
       <input type="hidden" name="document_type" value="{{ document_type }}">
       <p class="upload-kind">
-        {% if document_type == "transcript" %}<b>成績單</b>：從學校系統下載，建議用列印版。
+        {% if document_type == "transcript" %}<b>成績單</b>：學校沒有電子成績單，請到行政大樓 2 樓教務處前的學生繳費機列印紙本，再拍照或掃描成 PDF 上傳（掃描最清楚）。
         {% else %}<b>證照</b>：證書正面的照片或 PDF。{% endif %}
       </p>
       {% if document_type == "credential" %}

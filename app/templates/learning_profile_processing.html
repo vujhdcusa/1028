@@ -50,7 +50,7 @@
           <a class="button button--quiet" href="{{ url_for('student.learning_profile_document_review', document_id=document.id, next=next_path) }}">改用手動輸入</a>
         </div>
         <ul class="ocr-failure__tips">
-          {% if is_transcript %}<li>從學校系統下載的 PDF 成績單最容易辨識。</li>{% endif %}
+          {% if is_transcript %}<li>紙本成績單用掃描器掃成 PDF 最容易辨識；用手機拍時，近拍、讓整頁填滿畫面、不要反光。</li>{% endif %}
           <li>拍照時讓整頁入鏡、不要斜拍或反光，長邊至少 2000 像素。</li>
           <li>手動輸入的資料一樣可以存成學習歷程。</li>
         </ul>

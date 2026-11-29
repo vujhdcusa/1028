@@ -27,9 +27,9 @@ def resolution_check(document_type, file_bytes, filename):
     if long_side < TRANSCRIPT_MIN_LONG_SIDE:
         return {"level": "too_small", "long_side": long_side,
                 "message": (f"這張圖片解析度太低（最長的一邊只有 {long_side} 像素），字太小，很多課程、學分或成績會讀不到。"
-                            "請逐筆對照原圖手動核對、補填；最好改傳學校系統下載的 PDF，或用手機近拍、讓整頁填滿畫面。")}
+                            "請逐筆對照原圖手動核對、補填；最好把紙本成績單用掃描器掃成 PDF，或用手機近拍、讓整頁填滿畫面。")}
     if long_side < TRANSCRIPT_RECOMMENDED_LONG_SIDE:
         return {"level": "low", "long_side": long_side,
                 "message": ("圖片中的文字可能不夠清楚，課程、學分或成績可能漏讀；"
-                            "請逐筆對照原圖，或改傳學校系統下載的 PDF。")}
+                            "請逐筆對照原圖，或把紙本成績單用掃描器掃成 PDF 再上傳。")}
     return {"level": "ok", "long_side": long_side, "message": ""}
