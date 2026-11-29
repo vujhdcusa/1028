@@ -130,6 +130,7 @@
     {% endif %}
     {% block scripts %}{% endblock %}
     <script src="{{ url_for('static', filename='js/typing-mode.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/keyboard-dismiss.js') }}" defer></script>
     {% set loc = code_locator_info() if code_locator_info is defined else none %}{% if loc %}{% include "partials/code_locator.html" %}{% endif %}{# 11-29 顯示程式位置：只有管理員有值，其他人不輸出 #}
   </body>
 </html>

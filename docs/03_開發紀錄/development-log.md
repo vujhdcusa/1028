@@ -1,3 +1,26 @@
+## 2026-11-30｜Claude｜手機鍵盤三個問題：平板輸入框放大、點空白收鍵盤、實習履歷下載列（分支 claude/p1130b-keyboard）
+
+- 目標：修手機手感巡檢找到的鍵盤問題（模擬，非真機）。
+- 查到的原因：
+  - 小於 16px 的輸入框都在平板寬度（721px 以上）：原本只有 720px 以下放大。iPhone 原始結果本來就是 0 個。
+  - 實習履歷「期間」欄 7px：它在手機、平板的 A4 預覽小圖裡（CSS `zoom` 0.31～0.48，WebKit 把縮放算進字級），整張紙是 `inert` 點不到，不是真的輸入框，所以不改。
+  - 「第 3 步下載」擋住欄位：同一個原因的誤報（巡檢聚焦不到 `inert` 裡的格子）。窄版預覽模式沒有任何可打字的欄位；放大編輯模式本來就不顯示下載列與 `.v3-tabbar`；其他頁打字時 `typing-mode.js` 會藏底部列。這一項沒有改程式。
+  - iPhone、iPad 收不起鍵盤：Safari 點空白處本來就不收。
+- 修改檔案：
+  - `app/static/css/apple-mobile.css`：`@media (pointer: coarse)` 輸入框至少 16px（紙上的 `.rz-page` 除外）。
+  - `app/static/js/keyboard-dismiss.js`（新）：手指點空白處讓輸入框失去焦點；捲動、拖曳、長按、點按鈕或連結或 label 不收。
+  - `app/templates/base.html`：只加一行載入上面的腳本。
+  - `tests/test_mobile_keyboard.py`（新，11 項）。
+- 驗證：
+  - 相關測試 5 檔 54 項通過（沒有跑完整測試與 `check.ps1`）。
+  - 巡檢（學生、導師、管理員，各 18 頁，巡檢副本多略過 `inert`）：字級小於 16px：iPad 46→0、iPhone 0→0、安卓 0→0；點空白收不起：iPhone 40→0、iPad 35→0、安卓 0→0；實習履歷被擋 0→0。
+  - iPad 仍有 2 個「被擋」（`/admin/accounts`、`/admin/classes`），改前改後相同，這次沒動。
+  - 電腦版 1280 寬 6 頁改前改後逐像素比對差異 0。
+- 下一步：
+  - 實習履歷「放大編輯」紙上的格子仍小於 16px（iPhone 實測電話欄 14.7px、期間欄 12px），iPhone 點了仍可能自動放大；要改得調整放大編輯的版面。
+  - 請用真的 iPhone 試一次點空白收鍵盤。
+  - `scripts/mobile_feel_audit.py` 還沒提交（在 `p1130b-all`），建議加上略過 `inert`，並讓點標題前立即捲回頂端。
+
 ## 2026-11-30｜Claude｜長清單分頁：全年級學生、達成率名單、操作紀錄（企劃書 W01～W03，分支 claude/p1130b-lists）
 
 - 問題：全站走查量到主任、科助 `/staff/students` 手機 276 屏（379 人一次全列）、`?status=check` 218 屏、`/staff/meeting/list` 203 屏、管理員 `/admin/audit-logs` 99 屏；第一屏被匯出、五顆狀態鈕、年級、班級、搜尋佔滿。

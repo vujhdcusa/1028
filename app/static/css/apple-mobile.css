@@ -228,3 +228,13 @@ html[data-staff-ui] .filter-chips { margin-block: 12px !important; }  /* 功能�
 html[data-staff-ui] .check-row { gap: 12px !important; }
 /* 操作紀錄表裡只有一兩個數字的連結（使用者編號） */
 html[data-staff-ui] td.mono a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+
+/* ---------- 手指操作的裝置：輸入框至少 16px（2026-11-30 手感巡檢） ----------
+   iPhone、iPad 點進小於 16px 的輸入框會自動放大畫面、打完不縮回。原本只有 720px 以下有放大（shell.css），平板沒有。
+   用 pointer: coarse 判斷，滑鼠操作的電腦版不變；不用 maximum-scale / user-scalable 擋縮放（視障者要能放大）。
+   實習履歷紙上的格子（.rz-page）不動：改字級會讓畫面上的 A4 版面和輸出不一樣。 */
+@media (pointer: coarse) {
+  html body :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]), select, textarea):not(.rz-page *) {
+    font-size: max(16px, 1em) !important;
+  }
+}
