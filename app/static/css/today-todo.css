@@ -1,0 +1,10 @@
+/* 工作台第一屏「今天有 N 件要你處理」（2026-11-30）。只放這一塊的樣式。 */
+.today-todo { margin: .75rem 0 1rem; }
+.today-todo h2 { margin: 0 0 .75rem; font-size: var(--fs-lg, 1.25rem); }
+.today-todo ul { display: grid; gap: 12px; max-width: 40rem; margin: 0; padding: 0; list-style: none; }
+.today-todo li { margin: 0; }
+.today-todo a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: .5rem 1rem;
+  border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--sheet); color: var(--ink); font-weight: 700; text-decoration: none; }
+.today-todo a:hover { background: var(--accent-soft); }
+/* 點「其他 N 件」「需要關心」跳下去時，不要被固定的頁首蓋住 */
+#today-more, #attention { scroll-margin-top: 88px; }

@@ -50,7 +50,7 @@ def test_local_demo_staff_dashboard_shows_seeded_certificate_when_enabled():
     client.post("/login", data={"username": "staff_demo", "password": "demo2026"})
 
     closed_dashboard = client.get("/staff/dashboard").get_data(as_text=True)
-    assert "0 件待處理" in closed_dashboard and "【測試】服務4" not in closed_dashboard
+    assert "件電子獎狀待核准" not in closed_dashboard and "【測試】服務4" not in closed_dashboard
     with app.app_context():
         db.session.add(SystemSetting(key=KEY, value="1"))
         db.session.commit()

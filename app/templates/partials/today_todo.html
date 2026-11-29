@@ -1,0 +1,13 @@
+{# 導師、主任、科助工作台第一屏（企劃書 A1，2026-11-30）：一句話＋最多三行，每行直接到處理的地方。
+   件數由路由的 _today_summary 整理，沿用首頁原本就有的統計；下面的卡片照舊。 #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/today-todo.css') }}">
+<section class="today-todo" data-today aria-labelledby="today-todo-title">
+  <h2 id="today-todo-title">{% if today.total %}今天有 {{ today.total }} 件要你處理{% else %}今天沒有要處理的事{% endif %}</h2>
+  {% if today.lines %}
+  <ul>
+    {% for row in today.lines %}
+    <li><a href="{{ row.href }}"><span>{{ row.text }}</span><span aria-hidden="true">→</span></a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

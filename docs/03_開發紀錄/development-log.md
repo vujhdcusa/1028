@@ -59,6 +59,19 @@
 - 驗證：點預覽第 1、3、6 頁都進入放大編輯並停在那一頁頂端；頁面勾選和紙上勾選雙向同步；沒有左右超出。截圖在 `instance\ui-audit\w04\`（改前 `before_375/768/1280.jpg`，改後 `after_375_top.jpg`、`after_375_preview.jpg`、`after_768.jpg`、`after_1280.jpg`）。
 - 測試：新增 `tests/test_grade_share_rules.py::test_phone_three_steps_keep_download_for_grade_four_and_five`；相關 7 個測試檔 140 項通過、1 項略過，加新測試後該檔 8 項通過。
 - 下一步：示範資料只有專五學生進得了實習履歷，專四（可編輯）只用自動測試驗；合併後用專四帳號在手機實際走一次。
+## 2026-11-30｜Claude｜工作台第一屏「今天有 N 件要你處理」（企劃書 A1，分支 claude/p1130b-today-todo）
+
+- 目標：導師、主任、科助打開首頁第一眼就知道今天有幾件事，點一行直接到處理的地方。
+- 做法：件數全部沿用首頁原有統計，`app/routes/main.py` 的 `_today_summary` 只收斂成一句話＋最多三行；超過三種時列前兩種，第三行「其他 N 件」跳到下面的卡片。0 件寫「今天沒有要處理的事」。
+  - 導師：等你確認的備審、班上需要關心的學生（跳到同頁清單）。
+  - 主任：電子獎狀、表單、轉科、轉學抵免待辦，再加「有缺口」「資料待確認」學生數。
+  - 科助：只列原本就有的待辦（照科助權限），沒有學生缺口統計，也沒有自傳相關項目。
+  - 科辦首頁原本標題下的長句與右上角「N 件待處理」改由這一塊取代；下面的卡片保留。
+- 修改檔案：`app/routes/main.py`、`app/templates/dashboard.html`、新增 `app/templates/partials/today_todo.html`、`app/static/css/today-todo.css`、`tests/test_today_todo.py`；舊斷言更新於 `tests/test_award_certificates.py`、`test_feature_switches.py`、`test_local_demo.py`。
+- 驗證：13 個相關測試檔 214 項通過、1 項失敗（`test_work_layer.py::test_teacher_dashboard_hides_retired_project_review`，側欄清單沒列到「學生自傳、實習履歷」，本次沒有改選單）。沒有跑完整測試。
+- 畫面（測試站 5127，375／768／1280）：改前沒有這一塊；改後整塊底部最高 370px，三種寬度第一屏都看得到全部分項，分項高 48px、左右超出 0。頁面長度增加約 0.2 屏（導師手機 2.5→2.7、主任手機 1.9→2.1）。逐行點過，目的頁的篩選件數一致。截圖在 `logs/shots/`。
+- 使用者決定（2026-11-30）：主任的「有缺口／資料待確認」學生算進「要你處理」，維持現狀（示範資料顯示 388 件）。
+- 下一步：合併回展示分支。
 
 ## 2026-11-30｜Claude｜公開首頁第一幕資料夾又連在一起：根治並加自動測試（分支 claude/p1130-news）
 
