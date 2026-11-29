@@ -46,7 +46,7 @@
     {# 11-30：TA 證明、服務證明上的科章。只限系統管理員；檔案存 instance/，不進版本控制；每次上傳寫操作紀錄。 #}
     <div class="seal-box" id="certificate-seal">
       <h4>證明書科章</h4>
-      <p class="small muted">有上傳才會在核准的 TA 證明書、服務證明書上蓋章；沒有就只顯示驗證碼。<strong>{{ seal_note }}</strong></p>
+      <p class="small muted">有上傳才會在核准的學校格式證明書上蓋章；沒有就只顯示驗證碼。科章圖只存在伺服器本機，不會上傳到其他地方。</p>
       <div class="seal-box__row">
         {% if seal_preview %}<img class="seal-box__img" src="{{ seal_preview }}" alt="目前的科章">{% else %}<p class="seal-box__none">尚未上傳科章</p>{% endif %}
         <form method="post" action="{{ url_for('admin.certificate_seal_upload') }}" enctype="multipart/form-data" class="seal-box__form">

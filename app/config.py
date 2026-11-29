@@ -66,7 +66,7 @@ class Config:
     # 備審打包寄到信箱時，附件超過這個大小（MB）就只寄下載連結（要登入才能下載）
     MAIL_MAX_ATTACHMENT_MB = float(os.getenv("MAIL_MAX_ATTACHMENT_MB", "15"))
     UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "instance/uploads")
-    # 證明書科章（2026-11-30）：空白＝instance/seals/dept-seal.png；只放本機、不進版本控制，使用需科長同意
+    # 證明書科章（2026-11-30）：空白＝instance/seals/dept-seal.png；只放本機、不進版本控制（2026-11-30 使用者確認專題可使用科章）
     CERT_SEAL_PATH = os.getenv("CERT_SEAL_PATH", "")
     
     max_mb = int(os.getenv("MAX_CONTENT_LENGTH_MB", "30"))

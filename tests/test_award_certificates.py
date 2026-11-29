@@ -63,8 +63,8 @@ def test_student_applies_and_body_is_prefilled(tmp_path):
 
     assert response.status_code == 302
     assert cert.status == "pending"
-    # 11-30 學校格式證明書：寫班級、姓名，不寫學號
-    assert "本校五專資訊管理科" in cert.body and "王小明同學" in cert.body and "111534995" not in cert.body
+    # 11-30 學校格式證明書：寫學號＋姓名，不寫班級
+    assert "本校五專資訊管理科 111534995 王小明 同學" in cert.body
     assert "114 學年度第 1 學期" in cert.body
     assert "協助資管科麗山國中社團活動共1次" in cert.body
     assert "1141學期" not in cert.body
@@ -268,7 +268,7 @@ def test_body_converts_grade_back_to_academic_year(tmp_path):
 
     _, cert = _apply(app)
 
-    assert "114 學年度第 1 學期" in cert.body and "四年甲班" in cert.body
+    assert "114 學年度第 1 學期" in cert.body and "年甲班" not in cert.body
 
 
 def test_approved_certificate_cannot_be_returned_or_reapproved(tmp_path):

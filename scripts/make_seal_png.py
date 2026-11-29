@@ -6,7 +6,7 @@
 
 做法在 app/services/seal_image.py（管理員在「功能開關」頁上傳照片時也用同一套）：
 用「藍色程度」（B 減去 R、G 平均）判斷哪裡是印泥，白紙與紙紋變透明，筆畫統一成印泥藍，裁掉四周空白。
-科章是學校真實印章：輸出檔只放 instance/（.gitignore 已排除），不提交；使用需科長同意。
+科章是學校真實印章：輸出檔只放 instance/（.gitignore 已排除），不提交、不推送（2026-11-30 使用者確認專題可使用科章）。
 """
 import sys
 from pathlib import Path

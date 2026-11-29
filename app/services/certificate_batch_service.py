@@ -9,7 +9,9 @@
   在學生的經歷新增一筆來源「科辦電子獎狀」的紀錄、寄站內通知、寫一筆 certificate.issue 操作紀錄；
   整批另外寫一筆 certificate.batch_issue（只記張數）。
 - 類別是「活動證明」（代碼 activity），只有科辦批量開立會用到，學生不能自己申請。
-- 不放科章圖檔（能不能放還沒確認）。
+- 2026-11-30 起也能選「證明書範本」的種類（電腦教室維修、證照輔導課助理、服務…與主任新增的）：
+  這時第二欄是職務或課名（範本用到 {職務}／{課名} 才必填）、第三欄可留空，學年度與學期由日期推算，
+  標題與內文照範本產生，用學校格式證明書（有科章就蓋章）。不選就是原本的「活動證明」。
 """
 import csv
 import io
@@ -43,6 +45,7 @@ class Row:
     day: date | None = None
     student: object = None
     error: str = ""
+    cert_title: str = ""  # 範本種類：照範本產生的標題（活動證明留空）
 
     @property
     def ok(self):
@@ -51,6 +54,8 @@ class Row:
     @property
     def record_title(self):
         """寫進學生經歷的標題；也用來判斷是不是已經開過同一張。"""
+        if self.cert_title:
+            return (f"{self.cert_title}：{self.activity}" if self.activity else self.cert_title)[:150]
         return f"{self.activity}：{self.content}"[:150]
 
 
@@ -85,9 +90,26 @@ def _cells(line):
     return [cell.strip() for cell in next(csv.reader(io.StringIO(line), delimiter=delimiter), [])]
 
 
-def parse_rows(text, today=None):
+def _template(kind):
+    if kind == KIND:
+        return None
+    from app.services import certificate_templates
+    template = certificate_templates.get(kind)
+    if not template or not template["active"]:
+        raise BatchRejected("請選擇證明書種類。")
+    return template
+
+
+def _school_values(row):
+    school_year = certificate_service.roc_year(row.day)
+    semester = 1 if row.day.month >= 8 or row.day.month == 1 else 2
+    return school_year, semester
+
+
+def parse_rows(text, today=None, kind=KIND):
     """把名單文字變成 Row 清單（空白列與欄位名稱列不算）；每列的問題寫在 row.error。"""
     today = today or date.today()
+    template = _template(kind)
     rows = []
     for line_no, line in enumerate((text or "").splitlines(), start=1):
         cells = _cells(line)
@@ -104,8 +126,14 @@ def parse_rows(text, today=None):
                 StudentProfile.query.filter(StudentProfile.student_no.in_({row.student_no for row in rows})).all()}
     seen = {}
     for row in rows:
-        missing = [name for name, value in zip(COLUMNS, (row.student_no, row.activity, row.content, row.date_text))
-                   if not value]
+        if template:
+            needs_second = bool(template["fields"] and set(template["fields"]) & {"職務", "課名"})
+            checks = (("學號", row.student_no), ("職務或課名", row.activity if needs_second else "-"),
+                      ("日期", row.date_text))
+            missing = [name for name, value in checks if not value]
+        else:
+            missing = [name for name, value in zip(COLUMNS, (row.student_no, row.activity, row.content, row.date_text))
+                       if not value]
         if missing:
             row.error = f"缺少{'、'.join(missing)}"
             continue
@@ -122,6 +150,11 @@ def parse_rows(text, today=None):
         if row.day > today:
             row.error = "日期在今天之後，活動結束後才能開證明"
             continue
+        if template:
+            from app.services import certificate_templates
+            school_year, semester = _school_values(row)
+            row.cert_title = certificate_templates.render(kind, certificate_service.template_values(
+                user, school_year, semester, job=row.activity, course=row.activity))[0]
         key = (row.student_no, row.activity, row.content)
         if key in seen:
             row.error = f"和第 {seen[key]} 列重複"
@@ -147,8 +180,9 @@ def body_for(row):
             f"於民國 {day.year - 1911} 年 {day.month} 月 {day.day} 日參加「{row.activity}」，{row.content}，特此證明。")
 
 
-def issue_rows(staff, rows, title=None):
+def issue_rows(staff, rows, title=None, kind=KIND):
     """把沒有問題的列各開一張（不 commit、不寄通知、不寫操作紀錄，由路由處理）。回傳建立的獎狀清單。"""
+    template = _template(kind)
     title = (title or "").strip()[:50] or certificate_service.KINDS[KIND]
     certs = []
     for row in rows:
@@ -157,16 +191,23 @@ def issue_rows(staff, rows, title=None):
         profile = row.student.student_profile
         school_year = certificate_service.roc_year(row.day)
         record = Portfolio(
-            student_id=row.student.id, title=row.record_title, category="activity",
+            student_id=row.student.id, title=row.record_title, category="service" if template else "activity",
             school_year=grade_for(school_year, profile.admission_year if profile else None) or school_year,
             semester=1 if row.day.month >= 8 or row.day.month == 1 else 2,
             source="department_certificate", status="confirmed",
         )
         db.session.add(record)
         db.session.flush()
+        if template:
+            from app.services import certificate_templates
+            semester = 1 if row.day.month >= 8 or row.day.month == 1 else 2
+            cert_title, body = certificate_templates.render(kind, certificate_service.template_values(
+                row.student, school_year, semester, job=row.activity, course=row.activity))
+        else:
+            cert_title, body = title, body_for(row)
         cert = AwardCertificate(
-            portfolio=record, kind=KIND, title=title,
-            issuer=certificate_service.DEFAULT_ISSUER, body=body_for(row),
+            portfolio=record, kind=kind if template else KIND, title=cert_title,
+            issuer=certificate_service.DEFAULT_ISSUER, body=body,
             **certificate_service.approval_fields(staff),  # 科助建立的先待核准
         )
         db.session.add(cert)

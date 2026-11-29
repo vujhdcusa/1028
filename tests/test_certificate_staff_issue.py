@@ -29,7 +29,7 @@ def test_staff_issues_service_certificate_directly(tmp_path):
         assert response.headers["Location"].endswith(f"/certificates/{cert.id}")
         assert cert.status == "approved" and cert.verify_code and cert.issued_on
         assert cert.kind == "service" and cert.title == "服務證明"
-        assert "四年甲班王小明同學" in cert.body and "111534995" not in cert.body  # 11-30 學校格式不寫學號
+        assert "111534995 王小明 同學" in cert.body  # 11-30 學校格式：學號＋姓名
         assert "114 學年度第 1 學期協助資管科課輔班擔任小老師" in cert.body
         record = cert.portfolio
         assert record.source == "department_certificate" and record.category == "service"

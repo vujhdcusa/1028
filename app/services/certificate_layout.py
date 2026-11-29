@@ -1,6 +1,6 @@
 """學校格式證明書（2026-11-30 使用者：開證照輔導班擔任 TA 一定要有證明書，格式照學校實際的樣子）。
 
-TA 證明、服務證明用學校公文式證明書：直式 A4、白底、標楷體。
+證明書範本的各種分類（電腦教室維修、證照輔導課助理、服務、課程 TA、其他職務與主任新增的）用學校公文式證明書：直式 A4、白底、標楷體。
   左上校徽＋「康寧學校財團法人康寧大學」→ 置中「{職務}證明書」→ 右側小字字號
   → 內文 → 特此證明 → 資訊管理科＋科章 → 最下面「中 華 民 國 年 月 日」字距拉開 → 驗證碼與驗證網址小字。
 活動證明、科學會證明等其他種類照舊用「獎狀」外框（templates/certificate.html 下半段）。
@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from app.services import seal_image
 
-SCHOOL_KINDS = ("ta", "service")
+LEGACY_KINDS = ("club", "activity")  # 這兩種照舊用獎狀外框；其他（範本分類）都用學校格式
 SCHOOL_NAME = "康寧學校財團法人康寧大學"
 NUMBER_PREFIX = "康商資字第"
 ISSUER_LINE = "資訊管理科"
@@ -31,7 +31,7 @@ PAGE = (1654, 2339)  # A4 直式，約 200 dpi
 
 
 def is_school_style(cert):
-    return cert.kind in SCHOOL_KINDS
+    return cert.kind not in LEGACY_KINDS
 
 
 def heading(cert):

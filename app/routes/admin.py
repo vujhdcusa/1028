@@ -1145,13 +1145,13 @@ def _render_feature_switches(status=200, **context):
         preview = "data:image/png;base64," + base64.b64encode(seal_image.seal_path().read_bytes()).decode()
     return render_template("admin_feature_switches.html", user=get_current_user(),
                            switches=feature_switches.status(), seal_preview=preview,
-                           seal_note=seal_image.CONSENT_NOTE, **context), status
+                           **context), status
 
 
 @admin_bp.post("/admin/certificate-seal")
 @role_required("admin")
 def certificate_seal_upload():
-    """上傳或替換證明書科章（2026-11-30）：只限系統管理員，存 instance/，寫操作紀錄。科章使用需科長同意。"""
+    """上傳或替換證明書科章（2026-11-30）：只限系統管理員，存 instance/，寫操作紀錄（2026-11-30 使用者確認專題可使用科章）。"""
     from app.services import audit_service, seal_image
     uploaded = request.files.get("seal")
     if not uploaded or not uploaded.filename:

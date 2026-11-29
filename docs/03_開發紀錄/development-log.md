@@ -1,3 +1,20 @@
+## 2026-11-30｜Claude｜證明書多種職務、證明書範本（可改文字、可新增分類）、內文改學號＋姓名（分支 claude/p1130c-ta-cert）
+
+- 目標（使用者補充，經另一個對話轉達）：內文改成「本校五專資訊管理科 {學號} {姓名} 同學於…擔任資訊管理科{職務}，認真負責、表現卓越。」不寫班級；證明書要有多種職務（電腦教室維修人員、證照輔導課助理〔TA〕、服務），文字依分類可編輯，之後科上多一種證明書由主任或管理員自己新增。2026-11-30 使用者確認專題可使用科章（頁面不再寫「需科長同意」；科章檔仍只放 instance、不提交、不推送）。
+- 修改檔案：
+  - `app/services/certificate_templates.py`（新）：證明書範本。內建 電腦教室維修（`lab_maintenance`）、證照輔導課助理（TA，`cert_tutor`）、服務（`service`）、課程 TA（`ta`）、其他職務（自填，`other`）；每份有分類名稱、標題、內文句型、結語，可用 `{學號}{姓名}{學年度}{學期}{職務}{課名}`。新增的分類代碼 `c1`、`c2`…，可停用不刪除；內建的不能停用、只能改文字。存在 `system_settings`，每個欄位一筆（`cert_tpl.<代碼>.<欄位>`，因為 value 只有 255 字），不加資料表、不做資料庫遷移；修改、新增、停用都寫操作紀錄。
+  - `app/services/certificate_service.py`：`default_body`、`staff_issue` 改用範本；`template_values`、`default_title`；拿掉班級換算。學生自己申請的規則不變（服務、TA）。
+  - `app/routes/certificate.py`、`app/templates/staff_certificate_templates.html`（新）：「證明書範本」頁 `/staff/certificate-templates`（主任、副主任、系統管理員）；開立頁先選種類、帶出範本句子，範本用到 `{課名}`／`{職務}` 才顯示那一格；清單頁類別名稱改從範本來。
+  - `app/services/certificate_batch_service.py`、`app/templates/staff_certificate_batch.html`：批次開立可選範本種類（第二欄填職務或課名、第三欄可留空，學年度、學期由日期推算）；不選仍是原本的活動證明。
+  - `app/services/certificate_layout.py`：除了科學會、活動證明，其他種類都用學校格式。
+  - 科章說明：`app/services/seal_image.py`、`app/routes/admin.py`、`app/templates/admin_feature_switches.html`、`app/config.py`、`scripts/make_seal_png.py`。
+  - `scripts/run_demo.py`：示範改開「證照輔導課助理證明」與「電腦教室維修人員證明」各一張（假學生林小美，僅為測試資料）。
+  - 測試：`tests/test_ta_certificate_school_format.py` 補 4 項（各種職務開立、改範本只影響新證明書而舊的與驗證不變、新增與停用分類、批次選種類）；舊測試依「學號＋姓名」調整。
+- 驗證：
+  - `tests/test_ta_certificate_school_format.py` 14 項通過；證明書、批次、開關、示範資料相關 6 個檔 87 項通過。
+  - 測試站 5133：開立頁選「證照輔導課助理（TA）」會帶出範本句子、只顯示課名欄（全站「小字收進 ?」會把句子藏起來，加 `data-no-tip` 保留）；證明書範本頁正常；示範的電腦教室維修人員證明書、證照輔導課助理證明書電腦版與手機版（375 寬沒有左右超出）截圖；列印成 PDF 1 頁、209.9×297.0 mm。截圖在 `D:\democase\ai\logs\test-runs\ta-shots\`（不提交）。
+- 還沒做：已核准的舊證明書不補產生圖片；批量選「活動證明」仍是舊外框；完整測試沒有跑。
+
 ## 2026-11-30｜Claude｜TA 證明書照學校格式、科章去背與上傳、證明書圖片進學生檔案（分支 claude/p1130c-ta-cert）
 
 - 目標：使用者 11-30：開證照輔導班擔任 TA 一定要有證明書，格式照學校實際的證明書（範本只看版面，含真實姓名與字號的照片不進程式、文件、提交）。電子獎狀功能開關預設改成開啟。
