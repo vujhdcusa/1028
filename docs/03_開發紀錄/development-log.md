@@ -1,3 +1,10 @@
+## 2026-11-29｜Claude｜「加目標校系後留在原頁」合進展示分支
+
+- 使用者說「合進展示版」。側欄分支先前已由另一個對話合進展示分支（`b6f1005d`），這次只差 `841c7fd0`（加目標不跳頁）；合併提交 `2e33ac88`。
+- 衝突：只有開發日誌，兩邊的新節都保留。程式檔自動合併，沒有資料庫遷移變動。
+- 驗證（展示分支，逐檔）：`test_target_add_stay.py` 5、`test_twotech_preferences.py` 6、`test_end_to_end_mainline.py` 1、`test_main_line_routes.py` 12、`test_student_page_consistency.py` 5，全部通過。
+- 未推送；公開站要重開才會套用。
+
 ## 2026-11-29｜Claude｜加目標校系後留在原頁，可以連續加好幾個（分支 claude/sidebar-1128）
 
 - 目標：11-26 錄音老師說「加一個就跳到別頁、要回來才能加下一個，很不人性化」。
