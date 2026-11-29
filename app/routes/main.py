@@ -609,6 +609,17 @@ def _teacher_attention(students):
     return teacher_attention.review_counts(students), attention
 
 
+def _today_summary(items):
+    """工作台第一屏「今天有 N 件要你處理」（企劃書 A1）。items：[(件數, 分項文字, 連結)]，件數沿用首頁原有統計。
+    0 件的不列；超過三種時列前兩種，其餘併成一行指到下面的卡片，讓各行加起來仍等於總數。"""
+    items = [item for item in items if item[0]]
+    total = sum(count for count, _text, _href in items)
+    if len(items) > 3:
+        rest = sum(count for count, _text, _href in items[2:])
+        items = items[:2] + [(rest, f"其他 {rest} 件", "#today-more")]
+    return {"total": total, "lines": [{"text": text, "href": href} for _count, text, href in items]}
+
+
 @main_bp.get("/teacher/dashboard")
 @role_required("teacher")
 def teacher_dashboard():
@@ -624,8 +635,15 @@ def teacher_dashboard():
     else:
         pending_href = None
     review_counts, attention = _teacher_attention(students)
+    waiting = review_counts["pending"]
+    today = _today_summary([
+        (waiting, f"{waiting} 份備審等你確認",
+         pending_href or url_for("main.teacher_roster", status="pending", class_name=selected_class or None)),
+        (len(attention), f"{len(attention)} 位學生需要關心", "#attention"),
+    ])
     return render_template(
         "dashboard.html",
+        today=today,
         title="教師工作台",
         user=user,
         classes=classes,
@@ -847,16 +865,25 @@ def staff_dashboard():
         certificate_count = pending_certificates.count()
         certificate_rows = pending_certificates.order_by(AwardCertificate.created_at, AwardCertificate.id).limit(5).all()
     is_chief = staff_roles.is_chief(user)
+    todos = _staff_todos(user, is_chief)
+    attention = _chief_attention() if is_chief else []
+    today = _today_summary(
+        [(certificate_count, f"{certificate_count} 件電子獎狀待核准", url_for("certificate.staff_list"))
+         if show_e_certificate else (0, "", "")]
+        + [(count, f"{count} 件{label}", href) for label, count, href, _hint in todos]
+        + [(count, f"{count} 位學生{label}", href) for label, count, href, _hint in attention]
+    )
     return render_template(
         "dashboard.html",
+        today=today,
         title="主任工作台" if is_chief else "科辦工作台",
         user=user,
         show_e_certificate=show_e_certificate,
         staff_is_chief=is_chief,
         staff_pending_certificates=certificate_count,
         staff_certificate_rows=certificate_rows,
-        staff_todos=_staff_todos(user, is_chief),
-        staff_attention=_chief_attention() if is_chief else [],
+        staff_todos=todos,
+        staff_attention=attention,
     )
 
 

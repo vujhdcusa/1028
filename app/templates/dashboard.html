@@ -17,6 +17,7 @@
   <header class="work-heading" data-tour="你的工作台：每天先看這頁，只放現在要處理的事。" data-tour-order="1">
     <div><h1>{{ user.display_name|teacher_title }}</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}先看等你確認的備審和有缺口的學生，其他內容從下面的入口或上方分頁進去。</p></div>
   </header>
+  {% include "partials/today_todo.html" %}
   {% include "partials/announcement_home.html" %}
   {% include "partials/teacher_class_filter.html" %}
   <form method="post" action="{{ url_for('main.teacher_class_summary') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="class_name" value="{{ selected_class }}"><button class="button button--small button--line" type="submit">產生目前班級的資料摘要</button><small>僅傳送匿名總數，資料少於 5 人時只顯示本機統計；不包含缺曠。</small></form>
@@ -51,21 +52,14 @@
   </div>
 </section>
 {% elif user.role == "staff" %}
-{% set staff_total = staff_pending_certificates + staff_todos|sum(attribute=1) %}
-{% set ns_todo = namespace(texts=(["有 %d 件電子獎狀待核准"|format(staff_pending_certificates)] if staff_pending_certificates else [])) %}
-{% for label, count, _href, _hint in staff_todos %}{% set ns_todo.texts = ns_todo.texts + ["%s %d 件"|format(label, count)] %}{% endfor %}
-{% set todo_texts = ns_todo.texts %}
 <section class="work-shell work-shell--wide" data-work-role="staff" data-work-queue>
-  <header class="work-heading" data-tour="你的工作台：右上角寫今天有幾件待處理。" data-tour-order="1">
-    <div>
-      <h1>{{ title }}</h1>
-      <p>{% if todo_texts %}{{ todo_texts|join("、") }}。{% else %}目前沒有待處理的事項。{% endif %}</p>
-    </div>
-    <span class="queue-badge{% if staff_total %} queue-badge--strong{% endif %}">{{ staff_total }} 件待處理</span>
+  <header class="work-heading" data-tour="你的工作台：標題下面寫今天有幾件要處理，點一行直接去處理。" data-tour-order="1">
+    <div><h1>{{ title }}</h1></div>
   </header>
+  {% include "partials/today_todo.html" %}
   {# 主任端走查 2026-11-26：先放「等你處理」與「要留意的學生」數字，每張卡直接連到處理的地方 #}
   {% if staff_todos or staff_attention %}
-  <div class="work-metrics staff-todo" data-staff-todos>
+  <div class="work-metrics staff-todo" id="today-more" data-staff-todos>
     {% for label, count, href, hint in staff_todos %}
     <a class="work-metric work-metric--link" href="{{ href }}"><span>{{ label }}</span><strong>{{ count }}</strong><small>{{ hint }}</small></a>
     {% endfor %}

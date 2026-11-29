@@ -97,7 +97,6 @@ def test_hidden_certificate_has_no_entries_and_urls_do_not_break(app):
     chief = login(app, "chief")
     dashboard = page(chief, "/staff/dashboard")
     assert "電子獎狀" not in dashboard  # P1-16：不再寫「電子獎狀功能目前關閉」，也不顯示獎狀卡
-    assert "0 件待處理" in dashboard
     for path in ("/staff/certificates", "/staff/certificates/new", "/staff/certificates/batch", "/certificates/1"):
         html = page(chief, path)
         assert "此功能目前未開放" in html and "回我的工作台" in html
@@ -127,7 +126,7 @@ def test_open_certificate_restores_entries_and_counts_pending(app):
     switch(app, "e_certificate", True)
     chief = login(app, "chief")
     dashboard = page(chief, "/staff/dashboard")
-    assert "有 1 件電子獎狀待核准" in dashboard and "1 件待處理" in dashboard  # P1-16：件數算進電子獎狀
+    assert "1 件電子獎狀待核准" in dashboard  # P1-16：件數算進電子獎狀
     assert 'href="/staff/certificates"' in dashboard  # 側欄與常用工作都有入口
     assert "此功能目前未開放" not in page(chief, "/staff/certificates")
     assert "電子獎狀" in page(chief, "/help")

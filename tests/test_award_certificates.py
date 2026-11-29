@@ -223,7 +223,7 @@ def test_staff_dashboard_shows_pending_certificate_count(tmp_path):
     for username in ("staff", "assistant"):
         client = client_for(app, username)
         html = client.get("/staff/dashboard").get_data(as_text=True)
-        assert "1 件待處理" in html
+        assert "1 件電子獎狀待核准" in html
         assert f'href="/staff/certificates/{cert_id}"' in html
         assert 'id="staff-certificates"' in html
         if username == "assistant":
@@ -243,8 +243,8 @@ def test_staff_dashboard_hides_disabled_awards_and_keeps_role_entries(tmp_path, 
     html = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    assert "0 件待處理" in html
-    assert "目前沒有待處理的事項" in html
+    # 企劃書 A1：關掉獎狀後科助沒有待辦；主任仍有「資料待確認」的學生要看
+    assert ("今天沒有要處理的事" in html) == (username == "assistant")
     assert "電子獎狀" not in html  # 走查 P1-16（2026-11-25）：隱藏時完全不提電子獎狀，不再寫「功能目前關閉」
     assert 'id="staff-certificates"' not in html
     assert f'href="/staff/certificates/{cert_id}"' not in html
