@@ -178,8 +178,10 @@
         // 11-29 使用者：「拍一張全部一次出現，沒有一張一張慢慢浮現」「拼圖拼太快」。
         // 進場的 --t（-1 → 0）原本在換幕途中就跑完，停住時已全部出現。改成從上一幕開始離開，
         // 一路跑到這一幕停留區的最後才到 0：換幕途中先出現一部分，停住後再一張一張補上。
-        var enter = clamp((raw - (k - 1 + HOLD)) / 1, 0, 1);
-        var tt = raw <= k + HOLD ? (k === 0 ? 0 : enter - 1) : clamp(d, 0, 1);
+        // 最後一幕捲到底就是 C−1，沒有後面的停留區：進場要在捲到底之前跑完（11-29 使用者：「資料都還沒收進去變壓縮」）
+        var endAt = Math.min(k + HOLD, C - 1 - 0.08);
+        var enter = clamp((raw - (k - 1 + HOLD)) / (endAt - (k - 1 + HOLD)), 0, 1);
+        var tt = raw <= endAt ? (k === 0 ? 0 : enter - 1) : clamp(d, 0, 1);
         ch.style.setProperty("--t", tt.toFixed(3));
         ch.style.setProperty("--tc", clamp(d, -1, 1).toFixed(3));   // 字幕照原本的時間到位，停住時不再移動
         ch.style.setProperty("--vis", vis.toFixed(3));
