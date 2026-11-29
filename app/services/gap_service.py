@@ -131,7 +131,9 @@ def analyze_gap(student, program, journey=None, evidence=None):
     evidence = evidence or student_evidence(student, journey)
     required = package_exclusion.required_keys(program)
     items = []
-    weighted, total_weight = 0.0, 0
+    # 11-29 走查 R12：還沒對應到資料類別的項目也要算進分母，否則只對應到「成績 40%」的校系會顯示 100%。
+    # 這些項目系統看不到，準備度記 0；unmapped_weight 讓畫面說明「有幾 % 要自己準備」。
+    weighted, total_weight, mapped_weight, unmapped_weight = 0.0, 0, 0, 0
     for item in program.items:
         keys = item.category_keys
         record_keys = [key for key in keys if key in CATEGORY_KEYS]
@@ -140,10 +142,13 @@ def analyze_gap(student, program, journey=None, evidence=None):
         have = [key for key in record_keys if levels[key] > 0]
         missing = [key for key in record_keys if levels[key] == 0]
         if not keys:
-            fraction, status = None, "prepare"  # 簡章項目還沒對應到資料類別：不列入
+            fraction, status = None, "prepare"  # 簡章項目還沒對應到資料類別：系統看不到，記 0 分但配分仍算
+            total_weight += item.weight_percent or 0
+            unmapped_weight += item.weight_percent or 0
         else:
             fraction = sum(levels.values()) / len(keys)
             total_weight += item.weight_percent
+            mapped_weight += item.weight_percent
             weighted += item.weight_percent * fraction
             if fraction == 1:
                 status = "complete"
@@ -171,7 +176,8 @@ def analyze_gap(student, program, journey=None, evidence=None):
     for entry in items:
         open_part = 0 if entry["fraction"] is None else 1 - entry["fraction"]
         entry["gain"] = round(entry["weight"] * open_part / total_weight * 100) if total_weight else 0
-    readiness = round(weighted / total_weight * 100) if total_weight else None
+    # 全部項目都沒對應時仍是「算不出來」（None），不顯示 0%
+    readiness = round(weighted / total_weight * 100) if mapped_weight else None
     missing_keys = sorted({key for item in items for key in item["missing"]}, key=CATEGORY_KEYS.index)
     # 最該先補的項目：補滿可加最多的那一個
     open_items = [item for item in items if item["gain"] > 0]
@@ -181,6 +187,7 @@ def analyze_gap(student, program, journey=None, evidence=None):
         "priority_id": priority["id"] if priority else None,
         "items": items,
         "readiness": readiness,
+        "unmapped_weight": unmapped_weight,
         "missing_keys": missing_keys,
         "documents": sorted({key for item in items for key in item["documents"]}),
     }
