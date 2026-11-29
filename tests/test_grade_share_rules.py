@@ -104,3 +104,17 @@ def test_preference_ranking_opens_at_grade_five(app):
     page = client.get("/student/targets").get_data(as_text=True)
     assert "專五上學期再排正式志願順序" in page
     assert client.post("/student/targets/preferences", data={"move": "up", "move_id": "1"}).status_code == 403
+
+
+def test_phone_three_steps_keep_download_for_grade_four_and_five(app):
+    """W04（11-30）：手機、平板窄版單欄三步；底部那顆下載鈕專四、專五都有，專五仍然沒有存檔鈕。"""
+    _grade(app, 4)
+    page = login(app, "stu").get("/student/internship-resume").get_data(as_text=True)
+    assert "css/resume-phone.css" in page and "js/resume-phone.js" in page
+    assert "第 1 步" in page and "第 2 步" in page and "data-phone-pages" in page
+    assert 'class="button rz-phone-dl__button" type="submit" name="action" value="download"' in page
+    assert "下載 Word（約 5 秒）" in page
+    _grade(app, 5)
+    page = login(app, "stu").get("/student/internship-resume").get_data(as_text=True)
+    assert "data-resume-closed" in page and 'value="save"' not in page
+    assert page.count('value="download"') == 2  # 電腦版工具列一顆、窄版底部一顆

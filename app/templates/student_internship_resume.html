@@ -9,6 +9,7 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-writing-layout.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-zoom.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/resume-phone.css') }}">
 <script src="{{ url_for('static', filename='js/student-writing-layout.js') }}" defer></script>
 {{ page_band("實習履歷", [("我的五年", url_for('main.student_dashboard'))]) }}
 <div class="page page--banded resume-page resume-page--editor" data-resume-page>
@@ -23,7 +24,8 @@
     <svg class="resume-lead__piece" viewBox="-30 -30 160 160" aria-hidden="true"><path d="{{ piece_d }}"/></svg>
     <div>
       <h2>整理你的學校格式實習履歷</h2>
-      <p>左邊是學校格式的履歷，右邊是你的資料：拖進去、貼圖，不想放的取消勾選，最後下載 Word。</p>
+      <p class="rz-wide-only">左邊是學校格式的履歷，右邊是你的資料：拖進去、貼圖，不想放的取消勾選，最後下載 Word。</p>
+      <p class="rz-phone-only" data-phone-only>三步就好：勾選資料、看預覽、按最下面「下載 Word」。</p>
     </div>
   </section>
 
@@ -121,6 +123,11 @@
 
     <label class="writing-jump rz-editonly" data-writing-jump hidden>前往履歷頁 <select aria-label="前往履歷頁"><option value="">選擇頁面</option></select></label>
 <div class="rz-layout">
+      {# 手機、平板窄版（W04，11-30）：第 2 步的標題；「放大編輯」由 resume-phone.js 搬進來 #}
+      <div class="rz-phone-step rz-phone-step--preview" data-phone-only data-phone-preview-head>
+        <h2 class="rz-phone-step__title"><span class="rz-phone-step__no">第 2 步</span>看預覽</h2>
+        <p class="small muted">點任一頁放大來看、改格子裡的字；灰掉的頁面下載時不會放。</p>
+      </div>
       <div class="rz-paper" data-paper data-no-stack data-tour="這是學校格式的履歷，空格直接填。" data-tour-order="1">
         {# 版面照資管科「02_學生實習履歷」：封面、履歷表、自傳、成績單、證照、（競賽）、缺曠記錄，A4 直式、白底黑字、標楷體 #}
         {% set ns = namespace(m={}) %}
@@ -304,6 +311,15 @@
       <aside class="rz-side" data-side data-tour="右邊是你的資料，拖進左邊的格子就好。" data-tour-order="2" aria-label="我的資料">
         <button type="button" class="rz-side__handle" data-side-toggle aria-expanded="false" aria-controls="rz-side-body">我的資料<span class="rz-side__handle-hint" data-side-hint></span><span aria-hidden="true" class="rz-side__chev">‹</span></button>
         <div id="rz-side-body" class="rz-side__body">
+  <div class="rz-phone-step" data-phone-only>
+    <h2 class="rz-phone-step__title"><span class="rz-phone-step__no">第 1 步</span>勾選要放的資料</h2>
+    <p class="small muted">整列都可以點；不想放的取消勾選。</p>
+  </div>
+  {# 手機：成績單、證照、競賽、缺曠記錄這幾頁要不要放；勾選框由 resume-phone.js 產生，和紙上每頁上方的勾選同步 #}
+  <section class="rz-side__block rz-phone-pages" data-phone-only data-phone-pages>
+    <h3>要放進履歷的頁面</h3>
+    <div class="rz-phone-pages__list" data-phone-pages-list></div>
+  </section>
   <div class="rz-side__heading">
     <h2 class="rz-side__title">我的資料</h2>
     <button type="button" class="button button--small button--line rz-side__all" data-side-all aria-pressed="false">看全部</button>
@@ -403,6 +419,10 @@
       </div>
       </aside>
     </div>
+    {# 手機、平板窄版第 3 步：固定在底部的一顆下載鈕（專五唯讀也能下載） #}
+    <div class="rz-phone-dl" data-phone-only>
+      <button class="button rz-phone-dl__button" type="submit" name="action" value="download">第 3 步　下載 Word（約 5 秒）</button>
+    </div>
   </form>
   {% endif %}
 </div>
@@ -410,7 +430,7 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-zoom.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-history.js') }}" defer></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-zoom.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-history.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-phone.js') }}" defer></script>
 <script>
   (function () {
     var mobile = window.matchMedia("(max-width: 899px)");
