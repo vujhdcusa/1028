@@ -1,3 +1,12 @@
+## 2026-11-29｜Claude｜學生歡迎頁整頁偏右修正（展示分支）
+
+- 使用者：「這個歡迎頁怎麼是歪的」（回饋紀錄第 4 項）。
+- 原因：新版版面打開後，學生頁 `<html>` 帶 `data-staff-ui="student"`，`app/static/css/staff-shell.css` 用 `html[data-staff-ui] body` 一律留出側欄寬；歡迎頁沒有側欄，內容一樣被推右 280px。
+- 修正：只有頁面上有 `#staff-sidebar` 時才留空間（`body:has(#staff-sidebar)`，靠右側欄同樣處理）；手機寬度的「不留空間」規則同時寫上 `:has` 版本，避免優先權被新規則蓋掉。
+- 修改檔案：`app/static/css/staff-shell.css`、新增 `tests/test_shell_no_sidebar_offset.py`、回饋紀錄。
+- 驗證：新測試修改前 1 項失敗、修改後 2 項通過；`test_css_integrity.py` 2、`test_staff_shell.py` 30、`test_student_sidebar_v3.py` 67（1 略過）通過。5085 測試站：歡迎頁標題中心 960＝畫面中心 960（1920 寬）、手機 188＝188；有側欄的二技頁仍留 280px，手機 0，沒有橫向超出。
+- 未推送；公開站要重開才會套用。
+
 ## 2026-11-29｜Claude｜官網最新活動推送三個倉庫；公開站重開到 61f54de0
 
 - 使用者：「重開並推送」。推送前掃描沒有金鑰；`codex/oral-aligned-1124` 用完整網址推到小組 GitHub、小組 GitLab、個人 solo（26115178 → 61f54de0），三邊核對一致，沒有強制覆蓋、沒動 main。
