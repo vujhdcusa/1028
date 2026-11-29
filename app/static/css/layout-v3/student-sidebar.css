@@ -890,3 +890,11 @@ html.a4-full :is(.topbar, .v3-tabbar, .v3-files, .v3-edge, .assistant, #staff-si
 [data-layout="v3"] .sidebar__head .sidebar__fold { margin-left: 0 !important; }
 [data-layout="v3"] .sidebar__head .sidebar__close { margin-left: 0 !important; }
 /* 側欄長按排序、改名、儲存列的樣式搬到 layout-v3/nav-sort.css（11-29 開放給全體使用者） */
+
+/* 11-29：手機底部列中間的資料夾鈕要和左右圖示同一條水平中線（使用者：「圖標要依據排版置中水平對齊，這裡跑掉了」）
+   原本資料夾圖案中心比整列高 5px、頂端凸出底部列。可按範圍保留 44px（觸控規則），資料夾圖案高 40 在鈕裡置中，
+   整顆鈕中心對齊底部列中線：列底 8px＋列高 50÷2＝33px，鈕底＝33−44÷2＝11px。 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] .v3-files { height: 44px; align-items: center; bottom: calc(11px + env(safe-area-inset-bottom)); }
+  html[data-layout="v3"] .v3-files__face { height: 40px; }
+}
