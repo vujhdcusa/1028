@@ -11,6 +11,23 @@
     button.addEventListener("click", function () { window.print(); });
   });
 
+  // 手機：「看整月」展開或收合月曆（寬螢幕本來就看得到，這顆鈕不顯示）
+  var toggle = root.querySelector("[data-month-toggle]");
+  function setMonth(open) {
+    root.classList.toggle("is-month-open", open);
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle.firstElementChild.textContent = open ? "收起整月" : "看整月";
+    toggle.lastElementChild.textContent = open ? "▴" : "▾";
+  }
+  if (toggle) {
+    toggle.addEventListener("click", function () { setMonth(!root.classList.contains("is-month-open")); });
+    setMonth(root.classList.contains("is-month-open"));
+    // 換月份、套用分類後回到頁面：手機直接停在月曆那裡，不要停在上面的清單
+    if (location.hash === "#schedule-month" && root.classList.contains("is-month-open") && toggle.offsetParent) {
+      window.addEventListener("load", function () { toggle.scrollIntoView({ block: "start" }); });
+    }
+  }
+
   var form = root.querySelector("[data-month-filter]");
   if (form) {
     form.addEventListener("change", function (event) {
@@ -32,7 +49,7 @@
   function detailIsBeside() {
     var detail = root.querySelector("[data-month-detail]");
     var grid = root.querySelector(".smonth__grid");
-    return detail && grid && detail.getBoundingClientRect().left > grid.getBoundingClientRect().left + 10;
+    return detail && grid && detail.getBoundingClientRect().left >= grid.getBoundingClientRect().right - 10;
   }
 
   function loadDay(url) {

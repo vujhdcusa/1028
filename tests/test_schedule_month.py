@@ -168,3 +168,31 @@ def test_page_puts_upcoming_first_and_keeps_grid_cells_first_with_data_day(app):
     assert month.index("smonth__next") < month.index("smonth__grid")
     assert "data-print-calendar" in month and 'href="#calendar"' in month  # 列印與同步收在同一個選單
     assert month.index('data-day="') > month.index("smonth__grid")  # 「接下來」不用 data-day，測試與 JS 只認格子
+
+
+def test_soon_groups_this_week_and_next_week_then_a_few_later():
+    # 2026/04/10 是週五：本週到 4/11（六），下週 4/12～4/18
+    rows = [ev("now", "進行中的事", datetime(2026, 4, 9, 9, 0), datetime(2026, 4, 11, 17, 0)),
+            ev("gone", "本週已過", datetime(2026, 4, 6, 9, 0)),
+            ev("n", "下週的事", datetime(2026, 4, 15, 9, 0)),
+            ev("l1", "之後一", datetime(2026, 4, 20, 9, 0)), ev("l2", "之後二", datetime(2026, 5, 1, 9, 0)),
+            ev("l3", "之後三", datetime(2026, 6, 1, 9, 0)), ev("l4", "之後四", datetime(2026, 7, 1, 9, 0))]
+    groups = {g["key"]: g for g in schedule_month.soon(rows, date(2026, 4, 10))}
+    assert [r["name"] for r in groups["this"]["rows"]] == ["進行中的事"]
+    assert groups["this"]["rows"][0]["day"] == date(2026, 4, 10)  # 進行中的算在今天
+    assert [r["name"] for r in groups["next"]["rows"]] == ["下週的事"]
+    assert groups["next"]["rows"][0]["countdown"] == "還有 5 天"
+    assert [r["name"] for r in groups["later"]["rows"]] == ["之後一", "之後二", "之後三"]
+    assert groups["this"]["range"] == "4/5～4/11" and groups["next"]["range"] == "4/12～4/18"
+
+
+def test_page_has_two_week_list_before_collapsible_month(app):
+    client = app.test_client()
+    login(client)
+    page = client.get("/student/schedule").get_data(as_text=True)
+    month = page[page.index("data-schedule-month"):]
+    assert month.index("smonth__soon") < month.index("data-month-toggle") < month.index("smonth__grid")
+    assert "本週" in month and "下週" in month and "看整月" in month
+    assert "is-month-open" not in page
+    # 帶了月份、日期或篩選＝使用者正在看月曆，整月先展開
+    assert "is-month-open" in client.get("/student/schedule?month=2026-04").get_data(as_text=True)

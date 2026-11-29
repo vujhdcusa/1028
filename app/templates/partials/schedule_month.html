@@ -8,7 +8,9 @@
 {% set selected_iso = month.selected.isoformat() if month.selected else '' %}
 {% set is_this_month = month.month == month.today.replace(day=1) %}
 {% set weekday_names = '一二三四五六日' %}
-<section class="sheet mb-1 smonth" id="schedule-month" aria-labelledby="smonth-title" data-schedule-month>
+{# 11-30 W06：手機預設看「本週＋下週」清單，整月收在「看整月」裡；網址帶月份、日期或篩選時先展開 #}
+{% set month_open = request.args.get('month') or request.args.get('day') or request.args.get('filtered') %}
+<section class="sheet mb-1 smonth{% if month_open %} is-month-open{% endif %}" id="schedule-month" aria-labelledby="smonth-title" data-schedule-month>
   <div class="smonth__next" aria-labelledby="smonth-next-title">
     <h2 id="smonth-next-title" class="smonth__next-title">接下來</h2>
     {% if upcoming %}
@@ -29,7 +31,29 @@
     {% endif %}
   </div>
 
-  <div class="smonth__bar">
+  <div class="smonth__soon">
+    {% for group in month.soon %}
+    {% if group.rows or group.key != 'later' %}
+    <h2 class="smonth__soon-title">{{ group.label }}{% if group.range %}<span class="muted">{{ group.range }}</span>{% endif %}</h2>
+    {% if group.rows %}
+    <ol class="smonth__agenda-list smonth__soon-list">
+      {% for item in group.rows %}
+      <li class="is-{{ item.state }}" data-color="{{ item.color }}">
+        <a href="{{ url_for(calendar_view, month=item.day.strftime('%Y-%m'), day=item.day.isoformat(), _anchor='month-detail', **filter_args) }}">
+          <span class="smonth__agenda-date">{% if item.day.year != month.today.year %}<small class="smonth__year">{{ item.day.year }} 年</small>{% endif %}{{ item.day.month }}/{{ item.day.day }}<small>（{{ weekday_names[item.day.weekday()] }}）</small></span>
+          <span class="smonth__agenda-name"><i class="smonth__swatch" aria-hidden="true"></i>{% if item.tag %}<span class="smonth__next-tag">{{ item.tag }}</span>{% endif %}{{ item.short }}</span>
+          <span class="smonth__count is-{{ item.state }}">{% if item.day == month.today and item.countdown == '進行中，今天結束' %}今天{% else %}{{ item.countdown }}{% endif %}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="muted smonth__empty">{{ group.label }}沒有行程。</p>{% endif %}
+    {% endif %}
+    {% endfor %}
+    <button class="button button--line smonth__toggle" type="button" data-month-toggle aria-expanded="{{ 'true' if month_open else 'false' }}" aria-controls="smonth-bar"><span>看整月</span> <span aria-hidden="true">▾</span></button>
+  </div>
+
+  <div class="smonth__bar" id="smonth-bar">
     <nav class="smonth__nav" aria-label="切換月份">
       <a class="smonth__arrow" href="{{ url_for(calendar_view, month=month.prev.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}" aria-label="上個月（{{ month.prev.month }} 月）" title="上個月">‹</a>
       <h2 id="smonth-title">{{ month.month.year }} 年 {{ month.month.month }} 月</h2>
@@ -76,9 +100,9 @@
       {% for week in month.weeks %}{% for cell in week %}
       {% set day_url = url_for(calendar_view, month=month_key, day=cell.day.isoformat(), _anchor='month-detail', **filter_args) %}
       <div class="smonth__cell{% if not cell.in_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}{% if loop.first or loop.last %} is-weekend{% endif %}" role="gridcell" data-day="{{ cell.day.isoformat() }}"{% if cell.is_selected %} aria-current="date"{% endif %}>
-        <a class="smonth__num" href="{{ day_url }}" data-day-link aria-label="{{ cell.day.month }} 月 {{ cell.day.day }} 日{% if cell.is_today %}（今天）{% endif %}，{{ cell.count }} 筆行程">{{ cell.day.day }}</a>
-        {% for item in cell['items'] %}<a class="smonth__chip is-{{ item.state }}{% if loop.index > 2 %} smonth__chip--extra{% endif %}" href="{{ day_url }}" data-day-link title="{{ item.name }}" data-category="{{ item.category }}" data-color="{{ item.color }}">{% if item.time %}<b>{{ item.time }}</b> {% endif %}{{ item.short }}</a>{% endfor %}
-        {% if cell.count > 2 %}<a class="smonth__more" href="{{ day_url }}" data-day-link>還有 {{ cell.count - 2 }} 筆</a>{% endif %}
+        <a class="smonth__num" href="{{ day_url }}" data-day-link aria-label="{{ cell.day.month }} 月 {{ cell.day.day }} 日{% if cell.is_today %}（今天）{% endif %}，{{ cell.count }} 筆行程"><span>{{ cell.day.day }}</span></a>
+        {% for item in cell['items'] %}<span class="smonth__chip is-{{ item.state }}{% if loop.index > 2 %} smonth__chip--extra{% endif %}" title="{{ item.name }}" data-category="{{ item.category }}" data-color="{{ item.color }}">{% if item.time %}<b>{{ item.time }}</b> {% endif %}{{ item.short }}</span>{% endfor %}
+        {% if cell.count > 2 %}<span class="smonth__more">還有 {{ cell.count - 2 }} 筆</span>{% endif %}
       </div>
       {% endfor %}{% endfor %}
     </div>

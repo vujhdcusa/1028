@@ -107,7 +107,7 @@
         {% if target.schedule %}看上面的{{ target.schedule.channel_label }}日程。
         {% else %}{{ target.channel_label }}時程依各校簡章，請看學校招生網站。
         {% endif %}
-        {% for link in target.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}
+        <span class="smonth__links">{% for link in target.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% endfor %}</span>
         <div class="smonth__target-dates" data-target-dates>
           {% for row in target.dates %}
           <form method="post" action="{{ url_for('student.calendar_event_delete', event_id=row.id) }}" class="smonth__target-date" data-confirm="確定要刪除「{{ row.title }}」嗎？刪除後無法復原。">
