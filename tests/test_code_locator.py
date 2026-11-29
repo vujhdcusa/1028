@@ -30,6 +30,7 @@ def login(app, username):
 def test_admin_sees_template_view_and_css_with_full_paths(app):
     html = login(app, "loc-admin").get("/admin/accounts").get_data(as_text=True)
     assert 'data-code-loc' in html and "js/code-locator.js" in html
+    assert 'aria-label="程式位置（只有管理員看得到）"' in html  # 11-30 W11：收起時只是小圓點，要有無障礙名稱
     root = os.path.dirname(app.root_path)
     assert "app/routes/admin.py" in html and "accounts()" in html  # 路由函式：檔案、函式名、行號
     assert "app/templates/admin_accounts.html" in html or "app/templates/admin/" in html  # 畫面模板

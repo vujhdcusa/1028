@@ -8,7 +8,7 @@
 {% endmacro %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/code-locator.css') }}">
 <div class="code-loc" data-code-loc>
-  <button type="button" class="code-loc__toggle" data-code-loc-toggle aria-pressed="false" aria-controls="code-loc-panel" title="只有管理員看得到">程式位置</button>
+  <button type="button" class="code-loc__toggle" data-code-loc-toggle aria-pressed="false" aria-controls="code-loc-panel" aria-label="程式位置（只有管理員看得到）" title="程式位置（只有管理員看得到）"></button>
   <section class="code-loc__panel" id="code-loc-panel" data-code-loc-panel hidden aria-labelledby="code-loc-title">
     <header class="code-loc__head">
       <h2 id="code-loc-title">這一頁的程式位置</h2>

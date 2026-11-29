@@ -17,6 +17,15 @@
     - 三種寬度第一屏都看得到第一位學生（手機第一列在 273px，篩選展開時 597px，螢幕高 812）；手機、平板小於 40px 的可點元件 0 個；左右超出 0。
   - 截圖：`instance/ui-audit/w01-w03/before/`、`instance/ui-audit/w01-w03/after/`（每頁 `<名稱>_<寬度>.png`）。
 - 下一步：合進總分支後重跑全站走查；工作台 `_chief_attention()`（`app/routes/main.py`）仍呼叫完整的 `students()`，可改用 `summaries()` 加快（不在這次範圍）。
+## 2026-11-30｜Claude｜W08 畢業門檻科目清單列、W11 程式位置小圓點（分支 claude/p1130b-grad-locator）
+
+- 目標：走查 W08（手機展開細項後 47 個小於 40px 的項目，實際是 20px 勾選框）、W11（管理員「程式位置」鈕蓋住表格按鈕）。
+- W08（`app/templates/student_graduation_check.html`、`app/static/css/student-v2/graduation.css`）：科目改清單列（科目名、學期學分／分數／類別、狀態），整列可點，勾選框可點範圍 44px（看起來仍是 22px）；手機、平板的麵包屑與「上傳這學期的成績單」連結也加到 44px。積木沒動。
+- W11（`app/static/css/code-locator.css`、`app/templates/partials/code_locator.html`）：收起時只是左下角 44px 小圓點（名稱「程式位置（只有管理員看得到）」）。901px 以上放在側欄底部，打開時面板靠右、頁面讓出同寬；900px 以下排在頁面最下面左邊（固定浮著一定會蓋到捲過去的按鈕）。`base.html`、`nav.html`、底部列沒改。
+- 數字：手機 375 展開必修細項，小於 40px 的項目 47／49 個（兩個示範學生）→ 0；列高最小 39px → 48.9px。`/admin/accounts` 捲整頁時與浮動鈕重疊的按鈕 1280：20、768：20、375：62 → 0；`/admin/im-news`（128 則消息）1280、768、375 與側欄收合都是 0。
+- 測試：`test_graduation_dashboard_page.py` 加 1 項、`test_code_locator.py` 加 1 個檢查（先確認失敗）；相關 9 個測試檔共 110 項通過。沒跑完整測試。
+- 還沒做：「沒過」「還沒修」的列沒有學期與學分（`graduation_board.py` 沒給這兩個值，本次只改模板與樣式）；1280 寬打開程式位置面板時，最新活動表格最右欄要在表格內左右捲才看得全；900px 以下要捲到頁面最下面才按得到小圓點。
+- 截圖：`D:\democase\ai\.worktrees\p1130b-grad-locator\instance\ui-w08w11`（`before_*`、`after_*`）。
 
 ## 2026-11-30｜Claude｜公開首頁第一幕資料夾又連在一起：根治並加自動測試（分支 claude/p1130-news）
 
