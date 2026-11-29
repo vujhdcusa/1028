@@ -265,7 +265,7 @@
       {# 地圖彈出視窗用（2026-11-16）：data-readiness 準備度、data-missing 還缺什麼、data-next／data-gain 先補哪一項 #}
       {% set hint = (gap_hints or {}).get(program.id, {}) %}
       <li data-region="{{ program_region.get(program.id, '') }}" data-school="{{ program.school_name }}" data-readiness="{{ gap.readiness if gap.readiness is not none else '' }}" data-missing="{{ hint.missing }}" data-next="{{ hint.next }}" data-gain="{{ hint.gain }}"{% for name, value in program_facets[program.id].items() %} data-f-{{ name }}="{{ value }}"{% endfor %}{% if program.id in map_hidden_ids %} data-map-off{% endif %}{% if program.id in filter_hidden_ids %} data-filter-off{% endif %}{% if is_hidden %} hidden{% endif %}>
-        <details class="target-program" id="target-program-{{ program.id }}"{% if program_filter == program.id|string %} open{% endif %}>
+        <details class="target-program" id="target-program-{{ program.id }}"{% if program_filter == program.id|string or (added_program|default("")) == program.id|string %} open{% endif %}>
           <summary class="target-ranking__row target-program__summary">
             <span class="target-ranking__name"><span class="target-ranking__number">{{ shown.n if not is_hidden else loop.index }}.</span> {{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span>{% if program.id in home_program_ids %} <span class="tag">本科</span>{% endif %}{% if chosen %} <span class="tag tag--info">已選</span>{% endif %}</span>
             <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
@@ -273,6 +273,7 @@
             <span class="target-program__hint">查看採計與操作 ↓</span>
           </summary>
           <div class="target-program__detail">
+            {% if (added_program|default("")) == program.id|string and chosen %}<p class="flash target-program__added" role="status">已加入目標校系。可以繼續加下一個，或按下面「看還缺什麼」。</p>{% endif %}
             <div>
               <p class="muted small">{{ program.admission_year }} 學年度 · {{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}</p>
               {% if program.admission_category == "日間部申請入學" %}<p class="small muted">下列為書審內部比例，另計統測。</p>{% endif %}

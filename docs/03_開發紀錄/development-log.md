@@ -1,3 +1,18 @@
+## 2026-11-29｜Claude｜加目標校系後留在原頁，可以連續加好幾個（分支 claude/sidebar-1128）
+
+- 目標：11-26 錄音老師說「加一個就跳到別頁、要回來才能加下一個，很不人性化」。
+- 做了什麼：
+  - 校系清單按「設為目標校系」後回到同一頁，保留原本的篩選條件（例如 `track`、`major`），捲到剛加的那一列並自動打開，列裡寫「已加入目標校系。可以繼續加下一個，或按下面『看還缺什麼』」。不再直接跳到缺件頁。
+  - 推薦排序頁、推薦排序詳細頁的「設為目標校系」表單帶站內 `next`，加完回推薦排序頁，頁首顯示「已加入目標校系：校名 科系」；`next` 只接受站內路徑（沿用 `safe_next`）。
+  - 已經是目標校系的再按一次：也留在原頁、打開那一列，不新增重複資料。
+  - 跳回那一列時不被上方固定列蓋住（`scroll-margin-top`）；說明列在電腦版橫跨兩欄。
+- 修改檔案：`app/routes/student.py`（`target_list`、新增 `_back_after_target_add`）、`app/templates/partials/target_explorer.html`、`app/templates/student_matching.html`、`app/templates/student_matching_detail.html`、`app/static/css/design-system.css`、`tests/test_end_to_end_mainline.py`（舊斷言改成留在原頁）、新增 `tests/test_target_add_stay.py`。
+- 驗證：
+  - `tests/test_target_add_stay.py` 5 項，修改前 5 項全部失敗、修改後 5 項通過。
+  - 相關測試逐檔：`test_twotech_preferences.py` 6 通過、`test_end_to_end_mainline.py` 1 通過、`test_main_line_routes.py` 12 通過、`test_student_page_consistency.py` 5 通過。
+  - 5081 測試站（複製的資料庫）用學生帳號實際按：電腦 1280 連續加兩所都留在原頁、列自動打開；手機 375 加完自動切到「探索校系」分段並捲到那一列。
+- 下一步：側欄分支合進展示版後公開站才看得到；準備度算法（基本分）等使用者決定。
+
 ## 2026-11-29｜Claude｜身分組第二份檢視合進展示分支
 
 - 使用者同意後，把 `claude/review-roles-1129`（`28486d0f`）合進展示分支（合併提交 `b2574346`）：再給老師身分不清掉職級、資料字典 77 張表。
