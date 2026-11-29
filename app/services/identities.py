@@ -64,7 +64,9 @@ def grant(actor, user, role, job_title=None, other=""):
     _ensure_current_row(user, actor)
     row = UserIdentity.query.filter_by(user_id=user.id, role=role).first()
     if row:
-        row.job_title = title
+        if role == "staff":  # 老師的 job_title 是職級（例如副教授），再給一次老師身分不能把它清掉（11-29 檢視）
+            row.job_title = title
+        title = row.job_title
     else:
         row = UserIdentity(user_id=user.id, role=role, job_title=title, granted_by=actor.id)
         db.session.add(row)
