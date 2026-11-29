@@ -6,7 +6,7 @@
 - 數字：手機 375 展開必修細項，小於 40px 的項目 47／49 個（兩個示範學生）→ 0；列高最小 39px → 48.9px。`/admin/accounts` 捲整頁時與浮動鈕重疊的按鈕 1280：20、768：20、375：62 → 0；`/admin/im-news`（128 則消息）1280、768、375 與側欄收合都是 0。
 - 測試：`test_graduation_dashboard_page.py` 加 1 項、`test_code_locator.py` 加 1 個檢查（先確認失敗）；相關 9 個測試檔共 110 項通過。沒跑完整測試。
 - 還沒做：「沒過」「還沒修」的列沒有學期與學分（`graduation_board.py` 沒給這兩個值，本次只改模板與樣式）；1280 寬打開程式位置面板時，最新活動表格最右欄要在表格內左右捲才看得全；900px 以下要捲到頁面最下面才按得到小圓點。
-- 截圖：`D:democasei.worktreesp1130b-grad-locatorinstanceI-w08w11`（`before_*`、`after_*`）。
+- 截圖：`D:\democase\ai\.worktrees\p1130b-grad-locator\instance\ui-w08w11`（`before_*`、`after_*`）。
 
 ## 2026-11-30｜Claude｜公開首頁第一幕資料夾又連在一起：根治並加自動測試（分支 claude/p1130-news）
 
