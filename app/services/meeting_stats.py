@@ -82,7 +82,7 @@ def _facts(student, active_ids):
         reasons.append(REASON_ABSENCE)
     return {
         "student": student, "student_no": profile.student_no, "name": student.display_name,
-        "class_name": profile.class_name or "未分班", "grade": current_grade(profile.admission_year),
+        "class_name": profile.class_name or ("延畢" if profile.deferred_graduation else "未分班"), "grade": current_grade(profile.admission_year),
         "cohort": profile.admission_year, "grad": overall,
         "certs": CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").count(),
         "has_targets": bool(targets), "review_done": "confirmed" in reviews, "returned": returned,

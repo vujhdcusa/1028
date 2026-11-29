@@ -406,7 +406,8 @@ class DemoRequestHandler(WSGIRequestHandler):
 
 # 既有的展示資料庫是 create_all 建的、沒有遷移紀錄：新版加的欄位在這裡補上（只加可空白的新欄位，不改不刪資料）
 NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE")),  # 2026-11-27 校內公告日期
-               "users": (("password_unset", "BOOLEAN NOT NULL DEFAULT 0"),)}  # 2026-11-29 備用密碼
+               "users": (("password_unset", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-11-29 備用密碼
+               "student_profiles": (("deferred_graduation", "BOOLEAN NOT NULL DEFAULT 0"),)}  # 2026-11-29 延畢生
 
 
 def add_missing_columns():
@@ -422,6 +423,17 @@ def add_missing_columns():
                 if name not in have:
                     connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {kind}"))
                     print(f"資料庫補欄位：{table}.{name}")
+
+
+def mark_deferred_demo():
+    """11-29 延畢生：把高峰名單的 6 位延畢生標上延畢（獨立區塊，灌名單的程式由別的對話維護）。"""
+    from datetime import date
+    from app.services import deferred_graduation
+    from app.services.journey_service import academic_year_of
+    marked = deferred_graduation.mark_demo_students(academic_year_of(date.today()) - 5)
+    db.session.commit()
+    if marked:
+        print(f"延畢生標示：{marked} 位")
 
 
 def main():
@@ -470,11 +482,13 @@ def main():
             seed()
             from app.services import roster_seed  # 11-28 高峰名單：老師 21、科助 1、學生 376
             roster_seed.seed()
+            mark_deferred_demo()
             kept = restore_admin_security(saved_admin)
     else:
         with app.app_context():
             db.create_all()  # 只補新資料表（例如 11-28 的 user_passkeys），不動既有資料
             add_missing_columns()
+            mark_deferred_demo()
             kept = bool(User.query.filter_by(username="admin").first().two_factor_enabled)
     print(f"展示網站：http://127.0.0.1:{port}")
     print(f"帳號（密碼都是 {DEMO_PASSWORD}）：學生 113534901、113534902、111534903｜導師 teacher01｜科辦 staff01（科助）、chief01（主任）")

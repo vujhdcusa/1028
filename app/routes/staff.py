@@ -115,7 +115,45 @@ def chief_student_detail(student_id):
     include_private = staff_roles.is_chief(user)  # 科助看不到自傳與實習履歷（2026-11-29 使用者決定）
     audit_service.record(user, "staff.student_view", "user", student.id,
                          {"sections": view.sections_for(include_private)}, commit=True)
-    return render_template("staff_student_detail.html", user=user, d=view.detail(student, include_private))
+    from app.services import deferred_graduation
+    return render_template("staff_student_detail.html", user=user, d=view.detail(student, include_private),
+                           can_decide=deferred_graduation.can_decide(user, student))
+
+
+# ---------- 延畢生：科主任、副主任代替導師確認送審（2026-11-29） ----------
+@staff_bp.post("/staff/students/<int:student_id>/package-reviews/<int:review_id>")
+@role_required("staff")
+def deferred_decide_review(student_id, review_id):
+    """只限沒有班級的延畢生；科助不能代替導師確認。判斷與競態處理沿用導師的 review_snapshot_service.decide。"""
+    from flask import flash
+    from app.models import PackageReview
+    from app.routes.main import get_current_user
+    from app.services import deferred_graduation, review_snapshot_service
+    user = get_current_user()
+    review = db.session.get(PackageReview, review_id)
+    if not review or review.student_id != student_id:
+        abort(404)
+    if not deferred_graduation.can_decide(user, review.student):
+        abort(403)
+    decision = request.form.get("decision", "")
+    comment = request.form.get("comment", "").strip()
+    if decision not in {"confirmed", "needs_revision"}:
+        abort(400, description="請選擇「確認」或「需要修改」")
+    back = url_for("staff.chief_student_detail", student_id=student_id)
+    if decision == "needs_revision" and not comment:
+        return redirect(back + f"?comment_error={review.id}#review-{review.id}")
+    try:
+        review_snapshot_service.decide(review, user, decision, comment, request.form.get("taken_at", ""),
+                                      autobiography_viewed=request.form.get("autobiography_viewed") == "1",
+                                      reviewer_label=deferred_graduation.HANDLER_LABEL)
+    except review_snapshot_service.ReviewChanged as exc:
+        flash(str(exc))
+        return redirect(back + "#targets")
+    if decision == "confirmed":
+        flash(f"已代替導師確認 {review.student.display_name} 送審的 {review.program.school_name} {review.program.department_name}，學生會收到通知。")
+    else:
+        flash("已送出修改建議，學生會收到通知。")
+    return redirect(back + "#targets")
 
 
 @staff_bp.get("/staff/documents/<int:document_id>/view")

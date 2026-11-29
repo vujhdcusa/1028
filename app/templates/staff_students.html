@@ -24,7 +24,7 @@
   <section class="work-panel">
     <form method="get" class="admin-inline-form" role="search" data-tour="選年級、班級或打姓名，按「篩選」找學生。" data-tour-order="2">
       <label>年級<select name="grade"><option value="">全部</option>{% for key, label in grades.items() %}<option value="{{ key }}"{% if grade == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-      <label>班級<select name="class_name"><option value="">全部</option>{% for name in classes %}<option value="{{ name }}"{% if class_name == name %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label>班級<select name="class_name"><option value="">全部</option>{% for name in classes %}<option value="{{ name }}"{% if class_name == name %} selected{% endif %}>{{ name }}</option>{% endfor %}<option value="延畢"{% if class_name == "延畢" %} selected{% endif %}>延畢生（不掛班）</option></select></label>
       {# 主任端走查 2026-11-26：上方已有畢業狀態的切換鈕，這裡不再放同一個下拉；篩選時保留目前選的狀態 #}
       {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
       <label>學號或姓名<input name="q" value="{{ query }}" maxlength="40"></label>
@@ -41,7 +41,7 @@
           <tr>
             <td class="mono">{{ row.profile.student_no }}</td>
             <td><a href="{{ url_for('staff.chief_student_detail', student_id=row.student.id) }}">{{ row.student.display_name }}</a></td>
-            <td>{{ row.profile.class_name or "—" }}</td><td>{{ row.grade_label }}</td>
+            <td>{% if row.profile.deferred_graduation %}<span class="tag tag--warn" data-deferred>延畢</span>{% if row.profile.class_name %} {{ row.profile.class_name }}{% endif %}{% else %}{{ row.profile.class_name or "—" }}{% endif %}</td><td>{{ row.grade_label }}</td>
             <td><span class="tag {{ {'ok': 'tag--ok', 'gap': 'tag--danger', 'check': 'tag--warn', 'progress': 'tag--info'}[row.status_key] }}">{{ row.status_label }}</span></td>
             <td class="small cell-wide">{{ row.gaps|join("、") or "—" }}</td>
             <td class="small cell-wide">{{ row.target_summary }}</td>

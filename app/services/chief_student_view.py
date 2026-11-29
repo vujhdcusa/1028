@@ -15,6 +15,7 @@ from app.services.package_service import latest_review
 GRADE_LABELS = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}
 SECTIONS = ["基本資料", "畢業門檻", "成績", "證照", "缺曠合計", "獎懲", "目標校系與備審", "自傳", "實習履歷", "轉學抵免進度"]
 SUMMARY_KEYS = {"met": "ok", "gap": "gap", "waiting": "check", "progress": "progress"}
+DEFERRED_FILTER = "延畢"
 STATUS_FILTERS = {SUMMARY_KEYS[key]: graduation_check_service.STATUS_LABELS[key][0] for key in SUMMARY_KEYS}
 
 
@@ -61,7 +62,9 @@ def students(grade=None, class_name="", query="", status=""):
     active_ids = target_preferences.current_program_ids()
     base = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
             .filter(User.role == "student", User.is_active.is_(True)))
-    if class_name:
+    if class_name == DEFERRED_FILTER:  # 延畢生不掛班（2026-11-29），用班級下拉的「延畢生」找
+        base = base.filter(StudentProfile.deferred_graduation.is_(True))
+    elif class_name:
         base = base.filter(StudentProfile.class_name == class_name)
     for student in base.order_by(StudentProfile.student_no).all():
         profile = student.student_profile

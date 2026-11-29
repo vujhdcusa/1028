@@ -1,3 +1,17 @@
+## 2026-11-29｜Claude｜延畢生：資料庫欄位、「延畢」標示、送審改由主任與副主任確認
+
+- 目標：使用者 11-28 定的延畢生規則（專五兩班各 3 位、入學年度 6 年前、不掛班，歸主任與副主任處理），系統原本完全沒有。分支 `claude/p1130-deferred-grad`。
+- 資料庫：`student_profiles` 加 `deferred_graduation`（布林、預設否）；資料庫遷移 `migrations/versions/j20261129a01_deferred_graduation.py`（接在 `h20261129a01` 後面，只有一個 head）。資料表數不變，`student_profiles` 欄位多 1 個。
+- 新檔 `app/services/deferred_graduation.py`：判斷延畢、「延畢而且沒有班級」才改由主任處理、主任與副主任（含代理主任）名單、示範資料標記函式 `mark_demo_students()`（獨立函式，不動 `roster_seed.py`）。
+- 送審（`review_snapshot_service.py`）：新增 `review_recipients()`；沒有班級的延畢生送審，通知改發給主任、副主任，連到全年級學生詳細頁；一般學生與被放回班級的延畢生照原本導師流程。`decide()` 多一個 `reviewer_label`，主任確認時學生收到「科主任已確認」。學生端「找不到導師」提示改用同一個判斷（`student.py` 一行）。
+- 主任端（`staff.py`、`staff_student_detail.html`）：延畢生詳細頁有「代替導師確認／需要修改」表單，規則與導師頁相同（快照時間不符、自傳改過、兩人同時按都擋）；只有主任、副主任能送，科助 403、一般學生 403。科助仍看不到自傳與實習履歷。
+- 標示：全年級學生名單班級欄顯示「延畢」、班級下拉多「延畢生（不掛班）」；詳細頁標題與說明；管理員帳號清單顯示「延畢」不再顯示「未填班級」；科務會議統計把延畢生分在「延畢」組。
+- 示範資料：`scripts/run_demo.py` 灌名單後呼叫 `mark_deferred_demo()`，`flask seed-roster` 也會標；舊展示資料庫補欄位清單加上這個欄位。
+- 沒做：畢業門檻案件（`graduation_case_service`）的通知仍只發導師，延畢生的缺口案件沒有人收；主任在全年級檢視看得到缺口。延畢生的專一到專五成績、證照資料要由改示範資料的對話補。學生端文字仍寫「請導師確認」。
+- 驗證：`tests/test_deferred_graduation.py` 10 項（含遷移升降）通過；相關 12 個測試檔共 91 項通過（主任全年級、科助檢視、送審通知、競態、名單灌入、科務會議、管理員班級、遷移等）。
+- 測試站 5105（本分支資料庫複本 `instance/demo-5105.db`）：主任 `chief01` 全年級學生選「延畢生（不掛班）」列出 6 位、都是專五、班級欄「延畢」；延畢生詳細頁有說明框；替 110534992 造一筆送審後，主任鈴鐺收到通知，按「代替導師確認」成功，狀態顯示「科主任已確認（已檢視自傳）」；電腦 1024 與手機 375 寬都沒有橫向超出。
+- 正式 MySQL 要跑：先備份（`mysqldump`），再 `flask db upgrade`（只加 `student_profiles.deferred_graduation`，預設 0，不動資料）；要標示示範延畢生再跑 `flask seed-roster`（會順便標上 110534992～997）。降級：`flask db downgrade h20261129a01`。
+
 ## 2026-11-29｜Claude｜標題修正與導師自傳履歷推送三個倉庫；公開站重開到 add820e0
 
 - 使用者：「搬進來再一起推」。掃描沒有金鑰；用完整網址推到小組 GitHub、小組 GitLab、個人 solo（7a967d90 → add820e0），三邊核對一致，沒有強制覆蓋、沒動 main。
