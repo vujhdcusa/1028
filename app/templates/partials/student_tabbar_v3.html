@@ -1,7 +1,7 @@
 {# 新版版面（2026-11-28）：學生手機底部列＋「我的檔案」泡泡選單。由 partials/staff_shell.html 在學生時載入。
    - 底部列只有圖示（11-28 使用者：「文字拿掉，只留圖示動畫」），每格有讀屏名稱，長按跳出名稱。
    - 中間「我的檔案」：資料夾＋小加號，比旁邊的格子大一點、凸出一點（11-28 使用者：「不要那麼大」）。
-   - 往下滑整條藏起來、往上滑就回來；中間的鈕一直浮著。
+   - 11-30 W07：往下滑不再藏起來（蘋果分頁列規範：分頁列一直顯示）；手機小助手併進中間鈕的選單。
    - 按中間的鈕（電腦版是右下角的浮動鈕）彈出彩色泡泡，選要放什麼。還沒到年級的顯示鎖頭。 #}
 {% macro student_tabbar(locks, sicon, grade=None, prefs=None) %}
 {% set p = request.path %}
@@ -62,6 +62,9 @@
   </a>
   {% endfor %}
   <a class="v3-bubble v3-bubble--all" role="menuitem" href="{{ url_for('student.my_data') }}" style="--c: #5F5E5A; --i: {{ bubbles|length }}; --col: 2; --row: 2;"><span class="v3-bubble__dot">{{ sicon("folder") }}</span><span class="v3-bubble__text">打開我的檔案</span></a>
+  {# 11-30 W07：手機小助手不再另外浮一顆圓鈕，改從這裡叫出來（只在手機顯示；電腦版右下角的小助手不變）。
+     頁面沒有小助手時由 student-sidebar.js 保持隱藏。 #}
+  <button type="button" class="v3-bubble v3-bubble--ask" role="menuitem" data-v3-ask hidden style="--c: #2f6672; --i: {{ bubbles|length + 1 }}; --col: 1; --row: 3;"><span class="v3-bubble__dot">{{ sicon("spark") }}</span><span class="v3-bubble__text">問小助手</span></button>
 </div>
 <div class="v3-bubbles-scrim" data-v3-bubbles-scrim hidden></div>
 {# 換頁載入：頂端一條 3px 細進度線（11-29 使用者：原本的五年路線大卡片只在等超過 0.3 秒時才跳出來，看起來隨機出現、很礙眼；

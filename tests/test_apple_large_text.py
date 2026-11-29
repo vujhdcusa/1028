@@ -85,4 +85,5 @@ def test_header_uses_at_most_two_rows_at_double_size(browser, tmp_path):
         page.wait_for_timeout(500)
         assert page.evaluate("document.querySelector('.masthead__inner').getBoundingClientRect().height") < 160
         toggle = page.locator(".assistant__toggle").bounding_box()
-        assert toggle["width"] <= 64, "右下角的小幫手鈕不能擋住大半畫面"
+        # 11-30 W07：手機學生頁小助手併進底部列選單，圓鈕不顯示；有顯示時也不能擋住大半畫面
+        assert toggle is None or toggle["width"] <= 64, "右下角的小幫手鈕不能擋住大半畫面"

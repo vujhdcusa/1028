@@ -1165,6 +1165,9 @@ try {
   const offer = () => {
     if (!launcher || assistant.hasAttribute("data-tour-quiet") || assistant.classList.contains("is-open") ||
         !steps().length || layer || invite || declined()) return;
+    // 11-30 W07：手機學生頁的小助手圓鈕併進底部列選單（看不到圓鈕）→ 不跳邀請，也不記「問過」；
+    // 導覽入口仍在帳號選單「看這頁的導覽」與小助手視窗裡
+    if (!launcher.getClientRects().length) return;
     loadStyle();
     // tour.css 是第一次用到才載入；還沒載完時泡泡沒有樣式、量不出真正大小，等載完再找位置
     const css = document.getElementById("tour-v2-css");
