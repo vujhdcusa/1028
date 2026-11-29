@@ -27,11 +27,11 @@
 .film__dots { display: none; }
 
 /* 有動畫時：舞台固定一個畫面高，8 幕疊在一起，看 --vis 淡入淡出 */
-.js .film { height: 1100svh; margin-top: -70px; } /* 2026-11-25：860→1100，加了停留區後換幕不會太急 */
+.js .film { height: 1500svh; margin-top: -70px; } /* 2026-11-25：860→1100；11-29 使用者「動畫跑太快」→1500，每一幕多約 57svh 的捲動距離 */
 .js .film__stage { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
 .js .film__ch { position: absolute; inset: 0; min-height: 0; opacity: var(--vis, 0); visibility: hidden; }
 .js .film__ch.is-on { visibility: visible; }
-.js .film__ch .film__cap { transform: translateY(calc(var(--t, 0) * -40px)); }
+.js .film__ch .film__cap { transform: translateY(calc(var(--tc, var(--t, 0)) * -40px)); }
 /* 字幕等畫面停穩才出現（js/home-film.js 給 --rest：停住＝1、換幕途中＝0）；減少動態時沒有 --rest，維持完全顯示 */
 .js .film__ch .film__cap { opacity: var(--rest, 1); transition: opacity .25s ease; }
 .js .film__dots { display: grid; gap: 10px; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); z-index: 9; margin: 0; padding: 0; list-style: none; }
@@ -138,6 +138,11 @@
 .im-news__tabs button[aria-selected="true"] { color: var(--ph-ink); border-bottom-color: var(--ph-blue); }
 .im-news__tabs button:focus-visible { outline: 2px solid var(--ph-blue); outline-offset: 2px; }
 .im-news__year { margin: 0 0 .75rem; }
+.im-news, #news, .im-news__anchor { scroll-margin-top: 96px; }  /* 從頂端「公告」跳過來時不被固定的頂端列蓋住 */
+.im-news__anchor { display: block; height: 0; }
+.im-news h2 { margin-bottom: .5rem; }
+.im-news__official { margin: 0 0 1.25rem; font-weight: 700; }
+.im-news__official a { color: var(--ph-blue); }
 .im-news__year > summary, .im-news__more > summary { cursor: pointer; padding: .6rem 0; font-weight: 800; font-size: 1.1rem; list-style-position: inside; }
 .im-news__year > summary span { color: var(--ph-soft); font-weight: 600; font-size: .9rem; margin-left: .4rem; }
 .im-news__more > summary { font-size: .95rem; color: var(--ph-blue); }
@@ -446,3 +451,25 @@ html[data-pub-theme="dark"] .helper-card { background: #1d2431; color: var(--ph-
 .film__helper.is-popped .film__say { animation: helper-bubble .35s .55s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) { .film__say { opacity: 1; } }
 @media (max-width: 600px) { .film__say { right: 40%; } }
+
+/* ===== 11-29 使用者回饋：畫面元素不蓋字幕，至少隔一行（--capb 由 js/home-film.js 量：字幕底＋一行字高） ===== */
+.js .film__ch--focus .film__crowd { top: var(--capb, 0px); }
+.js .film__ch--fork .tickets { top: max(24svh, var(--capb, 0px)); }
+.js .film__ch--puzzle .film__board { top: max(26%, var(--capb, 0px)); }
+@media (max-width: 900px) {
+  .js .film__ch--fork .tickets { top: max(30svh, var(--capb, 0px)); }
+  .js .film__ch--puzzle .film__board { top: max(36%, var(--capb, 0px)); }
+}
+@media (max-width: 600px) {
+  .js .film__ch--fork .tickets { top: max(29svh, var(--capb, 0px)); }
+}
+
+/* 11-29 使用者：「這裡請加上可以打開的箭頭符號，我以為只有文字」——學年、再看幾則都加上箭頭，打開時轉向下 */
+.im-news__year > summary, .im-news__more > summary { display: flex; align-items: center; gap: .5rem; list-style: none; }
+.im-news__year > summary::-webkit-details-marker, .im-news__more > summary::-webkit-details-marker { display: none; }
+.im-news__year > summary::before, .im-news__more > summary::before {
+  content: ""; flex: none; width: .55em; height: .55em; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform .2s ease; margin-right: .15rem;
+}
+.im-news__year[open] > summary::before, .im-news__more[open] > summary::before { transform: rotate(45deg); }
+.im-news__year > summary:hover, .im-news__more > summary:hover { color: var(--ph-blue); }

@@ -1,6 +1,9 @@
 {# 公開首頁「資管科最新活動」（2026-11-29）：官網最新活動訊息＋資管科新聞，分六類、依學年分組。資料見 app/services/im_news.py #}
 <section class="ph-extra im-news" id="im-news" aria-labelledby="im-news-title" data-tour="資管科官網的最新活動，分成六類；點標題會開到官網原文。" data-tour-order="2">
+  {# 頂端「公告」連到 /#news；沒有公開公告時「最新公告」區不顯示，讓它跳到這裡（11-29 使用者：公告沒辦法跳到對應的位置） #}
+  {% if not news %}<span id="news" class="im-news__anchor" aria-hidden="true"></span>{% endif %}
   <h2 id="im-news-title">資管科最新活動</h2>
+  <p class="im-news__official"><a href="{{ official.official }}" target="_blank" rel="noopener noreferrer">康寧大學五專部資管科最新活動 ↗</a></p>
   {% if official.categories %}
   <div class="im-news__tabs" role="tablist" aria-label="活動分類" data-im-tabs>
     {% for c in official.categories %}
@@ -29,7 +32,7 @@
     {% endfor %}
   </div>
   {% endfor %}
-  <p class="ph-extra__source">{% if official.fetched_at %}{{ official.fetched_at }} 從{% else %}整理自{% endif %}康寧大學資管科官網「最新活動訊息」「資管科新聞」自動整理，以官網為準。<a href="{{ official.official }}" target="_blank" rel="noopener noreferrer">看官網全部 ↗</a></p>
+  <p class="ph-extra__source">{% if official.fetched_at %}{{ official.fetched_at }} 更新・{% endif %}以官網為準。</p>
   <script>
     (function () {
       var tabs = document.querySelector("[data-im-tabs]");

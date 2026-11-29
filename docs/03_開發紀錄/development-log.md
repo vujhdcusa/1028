@@ -1,3 +1,18 @@
+## 2026-11-29｜Claude｜公開首頁：窄螢幕頂端列、公告錨點、動畫放慢不蓋字、文字精簡、最新活動官網連結與箭頭（展示分支）
+
+- 使用者看公開首頁的回饋（回饋紀錄第 7～15 項）。
+- 第 7 項：600px 以下 `design-system.css` 讓頂端列換行，公開頁連結掉到第二層（約 440 寬時高 115px）。`apple-mobile.css` 對公開頂端列設不換行、連結靠右；442 寬實量高度 54px、沒有橫向超出。
+- 第 8 項：頂端「公告」連 `/#news`，沒有公開公告時那一區不顯示。在「資管科最新活動」前放 `#news` 錨點（有公告時照舊跳到公告），加 `scroll-margin-top`。
+- 第 9～12 項（`js/home-film.js`、`css/home-film.css`）：
+  - 進場的 `--t` 原本在換幕途中就跑完、停住時已全部出現。改成從上一幕開始離開一路跑到這一幕停留區最後才到 0；字幕另用 `--tc` 照原本時間到位、停住時不再移動。停留比例 0.2→0.3、整段捲動 1100→1500svh。
+  - `measure()` 量每一幕字幕底＋一行字高寫入 `--capb`；人群、拼圖板、三張門票的最高位置不超過它。
+  - 實量（1280×800、600×900、390×844，停留區開頭、中間、結尾與換幕途中）：畫面元素和字幕的垂直距離最小 34px（一行字約 27～32px），原本人群 −84px、門票 −82px（重疊）。
+- 第 13 項：六格功能只留圖示與名稱；年級方片拿掉說明句；官網精選拿掉副標、來源句縮成「以官網為準」；小助手卡縮成一句、拿掉附註。
+- 第 14、15 項：「資管科最新活動」標題下加「康寧大學五專部資管科最新活動 ↗」；學年與「再看幾則」前加箭頭，打開時轉向下。
+- 修改檔案：`app/static/css/apple-mobile.css`、`app/static/css/home-film.css`、`app/static/js/home-film.js`、`app/templates/index.html`、`app/templates/partials/im_news_home.html`、`tests/test_short_copy.py`（舊規格「五年各一句」改成年級不放說明句）、回饋紀錄。
+- 驗證：逐檔 `test_im_news.py` 26、`test_short_copy.py` 3、`test_app.py` 1、`test_css_integrity.py` 2、`test_apple_contrast.py` 24、`test_apple_large_text.py` 20、`test_apple_large_text_looks.py` 29、`test_apple_small_text.py` 22、`test_calendar_print.py` 8、`test_f123_fix1.py` 6、`test_f1_mega_nav.py` 12、`test_help_and_tour.py` 22、`test_login_portals.py` 29、`test_staff_shell.py` 30、`test_student_nav.py` 12、`test_ui_shell.py` 8，全部通過。動畫與位置沒有新增自動測試，用上面的實量數字驗證。
+- 未推送；公開站要重開才會套用。
+
 ## 2026-11-29｜Claude｜底部列與缺曠多學期推送三個倉庫；公開站重開到 cc2c3e23
 
 - 使用者：「重開並推送」。掃描沒有金鑰；用完整網址推到小組 GitHub、小組 GitLab、個人 solo（208343ac → cc2c3e23），三邊核對一致，沒有強制覆蓋、沒動 main。

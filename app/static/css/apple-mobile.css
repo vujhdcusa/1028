@@ -133,6 +133,12 @@ html body .masthead:not(.masthead--app) :is(.brand, .pub-link, .masthead__links 
 html body .masthead:not(.masthead--app) .pub-link b { font-size: min(1.1rem, 18px); }
 html body .masthead:not(.masthead--app) .brand img, html body .masthead:not(.masthead--app) .brand__mark { max-height: min(2.25rem, 36px); max-width: min(4rem, 58px); }
 html body .masthead:not(.masthead--app) .pub-link svg { width: min(1.1rem, 20px); height: min(1.1rem, 20px); }
+/* 11-29 使用者：「切到這個大小會這樣」——600px 以下 design-system.css 讓頂端列換行，連結掉到第二層、整列變很高。
+   公開頁的連結已經只剩圖示，一列放得下：不換行、連結靠右。 */
+@media (max-width: 600px) {
+  html body .masthead:not(.masthead--app) .masthead__inner { flex-wrap: nowrap; }
+  html body .masthead:not(.masthead--app) .masthead__links { margin-left: auto; flex-wrap: nowrap; }
+}
 @media (max-width: 480px) {
   html body .masthead:not(.masthead--app) .masthead__inner { padding: 4px 6px; gap: 4px; }
   html body .masthead:not(.masthead--app) .masthead__links { gap: 2px; min-width: 0; }

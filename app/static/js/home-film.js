@@ -115,6 +115,14 @@
   function rgb(str) { var m = (str || "").match(/\d+/g); return m ? [+m[0], +m[1], +m[2]] : BLUE; }
 
   function measure() {
+    // 11-29 使用者：「小人擋到文字」「門票蓋到小字」「拼圖蓋到文字，請距離一行以上」。
+    // 每一幕量字幕的底（不含捲動位移），加一行字的高度，給 CSS 當畫面元素最高能放到哪（--capb）。
+    chapters.forEach(function (ch) {
+      var cap = ch.querySelector(".film__cap"), lead = cap && cap.querySelector(".story-scene__lead");
+      if (!cap) return;
+      var lh = lead ? parseFloat(getComputedStyle(lead).lineHeight) || 32 : 32;
+      ch.style.setProperty("--capb", Math.round(cap.offsetTop + cap.offsetHeight + lh) + "px");
+    });
     var sr = stage.getBoundingClientRect();
     var saved = chapters[0].style.getPropertyValue("--t");
     chapters[0].style.setProperty("--t", "0");      // 鏡頭回到原位再量
@@ -149,7 +157,7 @@
   function mix(a, b, t) { return a + (b - a) * t; }
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
-  var HOLD = 0.2;  // 每兩幕之間頭尾各 20% 停住＝每一幕約 40% 的捲動距離畫面不動
+  var HOLD = 0.3;  // 每兩幕之間頭尾各 30% 停住（11-29：0.2→0.3，使用者：動畫跑太快）
   var lastP = -1;
   function frame() {
     ticking = false;
@@ -166,7 +174,13 @@
       for (var k = 0; k < C; k++) {
         var d = p - k, vis = clamp(1 - Math.abs(d) * 1.7, 0, 1);
         var ch = chapters[k];
-        ch.style.setProperty("--t", clamp(d, -1, 1).toFixed(3));
+        // 11-29 使用者：「拍一張全部一次出現，沒有一張一張慢慢浮現」「拼圖拼太快」。
+        // 進場的 --t（-1 → 0）原本在換幕途中就跑完，停住時已全部出現。改成從上一幕開始離開，
+        // 一路跑到這一幕停留區的最後才到 0：換幕途中先出現一部分，停住後再一張一張補上。
+        var enter = clamp((raw - (k - 1 + HOLD)) / 1, 0, 1);
+        var tt = raw <= k + HOLD ? (k === 0 ? 0 : enter - 1) : clamp(d, 0, 1);
+        ch.style.setProperty("--t", tt.toFixed(3));
+        ch.style.setProperty("--tc", clamp(d, -1, 1).toFixed(3));   // 字幕照原本的時間到位，停住時不再移動
         ch.style.setProperty("--vis", vis.toFixed(3));
         // 字幕等畫面停穩才出現：離正中 1/6 幕以內才開始顯示，停住時完全清楚
         ch.style.setProperty("--rest", clamp(1 - Math.abs(d) * 6, 0, 1).toFixed(3));

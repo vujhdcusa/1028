@@ -43,7 +43,8 @@ def test_story_scenes_keep_one_short_heading_and_one_short_sentence():
         r'<(?:li class="stop"|div class="ticket__body")[^>]*>[\s\S]*?<p>(.*?)</p>',
         "".join(scenes),
     )
-    assert len(extra_paragraphs) == len(FIVE_YEAR_PLAN) + len(NEXT_STOPS)
+    # 11-29 使用者：「整個首頁的字太多了，請精簡」→ 年級方片只留年級名稱，不再放說明句；三個下一站保留
+    assert len(extra_paragraphs) == len(NEXT_STOPS)
     assert all(len(re.sub(r"<[^>]+>|\s+", "", text)) <= MAX_LINE for text in extra_paragraphs)
     all_paragraphs = re.findall(r"<p(?:\s[^>]*)?>(.*?)</p>", "".join(scenes), re.S)
     assert len(all_paragraphs) == 8 + len(extra_paragraphs)  # 2026-11-25 重做：每幕只有一句主句（拿掉眉題），加上五年與三個下一站
