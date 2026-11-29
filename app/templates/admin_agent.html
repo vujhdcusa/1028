@@ -9,24 +9,30 @@
 {% block navigation %}{{ masthead(user, "升學管道與簡章 Agent") }}{% endblock %}
 
 {% block content %}
-<section class="work-shell" data-work-role="admin">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-fold.css') }}">
+<script src="{{ url_for('static', filename='js/admin-fold.js') }}" defer></script>
+<section class="work-shell" data-work-role="admin" data-admin-agent>
   <header class="work-heading">
     <div><h1>升學管道與簡章 Agent</h1>
       <p>Agent 每年檢查官方簡章有沒有更新；有更新就擷取資管相關校系的備審加權，建立「候選」版本。<b>你核准後學生才看得到</b>，Agent 不會自己發布。</p></div>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
-  <p class="mb-1"><a class="button button--line button--small" href="{{ url_for('announcement.admin_list') }}">二技公告管理</a> <span class="small muted">核准招生日程後會自動擬好公告草稿，改字後發布給學生、老師、科辦。</span></p>
 
-  {# 三個步驟一眼看懂 #}
-  <ol class="agent-phases">
-    <li class="is-done"><b>① 手動建立</b><span>{% if seed_years %}正式校系：{{ seed_years|join("、") }} 學年度{% else %}還沒有正式校系，先到「二技升學校系」匯入{% endif %}</span></li>
-    <li class="{{ 'is-done' if sources else '' }}"><b>② 偵測更新</b><span>{{ sources|length }} 個官方來源</span></li>
-    <li class="{{ 'is-done' if ai_ready else 'is-warn' }}"><b>③ 擷取加權</b><span>{{ "AI 已開啟（照「AI 設定」的順序）" if ai_ready else "還沒有開啟任何 AI（到「AI 設定」頁開）" }}</span></li>
-  </ol>
+  {# 11-30 漸進揭露：第一屏只放待辦摘要、巡查按鈕與間隔；其他各段收合 #}
+  {% set waiting = schedule_groups|length + candidate_programs %}
+  <section class="work-panel ap-summary" data-agent-summary aria-label="待辦摘要">
+    <p class="ap-summary__main">{% if waiting %}有 <b>{{ waiting }}</b> 件待核准{% else %}目前沒有待核准的資料{% endif %}</p>
+    <nav class="ap-links" aria-label="前往待處理的項目">
+      {% if schedule_groups %}<a href="#candidate-schedules">候選招生日程 {{ schedule_groups|length }} 組</a>{% endif %}
+      {% if candidate_programs %}<a href="{{ url_for('admin.programs') }}">候選校系 {{ candidate_programs }} 個</a>{% endif %}
+      {% if pending_changes %}<a href="#source-changes">待擷取的簡章更新 {{ pending_changes }} 筆</a>{% endif %}
+      {% if failed_sources %}<a class="warn-text" href="#public-sources">檢查失敗的來源 {{ failed_sources|length }} 個</a>{% endif %}
+    </nav>
+  </section>
 
-  <section class="work-panel">
-    <div class="work-panel__head"><div><h2>升學 Agent 巡查</h2><p>Agent 先到各校招生網站找二技、轉學簡章，再檢查全部官方來源，把有更新的簡章擷取成候選校系。「AI 設定」裡任一家 AI 都能讓 Agent 決定步驟與擷取；都沒開時走固定流程。結果仍要你核准。</p></div></div>
+  <section class="work-panel ap-patrol">
+    <h2>升學 Agent 巡查</h2>
     <form method="post" action="{{ url_for('admin.agent_patrol') }}" data-tour="要查官方招生更新時，啟動巡查。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-busy-text="Agent 到各校網站找簡章並巡查中…（約 3～5 分鐘）">讓 Agent 上網找資料並巡查</button></form>
     {# 11-27 使用者：Agent 要定期自動巡查（預設每半年），網站開著時到期就自動跑 #}
     <div class="agent-auto" data-auto-patrol>
@@ -38,46 +44,90 @@
         <label>間隔 <select name="days">{% for value, label in auto_patrol.choices %}<option value="{{ value }}"{% if value == auto_patrol.days %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
         <button class="button button--small button--line" type="submit">儲存間隔</button>
       </form>
-      <p class="small muted">網站開著時每 6 小時看一次是否到期；網站關著不會跑，下次開站到期就補跑。結果一樣要你核准才會給學生看。</p>
     </div>
+    <details class="ap-note"><summary>巡查會做什麼</summary>
+      <p class="small muted">Agent 先到各校招生網站找二技、轉學簡章，再檢查全部官方來源，把有更新的簡章擷取成候選校系。「AI 設定」裡任一家 AI 都能讓 Agent 決定步驟與擷取；都沒開時走固定流程。結果仍要你核准。網站開著時每 6 小時看一次自動巡查是否到期；網站關著不會跑，下次開站到期就補跑。</p>
+    </details>
   </section>
 
-  {# 11-26 使用者：管理員要能一鍵更新全體行事曆；不用 AI，直接讀招聯會官方日程表 #}
-  <section class="work-panel" id="official-schedule" data-tour="簡章公布後，從官方日程表更新全校的升學時程。" data-tour-order="1">
-    <div class="work-panel__head"><div><h2>從官方日程表更新全體行事曆</h2><p>每年 11 月招聯會公布二技技優簡章後按一次：系統下載官方「招生重要日程表」PDF，直接讀出日期（不用 AI），存成下方的「候選招生日程」。你對照原文核准後，學生的升學時程、所有人的行事曆才會換新；沒核准前什麼都不會變。</p></div></div>
-    <form class="admin-inline-form" method="post" action="{{ url_for('admin.agent_schedule_official_import') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="field">學年度（民國）<input name="year" type="number" min="100" max="200" value="{{ import_year }}" required></label>
-      <button class="button" type="submit" data-busy-text="下載並讀取官方日程表中…">從官方日程表更新</button>
-    </form>
-    <p class="small muted">來源：技專校院招生委員會聯合會 <code>jctv.ntut.edu.tw/downloads/學年度/enter/學年度enterdate.pdf</code>，每一筆記下頁碼。</p>
+  {% if schedule_groups %}
+  <section class="work-panel" id="candidate-schedules" data-tour="對照原文後核准或退回候選日程。" data-tour-order="4">
+    <details class="ap-fold" name="agent-section"{% if open_key == "schedules" %} open{% endif %}>
+    <summary><h2>候選招生日程</h2><span class="tag tag--warn">{{ schedule_groups|length }} 組待核准</span></summary>
+    <p class="small muted">Agent 從官方日程表擷取的日程。<b>請對照原文</b>，整組核准後才會取代升學時程頁的日程；退回不會影響目前的日程。</p>
+    {% for group in schedule_groups %}
+    <details class="ap-group"{% if loop.first %} open{% endif %}>
+      <summary><h3>{{ group.year }} 學年度{{ group.label }}（{{ group.rows|length }} 項）</h3></summary>
+      {% if group.source %}<p class="small"><a class="ap-link" href="{{ group.source }}" target="_blank" rel="noopener noreferrer">原文</a></p>{% endif %}
+      <ul class="ap-list ap-list--tight">
+        {% for row in group.rows %}
+        {% set event = row.event %}
+        <li class="ap-row">
+          <div class="ap-row__main"><b>{{ event.name }}</b>
+            <span class="mono small">{{ event.start_at.strftime("%Y-%m-%d %H:%M") }}{% if event.end_at %} ～ {{ event.end_at.strftime("%m-%d %H:%M") }}{% endif %}</span>
+            {% if event.note %}<span class="small muted">{{ event.note }}</span>{% endif %}
+            {% if row.mark == "日期不同" %}<span class="small muted">目前：{{ row.current.start.strftime("%Y-%m-%d %H:%M") }}{% if row.current.end %} ～ {{ row.current.end.strftime("%m-%d %H:%M") }}{% endif %}</span>{% endif %}</div>
+          <span class="tag {{ {'相同': 'tag--ok', '日期不同': 'tag--warn', '新增': 'tag--info'}[row.mark] }}">{{ row.mark }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if group.missing %}<p class="small">目前日程有、這次沒擷取到：{{ group.missing|join("、") }}（核准後這些項目會從升學時程頁消失，請確認原文真的沒有）。</p>{% endif %}
+      <div class="record-card__actions ap-decide">
+        <form method="post" action="{{ url_for('admin.agent_schedule_decide', channel=group.channel, year=group.year, decision='approve') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit">核准這一組（取代目前的日程）</button></form>
+        <form method="post" action="{{ url_for('admin.agent_schedule_decide', channel=group.channel, year=group.year, decision='reject') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">退回</button></form>
+      </div>
+    </details>
+    {% endfor %}
+    </details>
+  </section>
+  {% endif %}
+
+  <section class="work-panel" id="source-changes" data-tour="查看偵測到的更新，擷取候選校系。" data-tour-order="3">
+    <details class="ap-fold" name="agent-section"{% if open_key == "changes" %} open{% endif %}>
+    <summary><h2>偵測到的更新</h2><span class="tag{{ ' tag--warn' if pending_changes else '' }}">{{ pending_changes }} 筆待擷取</span></summary>
+    <p class="small muted">按「擷取加權」後，Agent 會建立候選校系，到「二技升學校系」核對後再核准。</p>
+    {% if not ai_ready %}<p class="small muted">要擷取加權，請先到「AI 設定」開啟至少一家 AI（本機 Ollama 不用金鑰）。「上網搜尋簡章」只有 Google Gemini 能用。</p>{% endif %}
+    <ul class="ap-list">
+      {% for change, snap, source in changes %}
+      <li class="ap-row">
+        <div class="ap-row__main"><b class="ap-clamp">{{ source.name }}</b>
+          <span class="small muted">{{ snap.fetched_at|taipei_time("%m-%d %H:%M") }}・{{ "第一次抓取" if change.change_type == "first" else "內容有變" }} {{ (change.diff_json.size / 1024)|round|int }} KB</span>
+          <span class="tag {{ 'tag--ok' if change.status == 'extracted' else 'tag--warn' }}">{{ "已擷取" if change.status == "extracted" else "待擷取" }}</span></div>
+        <form method="post" action="{{ url_for('admin.agent_extract', change_id=change.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button--small{{ ' button--quiet' if change.status == 'extracted' else '' }}" type="submit" data-busy-text="AI 擷取中…（約 30 秒～2 分鐘）"{% if not ai_ready %} disabled title="尚未設定 Gemini 金鑰"{% endif %}>{{ "再擷取一次" if change.status == "extracted" else "擷取加權" }}</button>
+        </form>
+      </li>
+      {% else %}
+      <li class="muted">還沒有偵測到任何更新。</li>
+      {% endfor %}
+    </ul>
+    {% if change_total > changes|length %}<a class="button button--line ap-more" href="{{ url_for('admin.agent_home', all='changes', _anchor='source-changes') }}">看全部 {{ change_total }} 筆</a>{% endif %}
+    </details>
   </section>
 
   <section class="work-panel" id="public-sources" data-tour="查看來源狀態，也可新增網址或上傳簡章。" data-tour-order="2">
-    <div class="work-panel__head"><div><h2>官方來源</h2><p>只擷取科系名稱含「{{ keywords|join("、") }}」的校系（要改關鍵字請找系統維護人員）。</p></div></div>
-    {% if sources %}
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>名稱</th><th>來源</th><th>上次抓取</th><th><span class="visually-hidden">操作</span></th></tr></thead>
-        <tbody>
-          {% for source in sources %}
-          {% set snap = latest[source.id] %}
-          <tr{% if source.id in failed_sources %} class="source-failed"{% endif %}>
-            <td><b>{{ source.name }}</b>{% if source.id in failed_sources %} <span class="tag tag--danger">上次檢查失敗，網址可能失效</span>{% endif %}</td>
-            <td class="small">{% if source.source_type == "url" %}<a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.url|truncate(48, True, "…") }}</a>{% else %}手動上傳：{{ source.url[9:] }}{% endif %}</td>
-            <td class="mono small">{{ snap.fetched_at|taipei_time("%Y-%m-%d %H:%M") if snap else "還沒抓過" }}</td>
-            <td>{% if source.source_type == "url" %}
-              <form method="post" action="{{ url_for('admin.agent_check_source', source_id=source.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit" data-busy-text="檢查中…">立即檢查</button></form>
-            {% endif %}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% else %}
-    <p class="muted mb-1">還沒有來源。先新增技專校院招生委員會的簡章網址，或直接上傳簡章 PDF。</p>
-    {% endif %}
+    <details class="ap-fold" name="agent-section"{% if open_key == "sources" %} open{% endif %}>
+    <summary><h2>官方來源</h2><span class="tag">{{ source_total }} 個</span>{% if failed_sources %}<span class="tag tag--danger">{{ failed_sources|length }} 個失敗</span>{% endif %}</summary>
+    <p class="small muted">只擷取科系名稱含「{{ keywords|join("、") }}」的校系（要改關鍵字請找系統維護人員）。</p>
+    <ul class="ap-list">
+      {% for source in sources %}
+      {% set snap = latest[source.id] %}
+      <li class="ap-row{% if source.id in failed_sources %} ap-row--failed{% endif %}">
+        <div class="ap-row__main"><b class="ap-clamp">{{ source.name }}</b>
+          {% if source.id in failed_sources %}<span class="tag tag--danger">上次檢查失敗，網址可能失效</span>{% endif %}
+          {% if source.source_type == "url" %}<a class="ap-url small" href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.url|truncate(60, True, "…") }}</a>{% else %}<span class="small">手動上傳：{{ source.url[9:] }}</span>{% endif %}
+          <span class="small muted">上次抓取：{{ snap.fetched_at|taipei_time("%Y-%m-%d %H:%M") if snap else "還沒抓過" }}</span></div>
+        {% if source.source_type == "url" %}
+        <form method="post" action="{{ url_for('admin.agent_check_source', source_id=source.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit" data-busy-text="檢查中…">立即檢查</button></form>
+        {% endif %}
+      </li>
+      {% else %}
+      <li class="muted">還沒有來源。先新增技專校院招生委員會的簡章網址，或直接上傳簡章 PDF。</li>
+      {% endfor %}
+    </ul>
+    {% if source_total > sources|length %}<a class="button button--line ap-more" href="{{ url_for('admin.agent_home', all='sources', _anchor='public-sources') }}">看全部 {{ source_total }} 個</a>{% endif %}
 
+    <details class="ap-note"{% if not source_total %} open{% endif %}><summary>新增網址或上傳簡章</summary>
     <div class="agent-add mt-1">
       <form class="admin-inline-form" method="post" action="{{ url_for('admin.agent_add_source') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -92,69 +142,27 @@
         <button class="button button--line" type="submit">上傳簡章</button>
       </form>
     </div>
+    </details>
+    </details>
   </section>
 
-  <section class="work-panel" id="source-changes" data-tour="查看偵測到的更新，擷取候選校系。" data-tour-order="3">
-    <div class="work-panel__head"><div><h2>偵測到的更新</h2><p>按「擷取加權」後，Agent 會建立候選校系，到「二技升學校系」核對後再核准。</p></div></div>
-    {% if changes %}
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>時間</th><th>來源</th><th>類型</th><th>狀態</th><th><span class="visually-hidden">操作</span></th></tr></thead>
-        <tbody>
-          {% for change, snap, source in changes %}
-          <tr>
-            <td class="mono small">{{ snap.fetched_at|taipei_time("%Y-%m-%d %H:%M") }}</td>
-            <td>{{ source.name }}</td>
-            <td>{{ "第一次抓取" if change.change_type == "first" else "內容有變" }} <span class="muted small">{{ (change.diff_json.size / 1024)|round|int }} KB</span></td>
-            <td><span class="tag {{ 'tag--ok' if change.status == 'extracted' else 'tag--warn' }}">{{ "已擷取" if change.status == "extracted" else "待擷取" }}</span></td>
-            <td>
-              <form method="post" action="{{ url_for('admin.agent_extract', change_id=change.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="button button--small{{ ' button--quiet' if change.status == 'extracted' else '' }}" type="submit" data-busy-text="AI 擷取中…（約 30 秒～2 分鐘）"{% if not ai_ready %} disabled title="尚未設定 Gemini 金鑰"{% endif %}>{{ "再擷取一次" if change.status == "extracted" else "擷取加權" }}</button>
-              </form>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% if not ai_ready %}<p class="small muted mt-1">要擷取加權，請先到「AI 設定」開啟至少一家 AI（本機 Ollama 不用金鑰）。「上網搜尋簡章」只有 Google Gemini 能用。</p>{% endif %}
-    {% else %}
-    <p class="muted">還沒有偵測到任何更新。</p>
-    {% endif %}
+  {# 11-26 使用者：管理員要能一鍵更新全體行事曆；不用 AI，直接讀招聯會官方日程表 #}
+  <section class="work-panel" id="official-schedule" data-tour="簡章公布後，從官方日程表更新全校的升學時程。" data-tour-order="1">
+    <details class="ap-fold" name="agent-section"><summary><h2>從官方日程表更新全體行事曆</h2></summary>
+    <p class="small muted">每年 11 月招聯會公布二技技優簡章後按一次：系統下載官方「招生重要日程表」PDF，直接讀出日期（不用 AI），存成「候選招生日程」。你對照原文核准後，學生的升學時程、所有人的行事曆才會換新；沒核准前什麼都不會變。</p>
+    <form class="admin-inline-form" method="post" action="{{ url_for('admin.agent_schedule_official_import') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">學年度（民國）<input name="year" type="number" min="100" max="200" value="{{ import_year }}" required></label>
+      <button class="button" type="submit" data-busy-text="下載並讀取官方日程表中…">從官方日程表更新</button>
+    </form>
+    <p class="small muted">來源：技專校院招生委員會聯合會 <code>jctv.ntut.edu.tw/downloads/學年度/enter/學年度enterdate.pdf</code>，每一筆記下頁碼。</p>
+    <p><a class="button button--line button--small" href="{{ url_for('announcement.admin_list') }}">二技公告管理</a> <span class="small muted">核准招生日程後會自動擬好公告草稿，改字後發布給學生、老師、科辦。</span></p>
+    </details>
   </section>
 
-  {% if schedule_groups %}
-  <section class="work-panel" id="candidate-schedules" data-tour="對照原文後核准或退回候選日程。" data-tour-order="4">
-    <div class="work-panel__head"><div><h2>候選招生日程</h2><p>Agent 從官方日程表擷取的日程。<b>請對照原文</b>，整組核准後才會取代升學時程頁的日程；退回不會影響目前的日程。</p></div></div>
-    {% for group in schedule_groups %}
-    <h3>{{ group.year }} 學年度{{ group.label }}（{{ group.rows|length }} 項）{% if group.source %}<span class="small">：<a href="{{ group.source }}" target="_blank" rel="noopener noreferrer">原文</a></span>{% endif %}</h3>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>項目</th><th>候選日期</th><th>和目前日程比</th></tr></thead>
-        <tbody>
-          {% for row in group.rows %}
-          {% set event = row.event %}
-          <tr>
-            <td><b>{{ event.name }}</b>{% if event.note %}<br><span class="small muted">{{ event.note }}</span>{% endif %}</td>
-            <td class="mono small">{{ event.start_at.strftime("%Y-%m-%d %H:%M") }}{% if event.end_at %} ～ {{ event.end_at.strftime("%m-%d %H:%M") }}{% endif %}</td>
-            <td><span class="tag {{ {'相同': 'tag--ok', '日期不同': 'tag--warn', '新增': 'tag--info'}[row.mark] }}">{{ row.mark }}</span>
-              {% if row.mark == "日期不同" %}<br><span class="small muted">目前：{{ row.current.start.strftime("%Y-%m-%d %H:%M") }}{% if row.current.end %} ～ {{ row.current.end.strftime("%m-%d %H:%M") }}{% endif %}</span>{% endif %}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% if group.missing %}<p class="small">目前日程有、這次沒擷取到：{{ group.missing|join("、") }}（核准後這些項目會從升學時程頁消失，請確認原文真的沒有）。</p>{% endif %}
-    <div class="record-card__actions mb-1">
-      <form method="post" action="{{ url_for('admin.agent_schedule_decide', channel=group.channel, year=group.year, decision='approve') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit">核准這一組（取代目前的日程）</button></form>
-      <form method="post" action="{{ url_for('admin.agent_schedule_decide', channel=group.channel, year=group.year, decision='reject') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">退回</button></form>
-    </div>
-    {% endfor %}
-  </section>
-  {% endif %}
-
-  <section class="work-panel">
-    <div class="work-panel__head"><div><h2>執行紀錄</h2><p>最近 15 次。按上面的按鈕或定期排程跑過之後，結果會列在這裡。</p></div></div>
+  <section class="work-panel" id="agent-tasks">
+    <details class="ap-fold" name="agent-section"{% if open_key == "tasks" %} open{% endif %}>
+    <summary><h2>執行紀錄</h2><span class="tag">{{ task_total }} 次</span></summary>
     <ul class="rule-item-list">
       {% for task in tasks %}
       {% set label, cls = task_status.get(task.status, (task.status, "tag")) %}
@@ -167,9 +175,20 @@
         {% elif task.result_json %}<span class="small">{{ "有更新" if task.result_json.changed else "沒有更新" }}{% if task.result_json.linked_sources %}，從頁面找到 {{ task.result_json.linked_sources|length }} 份簡章 PDF 並登記成來源{% endif %}</span>{% endif %}
       </li>
       {% else %}
-      <li class="muted">還沒有執行紀錄。</li>
+      <li class="muted">還沒有執行紀錄。按上面的按鈕或定期排程跑過之後，結果會列在這裡。</li>
       {% endfor %}
     </ul>
+    {% if task_total > tasks|length and open_key != "tasks" %}<a class="button button--line ap-more" href="{{ url_for('admin.agent_home', all='tasks', _anchor='agent-tasks') }}">看更多（最多 50 次）</a>{% endif %}
+    </details>
   </section>
+
+  {# 三個步驟一眼看懂 #}
+  <details class="work-panel ap-note"><summary>三個步驟與目前狀態</summary>
+  <ol class="agent-phases">
+    <li class="is-done"><b>① 手動建立</b><span>{% if seed_years %}正式校系：{{ seed_years|join("、") }} 學年度{% else %}還沒有正式校系，先到「二技升學校系」匯入{% endif %}</span></li>
+    <li class="{{ 'is-done' if source_total else '' }}"><b>② 偵測更新</b><span>{{ source_total }} 個官方來源</span></li>
+    <li class="{{ 'is-done' if ai_ready else 'is-warn' }}"><b>③ 擷取加權</b><span>{{ "AI 已開啟（照「AI 設定」的順序）" if ai_ready else "還沒有開啟任何 AI（到「AI 設定」頁開）" }}</span></li>
+  </ol>
+  </details>
 </section>
 {% endblock %}

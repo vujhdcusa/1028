@@ -77,6 +77,7 @@ def test_5_title_help_buttons_do_not_touch(browser, tmp_path, path, width):
 def test_6_ai_run_controls_are_big_and_apart(browser, tmp_path, width):
     with open_page(browser, admin(tmp_path), "/admin/ai-runs", width=width) as page:
         inject(page, '<nav class="pager"><a href="#">1</a><a href="#">2</a><a href="#">3</a></nav>')
+        page.evaluate("document.querySelector('.run-filter').open = true")  # 篩選 11-30 起收成一列，展開才量
         assert gap(page, "a.pick") >= 11.9
         assert gap(page, ".work-heading__actions a") >= 11.9
         sizes = page.evaluate("""() => [...document.querySelectorAll('.range-bar__seg a, .range-bar__seg button')]

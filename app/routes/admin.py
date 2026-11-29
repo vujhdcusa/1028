@@ -775,28 +775,49 @@ def admission_eligibility_rule_update(rule_id):
 
 # ---------- 招生資料 Agent（系統亮點第二、三階段） ----------
 
+AGENT_LIST_SIZE = 10
+
 @admin_bp.get("/admin/agent")
 @role_required("admin")
 def agent_home():
-    sources = PublicSource.query.order_by(PublicSource.id).all()
+    from app.models import AdmissionProgram
+    from app.services.admission_schedule import schedule_groups
+    from app.services.admin_todos import failed_source_ids
+    # 11-30 手機長度：每一段先列最新 10 筆，?all=段名 才全列；檢查失敗的來源排最前面
+    show_all = request.args.get("all") if request.args.get("all") in ("sources", "changes", "tasks") else None
+    failed = failed_source_ids()
+    sources = sorted(PublicSource.query.all(), key=lambda row: (row.id not in failed, -row.id))
+    shown = sources if show_all == "sources" else sources[:AGENT_LIST_SIZE]
     latest = {}
-    for source in sources:
+    for source in shown:
         latest[source.id] = (PublicSourceSnapshot.query.filter_by(source_id=source.id)
                              .order_by(PublicSourceSnapshot.id.desc()).first())
     changes = (db.session.query(PublicSourceChange, PublicSourceSnapshot, PublicSource)
                .join(PublicSourceSnapshot, PublicSourceChange.snapshot_id == PublicSourceSnapshot.id)
                .join(PublicSource, PublicSourceSnapshot.source_id == PublicSource.id)
-               .order_by(PublicSourceChange.id.desc()).limit(20).all())
-    tasks = (AgentTask.query.filter(AgentTask.task_type.in_(["admission_source_search", "admission_source_check", "admission_extract", "agent_patrol"]))
-             .order_by(AgentTask.id.desc()).limit(15).all())
-    from app.services.admission_schedule import schedule_groups
-    from app.services.admin_todos import failed_source_ids
+               .order_by(PublicSourceChange.id.desc())
+               .limit(None if show_all == "changes" else AGENT_LIST_SIZE).all())
+    change_total = PublicSourceChange.query.count()
+    pending_changes = PublicSourceChange.query.filter(PublicSourceChange.status != "extracted").count()
+    task_query = (AgentTask.query.filter(AgentTask.task_type.in_(["admission_source_search", "admission_source_check", "admission_extract", "agent_patrol"]))
+                  .order_by(AgentTask.id.desc()))
+    task_total = task_query.count()
+    tasks = task_query.limit(50 if show_all == "tasks" else AGENT_LIST_SIZE).all()
+    groups = schedule_groups()
+    # 預設只展開「有東西等你決定」的那一段
+    open_key = show_all or ("schedules" if groups else "changes" if pending_changes else None)
     return render_template(
         "admin_agent.html",
-        failed_sources=failed_source_ids(),
-        schedule_groups=schedule_groups(),
+        failed_sources=failed,
+        schedule_groups=groups,
+        open_key=open_key,
+        source_total=len(sources),
+        change_total=change_total,
+        task_total=task_total,
+        pending_changes=pending_changes,
+        candidate_programs=AdmissionProgram.query.filter_by(status="candidate").count(),
         user=get_current_user(),
-        sources=sources,
+        sources=shown,
         latest=latest,
         changes=changes,
         tasks=tasks,

@@ -92,6 +92,8 @@ def ai_runs_page():
     pages = max((len(rows) + ai_run_log.PAGE_SIZE - 1) // ai_run_log.PAGE_SIZE, 1)
     page = min(page, pages)
     by_feature, by_result, all_count = ai_run_log.filter_counts(sections)
+    # 第一屏的摘要：今天用了幾次、失敗幾次（今天不一定在所選期間內，所以另外算）
+    today_runs = ai_run_log.filter_runs(ai_run_log.summary(ai_run_log.today(), ai_run_log.today()))
     return render_template(
         "admin_ai_runs.html", user=get_current_user(), sections=sections, insights=ai_run_log.insights(sections),
         start=start, end=end, range_key=range_key, notice=notice, today=ai_run_log.today(),
@@ -99,6 +101,7 @@ def ai_runs_page():
         assumptions=ai_run_log.cost_assumptions(), quota=ai_run_log.quota_summary(),
         model_costs=ai_run_log.cost_by_model(sections), what_if=ai_run_log.what_if(sections),
         demo_what_if=ai_run_log.demo_what_if(), demo_scenario=ai_run_log.DEMO_SCENARIO,
+        today_total=len(today_runs), today_failed=sum(1 for run in today_runs if run["result"] == "failed"),
         feature=feature, result=result, rows=rows[(page - 1) * ai_run_log.PAGE_SIZE:page * ai_run_log.PAGE_SIZE],
         row_total=len(rows), page=page, pages=pages, by_feature=by_feature, by_result=by_result, all_count=all_count,
         feature_labels=ai_run_log.FEATURE_LABEL, result_labels=ai_run_log.RESULT_LABEL,
