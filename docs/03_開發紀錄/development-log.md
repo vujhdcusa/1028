@@ -1,3 +1,10 @@
+## 2026-11-29｜Claude｜檢查並合併 claude/fix-page-heading 進展示分支
+
+- 使用者：「檢查後合進來」。分支 `claude/fix-page-heading`（`ab010124`，蘋果設計規範對話）只有一個提交，接在展示分支 `9e91bc78` 後面：`student-v2/graduation.css`（新版版面時畢業門檻標題不再被 `staff-shell.css` 拉成左右兩端、大標字級和其他學生頁一樣）、`shell.css`（插大準備範例校選單手機不撐寬）、`student_transfer_credit.html`（新版用頁名帶）、新測試 `tests/test_student_headings_new_layout.py`。
+- 合併提交 `f884ceee`；只有開發日誌衝突，兩邊保留。
+- 驗證：逐檔 `test_student_headings_new_layout.py` 10、`test_graduation_check_page.py` 3、`test_student_sidebar_v3.py` 67（1 略過）、`test_css_integrity.py` 2、`test_assistant_permissions.py` 25、`test_chief_all_students.py` 7、`test_graduation_case_pages.py` 22，全部通過。5085 測試站：畢業門檻大標靠左、電腦 44.8px／手機 28px，和插大準備相同；兩頁電腦與手機都沒有橫向超出。
+- 未推送；公開站要重開才會套用。
+
 ## 2026-11-29｜Claude｜新版版面：畢業門檻標題跑到右邊與同類問題
 
 - 目標：使用者回報展示站畢業門檻頁「畢業門檻」跑到最右邊，並檢查還有沒有類似問題。
