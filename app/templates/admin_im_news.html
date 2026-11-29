@@ -41,11 +41,13 @@
     <div class="work-panel__head"><div><h2>目前抓到的消息（{{ items|length }} 則{% if hidden_count %}，{{ hidden_count }} 則不在首頁顯示{% endif %}）</h2>
       <p>抓錯或不適合公開的消息，可以設成「不在首頁顯示」；官網原文不受影響，之後可以再恢復。</p></div></div>
     {% if items %}
+    {# 11-30 走查：128 則一次全列，手機要捲 57 屏 → 先列最新 10 則和所有已隱藏的，其餘收在「看其他 N 則」裡 #}
+    {% macro news_rows(rows) %}
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr><th>標題</th><th>分類</th><th>首頁</th><th><span class="visually-hidden">操作</span></th></tr></thead>
         <tbody>
-          {% for item in items %}
+          {% for item in rows %}
           <tr>
             <td><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a></td>
             <td class="small">{{ item.category }}</td>
@@ -60,6 +62,14 @@
         </tbody>
       </table>
     </div>
+    {% endmacro %}
+    {% set rest = items[10:] | rejectattr("hidden") | list %}
+    {{ news_rows(items[:10] + (items[10:] | selectattr("hidden") | list)) }}
+    {% if rest %}
+    <details class="mt-1"><summary class="button button--line button--small">看其他 {{ rest|length }} 則</summary>
+      {{ news_rows(rest) }}
+    </details>
+    {% endif %}
     {% else %}
     <p class="muted">還沒有抓到任何消息，按上面的「立即更新」抓第一次。</p>
     {% endif %}
