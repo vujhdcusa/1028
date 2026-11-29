@@ -82,9 +82,12 @@ MEASURE_JS = r"""
     const r = el.getBoundingClientRect(), fs = parseFloat(cs(el).fontSize) || 16;
     if (r.width < fs * 2.2 && r.height > fs * 3.5) out.squeezed.push({el: label(el), text: t.slice(0, 12), w: Math.round(r.width)});
   }
-  // 太小的可點元件（手機、平板才算）
+  // 太小的可點元件（手機、平板才算）。鎖住（inert）的區塊點不到，不算；
+  // 勾選框、單選鈕點標籤任何地方都有效，所以高度看「自己與標籤裡最高的那一個」
   if (vw < 1024) for (const el of document.querySelectorAll('a, button, input:not([type=hidden]), select, summary')) {
-    if (!visible(el)) continue; const r = el.getBoundingClientRect();
+    if (!visible(el) || el.closest('[inert]')) continue; let r = el.getBoundingClientRect();
+    if (el.type === 'checkbox' || el.type === 'radio') for (const l of el.labels || []) {
+      const box = l.getBoundingClientRect(); if (visible(l) && box.height > r.height) r = box; }
     if (r.height < 40 && r.width < 300 && (el.innerText || el.value || '').trim()) out.smallTargets++;
   }
   // 文字被切掉
