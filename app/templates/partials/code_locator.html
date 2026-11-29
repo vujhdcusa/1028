@@ -1,0 +1,41 @@
+{# 顯示程式位置（2026-11-29）：只有系統管理員會引入這個檔（base.html 判斷 code_locator_info() 有值）。
+   開關狀態只存在這台瀏覽器；不提供網頁上改程式，只複製完整路徑。邏輯在 app/services/code_locator.py。 #}
+{% macro loc_row(kind, item, note="") %}
+<li class="code-loc__row">
+  <span class="code-loc__kind">{{ kind }}</span>
+  <button type="button" class="code-loc__path" data-code-loc-copy="{{ item.abs }}" title="點一下複製完整路徑：{{ item.abs }}">{{ item.rel }}{% if note %}<span class="code-loc__note">{{ note }}</span>{% endif %}</button>
+</li>
+{% endmacro %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/code-locator.css') }}">
+<div class="code-loc" data-code-loc>
+  <button type="button" class="code-loc__toggle" data-code-loc-toggle aria-pressed="false" aria-controls="code-loc-panel" title="只有管理員看得到">程式位置</button>
+  <section class="code-loc__panel" id="code-loc-panel" data-code-loc-panel hidden aria-labelledby="code-loc-title">
+    <header class="code-loc__head">
+      <h2 id="code-loc-title">這一頁的程式位置</h2>
+      <button type="button" class="code-loc__close" data-code-loc-toggle aria-label="關閉程式位置">×</button>
+    </header>
+    <p class="code-loc__meta">網址 <code>{{ loc.url }}</code>　路由名稱 <code>{{ loc.endpoint or "—" }}</code></p>
+    <ul class="code-loc__list">
+      {% for view in loc.views %}{{ loc_row("路由函式", view, "　" ~ view.name ~ "()，第 " ~ view.line ~ " 行") }}{% endfor %}
+      {% for item in loc.templates %}{{ loc_row("畫面模板", item) }}{% endfor %}
+      {% for item in loc.css %}{{ loc_row("樣式檔", item) }}{% endfor %}
+      {% if not loc.templates %}<li class="code-loc__empty">這一頁沒有用 render_template 產生畫面（可能是錯誤頁或直接回傳文字）。</li>
+      {% elif not loc.css %}<li class="code-loc__empty">這一頁沒有專用樣式檔，顏色與大小看下面「每頁共用的外框與樣式」。</li>{% endif %}
+    </ul>
+    {% if loc.partials or loc.js %}
+    <details class="code-loc__shell">
+      <summary>引入的部分模板與程式檔（{{ (loc.partials|length) + (loc.js|length) }} 個）</summary>
+      <ul class="code-loc__list">
+        {% for item in loc.partials %}{{ loc_row("部分模板", item) }}{% endfor %}
+        {% for item in loc.js %}{{ loc_row("程式檔", item) }}{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+    <details class="code-loc__shell">
+      <summary>每頁共用的外框與樣式</summary>
+      <ul class="code-loc__list">{% for item in loc.shell %}{{ loc_row("共用", item) }}{% endfor %}</ul>
+    </details>
+    <p class="code-loc__hint">改文字與版面看「畫面模板」；按鈕送出後的處理看「路由函式」；顏色、大小看「樣式檔」。<span data-code-loc-status role="status"></span></p>
+  </section>
+</div>
+<script src="{{ url_for('static', filename='js/code-locator.js') }}" defer></script>
