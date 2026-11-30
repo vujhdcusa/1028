@@ -86,10 +86,11 @@
       <p>知道二技校系看什麼，才知道這五年要準備什麼。</p>
       <form class="welcome__choices" method="post" action="{{ url_for('main.student_welcome_done') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="choice choice--main" name="to" value="schools" aria-label="去看二技校系，會有導覽帶你看"><b>去看二技校系 →</b><small>地圖和清單都可以找，會有導覽帶你看</small></button>
-        <button class="choice" name="to" value="upload" aria-label="上傳成績單"><b>先上傳成績單</b><small>最快的第一片</small></button>
-        <button class="choice" name="to" value="activity" aria-label="記下一件活動"><b>先記一件活動</b><small>社團、幹部、志工都可以</small></button>
-        <button class="choice choice--quiet" name="to" value="home" aria-label="先逛逛"><b>先逛逛</b></button>
+        {# 11-30 無障礙：拿掉和畫面文字不一致的 aria-label，按鈕名稱就用看得到的字（讀螢幕軟體與語音操控說的一樣） #}
+        <button type="submit" class="choice choice--main" name="to" value="schools"><b>去看二技校系 →</b><small>地圖和清單都可以找，會有導覽帶你看</small></button>
+        <button type="submit" class="choice" name="to" value="upload"><b>先上傳成績單</b><small>最快的第一片</small></button>
+        <button type="submit" class="choice" name="to" value="activity"><b>先記一件活動</b><small>社團、幹部、志工都可以</small></button>
+        <button type="submit" class="choice choice--quiet" name="to" value="home"><b>先逛逛</b></button>
       </form>
     </section>
   </div>
