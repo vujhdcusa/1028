@@ -191,7 +191,31 @@
     svg.setAttribute("viewBox", box.map(function (v) { return v.toFixed(1); }).join(" "));
     var scale = box[3] / data.height;  // 放大時圓點跟著縮小，畫面上看起來一樣大
     circles.forEach(function (c) { c.setAttribute("r", (c.getAttribute("data-base-r") * scale).toFixed(2)); });
+    sizeHits();
     updateLevel(box);
+  }
+  // 12-01 走查 X12：圓點外觀不變，外圍看不見的可點範圍在畫面上至少 44px（半徑 22px），縮放時跟著重算
+  function sizeHits() {
+    var box = svg.getBoundingClientRect();
+    if (!box.width || !box.height) { return; }
+    // 地圖保持比例縮放，以寬、高裡縮得比較多的那邊為準：畫面上 1px 等於幾個地圖單位
+    var unit = Math.max(current[2] / box.width, current[3] / box.height);
+    svg.querySelectorAll("circle.school-map__hit").forEach(function (c) {
+      var base = c.getAttribute("data-base-r") * (current[3] / data.height);
+      c.setAttribute("r", Math.max(base, 22 * unit).toFixed(2));
+    });
+  }
+  // 圓點很密時可點範圍會重疊：點下去改選離手指最近、而且在 22px 內的那個圓點
+  function nearestPin(event) {
+    var best = null, bestD = 23 * 23;
+    svg.querySelectorAll(".school-map__pin").forEach(function (pin) {
+      var dot = pin.querySelector(".school-map__dot");
+      var r = dot && dot.getBoundingClientRect();
+      if (!r || !r.width) { return; }
+      var dx = event.clientX - (r.left + r.width / 2), dy = event.clientY - (r.top + r.height / 2), d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = pin; }
+    });
+    return best;
   }
   function zoomTo(region) {
     animateTo((data.boxes[region] || data.full).split(" ").map(Number));
@@ -316,6 +340,7 @@
     var region = target.closest("[data-region-button]");
     var county = target.closest(".tw-county");
     var pin = target.closest(".school-map__pin");
+    if (pin && event.clientX) { pin = nearestPin(event) || pin; }
     var schoolLink = target.closest("[data-school-link]");
     var reset = target.closest("[data-map-reset]");
     var back = target.closest("[data-back-to-list]");
@@ -776,6 +801,8 @@
   });
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", updateHeat); } else { updateHeat(); }
 
+  sizeHits();
+  window.addEventListener("resize", sizeHits);
   // 一進頁面就有選地區時，從全台灣放大過去（減少動態時直接顯示）
   if (state.region && !reduce) { setView(data.full.split(" ").map(Number)); zoomTo(state.region); }
 })();
