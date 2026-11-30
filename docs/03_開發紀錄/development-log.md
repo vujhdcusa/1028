@@ -1,3 +1,19 @@
+## 2026-12-01｜Claude｜全體使用者走查＋按了看不到、入口、鍵盤、按鈕實點、側欄改名同步（分支 claude/p1201-walkthrough-audit）
+
+- 目標：使用者怕今天的三種問題（按了看不到、功能找不到入口、圖示歪）在別處也有，要對六種身分做手機、平板、電腦走查，並查鍵盤打字、功能按鈕會不會壞；中途補充：側欄用鉛筆改名，頁面標題也要跟著改。完整報告：`docs/05_交接與專案管理/全站走查報告_2026-12-01.md`（X01～X15）。
+- 走查：測試站 5121，171 頁 × 375／768／1280，截圖 531 張＋捲動帶 282 張；錨點實點 180 個、輸入框 648 個（iPhone、iPad、安卓）、功能按鈕實點 2065 次（報錯 0、沒反應 0）。左右超出、主控台錯誤都是 0。工具放在 `scripts/walkthrough/`（從測試員技能複製後加了四種檢查）。
+- 修改：
+  - 側欄改名同步（X04）：`app/static/js/layout-v3/sidebar-sort.js` 改名當下與開頁時同步大標題、麵包屑、分頁標題。
+  - 導師自傳、實習履歷一覽手機改一列一張卡、送審沒附自傳加「去確認送審」（X01）：新增 `app/static/css/teacher-lists.css`，改 `teacher_autobiographies.html`、`teacher_internship_resumes.html`。
+  - 導師完整備審頁手機不再頁中頁、目錄點了是打開清單（X02）：`app/static/css/portfolio-view.css`（只加在 ≤720px 區塊）、`app/static/js/teacher-portfolio-outline.js`。
+  - 補回被組員 `0c38f5e7` 蓋掉的 W05 自傳頁修正，工具列太擠時「全景」「段落工具」也收進「更多」（X03）：`student_autobiography.html`、`a4-fit.js`、`bio-fusion5.js`、`autobiography-preview-mode.js`、`bio-style.js`、`layout-v3/a4-fullscreen.js`、`autobiography-scroll.css`。
+  - 打字時收起「我的檔案」鈕與資料更新提示（X05、X06）：`app/static/css/design-system.css` 打字模式區塊（只在手機、平板輸入時生效）。
+  - 按了看不到（X07、X08、X14）：`student_home.html` 改連匯入獎懲（`tests/test_journey_home.py` 同步）、`app/static/js/student-v2/gap.js` 載完再對準、`admin_dashboard.html` 數量 0 的待辦不帶 #。
+  - 主任公告頁大標改「發布公告」（X13）：`admin_announcements.html`、`admin_announcement_form.html`；達成率與預警手機合計排第一、比率 2×2（X09）：`app/static/css/staff-meeting.css`。
+- 驗證：相關測試 10 個檔 161 通過；`test_autobiography_fusion5.py` 與 `test_walk_fix_d.py` 40 通過、2 失敗（`test_walk_fix_d.py` 那 2 項在起點 `af673371` 就失敗，和這次無關）。完整測試沒有跑。修好的頁重新截圖 23 張在 `instance/ui-audit/2026-12-01/fixed/`，數字見報告。
+- 分支對話（使用者要求拆開加快）：[學生端：W 系列被蓋掉檢查與小按鈕](#local_d71fcc93-14a7-45fa-9235-8c813374ea40)（X11，順便查其他 W 修正有沒有也被蓋掉）、[教職員端：小按鈕與達成率第一屏](#local_1abfe158-4c14-4825-9c16-80421ad9adb7)（X10、X09 剩下的篩選區），各在自己的分支提交。
+- 下一步：兩個分支對話完成後，經使用者同意再合進本分支；之後合進展示分支、推送（先問推到哪裡）、重開公開站。導師學生個人頁的 3 個小按鈕已寫進報告給 teacher-detail-design。
+
 ## 2026-11-30｜Claude｜Google 名字去學號、導師自傳一覽接上組員的完整備審頁、側欄鉛筆置中（分支 claude/p1201-google-name）
 
 - 目標：使用者用學校 Google 帳號登入，名字變成「姓名＋學號」；導師端「學生自傳」按「看全文」看不到自傳；側欄改名鉛筆看起來歪。
