@@ -3678,6 +3678,9 @@ body:is([data-page="account-password"], [data-page="two-factor-account"], [data-
   body.is-typing .sv2-tabbar,
   body.is-typing .assistant__toggle,
   body.is-typing .tour-invite,
+  /* 12-01 走查：鍵盤開著時「我的檔案」資料夾鈕蓋住改密碼的「更新密碼」、「資料有更新」提示蓋住自傳輸入框 → 打字時一起收起 */
+  body.is-typing .v3-files,
+  body.is-typing .data-toast,
   body.is-typing [data-typing-bottom] {
     display: none !important;
   }
