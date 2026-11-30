@@ -130,7 +130,7 @@ def proposal_action(plan_id, decision):
     result = decide_plan(get_current_user(), plan_id, decision)
     if not result:
         abort(404)
-    flash(result.get("message") or "")
+    flash(result.get("message") or "", "message" if result.get("status") == "succeeded" else "warning")
     if result["status"] == "succeeded":
         return redirect(url_for("agent_plan.issues"))
     return redirect(url_for("agent_plan.proposal_page", plan_id=plan_id))

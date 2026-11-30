@@ -156,7 +156,7 @@ def deferred_decide_review(student_id, review_id):
                                       autobiography_viewed=request.form.get("autobiography_viewed") == "1",
                                       reviewer_label=deferred_graduation.HANDLER_LABEL)
     except review_snapshot_service.ReviewChanged as exc:
-        flash(str(exc))
+        flash(str(exc), "warning")
         return redirect(back + "#targets")
     if decision == "confirmed":
         flash(f"已代替導師確認 {review.student.display_name} 送審的 {review.program.school_name} {review.program.department_name}，學生會收到通知。")

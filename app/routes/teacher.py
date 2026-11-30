@@ -266,7 +266,7 @@ def nudge_student(student_id):
     except teacher_nudge.NudgeError as error:
         abort(400, description=str(error))
     flash(f"已提醒 {student.display_name}，對方的首頁與通知會看到。" if created
-          else f"{student.display_name} 這項原因 {teacher_nudge.WINDOW_DAYS} 天內已提醒過，不重複發送。")
+          else f"{student.display_name} 這項原因 {teacher_nudge.WINDOW_DAYS} 天內已提醒過，不重複發送。", "message" if created else "warning")
     nxt = request.form.get("next", "")
     if not (nxt.startswith("/teacher/") and not nxt.startswith("//") and "\\" not in nxt):
         nxt = url_for("main.teacher_dashboard")

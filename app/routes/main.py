@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
 
-from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -574,7 +574,10 @@ def semester_photo_upload():
     try:
         photo_service.save_photo(user.id, grade, photo_service.current_semester(), upload.stream)
     except ValueError as error:
-        return str(error), 400
+        # 12-01 走查：原本回一行純文字白頁；改用全站「資料沒有存」頁（有版面、有回上一頁），狀態碼與原因文字不變
+        abort(400, description=str(error))
+    # 12-01 走查：拼圖桌平常收著，跳回來看不出有沒有換成功 → 頁首說清楚
+    flash("已換上這學期的照片（只有你看得到）。拼好拼圖時，整張圖就是這張照片。")
     return redirect(url_for("main.student_dashboard") + "#puzzle-title")
 
 
