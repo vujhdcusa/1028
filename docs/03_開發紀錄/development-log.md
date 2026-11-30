@@ -1,3 +1,11 @@
+## 2026-12-01｜Claude｜AI 總覽積木卡改成 U4 清透玻璃卡、拿掉左側色線（分支 claude/p1201-walkthrough-audit）
+
+- 目標：`/admin/ai-overview` 上排「目前狀態」四塊用左側 4px 色線，違反「不做左線卡片」的定案；積木卡也還是白底 6px 圓角，跟系統總覽的 U4 卡不一致。
+- 修改檔案：`app/static/css/admin-ai-overview.css`。`.brick` 改用 `--card-glass`＋`--card-blur`、圓角 `--card-r`（12px）、外框 `--card-line`（同 `admin_dashboard.html` 的 U4 卡）；`.brick--status` 拿掉左線，改成整圈細框帶主色（55% 透明）。只動這一頁自己的樣式，沒碰共用 CSS。
+- 量測（測試站 5167）：375／768／1280 小可點元件都是 0、左右超出 0、主控台錯誤 0。截圖：`instance/ui-audit/2026-12-01/u4-ai-overview/`。
+- 驗證結果：`test_admin_ai_hub.py`、`test_admin_ai_switches.py`、`test_g_fix1_core.py` 共 73 項全部通過。
+- 下一步：無。
+
 ## 2026-12-01｜Claude｜學生首頁「備審資料」小連結補到 44px（分支 claude/p1201-walkthrough-audit）
 
 - 目標：首頁「待確認」那行說明裡的「備審資料」連結只有字高 15px，手機與平板量到 1 個太小的可點元件。
