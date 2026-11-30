@@ -143,7 +143,8 @@ def test_teacher_review_and_suggestion_full_lifecycle(app, setup):
     edit_page = tea.get(f"/teacher/students/{sid}/autobiography/{oid}/edit")
     assert edit_page.status_code == 200
     html = edit_page.get_data(as_text=True)
-    assert "待審閱學生" in html
+    # 2026-11-30：班上只有這一位有自傳時，不顯示「待審閱學生」欄
+    assert "待審閱學生" not in html and "teacher-bio-layout--solo" in html
     assert student.display_name in html
     assert "自傳紙張" in html or "bio-paper" in html
     assert "模式" in html

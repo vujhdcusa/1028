@@ -1626,6 +1626,14 @@ html[data-theme="dark"] .tsd-tabs [role=tab][aria-selected="true"] { background:
 .tsd-filter a { min-height: 44px; display: inline-flex; align-items: center; color: var(--ink-soft); }
 .tsd-filter a[aria-current="true"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: .35em; }
 
+/* 導師自傳審閱頁（teacher_autobiography_edit.html）的頁首與單人版面，沿用上面 .tsd 的小按鈕 */
+.tbe-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1.5rem; margin: 0 0 .5rem; }
+.tbe-head__who { display: grid; gap: .15rem; min-width: 0; }
+.tsd .tbe-head h1.tbe-head__title { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.tsd .tbe-head .tbe-head__meta { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.tbe-howto { margin: 0 0 .75rem; color: var(--muted); }
+.teacher-bio-layout.teacher-bio-layout--solo { grid-template-columns: minmax(0, 1fr) 340px; }
+
 @media (prefers-reduced-motion: reduce) {
   .tsd-tabs [role=tab], .tsd-btn, .tsd-switch__track, .tsd-switch__track::after, .tsd-fold > summary::after { transition: none; }
 }

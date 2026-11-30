@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "partials/viewing_student.html" import viewing_student %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% import "partials/autobiography_comments.html" as cm with context %}
 {% set page_name = "teacher-autobiography-edit" %}
@@ -9,44 +8,30 @@
 {% block navigation %}{{ masthead(user, "工作台") }}{% endblock %}
 
 {% block content %}
-<section class="work-shell" data-work-role="teacher">
-{{ viewing_student(student, (program.school_name ~ " " ~ program.department_name) if program else None) }}
+<section class="work-shell tsd" data-work-role="teacher">
   <header class="work-heading">
     <div class="page" data-page="teacher-autobiography-edit"
       style="max-width:1320px; margin:0 auto; padding:12px 16px;">
 
-      <!-- 頂部導航資訊與手機換人列 -->
-      <header
-        style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-        <div>
-          <p class="small" style="margin:0 0 2px;">
-            <a href="{{ url_for('teacher.student_detail', student_id=student.id) }}">← 回{{ student.display_name }}資料</a>
-            {% if program %} · {{ program.school_name }} {{ program.department_name }} · <a
-              href="{{ url_for('teacher.autobiography_versions', student_id=student.id, program_id=program.id) }}">版本紀錄</a>{%
-            endif %}
-          </p>
-          <h1 class="h2" style="margin:0;">{{ student.display_name }}的自傳審閱（第 {{ version }} 版）</h1>
+      {# 2026-11-30 改版：「正在查看」條和返回列合成一個頁首（同學生個人頁），其他頁面改成小按鈕 #}
+      {% set sp = student.student_profile %}
+      <header class="tbe-head" data-viewing-student data-no-tip aria-label="目前查看的學生">
+        <div class="tbe-head__who">
+          <a class="tsd-head__back" href="{{ url_for('teacher.student_detail', student_id=student.id) }}">‹ {{ student.display_name }}</a>
+          <h1 class="tbe-head__title">{{ student.display_name }}的自傳（第 {{ version }} 版）</h1>
+          <p class="tbe-head__meta">{% if program %}<span>{{ program.school_name }} {{ program.department_name }}</span>{% endif %}<span>學號 {{ sp.student_no if sp and sp.student_no else "未填" }}</span>{% if sp and sp.class_name %}<span>{{ sp.class_name }}</span>{% endif %}</p>
+        </div>
+        <nav class="tsd-head__links" aria-label="這份自傳的其他頁面">
           {% if program %}
-          <a class="button button--line button--small" href="{{ url_for('teacher.portfolio_preview', student_id=student.id, output_id=output.id) }}">查看完整備審資料</a>
+          <a class="tsd-headbtn" href="{{ url_for('teacher.portfolio_preview', student_id=student.id, output_id=output.id) }}">看完整備審</a>
+          <a class="tsd-headbtn" href="{{ url_for('teacher.autobiography_versions', student_id=student.id, program_id=program.id) }}">版本紀錄</a>
           {% endif %}
-          <details class="small teacher-bio-howto"><summary>怎麼審？（選取文字提建議、段落下加註解、最後按通過或請修改）</summary>
-          <p class="small">改文字請按最下面的「儲存成新的一版」，原本的版本會保留，學生看得到你改了哪裡。每段下方可以新增註解或回覆，註解會個別送出、學生會收到通知；自傳文字還沒儲存就送註解，系統會先提醒你。</p></details>
-        </div>
-
-        <!-- 上一位／下一位學生（手機與平板便利用） -->
-        <div style="display:flex; gap:8px; align-items:center;">
-          {% if prev_student %}
-          <a class="button button--line button--small" style="min-height:44px;"
-            href="{{ url_for('teacher.autobiography_latest', student_id=prev_student.id, program_id=program.id) if program else url_for('teacher.student_detail', student_id=prev_student.id) }}">‹
-            上一位：{{ prev_student.display_name }}</a>
-          {% endif %}
-          {% if next_student %}
-          <a class="button button--line button--small" style="min-height:44px;"
-            href="{{ url_for('teacher.autobiography_latest', student_id=next_student.id, program_id=program.id) if program else url_for('teacher.student_detail', student_id=next_student.id) }}">下一位：{{
-            next_student.display_name }} ›</a>
-          {% endif %}
-        </div>
+          {% if prev_student %}<a class="tsd-headbtn" href="{{ url_for('teacher.autobiography_latest', student_id=prev_student.id, program_id=program.id) if program else url_for('teacher.student_detail', student_id=prev_student.id) }}">‹ 上一位：{{ prev_student.display_name }}</a>{% endif %}
+          {% if next_student %}<a class="tsd-headbtn" href="{{ url_for('teacher.autobiography_latest', student_id=next_student.id, program_id=program.id) if program else url_for('teacher.student_detail', student_id=next_student.id) }}">下一位：{{ next_student.display_name }} ›</a>{% endif %}
+        </nav>
       </header>
+      <details class="small teacher-bio-howto tbe-howto"><summary>怎麼審？（選取文字提建議、段落下加註解、最後按通過或請修改）</summary>
+      <p class="small">改文字請切到「編輯」，改完按最下面的「儲存成新的一版」，原本的版本會保留，學生看得到你改了哪裡。每段下方可以新增註解或回覆，註解會個別送出、學生會收到通知；自傳文字還沒儲存就送註解，系統會先提醒你。</p></details>
 
       {# 設計評審 R1：導師和學生看同一條送審進度 #}
       {% from "partials/review_track.html" import review_track with context %}
@@ -69,9 +54,11 @@
           action="{{ url_for('teacher.autobiography_edit', student_id=student.id, output_id=output.id) }}">
 
           <!-- 三欄式佈局：左學生佇列、中自傳紙張、右建議修改與註解 -->
-          <div class="teacher-bio-layout">
+          {% set show_queue = queue|length > 1 %}
+          <div class="teacher-bio-layout{% if not show_queue %} teacher-bio-layout--solo{% endif %}">
 
-            <!-- 左：班級學生佇列 -->
+            <!-- 左：班級學生佇列（2026-11-30：只有這一位學生時不顯示） -->
+            {% if show_queue %}
             <aside class="teacher-queue-col" aria-label="待審學生佇列">
               <div
                 style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); padding-bottom:8px;">
@@ -106,6 +93,7 @@
                 AI 摘要只提示疑點，不決定通過與否；意見可以空白，直接按「通過」。
               </p>
             </aside>
+            {% endif %}
 
             <!-- 中：自傳紙張（白底黑字標楷體） -->
             <main class="teacher-paper-col">
@@ -120,7 +108,7 @@
 
                 <!-- 模式切換膠囊（檢視／建議／編輯） -->
                 {# 設計評審 T6：改用全站共用的分段控制 .seg（選中那段用 aria-pressed 標示） #}
-                <div role="group" aria-label="模式" class="seg teacher-mode-seg">
+                <div role="group" aria-label="模式" class="seg teacher-mode-seg" data-tour="看自傳時選取文字可提建議；要改字切到「編輯」。" data-tour-order="0">
                   {% for key, label in (("view", "檢視"), ("suggest", "建議"), ("edit", "編輯")) %}
                   <button type="button" class="{% if mode == key %}is-active{% endif %}" aria-pressed="{{ 'true' if mode == key else 'false' }}"
                     data-mode-btn="{{ key }}">{{ label }}</button>
@@ -211,7 +199,7 @@
 
                   <!-- 編輯模式下的底端儲存按鈕 -->
                   <div class="record-card__actions mt-1" id="teacher-edit-actions"
-                    style="{% if mode != 'edit' %}display:none;{% endif %} display:flex; gap:10px;">
+                    style="{% if mode != 'edit' %}display:none;{% else %}display:flex;{% endif %} gap:10px;">
                     <button class="button" type="submit" data-tour="儲存成新版本，保留原本內容。" data-tour-order="3"
                       style="min-height:44px;">儲存成新的一版</button>
                     <a class="button button--line" href="{{ url_for('teacher.student_detail', student_id=student.id) }}"
