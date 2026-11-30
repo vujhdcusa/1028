@@ -316,6 +316,11 @@ def google_login_callback():
             name = None
     else:
         name = None
+    if name:
+        # 學校 Google 帳號的名稱是「姓名＋學號」（例如 王小明111534105），系統只留姓名
+        import re
+        cleaned = re.sub(r"^[\s(（\[【]*\d{6,}[\s)）\]】\-_]*|[\s\-_]*[(（\[【]?\d{6,}[)）\]】]?\s*$", "", name).strip()
+        name = cleaned or name
     # 規則見 services/google_workspace.py：學生第一次登入自動建帳號，教職員只限管理員建好的帳號
     user, message = google_workspace.resolve(claims, name)
     if user is not None and user.role == "admin":  # 管理員不能用 Google，只能用帳號密碼（再加第二步驗證）
