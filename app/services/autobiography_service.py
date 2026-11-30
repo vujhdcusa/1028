@@ -51,7 +51,7 @@ FOCUS_HINTS = {
     "grades": "哪一門課學得最好、你怎麼學的",
     "credential": "為什麼考這張證照、準備過程學到什麼",
     "competition": "哪一個比賽、你負責什麼、結果如何",
-    "project": "專題題目、你負責的部分、做出什麼成果",
+    "project": "專題題目、你負責的部分、做出什麼成果（實習與學習檔案也算在這裡）",
     "activity": "參加過的社團或活動、你做了什麼",
     "leadership": "擔任過的幹部、處理過的事情",
     "service": "服務的對象與內容、你的體會",
@@ -251,8 +251,7 @@ def custom_contents(student, program):
         if "credential" in chapter["keys"]:
             evidence.extend({"name": credential_label(c), "evidence_id": f"credential:{c.id}"} for c in credentials)
         for record in records:
-            if record.category in chapter["keys"] or ("project" in chapter["keys"] and
-                    ("專題" in record.title or "作品" in record.title)):
+            if set(chapter["keys"]) & package_exclusion.chapter_keys(record):
                 evidence.append({"name": record.title, "evidence_id": f"portfolio:{record.id}"})
         chapter["evidence"] = evidence
     return chapters
@@ -286,7 +285,7 @@ def _prompt(student, program, facts, answers, questions=None):
                              for question in questions)
     cliches = "、".join(CLICHES)
     return f"""你是五專資管科學生的自傳編輯。請把學生自己的回答，整理成申請「{program.school_name} {program.department_name}」的自傳草稿。
-請只整理學生自己提供的內容：讀的人要看得出這是這位學生本人，而不是範本。
+你的工作是「整理」，不是「代寫」：讀的人要看得出這是這位學生本人，而不是範本。
 
 規則：
 1. 繁體中文、第一人稱。學生回答裡寫得好的句子直接用原句（只修錯字、標點和前後順序），保留他自己的說法和口氣。
@@ -591,8 +590,18 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
     known = {fact["id"] for fact in facts["items"]}
     questions = guided_questions(program)
     answers = {question["key"]: (answers.get(question["key"]) or "").strip()[:1000] for question in questions}
-    use_ollama = not api_key and ollama_ready()
-    if generate is None and not api_key and not ai_ready() and not use_ollama:
+    from app.services import ai_catalog
+    ai_off = generate is None and not ai_catalog.enabled("autobiography_draft")
+    if ai_off:
+        # G9：管理員關閉這項 AI：一律用範本段落（學生自己改寫），不管有沒有自己的金鑰
+        api_key = None
+    use_ollama = not api_key and not ai_off and ollama_ready()
+    # 11-27 走查：沒有 Gemini、也沒設自傳專用的 Ollama 時，改照「AI 設定」（OpenAI 相容、Anthropic、本機 Ollama 等）
+    # 11-30 整合：組員 1c8de20e 改這個檔時把這段蓋回舊版，補回來（公開站自傳草稿靠這段才會用 AI）
+    from app.services import ai_gateway
+    use_gateway = generate is None and not ai_off and not api_key and not ai_ready() and not use_ollama and ai_gateway.ready()
+    gateway_provider = None
+    if generate is None and (ai_off or (not api_key and not ai_ready() and not use_ollama and not use_gateway)):
         paragraphs, provider = _demo_paragraphs(facts, answers, questions), "demo"
     else:
         prompt = _prompt(student, program, facts, answers, questions)
@@ -601,6 +610,9 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
         elif use_ollama:
             from app.services import ollama_client
             result = ollama_client.generate_json(prompt, PARAGRAPH_SCHEMA)
+        elif use_gateway:
+            from app.services.ai_privacy import known_identities
+            result, gateway_provider = ai_gateway.generate_json(prompt, PARAGRAPH_SCHEMA, known=known_identities())
         else:
             result = generate_json(prompt, PARAGRAPH_SCHEMA, api_key=api_key)
         paragraphs = [{
@@ -610,7 +622,7 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
         } for p in result.get("paragraphs", []) if str(p.get("text", "")).strip()]
         if not paragraphs:
             raise AIUnavailable("AI 沒有產生內容，請再試一次。")
-        provider = "ollama" if use_ollama and generate is None else "gemini"
+        provider = gateway_provider or ("ollama" if use_ollama and generate is None else "gemini")
     content = {
         "program_id": program.id,
         "autobiography_layout": autobiography_layouts.selected(previous),

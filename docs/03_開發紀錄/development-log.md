@@ -1,3 +1,12 @@
+## 2026-11-30｜Claude｜整合：組員最新版＋11-30 老師要求＋今天修改；補回組員蓋掉的自傳 AI 程式（分支 claude/p1201-integrate）
+
+- 基礎：小組 GitHub 展示分支最新 `1c8de20e`（組員 111534107 的 `0c38f5e7` 自傳備審編輯與學校封面、`1c8de20e` 導師完整備審審閱與校系生成規則），因為不能強制覆蓋他的提交。
+- 搬入（cherry-pick，因為 git 歷史清過）：`p1130-teacher-fixes`、`p1130-welcome`、`p1130-login` 三個，和 `claude/p1201-remaining` 七個。只有歡迎頁有程式衝突：用新版箭頭樣式、拿掉不一致的 `aria-label`。歷史中個資檔 0、資料庫遷移單一最新版本 `j20261129a01`。
+- 補回組員 `1c8de20e` 蓋回舊版的地方（他保留的新功能都沒動）：
+  - `app/services/autobiography_service.py`：照「AI 設定」頁用哪家 AI（`ai_gateway`）、自傳 AI 開關、「整理，不是代寫」規則、經歷用 `package_exclusion.chapter_keys` 對章節、專題提示含實習與學習檔案。少了第一項時，公開站自傳草稿永遠是示範模式、不會用 AI。
+  - `app/templates/student_autobiography.html`：「管理員已關閉這項 AI 功能」提示、自己的金鑰區塊條件、本機示範提示與按鈕文字（原本寫成 `ai_on` 當真假值，`ai_on` 是函式，所以永遠判成有 AI）。
+- 驗證：相關 41 個測試檔第一次 541 通過、14 失敗；補回後自傳類 67＋37 項通過。**還有 10 項失敗留給組員**：`test_package_docx.py` 7 項、`test_portfolio_view.py` 3 項，都是他把備審 Word 重新設計（學校封面標誌取代資管科標誌、目錄不再列每章佐證、同一筆經歷可出現在兩章、證照與競賽圖片章節），Word 能產生，只是和舊規格不同；他還在做「各校推薦格式」，由他決定要改程式還是改測試。完整測試沒有跑。
+
 ## 2026-11-30｜Claude｜AI 設定頁加「檢查連線（不花額度）」按鈕（分支 claude/p1201-remaining）
 
 - 目標：使用者要能在切換後確認真的切到 Gemini，又不消耗額度。
