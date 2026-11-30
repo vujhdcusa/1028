@@ -1,3 +1,12 @@
+## 2026-11-30｜Claude｜系統管理員在「AI 設定」頁切到 Gemini，不用重開就生效（分支 claude/p1201-remaining）
+
+- 目標：使用者決定公開站繼續用本機 Ollama；報告當天 Ollama 太慢時，要由系統管理員一切換就改用 Gemini（已儲值、預付、自動加值關閉）。
+- 查證：小助手、自傳草稿、升學規劃代理在啟動檔 `AI_PROVIDER=ollama` 時本來就照「AI 設定」頁的順序（存在資料庫，每次呼叫重讀）。只有招生巡查的「上網搜尋」和 Gemini 直接呼叫還只看啟動檔。
+- 修改：`app/services/gemini_client.py` 新增 `admin_enabled()`（管理員啟用 Gemini 且 `.env` 有金鑰），`_post` 也接受；`app/services/agent_patrol.py` 上網搜尋同樣接受。新增 `tests/test_ai_admin_switch.py`（同一個程式切 Gemini 再切回 Ollama，三次呼叫依序是 ollama、gemini、ollama；沒金鑰不算啟用）。
+- 實測：測試站 5121（啟動設定同公開站：Ollama）用管理員帳號在 `/admin/ai` 勾 Gemini 排第 1、Ollama 第 2、儲存，畫面立刻顯示「目前會用：Google Gemini、本機 Ollama」；用同一個資料庫實際呼叫一次，回 `gemini`、1.5 秒。測完已關閉測試站。為了確認金鑰與切換，總共真的呼叫 Gemini 2 次成功（各一句測試文字）、2 次 402 失敗；使用者要求不要浪費額度，之後不再實際呼叫。
+- 注意：公開站重開會重建示範資料，「AI 設定」也會回到啟動檔的 Ollama；報告當天如果重開過，要再切一次。
+- 驗證：新測試 2 項、AI 入口與巡查等 47 項通過；所有用到 Gemini 呼叫的 19 個測試檔 353 項通過（都用假的 AI，不花額度）。完整測試沒有跑。
+
 ## 2026-11-30｜Claude｜各屆修業科目表、準備度判斷規則上畫面、四技官方連結、加顏家棟老師（分支 claude/p1201-remaining）
 
 - 目標：使用者回覆剩餘清單後的四項程式修改。

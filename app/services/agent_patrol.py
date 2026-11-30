@@ -9,7 +9,7 @@ from app.extensions import db
 from app.models import PublicSource, PublicSourceChange, PublicSourceSnapshot
 from app.services import admission_agent_service as admission_agent
 from app.services.agent_engine import AiDecider, Tool, ToolError, pick_decider, run
-from app.services.gemini_client import ai_ready
+from app.services.gemini_client import admin_enabled, ai_ready
 
 GOAL = "請巡查招生資料的官方來源：先上網搜尋有沒有新的官方招生簡章或備審資料準備指引，再檢查有沒有更新，再把等待擷取的簡章擷取成候選校系，最後總結這次做了什麼、管理員要處理什麼。"
 
@@ -157,6 +157,7 @@ def run_patrol(requester, decide=AUTO, fetch=None, generate=None, search=None, r
     can_extract = generate is not None or ai_gateway.ready("admission_agent")  # 11-11：任何一家管理員啟用的 AI 都可以擷取
     from app.services import ai_catalog
     # G-F2：網路搜尋跟著「升學簡章 Agent」的開關（關閉就只用既有的來源清單）
-    can_search = (search is not None or ai_ready()) and ai_catalog.enabled("admission_agent")
+    # 11-30：管理員在「AI 設定」頁啟用 Gemini 也算（不用重開），上網搜尋只有 Gemini 做得到
+    can_search = (search is not None or ai_ready() or admin_enabled()) and ai_catalog.enabled("admission_agent")
     return run(task_type="agent_patrol", goal=GOAL, tools=_tools(requester, fetch, generate, search, resolve),
                requester=requester, decide=decide, fallback=_fixed_plan(can_extract, can_search), max_steps=12)

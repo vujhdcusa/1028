@@ -30,6 +30,15 @@ def ai_ready():
     return bool(config.get("AI_ENABLED") and config.get("AI_PROVIDER") == "gemini" and config.get("AI_API_KEY"))
 
 
+def admin_enabled():
+    """管理員在「AI 設定」頁啟用了 Gemini，而且 .env 有金鑰。每次呼叫都重讀設定，所以切換後不用重開就生效
+    （11-30 使用者：公開站啟動檔用本機 Ollama，報告當天要能由系統管理員一切換就改用 Gemini）。"""
+    if not current_app.config.get("AI_API_KEY"):
+        return False
+    from app.services import ai_gateway
+    return "gemini" in ai_gateway.order()
+
+
 def _retry_delay(error_body):
     """從 429 回應裡讀出 Google 建議等待的秒數（例如 "17s"）。"""
     match = re.search(r'"retryDelay":\s*"(\d+)', error_body)
@@ -47,7 +56,7 @@ def _post(body, api_key, opener, model=None):
     - 429（每分鐘次數用完）：等 Google 建議的秒數再試一次。
     - 5xx（伺服器忙）：同模型再試兩次，還是忙就換備用模型（GEMINI_FALLBACK_MODEL，設空字串可關閉）。
     """
-    if not api_key and not ai_ready():
+    if not api_key and not (ai_ready() or admin_enabled()):
         raise AIUnavailable("學校的 AI 目前沒有開啟，請稍後再試或洽系統管理員。")  # 設定方式寫在 .env.example，不給學生看變數名
     config = current_app.config
     primary = model or config.get("GEMINI_MODEL", "gemini-2.5-flash")
