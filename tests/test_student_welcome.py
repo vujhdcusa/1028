@@ -95,3 +95,17 @@ def test_welcome_last_step_leads_to_twotech_schools_with_tour(client):
 
     location = client.post("/student/welcome/done", data={"to": "schools"}).headers["Location"]
     assert "/student/targets" in location and "track=twotech" in location and "tour=1" in location
+
+
+def test_welcome_sample_school_reads_as_explanation_and_choices_as_buttons(client):
+    """11-30 指導老師：二技範例卡看起來像能按卻不能按。範例改成說明文字，可按的四個選項都有箭頭。"""
+    import re
+    login(client)
+    page = client.get("/student/welcome").get_data(as_text=True)
+    step4 = page.split('data-welcome-step="4"')[1].split('data-welcome-step="5"')[0]
+    step5 = page.split('data-welcome-step="5"')[1].split("welcome__nav")[0]
+
+    assert "<figure" in step4 and "範例說明" in step4
+    assert "<a " not in step4 and "<button" not in step4
+    buttons = re.findall(r"<button.*?</button>", step5, re.S)
+    assert len(buttons) == 4 and all("choice__go" in b for b in buttons)

@@ -68,13 +68,14 @@
     <section class="welcome__step" data-welcome-step="4">
       <h1>拼好之後，去哪裡？</h1>
       <p>二技校系看的，就是你拼的這些。</p>
+      {# 11-30 指導老師：原本的範例卡有粗框和陰影，看起來像能按。改成說明文字的樣子，不放框和陰影 #}
       <div class="welcome__schools">
         {% for school in schools %}
-        <article class="school">
-          <b>{{ school.school }}</b>
-          <span>{{ school.department }}</span>
-          <div class="school__bar">{% for item in school["items"][:4] %}<i style="flex: {{ item.weight }}">{{ item.name }} {{ item.weight }}%</i>{% endfor %}</div>
-        </article>
+        <figure class="school">
+          <figcaption class="school__tag">範例說明（這一步不用點）</figcaption>
+          <div><b>{{ school.school }}</b> <span>{{ school.department }}</span></div>
+          <ul class="school__weights">{% for item in school["items"][:4] %}<li><span>{{ item.name }}</span><b>{{ item.weight }}%</b></li>{% endfor %}</ul>
+        </figure>
         {% endfor %}
       </div>
       <p class="welcome__note">範例取自 115 學年度簡章。</p>
@@ -86,11 +87,11 @@
       <p>知道二技校系看什麼，才知道這五年要準備什麼。</p>
       <form class="welcome__choices" method="post" action="{{ url_for('main.student_welcome_done') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        {# 11-30 無障礙：拿掉和畫面文字不一致的 aria-label，按鈕名稱就用看得到的字（讀螢幕軟體與語音操控說的一樣） #}
-        <button type="submit" class="choice choice--main" name="to" value="schools"><b>去看二技校系 →</b><small>地圖和清單都可以找，會有導覽帶你看</small></button>
-        <button type="submit" class="choice" name="to" value="upload"><b>先上傳成績單</b><small>最快的第一片</small></button>
-        <button type="submit" class="choice" name="to" value="activity"><b>先記一件活動</b><small>社團、幹部、志工都可以</small></button>
-        <button type="submit" class="choice choice--quiet" name="to" value="home"><b>先逛逛</b></button>
+        {# 11-30 無障礙：拿掉和畫面文字不一致的 aria-label，按鈕名稱就用看得到的字（讀螢幕軟體與語音操控說的一樣）；箭頭只是裝飾 #}
+        <button type="submit" class="choice choice--main" name="to" value="schools"><b>去看二技校系</b><small>地圖和清單都可以找，會有導覽帶你看</small><span class="choice__go" aria-hidden="true">→</span></button>
+        <button type="submit" class="choice" name="to" value="upload"><b>先上傳成績單</b><small>最快的第一片</small><span class="choice__go" aria-hidden="true">→</span></button>
+        <button type="submit" class="choice" name="to" value="activity"><b>先記一件活動</b><small>社團、幹部、志工都可以</small><span class="choice__go" aria-hidden="true">→</span></button>
+        <button type="submit" class="choice choice--quiet" name="to" value="home"><b>先逛逛</b><span class="choice__go" aria-hidden="true">→</span></button>
       </form>
     </section>
   </div>

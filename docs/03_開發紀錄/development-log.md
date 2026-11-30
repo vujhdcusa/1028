@@ -11,6 +11,15 @@
 - 修改：`app/templates/staff_certificate_issue.html`（說明、按鈕、導覽提示依身分顯示；主任、副主任照舊）、`app/routes/certificate.py`（傳 `can_approve`）、`tests/test_ta_certificate_school_format.py` 加 1 項。
 - 驗證：新測試先失敗、修改後通過；`test_ta_certificate_school_format.py`、`test_award_certificates.py` 共 36 項通過；測試站 5115 用 staff01、chief01 看過文字。完整測試沒有跑。
 - 下一步：推送、公開站重開要先問使用者。學生獎狀卡片把職務證明書標成「活動獎狀」還沒改。
+## 2026-11-30｜Claude｜歡迎頁：二技範例改成說明文字、四個選項改成看得出可按的鈕（分支 claude/p1130-welcome）
+
+- 目標：指導老師試用時說二技部分看起來很像不能點。原因：第 4 步範例卡有粗框和彩色硬陰影（像按鈕），第 5 步選項反而只有平面外框、沒有箭頭。
+- 修改檔案：`app/templates/student_welcome.html`、`app/static/css/design-system.css`（歡迎流程段落）、`tests/test_student_welcome.py`。
+  - 第 4 步：範例改成左側一條線的說明文字，標「範例說明（這一步不用點）」，配分改逐列列出（手機版原本不換行會撐出畫面，一併解決）。
+  - 第 5 步：四個選項加硬陰影和箭頭方塊，滑過浮起、按下壓回、鍵盤焦點有外框；「先逛逛」不再用虛線框。
+- 驗證：測試站 5124（`D:\democase\.claude\launch.json` 的 `p1130-welcome-5124`，假學生 113534901）電腦 1280 與手機 375、淺色與深色截圖確認；滑過與鍵盤焦點有截圖，按下回饋只寫了樣式、沒有截到畫面。相關測試 248 通過、4 略過、2 失敗（`test_w4_link_mode_has_parentheses`、`test_c2_pending_note_points_returned_reviews_to_targets_page`，用修改前版本單獨跑也失敗）。沒有跑完整測試。
+- 下一步：沒有合進展示分支、未推送、公開站未重開。
+
 ## 2026-11-30｜Claude｜指導老師建議的四項小修改（分支 claude/p1130-teacher-fixes）
 
 - 首頁封面正中央加「學生登入」大按鈕與「老師、科辦登入」連結。
