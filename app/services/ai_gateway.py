@@ -120,6 +120,46 @@ def require(feature):
         raise AIUnavailable(DISABLED)
 
 
+def check_connections(opener=None):
+    """「檢查連線（不花額度）」按鈕（11-30 使用者：報告當天切換後要能確認，又不要浪費 Gemini 額度）。
+    只對啟用中的 AI 做「查詢」，絕不產生內容：
+    - Gemini：查模型資訊（GET models/{模型}），能確認金鑰有效、模型名稱正確；不會用到 token，也不會扣錢。
+      查不出預付餘額，餘額要到 AI Studio 看。
+    - 本機 Ollama：查已下載的模型清單（GET /api/tags），看設定的模型在不在。
+    - 其他家：只看 .env 有沒有金鑰，不連線。
+    回傳 [{name, label, ok, message}]，照目前的使用順序。"""
+    opener = opener or urllib.request.urlopen
+    rows = []
+    for name in order():
+        label, ok, message = PROVIDERS[name]["label"], False, ""
+        try:
+            if not has_key(name):
+                message = f"沒有設定金鑰（{PROVIDERS[name]['key_env']}），不會被使用"
+            elif name == "gemini":
+                request = urllib.request.Request(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model(name)}",
+                    headers={"x-goog-api-key": current_app.config.get("AI_API_KEY", "")}, method="GET")
+                with closing(opener(request, timeout=15)) as response:
+                    response.read()
+                ok, message = True, f"金鑰有效、模型 {model(name)} 可以用（只查模型資訊，沒有產生內容，不花額度）。餘額請到 AI Studio 看"
+            elif name == "ollama":
+                base = (current_app.config.get("OLLAMA_URL") or "http://127.0.0.1:11434").rstrip("/")
+                with closing(opener(urllib.request.Request(f"{base}/api/tags", method="GET"), timeout=5)) as response:
+                    names = {item.get("name") for item in json.loads(response.read() or b"{}").get("models", [])}
+                wanted = model(name)
+                ok = wanted in names
+                message = f"本機 Ollama 可以用，模型 {wanted} 已下載" if ok else f"本機 Ollama 有開，但找不到模型 {wanted}"
+            else:
+                ok, message = True, "已設定金鑰（這一家不做連線檢查）"
+        except urllib.error.HTTPError as error:
+            message = {400: "金鑰無效或格式不對", 401: "金鑰無效", 403: "金鑰沒有權限",
+                       404: f"找不到模型 {model(name)}，請到 AI 模型設定檢查名稱"}.get(error.code, f"連線失敗（HTTP {error.code}）")
+        except (urllib.error.URLError, OSError, ValueError):
+            message = "連不上（網路或服務沒開）"
+        rows.append({"name": name, "label": label, "ok": ok, "message": message})
+    return rows
+
+
 def ready(feature=None):
     """至少有一家 AI 可以試（Ollama 實際能不能用要呼叫才知道）。feature：功能代號，該功能被管理員關閉就回傳 False。"""
     if feature:

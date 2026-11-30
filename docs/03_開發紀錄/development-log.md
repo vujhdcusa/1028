@@ -1,3 +1,11 @@
+## 2026-11-30｜Claude｜AI 設定頁加「檢查連線（不花額度）」按鈕（分支 claude/p1201-remaining）
+
+- 目標：使用者要能在切換後確認真的切到 Gemini，又不消耗額度。
+- 修改：`app/services/ai_gateway.py` 新增 `check_connections()`：照目前的使用順序，Gemini 只查模型資訊（GET `models/{模型}`，不產生內容、不用 token）、本機 Ollama 查已下載模型清單（GET `/api/tags`）、其他家只看有沒有金鑰；錯誤翻成中文（金鑰無效、找不到模型、連不上）。`app/routes/admin.py` 新增 POST `/admin/ai/check`，寫操作紀錄 `ai.check`（`audit_service.py` 補中文名稱）。`app/templates/admin_ai.html` 加「連線檢查」區塊與按鈕。
+- 測試：`tests/test_ai_admin_switch.py` 加 3 項，都用假的網路：只發 GET、沒有 `generateContent`／`countTokens`；金鑰錯、Ollama 少模型時顯示原因；頁面按鈕與結果。AI 設定、AI 入口相關 90 項通過；連同導覽與所有用到 AI 設定頁的測試共 402 項通過。完整測試沒有跑。
+- 實測：測試站 5121 只啟用 Ollama（不碰 Gemini），按鈕送出後顯示「本機 Ollama：不能用 連不上（網路或服務沒開）」。**查證確實沒開**：`127.0.0.1:11434` 連不上、沒有 Ollama 程序；程式在 `C:\Users\lisa2\AppData\Local\Programs\Ollama\ollama.exe`，模型在 `D:\AI\OllamaModels`。代表公開站目前 AI 功能都走固定流程，要使用者決定要不要啟動 Ollama 或改用 Gemini。
+- 小改：檢查結果改成有編號清單（原本圓點加「1.」重複）；測試站沒有自動重載模板，這個畫面差異只用測試確認。
+
 ## 2026-11-30｜Claude｜系統管理員在「AI 設定」頁切到 Gemini，不用重開就生效（分支 claude/p1201-remaining）
 
 - 目標：使用者決定公開站繼續用本機 Ollama；報告當天 Ollama 太慢時，要由系統管理員一切換就改用 Gemini（已儲值、預付、自動加值關閉）。

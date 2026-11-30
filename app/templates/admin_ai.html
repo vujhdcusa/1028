@@ -48,5 +48,17 @@
     <p class="small muted">本機 Ollama 不連外網；模型要填已下載的名稱（例如 <span class="mono">qwen2.5-coder:7b</span>）。本機小模型讀長篇簡章不準，建議放在最後當備援。OpenAI 欄也可以接 DeepSeek、Groq 等相容服務，網址在 .env 的 OPENAI_BASE_URL。</p>
     <div><button class="button" type="submit">儲存</button></div>
   </form>
+  {# 11-30 使用者：報告當天切到 Gemini 後要能確認真的切過去，又不要浪費額度 → 只查模型資訊，不產生內容 #}
+  <form method="post" action="{{ url_for('admin.ai_settings_check') }}" class="work-panel mt-1" data-ai-check>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>連線檢查</h2>
+    <p class="small">切換後按一下，確認「目前會用」的每一家連得上。Gemini 只查模型資訊、不產生內容，<b>不花額度</b>；查不出預付餘額，餘額請到 AI Studio 看。</p>
+    {% if checks %}
+    <ol class="small" data-ai-check-result>
+      {% for row in checks %}<li><b>{{ row.label }}</b>：{% if row.ok %}<span class="tag tag--ok">可以用</span>{% else %}<span class="tag tag--warn">不能用</span>{% endif %} {{ row.message }}</li>{% endfor %}
+    </ol>
+    {% elif checks is defined %}<p class="small" data-ai-check-result>沒有啟用任何 AI，沒有東西可以檢查。</p>{% endif %}
+    <div><button class="button button--line" type="submit">檢查連線（不花額度）</button></div>
+  </form>
 </section>
 {% endblock %}

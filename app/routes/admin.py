@@ -1136,6 +1136,16 @@ def ai_settings_page():
     return render_template("admin_ai.html", user=get_current_user(), providers=ai_gateway.status(), message=message)
 
 
+@admin_bp.post("/admin/ai/check")
+@role_required("admin")
+def ai_settings_check():
+    """「檢查連線（不花額度）」：只查模型資訊與模型清單，不產生內容（11-30 使用者：報告當天切換後確認用）。"""
+    from app.services import ai_gateway, audit_service
+    checks = ai_gateway.check_connections()
+    audit_service.record(get_current_user(), "ai.check", detail={row["name"]: row["ok"] for row in checks}, commit=True)
+    return render_template("admin_ai.html", user=get_current_user(), providers=ai_gateway.status(), checks=checks)
+
+
 @admin_bp.get("/admin/e-certificate")
 @admin_bp.post("/admin/e-certificate")
 @admin_bp.get("/admin/feature-switches")
