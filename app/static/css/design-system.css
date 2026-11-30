@@ -2015,7 +2015,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 /* ---------- 升學路線比較（B19、B20）與插大準備（B18），2026-11-13 ---------- */
 .pathways__status { display: flex; flex-wrap: wrap; gap: .4rem; border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .8rem; margin: 0 0 1rem; }
 .pathways__status legend { font-weight: 700; padding: 0 .3rem; }
-.pathways__chip { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--line); border-radius: var(--radius); padding: .3rem .6rem; background: var(--sheet); cursor: pointer; }
+.pathways__chip { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--line); border-radius: var(--radius); padding: .3rem .6rem; background: var(--sheet); cursor: pointer; min-height: 44px; }
 .pathways__chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .pathways__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
 .pathway-card { background: var(--sheet); border: 1px solid var(--line); border-top: 4px solid var(--line); border-radius: var(--radius); padding: 1rem; min-width: 0; transition: border-color .25s, opacity .25s, transform .25s; }
@@ -2033,6 +2033,8 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .pathway-card__facts dd { margin: 0; overflow-wrap: anywhere; }
 .pathway-card__dates { padding-left: 1.1rem; }
 .pathway-card a { overflow-wrap: anywhere; }
+/* 12-01：手機與平板的出處連結原本只有一行字高（19px），改成 44px 高的點擊範圍（只有升學路線比較頁用） */
+@media (max-width: 1023px) { .pathway-card__sources a { display: inline-flex; align-items: center; min-height: 44px; } }
 
 /* U4：不用左線；正常＝細框，要注意＝整圈褐框，緊急＝整圈紅框，已過＝虛線框 */
 .transfer-plan { background: var(--card-glass); border: 1px solid var(--card-line); border-radius: var(--card-r); padding: 1rem; margin: 0 0 1rem; min-width: 0; }

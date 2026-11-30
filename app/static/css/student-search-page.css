@@ -40,7 +40,7 @@
 .ssearch__empty { padding: 20px; border: 1px dashed var(--line, #d6cdbb); border-radius: 18px; color: var(--muted, #6b625a); }
 .ssearch__empty p { margin: 0 0 10px; }
 .ssearch__suggest { display: flex; flex-wrap: wrap; gap: 8px; }
-.ssearch__suggest a { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--accent, #2f6672) 10%, transparent); color: var(--accent, #2f6672); text-decoration: none; font-weight: 600; }
+.ssearch__suggest a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 999px; background: color-mix(in srgb, var(--accent, #2f6672) 10%, transparent); color: var(--accent, #2f6672); text-decoration: none; font-weight: 600; }
 /* 學生版通用規則會把表單排成格子，這裡讓搜尋框撐滿整列 */
 .ssearch form.ssearch__form { display: block !important; }
 .ssearch .ssearch__box { width: 100%; box-sizing: border-box; }
