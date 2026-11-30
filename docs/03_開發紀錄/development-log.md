@@ -1,3 +1,10 @@
+## 2026-12-01｜Claude｜更新首頁「退回的備審去哪看」舊測試（分支 claude/p1201-walkthrough-audit）
+
+- 目標：`tests/test_walk_fix_b_transcript.py` 有 1 項一直失敗：它要求首頁「待確認」說明連到 `/student/targets`，但 `62ff4b16` 把目標校系與備審資料拆兩項後，模板改連備審資料頁 `/student/workbench`。畫面是對的，是測試沒跟著更新。
+- 修改檔案：`tests/test_walk_fix_b_transcript.py`：預期網址改成 `/student/workbench`，測試名稱改成 `test_c2_pending_note_points_returned_reviews_to_workbench`，加一行註解說明原因。程式沒改。
+- 驗證結果：`tests/test_walk_fix_b_transcript.py` 18 項全部通過。完整測試沒有跑。
+- 下一步：無。
+
 ## 2026-12-01｜Claude｜地圖學校圓點可點範圍 44px、隱私權頁登入後換登入後版面（分支 claude/p1201-walkthrough-audit）
 
 - 目標：走查 X12（地圖圓點手機只有 10px）、X15（隱私權頁登入後頂端列和其他頁不同），使用者選做法 A。

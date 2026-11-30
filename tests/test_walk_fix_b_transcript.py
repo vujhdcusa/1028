@@ -163,10 +163,11 @@ def test_c1_desk_note_mentions_limit_when_over_24(tmp_path):
     assert "桌上最多放 24 張最新的" in note
 
 
-def test_c2_pending_note_points_returned_reviews_to_targets_page(tmp_path):
+# 62ff4b16 把目標校系與備審資料拆兩項後，退回的備審改到「備審資料」頁看
+def test_c2_pending_note_points_returned_reviews_to_workbench(tmp_path):
     html = _client(tmp_path).get("/student/dashboard").get_data(as_text=True)
     stats = html.split('class="today__stats"', 1)[1].split("</p>", 1)[0]
-    assert "被導師退回的備審請到" in stats and "/student/targets" in stats
+    assert "被導師退回的備審請到" in stats and "/student/workbench" in stats
 
 
 # ---- C5：路線圖平板寬度不被切 ----
