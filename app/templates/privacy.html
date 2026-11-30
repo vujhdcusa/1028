@@ -5,7 +5,8 @@
 
 {% block title %}個人資料蒐集告知｜資管科智慧學習歷程系統{% endblock %}
 
-{% block navigation %}{{ masthead(None) }}{% endblock %}
+{# 12-01 走查 X15：登入後用登入後的版面（頂端列、側欄和其他頁一樣），沒登入維持公開版 #}
+{% block navigation %}{{ masthead(user if user else None, "") }}{% endblock %}
 
 {% block content %}
 <div class="page narrow">
