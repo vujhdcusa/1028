@@ -1,3 +1,17 @@
+## 2026-12-01｜Claude｜會改資料的按鈕逐種實點＋六種身分真人流程，修回饋與邏輯（分支 claude/p1201-walkthrough-audit）
+
+- 目標：使用者「全部照做」——約 100 種送出鈕實點（錯誤頁、資料庫有沒有寫入、畫面有沒有告訴結果）、六種身分扮演真人走主要流程（邏輯不通、畫面不一致、手感），修 P1、小改 P2。報告：`docs/05_交接與專案管理/全站走查報告_2026-12-01.md`「第二輪」Y01～Y10。
+- 測試站：拋棄式 5131（暫存資料夾，做完刪除），AI、寄信、Google 金鑰清空，不花額度。盤點 122 種、實際按 108 種、對外 9 種只看畫面；500 錯誤與 JavaScript 錯誤 0。
+- 修改：
+  - 導師自傳一覽「去確認送審」改連學生頁（`teacher_autobiographies.html`；原本連到永遠空的舊審查清單）。
+  - 提示訊息分成功與提醒（`base.html` 讀分類、`design-system.css` 加 `.flash--warn` 並拿掉重複圖示字元）；12 處失敗或提醒訊息標成 warning（`certificate.py`、`staff.py`、`student.py`、`teacher.py`、`term_review.py`、`agent_plan.py`）。
+  - 換拼圖照片成功說清楚、失敗改用全站錯誤頁（`main.py`）。
+  - 寫入卻沒說的 8 種補提示：`student.py`（取消目標校系）、`staff.py`（確認抵免）、`forms.py`（新增分類）、`graduation.py`（重新對照、檢核日期）、`admin.py`（停用或啟用帳號、改班級）、`identity.py`（加身分）。
+  - 「重新對照全科」兩顆按鈕加確認視窗（`admin_settings.html`、`notifications.html`）。
+- 驗證：相關測試 19 檔 219 通過＋29 檔 380 通過，各 1 失敗（`test_e_certificate_switch_buttons.py`、`test_four_role_walk_fixes.py`，起點就失敗、這次沒碰那些檔）。修後實點 9 個動作都有「完成／提醒」。完整測試沒有跑。
+- 只記錄：示範資料林小美專三卻已送審（Y06，改示範資料等使用者決定）、「送導師」四種叫法（Y07）、導師決定鈕只寫「送出」（Y08，在重做中的學生頁）、舊審查清單網址還開得到（Y10）。
+- 下一步：使用者決定 Y06 示範資料要不要改；Y07 用詞統一可另開工作。
+
 ## 2026-12-01｜Claude｜更新首頁「退回的備審去哪看」舊測試（分支 claude/p1201-walkthrough-audit）
 
 - 目標：`tests/test_walk_fix_b_transcript.py` 有 1 項一直失敗：它要求首頁「待確認」說明連到 `/student/targets`，但 `62ff4b16` 把目標校系與備審資料拆兩項後，模板改連備審資料頁 `/student/workbench`。畫面是對的，是測試沒跟著更新。
