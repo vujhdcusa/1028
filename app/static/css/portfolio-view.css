@@ -930,6 +930,8 @@ body:has(.pv-shell--embedded) :is(.sv2-tabbar, .skip-link, .bg-squares, [data-as
 /* 2026-11-26 報告前檢查：還沒放照片時 <img> 帶 hidden，但被別的 display 規則蓋過，畫出破圖小圖示 */
 .pv-resume-sheet__photo img[hidden] { display: none; }
 .pv-inline-photo input { max-width: 100%; }
+.pv-inline-photo--file { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .8rem; border: 1px solid var(--line, #cfc6b8); border-radius: 10px; background: var(--card, #fff); cursor: pointer; }
+.pv-inline-photo--file:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media print { .pv-inline-photo { display: none !important; } }
 
 /* 證照證明章的證照圖片：兩欄格、圖下寫名稱，和 Word 匯出一樣（測試報告 T01） */
