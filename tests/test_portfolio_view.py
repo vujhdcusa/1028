@@ -88,7 +88,9 @@ def test_paper_material_can_be_reused_and_removed_per_chapter(app):
         word = Document(build_package_docx(student, target))
         assert sum(p.text == fact["text"] for p in word.paragraphs) == 3
         resume = portfolio_view.build(student, target)["resume"]
-        fields = {row.cells[0].text: row.cells[1].text for row in word.tables[1].rows}
+        identity_table = next(table for table in word.tables
+                              if table.cell(0, 0).text == "學生姓名")
+        fields = {row.cells[0].text: row.cells[1].text for row in identity_table.rows}
         assert fields == {"學生姓名": resume["name"], "就讀班級": resume["class_name"]}
         assert fields == {"學生姓名": "僅為測試資料", "就讀班級": "測試班級"}
         draft_id = draft.id
@@ -109,7 +111,7 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
     from werkzeug.datastructures import FileStorage
 
     from app.extensions import db
-    from app.models import Portfolio, PortfolioEvidence, SourceDocument
+    from app.models import CredentialRecord, Portfolio, PortfolioEvidence, SourceDocument
     from app.services import autobiography_images
     from app.services.autobiography_service import latest_draft
     from app.services.package_service import build_package_docx
@@ -134,13 +136,19 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
         evidence = PortfolioEvidence(portfolio_id=competition.id, evidence_type="file",
                                      display_name="測試獎狀.pdf", file_path=str(source_pdf))
         db.session.add_all([document, evidence])
+        db.session.flush()
+        credential = CredentialRecord(student_id=student.id, source_document_id=document.id,
+                                      credential_name="測試證照", confirmation_status="confirmed")
+        db.session.add(credential)
         db.session.commit()
         source_id = document.id
+        credential_id = credential.id
         evidence_id = evidence.id
         foreign_id = autobiography_images.save_image(student.id + 10000, BytesIO(picture_bytes))
 
     editor = client.get(f"/student/autobiography?program_id={program_id}").get_data(as_text=True)
-    assert 'data-chapter-image-upload="06"' in editor and 'data-chapter-image-upload="07"' in editor
+    assert f'data-choose-credential-file="{credential_id}"' in editor
+    assert 'data-chapter-image-upload="07"' in editor
     assert f'data-import-chapter-image="/student/internship-resume/import/{source_id}"' in editor
     assert f'data-import-chapter-image="/student/autobiography/import-evidence/{evidence_id}"' in editor
     assert f'<img src="/student/learning-profile/documents/{source_id}/view"' in editor
@@ -154,7 +162,8 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
     }).get_json()
     response = client.post(f"/student/autobiography/{draft_id}/save", data={
         "paragraph_0": "測試第一段", "paper_materials_present": "1",
-        "paper_material_06": ["image:" + imported["id"], "image:" + foreign_id],
+        f"paper_note_credential_{credential_id}": "1",
+        f"paper_note_credential_{credential_id}_image": [imported["id"], foreign_id],
         "paper_material_07": ["image:" + contest["id"], "image:" + uploaded["id"]],
     })
     assert response.status_code == 302
@@ -166,16 +175,18 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
     with app.app_context():
         student = User.query.filter_by(username="stu").one()
         target = db.session.get(AdmissionProgram, program_id)
+        assert latest_draft(student, target).content_json["paper_credential_images"] == {
+            str(credential_id): [imported["id"]],
+        }
         word = Document(build_package_docx(student, target))
-        # 封面另外有正式標誌，只計算有「補充素材」標題的內文圖片。
-        in_materials = False
-        images = 0
+        chapter = None
+        images = {"證照證明": 0, "競賽成果": 0}
         for paragraph in word.paragraphs:
-            if paragraph.style.name in ("Heading 1", "Heading 2"):
-                in_materials = paragraph.text == "補充素材"
-            if in_materials:
-                images += len(paragraph._p.xpath(".//w:drawing"))
-        assert images == 3
+            if paragraph.style.name == "Heading 1":
+                chapter = paragraph.text[3:].removesuffix("（選放）")
+            if chapter in images:
+                images[chapter] += len(paragraph._p.xpath(".//w:drawing"))
+        assert images == {"證照證明": 2, "競賽成果": 2}
 
 
 def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp_path):
@@ -215,16 +226,24 @@ def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp
         image_id, webp_id, pdf_id, draft_id = (d.id for d in documents)
         target = db.session.get(AdmissionProgram, program_id)
         word = Document(build_package_docx(student, target))
-        image_table = next(table for table in word.tables if "測試圖片證照" in table.cell(0, 0).text
-                           and "w:drawing" in table._tbl.xml)
-        word_images = sum(len(table._tbl.xpath(".//w:drawing")) for table in word.tables)
-        assert image_table.style.name == "Normal Table"
+        word_images = {}
+        credential_name = None
+        for paragraph in word.paragraphs:
+            if paragraph.style.name in ("Heading 1", "Heading 2"):
+                credential_name = None
+            elif paragraph.style.name == "Heading 3":
+                credential_name = paragraph.text
+                word_images[credential_name] = 0
+            if credential_name:
+                word_images[credential_name] += len(paragraph._p.xpath(".//w:drawing"))
+        assert word_images["測試圖片證照"] == word_images["測試網頁圖證照"] == 1
+        assert word_images["測試PDF證照"] == 0
+        assert "測試未確認證照" not in word_images
 
     for url in (f"/student/autobiography?program_id={program_id}", f"/student/portfolio-view/{program_id}"):
         html = client.get(url).get_data(as_text=True)
         chapter = html.split('id="chapter-06"', 1)[1].split('data-chapter-materials', 1)[0]
         assert f'src="/student/learning-profile/documents/{image_id}/view"' in chapter
         assert f'src="/student/learning-profile/documents/{webp_id}/view"' in chapter
-        assert "測試圖片證照" in chapter.split("pv-credential-images", 1)[1]
+        assert "測試圖片證照" in chapter and "pv-credential-photos" in chapter
         assert f"/documents/{pdf_id}/view" not in chapter and f"/documents/{draft_id}/view" not in chapter
-    assert word_images == 2

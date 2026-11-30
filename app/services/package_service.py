@@ -59,8 +59,6 @@ def package_chapters(program):
         order = ("02", "08", "07", "06", "03", "resume", "04", "05", "09", "10")
         positions = {code: index for index, code in enumerate(order)}
         chapters.sort(key=lambda chapter: positions.get(chapter["code"], len(order)))
-    else:
-        chapters.sort(key=lambda chapter: "01" if chapter["code"] == "resume" else chapter["code"])
     return chapters
 
 
@@ -268,9 +266,10 @@ def _confirmed_credentials(student, required=None):
 def _confirmed_records(student, categories=None, required=None):
     query = Portfolio.active().filter(Portfolio.student_id == student.id,
                                       Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES))
-    if categories is not None:
-        query = query.filter(Portfolio.category.in_(categories))
     records = query.order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all()
+    if categories is not None:
+        keys = set(categories)
+        records = [record for record in records if keys & package_exclusion.chapter_keys(record)]
     return records if required is None else package_exclusion.keep_portfolios(records, required)
 
 
@@ -295,7 +294,8 @@ def paper_resume(student, program, draft):
 
     def record_rows(category):
         return [{"title": record.title, "detail": record.description or ""}
-                for record in records if record.category == category]
+                for record in records
+                if category in package_exclusion.chapter_keys(record)]
 
     return {
         "photo": identity.get("photo"),
@@ -310,16 +310,15 @@ def paper_resume(student, program, draft):
         ],
         "leaderships": record_rows("leadership"),
         "activities": record_rows("activity"),
-        "projects": [
-            {"title": record.title, "detail": record.description or ""}
-            for record in records if "project" in package_exclusion.portfolio_keys(record)
-        ],
+        "projects": record_rows("project"),
     }
 
 
 def _unconfirmed_count(student, categories):
-    return Portfolio.active().filter(Portfolio.student_id == student.id, Portfolio.category.in_(categories),
-                                     ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).count()
+    keys = set(categories)
+    records = Portfolio.active().filter(Portfolio.student_id == student.id,
+                                        ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).all()
+    return sum(bool(keys & package_exclusion.chapter_keys(record)) for record in records)
 
 
 def _curriculum_notes(student):
@@ -867,7 +866,7 @@ def _chapter_link(paragraph, bookmark, text):
 
 
 def _toc(document, chapters, optional, layout_key, layout):
-    """目錄依校系加權排序，每章只列章名、比重及選放標示。"""
+    """目錄列章名、實際頁碼欄位、比重及選放標示。"""
     title = _centered(document, "目錄", 20, bold=True, space_after=18)
     title.paragraph_format.page_break_before = True
     _package_heading(title, layout)
@@ -930,7 +929,8 @@ def _toc(document, chapters, optional, layout_key, layout):
             prefix = ""
         line.paragraph_format.space_after = Pt(4)
         suffix = "（選放）" if chapter["code"] in optional else ""
-        _chapter_link(line, f"_Toc_ch{position:02d}", f"{prefix}{chapter['title']}{suffix}")
+        bookmark = f"_Toc_ch{position:02d}"
+        _chapter_link(line, bookmark, f"{prefix}{chapter['title']}{suffix}")
         if chapter["weight"]:
             weight = f"{chapter['weight']}%"
             if weight_cell is None:
@@ -938,10 +938,12 @@ def _toc(document, chapters, optional, layout_key, layout):
                 _font(line.add_run(f"  {label} {weight}"), size=10)
             else:
                 _font(weight_cell.add_run(weight), size=10)
+        _font(line.add_run("　"), size=10)
+        _add_field(line, f"PAGEREF {bookmark}", size=10)
     weights = "、".join(f"{c['title']} {c['weight']}%" for c in chapters if c["weight"])
     if weights:
         document.add_paragraph()
-        _font(document.add_paragraph().add_run(f"章節依本校系備審項目加權排序，佔分高的在前（{weights}）。"), size=10)
+        _font(document.add_paragraph().add_run(f"各章對應的備審比重（{weights}）。"), size=10)
 
 
 def _header_footer(section, confirmed):

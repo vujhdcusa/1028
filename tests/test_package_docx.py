@@ -1,4 +1,5 @@
 from datetime import date
+from types import SimpleNamespace
 
 from docx import Document
 
@@ -6,7 +7,7 @@ from app import create_app
 from app.extensions import db
 from app.models import AdmissionProgram, CredentialRecord, LearningCourseRecord, PackageReview, Portfolio, StudentProfile, User
 from app.services.admission_service import import_seed_programs
-from app.services.package_service import build_package_docx
+from app.services.package_service import build_package_docx, package_chapters
 
 
 def test_package_follows_weighted_chapter_order_and_lists_records():
@@ -47,7 +48,7 @@ def test_package_follows_weighted_chapter_order_and_lists_records():
     # 北商資管（115 簡章第 70 頁，2026-11-10 核對）：學習能力 30% 含成績、自傳讀書計畫、幹部社團；
     # 專業成果（專題）、證照各 30%；競賽只在「其他」10%。01 封面與目錄改成封面頁＋目錄頁，不再是章節。
     assert [line[3:] for line in headings] == [
-        "簡歷表", "報名資格證明", "歷年成績單與排名", "自傳", "讀書計畫", "證照證明",
+        "簡歷表", "報名資格證明", "求學歷程", "自傳", "讀書計畫", "證照證明",
         "專題／作品集", "社團與幹部經歷", "競賽成果", "其他有利審查資料",
     ]
 
@@ -93,33 +94,37 @@ def _all_text(package):
 
 def test_cover_lists_program_and_student_fields_before_toc():
     package = _build("confirmed")
-    cover = package.tables[0]
-    fields = {row.cells[0].text.rstrip("："): row.cells[1].text for row in cover.rows}
-    assert fields["申請校系"].startswith("國立臺北商業大學 資訊管理系")
-    assert fields["學生姓名"] == "測試學生"
-    assert fields["學　　號"] == "113534999"
-    assert fields["班　　級"] == "資管科三甲"
-    assert "年" in fields["日　　期"] and "日" in fields["日　　期"]
     texts = [p.text for p in package.paragraphs]
-    assert "備 審 資 料" in texts
-    assert texts.index("備 審 資 料") < texts.index("目　錄")
+    cover = texts[:texts.index("目錄")]
+    assert cover[0] == "115 學年度"
+    assert "國立臺北商業大學" in cover
+    assert any(text.startswith("資訊管理系") for text in cover)
+    assert "備審資料" in cover
+    assert "申請人：測試學生" in cover
+    assert "原學校：康寧學校財團法人康寧大學 資訊管理科" in cover
+    assert all("113534999" not in text for text in cover)
 
 
-def test_cover_starts_with_department_logo_and_name():
+def test_cover_displays_target_school_emblem():
     package = _build("confirmed")
-    first = package.paragraphs[0]
-    assert first._p.xpath(".//pic:pic"), "封面第一段應該是資管科標誌圖片"
-    assert package.paragraphs[1].text == "資訊管理科"
+    emblem = package.paragraphs[1]
+    assert emblem._p.xpath(".//pic:pic")
+    assert emblem._p.xpath(".//wp:docPr")[0].get("descr") == "國立臺北商業大學學校照片或 Logo"
+    assert package.paragraphs[2].text == "國立臺北商業大學"
 
 
 def test_toc_lists_every_chapter_with_page_number_field():
     package = _build("confirmed")
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
-    toc_lines = [p for p in package.paragraphs if "PAGEREF _Toc_ch" in p._p.xml]
-    assert [line.text.split("\t")[0] for line in toc_lines] == headings
-    body = package.element.body.xml
-    for number in range(1, len(headings) + 1):
-        assert f'w:name="_Toc_ch{number:02d}"' in body
+    body = package.element.body
+    links = body.xpath(".//w:hyperlink[@w:anchor]")
+    assert len(links) == len(headings)
+    for number, (link, heading) in enumerate(zip(links, headings), start=1):
+        bookmark = f"_Toc_ch{number:02d}"
+        assert link.get("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}anchor") == bookmark
+        assert heading[3:] in "".join(node.text for node in link.xpath(".//w:t"))
+        assert f"PAGEREF {bookmark}" in link.getparent().xml
+        assert f'w:name="{bookmark}"' in body.xml
     assert "updateFields" in package.settings.element.xml
     assert " PAGE " in package.sections[0].footer.paragraphs[0]._p.xml
 
@@ -129,6 +134,14 @@ def test_chapters_follow_program_weight_order():
     headings = [p.text[3:] for p in package.paragraphs if p.style.name == "Heading 1"]
     assert headings[:2] == ["簡歷表", "報名資格證明"]
     assert headings.index("證照證明") < headings.index("競賽成果")  # 證照 30% 在競賽 10% 前面
+
+
+def test_ntub_116_keeps_its_required_chapter_order():
+    program = SimpleNamespace(admission_year=116, program_code="208003", school_name="國立臺北商業大學",
+                              items=[])
+    assert [chapter["code"] for chapter in package_chapters(program)] == [
+        "02", "08", "07", "06", "03", "resume", "04", "05", "09", "10",
+    ]
 
 
 def test_course_credential_table_maps_courses_to_credentials_and_results():
