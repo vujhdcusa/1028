@@ -8,6 +8,14 @@
 {% block navigation %}{{ masthead(user, "AI 設定") }}{% endblock %}
 
 {% block content %}
+<style>
+  /* 12-01 走查：手機、平板的「啟用」核取方塊只有 13px、文字連結 19px → 核取方塊外加 44px 點擊框；連結上下加點擊範圍，不放大字 */
+  @media (max-width: 1023.98px) {
+    .ai-enable { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+    [data-ai-settings] .ai-enable input[type="checkbox"] { width: 20px; height: 44px; margin: 0; }
+    [data-ai-settings] .small a, [data-ai-runs-link] { padding-block: 13px; }
+  }
+</style>
 <section class="work-shell" data-work-role="admin">
   <header class="work-heading">
     <div><h1>AI 設定</h1><p>選要用哪幾家 AI、用哪個模型、誰先誰後。系統照順序呼叫，前一家額度用完或連不上，就自動換下一家。</p></div>
@@ -34,7 +42,7 @@
         <tbody>
           {% for p in providers %}
           <tr>
-            <td><input type="checkbox" name="enabled_{{ p.name }}" value="1" aria-label="啟用 {{ p.label }}"{% if p.enabled %} checked{% endif %}></td>
+            <td><label class="ai-enable"><input type="checkbox" name="enabled_{{ p.name }}" value="1" aria-label="啟用 {{ p.label }}"{% if p.enabled %} checked{% endif %}></label></td>
             <td><input type="number" name="order_{{ p.name }}" value="{{ loop.index }}" min="1" max="9" style="width:4rem" aria-label="{{ p.label }} 的順序"></td>
             <td><b>{{ p.label }}</b></td>
             <td data-model-readonly><span class="mono">{{ p.model }}</span></td>

@@ -26,3 +26,9 @@
 @media (min-width: 1100px) {
   .bricks { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* 12-01 走查：手機、平板上積木標題連結（21px）與「在哪裡」小連結（19px）不到 44px → 上下加點擊範圍，負邊距抵銷，不推版面、不放大字 */
+@media (max-width: 1023.98px) {
+  .brick__go { display: inline-block; padding-block: 12px; margin-block: -12px; }
+  .brick__where a { padding-block: 13px; }
+}

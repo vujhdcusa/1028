@@ -14,10 +14,17 @@
   .issue-kinds legend { font-weight: 700; margin-bottom: .3rem; padding: 0; }
   .issue-kinds label { display: flex; align-items: center; gap: .5rem; width: auto; cursor: pointer; }
   .issue-kinds input { width: auto; margin: 0; flex: none; }
+  /* 12-01 走查：手機、平板的種類單選鈕 13px、「回清單」「改文字」連結 17～19px → 單選列撐到 44px 高；連結上下加點擊範圍（不放大字） */
+  @media (max-width: 1023.98px) {
+    .issue-kinds { gap: 0; }
+    .issue-kinds label { min-height: 44px; }
+    .issue-kinds input { height: 44px; }
+    .issue-back a, .issue-kinds legend a { padding-block: 14px; }
+  }
   .kind-sample { margin: 0; padding: .5rem .7rem; border-left: 3px solid var(--line); font-size: .92rem; font-family: "DFKai-SB", "BiauKai", "標楷體", serif; }
 </style>
 <div class="page narrow">
-  <p class="small"><a href="{{ url_for('certificate.staff_list') }}">← 回電子獎狀清單</a></p>
+  <p class="small issue-back"><a href="{{ url_for('certificate.staff_list') }}">← 回電子獎狀清單</a></p>
   <section class="sheet">
     <h1 class="h2">開立電子獎狀</h1>
     <p class="muted">科上主動開的證明，例如電腦教室維修人員、證照輔導課助理（TA）、協助課輔班擔任小老師。{% if can_approve %}送出後直接核准、產生驗證碼，學生會收到通知，經歷裡也會多一筆「科辦電子獎狀」。{% else %}送出後等主任或副主任核准，核准後才產生驗證碼、通知學生；經歷裡會多一筆「科辦電子獎狀」。{% endif %}科學會證明由學務處辦理，這裡不開。</p>

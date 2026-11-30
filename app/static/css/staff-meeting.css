@@ -35,3 +35,16 @@
   .meeting-table.table--stack td { grid-template-columns: 1fr; gap: .1rem; }
   .meeting-table.table--stack td + td { border-top: 0; }
 }
+
+/* 12-01 走查：篩選區在手機收成一顆「篩選▾」（staff_meeting.html）。電腦、平板照舊：摘要列與開關鈕不顯示、表單一直展開。 */
+.meeting-filter-bar { display: none; }
+.meeting-filter-toggle::after { content: " ▾"; }
+.meeting-filter-toggle[aria-expanded="true"]::after { content: " ▴"; }
+@media (max-width: 640px) {
+  .meeting-filter-panel { padding-block: .6rem; }
+  .meeting-filter-bar { display: flex; align-items: center; gap: .75rem; }
+  .meeting-filter-bar p { flex: 1 1 auto; min-width: 0; margin: 0; }
+  .meeting-filter-toggle { flex: 0 0 auto; white-space: nowrap; }
+  .meeting-filter { margin-top: .75rem; }
+  .meeting-filter[data-collapsed] { display: none; }
+}

@@ -220,3 +220,14 @@ def test_sidebar_has_meeting_link_for_chief_and_assistant_only(setup):
     for name, expect in (("chief", True), ("assist", True), ("clerk", False)):
         page = login(setup, name).get("/staff/dashboard").get_data(as_text=True)
         assert ("/staff/meeting" in page) is expect, name
+
+
+def test_phone_filter_collapses_until_conditions_applied(setup):
+    """12-01 走查：手機的篩選區收成「篩選▾」；沒有條件時表單帶 data-collapsed，有條件時展開並顯示件數。"""
+    import re
+    plain = login(setup, "chief").get("/staff/meeting").get_data(as_text=True)
+    assert "data-meeting-filter-toggle" in plain and 'aria-expanded="false"' in plain
+    assert re.search(r'id="meeting-filter"[^>]*data-collapsed', plain)
+    filtered = login(setup, "chief").get("/staff/meeting?group_by=class&grade=5").get_data(as_text=True)
+    assert not re.search(r'id="meeting-filter"[^>]*data-collapsed', filtered)
+    assert 'aria-expanded="true"' in filtered and "篩選（1）" in filtered and "按班級・專五" in filtered

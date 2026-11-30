@@ -26,8 +26,15 @@
     </details>
 {% endif %}
   </header>
-  <section class="work-panel">
-    <form method="get" class="admin-inline-form" role="search" data-tour="先選分組與範圍，按「篩選」；Excel 用同樣條件。" data-tour-order="1">
+  {# 12-01 走查：手機（≤640px）第一屏被四個下拉選單佔滿 → 收成一顆「篩選▾」，有套用條件時展開；電腦版照舊（staff-meeting.css） #}
+  {% set filter_count = [filters.grade, filters.class_name, filters.cohort, filters.group_by != "class"]|select|list|length %}
+  <section class="work-panel meeting-filter-panel">
+    <div class="meeting-filter-bar">
+      <p class="small muted">按{{ group_names[filters.group_by] }}{% if filters.grade %}・{{ grades.get(filters.grade, filters.grade) }}{% endif %}{% if filters.class_name %}・{{ filters.class_name }}{% endif %}{% if filters.cohort %}・{{ filters.cohort }} 學年度入學{% endif %}{% if not (filters.grade or filters.class_name or filters.cohort) %}・全部學生{% endif %}</p>
+      <button class="button button--line meeting-filter-toggle" type="button" data-meeting-filter-toggle aria-controls="meeting-filter"
+              aria-expanded="{{ 'true' if filter_count else 'false' }}">篩選{% if filter_count %}（{{ filter_count }}）{% endif %}</button>
+    </div>
+    <form method="get" id="meeting-filter" class="admin-inline-form meeting-filter"{% if not filter_count %} data-collapsed{% endif %} role="search" data-tour="先選分組與範圍，按「篩選」；Excel 用同樣條件。" data-tour-order="1">
       <label>分組<select name="group_by">{% for key, name in group_names.items() %}<option value="{{ key }}"{% if filters.group_by == key %} selected{% endif %}>按{{ name }}</option>{% endfor %}</select></label>
       <label>年級<select name="grade"><option value="">全部</option>{% for key, name in grades.items() %}<option value="{{ key }}"{% if filters.grade == key %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
       <label>班級<select name="class_name"><option value="">全部</option>{% for name in classes %}<option value="{{ name }}"{% if filters.class_name == name %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
@@ -35,6 +42,19 @@
       <button class="button" type="submit">篩選</button>
     </form>
   </section>
+  <script>
+    (function () {
+      var button = document.querySelector("[data-meeting-filter-toggle]");
+      var form = document.getElementById("meeting-filter");
+      if (!button || !form) return;
+      button.addEventListener("click", function () {
+        var open = form.hasAttribute("data-collapsed");
+        form.toggleAttribute("data-collapsed", !open);
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) { var first = form.querySelector("select"); if (first) first.focus({ preventScroll: true }); }
+      });
+    })();
+  </script>
   <section class="work-panel" data-tour="每列一個分組的比率與預警；點數字看是哪些學生。" data-tour-order="2">
     <p class="small muted" data-meeting-count>目前範圍共 {{ data.total.students }} 位在學學生。{% if not is_chief_view %}預警人數不含缺曠（主任關閉了你的「查看全年級學生」權限）。{% endif %}</p>
     <div class="table-wrap">

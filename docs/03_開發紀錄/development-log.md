@@ -1,3 +1,31 @@
+## 2026-12-01｜Claude｜教職員端手機、平板小按鈕補到 44px＋「達成率與預警」手機篩選收合（分支 claude/p1201-walkthrough-audit）
+
+- 目標：走查量到管理員、主任、科助有多頁可點元件不到 40px（蘋果檢查表第 15 條要 44px）；「達成率與預警」手機第一屏被四個下拉選單佔滿。
+- 量測方式：測試站 5167（`instance/demo-5167.db`，不影響別人），和 `scripts/walkthrough/ui_audit.py` 同標準（寬 <1024、高 <40、寬 <300、有文字），另列出每個元件的文字與 class。
+- 改前量到的元件（375／768 相同，除 AI 總覽）：
+  - `/admin/dashboard`：「從這裡開始」裡 7 個文字連結（批次新增學生、帳號管理×2、新增導師與科辦帳號、導師班級、一般設定、操作紀錄），21px。
+  - `/admin/ai-overview`：積木標題 `.brick__go` 21px、`.brick__where` 小連結 19px，375 共 16、768 共 19。
+  - `/admin/ai`：表格「啟用」核取方塊 5 個 13px；「AI 模型設定」連結 19px。
+  - `/admin/accounts`（含 `?role=`、`?page=2`）：頂端「批次新增學生」「轉科帳號查詢與核對案件」21px；「登入方式」單選鈕 2 個 13px。
+  - `/staff/certificates/new`：「← 回電子獎狀清單」19px、「改文字或新增種類」17px（只有主任看得到）、種類單選鈕 5 個 13px。
+- 修改（全部只在那一頁自己的樣式裡，沒有改 `design-system.css`、`student-v2/staff.css`、`base.html`、`nav.html`，所以不牽動學生端、導師端；電腦版 ≥1024px 不變）：
+  - 文字連結：手機、平板上下加 12～14px 點擊範圍（行內元素的上下內距不推版面、不放大字）；總覽的清單列距拉開，避免相鄰連結的點擊範圍重疊。
+  - AI 總覽積木標題：`inline-block`＋上下內距 12px、負邊距抵銷，版面不變。
+  - 核取方塊、單選鈕：方框維持 20px 寬，元件高度撐到 44px（Chrome 畫出來仍是正常大小的方框）；AI 設定的核取方塊外包 `label.ai-enable`，點擊框 44×44。外殼的 `label > input[type=checkbox]` 規則權重較高，頁面規則加上 `[data-ai-settings]` 才蓋得過。
+  - `/staff/meeting`：比照 W01 全年級學生頁，手機（≤640px）篩選區收成一列「按班級・全部學生｜篩選▾」，有套用條件（年級、班級、入學學年度或分組不是班級）時伺服器端直接展開並顯示「篩選（N）」；平板、電腦照舊。開關程式寫在頁面裡，不用改共用 JS。
+  - 檔案：`app/templates/admin_dashboard.html`、`admin_ai.html`、`admin_accounts.html`、`staff_certificate_issue.html`、`staff_meeting.html`、`app/static/css/admin-ai-overview.css`、`staff-meeting.css`、`tests/test_meeting_stats.py`（新增手機篩選收合測試）。
+- 量測結果（<40px 可點元件，375／768；1280 都是 0；左右超出、主控台錯誤三寬度都是 0）：
+  - 管理員總覽：7／7 → 0／0。
+  - AI 總覽：16／19 → 0／0。
+  - AI 設定：6／6 → 0／0。
+  - 帳號管理（三種網址）：4／4 → 0／0。
+  - 開立電子獎狀：主任 7／7、科助 6／6 → 0／0。
+  - 達成率與預警（主任，手機）：頁長 8.64 → 8.18 屏；「合計」卡從第 729px（第一屏外）移到第 361px（第一屏看得到）。實點：預設收起、點「篩選」展開、再點收起；網址帶 `grade=5` 時直接展開、按鈕顯示「篩選（1）」。
+  - 截圖：`instance/ui-audit/2026-12-01/tap44/before/`、`after/`（每頁 375／768／1280 第一屏＋整頁；另有 `chief_meeting_375_open.png`、`_filtered.png`），數字在兩個資料夾的 `measure.json`。
+- 驗證結果：相關 15 個測試檔 233 項全部通過；新增測試後 `tests/test_meeting_stats.py` 12 項通過。完整測試沒有跑。
+- 另外看到（沒改）：AI 總覽的狀態積木 `.brick--status` 用了左側 4px 色線，和「不做左線卡片」的規定不合；`/privacy` 教職員登入時頂端列不同（P3，走查已記錄）。
+- 下一步：合併由主對話統一做；AI 總覽左側色線要不要換成 U4 玻璃卡，由使用者決定。
+
 ## 2026-12-01｜Claude｜學生端 W 系列回歸檢查與小按鈕修正（分支 claude/p1201-walkthrough-audit）
 
 - 目標：確認組員提交 `0c38f5e7`、`1c8de20e` 有沒有把 11-30 學生端 W 系列修正蓋掉；處理走查量到的實習履歷 51 個、升學路線比較 11 個、搜尋 5 個太小的可點元件。
