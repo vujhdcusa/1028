@@ -1,0 +1,1132 @@
+{
+ "admission_eligibility_rules": {
+  "name": "報考資格規則",
+  "description": "存放各校系簡章的報考資格條件，用來判斷學生能不能報名",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "rule_version_id": "招生規則版本識別碼",
+   "rule_group": "條件群組",
+   "condition_type": "條件類型",
+   "operator": "比較方式",
+   "value_json": "條件值",
+   "description": "說明文字",
+   "source_url": "官方或外部來源網址",
+   "source_location": "簡章出處",
+   "mapping_status": "規則項目對應狀態",
+   "is_required": "是否必要項目",
+   "sort_order": "顯示排序"
+  }
+ },
+ "admission_rule_item_categories": {
+  "name": "簡章項目對應類別",
+  "description": "記錄每個備審項目對應到哪些學習資料類別（多對多拆表）",
+  "columns": {
+   "item_id": "簡章項目編號",
+   "category_key": "資料類別代碼",
+   "sort_order": "顯示排序"
+  }
+ },
+ "admission_rule_items": {
+  "name": "招生規則項目",
+  "description": "存放招生規則項目資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "rule_version_id": "招生規則版本識別碼",
+   "source_item_name": "來源文件中的原始項目名稱",
+   "weight_percent": "招生項目加權百分比",
+   "mapping_status": "規則項目對應狀態",
+   "requirement": "招生或課程要求內容",
+   "is_required": "是否必要項目",
+   "sort_order": "顯示排序"
+  }
+ },
+ "admission_rule_versions": {
+  "name": "招生規則版本",
+  "description": "存放招生規則版本資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "program_code": "招生校系代碼",
+   "admission_year": "招生年度",
+   "school_name": "學校名稱",
+   "department_name": "科系名稱",
+   "admission_category": "招生類別",
+   "source_url": "官方或外部來源網址",
+   "source_note": "來源補充說明",
+   "status": "處理狀態",
+   "data_origin": "資料建立來源類型",
+   "checked_at": "來源最後查核日期",
+   "highlights": "重點摘要",
+   "created_at": "建立時間"
+  }
+ },
+ "admission_schedule_events": {
+  "name": "招生時程",
+  "description": "存放二技各招生管道的重要日期",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "channel": "招生管道",
+   "admission_year": "招生年度",
+   "name": "名稱",
+   "start_at": "開始時間",
+   "end_at": "結束時間",
+   "note": "補充備註",
+   "source_url": "官方或外部來源網址",
+   "status": "處理狀態",
+   "data_origin": "資料建立來源類型",
+   "change_id": "來源變更編號",
+   "reviewed_by": "審核人",
+   "reviewed_at": "審查時間",
+   "created_at": "建立時間"
+  }
+ },
+ "agent_tasks": {
+  "name": "AI 代理工作",
+  "description": "存放AI 代理工作資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "task_type": "工作任務類型",
+   "requester_id": "提出任務者的使用者識別碼",
+   "target_type": "目標資料類型（多型參照）",
+   "target_id": "目標資料識別碼（多型參照）",
+   "status": "處理狀態",
+   "error_message": "錯誤訊息",
+   "result_json": "工作結果（JSON 格式）",
+   "started_at": "工作開始時間",
+   "finished_at": "工作完成時間",
+   "created_at": "建立時間"
+  }
+ },
+ "ai_daily_usage": {
+  "name": "AI 每日用量",
+  "description": "存放AI 每日用量資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "user_id": "使用者識別碼",
+   "usage_date": "用量統計日期",
+   "key_kind": "金鑰類別",
+   "count": "累計次數"
+  }
+ },
+ "announcement_reads": {
+  "name": "公告已讀紀錄",
+  "description": "記錄哪位使用者在什麼時候讀過哪則公告",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "announcement_id": "公告編號",
+   "user_id": "使用者識別碼",
+   "read_at": "讀取時間"
+  }
+ },
+ "announcements": {
+  "name": "公告",
+  "description": "存放科辦、導師發布的公告與活動訊息",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "kind": "種類",
+   "title": "成果或項目標題",
+   "body": "正文內容",
+   "audience": "發布對象",
+   "channel": "招生管道",
+   "admission_year": "招生年度",
+   "event_start": "活動開始",
+   "event_end": "活動結束",
+   "status": "處理狀態",
+   "created_by": "建立人",
+   "published_by": "發布者的使用者識別碼",
+   "published_at": "發布時間",
+   "withdrawn_by": "撤回人",
+   "withdrawn_at": "撤回時間",
+   "created_at": "建立時間"
+  }
+ },
+ "api_key_metadata": {
+  "name": "外部 API 金鑰資訊",
+  "description": "存放外部 API 金鑰資訊資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "mode": "金鑰使用模式",
+   "last_four": "金鑰末四碼",
+   "revoked_at": "撤回時間",
+   "created_at": "建立時間"
+  }
+ },
+ "attendance_summaries": {
+  "name": "缺曠學期合計",
+  "description": "只存每學期的缺曠合計，不存每日明細；不送外部 AI",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "school_year": "學年度",
+   "semester": "學期",
+   "totals": "缺曠合計"
+  }
+ },
+ "audit_logs": {
+  "name": "操作稽核紀錄",
+  "description": "存放操作稽核紀錄資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "user_id": "使用者識別碼",
+   "action": "操作動作",
+   "target_type": "目標資料類型（多型參照）",
+   "target_id": "目標資料識別碼（多型參照）",
+   "ip_address": "來源 IP 位址",
+   "detail_json": "操作詳細資料 JSON",
+   "created_at": "建立時間"
+  }
+ },
+ "autobiography_comments": {
+  "name": "自傳段落意見",
+  "description": "導師對學生自傳某一段落的意見與回覆",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "program_id": "目標校系編號",
+   "output_id": "自傳版本編號",
+   "paragraph": "段落序號",
+   "author_id": "留言人",
+   "parent_id": "回覆對象編號",
+   "text": "內容",
+   "created_at": "建立時間",
+   "resolved_at": "處理完成時間",
+   "resolved_by_id": "處理人"
+  }
+ },
+ "autobiography_google_docs": {
+  "name": "自傳雲端文件連結",
+  "description": "學生自傳對應的 Google 文件與同步紀錄",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "program_id": "目標校系編號",
+   "google_file_id": "雲端檔案代碼",
+   "web_view_link": "雲端檢視連結",
+   "based_on_output_id": "依據版本編號",
+   "created_at": "建立時間",
+   "last_pulled_at": "最後同步時間",
+   "last_pulled_output_id": "最後同步版本編號"
+  }
+ },
+ "autobiography_suggestions": {
+  "name": "自傳修改建議",
+  "description": "小助手對自傳提出的修改建議，學生接受才生效",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "program_id": "目標校系編號",
+   "output_id": "自傳版本編號",
+   "paragraph": "段落序號",
+   "start": "起始字元位置",
+   "end": "結束字元位置",
+   "original": "原文",
+   "replacement": "建議改寫",
+   "author_id": "留言人",
+   "status": "處理狀態",
+   "created_at": "建立時間",
+   "resolved_at": "處理完成時間",
+   "resolved_by_id": "處理人",
+   "result_output_id": "套用後版本編號"
+  }
+ },
+ "award_certificates": {
+  "name": "電子獎狀",
+  "description": "存放電子獎狀資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "portfolio_id": "成果識別碼",
+   "status": "處理狀態",
+   "kind": "種類",
+   "title": "成果或項目標題",
+   "body": "正文內容",
+   "issuer": "核發單位",
+   "issued_on": "獎狀核發日期",
+   "verify_code": "獎狀驗證碼",
+   "return_reason": "退回原因",
+   "reviewed_by_id": "審查者的使用者識別碼",
+   "reviewed_at": "審查時間",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "class_advisors": {
+  "name": "導師班級關係",
+  "description": "存放導師班級關係資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "teacher_id": "教師使用者識別碼",
+   "class_name": "班級名稱",
+   "school_year": "學年度"
+  }
+ },
+ "consent_records": {
+  "name": "個資處理同意紀錄",
+  "description": "存放個資處理同意紀錄資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "source_document_id": "來源文件識別碼",
+   "purpose": "個資處理目的",
+   "mask_version": "個資遮蔽規則版本",
+   "agreed_at": "同意時間",
+   "revoked_at": "撤回時間"
+  }
+ },
+ "course_rules": {
+  "name": "課程與畢業規則",
+  "description": "存放課程與畢業規則資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "school_year": "學年度",
+   "course_name": "課程名稱",
+   "normalized_course_name": "正規化後的課程名稱",
+   "category": "資料類別",
+   "requirement_type": "課程規則類型",
+   "credits": "學分數",
+   "ability_domain": "課程能力領域",
+   "is_active": "是否啟用",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "credential_records": {
+  "name": "證照成果",
+  "description": "存放證照成果資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "source_document_id": "來源文件識別碼",
+   "credential_name": "證照名稱",
+   "level": "證照級別",
+   "issuing_organization": "證照核發機構",
+   "issue_date": "證照發證日期",
+   "category": "資料類別",
+   "excluded_from_package": "不放入備審",
+   "confirmation_status": "資料確認狀態",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "curriculum_courses": {
+  "name": "課程規劃科目",
+  "description": "課程規劃表中的每一門科目",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "version_id": "課程規劃版本編號",
+   "category": "資料類別",
+   "name": "名稱",
+   "english_name": "英文名稱",
+   "credits": "學分數",
+   "hours": "時數",
+   "note": "補充備註",
+   "sort_order": "顯示排序"
+  }
+ },
+ "curriculum_versions": {
+  "name": "課程規劃版本",
+  "description": "各入學年度的課程規劃表版本與學分統計",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "admission_year": "招生年度",
+   "status": "處理狀態",
+   "source_url": "官方或外部來源網址",
+   "file_sha256": "檔案雜湊值",
+   "total_credits": "總學分",
+   "required_credits": "必修學分",
+   "elective_credits": "選修學分",
+   "checks_json": "檢查結果",
+   "diff_json": "來源變更差異 JSON",
+   "notes_json": "備註",
+   "summary": "摘要",
+   "created_at": "建立時間",
+   "reviewed_by_id": "審查者的使用者識別碼",
+   "reviewed_at": "審查時間"
+  }
+ },
+ "document_extractions": {
+  "name": "文件辨識結果",
+  "description": "存放文件辨識結果資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "source_document_id": "來源文件識別碼",
+   "provider": "AI 服務供應者",
+   "status": "處理狀態",
+   "result_json": "工作結果（JSON 格式）",
+   "error_message": "錯誤訊息",
+   "confirmed_at": "確認時間",
+   "confirmed_by_id": "確認者的使用者識別碼",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "editable_drafts": {
+  "name": "編輯草稿",
+  "description": "存放編輯草稿資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "draft_type": "草稿類型",
+   "content": "內容",
+   "source_snapshot_json": "產生草稿時的來源資料快照 JSON",
+   "status": "處理狀態",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "form_categories": {
+  "name": "表單分類",
+  "description": "表單下載區的分類",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "name": "名稱",
+   "sort_order": "顯示排序",
+   "is_active": "是否啟用",
+   "created_at": "建立時間"
+  }
+ },
+ "form_item_versions": {
+  "name": "表單檔案版本",
+  "description": "同一份表單每次上傳的檔案版本",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "item_id": "簡章項目編號",
+   "version_no": "送審版本序號",
+   "file_path": "檔案儲存路徑",
+   "original_filename": "原始檔名",
+   "file_size": "檔案大小",
+   "file_sha256": "檔案雜湊值",
+   "note": "補充備註",
+   "uploaded_by_id": "上傳人",
+   "created_at": "建立時間"
+  }
+ },
+ "form_items": {
+  "name": "表單項目",
+  "description": "表單下載區的各份表單與開放對象",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "category_id": "分類編號",
+   "title": "成果或項目標題",
+   "description": "說明文字",
+   "open_to_students": "開放學生",
+   "open_to_teachers": "開放教師",
+   "is_published": "是否發布",
+   "source_url": "官方或外部來源網址",
+   "link_status": "連結狀態",
+   "link_detail": "連結檢查說明",
+   "link_checked_at": "連結檢查時間",
+   "created_by_id": "建立人",
+   "origin": "資料來源",
+   "approved_by_id": "核准人",
+   "approved_at": "核准時間",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "graduation_case_events": {
+  "name": "畢業門檻案件歷程",
+  "description": "畢業門檻案件每次狀態或數量變更的紀錄",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "case_id": "案件編號",
+   "actor_id": "操作人",
+   "event_type": "事件類型",
+   "from_status": "原狀態",
+   "to_status": "新狀態",
+   "amount_before": "變更前數量",
+   "amount_after": "變更後數量",
+   "note": "補充備註",
+   "created_at": "建立時間"
+  }
+ },
+ "graduation_cases": {
+  "name": "畢業門檻案件",
+  "description": "學生畢業門檻的缺漏項目與處理進度",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "case_type": "案件類型",
+   "item": "門檻項目",
+   "status": "處理狀態",
+   "close_reason": "結案原因",
+   "initial_amount": "初始缺少數量",
+   "current_amount": "目前缺少數量",
+   "unit": "單位",
+   "basis": "認定依據",
+   "detail": "詳細說明",
+   "open_key": "未結案識別碼",
+   "previous_case_id": "前一案件編號",
+   "last_result": "最近結果",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間",
+   "closed_at": "結案時間",
+   "closed_by_id": "結案人"
+  }
+ },
+ "learning_course_records": {
+  "name": "課程與成績紀錄",
+  "description": "存放課程與成績紀錄資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "source_document_id": "來源文件識別碼",
+   "school_year": "學年度",
+   "semester": "學期",
+   "grade_level": "年級",
+   "course_name": "課程名稱",
+   "normalized_course_name": "正規化後的課程名稱",
+   "credits": "學分數",
+   "score": "課程成績",
+   "status_mark": "成績單中的狀態標記",
+   "makeup_season": "補考學期",
+   "course_mark": "課程註記",
+   "excluded_from_package": "不放入備審",
+   "confirmation_status": "資料確認狀態",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "learning_profile_outputs": {
+  "name": "學習歷程產出",
+  "description": "存放學習歷程產出資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "output_type": "產出文件類型",
+   "content_json": "產出內容 JSON",
+   "source_snapshot_json": "產生草稿時的來源資料快照 JSON",
+   "created_at": "建立時間"
+  }
+ },
+ "match_filter_options": {
+  "name": "校系篩選選項",
+  "description": "找校系頁面的篩選條件選項",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "category": "資料類別",
+   "label": "顯示名稱",
+   "value": "設定值",
+   "sort_order": "顯示排序",
+   "is_active": "是否啟用",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "notifications": {
+  "name": "通知",
+  "description": "系統發給使用者的站內通知",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "recipient_id": "收件人",
+   "event_id": "事件編號",
+   "message": "通知內容",
+   "notify_key": "通知識別碼",
+   "link": "連結",
+   "created_at": "建立時間",
+   "read_at": "讀取時間"
+  }
+ },
+ "package_reviews": {
+  "name": "備審審查紀錄",
+  "description": "存放備審審查紀錄資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "rule_version_id": "招生規則版本識別碼",
+   "teacher_id": "教師使用者識別碼",
+   "status": "處理狀態",
+   "comment": "補充或審查意見",
+   "autobiography_viewed": "已看過自傳",
+   "readiness_percent": "備審準備度百分比",
+   "snapshot_json": "資料內容快照 JSON",
+   "requested_at": "提出請求時間",
+   "reviewed_at": "審查時間"
+  }
+ },
+ "portfolio_domain_tags": {
+  "name": "成果領域標籤",
+  "description": "學習成果對應的能力領域標籤（多值拆表）",
+  "columns": {
+   "portfolio_id": "成果識別碼",
+   "tag": "領域標籤",
+   "sort_order": "顯示排序"
+  }
+ },
+ "portfolio_evidence": {
+  "name": "成果佐證",
+  "description": "存放成果佐證資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "portfolio_id": "成果識別碼",
+   "evidence_type": "佐證資料類型",
+   "display_name": "顯示名稱",
+   "file_path": "檔案儲存路徑",
+   "external_url": "外部佐證網址",
+   "is_available": "佐證目前是否可用",
+   "deleted_at": "刪除時間",
+   "created_at": "建立時間"
+  }
+ },
+ "portfolio_goal_snapshots": {
+  "name": "送審目標快照",
+  "description": "存放送審目標快照資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "submission_id": "送審版本識別碼",
+   "requirement_item_id": "招生要求項目識別碼",
+   "title": "成果或項目標題",
+   "description": "說明文字",
+   "created_at": "建立時間"
+  }
+ },
+ "portfolio_submissions": {
+  "name": "成果送審版本",
+  "description": "存放成果送審版本資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "portfolio_id": "成果識別碼",
+   "version_no": "送審版本序號",
+   "previous_submission_id": "前一版送審資料識別碼",
+   "status": "處理狀態",
+   "submitted_at": "送出時間",
+   "created_at": "建立時間"
+  }
+ },
+ "portfolios": {
+  "name": "學習歷程成果",
+  "description": "存放學習歷程成果資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "title": "成果或項目標題",
+   "category": "資料類別",
+   "description": "說明文字",
+   "role": "帳號角色",
+   "achievement": "具體成果",
+   "learned": "學到什麼",
+   "course_name": "課程名稱",
+   "school_year": "學年度",
+   "semester": "學期",
+   "status": "處理狀態",
+   "source": "資料建立來源",
+   "source_document_id": "來源文件識別碼",
+   "excluded_from_package": "不放入備審",
+   "submitted_at": "送出時間",
+   "deleted_at": "刪除時間",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "project_groups": {
+  "name": "專題小組",
+  "description": "存放專題小組資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "project_type_id": "專題類型識別碼",
+   "teacher_id": "教師使用者識別碼",
+   "name": "名稱",
+   "school_year": "學年度",
+   "status": "處理狀態",
+   "created_at": "建立時間"
+  }
+ },
+ "project_members": {
+  "name": "專題小組成員",
+  "description": "存放專題小組成員資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "project_group_id": "專題小組識別碼",
+   "student_id": "學生使用者識別碼",
+   "contribution": "組員貢獻說明",
+   "status": "處理狀態",
+   "created_at": "建立時間"
+  }
+ },
+ "project_review_results": {
+  "name": "專題審查結果",
+  "description": "存放專題審查結果資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "submission_id": "送審版本識別碼",
+   "recorded_by_id": "記錄者的使用者識別碼",
+   "decision": "審查決定",
+   "comment": "補充或審查意見",
+   "created_at": "建立時間"
+  }
+ },
+ "project_revision_records": {
+  "name": "專題修正紀錄",
+  "description": "存放專題修正紀錄資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "review_result_id": "審查結果識別碼",
+   "submission_id": "送審版本識別碼",
+   "issue": "待處理問題",
+   "resolution": "問題處理結果",
+   "status": "處理狀態",
+   "created_at": "建立時間"
+  }
+ },
+ "project_types": {
+  "name": "專題類型",
+  "description": "存放專題類型資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "code": "代碼",
+   "name": "名稱",
+   "school_year": "學年度",
+   "is_active": "是否啟用",
+   "created_at": "建立時間"
+  }
+ },
+ "public_source_changes": {
+  "name": "公開來源變更",
+  "description": "存放公開來源變更資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "snapshot_id": "來源快照識別碼",
+   "change_type": "變更類型",
+   "diff_json": "來源變更差異 JSON",
+   "status": "處理狀態"
+  }
+ },
+ "public_source_publications": {
+  "name": "公開來源發布紀錄",
+  "description": "存放公開來源發布紀錄資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "snapshot_id": "來源快照識別碼",
+   "published_by": "發布者的使用者識別碼",
+   "published_at": "發布時間"
+  }
+ },
+ "public_source_snapshots": {
+  "name": "公開來源檢查快照",
+  "description": "存放公開來源檢查快照資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "source_id": "資料來源識別碼",
+   "content_hash": "來源內容的 SHA-256 雜湊值",
+   "fetched_at": "來源抓取時間"
+  }
+ },
+ "public_sources": {
+  "name": "公開資料來源",
+  "description": "存放公開資料來源資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "name": "名稱",
+   "url": "來源網址",
+   "source_type": "資料來源類型",
+   "is_active": "是否啟用"
+  }
+ },
+ "puzzle_evidence": {
+  "name": "拼圖證據關聯",
+  "description": "存放拼圖證據關聯資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "piece_id": "拼圖項目識別碼",
+   "evidence_type": "佐證資料類型",
+   "evidence_id": "佐證資料識別碼",
+   "confirmed_at": "確認時間"
+  }
+ },
+ "puzzle_pieces": {
+  "name": "學習歷程拼圖項目",
+  "description": "存放學習歷程拼圖項目資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "piece_key": "拼圖項目鍵值",
+   "status": "處理狀態",
+   "guidance": "下一步引導內容",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "requirement_items": {
+  "name": "需求項目",
+  "description": "存放需求項目資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "template_id": "需求範本識別碼",
+   "title": "成果或項目標題",
+   "description": "說明文字",
+   "stage": "流程階段",
+   "is_required": "是否必要項目",
+   "sort_order": "顯示排序"
+  }
+ },
+ "requirement_templates": {
+  "name": "需求範本",
+  "description": "存放需求範本資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "project_type_id": "專題類型識別碼",
+   "name": "名稱",
+   "version": "文件版本",
+   "is_active": "是否啟用",
+   "created_at": "建立時間"
+  }
+ },
+ "school_award_records": {
+  "name": "學校獎懲紀錄",
+  "description": "從學校系統匯入的獎懲紀錄",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "source_document_id": "來源文件識別碼",
+   "portfolio_id": "成果識別碼",
+   "record_key": "紀錄識別碼",
+   "record_type": "獎懲類型",
+   "date": "日期",
+   "name": "名稱",
+   "count": "累計次數",
+   "reason": "事由",
+   "revoked": "是否銷過",
+   "school_year": "學年度",
+   "semester": "學期",
+   "created_at": "建立時間"
+  }
+ },
+ "school_department_links": {
+  "name": "學校系所連結",
+  "description": "各學校系所的官方網頁連結",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "school_id": "學校編號",
+   "department_name": "科系名稱",
+   "url": "來源網址"
+  }
+ },
+ "schools": {
+  "name": "學校",
+  "description": "二技學校的基本資料、所在地與官方網址",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "name": "名稱",
+   "region": "區域",
+   "city": "縣市",
+   "latitude": "緯度",
+   "longitude": "經度",
+   "website_url": "學校網址",
+   "admission_url": "招生網址",
+   "checked_on": "查核日期",
+   "links_checked_at": "連結檢查時間",
+   "link_problems": "連結問題",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "source_documents": {
+  "name": "原始文件",
+  "description": "存放原始文件資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "owner_id": "擁有者識別碼",
+   "document_type": "文件類型",
+   "display_name": "顯示名稱",
+   "file_path": "檔案儲存路徑",
+   "sha256": "檔案 SHA-256 雜湊值",
+   "status": "處理狀態",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "student_calendar_events": {
+  "name": "學生行事曆",
+  "description": "學生自己的行事曆與匯入的重要日期",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "uid": "行事曆識別碼",
+   "student_id": "學生使用者識別碼",
+   "title": "成果或項目標題",
+   "category": "資料類別",
+   "color": "顏色",
+   "target_id": "目標資料識別碼（多型參照）",
+   "day": "日期",
+   "end_day": "結束日期",
+   "start_time": "開始時間",
+   "end_time": "結束時間",
+   "note": "補充備註",
+   "source_url": "官方或外部來源網址",
+   "source_page": "來源頁面",
+   "created_at": "建立時間"
+  }
+ },
+ "student_drive_folders": {
+  "name": "學生雲端資料夾",
+  "description": "學生在 Google 雲端硬碟的對應資料夾",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "folder_key": "資料夾代碼",
+   "google_folder_id": "雲端資料夾代碼",
+   "created_at": "建立時間"
+  }
+ },
+ "student_profiles": {
+  "name": "學生基本資料",
+  "description": "存放學生基本資料資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "user_id": "使用者識別碼",
+   "student_no": "學生學號",
+   "class_name": "班級名稱",
+   "admission_year": "招生年度",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間",
+   "deferred_graduation": "是否為延畢生"
+  }
+ },
+ "student_project_assignments": {
+  "name": "學生專題分派",
+  "description": "存放學生專題分派資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "project_group_id": "專題小組識別碼",
+   "template_id": "需求範本識別碼",
+   "status": "處理狀態",
+   "assigned_at": "指派時間"
+  }
+ },
+ "student_targets": {
+  "name": "學生升學目標",
+  "description": "存放學生升學目標資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "rule_version_id": "招生規則版本識別碼",
+   "selected_at": "選擇時間",
+   "preference_rank": "志願序"
+  }
+ },
+ "submission_assignments": {
+  "name": "送審教師分派",
+  "description": "存放送審教師分派資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "submission_id": "送審版本識別碼",
+   "teacher_id": "教師使用者識別碼",
+   "assigned_at": "指派時間"
+  }
+ },
+ "submission_evidence": {
+  "name": "送審證據關聯",
+  "description": "存放送審證據關聯資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "submission_id": "送審版本識別碼",
+   "evidence_id": "佐證資料識別碼"
+  }
+ },
+ "system_settings": {
+  "name": "系統設定",
+  "description": "管理員可調整的系統功能開關與設定值",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "key": "設定名稱",
+   "value": "設定值",
+   "updated_by_id": "最後修改人",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "teacher_review_feedback": {
+  "name": "教師審查意見",
+  "description": "存放教師審查意見資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "submission_id": "送審版本識別碼",
+   "teacher_id": "教師使用者識別碼",
+   "comment": "補充或審查意見",
+   "created_at": "建立時間"
+  }
+ },
+ "term_review_suggestions": {
+  "name": "學期回顧建議",
+  "description": "學期回顧產生的建議事項與處理結果",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "review_id": "學期回顧編號",
+   "position": "排序",
+   "text": "內容",
+   "reason": "事由",
+   "status": "處理狀態",
+   "owner_id": "擁有者識別碼",
+   "due_date": "期限",
+   "decided_by_id": "決定人",
+   "decided_at": "決定時間"
+  }
+ },
+ "term_reviews": {
+  "name": "學期回顧",
+  "description": "每學期對班級或學生資料的統計回顧",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "scope_key": "範圍代碼",
+   "scope_label": "範圍名稱",
+   "term_label": "學期",
+   "created_by_id": "建立人",
+   "mode": "金鑰使用模式",
+   "provider": "AI 服務供應者",
+   "stats_json": "統計結果",
+   "content_json": "產出內容 JSON",
+   "run_log_json": "執行紀錄",
+   "created_at": "建立時間"
+  }
+ },
+ "transfer_credit_records": {
+  "name": "轉學生抵免進度紀錄",
+  "description": "存放轉學生抵免進度紀錄資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "status": "處理狀態",
+   "submitted_on": "送件日期",
+   "missing_documents": "尚待補交的文件",
+   "note": "補充備註",
+   "teacher_confirmed": "教師是否確認",
+   "teacher_id": "教師使用者識別碼",
+   "teacher_confirmed_at": "教師確認時間",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "transfer_plan_subjects": {
+  "name": "轉學考準備科目",
+  "description": "轉學考計畫中每一科的準備進度",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "plan_id": "轉學考計畫編號",
+   "name": "名稱",
+   "progress": "準備進度",
+   "sort_order": "顯示排序"
+  }
+ },
+ "transfer_plans": {
+  "name": "轉學考計畫",
+  "description": "學生的轉學考目標學校與準備計畫",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "school_name": "學校名稱",
+   "department_name": "科系名稱",
+   "entry_grade": "插班年級",
+   "admission_year": "招生年度",
+   "brochure_url": "簡章網址",
+   "apply_start": "報名開始",
+   "apply_end": "報名截止",
+   "exam_date": "考試日期",
+   "note": "補充備註",
+   "teacher_note": "導師備註",
+   "archived": "是否封存",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間",
+   "updated_by_id": "最後修改人"
+  }
+ },
+ "transfer_review_cases": {
+  "name": "轉科審查案件",
+  "description": "轉入學生的科目抵免審查案件",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "status": "處理狀態",
+   "version": "文件版本",
+   "open_key": "未結案識別碼",
+   "class_name": "班級名稱",
+   "admission_year": "招生年度",
+   "assistant_id": "承辦科助",
+   "chief_id": "審核主任",
+   "previous_case_id": "前一案件編號",
+   "created_at": "建立時間"
+  }
+ },
+ "transfer_review_events": {
+  "name": "轉科審查歷程",
+  "description": "轉科審查案件每一步的處理紀錄",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "case_id": "案件編號",
+   "actor_id": "操作人",
+   "action": "操作動作",
+   "reason": "事由",
+   "class_name": "班級名稱",
+   "admission_year": "招生年度",
+   "created_at": "建立時間"
+  }
+ },
+ "user_backup_codes": {
+  "name": "備用驗證碼",
+  "description": "兩步驟驗證的備用碼，只存雜湊值",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "user_id": "使用者識別碼",
+   "code_hash": "備用碼雜湊值",
+   "used_at": "使用時間",
+   "created_at": "建立時間"
+  }
+ },
+ "user_identities": {
+  "name": "使用者身分組",
+  "description": "一個帳號可以有的身分（例如導師兼代理主任），由管理員授與；帳號的 `role`、`job_title` 是目前切換到的身分（2026-11-28 新增）",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "user_id": "使用者識別碼",
+   "role": "身分角色",
+   "job_title": "職稱",
+   "granted_by": "授與者識別碼",
+   "created_at": "建立時間"
+  }
+ },
+ "user_nav_preferences": {
+  "name": "學生選單排列",
+  "description": "學生自訂側欄、手機底部列、我的檔案泡泡的順序與隱藏項目（2026-11-29）",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "user_id": "使用者識別碼",
+   "data": "選單排列設定（JSON）",
+   "updated_at": "最後更新時間"
+  }
+ },
+ "user_passkeys": {
+  "name": "通行金鑰",
+  "description": "第二步驗證用的通行金鑰（FIDO2），只存公鑰，私鑰留在使用者的裝置（2026-11-28 新增）",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "user_id": "使用者識別碼",
+   "credential_id": "金鑰識別碼",
+   "public_key": "公鑰",
+   "sign_count": "簽章次數",
+   "name": "金鑰名稱",
+   "rp_id": "註冊網域",
+   "created_at": "建立時間",
+   "last_used_at": "最後使用時間"
+  }
+ },
+ "users": {
+  "name": "使用者帳號",
+  "description": "存放使用者帳號資料",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "username": "登入帳號",
+   "password_hash": "密碼雜湊",
+   "display_name": "顯示名稱",
+   "role": "帳號角色",
+   "email": "電子郵件",
+   "backup_email": "備用電子郵件",
+   "backup_email_verified_at": "備用信箱驗證時間",
+   "calendar_token": "行事曆訂閱金鑰",
+   "email_notify": "寄信通知",
+   "google_sub": "Google 帳號識別碼",
+   "password_unset": "尚未設定備用密碼",
+   "is_active": "是否啟用",
+   "job_title": "職稱",
+   "two_factor_secret": "兩步驟驗證金鑰（加密）",
+   "two_factor_enabled_at": "兩步驟驗證啟用時間",
+   "two_factor_last_counter": "最後使用的驗證碼時段",
+   "created_at": "建立時間",
+   "updated_at": "最後更新時間"
+  }
+ }
+}
