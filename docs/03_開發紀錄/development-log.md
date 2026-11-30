@@ -1,3 +1,11 @@
+## 2026-12-01｜Claude｜學生首頁「備審資料」小連結補到 44px（分支 claude/p1201-walkthrough-audit）
+
+- 目標：首頁「待確認」那行說明裡的「備審資料」連結只有字高 15px，手機與平板量到 1 個太小的可點元件。
+- 修改檔案：`app/static/css/student-v2/home-desk.css` 加 `.today__stats small a`（44px 高，做法同旁邊的「待確認」）。`.today__stats` 只在 `student_home.html`；`home-desk.css` 只有學生首頁與實習履歷載入，實習履歷沒有這個區塊。
+- 量測（測試站 5187，新版量法）：學生首頁可點元件 <40px：375：1 → 0；768：1 → 0；1280：0。左右超出、頁內小捲軸、主控台錯誤都是 0；實習履歷仍是 0。截圖：`instance/ui-audit/2026-12-01/student-regress/after-home/`（`today_stats_375.png`、`today_stats_1280.png` 為那一行特寫，版面沒跑掉）。
+- 驗證結果：相關 5 個測試檔 54 項，53 通過、1 失敗；失敗的是 `tests/test_walk_fix_b_transcript.py::test_c2_pending_note_points_returned_reviews_to_targets_page`，它要求連到 `/student/targets`，但模板在 `62ff4b16`（目標校系與備審資料拆兩項）就改連備審資料頁，跟本次無關，測試要另外跟著更新。
+- 下一步：更新上面那項舊測試的預期網址。
+
 ## 2026-12-01｜Claude｜教職員端手機、平板小按鈕補到 44px＋「達成率與預警」手機篩選收合（分支 claude/p1201-walkthrough-audit）
 
 - 目標：走查量到管理員、主任、科助有多頁可點元件不到 40px（蘋果檢查表第 15 條要 44px）；「達成率與預警」手機第一屏被四個下拉選單佔滿。

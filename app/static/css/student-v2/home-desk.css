@@ -3244,6 +3244,8 @@ html[data-theme="dark"] .dsheet--thick {
 
 /* R8 首頁「待確認 N」可點，點擊範圍至少 44px（只影響學生首頁） */
 .today__stats .today__pending { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+/* 12-01：同一行說明裡的「備審資料」連結原本只有字高 15px，也補到 44px */
+.today__stats small a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* R15（走查 B 批）：手機三欄時「＋手動記活動」超出外框，改顯示「＋活動」並讓文字不撐破格子 */
 @media (max-width: 720px) {
