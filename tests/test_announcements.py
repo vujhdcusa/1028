@@ -479,7 +479,8 @@ def test_staff_home_reads_announcements_once(tmp_path, monkeypatch):
 def test_notifications_page_mentions_admission_notices(tmp_path):
     app = _app(tmp_path)
     page = _client(app, "s5").get("/notifications").get_data(as_text=True)
-    assert "畢業缺口案件、備審送審與二技公告" in page  # 電子獎狀預設隱藏（2026-11-25 功能開關），不列
+    assert "畢業缺口案件、備審送審與二技公告" not in page  # 2026-11-30 起電子獎狀預設開啟，通知說明會列出它
+    assert "電子獎狀" in page
 
 
 # ---- 2026-11-25 首頁公開公告：管理員勾「也公開在首頁」才會出現在首頁與 /news/<id>（不改資料表，audience 多一個 public） ----
