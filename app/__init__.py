@@ -9,6 +9,12 @@ from app.security import init_security
 
 def create_app(config_overrides=None):
     app = Flask(__name__)
+    from app.services.autobiography_service import fact_brief
+    app.add_template_filter(fact_brief, "fact_brief")  # 自傳素材卡片只顯示短版（11-26）
+    from app.services import autobiography_style
+    app.add_template_global(lambda draft: autobiography_style.count_blanks(getattr(draft, "content_json", draft) or {}), "bio_blanks")
+    app.add_template_global(autobiography_style.CLICHES, "bio_cliches")
+
     app.config.from_object(Config)
     if config_overrides:
         app.config.update(config_overrides)

@@ -13,6 +13,7 @@
 
 <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
 <script src="{{ url_for('static', filename='js/portfolio-paper-preview.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/journey-pagination.js') }}" defer></script>
 <div class="pv-shell{% if embedded %} pv-shell--embedded{% endif %}">
   {% if workbench and not embedded %}<div class="pv-workbench">{{ workbench_shell(workbench) }}</div>{% endif %}
   <nav class="pv-toolbar" aria-label="備審預覽工具列">
@@ -25,6 +26,9 @@
   </nav>
   <p class="pv-hint">這是預覽，正式檔案請下載 Word；目錄依本校系簡章加權排序</p>
 
+  {% if admission_forms %}
+  <p class="pv-hint"><a href="{{ gap_url }}#required-admission-forms"{% if embedded %} target="_top"{% endif %}>下載{% for item in admission_forms["items"] %}{{ item.label }}{{ "、" if not loop.last }}{% endfor %}</a>。請填寫後另附於備審資料。</p>
+  {% endif %}
   {% set rules = portfolio_tips_for(program) %}
   {% if rules %}
   <aside class="pv-hint" aria-label="備審簡章來源">

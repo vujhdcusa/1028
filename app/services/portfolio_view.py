@@ -4,8 +4,8 @@
 import math
 import re
 
-from app.services import package_exclusion, package_service
-from app.services.autobiography_service import latest_draft, paper_materials_for
+from app.services import autobiography_layouts, package_exclusion, package_service
+from app.services.autobiography_service import clean_paragraph_format, latest_draft, paper_materials_for, paper_notes_for, photo_parts, PAPER_NOTE_MAX_LENGTH, PAPER_PHOTO_CAPTION_MAX_LENGTH
 from app.services.journey_service import build_journey
 
 CHARS_PER_PAGE = 700  # 自傳一頁約放這麼多字（用來估目錄頁碼）
@@ -55,8 +55,15 @@ def build(student, program, *, keep_empty=False, draft=None):
     draft_paragraphs = draft.content_json.get("paragraphs", []) if draft else []
     indexes = {id(paragraph): index for index, paragraph in enumerate(draft_paragraphs)}
     resume = package_service.paper_resume(student, program, draft)
-    bio_paragraphs = [{"title": heading(p), "text": p["text"], "index": indexes[id(p)], "hint": p.get("hint", "")} for p in bio]
-    plan_paragraphs = [{"title": heading(p), "text": p["text"], "index": indexes[id(p)], "hint": p.get("hint", "")} for p in plan]
+    def paper_paragraph(paragraph):
+        parts, trailing = photo_parts(paragraph)
+        return {"title": heading(paragraph), "text": paragraph["text"], "index": indexes[id(paragraph)],
+                "hint": paragraph.get("hint", ""), "images": paragraph.get("images", []),
+                "placed": bool(paragraph.get("image_positions")), "parts": parts, "trailing": trailing,
+                "format": clean_paragraph_format(paragraph.get("format"))}
+
+    bio_paragraphs = [paper_paragraph(p) for p in bio]
+    plan_paragraphs = [paper_paragraph(p) for p in plan]
     chapters = package_service.package_chapters(program)
     page = 3  # 1 封面、2 目錄
     toc = []
@@ -64,17 +71,18 @@ def build(student, program, *, keep_empty=False, draft=None):
         pages = 1
         if chapter["code"] == "04":
             pages = max(1, math.ceil(sum(len(p["text"]) for p in bio_paragraphs) / CHARS_PER_PAGE))
-        elif chapter["code"] == "03":
-            chapter = {**chapter, "title": "求學歷程"}
-            pages = max(1, len(years))
         toc.append({"no": f"{position:02d}", "code": chapter["code"], "title": chapter["title"],
                     "weight": chapter["weight"], "weight_item": chapter.get("weight_item", ""), "page": page, "pages": pages})
         page += pages
+    layout_key = autobiography_layouts.selected(draft)
     return {
-        "cover": {"year": program.admission_year, "school": program.school_name,
-                  "department": program.department_name, "applicant": student.display_name},
+        "cover": package_service.cover_details(student, program, draft),
         "toc": toc, "draft_id": draft.id if draft else None, "materials": paper_materials_for(student, program, draft), "resume": resume, "bio": bio_paragraphs, "plan": plan_paragraphs, "years": years,
         "resume_sections": package_service.RESUME_SECTIONS, "resume_item_limit": package_service.RESUME_ITEM_LIMIT,
+        "paper_notes": paper_notes_for(draft), "paper_note_max_length": PAPER_NOTE_MAX_LENGTH,
+        "paper_photo_caption_max_length": PAPER_PHOTO_CAPTION_MAX_LENGTH,
         "has_draft": bool(bio_paragraphs or plan_paragraphs),
+        "autobiography_layout": layout_key,
+        "package_layout": autobiography_layouts.LAYOUTS[layout_key],
         "excluded_note": bool(package_exclusion.required_keys(program) is not None),
     }

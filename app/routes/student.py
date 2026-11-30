@@ -61,7 +61,8 @@ from app.services import graduation_check_service
 
 from app.services.gap_checklist import download_checklist, review_timeline
 from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, LEARNING_OUTCOME_CATEGORIES, build_journey
-from app.services.package_service import build_package_docx, latest_review
+from app.services.admission_required_forms import required_forms
+from app.services.package_service import build_package_docx, latest_review, package_credentials
 from app.services.file_preview import inline_file
 from app.services.award_gallery import award_gallery
 from app.services.record_status import learning_profile_state, portfolio_state
@@ -595,16 +596,6 @@ def _resume_to_cloud(user, options, choices, draft):
                             cloud="drive" if str(location).startswith(storage_service.DRIVE_PREFIX) else "local"))
 
 
-@student_bp.post("/student/internship-resume/import/<int:document_id>")
-@role_required("student")
-def internship_resume_import(document_id):
-    """學生自己上傳過的成績單、證照原始檔（圖片或 PDF 第一頁）轉成履歷用的圖片，放進圖片收納匣。"""
-    document = db.session.get(SourceDocument, document_id)
-    if not document or document.owner_id != get_current_user().id:
-        abort(404)
-    return _import_student_file_image(document)
-
-
 @student_bp.post("/student/autobiography/import-evidence/<int:evidence_id>")
 @role_required("student")
 def autobiography_import_evidence(evidence_id):
@@ -642,6 +633,16 @@ def _import_student_file_image(document):
     width, height = autobiography_images.size_of(user.id, image_id) or (0, 0)
     return jsonify(id=image_id, width=width, height=height,
                    url=url_for("student.autobiography_image", student_id=user.id, image_id=image_id))
+
+
+@student_bp.post("/student/internship-resume/import/<int:document_id>")
+@role_required("student")
+def internship_resume_import(document_id):
+    """學生自己上傳過的成績單、證照原始檔（圖片或 PDF 第一頁）轉成履歷用的圖片，放進圖片收納匣。"""
+    document = db.session.get(SourceDocument, document_id)
+    if not document or document.owner_id != get_current_user().id:
+        abort(404)
+    return _import_student_file_image(document)
 
 
 @student_bp.post("/student/internship-resume/pdf")
@@ -2598,6 +2599,7 @@ def target_gap(program_id):
         review_timeline=review_timeline(user, program),
         autobiography=autobiography,
         download_checklist=download_checklist(user, program, gap, review, autobiography),
+        admission_forms=required_forms(program),
         mail_recipients=_package_recipients(user),
         mail_ready=_package_mail_ready(),
         labels=ALL_LABELS,
@@ -2953,11 +2955,14 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
             user, program, content.get("paragraphs", []))
     from app.services import autobiography_suggestion_service
     pending_suggestions = autobiography_suggestion_service.pending(user, program.id) if program else []
-    from app.services import portfolio_view as paper_view
+    from app.services import autobiography_layouts, portfolio_view as paper_view
+    layout = request.form.get("autobiography_layout")
+    if layout not in autobiography_layouts.LAYOUTS:
+        layout = autobiography_layouts.selected(draft)
     start_preview = None
     if asking and not error:
         # 還沒起稿（或要換開始方式）：先給學生看用自己資料排好的完整 A4 範例；這份不存資料庫
-        sample = SimpleNamespace(id=None, content_json={
+        sample = SimpleNamespace(id=None, content_json={"autobiography_layout": layout,
             "paragraphs": autobiography_service.sample_paragraphs(user, program)})
         start_preview = paper_view.build(user, program, keep_empty=True, draft=sample)
     pasted_unsupported = []
@@ -2972,6 +2977,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         ai_data=ai_data,
         ai_used=ai_used,
         ai_modal=ai_data_service.modal_payload(ai_data) if ai_data else None,
+        autobiography_layouts=autobiography_layouts.LAYOUTS,
+        selected_layout=layout,
         start_preview=start_preview,
         pasted_unsupported=pasted_unsupported,
         f5_schools=(_f5_schools(user, targets) if draft and not asking and not stale else []),
@@ -3087,7 +3094,8 @@ def portfolio_view(program_id):
     return render_template("student_portfolio_view.html", user=user, program=program, data=view.build(user, program),
                            workbench=_workbench(user, program, "preview"),
                            word_url=url_for("student.target_package", program_id=program.id),
-                           gap_url=url_for("student.target_gap", program_id=program.id))
+                           gap_url=url_for("student.target_gap", program_id=program.id),
+                           admission_forms=required_forms(program))
 
 
 def _workbench(user, program, active):
@@ -3288,6 +3296,56 @@ def autobiography_batch_retry():
     return jsonify(ok=True)
 
 
+
+
+
+
+
+
+@student_bp.post("/student/autobiography/manual")
+@role_required("student")
+def autobiography_manual():
+    user = get_current_user()
+    program, targets = _autobiography_program(user, request.form.get("program_id", type=int))
+    if not program:
+        return redirect(url_for("student.target_list"))
+    reason = student_rules.autobiography_block_reason(user)
+    if reason:
+        return _blocked(user, reason)
+    questions = autobiography_service.guided_questions(program)
+    answers = {q["key"]: request.form.get(q["key"], "").strip()[:1000] for q in questions}
+    facts = autobiography_service.build_facts(user, program)
+    if "starter_work" in request.form:
+        work = request.form["starter_work"].strip()[:300]
+        if not work:
+            return _render_autobiography(user, program, targets, error="請先寫一句你做了什麼。", status=400)
+        fact_key = request.form.get("starter_fact", "")
+        selected = next((item["text"] for item in facts["items"] if item.get("evidence_id") == fact_key), "") if fact_key else ""
+        role = request.form.get("starter_role", "").strip()[:300]
+        result = request.form.get("starter_result", "").strip()[:300]
+        answers["proud"] = "\n".join(part for part in (selected, work, role, result) if part)[:1000]
+    previous = autobiography_service.latest_draft(user, program)
+    # 標題用簡章項目名稱（目錄跟著校系）；共通題用短標題，不再把整句題目當標題
+    base_titles = {"motivation": "學習動機", "proud": "學習歷程與具體經驗", "challenge": "困難與成長", "future": "未來規劃"}
+    paragraphs = [{"title": (q["item"][:30] if q.get("item") else base_titles.get(q["key"], q["text"][:30])),
+                   "text": answers[q["key"]], "sources": []} for q in questions]
+    content = {"program_id": program.id, "answers": answers,
+               "kept_paragraphs": autobiography_service._kept_paragraphs(previous),
+               "paragraphs": paragraphs, "facts": facts["items"], "provider": "manual", "edited": True,
+               "version": autobiography_service._next_version(user.id, program.id),
+               "editor_id": user.id, "editor_role": "student", "based_on": previous.id if previous else None}
+    autobiography_backup.mark_pending(content)
+    output = LearningProfileOutput(student_id=user.id, output_type=autobiography_service.OUTPUT_TYPE,
+        content_json=content, source_snapshot_json={"program_id": program.id, "fact_count": len(facts["items"]),
+        "evidence_package": {"version": 1, "program_id": program.id, "items": facts["items"]},
+        "generated_at": datetime.now(timezone.utc).isoformat()})
+    db.session.add(output)
+    db.session.commit()
+    autobiography_backup.schedule_after_save(current_app._get_current_object(), output)
+    audit_service.record(user, "autobiography.manual", "learning_profile_output", output.id, commit=True)
+    return redirect(url_for("student.autobiography", program_id=program.id, saved=1))
+
+
 @student_bp.post("/student/autobiography/start")
 @role_required("student")
 def autobiography_start():
@@ -3303,7 +3361,9 @@ def autobiography_start():
     if mode not in autobiography_service.START_MODES:
         abort(400)
     try:
-        output = autobiography_service.start_draft(user, program, mode, request.form.get("pasted", ""))
+        output = autobiography_service.start_draft(
+            user, program, mode, request.form.get("pasted", ""), layout=_posted_autobiography_layout(),
+        )
     except ValueError as exc:
         return _render_autobiography(user, program, targets, error=str(exc), status=400)
     audit_service.record(user, "autobiography.start", "learning_profile_output", output.id,
@@ -3362,48 +3422,13 @@ def autobiography_copy():
     return redirect(url_for("student.autobiography", program_id=target_program.id, copied=source_program.id))
 
 
-@student_bp.post("/student/autobiography/manual")
-@role_required("student")
-def autobiography_manual():
-    user = get_current_user()
-    program, targets = _autobiography_program(user, request.form.get("program_id", type=int))
-    if not program:
-        return redirect(url_for("student.target_list"))
-    reason = student_rules.autobiography_block_reason(user)
-    if reason:
-        return _blocked(user, reason)
-    questions = autobiography_service.guided_questions(program)
-    answers = {q["key"]: request.form.get(q["key"], "").strip()[:1000] for q in questions}
-    facts = autobiography_service.build_facts(user, program)
-    if "starter_work" in request.form:
-        work = request.form["starter_work"].strip()[:300]
-        if not work:
-            return _render_autobiography(user, program, targets, error="請先寫一句你做了什麼。", status=400)
-        fact_key = request.form.get("starter_fact", "")
-        selected = next((item["text"] for item in facts["items"] if item.get("evidence_id") == fact_key), "") if fact_key else ""
-        role = request.form.get("starter_role", "").strip()[:300]
-        result = request.form.get("starter_result", "").strip()[:300]
-        answers["proud"] = "\n".join(part for part in (selected, work, role, result) if part)[:1000]
-    previous = autobiography_service.latest_draft(user, program)
-    # 標題用簡章項目名稱（目錄跟著校系）；共通題用短標題，不再把整句題目當標題
-    base_titles = {"motivation": "學習動機", "proud": "學習歷程與具體經驗", "challenge": "困難與成長", "future": "未來規劃"}
-    paragraphs = [{"title": (q["item"][:30] if q.get("item") else base_titles.get(q["key"], q["text"][:30])),
-                   "text": answers[q["key"]], "sources": []} for q in questions]
-    content = {"program_id": program.id, "answers": answers,
-               "kept_paragraphs": autobiography_service._kept_paragraphs(previous),
-               "paragraphs": paragraphs, "facts": facts["items"], "provider": "manual", "edited": True,
-               "version": autobiography_service._next_version(user.id, program.id),
-               "editor_id": user.id, "editor_role": "student", "based_on": previous.id if previous else None}
-    autobiography_backup.mark_pending(content)
-    output = LearningProfileOutput(student_id=user.id, output_type=autobiography_service.OUTPUT_TYPE,
-        content_json=content, source_snapshot_json={"program_id": program.id, "fact_count": len(facts["items"]),
-        "evidence_package": {"version": 1, "program_id": program.id, "items": facts["items"]},
-        "generated_at": datetime.now(timezone.utc).isoformat()})
-    db.session.add(output)
-    db.session.commit()
-    autobiography_backup.schedule_after_save(current_app._get_current_object(), output)
-    audit_service.record(user, "autobiography.manual", "learning_profile_output", output.id, commit=True)
-    return redirect(url_for("student.autobiography", program_id=program.id, saved=1))
+def _posted_autobiography_layout():
+    from app.services import autobiography_layouts
+
+    layout = request.form.get("autobiography_layout")
+    if layout is not None and layout not in autobiography_layouts.LAYOUTS:
+        abort(400, description="請選擇可用的自傳排版範本。")
+    return layout
 
 
 @student_bp.post("/student/autobiography/<int:output_id>/save")
@@ -3415,6 +3440,7 @@ def autobiography_save(output_id):
         abort(404)
     if output.student_id != user.id:
         abort(403)
+    layout = _posted_autobiography_layout()
     texts = []
     titles = []
     i = 0
@@ -3431,29 +3457,88 @@ def autobiography_save(output_id):
     has_image_fields = any(f"paragraph_{j}_image" in request.form or f"paragraph_{j}_images_present" in request.form for j in range(len(texts)))
     images = ([autobiography_images.clean_ids(user.id, request.form.getlist(f"paragraph_{j}_image")) for j in range(len(texts))]
               if has_image_fields else None)
+    paragraph_formats = []
+    image_positions = {}
+    for j in range(len(texts)):
+        value = request.form.get(f"paragraph_{j}_format")
+        try:
+            format_data = autobiography_service.clean_paragraph_format(json.loads(value)) if value is not None else None
+        except ValueError:
+            format_data = None
+        paragraph_formats.append(format_data)
+        try:
+            positions = json.loads(request.form.get(f"paragraph_{j}_image_positions", "null"))
+        except ValueError:
+            positions = None
+        if isinstance(positions, dict):
+            image_positions[j] = positions
     try:
-        identity = {key: request.form.get("paper_" + key, "").strip()[:80] for key in ("name", "class_name")}
+        identity = {
+            key: request.form[f"paper_{key}"].strip()[:limit]
+            for key, limit in autobiography_service.PAPER_IDENTITY_LIMITS.items()
+            if f"paper_{key}" in request.form
+        }
         if "paper_photo" in request.form:
             photos = autobiography_images.clean_ids(user.id, [request.form["paper_photo"]])
             identity["photo"] = photos[0] if photos else ""
-        else:
-            identity["photo"] = output.content_json.get("paper_identity", {}).get("photo", "")
+        if request.form.get("paper_note_cover_visual") == "1":
+            cover_images = autobiography_images.clean_ids(user.id, request.form.getlist("paper_note_cover_visual_image"))
+            identity["cover_image"] = cover_images[0] if cover_images else ""
+            if request.form.get("paper_cover_emblem_control") == "1":
+                identity["hide_school_emblem"] = request.form.get("paper_hide_school_emblem") == "1"
         material_choices = None
-        if request.form.get("paper_materials_present") == "1":
+        has_credential_fields = any(field.startswith("paper_note_credential_") for field in request.form)
+        has_material_fields = request.form.get("paper_materials_present") == "1"
+        if has_material_fields or has_credential_fields:
             program = db.session.get(AdmissionProgram, output.content_json["program_id"])
             if not program:
                 abort(404)
+        if has_material_fields:
             allowed = {item["evidence_id"] for item in autobiography_service.build_facts(user, program)["items"]}
             material_choices = {}
             for chapter in autobiography_service.PAPER_MATERIAL_CHAPTERS:
                 keys = dict.fromkeys(request.form.getlist("paper_material_" + chapter))
-                images = (autobiography_service.paper_image_keys(user.id, keys)
-                          if chapter in autobiography_service.PAPER_IMAGE_CHAPTERS else set())
-                material_choices[chapter] = [key for key in keys if key in allowed or key in images]
+                chapter_images = (autobiography_service.paper_image_keys(user.id, keys)
+                                  if chapter in autobiography_service.PAPER_IMAGE_CHAPTERS else set())
+                if chapter == "06":
+                    chapter_images.intersection_update(output.content_json.get("paper_materials", {}).get("06", ()))
+                material_choices[chapter] = [key for key in keys if key in allowed or key in chapter_images]
+        paper_notes = {}
+        for key in autobiography_service.PAPER_NOTE_KEYS:
+            field = f"paper_note_{key}"
+            if field in request.form:
+                ids = autobiography_images.clean_ids(user.id, request.form.getlist(f"{field}_image"))
+                if key in autobiography_service.PAPER_TEXT_ONLY_PAGES:
+                    ids = []
+                if key == "06":
+                    previous = autobiography_service.paper_notes_for(output).get(key, {}).get("images", ())
+                    ids = [image_id for image_id in ids if image_id in previous]
+                note = {
+                    "text": request.form[field].strip()[:autobiography_service.PAPER_NOTE_MAX_LENGTH],
+                    "images": ids,
+                }
+                if key == "10":
+                    previous = autobiography_service.paper_notes_for(output).get(key, {}).get("captions", {})
+                    captions = {
+                        image_id: request.form.get(f"{field}_caption_{image_id}", previous.get(image_id, "")).strip()
+                        [:autobiography_service.PAPER_PHOTO_CAPTION_MAX_LENGTH]
+                        for image_id in ids
+                    }
+                    note["captions"] = {image_id: text for image_id, text in captions.items() if text}
+                paper_notes[key] = note
+        credential_images = {}
+        if has_credential_fields:
+            for credential in package_credentials(user, program):
+                field = f"paper_note_credential_{credential.id}"
+                if field in request.form:
+                    credential_images[str(credential.id)] = autobiography_images.clean_ids(
+                        user.id, request.form.getlist(f"{field}_image"))
         saved = autobiography_service.save_edits(
             output, texts, user, images=images, titles=titles if titles else None,
-            paper_identity=identity if "paper_name" in request.form else None,
-            paper_materials=material_choices,
+            paper_identity=identity or None,
+            paper_materials=material_choices, paper_notes=paper_notes or None,
+            credential_images=credential_images or None,
+            layout=layout, paragraph_formats=paragraph_formats, image_positions=image_positions,
         )
     except autobiography_service.StaleVersion as exc:
         program, targets = _autobiography_program(user, output.content_json["program_id"])

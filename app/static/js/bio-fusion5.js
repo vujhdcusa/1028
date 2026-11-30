@@ -38,9 +38,11 @@
     outline.addEventListener("click", function (event) {
       var link = event.target.closest("a[href^='#']");
       if (!link) return;
-      var target = page.querySelector(link.getAttribute("href"));
-      if (target) { event.preventDefault(); target.scrollIntoView({block: "start", behavior: "smooth"}); }
+      var target = stage && stage.querySelector(link.getAttribute("href"));
+      if (!target) return;
+      event.preventDefault();
       if (!wide.matches) setToc(false);
+      stage.scrollTop += target.getBoundingClientRect().top - stage.getBoundingClientRect().top;
     });
   }
 
@@ -84,29 +86,19 @@
   }
 
   // 右下角：捲到一半顯示「到最底」，接近底部換成「回到頂端」
-  // W05：平常整頁一起捲（紙張區不自己捲），只有「全景」時紙張區自己捲；兩種都算紙張區捲到哪裡
   var jump = page.querySelector("[data-f5-jump]");
   if (stage && jump) {
-    var inner = function () { return stage.scrollHeight > stage.clientHeight + 2; };
     var update = function () {
-      var rect = stage.getBoundingClientRect();
-      var max = inner() ? stage.scrollHeight - stage.clientHeight : rect.height - innerHeight;
-      var at = inner() ? stage.scrollTop : -rect.top;
+      var max = stage.scrollHeight - stage.clientHeight;
       if (max < 200) { jump.hidden = true; return; }
-      var nearEnd = at > max - 120;
-      jump.hidden = at < 120 && !nearEnd ? true : false;
+      var nearEnd = stage.scrollTop > max - 120;
+      jump.hidden = stage.scrollTop < 120 && !nearEnd ? true : false;
       jump.textContent = nearEnd ? "↑ 回到頂端" : "↓ 到最底";
       jump.dataset.direction = nearEnd ? "top" : "bottom";
     };
     stage.addEventListener("scroll", update, {passive: true});
-    window.addEventListener("scroll", update, {passive: true});
     jump.addEventListener("click", function () {
-      var up = jump.dataset.direction === "top";
-      if (inner()) { stage.scrollTo({top: up ? 0 : stage.scrollHeight, behavior: "smooth"}); return; }
-      var rect = stage.getBoundingClientRect();
-      var bar = page.querySelector(".f5-top");
-      var y = up ? rect.top - (bar ? bar.getBoundingClientRect().bottom : 0) : rect.bottom - innerHeight;
-      window.scrollTo({top: scrollY + y, behavior: "smooth"});
+      stage.scrollTo({top: jump.dataset.direction === "top" ? 0 : stage.scrollHeight, behavior: "smooth"});
     });
     update();
   }
@@ -157,7 +149,6 @@
           phrase = sentence;
         }
         if (!target) return;
-        if (window.bioFold) window.bioFold.reveal(target);   // 手機收起的章先展開
         target.scrollIntoView({block: "center", behavior: "smooth"});
         var at = target.value.indexOf(phrase);
         target.focus({preventScroll: true});
@@ -202,7 +193,6 @@
     if (!list.length) { refresh(); return; }
     last = (last + 1) % list.length;
     var spot = list[last];
-    if (window.bioFold) window.bioFold.reveal(spot.field);   // 手機收起的章先展開
     spot.field.scrollIntoView({block: "center", behavior: "smooth"});
     spot.field.focus({preventScroll: true});
     spot.field.setSelectionRange(spot.start, spot.end);
@@ -473,20 +463,9 @@ var F5 = (function () {
     } else if (canMark) {
       CSS.highlights.set("f5-find-now", new Highlight(range(hit, query.length)));
     }
-    if (window.bioFold) window.bioFold.reveal(hit.el);   // 手機收起的章先展開
-    var target = hit.el.getBoundingClientRect();
-    if (stage.scrollHeight > stage.clientHeight + 2) {
-      var view = stage.getBoundingClientRect();
-      if (target.top < view.top + 40 || target.bottom > view.bottom - 40) {
-        stage.scrollTop += target.top - view.top - view.height / 3;
-      }
-    } else {
-      // 整頁捲動：可看範圍是工具列下緣到畫面底
-      var bar = page.querySelector(".f5-top");
-      var top = (bar ? bar.getBoundingClientRect().bottom : 0) + box.offsetHeight;
-      if (target.top < top + 40 || target.bottom > innerHeight - 80) {
-        window.scrollBy(0, target.top - top - (innerHeight - top) / 3);
-      }
+    var target = hit.el.getBoundingClientRect(), view = stage.getBoundingClientRect();
+    if (target.top < view.top + 40 || target.bottom > view.bottom - 40) {
+      stage.scrollTop += target.top - view.top - view.height / 3;
     }
   }
   function step(delta) {
@@ -668,7 +647,6 @@ var F5 = (function () {
     if (busy) return;
     busy = true;
     items.forEach(function (item) { if (item.el.parentNode === menu) { item.spot.after(item.el); item.el.classList.remove("is-in-more"); } });
-    TIGHT.forEach(function (name) { bar.classList.remove(name); });
     more.hidden = true;
     more.open = false;
     for (var i = 0; i < items.length && overflowing(); i++) {
@@ -677,14 +655,8 @@ var F5 = (function () {
       items[i].el.classList.add("is-in-more");
     }
     if (!menu.children.length) more.hidden = true;
-    // W05：收完還是擠（平板、1280 打開側欄）就再一步步縮：藏版本字數 → 藏圖示旁的字 → 校系名稱變短 → 存檔、送導師用短字；
-    // 「存成新版本」「送給導師」永遠留在工具列上，不會被擠出畫面
-    for (var t = 0; t < TIGHT.length && overflowing(); t++) bar.classList.add(TIGHT[t]);
     busy = false;
   }
-  var TIGHT = ["f5-top--no-status", "f5-top--no-label", "f5-top--short-school", "f5-top--short-btn"];
-  // 「全景」鈕等是別的程式後來插進工具列的：工具列內容變了也要重算
-  new MutationObserver(function () { if (!busy) requestAnimationFrame(fit); }).observe(bar, {childList: true});
   if (typeof ResizeObserver === "function") new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(bar);
   window.addEventListener("resize", fit);
   menu.addEventListener("click", function () { more.open = false; });
@@ -788,23 +760,21 @@ var F5 = (function () {
         if (l.top < b.top || l.bottom > b.bottom) box.scrollTop += l.top - b.top - b.height / 3;
       }
     }
+    page.dispatchEvent(new CustomEvent("bio:active-paper", { detail: link?.getAttribute("href") }));
   }
   function update() {
     var view = stage.getBoundingClientRect();
-    // 整頁捲動時用畫面的三分之一處；「全景」時用紙張區的三分之一處
-    var line = stage.scrollHeight > stage.clientHeight + 2 ? view.top + view.height / 3 : innerHeight / 3;
+    var line = view.top + view.height / 3;
     var found = null;
     targets.forEach(function (t) { if (t.el.getBoundingClientRect().top <= line) found = t.link; });
     mark(found);
   }
   var ticking = false;
-  function onScroll() {
+  stage.addEventListener("scroll", function () {
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(function () { ticking = false; update(); });
-  }
-  stage.addEventListener("scroll", onScroll, {passive: true});
-  window.addEventListener("scroll", onScroll, {passive: true});
+  }, {passive: true});
   links.forEach(function (link) {
     link.addEventListener("click", function () {
       mark(link);

@@ -1,0 +1,54 @@
+{% from "partials/package_layout_style.html" import palette %}
+{% set preview_paper = paper_data or start_preview %}
+<dialog class="bio-layout-dialog" data-autobiography-layout-picker aria-labelledby="bio-layout-title">
+  <form method="dialog">
+    <header class="bio-layout-dialog__header">
+      <h2 id="bio-layout-title">選排版範本 <span>{{ autobiography_layouts|length }} 款</span></h2>
+      <p>套用到整份 A4 與 Word 備審。{{ program.school_name }} {{ program.department_name }}規定的欄位會保留。</p>
+      <fieldset class="bio-layout-preview-switch" aria-label="比較內頁">
+        {% for section, title in [('toc', '目錄'), ('resume', '簡歷'), ('plan', '讀書計畫')] %}
+        <label><input type="radio" name="layout_preview" value="{{ section }}"{% if loop.first %} checked{% endif %}>{{ title }}</label>
+        {% endfor %}
+      </fieldset>
+      <label class="bio-layout-grayscale"><input type="checkbox" name="layout_grayscale"> 灰階比較</label>
+    </header>
+    <div class="bio-layout-dialog__scroll">
+    <fieldset class="bio-layout-options" aria-label="備審排版">
+      {% for key, layout in autobiography_layouts.items() %}
+      <label class="bio-layout-option">
+        <input type="radio" name="layout_choice" value="{{ key }}"{% if key == selected_layout %} checked{% endif %}>
+        <span class="bio-layout-mini" data-layout-sample="{{ key }}"{% if layout.interior %} data-layout-interior="{{ layout.interior }}"{% endif %}{% if layout.motif %} data-layout-motif="{{ layout.motif }}" data-layout-body="{{ layout.body }}" style="{{ palette(layout) }}"{% endif %} aria-hidden="true">
+          {% for section, title in [('toc', '目錄'), ('resume', '簡歷表'), ('plan', '讀書計畫')] %}
+          <span class="bio-layout-sheet" data-layout-preview="{{ section }}">
+            <b class="bio-layout-sheet__heading">{{ title }}</b>
+            {% if section == 'resume' %}<span class="bio-layout-sheet__identity">學生姓名<br>就讀班級</span>{% endif %}
+            <span class="bio-layout-sheet__entries{% if section == 'toc' %} pv-toc-placement{% endif %}">
+              {% if section == 'toc' %}
+                {% for chapter in (preview_paper.toc if preview_paper else []) %}
+                <span class="bio-layout-sheet__entry" data-layout-preview-chapter="{{ chapter.code }}"><b>{{ chapter.no }}</b><span>{{ chapter.title }}</span></span>
+                {% endfor %}
+              {% elif section == 'resume' %}
+                {% for label in ['競賽紀錄', '專業證照', '幹部經驗', '專題作品'] %}
+                <span class="bio-layout-sheet__entry"><span>{{ label }}</span><i></i></span>
+                {% endfor %}
+              {% else %}
+                {% for paragraph in range(4) %}
+                <span class="bio-layout-sheet__entry"><i></i><i></i><i></i></span>
+                {% endfor %}
+              {% endif %}
+            </span>
+          </span>
+          {% endfor %}
+        </span>
+        <strong>{{ layout.name }}</strong>
+        <small>{{ layout.description }}</small>
+      </label>
+      {% endfor %}
+    </fieldset>
+    </div>
+    <footer class="bio-layout-dialog__actions">
+      <button type="submit" class="button button--line" value="cancel" autofocus>取消</button>
+      <button type="submit" class="button" value="apply">套用範本</button>
+    </footer>
+  </form>
+</dialog>

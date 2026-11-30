@@ -148,9 +148,23 @@
   const chapterImageInputs = new Map(Array.from(page.querySelectorAll('[data-chapter-image-upload]'))
     .map(input => [input.dataset.chapterImageUpload, input]));
   const importedImages = new Map();
+  const credentialFileTarget = files?.querySelector('[data-credential-file-target]');
+  let credentialBox;
+  function showSourceFiles() {
+    showFiles(true);
+    const list = files.querySelector('.bio-source-files');
+    list.open = true;
+    list.querySelector('summary').focus();
+  }
+  function showCredentialTarget() {
+    const title = chapterSelect.value === '06' && credentialBox?.dataset.credentialTitle;
+    credentialFileTarget.hidden = !title;
+    credentialFileTarget.textContent = title ? '照片放入「' + title + '」' : '';
+  }
+  chapterSelect?.addEventListener('change', showCredentialTarget);
   async function addChapterImage(code, url, image) {
     if (!chapterImageInputs.has(code)) {
-      materialStatus.textContent = '請先選擇「證照證明」或「競賽成果」。';
+      materialStatus.textContent = '請先選擇「競賽成果」。';
       return;
     }
     if (save.disabled) return;
@@ -190,7 +204,17 @@
     const add = event.target.closest('[data-chapter-add]');
     if (add) addToChapter(chapterSelect.value, add.dataset.chapterAdd);
     const file = event.target.closest('[data-import-chapter-image]');
-    if (file) addChapterImage(chapterSelect.value, file.dataset.importChapterImage);
+    if (file && chapterSelect.value === '06') {
+      if (credentialBox) {
+        credentialBox.dispatchEvent(new CustomEvent('bio:credential-file', {
+          bubbles: true, detail: file.dataset.importChapterImage,
+        }));
+      } else {
+        materialStatus.textContent = '請先在對應證照下點「從我的檔案選擇」。';
+      }
+    } else if (file) {
+      addChapterImage(chapterSelect.value, file.dataset.importChapterImage);
+    }
     if (event.target.closest('[data-paper-assistant]')) {
       document.querySelector('.assistant__toggle[data-assistant-toggle]')?.click();
     }
@@ -199,10 +223,15 @@
     const choose = event.target.closest('[data-choose-chapter-file]');
     if (choose) {
       chapterSelect.value = choose.dataset.chooseChapterFile;
-      showFiles(true);
-      const list = files.querySelector('.bio-source-files');
-      list.open = true;
-      list.querySelector('summary').focus();
+      showCredentialTarget();
+      showSourceFiles();
+    }
+    const chooseCredential = event.target.closest('[data-choose-credential-file]');
+    if (chooseCredential) {
+      credentialBox = chooseCredential.closest('[data-credential-photo]');
+      chapterSelect.value = '06';
+      showCredentialTarget();
+      showSourceFiles();
     }
     const remove = event.target.closest('[data-remove-chapter-material]');
     if (!remove) return;
@@ -231,12 +260,13 @@
     const active = new IntersectionObserver(entries => {
       const entry = entries.find(value => value.isIntersecting);
       if (entry && files.hidden) chapterSelect.value = entry.target.id.slice(8);
-    }, {root: null, rootMargin: '-25% 0px -50% 0px'});   // W05：整頁一起捲，用畫面當基準（全景時畫面就是紙張區）
+    }, {root: stage, rootMargin: '-25% 0px -50% 0px'});
     sections.forEach(section => {
       const paper = section.closest('.pv-paper');
       if (paper) active.observe(paper);
     });
   }
+  const identityFields = new Map();
   page.querySelectorAll('[data-paper-identity]').forEach(label => {
     const key = label.dataset.paperIdentity;
     const name = 'paper_' + key;
@@ -245,17 +275,26 @@
       source = document.createElement('input');
       source.type = 'hidden';
       source.name = name;
-      source.value = label.textContent.trim();
+      source.value = label.dataset.identityValue ?? label.textContent.trim();
       form.append(source);
     }
     const field = document.createElement('input');
     field.className = 'pv-inline-text pv-inline-identity';
-    field.maxLength = 80;
+    field.maxLength = Number(label.dataset.identityLimit || 80);
     field.value = source.value;
-    field.setAttribute('aria-label', key === 'name' ? '學生姓名' : '就讀班級');
+    field.setAttribute('aria-label', label.dataset.identityLabel || (key === 'name' ? '學生姓名' : '就讀班級'));
+    if (key === 'contact') field.placeholder = '手機或 Email';
+    const peers = identityFields.get(key) || [];
+    peers.push({field, label});
+    identityFields.set(key, peers);
     field.addEventListener('input', () => {
       source.value = field.value;
-      label.textContent = field.value;
+      for (const peer of peers) {
+        if (peer.field !== field) peer.field.value = field.value;
+        const optionalRow = peer.label.closest('[data-cover-optional]');
+        if (optionalRow) optionalRow.toggleAttribute('data-cover-empty', !field.value.trim());
+        peer.label.textContent = field.value || (peer.label.dataset.identityLabel && !optionalRow ? '（未填寫）' : '');
+      }
       status.textContent = '有未儲存的修改';
     });
     label.classList.add('pv-inline-print-text');
@@ -267,7 +306,8 @@
     if (!source) return;
     const field = document.createElement('textarea');
     inlinePairs.push({field, source, paragraph});
-    field.className = 'pv-inline-text';
+    field.className = 'pv-inline-text pv-bio-formatted';
+    field.dataset.paperParagraphIndex = paragraph.dataset.inlineParagraph;
     field.rows = Math.max(3, Math.ceil(source.value.length / 36));
     field.setAttribute('aria-label', source.getAttribute('aria-label'));
     field.value = source.value;

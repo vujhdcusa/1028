@@ -1,6 +1,7 @@
 """缺件頁的送審時間軸與下載前提醒。"""
 
 from app.models import CredentialRecord, LearningCourseRecord, PackageReview, Portfolio, SourceDocument
+from app.services.admission_required_forms import required_forms
 
 
 REVIEW_STATUS_TEXT = {
@@ -26,7 +27,7 @@ def review_timeline(student, program):
 
 
 def download_checklist(student, program, gap, review, autobiography):
-    """建立不影響下載權限的四項行前提醒。"""
+    """建立下載前提醒。"""
     pending_learning_profile = (
         SourceDocument.query.filter(SourceDocument.owner_id == student.id,
                                     SourceDocument.status != "confirmed").count()
@@ -41,7 +42,7 @@ def download_checklist(student, program, gap, review, autobiography):
     ).count()
     all_confirmed = pending_learning_profile == 0 and pending_portfolio == 0
 
-    return [
+    checklist = [
         {
             "label": "資料都已確認",
             "complete": all_confirmed,
@@ -66,3 +67,12 @@ def download_checklist(student, program, gap, review, autobiography):
             "params": {"program_id": program.id},
         },
     ]
+
+    forms = required_forms(program)
+    if forms:
+        checklist.extend(
+            {"label": item["label"], "complete": False, "state": "需自行準備",
+             "href": "#required-admission-forms"}
+            for item in forms["items"]
+        )
+    return checklist

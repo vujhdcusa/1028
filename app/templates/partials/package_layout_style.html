@@ -1,0 +1,5 @@
+{% macro palette(layout) -%}
+  {%- if layout.motif -%}
+    --package-band:#{{ layout.heading_fill }};--package-band-ink:#{{ layout.heading_ink }};--package-accent:#{{ layout.accent }};--package-panel:#{{ layout.panel_fill }};--package-line:#{{ layout.accent }}55
+  {%- endif -%}
+{%- endmacro %}

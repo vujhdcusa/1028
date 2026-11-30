@@ -1,19 +1,21 @@
 """產出完整備審資料（Word，正式排版）。
 
 版面參考學長姐的備審與學校的實習履歷格式（只參考版面，不引用內容）：
-封面 → 目錄（章節名稱＋頁碼，頁碼是 PAGEREF 欄位，Word 開檔時更新）→ 依目標校系加權排序的章節（佔分高的在前）。
+封面 → 章節連結目錄 → 依目標校系加權排序的章節（佔分高的在前）。
 證照章節開頭有「課程與證照對照」表；各章節附已確認的資料與佐證圖片（兩欄圖片格）。
-內容只用學生已確認的資料；導師還沒確認時，封面、每頁頁首與每章開頭都會註明。
+內容只用學生已確認的資料；導師還沒確認時，內頁頁首與每章開頭會註明。
 """
 
-from datetime import date
 from io import BytesIO
+from functools import lru_cache
+import json
 from pathlib import Path
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.image.exceptions import UnrecognizedImageError
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
@@ -21,20 +23,16 @@ from PIL import Image, ImageOps
 
 from app.models import (CourseRule, CredentialRecord, CurriculumCourse, CurriculumVersion, LearningCourseRecord,
                         PackageReview, Portfolio)
-from app.services import autobiography_images, package_exclusion, storage_service
-from app.services.autobiography_service import CONFIRMED_PORTFOLIO_STATUSES, latest_draft, paper_materials_for
+from app.services import autobiography_images, autobiography_layouts, package_exclusion, storage_service
+from app.services.autobiography_service import (
+    CONFIRMED_PORTFOLIO_STATUSES, PAPER_IDENTITY_LIMITS, clean_paragraph_format, latest_draft, paper_credential_images_for,
+    paper_materials_for, paper_notes_for, photo_parts,
+)
 from app.services.file_preview import preview_kind
+from app.services.admission_required_forms import required_forms
 from app.services.gap_service import analyze_gap, chapter_order
 
-REVIEW_TEXT = {
-    "confirmed": "導師已確認",
-    "pending": "等待導師確認中",
-    "needs_revision": "導師建議修改後再送出",
-}
-UNCONFIRMED_NOTE = "本文件尚未經導師確認，內容僅供學生自行檢查，送出前請先請導師確認。"
 UNCONFIRMED_HEADER = "【尚未經導師確認】"
-
-LOGO_PATH = Path(__file__).resolve().parents[1] / "static" / "img" / "mis-logo.png"
 
 BODY_FONT = "標楷體"  # 學校公文與學長姐範例都用標楷體
 LATIN_FONT = "Times New Roman"
@@ -46,11 +44,16 @@ RESUME_SECTIONS = (
     ("projects", "專題與作品集", "08"),
 )
 RESUME_ITEM_LIMIT = 3
+CREDENTIAL_PHOTO_WIDTH = 7.2
+CREDENTIAL_PHOTO_HEIGHT = 4.8
 
 
 def package_chapters(program):
     resume = {"code": "resume", "title": "簡歷表", "weight": 0, "keys": ()}
-    return [resume] + [chapter for chapter in chapter_order(program) if chapter["code"] != "01"]
+    return [resume] + [
+        {**chapter, "title": "求學歷程"} if chapter["code"] == "03" else chapter
+        for chapter in chapter_order(program) if chapter["code"] != "01"
+    ]
 
 
 # 課程名稱關鍵字 → （學到的能力, 可對應的證照與成果關鍵字）。
@@ -120,7 +123,7 @@ def _setup_styles(document):
 
 
 def _add_field(paragraph, instruction, placeholder="", size=None):
-    """插入 Word 欄位（PAGE、PAGEREF）。文件設定了開檔更新欄位，Word 會換成實際頁碼。"""
+    """插入由 Word 更新的頁尾頁碼欄位。"""
     def char(kind):
         element = OxmlElement("w:fldChar")
         element.set(qn("w:fldCharType"), kind)
@@ -169,10 +172,6 @@ def _note(document, text):
     return paragraph
 
 
-def _page_break(document):
-    document.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
-
-
 def _table(document, headers, rows, widths=None):
     table = document.add_table(rows=1, cols=len(headers))
     table.style = "Table Grid"
@@ -195,34 +194,40 @@ def _table(document, headers, rows, widths=None):
     return table
 
 
-def _add_grid_picture(run, path):
+def _add_grid_picture(run, path, *, max_width=7.2, max_height=None):
+    if max_height is not None:
+        with Image.open(path) as source:
+            max_width = min(max_width, max_height * source.width / source.height)
+    width = Cm(max_width)
     try:
-        run.add_picture(str(path), width=Cm(7.2))
+        run.add_picture(str(path), width=width)
     except UnrecognizedImageError:
         # 有些檔名是 .png 的證照實際上是 WebP，瀏覽器可看，Word 需要轉成 PNG。
         stream = BytesIO()
         with Image.open(path) as source, ImageOps.exif_transpose(source).convert("RGBA") as picture:
             picture.save(stream, format="PNG")
         stream.seek(0)
-        run.add_picture(stream, width=Cm(7.2))
+        run.add_picture(stream, width=width)
 
 
-def _image_grid(document, images, *, bordered=True):
+def _image_grid(document, images, *, bordered=True, columns=2, max_height=None):
     """兩欄圖片格，每格下方寫名稱（學校履歷格式的證照／競賽頁）。images：[(路徑, 說明)]，路徑是 None 的略過。"""
     images = [(path, caption) for path, caption in images if path]
     if not images:
         return
-    table = document.add_table(rows=0, cols=2)
+    table = document.add_table(rows=0, cols=columns)
     if bordered:
         table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    for start in range(0, len(images), 2):
-        cells = table.add_row().cells
-        for cell, (path, caption) in zip(cells, images[start:start + 2]):
+    for start in range(0, len(images), columns):
+        row = table.add_row()
+        if max_height is not None:
+            row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+        for cell, (path, caption) in zip(row.cells, images[start:start + columns]):
             picture = cell.paragraphs[0]
             picture.alignment = WD_ALIGN_PARAGRAPH.CENTER
             try:
-                _add_grid_picture(picture.add_run(), path)
+                _add_grid_picture(picture.add_run(), path, max_height=max_height)
             except Exception:  # 圖檔壞掉或格式不支援：留文字，不讓整份文件失敗
                 _font(picture.add_run("（佐證圖片無法放入，請另附）"), size=10)
             label = cell.add_paragraph()
@@ -253,32 +258,36 @@ def _confirmed_credentials(student, required=None):
 
 
 def _confirmed_records(student, categories=None, required=None):
-    """已確認的經歷。categories 依 chapter_keys 對應：每筆只放進一個主要章節（實習、學習檔案放專題，獎狀放競賽）。"""
     query = Portfolio.active().filter(Portfolio.student_id == student.id,
                                       Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES))
-    records = query.order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all()
     if categories is not None:
-        records = [r for r in records if set(categories) & package_exclusion.chapter_keys(r)]
+        query = query.filter(Portfolio.category.in_(categories))
+    records = query.order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all()
     return records if required is None else package_exclusion.keep_portfolios(records, required)
 
 
-def credential_images(credentials):
-    for credential in credentials:
-        source = credential.source_document
-        if source and (path := _image_path(source.file_path, source.display_name)):
-            yield source.id, credential.credential_name, path
+def package_credentials(student, program):
+    return _confirmed_credentials(student, package_exclusion.required_keys(program))
+
+
+def _credential_source(credential):
+    source = credential.source_document
+    if source and (path := _image_path(source.file_path, source.display_name)):
+        return source.id, path
+    return None, None
 
 
 def paper_resume(student, program, draft):
     required = package_exclusion.required_keys(program)
     records = _confirmed_records(student, required=required)
-    credentials = _confirmed_credentials(student, required)
+    credentials = package_credentials(student, program)
+    attached = paper_credential_images_for(draft)
     profile = student.student_profile
     identity = draft.content_json.get("paper_identity", {}) if draft else {}
 
     def record_rows(category):
         return [{"title": record.title, "detail": record.description or ""}
-                for record in records if category in package_exclusion.chapter_keys(record)]
+                for record in records if record.category == category]
 
     return {
         "photo": identity.get("photo"),
@@ -286,22 +295,23 @@ def paper_resume(student, program, draft):
         "class_name": identity.get("class_name") or (profile.class_name if profile else "") or "",
         "student_no": profile.student_no if profile else "",
         "competitions": record_rows("competition"),
-        "credentials": [{"title": item.credential_name, "detail": item.level or ""} for item in credentials],
-        "credential_images": [{"title": title, "document_id": document_id}
-                              for document_id, title, _path in credential_images(credentials)],
+        "credentials": [
+            {"id": item.id, "title": item.credential_name, "detail": item.level or "",
+             "document_id": _credential_source(item)[0], "images": attached.get(str(item.id), [])}
+            for item in credentials
+        ],
         "leaderships": record_rows("leadership"),
         "activities": record_rows("activity"),
         "projects": [
             {"title": record.title, "detail": record.description or ""}
-            for record in records if "project" in package_exclusion.chapter_keys(record)
+            for record in records if "project" in package_exclusion.portfolio_keys(record)
         ],
     }
 
 
 def _unconfirmed_count(student, categories):
-    records = Portfolio.active().filter(Portfolio.student_id == student.id,
-                                        ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).all()
-    return sum(1 for r in records if set(categories) & package_exclusion.chapter_keys(r))
+    return Portfolio.active().filter(Portfolio.student_id == student.id, Portfolio.category.in_(categories),
+                                     ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).count()
 
 
 def _curriculum_notes(student):
@@ -353,39 +363,61 @@ def course_credential_rows(student, required=None):
 
 # ---------- 章節內容 ----------
 
-def _records_body(document, student, codes, required=None):
+def _records_body(document, student, codes, required=None, *, layout_key="classic"):
     records = _confirmed_records(student, codes, required)
+    layout = autobiography_layouts.LAYOUTS[layout_key]
+    interior = layout.get("interior")
+    paired = interior in {"cards", "columns"}
+    widths = _interior_widths(layout_key) if paired else (4.1, 12.5)
+    table = _bio_table(document, widths) if records and interior else None
+    positions = _interior_cells(table, widths, len(records), wide_first=layout_key == "linen") if paired else None
     images = []
     for record in records:
+        content = document
+        if table is None:
+            title = document.add_paragraph(style="List Bullet")
+        elif paired:
+            content, width = next(positions)
+            content.width = Cm(width)
+            if interior == "cards":
+                _shade(content._tc.get_or_add_tcPr(), layout["panel_fill"])
+            title = content.paragraphs[0]
+        else:
+            label, content = table.add_row().cells
+            label.width, content.width = map(Cm, widths)
+            _shade(label._tc.get_or_add_tcPr(), layout["panel_fill"])
+            title = label.paragraphs[0]
         when = _semester_text(record.school_year, record.semester)
-        title = document.add_paragraph(style="List Bullet")
+        title.paragraph_format.keep_with_next = paired
         _font(title.add_run(record.title), bold=True)
         if when:
             _font(title.add_run(f"（{when}）"))
         for label, value in (("說明", record.description), ("我負責的部分", record.role),
                              ("成果", record.achievement), ("學到什麼", record.learned)):
             if value:
-                paragraph = document.add_paragraph()
-                paragraph.paragraph_format.left_indent = Cm(0.8)
+                paragraph = content.add_paragraph()
+                if table is None:
+                    paragraph.paragraph_format.left_indent = Cm(0.8)
                 _font(paragraph.add_run(f"{label}："), bold=True)
                 _font(paragraph.add_run(value))
         for link in record.evidence_items:
             if link.external_url and link.is_available:
-                paragraph = document.add_paragraph()
-                paragraph.paragraph_format.left_indent = Cm(0.8)
+                paragraph = content.add_paragraph()
+                if table is None:
+                    paragraph.paragraph_format.left_indent = Cm(0.8)
                 _font(paragraph.add_run("作品連結："), bold=True)
                 _font(paragraph.add_run(f"{link.display_name}　{link.external_url}"
                                         if link.display_name != link.external_url else link.external_url))
         images +=[(_image_path(e.file_path, e.display_name), record.title) for e in record.evidence_items]
     if not records:
         document.add_paragraph("（尚未提供已確認的資料）")
-    _image_grid(document, images)
+    _image_grid(document, images, columns=1 if interior == "index" else 2)
     pending = _unconfirmed_count(student, codes)
     if pending:
         _note(document, f"另有 {pending} 筆資料尚未確認，未放入本文件。")
 
 
-def _credential_body(document, student, required=None):
+def _credential_body(document, student, required, draft):
     document.add_heading("課程與證照對照", level=2)
     rows = course_credential_rows(student, required)
     if rows:
@@ -397,11 +429,29 @@ def _credential_body(document, student, required=None):
     document.add_heading("證照清單", level=2)
     credentials = _confirmed_credentials(student, required)
     if credentials:
-        _table(document, ["證照名稱", "級別", "發證單位", "取得日期"],
-               [(c.credential_name, c.level or "", c.issuing_organization or "",
-                 c.issue_date.isoformat() if c.issue_date else "") for c in credentials],
-               widths=[6, 2.2, 4, 3])
-        _image_grid(document, [(path, title) for _id, title, path in credential_images(credentials)], bordered=False)
+        attached = paper_credential_images_for(draft)
+        for credential in credentials:
+            heading = document.add_heading(credential.credential_name, level=3)
+            _font(heading.runs[0], size=14, bold=True, color=RGBColor(0, 0, 0))
+            details = [credential.level, credential.issuing_organization,
+                       credential.issue_date.isoformat() if credential.issue_date else None]
+            details = [value for value in details if value]
+            _, source_path = _credential_source(credential)
+            images = attached.get(str(credential.id), [])
+            heading.paragraph_format.keep_with_next = bool(details or source_path or images)
+            if details:
+                metadata = document.add_paragraph("　".join(details))
+                metadata.paragraph_format.keep_with_next = bool(source_path or images)
+            if source_path:
+                picture = document.add_paragraph()
+                try:
+                    _add_grid_picture(picture.add_run(), source_path,
+                                      max_width=CREDENTIAL_PHOTO_WIDTH, max_height=CREDENTIAL_PHOTO_HEIGHT)
+                except (OSError, UnrecognizedImageError):
+                    picture.add_run("（照片無法放入）")
+            if images:
+                _write_draft_paragraph(document, None, {"images": images}, student.id,
+                                       CREDENTIAL_PHOTO_WIDTH, CREDENTIAL_PHOTO_HEIGHT)
     else:
         document.add_paragraph("（尚未提供證照資料）")
     pending = CredentialRecord.query.filter(CredentialRecord.student_id == student.id,
@@ -419,36 +469,195 @@ def _draft_parts(student, program, *, draft=None, keep_empty=False):
     draft = draft if draft is not None else latest_draft(student, program)
     paragraphs = (draft.content_json.get("paragraphs", []) if draft else [])
     heading = lambda p: (p.get("title") or p.get("heading") or "").strip()  # noqa: E731
-    kept = [p for p in paragraphs if keep_empty or p.get("text")]
+    kept = [p for p in paragraphs if keep_empty or p.get("text") or p.get("images")]
     plan = [p for p in kept if any(w in heading(p) for w in PLAN_WORDS)]
     bio = [p for p in kept if p not in plan]
     return bio, plan, heading
 
 
-def chapter_evidence(student, chapter, program):
-    """這一章要列在目錄底下的具體佐證名稱（老師：每章列具體佐證，例如「證照：電腦軟體應用丙級」）。"""
-    required = package_exclusion.required_keys(program)
-    codes, code = chapter["keys"], chapter["code"]
-    if code == "04":
-        bio, _plan, heading = _draft_parts(student, program)
-        return [heading(p) for p in bio if heading(p)]
-    if code == "05":
-        _bio, plan, heading = _draft_parts(student, program)
-        return [heading(p) for p in plan if heading(p)]
-    if "credential" in codes:
-        return [c.credential_name + (f"（{c.level}）" if c.level else "") for c in _confirmed_credentials(student, required)]
-    if code in ("06", "07", "08", "09", "10"):
-        return [r.title for r in _confirmed_records(student, codes, required)]
-    return []
+def _shade(properties, color):
+    shading = properties.find(qn("w:shd"))
+    if shading is None:
+        shading = OxmlElement("w:shd")
+        properties.insert_element_before(shading, "w:tabs", "w:spacing", "w:ind", "w:jc", "w:vAlign", "w:rPr")
+    shading.set(qn("w:val"), "clear")
+    shading.set(qn("w:fill"), color)
 
 
-def _chapter_body(document, student, chapter, program):
+def _package_heading(paragraph, layout):
+    if "heading_fill" not in layout:
+        return
+    properties = paragraph._p.get_or_add_pPr()
+    motif = layout.get("motif")
+    edges = {
+        "rule": ("bottom",), "frame": ("top", "left", "bottom", "right"),
+        "jacket": ("top", "bottom"), "split": ("left",), "band": ("top",),
+        "folio": ("bottom",), "step": ("bottom", "right"), "rail": ("left",),
+    }.get(motif, ())
+    if edges:
+        borders = OxmlElement("w:pBdr")
+        for edge in edges:
+            border = OxmlElement(f"w:{edge}")
+            border.set(qn("w:val"), "single")
+            border.set(qn("w:sz"), "18" if motif in {"split", "band", "rail"} else "6")
+            border.set(qn("w:space"), "5")
+            border.set(qn("w:color"), layout["accent"])
+            borders.append(border)
+        properties.insert_element_before(borders, "w:shd", "w:tabs", "w:spacing", "w:ind", "w:jc", "w:rPr")
+    _shade(properties, layout["heading_fill"])
+    paragraph.paragraph_format.left_indent = Pt(8)
+    paragraph.paragraph_format.right_indent = Pt(8)
+    for run in paragraph.runs:
+        run.font.color.rgb = RGBColor.from_string(layout["heading_ink"])
+
+
+def _bio_table(document, widths):
+    table = document.add_table(rows=0, cols=len(widths))
+    table.autofit = False
+    for column, width in zip(table.columns, widths):
+        column.width = Cm(width)
+    # 儲存格留白用於區分資料欄與正文。
+    margins = OxmlElement("w:tblCellMar")
+    for edge in ("top", "left", "bottom", "right"):
+        margin = OxmlElement(f"w:{edge}")
+        margin.set(qn("w:w"), "160")
+        margin.set(qn("w:type"), "dxa")
+        margins.append(margin)
+    table._tbl.tblPr.insert_element_before(margins, "w:tblLook")
+    return table
+
+
+def _fill_bio_cell(cell, texts, width, fill=None):
+    cell.width = Cm(width)
+    if fill:
+        _shade(cell._tc.get_or_add_tcPr(), fill)
+    for index, text in enumerate(texts):
+        paragraph = cell.paragraphs[0] if index == 0 else cell.add_paragraph()
+        paragraph.add_run(text)
+        paragraph.paragraph_format.space_after = Pt(9)
+
+
+def _interior_widths(layout_key):
+    return {"accent": (16.6,), "clay": (9.96, 6.64)}.get(layout_key, (8.3, 8.3))
+
+
+def _interior_cells(table, widths, count, *, stretch_last=False, wide_first=False):
+    """依閱讀順序配置全寬首項、並排項目與單獨的末項。"""
+    if wide_first and count:
+        left, right = table.add_row().cells
+        yield left.merge(right), sum(widths)
+        count -= 1
+    for start in range(0, count, len(widths)):
+        cells = table.add_row().cells
+        remaining = count - start
+        if stretch_last and remaining == 1 and len(cells) == 2:
+            yield cells[0].merge(cells[1]), sum(widths)
+        else:
+            yield from zip(cells[:remaining], widths)
+
+
+def _write_draft_paragraph(target, paragraph, data, student_id, max_width, max_height=8):
+    style = clean_paragraph_format(data.get("format"))
+    if paragraph is not None:
+        parts, trailing = photo_parts(data)
+        for part in parts:
+            if part["text"]:
+                run = _font(paragraph.add_run(part["text"]), size=style.get("size"))
+                run.bold = style.get("bold")
+                run.italic = style.get("italic")
+                run.underline = style.get("underline")
+            if image_id := part.get("image_id"):
+                path = autobiography_images.image_path(student_id, image_id)
+                if path:
+                    try:
+                        width, height = autobiography_images.size_of(student_id, image_id)
+                        run = paragraph.add_run()
+                        if part["text"]:
+                            run.add_break()
+                        picture_height = min(max_height, 4.8)
+                        picture_width = min(max_width, 7.2, picture_height * width / height)
+                        run.add_picture(str(path), width=Cm(picture_width))
+                        run.add_break()
+                    except (OSError, UnrecognizedImageError):
+                        paragraph.add_run("（照片無法放入）")
+        if "align" in style:
+            paragraph.alignment = getattr(WD_ALIGN_PARAGRAPH, style["align"].upper())
+            paragraph.paragraph_format.first_line_indent = Pt(0)
+    else:
+        trailing = data.get("images") or ()
+    for image_id in trailing:
+        path = autobiography_images.image_path(student_id, image_id)
+        if not path:
+            continue
+        try:
+            size = autobiography_images.size_of(student_id, image_id)
+            if size:
+                width, height = size
+                target.add_paragraph().add_run().add_picture(str(path), width=Cm(min(max_width, max_height * width / height)))
+        except (OSError, UnrecognizedImageError):
+            target.add_paragraph("（照片無法放入）")
+
+
+def _write_draft_cell(cell, paragraphs, width, student_id, fill=None):
+    cell.width = Cm(width)
+    if fill:
+        _shade(cell._tc.get_or_add_tcPr(), fill)
+    for index, data in enumerate(paragraphs):
+        paragraph = cell.paragraphs[0] if index == 0 else cell.add_paragraph()
+        paragraph.paragraph_format.space_after = Pt(9)
+        _write_draft_paragraph(cell, paragraph, data, student_id, width - 1)
+
+
+def _biography_body(document, student, program, bio, layout_key):
+    layout = autobiography_layouts.LAYOUTS[layout_key]
+    body = layout.get("body")
+    if layout_key == "structured" or body == "sidebar":
+        widths = (4.1, 12.5)
+        table = _bio_table(document, widths)
+        sidebar, body = table.add_row().cells
+        _fill_bio_cell(sidebar, (program.school_name, program.department_name, student.display_name),
+                       widths[0], layout["panel_fill"])
+        _write_draft_cell(body, bio, widths[1], student.id)
+    elif layout_key == "editorial" or body == "columns":
+        widths = (8.3, 8.3)
+        table = _bio_table(document, widths)
+        for start in range(0, len(bio), 2):
+            cells = table.add_row().cells
+            for cell, data, width in zip(cells, bio[start:start + 2], widths):
+                _write_draft_cell(cell, (data,), width, student.id, layout["panel_fill"] if cell is cells[0] else None)
+    else:
+        _writing_paragraphs(document, bio, student.id, layout, blocks=layout_key == "accent" or body == "blocks")
+
+
+def _writing_paragraphs(document, paragraphs, student_id, layout, *, blocks=False):
+    written = []
+    for data in paragraphs:
+        paragraph = document.add_paragraph()
+        if blocks:
+            _shade(paragraph._p.get_or_add_pPr(), layout["panel_fill"])
+            paragraph.paragraph_format.left_indent = Pt(12)
+            paragraph.paragraph_format.right_indent = Pt(12)
+            paragraph.paragraph_format.space_before = Pt(9)
+            paragraph.paragraph_format.space_after = Pt(12)
+        else:
+            paragraph.paragraph_format.first_line_indent = Pt(24)
+            if layout.get("body") == "ruled":
+                paragraph.paragraph_format.space_after = Pt(16)
+        _write_draft_paragraph(document, paragraph, data, student_id, 10)
+        written.append(paragraph)
+    return written
+
+
+def _chapter_body(document, student, chapter, program, layout_key, draft):
     codes = chapter["keys"]
+    layout = autobiography_layouts.LAYOUTS[layout_key]
     required = package_exclusion.required_keys(program)  # 學生選擇不放的資料不印；簡章必備的類別除外
     if chapter["code"] == "02":
         document.add_paragraph("請附上報名資格證明（依當年度簡章規定）。")
         return
     if "grades" in codes:
+        if chapter["code"] == "03":
+            document.add_heading("歷年成績單與排名", level=2)
         courses = _confirmed_courses(student, required)
         if not courses:
             document.add_paragraph("（尚未提供成績資料）")
@@ -464,33 +673,47 @@ def _chapter_body(document, student, chapter, program):
         document.add_paragraph("另附學校核發之歷年成績單正本。")
         return
     if "credential" in codes:
-        _credential_body(document, student, required)
+        _credential_body(document, student, required, draft)
         return
     if chapter["code"] == "04":
         # 自傳：有學生儲存過的「自傳小幫手」版本就放進來，沒有就留撰寫提示。
         # 使用者規則（2026-11-26）：紙面只有章名，不放段落小標題（和 A4 預覽一致）
         bio, _plan, heading = _draft_parts(student, program)
         if bio:
-            for paragraph in bio:
-                document.add_paragraph(paragraph["text"]).paragraph_format.first_line_indent = Pt(24)
+            _biography_body(document, student, program, bio, layout_key)
             return
         document.add_paragraph("請在此撰寫。可用系統的「小助手寫自傳」產生草稿，或參考「我的五年」中的活動、證照與競賽整理自己的經歷。")
         return
     if "autobiography" in codes:
         _bio, plan, heading = _draft_parts(student, program)
         if plan:
-            for paragraph in plan:
-                document.add_paragraph(paragraph["text"]).paragraph_format.first_line_indent = Pt(24)
+            interior = layout.get("interior")
+            if interior in {"columns", "cards"}:
+                widths = (11.3,) if layout_key == "linen" else _interior_widths(layout_key)
+                table = _bio_table(document, widths)
+                table.alignment = WD_TABLE_ALIGNMENT.CENTER
+                positions = _interior_cells(table, widths, len(plan),
+                                            stretch_last=layout_key == "editorial", wide_first=layout_key == "clay")
+                for (cell, width), data in zip(positions, plan):
+                    _write_draft_cell(cell, (data,), width, student.id, layout["panel_fill"] if interior == "cards" else None)
+            else:
+                for paragraph in _writing_paragraphs(document, plan, student.id, layout, blocks=layout.get("body") == "blocks"):
+                    if layout_key == "ocean":
+                        paragraph.paragraph_format.right_indent = Cm(4.1)
+                    elif layout_key == "indigo":
+                        paragraph.paragraph_format.left_indent = Cm(4.1)
+                    elif interior == "index":
+                        paragraph.paragraph_format.left_indent = paragraph.paragraph_format.right_indent = Cm(1.3)
             return
         document.add_paragraph("請在此撰寫讀書計畫：進二技後的學習目標、想修的課程與畢業後規劃。")
         return
     if "project" in codes and not _confirmed_records(student, codes, required):
         document.add_paragraph("請附上專題或作品集，說明個人負責的部分與成果。")
         return
-    _records_body(document, student, codes, required)
+    _records_body(document, student, codes, required, layout_key=layout_key)
 
 
-def _resume_body(document, student, resume):
+def _resume_body(document, student, resume, layout_key, layout):
     photo_id = resume["photo"]
     path = autobiography_images.image_path(student.id, photo_id) if photo_id else None
     identity = document.add_table(rows=2, cols=3 if path else 2)
@@ -508,74 +731,205 @@ def _resume_body(document, student, resume):
                 photo.add_run().add_picture(str(path), width=Cm(min(3.5, 4.5 * width / height)))
         except (OSError, UnrecognizedImageError):
             photo.add_run("（照片無法放入）")
+    interior = layout.get("interior")
+    paired = interior in {"cards", "columns"} or layout_key == "graphite"
+    widths = _interior_widths(layout_key) if paired else (4.6, 12)
+    table = _bio_table(document, widths) if interior else None
+    positions = _interior_cells(table, widths, len(RESUME_SECTIONS),
+                                wide_first=layout_key == "linen") if paired else None
     for key, title, _chapter in RESUME_SECTIONS:
-        document.add_heading(title, level=2)
-        if resume[key]:
-            for item in resume[key][:RESUME_ITEM_LIMIT]:
-                document.add_paragraph(item["title"], style="List Bullet")
+        content = document
+        if table is None:
+            document.add_heading(title, level=2)
+        elif paired:
+            content, width = next(positions)
+            _fill_bio_cell(content, (title,), width, layout["panel_fill"] if interior == "cards" else None)
+            content.paragraphs[0].style = "Heading 2"
         else:
-            document.add_paragraph("尚無已確認資料")
+            label, content = table.add_row().cells
+            _fill_bio_cell(label, (title,), widths[0], layout["panel_fill"])
+            label.paragraphs[0].style = "Heading 2"
+            content.width = Cm(widths[1])
+        for item in resume[key][:RESUME_ITEM_LIMIT]:
+            content.add_paragraph(item["title"], style="List Bullet")
+        if not resume[key]:
+            content.add_paragraph("尚無已確認資料")
 
 
 # ---------- 封面、目錄、頁首頁尾 ----------
 
-def _cover(document, student, program, review, confirmed):
-    profile = student.student_profile
-    # 封面最上面放資管科正式標誌與科名，審查老師一看就知道是哪一科的學生（2026-11-25）
-    if LOGO_PATH.exists():
-        logo = document.add_paragraph()
-        logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        logo.add_run().add_picture(str(LOGO_PATH), width=Cm(3.2))
-    else:
-        document.add_paragraph()
-    _centered(document, "資訊管理科", 14, space_after=24)
-    _centered(document, f"{program.admission_year} 學年度", 16)
-    _centered(document, program.school_name, 26, bold=True)
-    _centered(document, program.department_name, 22, bold=True)
-    _centered(document, "備 審 資 料", 30, bold=True, space_after=48)
-    table = document.add_table(rows=0, cols=2)
-    table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    table.autofit = False
-    for column, width in zip(table.columns, (Cm(3.8), Cm(11))):
-        column.width = width
-    for label, value in (
-        ("申請校系", f"{program.school_name} {program.department_name}"),
-        ("志願代碼", program.program_code or ""),
-        ("學生姓名", student.display_name or ""),
-        ("學　　號", profile.student_no if profile else ""),
-        ("班　　級", (profile.class_name or "") if profile else ""),
-        ("日　　期", date.today().strftime("%Y 年 %m 月 %d 日")),
-    ):
-        cells = table.add_row().cells
-        cells[0].width, cells[1].width = Cm(3.8), Cm(11)
-        cells[0].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        _font(cells[0].paragraphs[0].add_run(f"{label}："), size=16, bold=True)
-        _font(cells[1].paragraphs[0].add_run(value), size=16)
-    document.add_paragraph()
-    status = REVIEW_TEXT.get(review.status, "尚未送導師確認") if review else "尚未送導師確認"
-    _centered(document, f"導師確認：{status}", 12)
-    if not confirmed:
-        _centered(document, UNCONFIRMED_NOTE, 11, bold=True, color=RED)
+@lru_cache(maxsize=1)
+def _school_site_icons():
+    catalog = Path(__file__).resolve().parents[1] / "content" / "school_site_icons.json"
+    if not catalog.is_file():
+        return {}
+    return json.loads(catalog.read_text(encoding="utf-8"))
 
 
-def _toc(document, chapters, evidence=None, optional=()):
-    """目錄：章節依校系加權排序；每章底下列具體佐證（沒有佐證的章不列）；簡章沒有要求的章標「（選放）」。"""
-    evidence = evidence or {}
-    _centered(document, "目　錄", 20, bold=True, space_after=18)
+def cover_details(student, program, draft):
+    identity = draft.content_json.get("paper_identity", {}) if draft else {}
+    applicant = identity.get("name") or student.display_name
+    # Official assets from the universities' school emblem pages.
+    school_name = program.school_name.strip().replace("台", "臺")
+    emblem = {
+        "國立臺北商業大學": "img/ntub-emblem.jpg",
+        "中國科技大學": "img/cute-emblem.png",
+        "正修科技大學": "img/csu-emblem.jpg",
+    }.get(school_name)
+    site_asset = _school_site_icons().get(school_name, {}) if not emblem else {}
+    emblem = emblem or site_asset.get("file")
+    emblem_label = "官網標誌" if site_asset and not site_asset.get("emblem") else "校徽"
+    full_school_name = "康寧學校財團法人康寧大學 資訊管理科"
+    current_school = identity.get("current_school") or full_school_name
+    if current_school.split() == ["康寧大學", "資訊管理科"]:
+        current_school = full_school_name
+    fields = (
+        ("name", "申請人", applicant),
+        ("current_school", "原學校", current_school),
+    )
+    return {
+        "year": program.admission_year,
+        "school": program.school_name,
+        "department": program.department_name,
+        "title": "備審資料",
+        "applicant": applicant,
+        "image": identity.get("cover_image"),
+        "emblem": emblem if not identity.get("hide_school_emblem") else None,
+        "available_emblem": emblem,
+        "emblem_label": emblem_label,
+        "fields": [{"key": key, "label": label, "value": value, "optional": key == "contact",
+                    "max_length": PAPER_IDENTITY_LIMITS[key]}
+                   for key, label, value in fields],
+    }
+
+
+def _cover(document, cover, student_id, layout_key, layout):
+    motif = layout.get("motif", layout_key)
+    alignment = {
+        "structured": WD_ALIGN_PARAGRAPH.LEFT, "editorial": WD_ALIGN_PARAGRAPH.RIGHT,
+        "rule": WD_ALIGN_PARAGRAPH.LEFT, "split": WD_ALIGN_PARAGRAPH.LEFT,
+        "band": WD_ALIGN_PARAGRAPH.LEFT, "step": WD_ALIGN_PARAGRAPH.RIGHT, "rail": WD_ALIGN_PARAGRAPH.LEFT,
+    }.get(motif, WD_ALIGN_PARAGRAPH.CENTER)
+    year = _centered(document, f"{cover['year']} 學年度", 18, space_after=24)
+    year.paragraph_format.space_before = Pt(94)
+    image_id = cover["image"]
+    path = autobiography_images.image_path(student_id, image_id)
+    using_emblem = not path and cover.get("emblem")
+    if using_emblem:
+        path = Path(__file__).resolve().parents[1] / "static" / cover["emblem"]
+    if path:
+        try:
+            if using_emblem:
+                with Image.open(path) as emblem_image:
+                    width, height = emblem_image.size
+            else:
+                width, height = autobiography_images.size_of(student_id, image_id)
+            picture = document.add_paragraph()
+            picture.alignment = alignment
+            picture.paragraph_format.space_after = Pt(16)
+            shape = picture.add_run().add_picture(str(path), width=Cm(min(12, 4 * width / height)))
+            shape._inline.docPr.set("descr", f"{cover['school']}學校照片或 Logo")
+        except (OSError, UnrecognizedImageError):
+            pass
+    school = _centered(document, cover["school"], 24, bold=True, space_after=7)
+    department = _centered(document, cover["department"], 24, bold=True, space_after=24)
+    title = _centered(document, cover["title"], 36, bold=True, space_after=22)
+    _package_heading(title, layout)
+    title.paragraph_format.line_spacing = Pt(56)
+    if motif == "jacket":
+        title.paragraph_format.left_indent = title.paragraph_format.right_indent = Cm(1.15)
+        spacing = OxmlElement("w:spacing")
+        spacing.set(qn("w:val"), "45")
+        title.runs[0]._element.rPr.append(spacing)
+    for paragraph in (year, school, department, title):
+        paragraph.alignment = alignment
+    for field in cover["fields"]:
+        if field["optional"] and not field["value"]:
+            continue
+        value = field["value"] or "（未填寫）"
+        paragraph = _centered(document, f"{field['label']}：{value}", 15, space_after=8)
+        paragraph.alignment = alignment
+
+
+def _chapter_link(paragraph, bookmark, text):
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("w:anchor"), bookmark)
+    hyperlink.append(_font(paragraph.add_run(text), size=14)._r)
+    paragraph._p.append(hyperlink)
+
+
+def _toc(document, chapters, optional, layout_key, layout):
+    """目錄依校系加權排序，每章只列章名、比重及選放標示。"""
+    title = _centered(document, "目錄", 20, bold=True, space_after=18)
+    title.paragraph_format.page_break_before = True
+    _package_heading(title, layout)
+    interior = layout.get("interior")
+    paired = interior in {"cards", "columns"} or layout_key == "graphite"
+    widths = {
+        "ink": (1.7, 12.8, 2.1), "graphite": (5.54, 5.53, 5.53), "plum": (8.3, 8.3),
+        "linen": (11.3,),
+        "structured": (2.2, 14.4), "ocean": (13.4, 3.2), "indigo": (3.2, 13.4),
+    }.get(layout_key, _interior_widths(layout_key))
+    table = _bio_table(document, widths) if interior else None
+    if layout_key == "plum":
+        borders = OxmlElement("w:tblBorders")
+        center = OxmlElement("w:insideV")
+        for name, value in (("val", "single"), ("sz", "6"), ("color", layout["accent"])):
+            center.set(qn(f"w:{name}"), value)
+        borders.append(center)
+        table._tbl.tblPr.insert_element_before(borders, "w:tblLayout", "w:tblCellMar", "w:tblLook")
+    if layout_key == "linen":
+        table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    positions = _interior_cells(table, widths, len(chapters),
+                                wide_first=layout_key == "clay") if paired else None
     for position, chapter in enumerate(chapters, start=1):
-        line = document.add_paragraph()
-        line.paragraph_format.tab_stops.add_tab_stop(Cm(16.4), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+        content = document
+        prefix = f"{position:02d}  "
+        weight_cell = None
+        if table is None:
+            line = document.add_paragraph()
+        elif paired:
+            content, width = next(positions)
+            content.width = Cm(width)
+            line = content.paragraphs[0]
+            if interior == "cards" or layout_key == "graphite":
+                _shade(content._tc.get_or_add_tcPr(), layout["panel_fill"])
+                _font(line.add_run(prefix), size=16, bold=True)
+                if layout_key != "accent":
+                    line.add_run().add_break()
+                prefix = ""
+        elif layout_key == "plum":
+            cells = table.add_row().cells
+            for cell, width in zip(cells, widths):
+                cell.width = Cm(width)
+            content = cells[(position - 1) % 2]
+            _shade(content._tc.get_or_add_tcPr(), layout["panel_fill"])
+            line = content.paragraphs[0]
+        else:
+            cells = table.add_row().cells
+            for cell, width in zip(cells, widths):
+                cell.width = Cm(width)
+            if layout_key == "ocean":
+                content, marker = cells
+            else:
+                marker, content = cells[:2]
+            _shade(marker._tc.get_or_add_tcPr(), layout["panel_fill"])
+            _font(marker.paragraphs[0].add_run(f"{position:02d}"), size=14, bold=True)
+            line = content.paragraphs[0]
+            if layout_key == "ink":
+                weight_cell = cells[-1].paragraphs[0]
+                weight_cell.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            prefix = ""
         line.paragraph_format.space_after = Pt(4)
         suffix = "（選放）" if chapter["code"] in optional else ""
-        _font(line.add_run(f"{position:02d}　{chapter['title']}{suffix}"), size=14)
-        line.add_run(chr(9))
-        _add_field(line, f"PAGEREF _Toc_ch{position:02d} \\h", "#", size=14)
-        for index, name in enumerate(evidence.get(chapter["code"], [])[:12], start=1):
-            sub = document.add_paragraph()
-            sub.paragraph_format.left_indent = Cm(1.2)
-            sub.paragraph_format.space_after = Pt(1)
-            _font(sub.add_run(f"{position}.{index}　{name}"), size=11)
-        document.paragraphs[-1].paragraph_format.space_after = Pt(8)
+        _chapter_link(line, f"_Toc_ch{position:02d}", f"{prefix}{chapter['title']}{suffix}")
+        if chapter["weight"]:
+            weight = f"{chapter['weight']}%"
+            if weight_cell is None:
+                label = chapter.get("weight_item") or "佔"
+                _font(line.add_run(f"  {label} {weight}"), size=10)
+            else:
+                _font(weight_cell.add_run(weight), size=10)
     weights = "、".join(f"{c['title']} {c['weight']}%" for c in chapters if c["weight"])
     if weights:
         document.add_paragraph()
@@ -597,9 +951,15 @@ def build_package_docx(student, program):
     confirmed = bool(review and review.status == "confirmed")
     gap = analyze_gap(student, program)
     chapters = package_chapters(program)
+    draft = latest_draft(student, program)
+    layout_key = autobiography_layouts.selected(draft)
+    layout = autobiography_layouts.LAYOUTS[layout_key]
 
     document = Document()
     _setup_styles(document)
+    if "heading_fill" in layout:
+        subheading_color = layout["heading_fill"] if layout["heading_ink"] == "FFFFFF" else layout["heading_ink"]
+        document.styles["Heading 2"].font.color.rgb = RGBColor.from_string(subheading_color)
     _update_fields_on_open(document)
     section = document.sections[0]
     section.page_height, section.page_width = Cm(29.7), Cm(21)
@@ -608,16 +968,45 @@ def build_package_docx(student, program):
     section.different_first_page_header_footer = True  # 封面不印頁碼與頁首
     _header_footer(section, confirmed)
 
-    _cover(document, student, program, review, confirmed)
-    _page_break(document)
-    evidence = {chapter["code"]: chapter_evidence(student, chapter, program) for chapter in chapters}
+    notes = paper_notes_for(draft)
+
+    def write_note(key):
+        note = notes.get(key)
+        if note:
+            paragraph = document.add_paragraph() if note["text"] else None
+            if key == "10":
+                captions = note.get("captions", {})
+                images = [(autobiography_images.image_path(student.id, image_id), captions.get(image_id, ""))
+                          for image_id in note["images"]]
+                if paragraph is not None:
+                    _write_draft_paragraph(document, paragraph, {"text": note["text"]}, student.id, 14)
+                _image_grid(document, images, max_height=6.3)
+            else:
+                _write_draft_paragraph(document, paragraph, note, student.id, 14,
+                                       max_height=4 if key in ("cover", "toc") else 8)
+
+    _cover(document, cover_details(student, program, draft), student.id, layout_key, layout)
+    write_note("cover")
     optional = {chapter["code"] for chapter in chapters
                 if program.items and not chapter["weight"] and chapter["code"] not in ("resume", "02", "03", "10")}
-    _toc(document, chapters, evidence, optional)
+    _toc(document, chapters, optional, layout_key, layout)
+    write_note("toc")
 
     requirements = [item for item in program.items if item.requirement]
-    if requirements or program.highlights:
-        document.add_heading("簡章要求", level=2)
+    forms = required_forms(program)
+    if requirements or program.highlights or forms:
+        heading = document.add_heading("簡章要求", level=2)
+        heading.paragraph_format.page_break_before = True
+        if forms:
+            document.add_paragraph("請下載並填寫以下二技表單，再依簡章隨備審資料繳交。")
+            for item in forms["items"]:
+                paragraph = document.add_paragraph(style="List Bullet")
+                link = OxmlElement("w:hyperlink")
+                link.set(qn("r:id"), document.part.relate_to(item["url"], RT.HYPERLINK, is_external=True))
+                run = _font(paragraph.add_run(item["label"]), color=RGBColor.from_string("235678"))
+                run.underline = True
+                link.append(run._r)
+                paragraph._p.append(link)
         if gap["readiness"] is not None:
             document.add_paragraph(f"資料準備度：{gap['readiness']}%（依校系加權計算，僅供參考）")
         for item in requirements:
@@ -630,21 +1019,21 @@ def build_package_docx(student, program):
         if program.source_note:
             document.add_paragraph(f"來源：{program.source_note}" + (f"　{program.source_url}" if program.source_url else ""))
 
-    draft = latest_draft(student, program)
     materials = paper_materials_for(student, program, draft)
 
     for position, chapter in enumerate(chapters, start=1):
-        _page_break(document)
         # 印出來的章節編號依實際順序 01、02、03…，不保留原始編號
         suffix = "（選放）" if chapter["code"] in optional else ""  # 和目錄上的標示一致
         heading = document.add_heading(f"{position:02d}　{chapter['title']}{suffix}", level=1)
+        heading.paragraph_format.page_break_before = True
+        _package_heading(heading, layout)
         _bookmark(heading, f"_Toc_ch{position:02d}", position)
         if not confirmed:
             _note(document, "（本章內容尚未經導師確認）")
         if chapter["code"] == "resume":
-            _resume_body(document, student, paper_resume(student, program, draft))
+            _resume_body(document, student, paper_resume(student, program, draft), layout_key, layout)
         else:
-            _chapter_body(document, student, chapter, program)
+            _chapter_body(document, student, chapter, program, layout_key, draft)
         if materials.get(chapter["code"]):
             document.add_heading("補充素材", level=2)
             for item in materials[chapter["code"]]:
@@ -657,7 +1046,18 @@ def build_package_docx(student, program):
                     width, height = autobiography_images.size_of(student.id, image_id)
                     document.add_picture(str(path), width=Cm(min(14, 18 * width / height)))
 
+        write_note(chapter["code"])
+
+    if confirmed:
+        document.add_paragraph("導師已確認")
+    else:
+        _note(document, "本文件尚未經導師確認，內容僅供學生自行檢查。")
     document.add_paragraph("本文件內容皆為學生確認之資料；正式規定以當年度招生簡章與各校系分則為準。")
+    if "panel_fill" in layout:
+        for table in document.tables:
+            if table.style.name == "Table Grid" and table.rows:
+                for cell in table.rows[0].cells:
+                    _shade(cell._tc.get_or_add_tcPr(), layout["panel_fill"])
     stream = BytesIO()
     document.save(stream)
     stream.seek(0)

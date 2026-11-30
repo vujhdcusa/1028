@@ -1,3 +1,4 @@
+{% from "partials/package_layout_style.html" import palette %}
 {% macro chapter_materials(chapter) %}
   {% if embedded or data.materials.get(chapter.code) %}
   <section class="pv-paper-materials" data-chapter-materials="{{ chapter.code }}"{% if not data.materials.get(chapter.code) %} hidden{% endif %}>
@@ -13,25 +14,108 @@
   </section>
   {% endif %}
 {% endmacro %}
-  <div class="pv-pages">
-    <section class="pv-paper pv-cover" aria-label="備審封面">
+{% macro attached_photo(field, title, image_id, caption=none) %}
+  <figure data-image>
+    <img src="{{ url_for('student.autobiography_image', student_id=user.id, image_id=image_id) }}" alt="{{ caption or title ~ '照片' }}">
+    {% if caption is not none %}
+    <figcaption>
+      {% if embedded %}<input class="pv-photo-caption-input" data-photo-caption-input
+        name="{{ field }}_caption_{{ image_id }}" form="bio-draft-form" value="{{ caption }}"
+        maxlength="{{ data.paper_photo_caption_max_length }}" aria-label="照片名稱" placeholder="輸入照片名稱">{% endif %}
+      <span{% if embedded %} class="pv-inline-print-text" data-photo-caption-print{% endif %}>{{ caption }}</span>
+    </figcaption>
+    {% endif %}
+    {% if embedded %}
+    <input type="hidden" name="{{ field }}_image" value="{{ image_id }}" form="bio-draft-form">
+    <button class="button button--small button--quiet" type="button" data-image-remove>移除照片</button>
+    {% endif %}
+  </figure>
+{% endmacro %}
+{% macro paper_note(key, title) %}
+  {% set note = data.paper_notes.get(key, {}) %}
+  {% set text = note.get('text', '') %}
+  {% set gallery = key == '10' %}
+  {% set allow_photo = key not in ('cover', 'toc', '06') %}
+  {% set field = 'paper_note_' ~ key %}
+  {% set images = note.get('images', []) %}
+  {% if embedded or text or images %}
+  <section class="pv-paper-note{% if gallery %} pv-paper-note--gallery{% endif %}" data-paper-note="{{ key }}" data-paper-note-title="{{ title }}">
+    {% if embedded %}
+    <details class="pv-paper-note__editor">
+      <summary aria-label="{{ title }}：{{ '補寫文字或插入照片' if allow_photo and not gallery else '補寫文字' }}">{{ '補寫文字／插入照片' if allow_photo and not gallery else '補寫文字' }}</summary>
+      <textarea id="paper-note-{{ key }}" name="paper_note_{{ key }}" form="bio-draft-form" rows="3"
+        maxlength="{{ data.paper_note_max_length }}" aria-label="{{ title }}補充文字" placeholder="輸入要放在本頁的補充文字">{{ '\n' ~ text }}</textarea>
+    </details>
+    {% endif %}
+    <div class="pv-paper-note__content{% if gallery %} pv-review-photo-gallery{% endif %}"{% if gallery %} data-review-photo-gallery
+      data-caption-limit="{{ data.paper_photo_caption_max_length }}"{% endif %}{% if embedded and (allow_photo or images) %} data-image-box data-note-field="{{ field }}_image"
+         data-upload-url="{{ url_for('student.autobiography_image_upload') }}"{% endif %}>
+      <p class="pv-paper-note__text" data-paper-note-text{% if not text %} hidden{% endif %}>{{ text }}</p>
+      {% for image_id in images %}
+        {% set caption = note.get('captions', {}).get(image_id, '') if gallery else none %}
+        {{ attached_photo(field, title ~ '補充', image_id, caption) }}
+      {% endfor %}
+    {% if embedded and allow_photo %}
+      <label class="pv-inline-photo pv-paper-note__control">{{ '＋ 新增照片' if gallery else '選擇照片' }}<input type="file" accept="image/png,image/jpeg,image/webp" data-image-file{% if gallery %} multiple{% endif %}></label>
+      <span class="small pv-paper-note__control" data-image-status role="status"></span>
+    {% endif %}
+    </div>
+  </section>
+  {% endif %}
+{% endmacro %}
+{% macro bio_layout_sidebar() %}
+  <aside class="pv-bio-sidebar" aria-label="申請資訊">
+    <p class="pv-bio-sidebar__school">{{ data.cover.school }}</p>
+    <p>{{ data.cover.department }}</p>
+    <p class="pv-bio-sidebar__name">{{ data.cover.applicant }}</p>
+  </aside>
+{% endmacro %}
+  <div class="pv-pages" data-package-layout="{{ data.autobiography_layout }}"{% if data.package_layout.interior %} data-layout-interior="{{ data.package_layout.interior }}"{% endif %}{% if data.package_layout.motif %} data-layout-motif="{{ data.package_layout.motif }}" data-layout-body="{{ data.package_layout.body }}" style="{{ palette(data.package_layout) }}"{% endif %}>
+    <section class="pv-paper pv-cover"{% if embedded %} id="pv-cover"{% endif %} aria-label="備審封面">
       <p class="pv-cover__year">{{ data.cover.year }} 學年度</p>
+      {% if embedded or data.cover.image or data.cover.emblem %}
+      <div class="pv-cover__visual"{% if embedded %} data-image-box data-cover-image
+        data-note-field="paper_note_cover_visual_image" data-upload-url="{{ url_for('student.autobiography_image_upload') }}"{% endif %}>
+        {% if data.cover.image %}{{ attached_photo('paper_note_cover_visual', data.cover.school ~ '學校', data.cover.image) }}{% endif %}
+        {% if not data.cover.image and (data.cover.emblem or (embedded and data.cover.available_emblem)) %}
+        <figure data-default-cover-emblem{% if not data.cover.emblem %} hidden{% endif %}>
+          <img src="{{ url_for('static', filename=data.cover.available_emblem) }}" alt="{{ data.cover.school }}{{ data.cover.emblem_label }}">
+        </figure>
+        {% endif %}
+        {% if embedded %}
+        <input type="hidden" name="paper_note_cover_visual" value="1" form="bio-draft-form">
+        {% if data.cover.available_emblem and not data.cover.image %}
+        <input type="hidden" name="paper_cover_emblem_control" value="1" form="bio-draft-form">
+        <label class="pv-inline-photo"><input type="checkbox" name="paper_hide_school_emblem" value="1"
+          form="bio-draft-form" data-hide-cover-emblem{% if not data.cover.emblem %} checked{% endif %}> 隱藏{{ data.cover.emblem_label }}</label>
+        {% endif %}
+        <label class="pv-inline-photo">上傳學校照片／Logo<input type="file" accept="image/png,image/jpeg,image/webp" data-image-file></label>
+        <span class="small" data-image-status role="status"></span>
+        {% endif %}
+      </div>
+      {% endif %}
       <div class="pv-cover__school">
         <h1>{{ data.cover.school }}</h1>
         <p>{{ data.cover.department }}</p>
       </div>
-      <h2 class="pv-cover__title">備審資料</h2>
-      <p class="pv-cover__applicant">申請人：{{ data.cover.applicant }}</p>
+      <h2 class="pv-cover__title">{{ data.cover.title }}</h2>
+      <div class="pv-cover__details">
+        {% for field in data.cover.fields if embedded or not field.optional or field.value %}
+        <p{% if embedded and field.optional %} data-cover-optional{% if not field.value %} data-cover-empty{% endif %}{% endif %}>{{ field.label }}{% if embedded and field.optional %}<span class="pv-cover-optional-label">（選填）</span>{% endif %}：<span{% if embedded %} data-paper-identity="{{ field.key }}"
+          data-identity-label="{{ field.label }}" data-identity-value="{{ field.value }}" data-identity-limit="{{ field.max_length }}"{% endif %}>{{ field.value or ('' if field.optional else '（未填寫）') }}</span></p>
+        {% endfor %}
+      </div>
+      {{ paper_note("cover", "封面") }}
 
     </section>
 
     <section class="pv-paper pv-toc" aria-labelledby="pv-toc-title">
       <h1 class="pv-paper__title" id="pv-toc-title">目錄</h1>
-      <ol class="pv-toc__list">
+      <ol class="pv-toc__list pv-toc-placement">
         {% for chapter in data.toc %}
         <li>
           <a class="pv-toc__link" href="#chapter-{{ chapter.code }}">
-            <span class="pv-toc__chapter">{{ chapter.no }}　{{ chapter.title }}{% if chapter.weight > 0 %}<small>{% if chapter.weight_item %}{{ chapter.weight_item }} {% else %}佔 {% endif %}{{ chapter.weight }}%</small>{% endif %}</span>
+            <span class="pv-toc__number">{{ chapter.no }}　</span><span class="pv-toc__chapter"><span>{{ chapter.title }}</span>{% if chapter.weight > 0 %}<small>{% if chapter.weight_item %}{{ chapter.weight_item }} {% else %}佔 {% endif %}{{ chapter.weight }}%</small>{% endif %}</span>
             <span class="pv-toc__leader" aria-hidden="true"></span>
 
           </a>
@@ -39,6 +123,7 @@
         {% endfor %}
       </ol>
       <p class="pv-toc__note">章節依本校系備審項目加權排序，佔分高的在前；後面標的是這章算在哪個審查項目（同一項目的章節共用同一個比例）</p>
+      {{ paper_note("toc", "目錄") }}
 
     </section>
 
@@ -67,10 +152,13 @@
         {% endfor %}
       </div>
       {{ chapter_materials(chapter) }}
+      {{ paper_note(chapter.code, chapter.title) }}
     </section>
       {% elif chapter.code == "03" %}
     <section class="pv-paper pv-chapter pv-journey" id="chapter-03" aria-labelledby="pv-journey-title">
       <h1 class="pv-paper__title" id="pv-journey-title">{{ chapter.no }}　{{ chapter.title }}</h1>
+      {% if data.years %}
+      <div class="pv-journey__years">
       {% for year in data.years %}
       <section class="pv-journey__year-group" id="year-03-{{ loop.index }}">
       <h2 class="pv-journey__year" id="pv-year-{{ chapter.code }}-{{ loop.index }}">{{ year.label }} 學習歷程</h2>
@@ -102,7 +190,11 @@
         </section>
       </div>
       </section>
-      {% else %}<p class="pv-empty">尚未有已確認的求學歷程資料</p>{% endfor %}
+      {% endfor %}
+      </div>
+      {% else %}<p class="pv-empty">尚未有已確認的求學歷程資料</p>{% endif %}
+      {{ chapter_materials(chapter) }}
+      {{ paper_note(chapter.code, chapter.title) }}
     </section>
       {% elif chapter.code == "04" or chapter.code == "05" %}
         {% set paragraphs = data.bio if chapter.code == "04" else data.plan %}
@@ -122,26 +214,54 @@
           {% endfor %}
           {% set _ = writing_pages.groups.append(writing_pages.current) %}
           {% for page_paragraphs in writing_pages.groups %}
-    <section class="pv-paper pv-chapter pv-writing" id="{{ 'chapter-' ~ chapter.code if loop.first else 'writing-' ~ chapter.code ~ '-' ~ loop.index }}">
+    <section class="pv-paper pv-chapter pv-writing{% if chapter.code == '05' %} pv-plan{% endif %}" id="{{ 'chapter-' ~ chapter.code if loop.first else 'writing-' ~ chapter.code ~ '-' ~ loop.index }}"{% if chapter.code == '04' %} data-autobiography-layout="{{ data.autobiography_layout }}"{% endif %}>
       {% if loop.first %}<h1 class="pv-paper__title">{{ chapter.no }}　{{ chapter.title }}</h1>{% endif %}
+      {% if chapter.code == '04' %}
+      <div class="pv-bio-frame">
+        {{ bio_layout_sidebar() }}
+        <div class="pv-bio-body">
+      {% else %}
+      <div class="pv-plan__paragraphs">
+      {% endif %}
             {% for paragraph in page_paragraphs %}
       <article class="pv-paragraph">
         {# 使用者規則（2026-11-26 融合 5 驗收）：紙面不要粗體、不要小標題，只有章名；段落標題只留在資料與目錄，不印在紙上 #}
-        <p{% if embedded %} data-inline-paragraph="{{ paragraph.index }}"{% if paragraph.hint %} data-hint="{{ paragraph.hint }}"{% endif %}{% endif %}>{{ paragraph.text }}</p>
+        {% if not embedded and paragraph.placed %}
+        <div class="pv-placed-photo-flow">
+          {% for part in paragraph.parts %}
+            {% if part.text %}<p class="pv-bio-formatted"{% for key, value in paragraph.format.items() %} data-bio-format-{{ key }}="{{ value|lower }}"{% endfor %}{% if paragraph.format.size %} style="--bio-format-size: {{ paragraph.format.size }}pt"{% endif %}>{{ part.text }}</p>{% endif %}
+            {% if part.image_id %}<figure><img alt="段落照片" src="{{ url_for('student.autobiography_image', student_id=user.id, image_id=part.image_id) }}"></figure>{% endif %}
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="pv-bio-formatted"{% for key, value in paragraph.format.items() %} data-bio-format-{{ key }}="{{ value|lower }}"{% endfor %}{% if paragraph.format.size %} style="--bio-format-size: {{ paragraph.format.size }}pt"{% endif %}{% if embedded %} data-inline-paragraph="{{ paragraph.index }}"{% if paragraph.hint %} data-hint="{{ paragraph.hint }}"{% endif %}{% endif %}>{{ paragraph.text }}</p>
+        {% endif %}
+        {% if embedded or paragraph.trailing %}
+        <div class="pv-paragraph-photos"{% if embedded %} data-paragraph-photos="{{ paragraph.index }}"{% endif %}>
+          {% for image_id in paragraph.trailing %}
+          <figure><img alt="段落照片" src="{{ url_for('student.autobiography_image', student_id=user.id, image_id=image_id) }}"></figure>
+          {% endfor %}
+        </div>
+        {% endif %}
       </article>
             {% endfor %}
+      </div>{% if chapter.code == '04' %}</div>{% endif %}
+      {% if loop.first %}{{ chapter_materials(chapter) }}{{ paper_note(chapter.code, chapter.title) }}{% endif %}
 
     </section>
           {% endfor %}
       {% else %}
-    <section class="pv-paper pv-chapter pv-writing" id="chapter-{{ chapter.code }}">
+    <section class="pv-paper pv-chapter pv-writing{% if chapter.code == '05' %} pv-plan{% endif %}" id="chapter-{{ chapter.code }}"{% if chapter.code == '04' %} data-autobiography-layout="{{ data.autobiography_layout }}"{% endif %}>
       <h1 class="pv-paper__title">{{ chapter.no }}　{{ chapter.title }}</h1>
+      {% if chapter.code == '04' %}<div class="pv-bio-frame">{{ bio_layout_sidebar() }}<div class="pv-bio-body">{% else %}<div class="pv-plan__paragraphs">{% endif %}
       <p class="pv-empty">
         {% if chapter.code == "04" %}尚未產生自傳，請先到「小助手寫自傳」
         {% else %}尚未產生讀書計畫，請先整理讀書計畫內容{% endif %}
         {% if chapter.code == "04" %}<a href="{{ url_for('student.autobiography', program_id=program.id) }}">前往撰寫</a>{% endif %}
       </p>
-
+      </div>{% if chapter.code == '04' %}</div>{% endif %}
+      {{ chapter_materials(chapter) }}
+      {{ paper_note(chapter.code, chapter.title) }}
     </section>
       {% endif %}
       {% elif chapter.code in ("02", "06", "07", "08", "09", "10") %}
@@ -153,41 +273,44 @@
       {% if chapter.code == "02" %}
       <p class="pv-guidance">請依當年度簡章附上報名資格證明</p>
       {% elif chapter.code == "10" %}
+      {% if not embedded and not data.paper_notes.get('10') and not data.materials.get('10') %}
       <p class="pv-guidance">其他有利資料請補充</p>
+      {% endif %}
       {% elif items %}
       <ul class="pv-resume__list">
         {% for item in items %}
-        <li>
+        <li{% if chapter.code == '06' %} class="pv-credential-record"{% endif %}>
           <div class="pv-resume__main"><b>{{ item.title }}</b>{% if item.detail %}<small>{{ item.detail }}</small>{% endif %}</div>
           {% if item.label %}<span class="pv-resume__label">{{ item.label }}</span>{% endif %}
+          {% if chapter.code == '06' and (embedded or item.document_id or item.images) %}
+          {% set field = 'paper_note_credential_' ~ item.id %}
+          <div class="pv-credential-photos"{% if embedded %} data-credential-photo="{{ item.id }}" data-credential-title="{{ item.title }}"
+            data-image-box data-note-field="{{ field }}_image" data-upload-url="{{ url_for('student.autobiography_image_upload') }}"{% endif %}>
+            {% if item.document_id %}
+            <figure><img src="{{ url_for('student.learning_profile_document_view', document_id=item.document_id) }}" alt="{{ item.title }}原始證照照片" loading="lazy"></figure>
+            {% endif %}
+            {% for image_id in item.images %}{{ attached_photo(field, item.title, image_id) }}{% endfor %}
+            {% if embedded %}
+            <input type="hidden" name="{{ field }}" value="1" form="bio-draft-form">
+            <label class="pv-inline-photo">插入照片<input type="file" accept="image/png,image/jpeg,image/webp" data-image-file aria-label="插入{{ item.title }}照片"></label>
+            <button type="button" class="button button--line" data-choose-credential-file="{{ item.id }}">從我的檔案選擇</button>
+            <span class="small" data-image-status role="status"></span>
+            {% endif %}
+          </div>
+          {% endif %}
         </li>
         {% endfor %}
       </ul>
       {% else %}<p class="pv-empty">（尚無已確認資料）</p>{% endif %}
-      {% if chapter.code == '06' and data.resume.credential_images %}
-      {# 已確認證照的上傳圖片自動排在這裡，和 Word 匯出相同（兩欄、圖下寫證照名稱）；手動上傳的圖片放在下方「補充素材」 #}
-      <div class="pv-credential-images">
-        {% for image in data.resume.credential_images %}
-        <figure>
-          <img src="{{ url_for('student.learning_profile_document_view', document_id=image.document_id) }}" alt="{{ image.title }} 證照圖片" loading="lazy">
-          <figcaption>{{ image.title }}</figcaption>
-        </figure>
-        {% endfor %}
-      </div>
-      {% endif %}
-      {% if chapter.code in ('06', '07') %}
-        {% if request.endpoint == 'student.autobiography' %}
+      {% if embedded and chapter.code == '07' %}
         <div class="pv-inline-tools pv-chapter-image-tools" hidden>
           <label class="pv-inline-photo">上傳圖片<input type="file" accept="image/png,image/jpeg,image/webp" data-chapter-image-upload="{{ chapter.code }}" data-upload="{{ url_for('student.autobiography_image_upload') }}"></label>
           <button class="button button--line" type="button" data-choose-chapter-file="{{ chapter.code }}">從我的檔案選擇</button>
         </div>
-        {% endif %}
-        {{ chapter_materials(chapter) }}
       {% endif %}
+      {{ chapter_materials(chapter) }}
+      {{ paper_note(chapter.code, chapter.title) }}
     </section>
-      {% endif %}
-      {% if chapter.code in ('03', '04', '05', '08', '09', '10') %}
-        {{ chapter_materials(chapter) }}
       {% endif %}
     {% endfor %}
   </div>

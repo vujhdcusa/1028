@@ -181,7 +181,7 @@
         <ul data-tour="下載前看一下還有哪幾項沒完成。" data-tour-order="3" class="download-checklist" aria-label="下載前檢查清單">
           {% for item in download_checklist %}
           <li class="download-checklist__item {{ 'is-complete' if item.complete else 'is-open' }}">
-            <span class="download-checklist__state">{% if item.complete %}✓ 已完成{% else %}! 還沒{% endif %}</span>
+            <span class="download-checklist__state">{% if item.complete %}✓ 已完成{% else %}{{ item.state or "! 還沒" }}{% endif %}</span>
             <span>{{ item.label }}</span>
             {% if not item.complete %}<a href="{{ url_for(item.endpoint, **item.params) if item.endpoint else item.href }}" style="min-height: 44px; display: inline-flex; align-items: center;">去補 →</a>{% endif %}
           </li>

@@ -20,7 +20,7 @@ from flask import current_app
 
 from app.extensions import db
 from app.models import AdmissionProgram, CredentialRecord, LearningCourseRecord, LearningProfileOutput, Portfolio, User
-from app.services import autobiography_backup, package_exclusion
+from app.services import autobiography_backup, autobiography_layouts, package_exclusion
 from app.services.ai_privacy import known_identities, outbound_payload
 from app.services.gap_service import ALL_LABELS
 from app.services.gemini_client import AIUnavailable, ai_ready, generate_json
@@ -51,7 +51,7 @@ FOCUS_HINTS = {
     "grades": "哪一門課學得最好、你怎麼學的",
     "credential": "為什麼考這張證照、準備過程學到什麼",
     "competition": "哪一個比賽、你負責什麼、結果如何",
-    "project": "專題題目、你負責的部分、做出什麼成果（實習與學習檔案也算在這裡）",
+    "project": "專題題目、你負責的部分、做出什麼成果",
     "activity": "參加過的社團或活動、你做了什麼",
     "leadership": "擔任過的幹部、處理過的事情",
     "service": "服務的對象與內容、你的體會",
@@ -251,7 +251,8 @@ def custom_contents(student, program):
         if "credential" in chapter["keys"]:
             evidence.extend({"name": credential_label(c), "evidence_id": f"credential:{c.id}"} for c in credentials)
         for record in records:
-            if set(chapter["keys"]) & package_exclusion.chapter_keys(record):
+            if record.category in chapter["keys"] or ("project" in chapter["keys"] and
+                    ("專題" in record.title or "作品" in record.title)):
                 evidence.append({"name": record.title, "evidence_id": f"portfolio:{record.id}"})
         chapter["evidence"] = evidence
     return chapters
@@ -281,7 +282,7 @@ def _prompt(student, program, facts, answers, questions=None):
                              for question in questions)
     cliches = "、".join(CLICHES)
     return f"""你是五專資管科學生的自傳編輯。請把學生自己的回答，整理成申請「{program.school_name} {program.department_name}」的自傳草稿。
-你的工作是「整理」，不是「代寫」：讀的人要看得出這是這位學生本人，而不是範本。
+請只整理學生自己提供的內容：讀的人要看得出這是這位學生本人，而不是範本。
 
 規則：
 1. 繁體中文、第一人稱。學生回答裡寫得好的句子直接用原句（只修錯字、標點和前後順序），保留他自己的說法和口氣。
@@ -494,7 +495,7 @@ def split_pasted(text, program):
     return [{"title": title, "text": body, "sources": [], "hint": ""} for title, body in merged.items()]
 
 
-def start_draft(student, program, mode, pasted=""):
+def start_draft(student, program, mode, pasted="", layout=None):
     """依開始方式建立新的一版草稿並回傳；舊版不動（換方式＝另存新版）。貼上的內容是空的時丟 EmptyDraft。"""
     if mode not in START_MODES:
         raise ValueError(mode)
@@ -510,6 +511,7 @@ def start_draft(student, program, mode, pasted=""):
     previous = latest_draft(student, program)
     content = {
         "program_id": program.id,
+        "autobiography_layout": layout or autobiography_layouts.selected(previous),
         "answers": carried_answers(student) if mode == "sample" else {},
         "kept_paragraphs": _kept_paragraphs(previous),
         "paragraphs": paragraphs,
@@ -538,7 +540,7 @@ def start_draft(student, program, mode, pasted=""):
 def copy_to_program(student, source, program):
     """把一份自傳複製成另一所校系的第一版（融合 5 第 10 項）。證據清單用那所的已確認資料重算，舊版不動。"""
     facts = build_facts(student, program)
-    paragraphs = [{key: value for key, value in p.items() if key in ("title", "text", "images")}
+    paragraphs = [{key: value for key, value in p.items() if key in ("title", "text", "images", "format", "image_positions")}
                   for p in (source.content_json or {}).get("paragraphs", [])]
     for paragraph in paragraphs:
         paragraph["sources"] = []
@@ -581,17 +583,8 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
     known = {fact["id"] for fact in facts["items"]}
     questions = guided_questions(program)
     answers = {question["key"]: (answers.get(question["key"]) or "").strip()[:1000] for question in questions}
-    from app.services import ai_catalog
-    ai_off = generate is None and not ai_catalog.enabled("autobiography_draft")
-    if ai_off:
-        # G9：管理員關閉這項 AI：一律用範本段落（學生自己改寫），不管有沒有自己的金鑰
-        api_key = None
-    use_ollama = not api_key and not ai_off and ollama_ready()
-    # 11-27 走查：沒有 Gemini、也沒設自傳專用的 Ollama 時，改照「AI 設定」（OpenAI 相容、Anthropic、本機 Ollama 等）
-    from app.services import ai_gateway
-    use_gateway = generate is None and not ai_off and not api_key and not ai_ready() and not use_ollama and ai_gateway.ready()
-    gateway_provider = None
-    if generate is None and (ai_off or (not api_key and not ai_ready() and not use_ollama and not use_gateway)):
+    use_ollama = not api_key and ollama_ready()
+    if generate is None and not api_key and not ai_ready() and not use_ollama:
         paragraphs, provider = _demo_paragraphs(facts, answers, questions), "demo"
     else:
         prompt = _prompt(student, program, facts, answers, questions)
@@ -600,9 +593,6 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
         elif use_ollama:
             from app.services import ollama_client
             result = ollama_client.generate_json(prompt, PARAGRAPH_SCHEMA)
-        elif use_gateway:
-            from app.services.ai_privacy import known_identities
-            result, gateway_provider = ai_gateway.generate_json(prompt, PARAGRAPH_SCHEMA, known=known_identities())
         else:
             result = generate_json(prompt, PARAGRAPH_SCHEMA, api_key=api_key)
         paragraphs = [{
@@ -612,9 +602,10 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
         } for p in result.get("paragraphs", []) if str(p.get("text", "")).strip()]
         if not paragraphs:
             raise AIUnavailable("AI 沒有產生內容，請再試一次。")
-        provider = gateway_provider or ("ollama" if use_ollama and generate is None else "gemini")
+        provider = "ollama" if use_ollama and generate is None else "gemini"
     content = {
         "program_id": program.id,
+        "autobiography_layout": autobiography_layouts.selected(previous),
         "answers": answers,
         # 重新產生草稿時，上一版學生（或導師）自己改過的段落不能被 AI 蓋掉不見：留在這裡，頁面上可拖回去用
         "kept_paragraphs": _kept_paragraphs(previous),
@@ -764,6 +755,23 @@ def _backup_existing(student_id, content):
     autobiography_backup.mark_pending(content)
 
 
+PAPER_NOTE_KEYS = ("cover", "toc", "resume", "02", "03", "04", "05", "06", "07", "08", "09", "10")
+PAPER_NOTE_MAX_LENGTH = 1200
+PAPER_PHOTO_CAPTION_MAX_LENGTH = 120
+PAPER_IDENTITY_LIMITS = {"name": 80, "class_name": 80, "contact": 120, "current_school": 100}
+PAPER_TEXT_ONLY_PAGES = ("cover", "toc")
+
+
+def paper_notes_for(draft):
+    stored = draft.content_json.get("paper_notes", {}) if draft else {}
+    return {key: {**note, "images": []} if key in PAPER_TEXT_ONLY_PAGES else note
+            for key, note in stored.items()}
+
+
+def paper_credential_images_for(draft):
+    return draft.content_json.get("paper_credential_images", {}) if draft else {}
+
+
 PAPER_MATERIAL_CHAPTERS = ("resume", "03", "04", "05", "06", "07", "08", "09", "10")
 PAPER_IMAGE_CHAPTERS = ("06", "07")
 
@@ -831,7 +839,51 @@ def link_sources(paragraph, facts):
     paragraph["sources"] = sources
 
 
-def save_edits(output, texts, editor, comments=None, images=None, titles=None, paper_identity=None, paper_materials=None):
+def clean_paragraph_format(value):
+    """只儲存編輯器支援的格式值。"""
+    if not isinstance(value, dict):
+        return {}
+    result = {key: True for key in ("bold", "italic", "underline") if value.get(key) is True}
+    if value.get("align") in ("left", "center", "right", "justify"):
+        result["align"] = value["align"]
+    size = value.get("size")
+    if type(size) in (int, float) and 8 <= size <= 72 and size * 2 % 1 == 0:
+        result["size"] = size
+    return result
+
+
+def photo_parts(paragraph):
+    """切開有定位的圖片前後的文字，舊版圖片仍留在段尾。"""
+    text = paragraph["text"]
+    positions = paragraph.get("image_positions", {})
+    ids = paragraph.get("images", ())
+    placed = sorted(((positions[image_id], image_id) for image_id in ids if image_id in positions),
+                    key=lambda entry: entry[0])
+    parts = []
+    start = 0
+    for offset, image_id in placed:
+        parts.append({"text": text[start:offset], "image_id": image_id})
+        start = offset
+    parts.append({"text": text[start:]})
+    return parts, [image_id for image_id in ids if image_id not in positions]
+
+
+def rebase_photo_positions(before, after, positions):
+    if not positions or before == after:
+        return positions
+    start = 0
+    while start < min(len(before), len(after)) and before[start] == after[start]:
+        start += 1
+    old_end, new_end = len(before), len(after)
+    while old_end > start and new_end > start and before[old_end - 1] == after[new_end - 1]:
+        old_end -= 1
+        new_end -= 1
+    return {key: offset if offset < start else new_end + max(0, offset - old_end)
+            for key, offset in positions.items()}
+
+
+def save_edits(output, texts, editor, comments=None, images=None, titles=None, paper_identity=None, paper_materials=None,
+               layout=None, paragraph_formats=None, paper_notes=None, credential_images=None, image_positions=None):
     """逐段修改後儲存成**新的一版**，回傳新版本；舊版不動。
 
     texts：每一段的新文字（順序和原本一樣）。
@@ -846,10 +898,19 @@ def save_edits(output, texts, editor, comments=None, images=None, titles=None, p
         raise StaleVersion(f"你的修改還沒存：這段期間{role}已經存了第 {version_of(latest)} 版。"
                            "下面是最新版，你剛才打的字列在最上方，請對照後再存一次。")
     content = dict(output.content_json)
+    layout_changed = layout is not None and layout != autobiography_layouts.selected(output)
+    if layout is not None:
+        content["autobiography_layout"] = layout
     if paper_identity is not None:
-        content["paper_identity"] = paper_identity
+        content["paper_identity"] = {**content.get("paper_identity", {}), **paper_identity}
     if paper_materials is not None:
         content["paper_materials"] = paper_materials
+    if paper_notes is not None:
+        notes = {**paper_notes_for(output), **paper_notes}
+        content["paper_notes"] = {key: note for key, note in notes.items() if note["text"] or note["images"]}
+    if credential_images is not None:
+        selections = {**paper_credential_images_for(output), **credential_images}
+        content["paper_credential_images"] = {key: ids for key, ids in selections.items() if ids}
     paragraphs = [dict(p) for p in content["paragraphs"]]
     for i, (paragraph, text) in enumerate(zip(paragraphs, texts)):
         paragraph["text"] = text.strip()
@@ -859,8 +920,6 @@ def save_edits(output, texts, editor, comments=None, images=None, titles=None, p
         for i in range(len(paragraphs), len(texts)):
             t = (str(titles[i]).strip() if titles and i < len(titles) and titles[i] else f"第 {i + 1} 段")
             paragraphs.append({"title": t, "text": texts[i].strip(), "sources": []})
-    if editor.role == "student" and not any(p["text"].strip() for p in paragraphs):
-        raise EmptyDraft()
     for paragraph in paragraphs:
         link_sources(paragraph, content.get("facts", []))
     if images is not None:  # 只有學生儲存時傳入；導師修改文字不動學生貼的圖
@@ -869,6 +928,39 @@ def save_edits(output, texts, editor, comments=None, images=None, titles=None, p
                 paragraph["images"] = list(ids)
             else:
                 paragraph.pop("images", None)
+    original = output.content_json["paragraphs"]
+    for index, paragraph in enumerate(paragraphs):
+        supplied = image_positions.get(index) if image_positions else None
+        text = paragraph["text"]
+        if supplied is not None:
+            raw = texts[index]
+            leading = len(raw) - len(raw.lstrip())
+            positions = {key: offset - leading for key, offset in supplied.items() if type(offset) is int}
+        elif index < len(original):
+            old = original[index]
+            positions = rebase_photo_positions(old["text"], text, old.get("image_positions", {}))
+        else:
+            positions = {}
+        positions = {key: max(0, min(offset, len(text))) for key, offset in positions.items()
+                     if key in paragraph.get("images", ())}
+        if positions:
+            paragraph["image_positions"] = positions
+        else:
+            paragraph.pop("image_positions", None)
+    if editor.role == "student" and not any(p["text"].strip() or p.get("images") for p in paragraphs):
+        has_notes = bool(content.get("paper_notes") or content.get("paper_credential_images"))
+        if not has_notes and not (layout_changed and not any(
+            p["text"].strip() or p.get("images") for p in output.content_json["paragraphs"]
+        )):
+            raise EmptyDraft()
+    if paragraph_formats is not None:
+        for paragraph, style in zip(paragraphs, paragraph_formats):
+            if style is None:
+                continue
+            if style:
+                paragraph["format"] = style
+            else:
+                paragraph.pop("format", None)
     if comments is not None:
         for paragraph, comment in zip(paragraphs, comments):
             comment = comment.strip()[:500]
@@ -909,8 +1001,10 @@ def save_imported(output, paragraphs, editor, origin):
     new_paragraphs = []
     for index, paragraph in enumerate(paragraphs):
         item = dict(paragraph)
-        if index < len(old) and old[index].get("teacher_comment"):
-            item["teacher_comment"] = old[index]["teacher_comment"]
+        if index < len(old):
+            for key in ("teacher_comment", "format", "images"):
+                if old[index].get(key):
+                    item[key] = old[index][key]
         new_paragraphs.append(item)
     content.update({
         "paragraphs": new_paragraphs,
