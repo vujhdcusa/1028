@@ -278,6 +278,15 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
         notes.append(["本檔不含缺曠，也沒有學生名單（主任關閉了你的「查看全年級學生」權限）。"])
     for line in RULES:
         notes.append([line])
+    # 每欄意思（2026-12-01；和系統「Excel 欄位說明」頁同一份文字）
+    from app.services import excel_guide
+    notes.append([])
+    notes.append(["欄位說明"])
+    notes.cell(row=notes.max_row, column=1).font = bold
+    for name, meaning in excel_guide.column_lines(excel_guide.MEETING):
+        if name.startswith("【學生名單") and not chief:
+            break
+        notes.append([f"{name}　{meaning}"])
     notes.column_dimensions["A"].width = 100
     stream = BytesIO()
     book.save(stream)

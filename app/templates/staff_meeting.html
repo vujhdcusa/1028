@@ -22,6 +22,7 @@
         <a href="{{ url_for('staff.meeting_export', group_by=filters.group_by, grade=filters.grade, class_name=filters.class_name, cohort=filters.cohort) }}" data-meeting-export>畫面上這張表（目前篩選）</a>
         <a href="{{ url_for('staff.meeting_export', scope='all') }}" data-export-all>全年級（一張表）</a>
         <a href="{{ url_for('staff.meeting_export', scope='by_class') }}" data-export-by-class>依班級（每班一個工作表）</a>
+        <a href="{{ url_for('excel_guide.page') }}#meeting" data-excel-guide>這份 Excel 裡有什麼？（每欄說明與預覽）</a>
       </div>
     </details>
 {% endif %}

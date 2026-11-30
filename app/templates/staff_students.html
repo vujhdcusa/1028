@@ -30,6 +30,7 @@
       <div class="meeting-exports__list">
         <a href="{{ url_for('staff.meeting_export', scope='all') }}" data-export-all>全年級 Excel（一張表）</a>
         <a href="{{ url_for('staff.meeting_export', scope='by_class') }}" data-export-by-class>依班級 Excel（每班一個工作表）</a>
+        <a href="{{ url_for('excel_guide.page') }}#meeting" data-excel-guide>這份 Excel 裡有什麼？（每欄說明與預覽）</a>
       </div>
     </details>
   </div>

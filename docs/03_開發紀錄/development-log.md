@@ -1,3 +1,17 @@
+## 2026-12-01｜Claude｜Excel 欄位說明頁＋下載前預覽＋Excel 內附說明
+
+- 目標：使用者：「教職員端的 Excel 是依據什麼產生的請放上說明，單獨頁或下載時有檢視表格，不然老師打開都不知道是啥。」
+- 做法：
+  - 說明文字集中在 `app/services/excel_guide.py`（每份 Excel 的下載位置、包含誰、每張工作表、每一欄的意思與算法），三個地方共用同一份。
+  - 新頁 `/excel-guide`（導師、科辦、管理員）：說明＋用自己的資料預覽 Excel 第一張表前 5 列；主任另外預覽學生名單前 5 位；科助被關掉「查看全年級學生」時不顯示名單。預覽只讀資料、不留紀錄。
+  - 連結：導師「學生名單」的「匯出 Excel」旁加「Excel 裡有什麼？」；「達成率與預警」「全年級學生」的匯出選單最後一項加「這份 Excel 裡有什麼？（每欄說明與預覽）」。
+  - Excel 本身：導師的班級總覽多一張「欄位說明」工作表；科辦的「口徑說明」工作表在計算規則後面多列每欄意思（科助沒有名單時不列名單欄位）。
+  - 核對程式後寫進說明：導師 Excel 的「證照數」含未確認證照，科辦 Excel 只算已確認，兩邊數字可能不同。
+  - 手機版預覽表加 `data-no-stack`，不被全站「表格轉卡片」拆掉，改成左右滑動。
+- 修改檔案：新增 `app/services/excel_guide.py`、`app/routes/excel_guide.py`、`app/templates/excel_guide.html`、`app/static/css/excel-guide.css`、`tests/test_excel_guide.py`；修改 `app/__init__.py`、`app/services/teacher_export.py`、`app/services/meeting_stats.py`、`app/templates/teacher_roster.html`、`staff_meeting.html`、`staff_students.html`。
+- 驗證：`test_excel_guide.py` 7 項＋相關 46 項共 53 項通過；測試站 5150 用導師、科主任在 1280 與 375 寬截圖，入口連結看得到、沒有左右超出，手機預覽表有表頭可左右滑。沒跑完整測試。
+- 下一步：選單操作動畫（暫停中）。
+
 ## 2026-12-01｜Claude｜12-01 五個分支合進展示分支、修 4 個過時測試
 
 - 目標：使用者同意「先把分支合進展示分支、跑相關測試，再照新畫面錄操作動畫」，並要求先修測試失敗。

@@ -129,6 +129,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(identity_bp)
     from app.services import code_locator  # 2026-11-29 顯示程式位置（只有管理員）
     code_locator.init_app(app)
+    from app.routes.excel_guide import excel_guide_bp  # 2026-12-01 Excel 欄位說明（下載選單旁的連結）
+    app.register_blueprint(excel_guide_bp)
     from app.routes.admin_maintenance import admin_maintenance_bp  # 2026-12-01 系統維護（找程式、維護中、功能總覽）
     app.register_blueprint(admin_maintenance_bp)
     from app.services import maintenance  # 2026-12-01 維護中開關：非管理員看紅色大框、送出被擋

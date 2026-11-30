@@ -245,6 +245,19 @@ def export_class_overview_xlsx(students):
     ws_stats.column_dimensions["A"].width = 20
     ws_stats.column_dimensions["B"].width = 24
 
+    # 工作表 3：「欄位說明」（2026-12-01 使用者：老師打開不知道每欄是什麼；文字和系統的 Excel 欄位說明頁同一份）
+    from app.services import excel_guide
+    ws_help = wb.create_sheet(title="欄位說明")
+    ws_help.append(["欄位", "意思與算法"])
+    for cell in ws_help[1]:
+        cell.font = header_font
+    for name, meaning in excel_guide.column_lines(excel_guide.TEACHER):
+        ws_help.append([name, meaning])
+        if name.startswith("【"):
+            ws_help.cell(row=ws_help.max_row, column=1).font = header_font
+    ws_help.column_dimensions["A"].width = 24
+    ws_help.column_dimensions["B"].width = 90
+
     stream = BytesIO()
     wb.save(stream)
     stream.seek(0)

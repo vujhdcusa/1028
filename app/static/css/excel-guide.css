@@ -1,0 +1,35 @@
+/* Excel 欄位說明頁（2026-12-01）：教職員頁以效率為主；預覽表可以左右捲，不撐破手機版面。 */
+.excel-guide__jump { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 12px; }
+.excel-guide__jump a { display: inline-flex; align-items: center; min-height: 44px; }
+.excel-guide__file { margin-bottom: 16px; }
+.excel-guide__file h2 { margin: 0 0 8px; }
+.excel-guide__file h3 { margin: 18px 0 8px; font-size: 1rem; }
+.excel-guide__facts { display: grid; grid-template-columns: 7em 1fr; gap: 4px 12px; margin: 0; }
+.excel-guide__facts dt { color: var(--soft, #5b6675); }
+.excel-guide__facts dd { margin: 0; }
+
+.excel-guide__scroll { overflow-x: auto; border: 1px solid var(--line, #d5dbe3); border-radius: 8px; }
+/* 預覽要長得像 Excel：一格一行、不折字，太寬就左右捲（全站表格規則會讓字一個一個直排，所以這裡用 !important 蓋掉） */
+.excel-guide .excel-guide__preview { border-collapse: collapse; width: max-content !important; min-width: 100%; table-layout: auto !important; font-size: .9rem; }
+.excel-guide__preview caption { caption-side: top; text-align: left; padding: 8px 10px; color: var(--soft, #5b6675); }
+.excel-guide .excel-guide__preview th, .excel-guide .excel-guide__preview td { border: 1px solid var(--line, #d5dbe3); padding: 6px 8px; text-align: left;
+  white-space: nowrap !important; word-break: normal !important; overflow-wrap: normal !important; width: auto !important; max-width: none !important; }
+.excel-guide__scroll-hint { margin: 4px 0 0; color: var(--soft, #5b6675); font-size: .85rem; }
+.excel-guide__preview thead th { background: #e8f0e8; font-weight: 700; }
+.excel-guide__preview tbody tr:last-child td { font-variant-numeric: tabular-nums; }
+
+.excel-guide__sheet { border: 1px solid var(--line, #d5dbe3); border-radius: 8px; margin: 0 0 8px; }
+.excel-guide__sheet summary { cursor: pointer; padding: 10px 12px; min-height: 44px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.excel-guide__sheet summary span { color: var(--soft, #5b6675); font-size: .9rem; }
+.excel-guide__cols { width: 100%; border-collapse: collapse; }
+.excel-guide__cols th, .excel-guide__cols td { border-top: 1px solid var(--line, #d5dbe3); padding: 8px 12px; text-align: left; vertical-align: top; }
+.excel-guide__cols tbody th { width: 12em; font-weight: 600; }
+.excel-guide__rules { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+
+.excel-guide-link { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; }
+
+@media (max-width: 640px) {
+  .excel-guide__facts { grid-template-columns: 1fr; }
+  .excel-guide__facts dd { margin-bottom: 6px; }
+  .excel-guide__cols tbody th { width: 7em; }
+}
