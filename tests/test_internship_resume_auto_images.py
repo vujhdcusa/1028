@@ -20,6 +20,8 @@ SAMPLE = Path(__file__).resolve().parent.parent / "docs" / "OCR測試資料" / "
 
 @pytest.fixture
 def app(tmp_path):
+    if not SAMPLE.exists():
+        pytest.skip("本機沒有 docs/OCR測試資料 的樣本（含個資，不放進 git）")
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True,
                       "UPLOAD_FOLDER": str(tmp_path / "up")})
     with app.app_context():

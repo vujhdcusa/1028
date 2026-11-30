@@ -53,6 +53,8 @@ def test_manual_credential_upload_confirms_without_ocr(app, client, monkeypatch,
 
     monkeypatch.setattr(ocr_queue, "enqueue", unexpected_ocr)
     sample = Path(__file__).resolve().parents[1] / "docs" / "OCR測試資料" / "電腦軟體應用乙級.png"
+    if not sample.exists():
+        pytest.skip("本機沒有 docs/OCR測試資料 的樣本（含個資，不放進 git）")
     with sample.open("rb") as attachment:
         response = client.post("/student/learning-profile/documents", data={
             "document_type": "credential", "credential_upload_mode": "manual",
