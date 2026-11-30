@@ -217,6 +217,7 @@ def staff_category_create():
     db.session.flush()
     audit_service.record(get_current_user(), "form_category.create", "form_category", category.id)
     db.session.commit()
+    flash(f"已新增分類「{name}」。")  # 12-01 走查：原本按了沒有任何提示
     return redirect(url_for("forms.staff_forms") + "#categories")
 
 

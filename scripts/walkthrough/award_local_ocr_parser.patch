@@ -1,0 +1,65 @@
+diff --git a/app/services/award_record_service.py b/app/services/award_record_service.py
+index 47923731..9bd2e2a2 100644
+--- a/app/services/award_record_service.py
++++ b/app/services/award_record_service.py
+@@ -170,6 +170,60 @@ def build_draft(rows, warnings=None):
+ 
+ PASTE_HEADER = ["學號", "姓名", "獎懲日期", "獎懲名稱", "數量", "獎懲事由", "銷過"]
+ 
++AWARD_NAMES = ("嘉獎", "小功", "大功", "警告", "小過", "大過")
++_DATE = re.compile(r"(\d{4}/\d{1,2}/\d{1,2})")
++
++
++def parse_ocr_text(text, student_no):
++    """12-01 走查：沒開 AI 時，學校「歷年獎懲總覽」PDF 或照片經本機 OCR 讀成文字後，在本機切成列（不送 AI）。
++
++    OCR 的樣子（實測真實格式檔）：每列「學號  姓名  日期  獎懲名稱  數量  事由」用兩個以上空白隔開，
++    名字第三個字、事由太長會折到下一行；字會變成簡體（嘉奖、数量）。學號讀得到又和帳號不同的列不收（避免匯入別人的資料）。
++    讀不完整的行（例如沒讀到日期）不猜，回傳筆數讓畫面提醒學生自己補。回傳 (rows, 讀不完整的行數)。
++    """
++    from app.services.credential_analysis import traditional_text
++    starts = re.compile(r"1[01]\d{1,2}(?=\D)")  # 事由開頭是民國學年學期：「1131學期」「1132熱心…」「111（1）」「111-1」；「2025第36屆」不算
++    rows, broken, pending = [], 0, ""
++    started = False
++    for raw in (traditional_text(text or "")).splitlines():
++        line = raw.strip()
++        if "學號" in line and "事由" in line:
++            started = True  # 表頭之前是標題、學生基本資料，不是獎懲列
++            continue
++        if not started or len(line) <= 3:
++            continue  # 名字第三個字折行
++        found = _DATE.search(line)
++        if found:
++            head, tail = line[:found.start()], line[found.end():].strip()
++            number = re.search(r"\d{7,10}", head)
++            name = next((n for n in AWARD_NAMES if tail.startswith(n)), None)
++            if (number and student_no and number.group() != student_no) or not name:
++                broken += 0 if number and student_no and number.group() != student_no else 1
++                pending = ""
++                continue
++            rest = tail[len(name):].strip()
++            count = re.match(r"(\d{1,2})\s+", rest + " ")
++            if count:
++                rest = rest[count.end():].strip()
++            reason = "".join(re.split(r"\s{2,}", rest)).strip()
++            if pending:
++                # 表格裡事由有兩行時，第一行排在這一列的上方：這一列的事由不像開頭，就接在前面；否則前一段屬於上一列
++                if not starts.match(reason) or not rows:
++                    reason = pending + reason
++                else:
++                    rows[-1]["reason"] += pending
++                pending = ""
++            rows.append({"date": found.group(1), "name": name, "count": int(count.group(1)) if count else 1,
++                         "reason": reason, "revoked": ""})
++            continue
++        parts = re.split(r"\s{2,}", line)
++        piece = "".join(parts[1:] if len(parts) >= 2 and len(parts[0]) <= 3 else parts).strip()
++        if piece:
++            pending += piece  # 先記著，看下一列的事由像不像開頭再決定接到哪一列
++    if pending and rows:
++        rows[-1]["reason"] += pending
++    return [row for row in rows if row["reason"]], broken
++
+ 
+ def parse_pasted_table(text, student_no):
+     """讀取從學校網頁「查歷年獎懲」複製貼上的表格（Tab 分隔、含表頭）；不送 AI，全部在本機處理。

@@ -1,5 +1,5 @@
 """身分組（2026-11-28）：管理員給或拿掉身分組；老師、科辦本人在身分組之間切換目前身分。"""
-from flask import Blueprint, abort, redirect, request, url_for
+from flask import Blueprint, abort, flash, redirect, request, url_for
 
 from app.extensions import db
 from app.models import User
@@ -58,6 +58,7 @@ def grant(user_id):
         db.session.rollback()
         abort(400, description=str(error))
     db.session.commit()
+    flash(f"已幫 {account.display_name} 加上身分，對方可以從帳號選單切換。")  # 12-01 走查
     return _back(account)
 
 

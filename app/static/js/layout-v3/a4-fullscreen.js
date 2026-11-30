@@ -11,6 +11,7 @@
     btn.type = "button";
     btn.className = "f5-icon a4-full-btn";
     btn.setAttribute("data-a4-full", "");
+    btn.setAttribute("data-f5-collapse", "6");  // 12-01 走查：手機工具列太擠時收進「⋯ 更多」，讓「儲存」「送出」留在畫面上
     btn.setAttribute("aria-pressed", "false");
     var ICON_IN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
     var ICON_OUT = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';

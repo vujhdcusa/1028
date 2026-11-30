@@ -1666,6 +1666,9 @@ html[data-theme="dark"] .tsd-tabs [role=tab][aria-selected="true"] { background:
 .flash-stack { width: min(1180px, calc(100% - 2rem)); margin: 1rem auto 0; display: grid; gap: .5rem; }
 .flash { margin: 0; color: var(--ink); font-weight: 700; } /* 外框與圖示見上方「提示框」 */
 .flash span { color: var(--c); }
+.flash--warn { --c: var(--warn); --icon: var(--icon-warn); border-color: var(--warn); } /* 12-01：沒做成的訊息不打勾 */
+/* 12-01：提示框左邊已經畫了圖示，文字前的 ✓／! 不要再重複一次（自傳頁不畫圖示，照舊顯示字元） */
+.flash:not([data-page="student-autobiography"] *) > span[aria-hidden="true"]:first-child { display: none; }
 
 /* 登入後頂端列（2026-11-08 學生改版；同日套用到老師、科辦、管理員，class 統一為 .masthead--app）：
    主選單 5 項＋右邊「通知」與帳號選單；寬度不夠時依序收起帳號名稱、網站名稱，手機（≤700px）主選單收成「選單」按鈕。
@@ -2148,7 +2151,7 @@ html[data-theme="dark"] .tsd-tabs [role=tab][aria-selected="true"] { background:
 /* ---------- 升學路線比較（B19、B20）與插大準備（B18），2026-11-13 ---------- */
 .pathways__status { display: flex; flex-wrap: wrap; gap: .4rem; border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .8rem; margin: 0 0 1rem; }
 .pathways__status legend { font-weight: 700; padding: 0 .3rem; }
-.pathways__chip { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--line); border-radius: var(--radius); padding: .3rem .6rem; background: var(--sheet); cursor: pointer; }
+.pathways__chip { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--line); border-radius: var(--radius); padding: .3rem .6rem; background: var(--sheet); cursor: pointer; min-height: 44px; }
 .pathways__chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .pathways__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
 .pathway-card { background: var(--sheet); border: 1px solid var(--line); border-top: 4px solid var(--line); border-radius: var(--radius); padding: 1rem; min-width: 0; transition: border-color .25s, opacity .25s, transform .25s; }
@@ -2166,6 +2169,8 @@ html[data-theme="dark"] .tsd-tabs [role=tab][aria-selected="true"] { background:
 .pathway-card__facts dd { margin: 0; overflow-wrap: anywhere; }
 .pathway-card__dates { padding-left: 1.1rem; }
 .pathway-card a { overflow-wrap: anywhere; }
+/* 12-01：手機與平板的出處連結原本只有一行字高（19px），改成 44px 高的點擊範圍（只有升學路線比較頁用） */
+@media (max-width: 1023px) { .pathway-card__sources a { display: inline-flex; align-items: center; min-height: 44px; } }
 
 /* U4：不用左線；正常＝細框，要注意＝整圈褐框，緊急＝整圈紅框，已過＝虛線框 */
 .transfer-plan { background: var(--card-glass); border: 1px solid var(--card-line); border-radius: var(--card-r); padding: 1rem; margin: 0 0 1rem; min-width: 0; }
@@ -3811,6 +3816,9 @@ body:is([data-page="account-password"], [data-page="two-factor-account"], [data-
   body.is-typing .sv2-tabbar,
   body.is-typing .assistant__toggle,
   body.is-typing .tour-invite,
+  /* 12-01 走查：鍵盤開著時「我的檔案」資料夾鈕蓋住改密碼的「更新密碼」、「資料有更新」提示蓋住自傳輸入框 → 打字時一起收起 */
+  body.is-typing .v3-files,
+  body.is-typing .data-toast,
   body.is-typing [data-typing-bottom] {
     display: none !important;
   }

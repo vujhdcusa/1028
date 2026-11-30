@@ -18,7 +18,7 @@
   <section class="work-panel">
     <h2>重新檢核</h2>
     <p>依目前資料重新同步所有學生的案件（開啟頁面不會自動執行）。</p>
-    <form method="post" action="{{ url_for('graduation.recheck') }}">
+    <form method="post" action="{{ url_for('graduation.recheck') }}" data-confirm="要重新檢核全部學生嗎？有變動的學生會收到通知（可能一次上百則）。">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="button button--small button--line" type="submit">重新檢核全部學生</button>
     </form>

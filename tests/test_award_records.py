@@ -143,7 +143,8 @@ def test_confirm_twice_does_not_duplicate(tmp_path, monkeypatch):
         assert Portfolio.query.count() == 1
 
 
-def test_confirm_rejects_row_without_valid_category(tmp_path, monkeypatch):
+def test_confirm_puts_row_without_category_into_award(tmp_path, monkeypatch):
+    """12-01 使用者：分不出類別的列不要擋下「請選擇類別」，先放「獎狀」、之後可改，並在頁首說明。"""
     monkeypatch.setattr(service, "extract_rows", lambda path, name, known=(): (ROWS, []))
     app = records_app(tmp_path)
     client = app.test_client()
@@ -153,12 +154,13 @@ def test_confirm_rejects_row_without_valid_category(tmp_path, monkeypatch):
     response = client.post(confirm_url, data={
         "include": ["0"], "reason": ["某事由"], "category": [""],
         "school_year": [""], "semester": [""], "detail": [""],
-    })
+    }, follow_redirects=True)
 
-    assert response.status_code == 400
-    assert "請選擇類別" in response.get_data(as_text=True)
+    page = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "已新增 1 筆經歷" in page and "先放在「獎狀」" in page and "找不到也可以不補" in page
     with app.app_context():
-        assert Portfolio.query.count() == 0
+        assert [p.category for p in Portfolio.query.all()] == ["award"]
 
 
 def test_other_student_cannot_open_review(tmp_path):

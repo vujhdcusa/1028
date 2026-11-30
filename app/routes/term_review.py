@@ -82,7 +82,7 @@ def _decide(suggestion_id):
         flash("已確認成立，負責人與期限已記下。" if action == "confirm" else "已標為不採用，紀錄保留。")
     except service.DecisionError as error:
         db.session.rollback()
-        flash(str(error))
+        flash(str(error), "warning")
         from app.models import TermReviewSuggestion
         row = db.session.get(TermReviewSuggestion, suggestion_id)
         review_id = row.review_id if row else None

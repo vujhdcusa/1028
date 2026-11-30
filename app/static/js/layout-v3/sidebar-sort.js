@@ -158,9 +158,42 @@
     var t = titleOf(key);
     if (!t) return;
     var span = t.querySelector(".sidebar__group-name, .sidebar__text");
+    var old = span ? span.textContent.trim() : "";
     if (span) span.textContent = text;
     t.title = text;
+    syncPage(old, text);
   }
+  // 12-01 使用者：用鉛筆改側欄名稱，這一頁的大標題、麵包屑、瀏覽器分頁標題也要馬上跟著改（不用重新整理）。
+  // 伺服器端（page_band、base.html 的 <title>）本來就照改過的名稱顯示，這裡只補「當下這一頁」。
+  function syncPage(old, text) {
+    if (!old || old === text) return;
+    document.querySelectorAll("main h1, .band h1, [aria-label='目前位置'] a, [aria-label='目前位置'] span:not([aria-hidden])").forEach(function (el) {
+      // 大標題後面可能接「?」說明鈕：只換第一段文字，不動按鈕
+      var node = el.firstChild;
+      if (!node || node.nodeType !== 3) return;
+      var v = node.textContent.trim();
+      if (v === old) node.textContent = node.textContent.replace(old, text);
+      // 大標題比側欄多個前綴（「主任工作台」「科辦操作紀錄」）：整個換成側欄的新名字
+      else if (el.tagName === "H1" && v.length <= old.length + 4 && v.slice(-old.length) === old) node.textContent = text + " ";
+    });
+    var parts = document.title.split("｜");
+    var head = parts[0].trim();
+    if (head === old || (head.length <= old.length + 4 && head.slice(-old.length) === old)) { parts[0] = text; document.title = parts.join("｜"); }
+  }
+  // 一開頁就同步：目前這一項與它的大類若改過名，頁面上還寫預設名的地方換成新名字
+  // （學生頁大多已由伺服器換好；畢業門檻頁、教職員與管理員頁自己寫大標題，靠這裡補）。
+  (function () {
+    var cur = nav.querySelector("a[aria-current='page'][data-label-key]");
+    if (!cur) return;
+    var pairs = [cur];
+    var group = cur.closest(".sidebar__group");
+    var gt = group && group.querySelector(".sidebar__group-title[data-label-key]");
+    if (gt) pairs.push(gt);
+    pairs.forEach(function (t) {
+      var span = t.querySelector(".sidebar__group-name, .sidebar__text");
+      if (span) syncPage(t.getAttribute("data-label-default"), span.textContent.trim());
+    });
+  })();
   // 11-29 使用者：連點兩下不好發現 → 改成滑過名稱時右邊出現小鉛筆（手機一直淡淡顯示），點鉛筆改名。
   // 電腦連點兩下大類名稱仍然可以改（順手留著）。
   nav.addEventListener("click", function (e) {

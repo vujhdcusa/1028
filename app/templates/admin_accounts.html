@@ -10,9 +10,17 @@
 {% block navigation %}{{ masthead(user, "帳號管理") }}{% endblock %}
 
 {% block content %}
+<style>
+  /* 12-01 走查：手機、平板頂端兩個文字連結只有 21px、「登入方式」單選鈕 13px → 連結上下加點擊範圍（不放大字）；單選列撐到 44px 高 */
+  @media (max-width: 1023.98px) {
+    [data-account-links] a { padding-block: 12px; }
+    [data-staff-create] .login-choice { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+    [data-staff-create] .login-choice input { flex: none; width: 20px; height: 44px; margin: 0; }
+  }
+</style>
 <section class="work-shell work-shell--wide" data-work-role="admin">
   <header class="work-heading"><div><h1>帳號管理</h1><p>匯入學生入學學年度、新增導師與科辦帳號、設定職稱與學校 Google 信箱，以及重設密碼、停用、解鎖{% if show_two_factor %}或重設雙重驗證{% endif %}。這些操作都不會刪除學生歷程。</p></div></header>
-  <p><a href="{{ url_for('admin.student_batch_page') }}" data-batch-link><b>批次新增學生</b></a>（上傳 Excel 或 CSV，先預覽再建立）｜<a href="{{ url_for('admin.transfer_reviews') }}">轉科帳號查詢與核對案件</a></p>
+  <p data-account-links><a href="{{ url_for('admin.student_batch_page') }}" data-batch-link><b>批次新增學生</b></a>（上傳 Excel 或 CSV，先預覽再建立）｜<a href="{{ url_for('admin.transfer_reviews') }}">轉科帳號查詢與核對案件</a></p>
   {% if backup_pending or backup_result %}
   <section data-feature-id="admin-accounts-backup-pending" class="work-panel" id="backup-pending" aria-labelledby="backup-pending-title" data-backup-pending data-tour="核對本人後，可代為確認備用信箱。" data-tour-order="1">
     <div class="work-panel__head"><div><h2 id="backup-pending-title">等待確認的備用信箱（{{ backup_pending|length }}）</h2>
@@ -88,8 +96,8 @@
       </div>
       <fieldset class="form-stack" style="border: 0; padding: 0; margin: 0;">
         <legend class="small">登入方式</legend>
-        <label class="small"><input type="radio" name="login" value="password" checked style="width: auto;"> 設初始密碼（請對方登入後到「修改密碼」換掉）</label>
-        <label class="small"><input type="radio" name="login" value="google" style="width: auto;"> 只用學校 Google 登入（要填學校信箱）</label>
+        <label class="small login-choice"><input type="radio" name="login" value="password" checked style="width: auto;"> 設初始密碼（請對方登入後到「修改密碼」換掉）</label>
+        <label class="small login-choice"><input type="radio" name="login" value="google" style="width: auto;"> 只用學校 Google 登入（要填學校信箱）</label>
       </fieldset>
       <label class="field">初始密碼 <small>至少 10 個字元，英文字母與數字都要有</small>
         <input name="password" type="password" autocomplete="new-password" maxlength="128"></label>

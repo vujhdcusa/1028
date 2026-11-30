@@ -260,9 +260,9 @@ def learning_profile_document_delete(document_id):
     if document.status not in DELETABLE_DOCUMENT_STATUSES or referenced:
         audit_service.record(user, "document.delete_blocked", "source_document", document.id, commit=True)
         if document.status in ("queued", "processing"):
-            flash("這份文件還在辨識中，辨識完成後才能刪除。")
+            flash("這份文件還在辨識中，辨識完成後才能刪除。", "warning")
         else:
-            flash("已確認的文件不能刪除：成績或證照已經用它寫入。內容有錯請按「修改」更正。")
+            flash("已確認的文件不能刪除：成績或證照已經用它寫入。內容有錯請按「修改」更正。", "warning")
         return redirect(safe_next(request.form.get("next")) or url_for("student.my_files"))
     file_path, name, kind = document.file_path, document.display_name, document.document_type
     # 指向這份文件的辨識通知一起拿掉，不然點下去是找不到頁面
@@ -2412,7 +2412,7 @@ def calendar_google_callback():
     if (not google_calendar_export.configured(current_app.config) or not pending or pending[1] != user.id
             or not state.isascii() or not compare_digest(pending[0], state)
             or datetime.now(timezone.utc).timestamp() - pending[2] > 600):
-        flash("Google 日曆授權已失效，請重新開始。")
+        flash("Google 日曆授權已失效，請重新開始。", "warning")
         return redirect(destination)
     code = request.args.get("code")
     if not code or request.args.get("error"):
@@ -2423,7 +2423,7 @@ def calendar_google_callback():
         from app.services import student_calendar
         added, updated = google_calendar_export.sync_events(token, user.id, student_calendar.all_events(user))
     except (RequestException, KeyError, ValueError):
-        flash("未能確認所有行程都已同步。你可以再按一次，同一筆行程不會重複加入。")
+        flash("未能確認所有行程都已同步。你可以再按一次，同一筆行程不會重複加入。", "warning")
     else:
         flash(f"已同步到你的 Google 日曆：新增 {added} 筆、更新 {updated} 筆。")
     return redirect(destination)
@@ -2472,7 +2472,7 @@ def agent_advise():
     """升學 Agent：排序校系，並為已選的目標校系準備自傳草稿。背景執行，結果頁邊做邊顯示每一步。"""
     from app.services.agent_advisor import start_advisor
     if not ai_catalog_enabled("student_agent"):  # G-F8：管理員關閉時回到原本的頁面並顯示同一句說明
-        flash("管理員已關閉這項 AI 功能。")
+        flash("管理員已關閉這項 AI 功能。", "warning")
         return redirect(url_for("student.matching"))
     config = current_app.config
     # 測試與 5013 記憶體展示站（所有請求共用一條 SQLite 連線）照舊同步執行
@@ -2566,6 +2566,8 @@ def target_remove(program_id):
         if target in formal and len(formal) <= target_preferences.LIMIT:
             target_preferences.rank([row for row in formal if row is not target])
         audit_service.record(user, "student_target.remove", "admission_program", program_id)
+        # 12-01 走查：取消後原本什麼都沒說；可以再加回來，所以不跳確認，但要告訴學生做了什麼、怎麼反悔
+        flash(f"已取消目標校系「{target.program.school_name} {target.program.department_name}」。要加回來，在校系清單按「設為目標校系」。")
     db.session.commit()
     return redirect(url_for("student.target_list", track=track))
 
@@ -3696,7 +3698,7 @@ def autobiography_assistant_rewrite(output_id):
     if not ai_catalog_enabled("autobiography_assistant"):  # G-F9：關閉時不改寫，回同一句說明
         if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return jsonify(ok=False, error=ai_gateway_disabled_text(), code="ai_disabled")
-        flash(ai_gateway_disabled_text() + "。")
+        flash(ai_gateway_disabled_text() + "。", "warning")
         return redirect(url_for("student.autobiography", program_id=(output.content_json or {}).get("program_id")))
     data = request.get_json(silent=True) or request.form
     try:
@@ -3841,7 +3843,7 @@ def autobiography_delete():
     count = autobiography_service.delete_unsubmitted(user, program)
     if count is None:
         audit_service.record(user, "autobiography.delete_blocked", "admission_program", program.id, commit=True)
-        flash("這份自傳送過導師確認，不能刪除；要修改請另存新版。")
+        flash("這份自傳送過導師確認，不能刪除；要修改請另存新版。", "warning")
         return redirect(url_for("student.autobiography_versions", program_id=program.id))
     audit_service.record(user, "autobiography.delete", "admission_program", program.id, {"versions": count})
     db.session.commit()

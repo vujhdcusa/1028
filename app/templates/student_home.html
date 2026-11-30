@@ -134,7 +134,8 @@
 
     <nav class="desk-actions" aria-label="匯入學校紀錄">
       <a class="button button--line button--small" href="{{ url_for('attendance.records') }}">從學校缺曠記錄匯入</a>
-      <a class="button button--line button--small" href="{{ url_for('student.portfolio_list', _anchor='school-awards-title') }}">整理活動與學校獎懲</a>
+      {# 12-01 走查：原本連到經歷頁 #school-awards-title，那一區已拆走，按了只到頁首 → 改連「匯入獎懲」，和旁邊的缺曠同一種說法 #}
+      <a class="button button--line button--small" href="{{ url_for('award.award_upload_page') }}">從學校獎懲記錄匯入</a>
     </nav>
 
     <h2 id="today-title" class="today__title" data-tour="不知道做什麼？看這一條，照著做就好。" data-tour-order="3">今天先完成哪一步</h2>

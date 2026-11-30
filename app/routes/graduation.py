@@ -6,7 +6,7 @@ GET 一律不建立案件、不改狀態、不寫事件、不發通知；
 
 from datetime import datetime, timezone
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 
 from app.extensions import db
 from app.models import GraduationCase, GraduationCaseEvent, Notification, User
@@ -237,6 +237,7 @@ def recheck():
     else:
         case_service.sync_all()
     db.session.commit()
+    flash(f"已重新對照 {student.display_name} 的畢業門檻。" if raw else "已重新對照全科學生的畢業門檻，有變動的學生會收到通知。")  # 12-01 走查
     return redirect(url_for("main.admin_settings") + "#admin-graduation")
 
 
@@ -249,6 +250,7 @@ def save_check_dates():
         check_dates.save(get_current_user(), request.form)
     except ValueError as exc:
         return redirect(url_for("main.admin_settings", check_dates_error=str(exc)) + "#admin-graduation")
+    flash("已儲存檢核日期。")  # 12-01 走查：原本按了沒有任何提示
     return redirect(url_for("main.admin_settings") + "#admin-graduation")
 
 

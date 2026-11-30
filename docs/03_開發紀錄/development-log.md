@@ -70,6 +70,144 @@
 - 結果：網址 391 個；使用者會操作的功能 157 個（學生 55、導師 17、科辦 25、管理員 34、共用 26），下載、授權回來、進度查詢這類附屬網址 29 個，送出動作 205 個。名稱沒有選單也沒有說明的 50 多個，依網址與程式人工補上。
 - 驗證：腳本實際執行產生清單；抽看各身分前幾項的檔案與行號。沒有改任何功能程式，沒跑測試。
 - 下一步：使用者看過清單、確認編號方式後，在各後端函式上方加 `# 功能編號 S-01` 註解。
+## 2026-12-01｜Claude｜搜尋頁手機頂端列多出搜尋框與「/」（分支 claude/p1201-walkthrough-audit）
+
+- 目標：學生搜尋頁在手機（375）與平板（768）上，頂端列多出一格被切掉的搜尋框，下面還有一格只有「/」的小框；其他頁手機頂端列只有放大鏡。
+- 原因：`student-v2/shell.css` 的 `body[data-page="student-search"] form[role="search"] { display: grid }` 原本是給頁面裡的搜尋表單用，但頂端列的搜尋表單也有 `role="search"`，這條權重比頂端列「≤900px 藏起來」的規則高，把它蓋掉；排成格子後「/」掉到第二格。
+- 修改檔案：`app/static/css/student-search-page.css`（只有搜尋頁載入）加一條 ≤900px 時把 `.topbar form.topbar__search` 藏回去。共用的 `shell.css`、`nav.html`、`base.html` 沒動；電腦版（≥901px）頂端搜尋框不受影響。
+- 量測（測試站 5187）：搜尋頁與「?q=證照」結果頁 375／768／1280：可點元件 <40px、左右超出、頁內小捲軸、主控台錯誤都是 0；頂端列手機、平板只剩放大鏡，電腦版搜尋框照舊。截圖：`instance/ui-audit/2026-12-01/student-regress/after-search-topbar/`。
+- 驗證結果：`tests/test_student_sidebar_v3.py`、`tests/test_teacher_journey_map.py`、`tests/test_tour_specific_pages.py`、`tests/test_css_integrity.py` 共 118 項，117 通過、1 略過。完整測試沒有跑。
+- 下一步：無。
+
+## 2026-12-01｜Claude｜報告書與簡報用的最新系統畫面 36 張（分支 claude/p1201-walkthrough-audit）
+
+- 目標：報告書、簡報換成最新畫面；使用者要求先自己驗收（手機、電腦都看過，不能有破圖、彈窗、提示遮住）。
+- 做法：拋棄式測試站 5131（假資料，拍完刪除），`scripts/walkthrough/report_shots.py` 拍 01～35（加 27b 分頁）共 36 張電腦 1280×800 淺色整個畫面，每張再用 375 寬開一次檢查；核對頁、獎懲確認頁遮蔽學號與姓名。截圖與清單：`instance/ui-audit/2026-12-01/report-shots/`（`清單.md`）。
+- 自己驗收後重拍 7 張（導覽「之後不會再問」小框、自傳頁「資料有更新」提示、原檔模糊太重、送導師區沒捲到、全年級學生看不到分頁）。
+- 順手修：備審 A4 封面「上傳學校照片／Logo」露出瀏覽器原生「Choose File」（`partials/portfolio_papers.html`、`portfolio-view.css`）；自傳相關測試 14 通過。
+- 375 寬檢查：36 張都沒有左右超出、主控台錯誤、彈窗；27 全年級學生手機最後一列的標籤被小助手圓鈕擋住一角（同 W07，只記錄）。
+- 下一步：報告書、簡報換圖由負責文件的對話處理；導師學生個人頁等另一分支合併後再拍。
+
+## 2026-12-01｜Claude｜匯入獎懲一次建好經歷：分不出類別不擋、照片之後補、清單直接補照片（分支 claude/p1201-walkthrough-audit）
+
+- 目標：使用者指定流程「匯入獎懲 → 確認 → 一次新增服務、幹部、競賽等經歷」，不用逐筆選或打字，照片之後補或不補。報告：`docs/05_交接與專案管理/全站走查報告_2026-12-01.md`「第三輪」Z01～Z08。
+- 實測：真實格式 `獎整紀錄總攬.pdf` 本機 OCR 成文字（不送外部），組成學校網頁表格 19 列貼上；確認頁 15 列預先勾選且 15 列都已有類別、一次建好 15 筆；重複匯入不重複新增。學號在程式裡讀、截圖遮蔽；暫存的 OCR 文字與貼上內容測完刪除。
+- 修改：`app/routes/award.py`（沒類別先放「獎狀」不擋、確認後的提示、上傳錯誤改全站錯誤頁）、`app/content/award_rules.json`（「佳作」算競賽）、`app/templates/award_review.html`（貼上原文預設收起、說明照片可之後補）、`app/templates/student_portfolio.html`＋`app/static/css/student-v2/portfolio.css`（每張卡片「＋ 補照片」，選檔就上傳，手機也能補）、`tests/test_award_records.py`（沒類別改成放獎狀）。
+- 沒放進產品：本機 OCR 切列（`scripts/walkthrough/award_local_ocr_parser.patch`）——PDF 上傳是使用者 11-26 拿掉的，要不要恢復等使用者決定。
+- 驗證：`test_award_records.py` 31 通過；經歷清單相關 160 通過、1 失敗（`test_link_preview.py`，起點就失敗）。完整測試沒有跑。
+- 下一步：使用者決定 Z05（恢復 PDF 上傳、本機讀）；Z06 手機確認頁精簡可另開工作。
+
+## 2026-12-01｜Claude｜會改資料的按鈕逐種實點＋六種身分真人流程，修回饋與邏輯（分支 claude/p1201-walkthrough-audit）
+
+- 目標：使用者「全部照做」——約 100 種送出鈕實點（錯誤頁、資料庫有沒有寫入、畫面有沒有告訴結果）、六種身分扮演真人走主要流程（邏輯不通、畫面不一致、手感），修 P1、小改 P2。報告：`docs/05_交接與專案管理/全站走查報告_2026-12-01.md`「第二輪」Y01～Y10。
+- 測試站：拋棄式 5131（暫存資料夾，做完刪除），AI、寄信、Google 金鑰清空，不花額度。盤點 122 種、實際按 108 種、對外 9 種只看畫面；500 錯誤與 JavaScript 錯誤 0。
+- 修改：
+  - 導師自傳一覽「去確認送審」改連學生頁（`teacher_autobiographies.html`；原本連到永遠空的舊審查清單）。
+  - 提示訊息分成功與提醒（`base.html` 讀分類、`design-system.css` 加 `.flash--warn` 並拿掉重複圖示字元）；12 處失敗或提醒訊息標成 warning（`certificate.py`、`staff.py`、`student.py`、`teacher.py`、`term_review.py`、`agent_plan.py`）。
+  - 換拼圖照片成功說清楚、失敗改用全站錯誤頁（`main.py`）。
+  - 寫入卻沒說的 8 種補提示：`student.py`（取消目標校系）、`staff.py`（確認抵免）、`forms.py`（新增分類）、`graduation.py`（重新對照、檢核日期）、`admin.py`（停用或啟用帳號、改班級）、`identity.py`（加身分）。
+  - 「重新對照全科」兩顆按鈕加確認視窗（`admin_settings.html`、`notifications.html`）。
+- 驗證：相關測試 19 檔 219 通過＋29 檔 380 通過，各 1 失敗（`test_e_certificate_switch_buttons.py`、`test_four_role_walk_fixes.py`，起點就失敗、這次沒碰那些檔）。修後實點 9 個動作都有「完成／提醒」。完整測試沒有跑。
+- 只記錄：示範資料林小美專三卻已送審（Y06，改示範資料等使用者決定）、「送導師」四種叫法（Y07）、導師決定鈕只寫「送出」（Y08，在重做中的學生頁）、舊審查清單網址還開得到（Y10）。
+- 下一步：使用者決定 Y06 示範資料要不要改；Y07 用詞統一可另開工作。
+
+## 2026-12-01｜Claude｜更新首頁「退回的備審去哪看」舊測試（分支 claude/p1201-walkthrough-audit）
+
+- 目標：`tests/test_walk_fix_b_transcript.py` 有 1 項一直失敗：它要求首頁「待確認」說明連到 `/student/targets`，但 `62ff4b16` 把目標校系與備審資料拆兩項後，模板改連備審資料頁 `/student/workbench`。畫面是對的，是測試沒跟著更新。
+- 修改檔案：`tests/test_walk_fix_b_transcript.py`：預期網址改成 `/student/workbench`，測試名稱改成 `test_c2_pending_note_points_returned_reviews_to_workbench`，加一行註解說明原因。程式沒改。
+- 驗證結果：`tests/test_walk_fix_b_transcript.py` 18 項全部通過。完整測試沒有跑。
+- 下一步：無。
+
+## 2026-12-01｜Claude｜地圖學校圓點可點範圍 44px、隱私權頁登入後換登入後版面（分支 claude/p1201-walkthrough-audit）
+
+- 目標：走查 X12（地圖圓點手機只有 10px）、X15（隱私權頁登入後頂端列和其他頁不同），使用者選做法 A。
+- 修改：`app/templates/partials/school_map.html`：圓點外觀不變，`circle.school-map__hit` 依畫面縮放即時重算成至少 22px 半徑（寬、高取縮得多的那邊），縮放、視窗改大小時重算；點擊時改選 22px 內離手指最近的圓點（圓點很密時可點範圍會重疊）。`app/templates/privacy.html`：`masthead(None)` 改成登入後帶入使用者。
+- 驗證：地圖 375／768（WebKit）、1280（Chromium）可點範圍最小都是 44px；點北商正中心展開北商、偏 6px／15px 展開較近的中華科大、單獨圓點偏 15px 也點得到。隱私權頁訪客、學生、導師、主任、管理員 375／1280 各看一次：訪客公開版，登入後玻璃膠囊頂端列＋側欄（學生手機有底部列），左右超出、主控台錯誤 0。測試：地圖相關 5 檔 101 通過、1 略過；隱私權相關 3 檔 29 通過。完整測試沒有跑。
+- 下一步：「224 個會改資料的按鈕實點＋六種身分真人流程」估約 5～6 小時，已回報等使用者選範圍。
+
+## 2026-12-01｜Claude｜AI 總覽積木卡改成 U4 清透玻璃卡、拿掉左側色線（分支 claude/p1201-walkthrough-audit）
+
+- 目標：`/admin/ai-overview` 上排「目前狀態」四塊用左側 4px 色線，違反「不做左線卡片」的定案；積木卡也還是白底 6px 圓角，跟系統總覽的 U4 卡不一致。
+- 修改檔案：`app/static/css/admin-ai-overview.css`。`.brick` 改用 `--card-glass`＋`--card-blur`、圓角 `--card-r`（12px）、外框 `--card-line`（同 `admin_dashboard.html` 的 U4 卡）；`.brick--status` 拿掉左線，改成整圈細框帶主色（55% 透明）。只動這一頁自己的樣式，沒碰共用 CSS。
+- 量測（測試站 5167）：375／768／1280 小可點元件都是 0、左右超出 0、主控台錯誤 0。截圖：`instance/ui-audit/2026-12-01/u4-ai-overview/`。
+- 驗證結果：`test_admin_ai_hub.py`、`test_admin_ai_switches.py`、`test_g_fix1_core.py` 共 73 項全部通過。
+- 下一步：無。
+
+## 2026-12-01｜Claude｜學生首頁「備審資料」小連結補到 44px（分支 claude/p1201-walkthrough-audit）
+
+- 目標：首頁「待確認」那行說明裡的「備審資料」連結只有字高 15px，手機與平板量到 1 個太小的可點元件。
+- 修改檔案：`app/static/css/student-v2/home-desk.css` 加 `.today__stats small a`（44px 高，做法同旁邊的「待確認」）。`.today__stats` 只在 `student_home.html`；`home-desk.css` 只有學生首頁與實習履歷載入，實習履歷沒有這個區塊。
+- 量測（測試站 5187，新版量法）：學生首頁可點元件 <40px：375：1 → 0；768：1 → 0；1280：0。左右超出、頁內小捲軸、主控台錯誤都是 0；實習履歷仍是 0。截圖：`instance/ui-audit/2026-12-01/student-regress/after-home/`（`today_stats_375.png`、`today_stats_1280.png` 為那一行特寫，版面沒跑掉）。
+- 驗證結果：相關 5 個測試檔 54 項，53 通過、1 失敗；失敗的是 `tests/test_walk_fix_b_transcript.py::test_c2_pending_note_points_returned_reviews_to_targets_page`，它要求連到 `/student/targets`，但模板在 `62ff4b16`（目標校系與備審資料拆兩項）就改連備審資料頁，跟本次無關，測試要另外跟著更新。
+- 下一步：更新上面那項舊測試的預期網址。
+
+## 2026-12-01｜Claude｜教職員端手機、平板小按鈕補到 44px＋「達成率與預警」手機篩選收合（分支 claude/p1201-walkthrough-audit）
+
+- 目標：走查量到管理員、主任、科助有多頁可點元件不到 40px（蘋果檢查表第 15 條要 44px）；「達成率與預警」手機第一屏被四個下拉選單佔滿。
+- 量測方式：測試站 5167（`instance/demo-5167.db`，不影響別人），和 `scripts/walkthrough/ui_audit.py` 同標準（寬 <1024、高 <40、寬 <300、有文字），另列出每個元件的文字與 class。
+- 改前量到的元件（375／768 相同，除 AI 總覽）：
+  - `/admin/dashboard`：「從這裡開始」裡 7 個文字連結（批次新增學生、帳號管理×2、新增導師與科辦帳號、導師班級、一般設定、操作紀錄），21px。
+  - `/admin/ai-overview`：積木標題 `.brick__go` 21px、`.brick__where` 小連結 19px，375 共 16、768 共 19。
+  - `/admin/ai`：表格「啟用」核取方塊 5 個 13px；「AI 模型設定」連結 19px。
+  - `/admin/accounts`（含 `?role=`、`?page=2`）：頂端「批次新增學生」「轉科帳號查詢與核對案件」21px；「登入方式」單選鈕 2 個 13px。
+  - `/staff/certificates/new`：「← 回電子獎狀清單」19px、「改文字或新增種類」17px（只有主任看得到）、種類單選鈕 5 個 13px。
+- 修改（全部只在那一頁自己的樣式裡，沒有改 `design-system.css`、`student-v2/staff.css`、`base.html`、`nav.html`，所以不牽動學生端、導師端；電腦版 ≥1024px 不變）：
+  - 文字連結：手機、平板上下加 12～14px 點擊範圍（行內元素的上下內距不推版面、不放大字）；總覽的清單列距拉開，避免相鄰連結的點擊範圍重疊。
+  - AI 總覽積木標題：`inline-block`＋上下內距 12px、負邊距抵銷，版面不變。
+  - 核取方塊、單選鈕：方框維持 20px 寬，元件高度撐到 44px（Chrome 畫出來仍是正常大小的方框）；AI 設定的核取方塊外包 `label.ai-enable`，點擊框 44×44。外殼的 `label > input[type=checkbox]` 規則權重較高，頁面規則加上 `[data-ai-settings]` 才蓋得過。
+  - `/staff/meeting`：比照 W01 全年級學生頁，手機（≤640px）篩選區收成一列「按班級・全部學生｜篩選▾」，有套用條件（年級、班級、入學學年度或分組不是班級）時伺服器端直接展開並顯示「篩選（N）」；平板、電腦照舊。開關程式寫在頁面裡，不用改共用 JS。
+  - 檔案：`app/templates/admin_dashboard.html`、`admin_ai.html`、`admin_accounts.html`、`staff_certificate_issue.html`、`staff_meeting.html`、`app/static/css/admin-ai-overview.css`、`staff-meeting.css`、`tests/test_meeting_stats.py`（新增手機篩選收合測試）。
+- 量測結果（<40px 可點元件，375／768；1280 都是 0；左右超出、主控台錯誤三寬度都是 0）：
+  - 管理員總覽：7／7 → 0／0。
+  - AI 總覽：16／19 → 0／0。
+  - AI 設定：6／6 → 0／0。
+  - 帳號管理（三種網址）：4／4 → 0／0。
+  - 開立電子獎狀：主任 7／7、科助 6／6 → 0／0。
+  - 達成率與預警（主任，手機）：頁長 8.64 → 8.18 屏；「合計」卡從第 729px（第一屏外）移到第 361px（第一屏看得到）。實點：預設收起、點「篩選」展開、再點收起；網址帶 `grade=5` 時直接展開、按鈕顯示「篩選（1）」。
+  - 截圖：`instance/ui-audit/2026-12-01/tap44/before/`、`after/`（每頁 375／768／1280 第一屏＋整頁；另有 `chief_meeting_375_open.png`、`_filtered.png`），數字在兩個資料夾的 `measure.json`。
+- 驗證結果：相關 15 個測試檔 233 項全部通過；新增測試後 `tests/test_meeting_stats.py` 12 項通過。完整測試沒有跑。
+- 另外看到（沒改）：AI 總覽的狀態積木 `.brick--status` 用了左側 4px 色線，和「不做左線卡片」的規定不合；`/privacy` 教職員登入時頂端列不同（P3，走查已記錄）。
+- 下一步：合併由主對話統一做；AI 總覽左側色線要不要換成 U4 玻璃卡，由使用者決定。
+
+## 2026-12-01｜Claude｜學生端 W 系列回歸檢查與小按鈕修正（分支 claude/p1201-walkthrough-audit）
+
+- 目標：確認組員提交 `0c38f5e7`、`1c8de20e` 有沒有把 11-30 學生端 W 系列修正蓋掉；處理走查量到的實習履歷 51 個、升學路線比較 11 個、搜尋 5 個太小的可點元件。
+- W 系列逐條比對（用 `git show <原提交> | git apply --check -R` 檢查改動是否還在，再看後續差異）：
+  - W04 實習履歷（`f719ff2f`）：確認仍在。`resume-phone.css` 後來只被 `d3e22464` 追加 `[data-evidence-import]`，沒刪東西。
+  - W05 自傳頁：被蓋掉，已在 `85183f5c` 補回（前一節）。
+  - W06 行事曆（`b1cf4291`）：確認仍在。
+  - W07／W09 學生手機底部列、短頁多捲（`0abbf4e0`）：確認仍在。`student-sidebar.css` 後來只有追加（資料更新提示移到下方、底部列加文字）。
+  - W08 畢業門檻科目清單列（`fbe6238e`）：確認仍在。
+- 實習履歷 51 個不是被蓋掉：走查用的是 `integration-1126` 裡的舊版 `ui_audit.py`，沒有排除 `inert` 鎖住的紙本預覽（33 個），勾選框也只量 22px 的框、沒看 48px 的整列（18 個）。本分支的 `.claude/skills/ui-tester/scripts/ui_audit.py` 早在 `7fb9a434` 修過，用它重量是 0。頁面沒改。
+- 修改：
+  - 升學路線比較：`.pathways__chip` 加 `min-height: 44px`；出處連結的段落加 `pathway-card__sources`，手機與平板（≤1023px）連結改成 44px 高。改在 `app/static/css/design-system.css`，但 `.pathways__*`、`.pathway-card*` 只有 `student_pathways.html` 用，不牽動其他頁。
+  - 搜尋：`.ssearch__suggest a`（常用關鍵字）改成 44px 高；`student-search-page.css` 只有搜尋頁載入。
+- 量測（測試站 5187，新版量法，可點元件 <40px；左右超出、頁內小捲軸（不含教職員側欄）、主控台錯誤三頁三寬度都是 0）：
+  - 實習履歷：375：0 → 0；768：0 → 0（舊量法 51）。
+  - 升學路線比較：375：10 → 0；768：9 → 0（舊量法 11）。
+  - 搜尋：375：5 → 0；768：5 → 0。
+  - 順便量：行事曆、畢業門檻 0；學生首頁 1（「備審資料」文字連結 15px，不在本次範圍）。
+  - 截圖：`instance/ui-audit/2026-12-01/student-regress/before/`、`after/`（各頁 375／768／1280 整頁）。
+- 地圖找學校：學校圓點手機 10px，沒改（點縣市會跳出學校清單面板，算有替代路徑）。
+- 另外看到（改前就有，沒改）：搜尋頁手機頂端列的搜尋框會展開成一格，下面多一個只有「/」的小框；在頂端列（`nav.html` 範圍）。
+- 驗證結果：相關 11 個測試檔 211 項，209 通過、1 略過、1 失敗；失敗的是 `tests/test_link_preview.py::test_w4_link_mode_has_parentheses`，它讀 `student_portfolio_form.html`，本次沒碰。完整測試沒有跑。
+- 下一步：搜尋頁頂端列多出的框交給改頂端列的人；學生首頁「備審資料」小連結可順手補高度。
+
+## 2026-12-01｜Claude｜全體使用者走查＋按了看不到、入口、鍵盤、按鈕實點、側欄改名同步（分支 claude/p1201-walkthrough-audit）
+
+- 目標：使用者怕今天的三種問題（按了看不到、功能找不到入口、圖示歪）在別處也有，要對六種身分做手機、平板、電腦走查，並查鍵盤打字、功能按鈕會不會壞；中途補充：側欄用鉛筆改名，頁面標題也要跟著改。完整報告：`docs/05_交接與專案管理/全站走查報告_2026-12-01.md`（X01～X15）。
+- 走查：測試站 5121，171 頁 × 375／768／1280，截圖 531 張＋捲動帶 282 張；錨點實點 180 個、輸入框 648 個（iPhone、iPad、安卓）、功能按鈕實點 2065 次（報錯 0、沒反應 0）。左右超出、主控台錯誤都是 0。工具放在 `scripts/walkthrough/`（從測試員技能複製後加了四種檢查）。
+- 修改：
+  - 側欄改名同步（X04）：`app/static/js/layout-v3/sidebar-sort.js` 改名當下與開頁時同步大標題、麵包屑、分頁標題。
+  - 導師自傳、實習履歷一覽手機改一列一張卡、送審沒附自傳加「去確認送審」（X01）：新增 `app/static/css/teacher-lists.css`，改 `teacher_autobiographies.html`、`teacher_internship_resumes.html`。
+  - 導師完整備審頁手機不再頁中頁、目錄點了是打開清單（X02）：`app/static/css/portfolio-view.css`（只加在 ≤720px 區塊）、`app/static/js/teacher-portfolio-outline.js`。
+  - 補回被組員 `0c38f5e7` 蓋掉的 W05 自傳頁修正，工具列太擠時「全景」「段落工具」也收進「更多」（X03）：`student_autobiography.html`、`a4-fit.js`、`bio-fusion5.js`、`autobiography-preview-mode.js`、`bio-style.js`、`layout-v3/a4-fullscreen.js`、`autobiography-scroll.css`。
+  - 打字時收起「我的檔案」鈕與資料更新提示（X05、X06）：`app/static/css/design-system.css` 打字模式區塊（只在手機、平板輸入時生效）。
+  - 按了看不到（X07、X08、X14）：`student_home.html` 改連匯入獎懲（`tests/test_journey_home.py` 同步）、`app/static/js/student-v2/gap.js` 載完再對準、`admin_dashboard.html` 數量 0 的待辦不帶 #。
+  - 主任公告頁大標改「發布公告」（X13）：`admin_announcements.html`、`admin_announcement_form.html`；達成率與預警手機合計排第一、比率 2×2（X09）：`app/static/css/staff-meeting.css`。
+- 驗證：相關測試 10 個檔 161 通過；`test_autobiography_fusion5.py` 與 `test_walk_fix_d.py` 40 通過、2 失敗（`test_walk_fix_d.py` 那 2 項在起點 `af673371` 就失敗，和這次無關）。完整測試沒有跑。修好的頁重新截圖 23 張在 `instance/ui-audit/2026-12-01/fixed/`，數字見報告。
+- 分支對話（使用者要求拆開加快）：[學生端：W 系列被蓋掉檢查與小按鈕](#local_d71fcc93-14a7-45fa-9235-8c813374ea40)（X11，順便查其他 W 修正有沒有也被蓋掉）、[教職員端：小按鈕與達成率第一屏](#local_1abfe158-4c14-4825-9c16-80421ad9adb7)（X10、X09 剩下的篩選區），各在自己的分支提交。
+- 下一步：兩個分支對話完成後，經使用者同意再合進本分支；之後合進展示分支、推送（先問推到哪裡）、重開公開站。導師學生個人頁的 3 個小按鈕已寫進報告給 teacher-detail-design。
 
 ## 2026-11-30｜Claude｜Google 名字去學號、導師自傳一覽接上組員的完整備審頁、側欄鉛筆置中（分支 claude/p1201-google-name）
 

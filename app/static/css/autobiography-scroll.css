@@ -220,3 +220,7 @@ html:not(.a4-full) .bio-editor-toolbar {
 
 /* 「資料有更新」小通知的兩顆鈕至少 44px */
 .data-toast :is(button, summary, a.button) { min-height: 44px; }
+
+/* 12-01 走查：收進「⋯ 更多」的鈕在選單裡用完整名稱（aria-label）顯示，旁邊的短字不要再重複；手機選單項目至少 44px */
+#bio-a4-panel .f5 .f5-more__menu > .f5-icon.is-in-more .f5-label { display: none; }
+#bio-a4-panel .f5 .f5-more__menu > .is-in-more { min-height: 44px; }

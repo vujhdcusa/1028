@@ -111,7 +111,8 @@
         <label class="pv-inline-photo"><input type="checkbox" name="paper_hide_school_emblem" value="1"
           form="bio-draft-form" data-hide-cover-emblem{% if not data.cover.emblem %} checked{% endif %}> 隱藏{{ data.cover.emblem_label }}</label>
         {% endif %}
-        <label class="pv-inline-photo">上傳學校照片／Logo<input type="file" accept="image/png,image/jpeg,image/webp" data-image-file></label>
+        {# 12-01 走查：教職員共用樣式會把檔案欄位強制顯示，A4 封面露出瀏覽器原生的「Choose File」→ 欄位藏起來，整個標籤當按鈕 #}
+        <label class="pv-inline-photo pv-inline-photo--file">上傳學校照片／Logo<input class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" data-image-file></label>
         <span class="small" data-image-status role="status"></span>
         {% endif %}
       </div>

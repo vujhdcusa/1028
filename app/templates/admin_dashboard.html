@@ -67,7 +67,7 @@
     <details class="ov-fold">
       <summary>沒事的 {{ clear|length }} 項</summary>
       <ul class="ov-fold__list">
-        {% for todo in clear %}<li><a href="{{ todo.href }}" data-admin-todo="{{ todo.key }}">{{ todo.label }}</a><small>{{ todo.hint }}</small></li>{% endfor %}
+        {% for todo in clear %}<li><a href="{{ todo.href.split('#')[0] }}" data-admin-todo="{{ todo.key }}">{{ todo.label }}</a><small>{{ todo.hint }}</small></li>{% endfor %}
       </ul>
     </details>
     {% endif %}
@@ -127,6 +127,12 @@
   .ov-fold__list { list-style: none; margin: 0; padding: 0 1rem .75rem; display: grid; gap: .5rem; }
   .ov-fold__list li { display: grid; gap: .1rem; }
   .ov-fold__list small { color: var(--muted); }
+  /* 12-01 走查：手機、平板上「從這裡開始」與「沒事的 N 項」的文字連結只有 21px 高 → 上下加 12px 點擊範圍（不放大字、不推版面），列距拉開避免相鄰連結重疊 */
+  @media (max-width: 1023.98px) {
+    .ov-guide li a, .ov-fold__list a { padding-block: 12px; }
+    .ov-guide ol, .ov-guide ul { gap: .9rem; }
+    .ov-fold__list { gap: .9rem; }
+  }
   @media (max-width: 560px) {
     .ov-grid { grid-template-columns: 1fr; }
     .ov-card__go { display: none; }

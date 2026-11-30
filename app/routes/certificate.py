@@ -261,7 +261,7 @@ def staff_approve_selected():
         _notify_student(cert)
         audit_service.record(user, "certificate.approve", "award_certificate", cert.id)
     db.session.commit()
-    flash(f"已核准 {len(certs)} 張電子獎狀，學生已收到通知。" if certs else "沒有勾選待核准的獎狀。")
+    flash(f"已核准 {len(certs)} 張電子獎狀，學生已收到通知。" if certs else "沒有勾選待核准的獎狀。", "message" if certs else "warning")
     return redirect(url_for("certificate.staff_list"))
 
 

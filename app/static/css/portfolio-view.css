@@ -930,6 +930,8 @@ body:has(.pv-shell--embedded) :is(.sv2-tabbar, .skip-link, .bg-squares, [data-as
 /* 2026-11-26 報告前檢查：還沒放照片時 <img> 帶 hidden，但被別的 display 規則蓋過，畫出破圖小圖示 */
 .pv-resume-sheet__photo img[hidden] { display: none; }
 .pv-inline-photo input { max-width: 100%; }
+.pv-inline-photo--file { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .8rem; border: 1px solid var(--line, #cfc6b8); border-radius: 10px; background: var(--card, #fff); cursor: pointer; }
+.pv-inline-photo--file:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media print { .pv-inline-photo { display: none !important; } }
 
 /* 證照證明章的證照圖片：兩欄格、圖下寫名稱，和 Word 匯出一樣（測試報告 T01） */
@@ -1467,6 +1469,15 @@ body:has(.teacher-portfolio-shell) main#main-content { max-width: none; }
     grid-template-rows: auto auto minmax(0, 1fr);
   }
   .teacher-portfolio-outline { height: auto; max-height: 11rem; }
+  /* 12-01 走查 X11：手機上目錄 176px、備審 415px 各自在小框裡捲（頁中頁）→ 整份跟著整頁捲；目錄預設收起（JS），
+     展開時全部列出不再另外捲；「回自傳審閱」不要擠成三行 */
+  .teacher-portfolio-layout { height: auto; overflow: visible; }
+  .teacher-portfolio-paper { height: auto; overflow: visible; }
+  .teacher-portfolio-outline { max-height: none; overflow: visible; }
+  .teacher-portfolio-outline summary { min-height: 44px; display: flex; align-items: center; }
+  .teacher-portfolio-bar { flex-wrap: wrap; }
+  .teacher-portfolio-bar .button { white-space: nowrap; min-height: 44px; }
+  .teacher-portfolio-paper [id] { scroll-margin-top: 5.5rem; }  /* 跳過去時不要被上方頂端列蓋住標題 */
 }
 @media print {
   .teacher-portfolio-layout, .teacher-portfolio-paper { display: block; height: auto; overflow: visible; }

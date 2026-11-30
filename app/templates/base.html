@@ -67,8 +67,9 @@
     {% block navigation %}{% endblock %}
     <main id="main-content">
       {# 做完一件事後的結果（例如「已儲存 3 門課程。準備度 20% → 45%」） #}
-      {% with messages = get_flashed_messages() %}{% if messages %}
-      <div class="flash-stack" role="status">{% for message in messages %}<p class="flash"><span aria-hidden="true">✓</span> {{ message }}</p>{% endfor %}</div>
+      {# 12-01 走查：沒做成、要注意的訊息（分類 warning／error）不再打勾，改用驚嘆號＋黃框，讀屏會馬上念 #}
+      {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+      <div class="flash-stack" role="status">{% for category, message in messages %}{% set warn = category in ("warning", "error") %}<p class="flash{% if warn %} flash--warn{% endif %}"{% if warn %} role="alert"{% endif %}><span aria-hidden="true">{{ "!" if warn else "✓" }}</span> {{ message }}</p>{% endfor %}</div>
       {% endif %}{% endwith %}
       {% block content %}{% endblock %}
     </main>
