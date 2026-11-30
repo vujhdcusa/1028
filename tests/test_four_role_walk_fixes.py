@@ -139,7 +139,8 @@ def test_assistant_launcher_is_placed_again_after_mobile_tab_bar_exists():
     script = (ROOT / "app/static/js/assistant-window.js").read_text(encoding="utf-8")
     template = (ROOT / "app/templates/partials/assistant.html").read_text(encoding="utf-8")
     assert "filename='js/assistant-window.js') }}\" defer" in template
-    assert "document.querySelector('.sv2-tabbar')" in script
+    # 11-28 新版版面的底部列是 .v3-tabbar，兩種都要找
+    assert "'.sv2-tabbar, .v3-tabbar'" in script
     assert "tabRect.top - 12" in script
     assert "addEventListener('resize', viewport)" in script
     assert script.strip().endswith("viewport();\n});")

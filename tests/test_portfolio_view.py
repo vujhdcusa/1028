@@ -88,7 +88,9 @@ def test_paper_material_can_be_reused_and_removed_per_chapter(app):
         word = Document(build_package_docx(student, target))
         assert sum(p.text == fact["text"] for p in word.paragraphs) == 3
         resume = portfolio_view.build(student, target)["resume"]
-        fields = {row.cells[0].text: row.cells[1].text for row in word.tables[1].rows}
+        # 11-30 組員改版封面後，簡歷表變成 Word 第一個表格；用「學生姓名」找，不寫死位置
+        resume_table = next(t for t in word.tables if t.cell(0, 0).text == "學生姓名")
+        fields = {row.cells[0].text: row.cells[1].text for row in resume_table.rows}
         assert fields == {"學生姓名": resume["name"], "就讀班級": resume["class_name"]}
         assert fields == {"學生姓名": "僅為測試資料", "就讀班級": "測試班級"}
         draft_id = draft.id
@@ -140,7 +142,8 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
         foreign_id = autobiography_images.save_image(student.id + 10000, BytesIO(picture_bytes))
 
     editor = client.get(f"/student/autobiography?program_id={program_id}").get_data(as_text=True)
-    assert 'data-chapter-image-upload="06"' in editor and 'data-chapter-image-upload="07"' in editor
+    # 11-30 組員改版：證照章（06）改成每張證照各自「插入照片／從我的檔案選擇」，整章上傳只留在競賽章（07）
+    assert 'data-chapter-image-upload="07"' in editor
     assert f'data-import-chapter-image="/student/internship-resume/import/{source_id}"' in editor
     assert f'data-import-chapter-image="/student/autobiography/import-evidence/{evidence_id}"' in editor
     assert f'<img src="/student/learning-profile/documents/{source_id}/view"' in editor
@@ -159,9 +162,12 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
     })
     assert response.status_code == 302
     preview = client.get(f"/student/portfolio-view/{program_id}").get_data(as_text=True)
-    for chapter, image in (("06", imported), ("07", contest), ("07", uploaded)):
+    for chapter, image in (("07", contest), ("07", uploaded)):
         section = preview.split(f'id="chapter-{chapter}"', 1)[1].split('</section>', 1)[0]
         assert f'src="{image["url"]}"' in section
+    # 11-30 組員改版：證照章（06）的照片改掛在每張證照底下，新的整章圖片不再收（前端選 06 時會改問要放哪張證照）
+    credential_chapter = preview.split('id="chapter-06"', 1)[1].split('</section>', 1)[0]
+    assert f'src="{imported["url"]}"' not in credential_chapter
     assert foreign_id not in preview
     with app.app_context():
         student = User.query.filter_by(username="stu").one()
@@ -175,7 +181,7 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
                 in_materials = paragraph.text == "補充素材"
             if in_materials:
                 images += len(paragraph._p.xpath(".//w:drawing"))
-        assert images == 3
+        assert images == 2  # 只剩競賽章兩張；證照章新圖片改掛在各張證照下
 
 
 def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp_path):
@@ -215,16 +221,20 @@ def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp
         image_id, webp_id, pdf_id, draft_id = (d.id for d in documents)
         target = db.session.get(AdmissionProgram, program_id)
         word = Document(build_package_docx(student, target))
-        image_table = next(table for table in word.tables if "測試圖片證照" in table.cell(0, 0).text
-                           and "w:drawing" in table._tbl.xml)
-        word_images = sum(len(table._tbl.xpath(".//w:drawing")) for table in word.tables)
-        assert image_table.style.name == "Normal Table"
+        # 11-30 組員改版：Word 證照清單改成「證照名稱標題＋資訊＋照片段落」，不再放在表格裡
+        paragraphs = word.paragraphs
+        start = next(i for i, p in enumerate(paragraphs) if p.text == "證照清單")
+        end = next((i for i, p in enumerate(paragraphs[start + 1:], start + 1)
+                    if p.style.name.startswith("Heading") and p.style.name < "Heading 3"), len(paragraphs))
+        section = paragraphs[start:end]
+        assert any(p.text == "測試圖片證照" for p in section)
+        word_images = sum(len(p._p.xpath(".//w:drawing")) for p in section)
 
     for url in (f"/student/autobiography?program_id={program_id}", f"/student/portfolio-view/{program_id}"):
         html = client.get(url).get_data(as_text=True)
         chapter = html.split('id="chapter-06"', 1)[1].split('data-chapter-materials', 1)[0]
         assert f'src="/student/learning-profile/documents/{image_id}/view"' in chapter
         assert f'src="/student/learning-profile/documents/{webp_id}/view"' in chapter
-        assert "測試圖片證照" in chapter.split("pv-credential-images", 1)[1]
+        assert "測試圖片證照" in chapter
         assert f"/documents/{pdf_id}/view" not in chapter and f"/documents/{draft_id}/view" not in chapter
     assert word_images == 2
