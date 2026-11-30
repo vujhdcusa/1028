@@ -34,16 +34,17 @@
 {% set evidence_total = documents|length + records_with_evidence|length %}
 
 <section class="work-shell tsd" data-work-role="teacher" data-teacher-student>
+  {# 頁首：大標題放姓名；其他頁面是灰底小按鈕，不搶姓名的份量 #}
   <header class="work-heading tsd-head" data-no-tip data-viewing-student aria-label="目前查看的學生" data-tour="正在查看的學生。右邊可以開資料摘要、實習履歷與缺曠合計。" data-tour-order="1">
     <div class="tsd-head__who">
-      <a class="tsd-head__back" href="{{ url_for('main.teacher_dashboard') }}">← 本班學生</a>
+      <a class="tsd-head__back" href="{{ url_for('main.teacher_dashboard') }}">‹ 本班學生</a>
       <h1>{{ student.display_name }}</h1>
       <p class="tsd-head__meta"><span>學號 {{ p.student_no if p and p.student_no else "未填" }}</span>{% if p and p.class_name %}<span>{{ p.class_name }}</span>{% endif %}</p>
     </div>
     <nav class="tsd-head__links" aria-label="這位學生的其他頁面">
-      {% if teacher_can("student_summary") %}<form method="post" action="{{ url_for('teacher.student_summary', student_id=student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="tsd-linkbtn" type="submit" title="僅在本機統計，不傳送學生個人資料。">資料摘要</button></form>{% endif %}
-      <a href="{{ url_for('teacher.internship_resume_view', student_id=student.id) }}">實習履歷</a>
-      <a href="{{ url_for('attendance.advisor_records', student_id=student.id) }}">缺曠合計</a>
+      {% if teacher_can("student_summary") %}<form method="post" action="{{ url_for('teacher.student_summary', student_id=student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="tsd-headbtn" type="submit" title="僅在本機統計，不傳送學生個人資料。">資料摘要</button></form>{% endif %}
+      <a class="tsd-headbtn" href="{{ url_for('teacher.internship_resume_view', student_id=student.id) }}">實習履歷</a>
+      <a class="tsd-headbtn" href="{{ url_for('attendance.advisor_records', student_id=student.id) }}">缺曠合計</a>
     </nav>
   </header>
 
@@ -51,20 +52,20 @@
   {% if notice %}<p class="alert mb-1" role="alert">{{ notice }}</p>{% endif %}
   {% if request.args.get("saved") %}<p class="notice mb-1" role="status">自傳已存成新的一版，學生看得到你改了哪裡。</p>{% endif %}
 
-  <div class="tsd-todo{% if not (todo.items or todo.comments or todo.grad_gap or open_cases) %} tsd-todo--clear{% endif %}" data-teacher-todo data-tour="等你處理的事都列在這一行，點了直接到那裡。" data-tour-order="2">
-    <strong>等你處理</strong>
-    {% if todo.items or todo.comments or todo.grad_gap or open_cases %}
-    <ul>
-      {% for label, href in todo.items %}<li><a href="{{ href }}">{{ label }}</a></li>{% endfor %}
-      {% if todo.comments %}<li><a href="{{ todo.comment_url }}">自傳段落留言 {{ todo.comments }} 則待回覆</a></li>{% endif %}
-      {% if open_cases %}<li><a href="#teacher-graduation">畢業門檻案件 {{ open_cases|length }} 件處理中</a></li>{% endif %}
-      {% if todo.grad_gap %}<li><a href="#teacher-graduation">畢業門檻 {{ todo.grad_gap }} 項有缺口</a></li>{% endif %}
+  {# 等你處理：每件事一列，點整列就到那裡 #}
+  {% set has_todo = todo.items or todo.comments or todo.grad_gap or open_cases %}
+  <section class="tsd-group tsd-todo{% if not has_todo %} tsd-todo--clear{% endif %}" aria-labelledby="tsd-todo-title" data-teacher-todo data-no-tip data-tour="等你處理的事都列在這裡，點一列直接到那裡。" data-tour-order="2">
+    <h2 class="tsd-group__title" id="tsd-todo-title">等你處理</h2>
+    <ul class="tsd-list">
+      {% for label, href in todo.items %}<li><a class="tsd-row" href="{{ href }}"><span class="tsd-dot tsd-dot--warn" aria-hidden="true"></span><span class="tsd-row__text">{{ label }}</span><span class="tsd-row__chev" aria-hidden="true">›</span></a></li>{% endfor %}
+      {% if todo.comments %}<li><a class="tsd-row" href="{{ todo.comment_url }}"><span class="tsd-dot tsd-dot--warn" aria-hidden="true"></span><span class="tsd-row__text">自傳段落留言 {{ todo.comments }} 則待回覆</span><span class="tsd-row__chev" aria-hidden="true">›</span></a></li>{% endif %}
+      {% if open_cases %}<li><a class="tsd-row" href="#teacher-graduation"><span class="tsd-dot tsd-dot--warn" aria-hidden="true"></span><span class="tsd-row__text">畢業門檻案件 {{ open_cases|length }} 件處理中</span><span class="tsd-row__chev" aria-hidden="true">›</span></a></li>{% endif %}
+      {% if todo.grad_gap %}<li><a class="tsd-row" href="#teacher-graduation"><span class="tsd-dot tsd-dot--danger" aria-hidden="true"></span><span class="tsd-row__text">畢業門檻 {{ todo.grad_gap }} 項有缺口</span><span class="tsd-row__chev" aria-hidden="true">›</span></a></li>{% endif %}
+      {% if not has_todo %}<li><span class="tsd-row"><span class="tsd-dot tsd-dot--ok" aria-hidden="true"></span><span class="tsd-row__text">目前沒有要你處理的事</span></span></li>{% endif %}
     </ul>
-    {% else %}
-    <span>目前沒有要你處理的事。</span>
-    {% endif %}
-  </div>
+  </section>
 
+  {# 分頁：分段控制器，一次只看一區 #}
   <nav class="tsd-tabs" role="tablist" aria-label="學生資料分頁" data-tsd-tabs data-tour="分四頁看：備審送審、畢業門檻、五年資料、佐證與原檔。" data-tour-order="3">
     <a role="tab" href="#teacher-targets" aria-controls="teacher-targets">備審送審<small>{{ targets|length }} 個校系</small></a>
     <a role="tab" href="#teacher-graduation" aria-controls="teacher-graduation">畢業門檻<small>{% if todo.grad_gap %}{{ todo.grad_gap }} 項有缺口{% else %}沒有缺口{% endif %}</small></a>
@@ -77,81 +78,86 @@
   {% for target in targets %}
   {% set gap = target.gap %}
   {% set snap = target.review.snapshot_json if target.review else none %}
+  {% set blocked = target.review and target.review.status == "pending" and (target.no_autobiography or target.autobiography_changed) %}
+  {% set status_tone = {"pending": "warn", "confirmed": "ok", "needs_revision": "danger"} %}
   <section data-feature-id="teacher-student-review" class="work-panel tsd-target" id="teacher-target-{{ target.program.id }}">
-    <div class="work-panel__head">
-      <div><h2>{% if target.preference_rank %}第 {{ target.preference_rank }} 志願 · {% endif %}{{ target.program.school_name }} {{ target.program.department_name }}</h2>
-        <p>{% if target.program.program_code.isdigit() %}志願代碼 {{ target.program.program_code }} · {% endif %}{{ target.program.admission_year }} 學年度 · {{ target.program.admission_category or "" }} · 準備度 {{ gap.readiness if gap.readiness is not none else "—" }}%</p></div>
-      <div class="record-card__actions">
-        {% if target.cancelled %}<span class="tag tag--danger">學生已取消這個目標</span>{% endif %}
-        {% if target.old %}<span class="tag" data-old-target>舊學年度</span>{% endif %}
-        {% if target.review %}{% set label, cls = review_text[target.review.status] %}<span class="tag {{ cls }}">{{ label }}</span>{% elif not target.old %}<span class="tag">學生尚未送出</span>{% endif %}
+    <div class="tsd-target__head">
+      <div>
+        <h2>{% if target.preference_rank %}第 {{ target.preference_rank }} 志願 · {% endif %}{{ target.program.school_name }} {{ target.program.department_name }}</h2>
+        <p class="tsd-sub" data-no-tip>{% if target.program.program_code.isdigit() %}志願代碼 {{ target.program.program_code }} · {% endif %}{{ target.program.admission_year }} 學年度{% if target.program.admission_category %} · {{ target.program.admission_category }}{% endif %} · 準備度 {{ gap.readiness if gap.readiness is not none else "—" }}%</p>
       </div>
+      <p class="tsd-status-list" data-no-tip>
+        {% if target.cancelled %}<span class="tsd-status tsd-status--danger">學生已取消這個目標</span>{% endif %}
+        {% if target.old %}<span class="tsd-status" data-old-target>舊學年度</span>{% endif %}
+        {% if target.review %}<span class="tsd-status tsd-status--{{ status_tone[target.review.status] }}">{{ review_text[target.review.status][0] }}</span>{% elif not target.old %}<span class="tsd-status">學生尚未送出</span>{% endif %}
+      </p>
     </div>
-    {% if target.old %}<p class="small muted">這是舊學年度簡章的校系，新的簡章已公布；送審紀錄保留，不需要再提醒準備。</p>{% endif %}
+    {% if target.old %}<p class="tsd-note">這是舊學年度簡章的校系，新的簡章已公布；送審紀錄保留，不需要再提醒準備。</p>{% endif %}
     {% if reminded == target.program.id %}<p class="notice mt-1" role="status">提醒已送出，學生點站內通知就會到這個校系的備審頁。</p>{% endif %}
 
-    {# 送審重點：一眼看到狀態、自傳版本、待處理留言，以及可以直接按的自傳操作 #}
-    <dl class="tsd-facts" data-review-summary>
-      <div><dt>送審紀錄</dt><dd>{% if target.review %}{{ review_text[target.review.status][0] }} · {{ target.review.requested_at|taipei_time("%Y-%m-%d %H:%M") }}{% else %}尚未送審{% endif %}</dd></div>
-      <div><dt>自傳版本</dt><dd>送審自傳：{% if snap and snap.autobiography %}第 {{ snap.autobiography.version }} 版{% else %}無{% endif %} · 目前自傳：{% if target.current_version %}第 {{ target.current_version }} 版{% else %}無{% endif %}{% if target.review and target.review.status == 'confirmed' %} · {% if target.review.autobiography_viewed is none %}未記錄是否查看{% elif target.review.autobiography_viewed %}你已查看{% else %}你未查看{% endif %}{% endif %}</dd></div>
-      <div><dt>段落留言</dt><dd>{% if target.open_comments %}<b>{{ target.open_comments }} 則待處理</b>{% else %}沒有待處理{% endif %}</dd></div>
+    {# 重點一覽：左邊名稱、右邊內容，一列一件事 #}
+    {% set gap_missing = gap["items"]|selectattr("status", "equalto", "missing")|map(attribute="name")|list %}
+    {% set gap_partial = gap["items"]|selectattr("status", "equalto", "partial")|map(attribute="name")|list %}
+    <dl class="tsd-rows" data-review-summary data-no-tip>
+      <div><dt>送審</dt><dd>{% if target.review %}{{ review_text[target.review.status][0] }} · {{ target.review.requested_at|taipei_time("%Y-%m-%d %H:%M") }}{% else %}尚未送審{% endif %}</dd></div>
+      <div><dt>自傳</dt><dd>{% if not target.current_version and not (snap and snap.autobiography) %}學生還沒有寫自傳{% else %}送審自傳：{% if snap and snap.autobiography %}第 {{ snap.autobiography.version }} 版{% else %}無{% endif %} · 目前自傳：{% if target.current_version %}第 {{ target.current_version }} 版{% else %}無{% endif %}{% endif %}{% if target.review and target.review.status == 'confirmed' %} · {% if target.review.autobiography_viewed is none %}未記錄是否查看{% elif target.review.autobiography_viewed %}你已查看{% else %}你未查看{% endif %}{% endif %}</dd></div>
+      {% if target.autobiography %}<div><dt>段落留言</dt><dd>{% if target.open_comments %}<b class="tsd-warn">{{ target.open_comments }} 則待處理</b>{% else %}沒有待處理{% endif %}</dd></div>{% endif %}
+      {% if gap["items"] %}<div data-gap-line><dt>評分項目</dt><dd>{% if gap_missing %}沒有資料：{{ gap_missing|join("、") }}{% endif %}{% if gap_missing and gap_partial %}；{% endif %}{% if gap_partial %}還差一點：{{ gap_partial|join("、") }}{% endif %}{% if not gap_missing and not gap_partial %}需要的資料都有了{% endif %}</dd></div>{% endif %}
     </dl>
+
+    {# 自傳：主要動作是「看自傳、留意見」，完整備審和版本紀錄是次要 #}
     {% if target.autobiography %}
     <p class="tsd-actions">
-      <a class="button button--small button--line" href="{{ url_for('teacher.autobiography_edit', student_id=student.id, output_id=target.autobiography.id) }}">修改文字、段落註解{% if target.open_comments %}（{{ target.open_comments }} 則待處理）{% endif %}</a>
-      <a class="button button--small button--line" href="{{ url_for('teacher.autobiography_versions', student_id=student.id, program_id=target.program.id) }}">版本紀錄與修改內容</a>
+      <a class="tsd-btn tsd-btn--primary" href="{{ url_for('teacher.autobiography_edit', student_id=student.id, output_id=target.autobiography.id) }}">看自傳、留意見{% if target.open_comments %}（{{ target.open_comments }} 則待處理）{% endif %}</a>
+      <a class="tsd-btn" href="{{ url_for('teacher.portfolio_preview', student_id=student.id, output_id=target.autobiography.id) }}">看完整備審</a>
+      <a class="tsd-textlink" href="{{ url_for('teacher.autobiography_versions', student_id=student.id, program_id=target.program.id) }}">版本紀錄</a>
     </p>
-    {% else %}
-    <p class="small muted" data-no-tip>學生還沒有寫自傳。</p>
     {% endif %}
 
     {% if snap %}
     <div class="tsd-change" data-no-tip>
-      <p class="small">送審內容是 {{ target.review.requested_at|taipei_time("%Y-%m-%d %H:%M") }} 送出時的資料{% if snap.autobiography %}，自傳依據第 {{ snap.autobiography.version }} 版{% if target.current_version and target.current_version != snap.autobiography.version %}（目前第 {{ target.current_version }} 版）{% endif %}{% else %}，當時還沒有自傳{% endif %}。學生之後再改，這份內容不會變。</p>
       {% if target.diff %}
-      <p class="small"><b>和你 {{ target.previous.reviewed_at|taipei_time("%Y-%m-%d") if target.previous.reviewed_at else "" }} 確認的版本相比：</b></p>
+      <p class="tsd-change__title">和你 {{ target.previous.reviewed_at|taipei_time("%Y-%m-%d") if target.previous.reviewed_at else "" }} 確認的版本相比</p>
       <ul class="diff-list">
         {% for text in target.diff.added %}<li class="diff-list__add">新增：{{ text }}</li>{% endfor %}
         {% for text in target.diff.removed %}<li class="diff-list__remove">移除：{{ text }}</li>{% endfor %}
         {% if not target.diff.added and not target.diff.removed %}<li>資料沒有變動（可能只改了自傳文字）。</li>{% endif %}
       </ul>
       {% endif %}
+      <p class="tsd-note">送審內容是 {{ target.review.requested_at|taipei_time("%Y-%m-%d %H:%M") }} 送出時的資料{% if snap.autobiography %}，自傳依據第 {{ snap.autobiography.version }} 版{% if target.current_version and target.current_version != snap.autobiography.version %}（目前第 {{ target.current_version }} 版）{% endif %}{% endif %}；學生之後再改，這份內容不會變。</p>
     </div>
     {% endif %}
 
-    {# 評分項目：缺的直接寫出來，完整比對表才收合 #}
-    {% set gap_missing = gap["items"]|selectattr("status", "equalto", "missing")|map(attribute="name")|list %}
-    {% set gap_partial = gap["items"]|selectattr("status", "equalto", "partial")|map(attribute="name")|list %}
-    {% if gap["items"] %}
-    <p class="tsd-gapline" data-gap-line data-no-tip>
-      <b>評分項目</b>
-      {% if gap_missing %}<span>沒有資料：{{ gap_missing|join("、") }}</span>{% endif %}
-      {% if gap_partial %}<span>還差一點：{{ gap_partial|join("、") }}</span>{% endif %}
-      {% if not gap_missing and not gap_partial %}<span>需要的資料都有了</span>{% endif %}
-    </p>
-    {% endif %}
-
     {% if target.review and target.review.status == "pending" %}
-    {% if target.no_autobiography %}<p class="alert mt-1" role="alert" data-no-autobiography>學生還沒有自傳，所以不能按「確認」。請選「需要修改」，請學生先寫好自傳再重新送審。</p>{% endif %}
-    {% if target.autobiography_changed %}<p class="alert mt-1" role="alert" data-autobiography-changed>學生送審後自傳又存了新版本（目前第 {{ target.current_version }} 版），送審的那份已經不是最新的。請選「需要修改」，請學生重新送審後再確認。</p>{% endif %}
-    <form class="decision-form tsd-decision mt-1"{% if not todo.tour_form %}{% set todo.tour_form = true %} data-tour="選「確認」或「需要修改」，寫建議後按「送出」。" data-tour-order="4"{% endif %} method="post" action="{{ url_for('teacher.decide_review', review_id=target.review.id) }}">
+    {% set comment_error = request.args.get("comment_error") == target.review.id|string %}
+    <form class="decision-form tsd-decision"{% if not todo.tour_form %}{% set todo.tour_form = true %} data-tour="寫建議後，按「內容合理，確認」或「請學生修改」。" data-tour-order="4"{% endif %} method="post" action="{{ url_for('teacher.decide_review', review_id=target.review.id) }}" data-tsd-decision>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {# 記住導師看到的是哪個時間點的送審內容；學生之後又更新，按確認會被擋下 #}
       <input type="hidden" name="taken_at" value="{{ (target.review.snapshot_json or {}).get('taken_at', '') }}">
+      {% if blocked %}
+      {# 2026-11-30：不能確認時不顯示「確認」，只留一個能做的動作，原因只講一次 #}
+      <input type="hidden" name="decision" value="needs_revision">
+      {% if target.no_autobiography %}
+      <p class="tsd-decision__title" role="alert" data-no-autobiography>學生還沒有自傳，要先寫好自傳再重新送審，才能確認。</p>
+      {% else %}
+      <p class="tsd-decision__title" role="alert" data-autobiography-changed>學生送審後自傳又存了新版本（目前第 {{ target.current_version }} 版），送審的那份已經不是最新的，要請學生重新送審。</p>
+      {% endif %}
+      {% else %}
       <p class="tsd-decision__title">這份送審要怎麼處理？</p>
-      {% if target.submitted_autobiography %}<p class="small muted" data-autobiography-hint>送審自傳在下方「查看自傳」，要不要看由你決定；不看也能確認。</p>{% endif %}
-      {# 11-26 走查：學生根本沒有自傳時，「我已查看自傳」沒有東西可看，不顯示 #}
-      {% if not target.no_autobiography %}<label class="choice"><input type="checkbox" name="autobiography_viewed" value="1" data-autobiography-viewed><span><b>我已查看自傳</b><small>沒勾選就記錄為「未檢視自傳」，學生會看到這個差別；不影響其他流程。</small></span></label>{% endif %}
-      <div class="choice-group">
-        <label class="choice"><input type="radio" name="decision" value="confirmed" required{% if target.autobiography_changed or target.no_autobiography %} disabled{% endif %}><span><b>內容合理，確認</b><small>{% if target.no_autobiography %}學生還沒有自傳，要等學生寫好再重新送審{% elif target.autobiography_changed %}自傳有新版，要等學生重新送審{% else %}學生可以產出正式備審資料{% endif %}</small></span></label>
-        <label class="choice"><input type="radio" name="decision" value="needs_revision"{% if target.autobiography_changed or target.no_autobiography %} checked{% endif %}><span><b>需要修改</b><small>請在下方寫下建議</small></span></label>
+      <label class="tsd-switch"><input type="checkbox" name="autobiography_viewed" value="1" data-autobiography-viewed><span class="tsd-switch__text"><b>我已查看自傳</b><small>沒打開這個開關，就記錄為「未檢視自傳」，學生會看到這個差別；不影響確認。</small></span><span class="tsd-switch__track" aria-hidden="true"></span></label>
+      {% endif %}
+      <label class="field tsd-field" id="review-comment-{{ target.review.id }}">給學生的建議{% if not blocked %}<small>（選「請學生修改」時要寫）</small>{% endif %}{% if comment_error %}<span class="field__error" role="alert" data-comment-error>請先寫建議（選「請學生修改」時，要寫下給學生的建議）</span>{% endif %}<textarea name="comment" data-comment-required{% if blocked or comment_error %} required{% endif %}{% if comment_error %} aria-invalid="true" autofocus{% endif %} placeholder="例如：競賽成果請補上獎狀照片；自傳可以多寫專題中負責的部分。">{% if target.no_autobiography %}請先寫好自傳，再到這個校系的備審頁重新送審，我再確認。{% elif target.autobiography_changed %}你送審後自傳又改了，請到這個校系的備審頁重新送審，我再確認新的版本。{% endif %}</textarea></label>
+      <div class="tsd-decision__buttons">
+        {% if blocked %}
+        <button data-feature-id="teacher-student-review-submit" class="tsd-btn tsd-btn--primary" type="submit">請學生修改</button>
+        {% else %}
+        <button class="tsd-btn" type="submit" name="decision" value="needs_revision" data-tsd-revise>請學生修改</button>
+        <button data-feature-id="teacher-student-review-submit" class="tsd-btn tsd-btn--primary" type="submit" name="decision" value="confirmed" data-tsd-confirm>內容合理，確認</button>
+        {% endif %}
       </div>
-      {% set comment_error = request.args.get("comment_error") == target.review.id|string %}
-      <label class="field" id="review-comment-{{ target.review.id }}">給學生的建議{% if comment_error %}<span class="field__error" role="alert" data-comment-error>請先寫建議（選「需要修改」時，要寫下給學生的建議）</span>{% endif %}<textarea name="comment" data-comment-required{% if target.autobiography_changed or target.no_autobiography or comment_error %} required{% endif %}{% if comment_error %} aria-invalid="true" autofocus{% endif %} placeholder="例如：競賽成果請補上獎狀照片；自傳可以多寫專題中負責的部分。">{% if target.autobiography_changed %}你送審後自傳又改了，請到這個校系的備審頁重新送審，我再確認新的版本。{% endif %}</textarea></label>
-      <div><button data-feature-id="teacher-student-review-submit" class="button" type="submit">送出</button></div>
     </form>
     {% elif target.review %}
-    {% if target.review.comment %}<p class="small mt-1"><b>你的建議：</b>{{ target.review.comment }}</p>{% endif %}
+    {% if target.review.comment %}<p class="tsd-note mt-1"><b>你的建議：</b>{{ target.review.comment }}</p>{% endif %}
     {% endif %}
 
     {# 其餘參考資料：需要時才點開 #}
@@ -159,7 +165,7 @@
       {% if gap["items"] %}
       {% set gap_counts = namespace(text=[]) %}
       {% for key in ["missing", "partial", "prepare", "complete"] %}{% set n = gap["items"]|selectattr("status", "equalto", key)|list|length %}{% if n %}{% set gap_counts.text = gap_counts.text + [status_text[key] ~ " " ~ n ~ " 項"] %}{% endif %}{% endfor %}
-      <details data-teacher-gap><summary>評分項目比對表（{{ gap["items"]|length }} 項{% if gap_counts.text %}：{{ gap_counts.text|join("、") }}{% endif %}）</summary>
+      <details class="tsd-fold" data-teacher-gap><summary>評分項目比對表（{{ gap["items"]|length }} 項{% if gap_counts.text %}：{{ gap_counts.text|join("、") }}{% endif %}）</summary>
       <div class="table-wrap">
         <table class="data-table">
           <thead><tr><th>評分項目</th><th>加權</th><th>情形</th><th>已有</th><th>缺少</th></tr></thead>
@@ -178,11 +184,11 @@
       </details>
       {% endif %}
       {% if snap %}
-      <details><summary>送審當下的資料（{{ snap.facts|length }} 筆）</summary>
+      <details class="tsd-fold"><summary>送審當下的資料（{{ snap.facts|length }} 筆）</summary>
         <ul class="rule-item-list">{% for fact in snap.facts %}<li><span>{{ fact.text }}</span></li>{% else %}<li>沒有已確認的資料。</li>{% endfor %}</ul>
       </details>
       {% if target.submitted_autobiography %}
-      <details data-submitted-autobiography data-autobiography-optional><summary>查看自傳（送審時第 {{ snap.autobiography.version }} 版，選擇性查看）</summary>
+      <details class="tsd-fold" data-submitted-autobiography data-autobiography-optional><summary>查看自傳（送審時第 {{ snap.autobiography.version }} 版，選擇性查看）</summary>
         {% for paragraph in target.submitted_autobiography.content_json.paragraphs %}<h3 class="h3 mt-1">{{ paragraph.title }}</h3><p class="version-text">{{ paragraph.text }}</p>{% for image_id in paragraph.images or [] %}<img class="bio-images__thumb" src="{{ url_for('student.autobiography_image', student_id=student.id, image_id=image_id) }}" alt="學生附圖">{% endfor %}{% endfor %}
       </details>
       {% endif %}
@@ -190,18 +196,18 @@
       {% if target.autobiography %}
       {% set auto = target.autobiography.content_json %}
       {% set editor_text = {"teacher": "你修改過", "student": "學生已修改儲存", "ai": "AI 草稿，學生尚未修改"} %}
-      <details><summary>目前的自傳全文：第 {{ target.current_version }} 版（{{ editor_text.get(auto.editor_role) or ("學生已修改儲存" if auto.edited else "AI 草稿，學生尚未修改") }}{{ "，示範草稿" if auto.provider == "demo" else "" }}）</summary>
+      <details class="tsd-fold"><summary>目前的自傳全文：第 {{ target.current_version }} 版（{{ editor_text.get(auto.editor_role) or ("學生已修改儲存" if auto.edited else "AI 草稿，學生尚未修改") }}{{ "，示範草稿" if auto.provider == "demo" else "" }}）</summary>
         {% for paragraph in auto.paragraphs %}<h3 class="h3 mt-1">{{ paragraph.title }}</h3><p>{{ paragraph.text }}</p>{% for image_id in paragraph.images or [] %}<img class="bio-images__thumb" src="{{ url_for('student.autobiography_image', student_id=student.id, image_id=image_id) }}" alt="學生附圖">{% endfor %}{% if paragraph.teacher_comment %}<blockquote class="teacher-comment"><b>你的意見：</b>{{ paragraph.teacher_comment }}</blockquote>{% endif %}{% endfor %}
       </details>
       {% endif %}
       {# 2026-11-25 T07：簡章提示每個校系都有一長串（手機約 1100px），收合 #}
       {% if portfolio_tips_for(target.program) %}
-      <details data-teacher-tips><summary>這所學校的備審，簡章這樣說</summary>
+      <details class="tsd-fold" data-teacher-tips><summary>這所學校的備審，簡章這樣說</summary>
       {% with program=target.program %}{% include "partials/portfolio_tips.html" %}{% endwith %}
       </details>
       {% endif %}
       {% if target.history %}
-      <details data-review-history><summary>歷次送審紀錄（{{ target.history|length }} 筆，僅供查看）</summary>
+      <details class="tsd-fold" data-review-history><summary>歷次送審紀錄（{{ target.history|length }} 筆，僅供查看）</summary>
         {% for item in target.history %}
         {% set old = item.review %}{% set old_snap = old.snapshot_json or {} %}
         <article class="snapshot-box mt-1">
@@ -217,7 +223,7 @@
       </details>
       {% endif %}
       {% if not target.cancelled and not target.old and teacher_can("remind") %}
-      <details class="target-remind" data-target-remind><summary>提醒學生準備這個校系</summary>
+      <details class="tsd-fold target-remind" data-target-remind><summary>提醒學生準備這個校系</summary>
         <form class="form-stack mt-1" method="post" action="{{ url_for('teacher.remind_target', student_id=student.id, program_id=target.program.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label class="field">提醒內容（已依缺件帶入，可以改；送出後學生會收到站內通知）<textarea name="message" maxlength="180" rows="3" required>{{ target.reminder_suggestion }}</textarea></label>
@@ -226,7 +232,7 @@
       </details>
       {% endif %}
       {% if target.review and target.review.status == "confirmed" %}
-      <details><summary>按錯了？撤回確認</summary>
+      <details class="tsd-fold"><summary>按錯了？撤回確認</summary>
         <form class="form-stack mt-1" method="post" action="{{ url_for('teacher.withdraw_review', review_id=target.review.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label class="field">撤回原因（會留下紀錄）<textarea name="reason" required placeholder="例如：按錯了，自傳還沒看完。"></textarea></label>
@@ -411,6 +417,15 @@
     });
   });
   window.addEventListener("hashchange", function () { fromHash(true); });
+  // 確認表單：按「請學生修改」才一定要寫建議，按「內容合理，確認」不用
+  document.querySelectorAll("[data-tsd-decision]").forEach(function (form) {
+    var area = form.querySelector("textarea[name=comment]");
+    var revise = form.querySelector("[data-tsd-revise]");
+    var confirm = form.querySelector("[data-tsd-confirm]");
+    if (!area) return;
+    if (revise) revise.addEventListener("click", function () { area.required = true; });
+    if (confirm) confirm.addEventListener("click", function () { area.required = false; });
+  });
   fromHash(true);
 })();
 </script>
