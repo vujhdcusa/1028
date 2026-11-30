@@ -33,6 +33,11 @@
       <div class="film__cap">
         <h1 class="film__title" id="story-1-title"><span>把五年，</span><span>拼成下一站。</span></h1>
         <p class="story-scene__lead">散落的每一件事，都能成為出發的線索。</p>
+        {# 11-30 指導老師：登入要放在中央、第一眼就看得到 #}
+        <div class="film__login">
+          <a class="button story-cta film__login-main" href="{{ url_for('main.login') }}">學生登入</a>
+          <a class="film__login-staff" href="{{ url_for('main.staff_login') }}">老師、科辦登入</a>
+        </div>
       </div>
     </section>
 

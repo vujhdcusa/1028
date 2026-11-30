@@ -27,6 +27,8 @@
   "autobio": ("自傳", url_for("student.autobiography"), "book"),
   "mydata": ("我的檔案", url_for("student.my_data"), "folder"),
 } %}
+{# 11-30 指導老師：只有圖示找不到首頁，每格下面加兩個字 #}
+{% set tab_short = {"home": "首頁", "plan": "升學", "review": "備審", "grad": "畢業", "awards": "獎狀", "autobio": "自傳", "mydata": "檔案"} %}
 {% set tabs = [] %}{% for k in nav_tab_keys(prefs) %}{% set _ = tabs.append((k,) + tab_all[k]) %}{% endfor %}
 {% set bubbles_default = [
   ("成績單", url_for("student.learning_profile_upload_page", type="transcript"), "file", "#378ADD", None),
@@ -42,11 +44,11 @@
 <nav class="v3-tabbar" aria-label="常用功能" data-v3-tabbar>
   <span class="v3-tab-ind" aria-hidden="true" data-v3-ind></span>
   {% for key, label, href, icon in tabs[:2] %}
-  <a class="v3-tab{% if tab_now == key %} is-on{% endif %}" href="{{ href }}" aria-label="{{ label }}" data-v3-label="{{ label }}"{% if tab_now == key %} aria-current="page"{% endif %}>{{ sicon(icon) }}</a>
+  <a class="v3-tab{% if tab_now == key %} is-on{% endif %}" href="{{ href }}" aria-label="{{ label }}" data-v3-label="{{ label }}"{% if tab_now == key %} aria-current="page"{% endif %}>{{ sicon(icon) }}<span class="v3-tab__text" aria-hidden="true">{{ tab_short[key] }}</span></a>
   {% endfor %}
   <span class="v3-tab v3-tab--slot" aria-hidden="true"></span>
   {% for key, label, href, icon in tabs[2:] %}
-  <a class="v3-tab{% if tab_now == key %} is-on{% endif %}" href="{{ href }}" aria-label="{{ label }}" data-v3-label="{{ label }}"{% if tab_now == key %} aria-current="page"{% endif %}>{{ sicon(icon) }}</a>
+  <a class="v3-tab{% if tab_now == key %} is-on{% endif %}" href="{{ href }}" aria-label="{{ label }}" data-v3-label="{{ label }}"{% if tab_now == key %} aria-current="page"{% endif %}>{{ sicon(icon) }}<span class="v3-tab__text" aria-hidden="true">{{ tab_short[key] }}</span></a>
   {% endfor %}
 </nav>
 <button type="button" class="v3-files{% if files_here %} is-here{% endif %}{% if files_here or review_here %} is-hidden-desk{% endif %}" data-v3-files aria-expanded="false" aria-controls="v3-bubbles" aria-label="我的檔案：選擇要放什麼資料"{% if files_here %} aria-current="page"{% endif %}>

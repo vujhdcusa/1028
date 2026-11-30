@@ -932,3 +932,11 @@ html[data-layout="v3"] body { display: flow-root; }
   }
   [data-layout="v3"] .v3-bubble--ask .v3-bubble__dot { width: 34px; height: 34px; }
 }
+
+/* 11-30 指導老師：手機底部列只有圖示，看不出哪個回首頁；圖示下面加兩個字 */
+.v3-tab__text { display: none; }
+@media (max-width: 720px) {
+  [data-layout="v3"] .v3-tab { flex-direction: column; gap: 1px; }
+  [data-layout="v3"] .v3-tab .sicon { width: 19px; height: 19px; }
+  [data-layout="v3"] .v3-tab__text { display: block; font-size: 11px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
+}
