@@ -78,6 +78,13 @@
 - 修改：`app/routes/main.py` Google 登入時去掉名字前後 6 位以上的學號數字（已存錯的帳號下次登入會自動改回）；`app/templates/teacher_autobiographies.html` 「看全文」改成「看完整備審」直接開組員的審閱頁，送審了但沒附自傳的寫「送審時沒有附自傳」；`app/templates/partials/staff_shell.html` 換成置中的鉛筆圖示；測試 `tests/test_school_google_login.py` 新增 4 種名字寫法、`tests/test_teacher_doc_pages.py` 改成確認新連結且頁面打得開。
 - 驗證：Google 登入相關 33 通過；導師自傳與履歷頁 4 通過。在公開站用示範導師確認過完整備審頁可開（狀態 200）。完整測試沒有跑。
 - 下一步：使用者同意後合進展示分支、推送、重開公開站。
+## 2026-11-30｜Claude｜正式 MySQL 遷移到最新版，資料表與欄位加上中文說明（分支 claude/p1201-db-comments）
+
+- 遷移（使用者要求）：正式庫 `smart_learning_portfolio` 從 `f20261127a01` 升到 `j20261129a01`（5 步：通行金鑰、身分組、Google 帳號備用密碼、學生選單排列、延畢生標示），程式用展示分支 `3a562ad2`。先完整備份 `instance\backups\smart_learning_portfolio-before-j20261129a01-20261130-183055.sql`，在副本 `slp_migrate_test_1130` 試跑成功才跑正式；77 張程式需要的表都在、欄位不缺，原本 75 張表筆數完全相同，系統平常的連線帳號讀得到新表。
+- 中文說明（使用者要求，phpMyAdmin 看得到中文）：新增 `app/content/db_comments.json`（由資料字典整理 77 張表、668 個欄位，補上 `user_nav_preferences` 與 `student_profiles.deferred_graduation`）、`scripts/apply_db_comments.py`（讀 SHOW CREATE TABLE 的欄位定義只換掉註解再 MODIFY；資料表註解「中文名稱：描述」、欄位註解為中文名稱；包在一個交易裡，出錯整批撤回；可重複執行、可 `--dry-run`）。第一次在副本失敗：MariaDB 的 JSON 欄位 `CHECK (json_valid(...))` 要放在 COMMENT 後面，修正後成功。
+- 驗證：副本與正式庫都是表 78 張（有中文說明 77，只有遷移版本表 `alembic_version` 沒有）、欄位 669 個（有中文說明 668）；去掉註解後套用前後 `SHOW CREATE TABLE` 完全相同、資料筆數完全相同。正式庫套用前另備份 `smart_learning_portfolio-before-comments-20261130-190128.sql`。phpMyAdmin `users` 表結構頁看得到「登入帳號」「帳號角色」等中文。新增 `tests/test_apply_db_comments.py` 3 項通過。
+- 資料字典（主資料夾 `docs\01_正式規格\正式報告書\資料字典_附件二格式_2026-11-27.md`）補第 77 張表與延畢欄位、總數改成 77 張表 668 個欄位；Word 版沒有同步。
+- 沒做：正式庫仍只有 3 個帳號，沒有灌高峰名單；副本 `slp_migrate_test_1130` 還留著。
 
 ## 2026-11-30｜Claude｜首頁拿掉封面正中央的大登入鈕（分支 claude/p1201-no-center-login）
 
