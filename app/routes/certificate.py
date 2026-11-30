@@ -25,6 +25,31 @@ def closed_when_hidden():
 
 
 @certificate_bp.app_template_global()
+def certificate_layout(cert):
+    """證明書頁用：學校格式證明書的各欄（標題、字號、內文、日期、要不要蓋章）。規則見 services/certificate_layout.py。"""
+    from app.services import certificate_layout as layout
+    return layout.fields(cert)
+
+
+@certificate_bp.get("/certificates/seal.png")
+@role_required("student", "teacher", "staff", "admin")
+def seal_image():
+    """科章圖片（只放 instance/，不進版本控制；2026-11-30 使用者確認專題可使用科章）。沒有上傳就 404，證明書上不蓋章。"""
+    from flask import send_file
+    from app.services import seal_image as seal
+    if not seal.has_seal():
+        abort(404)
+    return send_file(seal.seal_path(), mimetype="image/png", max_age=300)
+
+
+@certificate_bp.app_template_global()
+def certificate_kind_label(kind):
+    """清單上的類別名稱（內建與主任新增的範本、舊的科學會與活動證明）。"""
+    from app.services import certificate_templates
+    return certificate_templates.kind_label(kind)
+
+
+@certificate_bp.app_template_global()
 def certificate_kinds(record):
     """學生經歷頁用：這筆紀錄可以申請哪幾種電子獎狀（[(kind, 標題, 說明), ...]）。"""
     return [(kind, service.KINDS[kind], service.KIND_HINTS[kind]) for kind in service.eligible_kinds(record)]
@@ -56,7 +81,7 @@ def certificate_apply(portfolio_id):
         cert = AwardCertificate(portfolio=record)
     cert.status = "pending"
     cert.kind = kind
-    cert.title = service.KINDS[kind]
+    cert.title = service.default_title(kind)
     cert.issuer = service.DEFAULT_ISSUER
     cert.body = body
     cert.return_reason = None
@@ -97,8 +122,10 @@ def staff_issue():
     this_year = service.roc_year(date.today())
 
     def render(error=None, status=200):
+        from app.services import certificate_templates
         return render_template("staff_certificate_issue.html", user=user, students=students, form=form,
-                               this_year=this_year, error=error), status
+                               this_year=this_year, error=error, kinds=certificate_templates.issue_choices(),
+                               can_edit_templates=_can_edit_templates(user)), status
 
     if request.method == "GET":
         return render()
@@ -127,6 +154,44 @@ def staff_issue():
     return redirect(url_for("certificate.certificate_view", cert_id=cert.id))
 
 
+def _can_edit_templates(user):
+    """證明書範本只給主任、副主任與系統管理員改（2026-11-30）。"""
+    return bool(user) and (user.role == "admin" or service.can_approve(user))
+
+
+@certificate_bp.get("/staff/certificate-templates")
+@certificate_bp.post("/staff/certificate-templates")
+@role_required("staff", "admin")
+def template_list():
+    """證明書範本：每一種分類的標題、內文句型、結語；可新增分類、停用新增的分類。改了只影響之後新開的證明書。"""
+    from app.services import certificate_templates as templates
+    user = get_current_user()
+    if not _can_edit_templates(user):
+        abort(403)
+    error, saved, status = None, request.args.get("saved"), 200
+    if request.method == "POST":
+        action = request.form.get("action")
+        code = request.form.get("code", "")
+        try:
+            if action == "save":
+                templates.save(code, request.form, user)
+            elif action == "create":
+                code = templates.create(request.form, user)
+            elif action in ("disable", "enable"):
+                templates.set_active(code, action == "enable", user)
+            else:
+                abort(400)
+        except templates.TemplateError as exc:
+            db.session.rollback()
+            error, status = (code, str(exc)), 400
+        else:
+            db.session.commit()
+            return redirect(url_for("certificate.template_list", saved=code) + f"#tpl-{code}")
+    return render_template("staff_certificate_templates.html", user=user, items=templates.all_templates(),
+                           placeholders=templates.PLACEHOLDERS, limits=templates.LIMITS, error=error,
+                           saved=saved, form=request.form if request.method == "POST" else {}), status
+
+
 @certificate_bp.get("/staff/certificates/batch")
 @certificate_bp.post("/staff/certificates/batch")
 @role_required("staff")
@@ -137,11 +202,15 @@ def staff_batch():
     user = get_current_user()
     default_title = service.KINDS[batch.KIND]
 
+    from app.services import certificate_templates
+    kind = request.form.get("kind") or batch.KIND  # 11-30：可選證明書範本的種類；不選就是活動證明
+
     def render(status=200, **context):
         context.setdefault("text", "")
         context.setdefault("title", default_title)
         return render_template("staff_certificate_batch.html", user=user, sample=batch.SAMPLE,
-                               max_rows=batch.MAX_ROWS, **context), status
+                               max_rows=batch.MAX_ROWS, kinds=certificate_templates.issue_choices(),
+                               kind=kind, activity_kind=batch.KIND, **context), status
 
     if request.method == "GET":
         return render()
@@ -151,7 +220,7 @@ def staff_batch():
     try:
         if uploaded and uploaded.filename:
             text = batch.decode_upload(uploaded.read(1024 * 1024 + 1)[:1024 * 1024])
-        rows = batch.parse_rows(text)
+        rows = batch.parse_rows(text, kind=kind)
     except batch.BatchRejected as error:
         return render(400, error=str(error), text=text, title=title)
     good = [row for row in rows if row.ok]
@@ -161,7 +230,7 @@ def staff_batch():
     if not good:
         return render(400, rows=rows, good=good, bad=bad, text=text, title=title,
                       error="名單裡沒有可以建立的列，請修正後再試。")
-    certs = batch.issue_rows(user, rows, title)
+    certs = batch.issue_rows(user, rows, title, kind=kind)
     for cert in certs:
         if cert.status == "approved":
             _notify_student(cert)
@@ -260,7 +329,7 @@ def _render_review(user, cert, error=None):
     document = cert.portfolio.source_document
     return render_template(
         "staff_certificate_review.html", user=user, cert=cert, error=error, can_approve=service.can_approve(user),
-        award_row=service.award_row(cert.portfolio), kind_label=service.KINDS.get(cert.kind, cert.kind),
+        award_row=service.award_row(cert.portfolio), kind_label=certificate_kind_label(cert.kind),
         source_kind=preview_kind(document.display_name) if document else None,
     )
 
@@ -268,6 +337,9 @@ def _render_review(user, cert, error=None):
 def _notify_student(cert):
     """核准或退回時寄站內通知給學生：核准連到獎狀，退回連到修改頁。"""
     if cert.status == "approved":
+        # 11-30：核准時把學校格式證明書畫成圖片，存成這筆經歷的佐證（我的檔案、獎狀頁、備審打包、實習履歷都會帶到）
+        from app.services import certificate_layout
+        certificate_layout.save_as_evidence_safely(cert)
         verb = "開立" if cert.portfolio.source == "department_certificate" else "核准"
         message = f"科辦已{verb}你的電子獎狀「{cert.title}」，可以查看與列印。"
         link = url_for("certificate.certificate_view", cert_id=cert.id)

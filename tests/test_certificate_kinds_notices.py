@@ -75,8 +75,9 @@ def test_student_applies_for_ta_certificate(tmp_path):
     cert = _cert(app)
     assert cert.kind == "ta" and cert.title == "TA 證明"
     # 11-09 科長訪談：TA 證明寫誰、哪一學期、協助哪一門課，不寫時數
-    assert "於 114 學年度第一學期擔任「資料庫系統」課程 TA（教學助理）" in cert.body
-    assert "協助課程教學" in cert.body and "小時" not in cert.body
+    # 11-30 學校格式證明書句型
+    assert "於 114 學年度第 1 學期擔任資訊管理科「資料庫系統」課程 TA" in cert.body
+    assert "認真負責、表現卓越" in cert.body and "小時" not in cert.body
 
 
 def test_ta_body_names_the_course_for_common_wordings(tmp_path):
@@ -93,7 +94,7 @@ def test_ta_body_without_course_keeps_original_reason(tmp_path):
     ta_id = _add_award_record(app, "1141學期協助TA工作熱心", "activity")
     client_for(app, "stu").post(f"/student/portfolio/{ta_id}/certificate", data={"kind": "ta"})
     body = _cert(app).body
-    assert "協助TA工作熱心" in body and "協助課程教學" in body and "小時" not in body
+    assert "協助TA工作熱心" in body and "認真負責、表現卓越" in body and "小時" not in body
 
 
 def test_kind_defaults_to_first_eligible_and_rejects_others(tmp_path):

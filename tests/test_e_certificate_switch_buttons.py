@@ -3,7 +3,7 @@ import pytest
 
 from app import create_app
 from app.extensions import db
-from app.models import AuditLog, User
+from app.models import AuditLog, SystemSetting, User
 from app.services import e_certificate_switch
 
 
@@ -16,6 +16,8 @@ def app(tmp_path):
         user = User(username="admin_syn", display_name="合成管理員", role="admin")
         user.set_password("pw")
         db.session.add(user)
+        # 11-30 起程式預設開啟；這裡測「已存成關閉」再由管理員開關
+        db.session.add(SystemSetting(key=e_certificate_switch.KEY, value="0"))
         db.session.commit()
     return app
 

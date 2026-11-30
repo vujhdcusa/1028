@@ -78,8 +78,9 @@
     <form method="post" class="mt-1" data-tour="核對可建立的名單，確認後才建立。" data-tour-order="3">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="title" value="{{ title }}">
+      <input type="hidden" name="kind" value="{{ kind }}">
       <textarea name="rows" hidden>{{ text }}</textarea>
-      <button class="button" type="submit" name="action" value="confirm">確認建立 {{ good|length }} 張「{{ title }}」{% if bad %}（略過 {{ bad|length }} 列）{% endif %}</button>
+      <button class="button" type="submit" name="action" value="confirm">確認建立 {{ good|length }} 張「{{ title if kind == activity_kind else (good[0].cert_title if good else title) }}」{% if bad %}（略過 {{ bad|length }} 列）{% endif %}</button>
     </form>
     {% endif %}
   </section>
@@ -97,7 +98,13 @@
       <label class="field">或上傳 CSV 檔 <small>選了檔案就以檔案為準；Excel 請另存成「CSV（逗號分隔）」</small>
         <input type="file" name="file" accept=".csv,.txt,text/csv,text/plain">
       </label>
-      <label class="field">獎狀標題 <small>印在獎狀最上面，整批相同</small>
+      <label class="field">證明書種類 <small>11-30 起可選證明書範本的種類；選了之後第二欄填職務或課名、第三欄可留空，學年度與學期由日期推算</small>
+        <select name="kind">
+          <option value="{{ activity_kind }}"{% if kind == activity_kind %} selected{% endif %}>活動證明（獎狀外框，四欄都要填）</option>
+          {% for item in kinds %}<option value="{{ item.code }}"{% if kind == item.code %} selected{% endif %}>{{ item.name }}（{{ item.title }}書）</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">獎狀標題 <small>只有活動證明用這一格；其他種類照範本</small>
         <input name="title" value="{{ title }}" maxlength="50">
       </label>
       <p class="muted small">內文會寫成：茲證明 本校五專資訊管理科 姓名（學號）同學，於民國某年某月某日參加「活動名稱」，獎項或服務內容，特此證明。</p>

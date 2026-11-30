@@ -27,6 +27,8 @@ def app(tmp_path):
             db.session.add(user)
             users[username] = user
         db.session.flush()
+        # 11-30 起電子獎狀程式預設開啟；這裡的測試都從「已存成關閉」開始（預設開啟另見 test_ta_certificate_school_format.py）
+        db.session.add(SystemSetting(key=feature_switches.SWITCHES["e_certificate"]["key"], value="0"))
         db.session.add(StudentProfile(user_id=users["stu"].id, student_no="111534990", class_name="資管科三甲",
                                       admission_year=111))
         record = Portfolio(student_id=users["stu"].id, title="1141學期協助資管科社團活動共1次（僅為測試資料）",
@@ -60,7 +62,7 @@ def page(client, path):
 
 # ---- 管理員頁 ----
 
-def test_both_switches_are_hidden_by_default_and_listed_on_admin_page(app):
+def test_both_switches_are_hidden_when_saved_off_and_listed_on_admin_page(app):
     with app.app_context():
         assert feature_switches.is_enabled("e_certificate") is False
         assert feature_switches.is_enabled("two_factor") is False

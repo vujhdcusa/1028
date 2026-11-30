@@ -15,8 +15,8 @@ def cert_app(tmp_path, *, awards_enabled=True):
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "UPLOAD_FOLDER": str(tmp_path)})
     with app.app_context():
         db.create_all()
-        if awards_enabled:
-            db.session.add(SystemSetting(key=KEY, value="1"))
+        # 11-30 起程式預設開啟，所以「關閉」要明確存一筆 0
+        db.session.add(SystemSetting(key=KEY, value="1" if awards_enabled else "0"))
         users = {}
         for username, name, role in [("stu", "王小明", "student"), ("other", "林小美", "student"),
                                      ("staff", "林主任", "staff"), ("assistant", "王科助", "staff"),
@@ -63,8 +63,9 @@ def test_student_applies_and_body_is_prefilled(tmp_path):
 
     assert response.status_code == 302
     assert cert.status == "pending"
-    assert "王小明" in cert.body and "111534995" in cert.body
-    assert "114 學年度第一學期" in cert.body
+    # 11-30 學校格式證明書：寫學號＋姓名，不寫班級
+    assert "本校五專資訊管理科 111534995 王小明 同學" in cert.body
+    assert "114 學年度第 1 學期" in cert.body
     assert "協助資管科麗山國中社團活動共1次" in cert.body
     assert "1141學期" not in cert.body
     assert cert.verify_code is None
@@ -176,14 +177,15 @@ def test_certificate_page_visible_to_owner_staff_and_own_class_teacher(tmp_path)
 
 
 def test_certificate_uses_school_emblem_name_and_pattern_border(tmp_path):
-    # 11-16 新版型（校徽、系名、圖樣邊框）；舊版是 11-09 的綠色外框
+    # 11-16 新版型（校徽、系名、圖樣邊框）；舊版是 11-09 的綠色外框。
+    # 11-30 起服務證明、TA 證明改用學校格式證明書（校徽＋全銜），圖樣邊框只留給活動證明等其他種類
     app = cert_app(tmp_path)
     cert = _approved(app)
     client = client_for(app, "stu")
     html = client.get(f"/certificates/{cert.id}").get_data(as_text=True)
     assert 'src="/static/img/ukn-school-emblem.jfif"' in html
-    assert "康寧大學資訊管理科" in html
-    assert 'class="pattern pattern--top"' in html and "certificate-border.svg" in html
+    assert "康寧學校財團法人康寧大學" in html and "服務證明書" in html
+    assert 'class="pattern pattern--top"' not in html
     assert client.get("/static/img/ukn-school-emblem.jfif").status_code == 200
     assert client.get("/static/img/certificate-border.svg").status_code == 200
 
@@ -266,7 +268,7 @@ def test_body_converts_grade_back_to_academic_year(tmp_path):
 
     _, cert = _apply(app)
 
-    assert "114 學年度第一學期" in cert.body
+    assert "114 學年度第 1 學期" in cert.body and "年甲班" not in cert.body
 
 
 def test_approved_certificate_cannot_be_returned_or_reapproved(tmp_path):

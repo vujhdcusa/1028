@@ -1153,8 +1153,38 @@ def feature_switches_page():
         feature_switches.save(name, request.form.get("enabled") == "1", get_current_user())
         db.session.commit()
         return redirect(url_for("admin.feature_switches_page", saved=name))
+    return _render_feature_switches(saved=request.args.get("saved"),
+                                    seal_message="已更新科章。" if request.args.get("seal") == "1" else None)
+
+
+def _render_feature_switches(status=200, **context):
+    import base64
+
+    from app.services import feature_switches, seal_image
+    preview = None
+    if seal_image.has_seal():
+        preview = "data:image/png;base64," + base64.b64encode(seal_image.seal_path().read_bytes()).decode()
     return render_template("admin_feature_switches.html", user=get_current_user(),
-                           switches=feature_switches.status(), saved=request.args.get("saved"))
+                           switches=feature_switches.status(), seal_preview=preview,
+                           **context), status
+
+
+@admin_bp.post("/admin/certificate-seal")
+@role_required("admin")
+def certificate_seal_upload():
+    """上傳或替換證明書科章（2026-11-30）：只限系統管理員，存 instance/，寫操作紀錄（2026-11-30 使用者確認專題可使用科章）。"""
+    from app.services import audit_service, seal_image
+    uploaded = request.files.get("seal")
+    if not uploaded or not uploaded.filename:
+        return _render_feature_switches(400, seal_error="請選一張科章圖片。")
+    try:
+        width, height = seal_image.save(uploaded.read(seal_image.MAX_UPLOAD + 1))
+    except ValueError as error:
+        return _render_feature_switches(400, seal_error=str(error))
+    audit_service.record(get_current_user(), "system.certificate_seal_upload", "system_setting", None,
+                         {"width": width, "height": height})
+    db.session.commit()
+    return redirect(url_for("admin.feature_switches_page", seal=1) + "#certificate-seal")
 
 
 @admin_bp.get("/admin/ocr")

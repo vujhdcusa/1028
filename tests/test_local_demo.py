@@ -48,11 +48,14 @@ def test_local_demo_staff_dashboard_shows_seeded_certificate_when_enabled():
     app = create_local_demo_app()
     client = app.test_client()
     client.post("/login", data={"username": "staff_demo", "password": "demo2026"})
+    with app.app_context():  # 11-30 起程式預設開啟；先存成關閉，測關閉時看不到
+        db.session.add(SystemSetting(key=KEY, value="0"))
+        db.session.commit()
 
     closed_dashboard = client.get("/staff/dashboard").get_data(as_text=True)
     assert "件電子獎狀待核准" not in closed_dashboard and "【測試】服務4" not in closed_dashboard
     with app.app_context():
-        db.session.add(SystemSetting(key=KEY, value="1"))
+        SystemSetting.query.filter_by(key=KEY).one().value = "1"
         db.session.commit()
 
     dashboard = client.get("/staff/dashboard").get_data(as_text=True)

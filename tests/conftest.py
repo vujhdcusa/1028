@@ -26,6 +26,12 @@ def no_real_google(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_real_seal(monkeypatch, tmp_path_factory):
+    """測試一律不讀 instance/seals 裡學校真的科章（2026-11-30）；要測蓋章的測試自己畫假章放到這個位置。"""
+    monkeypatch.setattr(Config, "CERT_SEAL_PATH", str(tmp_path_factory.mktemp("seal") / "dept-seal.png"))
+
+
+@pytest.fixture(autouse=True)
 def no_real_ocr(monkeypatch):
     """測試預設用假辨識，不吃 .env 的 DOCUMENT_ANALYSIS_PROVIDER；要測真實 OCR 的測試自己在 create_app 指定。
     10-29 有人把 .env 改成 rapidocr 後，沒指定的 5 個測試拿 4 個位元組的假檔去真辨識而失敗。"""

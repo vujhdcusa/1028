@@ -1,0 +1,76 @@
+{# 證明書範本（2026-11-30）：主任、副主任、系統管理員依分類改證明書文字，或新增一種證明書。
+   改了只影響之後新開的；已開的證明書文字不變（驗證時對得上）。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer with context %}
+{% set page_name = "staff-certificate-templates" %}
+
+{% block title %}證明書範本｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "電子獎狀") }}{% endblock %}
+
+{% block content %}
+<style>
+  .tpl-list { display: grid; gap: 1rem; }
+  .tpl-card { border: 1px solid var(--line); border-radius: 10px; padding: 1rem; background: var(--surface, #fff); }
+  .tpl-card h2 { margin: 0 0 .5rem; font-size: 1.05rem; display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+  .tpl-card .tag { font-size: .8rem; }
+  .tpl-card.is-off { opacity: .7; }
+  .tpl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem; }
+  .tpl-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+  .tpl-preview { margin: .5rem 0 0; padding: .5rem .7rem; border-left: 3px solid var(--line); font-family: "DFKai-SB", "BiauKai", "標楷體", serif; }
+</style>
+<div class="page narrow">
+  <p class="small"><a href="{{ url_for('certificate.staff_list') }}">← 回電子獎狀清單</a></p>
+  <section class="sheet">
+    <h1 class="h2">證明書範本</h1>
+    <p class="muted">每一種證明書一份範本。可用的替換欄位：{% for name in placeholders %}<code>{{ "{" ~ name ~ "}" }}</code>{% if not loop.last %}、{% endif %}{% endfor %}。
+      改了只影響<strong>之後新開</strong>的證明書，已開的文字不變；開立單張時仍可在核准前修改這一張的內文。內建的種類不能刪，只能改文字；新增的種類可以停用（已開的照樣顯示與驗證）。</p>
+  </section>
+
+  <div class="tpl-list">
+    {% for item in items %}
+    {% set editing = form if (error and error[0] == item.code) else item %}
+    <section class="tpl-card{% if not item.active %} is-off{% endif %}" id="tpl-{{ item.code }}" data-template="{{ item.code }}">
+      <h2>{{ item.name }} {% if item.builtin %}<span class="tag">內建</span>{% endif %}{% if not item.active %}<span class="tag">已停用</span>{% endif %}</h2>
+      {% if error and error[0] == item.code %}<p class="alert" role="alert">{{ error[1] }}</p>{% endif %}
+      {% if saved == item.code %}<p class="notice" role="status">已儲存，之後新開的「{{ item.name }}」會用這份文字。</p>{% endif %}
+      <form method="post" action="{{ url_for('certificate.template_list') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="code" value="{{ item.code }}">
+        <div class="tpl-grid">
+          <label class="field">分類名稱<input name="name" value="{{ editing.name }}" maxlength="{{ limits.name }}" required></label>
+          <label class="field">標題（畫面上自動加「書」）<input name="title" value="{{ editing.title }}" maxlength="{{ limits.title }}" required></label>
+          <label class="field">結語<input name="closing" value="{{ editing.closing }}" maxlength="{{ limits.closing }}"></label>
+        </div>
+        <label class="field">內文句型<textarea name="body" rows="3" maxlength="{{ limits.body }}" required>{{ editing.body }}</textarea></label>
+        <p class="tpl-preview" data-no-tip>{{ item.body }}，{{ item.closing }}</p>
+        <div class="tpl-actions">
+          <button class="button button--small" type="submit" name="action" value="save">儲存文字</button>
+          {% if not item.builtin %}
+          <button class="button button--small button--line" type="submit" name="action" value="{{ 'disable' if item.active else 'enable' }}" formnovalidate>{{ "停用" if item.active else "重新啟用" }}</button>
+          {% endif %}
+        </div>
+      </form>
+    </section>
+    {% endfor %}
+
+    <section class="tpl-card" id="tpl-new">
+      <h2>新增一種證明書</h2>
+      {% set creating = form if (error and form.get('action') == 'create') else {} %}
+      {% if error and form.get('action') == 'create' %}<p class="alert" role="alert">{{ error[1] }}</p>{% endif %}
+      <form method="post" action="{{ url_for('certificate.template_list') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="tpl-grid">
+          <label class="field">分類名稱<input name="name" value="{{ creating.get('name', '') }}" maxlength="{{ limits.name }}" required placeholder="例如：課輔小老師"></label>
+          <label class="field">標題<input name="title" value="{{ creating.get('title', '') }}" maxlength="{{ limits.title }}" required placeholder="例如：課輔小老師證明"></label>
+          <label class="field">結語<input name="closing" value="{{ creating.get('closing', '認真負責、表現卓越。') }}" maxlength="{{ limits.closing }}"></label>
+        </div>
+        <label class="field">內文句型<textarea name="body" rows="3" maxlength="{{ limits.body }}" required>{{ creating.get('body', '本校五專資訊管理科 {學號} {姓名} 同學於 {學年度} 學年度第 {學期} 學期擔任資訊管理科「{課名}」課輔小老師') }}</textarea></label>
+        <div class="tpl-actions"><button class="button button--small" type="submit" name="action" value="create">新增</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}{{ footer() }}{% endblock %}

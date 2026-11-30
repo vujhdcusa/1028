@@ -15,7 +15,9 @@
 - 核准時才產生 8 碼驗證碼；任何人可在 /verify 用驗證碼查到獎狀是否由本系統核發，姓名只顯示遮蔽後的樣子。
 - 核准或退回時寄站內通知給學生，連到獎狀或修改頁。
 - 活動證明（activity）2026-11-12 新增：只有科辦批量開立會用到（見 certificate_batch_service.py），學生不能自己申請。
-- 新增其他證明類別時，在 KINDS、CLOSINGS 與 eligible_kinds 各加一種；外框共用 templates/certificate.html。
+- 2026-11-30：TA 證明、服務證明改成學校格式證明書（版面、字號、圖片見 certificate_layout.py）。
+- 2026-11-30：科辦開立的種類改由「證明書範本」管理（certificate_templates.py），主任可改文字、新增分類，不用改程式。
+  學生自己申請的仍只有 eligible_kinds 的服務、TA；科學會、活動證明照舊。
 """
 
 import re
@@ -87,24 +89,52 @@ def ta_course(reason):
     return course or None
 
 
+def _service_phrase(event):
+    """服務證明的 {職務}：事由開頭是「擔任、參與、協助」就照寫，其他寫成「參與「事由」」。"""
+    event = _content(event or "")
+    return event if event.startswith(("擔任", "參與", "協助")) else f"參與「{event}」"
+
+
+def template_values(student, school_year=None, semester=None, job="", course=""):
+    """套用證明書範本的替換欄位（2026-11-30：學號＋姓名，不寫班級、不寫時數）。school_year 是民國學年度。"""
+    profile = student.student_profile
+    return {"學號": profile.student_no if profile and profile.student_no else "", "姓名": student.display_name,
+            "學年度": school_year if school_year and school_year > 5 else "",
+            "學期": semester if semester in (1, 2) else "", "職務": job or "", "課名": course or ""}
+
+
+def default_title(kind, job=""):
+    """證明書標題（不含「書」）；TA、服務等從範本來，舊的科學會、活動證明照舊。"""
+    from app.services import certificate_templates as templates
+    if kind in KINDS and not templates.is_template_kind(kind):
+        return KINDS[kind]
+    return templates.render(kind, {"職務": job})[0]
+
+
 def default_body(record, kind="service"):
     student = record.student
     profile = student.student_profile
-    student_no = f"（學號：{profile.student_no}）" if profile and profile.student_no else ""
     year = record.school_year
     if year and year <= 5 and profile and profile.admission_year:
         year = profile.admission_year + year - 1  # 年級換回民國學年度
+    if kind in ("ta", "service"):
+        # 2026-11-30 改成學校格式證明書：句型來自「證明書範本」（主任可改），寫學號＋姓名，不寫時數
+        from app.services import certificate_templates as templates
+        course = ta_course(original_reason(record) or "") if kind == "ta" else None
+        if kind == "ta" and not course and record.course_name:
+            course = record.course_name
+        if kind == "ta" and course:
+            return templates.render("ta", template_values(student, year, record.semester, course=course))[1]
+        # 看不出課名的 TA 申請，和服務一樣照事由原文寫
+        values = template_values(student, year, record.semester, job=_service_phrase(record.title))
+        return templates.render("service", values)[1]
+    student_no = f"（學號：{profile.student_no}）" if profile and profile.student_no else ""
     when = f"於 {year} 學年度{SEMESTER_NAMES.get(record.semester, '')}" if year and year > 5 else ""
-    course = ta_course(original_reason(record) or "") if kind == "ta" else None
-    if course:
-        # 11-09 科長訪談：TA 證明寫誰、哪一學期、協助哪一門課；不寫時數（公文核給時數和實際不同）
-        return (f"茲證明 本校五專資訊管理科 {student.display_name}{student_no} 同學，"
-                f"{when}擔任「{course}」課程 TA（教學助理），{CLOSINGS['ta']}，特此證明。")
     return (f"茲證明 本校五專資訊管理科 {student.display_name}{student_no} 同學，"
             f"{when}參與「{_content(record.title)}」，{CLOSINGS.get(kind, CLOSINGS['service'])}，特此證明。")
 
 
-ISSUE_KINDS = ("service", "ta")  # 科辦直接開立只開這兩種；科學會證明由學務處辦
+ISSUE_KINDS = ("lab_maintenance", "cert_tutor", "service", "ta", "other")  # 內建的；主任新增的分類見 certificate_templates
 
 
 # 電子獎狀核准、開立只限主任、副主任（2026-11-13 使用者決定）；科助與其他行政人員可以審內容、建立，
@@ -131,31 +161,39 @@ def approval_fields(staff):
 def staff_issue(staff, student, kind, event, school_year, semester, course=None, body=None):
     """科辦直接開立（2026-11-09 使用者決定）：不等學生申請。主任、副主任開的直接核准、給驗證碼；科助開的先待核准。
     同時在學生的經歷新增一筆來源「科辦電子獎狀」的紀錄，證明有地方掛、學生的五年裡也看得到。
+    2026-11-30：種類改成「證明書範本」的分類（電腦教室維修、證照輔導課助理、服務、課程 TA、其他職務與主任新增的），
+    event 是 {職務}（服務證明是事由），course 是 {課名}；範本用到哪個就要填哪個。
     school_year 是民國學年度；經歷裡和匯入的資料一樣換成年級。輸入錯誤丟 ValueError（訊息給科辦看）。"""
     from app.extensions import db
     from app.models import Portfolio
+    from app.services import certificate_templates as templates
     from app.services.journey_service import grade_for
 
-    if kind not in ISSUE_KINDS:
-        raise ValueError("科辦只開服務證明與 TA 證明；科學會證明請學生到學務處辦理。")
-    event = (event or "").strip()
-    course = (course or "").strip()
-    if kind == "service" and not event:
-        raise ValueError("請填寫服務事由，例如「協助資管科課輔班擔任小老師」。")
-    if kind == "ta" and not course:
-        raise ValueError("TA 證明請填寫協助的課名。")
+    template = templates.get(kind)
+    if not template or not template["active"]:
+        raise ValueError("請選擇證明書種類；科學會證明請學生到學務處辦理。")
+    event = (event or "").strip()[:60]
+    course = (course or "").strip()[:30]
+    if "職務" in template["fields"] and not event:
+        raise ValueError("請填寫服務事由，例如「協助資管科課輔班擔任小老師」。" if kind == "service"
+                         else "請填寫職務名稱，例如「課輔小老師」。")
+    if "課名" in template["fields"] and not course:
+        raise ValueError("請填寫課名，例如「電腦軟體應用丙級」。")
+    job = _service_phrase(event) if kind == "service" else event
+    title, text = templates.render(kind, template_values(student, school_year, semester, job=job, course=course))
+    core = re.sub(r"證明$", "", title)
+    record_title = event if kind == "service" else f"擔任{core}" + (f"「{course}」" if course else "")
     profile = student.student_profile
-    title = f"擔任「{course}」課程TA" if kind == "ta" else event
     record = Portfolio(
-        student_id=student.id, title=title[:150], category="service", course_name=course or None,
+        student_id=student.id, title=record_title[:150], category="service", course_name=course or None,
         school_year=grade_for(school_year, profile.admission_year if profile else None) or school_year,
         semester=semester, source="department_certificate", status="confirmed",
     )
     db.session.add(record)
     db.session.flush()
     cert = AwardCertificate(
-        portfolio=record, kind=kind, title=KINDS[kind], issuer=DEFAULT_ISSUER,
-        body=(body or "").strip() or default_body(record, kind), **approval_fields(staff),
+        portfolio=record, kind=kind, title=title, issuer=DEFAULT_ISSUER,
+        body=(body or "").strip() or text, **approval_fields(staff),
     )
     db.session.add(cert)
     db.session.flush()

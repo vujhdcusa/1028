@@ -17,6 +17,8 @@ SWITCHES = {
         "key": "show_e_certificate",
         "action": "system.e_certificate_switch",
         "label": "電子獎狀",
+        # 2026-11-30 使用者：證照輔導班 TA 一定要有證明書，預設改成開啟；已經存成關閉的照樣關，管理員可再開
+        "default": True,
         "on_text": "科辦可以開立電子獎狀，學生可以申請",
         "off_text": "全站不出現電子獎狀；已核准的仍可查驗",
     },

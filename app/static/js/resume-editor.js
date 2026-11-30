@@ -323,10 +323,11 @@
 
   // ---------- 我上傳的原始檔：轉成圖片放進收納匣；證照卡可以一鍵放進證照圖片 ----------
   var importUrl = form.getAttribute("data-import-url") || "";
-  function importDoc(id) {
+  var evidenceImportUrl = form.getAttribute("data-evidence-import-url") || "";
+  function importDoc(id, baseUrl) {
     var data = new FormData(); data.append("csrf_token", token());
     say("轉成圖片中…");
-    return fetch(importUrl.replace(/\/0$/, "/" + id), { method: "POST", body: data, credentials: "same-origin" })
+    return fetch((baseUrl || importUrl).replace(/\/0$/, "/" + id), { method: "POST", body: data, credentials: "same-origin" })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
       .then(function (res) {
         if (!res.ok) { say(res.body.error || "轉換失敗，請改用截圖貼上。"); return null; }
@@ -338,6 +339,8 @@
   form.addEventListener("click", function (event) {
     var docButton = event.target.closest("[data-doc-import]");
     if (docButton) { importDoc(docButton.getAttribute("data-doc-import")).then(function (info) { if (info) addToTray(info); }); return; }
+    var evidenceButton = event.target.closest("[data-evidence-import]");  // 經歷圖片、證明書（11-30）
+    if (evidenceButton) { importDoc(evidenceButton.getAttribute("data-evidence-import"), evidenceImportUrl).then(function (info) { if (info) addToTray(info); }); return; }
     var credButton = event.target.closest("[data-cred-doc]");
     if (!credButton) return;
     var card = credButton.closest("[data-card='cred']");

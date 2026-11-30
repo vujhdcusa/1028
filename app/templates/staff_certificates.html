@@ -3,7 +3,6 @@
 {% from "partials/nav.html" import masthead, footer with context %}
 {% set page_name = "staff-certificates" %}
 {% set status_labels = {"pending": "待核准", "approved": "已核准", "returned": "已退回"} %}
-{% set kind_labels = {"service": "服務證明", "ta": "TA 證明", "club": "科學會證明", "activity": "活動證明"} %}
 
 {% block title %}電子獎狀｜資管科智慧學習歷程系統{% endblock %}
 
@@ -13,7 +12,7 @@
 <div class="page">
   <h1 class="visually-hidden">電子獎狀</h1>
   <section class="work-panel">
-    <div class="work-panel__head"><div><h2>待核准的電子獎狀</h2><p>學生從學校獎懲記錄匯入的服務、TA 紀錄。點「審核」對照獎懲記錄、修改內文或退回；核准要由主任或副主任按。科上要主動開證明時，按「開立電子獎狀」；辦活動要一次開很多張，按「批量開立」匯入名單。</p></div><div class="check-row"><a data-feature-id="staff-certificate-issue" class="button" href="{{ url_for('certificate.staff_issue') }}">開立電子獎狀</a><a class="button button--line" href="{{ url_for('certificate.staff_batch') }}">批量開立</a></div></div>
+    <div class="work-panel__head"><div><h2>待核准的電子獎狀</h2><p>學生從學校獎懲記錄匯入的服務、TA 紀錄。點「審核」對照獎懲記錄、修改內文或退回；核准要由主任或副主任按。科上要主動開證明時，按「開立電子獎狀」；辦活動要一次開很多張，按「批量開立」匯入名單。</p></div><div class="check-row"><a data-feature-id="staff-certificate-issue" class="button" href="{{ url_for('certificate.staff_issue') }}">開立電子獎狀</a><a class="button button--line" href="{{ url_for('certificate.staff_batch') }}">批量開立</a>{% if can_approve %}<a class="button button--line" href="{{ url_for('certificate.template_list') }}">證明書範本</a>{% endif %}</div></div>
     {% if can_approve %}<p class="notice mb-1">你是{{ user.job_title }}，可以核准。科助建立的獎狀可以勾選後一次核准。</p>
     {% else %}<p class="notice notice--warn mb-1">核准電子獎狀要由主任或副主任按。你可以審核內容、修改內文、退回，或建立獎狀等核准。</p>{% endif %}
     {% if pending %}
@@ -28,7 +27,7 @@
           <tr>
             {% if can_approve %}<td><input type="checkbox" name="ids" value="{{ cert.id }}" form="approve-selected" aria-label="勾選 {{ cert.student.display_name }} {{ cert.portfolio.title }}"{% if cert.portfolio.source == "department_certificate" %} checked{% endif %}></td>{% endif %}
             <td>{{ cert.student.display_name }} <span class="muted small mono">{{ cert.student.student_profile.student_no if cert.student.student_profile else "" }}</span></td>
-            <td><span class="tag">{{ kind_labels.get(cert.kind, cert.kind) }}</span></td>
+            <td><span class="tag">{{ certificate_kind_label(cert.kind) }}</span></td>
             <td>{{ cert.portfolio.title }}</td>
             <td class="small">{{ "科辦建立" if cert.portfolio.source == "department_certificate" else "學生申請" }}</td>
             <td class="small">{{ cert.created_at|taipei_time("%Y-%m-%d") }}</td>
@@ -50,7 +49,7 @@
     <div class="work-panel__head" data-tour="查看最近處理過的獎狀。" data-tour-order="3"><div><h2>最近處理過的</h2></div></div>
     <ul class="plain-list">
       {% for cert in done %}
-      <li><a href="{{ url_for('certificate.staff_review', cert_id=cert.id) }}">{{ cert.student.display_name }}：{{ kind_labels.get(cert.kind, cert.kind) }}｜{{ cert.portfolio.title }}</a>
+      <li><a href="{{ url_for('certificate.staff_review', cert_id=cert.id) }}">{{ cert.student.display_name }}：{{ certificate_kind_label(cert.kind) }}｜{{ cert.portfolio.title }}</a>
         <span class="tag {{ 'tag--ok' if cert.status == 'approved' else 'tag--warn' }}">{{ status_labels[cert.status] }}</span>
         {% if cert.verify_code %}<span class="muted small mono">{{ cert.verify_code }}</span>{% endif %}</li>
       {% endfor %}

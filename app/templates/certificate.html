@@ -54,6 +54,23 @@
     .verify b { font-family: Consolas, monospace; color: #292821; letter-spacing: .08em; white-space: nowrap; }
     @media screen and (max-width: 640px) { .sheet { aspect-ratio: auto; min-height: 297mm; padding: 4mm; } .frame { min-height: 275mm; } .pattern--left,.pattern--right { width: 10px; } }
     @media print { @page { size: A4 portrait; margin: 0; } body { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; } .toolbar { display: none; } .sheet { width: 210mm; height: 297mm; margin: 0; padding: 6mm; box-shadow: none; break-after: page; } .sheet:last-of-type { break-after: auto; } }
+    /* ===== 學校格式證明書（11-30：TA 證明、服務證明，照學校實際的證明書）：白底、標楷體、字級隨紙寬縮放 ===== */
+    .doc { container-type: inline-size; width: min(210mm, calc(100% - 2rem)); aspect-ratio: 210 / 297; margin: 0 auto 2rem; background: #fff;
+      box-shadow: 0 10px 30px -15px #0008; color: #141414; font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", "KaiTi", serif; overflow: hidden; }
+    .doc__page { position: relative; height: 100%; padding: 11.5cqw 8cqw 0 9cqw; display: flex; flex-direction: column; }
+    .doc__head { display: flex; align-items: center; gap: 1.7cqw; height: 12cqw; }
+    .doc__emblem { height: 12cqw; width: auto; }
+    .doc__school { flex: 1; font-size: 4.45cqw; text-align-last: justify; letter-spacing: .05em; white-space: nowrap; }
+    .doc__title { margin: 5.2cqw 0 0; text-align: center; font-size: 4.25cqw; font-weight: 700; letter-spacing: .18em; -webkit-text-stroke: .04em #141414; }
+    .doc__number { margin: 4.6cqw 0 0; text-align: right; font-size: 1.8cqw; letter-spacing: .08em; }
+    .doc__body { margin: 1.6cqw 0 0; font-size: 3.75cqw; line-height: 2.55; text-indent: 2em; text-align: justify; text-justify: inter-character; letter-spacing: .1em; }
+    .doc__line { margin: 0; font-size: 3.75cqw; line-height: 2.55; letter-spacing: .1em; }
+    .doc__sign { display: flex; align-items: center; gap: 2.4cqw; }
+    .doc__seal { width: 25cqw; height: auto; margin: -6cqw 0; }
+    .doc__date { margin: auto 0 0; display: flex; justify-content: space-between; font-size: 4cqw; padding-bottom: 3.2cqw; }
+    .doc__verify { margin: 0 0 2.6cqw; font-family: "Microsoft JhengHei", sans-serif; font-size: 1.45cqw; color: #5a5a5a; overflow-wrap: anywhere; }
+    .doc__verify b { font-family: Consolas, monospace; letter-spacing: .08em; color: #222; }
+    @media print { .doc { width: 210mm; height: 297mm; margin: 0; box-shadow: none; break-after: page; } .doc:last-of-type { break-after: auto; } }
   </style>
 </head>
 <body>
@@ -64,6 +81,24 @@
     <button type="button" onclick="window.print()">列印／存成 PDF</button>
   </div>
   {% for cert in certs %}
+  {% set doc = certificate_layout(cert) %}
+  {% if doc.school %}
+  <article class="doc" aria-label="{{ doc.heading }}">
+    <div class="doc__page">
+      <header class="doc__head">
+        <img class="doc__emblem" src="{{ url_for('static', filename='img/ukn-school-emblem.jfif') }}" alt="康寧大學校徽">
+        <span class="doc__school">{{ doc.school_name }}</span>
+      </header>
+      <h1 class="doc__title">{{ doc.heading }}</h1>
+      <p class="doc__number">{{ doc.number }}</p>
+      <p class="doc__body">{{ doc.body }}</p>
+      <p class="doc__line">特此證明</p>
+      <p class="doc__line doc__sign"><span>{{ doc.issuer }}</span>{% if doc.seal %}<img class="doc__seal" src="{{ url_for('certificate.seal_image') }}" alt="資訊管理科科章">{% endif %}</p>
+      <p class="doc__date" aria-label="中華民國 {{ doc.date[4] }} 年 {{ doc.date[6] }} 月 {{ doc.date[8] }} 日">{% for part in doc.date %}<span aria-hidden="true">{{ part }}</span>{% endfor %}</p>
+      <p class="doc__verify">{% if doc.verify_code %}驗證碼：<b>{{ doc.verify_code }}</b>　驗證網址：{{ doc.verify_url }}{% else %}預覽（尚未核准，沒有字號與驗證碼）{% endif %}</p>
+    </div>
+  </article>
+  {% else %}
   <article class="sheet" aria-label="{{ cert.title }}">
     <div class="frame">
       <span class="pattern pattern--top" aria-hidden="true"></span><span class="pattern pattern--bottom" aria-hidden="true"></span>
@@ -88,6 +123,7 @@
       </div>
     </div>
   </article>
+  {% endif %}
   {% endfor %}
 </body>
 </html>

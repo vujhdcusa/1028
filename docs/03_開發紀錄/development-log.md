@@ -21,6 +21,43 @@
 - 3. 學生自傳頁「資料有更新」提示蓋住四步驟列：`layout-v3/student-sidebar.css` 改成電腦與平板在右下角、手機在底部列上方跳出。
 - 驗證：測試站 5113 實際量寬度與截圖（1280、1600、768、375），水平捲動都沒有超出；相關測試 10 項通過；樣式與介面相關 276 項中 273 通過，2 項失敗（`test_link_preview.py::test_w4_link_mode_has_parentheses`、`test_walk_fix_b_transcript.py::test_c2_pending_note_points_returned_reviews_to_targets_page`）檢查的頁面這個分支沒改過，是展示分支原本就過時的測試，另外處理。
 - 下一步：電子證明書分支審核後合併；合進展示分支、推送、重開公開站前先問使用者。
+## 2026-11-30｜Claude｜證明書多種職務、證明書範本（可改文字、可新增分類）、內文改學號＋姓名（分支 claude/p1130c-ta-cert）
+
+- 目標（使用者補充，經另一個對話轉達）：內文改成「本校五專資訊管理科 {學號} {姓名} 同學於…擔任資訊管理科{職務}，認真負責、表現卓越。」不寫班級；證明書要有多種職務（電腦教室維修人員、證照輔導課助理〔TA〕、服務），文字依分類可編輯，之後科上多一種證明書由主任或管理員自己新增。2026-11-30 使用者確認專題可使用科章（頁面不再寫「需科長同意」；科章檔仍只放 instance、不提交、不推送）。
+- 修改檔案：
+  - `app/services/certificate_templates.py`（新）：證明書範本。內建 電腦教室維修（`lab_maintenance`）、證照輔導課助理（TA，`cert_tutor`）、服務（`service`）、課程 TA（`ta`）、其他職務（自填，`other`）；每份有分類名稱、標題、內文句型、結語，可用 `{學號}{姓名}{學年度}{學期}{職務}{課名}`。新增的分類代碼 `c1`、`c2`…，可停用不刪除；內建的不能停用、只能改文字。存在 `system_settings`，每個欄位一筆（`cert_tpl.<代碼>.<欄位>`，因為 value 只有 255 字），不加資料表、不做資料庫遷移；修改、新增、停用都寫操作紀錄。
+  - `app/services/certificate_service.py`：`default_body`、`staff_issue` 改用範本；`template_values`、`default_title`；拿掉班級換算。學生自己申請的規則不變（服務、TA）。
+  - `app/routes/certificate.py`、`app/templates/staff_certificate_templates.html`（新）：「證明書範本」頁 `/staff/certificate-templates`（主任、副主任、系統管理員）；開立頁先選種類、帶出範本句子，範本用到 `{課名}`／`{職務}` 才顯示那一格；清單頁類別名稱改從範本來。
+  - `app/services/certificate_batch_service.py`、`app/templates/staff_certificate_batch.html`：批次開立可選範本種類（第二欄填職務或課名、第三欄可留空，學年度、學期由日期推算）；不選仍是原本的活動證明。
+  - `app/services/certificate_layout.py`：除了科學會、活動證明，其他種類都用學校格式。
+  - 科章說明：`app/services/seal_image.py`、`app/routes/admin.py`、`app/templates/admin_feature_switches.html`、`app/config.py`、`scripts/make_seal_png.py`。
+  - `scripts/run_demo.py`：示範改開「證照輔導課助理證明」與「電腦教室維修人員證明」各一張（假學生林小美，僅為測試資料）。
+  - 測試：`tests/test_ta_certificate_school_format.py` 補 4 項（各種職務開立、改範本只影響新證明書而舊的與驗證不變、新增與停用分類、批次選種類）；舊測試依「學號＋姓名」調整。
+- 驗證：
+  - `tests/test_ta_certificate_school_format.py` 14 項通過；證明書、批次、開關、示範資料相關 6 個檔 87 項通過。
+  - 測試站 5133：開立頁選「證照輔導課助理（TA）」會帶出範本句子、只顯示課名欄（全站「小字收進 ?」會把句子藏起來，加 `data-no-tip` 保留）；證明書範本頁正常；示範的電腦教室維修人員證明書、證照輔導課助理證明書電腦版與手機版（375 寬沒有左右超出）截圖；列印成 PDF 1 頁、209.9×297.0 mm。截圖在 `D:\democase\ai\logs\test-runs\ta-shots\`（不提交）。
+- 還沒做：已核准的舊證明書不補產生圖片；批量選「活動證明」仍是舊外框；完整測試沒有跑。
+
+## 2026-11-30｜Claude｜TA 證明書照學校格式、科章去背與上傳、證明書圖片進學生檔案（分支 claude/p1130c-ta-cert）
+
+- 目標：使用者 11-30：開證照輔導班擔任 TA 一定要有證明書，格式照學校實際的證明書（範本只看版面，含真實姓名與字號的照片不進程式、文件、提交）。電子獎狀功能開關預設改成開啟。
+- 修改檔案：
+  - `app/services/certificate_layout.py`（新）：學校格式各欄、字號「康商資字第 {民國年3碼}{月2碼}{日2碼}{當天流水號3碼} 號」（不加資料庫欄位：同一天已核准證明書依核准時間、id 排序，之後才核准的排在後面，號碼不會變）、Pillow 畫 1654×2339 PNG、核准時存成經歷佐證（`evidence_type="certificate"`，走 `storage_service`，雲端有連線就存 Google 雲端硬碟）。
+  - `app/services/seal_image.py`（新）、`scripts/make_seal_png.py`（新）：科章照片去背成透明 PNG（藍色程度判斷筆畫、裁空白），存 `instance/seals/dept-seal.png`（不提交）；有檔案才蓋章，沒有就只顯示驗證碼。設定 `CERT_SEAL_PATH`（`app/config.py`）。
+  - `app/templates/certificate.html`：TA 證明、服務證明改用學校格式（白底、標楷體、校徽＋全銜、置中標題、右側字號、內文、特此證明、資訊管理科＋科章、日期字距拉開、驗證碼與網址小字，列印也有）；活動證明等其他種類保留原獎狀外框。
+  - `app/services/certificate_service.py`：TA／服務證明內文改成學校句型（班級用當時年級，例如「二年甲班」；不寫學號、不寫時數）。
+  - `app/routes/certificate.py`：核准時（直接開立、審核、批次核准都經過 `_notify_student`）產生圖片佐證；新增 `/certificates/seal.png`。
+  - `app/routes/admin.py`、`app/templates/admin_feature_switches.html`、`app/services/audit_service.py`：管理員在「功能開關」電子獎狀卡片上傳／替換科章（只限系統管理員，照片自動去背，操作紀錄 `system.certificate_seal_upload`）；頁面寫明**科章使用需科長同意**（11-12 錄音：「電子獎狀能不能放科章要問科長」）。
+  - `app/services/award_gallery.py`：獎狀頁收證明書圖片（不論經歷分類）。
+  - `app/services/internship_resume.py`、`app/templates/student_internship_resume.html`、`app/static/js/resume-editor.js`、`app/static/css/resume-phone.css`：實習履歷右欄新增「我的經歷圖片」（經歷底下的圖片與 PDF 佐證，證明書排最前），按「加到收納匣」就能拖進格子（沿用 `/student/autobiography/import-evidence/<id>`）。
+  - `app/services/feature_switches.py`、`app/services/e_certificate_switch.py`：電子獎狀 `"default": True`；已存成關閉的照樣關。
+  - `scripts/run_demo.py`：展示站明確開啟電子獎狀，陳主任替假學生林小美開一張「電腦軟體應用丙級證照輔導班」TA 證明書（經歷描述標「僅為測試資料」）。
+  - 測試：`tests/test_ta_certificate_school_format.py`（新，11 項）；`tests/conftest.py` 加 `no_real_seal`（測試一律不讀真章）；舊測試依新句型、新預設調整（`test_award_certificates.py`、`test_certificate_kinds_notices.py`、`test_certificate_staff_issue.py`、`test_e_certificate_switch_buttons.py`、`test_feature_switches.py`、`test_local_demo.py`）。
+- 驗證：
+  - 證明書、功能開關、示範資料相關 8 個檔：97 通過、2 失敗 → 修正後新測試檔 11 項全部通過；剩下 `test_e_certificate_switch_buttons.py::test_closed_switch_shows_only_an_open_button` 在基準版 f8166fb0 上本來就失敗（側欄編輯的勾選框，`partials/nav_edit.html`），不是這次造成的。
+  - 獎狀頁、獎懲、我的檔案、實習履歷（2 檔）、經歷頁 6 個檔：87 項全部通過。
+  - 測試站 5133：電腦版、手機版（375 寬沒有左右超出）截圖；無頭瀏覽器列印成 PDF：1 頁、209.9×297.0 mm；「我的檔案」、獎狀頁都看得到 `TA證明書_…png`。截圖在 `D:\democase\ai\logs\test-runs\ta-shots\`（不提交）。
+- 還沒做：科長同意前展示可先不上傳科章；活動證明（批次）仍是舊外框、不產生圖片；已核准的舊證明書不會補產生圖片；完整測試沒有跑。交接清單：`docs/05_交接與專案管理/TA證明書_任務清單_2026-11-30.md`。
 
 ## 2026-11-30｜Claude｜成績單來源說法更正；小字說明清單（分支 claude/p1130c-fixes）
 
