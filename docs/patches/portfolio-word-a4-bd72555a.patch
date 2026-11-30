@@ -1,0 +1,303 @@
+diff --git a/app/services/package_service.py b/app/services/package_service.py
+index ff03af38..55baf65c 100644
+--- a/app/services/package_service.py
++++ b/app/services/package_service.py
+@@ -59,8 +59,6 @@ def package_chapters(program):
+         order = ("02", "08", "07", "06", "03", "resume", "04", "05", "09", "10")
+         positions = {code: index for index, code in enumerate(order)}
+         chapters.sort(key=lambda chapter: positions.get(chapter["code"], len(order)))
+-    else:
+-        chapters.sort(key=lambda chapter: "01" if chapter["code"] == "resume" else chapter["code"])
+     return chapters
+ 
+ 
+@@ -268,9 +266,10 @@ def _confirmed_credentials(student, required=None):
+ def _confirmed_records(student, categories=None, required=None):
+     query = Portfolio.active().filter(Portfolio.student_id == student.id,
+                                       Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES))
+-    if categories is not None:
+-        query = query.filter(Portfolio.category.in_(categories))
+     records = query.order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all()
++    if categories is not None:
++        keys = set(categories)
++        records = [record for record in records if keys & package_exclusion.chapter_keys(record)]
+     return records if required is None else package_exclusion.keep_portfolios(records, required)
+ 
+ 
+@@ -295,7 +294,8 @@ def paper_resume(student, program, draft):
+ 
+     def record_rows(category):
+         return [{"title": record.title, "detail": record.description or ""}
+-                for record in records if record.category == category]
++                for record in records
++                if category in package_exclusion.chapter_keys(record)]
+ 
+     return {
+         "photo": identity.get("photo"),
+@@ -310,16 +310,15 @@ def paper_resume(student, program, draft):
+         ],
+         "leaderships": record_rows("leadership"),
+         "activities": record_rows("activity"),
+-        "projects": [
+-            {"title": record.title, "detail": record.description or ""}
+-            for record in records if "project" in package_exclusion.portfolio_keys(record)
+-        ],
++        "projects": record_rows("project"),
+     }
+ 
+ 
+ def _unconfirmed_count(student, categories):
+-    return Portfolio.active().filter(Portfolio.student_id == student.id, Portfolio.category.in_(categories),
+-                                     ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).count()
++    keys = set(categories)
++    records = Portfolio.active().filter(Portfolio.student_id == student.id,
++                                        ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).all()
++    return sum(bool(keys & package_exclusion.chapter_keys(record)) for record in records)
+ 
+ 
+ def _curriculum_notes(student):
+@@ -867,7 +866,7 @@ def _chapter_link(paragraph, bookmark, text):
+ 
+ 
+ def _toc(document, chapters, optional, layout_key, layout):
+-    """目錄依校系加權排序，每章只列章名、比重及選放標示。"""
++    """目錄列章名、實際頁碼欄位、比重及選放標示。"""
+     title = _centered(document, "目錄", 20, bold=True, space_after=18)
+     title.paragraph_format.page_break_before = True
+     _package_heading(title, layout)
+@@ -930,7 +929,8 @@ def _toc(document, chapters, optional, layout_key, layout):
+             prefix = ""
+         line.paragraph_format.space_after = Pt(4)
+         suffix = "（選放）" if chapter["code"] in optional else ""
+-        _chapter_link(line, f"_Toc_ch{position:02d}", f"{prefix}{chapter['title']}{suffix}")
++        bookmark = f"_Toc_ch{position:02d}"
++        _chapter_link(line, bookmark, f"{prefix}{chapter['title']}{suffix}")
+         if chapter["weight"]:
+             weight = f"{chapter['weight']}%"
+             if weight_cell is None:
+@@ -938,10 +938,12 @@ def _toc(document, chapters, optional, layout_key, layout):
+                 _font(line.add_run(f"  {label} {weight}"), size=10)
+             else:
+                 _font(weight_cell.add_run(weight), size=10)
++        _font(line.add_run("　"), size=10)
++        _add_field(line, f"PAGEREF {bookmark}", size=10)
+     weights = "、".join(f"{c['title']} {c['weight']}%" for c in chapters if c["weight"])
+     if weights:
+         document.add_paragraph()
+-        _font(document.add_paragraph().add_run(f"章節依本校系備審項目加權排序，佔分高的在前（{weights}）。"), size=10)
++        _font(document.add_paragraph().add_run(f"各章對應的備審比重（{weights}）。"), size=10)
+ 
+ 
+ def _header_footer(section, confirmed):
+diff --git a/tests/test_package_docx.py b/tests/test_package_docx.py
+index 11786725..8266f872 100644
+--- a/tests/test_package_docx.py
++++ b/tests/test_package_docx.py
+@@ -1,4 +1,5 @@
+ from datetime import date
++from types import SimpleNamespace
+ 
+ from docx import Document
+ 
+@@ -6,7 +7,7 @@ from app import create_app
+ from app.extensions import db
+ from app.models import AdmissionProgram, CredentialRecord, LearningCourseRecord, PackageReview, Portfolio, StudentProfile, User
+ from app.services.admission_service import import_seed_programs
+-from app.services.package_service import build_package_docx
++from app.services.package_service import build_package_docx, package_chapters
+ 
+ 
+ def test_package_follows_weighted_chapter_order_and_lists_records():
+@@ -47,7 +48,7 @@ def test_package_follows_weighted_chapter_order_and_lists_records():
+     # 北商資管（115 簡章第 70 頁，2026-11-10 核對）：學習能力 30% 含成績、自傳讀書計畫、幹部社團；
+     # 專業成果（專題）、證照各 30%；競賽只在「其他」10%。01 封面與目錄改成封面頁＋目錄頁，不再是章節。
+     assert [line[3:] for line in headings] == [
+-        "簡歷表", "報名資格證明", "歷年成績單與排名", "自傳", "讀書計畫", "證照證明",
++        "簡歷表", "報名資格證明", "求學歷程", "自傳", "讀書計畫", "證照證明",
+         "專題／作品集", "社團與幹部經歷", "競賽成果", "其他有利審查資料",
+     ]
+ 
+@@ -93,33 +94,37 @@ def _all_text(package):
+ 
+ def test_cover_lists_program_and_student_fields_before_toc():
+     package = _build("confirmed")
+-    cover = package.tables[0]
+-    fields = {row.cells[0].text.rstrip("："): row.cells[1].text for row in cover.rows}
+-    assert fields["申請校系"].startswith("國立臺北商業大學 資訊管理系")
+-    assert fields["學生姓名"] == "測試學生"
+-    assert fields["學　　號"] == "113534999"
+-    assert fields["班　　級"] == "資管科三甲"
+-    assert "年" in fields["日　　期"] and "日" in fields["日　　期"]
+     texts = [p.text for p in package.paragraphs]
+-    assert "備 審 資 料" in texts
+-    assert texts.index("備 審 資 料") < texts.index("目　錄")
++    cover = texts[:texts.index("目錄")]
++    assert cover[0] == "115 學年度"
++    assert "國立臺北商業大學" in cover
++    assert any(text.startswith("資訊管理系") for text in cover)
++    assert "備審資料" in cover
++    assert "申請人：測試學生" in cover
++    assert "原學校：康寧學校財團法人康寧大學 資訊管理科" in cover
++    assert all("113534999" not in text for text in cover)
+ 
+ 
+-def test_cover_starts_with_department_logo_and_name():
++def test_cover_displays_target_school_emblem():
+     package = _build("confirmed")
+-    first = package.paragraphs[0]
+-    assert first._p.xpath(".//pic:pic"), "封面第一段應該是資管科標誌圖片"
+-    assert package.paragraphs[1].text == "資訊管理科"
++    emblem = package.paragraphs[1]
++    assert emblem._p.xpath(".//pic:pic")
++    assert emblem._p.xpath(".//wp:docPr")[0].get("descr") == "國立臺北商業大學學校照片或 Logo"
++    assert package.paragraphs[2].text == "國立臺北商業大學"
+ 
+ 
+ def test_toc_lists_every_chapter_with_page_number_field():
+     package = _build("confirmed")
+     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
+-    toc_lines = [p for p in package.paragraphs if "PAGEREF _Toc_ch" in p._p.xml]
+-    assert [line.text.split("\t")[0] for line in toc_lines] == headings
+-    body = package.element.body.xml
+-    for number in range(1, len(headings) + 1):
+-        assert f'w:name="_Toc_ch{number:02d}"' in body
++    body = package.element.body
++    links = body.xpath(".//w:hyperlink[@w:anchor]")
++    assert len(links) == len(headings)
++    for number, (link, heading) in enumerate(zip(links, headings), start=1):
++        bookmark = f"_Toc_ch{number:02d}"
++        assert link.get("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}anchor") == bookmark
++        assert heading[3:] in "".join(node.text for node in link.xpath(".//w:t"))
++        assert f"PAGEREF {bookmark}" in link.getparent().xml
++        assert f'w:name="{bookmark}"' in body.xml
+     assert "updateFields" in package.settings.element.xml
+     assert " PAGE " in package.sections[0].footer.paragraphs[0]._p.xml
+ 
+@@ -131,6 +136,14 @@ def test_chapters_follow_program_weight_order():
+     assert headings.index("證照證明") < headings.index("競賽成果")  # 證照 30% 在競賽 10% 前面
+ 
+ 
++def test_ntub_116_keeps_its_required_chapter_order():
++    program = SimpleNamespace(admission_year=116, program_code="208003", school_name="國立臺北商業大學",
++                              items=[])
++    assert [chapter["code"] for chapter in package_chapters(program)] == [
++        "02", "08", "07", "06", "03", "resume", "04", "05", "09", "10",
++    ]
++
++
+ def test_course_credential_table_maps_courses_to_credentials_and_results():
+     package = _build("confirmed")
+     table = next(t for t in package.tables if t.rows[0].cells[0].text == "課程" and t.rows[0].cells[3].text == "對應證照")
+diff --git a/tests/test_portfolio_view.py b/tests/test_portfolio_view.py
+index f6c643bb..78b69d1a 100644
+--- a/tests/test_portfolio_view.py
++++ b/tests/test_portfolio_view.py
+@@ -88,7 +88,9 @@ def test_paper_material_can_be_reused_and_removed_per_chapter(app):
+         word = Document(build_package_docx(student, target))
+         assert sum(p.text == fact["text"] for p in word.paragraphs) == 3
+         resume = portfolio_view.build(student, target)["resume"]
+-        fields = {row.cells[0].text: row.cells[1].text for row in word.tables[1].rows}
++        identity_table = next(table for table in word.tables
++                              if table.cell(0, 0).text == "學生姓名")
++        fields = {row.cells[0].text: row.cells[1].text for row in identity_table.rows}
+         assert fields == {"學生姓名": resume["name"], "就讀班級": resume["class_name"]}
+         assert fields == {"學生姓名": "僅為測試資料", "就讀班級": "測試班級"}
+         draft_id = draft.id
+@@ -109,7 +111,7 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
+     from werkzeug.datastructures import FileStorage
+ 
+     from app.extensions import db
+-    from app.models import Portfolio, PortfolioEvidence, SourceDocument
++    from app.models import CredentialRecord, Portfolio, PortfolioEvidence, SourceDocument
+     from app.services import autobiography_images
+     from app.services.autobiography_service import latest_draft
+     from app.services.package_service import build_package_docx
+@@ -134,13 +136,19 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
+         evidence = PortfolioEvidence(portfolio_id=competition.id, evidence_type="file",
+                                      display_name="測試獎狀.pdf", file_path=str(source_pdf))
+         db.session.add_all([document, evidence])
++        db.session.flush()
++        credential = CredentialRecord(student_id=student.id, source_document_id=document.id,
++                                      credential_name="測試證照", confirmation_status="confirmed")
++        db.session.add(credential)
+         db.session.commit()
+         source_id = document.id
++        credential_id = credential.id
+         evidence_id = evidence.id
+         foreign_id = autobiography_images.save_image(student.id + 10000, BytesIO(picture_bytes))
+ 
+     editor = client.get(f"/student/autobiography?program_id={program_id}").get_data(as_text=True)
+-    assert 'data-chapter-image-upload="06"' in editor and 'data-chapter-image-upload="07"' in editor
++    assert f'data-choose-credential-file="{credential_id}"' in editor
++    assert 'data-chapter-image-upload="07"' in editor
+     assert f'data-import-chapter-image="/student/internship-resume/import/{source_id}"' in editor
+     assert f'data-import-chapter-image="/student/autobiography/import-evidence/{evidence_id}"' in editor
+     assert f'<img src="/student/learning-profile/documents/{source_id}/view"' in editor
+@@ -154,7 +162,8 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
+     }).get_json()
+     response = client.post(f"/student/autobiography/{draft_id}/save", data={
+         "paragraph_0": "測試第一段", "paper_materials_present": "1",
+-        "paper_material_06": ["image:" + imported["id"], "image:" + foreign_id],
++        f"paper_note_credential_{credential_id}": "1",
++        f"paper_note_credential_{credential_id}_image": [imported["id"], foreign_id],
+         "paper_material_07": ["image:" + contest["id"], "image:" + uploaded["id"]],
+     })
+     assert response.status_code == 302
+@@ -166,16 +175,18 @@ def test_certificate_and_contest_images_in_a4_and_word(app, tmp_path):
+     with app.app_context():
+         student = User.query.filter_by(username="stu").one()
+         target = db.session.get(AdmissionProgram, program_id)
++        assert latest_draft(student, target).content_json["paper_credential_images"] == {
++            str(credential_id): [imported["id"]],
++        }
+         word = Document(build_package_docx(student, target))
+-        # 封面另外有正式標誌，只計算有「補充素材」標題的內文圖片。
+-        in_materials = False
+-        images = 0
++        chapter = None
++        images = {"證照證明": 0, "競賽成果": 0}
+         for paragraph in word.paragraphs:
+-            if paragraph.style.name in ("Heading 1", "Heading 2"):
+-                in_materials = paragraph.text == "補充素材"
+-            if in_materials:
+-                images += len(paragraph._p.xpath(".//w:drawing"))
+-        assert images == 3
++            if paragraph.style.name == "Heading 1":
++                chapter = paragraph.text[3:].removesuffix("（選放）")
++            if chapter in images:
++                images[chapter] += len(paragraph._p.xpath(".//w:drawing"))
++        assert images == {"證照證明": 2, "競賽成果": 2}
+ 
+ 
+ def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp_path):
+@@ -215,16 +226,24 @@ def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp
+         image_id, webp_id, pdf_id, draft_id = (d.id for d in documents)
+         target = db.session.get(AdmissionProgram, program_id)
+         word = Document(build_package_docx(student, target))
+-        image_table = next(table for table in word.tables if "測試圖片證照" in table.cell(0, 0).text
+-                           and "w:drawing" in table._tbl.xml)
+-        word_images = sum(len(table._tbl.xpath(".//w:drawing")) for table in word.tables)
+-        assert image_table.style.name == "Normal Table"
++        word_images = {}
++        credential_name = None
++        for paragraph in word.paragraphs:
++            if paragraph.style.name in ("Heading 1", "Heading 2"):
++                credential_name = None
++            elif paragraph.style.name == "Heading 3":
++                credential_name = paragraph.text
++                word_images[credential_name] = 0
++            if credential_name:
++                word_images[credential_name] += len(paragraph._p.xpath(".//w:drawing"))
++        assert word_images["測試圖片證照"] == word_images["測試網頁圖證照"] == 1
++        assert word_images["測試PDF證照"] == 0
++        assert "測試未確認證照" not in word_images
+ 
+     for url in (f"/student/autobiography?program_id={program_id}", f"/student/portfolio-view/{program_id}"):
+         html = client.get(url).get_data(as_text=True)
+         chapter = html.split('id="chapter-06"', 1)[1].split('data-chapter-materials', 1)[0]
+         assert f'src="/student/learning-profile/documents/{image_id}/view"' in chapter
+         assert f'src="/student/learning-profile/documents/{webp_id}/view"' in chapter
+-        assert "測試圖片證照" in chapter.split("pv-credential-images", 1)[1]
++        assert "測試圖片證照" in chapter and "pv-credential-photos" in chapter
+         assert f"/documents/{pdf_id}/view" not in chapter and f"/documents/{draft_id}/view" not in chapter
+-    assert word_images == 2
