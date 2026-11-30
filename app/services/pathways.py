@@ -84,7 +84,8 @@ def build_pathways(target_url_twotech, target_url_transfer):
                 ("116 考試大綱", TCTE_RANGE_URL),
                 ("116 重要日程表（學校轉貼）", TCTE_SCHEDULE_URL),
             ],
-            "link": None,
+            # 11-30 使用者：系統主做二技；四技校系與名額請學生到官方網站自己查（招策會網站不讓自動抓取，只放連結）
+            "link": ("到技專校院招生資訊網查四技校系與名額", "https://www.techadmi.edu.tw/"),
         },
     ]
 

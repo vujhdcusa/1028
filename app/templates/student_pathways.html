@@ -40,7 +40,7 @@
       {% endif %}
       {% if path.warning %}<p class="alert" role="note">{{ path.warning }}</p>{% endif %}
       <p class="small muted">出處：{% for name, url in path.sources %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a>{% if not loop.last %}、{% endif %}{% endfor %}（查詢日期 {{ checked_on }}）</p>
-      {% if path.link %}<div class="record-card__actions"><a class="button button--small" href="{{ path.link[1] }}">{{ path.link[0] }}</a></div>{% endif %}
+      {% if path.link %}<div class="record-card__actions"><a class="button button--small" href="{{ path.link[1] }}"{% if path.link[1].startswith('http') %} target="_blank" rel="noopener"{% endif %}>{{ path.link[0] }}</a></div>{% endif %}
     </article>
     {% endfor %}
   </div>

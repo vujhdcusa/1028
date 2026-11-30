@@ -21,8 +21,8 @@ def app():
 
 def test_seed_counts(app):
     added = roster_seed.seed(TODAY)
-    assert added == {"teachers": 21, "staff": 1, "students": 360, "delayed": 6, "transfer": 10, "emails": 0}
-    assert User.query.filter_by(role="teacher").count() == 21
+    assert added == {"teachers": 22, "staff": 1, "students": 360, "delayed": 6, "transfer": 10, "emails": 0}
+    assert User.query.filter_by(role="teacher").count() == 22
     assert User.query.filter_by(username="staff_01").one().job_title == "科助"
     assert User.query.filter_by(role="student").count() == 376
     delayed = StudentProfile.query.filter_by(admission_year=110).all()
@@ -44,7 +44,7 @@ def test_seed_twice_no_duplicates(app):
     roster_seed.seed(TODAY)
     assert roster_seed.seed(TODAY) == {"teachers": 0, "staff": 0, "students": 0, "delayed": 0, "transfer": 0,
                                          "emails": 0}
-    assert User.query.count() == 398
+    assert User.query.count() == 399  # 11-30 加顏家棟老師
 
 
 def test_seed_keeps_admin_granted_identities(app):

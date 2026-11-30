@@ -41,6 +41,8 @@ def test_gap_and_matching_show_same_number_with_explanation(app):
     gap_page = client.get(f"/student/targets/{pid}").get_data(as_text=True)
     assert f"準備度 {expected}% 怎麼算？" in gap_page and "基本分 20 分" in gap_page
     assert "不是錄取機率" in gap_page and "簡章配分" in gap_page
+    # 11-30：完成比例的判斷規則要寫在畫面上，老師問「依據什麼」時答得出來
+    assert "完成比例怎麼判斷" in gap_page and "1 筆算一半、2 筆以上算滿" in gap_page
     matching = client.get("/student/matching?show=500").get_data(as_text=True)
     card = matching.split(f'id="match-{pid}"', 1)[1].split("</li>", 1)[0] if f'id="match-{pid}"' in matching else ""
     if card and "準備度" in card:
