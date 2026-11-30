@@ -1,3 +1,10 @@
+## 2026-11-30｜Claude｜科助開立證明書頁的文字改成「等主任核准」（使用者同意）
+
+- 目標：科助送出後其實是待核准，開立頁卻寫「送出後直接核准」、按鈕「開立並核准」。
+- 修改：`app/templates/staff_certificate_issue.html`（說明、按鈕、導覽提示依身分顯示；主任、副主任照舊）、`app/routes/certificate.py`（傳 `can_approve`）、`tests/test_ta_certificate_school_format.py` 加 1 項。
+- 驗證：新測試先失敗、修改後通過；`test_ta_certificate_school_format.py`、`test_award_certificates.py` 共 36 項通過；測試站 5115 用 staff01、chief01 看過文字。完整測試沒有跑。
+- 下一步：推送、公開站重開要先問使用者。學生獎狀卡片把職務證明書標成「活動獎狀」還沒改。
+
 ## 2026-11-30｜Claude｜職務電子證明書合進展示版（使用者同意）
 
 - `claude/p1130c-ta-cert` 合併到展示分支：學校公文式證明書、分類範本、科章由管理員上傳（只放伺服器 instance，不提交）、核准時產生圖片存進學生佐證；電子獎狀改為預設開啟。

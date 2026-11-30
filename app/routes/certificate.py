@@ -111,7 +111,7 @@ def staff_list():
 @certificate_bp.post("/staff/certificates/new")
 @role_required("staff")
 def staff_issue():
-    """科辦直接開立：選學生、類別、事由（TA 填課名），送出就核准，轉到獎狀頁可以列印。"""
+    """科辦直接開立：選學生、類別、事由（TA 填課名），主任、副主任送出就核准並轉到獎狀頁；科助送出是待核准。"""
     from app.models import StudentProfile, User
     from app.services import audit_service
     user = get_current_user()
@@ -125,6 +125,7 @@ def staff_issue():
         from app.services import certificate_templates
         return render_template("staff_certificate_issue.html", user=user, students=students, form=form,
                                this_year=this_year, error=error, kinds=certificate_templates.issue_choices(),
+                               can_approve=service.can_approve(user),
                                can_edit_templates=_can_edit_templates(user)), status
 
     if request.method == "GET":

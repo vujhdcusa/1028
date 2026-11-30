@@ -315,3 +315,13 @@ def test_batch_issue_with_job_kind(tmp_path):
         assert cert.body == ("本校五專資訊管理科 111534995 王小明 同學於 114 學年度第 1 學期擔任資訊管理科"
                              "「電腦軟體應用丙級」證照輔導課助理，認真負責、表現卓越。")
         assert PortfolioEvidence.query.filter_by(evidence_type="certificate").count() == 1
+
+
+def test_issue_page_wording_follows_who_can_approve(tmp_path):
+    """科助送出後是待核准，開立頁不能寫「直接核准」；主任照舊。"""
+    app = cert_app(tmp_path)
+    assistant = client_for(app, "assistant").get("/staff/certificates/new").get_data(as_text=True)
+    assert "直接核准" not in assistant and "開立並核准" not in assistant
+    assert "送出後等主任或副主任核准" in assistant and "送出，等主任核准" in assistant
+    chief = client_for(app, "staff").get("/staff/certificates/new").get_data(as_text=True)
+    assert "送出後直接核准" in chief and "開立並核准" in chief

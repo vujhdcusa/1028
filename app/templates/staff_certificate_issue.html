@@ -20,7 +20,7 @@
   <p class="small"><a href="{{ url_for('certificate.staff_list') }}">← 回電子獎狀清單</a></p>
   <section class="sheet">
     <h1 class="h2">開立電子獎狀</h1>
-    <p class="muted">科上主動開的證明，例如電腦教室維修人員、證照輔導課助理（TA）、協助課輔班擔任小老師。送出後直接核准、產生驗證碼，學生會收到通知，經歷裡也會多一筆「科辦電子獎狀」。科學會證明由學務處辦理，這裡不開。</p>
+    <p class="muted">科上主動開的證明，例如電腦教室維修人員、證照輔導課助理（TA）、協助課輔班擔任小老師。{% if can_approve %}送出後直接核准、產生驗證碼，學生會收到通知，經歷裡也會多一筆「科辦電子獎狀」。{% else %}送出後等主任或副主任核准，核准後才產生驗證碼、通知學生；經歷裡會多一筆「科辦電子獎狀」。{% endif %}科學會證明由學務處辦理，這裡不開。</p>
     {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
     <form method="post" class="form-stack" data-certificate-issue data-tour="填學生及獎狀內容，確認資料正確。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -62,7 +62,7 @@
       <label class="field">內文 <small>留空會照上面的範本句子自動產生；這一張要特別寫法再填（核准前也能在審核頁改）</small>
         <textarea name="body" rows="4" maxlength="1000">{{ form.get('body', '') }}</textarea>
       </label>
-      <button class="button" type="submit" data-tour="核對完成後按此開立並核准。" data-tour-order="2">開立並核准</button>
+      <button class="button" type="submit" data-tour="{{ '核對完成後按此開立並核准。' if can_approve else '核對完成後按此送出，等主任或副主任核准。' }}" data-tour-order="2">{{ "開立並核准" if can_approve else "送出，等主任核准" }}</button>
     </form>
   </section>
 </div>
