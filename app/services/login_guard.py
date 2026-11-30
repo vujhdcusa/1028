@@ -1,7 +1,8 @@
 """登入錯誤次數限制（2026-11-12，比照管理員登入頁 2026-11-10 的規則）。
 
 - 密碼：只用在管理員登入頁（同一個帳號或同一個 IP，15 分鐘內錯 5 次鎖 15 分鐘）。
-  學生與教職員頁不鎖：學號容易被別人知道，鎖帳號等於讓任何人都能把同學擋在外面（使用者 2026-11-12 決定）。
+  學生與教職員帳號不鎖：學號容易被別人知道，鎖帳號等於讓任何人都能把同學擋在外面（使用者 2026-11-12 決定）。
+  2026-11-30 起共用一個登入頁：管理員帳號從哪一頁登入都算進同一個鎖定次數。
 - 雙重驗證（六位數驗證碼）：同一個帳號錯 5 次鎖 15 分鐘。
 - 次數全部從操作紀錄（audit_logs，資料庫）算，清掉瀏覽器 Cookie 也不會重算。
 - 登入成功、或管理員在帳號管理按「解除鎖定」之後，之前的錯誤不再計入。
@@ -17,8 +18,10 @@ from app.services import audit_service
 
 MAX_FAILURES = 5
 LOCK_MINUTES = 15
-IP_LIMITS = {"admin": 5, "student": 30, "staff": 30}
+IP_LIMITS = {"admin": 5, "login": 30}
 PASSWORD_ACTIONS = {"admin": "admin.login_failed", "student": "student.login_failed", "staff": "staff.login_failed"}
+UNKNOWN_ACTION = "login.failed"  # 查無帳號，或不檢查密碼就擋下的嘗試
+ROLE_ACTIONS = {"student": "student", "teacher": "staff", "staff": "staff"}
 TWO_FACTOR_ACTION = "two_factor.failed"
 LOCKED_ACTION = "account.locked"
 UNLOCKED_ACTION = "account.unlocked"
@@ -87,19 +90,21 @@ def password_status(portal, username):
     return False, 0
 
 
-def ip_status(portal):
-    """學生與教職員頁只擋「同一個 IP 短時間猜太多次」，不鎖帳號（11-12 決定：不讓別人故意輸錯鎖住同學）。
-    回傳 (被擋了嗎, 還要等幾分鐘)。11-26 驗收：原本這兩頁完全沒有防暴力猜密碼。"""
-    rows = _recent([PASSWORD_ACTIONS[portal]])
+def ip_status():
+    """共用登入頁只擋「同一個 IP 短時間猜太多次」，不分帳號身分都算在一起（分開算會透露哪個是管理員帳號）。
+    回傳 (被擋了嗎, 還要等幾分鐘)。11-26 驗收：原本學生與教職員完全沒有防暴力猜密碼。"""
+    limit = IP_LIMITS["login"]
+    rows = _recent(list(PASSWORD_ACTIONS.values()) + [UNKNOWN_ACTION])
     by_ip = [row for row in rows if row.ip_address == request.remote_addr]
-    if len(by_ip) >= IP_LIMITS[portal]:
-        return True, _wait_minutes(by_ip[:IP_LIMITS[portal]][-MAX_FAILURES:])
+    if len(by_ip) >= limit:
+        return True, _wait_minutes(by_ip[:limit][-MAX_FAILURES:])
     return False, 0
 
 
-def record_ip_failure(portal, username):
-    """記一次密碼錯誤（只為了算同一個 IP 的次數，不鎖帳號）。"""
-    audit_service.record(None, PASSWORD_ACTIONS[portal], detail={"username": (username or "")[:100]})
+def record_ip_failure(role, username):
+    """記一次密碼錯誤（只為了算同一個 IP 的次數，不鎖帳號）；role 是帳號的身分，查無帳號給 None。"""
+    action = PASSWORD_ACTIONS.get(ROLE_ACTIONS.get(role), UNKNOWN_ACTION)
+    audit_service.record(None, action, detail={"username": (username or "")[:100]})
     db.session.commit()
 
 

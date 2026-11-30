@@ -1,4 +1,5 @@
-"""三個登入頁分開（2026-11-10 使用者決定）：學生 /login、老師與科辦 /staff/login、管理員 /admin/login。
+"""登入頁（2026-11-30 指導老師與使用者決定，取代 11-10 的三頁分開）：所有身分共用 /login，依帳號角色自動分流。
+/staff/login 舊網址導回 /login；/admin/login 保留原本的管理員專用頁。
 
 管理員頁：公開頁不放入口、一定要 Authenticator 六位數驗證碼、密碼錯 5 次鎖 15 分鐘、閒置 15 分鐘登出、
 可限定只能從學校網路登入（預設不限制，因為目前沒有學校網路）。
@@ -73,22 +74,40 @@ def test_demo_login_preserves_autobiography_return_path():
     assert response.location == target
 
 
-def test_student_page_puts_google_first_and_folds_password():
+def test_one_login_page_for_every_role_without_choosing():
     html = make_app().test_client().get("/login").get_data(as_text=True)
-    assert "學生登入" in html
+    assert "<h2>登入</h2>" in html and "學生登入" not in html and "老師與科辦人員請到" not in html
+    assert 'href="/staff/login"' not in html and "/admin/login" not in html
     assert "<details" in html and 'name="password"' in html.split("<details", 1)[1]
-    assert 'href="/staff/login"' in html
-    assert "/admin/login" not in html
-    demo = html.split("demo-login", 1)[1]
-    assert "stu" in demo and "teacher" not in demo and "admin" not in demo
+    demo = html.split('id="demo-login-title"', 1)[1]
+    for username in ("stu", "teacher", "staff", "chief", "admin"):
+        assert f'name="username" value="{username}"' in demo
 
 
-def test_staff_page_has_staff_google_and_password_but_no_admin_entry():
-    html = make_app().test_client().get("/staff/login").get_data(as_text=True)
-    assert "老師與科辦" in html and 'name="password"' in html
-    assert "/admin/login" not in html
-    demo = html.split("demo-login", 1)[1]
-    assert "teacher" in demo and "staff" in demo and "admin" not in demo and ">stu<" not in demo
+def test_old_staff_login_address_leads_to_the_single_page():
+    client = make_app().test_client()
+    response = client.get("/staff/login?next=/teacher/dashboard")
+    assert response.status_code == 302 and response.location == "/login?next=/teacher/dashboard"
+    post_login(client, "/staff/login", "teacher")  # 舊分頁送出的表單仍能登入
+    assert client.get("/teacher/dashboard").status_code == 200
+
+
+def test_home_cover_has_one_login_button():
+    html = make_app().test_client().get("/").get_data(as_text=True)
+    assert "老師、科辦登入" not in html and "學生登入" not in html and "/staff/login" not in html
+    cover = html.split('<div class="film__login">', 1)[1].split("</div>", 1)[0]
+    assert cover.count("<a ") == 1 and 'href="/login"' in cover and ">登入</a>" in cover
+
+
+def test_single_page_has_one_google_button_that_does_not_ask_who():
+    from urllib.parse import parse_qs, urlparse
+    app = make_app(GOOGLE_OAUTH_CLIENT_ID="id", GOOGLE_OAUTH_CLIENT_SECRET="s",
+                   GOOGLE_LOGIN_REDIRECT_URI="http://localhost/auth/google/callback")
+    client = app.test_client()
+    html = client.get("/login").get_data(as_text=True)
+    assert html.count('href="/auth/google') == 1 and "who=" not in html
+    params = parse_qs(urlparse(client.get("/auth/google").location).query)
+    assert params["hd"] == ["*"]  # 學生與教職員兩個學校網域都能選，系統再依信箱判斷
 
 
 def test_admin_page_is_separate_and_not_linked_from_home():
@@ -98,11 +117,11 @@ def test_admin_page_is_separate_and_not_linked_from_home():
     assert "/admin/login" not in client.get("/").get_data(as_text=True)
 
 
-def test_three_login_pages_share_one_layout():
-    """2026-11-25 測試報告 T02：三頁同一個版型（頂端玻璃列、左側深色區、卡片），帳密欄同一條規則：
+def test_login_pages_share_one_layout():
+    """2026-11-25 測試報告 T02：登入頁與管理員頁同一個版型（頂端玻璃列、左側深色區、卡片），帳密欄同一條規則：
     沒有 Google 可用（測試設定、管理員）就直接展開；管理員頂端列沒有任何連結（11-10 決定不放導覽）。"""
     client = make_app().test_client()
-    pages = {path: client.get(path).get_data(as_text=True) for path in ("/login", "/staff/login", "/admin/login")}
+    pages = {path: client.get(path).get_data(as_text=True) for path in ("/login", "/admin/login")}
     for path, html in pages.items():
         assert '<header class="masthead">' in html and 'class="auth__side"' in html and "css/login-pages.css" in html, path
         fold = re.search(r'<details class="auth__fallback[^"]*"[^>]*>', html).group(0)
@@ -111,26 +130,31 @@ def test_three_login_pages_share_one_layout():
     assert "<a " not in admin_bar and "data-pub-prefs" in admin_bar  # 只有標誌與外觀設定
 
 
-# ---------- 帳號只能從自己的頁面登入 ----------
+# ---------- 一個登入頁，依帳號角色分流 ----------
 
-def test_each_role_only_logs_in_on_its_own_page():
+@pytest.mark.parametrize(("username", "job_title", "home"), [
+    ("stu", None, "/student/"),
+    ("teacher", None, "/teacher/dashboard"),
+    ("staff", "科助", "/staff/dashboard"),
+    ("chief", "主任", "/staff/dashboard"),
+    ("admin", None, "/admin/dashboard"),
+])
+def test_login_sends_each_role_to_its_own_home(username, job_title, home):
+    app = make_app()
+    client = app.test_client()
+    response = post_login(client, "/login", username)
+    assert response.status_code == 302 and response.location.startswith(home)
+    with app.app_context():
+        assert logged_in_role(client) == User.query.filter_by(username=username).one().role
+
+
+def test_admin_page_still_only_accepts_admin():
     app = make_app()
     with app.app_context():
-        client = app.test_client()
-        response = post_login(client, "/login", "teacher")
-        assert "老師與科辦人員請到" in response.get_data(as_text=True) and logged_in_role(client) is None
-        response = post_login(client, "/staff/login", "stu")
-        assert "學生請到" in response.get_data(as_text=True) and logged_in_role(client) is None
-        # 管理員在其他頁一律只說帳號或密碼錯誤，不透露有這個帳號
-        for path in ("/login", "/staff/login"):
-            response = post_login(client, path, "admin")
-            assert response.status_code == 401 and "帳號或密碼錯誤" in response.get_data(as_text=True)
-            assert logged_in_role(client) is None
-        for path, username, role in (("/login", "stu", "student"), ("/staff/login", "teacher", "teacher"),
-                                     ("/staff/login", "staff", "staff"), ("/admin/login", "admin", "admin")):
+        for username in ("stu", "teacher"):
             client = app.test_client()
-            post_login(client, path, username)
-            assert logged_in_role(client) == role
+            response = post_login(client, "/admin/login", username)
+            assert response.status_code == 401 and logged_in_role(client) is None
 
 
 def test_admin_login_always_requires_authenticator_when_enabled():
@@ -153,6 +177,84 @@ def test_admin_cannot_use_google_even_with_staff_email():
         state = start(client)
         response = client.get(f"/auth/google/callback?state={state}&code=c")
         assert response.status_code == 403 and logged_in_role(client) is None
+
+
+# ---------- 單一登入頁上的管理員保護 ----------
+
+def _answer(response):
+    """回應裡看得到的結果：狀態碼與提示文字。用來確認管理員帳號和不存在的帳號分不出來。"""
+    alert = re.search(r'<p class="alert[^"]*" role="alert">(.*?)</p>', response.get_data(as_text=True), re.S)
+    return response.status_code, alert.group(1).strip() if alert else None
+
+
+def test_single_page_admin_needs_second_step():
+    app = make_app(ADMIN_TWO_FACTOR_REQUIRED=True)
+    client = app.test_client()
+    response = post_login(client, "/login", "admin")
+    assert response.status_code == 302 and "/login/two-factor" in response.location
+    with app.app_context():
+        assert logged_in_role(client) is None
+
+
+def test_single_page_locks_admin_without_telling_the_account_exists():
+    app = make_app()
+    client = app.test_client()
+    nobody = app.test_client()
+    other_ip = {"REMOTE_ADDR": "10.1.1.1"}
+    for _ in range(7):
+        admin_answer = _answer(post_login(client, "/login", "admin", "wrong"))
+        nobody_answer = _answer(nobody.post("/login", data={"username": "nobody", "password": "wrong"},
+                                            environ_base=other_ip))
+        assert admin_answer == nobody_answer == (401, "帳號或密碼錯誤")
+    assert _answer(post_login(client, "/login", "admin")) == (401, "帳號或密碼錯誤")  # 鎖住了，密碼對也進不去
+    assert post_login(client, "/admin/login", "admin").status_code == 429  # 管理員頁也一樣鎖著
+    with app.app_context():
+        assert logged_in_role(client) is None
+        assert AuditLog.query.filter_by(action="admin.login_failed").count() == 5
+        assert AuditLog.query.filter_by(action="account.locked").count() == 1
+
+
+def test_lock_made_on_admin_page_also_applies_to_the_single_page():
+    app = make_app()
+    client = app.test_client()
+    for _ in range(5):
+        post_login(client, "/admin/login", "admin", "wrong")
+    assert _answer(post_login(client, "/login", "admin")) == (401, "帳號或密碼錯誤")
+    with app.app_context():
+        assert logged_in_role(client) is None
+    other = app.test_client()
+    post_login(other, "/login", "teacher")  # 其他身分不受管理員鎖定影響
+    with app.app_context():
+        assert logged_in_role(other) == "teacher"
+
+
+@pytest.mark.parametrize("username", ["admin", "stu", "nobody"])
+def test_single_page_ip_block_counts_every_account_the_same(username):
+    app = make_app()
+    client = app.test_client()
+    for _ in range(30):
+        assert _answer(post_login(client, "/login", username, "wrong")) == (401, "帳號或密碼錯誤")
+    assert post_login(client, "/login", username, "wrong").status_code == 429
+
+
+def test_single_page_keeps_school_network_rule_for_admin():
+    app = make_app()
+    with app.app_context():
+        db.session.add(SystemSetting(key="admin_allowed_networks", value="10.0.0.0/8"))
+        db.session.commit()
+    client = app.test_client()
+    assert 'name="username" value="admin"' not in client.get("/login").get_data(as_text=True)
+    assert _answer(post_login(client, "/login", "admin")) == (401, "帳號或密碼錯誤")
+    assert _answer(post_login(client, "/login", "admin", "wrong")) == (401, "帳號或密碼錯誤")
+    with app.app_context():
+        assert logged_in_role(client) is None
+    post_login(client, "/login", "stu")  # 網段限制只管管理員
+    with app.app_context():
+        assert logged_in_role(client) == "student"
+    inside = app.test_client()
+    inside.post("/login", data={"username": "admin", "password": "pw"}, environ_base={"REMOTE_ADDR": "10.2.3.4"})
+    with app.app_context():
+        assert logged_in_role(inside) == "admin"
 
 
 # ---------- 管理員頁的保護 ----------
@@ -221,20 +323,21 @@ def test_school_network_rule_is_off_by_default_and_blocks_when_set():
     assert post_login(other, "/admin/login", "admin").status_code == 403
 
 
-def test_logout_returns_each_role_to_its_own_page():
+def test_logout_returns_every_role_to_the_single_page():
     app = make_app()
-    for path, username in (("/login", "stu"), ("/staff/login", "teacher"), ("/admin/login", "admin")):
+    for username in ("stu", "teacher", "admin"):
         client = app.test_client()
-        post_login(client, path, username)
-        assert client.post("/logout").location.endswith(path)
+        post_login(client, "/login", username)
+        assert client.post("/logout").location == "/login"
 
 
 @pytest.mark.parametrize(("path", "username", "job_title"), [
     ("/login", "stu", None),
-    ("/staff/login", "teacher", None),
-    ("/staff/login", "staff", "科助"),
-    ("/staff/login", "staff", "主任"),
-    ("/staff/login", "staff", "副主任"),
+    ("/login", "teacher", None),
+    ("/login", "staff", "科助"),
+    ("/login", "staff", "主任"),
+    ("/login", "staff", "副主任"),
+    ("/login", "admin", None),
     ("/admin/login", "admin", None),
 ])
 def test_stale_logout_form_can_be_retried_without_dropping_csrf_protection(path, username, job_title):
@@ -259,7 +362,7 @@ def test_stale_logout_form_can_be_retried_without_dropping_csrf_protection(path,
     assert "資料沒有存" not in failure.text
     retry_token = re.search(r'name="csrf_token" value="([^"]+)"', retry_form.group()).group(1)
     result = client.post("/logout", data={"csrf_token": retry_token})
-    assert result.status_code == 302 and result.location == path
+    assert result.status_code == 302 and result.location == "/login"
     with client.session_transaction() as sess:
         assert "user_id" not in sess
 
@@ -275,8 +378,8 @@ def test_static_urls_carry_version_so_browsers_refresh_css(tmp_path):
     assert app.test_client().get(url).status_code == 200
 
 @pytest.mark.parametrize(("path", "username"), [
-    ("/login", "stu"), ("/staff/login", "teacher"),
-    ("/staff/login", "chief"), ("/staff/login", "staff"), ("/admin/login", "admin"),
+    ("/login", "stu"), ("/login", "teacher"),
+    ("/login", "chief"), ("/login", "staff"), ("/login", "admin"), ("/admin/login", "admin"),
 ])
 def test_stale_quick_login_can_be_retried_on_same_portal(path, username):
     app = make_app(TESTING=False, CSRF_ENABLED=True, TWO_FACTOR_REQUIRED=False, ADMIN_TWO_FACTOR_REQUIRED=False)
@@ -303,12 +406,13 @@ def test_five_demo_accounts_can_switch_in_one_browser_session():
         db.session.add(AuditLog(user_id=student.id, action="student.welcome_done"))
         db.session.commit()
     client = app.test_client()
-    for path, username, home in (
-        ("/login", "stu", "/student/dashboard"),
-        ("/staff/login", "teacher", "/teacher/dashboard"),
-        ("/staff/login", "chief", "/staff/dashboard"),
-        ("/staff/login", "staff", "/staff/dashboard"),
-        ("/admin/login", "admin", "/admin/dashboard"),
+    path = "/login"
+    for username, home in (
+        ("stu", "/student/dashboard"),
+        ("teacher", "/teacher/dashboard"),
+        ("chief", "/staff/dashboard"),
+        ("staff", "/staff/dashboard"),
+        ("admin", "/admin/dashboard"),
     ):
         for _ in range(2):
             assert client.get(path).status_code == 200
@@ -322,7 +426,7 @@ def test_five_demo_accounts_can_switch_in_one_browser_session():
             with client.session_transaction() as sess:
                 token = sess["csrf_token"]
             result = client.post("/logout", data={"csrf_token": token})
-            assert result.status_code == 302 and result.location == path
+            assert result.status_code == 302 and result.location == "/login"
             assert client.get(home).status_code == 401
 
 

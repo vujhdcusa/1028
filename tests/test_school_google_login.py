@@ -98,7 +98,7 @@ def test_opening_google_callback_directly_shows_help_on_login_page():
     response = client.get("/auth/google/callback")
 
     assert response.status_code == 400
-    assert "學生登入" in response.get_data(as_text=True)
+    assert "<h2>登入</h2>" in response.get_data(as_text=True)
     assert "請從登入頁" in response.get_data(as_text=True)
     assert google.codes == []
 
@@ -268,12 +268,9 @@ def test_student_button_asks_google_for_student_domain_so_only_student_no_is_typ
     app, _ = school_app()
     client = app.test_client()
     params = parse_qs(urlparse(client.get("/auth/google").location).query)
-    assert params["hd"] == ["stu.ukn.edu.tw"]
-    staff = parse_qs(urlparse(client.get("/auth/google?who=staff").location).query)
-    assert staff["hd"] == ["ukn.edu.tw"]
-    assert "只要輸入學號" in client.get("/login").get_data(as_text=True)
-    # 11-10 登入頁分開：教職員的 Google 按鈕在教職員登入頁
-    assert 'href="/auth/google?who=staff"' in client.get("/staff/login").get_data(as_text=True)
+    assert params["hd"] == ["*"]  # 11-30 共用登入頁：不問身分，任何學校 Workspace 帳號
+    html = client.get("/login").get_data(as_text=True)
+    assert "系統依帳號判斷身分" in html and html.count('href="/auth/google') == 1
 
 
 def test_hd_is_only_a_hint_other_domains_are_still_rejected():

@@ -44,7 +44,7 @@ def test_chinese_password_still_works_when_it_is_the_real_password():
         assert logged_in_role(client) == "student"
 
 
-@pytest.mark.parametrize("path", ["/login", "/staff/login", "/admin/login"])
+@pytest.mark.parametrize("path", ["/login", "/admin/login"])
 def test_every_login_page_has_password_eye(path):
     html = make_app().test_client().get(path).get_data(as_text=True)
     assert "data-password-toggle" in html and 'aria-label="顯示密碼"' in html

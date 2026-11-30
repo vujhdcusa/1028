@@ -35,8 +35,7 @@
         <p class="story-scene__lead">散落的每一件事，都能成為出發的線索。</p>
         {# 11-30 指導老師：登入要放在中央、第一眼就看得到 #}
         <div class="film__login">
-          <a class="button story-cta film__login-main" href="{{ url_for('main.login') }}">學生登入</a>
-          <a class="film__login-staff" href="{{ url_for('main.staff_login') }}">老師、科辦登入</a>
+          <a class="button story-cta film__login-main" href="{{ url_for('main.login') }}">登入</a>
         </div>
       </div>
     </section>
@@ -204,7 +203,7 @@
       <div class="film__cap">
         <h2 id="story-8-title">五年，一鍵打包成備審資料。</h2>
         <p class="story-scene__lead">一個校系一個壓縮檔，下載或寄到自己信箱。</p>
-        <a class="button story-cta" href="{{ url_for('main.login') }}" data-tour="準備開始時，按此進入學生登入。" data-tour-order="1">開始我的路徑</a>
+        <a class="button story-cta" href="{{ url_for('main.login') }}" data-tour="準備開始時，按此登入。" data-tour-order="1">開始我的路徑</a>
       </div>
     </section>
 
@@ -265,7 +264,7 @@
 
 <section class="ph-final">
   <h2>從今天開始，拼你的下一站。</h2>
-  <a class="button story-cta" href="{{ url_for('main.login') }}">學生登入</a>
+  <a class="button story-cta" href="{{ url_for('main.login') }}">登入</a>
 </section>
 {% endblock %}
 

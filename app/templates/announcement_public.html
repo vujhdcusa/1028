@@ -18,7 +18,7 @@
     {% if not (dates|selectattr("is_send_review")|list) %}<p class="small">寄送備審資料：簡章未載明</p>{% endif %}
   </section>
   {% endif %}
-  <p class="ph-news-detail__login">想看更多、追蹤自己的準備進度？<a class="button" href="{{ url_for('main.login') }}">學生登入</a></p>
+  <p class="ph-news-detail__login">想看更多、追蹤自己的準備進度？<a class="button" href="{{ url_for('main.login') }}">登入</a></p>
 </article>
 {% endblock %}
 {% block footer %}{{ footer() }}{% endblock %}

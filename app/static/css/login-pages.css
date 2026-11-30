@@ -1,4 +1,4 @@
-/* 三個登入頁（學生 /login、教職員 /staff/login、管理員 /admin/login）共用版型與深色模式。
+/* 兩個登入頁（共用 /login、管理員 /admin/login）共用版型與深色模式。
    2026-11-25 測試報告 T02：原本三頁三種版型（卡片距頂、高度不同，管理員沒有左側深色區），深色模式不變色，
    1280 寬只多 64px 也要捲。base.html 只在 page_name == "login" 時載入這支檔案。
    - 版型：頂端玻璃列（public-shell.css）＋左側深色區＋右側卡片；卡片一律從同一個高度開始（不再垂直置中）。
@@ -26,7 +26,7 @@ body[data-page="login"] main#main-content { padding-bottom: 0; }
 [data-page="login"] .auth__fallback > summary { min-height: 32px; padding-top: .25rem; }
 /* 沒有 Google 可選時（展示站、管理員）帳密欄就是唯一的登入方式，不需要「展開」那一行 */
 [data-page="login"] .auth__fallback--plain > summary { display: none; }
-/* 「老師與科辦人員請到…」放在卡片外面、卡片正下方（三頁卡片高度才一致） */
+/* 個資告知那一行放在卡片外面、卡片正下方 */
 [data-page="login"] .auth__form > .auth__switch { margin: -.75rem 0 0; grid-column: 1; }
 [data-page="login"] .auth__fallback[open] > summary { margin-bottom: .6rem; }
 [data-page="login"] .auth__card .form-stack { gap: .85rem; }
@@ -84,3 +84,18 @@ html[data-pub-theme="dark"] [data-page="login"] .auth__portal--admin { backgroun
 html[data-pub-theme="dark"] [data-page="login"] :is(input, select, textarea) { background: #10151e; color: var(--ink); border-color: var(--line-strong); }
 html[data-pub-theme="dark"] [data-page="login"] a { color: #a9c1f5; }
 html[data-pub-theme="dark"] [data-page="login"] .masthead a.brand, html[data-pub-theme="dark"] [data-page="login"] .masthead .pub-link { color: inherit; }
+
+/* 2026-11-30 共用登入頁：快速登入有 8 個身分，寬螢幕排兩欄才收得進一個畫面 */
+@media (min-width: 1100px) {
+  [data-page="login"] .auth:not(.auth--admin) .auth__side .demo-login { width: 100%; }
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__account { grid-template-columns: minmax(3em, auto) minmax(0, 1fr); height: 100%; align-content: center; gap: .15rem .6rem; }
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__cred { grid-column: 1 / -1; text-align: left; }
+  /* 帳號與密碼排同一行，卡片才不會太高 */
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__cred br { display: none; }
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__cred { display: flex; flex-wrap: wrap; column-gap: .75em; }
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__account { padding-block: .3rem; }
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__list { gap: .4rem; }
+  [data-page="login"] .auth:not(.auth--admin) .auth__side h1 { font-size: var(--fs-xl); }
+  [data-page="login"] .auth:not(.auth--admin) .auth__side .demo-login { margin-top: 1rem; }
+}

@@ -24,5 +24,5 @@ def test_privacy_page_uses_school_settings():
 
 def test_login_pages_link_to_privacy():
     client = _app().test_client()
-    for path in ("/login", "/staff/login"):
+    for path in ("/login",):
         assert 'href="/privacy"' in client.get(path).get_data(as_text=True)

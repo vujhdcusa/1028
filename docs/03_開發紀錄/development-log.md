@@ -19,6 +19,18 @@
   - 第 5 步：四個選項加硬陰影和箭頭方塊，滑過浮起、按下壓回、鍵盤焦點有外框；「先逛逛」不再用虛線框。
 - 驗證：測試站 5124（`D:\democase\.claude\launch.json` 的 `p1130-welcome-5124`，假學生 113534901）電腦 1280 與手機 375、淺色與深色截圖確認；滑過與鍵盤焦點有截圖，按下回饋只寫了樣式、沒有截到畫面。相關測試 248 通過、4 略過、2 失敗（`test_w4_link_mode_has_parentheses`、`test_c2_pending_note_points_returned_reviews_to_targets_page`，用修改前版本單獨跑也失敗）。沒有跑完整測試。
 - 下一步：沒有合進展示分支、未推送、公開站未重開。
+## 2026-11-30｜Claude｜單一登入頁與空白帳號（分支 `claude/p1130-login`）
+
+- 開發者：Claude（使用者轉達指導老師要求：登入後系統自動判斷身分，不要讓人選）。
+- `/login` 改成所有身分共用：依帳號角色分流到學生、導師、科辦、管理員首頁。`/staff/login` 舊網址導回 `/login`；`/admin/login` 保留原樣（只收管理員、不放公開連結）。登出一律回 `/login`；管理員閒置登出的提示仍指到 `/admin/login`。
+- 管理員走 `/login` 的保護：學校網段限制、錯 5 次鎖 15 分鐘（兩頁共用次數）、第二步驗證判斷都保留；這一頁對管理員帳號只回「帳號或密碼錯誤」，網段外或鎖定中不檢查密碼。學生與教職員仍不鎖帳號，同一台電腦 30 次的限制不分身分一起算。
+- 查無帳號的錯誤改記「登入失敗」（`login.failed`），管理員登入紀錄頁看得到。
+- 學校 Google 按鈕只剩一顆，`hd=*`（兩個學校網域都能選，之後依信箱判斷）；代價是學生要打完整信箱，不再只打學號。
+- 首頁封面只留一顆「登入」；頁尾與公告頁的「學生登入」改「登入」。
+- 快速登入在同一頁列出各身分（管理員顯示規則沒放寬）；新增空白帳號學生 `111534501`「示範新同學」（資管科五甲、沒有任何資料，僅為測試資料）。沿用舊展示資料庫啟動時會自動補建。
+- 修改檔案：`app/routes/main.py`、`app/routes/admin_security.py`、`app/services/login_guard.py`、`app/services/audit_service.py`、`app/templates/login.html`、`partials/login_parts.html`、`index.html`、`announcement_public.html`、`app/static/css/login-pages.css`、`home-film.css`、`scripts/run_demo.py`、相關測試與新檔 `tests/test_demo_blank_account.py`。
+- 驗證：完整測試 3508 通過、18 略過、24 失敗；其中 23 項用改版前的程式跑也失敗，1 項（資料庫沒就緒時登入頁開不了）是本次造成、已修。修完後登入、首頁、管理頁相關測試 310 通過、1 失敗（改版前就失敗的 `test_student_header_is_the_same_full_round_bar_as_staff[721]`）。1280 與 375 寬、淺色與深色截圖沒有橫向捲動、沒有網頁錯誤；空白帳號與導師、主任、管理者快速登入實際按過。
+- 下一步：公開站要能用學校信箱登入，需帶入 Google 用戶端與密鑰（公開站資料夾沒有 `.env`，目前按鈕是停用的）。`app/templates/login_staff.html` 已沒有頁面使用，刪除前先問。操作手冊（`scripts/build_manuals.py`）仍寫「學生登入／教職員登入」。未合進展示分支、未推送、沒動公開站。
 
 ## 2026-11-30｜Claude｜指導老師建議的四項小修改（分支 claude/p1130-teacher-fixes）
 

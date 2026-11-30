@@ -55,7 +55,7 @@ def test_login_and_home_have_the_layer_and_login_side_has_panel_squares(app):
     assert LAYER in login
     assert "bg-squares bg-squares--panel" in login  # 左側深色欄的白色方塊
     assert LAYER in client.get("/").get_data(as_text=True)
-    assert "bg-squares--panel" in client.get("/staff/login").get_data(as_text=True)
+    assert "bg-squares--panel" in client.get("/login").get_data(as_text=True)
 
 
 def test_staff_and_admin_pages_also_have_the_layer(app):

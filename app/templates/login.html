@@ -1,10 +1,10 @@
-{# 一般登入畫面，共用登入欄位由元件提供。
+{# 所有身分共用的登入頁（2026-11-30）：系統依帳號角色自動分流，不讓人選身分。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% import "partials/login_parts.html" as parts with context %}
 {% set page_name = "login" %}
 
-{% block title %}學生登入｜資管科智慧學習歷程系統{% endblock %}
+{% block title %}登入｜資管科智慧學習歷程系統{% endblock %}
 
 {% block navigation %}{{ masthead(active="login") }}{% endblock %}
 
@@ -15,7 +15,8 @@
     <div>
       <h1>歡迎回來。<br>上次整理到哪裡了？</h1>
       {# 2026-11-25 使用者：Demo 快速登入放在左側深色區，不要右邊空一大塊 #}
-      {{ parts.demo_accounts(url_for('main.login'), ["student"], next_path) }}
+      {% set quick_roles = ["student", "teacher", "staff"] + (["admin"] if admin_quick else []) %}
+      {{ parts.demo_accounts(url_for('main.login'), quick_roles, next_path) }}
     </div>
     <div class="auth__years" aria-hidden="true">
       {% for n in range(1, 6) %}<span style="--y: var(--year-{{ n }});"></span>{% endfor %}
@@ -23,14 +24,12 @@
   </div>
   <div class="auth__form">
     <div class="auth__card" data-motion="reveal">
-      <p class="auth__portal">學生</p>
-      <h2>學生登入</h2>
-      {{ parts.error_box(error, wrong_page) }}
+      <h2>登入</h2>
+      {{ parts.error_box(error) }}
       {{ parts.google_button(google_login_enabled, url_for('main.google_login', next=next_path), "使用學校 Google Workspace 帳號登入") }}
-      {% if google_login_enabled %}<p class="small">在 Google 頁面只要輸入學號（第一次登入會自動建立你的帳號）。</p>{% endif %}
-      {{ parts.password_section(google_login_enabled, url_for('main.login'), next_path, "帳號", "學號", reopen=(request.method == "POST" and not wrong_page)) }}
+      {% if google_login_enabled %}<p class="small">學生、老師、科辦都從這裡登入，系統依帳號判斷身分。老師與科辦的帳號要先由管理員建立。</p>{% endif %}
+      {{ parts.password_section(google_login_enabled, url_for('main.login'), next_path, "帳號", "學生填學號", reopen=(request.method == "POST")) }}
     </div>
-    <p class="auth__switch small">老師與科辦人員請到 <a href="{{ url_for('main.staff_login') }}">教職員登入</a></p>
     <p class="auth__switch small">登入即表示你已閱讀 <a href="{{ url_for('main.privacy') }}">個人資料蒐集告知</a></p>
   </div>
 </section>

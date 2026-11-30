@@ -20,6 +20,7 @@ ACTION_LABELS = {
     "admin.login_failed": "管理員登入密碼錯誤",
     "student.login_failed": "學生登入密碼錯誤",
     "staff.login_failed": "教職員登入密碼錯誤",
+    "login.failed": "登入失敗",
     "account.locked": "帳號因錯誤太多次被鎖定",
     "account.unlocked": "管理員解除帳號鎖定",
     "admin.login_security": "設定管理員登入網段",

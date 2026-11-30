@@ -11,6 +11,7 @@
     導師  teacher01 / demo1234（負責資管科三甲）
     科辦  staff01   / demo1234（林科助，職稱科助：可審核、建立電子獎狀，要等主任核准）
     科辦  chief01   / demo1234（陳主任，職稱主任：核准電子獎狀、看科辦全部操作紀錄、核准表單上架）
+    學生  111534501 / demo1234（示範新同學，空白帳號：沒有任何資料，現場從頭示範）
     管理者 admin     / demo1234
 每次啟動都會重建 instance/demo.db。指定 DEMO_EXISTING_INSTANCE 時，
 改用該目錄已存在的展示資料庫與上傳目錄，不重建或載入示範資料。
@@ -49,6 +50,7 @@ from app.models import (  # noqa: E402
 )
 
 DEMO_PASSWORD = "demo1234"
+BLANK_STUDENT_NO = "111534501"  # 空白帳號（僅為測試資料）
 
 # 登入頁「Demo 快速登入」列出的帳號，和 seed() 建立的帳號一致
 DEMO_ACCOUNTS = [
@@ -58,6 +60,8 @@ DEMO_ACCOUNTS = [
      "name": "林小美", "note": "已送導師確認"},
     {"role": "student", "label": "學生", "username": "111534903", "password": DEMO_PASSWORD,
      "name": "張小華", "note": "專五，可以產生自傳"},
+    {"role": "student", "label": "學生", "username": BLANK_STUDENT_NO, "password": DEMO_PASSWORD,
+     "name": "示範新同學", "note": "空白帳號，從頭示範"},
     {"role": "teacher", "label": "導師", "username": "teacher01", "password": DEMO_PASSWORD,
      "name": "陳導師", "note": "負責資管科三甲"},
     {"role": "staff", "label": "科辦主任", "username": "chief01", "password": DEMO_PASSWORD,
@@ -190,6 +194,24 @@ def seed_sample_files(student):
     add_document("7-1~3年級成績單.png", "transcript")
 
 
+def ensure_blank_student():
+    """空白帳號（2026-11-30 使用者）：只有帳號與班級，沒有成績、證照、經歷，報告時現場從頭示範。僅為測試資料。
+
+    沿用既有展示資料庫時也要補上（快速登入列了它）；已經有就不動。回傳有沒有新建。
+    """
+    if (User.query.filter_by(username=BLANK_STUDENT_NO).first()
+            or StudentProfile.query.filter_by(student_no=BLANK_STUDENT_NO).first()):
+        return False
+    user = User(username=BLANK_STUDENT_NO, display_name="示範新同學", role="student")
+    user.set_password(DEMO_PASSWORD)
+    db.session.add(user)
+    db.session.flush()
+    db.session.add(StudentProfile(user_id=user.id, student_no=BLANK_STUDENT_NO, class_name="資管科五甲",
+                                  admission_year=111))
+    db.session.commit()
+    return True
+
+
 def seed():
     student = User(username="113534901", display_name="王小明", role="student")
     teacher = User(username="teacher01", display_name="陳導師", role="teacher")
@@ -283,6 +305,7 @@ def seed():
     # 示範學生用假學號（113 學年入學＝專三），不綁學校信箱：真的學生用學校 Google 登入時會建立自己的帳號
     db.session.commit()
     review_snapshot_service.request_review(classmate, program)  # 送審時存快照
+    ensure_blank_student()
     _seed_notifications(student, classmate, teacher, (staff, chief))
 
 
@@ -534,9 +557,10 @@ def main():
             db.create_all()  # 只補新資料表（例如 11-28 的 user_passkeys），不動既有資料
             add_missing_columns()
             mark_deferred_demo()
+            ensure_blank_student()
             kept = bool(User.query.filter_by(username="admin").first().two_factor_enabled)
     print(f"展示網站：http://127.0.0.1:{port}")
-    print(f"帳號（密碼都是 {DEMO_PASSWORD}）：學生 113534901、113534902、111534903｜導師 teacher01｜科辦 staff01（科助）、chief01（主任）")
+    print(f"帳號（密碼都是 {DEMO_PASSWORD}）：學生 113534901、113534902、111534903、111534501（空白）｜導師 teacher01｜科辦 staff01（科助）、chief01（主任）")
     print("管理者 admin：密碼" + ("由 .env 的 DEMO_ADMIN_PASSWORD 設定" if os.environ.get("DEMO_ADMIN_PASSWORD")
                                  else "沿用示範密碼（建議在 .env 設 DEMO_ADMIN_PASSWORD）")
           + ("，登入一定要第二步驗證。" if ADMIN_SECOND_STEP else "，第二步驗證目前關著（DEMO_ADMIN_SECOND_STEP）。"))

@@ -1,4 +1,4 @@
-{# 三個登入頁共用的零件（2026-11-10 登入頁分開）。 #}
+{# 登入頁與管理員登入頁共用的零件。 #}
 
 {% macro google_button(enabled, href, label) %}
 {% if enabled %}<a class="google-login google-login--primary" href="{{ href }}" data-tour="使用學校 Google 帳號登入。" data-tour-order="1">{% else %}<button class="google-login google-login--primary" type="button" disabled aria-describedby="google-unavailable" data-tour="Google 登入未設定時，請使用帳號密碼。" data-tour-order="1">{% endif %}
@@ -18,7 +18,7 @@
 </form>
 {% endmacro %}
 
-{# 三頁同一條規則（2026-11-25 測試報告 T02）：Google 登入有設定時帳密欄收起、Google 優先；
+{# 兩頁同一條規則（2026-11-25 測試報告 T02）：Google 登入有設定時帳密欄收起、Google 優先；
    沒設定（或管理員本來就沒有 Google）時帳密欄直接展開。送出失敗回來時一律展開。 #}
 {% macro password_section(google_enabled, action, next_path, username_label="帳號", username_hint="", reopen=False) %}
 <details class="auth__fallback{% if not google_enabled %} auth__fallback--plain{% endif %}"{% if google_enabled %} data-tour="沒有學校帳號時，展開用帳號密碼登入。" data-tour-order="2"{% endif %}{% if not google_enabled or reopen %} open{% endif %}>
@@ -50,7 +50,7 @@
             <strong>{{ account.name }}</strong>
             {% if account.note %}<small>{{ account.note }}</small>{% endif %}
           </span>
-          <span class="demo-login__cred mono">{{ account.username }}<br>{{ account.password }}</span>
+          <span class="demo-login__cred mono"><span>{{ account.username }}</span><br><span>{{ account.password }}</span></span>
         </button>
       </form>
     </li>
@@ -60,8 +60,6 @@
 {% endif %}
 {% endmacro %}
 
-{% macro error_box(error, wrong_page=None) %}
-{% if error %}<p class="alert mb-1" role="alert">{{ error }}
-  {% if wrong_page == "staff" %}<a href="{{ url_for('main.staff_login') }}">前往教職員登入</a>{% elif wrong_page == "student" %}<a href="{{ url_for('main.login') }}">前往學生登入</a>{% endif %}
-</p>{% endif %}
+{% macro error_box(error) %}
+{% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
 {% endmacro %}

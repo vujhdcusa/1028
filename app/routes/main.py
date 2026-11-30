@@ -81,16 +81,14 @@ def _google_ready():
     return g_login.configured(current_app.config) and google_workspace.settings()["enabled"]
 
 
-# 2026-11-10 使用者決定：登入頁分成學生、老師與科辦、管理員三個；管理員入口不放在公開頁面。
+# 2026-11-30 指導老師與使用者決定：所有身分共用 /login，系統依帳號角色自動分流（取代 11-10 的三頁分開）。
+# 管理員專用頁 /admin/login 保留（不放公開連結）；/staff/login 是舊網址，導回 /login。
 PORTALS = {
-    "student": {"roles": {"student"}, "template": "login.html", "endpoint": "main.login"},
-    "staff": {"roles": {"teacher", "staff"}, "template": "login_staff.html", "endpoint": "main.staff_login"},
-    "admin": {"roles": {"admin"}, "template": "admin_login.html", "endpoint": "main.admin_login"},
+    "login": {"template": "login.html", "endpoint": "main.login"},
+    "admin": {"template": "admin_login.html", "endpoint": "main.admin_login"},
 }
-WRONG_PAGE = {
-    ("student", "staff"): "學生請到學生登入頁登入。",
-    ("staff", "student"): "老師與科辦人員請到教職員登入頁登入。",
-}
+LOGIN_ENDPOINTS = {"main.login": "login", "main.staff_login": "login", "main.admin_login": "admin"}
+WRONG_PASSWORD = "帳號或密碼錯誤"
 
 
 def _teacher_ids():
@@ -98,53 +96,77 @@ def _teacher_ids():
     return identities.teacher_ids_subquery()
 
 
-def _portal_of(role):
-    return next((name for name, portal in PORTALS.items() if role in portal["roles"]), "student")
-
-
 def _render_portal(portal, status=200, **context):
     from app.services.flow import safe_next
     context.setdefault("next_path", safe_next(request.values.get("next")))
+    if portal == "login":
+        context["admin_quick"] = _admin_quick_allowed()
     return render_template(PORTALS[portal]["template"], portal=portal, google_login_enabled=_google_ready(),
                            **context), status
 
 
+def _admin_quick_allowed():
+    """管理員快速登入照舊：不在允許的學校網段就不列出。資料庫暫時讀不到時也不列，登入頁照常打開。"""
+    try:
+        return admin_guard.ip_allowed()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return False
+
+
 def retry_expired_login():
-    for portal, settings in PORTALS.items():
-        if request.endpoint == settings["endpoint"]:
-            if portal == "admin" and not admin_guard.ip_allowed():
-                return None
-            return _render_portal(portal, 400, error="登入頁已過期，請重新登入。")
-    return None
+    portal = LOGIN_ENDPOINTS.get(request.endpoint)
+    if portal is None or (portal == "admin" and not admin_guard.ip_allowed()):
+        return None
+    return _render_portal(portal, 400, error="登入頁已過期，請重新登入。")
 
 
-def _password_login(portal):
-    """三個登入頁共用：只讓這一頁的角色登入。管理員帳號在其他頁一律回「帳號或密碼錯誤」，不透露它存在。"""
-    from app.services import login_guard
+def _posted_credentials():
     username = request.form.get("username", "").strip()
-    password = request.form.get("password", "")
-    # 只有管理員頁鎖帳號（2026-11-12 使用者決定）：學號、教職員帳號容易被別人知道，
-    # 在學生與教職員頁鎖帳號，任何人輸錯 5 次就能讓對方 15 分鐘登不進來。
-    # 學生與教職員頁改擋「同一個 IP 猜太多次」（不鎖帳號）。
-    is_locked, minutes = (login_guard.password_status(portal, username) if portal == "admin"
-                          else login_guard.ip_status(portal))
-    if is_locked:
-        message = login_guard.locked_message if portal == "admin" else login_guard.ip_locked_message
-        return _render_portal(portal, 429, error=message(minutes))
     user = User.query.filter_by(username=username).first() if len(username) <= 100 else None
-    ok = bool(user and user.check_password(password))
-    if not ok or (user.role == "admin") != (portal == "admin"):
-        if portal != "admin":
-            login_guard.record_ip_failure(portal, username)
-            return _render_portal(portal, 401, error="帳號或密碼錯誤")
-        left = login_guard.record_password_failure(portal, username)
-        return _render_portal(portal, 429 if left <= 0 else 401, error=login_guard.wrong_password_message(left))
+    return user, username, request.form.get("password", "")
+
+
+def _shared_login():
+    """共用登入頁：任何身分都能登入，依帳號角色分流。
+
+    管理員帳號保留原本的保護（學校網段、錯 5 次鎖 15 分鐘、第二步驗證在 _finish_login），
+    但這一頁對管理員帳號一律只回「帳號或密碼錯誤」，和不存在的帳號分不出來。
+    學生與教職員不鎖帳號（2026-11-12 使用者決定：學號容易被別人知道），只擋「同一個 IP 猜太多次」。
+    """
+    from app.services import login_guard
+    blocked, minutes = login_guard.ip_status()
+    if blocked:
+        return _render_portal("login", 429, error=login_guard.ip_locked_message(minutes))
+    user, username, password = _posted_credentials()
+    is_admin = bool(user and user.role == "admin")
+    # 網段外或鎖定中的管理員：密碼不檢查，只記一次同 IP 的錯誤（不延長帳號鎖定）
+    shut = is_admin and (not admin_guard.ip_allowed() or login_guard.password_status("admin", username)[0])
+    if shut or not (user and user.check_password(password)):
+        if is_admin and not shut:
+            login_guard.record_password_failure("admin", username)
+        else:
+            login_guard.record_ip_failure(None if shut else getattr(user, "role", None), username)
+        return _render_portal("login", 401, error=WRONG_PASSWORD)
+    return _signed_in(user, "login")
+
+
+def _admin_page_login():
+    """管理員專用頁：只收管理員；其他帳號和打錯密碼一樣算一次。學校網段在 admin_login() 先擋。"""
+    from app.services import login_guard
+    user, username, password = _posted_credentials()
+    is_locked, minutes = login_guard.password_status("admin", username)
+    if is_locked:
+        return _render_portal("admin", 429, error=login_guard.locked_message(minutes))
+    if not (user and user.check_password(password) and user.role == "admin"):
+        left = login_guard.record_password_failure("admin", username)
+        return _render_portal("admin", 429 if left <= 0 else 401, error=login_guard.wrong_password_message(left))
+    return _signed_in(user, "admin")
+
+
+def _signed_in(user, portal):
     if not user.is_active:  # 密碼對了才說明已停用，不讓人用來試哪些帳號存在
         return _render_portal(portal, 403, error="這個帳號已停用，請洽系統管理員。")
-    known = any(user.role in item["roles"] for item in PORTALS.values())
-    if known and user.role not in PORTALS[portal]["roles"]:
-        return _render_portal(portal, 403, error=WRONG_PAGE[(_portal_of(user.role), portal)],
-                               wrong_page=_portal_of(user.role))
     return _finish_login(user, _render_next())
 
 
@@ -156,15 +178,16 @@ def _render_next():
 @main_bp.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "GET":
-        return _render_portal("student")
-    return _password_login("student")
+        return _render_portal("login")
+    return _shared_login()
 
 
 @main_bp.route("/staff/login", methods=["GET", "POST"])
 def staff_login():
+    """舊網址：書籤與還開著的舊分頁照樣能用。"""
     if request.method == "GET":
-        return _render_portal("staff")
-    return _password_login("staff")
+        return redirect(url_for("main.login", next=_render_next() or None))
+    return _shared_login()
 
 
 @main_bp.route("/admin/login", methods=["GET", "POST"])
@@ -174,7 +197,7 @@ def admin_login():
         return render_template("admin_login.html", portal="admin", blocked=True), 403
     if request.method == "GET":
         return _render_portal("admin")
-    return _password_login("admin")
+    return _admin_page_login()
 
 
 @main_bp.post("/admin/login-security")
@@ -241,7 +264,7 @@ def _complete_login(user, next_path=None):
     endpoint = destinations.get(user.role)
     if not endpoint:
         session.clear()
-        return _render_portal("student", 403, error="此帳號尚未設定可用角色")
+        return _render_portal("login", 403, error="此帳號尚未設定可用角色")
     # 每次登入都記（規格 M11）；學生首頁也用 student.login 判斷是不是很久沒來（「好久不見」那一幕）
     action = "student.login" if user.role == "student" else "user.login"
     db.session.add(AuditLog(user_id=user.id, action=action, ip_address=request.remote_addr))
@@ -262,25 +285,21 @@ def google_login():
     session.clear()
     session["google_login_state"] = g_login.new_state()
     session["google_login_next"] = safe_next(request.args.get("next"))
-    session["google_login_portal"] = "staff" if request.args.get("who") == "staff" else "student"
-    # 學生預設帶 stu.ukn.edu.tw；老師與職員從「教職員登入」進來帶管理員設定的教職員網域
-    from app.services import google_workspace
-    domain = google_workspace.settings()["staff_domain"] if request.args.get("who") == "staff" else g_login.DOMAIN
-    return redirect(g_login.authorization_url(current_app.config, session["google_login_state"], domain))
+    # 不問身分：hd="*" 讓學生與教職員兩個學校網域的帳號都能選，回來後依信箱判斷（網域仍由 resolve 驗證）
+    return redirect(g_login.authorization_url(current_app.config, session["google_login_state"], "*"))
 
 
 @main_bp.get("/auth/google/callback")
 def google_login_callback():
     expected = session.pop("google_login_state", None)
     next_path = session.pop("google_login_next", None)
-    portal = session.pop("google_login_portal", "student")
     if not expected or request.args.get("state") != expected:
         enabled = _google_ready()
         message = ("請從登入頁按「使用學校 Google 帳號登入」重新開始。"
                    if enabled else "學校 Google 登入尚未設定，請先完成 Google Cloud 設定。")
-        return _render_portal(portal, 400, error=message, next_path=None)
+        return _render_portal("login", 400, error=message, next_path=None)
     if request.args.get("error") or not request.args.get("code"):
-        return _render_portal(portal, 403, error="未完成 Google 登入，請重試。", next_path=None)
+        return _render_portal("login", 403, error="未完成 Google 登入，請重試。", next_path=None)
     try:
         claims = g_login.client_for(current_app).verify_code(request.args["code"])
     except g_login.GoogleLoginError as error:
@@ -288,7 +307,7 @@ def google_login_callback():
         cause = error.__cause__
         current_app.logger.warning("學校 Google 登入驗證失敗：%s：%s", type(cause).__name__ if cause else "GoogleLoginError",
                                    str(cause or error)[:300])
-        return _render_portal(portal, 403, error="Google 登入驗證失敗，請重試。", next_path=None)
+        return _render_portal("login", 403, error="Google 登入驗證失敗，請重試。", next_path=None)
     from app.services import google_workspace
     name = claims.get("name") if isinstance(claims, dict) else None
     if isinstance(name, str):
@@ -299,11 +318,11 @@ def google_login_callback():
         name = None
     # 規則見 services/google_workspace.py：學生第一次登入自動建帳號，教職員只限管理員建好的帳號
     user, message = google_workspace.resolve(claims, name)
-    if user is not None and user.role == "admin":  # 管理員只能從管理員登入頁，用帳號密碼加驗證碼
+    if user is not None and user.role == "admin":  # 管理員不能用 Google，只能用帳號密碼（再加第二步驗證）
         user, message = None, "這個 Google 帳號不能用來登入。"
     if user is None:
         db.session.rollback()
-        return _render_portal(portal, 403, error=message, next_path=None)
+        return _render_portal("login", 403, error=message, next_path=None)
     if name:
         user.display_name = name
     return _finish_login(user, next_path)
@@ -311,10 +330,8 @@ def google_login_callback():
 
 @main_bp.post("/logout")
 def logout():
-    user = get_current_user()
-    portal = _portal_of(user.role) if user else "student"
     session.clear()
-    return redirect(url_for(PORTALS[portal]["endpoint"]))
+    return redirect(url_for("main.login"))
 
 
 def role_required(*allowed_roles):
