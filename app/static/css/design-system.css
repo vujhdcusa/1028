@@ -1534,6 +1534,8 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .flash { margin: 0; color: var(--ink); font-weight: 700; } /* 外框與圖示見上方「提示框」 */
 .flash span { color: var(--c); }
 .flash--warn { --c: var(--warn); --icon: var(--icon-warn); border-color: var(--warn); } /* 12-01：沒做成的訊息不打勾 */
+/* 12-01：提示框左邊已經畫了圖示，文字前的 ✓／! 不要再重複一次（自傳頁不畫圖示，照舊顯示字元） */
+.flash:not([data-page="student-autobiography"] *) > span[aria-hidden="true"]:first-child { display: none; }
 
 /* 登入後頂端列（2026-11-08 學生改版；同日套用到老師、科辦、管理員，class 統一為 .masthead--app）：
    主選單 5 項＋右邊「通知」與帳號選單；寬度不夠時依序收起帳號名稱、網站名稱，手機（≤700px）主選單收成「選單」按鈕。
