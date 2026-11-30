@@ -13,7 +13,7 @@
 
   <section class="work-panel" id="admin-graduation" tabindex="-1" data-grad-recheck data-tour="教務處公布檢核日期後填這裡，學生會看到倒數。" data-tour-order="1">
     <div class="work-panel__head"><div><h2>畢業門檻重新對照</h2><p>學生改資料時系統會自動對照；學期跨到專四下或專五上時，按一次讓全科案件依新階段開立或結案。正式畢業資格審查由教務處負責。</p></div>
-      <form method="post" action="{{ url_for('graduation.recheck') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">重新對照全科</button></form></div>
+      <form method="post" action="{{ url_for('graduation.recheck') }}" data-confirm="要重新對照全科學生的畢業門檻嗎？有變動的學生會收到通知（可能一次上百則）。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--line" type="submit">重新對照全科</button></form></div>
     <form class="form-stack mt-1" method="post" action="{{ url_for('graduation.save_check_dates') }}" data-check-dates>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <h3>教務處檢核日期（本學年）</h3>

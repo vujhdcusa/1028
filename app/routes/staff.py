@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from app.extensions import db
 from app.models import PortfolioSubmission, StudentProfile
@@ -227,6 +227,8 @@ def transfer_confirm(student_id):
         abort(404)
     db.session.commit()
     sync_after_commit(student)
+    confirmed = request.form.get("confirmed") == "1"
+    flash(f"已{'確認' if confirmed else '取消確認'} {student.display_name} 的抵免進度。")  # 12-01 走查：原本按了沒有任何提示
     return redirect(url_for("staff.transfer_students"))
 
 

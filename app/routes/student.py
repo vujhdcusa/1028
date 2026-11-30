@@ -2566,6 +2566,8 @@ def target_remove(program_id):
         if target in formal and len(formal) <= target_preferences.LIMIT:
             target_preferences.rank([row for row in formal if row is not target])
         audit_service.record(user, "student_target.remove", "admission_program", program_id)
+        # 12-01 走查：取消後原本什麼都沒說；可以再加回來，所以不跳確認，但要告訴學生做了什麼、怎麼反悔
+        flash(f"已取消目標校系「{target.program.school_name} {target.program.department_name}」。要加回來，在校系清單按「設為目標校系」。")
     db.session.commit()
     return redirect(url_for("student.target_list", track=track))
 

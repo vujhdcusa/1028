@@ -3,7 +3,7 @@ import json
 import re
 from urllib.parse import urlparse
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 
 from app.extensions import db
 from app.security import validate_upload_filename
@@ -409,7 +409,9 @@ def toggle_account_active(user_id):
     # 2026-11-18：停用、重新啟用會影響對方能不能登入，要留操作紀錄（原本沒記）
     audit_service.record(actor, "account.activate" if account.is_active else "account.deactivate", "user", account.id)
     db.session.commit()
-    return redirect(url_for("admin.accounts"))
+    # 12-01 走查：原本停用、重新啟用後沒有任何提示，也沒捲回那一列
+    flash(f"已{'重新啟用' if account.is_active else '停用'} {account.display_name}（{account.username}）。")
+    return redirect(url_for("admin.accounts", uid=account.id) + f"#account-{account.id}")
 
 
 @admin_bp.post("/admin/accounts/<int:user_id>/reset-two-factor")
@@ -460,6 +462,7 @@ def set_student_class(user_id):
         db.session.add(AuditLog(user_id=actor.id, action="student.class_name.update", target_type="user",
                                 target_id=account.id, detail_json={"from": old_name, "to": class_name}))
         db.session.commit()
+        flash(f"已把 {account.display_name} 的班級改成「{class_name}」。")  # 12-01 走查
     return redirect(url_for("admin.accounts") + f"#account-{account.id}")
 
 
