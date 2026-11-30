@@ -85,7 +85,7 @@ def test_home_school_import_links_reach_student_import_pages(app):
 
     for label, path in (
         ("從學校缺曠記錄匯入", "/student/attendance-records"),
-        ("整理活動與學校獎懲", "/student/portfolio#school-awards-title"),
+        ("從學校獎懲記錄匯入", "/student/award-records"),
     ):
         assert page.count(f'href="{path}">{label}</a>') == 1
         assert client.get(path).status_code == 200

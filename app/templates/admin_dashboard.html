@@ -67,7 +67,7 @@
     <details class="ov-fold">
       <summary>沒事的 {{ clear|length }} 項</summary>
       <ul class="ov-fold__list">
-        {% for todo in clear %}<li><a href="{{ todo.href }}" data-admin-todo="{{ todo.key }}">{{ todo.label }}</a><small>{{ todo.hint }}</small></li>{% endfor %}
+        {% for todo in clear %}<li><a href="{{ todo.href.split('#')[0] }}" data-admin-todo="{{ todo.key }}">{{ todo.label }}</a><small>{{ todo.hint }}</small></li>{% endfor %}
       </ul>
     </details>
     {% endif %}
