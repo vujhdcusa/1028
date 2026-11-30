@@ -1,0 +1,20 @@
+{# 系統維護中（2026-12-01）：管理員在「系統維護」打開。其他人看紅色大框、送出會被擋；管理員只看一條小提醒。 #}
+<style>
+  .maint-banner{position:sticky;top:0;z-index:1000;margin:0;padding:14px 16px;background:#b42318;color:#fff;
+    border-bottom:4px solid #7a1a12;text-align:center;font-size:1.125rem;font-weight:700;line-height:1.5}
+  .maint-banner small{display:block;font-size:.9rem;font-weight:400;opacity:.92}
+  .maint-admin{position:sticky;top:0;z-index:1000;margin:0;padding:8px 16px;background:#fef3f2;color:#912018;
+    border-bottom:1px solid #fda29b;text-align:center;font-size:.95rem}
+  .maint-admin a{color:inherit;font-weight:700}
+  @media print{.maint-banner,.maint-admin{display:none}}
+</style>
+{% if mstate == "everyone" %}
+<div class="maint-banner" role="alert" data-maintenance-banner>
+  系統正在維護中，請稍後再試
+  <small>維護期間可以瀏覽，但送出、儲存都不會成功；維護結束後這個框會自動消失。</small>
+</div>
+{% else %}
+<p class="maint-admin" role="status" data-maintenance-admin-notice>
+  目前是維護中：學生、老師、科辦都看到紅色大框，送出會被擋。<a href="{{ url_for('admin_maintenance.page') }}">到系統維護關閉</a>
+</p>
+{% endif %}

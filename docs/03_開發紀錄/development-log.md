@@ -1,3 +1,14 @@
+## 2026-12-01｜Claude｜系統管理員「系統維護」：維護中開關、貼網址找程式、功能總覽（分支 claude/p1201-maintenance）
+
+- 目標：使用者 12-01 決定先做三塊（第四塊自訂選單與頁面不做）。審核時老師可能要求現場找程式，需要時也能一鍵切成維護中。
+- 修改：
+  - `app/services/maintenance.py`：維護中狀態存在 system_settings（maintenance_mode），重開伺服器仍保留；開著時除管理員外所有人（含公開首頁）上方出現紅色大框「系統正在維護中，請稍後再試」，非管理員的送出一律回 503、不改資料（JSON 請求回 JSON）；登入、登出、第二步驗證照常可用；每次切換寫操作紀錄 system.maintenance_switch。
+  - `app/routes/admin_maintenance.py`、`app/templates/admin_maintenance.html`、`app/static/css/admin-maintenance.css`、`app/templates/partials/maintenance_banner.html`：系統維護頁（管理員側欄「系統設定 → 系統維護」）。貼網址（公開或本機網址都可）列出功能編號、後端函式與行號、畫面模板、樣式與程式檔，每頁共用的頂端列與側欄另外收起；點路徑複製完整路徑。功能總覽可依身分篩選、關鍵字或編號搜尋。
+  - `app/services/feature_catalog.py`：功能目錄從清單腳本搬成共用服務；後端函式上方已寫 `# 功能 X-NN` 註解的沿用註解編號，之後新增網址不會讓舊編號跑掉。`scripts/list_features.py` 改用它，重產《功能清單與編號》（網址 393、頁面 187）。
+  - `app/__init__.py` 掛上藍圖與維護中檢查；`app/templates/base.html` 引入紅框；`app/services/staff_nav.py` 加側欄入口。
+- 驗證：新測試 `tests/test_admin_maintenance.py` 19 項通過（先寫測試、確認失敗再寫程式）；相關的程式位置、功能開關、登入入口 80 項，側欄相關 83 項通過。完整測試沒有跑。本機示範站 5142（假資料）實際操作：貼公開網址找到 S-06 匯入獎懲與 `app/routes/award.py` 第 52 行；切換維護中後管理員看到提醒條、學生手機與電腦畫面上方出現紅框、送出回 503；關閉後首頁紅框消失；系統維護頁手機寬度沒有左右超出。修了兩個驗收發現：「切換成系統維護中」按鈕被後台按鈕樣式蓋掉沒變紅、手機版功能總覽每列太長。
+- 下一步：使用者同意後和走查、導師學生頁、學生自傳一起合併；之後在後端加功能編號註解。
+
 ## 2026-12-01｜Claude｜系統功能清單與編號（分支 claude/p1201-google-name）
 
 - 目標：使用者要先知道系統到底有多少功能，之後在後端程式碼加上功能編號註解，報告時老師問到能用編號找到程式。
