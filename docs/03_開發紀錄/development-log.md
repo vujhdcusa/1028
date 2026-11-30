@@ -1,3 +1,11 @@
+## 2026-12-01｜Claude｜導師學生個人頁改版合進展示分支
+
+- 目標：使用者要求把 `claude/p1201-teacher-detail-design` 合進展示分支 `codex/oral-aligned-1124`。
+- 做法：展示分支工作樹乾淨、沒有分岔，快轉合併 `3a562ad2..0808ba8a`（含學校 Google 登入名稱去學號、導師自傳一覽、導師學生個人頁兩版、自傳審閱頁整理、手機確認按鈕不斷行）。
+- 驗證：`tests/test_w1_data_consistency.py`、`test_autobiography_suggestions.py`、`test_file_preview.py`、`test_teacher_doc_pages.py`、`test_school_google_login.py` 共 48 項通過；沒跑完整測試。
+- 沒有推送；公開站 5097（`public-5097-1129`）沒有動，還是舊版。
+- 下一步：要不要推送、要不要重開公開站，等使用者決定。
+
 ## 2026-12-01｜Claude｜報告書截圖 T1、T2，修手機確認按鈕斷行（分支 claude/p1201-teacher-detail-design）
 
 - 目標：專題待完成項目的對話要報告書與簡報用的兩張截圖：導師學生個人頁、導師自傳審閱頁（張小華）。
