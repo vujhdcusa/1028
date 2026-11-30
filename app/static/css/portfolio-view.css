@@ -1467,6 +1467,15 @@ body:has(.teacher-portfolio-shell) main#main-content { max-width: none; }
     grid-template-rows: auto auto minmax(0, 1fr);
   }
   .teacher-portfolio-outline { height: auto; max-height: 11rem; }
+  /* 12-01 走查 X11：手機上目錄 176px、備審 415px 各自在小框裡捲（頁中頁）→ 整份跟著整頁捲；目錄預設收起（JS），
+     展開時全部列出不再另外捲；「回自傳審閱」不要擠成三行 */
+  .teacher-portfolio-layout { height: auto; overflow: visible; }
+  .teacher-portfolio-paper { height: auto; overflow: visible; }
+  .teacher-portfolio-outline { max-height: none; overflow: visible; }
+  .teacher-portfolio-outline summary { min-height: 44px; display: flex; align-items: center; }
+  .teacher-portfolio-bar { flex-wrap: wrap; }
+  .teacher-portfolio-bar .button { white-space: nowrap; min-height: 44px; }
+  .teacher-portfolio-paper [id] { scroll-margin-top: 5.5rem; }  /* 跳過去時不要被上方頂端列蓋住標題 */
 }
 @media print {
   .teacher-portfolio-layout, .teacher-portfolio-paper { display: block; height: auto; overflow: visible; }

@@ -3,6 +3,8 @@
   const toggle = document.querySelector('[data-teacher-outline-toggle]');
   if (!outline || !toggle) return;
   const links = Array.from(outline.querySelectorAll('a[href^="#"]'));
+  // 12-01 走查 X11：手機一打開先看到備審本身，目錄收成一行「目錄 · 點一下跳到那頁」
+  if (matchMedia('(max-width: 720px)').matches) { const box = outline.querySelector('details'); if (box) box.open = false; }
   const paper = document.querySelector('.teacher-portfolio-paper');
   const workspace = paper?.closest('.teacher-portfolio-layout');
   const fullscreen = workspace?.querySelector('[data-teacher-fullscreen]');
@@ -25,7 +27,15 @@
     const target = link && document.getElementById(link.hash.slice(1));
     if (!target || !paper?.contains(target) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    paper.scrollTop += target.getBoundingClientRect().top - paper.getBoundingClientRect().top - 12;
+    if (paper.scrollHeight > paper.clientHeight + 2) {
+      paper.scrollTop += target.getBoundingClientRect().top - paper.getBoundingClientRect().top - 12;
+    } else {
+      // 12-01：手機上備審不在小框裡捲，改捲整頁；點完收起目錄，直接看到那一頁
+      const box = outline.querySelector('details');
+      if (box && matchMedia('(max-width: 720px)').matches) box.open = false;
+      // 等目錄收起、版面重排完再捲，不然會停在前一頁
+      requestAnimationFrame(() => requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'instant' })));
+    }
     history.replaceState(history.state, '', link.hash);
     highlight();
   });
@@ -68,6 +78,8 @@
     toggleOutline();
   });
   outline.querySelector('summary')?.addEventListener('click', event => {
+    // 12-01 走查：手機上點這一行是「打開／收起目錄清單」；原本會把整個目錄藏掉，只剩左邊 16px 的細條能叫回來
+    if (matchMedia('(max-width: 720px)').matches) return;
     event.preventDefault();
     toggleOutline();
   });
