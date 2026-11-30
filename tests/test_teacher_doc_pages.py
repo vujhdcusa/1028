@@ -25,8 +25,10 @@ def test_autobiography_list_links_to_full_text_and_edit(app, setup):
     html = _teacher(app).get("/teacher/autobiographies").get_data(as_text=True)
     assert html.count("<h1") == 1
     assert "第 1 版" in html
-    assert f"/teacher/students/{sid}#teacher-target-" in html
+    # 11-30 使用者：「看全文」跳到學生頁時自傳是收起來的，看不到；改成直接開組員做的完整備審頁
+    assert f"/teacher/students/{sid}/autobiography/{oid}/portfolio" in html
     assert f"/teacher/students/{sid}/autobiography/{oid}/edit" in html
+    assert _teacher(app).get(f"/teacher/students/{sid}/autobiography/{oid}/portfolio").status_code == 200
 
 
 def test_resume_list_shows_saved_draft_link(app, setup):
