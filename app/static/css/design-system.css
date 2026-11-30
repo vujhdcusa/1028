@@ -1644,6 +1644,7 @@ html[data-theme="dark"] .tsd-tabs [role=tab][aria-selected="true"] { background:
   .tsd-rows > div { grid-template-columns: 5rem minmax(0, 1fr); gap: .75rem; }
   .tsd-decision { padding: .9rem; }
   .tsd-decision__buttons { display: grid; grid-template-columns: 1fr 1fr; }
+  .tsd-decision__buttons .tsd-btn { padding: 0 .5rem; white-space: nowrap; }
   .tsd-decision__buttons > :only-child { grid-column: 1 / -1; }
 }
 
