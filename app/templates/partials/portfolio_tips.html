@@ -8,7 +8,15 @@
   <p><strong>{{ tips.summary }}</strong></p>
   <ul class="portfolio-tips__list">
     {% for tip in tips.tips %}
-    <li>{{ tip.text }}{% if tip.page %}<small class="muted">（{{ tip.page }}）</small>{% endif %}</li>
+    <li>{{ tip.text }}{% if tip.page %}<small class="muted">（{{ tip.page }}）</small>{% endif %}
+      {% if admission_forms and '自我推薦摘要表' in tip.text and '貢獻度表' in tip.text %}
+      <ul id="required-admission-forms" aria-label="簡章指定表單下載">
+        {% for item in admission_forms["items"] %}
+        <li><a href="{{ item.url }}">{{ item.label }}（下載 Word）</a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </li>
     {% endfor %}
   </ul>
   <p class="small muted">出處：<a href="{{ tips.source_url }}" target="_blank" rel="noopener">{{ tips.source }}</a>（{{ tips.channel }}，{{ tips.checked }} 核對）。新學年度簡章公告後，以新簡章為準。</p>

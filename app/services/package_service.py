@@ -50,10 +50,18 @@ CREDENTIAL_PHOTO_HEIGHT = 4.8
 
 def package_chapters(program):
     resume = {"code": "resume", "title": "簡歷表", "weight": 0, "keys": ()}
-    return [resume] + [
+    chapters = [resume] + [
         {**chapter, "title": "求學歷程"} if chapter["code"] == "03" else chapter
         for chapter in chapter_order(program) if chapter["code"] != "01"
     ]
+    if required_forms(program):
+        # 北商資管 116 技優甄審：表 A / B 由學生填妥後另附。
+        order = ("02", "08", "07", "06", "03", "resume", "04", "05", "09", "10")
+        positions = {code: index for index, code in enumerate(order)}
+        chapters.sort(key=lambda chapter: positions.get(chapter["code"], len(order)))
+    else:
+        chapters.sort(key=lambda chapter: "01" if chapter["code"] == "resume" else chapter["code"])
+    return chapters
 
 
 # 課程名稱關鍵字 → （學到的能力, 可對應的證照與成果關鍵字）。

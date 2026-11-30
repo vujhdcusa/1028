@@ -502,4 +502,13 @@
   let view = 'a4';
   try { if (sessionStorage.getItem('bio-view') === 'editor') view = 'editor'; } catch {}
   showView(view);
+  function openCommentParagraph() {
+    if (!/^#paragraph-\d+$/.test(location.hash)) return;
+    const paragraph = document.getElementById(location.hash.slice(1));
+    if (!paragraph || !editor.contains(paragraph)) return;
+    if (editor.hidden) showView('editor');
+    requestAnimationFrame(() => paragraph.scrollIntoView({ block: 'start' }));
+  }
+  window.addEventListener('hashchange', openCommentParagraph);
+  openCommentParagraph();
 })();

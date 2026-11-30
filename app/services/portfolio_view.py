@@ -4,7 +4,7 @@
 import math
 import re
 
-from app.services import autobiography_layouts, package_exclusion, package_service
+from app.services import autobiography_comment_service, autobiography_layouts, package_exclusion, package_service
 from app.services.autobiography_service import clean_paragraph_format, latest_draft, paper_materials_for, paper_notes_for, photo_parts, PAPER_NOTE_MAX_LENGTH, PAPER_PHOTO_CAPTION_MAX_LENGTH
 from app.services.journey_service import build_journey
 
@@ -82,6 +82,7 @@ def build(student, program, *, keep_empty=False, draft=None):
         "paper_notes": paper_notes_for(draft), "paper_note_max_length": PAPER_NOTE_MAX_LENGTH,
         "paper_photo_caption_max_length": PAPER_PHOTO_CAPTION_MAX_LENGTH,
         "has_draft": bool(bio_paragraphs or plan_paragraphs),
+        "page_feedback": autobiography_comment_service.portfolio_feedback(student, program) if draft and draft.id else {},
         "autobiography_layout": layout_key,
         "package_layout": autobiography_layouts.LAYOUTS[layout_key],
         "excluded_note": bool(package_exclusion.required_keys(program) is not None),

@@ -1,4 +1,26 @@
 {% from "partials/package_layout_style.html" import palette %}
+{% import "partials/autobiography_comments.html" as portfolio_comments with context %}
+
+{% macro page_advice(key, title, allow_new=true) %}
+  {% set notes = data.page_feedback.get(key, []) %}
+  {% if (teacher_preview and allow_new) or ((teacher_preview or embedded) and notes) %}
+  <aside class="notice pv-page-advice" aria-label="{{ title }}的導師建議">
+    <strong>{{ title }}的導師建議</strong>
+    {% for note in notes %}<p><b>{{ note.author.display_name }}</b>：{{ note.text }}</p>{% endfor %}
+    {% if teacher_preview and allow_new %}
+    <details>
+    <summary>新增建議</summary>
+    <form method="post" action="{{ url_for('teacher.portfolio_preview', student_id=student.id, output_id=output.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="page_key" value="{{ key }}">
+      <label class="field">給這頁的建議<textarea name="text" rows="3" maxlength="2000" required></textarea></label>
+      <button class="button button--small" type="submit">送出建議</button>
+    </form>
+    </details>
+    {% endif %}
+  </aside>
+  {% endif %}
+{% endmacro %}
 {% macro chapter_materials(chapter) %}
   {% if embedded or data.materials.get(chapter.code) %}
   <section class="pv-paper-materials" data-chapter-materials="{{ chapter.code }}"{% if not data.materials.get(chapter.code) %} hidden{% endif %}>
@@ -71,7 +93,7 @@
   </aside>
 {% endmacro %}
   <div class="pv-pages" data-package-layout="{{ data.autobiography_layout }}"{% if data.package_layout.interior %} data-layout-interior="{{ data.package_layout.interior }}"{% endif %}{% if data.package_layout.motif %} data-layout-motif="{{ data.package_layout.motif }}" data-layout-body="{{ data.package_layout.body }}" style="{{ palette(data.package_layout) }}"{% endif %}>
-    <section class="pv-paper pv-cover"{% if embedded %} id="pv-cover"{% endif %} aria-label="備審封面">
+    <section class="pv-paper pv-cover"{% if embedded or teacher_preview %} id="pv-cover"{% endif %} aria-label="備審封面">
       <p class="pv-cover__year">{{ data.cover.year }} 學年度</p>
       {% if embedded or data.cover.image or data.cover.emblem %}
       <div class="pv-cover__visual"{% if embedded %} data-image-box data-cover-image
@@ -106,6 +128,7 @@
         {% endfor %}
       </div>
       {{ paper_note("cover", "封面") }}
+      {{ page_advice(11, "封面") }}
 
     </section>
 
@@ -124,6 +147,7 @@
       </ol>
       <p class="pv-toc__note">章節依本校系備審項目加權排序，佔分高的在前；後面標的是這章算在哪個審查項目（同一項目的章節共用同一個比例）</p>
       {{ paper_note("toc", "目錄") }}
+      {{ page_advice(12, "目錄") }}
 
     </section>
 
@@ -152,7 +176,7 @@
         {% endfor %}
       </div>
       {{ chapter_materials(chapter) }}
-      {{ paper_note(chapter.code, chapter.title) }}
+      {{ paper_note(chapter.code, chapter.title) }}{{ page_advice(1, chapter.title) }}
     </section>
       {% elif chapter.code == "03" %}
     <section class="pv-paper pv-chapter pv-journey" id="chapter-03" aria-labelledby="pv-journey-title">
@@ -189,12 +213,13 @@
           {% else %}<p class="pv-empty">尚無課程延伸成果</p>{% endif %}
         </section>
       </div>
+      {{ page_advice(20 + loop.index, year.label ~ "學習歷程") }}
       </section>
       {% endfor %}
       </div>
       {% else %}<p class="pv-empty">尚未有已確認的求學歷程資料</p>{% endif %}
       {{ chapter_materials(chapter) }}
-      {{ paper_note(chapter.code, chapter.title) }}
+      {{ paper_note(chapter.code, chapter.title) }}{{ page_advice(chapter.code|int, chapter.title, not data.years) }}
     </section>
       {% elif chapter.code == "04" or chapter.code == "05" %}
         {% set paragraphs = data.bio if chapter.code == "04" else data.plan %}
@@ -224,7 +249,7 @@
       <div class="pv-plan__paragraphs">
       {% endif %}
             {% for paragraph in page_paragraphs %}
-      <article class="pv-paragraph">
+      <article class="pv-paragraph"{% if teacher_preview %} id="portfolio-paragraph-{{ paragraph.index }}"{% endif %}>
         {# 使用者規則（2026-11-26 融合 5 驗收）：紙面不要粗體、不要小標題，只有章名；段落標題只留在資料與目錄，不印在紙上 #}
         {% if not embedded and paragraph.placed %}
         <div class="pv-placed-photo-flow">
@@ -243,10 +268,22 @@
           {% endfor %}
         </div>
         {% endif %}
+        {% if teacher_preview %}
+        <details class="teacher-portfolio-comment">
+          <summary>段落意見（{{ threads[paragraph.index]|length }} 則）</summary>
+          {{ portfolio_comments.paragraph_block(threads[paragraph.index], "teacher", paragraph.index) }}
+        </details>
+        {% endif %}
       </article>
             {% endfor %}
       </div>{% if chapter.code == '04' %}</div>{% endif %}
-      {% if loop.first %}{{ chapter_materials(chapter) }}{{ paper_note(chapter.code, chapter.title) }}{% endif %}
+      {% if loop.first %}{{ chapter_materials(chapter) }}{{ paper_note(chapter.code, chapter.title) }}{{ page_advice(chapter.code|int, chapter.title) }}{% endif %}
+      {% for paragraph in page_paragraphs %}
+        {% set feedback_key = 100 + paragraph.index %}
+        {% if (teacher_preview and loop.first) or data.page_feedback.get(feedback_key) %}
+        <div id="advice-writing-{{ paragraph.index }}">{{ page_advice(feedback_key, chapter.title ~ "第 " ~ (paragraph.index + 1) ~ " 段起") }}</div>
+        {% endif %}
+      {% endfor %}
 
     </section>
           {% endfor %}
@@ -257,11 +294,11 @@
       <p class="pv-empty">
         {% if chapter.code == "04" %}尚未產生自傳，請先到「小助手寫自傳」
         {% else %}尚未產生讀書計畫，請先整理讀書計畫內容{% endif %}
-        {% if chapter.code == "04" %}<a href="{{ url_for('student.autobiography', program_id=program.id) }}">前往撰寫</a>{% endif %}
+        {% if chapter.code == "04" and not teacher_preview %}<a href="{{ url_for('student.autobiography', program_id=program.id) }}">前往撰寫</a>{% endif %}
       </p>
       </div>{% if chapter.code == '04' %}</div>{% endif %}
       {{ chapter_materials(chapter) }}
-      {{ paper_note(chapter.code, chapter.title) }}
+      {{ paper_note(chapter.code, chapter.title) }}{{ page_advice(chapter.code|int, chapter.title) }}
     </section>
       {% endif %}
       {% elif chapter.code in ("02", "06", "07", "08", "09", "10") %}
@@ -287,7 +324,7 @@
           <div class="pv-credential-photos"{% if embedded %} data-credential-photo="{{ item.id }}" data-credential-title="{{ item.title }}"
             data-image-box data-note-field="{{ field }}_image" data-upload-url="{{ url_for('student.autobiography_image_upload') }}"{% endif %}>
             {% if item.document_id %}
-            <figure><img src="{{ url_for('student.learning_profile_document_view', document_id=item.document_id) }}" alt="{{ item.title }}原始證照照片" loading="lazy"></figure>
+            <figure><img src="{{ url_for('teacher.document_view' if teacher_preview else 'student.learning_profile_document_view', document_id=item.document_id) }}" alt="{{ item.title }}原始證照照片" loading="lazy"></figure>
             {% endif %}
             {% for image_id in item.images %}{{ attached_photo(field, item.title, image_id) }}{% endfor %}
             {% if embedded %}
@@ -309,7 +346,7 @@
         </div>
       {% endif %}
       {{ chapter_materials(chapter) }}
-      {{ paper_note(chapter.code, chapter.title) }}
+      {{ paper_note(chapter.code, chapter.title) }}{{ page_advice(chapter.code|int, chapter.title) }}
     </section>
       {% endif %}
     {% endfor %}

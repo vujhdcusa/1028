@@ -1357,3 +1357,13 @@ body:has(#bio-a4-panel:not([hidden]) [data-f5]) .band { width: calc(100% - 40px)
 .review-track__blanks { margin: .5rem 0 0; padding: .5rem .75rem; border-radius: 10px; background: #fff3d6; color: #6b4a00; font-size: .95rem; }
 .review-track__blanks b { font-size: 1.05em; }
 [data-theme="dark"] .review-track__blanks { background: #3a3320; color: #f0d68a; }
+.bio-paper-para:has([data-linked-paragraph-comments]) {
+  border-inline-start: 3px solid var(--warn, #986113);
+  padding-inline-start: .75rem;
+  scroll-margin-top: 6rem;
+}
+.bio-paper-para:target:has([data-linked-paragraph-comments]) {
+  outline: 2px solid var(--warn, #986113);
+  outline-offset: 4px;
+}
+.bio-linked-comments { margin-block-start: .75rem; }

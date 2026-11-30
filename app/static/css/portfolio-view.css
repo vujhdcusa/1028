@@ -1346,3 +1346,132 @@ body:has(.pv-shell--embedded) :is(.sv2-tabbar, .skip-link, .bg-squares, [data-as
 @media print {
   .pv-has-placed-photos > [data-inline-paragraph], .pv-edit-placed-text { display: none !important; }
 }
+[data-page="student-portfolio-view"] .pv-shell.teacher-portfolio-shell {
+  width: 100%;
+  max-width: none;
+  padding-inline: clamp(.5rem, 1.5vw, 1.25rem);
+}
+body:has(.teacher-portfolio-shell) main#main-content { max-width: none; }
+.teacher-portfolio-layout {
+  position: relative;
+  --teacher-outline-width: 15rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: max(22rem, calc(100dvh - 8rem));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+}
+.teacher-outline-handle {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: 0;
+  inset-block-start: 5rem;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 6rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.teacher-outline-handle::before {
+  content: "";
+  width: 4px;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent, #2f6672);
+}
+@media (min-width: 721px) {
+  .teacher-portfolio-layout:has(.teacher-portfolio-outline:not([hidden])) .teacher-outline-handle {
+    inset-inline-start: calc(var(--teacher-outline-width) - 8px);
+    cursor: col-resize;
+    touch-action: none;
+  }
+}
+.teacher-portfolio-outline { padding-inline-start: 1.25rem; }
+.teacher-portfolio-layout:has(.teacher-portfolio-outline:not([hidden])) {
+  grid-template-columns: var(--teacher-outline-width) minmax(0, 1fr);
+}
+.teacher-portfolio-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .5rem .8rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 16px 16px 0 0;
+}
+.teacher-portfolio-school {
+  min-width: 0;
+  padding: .3rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+}
+.teacher-portfolio-back { margin-inline-start: auto; white-space: nowrap; }
+.teacher-portfolio-paper {
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.teacher-portfolio-paper .pv-pages { padding: 12px clamp(.5rem, 2vw, 1.5rem); }
+@media screen and (min-width: 721px) {
+  [data-page="student-portfolio-view"] .teacher-portfolio-paper .pv-paper {
+    width: min(100%, 980px);
+    padding-inline: clamp(1.25rem, 5vw, 5rem);
+    font-size: 13pt;
+  }
+}
+.teacher-portfolio-layout:fullscreen { height: 100dvh; }
+.teacher-portfolio-comment {
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+.teacher-portfolio-comment :is(label, button, p, textarea) { font-size: 1rem; }
+.teacher-portfolio-comment textarea { width: 100%; min-height: 6rem; }
+.teacher-portfolio-outline[hidden] { display: none; }
+.teacher-portfolio-outline {
+  height: 100%;
+  overflow: auto;
+  padding: 1rem;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--line);
+}
+.teacher-portfolio-outline ul { list-style: none; padding: 0; margin: .5rem 0 0; }
+.teacher-portfolio-outline a {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .45rem .6rem;
+  border-radius: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.teacher-portfolio-outline a small { color: var(--muted); white-space: nowrap; }
+.teacher-portfolio-outline a:hover,
+.teacher-portfolio-outline a[aria-current="location"] { background: var(--accent-soft); }
+.teacher-portfolio-outline a[aria-current="location"] { box-shadow: inset 3px 0 var(--accent); }
+.teacher-portfolio-outline summary, .teacher-portfolio-comment summary { cursor: pointer; }
+.teacher-portfolio-comment { margin-block: .75rem; padding: .65rem; border: 1px solid var(--line); }
+.teacher-portfolio-paper [id^="portfolio-paragraph-"] { scroll-margin-top: 6rem; }
+.teacher-portfolio-paper [id^="portfolio-paragraph-"]:target { outline: 2px solid var(--accent); }
+@media (max-width: 720px) {
+  .teacher-portfolio-layout:has(.teacher-portfolio-outline:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .teacher-portfolio-outline { height: auto; max-height: 11rem; }
+}
+@media print {
+  .teacher-portfolio-layout, .teacher-portfolio-paper { display: block; height: auto; overflow: visible; }
+  .teacher-portfolio-bar, .teacher-portfolio-outline, .teacher-portfolio-comment { display: none; }
+}
+.pv-page-advice { margin-block-start: 1rem; font: .95rem/1.55 system-ui, sans-serif; }
+.pv-page-advice textarea { width: 100%; }
+@media print { .pv-page-advice { display: none !important; } }

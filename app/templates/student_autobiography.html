@@ -9,7 +9,7 @@
 {% block navigation %}{{ masthead(user, "備審資料") }}{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/student-writing-layout.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-writing-layout.css', v='paper-feedback') }}">
 {% set crumbs = [("備審資料", url_for('student.target_gap', program_id=program.id))] if program else [] %}
 {{ page_band("小助手寫自傳", crumbs, note=(program.school_name ~ " " ~ program.department_name) if program and not workbench else "") }}
 <div class="page page--banded" data-page="student-autobiography">
@@ -266,7 +266,6 @@
   {% if request.args.get("copied") %}<p class="notice mb-1" role="status" data-bio-copied>已把另一所的自傳複製成這所的第一版。兩所之後各改各的；請照這所看重的項目調整內容。</p>{% endif %}
   {% set started = request.args.get("started") %}
   {% if started == "sample" %}<p class="notice mb-1" role="status" data-bio-started="sample">已用你已確認的資料排好一份，直接在 A4 上改；【請補】的地方換成你自己的話。</p>
-  {% elif started == "blank" %}<p class="notice mb-1" role="status" data-bio-started="blank">空白 A4 已開好，每章有一行淡灰提示，直接在紙上打字。</p>
   {% elif started == "paste" %}<div class="notice mb-1" role="status" data-bio-started="paste"><p>已把貼上的文字放進 A4，請檢查有沒有分到對的章節。</p>
     {% if pasted_unsupported %}<p class="small">下面 {{ pasted_unsupported|length }} 句在你的資料裡<b>找不到根據</b>：補一筆資料，或改寫成你真的做過的事。</p>
     <ul class="bio-unsupported-list" data-bio-unsupported>{% for sentence in pasted_unsupported %}<li>{{ sentence }}</li>{% endfor %}</ul>{% endif %}</div>
@@ -283,11 +282,6 @@
   {# 設計評審 S3：「編輯完整備審 A4 ↓」「其他工具與版本紀錄」和頁面下方重複，拿掉；A4 就在下面，工具在頁尾 #}
 
 
-  <details class="ai-boundary mb-1">
-    <summary>AI 不能做的事與資料使用限制</summary>
-    <p>給分、退件、核定資格、發布招生規則。</p>
-    <p>送出前要你自己確認。</p>
-  </details>
 
   {% if data_updates %}
   {# 11-29 使用者：不要固定一塊在這裡，改成從上方跳出的小通知（不蓋住畫面）：鈴鐺搖一下、內容一個字一個字打出來、
@@ -601,7 +595,7 @@
     </div>
     {% endif %}
   </section>
-  <script src="{{ url_for('static', filename='js/autobiography-preview-mode.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/autobiography-preview-mode.js', v='teacher-feedback-jump') }}" defer></script>
   {# 融合 5 的寫作功能要等 A4 上的文字框建好，所以放在 A4 編輯程式後面 #}
   {% if paper_data %}<script type="application/json" id="f5-data">{{ f5_data|tojson }}</script>
   <script src="{{ url_for('static', filename='js/bio-fusion5.js', v='outline-v2') }}" defer></script>{% endif %}
@@ -675,6 +669,12 @@
                   AI。</span>
                 <span class="small" role="status" data-image-status></span>
               </div>
+              {% set linked_comments = comment_threads[loop.index0] if comment_threads and loop.index0 < comment_threads|length else [] %}
+              {% if linked_comments %}
+              <div class="bio-linked-comments" data-linked-paragraph-comments>
+                {{ cm.paragraph_block(linked_comments, "student", loop.index0) }}
+              </div>
+              {% endif %}
             </section>
             {% endfor %}
           </div>
@@ -805,7 +805,7 @@
         <div style="display:flex; flex-direction:column; gap:10px; margin-top:8px;">
           <strong style="font-size:var(--fs-sm);">導師段落註解</strong>
           {% for group in comment_threads %}
-          {{ cm.paragraph_block(group, "student", loop.index0) }}
+          {% if group %}<a href="#paragraph-{{ loop.index0 }}">查看第 {{ loop.index }} 段註解（{{ group|length }} 則）</a>{% endif %}
           {% endfor %}
         </div>
         {% endif %}

@@ -276,6 +276,10 @@ def _prompt(student, program, facts, answers, questions=None):
     fact_lines = "\n".join(f"{fact['id']}. {outbound_payload(fact['text'], known)}"
                            for fact in facts["items"]) or "（沒有資料）"
     weight_lines = "\n".join(f"- {w['name']}：{w['weight']}%（{w['categories']}）" for w in facts["weights"])
+    requirements = "\n".join(
+        f"- {item.source_item_name}：{item.requirement.strip()}"
+        for item in program.items if (getattr(item, "requirement", None) or "").strip()
+    ) or "（此校系尚未收錄具體繳交要求，沿用一般草稿格式。）"
     budgets = paragraph_budgets(program, questions)
     outline = "→".join(f"{title}（約{budgets.get(title, 200)}字內）" for title in outline_titles(program, questions))
     answer_lines = "\n".join(f"- {question['text']}\n  回答：{outbound_payload(answers.get(question['key']) or '（未回答）', known)}"
@@ -300,12 +304,16 @@ def _prompt(student, program, facts, answers, questions=None):
    每段的 title 用這段裡的一個具體名詞或學生原句的片段（8 到 16 字），不要寫成口號，也不要用「從某某，走進某某」這種句型。
    長度依簡章規定；沒有規定時以約 1500～2500 字為上限，資料不足時寧可很短、多留空格，不得為湊字數編造。
 10. 每段的 sources 列出這段用到的學生資料編號（例如 F2）；只用到學生回答就給空陣列。
+11. 依下列目標校系的繳交要求取捨自傳與讀書計畫內容。涉及專題、競賽或共同成果時，若校系要求交代個人分工而學生沒填，請用【請補：你負責哪一部分？】提醒。指定表單、成績單與簽名須另附，不要把它們當成自傳段落生成。不要把任何未知的格式或限制寫成校方規定。
 
 學生資料（只能引用這些）：
 {fact_lines}
 
 目標校系的評分項目與加權：
 {weight_lines}
+
+目標校系已收錄的繳交要求：
+{requirements}
 
 學生回答：
 {answer_lines}

@@ -10,7 +10,8 @@
     const extras = Array.from(firstPage.querySelectorAll('[data-chapter-materials], [data-paper-note]'));
     const years = Array.from(firstYears.children);
     const sheets = [{ paper: firstPage, content: firstYears }];
-    const outline = stack.closest('.bio-paper-workspace')?.querySelector('#bio-outline');
+    const outline = stack.closest('.bio-paper-workspace, .teacher-portfolio-layout')
+      ?.querySelector('#bio-outline, #teacher-portfolio-outline');
 
     function newSheet(number) {
       const paper = firstPage.cloneNode(false);

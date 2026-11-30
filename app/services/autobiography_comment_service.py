@@ -45,7 +45,7 @@ def threads(student, program, paragraphs):
     by_paragraph = [[] for _ in paragraphs]
     orphans = []
     for row in rows:
-        if row.parent_id:
+        if row.parent_id or row.paragraph < 0:
             continue
         old_paragraphs = (row.output.content_json or {}).get("paragraphs", []) if row.output else []
         old = old_paragraphs[row.paragraph] if row.paragraph < len(old_paragraphs) else {}
@@ -60,6 +60,35 @@ def threads(student, program, paragraphs):
         }
         (by_paragraph[row.paragraph] if current is not None else orphans).append(thread)
     return by_paragraph, orphans
+
+
+def portfolio_feedback(student, program):
+    """頁面建議使用負數識別碼，與既有段落索引分開。"""
+    grouped = {}
+    rows = AutobiographyComment.query.filter(
+        AutobiographyComment.student_id == student.id,
+        AutobiographyComment.program_id == program.id,
+        AutobiographyComment.paragraph < 0,
+        AutobiographyComment.parent_id.is_(None),
+    ).order_by(AutobiographyComment.id).all()
+    for row in rows:
+        grouped.setdefault(-row.paragraph, []).append(row)
+    return grouped
+
+
+def add_portfolio_feedback(teacher, student, output, page_key, title, anchor, text):
+    text = _clean(text)
+    program_id = output.content_json["program_id"]
+    db.session.add(AutobiographyComment(
+        student_id=student.id, program_id=program_id, output_id=output.id,
+        paragraph=-page_key, author_id=teacher.id, text=text,
+    ))
+    db.session.add(Notification(
+        recipient_id=student.id,
+        message=f"{teacher.display_name}老師在備審「{title}」留下建議。"[:255],
+        link=url_for("student.autobiography", program_id=program_id, _anchor=anchor),
+    ))
+    db.session.commit()
 
 
 def open_count(student, program):

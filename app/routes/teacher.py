@@ -401,6 +401,58 @@ def autobiography_edit(student_id, output_id):
     return _render_edit(teacher, student, program, output)
 
 
+@teacher_bp.get("/teacher/students/<int:student_id>/autobiography/<int:output_id>/portfolio")
+@teacher_bp.post("/teacher/students/<int:student_id>/autobiography/<int:output_id>/portfolio")
+@role_required("teacher")
+def portfolio_preview(student_id, output_id):
+    from app.services import portfolio_view
+
+    teacher = get_current_user()
+    student = _student_or_403(teacher, student_id)
+    output = db.session.get(LearningProfileOutput, output_id)
+    if not output or output.student_id != student.id or output.output_type != autobiography_service.OUTPUT_TYPE:
+        abort(404)
+    program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
+    if not program:
+        abort(404)
+    data = portfolio_view.build(student, program, draft=output)
+    if request.method == "POST":
+        pages = {11: ("封面", "pv-cover"), 12: ("目錄", "pv-toc-title")}
+        pages.update({
+            (1 if chapter["code"] == "resume" else int(chapter["code"])): (
+                chapter["title"],
+                "chapter-resume" if chapter["code"] in {"01", "resume"} else f"chapter-{chapter['code']}",
+            )
+            for chapter in data["toc"]
+        })
+        for index, year in enumerate(data["years"], start=1):
+            pages[20 + index] = (f"{year['label']}學習歷程", f"year-03-{index}")
+        for chapter_code, paragraphs in (("04", data["bio"]), ("05", data["plan"])):
+            for paragraph in paragraphs:
+                index = paragraph["index"]
+                pages[100 + index] = (
+                    f"{'自傳' if chapter_code == '04' else '讀書計畫'}第 {index + 1} 段起",
+                    f"advice-writing-{index}",
+                )
+        page_key = request.form.get("page_key", type=int)
+        if page_key not in pages:
+            abort(400)
+        title, anchor = pages[page_key]
+        try:
+            comment_service.add_portfolio_feedback(teacher, student, output, page_key, title, anchor,
+                                                   request.form.get("text"))
+        except comment_service.CommentError as exc:
+            abort(400, description=str(exc))
+        return redirect(url_for("teacher.portfolio_preview", student_id=student.id,
+                                output_id=output.id, _anchor=anchor))
+    paragraphs = output.content_json.get("paragraphs", [])
+    threads, orphans = comment_service.threads(student, program, paragraphs)
+    return render_template("teacher_portfolio_preview.html", user=teacher, student=student,
+                           program=program, output=output, version=version_of(output),
+                           threads=threads, orphan_threads=orphans, paragraph_count=len(paragraphs),
+                           data=data)
+
+
 def _render_edit(teacher, student, program, output, stale=None, comment_error=None):
     from app.services import autobiography_suggestion_service as suggestions
     paragraphs = output.content_json.get("paragraphs", [])
@@ -577,6 +629,9 @@ def autobiography_comment(student_id, output_id):
     except comment_service.CommentError as exc:
         program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
         return _render_edit(teacher, student, program, output, comment_error=str(exc)), 400
+    if request.args.get("from_portfolio") == "1":
+        return redirect(url_for("teacher.portfolio_preview", student_id=student.id,
+                                output_id=output.id, _anchor=f"portfolio-paragraph-{paragraph}"))
     return redirect(url_for("teacher.autobiography_latest", student_id=student.id,
                             program_id=output.content_json.get("program_id"), _anchor=f"paragraph-{paragraph}"))
 

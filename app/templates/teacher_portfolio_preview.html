@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% import "partials/autobiography_comments.html" as cm with context %}
+{% set page_name = "student-portfolio-view" %}
+{% block title %}完整備審預覽｜導師工作台{% endblock %}
+{% block navigation %}{{ masthead(user, "工作台") }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css', v='outline-resize') }}">
+<script src="{{ url_for('static', filename='js/journey-pagination.js', v='teacher-pages') }}" defer></script>
+<script src="{{ url_for('static', filename='js/teacher-portfolio-outline.js', v='outline-resize') }}" defer></script>
+<div class="pv-shell teacher-portfolio-shell">
+  <p class="pv-hint">{{ student.display_name }}｜自傳第 {{ version }} 版。成績和佐證使用目前已確認的資料。</p>
+  <div class="teacher-portfolio-layout">
+    <div class="teacher-portfolio-bar">
+      <span class="teacher-portfolio-school">{{ program.school_name }} {{ program.department_name }}</span>
+      <button class="button button--line button--small teacher-portfolio-back" type="button" data-teacher-fullscreen hidden>全螢幕</button>
+      <a class="button button--line button--small" href="{{ url_for('teacher.autobiography_edit', student_id=student.id, output_id=output.id) }}">回自傳審閱</a>
+    </div>
+    <button class="teacher-outline-handle" type="button" aria-controls="teacher-portfolio-outline" aria-expanded="true" aria-label="收合目錄" title="收合目錄" data-teacher-outline-toggle></button>
+    <nav class="teacher-portfolio-outline" id="teacher-portfolio-outline" aria-label="備審章節目錄">
+      <details open>
+        <summary>目錄 · 點一下跳到那頁</summary>
+        <ul>
+          <li><a href="#pv-cover" aria-current="location">封面</a></li>
+          <li><a href="#pv-toc-title">目錄頁</a></li>
+          {% for chapter in data.toc %}
+          <li><a href="{{ '#chapter-resume' if chapter.code == '01' else '#chapter-' ~ chapter.code }}"><span>{{ chapter.no }} {{ chapter.title }}</span><small>第 {{ chapter.page }} 頁</small></a></li>
+          {% endfor %}
+        </ul>
+      </details>
+    </nav>
+    <div class="teacher-portfolio-paper">
+      {% with user=student, embedded=false, teacher_preview=true %}
+        {% include "partials/portfolio_papers.html" %}
+      {% endwith %}
+      {{ cm.orphan_block(orphan_threads, "teacher") }}
+    </div>
+  </div>
+  {{ cm.forms(threads + [orphan_threads], "teacher", url_for('teacher.autobiography_comment', student_id=student.id, output_id=output.id, from_portfolio=1), paragraph_count) }}
+</div>
+{% endblock %}
