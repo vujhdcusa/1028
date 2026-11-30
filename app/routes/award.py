@@ -2,7 +2,7 @@
 
 from hashlib import sha256
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 
 from app.extensions import db
 from app.models import DocumentExtraction, Portfolio, SchoolAwardRecord, SourceDocument
@@ -102,15 +102,16 @@ def award_paste():
 def award_upload():
     user = get_current_user()
     uploaded = request.files.get("file")
+    # 12-01 走查：原本回一行純文字白頁；改用全站「資料沒有存」頁（有回上一頁），狀態碼與原因不變
     if not uploaded or not uploaded.filename:
-        return "請選擇檔案", 400
+        abort(400, description="請選擇檔案")
     try:
         safe_name = validate_upload_filename(uploaded.filename, current_app.config["LEARNING_PROFILE_ALLOWED_EXTENSIONS"])
     except ValueError as exc:
-        return str(exc), 400
+        abort(400, description=str(exc))
     file_bytes = uploaded.read()
     if not file_bytes:
-        return "檔案是空的", 400
+        abort(400, description="檔案是空的")
 
     location = storage_service.save(file_bytes, owner_id=user.id, folder="learning-profile", filename=safe_name)
     try:
@@ -178,10 +179,12 @@ def award_confirm(document_id):
     if not chosen and not punishments:
         return _render_review(user, document, rows, [], punishments,
                               error="請至少勾選一列要匯入的紀錄。", status=400)
+    # 12-01 使用者：分不出類別的列不要擋下，先放「獎狀」，之後在「活動與經歷」可以改
+    guessed = 0
     for index, row in chosen:
         if row["category"] not in award_record_service.AWARD_CATEGORIES:
-            return _render_review(user, document, rows, [], punishments,
-                                  error=f"第 {index + 1} 列請選擇類別。", status=400)
+            row["category"] = "award"
+            guessed += 1
 
     # 懲處不讓學生勾選，確認時一律保存（不進活動與經歷），同一列只存一次
     for item in punishments:
@@ -222,6 +225,15 @@ def award_confirm(document_id):
         added += 1
     document.status = "confirmed"
     db.session.commit()
+    if added:
+        message = f"已新增 {added} 筆經歷。照片或獎狀圖檔可以之後再補：按卡片下方「＋ 補照片」（電腦也可以把檔案直接拖到卡片上），找不到也可以不補。"
+        if guessed:
+            message += f"其中 {guessed} 筆分不出類別，先放在「獎狀」，可以再改。"
+        if len(chosen) > added:
+            message += f"另有 {len(chosen) - added} 筆之前匯入過，沒有重複新增。"
+    else:
+        message = f"勾選的 {len(chosen)} 筆之前都匯入過了，沒有重複新增。" if chosen else "懲處紀錄已保存。"
+    flash(message)
     return redirect(url_for("student.portfolio_list", imported=added))
 
 

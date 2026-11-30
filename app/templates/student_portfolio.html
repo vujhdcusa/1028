@@ -62,7 +62,7 @@
   </div>
   {% endif %}
   {% if active_category and not project_mode %}<p class="muted mb-1">目前只看「{{ category_labels[active_category] }}」。<a href="{{ url_for('student.portfolio_list') }}">看全部活動與經歷</a></p>{% endif %}
-  {% if request.args.get("imported") is not none %}<p class="notice mb-1" role="status">已從獎懲記錄匯入 {{ request.args.get("imported") }} 筆（已經匯入過的不會重複）。</p>{% endif %}
+  {# 12-01：結果改用頁首提示（award_confirm 的 flash，含「照片之後可補、不補也可以」），這裡不再重複一次 #}
   {% if request.args.get("deleted") %}<p class="notice mb-1" role="status">已刪除這筆經歷。</p>{% endif %}
   {% if request.args.get("confirmed") %}<p class="notice mb-1" role="status">已確認，這筆經歷之後可以在小助手寫自傳時引用。</p>{% endif %}
   {% if unconfirmed_count and not project_mode %}<p class="notice notice--warn mb-1">有 {{ unconfirmed_count }} 筆經歷還沒確認。<b>確認過的經歷才會被 AI 寫進自傳、送給導師確認。</b></p>{% endif %}
@@ -163,12 +163,16 @@
       {% else %}
       <p class="fit-line fit-line--empty">{{ fit.empty_note }}。</p>
       {% endif %}
-      {# 佐證拖到這張卡片上：用原本的上傳表單與路由（student.evidence_upload），送出後留在這頁、這張卡片閃一下（B27） #}
-      <form class="pf-drop" method="post" action="{{ url_for('student.evidence_upload', portfolio_id=record.id) }}" enctype="multipart/form-data" data-pf-drop hidden>
+      {# 佐證拖到這張卡片上：用原本的上傳表單與路由（student.evidence_upload），送出後留在這頁、這張卡片閃一下（B27）
+         12-01 走查：手機不能拖，原本要點進每一筆才能補照片 → 卡片下方直接放「補照片」，選了檔案就上傳（拖曳照舊） #}
+      <form class="pf-drop" method="post" action="{{ url_for('student.evidence_upload', portfolio_id=record.id) }}" enctype="multipart/form-data" data-pf-drop>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="return_to" value="list">
         {% if active_category in ("project", "internship", "coursework") %}<input type="hidden" name="list_category" value="{{ active_category }}">{% endif %}
-        <input type="file" name="file" accept="image/png,image/jpeg,.pdf,.doc,.docx,.odt,.txt" tabindex="-1" aria-hidden="true">
+        <label class="pf-drop__pick button button--small button--line">
+          <input class="visually-hidden" type="file" name="file" accept="image/png,image/jpeg,.pdf,.doc,.docx,.odt,.txt" data-pf-pick>
+          {% if record.evidence_items %}＋ 再加佐證{% else %}＋ 補照片{% endif %}
+        </label>
       </form>
       {% if record.status != "confirmed" %}
       <form class="pf-card__confirm" method="post" action="{{ url_for('student.portfolio_confirm', portfolio_id=record.id) }}">
@@ -274,6 +278,14 @@
     } catch (e) { input.files = files; }
     card.classList.add("is-uploading");
     form.submit();
+  });
+  // 12-01：點「補照片」選好檔案就直接上傳
+  cabinet.addEventListener("change", function (event) {
+    var input = event.target.closest && event.target.closest("[data-pf-pick]");
+    if (!input || !input.files.length) return;
+    var card = input.closest(".pf-card");
+    if (card) card.classList.add("is-uploading");
+    input.form.submit();
   });
 })();
 </script>

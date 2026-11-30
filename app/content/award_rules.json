@@ -5,6 +5,7 @@
     {"keywords": ["競賽"], "category": "competition"},
     {"keywords": ["比賽"], "category": "competition"},
     {"keywords": ["大賽"], "category": "competition"},
+    {"keywords": ["佳作"], "category": "competition"},
     {"keywords": ["協助"], "category": "service"},
     {"keywords": ["服務"], "category": "service"},
     {"keywords": ["志工"], "category": "service"},
