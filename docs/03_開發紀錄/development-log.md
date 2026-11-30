@@ -1,3 +1,12 @@
+## 2026-12-01｜Claude｜匯入獎懲一次建好經歷：分不出類別不擋、照片之後補、清單直接補照片（分支 claude/p1201-walkthrough-audit）
+
+- 目標：使用者指定流程「匯入獎懲 → 確認 → 一次新增服務、幹部、競賽等經歷」，不用逐筆選或打字，照片之後補或不補。報告：`docs/05_交接與專案管理/全站走查報告_2026-12-01.md`「第三輪」Z01～Z08。
+- 實測：真實格式 `獎整紀錄總攬.pdf` 本機 OCR 成文字（不送外部），組成學校網頁表格 19 列貼上；確認頁 15 列預先勾選且 15 列都已有類別、一次建好 15 筆；重複匯入不重複新增。學號在程式裡讀、截圖遮蔽；暫存的 OCR 文字與貼上內容測完刪除。
+- 修改：`app/routes/award.py`（沒類別先放「獎狀」不擋、確認後的提示、上傳錯誤改全站錯誤頁）、`app/content/award_rules.json`（「佳作」算競賽）、`app/templates/award_review.html`（貼上原文預設收起、說明照片可之後補）、`app/templates/student_portfolio.html`＋`app/static/css/student-v2/portfolio.css`（每張卡片「＋ 補照片」，選檔就上傳，手機也能補）、`tests/test_award_records.py`（沒類別改成放獎狀）。
+- 沒放進產品：本機 OCR 切列（`scripts/walkthrough/award_local_ocr_parser.patch`）——PDF 上傳是使用者 11-26 拿掉的，要不要恢復等使用者決定。
+- 驗證：`test_award_records.py` 31 通過；經歷清單相關 160 通過、1 失敗（`test_link_preview.py`，起點就失敗）。完整測試沒有跑。
+- 下一步：使用者決定 Z05（恢復 PDF 上傳、本機讀）；Z06 手機確認頁精簡可另開工作。
+
 ## 2026-12-01｜Claude｜會改資料的按鈕逐種實點＋六種身分真人流程，修回饋與邏輯（分支 claude/p1201-walkthrough-audit）
 
 - 目標：使用者「全部照做」——約 100 種送出鈕實點（錯誤頁、資料庫有沒有寫入、畫面有沒有告訴結果）、六種身分扮演真人走主要流程（邏輯不通、畫面不一致、手感），修 P1、小改 P2。報告：`docs/05_交接與專案管理/全站走查報告_2026-12-01.md`「第二輪」Y01～Y10。
