@@ -1,0 +1,20 @@
+/* 導師「學生自傳」「實習履歷」一覽（2026-12-01 走查 X01）：
+   手機上表格只露出前兩欄，「看完整備審」「修改、留意見」「看履歷」被擠到右邊要橫滑才看得到（入口藏起來）。
+   ≤720px 改成一列一張卡：名字在上、狀態與按鈕直接在下面，按鈕至少 44px。只在這兩頁載入，不影響學生、主任、科助頁。 */
+@media (max-width: 720px) {
+  .teacher-cards .table-wrap { overflow: visible; }
+  .teacher-cards table, .teacher-cards tbody, .teacher-cards tr, .teacher-cards td { display: block; width: 100%; }
+  .teacher-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .teacher-cards tr { padding: .75rem .25rem; border-bottom: 1px solid var(--line); }
+  .teacher-cards tr.is-cont { padding-top: 0; }
+  .teacher-cards td { padding: .2rem 0; border: 0; text-align: left; }
+  .teacher-cards td[data-label]::before { content: attr(data-label) "　"; color: var(--soft, #666); font-size: .875em; }
+  .teacher-cards td.nowrap { white-space: normal; display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .5rem; }
+  .teacher-cards td.nowrap:empty { display: none; }
+  .teacher-cards td.nowrap .button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; flex: 1 1 9rem; white-space: normal; }
+  /* 教職員共用樣式（student-v2/staff.css）給表格 min-width: 36rem、欄位 min-width: 6rem，卡片版要蓋掉，否則還是比螢幕寬 */
+  html[data-staff-ui] .teacher-cards .table-wrap .data-table { min-width: 0; }
+  html[data-staff-ui] .teacher-cards .table-wrap .data-table td:nth-child(n) { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+}
+/* 平板：送審狀態欄不要擠成一字一行 */
+.teacher-cards .data-table td.teacher-cards__state { min-width: 6.5em; }
