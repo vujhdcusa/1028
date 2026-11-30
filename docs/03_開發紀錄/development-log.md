@@ -1,3 +1,10 @@
+## 2026-11-30｜Claude｜首頁拿掉封面正中央的大登入鈕（分支 claude/p1201-no-center-login）
+
+- 目標：使用者看過新首頁後決定拿掉封面正中央的登入鈕（11-30 依指導老師意見加的），登入改用右上角頂端列的「登入」。
+- 修改：`app/templates/index.html` 拿掉 `film__login` 區塊；`app/static/css/home-film.css` 拿掉對應樣式；`tests/test_login_portals.py` 改成確認中間沒有大登入鈕、頂端列仍有單一「登入」。
+- 驗證：登入與首頁相關測試 213 通過、1 失敗；失敗的 `test_apple_large_text_looks.py::test_student_header_is_the_same_full_round_bar_as_staff[721-storage1]` 在改動前的 `82bd79c9` 也失敗，和這次無關。沒有用瀏覽器看畫面。完整測試沒有跑。
+- 下一步：使用者同意後合進展示分支、推送、重開公開站。
+
 ## 2026-11-30｜Claude｜整合：組員最新版＋11-30 老師要求＋今天修改；補回組員蓋掉的自傳 AI 程式（分支 claude/p1201-integrate）
 
 - 基礎：小組 GitHub 展示分支最新 `1c8de20e`（組員 111534107 的 `0c38f5e7` 自傳備審編輯與學校封面、`1c8de20e` 導師完整備審審閱與校系生成規則），因為不能強制覆蓋他的提交。

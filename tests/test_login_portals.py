@@ -92,11 +92,12 @@ def test_old_staff_login_address_leads_to_the_single_page():
     assert client.get("/teacher/dashboard").status_code == 200
 
 
-def test_home_cover_has_one_login_button():
+def test_home_cover_has_no_center_login_but_top_bar_login():
+    # 11-30 晚使用者：拿掉封面正中央的大登入鈕；右上角頂端列仍有「登入」，只有一個入口、不分身分
     html = make_app().test_client().get("/").get_data(as_text=True)
     assert "老師、科辦登入" not in html and "學生登入" not in html and "/staff/login" not in html
-    cover = html.split('<div class="film__login">', 1)[1].split("</div>", 1)[0]
-    assert cover.count("<a ") == 1 and 'href="/login"' in cover and ">登入</a>" in cover
+    assert 'class="film__login"' not in html and "film__login-main" not in html
+    assert 'class="button button--small" href="/login">登入' in html
 
 
 def test_single_page_has_one_google_button_that_does_not_ask_who():
