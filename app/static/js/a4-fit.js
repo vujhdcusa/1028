@@ -46,7 +46,10 @@
       el.style.zoom = zoom;
       stage.scrollTop = position * (Number(zoom) || 1);
     }
+    stage.style.setProperty("--a4-z", zoom || "1");   // 手機紙上的按鈕、章節標題列用它換算成螢幕上的 44px
   }
+  // W05：紙張區平常不自己捲（整頁一起捲）；只有「全景」時紙張區自己捲
+  function stageScrolls() { return stage.scrollHeight > stage.clientHeight + 2; }
   function setMode(mode) {
     stage.dataset.a4Mode = mode;
     if (seg) seg.querySelectorAll("[data-a4-mode-set]").forEach(function (b) {
@@ -60,10 +63,12 @@
     if (!btn) return;
     // 切換前記住正在看哪一張紙，切換後捲回同一張（不要跳回封面）
     var papers = Array.prototype.slice.call(pages().querySelectorAll(":scope > .pv-paper"));
-    var top = stage.getBoundingClientRect().top;
+    var inner = stageScrolls();
+    var bar = seg.closest(".f5-top");
+    var top = inner ? stage.getBoundingClientRect().top : Math.max(stage.getBoundingClientRect().top, bar ? bar.getBoundingClientRect().bottom : 0);
     var seen = papers.find(function (p) { return p.getBoundingClientRect().bottom > top; });
     setMode(btn.dataset.a4ModeSet);
-    if (seen) stage.scrollBy(0, seen.getBoundingClientRect().top - top);
+    if (seen) (inner ? stage : window).scrollBy(0, seen.getBoundingClientRect().top - top);
     if (!btn.getClientRects().length) seg.querySelector('[aria-pressed="false"]').focus({preventScroll: true});
   });
   // 整頁模式字很小：點進文字欄就自動切到實際大小，並把那一欄捲到畫面中間（整頁看版面、點進去就放大寫）
@@ -84,6 +89,7 @@
   }).observe(stage);
   window.addEventListener("resize", schedule);
   stage.addEventListener("input", schedule);
+  stage.addEventListener("a4:refit", schedule);   // 手機章節展開／收起後重新補頁高（js/bio-fold.js）
   // 放進或移除章節素材、圖片時（不是打字）也要重算：空章節有了內容就變回整頁
   new MutationObserver(schedule).observe(stage, {childList: true, subtree: true});
   // A4 區一開始是 hidden，打開時才量得到寬度

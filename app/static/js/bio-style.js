@@ -39,6 +39,7 @@
     var target = document.querySelector('[data-inline-paragraph="' + idx + '"]');
     var field = target && target.previousElementSibling && target.previousElementSibling.matches("textarea") ? target.previousElementSibling
       : box.querySelector('textarea.bio-para-textarea[data-para-idx="' + idx + '"]');
+    if (field && window.bioFold) window.bioFold.reveal(field);   // 手機 A4 收起的章先展開
     if (field) { field.scrollIntoView({ block: "center", behavior: "smooth" }); field.focus({ preventScroll: true }); }
   }
 
