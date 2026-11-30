@@ -1,0 +1,120 @@
+{# 系統維護（2026-12-01）：維護中開關、貼網址找程式、功能總覽。只限系統管理員；只讀程式，不能在網頁上改程式。
+   路由 app/routes/admin_maintenance.py；功能編號 app/services/feature_catalog.py；維護中 app/services/maintenance.py。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-maintenance" %}
+
+{% macro file_row(kind, item, note="") %}
+<li class="maint-file">
+  <span class="maint-file__kind">{{ kind }}</span>
+  <button type="button" class="maint-file__path" data-copy="{{ item.abs }}" title="點一下複製完整路徑：{{ item.abs }}">{{ item.rel }}{% if note %}<span class="maint-file__note">{{ note }}</span>{% endif %}</button>
+</li>
+{% endmacro %}
+
+{% block title %}系統維護｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "系統維護") }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-maintenance.css') }}">
+<section class="work-shell" data-work-role="admin">
+  <header class="work-heading">
+    <div><h1>系統維護</h1><p>切換維護中、用網址找程式、看全部功能。這頁只看得到程式位置，不能在網頁上改程式。</p></div>
+  </header>
+
+  {# 一、維護中開關 #}
+  <section class="work-panel maint-card{% if on %} is-on{% endif %}" id="maintenance-switch" data-maintenance-switch data-on="{{ 1 if on else 0 }}">
+    <div class="maint-card__text">
+      <h2>{{ "目前：系統維護中" if on else "目前：正常開放" }}</h2>
+      <p>{% if on %}學生、老師、科辦的畫面上方都有紅色大框「系統正在維護中，請稍後再試」，送出、儲存會被擋下；登入照常，你可以繼續操作。{% else %}打開後，除了系統管理員，所有人畫面上方出現紅色大框，送出、儲存都會被擋下，資料不會被改。{% endif %}</p>
+      {% if saved %}<p class="notice mb-1" role="status">{{ "已切換成維護中。" if saved == "on" else "已恢復正常開放。" }}每次切換都記在操作紀錄。</p>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('admin_maintenance.switch') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="on" value="{{ 0 if on else 1 }}">
+      <button class="button maint-card__btn{% if not on %} maint-card__btn--danger{% endif %}" type="submit">{{ "結束維護，恢復開放" if on else "切換成系統維護中" }}</button>
+    </form>
+  </section>
+
+  {# 二、貼網址找程式 #}
+  <section class="work-panel" id="locate">
+    <h2>貼網址找程式</h2>
+    <form method="get" action="{{ url_for('admin_maintenance.page') }}#locate" class="maint-locate">
+      <label class="field">任何一頁的網址（公開網址或本機網址都可以）
+        <input type="text" name="url" value="{{ pasted }}" placeholder="例如 https://…ngrok-free.dev/student/award-records" autocomplete="off" inputmode="url"></label>
+      <button class="button" type="submit">找程式</button>
+    </form>
+    {% if pasted %}
+      {% if found %}
+      <div class="maint-found" data-locate-result>
+        <p class="maint-found__head">{% if found.code %}<b class="maint-code">{{ found.code }}</b> {% endif %}{{ found.title or found.endpoint }}　<code>{{ found.path }}</code></p>
+        <ul class="maint-files">
+          {% if found.view %}{{ file_row("後端程式", found.view, "　" ~ found.view.name ~ "()，第 " ~ found.view.line ~ " 行") }}{% endif %}
+          {% for item in found.templates %}{{ file_row("畫面模板", item) }}{% endfor %}
+          {% for item in found.css %}{{ file_row("樣式檔", item) }}{% endfor %}
+          {% for item in found.js %}{{ file_row("程式檔", item) }}{% endfor %}
+          {% for item in found.partials %}{{ file_row("部分模板", item) }}{% endfor %}
+        </ul>
+        {% if found.shared %}
+        <details class="maint-shared">
+          <summary>每頁共用的頂端列與側欄（{{ found.shared|length }} 個檔）</summary>
+          <ul class="maint-files">{% for item in found.shared %}{{ file_row("共用", item) }}{% endfor %}</ul>
+        </details>
+        {% endif %}
+        <p class="small muted">改文字與版面開「畫面模板」；按鈕送出後的處理開「後端程式」；顏色、大小開「樣式檔」。在編輯器按 Ctrl+Shift+F 搜尋功能編號也找得到。<span data-copy-status role="status"></span></p>
+      </div>
+      {% else %}
+      <p class="notice notice--error" role="alert" data-locate-result>找不到這個網址對應的頁面：<code>{{ pasted }}</code>。請確認網址有沒有貼完整。</p>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  {# 三、功能總覽 #}
+  <section class="work-panel" id="features">
+    <h2>功能總覽（共 {{ total }} 個頁面）</h2>
+    <p class="maint-counts">{% for prefix, name, n in counts %}<a href="{{ url_for('admin_maintenance.page', role=prefix) }}#features"{% if role == prefix %} aria-current="true"{% endif %}><b>{{ prefix }}</b> {{ name.split("（")[0] }} {{ n }}</a>{% endfor %}{% if role or keyword %}<a href="{{ url_for('admin_maintenance.page') }}#features">看全部</a>{% endif %}</p>
+    <form method="get" action="{{ url_for('admin_maintenance.page') }}#features" class="maint-locate">
+      {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
+      <label class="field">找功能（名稱、網址或編號）<input type="search" name="q" value="{{ keyword }}" placeholder="例如 獎懲、S-06"></label>
+      <button class="button" type="submit">搜尋</button>
+    </form>
+    <div class="table-wrap">
+      <table class="data-table maint-table">
+        <thead><tr><th>編號</th><th>功能</th><th>誰能用</th><th>類型</th><th>後端程式</th></tr></thead>
+        <tbody>
+          {% for p in rows %}
+          <tr>
+            <td class="nowrap"><b class="maint-code">{{ p.code }}</b></td>
+            <td>{% if p.linkable and p.kind == "功能" %}<a href="{{ p.rule }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}<br><code class="small">{{ p.rule }}</code>{% if p.actions %}<span class="small muted">　送出動作 {{ p.actions|length }}</span>{% endif %}</td>
+            <td>{{ p.role.split("（")[0] }}</td>
+            <td>{{ p.kind }}</td>
+            <td><a class="small" href="{{ url_for('admin_maintenance.page', url=p.rule if p.linkable else '', role=role or none, q=keyword or none) }}#locate">{{ p.src }}:{{ p.line }}</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="muted">沒有符合的功能。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">編號規則：S 學生、T 導師、F 科辦、A 系統管理員、C 共用；畫面、程式、資料表用同一個編號。完整清單另有文件《功能清單與編號》，由 <code>scripts/list_features.py</code> 產生。</p>
+  </section>
+</section>
+<script>
+  // 點路徑複製完整路徑（和左下角「程式位置」同一種操作）
+  document.querySelectorAll("[data-copy]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var text = button.getAttribute("data-copy");
+      var status = document.querySelector("[data-copy-status]");
+      function done() { if (status) status.textContent = "　已複製：" + text; }
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, done); }
+      else {
+        var area = document.createElement("textarea");
+        area.value = text; area.style.position = "fixed"; area.style.opacity = "0";
+        document.body.appendChild(area); area.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(area); done();
+      }
+    });
+  });
+</script>
+{% endblock %}

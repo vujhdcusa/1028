@@ -260,6 +260,8 @@ def staff_nav_groups(user):
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
                 ("資安檢查", url_for("admin_security.security_check_page"), "key"),
                 ("功能開關", url_for("admin.feature_switches_page"), "rule"),
+                # 2026-12-01 使用者：維護中開關、貼網址找程式、功能總覽集中一頁
+                ("系統維護", url_for("admin_maintenance.page"), "gear"),
             ]),
         ]
     return []

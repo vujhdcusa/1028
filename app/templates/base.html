@@ -63,6 +63,7 @@
   <body data-page="{{ page_name|default('workspace') }}"{% if page_name|default('workspace') not in ('student-dashboard', 'public-home') %} data-theme="campus"{% endif %}>
     {% if bg_squares %}{% include "partials/bg_squares.html" %}{% endif %}
     <a class="skip-link" href="#main-content">跳到主要內容</a>
+    {% set mstate = maintenance_state() if maintenance_state is defined else none %}{% if mstate %}{% include "partials/maintenance_banner.html" %}{% endif %}{# 12-01 維護中開關 #}
     {% block navigation %}{% endblock %}
     <main id="main-content">
       {# 做完一件事後的結果（例如「已儲存 3 門課程。準備度 20% → 45%」） #}
