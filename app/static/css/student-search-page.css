@@ -44,3 +44,8 @@
 /* 學生版通用規則會把表單排成格子，這裡讓搜尋框撐滿整列 */
 .ssearch form.ssearch__form { display: block !important; }
 .ssearch .ssearch__box { width: 100%; box-sizing: border-box; }
+/* 12-01：上面那條通用規則（student-v2/shell.css 的 form[role="search"]）也套到頂端列的搜尋表單，
+   手機與平板本該藏起來的頂端搜尋框在搜尋頁冒出來，下面還多一格「/」。這裡照頂端列原本的規則藏回去（電腦版不受影響） */
+@media (max-width: 900px) {
+  body[data-page="student-search"] .topbar form.topbar__search { display: none; }
+}

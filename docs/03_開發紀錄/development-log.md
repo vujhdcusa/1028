@@ -1,3 +1,12 @@
+## 2026-12-01｜Claude｜搜尋頁手機頂端列多出搜尋框與「/」（分支 claude/p1201-walkthrough-audit）
+
+- 目標：學生搜尋頁在手機（375）與平板（768）上，頂端列多出一格被切掉的搜尋框，下面還有一格只有「/」的小框；其他頁手機頂端列只有放大鏡。
+- 原因：`student-v2/shell.css` 的 `body[data-page="student-search"] form[role="search"] { display: grid }` 原本是給頁面裡的搜尋表單用，但頂端列的搜尋表單也有 `role="search"`，這條權重比頂端列「≤900px 藏起來」的規則高，把它蓋掉；排成格子後「/」掉到第二格。
+- 修改檔案：`app/static/css/student-search-page.css`（只有搜尋頁載入）加一條 ≤900px 時把 `.topbar form.topbar__search` 藏回去。共用的 `shell.css`、`nav.html`、`base.html` 沒動；電腦版（≥901px）頂端搜尋框不受影響。
+- 量測（測試站 5187）：搜尋頁與「?q=證照」結果頁 375／768／1280：可點元件 <40px、左右超出、頁內小捲軸、主控台錯誤都是 0；頂端列手機、平板只剩放大鏡，電腦版搜尋框照舊。截圖：`instance/ui-audit/2026-12-01/student-regress/after-search-topbar/`。
+- 驗證結果：`tests/test_student_sidebar_v3.py`、`tests/test_teacher_journey_map.py`、`tests/test_tour_specific_pages.py`、`tests/test_css_integrity.py` 共 118 項，117 通過、1 略過。完整測試沒有跑。
+- 下一步：無。
+
 ## 2026-12-01｜Claude｜報告書與簡報用的最新系統畫面 36 張（分支 claude/p1201-walkthrough-audit）
 
 - 目標：報告書、簡報換成最新畫面；使用者要求先自己驗收（手機、電腦都看過，不能有破圖、彈窗、提示遮住）。
