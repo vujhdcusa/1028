@@ -186,20 +186,23 @@ def _teacher_html(query=""):
     return client.get(f"/teacher/students/{student_id}{query}").get_data(as_text=True)
 
 
-def test_l3_three_long_sections_start_collapsed():
+def test_l3_long_sections_live_in_their_own_tabs():
+    # 2026-11-30 改版：原始檔、佐證照片、五年資料改放在各自的分頁，不再整區收合
     html = _teacher_html()
-    for marker in ("成績單與證照原始檔", "佐證照片", "五年資料"):
-        block = html.split(f"<h2>{marker}</h2>", 1)[0].rsplit("<details", 1)[1]
-        assert block.startswith(' class="teacher-fold"'), marker
-        assert " open" not in block.split(">", 1)[0], marker
-    assert html.count('<details class="teacher-fold"') == 3
+    for panel, marker in (("teacher-evidence", "成績單與證照原始檔"), ("teacher-evidence", "佐證照片"),
+                          ("teacher-records", "五年資料")):
+        part = html.split(f'id="{panel}" role="tabpanel"', 1)[1]
+        assert f"<h2>{marker}</h2>" in part.split('role="tabpanel"', 1)[0], marker
+    assert '<details class="teacher-fold"' not in html
+    for anchor in ("#teacher-targets", "#teacher-graduation", "#teacher-records", "#teacher-evidence"):
+        assert f'role="tab" href="{anchor}"' in html
 
 
-def test_l3_filtered_records_open_and_hash_script_opens_parent():
+def test_l3_filtered_records_open_records_tab_and_hash_script_finds_panel():
     html = _teacher_html("?record_status=draft")
-    block = html.split("<h2>五年資料</h2>", 1)[0].rsplit("<details", 1)[1]
-    assert "open" in block.split(">", 1)[0]
-    assert 'closest("details.teacher-fold")' in html
+    assert 'show(panel ? panel.id : "teacher-records")' in html
+    assert 'show(panel ? panel.id : "teacher-targets")' in _teacher_html()
+    assert 'closest("[data-tsd-panel]")' in html
 
 
 # ---- L4：畢業門檻頁四個項目只出現一組（圓環當摘要，項目區塊不再重複數字與進度格）----
