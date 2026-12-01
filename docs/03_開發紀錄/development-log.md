@@ -115,7 +115,22 @@
 - 下一步：合進展示分支、重開公開站後，用瀏覽器登入→登出→上一頁實際確認一次。
 
 ﻿﻿## 2026-12-01｜Claude｜行事曆時間防呆：今天已過的時間不能選
-﻿﻿## 2026-12-01｜Claude｜展示路線整理（一）：學生首頁清爽化、登入頁「忘記密碼？」
+﻿﻿## 2026-12-01｜Claude｜展示路線整理（二）：新增經歷表單、作品集清單
+
+- 使用者：「為啥新增經歷裡面會有實習？」，以及同意整理新增表單與作品集頁。
+- 原因：新增表單的類別清單是「全部經歷類別扣掉專題與作品集」，所以實習、學習檔案、獎狀也出現；選了只換欄位名稱，標題和返回鈕還是「活動與經歷」，存檔後卻跑到別頁。
+- 修改：
+  - `app/routes/student.py`：實習、課程學習成果、獎狀各用自己的表單（類別固定）；活動與經歷只列活動、競賽、服務學習、幹部經歷。
+  - `app/templates/partials/record_fields.html`：只有一類時不出現選單；有選單時收成一行「類別：活動（換一個）」，換好自動收回；常用範本的長說明改成滑鼠提示。
+  - `app/templates/student_portfolio_form.html`：標題與返回鈕用左側選單的名稱（新增企業實習、返回企業實習…）；拿掉「可直接修改」說明。
+  - `app/static/css/student-v2/portfolio.css`：拿掉每個欄位右上角的「可直接修改」；選填上傳框縮成一行（約 250px → 51px）。
+  - `app/templates/student_portfolio.html`、`partials/works_gallery.html`：作品集只留頁首一個「＋ 新增作品」；學校專題表格兩個連結只在實務專題頁出現；企業實習清單的按鈕改「＋ 新增企業實習」。
+- 測試：碰到新增表單與作品集的 24 個測試檔，310 項通過；照新決定更新 `test_my_data_categories` 兩項，`test_works_form` 新增兩項。
+- 既有失敗（不是這次造成）：`test_student_navigation::test_evidence_upload_returns_to_edit_page`（ff001503 上傳核對檔案開頭後，測試還用假的 PNG 內容）與 `test_apple_large_text` 大字時帳號鈕超出畫面；在改動前的 44ad68e4 和 bfd6f1a0 上重跑也一樣失敗。
+- 畫面：新開本機測試站 5170（`D:\democase\.claude\launch.json` 加 `oral-1201-5170`），手機寬度看過新增活動、新增企業實習、作品集三頁。
+- 還沒推送、還沒重開公開站。
+
+## 2026-12-01｜Claude｜展示路線整理（一）：學生首頁清爽化、登入頁「忘記密碼？」
 
 - 使用者：「專題看起來沒有很清爽、不人性化、不直覺」，決定只整理展示路線、從學生首頁開始；另問「怎麼沒有做忘記密碼的功能？」。
 - 首頁（`app/templates/student_home.html`、`app/static/css/student-v2/home-desk.css`）：

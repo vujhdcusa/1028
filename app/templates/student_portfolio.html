@@ -29,8 +29,11 @@
     <p>整理你的專題成果與佐證。建立作品後可加入 GitHub、YouTube、企劃書網址或上傳檔案。</p>
     <div class="record-card__actions">
       <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增{{ pm_item }}，再加上作品網址或佐證檔案。" data-tour-order="1">＋ 新增{{ pm_item }}</a>
+      {# 12-01 使用者：學校專題連結只在實務專題頁出現，作品集不放 #}
+      {% if active_category == "project" %}
       <a class="button button--line" href="https://im.ukn.edu.tw/p/412-1028-1194.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科專題表格 ↗</a>
       <a class="button button--line" href="https://im.ukn.edu.tw/p/404-1028-29646.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科實務專題 ↗</a>
+      {% endif %}
     </div>
   </div>
   {% if project_basis %}{% include "partials/project_basis.html" %}{% endif %}
@@ -38,7 +41,7 @@
   <div class="list-head">
     <p>{{ "整理實習的單位、做了什麼和學到什麼。建立後可上傳實習證明、心得，再請 AI 整理摘要。" if active_category == "internship" else "整理重要的作業、報告和作品。建立後可上傳檔案或貼雲端連結，再請 AI 整理摘要。" }}</p>
     <div class="record-card__actions">
-      <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增一筆，再上傳檔案或貼連結。" data-tour-order="1">＋ 新增{{ category_labels[active_category] }}</a>
+      <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增一筆，再上傳檔案或貼連結。" data-tour-order="1">＋ 新增{{ {"internship": "企業實習", "coursework": "課程學習成果"}.get(active_category, category_labels[active_category]) }}</a>
     </div>
   </div>
   {% if project_basis and active_category == "internship" %}{% include "partials/internship_basis.html" %}{% endif %}

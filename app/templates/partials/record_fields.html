@@ -31,14 +31,18 @@
 {% set ct = cat_text.get(current_category) or cat_text["activity"] %}
 {# 12-01：作品集（works）也用專題的表單，類別要保留 works，不能被改成 project #}
 {% if fixed_project %}<input type="hidden" name="category" value="{{ current_category if current_category in ('project', 'works') else 'project' }}">
-{% else %}<fieldset class="field">
-  <legend>類別</legend>
+{# 12-01 使用者：實習、課程學習成果、獎狀各用自己的表單，只有一個類別時不出現選單 #}
+{% elif categories|length == 1 %}<input type="hidden" name="category" value="{{ categories[0] }}">
+{# 12-01 使用者：類別七顆大按鈕佔半個畫面。已經選好時收成一行「類別：活動（換一個）」，點開才換；還沒選就直接展開 #}
+{% else %}{% set picked = current_category in categories %}
+<details class="field cat-pick" data-cat-pick{% if not picked %} open{% endif %}>
+  <summary>類別：<b data-cat-current>{{ category_labels[current_category] if picked else "請選擇" }}</b> <span class="cat-pick__change">（換一個）</span></summary>
   <div class="choice-group">
     {% for key in categories %}
-    <label class="choice"><input type="radio" name="category" value="{{ key }}" required{% if current_category == key %} checked{% endif %}><span><b>{{ category_labels[key] }}</b></span></label>
+    <label class="choice"><input type="radio" name="category" data-label="{{ category_labels[key] }}" value="{{ key }}" required{% if current_category == key %} checked{% endif %}><span><b>{{ category_labels[key] }}</b></span></label>
     {% endfor %}
   </div>
-</fieldset>{% endif %}
+</details>{% endif %}
 {# 11-27 老師試用：新增經歷不要全部手打。常見名稱放進建議清單（datalist），點範本自動帶入說明欄句型；只填空白欄位，已打的字不覆蓋。 #}
 {% set is_new_record = not (v.id is defined and v.id) %}
 {% if not fixed_project and is_new_record %}
@@ -70,7 +74,8 @@
       {"label": "比賽得獎", "title": "校內程式設計比賽 第二名", "description": "由〇〇（頒發單位）頒發，因為〇〇獲獎。", "role": "負責〇〇", "achievement": "第〇名", "learned": "得獎讓我更有信心〇〇，接下來想挑戰〇〇。"}]},
 } %}
 <div class="field preset-box" data-presets-box>
-  <span class="field__label">常用範本 <small>點一下自動帶入句型，把「〇〇」改成自己的內容；已經打的字不會被蓋掉</small></span>
+  {# 12-01 使用者：說明太長，改放滑鼠移上去的提示 #}
+  <span class="field__label" title="點一下自動帶入句型，把「〇〇」改成自己的內容；已經打的字不會被蓋掉">常用範本</span>
   <div class="record-card__actions" data-preset-buttons></div>
 </div>
 <script type="application/json" data-presets>{{ presets|tojson }}</script>
@@ -172,8 +177,13 @@
     var first = form.elements.description;
     if (first && touched) first.focus();
   }
-  form.addEventListener("change", function (e) { if (e.target.name === "category") apply(e.target.value); });
-  var checked = form.querySelector('input[name="category"]:checked');
+  form.addEventListener("change", function (e) {
+    if (e.target.name !== "category") return;
+    apply(e.target.value);
+    var pick = e.target.closest("[data-cat-pick]");   // 換好類別就收回一行
+    if (pick) { pick.querySelector("[data-cat-current]").textContent = e.target.getAttribute("data-label"); pick.open = false; }
+  });
+  var checked = form.querySelector('input[name="category"]:checked') || form.querySelector('input[type="hidden"][name="category"]');
   if (checked) apply(checked.value);
 })();
 </script>

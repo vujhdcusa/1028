@@ -1479,6 +1479,8 @@ def _record_status():
 
 # 用專題那一套畫面（貼 GitHub 連結、請小助手分析）的分類：實務專題、作品集（2026-11-28 拆開）
 PROJECT_LIKE = ("project", "works")
+OWN_FORM_CATEGORIES = ("internship", "coursework", "award")  # 有自己清單頁的分類
+ACTIVITY_KINDS = ("activity", "competition", "service", "leadership")  # 「活動與經歷」底下的四類
 # 一頁列好幾類的清單（網址 ?category=<key>）：(頁名, 分類)
 CATEGORY_GROUPS = {"clubs": ("幹部、社團、志工服務", ("leadership", "activity", "service"))}
 
@@ -1493,7 +1495,12 @@ def _render_record_form(user, portfolio=None, values=None, error=None, next_path
     """新增與編輯共用同一個表單頁（student_portfolio_form.html）。"""
     category = portfolio.category if portfolio else (values or {}).get("category")
     # 專題與作品集（2026-11-28 拆成 project、works 兩類）用專題的表單；其他分類的選單不出現這兩類
-    categories = ([category] if category in PROJECT_LIKE else [key for key in EXPERIENCE_CATEGORIES if key not in PROJECT_LIKE])
+    # 12-01 使用者：「為啥新增經歷裡面會有實習？」實習、課程學習成果、獎狀有自己的頁面，各用自己的表單（不出現類別選單）；
+    # 「活動與經歷」的類別只列活動、競賽、服務學習、幹部經歷
+    if category in PROJECT_LIKE or category in OWN_FORM_CATEGORIES:
+        categories = [category]
+    else:
+        categories = list(ACTIVITY_KINDS)
     return render_template(
         "student_portfolio_form.html",
         project_view=category in PROJECT_LIKE,
