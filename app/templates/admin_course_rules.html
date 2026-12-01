@@ -17,11 +17,11 @@
     <form class="admin-inline-form" method="post" action="{{ url_for('admin.course_rules') }}" data-tour="填入學年度與課程資訊後新增規則。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>入學學年度<input type="number" name="school_year" min="1" max="999" placeholder="例如 111" required></label>
-      <label>課程名稱<input name="course_name" required></label>
-      <label>分類<input name="category" placeholder="例如 專業必修" required></label>
+      <label>課程名稱<input name="course_name" required maxlength="150"></label>
+      <label>分類<input name="category" placeholder="例如 專業必修" required maxlength="50"></label>
       <label>必選修<select name="requirement_type"><option value="required">必修</option><option value="elective">選修</option></select></label>
       <label>學分<input type="number" name="credits" min="0" max="99"></label>
-      <label>能力領域<input name="ability_domain" placeholder="選填"></label>
+      <label>能力領域<input name="ability_domain" placeholder="選填" maxlength="100"></label>
       <button class="button" type="submit">新增規則</button>
     </form>
   </section>

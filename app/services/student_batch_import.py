@@ -146,8 +146,8 @@ def _row_problems(row, seen_numbers, taken_numbers, taken_emails):
     year = row["入學學年度"]
     if not year:
         problems.append("缺少入學學年度")
-    elif not year.isdigit() or not 90 <= int(year) <= 200:
-        problems.append("入學學年度請填 90～200 的數字（例如 113）")
+    elif not year.isdigit() or not 90 <= int(year) <= latest_admission_year():
+        problems.append(f"入學學年度請填 90～{latest_admission_year()} 的數字（例如 113）")
     email = row["學校信箱"].lower()
     if email:
         if not email.endswith(SCHOOL_DOMAIN):
@@ -155,6 +155,18 @@ def _row_problems(row, seen_numbers, taken_numbers, taken_emails):
         elif email in taken_emails:
             problems.append("此學校信箱已綁定其他帳號")
     return problems
+
+
+def latest_admission_year():
+    """12-02 夜間走查（CHF-04）：以前上限 200（民國 200 年）也收。最晚只到下一學年度（預先建新生）。"""
+    from datetime import date
+    from app.services.journey_service import academic_year_of
+    return academic_year_of(date.today()) + 1
+
+
+def existing_class_names():
+    """系統裡已有學生的班級名稱（新增單一學生、指派導師都只能從這裡挑）。"""
+    return {name for (name,) in db.session.query(StudentProfile.class_name).distinct() if name}
 
 
 def _taken():

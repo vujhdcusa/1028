@@ -48,6 +48,9 @@ def save(actor, form):
         else:  # 12-01 使用者：檢核日期不能選已經過去的日子；原本存的日期不改可以照存
             input_guard.check_upcoming(_parse(raw), LABELS[name], keep=(current.get(name),), today=reference)
         new[name] = raw
+    # 12-02 夜間走查（S1-03）：第二次（專五上）早於第一次（專四下）也能存，學生倒數會亂掉
+    if new["first"] and new["second"] and _parse(new["second"]) <= _parse(new["first"]):
+        raise ValueError(f"{LABELS['second']}要晚於{LABELS['first']}（現在是 {new['second']}，早於或等於 {new['first']}）。")
     previous = {name: (value.isoformat() if value else "") for name, value in dates().items()}
     for name, key in KEYS.items():
         row = SystemSetting.query.filter_by(key=key).first()

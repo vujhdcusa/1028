@@ -27,6 +27,9 @@ _RULES = {
 _ACTION_LABELS = {"note": "留言", "start": "開始處理", "close": "結案"}
 
 
+NOTE_MAX = 1000   # 12-02 夜間走查（S1-10）：詢問、留言以前 5000 字照存；和畫面 maxlength 一致
+
+
 class CaseActionError(Exception):
     """403 權限不足；400 狀態不允許或缺原因。"""
 
@@ -78,6 +81,8 @@ def perform(case, user, action, note=""):
     if not _state_ok(case, states):
         raise CaseActionError(f"案件 {case.number}：目前狀態不能{label}。", 400)
     note = (note or "").strip()
+    if len(note) > NOTE_MAX:
+        raise CaseActionError(f"案件 {case.number}：內容最多 {NOTE_MAX} 個字，現在是 {len(note)} 個字。", 400)
     if need_note and not note and not (action == "close" and case.case_type == "inquiry"):
         raise CaseActionError(f"案件 {case.number}：{label}必須填寫原因（例如教務處已確認）。", 400)
 
@@ -107,6 +112,8 @@ def create_inquiry(student, note):
         raise CaseActionError("只有學生可以提出詢問。", 403)
     if not note:
         raise CaseActionError("詢問必須填寫內容。", 400)
+    if len(note) > NOTE_MAX:
+        raise CaseActionError(f"詢問最多 {NOTE_MAX} 個字，現在是 {len(note)} 個字。", 400)
     case = GraduationCase(student_id=student.id, case_type="inquiry", item="general",
                           status="pending", open_key=None, detail=note)
     db.session.add(case)

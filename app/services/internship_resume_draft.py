@@ -200,6 +200,23 @@ def check_dates(form):
             raise ValueError(f"出生日期不合理（要在 {BIRTH_AGE[0]}～{BIRTH_AGE[1]} 歲之間），請再確認。")
     check_absence(form)
     check_credits(form)
+    check_email(form)
+
+
+EMAIL_MAX = 80
+
+
+def check_email(form):
+    """12-02 夜間走查（S1-17）：信箱填 `abc` 也能存並印進 Word。規則和備用信箱相同（backup_email）；
+    空白可以（之後再填），超過 80 字或格式不對就擋下，不再默默截斷。"""
+    from app.services import backup_email
+    text = (form.get("email") or "").strip()
+    if not text:
+        return
+    if len(text) > EMAIL_MAX:
+        raise ValueError(f"信箱最多 {EMAIL_MAX} 個字，現在是 {len(text)} 個字。")
+    if not backup_email.is_valid_address(text, EMAIL_MAX):
+        raise ValueError(f"信箱格式不對（現在是「{text[:30]}」），請填像 name@gmail.com 的格式。")
 
 
 ABSENCE_MAX = 9999

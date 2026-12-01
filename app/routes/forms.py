@@ -168,13 +168,16 @@ def staff_publish():
     user = get_current_user()
     form = request.form
     category = _category_from(form)
-    title = form.get("title", "").strip()[:100]
+    title = form.get("title", "").strip()
     students, teachers = _audience(form)
     uploaded = request.files.get("file")
     if not category:
         return _render_manage("請選擇分類；還沒有分類時先在下方新增。", 400, form)
     if not title:
         return _render_manage("請填表單名稱。", 400, form)
+    too_long = _too_long(form)
+    if too_long:
+        return _render_manage(too_long, 400, form)
     if not (students or teachers):
         return _render_manage("請至少勾選一個開放對象（學生或老師）。", 400, form)
     has_file = bool(uploaded and uploaded.filename)
@@ -207,12 +210,17 @@ def staff_publish():
 @role_required("staff")
 def staff_category_create():
     assistant_permissions.require(get_current_user(), "form_category")
-    name = request.form.get("name", "").strip()[:50]
+    name = request.form.get("name", "").strip()
     if not name:
         return _render_manage("請填分類名稱。", 400)
+    if len(name) > CATEGORY_NAME_MAX:
+        return _render_manage(f"分類名稱最多 {CATEGORY_NAME_MAX} 個字，現在是 {len(name)} 個字。", 400)
     if FormCategory.query.filter_by(name=name).first():
         return _render_manage(f"已經有「{name}」這個分類。", 400)
-    category = FormCategory(name=name, sort_order=_int(request.form.get("sort_order"), 0), is_active=True)
+    sort_order, problem = _sort_order(request.form.get("sort_order"), 0)
+    if problem:
+        return _render_manage(problem, 400)
+    category = FormCategory(name=name, sort_order=sort_order, is_active=True)
     db.session.add(category)
     db.session.flush()
     audit_service.record(get_current_user(), "form_category.create", "form_category", category.id)
@@ -228,14 +236,19 @@ def staff_category_update(category_id):
     category = db.session.get(FormCategory, category_id)
     if not category:
         abort(404)
-    name = request.form.get("name", "").strip()[:50]
+    name = request.form.get("name", "").strip()
     if not name:
         return _render_manage("分類名稱不能空白。", 400)
+    if len(name) > CATEGORY_NAME_MAX:
+        return _render_manage(f"分類名稱最多 {CATEGORY_NAME_MAX} 個字，現在是 {len(name)} 個字。", 400)
+    sort_order, problem = _sort_order(request.form.get("sort_order"), category.sort_order)
+    if problem:
+        return _render_manage(problem, 400)
     duplicate = FormCategory.query.filter(FormCategory.name == name, FormCategory.id != category.id).first()
     if duplicate:
         return _render_manage(f"已經有「{name}」這個分類。", 400)
     category.name = name
-    category.sort_order = _int(request.form.get("sort_order"), category.sort_order)
+    category.sort_order = sort_order
     category.is_active = bool(request.form.get("is_active"))
     audit_service.record(get_current_user(), "form_category.update", "form_category", category.id,
                          detail={"is_active": category.is_active})
@@ -243,11 +256,32 @@ def staff_category_update(category_id):
     return redirect(url_for("forms.staff_forms") + "#categories")
 
 
-def _int(value, default):
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
+CATEGORY_NAME_MAX = 50       # form_categories.name 是 VARCHAR(50)
+TITLE_MAX = 100              # form_items.title 是 VARCHAR(100)
+DESCRIPTION_MAX = 2000       # form_items.description 是 TEXT，12-02 夜間走查（S1-06）訂上限
+SORT_MAX = 999
+
+
+def _sort_order(value, default):
+    """12-02 夜間走查（S1-15、S1-16、CHF-06）：排序 -5、999999999999 都存，abc、1.5 默默變 0。
+    只收空白（用預設）或 0～999 的整數；回傳（排序, 錯誤訊息）。"""
+    text = (value or "").strip()
+    if not text:
+        return default, None
+    if not text.isdigit() or int(text) > SORT_MAX:
+        return default, f"排序只能填 0～{SORT_MAX} 的整數，現在是「{text[:20]}」。"
+    return int(text), None
+
+
+def _too_long(form):
+    """12-02 夜間走查（S1-06、S2-06）：名稱以前超過 100 字默默截掉、說明沒有上限；超過就說明上限並留在原頁。"""
+    title = form.get("title", "").strip()
+    if len(title) > TITLE_MAX:
+        return f"表單名稱最多 {TITLE_MAX} 個字，現在是 {len(title)} 個字。"
+    description = form.get("description", "").strip()
+    if len(description) > DESCRIPTION_MAX:
+        return f"說明最多 {DESCRIPTION_MAX} 個字，現在是 {len(description)} 個字。"
+    return None
 
 
 def _render_detail(item, error=None, status=200):
@@ -270,10 +304,13 @@ def staff_update(item_id):
     item = _item_or_404(item_id)
     form = request.form
     category = _category_from(form)
-    title = form.get("title", "").strip()[:100]
+    title = form.get("title", "").strip()
     students, teachers = _audience(form)
     if not category or not title:
         return _render_detail(item, "分類與名稱都要填。", 400)
+    too_long = _too_long(form)
+    if too_long:
+        return _render_detail(item, too_long, 400)
     if not (students or teachers):
         return _render_detail(item, "請至少勾選一個開放對象（學生或老師）。", 400)
     try:

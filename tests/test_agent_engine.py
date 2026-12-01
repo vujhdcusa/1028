@@ -376,7 +376,8 @@ def test_fetch_keeps_certificate_checks_but_accepts_school_certificates_without_
         seen["context"] = context
         return FakeResponse()
 
-    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    # 12-02 起連線改走 _open_url（先擋本機與內網、轉址也檢查），這裡換掉它來看傳入的憑證設定
+    monkeypatch.setattr(admission_agent_service, "_open_url", fake_urlopen)
 
     admission_agent_service.fetch_url("https://www.jctv.ntut.edu.tw/enter/")
 

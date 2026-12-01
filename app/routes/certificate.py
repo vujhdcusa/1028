@@ -14,6 +14,12 @@ from app.services.teacher_scope import can_view_student
 
 certificate_bp = Blueprint("certificate", __name__)
 
+# 12-02 夜間走查：證明文字上限（和畫面 maxlength 一致）。內文是 TEXT，依防呆報告建議 1000 字。
+BODY_MAX = 1000
+EVENT_MAX = 60
+COURSE_MAX = 30
+RETURN_REASON_MAX = 500     # award_certificates.return_reason 是 VARCHAR(500)
+
 
 @certificate_bp.before_request
 def closed_when_hidden():
@@ -140,6 +146,12 @@ def staff_issue():
     if year and not (year.isdecimal() and 90 <= int(year) <= 200):
         # 12-01 防呆：以前只檢查是數字，超大數字會讓資料庫溢位當掉
         return render("學年度請填民國年，例如 114。", 400)
+    if semester and semester not in ("1", "2"):  # 12-02 夜間走查（S1-09）：學期 3、-1 以前默默變空白
+        return render("學期只能選上學期或下學期。", 400)
+    for field, limit, label in (("event", EVENT_MAX, "職務或事由"), ("course", COURSE_MAX, "課名"), ("body", BODY_MAX, "證明內文")):
+        text = (form.get(field) or "").strip()
+        if len(text) > limit:  # 12-02 夜間走查（S1-09、S2-06）：以前默默截斷或照存
+            return render(f"{label}最多 {limit} 個字，現在是 {len(text)} 個字。", 400)
     try:
         cert = service.staff_issue(
             user, profile.user, form.get("kind", ""), form.get("event"),
@@ -297,8 +309,22 @@ def staff_review(cert_id):
         return _render_review(user, cert, error="這筆申請已處理，不能重複審核。"), 409
 
     action = request.form.get("action")
-    cert.title = request.form.get("title", cert.title).strip()[:50] or cert.title
-    cert.issuer = request.form.get("issuer", cert.issuer).strip()[:100] or cert.issuer
+    if action not in ("save", "return", "approve"):
+        return _render_review(user, cert, error="不認得這個動作，請用頁面上的「儲存」「核准」或「退回」按鈕。"), 400
+    # 12-02 夜間走查（S1-08、S2-05、S2-06）：以前標題、內文全空白時沒改卻顯示「已儲存」，內文 20000 字照存，
+    # 標題超過 50 字默默截斷。現在空白或超過上限就說明原因、留在審核頁，不改資料。
+    for field, limit, label in (("title", AwardCertificate.title.type.length, "標題"),
+                                ("issuer", AwardCertificate.issuer.type.length, "發證單位"),
+                                ("body", BODY_MAX, "內文")):
+        if field not in request.form:
+            continue
+        text = request.form.get(field, "").strip()
+        if action != "return" and not text:
+            return _render_review(user, cert, error=f"{label}不能空白。"), 400
+        if len(text) > limit:
+            return _render_review(user, cert, error=f"{label}最多 {limit} 個字，現在是 {len(text)} 個字。"), 400
+    cert.title = request.form.get("title", cert.title).strip() or cert.title
+    cert.issuer = request.form.get("issuer", cert.issuer).strip() or cert.issuer
     cert.body = request.form.get("body", cert.body).strip() or cert.body
     if action == "save":
         # 科助核對、修改完內文先存起來，留給主任或副主任核准（不改狀態、不通知學生）
@@ -311,15 +337,15 @@ def staff_review(cert_id):
         reason = request.form.get("return_reason", "").strip()
         if not reason:
             return _render_review(user, cert, error="退回時請寫原因，學生才知道要補什麼。"), 400
-        cert.status, cert.return_reason = "returned", reason[:500]
+        if len(reason) > RETURN_REASON_MAX:
+            return _render_review(user, cert, error=f"退回原因最多 {RETURN_REASON_MAX} 個字，現在是 {len(reason)} 個字。"), 400
+        cert.status, cert.return_reason = "returned", reason
     elif action == "approve":
         if not service.can_approve(user):
             return _render_review(user, cert, error="核准電子獎狀要由主任或副主任按；你可以先修改內文，請主任或副主任核准。"), 403
         cert.status, cert.return_reason = "approved", None
         cert.issued_on = date.today()
         cert.verify_code = cert.verify_code or service.new_verify_code()
-    else:
-        abort(400)
     cert.reviewed_by_id, cert.reviewed_at = user.id, datetime.now(timezone.utc)
     _notify_student(cert)
     from app.services import audit_service

@@ -74,7 +74,7 @@
           {% for category in categories %}<option value="{{ category.id }}"{% if category.id == item.category_id %} selected{% endif %}>{{ category.name }}{% if not category.is_active %}（已停用）{% endif %}</option>{% endfor %}
         </select></label>
       <label class="field"><span class="field__label">表單名稱</span><input name="title" maxlength="100" required value="{{ item.title }}"></label>
-      <label class="field"><span class="field__label">說明</span><textarea name="description" rows="2">{{ item.description or "" }}</textarea></label>
+      <label class="field"><span class="field__label">說明</span><textarea name="description" rows="2" maxlength="2000">{{ item.description or "" }}</textarea></label>
       <label class="field"><span class="field__label">學校網站連結 <small>選填，http 或 https 開頭；改了連結會清掉上次的檢查結果</small></span>
         <input type="url" name="source_url" maxlength="500" value="{{ item.source_url or '' }}" placeholder="https://"></label>
       {% if item.source_url %}

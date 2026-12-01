@@ -65,7 +65,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <p class="muted small">獎狀外框固定；下面的文字會印在獎狀上，系統已先帶入，可以直接修改。</p>
       <label class="field"><span class="field__label">證明類別（獎狀標題）</span><input name="title" value="{{ cert.title }}" maxlength="50" required></label>
-      <label class="field"><span class="field__label">內文</span><textarea name="body" rows="6" required>{{ cert.body }}</textarea></label>
+      <label class="field"><span class="field__label">內文</span><textarea name="body" rows="6" required maxlength="1000">{{ cert.body }}</textarea></label>
       <label class="field"><span class="field__label">發證單位</span><input name="issuer" value="{{ cert.issuer }}" maxlength="100" required></label>
       <label class="field"><span class="field__label">退回原因 <small>只有退回時要填</small></span><input name="return_reason" maxlength="500" value="{{ cert.return_reason or '' }}"></label>
       {% if not can_approve %}<p class="notice notice--warn">核准要由主任或副主任按。你可以先核對、修改內文後按「儲存修改」，或資料有問題時退回給學生。</p>{% endif %}

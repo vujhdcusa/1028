@@ -14,7 +14,9 @@
 """
 
 import hashlib
+import ipaddress
 import re
+import socket
 import ssl
 import urllib.request
 from urllib.parse import urlsplit
@@ -57,6 +59,8 @@ def add_source(name, url=None, upload_name=None):
         url = f"upload://{upload_name}"
     elif not re.match(r"^https?://[^\s/]+", url or ""):
         raise ValueError("網址必須以 http:// 或 https:// 開頭")
+    else:
+        check_public_url(url, allow_unresolved=True)  # 12-02 夜間走查（S1-19）：新增時就擋本機與內網
     source = PublicSource(name=name[:150], url=url[:500], source_type="upload" if upload_name else "url")
     db.session.add(source)
     db.session.commit()
@@ -74,10 +78,64 @@ def _ssl_context():
     return context
 
 
+PRIVATE_URL_MESSAGE = "網址指向本機、內部網路或保留位址，系統不會連線；請填學校或政府的公開網站。"
+
+
+def _addresses(host, port):
+    """主機名稱解析成的所有 IP（測試可替換）。"""
+    return [entry[4][0] for entry in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
+
+
+def _public_ip(text):
+    ip = ipaddress.ip_address(text.split("%")[0])
+    if getattr(ip, "ipv4_mapped", None):
+        ip = ip.ipv4_mapped
+    return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_unspecified)
+
+
+def check_public_url(url, allow_unresolved=False):
+    """12-02 夜間走查（S1-19，伺服器端請求偽造）：簡章來源網址填 http://127.0.0.1:5000/admin，「立即檢查」會連過去。
+    照 project_link_reader._get 的做法：網址的主機解析出的每個位址都要是公開網路，本機、內網、保留位址一律擋下。
+    allow_unresolved：新增來源時查不到主機先放行（連線前 fetch_url 會再檢查一次）。"""
+    parts = urlsplit(url or "")
+    host = parts.hostname
+    if parts.scheme not in ("http", "https") or not host:
+        raise ValueError("網址必須以 http:// 或 https:// 開頭")
+    try:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
+        raise ValueError("網址的連接埠不正確。")
+    if host.lower() == "localhost" or host.lower().endswith((".localhost", ".local", ".internal")):
+        raise ValueError(PRIVATE_URL_MESSAGE)
+    try:
+        addresses = _addresses(host, port)
+    except (OSError, UnicodeError, ValueError):
+        if allow_unresolved:
+            return
+        raise ValueError("找不到這個網址的主機，請確認網址是否正確。")
+    if not addresses or any(not _public_ip(address) for address in addresses):
+        raise ValueError(PRIVATE_URL_MESSAGE)
+
+
+class _PublicOnlyRedirect(urllib.request.HTTPRedirectHandler):
+    """轉址到本機或內網也擋下（不然公開網站一轉址就繞過檢查）。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open_url(request, timeout, context):
+    """連線前檢查主機、轉址也檢查；測試可替換。"""
+    check_public_url(request.full_url)
+    opener = urllib.request.build_opener(_PublicOnlyRedirect, urllib.request.HTTPSHandler(context=context))
+    return opener.open(request, timeout=timeout)
+
+
 def fetch_url(url):
     """下載官方網頁或 PDF，回傳 (內容, Content-Type)。"""
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=30, context=_ssl_context()) as response:
+    with _open_url(request, timeout=30, context=_ssl_context()) as response:
         content = response.read(MAX_DOWNLOAD + 1)
         if len(content) > MAX_DOWNLOAD:
             raise ValueError("檔案超過 30MB，請改用手動上傳")
@@ -182,7 +240,11 @@ def discover_sources(requester, queries=None, search=None, resolve=None):
                     already += 1
                     continue
                 title = (found.get("title") or urlsplit(url).hostname or url).strip()
-                add_source(AGENT_SOURCE_PREFIX + title, url=url)
+                try:
+                    add_source(AGENT_SOURCE_PREFIX + title, url=url)
+                except ValueError:  # 12-02：指向內網等不安全的網址直接略過
+                    unofficial += 1
+                    continue
                 known.add(url)
                 added.append(url)
     except AIUnavailable as exc:
@@ -252,7 +314,10 @@ def follow_brochure_links(source, content):
         if (not urlsplit(url).path.lower().endswith(".pdf") or not official_url(url)
                 or not BROCHURE_WORDS.search(text + url) or FORM_WORDS.search(text) or url in known):
             continue
-        add_source((LINKED_PREFIX + (text or url.rsplit("/", 1)[-1]))[:150], url=url)
+        try:
+            add_source((LINKED_PREFIX + (text or url.rsplit("/", 1)[-1]))[:150], url=url)
+        except ValueError:  # 12-02：頁面裡指向內網等不安全的連結直接略過
+            continue
         known.add(url)
         added.append(url)
         if len(added) >= MAX_LINKED:

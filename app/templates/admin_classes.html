@@ -19,7 +19,7 @@
     <form class="admin-inline-form" method="post" action="{{ form_action }}" data-tour="選導師、班級和學年度，新增指派。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>導師<select name="teacher_id" required><option value="">請選擇</option>{% for teacher in teachers %}<option value="{{ teacher.id }}">{{ teacher.display_name }}（{{ teacher.username }}）</option>{% endfor %}</select></label>
-      <label>班級<input name="class_name" list="class-names" placeholder="點一下從學生的班級挑選" required autocomplete="off">
+      <label>班級<input name="class_name" list="class-names" placeholder="點一下從學生的班級挑選" required maxlength="50" autocomplete="off">
         <datalist id="class-names">{% for name in class_names %}<option value="{{ name }}">{% endfor %}</datalist></label>
       <label>學年度<input name="school_year" type="number" min="100" max="200" value="{{ current_year }}" placeholder="例如 {{ current_year }}" required></label>
       <button class="button" type="submit">新增指派</button>
