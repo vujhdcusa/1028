@@ -64,6 +64,9 @@ def remind(announcement_id):
     announcement = _readable_or_404(announcement_id, user)
     try:
         count = service.remind_students(announcement, user)
+    except service.AlreadyReminded as exc:
+        # 12-02 第二輪：「已經提醒過」留在公告頁顯示，不跳整頁錯誤
+        return redirect(url_for("announcement.detail", announcement_id=announcement.id, message=str(exc)))
     except ValueError as exc:
         abort(400, description=str(exc))
     return redirect(url_for("announcement.detail", announcement_id=announcement.id, message=f"已提醒 {count} 位學生"))

@@ -659,7 +659,10 @@ def _teacher_class_view():
     classes = advised_classes(user)
     selected_class = request.args.get("class_name", "").strip()
     if selected_class and selected_class not in classes:
-        abort(400)
+        # 12-02 第二輪防呆（N7）：查看頁帶了不是自己的班，原本整頁 400「資料沒有存」看不懂；改成忽略篩選、顯示全部並說明
+        from flask import flash
+        flash("找不到這個班級（或不是您帶的班），已改成顯示您帶的全部學生。", "warning")
+        selected_class = ""
     students = students_for_teacher(user)
     if selected_class:
         students = [student for student in students if student.student_profile and student.student_profile.class_name == selected_class]

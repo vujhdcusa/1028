@@ -211,6 +211,9 @@ def hidden_ids():
 
 def set_hidden(item_id, hidden, actor):
     ids = hidden_ids()
+    # 12-02 第二輪防呆（N5）：不存在的消息編號也會存進隱藏清單並顯示「已設成不在首頁顯示」
+    if hidden and int(item_id) not in {item.get("id") for item in (_load() or {}).get("items", [])}:
+        raise ValueError("找不到這則消息，可能已經被新的消息取代，請重新整理頁面。")
     if hidden:
         ids.add(int(item_id))
     else:

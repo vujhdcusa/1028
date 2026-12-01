@@ -106,7 +106,18 @@ def clean_url(url):
         raise LinkRejected(message) from None
     if parts.scheme.lower() not in ("http", "https") or not parts.hostname:
         raise LinkRejected(message)
+    _check_public(url, allow_unresolved=True)
     return url
+
+
+def _check_public(url, allow_unresolved=False):
+    """12-02 第二輪防呆（N1，伺服器端請求偽造）：表單連結填 http://169.254.169.254/ 或 127.0.0.1，
+    「檢查連結」會真的連過去並顯示狀態碼。照簡章來源的做法，本機、內網、保留位址一律擋下。"""
+    from app.services.admission_agent_service import check_public_url
+    try:
+        check_public_url(url, allow_unresolved=allow_unresolved)
+    except ValueError as exc:
+        raise LinkRejected(str(exc)) from None
 
 
 class HttpOnlyRedirect(urllib.request.HTTPRedirectHandler):
@@ -115,6 +126,10 @@ class HttpOnlyRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if urllib.parse.urlsplit(newurl).scheme.lower() not in ("http", "https"):
             raise urllib.error.HTTPError(newurl, code, "轉址到不允許的網址", headers, fp)
+        try:
+            _check_public(newurl)
+        except LinkRejected:
+            raise urllib.error.HTTPError(newurl, code, "轉址到本機或內部網路", headers, fp) from None
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -124,6 +139,7 @@ def _opener():
 
 def fetch_status(url, timeout):
     """實際連線：回傳 HTTP 狀態碼；連不上或逾時丟例外。先用 HEAD，網站不收 HEAD 再用 GET。"""
+    _check_public(url)   # 舊資料可能早就存了內網網址，連線前再擋一次
     opener = _opener()
     quoted = urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%")  # 網址裡的中文要先編碼
     for method in ("HEAD", "GET"):
@@ -142,12 +158,16 @@ def check_link(url, fetch=None):
     """檢查一個連結，回傳 (狀態, 給科辦看的說明)。fetch(url, timeout) 測試時換成假物件。"""
     try:
         url = clean_url(url)
-    except LinkRejected:
+    except LinkRejected as exc:
+        if "內部網路" in str(exc):
+            return "broken", "本機或內部網路網址，系統不連線"
         url = None
     if not url:
         return "broken", "不是 http 或 https 網址"
     try:
         code = (fetch or fetch_status)(url, LINK_TIMEOUT_SECONDS)
+    except LinkRejected:
+        return "broken", "本機或內部網路網址，系統不連線"
     except (socket.timeout, TimeoutError):
         return "broken", "連線逾時"
     except urllib.error.URLError as error:

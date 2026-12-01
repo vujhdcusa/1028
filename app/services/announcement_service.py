@@ -278,16 +278,30 @@ def teacher_targets(teacher, today=None):
     return rows
 
 
+class AlreadyReminded(ValueError):
+    """同一則公告 3 天內已提醒過；畫面上用一般訊息說明，不是錯誤頁。"""
+
+
 def remind_students(announcement, teacher, today=None):
     rows = teacher_targets(teacher, today)
     if not rows:
         raise ValueError("目前沒有您帶的四、五年級學生")
     message = f"{teacher.display_name}老師提醒你看二技公告：{announcement.title}"[:255]
-    for row in rows:
-        db.session.add(Notification(recipient_id=row["student"].id, message=message, link=announcement_url(announcement)))
-    _log(teacher, "announcement.remind", announcement, student_ids=[row["student"].id for row in rows])
+    # 12-02 第二輪防呆（N6）：連按兩次學生收到兩則。同一則公告、同一位學生 3 天內只提醒一次（比照校系提醒）
+    from datetime import timedelta
+    from app.models.graduation_case import utcnow
+    since = utcnow() - timedelta(days=3)
+    link = announcement_url(announcement)
+    reminded = {row.recipient_id for row in Notification.query.filter(
+        Notification.link == link, Notification.message == message, Notification.created_at >= since).all()}
+    fresh = [row for row in rows if row["student"].id not in reminded]
+    if not fresh:
+        raise AlreadyReminded("3 天內已經提醒過這些學生，不重複發送。")
+    for row in fresh:
+        db.session.add(Notification(recipient_id=row["student"].id, message=message, link=link))
+    _log(teacher, "announcement.remind", announcement, student_ids=[row["student"].id for row in fresh])
     db.session.commit()
-    return len(rows)
+    return len(fresh)
 
 
 def home_summary(user):

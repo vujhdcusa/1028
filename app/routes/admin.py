@@ -763,6 +763,13 @@ def admission_eligibility_rule_update(rule_id):
         abort(400, description="請填寫資格原文或清楚的待核對說明（最多 2000 字）。")
     if mapping_status not in {"pending", "confirmed"}:
         abort(400, description="資格規則狀態不正確。")
+    # 12-02 第二輪防呆（N4）：待核對狀態時各欄不檢查長度、網址可填 javascript:；依資料表欄位長度擋下
+    for label, value, limit in (("條件種類", condition_type, 40), ("比較方式", operator, 30),
+                                ("頁碼或章節位置", source_location or "", 150), ("簡章網址", source_url or "", 500)):
+        if len(value) > limit:
+            abort(400, description=f"{label}最多 {limit} 字，現在是 {len(value)} 字。")
+    if source_url and urlparse(source_url).scheme not in {"http", "https"}:
+        abort(400, description="簡章網址只能是 http:// 或 https:// 開頭的網址。")
     try:
         value_json = json.loads(request.form.get("value_json", "").strip() or "null")
     except (json.JSONDecodeError, TypeError):

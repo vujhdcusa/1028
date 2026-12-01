@@ -151,6 +151,10 @@ def deferred_decide_review(student_id, review_id):
     back = url_for("staff.chief_student_detail", student_id=student_id)
     if decision == "needs_revision" and not comment:
         return redirect(back + f"?comment_error={review.id}#review-{review.id}")
+    from app.routes.teacher import REVIEW_COMMENT_MAX
+    if len(comment) > REVIEW_COMMENT_MAX:  # 12-02 第二輪防呆（N2）：導師端限 1000 字，科主任代確認這邊沒限
+        flash(f"修改建議最多 {REVIEW_COMMENT_MAX} 個字，現在是 {len(comment)} 個字，請縮短後再送出。", "warning")
+        return redirect(back + f"#review-{review.id}")
     try:
         review_snapshot_service.decide(review, user, decision, comment, request.form.get("taken_at", ""),
                                       autobiography_viewed=request.form.get("autobiography_viewed") == "1",
