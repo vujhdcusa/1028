@@ -162,6 +162,14 @@ def withdraw(announcement, actor, now=None):
         raise ValueError("只有已發布的公告可以下架")
     announcement.status = "withdrawn"
     announcement.withdrawn_by, announcement.withdrawn_at = actor.id, now or _now()
+    # 12-02 走查第 35 項：下架後站內通知還連到公告，點了 404。把這則公告產生的通知（發布、導師提醒）
+    # 拿掉連結、標成「已下架」並設為已讀；通知本身保留（不刪資料）。
+    for note in Notification.query.filter_by(link=announcement_url(announcement)).all():
+        note.link = None
+        if not note.message.startswith("（已下架）"):
+            note.message = f"（已下架）{note.message}"[:255]
+        if note.read_at is None:
+            note.read_at = announcement.withdrawn_at
     _log(actor, "announcement.withdraw", announcement)
     db.session.commit()
 

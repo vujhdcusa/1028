@@ -95,6 +95,9 @@ def _announcement_or_404(announcement_id, user=None):
     announcement = db.session.get(Announcement, announcement_id)
     if announcement is None or (user is not None and user.role == "staff" and announcement.kind != service.DEPT):
         abort(404)
+    # 12-02 走查第 35 項：管理員端是「二技公告管理」，不能編輯或下架主任的校內公告
+    if user is not None and user.role == "admin" and announcement.kind == service.DEPT:
+        abort(404)
     return announcement
 
 
@@ -120,6 +123,8 @@ def _list():
     query = Announcement.query
     if user.role == "staff":
         query = query.filter_by(kind=service.DEPT)
+    else:  # 12-02 走查第 35 項：管理員只列二技公告，校內公告由主任、科助管理
+        query = query.filter(Announcement.kind != service.DEPT)
     rows = query.order_by(Announcement.created_at.desc(), Announcement.id.desc()).all()
     groups = {status: [row for row in rows if row.status == status] for status in ("draft", "published", "withdrawn")}
     return render_template("admin_announcements.html", user=user, groups=groups, ep=_ep(user),

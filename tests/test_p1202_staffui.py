@@ -88,3 +88,39 @@ def test_maintenance_switch_asks_first():
         db.session.commit()
     html = login(app, "mt-admin").get("/admin/maintenance").get_data(as_text=True)
     assert 'data-confirm="切換成系統維護中？' in html
+
+
+def test_withdraw_disables_announcement_notifications(tmp_path):
+    """第 35 項：下架後，那則公告的站內通知拿掉連結、標「已下架」，點了回通知頁，不會 404。"""
+    from app.extensions import db
+    from app.models import Announcement, Notification
+    from app.services import announcement_service as svc
+    from tests.test_announcements import _app, _client, _published, _user
+    app = _app(tmp_path)
+    announcement_id = _published(app)
+    with app.app_context():
+        svc.withdraw(db.session.get(Announcement, announcement_id), _user("admin"))
+        notes = Notification.query.all()
+        assert notes and all(n.link is None and n.message.startswith("（已下架）") and n.read_at for n in notes)
+        note_id = Notification.query.filter_by(recipient_id=_user("s5").id).one().id
+    response = _client(app, "s5").get(f"/notifications/{note_id}/open")
+    assert response.status_code == 302 and "/announcements/" not in response.headers["Location"]
+
+
+def test_admin_cannot_list_edit_or_withdraw_dept_announcement(tmp_path):
+    """第 35 項：管理員「二技公告管理」不列、不能編輯或下架主任的校內公告。"""
+    from app.extensions import db
+    from app.models import Announcement
+    from app.services import announcement_service as svc
+    from tests.test_announcements import _app, _client, _user
+    app = _app(tmp_path)
+    with app.app_context():
+        dept = Announcement(kind=svc.DEPT, title="測試校內公告（僅為測試資料）", body="內容", audience="student",
+                            created_by=_user("staff").id)
+        db.session.add(dept)
+        db.session.commit()
+        dept_id = dept.id
+    admin = _client(app, "admin")
+    assert "測試校內公告" not in admin.get("/admin/announcements").get_data(as_text=True)
+    assert admin.get(f"/admin/announcements/{dept_id}/edit").status_code == 404
+    assert admin.post(f"/admin/announcements/{dept_id}/withdraw").status_code == 404
