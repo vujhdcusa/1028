@@ -9,7 +9,7 @@ from datetime import date
 
 from app.extensions import db
 from app.models import SystemSetting
-from app.services import audit_service
+from app.services import audit_service, input_guard
 from app.services import graduation_check_service as check
 
 FIRST_KEY = "graduation_check_first_date"
@@ -40,6 +40,8 @@ def save(actor, form):
         raw = (form.get(name) or "").strip()
         if raw and _parse(raw) is None:
             raise ValueError("日期格式要像 2027-06-07。")
+        # 12-01 防呆：不收 2000 年以前或十年以後（例如 9999-12-31）
+        input_guard.check(_parse(raw), LABELS.get(name, "模擬今天"))
         new[name] = raw
     previous = {name: (value.isoformat() if value else "") for name, value in dates().items()}
     for name, key in KEYS.items():

@@ -70,7 +70,7 @@
         <label>經度<input name="longitude" value="{{ school.longitude }}" inputmode="decimal" required></label>
         <label>官網<input type="url" name="website_url" value="{{ school.website_url or '' }}"></label>
         <label>招生網站<input type="url" name="admission_url" value="{{ school.admission_url or '' }}"></label>
-        <label>確認日期<input type="date" name="checked_on" value="{{ school.checked_on or '' }}"></label>
+        <label>確認日期<input type="date" name="checked_on" value="{{ school.checked_on or '' }}" min="{{ date_min }}" max="{{ date_today }}"></label>
         <button class="button button--line" type="submit">儲存</button>{# 設計評審 M2：每列一個儲存，改次要，不讓整頁 81 個實心按鈕一起喊 #}
       </form>
       <h3 class="h3 mt-1">科系網址</h3>

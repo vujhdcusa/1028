@@ -212,6 +212,9 @@ def create_app(config_overrides=None):
     app.jinja_env.globals.update(student_nav_prefs=_nav_prefs.load, apply_nav_sidebar=_nav_prefs.apply_sidebar,
                                  nav_tab_keys=_nav_prefs.tab_keys, nav_bubble_order=_nav_prefs.bubble_order,
                                  nav_edit_model=_nav_prefs.edit_model, nav_label=_nav_prefs.label)
+    # 12-01 防呆：日期欄的 min、max 提示（後端另外用 input_guard 檢查）
+    from app.services import input_guard as _input_guard
+    app.context_processor(_input_guard.template_globals)
 
     error_texts = {
         400: ("資料沒有存", "送出的資料有問題，這次沒有存。請回上一頁重新整理後再試一次。"),

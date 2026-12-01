@@ -33,8 +33,8 @@
     {# 二技公告的日期只從 Agent 核准的日程帶出（11-09）；2026-11-27 校內公告可附日期，發布後進對象角色的行事曆；下架就消失 #}
     <fieldset class="field" data-event-dates><legend class="field__label">日期 <small class="muted">（可不填；只有一天就只填開始）</small></legend>
       <div class="check-row">
-        <label>開始 <input type="date" name="event_start" value="{{ values.event_start }}"></label>
-        <label>結束 <input type="date" name="event_end" value="{{ values.event_end }}"></label>
+        <label>開始 <input type="date" name="event_start" value="{{ values.event_start }}" min="{{ date_min }}" max="{{ date_max }}"></label>
+        <label>結束 <input type="date" name="event_end" value="{{ values.event_end }}" min="{{ date_min }}" max="{{ date_max }}"></label>
       </div>
     </fieldset>
     {% endif %}

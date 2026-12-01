@@ -11,6 +11,7 @@ from app.extensions import db
 from app.models import (Announcement, AnnouncementRead, AuditLog, Notification, StudentTarget, User)
 from app.services.admission_schedule import CHANNEL_LABELS, load_schedule
 from app.services.journey_service import current_grade
+from app.services import input_guard
 from app.services.teacher_scope import students_for_teacher
 
 READER_ROLES = ("student", "teacher", "staff")
@@ -99,9 +100,10 @@ def parse_dates(start_text, end_text):
         if not text:
             return None
         try:
-            return date.fromisoformat(text)
+            day = date.fromisoformat(text)
         except ValueError:
             raise ValueError("日期格式不對") from None
+        return input_guard.check(day, "活動日期")  # 12-01 防呆：不收 2000 年以前或十年以後
     start, end = one(start_text), one(end_text)
     if end and not start:
         raise ValueError("要先填開始日期，才能填結束日期")

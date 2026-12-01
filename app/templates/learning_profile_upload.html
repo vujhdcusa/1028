@@ -68,7 +68,7 @@
         <label class="cred-form__row"><span>證照名稱</span><input name="credential_name" maxlength="200" required value="{{ f.get('credential_name', '') }}" placeholder="例如：TOEIC 多益測驗"></label>
         <label class="cred-form__row"><span>發證單位</span><input name="credential_issuing_organization" maxlength="150" required value="{{ f.get('credential_issuing_organization', '') }}" placeholder="例如：ETS"></label>
         <label class="cred-form__row"><span>級別或分數</span><input name="credential_level" maxlength="50" value="{{ f.get('credential_level', '') }}" placeholder="例如：B2、785 分、每分鐘 60 字（選填）"></label>
-        <label class="cred-form__row"><span>取得日期</span><input type="date" name="credential_issue_date" value="{{ f.get('credential_issue_date', '') }}"></label>
+        <label class="cred-form__row"><span>取得日期</span><input type="date" name="credential_issue_date" value="{{ f.get('credential_issue_date', '') }}" min="{{ date_min }}" max="{{ date_today }}"></label>
         <p class="cred-form__label">證照圖片 <small class="muted">證書正面照片或 PDF</small></p>
       </fieldset>
       {% endif %}

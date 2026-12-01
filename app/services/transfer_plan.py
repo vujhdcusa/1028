@@ -11,6 +11,7 @@ import re
 from datetime import date
 
 from app.services.journey_service import academic_year_of
+from app.services import input_guard
 from app.services.transfer_exam import TRANSFER_FILE, _rows
 
 MAX_SUBJECTS = 8
@@ -67,14 +68,12 @@ def split_subjects(text):
     return [name for name in names if name][:MAX_SUBJECTS]
 
 
-def _parse_date(value):
-    value = (value or "").strip()
-    if not value:
-        return None
+def _parse_date(value, label="日期"):
+    """12-01 防呆：以前格式錯會默默變成空白（使用者以為存了），現在改成提示；也不收 9999 年這種日期。"""
     try:
-        return date.fromisoformat(value)
-    except ValueError:
-        return None
+        return input_guard.parse(value, label)
+    except ValueError as error:
+        raise PlanFormError(str(error)) from None
 
 
 def example_schools(path=None):
@@ -124,9 +123,9 @@ def parse_plan_form(form):
         "entry_grade": int(grade) if grade in ("2", "3") else None,
         "admission_year": year,
         "brochure_url": url or None,
-        "apply_start": _parse_date(form.get("apply_start")),
-        "apply_end": _parse_date(form.get("apply_end")),
-        "exam_date": _parse_date(form.get("exam_date")),
+        "apply_start": _parse_date(form.get("apply_start"), "報名開始日"),
+        "apply_end": _parse_date(form.get("apply_end"), "報名截止日"),
+        "exam_date": _parse_date(form.get("exam_date"), "考試日期"),
         "note": (form.get("note") or "").strip()[:2000] or None,
     }
     if fields["apply_start"] and fields["apply_end"] and fields["apply_start"] > fields["apply_end"]:

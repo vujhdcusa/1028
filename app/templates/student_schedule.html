@@ -121,8 +121,8 @@
             <form class="smonth__form" method="post" action="{{ url_for('student.target_date_save', target_id=target.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <label>項目<input name="label" required maxlength="60" list="target-date-labels" placeholder="例如：報名截止"></label>
-              <label>開始日期<input name="day" type="date" required></label>
-              <label>結束日期（跨天才填）<input name="end_day" type="date"></label>
+              <label>開始日期<input name="day" type="date" required min="{{ date_min }}" max="{{ date_max }}"></label>
+              <label>結束日期（跨天才填）<input name="end_day" type="date" min="{{ date_min }}" max="{{ date_max }}"></label>
               <label>時間（選填）<input name="time" type="time"></label>
               <label class="smonth__wide">備註（選填）<input name="note" maxlength="500" placeholder="例如：線上上傳"></label>
               <label class="smonth__wide">出處網址（選填）<input name="source_url" type="url" maxlength="500" placeholder="貼上簡章或招生公告的網址"></label>

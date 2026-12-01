@@ -5,6 +5,7 @@
 from datetime import date, datetime, time, timedelta
 
 from app.models import StudentCalendarEvent
+from app.services import input_guard
 
 # 分類：key → (名稱, 預設色, 是否可由學生新增)
 CATEGORIES = {
@@ -52,6 +53,8 @@ def fields(form):
     category = form.get("category")
     if not title or len(title) > 120 or day is None or category not in CREATABLE:
         raise ValueError("請填寫行程名稱、日期和分類。")
+    # 12-01 防呆：過去的日期可以（補記已經發生的事），但不收 2000 年以前或十年以後
+    input_guard.check(day, "日期")
     end_day = None
     if form.get("end_day"):
         end_day = _date(form.get("end_day"))

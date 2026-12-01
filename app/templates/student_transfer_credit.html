@@ -32,7 +32,7 @@
           {% for key, label in status_labels.items() %}<option value="{{ key }}"{% if record and record.status == key %} selected{% elif not record and key == "not_started" %} selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
       </label>
-      <label class="field">申請日期<input type="date" name="submitted_on" value="{{ record.submitted_on.isoformat() if record and record.submitted_on else "" }}"></label>
+      <label class="field">申請日期<input type="date" name="submitted_on" value="{{ record.submitted_on.isoformat() if record and record.submitted_on else "" }}" min="{{ date_min }}" max="{{ date_max }}"></label>
       <label class="field">待補交資料<textarea name="missing_documents" maxlength="1000" rows="3" placeholder="例如：前校課程大綱">{{ record.missing_documents if record else "" }}</textarea></label>
       <label class="field">備註<textarea name="note" maxlength="2000" rows="4" placeholder="只記錄辦理進度，請勿填寫身分證字號或帳密。">{{ record.note if record else "" }}</textarea></label>
       <div><button class="button" type="submit">儲存進度</button></div>

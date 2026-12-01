@@ -241,6 +241,27 @@ def test_invalid_credential_issue_date_is_rejected(tmp_path):
         assert CredentialRecord.query.count() == 0
 
 
+@pytest.mark.parametrize("issue_date", ["9999-12-31", "1800-01-01", "future"])
+def test_credential_issue_date_out_of_range_is_rejected(tmp_path, issue_date):
+    """12-01 防呆：證照製發日不能是未來，也不能早於 2000 年（辨識讀錯年份時擋下）。"""
+    from datetime import date, timedelta
+    if issue_date == "future":
+        issue_date = (date.today() + timedelta(days=1)).isoformat()
+    app, document_id = learning_profile_app(tmp_path)
+    with app.app_context():
+        db.session.get(SourceDocument, document_id).document_type = "credential"
+        db.session.commit()
+    client = app.test_client()
+    login(client)
+    response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
+        "courses_json": "[]", "credential_name": "電腦軟體應用", "credential_level": "乙級",
+        "credential_issuing_organization": "", "credential_issue_date": issue_date,
+    })
+    assert response.status_code == 400
+    with app.app_context():
+        assert CredentialRecord.query.count() == 0
+
+
 def test_unrecognized_credential_review_explains_manual_entry(tmp_path):
     app, document_id = learning_profile_app(tmp_path)
     with app.app_context():

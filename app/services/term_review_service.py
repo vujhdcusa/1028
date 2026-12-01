@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from app.extensions import db
 from app.models import TermReview, TermReviewSuggestion, User
-from app.services import audit_service, graduation_check_service as check, staff_roles, target_preferences
+from app.services import audit_service, input_guard, graduation_check_service as check, staff_roles, target_preferences
 from app.services.gemini_client import AIUnavailable
 from app.services.teacher_scope import students_for_teacher
 
@@ -368,7 +368,8 @@ def decide(viewer, suggestion_id, action, owner_id=None, due=None, today=None):
 
 
 def parse_date(text):
+    """期限：空白就是不設。12-01 防呆：格式錯以前會默默變成「沒有期限」，現在改成提示；也不收 9999 年。"""
     try:
-        return date.fromisoformat((text or "").strip())
-    except ValueError:
-        return None
+        return input_guard.parse(text, "期限")
+    except ValueError as error:
+        raise DecisionError(str(error)) from None

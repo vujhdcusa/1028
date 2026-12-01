@@ -8,6 +8,7 @@ from app.extensions import db
 from app.models import TransferCreditRecord, User
 from app.routes.main import get_current_user, role_required
 from app.routes.graduation import sync_after_commit
+from app.services import input_guard
 from app.services.teacher_scope import can_view_student
 
 
@@ -36,9 +37,10 @@ def student_transfer_credit():
         if status not in STATUS_LABELS:
             abort(400, description="請選擇有效的申請狀態。")
         try:
-            submitted_on = date.fromisoformat(date_value) if date_value else None
-        except ValueError:
-            abort(400, description="申請日期格式不正確。")
+            # 12-01 防呆：格式錯、2000 年以前或十年以後都不收
+            submitted_on = input_guard.parse(date_value, "申請日期")
+        except ValueError as error:
+            abort(400, description=str(error))
         if len(missing_documents) > 1000 or len(note) > 2000:
             abort(400, description="備註或待補資料太長，請縮短後再儲存。")
 

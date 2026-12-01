@@ -14,6 +14,7 @@ from pathlib import Path
 
 from app.extensions import db
 from app.models import School, SchoolDepartmentLink
+from app.services import input_guard
 
 CONTENT = Path(__file__).resolve().parents[1] / "content"
 SCHOOLS_FILE = CONTENT / "schools.csv"
@@ -111,6 +112,10 @@ def import_schools(text):
             school.checked_on = date.fromisoformat(checked) if checked else None
         except ValueError:
             raise ImportRejected(f"第 {row_no} 列「確認日期」格式要像 2026-11-13。") from None
+        try:  # 12-01 防呆：確認日期是「已經查過」的日子，不會在未來
+            input_guard.check(school.checked_on, "確認日期", allow_future=False)
+        except ValueError as error:
+            raise ImportRejected(f"第 {row_no} 列{error}") from None
     db.session.flush()
     return added, updated
 

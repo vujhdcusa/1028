@@ -57,7 +57,7 @@ from app.services.admission_schedule import CHECKED_ON, channel_label, latest_ti
 from app.services.matching_service import RELATED_ORDER, rank_programs
 from app.services.admission_year_notice import year_notice
 from app.services.transfer_exam import is_transfer
-from app.services import graduation_check_service
+from app.services import graduation_check_service, input_guard
 
 from app.services.gap_checklist import download_checklist, review_timeline
 from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, LEARNING_OUTCOME_CATEGORIES, build_journey
@@ -1344,6 +1344,8 @@ def learning_profile_document_confirm(document_id):
                 issue_date = date.fromisoformat(issue_date_text) if issue_date_text else None
             except ValueError as exc:
                 raise ValueError("製發日期須為有效的西元日期（YYYY-MM-DD）") from exc
+            # 12-01 防呆：證照不會在未來才製發，也不會早於 2000 年（辨識讀錯年份時擋下來）
+            input_guard.check(issue_date, "製發日期", allow_future=False)
             db.session.add(CredentialRecord(
                 student_id=user.id,
                 source_document_id=document.id,

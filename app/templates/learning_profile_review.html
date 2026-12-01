@@ -103,7 +103,7 @@
               <td><input data-field="credential_name" aria-label="證照名稱"></td>
               <td><input data-field="level" aria-label="級別" placeholder="例如 丙級"></td>
               <td><input data-field="issuing_organization" aria-label="發證單位"></td>
-              <td><input data-field="issue_date" type="date" aria-label="取得日期"></td>
+              <td><input data-field="issue_date" type="date" aria-label="取得日期" min="{{ date_min }}" max="{{ date_today }}"></td>
               <td><button class="icon-button" type="button" data-remove aria-label="刪除這一列">✕</button></td>
             </tr>
           </template>
@@ -576,7 +576,7 @@
     <label>證照名稱<input name="credential_name" value="{{ credential.credential_name|default('', true) }}" maxlength="200" required></label>
     <label>發證單位<input name="credential_issuing_organization" value="{{ credential.issuing_organization|default('', true) }}" maxlength="150" required></label>
     <label>級別、分數或打字速度<input name="credential_level" value="{{ credential.level|default('', true) }}" maxlength="50" placeholder="例如：B2、785 分、每分鐘 60 字"></label>
-    <label>取得日期（選填）<input type="date" name="credential_issue_date" value="{{ credential.issue_date|default('', true) }}"></label>
+    <label>取得日期（選填）<input type="date" name="credential_issue_date" value="{{ credential.issue_date|default('', true) }}" min="{{ date_min }}" max="{{ date_today }}"></label>
   {% elif credentials %}
     {% set credential = credentials[0] %}
     <p class="empty">請確認以下資料，必要時可以直接修改後儲存。</p>
@@ -590,7 +590,7 @@
       <input type="text" name="credential_issuing_organization" value="{{ credential.issuing_organization|default('', true) }}">
     </label>
     <label>製發日期（西元）
-      <input type="date" name="credential_issue_date" value="{{ credential.issue_date|default('', true) }}">
+      <input type="date" name="credential_issue_date" value="{{ credential.issue_date|default('', true) }}" min="{{ date_min }}" max="{{ date_today }}">
     </label>
   {% else %}
     <p class="empty">目前沒有辨識到證照資料，請手動輸入。</p>
@@ -604,7 +604,7 @@
       <input type="text" name="credential_issuing_organization">
     </label>
     <label>製發日期（西元）
-      <input type="date" name="credential_issue_date" value="{{ first_analysis.get('fields', {}).get('issue_date', {}).get('value') or '' }}">
+      <input type="date" name="credential_issue_date" value="{{ first_analysis.get('fields', {}).get('issue_date', {}).get('value') or '' }}" min="{{ date_min }}" max="{{ date_today }}">
     </label>
   {% endif %}
 </section>
