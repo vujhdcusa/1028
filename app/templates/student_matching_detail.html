@@ -44,7 +44,7 @@
       </li>{% endfor %}</ul>
     </section>
     {% endif %}
-    {{ matching_detail(row, category_labels) }}
+    {{ matching_detail(row, category_labels, selected) }}
     {% if row.links %}
     <p class="small mt-1">招生資訊：{% for link in row.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>
     {% endif %}

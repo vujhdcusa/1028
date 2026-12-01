@@ -8,7 +8,7 @@
 {%- endif -%}
 {%- endmacro %}
 
-{% macro matching_detail(row, category_labels) %}
+{% macro matching_detail(row, category_labels, selected=none) %}
 {% set doc_labels = {"autobiography": "自傳與讀書計畫", "project": "專題作品"} %}
 {% set have_items = row.gap["items"] | selectattr("fraction") | selectattr("fraction", "gt", 0) | list %}
 {% set open_items = row.gap["items"] | selectattr("gain", "gt", 0) | sort(attribute="gain", reverse=True) | list %}
@@ -36,14 +36,15 @@
       {% set key = item.next_key %}
       {% if key == "grades" %}{% set href = url_for("student.learning_profile_upload_page", type="transcript") %}
       {% elif key == "credential" %}{% set href = url_for("student.learning_profile_upload_page", type="credential") %}
-      {% elif key == "autobiography" %}{% set href = url_for("student.autobiography", program_id=row.program.id) %}
+      {# 12-01 深度實測第 4 項：還沒設成目標的校系沒有自傳頁（點了是找不到這一頁），先請學生設為目標 #}
+      {% elif key == "autobiography" %}{% set href = url_for("student.autobiography", program_id=row.program.id) if (selected is none or row.program.id in selected) else "" %}
       {% elif key == "project" %}{% set href = url_for("student.portfolio_new", category="project") %}
       {% else %}{% set href = url_for("student.portfolio_new", category=key) %}{% endif %}
       <li>
         {% if loop.first %}<b>先做這個：</b>{% endif %}{{ item.name }}（占 {{ item.weight }}%）
         <span class="muted small">：{% if item.missing %}還缺 {% for k in item.missing %}{{ category_labels.get(k, k) }}{% if not loop.last %}、{% endif %}{% endfor %}{% else %}{{ partial_hint(key, category_labels.get(key, doc_labels.get(key, key))) }}{% endif %}{% for k in item.documents if item.levels[k] < 1 %}；{{ doc_labels.get(k, k) }}還沒完成{% endfor %}</span>
         <span class="small">補滿可加 {{ item.gain }}%</span>
-        <a class="small" href="{{ href }}" style="min-height: 44px; display: inline-flex; align-items: center;">去補 →</a>
+        {% if href %}<a class="small" href="{{ href }}" style="min-height: 44px; display: inline-flex; align-items: center;">去補 →</a>{% else %}<span class="small muted">先把這一間加入目標校系（下面的按鈕），就能寫這間的自傳</span>{% endif %}
       </li>
       {% endfor %}
     </ol>

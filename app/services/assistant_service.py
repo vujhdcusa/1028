@@ -637,6 +637,11 @@ def ask(user, message, history=None, page="", chat=None):
     if program:
         answer, found, used = program
         return {"answer": answer, "steps": used, "sources": found, "links": _links(user, message), "plan": None}
+    from app.services.assistant_agent_service import guide_answer
+    guide = guide_answer(user, message)  # 12-01 深度實測第 7 項：找檔案、怎麼打包、適合報哪間、缺曠規定，系統直接回答
+    if guide:
+        answer, found, used, guide_links = guide
+        return {"answer": answer, "steps": used, "sources": found, "links": guide_links, "plan": None}
     from app.services import ai_catalog
     if not ai_catalog.enabled("assistant_chat"):  # G9：管理員關閉小助手的 AI，改用離線的科上文件查詢
         answer, found = offline_answer(message, "管理員已關閉這項 AI 功能")
@@ -664,6 +669,14 @@ def ask(user, message, history=None, page="", chat=None):
             answer, found_sources, found_steps = gateway_answer(
                 outbound_payload(raw_message, chat_identities)[:MAX_TEXT], chat_identities, user=user, registry=registry)
             if answer:
+                # 12-01 深度實測第 7 項：本機小模型會回簡體字，也會把問題原句丟回來（問天氣就回「今天天氣如何」）
+                from app.services.credential_analysis import traditional_text
+                answer = traditional_text(answer)
+                squash = lambda value: re.sub(r"[\s，。？！?!,.]", "", value or "")
+                if squash(answer) == squash(raw_message) or len(squash(answer)) < 4:
+                    answer = ("這個問題系統裡沒有資料可以回答。我能回答的是你的學習歷程資料、畢業門檻、目標校系和科上規定；"
+                              "其他問題請詢問導師或科辦。")
+                    found_sources, found_steps = [], []
                 steps = found_steps
                 sources.extend(found_sources)
             else:

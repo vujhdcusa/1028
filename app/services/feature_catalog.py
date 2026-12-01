@@ -64,6 +64,40 @@ NAMES = {  # 選單、說明、頁面標題都抓不到時，人工補的名稱�
     "/admin/announcements/<int:announcement_id>/edit": "修改公告（管理員）", "/certificates/seal.png": "科章圖片",
     "/proposal-preview": "企劃預覽", "/calendar/<token>.ics": "行事曆訂閱檔",
 }
+# 12-01 深度實測第 6、18 項：自動抓到的名稱不像名稱（英文、半句話、日期）的頁面，人工指定；這裡的名稱最優先
+TITLE_FIXES = {
+    "/student/autobiography": "寫自傳", "/student/autobiography/batch": "批次生成自傳草稿",
+    "/student/autobiography/versions": "自傳版本紀錄", "/student/autobiography-images/<int:student_id>/<image_id>": "自傳裡的圖片",
+    "/student/learning-profile/documents/<int:document_id>/processing": "上傳文件辨識中",
+    "/student/learning-profile/documents/<int:document_id>/preview": "辨識中的第一頁縮圖",
+    "/student/learning-profile/documents/<int:document_id>/view": "確認頁旁的上傳原檔",
+    "/student/learning-profile/documents/<int:document_id>/credentials/<int:analysis_index>/fields/<field_key>/source": "證照欄位預覽圖",
+    "/student/ai-data": "AI 會用到的資料", "/student/portfolio": "活動與經歷", "/student/portfolio/<int:portfolio_id>/edit": "修改經歷",
+    "/student/portfolio/<int:portfolio_id>/summarize": "經歷 AI 整理", "/student/evidence/<int:evidence_id>/view": "看佐證檔（直接顯示）",
+    "/student/targets": "目標校系", "/student/targets/<int:program_id>/package.zip": "備審資料打包 ZIP",
+    "/student/internship-resume/uploads/<int:upload_id>/view": "看上傳的實習履歷",
+    "/student/internship-resume/uploads/<int:upload_id>/page/<int:number>": "上傳履歷的單頁圖",
+    "/student/internship-resume/uploads/<int:upload_id>/inline": "上傳履歷直接顯示",
+    "/student/internship-resume/uploads/<int:upload_id>": "下載上傳的實習履歷",
+    "/student/internship-resume/absence/saved": "履歷帶入缺曠合計",
+    "/student/portfolio-view/<int:program_id>": "備審 A4 預覽",
+    "/teacher/students/<int:student_id>": "學生個人資料（導師）", "/teacher/evidence/<int:evidence_id>/view": "看學生佐證檔",
+    "/teacher/students/<int:student_id>/internship-resume": "看學生實習履歷",
+    "/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>/view": "看學生上傳的實習履歷",
+    "/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>/page/<int:number>": "學生上傳履歷的單頁圖",
+    "/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>/inline": "學生上傳履歷直接顯示",
+    "/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>": "下載學生上傳的實習履歷",
+    "/teacher/students/<int:student_id>/autobiography/<int:output_id>/edit": "審閱學生自傳",
+    "/teacher/students/<int:student_id>/autobiography/<int:output_id>/portfolio": "看學生備審 A4",
+    "/teacher/students/<int:student_id>/autobiography/versions/<int:program_id>": "學生自傳版本紀錄",
+    "/teacher/autobiography/review/<student_identifier>": "審閱學生自傳（用學號開）",
+    "/staff/certificates/print": "整批列印電子獎狀", "/staff/certificates/<int:cert_id>/source": "核准前對照獎懲原始檔",
+    "/staff/documents/<int:document_id>/view": "看學生上傳原檔（科辦）",
+    "/admin/ai-runs.csv": "AI 執行紀錄匯出 CSV", "/admin/login": "管理員登入", "/admin/e-certificate": "電子獎狀開關",
+    "/notifications/panel": "通知小視窗", "/notifications/<int:notification_id>/open": "開啟通知",
+    "/health": "系統健康檢查", "/school-docs/<path:name>": "小助手引用的科辦文件",
+    "/login/two-factor": "登入第二步驗證", "/login/two-factor/setup": "設定第二步驗證",
+}
 SUPPORT_RE = re.compile(r"(callback|/progress$|/status$|download|\.docx$|\.csv$|\.xlsx$|\.png$|\.ics$|/source$"
                         r"|^/dashboard/|^/admin$|/verify/|^/staff/login$|/autobiography/program/)")
 
@@ -153,7 +187,7 @@ def build(app):
         methods = rule.methods - {"HEAD", "OPTIONS"}
         doc, src, line = describe(app.view_functions[rule.endpoint])
         item = {"rule": rule.rule, "endpoint": rule.endpoint, "doc": doc, "src": src, "line": line,
-                "label": labels.get(rule.endpoint, "") or NAMES.get(rule.rule, ""), "actions": [],
+                "label": TITLE_FIXES.get(rule.rule) or labels.get(rule.endpoint, "") or NAMES.get(rule.rule, ""), "actions": [],
                 "kind": "功能" if kind_of(rule.rule) == "頁面" else "附屬", "linkable": "<" not in rule.rule}
         (pages if "GET" in methods else actions).append(item)
     # 送出動作掛到「同一個程式檔、網址開頭最長相同」的頁面底下

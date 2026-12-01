@@ -46,6 +46,11 @@ def locate(pasted):
     path = _path_of(pasted)
     if not path:
         return None
+    # 12-01 深度實測第 6 項：貼別的網站的網址（例如 google.com）不要當成本系統的首頁
+    host = (urlsplit(pasted.strip()).hostname or "") if "://" in pasted else ""
+    own_hosts = {"localhost", "127.0.0.1", "::1", (request.host or "").rsplit(":", 1)[0]}
+    if host and host not in own_hosts and path == "/":  # 公開網址（ngrok）和本機網址不同，只有路徑的才比對得出來
+        return None
     app = current_app._get_current_object()
     adapter = app.url_map.bind("localhost")
     endpoint = None
@@ -76,7 +81,8 @@ def locate(pasted):
     except (OSError, TypeError):
         source = ""
     partials, assets = set(), set()
-    for name in dict.fromkeys(code_map.RENDER.findall(source)):
+    # 12-01 深度實測第 6 項：自傳頁、成績單確認頁的畫面是輔助函式產生的，原本只列得出後端程式
+    for name in code_map.view_templates(func):
         result["templates"].append(_file(root, f"app/templates/{name}"))
         _, found_assets, found_partials = code_map._template_info(template_dir, name)
         partials |= found_partials

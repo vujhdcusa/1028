@@ -70,7 +70,8 @@
 
     {# 11-27：筆數提示移到桌子上方，手機上不會被底部選單和聊天泡泡蓋住 #}
     <p class="desk__center">
-      {% if desk.count %}<b class="mono">{{ desk.count }}</b> 筆資料・拖拖看，或點一張打開
+      {# 12-01 深度實測第 9 項：上面寫 18 筆、下面寫 15 張紙對不起來（同一類的資料會合成一張），兩個數字寫在一起 #}
+      {% if desk.count %}<b class="mono">{{ desk.count }}</b> 筆資料{% if desk.sheets|length != desk.count %}，放成 {{ desk.sheets|length }} 張紙{% endif %}・拖拖看，或點一張打開
       {% else %}<b>還沒有資料</b>・用下面的按鈕留下第一筆{% endif %}
     </p>
     <div class="desk{% if not desk.count %} is-empty{% endif %}" data-desk data-desk-owner="{{ user.id }}" role="group" aria-label="散落的紙張，共 {{ desk.count }} 筆資料"

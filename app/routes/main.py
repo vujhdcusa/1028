@@ -388,6 +388,13 @@ def school_doc(name):
     return send_from_directory(folder, name, mimetype="application/pdf")
 
 
+@main_bp.get("/student")
+@main_bp.get("/student/")
+def student_root():
+    """網址只打到 /student：帶到學生首頁（12-01 深度實測第 24 項，原本是「找不到這一頁」）；沒登入會被帶去登入。"""
+    return redirect(url_for("main.student_dashboard"))
+
+
 @main_bp.get("/student/search")
 @role_required("student")
 def student_search():
@@ -395,7 +402,7 @@ def student_search():
     user = get_current_user()
     q = request.args.get("q", "").strip()[:60]
     kind = request.args.get("kind", "")
-    kinds = {"": "全部類型", "功能": "功能", "成績": "成績", "證照": "證照", "經歷": "經歷"}
+    kinds = {"": "全部類型", "功能": "功能", "成績": "成績", "證照": "證照", "經歷": "經歷", "目標校系": "目標校系"}
     if kind not in kinds:
         kind = ""
     results = []
@@ -423,6 +430,7 @@ def student_search():
         if href not in seen:
             seen.add(href)
             nav_entries.append((title.split(" ")[0], href, title))
+    type_words = {"成績": ("成績", "成績單", "課程", "科目"), "證照": ("證照", "檢定", "證書"), "經歷": ("經歷", "活動")}
     if q:
         needle = q.casefold()
         for title, href, extra in nav_entries:
@@ -435,10 +443,24 @@ def student_search():
         ]:
             if kind and kind != label:
                 continue
-            query = model.query.filter(model.student_id == user.id, field.contains(q, autoescape=True))
+            query = model.query.filter(model.student_id == user.id)
+            # 12-01 深度實測第 19 項：打「證照」「成績」這種類別名稱，要列出自己的那一類資料（原本只比對名稱，6 張證照一張都找不到）
+            if q not in type_words.get(label, ()):
+                query = query.filter(field.contains(q, autoescape=True))
             if model is Portfolio:
                 query = query.filter(Portfolio.deleted_at.is_(None))
             results.extend((label, getattr(row, field.key), url_for(endpoint)) for row in query.limit(20).all())
+    if q and kind in ("", "目標校系"):
+        # 12-01 深度實測第 19 項：搜「北商」「資管」找不到自己選的目標校系；學校常見簡稱也認得
+        from app.services.assistant_service import SCHOOL_ALIASES
+        words = [q] + [full for short, full in SCHOOL_ALIASES.items() if short in q]
+        for target in StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all():
+            program = target.program
+            if not program:
+                continue
+            name = f"{program.school_name} {program.department_name}"
+            if q in ("目標", "目標校系", "校系", "志願") or any(word.casefold() in name.casefold() for word in words):
+                results.append(("目標校系", name, url_for("student.target_gap", program_id=program.id)))
     if request.args.get("format") == "json":
         return jsonify(results=results)
     # 11-29：結果頁把打到的字標亮（先轉義再包 <mark>，不讓資料裡的字變成網頁程式）

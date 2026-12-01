@@ -397,15 +397,7 @@ def _seed_senior(teacher, program):
     db.session.flush()
     db.session.add(StudentProfile(user_id=senior.id, student_no="111534903", class_name="資管科五甲", admission_year=111))
     db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name="資管科五甲", school_year=115))
-    courses = [
-        (1, "上", "資訊科技", 92), (1, "下", "程式設計", 90), (2, "上", "網頁設計", 88), (2, "下", "管理資訊系統", 85),
-        (3, "上", "資料庫管理實務(SQL)", 91), (3, "下", "系統分析與設計", 87), (4, "上", "資料結構", 84), (4, "下", "實務專題", 95),
-    ]
-    for year, semester, name, score in courses:
-        db.session.add(LearningCourseRecord(student_id=senior.id, school_year=year, semester=semester, course_name=name,
-                                            normalized_course_name="".join(name.split()), credits=3, score=score,
-                                            confirmation_status="confirmed"))
-    _seed_senior_courses(senior, {name for _, _, name, _ in courses})
+    _seed_senior_courses(senior)
     for name, level, day in (("電腦軟體應用丙級", "丙級", date(2023, 5, 20)), ("網頁設計乙級", "乙級", date(2024, 11, 2)),
                              ("資料庫應用乙級", "乙級", date(2025, 6, 15))):
         db.session.add(CredentialRecord(student_id=senior.id, credential_name=name, level=level, issuing_organization="勞動部",
@@ -448,21 +440,32 @@ SENIOR_AUTOBIOGRAPHY = [
 ]
 
 
-def _seed_senior_courses(senior, already):
-    """專五示範學生補上專一到專四的課（12-01 系統評價：原本只有 8 門課，畢業門檻顯示還差 196 學分，看起來像系統算錯）。
-    課名取自 111 學年度修業科目表，學分與分數是編的（僅為測試資料）。補完後約：必修 150 多、選修 24，還有缺口但專五補得完。"""
-    from app.services.eligibility_service import CURRICULUM_FILE, load_curriculum
+def _seed_senior_courses(senior):
+    """專五示範學生專一到專四的課（僅為測試資料，分數是編的）。
+
+    專一到專三照展示用成績單的學期與學分排（app/content/demo_senior_courses.py），課名用 111 學年度修業科目表的寫法：
+    報告時用這個帳號再上傳那份成績單，同學期同一門課會更新原本那一筆，學分不會變兩倍（12-01 深度實測第 1 項）。
+    專四是成績單沒有的課，從科目表補：必修全放、選修放 8 門。"""
+    from app.content.demo_senior_courses import SENIOR_TRANSCRIPT_COURSES
+    from app.services.eligibility_service import CURRICULUM_FILE, load_curriculum, normalize_course_name
     from app.services.graduation_check_service import ELECTIVE_CATEGORIES, REQUIRED_CATEGORIES
+    # 自傳示範內容提到的幾門課，分數固定
+    fixed = {"資訊科技": 92, "程式設計": 90, "網頁設計": 88, "管理資訊系統": 85, "資料庫管理實務(SQL)": 91,
+             "系統分析與設計": 87, "資料結構": 84, "實務專題": 95}
+    rows = list(SENIOR_TRANSCRIPT_COURSES)
     table = load_curriculum(CURRICULUM_FILE).get(111) or {}
-    terms = [(year, semester) for year in (1, 2, 3, 4) for semester in ("上", "下")]
-    required = [entry["name"] for entry in table.values() if entry["category"] in REQUIRED_CATEGORIES and entry["name"] not in already]
-    elective = [entry["name"] for entry in table.values() if entry["category"] in ELECTIVE_CATEGORIES and entry["name"] not in already][:8]
+    taken = {normalize_course_name(name) for _, _, name, _ in rows}
+    # 專四不放：每學期都有的共同科目（專一到專三已經有）、進階通識、校外實習與微學分
+    skip = ("進階分類通識", "校外實習", "微學分", "一般科目必修", "校定必修")
+    rest = [entry for key, entry in table.items() if key not in taken and entry["category"] not in skip]
+    required = [entry["name"] for entry in rest if entry["category"] in REQUIRED_CATEGORIES]
+    elective = [entry["name"] for entry in rest if entry["category"] in ELECTIVE_CATEGORIES][:8]
     for index, name in enumerate(required + elective):
-        year, semester = terms[index % len(terms)]
-        credits = 3 if name in elective else (3, 3, 2, 3, 2)[index % 5]
+        rows.append((4, "上" if index % 2 == 0 else "下", name, 3))
+    for index, (year, semester, name, credits) in enumerate(rows):
         db.session.add(LearningCourseRecord(student_id=senior.id, school_year=year, semester=semester, course_name=name,
                                             normalized_course_name="".join(name.split()), credits=credits,
-                                            score=70 + (index * 7) % 26, confirmation_status="confirmed"))
+                                            score=fixed.get(name, 70 + (index * 7) % 26), confirmation_status="confirmed"))
 
 
 def _seed_senior_autobiography(senior, program):
@@ -493,6 +496,47 @@ class DemoRequestHandler(WSGIRequestHandler):
 NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE")),  # 2026-11-27 校內公告日期
                "users": (("password_unset", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-11-29 備用密碼
                "student_profiles": (("deferred_graduation", "BOOLEAN NOT NULL DEFAULT 0"),)}  # 2026-11-29 延畢生
+
+
+def _seed_agent_demo():
+    """簡章 Agent 頁的示範內容（僅為測試資料，不連網路）：2 個官方來源、3 筆偵測到的更新、3 次執行紀錄，
+    以及 1 個等管理員核准的候選校系（和目前版本只差兩項配分，用來示範「發現變動先列出來，核准才生效」）。"""
+    from app.models import AdmissionProgram, AdmissionRequirementItem
+    from app.services import admission_agent_service as agent
+    admin = User.query.filter_by(username="admin").first()
+    program = (AdmissionProgram.query.filter_by(status="published", school_name="國立臺北商業大學")
+               .filter(AdmissionProgram.department_name.like("資訊管理系%")).order_by(AdmissionProgram.id).first())
+    if not admin or not program or agent.PublicSource.query.first():
+        return
+    pages = [
+        ("國立臺北商業大學 二技招生資訊（示範）", program.source_url or "https://www.ntub.edu.tw/",
+         ["<html><body><h1>二技招生資訊</h1><p>示範內容：第一次檢查。</p></body></html>",
+          "<html><body><h1>二技招生資訊</h1><p>示範內容：公告新學年度簡章，配分有調整。</p></body></html>"]),
+        ("技專校院招生委員會聯合會 二技甄審（示範）", "https://www.jctv.ntut.edu.tw/",
+         ["<html><body><h1>二技技優甄審</h1><p>示範內容：第一次檢查。</p></body></html>"]),
+    ]
+    for name, url, versions in pages:
+        source = agent.add_source(name, url=url)
+        for html in versions:
+            agent.check_source(source, admin, content=html.encode("utf-8"), content_type="text/html")
+    items = sorted(program.items, key=lambda item: item.sort_order or 0)
+    if len(items) < 2 or items[0].weight_percent < 10:
+        return
+    candidate = AdmissionProgram(
+        program_code=program.program_code, admission_year=program.admission_year + 1,
+        school_name=program.school_name, department_name=program.department_name,
+        admission_category=program.admission_category, source_url=program.source_url,
+        source_note="示範用的候選資料（僅為測試資料，不是真的簡章）：Agent 發現配分有變動，等管理員核准",
+        status="candidate", data_origin="agent", checked_at=date.today(), highlights=program.highlights)
+    db.session.add(candidate)
+    db.session.flush()
+    for index, item in enumerate(items):
+        weight = item.weight_percent + (-5 if index == 0 else 5 if index == 1 else 0)
+        db.session.add(AdmissionRequirementItem(
+            rule_version_id=candidate.id, source_item_name=item.source_item_name, weight_percent=weight,
+            mapped_categories=item.mapped_categories, mapping_status="pending", sort_order=item.sort_order,
+            requirement=item.requirement))
+    db.session.commit()
 
 
 def add_missing_columns():
@@ -627,6 +671,7 @@ def main():
             from app.services import roster_seed  # 11-28 高峰名單：老師 21、科助 1、學生 376
             roster_seed.seed()
             _seed_roster_records()  # 12-01：名單學生補上假的成績與證照（只在展示站；roster_seed 不動）
+            _seed_agent_demo()  # 12-01 深度實測第 5 項：簡章 Agent 頁原本全部是 0，報告時沒有東西可以指
             mark_deferred_demo()
             kept = restore_admin_security(saved_admin)
     else:
