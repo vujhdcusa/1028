@@ -109,6 +109,8 @@
 }
 [data-ui="student-v2"] .account-menu__panel[hidden] { display: none; }
 [data-ui="student-v2"] body:has(.account-menu__panel:not([hidden])) .tour-invite { visibility: hidden; }
+/* 12-01 使用者手機截圖：首頁「先新增一筆學習資料，就能開始整理自傳。」透過玻璃選單疊在「修改密碼」和「怎麼操作」中間；選單打開時一起藏起來 */
+body:has(.account-menu__panel:not([hidden])) .desk-action-tip { visibility: hidden !important; }
 @keyframes sv2-grow { from { opacity: 0; transform: scale(.15); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 [data-ui="student-v2"] .account-menu__who { border-color: var(--line); }
 [data-ui="student-v2"] .account-menu__item { border-radius: 10px; color: var(--ink); }

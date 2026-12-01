@@ -1710,6 +1710,9 @@ html[data-theme="dark"] .tsd-tabs [role=tab][aria-selected="true"] { background:
 .account-menu__row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .3rem .4rem .3rem .7rem; font-size: var(--fs-sm); color: var(--ink-soft); }
 .account-menu__item { display: block; width: 100%; padding: .6rem .7rem; border: 0; border-radius: var(--radius); background: none; color: var(--ink); font: inherit; font-size: var(--fs-sm); text-align: left; text-decoration: none; cursor: pointer; }
 .account-menu__item[hidden] { display: none; }
+/* 12-01 使用者手機截圖：「調整選單排列」「選單位置」的圖示自己佔一行、跑到字上面；有圖示的項目改成圖示和字並排 */
+.account-menu__item:has(> svg) { display: flex; align-items: center; gap: .5rem; }
+.account-menu__item:has(> svg) > svg { flex: none; width: 1.1rem; height: 1.1rem; }
 .account-menu__item:hover, .account-menu__item:focus-visible { background: var(--paper-deep); }
 .account-menu__item--out { color: var(--danger); border-top: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); }
 .account-menu__button:focus-visible, .account-menu__item:focus-visible, .snav-toggle:focus-visible, .snav-bell:focus-visible,
