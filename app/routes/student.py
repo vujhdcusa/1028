@@ -1384,6 +1384,8 @@ def _record_form_values(user):
     category = request.form.get("category", "").strip()
     if not title:
         raise ValueError("請填寫名稱")
+    if len(title) > 150:  # 12-01 防呆：資料表最多 150 字，正式站的 MySQL 超過會報錯
+        raise ValueError("名稱最多 150 字")
     if category not in EXPERIENCE_CATEGORIES:
         raise ValueError("請選擇類別：活動、競賽、服務學習或幹部經歷")
     try:

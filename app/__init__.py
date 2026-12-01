@@ -280,6 +280,19 @@ def create_app(config_overrides=None):
     for code in error_texts:
         app.register_error_handler(code, friendly_error)
 
+    from sqlalchemy.exc import DataError
+
+    def value_out_of_range(error):
+        """12-01 防呆全站保險：數字太大（SQLite 溢位）或資料庫回報數值超出範圍、文字太長（正式站 MySQL），
+        以前是「系統暫時出了問題」500；現在退回這次寫入、顯示白話的 400，請使用者改小或縮短。"""
+        from werkzeug.exceptions import BadRequest
+        db.session.rollback()
+        app.logger.warning("輸入超出範圍，已擋下", exc_info=error)
+        return friendly_error(BadRequest(description="輸入的數字太大或文字太長，這次沒有存。請改小或縮短後再送出一次。"))
+
+    app.register_error_handler(OverflowError, value_out_of_range)
+    app.register_error_handler(DataError, value_out_of_range)
+
     @app.errorhandler(413)
     def file_too_large(_error):
         from flask import render_template, request
