@@ -199,6 +199,7 @@ def save(student, draft, choices=None):
             "experiences": [{"id": e["id"], "section": e["section"]} for e in choices["experiences"]],
             "texts": choices["texts"],
             "bio_mode": choices.get("bio_mode", "guided"),
+            "extras": choices.get("extras", []),   # 12-01：學生自己加的段落
         }
     row = LearningProfileOutput(student_id=student.id, output_type=OUTPUT_TYPE, content_json=content, source_snapshot_json={})
     db.session.add(row)

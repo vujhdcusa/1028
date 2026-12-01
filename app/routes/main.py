@@ -481,7 +481,18 @@ def student_dashboard():
         guide=guide_cards(user, session.get("guide_snooze")),
         teacher_nudges=teacher_nudge.unread_for_student(user),
         plan_sources=[CURRICULUM_SOURCE, INTERNSHIP_SOURCE],
+        year_details=_year_details(),
     )
+
+
+def _year_details():
+    """規劃卡點開的細節（課程檢核、實習與專題流程）；只讀官網公告本機快取，讀不到就不放。"""
+    from app.content.five_year_plan import SCHOOL_YEAR_PLAN
+    from app.services import im_news
+    try:
+        return im_news.year_details(SCHOOL_YEAR_PLAN)
+    except Exception:
+        return {}
 
 
 def _welcome_done(user):

@@ -524,11 +524,12 @@ def internship_resume():
     user = get_current_user()
     profile = user.student_profile
     grade = current_grade(profile.admission_year if profile else None) or 1
-    if not resume.is_open(grade):
-        return render_template("student_internship_resume.html", user=user, locked=True, options=None, piece_d="")
+    # 12-01 使用者：「還是讓他看好了…然後履歷長甚麼樣子」——專四以前改成「試填」：看得到學校格式、可以把資料拖進去、
+    # 下載 Word 看看；和專五唯讀一樣不存檔、不傳給導師（closed 那一套），頁首說明不同。
+    preview = not resume.is_open(grade)
     from app.services import internship_resume_draft as drafts
     options = resume.build_options(user, build_journey(user))
-    closed = resume.is_closed(grade)
+    closed = resume.is_closed(grade) or preview
     if request.method == "POST":
         choices = resume.read_choices(request.form, options)
         draft = drafts.parse(request.form, user)
@@ -560,7 +561,7 @@ def internship_resume():
                            cloud_state=request.args.get("cloud", ""),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
                            fill_source=INTERNSHIP_SOURCE,
-                           share_note=student_rules.internship_share_note(user), closed=closed)
+                           share_note=student_rules.internship_share_note(user), closed=closed, preview=preview)
 
 
 @student_bp.post("/student/internship-resume/reset")
@@ -1466,7 +1467,9 @@ def _portfolio_lock_info(user, category):
 @student_bp.get("/student/portfolio/new")
 @role_required("student")
 def portfolio_new():
-    return _render_record_form(get_current_user(), values={"category": request.args.get("category", "")},
+    category = request.args.get("category", "")
+    # 12-01 使用者先選 A（完全鎖住）後改回：「還是讓他看好了，不然都不能用，他們反而會好奇怎麼做」——照 11-29 可以先看、先記錄
+    return _render_record_form(get_current_user(), values={"category": category},
                                next_path=safe_next(request.args.get("next")))
 
 

@@ -415,6 +415,28 @@ def project_page_data():
     return {"stages": stages, "courses": courses, "fetched_at": fetched, "official": OFFICIAL_LIST}
 
 
+def _plain(text):
+    return re.sub(r"[\s()（）]", "", text or "").lower()
+
+
+def year_details(year_plan):
+    """首頁五年路線的規劃卡點開（2026-12-01 使用者：「每一個細項你都知道要怎麼改了」）：
+    每一年的課程對到課程檢核公告；專四放實習流程、專五放專題審查流程。year_plan 是 SCHOOL_YEAR_PLAN。"""
+    project = project_page_data()
+    intern = internship_page_data()
+    details = {}
+    for grade, plan in year_plan.items():
+        names = [_plain(c) for c in plan.get("courses", [])]
+        checks = [c for c in project["courses"]
+                  if any(part and any(part in n or n in part for n in names) for part in _plain(c["name"]).split("/"))]
+        details[grade] = {
+            "checks": checks,
+            "stages": intern["stages"] if grade == 4 else (project["stages"] if grade == 5 else []),
+            "stage_title": "實習流程" if grade == 4 else ("專題審查流程" if grade == 5 else ""),
+        }
+    return details
+
+
 def home_data(background=True):
     data = _load()
     auto = (background and not current_app.config.get("TESTING") and not os.environ.get("PYTEST_CURRENT_TEST")

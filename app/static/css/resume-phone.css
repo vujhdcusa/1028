@@ -22,8 +22,9 @@
 /* ---------- 900～1099px：「我的資料」收成右上角小標籤，學弟妹找不到（2026-12-01 實測）→ 改成深色實心、加「卡片在這」 ---------- */
 @media screen and (min-width: 900px) and (max-width: 1099.98px) {
   body[data-page="student-internship-resume"] .rz-side:not(.is-open) .rz-side__handle {
-    background: var(--ink, #2b2622);
+    background: #2b2622;   /* 固定深色：var(--ink) 在深色模式是淺色，白字會看不到 */
     color: #ffffff;
+    border: 1.5px solid #ffffff;
     font-weight: 700;
     padding: 0 16px;
     border-radius: 10px;

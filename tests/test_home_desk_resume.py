@@ -118,11 +118,15 @@ def test_resume_button_only_from_grade_four(app):
     client = _login(younger)
     page = client.get("/student/dashboard").get_data(as_text=True)
     assert 'href="/student/internship-resume"' not in page and "data-resume-later" in page
-    locked = client.get("/student/internship-resume").get_data(as_text=True)
-    assert "專四上學期才會用到實習履歷" in locked and "data-resume-form" not in locked
-    # 專三直接送表單也不會產生檔案
-    response = client.post("/student/internship-resume", data={})
-    assert response.mimetype == "text/html"
+    # 12-01 使用者：專四以前改成「試填」——看得到學校格式、可以下載 Word 看看，但不存檔、不傳給導師
+    preview = client.get("/student/internship-resume").get_data(as_text=True)
+    assert "data-resume-preview" in preview and "data-resume-form" in preview
+    assert 'value="save"' not in preview   # 沒有「儲存草稿」
+    response = client.post("/student/internship-resume", data={"action": "save"})
+    assert response.status_code == 302 and "closed=1" in response.headers["Location"]
+    with younger.app_context():
+        from app.models import AuditLog
+        assert AuditLog.query.filter_by(action="student.internship_resume_save").count() == 0
 
 
 def test_resume_page_lists_my_records_with_school_sections(app):
@@ -352,8 +356,10 @@ def test_school_plan_and_resume_format_link_to_the_school_originals(app):
     page = client.get("/student/dashboard").get_data(as_text=True)
     subject_list = 'href="https://im.ukn.edu.tw/p/405-1028-609,c82-1.php"'
     overview = _year_folders(client)  # F2：各年級的規劃連結搬到總覽的資料夾
-    assert page.count(subject_list) == 1 and overview.count(subject_list) == 5  # 首頁路線下方一次；總覽五個年級各一次
-    assert page.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 1  # 路線下方
+    # 首頁路線下方一次＋12-01 規劃卡點開的五個「學校專 N 的規劃」各一次；總覽五個年級各一次
+    assert page.count(subject_list) == 6 and overview.count(subject_list) == 5
+    assert page.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 2  # 路線下方＋專四規劃卡
+    assert 'id="year-plan-4"' in page and 'data-year-plan="4"' in page
     assert overview.count('href="https://im.ukn.edu.tw/p/405-1028-2626,c1193.php?Lang=zh-tw"') == 1  # 專四
     resume_page = client.get("/student/internship-resume").get_data(as_text=True)
     assert 'href="https://im.ukn.edu.tw/p/405-1028-7223,c1193.php?Lang=zh-tw"' in resume_page

@@ -779,3 +779,27 @@
     });
   }
 })();
+
+/* 2026-12-01 使用者：自傳四段之外可以「＋ 新增段落」（最多 6 段，和後端 EXTRA_LIMIT 一樣）；按「儲存草稿」或下載才算數 */
+(() => {
+  const box = document.querySelector("[data-bio-extras]");
+  const add = document.querySelector("[data-bio-extra-add]");
+  const template = document.querySelector("[data-bio-extra-template]");
+  if (!box || !template) return;
+  const MAX = 6;
+  const refresh = () => { if (add) add.disabled = box.querySelectorAll("[data-bio-extra]").length >= MAX; };
+  add?.addEventListener("click", () => {
+    if (box.querySelectorAll("[data-bio-extra]").length >= MAX) return;
+    box.append(template.content.cloneNode(true));
+    const blocks = box.querySelectorAll("[data-bio-extra]");
+    blocks[blocks.length - 1].querySelector("input")?.focus();
+    refresh();
+  });
+  box.addEventListener("click", (event) => {
+    const remove = event.target.closest("[data-bio-extra-remove]");
+    if (!remove) return;
+    remove.closest("[data-bio-extra]")?.remove();
+    refresh();
+  });
+  refresh();
+})();

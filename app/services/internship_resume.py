@@ -268,7 +268,18 @@ def read_choices(form, options):
     texts = {key: (form.get(f"text_{key}") or "").strip()[:TEXT_LIMIT] for key, _ in SECTIONS}
     bio_mode = "free" if form.get("bio_mode") == "free" else "guided"
     texts["free"] = (form.get("text_free") or "").strip()[:TEXT_LIMIT]
-    return {"credentials": credentials, "experiences": experiences, "texts": texts, "bio_mode": bio_mode}
+    # 12-01 使用者：「改成可以讓學生自由填寫或者增加段落」——四段之外自己加的段落（標題＋內容），最多 EXTRA_LIMIT 段
+    extras = []
+    for title, text in zip(form.getlist("extra_title"), form.getlist("extra_text")):
+        title, text = (title or "").strip()[:EXTRA_TITLE_LIMIT], (text or "").strip()[:TEXT_LIMIT]
+        if title or text:
+            extras.append({"title": title, "text": text})
+    return {"credentials": credentials, "experiences": experiences, "texts": texts, "bio_mode": bio_mode,
+            "extras": extras[:EXTRA_LIMIT]}
+
+
+EXTRA_LIMIT = 6
+EXTRA_TITLE_LIMIT = 40
 
 
 GUIDE_LINES = ("自傳下列各項內容請參酌使用，亦可自行書寫。", "家庭生活", "求學經過、社團活動。",
@@ -285,6 +296,8 @@ def autobiography_blocks(choices):
         if key == "skill":
             lines = [f"證照：{item['name']}" for item in choices["credentials"]] + lines
         blocks.append((title, choices["texts"].get(key, ""), lines))
+    for extra in choices.get("extras") or []:   # 學生自己加的段落接在四段後面
+        blocks.append((extra.get("title", ""), extra.get("text", ""), []))
     return blocks
 
 

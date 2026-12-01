@@ -75,7 +75,8 @@
     {% if cloud_state == "drive" %}<p class="notice" role="status">已把這一份實習履歷（Word）存到你的 Google 雲端硬碟。</p>
     {% elif cloud_state == "local" %}<p class="notice notice--warn" role="status">你的 Google 雲端硬碟還沒連線，這一份先存在系統裡（本機）。連線後再按一次「存到我的雲端」就會存到雲端硬碟。</p>
     {% elif cloud_state == "fail" %}<p class="alert" role="alert">這次沒存成功，草稿還在，請稍後再按一次。</p>{% endif %}
-    {% if closed %}<p class="notice" role="status" data-resume-closed>專五起實習履歷改成唯讀：不能再存新版或傳給導師，導師看到的是你專四最後存的那一份。你仍可以查看、下載 Word{% if request.args.get("closed") %}（剛才的修改沒有存）{% endif %}。</p>{% endif %}
+    {% if preview %}<p class="notice" role="status" data-resume-preview><span aria-hidden="true">🔒</span> <b>實習履歷在專四上學期才正式繳交。</b>現在可以先看看學校格式長什麼樣子：把右邊「我的資料」拖進去、下載 Word 看看。試填的內容不會存，也不會傳給導師{% if request.args.get("closed") %}（剛才的修改沒有存）{% endif %}。</p>
+    {% elif closed %}<p class="notice" role="status" data-resume-closed>專五起實習履歷改成唯讀：不能再存新版或傳給導師，導師看到的是你專四最後存的那一份。你仍可以查看、下載 Word{% if request.args.get("closed") %}（剛才的修改沒有存）{% endif %}。</p>{% endif %}
     {% if just_saved %}<p class="notice" role="status">已儲存草稿。{% if share_note %}{{ share_note }}，現在只有你自己看得到。{% else %}導師可以在你的學生頁看到這一份（唯讀）。{% endif %}</p>{% endif %}
     <div class="rz-bar rz-editonly">
       <p class="small muted" data-resume-count></p>
@@ -223,6 +224,7 @@
             <p class="rz-bio-assist__note" role="status" aria-live="polite" data-bio-note></p>
             <p class="rz-bio-assist__success" role="status" aria-live="polite" data-bio-success></p>
           </div>
+          <p class="rz-bio-field-note rz-editonly" data-no-tip>自傳可以照學校建議的四段寫，也可以把「撰寫方式」改成「自由撰寫」整篇自己寫；四段之外想多寫，按最下面「＋ 新增段落」自己取標題。</p>
           <label>撰寫方式 <select name="bio_mode" data-bio-mode>
             <option value="guided"{% if not saved or saved.get("bio_mode", "guided") == "guided" %} selected{% endif %}>參考學校建議段落</option>
             <option value="free"{% if saved and saved.get("bio_mode") == "free" %} selected{% endif %}>自由撰寫</option>
@@ -241,6 +243,17 @@
             <div class="resume-section__preview" data-section-preview="{{ section.key }}" aria-live="polite"></div>
           </div>
           {% endfor %}
+          {# 12-01 使用者：「可以讓學生自由填寫或者增加段落」——四段之外自己加的段落，下載的 Word 接在四段後面 #}
+          {% macro extra_block(title="", text="") %}
+          <div class="resume-section rz-bio rz-bio--extra" data-bio-extra>
+            <label class="resume-section__title">段落標題 <input class="rz-input rz-input--wide" name="extra_title" value="{{ title }}" maxlength="40" placeholder="例如：參加過的專案、我為什麼想來實習"></label>
+            <textarea name="extra_text" rows="5" maxlength="3000" aria-label="段落內容" placeholder="這一段的內容">{{ text }}</textarea>
+            {% if not closed or preview %}<button type="button" class="button button--small button--quiet rz-editonly" data-bio-extra-remove>拿掉這一段</button>{% endif %}
+          </div>
+          {% endmacro %}
+          <div data-bio-extras>{% for extra in (saved.get("extras") if saved else []) or [] %}{{ extra_block(extra.title, extra.text) }}{% endfor %}</div>
+          {% if not closed or preview %}<p class="rz-addbar rz-editonly"><button type="button" class="button button--small button--line" data-bio-extra-add>＋ 新增段落</button></p>{% endif %}
+          <template data-bio-extra-template>{{ extra_block() }}</template>
           </div>
                     <label class="resume-section rz-bio" data-bio-format="free">自傳內容
             {% if not closed %}<button class="button rz-mobile-save" type="submit" name="action" value="save">儲存草稿</button>{% endif %}

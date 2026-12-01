@@ -239,6 +239,15 @@ def test_locked_pages_opened_by_url_show_the_lock_note(tmp_path, category):
     assert "data-lock-notice" not in _html(login(_app(tmp_path / "g5", grade=5)), f"/student/portfolio?category={category}")
 
 
+@pytest.mark.parametrize("category", ["internship", "project"])
+def test_locked_pages_still_open_for_viewing_and_adding(tmp_path, category):
+    """12-01 使用者：「還是讓他看好了，不然都不能用」——還沒到年級照樣看得到、可以先新增；提示用鎖頭。"""
+    client = login(_app(tmp_path, grade=3))
+    page = _html(client, f"/student/portfolio?category={category}")
+    assert f"/student/portfolio/new?category={category}" in page and "🔒" in page and "先看、先記錄" in page
+    assert client.get(f"/student/portfolio/new?category={category}").status_code == 200
+
+
 def test_page_titles_keep_old_names_when_switch_is_off(tmp_path):
     page = _html(login(_app(tmp_path, on=False)), "/student/portfolio?category=project")
     assert re.search(r'<h1[^>]*>專題與作品集</h1>', page)

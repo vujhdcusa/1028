@@ -1543,9 +1543,12 @@ try {
     while (node && node !== main && !anchor) {
       let prev = node.previousElementSibling;
       while (prev && !anchor) {
-        if (prev.matches && prev.matches("[data-tip-block]")) { /* 收進頁首「?」的整塊，裡面的標題不接別人的說明 */ }
+        if (prev.matches && prev.matches("[data-tip-block], dialog, [data-no-tip]")) { /* 收進「?」的整塊、對話框、不收說明的區塊：裡面的標題不接別人的說明 */ }
         else if (/^H[1-4]$/.test(prev.tagName)) anchor = prev;
-        else if (prev.querySelector) { const h = prev.querySelector("h1, h2, h3, h4"); if (h && !prev.contains(p)) anchor = [...prev.querySelectorAll("h1, h2, h3, h4")].pop(); }
+        else if (prev.querySelector && !prev.contains(p)) {
+          const usable = [...prev.querySelectorAll("h1, h2, h3, h4")].filter((h) => !h.closest("[data-tip-block], dialog, [data-no-tip]"));
+          if (usable.length) anchor = usable.pop();
+        }
         prev = prev.previousElementSibling;
       }
       node = node.parentElement;

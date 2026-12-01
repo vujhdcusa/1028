@@ -240,3 +240,29 @@
     refresh();
   }
 })();
+
+/* 2026-12-01 使用者：「路線圖是依據從這裡延伸出來的細項」——點規劃卡打開那一年的學校規劃（課、證照、課程檢核、
+   實習或專題流程、沒過怎麼辦）。沒有 JS 或瀏覽器不支援 dialog 時，照原本連到那一年的資料。 */
+(() => {
+  let opener = null;
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-year-plan]");
+    if (!trigger) return;
+    const dialog = document.getElementById(`year-plan-${trigger.dataset.yearPlan}`);
+    if (!dialog || typeof dialog.showModal !== "function") return;
+    event.preventDefault();
+    event.stopPropagation();
+    opener = trigger;
+    dialog.showModal();
+    dialog.querySelector("[data-year-plan-close]")?.focus();
+  }, true);
+  document.querySelectorAll("dialog.year-plan").forEach((dialog) => {
+    dialog.querySelector("[data-year-plan-close]")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {       // 點視窗外面（背景）關閉
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    });
+    dialog.addEventListener("close", () => { opener?.focus(); });
+  });
+})();

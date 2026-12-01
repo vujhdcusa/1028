@@ -42,6 +42,10 @@
     <h3 class="h3 mt-1">{{ title }}</h3>
     <p class="version-text">{{ saved.texts.get(key) or "（空白）" }}</p>
     {% endfor %}
+    {% for extra in saved.get("extras") or [] %}
+    <h3 class="h3 mt-1">{{ extra.title or "（學生自己加的段落）" }}</h3>
+    <p class="version-text">{{ extra.text or "（空白）" }}</p>
+    {% endfor %}
     <p class="small muted">放進去的證照 {{ saved.credentials|length }} 筆、經歷 {{ saved.experiences|length }} 筆（內容見下載的 Word）。</p>
     {% endif %}
   </section>

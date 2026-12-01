@@ -235,7 +235,7 @@
   </section>
   {# 五年路線：畫到「你在這裡」。2026-11-17 移到頁面最底下，點一站，下面的五年資料夾就打開那一年。 #}
   <section class="route-map" aria-label="我的五年路線，目前在{{ home.grade_label }}" data-tour="這條路是你的五年，小人物站在今年。" data-tour-order="4">
-    <h2 class="route-map__heading">你走到{{ home.grade_label }}了。<small>點選年級或規劃卡，查看校方出處和你的佐證。</small></h2>
+    <h2 class="route-map__heading">你走到{{ home.grade_label }}了。<small>點規劃卡，看學校這一年的課、檢核、流程和出處；點年級看你的資料。</small></h2>
     <ul class="route-legend" aria-label="路線圖例">
       <li><span class="route-legend__past" aria-hidden="true"></span>已走過</li>
       <li><span class="route-legend__now" aria-hidden="true"></span>目前年級</li>
@@ -297,7 +297,7 @@
     {% for stop in home.stops %}
     {% set x, y = stop_xy[loop.index0] %}
     {% if stop.plan %}
-    <a href="{{ folder_href }}{% if overview_on %}?grade={{ stop.grade }}{% else %}" data-open-year="{{ stop.grade }}{% endif %}" class="route-note route-note--{{ 'up' if y < 200 else 'down' }} route-note--{{ stop.state }}"
+    <a href="{{ folder_href }}{% if overview_on %}?grade={{ stop.grade }}{% else %}" data-open-year="{{ stop.grade }}{% endif %}" data-year-plan="{{ stop.grade }}" class="route-note route-note--{{ 'up' if y < 200 else 'down' }} route-note--{{ stop.state }}"
        style="--year: var(--year-{{ stop.grade }}); left: {{ x / 10 }}%; {% if y < 200 %}bottom: {{ ((route_h - y + 34) / route_h * 100) | round(2) }}%{% else %}top: {{ ((y + 66) / route_h * 100) | round(2) }}%{% endif %};">
       <b>學校{{ stop.label }}的規劃</b>
       <span>{{ stop.plan.todo }}</span>
@@ -318,9 +318,39 @@
           {% if stop.state == "now" %}<span class="route-list__here">你在這裡</span>{% endif %}
           {% if stop.plan %}<span class="route-list__plan">{{ stop.plan.todo }}</span>{% endif %}
         </a>
+        {% if stop.plan %}<button type="button" class="route-list__more" data-year-plan="{{ stop.grade }}">看學校{{ stop.label }}規劃 ›</button>{% endif %}
       </li>
       {% endfor %}
     </ol>
+    {# 12-01：點規劃卡打開這一年的完整規劃——課、證照、課程檢核、實習或專題流程（連學校最新公告）、沒過怎麼辦；
+       沒有 JavaScript 時規劃卡照原本連到這一年的資料。內容來自 five_year_plan.SCHOOL_YEAR_PLAN 與 im_news.year_details()。 #}
+    {% for stop in home.stops %}{% if stop.plan %}
+    {% set extra = year_details.get(stop.grade, {}) if year_details else {} %}
+    <dialog class="year-plan" id="year-plan-{{ stop.grade }}" data-no-tip aria-labelledby="year-plan-title-{{ stop.grade }}" style="--year: var(--year-{{ stop.grade }});">
+      <div class="year-plan__head">
+        <h2 id="year-plan-title-{{ stop.grade }}">學校{{ stop.label }}的規劃</h2>
+        <button type="button" class="year-plan__close" data-year-plan-close aria-label="關閉">×</button>
+      </div>
+      <div class="year-plan__body">
+        <p class="year-plan__todo"><b>{{ stop.plan.todo }}</b></p>
+        {% if stop.plan.tip %}<p>{{ stop.plan.tip }}</p>{% endif %}
+        {% if stop.plan.courses %}<h3>這一年的專業必修</h3>
+        <ul class="year-plan__chips">{% for c in stop.plan.courses %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+        {% if stop.plan.certs %}<h3>可以考的證照</h3>
+        <ul class="year-plan__chips">{% for c in stop.plan.certs %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+        {% if extra.checks %}<h3>課程檢核（這一年的課要過科上檢核）</h3>
+        <ul class="year-plan__list">{% for course in extra.checks %}<li><b>{{ course.name }}</b>{% if course.year %}<small>（{{ course.year }} 學年度公告）</small>{% endif %}
+          <ul>{% for item in course["items"] %}<li><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title }} ↗</a></li>{% endfor %}</ul></li>{% endfor %}</ul>{% endif %}
+        {% if extra.stages %}<h3>{{ extra.stage_title }}（照學校公告順序）</h3>
+        <ol class="year-plan__list">{% for stage in extra.stages %}<li><b>{{ stage.label }}</b>
+          {% if stage.item %}<a href="{{ stage.item.url }}" target="_blank" rel="noopener noreferrer">{{ stage.item.title }} ↗</a>{% elif not stage.has_notice %}<a href="https://im.ukn.edu.tw/p/412-1028-1193.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">資管科實習表格 ↗</a>{% endif %}</li>{% endfor %}</ol>{% endif %}
+        <h3>有科目沒過？</h3>
+        <p>重補修、補考、成績更正要填的表單，整理在<a href="{{ url_for('student.learning_profile') }}">成績單</a>頁標題旁的「?」。</p>
+        <p class="small muted">出處：{% for name, url in stop.plan.sources %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a>{% if not loop.last %}、{% endif %}{% endfor %}{% if extra.checks or extra.stages %}、<a href="https://im.ukn.edu.tw/p/403-1028-16-1.php?Lang=zh-tw" target="_blank" rel="noopener">資管科最新活動訊息</a>{% endif %}。各屆開課學年可能不同，以自己那一屆的科目表為準。</p>
+        <a class="button" href="{{ folder_href }}{% if overview_on %}?grade={{ stop.grade }}{% endif %}">看我{{ stop.label }}的資料 →</a>
+      </div>
+    </dialog>
+    {% endif %}{% endfor %}
     <nav class="place-grid" aria-label="主要功能">
       {% for key, label, href, cx, cy, color in places %}
       <a class="place-grid__item" href="{{ href }}" style="--c: {{ color }};">{{ label }}</a>

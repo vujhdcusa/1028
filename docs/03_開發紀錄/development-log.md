@@ -1,3 +1,24 @@
+﻿## 2026-12-01｜Claude｜首頁規劃卡點開看細項、還沒到年級照樣能看、實習履歷試填與自傳新增段落
+
+- 公開站 5097 中午停掉（12:06:58 之後沒有程式監聽，紀錄沒有錯誤，原因查不到；舊紀錄另存 `site5097-1201-stopped-1206.log`），照原版本 f01a3b0f 重新啟動，本機與公開網址都回 200。
+- 首頁五年路線（使用者：「這樣學弟妹才會知道路線圖是依據從這裡延伸出來的細項」）：點規劃卡打開「學校專 N 的規劃」——這一年的專業必修、證照、提醒、對到的課程檢核公告（專二網頁設計、專三 Java…）、專四實習流程、專五專題審查流程、沒過怎麼辦（連成績單頁「?」）、出處；手機版每年多一顆「看學校專 N 規劃」。`im_news.year_details()`、`main._year_details()`、`home-desk.js`。
+- 上鎖：使用者先選「完全鎖住」，後改「還是讓他看好了，不然都不能用，他們反而會好奇怎麼做」——企業實習、實務專題照 11-29 可以先看先記錄，提示改成鎖頭。
+- 實習履歷：專四以前改成「試填」（使用者：「履歷長甚麼樣子」）——看得到學校格式、可拖資料、可下載 Word，和專五唯讀一樣不存檔、不傳導師。
+- 實習自傳：原本已有「撰寫方式：自由撰寫」但學生沒發現，加一行說明；新增「＋ 新增段落」（自己取標題，最多 6 段，下載的 Word 接在四段後面，導師頁也看得到）；小助手的實習知識補上這兩點。
+- 順便修正：
+  - 「我的資料・卡片在這」按鈕在深色模式變成淺底白字，改固定深底白字白框。
+  - `components.js` 的區塊說明不再接到對話框或整塊說明裡的標題。
+- 修改檔案：
+  - 程式：`app/services/im_news.py`、`app/services/internship_resume.py`、`app/services/internship_resume_draft.py`、`app/routes/main.py`、`app/routes/student.py`。
+  - 模板：`app/templates/student_home.html`、`student_portfolio.html`、`student_internship_resume.html`、`teacher_internship_resume.html`。
+  - 前端：`app/static/js/home-desk.js`、`resume-editor.js`、`components.js`；`app/static/css/design-system.css`、`resume-phone.css`。
+  - 內容：`app/content/knowledge/internship.md`。
+  - 測試：`tests/test_home_desk_resume.py`、`tests/test_student_sidebar_v3.py`、新增 `tests/test_resume_bio_extras.py`。
+- 驗證：
+  - 測試站 1014 寬與 375 寬：規劃卡打開專四、專五內容正確、文字靠左、對話框內沒有多餘「?」、手機按鈕打得開。
+  - 專三帳號看得到試填頁、沒有「儲存草稿」；新增段落可加可拿掉。
+  - 測試：相關測試 420 項通過（2 項略過）；加新增段落後實習履歷相關測試 69 項通過。
+
 ## 2026-12-01｜Claude｜整塊介紹收進頁首「?」：實務專題、企業實習、成績單補救
 
 - 使用者：「收在這裡（頁首的 ?）吧，其餘類似這種的問題一起用」「實習也可以用這種方式介紹」「成績單補救措施、學校的 QA、要填什麼表單」。
