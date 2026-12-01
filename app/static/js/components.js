@@ -165,8 +165,37 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   const maxBytes = Number(zone.dataset.maxBytes);
   const toMB = (bytes) => (bytes / 1024 / 1024).toFixed(1) + "MB";
 
+  // 12-01 使用者：「這裡能做預覽圖片嗎？」選 PDF 時原本只顯示檔名 → 在上傳框下面顯示第一頁（瀏覽器內建的 PDF 檢視）；
+  // 不能在頁面裡顯示 PDF 的手機瀏覽器（例如 Android Chrome）改成「打開 PDF 確認內容」連結
+  let pdfUrl = "";
+  const clearPdf = () => {
+    field.querySelector(".dropzone__pdf")?.remove();
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = "";
+  };
+  const showPdf = (file) => {
+    pdfUrl = URL.createObjectURL(file);
+    const box = document.createElement("div");
+    box.className = "dropzone__pdf";
+    box.dataset.pdfPreview = "";
+    if (navigator.pdfViewerEnabled !== false) {
+      const frame = document.createElement("iframe");
+      frame.src = `${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0`;
+      frame.title = `PDF 預覽：${file.name}`;
+      box.append(frame);
+    } else {
+      const link = document.createElement("a");
+      link.href = pdfUrl; link.target = "_blank"; link.rel = "noopener";
+      link.className = "button button--line button--small";
+      link.textContent = "打開 PDF 確認內容";
+      box.append(link);
+    }
+    zone.insertAdjacentElement("afterend", box);
+  };
+
   const show = () => {
     const file = input.files[0];
+    clearPdf();
     if (preview?.src) URL.revokeObjectURL(preview.src);
     preview?.removeAttribute("src");
     if (preview) preview.hidden = true;
@@ -186,6 +215,8 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
       preview.src = URL.createObjectURL(file);
       preview.hidden = false;
       if (tools) tools.hidden = false;
+    } else if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+      showPdf(file);
     }
   };
 

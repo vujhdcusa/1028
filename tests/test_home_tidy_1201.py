@@ -19,6 +19,15 @@ def test_login_has_forgot_password_but_admin_login_does_not(tmp_path):
     assert "data-forgot-password" not in client.get("/admin/login").get_data(as_text=True)
 
 
+def test_upload_box_previews_pdf_first_page_with_fallback():
+    # 12-01 使用者：選 PDF 時只看到檔名 → 顯示第一頁；不能內嵌 PDF 的瀏覽器給連結；換檔時先清掉舊預覽
+    js = open("app/static/js/components.js", encoding="utf-8").read()
+    assert "const showPdf = (file) =>" in js and "#page=1" in js
+    assert "navigator.pdfViewerEnabled !== false" in js and "打開 PDF 確認內容" in js
+    assert js.index("clearPdf();") < js.index("if (!file) return;", js.index("const show = () =>"))
+    assert ".dropzone__pdf iframe" in open("app/static/css/design-system.css", encoding="utf-8").read()
+
+
 def test_perf_toast_leaves_quickly():
     js = open("app/static/js/perf-guard.js", encoding="utf-8").read()
     assert "}, 6000);" in js and "}, 15000);" not in js

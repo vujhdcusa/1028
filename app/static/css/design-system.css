@@ -868,6 +868,9 @@ fieldset.source-pick + .button { max-width: 100%; }
 .dropzone__hint b { color: var(--accent); font-size: var(--fs-base); }
 .dropzone__preview { max-width: 100%; max-height: 260px; object-fit: contain; pointer-events: none; }
 .dropzone__preview[hidden] { display: none; }
+/* 12-01：選 PDF 時在上傳框下面顯示第一頁（components.js 的 showPdf） */
+.dropzone__pdf { margin-top: .6rem; }
+.dropzone__pdf iframe { display: block; width: 100%; height: min(60vh, 420px); border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .dropzone.is-chosen:has(.dropzone__preview:not([hidden])) .dropzone__hint { display: none; }
 .dropzone.is-error + .dropzone__status { color: var(--danger); font-weight: 600; }
 .dropzone__status:empty { display: none; }
