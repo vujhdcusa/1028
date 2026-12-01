@@ -32,7 +32,6 @@ def test_new_works_form_is_works_form_not_activity_form(client):
     html = client.get("/student/portfolio/new?category=works").get_data(as_text=True)
     assert "<title>新增作品｜" in html  # 導覽列另有「新增經歷」捷徑，所以只看頁面標題
     assert "作品名稱" in html and "活動名稱" not in html
-    assert "作品連結在下一步" in html and "存草稿並貼作品連結" in html
     assert 'name="category" value="works"' in html
     assert "返回作品集" in html and "返回活動與經歷" not in html
 
@@ -79,3 +78,46 @@ def test_own_list_categories_use_their_own_title(tmp_path):
         page = client.get(f"/student/portfolio/new?category={category}").get_data(as_text=True)
         assert f"<title>{title}｜" in page, category
     assert "<title>新增經歷｜" in client.get("/student/portfolio/new?category=activity").get_data(as_text=True)
+
+
+# ---- 12-01 排練：老師說「要先存草稿才能貼連結、才能用 AI」太多步；新增頁直接貼作品網址 ----
+
+def test_new_works_form_has_link_field_and_analyze_button(client):
+    html = client.get("/student/portfolio/new?category=works").get_data(as_text=True)
+    assert 'name="external_url"' in html
+    assert "作品連結在下一步" not in html
+    assert 'name="analyze" value="1"' in html and "存草稿並請小助手分析" in html
+    # 活動表單不出現作品網址欄
+    assert 'name="external_url"' not in client.get("/student/portfolio/new?category=service").get_data(as_text=True)
+
+
+def test_new_works_with_link_saves_link_in_one_step(client):
+    from app.models import PortfolioEvidence
+    response = client.post("/student/portfolio", data={
+        "category": "works", "title": "一步貼連結（測試）", "external_url": "https://github.com/example/fake-demo"})
+    assert response.status_code == 302
+    with client.application_ref.app_context():
+        item = Portfolio.query.filter_by(title="一步貼連結（測試）").one()
+        links = PortfolioEvidence.query.filter_by(portfolio_id=item.id).all()
+        assert [link.external_url for link in links] == ["https://github.com/example/fake-demo"]
+        assert links[0].evidence_type == "link"
+
+
+def test_new_works_analyze_button_goes_straight_to_analysis(client):
+    response = client.post("/student/portfolio", data={
+        "category": "works", "title": "直接分析（測試）", "external_url": "https://github.com/example/fake-demo",
+        "analyze": "1"})
+    with client.application_ref.app_context():
+        item = Portfolio.query.filter_by(title="直接分析（測試）").one()
+        assert item.status == "draft"
+        assert response.headers["Location"].endswith(f"/student/portfolio/{item.id}/analyze")
+
+
+def test_new_works_bad_link_or_analyze_without_link_saves_nothing(client):
+    bad = client.post("/student/portfolio", data={
+        "category": "works", "title": "壞網址（測試）", "external_url": "ftp://example.com/x"})
+    assert "有效 http 或 https 網址" in bad.get_data(as_text=True)
+    empty = client.post("/student/portfolio", data={"category": "works", "title": "沒貼網址（測試）", "analyze": "1"})
+    assert "請先貼作品網址" in empty.get_data(as_text=True)
+    with client.application_ref.app_context():
+        assert Portfolio.query.count() == 0
