@@ -1,0 +1,24 @@
+"""12-01 使用者：首頁不清爽、登入頁沒有「忘記密碼？」。資料僅為合成資料。"""
+from tests.test_cloud_storage_routes import login, make_app
+
+
+def test_home_next_step_above_desk_and_makers_folded(tmp_path):
+    page = login(make_app(tmp_path)).get("/student/dashboard").get_data(as_text=True)
+    assert page.index('id="today-title"') < page.index("data-desk ")          # 下一步在拼圖桌上面
+    fold = page.split("data-maker-fold", 1)[1].split("</details>", 1)[0]
+    assert "＋ 新增或匯入資料" in fold and fold.count("data-make-piece=") == 6
+    assert "從學校缺曠記錄匯入" in fold and "從學校獎懲記錄匯入" in fold
+    stats = page.split('class="today__stats"', 1)[1].split("</p>", 1)[0]
+    assert "<small>" not in stats                                           # 統計列只留數字
+
+
+def test_login_has_forgot_password_but_admin_login_does_not(tmp_path):
+    client = make_app(tmp_path).test_client()
+    page = client.get("/login").get_data(as_text=True)
+    assert "data-forgot-password" in page and "忘記密碼？" in page and "導師或系統管理員" in page
+    assert "data-forgot-password" not in client.get("/admin/login").get_data(as_text=True)
+
+
+def test_perf_toast_leaves_quickly():
+    js = open("app/static/js/perf-guard.js", encoding="utf-8").read()
+    assert "}, 6000);" in js and "}, 15000);" not in js

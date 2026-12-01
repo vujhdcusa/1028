@@ -61,7 +61,8 @@
     close.addEventListener("click", function () { box.remove(); });
     box.appendChild(undo); box.appendChild(close);
     document.body.appendChild(box);
-    window.setTimeout(function () { if (box.parentNode) { box.remove(); } }, 15000);
+    // 12-01 使用者：報告投影時不要一直卡在畫面上，6 秒自己消失（原本 15 秒）
+    window.setTimeout(function () { if (box.parentNode) { box.remove(); } }, 6000);
   }
 
   function degrade() {

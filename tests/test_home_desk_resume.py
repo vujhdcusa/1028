@@ -92,7 +92,8 @@ def test_home_page_shows_sheets_dialog_and_bottom_route(app):
     assert "data-sheet-doc" in page and 'data-title="資訊社社課"' in page
     assert "js/home-desk.js" in page and "css/student-v2/home-desk.css" in page
     # 紙張在最上面，「今天先完成哪一步」縮在紙張下面，五年路線在最底下
-    assert page.index("data-desk ") < page.index('id="today-title"') < page.index('class="route-map"') < page.index('id="folders-link"')
+    # 12-01 使用者：「今天先完成哪一步」移到拼圖桌上面
+    assert page.index('id="today-title"') < page.index("data-desk ") < page.index('class="route-map"') < page.index('id="folders-link"')
     # F2：各年的詳細規劃（課程、證照）搬到總覽的資料夾；首頁只留路線上的摘要
     assert "上學期交實習申請，下學期去實習" in page
     assert "學校專四的規劃：上學期交實習申請，下學期去實習" in _year_folders(_login(app))

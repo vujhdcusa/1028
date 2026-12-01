@@ -2119,6 +2119,10 @@ html[data-theme="dark"] .tsd-tabs [role=tab][aria-selected="true"] { background:
 
 /* 登入頁密碼眼睛（2026-11-12） */
 .password-field { position: relative; display: block; }
+/* 12-01：登入按鈕下的「忘記密碼？」，點開才看說明 */
+.forgot-password { font-size: var(--fs-sm); color: var(--muted); }
+.forgot-password > summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; width: max-content; }
+.forgot-password > p { margin: .5rem 0 0; }
 .password-field input { width: 100%; padding-right: 2.75rem; }
 .password-field__toggle {
   position: absolute; top: 50%; right: .35rem; transform: translateY(-50%);

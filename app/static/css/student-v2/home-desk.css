@@ -336,6 +336,13 @@ html[data-theme="dark"] .dsheet--thick {
   margin: 0 0 1.1rem;
 }
 
+/* 12-01 使用者：新增六類與兩個匯入收成一顆，點開才出現 */
+.maker-fold { margin: 0 0 1.1rem; text-align: center; }
+.maker-fold > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.maker-fold > summary::-webkit-details-marker { display: none; }
+.maker-fold[open] > summary { margin-bottom: .9rem; }
+.today__note { text-align: center; }
+
 .desk-action-locked {
   position: relative;
   max-width: 100%;

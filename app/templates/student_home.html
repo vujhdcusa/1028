@@ -57,6 +57,17 @@
   <section class="today" aria-labelledby="today-title">
     <h1 id="route-title" class="route-map__title" tabindex="-1">{% if user.display_name %}<span class="route-map__name">{{ user.display_name }}</span>・{% endif %}{{ home.grade_label }}，你在這裡。</h1>
 
+    {# 12-01 使用者：首頁不清爽。最重要的「下一步」原本在拼圖桌和 10 顆按鈕下面要捲才看得到，移到桌子正上方；
+       統計只留數字，說明收成一句小字（共用程式會把它收進標題旁的「?」） #}
+    <h2 id="today-title" class="today__title" data-tour="不知道做什麼？看這一條，照著做就好。" data-tour-order="3">今天先完成哪一步</h2>
+    {% if guide %}{{ guide_deck(guide) }}{% else %}{{ next_card() }}{% endif %}
+    <p class="today__stats">
+      <span>五年累積 <b>{{ home.summary.percent }}%</b></span>
+      <span><a class="today__pending" href="{{ url_for('student.my_files') }}">待確認 <b>{{ home.summary.pending }}</b></a></span>
+      <span>最近成果 <b>{{ home.summary.latest or "還沒有" }}</b></span>
+    </p>
+    <p class="small muted today__note">五年累積只是累積比例，不是錄取機率；待確認是上傳檔與草稿，被導師退回的備審請到<a href="{{ url_for('student.workbench') }}">備審資料</a>看。</p>
+
     {# 11-27：筆數提示移到桌子上方，手機上不會被底部選單和聊天泡泡蓋住 #}
     <p class="desk__center">
       {% if desk.count %}<b class="mono">{{ desk.count }}</b> 筆資料・拖拖看，或點一張打開
@@ -91,7 +102,8 @@
     {# 2026-11-26 指導老師：資料多時不能一張一張點開才知道是什麼。桌面維持原樣，這裡列出整齊的清單 #}
     {% if desk.sheets %}
     <details class="desk-list" data-desk-list>
-      <summary>列出桌上的 {{ desk.sheets|length }} 張紙{% if desk.merged_grades or desk.more %}（共 {{ desk.count }} 筆資料{% if desk.merged_grades %}；所有年級的成績合成一張歷年成績{% endif %}{% if desk.more %}；桌上最多放 {{ desk.sheets|length }} 張最新的，其餘在下面的五年資料夾{% endif %}）{% endif %}</summary>
+      {# 12-01 使用者：括號裡的計算說明太技術，拿掉；桌上放不下的筆數上面 desk__more 那行已經有寫 #}
+      <summary>列出桌上的 {{ desk.sheets|length }} 張紙</summary>
       <ul class="desk-list__items">
         {% for sheet in desk.sheets %}
         <li><a href="{{ sheet.href }}" style="--cat: var(--cat-{{ sheet.key }});"><span class="desk-list__kind">{{ sheet.label }}・{{ sheet.grade_label }}</span><span class="desk-list__title">{{ sheet.title }}</span></a></li>
@@ -123,28 +135,23 @@
       {% endif %}
     </div>
 
-    <nav class="maker-row" aria-label="做一片新的拼圖" data-tour="每留下一筆資料，桌上就多一張紙。" data-tour-order="2">
-      {% for maker in home.makers %}
-      <a class="button button--line button--small maker" href="{{ maker.href }}" data-make-piece="{{ maker.key }}" style="--cat: var(--cat-{{ maker.key }});">
-        <svg class="maker__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ maker_icons[maker.key] }}"/></svg>
-        <span>＋{% if maker.key == "activity" %}<span class="maker__long">手動記</span>活動{% else %}{{ maker.label }}{% endif %}</span>
-      </a>
-      {% endfor %}
-    </nav>
-
-    <nav class="desk-actions" aria-label="匯入學校紀錄">
-      <a class="button button--line button--small" href="{{ url_for('attendance.records') }}">從學校缺曠記錄匯入</a>
-      {# 12-01 走查：原本連到經歷頁 #school-awards-title，那一區已拆走，按了只到頁首 → 改連「匯入獎懲」，和旁邊的缺曠同一種說法 #}
-      <a class="button button--line button--small" href="{{ url_for('award.award_upload_page') }}">從學校獎懲記錄匯入</a>
-    </nav>
-
-    <h2 id="today-title" class="today__title" data-tour="不知道做什麼？看這一條，照著做就好。" data-tour-order="3">今天先完成哪一步</h2>
-    {% if guide %}{{ guide_deck(guide) }}{% else %}{{ next_card() }}{% endif %}
-    <p class="today__stats">
-      <span>五年累積 <b>{{ home.summary.percent }}%</b> <small>只是累積比例，不是錄取機率</small></span>
-      <span><a class="today__pending" href="{{ url_for('student.my_files') }}">待確認 <b>{{ home.summary.pending }}</b></a> <small>上傳檔與草稿；被導師退回的備審請到<a href="{{ url_for('student.workbench') }}">備審資料</a>看</small></span>
-      <span>最近成果 <b>{{ home.summary.latest or "還沒有" }}</b></span>
-    </p>
+    {# 12-01 使用者：桌子下面 10 顆一樣的按鈕太亂。新增六類與兩個匯入收成一顆「＋ 新增或匯入資料」，點開才出現 #}
+    <details class="maker-fold" data-maker-fold>
+      <summary class="button button--line">＋ 新增或匯入資料</summary>
+      <nav class="maker-row" aria-label="做一片新的拼圖" data-tour="每留下一筆資料，桌上就多一張紙。" data-tour-order="2">
+        {% for maker in home.makers %}
+        <a class="button button--line button--small maker" href="{{ maker.href }}" data-make-piece="{{ maker.key }}" style="--cat: var(--cat-{{ maker.key }});">
+          <svg class="maker__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ maker_icons[maker.key] }}"/></svg>
+          <span>＋{% if maker.key == "activity" %}<span class="maker__long">手動記</span>活動{% else %}{{ maker.label }}{% endif %}</span>
+        </a>
+        {% endfor %}
+      </nav>
+      <nav class="desk-actions" aria-label="匯入學校紀錄">
+        <a class="button button--line button--small" href="{{ url_for('attendance.records') }}">從學校缺曠記錄匯入</a>
+        {# 12-01 走查：原本連到經歷頁 #school-awards-title，那一區已拆走，按了只到頁首 → 改連「匯入獎懲」，和旁邊的缺曠同一種說法 #}
+        <a class="button button--line button--small" href="{{ url_for('award.award_upload_page') }}">從學校獎懲記錄匯入</a>
+      </nav>
+    </details>
   </section>
 
   {# 點一張紙打開看內容 #}
