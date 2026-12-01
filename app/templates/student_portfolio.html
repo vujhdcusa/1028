@@ -32,6 +32,7 @@
       <a class="button button--line" href="https://im.ukn.edu.tw/p/404-1028-29646.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">康寧資管科實務專題 ↗</a>
     </div>
   </div>
+  {% if project_basis %}{% include "partials/project_basis.html" %}{% endif %}
   {% elif own_page %}
   <div class="list-head">
     <p>{{ "整理實習的單位、做了什麼和學到什麼。建立後可上傳實習證明、心得，再請 AI 整理摘要。" if active_category == "internship" else "整理重要的作業、報告和作品。建立後可上傳檔案或貼雲端連結，再請 AI 整理摘要。" }}</p>

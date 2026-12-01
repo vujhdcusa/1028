@@ -334,6 +334,61 @@ def _group(items):
     return groups
 
 
+# 2026-12-01 使用者：「實務專題」頁整合專題關卡與課程檢核。專題每人只做一份，但學校分好幾關公告；
+# 課程檢核是另外幾門課各自的審查。只讀本機快取、不連官網。
+PROJECT_STAGES = (
+    ("專題審查申請、初審", r"審查申請|初審"),
+    ("期中審查", r"期中審查(?![\(（]寒修)"),
+    ("期中複評", r"期中複評"),
+    ("寒修", r"寒修"),
+    ("專題競賽暨成果發表會", r"競賽|成果發表"),
+    ("畢業專題書面資料繳交", r"書面"),
+    ("複評", r"(?<!期中)(?<!二次)複評"),
+    ("二次複評", r"二次複評"),
+    ("暑（搶）修", r"暑"),
+)
+
+
+def project_page_data():
+    """回傳 {"stages": [{label, item}], "courses": [{name, year, items}], "fetched_at", "official"}；沒有快取時 stages 的 item 都是 None。"""
+    data = _load() or {}
+    try:
+        hidden = hidden_ids()
+    except Exception:
+        hidden = set()
+    project, course = [], []
+    for item in data.get("items", []):
+        if item.get("id") in hidden:
+            continue
+        kind = classify(item["title"], item.get("source", "activity"))
+        if kind == "project":
+            project.append(item)
+        elif kind == "course":
+            course.append(item)
+    stages = []
+    for label, pattern in PROJECT_STAGES:
+        hits = [item for item in project if re.search(pattern, item["title"])]
+        stages.append({"label": label, "item": max(hits, key=lambda i: i["id"]) if hits else None})
+    subjects = {}
+    for item in course:
+        # 「行動APP開發與上架(寒修)」「…上架課(寒修)」「…上架」是同一門課
+        name = re.sub(r"課$", "", re.sub(r"[\(（](寒修|暑修|搶修)[\)）]", "", _subject(item["title"])))
+        if name:
+            subjects.setdefault(name, []).append(item)
+    courses = []
+    for name, rows in subjects.items():
+        latest_year = max((academic_year(r["title"]) or 0) for r in rows)
+        rows = sorted((r for r in rows if (academic_year(r["title"]) or 0) == latest_year), key=lambda r: r["id"])
+        courses.append({"name": name, "year": latest_year or None, "items": rows, "newest": rows[-1]["id"]})
+    courses.sort(key=lambda c: -c["newest"])
+    fetched = data.get("fetched_at")
+    try:
+        fetched = (datetime.fromisoformat(fetched) + timedelta(hours=8)).strftime("%Y/%m/%d")
+    except (TypeError, ValueError):
+        fetched = None
+    return {"stages": stages, "courses": courses, "fetched_at": fetched, "official": OFFICIAL_LIST}
+
+
 def home_data(background=True):
     data = _load()
     auto = (background and not current_app.config.get("TESTING") and not os.environ.get("PYTEST_CURRENT_TEST")
