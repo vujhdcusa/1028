@@ -207,3 +207,14 @@ def test_chief_student_list_guides_filter_and_read_only_detail(setup):
     # 2026-11-30 走查 W01：年級、班級、畢業狀態收進「篩選」，名單需要處理的排前面
     assert 'data-tour="打學號或姓名找學生；年級、班級、畢業狀態在「篩選」裡。"' in page
     assert 'data-tour="需要處理的排在前面；點姓名看完整資料。"' in page
+
+
+def test_assign_rejects_absurd_school_year(setup):
+    """12-01 防呆：學年度以前負數、99999 都會存進去；現在只收民國 100～200。（僅為測試資料）"""
+    app, ids = setup
+    client = login(app, "chief")
+    for year in (-3, 5, 99999):
+        response = client.post("/staff/classes", data={"teacher_id": ids["t1"], "class_name": "測試甲班", "school_year": year})
+        assert response.status_code == 400
+    with app.app_context():
+        assert ClassAdvisor.query.count() == 0

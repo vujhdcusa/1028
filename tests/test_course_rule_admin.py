@@ -41,3 +41,17 @@ def test_admin_can_create_and_deactivate_course_rule(tmp_path):
     assert response.status_code == 302
     with app.app_context():
         assert CourseRule.query.one().is_active is False
+
+
+def test_course_rule_rejects_negative_credits_and_absurd_year(tmp_path):
+    """12-01 防呆：學分以前可以填負數、學年度不限範圍。（僅為測試資料）"""
+    app = admin_app(tmp_path)
+    client = app.test_client()
+    client.post("/login", data={"username": "admin", "password": "pw"})
+    base = {"school_year": "115", "course_name": "防呆測試課", "category": "專業課程",
+            "requirement_type": "required", "credits": "3"}
+    for bad in ({"credits": "-5"}, {"credits": "100"}, {"school_year": "0"}, {"school_year": "99999"}):
+        response = client.post("/admin/course-rules", data={**base, **bad})
+        assert response.status_code == 400 and "學分要填 0～99" in response.get_data(as_text=True)
+    with app.app_context():
+        assert CourseRule.query.count() == 0

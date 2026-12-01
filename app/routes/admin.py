@@ -61,6 +61,9 @@ def course_rules():
             credits = int(credits_value) if credits_value else None
         except ValueError:
             abort(400, description="學年度與學分要填數字。")
+        # 12-01 防呆：以前學分可以填負數、學年度不限範圍（和成績單確認頁一樣，學分 0～99）
+        if not 1 <= school_year <= 999 or (credits is not None and not 0 <= credits <= 99):
+            abort(400, description="學年度要填 1～999，學分要填 0～99。")
         if not normalized_course_name or not category or requirement_type not in {"required", "elective"}:
             abort(400, description="課程名稱、分類與必選修都要填。")
         if CourseRule.query.filter_by(
@@ -560,6 +563,8 @@ def project_types():
             school_year = int(request.form.get("school_year", ""))
         except ValueError:
             abort(400, description="學年度要填數字。")
+        if not 1 <= school_year <= 999:  # 12-01 防呆：以前負數、超大數字都收
+            abort(400, description="學年度要填 1～999。")
         if not code or not name or ProjectType.query.filter_by(code=code).first():
             abort(400, description="清單類型的代碼與名稱都要填，而且不能和既有的重複。")
         db.session.add(

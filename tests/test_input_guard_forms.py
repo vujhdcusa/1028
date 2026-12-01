@@ -34,3 +34,24 @@ def test_huge_numbers_in_url_show_friendly_400_not_500():
     assert response.status_code == 400
     assert "數字太大或文字太長" in response.get_data(as_text=True)
     assert client.get("/admin/accounts").status_code == 200  # 交易已復原，之後照常
+
+
+def test_project_type_school_year_range():
+    """12-01 防呆：專題類型的學年度以前負數、超大數字都收。"""
+    from app import create_app
+    from app.extensions import db
+    from app.models import ProjectType, User
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "WTF_CSRF_ENABLED": False})
+    with app.app_context():
+        db.create_all()
+        admin = User(username="guard-admin3", display_name="測試管理員", role="admin")
+        admin.set_password("pw")
+        db.session.add(admin)
+        db.session.commit()
+    client = app.test_client()
+    client.post("/admin/login", data={"username": "guard-admin3", "password": "pw"})
+    for year in ("-5", "0", "100000"):
+        response = client.post("/admin/project-types", data={"code": "guard", "name": "防呆測試", "school_year": year})
+        assert response.status_code == 400
+    with app.app_context():
+        assert ProjectType.query.filter_by(code="guard").count() == 0

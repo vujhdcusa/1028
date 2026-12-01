@@ -20,6 +20,8 @@ def add(actor, teacher_id, class_name, school_year):
         raise AssignmentError("請選擇導師帳號")
     if not class_name or not school_year:
         raise AssignmentError("請填寫班級與學年度")
+    if not 100 <= school_year <= 200:  # 12-01 防呆：和畫面一樣只收民國學年度（以前負數、99999 都會存進去）
+        raise AssignmentError("學年度請填民國年，例如 115。")
     if ClassAdvisor.query.filter_by(teacher_id=teacher.id, class_name=class_name, school_year=school_year).first():
         raise AssignmentError("這位導師已經負責這個班級")
     advisor = ClassAdvisor(teacher_id=teacher.id, class_name=class_name, school_year=school_year)
