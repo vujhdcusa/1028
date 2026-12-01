@@ -1184,13 +1184,20 @@ def learning_profile_document_confirm(document_id):
     program = target_program(next_path)
     before = readiness(user, program)
     extraction = document.extraction
+    # 12-02 第三輪驗收（V3-01）：沒有辨識結果時整頁只剩一行英文「document extraction is required」，補的內容也不見。
+    # 改成回到確認頁並用中文說明下一步。
+    review_url = url_for("student.learning_profile_document_review", document_id=document.id,
+                         **({"next": next_path} if next_path else {}))
     if not extraction:
-        return "document extraction is required", 400
+        flash("這份文件還沒有辨識結果，系統沒辦法儲存。請先按「重新辨識」，等結果出來再確認；"
+              "如果一直辨識不出來，請換一張清楚的照片或 PDF 重新上傳。", "warning")
+        return redirect(review_url)
     result = extraction.result_json or {}
     revision = result.get("draft_revision")
     started_updated_at = extraction.updated_at
     if revision and request.form.get("draft_revision") != revision:
-        return "草稿已更新，請重新開啟確認頁面後再儲存。", 409
+        flash("草稿剛剛被更新了（可能在另一個分頁重新辨識過），請看過最新內容後再按一次「確認並儲存」。", "warning")
+        return redirect(review_url)
     try:
         scores_unlocked = request.form.get("scores_unlocked") == "1"
         all_fields_locked = request.form.get("all_fields_locked") == "1"

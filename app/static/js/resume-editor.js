@@ -600,10 +600,15 @@
       return digits ? digits + "節" : "";
     }
     absenceHours.forEach(function (input) {
+      // 已經存成「5節」的格子：點進來先拿掉「節」，直接打字修改才不會被當成文字清空
+      input.addEventListener("focus", function () {
+        input.value = input.value.replace(/節$/, "");
+      });
       input.addEventListener("input", function () {
         // 12-02 夜間走查：打 0.5 會被悄悄變成 05（5 節）。打到小數點或文字時先說明，不要默默合併數字
         if (/[^\d]/.test(input.value)) {
-          input.value = input.value.replace(/[^\d]/g, "");
+          // 12-02 第三輪（V3-02）：只拿掉小數點會把 0.5 合成 05（5 節）。打到小數點或文字就整格清空，請學生重打整數
+          input.value = "";
           input.setCustomValidity("缺曠只能填整數節數（例如 5），不能有小數點或文字。");
           input.reportValidity();
         } else {

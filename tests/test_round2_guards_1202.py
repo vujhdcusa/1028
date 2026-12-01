@@ -30,3 +30,5 @@ def test_announcement_reminder_is_not_sent_twice(tmp_path):
     assert second.status_code == 302 and "message=" in second.headers["Location"]
     with app.app_context():
         assert once > before and Notification.query.count() == once
+
+

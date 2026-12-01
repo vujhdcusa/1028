@@ -104,7 +104,9 @@ def test_versioned_confirmation_rejects_missing_or_stale_token(reviewed_document
     data = {"courses_json": "[]", "credentials_json": "[]"}
     if token is not None:
         data["draft_revision"] = token
-    assert client.post(f"/student/learning-profile/documents/{doc_id}/review/confirm", data=data).status_code == 409
+    response = client.post(f"/student/learning-profile/documents/{doc_id}/review/confirm", data=data)
+    # 12-02 第三輪：草稿被更新時改成回確認頁並用中文說明（原本純文字 409），資料一樣不會存
+    assert response.status_code == 302 and "/review" in response.headers["Location"]
     with app.app_context():
         assert LearningCourseRecord.query.one().course_name == "Reviewed"
         assert CredentialRecord.query.count() == 1
@@ -125,7 +127,9 @@ def test_new_confirmation_replaces_records_only_with_current_revision(reviewed_d
         assert CredentialRecord.query.count() == 0
         assert DocumentExtraction.query.one().status == "confirmed"
     # A second tab must not overwrite the just-confirmed edits.
-    assert client.post(f"/student/learning-profile/documents/{doc_id}/review/confirm", data=data).status_code == 409
+    response = client.post(f"/student/learning-profile/documents/{doc_id}/review/confirm", data=data)
+    # 12-02 第三輪：草稿被更新時改成回確認頁並用中文說明（原本純文字 409），資料一樣不會存
+    assert response.status_code == 302 and "/review" in response.headers["Location"]
 
 
 @pytest.mark.parametrize("suffix,method", [("reanalyze", "post"), ("review", "get"), ("source", "get"),
@@ -256,9 +260,10 @@ def test_actual_previous_draft_cannot_confirm_after_second_analysis(reviewed_doc
     with app.app_context():
         old_token = DocumentExtraction.query.one().result_json["draft_revision"]
     client.post(f"/student/learning-profile/documents/{doc_id}/reanalyze")
-    assert client.post(f"/student/learning-profile/documents/{doc_id}/review/confirm", data={
+    stale = client.post(f"/student/learning-profile/documents/{doc_id}/review/confirm", data={
         "draft_revision": old_token, "courses_json": json.dumps(result()["courses"]), "credentials_json": "[]",
-    }).status_code == 409
+    })
+    assert stale.status_code == 302 and "/review" in stale.headers["Location"]   # 12-02 第三輪：回確認頁說明（原本 409）
     assert client.get(f"/student/learning-profile/documents/{doc_id}/courses/0/source?revision={old_token}").status_code == 409
     with app.app_context():
         assert LearningCourseRecord.query.one().course_name == "Reviewed"
