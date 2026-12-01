@@ -4,11 +4,11 @@
 .achart__head b { font-size: 1.5rem; }
 .achart__stackbar { display: flex; height: 1.4rem; border-radius: 8px; overflow: hidden; gap: 2px; background: rgba(128, 138, 148, .18); }
 .achart__seg { display: block; min-width: 4px; }
-.achart__seg--student, .achart__dot--student { background: var(--accent, #2448c9); }
-.achart__seg--teacher, .achart__dot--teacher { background: var(--ok, #1f8a7a); }
+.achart__seg--student, .achart__dot--student { background: #3b6fd1; }
+.achart__seg--teacher, .achart__dot--teacher { background: #2e9e6b; }
 .achart__seg--staff, .achart__dot--staff { background: #e3a72f; }
 .achart__seg--admin, .achart__dot--admin { background: var(--danger, #c2412d); }
-.achart__dot--login { background: var(--accent, #2448c9); }
+.achart__dot--login { background: #3b6fd1; }
 .achart__dot--upload { background: #e3a72f; }
 .achart__legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .45rem 0 0; padding: 0; list-style: none; font-size: .92rem; }
 .achart__dot { display: inline-block; width: .7rem; height: .7rem; margin: 0 .3rem 0 .15rem; border-radius: 2px; vertical-align: -1px; }
@@ -20,13 +20,13 @@
 .achart__col { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: .2rem; height: 100%; min-width: 0; }
 .achart__col b { font-size: .85rem; }
 .achart__colbar { position: relative; flex: 1; width: 100%; max-width: 2.6rem; }
-.achart__colbar i { position: absolute; inset: auto 0 0 0; background: var(--accent, #2448c9); border-radius: 4px 4px 0 0; opacity: .85; }
+.achart__colbar i { position: absolute; inset: auto 0 0 0; background: #3b6fd1; border-radius: 4px 4px 0 0; opacity: .85; }
 .achart__col small { font-size: .8rem; white-space: nowrap; }
 .achart__line { display: block; width: 100%; height: auto; max-height: 10rem; }
 .achart__gridline { stroke: rgba(128, 138, 148, .3); stroke-width: .6; }
 .achart__path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.achart__path--login { stroke: var(--accent, #2448c9); }
+.achart__path--login { stroke: #3b6fd1; }
 .achart__path--upload { stroke: #e3a72f; stroke-dasharray: 4 3; }
-.achart__pt--login { fill: var(--accent, #2448c9); }
+.achart__pt--login { fill: #3b6fd1; }
 .achart__axis { font-size: 8px; fill: var(--muted, #6a6f78); }
 .achart__say { margin: .9rem 0 0; font-size: 1.02rem; line-height: 1.7; }
