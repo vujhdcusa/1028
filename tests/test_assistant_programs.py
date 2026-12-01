@@ -66,6 +66,15 @@ def test_find_school_by_short_name_department_and_targets(app):
         assert mentioned_programs("重修要怎麼選課？", user) == ([], [])
 
 
+def test_no_target_picks_info_management_not_accounting_information(app):
+    """12-02 公開站實測：沒選目標的學生問「北商特色」，多列了「會計資訊系」（名稱也有「資訊」）。只該列資管。"""
+    with app.app_context():
+        StudentTarget.query.delete()
+        db.session.commit()
+        found, _ = mentioned_programs("北商特色是什麼？", student(app))
+        assert names(found) == ["國立臺北商業大學 資訊管理系"]
+
+
 def test_program_questions_are_answered_from_data_without_ai(app):
     with app.app_context():
         user = student(app)

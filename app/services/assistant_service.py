@@ -278,6 +278,18 @@ def _school_core(name):
     return core
 
 
+# 沒提科系時，依序找最接近資管科的科系；找到一層就停（12-02「北商特色」多列了「會計資訊系」，因為名稱也有「資訊」）。
+INFO_DEPT_ORDER = (("資訊管理", "資管"), ("資訊工程", "資工"), ("資訊",))
+
+
+def _closest_info_programs(programs):
+    for words in INFO_DEPT_ORDER:
+        found = [p for p in programs if any(w in (p.department_name or "") for w in words)]
+        if found:
+            return found
+    return []
+
+
 def mentioned_programs(question, user=None):
     """問題提到的校系（最多 3 個），回傳 (校系清單, 系統裡沒有的學校名稱清單)。
     - 問題提到科系（資管、會資…）就只取那個科系；沒提科系時，有選這間學校當目標就只取目標校系，否則取資訊相關科系。
@@ -322,8 +334,7 @@ def mentioned_programs(question, user=None):
             if any(p.school_name == school for p in own):
                 continue
             mine = [p for p in programs if p.school_name == school]
-            info = [p for p in mine if "資訊" in (p.department_name or "") or "資管" in (p.department_name or "")]
-            picked += info or mine[:1]
+            picked += _closest_info_programs(mine) or mine[:1]
         candidates = picked
     chosen, seen = [], set()
     for p in candidates:  # 目標校系排前面，其餘 published_programs 已是新學年度在前
