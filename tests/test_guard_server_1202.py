@@ -130,7 +130,7 @@ def test_admin_sort_orders_lengths_and_stage():
     with app.app_context():
         template_id = RequirementTemplate.query.one().id
     item = {"title": "測試項目", "stage": "midterm", "sort_order": "0"}
-    for data in ({"title": long}, {"description": long}, {"stage": "hack"}, {"sort_order": "-1"}):
+    for data in ({"title": long}, {"description": long}, {"stage": "hack"}, {"sort_order": "-1"}, {"is_required": "maybe"}):
         assert client.post(f"/admin/templates/{template_id}/items", data={**item, **data}).status_code == 400
     assert client.post(f"/admin/templates/{template_id}/items", data=item).status_code == 302
     with app.app_context():

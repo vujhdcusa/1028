@@ -667,6 +667,8 @@ def create_requirement_item(template_id):
     if stage not in REQUIREMENT_STAGES:  # 12-02 夜間走查（S1-14）：階段填 hack 也照存
         abort(400, description="階段只能選期中、第一次複評或第二次複評。")
     sort_order = _sort_order(request.form.get("sort_order"))
+    if request.form.get("is_required", "on") not in ("on", "off"):  # 12-02 夜間走查：性質亂填以前默默當選填
+        abort(400, description="性質只能選必填或選填。")
     db.session.add(
         RequirementItem(
             template_id=template.id,
