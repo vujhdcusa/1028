@@ -18,6 +18,7 @@
     <div><h1>{{ user.display_name|teacher_title }}</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}先看等你確認的備審和有缺口的學生，其他內容從下面的入口或上方分頁進去。</p></div>
   </header>
   {% include "partials/today_todo.html" %}
+  {% include "partials/teacher_chart.html" %}
   {% include "partials/announcement_home.html" %}
   {% include "partials/teacher_class_filter.html" %}
   <form method="post" action="{{ url_for('main.teacher_class_summary') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="class_name" value="{{ selected_class }}"><button class="button button--small button--line" type="submit">產生目前班級的資料摘要</button><small>僅傳送匿名總數，資料少於 5 人時只顯示本機統計；不包含缺曠。</small></form>

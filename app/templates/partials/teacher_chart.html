@@ -1,0 +1,44 @@
+{# 12-01 使用者：導師這邊也要有統計圖。左邊圓餅＝班上學生的畢業門檻狀態；右邊橫條＝備審送審件數；一句判斷跟著數字變。
+   資料都是工作台原本就有的 grad（graduation_case_service.class_overview）、review_counts、attention，這裡只負責畫。純 SVG／HTML。 #}
+{% if grad and grad.total %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/teacher-attention.css') }}">
+{% set parts = [("gap", "有缺口", grad.gap), ("data", "資料待確認", grad.data), ("other", "修課中", grad.other), ("met", "已達門檻", grad.met)] %}
+{% set review_max = [review_counts.pending, review_counts.returned, review_counts.confirmed, 1]|max %}
+<section class="work-panel tchart" data-teacher-chart aria-labelledby="tchart-title">
+  <h2 id="tchart-title">班級一眼看</h2>
+  <div class="tchart__body">
+    <figure class="tchart__pie">
+      <svg viewBox="0 0 42 42" role="img" aria-label="畢業門檻狀態：{% for key, label, count in parts %}{{ label }} {{ count }} 位{% if not loop.last %}、{% endif %}{% endfor %}">
+        <circle class="tchart__ring" cx="21" cy="21" r="15.915"></circle>
+        <g transform="rotate(-90 21 21)">
+          {% set at = namespace(off=0) %}
+          {% for key, label, count in parts %}{% if count %}
+          {% set share = count * 100 / grad.total %}
+          <circle class="tchart__slice tchart__slice--{{ key }}" cx="21" cy="21" r="15.915" pathLength="100" stroke-dasharray="{{ '%.2f'|format([share - 0.8, 0.5]|max) }} {{ '%.2f'|format(100 - [share - 0.8, 0.5]|max) }}" stroke-dashoffset="{{ '%.2f'|format(100 - at.off) }}"><title>{{ label }} {{ count }} 位</title></circle>
+          {% set at.off = at.off + share %}
+          {% endif %}{% endfor %}
+        </g>
+        <text class="tchart__num" x="21" y="21.5" text-anchor="middle">{{ grad.total }}</text>
+        <text class="tchart__cap" x="21" y="27" text-anchor="middle">位學生</text>
+      </svg>
+    </figure>
+    <div class="tchart__side">
+      <ul class="tchart__legend">
+        {% for key, label, count in parts %}{% if count %}<li><i class="tchart__dot tchart__dot--{{ key }}" aria-hidden="true"></i>{{ label }} <b>{{ count }}</b></li>{% endif %}{% endfor %}
+      </ul>
+      <div class="tchart__bars" aria-label="備審送審件數">
+        {% for key, label in [("pending", "待審"), ("returned", "已退回"), ("confirmed", "已確認")] %}
+        <div class="tchart__row"><span class="tchart__label">{{ label }}</span><span class="tchart__bar"><i class="tchart__fill tchart__fill--{{ key }}" style="width: {{ review_counts[key] * 100 / review_max }}%"></i></span><b>{{ review_counts[key] }} 件</b></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <p class="tchart__say" data-teacher-say>
+    {%- if review_counts.pending %}有 <b>{{ review_counts.pending }}</b> 件備審等你確認，先處理這個。{% endif -%}
+    {%- if grad.gap %} 畢業門檻有缺口的有 <b>{{ grad.gap }}</b> 位{% if attention %}，需要關心的共 {{ attention|length }} 位{% endif %}。
+    {%- elif grad.data %} 沒有人有缺口；{{ grad.data }} 位的資料還沒補齊，判斷不出來。
+    {%- elif not review_counts.pending %} 目前沒有人有缺口，也沒有備審等你確認。{% endif -%}
+    {%- if review_counts.returned %} 另有 {{ review_counts.returned }} 件退回後還在等學生修改。{% endif -%}
+  </p>
+</section>
+{% endif %}
