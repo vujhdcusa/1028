@@ -50,6 +50,13 @@ def post_login(client, path, username, password="pw"):
     return client.post(path, data={"username": username, "password": password})
 
 
+def outside(client):
+    """測試用戶端預設是 127.0.0.1、localhost，等於直接在伺服器電腦上開；12-01 起管理員在那裡不受鎖定。
+    要測公開網址的鎖定，就把位址改成外面的。"""
+    client.environ_base.update({"REMOTE_ADDR": "203.0.113.7"})
+    return client
+
+
 def logged_in_role(client):
     with client.session_transaction() as sess:
         user_id = sess.get("user_id")
@@ -199,7 +206,7 @@ def test_single_page_admin_needs_second_step():
 
 def test_single_page_locks_admin_without_telling_the_account_exists():
     app = make_app()
-    client = app.test_client()
+    client = outside(app.test_client())
     nobody = app.test_client()
     other_ip = {"REMOTE_ADDR": "10.1.1.1"}
     for _ in range(7):
@@ -217,7 +224,7 @@ def test_single_page_locks_admin_without_telling_the_account_exists():
 
 def test_lock_made_on_admin_page_also_applies_to_the_single_page():
     app = make_app()
-    client = app.test_client()
+    client = outside(app.test_client())
     for _ in range(5):
         post_login(client, "/admin/login", "admin", "wrong")
     assert _answer(post_login(client, "/login", "admin")) == (401, "帳號或密碼錯誤")
@@ -232,7 +239,7 @@ def test_lock_made_on_admin_page_also_applies_to_the_single_page():
 @pytest.mark.parametrize("username", ["admin", "stu", "nobody"])
 def test_single_page_ip_block_counts_every_account_the_same(username):
     app = make_app()
-    client = app.test_client()
+    client = outside(app.test_client())
     for _ in range(30):
         assert _answer(post_login(client, "/login", username, "wrong")) == (401, "帳號或密碼錯誤")
     assert post_login(client, "/login", username, "wrong").status_code == 429
@@ -262,7 +269,7 @@ def test_single_page_keeps_school_network_rule_for_admin():
 
 def test_admin_password_locks_after_five_failures():
     app = make_app()
-    client = app.test_client()
+    client = outside(app.test_client())
     for _ in range(4):
         assert post_login(client, "/admin/login", "admin", "wrong").status_code == 401
     assert post_login(client, "/admin/login", "admin", "wrong").status_code == 429  # 第 5 次直接告知已鎖

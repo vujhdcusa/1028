@@ -135,15 +135,20 @@ def _shared_login():
     學生與教職員不鎖帳號（2026-11-12 使用者決定：學號容易被別人知道），只擋「同一個 IP 猜太多次」。
     """
     from app.services import login_guard
-    blocked, minutes = login_guard.ip_status()
-    if blocked:
-        return _render_portal("login", 429, error=login_guard.ip_locked_message(minutes))
     user, username, password = _posted_credentials()
     is_admin = bool(user and user.role == "admin")
+    # 12-01：伺服器電腦上直接開的管理員不受鎖定（見 login_guard 開頭說明）；其他身分照舊
+    local = is_admin and login_guard.server_local()
+    blocked, minutes = (False, 0) if local else login_guard.ip_status()
+    if blocked:
+        return _render_portal("login", 429, error=login_guard.ip_locked_message(minutes))
     # 網段外或鎖定中的管理員：密碼不檢查，只記一次同 IP 的錯誤（不延長帳號鎖定）
-    shut = is_admin and (not admin_guard.ip_allowed() or login_guard.password_status("admin", username)[0])
+    shut = is_admin and (not admin_guard.ip_allowed()
+                         or (not local and login_guard.password_status("admin", username)[0]))
     if shut or not (user and user.check_password(password)):
-        if is_admin and not shut:
+        if is_admin and not shut and local:
+            login_guard.record_local_failure(username)
+        elif is_admin and not shut:
             login_guard.record_password_failure("admin", username)
         else:
             login_guard.record_ip_failure(None if shut else getattr(user, "role", None), username)
@@ -155,10 +160,14 @@ def _admin_page_login():
     """管理員專用頁：只收管理員；其他帳號和打錯密碼一樣算一次。學校網段在 admin_login() 先擋。"""
     from app.services import login_guard
     user, username, password = _posted_credentials()
-    is_locked, minutes = login_guard.password_status("admin", username)
+    local = login_guard.server_local()  # 12-01：伺服器電腦上直接開的不受鎖定（見 login_guard 開頭說明）
+    is_locked, minutes = (False, 0) if local else login_guard.password_status("admin", username)
     if is_locked:
         return _render_portal("admin", 429, error=login_guard.locked_message(minutes))
     if not (user and user.check_password(password) and user.role == "admin"):
+        if local:
+            login_guard.record_local_failure(username)
+            return _render_portal("admin", 401, error=WRONG_PASSWORD)
         left = login_guard.record_password_failure("admin", username)
         return _render_portal("admin", 429 if left <= 0 else 401, error=login_guard.wrong_password_message(left))
     return _signed_in(user, "admin")

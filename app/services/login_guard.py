@@ -7,6 +7,10 @@
 - 次數全部從操作紀錄（audit_logs，資料庫）算，清掉瀏覽器 Cookie 也不會重算。
 - 登入成功、或管理員在帳號管理按「解除鎖定」之後，之前的錯誤不再計入。
 - 鎖定（account.locked）與解鎖（account.unlocked）都寫進操作紀錄。
+- 2026-12-01 使用者：「最高管理員也鎖住了，又剛好被駭客入侵，不就完了」→ 直接在伺服器電腦上開
+  （two_factor.direct_local_request：127.0.0.1、主機名稱 localhost、沒有 X-Forwarded-For）的管理員登入
+  不受帳號鎖定與同 IP 限制，密碼仍要對；打錯另記 admin.login_failed_local，不算進公開網址的次數。
+  經 ngrok 等公開網址進來的照樣鎖，駭客從外面繞不過。
 """
 from datetime import datetime, timedelta, timezone
 
@@ -26,6 +30,7 @@ TWO_FACTOR_ACTION = "two_factor.failed"
 LOCKED_ACTION = "account.locked"
 UNLOCKED_ACTION = "account.unlocked"
 SUCCESS_ACTIONS = ("student.login", "user.login")
+LOCAL_FAILED_ACTION = "admin.login_failed_local"  # 伺服器電腦上打錯：只留紀錄，不算次數
 SCAN_LIMIT = 500
 
 
@@ -123,12 +128,25 @@ def record_password_failure(portal, username):
     return max(0, left)
 
 
+def server_local():
+    """這次是不是直接在伺服器電腦上開（不是經過公開網址）；是的話管理員登入不受鎖定。"""
+    from app.services.two_factor import direct_local_request
+    return direct_local_request()
+
+
+def record_local_failure(username):
+    """伺服器電腦上管理員密碼打錯：留操作紀錄，但不算進鎖定次數。"""
+    audit_service.record(None, LOCAL_FAILED_ACTION, detail={"username": (username or "")[:100]})
+    db.session.commit()
+
+
 def ip_locked_message(minutes):
     return f"這台電腦短時間內輸錯密碼太多次，請 {minutes} 分鐘後再試。忘記密碼請洽導師或系統管理員。"
 
 
 def locked_message(minutes):
-    return f"密碼錯太多次，這個帳號暫時鎖住了。請 {minutes} 分鐘後再試，或請系統管理員解除鎖定。"
+    return (f"密碼錯太多次，這個帳號暫時鎖住了。請 {minutes} 分鐘後再試，或請系統管理員解除鎖定。"
+            "管理員直接在伺服器電腦上開 localhost 網址登入，不受這個限制。")
 
 
 def wrong_password_message(left):
