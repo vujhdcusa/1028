@@ -576,11 +576,30 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
     if (!info.steps || !info.steps.length) return null;
     const box = document.createElement("div");
     box.className = "assistant__process";
-    box.setAttribute("aria-live", "polite");
-    const head = document.createElement("p");
+    // 12-01 使用者：整塊過程要能上下收合，用箭頭圖示（不要文字），才看得出來可以收
+    const head = document.createElement("button");
+    head.type = "button";
     head.className = "assistant__process-head";
-    head.textContent = "小助手的處理過程（點一行可以看細節）";
-    box.append(head);
+    head.setAttribute("aria-expanded", "true");
+    const headText = document.createElement("span");
+    headText.textContent = "小助手的處理過程（點一行可以看細節）";
+    head.append(headText);
+    head.insertAdjacentHTML("beforeend",
+      '<svg class="assistant__process-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'
+      + '<path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    const body = document.createElement("div");
+    body.className = "assistant__process-body";
+    body.setAttribute("aria-live", "polite");
+    head.setAttribute("aria-label", "收合或展開小助手的處理過程");
+    head.addEventListener("click", () => {
+      const open = head.getAttribute("aria-expanded") !== "true";
+      head.setAttribute("aria-expanded", String(open));
+      body.hidden = !open;
+      box.classList.toggle("is-collapsed", !open);
+      const count = body.querySelectorAll(".assistant__step").length;
+      headText.textContent = open ? "小助手的處理過程（點一行可以看細節）" : `小助手的處理過程（${count} 步，已收起）`;
+    });
+    box.append(head, body);
     log.append(box);
     const line = (step, state) => {
       const item = document.createElement(step.detail ? "details" : "div");
@@ -597,7 +616,7 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
         pre.textContent = step.detail;
         item.append(pre);
       }
-      box.append(item);
+      body.append(item);
       log.scrollTop = log.scrollHeight;
       return { item, note };
     };
