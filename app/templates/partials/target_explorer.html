@@ -1,6 +1,7 @@
 {# 11-29 explorer_mode：all＝舊版（清單＋地圖切換）；list＝新版二技／插大頁只放清單；map＝新版「地圖找學校」只放地圖 #}
 {% set explorer_mode = explorer_mode if explorer_mode is defined else 'all' %}
 {% set track_word = "插大" if track == "transfer" else "二技" %}
+{% from "partials/weight_pie.html" import weight_pie %}
 {% if all_program_count %}
 <section class="target-explorer" aria-labelledby="target-explorer-title" data-target-mode="{{ explorer_mode }}" data-list-url="{{ url_for('student.target_list', track=track) }}">
   <div class="target-explorer__head">
@@ -10,10 +11,8 @@
       <p class="small muted">點地區放大、點學校看有哪些校系；「看準備度」會帶你到{{ track_word }}頁加入目標。</p>
       {% elif explorer_mode == "list" %}
       <h2 id="target-explorer-title">全部{{ track_word }}校系</h2>
-      <p class="small muted">依準備度排列，展開一列看採計比例，再決定要不要加入目標。</p>
       {% else %}
       <h2 id="target-explorer-title">探索校系</h2>
-      <p class="small muted">比較其他校系的準備度，展開一列再看採計比例與加入目標。</p>
       {% endif %}
     </div>
     <a class="button button--small button--quiet" href="{{ url_for('student.matching', track=track) }}">查看推薦依據</a>
@@ -31,7 +30,6 @@
   {% endif %}
   <form data-feature-id="student-targets-filter" class="target-filter" method="get" action="{{ url_for('student.target_list') }}#target-explorer-title" aria-label="校系篩選" data-target-filter>
     <input type="hidden" name="track" value="{{ track }}">
-    <p class="small muted target-filter__hint">{% if explorer_mode == "map" %}篩選會套用到下方的地圖。{% elif explorer_mode == "list" %}篩選會套用到下方的清單。{% else %}篩選會同時套用到下方的清單和地圖。{% endif %}例如，選「中部」就能查看中部有哪些校系。</p>
     <div class="target-filter__result">
       <p aria-live="polite">符合 <strong data-filter-shown>{{ shown_total }}</strong>／<span data-filter-total>{{ programs|length }}</span> 個校系</p>
       <span class="target-filter__meter" aria-hidden="true"><span data-filter-meter style="width: {{ (shown_total * 100 / programs|length)|round|int if programs else 0 }}%"></span></span>
@@ -244,17 +242,21 @@
   {# 地圖頁：清單留在頁面裡（地圖的篩選與計數要用），但不顯示 #}
   <div id="target-list-panel"{% if explorer_mode == "map" %} hidden{% endif %}>
   {% if programs %}
-  <p class="small muted mb-1">全部校系依準備度由高到低排列，標有「本科」的是資訊管理相關科系；可用上方按鈕切換。目前無法計算的校系排在最後。自傳、專題等尚無法自動核對的文件會先視為待準備。補上並確認資料後，重新開啟本頁即可看到更新的順序。</p>
+  {# 12-01 減字：清單的說明收成一塊，點開才看 #}
+  <details class="small muted mb-1" data-list-help>
+    <summary>怎麼看這份清單？</summary>
+    <p>全部校系依準備度由高到低排列，標有「本科」的是資訊管理相關科系；可用上方按鈕切換。目前無法計算的校系排在最後。自傳、專題等尚無法自動核對的文件會先視為待準備。補上並確認資料後，重新開啟本頁即可看到更新的順序。</p>
+    <p>展開一列看採計比例，再決定要不要加入目標。上方的篩選會套用到這份清單，例如選「中部」就能查看中部有哪些校系。百分比是資料準備度，並非錄取機率。</p>
+  </details>
   <section class="target-ranking" id="target-programs" aria-labelledby="target-ranking-title" data-tour="展開校系列查看採計比例，再決定是否加入目標。" data-tour-order="4">
     <div class="target-ranking__head">
       <h2 id="target-ranking-title">準備度排行</h2>
-      <p class="small muted">點開校系看細節；百分比是資料準備度，並非錄取機率。</p>
     </div>
     {% for group in program_groups %}
     <div class="target-ranking__group">
       {% set shown = namespace(n=0) %}
       <h3>{{ group.label }} <span class="muted small"><span data-ranking-count>{{ group.programs|rejectattr("id", "in", hidden_program_ids)|list|length }}</span> 個校系</span></h3>
-      {% if group.programs %}<ol class="target-ranking__list" data-ranking-list>
+      {% if group.programs %}<ol class="target-ranking__list" data-ranking-list{% if not has_filter and explorer_mode != "map" and not (added_program is defined and added_program) and group.programs|length > 10 %} data-collapsed{% endif %}>
       {% for program in group.programs %}
       {% set gap = gaps[program.id] %}
       {% set chosen = program.id in selected %}
@@ -270,7 +272,7 @@
             <span class="target-ranking__name"><span class="target-ranking__number">{{ shown.n if not is_hidden else loop.index }}.</span> {{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span>{% if program.id in home_program_ids %} <span class="tag">本科</span>{% endif %}{% if chosen %} <span class="tag tag--info">已選</span>{% endif %}</span>
             <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
             <span class="target-ranking__bar" role="img" aria-label="{{ program.school_name }} {{ program.department_name }} {{ channels[program.id] }}準備度 {{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}"><span style="width: {{ gap.readiness or 0 }}%"></span></span>
-            <span class="target-program__hint">查看採計與操作 ↓</span>
+            <span class="target-program__hint" title="查看採計與操作" aria-label="查看採計與操作">展開 ↓</span>
           </summary>
           <div class="target-program__detail">
             {% if (added_program|default("")) == program.id|string and chosen %}<p class="flash target-program__added" role="status">已加入目標校系。可以繼續加下一個，或按下面「看還缺什麼」。</p>{% endif %}
@@ -279,6 +281,7 @@
               {% if program.admission_category == "日間部申請入學" %}<p class="small muted">下列為書審內部比例，另計統測。</p>{% endif %}
               <h4>採計項目</h4>
               {% if gap["items"] %}
+              {{ weight_pie(gap) }}
               <ul class="target-program__weights">
                 {% for item in gap["items"] %}<li><span>{{ item.name }}{% if item.requirement %}<small class="muted" data-requirement>{{ item.requirement }}</small>{% endif %}</span><strong>{{ item.weight }}%</strong></li>{% endfor %}
               </ul>
@@ -304,7 +307,10 @@
         </details>
       </li>
       {% endfor %}
-      </ol>{% else %}<p class="small muted">目前沒有這類校系。</p>{% endif %}
+      </ol>
+      {# 12-01 減字：預設只列前 10 所，其餘按一下才展開；篩選或從地圖跳過來時自動展開 #}
+      {% if not has_filter and explorer_mode != "map" and not (added_program is defined and added_program) and group.programs|length > 10 %}<p class="mt-1" data-show-all-wrap><button type="button" class="button button--small button--line" data-show-all-programs>看全部 {{ group.programs|length }} 個校系</button></p>{% endif %}
+      {% else %}<p class="small muted">目前沒有這類校系。</p>{% endif %}
     </div>
     {% endfor %}
   </section>
@@ -322,3 +328,24 @@
   <div class="record-card__actions"><a class="button button--small" href="{{ url_for('main.student_dashboard') }}">先整理我的資料</a></div>
 </div>
 {% endif %}
+<script>
+  /* 12-01 減字：校系清單預設只列前 10 所。按「看全部」、動到篩選、或網址帶著某一列的位置時，全部展開。 */
+  (function () {
+    function openAll() {
+      document.querySelectorAll("[data-ranking-list][data-collapsed]").forEach(function (l) { l.removeAttribute("data-collapsed"); });
+      document.querySelectorAll("[data-show-all-wrap]").forEach(function (p) { p.hidden = true; });
+    }
+    document.addEventListener("click", function (e) {
+      if (e.target.closest("[data-show-all-programs], [data-session-pick], [data-target-view]")) { openAll(); }
+    });
+    var form = document.querySelector("[data-target-filter]");
+    if (form) { form.addEventListener("input", openAll); form.addEventListener("change", openAll); }
+    function byHash() {
+      var id = location.hash.slice(1);
+      var el = id && document.getElementById(id);
+      if (el && el.closest("[data-ranking-list]")) { openAll(); el.scrollIntoView(); }
+    }
+    window.addEventListener("hashchange", byHash);
+    byHash();
+  })();
+</script>

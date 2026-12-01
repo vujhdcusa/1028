@@ -41,6 +41,12 @@
       <details class="g2-help" data-graduation-help>
         <summary class="info-tip__btn"><span aria-hidden="true">?</span><span class="visually-hidden">畢業門檻工作台說明</span></summary>
         <div class="info-tip__body">
+          {# 12-01 減字：原本散在頁面各處的小字說明收進這個「?」 #}
+          <p>數字是目前已確認資料的累計；還沒確認的檔案不算。</p>
+          <p>選修不用每門都修：從專業選修、校外實習、微學分裡挑，學分加起來夠就好。</p>
+          <p>「還沒修過的必修」依你那一屆的修業科目表列出（不含從清單裡挑的通識）；還沒到的學期本來就還沒修，只供對照。</p>
+          <p>學期預警一格是一個學期。點有斜線的格子，看哪一科還沒補及格。</p>
+          <p>留言時導師會收到通知；按「問導師」「請科辦確認」會先幫你填好內容，可以再改。</p>
           <p class="g2-lead">依已確認的成績與證照，整理證照與學分還差多少、下一步可以做什麼。只供提醒，不代表畢業資格。</p>
           <p class="g2-registrar" data-registrar-note>正式畢業資格審查由<strong>教務處</strong>負責。專四下及專五上請對照已通過的科目，如實填寫學校的自評表。</p>
         </div>
@@ -123,7 +129,6 @@
       {% else %}<p class="g2-small">專四、專五上才有教務處的畢業檢核，到時這裡會倒數。</p>{% endif %}
       {% if board.steps %}<a class="gd-clock__todo" href="#gd-steps-heading">下一步還有 <b>{{ board.steps|length }}</b> 件 →</a>{% else %}<p class="gd-clock__todo">目前沒有要補的事</p>{% endif %}
     </div>
-    <p class="g2-small">數字是目前已確認資料的累計；還沒確認的檔案不算。</p>
   </section>
 
   <div class="gd-grid">
@@ -184,11 +189,9 @@
                 {% if data.failed_required %}<p>不及格的必修：{{ data.failed_required|join("、") }}</p>{% endif %}
                 <details class="gd-list gb-list gb-list--todo" data-gd-list="not-taken">
                   <summary><span class="gb-dot gb-dot--todo" aria-hidden="true">○</span>還沒修過的必修 <b>{{ lists.not_taken|length }}</b> 門</summary>
-                  <p class="g2-small">依你那一屆的修業科目表列出（不含從清單裡挑的通識）；還沒到的學期本來就還沒修，只供對照。</p>
                   <ul class="gd-courses gd-courses--cols">{% for c in lists.not_taken %}<li><label class="gd-course__row gb-claim"><input type="checkbox" data-claim value="{{ c.name }}"><span class="gd-course__main"><span class="gd-course__name">{{ c.name }}</span><small class="gd-course__meta">{{ c.category }}</small></span><span class="gd-course__state">還沒修</span></label></li>{% endfor %}</ul>
                 </details>
               {% elif item == "elective_credits" %}
-                <p class="g2-small">選修不用每門都修：從專業選修、校外實習、微學分裡挑，學分加起來夠就好。</p>
               {% endif %}
             </div>
             {% if item == "total_credits" and m.short and stage.remaining_terms %}
@@ -274,7 +277,6 @@
         {% set future_n = [10 - ended|length, 0]|max %}
         {% set flagged = warnings.terms|rejectattr("level", "equalto", "ok")|list %}
         {% if stage.grade %}
-        <p class="g2-small">一格是一個學期。點有斜線的格子，看哪一科還沒補及格。</p>
         <div class="g2-terms" data-term-strip>
           {% for term in ended %}
           {% set cls = "recovered" if (term.level == "ok" and term.recovered) else ("ok" if term.level == "ok" else ("nodata" if term.level == "no_data" else "warn " ~ term.level)) %}
@@ -308,7 +310,7 @@
   {# ---- 更正或諮詢（照原本送出到後端） ---- #}
   <section class="g2-panel" id="gd-ask" aria-labelledby="inquiry-heading">
     <h2 id="inquiry-heading">更正或諮詢</h2>
-    <p class="g2-small">資料有誤或想問導師，可在此留言；導師會收到通知。按上面的「問導師」「請科辦確認」會先幫你填好內容，可以再改。</p>
+    <p class="g2-small">資料有誤或想問導師，可在此留言。</p>
     <form class="g2-ask" method="post" action="{{ url_for('graduation.create_inquiry') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="g2-field"><span>內容</span><textarea name="note" rows="3" maxlength="1000" required placeholder="例如：專一下的統計學我已經重修及格了，成績單還沒更新。"></textarea></label>

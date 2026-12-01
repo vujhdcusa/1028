@@ -875,6 +875,9 @@ CREDENTIAL_WORDS = ("技術士", "證書", "證照", "檢定", "合格", "證號
                     "甲級", "乙級", "丙級", "Certificate", "CERTIFICATE")
 
 
+ID_CARD_WORDS = ("全民健康保險", "健保卡", "國民身分證", "身分證字號")
+
+
 def wrong_slot_message(document_type, result):
     """成績單那一格放了證照、證照那一格放了成績單時，回傳給學生看的說明；沒放錯回傳 None。
 
@@ -889,6 +892,14 @@ def wrong_slot_message(document_type, result):
         return WRONG_TRANSCRIPT_SLOT
     if document_type == "credential" and credential_hits == 0 and transcript_hits:
         return "這份看起來是成績單，不是證照，請改到「成績單」那一格上傳。"
+    # 12-01 排練：老師把健保卡傳到成績單那一格，系統沒有說不是成績單。
+    # 讀得到字、卻沒有任何成績單或證照用字時：是身分證件就明講（含個資，不要上傳）；成績單那一格再擋一般無關圖片。
+    # 證照那一格不擋一般圖片：國際證照、英文證書可能讀不到這些中文用字，擋錯比放過更糟。
+    if text.strip() and transcript_hits == 0 and credential_hits == 0:
+        if any(word in text for word in ID_CARD_WORDS):
+            return "這張看起來是身分證或健保卡，不是成績單或證照。證件上有個資，請不要上傳，改傳正確的檔案。"
+        if document_type == "transcript" and not courses:
+            return "這份看起來不是成績單（讀不到課程、學分或成績），請確認檔案後重新上傳。"
     return None
 
 

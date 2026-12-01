@@ -10,7 +10,7 @@
 {% block content %}
 {{ page_band("升學路線比較") }}
 <div class="page page--banded pathways">
-  <p class="muted mb-1">五專畢業後常見三條路：二技、插大（轉學考）、考統測進四技。先選你現在的狀況，看哪條路現在能走。</p>
+  <p class="muted mb-1">先選你現在的狀況，看哪條路現在能走。</p>
 
   <fieldset class="pathways__status" data-pathway-status data-tour="選擇目前身分，查看各路線的資格。" data-tour-order="1">
     <legend>我現在是</legend>
@@ -26,11 +26,14 @@
         <h2>{{ path.title }}</h2>
         <p class="pathway-card__verdict" data-verdict aria-live="polite"></p>
       </header>
+      {# 12-01 減字：資格與考法全文收起來，點開才看 #}
+      <details class="pathway-card__more"><summary>看資格與考法</summary>
       <dl class="pathway-card__facts">
         {% for label, text in path.facts %}
         <div><dt>{{ label }}</dt><dd>{{ text }}</dd></div>
         {% endfor %}
       </dl>
+      </details>
       {% if path.dates %}
       <ul class="pathway-card__dates">
         {% for label, day in path.dates %}
@@ -45,7 +48,7 @@
     {% endfor %}
   </div>
 
-  <p class="small muted mt-1">本頁只整理官方規定的重點，日期與考科以當年度簡章為準；招生資料每年會改，報名前請再看一次簡章。</p>
+  <p class="small muted mt-1">日期與考科以當年度簡章為準。</p>
 </div>
 <script>
 (function () {

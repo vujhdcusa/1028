@@ -310,3 +310,17 @@ def test_wrong_slot_is_rejected_after_ocr(tmp_path):
     assert analyze_document("transcript", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(transcript_text))["courses"]
     assert analyze_document("credential", image_path, "offline_ocr",
                             ocr_engine=FakeOcrEngine(SYNTHETIC_CREDENTIAL_TEXT))["credentials"]
+
+
+def test_unrelated_photo_is_rejected_after_ocr(tmp_path):
+    """12-01 排練：老師把健保卡傳到成績單那一格，系統沒有說「這不是成績單」。（合成文字，不是真的證件）"""
+    image_path = tmp_path / "synthetic.png"
+    image_path.write_bytes(synthetic_png_bytes())
+    health_card = "全民健康保險 健保卡 姓名 測試資料 出生年月日"
+    random_photo = "社團迎新活動 歡迎光臨 十二月"
+    with pytest.raises(RuntimeError, match="身分證或健保卡"):
+        analyze_document("transcript", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(health_card))
+    with pytest.raises(RuntimeError, match="身分證或健保卡"):
+        analyze_document("credential", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(health_card))
+    with pytest.raises(RuntimeError, match="看起來不是成績單"):
+        analyze_document("transcript", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(random_photo))

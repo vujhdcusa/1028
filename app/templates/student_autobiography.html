@@ -676,8 +676,7 @@
                 <label class="button button--small button--line">加入圖片<input type="file"
                     accept="image/png,image/jpeg,image/webp" hidden data-image-file></label>
                 <span class="small"
-                  style="color:#222222 !important; background-color:#ffffff !important;">也可直接貼上截圖（Ctrl+V）；圖片不會送給
-                  AI。</span>
+                  style="color:#222222 !important; background-color:#ffffff !important;">可貼上截圖（Ctrl+V）</span>
                 <span class="small" role="status" data-image-status></span>
               </div>
               {% set linked_comments = comment_threads[loop.index0] if comment_threads and loop.index0 < comment_threads|length else [] %}
@@ -710,7 +709,7 @@
 
       <!-- 面板 1：素材（包含自己寫的文字與已確認資料，支援拖曳與放進這段） -->
       <div id="bio-panel-materials" class="bio-panel-content">
-        <p class="small muted" style="margin:0 0 6px;">可拖曳文字塊至編輯區，或點選「放進這段」，素材可重複使用。</p>
+        <p class="small muted" style="margin:0 0 6px;">拖到編輯區，或點「放進這段」。</p>
         <div class="bio-pieces-wrapper" style="width:100%;">
           {{ bio_pieces([
           ("你自己寫的文字", "AI 不會改這些字。覺得草稿寫得不像你，就把原文放回去。", pieces.own),

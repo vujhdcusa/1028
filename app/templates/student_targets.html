@@ -20,6 +20,10 @@
       {% if config.LOCAL_DEMO_MODE %}<p>本機展示使用示範校系資料，學年度與招生條件請以當年度官方簡章確認。</p>{% endif %}
       {% if target_mode == "map" %}<p>點地區或學校，看那裡有哪些{{ "插大" if track == "transfer" else "二技" }}校系；上方可切換二技或插大。想加入目標，點校系的「看準備度」，會帶你到{{ "插大" if track == "transfer" else "二技" }}頁那一列。</p>{% else %}
       <p>{% if track == "twotech" %}{% if can_rank %}可比較所有校系，並選最多 {{ preference_limit }} 個二技正式志願。{% else %}專一起先選最多 {{ preference_limit }} 個想去的目標校系，照目標準備資料；專五上學期再排正式志願順序。{% endif %}{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>{% endif %}
+      {# 12-01 減字：學年度提醒、統測補充、資料來源說明都收進這個「?」 #}
+      <p data-year-notice>{{ year_notice }}</p>
+      {% if track == "twotech" and target_mode != "map" %}<p>二技申請入學、進修部也要看統測（二技統一入學測驗，技優甄審不用）。</p>{% endif %}
+      <p>校系資料整理自各校招生簡章，學年度標在校系展開明細中；正式規定以當年度簡章與各校系分則為準。準備度只依你已確認的資料計算，不代表錄取機率。</p>
     </div>
   </details>
 {% endcall %}
@@ -35,12 +39,11 @@
   {% endif %}
   {% if target_mode != "map" %}<nav class="target-page-tools__links" aria-label="升學資源"><a class="button button--small button--quiet" href="{{ url_for('student.schedule') }}">查看升學時程</a><a class="button button--small button--quiet" data-feature-id="student-targets-pathways" href="{{ url_for('student.pathways') }}">二技、插大、四技差在哪</a>{% if track == 'transfer' %}<a class="button button--small button--quiet" data-feature-id="student-targets-transfer-plan" href="{{ url_for('student.transfer_plans') }}">我的插大準備（自填簡章與考科）</a>{% endif %}</nav>{% endif %}
   </div>
-  <p class="notice notice--warn mb-1" data-year-notice>{{ year_notice }}</p>
   {# 11-27 使用者：我們是技職體系，要告知統測時間（二技日間部申請入學另計統測；四技也考統測） #}
   {% if tcte and target_mode != "map" %}
   <p class="notice{% if tcte.urgent %} notice--warn{% endif %} mb-1 target-tcte" data-tcte-notice data-tour="技職體系要考統測：這裡寫報名和考試日期，還有幾天。" data-tour-order="2">
     <b>116 學年度統測</b>：報名 {{ tcte.apply_start.month }}/{{ tcte.apply_start.day }}～{{ tcte.apply_end.month }}/{{ tcte.apply_end.day }}，考試 {{ tcte.exam.year }} 年 {{ tcte.exam.month }} 月 {{ tcte.exam.day }} 日起・<strong>{{ tcte.phase }}</strong>。
-    {{ '二技申請入學、進修部也要看統測（二技統一入學測驗，技優甄審不用），' if track == 'twotech' else '' }}<a href="{{ url_for('student.pathways') }}">看三條升學路怎麼選</a>
+    <a href="{{ url_for('student.pathways') }}">看三條升學路怎麼選</a>
   </p>
   {% endif %}
   {% if focus and target_mode != "map" %}{% include "partials/focus.html" %}{% endif %}
@@ -102,7 +105,7 @@
       </ul>
     </div>
     <script src="{{ url_for('static', filename='js/review-status-filter.js') }}" defer></script>
-    <p class="small muted">{% if track == "twotech" and not can_rank %}現在先選想去的目標校系，照目標準備資料；專五上學期才開放排正式志願順序。{% elif track == "twotech" %}二技正式志願依自己的就讀意願排列，第 1 志願最想去。{% else %}已選校系依準備度排列。{% endif %}點校系可看採計項目與待補資料。百分比是資料準備度，並非錄取機率。</p>
+    <p class="small muted">{% if track == "twotech" and not can_rank %}專五上學期才開放排正式志願順序。{% elif track == "twotech" %}第 1 志願最想去。{% endif %}百分比是準備度，不是錄取機率。</p>
     {% if selected_programs %}
     <div class="my-targets__batch-action mt-1 mb-1">
       {% if autobiography_note %}
@@ -201,7 +204,6 @@
     </ul>
   </section>
   {% endif %}
-  <p class="muted small mt-1">校系資料整理自各校招生簡章，學年度標在校系展開明細中；正式規定以當年度簡章與各校系分則為準。準備度只依你已確認的資料計算，不代表錄取機率。</p>
 </div>
 <script>
   /* 手機分段切換「我的目標／探索校系」：只在 ≤720px 生效；電腦兩區都顯示。選過的記在這台瀏覽器。 */

@@ -142,7 +142,7 @@
       {# 手機、平板窄版（W04，11-30）：第 2 步的標題；「放大編輯」由 resume-phone.js 搬進來 #}
       <div class="rz-phone-step rz-phone-step--preview" data-phone-only data-phone-preview-head>
         <h2 class="rz-phone-step__title"><span class="rz-phone-step__no">第 2 步</span>看預覽</h2>
-        <p class="small muted">點任一頁放大來看、改格子裡的字；灰掉的頁面下載時不會放。</p>
+        <p class="small muted">點一頁放大；灰掉的頁面不會下載。</p>
       </div>
       <div class="rz-paper" data-paper data-no-stack data-tour="這是學校格式的履歷，空格直接填。" data-tour-order="1">
         {# 版面照資管科「02_學生實習履歷」：封面、履歷表、自傳、成績單、證照、（競賽）、缺曠記錄，A4 直式、白底黑字、標楷體 #}
@@ -240,7 +240,7 @@
             <p class="rz-bio-assist__note" role="status" aria-live="polite" data-bio-note></p>
             <p class="rz-bio-assist__success" role="status" aria-live="polite" data-bio-success></p>
           </div>
-          <p class="rz-bio-field-note rz-editonly" data-no-tip>自傳可以照學校建議的四段寫，也可以把「撰寫方式」改成「自由撰寫」整篇自己寫；四段之外想多寫，按最下面「＋ 新增段落」自己取標題。</p>
+          <p class="rz-bio-field-note rz-editonly" data-no-tip>可照四段寫，或把「撰寫方式」改成「自由撰寫」。</p>
           <label>撰寫方式 <select name="bio_mode" data-bio-mode>
             <option value="guided"{% if not saved or saved.get("bio_mode", "guided") == "guided" %} selected{% endif %}>參考學校建議段落</option>
             <option value="free"{% if saved and saved.get("bio_mode") == "free" %} selected{% endif %}>自由撰寫</option>
@@ -250,7 +250,7 @@
           <div class="resume-section rz-zone rz-bio{% if section.key == 'family' %} rz-bio--own{% endif %}" data-resume-section="{{ section.key }}" data-zone="sec:{{ section.key }}">
             <label class="resume-section__title" for="text-{{ section.key }}">{{ section.title }}</label>
             {% if section.key in ("family", "future") %}
-            <p class="rz-bio-field-note rz-editonly">這是學校格式固定的項目，內容只有你自己知道，小助手不會替你編；一兩句就可以，也可以先留白。</p>
+            <p class="rz-bio-field-note rz-editonly">這一段小助手不會替你編，可先留白。</p>
             {% endif %}
             {% if not closed %}<button class="button rz-mobile-save" type="submit" name="action" value="save">儲存草稿</button>{% endif %}
             <textarea id="text-{{ section.key }}" name="text_{{ section.key }}" rows="5" maxlength="3000" data-bio-area{% if section.key != "family" %} placeholder="按右邊「我的資料」打開卡片，把卡片拖進這格；也可以直接打字"{% endif %}>{{ saved.texts.get(section.key, section.text) if saved else section.text }}</textarea>
@@ -332,7 +332,7 @@
           </table>
           <p class="rz-absence__success rz-editonly" role="status" aria-live="polite" data-absence-success></p>
           <p class="rz-abs__caption">登錄學生資訊服務系統→缺曠記錄查詢截圖 (如下)<br>（查詢區間：<input class="rz-input" name="abs_range" value="{{ d.absence.range }}" placeholder="例如 1132至1141" maxlength="40" aria-label="查詢區間">學期）</p>
-          <p class="rz-absence__note rz-editonly">這行是學校格式的固定文字；查詢區間會在貼截圖後自動帶入，請核對</p>
+          <p class="rz-absence__note rz-editonly">查詢區間會自動帶入，請核對</p>
           <div class="rz-shot">{{ slot("abs_image", "貼上缺曠記錄查詢截圖或上傳 PDF", d.absence.image) }}</div>
         </section>
         </div>
@@ -354,11 +354,11 @@
     <h2 class="rz-side__title">我的資料</h2>
     <button type="button" class="button button--small button--line rz-side__all" data-side-all aria-pressed="false">看全部</button>
   </div>
-        <p class="small muted">拖到左邊的格子，或用卡片上的選單與按鈕；<b>不想放的就取消勾選</b>。</p>
+        <p class="small muted">拖到左邊的格子；<b>不想放的取消勾選</b>。</p>
 
         <section data-for="bio" class="rz-side__block rz-assist" data-tour="不知道家庭生活怎麼寫？說給小助手聽，它幫你整理。" data-tour-order="3">
           <h3>家庭生活與未來生涯規劃</h3>
-          <p class="small muted">這是學校格式固定的項目，內容只有你自己知道，小助手不會替你編；一兩句就可以，也可以先留白。</p>
+          <p class="small muted">這一段小助手不會替你編，可先留白。</p>
         </section>
 
         <section data-for="basic cert" class="rz-side__block">
@@ -409,7 +409,7 @@
         {% if options.bio_paragraphs %}
         <section data-for="bio" class="rz-side__block">
           <h3>系統裡的自傳（第 {{ options.bio.version }} 版）</h3>
-          <p class="small muted">每一段是一張卡，拖到左邊的自傳格子（求學、專長、未來規劃），或用卡片上的選單與按鈕放進去。</p>
+          <p class="small muted">拖到左邊的自傳格子。</p>
           <ul class="resume-picks">
             {% for para in options.bio_paragraphs %}
             <li class="resume-pick" data-pick draggable="true" data-card="para" data-label="{{ para.title }}" data-text="{{ para.text }}">
@@ -429,7 +429,7 @@
                 {% if options.documents %}
         <section data-for="transcript cert basic" class="rz-side__block">
           <h3>我上傳的原始檔（{{ options.documents|length }}）</h3>
-          <p class="small muted">按「加到收納匣」，再拖進左邊的成績單或證照圖片格子。</p>
+          <p class="small muted">按「加到收納匣」，再拖到左邊。</p>
           <ul class="resume-picks">
             {% for doc in options.documents %}
             <li class="resume-pick"><span class="resume-pick__main"><span><small>{{ doc.kind }}</small>{{ doc.name }}</span></span>
@@ -442,7 +442,7 @@
         {% if options.evidence_images %}
         <section data-for="cert contest basic" class="rz-side__block">
           <h3>我的經歷圖片（{{ options.evidence_images|length }}）</h3>
-          <p class="small muted">科辦開的證明書、經歷底下的照片都在這裡。按「加到收納匣」，再拖進左邊的格子。</p>
+          <p class="small muted">證明書與經歷照片。按「加到收納匣」，再拖到左邊。</p>
           <ul class="resume-picks">
             {% for item in options.evidence_images %}
             <li class="resume-pick"><span class="resume-pick__main"><span><small>{{ item.kind }}</small>{{ item.title }}／{{ item.name }}</span></span>
@@ -454,7 +454,7 @@
 
         <section data-for="basic transcript cert contest absence" class="rz-side__block" data-tour="圖片先放這裡，再拖到格子；也可以直接貼上。" data-tour-order="4">
           <h3>圖片收納匣</h3>
-          <p class="small muted">把圖片拖進來、貼上（Ctrl+V）或選檔案；點一張選起來，再按左邊格子的「放選好的圖」，或直接把圖拖到格子上。</p>
+          <p class="small muted">把圖片拖進來、貼上（Ctrl+V）或選檔案，再拖到左邊的格子。</p>
           <div class="rz-tray" data-tray tabindex="0" aria-label="圖片收納匣，可貼上或拖入圖片"></div>
           <label class="button button--small button--line">選檔案<input type="file" accept="image/png,image/jpeg,image/webp" hidden multiple data-tray-file></label>
           <p class="small" role="status" data-tray-status></p>
@@ -469,7 +469,7 @@
           {% if closed and not preview %}
           <p class="small muted" data-no-tip>專五起實習履歷是唯讀，不能再上傳新版本。</p>
           {% else %}
-          <p class="small muted" data-no-tip>按「下載 Word」後在電腦上改好（例如自己排版、加內容），可以把最後的版本上傳回來記錄，上傳後可以直接在這裡打開看。收 Word 或 PDF，最多 10 MB；每次上傳都另存一份，舊的不會被蓋掉。{% if preview %}導師要等你升上專四才看得到。{% endif %}</p>
+          <p class="small muted" data-no-tip>Word 改好後可以上傳回來（Word 或 PDF，最多 10 MB），舊的不會被蓋掉。{% if preview %}導師要等你升上專四才看得到。{% endif %}</p>
           <label class="button button--small button--line">選檔案<input type="file" name="resume_file" form="rz-upload-form" accept=".docx,.doc,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" hidden data-resume-upload-file></label>
           <span class="small" data-resume-upload-name></span>
           <button type="submit" form="rz-upload-form" class="button button--small" data-resume-upload-submit>上傳</button>

@@ -12,7 +12,10 @@
 {% call page_band("推薦排序", [("目標校系", url_for('student.target_list', track=track))]) %}
   <details class="target-heading-help" data-info-tip>
     <summary class="info-tip__btn" aria-label="推薦排序說明" title="推薦排序說明"><span aria-hidden="true">?</span></summary>
-    <div class="info-tip__body"><p>系統把全部校系依「能不能報」和「準備度」排好，每一間都寫了理由，不能報的也會告訴你為什麼。這只是幫你找方向，目標校系由你自己決定。</p></div>
+    <div class="info-tip__body"><p>系統把全部校系依「能不能報」和「準備度」排好，每一間都寫了理由，不能報的也會告訴你為什麼。這只是幫你找方向，目標校系由你自己決定。</p>
+      {# 12-01 減字：學年度提醒與準備度說明收進這個「?」 #}
+      <p data-year-notice>{{ year_notice }}</p>
+      <p>準備度是基本分 {{ readiness_base }} 分加上依簡章配分、用你已確認的資料算出的準備程度，不是錄取機率；能不能報與錄取結果以當年度招生簡章正式審核為準。</p></div>
   </details>
 {% endcall %}
 <div class="page page--banded">
@@ -25,7 +28,6 @@
     {% if ai_on("student_agent") %}<form method="post" action="{{ url_for('student.agent_advise') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" data-busy-text="小助手正在規劃…（約 30 秒～1 分鐘）">請小助手幫我規劃升學</button></form>
     {% else %}<p class="small muted" data-ai-closed>管理員已關閉這項 AI 功能（請小助手幫我規劃升學）。</p>{% endif %}
   </div>
-  <p class="notice notice--warn mb-1" data-year-notice>{{ year_notice }}</p>
   <form class="match-filter mb-1" method="get" action="{{ url_for('student.matching') }}" role="search" data-tour="輸入學校或科系，篩選推薦清單。" data-tour-order="2">
     <label class="match-filter__field">搜尋學校或科系
       <input type="search" name="q" value="{{ active_filters.get('q', '') }}" placeholder="例如：北商 資管">
@@ -61,7 +63,7 @@
       </div>
     </div>
     {# 排序不是只看準備度（11-04 實測：學生以為排錯），把規則寫出來 #}
-    <p class="muted small mb-1">排序方式：不可報的排在最後，其餘依準備度由高到低；需確認不代表可報，請查看資格說明。準備度＝基本分 {{ readiness_base }} 分＋依各校簡章評分項目配分往上加（滿分 100），和缺件比對頁同一個數字；展開下面「逐間看理由與細項」可看每一項加了幾分。</p>
+    <details class="muted small mb-1"><summary>排序怎麼算？</summary><p>排序方式：不可報的排在最後，其餘依準備度由高到低；需確認不代表可報，請查看資格說明。準備度＝基本分 {{ readiness_base }} 分＋依各校簡章評分項目配分往上加（滿分 100），和缺件比對頁同一個數字；展開下面「逐間看理由與細項」可看每一項加了幾分。</p></details>
     <ol class="match-chart match-chart--{{ chart }} plain-list" data-match-chart>
       {% for row in rows %}
       <li class="match-chart__item">
@@ -135,7 +137,6 @@
   <div class="paper-empty"><p>目前還沒有公開的校系資料。</p></div>
   {% endif %}
 
-  <p class="muted small mt-1">準備度是基本分 {{ readiness_base }} 分加上依簡章配分、用你已確認的資料算出的準備程度，不是錄取機率；能不能報與錄取結果以當年度招生簡章正式審核為準。</p>
 </div>
 {% endblock %}
 
