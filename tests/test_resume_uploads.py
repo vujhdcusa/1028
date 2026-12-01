@@ -74,9 +74,10 @@ def _real_docx():
     paragraph = document.add_paragraph()
     paragraph.add_run("假學生的自傳").bold = True
     document.add_paragraph("<script>alert(1)</script> 僅為測試資料")
-    table = document.add_table(rows=1, cols=2)
-    table.cell(0, 0).text = "網頁設計"
-    table.cell(0, 1).text = "2"
+    table = document.add_table(rows=3, cols=2)
+    table.cell(0, 0).merge(table.cell(0, 1)).text = "已修習專業核心科目"      # 左右合併
+    table.cell(1, 0).text = "網頁設計"
+    table.cell(1, 1).merge(table.cell(2, 1)).text = "2"                        # 上下合併
     buffer = BytesIO()
     document.save(buffer)
     return buffer.getvalue()
@@ -93,6 +94,7 @@ def test_uploaded_files_can_be_viewed_in_the_system(tmp_path):
         student_id = User.query.filter_by(username="fake-stu").one().id
     page = student.get(f"/student/internship-resume/uploads/{rows['.docx']}/view").get_data(as_text=True)
     assert "data-upload-docx" in page and "<b>假學生的自傳</b>" in page and "網頁設計" in page
+    assert 'colspan="2"' in page and 'rowspan="2"' in page                     # 合併儲存格照 Word 畫
     assert "<script>alert(1)</script>" not in page and "&lt;script&gt;" in page    # 檔案裡的字不會變成網頁程式
     pdf_page = student.get(f"/student/internship-resume/uploads/{rows['.pdf']}/view").get_data(as_text=True)
     assert "upload-preview__pdf" in pdf_page

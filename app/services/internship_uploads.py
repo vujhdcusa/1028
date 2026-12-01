@@ -75,6 +75,8 @@ def docx_preview_html(path):
     import html
     from docx import Document
     from docx.oxml.ns import qn
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
     try:
         document = Document(str(path))
     except Exception:
@@ -115,21 +117,35 @@ def docx_preview_html(path):
         return f'<p style="text-align:{align}">{inner}</p>' if align else f"<p>{inner}</p>"
 
     def table_html(table, part):
+        """照 Word 的合併儲存格畫：左右合併（gridSpan）→ colspan；上下合併（vMerge）→ rowspan。"""
+        grid = []
+        for tr in table._tbl.tr_lst:
+            column, cells = 0, []
+            for tc in tr.tc_lst:
+                span = tc.grid_span or 1
+                cells.append((column, span, tc, tc.vMerge))
+                column += span
+            grid.append(cells)
         rows = []
-        for row in table.rows:
-            cells, seen = [], set()
-            for cell in row.cells:
-                if id(cell._tc) in seen:   # 合併儲存格只畫一次
+        for r, cells in enumerate(grid):
+            out = []
+            for column, span, tc, merge in cells:
+                if merge == "continue":          # 被上面那格合併掉了，不畫
                     continue
-                seen.add(id(cell._tc))
-                body = "".join(paragraph_html(p, part) for p in cell.paragraphs)
-                body += "".join(table_html(t, part) for t in cell.tables)
-                cells.append(f"<td>{body}</td>")
-            rows.append("<tr>" + "".join(cells) + "</tr>")
+                rowspan = 1
+                if merge == "restart":
+                    for below in grid[r + 1:]:
+                        if any(c == column and m == "continue" for c, _, _, m in below):
+                            rowspan += 1
+                        else:
+                            break
+                body = "".join(paragraph_html(Paragraph(p, table), part) for p in tc.p_lst)
+                body += "".join(table_html(Table(t, table), part) for t in tc.tbl_lst)
+                attrs = (f' colspan="{span}"' if span > 1 else "") + (f' rowspan="{rowspan}"' if rowspan > 1 else "")
+                out.append(f"<td{attrs}>{body}</td>")
+            rows.append("<tr>" + "".join(out) + "</tr>")
         return '<table class="upload-preview__table">' + "".join(rows) + "</table>"
 
-    from docx.table import Table
-    from docx.text.paragraph import Paragraph
     blocks = []
     empty = "<p>&nbsp;</p>"
     for child in document.element.body.iterchildren():

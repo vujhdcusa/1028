@@ -2309,7 +2309,8 @@ html.info-tip-open { overflow: hidden; }
 .upload-preview__doc h3 { font-size: 1.15rem; margin: .8em 0 .4em; }
 .upload-preview__doc img { max-width: 100%; height: auto; display: block; margin: 6px auto; }
 .upload-preview__table { width: 100%; border-collapse: collapse; margin: 8px 0; display: block; overflow-x: auto; }
-.upload-preview__table td { border: 1px solid #555; padding: 4px 6px; vertical-align: top; }
+.upload-preview__table td { border: 1px solid #555; padding: 4px 6px; vertical-align: top; min-width: 3.5em; }
+@media (max-width: 720px) { .upload-preview__doc { padding: 16px 10px; font-size: 14px; } }
 /* 首頁路線圖規劃卡點開的「學校專 N 的規劃」（2026-12-01） */
 dialog.year-plan { width: min(640px, calc(100vw - 32px)); max-height: min(86dvh, 820px); padding: 0; border: 1px solid var(--line, #d6ccbe);
   border-top: 6px solid var(--year, var(--accent, #2f6672)); border-radius: 14px; background: var(--card, #fff); color: var(--ink, #2b2622); overflow: auto; text-align: left; }
