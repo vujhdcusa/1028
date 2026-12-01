@@ -173,6 +173,7 @@
 {% block footer %}{{ footer() }}{% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/student-record-enter.js') }}" defer></script>{# 12-02 走查第 26 項 #}
 {% if portfolio %}
 <script>
 /* 走查 L5：頁首的錨點按鈕（上傳檔案、請 AI 整理）指到收合的區塊時，連外層一起展開 */
