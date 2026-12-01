@@ -77,3 +77,14 @@ def test_student_sees_issued_certificate(tmp_path):
         cert_id = AwardCertificate.query.one().id
     page = client_for(app, "stu").get(f"/certificates/{cert_id}")
     assert page.status_code == 200 and "協助資管科課輔班擔任小老師" in page.get_data(as_text=True)
+
+
+def test_issue_rejects_absurd_school_year(tmp_path):
+    """12-01 防呆：學年度填超大數字以前會讓資料庫溢位當掉；不是民國學年度的也擋下。（僅為測試資料）"""
+    app = cert_app(tmp_path)
+    for year in ("99999999999999999999", "5", "999", "²"):
+        response = issue(app, school_year=year)
+        assert response.status_code == 400 and "學年度請填民國年" in response.get_data(as_text=True)
+    assert issue(app, school_year="").status_code == 302  # 不填學年度照舊可以開
+    with app.app_context():
+        assert AwardCertificate.query.count() == 1

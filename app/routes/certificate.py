@@ -137,6 +137,9 @@ def staff_issue():
         return render("找不到這個學號的學生，請從清單選擇。", 400)
     year = form.get("school_year", "").strip()
     semester = form.get("semester", "").strip()
+    if year and not (year.isdecimal() and 90 <= int(year) <= 200):
+        # 12-01 防呆：以前只檢查是數字，超大數字會讓資料庫溢位當掉
+        return render("學年度請填民國年，例如 114。", 400)
     try:
         cert = service.staff_issue(
             user, profile.user, form.get("kind", ""), form.get("event"),
