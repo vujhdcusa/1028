@@ -12,7 +12,7 @@
   {# 固定外框：確認狀態篩選＋件數 #}
   {% if total_count %}{{ status_filter([
     ("", "全部", total_count, url_for("staff.transfer_students")),
-    ("pending", "待確認", total_count - confirmed_count, url_for("staff.transfer_students", status="pending")),
+    ("pending", "待確認", pending_count, url_for("staff.transfer_students", status="pending")),
     ("confirmed", "已確認", confirmed_count, url_for("staff.transfer_students", status="confirmed")),
   ], status, "依確認狀態篩選") }}{% endif %}
   <section class="work-panel">

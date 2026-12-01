@@ -225,7 +225,10 @@ def test_staff_dashboard_shows_pending_certificate_count(tmp_path):
     for username in ("staff", "assistant"):
         client = client_for(app, username)
         html = client.get("/staff/dashboard").get_data(as_text=True)
-        assert "1 件電子獎狀待核准" in html
+        # 12-02 走查第 32 項：只有主任或副主任能核准，科助的待辦不算這件，清單寫「等主任核准」
+        assert ("1 件電子獎狀待核准" in html) == (username == "staff")
+        if username == "assistant":
+            assert "等主任核准的電子獎狀（1）" in html and "今天沒有要處理的事" in html
         assert f'href="/staff/certificates/{cert_id}"' in html
         assert 'id="staff-certificates"' in html
         if username == "assistant":
@@ -245,12 +248,13 @@ def test_staff_dashboard_hides_disabled_awards_and_keeps_role_entries(tmp_path, 
     html = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    # 企劃書 A1：關掉獎狀後科助沒有待辦；主任仍有「資料待確認」的學生要看
-    assert ("今天沒有要處理的事" in html) == (username == "assistant")
+    # 企劃書 A1：關掉獎狀後沒有待辦；12-02 走查第 31 項起「資料待確認」的學生是要留意的人數，不算待辦
+    assert "今天沒有要處理的事" in html
     assert "電子獎狀" not in html  # 走查 P1-16（2026-11-25）：隱藏時完全不提電子獎狀，不再寫「功能目前關閉」
     assert 'id="staff-certificates"' not in html
     assert f'href="/staff/certificates/{cert_id}"' not in html
-    entries = re.search(r"<section[^>]*data-staff-work-entries[^>]*>.*?</section>", html, re.S).group()
+    # 12-02 走查第 31 項：工作台不再重列側欄，入口與權限改看側欄
+    entries = re.search(r'<aside class="sidebar" id="staff-sidebar".*?</aside>', html, re.S).group()
     for path in allowed:
         assert f'href="{path}"' in entries
         assert client.get(path).status_code == 200

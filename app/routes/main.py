@@ -671,12 +671,10 @@ def _teacher_attention(students):
 
 def _today_summary(items):
     """工作台第一屏「今天有 N 件要你處理」（企劃書 A1）。items：[(件數, 分項文字, 連結)]，件數沿用首頁原有統計。
-    0 件的不列；超過三種時列前兩種，其餘併成一行指到下面的卡片，讓各行加起來仍等於總數。"""
+    0 件的不列。12-02 走查第 31 項：不再把第三種以後併成「其他 N 件」（主任 266 件裡 255 件是「其他」看不出是什麼），
+    每一種都列一行、直接連到處理的地方；只放真正要這個人處理的事，「要留意的學生」不算待辦。"""
     items = [item for item in items if item[0]]
     total = sum(count for count, _text, _href in items)
-    if len(items) > 3:
-        rest = sum(count for count, _text, _href in items[2:])
-        items = items[:2] + [(rest, f"其他 {rest} 件", "#today-more")]
     return {"total": total, "lines": [{"text": text, "href": href} for _count, text, href in items]}
 
 
@@ -927,11 +925,12 @@ def staff_dashboard():
     is_chief = staff_roles.is_chief(user)
     todos = _staff_todos(user, is_chief)
     attention = _chief_attention() if is_chief else []
+    # 12-02 走查第 31、32 項：電子獎狀只有主任或副主任能核准，只算進主任的待辦；
+    # 「有缺口／資料待確認的學生」是要留意的人數，不是今天要處理的件數，不加進總數（原本主任 266 件裡 255 件是這個）。
     today = _today_summary(
         [(certificate_count, f"{certificate_count} 件電子獎狀待核准", url_for("certificate.staff_list"))
-         if show_e_certificate else (0, "", "")]
+         if show_e_certificate and is_chief else (0, "", "")]
         + [(count, f"{count} 件{label}", href) for label, count, href, _hint in todos]
-        + [(count, f"{count} 位學生{label}", href) for label, count, href, _hint in attention]
     )
     return render_template(
         "dashboard.html",
@@ -985,7 +984,9 @@ def _staff_todos(user, is_chief):
             todos.append(("轉科案件待你" + ("確認" if is_chief else "核對"), count, url_for("staff.transfer_reviews"),
                           "管理員送來的轉科案件"))
     if assistant_permissions.allowed(user, "transfer_credit"):
-        count = TransferCreditRecord.query.filter(TransferCreditRecord.teacher_confirmed.isnot(True)).count()
+        # 12-02 走查第 33 項：學生「尚未申請」的沒有資料可確認，不算待辦
+        count = TransferCreditRecord.query.filter(TransferCreditRecord.teacher_confirmed.isnot(True),
+                                                  TransferCreditRecord.status != "not_started").count()
         if count:
             todos.append(("轉學抵免待確認", count, url_for("staff.transfer_students", status="pending"),
                           "核對學生填的抵免進度"))

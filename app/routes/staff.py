@@ -197,10 +197,19 @@ def transfer_students():
     status = request.args.get("status", "")
     status = status if status in ("pending", "confirmed") else ""
     confirmed_count = sum(1 for row in all_rows if row["record"].teacher_confirmed)
-    rows = [row for row in all_rows if bool(row["record"].teacher_confirmed) == (status == "confirmed")] if status else all_rows
+
+    def waiting(row):  # 12-02 走查第 33 項：和工作台待辦同一個算法——學生已申請、還沒確認
+        return not row["record"].teacher_confirmed and row["record"].status != "not_started"
+    if status == "confirmed":
+        rows = [row for row in all_rows if row["record"].teacher_confirmed]
+    elif status == "pending":
+        rows = [row for row in all_rows if waiting(row)]
+    else:
+        rows = all_rows
     return render_template("staff_transfer_students.html", user=user, rows=rows, error=None, created=None,
                            classes=chief_student_view.class_names(), status_labels=STATUS_LABELS(), status=status,
-                           total_count=len(all_rows), confirmed_count=confirmed_count)
+                           total_count=len(all_rows), confirmed_count=confirmed_count,
+                           pending_count=sum(1 for row in all_rows if waiting(row)))
 
 
 

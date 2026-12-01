@@ -18,19 +18,14 @@
       <ul class="tchart__legend">
         {% for key, label, count in parts %}{% if count %}<li><i class="tchart__dot tchart__dot--{{ key }}" aria-hidden="true"></i>{{ label }} <b>{{ count }}</b></li>{% endif %}{% endfor %}
       </ul>
-      <div class="tchart__bars" aria-label="備審送審件數">
-        {% for key, label in [("pending", "待審"), ("returned", "已退回"), ("confirmed", "已確認")] %}
-        <div class="tchart__row"><span class="tchart__label">{{ label }}</span><span class="tchart__bar"><i class="tchart__fill tchart__fill--{{ key }}" style="width: {{ review_counts[key] * 100 / review_max }}%"></i></span><b>{{ review_counts[key] }} 件</b></div>
-        {% endfor %}
-      </div>
+      {# 12-02 走查第 31 項：備審件數橫條和下面可點的「待審／已退回／已確認」卡重複，拿掉橫條 #}
     </div>
   </div>
   <p class="tchart__say" data-teacher-say>
-    {%- if review_counts.pending %}有 <b>{{ review_counts.pending }}</b> 件備審等你確認，先處理這個。{% endif -%}
-    {%- if grad.gap %} 畢業門檻有缺口的有 <b>{{ grad.gap }}</b> 位{% if attention %}，需要關心的共 {{ attention|length }} 位{% endif %}。
-    {%- elif grad.data %} 沒有人有缺口；{{ grad.data }} 位的資料還沒補齊，判斷不出來。
-    {%- elif not review_counts.pending %} 目前沒有人有缺口，也沒有備審等你確認。{% endif -%}
-    {%- if review_counts.returned %} 另有 {{ review_counts.returned }} 件退回後還在等學生修改。{% endif -%}
+    {#- 12-02 走查第 31 項：「幾件備審等你確認」最上面「今天有 N 件」已經寫了，這句不再重複 -#}
+    {%- if grad.gap %}畢業門檻有缺口的有 <b>{{ grad.gap }}</b> 位。
+    {%- elif grad.data %}沒有人有缺口；{{ grad.data }} 位的資料還沒補齊，判斷不出來。
+    {%- else %}目前沒有人有缺口。{% endif -%}
   </p>
 </section>
 {% endif %}

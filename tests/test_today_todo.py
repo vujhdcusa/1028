@@ -24,13 +24,14 @@ def lines(html):
             for href, body in re.findall(r'<a href="([^"]+)"[^>]*>(.*?)</a>', block(html), re.S)]
 
 
-def test_summary_keeps_total_when_more_than_three_kinds():
+def test_summary_lists_every_kind_without_other_bucket():
+    # 12-02 走查第 31 項：不再併成「其他 N 件」，每一種都列一行、直接連到處理的地方
     summary = _today_summary([(2, "2 件甲", "/a"), (0, "0 件乙", "/b"), (3, "3 件丙", "/c"),
                               (4, "4 件丁", "/d"), (5, "5 件戊", "/e")])
 
     assert summary["total"] == 14  # 0 件不列
     assert [(row["text"], row["href"]) for row in summary["lines"]] == [
-        ("2 件甲", "/a"), ("3 件丙", "/c"), ("其他 9 件", "#today-more")]
+        ("2 件甲", "/a"), ("3 件丙", "/c"), ("4 件丁", "/d"), ("5 件戊", "/e")]
 
 
 def test_summary_lists_all_three_kinds():
@@ -76,7 +77,7 @@ def test_teacher_without_students_has_nothing_today(tmp_path):
 def _transfer_pending(app):
     with app.app_context():
         student = User.query.filter_by(username="other").one()
-        db.session.add(TransferCreditRecord(student_id=student.id))
+        db.session.add(TransferCreditRecord(student_id=student.id, status="submitted"))  # 學生已申請才算待確認
         db.session.commit()
 
 
@@ -90,12 +91,12 @@ def test_chief_lines_link_to_filtered_lists(tmp_path):
 
     assert rows[0] == ("/staff/certificates", "1件電子獎狀待核准")
     assert rows[1] == ("/staff/transfer-students?status=pending", "1件轉學抵免待確認")
-    assert len(rows) == 3
+    # 12-02 走查第 31 項：「要留意的學生」不算待辦，不加進總數
+    assert len(rows) == 2
     total = int(re.search(r"今天有 (\d+) 件要你處理", block(html)).group(1))
-    assert total == sum(int(re.search(r"\d+", text).group()) for _href, text in rows)
-    assert rows[2][0] in ("#today-more", "/staff/students?status=check", "/staff/students?status=gap")
-    assert 'id="today-more"' in html
-    assert html.index("data-today") < html.index("data-staff-todos")
+    assert total == 2
+    main = html.split("<main", 1)[1]
+    assert main.count("轉學抵免待確認") == 1  # 同一件事工作台只出現一次
 
 
 def test_assistant_gets_only_own_todos(tmp_path):
