@@ -1,4 +1,13 @@
-﻿## 2026-12-01｜Claude｜上傳的 Word 檢視改成伺服器轉 PDF、一頁一張圖（版面和 Word 一樣）
+﻿## 2026-12-01｜Claude｜手機實習履歷放大編輯點了輸入框不能打字
+
+- 使用者（手機截圖）：「手機端不能用編輯」。
+- 原因：`typing-mode.js` 會把「貼在畫面底部、橫跨畫面的固定元件」標成底部功能列，打字時藏起來；實習履歷放大編輯的全螢幕層 `.rz-layout` 也被誤判。一點輸入框，整份履歷就被藏起來，焦點馬上掉。另外試填提醒視窗按「知道了」後，焦點雖然還在框裡，但接著打的字會不見。
+- 改法：底部列判斷略過 `.rz-layout`、`.rz-zoom-bar`、`dialog`，比半個畫面還高的固定元件也不算；提醒視窗關閉後，下一個畫面再把焦點放回原框並把游標移到結尾。
+- 修改檔案：`app/static/js/typing-mode.js`、`app/static/js/resume-editor.js`、`tests/test_student_sidebar_v3.py`。
+- 驗證：`tests/test_student_sidebar_v3.py`、`tests/test_home_desk_resume.py`、`tests/test_resume_uploads.py` 99 項通過、1 項略過；手機模擬（390 寬、觸控）chromium 與 webkit 都能點到期間、電話、自傳欄位並打字，提醒視窗關掉後繼續打字也有字。
+- 下一步：推送與重開公開站等使用者同意。
+
+## 2026-12-01｜Claude｜上傳的 Word 檢視改成伺服器轉 PDF、一頁一張圖（版面和 Word 一樣）
 
 - 使用者：「再下載系統產生的 Word 檔、重新上傳，並查看檢視頁的轉換結果。這個版面怎麼跑掉了？請修正」。
 - 原因：網頁轉換（docx 轉 HTML）排不出 Word 的欄寬、右上照片框與分頁；用 Playwright 整頁截圖和 Word 轉的 PDF 並排比對，基本資料表、自傳、證照表的寬度都不同。這是做法本身的限制，不是個別欄位的錯。

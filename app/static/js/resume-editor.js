@@ -793,7 +793,16 @@
     const active = document.activeElement;
     dialog.showModal();
     dialog.querySelector("[data-resume-notsaved-ok]")?.focus();
-    dialog.addEventListener("close", () => active?.focus?.(), { once: true });
+    // 關窗後回到原本的格子：等一個畫面再聚焦、游標放最後（關窗事件裡直接 focus，有的瀏覽器焦點回來了卻打不進字）
+    dialog.addEventListener("close", () => {
+      requestAnimationFrame(() => {
+        if (!active?.focus) return;
+        active.focus({ preventScroll: true });
+        if (typeof active.setSelectionRange === "function" && typeof active.value === "string") {
+          try { active.setSelectionRange(active.value.length, active.value.length); } catch (e) { /* 有些欄位型態不支援 */ }
+        }
+      });
+    }, { once: true });
   };
   form.addEventListener("input", show);
   form.addEventListener("change", show);

@@ -389,6 +389,11 @@ def test_resume_zoom_mode_on_phone(browser, tmp_path):
         assert 300 < width <= 375, width
         assert page.is_visible("[data-rz-zoom-leave]") and page.is_visible(".rz-zoom-bar button[value=download]")
         assert not page.is_visible("[data-rz-zoom-exit]")
+        # 12-01 使用者「手機端不能用編輯」：全螢幕的編輯層不能被當成「底部列」，否則一點輸入框整份履歷被藏、焦點掉
+        assert not page.evaluate("document.querySelector('.rz-layout').hasAttribute('data-typing-bottom')")
+        page.focus("input[name=period]")
+        page.wait_for_timeout(300)
+        assert page.is_visible("input[name=period]") and page.evaluate("document.activeElement.name") == "period"
         page.set_viewport_size({"width": 1280, "height": 760})
         page.wait_for_timeout(200)
         assert not page.evaluate("document.documentElement.classList.contains('rz-zoom-on')")
@@ -413,7 +418,11 @@ def test_resume_text_undo_shortcut_and_resize(browser, tmp_path):
         assert area.evaluate("a => getComputedStyle(a).resize") == "vertical"
         area.click()
         page.keyboard.press("Control+End")
-        page.keyboard.type("XYZ")
+        page.keyboard.type("X")
+        # 12-01：專五唯讀第一次打字會跳「這裡打的字不會存」視窗，按「知道了」後回到原本的格子繼續打
+        page.click("[data-resume-notsaved-ok]")
+        page.keyboard.press("Control+End")
+        page.keyboard.type("YZ")
         page.wait_for_timeout(1100)
         assert area.input_value().endswith("XYZ")
         page.keyboard.press("Control+z")
