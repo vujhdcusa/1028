@@ -139,7 +139,7 @@ def _opener():
 
 def fetch_status(url, timeout):
     """實際連線：回傳 HTTP 狀態碼；連不上或逾時丟例外。先用 HEAD，網站不收 HEAD 再用 GET。"""
-    _check_public(url)   # 舊資料可能早就存了內網網址，連線前再擋一次
+    _check_public(url, allow_unresolved=True)   # 舊資料可能早就存了內網網址，連線前再擋一次（查不到主機的連線本來就會失敗）
     opener = _opener()
     quoted = urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%")  # 網址裡的中文要先編碼
     for method in ("HEAD", "GET"):
