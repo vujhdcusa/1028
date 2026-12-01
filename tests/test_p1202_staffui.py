@@ -51,3 +51,40 @@ def test_transfer_credit_unconfirm_logged_as_unconfirm(app):
         db.session.commit()
         actions = [a.action for a in AuditLog.query.filter(AuditLog.action.like("staff.transfer_credit%")).order_by(AuditLog.id)]
     assert actions == ["staff.transfer_credit.confirm", "staff.transfer_credit.unconfirm"]
+
+
+def test_transfer_not_started_cannot_be_confirmed():
+    """第 33 項：學生「尚未申請」不能確認（按鈕停用並寫原因、後端也擋）；可確認時先跳確認框。"""
+    from app.extensions import db
+    from app.models import TransferCreditRecord
+    from tests.test_transfer_credit import signed_in, transfer_app
+    app = transfer_app()
+    with app.app_context():
+        db.session.add(TransferCreditRecord(student_id=1))  # 預設 not_started（僅為測試資料）
+        db.session.commit()
+    staff = signed_in(app, "transfer-staff")
+    page = staff.get("/staff/transfer-students").get_data(as_text=True)
+    assert "學生還沒申請，沒有資料可確認" in page and "disabled" in page
+    staff.post("/staff/transfer-students/1/confirm", data={"confirmed": "1"})
+    with app.app_context():
+        assert TransferCreditRecord.query.one().teacher_confirmed is False
+    signed_in(app, "transfer-student").post("/student/transfer-credit", data={"status": "submitted"})
+    page = staff.get("/staff/transfer-students").get_data(as_text=True)
+    assert 'data-confirm="確認 ' in page
+
+
+def test_maintenance_switch_asks_first():
+    """第 37 項：切成維護中前先確認。"""
+    from tests.test_admin_maintenance import login
+    from app import create_app
+    from app.extensions import db
+    from app.models import User
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "WTF_CSRF_ENABLED": False})
+    with app.app_context():
+        db.create_all()
+        user = User(username="mt-admin", display_name="測試管理員", role="admin")
+        user.set_password("pw-Test-1234")
+        db.session.add(user)
+        db.session.commit()
+    html = login(app, "mt-admin").get("/admin/maintenance").get_data(as_text=True)
+    assert 'data-confirm="切換成系統維護中？' in html

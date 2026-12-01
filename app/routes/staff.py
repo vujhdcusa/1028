@@ -223,6 +223,12 @@ def transfer_confirm(student_id):
     student = db.session.get(User, student_id)
     if not student or student.role != "student":
         abort(404)
+    from app.models.transfer_credit import TransferCreditRecord
+    record = TransferCreditRecord.query.filter_by(student_id=student.id).first()
+    if record is not None and record.status == "not_started" and request.form.get("confirmed") == "1":
+        # 12-02 走查第 33 項：學生還沒申請，沒有資料可確認
+        flash(f"{student.display_name} 還沒申請抵免，沒有資料可確認。")
+        return redirect(url_for("staff.transfer_students"))
     if service.confirm(user, student, request.form.get("confirmed") == "1") is None:
         abort(404)
     db.session.commit()

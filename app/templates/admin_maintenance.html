@@ -29,7 +29,8 @@
       <p>{% if on %}學生、老師、科辦的畫面上方都有紅色大框「系統正在維護中，請稍後再試」，送出、儲存會被擋下；登入照常，你可以繼續操作。{% else %}打開後，除了系統管理員，所有人畫面上方出現紅色大框，送出、儲存都會被擋下，資料不會被改。{% endif %}</p>
       {% if saved %}<p class="notice mb-1" role="status">{{ "已切換成維護中。" if saved == "on" else "已恢復正常開放。" }}每次切換都記在操作紀錄。</p>{% endif %}
     </div>
-    <form method="post" action="{{ url_for('admin_maintenance.switch') }}">
+    {# 12-02 走查第 37 項：切成維護中全站會立刻擋人，先確認 #}
+    <form method="post" action="{{ url_for('admin_maintenance.switch') }}"{% if not on %} data-confirm="切換成系統維護中？除了管理員，所有人的送出、儲存會立刻被擋下（登入、查看照常），直到你按「結束維護，恢復開放」。"{% endif %}>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="on" value="{{ 0 if on else 1 }}">
       <button class="button maint-card__btn{% if not on %} maint-card__btn--danger{% endif %}" type="submit">{{ "結束維護，恢復開放" if on else "切換成系統維護中" }}</button>
