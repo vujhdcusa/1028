@@ -557,3 +557,31 @@ def test_resume_page_has_undo_redo_like_autobiography(app):
     assert page.count('data-resume-history="undo"') == 2 and page.count('data-resume-history="redo"') == 2
     assert 'aria-label="上一步（復原修改）"' in page and "js/resume-history.js" in page
     assert 'class="rz-history-float rz-editonly"' in page
+
+
+def test_core_course_credit_can_be_edited_and_reaches_word(app):
+    """12-01 使用者：已修習專業核心科目的學分要可以修改；只存改過的格子，下載的 Word 照改過的。（僅為測試資料）"""
+    import re
+    client = login(app, "stu")
+    html = client.get("/student/internship-resume").get_data(as_text=True)
+    cells = re.findall(r'name="credit_default_(\d+-\d)" value="([^"]*)"', html)
+    assert cells, "每個有科目的學分格都要有輸入框"
+    edit_key, _auto = cells[0]
+    keep_key, keep_auto = cells[1]
+    form = {**FIELDS, "action": "save"}
+    for key, auto in cells:
+        form[f"credit_default_{key}"] = auto
+        form[f"credit_{key}"] = auto
+    form[f"credit_{edit_key}"] = "3"
+    client.post("/student/internship-resume", data=form)
+    with app.app_context():
+        saved = drafts.load(User.query.filter_by(username="stu").one())
+    assert saved["credits"] == {edit_key: "3"}  # 沒改的格子不存，成績更新時仍會跟著變
+    html = client.get("/student/internship-resume").get_data(as_text=True)
+    assert f'name="credit_{edit_key}" value="3"' in html
+    assert f'name="credit_{keep_key}" value="{keep_auto}"' in html
+    form.pop("action")
+    document = Document(BytesIO(client.post("/student/internship-resume", data=form).data))
+    row, pair = (int(x) for x in edit_key.split("-"))
+    from app.services import internship_resume as resume
+    assert resume._unique_cells(document.tables[0].rows[row])[2 * pair + 1].text == "3"

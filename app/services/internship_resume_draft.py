@@ -6,6 +6,7 @@
 - 圖片沿用自傳貼圖的存放（autobiography_images）：本人與負責該班的導師看得到，不送 AI。
 """
 
+import re
 from copy import deepcopy
 from io import BytesIO
 
@@ -43,6 +44,7 @@ def empty():
         "contest": [{"caption": "", "image": ""} for _ in range(CONTEST_SLOTS)],
         "transcript": [], "absence": {"range": "", "rows": ["" for _ in ABSENCE_ROWS], "image": ""},
         "certcells": None,   # {欄: [6 格文字]}；None＝學生還沒自己編輯過，依勾選的證照預填
+        "credits": {},       # 12-01：已修習專業核心科目的學分，學生改過的格子 {"列-第幾組": "文字"}；沒改的照系統算的
         "include": {"transcript": True, "cert": True, "contest": True, "absence": True},  # 這一頁要不要放進履歷
     }
 
@@ -170,6 +172,14 @@ def parse(form, student):
     if "certcells_present" in form:
         rows = _count(form, "certrows", CERT_ROWS, low=1, high=MAX_CERT_ROWS)
         draft["certcells"] = {key: [_text(form.get(f"cert_{key}_{n}")) for n in range(rows)] for key in CERT_COLUMNS}
+    # 12-01 使用者：學分格要可以修改。只存和系統算的不一樣的格子，成績之後更新時沒改過的格子仍會跟著變
+    draft["credits"] = {}
+    for key in form:
+        if key.startswith("credit_") and re.fullmatch(r"credit_\d{1,2}-[0-2]", key):
+            cell = key[len("credit_"):]
+            value = _text(form.get(key))[:6]
+            if value != _text(form.get(f"credit_default_{cell}")):
+                draft["credits"][cell] = value
     if "inc_present" in form:
         draft["include"] = {key: bool(form.get(f"inc_{key}")) for key in draft["include"]}
     draft["absence"] = {
@@ -465,6 +475,12 @@ def build_docx(student, options, choices, draft):
     document = Document(resume.build_docx(options, choices))
     sheet = document.tables[0]
     cells = resume._unique_cells
+    for cell_key, value in (draft.get("credits") or {}).items():  # 12-01：學生改過的學分格
+        row, pair = (int(part) for part in cell_key.split("-"))
+        if row < len(sheet.rows):
+            target = cells(sheet.rows[row])
+            if 2 * pair + 1 < len(target):
+                _set_text(target[2 * pair + 1].paragraphs[0], value)
     transcript_table = document.tables[2]._tbl
     cert_table_element = document.tables[3]._tbl
     cert_heading = next((p._p for p in document.paragraphs if p.text.strip() == "證照"), None)

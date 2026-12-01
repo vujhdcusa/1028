@@ -181,7 +181,8 @@
               <tr>
                 {% for pair in range(3) %}{% set c = ns.m.get(r ~ "-" ~ pair) %}
                 <td{% if c and c.status == "fail" %} class="is-removed"{% endif %}>{% if c and c.status != "fail" %}{{ c.name }}{% endif %}</td>
-                <td class="rz-credit">{% if c and c.status in ("pass", "assumed") %}{{ c.credit }}{% endif %}</td>
+                {# 12-01 使用者：學分格要可以修改。預設是系統依成績算的；改過的存在草稿 credits，下載 Word 也照改過的 #}
+                <td class="rz-credit">{% if c %}{% set auto = c.credit if c.status in ("pass", "assumed") else "" %}{% set key = r ~ "-" ~ pair %}<input type="hidden" name="credit_default_{{ key }}" value="{{ auto }}"><input class="rz-input rz-credit__input" name="credit_{{ key }}" value="{{ d.credits[key] if d.credits and key in d.credits else auto }}" maxlength="6" inputmode="decimal" aria-label="{{ c.name }} 學分">{% endif %}</td>
                 {% endfor %}
               </tr>
               {% endfor %}

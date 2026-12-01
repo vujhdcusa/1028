@@ -3269,3 +3269,13 @@ html[data-theme="dark"] .dsheet--thick {
 .folders-link__go:hover, .folders-link__go:focus-visible { filter: brightness(1.08); }
 .folders-link p { margin: 0; }
 .folders-link .paper-item small { font-size: max(12px, .8125rem); }  /* 字級最小的設定下也不低於 11px（蘋果規範 #11） */
+
+/* 12-01：學分格可以修改。輸入框填滿格子、置中、看起來和印出來的字一樣，點下去才有底線提示 */
+.rz-page .rz-courses td.rz-credit .rz-credit__input {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: 0; margin: 0;
+  border: 0; border-bottom: 1px dashed transparent; background: transparent;
+  font: inherit; color: inherit; text-align: center;
+}
+.rz-page .rz-courses td.rz-credit .rz-credit__input:hover { border-bottom-color: #9aa3ad; }
+.rz-page .rz-courses td.rz-credit .rz-credit__input:focus { outline: 2px solid #2448c9; outline-offset: -2px; border-bottom-color: transparent; }
+@media print { .rz-page .rz-courses td.rz-credit .rz-credit__input { border: 0; outline: 0; } }
