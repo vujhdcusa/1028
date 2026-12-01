@@ -43,6 +43,28 @@ from app.routes.main import get_current_user, role_required
 admin_bp = Blueprint("admin", __name__)
 
 
+SORT_MAX = 999
+REQUIREMENT_DESCRIPTION_MAX = 1000   # requirement_items.description 是 TEXT，12-02 夜間走查（S1-13）訂上限
+REQUIREMENT_STAGES = ("midterm", "review_1", "review_2")   # 和畫面下拉選單相同
+
+
+def _limit(text, column, label):
+    """12-02 夜間走查（S1-12、S1-13）：文字超過資料表欄位長度時，以前展示站照存 5000 字。依欄位定義擋下。"""
+    limit = column.type.length
+    if text and len(text) > limit:
+        abort(400, description=f"{label}最多 {limit} 個字，現在是 {len(text)} 個字。")
+
+
+def _sort_order(raw):
+    """12-02 夜間走查（S1-15）：排序 -1、999999999 都存。只收空白（當 0）或 0～999 的整數。"""
+    text = (raw or "").strip()
+    if not text:
+        return 0
+    if not text.isdigit() or int(text) > SORT_MAX:
+        abort(400, description=f"排序只能填 0～{SORT_MAX} 的整數，現在是「{text[:20]}」。")
+    return int(text)
+
+
 def _normalise_course_name(value):
     return "".join(value.split())
 
@@ -66,6 +88,9 @@ def course_rules():
             abort(400, description="學年度要填 1～999，學分要填 0～99。")
         if not normalized_course_name or not category or requirement_type not in {"required", "elective"}:
             abort(400, description="課程名稱、分類與必選修都要填。")
+        _limit(course_name, CourseRule.course_name, "課程名稱")
+        _limit(category, CourseRule.category, "分類")
+        _limit(request.form.get("ability_domain", "").strip(), CourseRule.ability_domain, "能力領域")
         if CourseRule.query.filter_by(
             school_year=school_year, normalized_course_name=normalized_course_name
         ).first():
@@ -119,10 +144,7 @@ def match_filters():
         category = request.form.get("category", "").strip()
         label = request.form.get("label", "").strip()
         value = request.form.get("value", "").strip()
-        try:
-            sort_order = int(request.form.get("sort_order", "").strip() or 0)
-        except ValueError:
-            abort(400, description="排序要填數字。")
+        sort_order = _sort_order(request.form.get("sort_order"))
         if category not in MATCH_FILTER_CATEGORIES or not label or not value:
             abort(400, description="類別、顯示名稱與值都要填。")
         _check_match_filter_label(label)
@@ -159,10 +181,7 @@ def edit_match_filter(option_id):
     if not label:
         abort(400, description="顯示名稱不可空白")
     _check_match_filter_label(label)
-    try:
-        sort_order = int(request.form.get("sort_order", "").strip() or 0)
-    except ValueError:
-        abort(400, description="排序要填數字。")
+    sort_order = _sort_order(request.form.get("sort_order"))
     option.label = label
     option.sort_order = sort_order
     db.session.commit()
@@ -571,6 +590,8 @@ def project_types():
             abort(400, description="學年度要填 1～999。")
         if not code or not name or ProjectType.query.filter_by(code=code).first():
             abort(400, description="清單類型的代碼與名稱都要填，而且不能和既有的重複。")
+        _limit(code, ProjectType.code, "代碼")
+        _limit(name, ProjectType.name, "清單類型名稱")
         db.session.add(
             ProjectType(code=code, name=name, school_year=school_year, is_active=True)
         )
@@ -604,6 +625,8 @@ def create_requirement_template(project_type_id):
     version = request.form.get("version", "").strip()
     if not name or not version:
         abort(400, description="清單名稱與版本都要填。")
+    _limit(name, RequirementTemplate.name, "清單名稱")
+    _limit(version, RequirementTemplate.version, "版本")
     db.session.add(
         RequirementTemplate(
             project_type_id=project_type.id,
@@ -636,16 +659,20 @@ def create_requirement_item(template_id):
     title = request.form.get("title", "").strip()
     if not title:
         abort(400, description="檢查項目的標題要填。")
-    try:
-        sort_order = int(request.form.get("sort_order", "0"))
-    except ValueError:
-        abort(400, description="排序要填數字。")
+    _limit(title, RequirementItem.title, "檢查項目標題")
+    description = request.form.get("description", "").strip()
+    if len(description) > REQUIREMENT_DESCRIPTION_MAX:
+        abort(400, description=f"說明最多 {REQUIREMENT_DESCRIPTION_MAX} 個字，現在是 {len(description)} 個字。")
+    stage = request.form.get("stage", "midterm").strip() or "midterm"
+    if stage not in REQUIREMENT_STAGES:  # 12-02 夜間走查（S1-14）：階段填 hack 也照存
+        abort(400, description="階段只能選期中、第一次複評或第二次複評。")
+    sort_order = _sort_order(request.form.get("sort_order"))
     db.session.add(
         RequirementItem(
             template_id=template.id,
             title=title,
-            description=request.form.get("description", "").strip() or None,
-            stage=request.form.get("stage", "midterm").strip() or "midterm",
+            description=description or None,
+            stage=stage,
             is_required=request.form.get("is_required", "on") == "on",
             sort_order=sort_order,
         )

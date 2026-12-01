@@ -99,3 +99,73 @@ def test_class_assignment_needs_existing_class(path, role):
     assert client.post(path, data={"teacher_id": teacher_id, "class_name": "測試甲班", "school_year": 115}).status_code == 302
     with app.app_context():
         assert [a.class_name for a in ClassAdvisor.query.all()] == ["測試甲班"]
+
+
+# 第 9 項（CHF-06、S1-15、S1-16）與第 11 項（S1-12～S1-14）：管理員與主任的設定表單
+def test_admin_sort_orders_lengths_and_stage():
+    from app.models import CourseRule, MatchFilterOption, ProjectType, RequirementItem, RequirementTemplate
+    app = _app()
+    _user(app, "guard-admin", "admin")
+    client = _login(app, "guard-admin", "admin")
+    for bad in ("-1", "999999999", "abc", "1.5"):
+        response = client.post("/admin/match-filters", data={"category": "level", "label": "測試", "value": f"v{bad}", "sort_order": bad})
+        assert response.status_code == 400 and "0～999" in response.get_data(as_text=True)
+    assert client.post("/admin/match-filters", data={"category": "level", "label": "測試", "value": "ok", "sort_order": "5"}).status_code == 302
+    with app.app_context():
+        option_id = MatchFilterOption.query.one().id
+    assert client.post(f"/admin/match-filters/{option_id}/edit", data={"label": "測試", "sort_order": "-5"}).status_code == 400
+
+    long = "長" * 5000
+    for data, hint in (({"course_name": long, "category": "專業必修"}, "課程名稱最多 150"),
+                       ({"course_name": "測試課", "category": long}, "分類最多 50")):
+        response = client.post("/admin/course-rules", data={"school_year": "115", "requirement_type": "required", **data})
+        assert response.status_code == 400 and hint in response.get_data(as_text=True)
+    for data in ({"code": "x" * 51, "name": "測試"}, {"code": "guard", "name": long}):
+        assert client.post("/admin/project-types", data={"school_year": "115", **data}).status_code == 400
+    assert client.post("/admin/project-types", data={"school_year": "115", "code": "guard", "name": "測試"}).status_code == 302
+    with app.app_context():
+        type_id = ProjectType.query.one().id
+    assert client.post(f"/admin/project-types/{type_id}/templates", data={"name": long, "version": "1"}).status_code == 400
+    assert client.post(f"/admin/project-types/{type_id}/templates", data={"name": "測試清單", "version": "1"}).status_code == 302
+    with app.app_context():
+        template_id = RequirementTemplate.query.one().id
+    item = {"title": "測試項目", "stage": "midterm", "sort_order": "0"}
+    for data in ({"title": long}, {"description": long}, {"stage": "hack"}, {"sort_order": "-1"}):
+        assert client.post(f"/admin/templates/{template_id}/items", data={**item, **data}).status_code == 400
+    assert client.post(f"/admin/templates/{template_id}/items", data=item).status_code == 302
+    with app.app_context():
+        assert CourseRule.query.count() == 0 and RequirementItem.query.count() == 1
+
+
+def test_form_category_sort_order_and_long_names():
+    from app.models import FormCategory
+    app = _app()
+    _user(app, "guard-chief", "staff", job_title="主任")
+    client = _login(app, "guard-chief", "staff")
+    for bad in ("-5", "999999999999", "abc", "1.5"):
+        response = client.post("/staff/forms/categories", data={"name": f"測試{bad}", "sort_order": bad})
+        assert response.status_code == 400 and "0～999" in response.get_data(as_text=True)
+    assert client.post("/staff/forms/categories", data={"name": "長" * 51}).status_code == 400
+    assert client.post("/staff/forms/categories", data={"name": "測試分類", "sort_order": "3"}).status_code == 302
+    with app.app_context():
+        category = FormCategory.query.one()
+        assert category.sort_order == 3
+    response = client.post(f"/staff/forms/categories/{category.id}", data={"name": "測試分類", "sort_order": "-1", "is_active": "1"})
+    assert response.status_code == 400
+    response = client.post("/staff/forms", data={"category_id": category.id, "title": "長" * 101, "open_to_students": "1"})
+    assert response.status_code == 400 and "最多 100 個字" in response.get_data(as_text=True)
+
+
+# 第 10 項（S1-03）：第二次畢業檢核日要晚於第一次
+def test_second_graduation_check_must_be_after_first():
+    from app.services import check_dates
+    app = _app()
+    admin_id = _user(app, "guard-admin", "admin")
+    with app.app_context():
+        admin = db.session.get(User, admin_id)
+        for second in ("2027-03-01", "2027-06-01"):
+            with pytest.raises(ValueError, match="要晚於"):
+                check_dates.save(admin, {"first": "2027-06-01", "second": second, "today": "2026-12-01"})
+            db.session.rollback()
+        check_dates.save(admin, {"first": "2027-06-01", "second": "2027-12-01", "today": "2026-12-01"})
+        assert check_dates.dates()["second"].isoformat() == "2027-12-01"

@@ -73,7 +73,7 @@
           {% for category in active_categories %}<option value="{{ category.id }}"{% if form.get('category_id') == category.id|string %} selected{% endif %}>{{ category.name }}</option>{% endfor %}
         </select></label>
       <label class="field"><span class="field__label">表單名稱</span><input name="title" maxlength="100" required value="{{ form.get('title', '') }}"></label>
-      <label class="field"><span class="field__label">說明 <small>選填，例如什麼時候用、交給誰</small></span><textarea name="description" rows="2">{{ form.get('description', '') }}</textarea></label>
+      <label class="field"><span class="field__label">說明 <small>選填，例如什麼時候用、交給誰</small></span><textarea name="description" rows="2" maxlength="2000">{{ form.get('description', '') }}</textarea></label>
       <fieldset class="field"><legend class="field__label">開放對象（至少勾一個）</legend>
         <div class="check-row">
           <label><input type="checkbox" name="open_to_students" value="1"{% if not form or form.get('open_to_students') %} checked{% endif %}> 學生</label>
@@ -132,7 +132,7 @@
           {% for category in categories %}
           <tr>
             <td><input form="cat-{{ category.id }}" type="text" name="name" value="{{ category.name }}" maxlength="50" required aria-label="分類名稱"></td>
-            <td><input form="cat-{{ category.id }}" type="number" name="sort_order" value="{{ category.sort_order }}" aria-label="排序"></td>
+            <td><input form="cat-{{ category.id }}" type="number" name="sort_order" min="0" max="999" value="{{ category.sort_order }}" aria-label="排序"></td>
             <td><input form="cat-{{ category.id }}" type="checkbox" name="is_active" value="1"{% if category.is_active %} checked{% endif %} aria-label="啟用"></td>
             <td>{{ category.items|length }}</td>
             <td><form id="cat-{{ category.id }}" method="post" action="{{ url_for('forms.staff_category_update', category_id=category.id) }}">
@@ -147,7 +147,7 @@
     <form method="post" action="{{ url_for('forms.staff_category_create') }}" class="check-row mt-1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>新分類 <input name="name" maxlength="50" required placeholder="例如：實習"></label>
-      <label>排序 <input type="number" name="sort_order" value="0" style="width:5rem"></label>
+      <label>排序 <input type="number" name="sort_order" min="0" max="999" value="0" style="width:5rem"></label>
       <button class="button button--small" type="submit">新增分類</button>
     </form>
   </section>
