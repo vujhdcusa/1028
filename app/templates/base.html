@@ -122,7 +122,8 @@
     {% if staff_v2 or student_shell %}<script src="{{ url_for('static', filename='js/staff-shell.js') }}" defer></script>{% endif %}
     {% if staff_v2 or student_shell %}<script src="{{ url_for('static', filename='js/notification-pop.js') }}" defer></script>{% endif %}
     {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/student-sidebar.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/student-keyboard-safe.js') }}" defer></script>{# 12-02 走查第 15 項 #}{% endif %}
+    <script src="{{ url_for('static', filename='js/student-keyboard-safe.js') }}" defer></script>{# 12-02 走查第 15 項 #}
+    <script src="{{ url_for('static', filename='js/student-search-assistant.js') }}" defer></script>{# 12-02 走查第 23 項 #}{% endif %}
     {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/topbar-search.js') }}" defer></script>{% endif %}
     {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/a4-fullscreen.js') }}" defer></script>{% endif %}
     {% if user is defined and user and user.role == "student" and session.get("user_id") %}
