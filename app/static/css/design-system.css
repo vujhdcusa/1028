@@ -941,6 +941,23 @@ fieldset.source-pick + .button { max-width: 100%; }
 .assistant__msg.is-waiting { color: var(--muted); animation: assistant-pulse 1.2s ease-in-out infinite; }
 @keyframes assistant-pulse { 50% { opacity: .45; } }
 .assistant__steps { font-size: var(--fs-xs); color: var(--accent); font-weight: 700; }
+/* 12-01：小助手的處理過程，一步一行（✓ 做完、轉圈中、✗ 失敗），有細節的點開看 */
+.assistant__process { max-width: 92%; display: grid; gap: .15rem; padding: .1rem 0 .1rem .7rem; border-left: 2px solid var(--line); font-size: var(--fs-xs); color: var(--muted); line-height: 1.6; }
+.assistant__process-head { margin: 0 0 .15rem; font-weight: 700; }
+.assistant__step { margin: 0; animation: assistant-step-in .25s ease-out; }
+.assistant__step > summary, .assistant__step > p { margin: 0; list-style: none; cursor: default; overflow-wrap: anywhere; }
+.assistant__step > summary { cursor: pointer; }
+.assistant__step > summary::-webkit-details-marker { display: none; }
+.assistant__step > summary::before, .assistant__step > p::before { display: inline-block; width: 1.1em; content: "✓"; color: var(--accent); font-weight: 700; }
+.assistant__step.is-running > summary::before, .assistant__step.is-running > p::before { content: "◌"; animation: assistant-spin 1s linear infinite; }
+.assistant__step.is-failed > summary::before, .assistant__step.is-failed > p::before { content: "✗"; color: var(--danger, #b42318); }
+.assistant__step b { color: var(--ink, inherit); font-weight: 700; }
+.assistant__step > summary::after { content: " ›"; }
+.assistant__step[open] > summary::after { content: " ⌄"; }
+.assistant__step pre { margin: .3rem 0 .4rem 1.1em; max-height: 14rem; overflow: auto; padding: .5rem .6rem; white-space: pre-wrap; word-break: break-word; border: 1px solid var(--line); background: var(--sheet); font-size: var(--fs-xs); }
+@keyframes assistant-step-in { from { opacity: 0; transform: translateY(3px); } }
+@keyframes assistant-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .assistant__step, .assistant__step.is-running > summary::before, .assistant__step.is-running > p::before { animation: none; } }
 .assistant__sources { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin-top: .5rem; font-size: var(--fs-xs); color: var(--muted); }
 .assistant__sources a.tag { text-decoration: none; }
 .assistant__chips { display: grid; gap: .4rem; margin-top: .5rem; }

@@ -1,3 +1,13 @@
+## 2026-12-01 深夜｜Claude｜學生問小助手時，一步一步顯示它怎麼查資料、送了什麼給 AI
+
+- 原因：使用者看了上一版的「管理員預覽」後說，要看的是系統到底餵給小助手什麼、它怎麼產出回答；而且應該直接做在學生端：學生一問，不是只看到轉圈，而是有一連串的過程。重現後發現：公開站沒有 Gemini 金鑰，走本機 Ollama（qwen2.5-coder:7b）路徑，系統固定只送「3 句說明＋問題＋查你的資料＋最多 4 段科上文件」，9 條規則的開場說明與缺件比對、查校系加權、自傳一致性檢查在這條路都沒用到；上一版的預覽列的是 Gemini 路徑的工具，和公開站實際不符。
+- 修改：
+  - `app/services/assistant_service.py`：本機 AI 路徑拆成 `gateway_parts`（查到的使用者資料與文件段落）＋`build_gateway_prompt`（組全文），`gateway_answer` 照舊呼叫；新增 `explain(user, message)`，照 `ask()` 同樣的判斷順序列出每一步（收到問題、判斷種類、選擇 AI、查使用者的資料、查科上文件、組成送給 AI 的全文；直接計算與原文節錄各有自己的步驟），送出全文是去識別化後實際會送的那一份。
+  - `app/routes/assistant.py` 新增 `POST /assistant/process`（學生、導師；不呼叫 AI；實習履歷頁的家庭生活流程不給步驟）。`app/templates/partials/assistant.html` 給學生、導師的視窗加 `data-process-endpoint`。
+  - `app/static/js/components.js`：送出後先拿步驟，一行一行顯示（✓ 標題：摘要，有細節的可以點開），送給 AI 那一步邊等邊計秒，回答回來後寫「花了幾秒，AI 回答了」，再顯示回答；拿不到步驟就照舊三個點。`app/static/css/design-system.css` 加 `.assistant__process`、`.assistant__step` 樣式（減少動態時不動畫）。
+  - 拿掉上一版的管理員預覽與實驗室（`ai_assistant_catalog.py` 的預覽函式、`admin_ai_hub.py` 的預覽參數、`admin_ai_assistant.html` 的預覽區塊）；資料開關保留。
+- 測試：`tests/test_assistant_settings.py` 拿掉 3 項預覽測試，新增 5 項（本機 AI 路徑步驟與送出全文、畫面上的全文和 `ask()` 真的送給本機 AI 的一字不差、直接計算沒有 AI 步驟、關掉查你的資料與角色限制與實習履歷頁、學生視窗有端點），共 9 項通過。臨時測試站 5172 接真的本機 Ollama 實際問「重修要怎麼選課？」：步驟依序出現，等 AI 8.5 秒後出現回答，點開「組成送給 AI 的全文」可看全文。
+
 ## 2026-12-01 深夜｜Claude｜管理員可以開關小助手讀哪些資料、預覽送給 AI 的內容
 
 - 原因：使用者問小助手根據什麼回答，覺得應該要能調整它讀哪些資料、看得到系統給了它什麼。原本的「小助手」頁只能看工具清單，只能整個小助手全開全關。使用者選先做「資料開關」與「預覽」兩項（知識文件上傳、改語氣規則先不做）。

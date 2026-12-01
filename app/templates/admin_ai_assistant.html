@@ -52,42 +52,6 @@
     </form>
   </section>
 
-  {# 12-01 使用者：要看得到系統給了小助手什麼資料。以某位學生的身分，照目前的開關列出會送給 AI 的內容。 #}
-  <section class="work-panel mb-1" aria-labelledby="preview-title" data-assistant-preview>
-    <h2 id="preview-title">預覽：小助手會送給 AI 的資料</h2>
-    <p>選一位學生，看他問小助手時，系統會送給 AI 哪些內容（照上面目前的開關）。姓名、學號已換成代號，和真的送出時一樣；缺曠不會送。只是看，不會呼叫 AI；每次預覽留一筆操作紀錄。</p>
-    <form method="get" class="form-row" data-preview-form>
-      <label class="field">學生學號
-        <input name="preview" value="{{ student_no }}" list="preview-students" maxlength="20" required>
-      </label>
-      <datalist id="preview-students">{% for no, name in preview_choices %}<option value="{{ no }}">{{ name }}</option>{% endfor %}</datalist>
-      <button class="button button--line" type="submit">預覽</button>
-    </form>
-    {% if preview_choices %}<p class="small muted">有資料的示範學生：{% for no, name in preview_choices %}<a href="{{ url_for('admin.ai_assistant_page', preview=no) }}#preview-title">{{ name }}（{{ no }}）</a>{{ "、" if not loop.last }}{% endfor %}</p>{% endif %}
-    {% if preview %}
-      {% if preview.error %}<p class="alert" role="alert">{{ preview.error }}</p>
-      {% else %}
-      <h3>{{ preview.name }}（{{ preview.student_no }}）</h3>
-      <details class="assistant-preview__block" data-preview-instruction>
-        <summary><b>每次對話先送的說明</b>（小助手的身分、規則、語氣）</summary>
-        <pre class="assistant-preview__text">{{ preview.instruction }}</pre>
-      </details>
-      {% for t in preview.tools %}
-      <details class="assistant-preview__block" data-preview-tool="{{ t.name }}"{% if t.name == "get_my_overview" %} open{% endif %}>
-        <summary><b>{{ t.label }}</b>　{% if t.off %}<span class="muted" data-preview-off>已關閉，不會送</span>{% elif t.locked %}<span class="muted">開著（不能關）</span>{% else %}<span>開著，問到時會送：</span>{% endif %}</summary>
-        {% if not t.off %}<pre class="assistant-preview__text">{{ t.text }}</pre>{% endif %}
-      </details>
-      {% endfor %}
-      <p class="small muted">導師端多了「查本班學生」，學生在對話裡用「學生代號」表示，不出現姓名。</p>
-      {% endif %}
-    {% endif %}
-  </section>
-  <style>
-    .assistant-preview__block { margin: .5rem 0; }
-    .assistant-preview__text { white-space: pre-wrap; word-break: break-word; max-height: 24rem; overflow: auto;
-      padding: .75rem; border-radius: 6px; background: var(--surface-2, rgba(0,0,0,.04)); font-size: .85rem; }
-  </style>
-
   <section class="work-panel mb-1" data-assistant-modes>
     <h2>「聊天」和「規劃待辦」有什麼不同</h2>
     <p><b>聊天</b>：學生或導師問問題，AI 會自己挑上表的工具去查資料再回答；只讀資料，不改任何東西，對話也不存。送出前姓名、學號已換成代號。</p>

@@ -522,36 +522,102 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
     input.value = "";
     send.disabled = true;
     input.style.height = "";
-    // 打字中的三個點（螢幕閱讀器念「正在查資料」）
-    const waiting = document.createElement("div");
-    waiting.className = "assistant__msg assistant__msg--bot as-typing is-waiting";
-    waiting.setAttribute("role", "status");
-    waiting.setAttribute("aria-label", "正在查資料");
-    waiting.innerHTML = "<i></i><i></i><i></i>";
-    log.append(waiting);
-    log.scrollTop = log.scrollHeight;
     const data = new FormData();
     data.append("csrf_token", form.querySelector("[name=csrf_token]").value);
     data.append("message", text);
     data.append("history", JSON.stringify(history.slice(-8)));
     data.append("page", document.title);
+    // 12-01 使用者：不要只轉圈，要看到小助手一步一步怎麼查資料、送了什麼給 AI。
+    // 先問 /assistant/process（不呼叫 AI、很快）拿步驟，一行一行顯示；送給 AI 那一步邊等邊計秒。拿不到步驟就照舊顯示三個點。
+    const proc = await showProcess(data);
+    let waiting = null;
+    if (!proc) {
+      waiting = document.createElement("div");
+      waiting.className = "assistant__msg assistant__msg--bot as-typing is-waiting";
+      waiting.setAttribute("role", "status");
+      waiting.setAttribute("aria-label", "正在查資料");
+      waiting.innerHTML = "<i></i><i></i><i></i>";
+      log.append(waiting);
+      log.scrollTop = log.scrollHeight;
+    }
     try {
       const response = await fetch(root.dataset.endpoint, { method: "POST", body: data, credentials: "same-origin" });
       if (!response.ok) throw new Error(String(response.status));
       const result = await response.json();
-      waiting.remove();
+      waiting?.remove();
+      proc?.done(true);
       add("bot", result.answer, result);
       if (result.fill) window.dispatchEvent(new CustomEvent("assistant-fill", { detail: result.fill }));  // 實習履歷頁：填進家庭生活
       history.push({ role: "user", text }, { role: "assistant", text: result.answer });
       try { sessionStorage.setItem(KEY, JSON.stringify(history.slice(-20))); } catch (e) { /* 存不了也沒關係 */ }
     } catch (error) {
-      waiting.remove();
+      waiting?.remove();
+      proc?.done(false);
       add("bot", "小助手暫時連不上，請稍後再試。");
     } finally {
       send.disabled = false;
       input.focus();
     }
   };
+
+  // 處理過程：每一步一行（✓ 標題：摘要），有細節的可以點開看（例如查到的資料、送給 AI 的全文）。
+  // 回傳 {done(ok)}，拿不到步驟回傳 null。
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  async function showProcess(data) {
+    const url = root.dataset.processEndpoint;
+    if (!url) return null;
+    let info;
+    try {
+      const response = await fetch(url, { method: "POST", body: data, credentials: "same-origin" });
+      if (!response.ok) return null;
+      info = await response.json();
+    } catch (error) { return null; }
+    if (!info.steps || !info.steps.length) return null;
+    const box = document.createElement("div");
+    box.className = "assistant__process";
+    box.setAttribute("aria-live", "polite");
+    const head = document.createElement("p");
+    head.className = "assistant__process-head";
+    head.textContent = "小助手的處理過程（點一行可以看細節）";
+    box.append(head);
+    log.append(box);
+    const line = (step, state) => {
+      const item = document.createElement(step.detail ? "details" : "div");
+      item.className = `assistant__step is-${state}`;
+      const top = document.createElement(step.detail ? "summary" : "p");
+      const title = document.createElement("b");
+      title.textContent = step.title;
+      const note = document.createElement("span");
+      note.textContent = step.summary ? `：${step.summary}` : "";
+      top.append(title, note);
+      item.append(top);
+      if (step.detail) {
+        const pre = document.createElement("pre");
+        pre.textContent = step.detail;
+        item.append(pre);
+      }
+      box.append(item);
+      log.scrollTop = log.scrollHeight;
+      return { item, note };
+    };
+    for (const step of info.steps) {
+      line(step, "done");
+      if (!calm) await pause(420);
+    }
+    if (!info.ai) return { done() {} };
+    const wait = line({ title: "送給 AI，等回答", summary: "0.0 秒" }, "running");
+    const started = performance.now();
+    const seconds = () => ((performance.now() - started) / 1000).toFixed(1);
+    const tick = setInterval(() => { wait.note.textContent = `：${seconds()} 秒`; }, 100);
+    return {
+      done(ok) {
+        clearInterval(tick);
+        wait.item.className = `assistant__step is-${ok ? "done" : "failed"}`;
+        wait.note.textContent = ok ? `：花了 ${seconds()} 秒，AI 回答了（在下面）` : `：${seconds()} 秒後沒有回應`;
+      },
+    };
+  }
   form.addEventListener("submit", (event) => { event.preventDefault(); submit(input.value); });
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(input.value); }

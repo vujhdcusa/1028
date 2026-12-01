@@ -95,38 +95,58 @@ def test_turning_off_overview_also_stops_direct_graduation_answer(app):
         assert "get_my_overview" not in seen["tools"]
 
 
-def test_preview_shows_what_is_sent_and_logs_it(app):
-    client = login(app, "adm")
-    client.post("/admin/ai-assistant", data=all_on_except("check_my_autobiography"))
-    html = client.get("/admin/ai-assistant?preview=113534903").get_data(as_text=True)
-    assert "每次對話先送的說明" in html and "你是「資管科小助手」" in html
-    overview = html.split('data-preview-tool="get_my_overview"', 1)[1].split("</details>", 1)[0]
-    assert "graduation_status" in overview and "電腦軟體應用丙級" in overview
-    assert "合成113534903" not in overview and "113534903" not in overview  # 姓名、學號已換成代號
-    autobiography = html.split('data-preview-tool="check_my_autobiography"', 1)[1].split("</details>", 1)[0]
-    assert "已關閉，不會送" in autobiography
-    with app.app_context():
-        log = AuditLog.query.filter_by(action=assistant_settings.PREVIEW_ACTION).one()
-        assert log.target_id == User.query.filter_by(username="113534903").one().id
+def test_student_sees_each_step_and_exact_text_sent_to_local_ai(app):
+    """12-01 使用者：學生問問題時要看到一步一步的過程，以及實際送給 AI 的全文（本機 AI 路徑，不呼叫 AI）。"""
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama")
+    client = login(app, "113534903")
+    result = client.post("/assistant/process", data={"message": "我報北商資管還缺什麼？", "page": "首頁"}).get_json()
+    titles = [s["title"] for s in result["steps"]]
+    assert result["ai"] is True
+    assert titles[:3] == ["收到問題", "判斷問題種類", "選擇 AI"]
+    assert "查使用者的資料（查你的資料）" in titles and "組成送給 AI 的全文" in titles
+    assert not any(t.startswith("送給 AI") for t in titles)  # 這一步由畫面邊等邊計秒
+    data = next(s for s in result["steps"] if s["title"] == "查使用者的資料（查你的資料）")["detail"]
+    assert "電腦軟體應用丙級" in data and "graduation_status" in data
+    sent = next(s for s in result["steps"] if s["title"] == "組成送給 AI 的全文")["detail"]
+    assert sent.startswith("你是資管科學習歷程系統的小助手") and "問題：我報北商資管還缺什麼？" in sent
+    assert "113534903" not in sent and "合成113534903" not in sent  # 送出的全文已遮蔽學號、姓名
 
 
-def test_preview_unknown_student_and_only_admin(app):
-    assert "找不到學號" in login(app, "adm").get("/admin/ai-assistant?preview=999").get_data(as_text=True)
-    for username in ("113534903", "tea"):
-        client = login(app, username)
-        assert client.get("/admin/ai-assistant?preview=113534903").status_code == 403
-        assert client.post("/admin/ai-assistant", data={"on_student": []}).status_code == 403
+def test_process_text_is_exactly_what_ask_sends(app):
+    """畫面上「送給 AI 的全文」和 ask() 真的送給本機 AI 的必須一字不差。"""
+    from app.services import ai_gateway
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama")
+    client = login(app, "113534903")
+    shown = next(s for s in client.post("/assistant/process", data={"message": "重修要怎麼選課？"}).get_json()["steps"]
+                 if s["title"] == "組成送給 AI 的全文")["detail"]
+    sent = {}
+    original = ai_gateway.CALLERS["ollama"]
+    ai_gateway.CALLERS["ollama"] = lambda text, schema: sent.setdefault("text", text) and {"answer": "假的回答"}
+    try:
+        answer = client.post("/assistant/ask", data={"message": "重修要怎麼選課？", "history": "[]"}).get_json()
+    finally:
+        ai_gateway.CALLERS["ollama"] = original
+    assert answer["answer"] == "假的回答"
+    assert shown.split("\n\n（另外要求 AI")[0] == sent["text"]
 
 
-def test_preview_quick_picks_only_demo_login_students_on_demo_site(app):
-    """展示站只列 Demo 快速登入的學生，不會把真實帳號或其他測試名單列出來。"""
-    with app.app_context():
-        other = User(username="111000999", display_name="不該出現", role="student")
-        other.set_password("pw")
-        db.session.add(other)
-        db.session.flush()
-        db.session.add(StudentProfile(user_id=other.id, student_no="111000999", class_name="資管科五甲", admission_year=111))
-        db.session.commit()
-    app.config["DEMO_ACCOUNTS"] = [{"role": "student", "username": "113534903"}, {"role": "teacher", "username": "tea"}]
-    html = login(app, "adm").get("/admin/ai-assistant").get_data(as_text=True)
-    assert "合成113534903（113534903）" in html and "不該出現" not in html
+def test_process_for_direct_answer_has_no_ai_step(app):
+    client = login(app, "113534903")
+    result = client.post("/assistant/process", data={"message": "我畢業還差什麼？"}).get_json()
+    assert result["ai"] is False
+    assert [s["title"] for s in result["steps"]] == ["收到問題", "判斷問題種類", "查畢業門檻（系統計算）"]
+
+
+def test_process_respects_switches_and_roles(app):
+    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama")
+    login(app, "adm").post("/admin/ai-assistant", data=all_on_except("get_my_overview"))
+    step = next(s for s in login(app, "113534903").post("/assistant/process", data={"message": "重修要怎麼選課？"})
+                .get_json()["steps"] if s["title"].startswith("查使用者的資料"))
+    assert "關掉" in step["summary"] and not step["detail"]
+    assert login(app, "adm").post("/assistant/process", data={"message": "重修"}).status_code == 403
+    # 實習履歷頁的家庭生活另有流程：不給步驟，畫面照舊
+    assert login(app, "113534903").post("/assistant/process", data={"message": "我家有四個人", "page": "實習履歷"}).get_json()["steps"] == []
+
+
+def test_widget_has_process_endpoint_for_students_only(app):
+    assert "data-process-endpoint" in login(app, "113534903").get("/student/dashboard").get_data(as_text=True)
