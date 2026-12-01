@@ -510,6 +510,65 @@ def add_missing_columns():
                     print(f"資料庫補欄位：{table}.{name}")
 
 
+def _seed_roster_records():
+    """高峰名單的學生補上假的成績與證照（12-01 系統評價：377 位名單學生沒有資料，主任看到「391 件要處理」、達成率整張 0%）。
+    課名取自各屆修業科目表，學分、分數、證照都是編的（僅為測試資料）。年級越高修得越多；少數科目不及格、少數人證照不足，
+    名單才看得出差別。只在展示站做：正式資料庫灌名單用的 roster_seed 不放成績。已經有成績的學生不動。"""
+    import random
+    from app.services.eligibility_service import CURRICULUM_FILE, load_curriculum
+    from app.services.graduation_check_service import ELECTIVE_CATEGORIES, REQUIRED_CATEGORIES
+    from app.services.journey_service import academic_year_of
+    from app.services.roster_seed import TEST_MARK
+    curriculum = load_curriculum(CURRICULUM_FILE)
+    if not curriculum:
+        return
+    current = academic_year_of(date.today())
+    rng = random.Random(20261201)
+    certificates = [("電腦軟體應用丙級", "丙級"), ("電腦硬體裝修丙級", "丙級"), ("網頁設計丙級", "丙級"), ("電腦軟體應用乙級", "乙級")]
+    certificate_range = {1: (0, 0), 2: (0, 1), 3: (1, 2), 4: (2, 3), 5: (2, 4), 6: (1, 2)}  # 6＝延畢生：多半卡在證照
+    has_courses = {row[0] for row in db.session.query(LearningCourseRecord.student_id).distinct()}
+    course_rows, credential_rows = [], []
+    students = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
+                .filter(User.role == "student", User.display_name.contains(TEST_MARK)).all())
+    for student in students:
+        if student.id in has_courses:
+            continue
+        year = student.student_profile.admission_year
+        grade = min(max(current - year + 1, 1), 6)
+        terms_done = min((grade - 1) * 2, 10)  # 這學期還沒結束，不算
+        table = curriculum.get(year) or curriculum[max(curriculum)]
+        required = [entry["name"] for entry in table.values() if entry["category"] in REQUIRED_CATEGORIES]
+        elective = [entry["name"] for entry in table.values() if entry["category"] in ELECTIVE_CATEGORIES]
+        # 專四結束時通常已修完八成多（專五課少、有實習）；大約一成的學生進度落後、一成多有 1～2 科不及格，名單才有差別
+        share = {0: 0, 2: 0.22, 4: 0.45, 6: 0.68, 8: 0.86, 10: 0.97}[terms_done]
+        behind = rng.random() < 0.1
+        failing = rng.sample(range(60), rng.randint(1, 2)) if rng.random() < 0.12 else []
+        picked = (required[:round(len(required) * share * (0.8 if behind else rng.uniform(0.95, 1.0)))]
+                  + elective[:round(13 * share * rng.uniform(0.6, 1.0))])
+        for index, name in enumerate(picked):
+            term = index * terms_done // len(picked)
+            course_rows.append({
+                "student_id": student.id, "school_year": term // 2 + 1, "semester": "上" if term % 2 == 0 else "下",
+                "course_name": name, "normalized_course_name": "".join(name.split()),
+                "credits": 3 if name in elective else (3, 3, 3, 3, 4)[index % 5],
+                "score": rng.randint(40, 59) if index in failing else rng.randint(60, 98),
+                "confirmation_status": "confirmed"})
+        low, high = certificate_range[grade]
+        count = rng.randint(low, high)
+        if grade == 5 and count < 3 and rng.random() < 0.6:
+            count = 3  # 專五大多已有三張，留少數人證照不足
+        for name, level in certificates[:count]:
+            credential_rows.append({"student_id": student.id, "credential_name": name, "level": level,
+                                    "issuing_organization": "勞動部", "issue_date": date(year + 1912, 5, 20),
+                                    "confirmation_status": "confirmed"})
+    if course_rows:
+        db.session.bulk_insert_mappings(LearningCourseRecord, course_rows)
+    if credential_rows:
+        db.session.bulk_insert_mappings(CredentialRecord, credential_rows)
+    db.session.commit()
+    print(f"名單學生的假成績：{len(course_rows)} 筆課程、{len(credential_rows)} 張證照")
+
+
 def mark_deferred_demo():
     """11-29 延畢生：把高峰名單的 6 位延畢生標上延畢（獨立區塊，灌名單的程式由別的對話維護）。"""
     from datetime import date
@@ -567,6 +626,7 @@ def main():
             seed()
             from app.services import roster_seed  # 11-28 高峰名單：老師 21、科助 1、學生 376
             roster_seed.seed()
+            _seed_roster_records()  # 12-01：名單學生補上假的成績與證照（只在展示站；roster_seed 不動）
             mark_deferred_demo()
             kept = restore_admin_security(saved_admin)
     else:

@@ -69,6 +69,9 @@ def summaries(grade=None, class_name="", query=""):
         base = base.filter(StudentProfile.deferred_graduation.is_(True))
     elif class_name:
         base = base.filter(StudentProfile.class_name == class_name)
+    elif not query:
+        # 12-01 使用者決定：沒有指定班級時，全年級名單不列延畢生（要看就選班級下拉的「延畢生」，或直接搜尋學號、姓名）
+        base = base.filter(StudentProfile.deferred_graduation.is_(False))
     for student in base.order_by(StudentProfile.student_no).all():
         profile = student.student_profile
         student_grade = current_grade(profile.admission_year)

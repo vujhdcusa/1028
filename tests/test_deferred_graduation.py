@@ -90,10 +90,13 @@ def test_normal_student_still_goes_to_class_teacher(app):
 def test_deferred_shown_in_chief_list_and_filter(app):
     app_, ids = app
     client = login(app_, "chief")
+    # 12-01 使用者決定：沒指定班級的全年級名單不列延畢生；班級下拉的「延畢生」與搜尋仍找得到
     html = client.get("/staff/students").get_data(as_text=True)
-    assert "data-deferred" in html and "延畢生（不掛班）" in html
+    assert "110534992" not in html and "延畢生（不掛班）" in html
     filtered = client.get("/staff/students?class_name=延畢").get_data(as_text=True)
-    assert "110534992" in filtered and "N1" not in filtered
+    assert "110534992" in filtered and "data-deferred" in filtered and "N1" not in filtered
+    searched = client.get("/staff/students?q=110534992").get_data(as_text=True)
+    assert "110534992" in searched
 
 
 def test_chief_confirms_for_deferred_student(app):
