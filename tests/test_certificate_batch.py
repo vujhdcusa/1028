@@ -190,3 +190,12 @@ def test_batch_certificate_tour_describes_preview_and_confirmation(tmp_path):
     assert 'data-tour="先預覽名單，核對錯誤再建立獎狀。"' in page
     preview = post(app).get_data(as_text=True)
     assert 'data-tour="核對可建立的名單，確認後才建立。"' in preview
+
+
+def test_huge_or_odd_ids_do_not_crash(tmp_path):
+    """12-01 防呆：編號送超大數字或上標數字，以前查資料庫會溢位當掉（500）。（僅為測試資料）"""
+    app = cert_app(tmp_path)
+    staff = client_for(app, "staff")
+    for raw in ("99999999999999999999", "²", "-1", "0"):
+        assert staff.get(f"/staff/certificates/print?ids={raw}").status_code == 404
+        assert staff.post("/staff/certificates/approve", data={"ids": [raw]}).status_code in (302, 403)

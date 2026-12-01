@@ -488,3 +488,24 @@ def test_external_next_is_ignored_after_delete(tmp_path):
         document_id = SourceDocument.query.filter_by(document_type="award_record").one().id
     response = client.post(f"/student/learning-profile/documents/{document_id}/delete", data={"next": "https://evil.example"})
     assert response.headers["Location"].endswith("/student/files")
+
+
+def test_confirm_ignores_absurd_school_year_and_overlong_key(tmp_path, monkeypatch):
+    """12-01 防呆：學年度填超大數字、來源指紋被改成超長字串，以前會讓資料庫溢位或超長而當掉。（僅為測試資料）"""
+    monkeypatch.setattr(service, "extract_rows", lambda path, name, known=(): (ROWS, []))
+    app = records_app(tmp_path)
+    client = app.test_client()
+    login(client)
+    confirm_url = _upload(client).headers["Location"].replace("/review", "/confirm")
+
+    response = client.post(confirm_url, data={
+        "include": ["0", "1"], "reason": ["防呆事由一", "防呆事由二"], "category": ["activity", "activity"],
+        "school_year": ["99999999999999999999", "999"], "semester": ["1", "7"], "detail": ["", ""],
+        "key": ["k" * 500, ""],
+    })
+
+    assert response.status_code == 302
+    with app.app_context():
+        rows = Portfolio.query.order_by(Portfolio.id).all()
+        assert [(p.school_year, p.semester) for p in rows] == [(None, 1), (None, None)]
+        assert all(len(r.record_key) <= 64 for r in SchoolAwardRecord.query.all())

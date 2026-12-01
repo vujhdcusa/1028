@@ -8,6 +8,7 @@ from app.extensions import db
 from app.models import AwardCertificate, Notification, Portfolio
 from app.routes.main import get_current_user, role_required
 from app.services import certificate_service as service
+from app.services import input_guard
 from app.services.file_preview import inline_file, preview_kind
 from app.services.teacher_scope import can_view_student
 
@@ -250,7 +251,7 @@ def staff_approve_selected():
     user = get_current_user()
     if not service.can_approve(user):
         abort(403)
-    ids = [int(value) for value in request.form.getlist("ids") if value.isdigit()][:300]
+    ids = input_guard.id_list(request.form.getlist("ids"))  # 12-01 防呆：超大數字不再讓查詢當掉
     certs = (AwardCertificate.query.filter(AwardCertificate.id.in_(ids), AwardCertificate.status == "pending").all()
              if ids else [])
     now = datetime.now(timezone.utc)
@@ -270,7 +271,7 @@ def staff_approve_selected():
 def staff_print():
     """整批列印：一次開啟多張已核准的獎狀，一張一頁。"""
     raw = request.args.get("ids", "")
-    ids = [int(part) for part in raw.split(",") if part.strip().isdigit()][:300]
+    ids = input_guard.id_list(raw.split(","))  # 12-01 防呆：超大數字不再讓查詢當掉
     certs = (AwardCertificate.query.filter(AwardCertificate.id.in_(ids), AwardCertificate.status == "approved")
              .order_by(AwardCertificate.id).all()) if ids else []
     if not certs:

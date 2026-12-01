@@ -63,3 +63,18 @@ def posted_mapping(request):
     if not data:
         return request.form
     return data if isinstance(data, dict) else {}
+
+
+ID_MAX = 2_147_483_647  # MySQL INT 上限
+
+
+def id_list(values, limit=300):
+    """勾選的編號清單：只收正整數、不超過資料庫上限。
+
+    12-01 防呆：以前只檢查 isdigit()，超大數字丟進資料庫查詢會溢位當掉（500）。"""
+    ids = []
+    for value in values:
+        text = str(value).strip()
+        if text.isdecimal() and len(text) <= 10 and 0 < int(text) <= ID_MAX:
+            ids.append(int(text))
+    return ids[:limit]

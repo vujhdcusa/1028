@@ -202,11 +202,15 @@ def award_confirm(document_id):
     added = 0
     for _, row in chosen:
         title = row["reason"].strip()[:150]
-        key = row["key"].strip() or record_key_for_manual(title, row)
+        key = row["key"].strip()
+        if not key or len(key) > 64:  # 12-01 防呆：指紋欄最多 64 字，被改過的超長值改用事由重算，不讓資料庫報錯
+            key = record_key_for_manual(title, row)
         # 刻意不排除已刪除的：學生刪掉的匯入紀錄，再匯入一次也不要冒回來（靠 record_key 判斷）
         if _exists(user, key):
             continue
         year = int(row["school_year"]) if row["school_year"].strip().isdigit() else None
+        if year is not None and not (1 <= year <= 5 or 90 <= year <= 200):
+            year = None  # 12-01 防呆：只認年級 1～5 或民國學年度；超大數字以前會讓資料庫溢位當掉
         # 知道入學年度就換成年級（專一～專五），「我的五年」才放得進對的資料夾
         year = grade_for(year, admission_year) or year
         portfolio = Portfolio(
