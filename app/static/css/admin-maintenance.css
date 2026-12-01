@@ -43,3 +43,18 @@
   .work-panel .maint-table td:nth-child(3), .work-panel .maint-table td:nth-child(4) { display: none !important; }
   .work-panel .maint-table td::before { content: none !important; display: none !important; }
 }
+
+/* 12-02 使用者（審核用電腦展示）：最近的維護紀錄放在狀態卡裡；功能總覽預設收起，只一層 */
+.maint-recent { flex: 1 1 100%; border-top: 1px solid var(--line, #d5dbe3); padding-top: 10px; }
+.maint-recent__title { margin: 0 0 6px; }
+.maint-recent ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.maint-recent li { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.maint-recent__time { color: var(--soft, #5b6675); font-variant-numeric: tabular-nums; min-width: 9.5em; }
+.maint-recent a { display: inline-flex; align-items: center; min-height: 44px; }
+.maint-features__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; cursor: pointer;
+  font-size: 1.25rem; font-weight: 700; list-style: none; }
+.maint-features__summary::-webkit-details-marker { display: none; }
+.maint-features__summary::before { content: "▸"; font-size: 1rem; transition: transform .15s; }
+.maint-features[open] > .maint-features__summary::before { transform: rotate(90deg); }
+.maint-features__hint { font-weight: 400; font-size: .9rem; }
+.maint-table tr[hidden] { display: none !important; }
