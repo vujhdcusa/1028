@@ -398,6 +398,18 @@ def test_teacher_reminder_prefilled_editable_and_links_to_target(setup):
                         data={"message": "沒選這個校系"}).status_code == 404
 
 
+def test_teacher_target_reminder_not_repeated_within_three_days(setup):
+    """12-02 走查第 34 項：校系提醒和工作台提醒同一條規則，3 天內同一校系不重複（連按兩次只一則）。僅為測試資料。"""
+    app, ids = setup
+    teacher = client_for(app, "teacher")
+    url = f"/teacher/students/{ids['stu']}/targets/{ids['im']}/remind"
+    teacher.post(url, data={"message": "第一次（測試）"})
+    second = teacher.post(url, data={"message": "第二次（測試）"}, follow_redirects=True)
+    assert "3 天內已提醒過，不重複發送" in second.get_data(as_text=True)
+    with app.app_context():
+        assert Notification.query.filter_by(recipient_id=ids["stu"]).count() == 1
+
+
 # ---------- 5. 班級進度與目標統計 ----------
 
 def test_dashboard_shows_readiness_and_school_counts_once_per_student(setup):

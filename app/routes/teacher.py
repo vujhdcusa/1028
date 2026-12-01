@@ -240,8 +240,18 @@ def remind_target(student_id, program_id):
     message = (request.form.get("message") or "").strip()
     if not message or len(message) > 180:
         abort(400, description="提醒內容請寫 1 到 180 字。")
+    link = url_for("student.target_gap", program_id=program_id)
+    # 12-02 走查第 34 項：和工作台「提醒學生」同一條規則——同一位學生同一個校系 3 天內只提醒一次（連按兩次也不會變兩則）
+    from datetime import datetime, timedelta, timezone
+    from app.services import teacher_nudge
+    since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=teacher_nudge.WINDOW_DAYS)
+    if Notification.query.filter(Notification.recipient_id == student.id, Notification.link == link,
+                                 Notification.message.like("%老師提醒：%"),
+                                 Notification.created_at >= since).first():
+        flash(f"{student.display_name} 這個校系 {teacher_nudge.WINDOW_DAYS} 天內已提醒過，不重複發送。", "warning")
+        return redirect(url_for("teacher.student_detail", student_id=student.id, _anchor=f"teacher-target-{program_id}"))
     note = Notification(recipient_id=student.id, message=f"{teacher.display_name[:40]}老師提醒：{message}"[:255],
-                        link=url_for("student.target_gap", program_id=program_id))
+                        link=link)
     db.session.add(note)
     db.session.flush()
     audit_service.record(teacher, "target.teacher_reminder", "notification", note.id,
