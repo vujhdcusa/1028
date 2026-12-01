@@ -67,3 +67,15 @@ def test_works_page_has_one_add_button_and_no_school_links(client):
 def test_project_form_unchanged(client):
     html = client.get("/student/portfolio/new?category=project").get_data(as_text=True)
     assert "新增專題作品" in html and 'name="category" value="project"' in html
+
+
+def test_own_list_categories_use_their_own_title(tmp_path):
+    """12-01 走查：從「新增實習」「新增學習檔案」進來，標題不再寫「新增經歷」。"""
+    from tests.test_student_portfolio import login, portfolio_app
+    app = portfolio_app(tmp_path)
+    client = app.test_client(); login(client)
+    # 合併時統一成左側選單的名稱（新增企業實習、新增課程學習成果）
+    for category, title in (("internship", "新增企業實習"), ("coursework", "新增課程學習成果"), ("award", "新增獎狀")):
+        page = client.get(f"/student/portfolio/new?category={category}").get_data(as_text=True)
+        assert f"<title>{title}｜" in page, category
+    assert "<title>新增經歷｜" in client.get("/student/portfolio/new?category=activity").get_data(as_text=True)

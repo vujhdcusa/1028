@@ -257,6 +257,27 @@ def evaluate(student, curriculum=None):
             "note": "僅供提醒，本系統只幫你先對照。正式畢業資格審查由教務處負責（專四下、專五上教務處會請學生填寫自評表），以學校審核結果為準。"}
 
 
+def summary_lines(student):
+    """畢業門檻現況的幾行文字，小助手直接回答與交給 AI 的「你的資料」都用這一份（12-01 小助手答錯缺口）。
+    回傳 (入學學年度或 None, [每一行])。"""
+    certificates = certificate_status(student)
+    credits = credit_status(student)
+    lines = []
+    if certificates["missing"]:
+        lines.append(f"證照：已採計 {certificates['counted_count']}／{certificates['needed']} 張，還差 {certificates['missing']} 張。")
+    else:
+        lines.append(f"證照：已採計 {certificates['counted_count']} 張，達到 {certificates['needed']} 張的門檻。")
+    if credits.get("earned") is None:
+        lines.append(credits.get("reason") or "學分：你那一屆的修業科目表還沒核對，請洽導師或科辦。")
+    else:
+        for key, name in (("required", "必修"), ("elective", "選修"), ("total", "總學分")):
+            earned, needed, gap = credits["earned"][key], credits["needed"][key], credits["gaps"][key]
+            lines.append(f"{name}：{earned}／{needed} 學分" + (f"，還差 {gap} 學分。" if gap else "，已達成。"))
+        if credits.get("unmatched"):
+            lines.append(f"另有 {len(credits['unmatched'])} 門課對不到科目表，要請科辦確認。")
+    return credits.get("admission_year"), lines
+
+
 # ---- 判斷結果：階段、資料是否足夠、規則（spec 4.2、5.2）----
 MAX_CREDITS_PER_TERM_SENIOR = 28  # 專五每學期最高修習學分
 TOTAL_TERMS = 10

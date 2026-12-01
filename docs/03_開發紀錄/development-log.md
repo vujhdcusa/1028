@@ -1,3 +1,37 @@
+## 2026-12-01 深夜｜Claude｜學生問小助手時，一步一步顯示它怎麼查資料、送了什麼給 AI
+
+- 原因：使用者看了上一版的「管理員預覽」後說，要看的是系統到底餵給小助手什麼、它怎麼產出回答；而且應該直接做在學生端：學生一問，不是只看到轉圈，而是有一連串的過程。重現後發現：公開站沒有 Gemini 金鑰，走本機 Ollama（qwen2.5-coder:7b）路徑，系統固定只送「3 句說明＋問題＋查你的資料＋最多 4 段科上文件」，9 條規則的開場說明與缺件比對、查校系加權、自傳一致性檢查在這條路都沒用到；上一版的預覽列的是 Gemini 路徑的工具，和公開站實際不符。
+- 修改：
+  - `app/services/assistant_service.py`：本機 AI 路徑拆成 `gateway_parts`（查到的使用者資料與文件段落）＋`build_gateway_prompt`（組全文），`gateway_answer` 照舊呼叫；新增 `explain(user, message)`，照 `ask()` 同樣的判斷順序列出每一步（收到問題、判斷種類、選擇 AI、查使用者的資料、查科上文件、組成送給 AI 的全文；直接計算與原文節錄各有自己的步驟），送出全文是去識別化後實際會送的那一份。
+  - `app/routes/assistant.py` 新增 `POST /assistant/process`（學生、導師；不呼叫 AI；實習履歷頁的家庭生活流程不給步驟）。`app/templates/partials/assistant.html` 給學生、導師的視窗加 `data-process-endpoint`。
+  - `app/static/js/components.js`：送出後先拿步驟，一行一行顯示（✓ 標題：摘要，有細節的可以點開），送給 AI 那一步邊等邊計秒，回答回來後寫「花了幾秒，AI 回答了」，再顯示回答；拿不到步驟就照舊三個點。`app/static/css/design-system.css` 加 `.assistant__process`、`.assistant__step` 樣式（減少動態時不動畫）。
+  - 拿掉上一版的管理員預覽與實驗室（`ai_assistant_catalog.py` 的預覽函式、`admin_ai_hub.py` 的預覽參數、`admin_ai_assistant.html` 的預覽區塊）；資料開關保留。
+- 測試：`tests/test_assistant_settings.py` 拿掉 3 項預覽測試，新增 5 項（本機 AI 路徑步驟與送出全文、畫面上的全文和 `ask()` 真的送給本機 AI 的一字不差、直接計算沒有 AI 步驟、關掉查你的資料與角色限制與實習履歷頁、學生視窗有端點），共 9 項通過。臨時測試站 5172 接真的本機 Ollama 實際問「重修要怎麼選課？」：步驟依序出現，等 AI 8.5 秒後出現回答，點開「組成送給 AI 的全文」可看全文。
+
+## 2026-12-01 深夜｜Claude｜管理員可以開關小助手讀哪些資料、預覽送給 AI 的內容
+
+- 原因：使用者問小助手根據什麼回答，覺得應該要能調整它讀哪些資料、看得到系統給了它什麼。原本的「小助手」頁只能看工具清單，只能整個小助手全開全關。使用者選先做「資料開關」與「預覽」兩項（知識文件上傳、改語氣規則先不做）。
+- 修改：
+  - 新增 `app/services/assistant_settings.py`：學生端、導師端分開記錄關掉的工具（`SystemSetting` 一個角色一列，鍵 `assistant.disabled_tools.<角色>`；沒設定＝全開）；「查科上規定」鎖住不能關；儲存寫操作紀錄 `assistant_tools_update`。
+  - `app/services/assistant_tools.py` 的 `tools_for` 不給關掉的工具；`app/services/assistant_service.py` 的開場說明列出關掉的資料，要 AI 請使用者自己到頁面看、不可以猜；`app/services/assistant_agent_service.py`：關掉「查你的資料」時，畢業缺口的直接回答也不讀。
+  - `app/routes/admin_ai_hub.py`、`app/templates/admin_ai_assistant.html`：工具表多「學生端／導師端」兩欄打勾、儲存設定；新增「預覽：小助手會送給 AI 的資料」：選學生後列出開場說明，以及每項資料開著時會送的內容（經過和真的送出時同一個遮蔽，姓名學號換成代號），關掉的寫「已關閉，不會送」；每次預覽寫操作紀錄 `assistant_data_preview`。快速選項在展示站只列 Demo 快速登入的學生，正式站列有目標校系的學生。
+  - `app/services/ai_assistant_catalog.py`：預覽與快速選項；「查你的資料」的說明補上畢業門檻現況。
+- 測試：新增 `tests/test_assistant_settings.py` 7 項（預設全開、只關學生端導師端不受影響且寫一筆紀錄、重複儲存不多寫、查科上規定關不掉、關掉查你的資料後畢業問題不直接回答也不給 AI 這個工具、預覽內容與遮蔽與紀錄、找不到學號與只有管理員、展示站快速選項只列示範學生）。小助手與管理員 AI 頁相關 12 個測試檔 120 項通過（快速選項改版前），之後新測試檔 7 項通過。臨時測試站 5172 實際操作：取消學生端「自傳一致性檢查」→ 儲存 → 預覽張小華，該項顯示「已關閉，不會送」、開場說明有寫，查你的資料裡沒有姓名學號。
+
+## 2026-12-01 深夜｜Claude｜小助手換個問法就答錯畢業缺口
+
+- 原因：`d960cb2e` 已讓「我畢業還差什麼」直接用畢業門檻頁的計算回答，但只認固定字眼。公開站實測張小華（三張證照已採計、總學分還差 39）：「畢業門檻我達到了嗎」AI 答「已達到、共 67 學分」；「我還缺幾張證照」答「還缺 2 張」；「我的學分夠不夠」答「資料裡沒有寫到」。根本原因是 AI 的「查你的資料」裡沒有畢業門檻數字，只能拿規定條文「至少三張證照」猜。
+- 修改：
+  - `app/services/graduation_check_service.py` 新增 `summary_lines`，畢業門檻現況幾行文字，直接回答與給 AI 的資料共用。
+  - `app/services/assistant_agent_service.py` 新增 `is_own_graduation_question`：除了「畢業／門檻＋差、缺、達到、過了、符合…」，「學分＋夠、還差、缺幾…」「證照＋夠、還差、缺幾…」也直接回答；含「怎麼、哪裡、規定、要幾、需要幾、是什麼、抵免、重補修、報名、考試」的是問規定，照舊交給原流程。
+  - `app/services/assistant_tools.py` 的 `get_my_overview` 加 `graduation_status`；`app/services/assistant_service.py` 規則第 2 條註明畢業問題只能照它回答、規定條文不是現況；直接回答移到「AI 開關」前面（管理員關掉 AI 時原本會掉到查規定文件）。
+- 測試：`tests/test_assistant_graduation_answer.py` 加 3 項（7 種問自己現況的問法都直接回答、10 種問規定的問法不攔、AI 關閉時照樣回答、給 AI 的資料有畢業現況）。`tests/test_assistant.py` 原本用「我的證照還差幾張？」測 AI 呼叫工具，這句現在直接回答，改用「我下一張證照先準備哪一張比較好？」。小助手 5 個測試檔 80 項通過。
+
+## 2026-12-01 深夜｜Claude｜實習、學習檔案、獎狀的新增頁用自己的標題
+
+- 原因：全站走查時發現，從「＋ 新增實習」「＋ 新增學習檔案」進去，標題都寫「新增經歷」（作品集同樣的問題已由另一個對話在 `a24680e3` 修好，這裡只補它沒做的）。
+- 修改：`app/templates/student_portfolio_form.html` 的 `page_title`：實習、學習檔案、獎狀改成「新增實習／編輯實習」等；活動、競賽、服務、幹部四類共用一個清單，維持「新增經歷」。
+- 測試：`tests/test_works_form.py` 加 1 項；`test_works_form.py`、`test_portfolio_category_forms.py`、`test_project_links.py`、`test_student_portfolio.py` 共 4 個測試檔 32 項通過。公開站切到這個提交後重開。
 ## 2026-12-01 深夜｜Claude｜統計圖換成不同圖型
 
 - 原因：使用者說統計圖都是圓餅，要換成不同圖型。
@@ -115,7 +149,14 @@
 - 下一步：合進展示分支、重開公開站後，用瀏覽器登入→登出→上一頁實際確認一次。
 
 ﻿﻿## 2026-12-01｜Claude｜行事曆時間防呆：今天已過的時間不能選
-﻿﻿## 2026-12-01｜Claude｜首頁：紙拖不動、桌子太大、「今天先完成哪一步」字太多
+﻿﻿## 2026-12-01｜Claude｜合併 claude/p1201-form-fixes（小助手）進展示分支
+
+- 原因：公開站原本跑另一個對話部署的 2505d858（`claude/p1201-form-fixes`），展示分支沒有它；使用者決定「先合併再重開」，避免換版時把小助手的修改拿掉。
+- 合併進來的 5 個提交：小助手畢業缺口用系統計算回答、管理員可開關小助手讀哪些資料、問小助手時逐步顯示處理過程、處理過程可收合、實習等新增頁用自己的標題。沒有資料庫遷移；歷史裡沒有 `docs/OCR測試資料`。
+- 衝突：`app/templates/student_portfolio_form.html` 兩邊都改了「新增實習等頁的標題」，保留這邊和左側選單一致的名稱（新增企業實習、新增課程學習成果），對方 `tests/test_works_form.py` 的期望一起改。
+- 驗證：小助手 3 檔加上表單、首頁、登入、上傳、實習履歷相關共 12 檔，164 項通過；1 項失敗是改動前就失敗的 `test_grade_three_resume_is_hidden_from_teacher`。
+
+## 2026-12-01｜Claude｜首頁：紙拖不動、桌子太大、「今天先完成哪一步」字太多
 
 - 使用者：「這個有 bug，沒辦法移動；同時這個佔據位置實在太大；上面的今天先完成哪一步字也太多。」
 - 原因：手指要先長按 0.25 秒才拿起紙，而且紙允許上下捲動（`touch-action: pan-y`），一往下拖就變成捲頁面。滑鼠拖曳本來就正常（測試站實測拖得動）。

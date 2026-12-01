@@ -52,8 +52,12 @@ def _overview(student):
             "teacher_review": REVIEW_TEXT.get(review.status, "") if review else "尚未送導師確認",
             "autobiography": ("已修改儲存" if draft.content_json.get("edited") else "有草稿未修改") if draft else "還沒寫",
         })
+    # 12-01：原本沒有畢業門檻現況，AI 只能拿規定條文「至少三張證照」當成學生現況，答成「還差三張」
+    from app.services.graduation_check_service import summary_lines
+    _, graduation = summary_lines(student)
     return outbound_payload({
         "current_grade": f"專{'一二三四五'[journey['current_grade'] - 1]}" if journey.get("current_grade") else "未知",
+        "graduation_status": graduation,
         "record_counts": {CATEGORY_LABELS[k]: evidence["totals"][k] for k in CATEGORY_KEYS},
         "credentials": [c.credential_name + (f"（{c.level}）" if c.level else "")
                         for c in CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")],
@@ -187,7 +191,7 @@ STUDENT_TOOLS = {
     "search_department_rules": (search_department_rules, SEARCH, "查科上規定"),
     "list_admission_programs": (list_admission_programs, PROGRAMS, "查校系加權"),
     "get_my_overview": (get_my_overview, _decl(
-        "get_my_overview", "查詢目前登入學生自己的資料：年級、六類資料筆數、證照、已選的目標校系、準備度、導師確認與自傳狀態。"),
+        "get_my_overview", "查詢目前登入學生自己的資料：年級、畢業門檻現況（證照已採計幾張、必修／選修／總學分還差多少）、六類資料筆數、證照、已選的目標校系、準備度、導師確認與自傳狀態。"),
         "查你的資料"),
     "get_my_target_gap": (get_my_target_gap, _decl(
         "get_my_target_gap", "查詢目前登入學生對某個校系的缺件比對：每個評分項目的加權、已有與缺少的資料。",
@@ -215,12 +219,15 @@ TEACHER_TOOLS = {
 
 
 def tools_for(user, student_refs=None):
+    """這個角色現在能用的工具；管理員在「小助手」頁關掉的不會出現（2026-12-01）。"""
+    from app.services.assistant_settings import disabled
+    off = disabled().get(user.role, set())
     if user.role == "student":
-        return STUDENT_TOOLS
+        return {name: entry for name, entry in STUDENT_TOOLS.items() if name not in off}
     if user.role == "teacher":
         if student_refs is None:
             student_refs = temporary_student_refs(user)
         return {name: (partial(function, student_refs=student_refs), declaration, label)
                 if name not in STUDENT_TOOLS else (function, declaration, label)
-                for name, (function, declaration, label) in TEACHER_TOOLS.items()}
+                for name, (function, declaration, label) in TEACHER_TOOLS.items() if name not in off}
     return {}

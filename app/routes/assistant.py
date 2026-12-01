@@ -85,6 +85,23 @@ def assistant_ask():
     return jsonify(result)
 
 
+@assistant_bp.post("/assistant/process")
+@role_required("student", "teacher")
+def assistant_process():
+    """12-01 使用者：學生問問題時，不要只轉圈，要看到小助手一步一步怎麼查資料、送了什麼給 AI。
+    回傳這個問題會跑的步驟（不呼叫 AI、很快）；畫面先一行一行顯示這些步驟，再呼叫 /assistant/ask 拿回答。
+    只看得到自己的資料（導師是自己班），和 /assistant/ask 用同一套權限與遮蔽。"""
+    from app.services.assistant_service import explain
+    message = (request.form.get("message") or "").strip()[:1500]
+    page = request.form.get("page", "")
+    if not message or "internship-resume" in page or "實習履歷" in page:
+        return jsonify({"steps": [], "ai": False})  # 實習履歷頁的「家庭生活」另有流程，照舊直接回答
+    result = explain(get_current_user(), message, run=False, page=page)
+    ai = result["path"] in ("gateway", "gemini")
+    steps = [s for s in result["steps"] if not s["title"].startswith("送給 AI")]  # 最後一步由畫面自己計秒
+    return jsonify({"steps": steps, "ai": ai})
+
+
 # 以下三個由組員版（vujhdcusa/1028）移入：同意式計畫、行動紀錄、待辦狀態。
 @assistant_bp.post("/assistant/plans/<int:plan_id>/<decision>")
 @role_required("student")

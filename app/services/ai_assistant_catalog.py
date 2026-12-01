@@ -11,7 +11,7 @@ ROLE_LABEL = {"student": "學生", "teacher": "導師", "staff": "科辦與主�
 READS = {
     "search_department_rules": "科上規定文件的段落（畢業門檻、重補修、專題、轉科、二技時程等）。",
     "list_admission_programs": "系統裡正式的二技校系、志願代碼與備審加權。",
-    "get_my_overview": "學生自己的已確認資料概況：六類資料筆數、證照、目標校系、準備度、導師確認與自傳狀態。",
+    "get_my_overview": "學生自己的已確認資料概況：畢業門檻現況（證照幾張、學分還差多少）、六類資料筆數、證照、目標校系、準備度、導師確認與自傳狀態。",
     "get_my_target_gap": "學生自己對某個校系的缺件比對（每個評分項目已有與缺少的資料）。",
     "check_my_autobiography": "學生自己某校系的自傳與已確認資料，檢查自傳內容有沒有依據。",
     "list_my_class_students": "導師班上學生的資料筆數、目標校系、準備度（對話裡用「學生代號」，不出現姓名）。",
@@ -39,8 +39,10 @@ def tools():
     for role, registry in (("student", assistant_tools.STUDENT_TOOLS), ("teacher", assistant_tools.TEACHER_TOOLS)):
         for name, (_function, declaration, label) in registry.items():
             row = rows.setdefault(name, {"name": name, "label": label, "description": declaration["description"],
-                                         "roles": [], "reads": READS.get(name, ""), "example": EXAMPLES.get(name, "")})
+                                         "roles": [], "role_keys": [], "reads": READS.get(name, ""),
+                                         "example": EXAMPLES.get(name, "")})
             row["roles"].append(ROLE_LABEL[role])
+            row["role_keys"].append(role)
     return list(rows.values())
 
 

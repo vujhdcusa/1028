@@ -12,32 +12,44 @@
   <header class="work-heading">
     <div><h1>小助手</h1><p>右下角的小助手能做什麼、誰可以用、會讀哪些資料。下表直接從程式登記的工具產生，新增工具會自動出現。</p></div>
   </header>
+  {% if message %}<p class="notice" role="status" data-assistant-saved>{{ message }}</p>{% endif %}
 
+  {# 12-01 使用者：要能調整小助手讀哪些資料。打勾＝開著；學生端、導師端分開。 #}
   <section class="work-panel mb-1" aria-labelledby="tools-title">
-    <h2 id="tools-title">小助手能做的事（{{ tools|length + 1 }} 項）</h2>
-    <div class="table-wrap">
-      <table class="data-table" data-assistant-tools>
-        <thead><tr><th>功能</th><th>做什麼</th><th>誰可以用</th><th>會讀哪些資料</th><th>範例問法</th></tr></thead>
-        <tbody>
-          {% for t in tools %}
-          <tr data-tool="{{ t.name }}">
-            <td><b>{{ t.label }}</b><br><small class="muted mono">{{ t.name }}</small></td>
-            <td>{{ t.description }}</td>
-            <td>{{ t.roles|join("、") }}</td>
-            <td>{{ t.reads }}</td>
-            <td>{{ t.example }}</td>
-          </tr>
-          {% endfor %}
-          <tr data-tool="offline-search">
-            <td><b>科上文件查詢（本機）</b></td>
-            <td>用關鍵字從科上文件找最相關的段落原文節錄，不呼叫 AI。</td>
-            <td>{{ roles.staff }}、{{ roles.admin }}（只有這一項）</td>
-            <td>科上規定文件的原文段落。</td>
-            <td>「畢業門檻」「重補修」「轉科」</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <h2 id="tools-title">小助手能做的事、能查哪些資料（{{ tools|length + 1 }} 項）</h2>
+    <p>取消打勾，小助手就不會讀那項資料；問到時會請使用者自己到頁面上看，不會亂猜。只是不讓小助手讀，資料本身不動。每次儲存都留操作紀錄。</p>
+    <form method="post" data-assistant-switches>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="table-wrap">
+        <table class="data-table" data-assistant-tools>
+          <thead><tr><th>功能</th><th>學生端</th><th>導師端</th><th>做什麼</th><th>會讀哪些資料</th><th>範例問法</th></tr></thead>
+          <tbody>
+            {% for t in tools %}
+            <tr data-tool="{{ t.name }}">
+              <td><b>{{ t.label }}</b><br><small class="muted mono">{{ t.name }}</small></td>
+              {% for role in ("student", "teacher") %}
+              <td>{% if role in t.role_keys %}
+                {% if t.name in locked %}<label><input type="checkbox" checked disabled> 開著</label><br><small class="muted" data-locked>{{ locked[t.name] }}</small>
+                {% else %}<label><input type="checkbox" name="on_{{ role }}" value="{{ t.name }}" data-switch="{{ role }}-{{ t.name }}"{% if t.name not in off[role] %} checked{% endif %}> 開著</label>{% endif %}
+              {% else %}<span class="muted">—</span>{% endif %}</td>
+              {% endfor %}
+              <td>{{ t.description }}</td>
+              <td>{{ t.reads }}</td>
+              <td>{{ t.example }}</td>
+            </tr>
+            {% endfor %}
+            <tr data-tool="offline-search">
+              <td><b>科上文件查詢（本機）</b></td>
+              <td colspan="2">{{ roles.staff }}、{{ roles.admin }}（只有這一項，不能關）</td>
+              <td>用關鍵字從科上文件找最相關的段落原文節錄，不呼叫 AI。</td>
+              <td>科上規定文件的原文段落。</td>
+              <td>「畢業門檻」「重補修」「轉科」</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p><button class="button" type="submit">儲存設定</button></p>
+    </form>
   </section>
 
   <section class="work-panel mb-1" data-assistant-modes>

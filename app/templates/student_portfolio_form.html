@@ -18,7 +18,8 @@
 {% set parent_title = pm_name if project_mode else (own_names[record_category] if own_list else "活動與經歷") %}
 {% set parent_url = url_for('student.portfolio_list', category=record_category) if (project_mode or own_list) else url_for('student.portfolio_list') %}
 {% set nav_label = pm_name if project_mode else (parent_title if record_category in ("internship", "coursework") and overview_on else "活動與經歷") %}
-{# 12-01 使用者：實習、課程學習成果、獎狀用自己的表單，標題、返回鈕跟左側選單同一個名稱（own_names 在上面） #}
+{# 12-01 使用者：實習、課程學習成果、獎狀用自己的表單，標題、返回鈕跟左側選單同一個名稱（own_names 在上面）。
+   合併 claude/p1201-form-fixes（dc77d49e 同一件事、用「新增實習」）時保留跟左側選單一致的名稱 #}
 {% set page_title = (("編輯" if portfolio else "新增") ~ pm_item) if project_mode
    else ((("編輯" if portfolio else "新增") ~ own_names[record_category]) if own_list
    else ("編輯經歷" if portfolio else "新增經歷")) %}

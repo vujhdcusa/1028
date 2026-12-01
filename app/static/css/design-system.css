@@ -961,6 +961,38 @@ fieldset.source-pick + .button { max-width: 100%; }
 .assistant__msg.is-waiting { color: var(--muted); animation: assistant-pulse 1.2s ease-in-out infinite; }
 @keyframes assistant-pulse { 50% { opacity: .45; } }
 .assistant__steps { font-size: var(--fs-xs); color: var(--accent); font-weight: 700; }
+/* 12-01：小助手的處理過程，一步一行（✓ 做完、轉圈中、✗ 失敗），有細節的點開看 */
+.assistant__process { max-width: 92%; display: grid; gap: .15rem; padding: .1rem 0 .1rem .7rem; border-left: 2px solid var(--line); font-size: var(--fs-xs); color: var(--muted); line-height: 1.6; }
+/* 整塊收合：標題列是按鈕，右邊箭頭圖示，收起來時箭頭朝下 */
+.assistant__process-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; margin: 0 0 .15rem; padding: .25rem .4rem .25rem 0;
+  border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.assistant__process-head:hover, .assistant__process-head:focus-visible { color: var(--accent); }
+.assistant__process-chevron { flex: none; box-sizing: content-box; width: 18px; height: 18px; padding: 4px; border: 1.5px solid var(--accent); border-radius: 50%;
+  background: var(--accent-soft, transparent); color: var(--accent); transition: transform .2s ease; }
+.assistant__process-head:hover .assistant__process-chevron, .assistant__process-head:focus-visible .assistant__process-chevron { background: var(--accent); color: var(--sheet); }
+.assistant__process.is-collapsed .assistant__process-chevron { transform: rotate(180deg); }
+.assistant__process-body { display: grid; gap: .15rem; }
+.assistant__process-body[hidden] { display: none; }
+.assistant__step { margin: 0; animation: assistant-step-in .25s ease-out; }
+/* 學生端窄畫面的 [data-ui="student-v2"] summary 會把可展開的那一行排成左右兩欄（「選擇 AI」被拆開），
+   這裡多加 .assistant 提高權重，固定成一般段落；可點的行保留 44px 高方便手指按 */
+.assistant .assistant__step > summary, .assistant .assistant__step > p { display: block; margin: 0; padding: 0; list-style: none; cursor: default; overflow-wrap: anywhere; }
+.assistant .assistant__step > summary { display: block; padding: .15rem 0; }
+.assistant__step > summary { cursor: pointer; }
+.assistant__step > summary::-webkit-details-marker { display: none; }
+.assistant__step > summary::before, .assistant__step > p::before { display: inline-block; width: 1.1em; content: "✓"; color: var(--accent); font-weight: 700; }
+.assistant__step.is-running > summary::before, .assistant__step.is-running > p::before { content: "◌"; animation: assistant-spin 1s linear infinite; }
+.assistant__step.is-failed > summary::before, .assistant__step.is-failed > p::before { content: "✗"; color: var(--danger, #b42318); }
+.assistant__step b { color: var(--ink, inherit); font-weight: 700; }
+/* 每一行可以點開：用畫出來的箭頭（不是文字），收著朝右、打開朝下 */
+.assistant__step > summary::after { display: inline-block; width: .42em; height: .42em; margin-left: .45em; vertical-align: .12em; content: "";
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s ease; }
+.assistant__step[open] > summary::after { transform: rotate(45deg); vertical-align: .22em; }
+.assistant__step > summary:hover { color: var(--accent); }
+.assistant__step pre { margin: .3rem 0 .4rem 1.1em; max-height: 14rem; overflow: auto; padding: .5rem .6rem; white-space: pre-wrap; word-break: break-word; border: 1px solid var(--line); background: var(--sheet); font-size: var(--fs-xs); }
+@keyframes assistant-step-in { from { opacity: 0; transform: translateY(3px); } }
+@keyframes assistant-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .assistant__step, .assistant__step.is-running > summary::before, .assistant__step.is-running > p::before { animation: none; } }
 .assistant__sources { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin-top: .5rem; font-size: var(--fs-xs); color: var(--muted); }
 .assistant__sources a.tag { text-decoration: none; }
 .assistant__chips { display: grid; gap: .4rem; margin-top: .5rem; }
