@@ -175,3 +175,11 @@ def test_guide_collapses_repeated_hints_for_staff_only(tmp_path, monkeypatch):
         assert student_hints.count(same) == 3 and menu_guide.common_hints("student") == []
     finally:
         menu_guide._cache.clear()
+
+
+def test_attention_basis_folded_and_meeting_rules_short():
+    """第 41 項：「班上誰需要關心」判斷依據收進點開；「數字怎麼算」4 行內、不給主任看開發中註記。"""
+    from app.services import meeting_stats
+    html = (ROOT / "app/templates/partials/teacher_attention.html").read_text(encoding="utf-8")
+    assert '<details class="attention-more"><summary>判斷依據與提醒</summary>' in html
+    assert len(meeting_stats.RULES) <= 4 and not any("提議值" in r for r in meeting_stats.RULES)

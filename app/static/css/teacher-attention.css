@@ -65,3 +65,8 @@
 .tchart__cell { display: block; aspect-ratio: 1; border-radius: 3px; }
 .tchart__waffle figcaption { margin-top: .45rem; font-size: .9rem; color: var(--muted, #6a6f78); }
 .tchart__waffle figcaption b { color: var(--ink, #1c2230); font-size: 1.1rem; }
+
+/* 12-02 走查第 41 項：一位學生一行原因標籤，判斷依據與提醒收進點開 */
+.attention-tags { display: flex; flex-wrap: wrap; gap: .25rem .4rem; margin: 0; }
+.attention-more > summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+.attention-more .attention-flags li { padding: .25rem 0; }
