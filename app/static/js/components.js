@@ -396,6 +396,13 @@ document.querySelectorAll("[data-assistant]").forEach((root) => {
       steps.textContent = "查了：" + extra.steps.join("、");
       box.prepend(steps);
     }
+    // 12-01 學弟妹以為小助手是真人在回：每則回答上方標「AI 自動回答」
+    if (role !== "user") {
+      const tag = document.createElement("p");
+      tag.className = "assistant__aitag";
+      tag.textContent = "AI 自動回答・不是真人";
+      box.prepend(tag);
+    }
     if (extra.sources && extra.sources.length) {
       const list = document.createElement("p");
       list.className = "assistant__sources";

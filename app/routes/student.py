@@ -1157,6 +1157,14 @@ def learning_profile_document_confirm(document_id):
                     else:
                         item[field] = request.form[key].strip()
                 courses.append(item)
+            # 12-01 使用者：OCR 漏掉的科目在確認頁自己補（一列一門，或一次貼上多列）；空的列不收
+            added = zip(*(request.form.getlist(f"added_{field}") for field in
+                          ("course_name", "credits", "score", "semester", "grade_level")))
+            for name, credits, score, semester, grade_level in list(added)[:200]:
+                if not (name or "").strip():
+                    continue
+                courses.append({"course_name": name.strip(), "credits": credits.strip(), "score": score.strip(),
+                                "semester": semester.strip(), "grade_level": grade_level.strip(), "manual_added": True})
         else:
             if revision and "courses_json" not in request.form:
                 raise ValueError("課程資料不完整，請重新開啟確認頁面")
@@ -1164,7 +1172,9 @@ def learning_profile_document_confirm(document_id):
         if not scores_unlocked:
             for index, item in enumerate(courses):
                 # 空白成績（原本就沒讀到）可以直接補，不必先解鎖（11-04 實測）
-                if isinstance(item, dict) and not (index < len(original_courses) and _blank_score(original_courses[index])):
+                # 學生自己補的列（manual_added）本來就是學生輸入的成績，不受「成績鎖定」影響
+                if isinstance(item, dict) and not item.get("manual_added") and not (
+                        index < len(original_courses) and _blank_score(original_courses[index])):
                     item["score"] = (
                         original_courses[index].get("score")
                         if index < len(original_courses) else None

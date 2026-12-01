@@ -65,7 +65,8 @@
   <section class="assistant__panel" id="assistant-panel" hidden role="dialog" aria-modal="true" aria-labelledby="assistant-title" tabindex="-1">
     <div class="as-grab" data-assistant-grab aria-hidden="true"></div>
     <header class="assistant__head">
-      <div><b id="assistant-title">資管科小助手</b><small>問操作、規定、進度；規劃前會先問你</small></div>
+      {# 12-01 學弟妹以為小助手是專題小組真人在回：標題直接寫 AI，副標說明不是真人 #}
+      <div><b id="assistant-title"><span class="assistant__aibadge">AI</span> 資管科小助手</b><small>電腦自動回答、不是真人；規劃前會先問你</small></div>
       {% if user.role == "student" %}<a class="assistant__history-button" href="{{ url_for('student.ai_data') }}" aria-label="AI 會用到的資料" title="AI 會用到的資料"><span class="as-long">AI 會用到的資料</span><span class="as-short" aria-hidden="true">AI 資料</span></a>{% endif %}
       <button class="assistant__window-action" type="button" data-assistant-reset title="恢復入口預設位置" aria-label="恢復入口預設位置">↺</button>
       <button class="assistant__window-action assistant__expand" type="button" data-assistant-expand aria-label="放大視窗" aria-pressed="false" title="放大視窗">⛶</button>
@@ -87,7 +88,8 @@
         {% include "partials/graduation_policy.html" %}
       </details>
       <div class="assistant__msg assistant__msg--bot">
-        <p>嗨 {{ user.display_name }}，今天想查什麼？</p>
+        <p>嗨 {{ user.display_name }}，我是 <b>AI 小助手</b>，由電腦自動回答（不是專題小組或老師本人），回答可能有錯，重要的事請以科辦公告為準。今天想查什麼？</p>
+        <p class="small" data-assistant-human>想找真人：按頂端列<b>信封</b>「回報問題」給專題小組{% if user.role == "student" %}，或直接問導師{% endif %}。</p>
       </div>
     </div>
     <form class="assistant__form" data-assistant-form>
@@ -96,7 +98,7 @@
       <textarea id="assistant-input" name="message" rows="1" maxlength="1500" placeholder="輸入問題，Enter 送出" required></textarea>
       <button class="as-send" type="submit" aria-label="送出"><svg class="as-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span class="vh">送出</span></button>
     </form>
-    <p class="assistant__note">AI 回答僅供參考，以科辦公告為準。</p>
+    <p class="assistant__note">這是 AI 自動回答，不是真人；僅供參考，以科辦公告為準。找真人請按頂端列信封回報。</p>
   </section>
   </div>
 </div>

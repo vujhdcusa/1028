@@ -13,7 +13,15 @@
   <p><a class="button button--line" href="{{ url_for('award.discipline_records') }}">查看已保存的懲處紀錄</a></p>
   <section class="sheet mb-1" aria-labelledby="paste-title" data-tour="貼上學校獎懲表格，再整理核對。" data-tour-order="1">
     <div class="sheet__head"><h2 id="paste-title">貼上學校獎懲表格</h2></div>
-    <p>到學校系統的「查歷年獎懲」，學年期選最早到最晚，用滑鼠選取整個表格（包含表頭「學號、姓名、獎懲日期…」），複製後貼到下面。<b>由系統伺服器解析並保存，不會送給 AI</b>，筆數多也沒關係（最多 1000 筆）。</p>
+    {# 12-01 學弟妹建議、使用者給網址：加學校「學生資訊服務系統」快速連結，點了開新分頁，複製完回來貼上 #}
+    <p><a class="button" href="https://ec.ukn.edu.tw/Student/Login.aspx" target="_blank" rel="noopener noreferrer" data-school-system-link>打開學校學生資訊服務系統 ↗</a></p>
+    <ol class="paste-steps" data-no-tip>
+      <li>在新分頁用學號、密碼登入學校系統（本系統不會碰到你的學校帳密）。</li>
+      <li>左邊點「<b>查歷年獎懲</b>」，學年期選<b>最早到最晚</b>。</li>
+      <li>用滑鼠選取整個表格（包含表頭「學號、姓名、獎懲日期…」），按 Ctrl+C 複製。</li>
+      <li>回到這一頁，貼到下面的框裡，按「整理並核對」。</li>
+    </ol>
+    <p><b>由系統伺服器解析並保存，不會送給 AI</b>，筆數多也沒關係（最多 1000 筆）。</p>
     {% if paste_error %}<p class="alert mb-1" role="alert">{{ paste_error }}</p>{% endif %}
     <form method="post" action="{{ url_for('award.award_paste') }}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

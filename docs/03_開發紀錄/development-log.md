@@ -1,4 +1,13 @@
-﻿## 2026-12-01｜Claude｜推送 702ca31c 並重開公開站；公開站改用 Windows 獨立啟動
+﻿## 2026-12-01｜Claude｜學弟妹回饋四項：個資警語、學校系統連結、小助手標 AI、成績單補列
+
+- 上傳證照／成績單前的個資警語（老師：「前面可以有警語」）：上傳頁上方黃框提醒遮住身分證字號、出生日期、大頭照，說明上傳檔專題小組與管理者看得到；要勾「我已遮住…」才能上傳（瀏覽器端必填，沒勾時警語框搖一下）。列表頁整頁拖檔上傳沒有勾選框，改成先跳確認。
+- 匯入獎懲加學校系統快速連結（使用者給 https://ec.ukn.edu.tw/Student/Login.aspx）：按鈕開新分頁＋四步驟（登入→查歷年獎懲、學年期最早到最晚→選取表格複製→回來貼上）；缺曠記錄頁同一個學校系統，也加連結與「缺曠記錄查詢」提示。
+- 小助手寫清楚是 AI（學弟妹以為是真人在回）：標題加「AI」標籤、副標「電腦自動回答、不是真人」；開場白說明不是專題小組或老師本人並給找真人的方法（頂端列信封回報、問導師）；每則回答上方標「AI 自動回答・不是真人」；底部說明同步改。
+- 成績單確認頁補 OCR 漏掉的科目（使用者：「掃描之後也能新增一列貼上成績」）：確認頁最下面「OCR 漏掉的科目？在這裡補」——＋新增一列（科目、學分、成績、學期、年級），或一次貼上多列（每行取最後兩個數字當學分、成績，看不懂的行略過並說明）。後端讀 `added_*`，學生自己補的列不受「成績鎖定」影響，其他照原本規則檢查；空白列不收。
+- 修改檔案：`app/templates/learning_profile_upload.html`、`learning_profile_review.html`、`award_upload.html`、`attendance_import.html`、`partials/assistant.html`、`app/routes/student.py`、`app/static/js/student-v2-drop.js`、`components.js`、新增 `learning-profile-added.js`、`app/static/css/design-system.css`、`student-v2/assistant.css`、`tests/test_learning_profile_confirmation.py`。
+- 驗證：相關測試 382 項通過（1 項略過）；測試站：證照上傳頁警語與勾選框、匯入獎懲連結開新分頁、小助手回答帶「AI 自動回答」、確認頁貼上兩行變兩列且亂碼行被略過。
+
+## 2026-12-01｜Claude｜推送 702ca31c 並重開公開站；公開站改用 Windows 獨立啟動
 
 - 推送：三個遠端（smart-learning-portfolio-solo、smart-learning-portfolio、GitLab）都從 f01a3b0f 到 702ca31c；推送前掃描金鑰沒有命中。
 - 公開站 5097 今天兩次自己停掉（12:06、12:43 後沒有紀錄、沒有錯誤），時間都接近 Claude 重開測試站 5150。推測原因：公開站是從 Claude 的工具視窗用 `Start-Process` 啟動，跟著工具的程序樹，停測試站時被一起帶走。

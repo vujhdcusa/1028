@@ -2281,6 +2281,25 @@ html.info-tip-open { overflow: hidden; }
 /* 實務專題、企業實習、成績單收在「?」裡的流程與問答（.pf-basis；partials/*_basis.html、transcript_remedy.html） */
 .pf-basis { margin: 0 0 1.25rem; display: grid; gap: .5rem; }
 [data-tip-block][hidden] { display: none !important; }
+/* 12-01 成績單確認頁：OCR 漏掉的科目自己補 */
+.added-courses { margin-top: 1rem; }
+.added-courses h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
+.added-courses__table input, .added-courses__table select { width: 100%; min-height: 44px; }
+.added-courses__table td:first-child { min-width: 10rem; }
+.added-courses textarea { width: 100%; font-size: 16px; }
+.added-courses .button { min-height: 44px; }
+/* 12-01 匯入獎懲的步驟 */
+.paste-steps { margin: .4rem 0 .8rem; padding-left: 1.5rem; display: grid; gap: .3rem; line-height: 1.7; }
+[data-school-system-link] { min-height: 44px; display: inline-flex; align-items: center; }
+/* 12-01 上傳成績單、證照前的個資警語 */
+.upload-privacy { margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid #d9a441; border-left: 5px solid #b7791f; border-radius: 10px;
+  background: color-mix(in srgb, #fff3d6 80%, var(--card, #fff)); color: #3a2a06; line-height: 1.7; }
+.upload-privacy p { margin: 0 0 .4rem; color: inherit; }
+.upload-privacy__title { font-weight: 800; }
+.upload-privacy__ack { display: flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 700; cursor: pointer; }
+.upload-privacy__ack input { width: 22px; height: 22px; margin: 0; }
+.upload-privacy.is-nudge { animation: upload-privacy-nudge .5s ease; outline: 3px solid #b7791f; }
+@keyframes upload-privacy-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 /* 在系統上看學生上傳的實習履歷（12-01）：Word 轉成網頁、PDF 內嵌；紙一律白底黑字 */
 .upload-preview__pdf { width: 100%; height: min(80dvh, 1100px); border: 1px solid var(--line, #d6ccbe); border-radius: 8px; background: #fff; }
 .upload-preview__doc { max-width: 820px; padding: 32px clamp(16px, 5vw, 56px); background: #fff; color: #000; border: 1px solid #d6ccbe;

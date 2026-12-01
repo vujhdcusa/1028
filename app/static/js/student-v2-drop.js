@@ -50,6 +50,12 @@
     var zone = form.querySelector(".dropzone");
     setTimeout(function () {
       if (zone && zone.classList.contains("is-error")) { return; }
+      // 12-01 個資警語：上傳頁有勾選框（requestSubmit 會擋未勾選）；列表頁直接拖進來的沒有，先問一次
+      if (!form.querySelector("[data-privacy-ack]") &&
+          !window.confirm("上傳前請先遮住身分證字號、出生日期等不需要的個資；上傳的檔案專題小組與系統管理者看得到。\n\n已經遮好了，要上傳嗎？")) {
+        input.value = "";
+        return;
+      }
       if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
     }, 60);
   });

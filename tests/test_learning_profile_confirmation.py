@@ -459,6 +459,30 @@ def test_editable_course_fields_save_without_javascript(tmp_path):
         assert course.school_year == 5 and course.status_mark == "抵"
 
 
+def test_rows_missed_by_ocr_can_be_added_on_review_page(tmp_path):
+    """12-01 使用者：OCR 漏掉的科目在確認頁補上；成績沒解鎖也能存（是學生自己輸入的），空白列不收。假資料。"""
+    app, document_id = learning_profile_app(tmp_path)
+    with app.app_context():
+        DocumentExtraction.query.one().result_json = {"courses": [{"course_name": "程式設計", "credits": 3, "score": 90,
+                                                                   "semester": "上", "grade_level": "一年級"}]}
+        db.session.commit()
+    client = app.test_client()
+    login(client)
+    page = client.get(f"/student/learning-profile/documents/{document_id}/review").get_data(as_text=True)
+    assert "data-added-courses" in page and "OCR 漏掉的科目" in page
+    response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
+        "course_input_mode": "fields", "course_0_course_name": "程式設計", "course_0_credits": "3",
+        "course_0_score": "90", "course_0_semester": "上", "course_0_grade_level": "一年級",
+        "added_course_name": ["網頁設計", ""], "added_credits": ["2", ""], "added_score": ["88", ""],
+        "added_semester": ["下", ""], "added_grade_level": ["一年級", ""],
+        "courses_json": "[]", "credentials_json": "[]",
+    })
+    assert response.status_code == 302
+    with app.app_context():
+        rows = {c.course_name: (c.credits, c.score, c.semester) for c in LearningCourseRecord.query.all()}
+        assert rows == {"程式設計": (3, 90, "上"), "網頁設計": (2, 88, "下")}
+
+
 def test_unconfirmed_document_excluded_from_ai_input(tmp_path):
     """全域規則：未經學生確認的 OCR 資料不得進入 AI 分析；按下確認後才會出現。"""
     from types import SimpleNamespace

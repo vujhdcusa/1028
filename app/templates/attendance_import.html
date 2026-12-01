@@ -153,7 +153,9 @@
       <a href="{{ url_for('main.student_dashboard') }}">← 我的五年</a>
     </header>
     <div class="attendance-register__body">
-    <p>請在校方系統將起訖「學年期」選成同一學期，再複製明細與合計表，或用「整頁模式」列印成 PDF。</p>
+    {# 12-01：和匯入獎懲同一個學校系統，加快速連結（開新分頁，複製完回來貼上） #}
+    <p><a class="button button--line" href="https://ec.ukn.edu.tw/Student/Login.aspx" target="_blank" rel="noopener noreferrer" data-school-system-link>打開學校學生資訊服務系統 ↗</a></p>
+    <p>登入後點左邊「<b>缺曠記錄查詢</b>」，將起訖「學年期」選成同一學期，再複製明細與合計表，或用「整頁模式」列印成 PDF。</p>
     <p class="muted">逐日明細僅供這次核對。系統只儲存你確認的學期合計。</p>
     <div class="attendance-sources">
       <form method="post" action="{{ url_for('attendance.records') }}" data-tour="貼上單學期缺曠表格，再預覽核對。" data-tour-order="1">

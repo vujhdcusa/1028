@@ -503,6 +503,32 @@
   <button type="button" class="button button--small button--line" data-review-show-all>查看全部 {{ courses|length }} 門</button></p>
 {% endif %}
 {% if not courses %}<p class="empty">目前沒有課程草稿，可重新分析，或展開最下方「其他資訊：手動編輯資料」自己補上。</p>{% endif %}
+{# 12-01 使用者：「掃描之後也能新增一列貼上成績吧，萬一 OCR 掃描時沒出現呢？」——
+   OCR 漏掉的科目在這裡自己補：一列一門課，也可以一次貼上多列（從學校系統「查歷年成績」複製）。
+   欄位名稱 added_*（後端 learning_profile_document_confirm 讀 getlist），存檔照原本的檢查（成績 0～100、年級不能比現在高）。 #}
+<section class="sheet added-courses" data-added-courses aria-labelledby="added-courses-title">
+  <h3 id="added-courses-title">OCR 漏掉的科目？在這裡補</h3>
+  <p class="small muted" data-no-tip>一列一門課。也可以把學校系統「查歷年成績」的表格整段複製，貼到下面的框，按「貼上變成多列」（每列要有科目名稱、學分、成績）。</p>
+  <div class="table-wrap">
+    <table class="data-table edit-table added-courses__table">
+      <thead><tr><th>科目</th><th>學分</th><th>成績</th><th>學期</th><th>年級</th><th><span class="visually-hidden">刪除</span></th></tr></thead>
+      <tbody data-added-body></tbody>
+    </table>
+  </div>
+  <template data-added-template>
+    <tr data-added-row>
+      <td><input name="added_course_name" aria-label="補上的科目名稱" maxlength="150" placeholder="科目名稱"></td>
+      <td><input name="added_credits" type="number" min="0" max="99" step="1" aria-label="學分"></td>
+      <td><input name="added_score" type="number" min="0" max="100" step="1" aria-label="成績"></td>
+      <td><select name="added_semester" aria-label="學期"><option value=""></option><option value="上">上</option><option value="下">下</option></select></td>
+      <td><select name="added_grade_level" aria-label="年級"><option value=""></option>{% for g in ['一年級', '二年級', '三年級', '四年級', '五年級'] %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select></td>
+      <td><button class="icon-button" type="button" data-added-remove aria-label="刪除這一列">✕</button></td>
+    </tr>
+  </template>
+  <p class="record-card__actions"><button class="button button--small button--line" type="button" data-added-add>＋ 新增一列</button></p>
+  <label class="field">一次貼上多列（選用）<textarea rows="3" data-added-paste placeholder="例如：&#10;資料庫管理實務(SQL)	3	91&#10;網頁設計	2	88"></textarea></label>
+  <p><button class="button button--small button--line" type="button" data-added-paste-go>貼上變成多列</button> <span class="small" role="status" aria-live="polite" data-added-status></span></p>
+</section>
 <datalist id="grade-options">{% for grade in ['一年級', '二年級', '三年級', '四年級', '五年級', '1年級', '2年級', '3年級', '4年級', '5年級'] %}<option value="{{ grade }}">{% endfor %}</datalist>
 {% elif document.document_type == "credential" %}
 {% set analyses = result.get('credential_analyses') or ([result.get('credential_analysis')] if result.get('credential_analysis') else []) %}
@@ -611,6 +637,7 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/student-v2-review.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/learning-profile-added.js') }}" defer></script>
 <script>
   // 手機寬度：原圖預設收合，避免佔掉整個畫面
   (() => {

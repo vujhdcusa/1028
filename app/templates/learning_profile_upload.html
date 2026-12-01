@@ -72,6 +72,13 @@
         <p class="cred-form__label">證照圖片 <small class="muted">證書正面照片或 PDF</small></p>
       </fieldset>
       {% endif %}
+      {# 12-01 使用者（老師：「前面可以有警語」）：證照、成績單上有身分證字號、出生日期、照片；上傳的檔案系統管理者看得到，
+         上傳前先提醒遮住，勾選確認才能上傳（瀏覽器端必填，不影響既有流程）。 #}
+      <div class="upload-privacy" role="note" data-upload-privacy>
+        <p class="upload-privacy__title">⚠ 上傳前請先遮住個資</p>
+        <p>{% if document_type == "credential" %}證照上的<b>身分證字號、出生日期、大頭照</b>請先遮住（截圖後塗掉，或用手機相簿的「標示」蓋住）{% else %}成績單上的<b>身分證字號、出生日期</b>等和成績無關的個資請先遮住{% endif %}，系統辨識只需要{% if document_type == "credential" %}證照名稱、級別、發證日期{% else %}科目、學分、成績{% endif %}。上傳的檔案專題小組與系統管理者看得到，請只上傳需要的資料。</p>
+        <label class="upload-privacy__ack"><input type="checkbox" required data-privacy-ack> 我已遮住身分證字號等不需要的個資</label>
+      </div>
       <div data-feature-id="student-upload-picker" data-tour="選擇要上傳的成績單或證照檔案。" data-tour-order="1">{{ upload_field(hint="PDF、PNG、JPG", accept="image/png,image/jpeg,.pdf") }}</div>
       <div class="record-card__actions">
         <button data-feature-id="student-upload-submit" class="button" type="submit" data-busy-text="上傳中…" data-tour="選好檔案後按上傳，再核對辨識結果。" data-tour-order="2" data-upload-submit>{{ "儲存證照" if manual else "上傳" }}</button>
@@ -113,6 +120,17 @@
       zone.scrollIntoView({behavior: "smooth", block: "center"});
       var status = form.querySelector(".dropzone__status");
       if (status) { status.textContent = "先選一張證書照片或 PDF。"; }
+    }
+    // 12-01 個資警語沒勾：不跳瀏覽器小框，改成警語框搖一下、捲過去
+    var ack = form.querySelector("[data-privacy-ack]");
+    if (ack) {
+      ack.addEventListener("invalid", function (e) {
+        e.preventDefault();
+        var box = ack.closest("[data-upload-privacy]");
+        box.classList.remove("is-nudge"); void box.offsetWidth; box.classList.add("is-nudge");
+        box.scrollIntoView({behavior: "smooth", block: "center"});
+        ack.focus({preventScroll: true});
+      });
     }
     if (input) {
       input.addEventListener("invalid", function (e) { e.preventDefault(); nudge(); });   // 不跳瀏覽器的「請選取檔案」小框
