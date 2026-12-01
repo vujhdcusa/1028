@@ -1212,6 +1212,12 @@ html[data-theme="dark"] .dsheet--thick {
   color: #000000;
 }
 
+/* 2026-12-01 學弟妹回報：履歷紙內的深色按鈕（儲存草稿等）被上一條改成黑字，黑底黑字看不到；實心按鈕字改回淺色 */
+.rz-page .button:not(.button--line):not(.button--ghost),
+.rz-page .button:not(.button--line):not(.button--ghost) * {
+  color: var(--on, #ffffff);
+}
+
 html .rz-page :is(h1, h2, h3, h4, p, span, b, strong, label, td, th, li, div, small, figcaption, summary):not(a) {
   color: #000000 !important;
 }

@@ -235,7 +235,7 @@
             <p class="rz-bio-field-note rz-editonly">這是學校格式固定的項目，內容只有你自己知道，小助手不會替你編；一兩句就可以，也可以先留白。</p>
             {% endif %}
             {% if not closed %}<button class="button rz-mobile-save" type="submit" name="action" value="save">儲存草稿</button>{% endif %}
-            <textarea id="text-{{ section.key }}" name="text_{{ section.key }}" rows="5" maxlength="3000" data-bio-area{% if section.key != "family" %} placeholder="把右邊的卡片拖進來"{% endif %}>{{ saved.texts.get(section.key, section.text) if saved else section.text }}</textarea>
+            <textarea id="text-{{ section.key }}" name="text_{{ section.key }}" rows="5" maxlength="3000" data-bio-area{% if section.key != "family" %} placeholder="按右邊「我的資料」打開卡片，把卡片拖進這格；也可以直接打字"{% endif %}>{{ saved.texts.get(section.key, section.text) if saved else section.text }}</textarea>
             {% if section.key in ("family", "future") %}<p class="rz-bio-hint rz-editonly" data-bio-hint="{{ section.key }}" aria-live="polite"></p>{% endif %}
             <ul class="rz-lines" data-zone-list="sec:{{ section.key }}"></ul>
             <div class="resume-section__preview" data-section-preview="{{ section.key }}" aria-live="polite"></div>
