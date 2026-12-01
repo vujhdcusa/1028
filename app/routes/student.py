@@ -534,7 +534,9 @@ def internship_resume():
     preview = not resume.is_open(grade)
     from app.services import internship_resume_draft as drafts
     options = resume.build_options(user, build_journey(user))
-    closed = resume.is_closed(grade) or preview
+    # 12-01 使用者：「拿掉，專五也能改，只是不能送老師」——專五以後照樣能存、能上傳，但標成只有自己看得到
+    private = resume.hidden_from_teacher(grade)
+    closed = resume.is_closed(grade)  # 唯讀是可用設定打開的（INTERNSHIP_RESUME_CLOSE_GRADE，預設 6＝不唯讀）
     form_error = None
     if request.method == "POST":
         choices = resume.read_choices(request.form, options)
@@ -553,7 +555,7 @@ def internship_resume():
                 download_name=f"實習履歷-{user.display_name}.docx",
                 mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             )
-        drafts.save(user, draft, choices)  # 下載前也存一份，老師看得到學生實際交出去的內容
+        drafts.save(user, draft, choices, private=private)  # 下載前也存一份，老師看得到學生實際交出去的內容（專五以後不給導師）
         if request.form.get("action") == "save":
             audit_service.record(user, "student.internship_resume_save", "user", user.id, commit=True)
             return redirect(url_for("student.internship_resume", saved=1))
@@ -573,13 +575,17 @@ def internship_resume():
                            cloud_state=request.args.get("cloud", ""),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
                            fill_source=INTERNSHIP_SOURCE,
-                           share_note=student_rules.internship_share_note(user), closed=closed, preview=preview,
+                           share_note=(PRIVATE_RESUME_NOTE if private else student_rules.internship_share_note(user)),
+                           closed=closed, preview=preview,
                            my_uploads=_my_resume_uploads(user), upload_state=request.args.get("upload", "")),         (400 if form_error else 200)
 
 
 def _my_resume_uploads(user):
     from app.services import internship_uploads
     return internship_uploads.list_for(user)
+
+
+PRIVATE_RESUME_NOTE = "專五起修改的內容不送導師，導師看到的仍是你專四最後存的那一份"
 
 
 @student_bp.post("/student/internship-resume/upload")
@@ -596,7 +602,7 @@ def internship_resume_upload():
     if resume.is_closed(grade):
         return redirect(url_for("student.internship_resume", upload="closed"))
     try:
-        row = uploads.save(user, request.files.get("resume_file"))
+        row = uploads.save(user, request.files.get("resume_file"), private=resume.hidden_from_teacher(grade))
     except uploads.UploadError as error:
         flash(str(error), "error")
         return redirect(url_for("student.internship_resume", upload="fail"))
@@ -3220,7 +3226,7 @@ def internship_resume_bio_generate():
     grade = current_grade(profile.admission_year if profile else None) or 1
     if not resume.is_open(grade):
         return jsonify(error="實習履歷還沒開放。"), 403
-    if resume.is_closed(grade):  # 11-27 走查：專五起唯讀，頁面按鈕已隱藏，網址也要擋
+    if resume.is_closed(grade):  # 唯讀設定打開時才擋（預設不唯讀；12-01 使用者：專五也能改，只是不送導師）
         return jsonify(error="專五上已經實習完，實習履歷改成唯讀，只能下載。"), 403
     options = resume.build_options(user, build_journey(user))
     choices = resume.read_choices(request.form, options)

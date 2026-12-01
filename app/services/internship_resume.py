@@ -24,7 +24,7 @@ from app.services.eligibility_service import normalize_course_name
 from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, GRADE_LABELS, MAP_FOLDER_OF
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "content" / "internship_resume_template.docx"
-OPEN_FROM_GRADE = 4
+OPEN_FROM_GRADE = 1  # 12-01 使用者決定全部開放給學生（原本專四上才開放、之前只能試填不存檔）
 
 # 學校格式「相關證照」的四欄
 COLUMNS = [("labor", "勞動部"), ("international", "國際證照"), ("domestic", "國內證照"), ("other", "其他證照")]
@@ -108,6 +108,14 @@ def core_course_status(student):
 def is_open(grade):
     """專四上學期起才有這個按鈕。"""
     return bool(grade) and grade >= OPEN_FROM_GRADE
+
+
+HIDDEN_FROM_TEACHER_GRADE = 5  # 12-01 使用者：「專五也能改，只是不能送老師」
+
+
+def hidden_from_teacher(grade):
+    """這個年級存的實習履歷不給導師看（導師看到的是專四最後那一份）。和 is_closed（唯讀，可用設定打開）分開。"""
+    return bool(grade) and grade >= HIDDEN_FROM_TEACHER_GRADE
 
 
 def is_closed(grade):

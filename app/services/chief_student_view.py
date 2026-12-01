@@ -194,9 +194,9 @@ def _detail(student):
         })
 
     # 實習履歷資料
-    resume_row = internship_resume_draft.latest_row(student)
-    resume_draft = internship_resume_draft.load(student) if resume_row else None
-    resume_choices = internship_resume_draft.saved_choices(student) if resume_row else None
+    resume_row = internship_resume_draft.latest_row(student, for_teacher=True)
+    resume_draft = internship_resume_draft.load(student, for_teacher=True) if resume_row else None
+    resume_choices = internship_resume_draft.saved_choices(student, for_teacher=True) if resume_row else None
     internship_resume_info = None
     if resume_row:
         texts = (resume_choices or {}).get("texts", {})

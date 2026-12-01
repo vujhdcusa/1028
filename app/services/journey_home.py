@@ -20,7 +20,7 @@ from app.services import student_review_status
 from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, GRADE_LABELS, build_journey
 
 RETURN_DAYS = 60
-RESUME_FROM_GRADE = 4  # 專四上學期起，首頁多一個「產生學校格式的實習履歷」按鈕
+RESUME_FROM_GRADE = 1  # 12-01 使用者決定全部開放：首頁「產生學校格式的實習履歷」按鈕從專一就有（原本專四上）
 NOTE_LABELS = {"project": "專題", "internship": "實習", "coursework": "學習檔案", "award": "獎狀"}
 PIECE_LABELS = {"grades": "成績", "credential": "證照", "activity": "活動", "competition": "競賽", "service": "服務", "leadership": "幹部"}
 

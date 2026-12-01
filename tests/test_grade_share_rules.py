@@ -21,7 +21,8 @@ def test_grade_three_resume_is_hidden_from_teacher(app):
     student_id = _grade(app, 4)
     login(app, "stu").post("/student/internship-resume", data={**FIELDS, "action": "save"})
     _grade(app, 3)
-    assert 'data-resume-form' not in login(app, "stu").get("/student/internship-resume").get_data(as_text=True)  # 學生端專四才開
+    # 12-01 使用者：學生端全部開放（專三也能填）；導師仍是專四起才看得到
+    assert 'data-resume-form' in login(app, "stu").get("/student/internship-resume").get_data(as_text=True)
     page = login(app, "t1").get(f"/teacher/students/{student_id}/internship-resume").get_data(as_text=True)
     assert "data-resume-share-note" in page and "專四開放給導師查看實習履歷" in page
     assert "測試路1號" not in page

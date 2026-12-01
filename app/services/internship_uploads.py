@@ -34,8 +34,8 @@ def _folder(student_id):
     return Path(current_app.config["UPLOAD_FOLDER"]).resolve() / "internship-resume-uploads" / str(int(student_id))
 
 
-def save(student, upload):
-    """存一份；回傳新的那一筆。檔名只留給人看，存檔用隨機名。"""
+def save(student, upload, private=False):
+    """存一份；回傳新的那一筆。檔名只留給人看，存檔用隨機名。private＝True（專五以後）：導師看不到這一份。"""
     if not upload or not upload.filename:
         raise UploadError("請選一個檔案。")
     ext = os.path.splitext(upload.filename)[1].lower()
@@ -52,15 +52,17 @@ def save(student, upload):
     (folder / stored).write_bytes(data)
     name = os.path.basename(upload.filename.replace("\\", "/"))[:120] or f"實習履歷{ext}"
     row = LearningProfileOutput(student_id=student.id, output_type=OUTPUT_TYPE,
-                                content_json={"name": name, "stored": stored, "size": len(data), "ext": ext},
+                                content_json={"name": name, "stored": stored, "size": len(data), "ext": ext,
+                                              **({"_private": True} if private else {})},
                                 source_snapshot_json={})
     db.session.add(row)
     return row
 
 
-def list_for(student):
-    return (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
+def list_for(student, for_teacher=False):
+    rows = (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
             .order_by(LearningProfileOutput.id.desc()).all())
+    return [row for row in rows if not (for_teacher and (row.content_json or {}).get("_private"))]
 
 
 # ---------- Word 轉 PDF 預覽（12-01 使用者：「這個版面怎麼跑掉了？」）----------

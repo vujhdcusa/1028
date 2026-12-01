@@ -464,7 +464,7 @@
            檔案欄位與按鈕透過 form="rz-upload-form" 送到表單外面那個上傳表單（表單不能包表單）。 #}
         <section data-for="basic transcript cert contest absence bio" class="rz-side__block" data-resume-uploads id="rz-uploads">
           <h3>上傳我改好的履歷</h3>
-          {% if upload_state == "ok" %}<p class="notice" role="status">已上傳，存成新的一份紀錄；導師看得到。</p>
+          {% if upload_state == "ok" %}<p class="notice" role="status">已上傳，存成新的一份紀錄；{% if share_note %}{{ share_note }}。{% else %}導師看得到。{% endif %}</p>
           {% elif upload_state == "fail" %}<p class="alert" role="alert">沒有上傳成功：{% for message in get_flashed_messages(category_filter=["error"]) %}{{ message }}{% endfor %}</p>{% endif %}
           {% if closed and not preview %}
           <p class="small muted" data-no-tip>專五起實習履歷是唯讀，不能再上傳新版本。</p>

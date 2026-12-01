@@ -613,3 +613,36 @@ def test_roc_period_and_old_draft_birth():
     assert drafts.roc_period(date(2027, 12, 1), date(2028, 1, 5)) == "116年12月1日至117年1月5日"
     assert drafts.birth_iso({"birth": ["95", "1", "2"]}) == "2006-01-02"  # 舊草稿的民國三格換回日期欄
     assert drafts.birth_iso({"birth": ["", "", ""]}) == ""
+
+
+def test_fifth_year_can_still_edit_but_teacher_keeps_seeing_the_fourth_year_version(app):
+    """12-01 使用者：「拿掉，專五也能改，只是不能送老師」。專四存的版本導師看得到；專五再改照樣能存，但只有學生自己看得到。"""
+    client = login(app, "stu")  # fixture 的學生是專四
+    client.post("/student/internship-resume", data={**FIELDS, "action": "save"})
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        student_id = student.id
+        student.student_profile.admission_year -= 1  # 升上專五
+        db.session.commit()
+    changed = {**FIELDS, "addr_2": "專五改過的地址", "action": "save"}
+    response = client.post("/student/internship-resume", data=changed)
+    assert response.status_code == 302 and "saved=1" in response.headers["Location"]
+    page = client.get("/student/internship-resume?saved=1").get_data(as_text=True)
+    assert "專五改過的地址" in page and "不送導師" in page
+    teacher_page = login(app, "t1").get(f"/teacher/students/{student_id}/internship-resume").get_data(as_text=True)
+    assert "測試路1號" in teacher_page and "專五改過的地址" not in teacher_page
+    with app.app_context():
+        assert LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE).count() == 2
+
+
+def test_resume_is_open_from_the_first_year(app):
+    """12-01 使用者：「鎖頭拿掉，全部都開給學生用」——專一也能正式存檔，側欄沒有鎖頭。"""
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        student.student_profile.admission_year = academic_year_of(date.today())  # 專一
+        db.session.commit()
+    client = login(app, "stu")
+    response = client.post("/student/internship-resume", data={**FIELDS, "action": "save"})
+    assert response.status_code == 302 and "saved=1" in response.headers["Location"]
+    page = client.get("/student/internship-resume").get_data(as_text=True)
+    assert "data-resume-preview" not in page and "sidebar__link--locked" not in page
