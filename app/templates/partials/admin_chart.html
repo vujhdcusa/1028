@@ -1,0 +1,51 @@
+{# 12-01 使用者：管理員這邊也要有統計圖，而且不要每一處都是圓餅。這裡用三種圖：
+   帳號組成＝一條堆疊長條；各年級學生＝直條圖；近 14 天登入與上傳＝折線圖。下面一句判斷跟著數字變。
+   資料由路由 _admin_chart() 給（帳號、學生資料、操作紀錄、上傳檔的筆數），這裡只負責畫。純 SVG／HTML。 #}
+{% if admin_chart and admin_chart.total %}
+{% set c = admin_chart %}
+{% set parts = [("student", "學生", c.roles.student), ("teacher", "導師", c.roles.teacher), ("staff", "科辦", c.roles.staff), ("admin", "管理員", c.roles.admin)] %}
+{% set grade_max = [c.grades.values()|max, 1]|max %}
+{% set days = c.days %}
+{% set line_max = [days|map(attribute="logins")|max, days|map(attribute="uploads")|max, 1]|max %}
+{% set step = 280 / ((days|length - 1) or 1) %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-chart.css') }}">
+<section class="ov-block achart" data-admin-chart aria-labelledby="achart-title">
+  <h2 id="achart-title">系統一眼看</h2>
+
+  <div class="achart__stack" role="img" aria-label="帳號組成：{% for key, label, n in parts %}{{ label }} {{ n }} 個{% if not loop.last %}、{% endif %}{% endfor %}">
+    <p class="achart__head"><b>{{ c.total }}</b> 個帳號</p>
+    <div class="achart__stackbar">{% for key, label, n in parts %}{% if n %}<i class="achart__seg achart__seg--{{ key }}" style="flex-grow: {{ n }}" title="{{ label }} {{ n }} 個"></i>{% endif %}{% endfor %}</div>
+    <ul class="achart__legend">{% for key, label, n in parts %}<li><i class="achart__dot achart__dot--{{ key }}" aria-hidden="true"></i>{{ label }} <b>{{ n }}</b></li>{% endfor %}</ul>
+  </div>
+
+  <div class="achart__grid">
+    <figure class="achart__fig">
+      <figcaption>各年級學生</figcaption>
+      <div class="achart__cols" role="img" aria-label="各年級學生人數：{% for label, n in c.grades.items() %}{{ label }} {{ n }} 人{% if not loop.last %}、{% endif %}{% endfor %}">
+        {% for label, n in c.grades.items() %}
+        <div class="achart__col"><b>{{ n }}</b><span class="achart__colbar"><i style="height: {{ n * 100 / grade_max }}%"></i></span><small>{{ label }}</small></div>
+        {% endfor %}
+      </div>
+    </figure>
+
+    <figure class="achart__fig">
+      <figcaption>近 14 天使用量 <span class="achart__key"><i class="achart__dot achart__dot--login"></i>登入 <i class="achart__dot achart__dot--upload"></i>上傳</span></figcaption>
+      <svg class="achart__line" viewBox="0 0 300 120" role="img" aria-label="近 14 天登入共 {{ c.login_total }} 次、上傳共 {{ c.upload_total }} 份">
+        {% for y in (10, 55, 100) %}<line class="achart__gridline" x1="10" x2="290" y1="{{ y }}" y2="{{ y }}"></line>{% endfor %}
+        <polyline class="achart__path achart__path--login" points="{% for d in days %}{{ '%.1f'|format(10 + loop.index0 * step) }},{{ '%.1f'|format(100 - d.logins * 90 / line_max) }} {% endfor %}"></polyline>
+        <polyline class="achart__path achart__path--upload" points="{% for d in days %}{{ '%.1f'|format(10 + loop.index0 * step) }},{{ '%.1f'|format(100 - d.uploads * 90 / line_max) }} {% endfor %}"></polyline>
+        {% for d in days %}{% if d.logins %}<circle class="achart__pt achart__pt--login" cx="{{ '%.1f'|format(10 + loop.index0 * step) }}" cy="{{ '%.1f'|format(100 - d.logins * 90 / line_max) }}" r="2.2"><title>{{ d.label }} 登入 {{ d.logins }} 次</title></circle>{% endif %}{% endfor %}
+        <text class="achart__axis" x="10" y="116">{{ days[0].label }}</text>
+        <text class="achart__axis" x="290" y="116" text-anchor="end">{{ days[-1].label }}</text>
+        <text class="achart__axis" x="292" y="12" text-anchor="end">{{ line_max }}</text>
+      </svg>
+    </figure>
+  </div>
+
+  <p class="achart__say" data-admin-say>
+    {%- if todo_total %}有 <b>{{ todo_total }}</b> 類事情要處理，看上面有數字的卡片。{% else %}目前沒有待處理的事。{% endif -%}
+    {%- if c.login_week or c.login_prev %} 這 7 天登入 {{ c.login_week }} 次{% if c.login_prev %}，上一週 {{ c.login_prev }} 次{% if c.login_week > c.login_prev %}，使用變多了{% elif c.login_week < c.login_prev %}，使用變少了{% endif %}{% endif %}。{% endif -%}
+    {%- if c.no_advisor %} 有 <b>{{ c.no_advisor }}</b> 個班還沒指派導師，那些班的學生導師端看不到。{% endif -%}
+  </p>
+</section>
+{% endif %}

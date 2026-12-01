@@ -1013,7 +1013,55 @@ def admin_dashboard():
         student_count=User.query.filter_by(role="student", is_active=True).count(),
         teacher_count=User.query.filter(User.id.in_(_teacher_ids()), User.is_active.is_(True)).count(),
         staff_count=User.query.filter_by(role="staff", is_active=True).count(),
+        admin_chart=_admin_chart(),  # 12-01：管理員首頁的統計圖
     )
+
+
+def _admin_chart():
+    """管理員首頁統計圖的資料：帳號組成、各年級學生、近 14 天登入與上傳、沒有導師的班級數。只數筆數，不讀內容。"""
+    from datetime import date, timedelta
+    from app.models import ClassAdvisor, StudentProfile
+    from app.services.journey_service import academic_year_of, current_grade
+    active = User.query.filter(User.is_active.is_(True))
+    roles = {"student": active.filter(User.role == "student").count(),
+             "teacher": User.query.filter(User.id.in_(_teacher_ids()), User.is_active.is_(True)).count(),
+             "staff": active.filter(User.role == "staff").count(),
+             "admin": active.filter(User.role == "admin").count()}
+    labels = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}
+    grades = {label: 0 for label in labels.values()}
+    deferred = 0
+    profiles = (db.session.query(StudentProfile.admission_year, StudentProfile.deferred_graduation, StudentProfile.class_name)
+                .join(User, User.id == StudentProfile.user_id).filter(User.is_active.is_(True), User.role == "student").all())
+    for year, is_deferred, _class in profiles:
+        if is_deferred:
+            deferred += 1
+            continue
+        grade = current_grade(year)
+        if grade in labels:
+            grades[labels[grade]] += 1
+    if deferred:
+        grades["延畢"] = deferred
+    # 近 14 天（台北時間）：每天登入次數與上傳檔案數
+    today = (datetime.now(timezone.utc) + timedelta(hours=8)).date()
+    first = today - timedelta(days=13)
+    since = datetime.combine(first, datetime.min.time()) - timedelta(hours=8)
+    def per_day(rows):
+        counts = {}
+        for (when,) in rows:
+            day = (when + timedelta(hours=8)).date()
+            counts[day] = counts.get(day, 0) + 1
+        return counts
+    logins = per_day(db.session.query(AuditLog.created_at).filter(AuditLog.action == "user.login", AuditLog.created_at >= since).all())
+    uploads = per_day(db.session.query(SourceDocument.created_at).filter(SourceDocument.created_at >= since).all())
+    days = [{"label": f"{d.month}/{d.day}", "logins": logins.get(d, 0), "uploads": uploads.get(d, 0)}
+            for d in (first + timedelta(days=i) for i in range(14))]
+    year = academic_year_of(date.today())
+    classes = {name for (_y, is_deferred, name) in profiles if name and not is_deferred}
+    advised = {name for (name,) in db.session.query(ClassAdvisor.class_name).filter(ClassAdvisor.school_year == year).all()}
+    return {"total": sum(roles.values()), "roles": roles, "grades": grades, "days": days,
+            "login_total": sum(d["logins"] for d in days), "upload_total": sum(d["uploads"] for d in days),
+            "login_week": sum(d["logins"] for d in days[7:]), "login_prev": sum(d["logins"] for d in days[:7]),
+            "no_advisor": len(classes - advised)}
 
 
 @main_bp.get("/admin/settings")
