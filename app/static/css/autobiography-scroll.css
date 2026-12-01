@@ -71,14 +71,21 @@ html:not(.a4-full) #bio-a4-panel .f5 :is([id^="chapter-"], #pv-toc-title, .pv-pa
   }
   html:not(.a4-full) #bio-a4-panel .f5 .f5-jump { position: sticky; inset-block-end: 1.2rem; }
 }
-/* 平板：目錄是蓋在紙上的抽屜，改成固定在畫面左側（不跟著長長的紙一起拉長） */
-@media screen and (min-width: 721px) and (max-width: 1099px) {
+/* 平板、手機：目錄是蓋在紙上的抽屜。
+   12-01 使用者：「目錄的捷徑會直接跳出版面外」——原本用 position: fixed 釘在畫面左上，頁面還沒捲時會蓋到麵包屑和四個步驟。
+   改成放在紙張那一格、黏在工具列下面：一定在編輯區裡面，捲動時跟著工具列，不會跑到版面外。 */
+@media screen and (max-width: 1099px) {
   html:not(.a4-full) #bio-a4-panel .f5 .bio-document-outline {
-    position: fixed;
-    inset-block: calc(var(--bio-stick-top) + var(--bio-bar-h)) 0;
-    inset-inline-start: 0;
-    max-height: none;
-    z-index: 9;
+    grid-area: paper;
+    justify-self: start;
+    align-self: start;
+    position: sticky;
+    inset: auto;
+    inset-block-start: calc(var(--bio-stick-top) + var(--bio-bar-h));
+    max-height: calc(100dvh - var(--bio-stick-top) - var(--bio-bar-h));
+    overflow: auto;
+    overscroll-behavior: contain;
+    z-index: 7;   /* 手機底下的圖示軌（z-index 8）蓋在目錄上面，按鈕不被擋 */
   }
 }
 
@@ -128,12 +135,9 @@ html:not(.a4-full) #bio-a4-panel .f5 :is([id^="chapter-"], #pv-toc-title, .pv-pa
     inset-block-start: calc(var(--bio-stick-top) + var(--bio-bar-h) + .4rem);
   }
   html:not(.a4-full) #bio-a4-panel .f5 .f5-jump { position: sticky; inset-block-end: 72px; }
+  /* 手機：目錄高度扣掉底下圖示軌（約 61px） */
   html:not(.a4-full) #bio-a4-panel .f5 .bio-document-outline {
-    position: fixed;
-    inset-block: calc(var(--bio-stick-top) + var(--bio-bar-h)) 61px;
-    inset-inline-start: 0;
-    z-index: 9;
-    overflow: auto;
+    max-height: calc(100dvh - var(--bio-stick-top) - var(--bio-bar-h) - 61px);
   }
 }
 

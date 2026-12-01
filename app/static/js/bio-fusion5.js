@@ -42,7 +42,14 @@
       if (!target) return;
       event.preventDefault();
       if (!wide.matches) setToc(false);
-      stage.scrollTop += target.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+      // 12-01：整頁一起捲的版面（autobiography-scroll.css）紙張區本身不能捲，原本只捲紙張區 → 點了沒反應。
+      // 紙張區能捲就捲紙張區（全螢幕 A4）；不能捲就捲整頁，章標題停在工具列下面（scroll-margin-top 已設定）
+      var stageScrolls = stage.scrollHeight > stage.clientHeight + 1 && getComputedStyle(stage).overflowY !== "hidden";
+      if (stageScrolls) {
+        stage.scrollTop += target.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+      } else {
+        target.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
     });
   }
 
