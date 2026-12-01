@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-zoom.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-phone.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-resume-input16.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student-resume-guard.css') }}">
+<script src="{{ url_for('static', filename='js/student-resume-guard.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/student-writing-layout.js') }}" defer></script>
 {{ page_band("實習履歷", [("我的五年", url_for('main.student_dashboard'))]) }}
 <div class="page page--banded resume-page resume-page--editor" data-resume-page>
@@ -92,8 +94,9 @@
     {% endif %}
     {% if preview %}
     {% elif closed %}<p class="notice" role="status" data-resume-closed>專五起實習履歷改成唯讀：不能再存新版或傳給導師，導師看到的是你專四最後存的那一份。你仍可以查看、下載 Word{% if request.args.get("closed") %}（剛才的修改沒有存）{% endif %}。</p>{% endif %}
-    {% if form_error %}<p class="alert" role="alert">這次沒有存：{{ form_error }}</p>{% endif %}
-    {% if just_saved %}<p class="notice" role="status">已儲存草稿。{% if share_note %}{{ share_note }}，現在只有你自己看得到。{% else %}導師可以在你的學生頁看到這一份（唯讀）。{% endif %}</p>{% endif %}
+    {# 12-02 走查（清單第 25 項）：data-rz-msg＝全頁編輯時浮在紙上方（student-resume-guard.css），不再被 A4 蓋住 #}
+    {% if form_error %}<p class="alert" role="alert" data-rz-msg>這次沒有存：{{ form_error }}</p>{% endif %}
+    {% if just_saved %}<p class="notice" role="status" data-rz-msg>已儲存草稿。{% if share_note %}{{ share_note }}，現在只有你自己看得到。{% else %}導師可以在你的學生頁看到這一份（唯讀）。{% endif %}</p>{% endif %}
     <div class="rz-bar rz-editonly">
       <p class="small muted" data-resume-count></p>
       {# 上一步／下一步：和備審一樣（11-26） #}
