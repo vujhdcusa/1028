@@ -42,10 +42,36 @@ def items(role):
     return [row for row in _load() if row["role"] == role]
 
 
+# 12-02 走查第 41 項：導師版「帶多班時先選班級…」同一句出現 6 次、「行事曆」只寫「主要功能在這裡」。
+# 教職員的操作說明：同一句出現 3 次以上就收到頁首說一次；沒有內容的提示不列。學生版（F3 負責）不動。
+COMMON_MIN = 3
+STAFF_ROLES = ("teacher", "chief", "staff", "admin")
+
+
+def _empty_hint(hint):
+    return hint.endswith("的主要功能在這裡")
+
+
+def common_hints(role):
+    """這個角色每頁都重複的提示（頁首只說一次）。"""
+    if role not in STAFF_ROLES:
+        return []
+    counts = {}
+    for row in items(role):
+        for hint in row.get("hints") or []:
+            counts[hint] = counts.get(hint, 0) + 1
+    return [hint for hint, count in counts.items() if count >= COMMON_MIN]
+
+
 def groups(role):
     """依左側選單的分組排好：[(分組名稱, [動畫…]), …]。"""
     result = []
-    for row in items(role):
+    common = set(common_hints(role))
+    rows = items(role)
+    if role in STAFF_ROLES:
+        rows = [dict(row, hints=[h for h in (row.get("hints") or []) if h not in common and not _empty_hint(h)])
+                for row in rows]
+    for row in rows:
         name = row.get("group") or "其他"
         if not result or result[-1][0] != name:
             result.append((name, []))

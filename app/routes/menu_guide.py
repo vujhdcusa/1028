@@ -40,4 +40,5 @@ def page():
     groups = menu_guide.groups(role)
     return render_template("menu_guide.html", user=user, role=role, role_name=menu_guide.ROLE_NAMES[role],
                            own_role=own, groups=groups, count=sum(len(rows) for _, rows in groups),
+                           common_hints=menu_guide.common_hints(role),
                            roles=menu_guide.ROLE_NAMES if user.role == "admin" else None)

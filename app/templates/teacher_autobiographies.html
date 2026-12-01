@@ -11,7 +11,7 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/teacher-lists.css') }}">
 <section class="work-shell work-shell--wide" data-work-role="teacher">
-  <header class="work-heading" data-tour="每位學生、每個目標校系各有一份自傳；點「看全文」進學生頁。" data-tour-order="1">
+  <header class="work-heading" data-tour="每位學生、每個目標校系各有一份自傳；按「看完整備審」看整份，按「修改、留意見」審閱。" data-tour-order="1">
     <div><h1>學生自傳</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}自傳跟著目標校系，一個校系一份。{% if items %}{{ counts.written }} 位學生寫了自傳{% if counts.waiting %}，{{ counts.waiting }} 份等你確認{% endif %}。{% endif %}</p></div>
   </header>
   {% include "partials/teacher_class_filter.html" %}

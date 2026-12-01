@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/menu-guide.css') }}">
 <section class="work-shell menu-guide">
   <header class="work-heading"><div><h1>操作說明</h1>
-    <p>{{ role_name }}的左側選單共 {{ count }} 項，每一項都有一段滑鼠操作動畫：點哪裡、打開後先看哪裡。畫面是測試資料。</p></div>
+    <p>{{ role_name }}的左側選單共 {{ count }} 項，每一項都有一段滑鼠操作動畫：點哪裡、打開後先看哪裡。畫面是測試資料。</p>
+    {% if common_hints %}<p class="small" data-guide-common>每頁通用：{{ common_hints|join("") }}</p>{% endif %}</div>
   </header>
   {% if roles %}
   <nav class="menu-guide__roles" aria-label="切換角色">{% for key, name in roles.items() %}

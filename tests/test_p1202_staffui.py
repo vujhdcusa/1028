@@ -151,3 +151,27 @@ def test_help_points_excel_export_to_roster(app):
     html = client.get("/help").get_data(as_text=True)
     assert "工作台班級表上方" not in html and "在「學生名單」頁搜尋框旁按「匯出 Excel」" in html
     assert "匯出 Excel" in client.get("/teacher/roster").get_data(as_text=True)
+
+
+def test_guide_collapses_repeated_hints_for_staff_only(tmp_path, monkeypatch):
+    """第 41 項：教職員操作說明裡同一句出現 3 次以上只在頁首說一次；「主要功能在這裡」這種空話不列；學生版不動。"""
+    import json
+    from app.services import menu_guide
+    same = "先選班級（測試）"
+    rows = [{"role": "teacher", "no": i, "group": "班級照護", "label": f"頁{i}", "href": f"/t/{i}", "title": "t",
+             "hints": [f"第{i}頁重點", same], "gif": f"teacher/0{i}.gif"} for i in range(1, 4)]
+    rows.append({"role": "teacher", "no": 4, "group": "資源", "label": "行事曆", "href": "/calendar", "title": "行事曆",
+                 "hints": ["「行事曆」的主要功能在這裡"], "gif": "teacher/04.gif"})
+    rows += [{"role": "student", "no": i, "group": "我的", "label": f"s{i}", "href": f"/s/{i}", "title": "s",
+              "hints": [same], "gif": f"student/0{i}.gif"} for i in range(1, 4)]
+    (tmp_path / "manifest.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(menu_guide, "GUIDE_DIR", tmp_path)
+    menu_guide._cache.clear()
+    try:
+        assert menu_guide.common_hints("teacher") == [same]
+        hints = [h for _g, rs in menu_guide.groups("teacher") for r in rs for h in r["hints"]]
+        assert same not in hints and "第1頁重點" in hints and not any("主要功能在這裡" in h for h in hints)
+        student_hints = [h for _g, rs in menu_guide.groups("student") for r in rs for h in r["hints"]]
+        assert student_hints.count(same) == 3 and menu_guide.common_hints("student") == []
+    finally:
+        menu_guide._cache.clear()
