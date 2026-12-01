@@ -1,0 +1,60 @@
+{# 12-01 使用者：畢業門檻也要有會跟著數字判斷的統計圖。
+   左邊圓餅＝總學分完成比例；右邊三條橫條＝必修、選修、證照；下面一句判斷＝照剩下的學期算每學期要拿幾學分、補不補得完。
+   數字全部來自這一頁原本的 meter（graduation_board）、cert、stage，這裡只負責畫，不重算學分或證照規則。純 SVG／HTML。 #}
+{% set total = meter.get("total_credits") %}
+{% if total and total.have is not none and total.need %}
+{% set share = [total.have * 100 / total.need, 100]|min %}
+{% set limit = check.MAX_CREDITS_PER_TERM_SENIOR %}
+{% set per = ((total.short + stage.remaining_terms - 1) // stage.remaining_terms) if total.short and stage.remaining_terms else 0 %}
+{% set bars = [("必修", meter.get("required_credits")), ("選修", meter.get("elective_credits"))] %}
+{% set worst = namespace(name="", short=0) %}
+{% for name, m in bars %}{% if m and m.short and m.short > worst.short %}{% set worst.name = name %}{% set worst.short = m.short %}{% endif %}{% endfor %}
+<section class="gchart" data-grad-chart aria-labelledby="gchart-title">
+  <h2 id="gchart-title" class="gchart__title">學分與證照進度</h2>
+  <div class="gchart__body">
+    <figure class="gchart__pie">
+      <svg viewBox="0 0 42 42" role="img" aria-label="總學分 {{ total.have }}／{{ total.need }}，完成 {{ share|round|int }}%">
+        <circle class="gchart__ring" cx="21" cy="21" r="15.915"></circle>
+        <g transform="rotate(-90 21 21)"><circle class="gchart__done" cx="21" cy="21" r="15.915" pathLength="100" stroke-dasharray="{{ '%.2f'|format(share) }} {{ '%.2f'|format(100 - share) }}"></circle></g>
+        <text class="gchart__num" x="21" y="21.5" text-anchor="middle">{{ share|round|int }}%</text>
+        <text class="gchart__cap" x="21" y="27" text-anchor="middle">總學分</text>
+      </svg>
+    </figure>
+    <div class="gchart__bars">
+      {% for name, m in bars %}{% if m and m.have is not none and m.need %}
+      <div class="gchart__row">
+        <span class="gchart__label">{{ name }}</span>
+        <span class="gchart__bar"><i class="gchart__fill{% if not m.short %} gchart__fill--met{% endif %}" style="width: {{ [m.have * 100 / m.need, 100]|min }}%"></i></span>
+        <span class="gchart__value"><b>{{ m.have }}</b>／{{ m.need }}{% if m.short %}<small>差 {{ m.short }}</small>{% endif %}</span>
+      </div>
+      {% endif %}{% endfor %}
+      <div class="gchart__row">
+        <span class="gchart__label">證照</span>
+        <span class="gchart__bar"><i class="gchart__fill{% if cert.counted|length >= cert.needed %} gchart__fill--met{% endif %}" style="width: {{ [cert.counted|length * 100 / cert.needed, 100]|min }}%"></i></span>
+        <span class="gchart__value">{% if cert.counted|length >= cert.needed %}<b>{{ cert.counted|length }}</b> 張（門檻 {{ cert.needed }}）{% else %}<b>{{ cert.counted|length }}</b>／{{ cert.needed }} 張<small>差 {{ cert.needed - cert.counted|length }}</small>{% endif %}</span>
+      </div>
+    </div>
+  </div>
+  <p class="gchart__say" data-grad-say>
+    {%- if items.total_credits.result == "insufficient_data" -%}
+      還有學期的成績單沒有上傳或確認，目前的學分會偏低；先把成績單補齊，這裡的判斷才準。
+    {%- elif not total.short and cert.counted|length >= cert.needed -%}
+      學分和證照都達到門檻了。
+    {%- elif not total.short -%}
+      學分夠了，證照還差 {{ cert.needed - cert.counted|length }} 張。
+    {%- elif not stage.formal -%}
+      還在累積中：總學分已修 <b>{{ total.have }}</b>／{{ total.need }}，還差 {{ total.short }}。專四下以後才會正式檢查缺口。
+    {%- elif stage.remaining_terms and per <= limit -%}
+      總學分還差 <b>{{ total.short }}</b>，剩 {{ stage.remaining_terms }} 個學期，平均每學期拿 <b>{{ per }}</b> 學分就補得完（每學期最多 {{ limit }}）。
+    {%- elif stage.remaining_terms -%}
+      總學分還差 <b>{{ total.short }}</b>，剩 {{ stage.remaining_terms }} 個學期，平均每學期要 <b>{{ per }}</b> 學分，超過每學期上限 {{ limit }}，請找導師討論。
+    {%- else -%}
+      總學分還差 <b>{{ total.short }}</b>。
+    {%- endif -%}
+    {%- if items.total_credits.result != "insufficient_data" %}
+      {%- if worst.short and stage.formal %} 差最多的是{{ worst.name }}（{{ worst.short }} 學分）。{% endif -%}
+      {%- if total.short and cert.counted|length < cert.needed %} 證照還差 {{ cert.needed - cert.counted|length }} 張。{% endif -%}
+    {%- endif -%}
+  </p>
+</section>
+{% endif %}
