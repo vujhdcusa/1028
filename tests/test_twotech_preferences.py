@@ -53,8 +53,11 @@ def test_legacy_over_limit_preserves_review_but_requires_selection(app):
     assert client.post("/student/autobiography/batch/start", data={"program_id": ids[0]}).status_code == 400
     assert client.post(f"/student/targets/{ids[0]}/review").status_code == 403
     assert client.post("/student/targets/preferences", data={"program_id": ids[:5]}).status_code == 302
-    assert f"/student/package-reviews/{review_id}/result" in client.get("/student/targets").get_data(as_text=True)
-    assert client.get(f"/student/package-reviews/{review_id}/result").status_code == 200
+    # 12-02 收藏與志願序：沒選進志願序的改成收藏（不刪除），送審紀錄保留、看得到，但不能再送審
+    favorites = client.get("/student/favorites").get_data(as_text=True)
+    assert "data-history-note" in favorites and f"/student/targets/{ids[-1]}" in favorites
+    assert client.get(f"/student/package-reviews/{review_id}/result").status_code == 302
+    assert client.post(f"/student/targets/{ids[-1]}/review").status_code == 403
     assert client.post("/student/autobiography/batch/start", data={"program_id": ids[-1]}).status_code == 400
 
 

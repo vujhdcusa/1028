@@ -162,6 +162,8 @@ class StudentTarget(db.Model):
     selected_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
 
     preference_rank = db.Column(db.Integer)
+    # 12-02 使用者定案：收藏（True，不設上限、只代表喜歡）與志願序（False，二技最多 5 所、可排序、能產生備審與自傳）
+    is_favorite = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("0"))
 
     program = db.relationship("AdmissionProgram")
 

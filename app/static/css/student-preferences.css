@@ -1,0 +1,9 @@
+/* 志願序與收藏（12-02）：兩頁上方的切換按鈕與清單列。分段控制沿用 student-v2/shell.css 的 .seg，
+   這裡只把高度撐到 44px（手機觸控目標），並讓列上的按鈕也有 44px。 */
+[data-ui="student-v2"] .pref-switch.seg > a,
+.pref-switch > a { min-height: 44px; display: inline-flex; align-items: center; }
+.pref-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.pref-row { position: relative; }
+.pref-row__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.pref-row__actions form { display: flex; gap: 12px; flex-wrap: wrap; margin: 0; }
+.pref-row__actions .button, .pref-page > p > .button, .pref-page .paper-empty .button { min-height: 44px; }

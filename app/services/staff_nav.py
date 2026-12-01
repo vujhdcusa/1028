@@ -93,6 +93,9 @@ def student_nav_groups(user, has_transfer_record=False):
         ("學校獎懲和缺曠", "award", school),
         ("我要升學！", "target", [
             ("二技", url_for("student.target_list", track="twotech"), "grad"),
+            # 12-02 使用者定案：收藏與志願序各自一頁
+            ("志願序", url_for("student.preferences_page"), "checklist"),
+            ("收藏", url_for("student.favorites_page"), "spark"),
             ("插大", url_for("student.target_list", track="transfer"), "school"),
             ("地圖找學校", url_for("student.target_list", view="map"), "map"),
             ("推薦排序", url_for("student.matching"), "chart"),

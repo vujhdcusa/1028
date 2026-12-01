@@ -464,7 +464,8 @@ def student_search():
                 continue
             name = f"{program.school_name} {program.department_name}"
             if q in ("目標", "目標校系", "校系", "志願") or any(word.casefold() in name.casefold() for word in words):
-                results.append(("目標校系", name, url_for("student.target_gap", program_id=program.id)))
+                results.append(("目標校系", ("收藏：" if target.is_favorite else "") + name,
+                                url_for("student.target_gap", program_id=program.id)))
     if request.args.get("format") == "json":
         return jsonify(results=results)
     # 11-29：結果頁把打到的字標亮（先轉義再包 <mark>，不讓資料裡的字變成網頁程式）
@@ -489,7 +490,8 @@ def student_dashboard():
     journey = build_journey(user, include_evidence=not feature_switches.is_enabled("my_data_overview"))  # 只有開關關閉、首頁還要顯示資料夾時才載入佐證
     targets = [
         {"program": target.program, "readiness": analyze_gap(user, target.program, journey)["readiness"]}
-        for target in StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all()
+        for target in StudentTarget.query.filter_by(student_id=user.id, is_favorite=False)  # 12-02 收藏不算
+        .order_by(StudentTarget.selected_at).all()
     ]
     home = journey_home(user, journey)
     semester = photo_service.current_semester()

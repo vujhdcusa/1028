@@ -16,7 +16,7 @@
   {% include "partials/teacher_class_filter.html" %}
   {% if class_rows %}
   <section class="work-panel" id="target-statistics" data-target-statistics data-tour="每列一所學校；誰選的看「學生名單」的送審校系。" data-tour-order="3">
-    <div class="work-panel__head"><div><h2>本班目標學校統計</h2><p>依學生目前選的目標校系統計，只代表有意願，不等於報名。同一位學生選同一所學校的好幾個科系，學校只算一次；一人可選多校，加總可能超過班級人數。</p></div></div>
+    <div class="work-panel__head"><div><h2>本班目標學校統計</h2><p>依學生的志願序統計（每人最多 5 所），只代表有意願，不等於報名。同一位學生選同一所學校的好幾個科系，學校只算一次。</p></div></div>
     {% if target_statistics %}
     <div class="table-wrap">
       <table class="data-table">
@@ -29,8 +29,10 @@
       </table>
     </div>
     {% else %}
-    <p class="muted">本班學生還沒有選目標校系。</p>
+    <p class="muted">本班學生還沒有排志願序。</p>
     {% endif %}
+    {% set fav_total = class_rows|sum(attribute="favorite_count") %}
+    <p class="small muted mt-1" data-favorite-total data-no-tip>收藏另計、不列入上表：本班共收藏 {{ fav_total }} 個校系（{{ class_rows|selectattr("favorite_count")|list|length }} 位學生）。</p>
   </section>
   {% else %}
   <p class="work-empty"><strong>還沒有負責的班級。</strong><span>請系統管理者在「導師班級」設定。</span></p>

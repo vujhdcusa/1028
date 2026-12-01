@@ -18,6 +18,7 @@
 {# 學生端 v2 外觀（2026-11-11）：樣式在 css/student-v2/gap.css，只在這頁載入；資料、表單、連結不變 #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/gap.css') }}">
 <div class="page page--banded g2gap">
+  {% if review_preference_error and target_track == "twotech" %}<p class="notice mb-1" data-not-preference>{{ review_preference_error }} <a href="{{ url_for('student.preferences_page') }}">管理志願序</a></p>{% endif %}{# 12-02 收藏與志願序 #}
   {# 有工作台外框時，校系切換由外框負責，這裡只留「＋ 其他校系」 #}
   <nav class="target-switch{% if workbench %} target-switch--add-only{% endif %}" aria-label="切換目標校系">
     {% for target in targets if not workbench %}
@@ -144,7 +145,7 @@
         {% if review_grade_note %}
         <p class="notice" data-review-grade-note>{{ review_grade_note }}</p>
         {% elif review_preference_error %}
-        <p class="notice">{{ review_preference_error }} <a href="{{ url_for('student.target_list', _anchor='my-targets') }}">管理二技志願</a></p>
+        <p class="small muted">不在志願序，不能送導師審（原因見頁首）。</p>
         {% elif not autobiography and (not review or review.status == "needs_revision") %}
         <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

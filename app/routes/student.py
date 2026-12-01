@@ -2051,6 +2051,11 @@ def _selected_target_or_404(user, program_id):
     return program
 
 
+def _favorite_ids(user):
+    """收藏的校系編號（12-02）：只有二技會有收藏。"""
+    return {t.rule_version_id for t in StudentTarget.query.filter_by(student_id=user.id, is_favorite=True)}
+
+
 def _home_major_known(user):
     class_name = user.student_profile.class_name if user.student_profile else ""
     return any(name in (class_name or "") for name in ("資管科", "資訊管理科"))
@@ -2095,24 +2100,41 @@ def target_list():
         target_preferences.lock(user)
         targets = target_preferences.rows(user, locked=True)
         name = f"{program.school_name} {program.department_name}"
-        if any(target.rule_version_id == program.id for target in targets):
-            return _back_after_target_add(program.id, f"「{name}」已經是目標校系。")
+        existing = next((target for target in targets if target.rule_version_id == program.id), None)
+        # 12-02 使用者定案：「加入收藏」不設上限；「加入志願序」（預設動作）二技最多 5 所。插大維持原本的一份清單。
+        want_favorite = request.form.get("list") == "favorite" and not is_transfer(program)
+        if want_favorite:
+            if existing:
+                where = "收藏" if existing.is_favorite else "志願序"
+                return _back_after_target_add(program.id, f"「{name}」已經在{where}裡。")
+            db.session.add(StudentTarget(student_id=user.id, rule_version_id=program.id, is_favorite=True))
+            audit_service.record(user, "student_target.favorite", "admission_program", program.id)
+            db.session.commit()
+            return _back_after_target_add(program.id, f"已加入收藏：{name}。收藏不限數量，想送導師審再加入志願序。")
+        if existing and not existing.is_favorite:
+            return _back_after_target_add(program.id, f"「{name}」已經在志願序裡。")
         formal = target_preferences.current(user, targets=targets) if not is_transfer(program) else []
         if not is_transfer(program) and not any(p.id == program.id for p in published_programs()):
-            error = target_preferences.NOT_FORMAL
+            error = "這個校系不是本學年度公布的簡章，不能加入志願序。"
         elif len(formal) >= target_preferences.LIMIT:
-            error = (target_preferences.RESOLVE if len(formal) > target_preferences.LIMIT
-                     else target_preferences.FULL if student_rules.can_rank_preferences(user)
-                     else target_preferences.FULL_TARGETS)  # 專四以前叫目標校系（11-26）
+            error = target_preferences.RESOLVE if len(formal) > target_preferences.LIMIT else target_preferences.FULL
         else:
-            target = StudentTarget(student_id=user.id, rule_version_id=program.id)
+            target = existing or StudentTarget(student_id=user.id, rule_version_id=program.id)
+            target.is_favorite = False
             if not is_transfer(program):
                 target_preferences.rank([*formal, target])
-            db.session.add(target)
+            if not existing:
+                db.session.add(target)
             audit_service.record(user, "student_target.add", "admission_program", program.id)
             db.session.commit()
             # 11-26 老師：加一個就跳到缺件頁、要回來才能加下一個很不人性化 → 留在原頁，可以連續加
-            return _back_after_target_add(program.id, f"已加入目標校系：{name}。可以繼續加下一個。")
+            if is_transfer(program):
+                return _back_after_target_add(program.id, f"已加入插大目標：{name}。可以繼續加下一個。")
+            return _back_after_target_add(program.id, f"已加入志願序（第 {len(formal) + 1} 志願）：{name}。")
+        if request.form.get("from") in {"favorites", "preferences"}:
+            db.session.rollback()
+            flash(error, "error")
+            return redirect(url_for(f"student.{request.form['from']}_page"))
         db.session.rollback()
     journey = build_journey(user)
     evidence = student_evidence(user, journey)
@@ -2228,6 +2250,8 @@ def target_list():
         home_program_ids=home_program_ids,
         program_groups=program_groups,
         selected=selected,
+        favorite_ids=_favorite_ids(user),
+        favorite_count=len(_favorite_ids(user)),
         selected_programs=selected_programs,
         preference_limit=target_preferences.LIMIT,
         can_rank=student_rules.can_rank_preferences(user),  # 專五上才排志願順序
@@ -2452,6 +2476,7 @@ def matching():
         track=track,
         track_counts=track_counts,
         selected=selected,
+        favorite_ids=_favorite_ids(user),
         category_labels=CATEGORY_LABELS,
         filters=filters,
         active_filters={k: v for k, v in active_filters.items() if v},
@@ -2478,6 +2503,8 @@ def matching_detail(program_id):
         can_rank=student_rules.can_rank_preferences(user),
         row=row,
         selected=selected,
+        favorite_ids=_favorite_ids(user),
+        transfer_program=is_transfer(program),
         days_left=days_left,
         category_labels=CATEGORY_LABELS,
     )
@@ -2765,7 +2792,7 @@ def target_preferences_save():
     by_id = {row.rule_version_id: row for row in formal}
     if ((request.form.get("move") or request.form.get("reorder") == "1")
             and not student_rules.can_rank_preferences(user)):
-        abort(403, description="專五上學期才開放排正式志願順序，現在先選想去的目標校系就好。")
+        abort(403, description="目前還不能排志願序。")
     try:
         ordered = [int(value) for value in request.form.getlist("program_id")]
     except ValueError:
@@ -2792,14 +2819,17 @@ def target_preferences_save():
             or not distinct <= by_id.keys() or (not resolving and distinct != by_id.keys())):
         abort(400)
     for program_id in by_id.keys() - distinct:
-        db.session.delete(by_id[program_id])
+        # 12-02：沒選進志願序的改成收藏（不刪除），已產生的備審與自傳保留成歷史
+        by_id[program_id].is_favorite = True
+        by_id[program_id].preference_rank = None
     target_preferences.rank([by_id[program_id] for program_id in ordered])
     audit_service.record(user, "student_target.preferences", "user", user.id,
                          detail={"program_ids": ordered})
     db.session.commit()
     if reorder:
         return jsonify(saved=True)
-    return redirect(url_for("student.target_list", _anchor="my-targets"))
+    back = safe_next(request.form.get("next"))
+    return redirect(back or url_for("student.target_list", _anchor="my-targets"))
 
 
 @student_bp.post("/student/targets/<int:program_id>/remove")
@@ -2810,17 +2840,91 @@ def target_remove(program_id):
     targets = target_preferences.rows(user, locked=True)
     target = next((row for row in targets if row.rule_version_id == program_id), None)
     track = "twotech"
+    favorite = False
     if target:
         track = "transfer" if is_transfer(target.program) else "twotech"
+        favorite = target.is_favorite
         formal = target_preferences.current(user, targets=targets)
         db.session.delete(target)
         if target in formal and len(formal) <= target_preferences.LIMIT:
             target_preferences.rank([row for row in formal if row is not target])
         audit_service.record(user, "student_target.remove", "admission_program", program_id)
         # 12-01 走查：取消後原本什麼都沒說；可以再加回來，所以不跳確認，但要告訴學生做了什麼、怎麼反悔
-        flash(f"已取消目標校系「{target.program.school_name} {target.program.department_name}」。要加回來，在校系清單按「設為目標校系」。")
+        name = f"{target.program.school_name} {target.program.department_name}"
+        if favorite:
+            flash(f"已移除收藏「{name}」。要加回來，在校系清單按「加入收藏」。")
+        elif track == "transfer":
+            flash(f"已取消插大目標「{name}」。要加回來，在校系清單按「加入插大目標」。")
+        else:
+            flash(f"已從志願序移除「{name}」。已經產生的備審與自傳會保留成歷史紀錄，但不能再送導師審。")
     db.session.commit()
+    back = safe_next(request.form.get("next"))
+    if back:
+        return redirect(back)
+    if favorite:
+        return redirect(url_for("student.favorites_page"))
     return redirect(url_for("student.target_list", track=track))
+
+
+@student_bp.post("/student/targets/<int:program_id>/to-favorite")
+@role_required("student")
+def target_to_favorite(program_id):
+    """志願序 → 收藏（12-02）：已產生的備審與自傳保留成歷史，但不能再送導師審。"""
+    user = get_current_user()
+    target_preferences.lock(user)
+    targets = target_preferences.rows(user, locked=True)
+    target = next((row for row in targets if row.rule_version_id == program_id), None)
+    if not target or is_transfer(target.program):
+        abort(404)
+    if not target.is_favorite:
+        formal = target_preferences.current(user, targets=targets)
+        target.is_favorite = True
+        target.preference_rank = None
+        target_preferences.rank([row for row in formal if row is not target])
+        audit_service.record(user, "student_target.to_favorite", "admission_program", program_id)
+        flash(f"已把「{target.program.school_name} {target.program.department_name}」移回收藏。"
+              "已經產生的備審與自傳保留成歷史紀錄，看得到，但不能再送導師審。")
+    db.session.commit()
+    back = safe_next(request.form.get("next"))
+    return redirect(back or url_for("student.preferences_page"))
+
+
+def _list_page_rows(user, targets):
+    journey = build_journey(user)
+    evidence = student_evidence(user, journey)
+    return [{"target": target, "program": target.program,
+             "gap": analyze_gap(user, target.program, journey, evidence),
+             "review": latest_review(user, target.program)} for target in targets]
+
+
+@student_bp.get("/student/preferences")
+@role_required("student")
+def preferences_page():
+    """志願序頁（12-02 使用者定案）：二技最多 5 所、可排序，只有這裡的學校能產生備審與自傳、送導師。"""
+    user = get_current_user()
+    formal = target_preferences.current(user)
+    favorites = target_preferences.favorites(user)
+    return render_template(
+        "student_preferences.html", user=user, mode="preferences",
+        rows=_list_page_rows(user, formal), preference_count=len(formal), favorite_count=len(favorites),
+        preference_limit=target_preferences.LIMIT, rule_note=target_preferences.RULE_NOTE,
+        over_limit=len(formal) > target_preferences.LIMIT,
+    )
+
+
+@student_bp.get("/student/favorites")
+@role_required("student")
+def favorites_page():
+    """收藏頁（12-02 使用者定案）：像按愛心，不設上限，只代表喜歡、想看看。"""
+    user = get_current_user()
+    formal = target_preferences.current(user)
+    favorites = target_preferences.favorites(user)
+    return render_template(
+        "student_preferences.html", user=user, mode="favorites",
+        rows=_list_page_rows(user, favorites), preference_count=len(formal), favorite_count=len(favorites),
+        preference_limit=target_preferences.LIMIT, rule_note=target_preferences.RULE_NOTE,
+        over_limit=len(formal) > target_preferences.LIMIT,
+    )
 
 
 # 用目標校系的要求比對學生的材料，提供備審準備提示。
@@ -2907,6 +3011,9 @@ def package_review_result(review_id):
 def target_package(program_id):
     user = get_current_user()
     program = _selected_target_or_404(user, program_id)
+    reason = target_preferences.formal_error(user, program)  # 12-02：只有志願序能產生備審
+    if reason:
+        return _blocked(user, reason)
     return send_file(
         build_package_docx(user, program),
         as_attachment=True,
@@ -2937,6 +3044,9 @@ def target_package_zip(program_id):
     from app.services import package_zip
     user = get_current_user()
     program = _selected_target_or_404(user, program_id)
+    reason = target_preferences.formal_error(user, program)  # 12-02：只有志願序能打包備審
+    if reason:
+        return _blocked(user, reason)
     data, manifest = package_zip.build_zip(user, program)
     audit_service.record(user, "package.zip_download", "admission_program", program.id,
                          detail={"files": len(manifest["included"]), "skipped": len(manifest["skipped"])}, commit=True)
@@ -2951,6 +3061,9 @@ def target_package_send(program_id):
     from app.services import backup_email, email_notify, package_zip
     user = get_current_user()
     program = _selected_target_or_404(user, program_id)
+    reason = target_preferences.formal_error(user, program)  # 12-02：只有志願序能打包寄出
+    if reason:
+        return _blocked(user, reason)
     recipient = next((r for r in backup_email.recipients(user) if r["key"] == request.form.get("to")), None)
     if recipient is None:
         return _blocked(user, "這個信箱還不能收備審資料：備用信箱要先到「帳號設定」綁定並點確認信的連結。")[0], 400
@@ -3412,7 +3525,8 @@ def autobiography_overview():
 
 
 def _target_programs_in_order(user):
-    return [t.program for t in StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at)]
+    return [t.program for t in StudentTarget.query.filter_by(student_id=user.id, is_favorite=False)  # 12-02 收藏不算
+            .order_by(StudentTarget.selected_at)]
 
 
 @student_bp.get("/student/autobiography")
@@ -3433,8 +3547,8 @@ def autobiography_generate():
     program, targets = _autobiography_program(user, request.form.get("program_id", type=int))
     if not program:
         return redirect(url_for("student.target_list"))
-    reason = student_rules.autobiography_block_reason(user)
-    if reason:
+    reason = student_rules.autobiography_block_reason(user) or target_preferences.formal_error(user, program)
+    if reason:  # 12-02 收藏與志願序：只有志願序能產生自傳（自傳路由只改這一行）
         return _blocked(user, reason)
     answers = {question["key"]: request.form.get(question["key"], "")
                for question in autobiography_service.guided_questions(program)}

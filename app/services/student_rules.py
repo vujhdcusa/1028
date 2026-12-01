@@ -70,9 +70,9 @@ def review_open_note(student, today=None):
 
 
 def can_rank_preferences(student, today=None):
-    """專五上學期起才能排二技正式志願順序；之前只是先選目標校系（11-26）。"""
+    """能不能排志願序。12-02 使用者定案：每個年級都能排（PREFERENCE_RANK_GRADE 預設 1）。"""
     grade = grade_of(student, today)
-    return grade is not None and grade >= current_app.config.get("PREFERENCE_RANK_GRADE", 5)
+    return grade is not None and grade >= current_app.config.get("PREFERENCE_RANK_GRADE", 1)
 
 
 def internship_share_note(student, today=None):
@@ -103,12 +103,13 @@ def check_record_year(student, school_year, today=None):
 
 
 def target_slots(student):
-    """最新學年度與舊學年度的目標。"""
+    """最新學年度與舊學年度的目標（志願序與插大）；收藏另外放在 favorites，不算目標（12-02）。"""
     newest = {program.id for program in published_programs()}
     targets = StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at).all()
-    current = [t for t in targets if t.rule_version_id in newest]
+    current = [t for t in targets if t.rule_version_id in newest and not t.is_favorite]
     return {
         "used": len(current),
         "current": current,
-        "old": [t for t in targets if t.rule_version_id not in newest],
+        "old": [t for t in targets if t.rule_version_id not in newest and not t.is_favorite],
+        "favorites": [t for t in targets if t.rule_version_id in newest and t.is_favorite],
     }
