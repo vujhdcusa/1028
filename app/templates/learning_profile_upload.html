@@ -77,7 +77,7 @@
       <div class="upload-privacy" role="note" data-upload-privacy>
         <p class="upload-privacy__title">⚠ 上傳前請先遮住個資</p>
         <p>{% if document_type == "credential" %}證照上的<b>身分證字號、出生日期、大頭照</b>請先遮住（截圖後塗掉，或用手機相簿的「標示」蓋住）{% else %}成績單上的<b>身分證字號、出生日期</b>等和成績無關的個資請先遮住{% endif %}，系統辨識只需要{% if document_type == "credential" %}證照名稱、級別、發證日期{% else %}科目、學分、成績{% endif %}。上傳的檔案專題小組與系統管理者看得到，請只上傳需要的資料。</p>
-        <label class="upload-privacy__ack"><input type="checkbox" required data-privacy-ack> 我已遮住身分證字號等不需要的個資</label>
+        {# 12-01 晚使用者決定：拿掉必勾的「我已遮住」，只留提醒文字（後端只抓需要的欄位給 AI 看） #}
       </div>
       <div data-feature-id="student-upload-picker" data-tour="選擇要上傳的成績單或證照檔案。" data-tour-order="1">{{ upload_field(hint="PDF、PNG、JPG", accept="image/png,image/jpeg,.pdf") }}</div>
       <div class="record-card__actions">
