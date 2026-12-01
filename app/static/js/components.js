@@ -1330,8 +1330,22 @@ try {
   const setOpen = (toggle, open) => {
     toggle.setAttribute("aria-expanded", String(open));
     const panel = panelOf(toggle);
-    if (panel && panel.classList.contains("account-menu__panel")) panel.hidden = !open;
+    if (panel && panel.classList.contains("account-menu__panel")) {
+      panel.hidden = !open;
+      if (open) fitToScreen(panel);
+    }
   };
+  // 12-01 學弟妹測試：維護中紅框把頂端列往下推，帳號選單底部（登出）跑到畫面外按不到。
+  // 打開時依面板離畫面頂端的距離算最大高度，底部一定在畫面內，選單內可以捲到「登出」。
+  const fitToScreen = (panel) => requestAnimationFrame(() => {
+    panel.style.maxHeight = "";
+    const top = panel.getBoundingClientRect().top;
+    const room = Math.floor((window.visualViewport ? window.visualViewport.height : window.innerHeight) - top - 12);
+    if (room > 120 && panel.scrollHeight > room) {
+      panel.style.maxHeight = `${room}px`;
+      panel.style.overflowY = "auto";
+    }
+  });
   const inside = (toggle, node) => toggle.contains(node) || (panelOf(toggle) && panelOf(toggle).contains(node));
   toggles.forEach((toggle) => {
     toggle.addEventListener("click", () => {

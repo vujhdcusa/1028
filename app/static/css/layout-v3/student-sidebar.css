@@ -940,3 +940,6 @@ html[data-layout="v3"] body { display: flow-root; }
   [data-layout="v3"] .v3-tab .sicon { width: 19px; height: 19px; }
   [data-layout="v3"] .v3-tab__text { display: block; font-size: 11px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
 }
+
+/* 12-01：帳號選單打開時先藏起右下角「我的檔案」浮動鈕，不然會疊在選單最下面的「登出」上 */
+body:has(.account-menu__panel:not([hidden])) .v3-files { visibility: hidden; }

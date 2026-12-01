@@ -1,9 +1,10 @@
 {# 系統維護中（2026-12-01）：管理員在「系統維護」打開。其他人看紅色大框、送出會被擋；管理員只看一條小提醒。 #}
 <style>
-  .maint-banner{position:sticky;top:0;z-index:1000;margin:0;padding:14px 16px;background:#b42318;color:#fff;
+  /* 12-01：紅框不黏在最上面（手機往下捲會蓋住帳號按鈕、按不到登出），捲動時跟著捲走 */
+  .maint-banner{position:relative;z-index:1;margin:0;padding:14px 16px;background:#b42318;color:#fff;
     border-bottom:4px solid #7a1a12;text-align:center;font-size:1.125rem;font-weight:700;line-height:1.5}
   .maint-banner small{display:block;font-size:.9rem;font-weight:400;opacity:.92}
-  .maint-admin{position:sticky;top:0;z-index:1000;margin:0;padding:8px 16px;background:#fef3f2;color:#912018;
+  .maint-admin{position:relative;z-index:1;margin:0;padding:8px 16px;background:#fef3f2;color:#912018;
     border-bottom:1px solid #fda29b;text-align:center;font-size:.95rem}
   .maint-admin a{color:inherit;font-weight:700}
   @media print{.maint-banner,.maint-admin{display:none}}
