@@ -1665,19 +1665,19 @@ html[data-staff-ui="student"] .g2grad .g2-head h1 {
 }
 
 /* 12-01 畢業門檻統計圖（partials/graduation_chart.html）：總學分圓餅＋必修、選修、證照橫條＋一句判斷 */
-.gchart { margin: 1rem 0; padding: 1rem 1.1rem; border: 1px solid var(--line, #d6cdbb); border-radius: 14px; background: rgba(255, 255, 255, .55); }
+.gchart { margin: 1rem 0; padding: 1rem 1.1rem; border: 1px solid var(--line, #d6cdbb); border-radius: 14px; background: transparent; }
 .gchart__title { margin: 0 0 .6rem; font-size: 1.15rem; }
 .gchart__body { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.4rem; }
 .gchart__pie { margin: 0; flex: none; }
 .gchart__pie svg { display: block; width: 8.5rem; height: 8.5rem; }
-.gchart__ring { fill: none; stroke: #e3e7ea; stroke-width: 6; }
+.gchart__ring { fill: none; stroke: rgba(128, 138, 148, .28); stroke-width: 6; }
 .gchart__done { fill: none; stroke: var(--ok, #1f8a7a); stroke-width: 6; stroke-linecap: round; }
 .gchart__num { font-size: 7.5px; font-weight: 700; fill: var(--ink, #1c2230); }
 .gchart__cap { font-size: 3px; fill: var(--muted, #6a6f78); }
 .gchart__bars { flex: 1 1 16rem; min-width: 0; display: grid; gap: .55rem; }
 .gchart__row { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; gap: .6rem; align-items: center; }
 .gchart__label { font-weight: 700; }
-.gchart__bar { position: relative; display: block; height: .95rem; background: #e9edf0; border-radius: 999px; overflow: hidden; }
+.gchart__bar { position: relative; display: block; height: .95rem; background: rgba(128, 138, 148, .28); border-radius: 999px; overflow: hidden; }
 .gchart__fill { position: absolute; inset: 0 auto 0 0; background: #e3a72f; border-radius: 999px; }
 .gchart__fill--met { background: var(--ok, #1f8a7a); }
 .gchart__value { font-size: .92rem; white-space: nowrap; }
