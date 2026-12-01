@@ -38,6 +38,8 @@
   </header>
   {% include "partials/teacher_class_filter.html" %}
   {% set in_roster = true %}{% include "partials/teacher_review_counts.html" %}
+  {# 12-02 走查第 6 項：件數卡篩選要看得出來、清得掉 #}
+  <p class="roster-filter-note" data-roster-filter-note hidden>目前篩選：<b data-roster-filter-label></b> <button type="button" class="button button--small button--line" data-roster-filter-clear style="min-height:44px">清除篩選</button></p>
   {# 固定外框：狀態篩選＋件數（2026-11-24 第 6 項）。「待確認」＝有備審資料等導師確認的學生。 #}
   {% set pending_count = class_rows|selectattr("pending")|list|length %}
   {% if class_rows %}{{ status_filter([
