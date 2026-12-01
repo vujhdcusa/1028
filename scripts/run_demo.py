@@ -80,7 +80,8 @@ DEMO_ACCOUNTS.append(
     # 開第二步驗證時管理員不放密碼：不出現在快速登入，要自己輸入密碼並通過第二步驗證。
     # 2026-11-29 檢視：.env 設了自己的 DEMO_ADMIN_PASSWORD 也不放，否則這組密碼會印在公開登入頁上
     {"role": "admin", "label": "管理者", "username": "admin",
-     "password": None if (ADMIN_SECOND_STEP or CUSTOM_ADMIN_PASSWORD) else DEMO_PASSWORD, "name": "系統管理者"})
+     # 12-01 使用者：登入頁的「管理者」快速登入拿掉（公開網址也看得到帳號密碼）。管理員一律自己輸入密碼登入
+     "password": None, "name": "系統管理者"})
 
 
 def local_admin_quick_password():
@@ -88,9 +89,7 @@ def local_admin_quick_password():
     - 第二步驗證關、用自己的密碼：公開登入頁不列，只有本機列（帶自己的密碼）。
     - 第二步驗證開、沿用示範密碼：本機列（之後仍要第二步驗證）。
     - 其他情況：公開清單已經有管理員，或設了自己的密碼又要第二步，就不列。"""
-    if CUSTOM_ADMIN_PASSWORD:
-        return None if ADMIN_SECOND_STEP else ADMIN_PASSWORD
-    return DEMO_PASSWORD if ADMIN_SECOND_STEP else None
+    return None  # 12-01 使用者：連伺服器電腦上也不放管理者快速登入
 
 # 展示資料庫每次重開都重建：管理員的驗證碼、備用碼、通行金鑰在重建前讀出、重建後寫回（風險評鑑 R5）
 ADMIN_SECURITY_TABLES = {"user_backup_codes": ("code_hash", "used_at", "created_at"),

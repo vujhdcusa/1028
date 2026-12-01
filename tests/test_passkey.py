@@ -315,7 +315,8 @@ def test_demo_admin_second_step_switch_defaults_off(monkeypatch):
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD", raising=False)
     off = load_run_demo()
     admin = [a for a in off.DEMO_ACCOUNTS if a["role"] == "admin"]
-    assert off.ADMIN_SECOND_STEP is False and len(admin) == 1 and admin[0]["password"] == off.DEMO_PASSWORD  # 快速登入有管理員
+    # 12-01 使用者：管理者快速登入拿掉，第二步驗證關著也不放密碼（管理員自己輸入帳號密碼登入）
+    assert off.ADMIN_SECOND_STEP is False and len(admin) == 1 and admin[0]["password"] is None
     monkeypatch.setenv("DEMO_ADMIN_SECOND_STEP", "1")
     on = load_run_demo()
     admin = [a for a in on.DEMO_ACCOUNTS if a["role"] == "admin"]
@@ -329,10 +330,8 @@ def test_custom_admin_password_never_on_public_login(monkeypatch):
     demo = load_run_demo()
     assert all(a["password"] != "only-on-server-1129" for a in demo.DEMO_ACCOUNTS)
     assert [a["password"] for a in demo.DEMO_ACCOUNTS if a["role"] == "admin"] == [None]
-    assert demo.local_admin_quick_password() == "only-on-server-1129"
-    monkeypatch.setenv("DEMO_ADMIN_SECOND_STEP", "1")
-    assert load_run_demo().local_admin_quick_password() is None
+    # 12-01 使用者：管理者快速登入整個拿掉，伺服器電腦上也不列；第二步關著、沿用示範密碼時公開清單也不放密碼
+    assert demo.local_admin_quick_password() is None
     monkeypatch.delenv("DEMO_ADMIN_PASSWORD")
-    assert load_run_demo().local_admin_quick_password() == load_run_demo().DEMO_PASSWORD
-    monkeypatch.delenv("DEMO_ADMIN_SECOND_STEP")
-    assert load_run_demo().local_admin_quick_password() is None  # 公開清單已經有管理員（示範密碼）
+    assert load_run_demo().local_admin_quick_password() is None
+    assert [a["password"] for a in load_run_demo().DEMO_ACCOUNTS if a["role"] == "admin"] == [None]

@@ -3270,12 +3270,16 @@ html[data-theme="dark"] .dsheet--thick {
 .folders-link p { margin: 0; }
 .folders-link .paper-item small { font-size: max(12px, .8125rem); }  /* 字級最小的設定下也不低於 11px（蘋果規範 #11） */
 
-/* 12-01：學分格可以修改。輸入框填滿格子、置中、看起來和印出來的字一樣，點下去才有底線提示 */
-.rz-page .rz-courses td.rz-credit .rz-credit__input {
-  width: 100%; min-width: 0; box-sizing: border-box; padding: 0; margin: 0;
-  border: 0; border-bottom: 1px dashed transparent; background: transparent;
-  font: inherit; color: inherit; text-align: center;
+/* 12-01：學分格可以修改。輸入框填滿格子、置中、看起來和印出來的字一樣，點下去才有藍框。
+   手機、平板版有好幾條「輸入框至少 44px 高」的強制規則（手指好按），套到學分格會把每一列撐高一倍、版面跑掉；
+   所以學分格不用 rz-input 這個名稱，選擇器也寫得比那些規則更明確（類別重複寫是為了提高優先順序）。 */
+html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input {
+  display: block; width: 100%; min-width: 0; box-sizing: border-box; padding: 0; margin: 0;
+  min-height: 0 !important; height: auto !important; line-height: inherit !important;
+  border: 0 !important; border-bottom: 1px dashed transparent !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important;
+  font: inherit !important; color: inherit !important; text-align: center;
 }
-.rz-page .rz-courses td.rz-credit .rz-credit__input:hover { border-bottom-color: #9aa3ad; }
-.rz-page .rz-courses td.rz-credit .rz-credit__input:focus { outline: 2px solid #2448c9; outline-offset: -2px; border-bottom-color: transparent; }
-@media print { .rz-page .rz-courses td.rz-credit .rz-credit__input { border: 0; outline: 0; } }
+html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input:hover { border-bottom-color: #9aa3ad !important; }
+html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input:focus { outline: 2px solid #2448c9; outline-offset: -2px; }
+@media print { html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input { outline: 0; } }
