@@ -53,5 +53,5 @@ def test_name_and_switch_share_a_row(browser, tmp_path, width):
           const t = card.querySelector('h3').getBoundingClientRect(), s = card.querySelector('.pill-switch').getBoundingClientRect();
           return {same: s.top < t.bottom && s.bottom > t.top, right: s.left >= t.right - 1};
         })""")
-        assert len(rows) == 4 and all(r == {"same": True, "right": True} for r in rows), rows
+        assert len(rows) == len(feature_switches.SWITCHES) and all(r == {"same": True, "right": True} for r in rows), rows
         assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") == 0

@@ -47,7 +47,7 @@ def test_package_follows_weighted_chapter_order_and_lists_records():
     # 北商資管（115 簡章第 70 頁，2026-11-10 核對）：學習能力 30% 含成績、自傳讀書計畫、幹部社團；
     # 專業成果（專題）、證照各 30%；競賽只在「其他」10%。01 封面與目錄改成封面頁＋目錄頁，不再是章節。
     assert [line[3:] for line in headings] == [
-        "簡歷表", "報名資格證明", "歷年成績單與排名", "自傳", "讀書計畫", "證照證明",
+        "簡歷表", "報名資格證明", "求學歷程", "自傳", "讀書計畫", "證照證明",  # 11-30 組員改名（和 A4 一致）
         "專題／作品集", "社團與幹部經歷", "競賽成果", "其他有利審查資料",
     ]
 
@@ -92,24 +92,20 @@ def _all_text(package):
 
 
 def test_cover_lists_program_and_student_fields_before_toc():
+    """11-30 組員改版封面：學年度、目標學校校徽、校名、科系、「備審資料」、申請人、原學校，之後才是目錄。"""
     package = _build("confirmed")
-    cover = package.tables[0]
-    fields = {row.cells[0].text.rstrip("："): row.cells[1].text for row in cover.rows}
-    assert fields["申請校系"].startswith("國立臺北商業大學 資訊管理系")
-    assert fields["學生姓名"] == "測試學生"
-    assert fields["學　　號"] == "113534999"
-    assert fields["班　　級"] == "資管科三甲"
-    assert "年" in fields["日　　期"] and "日" in fields["日　　期"]
     texts = [p.text for p in package.paragraphs]
-    assert "備 審 資 料" in texts
-    assert texts.index("備 審 資 料") < texts.index("目　錄")
+    assert "國立臺北商業大學" in texts and any(t.startswith("資訊管理系") for t in texts)
+    assert "申請人：測試學生" in texts
+    assert any(t.startswith("原學校：") for t in texts)
+    assert texts.index("備審資料") < texts.index("目錄")
 
 
 def test_cover_starts_with_department_logo_and_name():
+    """11-30 組員改版：封面放「目標學校」的校徽與校名（原本是本校資管科標誌）。"""
     package = _build("confirmed")
-    first = package.paragraphs[0]
-    assert first._p.xpath(".//pic:pic"), "封面第一段應該是資管科標誌圖片"
-    assert package.paragraphs[1].text == "資訊管理科"
+    emblem = next(i for i, p in enumerate(package.paragraphs[:4]) if p._p.xpath(".//pic:pic"))
+    assert package.paragraphs[emblem + 1].text == "國立臺北商業大學"
 
 
 def test_toc_lists_every_chapter_with_page_number_field():

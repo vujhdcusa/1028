@@ -199,9 +199,11 @@ html[data-ui="student-v2"] .masthead--student .masthead__inner { border-radius: 
   html[data-ui="student-v2"] .masthead--student .masthead__inner { flex-wrap: nowrap; gap: 2px; }
   html[data-ui="student-v2"] .masthead--student .brand > span:not(.brand__mark) { display: none; }
   html[data-ui="student-v2"] .masthead--student .mainnav { flex-wrap: nowrap; gap: 0; }
-  html[data-ui="student-v2"] .masthead--student .mainnav a { padding-inline: 8px; white-space: nowrap; }
+  html[data-ui="student-v2"] .masthead--student .mainnav a { padding-inline: 6px; white-space: nowrap; }
   html[data-ui="student-v2"] .masthead--student .masthead__tools { flex-wrap: nowrap; gap: 0; margin-left: auto; }
   html[data-ui="student-v2"] .masthead--student .account-menu__name { display: none; }
+  /* 12-01：721 寬＋字級拉到最大時帳號鈕超出畫面 23px；這個寬度收起小箭頭、選單間距再縮一點（頭像仍可按） */
+  html[data-ui="student-v2"] .masthead--student .account-menu__caret { display: none; }
 }
 
 /* ---------- 管理員後台（蘋果規範現況檢查第八節） ---------- */

@@ -19,9 +19,11 @@ def test_welcome_choices_have_explicit_accessible_names(tmp_path):
     app = cert_app(tmp_path)
     client = client_for(app, "stu")
     page = client.get("/student/welcome").get_data(as_text=True)
-    choices = re.findall(r'<button[^>]*class="choice[^>]*>', page)
+    # 11-30 cd346f15：拿掉和畫面文字不一致的 aria-label，改用按鈕上看得到的粗體字當名稱（讀屏念的和看到的一樣）
+    choices = re.findall(r'<button[^>]*class="choice[^>]*>(.*?)</button>', page, re.S)
     assert len(choices) == 4
-    assert all('aria-label="' in button for button in choices)
+    assert all(re.search(r"<b>[^<]+</b>", inner) for inner in choices)
+    assert not re.search(r'<button[^>]*class="choice[^>]*aria-label=', page)
 
 
 def test_readable_image_warning_explains_action_without_pixel_jargon():

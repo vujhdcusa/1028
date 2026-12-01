@@ -4,6 +4,8 @@
 電子獎狀已整個拿掉（程式保留、預設關閉），任何角色的側欄都不列（2026-11-24 使用者決定：開關打開也不列）；
 開關打開時入口只在科辦工作台。開關頁：系統設定 →「功能開關」（2026-11-25）。
 """
+import re
+
 from flask import url_for
 from werkzeug.routing import BuildError
 
@@ -116,6 +118,17 @@ STUDENT_EXTRA_PATHS = {
 }
 
 
+def _document_type(document_id):
+    """側欄判斷用：上傳文件是成績單還是證照；查不到或資料庫有問題就回傳 None（照原本規則）。"""
+    try:
+        from app.extensions import db
+        from app.models import SourceDocument
+        document = db.session.get(SourceDocument, document_id)
+        return document.document_type if document else None
+    except Exception:  # noqa: BLE001  只是決定側欄亮哪一項，不能讓頁面壞掉
+        return None
+
+
 def student_current_href(groups, full_path):
     """學生側欄要亮哪一項：先比完整網址（含 ?category=），再比路徑前綴，最後看補充表。新增、編輯經歷頁看 category 參數。"""
     from urllib.parse import parse_qs, urlsplit
@@ -126,6 +139,13 @@ def student_current_href(groups, full_path):
         if href == full_path:
             return href
     if path == "/student/learning-profile/upload" and (query.get("type") or [None])[0] == "credential":
+        for href in items:
+            if "credential" in href:
+                return href
+    # 12-01：證照的辨識中、確認頁和成績單共用 /student/learning-profile/documents/<id>/… 網址，
+    # 原本一律亮「成績單」，學生以為「在證照頁上傳後自己跳到成績單」。依文件類型亮「檢定證照」。
+    match = re.match(r"^/student/learning-profile/documents/(\d+)(/|$)", path)
+    if match and _document_type(int(match.group(1))) == "credential":
         for href in items:
             if "credential" in href:
                 return href

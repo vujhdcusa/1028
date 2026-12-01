@@ -266,11 +266,15 @@ def _confirmed_credentials(student, required=None):
 
 
 def _confirmed_records(student, categories=None, required=None):
+    """已確認的經歷。categories 依 chapter_keys 對應：每筆只放進一個主要章節（實習、學習檔案放專題，獎狀放競賽）。
+
+    12-01 補回：11-27 走查 W1 的寫法在 11-30 整合（0c38f5e7）時被換回「直接比對 category」，
+    結果獎狀（award）不會進競賽章、實習（internship）不會進專題章，學生下載的備審少資料。"""
     query = Portfolio.active().filter(Portfolio.student_id == student.id,
                                       Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES))
-    if categories is not None:
-        query = query.filter(Portfolio.category.in_(categories))
     records = query.order_by(Portfolio.school_year, Portfolio.semester, Portfolio.id).all()
+    if categories is not None:
+        records = [r for r in records if set(categories) & package_exclusion.chapter_keys(r)]
     return records if required is None else package_exclusion.keep_portfolios(records, required)
 
 
@@ -295,7 +299,7 @@ def paper_resume(student, program, draft):
 
     def record_rows(category):
         return [{"title": record.title, "detail": record.description or ""}
-                for record in records if record.category == category]
+                for record in records if category in package_exclusion.chapter_keys(record)]  # 12-01 補回 W1／A2
 
     return {
         "photo": identity.get("photo"),
@@ -312,14 +316,16 @@ def paper_resume(student, program, draft):
         "activities": record_rows("activity"),
         "projects": [
             {"title": record.title, "detail": record.description or ""}
-            for record in records if "project" in package_exclusion.portfolio_keys(record)
+            for record in records if "project" in package_exclusion.chapter_keys(record)  # 12-01 補回 A2：標題含「專題」的競賽只放競賽
         ],
     }
 
 
 def _unconfirmed_count(student, categories):
-    return Portfolio.active().filter(Portfolio.student_id == student.id, Portfolio.category.in_(categories),
-                                     ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).count()
+    # 12-01 補回 W1：和 _confirmed_records 用同一套章節對應，未確認的實習才會算在專題章
+    records = Portfolio.active().filter(Portfolio.student_id == student.id,
+                                        ~Portfolio.status.in_(CONFIRMED_PORTFOLIO_STATUSES)).all()
+    return sum(1 for r in records if set(categories) & package_exclusion.chapter_keys(r))
 
 
 def _curriculum_notes(student):

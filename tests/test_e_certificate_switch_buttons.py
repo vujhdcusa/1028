@@ -38,7 +38,9 @@ def test_closed_switch_shows_only_an_open_button(app):
 
     # 2026-11-26 改成開關樣式：關閉時寫「目前關閉，按一下開啟」
     assert 'aria-label="電子獎狀：目前關閉，按一下開啟"' in html
-    assert 'type="checkbox"' not in html
+    # 只看頁面本身：每頁都有的「編輯選單排列」視窗本來就有勾選框
+    main = html[html.index("<main"):html.index("</main>")]
+    assert 'type="checkbox"' not in main
 
 
 def test_admin_opens_then_closes_with_buttons(app):

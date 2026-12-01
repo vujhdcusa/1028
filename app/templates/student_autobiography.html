@@ -136,10 +136,12 @@
   </section>
   {% endif %}
 
+  {# 12-01 補回：11-30 整合時這三處被蓋掉（AI 送出前先列出會用到的資料、起稿後列出 AI 參考了哪些資料） #}
+  {% if ai_modal %}{% include "partials/ai_analysis.html" %}{% endif %}
   <details class="sheet bio-guide-fold" id="bio-guide-fold"{% if error and answers and request.form.get('mode') != 'paste' %} open{% endif %}>
     <summary>想被一步一步問？讓小助手用幾個問題帶你寫</summary>
   <div class="split bio-question-layout" id="bio-guided-questions">
-    <form class="sheet ask" method="post" action="{{ url_for('student.autobiography_generate') }}" data-steps
+    <form class="sheet ask" method="post" action="{{ url_for('student.autobiography_generate') }}" data-steps data-ai-analysis
       data-tour="先用自己的話回答問題，AI 幫你整理成草稿。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="program_id" value="{{ program.id }}">
@@ -281,6 +283,7 @@
   {% endif %}
   {% if gdoc.message %}<p class="{{ 'notice' if gdoc.message[0] == 'ok' else 'notice notice--warn' }} mb-1"
     role="status">{{ gdoc.message[1] }}</p>{% endif %}
+  {% if ai_used %}{% include "partials/ai_used.html" %}{% endif %}
 
   {# 設計評審 S3：「編輯完整備審 A4 ↓」「其他工具與版本紀錄」和頁面下方重複，拿掉；A4 就在下面，工具在頁尾 #}
 
@@ -617,8 +620,10 @@
         <button type="button" class="button button--line bio-history-button" data-bio-history="redo" aria-label="下一步（重做文字修改）" title="下一步（重做文字修改）" disabled>↷</button>
         <button type="button" class="button" id="btn-add-paragraph"
           style="min-height:44px; padding:0 14px;">新增一段</button>
-        <button type="button" class="button button--accent" id="btn-open-assistant"
+        {# 12-01 補回 G-F9：管理員在 AI 總覽關掉「小助手幫我改」時不顯示按鈕（11-30 整合時這個條件被蓋掉） #}
+        {% if ai_on("autobiography_assistant") %}<button type="button" class="button button--accent" id="btn-open-assistant"
           style="min-height:44px; padding:0 14px;">小助手幫我改</button>
+        {% else %}<span class="small muted" data-ai-closed>管理員已關閉這項 AI 功能（小助手幫我改）</span>{% endif %}
         <button data-feature-id="student-bio-save" type="submit" form="bio-draft-form" class="button button--line" id="btn-manual-save"
           data-tour="改成自己的文字，完成後儲存新版本。" data-tour-order="3" style="min-height:44px; padding:0 14px;">儲存</button>
       </div>
@@ -781,7 +786,7 @@
             style="border:1px solid var(--warn); border-radius:10px; padding:10px; background:var(--warn-soft); display:flex; flex-direction:column; gap:6px;">
             <span class="small muted">第 {{ s.paragraph + 1 }} 段 · 導師建議</span>
             <p style="margin:0; font-size:var(--fs-xs); line-height:1.6;">
-              <del style="color:var(--danger); background:rgba(194,65,45,0.1); padding:0 2px;">{{ s.original }}</del>
+              <del class="sugg-del">{{ s.original }}</del>
               <span style="margin:0 4px;">→</span>
               <ins
                 style="color:var(--ok); background:rgba(31,138,122,0.1); text-decoration:none; font-weight:700; padding:0 2px;">{{
