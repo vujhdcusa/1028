@@ -1,3 +1,8 @@
+## 2026-12-01 深夜｜Claude｜實習、學習檔案、獎狀的新增頁用自己的標題
+
+- 原因：全站走查時發現，從「＋ 新增實習」「＋ 新增學習檔案」進去，標題都寫「新增經歷」（作品集同樣的問題已由另一個對話在 `a24680e3` 修好，這裡只補它沒做的）。
+- 修改：`app/templates/student_portfolio_form.html` 的 `page_title`：實習、學習檔案、獎狀改成「新增實習／編輯實習」等；活動、競賽、服務、幹部四類共用一個清單，維持「新增經歷」。
+- 測試：`tests/test_works_form.py` 加 1 項；`test_works_form.py`、`test_portfolio_category_forms.py`、`test_project_links.py`、`test_student_portfolio.py` 共 4 個測試檔 32 項通過。公開站切到這個提交後重開。
 ## 2026-12-01 深夜｜Claude｜統計圖換成不同圖型
 
 - 原因：使用者說統計圖都是圓餅，要換成不同圖型。

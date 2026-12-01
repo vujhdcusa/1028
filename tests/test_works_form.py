@@ -49,3 +49,14 @@ def test_saving_works_keeps_works_category(client):
 def test_project_form_unchanged(client):
     html = client.get("/student/portfolio/new?category=project").get_data(as_text=True)
     assert "新增專題作品" in html and 'name="category" value="project"' in html
+
+
+def test_own_list_categories_use_their_own_title(tmp_path):
+    """12-01 走查：從「新增實習」「新增學習檔案」進來，標題不再寫「新增經歷」。"""
+    from tests.test_student_portfolio import login, portfolio_app
+    app = portfolio_app(tmp_path)
+    client = app.test_client(); login(client)
+    for category, title in (("internship", "新增實習"), ("coursework", "新增學習檔案"), ("award", "新增獎狀")):
+        page = client.get(f"/student/portfolio/new?category={category}").get_data(as_text=True)
+        assert f"<title>{title}｜" in page, category
+    assert "<title>新增經歷｜" in client.get("/student/portfolio/new?category=activity").get_data(as_text=True)

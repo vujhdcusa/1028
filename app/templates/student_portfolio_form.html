@@ -17,7 +17,9 @@
 {% set parent_title = pm_name if project_mode else (category_labels[record_category] if own_list else "活動與經歷") %}
 {% set parent_url = url_for('student.portfolio_list', category=record_category) if (project_mode or own_list) else url_for('student.portfolio_list') %}
 {% set nav_label = pm_name if project_mode else (parent_title if record_category in ("internship", "coursework") and overview_on else "活動與經歷") %}
-{% set page_title = (("編輯" if portfolio else "新增") ~ pm_item) if project_mode else ("編輯經歷" if portfolio else "新增經歷") %}
+{# 12-01 走查：從「新增實習」「新增學習檔案」進來，標題卻寫「新增經歷」；有自己清單的分類用自己的名稱 #}
+{% set own_names = {"internship": "實習", "coursework": "學習檔案", "award": "獎狀"} %}
+{% set page_title = (("編輯" if portfolio else "新增") ~ pm_item) if project_mode else (("編輯" if portfolio else "新增") ~ own_names.get(record_category, "經歷")) %}
 
 {% block title %}{{ page_title }}｜資管科智慧學習歷程系統{% endblock %}
 
