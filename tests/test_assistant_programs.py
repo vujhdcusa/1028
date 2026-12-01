@@ -115,6 +115,24 @@ def test_comparison_is_answered_by_system_with_own_data(app):
         assert "國立臺北護理健康大學 健康事業管理系" in single and "比較高" not in single
 
 
+def test_gap_question_lists_missing_items_even_without_target(app):
+    """12-02 公開站實測：沒選目標的學生問「我還缺什麼才能上北商？」只拿到簡章，沒說缺什麼。"""
+    with app.app_context():
+        StudentTarget.query.delete()
+        db.session.commit()
+
+        def no_ai(*args, **kwargs):
+            raise AssertionError("問還缺什麼不應該交給 AI")
+
+        result = assistant_service.ask(student(app), "我還缺什麼才能上北商？", chat=no_ai)
+        answer = result["answer"]
+        assert result["steps"] == ["查校系資料", "缺件比對"]
+        assert "國立臺北商業大學 資訊管理系" in answer and "準備度" in answer
+        assert "還沒有資料（缺：證照）" in answer  # 合成學生沒有證照
+        assert "簡章重點" in answer and "加到「目標校系」" in answer
+        assert "你的目標校系" not in answer
+
+
 def test_comparison_still_sends_both_schools_when_it_goes_to_ai(app):
     """導師問比較時仍交給 AI，兩間學校的校系資料都要送進去。"""
     with app.app_context():

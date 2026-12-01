@@ -356,7 +356,7 @@ def program_answer(user, message):
     text = (message or "").replace(" ", "")
     role = getattr(user, "role", "")
     comparing = any(w in text for w in COMPARE_WORDS)
-    if role not in ("student", "teacher") or not (any(w in text for w in PROGRAM_ASK_WORDS) or comparing):
+    if role not in ("student", "teacher") or not (any(w in text for w in PROGRAM_ASK_WORDS + GAP_ASK_WORDS) or comparing):
         return None
     if comparing and role != "student":
         return None  # 導師問比較、建議仍交給 AI（沒有「自己的資料」可以對照）
@@ -379,15 +379,31 @@ def program_answer(user, message):
         parts.append(f"系統裡沒有{'、'.join(missing)}的二技校系資料，請看學校官網或二技招生簡章。")
     if any(w in text for w in ("特色", "校風", "師資")) and programs:
         parts.append("系統沒有學校特色、校風、師資這類介紹，請看學校官網。下面是系統裡從招生簡章整理的書審資料：")
+    # 12-02 實測：沒選目標的學生問「我還缺什麼才能上北商」只拿到簡章，沒說缺什麼。問缺什麼時，不管是不是目標都逐項對照。
+    asking_gap = (getattr(user, "role", "") == "student" and "get_my_target_gap" in registry
+                  and any(w in text for w in GAP_ASK_WORDS))
+    checked = False
     for p in programs:
-        parts.append(program_lines(p, user, with_gap=p.id in own).replace("【", "**").replace("】", "**"))
+        if asking_gap:
+            block, _ = gap_block(user, p, "你的目標校系" if p.id in own else "")
+            highlights = [f"簡章重點：{h['text']}" + (f"（{h['page']}）" if h.get("page") else "")
+                          for h in (p.highlights or [])]
+            parts.append("\n".join([block] + highlights + ([f"出處：{p.source_note}"] if p.source_note else [])))
+            checked = True
+        else:
+            parts.append(program_lines(p, user, with_gap=p.id in own).replace("【", "**").replace("】", "**"))
+            checked = checked or p.id in own
+    if asking_gap and any(p.id not in own for p in programs):
+        parts.append("把它加到「目標校系」，就能隨時看準備度、照最該先補的項目補資料。")
     if programs:
-        parts.append("這是系統從招生簡章整理的資料，正式規定以簡章與學校公告為準。")
-    steps = ["查校系資料"] + (["缺件比對"] if any(p.id in own for p in programs) else [])
+        parts.append(("準備度只看你已上傳、已確認的資料，不代表錄取機會。" if asking_gap else "")
+                     + "這是系統從招生簡章整理的資料，正式規定以簡章與學校公告為準。")
+    steps = ["查校系資料"] + (["缺件比對"] if checked else [])
     sources = program_sources({"programs": programs})
     return "\n\n".join(parts), sources, steps
 
 
+GAP_ASK_WORDS = ("還缺", "缺什麼", "缺哪", "差什麼", "還差", "不夠", "要準備", "準備什麼", "補什麼", "要補")
 COMPARE_WORDS = ("哪個", "哪間", "哪一個", "比較", "適合", "推薦", "選哪")
 GAP_STATUS_TEXT = {"complete": "已備齊", "partial": "部分備齊", "missing": "還沒有資料", "prepare": "要自己準備"}
 
@@ -404,6 +420,19 @@ def _gap_item_line(item):
         detail.append(f"要準備：{documents}" if documents else "系統看不到這一項，要自己準備文件")
     detail = "；".join(d for d in detail if d)
     return f"- {item['name']} {item['weight']}%：{status}" + (f"（{detail}）" if detail else "")
+
+
+def gap_block(user, program, note=""):
+    """一個校系對照學生資料的幾行：校系名稱、準備度、每個評分項目有什麼缺什麼（配分高的在前）。回傳 (文字, 準備度)。"""
+    from app.services.gap_service import analyze_gap
+    gap = analyze_gap(user, program)
+    readiness = gap["readiness"]
+    lines = [f"**{program.school_name} {program.department_name}**" + (f"（{note}）" if note else ""),
+             f"準備度：{readiness}%" if readiness is not None else "準備度：算不出來（評分項目系統都看不到，要自己準備）"]
+    lines += [_gap_item_line(i) for i in sorted(gap["items"], key=lambda i: -(i["weight"] or 0))]
+    if gap["unmapped_weight"]:
+        lines.append(f"有 {gap['unmapped_weight']}% 的項目系統看不到，準備度沒算進去，要自己準備。")
+    return "\n".join(lines), readiness
 
 
 def compare_answer(user, programs, missing=(), with_gap=True):
@@ -423,14 +452,8 @@ def compare_answer(user, programs, missing=(), with_gap=True):
     parts.append("系統用你已確認的資料，逐項對照各校系的書審評分項目（配分高的排前面）：")
     scored = []
     for p in programs:
-        gap = analyze_gap(user, p)
-        readiness = gap["readiness"]
-        lines = [f"**{p.school_name} {p.department_name}**",
-                 f"準備度：{readiness}%" if readiness is not None else "準備度：算不出來（評分項目系統都看不到，要自己準備）"]
-        lines += [_gap_item_line(i) for i in sorted(gap["items"], key=lambda i: -(i["weight"] or 0))]
-        if gap["unmapped_weight"]:
-            lines.append(f"有 {gap['unmapped_weight']}% 的項目系統看不到，準備度沒算進去，要自己準備。")
-        parts.append("\n".join(lines))
+        block, readiness = gap_block(user, p)
+        parts.append(block)
         if readiness is not None:
             scored.append((readiness, f"{p.school_name} {p.department_name}"))
     if len(programs) > 1 and len(scored) > 1:
