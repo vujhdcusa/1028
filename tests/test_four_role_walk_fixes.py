@@ -87,6 +87,14 @@ def test_key_admin_actions_leave_operation_logs():
     staff_id, teacher_id = user_id(app, "walk-staff"), user_id(app, "walk-teacher")
     with app.app_context():
         program_id = AdmissionProgram.query.one().id
+        # 12-02 起只能指派系統裡已有學生的班級：先放一位僅為測試資料的學生
+        from app.models import StudentProfile
+        pupil = User(username="walk-class-student", display_name="測試學生", role="student")
+        pupil.set_password("pw")
+        db.session.add(pupil)
+        db.session.flush()
+        db.session.add(StudentProfile(user_id=pupil.id, student_no="DEMO-WALK", class_name="資管科三甲", admission_year=113))
+        db.session.commit()
 
     client.post(f"/admin/accounts/{staff_id}/toggle-active")
     client.post(f"/admin/accounts/{staff_id}/toggle-active")

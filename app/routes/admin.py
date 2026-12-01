@@ -271,6 +271,10 @@ def create_student_account():
            "入學學年度": (request.form.get("admission_year") or "").strip(),
            "學校信箱": (request.form.get("school_email") or "").strip()}
     problems = batch.validate([row])[0]["errors"]
+    # 12-02 夜間走查（CHF-04）：單筆新增以前打不存在的班級也建立，導師看不到這位學生。
+    # 只收系統裡已有的班級；全新的班級請用批次新增學生（整班一起建）。
+    if row["班級"] and len(row["班級"]) <= 50 and row["班級"] not in batch.existing_class_names():
+        problems.append(f"班級「{row['班級']}」不在系統裡，請從清單挑現有班級（整個新班級請用「批次新增學生」）")
     if problems:
         session["student_create_result"] = {"error": "、".join(problems), "form": row}
         return redirect(url_for("admin.accounts") + "#student-create")

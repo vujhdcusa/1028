@@ -69,7 +69,7 @@
         <label class="field">姓名<input name="display_name" required maxlength="100" value="{{ sf.get('姓名', '') }}" autocomplete="off"></label>
         <label class="field">班級<input name="class_name" required maxlength="50" list="student-class-names" value="{{ sf.get('班級', '') }}" placeholder="點一下從現有班級挑選" autocomplete="off">
           <datalist id="student-class-names">{% for name in class_names %}<option value="{{ name }}">{% endfor %}</datalist></label>
-        <label class="field">入學學年度<input name="admission_year" required type="number" min="90" max="200" value="{{ sf.get('入學學年度', '') or current_year }}"></label>
+        <label class="field">入學學年度<input name="admission_year" required type="number" min="90" max="{{ current_year + 1 }}" value="{{ sf.get('入學學年度', '') or current_year }}"></label>
         <label class="field">學校信箱 <small>選填，不填就用「學號@stu.ukn.edu.tw」</small><input name="school_email" type="email" value="{{ sf.get('學校信箱', '') }}" autocomplete="off"></label>
       </div>
       <div><button class="button" type="submit">建立學生帳號</button></div>
