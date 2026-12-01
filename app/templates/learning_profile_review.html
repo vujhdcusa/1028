@@ -800,7 +800,9 @@
       }
       if (input.offsetParent === null) return false;
       input.setAttribute('aria-invalid', 'true');
-      input.scrollIntoView({ block: 'center' });
+      // 12-02 使用者：畫面被左邊選單遮住。原因是 scrollIntoView 連左右也捲（表格比畫面寬時整頁往右跑），改成只上下捲
+      const box = input.getBoundingClientRect();
+      window.scrollTo({ left: 0, top: Math.max(0, window.scrollY + box.top - (window.innerHeight - box.height) / 2) });
       input.focus({ preventScroll: true });
       return true;
     };
@@ -819,6 +821,7 @@
         note.id = 'review-missing-score-note';
         note.className = 'review-warning';
         note.setAttribute('role', 'alert');
+        note.style.cssText = 'white-space: normal; flex: 1 1 100%; min-width: 0; margin: 0 0 .3rem;';  // 窄欄時要能換行，不被切掉
         // 成績那一格很窄，提示放在同一列比較寬的「核對提示」欄
         const row = blanks[0].closest('tr');
         ((row && row.querySelector('.course-notes')) || blanks[0].closest('td')).prepend(note);
