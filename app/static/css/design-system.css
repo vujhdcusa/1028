@@ -2281,6 +2281,16 @@ html.info-tip-open { overflow: hidden; }
 /* 實務專題、企業實習、成績單收在「?」裡的流程與問答（.pf-basis；partials/*_basis.html、transcript_remedy.html） */
 .pf-basis { margin: 0 0 1.25rem; display: grid; gap: .5rem; }
 [data-tip-block][hidden] { display: none !important; }
+/* 在系統上看學生上傳的實習履歷（12-01）：Word 轉成網頁、PDF 內嵌；紙一律白底黑字 */
+.upload-preview__pdf { width: 100%; height: min(80dvh, 1100px); border: 1px solid var(--line, #d6ccbe); border-radius: 8px; background: #fff; }
+.upload-preview__doc { max-width: 820px; padding: 32px clamp(16px, 5vw, 56px); background: #fff; color: #000; border: 1px solid #d6ccbe;
+  border-radius: 6px; box-shadow: 0 4px 18px rgb(0 0 0 / .12); font-family: "DFKai-SB", "BiauKai", "Noto Serif TC", serif; line-height: 1.7; overflow-wrap: anywhere; }
+.upload-preview__doc * { color: #000 !important; }
+.upload-preview__doc p { margin: 0 0 .4em; }
+.upload-preview__doc h3 { font-size: 1.15rem; margin: .8em 0 .4em; }
+.upload-preview__doc img { max-width: 100%; height: auto; display: block; margin: 6px auto; }
+.upload-preview__table { width: 100%; border-collapse: collapse; margin: 8px 0; display: block; overflow-x: auto; }
+.upload-preview__table td { border: 1px solid #555; padding: 4px 6px; vertical-align: top; }
 /* 首頁路線圖規劃卡點開的「學校專 N 的規劃」（2026-12-01） */
 dialog.year-plan { width: min(640px, calc(100vw - 32px)); max-height: min(86dvh, 820px); padding: 0; border: 1px solid var(--line, #d6ccbe);
   border-top: 6px solid var(--year, var(--accent, #2f6672)); border-radius: 14px; background: var(--card, #fff); color: var(--ink, #2b2622); overflow: auto; text-align: left; }

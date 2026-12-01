@@ -68,12 +68,60 @@ def test_student_uploads_versions_and_teacher_downloads(tmp_path):
     assert teacher.get(f"/teacher/students/{student_id}/internship-resume/uploads/{first_id}").data == FAKE_PDF
 
 
+def _real_docx():
+    from docx import Document
+    document = Document()
+    paragraph = document.add_paragraph()
+    paragraph.add_run("假學生的自傳").bold = True
+    document.add_paragraph("<script>alert(1)</script> 僅為測試資料")
+    table = document.add_table(rows=1, cols=2)
+    table.cell(0, 0).text = "網頁設計"
+    table.cell(0, 1).text = "2"
+    buffer = BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
+
+def test_uploaded_files_can_be_viewed_in_the_system(tmp_path):
+    app = _make_app(tmp_path)
+    student = _client(app, "fake-stu")
+    _post(student, _real_docx(), "改好的履歷.docx")
+    _post(student, FAKE_PDF, "改好的履歷.pdf")
+    _post(student, b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1old-doc", "舊版.doc")
+    with app.app_context():
+        rows = {r.content_json["ext"]: r.id for r in LearningProfileOutput.query.filter_by(output_type=internship_uploads.OUTPUT_TYPE)}
+        student_id = User.query.filter_by(username="fake-stu").one().id
+    page = student.get(f"/student/internship-resume/uploads/{rows['.docx']}/view").get_data(as_text=True)
+    assert "data-upload-docx" in page and "<b>假學生的自傳</b>" in page and "網頁設計" in page
+    assert "<script>alert(1)</script>" not in page and "&lt;script&gt;" in page    # 檔案裡的字不會變成網頁程式
+    pdf_page = student.get(f"/student/internship-resume/uploads/{rows['.pdf']}/view").get_data(as_text=True)
+    assert "upload-preview__pdf" in pdf_page
+    inline = student.get(f"/student/internship-resume/uploads/{rows['.pdf']}/inline")
+    assert inline.mimetype == "application/pdf" and inline.headers["X-Content-Type-Options"] == "nosniff"
+    assert student.get(f"/student/internship-resume/uploads/{rows['.docx']}/inline").status_code == 404   # 只有 PDF 能內嵌
+    assert "不能在網頁上直接看" in student.get(f"/student/internship-resume/uploads/{rows['.doc']}/view").get_data(as_text=True)
+    assert _client(app, "fake-other").get(f"/student/internship-resume/uploads/{rows['.docx']}/view").status_code == 404
+    teacher = _client(app, "fake-t")
+    assert "<b>假學生的自傳</b>" in teacher.get(f"/teacher/students/{student_id}/internship-resume/uploads/{rows['.docx']}/view").get_data(as_text=True)
+
+
+def test_preview_page_warns_that_typing_is_not_saved(tmp_path):
+    young = _make_app(tmp_path, grade=3)
+    page = _client(young, "fake-stu").get("/student/internship-resume").get_data(as_text=True)
+    assert "data-resume-notsaved" in page and "不會存起來" in page and "上傳我改好的履歷" in page
+    normal = _make_app(tmp_path / "g4", grade=4)
+    assert "data-resume-notsaved" not in _client(normal, "fake-stu").get("/student/internship-resume").get_data(as_text=True)
+
+
 def test_upload_rejects_wrong_files_and_preview_students(tmp_path):
     app = _make_app(tmp_path)
     student = _client(app, "fake-stu")
     assert "upload=fail" in _post(student, b"just text", "履歷.txt").headers["Location"]
     assert "upload=fail" in _post(student, b"not really a pdf", "假.pdf").headers["Location"]   # 只看副檔名不算
-    young = _make_app(tmp_path / "g3", grade=3)
-    assert "upload=closed" in _post(_client(young, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]
     with app.app_context():
         assert LearningProfileOutput.query.filter_by(output_type=internship_uploads.OUTPUT_TYPE).count() == 0
+    # 12-01 使用者補充：還沒到專四（試填）也能上傳；專五唯讀不收
+    young = _make_app(tmp_path / "g3", grade=3)
+    assert "upload=ok" in _post(_client(young, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]
+    senior = _make_app(tmp_path / "g5", grade=5)
+    assert "upload=closed" in _post(_client(senior, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]

@@ -36,6 +36,14 @@
   }
 }
 
+/* 12-01 試填／唯讀打字提醒視窗（在放大編輯的 z-index 之上：dialog 用 showModal 在最上層） */
+dialog.rz-notsaved { width: min(480px, calc(100vw - 32px)); padding: 18px 20px; border: 0; border-radius: 14px;
+  background: var(--card, #fff); color: var(--ink, #2b2622); line-height: 1.7; text-align: left; }
+dialog.rz-notsaved::backdrop { background: rgb(20 16 12 / .5); }
+dialog.rz-notsaved h2 { margin: 0 0 8px; font-size: 1.15rem; }
+dialog.rz-notsaved p { margin: 0 0 8px; }
+dialog.rz-notsaved .button { min-height: 44px; }
+
 /* 12-01 上傳我改好的履歷 */
 body[data-page="student-internship-resume"] [data-resume-uploads] .button { min-height: 44px; display: inline-flex; align-items: center; }
 body[data-page="student-internship-resume"] .rz-uploads { margin: 8px 0 0; padding-left: 1.1rem; display: grid; gap: 4px; overflow-wrap: anywhere; }

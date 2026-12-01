@@ -79,6 +79,17 @@
     {% elif cloud_state == "local" %}<p class="notice notice--warn" role="status">你的 Google 雲端硬碟還沒連線，這一份先存在系統裡（本機）。連線後再按一次「存到我的雲端」就會存到雲端硬碟。</p>
     {% elif cloud_state == "fail" %}<p class="alert" role="alert">這次沒存成功，草稿還在，請稍後再按一次。</p>{% endif %}
     {% if preview %}<p class="notice" role="status" data-resume-preview><span aria-hidden="true">🔒</span> <b>實習履歷在專四上學期才正式繳交。</b>現在可以先看看學校格式長什麼樣子：把右邊「我的資料」拖進去、下載 Word 看看。試填的內容不會存，也不會傳給導師{% if request.args.get("closed") %}（剛才的修改沒有存）{% endif %}。</p>
+    {% endif %}
+    {# 12-01 使用者：還沒到年級的學生在履歷上打字時，跳出視窗通知（打的內容不會存）；專五唯讀同理。js/resume-editor.js 第一次輸入時打開。 #}
+    {% if closed %}
+    <dialog class="rz-notsaved" data-resume-notsaved aria-labelledby="rz-notsaved-title">
+      <h2 id="rz-notsaved-title">{% if preview %}🔒 還沒到專四，這裡是試填{% else %}專五起實習履歷是唯讀{% endif %}</h2>
+      <p>你在這裡打的字<b>不會存起來</b>，{% if preview %}也不會傳給導師{% else %}導師看到的仍是你專四最後存的那一份{% endif %}；離開這一頁就沒了。</p>
+      <p>想留下來：按上面的「下載 Word」，在自己電腦用 Word 改好，再到右邊「我的資料」最下面「上傳我改好的履歷」上傳回系統記錄。</p>
+      <p><button type="button" class="button" data-resume-notsaved-ok>知道了，繼續試填</button></p>
+    </dialog>
+    {% endif %}
+    {% if preview %}
     {% elif closed %}<p class="notice" role="status" data-resume-closed>專五起實習履歷改成唯讀：不能再存新版或傳給導師，導師看到的是你專四最後存的那一份。你仍可以查看、下載 Word{% if request.args.get("closed") %}（剛才的修改沒有存）{% endif %}。</p>{% endif %}
     {% if just_saved %}<p class="notice" role="status">已儲存草稿。{% if share_note %}{{ share_note }}，現在只有你自己看得到。{% else %}導師可以在你的學生頁看到這一份（唯讀）。{% endif %}</p>{% endif %}
     <div class="rz-bar rz-editonly">
@@ -453,16 +464,16 @@
           <h3>上傳我改好的履歷</h3>
           {% if upload_state == "ok" %}<p class="notice" role="status">已上傳，存成新的一份紀錄；導師看得到。</p>
           {% elif upload_state == "fail" %}<p class="alert" role="alert">沒有上傳成功：{% for message in get_flashed_messages(category_filter=["error"]) %}{{ message }}{% endfor %}</p>{% endif %}
-          {% if closed %}
-          <p class="small muted" data-no-tip>{% if preview %}專四開放後才能上傳。{% else %}專五起實習履歷是唯讀，不能再上傳新版本。{% endif %}</p>
+          {% if closed and not preview %}
+          <p class="small muted" data-no-tip>專五起實習履歷是唯讀，不能再上傳新版本。</p>
           {% else %}
-          <p class="small muted" data-no-tip>按「下載 Word」後在電腦上改好（例如自己排版、加內容），可以把最後的版本上傳回來記錄。收 Word 或 PDF，最多 10 MB；每次上傳都另存一份，舊的不會被蓋掉。</p>
+          <p class="small muted" data-no-tip>按「下載 Word」後在電腦上改好（例如自己排版、加內容），可以把最後的版本上傳回來記錄，上傳後可以直接在這裡打開看。收 Word 或 PDF，最多 10 MB；每次上傳都另存一份，舊的不會被蓋掉。{% if preview %}導師要等你升上專四才看得到。{% endif %}</p>
           <label class="button button--small button--line">選檔案<input type="file" name="resume_file" form="rz-upload-form" accept=".docx,.doc,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" hidden data-resume-upload-file></label>
           <span class="small" data-resume-upload-name></span>
           <button type="submit" form="rz-upload-form" class="button button--small" data-resume-upload-submit>上傳</button>
           {% endif %}
           {% if my_uploads %}
-          <ul class="rz-uploads">{% for row in my_uploads %}<li><a href="{{ url_for('student.internship_resume_upload_file', upload_id=row.id) }}">{{ row.content_json.name }}</a> <small class="muted">{{ row.created_at|taipei_time("%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB</small></li>{% endfor %}</ul>
+          <ul class="rz-uploads">{% for row in my_uploads %}<li><a href="{{ url_for('student.internship_resume_upload_view', upload_id=row.id) }}" target="_blank" rel="noopener">{{ row.content_json.name }}</a> <small class="muted">{{ row.created_at|taipei_time("%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB・<a href="{{ url_for('student.internship_resume_upload_file', upload_id=row.id) }}">下載</a></small></li>{% endfor %}</ul>
           {% endif %}
         </section>
       </div>

@@ -573,14 +573,15 @@ def _my_resume_uploads(user):
 @student_bp.post("/student/internship-resume/upload")
 @role_required("student")
 def internship_resume_upload():
-    """12-01：學生下載 Word 改好後，把自己的版本上傳回系統記錄（每次都另存，不覆蓋）。專四前試填、專五唯讀不收。"""
+    """12-01：學生下載 Word 改好後，把自己的版本上傳回系統記錄（每次都另存，不覆蓋）。
+    使用者後來補充：還沒到專四的試填學生也能上傳（導師專四起才看得到，規則不變）；專五唯讀不收。"""
     from app.services import internship_resume as resume
     from app.services import internship_uploads as uploads
     from app.services.journey_service import current_grade
     user = get_current_user()
     profile = user.student_profile
     grade = current_grade(profile.admission_year if profile else None) or 1
-    if not resume.is_open(grade) or resume.is_closed(grade):
+    if resume.is_closed(grade):
         return redirect(url_for("student.internship_resume", upload="closed"))
     try:
         row = uploads.save(user, request.files.get("resume_file"))
@@ -594,13 +595,40 @@ def internship_resume_upload():
     return redirect(url_for("student.internship_resume", upload="ok"))
 
 
-@student_bp.get("/student/internship-resume/uploads/<int:upload_id>")
-@role_required("student")
-def internship_resume_upload_file(upload_id):
+def _my_upload(upload_id):
     from app.services import internship_uploads as uploads
     row = db.session.get(LearningProfileOutput, upload_id)
     if not row or row.output_type != uploads.OUTPUT_TYPE or row.student_id != get_current_user().id:
         abort(404)
+    return row
+
+
+@student_bp.get("/student/internship-resume/uploads/<int:upload_id>/view")
+@role_required("student")
+def internship_resume_upload_view(upload_id):
+    """12-01：在系統上看自己上傳的履歷（PDF 直接顯示、Word 轉成網頁）。"""
+    from app.services import internship_uploads as uploads
+    row = _my_upload(upload_id)
+    user = get_current_user()
+    return render_template("internship_upload_view.html", user=user, owner=user, row=row, current_nav="實習履歷",
+                           docx_html=uploads.preview_html(row),
+                           back_url=url_for("student.internship_resume", _anchor="rz-uploads"), back_label="實習履歷",
+                           download_url=url_for("student.internship_resume_upload_file", upload_id=row.id),
+                           inline_url=url_for("student.internship_resume_upload_inline", upload_id=row.id))
+
+
+@student_bp.get("/student/internship-resume/uploads/<int:upload_id>/inline")
+@role_required("student")
+def internship_resume_upload_inline(upload_id):
+    from app.services import internship_uploads as uploads
+    return uploads.inline_pdf(_my_upload(upload_id))
+
+
+@student_bp.get("/student/internship-resume/uploads/<int:upload_id>")
+@role_required("student")
+def internship_resume_upload_file(upload_id):
+    from app.services import internship_uploads as uploads
+    row = _my_upload(upload_id)
     path = uploads.path_of(row)
     if not path:
         abort(404)

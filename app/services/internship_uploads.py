@@ -63,6 +63,104 @@ def list_for(student):
             .order_by(LearningProfileOutput.id.desc()).all())
 
 
+MAX_PREVIEW_IMAGES = 20
+MAX_PREVIEW_IMAGE_BYTES = 3 * 1024 * 1024
+
+
+def docx_preview_html(path):
+    """把學生上傳的 .docx 轉成網頁看（12-01 使用者：「word 檔案上傳可以在系統上看」）。
+    照文件順序列段落與表格；保留粗體、斜體、底線、標題與圖片（轉成 data: 網址）。
+    所有文字都先跳脫（html.escape），學生檔案裡的東西不會變成網頁程式。讀不了回傳 None。"""
+    import base64
+    import html
+    from docx import Document
+    from docx.oxml.ns import qn
+    try:
+        document = Document(str(path))
+    except Exception:
+        return None
+    images = {"count": 0}
+
+    def picture(run_element, part):
+        out = []
+        for blip in run_element.iter(qn("a:blip")):
+            rid = blip.get(qn("r:embed"))
+            related = part.related_parts.get(rid) if rid else None
+            if not related or images["count"] >= MAX_PREVIEW_IMAGES:
+                continue
+            blob = getattr(related, "blob", b"")
+            content_type = getattr(related, "content_type", "")
+            if not blob or len(blob) > MAX_PREVIEW_IMAGE_BYTES or content_type not in ("image/png", "image/jpeg", "image/gif"):
+                continue
+            images["count"] += 1
+            out.append(f'<img src="data:{content_type};base64,{base64.b64encode(blob).decode()}" alt="履歷裡的圖片">')
+        return "".join(out)
+
+    def paragraph_html(paragraph, part):
+        pieces = []
+        for run in paragraph.runs:
+            text = html.escape(run.text)
+            if run.bold:
+                text = f"<b>{text}</b>"
+            if run.italic:
+                text = f"<i>{text}</i>"
+            if run.underline:
+                text = f"<u>{text}</u>"
+            pieces.append(text + picture(run._r, part))
+        inner = "".join(pieces) or "&nbsp;"
+        style = (paragraph.style.name or "") if paragraph.style is not None else ""
+        if style.startswith("Heading") or style.startswith("標題"):
+            return f"<h3>{inner}</h3>"
+        align = {1: "center", 2: "right", 3: "justify"}.get(int(paragraph.alignment) if paragraph.alignment is not None else 0)
+        return f'<p style="text-align:{align}">{inner}</p>' if align else f"<p>{inner}</p>"
+
+    def table_html(table, part):
+        rows = []
+        for row in table.rows:
+            cells, seen = [], set()
+            for cell in row.cells:
+                if id(cell._tc) in seen:   # 合併儲存格只畫一次
+                    continue
+                seen.add(id(cell._tc))
+                body = "".join(paragraph_html(p, part) for p in cell.paragraphs)
+                body += "".join(table_html(t, part) for t in cell.tables)
+                cells.append(f"<td>{body}</td>")
+            rows.append("<tr>" + "".join(cells) + "</tr>")
+        return '<table class="upload-preview__table">' + "".join(rows) + "</table>"
+
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+    blocks = []
+    empty = "<p>&nbsp;</p>"
+    for child in document.element.body.iterchildren():
+        if child.tag == qn("w:p"):
+            block = paragraph_html(Paragraph(child, document), document.part)
+            if block == empty and blocks and blocks[-1] == empty:   # Word 常有一串空行，網頁上只留一行
+                continue
+            blocks.append(block)
+        elif child.tag == qn("w:tbl"):
+            blocks.append(table_html(Table(child, document), document.part))
+    return "".join(blocks)
+
+
+def inline_pdf(row):
+    """PDF 在瀏覽器裡直接顯示；只給 PDF（其他類型直接顯示可能被當成網頁執行）。"""
+    from flask import abort, send_file
+    path = path_of(row)
+    if not path or (row.content_json or {}).get("ext") != ".pdf":
+        abort(404)
+    response = send_file(path, mimetype="application/pdf")
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+def preview_html(row):
+    path = path_of(row)
+    if path and (row.content_json or {}).get("ext") == ".docx":
+        return docx_preview_html(path)
+    return None
+
+
 def path_of(row):
     """這一筆的檔案路徑；檔名不合規定或檔案不見了回傳 None。"""
     content = row.content_json or {}

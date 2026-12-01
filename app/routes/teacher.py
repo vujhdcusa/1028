@@ -307,10 +307,7 @@ def internship_resume_view(student_id):
                            uploads=internship_uploads.list_for(student))
 
 
-@teacher_bp.get("/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>")
-@role_required("teacher")
-def internship_resume_upload_file(student_id, upload_id):
-    """12-01：導師下載學生自己上傳的實習履歷版本。"""
+def _student_upload(student_id, upload_id):
     from app.models import LearningProfileOutput
     from app.services import internship_uploads, student_rules
     teacher = get_current_user()
@@ -320,6 +317,36 @@ def internship_resume_upload_file(student_id, upload_id):
     row = db.session.get(LearningProfileOutput, upload_id)
     if not row or row.output_type != internship_uploads.OUTPUT_TYPE or row.student_id != student.id:
         abort(404)
+    return teacher, student, row
+
+
+@teacher_bp.get("/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>/view")
+@role_required("teacher")
+def internship_resume_upload_view(student_id, upload_id):
+    """12-01：導師在系統上看學生上傳的履歷（PDF 直接顯示、Word 轉成網頁）。"""
+    from app.services import internship_uploads
+    teacher, student, row = _student_upload(student_id, upload_id)
+    return render_template("internship_upload_view.html", user=teacher, owner=student, row=row, current_nav="工作台",
+                           docx_html=internship_uploads.preview_html(row),
+                           back_url=url_for("teacher.internship_resume_view", student_id=student.id),
+                           back_label=f"{student.display_name} 的實習履歷",
+                           download_url=url_for("teacher.internship_resume_upload_file", student_id=student.id, upload_id=row.id),
+                           inline_url=url_for("teacher.internship_resume_upload_inline", student_id=student.id, upload_id=row.id))
+
+
+@teacher_bp.get("/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>/inline")
+@role_required("teacher")
+def internship_resume_upload_inline(student_id, upload_id):
+    from app.services import internship_uploads
+    return internship_uploads.inline_pdf(_student_upload(student_id, upload_id)[2])
+
+
+@teacher_bp.get("/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>")
+@role_required("teacher")
+def internship_resume_upload_file(student_id, upload_id):
+    """12-01：導師下載學生自己上傳的實習履歷版本。"""
+    from app.services import internship_uploads
+    _, _, row = _student_upload(student_id, upload_id)
     path = internship_uploads.path_of(row)
     if not path:
         abort(404)

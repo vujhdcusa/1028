@@ -1,0 +1,26 @@
+{# 在系統上看學生上傳的實習履歷（2026-12-01）：PDF 用瀏覽器內建顯示；.docx 轉成網頁（文字已跳脫）；舊版 .doc 只能下載。
+   學生與導師共用；back_url、download_url、inline_url 由路由給。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "internship-upload-view" %}
+{% block title %}{{ row.content_json.name }}｜實習履歷｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, current_nav) }}{% endblock %}
+{% block content %}
+<section class="work-shell upload-preview" data-upload-preview>
+  <header class="work-heading"><div>
+    <p class="small"><a href="{{ back_url }}">← {{ back_label }}</a></p>
+    <h1>{{ row.content_json.name }}</h1>
+    <p class="small muted">{{ owner.display_name }} 上傳・{{ row.created_at|taipei_time("%Y-%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB</p>
+  </div>
+  <p><a class="button button--line" href="{{ download_url }}">下載這個檔案</a></p></header>
+  {% if row.content_json.ext == ".pdf" %}
+  <iframe class="upload-preview__pdf" src="{{ inline_url }}" title="{{ row.content_json.name }}"></iframe>
+  <p class="small muted">看不到內容的話，按上面「下載這個檔案」。</p>
+  {% elif docx_html is not none %}
+  <article class="upload-preview__doc" data-upload-docx>{{ docx_html|safe }}</article>
+  <p class="small muted">這是系統把 Word 轉成網頁的樣子，排版會和 Word 有些不同；正式版本請下載後用 Word 打開。</p>
+  {% else %}
+  <p class="notice">{% if row.content_json.ext == ".doc" %}舊版 Word（.doc）不能在網頁上直接看，請按「下載這個檔案」用 Word 打開；之後可以另存成 .docx 再上傳，就能在這裡看。{% else %}這個檔案讀不出內容，請下載後用 Word 打開。{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -780,6 +780,26 @@
   }
 })();
 
+/* 12-01 使用者：還沒到年級（試填）或專五唯讀，第一次在履歷上打字或改選項時跳出視窗：這裡打的不會存，想留下來就下載 Word 改好再上傳 */
+(() => {
+  const dialog = document.querySelector("[data-resume-notsaved]");
+  const form = document.querySelector("[data-resume-form]");
+  if (!dialog || !form || typeof dialog.showModal !== "function") return;
+  let shown = false;
+  const show = (event) => {
+    if (shown || !event.target.closest("[data-paper], [data-side]")) return;
+    if (event.target.matches("[data-resume-upload-file]")) return;   // 選上傳檔案不算
+    shown = true;
+    const active = document.activeElement;
+    dialog.showModal();
+    dialog.querySelector("[data-resume-notsaved-ok]")?.focus();
+    dialog.addEventListener("close", () => active?.focus?.(), { once: true });
+  };
+  form.addEventListener("input", show);
+  form.addEventListener("change", show);
+  dialog.querySelector("[data-resume-notsaved-ok]")?.addEventListener("click", () => dialog.close());
+})();
+
 /* 12-01：上傳自己改好的履歷——選好檔案後顯示檔名；沒選檔案不送出 */
 (() => {
   const input = document.querySelector("[data-resume-upload-file]");

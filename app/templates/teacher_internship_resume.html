@@ -36,7 +36,7 @@
   <section class="work-panel" data-teacher-resume-uploads>
     <h2>學生上傳的版本（{{ uploads|length }} 份）</h2>
     <p class="small muted">學生下載 Word 改好後自己上傳的檔案，新的在上面；舊的都保留。</p>
-    <ul>{% for row in uploads %}<li><a href="{{ url_for('teacher.internship_resume_upload_file', student_id=student.id, upload_id=row.id) }}">{{ row.content_json.name }}</a> <small class="muted">（{{ row.created_at|taipei_time("%Y-%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB）</small></li>{% endfor %}</ul>
+    <ul>{% for row in uploads %}<li><a href="{{ url_for('teacher.internship_resume_upload_view', student_id=student.id, upload_id=row.id) }}">{{ row.content_json.name }}</a> <small class="muted">（{{ row.created_at|taipei_time("%Y-%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB・<a href="{{ url_for('teacher.internship_resume_upload_file', student_id=student.id, upload_id=row.id) }}">下載</a>）</small></li>{% endfor %}</ul>
   </section>
   {% endif %}
   {% if saved %}

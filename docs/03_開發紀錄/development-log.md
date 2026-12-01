@@ -1,4 +1,13 @@
-﻿## 2026-12-01｜Claude｜實習履歷可以上傳自己改好的版本
+﻿## 2026-12-01｜Claude｜試填打字跳提醒、試填也能上傳、上傳的履歷可在系統上看
+
+- 使用者：「學生打上去時候沒到該年級應該要能跳出視窗通知她，還有也能學生在自己電腦的 word 改好能上傳系統，還有 word 檔案上傳可以在系統上看」。
+- 提醒視窗：專四前試填與專五唯讀，第一次在履歷上打字或改選項時跳出視窗——打的字不會存（試填也不會傳給導師），想留下來就下載 Word、在自己電腦改好再上傳。
+- 試填也能上傳：專四前可以上傳自己改好的版本（導師專四起才看得到，規則不變）；專五唯讀仍不收。
+- 在系統上看：點上傳清單的檔名打開檢視頁——PDF 用瀏覽器內建顯示（只有 PDF 能內嵌、加 nosniff）；.docx 由系統轉成網頁（段落、粗斜體底線、標題、表格、圖片轉 data: 網址，所有文字先跳脫，連續空行只留一行）；舊版 .doc 提示下載。學生與導師共用 `internship_upload_view.html`。
+- 修改檔案：`app/services/internship_uploads.py`、`app/routes/student.py`、`app/routes/teacher.py`、新增 `app/templates/internship_upload_view.html`、`app/templates/student_internship_resume.html`、`app/templates/teacher_internship_resume.html`、`app/static/js/resume-editor.js`、`app/static/css/design-system.css`、`app/static/css/resume-phone.css`、`tests/test_resume_uploads.py`。
+- 驗證：實習履歷相關測試 77 項通過；測試站專三帳號打字跳出提醒；把系統產生的 Word 下載後再上傳，檢視頁顯示 5 個表格與 1 張圖片、沒有左右捲動。
+
+## 2026-12-01｜Claude｜實習履歷可以上傳自己改好的版本
 
 - 使用者：「讓學生下載 Word 之後能上傳他們自己寫好的範本到系統上記錄」。
 - 做法：實習履歷右邊「我的資料」最下面「上傳我改好的履歷」；收 Word（.docx／.doc）或 PDF，最多 10 MB，檢查檔案開頭不是只看副檔名；每次上傳另存一筆（`learning_profile_outputs`，output_type＝`internship_resume_upload`），舊的保留不刪；檔案放 `UPLOAD_FOLDER/internship-resume-uploads/<學生編號>/`，存檔用隨機名。本人與看得到這位學生的導師可以下載；導師的學生實習履歷頁多「學生上傳的版本」。專四前試填、專五唯讀不能上傳（和存檔規則一致）。不送 AI、不讀內容。
