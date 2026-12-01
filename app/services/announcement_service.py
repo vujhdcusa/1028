@@ -112,10 +112,23 @@ def parse_dates(start_text, end_text, keep=()):
     return start, (end if end and end != start else None)
 
 
+TITLE_MAX = 200
+BODY_MAX = 5000
+
+
+def check_lengths(title, body):
+    """12-02 夜間走查：標題輸入框限 200 字但伺服器沒檢查，307 字標題、2503 字內容都發布成功。"""
+    if len(title.strip()) > TITLE_MAX:
+        raise ValueError(f"標題最多 {TITLE_MAX} 字，現在是 {len(title.strip())} 字。")
+    if len(body.strip()) > BODY_MAX:
+        raise ValueError(f"內容最多 {BODY_MAX} 字，現在是 {len(body.strip())} 字。")
+
+
 def create_manual(title, body, audience, actor, start=None, end=None):
     roles = [role for role in READER_ROLES if role in set(audience)]
     if not title.strip() or not roles:
         raise ValueError("標題和對象都要填")
+    check_lengths(title, body)
     announcement = Announcement(kind=kind_for(actor), title=title.strip(), body=body.strip(),
                                 audience=audience_value(audience), created_by=actor.id,
                                 event_start=start, event_end=end)
@@ -128,6 +141,10 @@ def publish(announcement, actor, now=None):
     """發布草稿，替對象角色每位啟用中的帳號建一則站內通知；回傳通知數。"""
     if announcement.status != "draft":
         raise ValueError("只有草稿可以發布")
+    # 12-02 夜間走查：內容空白也能發布，通知 380 人。草稿可以先空著，發布前一定要有內容
+    if not (announcement.body or "").strip():
+        raise ValueError("公告內容是空的，填好內容再發布。")
+    check_lengths(announcement.title or "", announcement.body or "")
     announcement.status = "published"
     announcement.published_by, announcement.published_at = actor.id, now or _now()
     roles = [role for role in READER_ROLES if role in announcement.audience_roles]

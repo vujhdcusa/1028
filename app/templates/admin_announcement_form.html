@@ -19,7 +19,7 @@
   <form class="work-panel" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label class="field" data-tour="填寫標題與內容，並選擇公告對象。" data-tour-order="1"><span class="field__label">標題</span><input name="title" maxlength="200" required value="{{ values.title }}"></label>
-    <label class="field"><span class="field__label">內容 <small>學生、老師、科辦看到的文字</small></span><textarea name="body" rows="10">{{ values.body }}</textarea></label>
+    <label class="field"><span class="field__label">內容 <small>學生、老師、科辦看到的文字</small></span><textarea name="body" rows="10" maxlength="5000">{{ values.body }}</textarea></label>
     <fieldset class="field"><legend class="field__label">給誰看（至少勾一個）</legend>
       <div class="check-row">
         {% for role in ("student", "teacher", "staff") %}
@@ -49,7 +49,7 @@
     {% endif %}
     <div class="mt-1" data-tour="核對後發布，或先儲存草稿。" data-tour-order="2">
       {% if announcement %}
-      <button class="button" type="submit" name="action" value="publish">發布</button>
+      <button class="button" type="submit" name="action" value="publish" data-confirm="確定要發布嗎？發布後會立刻通知所選對象的每一個人，發布後不能再修改。">發布</button>
       <button class="button button--line" type="submit" name="action" value="save">先存草稿</button>
       {% else %}
       <button class="button" type="submit">建立草稿</button>

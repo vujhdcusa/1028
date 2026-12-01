@@ -156,8 +156,11 @@ def _edit(announcement_id):
         error = None
         if not title or not [role for role in audience if role in service.READER_ROLES]:
             error = "標題和對象都要填"
+        elif request.form.get("action") == "publish" and not body:
+            error = "公告內容是空的，填好內容再發布（只存草稿可以先空著）。"
         else:
             try:
+                service.check_lengths(title, body)
                 start, end = service.parse_dates(start_text, end_text,
                                                  keep=(announcement.event_start, announcement.event_end))
             except ValueError as exc:

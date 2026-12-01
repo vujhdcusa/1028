@@ -351,7 +351,29 @@ document.querySelectorAll("form[data-confirm]").forEach((form) => {
     if (!window.confirm(form.dataset.confirm)) event.preventDefault();
   });
 });
+// 12-02 夜間走查：公告「發布」一按就通知 380 人、「下架」不能復原，都沒有先問。按鈕自己帶 data-confirm 也會先問。
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-confirm], input[type=submit][data-confirm]");
+  if (button && !button.closest("form[data-confirm]") && !window.confirm(button.dataset.confirm)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
 } catch (error) { console.error(error); }  // 一個區塊出錯，不影響後面的共用功能
+
+// 12-02 夜間走查：同一張獎狀連按兩次「送出」建立了兩張、提醒連送兩次學生收到兩則。
+// POST 表單送出後 4 秒內再送一次就擋下（不把按鈕停用，才不會吃掉按鈕的 name／value，例如「發布」）。
+// 表單自己用 fetch 送（已 preventDefault）的不管；要允許連送的表單加 data-allow-repeat。
+try {
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.hasAttribute("data-allow-repeat")) return;
+  if ((form.getAttribute("method") || "get").toLowerCase() !== "post") return;
+  const now = Date.now();
+  if (now - Number(form.dataset.sentAt || 0) < 4000) { event.preventDefault(); return; }
+  form.dataset.sentAt = String(now);
+});
+} catch (error) { console.error(error); }
 
 // 自傳小幫手：一次只顯示一題（沒有 JavaScript 時全部題目都會顯示）
 try {
