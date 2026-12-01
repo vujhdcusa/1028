@@ -43,6 +43,11 @@
 .smonth__cell.is-outside { opacity: .45; }
 .smonth__cell.is-weekend:not(.is-today):not(.is-selected) { background:color-mix(in srgb, var(--stripe) 55%, transparent); }
 .smonth__cell:hover { background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+/* 12-01 使用者：過去的日子照樣顯示，但淡化、不能點 */
+.smonth__cell.is-past { color: var(--soft); background: color-mix(in srgb, var(--soft) 8%, var(--card)); cursor: default; }
+.smonth__cell.is-past:hover { background: color-mix(in srgb, var(--soft) 8%, var(--card)); }
+.smonth__cell.is-past .smonth__chip { opacity: .55; filter: grayscale(.6); }
+.smonth__agenda-link { color: var(--soft); cursor: default; }
 .smonth__cell.is-today .smonth__num span { background: var(--accent); color: var(--on); }
 .smonth__cell.is-selected { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
 /* 日期連結本身就有 44px 高、整格寬；看得到的圓形數字是裡面的 span */
@@ -109,7 +114,7 @@
 .smonth__agenda { border-top: 1px solid var(--line); padding-top: .75rem; }
 .smonth__agenda h3 .muted { font-weight: 400; font-size: .9rem; }
 .smonth__agenda-list { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .25rem; }
-.smonth__agenda-list a {
+.smonth__agenda-list a, .smonth__agenda-link {
   display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: .5rem; align-items: center;
   min-height: 44px; padding: .35rem .5rem; border-radius: 8px; color: var(--ink); text-decoration: none;
 }

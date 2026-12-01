@@ -1334,6 +1334,29 @@ html .rz-page .rz-actions__hint {
   font: inherit;
 }
 
+/* 12-01 實習期間、出生日期改成日期欄：兩個日期欄排一行，下面小字顯示 Word 會印出的民國格式 */
+.rz-cover__period input.rz-input[type="date"] {
+  width: 33%;
+  min-width: 0 !important;
+  font-size: .8em;
+}
+
+.rz-cover__roc {
+  display: block;
+  font-size: .55em;
+  font-weight: 400;
+  color: #555;
+}
+
+.rz-page input.rz-input[name="birth_date"] {
+  min-width: 0 !important;
+  width: 9.5rem;
+}
+
+td .rz-cover__roc {
+  font-size: .8em;
+}
+
 .rz-address-part {
   display: inline-block;
   white-space: nowrap;

@@ -157,7 +157,7 @@
           <p class="rz-cover__line"><span>學號：</span><b>{{ options.student_no }}</b></p>
           <p class="rz-cover__line"><span>姓名：</span><b>{{ options.name }}</b></p>
           <p class="rz-cover__period">實習期間：<label><span class="visually-hidden">實習開始日</span><input class="rz-input" type="date" name="period_start" value="{{ d.period_start }}" min="{{ date_min }}" max="{{ date_max }}"></label> 至 <label><span class="visually-hidden">實習結束日</span><input class="rz-input" type="date" name="period_end" value="{{ d.period_end }}" min="{{ date_min }}" max="{{ date_max }}"></label>
-            <small class="rz-cover__roc">{% if d.period %}Word 會印成：中華民國{{ d.period|replace('中華民國', '') }}{% if not d.period_start %}（這是之前打的字，請改用上面的日期）{% endif %}{% else %}Word 會照學校格式印成「中華民國115年2月23日至6月26日」{% endif %}</small></p>
+            <small class="rz-cover__roc">{% if d.period %}Word 會印成：中華民國{{ d.period|replace('中華民國', '') }}{% if not d.period_start %}（這是之前打的字，請改用上面的日期）{% endif %}{% else %}Word 會印成「中華民國115年2月23日至6月26日」{% endif %}</small></p>
         </section>
 
         <section class="rz-page" data-focus-page="basic" aria-labelledby="resume-basic">
@@ -168,7 +168,7 @@
             <tr>
               <td class="rz-cell-lg"><b>學號：</b>{{ options.student_no }}</td>
               <td class="rz-cell-lg"><b>姓名：</b>{{ options.name }}</td>
-              <td colspan="2" class="rz-cell-lg"><b>出生日期：</b><input class="rz-input" type="date" name="birth_date" value="{{ drafts.birth_iso(d) }}" aria-label="出生日期"> <small class="rz-cover__roc">{% if d.birth[0] %}（民國 {{ d.birth[0] }} 年 {{ d.birth[1] }} 月 {{ d.birth[2] }} 日）{% else %}Word 會印成民國年{% endif %}</small></td>
+              <td colspan="2" class="rz-cell-lg"><b>出生日期：</b><input class="rz-input" type="date" name="birth_date" value="{{ drafts.birth_iso(d) }}" aria-label="出生日期"> {% if d.birth[0] %}<small class="rz-cover__roc">民國 {{ d.birth[0] }} 年 {{ d.birth[1] }} 月 {{ d.birth[2] }} 日</small>{% endif %}</td>
             </tr>
             <tr>
               <td colspan="3" class="rz-cell-contact">

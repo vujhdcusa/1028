@@ -99,8 +99,10 @@
       {% for weekday in '日一二三四五六' %}<strong class="smonth__week{% if loop.first or loop.last %} is-weekend{% endif %}" role="columnheader">{{ weekday }}</strong>{% endfor %}
       {% for week in month.weeks %}{% for cell in week %}
       {% set day_url = url_for(calendar_view, month=month_key, day=cell.day.isoformat(), _anchor='month-detail', **filter_args) %}
-      <div class="smonth__cell{% if not cell.in_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}{% if loop.first or loop.last %} is-weekend{% endif %}" role="gridcell" data-day="{{ cell.day.isoformat() }}"{% if cell.is_selected %} aria-current="date"{% endif %}>
-        <a class="smonth__num" href="{{ day_url }}" data-day-link aria-label="{{ cell.day.month }} 月 {{ cell.day.day }} 日{% if cell.is_today %}（今天）{% endif %}，{{ cell.count }} 筆行程"><span>{{ cell.day.day }}</span></a>
+      {# 12-01 使用者：過去（例如去年）的資料照樣顯示，但淡化、不能點 #}
+      {% set cell_past = cell.day < month.today %}
+      <div class="smonth__cell{% if not cell.in_month %} is-outside{% endif %}{% if cell_past %} is-past{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}{% if loop.first or loop.last %} is-weekend{% endif %}" role="gridcell" data-day="{{ cell.day.isoformat() }}"{% if cell.is_selected %} aria-current="date"{% endif %}>
+        {% if cell_past %}<span class="smonth__num" aria-disabled="true" aria-label="{{ cell.day.month }} 月 {{ cell.day.day }} 日（已經過去），{{ cell.count }} 筆行程"><span>{{ cell.day.day }}</span></span>{% else %}<a class="smonth__num" href="{{ day_url }}" data-day-link aria-label="{{ cell.day.month }} 月 {{ cell.day.day }} 日{% if cell.is_today %}（今天）{% endif %}，{{ cell.count }} 筆行程"><span>{{ cell.day.day }}</span></a>{% endif %}
         {% for item in cell['items'] %}<span class="smonth__chip is-{{ item.state }}{% if loop.index > 2 %} smonth__chip--extra{% endif %}" title="{{ item.name }}" data-category="{{ item.category }}" data-color="{{ item.color }}">{% if item.time %}<b>{{ item.time }}</b> {% endif %}{{ item.short }}</span>{% endfor %}
         {% if cell.count > 2 %}<span class="smonth__more">還有 {{ cell.count - 2 }} 筆</span>{% endif %}
       </div>
@@ -121,7 +123,7 @@
         <span class="small">{{ event.when }}</span>
         {% if event.note %}<span class="small muted">{{ event.note }}</span>{% endif %}
         {% if event.url %}<a class="small" href="{{ event.url }}" target="_blank" rel="noopener noreferrer">{{ event.link_label or ('出處' if event.row else '官方日程') }}{% if event.page %}（第 {{ event.page }} 頁）{% endif %}</a>{% elif event.page %}<span class="small muted">出處：第 {{ event.page }} 頁</span>{% endif %}
-        {% if event.row %}
+        {% if event.row and event.state != 'past' %}
         <details class="smonth__edit">
           <summary>編輯或刪除</summary>
           {% with row=event.row, form_action=url_for(calendar_save, event_id=event.row.id) %}{% include "partials/schedule_month_form.html" %}{% endwith %}
@@ -147,11 +149,11 @@
         <ol class="smonth__agenda-list">
           {% for item in month.agenda %}
           <li class="is-{{ item.state }}{% if item.day == month.selected %} is-selected{% endif %}" data-color="{{ item.color }}">
-            <a href="{{ url_for(calendar_view, month=month_key, day=item.day.isoformat(), _anchor='month-detail', **filter_args) }}" data-day-link>
+            {% if item.state == 'past' %}<span class="smonth__agenda-link" aria-disabled="true">{% else %}<a href="{{ url_for(calendar_view, month=month_key, day=item.day.isoformat(), _anchor='month-detail', **filter_args) }}" data-day-link>{% endif %}
               <span class="smonth__agenda-date"><small class="smonth__year">{{ item.day.year }} 年</small>{{ item.day.month }}/{{ item.day.day }}<small>（{{ weekday_names[item.day.weekday()] }}）</small></span>
               <span class="smonth__agenda-name"><i class="smonth__swatch" aria-hidden="true"></i>{{ item.name }}</span>
               <span class="smonth__count is-{{ item.state }}">{{ item.countdown }}</span>
-            </a>
+            {% if item.state == 'past' %}</span>{% else %}</a>{% endif %}
           </li>
           {% endfor %}
         </ol>
