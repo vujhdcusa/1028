@@ -82,7 +82,18 @@
     }, 0);
   });
   var timer = 0;   // 用 setTimeout 不用 requestAnimationFrame：分頁在背景時 rAF 不會跑，回來時版面會是錯的
-  function schedule() { clearTimeout(timer); timer = setTimeout(function () { fillPages(); layout(); }, 30); }
+  // 12-02 夜間走查：在 A4 上打字，每按一個鍵畫面跳走約 1071px。原因是 fillPages() 先把每張紙的高度清空再補回，
+  // 清空那一下文件變矮，瀏覽器把捲動位置往上夾，補回高度後也不會回來。重算前記住整頁與紙張區的捲動位置，
+  // 補完頁高立刻捲回原處（同一次畫面更新內完成，看不到跳動）；縮放比例改變時的捲動仍交給 layout() 處理。
+  // 頁面的 CSS 設了平滑捲動，捲回去要用 instant，否則連續打字時下一次重算會讀到動畫途中的位置，越跳越遠。
+  function refit() {
+    var x = window.scrollX, y = window.scrollY, stageTop = stage.scrollTop;
+    fillPages();
+    if (window.scrollY !== y) window.scrollTo({left: x, top: y, behavior: "instant"});
+    if (stage.scrollTop !== stageTop) stage.scrollTo({top: stageTop, behavior: "instant"});
+    layout();
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(refit, 30); }
   var lastW = -1;
   if ("ResizeObserver" in window) new ResizeObserver(function () {
     if (stage.clientWidth !== lastW) { lastW = stage.clientWidth; schedule(); }   // 只在寬度變時重算，避免補頁高又觸發自己
