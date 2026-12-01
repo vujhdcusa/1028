@@ -954,17 +954,12 @@ MEETING_CHART_SECONDS = 120
 
 def _dashboard_meeting_chart(user):
     """工作台的統計圖資料：和「達成率與預警」頁同一個算法，按年級分組。沒有那一頁權限的人回傳 None（不顯示）。
-    全科算一次要幾秒，所以每個帳號留 2 分鐘；測試時不留，免得測試互相影響。"""
-    import time
+    12-02 走查第 36 項：原本這裡自己留 2 分鐘，和「達成率與預警」頁對不上（34 對 35）；
+    改成兩頁共用 meeting_stats 裡同一份逐人資料（那裡留 2 分鐘），數字一定相同。"""
     from app.services import assistant_permissions, meeting_stats
     if not (staff_roles.is_chief(user) or (staff_roles.is_assistant(user) and assistant_permissions.allowed(user, "meeting_view"))):
         return None
-    kept = _MEETING_CHART_CACHE.get(user.id)
-    if kept and time.monotonic() - kept[0] < MEETING_CHART_SECONDS and not current_app.testing:
-        return kept[1]
-    data = meeting_stats.build(user, group_by="grade", grade=None, class_name="", cohort=None)
-    _MEETING_CHART_CACHE[user.id] = (time.monotonic(), data)
-    return data
+    return meeting_stats.build(user, group_by="grade", grade=None, class_name="", cohort=None)
 
 
 def _staff_todos(user, is_chief):

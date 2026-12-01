@@ -124,3 +124,22 @@ def test_admin_cannot_list_edit_or_withdraw_dept_announcement(tmp_path):
     assert "測試校內公告" not in admin.get("/admin/announcements").get_data(as_text=True)
     assert admin.get(f"/admin/announcements/{dept_id}/edit").status_code == 404
     assert admin.post(f"/admin/announcements/{dept_id}/withdraw").status_code == 404
+
+
+def test_dashboard_and_meeting_share_one_facts_source(app, monkeypatch):
+    """第 36 項：主任工作台與「達成率與預警」共用同一份逐人資料（同一個快取），預警人數不會一頁 34、一頁 35。"""
+    from app.services import meeting_stats
+    calls = []
+    monkeypatch.setattr(meeting_stats, "_collect_now", lambda *a, **k: calls.append(a) or [])
+    monkeypatch.setattr(meeting_stats, "_FACTS_CACHE", {})
+    with app.app_context():
+        app.testing = False
+        try:
+            meeting_stats._collect(True)          # 工作台
+            meeting_stats._collect(True)          # 達成率與預警頁
+        finally:
+            app.testing = True
+    assert len(calls) == 1
+    import inspect
+    from app.routes import main
+    assert "_MEETING_CHART_CACHE.get(user.id)" not in inspect.getsource(main._dashboard_meeting_chart)

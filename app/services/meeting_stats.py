@@ -98,7 +98,28 @@ def full_view(viewer):
     return staff_roles.is_assistant(viewer) and assistant_permissions.allowed(viewer, "student_view")
 
 
+# 12-02 走查第 36 項：主任工作台寫 34 位預警、這一頁寫 35 位。原因是工作台自己把整份統計留 2 分鐘，
+# 這一頁每次重算，中間資料一變兩頁就對不上。改成兩頁（和點數字看名單）共用這裡同一份逐人資料，
+# 一樣留 2 分鐘（全科算一次要 2 秒多），所以兩頁的數字一定相同；測試時不留。
+FACTS_SECONDS = 120
+_FACTS_CACHE = {}
+
+
 def _collect(include_absence, grade=None, class_name="", cohort=None):
+    import time
+    from flask import current_app, has_app_context
+    key = (bool(include_absence), grade, class_name or "", cohort)
+    use_cache = has_app_context() and not current_app.testing
+    kept = _FACTS_CACHE.get(key) if use_cache else None
+    if kept and time.monotonic() - kept[0] < FACTS_SECONDS:
+        return [dict(item) for item in kept[1]]
+    facts = _collect_now(include_absence, grade, class_name, cohort)
+    if use_cache:
+        _FACTS_CACHE[key] = (time.monotonic(), facts)
+    return [dict(item) for item in facts]
+
+
+def _collect_now(include_absence, grade=None, class_name="", cohort=None):
     active_ids = target_preferences.current_program_ids()
     query = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
              .filter(User.role == "student", User.is_active.is_(True), StudentProfile.admission_year.isnot(None)))
