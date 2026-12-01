@@ -184,6 +184,13 @@ def test_class_assignment_accepts_teacher_identity_while_staff(app):
     from app.services import class_assignment_service
     identities.grant(get("adm"), get("tea"), "staff", "代理主任")
     identities.switch(get("tea"), "staff")
+    # 12-02 起只能指派系統裡已有學生的班級：放一位僅為測試資料的學生
+    from app.models import StudentProfile, User
+    pupil = User(username="identity-class-student", display_name="測試學生", role="student")
+    pupil.set_password("pw")
+    db.session.add(pupil)
+    db.session.flush()
+    db.session.add(StudentProfile(user_id=pupil.id, student_no="DEMO-ID", class_name="五資三忠", admission_year=113))
     db.session.commit()
     class_assignment_service.add(get("adm"), get("tea").id, "五資三忠", 115)
     assert get("tea") in class_assignment_service.page_data()["teachers"]
