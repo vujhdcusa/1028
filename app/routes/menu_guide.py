@@ -1,0 +1,43 @@
+"""操作說明（每個選單的滑鼠操作動畫）與導覽卡用的動畫網址（2026-12-01）。"""
+from flask import Blueprint, abort, render_template, request, url_for
+
+from app.routes.main import get_current_user, role_required
+from app.services import menu_guide
+
+menu_guide_bp = Blueprint("menu_guide", __name__)
+
+
+@menu_guide_bp.app_context_processor
+def inject_page_guide():
+    """每頁把「這頁的操作動畫」交給導覽卡（components.js 讀 body 的 data-guide-gif）。"""
+    def page_guide():
+        if request.endpoint in (None, "static"):
+            return None
+        try:
+            user = get_current_user()
+            row = menu_guide.for_page(user, request.full_path)
+        except Exception:  # noqa: BLE001  說明用的小功能，出錯不能讓頁面壞掉
+            return None
+        if not row:
+            return None
+        return {"gif": url_for("static", filename="guide/" + row["gif"]), "label": row["label"],
+                "url": url_for("menu_guide.page", role=menu_guide.role_key(user) if user.role == "admin" else None)
+                + f"#guide-{row['role']}-{row['no']}"}
+    return {"page_guide": page_guide}
+
+
+@menu_guide_bp.get("/guide")
+@role_required("student", "teacher", "staff", "admin")
+def page():
+    user = get_current_user()
+    own = menu_guide.role_key(user)
+    role = own
+    if user.role == "admin":
+        # 管理員要幫各角色解答，可以切換看每個角色的動畫
+        role = request.args.get("role") or own
+        if role not in menu_guide.ROLE_NAMES:
+            abort(404)
+    groups = menu_guide.groups(role)
+    return render_template("menu_guide.html", user=user, role=role, role_name=menu_guide.ROLE_NAMES[role],
+                           own_role=own, groups=groups, count=sum(len(rows) for _, rows in groups),
+                           roles=menu_guide.ROLE_NAMES if user.role == "admin" else None)

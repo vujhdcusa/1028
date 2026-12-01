@@ -44,6 +44,7 @@
           {% if show_two_factor %}<a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>{% endif %}
           <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
           <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
+          <a class="account-menu__item" href="{{ url_for('menu_guide.page') }}"{% if active == "操作說明" %} aria-current="page"{% endif %}>操作說明（動畫）</a>
           <form method="post" action="{{ url_for('main.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="account-menu__item account-menu__item--out" type="submit">登出</button>
@@ -188,6 +189,7 @@
           {% if show_two_factor %}<a class="account-menu__item" href="{{ url_for('two_factor.account_page') }}"{% if active == "雙重驗證" %} aria-current="page"{% endif %}>雙重驗證</a>{% endif %}
           <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
           <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
+          <a class="account-menu__item" href="{{ url_for('menu_guide.page') }}"{% if active == "操作說明" %} aria-current="page"{% endif %}>操作說明（動畫）</a>
           <form method="post" action="{{ url_for('main.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="account-menu__item account-menu__item--out" type="submit">登出</button>

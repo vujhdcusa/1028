@@ -162,3 +162,9 @@ body .tour-invite.tour-invite--assistant {
   .tour .tour__spot, .tour .tour__card { transition: none; }
   .tour-invite { animation: none; }
 }
+
+/* 導覽卡上的動畫（2026-12-01；components.js 在第一步放進說明卡，資料來自 menu_guide） */
+.tour__gif { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 0 8px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, .12); }
+.tour__gif-link { display: inline-block; margin: 0 0 8px; font-size: .9rem; }
+.tour .tour__card:has(.tour__gif) { width: min(460px, calc(100vw - 24px)); }
+.tour .tour__card .tour__gif { max-width: 100%; }

@@ -1009,6 +1009,25 @@ try {
     const target = list[index];
     target.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
     layer.querySelector(".tour__text").textContent = target.dataset.tour;
+    // 12-01：這頁有錄好的滑鼠操作動畫（menu_guide），第一步先播給使用者看；之後的步驟收起來，說明卡不要太大
+    const media = layer.querySelector(".tour__media");
+    const gif = document.body.dataset.guideGif;
+    media.replaceChildren();
+    if (gif && index === 0) {
+      const img = document.createElement("img");
+      img.className = "tour__gif";
+      img.src = gif;
+      img.alt = "這一頁的滑鼠操作動畫";
+      img.addEventListener("load", () => place());
+      media.append(img);
+      if (document.body.dataset.guideUrl) {
+        const more = document.createElement("a");
+        more.className = "tour__gif-link";
+        more.href = document.body.dataset.guideUrl;
+        more.textContent = "看所有選單的操作動畫";
+        media.append(more);
+      }
+    }
     layer.querySelector(".tour__count").textContent = `${index + 1}／${list.length}`;
     layer.querySelector("[data-tour-prev]").hidden = index === 0;
     layer.querySelector("[data-tour-next]").textContent = index === list.length - 1 ? "完成" : "下一步 →";
@@ -1043,7 +1062,7 @@ try {
     layer.setAttribute("aria-modal", "true");
     layer.setAttribute("aria-label", "網頁導覽");
     layer.innerHTML = '<div class="tour__spot"></div>'
-      + '<div class="tour__card"><p class="tour__count"></p><p class="tour__text" aria-live="polite"></p>'
+      + '<div class="tour__card"><div class="tour__media"></div><p class="tour__count"></p><p class="tour__text" aria-live="polite"></p>'
       + '<div class="tour__actions">'
       + '<button type="button" class="tour__skip" data-tour-close>略過</button><span class="tour__gap"></span>'
       + '<button type="button" class="tour__prev" data-tour-prev>← 上一步</button>'

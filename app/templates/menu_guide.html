@@ -1,0 +1,46 @@
+{# 操作說明：每個左側選單一段滑鼠操作動畫（2026-12-01）。資料在 app/static/guide/manifest.json。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "menu-guide" %}
+{% block title %}操作說明｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "操作說明") }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/menu-guide.css') }}">
+<section class="work-shell menu-guide">
+  <header class="work-heading"><div><h1>操作說明</h1>
+    <p>{{ role_name }}的左側選單共 {{ count }} 項，每一項都有一段滑鼠操作動畫：點哪裡、打開後先看哪裡。畫面是測試資料。</p></div>
+  </header>
+  {% if roles %}
+  <nav class="menu-guide__roles" aria-label="切換角色">{% for key, name in roles.items() %}
+    <a href="{{ url_for('menu_guide.page', role=key) }}"{% if key == role %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% if not groups %}
+  <p class="work-panel">這個角色的操作動畫還沒錄好。</p>
+  {% endif %}
+  {% if groups|length > 1 %}
+  <nav class="menu-guide__jump" aria-label="選單分組">{% for name, rows in groups %}<a href="#group-{{ loop.index }}">{{ name }}（{{ rows|length }}）</a>{% endfor %}</nav>
+  {% endif %}
+  {% for name, rows in groups %}
+  {% set gi = loop.index %}
+  <section class="menu-guide__group" id="group-{{ gi }}" aria-labelledby="group-{{ gi }}-title">
+    <h2 id="group-{{ gi }}-title">{{ name }}</h2>
+    <ol class="menu-guide__list">
+      {% for row in rows %}
+      <li class="menu-guide__item" id="guide-{{ row.role }}-{{ row.no }}">
+        <figure>
+          <img src="{{ url_for('static', filename='guide/' ~ row.gif) }}" loading="lazy" width="640" height="458"
+               alt="{{ role_name }}操作動畫：點左側選單「{{ row.label }}」，打開「{{ row.title }}」">
+        </figure>
+        <div class="menu-guide__text">
+          <h3>{{ row.label }}</h3>
+          {% if row.hints %}<ol class="menu-guide__hints">{% for hint in row.hints %}<li>{{ hint }}</li>{% endfor %}</ol>{% endif %}
+          {% if role == own_role %}<a class="button button--line" href="{{ row.href }}">打開這一頁</a>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endfor %}
+</section>
+{% endblock %}

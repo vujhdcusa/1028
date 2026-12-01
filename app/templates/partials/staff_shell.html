@@ -111,6 +111,7 @@
         </form>{% endfor %}
         <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
+          <a class="account-menu__item" href="{{ url_for('menu_guide.page') }}"{% if active == "操作說明" %} aria-current="page"{% endif %}>操作說明（動畫）</a>
         <button type="button" class="account-menu__item" data-nav-edit-open>{{ sicon("pencil") }}<span>調整選單排列</span></button>
         <button type="button" class="account-menu__item" data-side-toggle aria-pressed="false">{{ sicon("swapside") }}<span class="side-toggle-label">選單位置：靠左</span></button>
         <form method="post" action="{{ url_for('main.logout') }}">

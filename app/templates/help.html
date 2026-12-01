@@ -18,6 +18,7 @@
       <input type="search" id="help-q" placeholder="搜尋：上傳、自傳、確認…" aria-label="搜尋操作說明" autocomplete="off">
     </label>
     <button type="button" class="button button--line" data-tour-replay="{{ tour_page }}" data-tour-replay-url="{{ tour_url }}">重看我的角色導覽</button>
+    <a class="button button--line" href="{{ url_for('menu_guide.page') }}" data-menu-guide-link>看每個選單的操作動畫</a>
   </div>
 
   {% if user.role == "student" %}

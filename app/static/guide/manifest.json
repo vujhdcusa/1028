@@ -1,0 +1,1386 @@
+[
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 1,
+  "group": "首頁（我的五年）",
+  "label": "首頁（我的五年）",
+  "href": "/student/dashboard",
+  "title": "張小華・專五，你在這裡。",
+  "hints": [],
+  "gif": "student/01.gif",
+  "frames": 13,
+  "seconds": 4.1,
+  "keyframe": "student/01.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 2,
+  "group": "我的檔案",
+  "label": "我的資料總覽",
+  "href": "/student/my-data",
+  "title": "我的資料總覽",
+  "hints": [],
+  "gif": "student/02.gif",
+  "frames": 13,
+  "seconds": 4.1,
+  "keyframe": "student/02.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 3,
+  "group": "我的檔案",
+  "label": "成績單",
+  "href": "/student/learning-profile",
+  "title": "成績單",
+  "hints": [
+   "成績單從這裡上傳。",
+   "上傳後按「確認」，資料才算數。"
+  ],
+  "gif": "student/03.gif",
+  "frames": 30,
+  "seconds": 7.8,
+  "keyframe": "student/03.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 4,
+  "group": "我的檔案",
+  "label": "企業實習",
+  "href": "/student/portfolio?category=internship",
+  "title": "企業實習",
+  "hints": [
+   "先新增一筆，再上傳檔案或貼連結。",
+   "依年級或類別篩選，找出想看的紀錄。",
+   "點紀錄卡片編輯，或拖入佐證檔案。"
+  ],
+  "gif": "student/04.gif",
+  "frames": 39,
+  "seconds": 10.9,
+  "keyframe": "student/04.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 5,
+  "group": "我的檔案",
+  "label": "實習履歷",
+  "href": "/student/internship-resume",
+  "title": "實習履歷",
+  "hints": [
+   "不知道家庭生活怎麼寫？說給小助手聽，它幫你整理。",
+   "都放好了，從這裡下載 Word。"
+  ],
+  "gif": "student/05.gif",
+  "frames": 30,
+  "seconds": 8.5,
+  "keyframe": "student/05.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 6,
+  "group": "我的檔案",
+  "label": "實務專題",
+  "href": "/student/portfolio?category=project",
+  "title": "實務專題",
+  "hints": [
+   "先新增專題作品，再加上作品網址或佐證檔案。",
+   "依年級或類別篩選，找出想看的紀錄。",
+   "點紀錄卡片編輯，或拖入佐證檔案。"
+  ],
+  "gif": "student/06.gif",
+  "frames": 39,
+  "seconds": 11.2,
+  "keyframe": "student/06.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 7,
+  "group": "我的檔案",
+  "label": "檢定證照",
+  "href": "/student/learning-profile/credentials",
+  "title": "檢定證照",
+  "hints": [
+   "證照從這裡上傳。",
+   "上傳後按「確認」，資料才算數。"
+  ],
+  "gif": "student/07.gif",
+  "frames": 30,
+  "seconds": 7.8,
+  "keyframe": "student/07.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 8,
+  "group": "我的檔案",
+  "label": "課程學習成果",
+  "href": "/student/portfolio?category=coursework",
+  "title": "課程學習成果",
+  "hints": [
+   "先新增一筆，再上傳檔案或貼連結。",
+   "依年級或類別篩選，找出想看的紀錄。",
+   "點紀錄卡片編輯，或拖入佐證檔案。"
+  ],
+  "gif": "student/08.gif",
+  "frames": 39,
+  "seconds": 10.9,
+  "keyframe": "student/08.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 9,
+  "group": "我的檔案",
+  "label": "幹部、社團、志工服務",
+  "href": "/student/portfolio?category=clubs",
+  "title": "幹部、社團、志工服務",
+  "hints": [
+   "從學校匯入獎懲或缺曠：先按這顆，再選要匯入哪一種。",
+   "點學校，查看哪些活動可能用得上。",
+   "依年級或類別篩選，找出想看的紀錄。"
+  ],
+  "gif": "student/09.gif",
+  "frames": 39,
+  "seconds": 11.3,
+  "keyframe": "student/09.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 10,
+  "group": "我的檔案",
+  "label": "作品集",
+  "href": "/student/portfolio?category=works",
+  "title": "作品集",
+  "hints": [
+   "先新增作品，再加上作品網址或佐證檔案。"
+  ],
+  "gif": "student/10.gif",
+  "frames": 21,
+  "seconds": 5.5,
+  "keyframe": "student/10.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 11,
+  "group": "學校獎懲和缺曠",
+  "label": "匯入獎懲",
+  "href": "/student/award-records",
+  "title": "匯入獎懲",
+  "hints": [
+   "貼上學校獎懲表格，再整理核對。"
+  ],
+  "gif": "student/11.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "student/11.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 12,
+  "group": "學校獎懲和缺曠",
+  "label": "競賽／獎狀",
+  "href": "/student/awards",
+  "title": "競賽／獎狀",
+  "hints": [
+   "「競賽／獎狀」的主要功能在這裡"
+  ],
+  "gif": "student/12.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "student/12.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 13,
+  "group": "學校獎懲和缺曠",
+  "label": "缺曠記錄",
+  "href": "/student/attendance-records",
+  "title": "缺曠記錄",
+  "hints": [
+   "貼上單學期缺曠表格，再預覽核對。",
+   "或選擇校方列印的 PDF 讀取。",
+   "在這裡查看已確認儲存的學期合計。"
+  ],
+  "gif": "student/13.gif",
+  "frames": 39,
+  "seconds": 10.9,
+  "keyframe": "student/13.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 14,
+  "group": "我要升學！",
+  "label": "二技",
+  "href": "/student/targets?track=twotech",
+  "title": "二技",
+  "hints": [
+   "技職體系要考統測：這裡寫報名和考試日期，還有幾天。"
+  ],
+  "gif": "student/14.gif",
+  "frames": 21,
+  "seconds": 5.8,
+  "keyframe": "student/14.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 15,
+  "group": "我要升學！",
+  "label": "插大",
+  "href": "/student/targets?track=transfer",
+  "title": "插大",
+  "hints": [
+   "技職體系要考統測：這裡寫報名和考試日期，還有幾天。",
+   "點已選校系查看缺件，或探索其他校系。"
+  ],
+  "gif": "student/15.gif",
+  "frames": 30,
+  "seconds": 8.6,
+  "keyframe": "student/15.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 16,
+  "group": "我要升學！",
+  "label": "地圖找學校",
+  "href": "/student/targets?view=map",
+  "title": "地圖找學校",
+  "hints": [
+   "切換二技或插大，查看不同招生管道。"
+  ],
+  "gif": "student/16.gif",
+  "frames": 21,
+  "seconds": 5.4,
+  "keyframe": "student/16.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 17,
+  "group": "我要升學！",
+  "label": "推薦排序",
+  "href": "/student/matching",
+  "title": "推薦排序",
+  "hints": [
+   "選二技或插大，切換招生管道。",
+   "輸入學校或科系，篩選推薦清單。"
+  ],
+  "gif": "student/17.gif",
+  "frames": 30,
+  "seconds": 8.0,
+  "keyframe": "student/17.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 18,
+  "group": "我要升學！",
+  "label": "升學路線比較",
+  "href": "/student/pathways",
+  "title": "升學路線比較",
+  "hints": [
+   "選擇目前身分，查看各路線的資格。"
+  ],
+  "gif": "student/18.gif",
+  "frames": 21,
+  "seconds": 5.4,
+  "keyframe": "student/18.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 19,
+  "group": "我要升學！",
+  "label": "升學時程",
+  "href": "/student/schedule",
+  "title": "升學時程",
+  "hints": [
+   "「升學時程」的主要功能在這裡"
+  ],
+  "gif": "student/19.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "student/19.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 20,
+  "group": "我要升學！",
+  "label": "插大準備",
+  "href": "/student/transfer-plans",
+  "title": "插大準備",
+  "hints": [
+   "「插大準備」的主要功能在這裡"
+  ],
+  "gif": "student/20.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "student/20.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 21,
+  "group": "我要升學！",
+  "label": "我的待辦",
+  "href": "/student/agent/issues",
+  "title": "我的待辦",
+  "hints": [
+   "切換進行中或已完成的待辦。",
+   "依標籤篩選待辦，快速找到事項。"
+  ],
+  "gif": "student/21.gif",
+  "frames": 30,
+  "seconds": 8.0,
+  "keyframe": "student/21.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 22,
+  "group": "備審資料",
+  "label": "各校備審進度",
+  "href": "/student/workbench",
+  "title": "各校備審進度",
+  "hints": [],
+  "gif": "student/22.gif",
+  "frames": 13,
+  "seconds": 4.1,
+  "keyframe": "student/22.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 23,
+  "group": "備審資料",
+  "label": "備審 A4 與自傳",
+  "href": "/student/autobiography",
+  "title": "備審 A4 與自傳",
+  "hints": [
+   "四個階段照順序做，亮的是目前這一步。"
+  ],
+  "gif": "student/23.gif",
+  "frames": 21,
+  "seconds": 5.5,
+  "keyframe": "student/23.jpg"
+ },
+ {
+  "role": "student",
+  "role_name": "學生",
+  "no": 24,
+  "group": "畢業門檻",
+  "label": "畢業門檻",
+  "href": "/student/graduation-check",
+  "title": "畢業門檻",
+  "hints": [
+   "「畢業門檻」的主要功能在這裡"
+  ],
+  "gif": "student/24.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "student/24.jpg"
+ },
+ {
+  "role": "teacher",
+  "role_name": "導師",
+  "no": 1,
+  "group": "工作台",
+  "label": "工作台",
+  "href": "/teacher/dashboard",
+  "title": "陳導師",
+  "hints": [
+   "你的工作台：每天先看這頁，只放現在要處理的事。",
+   "帶多班時先選班級、按「查看」，只算那一班。",
+   "備審件數；點「待審」直接到該學生審核區。"
+  ],
+  "gif": "teacher/01.gif",
+  "frames": 39,
+  "seconds": 11.6,
+  "keyframe": "teacher/01.jpg"
+ },
+ {
+  "role": "teacher",
+  "role_name": "導師",
+  "no": 2,
+  "group": "班級照護",
+  "label": "學生名單",
+  "href": "/teacher/roster",
+  "title": "學生名單",
+  "hints": [
+   "負責班級的學生名單，一列一位學生。",
+   "帶多班時先選班級、按「查看」，只算那一班。",
+   "備審件數；點「待審」直接到該學生審核區。"
+  ],
+  "gif": "teacher/02.gif",
+  "frames": 39,
+  "seconds": 11.3,
+  "keyframe": "teacher/02.jpg"
+ },
+ {
+  "role": "teacher",
+  "role_name": "導師",
+  "no": 3,
+  "group": "班級照護",
+  "label": "畢業門檻",
+  "href": "/teacher/graduation",
+  "title": "畢業門檻",
+  "hints": [
+   "負責班級的學分與證照門檻；專四下前多半修課中。",
+   "帶多班時先選班級、按「查看」，只算那一班。",
+   "全班分布：已達、有缺口、待確認、修課中。"
+  ],
+  "gif": "teacher/03.gif",
+  "frames": 39,
+  "seconds": 11.6,
+  "keyframe": "teacher/03.jpg"
+ },
+ {
+  "role": "teacher",
+  "role_name": "導師",
+  "no": 4,
+  "group": "班級照護",
+  "label": "目標校系",
+  "href": "/teacher/targets",
+  "title": "目標校系",
+  "hints": [
+   "學生想考的二技校系；只代表意願，不是報名。",
+   "帶多班時先選班級、按「查看」，只算那一班。",
+   "每列一所學校；誰選的看「學生名單」的送審校系。"
+  ],
+  "gif": "teacher/04.gif",
+  "frames": 39,
+  "seconds": 11.6,
+  "keyframe": "teacher/04.jpg"
+ },
+ {
+  "role": "teacher",
+  "role_name": "導師",
+  "no": 5,
+  "group": "班級照護",
+  "label": "學期回顧",
+  "href": "/teacher/term-review",
+  "title": "學期回顧",
+  "hints": [
+   "期末按右上角按鈕，產生本學期回顧草稿。"
+  ],
+  "gif": "teacher/05.gif",
+  "frames": 21,
+  "seconds": 5.5,
+  "keyframe": "teacher/05.jpg"
+ },
+ {
+  "role": "teacher",
+  "role_name": "導師",
+  "no": 6,
+  "group": "自傳與履歷",
+  "label": "學生自傳",
+  "href": "/teacher/autobiographies",
+  "title": "學生自傳",
+  "hints": [
+   "每位學生、每個目標校系各有一份自傳；點「看全文」進學生頁。",
+   "帶多班時先選班級、按「查看」，只算那一班。"
+  ],
+  "gif": "teacher/06.gif",
+  "frames": 30,
+  "seconds": 8.9,
+  "keyframe": "teacher/06.jpg"
+ },
+ {
+  "role": "teacher",
+  "role_name": "導師",
+  "no": 7,
+  "group": "自傳與履歷",
+  "label": "實習履歷",
+  "href": "/teacher/internship-resumes",
+  "title": "實習履歷",
+  "hints": [
+   "學生按儲存或下載時會存一份，你看到的就是最新那份。",
+   "帶多班時先選班級、按「查看」，只算那一班。"
+  ],
+  "gif": "teacher/07.gif",
+  "frames": 30,
+  "seconds": 8.7,
+  "keyframe": "teacher/07.jpg"
+ },
+ {
+  "role": "teacher",
+  "role_name": "導師",
+  "no": 8,
+  "group": "資源",
+  "label": "表單下載",
+  "href": "/forms",
+  "title": "表單下載",
+  "hints": [
+   "輸入名稱或用途，搜尋需要的表單。"
+  ],
+  "gif": "teacher/08.gif",
+  "frames": 21,
+  "seconds": 5.4,
+  "keyframe": "teacher/08.jpg"
+ },
+ {
+  "role": "teacher",
+  "role_name": "導師",
+  "no": 9,
+  "group": "資源",
+  "label": "行事曆",
+  "href": "/calendar",
+  "title": "行事曆",
+  "hints": [
+   "「行事曆」的主要功能在這裡"
+  ],
+  "gif": "teacher/09.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "teacher/09.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 1,
+  "group": "工作台",
+  "label": "工作台",
+  "href": "/staff/dashboard",
+  "title": "主任工作台",
+  "hints": [
+   "你的工作台：標題下面寫今天有幾件要處理，點一行直接去處理。"
+  ],
+  "gif": "chief/01.gif",
+  "frames": 21,
+  "seconds": 5.9,
+  "keyframe": "chief/01.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 2,
+  "group": "學生資料",
+  "label": "年級總覽",
+  "href": "/grade-overview",
+  "title": "年級總覽",
+  "hints": [
+   "各年級一列，只算學生已確認的資料。",
+   "看人數、成績、證照與經歷；個別學生到「全年級學生」。"
+  ],
+  "gif": "chief/02.gif",
+  "frames": 30,
+  "seconds": 8.6,
+  "keyframe": "chief/02.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 3,
+  "group": "學生資料",
+  "label": "達成率與預警",
+  "href": "/staff/meeting",
+  "title": "達成率與預警",
+  "hints": [
+   "先選分組與範圍，按「篩選」；Excel 用同樣條件。",
+   "要交報表按「匯出 Excel」，可選全年級或每班一表。"
+  ],
+  "gif": "chief/03.gif",
+  "frames": 30,
+  "seconds": 9.0,
+  "keyframe": "chief/03.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 4,
+  "group": "學生資料",
+  "label": "全年級學生",
+  "href": "/staff/students",
+  "title": "全年級學生",
+  "hints": [
+   "查每位學生的證照、成績、缺曠與獎懲（唯讀）。",
+   "打學號或姓名找學生；年級、班級、畢業狀態在「篩選」裡。"
+  ],
+  "gif": "chief/04.gif",
+  "frames": 30,
+  "seconds": 8.8,
+  "keyframe": "chief/04.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 5,
+  "group": "學生資料",
+  "label": "學期回顧",
+  "href": "/staff/term-review",
+  "title": "學期回顧",
+  "hints": [
+   "期末按右上角按鈕，產生本學期回顧草稿。"
+  ],
+  "gif": "chief/05.gif",
+  "frames": 21,
+  "seconds": 5.5,
+  "keyframe": "chief/05.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 6,
+  "group": "學生資料",
+  "label": "轉學生",
+  "href": "/staff/transfer-students",
+  "title": "轉學生",
+  "hints": [
+   "轉學生自填的抵免進度；正式抵免以教務處為準。"
+  ],
+  "gif": "chief/06.gif",
+  "frames": 21,
+  "seconds": 5.6,
+  "keyframe": "chief/06.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 7,
+  "group": "學生資料",
+  "label": "轉科案件",
+  "href": "/staff/transfer-reviews",
+  "title": "轉科案件",
+  "hints": [
+   "先了解管理員、科助與主任的處理順序。"
+  ],
+  "gif": "chief/07.gif",
+  "frames": 21,
+  "seconds": 5.5,
+  "keyframe": "chief/07.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 8,
+  "group": "班級與權限",
+  "label": "導師班級",
+  "href": "/staff/classes",
+  "title": "導師班級",
+  "hints": [
+   "選導師、班級和學年度，新增指派。",
+   "在清單核對指派，需要時可移除。"
+  ],
+  "gif": "chief/08.gif",
+  "frames": 30,
+  "seconds": 8.1,
+  "keyframe": "chief/08.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 9,
+  "group": "班級與權限",
+  "label": "科助權限",
+  "href": "/staff/assistant-permissions",
+  "title": "科助權限",
+  "hints": [],
+  "gif": "chief/09.gif",
+  "frames": 13,
+  "seconds": 4.1,
+  "keyframe": "chief/09.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 10,
+  "group": "班級與權限",
+  "label": "導師權限",
+  "href": "/staff/teacher-permissions",
+  "title": "導師權限",
+  "hints": [],
+  "gif": "chief/10.gif",
+  "frames": 13,
+  "seconds": 4.1,
+  "keyframe": "chief/10.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 11,
+  "group": "發布公告",
+  "label": "發布公告",
+  "href": "/staff/announcements",
+  "title": "發布公告",
+  "hints": [
+   "要手動撰寫公告時，先建立草稿。",
+   "依狀態查看公告；草稿可編輯發布。"
+  ],
+  "gif": "chief/11.gif",
+  "frames": 30,
+  "seconds": 8.1,
+  "keyframe": "chief/11.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 12,
+  "group": "表單與紀錄",
+  "label": "表單管理",
+  "href": "/staff/forms",
+  "title": "表單管理",
+  "hints": [
+   "要更新學校表單時按這裡，完成後核對結果。",
+   "核對待上架表單；主任可在此核准。",
+   "學校網站沒有的表單，可展開手動上架。"
+  ],
+  "gif": "chief/12.gif",
+  "frames": 39,
+  "seconds": 11.2,
+  "keyframe": "chief/12.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 13,
+  "group": "表單與紀錄",
+  "label": "操作紀錄",
+  "href": "/staff/activity",
+  "title": "科辦操作紀錄",
+  "hints": [
+   "誰在什麼時候做了什麼，出問題時用來追查。",
+   "選要看的動作，按「篩選」。",
+   "每列一筆：時間、誰、做了什麼、對象。"
+  ],
+  "gif": "chief/13.gif",
+  "frames": 39,
+  "seconds": 11.0,
+  "keyframe": "chief/13.jpg"
+ },
+ {
+  "role": "chief",
+  "role_name": "科主任",
+  "no": 14,
+  "group": "表單與紀錄",
+  "label": "行事曆",
+  "href": "/calendar",
+  "title": "行事曆",
+  "hints": [
+   "「行事曆」的主要功能在這裡"
+  ],
+  "gif": "chief/14.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "chief/14.jpg"
+ },
+ {
+  "role": "staff",
+  "role_name": "科助",
+  "no": 1,
+  "group": "工作台",
+  "label": "工作台",
+  "href": "/staff/dashboard",
+  "title": "科辦工作台",
+  "hints": [
+   "你的工作台：標題下面寫今天有幾件要處理，點一行直接去處理。"
+  ],
+  "gif": "staff/01.gif",
+  "frames": 21,
+  "seconds": 5.9,
+  "keyframe": "staff/01.jpg"
+ },
+ {
+  "role": "staff",
+  "role_name": "科助",
+  "no": 2,
+  "group": "學生資料",
+  "label": "年級總覽",
+  "href": "/grade-overview",
+  "title": "年級總覽",
+  "hints": [
+   "各年級一列，只算學生已確認的資料。",
+   "看人數、成績、證照與經歷；個別學生到「全年級學生」。"
+  ],
+  "gif": "staff/02.gif",
+  "frames": 30,
+  "seconds": 8.6,
+  "keyframe": "staff/02.jpg"
+ },
+ {
+  "role": "staff",
+  "role_name": "科助",
+  "no": 3,
+  "group": "學生資料",
+  "label": "達成率與預警",
+  "href": "/staff/meeting",
+  "title": "達成率與預警",
+  "hints": [
+   "先選分組與範圍，按「篩選」；Excel 用同樣條件。",
+   "要交報表按「匯出 Excel」，可選全年級或每班一表。"
+  ],
+  "gif": "staff/03.gif",
+  "frames": 30,
+  "seconds": 9.0,
+  "keyframe": "staff/03.jpg"
+ },
+ {
+  "role": "staff",
+  "role_name": "科助",
+  "no": 4,
+  "group": "學生資料",
+  "label": "全年級學生",
+  "href": "/staff/students",
+  "title": "全年級學生",
+  "hints": [
+   "查每位學生的證照、成績、缺曠與獎懲（唯讀）。",
+   "打學號或姓名找學生；年級、班級、畢業狀態在「篩選」裡。"
+  ],
+  "gif": "staff/04.gif",
+  "frames": 30,
+  "seconds": 8.8,
+  "keyframe": "staff/04.jpg"
+ },
+ {
+  "role": "staff",
+  "role_name": "科助",
+  "no": 5,
+  "group": "學生資料",
+  "label": "轉學生",
+  "href": "/staff/transfer-students",
+  "title": "轉學生",
+  "hints": [
+   "轉學生自填的抵免進度；正式抵免以教務處為準。"
+  ],
+  "gif": "staff/05.gif",
+  "frames": 21,
+  "seconds": 5.6,
+  "keyframe": "staff/05.jpg"
+ },
+ {
+  "role": "staff",
+  "role_name": "科助",
+  "no": 6,
+  "group": "學生資料",
+  "label": "轉科案件",
+  "href": "/staff/transfer-reviews",
+  "title": "轉科案件",
+  "hints": [
+   "先了解管理員、科助與主任的處理順序。"
+  ],
+  "gif": "staff/06.gif",
+  "frames": 21,
+  "seconds": 5.5,
+  "keyframe": "staff/06.jpg"
+ },
+ {
+  "role": "staff",
+  "role_name": "科助",
+  "no": 7,
+  "group": "發布公告",
+  "label": "發布公告",
+  "href": "/staff/announcements",
+  "title": "發布公告",
+  "hints": [
+   "要手動撰寫公告時，先建立草稿。",
+   "依狀態查看公告；草稿可編輯發布。"
+  ],
+  "gif": "staff/07.gif",
+  "frames": 30,
+  "seconds": 8.1,
+  "keyframe": "staff/07.jpg"
+ },
+ {
+  "role": "staff",
+  "role_name": "科助",
+  "no": 8,
+  "group": "表單與紀錄",
+  "label": "表單管理",
+  "href": "/staff/forms",
+  "title": "表單管理",
+  "hints": [
+   "要更新學校表單時按這裡，完成後核對結果。",
+   "核對待上架表單；主任可在此核准。",
+   "學校網站沒有的表單，可展開手動上架。"
+  ],
+  "gif": "staff/08.gif",
+  "frames": 39,
+  "seconds": 11.2,
+  "keyframe": "staff/08.jpg"
+ },
+ {
+  "role": "staff",
+  "role_name": "科助",
+  "no": 9,
+  "group": "表單與紀錄",
+  "label": "操作紀錄",
+  "href": "/staff/activity",
+  "title": "我的操作紀錄",
+  "hints": [
+   "誰在什麼時候做了什麼，出問題時用來追查。",
+   "每列一筆：時間、誰、做了什麼、對象。"
+  ],
+  "gif": "staff/09.gif",
+  "frames": 30,
+  "seconds": 8.4,
+  "keyframe": "staff/09.jpg"
+ },
+ {
+  "role": "staff",
+  "role_name": "科助",
+  "no": 10,
+  "group": "表單與紀錄",
+  "label": "行事曆",
+  "href": "/calendar",
+  "title": "行事曆",
+  "hints": [
+   "「行事曆」的主要功能在這裡"
+  ],
+  "gif": "staff/10.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "staff/10.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 1,
+  "group": "系統總覽",
+  "label": "系統總覽",
+  "href": "/admin/dashboard",
+  "title": "系統總覽",
+  "hints": [
+   "先看今天有幾件事要處理。",
+   "第一次來先看這裡：管理員的工作只有三層，照順序做就好。"
+  ],
+  "gif": "admin/01.gif",
+  "frames": 30,
+  "seconds": 8.4,
+  "keyframe": "admin/01.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 2,
+  "group": "AI 與 Agent",
+  "label": "AI 總覽",
+  "href": "/admin/ai-overview",
+  "title": "AI 總覽",
+  "hints": [
+   "「AI 總覽」的主要功能在這裡"
+  ],
+  "gif": "admin/02.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "admin/02.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 3,
+  "group": "AI 與 Agent",
+  "label": "AI 設定",
+  "href": "/admin/ai",
+  "title": "AI 設定",
+  "hints": [
+   "設定前先了解送出資料與金鑰的規則。"
+  ],
+  "gif": "admin/03.gif",
+  "frames": 21,
+  "seconds": 5.4,
+  "keyframe": "admin/03.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 4,
+  "group": "AI 與 Agent",
+  "label": "AI 模型設定",
+  "href": "/admin/ai-models",
+  "title": "AI 模型設定",
+  "hints": [
+   "「AI 模型設定」的主要功能在這裡"
+  ],
+  "gif": "admin/04.gif",
+  "frames": 21,
+  "seconds": 5.4,
+  "keyframe": "admin/04.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 5,
+  "group": "AI 與 Agent",
+  "label": "小助手",
+  "href": "/admin/ai-assistant",
+  "title": "小助手",
+  "hints": [],
+  "gif": "admin/05.gif",
+  "frames": 13,
+  "seconds": 4.1,
+  "keyframe": "admin/05.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 6,
+  "group": "AI 與 Agent",
+  "label": "升學管道與簡章 Agent",
+  "href": "/admin/agent",
+  "title": "升學管道與簡章 Agent",
+  "hints": [
+   "要查官方招生更新時，啟動巡查。",
+   "查看來源狀態，也可新增網址或上傳簡章。",
+   "查看偵測到的更新，擷取候選校系。"
+  ],
+  "gif": "admin/06.gif",
+  "frames": 39,
+  "seconds": 11.0,
+  "keyframe": "admin/06.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 7,
+  "group": "AI 與 Agent",
+  "label": "資管科最新活動 Agent",
+  "href": "/admin/im-news",
+  "title": "資管科最新活動 Agent",
+  "hints": [
+   "「資管科最新活動 Agent」的主要功能在這裡"
+  ],
+  "gif": "admin/07.gif",
+  "frames": 21,
+  "seconds": 5.7,
+  "keyframe": "admin/07.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 8,
+  "group": "AI 與 Agent",
+  "label": "AI 執行紀錄與額度",
+  "href": "/admin/ai-runs",
+  "title": "AI 執行紀錄與額度",
+  "hints": [
+   "AI 有失敗或等人確認的，會列在這裡。"
+  ],
+  "gif": "admin/08.gif",
+  "frames": 21,
+  "seconds": 5.5,
+  "keyframe": "admin/08.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 9,
+  "group": "帳號與角色",
+  "label": "帳號管理",
+  "href": "/admin/accounts",
+  "title": "帳號管理",
+  "hints": [
+   "學生缺少入學學年度時，貼上清單匯入。",
+   "新增教職員時，填資料並建立帳號。"
+  ],
+  "gif": "admin/09.gif",
+  "frames": 30,
+  "seconds": 8.2,
+  "keyframe": "admin/09.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 10,
+  "group": "帳號與角色",
+  "label": "導師班級",
+  "href": "/admin/classes",
+  "title": "導師班級",
+  "hints": [
+   "選導師、班級和學年度，新增指派。",
+   "在清單核對指派，需要時可移除。"
+  ],
+  "gif": "admin/10.gif",
+  "frames": 30,
+  "seconds": 8.1,
+  "keyframe": "admin/10.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 11,
+  "group": "帳號與角色",
+  "label": "Google 登入設定",
+  "href": "/admin/google-workspace",
+  "title": "Google 登入設定",
+  "hints": [
+   "查看學生檔案雲端儲存的連線狀態。"
+  ],
+  "gif": "admin/11.gif",
+  "frames": 21,
+  "seconds": 5.4,
+  "keyframe": "admin/11.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 12,
+  "group": "帳號與角色",
+  "label": "批次新增學生",
+  "href": "/admin/accounts/batch-students",
+  "title": "批次新增學生",
+  "hints": [
+   "照範例檔填好名單上傳，會先預覽不會馬上建立。"
+  ],
+  "gif": "admin/12.gif",
+  "frames": 21,
+  "seconds": 5.6,
+  "keyframe": "admin/12.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 13,
+  "group": "課程與升學",
+  "label": "修業科目表",
+  "href": "/admin/curriculum",
+  "title": "修業科目表",
+  "hints": [
+   "需要更新科目表時，先檢查學校網站。",
+   "核對候選版本差異，再確認或不採用。"
+  ],
+  "gif": "admin/13.gif",
+  "frames": 30,
+  "seconds": 8.2,
+  "keyframe": "admin/13.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 14,
+  "group": "課程與升學",
+  "label": "課程規則",
+  "href": "/admin/course-rules",
+  "title": "課程規則",
+  "hints": [
+   "填入學年度與課程資訊後新增規則。",
+   "核對現有規則，必要時啟用或停用。"
+  ],
+  "gif": "admin/14.gif",
+  "frames": 30,
+  "seconds": 8.2,
+  "keyframe": "admin/14.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 15,
+  "group": "課程與升學",
+  "label": "二技升學校系",
+  "href": "/admin/programs",
+  "title": "二技升學校系",
+  "hints": [
+   "需要初始校系資料時，載入系統內建的 116 學年度資料。",
+   "展開校系核對加權、資格與要點。"
+  ],
+  "gif": "admin/15.gif",
+  "frames": 30,
+  "seconds": 8.6,
+  "keyframe": "admin/15.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 16,
+  "group": "課程與升學",
+  "label": "升學學校與地圖",
+  "href": "/admin/schools",
+  "title": "升學學校與地圖",
+  "hints": [
+   "批次更新時選擇 CSV 匯入學校資料。"
+  ],
+  "gif": "admin/16.gif",
+  "frames": 21,
+  "seconds": 5.5,
+  "keyframe": "admin/16.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 17,
+  "group": "資料與紀錄",
+  "label": "年級總覽",
+  "href": "/grade-overview",
+  "title": "年級總覽",
+  "hints": [
+   "各年級一列，只算學生已確認的資料。",
+   "看人數、成績、證照與經歷；個別學生到「全年級學生」。"
+  ],
+  "gif": "admin/17.gif",
+  "frames": 30,
+  "seconds": 8.6,
+  "keyframe": "admin/17.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 18,
+  "group": "資料與紀錄",
+  "label": "表單下載",
+  "href": "/forms",
+  "title": "表單下載",
+  "hints": [
+   "輸入名稱或用途，搜尋需要的表單。"
+  ],
+  "gif": "admin/18.gif",
+  "frames": 21,
+  "seconds": 5.4,
+  "keyframe": "admin/18.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 19,
+  "group": "資料與紀錄",
+  "label": "操作紀錄",
+  "href": "/admin/audit-logs",
+  "title": "操作紀錄",
+  "hints": [
+   "「操作紀錄」的主要功能在這裡"
+  ],
+  "gif": "admin/19.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "admin/19.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 20,
+  "group": "資料與紀錄",
+  "label": "登入紀錄",
+  "href": "/admin/login-logs",
+  "title": "登入紀錄",
+  "hints": [
+   "輸入帳號的一部分，就能查那個人最近的登入。"
+  ],
+  "gif": "admin/20.gif",
+  "frames": 21,
+  "seconds": 5.6,
+  "keyframe": "admin/20.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 21,
+  "group": "資料與紀錄",
+  "label": "行事曆",
+  "href": "/calendar",
+  "title": "行事曆",
+  "hints": [
+   "「行事曆」的主要功能在這裡"
+  ],
+  "gif": "admin/21.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "admin/21.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 22,
+  "group": "系統設定",
+  "label": "一般設定",
+  "href": "/admin/settings",
+  "title": "一般設定",
+  "hints": [
+   "教務處公布檢核日期後填這裡，學生會看到倒數。"
+  ],
+  "gif": "admin/22.gif",
+  "frames": 21,
+  "seconds": 5.6,
+  "keyframe": "admin/22.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 23,
+  "group": "系統設定",
+  "label": "OCR 辨識設定",
+  "href": "/admin/ocr",
+  "title": "OCR 辨識設定",
+  "hints": [
+   "先查看目前辨識設備與運作狀態。",
+   "選擇辨識設備後儲存，設定立即生效。"
+  ],
+  "gif": "admin/23.gif",
+  "frames": 30,
+  "seconds": 8.2,
+  "keyframe": "admin/23.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 24,
+  "group": "系統設定",
+  "label": "檔案存放設定",
+  "href": "/admin/storage",
+  "title": "檔案存放設定",
+  "hints": [
+   "先檢查存放設定與連線條件。"
+  ],
+  "gif": "admin/24.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "admin/24.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 25,
+  "group": "系統設定",
+  "label": "資安檢查",
+  "href": "/admin/security-check",
+  "title": "資安檢查",
+  "hints": [
+   "「資安檢查」的主要功能在這裡"
+  ],
+  "gif": "admin/25.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "admin/25.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 26,
+  "group": "系統設定",
+  "label": "功能開關",
+  "href": "/admin/feature-switches",
+  "title": "功能開關",
+  "hints": [
+   "按開關就能開啟或關閉這個功能。"
+  ],
+  "gif": "admin/26.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "admin/26.jpg"
+ },
+ {
+  "role": "admin",
+  "role_name": "系統管理員",
+  "no": 27,
+  "group": "系統設定",
+  "label": "系統維護",
+  "href": "/admin/maintenance",
+  "title": "系統維護",
+  "hints": [
+   "「系統維護」的主要功能在這裡"
+  ],
+  "gif": "admin/27.gif",
+  "frames": 21,
+  "seconds": 5.3,
+  "keyframe": "admin/27.jpg"
+ }
+]
