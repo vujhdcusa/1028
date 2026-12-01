@@ -1,0 +1,14 @@
+/* 12-02 走查（清單第 15 項）：手機打字時，底部固定列不能擋住正在輸入的欄位。
+   1. 捲動到欄位時預留底部列的高度（scroll-padding-bottom）。
+   2. 欄位取得焦點時（student-keyboard-safe.js 加上 data-kb-open），底部列、中間「＋」與泡泡先讓開，離開欄位再回來。 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  html[data-layout="v3"][data-kb-open] .v3-tabbar,
+  html[data-layout="v3"][data-kb-open] .v3-files {
+    transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none; visibility: hidden;
+    transition: transform .2s ease, opacity .2s ease, visibility 0s linear .2s;
+  }
+  html[data-layout="v3"][data-kb-open] .v3-bubbles,
+  html[data-layout="v3"][data-kb-open] .v3-bubbles-scrim,
+  html[data-layout="v3"][data-kb-open] .v3-edge--bottom { display: none; }
+}

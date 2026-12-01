@@ -12,7 +12,7 @@
 <html lang="zh-Hant" class="no-js"{% if student_v2 %} data-ui="student-v2"{% endif %}{% if staff_v2 %} data-staff-ui="{{ user.role }}"{% elif student_shell %} data-staff-ui="student" data-layout="v3"{% endif %}{% if perf_saver %} data-perf-saver="on" data-perf="lite"{% endif %}>
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f3efe6">
     {# 11-29 選單逐項檢查：新版版面的學生頁，就在側欄某一項的頁面時，分頁標題＝側欄名稱（原本有「實習」「學習檔案」「總覽」「小助手寫自傳」等舊名）。
        學生改過的名稱直接讀排法，不用 nav_label：有些頁（student_portfolio.html）自己有同名變數會蓋掉它。 #}
@@ -50,7 +50,8 @@
     {% if staff_v2 %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/staff.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">{% endif %}
     {% if student_shell %}<link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/student-sidebar.css') }}">{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/student-sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student-keyboard-safe.css') }}">{% endif %}
     {% endif %}
     {% if page_name|default('') in ('student-dashboard', 'student-internship-resume') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/home-desk.css') }}">{% endif %}
     {% if page_name|default('') == 'login' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/login-pages.css') }}">{% endif %}
@@ -120,7 +121,8 @@
     {% if student_v2 %}<script src="{{ url_for('static', filename='js/mega-nav.js') }}" defer></script>{% endif %}
     {% if staff_v2 or student_shell %}<script src="{{ url_for('static', filename='js/staff-shell.js') }}" defer></script>{% endif %}
     {% if staff_v2 or student_shell %}<script src="{{ url_for('static', filename='js/notification-pop.js') }}" defer></script>{% endif %}
-    {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/student-sidebar.js') }}" defer></script>{% endif %}
+    {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/student-sidebar.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/student-keyboard-safe.js') }}" defer></script>{# 12-02 走查第 15 項 #}{% endif %}
     {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/topbar-search.js') }}" defer></script>{% endif %}
     {% if student_shell %}<script src="{{ url_for('static', filename='js/layout-v3/a4-fullscreen.js') }}" defer></script>{% endif %}
     {% if user is defined and user and user.role == "student" and session.get("user_id") %}
