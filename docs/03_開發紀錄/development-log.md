@@ -1,4 +1,14 @@
-﻿## 2026-12-01｜Claude｜上傳的 Word 在系統上看：合併儲存格照 Word 畫
+﻿## 2026-12-01｜Claude｜上傳的 Word 檢視改成伺服器轉 PDF、一頁一張圖（版面和 Word 一樣）
+
+- 使用者：「再下載系統產生的 Word 檔、重新上傳，並查看檢視頁的轉換結果。這個版面怎麼跑掉了？請修正」。
+- 原因：網頁轉換（docx 轉 HTML）排不出 Word 的欄寬、右上照片框與分頁；用 Playwright 整頁截圖和 Word 轉的 PDF 並排比對，基本資料表、自傳、證照表的寬度都不同。這是做法本身的限制，不是個別欄位的錯。
+- 改法：上傳 Word 後在背景用伺服器上的 LibreOffice（沒有就用本機 Word）轉成 PDF，存在原檔旁 `<隨機名>.preview.pdf`，再用 pypdfium2 把每頁轉成 PNG（最多 15 頁）；檢視頁一頁一張圖（手機、Android 也看得到，iframe 內嵌 PDF 在很多手機看不到）。轉檔中先顯示網頁版並每 8 秒重新整理；伺服器沒有 Word／LibreOffice 時退回網頁版並寫明。上傳的 PDF 也改成頁面圖。12-01 之前上傳的，第一次打開檢視頁才轉。舊版 .doc 也能轉。
+- 新增路由：學生 `/student/internship-resume/uploads/<id>/page/<n>`、導師 `/teacher/students/<學生>/internship-resume/uploads/<id>/page/<n>`（權限同原本下載）。
+- 修改檔案：`app/services/internship_uploads.py`、`app/routes/student.py`、`app/routes/teacher.py`、`app/templates/internship_upload_view.html`、`app/static/css/design-system.css`、`tests/test_resume_uploads.py`。
+- 驗證：上傳相關測試 6 項通過（轉檔用假的，不開 Word）；測試站實測：下載系統產生的實習履歷 Word（123,649 bytes）→ 用頁面的上傳欄位上傳 → 6 秒後轉好 → 檢視頁 6 張頁面圖，和 Word 一樣（封面、實習生履歷表含照片框、自傳、成績單、證照、缺曠）；手機 390 寬沒有左右捲動。
+- 限制：公開站在這台電腦（有 Word）可以轉；換到學校伺服器要裝 LibreOffice，否則退回網頁版。
+
+## 2026-12-01｜Claude｜上傳的 Word 在系統上看：合併儲存格照 Word 畫
 
 - 使用者要再實測「系統產生的 Word 下載→重新上傳→看檢視頁」。測試站專三帳號（試填也能上傳）實測：下載 200、上傳成功、檢視頁有封面圖、5 個表格。
 - 發現：學校履歷格式大量用合併儲存格，原本沒處理，窄畫面表格擠成一團。修正：`docx_preview_html` 依 Word 的 gridSpan 畫 colspan、vMerge 畫 rowspan；儲存格最小寬度、手機版內距縮小。重新上傳後同一份履歷畫出 74 個左右合併儲存格，缺曠表、說明文字正常。

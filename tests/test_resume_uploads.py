@@ -107,6 +107,58 @@ def test_uploaded_files_can_be_viewed_in_the_system(tmp_path):
     assert "<b>假學生的自傳</b>" in teacher.get(f"/teacher/students/{student_id}/internship-resume/uploads/{rows['.docx']}/view").get_data(as_text=True)
 
 
+def test_word_upload_is_shown_as_converted_pdf(tmp_path, monkeypatch):
+    """12-01 使用者：「這個版面怎麼跑掉了」——Word 上傳後在背景轉成 PDF，檢視頁顯示 PDF（和 Word 一樣）。
+    測試用假的轉檔（不開 Word）；轉不了時退回網頁轉換並寫明。"""
+    import time
+    app = _make_app(tmp_path)
+    app.config["UPLOAD_PDF_PREVIEW"] = True
+    monkeypatch.setattr(internship_uploads, "convert_to_pdf", lambda source, target: target.write_bytes(FAKE_PDF) or True)
+    student = _client(app, "fake-stu")
+    _post(student, _real_docx(), "改好的履歷.docx")
+    with app.app_context():
+        row = LearningProfileOutput.query.filter_by(output_type=internship_uploads.OUTPUT_TYPE).one()
+        upload_id = row.id
+        target = internship_uploads.preview_pdf_path(row)
+    for _ in range(50):
+        if target.exists():
+            break
+        time.sleep(0.05)
+    page = student.get(f"/student/internship-resume/uploads/{upload_id}/view").get_data(as_text=True)
+    assert "data-upload-pdf" in page and "data-upload-docx" not in page
+    inline = student.get(f"/student/internship-resume/uploads/{upload_id}/inline")
+    assert inline.mimetype == "application/pdf" and inline.data == FAKE_PDF
+    inline.close()   # Windows：回應關掉檔案才放開，下面才能刪
+    # 轉不了（沒有 Word／LibreOffice）：退回網頁轉換並說明
+    target.unlink()
+    monkeypatch.setattr(internship_uploads, "convert_to_pdf", lambda source, target: False)
+    for _ in range(50):
+        page = student.get(f"/student/internship-resume/uploads/{upload_id}/view").get_data(as_text=True)
+        if "data-upload-converting" not in page:
+            break
+        time.sleep(0.05)
+    assert "沒辦法把這份 Word 轉成 PDF" in page and "data-upload-docx" in page
+
+
+def test_real_pdf_is_shown_as_page_images(tmp_path):
+    """12-01：手機不能內嵌 PDF，檢視頁改成一頁一張圖；別的學生拿不到圖。"""
+    from PIL import Image
+    buffer = BytesIO()
+    Image.new("RGB", (595, 842), "white").save(buffer, format="PDF")
+    app = _make_app(tmp_path)
+    student = _client(app, "fake-stu")
+    _post(student, buffer.getvalue(), "改好的履歷.pdf")
+    with app.app_context():
+        upload_id = LearningProfileOutput.query.filter_by(output_type=internship_uploads.OUTPUT_TYPE).one().id
+    page = student.get(f"/student/internship-resume/uploads/{upload_id}/view").get_data(as_text=True)
+    assert "upload-preview__pages" in page and "共 1 頁" in page
+    image = student.get(f"/student/internship-resume/uploads/{upload_id}/page/1")
+    assert image.status_code == 200 and image.mimetype == "image/png"
+    image.close()
+    assert student.get(f"/student/internship-resume/uploads/{upload_id}/page/2").status_code == 404
+    assert _client(app, "fake-other").get(f"/student/internship-resume/uploads/{upload_id}/page/1").status_code == 404
+
+
 def test_preview_page_warns_that_typing_is_not_saved(tmp_path):
     young = _make_app(tmp_path, grade=3)
     page = _client(young, "fake-stu").get("/student/internship-resume").get_data(as_text=True)

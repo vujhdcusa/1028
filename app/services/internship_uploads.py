@@ -63,6 +63,139 @@ def list_for(student):
             .order_by(LearningProfileOutput.id.desc()).all())
 
 
+# ---------- Word 轉 PDF 預覽（12-01 使用者：「這個版面怎麼跑掉了？」）----------
+# 網頁轉換排不出 Word 的欄寬、照片框和分頁，所以上傳後在伺服器用 Word（或 LibreOffice）轉成 PDF，
+# 檢視頁直接顯示這份 PDF，看到的和用 Word 打開一樣。轉檔在背景做，不拖慢上傳；做不到（伺服器沒有 Word／LibreOffice）
+# 就退回網頁轉換並寫明。PDF 存在原檔旁邊：<隨機名>.preview.pdf。測試時不真的開 Word（UPLOAD_PDF_PREVIEW=False）。
+CONVERT_TIMEOUT = 120
+_converting = set()
+
+
+def preview_pdf_path(row):
+    path = path_of(row)
+    if not path or (row.content_json or {}).get("ext") not in (".docx", ".doc"):
+        return None
+    return path.with_name(path.stem + ".preview.pdf")
+
+
+def _soffice():
+    import shutil
+    for candidate in (shutil.which("soffice"), r"C:\Program Files\LibreOffice\program\soffice.exe",
+                      r"C:\Program Files (x86)\LibreOffice\program\soffice.exe"):
+        if candidate and Path(candidate).exists():
+            return candidate
+    return None
+
+
+def convert_to_pdf(source, target):
+    """把 Word 轉成 PDF；成功回 True。先用 LibreOffice，Windows 再試本機 Word。檔名只用系統產生的隨機名，不帶學生輸入。"""
+    import subprocess
+    import tempfile
+    soffice = _soffice()
+    if soffice:
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", tmp, str(source)],
+                           timeout=CONVERT_TIMEOUT, capture_output=True, check=False)
+            made = Path(tmp) / (Path(source).stem + ".pdf")
+            if made.exists():
+                made.replace(target)
+                return True
+    if os.name == "nt":
+        script = (
+            "$ErrorActionPreference='Stop'; $w = New-Object -ComObject Word.Application; $w.Visible = $false; "
+            "$w.DisplayAlerts = 0; try { $d = $w.Documents.Open($env:RZ_SRC, $false, $true); "
+            "$d.SaveAs2($env:RZ_DST, 17); $d.Close($false) } finally { $w.Quit() }")
+        env = {**os.environ, "RZ_SRC": str(source), "RZ_DST": str(target)}
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], env=env,
+                       timeout=CONVERT_TIMEOUT, capture_output=True, check=False)
+        return Path(target).exists() and Path(target).stat().st_size > 0
+    return False
+
+
+MAX_PREVIEW_PAGES = 15
+PREVIEW_SCALE = 1.6   # 約 950 像素寬，手機和電腦都看得清楚
+
+
+def _pdf_source(row):
+    """要轉成頁面圖的 PDF：上傳的就是 PDF 用原檔；Word 用轉好的預覽 PDF。"""
+    if (row.content_json or {}).get("ext") == ".pdf":
+        return path_of(row)
+    target = preview_pdf_path(row)
+    return target if target and target.exists() else None
+
+
+def page_images(row):
+    """把 PDF 每一頁轉成 PNG（第一次需要時才轉、存在原檔旁邊），回傳頁數；不能轉回 0。
+    12-01：iframe 內嵌 PDF 在很多手機（特別是 Android）看不到，所以檢視頁一律顯示頁面圖。"""
+    source = _pdf_source(row)
+    if not source:
+        return 0
+    stem = path_of(row).stem
+    folder = source.parent
+    done = sorted(folder.glob(f"{stem}.page-*.png"))
+    if done:
+        return len(done)
+    try:
+        import pypdfium2 as pdfium
+        pdf = pdfium.PdfDocument(str(source))
+        count = min(len(pdf), MAX_PREVIEW_PAGES)
+        for index in range(count):
+            pdf[index].render(scale=PREVIEW_SCALE).to_pil().convert("RGB").save(
+                folder / f"{stem}.page-{index + 1:02d}.png", optimize=True)
+        pdf.close()
+        return count
+    except Exception:
+        return 0
+
+
+def page_image_path(row, number):
+    path = path_of(row)
+    if not path or not isinstance(number, int) or number < 1 or number > MAX_PREVIEW_PAGES:
+        return None
+    image = path.with_name(f"{path.stem}.page-{number:02d}.png")
+    return image if image.exists() else None
+
+
+def start_pdf_preview(row):
+    """上傳後在背景把 Word 轉成 PDF 預覽；已經有或正在轉就不重做。"""
+    import threading
+    if not current_app.config.get("UPLOAD_PDF_PREVIEW", not current_app.config.get("TESTING")):
+        return False
+    source, target = path_of(row), preview_pdf_path(row)
+    if not source or not target or target.exists() or str(target) in _converting:
+        return False
+    _converting.add(str(target))
+
+    app = current_app._get_current_object()
+    from types import SimpleNamespace
+    plain = SimpleNamespace(student_id=row.student_id, content_json=dict(row.content_json or {}))  # 背景執行緒不碰資料庫物件
+
+    def work():
+        try:
+            if convert_to_pdf(source, target):
+                with app.app_context():
+                    page_images(plain)   # 順便先把頁面圖做好，打開檢視頁不用等
+        except Exception:   # 轉不了就退回網頁轉換，不影響上傳
+            pass
+        finally:
+            _converting.discard(str(target))
+    threading.Thread(target=work, daemon=True).start()
+    return True
+
+
+def preview_state(row):
+    """檢視頁要顯示什麼：pdf（原本就是 PDF 或已轉好）、converting（轉檔中）、html（沒辦法轉，退回網頁轉換）。"""
+    ext = (row.content_json or {}).get("ext")
+    if ext == ".pdf":
+        return "pdf"
+    target = preview_pdf_path(row)
+    if target and target.exists():
+        return "pdf"
+    if target and str(target) in _converting:
+        return "converting"
+    return "html"
+
+
 MAX_PREVIEW_IMAGES = 20
 MAX_PREVIEW_IMAGE_BYTES = 3 * 1024 * 1024
 
@@ -163,7 +296,9 @@ def inline_pdf(row):
     """PDF 在瀏覽器裡直接顯示；只給 PDF（其他類型直接顯示可能被當成網頁執行）。"""
     from flask import abort, send_file
     path = path_of(row)
-    if not path or (row.content_json or {}).get("ext") != ".pdf":
+    if path and (row.content_json or {}).get("ext") in (".docx", ".doc"):
+        path = preview_pdf_path(row)   # Word 轉好的 PDF 預覽
+    if not path or not path.exists() or (path.suffix.lower() != ".pdf"):
         abort(404)
     response = send_file(path, mimetype="application/pdf")
     response.headers["X-Content-Type-Options"] = "nosniff"

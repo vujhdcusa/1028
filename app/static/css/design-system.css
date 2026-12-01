@@ -2301,6 +2301,8 @@ html.info-tip-open { overflow: hidden; }
 .upload-privacy.is-nudge { animation: upload-privacy-nudge .5s ease; outline: 3px solid #b7791f; }
 @keyframes upload-privacy-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 /* 在系統上看學生上傳的實習履歷（12-01）：Word 轉成網頁、PDF 內嵌；紙一律白底黑字 */
+.upload-preview__pages { display: grid; gap: 16px; justify-items: center; }
+.upload-preview__pages img { width: 100%; max-width: 860px; height: auto; background: #fff; border: 1px solid #d6ccbe; box-shadow: 0 4px 18px rgb(0 0 0 / .12); }
 .upload-preview__pdf { width: 100%; height: min(80dvh, 1100px); border: 1px solid var(--line, #d6ccbe); border-radius: 8px; background: #fff; }
 .upload-preview__doc { max-width: 820px; padding: 32px clamp(16px, 5vw, 56px); background: #fff; color: #000; border: 1px solid #d6ccbe;
   border-radius: 6px; box-shadow: 0 4px 18px rgb(0 0 0 / .12); font-family: "DFKai-SB", "BiauKai", "Noto Serif TC", serif; line-height: 1.7; overflow-wrap: anywhere; }

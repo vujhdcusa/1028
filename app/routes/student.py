@@ -592,6 +592,7 @@ def internship_resume_upload():
     audit_service.record(user, "student.internship_resume_upload", "learning_profile_output", row.id,
                          {"name": row.content_json["name"], "size": row.content_json["size"]})
     db.session.commit()
+    uploads.start_pdf_preview(row)   # 12-01：Word 在背景轉成 PDF 預覽，檢視頁版面和 Word 一樣
     return redirect(url_for("student.internship_resume", upload="ok"))
 
 
@@ -610,11 +611,27 @@ def internship_resume_upload_view(upload_id):
     from app.services import internship_uploads as uploads
     row = _my_upload(upload_id)
     user = get_current_user()
+    if uploads.preview_state(row) == "html":
+        uploads.start_pdf_preview(row)   # 12-01 之前上傳的，第一次打開時才轉
+    state = uploads.preview_state(row)
+    pages = uploads.page_images(row) if state == "pdf" else 0
     return render_template("internship_upload_view.html", user=user, owner=user, row=row, current_nav="實習履歷",
-                           docx_html=uploads.preview_html(row),
+                           state=state, docx_html=uploads.preview_html(row) if state != "pdf" else None, pages=pages,
+                           page_url_base=url_for("student.internship_resume_upload_page", upload_id=row.id, number=1)[:-1],
                            back_url=url_for("student.internship_resume", _anchor="rz-uploads"), back_label="實習履歷",
                            download_url=url_for("student.internship_resume_upload_file", upload_id=row.id),
                            inline_url=url_for("student.internship_resume_upload_inline", upload_id=row.id))
+
+
+@student_bp.get("/student/internship-resume/uploads/<int:upload_id>/page/<int:number>")
+@role_required("student")
+def internship_resume_upload_page(upload_id, number):
+    """上傳履歷第 N 頁的圖（12-01：手機不能內嵌 PDF，改成一頁一張圖）。"""
+    from app.services import internship_uploads as uploads
+    image = uploads.page_image_path(_my_upload(upload_id), number)
+    if not image:
+        abort(404)
+    return send_file(image, mimetype="image/png", max_age=3600)
 
 
 @student_bp.get("/student/internship-resume/uploads/<int:upload_id>/inline")

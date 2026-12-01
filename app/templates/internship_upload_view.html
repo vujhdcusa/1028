@@ -13,12 +13,23 @@
     <p class="small muted">{{ owner.display_name }} 上傳・{{ row.created_at|taipei_time("%Y-%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB</p>
   </div>
   <p><a class="button button--line" href="{{ download_url }}">下載這個檔案</a></p></header>
-  {% if row.content_json.ext == ".pdf" %}
-  <iframe class="upload-preview__pdf" src="{{ inline_url }}" title="{{ row.content_json.name }}"></iframe>
+  {# 12-01 使用者：「這個版面怎麼跑掉了？」——Word 先在伺服器轉成 PDF 再顯示（和用 Word 打開一樣）；轉檔中先給網頁版，轉不了才只給網頁版 #}
+  {% if state == "pdf" and pages %}
+  {# 一頁一張圖：手機（Android 不能內嵌 PDF）、電腦都看得到，版面和 Word 一樣 #}
+  <p class="small muted" data-no-tip>{% if row.content_json.ext != ".pdf" %}這是伺服器用 Word 轉成的頁面，版面和用 Word 打開一樣；{% endif %}共 {{ pages }} 頁。要改內容請下載後用 Word 打開。</p>
+  <div class="upload-preview__pages" data-upload-pdf>
+    {% for number in range(1, pages + 1) %}<img src="{{ page_url_base }}{{ number }}" alt="第 {{ number }} 頁" loading="lazy" width="952">{% endfor %}
+  </div>
+  {% elif state == "pdf" %}
+  <iframe class="upload-preview__pdf" src="{{ inline_url }}" title="{{ row.content_json.name }}" data-upload-pdf></iframe>
   <p class="small muted">看不到內容的話，按上面「下載這個檔案」。</p>
+  {% elif state == "converting" %}
+  <p class="notice" role="status" data-upload-converting>正在把 Word 轉成 PDF（大約 10～30 秒），轉好會自動重新整理，版面就會和用 Word 打開一樣。下面先放網頁版，排版可能不同。</p>
+  <script>setTimeout(function () { location.reload(); }, 8000);</script>
+  {% if docx_html is not none %}<article class="upload-preview__doc" data-upload-docx>{{ docx_html|safe }}</article>{% endif %}
   {% elif docx_html is not none %}
+  <p class="notice">伺服器沒辦法把這份 Word 轉成 PDF，下面是系統轉成網頁的樣子，欄寬、照片框和分頁可能和 Word 不同；正式版本請下載後用 Word 打開。</p>
   <article class="upload-preview__doc" data-upload-docx>{{ docx_html|safe }}</article>
-  <p class="small muted">這是系統把 Word 轉成網頁的樣子，排版會和 Word 有些不同；正式版本請下載後用 Word 打開。</p>
   {% else %}
   <p class="notice">{% if row.content_json.ext == ".doc" %}舊版 Word（.doc）不能在網頁上直接看，請按「下載這個檔案」用 Word 打開；之後可以另存成 .docx 再上傳，就能在這裡看。{% else %}這個檔案讀不出內容，請下載後用 Word 打開。{% endif %}</p>
   {% endif %}

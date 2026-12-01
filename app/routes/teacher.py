@@ -326,12 +326,28 @@ def internship_resume_upload_view(student_id, upload_id):
     """12-01：導師在系統上看學生上傳的履歷（PDF 直接顯示、Word 轉成網頁）。"""
     from app.services import internship_uploads
     teacher, student, row = _student_upload(student_id, upload_id)
+    if internship_uploads.preview_state(row) == "html":
+        internship_uploads.start_pdf_preview(row)
+    state = internship_uploads.preview_state(row)
+    pages = internship_uploads.page_images(row) if state == "pdf" else 0
     return render_template("internship_upload_view.html", user=teacher, owner=student, row=row, current_nav="工作台",
-                           docx_html=internship_uploads.preview_html(row),
+                           state=state, docx_html=internship_uploads.preview_html(row) if state != "pdf" else None, pages=pages,
+                           page_url_base=url_for("teacher.internship_resume_upload_page", student_id=student.id,
+                                                 upload_id=row.id, number=1)[:-1],
                            back_url=url_for("teacher.internship_resume_view", student_id=student.id),
                            back_label=f"{student.display_name} 的實習履歷",
                            download_url=url_for("teacher.internship_resume_upload_file", student_id=student.id, upload_id=row.id),
                            inline_url=url_for("teacher.internship_resume_upload_inline", student_id=student.id, upload_id=row.id))
+
+
+@teacher_bp.get("/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>/page/<int:number>")
+@role_required("teacher")
+def internship_resume_upload_page(student_id, upload_id, number):
+    from app.services import internship_uploads
+    image = internship_uploads.page_image_path(_student_upload(student_id, upload_id)[2], number)
+    if not image:
+        abort(404)
+    return send_file(image, mimetype="image/png", max_age=3600)
 
 
 @teacher_bp.get("/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>/inline")
