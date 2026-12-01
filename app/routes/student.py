@@ -1490,6 +1490,17 @@ ACTIVITY_KINDS = ("activity", "competition", "service", "leadership")  # 「活�
 # 一頁列好幾類的清單（網址 ?category=<key>）：(頁名, 分類)
 CATEGORY_GROUPS = {"clubs": ("幹部、社團、志工服務", ("leadership", "activity", "service"))}
 
+def _link_error(external_url):
+    """作品連結能不能收：只收 500 字以內、不帶帳密的 http／https 網址。可以收回傳 None，不能收回傳說明。"""
+    try:
+        parsed = urlparse(external_url)
+        bad = (parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password
+               or len(external_url) > 500 or any(ord(char) < 32 for char in external_url))
+    except ValueError:
+        bad = True
+    return "請填寫 500 字以內的有效 http 或 https 網址" if bad else None
+
+
 def _portfolio_list_url(category, **params):
     # 專題、實習、學習檔案、獎狀各有自己的清單；其他分類回全部活動與經歷
     if category in ("project", "internship", "coursework", "award", "works"):
@@ -1534,14 +1545,29 @@ def portfolio_list():
         try:
             values = _record_form_values(user)
             attached = _form_evidence_file(values["category"])
+            # 12-01 排練：老師說「要先存草稿才能貼連結、才能用 AI」太多步 → 專題與作品的新增頁直接貼網址
+            first_link = request.form.get("external_url", "").strip() if values["category"] in PROJECT_LIKE else ""
+            analyze_now = bool(request.form.get("analyze")) and values["category"] in PROJECT_LIKE
+            if first_link and _link_error(first_link):
+                raise ValueError(_link_error(first_link))
+            if analyze_now and not first_link:
+                raise ValueError("請先貼作品網址，小助手才有東西可以分析。")
         except ValueError as exc:
             return _render_record_form(user, values=request.form, error=str(exc), next_path=next_path)
-        portfolio = Portfolio(student_id=user.id, status=_record_status(), **values)
+        portfolio = Portfolio(student_id=user.id, status="draft" if analyze_now else _record_status(), **values)
         db.session.add(portfolio)
         db.session.flush()
         _attach_evidence(portfolio, attached, user)
+        if first_link:
+            link = PortfolioEvidence(portfolio_id=portfolio.id, evidence_type="link",
+                                     display_name=first_link[:150], external_url=first_link)
+            db.session.add(link)
+            db.session.flush()
+            audit_service.record(user, "evidence.upload", "portfolio_evidence", link.id)
         db.session.commit()
         flash_done(f"已新增「{values['title']}」。", user, program, before)
+        if analyze_now:
+            return redirect(url_for("student.project_analyze", portfolio_id=portfolio.id))
         if not next_path and portfolio.category in PROJECT_LIKE and portfolio.status == "draft":
             return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
         # 走查 R10：回到原分類的清單並捲到剛存的那一筆；成功訊息只留上面那一則
@@ -1798,10 +1824,8 @@ def evidence_upload(portfolio_id):
     portfolio = owned_portfolio(portfolio_id, get_current_user())
     external_url = request.form.get("external_url", "").strip()
     if external_url:
-        parsed = urlparse(external_url)
-        if (parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password
-                or len(external_url) > 500 or any(ord(char) < 32 for char in external_url)):
-            return "請填寫 500 字以內的有效 http 或 https 網址", 400
+        if _link_error(external_url):
+            return _link_error(external_url), 400
         link_name = (request.form.get("link_name", "").strip() or external_url)[:150]
         link = PortfolioEvidence(
             portfolio_id=portfolio.id,
