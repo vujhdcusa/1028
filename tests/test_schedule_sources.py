@@ -113,7 +113,7 @@ def test_school_date_keeps_source_url_and_page(app):
 def test_school_date_rejects_unsafe_source(app, bad):
     client = login(app)
     target_id = add_target(app)
-    assert post_date(client, target_id, **bad).status_code == 400
+    assert post_date(client, target_id, **bad).status_code == 302  # 12-02：存不了改成回原頁並保留內容
     assert StudentCalendarEvent.query.count() == 0
 
 

@@ -2486,6 +2486,7 @@ def schedule():
     page = render_template(
         "student_schedule.html",
         user=user,
+        calendar_draft=session.pop("calendar_draft", None),
         calendar_url=calendar_url,
         google_ready=google_calendar_export.configured(current_app.config),
         month=schedule_month.build_month(month_events, month_first, selected_day, today),
@@ -2527,6 +2528,29 @@ def _calendar_redirect(day):
                             _anchor="month-detail", **filter_args))
 
 
+CALENDAR_DRAFT_KEYS = ("title", "label", "day", "end_day", "time", "end_time", "category", "color", "note",
+                       "source_url", "source_page")
+
+
+def _calendar_error(error, event_id=None, target_id=None, day=None):
+    """12-02 走查（清單第 16 項）：存不了時說原因、回到原本的表單，剛填的內容放回去（不再整頁變錯誤頁）。"""
+    draft = {key: (request.form.get(key) or "")[:500] for key in CALENDAR_DRAFT_KEYS}
+    draft.update(event_id=event_id, target_id=target_id, error=str(error))
+    session["calendar_draft"] = draft
+    flash(f"行程沒有存：{error}剛填的內容還在下面，改好再按一次儲存。", "error")
+    if target_id:
+        return redirect(url_for("student.schedule", _anchor=f"target-dates-{target_id}"))
+    if day is None:  # 新增：回到填的那一天（日期不對就回今天），讓「新增我的行程」表單出現
+        try:
+            day = date.fromisoformat(draft["day"])
+        except ValueError:
+            day = date.today()
+    _shown, filter_args = _calendar_filter(request.form)
+    anchor = f"event-form-{event_id}" if event_id else "new-calendar-event"
+    return redirect(url_for("student.schedule", month=day.strftime("%Y-%m"), day=day.isoformat(),
+                            _anchor=anchor, **filter_args))
+
+
 @student_bp.post("/student/calendar/events")
 @student_bp.post("/student/calendar/events/<int:event_id>")
 @role_required("student")
@@ -2542,7 +2566,7 @@ def calendar_event_save(event_id=None):
         values = student_calendar.fields(request.form, keep=(row.day,) if row else (),
                                          keep_time=(row.day, row.start_time) if row else None)
     except ValueError as error:
-        abort(400, description=str(error))
+        return _calendar_error(error, event_id=event_id, day=row.day if row else None)
     if row is None:
         row = StudentCalendarEvent(student_id=user.id, uid=uuid4().hex, **values)
         db.session.add(row)
@@ -2570,7 +2594,7 @@ def target_date_save(target_id):
     try:
         values = student_calendar.target_fields(request.form, target.program)
     except ValueError as error:
-        abort(400, description=str(error))
+        return _calendar_error(error, target_id=target.id)
     row = StudentCalendarEvent(student_id=user.id, uid=uuid4().hex, target_id=target.id, **values)
     db.session.add(row)
     db.session.flush()

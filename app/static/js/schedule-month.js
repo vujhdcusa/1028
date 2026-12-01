@@ -155,3 +155,31 @@
   document.addEventListener("focusin", handle);
   document.querySelectorAll("form").forEach(sync);
 })();
+
+// 12-02 走查（清單第 16 項）：結束日期不能早於開始日期、同一天的結束時間不能早於開始時間——送出前就在欄位旁說明。
+(function () {
+  function check(form) {
+    var day = form.querySelector('input[name="day"]');
+    var endDay = form.querySelector('input[name="end_day"]');
+    var time = form.querySelector('input[name="time"]');
+    var endTime = form.querySelector('input[name="end_time"]');
+    if (!day || !endDay) return;
+    if (!endDay.dataset.baseMin) endDay.dataset.baseMin = endDay.min || "";
+    // 結束日期的最早可選日跟著開始日期走
+    endDay.min = day.value && day.value > endDay.dataset.baseMin ? day.value : endDay.dataset.baseMin;
+    endDay.setCustomValidity(endDay.value && day.value && endDay.value < day.value
+      ? "結束日期不能早於開始日期（" + day.value + "）。" : "");
+    if (time && endTime) {
+      var sameDay = !endDay.value || endDay.value === day.value;
+      endTime.setCustomValidity(sameDay && time.value && endTime.value && endTime.value < time.value
+        ? "結束時間不能早於開始時間（" + time.value + "）。" : "");
+    }
+  }
+  function handle(event) {
+    var form = event.target.closest && event.target.closest("form");
+    if (form) check(form);
+  }
+  document.addEventListener("input", handle);
+  document.addEventListener("change", handle);
+  document.querySelectorAll("form").forEach(check);
+})();

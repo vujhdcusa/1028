@@ -124,7 +124,7 @@
         {% if event.note %}<span class="small muted">{{ event.note }}</span>{% endif %}
         {% if event.url %}<a class="small" href="{{ event.url }}" target="_blank" rel="noopener noreferrer">{{ event.link_label or ('出處' if event.row else '官方日程') }}{% if event.page %}（第 {{ event.page }} 頁）{% endif %}</a>{% elif event.page %}<span class="small muted">出處：第 {{ event.page }} 頁</span>{% endif %}
         {% if event.row and event.state != 'past' %}
-        <details class="smonth__edit">
+        <details class="smonth__edit"{% if calendar_draft is defined and calendar_draft and calendar_draft.event_id == event.row.id %} open{% endif %}>
           <summary>編輯或刪除</summary>
           {% with row=event.row, form_action=url_for(calendar_save, event_id=event.row.id) %}{% include "partials/schedule_month_form.html" %}{% endwith %}
           <form method="post" action="{{ url_for(calendar_delete, event_id=event.row.id) }}" class="smonth__delete" data-confirm-delete>
@@ -138,7 +138,7 @@
       {% else %}<p class="muted smonth__empty">這天沒有行程。</p>{% endfor %}
       {% endif %}
 
-      <details class="smonth__add" id="new-calendar-event"{% if month.selected and not month.detail %} open{% endif %}>
+      <details class="smonth__add" id="new-calendar-event"{% if (month.selected and not month.detail) or (calendar_draft is defined and calendar_draft and not calendar_draft.event_id and not calendar_draft.target_id) %} open{% endif %}>
         <summary>＋ {% if month.selected %}在 {{ month.selected.month }}/{{ month.selected.day }} {% endif %}新增我的行程<span class="muted">（只有你看得到）</span></summary>
         {% with row=none, form_action=url_for(calendar_save) %}{% include "partials/schedule_month_form.html" %}{% endwith %}
       </details>

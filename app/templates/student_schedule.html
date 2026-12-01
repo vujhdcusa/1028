@@ -108,7 +108,8 @@
         {% else %}{{ target.channel_label }}時程依各校簡章，請看學校招生網站。
         {% endif %}
         <span class="smonth__links">{% for link in target.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% endfor %}</span>
-        <div class="smonth__target-dates" data-target-dates>
+        {% set td = calendar_draft if calendar_draft and calendar_draft.target_id == target.id else none %}
+        <div class="smonth__target-dates" data-target-dates id="target-dates-{{ target.id }}">
           {% for row in target.dates %}
           <form method="post" action="{{ url_for('student.calendar_event_delete', event_id=row.id) }}" class="smonth__target-date" data-confirm="確定要刪除「{{ row.title }}」嗎？刪除後無法復原。">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -116,17 +117,18 @@
             <button class="button button--small button--quiet" type="submit" aria-label="刪除 {{ row.title }}">刪除</button>
           </form>
           {% endfor %}
-          <details>
+          <details{% if td %} open{% endif %}>
             <summary>＋ 填入這個校系自己公布的日期（會出現在上方月曆）</summary>
             <form class="smonth__form" method="post" action="{{ url_for('student.target_date_save', target_id=target.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <label>項目<input name="label" required maxlength="60" list="target-date-labels" placeholder="例如：報名截止"></label>
-              <label>開始日期<input name="day" type="date" required min="{{ date_today }}" max="{{ date_max }}"></label>
-              <label>結束日期（跨天才填）<input name="end_day" type="date" min="{{ date_today }}" max="{{ date_max }}"></label>
-              <label>時間（選填）<input name="time" type="time"></label>
-              <label class="smonth__wide">備註（選填）<input name="note" maxlength="500" placeholder="例如：線上上傳"></label>
-              <label class="smonth__wide">出處網址（選填）<input name="source_url" type="url" maxlength="500" placeholder="貼上簡章或招生公告的網址"></label>
-              <label>簡章頁碼（選填）<input name="source_page" type="number" min="1" max="9999" inputmode="numeric" placeholder="例如：7"></label>
+              {% if td %}<p class="flash flash--warn smonth__wide" role="alert"><span aria-hidden="true">!</span> {{ td.error }}</p>{% endif %}
+              <label>項目<input name="label" required maxlength="60" list="target-date-labels" placeholder="例如：報名截止" value="{{ td.label if td else '' }}"></label>
+              <label>開始日期<input name="day" type="date" required min="{{ date_today }}" max="{{ date_max }}" value="{{ td.day if td else '' }}"></label>
+              <label>結束日期（跨天才填）<input name="end_day" type="date" min="{{ date_today }}" max="{{ date_max }}" value="{{ td.end_day if td else '' }}"></label>
+              <label>時間（選填）<input name="time" type="time" value="{{ td.time if td else '' }}"></label>
+              <label class="smonth__wide">備註（選填）<input name="note" maxlength="500" placeholder="例如：線上上傳" value="{{ td.note if td else '' }}"></label>
+              <label class="smonth__wide">出處網址（選填）<input name="source_url" type="url" maxlength="500" placeholder="貼上簡章或招生公告的網址" value="{{ td.source_url if td else '' }}"></label>
+              <label>簡章頁碼（選填）<input name="source_page" type="number" min="1" max="9999" inputmode="numeric" placeholder="例如：7" value="{{ td.source_page if td else '' }}"></label>
               <button class="button button--small" type="submit">加入月曆</button>
             </form>
           </details>
