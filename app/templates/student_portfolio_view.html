@@ -24,7 +24,7 @@
       <button class="button button--line" type="button" onclick="window.print()">列印／另存 PDF</button>
     </div>
   </nav>
-  <p class="pv-hint">這是預覽，正式檔案請下載 Word；目錄依本校系簡章加權排序</p>
+  <p class="pv-hint">這是預覽，正式檔案請下載 Word；目錄標出各章在本校系簡章的配分</p>
 
   {% if admission_forms %}
   <p class="pv-hint"><a href="{{ gap_url }}#required-admission-forms"{% if embedded %} target="_top"{% endif %}>下載{% for item in admission_forms["items"] %}{{ item.label }}{{ "、" if not loop.last }}{% endfor %}</a>。請填寫後另附於備審資料。</p>

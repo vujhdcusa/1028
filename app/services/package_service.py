@@ -1,7 +1,7 @@
 """產出完整備審資料（Word，正式排版）。
 
 版面參考學長姐的備審與學校的實習履歷格式（只參考版面，不引用內容）：
-封面 → 章節連結目錄 → 依目標校系加權排序的章節（佔分高的在前）。
+封面（目標學校校徽）→ 目錄（章名＋配分，不放頁碼）→ 固定順序的章節（11-30 組員改版，12-01 使用者決定照這個設計）。
 證照章節開頭有「課程與證照對照」表；各章節附已確認的資料與佐證圖片（兩欄圖片格）。
 內容只用學生已確認的資料；導師還沒確認時，內頁頁首與每章開頭會註明。
 """
@@ -873,7 +873,7 @@ def _chapter_link(paragraph, bookmark, text):
 
 
 def _toc(document, chapters, optional, layout_key, layout):
-    """目錄依校系加權排序，每章只列章名、比重及選放標示。"""
+    """目錄依固定章節順序，每章只列章名、比重及選放標示（12-01 使用者決定照組員新設計）。"""
     title = _centered(document, "目錄", 20, bold=True, space_after=18)
     title.paragraph_format.page_break_before = True
     _package_heading(title, layout)
@@ -947,7 +947,8 @@ def _toc(document, chapters, optional, layout_key, layout):
     weights = "、".join(f"{c['title']} {c['weight']}%" for c in chapters if c["weight"])
     if weights:
         document.add_paragraph()
-        _font(document.add_paragraph().add_run(f"章節依本校系備審項目加權排序，佔分高的在前（{weights}）。"), size=10)
+        # 12-01 使用者決定照組員新設計：章節固定順序（北商附表 A／B 時另一套），這句只說明配分，不再說「佔分高的在前」
+        _font(document.add_paragraph().add_run(f"本校系備審項目配分：{weights}。"), size=10)
 
 
 def _header_footer(section, confirmed):

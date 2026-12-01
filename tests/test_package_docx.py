@@ -44,12 +44,12 @@ def test_package_follows_weighted_chapter_order_and_lists_records():
     assert "班級學藝股長" in joined
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
     assert [line[:2] for line in headings] == [f"{n:02d}" for n in range(1, 11)]
-    # 北商資管（115 簡章第 70 頁，2026-11-10 核對）：學習能力 30% 含成績、自傳讀書計畫、幹部社團；
-    # 專業成果（專題）、證照各 30%；競賽只在「其他」10%。01 封面與目錄改成封面頁＋目錄頁，不再是章節。
+    # 12-01 使用者決定照組員 11-30 新設計：章節固定順序（不再依配分排），03 改名「求學歷程」
     assert [line[3:] for line in headings] == [
-        "簡歷表", "報名資格證明", "求學歷程", "自傳", "讀書計畫", "證照證明",  # 11-30 組員改名（和 A4 一致）
-        "專題／作品集", "社團與幹部經歷", "競賽成果", "其他有利審查資料",
+        "簡歷表", "報名資格證明", "求學歷程", "自傳", "讀書計畫", "證照證明",
+        "競賽成果", "專題／作品集", "社團與幹部經歷", "其他有利審查資料",
     ]
+    assert "佔分高的在前" not in joined  # 說明句不能和實際順序矛盾
 
 
 # ---------- 正式排版（2026-11-12）：封面、目錄、課程與證照對照、未確認標示 ----------
@@ -109,14 +109,17 @@ def test_cover_starts_with_department_logo_and_name():
 
 
 def test_toc_lists_every_chapter_with_page_number_field():
+    """12-01 使用者決定照組員新設計：目錄是「章碼＋章名＋配分」，不放頁碼；頁尾仍有頁碼、各章仍有書籤。"""
     package = _build("confirmed")
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
-    toc_lines = [p for p in package.paragraphs if "PAGEREF _Toc_ch" in p._p.xml]
-    assert [line.text.split("\t")[0] for line in toc_lines] == headings
+    texts = [p.text for p in package.paragraphs]
+    start = texts.index("目錄")
+    toc = texts[start + 1:start + 1 + len(headings)]
+    assert ["　".join(line.split("  ")[:2]) for line in toc] == headings
+    assert "PAGEREF" not in package.element.body.xml
     body = package.element.body.xml
     for number in range(1, len(headings) + 1):
         assert f'w:name="_Toc_ch{number:02d}"' in body
-    assert "updateFields" in package.settings.element.xml
     assert " PAGE " in package.sections[0].footer.paragraphs[0]._p.xml
 
 

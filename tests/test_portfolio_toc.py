@@ -22,17 +22,20 @@ def _text(app, with_draft=True):
 
 
 def test_toc_lists_specific_evidence_under_chapters(app):
+    """12-01 使用者決定照組員新設計：目錄只列章名與配分（不列各章細項）；佐證仍放在章節內文。"""
     text = _text(app)
-    toc = text[text.index("目　錄"):]
-    assert re.search(r"\d\.1　", toc)  # 至少有一章底下列了具體佐證
-    assert "電腦軟體應用" in toc or "校園黑客松" in toc
+    end = text.index("10  其他有利審查資料")
+    toc = text[text.index("目錄"):end]
+    assert "04  自傳  學習能力 30%" in toc
+    assert not re.search(r"\d\.1　", toc)
+    assert "校園黑客松" in text[end:]
 
 
 def test_autobiography_headings_are_printed_and_plan_is_its_own_chapter(app):
+    """11-26 使用者規則：紙面只有章名、不放段落小標題；「未來規劃」段仍歸讀書計畫章。"""
     text = _text(app)
-    assert "學習動機" in text  # 自傳段落標題（以前因為欄位名稱不對沒印出來）
-    plan_at = text.index("讀書計畫", text.index("目　錄") + 20)
-    assert "未來規劃" in text[plan_at:]  # 「未來規劃」段歸讀書計畫章
+    plan_at = text.index("05　讀書計畫")
+    assert "想學資料分析" in text[plan_at:]
 
 
 def test_without_draft_both_chapters_keep_writing_hints(app):
