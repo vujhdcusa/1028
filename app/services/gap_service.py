@@ -133,6 +133,32 @@ def _autobiography_level(student, program):
     return 0.0 if not draft else (1.0 if version_of(draft) >= 2 else 0.5)
 
 
+def _level_hint(key, level, item_name, evidence, required=()):
+    """還沒滿分的類別差在哪（12-02 使用者：小助手寫「部分備齊」卻沒說還差什麼）。滿分或沒有資料回傳空字串。"""
+    if level >= 1 or level == 0:
+        return ""
+    label = ALL_LABELS.get(key, key)
+    evidence = _for_key(evidence, key, required)
+    if key == "grades":
+        hints, scores = [], evidence["scores"]
+        expected, count = evidence.get("expected_courses", 0), evidence["course_count"]
+        if expected and count < expected:
+            hints.append(f"已確認 {count} 門課，以你的年級約要 {expected} 門，把其他學期的成績單傳上來確認")
+        if not scores:
+            hints.append("成績沒有分數")
+        elif sum(scores) / len(scores) < 85:
+            hints.append(f"平均 {sum(scores) / len(scores):.0f} 分，85 分以上才算滿")
+        return "；".join(hints)
+    if key == "autobiography":
+        return "自傳只有第 1 版，改到第 2 版才算滿"
+    if key == "credential":
+        for item_rule, credential_rule in _credential_rules():
+            if item_rule.search(item_name or ""):
+                count = sum(1 for name in evidence["credential_names"] if credential_rule.search(name))
+                return f"符合這一項的證照只有 {count} 張，2 張以上才算滿"
+    return f"{label}只有 1 筆，2 筆以上才算滿"
+
+
 def _key_level(key, item_name, evidence, student, program, required=()):
     evidence = _for_key(evidence, key, required)
     totals = evidence["totals"]
@@ -194,6 +220,7 @@ def analyze_gap(student, program, journey=None, evidence=None):
             # 這個項目最該先補的類別：完成度最低的那一個（全滿時為 None）
             "next_key": min((key for key in keys if levels[key] < 1), key=lambda key: levels[key], default=None),
             "counts": {key: _for_key(evidence, key, required)["totals"].get(key, 0) for key in record_keys},
+            "hints": [hint for key in keys if (hint := _level_hint(key, levels[key], item.source_item_name, evidence, required))],
             "mapping_pending": item.mapping_status != "confirmed",
             "requirement": item.requirement,
         })
