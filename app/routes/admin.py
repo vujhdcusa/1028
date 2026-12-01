@@ -916,7 +916,10 @@ def agent_add_source():
             content_type = "application/pdf" if safe_name.lower().endswith(".pdf") else "text/html"
             agent.check_source(source, get_current_user(), content=content, content_type=content_type)
             return redirect(url_for("admin.agent_home", message=f"已上傳「{source.name}」，可以按「擷取加權」"))
-        source = agent.add_source(request.form.get("name"), url=request.form.get("url", "").strip())
+        name, url = (request.form.get("name") or "").strip(), request.form.get("url", "").strip()
+        if len(name) > 150 or len(url) > 500:  # 12-02 夜間走查（S2-06）：以前默默截斷
+            raise ValueError(f"來源名稱最多 150 個字（現在 {len(name)}）、網址最多 500 個字（現在 {len(url)}）。")
+        source = agent.add_source(name, url=url)
     except ValueError as exc:
         return redirect(url_for("admin.agent_home", error=str(exc)))
     return redirect(url_for("admin.agent_home", message=f"已新增來源「{source.name}」，按「立即檢查」抓第一次"))

@@ -169,3 +169,110 @@ def test_second_graduation_check_must_be_after_first():
             db.session.rollback()
         check_dates.save(admin, {"first": "2027-06-01", "second": "2027-12-01", "today": "2026-12-01"})
         assert check_dates.dates()["second"].isoformat() == "2027-12-01"
+
+
+# 第 11 項（S1-08、S1-09、S1-10）與第 38 項（S2-05、S2-06）：證明書、畢業檢核詢問
+def test_certificate_issue_rejects_bad_semester_and_long_text(tmp_path):
+    from app.models import AwardCertificate
+    from tests.test_award_certificates import cert_app, client_for
+    app = cert_app(tmp_path, awards_enabled=True)
+    client = client_for(app, "assistant")
+    base = {"student_no": "111534995", "kind": "service", "event": "協助資管科資訊週", "school_year": "114", "semester": "1"}
+    for data, hint in (({"semester": "3"}, "學期只能選"), ({"semester": "-1"}, "學期只能選"),
+                       ({"body": "長" * 1001}, "最多 1000 個字"), ({"event": "長" * 61}, "最多 60 個字")):
+        response = client.post("/staff/certificates/new", data={**base, **data})
+        text = response.get_data(as_text=True)
+        assert response.status_code == 400 and hint in text
+        assert "event" in data or "協助資管科資訊週" in text  # 填的內容留著
+    with app.app_context():
+        assert AwardCertificate.query.filter_by(kind="service").count() == 0
+
+
+def test_certificate_review_blank_or_long_text_is_not_saved(tmp_path):
+    from app.models import AwardCertificate
+    from tests.test_award_certificates import _apply, cert_app, client_for
+    app = cert_app(tmp_path)
+    _, cert = _apply(app)
+    staff = client_for(app, "staff")
+    url = f"/staff/certificates/{cert.id}"
+    for data, hint in (({"title": " ", "body": " ", "issuer": " "}, "不能空白"),
+                       ({"title": "測試", "body": "長" * 20000, "issuer": "資管科"}, "最多 1000 個字"),
+                       ({"title": "長" * 51, "body": "內文", "issuer": "資管科"}, "最多 50 個字")):
+        response = staff.post(url, data={"action": "save", **data})
+        assert response.status_code == 400 and hint in response.get_data(as_text=True)
+        assert "已儲存" not in response.get_data(as_text=True)
+    response = staff.post(url, data={"action": "return", "return_reason": "長" * 501, "body": cert.body})
+    assert response.status_code == 400
+    response = staff.post(url, data={"action": "hack", "body": cert.body})
+    assert response.status_code == 400 and "不認得這個動作" in response.get_data(as_text=True)
+    with app.app_context():
+        saved = db.session.get(AwardCertificate, cert.id)
+        assert saved.body == cert.body and saved.status == "pending"
+
+
+def test_graduation_inquiry_over_1000_is_rejected(tmp_path):
+    from app.models import GraduationCase
+    from tests.test_graduation_case_pages import as_user, pages_app
+    app = pages_app(tmp_path)
+    client = as_user(app, "stu")
+    assert client.post("/student/graduation-check/inquiry", data={"note": "長" * 1001}).status_code == 400
+    with app.app_context():
+        assert GraduationCase.query.filter_by(case_type="inquiry").count() == 0
+
+
+# 第 11 項（S1-07）：導師送審修改建議最多 1000 字
+from tests.test_assistant_confirm_versions import app  # noqa: E402,F401  pytest 固定物（送審流程的測試資料）
+
+
+def test_review_comment_over_1000_is_rejected(app):
+    review_app = app
+    from app.models import PackageReview
+    from tests.test_assistant_confirm_versions import choose_and_send, latest_review_row, login, teacher_form
+    choose_and_send(review_app, login(review_app))
+    review_id = latest_review_row(review_app)["id"]
+    response = login(review_app, "teacher").post(f"/teacher/package-reviews/{review_id}", data={
+        "decision": "needs_revision", "comment": "長" * 1001, "taken_at": teacher_form(review_app, review_id)})
+    assert response.status_code == 400 and "最多 1000 個字" in response.get_data(as_text=True)
+    with review_app.app_context():
+        assert db.session.get(PackageReview, review_id).status == "pending"
+
+
+# 第 13 項（S1-19，伺服器端請求偽造）：簡章來源網址擋本機、內網、保留位址
+@pytest.mark.parametrize("url", ["http://127.0.0.1:5000/admin", "http://localhost/admin", "http://10.0.0.5/",
+                                 "http://192.168.1.1/", "http://169.254.169.254/latest/meta-data/",
+                                 "http://[::1]/", "http://0.0.0.0/", "http://[::ffff:127.0.0.1]/"])
+def test_agent_source_rejects_private_addresses(url):
+    from app.services import admission_agent_service as agent
+    app = _app()
+    with app.app_context():
+        with pytest.raises(ValueError, match="本機、內部網路"):
+            agent.add_source("測試來源", url=url)
+        with pytest.raises(ValueError):
+            agent.fetch_url(url)
+
+
+def test_agent_check_now_blocks_old_private_source_and_redirects(monkeypatch):
+    """新增檢查之前就存進去的內網來源，「立即檢查」也不連線；公開網站轉址到內網也擋。"""
+    import urllib.request
+    from app.models import PublicSource
+    from app.services import admission_agent_service as agent
+    opened = []
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", lambda self, *a, **k: opened.append(a) or 1 / 0)
+    app = _app()
+    _user(app, "guard-admin", "admin")
+    with app.app_context():
+        db.session.add(PublicSource(name="舊的內網來源", url="http://127.0.0.1:5000/admin", source_type="url"))
+        db.session.commit()
+        source_id = PublicSource.query.one().id
+    client = _login(app, "guard-admin", "admin")
+    response = client.post(f"/admin/agent/sources/{source_id}/check")
+    assert response.status_code == 302 and opened == []
+    response = client.post("/admin/agent/sources", data={"name": "測試", "url": "http://127.0.0.1:5000/admin"})
+    assert "error=" in response.headers["Location"]
+    with app.app_context():
+        assert PublicSource.query.count() == 1
+    monkeypatch.setattr(agent, "_addresses", lambda host, port: ["8.8.8.8"] if host == "public.example.edu.tw" else ["127.0.0.1"])
+    handler = agent._PublicOnlyRedirect()
+    request = urllib.request.Request("https://public.example.edu.tw/a")
+    with pytest.raises(ValueError):
+        handler.redirect_request(request, None, 302, "Found", {}, "http://internal.example.edu.tw/admin")
