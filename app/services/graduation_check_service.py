@@ -145,6 +145,36 @@ def _confirmed_courses(student):
     return unique_courses(courses, profile.admission_year if profile else None)
 
 
+TERM_LABELS = [f"專{'一二三四五'[grade - 1]}{semester}" for grade in range(1, 6) for semester in ("上", "下")]
+
+
+def credits_by_term(student):
+    """畢業門檻折線圖用（12-01）：專一上到專五下，每學期結束時累積的及格學分。
+    只數已確認、及格的課；同一學期同一門課只算一次。看不出是哪個學期的課併進最後一個有資料的學期。"""
+    profile = student.student_profile
+    admission_year = profile.admission_year if profile else None
+    courses, _ = _confirmed_courses(student)
+    per_term = [0] * len(TERM_LABELS)
+    unplaced = 0
+    for course in courses:
+        if course.acquisition_status != "passed":
+            continue
+        key = course_term_key(course, admission_year)
+        credits = course.credits or 0
+        if key is None or not 1 <= key[0] <= 5 or key[1] not in ("上", "下"):
+            unplaced += credits
+            continue
+        per_term[(key[0] - 1) * 2 + (0 if key[1] == "上" else 1)] += credits
+    if unplaced:
+        last = max((i for i, value in enumerate(per_term) if value), default=0)
+        per_term[last] += unplaced
+    total, cumulative = 0, []
+    for value in per_term:
+        total += value
+        cumulative.append(total)
+    return [{"label": label, "earned": earned} for label, earned in zip(TERM_LABELS, cumulative)]
+
+
 def credit_status(student, curriculum=None):
     profile = student.student_profile
     year = profile.admission_year if profile else None

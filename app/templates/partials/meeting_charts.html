@@ -1,4 +1,4 @@
-{# 12-01 使用者：科助、主任這邊也要有統計圖。達成率與預警頁的圖：左邊是整體預警圓餅，右邊是各分組的橫條。
+{# 12-01 使用者：科助、主任這邊也要有統計圖。達成率與預警頁的圖：左邊是整體預警的半圓儀表，下面是各分組的直條（12-01 由圓餅加橫條改成這樣）。
    資料就是下面表格的 data.rows 與 data.total，這裡只負責畫，不另外算。純 HTML／SVG，沒有用 JavaScript。 #}
 {% set rows = data.rows|selectattr("students")|list %}
 {% if rows and data.total.students %}
@@ -10,12 +10,13 @@
 <section class="work-panel mchart" data-meeting-charts aria-labelledby="mchart-title">
   <h2 id="mchart-title">一眼看重點</h2>
   <div class="mchart__top">
-    <figure class="mchart__pie">
-      <svg viewBox="0 0 42 42" role="img" aria-label="預警 {{ total.alerts }} 人，占 {{ '%.1f'|format(alert_share) }}%">
-        <circle class="mchart__ring" cx="21" cy="21" r="15.915"></circle>
-        <g transform="rotate(-90 21 21)"><circle class="mchart__alert" cx="21" cy="21" r="15.915" pathLength="100" stroke-dasharray="{{ '%.2f'|format(alert_share) }} {{ '%.2f'|format(100 - alert_share) }}"></circle></g>
-        <text class="mchart__num" x="21" y="21.5" text-anchor="middle">{{ total.alerts }}</text>
-        <text class="mchart__cap" x="21" y="27" text-anchor="middle">人預警</text>
+    {# 12-01 使用者要不同圖型：圓餅改成半圓儀表，指針位置＝整體預警比例 #}
+    <figure class="mchart__gauge">
+      <svg viewBox="0 0 60 36" role="img" aria-label="預警 {{ total.alerts }} 人，占 {{ '%.1f'|format(alert_share) }}%">
+        <path class="mchart__arc" d="M6 31 A24 24 0 0 1 54 31" pathLength="100"></path>
+        <path class="mchart__arc mchart__arc--alert" d="M6 31 A24 24 0 0 1 54 31" pathLength="100" stroke-dasharray="{{ '%.2f'|format([alert_share, 0.01]|max) }} 100"></path>
+        <text class="mchart__num" x="30" y="27" text-anchor="middle">{{ "%.0f"|format(alert_share) }}%</text>
+        <text class="mchart__cap" x="30" y="34" text-anchor="middle">{{ total.alerts }} 人預警</text>
       </svg>
     </figure>
     <p class="mchart__say" data-meeting-say>
@@ -24,17 +25,20 @@
       {% if weakest %}證照取得率最低的是<b>{{ weakest.label }}</b>（{{ "%.1f"|format(weakest.cert_rate) }}%）。{% endif %}
     </p>
   </div>
-  <div class="mchart__bars" role="table" aria-label="各分組的預警占比與證照取得率">
+  {# 分組直條：每組兩根，紅＝預警占比、綠＝證照取得率 #}
+  <div class="mchart__cols-wrap">
     <p class="mchart__legend" aria-hidden="true"><span><i class="mchart__dot mchart__dot--alert"></i>預警占比</span><span><i class="mchart__dot mchart__dot--cert"></i>證照取得率</span></p>
-    {% for row in rows %}
-    <div class="mchart__row" role="row">
-      <span class="mchart__label" role="rowheader">{{ row.label }}</span>
-      <span class="mchart__pair" role="cell">
-        <span class="mchart__bar"><i class="mchart__fill mchart__fill--alert" style="width: {{ row.alert_rate or 0 }}%"></i><b>{{ row.alerts }} 人</b></span>
-        <span class="mchart__bar"><i class="mchart__fill mchart__fill--cert" style="width: {{ row.cert_rate or 0 }}%"></i><b>{% if row.cert_rate is not none %}{{ "%.0f"|format(row.cert_rate) }}%{% else %}—{% endif %}</b></span>
-      </span>
+    <div class="mchart__cols" role="table" aria-label="各分組的預警占比與證照取得率">
+      {% for row in rows %}
+      <div class="mchart__col" role="row" title="{{ row.label }}：預警 {{ row.alerts }} 人{% if row.cert_rate is not none %}、證照取得率 {{ '%.0f'|format(row.cert_rate) }}%{% endif %}">
+        <span class="mchart__pair" role="cell">
+          <i class="mchart__colbar mchart__fill--alert" style="height: {{ row.alert_rate or 0 }}%"></i>
+          <i class="mchart__colbar mchart__fill--cert" style="height: {{ row.cert_rate or 0 }}%"></i>
+        </span>
+        <small class="mchart__collabel" role="rowheader">{{ row.label }}</small>
+      </div>
+      {% endfor %}
     </div>
-    {% endfor %}
   </div>
   {% if chart_more_url is defined and chart_more_url %}<p class="mt-1"><a class="button button--small button--line" href="{{ chart_more_url }}">看各班詳細數字 →</a></p>{% endif %}
 </section>

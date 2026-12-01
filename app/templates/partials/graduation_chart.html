@@ -12,13 +12,24 @@
 <section class="gchart" data-grad-chart aria-labelledby="gchart-title">
   <h2 id="gchart-title" class="gchart__title">學分與證照進度</h2>
   <div class="gchart__body">
-    <figure class="gchart__pie">
-      <svg viewBox="0 0 42 42" role="img" aria-label="總學分 {{ total.have }}／{{ total.need }}，完成 {{ share|round|int }}%">
-        <circle class="gchart__ring" cx="21" cy="21" r="15.915"></circle>
-        <g transform="rotate(-90 21 21)"><circle class="gchart__done" cx="21" cy="21" r="15.915" pathLength="100" stroke-dasharray="{{ '%.2f'|format(share) }} {{ '%.2f'|format(100 - share) }}"></circle></g>
-        <text class="gchart__num" x="21" y="21.5" text-anchor="middle">{{ share|round|int }}%</text>
-        <text class="gchart__cap" x="21" y="27" text-anchor="middle">總學分</text>
+    {# 12-01 使用者要不同圖型：圓餅改成折線圖。實線＝每學期結束時累積的學分；虛線＝照進度平均每學期該有的學分（畢業總學分÷10）。 #}
+    {% set pts = term_credits if term_credits is defined else [] %}
+    {% set last = namespace(i=0, prev=0) %}{% for p in pts %}{% if p.earned > last.prev %}{% set last.i = loop.index %}{% endif %}{% set last.prev = p.earned %}{% endfor %}
+    {% set done_terms = [stage.ended_terms|length, last.i]|max %}
+    {% set shown = pts[:[done_terms, 1]|max] %}
+    {% set top = [total.need, (pts|map(attribute="earned")|max) if pts else 0]|max %}
+    {% macro px(i) %}{{ '%.1f'|format(34 + i * 30) }}{% endmacro %}
+    {% macro py(v) %}{{ '%.1f'|format(128 - v * 112 / top) }}{% endmacro %}
+    <figure class="gchart__line">
+      <svg viewBox="0 0 320 150" role="img" aria-label="每學期累積學分：{% for p in shown %}{{ p.label }} {{ p.earned }}{% if not loop.last %}、{% endif %}{% endfor %}；畢業需要 {{ total.need }} 學分">
+        {% for v in (0, total.need // 2, total.need) %}<line class="gchart__gridline" x1="34" x2="304" y1="{{ py(v) }}" y2="{{ py(v) }}"></line><text class="gchart__axis" x="30" y="{{ '%.1f'|format(128 - v * 112 / top + 3) }}" text-anchor="end">{{ v }}</text>{% endfor %}
+        <polyline class="gchart__pace" points="{{ px(-1) }},{{ py(0) }} {% for p in pts %}{{ px(loop.index0) }},{{ py(total.need * loop.index / pts|length) }} {% endfor %}"></polyline>
+        {% if shown %}<polyline class="gchart__path" points="{{ px(-1) }},{{ py(0) }} {% for p in shown %}{{ px(loop.index0) }},{{ py(p.earned) }} {% endfor %}"></polyline>
+        {% for p in shown %}<circle class="gchart__pt" cx="{{ px(loop.index0) }}" cy="{{ py(p.earned) }}" r="2.6"><title>{{ p.label }} 結束：累積 {{ p.earned }} 學分</title></circle>{% endfor %}
+        <text class="gchart__ptlabel" x="{{ px(shown|length - 1) }}" y="{{ '%.1f'|format(128 - shown[-1].earned * 112 / top - 7) }}" text-anchor="middle">{{ shown[-1].earned }}</text>{% endif %}
+        {% for p in pts %}{% if loop.index0 % 2 == 0 %}<text class="gchart__axis" x="{{ '%.1f'|format(34 + loop.index0 * 30 + 15) }}" y="144" text-anchor="middle">{{ p.label[:2] }}</text>{% endif %}{% endfor %}
       </svg>
+      <figcaption class="gchart__key"><span><i class="gchart__swatch gchart__swatch--done"></i>我累積的學分</span><span><i class="gchart__swatch gchart__swatch--pace"></i>照進度該有的學分</span></figcaption>
     </figure>
     <div class="gchart__bars">
       {% for name, m in bars %}{% if m and m.have is not none and m.need %}

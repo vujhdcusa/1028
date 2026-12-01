@@ -59,3 +59,9 @@
 .tchart__fill--returned { background: var(--danger, #c2412d); }
 .tchart__fill--confirmed { background: var(--ok, #1f8a7a); }
 .tchart__say { margin: .8rem 0 0; font-size: 1.02rem; line-height: 1.7; }
+/* 12-01 方格圖：一格一位學生 */
+.tchart__waffle { margin: 0; flex: 0 1 15rem; min-width: 9rem; }
+.tchart__cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.15rem, 1fr)); gap: 4px; max-width: 15rem; }
+.tchart__cell { display: block; aspect-ratio: 1; border-radius: 3px; }
+.tchart__waffle figcaption { margin-top: .45rem; font-size: .9rem; color: var(--muted, #6a6f78); }
+.tchart__waffle figcaption b { color: var(--ink, #1c2230); font-size: 1.1rem; }

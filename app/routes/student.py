@@ -465,7 +465,8 @@ def graduation_check():
         attendance.filter(AttendanceSummary.school_year * 10 + AttendanceSummary.semester < year * 10 + semester)
         .order_by(AttendanceSummary.school_year.desc(), AttendanceSummary.semester.desc()).first()
     )
-    return render_template("student_graduation_check.html", user=user,
+    term_credits = graduation_check_service.credits_by_term(user)  # 12-01 折線圖：每學期累積學分
+    return render_template("student_graduation_check.html", user=user, term_credits=term_credits,
                            admission_year=admission_year, credit_rule=credit_rule,
                            current_attendance=current_attendance, previous_attendance=previous_attendance,
                            attendance_term=(year, semester),

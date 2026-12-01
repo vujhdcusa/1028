@@ -69,3 +69,16 @@
 .mchart__bar { position: relative; display: block; height: 1.15rem; background: rgba(128, 138, 148, .18); border-radius: 4px; overflow: hidden; }
 .mchart__fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; opacity: .85; }
 .mchart__bar b { position: absolute; right: .4rem; top: 0; font-size: .8rem; line-height: 1.15rem; color: var(--ink, #1c2230); }
+/* 12-01 改成半圓儀表＋分組直條 */
+.mchart__gauge { margin: 0; flex: none; }
+.mchart__gauge svg { display: block; width: 11rem; height: auto; }
+.mchart__arc { fill: none; stroke: rgba(128, 138, 148, .22); stroke-width: 6; stroke-linecap: round; }
+.mchart__arc--alert { stroke: var(--danger, #c2412d); }
+.mchart__gauge .mchart__num { font-size: 10px; }
+.mchart__gauge .mchart__cap { font-size: 4px; }
+.mchart__cols-wrap { overflow-x: auto; }
+.mchart__cols { display: flex; align-items: stretch; gap: .5rem; min-height: 11rem; padding-top: .3rem; border-bottom: 1px solid rgba(128, 138, 148, .45); }
+.mchart__col { flex: 1 0 2.3rem; display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.mchart__col .mchart__pair { flex: 1; display: flex; align-items: flex-end; gap: 3px; width: 100%; justify-content: center; min-height: 7rem; }
+.mchart__colbar { display: block; width: .8rem; min-height: 2px; border-radius: 3px 3px 0 0; opacity: .9; }
+.mchart__collabel { writing-mode: vertical-rl; font-size: .78rem; line-height: 1.1; max-height: 4.6rem; }

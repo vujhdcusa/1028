@@ -1683,3 +1683,15 @@ html[data-staff-ui="student"] .g2grad .g2-head h1 {
 .gchart__value { font-size: .92rem; white-space: nowrap; }
 .gchart__value small { margin-left: .4rem; color: var(--danger, #c2412d); font-weight: 700; }
 .gchart__say { margin: .8rem 0 0; font-size: 1.02rem; line-height: 1.7; }
+/* 12-01 改成折線圖：實線＝累積學分、虛線＝照進度該有的學分 */
+.gchart__line { flex: 1 1 18rem; min-width: 0; margin: 0; }
+.gchart__line svg { display: block; width: 100%; height: auto; max-height: 13rem; }
+.gchart__gridline { stroke: rgba(128, 138, 148, .3); stroke-width: .6; }
+.gchart__axis { font-size: 8px; fill: var(--muted, #6a6f78); }
+.gchart__pace { fill: none; stroke: rgba(128, 138, 148, .8); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.gchart__path { fill: none; stroke: #3b6fd1; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.gchart__pt { fill: #3b6fd1; }
+.gchart__ptlabel { font-size: 9px; font-weight: 700; fill: #3b6fd1; }
+.gchart__key { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin-top: .3rem; font-size: .85rem; }
+.gchart__swatch { display: inline-block; width: 1.1rem; height: 0; margin-right: .35rem; vertical-align: middle; border-top: 3px solid #3b6fd1; }
+.gchart__swatch--pace { border-top: 2px dashed rgba(128, 138, 148, .9); }
