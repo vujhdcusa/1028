@@ -60,7 +60,7 @@ def test_chief_sees_meeting_guide_with_roster_preview_and_rules(app):
     html = client_for(app, "fake-chief").get("/excel-guide").get_data(as_text=True)
     assert "達成率與預警 Excel" in html and "導師：班級總覽 Excel" not in html
     assert "預覽：學生名單" in html
-    assert "備審完成率＝" in html  # 口徑說明和 Excel 同一份
+    assert "備審＝" in html  # 口徑說明和 Excel 同一份（12-02 走查第 41 項收成 4 行）
 
 
 def test_assistant_without_student_view_gets_no_roster_preview(app):

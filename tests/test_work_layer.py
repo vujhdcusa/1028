@@ -90,7 +90,8 @@ def test_staff_dashboard_shows_only_staff_work_not_portfolio_submissions():
     assert 'data-work-role="staff"' in page
     assert 'data-work-queue' in page
     assert "科辦工作台" in page
-    assert 'href="#staff-certificates"' in page and 'href="#staff-graduation"' not in page  # 11-09 畢業缺口改由教務處
+    # 12-02 走查第 31 項：「待核准電子獎狀」數字卡和清單重複已拿掉，清單本身還在
+    assert 'id="staff-certificates"' in page and 'href="#staff-graduation"' not in page  # 11-09 畢業缺口改由教務處
     assert "Work layer submission" not in page
     assert "待處理送件" not in page and "共同結論" not in page
 

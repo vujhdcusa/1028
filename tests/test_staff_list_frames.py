@@ -46,8 +46,9 @@ def test_transfer_students_status_filter_and_empty_state(app):  # noqa: F811
     empty = assist.get("/staff/transfer-students").get_data(as_text=True)
     assert 'class="empty-state"' in empty and "還沒有轉學生" in empty and "empty-row" not in empty
     with app_.app_context():
-        db.session.add(TransferCreditRecord(student_id=ids["s1"], status="not_started"))
-        db.session.add(TransferCreditRecord(student_id=ids["s2"], status="not_started", teacher_confirmed=True))
+        # 12-02 走查第 33 項：「待確認」只算學生已申請、還沒確認的
+        db.session.add(TransferCreditRecord(student_id=ids["s1"], status="submitted"))
+        db.session.add(TransferCreditRecord(student_id=ids["s2"], status="submitted", teacher_confirmed=True))
         db.session.commit()
     html = assist.get("/staff/transfer-students").get_data(as_text=True)
     assert counts_of(bar_of(html)) == {"全部": 2, "待確認": 1, "已確認": 1}
