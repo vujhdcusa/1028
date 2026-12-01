@@ -56,6 +56,7 @@
       });
     })();
   </script>
+  {% include "partials/meeting_charts.html" %}
   <section class="work-panel" data-tour="每列一個分組的比率與預警；點數字看是哪些學生。" data-tour-order="2">
     <p class="small muted" data-meeting-count>目前範圍共 {{ data.total.students }} 位在學學生。{% if not is_chief_view %}預警人數不含缺曠（主任關閉了你的「查看全年級學生」權限）。{% endif %}</p>
     <div class="table-wrap">
