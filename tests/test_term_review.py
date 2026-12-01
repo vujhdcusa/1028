@@ -233,8 +233,12 @@ def test_teacher_page_flow(app):
     bad = client.post(f"/teacher/term-review/suggestions/{sid}", data={"action": "confirm"}, follow_redirects=True)
     assert "負責人" in bad.get_data(as_text=True)
     ok = client.post(f"/teacher/term-review/suggestions/{sid}",
-                     data={"action": "confirm", "owner_id": chief_id, "due": "2099-01-05"}, follow_redirects=True)
+                     data={"action": "confirm", "owner_id": chief_id, "due": date.fromordinal(date.today().toordinal() + 30).isoformat()}, follow_redirects=True)
     assert "已確認成立" in ok.get_data(as_text=True)
+    # 12-01 防呆：期限不收十年以後（例如 2099 年），格式錯也不再默默變成「沒有期限」
+    far = client.post(f"/teacher/term-review/suggestions/{sid}",
+                      data={"action": "confirm", "owner_id": chief_id, "due": "2099-01-05"}, follow_redirects=True)
+    assert "太遠" in far.get_data(as_text=True)
 
 
 def test_page_access_by_role(app):
