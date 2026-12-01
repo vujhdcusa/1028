@@ -86,15 +86,13 @@ def test_page_with_a_category_lights_up_only_its_own_item(tmp_path):
     assert lit == ["課程學習成果"], lit  # 11-29：子選單恢復，各類亮自己那一項
 
 
-@pytest.mark.parametrize("grade,locked", [(1, ["企業實習", "實習履歷", "實務專題"]), (4, ["實務專題"]), (5, [])])
-def test_items_not_open_yet_show_a_lock_and_reason(tmp_path, grade, locked):
+@pytest.mark.parametrize("grade", [1, 4, 5])
+def test_no_item_is_locked_by_grade(tmp_path, grade):
+    """12-01 使用者：「鎖頭拿掉，全部都開給學生用」——任何年級的側欄都沒有鎖頭。（原本專四、專五才開放）"""
     page = _html(login(_app(tmp_path, grade=grade)))
-    found = re.findall(r'sidebar__link--locked"[^>]*data-lock-title="([^"]+)"', page)
-    assert found == locked, found
-    if locked:
-        assert 'id="sidebar-lock-dialog"' in page and "看修業科目表" in page
-        if "實習履歷" in locked:
-            assert re.search(r'data-lock-title="實習履歷" data-lock-grade="專四開放"', page)
+    assert re.findall(r'sidebar__link--locked"[^>]*data-lock-title="([^"]+)"', page) == []
+    for label in ("企業實習", "實習履歷", "實務專題"):
+        assert f">{label}<" in page
     assert f"學生 · 專{'一二三四五'[grade - 1]}" in page
 
 
@@ -124,12 +122,7 @@ def test_desktop_sidebar_fits_and_lock_opens_the_reason(browser, tmp_path):
         assert page.get_attribute("[data-groups-toggle]", "aria-label") == "全部展開"
         page.click("[data-groups-toggle]")
         assert page.evaluate("[...document.querySelectorAll('.sidebar__group-title')].every(t => t.getAttribute('aria-expanded') === 'true')")
-        page.click('.sidebar__link--locked[data-lock-title="實習履歷"]')
-        assert page.is_visible("#sidebar-lock-dialog")
-        assert "專四開放" in page.inner_text("#sidebar-lock-dialog")
-        assert page.url.endswith("/student/dashboard")  # 鎖住的項目不直接跳頁
-        page.click("[data-lock-close]")
-        assert not page.is_visible("#sidebar-lock-dialog")
+        assert page.locator(".sidebar__link--locked").count() == 0  # 12-01：全部開放，沒有鎖頭
 
 
 @pytest.mark.parametrize("width", [375, 768])
@@ -233,10 +226,10 @@ def test_graduation_page_title_and_breadcrumb(tmp_path):
 
 
 @pytest.mark.parametrize("category", ["internship", "project"])
-def test_locked_pages_opened_by_url_show_the_lock_note(tmp_path, category):
+def test_internship_and_project_pages_have_no_lock_note(tmp_path, category):
+    """12-01 使用者：全部開放，頁首不再有上鎖說明。"""
     page = _html(login(_app(tmp_path, grade=3)), f"/student/portfolio?category={category}")
-    assert "data-lock-notice" in page and ("專四開放" in page if category == "internship" else "專五開放" in page)
-    assert "data-lock-notice" not in _html(login(_app(tmp_path / "g5", grade=5)), f"/student/portfolio?category={category}")
+    assert "data-lock-notice" not in page and "專四開放" not in page and "專五開放" not in page
 
 
 @pytest.mark.parametrize("category", ["internship", "project"])
@@ -244,7 +237,7 @@ def test_locked_pages_still_open_for_viewing_and_adding(tmp_path, category):
     """12-01 使用者：「還是讓他看好了，不然都不能用」——還沒到年級照樣看得到、可以先新增；提示用鎖頭。"""
     client = login(_app(tmp_path, grade=3))
     page = _html(client, f"/student/portfolio?category={category}")
-    assert f"/student/portfolio/new?category={category}" in page and "🔒" in page and "先看、先記錄" in page
+    assert f"/student/portfolio/new?category={category}" in page and "🔒" not in page  # 12-01：沒有鎖頭
     assert client.get(f"/student/portfolio/new?category={category}").status_code == 200
 
 
@@ -263,7 +256,7 @@ def test_phone_bottom_bar_and_my_files_bubbles(tmp_path):
     bubbles = page.split('id="v3-bubbles"', 1)[1].split('data-v3-bubbles-scrim', 1)[0]
     assert re.findall(r'class="v3-bubble__text">([^<]+)<', bubbles)[:8] == [
         "成績單", "檢定證照", "課程學習成果", "企業實習", "實務專題", "競賽／獎狀", "幹部、社團、志工", "作品集"]
-    assert re.findall(r'class="v3-bubble is-locked"[^>]*data-lock-title="([^"]+)"', bubbles) == ["企業實習", "實務專題"]
+    assert "v3-bubble is-locked" not in bubbles  # 12-01：全部開放，手機選單也沒有鎖頭
 
 
 @pytest.mark.parametrize("width", [375])
@@ -426,8 +419,8 @@ def test_resume_text_undo_shortcut_and_resize(browser, tmp_path):
         area.click()
         page.keyboard.press("Control+End")
         page.keyboard.type("X")
-        # 12-01：專五唯讀第一次打字會跳「這裡打的字不會存」視窗，按「知道了」後回到原本的格子繼續打
-        page.click("[data-resume-notsaved-ok]")
+        # 12-01 使用者：專五也能改，不再跳「這裡打的字不會存」視窗
+        assert page.locator("[data-resume-notsaved-ok]:visible").count() == 0
         page.keyboard.press("Control+End")
         page.keyboard.type("YZ")
         page.wait_for_timeout(1100)

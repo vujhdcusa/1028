@@ -53,8 +53,9 @@ from tests.test_internship_resume_draft import app as resume_app, login as resum
 def test_t02_grade_five_resume_hides_bio_generate_button(resume_app):
     _grade(resume_app, 5)
     page = resume_login(resume_app, "stu").get("/student/internship-resume").get_data(as_text=True)
-    assert not re.search(r"data-bio-generate(?![-\w])", page)
-    assert "data-bio-closed-reason" in page and "專五起實習履歷是唯讀" in page
+    # 12-01 使用者：專五也能改（只是不送導師），所以產生自傳的按鈕照常出現
+    assert re.search(r"data-bio-generate(?![-\w])", page)
+    assert "專五起實習履歷是唯讀" not in page
 
 
 def test_t02_grade_four_resume_keeps_bio_generate_button(resume_app):

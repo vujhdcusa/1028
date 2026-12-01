@@ -44,8 +44,13 @@ STUDENT_LOCKS = {
 }
 
 
+UNLOCK_ALL = True  # 12-01 使用者決定：「鎖頭拿掉，全部都開給學生用」。STUDENT_LOCKS 保留，改回 False 就恢復上鎖
+
+
 def student_locks(user):
-    """{項目名稱: (開放年級, 說明)}，只列出這位學生現在還沒到年級的。"""
+    """{項目名稱: (開放年級, 說明)}，只列出這位學生現在還沒到年級的。UNLOCK_ALL 打開時一律回傳空的（全部開放）。"""
+    if UNLOCK_ALL:
+        return {}
     grade = student_grade(user)
     if grade is None:
         return {}

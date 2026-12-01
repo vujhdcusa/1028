@@ -50,14 +50,21 @@ def empty():
     }
 
 
-def latest_row(student):
-    return (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
-            .order_by(LearningProfileOutput.id.desc()).first())
+PRIVATE_KEY = "_private"  # 12-01 使用者：專五也能改，但不送導師；專五存的版本標這個，導師端略過
 
 
-def load(student):
+def latest_row(student, for_teacher=False):
+    """最新一筆草稿。for_teacher＝True 時略過專五以後學生自己存的版本（導師看到的仍是專四最後那一份）。"""
+    query = (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
+             .order_by(LearningProfileOutput.id.desc()))
+    if not for_teacher:
+        return query.first()
+    return next((row for row in query.all() if not (row.content_json or {}).get(PRIVATE_KEY)), None)
+
+
+def load(student, for_teacher=False):
     """最新草稿；沒有就是空白。缺的欄位補預設值，舊草稿改版後也不會壞。"""
-    row = latest_row(student)
+    row = latest_row(student, for_teacher)
     base = empty()
     if row:
         for key, value in (row.content_json or {}).items():
@@ -122,9 +129,9 @@ def auto_fill_images(student, draft):
     return draft
 
 
-def saved_choices(student):
+def saved_choices(student, for_teacher=False):
     """上次儲存的證照、經歷、自傳文字選擇；沒有存過回傳 None。"""
-    row = latest_row(student)
+    row = latest_row(student, for_teacher)
     return (row.content_json or {}).get("choices") if row else None
 
 
@@ -263,9 +270,12 @@ def parse(form, student):
     return draft
 
 
-def save(student, draft, choices=None):
-    """存成新的一筆；choices 是證照與自傳的選擇（internship_resume.read_choices 的結果）。"""
+def save(student, draft, choices=None, private=False):
+    """存成新的一筆；choices 是證照與自傳的選擇（internship_resume.read_choices 的結果）。
+    private＝True（專五以後）：只有學生自己看得到，不送導師。"""
     content = dict(draft)
+    if private:
+        content[PRIVATE_KEY] = True
     if choices is not None:
         content["choices"] = {
             "credentials": [{"id": c["id"], "column": c["column"]} for c in choices["credentials"]],

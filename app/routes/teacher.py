@@ -299,12 +299,12 @@ def internship_resume_view(student_id):
     if share_note:  # 11-26 使用者：專四才給導師看實習履歷
         return render_template("teacher_internship_resume.html", user=teacher, student=student, share_note=share_note,
                                draft={}, saved=None, saved_at=None, drafts=drafts)
-    row = drafts.latest_row(student)
+    row = drafts.latest_row(student, for_teacher=True)  # 12-01：專五以後學生自己存的版本不給導師
     from app.services import internship_uploads
     return render_template("teacher_internship_resume.html", user=teacher, student=student,
-                           draft=drafts.load(student), saved=drafts.saved_choices(student),
+                           draft=drafts.load(student, for_teacher=True), saved=drafts.saved_choices(student, for_teacher=True),
                            saved_at=row.created_at if row else None, drafts=drafts, share_note=None,
-                           uploads=internship_uploads.list_for(student))
+                           uploads=internship_uploads.list_for(student, for_teacher=True))
 
 
 def _student_upload(student_id, upload_id):
@@ -315,7 +315,8 @@ def _student_upload(student_id, upload_id):
     if not student or not can_view_student(teacher, student) or student_rules.internship_share_note(student):
         abort(403)
     row = db.session.get(LearningProfileOutput, upload_id)
-    if not row or row.output_type != internship_uploads.OUTPUT_TYPE or row.student_id != student.id:
+    if (not row or row.output_type != internship_uploads.OUTPUT_TYPE or row.student_id != student.id
+            or (row.content_json or {}).get("_private")):
         abort(404)
     return teacher, student, row
 

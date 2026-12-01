@@ -24,7 +24,7 @@ from app.services.eligibility_service import normalize_course_name
 from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, GRADE_LABELS, MAP_FOLDER_OF
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "content" / "internship_resume_template.docx"
-OPEN_FROM_GRADE = 4
+OPEN_FROM_GRADE = 1  # 12-01 使用者決定全部開放給學生（原本專四上才開放、之前只能試填不存檔）
 
 # 學校格式「相關證照」的四欄
 COLUMNS = [("labor", "勞動部"), ("international", "國際證照"), ("domestic", "國內證照"), ("other", "其他證照")]

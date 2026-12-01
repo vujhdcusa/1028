@@ -1,3 +1,11 @@
+## 2026-12-01 深夜｜Claude｜學生端拿掉年級鎖頭；實習履歷專五也能改但不送導師
+
+- 原因：使用者看了專三的「企業實習」頁，覺得上鎖又能新增很沒意義，決定「鎖頭拿掉，全部都開給學生用」；接著決定「專五也能改，只是不能送老師」。
+- 鎖頭：`app/services/staff_nav.py` 加 `UNLOCK_ALL = True`，`student_locks()` 一律回傳空的（側欄、手機選單、經歷頁上鎖說明都沒了；`STUDENT_LOCKS` 保留，改回 False 就恢復）。`internship_resume.OPEN_FROM_GRADE` 4→1（實習履歷從專一就能正式存檔，不再是試填）。`journey_home.RESUME_FROM_GRADE` 4→1（首頁按鈕從專一就有）。
+- 專五：`internship_resume_draft.save(..., private=True)` 與 `internship_uploads.save(..., private=True)` 在專五存的版本標 `_private`；`latest_row`／`load`／`saved_choices`／`list_for` 加 `for_teacher`，導師（`routes/teacher.py`）與科主任（`chief_student_view.py`）略過這些版本，導師開單一上傳檔也擋。`routes/student.py`：專五不再唯讀，存檔與上傳訊息改成「專五起修改的內容不送導師，導師看到的仍是你專四最後存的那一份」；專五也能用 AI 整理自傳。導師仍是專四起才看得到（`internship_share_note` 沒動）。
+- 沒動：「專五開放生成自傳」（備審自傳，和鎖頭是不同規則）。
+- 測試：新增 2 項（專五改了導師仍看專四版、專一可正式存檔）；18 項舊測試原本在檢查鎖頭、試填、專五唯讀，改成新規則。相關 7 個測試檔重跑 161 通過、1 略過，首頁測試檔 22 通過。
+
 ## 2026-12-01 深夜｜Claude｜學生問小助手時，一步一步顯示它怎麼查資料、送了什麼給 AI
 
 - 原因：使用者看了上一版的「管理員預覽」後說，要看的是系統到底餵給小助手什麼、它怎麼產出回答；而且應該直接做在學生端：學生一問，不是只看到轉圈，而是有一連串的過程。重現後發現：公開站沒有 Gemini 金鑰，走本機 Ollama（qwen2.5-coder:7b）路徑，系統固定只送「3 句說明＋問題＋查你的資料＋最多 4 段科上文件」，9 條規則的開場說明與缺件比對、查校系加權、自傳一致性檢查在這條路都沒用到；上一版的預覽列的是 Gemini 路徑的工具，和公開站實際不符。

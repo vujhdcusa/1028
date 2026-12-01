@@ -115,19 +115,15 @@ def test_resume_button_only_from_grade_four(app):
     assert "<span>產生學校格式的實習履歷</span>" in page
     assert "data-resume-later" not in page
 
+    # 12-01 使用者：「鎖頭拿掉，全部都開給學生用」——專三首頁也有按鈕，履歷頁可以正式存檔
     younger = _make_app(3)
     client = _login(younger)
     page = client.get("/student/dashboard").get_data(as_text=True)
-    assert 'href="/student/internship-resume"' not in page and "data-resume-later" in page
-    # 12-01 使用者：專四以前改成「試填」——看得到學校格式、可以下載 Word 看看，但不存檔、不傳給導師
-    preview = client.get("/student/internship-resume").get_data(as_text=True)
-    assert "data-resume-preview" in preview and "data-resume-form" in preview
-    assert 'value="save"' not in preview   # 沒有「儲存草稿」
+    assert 'href="/student/internship-resume"' in page and "data-resume-later" not in page
+    form = client.get("/student/internship-resume").get_data(as_text=True)
+    assert "data-resume-preview" not in form and 'value="save"' in form
     response = client.post("/student/internship-resume", data={"action": "save"})
-    assert response.status_code == 302 and "closed=1" in response.headers["Location"]
-    with younger.app_context():
-        from app.models import AuditLog
-        assert AuditLog.query.filter_by(action="student.internship_resume_save").count() == 0
+    assert response.status_code == 302 and "saved=1" in response.headers["Location"]
 
 
 def test_resume_page_lists_my_records_with_school_sections(app):
@@ -374,18 +370,18 @@ def test_desk_shows_both_actions_at_each_grade(app):
         # 11-26 使用者：專五起實習履歷唯讀，按鈕改成「查看我的實習履歷」
         assert ("查看我的實習履歷" if grade >= 5 else "產生學校格式的實習履歷") in actions
         assert "拼好拼圖、生成自傳" in actions
-        assert ('href="/student/internship-resume"' in actions) == (grade >= 4)
+        assert 'href="/student/internship-resume"' in actions  # 12-01 使用者：全部開放，每個年級都有
         assert ('href="/student/autobiography/overview"' in actions) == (grade >= 5)
         if grade < 5:
             assert "專五開放生成自傳" in actions
-        if grade < 4:
-            assert "專四上學期開放" in actions
+        assert "專四上學期開放" not in actions
 
 
 def test_dashboard_discloses_locked_actions_and_initially_hides_reset():
     page = _login(_make_app(3)).get("/student/dashboard").get_data(as_text=True)
-    assert page.count('aria-disabled="true" aria-describedby="desk-') == 2
-    assert page.count('class="desk-action-tip" role="tooltip"') == 2
+    # 12-01：實習履歷全部開放，只剩「專五開放生成自傳」那一顆是灰的
+    assert page.count('aria-disabled="true" aria-describedby="desk-') == 1
+    assert page.count('class="desk-action-tip" role="tooltip"') == 1
     assert 'data-desk-owner="' in page
     assert 'data-desk-reset hidden' in page
     assert 'class="route-legend"' in page

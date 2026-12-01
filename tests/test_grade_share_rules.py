@@ -21,7 +21,8 @@ def test_grade_three_resume_is_hidden_from_teacher(app):
     student_id = _grade(app, 4)
     login(app, "stu").post("/student/internship-resume", data={**FIELDS, "action": "save"})
     _grade(app, 3)
-    assert 'data-resume-form' not in login(app, "stu").get("/student/internship-resume").get_data(as_text=True)  # 學生端專四才開
+    # 12-01 使用者：學生端全部開放（專三也能填）；導師仍是專四起才看得到
+    assert 'data-resume-form' in login(app, "stu").get("/student/internship-resume").get_data(as_text=True)
     page = login(app, "t1").get(f"/teacher/students/{student_id}/internship-resume").get_data(as_text=True)
     assert "data-resume-share-note" in page and "專四開放給導師查看實習履歷" in page
     assert "測試路1號" not in page
@@ -65,14 +66,13 @@ def test_grade_five_resume_is_read_only_but_downloadable(app):
     _grade(app, 5)
     client = login(app, "stu")
     page = client.get("/student/internship-resume").get_data(as_text=True)
-    assert "data-resume-closed" in page and 'value="save"' not in page and "rz-reset-button" not in page
-    assert 'value="download"' in page
+    # 12-01 使用者：「拿掉，專五也能改，只是不能送老師」——專五照樣能存，但存的版本導師看不到
+    assert "data-resume-closed" not in page and 'value="save"' in page and 'value="download"' in page
     changed = {**FIELDS, "addr_2": "專五改過的地址"}
     assert client.post("/student/internship-resume", data={**changed, "action": "save"}).status_code == 302
-    assert client.post("/student/internship-resume/reset").status_code == 302
     download = client.post("/student/internship-resume", data={**changed, "action": "download"})
     assert download.status_code == 200 and "wordprocessingml" in download.mimetype
-    assert _resume_rows(app) == before  # 專五沒有存任何新版
+    assert _resume_rows(app) > before  # 專五存了新版（只有學生自己看得到）
     teacher = login(app, "t1").get(f"/teacher/students/{student_id}/internship-resume").get_data(as_text=True)
     assert "測試路1號" in teacher and "專五改過的地址" not in teacher
 
@@ -120,5 +120,5 @@ def test_phone_three_steps_keep_download_for_grade_four_and_five(app):
     assert "下載 Word（約 5 秒）" in page
     _grade(app, 5)
     page = login(app, "stu").get("/student/internship-resume").get_data(as_text=True)
-    assert "data-resume-closed" in page and 'value="save"' not in page
+    assert "data-resume-closed" not in page and 'value="save"' in page  # 12-01：專五也能存
     assert page.count('value="download"') == 2  # 電腦版工具列一顆、窄版底部一顆

@@ -161,9 +161,10 @@ def test_real_pdf_is_shown_as_page_images(tmp_path):
 
 
 def test_preview_page_warns_that_typing_is_not_saved(tmp_path):
+    # 12-01 使用者：全部開放，專三打的字也會存，不再出現「不會存起來」
     young = _make_app(tmp_path, grade=3)
     page = _client(young, "fake-stu").get("/student/internship-resume").get_data(as_text=True)
-    assert "data-resume-notsaved" in page and "不會存起來" in page and "上傳我改好的履歷" in page
+    assert "data-resume-notsaved" not in page and "上傳我改好的履歷" in page
     normal = _make_app(tmp_path / "g4", grade=4)
     assert "data-resume-notsaved" not in _client(normal, "fake-stu").get("/student/internship-resume").get_data(as_text=True)
 
@@ -179,5 +180,9 @@ def test_upload_rejects_wrong_files_and_preview_students(tmp_path):
     # 12-01 使用者補充：還沒到專四（試填）也能上傳；專五唯讀不收
     young = _make_app(tmp_path / "g3", grade=3)
     assert "upload=ok" in _post(_client(young, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]
+    # 12-01 使用者：專五也能上傳，只是導師看不到這一份
     senior = _make_app(tmp_path / "g5", grade=5)
-    assert "upload=closed" in _post(_client(senior, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]
+    assert "upload=ok" in _post(_client(senior, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]
+    with senior.app_context():
+        rows = LearningProfileOutput.query.filter_by(output_type=internship_uploads.OUTPUT_TYPE).all()
+        assert rows and all(row.content_json.get("_private") for row in rows)
