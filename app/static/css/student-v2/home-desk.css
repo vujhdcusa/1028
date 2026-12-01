@@ -3272,7 +3272,7 @@ html[data-theme="dark"] .dsheet--thick {
 .desk__me { top: 50%; }
 
 @media (max-width: 720px) {
-  .dsheet { width: 27%; aspect-ratio: 1 / 1.05; }
+  .dsheet { width: min(27%, 112px); aspect-ratio: 1 / 1.05; }   /* 12-01：桌子縮小後，寬一點的手機或窄視窗紙會到 175px、幾乎動不了，最大 112px */
   .dsheet__face { font-size: 12px; }
   .desk__me { top: 30%; width: 3rem; }
   .desk__center { width: auto; }

@@ -44,3 +44,16 @@ def test_every_page_loads_image_editor_for_image_uploads(tmp_path):
 def test_perf_toast_leaves_quickly():
     js = open("app/static/js/perf-guard.js", encoding="utf-8").read()
     assert "}, 6000);" in js and "}, 15000);" not in js
+
+
+def test_no_sitewide_is_dragging_rule_moves_home_sheets():
+    # 12-01 使用者：「拉的時候會突然間隔一大段，文件跑到右半邊」——nav-edit.css 寫了全站的 .is-dragging { position: relative }，
+    # 首頁的紙一拖就從絕對定位變成相對定位。任何樣式檔都不能再有沒限定範圍、會改 position 的 .is-dragging
+    import pathlib
+    import re
+    for css in pathlib.Path("app/static/css").rglob("*.css"):
+        text = css.read_text(encoding="utf-8")
+        for rule in re.finditer(r"(^|\})\s*([^{}]*)\{([^}]*)\}", text):
+            selectors = [sel.strip() for sel in rule.group(2).split(",")]
+            if "position" in rule.group(3) and any(sel == ".is-dragging" for sel in selectors):
+                raise AssertionError(f"{css}: 全站 .is-dragging 會改 position")

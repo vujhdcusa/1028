@@ -45,9 +45,10 @@
   background: var(--card, #fff); color: var(--ink, #334155); cursor: pointer; font-size: .9rem;
 }
 .nav-edit__moves button:hover { border-color: var(--accent, #2563eb); color: var(--accent, #2563eb); }
-.is-dragging { opacity: .9; box-shadow: 0 8px 22px rgba(15, 23, 42, .2); position: relative; z-index: 2; }
-.is-dragging > .nav-edit__row .nav-edit__grip { cursor: grabbing; }
-.is-moved { animation: nav-edit-moved .45s ease-out; }
+/* 12-01：原本寫成全站的 .is-dragging（每頁都會載入這個檔），首頁拖紙時紙被改成 position: relative，一拖就跳到右半邊。只套在調整選單視窗裡 */
+.nav-edit .is-dragging { opacity: .9; box-shadow: 0 8px 22px rgba(15, 23, 42, .2); position: relative; z-index: 2; }
+.nav-edit .is-dragging > .nav-edit__row .nav-edit__grip { cursor: grabbing; }
+.nav-edit .is-moved { animation: nav-edit-moved .45s ease-out; }
 @keyframes nav-edit-moved { from { background: color-mix(in srgb, var(--accent, #2563eb) 16%, transparent); } }
 .nav-edit__msg { margin: 6px 18px 0; min-height: 1.2em; font-size: .88rem; color: var(--accent, #2563eb); }
 .nav-edit__foot { display: flex; align-items: center; gap: 8px; padding: 10px 18px 16px; border-top: 1px solid var(--line, #e5e7eb); margin-top: 6px; }

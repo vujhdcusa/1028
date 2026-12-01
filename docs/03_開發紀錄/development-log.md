@@ -1,3 +1,13 @@
+﻿## 2026-12-01｜Claude｜首頁的紙一拖就跳到右半邊（真正原因）
+
+- 使用者：「拉的時候會突然間隔一大段，然後文件會跑到右半邊。」（上一則「彈回去」的修正沒有解決）
+- 原因：`app/static/css/layout-v3/nav-edit.css`（11-29 調整選單排列）寫了沒限定範圍的 `.is-dragging { position: relative; }`，這個檔每頁都載入；首頁的紙一開始拖會加上 `is-dragging`，紙就從絕對定位變成相對定位，起點算錯（實測滑鼠只移 56px，紙跳了 292px），一路被推到右邊緣。之前用滑鼠測「拖得動」只看放開後有沒有動，沒看到中間的跳動。
+- 修改：
+  - `app/static/css/layout-v3/nav-edit.css`：`.is-dragging`、`.is-moved` 只套在 `.nav-edit` 視窗裡。
+  - `app/static/css/student-v2/home-desk.css`：手機版紙最大 112px（窄視窗原本 27% 會到 175px，桌子縮小後幾乎沒有空間移動）。
+  - `tests/test_home_tidy_1201.py`：加檢查，任何樣式檔不能再有全站、會改 position 的 `.is-dragging`。
+- 驗證：本機測試站 5170 內建瀏覽器（寬 703、滑鼠）記錄拖曳過程：滑鼠往左 98px，紙跟著平順移動、沒有跳；拖曳中 `position` 維持 `absolute`。`test_nav_prefs`、`test_home_tidy_1201`、`test_desk_list` 共 22 項通過。截圖確認紙排成三欄、有空間。
+
 ## 2026-12-01 深夜｜Claude｜小助手問到校系時用系統裡的校系資料回答
 
 - 原因：使用者請我問小助手「北商特色是什麼？」，回答是「資料裡沒有寫到」。系統裡有北商資管的評分項目、招生簡章重點與出處，但本機 AI 路徑只送學生概況與科上文件，從來沒送校系資料（只有 Gemini 路徑的工具會用到）。
