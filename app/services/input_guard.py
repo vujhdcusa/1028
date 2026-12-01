@@ -144,6 +144,15 @@ FILE_SIGNATURES = {
 }
 
 
+IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif", "bmp"}
+
+
+def is_image_content(data):
+    """內容開頭是不是常見圖片格式（PNG、JPG、GIF、BMP、WebP）。"""
+    return (data.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a", b"BM"))
+            or (data.startswith(b"RIFF") and data[8:12] == b"WEBP"))
+
+
 def check_file_content(filename, data):
     """12-01 使用者決定：上傳時核對檔案內容和副檔名一致（例如 exe 改名成 .pdf 會被擋）；空檔也擋。
     沒列在 FILE_SIGNATURES 的副檔名（例如 txt）只擋空檔。"""
@@ -151,6 +160,10 @@ def check_file_content(filename, data):
         raise ValueError("這個檔案是空的，請換一個檔案再上傳。")
     extension = str(filename or "").rsplit(".", 1)[-1].lower()
     signatures = FILE_SIGNATURES.get(extension)
+    # 12-01 實測：使用者測試資料夾有兩張圖是 WebP 內容、副檔名 .png（手機或通訊軟體另存常見），被擋下。
+    # 圖片類只要內容真的是圖片就收，不管副檔名寫的是哪一種圖片格式。
+    if extension in IMAGE_EXTENSIONS and is_image_content(data):
+        return
     if signatures and not any(data.startswith(signature) for signature in signatures):
         raise ValueError(f"檔案內容和副檔名（.{extension}）不符，請上傳原始檔案，不要只改副檔名。")
     if extension == "txt" and b"\x00" in data[:4096]:

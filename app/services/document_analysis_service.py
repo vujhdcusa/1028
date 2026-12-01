@@ -919,6 +919,21 @@ def _looks_like_certificate(file_path, engine):
     return kind in CERTIFICATE_KINDS or any(word in (second.get("raw_text") or "") for word in CREDENTIAL_WORDS)
 
 
+def _unreadable_transcript_reason(file_path, engine):
+    """成績單那一格整份讀不到課程時，用證照的方式重讀一次，看得出是什麼就回傳說明；看不出來回傳 None。
+    （12-01 實測：傳無關照片或證件，只顯示「未辨識到可確認的資料」，學生不知道是傳錯東西）"""
+    from app.services.ocr_pipeline import analyze
+    try:
+        second = analyze("credential", file_path, engine)
+    except RuntimeError:
+        return None
+    text = second.get("raw_text") or ""
+    kind = (second.get("credential_analysis") or {}).get("document_kind")
+    if kind in CERTIFICATE_KINDS or any(word in text for word in CREDENTIAL_WORDS):
+        return WRONG_TRANSCRIPT_SLOT
+    return wrong_slot_message("transcript", {"raw_text": text, "courses": []})
+
+
 def _checked_slot(document_type, result, text=None):
     message = wrong_slot_message(document_type, {**result, "raw_text": result.get("raw_text") or text or ""})
     if message:
@@ -964,9 +979,11 @@ def analyze_document(document_type, file_path, provider_name="fake", ocr_engine=
         try:
             result = analyze(document_type, file_path, engine)
         except RuntimeError:
-            # 整份讀不到課程時，若其實是證照，告訴學生放錯格（比「未辨識到資料」清楚）
-            if document_type == "transcript" and _looks_like_certificate(file_path, engine):
-                raise RuntimeError(WRONG_TRANSCRIPT_SLOT) from None
+            # 整份讀不到課程時，若其實是證照、證件或無關的圖，明講原因（比「未辨識到資料」清楚）
+            if document_type == "transcript":
+                reason = _unreadable_transcript_reason(file_path, engine)
+                if reason:
+                    raise RuntimeError(reason) from None
             raise
         if (document_type == "transcript" and len(result.get("courses") or []) <= 1
                 and _looks_like_certificate(file_path, engine)):
