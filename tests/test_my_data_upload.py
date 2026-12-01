@@ -46,8 +46,13 @@ def test_internship_accepts_pptx(tmp_path):
 def test_activity_rejects_pptx(tmp_path):
     app = make_app(tmp_path)
     portfolio_id = make_record(app, "activity")
-    response = post_pptx(login(app), portfolio_id)
-    assert response.status_code == 400
+    client = login(app)
+    response = post_pptx(client, portfolio_id)
+    # 12-02 走查第 24 項：擋下後回編輯頁並說明可以傳的格式
+    assert response.status_code == 302
+    assert "檔案格式不支援" in client.get(response.location).get_data(as_text=True)
+    with app.app_context():
+        assert PortfolioEvidence.query.filter_by(portfolio_id=portfolio_id).count() == 0
 
 
 def test_default_upload_limit_is_30mb(tmp_path, monkeypatch):

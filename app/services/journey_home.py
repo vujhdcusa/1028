@@ -110,27 +110,32 @@ def _bump(row, col, kind):
     return 1 if (row * 7 + col * 5 + row * col * 3 + kind * 11) % 3 else -1
 
 
+UNSORTED_LABEL = "年級未定"
+
+
 def table_pieces(journey):
     """五年全部資料，一筆一片：位置、角度依資料的穩定 id 雜湊決定；形狀依拼好時的格子決定，相鄰片咬合。"""
     items = []
-    for year in journey["years"]:
+    # 12-02 走查（清單第 17 項）：學年選「還不確定」的資料原本不上桌，新增後首頁筆數、桌面都沒變；改成也放上桌，標「年級未定」
+    unsorted = {"grade": None, "categories": journey.get("unsorted") or {}}
+    for year in [*journey["years"], unsorted]:
         for key in CATEGORY_KEYS:
             seen = {}
             if key == "grades":
                 # 成績一年一片（11-04 實測：一門課一片，上傳成績單後一次冒出 89 片）
-                courses = year["categories"][key]
+                courses = year["categories"].get(key) or []
                 if courses:
                     items.append({
                         "id": f"grades-{year['grade']}",
                         "key": key,
                         "label": PIECE_LABELS[key],
-                        "grade_label": GRADE_LABELS[year["grade"]],
-                        "title": f"{GRADE_LABELS[year['grade']]}成績 {len(courses)} 門課",
+                        "grade_label": GRADE_LABELS.get(year["grade"], UNSORTED_LABEL),
+                        "title": f"{GRADE_LABELS.get(year['grade'], UNSORTED_LABEL)}成績 {len(courses)} 門課",
                         "detail": "、".join(course["title"] for course in courses[:8]) + ("……" if len(courses) > 8 else ""),
                         "size": len(courses),
                     })
                 continue
-            for item in year["categories"][key]:
+            for item in year["categories"].get(key) or []:
                 title = item.get("title") or ""
                 # 片的 id＝資料來源＋資料庫編號（改標題、換年級都不變）；沒有編號的假資料才退回用標題
                 if item.get("id"):
@@ -143,7 +148,7 @@ def table_pieces(journey):
                     "key": key,
                     # 走查 R7：便條文字用原始分類（實習不再標成活動）；顏色仍跟著 key
                     "label": NOTE_LABELS.get(item.get("category")) or PIECE_LABELS[key],
-                    "grade_label": GRADE_LABELS[year["grade"]],
+                    "grade_label": GRADE_LABELS.get(year["grade"], UNSORTED_LABEL),
                     "title": title,
                     "detail": item.get("detail") or "",
                 })

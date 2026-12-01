@@ -1,0 +1,6 @@
+/* 12-02 走查（清單第 19 項）：校系卡展開後「設為目標校系」移到最前面。
+   手機單欄時直接排在第一行；電腦兩欄時仍放在右欄頂端（和原本位置一樣在右邊），左欄是採計項目。 */
+@media (min-width: 701px) {
+  .target-program__detail > .target-program__actions--top { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+  .map-program__detail .target-program__detail > .target-program__actions--top { grid-column: auto; grid-row: auto; }
+}

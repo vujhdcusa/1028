@@ -3,6 +3,7 @@
    學生端：同一個位置只放一個主要按鈕（送導師／改好重送）；導師端只看進度，不放按鈕（導師的決定在頁面底部）。
    參數：review＝最新送審紀錄（可為 none）、draft＝目前自傳草稿、program＝校系、viewer＝"student" 或 "teacher"、
    next＝送出後回哪一頁（"bio" 回自傳頁；不給就回備審頁）。不新增資料表欄位，只讀既有的 review.status／snapshot_json。 #}
+{# 12-02 走查（清單第 27 項）：備審頁的「送導師確認」原本直接送出；自傳頁有自己的送出前檢查（next="bio"），備審頁改成先確認一次。 #}
 {% macro review_track(review, draft, program, viewer="student", next=none, closed_note=none, version=none) %}
 {% set sent = (review.snapshot_json or {}).get('autobiography') if review else none %}
 {% set changed = review and draft and (not sent or sent.output_id != draft.id) %}
@@ -56,7 +57,7 @@
       {% if closed_note %}
         <p class="small muted">{{ closed_note }}</p>
       {% elif not review or (st == "needs_revision") or changed %}
-      <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="review-track__action"{% if blank_n %} data-confirm="草稿還有 {{ blank_n }} 處【請補】沒填。確定要先送給導師嗎？"{% endif %}>
+      <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="review-track__action"{% if blank_n %} data-confirm="草稿還有 {{ blank_n }} 處【請補】沒填。確定要先送給導師嗎？"{% elif next != "bio" %} data-confirm="確定要把「{{ program.school_name }} {{ program.department_name }}」的備審送給導師確認嗎？送出後導師會收到通知。"{% endif %}>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         {% if not review %}

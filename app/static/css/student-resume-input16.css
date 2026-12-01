@@ -1,0 +1,12 @@
+/* 12-02 走查（清單第 43 項）：iPhone 的輸入框字級小於 16px 時，一點下去整個畫面會自動放大。
+   手機、平板（899px 以下）螢幕上編輯時，實習履歷紙面上的輸入框一律 16px；
+   只限 screen，列印與下載的 Word 字級不變（A4 紙面其他文字也不變）。 */
+@media screen and (max-width: 899.98px) {
+  html body[data-page="student-internship-resume"] .rz-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) {
+    font-size: 16px !important;
+  }
+  /* 學分格原本用 font: inherit !important（跟紙面同字級），要寫得更明確才蓋得過 */
+  html[data-ui] body[data-page="student-internship-resume"] .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input {
+    font-size: 16px !important;
+  }
+}

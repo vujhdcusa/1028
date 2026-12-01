@@ -54,15 +54,26 @@ def fields(form, keep=(), keep_time=None):
     title = (form.get("title") or "").strip()
     day = _date(form.get("day"))
     category = form.get("category")
-    if not title or len(title) > 120 or day is None or category not in CREATABLE:
-        raise ValueError("請填寫行程名稱、日期和分類。")
+    # 12-02 走查（清單第 16 項）：分開說明是哪一欄不對，不再一律「請填寫行程名稱、日期和分類」
+    if not title:
+        raise ValueError("請填寫行程名稱。")
+    if len(title) > 120:
+        raise ValueError("行程名稱最多 120 字。")
+    if day is None:
+        raise ValueError("請選擇有效的開始日期。")
+    if category not in CREATABLE:
+        raise ValueError("請從選單選擇分類。")
     # 12-01 使用者決定：不能選已經過去的日子（只收今天起十年內）；編輯時原本的日期不改可以照存
     input_guard.check_upcoming(day, "日期", keep=keep)
     end_day = None
     if form.get("end_day"):
         end_day = _date(form.get("end_day"))
-        if end_day is None or end_day < day or (end_day - day).days > MAX_SPAN_DAYS:
-            raise ValueError("結束日期要在開始日期當天或之後，最長一年。")
+        if end_day is None:
+            raise ValueError("請選擇有效的結束日期。")
+        if end_day < day:
+            raise ValueError(f"結束日期（{end_day.isoformat()}）不能早於開始日期（{day.isoformat()}）。")
+        if (end_day - day).days > MAX_SPAN_DAYS:
+            raise ValueError("跨天的行程最長一年，請把結束日期提前。")
         if end_day == day:
             end_day = None
     start_time = _time(form.get("time"), "請填寫有效的開始時間。")

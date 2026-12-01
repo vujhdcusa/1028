@@ -279,7 +279,17 @@
             <span class="target-program__hint" title="查看採計與操作" aria-label="查看採計與操作">展開 ↓</span>
           </summary>
           <div class="target-program__detail">
-            {% if (added_program|default("")) == program.id|string and chosen %}<p class="flash target-program__added" role="status">已加入目標校系。可以繼續加下一個，或按下面「看還缺什麼」。</p>{% endif %}
+            {% if (added_program|default("")) == program.id|string and chosen %}<p class="flash target-program__added" role="status">已加入目標校系。可以繼續加下一個，或按「看還缺什麼」。</p>{% endif %}
+            {# 12-02 走查（清單第 19 項）：展開後卡片高 3330px，「設為目標校系」在最下面要捲 4 個螢幕；按鈕移到展開後第一行 #}
+            <div class="target-program__actions target-program__actions--top">
+              {% if chosen %}
+              <a data-feature-id="student-targets-open-gap" class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">看還缺什麼 →</a>
+              <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">取消目標校系</button></form>
+              {% else %}
+              <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit"{% if track == "twotech" and selected_programs|length >= preference_limit %} disabled{% endif %}>{{ ("二技志願已滿" if can_rank else "目標校系已滿") if track == "twotech" and selected_programs|length >= preference_limit else "設為目標校系" }}</button></form>
+              {% endif %}
+              {% if links[program.id] %}<p class="small">{% for link in links[program.id] %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>{% endif %}
+            </div>
             <div>
               <p class="muted small">{{ program.admission_year }} 學年度 · {{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}</p>
               {% if program.admission_category == "日間部申請入學" %}<p class="small muted">下列為書審內部比例，另計統測。</p>{% endif %}
@@ -297,15 +307,6 @@
               {% endif %}
               {% include "partials/portfolio_tips.html" %}
               {% else %}<p class="small muted">{% if track == "transfer" %}考試科目與資料需求請看招生簡章。{% else %}此校系的採計項目尚未列出，請看招生簡章。{% endif %}</p>{% endif %}
-            </div>
-            <div class="target-program__actions">
-              {% if chosen %}
-              <a data-feature-id="student-targets-open-gap" class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">看還缺什麼 →</a>
-              <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">取消目標校系</button></form>
-              {% else %}
-              <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><button class="button button--small button--line" type="submit"{% if track == "twotech" and selected_programs|length >= preference_limit %} disabled{% endif %}>{{ ("二技志願已滿" if can_rank else "目標校系已滿") if track == "twotech" and selected_programs|length >= preference_limit else "設為目標校系" }}</button></form>
-              {% endif %}
-              {% if links[program.id] %}<p class="small">{% for link in links[program.id] %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>{% endif %}
             </div>
           </div>
         </details>

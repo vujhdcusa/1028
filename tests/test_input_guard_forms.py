@@ -73,6 +73,7 @@ def test_empty_evidence_file_is_rejected(tmp_path):
         portfolio_id = Portfolio.query.one().id
     empty = client.post(f"/student/portfolio/{portfolio_id}/evidence", content_type="multipart/form-data",
                         data={"file": (io.BytesIO(b""), "award.pdf")})
-    assert empty.status_code == 400 and "檔案是空的" in empty.get_data(as_text=True)
+    # 12-02 走查第 24 項：佐證加不進去時回原頁說明（不再整頁錯誤頁）
+    assert empty.status_code == 302 and "檔案是空的" in client.get(empty.location).get_data(as_text=True)
     with app.app_context():
         assert PortfolioEvidence.query.count() == 0

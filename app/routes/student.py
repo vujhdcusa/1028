@@ -392,6 +392,9 @@ def _learning_profile_page(kind):
         course_groups=_course_groups(courses),
         credentials=credentials,
         record_state=learning_profile_state,
+        rule_year_range=(LEARNING_PROFILE_MIN_YEAR,
+                         graduation_check_service.academic_term(graduation_check_service.check_today())[0]),
+        rule_year_default=student_rules.admission_year_of(user),
     )
 
 
@@ -492,17 +495,31 @@ def learning_profile_upload_page():
                            next_path=safe_next(request.args.get("next")))
 
 
+LEARNING_PROFILE_MIN_YEAR = 100  # 課程規則最早的民國學年度（12-02 走查：填 1、-1 不能產生草稿）
+
+
 @student_bp.post("/student/learning-profile/generate")
 @role_required("student")
 def learning_profile_generate():
+    # 12-02 走查（清單第 5 項）：學年度限 100～今年學年度，錯誤用中文留在原頁；來源沒變就不重複產生草稿
+    from app.services.learning_profile_service import latest_outputs_match
+    user = get_current_user()
+    back = url_for("student.learning_profile", outputs=1, _anchor="outputs-title")
+    latest_year = graduation_check_service.academic_term(graduation_check_service.check_today())[0]
+    raw = (request.form.get("school_year") or "").strip()
     try:
-        school_year = int(request.form.get("school_year", ""))
-        if not 1 <= school_year <= 999:
+        school_year = int(raw)
+        if not LEARNING_PROFILE_MIN_YEAR <= school_year <= latest_year:
             raise ValueError
     except ValueError:
-        return "school_year is required", 400
-    generate_learning_profile_outputs(get_current_user(), school_year)
-    return redirect(url_for("student.learning_profile"))
+        flash(f"課程規則學年度請填 {LEARNING_PROFILE_MIN_YEAR}～{latest_year} 的民國學年度（你填的是「{raw[:10] or '空白'}」），草稿沒有產生。", "error")
+        return redirect(back)
+    if latest_outputs_match(user, school_year):
+        flash(f"{school_year} 學年度的成果草稿已經是最新的（成績、證照沒有變），沒有重複產生。", "info")
+        return redirect(back)
+    generate_learning_profile_outputs(user, school_year)
+    flash(f"已產生 {school_year} 學年度的 4 份成果草稿，列在下方。", "success")
+    return redirect(back)
 
 
 @student_bp.get("/student/journey.docx")
@@ -1825,7 +1842,9 @@ def evidence_upload(portfolio_id):
     external_url = request.form.get("external_url", "").strip()
     if external_url:
         if _link_error(external_url):
-            return _link_error(external_url), 400
+            session["evidence_link_draft"] = {"link_name": request.form.get("link_name", "")[:150],
+                                              "external_url": external_url[:500]}
+            return _evidence_error(portfolio, f"連結沒有加入：{_link_error(external_url)}（要以 https:// 開頭）。", "project-links-title")
         link_name = (request.form.get("link_name", "").strip() or external_url)[:150]
         link = PortfolioEvidence(
             portfolio_id=portfolio.id,
@@ -1846,17 +1865,17 @@ def evidence_upload(portfolio_id):
         return _after_evidence_upload(portfolio, link_name)
     uploaded = request.files.get("file")
     if not uploaded or not uploaded.filename:
-        return "file is required", 400
+        return _evidence_error(portfolio, "沒有收到檔案或網址：請選一個檔案，或貼上 https:// 開頭的網址。")
+    allowed = _evidence_extensions(portfolio.category)
     try:
-        allowed = _evidence_extensions(portfolio.category)
         safe_name = validate_upload_filename(uploaded.filename, allowed)
-    except ValueError as exc:
-        return render_template("student_input_error.html", message=f"檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。", back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
+    except ValueError:
+        return _evidence_error(portfolio, f"檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。")
     content = uploaded.read()
     try:  # 12-01 防呆：空檔、內容和副檔名不符（例如 exe 改名 .pdf）都擋
         input_guard.check_file_content(safe_name, content)
     except ValueError as error:
-        return render_template("student_input_error.html", message=str(error), back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
+        return _evidence_error(portfolio, f"檔案沒有加入：{error}")
     location = storage_service.save(content, owner_id=get_current_user().id, folder="", filename=safe_name)
     evidence = PortfolioEvidence(portfolio_id=portfolio.id, evidence_type="file", display_name=safe_name, file_path=location)
     db.session.add(evidence)
@@ -1921,6 +1940,17 @@ def awards():
     return render_template("student_awards.html", user=user, gallery=award_gallery(user),
                            award_groups=award_cards(user), view=view, competitions=competitions,
                            record_state=portfolio_state)
+
+
+def _evidence_error(portfolio, message, anchor="evidence-title"):
+    """12-02 走查（清單第 24 項）：佐證或連結加不進去時，不再整頁只剩一行字或英文；說明原因後回到原本的頁面。"""
+    flash(message, "error")
+    if request.form.get("return_to") == "list":
+        list_category = request.form.get("list_category")
+        if list_category and list_category == portfolio.category:
+            return redirect(_portfolio_list_url(portfolio.category, _anchor=f"record-{portfolio.id}"))
+        return redirect(url_for("student.portfolio_list", _anchor=f"record-{portfolio.id}"))
+    return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor=anchor))
 
 
 def _after_evidence_upload(portfolio, name):
@@ -2469,6 +2499,7 @@ def schedule():
     page = render_template(
         "student_schedule.html",
         user=user,
+        calendar_draft=session.pop("calendar_draft", None),
         calendar_url=calendar_url,
         google_ready=google_calendar_export.configured(current_app.config),
         month=schedule_month.build_month(month_events, month_first, selected_day, today),
@@ -2510,6 +2541,29 @@ def _calendar_redirect(day):
                             _anchor="month-detail", **filter_args))
 
 
+CALENDAR_DRAFT_KEYS = ("title", "label", "day", "end_day", "time", "end_time", "category", "color", "note",
+                       "source_url", "source_page")
+
+
+def _calendar_error(error, event_id=None, target_id=None, day=None):
+    """12-02 走查（清單第 16 項）：存不了時說原因、回到原本的表單，剛填的內容放回去（不再整頁變錯誤頁）。"""
+    draft = {key: (request.form.get(key) or "")[:500] for key in CALENDAR_DRAFT_KEYS}
+    draft.update(event_id=event_id, target_id=target_id, error=str(error))
+    session["calendar_draft"] = draft
+    flash(f"行程沒有存：{error}剛填的內容還在下面，改好再按一次儲存。", "error")
+    if target_id:
+        return redirect(url_for("student.schedule", _anchor=f"target-dates-{target_id}"))
+    if day is None:  # 新增：回到填的那一天（日期不對就回今天），讓「新增我的行程」表單出現
+        try:
+            day = date.fromisoformat(draft["day"])
+        except ValueError:
+            day = date.today()
+    _shown, filter_args = _calendar_filter(request.form)
+    anchor = f"event-form-{event_id}" if event_id else "new-calendar-event"
+    return redirect(url_for("student.schedule", month=day.strftime("%Y-%m"), day=day.isoformat(),
+                            _anchor=anchor, **filter_args))
+
+
 @student_bp.post("/student/calendar/events")
 @student_bp.post("/student/calendar/events/<int:event_id>")
 @role_required("student")
@@ -2525,7 +2579,7 @@ def calendar_event_save(event_id=None):
         values = student_calendar.fields(request.form, keep=(row.day,) if row else (),
                                          keep_time=(row.day, row.start_time) if row else None)
     except ValueError as error:
-        abort(400, description=str(error))
+        return _calendar_error(error, event_id=event_id, day=row.day if row else None)
     if row is None:
         row = StudentCalendarEvent(student_id=user.id, uid=uuid4().hex, **values)
         db.session.add(row)
@@ -2553,7 +2607,7 @@ def target_date_save(target_id):
     try:
         values = student_calendar.target_fields(request.form, target.program)
     except ValueError as error:
-        abort(400, description=str(error))
+        return _calendar_error(error, target_id=target.id)
     row = StudentCalendarEvent(student_id=user.id, uid=uuid4().hex, target_id=target.id, **values)
     db.session.add(row)
     db.session.flush()

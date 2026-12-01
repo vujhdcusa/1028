@@ -145,8 +145,8 @@ def test_legend_lists_each_category_with_a_checkbox(app):
 
 def test_bad_form_is_rejected_without_saving(app):
     client = login(app.test_client())
-    assert create(client, title="").status_code == 400
-    assert create(client, end_day="2026-12-01").status_code == 400
+    assert create(client, title="").status_code == 302  # 12-02：存不了改成回原頁並保留內容
+    assert create(client, end_day="2026-12-01").status_code == 302  # 12-02：存不了改成回原頁並保留內容
     assert StudentCalendarEvent.query.count() == 0
 
 
@@ -228,9 +228,9 @@ def test_target_date_rejects_bad_input_and_foreign_target(app):
     client = login(app.test_client())
     target_id = add_target("evt1", "X-001")
     foreign_id = add_target("evt2", "X-002")
-    assert add_date(client, target_id, label=" ").status_code == 400
-    assert add_date(client, target_id, day="2026-02-30").status_code == 400
-    assert add_date(client, target_id, label="x" * 61).status_code == 400
+    assert add_date(client, target_id, label=" ").status_code == 302  # 12-02：存不了改成回原頁並保留內容
+    assert add_date(client, target_id, day="2026-02-30").status_code == 302  # 12-02：存不了改成回原頁並保留內容
+    assert add_date(client, target_id, label="x" * 61).status_code == 302  # 12-02：存不了改成回原頁並保留內容
     assert add_date(client, foreign_id).status_code == 404
     assert StudentCalendarEvent.query.count() == 0
 
@@ -269,8 +269,8 @@ def test_target_date_supports_end_day_and_note_and_shows_in_detail(app):
     detail = page(client, "month=2026-12&day=2026-12-11")
     block = detail[detail.index("data-month-detail"):]
     assert "2026/12/10 至 2026/12/12" in block and "線上上傳" in block
-    assert add_date(client, target_id, end_day="2026-12-01").status_code == 400
-    assert add_date(client, target_id, note="x" * 501).status_code == 400
+    assert add_date(client, target_id, end_day="2026-12-01").status_code == 302  # 12-02：存不了改成回原頁並保留內容
+    assert add_date(client, target_id, note="x" * 501).status_code == 302  # 12-02：存不了改成回原頁並保留內容
 
 
 def test_past_days_are_shown_greyed_and_not_clickable(app):

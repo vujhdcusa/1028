@@ -3,8 +3,13 @@
 {% if tips %}
 <section class="sheet portfolio-tips" data-portfolio-tips aria-labelledby="portfolio-tips-{{ program.id }}">
   <div class="sheet__head">
-    <h3 id="portfolio-tips-{{ program.id }}">這所學校的備審，簡章這樣說</h3>
+    {# 12-02 走查（清單第 20 項）：校系資料是 116 學年度、這段提醒整理自 115 學年度簡章，原本沒寫清楚，看起來像資料錯誤 #}
+    {% set tip_year = (tips.source or '').split(' ')[0] %}
+    <h3 id="portfolio-tips-{{ program.id }}">這所學校的備審，{% if tip_year.isdigit() %}{{ tip_year }} 學年度{% endif %}簡章這樣說</h3>
   </div>
+  {% if tip_year.isdigit() and program.admission_year and tip_year|int != program.admission_year %}
+  <p class="small muted" data-tips-year-note>這段整理自 {{ tip_year }} 學年度簡章；這個校系的採計項目是 {{ program.admission_year }} 學年度資料。{{ program.admission_year }} 學年度簡章的備審規定公告後，以新簡章為準。</p>
+  {% endif %}
   <p><strong>{{ tips.summary }}</strong></p>
   <ul class="portfolio-tips__list">
     {% for tip in tips.tips %}

@@ -1,0 +1,9 @@
+/* 12-02 走查（清單第 25 項）：平板、手機一進實習履歷就是全頁編輯（.rz-layout 蓋滿畫面），
+   按「儲存草稿」後的成功／失敗訊息原本被 A4 紙蓋住看不到。全頁編輯時把訊息浮在頂端列下方，點一下收起。 */
+html.rz-zoom-on [data-rz-msg],
+html.rz-zoom-on .flash-stack {
+  position: fixed !important; z-index: 89 !important; top: 60px; left: 12px; right: 12px; margin: 0 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .3); cursor: pointer;
+}
+html.rz-zoom-on .flash-stack [data-rz-msg] { position: static !important; box-shadow: none; }
+[data-rz-msg].is-dismissed, .flash-stack.is-dismissed { display: none !important; }

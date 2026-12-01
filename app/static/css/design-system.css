@@ -947,7 +947,7 @@ fieldset.source-pick + .button { max-width: 100%; }
 .assistant__toggle:hover { background: var(--accent); }
 .assistant.is-open .assistant__toggle { display: none; }
 .assistant__dot { width: .6rem; height: .6rem; border-radius: 50%; background: #5ee08a; box-shadow: 0 0 0 3px rgb(94 224 138 / .25); }
-.assistant__panel { display: flex; flex-direction: column; width: min(400px, calc(100vw - 2rem)); height: min(620px, calc(100vh - 2.5rem)); background: var(--sheet); border: 1.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+.assistant__panel { display: flex; flex-direction: column; width: min(400px, calc(100vw - 2rem)); height: min(620px, calc(100vh - 2.5rem)); height: min(620px, calc(100dvh - 2.5rem)); background: var(--sheet); border: 1.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); } /* 12-02：100dvh＝手機實際可視高度，舊瀏覽器用前一行 100vh */
 .assistant__panel[hidden] { display: none; }
 .assistant__head { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1rem; background: var(--ink); color: var(--sheet); }
 .assistant__head small { display: block; font-size: var(--fs-xs); opacity: .75; }
@@ -1063,7 +1063,7 @@ html[data-theme="dark"] .sugg-del { color: #f0a08f; background: #3d2420; }
 
 
 /* ---------- 第一次登入的歡迎流程：一次一個畫面，像開機設定 ---------- */
-.welcome { min-height: 100vh; display: grid; grid-template-rows: 1fr auto; padding: 1.5rem; background: var(--paper); }
+.welcome { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; padding: 1.5rem; background: var(--paper); }
 .welcome__skip { position: absolute; top: 1.25rem; right: 1.5rem; margin: 0; }
 .welcome__skip button { background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; padding: .5rem; }
 .welcome__skip button:hover { color: var(--ink); }

@@ -46,7 +46,8 @@ def test_nutc_tips_show_on_targets_and_gap_page(app):
         program_id = program.id
     client = login(app, "stu")
     targets = client.get("/student/targets").get_data(as_text=True)
-    assert "data-portfolio-tips" in targets and "這所學校的備審，簡章這樣說" in targets
+    # 12-02 走查第 20 項：標題加上簡章學年度（例如「115 學年度簡章這樣說」）
+    assert "data-portfolio-tips" in targets and "這所學校的備審，" in targets and "簡章這樣說" in targets
     gap = client.get(f"/student/targets/{program_id}").get_data(as_text=True)
     assert "data-portfolio-tips" in gap
     assert "同分時先比" in gap and "（第64頁）" in gap
