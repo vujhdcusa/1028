@@ -300,9 +300,32 @@ def internship_resume_view(student_id):
         return render_template("teacher_internship_resume.html", user=teacher, student=student, share_note=share_note,
                                draft={}, saved=None, saved_at=None, drafts=drafts)
     row = drafts.latest_row(student)
+    from app.services import internship_uploads
     return render_template("teacher_internship_resume.html", user=teacher, student=student,
                            draft=drafts.load(student), saved=drafts.saved_choices(student),
-                           saved_at=row.created_at if row else None, drafts=drafts, share_note=None)
+                           saved_at=row.created_at if row else None, drafts=drafts, share_note=None,
+                           uploads=internship_uploads.list_for(student))
+
+
+@teacher_bp.get("/teacher/students/<int:student_id>/internship-resume/uploads/<int:upload_id>")
+@role_required("teacher")
+def internship_resume_upload_file(student_id, upload_id):
+    """12-01：導師下載學生自己上傳的實習履歷版本。"""
+    from app.models import LearningProfileOutput
+    from app.services import internship_uploads, student_rules
+    teacher = get_current_user()
+    student = db.session.get(User, student_id)
+    if not student or not can_view_student(teacher, student) or student_rules.internship_share_note(student):
+        abort(403)
+    row = db.session.get(LearningProfileOutput, upload_id)
+    if not row or row.output_type != internship_uploads.OUTPUT_TYPE or row.student_id != student.id:
+        abort(404)
+    path = internship_uploads.path_of(row)
+    if not path:
+        abort(404)
+    content = row.content_json
+    return send_file(path, as_attachment=True, download_name=content["name"],
+                     mimetype=internship_uploads.MIMETYPES[content["ext"]])
 
 
 @teacher_bp.get("/teacher/documents/<int:document_id>/view")

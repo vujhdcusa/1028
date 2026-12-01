@@ -67,6 +67,9 @@
 
   {% set d = draft %}
   {% if request.args.get("reset") %}<p class="notice" role="status">已清空，從空白重新填寫。之前存的版本仍保留{% if not share_note %}，導師看得到的是最新這份{% endif %}。</p>{% endif %}
+  <form id="rz-upload-form" method="post" action="{{ url_for('student.internship_resume_upload') }}" enctype="multipart/form-data" hidden>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  </form>
   <form id="rz-reset-form" method="post" action="{{ url_for('student.internship_resume_reset') }}" class="rz-reset rz-reset--hidden" data-confirm="確定要清空整份實習履歷、從空白重新填寫嗎？之前存的版本會保留，但畫面會回到空白。">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   </form>
@@ -442,6 +445,25 @@
           <div class="rz-tray" data-tray tabindex="0" aria-label="圖片收納匣，可貼上或拖入圖片"></div>
           <label class="button button--small button--line">選檔案<input type="file" accept="image/png,image/jpeg,image/webp" hidden multiple data-tray-file></label>
           <p class="small" role="status" data-tray-status></p>
+        </section>
+
+        {# 12-01 使用者：下載 Word 後在電腦上改好，可以把自己的版本上傳回系統記錄；每次另存，導師看得到。
+           檔案欄位與按鈕透過 form="rz-upload-form" 送到表單外面那個上傳表單（表單不能包表單）。 #}
+        <section data-for="basic transcript cert contest absence bio" class="rz-side__block" data-resume-uploads id="rz-uploads">
+          <h3>上傳我改好的履歷</h3>
+          {% if upload_state == "ok" %}<p class="notice" role="status">已上傳，存成新的一份紀錄；導師看得到。</p>
+          {% elif upload_state == "fail" %}<p class="alert" role="alert">沒有上傳成功：{% for message in get_flashed_messages(category_filter=["error"]) %}{{ message }}{% endfor %}</p>{% endif %}
+          {% if closed %}
+          <p class="small muted" data-no-tip>{% if preview %}專四開放後才能上傳。{% else %}專五起實習履歷是唯讀，不能再上傳新版本。{% endif %}</p>
+          {% else %}
+          <p class="small muted" data-no-tip>按「下載 Word」後在電腦上改好（例如自己排版、加內容），可以把最後的版本上傳回來記錄。收 Word 或 PDF，最多 10 MB；每次上傳都另存一份，舊的不會被蓋掉。</p>
+          <label class="button button--small button--line">選檔案<input type="file" name="resume_file" form="rz-upload-form" accept=".docx,.doc,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" hidden data-resume-upload-file></label>
+          <span class="small" data-resume-upload-name></span>
+          <button type="submit" form="rz-upload-form" class="button button--small" data-resume-upload-submit>上傳</button>
+          {% endif %}
+          {% if my_uploads %}
+          <ul class="rz-uploads">{% for row in my_uploads %}<li><a href="{{ url_for('student.internship_resume_upload_file', upload_id=row.id) }}">{{ row.content_json.name }}</a> <small class="muted">{{ row.created_at|taipei_time("%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB</small></li>{% endfor %}</ul>
+          {% endif %}
         </section>
       </div>
       </aside>

@@ -561,7 +561,51 @@ def internship_resume():
                            cloud_state=request.args.get("cloud", ""),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
                            fill_source=INTERNSHIP_SOURCE,
-                           share_note=student_rules.internship_share_note(user), closed=closed, preview=preview)
+                           share_note=student_rules.internship_share_note(user), closed=closed, preview=preview,
+                           my_uploads=_my_resume_uploads(user), upload_state=request.args.get("upload", ""))
+
+
+def _my_resume_uploads(user):
+    from app.services import internship_uploads
+    return internship_uploads.list_for(user)
+
+
+@student_bp.post("/student/internship-resume/upload")
+@role_required("student")
+def internship_resume_upload():
+    """12-01：學生下載 Word 改好後，把自己的版本上傳回系統記錄（每次都另存，不覆蓋）。專四前試填、專五唯讀不收。"""
+    from app.services import internship_resume as resume
+    from app.services import internship_uploads as uploads
+    from app.services.journey_service import current_grade
+    user = get_current_user()
+    profile = user.student_profile
+    grade = current_grade(profile.admission_year if profile else None) or 1
+    if not resume.is_open(grade) or resume.is_closed(grade):
+        return redirect(url_for("student.internship_resume", upload="closed"))
+    try:
+        row = uploads.save(user, request.files.get("resume_file"))
+    except uploads.UploadError as error:
+        flash(str(error), "error")
+        return redirect(url_for("student.internship_resume", upload="fail"))
+    db.session.flush()
+    audit_service.record(user, "student.internship_resume_upload", "learning_profile_output", row.id,
+                         {"name": row.content_json["name"], "size": row.content_json["size"]})
+    db.session.commit()
+    return redirect(url_for("student.internship_resume", upload="ok"))
+
+
+@student_bp.get("/student/internship-resume/uploads/<int:upload_id>")
+@role_required("student")
+def internship_resume_upload_file(upload_id):
+    from app.services import internship_uploads as uploads
+    row = db.session.get(LearningProfileOutput, upload_id)
+    if not row or row.output_type != uploads.OUTPUT_TYPE or row.student_id != get_current_user().id:
+        abort(404)
+    path = uploads.path_of(row)
+    if not path:
+        abort(404)
+    content = row.content_json
+    return send_file(path, as_attachment=True, download_name=content["name"], mimetype=uploads.MIMETYPES[content["ext"]])
 
 
 @student_bp.post("/student/internship-resume/reset")

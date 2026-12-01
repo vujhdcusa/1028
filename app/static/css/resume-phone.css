@@ -36,6 +36,10 @@
   }
 }
 
+/* 12-01 上傳我改好的履歷 */
+body[data-page="student-internship-resume"] [data-resume-uploads] .button { min-height: 44px; display: inline-flex; align-items: center; }
+body[data-page="student-internship-resume"] .rz-uploads { margin: 8px 0 0; padding-left: 1.1rem; display: grid; gap: 4px; overflow-wrap: anywhere; }
+
 /* ---------- 手機、平板窄版 ---------- */
 @media (max-width: 899px) {
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] [data-phone-only] { display: block !important; }

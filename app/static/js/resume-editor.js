@@ -780,6 +780,21 @@
   }
 })();
 
+/* 12-01：上傳自己改好的履歷——選好檔案後顯示檔名；沒選檔案不送出 */
+(() => {
+  const input = document.querySelector("[data-resume-upload-file]");
+  const name = document.querySelector("[data-resume-upload-name]");
+  const submit = document.querySelector("[data-resume-upload-submit]");
+  if (!input || !submit) return;
+  const refresh = () => {
+    const file = input.files && input.files[0];
+    if (name) name.textContent = file ? file.name : "還沒選檔案";
+    submit.disabled = !file;
+  };
+  input.addEventListener("change", refresh);
+  refresh();
+})();
+
 /* 2026-12-01 使用者：自傳四段之外可以「＋ 新增段落」（最多 6 段，和後端 EXTRA_LIMIT 一樣）；按「儲存草稿」或下載才算數 */
 (() => {
   const box = document.querySelector("[data-bio-extras]");

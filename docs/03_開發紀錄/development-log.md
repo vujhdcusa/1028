@@ -1,4 +1,11 @@
-﻿## 2026-12-01｜Claude｜企業實習頁「?」加有哪些實習公司、怎麼媒合放榜
+﻿## 2026-12-01｜Claude｜實習履歷可以上傳自己改好的版本
+
+- 使用者：「讓學生下載 Word 之後能上傳他們自己寫好的範本到系統上記錄」。
+- 做法：實習履歷右邊「我的資料」最下面「上傳我改好的履歷」；收 Word（.docx／.doc）或 PDF，最多 10 MB，檢查檔案開頭不是只看副檔名；每次上傳另存一筆（`learning_profile_outputs`，output_type＝`internship_resume_upload`），舊的保留不刪；檔案放 `UPLOAD_FOLDER/internship-resume-uploads/<學生編號>/`，存檔用隨機名。本人與看得到這位學生的導師可以下載；導師的學生實習履歷頁多「學生上傳的版本」。專四前試填、專五唯讀不能上傳（和存檔規則一致）。不送 AI、不讀內容。
+- 修改檔案：新增 `app/services/internship_uploads.py`、`tests/test_resume_uploads.py`；修改 `app/routes/student.py`、`app/routes/teacher.py`、`app/templates/student_internship_resume.html`、`app/templates/teacher_internship_resume.html`、`app/static/js/resume-editor.js`、`app/static/css/resume-phone.css`。
+- 驗證：上傳與實習履歷相關測試 73 項通過；測試站專三帳號看到「專四開放後才能上傳」，1280 寬沒有左右捲動。
+
+## 2026-12-01｜Claude｜企業實習頁「?」加有哪些實習公司、怎麼媒合放榜
 
 - 使用者：「再增加有哪些實習公司？最新的名單每年 11 月底～12 月初會依序公告，放榜方式學校有相關文獻」。
 - 有哪些實習公司：列各年「實習單位錄取名單」公告連結（同一年的更新、二次更新都列，新的在前）。名單裡有同學姓名，只放連結不抓內容。

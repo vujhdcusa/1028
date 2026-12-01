@@ -16,7 +16,7 @@
   </header>
   {% if share_note %}
   <section class="work-panel" data-resume-share-note><p class="muted">{{ share_note }}；{{ student.display_name }} 升上去之前，實習履歷只有學生自己看得到。</p></section>
-  {% elif not saved and not drafts.has_content(draft) %}
+  {% elif not saved and not drafts.has_content(draft) and not uploads %}
   <section class="work-panel"><p class="muted">學生還沒有儲存過實習履歷。</p></section>
   {% else %}
   <section class="work-panel" data-teacher-resume data-tour="查看學生填寫的基本資料。" data-tour-order="1">
@@ -32,6 +32,13 @@
     </dl>
     {{ pic(draft.photo) }}
   </section>
+  {% if uploads %}
+  <section class="work-panel" data-teacher-resume-uploads>
+    <h2>學生上傳的版本（{{ uploads|length }} 份）</h2>
+    <p class="small muted">學生下載 Word 改好後自己上傳的檔案，新的在上面；舊的都保留。</p>
+    <ul>{% for row in uploads %}<li><a href="{{ url_for('teacher.internship_resume_upload_file', student_id=student.id, upload_id=row.id) }}">{{ row.content_json.name }}</a> <small class="muted">（{{ row.created_at|taipei_time("%Y-%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB）</small></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
   {% if saved %}
   <section class="work-panel" data-tour="查看自傳與所選資料，提供學生建議。" data-tour-order="2">
     <h2>自傳與放進去的資料</h2>
