@@ -537,7 +537,8 @@
             btnAiRewrite.disabled = true;
             fetch("{{ url_for('teacher.autobiography_teacher_assistant_rewrite', student_id=student.id, output_id=output.id) }}", {
               method: "POST",
-              headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+              // 12-01 修正：防偽驗證碼要放在標頭（伺服器只讀表單欄位或 X-CSRFToken），放在 JSON 內容裡會被擋成 400
+              headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest", "X-CSRFToken": "{{ csrf_token() }}" },
               body: JSON.stringify({
                 paragraph: currentSelection.paragraph,
                 start: currentSelection.start,
@@ -545,7 +546,12 @@
                 csrf_token: "{{ csrf_token() }}"
               })
             })
-              .then(function (r) { return r.json(); })
+              .then(function (r) {
+                // 伺服器擋下時不一定回 JSON：把狀態碼講清楚，不要只說「稍後再試」
+                return r.json().catch(function () {
+                  return { ok: false, error: r.status === 400 ? "頁面已過期，請重新整理後再試。" : "小助手暫時沒有回應（代碼 " + r.status + "），請稍後再試。" };
+                });
+              })
               .then(function (data) {
                 btnAiRewrite.disabled = false;
                 if (!data.ok) {

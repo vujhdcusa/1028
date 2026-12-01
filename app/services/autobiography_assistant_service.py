@@ -209,7 +209,8 @@ def generate_rewrite(redacted_text: str, style_hint: str = "concise", callers=No
         "1. 絕對不可新增原文中沒有出現過的任何數字、經歷、獎項、名次、證照、社團名稱、社團職務或專案。\n"
         "2. 保留第一人稱視角與原始事件核心脈絡。\n"
         "3. 若文字包含 [學生姓名] 或 [學號] 代號，必須原樣保留。\n"
-        "4. 僅回傳 JSON 格式：{\"rewritten\": \"修改後的文字\"}。\n\n"
+        "4. 一律使用臺灣正體中文（繁體字），不可出現簡體字。\n"  # 12-01：本機 Ollama 實測會回簡體字
+        "5. 僅回傳 JSON 格式：{\"rewritten\": \"修改後的文字\"}。\n\n"
         f"待修改文字：\n{redacted_text}"
     )
     schema = {
