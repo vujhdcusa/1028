@@ -44,6 +44,20 @@ RESUME_SECTIONS = (
     ("projects", "專題與作品集", "08"),
 )
 RESUME_ITEM_LIMIT = 3
+LEVEL_RANK = {"甲級": 3, "乙級": 2, "丙級": 1}
+
+
+def _resume_pick(key, items):
+    """簡歷表一類最多列 3 項（一頁放得下）。12-01 備審下載實測：證照照日期取前 3 張，舊的丙級把乙級擠掉了；
+    證照改成等級高的先列（甲＞乙＞丙），同等級照原順序。其他類照原順序。"""
+    if key != "credentials":
+        return list(items)
+    def rank(item):
+        text = f"{item.get('detail', '')}{item.get('title', '')}"
+        return max((value for level, value in LEVEL_RANK.items() if level in text), default=0)
+    return sorted(items, key=rank, reverse=True)   # sorted 是穩定排序，同等級保留原順序
+
+
 CREDENTIAL_PHOTO_WIDTH = 7.2
 CREDENTIAL_PHOTO_HEIGHT = 4.8
 
@@ -764,8 +778,11 @@ def _resume_body(document, student, resume, layout_key, layout):
             _fill_bio_cell(label, (title,), widths[0], layout["panel_fill"])
             label.paragraphs[0].style = "Heading 2"
             content.width = Cm(widths[1])
-        for item in resume[key][:RESUME_ITEM_LIMIT]:
+        items = _resume_pick(key, resume[key])
+        for item in items[:RESUME_ITEM_LIMIT]:
             content.add_paragraph(item["title"], style="List Bullet")
+        if len(items) > RESUME_ITEM_LIMIT:   # 12-01 測試發現：只列 3 項時讀者以為和後面章節對不起來
+            content.add_paragraph(f"另有 {len(items) - RESUME_ITEM_LIMIT} 項，詳見後面章節。")
         if not resume[key]:
             content.add_paragraph("尚無已確認資料")
 
