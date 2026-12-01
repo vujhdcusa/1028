@@ -143,3 +143,11 @@ def test_dashboard_and_meeting_share_one_facts_source(app, monkeypatch):
     import inspect
     from app.routes import main
     assert "_MEETING_CHART_CACHE.get(user.id)" not in inspect.getsource(main._dashboard_meeting_chart)
+
+
+def test_help_points_excel_export_to_roster(app):
+    """第 29 項：說明頁的「匯出 Excel」要指到真的有按鈕的學生名單頁。"""
+    client = as_user(app, "tea")
+    html = client.get("/help").get_data(as_text=True)
+    assert "工作台班級表上方" not in html and "在「學生名單」頁搜尋框旁按「匯出 Excel」" in html
+    assert "匯出 Excel" in client.get("/teacher/roster").get_data(as_text=True)

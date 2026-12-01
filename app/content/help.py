@@ -53,7 +53,7 @@ HELP = {
 HELP["teacher"] = [{"title": "導師", "items": [
     {"q": "怎麼確認學生的備審？", "a": "在工作台點學生，確認畫面會同時顯示送審版和最新版；只能確認送審的那一版。", "link": "main.teacher_dashboard", "label": "回工作台", "gif": "teacher-review-and-comment.gif", "gif_alt": "查看學生送審資料與自傳、留下段落註解並確認備審的操作動畫"},
     {"q": "學生改了資料怎麼辦？", "a": "學生要重新送審，舊的確認不會沿用到新版本。", "link": "main.teacher_dashboard", "label": "回工作台"},
-    {"q": "怎麼匯出班級 Excel？", "a": "在工作台班級表上方按「匯出 Excel」，檔案含各項統計公式，不含自傳全文。", "link": "main.teacher_dashboard"},
+    {"q": "怎麼匯出班級 Excel？", "a": "在「學生名單」頁搜尋框旁按「匯出 Excel」，檔案含各項統計公式，不含自傳全文。", "link": "main.teacher_roster", "label": "到學生名單"},
 ]}]
 HELP["staff"] = [{"title": "科辦", "items": [
     {"q": "怎麼核准電子獎狀？", "a": "到「電子獎狀」看學生的申請，核准後會產生帶驗證碼的證明。", "link": "certificate.staff_list", "label": "去電子獎狀", "gif": "chief-approve-certificate.gif", "gif_alt": "主任核對待審獎狀並核准產出的操作動畫"},
