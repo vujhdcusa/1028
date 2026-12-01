@@ -142,7 +142,15 @@ def _recommend_answer(user):
 
     rows.sort(key=lambda r: (low_relation(r["program"], r["related"], is_home(r["program"]), home),
                              r["fit"] is None, -(r["fit"] or 0), r["program"].school_name, r["program"].department_name))
-    top = [r for r in rows if is_home(r["program"]) or r["related"] is True][:5] or rows[:5]
+    related = [r for r in rows if is_home(r["program"]) or r["related"] is True] or rows
+    top, seen = [], set()
+    for r in related:  # 同一間學校同一個系有不同招生管道時只列準備度最高的那一筆
+        key = (r["program"].school_name, (r["program"].department_name or "").split("（", 1)[0].split("(", 1)[0])
+        if key not in seen:
+            seen.add(key)
+            top.append(r)
+        if len(top) == 5:
+            break
     if not top:
         return None
     lines = [f"{index}. {r['program'].school_name} {r['program'].department_name}"

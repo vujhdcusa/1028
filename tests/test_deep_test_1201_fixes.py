@@ -142,4 +142,3 @@ def test_search_finds_own_credentials_and_target_programs():
         assert kinds.count("證照") >= 3
         results = client.get("/student/search?q=北商&format=json").get_json()["results"]
         assert any(row[0] == "目標校系" and "臺北商業大學" in row[1] for row in results)
-        assert client.get("/student").status_code == 302

@@ -85,7 +85,7 @@
           {% for p in rows %}
           <tr>
             <td class="nowrap"><b class="maint-code">{{ p.code }}</b></td>
-            <td>{# 12-01 深度實測第 18 項：學生、導師、科辦的頁面管理員開不了（沒有權限），不做成連結 #}{% if p.linkable and p.kind == "功能" and p.code[0] in "AC" %}<a href="{{ p.rule }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}<br><code class="small">{{ p.rule }}</code>{% if p.actions %}<span class="small muted">　送出動作 {{ p.actions|length }}</span>{% endif %}</td>
+            <td>{# 12-01 深度實測第 18 項：學生、導師、科辦的頁面管理員開不了（沒有權限），不做成連結 #}{% if p.linkable and p.kind == "功能" and p.code[0] == "A" %}<a href="{{ p.rule }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}<br><code class="small">{{ p.rule }}</code>{% if p.actions %}<span class="small muted">　送出動作 {{ p.actions|length }}</span>{% endif %}</td>
             <td>{{ p.role.split("（")[0] }}</td>
             <td>{{ p.kind }}</td>
             <td><a class="small" href="{{ url_for('admin_maintenance.page', url=p.rule if p.linkable else '', role=role or none, q=keyword or none) }}#locate">{{ p.src }}:{{ p.line }}</a></td>

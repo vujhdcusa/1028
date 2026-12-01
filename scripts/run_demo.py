@@ -505,7 +505,8 @@ def _seed_agent_demo():
     from app.services import admission_agent_service as agent
     admin = User.query.filter_by(username="admin").first()
     program = (AdmissionProgram.query.filter_by(status="published", school_name="國立臺北商業大學")
-               .filter(AdmissionProgram.department_name.like("資訊管理系%")).order_by(AdmissionProgram.id).first())
+               .filter(AdmissionProgram.department_name.like("資訊管理系%"))
+               .order_by(AdmissionProgram.admission_year.desc(), AdmissionProgram.id).first())
     if not admin or not program or agent.PublicSource.query.first():
         return
     pages = [
@@ -522,8 +523,10 @@ def _seed_agent_demo():
     items = sorted(program.items, key=lambda item: item.sort_order or 0)
     if len(items) < 2 or items[0].weight_percent < 10:
         return
+    # 同一個志願代碼已經有好幾個學年度的版本：候選用「目前最新的學年度＋1」，不會和既有資料撞號
+    next_year = max(row.admission_year for row in AdmissionProgram.query.filter_by(program_code=program.program_code)) + 1
     candidate = AdmissionProgram(
-        program_code=program.program_code, admission_year=program.admission_year + 1,
+        program_code=program.program_code, admission_year=next_year,
         school_name=program.school_name, department_name=program.department_name,
         admission_category=program.admission_category, source_url=program.source_url,
         source_note="示範用的候選資料（僅為測試資料，不是真的簡章）：Agent 發現配分有變動，等管理員核准",

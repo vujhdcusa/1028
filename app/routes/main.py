@@ -388,13 +388,6 @@ def school_doc(name):
     return send_from_directory(folder, name, mimetype="application/pdf")
 
 
-@main_bp.get("/student")
-@main_bp.get("/student/")
-def student_root():
-    """網址只打到 /student：帶到學生首頁（12-01 深度實測第 24 項，原本是「找不到這一頁」）；沒登入會被帶去登入。"""
-    return redirect(url_for("main.student_dashboard"))
-
-
 @main_bp.get("/student/search")
 @role_required("student")
 def student_search():

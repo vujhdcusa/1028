@@ -819,9 +819,11 @@
         note.id = 'review-missing-score-note';
         note.className = 'review-warning';
         note.setAttribute('role', 'alert');
-        blanks[0].closest('td').append(note);
+        // 成績那一格很窄，提示放在同一列比較寬的「核對提示」欄
+        const row = blanks[0].closest('tr');
+        ((row && row.querySelector('.course-notes')) || blanks[0].closest('td')).prepend(note);
       }
-      note.textContent = '還有 ' + blanks.length + ' 門課成績沒補：請在這一格填上成績，或勾「不採計這門課」，再按一次「確認並儲存」。';
+      note.textContent = '還有 ' + blanks.length + ' 門課成績沒補：請填上這一列的成績，或勾「不採計這門課」，再按一次「確認並儲存」。';
     });
   })();
 </script>
