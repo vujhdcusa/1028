@@ -1835,7 +1835,7 @@ def nav_prefs_save():
     from app.services import nav_prefs
     from app.services.staff_nav import staff_nav_groups, student_nav_groups
     user = get_current_user()
-    body = request.get_json(silent=True) or {}
+    body = input_guard.posted_mapping(request)
     if body.get("action") == "reset":
         nav_prefs.reset(user)
         audit_service.record(user, "nav_prefs.reset", "user", user.id, commit=True)
@@ -3678,15 +3678,15 @@ def autobiography_autosave(output_id):
     if output.student_id != user.id:
         return jsonify(ok=False, error="權限不足。"), 403
 
-    data = request.get_json(silent=True) or request.form
+    data = input_guard.posted_mapping(request)
     paragraphs_data = output.content_json.get("paragraphs", [])
     texts = []
     titles = []
     if "paragraphs" in data and isinstance(data["paragraphs"], list):
         for p in data["paragraphs"]:
             if isinstance(p, dict):
-                texts.append(p.get("text") or "")
-                titles.append(p.get("title", ""))
+                texts.append(str(p.get("text") or ""))  # 12-01 防呆：送數字或陣列時轉成文字，不當掉
+                titles.append(str(p.get("title") or ""))
             else:
                 texts.append(str(p))
     else:
@@ -3815,7 +3815,7 @@ def autobiography_assistant_rewrite(output_id):
             return jsonify(ok=False, error=ai_gateway_disabled_text(), code="ai_disabled")
         flash(ai_gateway_disabled_text() + "。", "warning")
         return redirect(url_for("student.autobiography", program_id=(output.content_json or {}).get("program_id")))
-    data = request.get_json(silent=True) or request.form
+    data = input_guard.posted_mapping(request)
     try:
         paragraph = int(data.get("paragraph"))
         start = int(data.get("start"))

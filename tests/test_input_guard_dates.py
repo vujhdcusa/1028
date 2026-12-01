@@ -138,3 +138,16 @@ def test_date_inputs_carry_min_max_hints(app):
     with app.test_request_context():
         html = render_template_string('<input type="date" min="{{ date_min }}" max="{{ date_max }}">')
     assert 'min="2000-01-01"' in html and f'max="{input_guard.latest_day().isoformat()}"' in html
+
+
+@pytest.mark.parametrize("body", [[1, 2], "text", 5, {"data": 5}, {"data": [None, {"x": 1}]}])
+def test_nav_prefs_save_survives_odd_json(app, body):
+    """12-01 防呆：側欄排法存檔被直接送 JSON 陣列時，以前會 500。"""
+    with app.app_context():
+        user = User(username="guard-student", display_name="測試學生", role="student")
+        user.set_password("pw")
+        db.session.add(user)
+        db.session.commit()
+    client = app.test_client()
+    client.post("/login", data={"username": "guard-student", "password": "pw"})
+    assert client.post("/nav-prefs", json=body).status_code < 500

@@ -21,7 +21,7 @@ from app.routes.main import get_current_user, role_required
 from app.services.gap_service import ALL_LABELS, analyze_gap
 from app.services.journey_service import CATEGORY_KEYS, CATEGORY_LABELS, build_journey
 from app.services.package_service import latest_review
-from app.services import audit_service, autobiography_service, review_snapshot_service
+from app.services import audit_service, autobiography_service, input_guard, review_snapshot_service
 from app.services import autobiography_comment_service as comment_service
 from app.services import transfer_plan as transfer_plan_service
 from app.services.autobiography_service import latest_draft, version_of
@@ -613,7 +613,7 @@ def autobiography_teacher_assistant_rewrite(student_id, output_id):
     if not latest or latest.id != output.id:
         abort(409, description="這不是最新的一版，請重新整理後再提出建議。")
 
-    data = request.get_json(silent=True) or request.form
+    data = input_guard.posted_mapping(request)
     try:
         paragraph = int(data.get("paragraph"))
         start = int(data.get("start"))

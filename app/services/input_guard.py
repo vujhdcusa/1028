@@ -53,3 +53,13 @@ def template_globals():
     """給模板的 date_min、date_max（呼叫時才算今天，伺服器跨年也正確）。"""
     return {"date_min": EARLIEST.isoformat(), "date_max": latest_day().isoformat(),
             "date_today": date.today().isoformat()}
+
+
+def posted_mapping(request):
+    """送來的 JSON 或表單，一律回傳可以 .get() 的字典。
+
+    12-01 防呆：直接送 JSON 陣列、字串或數字（繞過網頁）時，以前 .get() 會當掉（500），現在當成空的。"""
+    data = request.get_json(silent=True)
+    if not data:
+        return request.form
+    return data if isinstance(data, dict) else {}

@@ -1037,3 +1037,17 @@ def test_draft_uses_admin_ai_order_when_gemini_is_not_set(app, monkeypatch):
         output = generate_draft(student, prog, ANSWERS)
         assert output.content_json["provider"] == "ollama" and output.content_json["paragraphs"][0]["text"] == "我想讀資管。"
     assert seen and seen[0]["known"]  # 送出前去識別化
+
+
+@pytest.mark.parametrize("body", [[1, 2], "text", 5, {"paragraphs": [5, None, {"text": 5, "title": [1]}]},
+                                  {"paragraph": [1], "start": {}, "end": None}])
+def test_odd_json_bodies_do_not_crash_autobiography_endpoints(app, body):
+    """12-01 防呆：繞過網頁直接送 JSON 陣列、字串、錯型別時，不能 500。（僅為測試資料）"""
+    client = login(app)
+    choose_target(app, client)
+    client.post("/student/autobiography/generate", data={"program_id": program(app), **ANSWERS})
+    with app.app_context():
+        output_id = LearningProfileOutput.query.filter_by(output_type="autobiography_ai").one().id
+    for path in ("save", "autosave", "assistant-rewrite"):
+        response = client.post(f"/student/autobiography/{output_id}/{path}", json=body)
+        assert response.status_code < 500, (path, response.status_code)
