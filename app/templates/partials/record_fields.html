@@ -183,6 +183,26 @@
     var pick = e.target.closest("[data-cat-pick]");   // 換好類別就收回一行
     if (pick) { pick.querySelector("[data-cat-current]").textContent = e.target.getAttribute("data-label"); pick.open = false; }
   });
+  // 12-02 第二輪走查（第一次使用者）：沒選類別按「確認並儲存」完全沒反應——類別的圓鈕是隱藏的，瀏覽器的提示泡泡出不來。
+  // 改成打開類別區、捲過去，並寫「請先選一個類別」。
+  form.addEventListener("invalid", function (e) {
+    if (e.target.name !== "category") return;
+    e.preventDefault();
+    var pick = form.querySelector("[data-cat-pick]");
+    if (!pick) return;
+    pick.open = true;
+    var current = pick.querySelector("[data-cat-current]");
+    if (current) { current.textContent = "請先選一個類別"; current.style.color = "#b42318"; }
+    pick.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, true);
+  // 12-02 第二輪走查：範本的「負責班上〇〇」沒改就存成內容。送出前還有「〇〇」先問一次（不硬擋，例如「一〇〇年」是正常寫法）
+  form.addEventListener("submit", function (e) {
+    var leftover = ["title", "description", "role", "result"].some(function (name) {
+      var field = form.elements[name];
+      return field && typeof field.value === "string" && field.value.indexOf("〇〇") !== -1;
+    });
+    if (leftover && !window.confirm("內容裡還有範本的「〇〇」沒換成你的資料，確定要這樣存嗎？")) e.preventDefault();
+  });
   var checked = form.querySelector('input[name="category"]:checked') || form.querySelector('input[type="hidden"][name="category"]');
   if (checked) apply(checked.value);
 })();

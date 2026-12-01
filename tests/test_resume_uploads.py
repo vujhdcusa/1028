@@ -103,7 +103,7 @@ def test_uploaded_files_can_be_viewed_in_the_system(tmp_path):
     student = _client(app, "fake-stu")
     _post(student, _real_docx(), "改好的履歷.docx")
     _post(student, FAKE_PDF, "改好的履歷.pdf")
-    _post(student, b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1old-doc", "舊版.doc")
+    _post(student, b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1old-doc" + b"\x00" * 2048, "舊版.doc")  # 12-02：太小的 .doc 當壞檔
     with app.app_context():
         rows = {r.content_json["ext"]: r.id for r in LearningProfileOutput.query.filter_by(output_type=internship_uploads.OUTPUT_TYPE)}
         student_id = User.query.filter_by(username="fake-stu").one().id
@@ -250,3 +250,14 @@ def test_absence_accepts_the_unit_the_page_adds_and_credits_are_checked():
     for bad in ("-3", "21", "abc", "1.25", "3/3/3", "3/-1"):
         with pytest.raises(ValueError):
             internship_resume_draft.check_credits({"credit_3-1": bad})
+
+
+def test_empty_and_tiny_doc_get_clear_messages(tmp_path):
+    """12-02 第二輪：0 位元組要說「檔案是空的」；12 位元組的亂碼 .doc 不能收。僅為測試資料。"""
+    app = _make_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="fake-stu").one()
+        for data, name, word in ((b"", "空的.docx", "空的"), (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1abcd", "亂碼.doc", "損壞")):
+            upload = type("U", (), {"filename": name, "stream": BytesIO(data)})()
+            with pytest.raises(internship_uploads.UploadError, match=word):
+                internship_uploads.save(student, upload)

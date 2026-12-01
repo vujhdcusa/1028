@@ -330,7 +330,7 @@
             {% for label in drafts.ABSENCE_ROWS %}
             <tr>
               <td>{{ label }}{% if loop.last %}<span class="rz-abs-total-wrap"><button type="button" class="rz-abs-total-help" aria-label="總計說明" aria-describedby="rz-abs-total-tip">?</button><span id="rz-abs-total-tip" class="rz-abs-total-tip" role="tooltip">總計是學校查詢畫面的『至今缺課總時數』，不是上面各項相加</span></span>{% endif %}</td>
-              <td><input class="rz-abs-hour" type="text" name="abs_{{ loop.index0 }}" value="{{ d.absence.rows[loop.index0] }}" inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="{{ label }}時數" data-absence-hour></td>
+              <td><input class="rz-abs-hour" type="text" name="abs_{{ loop.index0 }}" value="{{ d.absence.rows[loop.index0] }}" inputmode="numeric" pattern="[0-9]*節?" maxlength="6" aria-label="{{ label }}時數" data-absence-hour></td>
             </tr>
             {% endfor %}
           </table>

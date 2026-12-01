@@ -143,6 +143,9 @@ def _row_problems(row, seen_numbers, taken_numbers, taken_emails):
         problems.append("缺少班級")
     elif len(row["班級"]) > 50:
         problems.append("班級最多 50 個字")
+    elif re.search(r"\s|[<>\"'&]", row["班級"]):
+        # 12-02 第二輪走查（N-1）：「資管科三 甲」（多一個空白）、「<b>測試班</b>」都被當成新班級建立；批次匯入是唯一能開新班的地方
+        problems.append("班級名稱不能有空白或 < > \" ' & 等符號")
     year = row["入學學年度"]
     if not year:
         problems.append("缺少入學學年度")

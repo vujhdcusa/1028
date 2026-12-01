@@ -1212,7 +1212,7 @@ try {
       buttons[next].focus();
       return;
     }
-    if (event.key === "Escape") close();
+    if (event.key === "Escape") { close(); showWhereTourLives("skip"); }  // 12-02 第二輪：Esc 離開也說收在哪
     if (event.key === "ArrowRight") go(index + 1);
     if (event.key === "ArrowLeft") go(index - 1);
   }
@@ -1239,7 +1239,7 @@ try {
     layer.querySelector("[data-tour-prev]").addEventListener("click", () => go(index - 1));
     layer.querySelector("[data-tour-next]").addEventListener("click", () => go(index + 1));
     // 點暗處（說明卡以外）就離開
-    layer.addEventListener("click", (event) => { if (!event.target.closest(".tour__card")) close(); });
+    layer.addEventListener("click", (event) => { if (!event.target.closest(".tour__card")) { close(); showWhereTourLives("skip"); } });
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, { passive: true });

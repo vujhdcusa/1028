@@ -12,3 +12,12 @@
   html[data-layout="v3"][data-kb-open] .v3-bubbles-scrim,
   html[data-layout="v3"][data-kb-open] .v3-edge--bottom { display: none; }
 }
+
+/* 12-02 第二輪走查（第一次使用者）：手機上成績單、證照確認頁的「確認並儲存」固定在底部，
+   被底部分頁列整個蓋住（點下去其實點到「首頁」「＋」「畢業」）。儲存列改停在底部分頁列上方；
+   打字時底部分頁列讓開，儲存列就回到最下面。 */
+@media (max-width: 720px) {
+  html[data-layout="v3"] .review-savebar { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+  html[data-layout="v3"][data-kb-open] .review-savebar { bottom: max(10px, env(safe-area-inset-bottom)) !important; }
+}
+

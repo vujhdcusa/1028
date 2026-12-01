@@ -44,7 +44,9 @@ def save(student, upload, private=False):
     data = upload.stream.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise UploadError("檔案不可超過 10 MB。")
-    if not data or not any(data.startswith(magic) for magic in KINDS[ext]):
+    if not data:
+        raise UploadError("這個檔案是空的，請換一個檔案再上傳。")
+    if not any(data.startswith(magic) for magic in KINDS[ext]):
         if ext == ".docx" and data.startswith(KINDS[".doc"][0]):
             raise UploadError("這份 Word 有設密碼，系統打不開。請在 Word 移除密碼後再上傳。")
         raise UploadError("這個檔案看起來不是 Word 或 PDF，請重新存檔後再上傳。")
@@ -95,6 +97,8 @@ def _check_structure(student, ext, data):
             raise UploadError("這份履歷裡出現別的學號，請上傳你自己的實習履歷。")
         if not ((own_id and own_id in compact) or (name and name in compact)):
             raise UploadError("檔案裡找不到你的姓名或學號，看起來是空白範本或還沒填好。請填好後再上傳。")
+    elif ext == ".doc" and len(data) < 1536:   # 12-02 第二輪：12 位元組的亂碼 .doc 也被收下；真的舊版 Word 至少有一個 512 位元組的檔頭加資料
+        raise UploadError("這個 Word 檔已損壞或不完整，請用 Word 重新另存新檔後再上傳。")
     elif ext == ".pdf":
         if b"/Encrypt" in data:
             raise UploadError("這份 PDF 有設密碼，系統打不開。請移除密碼後再上傳。")

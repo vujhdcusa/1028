@@ -711,8 +711,11 @@ def teacher_dashboard():
     today = _today_summary([
         (waiting, f"{waiting} 份備審等你確認",
          pending_href or url_for("main.teacher_roster", status="pending", class_name=selected_class or None)),
-        (len(attention), f"{len(attention)} 位學生需要關心", "#attention"),
     ])
+    # 12-02 第二輪驗收（第 31 項）：「需要關心的學生」不是待辦，原本被算進「今天有 N 件」（1 份備審＋3 位學生＝4 件）。
+    # 仍列一行提醒，但不算進件數。
+    if attention:
+        today["lines"].append({"text": f"另外有 {len(attention)} 位學生需要關心（不算待辦）", "href": "#attention"})
     return render_template(
         "dashboard.html",
         today=today,

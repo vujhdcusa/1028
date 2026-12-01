@@ -54,9 +54,10 @@ def test_teacher_sees_pending_review_and_students_needing_care(tmp_path):
 
     html = as_user(app, "tea").get("/teacher/dashboard").get_data(as_text=True)
 
-    assert "今天有 2 件要你處理" in block(html)
+    # 12-02 第二輪（第 31 項）：需要關心的學生不算待辦件數，但仍列一行
+    assert "今天有 1 件要你處理" in block(html)
     rows = lines(html)
-    assert [text for _href, text in rows] == ["1份備審等你確認", "1位學生需要關心"]
+    assert [text for _href, text in rows] == ["1份備審等你確認", "另外有1位學生需要關心（不算待辦）"]
     assert rows[0][0].startswith("/teacher/")  # 直接到那位學生或已篩好的名單
     assert rows[1][0] == "#attention" and 'id="attention"' in html
     assert html.index("data-today") < html.index("data-review-counts")  # 放在最上面

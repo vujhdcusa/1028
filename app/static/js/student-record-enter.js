@@ -8,6 +8,8 @@
     var el = event.target;
     if (!el || el.tagName !== "INPUT" || /^(button|submit|reset|checkbox|radio|file)$/i.test(el.type)) return;
     event.preventDefault();
+    // 12-02 第二輪（V2-02）：編輯「已確認」的經歷時按 Enter 會存成草稿、把確認狀態退掉。編輯頁的 Enter 什麼都不做，要存就按按鈕
+    if (/\/edit\/?$/.test(window.location.pathname)) return;
     var draft = form.querySelector('button[type="submit"]:not([name])');
     if (!draft) return;
     if (form.requestSubmit) form.requestSubmit(draft); else draft.click();

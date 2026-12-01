@@ -611,6 +611,7 @@
         }
       });
       input.addEventListener("blur", function () {
+        input.setCustomValidity("");   // 提示已經顯示過，離開欄位就清掉，不要擋住整份履歷存檔
         input.value = formatHours(input.value);
       });
     });

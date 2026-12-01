@@ -148,7 +148,7 @@ def _new():
                                    values=_values(title, body, audience, start_text, end_text))
         return redirect(url_for(ep["edit"], announcement_id=announcement.id))
     return render_template("admin_announcement_form.html", user=user, announcement=None, ep=ep,
-                           values=_values("", "", list(service.READER_ROLES)))
+                           values=_values("", "", []))  # 12-02 第二輪走查：原本預設三個都勾，照預設發布會通知全部學生；改成自己選
 
 
 def _edit(announcement_id):

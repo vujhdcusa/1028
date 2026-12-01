@@ -49,7 +49,7 @@
     {% endif %}
     <div class="mt-1" data-tour="核對後發布，或先儲存草稿。" data-tour-order="2">
       {% if announcement %}
-      <button class="button" type="submit" name="action" value="publish" data-confirm="確定要發布嗎？發布後會立刻通知所選對象的每一個人，發布後不能再修改。">發布</button>
+      <button class="button" type="submit" name="action" value="publish" data-confirm="確定要發布嗎？發布後會立刻通知所選對象的每一個人，發布後不能再修改。" data-publish-confirm>發布</button>
       <button class="button button--line" type="submit" name="action" value="save">先存草稿</button>
       {% else %}
       <button class="button" type="submit">建立草稿</button>
@@ -57,4 +57,22 @@
     </div>
   </form>
 </section>
+<script>
+// 12-02 第二輪走查：發布確認框只寫「所選對象」，看不出會通知誰。改成列出勾了哪些對象。
+(function () {
+  var button = document.querySelector("[data-publish-confirm]");
+  if (!button) return;
+  var form = button.form;
+  function update() {
+    var picked = Array.prototype.filter.call(form.querySelectorAll('input[name="audience"]:checked'), function (box) {
+      return box.value !== "public";
+    }).map(function (box) { return box.parentNode.textContent.trim(); });
+    button.dataset.confirm = picked.length
+      ? "確定要發布嗎？會立刻通知「" + picked.join("、") + "」的每一個人，發布後不能再修改。"
+      : "還沒選要給誰看，請先勾選對象。";
+  }
+  form.addEventListener("change", update);
+  update();
+})();
+</script>
 {% endblock %}

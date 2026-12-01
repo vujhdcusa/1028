@@ -24,7 +24,7 @@ def add(actor, teacher_id, class_name, school_year):
         raise AssignmentError(f"班級名稱最多 50 個字，現在是 {len(class_name)} 個字。")
     from app.services.student_batch_import import existing_class_names
     if class_name not in existing_class_names():  # 12-02 夜間走查（CHF-05）：不存在的班級也能指派，導師看不到任何學生
-        raise AssignmentError(f"班級「{class_name}」目前沒有學生，請從清單挑現有班級（新班級要先匯入學生）。")
+        raise AssignmentError(f"班級「{class_name}」目前沒有學生，請從清單挑現有班級。新班級要先請系統管理員在「帳號」頁批次匯入學生，再回來指派導師。")
     if not 100 <= school_year <= 200:  # 12-01 防呆：和畫面一樣只收民國學年度（以前負數、99999 都會存進去）
         raise AssignmentError("學年度請填民國年，例如 115。")
     if ClassAdvisor.query.filter_by(teacher_id=teacher.id, class_name=class_name, school_year=school_year).first():
