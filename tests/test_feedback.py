@@ -79,3 +79,73 @@ def test_admin_lists_reports_and_marks_status(app):
     assert "已修好 1" in admin.get("/admin/feedback").get_data(as_text=True)
     assert client_for(app, "fake-stu").get("/admin/feedback").status_code in (302, 401, 403)
     assert "已修好" in client_for(app, "fake-t").get("/feedback").get_data(as_text=True)
+
+
+# ---- 12-02 使用者：公開站重開會重建示範資料庫，回報跟著不見；管理員看不到通知、總覽也沒算到 ----
+
+def _fresh_app(tmp_path, log_path):
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "UPLOAD_FOLDER": str(tmp_path),
+                      "FEEDBACK_LOG_PATH": str(log_path)})
+    with app.app_context():
+        db.create_all()
+        for name, role in (("fake-stu", "student"), ("fake-admin", "admin")):
+            user = User(username=name, display_name=name, role=role)
+            user.set_password("fake-test-password")
+            db.session.add(user)
+        db.session.commit()
+    return app
+
+
+def test_reports_survive_demo_database_rebuild(tmp_path):
+    log_path = tmp_path / "keep" / "feedback_reports.jsonl"
+    first = _fresh_app(tmp_path, log_path)
+    client_for(first, "fake-stu").post("/feedback", data={"category": "資料不對", "text": "重開前送的（測試）",
+                                                         "page": "/student/dashboard"})
+    with first.app_context():
+        report_id = AuditLog.query.filter_by(action=feedback.ACTION).one().id
+    client_for(first, "fake-admin").post(f"/admin/feedback/{report_id}/status", data={"status": "處理中"})
+    assert log_path.is_file()
+
+    # 模擬公開站重開：全新的資料庫，再從檔案還原
+    second = _fresh_app(tmp_path, log_path)
+    with second.app_context():
+        assert feedback.restore_from_file() == 1
+        assert feedback.restore_from_file() == 0  # 重複還原不會多一筆
+    html = client_for(second, "fake-admin").get("/admin/feedback").get_data(as_text=True)
+    assert "重開前送的（測試）" in html and "處理中 1" in html and "fake-stu" in html
+    assert "重開前送的（測試）" in client_for(second, "fake-stu").get("/feedback").get_data(as_text=True)
+
+
+def test_testing_app_without_log_path_writes_no_file(app, tmp_path):
+    client_for(app, "fake-stu").post("/feedback", data={"category": "其他", "text": "不寫檔（測試）"})
+    with app.app_context():
+        assert feedback.log_path() is None
+
+
+def test_admin_has_bell_and_can_open_feedback_notification(app):
+    client_for(app, "fake-stu").post("/feedback", data={"category": "建議", "text": "鈴鐺測試（測試）"})
+    admin = client_for(app, "fake-admin")
+    html = admin.get("/admin/feedback").get_data(as_text=True)
+    assert "data-notif-bell" in html and "1 則未讀通知" in html
+    panel = admin.get("/notifications/panel")
+    assert panel.status_code == 200 and "使用者回報：建議" in panel.get_data(as_text=True)
+    assert admin.get("/notifications").status_code == 200
+    with app.app_context():
+        note_id = Notification.query.filter_by(link="/admin/feedback").one().id
+    opened = admin.get(f"/notifications/{note_id}/open")
+    assert opened.status_code == 302 and opened.headers["Location"].endswith("/admin/feedback")
+
+
+def test_admin_dashboard_counts_unhandled_reports(app):
+    admin = client_for(app, "fake-admin")
+    client_for(app, "fake-stu").post("/feedback", data={"category": "其他", "text": "待辦測試（測試）"})
+    with app.app_context():
+        from app.services.admin_todos import admin_todos
+        with app.test_request_context():
+            card = next(t for t in admin_todos() if t["key"] == "feedback")
+        assert card["count"] == 1 and card["href"].endswith("/admin/feedback?status=%E5%BE%85%E8%99%95%E7%90%86")
+        report_id = AuditLog.query.filter_by(action=feedback.ACTION).one().id
+    admin.post(f"/admin/feedback/{report_id}/status", data={"status": "已修好"})
+    with app.app_context(), app.test_request_context():
+        from app.services.admin_todos import admin_todos
+        assert next(t for t in admin_todos() if t["key"] == "feedback")["count"] == 0

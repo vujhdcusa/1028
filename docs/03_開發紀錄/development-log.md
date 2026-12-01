@@ -1,3 +1,16 @@
+## 2026-12-02 凌晨｜Claude｜使用者回報：重開不會不見、管理員有鈴鐺、總覽算待處理
+
+- 原因：使用者測頂端列信封「回報問題」，送出後管理員收不到。查到三個斷點：公開站每次重開都重建示範資料庫，回報跟著消失（12-02 00:19、00:27 各重開一次）；管理員頂端列沒有鈴鐺，站內通知看不到；管理員總覽「待處理」沒有算回報。
+- 修改：
+  - `app/services/feedback.py`：每則回報與處理狀態另外逐行寫進 `instance/feedback_reports.jsonl`（可用 `FEEDBACK_LOG_PATH` 改位置；測試沒指定就不寫；`instance/` 不進版控）；新增 `restore_from_file()`（同一則不重複補、處理狀態一起補、還待處理的再通知管理員）、`unhandled_count()`。
+  - `scripts/run_demo.py`：重建示範資料庫後呼叫 `restore_from_file()`。
+  - `app/routes/graduation.py`、`app/templates/partials/staff_shell.html`：管理員也有鈴鐺、通知頁、通知小視窗、點通知開啟。
+  - `app/services/admin_todos.py`：總覽多一張「使用者回報待處理」卡，點了到回報頁的待處理篩選。
+  - `tests/test_feedback.py`：新增 4 項（修改前都失敗）。
+- 測試：`tests/test_feedback.py` 10 項通過。碰到通知、鈴鐺、管理員總覽、示範站的 36 個測試檔 558 項：555 通過、1 略過、2 失敗；`test_admin_dashboard_todos.py` 列出全部待辦卡，補上新卡後通過（連同回報測試 15 項通過）；`test_walk_fix_d.py` 缺曠頁那項在沒改過的展示分支也失敗。沒跑完整測試。
+- 注意：修好之前送的回報已經隨重開消失，補不回來；檔案從這版上公開站後才開始記。
+- 沒做：寄信仍要管理員帳號填信箱或 `.env` 設 `FEEDBACK_EMAIL`，並設好寄信伺服器才會真的寄。
+
 ## 2026-12-02｜Claude｜小助手沒選目標時，北商只列資管
 
 - 原因：公開站實測，沒選目標校系的展示學生問「北商特色是什麼？」，回答同時列了資訊管理系和會計資訊系。「會計資訊系」名稱也有「資訊」，被當成資訊相關科系。

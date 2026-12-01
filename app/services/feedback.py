@@ -8,7 +8,13 @@
   加專題小組信箱（逗號分開）。SMTP 設好才真的寄；展示站沒設 SMTP 時只記錄（email_notify.deliver 回 logged）。
   信裡有回報內容、頁面網址、帳號角色與帳號，**不放成績、自傳等資料**。
 - 防洗版：同一個人一天最多 10 則。
+- 重開不會不見（12-02 使用者：公開站每次重開都重建示範資料庫，回報跟著消失）：每則回報與處理狀態另外
+  逐行寫進 instance/feedback_reports.jsonl（可用 FEEDBACK_LOG_PATH 改位置；測試沒指定就不寫），
+  展示站重建資料庫後由 scripts/run_demo.py 呼叫 restore_from_file() 補回來。檔案只放回報內容與帳號，不放成績、自傳。
 """
+import json
+import os
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from flask import current_app
@@ -44,6 +50,46 @@ def recipients():
     return result
 
 
+def log_path():
+    """回報另存的檔案位置；測試沒有指定 FEEDBACK_LOG_PATH 時回 None（不寫檔）。"""
+    configured = current_app.config.get("FEEDBACK_LOG_PATH")
+    if configured:
+        return configured
+    if current_app.config.get("TESTING"):
+        return None
+    return os.path.join(current_app.instance_path, "feedback_reports.jsonl")
+
+
+def _append(entry):
+    path = log_path()
+    if not path:
+        return
+    try:
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except OSError:
+        current_app.logger.exception("回報另存檔案失敗（資料庫裡仍有這則）")
+
+
+def _read_log():
+    path = log_path()
+    if not path or not os.path.isfile(path):
+        return []
+    entries = []
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            try:
+                entries.append(json.loads(line))
+            except ValueError:
+                continue
+    return entries
+
+
+def _now_text():
+    return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+
+
 def _today_count(user):
     since = datetime.now(timezone.utc) - timedelta(days=1)
     return AuditLog.query.filter(AuditLog.user_id == user.id, AuditLog.action == ACTION,
@@ -61,14 +107,13 @@ def submit(user, category, text, page="", width=None, agent=""):
         raise FeedbackError(f"今天已經回報 {DAILY_LIMIT} 則了，謝謝你！明天再試，或直接告訴專題小組。")
     page = (page or "")[:300] if (page or "").startswith("/") else ""
     detail = {"category": category, "text": text[:TEXT_LIMIT], "page": page, "width": width,
-              "agent": (agent or "")[:200], "role": user.role}
+              "agent": (agent or "")[:200], "role": user.role, "key": uuid.uuid4().hex}
     audit_service.record(user, ACTION, "feedback", None, detail)
     db.session.flush()
     row = AuditLog.query.filter_by(user_id=user.id, action=ACTION).order_by(AuditLog.id.desc()).first()
-    for admin in User.query.filter_by(role="admin", is_active=True).all():
-        db.session.add(Notification(recipient_id=admin.id, message=f"使用者回報：{category}"[:255],
-                                    notify_key=f"feedback:{row.id}", link="/admin/feedback"))
+    _notify_admins(row.id, category)
     db.session.commit()
+    _append({"type": "report", "at": _now_text(), "username": user.username, **detail})
     result = "none"
     targets = recipients()
     if targets:
@@ -111,5 +156,68 @@ def mine(user, limit=5):
 def set_status(report_id, status, admin):
     if status not in STATUSES or not AuditLog.query.filter_by(id=report_id, action=ACTION).first():
         return False
+    report = AuditLog.query.filter_by(id=report_id, action=ACTION).first()
     audit_service.record(admin, STATUS_ACTION, "feedback", report_id, {"status": status}, commit=True)
+    key = (report.detail_json or {}).get("key")
+    if key:
+        _append({"type": "status", "at": _now_text(), "key": key, "status": status, "username": admin.username})
     return True
+
+
+def _notify_admins(report_id, category):
+    for admin in User.query.filter_by(role="admin", is_active=True).all():
+        db.session.add(Notification(recipient_id=admin.id, message=f"使用者回報：{category}"[:255],
+                                    notify_key=f"feedback:{report_id}", link="/admin/feedback"))
+
+
+def unhandled_count():
+    """還沒處理（待處理）的回報數，給管理員總覽的待辦卡。"""
+    status = _latest_status()
+    return sum(1 for (report_id,) in db.session.query(AuditLog.id).filter_by(action=ACTION).all()
+               if status.get(report_id, STATUSES[0]) == STATUSES[0])
+
+
+def restore_from_file():
+    """展示站重建資料庫後，把檔案裡的回報與處理狀態補回來；已經在資料庫的（同一個 key）跳過。回傳補回幾則。"""
+    entries = _read_log()
+    if not entries:
+        return 0
+    have = {(r.detail_json or {}).get("key"): r.id for r in AuditLog.query.filter_by(action=ACTION).all()}
+    users = {u.username: u for u in User.query.all()}
+    restored = 0
+    for entry in entries:
+        if entry.get("type") != "report" or not entry.get("key") or entry["key"] in have:
+            continue
+        user = users.get(entry.get("username"))
+        detail = {k: entry.get(k) for k in ("category", "text", "page", "width", "agent", "role", "key")}
+        if not user:
+            detail["username"] = entry.get("username")  # 帳號在新資料庫不存在時，至少留下原本的帳號名稱
+        row = AuditLog(user_id=user.id if user else None, action=ACTION, target_type="feedback", detail_json=detail)
+        try:
+            row.created_at = datetime.fromisoformat(entry["at"])
+        except (KeyError, TypeError, ValueError):
+            pass
+        db.session.add(row)
+        db.session.flush()
+        have[entry["key"]] = row.id
+        restored += 1
+    latest = {}
+    for entry in entries:
+        if entry.get("type") == "status" and entry.get("key") in have and entry.get("status") in STATUSES:
+            latest[entry["key"]] = entry
+    current = _latest_status()
+    for key, entry in latest.items():
+        if current.get(have[key], STATUSES[0]) != entry["status"]:
+            admin = users.get(entry.get("username"))
+            db.session.add(AuditLog(user_id=admin.id if admin else None, action=STATUS_ACTION, target_type="feedback",
+                                    target_id=have[key], detail_json={"status": entry["status"]}))
+    db.session.flush()
+    # 還在待處理、資料庫裡沒有通知的，再通知管理員一次
+    status = _latest_status()
+    notified = {n.notify_key for n in Notification.query.filter(Notification.notify_key.like("feedback:%")).all()}
+    for key, report_id in have.items():
+        if status.get(report_id, STATUSES[0]) == STATUSES[0] and f"feedback:{report_id}" not in notified:
+            category = (db.session.get(AuditLog, report_id).detail_json or {}).get("category", "")
+            _notify_admins(report_id, category)
+    db.session.commit()
+    return restored

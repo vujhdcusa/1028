@@ -35,9 +35,9 @@ CASE_TYPE_LABELS = {"gap": "缺口", "data_needed": "資料不足", "inquiry": "
 
 @graduation_bp.app_context_processor
 def inject_unread_notifications():
-    """導覽列的未讀通知數（學生、導師、科辦）。"""
+    """導覽列的未讀通知數（學生、導師、科辦、管理員）。"""
     user = get_current_user()
-    if user is None or user.role not in ("student", "teacher", "staff"):
+    if user is None or user.role not in ("student", "teacher", "staff", "admin"):  # 12-02：管理員收使用者回報通知
         return {}
     count = _visible_notifications(user).filter(Notification.read_at.is_(None)).count()
     return {"unread_notification_count": count}
@@ -175,7 +175,7 @@ def _notification_items(user, limit):
 
 
 @graduation_bp.get("/notifications")
-@role_required("student", "teacher", "staff")
+@role_required("student", "teacher", "staff", "admin")
 def notifications():
     user = get_current_user()
     rows = _visible_notifications(user).order_by(Notification.id.desc()).limit(100).all()
@@ -183,7 +183,7 @@ def notifications():
 
 
 @graduation_bp.get("/notifications/panel")
-@role_required("student", "teacher", "staff")
+@role_required("student", "teacher", "staff", "admin")
 def notifications_panel():
     """鈴鐺按下去彈出的小視窗（11-29）：只回傳最近 20 則的 HTML 片段，點了才抓，不拖慢每一頁。"""
     user = get_current_user()
@@ -191,7 +191,7 @@ def notifications_panel():
 
 
 @graduation_bp.get("/notifications/<int:notification_id>/open")
-@role_required("student", "teacher", "staff")
+@role_required("student", "teacher", "staff", "admin")
 def notification_open(notification_id):
     """開啟非案件的通知（例如電子獎狀核准或退回）：標為已讀後轉到通知裡的站內網址。"""
     user = get_current_user()

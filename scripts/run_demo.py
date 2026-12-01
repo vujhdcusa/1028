@@ -629,6 +629,9 @@ def main():
             _seed_roster_records()  # 12-01：名單學生補上假的成績與證照（只在展示站；roster_seed 不動）
             mark_deferred_demo()
             kept = restore_admin_security(saved_admin)
+            # 12-02 使用者：重建資料庫後把之前收到的使用者回報補回來（存在 instance/feedback_reports.jsonl）
+            from app.services import feedback
+            print(f"使用者回報：從檔案補回 {feedback.restore_from_file()} 則")
     else:
         with app.app_context():
             db.create_all()  # 只補新資料表（例如 11-28 的 user_passkeys），不動既有資料
