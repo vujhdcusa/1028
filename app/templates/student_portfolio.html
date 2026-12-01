@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/portfolio.css') }}">
 <div class="page page--banded pf-page" data-pf-page>
   {# 12-01 使用者：還沒到年級照樣可以看、可以先記錄（「不然都不能用，他們反而會好奇怎麼做」）；提示改成鎖頭，不像「已開放」 #}
-  {% if lock_info %}<p class="notice pf-lock-note mb-1" data-lock-notice role="note"><span aria-hidden="true">🔒</span> <b>{{ lock_info.label }}在{{ lock_info.grade }}開放。</b>{{ lock_info.note }}現在可以先看、先記錄，按標題旁的「?」看流程和學校公告。</p>{% endif %}
+  {% if lock_info %}<p class="notice pf-lock-note mb-1" data-lock-notice role="note"><span aria-hidden="true">🔒</span> <b>{{ lock_info.label }}在{{ lock_info.grade }}開放。</b>{{ lock_info.note }}現在可以先看、先記錄，按標題旁的「?」看{{ "實習流程、有哪些實習公司（錄取名單）、怎麼媒合放榜" if active_category == "internship" else "流程和學校公告" }}。</p>{% endif %}
   {% if project_mode %}
   <div class="list-head">
     <p>整理你的專題成果與佐證。建立作品後可加入 GitHub、YouTube、企劃書網址或上傳檔案。</p>

@@ -390,9 +390,14 @@ def _stages(items, stage_rules):
 
 
 def internship_page_data():
-    """企業實習頁的實習流程：每一關連到官網最新公告；只讀本機快取。"""
+    """企業實習頁的實習流程：每一關連到官網最新公告；只讀本機快取。
+    12-01 使用者：「再增加有哪些實習公司？最新的名單每年 11 月底～12 月初依序公告」——列出各年的「實習單位錄取名單」公告
+    （同一年會有更新、二次更新，全部列出、新的在前）。名單裡有學生姓名，只放連結，不把內容抓進系統。"""
     buckets, fetched = _by_category()
-    return {"stages": _stages(buckets.get("intern", []), INTERNSHIP_STAGES), "fetched_at": fetched, "official": OFFICIAL_LIST}
+    intern = buckets.get("intern", [])
+    placements = sorted((item for item in intern if "錄取名單" in item["title"]), key=lambda i: -i["id"])
+    return {"stages": _stages(intern, INTERNSHIP_STAGES), "placements": placements[:8],
+            "fetched_at": fetched, "official": OFFICIAL_LIST}
 
 
 def project_page_data():

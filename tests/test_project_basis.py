@@ -79,6 +79,8 @@ def test_blocks_are_marked_for_header_question_mark(app):
     write_cache(app, FAKE_ITEMS + [
         {"title": "114學年度實習生第二次返校座談會", "url": "https://im.ukn.edu.tw/p/406-1028-9.php", "id": 9},
         {"title": "114學年度實習成果發表會時程公告", "url": "https://im.ukn.edu.tw/p/406-1028-10.php", "id": 10},
+        {"title": "113學年實習單位錄取名單(更新)", "url": "https://im.ukn.edu.tw/p/406-1028-11.php", "id": 11},
+        {"title": "114年實習單位錄取名單", "url": "https://im.ukn.edu.tw/p/406-1028-12.php", "id": 12},
     ])
     client = student_client(app)
     project = client.get("/student/portfolio?category=project").get_data(as_text=True)
@@ -87,6 +89,10 @@ def test_blocks_are_marked_for_header_question_mark(app):
     assert "data-internship-basis data-tip-block" in intern
     assert "114學年度實習生第二次返校座談會" in intern and "114學年度實習成果發表會時程公告" in intern
     assert "412-1028-1193" in intern  # 實習申請那一關沒有公告，連到實習表格
+    # 12-01：有哪些實習公司（錄取名單，新的在前、只放連結）與媒合放榜方式
+    assert "data-internship-companies" in intern and "data-internship-matching" in intern
+    assert intern.index("114年實習單位錄取名單") < intern.index("113學年實習單位錄取名單(更新)")
+    assert "優先錄取條件" in intern and "科務會議" in intern
     transcript = client.get("/student/learning-profile").get_data(as_text=True)
     assert "data-transcript-remedy data-tip-block" in transcript
     assert "重補修單" in transcript and "補考申請單" in transcript and "成績更正申請書" in transcript

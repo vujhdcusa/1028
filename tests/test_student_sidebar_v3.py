@@ -375,19 +375,22 @@ def test_bubbles_stay_inside_the_screen_on_desktop(browser, tmp_path):
 
 
 def test_resume_zoom_mode_on_phone(browser, tmp_path):
-    """11-29：手機實習履歷「放大編輯」：進入全螢幕、紙剛好一頁寬、按完成退出；寫作頁沒有底部列。"""
+    """11-29：手機實習履歷「放大編輯」：全螢幕、紙剛好一頁寬；寫作頁沒有底部列。
+    12-01 使用者「切成三步很麻煩」：手機一進來就是放大編輯，上面是「離開」「下載 Word」（專五唯讀沒有儲存草稿）；
+    沒有「完成」；畫面變寬就自動退出。"""
     client = login(_app(tmp_path, grade=5))
     with open_page(browser, client, "/student/internship-resume", width=375, height=760) as page:
         page.wait_for_timeout(400)
         assert not page.is_visible(".v3-tabbar")
         # 履歷是紙本表單：科目表不能被手機「一列一張卡」改掉（11-29 使用者：放大時要跟紙本一樣是表格）
         assert page.evaluate("document.querySelectorAll('[data-paper] table.table--stack').length") == 0
-        page.click("[data-rz-zoom-open]")
-        page.wait_for_timeout(200)
         assert page.evaluate("document.documentElement.classList.contains('rz-zoom-on')")
         width = page.evaluate("document.querySelector('[data-paper]').getBoundingClientRect().width")
         assert 300 < width <= 375, width
-        page.click("[data-rz-zoom-exit]")
+        assert page.is_visible("[data-rz-zoom-leave]") and page.is_visible(".rz-zoom-bar button[value=download]")
+        assert not page.is_visible("[data-rz-zoom-exit]")
+        page.set_viewport_size({"width": 1280, "height": 760})
+        page.wait_for_timeout(200)
         assert not page.evaluate("document.documentElement.classList.contains('rz-zoom-on')")
         assert page.evaluate("document.querySelector('[data-paper]').style.width") == ""
 
