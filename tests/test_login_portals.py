@@ -125,6 +125,15 @@ def test_admin_page_is_separate_and_not_linked_from_home():
     assert "/admin/login" not in client.get("/").get_data(as_text=True)
 
 
+def test_google_ready_login_fold_says_google_failed_not_no_school_account():
+    """12-01 使用者：「沒有學校帳號？」改成「Google 沒辦法一鍵登入？」，有學校帳號但 Google 登不進去的人也知道用帳密。"""
+    client = make_app(GOOGLE_OAUTH_CLIENT_ID="cid", GOOGLE_OAUTH_CLIENT_SECRET="secret",
+                      GOOGLE_LOGIN_REDIRECT_URI="http://localhost/auth/google/callback").test_client()
+    html = client.get("/login").get_data(as_text=True)
+    assert "Google 沒辦法一鍵登入？用帳號密碼登入" in html
+    assert "沒有學校帳號" not in html
+
+
 def test_login_pages_share_one_layout():
     """2026-11-25 測試報告 T02：登入頁與管理員頁同一個版型（頂端玻璃列、左側深色區、卡片），帳密欄同一條規則：
     沒有 Google 可用（測試設定、管理員）就直接展開；管理員頂端列沒有任何連結（11-10 決定不放導覽）。"""

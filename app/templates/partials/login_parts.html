@@ -21,8 +21,9 @@
 {# 兩頁同一條規則（2026-11-25 測試報告 T02）：Google 登入有設定時帳密欄收起、Google 優先；
    沒設定（或管理員本來就沒有 Google）時帳密欄直接展開。送出失敗回來時一律展開。 #}
 {% macro password_section(google_enabled, action, next_path, username_label="帳號", username_hint="", reopen=False) %}
-<details class="auth__fallback{% if not google_enabled %} auth__fallback--plain{% endif %}"{% if google_enabled %} data-tour="沒有學校帳號時，展開用帳號密碼登入。" data-tour-order="2"{% endif %}{% if not google_enabled or reopen %} open{% endif %}>
-  <summary>{% if google_enabled %}沒有學校帳號？用帳號密碼登入{% else %}用帳號密碼登入{% endif %}</summary>
+<details class="auth__fallback{% if not google_enabled %} auth__fallback--plain{% endif %}"{% if google_enabled %} data-tour="Google 沒辦法一鍵登入時，展開用帳號密碼登入。" data-tour-order="2"{% endif %}{% if not google_enabled or reopen %} open{% endif %}>
+  {# 12-01 使用者：「沒有學校帳號？」改成「Google 沒辦法一鍵登入？」——有學校帳號但 Google 登不進去的人也知道要用這裡 #}
+  <summary>{% if google_enabled %}Google 沒辦法一鍵登入？用帳號密碼登入{% else %}用帳號密碼登入{% endif %}</summary>
   {{ password_form(action, next_path, username_label, username_hint) }}
 </details>
 {% endmacro %}
