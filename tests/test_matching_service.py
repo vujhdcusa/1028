@@ -358,6 +358,15 @@ def test_unknown_school_still_gets_joint_entry_but_no_made_up_site():
     assert [link["url"] for link in links] == ["https://www.jctv.ntut.edu.tw/enter/"]
 
 
+def test_corporate_full_name_in_prospectus_still_finds_school_site():
+    # 簡章寫法人全名、名錄寫一般校名（長庚、德育、慈濟、嘉藥 4 校）：招生網站連結也要找得到
+    schools = {"嘉南藥理大學": "https://www.cnu.edu.tw/"}
+
+    links = admission_links(_program(school="嘉藥學校財團法人嘉南藥理大學"), schools)
+
+    assert [link["url"] for link in links] == ["https://www.cnu.edu.tw/", "https://www.jctv.ntut.edu.tw/enter/"]
+
+
 def test_load_school_links_reads_csv(tmp_path):
     path = tmp_path / "links.csv"
     path.write_text("學校,招生網址,確認日期\n國立臺北商業大學,https://admis.ntub.edu.tw/,2026-10-22\n", encoding="utf-8-sig")

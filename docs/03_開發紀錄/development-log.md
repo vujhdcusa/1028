@@ -1,3 +1,11 @@
+## 2026-12-02 凌晨｜Claude｜簡章寫法人全名的 4 校，招生網站連結找不到
+
+- 原因：使用者要求連進資料庫查正規化。查到簡章 50 個校名有 4 個寫法人全名（長庚學校財團法人長庚科技大學、德育學校財團法人德育護理健康學院、慈濟學校財團法人慈濟大學、嘉藥學校財團法人嘉南藥理大學），和學校名錄的一般校名字面不同。地圖、學校卡片、管理員「缺學校」清單 11-26 起已用 `school_directory.canonical_name` 去掉法人前綴比對；只有 `admission_links` 還直接比字串，這 4 校的校系因此沒有「招生網站」連結。
+- 修改：`app/services/admission_links.py` 的 `admission_links`：校名兩邊都先經過 `canonical_name` 再比對；連結文字仍顯示簡章上的校名。
+- 測試：`tests/test_matching_service.py` 新增 `test_corporate_full_name_in_prospectus_still_finds_school_site`（修正前失敗、修正後通過）；`test_matching_service.py`、`test_transfer_exam.py`、`test_school_directory.py` 共 63 項通過。用公開站示範資料庫（唯讀）實算：4 校都拿到招生網址；50 個校名有招生網站連結的是 31 個。
+- 沒做：其餘 19 個校名（台北海洋科技大學、景文科技大學、德明財經科技大學、成大、中央、政大、清大、元智、東吳、宜蘭、朝陽、淡江、嘉義、東華、東海、中山、實踐、世新、臺師大）都在名錄裡，只是名錄沒填招生網址，不是比對問題；網址不自己猜，沒有補。沒有開測試站看畫面；沒有跑完整測試；沒有提交。
+- 位置：分支 `claude/p1202-school-links`（`D:\democase\ai\.worktrees\p1202-school-links`），從公開站當時的版本 `6edc4551` 開出。
+- 合併（12-02）：提交 `54075eef` 已合進展示分支 `codex/oral-aligned-1124`，只有開發日誌衝突、兩邊都保留；合併後同樣 3 個測試檔 63 項通過。沒有推送；公開站沒有重開，還是舊版。
 ## 2026-12-02 凌晨｜Claude｜作品集直接貼網址合進展示分支、公開站重開
 
 - 使用者同意後，把 `claude/p1201-works-link` 合進展示分支 `codex/oral-aligned-1124`（合併提交 `c5421948`）；只有開發日誌衝突，兩邊都保留。沒有推送。

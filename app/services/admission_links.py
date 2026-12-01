@@ -39,8 +39,12 @@ def admission_links(program, school_links=None):
     links = []
     if program.source_url:
         links.append({"label": "簡章原始來源", "url": program.source_url})
-    if program.school_name in school_links:
-        links.append({"label": f"{program.school_name}招生網站", "url": school_links[program.school_name]})
+    # 簡章有時寫法人全名（例如「嘉藥學校財團法人嘉南藥理大學」），名錄寫一般校名；兩邊都去掉法人前綴再比對（2026-12-02）
+    from app.services.school_directory import canonical_name
+    by_plain_name = {canonical_name(name): url for name, url in school_links.items()}
+    site = by_plain_name.get(canonical_name(program.school_name))
+    if site:
+        links.append({"label": f"{program.school_name}招生網站", "url": site})
     if program.program_code.isdigit():  # 6 位數志願代碼＝二技技優甄審
         links.append({"label": "二技技優甄審報名入口（技專校院招生委員會聯合會）", "url": JOINT_SKILL_ENTRY})
     return links
