@@ -2,6 +2,7 @@
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-targets" %}
+{% from "partials/weight_pie.html" import weight_pie %}
 
 {% block title %}目標校系｜資管科智慧學習歷程系統{% endblock %}
 
@@ -128,6 +129,8 @@
           <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
           <span class="target-ranking__bar" role="img" aria-label="{{ program.school_name }} {{ program.department_name }}準備度 {{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}"><span style="width: {{ gap.readiness or 0 }}%"></span></span>
         </a>
+        {# 12-01 使用者：圓餅圖不要收在展開裡。已選的目標直接顯示配分圓餅圖與判斷句 #}
+        {{ weight_pie(gap) }}
         {% set rs = review_status.rows[program.id] %}
         <p class="review-status" data-key="{{ rs.status }}">{{ rs.label }}</p>
         {% if rs.status == "needs_revision" %}

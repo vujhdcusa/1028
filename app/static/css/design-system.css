@@ -6570,6 +6570,8 @@ details.course-group > summary > :last-child { margin-left: auto; }
 /* 12-01 配分圓餅圖（partials/weight_pie.html）：每塊大小＝簡章配分，顏色＝這一項準備到哪裡，中間＝準備度 */
 .wpie { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: .25rem 0 .75rem; max-width: 42rem; }
 .wpie__chart { width: 8.5rem; height: 8.5rem; flex: none; }
+.wpie__chart--mini { width: 2.1rem; height: 2.1rem; margin-right: .5rem; vertical-align: middle; }
+.wpie__chart--mini .wpie__slice { stroke-width: 9; }
 .wpie__slice { fill: none; stroke-width: 6; }
 .wpie__slice--complete { stroke: var(--ok, #1f8a7a); }
 .wpie__slice--partial { stroke: #e3a72f; }

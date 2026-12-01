@@ -1,7 +1,8 @@
 {# 12-01 老師排練意見：要有能判斷的統計圖。每個校系一張配分圓餅圖。
    每一塊的大小＝簡章配分比例；顏色＝這一項你準備到哪裡；中間＝準備度；下面一句判斷跟著數字變。
    資料全部來自 gap_service.analyze_gap()，這裡只負責畫，不另外算分。純 SVG，沒有用 JavaScript。 #}
-{% macro weight_pie(gap) %}
+{# mini=True：只畫小圓餅，放在清單每一列的校名前面，不用展開就看得到（12-01 使用者：不要收在一層一層裡） #}
+{% macro weight_pie(gap, mini=False) %}
 {% set items = gap["items"]|selectattr("weight")|list %}
 {% set total = items|sum(attribute="weight") %}
 {% if items and total %}
@@ -15,8 +16,8 @@
 {% endfor %}
 {% set heaviest = items|sort(attribute="weight", reverse=true)|first %}
 {% set priority = items|selectattr("id", "equalto", gap.priority_id)|first if gap.priority_id else none %}
-<figure class="wpie" data-weight-pie>
-  <svg class="wpie__chart" viewBox="0 0 42 42" role="img" aria-label="配分圓餅圖：{% for item in items %}{{ item.name }} {{ item.weight }}%（{{ label.get(item.status, '要自己準備') }}）{% if not loop.last %}、{% endif %}{% endfor %}">
+{% if mini %}<svg class="wpie__chart wpie__chart--mini" viewBox="0 0 42 42" aria-hidden="true" data-weight-pie-mini>{% else %}<figure class="wpie" data-weight-pie>
+  <svg class="wpie__chart" viewBox="0 0 42 42" role="img" aria-label="配分圓餅圖：{% for item in items %}{{ item.name }} {{ item.weight }}%（{{ label.get(item.status, '要自己準備') }}）{% if not loop.last %}、{% endif %}{% endfor %}">{% endif %}
     <g transform="rotate(-90 21 21)">
       {% set at = namespace(off=0) %}
       {% for item in items %}
@@ -27,10 +28,10 @@
       {% set at.off = at.off + share %}
       {% endfor %}
     </g>
-    <text class="wpie__num" x="21" y="21.5" text-anchor="middle">{{ gap.readiness ~ '%' if gap.readiness is not none else '—' }}</text>
-    <text class="wpie__cap" x="21" y="27" text-anchor="middle">準備度</text>
+    {% if not mini %}<text class="wpie__num" x="21" y="21.5" text-anchor="middle">{{ gap.readiness ~ '%' if gap.readiness is not none else '—' }}</text>
+    <text class="wpie__cap" x="21" y="27" text-anchor="middle">準備度</text>{% endif %}
   </svg>
-  <figcaption class="wpie__side">
+  {% if not mini %}<figcaption class="wpie__side">
     <ul class="wpie__legend">
       {% for key in ("complete", "partial", "missing", "prepare") %}{% if sums[key] %}<li><i class="wpie__dot wpie__dot--{{ key }}" aria-hidden="true"></i>{{ label[key] }} <b>{{ (sums[key] * 100 / total)|round|int }}%</b></li>{% endif %}{% endfor %}
     </ul>
@@ -45,6 +46,6 @@
       {%- endif -%}
     </p>
   </figcaption>
-</figure>
+</figure>{% endif %}
 {% endif %}
 {% endmacro %}
