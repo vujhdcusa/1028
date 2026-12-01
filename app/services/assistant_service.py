@@ -354,14 +354,20 @@ def program_answer(user, message):
     （12-01 實測：本機 7b 模型拿到配分也回「資料裡沒有寫到」。）不是這類問題回傳 None；回傳 (回答, 來源, 用到的步驟)。
     照「小助手」頁的開關：查校系加權關掉就不回答；缺件比對關掉就不附學生自己的準備情形。"""
     text = (message or "").replace(" ", "")
-    if getattr(user, "role", "") not in ("student", "teacher") or not any(w in text for w in PROGRAM_ASK_WORDS):
+    role = getattr(user, "role", "")
+    comparing = any(w in text for w in COMPARE_WORDS)
+    if role not in ("student", "teacher") or not (any(w in text for w in PROGRAM_ASK_WORDS) or comparing):
         return None
-    if any(w in text for w in ("哪個", "哪間", "哪一個", "比較", "適合", "推薦", "選哪")):
-        return None  # 要比較、要建議的交給 AI
+    if comparing and role != "student":
+        return None  # 導師問比較、建議仍交給 AI（沒有「自己的資料」可以對照）
     registry = tools_for(user)
     if "list_admission_programs" not in registry:
         return None
     programs, missing = mentioned_programs(message, user)
+    if comparing:
+        if not programs:
+            return None  # 沒提到系統裡的校系（例如「推薦我哪間」）交給 AI
+        return compare_answer(user, programs, missing, with_gap="get_my_target_gap" in registry)
     if not programs and not missing:
         return None
     from app.models import StudentTarget
@@ -380,6 +386,62 @@ def program_answer(user, message):
     steps = ["查校系資料"] + (["缺件比對"] if any(p.id in own for p in programs) else [])
     sources = program_sources({"programs": programs})
     return "\n\n".join(parts), sources, steps
+
+
+COMPARE_WORDS = ("哪個", "哪間", "哪一個", "比較", "適合", "推薦", "選哪")
+GAP_STATUS_TEXT = {"complete": "已備齊", "partial": "部分備齊", "missing": "還沒有資料", "prepare": "要自己準備"}
+
+
+def _gap_item_line(item):
+    """比較用的一行：評分項目、配分、你有什麼、還缺什麼。"""
+    from app.services.gap_service import ALL_LABELS
+    have = "、".join(f"{ALL_LABELS[k]} {item['counts'].get(k, 0)} 筆" for k in item["have"])
+    missing = "、".join(ALL_LABELS[k] for k in item["missing"])
+    documents = "、".join(ALL_LABELS.get(k, k) for k in item["documents"])
+    status = GAP_STATUS_TEXT.get(item["status"], item["status"])
+    detail = [f"你有：{have}" if have else "", f"缺：{missing}" if missing else ""]
+    if item["status"] == "prepare":
+        detail.append(f"要準備：{documents}" if documents else "系統看不到這一項，要自己準備文件")
+    detail = "；".join(d for d in detail if d)
+    return f"- {item['name']} {item['weight']}%：{status}" + (f"（{detail}）" if detail else "")
+
+
+def compare_answer(user, programs, missing=(), with_gap=True):
+    """12-02 公開站實測：「北商和北護哪個比較適合我？」本機 7b 模型拿到兩校資料仍回「資料裡沒有寫到」。
+    改由系統直接逐項對照學生已確認的資料（缺件比對同一套計算），最後提醒看興趣、問導師。回傳 (回答, 來源, 步驟)。"""
+    from app.services.gap_service import analyze_gap
+    parts = []
+    if missing:
+        parts.append(f"系統裡沒有{'、'.join(missing)}的二技校系資料，沒辦法比較，請看學校官網或二技招生簡章。")
+    if not with_gap:
+        parts.append("管理員關掉了「缺件比對」，下面只列各校系的評分項目，沒有對照你的資料：")
+        for p in programs:
+            parts.append(f"**{p.school_name} {p.department_name}**\n評分項目："
+                         + "、".join(f"{i.source_item_name} {i.weight_percent}%" for i in p.items))
+        parts.append("要選哪一個，還要看你對科系的興趣與未來方向，建議和導師討論。")
+        return "\n\n".join(parts), program_sources({"programs": programs}), ["查校系資料"]
+    parts.append("系統用你已確認的資料，逐項對照各校系的書審評分項目（配分高的排前面）：")
+    scored = []
+    for p in programs:
+        gap = analyze_gap(user, p)
+        readiness = gap["readiness"]
+        lines = [f"**{p.school_name} {p.department_name}**",
+                 f"準備度：{readiness}%" if readiness is not None else "準備度：算不出來（評分項目系統都看不到，要自己準備）"]
+        lines += [_gap_item_line(i) for i in sorted(gap["items"], key=lambda i: -(i["weight"] or 0))]
+        if gap["unmapped_weight"]:
+            lines.append(f"有 {gap['unmapped_weight']}% 的項目系統看不到，準備度沒算進去，要自己準備。")
+        parts.append("\n".join(lines))
+        if readiness is not None:
+            scored.append((readiness, f"{p.school_name} {p.department_name}"))
+    if len(programs) > 1 and len(scored) > 1:
+        scored.sort(reverse=True)
+        if scored[0][0] == scored[1][0]:
+            parts.append(f"以系統裡的資料來看，兩邊準備度一樣（{scored[0][0]}%）。")
+        else:
+            parts.append(f"以系統裡的資料來看，你在{scored[0][1]}的準備度比較高（{scored[0][0]}% 對 {scored[1][0]}%）。")
+    parts.append("準備度只看你已上傳、已確認的資料，不代表錄取機會；要選哪一個，還要看你對科系的興趣與未來方向，"
+                 "建議和導師討論。正式規定以招生簡章與學校公告為準。")
+    return "\n\n".join(parts), program_sources({"programs": programs}), ["查校系資料", "缺件比對"]
 
 
 def program_lines(program, user=None, with_gap=False):
@@ -544,7 +606,7 @@ def explain(user, message, run=False, page=""):
     program = program_answer(user, message)
     if program:
         answer, found, used = program
-        step("判斷問題種類", "是在問校系的配分、簡章重點、要繳什麼或還缺什麼 → 系統直接整理校系資料，不交給 AI",
+        step("判斷問題種類", "是在問校系的配分、簡章重點、要繳什麼、還缺什麼，或哪個校系比較適合 → 系統直接整理校系資料，不交給 AI",
              "這類問題有標準答案，本機 7b 模型拿到配分也會回「資料裡沒有寫到」，所以由系統直接整理。")
         step("查校系資料", "找出問題提到的學校與科系（或你的目標校系），讀招生簡章整理的評分項目與重點"
              + ("，並比對你已確認的資料" if "缺件比對" in used else ""), answer)

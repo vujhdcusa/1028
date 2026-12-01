@@ -94,23 +94,35 @@ def test_program_questions_are_answered_from_data_without_ai(app):
         assert "招生簡章整理的資料" not in missing["answer"]
 
 
-def test_comparison_goes_to_ai_with_both_schools_in_the_text(app):
-    """要比較、要建議的交給 AI，但兩間學校的校系資料都要送進去。"""
-    from app.services import ai_gateway
-    app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama")
+def test_comparison_is_answered_by_system_with_own_data(app):
+    """12-02 公開站實測：「北商和北護哪個比較適合我？」7b 模型拿到兩校資料仍回「資料裡沒有寫到」。
+    學生問比較、適合，系統直接逐項對照自己的資料回答，不交給 AI。"""
     with app.app_context():
         user = student(app)
-        assert program_answer(user, "北商和北護哪個比較適合我？") is None
-        sent = {}
-        original = ai_gateway.CALLERS["ollama"]
-        ai_gateway.CALLERS["ollama"] = lambda text, schema: sent.setdefault("text", text) and {"answer": "假的比較"}
-        try:
-            result = assistant_service.ask(user, "北商和北護哪個比較適合我？")
-        finally:
-            ai_gateway.CALLERS["ollama"] = original
-        assert result["answer"] == "假的比較" and "查校系資料" in result["steps"]
-        assert "校系資料（系統裡的招生簡章整理）" in sent["text"]
-        assert "國立臺北商業大學 資訊管理系" in sent["text"] and "國立臺北護理健康大學" in sent["text"]
+
+        def no_ai(*args, **kwargs):
+            raise AssertionError("比較校系不應該交給 AI")
+
+        result = assistant_service.ask(user, "北商和北護哪個比較適合我？", chat=no_ai)
+        answer = result["answer"]
+        assert result["steps"] == ["查校系資料", "缺件比對"]
+        assert "國立臺北商業大學 資訊管理系" in answer and "國立臺北護理健康大學 健康事業管理系" in answer
+        assert "準備度" in answer and "興趣" in answer and "導師" in answer
+        assert "要自己準備" in answer  # 北護的項目系統看不到，要說清楚
+        assert "比較高" in answer or "準備度一樣" in answer or "算不出來" in answer
+        # 只問一間「適合我嗎」也直接回答，但不說哪間比較高
+        single = assistant_service.ask(user, "北護健管適合我嗎？", chat=no_ai)["answer"]
+        assert "國立臺北護理健康大學 健康事業管理系" in single and "比較高" not in single
+
+
+def test_comparison_still_sends_both_schools_when_it_goes_to_ai(app):
+    """導師問比較時仍交給 AI，兩間學校的校系資料都要送進去。"""
+    with app.app_context():
+        parts = assistant_service.gateway_parts("北商和北護哪個比較適合？", (), user=student(app),
+                                                registry=assistant_service.tools_for(student(app)))
+        text = assistant_service.build_gateway_prompt("北商和北護哪個比較適合？", parts)
+        assert "校系資料（系統裡的招生簡章整理）" in text
+        assert "國立臺北商業大學 資訊管理系" in text and "國立臺北護理健康大學" in text
 
 
 def test_process_shows_program_step(app):
