@@ -52,6 +52,38 @@ FILE_ANSWER = ("你上傳過的檔案都在「我的資料 → 我的檔案」�
                "每一筆都寫了存在哪、會不會放進備審。按下面的按鈕就能過去。")
 
 
+GRADUATION_ASK_WORDS = ("差", "缺", "還要", "還需", "夠不夠", "夠嗎", "能畢業", "可以畢業", "畢得了", "幾學分", "多少學分")
+
+
+def graduation_gap_answer(user, message):
+    """學生問「我畢業還差什麼」這類問題：直接用畢業門檻頁同一套計算回答，不交給 AI 猜。不是這類問題回傳 None。
+    （12-01 實測：本機 AI 照科上文件回答「還差三張證照」，但這位學生三張都已採計，缺的是學分。）"""
+    text = (message or "").replace(" ", "")
+    if getattr(user, "role", None) != "student" or not any(word in text for word in ("畢業", "門檻")):
+        return None
+    if not any(word in text for word in GRADUATION_ASK_WORDS):
+        return None
+    from app.services import graduation_check_service as check
+    certificates = check.certificate_status(user)
+    credits = check.credit_status(user)
+    lines = []
+    if certificates["missing"]:
+        lines.append(f"證照：已採計 {certificates['counted_count']}／{certificates['needed']} 張，還差 {certificates['missing']} 張。")
+    else:
+        lines.append(f"證照：已採計 {certificates['counted_count']} 張，達到 {certificates['needed']} 張的門檻。")
+    if credits.get("earned") is None:
+        lines.append(credits.get("reason") or "學分：你那一屆的修業科目表還沒核對，請洽導師或科辦。")
+    else:
+        for key, name in (("required", "必修"), ("elective", "選修"), ("total", "總學分")):
+            earned, needed, gap = credits["earned"][key], credits["needed"][key], credits["gaps"][key]
+            lines.append(f"{name}：{earned}／{needed} 學分" + (f"，還差 {gap} 學分。" if gap else "，已達成。"))
+        if credits.get("unmatched"):
+            lines.append(f"另有 {len(credits['unmatched'])} 門課對不到科目表，要請科辦確認。")
+    year = credits.get("admission_year")
+    head = f"依你已確認的資料（{year} 學年度入學）：" if year else "依你已確認的資料："
+    return head + "\n" + "\n".join(lines) + "\n" + "這是提醒，不是正式審查；正式畢業資格以教務處為準。"
+
+
 def navigation_links(user, message):
     """依學生的問題回傳最多兩個安全的站內導引連結。"""
     if user.role != "student":

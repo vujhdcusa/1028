@@ -268,6 +268,12 @@ def ask(user, message, history=None, page="", chat=None):
     if not ai_catalog.enabled("assistant_chat"):  # G9：管理員關閉小助手的 AI，改用離線的科上文件查詢
         answer, found = offline_answer(message, "管理員已關閉這項 AI 功能")
         return {"answer": answer, "steps": ["查科上規定"], "sources": found}
+    # 12-01：學生問自己的畢業缺口，直接用畢業門檻頁同一套計算回答，不交給 AI（本機 AI 會照規定條文答錯）
+    from app.services.assistant_agent_service import graduation_gap_answer, navigation_links as _links
+    fixed = graduation_gap_answer(user, message)
+    if fixed:
+        return {"answer": fixed, "steps": ["查你的畢業門檻"], "sources": [{"title": "畢業門檻提醒", "url": "/student/graduation-check"}],
+                "links": _links(user, message), "plan": None}
     student_refs = temporary_student_refs(user) if user.role == "teacher" else {}
     known = known_identities()
     chat_identities = _chat_identities(known, student_refs)

@@ -405,6 +405,7 @@ def _seed_senior(teacher, program):
         db.session.add(LearningCourseRecord(student_id=senior.id, school_year=year, semester=semester, course_name=name,
                                             normalized_course_name="".join(name.split()), credits=3, score=score,
                                             confirmation_status="confirmed"))
+    _seed_senior_courses(senior, {name for _, _, name, _ in courses})
     for name, level, day in (("電腦軟體應用丙級", "丙級", date(2023, 5, 20)), ("網頁設計乙級", "乙級", date(2024, 11, 2)),
                              ("資料庫應用乙級", "乙級", date(2025, 6, 15))):
         db.session.add(CredentialRecord(student_id=senior.id, credential_name=name, level=level, issuing_organization="勞動部",
@@ -445,6 +446,23 @@ SENIOR_AUTOBIOGRAPHY = [
      "進入二技後，我想補強資料分析與系統分析，修習資料探勘與專案管理相關課程，並參與實務專題。"
      "畢業後希望成為能和使用者溝通需求、再把需求做成好用系統的開發人員。"),
 ]
+
+
+def _seed_senior_courses(senior, already):
+    """專五示範學生補上專一到專四的課（12-01 系統評價：原本只有 8 門課，畢業門檻顯示還差 196 學分，看起來像系統算錯）。
+    課名取自 111 學年度修業科目表，學分與分數是編的（僅為測試資料）。補完後約：必修 150 多、選修 24，還有缺口但專五補得完。"""
+    from app.services.eligibility_service import CURRICULUM_FILE, load_curriculum
+    from app.services.graduation_check_service import ELECTIVE_CATEGORIES, REQUIRED_CATEGORIES
+    table = load_curriculum(CURRICULUM_FILE).get(111) or {}
+    terms = [(year, semester) for year in (1, 2, 3, 4) for semester in ("上", "下")]
+    required = [entry["name"] for entry in table.values() if entry["category"] in REQUIRED_CATEGORIES and entry["name"] not in already]
+    elective = [entry["name"] for entry in table.values() if entry["category"] in ELECTIVE_CATEGORIES and entry["name"] not in already][:8]
+    for index, name in enumerate(required + elective):
+        year, semester = terms[index % len(terms)]
+        credits = 3 if name in elective else (3, 3, 2, 3, 2)[index % 5]
+        db.session.add(LearningCourseRecord(student_id=senior.id, school_year=year, semester=semester, course_name=name,
+                                            normalized_course_name="".join(name.split()), credits=credits,
+                                            score=70 + (index * 7) % 26, confirmation_status="confirmed"))
 
 
 def _seed_senior_autobiography(senior, program):
