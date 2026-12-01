@@ -110,6 +110,14 @@ def is_open(grade):
     return bool(grade) and grade >= OPEN_FROM_GRADE
 
 
+HIDDEN_FROM_TEACHER_GRADE = 5  # 12-01 使用者：「專五也能改，只是不能送老師」
+
+
+def hidden_from_teacher(grade):
+    """這個年級存的實習履歷不給導師看（導師看到的是專四最後那一份）。和 is_closed（唯讀，可用設定打開）分開。"""
+    return bool(grade) and grade >= HIDDEN_FROM_TEACHER_GRADE
+
+
 def is_closed(grade):
     """到 INTERNSHIP_RESUME_CLOSE_GRADE 年級起改成唯讀：不能再存新版，仍可看、可下載。
     11-26 原本專五起唯讀；12-01 使用者改成專五也能存（預設 6，五年內不會唯讀）。"""

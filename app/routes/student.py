@@ -535,8 +535,8 @@ def internship_resume():
     from app.services import internship_resume_draft as drafts
     options = resume.build_options(user, build_journey(user))
     # 12-01 使用者：「拿掉，專五也能改，只是不能送老師」——專五以後照樣能存、能上傳，但標成只有自己看得到
-    private = resume.is_closed(grade)
-    closed = False
+    private = resume.hidden_from_teacher(grade)
+    closed = resume.is_closed(grade)  # 唯讀是可用設定打開的（INTERNSHIP_RESUME_CLOSE_GRADE，預設 6＝不唯讀）
     form_error = None
     if request.method == "POST":
         choices = resume.read_choices(request.form, options)
@@ -599,8 +599,10 @@ def internship_resume_upload():
     user = get_current_user()
     profile = user.student_profile
     grade = current_grade(profile.admission_year if profile else None) or 1
+    if resume.is_closed(grade):
+        return redirect(url_for("student.internship_resume", upload="closed"))
     try:
-        row = uploads.save(user, request.files.get("resume_file"), private=resume.is_closed(grade))
+        row = uploads.save(user, request.files.get("resume_file"), private=resume.hidden_from_teacher(grade))
     except uploads.UploadError as error:
         flash(str(error), "error")
         return redirect(url_for("student.internship_resume", upload="fail"))
@@ -3224,7 +3226,8 @@ def internship_resume_bio_generate():
     grade = current_grade(profile.admission_year if profile else None) or 1
     if not resume.is_open(grade):
         return jsonify(error="實習履歷還沒開放。"), 403
-    # 12-01 使用者：專五也能改（只是不送導師），所以這裡不再擋專五
+    if resume.is_closed(grade):  # 唯讀設定打開時才擋（預設不唯讀；12-01 使用者：專五也能改，只是不送導師）
+        return jsonify(error="專五上已經實習完，實習履歷改成唯讀，只能下載。"), 403
     options = resume.build_options(user, build_journey(user))
     choices = resume.read_choices(request.form, options)
     result = resume_bio_ai.generate(user, choices)

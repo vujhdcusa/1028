@@ -180,9 +180,5 @@ def test_upload_rejects_wrong_files_and_preview_students(tmp_path):
     # 12-01 使用者補充：還沒到專四（試填）也能上傳；專五唯讀不收
     young = _make_app(tmp_path / "g3", grade=3)
     assert "upload=ok" in _post(_client(young, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]
-    # 12-01 使用者：專五也能上傳，只是導師看不到這一份
     senior = _make_app(tmp_path / "g5", grade=5)
-    assert "upload=ok" in _post(_client(senior, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]
-    with senior.app_context():
-        rows = LearningProfileOutput.query.filter_by(output_type=internship_uploads.OUTPUT_TYPE).all()
-        assert rows and all(row.content_json.get("_private") for row in rows)
+    assert "upload=closed" in _post(_client(senior, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]

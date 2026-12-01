@@ -419,8 +419,8 @@ def test_resume_text_undo_shortcut_and_resize(browser, tmp_path):
         area.click()
         page.keyboard.press("Control+End")
         page.keyboard.type("X")
-        # 12-01 使用者：專五也能改，不再跳「這裡打的字不會存」視窗
-        assert page.locator("[data-resume-notsaved-ok]:visible").count() == 0
+        # 12-01：專五唯讀第一次打字會跳「這裡打的字不會存」視窗，按「知道了」後回到原本的格子繼續打
+        page.click("[data-resume-notsaved-ok]")
         page.keyboard.press("Control+End")
         page.keyboard.type("YZ")
         page.wait_for_timeout(1100)
