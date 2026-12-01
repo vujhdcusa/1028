@@ -79,7 +79,7 @@ def test_confirm_rejects_grade_level_above_students_current_grade(tmp_path):
     client = app.test_client()
     client.post("/login", data={"username": "stu1", "password": "pw"})
     client.post("/student/learning-profile/documents", data={
-        "document_type": "transcript", "file": (io.BytesIO(b"synthetic"), "synthetic.pdf"),
+        "document_type": "transcript", "file": (io.BytesIO(b"%PDF-1.4 synthetic"), "synthetic.pdf"),
     }, content_type="multipart/form-data")
     with app.app_context():
         document = SourceDocument.query.one()
@@ -116,7 +116,7 @@ def test_grade_typed_on_confirm_page_wins_over_ocr_roc_year(tmp_path):
     client = app.test_client()
     client.post("/login", data={"username": "stu3", "password": "pw"})
     client.post("/student/learning-profile/documents", data={
-        "document_type": "transcript", "file": (io.BytesIO(b"synthetic"), "synthetic.pdf"),
+        "document_type": "transcript", "file": (io.BytesIO(b"%PDF-1.4 synthetic"), "synthetic.pdf"),
     }, content_type="multipart/form-data")
     with app.app_context():
         document = SourceDocument.query.one()

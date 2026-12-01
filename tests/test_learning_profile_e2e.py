@@ -34,7 +34,7 @@ def test_anonymous_p0_demo_flow_from_upload_to_word_download(tmp_path):
     for document_type, filename in (("transcript", "demo-transcript.pdf"), ("credential", "demo-credential.pdf")):
         response = client.post("/student/learning-profile/documents", data={
             "document_type": document_type,
-            "file": (io.BytesIO(b"anonymous demo"), filename),
+            "file": (io.BytesIO(b"%PDF-1.4 anonymous demo"), filename),
         }, content_type="multipart/form-data")
         assert response.status_code == 302
     with app.app_context():

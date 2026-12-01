@@ -91,6 +91,7 @@
     {% endif %}
     {% if preview %}
     {% elif closed %}<p class="notice" role="status" data-resume-closed>專五起實習履歷改成唯讀：不能再存新版或傳給導師，導師看到的是你專四最後存的那一份。你仍可以查看、下載 Word{% if request.args.get("closed") %}（剛才的修改沒有存）{% endif %}。</p>{% endif %}
+    {% if form_error %}<p class="alert" role="alert">這次沒有存：{{ form_error }}</p>{% endif %}
     {% if just_saved %}<p class="notice" role="status">已儲存草稿。{% if share_note %}{{ share_note }}，現在只有你自己看得到。{% else %}導師可以在你的學生頁看到這一份（唯讀）。{% endif %}</p>{% endif %}
     <div class="rz-bar rz-editonly">
       <p class="small muted" data-resume-count></p>
@@ -155,7 +156,8 @@
           <h2 class="rz-cover__title">實習申請履歷</h2>
           <p class="rz-cover__line"><span>學號：</span><b>{{ options.student_no }}</b></p>
           <p class="rz-cover__line"><span>姓名：</span><b>{{ options.name }}</b></p>
-          <p class="rz-cover__period"><label>實習期間：中華民國 <input class="rz-input rz-input--wide" name="period" value="{{ d.period }}" placeholder="例如 115年2月23日至6月26日" maxlength="120"></label></p>
+          <p class="rz-cover__period">實習期間：<label><span class="visually-hidden">實習開始日</span><input class="rz-input" type="date" name="period_start" value="{{ d.period_start }}" min="{{ date_min }}" max="{{ date_max }}"></label> 至 <label><span class="visually-hidden">實習結束日</span><input class="rz-input" type="date" name="period_end" value="{{ d.period_end }}" min="{{ date_min }}" max="{{ date_max }}"></label>
+            <small class="rz-cover__roc">{% if d.period %}Word 會印成：中華民國{{ d.period|replace('中華民國', '') }}{% if not d.period_start %}（這是之前打的字，請改用上面的日期）{% endif %}{% else %}Word 會照學校格式印成「中華民國115年2月23日至6月26日」{% endif %}</small></p>
         </section>
 
         <section class="rz-page" data-focus-page="basic" aria-labelledby="resume-basic">
@@ -166,7 +168,7 @@
             <tr>
               <td class="rz-cell-lg"><b>學號：</b>{{ options.student_no }}</td>
               <td class="rz-cell-lg"><b>姓名：</b>{{ options.name }}</td>
-              <td colspan="2" class="rz-cell-lg"><b>出生日期：</b><input class="rz-input rz-input--s" name="birth_0" value="{{ d.birth[0] }}" inputmode="numeric" maxlength="3" aria-label="出生年"> 年 <input class="rz-input rz-input--s" name="birth_1" value="{{ d.birth[1] }}" inputmode="numeric" maxlength="2" aria-label="出生月"> 月 <input class="rz-input rz-input--s" name="birth_2" value="{{ d.birth[2] }}" inputmode="numeric" maxlength="2" aria-label="出生日"> 日</td>
+              <td colspan="2" class="rz-cell-lg"><b>出生日期：</b><input class="rz-input" type="date" name="birth_date" value="{{ drafts.birth_iso(d) }}" aria-label="出生日期"> <small class="rz-cover__roc">{% if d.birth[0] %}（民國 {{ d.birth[0] }} 年 {{ d.birth[1] }} 月 {{ d.birth[2] }} 日）{% else %}Word 會印成民國年{% endif %}</small></td>
             </tr>
             <tr>
               <td colspan="3" class="rz-cell-contact">

@@ -71,7 +71,7 @@ def test_credential_confirmation_keeps_issue_date(tmp_path):
     client = app.test_client()
     login(client)
     client.post("/student/learning-profile/documents", data={
-        "document_type": "credential", "file": (io.BytesIO(b"demo"), "cert.pdf"),
+        "document_type": "credential", "file": (io.BytesIO(b"%PDF-1.4 demo"), "cert.pdf"),
     }, content_type="multipart/form-data")
     with app.app_context():
         document = SourceDocument.query.one()
@@ -95,7 +95,7 @@ def test_credential_confirmation_rejects_bad_issue_date(tmp_path):
     client = app.test_client()
     login(client)
     client.post("/student/learning-profile/documents", data={
-        "document_type": "credential", "file": (io.BytesIO(b"demo"), "cert.pdf"),
+        "document_type": "credential", "file": (io.BytesIO(b"%PDF-1.4 demo"), "cert.pdf"),
     }, content_type="multipart/form-data")
     with app.app_context():
         document = SourceDocument.query.one()
@@ -129,7 +129,7 @@ def test_review_page_renders_editable_tables_and_real_csrf_token(tmp_path):
     client = app.test_client()
     login(client)
     client.post("/student/learning-profile/documents", data={
-        "document_type": "transcript", "file": (io.BytesIO(b"demo"), "t.pdf"),
+        "document_type": "transcript", "file": (io.BytesIO(b"%PDF-1.4 demo"), "t.pdf"),
     }, content_type="multipart/form-data")
     with app.app_context():
         document_id = SourceDocument.query.one().id
@@ -176,7 +176,7 @@ def test_empty_credential_name_shows_error_with_return_link(tmp_path):
     app = records_app(tmp_path)
     client = app.test_client()
     login(client)
-    client.post('/student/learning-profile/documents', data={'document_type': 'credential', 'file': (io.BytesIO(b'demo'), 'cert.pdf')}, content_type='multipart/form-data')
+    client.post('/student/learning-profile/documents', data={'document_type': 'credential', 'file': (io.BytesIO(b'%PDF-1.4 demo'), 'cert.pdf')}, content_type='multipart/form-data')
     with app.app_context():
         doc = SourceDocument.query.one()
         document_id, revision = doc.id, doc.extraction.result_json['draft_revision']

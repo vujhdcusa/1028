@@ -9,7 +9,7 @@ from app.models import DocumentExtraction, Portfolio, SchoolAwardRecord, SourceD
 from app.routes.attendance import review_pasted_totals
 from app.routes.main import get_current_user, role_required
 from app.security import validate_upload_filename
-from app.services import ai_quota_service, attendance_import, award_record_service, storage_service
+from app.services import ai_quota_service, attendance_import, award_record_service, input_guard, storage_service
 from app.services.journey_service import CATEGORY_LABELS, grade_for
 
 award_bp = Blueprint("award", __name__)
@@ -112,6 +112,10 @@ def award_upload():
     file_bytes = uploaded.read()
     if not file_bytes:
         abort(400, description="檔案是空的")
+    try:  # 12-01 使用者：內容要和副檔名一致（例如 exe 改名 .pdf 會被擋）
+        input_guard.check_file_content(safe_name, file_bytes)
+    except ValueError as error:
+        abort(400, description=str(error))
 
     location = storage_service.save(file_bytes, owner_id=user.id, folder="learning-profile", filename=safe_name)
     try:

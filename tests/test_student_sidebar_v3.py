@@ -391,9 +391,9 @@ def test_resume_zoom_mode_on_phone(browser, tmp_path):
         assert not page.is_visible("[data-rz-zoom-exit]")
         # 12-01 使用者「手機端不能用編輯」：全螢幕的編輯層不能被當成「底部列」，否則一點輸入框整份履歷被藏、焦點掉
         assert not page.evaluate("document.querySelector('.rz-layout').hasAttribute('data-typing-bottom')")
-        page.focus("input[name=period]")
+        page.focus("input[name=period_start]")  # 12-01 實習期間改成日期欄
         page.wait_for_timeout(300)
-        assert page.is_visible("input[name=period]") and page.evaluate("document.activeElement.name") == "period"
+        assert page.is_visible("input[name=period_start]") and page.evaluate("document.activeElement.name") == "period_start"
         page.set_viewport_size({"width": 1280, "height": 760})
         page.wait_for_timeout(200)
         assert not page.evaluate("document.documentElement.classList.contains('rz-zoom-on')")

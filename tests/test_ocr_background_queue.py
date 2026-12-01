@@ -30,7 +30,7 @@ def login(client, username="student_demo"):
 
 
 def upload(client, next_path=None):
-    data = {"document_type": "transcript", "file": (io.BytesIO(b"synthetic transcript"), "synthetic_transcript.pdf")}
+    data = {"document_type": "transcript", "file": (io.BytesIO(b"%PDF-1.4 synthetic transcript"), "synthetic_transcript.pdf")}
     if next_path:
         data["next"] = next_path
     return client.post("/student/learning-profile/documents", data=data, content_type="multipart/form-data")

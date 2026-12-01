@@ -37,7 +37,8 @@ FIELD_LIMIT = 120
 
 def empty():
     return {
-        "period": "", "email": "", "birth": ["", "", ""], "gender": "", "phone": "", "address": ["", "", ""], "photo": "",
+        "period": "", "period_start": "", "period_end": "", "birth_date": "",
+        "email": "", "birth": ["", "", ""], "gender": "", "phone": "", "address": ["", "", ""], "photo": "",
         "address_kinds": ["", ""],
         "conduct": "", "langs": {key: "" for key, _ in LANGUAGES},
         "certimg": [{"name": "", "image": ""} for _ in range(CERT_IMAGE_SLOTS)],
@@ -131,6 +132,67 @@ def _text(value):
     return (value or "").strip()[:FIELD_LIMIT]
 
 
+# 12-01 使用者：「實習期間」「出生日期」改成日期欄，但要符合學校原本的日期（民國年）。
+# 畫面用日期選擇器（防亂填），存檔與 Word 轉成學校格式：「中華民國115年2月23日至6月26日」「出生日期： 94 年 3 月 5 日」。
+BIRTH_AGE = (12, 40)  # 出生日期合理範圍：12～40 歲
+MAX_INTERNSHIP_DAYS = 366
+
+
+def roc(day):
+    return f"{day.year - 1911}年{day.month}月{day.day}日"
+
+
+def roc_period(start, end):
+    """學校格式的實習期間（不含「中華民國」）；同一年結束日省略年份，和學校範例一樣。"""
+    if start and end:
+        return f"{roc(start)}至{f'{end.month}月{end.day}日' if end.year == start.year else roc(end)}"
+    return roc(start or end) if (start or end) else ""
+
+
+def _iso(value):
+    from datetime import date
+    try:
+        return date.fromisoformat((value or "").strip())
+    except ValueError:
+        return None
+
+
+def birth_iso(draft):
+    """日期欄要的西元日期：新草稿存 birth_date；舊草稿只有民國年月日三格，換算回西元。"""
+    if draft.get("birth_date"):
+        return draft["birth_date"]
+    try:
+        year, month, day = (int(part) for part in draft.get("birth") or [])
+        from datetime import date
+        return date(year + 1911, month, day).isoformat()
+    except (TypeError, ValueError):
+        return ""
+
+
+def check_dates(form):
+    """存檔前檢查實習期間與出生日期；不合理丟 ValueError（中文訊息）。舊頁面沒送這些欄位就不檢查。"""
+    from datetime import date
+    from app.services import input_guard
+    start = input_guard.parse(form.get("period_start"), "實習開始日")
+    end = input_guard.parse(form.get("period_end"), "實習結束日")
+    if bool(start) != bool(end):
+        raise ValueError("實習期間的開始和結束日期都要填（或都不填）。")
+    if start and end < start:
+        raise ValueError("實習結束日不能早於開始日。")
+    if start and (end - start).days > MAX_INTERNSHIP_DAYS:
+        raise ValueError("實習期間最長一年，請再確認日期。")
+    text = (form.get("birth_date") or "").strip()
+    if text:
+        birth = _iso(text)
+        if birth is None or birth.isoformat() != text:
+            raise ValueError("出生日期格式不對，請用日期選擇器選。")
+        today = input_guard._today()
+        youngest = today.replace(year=today.year - BIRTH_AGE[0]) if not (today.month == 2 and today.day == 29) else date(today.year - BIRTH_AGE[0], 2, 28)
+        oldest = date(today.year - BIRTH_AGE[1], 1, 1)
+        if not oldest <= birth <= youngest:
+            raise ValueError(f"出生日期不合理（要在 {BIRTH_AGE[0]}～{BIRTH_AGE[1]} 歲之間），請再確認。")
+
+
 def _image(student, ref):
     ref = (ref or "").strip()
     return ref if ref and autobiography_images.image_path(student.id, ref) else ""
@@ -149,9 +211,20 @@ def _count(form, name, default, low=0, high=None):
 def parse(form, student):
     """把表單整理成乾淨的草稿；圖片編號一律檢查是這位學生自己的。"""
     draft = empty()
-    draft["period"] = _text(form.get("period"))
+    if "period_start" in form or "period_end" in form:
+        start, end = _iso(form.get("period_start")), _iso(form.get("period_end"))
+        draft["period_start"] = start.isoformat() if start else ""
+        draft["period_end"] = end.isoformat() if end else ""
+        draft["period"] = roc_period(start, end)
+    else:  # 舊頁面：自由文字
+        draft["period"] = _text(form.get("period"))
     draft["email"] = _text(form.get("email"))[:80]
-    draft["birth"] = [_text(form.get(f"birth_{i}"))[:4] for i in range(3)]
+    if "birth_date" in form:
+        birth = _iso(form.get("birth_date"))
+        draft["birth_date"] = birth.isoformat() if birth else ""
+        draft["birth"] = [str(birth.year - 1911), str(birth.month), str(birth.day)] if birth else ["", "", ""]
+    else:  # 舊頁面：民國年月日三格
+        draft["birth"] = [_text(form.get(f"birth_{i}"))[:4] for i in range(3)]
     draft["gender"] = form.get("gender") if form.get("gender") in ("男", "女") else ""
     draft["phone"] = _text(form.get("phone"))
     draft["address"] = [_text(form.get(f"addr_{i}")) for i in range(3)]
@@ -490,7 +563,8 @@ def build_docx(student, options, choices, draft):
 
     period = resume._find_paragraph(document.paragraphs, "實習期間")
     if period is not None and draft["period"]:
-        _set_text(period, f"實習期間：{draft['period']}")
+        text = draft["period"]
+        _set_text(period, f"實習期間：{'' if text.startswith('中華民國') else '中華民國'}{text}")  # 學校格式
     first = cells(sheet.rows[0])
     year, month, day = draft["birth"]
     if any((year, month, day)):

@@ -116,3 +116,25 @@ def id_list(values, limit=300):
         if text.isdecimal() and len(text) <= 10 and 0 < int(text) <= ID_MAX:
             ids.append(int(text))
     return ids[:limit]
+
+
+_ZIP, _OLE = b"PK\x03\x04", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+FILE_SIGNATURES = {
+    "pdf": (b"%PDF-",), "png": (b"\x89PNG\r\n\x1a\n",), "jpg": (b"\xff\xd8\xff",), "jpeg": (b"\xff\xd8\xff",),
+    "gif": (b"GIF87a", b"GIF89a"), "webp": (b"RIFF",),
+    "docx": (_ZIP,), "xlsx": (_ZIP,), "pptx": (_ZIP,), "odt": (_ZIP,), "ods": (_ZIP,), "odp": (_ZIP,),
+    "doc": (_OLE,), "xls": (_OLE,), "ppt": (_OLE,),
+}
+
+
+def check_file_content(filename, data):
+    """12-01 使用者決定：上傳時核對檔案內容和副檔名一致（例如 exe 改名成 .pdf 會被擋）；空檔也擋。
+    沒列在 FILE_SIGNATURES 的副檔名（例如 txt）只擋空檔。"""
+    if not data:
+        raise ValueError("這個檔案是空的，請換一個檔案再上傳。")
+    extension = str(filename or "").rsplit(".", 1)[-1].lower()
+    signatures = FILE_SIGNATURES.get(extension)
+    if signatures and not any(data.startswith(signature) for signature in signatures):
+        raise ValueError(f"檔案內容和副檔名（.{extension}）不符，請上傳原始檔案，不要只改副檔名。")
+    if extension == "txt" and b"\x00" in data[:4096]:
+        raise ValueError("這不是文字檔，請上傳原始檔案，不要只改副檔名。")

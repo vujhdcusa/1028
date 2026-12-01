@@ -56,7 +56,8 @@ def upload(client):
 
 
 FIELDS = {
-    "period": "115年2月23日至6月26日", "birth_0": "95", "birth_1": "1", "birth_2": "2", "gender": "女",
+    # 12-01 使用者：實習期間、出生日期改成日期欄，Word 照學校格式印民國年
+    "period_start": "2027-02-23", "period_end": "2027-06-26", "birth_date": "2006-01-02", "gender": "女",
     "phone": "0900-000-000", "addr_0": "臺北", "addr_1": "信義", "addr_2": "測試路1號",
     "conduct": "甲", "lang_en": "中等", "lang_ja": "略懂", "lang_tw": "略懂", "lang_hk": "略懂",
     "abs_range": "1132至1141", "abs_0": "0", "abs_3": "4",
@@ -108,7 +109,7 @@ def test_save_draft_then_reload_shows_values_and_logs(app):
     response = client.post("/student/internship-resume", data={**FIELDS, "action": "save"})
     assert response.status_code == 302
     page = client.get("/student/internship-resume").get_data(as_text=True)
-    for value in ("115年2月23日至6月26日", "0900-000-000", "測試路1號"):
+    for value in ("中華民國116年2月23日至6月26日", "民國 95 年 1 月 2 日", "0900-000-000", "測試路1號"):
         assert value in page
     with app.app_context():
         assert LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE).count() == 1
@@ -125,7 +126,7 @@ def test_download_fills_fields_images_and_competition_page(app):
     assert response.status_code == 200
     document = Document(BytesIO(response.data))
     text = all_text(document)
-    for expected in ("實習期間：115年2月23日至6月26日", "出生日期： 95 年 1 月 2 日", "■女", "0900-000-000", "臺北 信義",
+    for expected in ("實習期間：中華民國116年2月23日至6月26日", "出生日期： 95 年 1 月 2 日", "■女", "0900-000-000", "臺北 信義",
                      "測試路1號", "■甲", "英語 □精通　■中等　□略懂", "（查詢區間：1132至1141）", "4節", "電腦軟體應用丙級", "校內程式競賽佳作", "競賽"):
         assert expected in text, expected
     baseline = len(Document(BytesIO(login(app, "stu").post("/student/internship-resume", data={}).data)).inline_shapes)
@@ -585,3 +586,30 @@ def test_core_course_credit_can_be_edited_and_reaches_word(app):
     row, pair = (int(x) for x in edit_key.split("-"))
     from app.services import internship_resume as resume
     assert resume._unique_cells(document.tables[0].rows[row])[2 * pair + 1].text == "3"
+
+
+
+@pytest.mark.parametrize("bad, message", [
+    ({"period_start": "2027-06-26", "period_end": "2027-02-23"}, "結束日不能早於開始日"),
+    ({"period_start": "2027-02-23", "period_end": ""}, "都要填"),
+    ({"period_start": "2027-02-23", "period_end": "2029-02-23"}, "最長一年"),
+    ({"period_start": "9999-02-23", "period_end": "9999-06-26"}, "太遠"),
+    ({"birth_date": "2026-01-01"}, "出生日期不合理"),
+    ({"birth_date": "1950-01-01"}, "出生日期不合理"),
+    ({"birth_date": "2006-13-45"}, "出生日期格式不對"),
+])
+def test_unreasonable_period_or_birth_is_not_saved(app, bad, message):
+    """12-01 防呆：實習期間與出生日期不合理就不存，畫面上填的內容保留。（僅為測試資料）"""
+    client = login(app, "stu")
+    response = client.post("/student/internship-resume", data={**FIELDS, **bad, "action": "save"})
+    html = response.get_data(as_text=True)
+    assert response.status_code == 400 and message in html and "0900-000-000" in html
+    with app.app_context():
+        assert LearningProfileOutput.query.filter_by(output_type=drafts.OUTPUT_TYPE).count() == 0
+
+
+def test_roc_period_and_old_draft_birth():
+    assert drafts.roc_period(date(2027, 2, 23), date(2027, 6, 26)) == "116年2月23日至6月26日"
+    assert drafts.roc_period(date(2027, 12, 1), date(2028, 1, 5)) == "116年12月1日至117年1月5日"
+    assert drafts.birth_iso({"birth": ["95", "1", "2"]}) == "2006-01-02"  # 舊草稿的民國三格換回日期欄
+    assert drafts.birth_iso({"birth": ["", "", ""]}) == ""

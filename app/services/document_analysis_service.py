@@ -869,6 +869,32 @@ def require_real_provider(config):
         raise RuntimeError("本機證照與成績單辨識暫時未啟用。請聯絡管理員啟用 RapidOCR 後重試。")
 
 
+# 12-01 使用者：「成績單可以上傳證照、證照也是如此，請修正」。辨識完依結果與整頁文字判斷是不是放錯格。
+TRANSCRIPT_WORDS = ("學分", "成績", "學年度", "必修", "選修", "科目", "平均", "名次", "學期")
+CREDENTIAL_WORDS = ("技術士", "證書", "證照", "檢定", "合格", "證號", "發證", "核發", "認證")
+
+
+def wrong_slot_message(document_type, result):
+    """成績單那一格放了證照、證照那一格放了成績單時，回傳給學生看的說明；沒放錯回傳 None。"""
+    text = (result or {}).get("raw_text") or ""
+    courses = (result or {}).get("courses") or []
+    credentials = (result or {}).get("credentials") or []
+    transcript_hits = sum(word in text for word in TRANSCRIPT_WORDS)
+    credential_hits = sum(word in text for word in CREDENTIAL_WORDS)
+    if document_type == "transcript" and not courses and (credentials or credential_hits >= 2):
+        return "這份看起來是證照，不是成績單，請改到「證照」那一格上傳。"
+    if document_type == "credential" and not credentials and (len(courses) >= 3 or (transcript_hits >= 3 and credential_hits == 0)):
+        return "這份看起來是成績單，不是證照，請改到「成績單」那一格上傳。"
+    return None
+
+
+def _checked_slot(document_type, result, text=None):
+    message = wrong_slot_message(document_type, {**result, "raw_text": result.get("raw_text") or text or ""})
+    if message:
+        raise RuntimeError(message)
+    return result
+
+
 def analyze_document(document_type, file_path, provider_name="fake", ocr_engine=None):
     if document_type not in ALLOWED_DOCUMENT_TYPES:
         raise ValueError("unsupported document type")
@@ -879,7 +905,7 @@ def analyze_document(document_type, file_path, provider_name="fake", ocr_engine=
         result["warnings"] = [CANDIDATE_WARNING]
         result["source_file_available"] = bool(file_path)
         result["simulation"] = False
-        return result
+        return _checked_slot(document_type, result, text)
     if provider_name == "demo":
         warning = "本機模擬 OCR：這些是假辨識資料，請先修正欄位；不會連接外部服務。"
         if document_type == "transcript":
@@ -903,7 +929,8 @@ def analyze_document(document_type, file_path, provider_name="fake", ocr_engine=
         }
     if provider_name in {"ocr", "tesseract", "paddleocr", "rapidocr"}:
         from app.services.ocr_pipeline import analyze
-        return analyze(document_type, file_path, "tesseract" if provider_name == "ocr" else provider_name)
+        return _checked_slot(document_type,
+                             analyze(document_type, file_path, "tesseract" if provider_name == "ocr" else provider_name))
     if provider_name != "fake":
         raise RuntimeError("目前尚未設定可用的文件分析服務")
 

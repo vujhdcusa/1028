@@ -125,6 +125,10 @@ def learning_profile_document_upload():
     file_bytes = uploaded.read()
     if not file_bytes:
         return upload_error("這個檔案是空的，請換一個檔案再上傳。")
+    try:  # 12-01 使用者：成績單、證照的內容要和副檔名一致（例如 exe 改名 .pdf 會被擋）
+        input_guard.check_file_content(safe_name, file_bytes)
+    except ValueError as error:
+        return upload_error(str(error))
     # 成績單圖片太小時 OCR 讀不好，但仍照樣存檔辨識（示範的低品質掃描要能走完）；辨識完在確認頁加強警告、請手動核對補填
     location = storage_service.save(file_bytes, owner_id=user.id, folder="learning-profile", filename=safe_name)
     try:
@@ -530,9 +534,15 @@ def internship_resume():
     from app.services import internship_resume_draft as drafts
     options = resume.build_options(user, build_journey(user))
     closed = resume.is_closed(grade) or preview
+    form_error = None
     if request.method == "POST":
         choices = resume.read_choices(request.form, options)
         draft = drafts.parse(request.form, user)
+        try:  # 12-01 使用者：實習期間、出生日期改成日期欄，不合理的擋下（畫面上填的內容保留）
+            drafts.check_dates(request.form)
+        except ValueError as error:
+            form_error = str(error)
+    if request.method == "POST" and form_error is None:
         if closed:  # 專五起唯讀：不存新版、不傳給導師；只能下載
             if request.form.get("action") != "download":
                 return redirect(url_for("student.internship_resume", closed=1))
@@ -554,15 +564,16 @@ def internship_resume():
             download_name=f"實習履歷-{user.display_name}.docx",
             mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         )
-    draft = drafts.load(user)
-    saved = drafts.saved_choices(user)
-    return render_template("student_internship_resume.html", user=user, locked=False, options=options,
+    if form_error is None:
+        draft = drafts.load(user)
+    saved = choices if form_error else drafts.saved_choices(user)
+    return render_template("student_internship_resume.html", user=user, locked=False, options=options, form_error=form_error,
                            draft=draft, saved=saved, drafts=drafts, just_saved=bool(request.args.get("saved")),
                            cloud_state=request.args.get("cloud", ""),
                            piece_d=SAMPLE_PIECE, form_source=RESUME_FORM_SOURCE,
                            fill_source=INTERNSHIP_SOURCE,
                            share_note=student_rules.internship_share_note(user), closed=closed, preview=preview,
-                           my_uploads=_my_resume_uploads(user), upload_state=request.args.get("upload", ""))
+                           my_uploads=_my_resume_uploads(user), upload_state=request.args.get("upload", "")),         (400 if form_error else 200)
 
 
 def _my_resume_uploads(user):
@@ -1440,6 +1451,7 @@ def _form_evidence_file(category):
     content = uploaded.read()
     if not content:  # 12-01 防呆：0 位元組的空檔以前會被當成佐證收下
         raise ValueError("附的檔案是空的，請換一個檔案。")
+    input_guard.check_file_content(name, content)  # 12-01 使用者：內容要和副檔名一致
     return name, content
 
 
@@ -1803,8 +1815,10 @@ def evidence_upload(portfolio_id):
     except ValueError as exc:
         return render_template("student_input_error.html", message=f"檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。", back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
     content = uploaded.read()
-    if not content:  # 12-01 防呆：0 位元組的空檔以前會被當成佐證收下
-        return render_template("student_input_error.html", message="這個檔案是空的，請換一個檔案再上傳。", back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
+    try:  # 12-01 防呆：空檔、內容和副檔名不符（例如 exe 改名 .pdf）都擋
+        input_guard.check_file_content(safe_name, content)
+    except ValueError as error:
+        return render_template("student_input_error.html", message=str(error), back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
     location = storage_service.save(content, owner_id=get_current_user().id, folder="", filename=safe_name)
     evidence = PortfolioEvidence(portfolio_id=portfolio.id, evidence_type="file", display_name=safe_name, file_path=location)
     db.session.add(evidence)

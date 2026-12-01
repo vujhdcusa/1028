@@ -43,7 +43,7 @@ def target_path(app):
 
 
 def upload(client, next_path=None):
-    data = {"document_type": "transcript", "file": (io.BytesIO(b"synthetic"), "synthetic.pdf")}
+    data = {"document_type": "transcript", "file": (io.BytesIO(b"%PDF-1.4 synthetic"), "synthetic.pdf")}
     if next_path:
         data["next"] = next_path
     return client.post("/student/learning-profile/documents", data=data, content_type="multipart/form-data")

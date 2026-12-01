@@ -294,3 +294,19 @@ def test_create_app_passes_configured_model_tier(tmp_path):
                       "OCR_MODEL_TIER": "mobile"})
 
     assert app.config["OCR_ENGINE"].tier == "mobile"
+
+
+def test_wrong_slot_is_rejected_after_ocr(tmp_path):
+    """12-01 使用者：成績單那一格可以上傳證照、證照那一格也可以上傳成績單，要擋下。（合成資料）"""
+    image_path = tmp_path / "synthetic.png"
+    image_path.write_bytes(synthetic_png_bytes())
+    certificate_text = "技術士證 電腦軟體應用 丙級 證號：000000 發證日期：2026-09-01 合格"
+    transcript_text = "學年度 學期 科目 學分 成績\n" + SYNTHETIC_TRANSCRIPT_TEXT + "\n課程：模擬會計 學分：2 分數：80"
+    with pytest.raises(RuntimeError, match="看起來是證照"):
+        analyze_document("transcript", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(certificate_text))
+    with pytest.raises(RuntimeError, match="看起來是成績單"):
+        analyze_document("credential", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(transcript_text))
+    # 放對格照常
+    assert analyze_document("transcript", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(transcript_text))["courses"]
+    assert analyze_document("credential", image_path, "offline_ocr",
+                            ocr_engine=FakeOcrEngine(SYNTHETIC_CREDENTIAL_TEXT))["credentials"]

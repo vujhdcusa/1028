@@ -30,7 +30,7 @@ def add_profile(app):
 
 def post_pptx(client, portfolio_id):
     return client.post(f"/student/portfolio/{portfolio_id}/evidence",
-                       data={"file": (io.BytesIO(b"fake pptx"), "report.pptx")},
+                       data={"file": (io.BytesIO(b"PK\x03\x04fake pptx"), "report.pptx")},
                        content_type="multipart/form-data")
 
 
@@ -73,7 +73,7 @@ def test_new_form_internship_with_pptx(tmp_path):
     client = login(app)
     response = client.post("/student/portfolio", data={
         "title": "合成實習", "category": "internship", "school_year": "2", "semester": "1",
-        "evidence_file": (io.BytesIO(b"fake pptx"), "report.pptx")},
+        "evidence_file": (io.BytesIO(b"PK\x03\x04fake pptx"), "report.pptx")},
         content_type="multipart/form-data")
     assert response.status_code == 302
     with app.app_context():
@@ -92,7 +92,7 @@ def test_edit_changing_to_activity_rejects_pptx(tmp_path):
     portfolio_id = make_record(app, "internship")
     response = login(app).post(f"/student/portfolio/{portfolio_id}/edit", data={
         "title": "合成經歷", "category": "activity", "school_year": "2", "semester": "1",
-        "evidence_file": (io.BytesIO(b"fake pptx"), "report.pptx")},
+        "evidence_file": (io.BytesIO(b"PK\x03\x04fake pptx"), "report.pptx")},
         content_type="multipart/form-data")
     assert response.status_code == 400
     assert "格式不支援" in response.get_data(as_text=True)
