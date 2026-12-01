@@ -871,21 +871,41 @@ def require_real_provider(config):
 
 # 12-01 使用者：「成績單可以上傳證照、證照也是如此，請修正」。辨識完依結果與整頁文字判斷是不是放錯格。
 TRANSCRIPT_WORDS = ("學分", "成績", "學年度", "必修", "選修", "科目", "平均", "名次", "學期")
-CREDENTIAL_WORDS = ("技術士", "證書", "證照", "檢定", "合格", "證號", "發證", "核發", "認證")
+CREDENTIAL_WORDS = ("技術士", "證書", "證照", "檢定", "合格", "證號", "發證", "核發", "認證", "勞動部", "職類",
+                    "甲級", "乙級", "丙級", "Certificate", "CERTIFICATE")
 
 
 def wrong_slot_message(document_type, result):
-    """成績單那一格放了證照、證照那一格放了成績單時，回傳給學生看的說明；沒放錯回傳 None。"""
+    """成績單那一格放了證照、證照那一格放了成績單時，回傳給學生看的說明；沒放錯回傳 None。
+
+    依 docs/OCR測試資料 的真實檔實測（12-01）：證照整頁讀得到「勞動部、職類、丙級、技術士」；成績單讀得到「成績、學分、學期」；
+    證照放進成績單那一格時，最多誤讀出 1 門課；成績單放進證照那一格時，可能誤讀出 1 張證照，但讀不到任何證照用字。"""
     text = (result or {}).get("raw_text") or ""
     courses = (result or {}).get("courses") or []
     credentials = (result or {}).get("credentials") or []
     transcript_hits = sum(word in text for word in TRANSCRIPT_WORDS)
     credential_hits = sum(word in text for word in CREDENTIAL_WORDS)
-    if document_type == "transcript" and not courses and (credentials or credential_hits >= 2):
-        return "這份看起來是證照，不是成績單，請改到「證照」那一格上傳。"
-    if document_type == "credential" and not credentials and (len(courses) >= 3 or (transcript_hits >= 3 and credential_hits == 0)):
+    if document_type == "transcript" and len(courses) <= 1 and (credentials or credential_hits):
+        return WRONG_TRANSCRIPT_SLOT
+    if document_type == "credential" and credential_hits == 0 and transcript_hits:
         return "這份看起來是成績單，不是證照，請改到「成績單」那一格上傳。"
     return None
+
+
+WRONG_TRANSCRIPT_SLOT = "這份看起來是證照，不是成績單，請改到「證照」那一格上傳。"
+CERTIFICATE_KINDS = ("taiwan_technician_certificate", "possible_taiwan_technician_certificate")
+
+
+def _looks_like_certificate(file_path, engine):
+    """成績單那一格只讀到 0～1 門課時，再用證照的方式重讀一次；讀得出技術士證或證照用字才算放錯格。
+    （實測：證照用成績單方式讀，整頁只讀到幾個字、誤讀出 1 門課，看不出是證照）"""
+    from app.services.ocr_pipeline import analyze
+    try:
+        second = analyze("credential", file_path, engine)
+    except RuntimeError:
+        return False
+    kind = (second.get("credential_analysis") or {}).get("document_kind")
+    return kind in CERTIFICATE_KINDS or any(word in (second.get("raw_text") or "") for word in CREDENTIAL_WORDS)
 
 
 def _checked_slot(document_type, result, text=None):
@@ -929,8 +949,18 @@ def analyze_document(document_type, file_path, provider_name="fake", ocr_engine=
         }
     if provider_name in {"ocr", "tesseract", "paddleocr", "rapidocr"}:
         from app.services.ocr_pipeline import analyze
-        return _checked_slot(document_type,
-                             analyze(document_type, file_path, "tesseract" if provider_name == "ocr" else provider_name))
+        engine = "tesseract" if provider_name == "ocr" else provider_name
+        try:
+            result = analyze(document_type, file_path, engine)
+        except RuntimeError:
+            # 整份讀不到課程時，若其實是證照，告訴學生放錯格（比「未辨識到資料」清楚）
+            if document_type == "transcript" and _looks_like_certificate(file_path, engine):
+                raise RuntimeError(WRONG_TRANSCRIPT_SLOT) from None
+            raise
+        if (document_type == "transcript" and len(result.get("courses") or []) <= 1
+                and _looks_like_certificate(file_path, engine)):
+            raise RuntimeError(WRONG_TRANSCRIPT_SLOT)
+        return _checked_slot(document_type, result)
     if provider_name != "fake":
         raise RuntimeError("目前尚未設定可用的文件分析服務")
 
