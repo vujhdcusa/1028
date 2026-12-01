@@ -264,7 +264,8 @@ def test_admin_quick_login_only_on_local_direct(app):
     app.config["DEMO_ADMIN_QUICK_PASSWORD"] = "demo-pw"
     client = app.test_client()
     local = client.get("/admin/login", base_url="http://localhost").get_data(as_text=True)
-    assert "只在本機顯示" in local
+    # 12-01 使用者：管理者快速登入整個拿掉，連在伺服器電腦上直接開也不列
+    assert "只在本機顯示" not in local and "demo-pw" not in local
     remote = client.get("/admin/login", base_url="http://localhost",
                         headers={"X-Forwarded-For": "203.0.113.5"}).get_data(as_text=True)
     assert "只在本機顯示" not in remote and "demo-pw" not in remote

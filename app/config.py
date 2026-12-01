@@ -58,6 +58,8 @@ class Config:
     MAIL_SMTP_USER = os.getenv("MAIL_SMTP_USER", "")
     MAIL_SMTP_PASSWORD = os.getenv("MAIL_SMTP_PASSWORD", "")
     MAIL_SENDER = os.getenv("MAIL_SENDER", "")
+    # 12-01 回報問題：寄給專題小組的信箱（可用逗號分開多個）；沒設就只存在系統、通知管理員
+    FEEDBACK_EMAIL = os.getenv("FEEDBACK_EMAIL", "")
     MAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "true").strip().lower() not in ("0", "false", "no", "off")
     MAIL_USE_SSL = os.getenv("MAIL_USE_SSL", "false").strip().lower() in ("1", "true", "yes", "on")
     MAIL_SITE_URL = os.getenv("MAIL_SITE_URL", "")

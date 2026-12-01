@@ -129,6 +129,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(identity_bp)
     from app.services import code_locator  # 2026-11-29 顯示程式位置（只有管理員）
     code_locator.init_app(app)
+    from app.routes.feedback import feedback_bp  # 2026-12-01 回報問題給專題小組（頂端列信封按鈕）
+    app.register_blueprint(feedback_bp)
     from app.routes.menu_guide import menu_guide_bp  # 2026-12-01 操作說明（每個選單的滑鼠操作動畫）
     app.register_blueprint(menu_guide_bp)
     from app.routes.excel_guide import excel_guide_bp  # 2026-12-01 Excel 欄位說明（下載選單旁的連結）

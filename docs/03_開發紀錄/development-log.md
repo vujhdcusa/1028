@@ -1,3 +1,11 @@
+## 2026-12-01｜Claude｜新增「回報問題」：每頁頂端列鈴鐺旁的信封按鈕，寄給管理員處理
+
+- 目標：學弟妹使用系統遇到 bug，可以直接回報給專題小組；全體使用者（學生、導師、科辦、管理員）都有，入口放在頂端列鈴鐺旁。
+- 做法：點信封打開 `/feedback`（自動帶入剛才所在的頁面），選問題類型＋寫內容送出。存進操作紀錄（`feedback.report`，不新增資料表、不用資料庫遷移）；每位系統管理員收到站內通知，並寄信到管理員帳號上的信箱，另外可在 `.env` 的 `FEEDBACK_EMAIL` 加專題小組信箱。管理員在「資料與紀錄 → 使用者回報」看全部並標記待處理／處理中／已修好／不處理，回報人在回報頁看得到處理狀態。同一人一天最多 10 則；只收站內網址。
+- 修改檔案：新增 `app/services/feedback.py`、`app/routes/feedback.py`、`app/templates/feedback.html`、`app/templates/admin_feedback.html`、`app/static/css/feedback.css`、`tests/test_feedback.py`；修改 `partials/nav.html`、`partials/staff_shell.html`、`app/__init__.py`、`app/config.py`、`.env.example`、`app/services/staff_nav.py`、`tests/test_identities.py`（配合登入頁拿掉管理者快速登入）。
+- 驗證：`tests/test_feedback.py`＋`tests/test_identities.py` 39 項通過；測試站 5150 在 1280 與 375 寬實際送出回報（顯示編號）、管理員頁列出回報，沒有左右捲動。
+- 注意：展示站沒設寄信伺服器（SMTP），信只會記錄不會真的寄出；要真的寄需在 `.env` 設好 SMTP。
+
 ## 2026-12-01｜Claude｜學弟妹測試回報：維護中按不到登出；被登出的原因
 
 - 回報一：開維護中時登出被蓋住按不到。原因有兩個：帳號選單高度上限固定（staff 720px／學生依 dvh 估），紅框把頂端列往下推約 80px 後選單底部（登出）超出畫面；手機往下捲時黏在最上方的紅框蓋住帳號按鈕。另外沒開維護時，1280×800 畫面上登出也在 978px 要捲才看得到。

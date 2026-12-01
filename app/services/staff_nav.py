@@ -272,6 +272,7 @@ def staff_nav_groups(user):
                 ("表單下載", url_for("forms.form_list"), "file"),
                 ("操作紀錄", url_for("admin.audit_logs"), "log"),
                 ("登入紀錄", url_for("admin_security.login_logs"), "log"),
+                ("使用者回報", url_for("feedback.admin_list"), "log"),  # 12-01 頂端列信封按鈕送來的問題
             ] + _optional("行事曆", "calendar.page", "calendar")),
             ("系統設定", "gear", [
                 ("一般設定", url_for("main.admin_settings"), "gear"),
