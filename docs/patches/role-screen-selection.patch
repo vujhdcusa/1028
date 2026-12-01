@@ -1,0 +1,862 @@
+diff --git a/app/routes/admin.py b/app/routes/admin.py
+index 49046786..8777f67f 100644
+--- a/app/routes/admin.py
++++ b/app/routes/admin.py
+@@ -1,9 +1,10 @@
+ from datetime import date, datetime, timezone
++from hashlib import sha256
+ import json
+ import re
+ from urllib.parse import urlparse
+ 
+-from flask import Blueprint, abort, current_app, redirect, render_template, request, session, url_for
++from flask import Blueprint, Response, abort, current_app, redirect, render_template, request, session, url_for
+ 
+ from app.extensions import db
+ from app.security import validate_upload_filename
+@@ -43,6 +44,53 @@ from app.routes.main import get_current_user, role_required
+ admin_bp = Blueprint("admin", __name__)
+ 
+ 
++@admin_bp.route("/admin/developer-preview", methods=["GET", "POST"])
++@role_required("admin")
++def developer_preview():
++    from scripts.preview_developer_patch import ROOT, TEMPLATE, current_heading, preview_heading
++
++    draft = request.form.get("heading", "").strip()
++    preview = current = diff = fingerprint = error = None
++    status = 200
++    try:
++        source = (ROOT / TEMPLATE).read_bytes()
++        template = source.decode("utf-8").replace("\r\n", "\n")
++        current = current_heading(template)
++        if request.method == "POST":
++            diff = preview_heading(template, draft)
++            preview = draft
++            fingerprint = sha256(source + b"\0" + diff.encode("utf-8")).hexdigest()
++    except ValueError as exc:
++        error = str(exc)
++        status = 400
++    except OSError:
++        error = "目前無法讀取登入模板，請確認檔案是否存在。"
++        status = 400
++    if diff and request.form.get("action") == "download":
++        if request.form.get("fingerprint") == fingerprint:
++            return Response(diff, mimetype="text/plain", headers={
++                "Content-Disposition": 'attachment; filename="login-heading.patch"',
++                "Cache-Control": "no-store",
++            })
++        error = "預覽內容已變更，請重新檢查下方差異後再下載。"
++        status = 409
++    return render_template(
++        "admin_developer_preview.html", user=get_current_user(), draft=draft[:80],
++        preview=preview, current=current, diff=diff, fingerprint=fingerprint, error=error,
++    ), status
++
++
++@admin_bp.get("/admin/developer-workbench")
++@role_required("admin")
++def developer_workbench():
++    return render_template("admin_developer_workbench.html", user=get_current_user(), examples=(
++        ("學生", "我的學習歷程", "查看已確認的課程與升學目標。"),
++        ("導師", "導師工作台", "整理班級進度與待確認項目。"),
++        ("科辦", "科辦工作台", "查看科務與行政待辦。"),
++        ("管理員", "系統總覽", "查看帳號與系統設定入口。"),
++    ))
++
++
+ def _normalise_course_name(value):
+     return "".join(value.split())
+ 
+diff --git a/app/static/css/agent-hub.css b/app/static/css/agent-hub.css
+index 1d04104d..1f784374 100644
+--- a/app/static/css/agent-hub.css
++++ b/app/static/css/agent-hub.css
+@@ -267,6 +267,21 @@ html[data-theme="dark"] .hub-tabs a[aria-current="page"] { color: var(--ink); }
+ .assistant__plan-open { display: inline-block; margin-top: .45rem; font-size: var(--fs-xs); }
+ .assistant__history-button { margin-left: auto; margin-right: .5rem; color: var(--accent); font-size: var(--fs-xs); font-weight: 700; }
+ 
++/* 管理員可見開發代理：只提供頁面元素與語音上下文，不偽裝、不直接寫檔。 */
++.developer-agent { margin: 0 12px 10px; padding: 12px; border: 2px solid #2f6672; border-radius: 12px; background: #eef7f8; color: #20363b; }
++.developer-agent[hidden] { display: none; }
++.developer-agent__head { display: flex; align-items: flex-start; gap: 8px; }
++.developer-agent__head > div { flex: 1; display: grid; gap: 3px; }
++.developer-agent__head small { font-size: var(--fs-xs, .8rem); line-height: 1.5; }
++.developer-agent__close { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #d8ebed; color: #20363b; font-size: 1.1rem; cursor: pointer; }
++.developer-agent__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
++.developer-agent__status { margin: 9px 0 0; font-size: var(--fs-sm, .9rem); line-height: 1.5; }
++.developer-agent__context { max-height: 150px; margin: 9px 0; padding: 9px; overflow: auto; border: 1px solid #b8d4d7; border-radius: 8px; background: #fff; white-space: pre-wrap; font: .8rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
++.developer-agent__send { margin-top: 9px; }
++[data-dev-agent-hover="true"] { outline: 3px solid #d34b3f !important; outline-offset: 2px !important; cursor: crosshair !important; }
++.developer-agent__picker { position: fixed; z-index: 1201; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; padding: 10px; background: #20363b; color: white; border-radius: 8px; }
++.developer-agent__picker[hidden] { display: none; }
++
+ /* ---- 學生主選單「我的待辦」：數字徽章＋等你同意的小點（agent-hub.css 由小助手視窗載入，學生每頁都有） ---- */
+ .mainnav__todo { position: relative; display: inline-flex; align-items: center; gap: .35rem; }
+ .mainnav__count { min-width: 1.35rem; padding: 0 .4rem; border-radius: 999px; background: var(--danger); color: #fff; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 700; line-height: 1.35rem; text-align: center; }
+diff --git a/app/static/js/developer-agent.js b/app/static/js/developer-agent.js
+new file mode 100644
+index 00000000..07d53901
+--- /dev/null
++++ b/app/static/js/developer-agent.js
+@@ -0,0 +1,190 @@
++/*
++ * 各身分的可見頁面選取工具。語音與補丁入口限管理員。
++ * 不監聽隱藏快捷鍵、不偽裝瀏覽器、不直接寫檔；所有收音都要由使用者按鈕啟動。
++ */
++document.querySelectorAll("[data-developer-agent]").forEach((agent) => {
++  const root = agent.closest("[data-assistant]");
++  if (!root) return;
++  const toggle = root.querySelector("[data-dev-agent-toggle]");
++  const close = agent.querySelector("[data-dev-agent-close]");
++  const select = agent.querySelector("[data-dev-agent-select]");
++  const speech = agent.querySelector("[data-dev-agent-speech]");
++  const clear = agent.querySelector("[data-dev-agent-clear]");
++  const send = agent.querySelector("[data-dev-agent-send]");
++  const status = agent.querySelector("[data-dev-agent-status]");
++  const contextBox = agent.querySelector("[data-dev-agent-context]");
++  const picker = root.querySelector("[data-dev-agent-picker]");
++  const cancel = picker.querySelector("[data-dev-agent-cancel]");
++  const preview = agent.querySelector("[data-dev-agent-local-preview]");
++  const draft = agent.querySelector("[data-dev-agent-draft]");
++  const output = agent.querySelector("[data-dev-agent-output]");
++  const input = root.querySelector("[data-assistant-form] textarea");
++  let selecting = false;
++  let selected = null;
++  let recognition = null;
++  let transcript = "";
++
++  const setStatus = (message) => { status.textContent = message; };
++  const clearOutline = () => {
++    document.querySelectorAll("[data-dev-agent-hover]").forEach((el) => el.removeAttribute("data-dev-agent-hover"));
++  };
++  const selectorFor = (element) => {
++    const parts = [];
++    let current = element;
++    while (current && current.nodeType === 1 && current !== document.body && parts.length < 5) {
++      let part = current.tagName.toLowerCase();
++      if (current.id) part += `#${CSS.escape(current.id)}`;
++      else {
++        const classes = [...current.classList].filter((name) => !name.startsWith("data-"));
++        if (classes.length) part += `.${classes.slice(0, 2).map(CSS.escape).join(".")}`;
++      }
++      parts.unshift(part);
++      current = current.parentElement;
++    }
++    return parts.join(" > ");
++  };
++  const refresh = () => {
++    const hasData = Boolean(selected || transcript.trim());
++    if (send) send.disabled = !hasData;
++    preview.hidden = !selected;
++    if (!hasData) { contextBox.hidden = true; contextBox.textContent = ""; return; }
++    const lines = [
++      `頁面：${document.title}`,
++      `路徑：${window.location.pathname}`,
++      selected ? `元素：${selected.selector}` : "元素：尚未選取",
++      selected ? `文字：${selected.text}` : "",
++      transcript.trim() ? `語音需求：${transcript.trim()}` : "",
++    ].filter(Boolean);
++    contextBox.textContent = lines.join("\n");
++    contextBox.hidden = false;
++  };
++  const stopRecognition = () => {
++    if (recognition) {
++      const active = recognition;
++      recognition = null;
++      active.abort();
++    }
++    if (speech) speech.textContent = "開始語音輸入";
++  };
++
++  toggle?.addEventListener("click", () => {
++    const open = agent.hidden;
++    agent.hidden = !open;
++    toggle.setAttribute("aria-expanded", String(open));
++    if (open && !selected) setStatus("請選取目前頁面的元素。");
++  });
++  close?.addEventListener("click", () => {
++    stopRecognition();
++    agent.hidden = true;
++    toggle?.setAttribute("aria-expanded", "false");
++  });
++  const endSelection = (message) => {
++    selecting = false;
++    picker.hidden = true;
++    clearOutline();
++    setStatus(message);
++    root.dispatchEvent(new CustomEvent("assistant-set-open", { detail: true }));
++    select.focus();
++  };
++  select.addEventListener("click", () => {
++    stopRecognition();
++    selecting = true;
++    picker.hidden = false;
++    root.dispatchEvent(new CustomEvent("assistant-set-open", { detail: false }));
++    cancel.focus();
++  });
++  cancel.addEventListener("click", () => endSelection("已取消選取。"));
++  document.addEventListener("keydown", (event) => {
++    if (!selecting || event.key !== "Escape") return;
++    event.preventDefault();
++    event.stopPropagation();
++    endSelection("已取消選取。");
++  }, true);
++  root.addEventListener("assistant-visibility", (event) => {
++    if (!event.detail) stopRecognition();
++    else if (selecting) endSelection("已取消選取。");
++  });
++  draft.addEventListener("input", () => { output.textContent = draft.value; });
++  document.addEventListener("pointerover", (event) => {
++    if (!selecting || root.contains(event.target)) return;
++    clearOutline();
++    event.target.setAttribute?.("data-dev-agent-hover", "true");
++  }, true);
++  document.addEventListener("click", (event) => {
++    if (!selecting || root.contains(event.target)) return;
++    event.preventDefault();
++    event.stopPropagation();
++    const element = event.target.closest?.("button, a, input, textarea, select, label, section, article, main, h1, h2, h3, p, li, div") || event.target;
++    selected = { selector: selectorFor(element), text: element.matches("input, textarea, select, [contenteditable]")
++      ? "（表單內容不擷取）" : (element.innerText || "").trim().replace(/\s+/g, " ").slice(0, 240) || "（沒有可讀文字）" };
++    select.textContent = "重新選取頁面元素";
++    draft.value = output.textContent = "";
++    refresh();
++    endSelection(`已選取：${selected.selector}`);
++  }, true);
++  speech?.addEventListener("click", () => {
++    if (recognition) { stopRecognition(); setStatus("語音輸入已停止。 "); refresh(); return; }
++    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
++    if (!SpeechRecognition) { setStatus("這個瀏覽器不支援語音輸入，請直接在小助手輸入需求。 "); return; }
++    recognition = new SpeechRecognition();
++    const active = recognition;
++    recognition.lang = "zh-TW";
++    recognition.continuous = false;
++    recognition.interimResults = true;
++    recognition.onstart = () => {
++      if (recognition !== active) return;
++      speech.textContent = "停止語音輸入";
++      setStatus("正在收音；說完後會自動停止。");
++    };
++    recognition.onresult = (event) => {
++      if (recognition !== active) return;
++      transcript = [...event.results].map((result) => result[0].transcript).join("");
++      refresh();
++    };
++    recognition.onerror = (event) => {
++      if (recognition !== active) return;
++      recognition = null;
++      speech.textContent = "開始語音輸入";
++      setStatus(`語音輸入失敗：${event.error || "未知錯誤"}。`);
++    };
++    recognition.onend = () => {
++      if (recognition !== active) return;
++      recognition = null;
++      speech.textContent = "開始語音輸入";
++      setStatus("語音輸入完成，請檢查內容後再帶入。");
++      refresh();
++    };
++    try {
++      recognition.start();
++    } catch {
++      recognition = null;
++      setStatus("無法啟動語音輸入，請檢查瀏覽器設定後重試。");
++    }
++  });
++  clear?.addEventListener("click", () => {
++    stopRecognition();
++    selected = null;
++    transcript = "";
++    draft.value = output.textContent = "";
++    selecting = false;
++    select.textContent = "選取頁面元素";
++    select.setAttribute("aria-pressed", "false");
++    clearOutline();
++    setStatus("已清除選取內容與語音需求。 ");
++    refresh();
++  });
++  send?.addEventListener("click", () => {
++    if (send.disabled || !input) return;
++    const payload = [
++      "請協助我分析這個頁面修改需求，只提供修改建議，不要直接修改檔案。",
++      selected ? "已選取本頁元素，請參考我手動補充的說明。" : "",
++      draft.value.trim(),
++      transcript.trim(),
++      "請說明可能涉及的模板、路由或樣式檔，若無法從目前頁面判斷請明確說不知道。",
++    ].join("\n\n");
++    input.value = payload;
++    input.dispatchEvent(new Event("input", { bubbles: true }));
++    input.focus();
++    setStatus("內容已帶入小助手輸入框；請檢查後自行按送出。 ");
++  });
++});
+diff --git a/app/static/js/developer-workbench.js b/app/static/js/developer-workbench.js
+new file mode 100644
+index 00000000..117c793a
+--- /dev/null
++++ b/app/static/js/developer-workbench.js
+@@ -0,0 +1,39 @@
++document.querySelectorAll("[data-role-preview]").forEach((workbench) => {
++  const targets = [...workbench.querySelectorAll("[data-preview-target]")];
++  const original = new Map(targets.map((target) => [target, target.textContent]));
++  const form = workbench.querySelector("[data-role-preview-form]");
++  const field = form.elements.namedItem("text");
++  const scope = form.querySelector("[data-preview-scope]");
++  const status = workbench.querySelector("[data-preview-status]");
++  let selection = [];
++
++  targets.forEach((target) => target.addEventListener("click", () => {
++    const shared = target.dataset.previewTarget === "shared";
++    selection = shared ? targets.filter((item) => item.dataset.previewTarget === "shared") : [target];
++    targets.forEach((item) => item.setAttribute("aria-pressed", String(selection.includes(item))));
++    const role = target.closest("[data-role-example]").getAttribute("aria-label");
++    scope.textContent = shared ? "共用元件：學生、導師、科辦、管理員四個示範畫面。"
++      : `單頁標題：只影響${role}。`;
++    field.value = target.textContent;
++    status.textContent = "";
++    form.hidden = false;
++    field.focus();
++  }));
++
++  form.addEventListener("submit", (event) => {
++    event.preventDefault();
++    const text = field.value.trim();
++    if (!selection.length || !text) {
++      status.textContent = "請先選取元素並輸入文字。";
++      return;
++    }
++    selection.forEach((item) => { item.textContent = text; });
++    status.textContent = `已更新 ${selection.length} 處示範文字。重新載入即可清除預覽。`;
++  });
++
++  form.querySelector("[data-preview-reset]").addEventListener("click", () => {
++    original.forEach((text, target) => { target.textContent = text; });
++    if (selection.length) field.value = selection[0].textContent;
++    status.textContent = "已還原所有示範文字。";
++  });
++});
+diff --git a/app/templates/admin_dashboard.html b/app/templates/admin_dashboard.html
+index e3d5ae2d..13ed25d9 100644
+--- a/app/templates/admin_dashboard.html
++++ b/app/templates/admin_dashboard.html
+@@ -38,6 +38,7 @@
+       </section>
+       <section>
+         <h3>3. 很少用（系統維護人員才需要）</h3>
++        <p><a href="{{ url_for('admin.developer_preview') }}">開發代理：登入標題預覽</a></p>
+         <p>側欄「課程與升學」「系統設定」裡的二技升學校系、升學學校與地圖、升學管道與簡章 Agent、AI、OCR、檔案存放、Google 登入、安全檢查、功能開關，系統已經預設好，平常不用動；出問題或換學年時再看。</p>
+       </section>
+     </div>
+diff --git a/app/templates/admin_developer_preview.html b/app/templates/admin_developer_preview.html
+new file mode 100644
+index 00000000..2d46a28c
+--- /dev/null
++++ b/app/templates/admin_developer_preview.html
+@@ -0,0 +1,48 @@
++{% extends "base.html" %}
++{% from "partials/nav.html" import masthead with context %}
++{% block title %}登入標題預覽｜系統管理{% endblock %}
++{% block navigation %}{{ masthead(user, "系統總覽") }}{% endblock %}
++{% block content %}
++<section class="work-shell">
++  <header class="work-heading">
++    <div>
++      <h1>登入標題預覽</h1>
++      <p>輸入標題後可查看展示效果及程式差異，確認後可下載補丁。正式登入頁不會變更。</p>
++    </div>
++  </header>
++  <form method="post" action="{{ url_for('admin.developer_preview') }}">
++    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
++    <label class="field">新標題<input name="heading" value="{{ draft }}" maxlength="80" required></label>
++    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
++    <button type="submit" class="button">預覽變更</button>
++    <a href="{{ url_for('admin.developer_preview') }}" class="button button--line">還原預覽</a>
++  </form>
++  <section aria-label="登入畫面預覽" class="auth">
++    <div class="auth__side">
++      <div><h1>{% if preview or current %}{{ preview or current }}{% else %}歡迎回來。<br>上次整理到哪裡了？{% endif %}</h1></div>
++    </div>
++  </section>
++  {% if diff %}
++  <details open>
++    <summary>程式差異</summary>
++    <pre style="overflow: auto">{{ diff }}</pre>
++  </details>
++  <form method="post" action="{{ url_for('admin.developer_preview') }}">
++    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
++    <input type="hidden" name="heading" value="{{ preview }}">
++    <input type="hidden" name="fingerprint" value="{{ fingerprint }}">
++    <button type="submit" name="action" value="download" class="button">確認並下載補丁</button>
++  </form>
++  <p>如要套用，請先確認本機的登入模板沒有其他未儲存的改動，再用 Git 檢查及套用下載的補丁。</p>
++  <details>
++    <summary>在本機套用或撤銷補丁</summary>
++    <p>在專案根目錄執行，將檔名改成你下載的補丁路徑。檢查成功後才執行下一行。</p>
++    <pre>git apply --check "login-heading.patch"
++git apply "login-heading.patch"</pre>
++    <p>如果要撤銷這份補丁，先檢查能否反向套用。</p>
++    <pre>git apply --reverse --check "login-heading.patch"
++git apply --reverse "login-heading.patch"</pre>
++  </details>
++  {% endif %}
++</section>
++{% endblock %}
+diff --git a/app/templates/admin_developer_workbench.html b/app/templates/admin_developer_workbench.html
+new file mode 100644
+index 00000000..db6d5ad7
+--- /dev/null
++++ b/app/templates/admin_developer_workbench.html
+@@ -0,0 +1,28 @@
++{% extends "base.html" %}
++{% from "partials/nav.html" import masthead with context %}
++{% block title %}跨角色畫面預覽｜系統管理{% endblock %}
++{% block navigation %}{{ masthead(user, "系統總覽") }}{% endblock %}
++{% block content %}
++<section class="work-shell" data-role-preview>
++  <h1>跨角色畫面預覽</h1>
++  <p>這四張卡片是合成示範畫面。選取一項文字，就能查看只影響一張卡片或同步影響四張卡片的效果。</p>
++  {% for role, title, description in examples %}
++  <section data-role-example aria-label="{{ role }}示範">
++    <h2>{{ role }}示範</h2>
++    <button class="button button--line" type="button" data-preview-target="shared"
++            aria-label="選取{{ role }}的共用導覽名稱" aria-pressed="false">資管科學習歷程</button>
++    <button class="button button--line" type="button" data-preview-target="page"
++            aria-label="選取{{ role }}的頁面標題" aria-pressed="false">{{ title }}</button>
++    <p>{{ description }}</p>
++  </section>
++  {% endfor %}
++  <form data-role-preview-form hidden>
++    <p data-preview-scope></p>
++    <label class="field">預覽文字<input name="text" maxlength="80" required></label>
++    <button type="submit" class="button">套用到預覽</button>
++    <button type="button" class="button button--line" data-preview-reset>還原全部預覽</button>
++  </form>
++  <p data-preview-status role="status"></p>
++</section>
++<script src="{{ url_for('static', filename='js/developer-workbench.js') }}" defer></script>
++{% endblock %}
+diff --git a/app/templates/partials/assistant.html b/app/templates/partials/assistant.html
+index da5b02d5..1fe5a7d3 100644
+--- a/app/templates/partials/assistant.html
++++ b/app/templates/partials/assistant.html
+@@ -61,16 +61,45 @@
+   <button class="assistant__toggle" type="button" data-assistant-toggle aria-label="開啟資管科小助手" title="資管科小助手" aria-expanded="false" aria-controls="assistant-panel">
+     <svg class="as-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
+   </button>
++  <div class="developer-agent__picker" data-dev-agent-picker hidden>
++    <span role="status">請點選這頁的元素。</span>
++    <button type="button" class="button button--small" data-dev-agent-cancel>取消選取</button>
++  </div>
+   <div class="assistant__overlay" data-assistant-overlay hidden>
+   <section class="assistant__panel" id="assistant-panel" hidden role="dialog" aria-modal="true" aria-labelledby="assistant-title" tabindex="-1">
+     <div class="as-grab" data-assistant-grab aria-hidden="true"></div>
+     <header class="assistant__head">
+       <div><b id="assistant-title">資管科小助手</b><small>問操作、規定、進度；規劃前會先問你</small></div>
++      <button class="assistant__window-action dev-agent-toggle" type="button" data-dev-agent-toggle aria-expanded="false" aria-controls="developer-agent-panel" aria-label="選取畫面" title="選取畫面">⌘</button>
+       {% if user.role == "student" %}<a class="assistant__history-button" href="{{ url_for('student.ai_data') }}" aria-label="AI 會用到的資料" title="AI 會用到的資料"><span class="as-long">AI 會用到的資料</span><span class="as-short" aria-hidden="true">AI 資料</span></a>{% endif %}
+       <button class="assistant__window-action" type="button" data-assistant-reset title="恢復入口預設位置" aria-label="恢復入口預設位置">↺</button>
+       <button class="assistant__window-action assistant__expand" type="button" data-assistant-expand aria-label="放大視窗" aria-pressed="false" title="放大視窗">⛶</button>
+       <button class="assistant__close" type="button" data-assistant-toggle aria-label="關閉">×</button>
+     </header>
++    <section class="developer-agent" id="developer-agent-panel" data-developer-agent hidden aria-labelledby="developer-agent-title">
++      <div class="developer-agent__head">
++        <div><b id="developer-agent-title">選取畫面</b><small>選取本頁元素並預覽文字建議，預覽不會變更正式頁面。</small></div>
++        <button type="button" class="developer-agent__close" data-dev-agent-close aria-label="關閉開發代理">×</button>
++      </div>
++      <div class="developer-agent__actions">
++        <button type="button" class="button button--small" data-dev-agent-select>選取頁面元素</button>
++        <button type="button" class="button button--small button--quiet" data-dev-agent-clear>清除</button>
++        {% if user.role == "admin" %}
++        <button type="button" class="button button--small" data-dev-agent-speech>開始語音輸入</button>
++        <a class="button button--small button--line" href="{{ url_for('admin.developer_preview') }}" data-dev-agent-preview>登入標題預覽</a>
++        <a class="button button--small button--line" href="{{ url_for('admin.developer_workbench') }}" data-dev-agent-workbench>跨角色畫面預覽</a>
++        {% endif %}
++      </div>
++      <p class="developer-agent__status" data-dev-agent-status role="status">尚未選取元素。</p>
++      <pre class="developer-agent__context" data-dev-agent-context hidden></pre>
++      <div data-dev-agent-local-preview hidden>
++        <label class="field">建議文字<input data-dev-agent-draft maxlength="80"></label>
++        <p>文字預覽：<output data-dev-agent-output></output></p>
++      </div>
++      {% if user.role == "admin" %}
++      <button type="button" class="button button--small developer-agent__send" data-dev-agent-send disabled>帶入小助手對話</button>
++      {% endif %}
++    </section>
+     <details class="assistant__context">
+       <summary>本頁捷徑與提問</summary>
+       <div class="assistant__chips">
+@@ -101,3 +130,4 @@
+   </div>
+ </div>
+ <script src="{{ url_for('static', filename='js/assistant-window.js') }}" defer></script>
++<script src="{{ url_for('static', filename='js/developer-agent.js') }}" defer></script>
+diff --git a/scripts/preview_developer_patch.py b/scripts/preview_developer_patch.py
+new file mode 100644
+index 00000000..715c0cce
+--- /dev/null
++++ b/scripts/preview_developer_patch.py
+@@ -0,0 +1,142 @@
++"""預覽、確認套用或還原學生登入歡迎標題。"""
++
++import argparse
++from difflib import unified_diff
++from hashlib import sha256
++from html import escape, unescape
++import os
++from pathlib import Path
++import re
++import sys
++from tempfile import NamedTemporaryFile
++
++
++ROOT = Path(__file__).resolve().parents[1]
++TEMPLATE = "app/templates/login.html"
++ORIGINAL = "<h1>歡迎回來。<br>上次整理到哪裡了？</h1>"
++COMMENT = "<!-- [開發代理預覽] 需求：更新登入歡迎標題｜策略：只替換此處顯示文字 -->"
++TARGET = re.compile(
++    re.escape(ORIGINAL) + "|" + re.escape(COMMENT) + r"\r?\n      <h1>([^<\r\n]*)</h1>"
++)
++
++
++def heading_target(source: str) -> re.Match:
++    matches = list(TARGET.finditer(source))
++    if len(matches) != 1:
++        raise ValueError("找不到唯一的原始標題，請手動確認模板。")
++    return matches[0]
++
++
++def current_heading(source: str) -> str | None:
++    managed = heading_target(source).group(1)
++    return unescape(managed) if managed is not None else None
++
++
++def replace_heading(source: str, heading: str, newline: str = "\n") -> str:
++    if not heading or len(heading) > 80:
++        raise ValueError("請輸入 1～80 個字的標題。")
++    if not heading.isprintable() or any(char in heading for char in "{}"):
++        raise ValueError("標題需為單行純文字，且不得含大括號。")
++    target = heading_target(source)
++    replacement = f"{COMMENT}{newline}      <h1>{escape(heading)}</h1>"
++    if target.group() == replacement:
++        raise ValueError("新標題與目前標題相同。")
++    return source[:target.start()] + replacement + source[target.end():]
++
++
++def preview_heading(source: str, heading: str) -> str:
++    updated = replace_heading(source, heading)
++    return "".join(unified_diff(
++        source.splitlines(keepends=True),
++        updated.splitlines(keepends=True),
++        fromfile=f"a/{TEMPLATE}",
++        tofile=f"b/{TEMPLATE}",
++    ))
++
++
++def confirmation_code(source: bytes, updated: bytes) -> str:
++    return sha256(sha256(source).digest() + sha256(updated).digest()).hexdigest()[:16]
++
++
++def fixed_path(root: Path, relative: str) -> Path:
++    path = root.resolve() / relative
++    if path.resolve() != path:
++        raise ValueError("模板或備份路徑含連結，請改用一般專案目錄。")
++    return path
++
++
++def snapshot_path(root: Path, updated: bytes) -> Path:
++    digest = sha256(updated).hexdigest()
++    return fixed_path(root, f"instance/developer-preview/{digest}.bak")
++
++
++def replace_file(path: Path, expected: bytes, content: bytes) -> None:
++    with NamedTemporaryFile(dir=path.parent, delete=False) as temp:
++        staged = Path(temp.name)
++    try:
++        staged.write_bytes(content)
++        if path.read_bytes() != expected:
++            raise ValueError("登入模板已變更，操作已取消。")
++        os.replace(staged, path)
++    finally:
++        staged.unlink(missing_ok=True)
++
++
++def apply_heading(root: Path, source: bytes, updated: bytes, code: str) -> Path:
++    if code != confirmation_code(source, updated):
++        raise ValueError("確認碼不符，請重新預覽。")
++    path = fixed_path(root, TEMPLATE)
++    if path.read_bytes() != source:
++        raise ValueError("登入模板已變更，請重新預覽。")
++    backup = snapshot_path(root, updated)
++    backup.parent.mkdir(parents=True, exist_ok=True)
++    try:
++        with backup.open("xb") as stream:
++            stream.write(source)
++    except FileExistsError:
++        if backup.read_bytes() != source:
++            raise ValueError("既有備份內容不符，請手動確認。")
++    replace_file(path, source, updated)
++    return backup
++
++
++def restore_heading(root: Path) -> None:
++    path = fixed_path(root, TEMPLATE)
++    current = path.read_bytes()
++    backup = snapshot_path(root, current)
++    if not backup.is_file():
++        raise ValueError("目前模板與已套用版本不符，或找不到備份。")
++    replace_file(path, current, backup.read_bytes())
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("heading", nargs="?", help="要預覽的新標題")
++    action = parser.add_mutually_exclusive_group()
++    action.add_argument("--apply", metavar="確認碼", help="確認後套用並備份")
++    action.add_argument("--restore", action="store_true", help="以對應備份還原")
++    args = parser.parse_args()
++    if args.restore == (args.heading is not None):
++        parser.error("請輸入新標題，或單獨使用 --restore。")
++    try:
++        if args.restore:
++            restore_heading(ROOT)
++            print("已從備份還原登入標題。")
++            return
++        raw = fixed_path(ROOT, TEMPLATE).read_bytes()
++        source = raw.decode("utf-8")
++        heading = args.heading.strip()
++        updated = replace_heading(source, heading, "\r\n" if "\r\n" in source else "\n").encode("utf-8")
++        if args.apply is not None:
++            backup = apply_heading(ROOT, raw, updated, args.apply)
++            print(f"已套用登入標題，原檔備份：{backup.relative_to(ROOT)}")
++            return
++        diff = preview_heading(source.replace("\r\n", "\n"), heading)
++    except (OSError, ValueError) as error:
++        parser.exit(1, f"{error}\n")
++    print(diff, end="")
++    print(f"套用確認碼：{confirmation_code(raw, updated)}", file=sys.stderr)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/test_developer_patch_preview.py b/tests/test_developer_patch_preview.py
+new file mode 100644
+index 00000000..58648a68
+--- /dev/null
++++ b/tests/test_developer_patch_preview.py
+@@ -0,0 +1,216 @@
++import re
++import subprocess
++from types import SimpleNamespace
++
++import pytest
++from flask import render_template
++
++from scripts.preview_developer_patch import ORIGINAL, ROOT, TEMPLATE, preview_heading
++from scripts import preview_developer_patch as local_patch
++from tests.test_four_role_walk_fixes import admin_client, walk_app
++
++
++def test_preview_reads_project_template_without_changing_it():
++    path = ROOT / TEMPLATE
++    original_bytes = path.read_bytes()
++    diff = preview_heading(path.read_text(encoding="utf-8"), "學習歷程展示")
++
++    assert f"--- a/{TEMPLATE}" in diff
++    assert "-      <h1>" in diff
++    assert "+      <h1>學習歷程展示</h1>" in diff
++    assert local_patch.COMMENT in diff
++    assert path.read_bytes() == original_bytes
++
++
++def test_preview_escapes_markup():
++    diff = preview_heading(f"      {ORIGINAL}\n", "<b>課堂展示</b>")
++    assert "&lt;b&gt;課堂展示&lt;/b&gt;" in diff
++
++
++@pytest.mark.parametrize("heading", ["", "字" * 81, "第一行\n第二行", "{{ 1 + 1 }}", "{% raw %}"])
++def test_preview_rejects_invalid_heading(heading):
++    with pytest.raises(ValueError):
++        preview_heading(f"{ORIGINAL}\n", heading)
++
++
++@pytest.mark.parametrize("source", ["", f"{ORIGINAL}\n{ORIGINAL}\n"])
++def test_preview_requires_one_exact_target(source):
++    with pytest.raises(ValueError, match="唯一"):
++        preview_heading(source, "展示")
++
++
++@pytest.fixture
++def local_template(tmp_path):
++    path = tmp_path / TEMPLATE
++    path.parent.mkdir(parents=True)
++    source = f"<div>\r\n      {ORIGINAL}\r\n</div>\r\n".encode("utf-8")
++    path.write_bytes(source)
++    updated = local_patch.replace_heading(source.decode("utf-8"), "展示", "\r\n").encode("utf-8")
++    return path, source, updated
++
++
++def test_local_apply_saves_snapshot_and_restore_recovers_exact_bytes(tmp_path, local_template):
++    path, source, updated = local_template
++    code = local_patch.confirmation_code(source, updated)
++    backup = local_patch.apply_heading(tmp_path, source, updated, code)
++    assert backup.read_bytes() == source
++    assert path.read_bytes() == updated
++    local_patch.restore_heading(tmp_path)
++    assert path.read_bytes() == source
++    assert backup.read_bytes() == source
++
++
++def test_local_apply_and_restore_protect_later_edits(tmp_path, local_template):
++    path, source, updated = local_template
++    code = local_patch.confirmation_code(source, updated)
++    with pytest.raises(ValueError, match="確認碼"):
++        local_patch.apply_heading(tmp_path, source, updated, "bad-code")
++    assert path.read_bytes() == source
++    changed = source + b"<!-- newer -->"
++    path.write_bytes(changed)
++    with pytest.raises(ValueError, match="已變更"):
++        local_patch.apply_heading(tmp_path, source, updated, code)
++    assert not (tmp_path / "instance").exists()
++    path.write_bytes(source)
++    local_patch.apply_heading(tmp_path, source, updated, code)
++    newer = updated + b"<!-- newer -->"
++    path.write_bytes(newer)
++    with pytest.raises(ValueError, match="不符"):
++        local_patch.restore_heading(tmp_path)
++    assert path.read_bytes() == newer
++
++
++def test_admin_can_preview_and_reset_without_changing_login():
++    app = walk_app()
++    client = admin_client(app)
++    response = client.post("/admin/developer-preview", data={"heading": "<b>課堂展示</b>"})
++
++    assert response.status_code == 200
++    assert "<h1>&lt;b&gt;課堂展示&lt;/b&gt;</h1>" in response.text
++    assert "程式差異" in response.text
++    source = (ROOT / TEMPLATE).read_text(encoding="utf-8")
++    actual_heading = local_patch.heading_target(source).group().rsplit("\n", 1)[-1].strip()
++    assert actual_heading in client.get("/admin/developer-preview").text
++    assert actual_heading in app.test_client().get("/login").text
++
++
++def test_applied_heading_can_be_previewed_again(local_template):
++    _, _, updated = local_template
++    applied = updated.decode("utf-8").replace("\r\n", "\n")
++    assert local_patch.current_heading(applied) == "展示"
++    diff = preview_heading(applied, "下一個標題")
++    assert "-      <h1>展示</h1>" in diff
++    assert "+      <h1>下一個標題</h1>" in diff
++
++
++def test_admin_preview_rejects_invalid_template_text():
++    response = admin_client(walk_app()).post("/admin/developer-preview", data={"heading": "{{ 1 + 1 }}"})
++    assert response.status_code == 400
++    assert "不得含大括號" in response.text
++
++
++def test_preview_requires_admin():
++    app = walk_app()
++    client = app.test_client()
++    assert client.get("/admin/developer-preview").status_code in (302, 401)
++    client.post("/login", data={"username": "walk-staff", "password": "test-password"})
++    assert client.post("/admin/developer-preview", data={"heading": "展示"}).status_code == 403
++
++
++def test_admin_downloads_exact_preview_as_applicable_patch(tmp_path):
++    client = admin_client(walk_app())
++    url = "/admin/developer-preview"
++    heading = "課堂展示"
++    preview = client.post(url, data={"heading": heading})
++    fingerprint = re.search(r'name="fingerprint" value="([a-f0-9]{64})"', preview.text)[1]
++    data = {"heading": heading, "action": "download", "fingerprint": fingerprint}
++    response = client.post(url, data=data)
++
++    assert response.status_code == 200
++    assert response.headers["Content-Disposition"] == 'attachment; filename="login-heading.patch"'
++    source = (ROOT / TEMPLATE).read_text(encoding="utf-8")
++    assert response.text == preview_heading(source, heading)
++    result = subprocess.run(["git", "apply", "--check"], cwd=ROOT, input=response.data, capture_output=True)
++    assert result.returncode == 0, result.stderr.decode(errors="replace")
++    assert (ROOT / TEMPLATE).read_text(encoding="utf-8") == source
++    target = tmp_path / TEMPLATE
++    target.parent.mkdir(parents=True)
++    target.write_bytes(source.encode("utf-8"))
++    for options in ([], ["--reverse", "--check"], ["--reverse"]):
++        result = subprocess.run(
++            ["git", "-c", "core.autocrlf=false", "apply", *options],
++            cwd=tmp_path, input=response.data, capture_output=True,
++        )
++        assert result.returncode == 0, result.stderr.decode(errors="replace")
++        if not options:
++            assert f"<h1>{heading}</h1>" in target.read_text(encoding="utf-8")
++    assert target.read_bytes() == source.encode("utf-8")
++
++    stale = client.post(url, data={**data, "heading": "另一個標題"})
++    assert stale.status_code == 409
++    assert "重新檢查" in stale.text
++
++
++def test_admin_must_confirm_again_after_template_changes_outside_diff(tmp_path, monkeypatch):
++    from scripts import preview_developer_patch
++
++    path = tmp_path / TEMPLATE
++    path.parent.mkdir(parents=True)
++    source = (ROOT / TEMPLATE).read_text(encoding="utf-8")
++    path.write_text(source, encoding="utf-8")
++    monkeypatch.setattr(preview_developer_patch, "ROOT", tmp_path)
++    client = admin_client(walk_app())
++    url = "/admin/developer-preview"
++    heading = "專題展示"
++    initial = client.post(url, data={"heading": heading})
++    fingerprint = re.search(r'name="fingerprint" value="([a-f0-9]{64})"', initial.text)[1]
++
++    updated = source + "\n{# 模板尾端新增說明 #}\n"
++    path.write_text(updated, encoding="utf-8")
++    assert preview_heading(source, heading) == preview_heading(updated, heading)
++    response = client.post(url, data={"heading": heading, "action": "download", "fingerprint": fingerprint})
++    assert response.status_code == 409
++    assert "Content-Disposition" not in response.headers
++    assert fingerprint not in response.text
++
++
++def test_admin_dashboard_links_from_assistant_to_preview():
++    client = admin_client(walk_app())
++    page = client.get("/admin/dashboard")
++    assert page.status_code == 200
++    preview_url = re.search(r'href="([^"]+)" data-dev-agent-preview', page.text)[1]
++    assert preview_url == "/admin/developer-preview"
++    assert client.get(preview_url).status_code == 200
++
++
++@pytest.mark.parametrize(("role", "job_title"), [
++    ("student", ""), ("teacher", ""), ("staff", "主任"), ("staff", "副主任"), ("staff", "科助"),
++])
++def test_other_roles_get_local_selection_but_not_admin_tools(role, job_title):
++    app = walk_app()
++    with app.test_request_context():
++        user = SimpleNamespace(role=role, id=1, job_title=job_title)
++        html = render_template("partials/assistant.html", user=user)
++        assert "data-dev-agent-select" in html
++        assert "data-dev-agent-cancel" in html
++        assert "data-dev-agent-local-preview" in html
++        assert "developer-agent.js" in html
++        assert "data-dev-agent-speech" not in html
++        assert "data-dev-agent-preview" not in html
++        assert "data-dev-agent-workbench" not in html
++
++
++def test_role_workbench_has_four_examples_and_requires_admin():
++    app = walk_app()
++    client = admin_client(app)
++    assert 'data-dev-agent-workbench' in client.get("/admin/dashboard").text
++    response = client.get("/admin/developer-workbench")
++    assert response.status_code == 200
++    assert response.text.count('data-preview-target="page"') == 4
++    assert response.text.count('data-preview-target="shared"') == 4
++    assert "developer-workbench.js" in response.text
++    assert client.post("/admin/developer-workbench").status_code == 405
++
++    staff = app.test_client()
++    staff.post("/login", data={"username": "walk-staff", "password": "test-password"})
++    assert staff.get("/admin/developer-workbench").status_code == 403
