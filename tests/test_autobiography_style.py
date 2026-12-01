@@ -54,4 +54,5 @@ def test_review_track_warns_student_and_tells_teacher_how_many_blanks():
     teacher = _render_track("teacher", "我做了系統。【請補：幾筆？】")
     assert "還有 <b>1</b> 處待補" in teacher
     clean = _render_track("student", "我寫的借用系統，一學期記了 312 筆。")
-    assert "data-bio-blanks" not in clean and "data-confirm=" not in clean
+    # 12-02 走查第 27 項：沒有【請補】時不再提醒待補，但備審頁（next 不是 bio）仍先確認一次再送導師
+    assert "data-bio-blanks" not in clean and "處【請補】沒填" not in clean and "的備審送給導師確認嗎" in clean
