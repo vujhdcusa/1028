@@ -60,11 +60,11 @@
     {# 12-01 使用者：首頁不清爽。最重要的「下一步」原本在拼圖桌和 10 顆按鈕下面要捲才看得到，移到桌子正上方；
        統計只留數字，說明收成一句小字（共用程式會把它收進標題旁的「?」） #}
     <h2 id="today-title" class="today__title" data-tour="不知道做什麼？看這一條，照著做就好。" data-tour-order="3">今天先完成哪一步</h2>
-    {% if guide %}{{ guide_deck(guide) }}{% else %}{{ next_card() }}{% endif %}
+    {# 12-01 使用者：「今天先完成哪一步字太多」→ 首頁只放第一張引導卡（按「稍後再說」才換下一張）；統計拿掉很長的「最近成果」 #}
+    {% if guide %}{{ guide_deck(guide[:1]) }}{% else %}{{ next_card() }}{% endif %}
     <p class="today__stats">
       <span>五年累積 <b>{{ home.summary.percent }}%</b></span>
       <span><a class="today__pending" href="{{ url_for('student.my_files') }}">待確認 <b>{{ home.summary.pending }}</b></a></span>
-      <span>最近成果 <b>{{ home.summary.latest or "還沒有" }}</b></span>
     </p>
     <p class="small muted today__note">五年累積只是累積比例，不是錄取機率；待確認是上傳檔與草稿，被導師退回的備審請到<a href="{{ url_for('student.workbench') }}">備審資料</a>看。</p>
 

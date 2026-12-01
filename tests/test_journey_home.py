@@ -143,7 +143,8 @@ def test_summary_stats_and_today_tasks(app):
     client.post("/login", data={"username": "stu", "password": "pw"})
     page = client.get("/student/dashboard").get_data(as_text=True)
     assert "今天先完成哪一步" in page
-    assert "五年累積" in page and "待確認" in page and "最近成果" in page
+    assert "五年累積" in page and "待確認" in page
+    assert "最近成果" not in page.split('class="today__stats"', 1)[1].split("</p>", 1)[0]  # 12-01 使用者：字太多，拿掉
     assert "只是累積比例，不是錄取機率" in page
 
 
