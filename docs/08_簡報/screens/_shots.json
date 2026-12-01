@@ -1,0 +1,192 @@
+[
+ {
+  "page": 32,
+  "url": "/login",
+  "user": "訪客",
+  "note": "學生登入；底部「登入即表示你已閱讀個人資料蒐集告知」",
+  "full": "p32_login_1280.png",
+  "focus": "p32_login_1280_focus.png",
+  "highlight": [
+   352,
+   1104,
+   1256,
+   1176
+  ]
+ },
+ {
+  "page": 33,
+  "url": "/student/dashboard",
+  "user": "113534901 王小明（專三）",
+  "note": "首頁：今天先完成哪一步、五年拼圖桌",
+  "full": "p33_student-dashboard_1280.png",
+  "focus": "p33_student-dashboard_1280_focus.png",
+  "highlight": [
+   28,
+   76,
+   1972,
+   176
+  ]
+ },
+ {
+  "page": 34,
+  "url": "/student/targets",
+  "user": "111534903 張小華（專五）",
+  "note": "目標校系：我的目標與準備度",
+  "full": "p34_student-targets_1280.png",
+  "focus": "p34_student-targets_1280_focus.png",
+  "highlight": [
+   66,
+   445,
+   1926,
+   740
+  ]
+ },
+ {
+  "page": 35,
+  "url": "/student/learning-profile",
+  "user": "111534903 張小華（專五）",
+  "note": "成績單頁：上傳成績單",
+  "full": "p35_student-learning-profile_1280.png",
+  "focus": "p35_student-learning-profile_1280_focus.png",
+  "highlight": [
+   20,
+   359,
+   305,
+   463
+  ]
+ },
+ {
+  "page": 37,
+  "url": "/student/targets/24",
+  "user": "111534903 張小華（專五）",
+  "note": "準備度：基本分 20 分起，依簡章配分往上加",
+  "full": "p37_student-target-gap_1280.png",
+  "focus": "p37_student-target-gap_1280_focus.png",
+  "highlight": [
+   46,
+   126,
+   1362,
+   246
+  ]
+ },
+ {
+  "page": 38,
+  "url": "/student/graduation-check",
+  "user": "111534903 張小華（專五）",
+  "note": "畢業門檻：六塊積木",
+  "full": "p38_student-graduation-check_1280.png",
+  "focus": "p38_student-graduation-check_1280_focus.png",
+  "highlight": [
+   203,
+   553,
+   1804,
+   796
+  ]
+ },
+ {
+  "page": 39,
+  "url": "/student/autobiography",
+  "user": "111534903 張小華（專五）",
+  "note": "自傳 A4 版面",
+  "full": "p39_student-autobiography_1280.png",
+  "focus": "p39_student-autobiography_1280_focus.png",
+  "highlight": [
+   1619,
+   315,
+   1938,
+   427
+  ]
+ },
+ {
+  "page": 40,
+  "url": "/student/targets/24",
+  "user": "111534903 張小華（專五）",
+  "note": "導師確認：送導師確認",
+  "full": "p40_student-target-review_1280.png",
+  "focus": "p40_student-target-review_1280_focus.png",
+  "highlight": [
+   152,
+   439,
+   400,
+   543
+  ]
+ },
+ {
+  "page": 43,
+  "url": "/student/targets/24",
+  "user": "111534903 張小華（專五）",
+  "note": "下載備審 Word",
+  "full": "p43_student-package-download_1280.png",
+  "focus": "p43_student-package-download_1280_focus.png",
+  "highlight": [
+   256,
+   285,
+   570,
+   389
+  ]
+ },
+ {
+  "page": 41,
+  "url": "/teacher/dashboard",
+  "user": "teacher01 陳導師",
+  "note": "導師工作台：今天有 N 件要你處理",
+  "full": "p41_teacher-dashboard_1280.png",
+  "focus": "p41_teacher-dashboard_1280_focus.png",
+  "highlight": [
+   10,
+   202,
+   1970,
+   520
+  ]
+ },
+ {
+  "page": 42,
+  "url": "/teacher/students/7/autobiography/1/edit",
+  "user": "teacher01 陳導師",
+  "note": "導師審閱張小華的自傳：上方「正在查看 姓名 學號」、送審進度",
+  "full": "p42_teacher-autobiography-review_1280.png",
+  "focus": "p42_teacher-autobiography-review_1280_focus.png",
+  "highlight": [
+   -12,
+   -8,
+   1948,
+   99
+  ]
+ },
+ {
+  "page": 44,
+  "url": "/grade-overview",
+  "user": "chief01 科主任",
+  "note": "年級總覽：各年級一列，只算已確認資料",
+  "full": "p44_grade-overview_1280.png",
+  "focus": "p44_grade-overview_1280_focus.png",
+  "highlight": [
+   54,
+   326,
+   1926,
+   854
+  ]
+ },
+ {
+  "page": 46,
+  "url": "/admin/agent",
+  "user": "admin 管理員",
+  "note": "升學管道與簡章 Agent：巡查、官方來源",
+  "full": "p46_admin-agent_1280.png",
+  "focus": "p46_admin-agent_1280_focus.png",
+  "highlight": [
+   10,
+   398,
+   1970,
+   918
+  ]
+ },
+ {
+  "page": 46,
+  "url": "/admin/dashboard",
+  "user": "admin 管理員",
+  "note": "管理員首頁「今天要處理」",
+  "full": "p46_admin-dashboard_1280.png",
+  "focus": "p46_admin-dashboard_1280_focus.png"
+ }
+]
