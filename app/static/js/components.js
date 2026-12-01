@@ -244,6 +244,28 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   tools?.querySelectorAll("[data-rotate]").forEach((button) => {
     button.addEventListener("click", () => rotate(Number(button.dataset.rotate)));
   });
+  // 12-01 使用者：翻面（左右或上下對調），和旋轉一樣直接換掉要上傳的檔案
+  const flip = (axis) => {
+    const file = input.files[0];
+    if (!file || !preview.src) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = preview.naturalWidth;
+    canvas.height = preview.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.translate(axis === "x" ? canvas.width : 0, axis === "y" ? canvas.height : 0);
+    ctx.scale(axis === "x" ? -1 : 1, axis === "y" ? -1 : 1);
+    ctx.drawImage(preview, 0, 0);
+    const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+    canvas.toBlob((blob) => {
+      const files = new DataTransfer();
+      files.items.add(new File([blob], file.name, { type }));
+      input.files = files.files;
+      show();
+    }, type, 0.92);
+  };
+  tools?.querySelectorAll("[data-flip]").forEach((button) => {
+    button.addEventListener("click", () => flip(button.dataset.flip));
+  });
 
   // 裁切（2026-11-25 使用者要求）：在預覽圖上拖一個框，套用後用畫布裁成新檔案，換掉要上傳的檔案
   const cropper = field.querySelector("[data-cropper]");

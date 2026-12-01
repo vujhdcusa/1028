@@ -111,6 +111,8 @@
     {% endif %}
     <script src="{{ url_for('static', filename='js/motion.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/components.js') }}" defer></script>
+    {# 12-01 使用者：所有上傳圖片的地方都能預覽、轉向、翻面、裁切 #}
+    <script src="{{ url_for('static', filename='js/image-edit.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/upload-progress.js') }}" defer></script>{# 11-27 上傳前壓縮照片＋進度條 #}
     <script src="{{ url_for('static', filename='js/perf-guard.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/switch.js') }}" defer></script>
