@@ -388,7 +388,13 @@ def test_resume_zoom_mode_on_phone(browser, tmp_path):
         width = page.evaluate("document.querySelector('[data-paper]').getBoundingClientRect().width")
         assert 300 < width <= 375, width
         assert page.is_visible("[data-rz-zoom-leave]") and page.is_visible(".rz-zoom-bar button[value=download]")
-        assert not page.is_visible("[data-rz-zoom-exit]")
+        # 12-01 使用者：要像備審一樣能退出全頁、也能放大 → 手機也有「退出全頁」，右下角「－ 100% ＋」
+        assert page.is_visible("[data-rz-zoom-exit]") and page.is_visible("[data-rz-zoom-step='1']")
+        before = page.evaluate("parseFloat(document.querySelector('[data-paper]').style.zoom)")
+        page.click("[data-rz-zoom-step='1']")
+        assert page.evaluate("parseFloat(document.querySelector('[data-paper]').style.zoom)") > before
+        assert page.inner_text(".rz-zoom-steps__pct") == "125%"
+        page.click("[data-rz-zoom-fit]")
         # 12-01 使用者「手機端不能用編輯」：全螢幕的編輯層不能被當成「底部列」，否則一點輸入框整份履歷被藏、焦點掉
         assert not page.evaluate("document.querySelector('.rz-layout').hasAttribute('data-typing-bottom')")
         page.focus("input[name=period_start]")  # 12-01 實習期間改成日期欄
@@ -409,6 +415,7 @@ def test_student_tables_keep_their_own_phone_layout(browser, tmp_path, path):
         assert page.evaluate("document.querySelectorAll('main table.table--stack').length") == 0
 
 
+@pytest.mark.usefixtures("resume_closed_from_grade5")  # 12-01 預設改成專五也能存；這裡測專五唯讀的設定
 def test_resume_text_undo_shortcut_and_resize(browser, tmp_path):
     """11-29：履歷文字格子裡 Ctrl+Z／Ctrl+Y 用頁面自己的上一步紀錄；格子右下角可以拖拉高度。"""
     client = login(_app(tmp_path, grade=5))

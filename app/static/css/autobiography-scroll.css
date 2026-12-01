@@ -135,11 +135,20 @@ html:not(.a4-full) #bio-a4-panel .f5 :is([id^="chapter-"], #pv-toc-title, .pv-pa
     inset-block-start: calc(var(--bio-stick-top) + var(--bio-bar-h) + .4rem);
   }
   html:not(.a4-full) #bio-a4-panel .f5 .f5-jump { position: sticky; inset-block-end: 72px; }
-  /* 手機：目錄高度扣掉底下圖示軌（約 61px） */
-  html:not(.a4-full) #bio-a4-panel .f5 .bio-document-outline {
-    max-height: calc(100dvh - var(--bio-stick-top) - var(--bio-bar-h) - 61px);
+  /* 12-01 使用者：手機只留上面一列工具列。底下的圖示軌藏起來（需要、資料、小助手、導師收進「⋯ 更多工具」，bio-fusion5.js）；
+     面板改從畫面最底下拉起，「到最底」鈕往下移 */
+  #bio-a4-panel .f5 .f5-rail { display: none !important; }
+  html:not(.a4-full) #bio-a4-panel .f5 .f5-panel.bio-material-drawer:not([hidden]) {
+    inset-block-end: 0;
+    max-height: min(70dvh, calc(100dvh - var(--bio-stick-top) - var(--bio-bar-h) - 8px));
   }
+  html:not(.a4-full) #bio-a4-panel .f5 .f5-jump { inset-block-end: calc(16px + env(safe-area-inset-bottom)); }
 }
+/* 「⋯ 更多工具」裡的圖示軌項目（只在手機出現） */
+.f5 .f5-more__rail { display: grid; gap: 2px; margin-top: .3rem; padding-top: .3rem; border-top: 1px solid var(--line); }
+.f5 .f5-more__rail-item { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: 0 .75rem; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.f5 .f5-more__rail-item svg { width: 20px; height: 20px; flex: none; }
+.f5 .f5-more__rail-item:hover, .f5 .f5-more__rail-item:focus-visible { background: var(--accent-soft); }
 
 /* 手機、平板：紙上的小按鈕（@ 插入資料、從我的檔案選擇、目錄連結…）在縮小的紙上也有 44px 可以點。
    --a4-z 是紙張縮放比例（js/a4-fit.js 設定），除回去就是螢幕上的實際大小。只影響螢幕，不影響列印與 Word。

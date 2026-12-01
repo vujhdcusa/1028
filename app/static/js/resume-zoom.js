@@ -36,15 +36,25 @@
     (canSave ? '<button type="submit" class="rz-zoom-done rz-zoom-phone" name="action" value="save">儲存草稿</button>' : '') +
     '<button type="submit" class="rz-zoom-done rz-zoom-phone" name="action" value="download">下載 Word</button>' +
     '<a class="rz-zoom-done rz-zoom-phone rz-zoom-leave" href="/student/dashboard" data-rz-zoom-leave>← 離開</a>' +
-    '<button type="button" class="rz-zoom-done rz-zoom-wide" data-rz-zoom-exit>完成</button>';
+    // 12-01 使用者：「像備審一樣有退出全頁預覽、也有打開的功能」→ 手機也看得到「退出全頁」，退出後用紙上方的「放大編輯」再打開
+    '<button type="button" class="rz-zoom-done rz-zoom-exit" data-rz-zoom-exit>退出全頁</button>';
   layout.appendChild(bar);
   var hint = bar.querySelector("[data-rz-zoom-hint]");
+  // 12-01 使用者：「應該要加一個可以放大的功能」——兩指縮放以外，右下角放「－ 100% ＋」按鈕（電腦、手機都能按）
+  var steps = document.createElement("div");
+  steps.className = "rz-zoom-steps"; steps.hidden = true;
+  steps.setAttribute("role", "group"); steps.setAttribute("aria-label", "縮放");
+  steps.innerHTML = '<button type="button" data-rz-zoom-step="-1" aria-label="縮小">－</button>' +
+    '<button type="button" class="rz-zoom-steps__pct" data-rz-zoom-fit title="回到一頁寬">100%</button>' +
+    '<button type="button" data-rz-zoom-step="1" aria-label="放大">＋</button>';
+  layout.appendChild(steps);
+  var pct = steps.querySelector(".rz-zoom-steps__pct");
 
   var on = false, scale = 1, fit = 1, hintTimer = 0;
   var PADX = 12, PADY = 64;  // 和 resume-zoom.css 的 .rz-layout padding 一致
   function fitScale() { return Math.max(0.2, (layout.clientWidth - PADX * 2) / (parseFloat(paper.style.width) || pageW + 4)); }
   function clamp(z) { return Math.min(fit * 4, Math.max(fit * 0.6, z)); }
-  function apply(z) { scale = z; paper.style.zoom = z.toFixed(4); }
+  function apply(z) { scale = z; paper.style.zoom = z.toFixed(4); if (pct) pct.textContent = Math.round(z / fit * 100) + "%"; }
   function showPercent() {
     hint.textContent = Math.round(scale / fit * 100) + "%";
     clearTimeout(hintTimer);
@@ -54,7 +64,7 @@
   function enter() {
     on = true;
     root.classList.add("rz-zoom-on");
-    bar.hidden = false;
+    bar.hidden = false; steps.hidden = false;
     // 紙寬固定成「A4＋紙自己的內距與框線」，不讓裡面的長內容把紙撐寬
     var cs = getComputedStyle(paper);
     var extra = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce(function (n, k) { return n + (parseFloat(cs[k]) || 0); }, 0);
@@ -67,13 +77,19 @@
   function exit() {
     on = false;
     root.classList.remove("rz-zoom-on");
-    bar.hidden = true;
+    bar.hidden = true; steps.hidden = true;
     paper.style.zoom = ""; paper.style.width = "";
     window.dispatchEvent(new Event("resize"));  // 讓一般模式的等比例縮小重新算
     openBtn.focus({ preventScroll: true });
   }
   openBtn.addEventListener("click", enter);
   bar.querySelector("[data-rz-zoom-exit]").addEventListener("click", exit);
+  steps.addEventListener("click", function (event) {
+    var box = layout.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+    var step = event.target.closest("[data-rz-zoom-step]");
+    if (step) { zoomAt(scale * (step.getAttribute("data-rz-zoom-step") === "1" ? 1.25 : 0.8), cx, cy); return; }
+    if (event.target.closest("[data-rz-zoom-fit]")) { apply(fit); layout.scrollLeft = 0; }
+  });
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && on && !narrow.matches && !(side && side.classList.contains("is-open"))) exit();
   });

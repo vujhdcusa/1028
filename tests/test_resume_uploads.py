@@ -1,3 +1,4 @@
+import pytest
 """學生上傳自己改好的實習履歷（2026-12-01）。全部是假資料，僅為測試資料。"""
 from datetime import date
 from io import BytesIO
@@ -167,6 +168,7 @@ def test_preview_page_warns_that_typing_is_not_saved(tmp_path):
     assert "data-resume-notsaved" not in _client(normal, "fake-stu").get("/student/internship-resume").get_data(as_text=True)
 
 
+@pytest.mark.usefixtures("resume_closed_from_grade5")  # 12-01 預設改成專五也能存；這裡測專五唯讀的設定
 def test_upload_rejects_wrong_files_and_preview_students(tmp_path):
     app = _make_app(tmp_path)
     student = _client(app, "fake-stu")

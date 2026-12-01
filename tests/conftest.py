@@ -4,6 +4,13 @@ import pytest
 from app.config import Config
 
 
+@pytest.fixture
+def resume_closed_from_grade5(monkeypatch):
+    """12-01 使用者把實習履歷改成專五也能存（預設 6）。專五唯讀仍是可用的設定，舊的唯讀測試用這個打開它。
+    用法：@pytest.mark.usefixtures("resume_closed_from_grade5")（要在建立 app 之前生效）。"""
+    monkeypatch.setattr(Config, "INTERNSHIP_RESUME_CLOSE_GRADE", 5)
+
+
 @pytest.fixture(autouse=True)
 def no_real_ai(monkeypatch):
     """測試一律不讀 .env 裡真的 AI 金鑰，避免連網路、花額度或洩漏金鑰。"""

@@ -1,3 +1,4 @@
+import pytest
 """11-26 使用者：實習履歷專四才給導師看；備審資料專五才可以送導師檢查。僅為測試資料。"""
 from datetime import date
 
@@ -55,6 +56,7 @@ def _resume_rows(app):
         return LearningProfileOutput.query.filter_by(student_id=stu.id, output_type=OUTPUT_TYPE).count()
 
 
+@pytest.mark.usefixtures("resume_closed_from_grade5")  # 12-01 預設改成專五也能存；這裡測專五唯讀的設定
 def test_grade_five_resume_is_read_only_but_downloadable(app):
     """11-26 使用者：專五上起不能再把實習履歷傳給導師；導師看專四最後存的那一版。"""
     student_id = _grade(app, 4)
@@ -75,6 +77,7 @@ def test_grade_five_resume_is_read_only_but_downloadable(app):
     assert "測試路1號" in teacher and "專五改過的地址" not in teacher
 
 
+@pytest.mark.usefixtures("resume_closed_from_grade5")  # 12-01 預設改成專五也能存；這裡測專五唯讀的設定
 def test_home_button_says_view_from_grade_five(app):
     _grade(app, 5)
     page = login(app, "stu").get("/student/dashboard").get_data(as_text=True)
@@ -106,6 +109,7 @@ def test_preference_ranking_opens_at_grade_five(app):
     assert client.post("/student/targets/preferences", data={"move": "up", "move_id": "1"}).status_code == 403
 
 
+@pytest.mark.usefixtures("resume_closed_from_grade5")  # 12-01 預設改成專五也能存；這裡測專五唯讀的設定
 def test_phone_three_steps_keep_download_for_grade_four_and_five(app):
     """W04（11-30）：手機、平板窄版單欄三步；底部那顆下載鈕專四、專五都有，專五仍然沒有存檔鈕。"""
     _grade(app, 4)

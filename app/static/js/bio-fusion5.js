@@ -672,6 +672,20 @@ var F5 = (function () {
     .sort(function (a, b) { return a.dataset.f5Collapse - b.dataset.f5Collapse; })
     .map(function (el) { var spot = document.createComment("f5-more"); el.before(spot); return {el: el, spot: spot}; });
   var busy = false;
+  // 12-01 使用者：手機上「上面一列、底下又一列，很佔位置」→ 只留上面一列。
+  // 底下圖示軌的「需要、資料、小助手、導師」收進「⋯ 更多工具」最下面（版本、尋找上面一列本來就有）；按了等於按原本的鈕
+  var phone = window.matchMedia("(max-width: 720px)");
+  var railBox = document.createElement("div");
+  railBox.className = "f5-more__rail";
+  Array.prototype.forEach.call(page.querySelectorAll(".f5-rail [data-f5-open]:not([data-f5-open='history'])"), function (orig) {
+    var proxy = document.createElement("button");
+    proxy.type = "button"; proxy.setAttribute("role", "menuitem");
+    proxy.className = "f5-more__rail-item";
+    proxy.innerHTML = orig.querySelector("svg") ? orig.querySelector("svg").outerHTML : "";
+    proxy.appendChild(document.createTextNode(orig.getAttribute("aria-label") || orig.textContent.trim()));
+    proxy.addEventListener("click", function () { orig.click(); });
+    railBox.appendChild(proxy);
+  });
   function overflowing() { return bar.scrollWidth > bar.clientWidth + 1; }
   // 12-01 走查：「全景」是別的程式後來插進工具列的，一開始的清單抓不到 → 每次重算前補抓新出現的可收項目
   function collect() {
@@ -689,9 +703,11 @@ var F5 = (function () {
     TIGHT.forEach(function (name) { bar.classList.remove(name); });
     more.hidden = true;
     more.open = false;
+    var withRail = phone.matches && railBox.children.length;
+    if (withRail) { more.hidden = false; menu.appendChild(railBox); } else if (railBox.parentNode) railBox.remove();
     for (var i = 0; i < items.length && overflowing(); i++) {
       if (more.hidden) more.hidden = false;
-      menu.appendChild(items[i].el);
+      menu.insertBefore(items[i].el, withRail ? railBox : null);
       items[i].el.classList.add("is-in-more");
     }
     if (!menu.children.length) more.hidden = true;
@@ -705,6 +721,7 @@ var F5 = (function () {
   new MutationObserver(function () { if (!busy) requestAnimationFrame(fit); }).observe(bar, {childList: true});
   if (typeof ResizeObserver === "function") new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(bar);
   window.addEventListener("resize", fit);
+  if (phone.addEventListener) phone.addEventListener("change", fit);
   menu.addEventListener("click", function () { more.open = false; });
   document.addEventListener("click", function (event) { if (more.open && !more.contains(event.target)) more.open = false; });
   fit();
