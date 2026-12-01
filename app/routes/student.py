@@ -1437,7 +1437,10 @@ def _form_evidence_file(category):
         name = validate_upload_filename(uploaded.filename, allowed)
     except ValueError as exc:
         raise ValueError(f"附的檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。") from exc
-    return name, uploaded.read()
+    content = uploaded.read()
+    if not content:  # 12-01 防呆：0 位元組的空檔以前會被當成佐證收下
+        raise ValueError("附的檔案是空的，請換一個檔案。")
+    return name, content
 
 
 def _attach_evidence(portfolio, attached, user):
@@ -1799,7 +1802,10 @@ def evidence_upload(portfolio_id):
         safe_name = validate_upload_filename(uploaded.filename, allowed)
     except ValueError as exc:
         return render_template("student_input_error.html", message=f"檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。", back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
-    location = storage_service.save(uploaded.read(), owner_id=get_current_user().id, folder="", filename=safe_name)
+    content = uploaded.read()
+    if not content:  # 12-01 防呆：0 位元組的空檔以前會被當成佐證收下
+        return render_template("student_input_error.html", message="這個檔案是空的，請換一個檔案再上傳。", back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
+    location = storage_service.save(content, owner_id=get_current_user().id, folder="", filename=safe_name)
     evidence = PortfolioEvidence(portfolio_id=portfolio.id, evidence_type="file", display_name=safe_name, file_path=location)
     db.session.add(evidence)
     db.session.flush()

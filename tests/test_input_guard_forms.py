@@ -55,3 +55,24 @@ def test_project_type_school_year_range():
         assert response.status_code == 400
     with app.app_context():
         assert ProjectType.query.filter_by(code="guard").count() == 0
+
+
+def test_empty_evidence_file_is_rejected(tmp_path):
+    """12-01 防呆：活動與經歷的佐證，0 位元組的空檔以前會被收下。"""
+    import io
+    from app.models import PortfolioEvidence
+    app = records_app(tmp_path)
+    client = app.test_client()
+    login(client)
+    response = client.post("/student/portfolio", content_type="multipart/form-data", data={
+        "title": "防呆測試活動", "category": "activity", "evidence_file": (io.BytesIO(b""), "award.pdf")})
+    assert response.status_code == 400 and "檔案是空的" in response.get_data(as_text=True)
+    ok = client.post("/student/portfolio", data={"title": "防呆測試活動", "category": "activity"})
+    assert ok.status_code == 302
+    with app.app_context():
+        portfolio_id = Portfolio.query.one().id
+    empty = client.post(f"/student/portfolio/{portfolio_id}/evidence", content_type="multipart/form-data",
+                        data={"file": (io.BytesIO(b""), "award.pdf")})
+    assert empty.status_code == 400 and "檔案是空的" in empty.get_data(as_text=True)
+    with app.app_context():
+        assert PortfolioEvidence.query.count() == 0
