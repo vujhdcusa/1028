@@ -194,6 +194,15 @@
       if (span) syncPage(t.getAttribute("data-label-default"), span.textContent.trim());
     });
   })();
+  // 12-02 走查第 28 項：鉛筆平常不顯示也不能用 Tab 停到；按側欄上方「整理側欄」開關才出現，再按一次收起。
+  var tidy = document.querySelector("[data-nav-tidy]");
+  if (tidy) tidy.addEventListener("click", function () {
+    var on = !nav.classList.contains("is-tidying");
+    nav.classList.toggle("is-tidying", on);
+    tidy.setAttribute("aria-pressed", String(on));
+    var lab = tidy.querySelector("[data-nav-tidy-label]");
+    if (lab) lab.textContent = on ? "整理完成" : "整理側欄";
+  });
   // 11-29 使用者：連點兩下不好發現 → 改成滑過名稱時右邊出現小鉛筆（手機一直淡淡顯示），點鉛筆改名。
   // 電腦連點兩下大類名稱仍然可以改（順手留著）。
   nav.addEventListener("click", function (e) {

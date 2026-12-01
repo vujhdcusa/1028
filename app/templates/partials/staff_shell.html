@@ -134,8 +134,10 @@
     {% endif %}
     <button type="button" class="sidebar__close" data-sidebar-close aria-label="關閉選單">×</button>
   </div>
+  {# 12-02 走查第 28 項：改名鉛筆平常不顯示、Tab 也停不到；按「整理側欄」才出現（js/layout-v3/sidebar-sort.js） #}
+  <button type="button" class="sidebar__tidy" data-nav-tidy aria-pressed="false" aria-controls="staff-sidebar-nav">{{ sicon("pencil") }}<span class="sidebar__text" data-nav-tidy-label>整理側欄</span></button>
   {# 11-29 使用者：側欄上長按就能拖曳排序，放開自動存（js/layout-v3/sidebar-sort.js） #}
-  <nav class="sidebar__scroll" aria-label="功能分類" data-nav-sort data-url="{{ url_for('student.nav_prefs_save') }}" data-csrf="{{ csrf_token() }}" data-prefs='{{ nav_prefs|tojson }}'>
+  <nav class="sidebar__scroll" id="staff-sidebar-nav" aria-label="功能分類" data-nav-sort data-url="{{ url_for('student.nav_prefs_save') }}" data-csrf="{{ csrf_token() }}" data-prefs='{{ nav_prefs|tojson }}'>
     {% for group_name, group_icon, items in groups %}
         <section class="sidebar__group" data-sidebar-group="{{ group_name }}">
       {% if items|length == 1 %}
