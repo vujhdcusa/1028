@@ -111,8 +111,8 @@ def guide_answer(user, message):
         return FILE_ANSWER, [], ["指路"], [_link("前往我的檔案", "files")]
     if any(w in text for w in PACKAGE_WORDS):
         answer = ("打包備審資料的步驟：\n1. 到「備審資料 → 各校備審進度」，點你要打包的目標校系。\n"
-                  "2. 在那一頁往下找到「產出備審資料」，點開。\n"
-                  "3. 裡面可以下載 Word；再點開「打包 ZIP 與寄到信箱」，就能把自傳、成績單、證照和佐證打包成一個 ZIP。\n"
+                  "2. 在那一頁往下找到「產出備審資料」。\n"
+                  "3. 「產出備審資料」上方就有「下載 Word 備審」和「打包 ZIP」兩個按鈕，不用展開；ZIP 會把自傳、成績單、證照和佐證打包在一起。\n"
                   "還沒選目標校系的話，要先到「目標校系」加一間。")
         return answer, [], ["指路"], [_link("前往各校備審進度", "workbench"), _link("前往目標校系", "targets")]
     if any(w in text for w in ATTENDANCE_WORDS):
