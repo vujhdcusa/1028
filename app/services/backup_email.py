@@ -16,7 +16,15 @@ from app.services import audit_service, email_notify
 SALT = "backup-email"
 MAX_AGE = 24 * 60 * 60
 VERIFY_SUBJECT = "【資管科學習歷程】請確認你的備用信箱"
-_ADDRESS = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# 12-02 夜間防呆（S1-18）：舊規則只要有 @ 和點就收，`<b>x</b>@e.test` 也能存。
+# 帳號部分只收英數與 `._%+-`，網域只收英數、`.`、`-`，最後一段至少兩個英文字母。實習履歷信箱也用同一條規則。
+_ADDRESS = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$")
+
+
+def is_valid_address(address, limit=255):
+    """信箱格式是否正確（給其他頁面共用，例如實習履歷）。"""
+    address = (address or "").strip()
+    return len(address) <= limit and bool(_ADDRESS.fullmatch(address))
 
 
 class InvalidAddress(ValueError):
@@ -42,8 +50,8 @@ def verify_url(user):
 def request_binding(user, address):
     """記下還沒驗證的備用信箱並寄驗證信；回傳寄信結果（sent／logged／failed）。"""
     address = (address or "").strip()
-    if len(address) > 255 or not _ADDRESS.fullmatch(address):
-        raise InvalidAddress("信箱格式不對，請再檢查一次。")
+    if not is_valid_address(address):
+        raise InvalidAddress("信箱格式不對，請再檢查一次（帳號只能有英文、數字與 . _ % + -，例如 name@gmail.com）。")
     user.backup_email = address
     user.backup_email_verified_at = None
     body = (f"{user.display_name} 您好：\n\n"
