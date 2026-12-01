@@ -153,7 +153,7 @@
           </form>
           <form method="post" action="{{ url_for('student.target_remove', program_id=program.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="button button--quiet" type="submit">{{ "移除志願" if rankable else "移除目標" }}</button>
+            <button class="button button--quiet" type="submit">移除目標</button>{# 12-02 走查第 18 項：專三專五同一個用語 #}
           </form>
         </div>
         {% endif %}
@@ -165,7 +165,9 @@
     <script src="{{ url_for('static', filename='js/preference-reorder.js') }}" defer></script>
     {% endif %}
     {% else %}
-    <p>還沒有選目標校系。從下方排行挑一所，加入後就會顯示在這裡。</p>
+    {# 12-02 走查（清單第 21 項）：手機上排行在另一個「找學校」分頁，不在下方；改成直接給按鈕 #}
+    <p>還沒有選目標校系。到「找學校」挑一所，按「設為目標校系」後就會顯示在這裡。</p>
+    {% if all_program_count and target_mode != "map" %}<p><button type="button" class="button button--small" data-go-explore>去找學校</button></p>{% endif %}
     {% endif %}
   </section>
 
@@ -186,7 +188,7 @@
 
   {% if cancelled_reviews %}
   <section class="sheet mb-1" aria-labelledby="cancelled-target-reviews">
-    <h2 id="cancelled-target-reviews">已移除志願的送審紀錄</h2>
+    <h2 id="cancelled-target-reviews">已移除目標的送審紀錄</h2>
     <ul>
       {% for review in cancelled_reviews %}
       <li><a href="{{ url_for('student.package_review_result', review_id=review.id) }}">{{ review.program.school_name }} {{ review.program.department_name }} · {{ review.requested_at|taipei_time('%Y-%m-%d') }}</a></li>
@@ -196,6 +198,7 @@
   {% endif %}
 
   {% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/student-targets-card.css') }}">
   {% include "partials/target_explorer.html" %}
   {% if cancelled_programs and target_mode != "map" %}
   <section class="sheet mt-1" aria-labelledby="cancelled-title">
@@ -235,6 +238,12 @@
     });
     // 頁面裡跳到探索區或我的目標的連結，順便切換分段
     document.addEventListener("click", function (event) {
+      if (event.target.closest("[data-go-explore]")) {  // 12-02：空白帳號的「去找學校」
+        set("explore");
+        var explorer = document.querySelector(".target-explorer");
+        (mq.matches ? sw : explorer || sw).scrollIntoView({ block: "start", behavior: "smooth" });
+        return;
+      }
       var a = event.target.closest('a[href^="#"]');
       if (!a || !mq.matches) { return; }
       if (a.getAttribute("href") === "#my-targets") { set("mine"); }
