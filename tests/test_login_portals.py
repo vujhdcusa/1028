@@ -479,3 +479,22 @@ def test_security_headers_and_cookie_samesite():
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert app.config["SESSION_COOKIE_SAMESITE"] == "Lax"
+
+
+def test_logged_in_pages_are_not_kept_by_browser_after_logout():
+    """12-01 排練時老師發現：登出後按瀏覽器「上一頁」還看得到系統畫面。
+    伺服器其實已經擋下（401），是瀏覽器把登入時的畫面留著；登入後的頁面要告訴瀏覽器不要留存。"""
+    app = make_app()
+    client = app.test_client()
+    # 沒登入的公開頁不受影響（可以照常留存，載入比較快）
+    assert "no-store" not in client.get("/login").headers.get("Cache-Control", "")
+    post_login(client, "/login", "stu")
+    page = client.get("/student/welcome")
+    assert page.status_code == 200
+    assert "no-store" in page.headers.get("Cache-Control", "")
+    # 樣式、圖片這類靜態檔不含個人資料，照常留存
+    static = client.get("/static/css/admin-fold.css")
+    assert static.status_code == 200
+    assert "no-store" not in static.headers.get("Cache-Control", "")
+    client.post("/logout")
+    assert client.get("/student/welcome").status_code == 401

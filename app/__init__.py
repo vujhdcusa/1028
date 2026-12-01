@@ -1,5 +1,5 @@
 import click
-from flask import Flask
+from flask import Flask, session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import Config
@@ -325,6 +325,10 @@ def create_app(config_overrides=None):
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        # 12-01：登入後的頁面不讓瀏覽器留存，登出後按「上一頁」才不會看到上一位的畫面。
+        # 只管網頁與資料回應；樣式、圖片等靜態檔照常留存。已經自己設定的頁面不覆蓋。
+        if session.get("user_id") and response.mimetype in ("text/html", "application/json"):
+            response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     return app
