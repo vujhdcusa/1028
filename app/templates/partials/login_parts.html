@@ -8,13 +8,22 @@
 {% if not enabled %}<p class="small" id="google-unavailable">Google 登入尚未設定，請聯絡管理員。</p>{% endif %}
 {% endmacro %}
 
-{% macro password_form(action, next_path, username_label="帳號", username_hint="") %}
+{% macro password_form(action, next_path, username_label="帳號", username_hint="", google_enabled=False) %}
+{% set show_forgot = action != url_for('main.admin_login') %}{# 管理員頁不放：管理員密碼由主管理員處理 #}
 <form method="post" action="{{ action }}" class="form-stack" data-tour="填帳號與密碼後按登入。" data-tour-order="2">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
   <label class="field">{{ username_label }}{% if username_hint %} <small>{{ username_hint }}</small>{% endif %}<input name="username" autocomplete="username" maxlength="100" required></label>
   <label class="field">密碼<span class="password-field"><input name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="button" class="password-field__toggle" data-password-toggle aria-label="顯示密碼" aria-pressed="false" title="顯示密碼"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="password-field__slash" d="M4 4l16 16"/></svg></button></span></label>
   <button class="button" type="submit">登入 →</button>
+  {# 12-01 使用者：「怎麼沒有做忘記密碼的功能？」系統沒有寄信設定，不做自己收信重設；改成說明找誰重設 #}
+  {% if show_forgot %}
+  <details class="forgot-password" data-forgot-password data-no-tip>
+    <summary>忘記密碼？</summary>
+    {% if google_enabled %}<p>有學校 Google 帳號：直接按上面的 Google 登入，不用密碼。</p>{% endif %}
+    <p>{% if google_enabled %}Google 也登不進去：{% endif %}請找導師或系統管理員幫你重設密碼，會拿到一組臨時密碼，登入後到「修改密碼」換成自己的。</p>
+  </details>
+  {% endif %}
 </form>
 {% endmacro %}
 
@@ -24,7 +33,7 @@
 <details class="auth__fallback{% if not google_enabled %} auth__fallback--plain{% endif %}"{% if google_enabled %} data-tour="Google 沒辦法一鍵登入時，展開用帳號密碼登入。" data-tour-order="2"{% endif %}{% if not google_enabled or reopen %} open{% endif %}>
   {# 12-01 使用者：「沒有學校帳號？」改成「Google 沒辦法一鍵登入？」——有學校帳號但 Google 登不進去的人也知道要用這裡 #}
   <summary>{% if google_enabled %}Google 沒辦法一鍵登入？用帳號密碼登入{% else %}用帳號密碼登入{% endif %}</summary>
-  {{ password_form(action, next_path, username_label, username_hint) }}
+  {{ password_form(action, next_path, username_label, username_hint, google_enabled) }}
 </details>
 {% endmacro %}
 

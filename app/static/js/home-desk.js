@@ -11,8 +11,11 @@
       if (event.button > 0) return;
       id = event.pointerId; touch = event.pointerType !== "mouse";
       sx = lx = event.clientX; sy = ly = event.clientY; t = performance.now(); vx = vy = 0; live = false;
-      if (touch) timer = setTimeout(() => { start(event); try { el.setPointerCapture(id); } catch (e) { /* 抓不到也能拖 */ } }, 250);
-      else { try { el.setPointerCapture(id); } catch (e) { /* 同上 */ } }
+      // 12-01 使用者「沒辦法移動」：紙（.dsheet，touch-action: none）手指按下去移動就拖，不用長按；
+      // 實習履歷頁等其他用這個函式、但允許捲動的元素，維持長按 0.25 秒才拿起
+      const direct = !touch || getComputedStyle(el).touchAction === "none";
+      if (!direct) timer = setTimeout(() => { start(event); try { el.setPointerCapture(id); } catch (e) { /* 抓不到也能拖 */ } }, 250);
+      else { touch = false; try { el.setPointerCapture(id); } catch (e) { /* 同上 */ } }
     });
     el.addEventListener("pointermove", (event) => {
       if (event.pointerId !== id) return;

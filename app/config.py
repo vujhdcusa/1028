@@ -114,7 +114,8 @@ class Config:
     MIN_REVIEW_GRADE = int(os.getenv("MIN_REVIEW_GRADE", "5"))
     INTERNSHIP_SHARE_GRADE = int(os.getenv("INTERNSHIP_SHARE_GRADE", "4"))
     # 11-26 使用者：專五上起不能再把實習履歷傳給導師（改成唯讀，導師看專四最後存的那一版）
-    INTERNSHIP_RESUME_CLOSE_GRADE = int(os.getenv("INTERNSHIP_RESUME_CLOSE_GRADE", "5"))
+    # 12-01 使用者：「改成專五也能存」→ 預設 6（五年內都不會變唯讀）；要恢復專五唯讀，在 .env 設成 5
+    INTERNSHIP_RESUME_CLOSE_GRADE = int(os.getenv("INTERNSHIP_RESUME_CLOSE_GRADE", "6"))
     # 11-26 使用者：專一起先選目標校系；專五上學期才排二技正式志願順序
     PREFERENCE_RANK_GRADE = int(os.getenv("PREFERENCE_RANK_GRADE", "5"))
     # 11-26 指導老師問「怎麼判斷是資管科」：學號第 4～6 碼是科別代碼，資管科是 534（例如 111534105）。

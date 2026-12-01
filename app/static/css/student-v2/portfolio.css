@@ -141,10 +141,7 @@
 [data-ui="student-v2"] .pf-form .form-stack { gap: 1.1rem; }
 [data-ui="student-v2"] .pf-form .field { position: relative; color: var(--ink); font-weight: 700; }
 [data-ui="student-v2"] .pf-form .field small { color: var(--soft); font-weight: 400; }
-[data-ui="student-v2"] .pf-form label.field:has(> input, > textarea, > select)::after {
-  content: "可直接修改"; position: absolute; top: 0; right: 0;
-  color: var(--accent); font-size: .75rem; font-weight: 700;
-}
+/* 12-01 使用者：每個欄位都寫「可直接修改」太吵，輸入框本來就看得出能打字 → 拿掉 */
 [data-ui="student-v2"] .pf-form :is(input:not([type="radio"], [type="checkbox"], [type="file"], [type="hidden"]), textarea, select) {
   width: 100%; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink);
   font-size: max(16px, 1rem); font-weight: 400;
@@ -176,6 +173,16 @@
 [data-ui="student-v2"] .pf-form .story-fields { background: var(--surface); }
 [data-ui="student-v2"] .pf-form .story-fields :is(input, textarea) { background: var(--card); }
 [data-ui="student-v2"] .pf-form .dropzone { border: 1.5px dashed var(--line); border-radius: 16px; background: var(--surface); color: var(--soft); }
+/* 12-01 使用者：新增表單裡的選填上傳框太大（約 250px），縮成一行；選了照片時預覽照常顯示 */
+[data-ui="student-v2"] .pf-form [data-cat-upload] .dropzone { min-height: 0; padding: .7rem 1rem; }
+[data-ui="student-v2"] .pf-form [data-cat-upload] .dropzone__hint { display: flex; align-items: center; justify-content: center; gap: .6rem; flex-wrap: wrap; }
+[data-ui="student-v2"] .pf-form [data-cat-upload] .dropzone__hint b::before { display: inline; font-size: 1.1rem; margin: 0 .3rem 0 0; }
+[data-ui="student-v2"] .pf-form [data-cat-upload] .dropzone:not(.is-chosen) .dropzone__hint small { display: none; }
+/* 類別收成一行（record_fields.html） */
+[data-ui="student-v2"] .pf-form .cat-pick > summary { cursor: pointer; font-weight: 700; list-style: none; }
+[data-ui="student-v2"] .pf-form .cat-pick > summary::-webkit-details-marker { display: none; }
+[data-ui="student-v2"] .pf-form .cat-pick__change { color: var(--accent); font-weight: 400; font-size: var(--fs-sm); }
+[data-ui="student-v2"] .pf-form .cat-pick[open] > .choice-group { margin-top: .6rem; }
 [data-ui="student-v2"] .pf-form .dropzone:hover,
 [data-ui="student-v2"] .pf-form.is-dropping .dropzone { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 [data-ui="student-v2"] .pf-form.is-dropping #evidence-title::after { content: "　放開就放進這裡"; color: var(--accent); font-size: .9rem; }

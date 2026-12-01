@@ -107,13 +107,16 @@ def test_dashboard_shows_cards_and_snooze_hides_one(app):
         make_student(0, username="stu")
     client.post("/login", data={"username": "stu", "password": "pw"})
 
+    # 12-01 使用者：首頁一次只放一張卡
     page = client.get("/student/dashboard").get_data(as_text=True)
-    assert 'data-guide-card="welcome"' in page
+    shown = re.findall(r'data-guide-card="([^"]+)"', page)
+    assert len(shown) == 1
+    first = shown[0]
 
-    response = client.post("/student/guide/snooze", data={"card": "welcome"})
+    response = client.post("/student/guide/snooze", data={"card": first})
     assert response.status_code in (200, 204, 302)
     page = client.get("/student/dashboard").get_data(as_text=True)
-    assert 'data-guide-card="welcome"' not in page
+    assert f'data-guide-card="{first}"' not in page and "data-guide-card=" in page   # 收掉後換下一張
 
 
 def test_snooze_rejects_unknown_card(app):
@@ -156,11 +159,16 @@ def test_every_card_on_home_can_be_snoozed(app):
     with app.app_context():
         make_student(0, username="stu")
     client.post("/login", data={"username": "stu", "password": "pw"})
-    page = client.get("/student/dashboard").get_data(as_text=True)
-    shown = re.findall(r'data-guide-card="([^"]+)"', page)
-    assert "pick-target" in shown
-    for card in shown:
-        assert client.post("/student/guide/snooze", data={"card": card}).status_code == 302, card
+    # 12-01 使用者：首頁一次只放一張卡；一張一張按「稍後再說」，每張都能收、下一張接著出現，「選目標校系」也會輪到
+    seen = []
+    for _ in range(10):
+        shown = re.findall(r'data-guide-card="([^"]+)"', client.get("/student/dashboard").get_data(as_text=True))
+        if not shown:
+            break
+        assert len(shown) == 1, shown
+        seen.append(shown[0])
+        assert client.post("/student/guide/snooze", data={"card": shown[0]}).status_code == 302, shown[0]
+    assert "pick-target" in seen
     assert 'data-guide-card="pick-target"' not in client.get("/student/dashboard").get_data(as_text=True)
 
 

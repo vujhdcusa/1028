@@ -28,6 +28,7 @@ def check(page, selector):
 def test_home_buttons(browser, tmp_path, width, storage):
     client = login(make_app(tmp_path))
     with open_page(browser, client, "/student/dashboard", width=width, storage=storage) as page:
+        page.evaluate("document.querySelector('[data-maker-fold]').open = true")  # 12-01 收成一顆，點開才看得到
         check(page, ".maker-row .button")
         check(page, ".desk-actions .button")
 

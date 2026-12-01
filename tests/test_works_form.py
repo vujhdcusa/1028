@@ -1,4 +1,6 @@
 """作品集的新增表單（2026-12-01 使用者實測）：按「新增作品」要進作品表單，不能掉回活動表單。帳號是假資料，僅為測試資料。"""
+import re
+
 import pytest
 
 from app import create_app
@@ -46,6 +48,22 @@ def test_saving_works_keeps_works_category(client):
     assert html.count('href="#evidence-title"') == 1  # 頁首的上傳按鈕只出現一次
 
 
+def test_activity_form_lists_only_four_kinds_and_folds_picker(client):
+    # 12-01 使用者：「為啥新增經歷裡面會有實習？」活動與經歷只列四類；已選好時收成一行
+    html = client.get("/student/portfolio/new?category=service").get_data(as_text=True)
+    cats = re.findall(r'name="category" data-label="[^"]*" value="(\w+)"', html)
+    assert cats == ["activity", "competition", "service", "leadership"]
+    assert "data-cat-pick>" in html and "類別：<b data-cat-current>服務學習</b>" in html
+    assert "可直接修改" not in html
+
+
+def test_works_page_has_one_add_button_and_no_school_links(client):
+    html = client.get("/student/portfolio?category=works").get_data(as_text=True)
+    assert html.count('href="/student/portfolio/new?category=works"') == 1
+    assert "康寧資管科專題表格" not in html
+    assert "康寧資管科專題表格" in client.get("/student/portfolio?category=project").get_data(as_text=True)
+
+
 def test_project_form_unchanged(client):
     html = client.get("/student/portfolio/new?category=project").get_data(as_text=True)
     assert "新增專題作品" in html and 'name="category" value="project"' in html
@@ -56,7 +74,8 @@ def test_own_list_categories_use_their_own_title(tmp_path):
     from tests.test_student_portfolio import login, portfolio_app
     app = portfolio_app(tmp_path)
     client = app.test_client(); login(client)
-    for category, title in (("internship", "新增實習"), ("coursework", "新增學習檔案"), ("award", "新增獎狀")):
+    # 合併時統一成左側選單的名稱（新增企業實習、新增課程學習成果）
+    for category, title in (("internship", "新增企業實習"), ("coursework", "新增課程學習成果"), ("award", "新增獎狀")):
         page = client.get(f"/student/portfolio/new?category={category}").get_data(as_text=True)
         assert f"<title>{title}｜" in page, category
     assert "<title>新增經歷｜" in client.get("/student/portfolio/new?category=activity").get_data(as_text=True)

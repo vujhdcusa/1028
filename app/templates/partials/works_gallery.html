@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/credentials-page.css') }}">
 <section class="record-group cred-page works-page" aria-labelledby="works-title">
   <div class="record-group__head"><h2 id="works-title">我的作品</h2><span class="muted small">{{ rows|length }} 件</span>
-    <a class="button button--small" href="{{ url_for('student.portfolio_new', category='works') }}">＋ 新增作品</a>
+    {# 12-01 使用者：同一頁三個「新增作品」，只留頁首那顆 #}
     {% if rows %}<nav class="cred-view" aria-label="顯示方式">
       <a href="{{ url_for('student.portfolio_list', category='works') }}"{% if view == "card" %} aria-current="true" class="is-on"{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>卡片</a>
       <a href="{{ url_for('student.portfolio_list', category='works', view='list') }}"{% if view == "list" %} aria-current="true" class="is-on"{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>清單</a>
@@ -83,6 +83,6 @@
     })();
   </script>
   {% else %}
-  <a class="paper-empty" href="{{ url_for('student.portfolio_new', category='works') }}">還沒有作品，按這裡新增第一件 →</a>
+  <p class="paper-empty" data-no-tip>還沒有作品，按上面的「＋ 新增作品」開始。</p>
   {% endif %}
 </section>

@@ -14,12 +14,15 @@
 {% set overview_on = show_my_data_overview is not defined or show_my_data_overview %}
 {% set record_category = portfolio.category if portfolio else values.get("category") %}
 {% set own_list = record_category in ("internship", "coursework", "award") %}
-{% set parent_title = pm_name if project_mode else (category_labels[record_category] if own_list else "活動與經歷") %}
+{% set own_names = {"internship": "企業實習", "coursework": "課程學習成果", "award": "獎狀"} %}
+{% set parent_title = pm_name if project_mode else (own_names[record_category] if own_list else "活動與經歷") %}
 {% set parent_url = url_for('student.portfolio_list', category=record_category) if (project_mode or own_list) else url_for('student.portfolio_list') %}
 {% set nav_label = pm_name if project_mode else (parent_title if record_category in ("internship", "coursework") and overview_on else "活動與經歷") %}
-{# 12-01 走查：從「新增實習」「新增學習檔案」進來，標題卻寫「新增經歷」；有自己清單的分類用自己的名稱 #}
-{% set own_names = {"internship": "實習", "coursework": "學習檔案", "award": "獎狀"} %}
-{% set page_title = (("編輯" if portfolio else "新增") ~ pm_item) if project_mode else (("編輯" if portfolio else "新增") ~ own_names.get(record_category, "經歷")) %}
+{# 12-01 使用者：實習、課程學習成果、獎狀用自己的表單，標題、返回鈕跟左側選單同一個名稱（own_names 在上面）。
+   合併 claude/p1201-form-fixes（dc77d49e 同一件事、用「新增實習」）時保留跟左側選單一致的名稱 #}
+{% set page_title = (("編輯" if portfolio else "新增") ~ pm_item) if project_mode
+   else ((("編輯" if portfolio else "新增") ~ own_names[record_category]) if own_list
+   else ("編輯經歷" if portfolio else "新增經歷")) %}
 
 {% block title %}{{ page_title }}｜資管科智慧學習歷程系統{% endblock %}
 
@@ -30,7 +33,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/portfolio.css') }}">
 <div class="page narrow page--banded pf-form{{ ' pf-form--project' if project_mode else '' }}" data-pf-form>
   <section class="sheet">
-    <p class="pf-form__lead small muted"><span class="sv2-editable"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>可直接修改</span> 有框的地方點進去就能打字{% if portfolio %}；佐證檔案可以直接拖進這一頁{% endif %}。</p>
+    {# 12-01 使用者：「可直接修改，有框的地方點進去就能打字」拿掉；編輯時保留拖檔案的提示 #}
+    {% if portfolio %}<p class="pf-form__lead small muted">佐證檔案可以直接拖進這一頁。</p>{% endif %}
     {% if request.args.get("locked") %}<p class="alert mb-1" role="alert">{{ locked_message }}</p>{% endif %}
     {% if error %}
     <div class="mb-1">

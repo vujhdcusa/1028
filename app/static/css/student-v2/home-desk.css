@@ -86,7 +86,7 @@ html[data-theme="dark"] .journey-home .route-list__dot {
 .desk {
   position: relative;
   isolation: isolate;
-  height: clamp(30rem, calc(100svh - 12rem), 50rem);
+  height: clamp(24rem, calc(100svh - 20rem), 34rem);   /* 12-01 使用者：「占據位置實在太大」，原本 30～50rem */
   margin: 0 0 .9rem;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line));
@@ -177,7 +177,9 @@ html[data-theme="dark"] .journey-home .route-list__dot {
   box-shadow: 0 1px 0 rgb(43 38 34 / .05), 0 14px 24px -16px rgb(70 50 30 / .45);
   transform: translate(-50%, -50%) rotate(calc(var(--r) + var(--tilt, 0deg)));
   transition: transform .25s, box-shadow .25s, border-color .2s;
-  touch-action: pan-y;
+  /* 12-01 使用者：「沒辦法移動」——原本手指要長按 0.25 秒、而且允許上下捲動，一往下拖就變成捲頁面。
+     改成手指按在紙上就能直接拖（輕點一下仍是打開）；要捲頁面就按桌面空白處或桌子外面 */
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -335,6 +337,13 @@ html[data-theme="dark"] .dsheet--thick {
   gap: .6rem;
   margin: 0 0 1.1rem;
 }
+
+/* 12-01 使用者：新增六類與兩個匯入收成一顆，點開才出現 */
+.maker-fold { margin: 0 0 1.1rem; text-align: center; }
+.maker-fold > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.maker-fold > summary::-webkit-details-marker { display: none; }
+.maker-fold[open] > summary { margin-bottom: .9rem; }
+.today__note { text-align: center; }
 
 .desk-action-locked {
   position: relative;
@@ -911,7 +920,7 @@ html[data-theme="dark"] .dsheet--thick {
 
   /* 手機：紙鋪成 4 欄、中間四格空給小人（照設計示範）；只鋪 20 張 */
   .desk {
-    height: clamp(32rem, calc(100svh - 9rem), 44rem);
+    height: clamp(24rem, 58svh, 30rem);   /* 12-01 使用者：太大，原本 32～44rem（手機上幾乎佔滿一個畫面） */
   }
 
   .desk__me {

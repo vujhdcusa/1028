@@ -165,8 +165,37 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   const maxBytes = Number(zone.dataset.maxBytes);
   const toMB = (bytes) => (bytes / 1024 / 1024).toFixed(1) + "MB";
 
+  // 12-01 使用者：「這裡能做預覽圖片嗎？」選 PDF 時原本只顯示檔名 → 在上傳框下面顯示第一頁（瀏覽器內建的 PDF 檢視）；
+  // 不能在頁面裡顯示 PDF 的手機瀏覽器（例如 Android Chrome）改成「打開 PDF 確認內容」連結
+  let pdfUrl = "";
+  const clearPdf = () => {
+    field.querySelector(".dropzone__pdf")?.remove();
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = "";
+  };
+  const showPdf = (file) => {
+    pdfUrl = URL.createObjectURL(file);
+    const box = document.createElement("div");
+    box.className = "dropzone__pdf";
+    box.dataset.pdfPreview = "";
+    if (navigator.pdfViewerEnabled !== false) {
+      const frame = document.createElement("iframe");
+      frame.src = `${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0`;
+      frame.title = `PDF 預覽：${file.name}`;
+      box.append(frame);
+    } else {
+      const link = document.createElement("a");
+      link.href = pdfUrl; link.target = "_blank"; link.rel = "noopener";
+      link.className = "button button--line button--small";
+      link.textContent = "打開 PDF 確認內容";
+      box.append(link);
+    }
+    zone.insertAdjacentElement("afterend", box);
+  };
+
   const show = () => {
     const file = input.files[0];
+    clearPdf();
     if (preview?.src) URL.revokeObjectURL(preview.src);
     preview?.removeAttribute("src");
     if (preview) preview.hidden = true;
@@ -186,6 +215,8 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
       preview.src = URL.createObjectURL(file);
       preview.hidden = false;
       if (tools) tools.hidden = false;
+    } else if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+      showPdf(file);
     }
   };
 
@@ -212,6 +243,28 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   // 有些上傳框沒有旋轉工具（例如批次匯入），沒有就略過，不要每頁報錯（設計評審 X3）
   tools?.querySelectorAll("[data-rotate]").forEach((button) => {
     button.addEventListener("click", () => rotate(Number(button.dataset.rotate)));
+  });
+  // 12-01 使用者：翻面（左右或上下對調），和旋轉一樣直接換掉要上傳的檔案
+  const flip = (axis) => {
+    const file = input.files[0];
+    if (!file || !preview.src) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = preview.naturalWidth;
+    canvas.height = preview.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.translate(axis === "x" ? canvas.width : 0, axis === "y" ? canvas.height : 0);
+    ctx.scale(axis === "x" ? -1 : 1, axis === "y" ? -1 : 1);
+    ctx.drawImage(preview, 0, 0);
+    const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+    canvas.toBlob((blob) => {
+      const files = new DataTransfer();
+      files.items.add(new File([blob], file.name, { type }));
+      input.files = files.files;
+      show();
+    }, type, 0.92);
+  };
+  tools?.querySelectorAll("[data-flip]").forEach((button) => {
+    button.addEventListener("click", () => flip(button.dataset.flip));
   });
 
   // 裁切（2026-11-25 使用者要求）：在預覽圖上拖一個框，套用後用畫布裁成新檔案，換掉要上傳的檔案

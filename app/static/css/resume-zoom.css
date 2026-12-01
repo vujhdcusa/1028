@@ -1,13 +1,11 @@
 /* 實習履歷「放大編輯」（2026-11-29）：程式在 js/resume-zoom.js
    一般畫面：紙上方一顆「放大編輯」，只在螢幕窄（A4 放不下）時出現
    放大編輯中：整張紙鋪滿畫面，可兩指縮放、一指拖著看；右上角「完成」退出；「我的資料」與上一步、下一步照樣能用 */
-.rz-zoom-open { display: none; }
-@media (max-width: 900px) {
-  .rz-zoom-open {
-    display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0 0 .6rem; padding: 0 1rem;
-    border: 1px solid var(--line, #d6cdbb); border-radius: 12px; background: var(--card, #fff); color: var(--ink, #2b2622);
-    font: inherit; font-weight: 700; cursor: pointer;
-  }
+/* 12-01 使用者：要能放大 → 電腦版也顯示「放大編輯」（原本只在 900px 以下） */
+.rz-zoom-open {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0 0 .6rem; padding: 0 1rem;
+  border: 1px solid var(--line, #d6cdbb); border-radius: 12px; background: var(--card, #fff); color: var(--ink, #2b2622);
+  font: inherit; font-weight: 700; cursor: pointer;
 }
 .rz-zoom-bar[hidden] { display: none !important; }
 
@@ -46,6 +44,21 @@ html.rz-zoom-on .rz-layout > .rz-side { z-index: 85 !important; top: 64px !impor
   .rz-zoom-done { padding: 0 .75rem; font-size: 14px; }
   .rz-zoom-bar a.rz-zoom-leave, .rz-zoom-bar a.rz-zoom-leave:visited { order: -1; margin-right: auto; background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .8); }
 }
+
+/* 12-01 使用者：「退出全頁」手機也看得到；右下角「－ 100% ＋」縮放按鈕 */
+.rz-zoom-bar .rz-zoom-exit { display: inline-flex; align-items: center; }
+.rz-zoom-steps[hidden] { display: none !important; }
+.rz-zoom-steps {
+  position: fixed; z-index: 89; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px;
+  background: rgba(30, 26, 22, .88); box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+}
+.rz-zoom-steps button {
+  min-width: 44px; min-height: 44px; padding: 0 .5rem; border: 0; border-radius: 999px;
+  background: transparent; color: #fff; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer;
+}
+.rz-zoom-steps .rz-zoom-steps__pct { font-size: 14px; min-width: 56px; }
+.rz-zoom-steps button:hover, .rz-zoom-steps button:focus-visible { background: rgba(255, 255, 255, .15); }
 
 /* 觸控拖放：跟著手指的小卡，和可以放的格子亮起來 */
 .rz-drag-ghost {

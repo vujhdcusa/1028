@@ -49,6 +49,7 @@ from tests.test_grade_share_rules import _grade  # noqa: E402
 from tests.test_internship_resume_draft import app as resume_app, login as resume_login  # noqa: E402,F401
 
 
+@pytest.mark.usefixtures("resume_closed_from_grade5")  # 12-01 預設改成專五也能存；這裡測專五唯讀的設定
 def test_t02_grade_five_resume_hides_bio_generate_button(resume_app):
     _grade(resume_app, 5)
     page = resume_login(resume_app, "stu").get("/student/internship-resume").get_data(as_text=True)
