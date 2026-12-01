@@ -110,6 +110,7 @@ def test_admin_todo_counts_come_from_existing_data():
         "curriculum": 0,                # 11-09 修業科目表代理：這份資料沒有候選版本
         "classes-without-advisor": 1,   # 資管五乙
         "ocr-failures": 1,              # 30 天前的不算
+        "feedback": 0,                  # 12-02 使用者回報待處理：這份資料沒有回報
     }
 
 

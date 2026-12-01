@@ -61,6 +61,11 @@ def _curriculum_pending():
     return pending_count()
 
 
+def _feedback_unhandled():
+    from app.services.feedback import unhandled_count
+    return unhandled_count()
+
+
 def admin_todos():
     """回傳待辦卡清單；每張卡：key、label（標題）、count、hint（說明）、href（處理頁）。"""
     since = datetime.now(timezone.utc) - timedelta(days=OCR_FAILURE_DAYS)
@@ -91,6 +96,10 @@ def admin_todos():
          "count": DocumentExtraction.query.filter(DocumentExtraction.status == "failed",
                                                    DocumentExtraction.updated_at >= since.replace(tzinfo=None)).count(),
          "hint": "學生上傳的成績單或證照沒辨識成功；連續失敗請檢查辨識設定", "href": url_for("admin.ocr_settings_page")},
+        # 12-02 使用者：頂端列信封送來的回報，管理員登入時要看得到還有幾則沒處理
+        {"key": "feedback", "label": "使用者回報待處理", "count": _feedback_unhandled(),
+         "hint": "學生、老師、科辦從頂端列信封按鈕送來的問題，看完標記處理狀態",
+         "href": url_for("feedback.admin_list", status="待處理")},
     ]
     if _drive_disconnected():
         todos.append({"key": "storage-disconnected", "label": "雲端儲存未連線", "count": 1,
