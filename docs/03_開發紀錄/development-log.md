@@ -1,4 +1,11 @@
-﻿## 2026-12-01｜Claude｜備審填好後下載實測：簡歷表證照漏列乙級
+﻿## 2026-12-01｜Claude｜推送 702ca31c 並重開公開站；公開站改用 Windows 獨立啟動
+
+- 推送：三個遠端（smart-learning-portfolio-solo、smart-learning-portfolio、GitLab）都從 f01a3b0f 到 702ca31c；推送前掃描金鑰沒有命中。
+- 公開站 5097 今天兩次自己停掉（12:06、12:43 後沒有紀錄、沒有錯誤），時間都接近 Claude 重開測試站 5150。推測原因：公開站是從 Claude 的工具視窗用 `Start-Process` 啟動，跟著工具的程序樹，停測試站時被一起帶走。
+- 改法：公開站改用 `Invoke-CimMethod Win32_Process Create` 啟動（父程序是 `WmiPrvSE`，不屬於工具視窗）。驗證：之後停掉測試站 5150，公開站同一個程序仍在、公開網址回 200。
+- 以後重開公開站：停掉 5097 的 python 與父程序 → `git -C D:\democase\ai\.worktrees\public-5097-1129 checkout --detach <提交>` → `Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='cmd.exe /c "D:\democase\ai\.worktrees\public-5097-1129\instance\start_public_5097.cmd"'; CurrentDirectory='D:\democase\ai\.worktrees\public-5097-1129'}`。
+
+## 2026-12-01｜Claude｜備審填好後下載實測：簡歷表證照漏列乙級
 
 - 使用者：「請你測試備審把資料填好之後下載下來看有沒有問題」。
 - 實測：測試站 5150 用專五示範學生（張小華，目標北商資管）登入，下載備審 Word（6.7 MB）與一鍵打包 zip（13.2 MB），Word 用本機 Word 轉 PDF 共 14 頁逐頁看。封面校徽、目錄與配分、簡章要求與出處、01～10 章、證照照片、課程與證照對照表、成績表、自傳、讀書計畫都正常；zip 內有備審 Word、自傳、4 張證照原檔與清單。每頁「尚未經導師確認」是因為示範學生還沒送導師，屬正常。
