@@ -1149,7 +1149,7 @@ try {
   };
   const go = (next) => {
     if (next < 0) return;
-    if (next >= list.length) { close(); return; }
+    if (next >= list.length) { close(); showWhereTourLives("done"); return; }
     index = next;
     const target = list[index];
     target.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
@@ -1213,7 +1213,7 @@ try {
       + '<button type="button" class="tour__prev" data-tour-prev>← 上一步</button>'
       + '<button type="button" class="tour__next" data-tour-next>下一步 →</button></div></div>';
     document.body.appendChild(layer);
-    layer.querySelector("[data-tour-close]").addEventListener("click", close);
+    layer.querySelector("[data-tour-close]").addEventListener("click", () => { close(); showWhereTourLives("skip"); });
     layer.querySelector("[data-tour-prev]").addEventListener("click", () => go(index - 1));
     layer.querySelector("[data-tour-next]").addEventListener("click", () => go(index + 1));
     // 點暗處（說明卡以外）就離開
@@ -1307,24 +1307,32 @@ try {
     fetch(url, { method: "POST", body: data, credentials: "same-origin" }).catch(() => {});
     assistant.setAttribute("data-tour-quiet", "");
   };
-  const showWhereTourLives = () => {
+  // 12-02 使用者：「導完之後，他會說我收在哪裡、你可以從哪裡點開」。原本只有按「不用」才說，而且 9 秒自己消失；
+  // 現在按「不用」、按「完成」、按「略過」都會說，而且要學生自己按「知道了」才關（教東西放在哪裡的提示不自動關）。
+  const showWhereTourLives = (kind = "declined") => {
+    document.querySelectorAll(".tour-where").forEach((old) => old.remove());
+    const heading = [...document.querySelectorAll("[data-tour-heading]")].find((el) => el.offsetParent !== null);
     const avatar = [...document.querySelectorAll(".account-menu__button")].find((el) => el.offsetParent !== null);
+    const anchor = heading || avatar;
+    const first = { declined: "好，之後不會再問。", done: "導覽結束。", skip: "已略過導覽。" }[kind] || "導覽結束。";
+    const where = heading
+      ? "之後想再看：點標題旁的<b>「▶ 這頁怎麼用」</b>。"
+      : "之後想再看：點右上角<b>頭像</b>（登出那裡）→「看這頁的導覽」。";
     const note = document.createElement("div");
     note.className = "tour-where";
     note.setAttribute("role", "status");
-    note.innerHTML = '<p>好，之後不會再問。</p><p>想看導覽時：點右上角<b>頭像</b>（登出那裡）→「看這頁的導覽」。</p>'
-      + '<button type="button" class="tour-where__ok">知道了</button>';
+    note.innerHTML = `<p>${first}</p><p>${where}</p>` + '<button type="button" class="tour-where__ok">知道了</button>';
     document.body.appendChild(note);
-    if (avatar) {
-      const rect = avatar.getBoundingClientRect();
+    if (anchor) {
+      const rect = anchor.getBoundingClientRect();
       note.style.top = `${Math.round(rect.bottom + 10)}px`;
       note.style.right = `${Math.max(12, Math.round(window.innerWidth - rect.right))}px`;
-      avatar.classList.add("tour-where-flash");
-      setTimeout(() => avatar.classList.remove("tour-where-flash"), 2400);
+      anchor.classList.add("tour-where-flash");
+      setTimeout(() => anchor.classList.remove("tour-where-flash"), 2400);
     }
-    const close = () => note.remove();
-    note.querySelector(".tour-where__ok").addEventListener("click", close);
-    setTimeout(close, 9000);
+    const ok = note.querySelector(".tour-where__ok");
+    ok.addEventListener("click", () => note.remove());
+    ok.focus({ preventScroll: true });
   };
   const offer = () => {
     if (!launcher || assistant.hasAttribute("data-tour-quiet") || assistant.classList.contains("is-open") ||
