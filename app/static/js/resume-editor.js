@@ -601,7 +601,14 @@
     }
     absenceHours.forEach(function (input) {
       input.addEventListener("input", function () {
-        input.value = input.value.replace(/[^\d]/g, "");
+        // 12-02 夜間走查：打 0.5 會被悄悄變成 05（5 節）。打到小數點或文字時先說明，不要默默合併數字
+        if (/[^\d]/.test(input.value)) {
+          input.value = input.value.replace(/[^\d]/g, "");
+          input.setCustomValidity("缺曠只能填整數節數（例如 5），不能有小數點或文字。");
+          input.reportValidity();
+        } else {
+          input.setCustomValidity("");
+        }
       });
       input.addEventListener("blur", function () {
         input.value = formatHours(input.value);

@@ -241,3 +241,12 @@ def test_absence_hours_are_checked_on_the_server(values, ok):
     else:
         with pytest.raises(ValueError):
             internship_resume_draft.check_absence(values)
+
+
+def test_absence_accepts_the_unit_the_page_adds_and_credits_are_checked():
+    from app.services import internship_resume_draft
+    internship_resume_draft.check_absence({"abs_0": "3節", "abs_1": "2節", "abs_7": "5節"})
+    internship_resume_draft.check_credits({"credit_3-1": "2", "credit_4-0": "1.5", "credit_5-2": "", "credit_6-1": "3/3"})
+    for bad in ("-3", "21", "abc", "1.25", "3/3/3", "3/-1"):
+        with pytest.raises(ValueError):
+            internship_resume_draft.check_credits({"credit_3-1": bad})

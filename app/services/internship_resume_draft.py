@@ -199,9 +199,22 @@ def check_dates(form):
         if not oldest <= birth <= youngest:
             raise ValueError(f"出生日期不合理（要在 {BIRTH_AGE[0]}～{BIRTH_AGE[1]} 歲之間），請再確認。")
     check_absence(form)
+    check_credits(form)
 
 
 ABSENCE_MAX = 9999
+
+
+def check_credits(form):
+    """12-02 夜間走查：學分格填 -3 也能存。學分只收空白、0～20（最多一位小數），上下學期寫成 3/3。"""
+    import re as _re
+    for key in form:
+        if _re.fullmatch(r"credit_\d{1,2}-[0-2]", key):
+            text = (form.get(key) or "").strip()
+            parts = text.split("/") if text else []
+            if parts and not (len(parts) <= 2 and all(_re.fullmatch(r"\d{1,2}(\.\d)?", part) and float(part) <= 20
+                                                      for part in parts)):
+                raise ValueError(f"學分只能填 0～20 的數字（上下學期可寫成 3/3），現在有一格是「{text[:6]}」。")
 
 
 def check_absence(form):
@@ -209,7 +222,7 @@ def check_absence(form):
     每格只收空白或 0～9999 的整數；總計有填時，不能小於任一項，也不能大於各項加起來。"""
     values = {}
     for i, label in enumerate(ABSENCE_ROWS):
-        text = (form.get(f"abs_{i}") or "").strip()
+        text = (form.get(f"abs_{i}") or "").strip().removesuffix("節").strip()   # 畫面離開欄位時會補上「節」
         if not text:
             continue
         if not text.isdigit() or int(text) > ABSENCE_MAX:
