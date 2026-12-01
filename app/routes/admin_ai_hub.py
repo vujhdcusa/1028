@@ -15,13 +15,32 @@ def ai_overview():
 
 
 @admin_bp.get("/admin/ai-assistant")
+@admin_bp.post("/admin/ai-assistant")
 @role_required("admin")
 def ai_assistant_page():
-    """小助手：能做什麼（從登記的工具讀出）、聊天與規劃待辦的差別、沒開 AI 時怎麼回答。"""
-    from app.services import ai_assistant_catalog
-    return render_template("admin_ai_assistant.html", user=get_current_user(), tools=ai_assistant_catalog.tools(),
+    """小助手：能做什麼（從登記的工具讀出）、每項資料學生端與導師端各自開關（12-01）、
+    預覽送給 AI 的資料（12-01）、聊天與規劃待辦的差別、沒開 AI 時怎麼回答。"""
+    from app.services import ai_assistant_catalog, assistant_settings, assistant_tools
+    actor = get_current_user()
+    message = None
+    if request.method == "POST":
+        # 表單送的是「打勾＝開著」的工具；沒打勾的就是要關的（鎖住的會被略過）
+        registries = {"student": assistant_tools.STUDENT_TOOLS, "teacher": assistant_tools.TEACHER_TOOLS}
+        changed = assistant_settings.save(actor, {
+            role: [name for name in registries[role] if name not in request.form.getlist(f"on_{role}")]
+            for role in assistant_settings.ROLES})
+        db.session.commit()
+        message = "已儲存，小助手下一次回答就照新的設定。" if changed else "沒有任何變動。"
+    preview = None
+    student_no = (request.args.get("preview") or "").strip()
+    if student_no:
+        preview = ai_assistant_catalog.preview_for_student(student_no, actor)
+        db.session.commit()  # 預覽會寫一筆操作紀錄
+    return render_template("admin_ai_assistant.html", user=actor, tools=ai_assistant_catalog.tools(),
                            roles=ai_assistant_catalog.ROLE_LABEL, planning=ai_assistant_catalog.planning(),
-                           passages=ai_assistant_catalog.offline_passages())
+                           passages=ai_assistant_catalog.offline_passages(), off=assistant_settings.disabled(),
+                           locked=assistant_settings.LOCKED, message=message, preview=preview, student_no=student_no,
+                           preview_choices=ai_assistant_catalog.preview_choices())
 
 
 @admin_bp.get("/admin/ai-models")

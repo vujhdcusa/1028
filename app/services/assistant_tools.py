@@ -219,12 +219,15 @@ TEACHER_TOOLS = {
 
 
 def tools_for(user, student_refs=None):
+    """這個角色現在能用的工具；管理員在「小助手」頁關掉的不會出現（2026-12-01）。"""
+    from app.services.assistant_settings import disabled
+    off = disabled().get(user.role, set())
     if user.role == "student":
-        return STUDENT_TOOLS
+        return {name: entry for name, entry in STUDENT_TOOLS.items() if name not in off}
     if user.role == "teacher":
         if student_refs is None:
             student_refs = temporary_student_refs(user)
         return {name: (partial(function, student_refs=student_refs), declaration, label)
                 if name not in STUDENT_TOOLS else (function, declaration, label)
-                for name, (function, declaration, label) in TEACHER_TOOLS.items()}
+                for name, (function, declaration, label) in TEACHER_TOOLS.items() if name not in off}
     return {}

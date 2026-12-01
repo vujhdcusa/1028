@@ -80,6 +80,9 @@ def graduation_gap_answer(user, message):
     （12-01 實測：本機 AI 照科上文件回答「還差三張證照」，但這位學生三張都已採計，缺的是學分。）"""
     if getattr(user, "role", None) != "student" or not is_own_graduation_question(message):
         return None
+    from app.services.assistant_settings import is_on
+    if not is_on("student", "get_my_overview"):  # 管理員關掉「查你的資料」，畢業現況也不讀
+        return None
     from app.services import graduation_check_service as check
     year, lines = check.summary_lines(user)
     head = f"依你已確認的資料（{year} 學年度入學）：" if year else "依你已確認的資料："

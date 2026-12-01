@@ -30,6 +30,11 @@ def system_instruction(user, page=""):
     who = ROLE_TEXT.get(user.role, "使用者")
     scope = ("你只能查到這位學生自己的資料。" if user.role == "student"
              else "你只能查到這位導師負責班級的學生；問到其他學生時要說明無法查詢。")
+    # 管理員在「小助手」頁關掉的資料（2026-12-01）：讓 AI 知道不能查，請使用者自己到頁面上看，不可以猜
+    from app.services.assistant_settings import turned_off_labels
+    off = turned_off_labels(user.role)
+    if off:
+        scope += f"\n管理員目前關閉了這些資料，你不能查：{'、'.join(off)}。問到相關內容時要說明小助手目前不能查，請使用者到系統頁面自己看，不可以猜。"
     return f"""你是「資管科小助手」，康寧大學資訊管理科學習歷程系統裡的 AI 助理。現在和你對話的是一位{who}。
 {scope}
 
