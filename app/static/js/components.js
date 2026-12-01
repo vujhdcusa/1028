@@ -1620,7 +1620,10 @@ try {
       button._tipSources = (button._tipSources || []).concat(block);
       return;
     }
-    const name = title.textContent.replace(/\?/g, "").trim().slice(0, 20);
+    // 標題旁可能還有「▶ 這頁怎麼用」等按鈕（12-01 管理員總覽），只取標題本身的字
+    const plain = title.cloneNode(true);
+    plain.querySelectorAll("button, a, .info-tip").forEach((node) => node.remove());
+    const name = plain.textContent.replace(/\?/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
     button = makeButton(`看「${name}」的說明`);
     button.dataset.tipTitle = `${name}：說明`;
     button._tipSources = [block];
