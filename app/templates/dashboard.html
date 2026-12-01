@@ -57,6 +57,11 @@
     <div><h1>{{ title }}</h1></div>
   </header>
   {% include "partials/today_todo.html" %}
+  {# 12-01 使用者：工作台也要有統計圖。和「達成率與預警」頁同一組（按年級），資料由路由給；沒有權限的人 data 是空的 #}
+  {% if data %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-meeting.css') }}">
+  {% include "partials/meeting_charts.html" %}
+  {% endif %}
   {# 主任端走查 2026-11-26：先放「等你處理」與「要留意的學生」數字，每張卡直接連到處理的地方 #}
   {% if staff_todos or staff_attention %}
   <div class="work-metrics staff-todo" id="today-more" data-staff-todos>

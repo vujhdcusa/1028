@@ -24,7 +24,7 @@
       {% if weakest %}證照取得率最低的是<b>{{ weakest.label }}</b>（{{ "%.1f"|format(weakest.cert_rate) }}%）。{% endif %}
     </p>
   </div>
-  <div class="mchart__bars" role="table" aria-label="各{{ group_names.get(filters.group_by, '分組') }}的預警占比與證照取得率">
+  <div class="mchart__bars" role="table" aria-label="各分組的預警占比與證照取得率">
     <p class="mchart__legend" aria-hidden="true"><span><i class="mchart__dot mchart__dot--alert"></i>預警占比</span><span><i class="mchart__dot mchart__dot--cert"></i>證照取得率</span></p>
     {% for row in rows %}
     <div class="mchart__row" role="row">
@@ -36,5 +36,6 @@
     </div>
     {% endfor %}
   </div>
+  {% if chart_more_url is defined and chart_more_url %}<p class="mt-1"><a class="button button--small button--line" href="{{ chart_more_url }}">看各班詳細數字 →</a></p>{% endif %}
 </section>
 {% endif %}

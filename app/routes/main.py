@@ -929,7 +929,28 @@ def staff_dashboard():
         staff_certificate_rows=certificate_rows,
         staff_todos=todos,
         staff_attention=attention,
+        data=_dashboard_meeting_chart(user),  # 12-01：工作台放和「達成率與預警」同一組統計圖（按年級）
+        chart_more_url=url_for("staff.meeting_data"),
     )
+
+
+_MEETING_CHART_CACHE = {}
+MEETING_CHART_SECONDS = 120
+
+
+def _dashboard_meeting_chart(user):
+    """工作台的統計圖資料：和「達成率與預警」頁同一個算法，按年級分組。沒有那一頁權限的人回傳 None（不顯示）。
+    全科算一次要幾秒，所以每個帳號留 2 分鐘；測試時不留，免得測試互相影響。"""
+    import time
+    from app.services import assistant_permissions, meeting_stats
+    if not (staff_roles.is_chief(user) or (staff_roles.is_assistant(user) and assistant_permissions.allowed(user, "meeting_view"))):
+        return None
+    kept = _MEETING_CHART_CACHE.get(user.id)
+    if kept and time.monotonic() - kept[0] < MEETING_CHART_SECONDS and not current_app.testing:
+        return kept[1]
+    data = meeting_stats.build(user, group_by="grade", grade=None, class_name="", cohort=None)
+    _MEETING_CHART_CACHE[user.id] = (time.monotonic(), data)
+    return data
 
 
 def _staff_todos(user, is_chief):
@@ -958,7 +979,12 @@ def _staff_todos(user, is_chief):
 
 def _chief_attention():
     """主任要留意的學生人數（不算待辦，只是提醒）：有缺口、資料待確認。"""
+    import time
     from app.services import chief_student_view
+    # 12-01：全科算一次要幾秒，和統計圖一樣留 2 分鐘（測試時不留）
+    kept = _MEETING_CHART_CACHE.get("attention")
+    if kept and time.monotonic() - kept[0] < MEETING_CHART_SECONDS and not current_app.testing:
+        return kept[1]
     try:
         rows = chief_student_view.students()
     except Exception:  # noqa: BLE001  統計失敗不要讓工作台打不開
@@ -967,6 +993,7 @@ def _chief_attention():
     for key, hint in (("gap", "畢業門檻還有缺口"), ("check", "成績單或證照還沒確認，無法判斷")):
         cards.append((chief_student_view.STATUS_FILTERS[key], sum(1 for row in rows if row["status_key"] == key),
                       url_for("staff.chief_students", status=key), hint))
+    _MEETING_CHART_CACHE["attention"] = (time.monotonic(), cards)
     return cards
 
 
