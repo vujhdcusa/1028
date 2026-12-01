@@ -96,10 +96,11 @@ def test_turning_off_overview_also_stops_direct_graduation_answer(app):
 
 
 def test_student_sees_each_step_and_exact_text_sent_to_local_ai(app):
-    """12-01 使用者：學生問問題時要看到一步一步的過程，以及實際送給 AI 的全文（本機 AI 路徑，不呼叫 AI）。"""
+    """12-01 使用者：學生問問題時要看到一步一步的過程，以及實際送給 AI 的全文（本機 AI 路徑，不呼叫 AI）。
+    （原本用「我報北商資管還缺什麼？」，這句後來改由系統直接整理校系資料回答，所以換一句會交給 AI 的。）"""
     app.config.update(AI_ENABLED=True, AI_PROVIDER="ollama")
     client = login(app, "113534903")
-    result = client.post("/assistant/process", data={"message": "我報北商資管還缺什麼？", "page": "首頁"}).get_json()
+    result = client.post("/assistant/process", data={"message": "我接下來可以做什麼？", "page": "首頁"}).get_json()
     titles = [s["title"] for s in result["steps"]]
     assert result["ai"] is True
     assert titles[:3] == ["收到問題", "判斷問題種類", "選擇 AI"]
@@ -108,7 +109,7 @@ def test_student_sees_each_step_and_exact_text_sent_to_local_ai(app):
     data = next(s for s in result["steps"] if s["title"] == "查使用者的資料（查你的資料）")["detail"]
     assert "電腦軟體應用丙級" in data and "graduation_status" in data
     sent = next(s for s in result["steps"] if s["title"] == "組成送給 AI 的全文")["detail"]
-    assert sent.startswith("你是資管科學習歷程系統的小助手") and "問題：我報北商資管還缺什麼？" in sent
+    assert sent.startswith("你是資管科學習歷程系統的小助手") and "問題：我接下來可以做什麼？" in sent
     assert "113534903" not in sent and "合成113534903" not in sent  # 送出的全文已遮蔽學號、姓名
 
 
