@@ -198,6 +198,30 @@ def check_dates(form):
         oldest = date(today.year - BIRTH_AGE[1], 1, 1)
         if not oldest <= birth <= youngest:
             raise ValueError(f"出生日期不合理（要在 {BIRTH_AGE[0]}～{BIRTH_AGE[1]} 歲之間），請再確認。")
+    check_absence(form)
+
+
+ABSENCE_MAX = 9999
+
+
+def check_absence(form):
+    """12-02 夜間防呆測試：缺曠時數後端照收 -5、「很多」、1.5，總計 100 但各項只有 5 也能存。
+    每格只收空白或 0～9999 的整數；總計有填時，不能小於任一項，也不能大於各項加起來。"""
+    values = {}
+    for i, label in enumerate(ABSENCE_ROWS):
+        text = (form.get(f"abs_{i}") or "").strip()
+        if not text:
+            continue
+        if not text.isdigit() or int(text) > ABSENCE_MAX:
+            raise ValueError(f"缺曠「{label}」只能填 0～{ABSENCE_MAX} 的整數（節數），現在是「{text[:10]}」。")
+        values[label] = int(text)
+    total = values.pop("總計", None)
+    if total is None or not values:
+        return
+    if total < max(values.values()):
+        raise ValueError(f"缺曠總計 {total} 比其中一項還少，請再確認。")
+    if total > sum(values.values()):
+        raise ValueError(f"缺曠總計 {total} 比各項加起來的 {sum(values.values())} 還多，請再確認。")
 
 
 def _image(student, ref):

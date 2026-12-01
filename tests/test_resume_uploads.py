@@ -10,8 +10,21 @@ from app.services import internship_uploads
 from app.services.journey_service import academic_year_of
 from app.services.teacher_scope import effective_school_year
 
-FAKE_PDF = b"%PDF-1.4\n% fake test file\n"
-FAKE_DOCX = b"PK\x03\x04fake-test-docx"
+FAKE_PDF = b"%PDF-1.4\n% fake test file\n%%EOF\n"
+
+
+def _docx_with(*lines):
+    """最小的真 Word 檔（12-02：上傳會打開 Word 檢查內文，假的 PK 開頭不再收）。僅為測試資料。"""
+    from docx import Document
+    document = Document()
+    for line in lines:
+        document.add_paragraph(line)
+    buffer = BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
+
+FAKE_DOCX = _docx_with("姓名：fake-stu", "僅為測試資料")
 
 
 def _make_app(tmp_path, grade=4):
@@ -74,6 +87,7 @@ def _real_docx():
     document = Document()
     paragraph = document.add_paragraph()
     paragraph.add_run("假學生的自傳").bold = True
+    document.add_paragraph("姓名：fake-stu")
     document.add_paragraph("<script>alert(1)</script> 僅為測試資料")
     table = document.add_table(rows=3, cols=2)
     table.cell(0, 0).merge(table.cell(0, 1)).text = "已修習專業核心科目"      # 左右合併
@@ -182,3 +196,48 @@ def test_upload_rejects_wrong_files_and_preview_students(tmp_path):
     assert "upload=ok" in _post(_client(young, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]
     senior = _make_app(tmp_path / "g5", grade=5)
     assert "upload=closed" in _post(_client(senior, "fake-stu"), FAKE_PDF, "a.pdf").headers["Location"]
+
+
+def test_upload_rejects_broken_blank_and_other_students_files(tmp_path):
+    """12-02 夜間防呆測試：壞檔、空白範本、別人的履歷、有密碼的檔原本都被收下。全部是假資料，僅為測試資料。"""
+    app = _make_app(tmp_path)
+    student = _client(app, "fake-stu")
+    cases = [
+        (b"PK\x03\x04broken-zip", "壞掉.docx"),                                  # 開頭像 Word 但打不開
+        (_docx_with("姓名：", "學號："), "空白範本.docx"),                       # 沒有本人姓名或學號
+        (_docx_with("姓名：fake-stu", "學號：111534999"), "別人的.docx"),        # 出現別的學號
+        (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1encrypted", "有密碼.docx"),           # 加密的 Word 是 OLE 開頭
+        (b"%PDF-1.4\n" + b"0" * 2048, "只剩一半.pdf"),                           # 沒有 %%EOF
+        (b"%PDF-1.4\n/Encrypt 1 0 R\n%%EOF\n", "有密碼.pdf"),
+    ]
+    for data, name in cases:
+        assert "upload=fail" in _post(student, data, name).headers["Location"], name
+    with app.app_context():
+        assert LearningProfileOutput.query.filter_by(output_type=internship_uploads.OUTPUT_TYPE).count() == 0
+    assert "upload=ok" in _post(student, FAKE_DOCX, "我自己的.docx").headers["Location"]
+
+
+def test_password_word_gets_a_clear_message(tmp_path):
+    app = _make_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="fake-stu").one()
+        upload = type("U", (), {"filename": "有密碼.docx", "stream": BytesIO(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1x")})()
+        with pytest.raises(internship_uploads.UploadError, match="密碼"):
+            internship_uploads.save(student, upload)
+
+
+@pytest.mark.parametrize("values, ok", [
+    ({"abs_0": "3", "abs_1": "2", "abs_7": "5"}, True),
+    ({"abs_0": "3", "abs_1": "2", "abs_7": "4"}, True),       # 遲到不一定算進總計
+    ({"abs_0": "3", "abs_1": "2", "abs_7": "100"}, False),    # 總計比各項加起來多
+    ({"abs_0": "3", "abs_7": "1"}, False),                    # 總計比其中一項少
+    ({"abs_0": "-5"}, False), ({"abs_0": "很多"}, False), ({"abs_0": "1.5"}, False), ({"abs_0": "999999"}, False),
+    ({"abs_0": ""}, True),
+])
+def test_absence_hours_are_checked_on_the_server(values, ok):
+    from app.services import internship_resume_draft
+    if ok:
+        internship_resume_draft.check_absence(values)
+    else:
+        with pytest.raises(ValueError):
+            internship_resume_draft.check_absence(values)

@@ -45,7 +45,15 @@ def save(student, upload, private=False):
     if len(data) > MAX_BYTES:
         raise UploadError("檔案不可超過 10 MB。")
     if not data or not any(data.startswith(magic) for magic in KINDS[ext]):
+        if ext == ".docx" and data.startswith(KINDS[".doc"][0]):
+            raise UploadError("這份 Word 有設密碼，系統打不開。請在 Word 移除密碼後再上傳。")
         raise UploadError("這個檔案看起來不是 Word 或 PDF，請重新存檔後再上傳。")
+    from app.services import input_guard
+    try:
+        input_guard.check_file_content(upload.filename, data)
+    except ValueError as exc:
+        raise UploadError(str(exc)) from exc
+    _check_structure(student, ext, data)
     folder = _folder(student.id)
     folder.mkdir(parents=True, exist_ok=True)
     stored = f"{uuid.uuid4().hex}{ext}"
@@ -57,6 +65,41 @@ def save(student, upload, private=False):
                                 source_snapshot_json={})
     db.session.add(row)
     return row
+
+
+def _docx_text(data):
+    """讀 Word 內文（含表格與文字方塊）的純文字；檔案壞掉丟 UploadError。"""
+    import io
+    import re
+    import zipfile
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            xml = archive.read("word/document.xml").decode("utf-8", "ignore")
+    except (zipfile.BadZipFile, KeyError, OSError, EOFError, RuntimeError, ValueError):
+        raise UploadError("這個 Word 檔已損壞或不完整，請用 Word 重新另存新檔後再上傳。")
+    return re.sub(r"<[^>]+>", "", xml)
+
+
+def _check_structure(student, ext, data):
+    """12-02 夜間防呆測試：壞檔、只剩一半的檔、空白範本、別人的履歷都被收下，導師看到的是打不開或不是本人的檔。
+    Word：要打得開，內文要找得到本人的姓名或學號，也不能出現別的學號。PDF：要完整、不能有密碼。
+    （PDF 的文字沒有讀，伺服器沒有 PDF 文字套件；PDF 是不是本人的履歷只能靠導師看。）"""
+    import re
+    if ext == ".docx":
+        text = _docx_text(data)
+        compact = re.sub(r"\s+", "", text)
+        own_id = str(getattr(student, "username", "") or "")
+        name = re.sub(r"\s+", "", str(getattr(student, "name", "") or getattr(student, "display_name", "") or ""))
+        others = {n for n in re.findall(r"(?<!\d)1\d{8}(?!\d)", compact) if n != own_id}
+        if others:
+            raise UploadError("這份履歷裡出現別的學號，請上傳你自己的實習履歷。")
+        if not ((own_id and own_id in compact) or (name and name in compact)):
+            raise UploadError("檔案裡找不到你的姓名或學號，看起來是空白範本或還沒填好。請填好後再上傳。")
+    elif ext == ".pdf":
+        if b"/Encrypt" in data:
+            raise UploadError("這份 PDF 有設密碼，系統打不開。請移除密碼後再上傳。")
+        if b"%%EOF" not in data[-2048:]:
+            raise UploadError("這個 PDF 檔不完整或已損壞，請重新匯出 PDF 後再上傳。")
 
 
 def list_for(student, for_teacher=False):
