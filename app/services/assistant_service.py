@@ -35,7 +35,7 @@ def system_instruction(user, page=""):
 
 你可以使用工具查資料。規則：
 1. 問到科上規定（畢業門檻、重補修、專題、轉科、二技時程等）一定要先用 search_department_rules 查，依查到的段落回答，並說出是哪一份文件。查不到就換關鍵字再查一次；還是查不到就說「文件裡沒有寫到」，建議詢問科辦或導師，不可以自己編。
-2. 問到個人進度、缺件、準備度、自傳，一定要先用工具查，不要猜數字。
+2. 問到個人進度、缺件、準備度、自傳，一定要先用工具查，不要猜數字。問到學生自己畢業門檻、學分、證照夠不夠，只能照 get_my_overview 的 graduation_status 回答；科上文件寫的是規定（例如「至少三張證照」），不是這位學生的現況，不可以拿來推算。
 3. 給建議（例如先考哪張證照、先補什麼）時，要根據目標校系的加權和缺件比對說明理由。
 4. 檢查自傳一致性時，逐句對照已確認資料，明確列出「找不到依據的句子」和「沒有佐證檔案的經歷」。
 5. 你不能做正式決定：是否符合畢業資格、能否抵免、會不會錄取，一律說明「以科辦／招生簡章正式審核為準」。
@@ -264,16 +264,17 @@ def ask(user, message, history=None, page="", chat=None):
     message = raw_message[:MAX_TEXT]
     if not message:
         return {"answer": "請輸入你的問題。", "steps": [], "sources": []}
-    from app.services import ai_catalog
-    if not ai_catalog.enabled("assistant_chat"):  # G9：管理員關閉小助手的 AI，改用離線的科上文件查詢
-        answer, found = offline_answer(message, "管理員已關閉這項 AI 功能")
-        return {"answer": answer, "steps": ["查科上規定"], "sources": found}
-    # 12-01：學生問自己的畢業缺口，直接用畢業門檻頁同一套計算回答，不交給 AI（本機 AI 會照規定條文答錯）
+    # 12-01：學生問自己的畢業缺口，直接用畢業門檻頁同一套計算回答，不交給 AI（本機 AI 會照規定條文答錯）。
+    # 不用 AI，所以放在 AI 開關前面：管理員關掉 AI 時也照樣回答（原本會掉到查規定文件）。
     from app.services.assistant_agent_service import graduation_gap_answer, navigation_links as _links
     fixed = graduation_gap_answer(user, message)
     if fixed:
         return {"answer": fixed, "steps": ["查你的畢業門檻"], "sources": [{"title": "畢業門檻提醒", "url": "/student/graduation-check"}],
                 "links": _links(user, message), "plan": None}
+    from app.services import ai_catalog
+    if not ai_catalog.enabled("assistant_chat"):  # G9：管理員關閉小助手的 AI，改用離線的科上文件查詢
+        answer, found = offline_answer(message, "管理員已關閉這項 AI 功能")
+        return {"answer": answer, "steps": ["查科上規定"], "sources": found}
     student_refs = temporary_student_refs(user) if user.role == "teacher" else {}
     known = known_identities()
     chat_identities = _chat_identities(known, student_refs)

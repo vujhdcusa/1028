@@ -68,13 +68,13 @@ def test_knowledge_search_finds_graduation_rule():
 
 def test_student_agent_calls_tools_then_answers(app):
     chat = scripted(call("search_department_rules", query="畢業門檻 證照"), call("get_my_overview"),
-                    text("畢業門檻要三張證照，你目前有 1 張（網頁設計丙級），還差 2 張。"))
+                    text("你已有網頁設計丙級，建議下一張先準備資料庫應用乙級。"))
     with app.app_context():
-        # 12-01：問「畢業還差什麼」現在由系統直接算（見 test_assistant_graduation_answer.py），不經過 AI；
-        # 這個測試要測的是「AI 呼叫工具再回答」的流程，所以改用不會被攔下的問法
-        result = assistant_service.ask(user(app, "stu"), "我的證照還差幾張？", chat=chat)
+        # 12-01：問「畢業還差什麼」「證照還差幾張」現在由系統直接算（見 test_assistant_graduation_answer.py），不經過 AI；
+        # 這個測試要測的是「AI 呼叫工具再回答」的流程，所以改用要 AI 給建議、不會被攔下的問法
+        result = assistant_service.ask(user(app, "stu"), "我下一張證照先準備哪一張比較好？", chat=chat)
 
-    assert "還差 2 張" in result["answer"]
+    assert "建議下一張先準備" in result["answer"]
     assert result["steps"] == ["查科上規定", "查你的資料"]
     assert any("畢業門檻" in s["title"] for s in result["sources"])
     tool_reply = chat.seen[2]["contents"][-1]["parts"][0]["functionResponse"]
