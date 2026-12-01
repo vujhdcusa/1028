@@ -238,6 +238,9 @@ body:has(.account-menu__panel:not([hidden])) .desk-action-tip { visibility: hidd
 /* 按鈕三級（2026-11-25 參考蘋果人機介面：主要＝實心、次要＝淡色底、第三＝外框），一眼分得出「哪個最重要」 */
 [data-ui="student-v2"] .button--line { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 [data-ui="student-v2"] .button--quiet { background: var(--card); color: var(--ink); border-color: var(--line); }
+/* 12-02 使用者：管理後台的 .button--quiet 被上一行填成卡片底色（深色模式是 rgb(40,35,30)，看起來像實心深色按鈕）；
+   管理員頁面回到 design-system.css 的透明底，只限管理員，其他角色不變 */
+[data-ui="student-v2"][data-staff-ui="admin"] .button--quiet { background: transparent; }
 [data-ui="student-v2"] .button--line:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: none; }
 [data-ui="student-v2"] .button--quiet:hover { border-color: var(--accent); box-shadow: none; }
 

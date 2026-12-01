@@ -35,6 +35,14 @@
       <input type="hidden" name="on" value="{{ 0 if on else 1 }}">
       <button class="button maint-card__btn{% if not on %} maint-card__btn--danger{% endif %}" type="submit">{{ "結束維護，恢復開放" if on else "切換成系統維護中" }}</button>
     </form>
+    {# 12-02 使用者：審核用電腦展示，第一屏看得到狀態、切換與最近的維護紀錄 #}
+    <div class="maint-recent" data-maintenance-recent data-no-tip>
+      <p class="maint-recent__title"><b>最近的維護紀錄</b></p>
+      {% if recent %}
+      <ul>{% for log in recent %}<li><span class="maint-recent__time">{{ log.created_at|taipei_time }}</span>{{ log.user.display_name if log.user else "系統" }}{% if log.detail_json and log.detail_json.get("to") %}切換成<b>維護中</b>{% else %}<b>恢復開放</b>{% endif %}</li>{% endfor %}</ul>
+      <a class="small" href="{{ url_for('admin.audit_logs', action='system.maintenance_switch', days=0) }}">看全部維護紀錄</a>
+      {% else %}<p class="small muted">還沒有切換過維護狀態。</p>{% endif %}
+    </div>
   </section>
 
   {# 二、貼網址找程式 #}
@@ -43,7 +51,7 @@
     <form method="get" action="{{ url_for('admin_maintenance.page') }}#locate" class="maint-locate">
       <label class="field">任何一頁的網址（公開網址或本機網址都可以）
         <input type="text" name="url" value="{{ pasted }}" placeholder="例如 https://…ngrok-free.dev/student/award-records" autocomplete="off" inputmode="url"></label>
-      <button class="button" type="submit">找程式</button>
+      <button class="button button--line" type="submit">找程式</button>
     </form>
     {% if pasted %}
       {% if found %}
@@ -70,21 +78,22 @@
     {% endif %}
   </section>
 
-  {# 三、功能總覽 #}
+  {# 三、功能總覽：12-02 使用者決定預設收起（一層，不折疊包折疊），展開後可即時搜尋、依身分篩選；有篩選條件時自動展開 #}
   <section class="work-panel" id="features">
-    <h2>功能總覽（共 {{ total }} 個頁面）</h2>
+    <details class="maint-features" data-features{% if role or keyword %} open{% endif %}>
+    <summary class="maint-features__summary"><span>功能總覽（共 {{ total }} 個頁面）</span><span class="small muted maint-features__hint">展開後可搜尋名稱、網址或編號</span></summary>
     <p class="maint-counts">{% for prefix, name, n in counts %}<a href="{{ url_for('admin_maintenance.page', role=prefix) }}#features"{% if role == prefix %} aria-current="true"{% endif %}><b>{{ prefix }}</b> {{ name.split("（")[0] }} {{ n }}</a>{% endfor %}{% if role or keyword %}<a href="{{ url_for('admin_maintenance.page') }}#features">看全部</a>{% endif %}</p>
     <form method="get" action="{{ url_for('admin_maintenance.page') }}#features" class="maint-locate">
       {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
-      <label class="field">找功能（名稱、網址或編號）<input type="search" name="q" value="{{ keyword }}" placeholder="例如 獎懲、S-06"></label>
-      <button class="button" type="submit">搜尋</button>
+      <label class="field">找功能（名稱、網址或編號，打字就會篩選）<input type="search" name="q" value="{{ keyword }}" placeholder="例如 獎懲、S-06" data-feature-filter autocomplete="off"></label>
+      <button class="button button--line" type="submit">搜尋</button>
     </form>
     <div class="table-wrap">
       <table class="data-table maint-table">
         <thead><tr><th>編號</th><th>功能</th><th>誰能用</th><th>類型</th><th>後端程式</th></tr></thead>
         <tbody>
           {% for p in rows %}
-          <tr>
+          <tr data-feature-row data-text="{{ (p.code ~ ' ' ~ p.title ~ ' ' ~ p.rule)|lower }}">
             <td class="nowrap"><b class="maint-code">{{ p.code }}</b></td>
             <td>{# 12-01 深度實測第 18 項：學生、導師、科辦的頁面管理員開不了（沒有權限），不做成連結 #}{% if p.linkable and p.kind == "功能" and p.code[0] == "A" %}<a href="{{ p.rule }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}<br><code class="small">{{ p.rule }}</code>{% if p.actions %}<span class="small muted">　送出動作 {{ p.actions|length }}</span>{% endif %}</td>
             <td>{{ p.role.split("（")[0] }}</td>
@@ -94,13 +103,38 @@
           {% else %}
           <tr><td colspan="5" class="muted">沒有符合的功能。</td></tr>
           {% endfor %}
+          <tr data-feature-empty hidden><td colspan="5" class="muted">沒有符合的功能。</td></tr>
         </tbody>
       </table>
     </div>
+    <p class="small muted" data-feature-count role="status"></p>
     <p class="small muted">編號規則：S 學生、T 導師、F 科辦、A 系統管理員、C 共用；畫面、程式、資料表用同一個編號。完整清單另有文件《功能清單與編號》，由 <code>scripts/list_features.py</code> 產生。</p>
+    </details>
   </section>
 </section>
 <script>
+  // 功能總覽：網址帶 #features 時展開；搜尋框打字就即時篩選（按「搜尋」仍會送到伺服器，沒有 JavaScript 也能用）
+  (function () {
+    var box = document.querySelector("[data-features]");
+    if (!box) return;
+    if (location.hash === "#features") box.open = true;
+    var input = box.querySelector("[data-feature-filter]");
+    var rows = box.querySelectorAll("[data-feature-row]");
+    var empty = box.querySelector("[data-feature-empty]");
+    var count = box.querySelector("[data-feature-count]");
+    function apply() {
+      var word = (input.value || "").trim().toLowerCase();
+      var shown = 0;
+      rows.forEach(function (row) {
+        var hit = !word || row.getAttribute("data-text").indexOf(word) !== -1;
+        row.hidden = !hit;
+        if (hit) shown += 1;
+      });
+      if (empty) empty.hidden = shown > 0 || rows.length === 0;
+      if (count) count.textContent = word ? "符合 " + shown + " 個頁面。" : "";
+    }
+    if (input) input.addEventListener("input", apply);
+  })();
   // 點路徑複製完整路徑（和左下角「程式位置」同一種操作）
   document.querySelectorAll("[data-copy]").forEach(function (button) {
     button.addEventListener("click", function () {

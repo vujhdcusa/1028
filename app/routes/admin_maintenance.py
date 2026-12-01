@@ -123,7 +123,11 @@ def page():
             if (not role or p["code"].startswith(role + "-"))
             and (not keyword or keyword in p["title"] or keyword in p["rule"] or keyword.upper() == p["code"])]
     counts = [(prefix, name, sum(1 for p in items if p["kind"] == "功能")) for prefix, name, items in catalog["groups"]]
-    return render_template("admin_maintenance.html", user=get_current_user(), on=maintenance.is_on(),
+    # 12-02 使用者：審核用電腦展示，第一屏只放狀態、切換與最近的維護紀錄
+    from app.models import AuditLog
+    recent = (AuditLog.query.filter_by(action=maintenance.ACTION)
+              .order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(5).all())
+    return render_template("admin_maintenance.html", user=get_current_user(), on=maintenance.is_on(), recent=recent,
                            rows=rows, counts=counts, role=role, keyword=keyword, pasted=pasted,
                            found=locate(pasted) if pasted else None, total=len(catalog["pages"]),
                            saved=request.args.get("saved"))
