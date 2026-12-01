@@ -78,7 +78,7 @@
 .mchart__gauge .mchart__cap { font-size: 4px; }
 .mchart__cols-wrap { overflow-x: auto; }
 .mchart__cols { display: flex; align-items: stretch; gap: .5rem; min-height: 11rem; padding-top: .3rem; border-bottom: 1px solid rgba(128, 138, 148, .45); }
-.mchart__col { flex: 1 0 2.3rem; display: flex; flex-direction: column; align-items: center; gap: .25rem; }
-.mchart__col .mchart__pair { flex: 1; display: flex; align-items: flex-end; gap: 3px; width: 100%; justify-content: center; min-height: 7rem; }
+.mchart__col { flex: 1 0 2rem; display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.mchart__col .mchart__pair { flex: none; height: 7rem; display: flex; align-items: flex-end; gap: 3px; width: 100%; justify-content: center; }
 .mchart__colbar { display: block; width: .8rem; min-height: 2px; border-radius: 3px 3px 0 0; opacity: .9; }
-.mchart__collabel { writing-mode: vertical-rl; font-size: .78rem; line-height: 1.1; max-height: 4.6rem; }
+.mchart__collabel { flex: none; height: 5.2rem; overflow: hidden; writing-mode: vertical-rl; font-size: .78rem; line-height: 1.1; }
