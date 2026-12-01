@@ -29,7 +29,8 @@
             "upload": "獎狀照片或 PDF（選填）", "upload_hint": "拍獎狀正面就好，之後可以放進備審"},
 } %}
 {% set ct = cat_text.get(current_category) or cat_text["activity"] %}
-{% if fixed_project %}<input type="hidden" name="category" value="project">
+{# 12-01：作品集（works）也用專題的表單，類別要保留 works，不能被改成 project #}
+{% if fixed_project %}<input type="hidden" name="category" value="{{ current_category if current_category in ('project', 'works') else 'project' }}">
 {% else %}<fieldset class="field">
   <legend>類別</legend>
   <div class="choice-group">

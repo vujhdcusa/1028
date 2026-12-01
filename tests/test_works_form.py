@@ -1,0 +1,51 @@
+"""作品集的新增表單（2026-12-01 使用者實測）：按「新增作品」要進作品表單，不能掉回活動表單。帳號是假資料，僅為測試資料。"""
+import pytest
+
+from app import create_app
+from app.extensions import db
+from app.models import Portfolio, StudentProfile, User
+
+
+@pytest.fixture
+def client(tmp_path):
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True,
+                      "WTF_CSRF_ENABLED": False, "UPLOAD_FOLDER": str(tmp_path)})
+    with app.app_context():
+        db.create_all()
+        user = User(username="fake-works-stu", display_name="fake-works-stu", role="student")
+        user.set_password("fake-test-password")
+        db.session.add(user)
+        db.session.commit()
+        db.session.add(StudentProfile(user_id=user.id, student_no="113534990", class_name="資管科三甲", admission_year=113))
+        db.session.commit()
+        user_id = user.id
+    client = app.test_client()
+    client.application_ref = app
+    with client.session_transaction() as session:
+        session["user_id"] = user_id
+    return client
+
+
+def test_new_works_form_is_works_form_not_activity_form(client):
+    html = client.get("/student/portfolio/new?category=works").get_data(as_text=True)
+    assert "<title>新增作品｜" in html  # 導覽列另有「新增經歷」捷徑，所以只看頁面標題
+    assert "作品名稱" in html and "活動名稱" not in html
+    assert "作品連結在下一步" in html and "存草稿並貼作品連結" in html
+    assert 'name="category" value="works"' in html
+    assert "返回作品集" in html and "返回活動與經歷" not in html
+
+
+def test_saving_works_keeps_works_category(client):
+    client.post("/student/portfolio", data={"category": "works", "title": "校園導覽網站（測試）"})
+    with client.application_ref.app_context():
+        item = Portfolio.query.filter_by(title="校園導覽網站（測試）").one()
+        assert item.category == "works"
+        item_id = item.id
+    html = client.get(f"/student/portfolio/{item_id}/edit").get_data(as_text=True)
+    assert "編輯作品" in html and "作品網址" in html
+    assert html.count('href="#evidence-title"') == 1  # 頁首的上傳按鈕只出現一次
+
+
+def test_project_form_unchanged(client):
+    html = client.get("/student/portfolio/new?category=project").get_data(as_text=True)
+    assert "新增專題作品" in html and 'name="category" value="project"' in html
