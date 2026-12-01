@@ -54,7 +54,7 @@ def ai_gateway_disabled_text():
     from app.services import ai_gateway
     return ai_gateway.DISABLED
 from app.services.admission_schedule import CHECKED_ON, channel_label, latest_timeline, timeline
-from app.services.matching_service import RELATED_ORDER, rank_programs
+from app.services.matching_service import RELATED_ORDER, low_relation, rank_programs
 from app.services.admission_year_notice import year_notice
 from app.services.transfer_exam import is_transfer
 from app.services import graduation_check_service, input_guard
@@ -2098,8 +2098,14 @@ def target_list():
     }
     gaps = {p.id: analyze_gap(user, p, journey, evidence) for p in programs}
     # 單一排行：全部校系依準備度由高到低；本科系只加標籤，不再分組排在前面（老師看第一名要能直接對上準備度）。
-    # 科別不明時不猜測本科系。
+    # 12-01 深度實測第 3 項：資管科學生第 1 名是美容系、接著 8 個護理醫事科系 → 只把「關聯較低」的科系另外列在後面一組。
+    # 科別不明時不猜測本科系，也不分組。
     major_known = _home_major_known(user)
+    from app.services.eligibility_service import load_department_groups, summarize_student_groups
+    from app.services.matching_service import is_related
+    student_groups, department_table = summarize_student_groups(user), load_department_groups()
+    low_ids = {p.id for p in programs
+               if low_relation(p, is_related(p, student_groups, department_table), _is_home_major(p, major_known), major_known)}
 
     def is_home_major(program):
         return _is_home_major(program, major_known)
@@ -2158,7 +2164,12 @@ def target_list():
 
     programs.sort(key=readiness_order)
     home_program_ids = {p.id for p in programs if is_home_major(p)}
-    program_groups = [{"label": "全部校系（依準備度由高到低）", "programs": programs}]
+    program_groups = [{"label": "全部校系（依準備度由高到低）", "programs": [p for p in programs if p.id not in low_ids]}]
+    if any(p.id in low_ids for p in programs):
+        if not program_groups[0]["programs"]:
+            program_groups = []
+        program_groups.append({"label": "和你的科別關聯較低的科系（依準備度由高到低）",
+                               "programs": [p for p in programs if p.id in low_ids]})
     school_links = load_school_links()
     return render_template(
         "student_targets.html",
@@ -2364,7 +2375,10 @@ def matching():
     if major_filter != "all":
         rows = [r for r in rows if _is_home_major(r["program"], major_known) == (major_filter == "home")]
     # 11-29 走查 R12：準備度同分時，本科系排前面、再來是學群相關的科系（原本同分直接照校名排，護理、調理保健排在資管系前面）
-    rows.sort(key=lambda r: (r["status"] == "ineligible", r["fit"] is None, -(r["fit"] or 0),
+    # 12-01 深度實測第 3 項：關聯較低的科系排到後面，其餘照舊依準備度（原本美容系 95% 排第 1、護理排在資管前面）
+    rows.sort(key=lambda r: (r["status"] == "ineligible",
+                             low_relation(r["program"], r["related"], _is_home_major(r["program"], major_known), major_known),
+                             r["fit"] is None, -(r["fit"] or 0),
                              not _is_home_major(r["program"], major_known), RELATED_ORDER[r["related"]],
                              r.get("tentative_related") is False,
                              r["program"].school_name, r["program"].department_name, r["program"].id))

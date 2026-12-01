@@ -194,6 +194,22 @@ def is_related(program, student_groups, department_table=None):
     return student_groups["main_group"] in department["groups"]
 
 
+# 系名一看就是別的領域（醫護、生技、餐旅、幼保、語文、觀光）：學群對照表還沒收的系，排序時先當成關聯較低
+OTHER_FIELD_WORDS = ("護理", "醫", "照護", "健康", "保健", "營養", "物理治療", "牙體", "生物", "生技", "化妝", "化粧",
+                     "美容", "幼兒", "食品", "餐", "英語", "日語", "觀光", "休閒", "運動")
+
+
+def low_relation(program, related, home_major=False, student_known=True):
+    """排行要不要排到後面那一組：學群關聯較低，或系名明顯是別的領域。本科系一律不算；看不出學生科別時不判斷。
+    12-01 深度實測第 3 項：資管科學生的排行第 1 名是美容系、接著 8 個護理醫事科系。
+    只影響排序，不改「是否相關」的判定（那個仍以學群對照表為準）。"""
+    if home_major or not student_known:
+        return False
+    if related is False:
+        return True
+    return related is None and any(word in (program.department_name or "") for word in OTHER_FIELD_WORDS)
+
+
 def _relation_reason(related, student_groups, program, department_table=None):
     if student_groups["main_group"] is None:
         return f"和你的背景是否相關：{student_groups['reason']}"

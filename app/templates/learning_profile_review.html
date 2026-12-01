@@ -174,7 +174,7 @@
   {{ reanalyze_form() }}
 </div>
 {% endif %}
-{% if review_error %}<p role="alert" class="review-warning">{{ review_error }}</p>{% endif %}
+{% if review_error %}<p role="alert" class="review-warning">{{ review_error }}{% if missing_scores|default([]) %} <a href="#course-{{ (missing_scores|list|sort)[0] }}-score" data-jump-missing-score>跳到要補的那一格</a>{% endif %}</p>{% endif %}
 {% for warning in result.get('warnings', []) %}<p class="review-warning">{{ warning|replace('OCR 信心分數不是正確率；請對照原圖核對，低分也不能自動改成高分。', '電腦讀字時的「把握程度」不等於讀對的比例；請對照原圖逐筆核對。') }}</p>{% endfor %}{# 11-29 舊紀錄的技術用詞在顯示時改白話 #}
 {% if document.status == "analysis_failed" and document.extraction and document.extraction.error_message %}
 <p style="color:#b42318;font-weight:700">檔案目前沒有產生可確認資料：{{ document.extraction.error_message }}</p>
@@ -779,6 +779,55 @@
     setScoreLock(Boolean(allowScores && allowScores.checked));
     countChanges();
     update();
+  })();
+</script>
+<script id="review-missing-score-script">
+  // 12-01 深度實測第 2 項：成績沒補就按「確認並儲存」，畫面要直接帶到那一格，不要停在最上面讓人自己找
+  (() => {
+    const firstScore = document.querySelector('input[name^="course_"][name$="_score"]');
+    const form = firstScore && firstScore.form;
+    const blankScores = () => Array.from(document.querySelectorAll('input[name^="course_"][name$="_score"]')).filter((input) => {
+      if (input.value.trim() !== '') return false;
+      const index = input.name.split('_')[1];
+      const excluded = document.querySelector('input[name="course_excluded"][value="' + index + '"]');
+      return Boolean(excluded) && !excluded.checked;  // 有「不採計」選項的列才是一定要有成績的列
+    });
+    const jump = (input) => {
+      if (!input) return false;
+      for (let node = input.parentElement; node; node = node.parentElement) {
+        if (node.tagName === 'DETAILS') node.open = true;
+        if (node.hidden) node.hidden = false;
+      }
+      if (input.offsetParent === null) return false;
+      input.setAttribute('aria-invalid', 'true');
+      // 12-02 使用者：畫面被左邊選單遮住。原因是 scrollIntoView 連左右也捲（表格比畫面寬時整頁往右跑），改成只上下捲
+      const box = input.getBoundingClientRect();
+      window.scrollTo({ left: 0, top: Math.max(0, window.scrollY + box.top - (window.innerHeight - box.height) / 2) });
+      input.focus({ preventScroll: true });
+      return true;
+    };
+    const flagged = document.querySelector('input[name$="_score"][aria-invalid="true"]');
+    if (flagged) window.setTimeout(() => jump(flagged), 60);
+    document.querySelectorAll('[data-jump-missing-score]').forEach((link) => link.addEventListener('click', (event) => {
+      if (jump(blankScores()[0] || flagged)) event.preventDefault();
+    }));
+    if (form) form.addEventListener('submit', (event) => {
+      const blanks = blankScores();
+      if (!blanks.length || !jump(blanks[0])) return;
+      event.preventDefault();
+      let note = document.getElementById('review-missing-score-note');
+      if (!note) {
+        note = document.createElement('p');
+        note.id = 'review-missing-score-note';
+        note.className = 'review-warning';
+        note.setAttribute('role', 'alert');
+        note.style.cssText = 'white-space: normal; flex: 1 1 100%; min-width: 0; margin: 0 0 .3rem;';  // 窄欄時要能換行，不被切掉
+        // 成績那一格很窄，提示放在同一列比較寬的「核對提示」欄
+        const row = blanks[0].closest('tr');
+        ((row && row.querySelector('.course-notes')) || blanks[0].closest('td')).prepend(note);
+      }
+      note.textContent = '還有 ' + blanks.length + ' 門課成績沒補：請填上這一列的成績，或勾「不採計這門課」，再按一次「確認並儲存」。';
+    });
   })();
 </script>
 {% endif %}

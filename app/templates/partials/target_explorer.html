@@ -166,7 +166,11 @@
           if (num) { num.textContent = n + "."; }
         }
       });
-      document.querySelectorAll("[data-ranking-count]").forEach(function (c) { c.textContent = n; });
+      // 12-02：排行分成兩組（後面一組是關聯較低的科系）時，每組的校系數各算各的
+      document.querySelectorAll("[data-ranking-count]").forEach(function (c) {
+        var group = c.closest(".target-ranking__group");
+        c.textContent = group ? group.querySelectorAll("[data-ranking-list] > li:not([hidden])").length : n;
+      });
       if (shownNode.textContent !== String(n)) {
         shownNode.textContent = n;
         shownNode.classList.remove("is-changed"); void shownNode.offsetWidth; shownNode.classList.add("is-changed");
@@ -245,7 +249,7 @@
   {# 12-01 減字：清單的說明收成一塊，點開才看 #}
   <details class="small muted mb-1" data-list-help>
     <summary>怎麼看這份清單？</summary>
-    <p>全部校系依準備度由高到低排列，標有「本科」的是資訊管理相關科系；可用上方按鈕切換。目前無法計算的校系排在最後。自傳、專題等尚無法自動核對的文件會先視為待準備。補上並確認資料後，重新開啟本頁即可看到更新的順序。</p>
+    <p>全部校系依準備度由高到低排列，標有「本科」的是資訊管理相關科系；和你的科別關聯較低的科系（例如護理、美容）另外列在後面一組；可用上方按鈕切換。目前無法計算的校系排在最後。自傳、專題等尚無法自動核對的文件會先視為待準備。補上並確認資料後，重新開啟本頁即可看到更新的順序。</p>
     <p>展開一列看採計比例，再決定要不要加入目標。上方的篩選會套用到這份清單，例如選「中部」就能查看中部有哪些校系。百分比是資料準備度，並非錄取機率。</p>
   </details>
   <section class="target-ranking" id="target-programs" aria-labelledby="target-ranking-title" data-tour="展開校系列查看採計比例，再決定是否加入目標。" data-tour-order="4">

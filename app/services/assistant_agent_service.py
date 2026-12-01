@@ -25,6 +25,9 @@ SAFE_PATHS = {
     "schedule": "/student/schedule",
     "graduation": "/student/graduation-check",
     "files": "/student/files",
+    "workbench": "/student/workbench",
+    "matching": "/student/matching",
+    "attendance": "/student/attendance-records",
 }
 
 CATEGORY_PATHS = {
@@ -87,6 +90,77 @@ def graduation_gap_answer(user, message):
     year, lines = check.summary_lines(user)
     head = f"依你已確認的資料（{year} 學年度入學）：" if year else "依你已確認的資料："
     return head + "\n" + "\n".join(lines) + "\n" + "這是提醒，不是正式審查；正式畢業資格以教務處為準。"
+
+
+# ---------- 系統直接回答的操作與建議問題（12-01 深度實測第 7 項） ----------
+# 本機小模型對這幾類問題答錯：問適合哪間學校答「康寧大學」、問怎麼打包只列簡章文件、問缺曠講學分。
+# 這些答案系統自己就有，不交給 AI。
+
+PACKAGE_WORDS = ("打包", "zip", "壓縮檔", "下載備審", "備審下載", "匯出備審", "產出備審")
+RECOMMEND_WORDS = ("適合", "推薦", "可以報", "能報", "報哪", "選哪", "建議我報", "建議報")
+RECOMMEND_OBJECTS = ("學校", "校系", "科系", "哪間", "哪些", "哪一間", "哪所", "二技", "大學")
+ATTENDANCE_WORDS = ("缺曠", "曠課", "缺課", "請假", "扣考")
+
+
+def guide_answer(user, message):
+    """回傳 (回答, 來源, 步驟, 連結) 或 None。只處理學生：找檔案、怎麼打包、適合報哪些校系、缺曠規定。"""
+    if getattr(user, "role", None) != "student":
+        return None
+    text = (message or "").replace(" ", "").lower()
+    if is_file_question(message):
+        return FILE_ANSWER, [], ["指路"], [_link("前往我的檔案", "files")]
+    if any(w in text for w in PACKAGE_WORDS):
+        answer = ("打包備審資料的步驟：\n1. 到「備審資料 → 各校備審進度」，點你要打包的目標校系。\n"
+                  "2. 在那一頁往下找到「產出備審資料」，點開。\n"
+                  "3. 裡面可以下載 Word；再點開「打包 ZIP 與寄到信箱」，就能把自傳、成績單、證照和佐證打包成一個 ZIP。\n"
+                  "還沒選目標校系的話，要先到「目標校系」加一間。")
+        return answer, [], ["指路"], [_link("前往各校備審進度", "workbench"), _link("前往目標校系", "targets")]
+    if any(w in text for w in ATTENDANCE_WORDS):
+        answer = ("科上文件裡沒有寫缺曠、扣考的規定，這部分請看學生手冊或直接問導師、學務處。\n"
+                  "你自己的學期缺曠合計在「缺曠記錄」可以看；缺曠資料只有你、導師和科辦看得到，系統不會送給 AI。")
+        return answer, [], ["指路"], [_link("前往缺曠記錄", "attendance")]
+    if any(w in text for w in RECOMMEND_WORDS) and any(w in text for w in RECOMMEND_OBJECTS):
+        return _recommend_answer(user)
+    return None
+
+
+def _recommend_answer(user):
+    """用「推薦排序」頁同一套排序列出前幾間二技校系；管理員關掉查校系資料時不回答。"""
+    from app.services.assistant_settings import is_on
+    if not is_on("student", "list_admission_programs"):
+        return None
+    from app.models import AdmissionProgram
+    from app.services.matching_service import is_transfer, low_relation, rank_programs
+    programs = AdmissionProgram.query.filter_by(status="published").all()
+    rows = [r for r in rank_programs(user, programs) if not is_transfer(r["program"]) and r["status"] != "ineligible"]
+    class_name = user.student_profile.class_name if user.student_profile else ""
+    home = any(name in (class_name or "") for name in ("資管科", "資訊管理科"))
+
+    def is_home(program):
+        department = (program.department_name or "").split("（", 1)[0].split("(", 1)[0].replace(" ", "")
+        return home and department in {"資管系", "資訊管理系", "資訊管理學系"}
+
+    rows.sort(key=lambda r: (low_relation(r["program"], r["related"], is_home(r["program"]), home),
+                             r["fit"] is None, -(r["fit"] or 0), r["program"].school_name, r["program"].department_name))
+    related = [r for r in rows if is_home(r["program"]) or r["related"] is True] or rows
+    top, seen = [], set()
+    for r in related:  # 同一間學校同一個系有不同招生管道時只列準備度最高的那一筆
+        key = (r["program"].school_name, (r["program"].department_name or "").split("（", 1)[0].split("(", 1)[0])
+        if key not in seen:
+            seen.add(key)
+            top.append(r)
+        if len(top) == 5:
+            break
+    if not top:
+        return None
+    lines = [f"{index}. {r['program'].school_name} {r['program'].department_name}"
+             + (f"：準備度 {r['fit']}%" if r["fit"] is not None else "：準備度還算不出來")
+             for index, r in enumerate(top, start=1)]
+    answer = ("依你已確認的資料，系統裡和你的科別相關、準備度最高的二技校系是：\n" + "\n".join(lines)
+              + "\n準備度是你的資料對照各校簡章評分項目算出來的，不是錄取機率；能不能報名以招生簡章為準。"
+              "完整排行和每一間的理由在「推薦排序」。")
+    return answer, [{"title": "推薦排序", "url": "/student/matching"}], ["查校系資料", "排序校系"], [
+        _link("前往推薦排序", "matching"), _link("前往目標校系", "targets")]
 
 
 def navigation_links(user, message):

@@ -63,7 +63,7 @@
       </div>
     </div>
     {# 排序不是只看準備度（11-04 實測：學生以為排錯），把規則寫出來 #}
-    <details class="muted small mb-1"><summary>排序怎麼算？</summary><p>排序方式：不可報的排在最後，其餘依準備度由高到低；需確認不代表可報，請查看資格說明。準備度＝基本分 {{ readiness_base }} 分＋依各校簡章評分項目配分往上加（滿分 100），和缺件比對頁同一個數字；展開下面「逐間看理由與細項」可看每一項加了幾分。</p></details>
+    <details class="muted small mb-1"><summary>排序怎麼算？</summary><p>排序方式：不可報的排在最後，其餘依準備度由高到低；和你的科別關聯較低的科系（例如護理、美容）排在後面；需確認不代表可報，請查看資格說明。準備度＝基本分 {{ readiness_base }} 分＋依各校簡章評分項目配分往上加（滿分 100），和缺件比對頁同一個數字；展開下面「逐間看理由與細項」可看每一項加了幾分。</p></details>
     <ol class="match-chart match-chart--{{ chart }} plain-list" data-match-chart>
       {% for row in rows %}
       <li class="match-chart__item">
@@ -103,7 +103,7 @@
       </ul>
       <details class="match-more mt-1">
         <summary>看我的已符合與缺少</summary>
-        {{ matching_detail(row, category_labels) }}
+        {{ matching_detail(row, category_labels, selected) }}
       </details>
       <p class="match-more-link small mt-1"><a href="{{ url_for('student.matching_detail', program_id=program.id) }}">看我的已符合與缺少 →</a></p>
       {% set sched = row.schedule %}

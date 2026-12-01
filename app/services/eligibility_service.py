@@ -30,11 +30,13 @@ MIN_PROFESSIONAL_COURSES = 3
 _CAMPUS_SUFFIX = re.compile(r"[（(][^）)]*[）)]$")
 # 學期序號：「程式設計（一）」→「程式設計」
 _ORDINAL_SUFFIX = re.compile(r"\((一|二|三|四|五|六|上|下|I|II|III|IV|Ⅰ|Ⅱ|Ⅲ|Ⅳ)\)$")
+# 成績單把共同科目印成「一年國文」「二年體育」，科目表只寫「國文」「體育」（12-01 深度實測第 1 項）
+_GRADE_PREFIX = re.compile(r"^[一二三四五]年(?=[^級])")
 
 
 def normalize_course_name(name):
     text = "".join((name or "").split()).replace("（", "(").replace("）", ")").upper()
-    return _ORDINAL_SUFFIX.sub("", text)
+    return _GRADE_PREFIX.sub("", _ORDINAL_SUFFIX.sub("", text))
 
 
 def _department_key(name):

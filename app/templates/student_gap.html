@@ -174,7 +174,7 @@
         {% endif %}
       </details>
 
-      <div class="gap-finish-links"><a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">← 回預覽 A4</a> <a data-feature-id="student-gap-word" class="button {{ 'button--accent' if review and review.status == 'confirmed' else 'button--line' }}" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word 備審</a></div>
+      <div class="gap-finish-links"><a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">← 回預覽 A4</a> <a data-feature-id="student-gap-word" class="button {{ 'button--accent' if review and review.status == 'confirmed' else 'button--line' }}" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word 備審</a> {# 12-01 深度實測第 10 項：打包 ZIP 原本要點開兩層才看得到 #}<a class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">打包 ZIP</a></div>
       <details class="sheet sheet--ink gap-section" id="package-title" data-gap-section{% if request.args.get("mailed") %} open{% endif %}>
         <summary data-tour="在這裡查看下載前檢查清單。" data-tour-order="3"><h2>產出備審資料</h2></summary>
         <p class="small mb-1">依上面的目錄順序產出 Word，可以再編輯後列印。{% if not review or review.status != "confirmed" %}還沒經導師確認，文件上會註明。{% endif %}</p>
