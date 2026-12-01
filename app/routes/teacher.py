@@ -384,6 +384,9 @@ def document_view(document_id):
     return inline_file(document.file_path, document.display_name)
 
 
+REVIEW_COMMENT_MAX = 1000
+
+
 # 用指定送審紀錄處理導師決定，前端顯示的按鈕只提供操作入口。
 @teacher_bp.post("/teacher/package-reviews/<int:review_id>")
 @role_required("teacher")
@@ -393,6 +396,8 @@ def decide_review(review_id):
     comment = request.form.get("comment", "").strip()
     if decision not in {"confirmed", "needs_revision"}:
         abort(400, description="請選擇「確認」或「需要修改」")
+    if len(comment) > REVIEW_COMMENT_MAX:  # 12-02 夜間走查（S1-07）：建議 10000 字照存
+        abort(400, description=f"修改建議最多 {REVIEW_COMMENT_MAX} 個字，現在是 {len(comment)} 個字。請按上一頁縮短後再送出。")
     if decision == "needs_revision" and not comment:
         # 按鈕巡檢 T03：沒寫建議就留在原頁，在欄位旁提示，不要換成錯誤頁
         return redirect(url_for("teacher.student_detail", student_id=review.student_id, comment_error=review.id)
