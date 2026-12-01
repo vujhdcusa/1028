@@ -76,3 +76,6 @@ def fixed_guard_today(monkeypatch):
     from datetime import date
     from app.services import input_guard
     monkeypatch.setattr(input_guard, "_today", lambda: date(2026, 12, 1))
+    from datetime import datetime
+    # 「現在」固定在 2026-12-01 00:00：今天任何時間都還沒過，舊測試不受「今天已過的時間不能選」影響
+    monkeypatch.setattr(input_guard, "_now", lambda: datetime(2026, 12, 1, 0, 0))

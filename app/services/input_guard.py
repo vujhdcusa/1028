@@ -17,6 +17,23 @@ def _today():
     return date.today()
 
 
+def _now():
+    """防呆用的「現在」（伺服器時間，臺灣時區）；測試時由 tests/conftest.py 固定。"""
+    from datetime import datetime
+    return datetime.now()
+
+
+def check_time_upcoming(day, start_time, label="開始時間", *, keep=None):
+    """12-01 使用者：「今天這個時間之前的時間不能打」。日期是今天時，時間不能早於現在（以分鐘計）；
+    編輯時原本存的（日期、時間）不改可以照存。"""
+    if day is None or start_time is None or keep == (day, start_time):
+        return start_time
+    now = _now()
+    if day == now.date() and start_time.replace(second=0, microsecond=0) < now.time().replace(second=0, microsecond=0):
+        raise ValueError(f"{label}已經過去了（現在是 {now:%H:%M}），請選現在之後的時間，或改成整天。")
+    return start_time
+
+
 def latest_day(today=None):
     today = today or _today()
     try:

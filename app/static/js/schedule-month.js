@@ -133,3 +133,25 @@
   // 只有點過日期（換過網址）才在「上一頁」時重新載入，避免影響頁面上其他錨點連結
   window.addEventListener("popstate", function () { if (pushed) window.location.reload(); });
 })();
+
+// 12-01 使用者：「今天這個時間之前的時間不能打」。日期選今天時，開始時間最早只能選現在（後端另外會擋）。
+(function () {
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function sync(form) {
+    var day = form.querySelector('input[name="day"]');
+    var time = form.querySelector('input[name="time"]');
+    if (!day || !time) return;
+    var now = new Date();
+    var today = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+    if (day.value === today && time.defaultValue === "") time.min = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    else time.removeAttribute("min");
+  }
+  // 詳細面板是動態載入的，所以在整頁監聽
+  function handle(event) {
+    var form = event.target.closest && event.target.closest("form");
+    if (form) sync(form);
+  }
+  document.addEventListener("input", handle);
+  document.addEventListener("focusin", handle);
+  document.querySelectorAll("form").forEach(sync);
+})();

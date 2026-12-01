@@ -2470,7 +2470,8 @@ def calendar_event_save(event_id=None):
     user = get_current_user()
     row = student_calendar.event_query(user).filter_by(id=event_id).first_or_404() if event_id else None
     try:
-        values = student_calendar.fields(request.form, keep=(row.day,) if row else ())
+        values = student_calendar.fields(request.form, keep=(row.day,) if row else (),
+                                         keep_time=(row.day, row.start_time) if row else None)
     except ValueError as error:
         abort(400, description=str(error))
     if row is None:

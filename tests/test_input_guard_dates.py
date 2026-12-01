@@ -182,3 +182,23 @@ def test_nav_prefs_save_survives_odd_json(app, body):
     client = app.test_client()
     client.post("/login", data={"username": "guard-student", "password": "pw"})
     assert client.post("/nav-prefs", json=body).status_code < 500
+
+
+def test_calendar_today_time_must_not_be_past(monkeypatch):
+    """12-01 使用者：「今天這個時間之前的時間不能打，也不能亂輸入」。（現在固定為 2026-12-01 14:30）"""
+    from datetime import datetime, time
+    monkeypatch.setattr(input_guard, "_now", lambda: datetime(2026, 12, 1, 14, 30))
+    base = {"title": "測試行程", "day": "2026-12-01", "category": "personal"}
+    with pytest.raises(ValueError, match="已經過去了"):
+        student_calendar.fields({**base, "time": "14:29"})
+    assert student_calendar.fields({**base, "time": "14:30"})["start_time"] == time(14, 30)
+    assert student_calendar.fields({**base})["start_time"] is None  # 整天照常可以
+    assert student_calendar.fields({**base, "day": "2026-12-02", "time": "08:00"})["start_time"] == time(8, 0)  # 明天早上可以
+    for bad in ("25:00", "abc", "9:7", "14:30:99"):
+        with pytest.raises(ValueError):
+            student_calendar.fields({**base, "day": "2026-12-02", "time": bad})
+    # 編輯今天已經開始的行程：原本的時間不改可以照存，改成更早的不行
+    kept = student_calendar.fields({**base, "time": "09:00"}, keep=(date(2026, 12, 1),), keep_time=(date(2026, 12, 1), time(9, 0)))
+    assert kept["start_time"] == time(9, 0)
+    with pytest.raises(ValueError, match="已經過去了"):
+        student_calendar.fields({**base, "time": "08:00"}, keep=(date(2026, 12, 1),), keep_time=(date(2026, 12, 1), time(9, 0)))

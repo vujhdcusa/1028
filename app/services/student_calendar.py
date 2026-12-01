@@ -2,6 +2,7 @@
 
 官方日程（招生、畢業檢核）由系統產生；學生自己新增的行程只有本人看得到，不進 ICS 訂閱與 Google 清單。
 """
+import re
 from datetime import date, datetime, time, timedelta
 
 from app.models import StudentCalendarEvent
@@ -41,13 +42,15 @@ def _date(value):
 def _time(value, message):
     if not value:
         return None
+    if not re.fullmatch(r"\d{2}:\d{2}", value):  # 12-01 防呆：只收 09:30 這種寫法（以前 9:7 也會收）
+        raise ValueError(message)
     try:
         return datetime.strptime(value, "%H:%M").time()
     except ValueError:
         raise ValueError(message) from None
 
 
-def fields(form, keep=()):
+def fields(form, keep=(), keep_time=None):
     title = (form.get("title") or "").strip()
     day = _date(form.get("day"))
     category = form.get("category")
@@ -68,6 +71,7 @@ def fields(form, keep=()):
         raise ValueError("要先填開始時間，才能填結束時間。")
     if end_time and end_day is None and end_time < start_time:
         raise ValueError("結束時間不能早於開始時間。")
+    input_guard.check_time_upcoming(day, start_time, keep=keep_time)  # 12-01：今天已經過去的時間不能選
     color = form.get("color") or None
     if color is not None and color not in COLORS:
         raise ValueError("請從提供的顏色中選擇。")
@@ -200,7 +204,7 @@ def save_event(user, form, event_id=None):
         row = event_query(user).filter_by(id=event_id).first()
         if row is None or row.category == "target":
             return None
-    values = fields(form, keep=(row.day,) if row else ())
+    values = fields(form, keep=(row.day,) if row else (), keep_time=(row.day, row.start_time) if row else None)
     if row is None:
         row = StudentCalendarEvent(student_id=user.id, uid=uuid4().hex, **values)
         db.session.add(row)
