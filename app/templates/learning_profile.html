@@ -222,12 +222,13 @@
 
     </div>
   {% if kind == "transcript" %}
-  <details class="outputs-disclosure" aria-labelledby="outputs-title">
+  <details class="outputs-disclosure" aria-labelledby="outputs-title"{% if request.args.get('outputs') %} open{% endif %}>
     <summary id="outputs-title">學習歷程成果</summary>
     <p>依已確認的成績與證照整理草稿；課程缺漏依輸入學年度的課程規則計算，請自行核對。</p>
     <form method="post" action="{{ url_for('student.learning_profile_generate') }}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="field">課程規則學年度（民國）<input name="school_year" type="number" min="1" max="999" required></label>
+      <label class="field">課程規則學年度（民國）<input name="school_year" type="number" inputmode="numeric" min="{{ rule_year_range[0] }}" max="{{ rule_year_range[1] }}"{% if rule_year_default and rule_year_range[0] <= rule_year_default <= rule_year_range[1] %} value="{{ rule_year_default }}"{% endif %} required aria-describedby="rule-year-hint"></label>
+      <p class="muted" id="rule-year-hint">填 {{ rule_year_range[0] }}～{{ rule_year_range[1] }}；一般填你的入學學年度。成績、證照沒有變時不會重複產生。</p>
       <button class="button" type="submit">產生成果草稿</button>
     </form>
     <ul>{% for output in outputs if output.output_type in output_labels %}<li>{{ output_labels[output.output_type] }}（{{ output.created_at|taipei_time }}） <a href="{{ url_for('student.learning_profile_output_docx', output_id=output.id) }}">下載 Word</a></li>{% else %}<li>尚未產生成果草稿。</li>{% endfor %}</ul>

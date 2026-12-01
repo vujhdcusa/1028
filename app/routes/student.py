@@ -392,6 +392,9 @@ def _learning_profile_page(kind):
         course_groups=_course_groups(courses),
         credentials=credentials,
         record_state=learning_profile_state,
+        rule_year_range=(LEARNING_PROFILE_MIN_YEAR,
+                         graduation_check_service.academic_term(graduation_check_service.check_today())[0]),
+        rule_year_default=student_rules.admission_year_of(user),
     )
 
 
@@ -492,17 +495,31 @@ def learning_profile_upload_page():
                            next_path=safe_next(request.args.get("next")))
 
 
+LEARNING_PROFILE_MIN_YEAR = 100  # 課程規則最早的民國學年度（12-02 走查：填 1、-1 不能產生草稿）
+
+
 @student_bp.post("/student/learning-profile/generate")
 @role_required("student")
 def learning_profile_generate():
+    # 12-02 走查（清單第 5 項）：學年度限 100～今年學年度，錯誤用中文留在原頁；來源沒變就不重複產生草稿
+    from app.services.learning_profile_service import latest_outputs_match
+    user = get_current_user()
+    back = url_for("student.learning_profile", outputs=1, _anchor="outputs-title")
+    latest_year = graduation_check_service.academic_term(graduation_check_service.check_today())[0]
+    raw = (request.form.get("school_year") or "").strip()
     try:
-        school_year = int(request.form.get("school_year", ""))
-        if not 1 <= school_year <= 999:
+        school_year = int(raw)
+        if not LEARNING_PROFILE_MIN_YEAR <= school_year <= latest_year:
             raise ValueError
     except ValueError:
-        return "school_year is required", 400
-    generate_learning_profile_outputs(get_current_user(), school_year)
-    return redirect(url_for("student.learning_profile"))
+        flash(f"課程規則學年度請填 {LEARNING_PROFILE_MIN_YEAR}～{latest_year} 的民國學年度（你填的是「{raw[:10] or '空白'}」），草稿沒有產生。", "error")
+        return redirect(back)
+    if latest_outputs_match(user, school_year):
+        flash(f"{school_year} 學年度的成果草稿已經是最新的（成績、證照沒有變），沒有重複產生。", "info")
+        return redirect(back)
+    generate_learning_profile_outputs(user, school_year)
+    flash(f"已產生 {school_year} 學年度的 4 份成果草稿，列在下方。", "success")
+    return redirect(back)
 
 
 @student_bp.get("/student/journey.docx")
