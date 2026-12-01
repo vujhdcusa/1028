@@ -12,8 +12,13 @@ EARLIEST = date(2000, 1, 1)
 FUTURE_YEARS = 10
 
 
+def _today():
+    """防呆用的「今天」；測試時由 tests/conftest.py 固定，寫死日期的測試過了那天才不會失敗。"""
+    return date.today()
+
+
 def latest_day(today=None):
-    today = today or date.today()
+    today = today or _today()
     try:
         return today.replace(year=today.year + FUTURE_YEARS)
     except ValueError:  # 2 月 29 日
@@ -24,7 +29,7 @@ def check(day, label, *, allow_future=True, today=None):
     """日期超出合理範圍時丟 ValueError（中文白話訊息）；沒問題原樣回傳。"""
     if day is None:
         return None
-    today = today or date.today()
+    today = today or _today()
     if day < EARLIEST:
         raise ValueError(f"{label}太早了，請填 {EARLIEST.year} 年以後的日期。")
     if not allow_future and day > today:
@@ -49,10 +54,43 @@ def parse(text, label, *, allow_future=True, today=None):
     return check(day, label, allow_future=allow_future, today=today)
 
 
+def check_upcoming(day, label, *, keep=(), today=None):
+    """要往後安排的日期（行事曆、公告活動、改善建議期限、轉學考規劃、申請日期、畢業檢核日）：
+    使用者 12-01 決定不能選已經過去的日子，只收今天起十年內。編輯時原本存的日期（keep）不改可以照存。"""
+    if day is None:
+        return None
+    if day in keep:
+        return day
+    today = today or _today()
+    if day < today:
+        raise ValueError(f"{label}不能選已經過去的日子，請選今天或之後。")
+    return check(day, label, today=today)
+
+
+def parse_upcoming(text, label, *, keep=(), today=None):
+    """parse 加上 check_upcoming。"""
+    return check_upcoming(parse(text, label, today=today), label, keep=keep, today=today)
+
+
+def _as_day(value):
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value or "").strip())
+    except ValueError:
+        return None
+
+
+def date_floor(*kept):
+    """日期欄的 min：今天；編輯時原本存的日期比今天早，就放寬到那一天，不然瀏覽器會擋住原值。"""
+    days = [_today()] + [day for day in map(_as_day, kept) if day]
+    return min(days).isoformat()
+
+
 def template_globals():
-    """給模板的 date_min、date_max（呼叫時才算今天，伺服器跨年也正確）。"""
+    """給模板的 date_min、date_max、date_floor（呼叫時才算今天，伺服器跨年也正確）。"""
     return {"date_min": EARLIEST.isoformat(), "date_max": latest_day().isoformat(),
-            "date_today": date.today().isoformat()}
+            "date_today": _today().isoformat(), "date_floor": date_floor}
 
 
 def posted_mapping(request):

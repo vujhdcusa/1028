@@ -3,8 +3,8 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if filter_args %}<input type="hidden" name="filtered" value="1">{% for key in filter_args.show %}<input type="hidden" name="show" value="{{ key }}">{% endfor %}{% endif %}
   <label class="smonth__wide">名稱<input name="title" required maxlength="120" value="{{ row.title if row else '' }}" placeholder="例如：專題報告"></label>
-  <label>開始日期<input name="day" type="date" required value="{{ (row.day if row else (month.selected or month.today)).isoformat() }}" min="{{ date_min }}" max="{{ date_max }}"></label>
-  <label>結束日期（跨天才填）<input name="end_day" type="date" value="{{ row.end_day.isoformat() if row and row.end_day else '' }}" min="{{ date_min }}" max="{{ date_max }}"></label>
+  <label>開始日期<input name="day" type="date" required value="{{ (row.day if row else ([month.selected or month.today, month.today]|max)).isoformat() }}" min="{{ date_floor(row.day if row else none) }}" max="{{ date_max }}"></label>
+  <label>結束日期（跨天才填）<input name="end_day" type="date" value="{{ row.end_day.isoformat() if row and row.end_day else '' }}" min="{{ date_floor(row.day if row else none) }}" max="{{ date_max }}"></label>
   <label>開始時間（不填＝整天）<input name="time" type="time" value="{{ row.start_time.strftime('%H:%M') if row and row.start_time else '' }}"></label>
   <label>結束時間（選填）<input name="end_time" type="time" value="{{ row.end_time.strftime('%H:%M') if row and row.end_time else '' }}"></label>
   <label>分類<select name="category">

@@ -47,14 +47,14 @@ def _time(value, message):
         raise ValueError(message) from None
 
 
-def fields(form):
+def fields(form, keep=()):
     title = (form.get("title") or "").strip()
     day = _date(form.get("day"))
     category = form.get("category")
     if not title or len(title) > 120 or day is None or category not in CREATABLE:
         raise ValueError("請填寫行程名稱、日期和分類。")
-    # 12-01 防呆：過去的日期可以（補記已經發生的事），但不收 2000 年以前或十年以後
-    input_guard.check(day, "日期")
+    # 12-01 使用者決定：不能選已經過去的日子（只收今天起十年內）；編輯時原本的日期不改可以照存
+    input_guard.check_upcoming(day, "日期", keep=keep)
     end_day = None
     if form.get("end_day"):
         end_day = _date(form.get("end_day"))
@@ -200,7 +200,7 @@ def save_event(user, form, event_id=None):
         row = event_query(user).filter_by(id=event_id).first()
         if row is None or row.category == "target":
             return None
-    values = fields(form)
+    values = fields(form, keep=(row.day,) if row else ())
     if row is None:
         row = StudentCalendarEvent(student_id=user.id, uid=uuid4().hex, **values)
         db.session.add(row)

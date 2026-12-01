@@ -36,12 +36,17 @@ def dates():
 def save(actor, form):
     """存三個日期；空白代表清除。格式錯誤丟 ValueError（中文訊息）。"""
     new = {}
+    current = dates()
+    # 「已經過去」以模擬今天為準（展示站模擬專四下時，檢核日要能填在模擬的那天之後）
+    reference = _parse(form.get("today")) if "today" in form else current.get("today")
     for name, key in KEYS.items():
         raw = (form.get(name) or "").strip()
         if raw and _parse(raw) is None:
             raise ValueError("日期格式要像 2027-06-07。")
-        # 12-01 防呆：不收 2000 年以前或十年以後（例如 9999-12-31）
-        input_guard.check(_parse(raw), LABELS.get(name, "模擬今天"))
+        if name == "today":  # 模擬今天是展示用，可以是過去；只擋離譜年份
+            input_guard.check(_parse(raw), "模擬今天")
+        else:  # 12-01 使用者：檢核日期不能選已經過去的日子；原本存的日期不改可以照存
+            input_guard.check_upcoming(_parse(raw), LABELS[name], keep=(current.get(name),), today=reference)
         new[name] = raw
     previous = {name: (value.isoformat() if value else "") for name, value in dates().items()}
     for name, key in KEYS.items():

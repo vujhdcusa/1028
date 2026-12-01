@@ -12,7 +12,7 @@ from app.models import SystemSetting, User
 from app.services import announcement_service, check_dates, input_guard, student_calendar, term_review_service
 from app.services import school_directory, transfer_plan
 
-TODAY = date.today()
+TODAY = date(2026, 12, 1)  # conftest 把防呆用的今天固定在這天
 FAR = "9999-12-31"
 ANCIENT = "1800-01-01"
 
@@ -57,16 +57,42 @@ def test_calendar_rejects_unreasonable_years(day):
         student_calendar.fields({"title": "測試行程", "day": day, "category": "personal"})
 
 
-def test_calendar_still_accepts_past_day_for_backfill():
-    values = student_calendar.fields({"title": "補記上週考試", "day": "2025-11-20", "category": "exam"})
-    assert values["day"] == date(2025, 11, 20)
+def test_calendar_rejects_past_day_but_keeps_unchanged_old_day():
+    """12-01 使用者：「不可以，你選過去的時間要做啥」。編輯舊行程時原本的日期不改可以照存。"""
+    with pytest.raises(ValueError, match="已經過去"):
+        student_calendar.fields({"title": "補記上週考試", "day": "2026-11-20", "category": "exam"})
+    assert student_calendar.fields({"title": "今天", "day": "2026-12-01", "category": "exam"})["day"] == TODAY
+    kept = student_calendar.fields({"title": "改名", "day": "2026-11-20", "category": "exam"}, keep=(date(2026, 11, 20),))
+    assert kept["day"] == date(2026, 11, 20)
+
+
+def test_upcoming_rules_for_announcement_due_and_check_dates():
+    with pytest.raises(ValueError, match="已經過去"):
+        announcement_service.parse_dates("2026-11-30", "")
+    with pytest.raises(term_review_service.DecisionError, match="已經過去"):
+        term_review_service.parse_date("2026-11-30")
+    assert announcement_service.parse_dates("2026-11-30", "", keep=(date(2026, 11, 30),))[0] == date(2026, 11, 30)
+
+
+def test_transfer_plan_dates_must_be_upcoming_and_exam_after_deadline():
+    with pytest.raises(transfer_plan.PlanFormError, match="已經過去"):
+        transfer_plan.parse_plan_form(plan_form(apply_start="2026-11-01"))
+    with pytest.raises(transfer_plan.PlanFormError, match="考試日期不能早於報名截止日"):
+        transfer_plan.parse_plan_form(plan_form(apply_start="2027-03-01", apply_end="2027-03-10", exam_date="2027-03-05"))
+    fields, _ = transfer_plan.parse_plan_form(plan_form(apply_end="2027-03-10", exam_date="2027-03-10"))
+    assert fields["exam_date"] == date(2027, 3, 10)
+
+    class OldPlan:  # 編輯時已經過去的報名日不改，照存
+        apply_start, apply_end, exam_date = date(2026, 11, 1), None, None
+    fields, _ = transfer_plan.parse_plan_form(plan_form(apply_start="2026-11-01"), OldPlan)
+    assert fields["apply_start"] == date(2026, 11, 1)
 
 
 # ---- 公告活動日期、轉學考規劃、改善建議期限 ----
 def test_announcement_dates_reject_far_future():
     with pytest.raises(ValueError, match="太遠"):
         announcement_service.parse_dates(FAR, "")
-    with pytest.raises(ValueError, match="太早"):
+    with pytest.raises(ValueError, match="已經過去"):
         announcement_service.parse_dates(ANCIENT, "")
     assert announcement_service.parse_dates("2026-12-10", "2026-12-12") == (date(2026, 12, 10), date(2026, 12, 12))
 
@@ -120,6 +146,11 @@ def test_graduation_check_dates_reject_far_future(app):
     assert SystemSetting.query.filter(SystemSetting.key.in_(check_dates.KEYS.values())).count() == 0
     check_dates.save(admin, {"first": "2027-03-01"})
     assert check_dates.dates()["first"] == date(2027, 3, 1)
+    with pytest.raises(ValueError, match="已經過去"):
+        check_dates.save(admin, {"first": "2027-03-01", "second": "2026-11-01"})
+    db.session.rollback()
+    check_dates.save(admin, {"first": "2027-03-01", "today": "2026-03-01"})  # 模擬今天可以是過去
+    assert check_dates.dates()["today"] == date(2026, 3, 1)
 
 
 def test_school_checked_on_cannot_be_in_future(app):

@@ -68,10 +68,11 @@ def split_subjects(text):
     return [name for name in names if name][:MAX_SUBJECTS]
 
 
-def _parse_date(value, label="日期"):
-    """12-01 防呆：以前格式錯會默默變成空白（使用者以為存了），現在改成提示；也不收 9999 年這種日期。"""
+def _parse_date(value, label="日期", keep=None):
+    """12-01 防呆：以前格式錯會默默變成空白（使用者以為存了），現在改成提示；也不收 9999 年這種日期。
+    12-01 使用者：不能選已經過去的日子；編輯時原本存的日期不改可以照存。"""
     try:
-        return input_guard.parse(value, label)
+        return input_guard.parse_upcoming(value, label, keep=(keep,) if keep else ())
     except ValueError as error:
         raise PlanFormError(str(error)) from None
 
@@ -101,7 +102,7 @@ class PlanFormError(ValueError):
     pass
 
 
-def parse_plan_form(form):
+def parse_plan_form(form, plan=None):
     """回傳可以直接寫進 TransferPlan 的欄位與考科名稱清單；欄位錯誤丟 PlanFormError。"""
     school = (form.get("school_name") or "").strip()[:100]
     department = (form.get("department_name") or "").strip()[:100]
@@ -123,13 +124,17 @@ def parse_plan_form(form):
         "entry_grade": int(grade) if grade in ("2", "3") else None,
         "admission_year": year,
         "brochure_url": url or None,
-        "apply_start": _parse_date(form.get("apply_start"), "報名開始日"),
-        "apply_end": _parse_date(form.get("apply_end"), "報名截止日"),
-        "exam_date": _parse_date(form.get("exam_date"), "考試日期"),
+        "apply_start": _parse_date(form.get("apply_start"), "報名開始日", plan.apply_start if plan else None),
+        "apply_end": _parse_date(form.get("apply_end"), "報名截止日", plan.apply_end if plan else None),
+        "exam_date": _parse_date(form.get("exam_date"), "考試日期", plan.exam_date if plan else None),
         "note": (form.get("note") or "").strip()[:2000] or None,
     }
     if fields["apply_start"] and fields["apply_end"] and fields["apply_start"] > fields["apply_end"]:
         raise PlanFormError("報名開始日不能晚於報名截止日。")
+    # 12-01 使用者：考試日期不能早於報名截止日（也不能早於報名開始日）
+    last_apply = fields["apply_end"] or fields["apply_start"]
+    if fields["exam_date"] and last_apply and fields["exam_date"] < last_apply:
+        raise PlanFormError("考試日期不能早於報名截止日。")
     names = split_subjects(form.get("subjects") or "")
     return fields, names
 

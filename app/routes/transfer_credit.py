@@ -37,8 +37,9 @@ def student_transfer_credit():
         if status not in STATUS_LABELS:
             abort(400, description="請選擇有效的申請狀態。")
         try:
-            # 12-01 防呆：格式錯、2000 年以前或十年以後都不收
-            submitted_on = input_guard.parse(date_value, "申請日期")
+            # 12-01 使用者：申請日期不能選已經過去的日子（只收今天起十年內）；原本存的日期不改可以照存
+            submitted_on = input_guard.parse_upcoming(date_value, "申請日期",
+                                                      keep=(record.submitted_on,) if record else ())
         except ValueError as error:
             abort(400, description=str(error))
         if len(missing_documents) > 1000 or len(note) > 2000:

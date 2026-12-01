@@ -67,3 +67,12 @@ def login_route_by_role(request, monkeypatch):
         return original_open(self, *args, **kwargs)
 
     monkeypatch.setattr(FlaskClient, "open", open_by_role)
+
+
+@pytest.fixture(autouse=True)
+def fixed_guard_today(monkeypatch):
+    """12-01 起行事曆、公告、期限等日期不能選過去（input_guard）。很多舊測試寫死 2026-12 的日期，
+    這裡把防呆用的「今天」固定成 2026-12-01，過了那天測試也不會失敗；要測今天本身的用 input_guard._today()。"""
+    from datetime import date
+    from app.services import input_guard
+    monkeypatch.setattr(input_guard, "_today", lambda: date(2026, 12, 1))

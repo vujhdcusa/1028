@@ -2247,7 +2247,7 @@ def transfer_plan_update(plan_id):
     user = get_current_user()
     plan = _own_transfer_plan(user, plan_id)
     try:
-        fields, names = tp.parse_plan_form(request.form)
+        fields, names = tp.parse_plan_form(request.form, plan)
     except tp.PlanFormError as exc:
         flash(str(exc), "error")
         return redirect(url_for("student.transfer_plans", _anchor=f"plan-{plan.id}"))
@@ -2456,7 +2456,7 @@ def calendar_event_save(event_id=None):
     user = get_current_user()
     row = student_calendar.event_query(user).filter_by(id=event_id).first_or_404() if event_id else None
     try:
-        values = student_calendar.fields(request.form)
+        values = student_calendar.fields(request.form, keep=(row.day,) if row else ())
     except ValueError as error:
         abort(400, description=str(error))
     if row is None:

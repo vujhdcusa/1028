@@ -93,7 +93,7 @@ def prefix(announcement):
     return KIND_PREFIX.get(announcement.kind, "二技公告")
 
 
-def parse_dates(start_text, end_text):
+def parse_dates(start_text, end_text, keep=()):
     """公告日期：可不填；結束日要在開始日當天或之後。回傳 (開始, 結束)。"""
     def one(text):
         text = (text or "").strip()
@@ -103,7 +103,7 @@ def parse_dates(start_text, end_text):
             day = date.fromisoformat(text)
         except ValueError:
             raise ValueError("日期格式不對") from None
-        return input_guard.check(day, "活動日期")  # 12-01 防呆：不收 2000 年以前或十年以後
+        return input_guard.check_upcoming(day, "活動日期", keep=keep)  # 12-01 使用者：不能選過去，只收今天起十年內
     start, end = one(start_text), one(end_text)
     if end and not start:
         raise ValueError("要先填開始日期，才能填結束日期")

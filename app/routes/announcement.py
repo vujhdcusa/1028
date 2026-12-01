@@ -158,7 +158,8 @@ def _edit(announcement_id):
             error = "標題和對象都要填"
         else:
             try:
-                start, end = service.parse_dates(start_text, end_text)
+                start, end = service.parse_dates(start_text, end_text,
+                                                 keep=(announcement.event_start, announcement.event_end))
             except ValueError as exc:
                 error = str(exc)
         if error:

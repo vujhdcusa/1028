@@ -370,6 +370,6 @@ def decide(viewer, suggestion_id, action, owner_id=None, due=None, today=None):
 def parse_date(text):
     """期限：空白就是不設。12-01 防呆：格式錯以前會默默變成「沒有期限」，現在改成提示；也不收 9999 年。"""
     try:
-        return input_guard.parse(text, "期限")
+        return input_guard.parse_upcoming(text, "期限")  # 12-01 使用者：期限不能是已經過去的日子
     except ValueError as error:
         raise DecisionError(str(error)) from None
