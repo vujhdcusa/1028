@@ -349,26 +349,57 @@ PROJECT_STAGES = (
 )
 
 
-def project_page_data():
-    """回傳 {"stages": [{label, item}], "courses": [{name, year, items}], "fetched_at", "official"}；沒有快取時 stages 的 item 都是 None。"""
+# 企業實習頁（2026-12-01 使用者：「實習也可以用這種方式介紹」）；None 表示這關沒有官網公告，只放說明
+INTERNSHIP_STAGES = (
+    ("專四上：交實習申請（志願序、實習履歷）", None),
+    ("實習單位錄取名單", r"錄取名單"),
+    ("第一次返校座談", r"第一次返校"),
+    ("第二次返校座談", r"第二次返校"),
+    ("第三次返校座談", r"第三次返校"),
+    ("第四次返校座談", r"第四次返校"),
+    ("實習成果報告書規格", r"報告書規格"),
+    ("實習成果發表會", r"成果發表"),
+)
+
+
+def _by_category():
     data = _load() or {}
     try:
         hidden = hidden_ids()
     except Exception:
         hidden = set()
-    project, course = [], []
+    buckets = {}
     for item in data.get("items", []):
         if item.get("id") in hidden:
             continue
-        kind = classify(item["title"], item.get("source", "activity"))
-        if kind == "project":
-            project.append(item)
-        elif kind == "course":
-            course.append(item)
+        buckets.setdefault(classify(item["title"], item.get("source", "activity")), []).append(item)
+    fetched = data.get("fetched_at")
+    try:
+        fetched = (datetime.fromisoformat(fetched) + timedelta(hours=8)).strftime("%Y/%m/%d")
+    except (TypeError, ValueError):
+        fetched = None
+    return buckets, fetched
+
+
+def _stages(items, stage_rules):
     stages = []
-    for label, pattern in PROJECT_STAGES:
-        hits = [item for item in project if re.search(pattern, item["title"])]
-        stages.append({"label": label, "item": max(hits, key=lambda i: i["id"]) if hits else None})
+    for label, pattern in stage_rules:
+        hits = [item for item in items if pattern and re.search(pattern, item["title"])]
+        stages.append({"label": label, "item": max(hits, key=lambda i: i["id"]) if hits else None, "has_notice": bool(pattern)})
+    return stages
+
+
+def internship_page_data():
+    """企業實習頁的實習流程：每一關連到官網最新公告；只讀本機快取。"""
+    buckets, fetched = _by_category()
+    return {"stages": _stages(buckets.get("intern", []), INTERNSHIP_STAGES), "fetched_at": fetched, "official": OFFICIAL_LIST}
+
+
+def project_page_data():
+    """回傳 {"stages": [{label, item}], "courses": [{name, year, items}], "fetched_at", "official"}；沒有快取時 stages 的 item 都是 None。"""
+    buckets, fetched = _by_category()
+    course = buckets.get("course", [])
+    stages = _stages(buckets.get("project", []), PROJECT_STAGES)
     subjects = {}
     for item in course:
         # 「行動APP開發與上架(寒修)」「…上架課(寒修)」「…上架」是同一門課
@@ -381,11 +412,6 @@ def project_page_data():
         rows = sorted((r for r in rows if (academic_year(r["title"]) or 0) == latest_year), key=lambda r: r["id"])
         courses.append({"name": name, "year": latest_year or None, "items": rows, "newest": rows[-1]["id"]})
     courses.sort(key=lambda c: -c["newest"])
-    fetched = data.get("fetched_at")
-    try:
-        fetched = (datetime.fromisoformat(fetched) + timedelta(hours=8)).strftime("%Y/%m/%d")
-    except (TypeError, ValueError):
-        fetched = None
     return {"stages": stages, "courses": courses, "fetched_at": fetched, "official": OFFICIAL_LIST}
 
 

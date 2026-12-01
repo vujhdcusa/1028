@@ -1,3 +1,14 @@
+## 2026-12-01｜Claude｜整塊介紹收進頁首「?」：實務專題、企業實習、成績單補救
+
+- 使用者：「收在這裡（頁首的 ?）吧，其餘類似這種的問題一起用」「實習也可以用這種方式介紹」「成績單補救措施、學校的 QA、要填什麼表單」。
+- 共用做法：`components.js` 新增 `data-tip-block`——整塊介紹（清單、可收合問答）收進頁首標題旁的「?」，說明視窗用 div 呈現不拆壞；塊內段落與標題不再被其他小字說明拿去接「?」。`design-system.css` 加 `[data-tip-block][hidden]` 與 `.pf-basis` 共用樣式。
+- 實務專題：上一版的課程說明、專題審查流程、課程檢核、參考依據整塊收進「?」。
+- 企業實習（新）：`im_news.internship_page_data()` 依官網公告整理實習流程——專四上交實習申請（連實習表格）、錄取名單、第一～四次返校座談、成果報告書規格、成果發表會；加參考依據。
+- 成績單（新）：`partials/transcript_remedy.html` 問答——科目沒過（重補修單＋資管科重補修三原則）、缺考（補考申請單）、成績登錯（成績更正申請書）、抵免（抵免學分申請表）、成績證明（證明文件申請單）。表單連到教務處網站原檔（來源 `school/public-sources/教務處表單/README.md`），辦理時間不寫死。
+- 順便修正：登入頁的「?」原本沒有載入學生版樣式，變成灰色方塊；基本樣式移到 `design-system.css` 共用。
+- 修改檔案：`app/static/js/components.js`、`app/static/css/design-system.css`、`app/static/css/student-v2/portfolio.css`、`app/services/im_news.py`、`app/routes/student.py`、`app/templates/student_portfolio.html`、`app/templates/learning_profile.html`、`app/templates/partials/project_basis.html`、新增 `partials/internship_basis.html`、`partials/transcript_remedy.html`、`tests/test_project_basis.py`。
+- 驗證：測試站三頁按「?」都打開完整內容、原位不顯示、塊內沒有多餘「?」、沒有左右捲動；登入頁「?」為圓形。
+
 ## 2026-12-01｜Claude｜實務專題頁：課程說明小字、專題審查流程、課程檢核、參考依據
 
 - 使用者決定：名稱維持「實務專題」（B 案，手冊、報告書、簡報不動）；把課程檢核和實務專題整合在同一頁；區塊預設收起來，目的是讓學弟妹知道康寧沒過時後續怎麼處理。

@@ -1439,14 +1439,18 @@ def portfolio_list():
         record_state=portfolio_state,
         fit=build_activity_fit(user, visible_records),
         lock_info=_portfolio_lock_info(user, active_category),
-        project_basis=_project_basis() if active_category == "project" else None,
+        project_basis=_page_basis(active_category),
     )
 
 
-def _project_basis():
-    """實務專題頁的「專題關卡、課程檢核、參考依據」（2026-12-01）；只讀官網公告的本機快取。"""
+def _page_basis(category):
+    """實務專題、企業實習頁收在頁首「?」裡的流程、公告與參考依據（2026-12-01）；只讀官網公告的本機快取。"""
     from app.services import im_news
-    return im_news.project_page_data()
+    if category == "project":
+        return im_news.project_page_data()
+    if category == "internship":
+        return im_news.internship_page_data()
+    return None
 
 
 def _portfolio_lock_info(user, category):

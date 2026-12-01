@@ -40,6 +40,7 @@
       <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增一筆，再上傳檔案或貼連結。" data-tour-order="1">＋ 新增{{ category_labels[active_category] }}</a>
     </div>
   </div>
+  {% if project_basis and active_category == "internship" %}{% include "partials/internship_basis.html" %}{% endif %}
   {% else %}
   <div class="list-head">
     <p class="muted">填上年級的資料會放進「我的五年」。</p>

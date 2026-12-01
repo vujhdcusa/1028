@@ -2273,6 +2273,32 @@ html[data-theme="dark"] .tsd-tabs [role=tab][aria-selected="true"] { background:
 .info-tip-dialog__body p { margin: 0 0 .6rem; color: inherit; }
 .info-tip-dialog__body p:last-child { margin-bottom: 0; }
 html.info-tip-open { overflow: hidden; }
+/* 2026-12-01：整塊介紹（data-tip-block）放進說明視窗；清單、可收合區塊照原樣 */
+.info-tip-dialog__block { display: grid; gap: .5rem; }
+.info-tip-dialog__block + .info-tip-dialog__block, p + .info-tip-dialog__block { margin-top: .9rem; }
+.info-tip-dialog__block :is(ol, ul) { margin: 0; padding-left: 1.4rem; }
+.info-tip-dialog__block a { overflow-wrap: anywhere; }
+/* 實務專題、企業實習、成績單收在「?」裡的流程與問答（.pf-basis；partials/*_basis.html、transcript_remedy.html） */
+.pf-basis { margin: 0 0 1.25rem; display: grid; gap: .5rem; }
+[data-tip-block][hidden] { display: none !important; }   /* 收進「?」後原位不顯示（display: grid 會蓋過 hidden） */
+.pf-basis__course { margin: 0; }
+.pf-basis__title { font-size: 1.1rem; margin: .25rem 0 0; }
+.pf-basis__block { border: 1px solid var(--line, #d6cdbb); border-radius: 10px; padding: 0 14px; background: var(--card, #fff); }
+.pf-basis__block > summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.pf-basis__block[open] { padding-bottom: 12px; }
+.pf-basis__block p { margin: 0 0 8px; line-height: 1.6; }
+.pf-basis__lead { margin: 0 0 10px; line-height: 1.6; }
+.pf-basis__stages, .pf-basis__courses, .pf-basis__sources { margin: 0 0 8px; padding-left: 1.4rem; display: grid; gap: 8px; }
+.pf-basis__stages li, .pf-basis__courses li, .pf-basis__sources li { overflow-wrap: anywhere; line-height: 1.5; }
+.pf-basis__stages li > b { margin-right: .5rem; }
+.pf-basis a { display: inline-block; padding: 4px 0; }
+.pf-basis__courses ul { margin: 4px 0 0; padding-left: 1.2rem; display: grid; gap: 2px; }
+/* 2026-12-01：「?」按鈕的基本樣子原本只在學生版 shell.css，登入頁、教職員頁沒載入時變成灰色方塊；這裡放一份共用的 */
+.info-tip__btn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: 0 0 0 .3rem; padding: 0;
+  border: 1.5px solid currentColor; border-radius: 50%; background: transparent; color: var(--accent, #2f6672);
+  font-family: inherit; font-weight: 700; font-size: 15px; line-height: 1; cursor: pointer; vertical-align: middle; }
+:is(h1, h2, h3, h4) > .info-tip__btn { font-size: 15px; }
+.info-tip__btn:focus-visible { outline: 3px solid var(--accent, #2f6672); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .info-tip-dialog[open] { animation: none; } }
 
 /* 手機上的教職員表格：一列一張卡（components.js 加 .table--stack 與 data-label） */

@@ -1,0 +1,23 @@
+{# 企業實習頁：實習流程與學校公告、參考依據（2026-12-01 使用者：「實習也可以用這種方式介紹」）。
+   整塊收進頁首「?」（data-tip-block）；資料來自 im_news.internship_page_data()，只讀官網公告的本機快取。 #}
+<section class="pf-basis" data-internship-basis data-tip-block aria-label="企業實習流程">
+  <p class="pf-basis__course" data-no-tip>企業實習在修業科目表列為「校外實習」（資訊管理企業實習等課程）。專四上學期交實習申請，下學期到企業全學期實習；實習期間要回學校座談，最後交成果報告書、參加成果發表會。</p>
+  <h2 class="pf-basis__title">實習流程（照學校公告順序）</h2>
+  <ol class="pf-basis__stages">
+    {% for stage in project_basis.stages %}
+    <li><b>{{ stage.label }}</b>
+      {% if stage.item %}<a href="{{ stage.item.url }}" target="_blank" rel="noopener noreferrer">{{ stage.item.title }} ↗</a>
+      {% elif not stage.has_notice %}<a href="https://im.ukn.edu.tw/p/412-1028-1193.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">資管科實習表格（志願序、實習履歷、填寫說明）↗</a>
+      {% else %}<span class="muted">還沒抓到這一關的公告</span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  <p class="pf-basis__lead" data-no-tip>每年的日期、負責老師不一樣，以點進去的學校公告為準。實習履歷可以在左邊選單「實習履歷」用系統產生學校格式。</p>
+  <details class="pf-basis__block">
+    <summary>參考依據</summary>
+    <ul class="pf-basis__sources">
+      <li><a href="https://im.ukn.edu.tw/p/412-1028-1193.php?Lang=zh-tw" target="_blank" rel="noopener noreferrer">資管科實習表格 ↗</a>：實習志願序、實習履歷、成果封面及側標、實習手冊、申請表填寫說明。</li>
+      <li><a href="https://im.ukn.edu.tw/p/405-1028-609,c82-1.php" target="_blank" rel="noopener noreferrer">五專修業科目表 ↗</a>：校外實習課程。</li>
+      <li><a href="{{ project_basis.official }}" target="_blank" rel="noopener noreferrer">資管科最新活動訊息 ↗</a>：上面的實習流程從這裡整理{% if project_basis.fetched_at %}（最後更新 {{ project_basis.fetched_at }}）{% endif %}。</li>
+    </ul>
+  </details>
+</section>

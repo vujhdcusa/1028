@@ -1465,7 +1465,9 @@ try {
     const body = box.querySelector(".info-tip-dialog__body");
     body.textContent = "";
     sources.forEach((source) => {
-      const copy = document.createElement("p");
+      // data-tip-block 是整塊說明（清單、可收合區塊），用 div 才不會被 <p> 拆壞
+      const copy = document.createElement(source.matches("[data-tip-block]") ? "div" : "p");
+      if (source.matches("[data-tip-block]")) copy.className = "info-tip-dialog__block";
       copy.innerHTML = source.innerHTML;          // 伺服器輸出的原文，照原樣
       body.append(copy);
     });
@@ -1477,7 +1479,7 @@ try {
   };
 
   document.querySelectorAll(`${always}, ${nearTop}`).forEach((p, index) => {
-    if (p.dataset.tipDone || p.closest("[data-no-tip]")) return;
+    if (p.dataset.tipDone || p.closest("[data-no-tip], [data-tip-block]")) return;
     if (p.closest(userContent)) return;
     if (p.querySelector("button, input, form, select, textarea, time")) return;
     if (p.classList.contains("small") && p.querySelector("a")) return;   // 麵包屑、返回連結那種小段落不動
@@ -1520,7 +1522,7 @@ try {
   // 頁首以外（區塊裡）的小字說明也收：同一個區塊標題底下的說明合成一個「?」，接在那個標題後面；找不到標題就在說明原位放一個「?」。
   // 只收「成句的說明」（有中文標點）；資料名稱、短的狀態數字、表格與卡片裡的字、含按鈕或輸入框的段落都不動。要保留在畫面上的加 data-no-tip。
   const sectionNotes = "p.muted, p.small, p.lead, .hint, .help-text, .work-panel__head p, .section-head p, .card__desc, figcaption, header p";
-  const skipInside = ".info-tip__body, .info-tip-dialog, details:not([open]), nav, .breadcrumb, .crumbs, table, .assistant, .code-loc, footer, [role=dialog], .notice, .alert, [role=alert], [role=status], .error, form .field, label";
+  const skipInside = "[data-tip-block], .info-tip__body, .info-tip-dialog, details:not([open]), nav, .breadcrumb, .crumbs, table, .assistant, .code-loc, footer, [role=dialog], .notice, .alert, [role=alert], [role=status], .error, form .field, label";
   const groups = new Map();   // 標題元素 → 說明段落們
   const strays = [];
   const main = document.querySelector("main") || document.body;
@@ -1541,7 +1543,8 @@ try {
     while (node && node !== main && !anchor) {
       let prev = node.previousElementSibling;
       while (prev && !anchor) {
-        if (/^H[1-4]$/.test(prev.tagName)) anchor = prev;
+        if (prev.matches && prev.matches("[data-tip-block]")) { /* 收進頁首「?」的整塊，裡面的標題不接別人的說明 */ }
+        else if (/^H[1-4]$/.test(prev.tagName)) anchor = prev;
         else if (prev.querySelector) { const h = prev.querySelector("h1, h2, h3, h4"); if (h && !prev.contains(p)) anchor = [...prev.querySelectorAll("h1, h2, h3, h4")].pop(); }
         prev = prev.previousElementSibling;
       }
@@ -1591,6 +1594,28 @@ try {
     p.classList.add("info-tip__body");
     p.hidden = true;
     button.addEventListener("click", (event) => { event.stopPropagation(); openWith(button, [p]); });
+  });
+
+  // 2026-12-01 使用者：「收在這裡（頁首的 ?）吧，其餘類似這種的問題一起用」——
+  // 整塊的介紹（例如實務專題的審查流程、課程檢核、參考依據；企業實習的流程與公告）加 data-tip-block，
+  // 收進頁首標題旁的「?」；標題已經有「?」就併進同一個視窗。找不到頁首標題就留在原位不收。
+  document.querySelectorAll("main [data-tip-block]").forEach((block) => {
+    if (block.dataset.tipDone) return;
+    const title = document.querySelector(".band h1, .work-heading h1");
+    if (!title) return;
+    block.dataset.tipDone = "1";
+    block.hidden = true;
+    let button = title.querySelector(".info-tip__btn");
+    if (button) {
+      button._tipSources = (button._tipSources || []).concat(block);
+      return;
+    }
+    const name = title.textContent.replace(/\?/g, "").trim().slice(0, 20);
+    button = makeButton(`看「${name}」的說明`);
+    button.dataset.tipTitle = `${name}：說明`;
+    button._tipSources = [block];
+    title.append(" ", button);
+    button.addEventListener("click", (event) => { event.stopPropagation(); openWith(button, button._tipSources); });
   });
 
   // 標題旁的問號共用說明視窗。沒有 JavaScript 時仍可展開原文。

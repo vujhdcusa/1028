@@ -1,8 +1,9 @@
 {# 實務專題頁：課程說明小字、專題關卡、課程檢核、參考依據（2026-12-01 使用者：名稱維持實務專題，把課程檢核整合進來）。
    資料來自 app/services/im_news.py project_page_data()，只讀官網公告的本機快取。 #}
-<section class="pf-basis" data-project-basis aria-labelledby="pf-basis-title">
+{# 12-01 使用者：整塊收進頁首「?」（data-tip-block，components.js 處理）；沒有 JavaScript 時照原樣顯示 #}
+<section class="pf-basis" data-project-basis data-tip-block aria-label="專題與課程檢核">
   <p class="pf-basis__course small muted" data-course-note data-no-tip>課程名稱：實務專題（課號 5345609・專五上學期・院共同必修・1 學分）。每位同學只做<b>一份</b>專題，但要依學校公告過好幾關；另外有幾門課要做「課程檢核」，也一起整理在下面。</p>
-  <h2 id="pf-basis-title" class="pf-basis__title">專題與課程檢核：沒過會怎麼處理</h2>
+  <h2 class="pf-basis__title">專題與課程檢核：沒過會怎麼處理</h2>
 
   <details class="pf-basis__block" data-project-stages>
     <summary>專題審查流程（點開看，照學校公告順序）</summary>

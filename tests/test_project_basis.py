@@ -66,6 +66,33 @@ def test_project_page_shows_course_note_stages_checks_and_sources(app):
     assert "data-project-basis" not in other  # 作品集頁不放
 
 
+def student_client(app):
+    with app.app_context():
+        user_id = User.query.filter_by(username="fake-stu").one().id
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["user_id"] = user_id
+    return client
+
+
+def test_blocks_are_marked_for_header_question_mark(app):
+    write_cache(app, FAKE_ITEMS + [
+        {"title": "114學年度實習生第二次返校座談會", "url": "https://im.ukn.edu.tw/p/406-1028-9.php", "id": 9},
+        {"title": "114學年度實習成果發表會時程公告", "url": "https://im.ukn.edu.tw/p/406-1028-10.php", "id": 10},
+    ])
+    client = student_client(app)
+    project = client.get("/student/portfolio?category=project").get_data(as_text=True)
+    assert "data-project-basis data-tip-block" in project
+    intern = client.get("/student/portfolio?category=internship").get_data(as_text=True)
+    assert "data-internship-basis data-tip-block" in intern
+    assert "114學年度實習生第二次返校座談會" in intern and "114學年度實習成果發表會時程公告" in intern
+    assert "412-1028-1193" in intern  # 實習申請那一關沒有公告，連到實習表格
+    transcript = client.get("/student/learning-profile").get_data(as_text=True)
+    assert "data-transcript-remedy data-tip-block" in transcript
+    assert "重補修單" in transcript and "補考申請單" in transcript and "成績更正申請書" in transcript
+    assert "daa.ukn.edu.tw" in transcript
+
+
 def test_project_page_without_cache_still_renders(app):
     with app.app_context():
         user_id = User.query.filter_by(username="fake-stu").one().id

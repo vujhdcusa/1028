@@ -250,17 +250,3 @@
 .pf-drop__pick small { color: var(--soft); font-weight: 400; }
 .pf-drop__pick input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .pf-drop__pick:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-/* 實務專題頁：專題關卡、課程檢核、參考依據（2026-12-01） */
-.pf-basis { margin: 0 0 1.25rem; display: grid; gap: .5rem; }
-.pf-basis__course { margin: 0; }
-.pf-basis__title { font-size: 1.1rem; margin: .25rem 0 0; }
-.pf-basis__block { border: 1px solid var(--line, #d6cdbb); border-radius: 10px; padding: 0 14px; background: var(--card, #fff); }
-.pf-basis__block > summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
-.pf-basis__block[open] { padding-bottom: 12px; }
-.pf-basis__lead { margin: 0 0 10px; line-height: 1.6; }
-.pf-basis__stages, .pf-basis__courses, .pf-basis__sources { margin: 0; padding-left: 1.4rem; display: grid; gap: 8px; }
-.pf-basis__stages li, .pf-basis__courses li, .pf-basis__sources li { overflow-wrap: anywhere; line-height: 1.5; }
-.pf-basis__stages li > b { margin-right: .5rem; }
-.pf-basis__stages a, .pf-basis__courses a, .pf-basis__sources a { display: inline-block; padding: 4px 0; }
-.pf-basis__courses ul { margin: 4px 0 0; padding-left: 1.2rem; display: grid; gap: 2px; }
