@@ -1842,7 +1842,9 @@ def evidence_upload(portfolio_id):
     external_url = request.form.get("external_url", "").strip()
     if external_url:
         if _link_error(external_url):
-            return _link_error(external_url), 400
+            session["evidence_link_draft"] = {"link_name": request.form.get("link_name", "")[:150],
+                                              "external_url": external_url[:500]}
+            return _evidence_error(portfolio, f"連結沒有加入：{_link_error(external_url)}（要以 https:// 開頭）。", "project-links-title")
         link_name = (request.form.get("link_name", "").strip() or external_url)[:150]
         link = PortfolioEvidence(
             portfolio_id=portfolio.id,
@@ -1863,17 +1865,17 @@ def evidence_upload(portfolio_id):
         return _after_evidence_upload(portfolio, link_name)
     uploaded = request.files.get("file")
     if not uploaded or not uploaded.filename:
-        return "file is required", 400
+        return _evidence_error(portfolio, "沒有收到檔案或網址：請選一個檔案，或貼上 https:// 開頭的網址。")
+    allowed = _evidence_extensions(portfolio.category)
     try:
-        allowed = _evidence_extensions(portfolio.category)
         safe_name = validate_upload_filename(uploaded.filename, allowed)
-    except ValueError as exc:
-        return render_template("student_input_error.html", message=f"檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。", back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
+    except ValueError:
+        return _evidence_error(portfolio, f"檔案格式不支援，這個分類可以傳：{'、'.join(sorted(allowed))}。")
     content = uploaded.read()
     try:  # 12-01 防呆：空檔、內容和副檔名不符（例如 exe 改名 .pdf）都擋
         input_guard.check_file_content(safe_name, content)
     except ValueError as error:
-        return render_template("student_input_error.html", message=str(error), back_url=url_for("student.portfolio_edit", portfolio_id=portfolio.id)), 400
+        return _evidence_error(portfolio, f"檔案沒有加入：{error}")
     location = storage_service.save(content, owner_id=get_current_user().id, folder="", filename=safe_name)
     evidence = PortfolioEvidence(portfolio_id=portfolio.id, evidence_type="file", display_name=safe_name, file_path=location)
     db.session.add(evidence)
@@ -1938,6 +1940,17 @@ def awards():
     return render_template("student_awards.html", user=user, gallery=award_gallery(user),
                            award_groups=award_cards(user), view=view, competitions=competitions,
                            record_state=portfolio_state)
+
+
+def _evidence_error(portfolio, message, anchor="evidence-title"):
+    """12-02 走查（清單第 24 項）：佐證或連結加不進去時，不再整頁只剩一行字或英文；說明原因後回到原本的頁面。"""
+    flash(message, "error")
+    if request.form.get("return_to") == "list":
+        list_category = request.form.get("list_category")
+        if list_category and list_category == portfolio.category:
+            return redirect(_portfolio_list_url(portfolio.category, _anchor=f"record-{portfolio.id}"))
+        return redirect(url_for("student.portfolio_list", _anchor=f"record-{portfolio.id}"))
+    return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor=anchor))
 
 
 def _after_evidence_upload(portfolio, name):

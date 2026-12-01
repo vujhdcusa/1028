@@ -128,8 +128,9 @@
       </form></li>{% else %}<li>尚未加入連結。</li>{% endfor %}</ul>
     <form method="post" action="{{ url_for('student.evidence_upload', portfolio_id=portfolio.id) }}" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="field">連結名稱<input name="link_name" maxlength="150"></label>
-      <label class="field">{{ "作品網址" if portfolio.category in ("project", "works") else "網址" }}<input type="url" name="external_url" maxlength="500" required></label>
+      {% set link_draft = session.pop("evidence_link_draft", none) or {} %}{# 12-02 走查：網址被擋時把剛填的放回來 #}
+      <label class="field">連結名稱<input name="link_name" maxlength="150" value="{{ link_draft.get('link_name', '') }}"></label>
+      <label class="field">{{ "作品網址" if portfolio.category in ("project", "works") else "網址" }}<small>要以 https:// 開頭</small><input type="url" name="external_url" maxlength="500" required placeholder="https://" value="{{ link_draft.get('external_url', '') }}"></label>
       <button class="button button--small" type="submit">新增連結</button>
     </form>
     {% if portfolio.category in ("project", "works") %}

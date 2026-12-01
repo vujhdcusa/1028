@@ -166,10 +166,11 @@ def test_invalid_evidence_file_shows_chinese_error_and_return_link(tmp_path):
     with app.app_context():
         record_id = Portfolio.query.one().id
     response = client.post(f'/student/portfolio/{record_id}/evidence', data={'file': (io.BytesIO(b'test'), 'bad.exe')}, content_type='multipart/form-data')
-    html = response.get_data(as_text=True)
-    assert response.status_code == 400
-    assert '格式' in html and f'/student/portfolio/{record_id}/edit' in html
-    assert '<html' in html
+    # 12-02 走查第 24 項：回到編輯頁（不再是只有一個返回連結的錯誤頁），訊息仍是中文
+    assert response.status_code == 302
+    assert response.location.endswith(f'/student/portfolio/{record_id}/edit#evidence-title')
+    html = client.get(response.location).get_data(as_text=True)
+    assert '格式' in html and '<html' in html
 
 
 def test_empty_credential_name_shows_error_with_return_link(tmp_path):
