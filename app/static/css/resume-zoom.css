@@ -36,6 +36,16 @@ html.rz-zoom-on .rz-layout > .rz-side { z-index: 85 !important; top: 64px !impor
   flex: none; min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 22px; background: #fff; color: #1e1a16;
   font: inherit; font-weight: 800; cursor: pointer;
 }
+/* 2026-12-01 使用者「切成三步很麻煩」：窄畫面一進來就是放大編輯，上面放「儲存草稿」「下載 Word」「離開」；寬畫面維持「完成」 */
+.rz-zoom-phone { display: none; }
+@media (max-width: 899px) {
+  .rz-zoom-wide { display: none; }
+  .rz-zoom-phone { display: inline-flex; align-items: center; text-decoration: none; }
+  .rz-zoom-bar { justify-content: flex-end; gap: 6px; background: rgba(30, 26, 22, .92); }
+  .rz-zoom-bar__hint { flex: 1 1 auto; min-width: 0; font-size: 12px; }
+  .rz-zoom-done { padding: 0 .75rem; font-size: 14px; }
+  .rz-zoom-bar a.rz-zoom-leave, .rz-zoom-bar a.rz-zoom-leave:visited { order: -1; margin-right: auto; background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .8); }
+}
 
 /* 觸控拖放：跟著手指的小卡，和可以放的格子亮起來 */
 .rz-drag-ghost {

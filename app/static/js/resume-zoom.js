@@ -12,6 +12,7 @@
   if (!paper) return;
   var root = document.documentElement;
   var side = form.querySelector("[data-side]");
+  var narrow = window.matchMedia("(max-width: 899px)");   // 和 resume-phone.css 的窄版寬度一致
 
   // A4 紙寬（210mm）換成像素
   var probe = document.createElement("div");
@@ -27,7 +28,15 @@
 
   var bar = document.createElement("div");
   bar.className = "rz-zoom-bar"; bar.hidden = true;
-  bar.innerHTML = '<span class="rz-zoom-bar__hint" data-rz-zoom-hint>兩指張開放大、捏合縮小；連點兩下回到一頁寬</span><button type="button" class="rz-zoom-done" data-rz-zoom-exit>完成</button>';
+  // 2026-12-01 使用者：「切成三步很麻煩」——窄畫面一進來就是放大編輯，工具列直接放「儲存草稿」「下載 Word」（在表單裡，照原本的送出流程）；
+  // 「完成」只在寬畫面出現（窄畫面沒有三步可以回去）。專五唯讀、專四前試填沒有「儲存草稿」。
+  var canSave = !!form.querySelector('button[name="action"][value="save"]');
+  var hintText = canSave ? "兩指張開放大、捏合縮小；連點兩下回到一頁寬" : "這裡不會存檔，可以下載 Word 看看；兩指可縮放";
+  bar.innerHTML = '<span class="rz-zoom-bar__hint" data-rz-zoom-hint>' + hintText + '</span>' +
+    (canSave ? '<button type="submit" class="rz-zoom-done rz-zoom-phone" name="action" value="save">儲存草稿</button>' : '') +
+    '<button type="submit" class="rz-zoom-done rz-zoom-phone" name="action" value="download">下載 Word</button>' +
+    '<a class="rz-zoom-done rz-zoom-phone rz-zoom-leave" href="/student/dashboard" data-rz-zoom-leave>← 離開</a>' +
+    '<button type="button" class="rz-zoom-done rz-zoom-wide" data-rz-zoom-exit>完成</button>';
   layout.appendChild(bar);
   var hint = bar.querySelector("[data-rz-zoom-hint]");
 
@@ -39,7 +48,7 @@
   function showPercent() {
     hint.textContent = Math.round(scale / fit * 100) + "%";
     clearTimeout(hintTimer);
-    hintTimer = setTimeout(function () { hint.textContent = "兩指張開放大、捏合縮小"; }, 900);
+    hintTimer = setTimeout(function () { hint.textContent = hintText; }, 900);
   }
 
   function enter() {
@@ -66,8 +75,15 @@
   openBtn.addEventListener("click", enter);
   bar.querySelector("[data-rz-zoom-exit]").addEventListener("click", exit);
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && on && !(side && side.classList.contains("is-open"))) exit();
+    if (event.key === "Escape" && on && !narrow.matches && !(side && side.classList.contains("is-open"))) exit();
   });
+  // 窄畫面一進來就放大編輯；轉成寬畫面時退出（轉回窄畫面再進來）
+  function follow() {
+    if (narrow.matches && !on) enter();
+    else if (!narrow.matches && on) exit();
+  }
+  if (narrow.addEventListener) narrow.addEventListener("change", follow); else narrow.addListener(follow);
+  follow();
   window.addEventListener("resize", function () {
     if (!on) return;
     var ratio = scale / fit;
