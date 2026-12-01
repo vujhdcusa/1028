@@ -73,7 +73,7 @@ def confirm(actor, student, confirmed):
     record.teacher_confirmed = bool(confirmed)          # 欄位沿用舊名；現在是「科主任或科辦」確認
     record.teacher_id = actor.id if confirmed else None
     record.teacher_confirmed_at = datetime.now(timezone.utc) if confirmed else None
-    db.session.add(AuditLog(user_id=actor.id, action="staff.transfer_credit.confirm", target_type="user", target_id=student.id,
+    db.session.add(AuditLog(user_id=actor.id, action="staff.transfer_credit.confirm" if confirmed else "staff.transfer_credit.unconfirm", target_type="user", target_id=student.id,
                             detail_json={"confirmed": bool(confirmed)}))
     return record
 

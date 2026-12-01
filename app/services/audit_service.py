@@ -80,6 +80,7 @@ ACTION_LABELS = {
     "staff.assistant_permission": "調整科助權限開關",
     "staff.transfer_student.create": "建立轉學生帳號",
     "staff.transfer_credit.confirm": "確認轉學抵免進度",
+    "staff.transfer_credit.unconfirm": "取消確認轉學抵免進度",
     "student.journey_docx": "匯出五年資料 Word",
     "graduation.check_dates": "設定畢業檢核日期",
     "graduation.course_unknown": "成績有找不到對應科目的課",
@@ -142,6 +143,49 @@ ACTION_LABELS = {
     "passkey.add": "新增通行金鑰",
     "passkey.login": "用通行金鑰登入",
     "passkey.remove": "移除通行金鑰",
+    # 12-02 走查第 30 項：操作紀錄不能出現英文代碼，以下補齊程式裡用到、原本沒有中文名稱的動作
+    "announcement.publish": "發布公告",
+    "announcement.withdraw": "下架公告",
+    "announcement.remind": "導師再提醒學生看公告",
+    "admission.eligibility_rule_updated": "修改二技報考資格規則",
+    "admission_schedule.official_import": "從官方日程表更新招生日程",
+    "autobiography.assistant_rewrite": "自傳小幫手改寫",
+    "autobiography.autosave": "自傳自動存檔",
+    "autobiography.copy": "複製一份自傳",
+    "autobiography.image_add": "自傳加入圖片",
+    "autobiography.manual": "自己動手寫自傳",
+    "autobiography.restore": "還原自傳舊版本",
+    "autobiography.start": "開始寫自傳",
+    "calendar.event_delete": "刪除行事曆行程",
+    "calendar.event_save": "儲存行事曆行程",
+    "graduation_case.status": "畢業門檻案件改狀態",
+    "learning_profile.ocr_completed": "文件辨識完成",
+    "learning_profile.ocr_failed": "文件辨識失敗",
+    "nav_prefs.reset": "側欄排列恢復預設",
+    "nav_prefs.save": "儲存側欄排列",
+    "package.mail": "寄出備審資料",
+    "package.zip_download": "下載備審資料壓縮檔",
+    "package_exclusion.set": "設定備審不放的資料",
+    "package_review.resend_unchanged_blocked": "沒改內容重送被擋下",
+    "portfolio.ai_summary_saved": "儲存經歷 AI 摘要",
+    "staff.school_email.update": "修改教職員學校信箱",
+    "staff.teacher_permission": "調整導師權限開關",
+    "student.class_name.update": "修改學生班級",
+    "student.internship_resume_cloud": "實習履歷存到雲端",
+    "student.internship_resume_docx": "下載實習履歷 Word",
+    "student.internship_resume_save": "儲存實習履歷",
+    "student.internship_resume_upload": "上傳實習履歷",
+    "student.school_email.update": "修改學生學校信箱",
+    "student_profile.admission_year": "修改入學學年度",
+    "student_target.preferences": "調整目標校系志願順序",
+    "system.google_login_settings": "設定 Google 登入",
+    "system.ocr_device_changed": "切換文件辨識使用的裝置",
+    "system.storage_migrate_to_drive": "檔案搬到雲端硬碟",
+    "user.backup_email_admin_verify": "管理員協助驗證備用信箱",
+    "user.backup_email_remove": "移除備用信箱",
+    "user.backup_email_request": "申請設定備用信箱",
+    "user.backup_email_verify": "驗證備用信箱",
+    "user.google_auto_create": "Google 登入自動建立帳號",
 }
 
 
@@ -160,4 +204,5 @@ def record(actor, action, target_type=None, target_id=None, detail=None, commit=
 
 
 def label(action):
-    return ACTION_LABELS.get(action, action)
+    """中文名稱；漏登記的新代碼也不直接秀英文給老師看（12-02 走查第 30 項）。"""
+    return ACTION_LABELS.get(action) or "其他操作"
