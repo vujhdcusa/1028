@@ -133,6 +133,22 @@ def test_gap_question_lists_missing_items_even_without_target(app):
         assert "你的目標校系" not in answer
 
 
+def test_partial_items_say_what_is_still_short(app):
+    """12-02 公開站實測：「學習能力 30%：部分備齊」沒說還差什麼。每一類差在哪要寫出來。"""
+    from app.services.gap_service import _level_hint
+    from app.services.assistant_service import _gap_item_line
+    evidence = {"totals": {"activity": 1}, "scores": [78, 80], "course_count": 6, "expected_courses": 32,
+                "credential_names": ["網頁設計乙級"]}
+    assert _level_hint("activity", 0.5, "學習能力", evidence) == "活動只有 1 筆，2 筆以上才算滿"
+    grade = _level_hint("grades", 0.3, "學習能力", evidence)
+    assert "已確認 6 門課" in grade and "32 門" in grade and "平均 79 分，85 分以上才算滿" in grade
+    assert _level_hint("autobiography", 0.5, "自傳", evidence) == "自傳只有第 1 版，改到第 2 版才算滿"
+    assert _level_hint("activity", 1.0, "學習能力", evidence) == "" and _level_hint("activity", 0, "學習能力", evidence) == ""
+    line = _gap_item_line({"name": "學習能力", "weight": 30, "status": "partial", "have": ["activity"], "missing": [],
+                           "documents": [], "counts": {"activity": 1}, "hints": ["活動只有 1 筆，2 筆以上才算滿"]})
+    assert line == "- 學習能力 30%：部分備齊（你有：活動 1 筆；還差：活動只有 1 筆，2 筆以上才算滿）"
+
+
 def test_comparison_still_sends_both_schools_when_it_goes_to_ai(app):
     """導師問比較時仍交給 AI，兩間學校的校系資料都要送進去。"""
     with app.app_context():

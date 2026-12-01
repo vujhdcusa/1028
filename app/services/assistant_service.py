@@ -415,7 +415,8 @@ def _gap_item_line(item):
     missing = "、".join(ALL_LABELS[k] for k in item["missing"])
     documents = "、".join(ALL_LABELS.get(k, k) for k in item["documents"])
     status = GAP_STATUS_TEXT.get(item["status"], item["status"])
-    detail = [f"你有：{have}" if have else "", f"缺：{missing}" if missing else ""]
+    detail = [f"你有：{have}" if have else "", f"缺：{missing}" if missing else "",
+              "還差：" + "／".join(item.get("hints") or []) if item.get("hints") else ""]
     if item["status"] == "prepare":
         detail.append(f"要準備：{documents}" if documents else "系統看不到這一項，要自己準備文件")
     detail = "；".join(d for d in detail if d)
