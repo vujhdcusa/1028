@@ -657,8 +657,9 @@ def guide_snooze():
 
 def _teacher_class_view():
     """導師四個頁面（工作台、畢業門檻、學生名單、目標校系）共用：班級篩選與整理好的各列資料。"""
+    from app.services.filter_guard import class_grade_order
     user = get_current_user()
-    classes = advised_classes(user)
+    classes = sorted(advised_classes(user), key=class_grade_order)  # 12-02：依年級排，不照字面排
     selected_class = request.args.get("class_name", "").strip()
     if selected_class and selected_class not in classes:
         # 12-02 第二輪防呆（N7）：查看頁帶了不是自己的班，原本整頁 400「資料沒有存」看不懂；改成忽略篩選、顯示全部並說明

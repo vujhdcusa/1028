@@ -82,3 +82,5 @@
 .mchart__col .mchart__pair { flex: none; height: 7rem; display: flex; align-items: flex-end; gap: 3px; width: 100%; justify-content: center; }
 .mchart__colbar { display: block; width: .8rem; min-height: 2px; border-radius: 3px 3px 0 0; opacity: .9; }
 .mchart__collabel { flex: none; height: 5.2rem; overflow: hidden; writing-mode: vertical-rl; font-size: .78rem; line-height: 1.1; }
+/* 12-02 篩選連動：「班級已改回全部」的說明佔整列，不要擠進一個選單的欄寬 */
+.meeting-filter [data-cascade-note] { grid-column: 1 / -1; flex-basis: 100%; margin: 0; }

@@ -21,13 +21,15 @@ def test_chief_students_status_filter_counts_add_up_and_filter_rows(app):  # noq
     chief = login(app_, "chief")
     html = chief.get("/staff/students").get_data(as_text=True)
     counts = counts_of(bar_of(html))
-    assert set(counts) == {"全部", "有缺口", "已達門檻", "資料待確認", "修課中"}
-    assert counts["全部"] == 3 == sum(counts[name] for name in ("有缺口", "已達門檻", "資料待確認", "修課中"))
+    # 12-02 篩選連動：0 位的狀態不列（目前選的保留）
+    assert "全部" in counts and set(counts) <= {"全部", "有缺口", "已達門檻", "資料待確認", "修課中"}
+    assert all(counts[name] for name in counts)
+    assert counts["全部"] == 3 == sum(counts.get(name, 0) for name in ("有缺口", "已達門檻", "資料待確認", "修課中"))
     assert f"共 {counts['全部']} 位" in html
     for label, key in (("有缺口", "gap"), ("已達門檻", "ok"), ("資料待確認", "check"), ("修課中", "progress")):
         page = chief.get(f"/staff/students?status={key}").get_data(as_text=True)
         assert re.search(rf'is-current"[^>]*aria-current="true"[^>]*>{label}', bar_of(page))
-        assert f"共 {counts[label]} 位" in page
+        assert f"共 {counts.get(label, 0)} 位" in page
     # 其他條件保留在連結裡；件數依目前的班級篩選重算
     page = chief.get("/staff/students?class_name=甲班").get_data(as_text=True)
     assert counts_of(bar_of(page))["全部"] == 2 and "class_name=" in bar_of(page)
@@ -36,7 +38,8 @@ def test_chief_students_status_filter_counts_add_up_and_filter_rows(app):  # noq
 def test_chief_students_empty_result_explains_and_offers_a_way_back(app):  # noqa: F811
     app_, _ = app
     html = login(app_, "chief").get("/staff/students?q=不存在的人").get_data(as_text=True)
-    assert 'class="empty-state"' in html and "沒有符合條件的學生" in html and "清除篩選" in html
+    # 12-02 篩選連動：說清楚是哪個條件（搜尋）造成 0 位、怎麼放寬
+    assert 'class="empty-state"' in html and "找不到「不存在的人」" in html and "清除搜尋" in html
     assert "empty-row" not in html
 
 

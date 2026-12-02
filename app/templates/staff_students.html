@@ -37,14 +37,15 @@
   <div class="list-filter" id="student-filter-panel" data-list-filter{% if not filtered %} hidden{% endif %}>
     {# 畢業狀態篩選＋件數（依目前的年級、班級、搜尋條件重算） #}
     {% set ns = namespace(opts=[("", "全部", total_count, url_for("staff.chief_students", grade=grade, class_name=class_name or None, q=query or None))]) %}
-    {% for key, label in statuses.items() %}{% set ns.opts = ns.opts + [(key, label, status_counts[key], url_for("staff.chief_students", grade=grade, class_name=class_name or None, q=query or None, status=key))] %}{% endfor %}
+    {# 12-02：0 位的狀態不列（目前選的保留） #}{% for key, label in statuses.items() %}{% if status_counts[key] or key == status %}{% set ns.opts = ns.opts + [(key, label, status_counts[key], url_for("staff.chief_students", grade=grade, class_name=class_name or None, q=query or None, status=key))] %}{% endif %}{% endfor %}
     {{ status_filter(ns.opts, status, "依畢業狀態篩選") }}
-    <div class="list-filter__fields">
+    {# 12-02 篩選連動：外層用 <form> 包住，filter-cascade.js 才找得到這兩個選單；選單本身仍用 form="student-filter" 跟搜尋一起送出 #}
+    <form class="list-filter__fields" data-cascade-scope onsubmit="return false">
       <label>年級<select name="grade" form="student-filter"><option value="">全部</option>{% for key, label in grades.items() %}<option value="{{ key }}"{% if grade == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-      <label>班級<select name="class_name" form="student-filter"><option value="">全部</option>{% for name in classes %}<option value="{{ name }}"{% if class_name == name %} selected{% endif %}>{{ name }}</option>{% endfor %}<option value="延畢"{% if class_name == "延畢" %} selected{% endif %}>延畢生（不掛班）</option></select></label>
+      <label>班級<select name="class_name" form="student-filter" data-cascade-parent="grade"><option value="">全部</option>{% for option in class_options %}<option value="{{ option.value }}"{% if option.grades %} data-p-grade="{{ option.grades|join('|') }}"{% endif %}{% if class_name == option.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
       <button class="button" type="submit" form="student-filter">套用</button>
       {% if filtered or query %}<a class="button button--line" href="{{ url_for('staff.chief_students') }}">清除</a>{% endif %}
-    </div>
+    </form>
   </div>
   <section class="work-panel list-panel" data-tour="需要處理的排在前面；點姓名看完整資料。" data-tour-order="3">
     <p class="small muted list-count" data-student-count>共 {{ match_count }} 位{% if paged.pages > 1 %}，第 {{ paged.start }}–{{ paged.start + rows|length - 1 }} 位{% endif %}<span class="list-count__sort">・有缺口、資料待確認的排前面</span></p>
@@ -68,7 +69,12 @@
       </table>
     </div>
     {{ pager(paged.page, paged.pages, "staff.chief_students", pager_params) }}
-    {% else %}{{ empty_state("沒有符合條件的學生", "換個年級、班級或關鍵字試試，或清除篩選看全部。", ("清除篩選", url_for("staff.chief_students"))) }}{% endif %}
+    {% else %}{# 12-02 篩選連動：0 位時說是哪個條件造成、怎麼放寬 #}
+    {% if status and total_count %}{{ empty_state("目前條件下沒有「" ~ statuses[status] ~ "」的學生", "符合年級、班級與搜尋的 " ~ total_count ~ " 位學生裡，沒有人是這個畢業狀態。", ("改回全部狀態", url_for("staff.chief_students", grade=grade, class_name=class_name or None, q=query or None))) }}
+    {% elif query %}{{ empty_state("找不到「" ~ query ~ "」", ("在" ~ ((grades[grade] if grade else "") ~ (class_name if class_name else "")) ~ "裡" if grade or class_name else "") ~ "沒有學號或姓名包含這個字的學生。", ("清除搜尋", url_for("staff.chief_students", grade=grade, class_name=class_name or None))) }}
+    {% elif class_name %}{{ empty_state("「" ~ (class_name if class_name != "延畢" else "延畢生") ~ "」目前沒有學生", "這個班（含年級條件）沒有在學學生。", ("改回全部班級", url_for("staff.chief_students", grade=grade))) }}
+    {% elif grade %}{{ empty_state(grades[grade] ~ "目前沒有學生", "沒有入學學年度換算是" ~ grades[grade] ~ "的在學學生。", ("改回全部年級", url_for("staff.chief_students"))) }}
+    {% else %}{{ empty_state("還沒有學生資料", "管理員匯入學生名單後就會出現在這裡。") }}{% endif %}{% endif %}
   </section>
 </section>
 <script src="{{ url_for('static', filename='js/list-toolbar.js') }}" defer></script>

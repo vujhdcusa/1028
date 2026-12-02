@@ -38,8 +38,9 @@
     <form method="get" id="meeting-filter" class="admin-inline-form meeting-filter"{% if not filter_count %} data-collapsed{% endif %} role="search" data-tour="先選分組與範圍，按「篩選」；Excel 用同樣條件。" data-tour-order="1">
       <label>分組<select name="group_by">{% for key, name in group_names.items() %}<option value="{{ key }}"{% if filters.group_by == key %} selected{% endif %}>按{{ name }}</option>{% endfor %}</select></label>
       <label>年級<select name="grade"><option value="">全部</option>{% for key, name in grades.items() %}<option value="{{ key }}"{% if filters.grade == key %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-      <label>班級<select name="class_name"><option value="">全部</option>{% for name in classes %}<option value="{{ name }}"{% if filters.class_name == name %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-      <label>入學學年度<select name="cohort"><option value="">全部</option>{% for year in cohorts %}<option value="{{ year }}"{% if filters.cohort == year %} selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+      {# 12-02 篩選連動：年級 → 入學學年度 → 班級（畫面照原本順序：班級在學年度前面，讓兩個都被改回時說明都留著）；上層改了，下一層只留成立的選項（filter-cascade.js） #}
+      <label>班級<select name="class_name" data-cascade-parent="grade cohort"><option value="">全部</option>{% for option in class_options %}<option value="{{ option.value }}"{% if option.grades %} data-p-grade="{{ option.grades|join('|') }}"{% endif %}{% if option.cohorts %} data-p-cohort="{{ option.cohorts|join('|') }}"{% endif %}{% if filters.class_name == option.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
+      <label>入學學年度<select name="cohort" data-cascade-parent="grade"><option value="">全部</option>{% for item in cohorts %}<option value="{{ item.year }}" data-p-grade="{{ item.grade }}"{% if filters.cohort == item.year %} selected{% endif %}>{{ item.year }}</option>{% endfor %}</select></label>
       <button class="button" type="submit">篩選</button>
     </form>
   </section>

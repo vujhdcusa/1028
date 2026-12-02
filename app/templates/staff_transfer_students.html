@@ -10,11 +10,11 @@
   <header class="work-heading" data-tour="轉學生自填的抵免進度；正式抵免以教務處為準。" data-tour-order="1"><div><h1>轉學生</h1><p>核對轉學生自己填寫的抵免進度，按「確認」表示已核對。轉學抵免不代表學校正式審核結果；轉科案件在左側「轉科案件」。</p></div></header>
   {# 主任端走查 2026-11-26：轉科案件改在側欄「轉科案件」，這頁只處理轉學抵免，不再混放 #}
   {# 固定外框：確認狀態篩選＋件數 #}
-  {% if total_count %}{{ status_filter([
-    ("", "全部", total_count, url_for("staff.transfer_students")),
-    ("pending", "待確認", pending_count, url_for("staff.transfer_students", status="pending")),
-    ("confirmed", "已確認", confirmed_count, url_for("staff.transfer_students", status="confirmed")),
-  ], status, "依確認狀態篩選") }}{% endif %}
+  {# 12-02 篩選連動：0 件的狀態不列（目前選的保留） #}
+  {% if total_count %}{{ status_filter([("", "全部", total_count, url_for("staff.transfer_students"))]
+    + ([("pending", "待確認", pending_count, url_for("staff.transfer_students", status="pending"))] if pending_count or status == "pending" else [])
+    + ([("confirmed", "已確認", confirmed_count, url_for("staff.transfer_students", status="confirmed"))] if confirmed_count or status == "confirmed" else []),
+    status, "依確認狀態篩選") }}{% endif %}
   <section class="work-panel">
     {% if rows %}<div class="table-wrap" data-tour="核對抵免科目後按「確認」；按錯可「取消確認」。" data-tour-order="2"><table class="data-table">
       <thead><tr><th>學號</th><th>姓名</th><th>班級</th><th>抵免進度</th><th>確認</th></tr></thead>

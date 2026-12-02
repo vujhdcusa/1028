@@ -58,3 +58,5 @@
     min-height: 44px; font-size: var(--fs-xs, .8rem); color: var(--muted); }
   .list-table--audit .list-table__uid a, .list-table--audit .list-table__target a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 }
+/* 12-02 篩選連動：說明佔整列 */
+.list-filter__fields [data-cascade-note] { flex-basis: 100%; margin: 0; }

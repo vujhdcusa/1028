@@ -77,10 +77,19 @@
           td.className = "muted text-center py-3";
           td.style.textAlign = "center";
           td.style.padding = "1.5rem";
-          td.textContent = "沒有符合篩選條件的學生。";
           emptyRow.appendChild(td);
           tbody.appendChild(emptyRow);
         }
+        // 12-02 篩選連動：說清楚是哪個條件讓名單變 0 位，以及怎麼放寬
+        var reasons = [];
+        if (query) { reasons.push("搜尋「" + searchInput.value.trim() + "」"); }
+        if (onlyPending) { reasons.push("「只看有待確認」"); }
+        if (window.rosterStatusFilter) { reasons.push("件數卡篩選"); }
+        var classSelect = document.getElementById("teacher-class-filter");
+        var className = classSelect && classSelect.value ? classSelect.value : "";
+        emptyRow.firstChild.textContent = (className ? className + "裡" : "") + "沒有符合" +
+          (reasons.length ? reasons.join("、") : "篩選條件") + "的學生；取消" +
+          (reasons.length > 1 ? "其中一個條件" : "這個條件") + "就會再出現。";
         emptyRow.style.display = "";
       } else if (emptyRow) {
         emptyRow.style.display = "none";

@@ -42,10 +42,10 @@
   <p class="roster-filter-note" data-roster-filter-note hidden>目前篩選：<b data-roster-filter-label></b> <button type="button" class="button button--small button--line" data-roster-filter-clear style="min-height:44px">清除篩選</button></p>
   {# 固定外框：狀態篩選＋件數（2026-11-24 第 6 項）。「待確認」＝有備審資料等導師確認的學生。 #}
   {% set pending_count = class_rows|selectattr("pending")|list|length %}
-  {% if class_rows %}{{ status_filter([
-    ("all", "全部學生", class_rows|length, url_for("main.teacher_roster", class_name=selected_class or None)),
-    ("pending", "待確認", pending_count, url_for("main.teacher_roster", class_name=selected_class or None, pending=1)),
-  ], "pending" if only_pending else "all", "依待確認狀態篩選") }}{% endif %}
+  {# 12-02 篩選連動：「待確認」0 位時不列（目前選的保留） #}
+  {% if class_rows %}{{ status_filter([("all", "全部學生", class_rows|length, url_for("main.teacher_roster", class_name=selected_class or None))]
+    + ([("pending", "待確認", pending_count, url_for("main.teacher_roster", class_name=selected_class or None, pending=1))] if pending_count or only_pending else []),
+    "pending" if only_pending else "all", "依待確認狀態篩選") }}{% endif %}
   <section class="work-panel" id="class-roster" data-class-roster data-tour="點一列或「前往」打開學生資料與審核區。" data-tour-order="7">
     <div class="work-panel__head"><div><h2>本班學生</h2><p>各類資料筆數包含草稿與學生已確認資料；空格代表還沒有資料。標「待確認」的學生有備審資料等你確認。目標校系的準備度依已確認資料和簡章配分估算，不是錄取機率；待補是還沒備齊的資料類別。</p></div></div>
     {% if class_rows %}
