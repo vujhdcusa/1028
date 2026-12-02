@@ -36,3 +36,24 @@ def test_page_the_role_can_open_is_still_restored():
     app = make_app()
     assert login_to(app, "111534999", "/student/targets").headers["Location"].endswith("/student/targets")
     assert "/admin/" not in login_to(app, "tea", "/admin/maintenance").headers["Location"]
+
+
+def test_account_with_chinese_is_refused_before_lookup():
+    """12-02 使用者：帳號欄打得進「我我燦燦燦」。伺服器先擋下並用中文說明，不算進猜密碼次數。"""
+    app = make_app()
+    client = app.test_client()
+    res = client.post("/login", data={"username": "我我燦燦燦", "password": PASSWORD})
+    assert res.status_code == 400 and "只能打英文字母和數字" in res.get_data(as_text=True)
+    ok = client.post("/login", data={"username": "111534999", "password": PASSWORD})
+    assert ok.status_code == 302
+
+
+def test_login_page_shows_forgot_link_and_account_rule():
+    html = make_app().test_client().get("/login").get_data(as_text=True)
+    assert "data-forgot-link" in html and "忘記密碼？用信箱收驗證碼重設" in html
+    assert 'pattern="[A-Za-z0-9._@\-]+"' in html and "data-login-account-error" in html
+
+
+def test_forgot_password_refuses_chinese_account():
+    res = make_app().test_client().post("/forgot-password", data={"username": "我我燦燦燦"})
+    assert res.status_code == 400 and "只能打英文字母和數字" in res.get_data(as_text=True)

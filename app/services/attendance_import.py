@@ -10,7 +10,18 @@ import pypdfium2 as pdfium
 
 LABELS = ("曠課", "遲到", "事假", "病假", "生理假", "心理假", "公假", "喪假", "產假", "婚假",
           "疫苗假", "應上課 1/3 總時數", "至今缺課總時數")
-ABSENCE_LABELS = LABELS[:-2]
+ABSENCE_LABELS = LABELS[:-2]   # 12-02 使用者：全部假別都存、都顯示；導師預警、實習履歷都用這一份，不各自挑幾種
+
+
+def absence_sum(totals):
+    """一個學期所有假別（ABSENCE_LABELS 全部 11 種）加起來；讀不成數字的略過。"""
+    total = 0
+    for label in ABSENCE_LABELS:
+        try:
+            total += int((totals or {}).get(label) or 0)
+        except (TypeError, ValueError):
+            continue
+    return total
 HOURS_LABELS = LABELS[-2:]
 EXCEPTION_PREFIX = "exception_"
 EXCEPTION_TOTALS = "exception_totals"

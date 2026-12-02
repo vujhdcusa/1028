@@ -11,8 +11,7 @@ from app.services import attendance_import
 from app.services.internship_resume_draft import ABSENCE_ROWS
 
 # 履歷表格的列 → 缺曠合計裡對應的項目名稱（總計由各項加總）
-_ROW_SOURCE = {"曠課": "曠課", "遲到": "遲到", "事假": "事假", "病假": "病假", "生理假": "生理假",
-               "公假": "公假", "喪假": "喪假"}
+_ROW_SOURCE = {label: label for label in ABSENCE_ROWS if label != "總計"}   # 12-02：全部假別
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 _ROW_TOLERANCE = 0.6  # 同一行的文字：垂直中心差距小於行高的這個比例
 
@@ -92,7 +91,7 @@ TOTAL_LABEL = "至今缺課總時數"  # 學校查詢畫面上的累計總時數
 
 
 def rows_from_totals(totals_by_label, term_text="", overall=None):
-    """把 {項目: 時數} 轉成履歷表格 8 格（照 ABSENCE_ROWS 順序，每格寫成「N節」）。
+    """把 {項目: 時數} 轉成履歷表格每一格（照 ABSENCE_ROWS 順序，每格寫成「N節」）。
 
     總計：只用學校畫面的「至今缺課總時數」（跟老師給的範例一致，不是各項相加）；
     讀不到就留空，請學生對照學校畫面自己填。

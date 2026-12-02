@@ -33,6 +33,9 @@ def start_submit():
     username = request.form.get("username", "").strip()
     if not username:
         return _page("account", 400, error="請輸入帳號。")
+    from app.routes.main import ACCOUNT_PATTERN, BAD_ACCOUNT   # 12-02：和登入頁同一條帳號規則
+    if not ACCOUNT_PATTERN.fullmatch(username):
+        return _page("account", 400, error=BAD_ACCOUNT)
     reset.clear()
     result, wait = reset.request_code(username, "school")
     if result != reset.OK:

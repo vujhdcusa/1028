@@ -1223,6 +1223,10 @@ def ai_settings_page():
         for name in ai_gateway.PROVIDERS:
             if request.form.get(f"enabled_{name}"):
                 rows.append((request.form.get(f"order_{name}", type=int) or 99, name))
+        if not rows:
+            # 12-02：全部取消勾選原本照存，畫面還說「之後會照這個順序」；至少要留一家，要停用 AI 請到功能開關
+            return render_template("admin_ai.html", user=get_current_user(), providers=ai_gateway.status(),
+                                   message="沒有儲存：至少要勾選一家 AI。要暫停 AI 功能，請到「AI 總覽」逐項關閉。"), 400
         ai_gateway.save(get_current_user(), [name for _order, name in sorted(rows)],
                         {name: request.form.get(f"model_{name}", "") for name in ai_gateway.PROVIDERS})
         message = "已儲存。之後呼叫 AI 會照這個順序，前一家不能用就自動換下一家。"

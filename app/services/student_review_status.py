@@ -36,8 +36,9 @@ def returned_programs(student):
     for review in (PackageReview.query.filter_by(student_id=student.id)
                    .order_by(PackageReview.requested_at.asc(), PackageReview.id.asc())):
         latest[review.rule_version_id] = review
-    targets = (StudentTarget.query.filter_by(student_id=student.id, is_favorite=False)
-               .order_by(StudentTarget.preference_rank, StudentTarget.id).all())
+    # 12-02：照志願序排（第 1 志願在前，插大與舊學年度在後）；原本照名次排，沒有名次的會排到第 1 志願前面
+    from app.services import target_preferences
+    targets = [row for row, _rank in target_preferences.display_rows(student)]
     return [target.program for target in targets
             if target.program and latest.get(target.rule_version_id) is not None
             and latest[target.rule_version_id].status == "needs_revision"]

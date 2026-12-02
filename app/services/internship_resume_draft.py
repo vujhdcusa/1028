@@ -23,7 +23,10 @@ OUTPUT_TYPE = "internship_resume_draft"
 CONDUCT = ["優", "甲", "乙", "丙", "丁"]
 LANGUAGES = [("lang_en", "英語"), ("lang_ja", "日語"), ("lang_tw", "台語"), ("lang_hk", "客語")]
 LEVELS = ["精通", "中等", "略懂"]
-ABSENCE_ROWS = ["曠課", "遲到", "事假", "病假", "生理假", "公假", "喪假", "總計"]
+# 12-02 使用者：全部假別都要顯示（原本只有 7 種，學校總時數含心理假、疫苗假時，總計會被當成「比各項加起來還多」擋下）
+from app.services.attendance_import import ABSENCE_LABELS as _ALL_ABSENCE
+ABSENCE_ROWS = [*_ALL_ABSENCE, "總計"]
+OLD_ABSENCE_ROWS = ["曠課", "遲到", "事假", "病假", "生理假", "公假", "喪假", "總計"]   # 12-02 以前的草稿順序
 CERT_IMAGE_SLOTS = 8   # 最少顯示幾格
 CONTEST_SLOTS = 8
 CERT_COLUMNS = ["labor", "international", "domestic", "other"]
@@ -71,8 +74,22 @@ def load(student, for_teacher=False):
             if key in base:
                 base[key] = value
         base["include"] = {**empty()["include"], **(base.get("include") or {})}
+        base["absence"] = _upgrade_absence(base.get("absence"))
     auto_fill_images(student, base)
     return base
+
+
+def _upgrade_absence(absence):
+    """舊草稿的缺曠表只有 8 格（7 種假＋總計），照名稱搬到新的位置；格數不對的補空白。"""
+    absence = dict(absence or {})
+    rows = list(absence.get("rows") or [])
+    if len(rows) == len(OLD_ABSENCE_ROWS) and len(rows) != len(ABSENCE_ROWS):
+        old = dict(zip(OLD_ABSENCE_ROWS, rows))
+        rows = [old.get(label, "") for label in ABSENCE_ROWS]
+    absence["rows"] = (rows + [""] * len(ABSENCE_ROWS))[:len(ABSENCE_ROWS)]
+    absence.setdefault("range", "")
+    absence.setdefault("image", "")
+    return absence
 
 
 def _blank(entries, text_key):
@@ -547,6 +564,39 @@ def _page_break(document):
     return paragraph._p
 
 
+def _fill_absence_table(table, values, cells):
+    """12-02：學校格式的表格只有 7 種假＋總計，依「名稱」填（原本照順序填，改成全部假別後會錯位）。
+    格式裡沒有的假別（心理假、產假、婚假、疫苗假）有時數才在「總計」上面插一列。"""
+    from copy import deepcopy
+
+    def label_of(row):
+        row_cells = cells(row)
+        return row_cells[0].text.strip() if row_cells else ""
+
+    def put(row, value):
+        row_cells = cells(row)
+        if len(row_cells) > 1 and value:
+            row_cells[1].paragraphs[0].add_run(value if value.endswith("節") else value + "節")
+
+    rows = list(table.rows)[1:]
+    by_label = {label_of(row): row for row in rows}
+    total_row = by_label.get("總計")
+    for label, value in values.items():
+        if label in by_label:
+            put(by_label[label], value)
+        elif value and total_row is not None and rows:
+            new = deepcopy(rows[0]._tr)
+            total_row._tr.addprevious(new)
+            from docx.table import _Row
+            added = _Row(new, table)
+            for cell in cells(added):
+                for paragraph in cell.paragraphs:
+                    for run in list(paragraph.runs):
+                        run._r.getparent().remove(run._r)
+            cells(added)[0].paragraphs[0].add_run(label)
+            put(added, value)
+
+
 def _place_absence_screenshot(document, student, ref):
     """缺曠記錄：學校空白檔在「查詢區間」下面放了一張別人的範例截圖。學生貼了自己的就換掉它（放在同一個位置、同樣寬度）；
     沒貼就把範例拿掉，免得履歷上出現不是自己的缺曠資料。"""
@@ -684,12 +734,7 @@ def build_docx(student, options, choices, draft):
         for paragraph in document.paragraphs:
             if "查詢區間" in paragraph.text:
                 _set_text(paragraph, f"（查詢區間：{draft['absence']['range']}）")
-    table = document.tables[4]
-    for index, value in enumerate(draft["absence"]["rows"]):
-        if value and index + 1 < len(table.rows):
-            row_cells = cells(table.rows[index + 1])
-            if len(row_cells) > 1:
-                row_cells[1].paragraphs[0].add_run(value if value.endswith("節") else value + "節")
+    _fill_absence_table(document.tables[4], dict(zip(ABSENCE_ROWS, draft["absence"]["rows"])), cells)
     _place_absence_screenshot(document, student, draft["absence"]["image"])
 
     entries = [{"image": c["image"], "text": c["caption"]} for c in draft["contest"] if c["image"] or c["caption"]] \

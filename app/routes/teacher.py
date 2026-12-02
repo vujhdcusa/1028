@@ -235,7 +235,8 @@ def remind_target(student_id, program_id):
     teacher_permissions.require(get_current_user(), "remind")
     teacher = get_current_user()
     student = _student_or_403(teacher, student_id)
-    if not StudentTarget.query.filter_by(student_id=student.id, rule_version_id=program_id).first():
+    # 12-02：只能提醒志願序裡的校系（畫面上只列志願序；改網址帶收藏的校系也不送）
+    if not StudentTarget.query.filter_by(student_id=student.id, rule_version_id=program_id, is_favorite=False).first():
         abort(404)
     message = (request.form.get("message") or "").strip()
     if not message or len(message) > 180:
@@ -408,6 +409,12 @@ def decide_review(review_id):
         abort(400, description="請選擇「確認」或「需要修改」")
     if len(comment) > REVIEW_COMMENT_MAX:  # 12-02 夜間走查（S1-07）：建議 10000 字照存
         abort(400, description=f"修改建議最多 {REVIEW_COMMENT_MAX} 個字，現在是 {len(comment)} 個字。請按上一頁縮短後再送出。")
+    # 12-02：學生已把這個校系移回收藏或刪掉時，這份送審不能再確認或退回（學生名單也不再列它）
+    if not StudentTarget.query.filter_by(student_id=review.student_id, rule_version_id=review.rule_version_id,
+                                         is_favorite=False).first():
+        flash(f"{review.student.display_name} 已把 {review.program.school_name} {review.program.department_name} "
+              "移出志願序（移回收藏或刪除），這份送審不能再確認；等學生重新排進志願序並送審再處理。", "warning")
+        return redirect(url_for("teacher.student_detail", student_id=review.student_id))
     if decision == "needs_revision" and not comment:
         # 按鈕巡檢 T03：沒寫建議就留在原頁，在欄位旁提示，不要換成錯誤頁
         return redirect(url_for("teacher.student_detail", student_id=review.student_id, comment_error=review.id)
@@ -786,7 +793,10 @@ def autobiography_review_shortcut(student_identifier):
         return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=output.id))
     # 11-30 截圖時發現：原本寫 user_id、admission_program、draft_or_create，三個都不存在，打開就 500。
     # 學生還沒有自傳時，交給「依校系打開最新一版」的頁面處理（那裡會說明還沒有自傳）。
-    target = StudentTarget.query.filter_by(student_id=student.id, is_favorite=False).order_by(StudentTarget.id).first()
+    # 12-02 使用者：原本挑最早加入的目標，不是第 1 志願；改用和導師名單同一份順序（志願序第 1 個優先）
+    from app.services import target_preferences
+    shown = target_preferences.display_rows(student)
+    target = shown[0][0] if shown else None
     if target:
         return redirect(url_for("teacher.autobiography_latest", student_id=student.id, program_id=target.rule_version_id))
     abort(404)

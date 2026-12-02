@@ -1,3 +1,4 @@
+import re
 import hmac
 from datetime import datetime, timezone
 from functools import wraps
@@ -121,6 +122,11 @@ def retry_expired_login():
     return _render_portal(portal, 400, error="登入頁已過期，請重新登入。")
 
 
+# 12-02 使用者：帳號欄打得進中文（例如「我我燦燦燦」）。帳號只會是學號或英數字帳號（含信箱格式），其他字元先擋下並說明
+ACCOUNT_PATTERN = re.compile(r"[A-Za-z0-9._@-]+")
+BAD_ACCOUNT = "帳號只能打英文字母和數字（學生請填學號），不能有中文、空白或其他符號。"
+
+
 def _posted_credentials():
     username = request.form.get("username", "").strip()
     user = User.query.filter_by(username=username).first() if len(username) <= 100 else None
@@ -136,6 +142,8 @@ def _shared_login():
     """
     from app.services import login_guard
     user, username, password = _posted_credentials()
+    if username and not ACCOUNT_PATTERN.fullmatch(username):
+        return _render_portal("login", 400, error=BAD_ACCOUNT)
     is_admin = bool(user and user.role == "admin")
     # 12-01：伺服器電腦上直接開的管理員不受鎖定（見 login_guard 開頭說明）；其他身分照舊
     local = is_admin and login_guard.server_local()

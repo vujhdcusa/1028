@@ -226,11 +226,14 @@ def test_password_word_gets_a_clear_message(tmp_path):
             internship_uploads.save(student, upload)
 
 
+TOTAL = f"abs_{len(__import__('app.services.internship_resume_draft', fromlist=['x']).ABSENCE_ROWS) - 1}"  # 12-02：總計在最後一格
+
+
 @pytest.mark.parametrize("values, ok", [
-    ({"abs_0": "3", "abs_1": "2", "abs_7": "5"}, True),
-    ({"abs_0": "3", "abs_1": "2", "abs_7": "4"}, True),       # 遲到不一定算進總計
-    ({"abs_0": "3", "abs_1": "2", "abs_7": "100"}, False),    # 總計比各項加起來多
-    ({"abs_0": "3", "abs_7": "1"}, False),                    # 總計比其中一項少
+    ({"abs_0": "3", "abs_1": "2", TOTAL: "5"}, True),
+    ({"abs_0": "3", "abs_1": "2", TOTAL: "4"}, True),       # 遲到不一定算進總計
+    ({"abs_0": "3", "abs_1": "2", TOTAL: "100"}, False),    # 總計比各項加起來多
+    ({"abs_0": "3", TOTAL: "1"}, False),                    # 總計比其中一項少
     ({"abs_0": "-5"}, False), ({"abs_0": "很多"}, False), ({"abs_0": "1.5"}, False), ({"abs_0": "999999"}, False),
     ({"abs_0": ""}, True),
 ])
@@ -245,7 +248,7 @@ def test_absence_hours_are_checked_on_the_server(values, ok):
 
 def test_absence_accepts_the_unit_the_page_adds_and_credits_are_checked():
     from app.services import internship_resume_draft
-    internship_resume_draft.check_absence({"abs_0": "3節", "abs_1": "2節", "abs_7": "5節"})
+    internship_resume_draft.check_absence({"abs_0": "3節", "abs_1": "2節", TOTAL: "5節"})
     internship_resume_draft.check_credits({"credit_3-1": "2", "credit_4-0": "1.5", "credit_5-2": "", "credit_6-1": "3/3"})
     for bad in ("-3", "21", "abc", "1.25", "3/3/3", "3/-1"):
         with pytest.raises(ValueError):

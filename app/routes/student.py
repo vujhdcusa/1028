@@ -376,9 +376,10 @@ def _learning_profile_page(kind):
                 for c in items:
                     if c.source_document and c.source_document not in docs:
                         docs.append(c.source_document)
+                crop_doc = next((d for d in docs if grade and term and _term_boxes(d, grade, term)), None)
                 terms.append({"key": f"tr-{grade or 0}-{term}", "label": term_names[term], "courses": items,
                               "average": round(sum(scores) / len(scores)) if scores else None,
-                              "credits": credits, "docs": docs})
+                              "credits": credits, "docs": docs, "grade": grade, "term": term, "crop_doc": crop_doc})
             tr_groups.append((names[grade], terms))
     view = "list" if request.args.get("view") == "list" else "card"
     return render_template(
@@ -1119,6 +1120,46 @@ def learning_profile_course_source(document_id, course_index):
     return _source_crop_response(document, page_number, bbox, rotation, input_rotation=result.get("input_rotation", 0))
 
 
+def _term_boxes(document, grade, term):
+    """12-02 使用者：學期視窗的原圖沒對準那一學期。回傳 (頁碼, 合併後的框, 轉向)，找不到回傳 None。
+    用辨識結果裡這個年級、這個學期每門課的位置（和確認頁「原圖這一列」同一份資料），合併成一個框。"""
+    result = (document.extraction.result_json if document.extraction else None) or {}
+    wanted_term = {1: ("第一學期", "上", "1"), 2: ("第二學期", "下", "2")}.get(term, ())
+    rows = {}   # (頁, 轉向) → [(框, 是不是這一學期)]
+    for course in result.get("courses") or []:
+        level = str(course.get("grade_level") or "")
+        bbox, page = course.get("source_bbox"), course.get("source_page")
+        if (level[:1] != str(grade) or type(page) is not int or not isinstance(bbox, (list, tuple)) or len(bbox) != 4
+                or any(type(v) not in (int, float) or not math.isfinite(v) for v in bbox)):
+            continue
+        mine = str(course.get("semester") or "") in wanted_term
+        rows.setdefault((page, course.get("source_rotation", 0) or 0), []).append((bbox, mine))
+    rows = {key: items for key, items in rows.items() if any(mine for _box, mine in items)}
+    if not rows:
+        return None
+    # 裁整個學年欄（上下學期都在同一欄），這一學期的列另外標出來；只有一門課時也看得到上下文
+    (page, rotation), items = max(rows.items(), key=lambda kv: sum(mine for _b, mine in kv[1]))
+    boxes = [b for b, _mine in items]
+    box = [min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)]
+    if box[2] <= box[0] or box[3] <= box[1]:
+        return None
+    return page, box, rotation, [b for b, mine in items if mine]
+
+
+@student_bp.get("/student/learning-profile/documents/<int:document_id>/terms/<int:grade>/<int:term>/source")
+@role_required("student")
+def learning_profile_term_source(document_id, grade, term):
+    """學期視窗用：只裁出這份成績單上這個年級、這個學期的那一欄（上下各留一點邊）。"""
+    document = _owned_source_document(document_id)
+    found = _term_boxes(document, grade, term)
+    if not found:
+        abort(404)
+    page, box, rotation, mine = found
+    result = document.extraction.result_json or {}
+    return _source_crop_response(document, page, box, rotation, padding=16,
+                                 input_rotation=result.get("input_rotation", 0), highlights=mine)
+
+
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/credentials/<int:analysis_index>/fields/<field_key>/source")
 @role_required("student")
 def learning_profile_credential_field_source(document_id, analysis_index, field_key):
@@ -1145,7 +1186,7 @@ def learning_profile_credential_field_source(document_id, analysis_index, field_
                                  input_rotation=result.get("input_rotation", 0))
 
 
-def _source_crop_response(document, page_number, bbox, rotation=0, padding=0, input_rotation=0):
+def _source_crop_response(document, page_number, bbox, rotation=0, padding=0, input_rotation=0, highlights=()):
     """把原始檔第 page_number 頁的 bbox 區域（四周留 padding 像素）裁成 PNG 回傳；課程與證照欄位共用。
     input_rotation：辨識當時學生選的方向（位置是在轉過的頁面上量的），舊草稿沒有這個值就是 0。"""
     from app.services.ocr_pipeline import load_document_pages
@@ -1168,7 +1209,17 @@ def _source_crop_response(document, page_number, bbox, rotation=0, padding=0, in
                         abort(400, description="原圖位置超出頁面。")
                     stream = BytesIO()
                     with oriented.crop((left, top, right, bottom)) as crop:
-                        crop.save(stream, format="PNG")
+                        if highlights:   # 12-02 學期視窗：整個學年欄裡，把這一學期的列塗上淡黃底
+                            from PIL import Image, ImageDraw
+                            base = crop.convert("RGBA")
+                            layer = Image.new("RGBA", base.size, (0, 0, 0, 0))
+                            draw = ImageDraw.Draw(layer)
+                            for box in highlights:
+                                rect = (box[0] - left, box[1] - top - 2, box[2] - left, box[3] - top + 2)
+                                draw.rectangle(rect, fill=(255, 214, 0, 70), outline=(214, 120, 0, 255), width=3)
+                            Image.alpha_composite(base, layer).convert("RGB").save(stream, format="PNG")
+                        else:
+                            crop.save(stream, format="PNG")
                     stream.seek(0)
                 finally:
                     if oriented is not page:
@@ -2674,7 +2725,9 @@ def matching_detail(program_id):
 def schedule():
     """招生時程：二技技優甄審的全國日程，以及每個目標校系該看哪裡。"""
     user = get_current_user()
-    targets = StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all()
+    # 12-02：只列志願序（照志願順序），和同一頁的月曆、.ics 行事曆一致；收藏的校系不列
+    from app.services import target_preferences
+    targets = [row for row, _rank in target_preferences.display_rows(user)]
     school_links = load_school_links()
     from app.services import calendar_feed
     calendar_url = url_for("student.calendar_ics", token=calendar_feed.commit_token(user), _external=True)
