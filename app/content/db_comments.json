@@ -847,7 +847,8 @@
    "sha256": "檔案 SHA-256 雜湊值",
    "status": "處理狀態",
    "created_at": "建立時間",
-   "updated_at": "最後更新時間"
+   "updated_at": "最後更新時間",
+   "page_rotation": "頁面旋轉角度（0、90、180、270，學生在預覽時翻轉）"
   }
  },
  "student_calendar_events": {
@@ -916,7 +917,8 @@
    "student_id": "學生使用者識別碼",
    "rule_version_id": "招生規則版本識別碼",
    "selected_at": "選擇時間",
-   "preference_rank": "志願序"
+   "preference_rank": "志願序",
+   "is_favorite": "是否加入收藏（收藏不限數量，志願序另計最多 5 個）"
   }
  },
  "submission_assignments": {
@@ -1145,6 +1147,22 @@
    "two_factor_last_counter": "最後使用的驗證碼時段",
    "created_at": "建立時間",
    "updated_at": "最後更新時間"
+  }
+ },
+ "password_reset_codes": {
+  "name": "忘記密碼驗證碼",
+  "description": "忘記密碼時寄到學校信箱或備用信箱的 6 位數驗證碼，只存雜湊；10 分鐘失效、最多試 5 次",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "user_id": "要重設密碼的使用者",
+   "channel": "寄送管道（學校信箱或備用信箱）",
+   "salt": "雜湊用的隨機鹽值",
+   "code_hash": "驗證碼雜湊值（不存明碼）",
+   "attempts": "已嘗試輸入次數",
+   "created_at": "寄出時間",
+   "expires_at": "失效時間",
+   "used_at": "成功使用時間",
+   "revoked_at": "作廢時間（重寄新碼時舊碼作廢）"
   }
  }
 }
