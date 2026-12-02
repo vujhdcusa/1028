@@ -79,7 +79,7 @@
       <label>學校
         <select name="school" data-filter-key="school" data-filter-school>
           <option value="">全部學校</option>
-          {% for point in map_points|sort(attribute="school.name") %}<option value="{{ point.school.name }}" data-label="{{ point.school.name }}" data-region="{{ point.region }}"{% if point.school.name == school_filter %} selected{% endif %}>{{ point.school.name }}</option>{% endfor %}
+          {% for point in map_points|sort(attribute="school.name") %}<option value="{{ point.name }}" data-label="{{ point.school.name }}" data-region="{{ point.region }}"{% if point.name == school_filter %} selected{% endif %}>{{ point.school.name }}</option>{% endfor %}
         </select>
       </label>
       {% endif %}

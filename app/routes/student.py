@@ -2339,7 +2339,7 @@ def target_list():
                       or (school_filter and p.school_name != school_filter)}
     filter_hidden_ids = {p.id for p in programs if not target_filters.matches(program_facets[p.id], filter_values)}
     hidden_program_ids = map_hidden_ids | filter_hidden_ids
-    school_card = next((point for point in map_points if point["school"].name == school_filter), None)
+    school_card = next((point for point in map_points if point["name"] == school_filter), None)
     if search_query:
         programs = [p for p in programs if matches_query(p)]
 

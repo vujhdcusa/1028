@@ -144,3 +144,22 @@ def test_matching_hides_zero_count_options_and_explains_empty_result(client):
     assert "不存在科系" not in text   # 0 筆的選項不列
     text = matching(client, q="不存在的學校名稱")
     assert "data-match-empty" in text and "拿掉關鍵字「不存在的學校名稱」" in text
+
+
+def test_school_with_foundation_prefix_is_listed_under_program_name():
+    """12-02 使用者：北部（43）但學校選單加起來只有 36。簡章寫法人全名（長庚學校財團法人長庚科技大學），
+    名錄寫短名，學校選項的值用短名，排行列的 data-school 用全名，算出 0 筆被藏起來。選項的值要用簡章上的校名。"""
+    from app.services import school_directory
+
+    class P:  # 只需要 school_name
+        def __init__(self, name):
+            self.school_name = name
+
+    class S:
+        name, latitude, longitude, region = "長庚科技大學", 25.03, 121.39, "北部"
+        city = website_url = admission_url = checked_on = None
+        department_links = []
+
+    points = school_directory.map_points([P("長庚學校財團法人長庚科技大學")], {"長庚學校財團法人長庚科技大學": S()})
+    assert points[0]["name"] == "長庚學校財團法人長庚科技大學"
+    assert points[0]["school"].name == "長庚科技大學"

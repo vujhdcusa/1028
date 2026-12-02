@@ -36,9 +36,9 @@
         {% include "partials/taiwan_map_paths.html" %}
       </g>
       {% for point in map_points %}
-      <a href="{{ url_for('student.target_list', school=point.school.name, region=point.region, **base_args) }}#school-card"
-         class="school-map__pin{% if point.school.name == school_filter %} is-on{% endif %}{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} is-dim{% endif %}"
-         data-school="{{ point.school.name }}" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"
+      <a href="{{ url_for('student.target_list', school=point.name, region=point.region, **base_args) }}#school-card"
+         class="school-map__pin{% if point.name == school_filter %} is-on{% endif %}{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} is-dim{% endif %}"
+         data-school="{{ point.name }}" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"
          aria-label="{{ point.school.name }}（{{ point.region }}，{{ point.programs|length }} 個校系）">
         <circle class="school-map__hit" cx="{{ point.x }}" cy="{{ point.y }}" r="{{ (8 / map_zoom)|round(2) if map_zoom else 8 }}" data-base-r="8" fill="transparent" pointer-events="all"></circle>
         <circle class="school-map__pulse" cx="{{ point.x }}" cy="{{ point.y }}" r="{{ (9 / map_zoom)|round(2) }}" data-base-r="9"></circle>
@@ -82,7 +82,7 @@
         <select name="school" data-school-select>
           <option value="" data-all-label>{{ region_filter or "全部地區" }}的所有學校</option>
           {% for point in map_points %}
-          <option value="{{ point.school.name }}" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"{% if point.school.name == school_filter %} selected{% endif %}{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} hidden{% endif %}>{{ point.school.name }}（{{ point.school.city }}，{{ point.programs|length }} 個校系）</option>
+          <option value="{{ point.name }}" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"{% if point.name == school_filter %} selected{% endif %}{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} hidden{% endif %}>{{ point.school.name }}（{{ point.school.city }}，{{ point.programs|length }} 個校系）</option>
           {% endfor %}
         </select>
       </label>

@@ -229,7 +229,9 @@ def map_points(programs, schools=None):
     for program in programs:
         school = schools.get(program.school_name)
         if school and school.latitude is not None:
-            grouped.setdefault(school.name, {"school": school, "programs": []})["programs"].append(program)
+            # name 用簡章上的校名（可能是法人全名，例如「長庚學校財團法人長庚科技大學」）：學校選單、篩選、排行的 data-school
+            # 都比對 program.school_name；用名錄短名會對不上，被「0 筆不列」藏起來（12-02 使用者：北部 43 但學校加起來 36）
+            grouped.setdefault(school.name, {"school": school, "name": program.school_name, "programs": []})["programs"].append(program)
     points = []
     for entry in grouped.values():
         x, y = project(entry["school"].longitude, entry["school"].latitude)
@@ -251,7 +253,7 @@ def map_client_data(points, channels, track):
         school = point["school"]
         departments = {link.department_name: link.url for link in school.department_links}
         schools.append({
-            "name": school.name, "region": point["region"], "city": school.city or "",
+            "name": point.get("name") or school.name, "region": point["region"], "city": school.city or "",
             "website": school.website_url or "", "admission": school.admission_url or "",
             "maps": point["maps_url"], "checked": school.checked_on.isoformat() if school.checked_on else "",
             "programs": [{"id": p.id, "dept": p.department_name, "channel": channels.get(p.id, ""),
