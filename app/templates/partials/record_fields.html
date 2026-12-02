@@ -78,6 +78,7 @@
   <span class="field__label" title="點一下自動帶入句型，把「〇〇」改成自己的內容；已經打的字不會被蓋掉">常用範本</span>
   <div class="record-card__actions" data-preset-buttons></div>
 </div>
+<p class="small filter-cascade__note" data-preset-note data-no-tip role="status" hidden></p>
 <script type="application/json" data-presets>{{ presets|tojson }}</script>
 <datalist id="record-title-suggestions"></datalist>
 {% endif %}
@@ -177,8 +178,23 @@
     var first = form.elements.description;
     if (first && touched) first.focus();
   }
+  // 12-02 篩選連動：換類別時，上一個類別範本帶入、還沒改過的句子不適用新類別，清掉並說一句（自己打的字不動）
+  function clearOldPreset() {
+    var cleared = 0;
+    Object.keys(autoFilled).forEach(function (key) {
+      var el = form.elements[key];
+      if (el && el.value === autoFilled[key]) { el.value = ""; cleared += 1; }
+    });
+    autoFilled = {};
+    var note = form.querySelector("[data-preset-note]");
+    if (note) {
+      note.textContent = cleared ? "換了類別，上一個類別範本帶入的 " + cleared + " 欄句子已清掉；你自己打的字沒有動。" : "";
+      note.hidden = !cleared;
+    }
+  }
   form.addEventListener("change", function (e) {
     if (e.target.name !== "category") return;
+    clearOldPreset();
     apply(e.target.value);
     var pick = e.target.closest("[data-cat-pick]");   // 換好類別就收回一行
     if (pick) { pick.querySelector("[data-cat-current]").textContent = e.target.getAttribute("data-label"); pick.open = false; }
