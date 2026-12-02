@@ -21,10 +21,17 @@ VERIFY_SUBJECT = "【資管科學習歷程】請確認你的備用信箱"
 _ADDRESS = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$")
 
 
-def is_valid_address(address, limit=255):
-    """信箱格式是否正確（給其他頁面共用，例如實習履歷）。"""
+def is_valid_address(address, limit=254):
+    """信箱格式是否正確（給其他頁面共用，例如實習履歷）。
+
+    12-02 使用者收到退信：有人把備用信箱填成兩百多個 a＋@x.com，系統照樣寄驗證信。
+    信箱規格（RFC 5321）規定 @ 前面最多 64 字、網域每一段最多 63 字、整個最多 254 字，超過的信箱不可能收得到信。
+    """
     address = (address or "").strip()
-    return len(address) <= limit and bool(_ADDRESS.fullmatch(address))
+    if len(address) > min(limit, 254) or not _ADDRESS.fullmatch(address):
+        return False
+    local, _, domain = address.rpartition("@")
+    return len(local) <= 64 and all(len(part) <= 63 for part in domain.split("."))
 
 
 class InvalidAddress(ValueError):
