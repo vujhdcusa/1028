@@ -20,7 +20,7 @@ def test_phone_chapters_are_not_folded():
 def test_autobiography_focus_mode_hides_topbar_and_has_exit(tmp_path):
     """12-02 使用者：學生趕備審時收起頂端列專心寫，工具列有「退出」。資料僅為合成資料。"""
     css = open("app/static/css/bio-focus.css", encoding="utf-8").read()
-    assert ".topbar" in css and ".v3-tabbar" in css and "--bio-stick-top: 8px" in css
+    assert ".topbar" in css and ".v3-tabbar" in css and "--bio-stick-top: 0px" in css  # 12-03：貼齊最上面，不留 8px 的縫
     assert "--top-h: 0px" not in css  # 全站共用的變數不能改，左側選單標題列會被壓扁
     from tests.test_cloud_storage_routes import login, make_app
     page = login(make_app(tmp_path)).get("/student/autobiography").get_data(as_text=True)
