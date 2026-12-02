@@ -1,0 +1,14 @@
+/* 12-02 使用者：「學生在趕備審資料，上面那個拿掉，讓他們專心；做完按底下這個退出」。
+   備審 A4 編輯頁（有 #bio-a4-panel 時）：收起網站頂端列（搜尋、信件、通知、帳號）和手機底部分頁列，
+   編輯工具列直接黏在畫面最上面；工具列最右邊的「退出」離開。 */
+html:has(body[data-page="student-autobiography"] #bio-a4-panel) .topbar,
+html:has(body[data-page="student-autobiography"] #bio-a4-panel) .v3-tabbar,
+html:has(body[data-page="student-autobiography"] #bio-a4-panel) .v3-files { display: none !important; }
+/* 頂端列不在了，工具列從畫面頂端 8px 開始黏 */
+html:has(body[data-page="student-autobiography"] #bio-a4-panel) { --top-h: 0px !important; }
+html:has(body[data-page="student-autobiography"] #bio-a4-panel) #bio-a4-panel { --top-h: 0px; }
+.f5 .f5-exit { text-decoration: none; }
+/* 手機（≤420px）工具列多了「退出」會超出畫面 33px：拿掉「整頁／100%」切換（手機上看實際 A4 大小本來就不實用；電腦版照舊） */
+@media (max-width: 420px) {
+  body[data-page="student-autobiography"] #bio-a4-panel .f5-top .bio-a4-zoom { display: none !important; }
+}

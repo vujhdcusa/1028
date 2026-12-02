@@ -17,12 +17,28 @@ html[data-theme="dark"] .button--line:hover,
 html[data-theme="dark"][data-ui="student-v2"] .button--line:hover { color: #e3f4f7; }
 
 /* 備審預覽頁「封面的導師建議」的「新增建議」：近黑字在深棕底上（1.21:1） */
+/* 12-02 再修：紙上的 --ink 是黑色，只改字色在導師端會變成黑字深底（1.21:1）。整塊改成淺底深字，和白紙一致 */
+html[data-theme="dark"] .pv-page-advice { background: #fbf4e6 !important; border-color: #c9a86a !important; }
 html[data-theme="dark"] .pv-page-advice,
 html[data-theme="dark"] .pv-page-advice summary,
-html[data-theme="dark"] .pv-page-advice strong { color: var(--ink, #ece3d6) !important; }
+html[data-theme="dark"] .pv-page-advice strong,
+html[data-theme="dark"] .pv-page-advice p,
+html[data-theme="dark"] .pv-page-advice li { color: #2a2118 !important; }
 
 /* 導師學生頁分頁上的小字（例如「1 個校系」）：3.78:1 */
 html[data-theme="dark"] [role="tab"] small { color: var(--ink, #ece3d6); opacity: .9; }
 
 /* 學生首頁清單的分類小字（例如「學習檔案・專五」）在淺色卡片上：2.85:1 → 顏色壓深 */
 html[data-theme="dark"] .desk-list__kind { color: color-mix(in srgb, var(--cat, var(--accent, #7cb8c4)) 45%, #111); }
+
+/* ===== 12-02 使用者：「圖片、字莫名其妙被深色的框蓋住」=====
+   原因：深色模式的顏色套到了白色的紙上（A4 備審、實習履歷、導師看的自傳紙）。紙永遠是白底黑字，
+   紙上的按鈕、標籤要用淺色模式的配色。之後新增深色模式規則，記得紙上要排除（:is(...) 這一串）。 */
+html[data-theme="dark"] :is(.pv-paper, .rz-page, .bio-paper, .pv-page) .button--line {
+  color: #1f4f59; background: #fff; border-color: #2f6672;
+}
+html[data-theme="dark"] :is(.pv-paper, .rz-page, .bio-paper, .pv-page) .button--line:hover { color: #0f2f36; background: #e8f3f5; }
+/* 封面「上傳學校照片／Logo」：黑字在深棕底上（1.21:1） */
+html[data-theme="dark"] .pv-paper .pv-inline-photo { background: #fff; color: #111; border-color: #8a8a8a; }
+/* 備審步驟列：目前這一步（淺底）上的 ⚠ 橘色記號 1.65:1 → 深橘 */
+html[data-theme="dark"] .wb__stage a[aria-current="step"] .wb__mark { color: #8a4e10; }

@@ -347,6 +347,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
     {# W05（2026-11-30）：A4 改整頁一起捲、工具列黏頂、手機章節收合。12-01 走查發現 0c38f5e7 整合時被蓋掉，補回 #}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/autobiography-scroll.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bio-focus.css') }}">
     {# 融合 5 第 1 項（2026-11-26）：上方一列＋左目錄＋中間連續 A4＋右圖示軌與面板。電腦版照設計稿；平板目錄改抽屜；手機圖示軌在下方、面板從下方拉起。 #}
     <div class="bio-paper-workspace f5" data-page="student-portfolio-view" data-f5>
       <nav class="pv-inline-tools bio-paper-actions f5-top" data-inline-writing data-draft-id="{{ paper_data.draft_id }}" aria-label="備審編輯操作">
@@ -409,6 +410,19 @@
             {% endif %}
           </div>
         </div>{% endif %}
+        {# 12-02 使用者：「學生在趕備審資料，上面那個（搜尋、信件、通知、帳號）拿掉讓他們專心，做完按底下這個退出」→ 專心模式。
+           樣式在 css/bio-focus.css；退出回到來的頁面（同網站），沒有就回首頁。 #}
+        <a class="button f5-btn f5-btn--third f5-exit" href="{{ url_for('main.student_dashboard') }}" data-f5-exit aria-label="退出備審編輯">退出</a>
+        <script>
+          /* 退出：從本站別頁進來就回那一頁，否則回首頁 */
+          (function () {
+            var exit = document.querySelector("[data-f5-exit]");
+            try {
+              var from = document.referrer && new URL(document.referrer);
+              if (exit && from && from.origin === location.origin && from.pathname !== location.pathname) exit.href = from.pathname + from.search;
+            } catch (e) { /* 網址格式不對就用首頁 */ }
+          })();
+        </script>
         <button type="button" class="bio-a4-files" aria-controls="bio-a4-materials" aria-expanded="false" hidden>我的資料</button>
       </nav>
       <div id="bio-format-tools" class="bio-format-bar" role="group" aria-label="備審編輯工具" data-bio-format-bar hidden>
