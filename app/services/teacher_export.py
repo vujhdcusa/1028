@@ -153,7 +153,8 @@ def build_class_overview_rows(students):
             "display_name": display_name,
             "class_name": class_name,
             "target_programs_text": target_programs_text,
-            "targets": target_programs,
+            "targets": target_programs,  # 志願序＋插大＋舊學年度；收藏不算（12-02）
+            "favorite_count": len(slots["favorites"]),
             "target_progress": _target_progress(student, journey, targets),
             "autobiography_status": autobiography_status,
             "autobiography_words": autobiography_words,

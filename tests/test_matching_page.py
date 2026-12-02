@@ -66,7 +66,8 @@ def test_matching_tours_explain_search_and_target_selection(site):
     assert 'data-tour="輸入學校或科系，篩選推薦清單。"' in listing
     assert 'data-tour="點校系名稱，查看資格與缺少項目。"' in listing
     assert 'data-tour="核對資格與已符合、缺少的項目。"' in detail
-    assert 'data-tour="想追蹤這個校系時，設為目標。"' in detail
+    # 12-02 收藏與志願序：導覽改說收藏與志願序的差別
+    assert 'data-tour="喜歡就先收藏；確定要申請、要送導師審，再加入志願序。"' in detail
 
 
 def test_matching_detail_shows_have_and_missing(site):
@@ -392,7 +393,7 @@ def test_matching_detail_page_offers_reasons_schedule_and_add_target(site):
     html = _login(site).get(f"/student/matching/{pid}").get_data(as_text=True)
 
     assert "怎麼進這所學校" in html
-    assert "設為目標校系" in html
+    assert "加入志願序" in html and "♡ 加入收藏" in html  # 12-02：原本「設為目標校系」
     assert "查看升學時程" in html
 
 

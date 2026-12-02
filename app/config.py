@@ -117,7 +117,8 @@ class Config:
     # 12-01 使用者：「改成專五也能存」→ 預設 6（五年內都不會變唯讀）；要恢復專五唯讀，在 .env 設成 5
     INTERNSHIP_RESUME_CLOSE_GRADE = int(os.getenv("INTERNSHIP_RESUME_CLOSE_GRADE", "6"))
     # 11-26 使用者：專一起先選目標校系；專五上學期才排二技正式志願順序
-    PREFERENCE_RANK_GRADE = int(os.getenv("PREFERENCE_RANK_GRADE", "5"))
+    # 12-02 使用者定案：每個年級都能排志願序（專三不能排是錯的）→ 預設 1
+    PREFERENCE_RANK_GRADE = int(os.getenv("PREFERENCE_RANK_GRADE", "1"))
     # 11-26 指導老師問「怎麼判斷是資管科」：學號第 4～6 碼是科別代碼，資管科是 534（例如 111534105）。
     # 第一次用學校 Google 登入時，代碼不在這裡的學生不自動建帳號；多個代碼用逗號分開。
     STUDENT_DEPARTMENT_CODES = os.getenv("STUDENT_DEPARTMENT_CODES", "534")

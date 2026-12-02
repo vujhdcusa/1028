@@ -210,8 +210,8 @@ def test_fifth_year_cannot_add_a_sixth_formal_twotech_preference(app):
     response = client.post("/student/targets", data={"program_id": add_programs(app, 1)[0]})
     assert response.status_code == 409
     assert target_count(app) == 5
-    assert "最多 5 個" in response.get_data(as_text=True)
-    assert "二技已選 5／5" in client.get("/student/targets").get_data(as_text=True)
+    assert "志願序最多 5 所" in response.get_data(as_text=True)  # 12-02 改名「志願序」
+    assert "志願序 5／5" in client.get("/student/targets").get_data(as_text=True)
 
 
 def test_third_year_has_the_same_twotech_preference_limit(app):
@@ -243,9 +243,9 @@ def test_old_year_target_does_not_use_a_slot_and_can_be_removed(app):
 
     html = client.get("/student/targets").get_data(as_text=True)
     assert "舊學年度" in html
-    assert "二技已選 0／5" in html
+    assert "志願序 0／5" in html
     assert client.post("/student/targets", data={"program_id": newest_id}).status_code == 302
-    assert "二技已選 1／5" in client.get("/student/targets").get_data(as_text=True)
+    assert "志願序 1／5" in client.get("/student/targets").get_data(as_text=True)
 
     client.post(f"/student/targets/{old_id}/remove")
     assert target_count(app) == 1

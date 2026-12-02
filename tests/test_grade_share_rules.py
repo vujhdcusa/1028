@@ -92,22 +92,24 @@ def test_nav_puts_targets_first(app):
     assert nav.index("目標校系") < nav.index("備審資料") < nav.index("我的五年") < nav.index("我的資料") < nav.index("畢業門檻")
 
 
-def test_preference_ranking_opens_at_grade_five(app):
+def test_preference_ranking_opens_at_every_grade(app):
+    """12-02 使用者定案：每個年級都能排志願序（原本專五才開放，專三不能排是錯的）。"""
     from app.services import student_rules
     with app.app_context():
         stu = User.query.filter_by(username="stu").one()
         profile = StudentProfile.query.filter_by(user_id=stu.id).one()
         profile.admission_year = academic_year_of(date.today()) - 3
         db.session.commit()
-        assert student_rules.can_rank_preferences(stu) is False
+        assert student_rules.can_rank_preferences(stu) is True
         profile.admission_year = academic_year_of(date.today()) - 4
         db.session.commit()
         assert student_rules.can_rank_preferences(stu) is True
     _grade(app, 4)
     client = login(app, "stu")
     page = client.get("/student/targets").get_data(as_text=True)
-    assert "專五上學期再排正式志願順序" in page
-    assert client.post("/student/targets/preferences", data={"move": "up", "move_id": "1"}).status_code == 403
+    assert "專五上學期再排正式志願順序" not in page
+    # 專四也能排：不再回 403（這裡沒有志願，所以是 400 資料不對）
+    assert client.post("/student/targets/preferences", data={"move": "up", "move_id": "1"}).status_code == 400
 
 
 @pytest.mark.usefixtures("resume_closed_from_grade5")  # 12-01 預設改成專五也能存；這裡測專五唯讀的設定

@@ -119,11 +119,17 @@
       {% endif %}
       {% if row.status != "ineligible" %}
       <div class="record-card__actions mt-1">
-        {% if program.id in selected %}
-        {% if added_id == program.id|string %}<p class="flash target-program__added" role="status">已加入目標校系。可以繼續往下加下一間。</p>{% endif %}
-        <a class="button button--small button--line" href="{{ url_for('student.target_gap', program_id=program.id) }}">已是目標校系，看還缺什麼 →</a>
+        {% set twotech = track == "twotech" %}
+        {% if program.id in selected and program.id not in favorite_ids %}
+        {% if added_id == program.id|string %}<p class="flash target-program__added" role="status">{{ "已加入志願序" if twotech else "已加入插大目標" }}。可以繼續往下加下一間。</p>{% endif %}
+        <a class="button button--small button--line" href="{{ url_for('student.target_gap', program_id=program.id) }}">{{ "已在志願序" if twotech else "已是插大目標" }}，看還缺什麼 →</a>
         {% else %}
-        <form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small button--line" type="submit"{% if preference_full %} disabled{% endif %}>{{ ("二技志願已滿" if can_rank else "目標校系已滿") if preference_full else "設為目標校系" }}</button></form>
+        {# 12-02 使用者定案：加入志願序（最多 5 所）＋加入收藏（不限數量） #}
+        {% if added_id == program.id|string %}<p class="flash target-program__added" role="status">已加入收藏。可以繼續往下加下一間。</p>{% endif %}
+        {% if not preference_full or not twotech %}<form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small" type="submit">{{ "加入志願序" if twotech else "加入插大目標" }}</button></form>{% endif %}
+        {% if twotech and program.id in favorite_ids %}<span class="small muted">♥ 已收藏</span>
+        {% elif twotech %}<form method="post" action="{{ url_for('student.target_list') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="list" value="favorite"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="button button--small{{ ' button--line' if not preference_full }}" type="submit">♡ 加入收藏</button></form>{% endif %}
+        {% if twotech and preference_full %}<span class="small muted">志願序已滿 5 所，可以先收藏。</span>{% endif %}
         {% endif %}
       </div>
       {% endif %}

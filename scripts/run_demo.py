@@ -295,7 +295,7 @@ def seed():
         certificate_layout.save_as_evidence_safely(demo_cert)
     program = (AdmissionProgram.query.filter_by(program_code="208003")
                .order_by(AdmissionProgram.admission_year.desc()).limit(1).one())
-    db.session.add(StudentTarget(student_id=classmate.id, rule_version_id=program.id))
+    db.session.add(StudentTarget(student_id=classmate.id, rule_version_id=program.id, preference_rank=1))
     _seed_senior(teacher, program)  # 專五學生：示範產生自傳與修改草稿頁的拖放（2026-11-13，B10）
     # 2026-11-13 不放合成表單：表單由科辦按「從學校網站更新表單」抓真的，沒有的請學生到科辦拿紙本
     db.session.flush()
@@ -413,7 +413,14 @@ def _seed_senior(teacher, program):
     for category, year, semester, title, description in records:
         db.session.add(Portfolio(student_id=senior.id, category=category, school_year=year, semester=semester,
                                  title=title, description=description, status="confirmed"))
-    db.session.add(StudentTarget(student_id=senior.id, rule_version_id=program.id))
+    db.session.add(StudentTarget(student_id=senior.id, rule_version_id=program.id, preference_rank=1))
+    # 12-02 收藏與志願序：張小華另外收藏 2 個資管相關校系（收藏不限數量、不能產生備審，僅為測試資料）
+    from app.services.admission_service import published_programs
+    from app.services.transfer_exam import is_transfer
+    liked = [p for p in published_programs() if p.id != program.id and not is_transfer(p)
+             and "資訊管理" in (p.department_name or "")][:2]
+    for other in liked:
+        db.session.add(StudentTarget(student_id=senior.id, rule_version_id=other.id, is_favorite=True))
     db.session.flush()
     _seed_senior_autobiography(senior, program)
 
@@ -495,7 +502,19 @@ class DemoRequestHandler(WSGIRequestHandler):
 # 既有的展示資料庫是 create_all 建的、沒有遷移紀錄：新版加的欄位在這裡補上（只加可空白的新欄位，不改不刪資料）
 NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE")),  # 2026-11-27 校內公告日期
                "users": (("password_unset", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-11-29 備用密碼
-               "student_profiles": (("deferred_graduation", "BOOLEAN NOT NULL DEFAULT 0"),)}  # 2026-11-29 延畢生
+               "student_profiles": (("deferred_graduation", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-11-29 延畢生
+               "student_targets": (("is_favorite", "BOOLEAN NOT NULL DEFAULT 0"),)}  # 2026-12-02 收藏與志願序
+
+
+def split_preferences_over_limit():
+    """12-02 收藏與志願序：志願序超過 5 所的學生，依原本順序前 5 所留下，其餘改成收藏（不刪資料）。"""
+    from app.services import target_preferences
+    moved = 0
+    for student_id in {row.student_id for row in StudentTarget.query.filter_by(is_favorite=False)}:
+        moved += target_preferences.split_over_limit(db.session.get(User, student_id))
+    db.session.commit()
+    if moved:
+        print(f"志願序超過 5 所：{moved} 筆改成收藏")
 
 
 def _seed_agent_demo():
@@ -684,6 +703,7 @@ def main():
         with app.app_context():
             db.create_all()  # 只補新資料表（例如 11-28 的 user_passkeys），不動既有資料
             add_missing_columns()
+            split_preferences_over_limit()
             mark_deferred_demo()
             ensure_blank_student()
             kept = bool(User.query.filter_by(username="admin").first().two_factor_enabled)
