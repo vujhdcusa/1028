@@ -14,7 +14,8 @@ from app.services.journey_service import CATEGORY_LABELS, build_journey
 # 門檻是 Claude 的提議（2026-11-24），還沒有和科辦核對，畫面一律寫明門檻讓導師自己判斷。
 ABSENCE_ALERT = 30      # 單一學期缺曠合計（節）
 INACTIVE_DAYS = 14      # 幾天沒登入算久未登入
-ABSENCE_ITEMS = ("曠課", "遲到", "事假", "病假", "生理假", "公假", "喪假")
+# 12-02 使用者：原本只加 7 種，心理假、產假、婚假、疫苗假沒算；改用缺曠匯入的完整假別清單
+from app.services.attendance_import import ABSENCE_LABELS as ABSENCE_ITEMS, absence_sum
 CREDIT_ITEMS = ("required_credits", "elective_credits", "total_credits")
 CREDIT_LABELS = {"required_credits": "必修學分", "elective_credits": "選修學分", "total_credits": "總學分"}
 FLAG_LABELS = {
@@ -79,12 +80,7 @@ def _absence(student):
               .order_by(AttendanceSummary.school_year.desc(), AttendanceSummary.semester.desc()).first())
     if latest is None:
         return None
-    total = 0
-    for label in ABSENCE_ITEMS:
-        try:
-            total += int((latest.totals or {}).get(label) or 0)
-        except (TypeError, ValueError):
-            continue
+    total = absence_sum(latest.totals)
     if total < ABSENCE_ALERT:
         return None
     return f"{latest.school_year} 學年第 {latest.semester} 學期缺曠合計 {total} 節，達提醒門檻 {ABSENCE_ALERT} 節"

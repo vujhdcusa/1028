@@ -626,11 +626,13 @@
       if (absenceSuccess) absenceSuccess.textContent = "";
     }
     function applyAbsence(body) {
-      if (!body || !Array.isArray(body.rows) || body.rows.length !== 8) {
+      // 12-02：假別數跟著伺服器的表格（全部假別＋總計），不寫死 8 格
+      var hourInputs = form.querySelectorAll("[data-absence-hour]");
+      if (!body || !Array.isArray(body.rows) || body.rows.length !== hourInputs.length) {
         setAbsenceStatus("回應格式不完整，請再試一次。");
         return false;
       }
-      for (var i = 0; i < 8; i++) {
+      for (var i = 0; i < body.rows.length; i++) {
         var input = form.querySelector("[name='abs_" + i + "']");
         if (input) input.value = formatHours(body.rows[i]);
       }

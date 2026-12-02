@@ -144,7 +144,9 @@ def test_editor_pages_follow_the_school_pdf_layout(app):
     absence = page[start:]
     assert "rz-abs-table" in absence and "貼上缺曠記錄查詢截圖" in absence
     table = absence[absence.index("rz-abs-table"):absence.index("</table>", absence.index("rz-abs-table"))]
-    assert table.count("<tr>") == 9 and table.count("<input") == 8  # 標題列 + 8 個項目，每項一格可填
+    from app.services.internship_resume_draft import ABSENCE_ROWS
+    # 12-02：全部假別＋總計，每項一格可填
+    assert table.count("<tr>") == len(ABSENCE_ROWS) + 1 and table.count("<input") == len(ABSENCE_ROWS)
 
 
 def test_credentials_are_sorted_into_the_school_columns(app):

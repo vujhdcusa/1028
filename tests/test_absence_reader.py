@@ -23,7 +23,9 @@ def test_rows_use_school_total_not_sum_of_rows():
     rows = attendance_import.parse_totals(SAMPLE)
     totals = {k: v for k, v in rows[0].items() if isinstance(v, int)}
     result = absence_reader.rows_from_totals(totals, "1132", overall=totals["至今缺課總時數"])
-    assert result["rows"] == ["0節", "1節", "0節", "4節", "7節", "18節", "20節", "11節"]
+    # 12-02：表格改成全部假別＋總計，照名稱比對（原本 7 種假的值不變）
+    named = dict(zip(absence_reader.ABSENCE_ROWS, result["rows"]))
+    assert {k: named[k] for k in {"曠課": "0節", "遲到": "1節", "事假": "0節", "病假": "4節", "生理假": "7節", "公假": "18節", "喪假": "20節", "總計": "11節"}} == {"曠課": "0節", "遲到": "1節", "事假": "0節", "病假": "4節", "生理假": "7節", "公假": "18節", "喪假": "20節", "總計": "11節"} and len(result["rows"]) == len(absence_reader.ABSENCE_ROWS)
 
 
 def test_total_is_left_blank_when_school_total_missing():
@@ -37,7 +39,9 @@ def test_summary_table_reads_ocr_text_with_variant_characters():
     text = "\n".join([head, labels, "合計 0 1 0 4 7 0 18 20 0 0 0", "該生實習調補課及其他請假：", labels, "合計 0 0 0 0 0 0 0 0 0 0 0"])
     totals, overall, term = absence_reader.parse_summary_table(text)
     result = absence_reader.rows_from_totals(totals, term, overall)
-    assert result["rows"] == ["0節", "1節", "0節", "4節", "7節", "18節", "20節", "11節"] and term == "1132至1141"
+    # 12-02：表格改成全部假別＋總計，照名稱比對（原本 7 種假的值不變）
+    named = dict(zip(absence_reader.ABSENCE_ROWS, result["rows"]))
+    assert {k: named[k] for k in {"曠課": "0節", "遲到": "1節", "事假": "0節", "病假": "4節", "生理假": "7節", "公假": "18節", "喪假": "20節", "總計": "11節"}} == {"曠課": "0節", "遲到": "1節", "事假": "0節", "病假": "4節", "生理假": "7節", "公假": "18節", "喪假": "20節", "總計": "11節"} and len(result["rows"]) == len(absence_reader.ABSENCE_ROWS) and term == "1132至1141"
 
 
 def test_summary_table_without_overall_number_keeps_total_blank():
