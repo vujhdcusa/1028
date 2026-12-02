@@ -34,6 +34,18 @@
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
 }
+/* 12-03 使用者：登入頁紅色提示看不清楚。原因：上面把提示底色換成 var(--card, #f8f4ee)，深色頁面沒有 --card，
+   底色變成淺米色，字卻還是深色主題的淺色字。提示框在這兩種模式下一律用「淺紅底＋深紅字」，深淺主題都讀得到。 */
+@media (prefers-reduced-transparency: reduce) {
+  html:not([data-glass-chosen]) .alert { background: #fdeae5 !important; color: #5c1d12 !important; }
+  html:not([data-glass-chosen]) .alert a { color: #5c1d12 !important; }
+  html:not([data-glass-chosen]) .auth :is(.notice, .flash) { background: #f8f4ee !important; color: #2b2622 !important; }
+}
+@media (prefers-contrast: more) {
+  html .alert { background: #fdeae5 !important; color: #5c1d12 !important; }
+  html .alert a { color: #5c1d12 !important; }
+  html .auth :is(.notice, .flash) { background: #f8f4ee !important; color: #2b2622 !important; }
+}
 /* 增強對比：一律實心 */
 @media (prefers-contrast: more) {
   html, html * {
