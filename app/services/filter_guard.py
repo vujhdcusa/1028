@@ -16,9 +16,10 @@ def reconcile(value, allowed, *, label, parent_text=""):
 
 
 def class_grade_order(name):
-    """班級排序：依名稱裡第一個年級數字（一～五），再依名稱；「延畢生」這類放最後。原本照字面排會變成一、三、二、五、四。"""
+    """班級排序：依名稱裡**最後一個**年級數字（一～五），再依名稱；「延畢生」這類放最後。原本照字面排會變成一、三、二、五、四。
+    取最後一個是因為「五資二孝」開頭的「五」是五專，二才是年級。"""
     text = str(name or "")
-    for char in text:
+    for char in reversed(text):
         if char in GRADE_DIGITS:
             return (GRADE_DIGITS[char], text)
     return (9, text)
