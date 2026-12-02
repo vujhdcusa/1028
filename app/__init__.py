@@ -123,6 +123,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(two_factor_bp)
     from app.routes.account_password import account_password_bp
     app.register_blueprint(account_password_bp)
+    from app.routes.password_reset import password_reset_bp  # 忘記密碼（2026-12-02）
+    app.register_blueprint(password_reset_bp)
     from app.routes.term_review import term_review_bp
     app.register_blueprint(term_review_bp)
     from app.routes.identity import identity_bp  # 2026-11-28 身分組
