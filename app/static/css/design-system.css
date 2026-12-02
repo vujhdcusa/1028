@@ -888,6 +888,10 @@ fieldset.source-pick + .button { max-width: 100%; }
 .img-edit__box:focus-visible { outline: 3px solid var(--accent); }
 .img-edit__tools, .img-edit__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .9rem; }
 .img-edit__actions { justify-content: flex-end; }
+/* 12-02 上傳前調整 PDF：讀取中、錯誤說明與換頁 */
+.img-edit__msg { margin: 0 0 .6rem; padding: .5rem .75rem; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--ink); font-size: var(--fs-sm); }
+.img-edit__pager { display: flex; align-items: center; justify-content: center; gap: .75rem; margin-top: .75rem; font-size: var(--fs-sm); }
+.img-edit__box[hidden], .img-edit__pager[hidden], .img-edit__msg[hidden], .img-edit__tools [hidden], .img-edit__actions [hidden] { display: none; }
 /* 12-01：選 PDF 時在上傳框下面顯示第一頁（components.js 的 showPdf） */
 .dropzone__pdf { margin-top: .6rem; }
 .dropzone__pdf iframe { display: block; width: 100%; height: min(60vh, 420px); border: 1px solid var(--line); border-radius: 12px; background: #fff; }
