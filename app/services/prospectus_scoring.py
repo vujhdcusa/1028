@@ -46,6 +46,13 @@ def official_scoring(program):
     pdf_url = (result.get("pdf_url") or "").strip()
     result["pdf_url"] = pdf_url
     result["link"] = f"{pdf_url}#page={result['page']}" if pdf_url and result["page"] else pdf_url
+    # 12-02：簡章放在雲端硬碟或附件網址會變的（中國科大、世新、北商），來源連學校公告頁，畫面另寫第幾頁
+    link_url = (result.get("link_url") or "").strip()
+    if link_url:
+        result["link"] = link_url
+    result["link_is_page"] = bool(link_url)
+    # 12-02 使用者：不能貼舊的。不是 116 學年度的簡章，畫面要寫清楚查證結果（latest_note）
+    result["outdated"] = result.get("year_status") not in (None, "latest")
     return result
 
 

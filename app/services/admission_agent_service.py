@@ -516,6 +516,17 @@ def _normalize_name(text):
     return re.sub(r"[\s　()（）]|臺北校區|台北校區|桃園校區|臺北|台北|桃園", "", text or "").replace("台", "臺")
 
 
+_SOURCE_YEAR = re.compile(r"(?<!\d)(1[0-9]{2})(?=\s*學年度|enter|_?Reg|/enter|/apply)")
+
+
+def _year_from_source(source):
+    """從來源名稱或網址找出學年度（例如「116學年度…簡章」、…/116/enter/116enter_general.pdf）。
+    只有一個學年度時才回傳，找不到或有兩個以上不同的學年度就回 None（交給 AI 判斷）。"""
+    text = f"{getattr(source, 'name', '') or ''} {getattr(source, 'url', '') or ''}"
+    years = {int(y) for y in _SOURCE_YEAR.findall(text)}
+    return years.pop() if len(years) == 1 else None
+
+
 def _code_by_name(school, department):
     """同校同系（名稱去掉空白、括號、校區）已經有校系時，回傳它的志願代碼；找不到或不只一個就回 None。"""
     school_key, dept_key = _normalize_name(school), _normalize_name(department)
@@ -567,6 +578,10 @@ def extract_programs(change, requester, generate=None):
             year = int(raw.get("admission_year"))
         except (TypeError, ValueError):
             year = 0
+        # 12-02：AI 曾把 116enter_general.pdf 的 208003 寫成 117 學年度。來源網址或名稱看得出學年度時，以來源為準
+        source_year = _year_from_source(source)
+        if source_year:
+            year = source_year
         # 簡章附錄的志願代碼常印成「--」，AI 還可能自己編一個（11-11 實測編出 108001）：
         # 學校＋科系對得到已有的校系，就一律用已有的代碼
         code = _code_by_name(str(raw.get("school_name", "")), department) or code

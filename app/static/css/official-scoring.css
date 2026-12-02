@@ -17,3 +17,6 @@
 .official-scoring__bonus { margin: .4rem 0 0; }
 .official-scoring__bonus a { display: inline-flex; align-items: center; min-height: 44px; }
 .official-scoring__source p a { display: inline-flex; align-items: center; min-height: 44px; }
+/* 12-02：不是 116 學年度簡章時的查證說明（尚未公告／116 沒招這個校系），一直顯示、不收進「?」 */
+.official-scoring__year { margin: 0 0 .5rem; padding: .45rem .6rem; border-left: 4px solid var(--warn, #b7791f); background: rgb(183 121 31 / 14%); color: inherit; font-weight: 600; overflow-wrap: anywhere; }
+.official-scoring__year .muted { display: inline; }

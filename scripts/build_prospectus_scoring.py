@@ -657,6 +657,17 @@ MANUAL_CROPS = {
     "TRF-NUTC-CSIE-N-2|115": {"clips": [(13, (90, 74, 548, 222)), (13, (90, 556, 548, 585))], "note": "截項目說明與表頭＋本系那一列（四技二年級欄）"},
     "NIGHT-TKM-BA|115": {"clips": [(12, (70, 108, 550, 304))]},
     "NIGHT-HDUT-CSIE|115": {"clips": [(9, (55, 715, 540, 784))]},
+    # 12-02：宏國德霖 116 學年度二技進修部單招簡章（2026-11-26 公告）；計分公式在 PDF 第 9 頁（印第 6 頁）
+    "NIGHT-HDUT-CSIE|116": {"clips": [(9, (55, 708, 540, 784))]},
+    # 12-02：東吳 115 暑轉簡章；自動找頁會停在索引頁，指定分則頁（"page"）
+    "TRF-SCU-IM-2|115": {"page": 26, "clips": [(26, (27, 136, 572, 276)), (26, (27, 578, 572, 626))],
+                         "note": "資訊管理學系二年級考筆試「計算機概論×1」（簡章印第 17 頁），沒有書審配分"},
+    "TRF-SCU-IM-3|115": {"page": 30, "clips": [(30, (45, 38, 552, 78)), (30, (45, 438, 552, 556))],
+                         "note": "簡章寫「資料審查×1」，是唯一一項，等於系統的資料審查 100%（簡章印第 21 頁）"},
+    "TRF-SCU-DS-2|115": {"page": 30, "clips": [(30, (45, 38, 552, 78)), (30, (45, 558, 552, 676))],
+                         "note": "簡章寫「資料審查×1」，是唯一一項，等於系統的資料審查 100%（簡章印第 21 頁）"},
+    "TRF-SCU-DS-3|115": {"page": 30, "clips": [(30, (45, 38, 552, 78)), (30, (45, 558, 552, 676))],
+                         "note": "簡章寫「資料審查×1」，是唯一一項，等於系統的資料審查 100%（簡章印第 21 頁）"},
     "DAY-YT-IM|115": {"clips": [(9, (55, 384, 541, 672))]},
     "DAY-YT-BA|115": {"clips": [(9, (55, 384, 541, 672))]},
 }
@@ -704,6 +715,7 @@ def confidence_of(program, dept_hit, item_hits, weight_hits, weights_match, hint
 
 
 TECH_BONUS_KEY = "_technical_bonus|116"
+KEEP_FIELDS = ("year_status", "checked_at", "latest_note", "last_year_published", "link_url")
 TECH_BONUS_URL = "https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf"
 
 
@@ -790,6 +802,11 @@ def build(only=None, skip_download=False, pdf_dir=None, refresh=False):
                 page_cache[pdf_path] = (loaded, page_rects, printed_page_map(loaded, [r.height for r in page_rects]))
             pages, rects, printed_map = page_cache[pdf_path]
             score, page, dept_hit, item_hits, weight_hits, printed = locate(program, pages, printed_map)
+            forced = (MANUAL_CROPS.get(key) or {}).get("page")
+            if forced:  # 人工指定頁（自動找頁停在索引頁之類的情況）
+                page = next(p for p in pages if p.page_no == forced)
+                _, dept_hit, item_hits, weight_hits = score_page(page, program)
+                printed = printed_map.get(page.page_no)
             hints = printed_page_hints(program["note"])
             hint_ok = (printed in hints) if (hints and printed) else bool(not hints)
             _, weights_match = weights_on_page(program, page.text)
@@ -838,6 +855,10 @@ def build(only=None, skip_download=False, pdf_dir=None, refresh=False):
                 notes.append(EXTRA_NOTES[key])
             entry["image"] = f"img/prospectus/{filename}"
             entry["note"] = "；".join(notes)
+        # 12-02：學年度查證（year_status 等）和人工補的截圖、連結由人工維護，重做截圖時保留
+        for keep in KEEP_FIELDS:
+            if keep in result.get(key, {}):
+                entry[keep] = result[key][keep]
         result[key] = entry
         print(key, entry["page"], entry["confidence"], entry["note"][:60], flush=True)
 
