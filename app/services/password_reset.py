@@ -223,6 +223,8 @@ def request_code(username, channel="school"):
     if last is not None and now - last < RESEND_SECONDS:
         data["sent"] = sent
         _save(data)
+        audit_service.record(None, "password_reset.limited", "user", user.id if user else None, {"limit": "60s"})
+        db.session.commit()
         return TOO_SOON, int(RESEND_SECONDS - (now - last)) + 1
     if len(sent) >= HOURLY_LIMIT or len(_recent_db_times(user)) >= HOURLY_LIMIT:
         data["sent"] = sent

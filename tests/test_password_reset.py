@@ -408,3 +408,18 @@ def test_migration_creates_and_removes_reset_table(tmp_path):
     with app.app_context():
         assert "password_reset_codes" not in inspect(db.engine).get_table_names()
         db.engine.dispose()
+
+
+def test_wrong_code_after_backup_keeps_backup_wording(clock, outbox):
+    app = make_app()
+    client = app.test_client()
+    ask(client)
+    clock.tick(61)
+    client.post("/forgot-password/backup")
+    page = enter(client, "000000" if code_of(outbox[-1]) != "000000" else "111111").get_data(as_text=True)
+    assert 'data-forgot-sent="backup"' in page and "data-forgot-backup-link" not in page
+
+
+def test_key_text_not_folded_into_help_tip():
+    app = make_app()
+    assert 'class="auth__card" data-no-tip' in app.test_client().get("/forgot-password").get_data(as_text=True)
