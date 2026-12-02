@@ -3,6 +3,7 @@
 {% set track_word = "插大" if track == "transfer" else "二技" %}
 {% from "partials/weight_pie.html" import weight_pie %}
 {% from "partials/official_scoring.html" import official_scoring %}
+{% from "partials/program_notice.html" import program_notice, program_notice_tag %}
 {% if all_program_count %}
 <section class="target-explorer" aria-labelledby="target-explorer-title" data-target-mode="{{ explorer_mode }}" data-list-url="{{ url_for('student.target_list', track=track) }}">
   <div class="target-explorer__head">
@@ -275,12 +276,13 @@
       <li data-region="{{ program_region.get(program.id, '') }}" data-school="{{ program.school_name }}" data-readiness="{{ gap.readiness if gap.readiness is not none else '' }}" data-missing="{{ hint.missing }}" data-next="{{ hint.next }}" data-gain="{{ hint.gain }}"{% for name, value in program_facets[program.id].items() %} data-f-{{ name }}="{{ value }}"{% endfor %}{% if program.id in map_hidden_ids %} data-map-off{% endif %}{% if program.id in filter_hidden_ids %} data-filter-off{% endif %}{% if is_hidden %} hidden{% endif %}>
         <details class="target-program" id="target-program-{{ program.id }}"{% if program_filter == program.id|string or (added_program|default("")) == program.id|string %} open{% endif %}>
           <summary class="target-ranking__row target-program__summary">
-            <span class="target-ranking__name">{{ weight_pie(gap, mini=True) }}<span class="target-ranking__number">{{ shown.n if not is_hidden else loop.index }}.</span> {{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span>{% if program.id in home_program_ids %} <span class="tag">本科</span>{% endif %}{% if chosen %} <span class="tag tag--info">{{ "志願序" if track == "twotech" else "已選" }}</span>{% elif favorite %} <span class="tag" data-favorite-tag>♥ 已收藏</span>{% endif %}</span>
+            <span class="target-ranking__name">{{ weight_pie(gap, mini=True) }}<span class="target-ranking__number">{{ shown.n if not is_hidden else loop.index }}.</span> {{ program.school_name }} {{ program.department_name }} <span class="target-ranking__channel">{{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}</span>{% if program.id in home_program_ids %} <span class="tag">本科</span>{% endif %}{{ program_notice_tag(program) }}{% if chosen %} <span class="tag tag--info">{{ "志願序" if track == "twotech" else "已選" }}</span>{% elif favorite %} <span class="tag" data-favorite-tag>♥ 已收藏</span>{% endif %}</span>
             <strong class="target-ranking__value">{{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}</strong>
             <span class="target-ranking__bar" role="img" aria-label="{{ program.school_name }} {{ program.department_name }} {{ channels[program.id] }}準備度 {{ gap.readiness ~ '%' if gap.readiness is not none else '無法計算' }}"><span style="width: {{ gap.readiness or 0 }}%"></span></span>
             <span class="target-program__hint" title="查看採計與操作" aria-label="查看採計與操作">展開 ↓</span>
           </summary>
           <div class="target-program__detail">
+            {{ program_notice(program) }}
             {% if (added_program|default("")) == program.id|string and (chosen or favorite) %}<p class="flash target-program__added" role="status">{{ "已加入收藏" if favorite else ("已加入志願序" if track == "twotech" else "已加入插大目標") }}。可以繼續加下一個，或按「看還缺什麼」。</p>{% endif %}
             {# 12-02 走查（清單第 19 項）：展開後卡片高 3330px，按鈕移到展開後第一行 #}
             {# 12-02 使用者定案：「設為目標校系」改成「加入志願序」（主要，最多 5 所）＋「加入收藏」（次要，不限數量） #}
@@ -319,10 +321,11 @@
               </ul>
               {# 12-02 使用者決定：附簡章官方配分的頁碼連結與截圖；上面已列配分，這裡不再畫一次表 #}
               {{ official_scoring(program, table=False, with_css=False) }}
-              {% if program.highlights %}
+              {% set plain_highlights = (program.highlights or [])|rejectattr("kind", "equalto", "notice")|list %}
+              {% if plain_highlights %}
               <div class="target-program__highlights" data-highlights>
                 <h4>簡章重點提醒</h4>
-                <ul>{% for h in program.highlights %}<li>{{ h.text }}{% if h.page %}<small class="muted">（{{ h.page }}）</small>{% endif %}</li>{% endfor %}</ul>
+                <ul>{% for h in plain_highlights %}<li>{{ h.text }}{% if h.page %}<small class="muted">（{{ h.page }}）</small>{% endif %}</li>{% endfor %}</ul>
               </div>
               {% endif %}
               {% include "partials/portfolio_tips.html" %}

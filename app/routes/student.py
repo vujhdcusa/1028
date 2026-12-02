@@ -2229,7 +2229,7 @@ def target_list():
     programs = [p for p in all_programs if is_transfer(p) == (track == "transfer")]
     slots = student_rules.target_slots(user)
     track_targets = [t for t in slots["current"] if is_transfer(t.program) == (track == "transfer")]
-    old_targets = [t for t in slots["old"] if is_transfer(t.program) == (track == "transfer")]
+    old_targets = [t for t in slots["old"] + slots["old_favorites"] if is_transfer(t.program) == (track == "transfer")]
     all_program_count = len(programs)
     program_options = sorted(programs, key=lambda p: (p.school_name, p.department_name, p.admission_category or ""))
     channels = {p.id: channel_label(p) for p in programs}

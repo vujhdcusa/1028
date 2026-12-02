@@ -3,6 +3,7 @@
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-targets" %}
 {% from "partials/weight_pie.html" import weight_pie %}
+{% from "partials/program_notice.html" import program_notice %}
 
 {% block title %}目標校系｜資管科智慧學習歷程系統{% endblock %}
 
@@ -187,7 +188,7 @@
     <ul class="plain-list">
       {% for target in old_targets %}
       <li class="record-card__actions">
-        <span>{{ target.program.school_name }} {{ target.program.department_name }}（{{ target.program.admission_year }} 學年度）</span>
+        <div><span>{{ target.program.school_name }} {{ target.program.department_name }}（{{ target.program.admission_year }} 學年度{% if target.is_favorite %}・收藏{% endif %}）</span>{{ program_notice(target.program) }}</div>
         <form method="post" action="{{ url_for('student.target_remove', program_id=target.rule_version_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">刪除</button></form>
       </li>
       {% endfor %}
