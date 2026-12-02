@@ -49,7 +49,6 @@
     color: #fff; background: transparent; cursor: pointer; }
   .upload-switch button[aria-selected="true"] { background: #737373; color: #fff; }  /* 灰底白字，對比 4.7:1（一般字標準 4.5:1） */
   .upload-switch button:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
-  .upload-switch small { font-weight: 400; opacity: .8; margin-left: .3rem; }
   [data-upload-panel][hidden] { display: none; }
 </style>
 {% endif %}
@@ -58,7 +57,7 @@
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
   {% if document_type == "credential" %}
   <div class="upload-switch" role="tablist" aria-label="上傳方式" data-upload-switch>
-    <button type="button" role="tab" id="tab-single" aria-controls="panel-single" aria-selected="{{ 'false' if batch else 'true' }}" data-upload-tab="single">單張<small>可轉正、裁切</small></button>
+    <button type="button" role="tab" id="tab-single" aria-controls="panel-single" aria-selected="{{ 'false' if batch else 'true' }}" data-upload-tab="single">單張</button>
     <button type="button" role="tab" id="tab-batch" aria-controls="panel-batch" aria-selected="{{ 'true' if batch else 'false' }}" data-upload-tab="batch">一次多張</button>
   </div>
   {% endif %}

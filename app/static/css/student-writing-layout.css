@@ -843,6 +843,7 @@ html[data-theme="dark"] .bio-paper-workspace {
 .f5 .f5-send__list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; font-size: var(--fs-base); }
 .f5 .f5-send__list li { display: flex; gap: .4rem; }
 .f5 .f5-send__list .is-ok { color: var(--accent); }
+.f5 .f5-send__hint { display: block; margin-top: .2rem; font-size: var(--fs-sm, .85rem); color: var(--muted); }  /* 12-02 說明拿什麼比對 */
 .f5 .f5-send__list .is-todo { color: var(--warn); }
 .f5 .f5-send__note { margin: 0; color: var(--soft); font-size: var(--fs-xs); }
 .f5 .f5-send__warn { margin: 0; padding: .5rem .7rem; border-radius: 14px; background: var(--warn-soft); color: var(--warn); }

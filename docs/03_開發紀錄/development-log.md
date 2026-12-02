@@ -11,6 +11,25 @@
   - 課名仍有簡體與錯字，確認頁會經既有的課名校正，學生要逐筆核對。
 - 測試：`tests/test_ocr_pdf_rotation.py` 補 2 條（淡框線小圖放大後找得到 5 欄、夠大的圖不放大；五個表頭都讀不到依順序推定）。相關 145 項通過、12 略過；`test_rapidocr_pipeline.py::test_rapidocr_provider_runs_teammate_pipeline_with_rapidocr_engine` 原本就失敗。
 - 提交 `097656b4`；未推送，還沒合進展示分支、公開站沒重開。
+## 2026-12-02 晚上｜Claude｜畢業門檻頁加頂端區塊切換鈕（使用者：「改畢業檢核頁」）
+
+- 問題：整頁約 3,000 像素（4 個畫面），各學期預警、更正或諮詢、校方標準都要往下捲。
+- 修改：標題下方加一列黏在頂端的切換鈕「積木｜進度｜細項｜下一步｜各學期預警｜更正或諮詢｜校方標準」。新增共用元件 `app/static/js/section-jumpbar.js`、`app/static/css/section-jumpbar.css`（其他長頁之後可以直接套用：`<nav data-section-jumpbar>` 裡放 `<a href="#區塊id">`，目標加 `data-jump-target`）。按鈕是一般連結，沒有 JavaScript 也能跳；JavaScript 讓它立刻跳、捲到哪一區就亮哪一顆，頁面上沒有的區塊（例如沒有學分資料時沒有進度圖）那顆自動拿掉。手機寬度切換鈕可左右滑，整頁不會橫向捲動。
+- 修改檔案：`app/templates/student_graduation_check.html`、`app/templates/partials/graduation_chart.html`（標題加 `data-jump-target`）。
+- 測試：新增 `tests/test_section_jumpbar.py`；畢業門檻相關測試 135 項通過。測試站 5212 實測：點「各學期預警」跳到該區、標題停在切換鈕下方、那顆亮起；手機寬度截圖確認。
+
+## 2026-12-02 晚上｜Claude｜實習履歷頁加頂端頁面切換鈕（使用者：「改實習履歷頁」）
+
+- 問題：整份履歷約 8,400 像素高，封面、履歷表、自傳、成績單、證照、競賽、缺曠紀錄上下疊，報告時要一直往下捲。
+- 修改：紙的上方加一列黏在頂端的切換鈕（`app/static/js/resume-pagebar.js`、`app/static/css/resume-pagebar.css`，模板 `student_internship_resume.html` 加 `<nav data-rz-jumpbar>`）。樣式同證照上傳的「單張｜一次多張」：深灰軌道、目前這頁灰底白字。點一下跳到那頁，停在頂端列和切換鈕下面；捲到哪一頁，那顆就亮。只在電腦版（≥1100px）顯示，手機原本的分步版面不變；放大編輯、列印時隱藏。
+- 注意：原本已有 `.rz-pagebar`（每頁「這一頁放進履歷」勾選列），新元件改名 `.rz-jumpbar` 避免撞名。
+- 測試：新增 `tests/test_resume_jumpbar.py`；履歷相關測試 103 項通過。測試站 5212 實測：7 顆都在、點「成績單」跳到成績單並亮起、捲動時黏在頂端；手機寬度隱藏、沒有橫向捲動。
+
+## 2026-12-02 晚上｜Claude｜新增作品頁按鈕減少；送出檢查說明「找不到根據」拿什麼比
+
+- 新增作品頁（`app/templates/student_portfolio_form.html`，使用者：「這裡按鈕也太多了吧」）：底下原本 4 顆按鈕。「貼上網址，讓小助手填寫」移到網址欄正下方（只跟網址有關）；「存草稿並貼作品連結」改回「先存成草稿」（網址欄已在本頁）；「返回作品集」改成文字連結。底下只剩「確認並儲存」「先存成草稿」兩顆。
+- 自傳送出檢查（`app/routes/student.py`、`student_autobiography.html`、`student-writing-layout.css`，使用者：「這個是要依據甚麼」）：「N 句找不到根據」改成「N 句在你的資料裡對不到」，下面加一行小字說明：講經歷的句子（參加、擔任、獲得、從小…）會比對確認過的成績、證照、活動、作品和引導問題的回答；「從小」這類只有引導問題寫過才算。規則本身（`app/services/autobiography_review.py`）沒改。
+- 測試：`tests/test_autobiography_start.py` 跟著改字。相關測試 130 項中 115 通過；15 個失敗（大字 14、journey_home 1）是舊問題，已用修改前的版本跑同一測試確認一樣失敗。測試站 5212 截圖確認兩頁。
 
 ## 2026-12-02 晚上｜Claude｜成績單：上傳前提醒照片太小＋找不到表格時自動轉正（使用者選「A＋自動轉正」）
 

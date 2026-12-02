@@ -4956,9 +4956,13 @@ def _send_checklist(draft, review, paragraph_reviews, comment_threads, pending_s
     blanks = autobiography_style.count_blanks(content)
     items.append({"ok": not blanks, "text": f"還有 {blanks} 處【請補】沒填" if blanks else "【請補】都填好了"})
     unsupported = [s for r in paragraph_reviews for s in r.get("unsupported", [])]
+    # 12-02 使用者：「這個是要依據甚麼」——清單只寫「找不到根據」，沒說拿什麼比，補一行說明
     items.append({"ok": not unsupported,
-                  "text": (f"{len(unsupported)} 句找不到根據：「{unsupported[0][:24]}」" if unsupported
-                           else "每句都找得到根據")})
+                  "text": (f"{len(unsupported)} 句在你的資料裡對不到：「{unsupported[0][:24]}」" if unsupported
+                           else "講經歷的句子都對得到你的資料"),
+                  "hint": ("講經歷的句子（參加、擔任、獲得、從小…）會拿去比對你確認過的成績、證照、活動、作品，"
+                           "和你回答過的引導問題；「從小」這類學校資料證明不了，要在引導問題寫過才算。"
+                           "補一筆資料，或改寫成你真的做過的事。") if unsupported else ""})
     empty = [p.get("title") or "未命名段落" for p in paragraphs if not (p.get("text") or "").strip()]
     has_plan = any(w in (p.get("title") or "") for p in paragraphs for w in package_service.PLAN_WORDS
                    if (p.get("text") or "").strip())

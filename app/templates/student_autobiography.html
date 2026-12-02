@@ -394,7 +394,7 @@
           <button type="button" class="button f5-btn f5-btn--primary" data-f5-send aria-haspopup="dialog" aria-expanded="false" aria-controls="f5-send-check" aria-label="送給導師"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg><span class="f5-long">送給導師</span><span class="f5-short" aria-hidden="true">送出</span>{% if send_check.problems %}<span class="f5-send__n" aria-label="有 {{ send_check.problems }} 項可以先補">{{ send_check.problems }}</span>{% endif %}</button>
           <div class="f5-send__dialog" id="f5-send-check" role="dialog" aria-labelledby="f5-send-title" hidden data-f5-send-dialog>
             <b id="f5-send-title">送出前，系統幫你看過一遍</b>
-            <ul class="f5-send__list">{% for item in send_check["items"] %}<li class="{{ 'is-ok' if item.ok else 'is-todo' }}"><span aria-hidden="true">{{ '✓' if item.ok else '○' }}</span>{{ item.text }}</li>{% endfor %}</ul>
+            <ul class="f5-send__list">{% for item in send_check["items"] %}<li class="{{ 'is-ok' if item.ok else 'is-todo' }}"><span aria-hidden="true">{{ '✓' if item.ok else '○' }}</span><span>{{ item.text }}{% if item.hint %}<small class="f5-send__hint" data-no-tip>{{ item.hint }}</small>{% endif %}</span></li>{% endfor %}</ul>
             {% if send_check.can_send %}
             <p class="f5-send__note">不擋你送出，但先補好導師比較好給意見。送出後導師看到的是現在儲存的這一版。</p>
             <form method="post" action="{{ url_for('student.target_request_review', program_id=program.id) }}" class="f5-send__actions">

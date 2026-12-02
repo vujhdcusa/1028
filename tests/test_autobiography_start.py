@@ -194,6 +194,6 @@ def test_checklist_flags_unsupported_and_empty_plan(app):
         check = _send_checklist(draft, None, reviews, [], [])
     texts = [item["text"] for item in check["items"]]
     assert check["can_send"] and check["label"] == "送給導師"
-    assert any("找不到根據" in t and "全國冠軍" in t for t in texts)
+    assert any("資料裡對不到" in t and "全國冠軍" in t for t in texts)
     assert any(t.startswith("還沒寫：") and "讀書計畫" in t for t in texts)
     assert check["problems"] >= 2
