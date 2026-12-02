@@ -6,6 +6,7 @@
 - **AI 不能讀圖片**：這裡沒有傳檔案的參數。文件一律在本機轉成文字——PDF 先抽文字層，抽不到（掃描檔）
   或本來就是圖片，就用系統後端的 OCR 辨識成文字——再經過 deidentify.redact 去識別化，才放進提示。
 """
+import re
 import json
 import tempfile
 import urllib.error
@@ -111,10 +112,17 @@ def save(actor, enabled_in_order, models):
     db.session.commit()
 
 
+MODEL_NAME = re.compile(r"[A-Za-z0-9._:/\-]+")
+BAD_MODEL_NAME = "模型名稱只能有英文字母、數字和 . _ : / -（例如 gemini-2.5-flash），不能有中文或空白。"
+
+
 # 讀寫的資料表：操作稽核紀錄、系統設定
 # 功能 A-18｜共用程式
 def save_models(actor, models):
-    """只改模型（「AI 模型設定」頁用）；有變動的才寫一筆操作紀錄，記下從哪個模型改成哪個。呼叫端不用另外 commit。"""
+    """只改模型（「AI 模型設定」頁用）；有變動的才寫一筆操作紀錄，記下從哪個模型改成哪個。呼叫端不用另外 commit。
+    12-02：模型名稱打中文、空白原本照存，之後呼叫 AI 全部失敗；不合格丟 ValueError，什麼都不存。"""
+    if any((value or "").strip() and not MODEL_NAME.fullmatch((value or "").strip()[:100]) for value in models.values()):
+        raise ValueError(BAD_MODEL_NAME)
     changes = {}
     for name, value in models.items():
         value = (value or "").strip()[:100]

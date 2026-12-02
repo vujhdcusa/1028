@@ -61,6 +61,29 @@ def verify_url(user):
     return f"{email_notify.site_url()}{verify_path(user)}"
 
 
+RESEND_SECONDS = 60
+HOURLY_LIMIT = 5
+
+
+def send_wait_seconds(user, now=None):
+    """還要等幾秒才能再寄確認信；0 表示可以寄。一小時滿 5 封回傳 3600（12-02，和忘記密碼同樣的限制）。"""
+    from datetime import timedelta
+    from app.models import AuditLog
+    now = now or datetime.now(timezone.utc)
+    rows = (AuditLog.query.filter(AuditLog.user_id == user.id, AuditLog.action == "user.backup_email_request",
+                                  AuditLog.created_at >= (now - timedelta(hours=1)).replace(tzinfo=None))
+            .order_by(AuditLog.created_at.desc()).all())
+    if len(rows) >= HOURLY_LIMIT:
+        return 3600
+    if rows:
+        last = rows[0].created_at
+        last = last.replace(tzinfo=timezone.utc) if last.tzinfo is None else last
+        passed = (now - last).total_seconds()
+        if passed < RESEND_SECONDS:
+            return int(RESEND_SECONDS - passed) + 1
+    return 0
+
+
 # 讀寫的資料表：操作稽核紀錄
 # 功能 C-02｜共用程式
 def request_binding(user, address):

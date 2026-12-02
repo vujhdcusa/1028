@@ -8,7 +8,7 @@ def test_junior_cannot_press_any_save_button(app):
     client = login(app)
     choose_target(app, client)
     html = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
-    for marker in ('data-bio-start="sample"', 'data-bio-start="blank"', "data-bio-manual", "data-step-submit"):
+    for marker in ('data-bio-start="blank"', "data-bio-manual", "data-step-submit"):
         button = html.split(marker, 1)[1].split(">", 1)[0]
         assert "disabled" in button, marker
     assert "專五開放生成自傳" in html
@@ -19,7 +19,7 @@ def test_senior_buttons_are_enabled(app):
     client = login(app)
     choose_target(app, client)
     html = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
-    for marker in ('data-bio-start="sample"', 'data-bio-start="blank"', "data-bio-manual", "data-step-submit"):
+    for marker in ('data-bio-start="blank"', "data-bio-manual", "data-step-submit"):
         assert "disabled" not in html.split(marker, 1)[1].split(">", 1)[0], marker
 
 
@@ -31,7 +31,7 @@ def test_junior_start_buttons_look_the_same_and_say_when(app):
     html = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
     start = html.split('data-bio-start-band', 1)[1].split("</section>", 1)[0]
     assert "bio-start--locked" in html
-    assert start.count("開放後可用") == 3
+    assert start.count("開放後可用") == 2   # 12-02 拿掉「看範例直接改」後剩自己寫、貼上兩種
     assert "data-bio-start-paste" not in start and 'name="pasted"' not in start
 
 

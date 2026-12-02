@@ -233,6 +233,7 @@ def check_dates(form):
     check_absence(form)
     check_credits(form)
     check_email(form)
+    check_phone(form)
 
 
 EMAIL_MAX = 80
@@ -268,6 +269,16 @@ def check_credits(form):
                 raise ValueError(f"學分只能填 0～20 的數字（上下學期可寫成 3/3），現在有一格是「{text[:6]}」。")
 
 
+def check_phone(form):
+    """12-02 防呆：連絡電話只收數字、+、-、括號、#、空白，至少 6 個數字（原本什麼都能打，中文也印到履歷上）。"""
+    import re
+    phone = (form.get("phone") or "").strip()
+    if not phone:
+        return
+    if not re.fullmatch(r"[0-9+\-() #]{6,30}", phone) or sum(ch.isdigit() for ch in phone) < 6:
+        raise ValueError(f"連絡電話只能打數字、+、-、括號和空白（例如 0912-345-678），現在是「{phone[:20]}」。")
+
+
 # 功能 S-25｜共用程式
 def check_absence(form):
     """12-02 夜間防呆測試：缺曠時數後端照收 -5、「很多」、1.5，總計 100 但各項只有 5 也能存。
@@ -277,7 +288,7 @@ def check_absence(form):
         text = (form.get(f"abs_{i}") or "").strip().removesuffix("節").strip()   # 畫面離開欄位時會補上「節」
         if not text:
             continue
-        if not text.isdigit() or int(text) > ABSENCE_MAX:
+        if not (text.isascii() and text.isdigit()) or int(text) > ABSENCE_MAX:  # 上標、全形數字也擋（12-02）
             raise ValueError(f"缺曠「{label}」只能填 0～{ABSENCE_MAX} 的整數（節數），現在是「{text[:10]}」。")
         values[label] = int(text)
     total = values.pop("總計", None)

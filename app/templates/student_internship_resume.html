@@ -185,7 +185,7 @@
             </tr>
             <tr>
               <td colspan="3" class="rz-cell-contact">
-                <p><b>連絡電話：</b><input class="rz-input rz-input--wide" name="phone" value="{{ d.phone }}" inputmode="tel" maxlength="30" aria-label="連絡電話"></p>
+                <p><b>連絡電話：</b><input class="rz-input rz-input--wide" name="phone" value="{{ d.phone }}" type="tel" inputmode="tel" maxlength="30" pattern="[0-9+\-() #]{6,30}" title="只能打數字、+、-、括號和空白，例如 0912-345-678" aria-label="連絡電話"></p>
                 <p class="rz-gender"><b>性別：</b><label><input type="radio" name="gender" value="男"{% if d.gender == "男" %} checked{% endif %}> 男</label>　<label><input type="radio" name="gender" value="女"{% if d.gender == "女" %} checked{% endif %}> 女</label></p>
                 <p><b>電子信箱：</b><input data-ascii="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" class="rz-input rz-input--wide" name="email" type="email" value="{{ d.email or options.email }}" maxlength="80" aria-label="電子信箱"></p>
               </td>
@@ -212,7 +212,7 @@
                 {% for pair in range(3) %}{% set c = ns.m.get(r ~ "-" ~ pair) %}
                 <td{% if c and c.status == "fail" %} class="is-removed"{% endif %}>{% if c and c.status != "fail" %}{{ c.name }}{% endif %}</td>
                 {# 12-01 使用者：學分格要可以修改。預設是系統依成績算的；改過的存在草稿 credits，下載 Word 也照改過的 #}
-                <td class="rz-credit">{% if c %}{% set auto = c.credit if c.status in ("pass", "assumed") else "" %}{% set key = r ~ "-" ~ pair %}<input type="hidden" name="credit_default_{{ key }}" value="{{ auto }}"><input class="rz-credit__input" name="credit_{{ key }}" value="{{ d.credits[key] if d.credits and key in d.credits else auto }}" maxlength="6" inputmode="decimal" aria-label="{{ c.name }} 學分">{% endif %}</td>
+                <td class="rz-credit">{% if c %}{% set auto = c.credit if c.status in ("pass", "assumed") else "" %}{% set key = r ~ "-" ~ pair %}<input type="hidden" name="credit_default_{{ key }}" value="{{ auto }}"><input class="rz-credit__input" name="credit_{{ key }}" value="{{ d.credits[key] if d.credits and key in d.credits else auto }}" maxlength="6" inputmode="decimal" pattern="\d{1,2}(\.\d)?(/\d{1,2}(\.\d)?)?" title="學分只能填數字，例如 3；上下學期可寫成 3/3" aria-label="{{ c.name }} 學分">{% endif %}</td>
                 {% endfor %}
               </tr>
               {% endfor %}

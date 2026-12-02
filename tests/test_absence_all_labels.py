@@ -50,3 +50,11 @@ def test_word_table_is_filled_by_label_and_extra_leave_gets_a_row():
     labels = [row.cells[0].text.strip() for row in table.rows]
     assert labels.index("疫苗假") == labels.index("總計") - 1 and len(labels) == len(before) + 1
     assert after.get("心理假") is None   # 沒有時數的假別不加列
+
+
+@pytest.mark.parametrize("value", ["²", "５", "三"])
+def test_absence_hours_with_odd_digits_get_a_chinese_message(value):
+    """12-02 使用者「這個怎麼可以打中文」：上標數字、全形數字、中文數字都用中文說明擋下，不出現英文錯誤。（僅為測試資料）"""
+    with pytest.raises(ValueError) as error:
+        drafts.check_absence({"abs_0": value})
+    assert "只能填" in str(error.value)

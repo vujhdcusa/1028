@@ -182,7 +182,9 @@ def chief_students():
         view.enrich(row, active_ids)
     params = {key: value for key, value in (("grade", grade), ("class_name", class_name), ("q", query), ("status", status)) if value}
     # 顯示畫面：app/templates/staff_students.html
-    return render_template("staff_students.html", user=user, rows=paged["items"], paged=paged, pager_params=params,
+    # 12-02 深度測試：沒選班級時名單不列延畢生（12-01 決定），達成率頁卻算進去（374 對 380）；寫出差了幾位
+    deferred_hidden = 0 if (class_name or query) else len(view.summaries(grade, view.DEFERRED_FILTER, ""))
+    return render_template("staff_students.html", deferred_hidden=deferred_hidden, user=user, rows=paged["items"], paged=paged, pager_params=params,
                            grade=grade, class_name=class_name, query=query,
                            status=status, grades=view.GRADE_LABELS, class_options=class_options, statuses=view.STATUS_FILTERS,
                            total_count=len(all_rows), match_count=len(rows), status_counts=counts)

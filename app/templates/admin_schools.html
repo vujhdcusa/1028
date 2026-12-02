@@ -90,8 +90,8 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>地區<select name="region">{% for region in regions %}<option{% if region == school.region %} selected{% endif %}>{{ region }}</option>{% endfor %}</select></label>
         <label>縣市<input name="city" value="{{ school.city or '' }}" maxlength="20"></label>
-        <label>緯度<input name="latitude" value="{{ school.latitude }}" inputmode="decimal" required></label>
-        <label>經度<input name="longitude" value="{{ school.longitude }}" inputmode="decimal" required></label>
+        <label>緯度<input name="latitude" value="{{ school.latitude }}" inputmode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" title="只能填數字，例如 24.149" required></label>
+        <label>經度<input name="longitude" value="{{ school.longitude }}" inputmode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" title="只能填數字，例如 24.149" required></label>
         <label>官網<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="website_url" value="{{ school.website_url or '' }}"></label>
         <label>招生網站<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="admission_url" value="{{ school.admission_url or '' }}"></label>
         <label>確認日期<input type="date" name="checked_on" value="{{ school.checked_on or '' }}" min="{{ date_min }}" max="{{ date_today }}"></label>
@@ -124,8 +124,8 @@
       <label>學校（和簡章校名一樣）<input name="name" maxlength="100" required></label>
       <label>地區<select name="region">{% for region in regions %}<option>{{ region }}</option>{% endfor %}</select></label>
       <label>縣市<input name="city" maxlength="20"></label>
-      <label>緯度<input name="latitude" inputmode="decimal" required placeholder="例如 24.149"></label>
-      <label>經度<input name="longitude" inputmode="decimal" required placeholder="例如 120.684"></label>
+      <label>緯度<input name="latitude" inputmode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" title="只能填數字，例如 24.149" required placeholder="例如 24.149"></label>
+      <label>經度<input name="longitude" inputmode="decimal" pattern="-?[0-9]+(\.[0-9]+)?" title="只能填數字，例如 24.149" required placeholder="例如 120.684"></label>
       <label>官網<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="website_url"></label>
       <label>招生網站<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="admission_url"></label>
       <button class="button button--line" type="submit">新增學校</button>

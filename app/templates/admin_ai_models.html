@@ -33,7 +33,7 @@
           {% for row in data.rows %}
           <tr data-provider="{{ row.name }}">
             <td><b>{{ row.label }}</b>{% if not row.enabled %}<br><small class="muted">未啟用</small>{% endif %}</td>
-            <td><input name="model_{{ row.name }}" value="{{ row.model }}" aria-label="{{ row.label }} 的模型"><br><small class="muted">預設 {{ row.default }}</small></td>
+            <td><input name="model_{{ row.name }}" value="{{ row.model }}" maxlength="100" pattern="[A-Za-z0-9._:\/\-]+" autocapitalize="off" spellcheck="false" title="只能有英文字母、數字和 . _ : / -，例如 gemini-2.5-flash" aria-label="{{ row.label }} 的模型"><br><small class="muted">預設 {{ row.default }}</small></td>
             <td>{{ row.note }}</td>
           </tr>
           {% endfor %}

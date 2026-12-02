@@ -164,3 +164,18 @@ def test_map_data_for_script_is_safe_json(app):
     assert "</" not in raw
     data = json.loads(raw)
     assert data["boxes"]["北部"] == directory.region_view_box("北部") and data["schools"][0]["programs"]
+
+
+def test_new_school_with_existing_name_does_not_overwrite_it(app):
+    """12-02 報告前深度測試（管理員組）：「新增學校」打了已經有的校名，原本直接蓋掉那所學校的座標、官網並清掉確認日期，
+    還顯示「已新增」。改成擋下並請管理員到清單裡改。僅為測試資料。"""
+    with app.app_context():
+        before = School.query.filter_by(name="國立中興大學").one()
+        lat, site = before.latitude, before.website_url
+    res = login(app, "adm").post("/admin/schools/new", data={"name": "國立中興大學", "region": "南部", "city": "高雄市",
+                                                            "latitude": "22.6", "longitude": "120.3",
+                                                            "website_url": "https://fake.example.com/"})
+    assert res.status_code == 400 and "已經有" in res.get_data(as_text=True)
+    with app.app_context():
+        after = School.query.filter_by(name="國立中興大學").one()
+        assert (after.latitude, after.website_url) == (lat, site)

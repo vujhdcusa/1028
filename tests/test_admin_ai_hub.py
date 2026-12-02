@@ -249,3 +249,18 @@ def test_brick_css_is_grid_one_two_four_columns():
     assert "min-width: 700px" in css and "repeat(2, 1fr)" in css   # 平板兩欄
     assert "min-width: 1100px" in css and "repeat(4, 1fr)" in css  # 電腦四欄
     assert "span 2" in css                               # 大小不一
+
+
+def test_model_name_refuses_chinese_and_spaces(app):
+    """12-02 使用者：「這個怎麼可以打中文」。AI 模型名稱打中文原本照存，之後呼叫 AI 全部失敗。
+    前端只收英數與 . _ : / -，伺服器再擋一次並用中文說明。僅為測試資料。"""
+    from app.services import ai_gateway
+    admin = login(app, "adm")
+    page = admin.get("/admin/ai-models").get_data(as_text=True)
+    assert 'name="model_gemini"' in page and r'pattern="[A-Za-z0-9._:\/\-]+"' in page
+    res = admin.post("/admin/ai-models", data={"model_gemini": "雙子 模型"})
+    assert res.status_code == 400 and "模型名稱只能" in res.get_data(as_text=True)
+    with app.app_context():
+        assert ai_gateway.model("gemini") != "雙子 模型"
+    ok = admin.post("/admin/ai-models", data={"model_gemini": "gemini-2.5-pro"})
+    assert ok.status_code == 200

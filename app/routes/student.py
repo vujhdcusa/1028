@@ -2023,6 +2023,10 @@ def learning_profile_document_confirm(document_id):
                 "1年級", "2年級", "3年級", "4年級", "5年級",
             }:
                 raise ValueError("修課年級只可使用 一年級 至 五年級（或 1 至 5年級）")
+            # 12-02 使用者「這個怎麼可以打中文」：學期欄亂打的字原本照存，畢業門檻就對不到學期
+            semester_text = _course_semester(item.get("semester"))
+            if semester_text and semester_text not in {"上", "下"} and not any(w in semester_text for w in "暑寒"):
+                raise ValueError(f"學期只可填「上」或「下」（暑修、寒修可照成績單寫），現在是「{semester_text[:10]}」。")
             normalized_course = {
                 **item, "course_name": course_name, "credits": credits, "score": score,
                 "grade_level": grade_level, "makeup_season": makeup_season, "score_band": score_band(score),
@@ -4890,11 +4894,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     if layout not in autobiography_layouts.LAYOUTS:
         layout = autobiography_layouts.selected(draft)
     start_preview = None
-    if asking and not error:
-        # 還沒起稿（或要換開始方式）：先給學生看用自己資料排好的完整 A4 範例；這份不存資料庫
-        sample = SimpleNamespace(id=None, content_json={"autobiography_layout": layout,
-            "paragraphs": autobiography_service.sample_paragraphs(user, program)})
-        start_preview = paper_view.build(user, program, keep_empty=True, draft=sample)
+    # 12-02 使用者：「那個看範例的功能直接拿掉，不要包一層又一層」——一點進去就出現一份滿是【請補】的範例 A4，
+    # 學生以為被帶到奇怪的地方。不再產生範例預覽，「看範例直接改」也拿掉，直接選「自己寫」或「貼上」。
     pasted_unsupported = []
     if draft and request.args.get("started") == "paste":
         pasted_unsupported = [sentence for review in paragraph_reviews for sentence in review.get("unsupported", [])][:8]

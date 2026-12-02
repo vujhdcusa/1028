@@ -271,7 +271,7 @@ def test_other_student_cannot_download_my_zip(app):
 def test_binding_sends_verification_and_only_verified_address_counts(app, sent):
     client = login(app)
 
-    response = client.post("/account/backup-email", data={"backup_email": "me@personal.example.test"})
+    response = client.post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"})
 
     assert response.status_code == 302
     assert sent and sent[0][0] == "me@personal.example.test"
@@ -289,14 +289,15 @@ def test_binding_sends_verification_and_only_verified_address_counts(app, sent):
         assert [r["key"] for r in backup_email.recipients(user)] == ["school", "backup"]
 
 
-def test_bad_address_and_stale_token_are_refused(app, sent):
+def test_bad_address_and_stale_token_are_refused(app, sent, monkeypatch):
+    monkeypatch.setattr(backup_email, "RESEND_SECONDS", 0)   # 這個測試連續換兩次信箱，不測寄送頻率
     client = login(app)
 
-    assert client.post("/account/backup-email", data={"backup_email": "not-an-email"}).status_code == 400
-    client.post("/account/backup-email", data={"backup_email": "old@personal.example.test"})
+    assert client.post("/account/backup-email", data={"backup_email": "not-an-email", "current_password": "pw-123456789"}).status_code == 400
+    client.post("/account/backup-email", data={"backup_email": "old@personal.example.test", "current_password": "pw-123456789"})
     with app.app_context():
         old_token = backup_email.make_token(_stu())
-    client.post("/account/backup-email", data={"backup_email": "new@personal.example.test"})
+    client.post("/account/backup-email", data={"backup_email": "new@personal.example.test", "current_password": "pw-123456789"})
 
     assert client.get(f"/account/backup-email/verify/{old_token}").status_code == 400  # 換過信箱，舊連結失效
     assert client.get("/account/backup-email/verify/garbage").status_code == 400
@@ -305,7 +306,7 @@ def test_bad_address_and_stale_token_are_refused(app, sent):
 
 
 def test_token_of_another_student_is_refused(app, sent):
-    login(app).post("/account/backup-email", data={"backup_email": "me@personal.example.test"})
+    login(app).post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"})
     with app.app_context():
         token = backup_email.make_token(_stu())
 
@@ -314,7 +315,7 @@ def test_token_of_another_student_is_refused(app, sent):
 
 def test_student_removes_backup_email(app, sent):
     client = login(app)
-    client.post("/account/backup-email", data={"backup_email": "me@personal.example.test"})
+    client.post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"})
 
     client.post("/account/backup-email/remove")
 
@@ -346,7 +347,7 @@ def test_package_is_mailed_to_school_address_as_attachment(app, sent):
 
 def test_unverified_backup_address_cannot_receive(app, sent):
     client = login(app)
-    client.post("/account/backup-email", data={"backup_email": "me@personal.example.test"})
+    client.post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"})
     sent.clear()
 
     response = client.post(f"/student/targets/{_pid(app)}/package/send", data={"to": "backup"})
@@ -384,7 +385,7 @@ def test_gap_page_has_no_mail_warning_when_mail_is_ready(app, sent):
 
 def test_verified_backup_address_receives(app, sent):
     client = login(app)
-    client.post("/account/backup-email", data={"backup_email": "me@personal.example.test"})
+    client.post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"})
     with app.app_context():
         token = backup_email.make_token(_stu())
     client.get(f"/account/backup-email/verify/{token}")
@@ -441,7 +442,7 @@ def test_demo_site_without_smtp_shows_confirm_link_on_the_page(tmp_path):
     _seed(app)
     client = login(app)
 
-    response = client.post("/account/backup-email", data={"backup_email": "me@personal.example.test"})
+    response = client.post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"})
     page = client.get(response.headers["Location"]).get_data(as_text=True)
 
     assert "/account/backup-email/verify/" in page and "請通知管理員" not in page
@@ -454,7 +455,7 @@ def test_demo_site_without_smtp_shows_confirm_link_on_the_page(tmp_path):
 def test_real_site_without_smtp_does_not_show_confirm_link(app):
     client = login(app)
 
-    response = client.post("/account/backup-email", data={"backup_email": "me@personal.example.test"})
+    response = client.post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"})
     page = client.get(response.headers["Location"]).get_data(as_text=True)
 
     assert "/account/backup-email/verify/" not in page and "請通知管理員" in page
@@ -472,7 +473,7 @@ def _app_without_site_url(tmp_path):
 def test_verify_link_is_absolute_without_mail_site_url(tmp_path, sent):
     app = _app_without_site_url(tmp_path)
 
-    login(app).post("/account/backup-email", data={"backup_email": "me@personal.example.test"})
+    login(app).post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"})
 
     assert "http://localhost/account/backup-email/verify/" in sent[0][2]
 
@@ -480,7 +481,7 @@ def test_verify_link_is_absolute_without_mail_site_url(tmp_path, sent):
 def test_verify_link_uses_https_behind_tunnel(tmp_path, sent):
     app = _app_without_site_url(tmp_path)
 
-    login(app).post("/account/backup-email", data={"backup_email": "me@personal.example.test"},
+    login(app).post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"},
                     headers={"X-Forwarded-Proto": "https"})
 
     assert "https://localhost/account/backup-email/verify/" in sent[0][2]
@@ -497,7 +498,7 @@ def _add_admin(app):
 def test_admin_confirms_backup_email_when_no_mail_account(app):
     _add_admin(app)
     student = login(app)
-    student.post("/account/backup-email", data={"backup_email": "me@personal.example.test"})
+    student.post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"})
     assert "等管理員核對後確認" in student.get("/account/password").get_data(as_text=True)
     admin = login(app, "adm")
     page = admin.get("/admin/accounts").get_data(as_text=True)
@@ -518,11 +519,12 @@ def test_admin_confirms_backup_email_when_no_mail_account(app):
     assert "已確認" in admin.get("/admin/accounts").get_data(as_text=True)
 
 
-def test_admin_cannot_confirm_an_address_the_student_already_changed(app):
+def test_admin_cannot_confirm_an_address_the_student_already_changed(app, monkeypatch):
+    monkeypatch.setattr(backup_email, "RESEND_SECONDS", 0)   # 連續換兩次信箱，不測寄送頻率
     _add_admin(app)
     student = login(app)
-    student.post("/account/backup-email", data={"backup_email": "old@personal.example.test"})
-    student.post("/account/backup-email", data={"backup_email": "new@personal.example.test"})
+    student.post("/account/backup-email", data={"backup_email": "old@personal.example.test", "current_password": "pw-123456789"})
+    student.post("/account/backup-email", data={"backup_email": "new@personal.example.test", "current_password": "pw-123456789"})
     with app.app_context():
         stu_id = _stu().id
 
@@ -535,7 +537,7 @@ def test_admin_cannot_confirm_an_address_the_student_already_changed(app):
 
 def test_student_cannot_use_admin_confirm(app):
     student = login(app)
-    student.post("/account/backup-email", data={"backup_email": "me@personal.example.test"})
+    student.post("/account/backup-email", data={"backup_email": "me@personal.example.test", "current_password": "pw-123456789"})
     with app.app_context():
         stu_id = _stu().id
 
@@ -584,3 +586,18 @@ def test_word_lists_project_links_under_project_item(app):
         text = "\n".join(p.text for p in docx_lib.Document(build_package_docx(student, program)).paragraphs)
     assert "校園導覽網站" in text
     assert "作品連結：程式碼　https://github.com/example/campus" in text
+
+
+def test_changing_backup_email_needs_password_and_is_rate_limited(app, sent):
+    """12-02 使用者：用沒登記的信箱也能一直寄確認信。換信箱要目前的密碼，而且 60 秒內不能再寄。"""
+    client = login(app)
+    wrong = client.post("/account/backup-email", data={"backup_email": "a@personal.example.test", "current_password": "nope"})
+    assert wrong.status_code == 400 and "目前的密碼不對" in wrong.get_data(as_text=True)
+    assert len(sent) == 0
+    ok = client.post("/account/backup-email", data={"backup_email": "a@personal.example.test", "current_password": "pw-123456789"})
+    assert ok.status_code == 302 and len(sent) == 1
+    again = client.post("/account/backup-email", data={"backup_email": "b@personal.example.test", "current_password": "pw-123456789"})
+    assert again.status_code == 429 and "秒後再試" in again.get_data(as_text=True)
+    assert len(sent) == 1
+    with app.app_context():
+        assert _stu().backup_email == "a@personal.example.test"
