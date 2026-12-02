@@ -59,7 +59,7 @@ def test_gap_page_without_review_hides_timeline_and_keeps_download_available(gap
 
     html = _login(gap_app).get(f"/student/targets/{program_id}").get_data(as_text=True)
 
-    assert html.count("基本分 20 分起往上加") == 1 and "不代表錄取" in html  # 11-30 指導老師：寫清楚分數依據
+    assert html.count("配分比例來自簡章，從 0% 起往上加") == 1 and "不代表錄取" in html  # 11-30 指導老師：寫清楚分數依據；12-02 拿掉基本分
     assert 'data-review-timeline' not in html
     assert "資料都已確認" in html
     assert "! 還沒" in html

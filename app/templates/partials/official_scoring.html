@@ -1,0 +1,52 @@
+{# 簡章官方配分（12-02 使用者決定：選二技時要看到簡章真正的配分，附簡章那一頁的截圖與第幾頁的連結）。
+   配分數字從資料庫 admission_rule_items 讀（program.items）；出處（頁碼、截圖）從 app/content/prospectus_scoring.json 讀，
+   由 app/services/prospectus_scoring.py 的 prospectus_source(program) 取得。
+   用法：{{ official_scoring(program) }}；校系清單一頁上百列，用 with_css=False 並在清單外載入一次樣式。table=False 時不畫配分表（同一區塊上方已經列過採計項目，避免手機版重複變長）。 #}
+{% macro official_scoring(program, table=True, with_css=True) %}
+{% if program and program.items %}
+{% set src = prospectus_source(program) %}
+{% set school = src.school or program.school_name %}
+{% set dept = src.department or program.department_name %}
+{% if with_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/official-scoring.css') }}">{% endif %}
+{# 外層用 div 不用 section：放在校系清單的 <section> 裡，避免巢狀 section 讓清單結尾判斷錯位 #}
+{# data-no-tip：出處、有出入的提醒要一直看得到，不讓 components.js 收進「?」 #}
+<div class="official-scoring" data-official-scoring data-no-tip role="group" aria-label="簡章官方配分">
+  <h4 class="official-scoring__title">簡章官方配分</h4>
+  {% if table %}
+  <table class="official-scoring__table">
+    <thead><tr><th scope="col">評分項目</th><th scope="col">配分</th></tr></thead>
+    <tbody>
+      {% for item in program.items %}<tr><td>{{ item.source_item_name }}</td><td>{{ item.weight_percent }}%</td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row">合計</th><td>{{ program.total_weight }}%</td></tr></tfoot>
+  </table>
+  {% else %}
+  <p class="small">上面各項配分合計 <b>{{ program.total_weight }}%</b>。</p>
+  {% endif %}
+  {% if src and src.weights_match is sameas false %}
+  <p class="small official-scoring__warn" data-weights-mismatch>系統整理的配分和簡章有出入，以簡章為準。</p>
+  {% endif %}
+  <div class="official-scoring__source">
+    {% if src.image %}
+    <a class="official-scoring__thumb" href="{{ url_for('static', filename=src.image) }}" target="_blank" rel="noopener" title="點一下看大圖">
+      <img src="{{ url_for('static', filename=src.image) }}" alt="{{ school }}{{ dept }} 簡章配分表截圖" loading="lazy" width="160" height="113">
+    </a>
+    {% endif %}
+    <div>
+      {% if src.link %}
+      <p class="small">來源：<a href="{{ src.link }}" target="_blank" rel="noopener">{{ school }} {{ program.admission_year }} 學年度簡章{% if src.page %} 第 {{ src.page }} 頁{% endif %}</a>{% if src.page and src.printed_page %}<span class="muted">（簡章印的頁碼：{{ src.printed_page }}）</span>{% endif %}</p>
+      {% elif program.source_url %}
+      <p class="small">來源：<a href="{{ program.source_url }}" target="_blank" rel="noopener">{{ school }} {{ program.admission_year }} 學年度簡章</a></p>
+      {% endif %}
+      {% if not src.image %}<p class="small muted" data-no-screenshot>截圖整理中，請先看簡章原文。</p>{% endif %}
+      <p class="small muted">準備度依{{ "這張表" if table else "上面" }}的配分計算，不是錄取機率。</p>
+    </div>
+  </div>
+  {# 12-02 使用者補充：技優甄審證照、競賽的優待加分。詳細說明頁 /student/technical-bonus 由另一個分支做，這裡直接寫網址不用 url_for；
+     只給連結，不改準備度的算法 #}
+  {% if technical_bonus_source(program) %}
+  <p class="small official-scoring__bonus" data-technical-bonus>證照、競賽的優待加分：見 116 學年度技優甄審簡章第 11～12 頁。<a href="/student/technical-bonus">看優待加分說明 →</a></p>
+  {% endif %}
+</div><!-- /official-scoring -->
+{% endif %}
+{% endmacro %}

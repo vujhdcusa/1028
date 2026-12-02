@@ -59,6 +59,9 @@ def create_app(config_overrides=None):
     app.add_template_filter(source_label, "source_label")
     from app.services.journey_service import LEARNING_OUTCOME_CATEGORIES
     app.jinja_env.globals["LEARNING_OUTCOME_CATEGORIES"] = LEARNING_OUTCOME_CATEGORIES
+    from app.services.prospectus_scoring import official_scoring, technical_bonus
+    app.jinja_env.globals["prospectus_source"] = official_scoring  # 12-02：簡章官方配分的頁碼與截圖
+    app.jinja_env.globals["technical_bonus_source"] = technical_bonus  # 12-02：技優甄審證照、競賽優待加分
 
     def teacher_title(name):
         """名字後面加「老師」；名字本身已經是「陳導師」「王老師」這類稱謂時不重複加（避免「陳導師 老師」）。"""

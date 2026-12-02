@@ -2,6 +2,7 @@
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% from "partials/matching_detail.html" import matching_detail %}
+{% from "partials/official_scoring.html" import official_scoring %}
 {% set page_name = "student-matching-detail" %}
 
 {% block title %}{{ row.program.school_name }} {{ row.program.department_name }}｜資管科智慧學習歷程系統{% endblock %}
@@ -45,6 +46,7 @@
     </section>
     {% endif %}
     {{ matching_detail(row, category_labels, selected) }}
+    {{ official_scoring(row.program) }}{# 12-02：簡章官方配分＋頁碼＋截圖 #}
     {% if row.links %}
     <p class="small mt-1">招生資訊：{% for link in row.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>
     {% endif %}

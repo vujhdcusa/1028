@@ -2,6 +2,7 @@
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-gap" %}
 {% from "partials/readiness_explain.html" import readiness_explain %}
+{% from "partials/official_scoring.html" import official_scoring %}
 {% set status_text = {"complete": "已備齊", "partial": "還差一點", "missing": "還沒有資料", "prepare": "需自己準備"} %}
 {% set add_links = {"grades": url_for("student.learning_profile_upload_page", type="transcript", next=request.path), "credential": url_for("student.learning_profile_upload_page", type="credential", next=request.path)} %}
 {% set review_text = {"pending": ("等待導師確認", "tag--warn"), "confirmed": ("導師已確認", "tag--ok"), "needs_revision": ("導師建議修改", "tag--danger")} %}
@@ -43,11 +44,12 @@
       {% else %}
       <span>此校系項目都需要自己準備文件</span>
       {% endif %}
-      <small class="readiness__note">依據：你已確認的上傳資料，對照本校系簡章配分（基本分 {{ gap.base }} 分起往上加）。<b>不代表錄取</b>，統測、面試、筆試不在內。</small>
+      <small class="readiness__note">依據：你已確認的上傳資料，對照本校系簡章配分（配分比例來自簡章，從 0% 起往上加）。<b>不代表錄取</b>，統測、面試、筆試不在內。</small>
     </div>
   </header>
 
   {{ readiness_explain(gap) }}
+  {{ official_scoring(program) }}{# 12-02：簡章官方配分＋頁碼＋截圖，放在準備度說明旁 #}
 
   <nav class="gap-section-tools" aria-label="備審資料快速操作">
     <button type="button" class="button button--small button--line" data-gap-fold hidden>全部收合</button>

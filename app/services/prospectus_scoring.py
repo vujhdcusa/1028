@@ -1,0 +1,66 @@
+"""簡章官方配分的來源對照（12-02 使用者決定：選二技時要看到簡章真正的配分、簡章那一頁的截圖與頁碼連結）。
+
+對照檔 app/content/prospectus_scoring.json 由資料代理產生，格式：
+    {"<program_code>|<admission_year>": {"school": ..., "department": ..., "pdf_url": ..., "page": 64,
+      "printed_page": "第62頁", "image": "img/prospectus/<code>_<year>.webp",
+      "confidence": "high", "weights_match": true, "note": ""}}
+配分數字本身一律從資料庫 admission_rule_items 讀；這個檔只提供「出處」（第幾頁、截圖、和簡章對不對得上）。
+檔案不存在、格式壞掉或沒有那個校系，都回傳空 dict，畫面改顯示「截圖整理中」。
+"""
+
+import json
+from pathlib import Path
+
+SCORING_FILE = Path(__file__).resolve().parent.parent / "content" / "prospectus_scoring.json"
+
+# 快取：路徑＋修改時間＋大小不變就不重讀（資料代理更新檔案後不用重開伺服器）
+_cache = {"key": None, "data": {}}
+
+
+def _load():
+    path = Path(SCORING_FILE)
+    try:
+        stat = path.stat()
+        key = (str(path), stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return {}
+    if _cache["key"] != key:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            data = {}
+        _cache["key"], _cache["data"] = key, data if isinstance(data, dict) else {}
+    return _cache["data"]
+
+
+def official_scoring(program):
+    """回傳這個校系的出處資料（dict）；沒有對照資料時回傳 {}。"""
+    if program is None:
+        return {}
+    entry = _load().get(f"{program.program_code}|{program.admission_year}")
+    if not isinstance(entry, dict):
+        return {}
+    result = dict(entry)
+    page = result.get("page")
+    result["page"] = page if isinstance(page, int) and page > 0 else None
+    pdf_url = (result.get("pdf_url") or "").strip()
+    result["pdf_url"] = pdf_url
+    result["link"] = f"{pdf_url}#page={result['page']}" if pdf_url and result["page"] else pdf_url
+    return result
+
+
+TECHNICAL_BONUS_KEY = "_technical_bonus|116"
+
+
+def technical_bonus(program):
+    """116 學年度技優甄審「競賽、證照優待加分標準表」的出處（12-02 使用者補充）。
+    只在招生管道是技優甄審、或評分項目和證照、競賽有關時回傳；對照檔沒有這個鍵就回傳 {}。
+    優待加分只給連結說明，不改準備度的算法。"""
+    entry = _load().get(TECHNICAL_BONUS_KEY)
+    if program is None or not isinstance(entry, dict):
+        return {}
+    keys = {key for item in getattr(program, "items", []) for key in item.category_keys}
+    labels = f"{program.admission_category or ''}{program.source_note or ''}"
+    if "技優" in labels or keys & {"credential", "competition"}:
+        return dict(entry)
+    return {}
