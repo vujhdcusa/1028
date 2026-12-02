@@ -93,7 +93,7 @@
     <div class="tsd-target__head">
       <div>
         <h2>{% if target.preference_rank %}第 {{ target.preference_rank }} 志願 · {% endif %}{{ target.program.school_name }} {{ target.program.department_name }}</h2>
-        <p class="tsd-sub" data-no-tip>{% if target.program.program_code.isdigit() %}志願代碼 {{ target.program.program_code }} · {% endif %}{{ target.program.admission_year }} 學年度{% if target.program.admission_category %} · {{ target.program.admission_category }}{% endif %} · 準備度 {{ gap.readiness if gap.readiness is not none else "—" }}%</p>
+        <p class="tsd-sub" data-no-tip>{% if target.program.program_code.isdigit() %}志願代碼 {{ target.program.program_code }} · {% endif %}{{ target.program.admission_year }} 學年度{% if target.program.admission_category %} · {{ target.program.admission_category }}{% endif %}{% if prospectus_quota(target.program) %} · <span data-official-quota="{{ prospectus_quota(target.program) }}">簡章招生名額 {{ prospectus_quota(target.program) }} 名</span>{% endif %} · 準備度 {{ gap.readiness if gap.readiness is not none else "—" }}%</p>
       </div>
       <p class="tsd-status-list" data-no-tip>
         {% if target.cancelled %}<span class="tsd-status tsd-status--danger">學生已取消這個目標</span>{% endif %}

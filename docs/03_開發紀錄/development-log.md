@@ -1,3 +1,14 @@
+## 2026-12-02 深夜｜Claude｜二技技優甄審顯示簡章招生名額（分支 `claude/p1202-twoyear-quota`，還沒合進展示分支）
+
+- 目標：114 學長姐「升學競賽全方位資源網」的未來展望寫「同步顯示招生名額」，使用者決定今晚在獨立分支補上；名額要抓官方資料，前端附簡章截圖當出處，學生和導師都看得到。
+- 資料來源：116 學年度二技技優保送及甄審入學招生簡章（`https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf`，下載放在 `school\public-sources\二技簡章_116技優保送及甄審\116enter_general.pdf`）。分則每個校系一格，有「志願代碼」和「招生名額」兩列。
+- 新增檔案：`scripts\build_prospectus_quota.py`（從簡章 PDF 抄名額）、`app\content\prospectus_quota.json`（77 個志願的名額與頁碼）、`tests\test_prospectus_quota.py`。
+- 修改檔案：`app\services\prospectus_scoring.py`（加 `official_quota()`，出處資料多一個 `quota`）、`app\__init__.py`（樣板可用 `prospectus_quota(program)`）、`app\templates\partials\official_scoring.html`（簡章官方配分區塊加一行「簡章招生名額：N 名」，出處是原本就有的簡章截圖）、`app\templates\student_matching.html`（推薦排序卡片）、`app\templates\teacher_student.html`（導師看學生的目標校系）。沒有改資料庫。
+- 範圍：只有 116 學年度二技技優甄審的 77 個志願有名額；日間部申請入學、進修部沒有資料就不顯示；插大原本就有名額。四技仍只放官方連結。
+- 驗證：腳本輸出「簡章裡讀到 77 個志願的名額；系統有 77 個 116 志願，對到 77 個」，名額所在頁和配分截圖頁全部相同。相關測試 4 個檔 56 項通過。測試站 5214 實看：學生林小美推薦排序第 1 筆「志願代碼 208003 · 簡章招生名額 4 名」、缺件比對頁「簡章招生名額：4 名」加簡章截圖與第 77 頁連結；導師陳導師看林小美、張小華都顯示「簡章招生名額 4 名」。對照簡章第 77 頁原文：國立臺北商業大學資訊管理系（臺北校區）招生名額 4。
+- 沒做：手機寬度沒有另外截圖；校系清單（`partials\target_explorer.html`）和科辦看學生頁沒有另外實看；完整測試沒有跑。
+- 下一步：使用者看過測試站 `http://localhost:5214` 後決定要不要合進展示分支 `codex/oral-aligned-1124`；沒有推送。
+
 ## 2026-12-02 晚上｜Claude｜新增作品頁按鈕減少；送出檢查說明「找不到根據」拿什麼比
 
 - 新增作品頁（`app/templates/student_portfolio_form.html`，使用者：「這裡按鈕也太多了吧」）：底下原本 4 顆按鈕。「貼上網址，讓小助手填寫」移到網址欄正下方（只跟網址有關）；「存草稿並貼作品連結」改回「先存成草稿」（網址欄已在本頁）；「返回作品集」改成文字連結。底下只剩「確認並儲存」「先存成草稿」兩顆。

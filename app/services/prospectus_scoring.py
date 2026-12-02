@@ -53,7 +53,41 @@ def official_scoring(program):
     result["link_is_page"] = bool(link_url)
     # 12-02 使用者：不能貼舊的。不是 116 學年度的簡章，畫面要寫清楚查證結果（latest_note）
     result["outdated"] = result.get("year_status") not in (None, "latest")
+    result["quota"] = official_quota(program)
     return result
+
+
+# ── 招生名額（12-02 晚使用者決定：簡章寫的招生名額也要顯示，出處用同一張簡章截圖）──
+# 對照檔 app/content/prospectus_quota.json 由 scripts/build_prospectus_quota.py 從簡章 PDF 抄出，格式：
+#     {"201001|116": {"quota": 4, "page": 62}}
+# 目前只有 116 學年度二技技優甄審的志願有名額；其他管道沒有資料就回傳 None，畫面不顯示。
+QUOTA_FILE = Path(__file__).resolve().parent.parent / "content" / "prospectus_quota.json"
+_quota_cache = {"key": None, "data": {}}
+
+
+def _load_quota():
+    path = Path(QUOTA_FILE)
+    try:
+        stat = path.stat()
+        key = (str(path), stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return {}
+    if _quota_cache["key"] != key:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            data = {}
+        _quota_cache["key"], _quota_cache["data"] = key, data if isinstance(data, dict) else {}
+    return _quota_cache["data"]
+
+
+def official_quota(program):
+    """回傳簡章寫的招生名額（正整數）；沒有資料或格式不對就回傳 None。"""
+    if program is None:
+        return None
+    entry = _load_quota().get(f"{program.program_code}|{program.admission_year}")
+    quota = entry.get("quota") if isinstance(entry, dict) else None
+    return quota if isinstance(quota, int) and not isinstance(quota, bool) and quota > 0 else None
 
 
 TECHNICAL_BONUS_KEY = "_technical_bonus|116"

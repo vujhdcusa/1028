@@ -25,6 +25,10 @@
   {% elif src.year_status == "latest" and src.latest_note %}
   <p class="small muted" data-year-status="latest" data-no-tip>{{ src.latest_note }}</p>
   {% endif %}
+  {# 12-02 晚使用者決定：簡章寫的招生名額也顯示在這裡；數字從 app/content/prospectus_quota.json 讀，出處就是下面那張簡章截圖 #}
+  {% if src.quota %}
+  <p class="small official-scoring__quota" data-official-quota="{{ src.quota }}" data-no-tip>簡章招生名額：<b>{{ src.quota }}</b> 名{% if src.image %}<span class="muted">（下面的簡章截圖「招生名額」那一列）</span>{% endif %}</p>
+  {% endif %}
   {% if table %}
   <table class="official-scoring__table">
     <thead><tr><th scope="col">評分項目</th><th scope="col">配分</th></tr></thead>
