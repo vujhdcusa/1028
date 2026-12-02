@@ -107,15 +107,16 @@
       {% if not portfolio %}{% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}{% endif %}
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {# 12-01 排練：老師說要先存草稿才能貼連結、用 AI，太多步 → 新增頁直接貼；更多連結與檔案存檔後再加 #}
-      {% if project_mode and not portfolio %}<label class="field">作品網址<small>只要貼網址，按「貼上網址，讓小助手填寫」，作品名稱、簡介等欄位小助手會直接幫你填好。GitHub、YouTube、企劃書都可以。</small><input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="external_url" maxlength="500" placeholder="https://" value="{{ values.get('external_url', '') }}"></label>{% endif %}
+      {% if project_mode and not portfolio %}<label class="field">作品網址<small>只要貼網址，按「貼上網址，讓小助手填寫」，作品名稱、簡介等欄位小助手會直接幫你填好。GitHub、YouTube、企劃書都可以。</small><input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="external_url" maxlength="500" placeholder="https://" value="{{ values.get('external_url', '') }}"></label>
+      {# 12-02 使用者：「這裡按鈕也太多了吧」——底下原本 4 顆；「讓小助手填寫」只跟網址有關，搬到網址欄正下方 #}
+      {% if not next_path and ai_on("project_analyze") %}<div class="record-card__actions"><button class="button button--small" type="submit" name="analyze" value="1">貼上網址，讓小助手填寫</button></div>{% endif %}{% endif %}
       {{ record_fields(categories, category_labels, values, fixed_project=project_mode) }}
       <p class="small muted">確認過的經歷才會被 AI 寫進自傳；之後再修改，要重新確認。</p>
       <div class="record-card__actions">
-      {% if project_mode and not portfolio and not next_path and ai_on("project_analyze") %}<button class="button" type="submit" name="analyze" value="1">貼上網址，讓小助手填寫</button>{% endif %}
       <button class="button" type="submit" name="confirm" value="1" data-tour="資料核對無誤後，確認並儲存。" data-tour-order="2">確認並儲存</button>
-      {% set paste_project_link = project_mode and not portfolio and not next_path %}
-      <button class="button button--line" type="submit" data-tour="{{ '儲存草稿，接著貼作品連結或上傳佐證。' if paste_project_link else '還沒寫完時，先存成草稿。' }}" data-tour-order="3">{{ "存草稿並貼作品連結" if paste_project_link else "先存成草稿" }}</button>
-        <a class="button button--line" href="{{ parent_url }}">返回{{ parent_title }}</a>
+      {# 網址欄已經在這一頁，「存草稿並貼作品連結」改回「先存成草稿」；返回改成文字連結，底下只留兩顆按鈕 #}
+      <button class="button button--line" type="submit" data-tour="還沒寫完時，先存成草稿。" data-tour-order="3">先存成草稿</button>
+        <a class="small" href="{{ parent_url }}">返回{{ parent_title }}</a>
       </div>
     </form>
   </section>
