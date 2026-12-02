@@ -1,3 +1,10 @@
+## 2026-12-02 晚上｜Claude｜畢業門檻頁加頂端區塊切換鈕（使用者：「改畢業檢核頁」）
+
+- 問題：整頁約 3,000 像素（4 個畫面），各學期預警、更正或諮詢、校方標準都要往下捲。
+- 修改：標題下方加一列黏在頂端的切換鈕「積木｜進度｜細項｜下一步｜各學期預警｜更正或諮詢｜校方標準」。新增共用元件 `app/static/js/section-jumpbar.js`、`app/static/css/section-jumpbar.css`（其他長頁之後可以直接套用：`<nav data-section-jumpbar>` 裡放 `<a href="#區塊id">`，目標加 `data-jump-target`）。按鈕是一般連結，沒有 JavaScript 也能跳；JavaScript 讓它立刻跳、捲到哪一區就亮哪一顆，頁面上沒有的區塊（例如沒有學分資料時沒有進度圖）那顆自動拿掉。手機寬度切換鈕可左右滑，整頁不會橫向捲動。
+- 修改檔案：`app/templates/student_graduation_check.html`、`app/templates/partials/graduation_chart.html`（標題加 `data-jump-target`）。
+- 測試：新增 `tests/test_section_jumpbar.py`；畢業門檻相關測試 135 項通過。測試站 5212 實測：點「各學期預警」跳到該區、標題停在切換鈕下方、那顆亮起；手機寬度截圖確認。
+
 ## 2026-12-02 晚上｜Claude｜實習履歷頁加頂端頁面切換鈕（使用者：「改實習履歷頁」）
 
 - 問題：整份履歷約 8,400 像素高，封面、履歷表、自傳、成績單、證照、競賽、缺曠紀錄上下疊，報告時要一直往下捲。

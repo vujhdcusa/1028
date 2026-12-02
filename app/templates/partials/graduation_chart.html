@@ -17,7 +17,7 @@
 {% set worst = namespace(name="", short=0) %}
 {% for name, m in bars %}{% if m and m.short and m.short > worst.short %}{% set worst.name = name %}{% set worst.short = m.short %}{% endif %}{% endfor %}
 <section class="gchart" data-grad-chart aria-labelledby="gchart-title">
-  <h2 id="gchart-title" class="gchart__title">學分與證照進度</h2>
+  <h2 id="gchart-title" data-jump-target class="gchart__title">學分與證照進度</h2>
   <div class="gchart__body">
     {# 12-01 使用者要不同圖型：圓餅改成折線圖。實線＝每學期結束時累積的學分；虛線＝照進度平均每學期該有的學分（畢業總學分÷10）。 #}
     {% set pts = term_credits if term_credits is defined else [] %}

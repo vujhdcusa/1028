@@ -39,6 +39,7 @@
 {# 畢業門檻工作台（2026-11-16；11-29 頂端改成積木牆）：頂端六塊積木（三張證照、必修、選修、總學分）＋ 點積木看細項 ＋ 右側下一步與學期預警。
    數字全部沿用 graduation_check_service；graduation_board 只負責整理成工作台要的清單。 #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/graduation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
 <section class="work-shell g2grad gdash" data-grad-dashboard>
   <header class="work-heading g2-head" data-no-tip>
     {# 11-29 逐頁檢查：新版版面大標跟側欄一致（「畢業門檻」），上方小字換成麵包屑；舊版照舊 #}
@@ -62,6 +63,10 @@
       </details>
     </div>
   </header>
+  {# 12-02 使用者：整頁約 3.5 個畫面高，頂端黏一列區塊切換鈕，點了直接跳（js/section-jumpbar.js） #}
+  <nav class="section-jumpbar" data-section-jumpbar aria-label="跳到這頁的哪一區">
+    <a href="#gd-top-heading">積木</a><a href="#gchart-title">進度</a><a href="#assess-heading">細項</a><a href="#gd-steps-heading">下一步</a><a href="#warning-heading">各學期預警</a><a href="#inquiry-heading">更正或諮詢</a><a href="#graduation-sources">校方標準</a>
+  </nav>
 
 
   {% set state_words = {"met": "達到", "gap": "有缺口", "progress": "修課中", "insufficient_data": "有資料待確認",
@@ -82,7 +87,7 @@
   {% set wall_total = cert.needed + 3 %}
   <section data-feature-id="student-graduation-progress" class="gd-top gb-top" aria-labelledby="gd-top-heading" data-gd-top data-tour="一塊積木是一個畢業門檻。點一塊，看哪些課過了、哪些還沒。" data-tour-order="2">
     <header class="gb-top__head">
-      <h2 id="gd-top-heading" class="gb-top__title">疊滿 {{ wall_total }} 塊積木，就達到畢業門檻</h2>
+      <h2 id="gd-top-heading" data-jump-target class="gb-top__title">疊滿 {{ wall_total }} 塊積木，就達到畢業門檻</h2>
       <p class="gd-sum__line gd-sum__line--{{ overall }}" role="status" data-grad-overall="{{ overall }}">{{ label }}</p>
       <p class="gb-top__count">已疊上 <b data-count="{{ wall.done }}">{{ wall.done }}</b>／{{ wall_total }} 塊 · <span class="gd-sum__stage">目前階段：{{ stage_text }}{% if not stage.formal %}（專四下以後才會正式列為缺口）{% endif %}</span></p>
     </header>
@@ -145,7 +150,7 @@
   <div class="gd-grid">
     {# ---- 左：點積木打開的細項（沒有 JavaScript 時全部列出；還要處理的排前面） ---- #}
     <div class="gd-blocks" aria-label="各項目判斷結果">
-      <h2 id="assess-heading" class="gd-h">積木細項</h2>
+      <h2 id="assess-heading" data-jump-target class="gd-h">積木細項</h2>
       <p class="g2-small gb-hint" data-gb-hint hidden>點上面一塊積木，這裡就換成那一塊的細項。</p>
       {% for pass in ("todo", "met") %}
       {% for m in board.meters if (items[m.item].result == "met") == (pass == "met") %}
@@ -267,7 +272,7 @@
     {# ---- 右：下一步、各學期預警 ---- #}
     <aside class="gd-side">
       <section class="g2-panel gd-steps" aria-labelledby="gd-steps-heading" data-gd-steps data-tour="依建議完成下一步，補齊缺少的資料。" data-tour-order="3">
-        <h2 id="gd-steps-heading">下一步</h2>
+        <h2 id="gd-steps-heading" data-jump-target>下一步</h2>
         {% if board.steps %}
         <ol>
           {% for s in board.steps %}
@@ -281,7 +286,7 @@
 
       {# ---- 各學期預警：十格學期條（舊→新），點格子看細節 ---- #}
       <section class="g2-panel" aria-labelledby="warning-heading" data-semester-warning>
-        <h2 id="warning-heading">各學期預警</h2>
+        <h2 id="warning-heading" data-jump-target>各學期預警</h2>
         <p class="g2-small">{{ warning_note }}</p>
         {% if warnings.reason %}<p>{{ warnings.reason }}</p>{% endif %}
         {% set ended = warnings.terms|reverse|list %}
@@ -320,7 +325,7 @@
 
   {# ---- 更正或諮詢（照原本送出到後端） ---- #}
   <section class="g2-panel" id="gd-ask" aria-labelledby="inquiry-heading">
-    <h2 id="inquiry-heading">更正或諮詢</h2>
+    <h2 id="inquiry-heading" data-jump-target>更正或諮詢</h2>
     <p class="g2-small">資料有誤或想問導師，可在此留言。</p>
     <form class="g2-ask" method="post" action="{{ url_for('graduation.create_inquiry') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -331,7 +336,7 @@
 
   {# R11（走查 B 批）：校方標準與查詢入口移到最下面，學生自己的缺口先看 #}
   <section class="sheet g2-evidence mb-1" aria-labelledby="graduation-sources" data-tour="查看校方標準與成績、證照的入口。" data-tour-order="4">
-    <h2 id="graduation-sources">校方標準與查詢入口</h2>
+    <h2 id="graduation-sources" data-jump-target>校方標準與查詢入口</h2>
     <div class="g2-evidence__grid">
       <section>
         <h3>畢業學分{% if admission_year %} · {{ admission_year }} 學年度入學{% endif %}</h3>
@@ -389,4 +394,5 @@
   <p class="g2-small">{{ result.note }}</p>
 </section>
 <script src="{{ url_for('static', filename='js/student-v2/graduation.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>
 {% endblock %}
