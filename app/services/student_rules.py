@@ -112,4 +112,6 @@ def target_slots(student):
         "current": current,
         "old": [t for t in targets if t.rule_version_id not in newest and not t.is_favorite],
         "favorites": [t for t in targets if t.rule_version_id in newest and t.is_favorite],
+        # 12-02 技優 116 更新：舊學年度的收藏原本哪裡都看不到，另外列出（只給學生端「舊學年度的目標校系」用）
+        "old_favorites": [t for t in targets if t.rule_version_id not in newest and t.is_favorite],
     }

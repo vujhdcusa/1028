@@ -4,6 +4,7 @@
    5 所是系統規則（保護導師審閱量），不是簡章規定。 #}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% from "partials/program_notice.html" import program_notice %}
 {% set page_name = "student-preferences" %}
 {% set is_prefs = mode == "preferences" %}
 {% set prefs_full = preference_count >= preference_limit %}
@@ -47,6 +48,7 @@
         <strong class="target-ranking__value">{{ row.gap.readiness ~ '%' if row.gap.readiness is not none else '無法計算' }}</strong>
         <span class="target-ranking__bar" role="img" aria-label="準備度 {{ row.gap.readiness ~ '%' if row.gap.readiness is not none else '無法計算' }}"><span style="width: {{ row.gap.readiness or 0 }}%"></span></span>
       </a>
+      {{ program_notice(program) }}
       <div class="record-card__actions pref-row__actions">
         <form method="post" action="{{ url_for('student.target_preferences_save') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -86,6 +88,7 @@
         <strong class="target-ranking__value">{{ row.gap.readiness ~ '%' if row.gap.readiness is not none else '無法計算' }}</strong>
         <span class="target-ranking__bar" role="img" aria-label="準備度 {{ row.gap.readiness ~ '%' if row.gap.readiness is not none else '無法計算' }}"><span style="width: {{ row.gap.readiness or 0 }}%"></span></span>
       </a>
+      {{ program_notice(program) }}
       {% if row.review %}<p class="small muted" data-history-note data-no-tip>有送審紀錄（保留成歷史，看得到）；放在收藏時不能再送導師審。</p>{% endif %}
       <div class="record-card__actions pref-row__actions">
         {% if not prefs_full %}
