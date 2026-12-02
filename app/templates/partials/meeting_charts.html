@@ -1,6 +1,7 @@
 {# 12-01 使用者：科助、主任這邊也要有統計圖。達成率與預警頁的圖：左邊是整體預警的半圓儀表，下面是各分組的直條（12-01 由圓餅加橫條改成這樣）。
    資料就是下面表格的 data.rows 與 data.total，這裡只負責畫，不另外算。純 HTML／SVG，沒有用 JavaScript。 #}
-{% set rows = data.rows|selectattr("students")|list %}
+{# 12-02 使用者：「有關延畢生的拿掉」——統計圖不列延畢那一組（下面的表格照舊有） #}
+{% set rows = data.rows|selectattr("students")|rejectattr("label", "equalto", "延畢")|list %}
 {% if rows and data.total.students %}
 {% set total = data.total %}
 {% set alert_share = (total.alerts * 100 / total.students) if total.students else 0 %}

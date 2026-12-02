@@ -1069,8 +1069,7 @@ def _admin_chart():
         grade = current_grade(year)
         if grade in labels:
             grades[labels[grade]] += 1
-    if deferred:
-        grades["延畢"] = deferred
+    # 12-02 使用者：「有關延畢生的拿掉」——管理員統計圖不另列延畢生（延畢生也不算進各年級）
     # 近 14 天（台北時間）：每天登入次數與上傳檔案數
     today = (datetime.now(timezone.utc) + timedelta(hours=8)).date()
     first = today - timedelta(days=13)
