@@ -146,8 +146,9 @@ def test_legacy_six_targets_require_formal_selection_before_review(app):
         assert StudentTarget.query.count() == 6
     assert client.post("/student/targets/preferences", data={"program_id": program_ids[:5]}).status_code == 302
     assert client.post(review_url).status_code == 302
-    with app.app_context():
-        assert StudentTarget.query.count() == 5
+    with app.app_context():  # 12-02：沒選進志願序的改成收藏，不刪除
+        assert StudentTarget.query.filter_by(is_favorite=False).count() == 5
+        assert StudentTarget.query.filter_by(is_favorite=True).count() == 1
 
 
 # R6：做完的卡片要消失
