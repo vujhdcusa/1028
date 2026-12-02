@@ -5,7 +5,7 @@ import pytest
 
 from app.extensions import db
 from app.models import (AdmissionProgram, AttendanceSummary, AuditLog, LearningProfileOutput,
-                        PackageReview, StudentProfile, User)
+                        PackageReview, StudentProfile, StudentTarget, User)
 from app.services import graduation_check_service as check
 from app.services import teacher_attention
 from tests.test_graduation_case_pages import as_user, pages_app
@@ -33,6 +33,9 @@ def _prog():
 
 
 def _review(student, status, when, reviewed=None):
+    # 送審一定是志願序裡的校系（12-02 夜：移回收藏的送審不算導師待辦）
+    if not StudentTarget.query.filter_by(student_id=student.id, rule_version_id=_prog().id).first():
+        db.session.add(StudentTarget(student_id=student.id, rule_version_id=_prog().id, preference_rank=1))
     db.session.add(PackageReview(student_id=student.id, rule_version_id=_prog().id, status=status,
                                  requested_at=when, reviewed_at=reviewed))
 

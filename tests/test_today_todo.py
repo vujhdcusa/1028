@@ -6,7 +6,7 @@ import re
 from datetime import datetime, timezone
 
 from app.extensions import db
-from app.models import AdmissionProgram, PackageReview, TransferCreditRecord, User
+from app.models import AdmissionProgram, PackageReview, StudentTarget, TransferCreditRecord, User
 from app.routes.main import _today_summary
 from tests.test_award_certificates import _apply, cert_app, client_for
 from tests.test_graduation_case_pages import _user, as_user, pages_app
@@ -48,6 +48,7 @@ def test_teacher_sees_pending_review_and_students_needing_care(tmp_path):
         db.session.add(program)
         db.session.flush()
         student = User.query.filter_by(username="stu").one()
+        db.session.add(StudentTarget(student_id=student.id, rule_version_id=program.id, preference_rank=1))
         db.session.add(PackageReview(student_id=student.id, rule_version_id=program.id, status="pending",
                                      requested_at=datetime.now(timezone.utc)))
         db.session.commit()
