@@ -108,14 +108,16 @@
           <div class="cred-dialog__body">
             <div class="cred-dialog__img">
               {% set doc = term.docs[0] if term.docs else none %}
-              {% if doc and not doc.display_name.lower().endswith('.pdf') %}<img src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" alt="{{ grade_label }}{{ term.label }}成績單" loading="lazy">
+              {# 12-02 使用者：原本放整份檔案，沒對準這一學期；找得到位置就只放這一學期那一欄 #}
+              {% if term.crop_doc %}<a href="{{ url_for('student.learning_profile_document_view', document_id=term.crop_doc.id) }}" target="_blank" rel="noopener" title="點一下看整份原檔"><img class="tr-dialog__crop" data-term-crop src="{{ url_for('student.learning_profile_term_source', document_id=term.crop_doc.id, grade=term.grade, term=term.term) }}" alt="{{ grade_label }}在成績單上的那一欄，黃底是{{ term.label }}的課" loading="lazy"></a>
+              {% elif doc and not doc.display_name.lower().endswith('.pdf') %}<img src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" alt="{{ grade_label }}{{ term.label }}成績單" loading="lazy">
               {% elif doc %}<iframe src="{{ url_for('student.learning_profile_document_view', document_id=doc.id) }}" title="{{ grade_label }}{{ term.label }}成績單 PDF" loading="lazy"></iframe>
               {% else %}<p class="muted">這學期的成績沒有對應的成績單檔案。</p>{% endif %}
             </div>
             <div class="tr-dialog__courses">
               <table class="tr-table">
                 <thead><tr><th>課程</th><th>學分</th><th>分數</th></tr></thead>
-                <tbody>{% for course in term.courses %}<tr><td>{{ course.course_name }}</td><td>{{ course.credits if course.credits is not none else "—" }}</td><td class="{{ 'is-fail' if course.score is not none and course.score < 60 else '' }}">{{ course.score if course.score is not none else (course.status_mark or "—") }}</td></tr>{% endfor %}</tbody>
+                <tbody>{% for course in term.courses %}<tr><td>{{ course.course_name }}{% if term.docs and not course.source_document %} <small class="muted" data-no-source>（不是從這份成績單讀的）</small>{% endif %}</td><td>{{ course.credits if course.credits is not none else "—" }}</td><td class="{{ 'is-fail' if course.score is not none and course.score < 60 else '' }}">{{ course.score if course.score is not none else (course.status_mark or "—") }}</td></tr>{% endfor %}</tbody>
               </table>
             </div>
           </div>
