@@ -15,6 +15,7 @@ PDF_PAGES = 20
 UNREADABLE = "這個檔案讀不出內容，可能已損壞或加密，請重新匯出成 PDF 再試。"
 
 
+# 功能 S-40｜共用程式
 class SummaryError(ValueError):
     """學生可以直接看懂的中文錯誤說明。"""
 
@@ -93,11 +94,14 @@ def _raw_text(evidence):
     return text[:limit]
 
 
+# 讀寫的資料表：使用者帳號
 def source_text(evidence):
     """取出這份佐證可讀的文字，最多 12000 字。"""
     return _raw_text(evidence)[:MAX_SOURCE]
 
 
+# 讀寫的資料表：系統設定、使用者帳號
+# 功能 S-40｜共用程式
 def draft_summary(portfolio, user, evidence):
     """回傳 {'summary', 'highlights', 'learned'}；送出前先遮蔽個資。"""
     known = deidentify.known_values_for(user)

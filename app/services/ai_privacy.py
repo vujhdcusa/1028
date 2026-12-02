@@ -28,6 +28,8 @@ _ADDRESS = re.compile(r"(?:(?:地址|住址|住在|戶籍|通訊地址)\s*[:：]
 _LABELED_ADDRESS = re.compile(r"(?:地址|住址|戶籍地|通訊地址)\s*[:：]\s*[^，。、；！？\n]{2,100}")
 
 
+# 讀寫的資料表：學生基本資料、使用者帳號
+# 功能 A-07、C-06、S-26、S-53、S-66、S-69、T-18｜共用程式
 def known_identities():
     """在本機比對字串中出現的校內姓名與學號，包含未登入及非本班的人。"""
     identities = set()
@@ -38,6 +40,7 @@ def known_identities():
     return sorted(identities, key=lambda pair: (-len(pair[0]), pair))
 
 
+# 功能 C-06、S-19、S-26、S-53、S-66、S-67、S-69、T-18｜共用程式
 def outbound_payload(value, known=()):
     """遮蔽自由文字、略過含缺曠的文字欄位，並移除結構化個資欄位。"""
     if isinstance(value, str):

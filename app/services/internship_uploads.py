@@ -26,6 +26,8 @@ MIMETYPES = {".pdf": "application/pdf",
              ".doc": "application/msword"}
 
 
+# 上傳實習履歷檔案不合格的錯誤
+# 功能 S-26｜共用程式
 class UploadError(ValueError):
     pass
 
@@ -34,6 +36,8 @@ def _folder(student_id):
     return Path(current_app.config["UPLOAD_FOLDER"]).resolve() / "internship-resume-uploads" / str(int(student_id))
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 S-26｜共用程式
 def save(student, upload, private=False):
     """存一份；回傳新的那一筆。檔名只留給人看，存檔用隨機名。private＝True（專五以後）：導師看不到這一份。"""
     if not upload or not upload.filename:
@@ -106,6 +110,9 @@ def _check_structure(student, ext, data):
             raise UploadError("這個 PDF 檔不完整或已損壞，請重新匯出 PDF 後再上傳。")
 
 
+# 列出學生上傳的實習履歷檔（導師只看得到已分享的）
+# 讀寫的資料表：學習歷程產出
+# 功能 S-25、T-12｜共用程式
 def list_for(student, for_teacher=False):
     rows = (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
             .order_by(LearningProfileOutput.id.desc()).all())
@@ -120,6 +127,7 @@ CONVERT_TIMEOUT = 120
 _converting = set()
 
 
+# 功能 S-26、S-28、T-13、T-15｜共用程式
 def preview_pdf_path(row):
     path = path_of(row)
     if not path or (row.content_json or {}).get("ext") not in (".docx", ".doc"):
@@ -136,6 +144,7 @@ def _soffice():
     return None
 
 
+# 功能 S-26、T-13｜共用程式
 def convert_to_pdf(source, target):
     """把 Word 轉成 PDF；成功回 True。先用 LibreOffice，Windows 再試本機 Word。檔名只用系統產生的隨機名，不帶學生輸入。"""
     import subprocess
@@ -173,6 +182,7 @@ def _pdf_source(row):
     return target if target and target.exists() else None
 
 
+# 功能 S-26、T-13｜共用程式
 def page_images(row):
     """把 PDF 每一頁轉成 PNG（第一次需要時才轉、存在原檔旁邊），回傳頁數；不能轉回 0。
     12-01：iframe 內嵌 PDF 在很多手機（特別是 Android）看不到，所以檢視頁一律顯示頁面圖。"""
@@ -197,6 +207,8 @@ def page_images(row):
         return 0
 
 
+# 上傳履歷某一頁的預覽圖位置
+# 功能 S-27、T-14｜共用程式
 def page_image_path(row, number):
     path = path_of(row)
     if not path or not isinstance(number, int) or number < 1 or number > MAX_PREVIEW_PAGES:
@@ -205,6 +217,7 @@ def page_image_path(row, number):
     return image if image.exists() else None
 
 
+# 功能 S-26、T-13｜共用程式
 def start_pdf_preview(row):
     """上傳後在背景把 Word 轉成 PDF 預覽；已經有或正在轉就不重做。"""
     import threading
@@ -232,6 +245,7 @@ def start_pdf_preview(row):
     return True
 
 
+# 功能 S-26、T-13｜共用程式
 def preview_state(row):
     """檢視頁要顯示什麼：pdf（原本就是 PDF 或已轉好）、converting（轉檔中）、html（沒辦法轉，退回網頁轉換）。"""
     ext = (row.content_json or {}).get("ext")
@@ -249,6 +263,7 @@ MAX_PREVIEW_IMAGES = 20
 MAX_PREVIEW_IMAGE_BYTES = 3 * 1024 * 1024
 
 
+# 功能 S-26、T-13｜共用程式
 def docx_preview_html(path):
     """把學生上傳的 .docx 轉成網頁看（12-01 使用者：「word 檔案上傳可以在系統上看」）。
     照文件順序列段落與表格；保留粗體、斜體、底線、標題與圖片（轉成 data: 網址）。
@@ -341,6 +356,7 @@ def docx_preview_html(path):
     return "".join(blocks)
 
 
+# 功能 S-28、T-15｜共用程式
 def inline_pdf(row):
     """PDF 在瀏覽器裡直接顯示；只給 PDF（其他類型直接顯示可能被當成網頁執行）。"""
     from flask import abort, send_file
@@ -354,6 +370,8 @@ def inline_pdf(row):
     return response
 
 
+# 把上傳的 Word 履歷轉成網頁預覽
+# 功能 S-26、T-13｜共用程式
 def preview_html(row):
     path = path_of(row)
     if path and (row.content_json or {}).get("ext") == ".docx":
@@ -361,6 +379,7 @@ def preview_html(row):
     return None
 
 
+# 功能 S-26、S-27、S-28、S-29、T-13、T-14、T-15、T-16｜共用程式
 def path_of(row):
     """這一筆的檔案路徑；檔名不合規定或檔案不見了回傳 None。"""
     content = row.content_json or {}

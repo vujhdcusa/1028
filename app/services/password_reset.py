@@ -64,6 +64,7 @@ def _now():
 
 # ---------- 信箱 ----------
 
+# 功能 C-31、C-32、C-33｜共用程式
 def mask(address):
     """s1234@x.tw → s***4@x.tw；帳號部分只有 1～2 個字時只露第一個字。"""
     local, _, domain = (address or "").partition("@")
@@ -73,10 +74,12 @@ def mask(address):
     return f"{shown}@{domain}" if domain else shown
 
 
+# 功能 C-31、C-32、C-33、C-34｜共用程式
 def school_address(user):
     return (user.email or "").strip() if user else ""
 
 
+# 功能 C-31、C-32、C-33、C-34｜共用程式
 def backup_address(user):
     """只有驗證過的備用信箱才算。"""
     if user and user.backup_email and user.backup_email_verified_at:
@@ -84,6 +87,7 @@ def backup_address(user):
     return ""
 
 
+# 功能 C-31、C-32、C-33｜共用程式
 def shown_school_mask(username, user):
     """畫面上顯示的學校信箱（遮住一部分）。
 
@@ -97,6 +101,8 @@ def shown_school_mask(username, user):
     return mask(f"{(username or 'x').lower()}@{domain}")
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 C-31、C-32、C-33、C-34｜共用程式
 def find_user(username):
     username = (username or "").strip()
     if not username or len(username) > 100:
@@ -118,6 +124,8 @@ def _matches(row, code):
 
 # ---------- 這次流程存在 session 的狀態（不放驗證碼） ----------
 
+# 讀出忘記密碼流程目前的狀態
+# 功能 C-31、C-32、C-33、C-34｜共用程式
 def state():
     return session.get(SESSION_KEY) or None
 
@@ -127,6 +135,8 @@ def _save(data):
     session.modified = True
 
 
+# 清除忘記密碼流程的狀態
+# 功能 C-31、C-34｜共用程式
 def clear():
     session.pop(SESSION_KEY, None)
 
@@ -157,6 +167,7 @@ def _revoke_open_codes(user):
 
 # ---------- 寄信 ----------
 
+# 功能 C-31、C-32、C-33、C-34｜共用程式
 def outbox_enabled():
     cfg = current_app.config
     if (cfg.get("FLASK_ENV") or "").lower() == "production":
@@ -164,6 +175,7 @@ def outbox_enabled():
     return bool(cfg.get("PASSWORD_RESET_DEMO_OUTBOX"))
 
 
+# 功能 C-31、C-32、C-33、C-34｜共用程式
 def outbox_dir():
     custom = current_app.config.get("PASSWORD_RESET_OUTBOX_DIR")
     return Path(custom) if custom else Path(current_app.instance_path) / "password_reset_outbox"
@@ -188,6 +200,7 @@ def _deliver(user, address, subject, body, kind):
     return email_notify.deliver(address, subject, body, user_id=user.id)
 
 
+# 功能 C-31、C-32、C-33｜共用程式
 def code_body(code):
     return (f"您好：\n\n你的忘記密碼驗證碼是：{code}\n\n"
             f"驗證碼 {CODE_MINUTES} 分鐘內有效，只能使用一次，請不要告訴任何人。\n"
@@ -195,6 +208,7 @@ def code_body(code):
             "這封信由資管科智慧學習歷程系統自動寄出，請勿直接回覆。\n")
 
 
+# 功能 C-34｜共用程式
 def notice_body():
     when = datetime.now().strftime("%Y-%m-%d %H:%M")
     return ("您好：\n\n"
@@ -206,6 +220,8 @@ def notice_body():
 
 # ---------- 步驟 1：寄驗證碼 ----------
 
+# 讀寫的資料表：操作稽核紀錄、忘記密碼驗證碼、使用者帳號
+# 功能 C-31、C-32、C-33｜共用程式
 def request_code(username, channel="school"):
     """寄驗證碼。channel：school（先寄學校信箱，沒有就寄已驗證的備用信箱）或 backup（只寄備用信箱）。
 
@@ -269,6 +285,9 @@ def _send_code(user, channel):
 
 # ---------- 步驟 2：輸入驗證碼 ----------
 
+# 檢查忘記密碼的驗證碼對不對
+# 讀寫的資料表：操作稽核紀錄、忘記密碼驗證碼、使用者帳號
+# 功能 C-32｜共用程式
 def verify_code(code):
     data = state()
     if not data or not data.get("u"):
@@ -316,6 +335,8 @@ def verify_code(code):
 
 # ---------- 步驟 3：設新密碼 ----------
 
+# 讀寫的資料表：忘記密碼驗證碼、使用者帳號
+# 功能 C-34｜共用程式
 def verified_user():
     """驗證碼對了、而且還在時限內，回傳要改密碼的使用者；不然 None。"""
     data = state()
@@ -330,6 +351,8 @@ def verified_user():
     return user
 
 
+# 讀寫的資料表：操作稽核紀錄、忘記密碼驗證碼
+# 功能 C-34｜共用程式
 def set_new_password(user, new, confirm):
     """回傳不合格原因清單；空清單代表已改好。"""
     problems = password_policy.check(new, user)

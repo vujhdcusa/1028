@@ -27,6 +27,9 @@ def _add_link(category):
     return url_for("student.portfolio_new", category=category)
 
 
+# 學生的整體進度（待確認文件、歷程完成度）
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、原始文件、學生升學目標
+# 功能 S-12｜共用程式
 def student_progress(user):
     journey = build_journey(user)
     pending_docs = SourceDocument.query.filter(

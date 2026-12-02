@@ -35,6 +35,9 @@ def _post(user, key, message, link, kind):
     return True
 
 
+# 依學生進度與檢查日期產生提醒通知
+# 讀寫的資料表：操作稽核紀錄、課程規劃版本、課程與成績紀錄、通知、系統設定
+# 功能 C-15｜共用程式
 def sync(student, stage, advisors, today=None, curriculum=None):
     from app.services import check_dates, semester_warning
     created = 0

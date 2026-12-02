@@ -31,6 +31,8 @@ def _item_rows(assessment):
     return rows
 
 
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、原始文件、系統設定、轉學生抵免進度紀錄
+# 功能 F-17、F-19、F-20｜共用程式
 def graduation_summary(student):
     """回傳 (摘要鍵 gap／ok／check／progress, 缺口項目文字清單, 各項目列)。判定一律來自 graduation_check_service.student_status。"""
     try:
@@ -41,6 +43,8 @@ def graduation_summary(student):
     return key, [row["text"] for row in status["gap_items"]], _item_rows(status["assessment"])
 
 
+# 讀寫的資料表：學習歷程產出、備審審查紀錄
+# 功能 F-17、F-19｜共用程式
 def bio_status(student, targets):
     """自傳狀態（科主任名單用）。沒有自傳草稿就不會是「導師已確認」；字樣和導師端相同，不再寫「已通過」。"""
     reviews = [r for r in (latest_review(student, t.program) for t in targets) if r is not None]
@@ -60,6 +64,8 @@ def bio_status(student, targets):
 STATUS_ORDER = {"gap": 0, "check": 1, "progress": 2, "ok": 3}
 
 
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、原始文件、學生基本資料、系統設定、轉學生抵免進度紀錄、使用者帳號
+# 功能 F-17、F-19｜共用程式
 def summaries(grade=None, class_name="", query=""):
     """只算畢業狀態的輕量名單（件數、排序要用全部的人）；細節欄位交給 enrich() 只算這一頁。已停用的學生不列。"""
     rows = []
@@ -89,10 +95,14 @@ def summaries(grade=None, class_name="", query=""):
     return rows
 
 
+# 把需要注意的學生排在最前面
+# 功能 F-19｜共用程式
 def sort_attention_first(rows):
     return sorted(rows, key=lambda row: (STATUS_ORDER.get(row["status_key"], 9), row["profile"].student_no or ""))
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、備審審查紀錄、學校獎懲紀錄、學生升學目標、轉學生抵免進度紀錄
+# 功能 F-17、F-19｜共用程式
 def enrich(row, active_ids=None):
     """補上名單細節欄位（目標校系、自傳狀態、證照、不及格、懲處、轉學生）；只對要顯示的那幾位做。"""
     student = row["student"]
@@ -122,6 +132,8 @@ def enrich(row, active_ids=None):
     return row
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學校獎懲紀錄、原始文件……
+# 功能 F-17｜共用程式
 def students(grade=None, class_name="", query="", status=""):
     """依條件篩選學生，每位附年級、畢業狀態與全部細節欄位（工作台統計等不分頁的地方用）。"""
     active_ids = target_preferences.current_program_ids()
@@ -129,6 +141,7 @@ def students(grade=None, class_name="", query="", status=""):
             if not status or row["status_key"] == status]
 
 
+# 功能 F-17、F-19、F-20｜共用程式
 def course_flags(courses):
     """不及格與需重修（2026-11-26 科助也要看）。不及格＝已確認成績低於 60 分；
     需重修＝不及格、而且之後沒有同名科目的及格紀錄。只供提醒，重修與補考以教務處規定為準。"""
@@ -143,12 +156,16 @@ def _confirmed_courses(student):
             .order_by(LearningCourseRecord.school_year, LearningCourseRecord.semester).all())
 
 
+# 讀寫的資料表：學生基本資料
+# 功能 F-22｜共用程式
 def class_names():
     """班級清單依年級排（12-02：原本字面排序會變成一、三、二、五、四）。"""
     from app.services.filter_guard import class_grade_order
     return sorted({p.class_name for p in StudentProfile.query.all() if p.class_name}, key=class_grade_order)
 
 
+# 讀寫的資料表：學生基本資料、使用者帳號
+# 功能 F-19、F-23、F-24、F-25｜共用程式
 def class_options(include_deferred=False):
     """班級下拉的選項與它屬於哪些年級、入學學年度（12-02 篩選連動：選專五只列專五的班）。
     年級、學年度依這班「在學」學生的入學學年度算（和名單本身的算法一樣）；算不出來的班不加限制。
@@ -176,6 +193,8 @@ def class_options(include_deferred=False):
     return options
 
 
+# 讀寫的資料表：學生基本資料、使用者帳號
+# 功能 F-19、F-23、F-24、F-25｜共用程式
 def reconcile_scope(grade=None, class_name="", cohort=None, options=None):
     """網址帶了互相矛盾的年級、入學學年度、班級（例如「專五＋五資一孝」）時，把下一層改回全部並說明（12-02）。
     回傳 (grade, class_name, cohort, 說明清單)。上下層：年級 → 入學學年度 → 班級。"""
@@ -201,11 +220,14 @@ def reconcile_scope(grade=None, class_name="", cohort=None, options=None):
 PRIVATE_SECTIONS = ("自傳", "實習履歷")
 
 
+# 功能 F-20｜共用程式
 def sections_for(include_private):
     """這次打開詳細頁看得到的區塊（寫進操作紀錄）。"""
     return [name for name in SECTIONS if include_private or name not in PRIVATE_SECTIONS]
 
 
+# 讀寫的資料表：招生規則版本、缺曠學期合計、自傳段落意見、自傳修改建議、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出……
+# 功能 F-20｜共用程式
 def detail(student, include_private=True):
     """學生詳細頁要的所有區塊（唯讀）。
     include_private=False（科助）：拿掉自傳、導師建議、段落註解與實習履歷（2026-11-29 使用者決定：科助只有這兩項不能看）。"""

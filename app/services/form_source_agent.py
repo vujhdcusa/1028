@@ -56,6 +56,7 @@ SOURCES = [
 ]
 
 
+# 功能 F-11｜共用程式
 @dataclass
 class FoundForm:
     source: Source
@@ -110,6 +111,7 @@ class _Links(HTMLParser):
                 for link in self.links]
 
 
+# 功能 A-07、F-11｜共用程式
 def parse_links(html):
     parser = _Links()
     parser.feed(html)
@@ -128,6 +130,7 @@ class _SchoolOnlyRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+# 功能 C-06｜共用程式
 def fetch(url, limit=MAX_PAGE_BYTES):
     """實際連線（測試時換成假物件）：回傳 bytes；不是學校網域、太大或連不上丟 OSError。"""
     if not _allowed(url):
@@ -170,6 +173,7 @@ def _files_on(links, base):
     return files
 
 
+# 功能 F-11｜共用程式
 def discover(source, fetcher=None):
     """讀一個來源，回傳 [FoundForm]。"""
     fetcher = fetcher or fetch  # 呼叫時才取，測試替換 fetch 才會生效
@@ -215,6 +219,8 @@ def _filename(form, ext):
     return f"{form.title}.{ext}"
 
 
+# 讀寫的資料表：表單分類、表單項目、表單檔案版本、使用者帳號
+# 功能 F-11｜共用程式
 def sync(staff, fetcher=None, sources=None):
     """抓全部來源並寫進表單下載區（不 commit）。回傳結果摘要給科辦看。"""
     summary = {"new": [], "updated": [], "unchanged": 0, "errors": []}
@@ -260,6 +266,7 @@ def sync(staff, fetcher=None, sources=None):
     return summary
 
 
+# 功能 F-11、F-13｜共用程式
 def approve(item, approver):
     """主任、副主任核准上架（不 commit）。"""
     item.is_published = True
@@ -267,6 +274,8 @@ def approve(item, approver):
     item.approved_at = datetime.now(timezone.utc)
 
 
+# 讀寫的資料表：表單項目
+# 功能 F-11、F-12、F-17｜共用程式
 def pending_items():
     """待核准上架：沒上架、也還沒有人核准過（下架過的不算）。"""
     return (FormItem.query.filter(FormItem.is_published.is_(False), FormItem.approved_at.is_(None))

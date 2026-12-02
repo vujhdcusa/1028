@@ -37,17 +37,23 @@ CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 不用 0、O、1、I，避
 SEMESTER_NAMES = {1: "第一學期", 2: "第二學期"}
 
 
+# 讀寫的資料表：學校獎懲紀錄
+# 功能 F-04、F-09｜共用程式
 def award_row(record):
     """這筆經歷匯入時對應的獎懲記錄列（有原文、日期、獎懲名稱）；手動新增或舊資料可能沒有。"""
     return (SchoolAwardRecord.query.filter_by(portfolio_id=record.id, record_type="reward")
             .order_by(SchoolAwardRecord.id).first())
 
 
+# 讀寫的資料表：學校獎懲紀錄
+# 功能 F-04｜共用程式
 def original_reason(record):
     row = award_row(record)
     return row.reason if row else record.title
 
 
+# 讀寫的資料表：學校獎懲紀錄
+# 功能 F-04｜共用程式
 def eligible_kinds(record):
     """這筆經歷可以申請哪幾種證明，依 KINDS 的順序。"""
     if record.source != "award_record" or record.deleted_at:
@@ -61,6 +67,7 @@ def eligible_kinds(record):
     return kinds
 
 
+# 讀寫的資料表：學校獎懲紀錄
 def club_reminder(record):
     """經歷寫到科學會、社團、學生會時，回傳「到學務處辦證明」的提醒；其他回傳 None。"""
     if record.deleted_at:
@@ -69,6 +76,7 @@ def club_reminder(record):
     return STUDENT_AFFAIRS_NOTE if any(word in text for word in CLUB_WORDS) else None
 
 
+# 讀寫的資料表：學校獎懲紀錄
 def can_apply(record, kind=None):
     kinds = eligible_kinds(record)
     return bool(kinds) if kind is None else kind in kinds
@@ -82,6 +90,7 @@ def _content(title):
 TA_COURSE_PATTERN = re.compile(r"擔任\s*「?([^「」]{1,30}?)」?\s*(?:課程)?\s*(?:TA|助教|教學助理)", re.IGNORECASE)
 
 
+# 功能 F-04｜共用程式
 def ta_course(reason):
     """從獎懲事由找出 TA 協助的課名（「擔任資料庫系統課程TA」→ 資料庫系統）；看不出來回傳 None。"""
     match = TA_COURSE_PATTERN.search(_content(reason or ""))
@@ -95,6 +104,7 @@ def _service_phrase(event):
     return event if event.startswith(("擔任", "參與", "協助")) else f"參與「{event}」"
 
 
+# 功能 F-04、F-05、F-07｜共用程式
 def template_values(student, school_year=None, semester=None, job="", course=""):
     """套用證明書範本的替換欄位（2026-11-30：學號＋姓名，不寫班級、不寫時數）。school_year 是民國學年度。"""
     profile = student.student_profile
@@ -103,6 +113,8 @@ def template_values(student, school_year=None, semester=None, job="", course="")
             "學期": semester if semester in (1, 2) else "", "職務": job or "", "課名": course or ""}
 
 
+# 讀寫的資料表：系統設定
+# 功能 F-04｜共用程式
 def default_title(kind, job=""):
     """證明書標題（不含「書」）；TA、服務等從範本來，舊的科學會、活動證明照舊。"""
     from app.services import certificate_templates as templates
@@ -111,6 +123,9 @@ def default_title(kind, job=""):
     return templates.render(kind, {"職務": job})[0]
 
 
+# 依獎懲紀錄產生獎狀的預設內文
+# 讀寫的資料表：學校獎懲紀錄、系統設定
+# 功能 F-04｜共用程式
 def default_body(record, kind="service"):
     student = record.student
     profile = student.student_profile
@@ -143,11 +158,14 @@ APPROVER_TITLES = ("主任", "副主任", "代理主任")
 
 
 # 只有主任與副主任具備科辦核准權限。
+# 功能 F-04、F-05、F-06、F-07、F-09、F-11、F-12、F-13、F-16｜共用程式
 def can_approve(user):
     from app.services import staff_roles
     return staff_roles.is_chief(user)
 
 
+# 讀寫的資料表：電子獎狀
+# 功能 F-05、F-07｜共用程式
 def approval_fields(staff):
     """建立獎狀時的狀態欄位：主任、副主任直接核准；其他人建立成待核准。"""
     from datetime import date, datetime, timezone
@@ -158,6 +176,8 @@ def approval_fields(staff):
     return {"status": "pending"}
 
 
+# 讀寫的資料表：電子獎狀、學習歷程成果、系統設定
+# 功能 F-05｜共用程式
 def staff_issue(staff, student, kind, event, school_year, semester, course=None, body=None):
     """科辦直接開立（2026-11-09 使用者決定）：不等學生申請。主任、副主任開的直接核准、給驗證碼；科助開的先待核准。
     同時在學生的經歷新增一筆來源「科辦電子獎狀」的紀錄，證明有地方掛、學生的五年裡也看得到。
@@ -200,6 +220,9 @@ def staff_issue(staff, student, kind, event, school_year, semester, course=None,
     return cert
 
 
+# 產生不重複的獎狀驗證碼
+# 讀寫的資料表：電子獎狀
+# 功能 F-05、F-07、F-09｜共用程式
 def new_verify_code():
     while True:
         code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
@@ -207,6 +230,7 @@ def new_verify_code():
             return code
 
 
+# 功能 C-10｜共用程式
 def mask_name(name):
     """王小明 → 王○明；兩個字的名字 → 王○。"""
     if len(name) <= 1:
@@ -216,10 +240,13 @@ def mask_name(name):
     return name[0] + "○" * (len(name) - 2) + name[-1]
 
 
+# 功能 F-05、F-07｜共用程式
 def roc_year(day):
     """今天屬於哪個民國學年度（8 月起算新學年）。"""
     return day.year - 1911 - (0 if day.month >= 8 else 1)
 
 
+# 把日期寫成「中華民國 115 年 1 月 1 日」
+# 功能 C-10｜共用程式
 def roc_date(day):
     return f"中華民國 {day.year - 1911} 年 {day.month} 月 {day.day} 日"

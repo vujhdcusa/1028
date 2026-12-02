@@ -63,6 +63,7 @@ def _rules():
     return json.loads(RULES_FILE.read_text(encoding="utf-8"))
 
 
+# 功能 S-06、S-07｜共用程式
 def classify(reason):
     """依設定檔的關鍵字分類；比不到回傳 None。"""
     for rule in _rules()["rules"]:
@@ -71,11 +72,13 @@ def classify(reason):
     return None
 
 
+# 功能 S-06、S-07｜共用程式
 def is_default_off(reason):
     """出席表現類（例如全勤）：匯入時預設不勾選。"""
     return any(all(word in reason for word in rule["keywords"]) for rule in _rules().get("default_off", []))
 
 
+# 功能 S-06、S-07｜共用程式
 def parse_semester(reason):
     """「1141學期…」「111(1)…」「111（1）…」「111-1…」→ (114, 1)；讀不到回傳 (None, None)。"""
     match = re.match(r"\s*(\d{3})([12])", reason or "")  # 1141學期…
@@ -86,11 +89,14 @@ def parse_semester(reason):
     return int(match.group(1)), int(match.group(2))
 
 
+# 功能 S-06、S-07｜共用程式
 def record_key(*parts):
     """同一列獎懲記錄的指紋，用來防止重複匯入（不看學生之後怎麼改事由）。"""
     return sha256("|".join(str(part) for part in parts).encode("utf-8")).hexdigest()
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-06｜共用程式
 def extract_rows(file_path, display_name, known=()):
     """請 AI 逐列讀出。回傳 (rows, warnings)；沒有 AI 時 rows 是空的。
 
@@ -114,6 +120,7 @@ def extract_rows(file_path, display_name, known=()):
     return result.get("rows") or [], []
 
 
+# 功能 S-06、S-07｜共用程式
 def build_draft(rows, warnings=None):
     """整理成確認頁要用的資料：獎勵給學生勾選，懲處另外保存，已銷過的獎勵略過。"""
     rewards = set(_rules()["rewards"])
@@ -171,6 +178,7 @@ def build_draft(rows, warnings=None):
 PASTE_HEADER = ["學號", "姓名", "獎懲日期", "獎懲名稱", "數量", "獎懲事由", "銷過"]
 
 
+# 功能 S-07｜共用程式
 def parse_pasted_table(text, student_no):
     """讀取從學校網頁「查歷年獎懲」複製貼上的表格（Tab 分隔、含表頭）；不送 AI，全部在本機處理。
 

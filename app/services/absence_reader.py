@@ -17,6 +17,7 @@ MAX_IMAGE_BYTES = 8 * 1024 * 1024
 _ROW_TOLERANCE = 0.6  # 同一行的文字：垂直中心差距小於行高的這個比例
 
 
+# 功能 S-62｜共用程式
 class AbsenceReadError(ValueError):
     """讀不出來；訊息直接給學生看（中文）。"""
 
@@ -36,6 +37,7 @@ def _image_text(content):
     return tokens_to_text(tokens)
 
 
+# 功能 S-62｜共用程式
 def tokens_to_text(tokens):
     """把辨識出的文字區塊依位置排成一行一行（左到右、上到下）。"""
     boxes = [(t["bbox"], str(t.get("text", "")).strip()) for t in tokens if str(t.get("text", "")).strip()]
@@ -60,6 +62,7 @@ _FIX = str.maketrans({"遅": "遲", "丧": "喪", "项": "項", "旷": "曠", "�
 _NUM = __import__("re").compile(r"^[0-9]{1,3}$")
 
 
+# 功能 S-62｜共用程式
 def parse_summary_table(text):
     """從辨認出的文字找學校畫面的「項目／合計」表（第一張）；回傳 ({項目: 時數}, 累計總時數或 None, 查詢區間文字)。
 
@@ -91,6 +94,7 @@ def parse_summary_table(text):
 TOTAL_LABEL = "至今缺課總時數"  # 學校查詢畫面上的累計總時數；範例履歷的「總計」填的是這個數，不是各項相加
 
 
+# 功能 S-62｜共用程式
 def rows_from_totals(totals_by_label, term_text="", overall=None):
     """把 {項目: 時數} 轉成履歷表格 8 格（照 ABSENCE_ROWS 順序，每格寫成「N節」）。
 
@@ -106,6 +110,8 @@ def rows_from_totals(totals_by_label, term_text="", overall=None):
     return {"rows": values, "range": term_text}
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-62｜共用程式
 def read_file(filename, content):
     """讀取查詢截圖（圖片或 PDF），回傳 {rows, range, source}。"""
     if not content:
@@ -145,6 +151,8 @@ def read_file(filename, content):
     return result
 
 
+# 讀寫的資料表：缺曠學期合計
+# 功能 S-62｜共用程式
 def from_saved_records(student):
     """用學生已確認的學期缺曠合計加總；沒有紀錄回傳 None。"""
     summaries = AttendanceSummary.query.filter_by(student_id=student.id).order_by(

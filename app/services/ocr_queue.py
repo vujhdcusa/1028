@@ -44,6 +44,8 @@ _worker_lock = threading.Lock()
 
 
 # 排入背景辨識工作，讓上傳請求先回應。
+# 讀寫的資料表：操作稽核紀錄、文件辨識結果、通知、原始文件、系統設定、使用者帳號
+# 功能 S-15、S-31｜共用程式
 def enqueue(app, document_id):
     """把已標成 queued 的文件交給辨識；呼叫前要先提交資料庫。"""
     mode = app.config.get("OCR_QUEUE_MODE", "thread")
@@ -79,6 +81,8 @@ def wait_until_idle(timeout=None):
         return _jobs.all_tasks_done.wait_for(lambda: not _jobs.unfinished_tasks, timeout)
 
 
+# 讀寫的資料表：操作稽核紀錄、文件辨識結果、通知、原始文件、系統設定、使用者帳號
+# 功能 S-15、S-31｜共用程式
 def run_job(app, document_id):
     """辨識一份 queued 文件；同一份文件重複呼叫只會真的跑一次。"""
     with app.app_context():
@@ -162,11 +166,13 @@ def run_job(app, document_id):
         return True
 
 
+# 功能 S-15、S-16｜共用程式
 def usual_seconds(document_type):
     """一份一頁的文件一般要幾秒。"""
     return max(5, round(_page_seconds.get(document_type) or DEFAULT_PAGE_SECONDS.get(document_type, 50)))
 
 
+# 功能 S-15、S-16｜共用程式
 def estimate_remaining(per_page, page, pages, elapsed, page_elapsed):
     """大約還要幾秒（5 秒一格）；超過預估就回 None，畫面改說「比預期久」。
 
@@ -178,6 +184,7 @@ def estimate_remaining(per_page, page, pages, elapsed, page_elapsed):
     return int(ceil(remaining / 5) * 5) if remaining > 0 else None
 
 
+# 功能 S-15、S-16｜共用程式
 def progress_of(document_id, document_type):
     """正在辨識的文件目前的進度；沒有在跑回傳空字典。"""
     job = _progress.get(document_id)
@@ -189,10 +196,14 @@ def progress_of(document_id, document_type):
                                       elapsed, job["page_started"] - job["started"])}
 
 
+# 辨識完成通知用的代碼
+# 功能 S-15、S-31｜共用程式
 def notify_key(document_id):
     return f"ocr:{document_id}"
 
 
+# 讀寫的資料表：通知
+# 功能 S-15、S-31｜共用程式
 def notify_finished(document, error):
     """辨識結束發一則站內通知；同一份文件重新辨識時沿用同一筆，改回未讀。不自己提交。"""
     label = DOCUMENT_LABELS.get(document.document_type, "文件")
@@ -208,6 +219,8 @@ def notify_finished(document, error):
     note.message, note.link, note.read_at, note.created_at = message[:255], link, None, utcnow()
 
 
+# 讀寫的資料表：通知
+# 功能 S-15、S-31｜共用程式
 def mark_notification_read(document):
     """學生已經看到結果（確認頁或失敗原因頁），那則通知就不用再算未讀。"""
     rows = Notification.query.filter_by(recipient_id=document.owner_id,
@@ -222,6 +235,7 @@ def mark_notification_read(document):
 TECHNICAL_WORDS = ("onnxruntime", "rapidocr", "tesseract", "paddle", "instance/", "requirements", "套件", "模型檔", "管理員啟用")
 
 
+# 功能 S-15、S-16、S-31｜共用程式
 def student_error(message):
     """辨識套件的英文錯誤學生看不懂：沒有中文就換成中文說明，原文留在操作日誌。"""
     from app.services.ocr_engines import OCR_ENGINE_UNAVAILABLE
@@ -233,17 +247,22 @@ def student_error(message):
     return UNREADABLE_ERROR
 
 
+# 功能 S-15、S-16｜共用程式
 def shown_error(message):
     """畫面上顯示的失敗原因：舊紀錄存的是技術用詞時，顯示時也換成白話；沒有原因回傳 None。"""
     return student_error(message) if message else None
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 S-15、S-16、S-17、S-31｜共用程式
 def preview_path(file_path):
     """第一頁縮圖存在原檔（雲端檔案則是本機快取）旁邊。"""
     path = storage_service.cache_path(file_path)
     return path.with_name(path.name + ".preview.png")
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 S-15、S-31｜共用程式
 def make_preview(app, file_path, rotation=0):
     """做不出縮圖（檔案壞掉、格式不對）不影響辨識，頁面改用示意圖。rotation：學生選的方向（順時針度數）。"""
     from app.services.ocr_pipeline import load_document_pages, rotate_clockwise
@@ -264,12 +283,15 @@ def make_preview(app, file_path, rotation=0):
             pages.close()
 
 
+# 讀寫的資料表：原始文件
+# 功能 S-15、S-16｜共用程式
 def queue_position(document):
     """前面還有幾份在排隊或辨識中（含別人的，只回數字）。"""
     return SourceDocument.query.filter(
         SourceDocument.status.in_(PENDING_STATUSES), SourceDocument.id < document.id).count()
 
 
+# 讀寫的資料表：操作稽核紀錄、文件辨識結果、通知、原始文件
 def recover_interrupted_jobs():
     """伺服器重開時，上一次沒跑完的工作已經沒有執行緒在跑：標成失敗，讓學生按重新辨識。"""
     documents = SourceDocument.query.filter(SourceDocument.status.in_(PENDING_STATUSES)).all()
@@ -293,6 +315,7 @@ def recover_interrupted_jobs():
     return len(documents)
 
 
+# 讀寫的資料表：操作稽核紀錄、文件辨識結果、通知、原始文件
 def recover_on_startup(app):
     """create_app 時呼叫；資料表還沒建（例如第一次資料庫遷移）就略過。"""
     with app.app_context():

@@ -33,6 +33,7 @@ ITEMS = [
 DATE = re.compile(r"(\d{3})\.(\d{1,2})\.(\d{1,2})\s*\(星期.\)\s*(?:(\d{1,2})\s*[：:]\s*(\d{2}))?\s*(起|止|前)?")
 
 
+# 功能 A-07｜共用程式
 def official_url(year):
     return URL.format(year=int(year))
 
@@ -82,6 +83,7 @@ def _blocks(pages):
     return blocks
 
 
+# 功能 A-07｜共用程式
 def parse(content, year):
     """回傳 (events, missing)：events 是 [{name, start, end, note, page}]，missing 是讀不到的項目名稱。"""
     blocks = _blocks(_pages(content))
@@ -102,6 +104,8 @@ def parse(content, year):
     return events, missing
 
 
+# 讀寫的資料表：招生時程、操作稽核紀錄
+# 功能 A-07｜共用程式
 def save_candidates(year, events, actor):
     """存成候選（同一學年度舊的候選先退回，避免重複）；回傳新增筆數。呼叫端負責 commit。"""
     from app.extensions import db
@@ -119,6 +123,8 @@ def save_candidates(year, events, actor):
     return len(events)
 
 
+# 讀寫的資料表：招生時程、操作稽核紀錄
+# 功能 A-07｜共用程式
 def import_year(year, actor, fetch=None):
     """下載官方日程表、讀出日程、存成候選。回傳 (訊息, 是否成功)。"""
     from app.services.admission_agent_service import fetch_url

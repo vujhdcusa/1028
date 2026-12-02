@@ -17,12 +17,14 @@ from app.services.transfer_exam import TRANSFER_FILE, _rows
 MAX_SUBJECTS = 8
 
 
+# 功能 S-47、T-10｜共用程式
 def target_year(today=None):
     """學生現在準備的是下一學年度的轉學考。"""
     return academic_year_of(today or date.today()) + 1
 
 
 # 以學生填寫的進度與日期整理準備狀態。
+# 功能 S-47、T-10｜共用程式
 def readiness(plan, today=None):
     today = today or date.today()
     subjects = list(plan.subjects)
@@ -54,6 +56,7 @@ def readiness(plan, today=None):
     }
 
 
+# 功能 S-47、T-12｜共用程式
 def clean_subject(text):
     """「計算機概論×1.5」→「計算機概論」。"""
     text = re.sub(r"[（(].*?[）)]", "", text)
@@ -61,6 +64,7 @@ def clean_subject(text):
     return text.strip()
 
 
+# 功能 S-47、T-12｜共用程式
 def split_subjects(text):
     if not text or "待確認" in text or "不考筆試" in text:
         return []
@@ -77,6 +81,7 @@ def _parse_date(value, label="日期", keep=None):
         raise PlanFormError(str(error)) from None
 
 
+# 功能 S-47｜共用程式
 def example_schools(path=None):
     """B17 少數範例校（115 學年度，只當格式參考），給學生「從範例帶入」。"""
     try:
@@ -98,10 +103,13 @@ def example_schools(path=None):
     return examples
 
 
+# 轉學考準備計畫表單填錯的錯誤
+# 功能 S-47、T-12｜共用程式
 class PlanFormError(ValueError):
     pass
 
 
+# 功能 S-47、T-12｜共用程式
 def parse_plan_form(form, plan=None):
     """回傳可以直接寫進 TransferPlan 的欄位與考科名稱清單；欄位錯誤丟 PlanFormError。"""
     school = (form.get("school_name") or "").strip()[:100]
@@ -139,6 +147,8 @@ def parse_plan_form(form, plan=None):
     return fields, names
 
 
+# 讀寫的資料表：轉學考準備科目
+# 功能 S-47、T-12｜共用程式
 def apply_subjects(plan, names, progress=None):
     """依名稱清單重建考科；同名的考科保留原本進度。"""
     from app.models import TransferPlanSubject
@@ -151,6 +161,8 @@ def apply_subjects(plan, names, progress=None):
     ]
 
 
+# 把進度數字限制在 0 到 100
+# 功能 S-47｜共用程式
 def clamp_progress(value):
     try:
         return min(max(int(value), 0), 100)

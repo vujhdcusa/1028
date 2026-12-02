@@ -30,6 +30,9 @@ def _set_font(document):
                                  "Microsoft JhengHei")
 
 
+# 把學生三年歷程匯出成 Word 檔
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 功能 S-24｜共用程式
 def build(student, today=None):
     profile = student.student_profile
     admission = profile.admission_year if profile else None

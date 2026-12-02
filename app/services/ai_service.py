@@ -1,3 +1,4 @@
+# AI 佐證檢查：老師或科辦按下後，建立一筆 AI 工作檢查學生上傳的佐證資料（結果只供參考，要人工確認）
 # 先查驗操作範圍，再建立佐證檢查工作；預設檢查留下人工確認提示。
 from app.extensions import db
 from app.models import AgentTask, SubmissionAssignment
@@ -27,6 +28,7 @@ def _default_checker(submission):
     return {"findings": findings, "automated_decision": None}
 
 
+# 讀寫的資料表：AI 代理工作
 def run_evidence_check(submission, actor, checker=None):
     if not _can_run(submission, actor):
         raise PermissionError("actor is not authorized to run evidence check")

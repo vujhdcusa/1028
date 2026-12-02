@@ -38,6 +38,7 @@ FIELD_HINTS = {"service": "事由，例如：協助資管科課輔班擔任小�
                "other": "職務名稱，例如：課輔小老師（標題會變成「課輔小老師證明書」）"}
 
 
+# 功能 F-04、F-05、F-06、F-07｜共用程式
 class TemplateError(ValueError):
     """範本內容不合格；訊息直接給主任看。"""
 
@@ -52,6 +53,7 @@ def _custom_codes(settings):
     return [code for code in raw.split(",") if code]
 
 
+# 功能 F-04、F-05、F-06、F-07｜共用程式
 def used_fields(template):
     """範本用到哪些替換欄位（決定開立時要填課名或職務）。"""
     text = f"{template['title']} {template['body']}"
@@ -68,6 +70,9 @@ def _build(code, settings, base=None):
     return item
 
 
+# 列出全部電子獎狀樣板（內建加自訂）
+# 讀寫的資料表：系統設定
+# 功能 F-05、F-06、F-07｜共用程式
 def all_templates():
     settings = _settings()
     items = [_build(code, settings, base) for code, base in BUILTIN.items()]
@@ -75,6 +80,9 @@ def all_templates():
     return items
 
 
+# 依代碼取出一個電子獎狀樣板
+# 讀寫的資料表：系統設定
+# 功能 F-04、F-05、F-06、F-07｜共用程式
 def get(code):
     settings = _settings()
     if code in BUILTIN:
@@ -84,15 +92,20 @@ def get(code):
     return None
 
 
+# 讀寫的資料表：系統設定
+# 功能 F-05、F-07｜共用程式
 def issue_choices():
     """科辦開立、批次開立選單：啟用中的分類。"""
     return [item for item in all_templates() if item["active"]]
 
 
+# 讀寫的資料表：系統設定
+# 功能 F-04｜共用程式
 def is_template_kind(kind):
     return kind in BUILTIN or (kind or "").startswith("c") and get(kind) is not None
 
 
+# 讀寫的資料表：系統設定
 def kind_label(kind):
     """清單上顯示的類別名稱。"""
     if kind in LEGACY:
@@ -115,6 +128,8 @@ def _fill(text, values):
     return text
 
 
+# 讀寫的資料表：系統設定
+# 功能 F-04、F-05、F-07｜共用程式
 def render(code, values):
     """回傳 (標題, 內文)。values 的鍵是替換欄位名稱（學號、姓名…）。"""
     item = get(code)
@@ -158,6 +173,8 @@ def _put(key, value, user):
         row.updated_by_id = user.id if user else None
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 F-06｜共用程式
 def save(code, data, user):
     """修改一種分類的文字（呼叫端負責 commit）。"""
     from app.services import audit_service
@@ -173,6 +190,8 @@ def save(code, data, user):
     return get(code)
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 F-06｜共用程式
 def create(data, user):
     """新增一種證明書分類，回傳代碼（c1、c2…）。"""
     from app.services import audit_service
@@ -191,6 +210,8 @@ def create(data, user):
     return code
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 F-06｜共用程式
 def set_active(code, active, user):
     """停用或重新啟用新增的分類；內建的不能停用。"""
     from app.services import audit_service

@@ -19,6 +19,8 @@ ALLOWED_POST = {"main.login", "main.admin_login", "main.logout"}
 ALLOWED_BLUEPRINTS = {"two_factor"}
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-25｜共用程式
 def is_on():
     """維護中嗎？同一個請求只查一次資料庫；資料表有問題時當作沒在維護（不要把整個網站擋掉）。"""
     if "_maintenance_on" in g:
@@ -34,6 +36,8 @@ def is_on():
     return value
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-25｜共用程式
 def save(on, user):
     """儲存開關並寫操作紀錄；呼叫端負責 commit。回傳是否有改變。"""
     from app.models import AuditLog, SystemSetting
@@ -59,6 +63,7 @@ def _is_admin():
     return bool(user and user.role == "admin")
 
 
+# 讀寫的資料表：系統設定、使用者帳號
 def viewer_state():
     """模板用：None＝沒在維護；"admin"＝管理員看小提醒；"everyone"＝其他人看紅色大框。"""
     if not is_on():
@@ -66,6 +71,7 @@ def viewer_state():
     return "admin" if _is_admin() else "everyone"
 
 
+# 讀寫的資料表：系統設定、使用者帳號
 def block_writes():
     """before_request：維護中擋下非管理員的送出。回傳 None 表示放行。"""
     if request.method in ("GET", "HEAD", "OPTIONS") or not is_on():

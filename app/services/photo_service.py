@@ -19,12 +19,15 @@ MAX_PIXELS = 40_000_000
 TOO_LARGE_MESSAGE = "照片太大了，請換一張或先縮小再上傳。"
 
 
+# 功能 S-12、S-14｜共用程式
 def current_semester(today=None):
     """上學期 8 月～隔年 1 月，下學期 2～7 月。"""
     month = (today or date.today()).month
     return 1 if month >= 8 or month == 1 else 2
 
 
+# 學期照片存放的位置
+# 功能 S-12、S-14｜共用程式
 def photo_path(user_id, grade, semester):
     # 轉成絕對路徑：預設 UPLOAD_FOLDER 是相對路徑，send_file 會改以 app 資料夾為基準去找而回 500
     folder = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
@@ -35,6 +38,7 @@ def has_photo(user_id, grade, semester):
     return photo_path(user_id, grade, semester).is_file()
 
 
+# 功能 S-14｜共用程式
 def save_photo(user_id, grade, semester, stream):
     """讀不懂的檔案丟 ValueError（訊息給學生看）。"""
     try:

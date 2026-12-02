@@ -3,6 +3,9 @@ from app.models import LearningCourseRecord, CredentialRecord, Portfolio
 from app.services import gemini_client
 
 
+# 整理班上學生的資料完成情況給導師看
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果、系統設定
+# 功能 T-02、T-12｜共用程式
 def summarize(students):
     ids = {s.id for s in students}
     def count(model, extra):

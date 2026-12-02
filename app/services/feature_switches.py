@@ -63,6 +63,9 @@ SWITCHES = {
 }
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-01、A-03、A-12、A-13、A-30、A-35、C-16、C-17、C-21、C-23、C-27、F-15｜共用程式
+# 功能 F-17、S-12、S-18｜共用程式
 def is_enabled(name):
     """這個功能目前是否開放；沒有設定、資料表有問題時，照開關的預設值（沒寫 default 就是隱藏）。"""
     from app.models import SystemSetting
@@ -80,6 +83,8 @@ def is_enabled(name):
     return row.value == "1"
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-12、A-13｜共用程式
 def save(name, enabled, user):
     """儲存開關並寫入操作紀錄；呼叫端負責 commit。回傳是否有改變。"""
     from app.models import AuditLog, SystemSetting
@@ -97,6 +102,8 @@ def save(name, enabled, user):
     return previous != bool(enabled)
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-01、A-12、A-13｜共用程式
 def status():
     """開關頁用：[(名稱, 設定, 目前是否開放)]。"""
     return [(name, spec, is_enabled(name)) for name, spec in SWITCHES.items()]
@@ -106,6 +113,7 @@ HOME_ENDPOINTS = {"student": "main.student_dashboard", "teacher": "main.teacher_
                   "staff": "main.staff_dashboard", "admin": "main.admin_dashboard"}
 
 
+# 功能 A-03｜共用程式
 def closed_response(name):
     """功能隱藏時直接打網址：顯示「此功能目前未開放」並給回工作台的按鈕，不出錯誤碼、不改任何資料。"""
     from flask import render_template, url_for

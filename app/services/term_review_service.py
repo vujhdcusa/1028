@@ -43,6 +43,7 @@ SCHEMA = {
 DISCLAIMER = "草稿僅供參考，數字來自系統目前的資料；每條建議要由你選負責人與期限並按「確認成立」才生效。"
 
 
+# 功能 F-28、T-23｜共用程式
 class DecisionError(ValueError):
     """決定建議時資料不完整或已經決定過；訊息直接給使用者看。"""
 
@@ -60,6 +61,7 @@ def _pct(part, whole):
     return round(part * 100 / whole) if whole else 0
 
 
+# 功能 F-28、T-23｜共用程式
 def term_label(today):
     year, half = check.academic_term(today)
     return f"{year} 學年度{half}學期"
@@ -67,6 +69,8 @@ def term_label(today):
 
 # ---------- 範圍與數字 ----------
 
+# 讀寫的資料表：導師班級關係、學生基本資料、使用者帳號、使用者身分組
+# 功能 F-28、T-23｜共用程式
 def scope_for(viewer):
     """回傳 {key, label, students}；只有導師與科主任能產生回顧。"""
     if viewer.role == "teacher":
@@ -83,6 +87,8 @@ def scope_for(viewer):
     raise PermissionError("只有導師與科主任可以產生學期回顧")
 
 
+# 讀寫的資料表：招生規則版本、缺曠學期合計、證照成果、課程規劃版本、課程與成績紀錄、備審審查紀錄、原始文件、學生升學目標……
+# 功能 F-28、T-23｜共用程式
 def collect(scope, today):
     """彙總數字（整數）與各班人數；缺曠偏高只在本機計算。"""
     from app.services import meeting_stats
@@ -104,12 +110,15 @@ def collect(scope, today):
     return {"stats": {k: int(v) for k, v in stats.items()}, "today": today}
 
 
+# 讀寫的資料表：學期回顧
+# 功能 F-28、T-23｜共用程式
 def previous_review(scope_key, label):
     """同範圍、不同學期的最近一份回顧，拿來比較。"""
     return (TermReview.query.filter(TermReview.scope_key == scope_key, TermReview.term_label != label)
             .order_by(TermReview.created_at.desc(), TermReview.id.desc()).first())
 
 
+# 功能 F-28、T-23｜共用程式
 def comparison_rows(current, previous):
     rows = []
     for key in AI_FIELDS:
@@ -125,6 +134,7 @@ def comparison_rows(current, previous):
 
 # ---------- 規則產生 ----------
 
+# 功能 F-28、T-23｜共用程式
 def groups_of(stats):
     """需要關心的群體：只寫人數與依據，不列任何人。"""
     total = stats["students"]
@@ -138,6 +148,7 @@ def groups_of(stats):
     return [{"label": label, "count": int(count), "basis": basis} for label, count, basis in items if count > 0]
 
 
+# 功能 F-28、T-23｜共用程式
 def rule_overview(stats):
     total = stats["students"]
     if not total:
@@ -152,6 +163,7 @@ def rule_overview(stats):
     return text
 
 
+# 功能 F-28、T-23｜共用程式
 def rule_comparison(rows, previous_term):
     if previous_term is None:
         return "還沒有上學期的回顧可以比較；下學期再產生一份，就會看到各項數字的增減。"
@@ -162,6 +174,7 @@ def rule_comparison(rows, previous_term):
     return f"與 {previous_term} 相比：" + "；".join(parts) + "。"
 
 
+# 功能 F-28、T-23｜共用程式
 def rule_suggestions(stats):
     total = stats["students"]
     out = []
@@ -187,12 +200,14 @@ def rule_suggestions(stats):
 
 # ---------- 送 AI 前後的檢查 ----------
 
+# 功能 F-28、T-23｜共用程式
 def ai_payload(stats, previous_stats):
     """唯一會送出去的資料：白名單欄位的整數。"""
     pick = lambda data: {k: int(data[k]) for k in AI_FIELDS if data and k in data}  # noqa: E731
     return {"current": pick(stats), "previous": pick(previous_stats) if previous_stats else None}
 
 
+# 功能 F-28、T-23｜共用程式
 def build_prompt(payload, label, term, previous_term):
     lines = [f"以下是{label}在{term}的匿名彙總人數，沒有任何個人資料。"]
     lines += [f"- {LABELS[k]}：{v}" for k, v in payload["current"].items()]
@@ -215,6 +230,7 @@ def _secrets(students):
     return values
 
 
+# 功能 F-28、T-23｜共用程式
 def leaks(text, students):
     return any(secret in text for secret in _secrets(students))
 
@@ -240,6 +256,8 @@ def _clean_ai(result, students):
 
 # ---------- 產生草稿 ----------
 
+# 讀寫的資料表：招生規則版本、缺曠學期合計、操作稽核紀錄、導師班級關係、證照成果、課程規劃版本、課程與成績紀錄、備審審查紀錄……
+# 功能 F-28、T-23｜共用程式
 def generate(viewer, today=None, ai_call=None, ai_ready=None):
     """產生並存下一份草稿。ai_call(prompt, schema) 回傳 (結果, 供應商)；測試傳假物件。"""
     today = check.check_today() if today is None else today
@@ -322,12 +340,17 @@ def generate(viewer, today=None, ai_call=None, ai_ready=None):
 
 # ---------- 決定建議 ----------
 
+# 列出這位使用者可以看的學期回顧
+# 讀寫的資料表：導師班級關係、學生基本資料、學期回顧、使用者帳號、使用者身分組
+# 功能 F-28、T-23｜共用程式
 def reviews_for(viewer, limit=10):
     scope = scope_for(viewer)
     return (TermReview.query.filter_by(scope_key=scope["key"])
             .order_by(TermReview.created_at.desc(), TermReview.id.desc()).limit(limit).all())
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 F-28、T-23｜共用程式
 def owner_choices(viewer):
     """可選的負責人：啟用中的導師與科辦（不含學生）；自己排第一個。
     11-26 走查：改善建議是約談學生、提醒補資料，系統管理員只管帳號與設定，不列進來（管理員自己看時仍列自己）。"""
@@ -337,6 +360,9 @@ def owner_choices(viewer):
     return [viewer, *others] if viewer.is_active else others
 
 
+# 處理學期回顧裡的建議（採用、略過、指派負責人）
+# 讀寫的資料表：操作稽核紀錄、導師班級關係、學生基本資料、系統設定、學期回顧建議、使用者帳號、使用者身分組
+# 功能 F-28、T-23｜共用程式
 def decide(viewer, suggestion_id, action, owner_id=None, due=None, today=None):
     row = db.session.get(TermReviewSuggestion, suggestion_id)
     if row is None:
@@ -367,6 +393,7 @@ def decide(viewer, suggestion_id, action, owner_id=None, due=None, today=None):
     return row
 
 
+# 功能 F-28、T-23｜共用程式
 def parse_date(text):
     """期限：空白就是不設。12-01 防呆：格式錯以前會默默變成「沒有期限」，現在改成提示；也不收 9999 年。"""
     try:

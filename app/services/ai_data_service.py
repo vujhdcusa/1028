@@ -37,6 +37,7 @@ def _lookup(student, items):
 OMITTED = "[已省略敏感內容]"
 
 
+# 功能 S-19、S-66、S-67｜共用程式
 def is_sensitive(text):
     """和送給 AI 前的遮蔽用同一個規則：含缺曠、請假、遲到這類字樣的整段會被換成 [已省略敏感內容]。"""
     return outbound_payload(text) == OMITTED
@@ -58,6 +59,8 @@ def _describe(item, record):
     return f"portfolio:{category or label}", label, name, edit
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 功能 S-19、S-66、S-67｜共用程式
 def overview(student, program=None, items=None):
     """整理成 {"total", "groups": [{"key", "label", "count", "items": [{"name", "detail", "edit_url"}]}]}。
 
@@ -81,6 +84,7 @@ def overview(student, program=None, items=None):
     return {"total": len(items) - skipped, "skipped": skipped, "groups": ordered}
 
 
+# 功能 S-66、S-67｜共用程式
 def modal_payload(data):
     """放進頁面給「AI 分析中」視窗用：只有類別、筆數與名稱，不含內容與連結；會被略過的敏感資料不列。"""
     return {"total": data["total"], "skipped": data["skipped"],

@@ -68,6 +68,7 @@ def _origin_unsupported(sentence, answer_sources):
     return False
 
 
+# 功能 S-66、S-67｜共用程式
 def unsupported_sentences(text, facts, answers):
     """回傳在講具體經驗、卻對不到任何資料或學生回答的句子原文。寧可少抓。"""
     answer_sources = [_normalize(answer) for answer in answers.values() if answer]
@@ -89,6 +90,7 @@ def _short_title(text):
 
 
 # 按段落整理疑點及可比對資料，供學生回查素材。
+# 功能 S-66、S-67｜共用程式
 def review_paragraphs(paragraphs, facts, answers):
     """回傳與 paragraphs 同順序的規則式審查結果，不呼叫 AI。"""
     fact_by_id = {fact["id"]: fact for fact in facts}

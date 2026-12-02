@@ -18,6 +18,7 @@ FIELDS = (
 FIELD_NAMES = tuple(name for name, _, _ in FIELDS)
 
 
+# 功能 S-45｜共用程式
 def session_of(program, channel):
     text = f"{program.admission_category or ''}{program.department_name or ''}{channel}"
     return "進修部" if "進修" in text else "日間部"
@@ -26,6 +27,7 @@ def session_of(program, channel):
 NO_GROUP = "不分群類別"
 
 
+# 功能 S-45｜共用程式
 def ownership_of(school_name):
     """依校名判斷：國立開頭是「國立」，市立、縣立是「公立」，其他是「私立」（目前資料只有國立與私立）。"""
     name = (school_name or "").strip()
@@ -36,6 +38,7 @@ def ownership_of(school_name):
     return "私立"
 
 
+# 功能 S-45｜共用程式
 def program_facets(program, channel, entry_grade):
     """一個校系在各篩選條件上的值（空字串表示這個條件不適用）。"""
     category = program.admission_category or ""
@@ -52,6 +55,7 @@ def program_facets(program, channel, entry_grade):
     }
 
 
+# 功能 S-45｜共用程式
 def build_options(facets):
     """每個條件的選項與筆數；只有一種值（或都沒有值）的條件不列出。"""
     options = []
@@ -67,6 +71,7 @@ def build_options(facets):
     return options
 
 
+# 功能 S-45｜共用程式
 def parse(args, options):
     """只接受選單裡真的有的值；其他值當成沒選（避免奇怪的網址把排行清空）。"""
     chosen = {}
@@ -77,10 +82,13 @@ def parse(args, options):
     return chosen
 
 
+# 校系是否符合學生選的篩選條件
+# 功能 S-45｜共用程式
 def matches(values, chosen):
     return all(values[name] == value for name, value in chosen.items())
 
 
+# 功能 S-45｜共用程式
 def gap_hint(gap):
     """地圖彈出視窗用的「還缺什麼」摘要（2026-11-16 使用者要求點地圖看校系細項）。
 

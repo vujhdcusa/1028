@@ -30,16 +30,20 @@ FONT_CANDIDATES = (r"C:\Windows\Fonts\kaiu.ttf", "/usr/share/fonts/truetype/arph
 PAGE = (1654, 2339)  # A4 直式，約 200 dpi
 
 
+# 功能 F-05、F-07、F-09｜共用程式
 def is_school_style(cert):
     return cert.kind not in LEGACY_KINDS
 
 
+# 功能 F-05、F-07、F-09｜共用程式
 def heading(cert):
     """「TA 證明」→「TA 證明書」；科辦把標題改成「電腦教室維修人員證明」也會變成「…證明書」。"""
     title = (cert.title or "").strip() or "證明"
     return title if title.endswith("書") else f"{title}書"
 
 
+# 讀寫的資料表：電子獎狀
+# 功能 F-05、F-07、F-09｜共用程式
 def number(cert):
     """字號數字（例如 1151130001）；還沒核准、沒有核發日回傳 None。"""
     from app.models import AwardCertificate
@@ -55,6 +59,7 @@ def number(cert):
     return f"{day.year - 1911:03d}{day.month:02d}{day.day:02d}{seq:03d}"
 
 
+# 功能 F-05、F-07、F-09｜共用程式
 def body_text(cert):
     """內文；舊資料結尾的「特此證明。」拿掉（版面另外有一行「特此證明」）。"""
     text = (cert.body or "").strip()
@@ -62,11 +67,13 @@ def body_text(cert):
     return text.replace("。。", "。")
 
 
+# 功能 F-05、F-07、F-09｜共用程式
 def date_tokens(day):
     """「中 華 民 國 114 年 01 月 31 日」拆成一格一格，畫面上平均分散。"""
     return ["中", "華", "民", "國", str(day.year - 1911), "年", f"{day.month:02d}", "月", f"{day.day:02d}", "日"]
 
 
+# 功能 F-05、F-07、F-09｜共用程式
 def verify_link(cert):
     try:
         base = url_for("certificate.verify", _external=True)
@@ -75,6 +82,9 @@ def verify_link(cert):
     return f"{base}?code={cert.verify_code}" if cert.verify_code else base
 
 
+# 整理電子獎狀上要印的欄位（姓名、事由、日期、驗證碼）
+# 讀寫的資料表：電子獎狀
+# 功能 F-05、F-07、F-09｜共用程式
 def fields(cert, today=None):
     from datetime import date
 
@@ -140,6 +150,8 @@ def _draw_justified(draw, tokens, x, y, width, font, fill, justify):
         x += w + gap
 
 
+# 讀寫的資料表：電子獎狀
+# 功能 F-05、F-07、F-09｜共用程式
 def render_png(cert):
     """依學校格式畫成 PNG 位元組（1654×2339）。"""
     data = fields(cert)
@@ -220,11 +232,15 @@ def render_png(cert):
     return out.getvalue()
 
 
+# 讀寫的資料表：電子獎狀
+# 功能 F-05、F-07、F-09｜共用程式
 def evidence_name(cert):
     num = number(cert) or str(cert.id)
     return f"{heading(cert).replace(' ', '')}_{num}.png"
 
 
+# 讀寫的資料表：電子獎狀、成果佐證、使用者帳號
+# 功能 F-05、F-07、F-09｜共用程式
 def save_as_evidence(cert):
     """核准後把證明書圖片存成那筆經歷的佐證（已經有就不重做）。只做學校格式的種類。
     存檔走 storage_service：雲端有連線照既有規則存到 Google 雲端硬碟，沒有就存本機。"""
@@ -247,6 +263,8 @@ def save_as_evidence(cert):
     return evidence
 
 
+# 讀寫的資料表：電子獎狀、成果佐證、使用者帳號
+# 功能 F-05、F-07、F-09｜共用程式
 def save_as_evidence_safely(cert):
     """核准流程用：畫圖或存檔失敗只記錄，不讓核准失敗（學生仍可在證明書頁列印）。"""
     try:

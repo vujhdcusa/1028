@@ -26,6 +26,7 @@ CATEGORY_NAME_TO_KEY = {
 MAPPING_STATUS = {"確定": "confirmed", "待確認": "pending"}
 
 
+# 功能 A-06｜共用程式
 def parse_highlights(text):
     """CSV「重點提醒」欄：多條用「｜」分開，每條結尾可附「（第N頁）」。回傳 [{"text", "page"}] 或 None。
 
@@ -51,6 +52,7 @@ def parse_highlights(text):
     return result or None
 
 
+# 很多功能都會用到（共 39 個功能），改這裡會影響全站，改之前先跑完整測試
 def program_notices(program):
     """校系的版本提醒（例如 116 簡章找不到這個校系）；沒有就回傳空串列。"""
     return [h for h in (program.highlights or []) if isinstance(h, dict) and h.get("kind") == "notice"]
@@ -68,6 +70,8 @@ def _category_keys(text):
     return ",".join(CATEGORY_NAME_TO_KEY[name] for name in names)
 
 
+# 讀寫的資料表：招生規則版本、招生規則項目
+# 功能 A-06｜共用程式
 def import_seed_programs(path=SEED_FILE, status="published"):
     """匯入 CSV；已存在的志願（同代碼、同學年度）會略過。回傳新增的志願數。"""
     rows = []
@@ -115,6 +119,8 @@ def import_seed_programs(path=SEED_FILE, status="published"):
     return created
 
 
+# 讀寫的資料表：招生規則版本
+# 功能 A-06｜共用程式
 def refresh_seed_details(path=SEED_FILE):
     """種子資料核對過官方簡章後，更新已經匯入的人工校系（2026-11-10）。
 
@@ -161,6 +167,8 @@ def refresh_seed_details(path=SEED_FILE):
     return updated
 
 
+# 讀寫的資料表：招生規則版本
+# 很多功能都會用到（共 39 個功能），改這裡會影響全站，改之前先跑完整測試
 def published_programs():
     """學生可以選的校系：同一個志願代碼只顯示最新學年度的正式版。
 

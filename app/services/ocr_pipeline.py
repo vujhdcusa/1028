@@ -24,6 +24,8 @@ ROTATIONS = (0, 90, 180, 270)
 _CLOCKWISE = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_90}
 
 
+# 功能 A-07、C-06、S-06、S-15、S-26、S-31、S-32、S-34、S-35、S-39、S-40、S-53｜共用程式
+# 功能 S-66、S-69、T-02、T-12、T-18｜共用程式
 def normalize_rotation(value):
     """任何整數角度換成 0、90、180、270（順時針）；不是 90 的倍數就當 0。"""
     try:
@@ -33,6 +35,7 @@ def normalize_rotation(value):
     return value if value in ROTATIONS else 0
 
 
+# 功能 S-15、S-31、S-34、S-35｜共用程式
 @contextmanager
 def use_input_rotation(degrees):
     """這段期間 load_document_pages 讀出的每一頁先順時針轉 degrees 度，再交給辨識或縮圖。"""
@@ -43,6 +46,9 @@ def use_input_rotation(degrees):
         _input_rotation.reset(token)
 
 
+# 把圖片順時針轉正
+# 功能 A-07、C-06、S-06、S-15、S-26、S-31、S-32、S-34、S-35、S-39、S-40、S-53｜共用程式
+# 功能 S-66、S-69、T-02、T-12、T-18｜共用程式
 def rotate_clockwise(image, degrees):
     degrees = normalize_rotation(degrees)
     return image.transpose(_CLOCKWISE[degrees]) if degrees else image
@@ -68,6 +74,8 @@ def _shrink_to_limit(image):
     return image.resize((max(1, int(image.width * ratio)), max(1, int(image.height * ratio))), Image.Resampling.LANCZOS)
 
 
+# 功能 A-07、C-06、S-06、S-15、S-26、S-31、S-34、S-35、S-39、S-40、S-53、S-66｜共用程式
+# 功能 S-69、T-02、T-12、T-18｜共用程式
 def load_document_pages(file_path, rotation=None):
     """Yield independent RGB pages; bound PDF allocation before rendering.
 
@@ -115,6 +123,7 @@ def _iter_document_pages(path, rotation):
 _page_listener = ContextVar("ocr_page_listener", default=None)
 
 
+# 功能 S-15、S-31｜共用程式
 @contextmanager
 def watch_progress(listener):
     """這段期間的辨識每開始讀一頁，就呼叫 listener(第幾頁, 共幾頁)。"""
@@ -125,12 +134,14 @@ def watch_progress(listener):
         _page_listener.reset(token)
 
 
+# 功能 S-15、S-31｜共用程式
 def report_page(page, total):
     listener = _page_listener.get()
     if listener:
         listener(page, total)
 
 
+# 功能 S-15、S-31｜共用程式
 def count_pages(file_path):
     """PDF 有幾頁；圖片算 1 頁。數不出來回傳 None（辨識本身會再丟出中文錯誤）。"""
     path = Path(file_path)
@@ -144,6 +155,7 @@ def count_pages(file_path):
         return None
 
 
+# 功能 S-15、S-31｜共用程式
 def numbered_pages(pages, total):
     for number, page in enumerate(pages, 1):
         report_page(number, total or number)
@@ -160,6 +172,7 @@ def _groups(values, gap=3):
     return [int(median(group)) for group in groups]
 
 
+# 功能 S-15、S-31｜共用程式
 def detect_transcript_panels(image):
     """Find marker/name/credit/score/credit/score grids, not hardcoded page ratios.
 
@@ -228,6 +241,7 @@ def detect_transcript_panels(image):
     return panels
 
 
+# 功能 S-15、S-31｜共用程式
 def clean_name(text):
     # Remove a separate required/elective marker, not arbitrary leading letters.
     value = re.sub(r"^\s*(?:[必選密]\s*[|｜]|[必選]\s+)", "", text)
@@ -265,6 +279,7 @@ def _rows(words):
     return rows
 
 
+# 功能 S-15、S-31｜共用程式
 def parse_panel_words(words, size, region_index, *, body=None, columns=None,
                       offset=0, page=1, rotation=0, layout_verified=False,
                       grade_level=None, grade_confidence=None, grade_note=None):
@@ -350,6 +365,7 @@ def parse_panel_words(words, size, region_index, *, body=None, columns=None,
     return [apply_name_correction(course) for course in courses]
 
 
+# 功能 S-15、S-31｜共用程式
 def grade_from_header(words):
     text = unicodedata.normalize("NFKC", "".join(w["text"] for w in words))
     text = re.sub(r"\s+", "", text)
@@ -362,6 +378,7 @@ def grade_from_header(words):
     return f"{value}年級", _confidence(words)
 
 
+# 功能 S-15、S-31｜共用程式
 def school_year_from_header(words):
     """表頭的起訖年月（例：113年8月至114年6月）→ 起始年 113；讀不到或不是相連兩年回傳 None。"""
     text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", "".join(w["text"] for w in words)))
@@ -371,6 +388,7 @@ def school_year_from_header(words):
     return int(match.group(1))
 
 
+# 功能 S-15、S-31｜共用程式
 def resolve_panel_grades(headers):
     """依序（由左到右）的各學年表頭文字 → [(年級, 信心, 推定說明)]。
 
@@ -393,6 +411,7 @@ def resolve_panel_grades(headers):
     return resolved
 
 
+# 功能 S-15、S-31｜共用程式
 def parse_unknown_rows(words, *, page, size, rotation=0):
     """Retain incomplete candidate rows without guessing multi-semester columns."""
     from app.services.document_analysis_service import score_band
@@ -646,6 +665,8 @@ def _recognize_panel_cells(image, panel):
 
 
 # 依文件類型辨識並整理由畫面核對的欄位。
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31｜共用程式
 def analyze(document_type, file_path, engine):
     from app.services.document_analysis_service import parse_ocr_text
     from app.services.credential_analysis import (

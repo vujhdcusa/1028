@@ -26,6 +26,8 @@ MAX_TEXT = 1500
 ROLE_TEXT = {"student": "五專資管科學生", "teacher": "資管科導師"}
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-06｜共用程式
 def system_instruction(user, page=""):
     who = ROLE_TEXT.get(user.role, "使用者")
     scope = ("你只能查到這位學生自己的資料。" if user.role == "student"
@@ -155,6 +157,7 @@ def _excerpt(text, query="", skip=()):
     return "\n".join(line for index, line in sorted(chosen)) + ("\n……（完整內容請看來源）" if cut else "")
 
 
+# 功能 C-06｜共用程式
 def offline_answer(message, reason):
     """不用 AI 的備援：從科上文件找最相關的段落原文節錄。回傳 (回答文字, 來源清單)。"""
     found = search(message, limit=OFFLINE_PASSAGES + 2)
@@ -215,6 +218,8 @@ def _class_lines(result):
     return "【統計（系統算好的，請直接引用）】\n" + "\n".join(summary) + "\n【每位學生】\n" + "\n".join(lines)
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生升學目標、系統設定
+# 功能 C-06｜共用程式
 def gateway_answer(question, known, user=None, registry=None):
     """沒有 Gemini、但管理員在「AI 設定」開了其他 AI（例如本機 Ollama）時用（11-27 老師看到「AI 不能執行」）。
 
@@ -293,6 +298,8 @@ def _closest_info_programs(programs):
     return []
 
 
+# 讀寫的資料表：招生規則版本、學生升學目標
+# 功能 C-06｜共用程式
 def mentioned_programs(question, user=None):
     """問題提到的校系（最多 3 個），回傳 (校系清單, 系統裡沒有的學校名稱清單)。
     - 問題提到科系（資管、會資…）就只取那個科系；沒提科系時，有選這間學校當目標就只取目標校系，否則取資訊相關科系。
@@ -352,6 +359,8 @@ PROGRAM_ASK_WORDS = ("加權", "配分", "比重", "佔分", "占分", "評分",
                      "還缺", "缺什麼", "簡章", "要求")
 
 
+# 讀寫的資料表：招生規則版本、導師班級關係、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生基本資料、學生升學目標……
+# 功能 C-06｜共用程式
 def program_answer(user, message):
     """問校系的配分、簡章重點、要繳什麼、還缺什麼、特色：系統直接整理校系資料回答，不交給 AI。
     （12-01 實測：本機 7b 模型拿到配分也回「資料裡沒有寫到」。）不是這類問題回傳 None；回傳 (回答, 來源, 用到的步驟)。
@@ -426,6 +435,8 @@ def _gap_item_line(item):
     return f"- {item['name']} {item['weight']}%：{status}" + (f"（{detail}）" if detail else "")
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
+# 功能 C-06｜共用程式
 def gap_block(user, program, note=""):
     """一個校系對照學生資料的幾行：校系名稱、準備度、每個評分項目有什麼缺什麼（配分高的在前）。回傳 (文字, 準備度)。"""
     from app.services.gap_service import analyze_gap
@@ -439,6 +450,8 @@ def gap_block(user, program, note=""):
     return "\n".join(lines), readiness
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
+# 功能 C-06｜共用程式
 def compare_answer(user, programs, missing=(), with_gap=True):
     """12-02 公開站實測：「北商和北護哪個比較適合我？」本機 7b 模型拿到兩校資料仍回「資料裡沒有寫到」。
     改由系統直接逐項對照學生已確認的資料（缺件比對同一套計算），最後提醒看興趣、問導師。回傳 (回答, 來源, 步驟)。"""
@@ -471,6 +484,8 @@ def compare_answer(user, programs, missing=(), with_gap=True):
     return "\n\n".join(parts), program_sources({"programs": programs}), ["查校系資料", "缺件比對"]
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
+# 功能 C-06｜共用程式
 def program_lines(program, user=None, with_gap=False):
     """一個校系給 AI 看的幾行：學年度與類別、評分項目（學生自己的目標校系附上準備情形）、簡章重點、出處。"""
     lines = [f"【{program.school_name} {program.department_name}】",
@@ -500,6 +515,8 @@ def program_lines(program, user=None, with_gap=False):
     return "\n".join(lines)
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生升學目標
+# 功能 C-06｜共用程式
 def gateway_parts(question, known, user=None, registry=None):
     """本機 AI 路徑先在系統裡查好的東西，拆開回傳，管理員的「小助手實驗室」逐步顯示也用這一份（12-01）：
     {personal_tool, personal_label, personal, personal_note, found, passages, passages_note}。"""
@@ -553,6 +570,7 @@ def _passage_name(p):
     return f"{p['title']}{'｜' + p['heading'] if p['heading'] and p['heading'] != p['title'] else ''}"
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生升學目標
 def gateway_prompt(question, known, user=None, registry=None):
     """組出本機 AI 路徑要送的提示詞（還沒去識別化；ai_gateway.generate_json 送出前會再用 known 換成代號）。
     回傳 (提示詞或 None, 用到的文件段落, 用到的步驟)；什麼資料都沒有時提示詞是 None。"""
@@ -561,6 +579,7 @@ def gateway_prompt(question, known, user=None, registry=None):
     return build_gateway_prompt(question, parts), parts["passages"], steps
 
 
+# 功能 C-06｜共用程式
 def program_sources(parts):
     """校系資料的來源連結（招生簡章），附在回答下面。"""
     sources = []
@@ -572,6 +591,7 @@ def program_sources(parts):
     return sources
 
 
+# 功能 C-06｜共用程式
 def build_gateway_prompt(question, parts):
     personal, passages, programs = parts["personal"], parts["passages"], parts.get("program_text", "")
     if not passages and not personal and not programs:
@@ -589,6 +609,8 @@ def build_gateway_prompt(question, parts):
             + (f"\n科上文件：\n{context}" if context else ""))
 
 
+# 讀寫的資料表：招生規則版本、招生時程、技優招生類別與職類相關程度對照、AI 代理工作、導師班級關係、證照成果、課程規劃版本、課程與成績紀錄……
+# 功能 C-06｜共用程式
 def explain(user, message, run=False, page=""):
     """管理員「小助手實驗室」（12-01 使用者：要一步一步看到 AI 怎麼查到學生資料、怎麼用這些資料產出回答）。
     照 ask() 同樣的判斷順序，把每一步做了什麼、查到什麼列出來；送給 AI 的全文是去識別化後、真的會送出的那一份。
@@ -739,6 +761,8 @@ def explain(user, message, run=False, page=""):
     return finish(path, result.get("answer"), result.get("sources"), called=True)
 
 
+# 讀寫的資料表：招生規則版本、招生時程、技優招生類別與職類相關程度對照、AI 代理工作、導師班級關係、證照成果、課程規劃版本、課程與成績紀錄……
+# 功能 C-06｜共用程式
 def ask(user, message, history=None, page="", chat=None):
     """回傳 {"answer", "steps": [工具中文名稱], "sources": [{title, url}]}。chat 可換成假的（測試用）。"""
     raw_message = (message or "").strip()

@@ -38,10 +38,12 @@ def _fernet():
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(seed.encode()).digest()))
 
 
+# 功能 C-38、C-39｜共用程式
 def encrypt_secret(secret):
     return _fernet().encrypt(secret.encode()).decode()
 
 
+# 功能 C-37｜共用程式
 def decrypt_secret(token):
     try:
         return _fernet().decrypt(token.encode()).decode()
@@ -49,6 +51,8 @@ def decrypt_secret(token):
         return None
 
 
+# 系統是否要求每個人都設定第二步驗證
+# 功能 C-39｜共用程式
 def required():
     return bool(current_app.config.get("TWO_FACTOR_REQUIRED"))
 
@@ -56,11 +60,13 @@ def required():
 SCHOOL_DOMAIN = "@stu.ukn.edu.tw"
 
 
+# 功能 C-38、C-39｜共用程式
 def demo_site():
     """示範站（合成帳號）：任何帳號都不要求雙重驗證（2026-11-18 使用者決定，現場報告不能卡在掃 QR code）。"""
     return bool(current_app.config.get("LOCAL_DEMO_MODE"))
 
 
+# 功能 A-35、C-21、C-38、F-15｜共用程式
 def direct_local_request():
     """這次連線是不是直接在伺服器電腦上開的（沒經過 ngrok 等對外通道）。
     對外通道一定會加 X-Forwarded-For；主機名稱也必須是 localhost 或 127.0.0.1。"""
@@ -69,6 +75,7 @@ def direct_local_request():
             and request.host.split(":")[0] in ("127.0.0.1", "localhost"))
 
 
+# 功能 C-38｜共用程式
 def first_setup_must_be_local(user):
     """示範站管理員的第一次綁定只能在伺服器電腦上做（2026-11-28，風險評鑑 R4）：
     示範站密碼公開，不限制的話，第一個登入的人就能綁上自己的手機。"""
@@ -76,6 +83,7 @@ def first_setup_must_be_local(user):
     return public_passwords and user.role == "admin" and not user.two_factor_enabled
 
 
+# 功能 C-39｜共用程式
 def required_for(user):
     """這個帳號是不是一定要雙重驗證：只有學校信箱 @stu.ukn.edu.tw 的帳號（2026-11-18 使用者決定）。"""
     if demo_site():
@@ -83,19 +91,25 @@ def required_for(user):
     return required() and (user.email or "").strip().lower().endswith(SCHOOL_DOMAIN)
 
 
+# 產生第二步驗證的密鑰
+# 功能 C-38、C-39｜共用程式
 def new_secret():
     return pyotp.random_base32()
 
 
+# 產生給驗證器 App 掃描的設定網址
+# 功能 C-38、C-39｜共用程式
 def provisioning_uri(user, secret):
     return pyotp.TOTP(secret).provisioning_uri(name=user.username, issuer_name=current_app.config["TWO_FACTOR_ISSUER"])
 
 
+# 功能 C-38、C-39｜共用程式
 def qr_svg(uri):
     """QR code 的 SVG 原始碼（segno，純 Python），直接放進頁面。"""
     return segno.make(uri, error="m").svg_inline(scale=5, border=2, dark="#1c2230", light="#ffffff")
 
 
+# 功能 C-38、C-39｜共用程式
 def format_secret(secret):
     """金鑰每 4 碼空一格，方便手動輸入。"""
     return " ".join(secret[i:i + 4] for i in range(0, len(secret), 4))
@@ -129,6 +143,8 @@ def _new_backup_codes(user):
     return codes
 
 
+# 讀寫的資料表：操作稽核紀錄、備用驗證碼
+# 功能 C-38、C-39｜共用程式
 def enable(user, secret, code):
     """用使用者輸入的第一組碼確認金鑰正確後開啟；回傳 10 組備用碼（只顯示這一次）。不正確回傳 None。"""
     counter = _matching_counter(secret, code)
@@ -142,6 +158,8 @@ def enable(user, secret, code):
     return codes
 
 
+# 讀寫的資料表：操作稽核紀錄、備用驗證碼
+# 功能 C-37｜共用程式
 def verify(user, code):
     """登入第二步：六位數或備用碼。成功回傳 "totp" 或 "backup"，失敗回傳 None。"""
     secret = decrypt_secret(user.two_factor_secret) if user.two_factor_secret else None
@@ -160,16 +178,24 @@ def verify(user, code):
     return None
 
 
+# 還沒用過的備用驗證碼
+# 讀寫的資料表：備用驗證碼
+# 功能 C-39｜共用程式
 def remaining_backup_codes(user):
     return UserBackupCode.query.filter_by(user_id=user.id, used_at=None).count()
 
 
+# 重新產生備用驗證碼（舊的作廢，留紀錄）
+# 讀寫的資料表：操作稽核紀錄、備用驗證碼
+# 功能 C-39｜共用程式
 def regenerate_backup_codes(user):
     codes = _new_backup_codes(user)
     audit_service.record(user, "two_factor.backup_regenerate", "user", user.id)
     return codes
 
 
+# 讀寫的資料表：操作稽核紀錄、備用驗證碼、通行金鑰
+# 功能 A-03、C-39｜共用程式
 def reset(user, actor, reason="admin"):
     """管理員重設或伺服器指令重設：清掉金鑰與備用碼，對方下次登入要重新設定。"""
     user.two_factor_secret = None
@@ -181,5 +207,6 @@ def reset(user, actor, reason="admin"):
     audit_service.record(actor, "two_factor.reset", "user", user.id, detail={"by": reason})
 
 
+# 讀寫的資料表：操作稽核紀錄
 def record_failure(user):
     audit_service.record(user, "two_factor.failed", "user", user.id)

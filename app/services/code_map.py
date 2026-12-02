@@ -50,6 +50,7 @@ def _template_info(template_dir, name, seen=None):
     return title, assets, partials
 
 
+# 功能 A-25｜共用程式
 def view_templates(func):
     """一個路由函式會用到的畫面模板。函式本身沒有直接寫 render_template 時，往同一個檔案的輔助函式找一層
     （例如自傳頁的 _render_autobiography、成績單確認頁的 _render_learning_profile_review）。"""

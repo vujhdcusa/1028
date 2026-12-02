@@ -15,6 +15,9 @@ def _item(key, label, status, text, fix=""):
     return {"key": key, "label": label, "status": status, "text": text, "fix": fix}
 
 
+# 檢查系統安全設定（金鑰、展示模式、密碼規則等）
+# 讀寫的資料表：系統設定、使用者帳號
+# 功能 A-30｜共用程式
 def run():
     cfg = current_app.config
     # 2026-11-26 管理員走查：展示站（有快速登入帳號）原本顯示「不是展示模式」，和下一項自相矛盾
@@ -86,6 +89,8 @@ def run():
     return items
 
 
+# 統計安全檢查的通過、警告、不合格數量
+# 功能 A-30｜共用程式
 def summary(items):
     counts = {"ok": 0, "warn": 0, "bad": 0}
     for item in items:
@@ -106,6 +111,7 @@ PROTECTIONS = [
     ("上傳限制", "單次上傳有大小上限（目前上限 {limit_mb} MB），並檢查檔案類型。", None),
 ]
 
+# 功能 A-30｜共用程式
 def protections(limit_mb):
     """已做好的防護清單；上傳上限的數字依目前設定顯示。"""
     return [(label, text.replace("{limit_mb}", str(limit_mb)), endpoint) for label, text, endpoint in PROTECTIONS]

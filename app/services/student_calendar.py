@@ -50,6 +50,8 @@ def _time(value, message):
         raise ValueError(message) from None
 
 
+# 從表單讀出行事曆事件的欄位並檢查
+# 功能 C-07、S-50、S-51｜共用程式
 def fields(form, keep=(), keep_time=None):
     title = (form.get("title") or "").strip()
     day = _date(form.get("day"))
@@ -104,6 +106,7 @@ def _source(form):
     return url or None, int(raw_page) if raw_page else None
 
 
+# 功能 S-50｜共用程式
 def target_fields(form, program):
     """學生在「我的目標校系」填的各校自訂日期：名稱前面自動加校系，分類固定為目標校系日期。"""
     label = (form.get("label") or "").strip()
@@ -116,16 +119,22 @@ def target_fields(form, program):
     return values
 
 
+# 查學生自己的行事曆事件
+# 讀寫的資料表：學生行事曆
+# 功能 C-07、S-50、S-51｜共用程式
 def event_query(student):
     return StudentCalendarEvent.query.filter_by(student_id=student.id)
 
 
+# 讀寫的資料表：招生時程、學生升學目標、系統設定
+# 功能 S-50、S-51｜共用程式
 def official_events(student):
     """系統日程加上分類：畢業檢核獨立一類，其餘（二技、目標校系）歸招生日程。"""
     from app.services.calendar_feed import collect_events
     return [{**event, "category": official_category(event)} for event in collect_events(student)]
 
 
+# 功能 C-07、S-50、S-51｜共用程式
 def official_category(event):
     """系統日程的分類（決定顏色與篩選）：畢業檢核、統測（考試與證照，11-27 和二技分顏色）、其餘歸招生日程。"""
     uid = event["uid"]
@@ -136,6 +145,8 @@ def official_category(event):
     return "admission"
 
 
+# 讀寫的資料表：學生行事曆
+# 功能 C-07、S-50、S-51｜共用程式
 def personal_events(student):
     rows = event_query(student).order_by(StudentCalendarEvent.day, StudentCalendarEvent.id)
     for row in rows:
@@ -152,16 +163,22 @@ def personal_events(student):
         }
 
 
+# 學生行事曆全部事件（官方日程、公告、自己的）
+# 讀寫的資料表：招生時程、公告、學生行事曆、學生升學目標、系統設定
+# 功能 S-50、S-51｜共用程式
 def all_events(student):
     from app.services.announcement_service import calendar_events
     return official_events(student) + calendar_events(student) + list(personal_events(student))
 
 
+# 這個身分可以選的行事曆分類
+# 功能 C-07、S-50｜共用程式
 def categories_for(user):
     keys = STUDENT_CATEGORIES if user.role == "student" else STAFF_CATEGORIES
     return {key: CATEGORIES[key] for key in keys}
 
 
+# 功能 C-07｜共用程式
 def filter_state(values, categories):
     """分類篩選：有 filtered 參數時只顯示勾選的分類（全不勾就是全部隱藏），沒有就全部顯示。"""
     if not values.get("filtered"):
@@ -170,6 +187,9 @@ def filter_state(values, categories):
     return set(shown), {"filtered": 1, "show": shown}
 
 
+# 科辦行事曆要顯示的事件
+# 讀寫的資料表：招生時程、公告、學生行事曆、系統設定、學期回顧、學期回顧建議
+# 功能 C-07｜共用程式
 def staff_events(user):
     from app.services.calendar_feed import check_events, shared_admission_events
     return ([{**event, "category": official_category(event)} for event in shared_admission_events()]
@@ -177,12 +197,16 @@ def staff_events(user):
             + announcement_events(user) + list(review_due_events(user)) + list(personal_events(user)))
 
 
+# 讀寫的資料表：公告
+# 功能 C-07｜共用程式
 def announcement_events(user):
     """主任、副主任、科助發布、有日期的校內公告（11-27 使用者）：對象角色的行事曆都看得到。"""
     from app.services.announcement_service import calendar_events
     return calendar_events(user)
 
 
+# 讀寫的資料表：學期回顧、學期回顧建議
+# 功能 C-07｜共用程式
 def review_due_events(user):
     """期末檢討「確認成立」的改善建議期限（11-27 使用者）：只給負責老師、建立這份檢討的人與科主任看，不給全體。"""
     from app.extensions import db
@@ -203,6 +227,8 @@ def review_due_events(user):
         }
 
 
+# 讀寫的資料表：操作稽核紀錄、學生行事曆
+# 功能 C-07｜共用程式
 def save_event(user, form, event_id=None):
     """新增或修改自己的行程；別人的行程找不到（回傳 None 由呼叫端 404）。"""
     from uuid import uuid4
@@ -228,6 +254,9 @@ def save_event(user, form, event_id=None):
     return row
 
 
+# 刪除自己的行事曆事件（留紀錄）
+# 讀寫的資料表：操作稽核紀錄、學生行事曆
+# 功能 C-07｜共用程式
 def delete_event(user, event_id):
     from app.extensions import db
     from app.services import audit_service

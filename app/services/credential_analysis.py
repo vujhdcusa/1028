@@ -38,6 +38,7 @@ def _traditional_converter():
     return OpenCC("s2twp")
 
 
+# 功能 C-06、S-15、S-31｜共用程式
 def traditional_text(text):
     """Convert OCR output for presentation while preserving stored raw text."""
     return _traditional_converter().convert(text) if isinstance(text, str) else text
@@ -81,6 +82,7 @@ def _occupation_candidate(text):
     return candidate or None
 
 
+# 功能 S-15、S-31｜共用程式
 def recognize_number_fallback(image):
     """Retry complete number OCR from focused crops, never fill a missing prefix."""
     from app.services.ocr_engines import recognize_tesseract_number
@@ -114,6 +116,7 @@ def _level_value(text):
     return re.sub(r"\s+", "", match.group()).replace("级", "級") if match else None
 
 
+# 功能 S-15、S-31｜共用程式
 def recognize_level_fallback(image, engine):
     """Use focused Tesseract OCR when either primary engine misses the grade."""
     from app.services.ocr_engines import recognize_tesseract_level
@@ -142,6 +145,8 @@ def recognize_level_fallback(image, engine):
         candidates.append((min(confidences) if confidences else -1, mapped))
     return max(candidates, key=lambda item: item[0])[1] if candidates else []
 
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31｜共用程式
 def recognize_credential_region(image, box, engine):
     """Read a raw card region and map OCR boxes back to the source image."""
     from app.services.ocr_engines import recognize
@@ -224,6 +229,7 @@ def _reading_order(items):
                                            item["bbox"][0]))
 
 
+# 功能 S-15、S-31｜共用程式
 def analyze_technician_regions(regions, *, page):
     """Require a title or three independent field signals for a tentative match."""
     regions = {key: _reading_order(items) for key, items in regions.items()}
@@ -291,6 +297,7 @@ def analyze_technician_regions(regions, *, page):
     }
 
 
+# 功能 S-15、S-31｜共用程式
 def technician_regions_from_page_words(words):
     """把整張證照的辨識結果依「標籤＋同一列」分到各欄位，不靠固定比例切區。
 
@@ -343,6 +350,7 @@ def technician_regions_from_page_words(words):
     return regions
 
 
+# 功能 S-31｜共用程式
 def prepare_credential_review_result(result, *, preserve_confirmed_credentials=False):
     """Show OCR issuer text in Traditional Chinese and flag uncertain readings."""
     review = deepcopy(result)

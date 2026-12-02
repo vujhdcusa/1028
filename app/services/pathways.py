@@ -31,10 +31,14 @@ TWO_YEAR_116_URL = "/student/tcte-2y"
 STATUS_BY_GRADE = {1: "y1to3", 2: "y1to3", 3: "y1to3", 4: "y4", 5: "y5"}
 
 
+# 依年級決定升學路徑的預設狀態
+# 功能 S-46｜共用程式
 def default_status(grade):
     return STATUS_BY_GRADE.get(grade, "y1to3")
 
 
+# 整理升學路徑（二技、轉學）的說明與連結
+# 功能 S-46｜共用程式
 def build_pathways(target_url_twotech, target_url_transfer):
     return [
         {
@@ -98,6 +102,7 @@ def build_pathways(target_url_twotech, target_url_transfer):
     ]
 
 
+# 功能 S-45｜共用程式
 def tcte_notice(today=None):
     """目標校系頁上方的統測提醒（11-27 使用者：我們是技職體系，要告知統測考試時間；二技也要考統測）。"""
     today = today or date.today()

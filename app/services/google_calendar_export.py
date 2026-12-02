@@ -12,12 +12,16 @@ SCOPE = "https://www.googleapis.com/auth/calendar.events.owned"
 EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
 
 
+# Google 行事曆匯出的金鑰是否設定好
+# 功能 S-50、S-51｜共用程式
 def configured(config):
     return all(config.get(key) for key in (
         "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_CALENDAR_REDIRECT_URI"
     ))  # 只看憑證有沒有填；展示站填了憑證也會真的授權
 
 
+# 產生 Google 行事曆授權網址
+# 功能 S-51｜共用程式
 def authorization_url(config, state):
     return AUTH_URL + "?" + urlencode({
         "client_id": config["GOOGLE_OAUTH_CLIENT_ID"],
@@ -29,6 +33,8 @@ def authorization_url(config, state):
     })
 
 
+# 用 Google 回傳的授權碼換取存取權杖
+# 功能 S-51｜共用程式
 def exchange_code(config, code):
     response = requests.post(TOKEN_URL, data={
         "code": code,
@@ -41,6 +47,7 @@ def exchange_code(config, code):
     return response.json()["access_token"]
 
 
+# 功能 S-51｜共用程式
 def event_payload(student_id, event):
     start = event["start"]
     if event["all_day"]:
@@ -64,6 +71,7 @@ def event_payload(student_id, event):
     }
 
 
+# 功能 S-51｜共用程式
 def sync_events(token, student_id, events):
     """把整份行程送到學生自己的 Google 主日曆：沒有的新增，已經在的（同一個編號）更新。回傳 (新增, 更新)。"""
     headers = {"Authorization": f"Bearer {token}"}

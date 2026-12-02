@@ -6,6 +6,7 @@ from app.services import autobiography_service
 CREDENTIAL_GOAL = 3
 
 
+# 讀寫的資料表：證照成果、學習歷程產出、學生升學目標
 def reached(student):
     """回傳學生已達成的里程碑列表（每項 {key, title, text}）。"""
     if student is None or student.role != "student":

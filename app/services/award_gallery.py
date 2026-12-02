@@ -22,6 +22,9 @@ def _is_image_or_pdf(evidence):
     return bool(preview_kind(evidence.display_name or ""))
 
 
+# 整理學生的獎狀與獎勵紀錄，給獎狀牆顯示
+# 讀寫的資料表：學習歷程成果、成果佐證、學校獎懲紀錄
+# 功能 S-18、S-42｜共用程式
 def award_gallery(user):
     rewards = (SchoolAwardRecord.query.filter_by(student_id=user.id, record_type="reward")
                .order_by(SchoolAwardRecord.school_year.desc(), SchoolAwardRecord.date.desc(),
@@ -52,6 +55,8 @@ def _first_file(portfolio):
     return None
 
 
+# 讀寫的資料表：學習歷程成果、成果佐證、學校獎懲紀錄
+# 功能 S-42｜共用程式
 def award_cards(user):
     """11-29 使用者：獎狀也照證照的做法——三個來源合成同一種卡片，依專一到專五分組。
     回傳 [(年級名稱, [卡片…]), …]；卡片：kind（來源標籤）、title、sub、date、evidence（圖片或 PDF 佐證，可能沒有）、edit_url。"""

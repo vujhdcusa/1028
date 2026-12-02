@@ -13,9 +13,12 @@ from urllib.parse import quote, urlsplit
 MAX_BYTES = 250_000
 ALLOWED = {"github.com", "www.canva.com", "canva.com"}
 
+# 讀取專題連結失敗的錯誤
+# 功能 S-39、S-40｜共用程式
 class ReadError(ValueError):
     pass
 
+# 功能 S-39、S-40｜共用程式
 class TextExtractor(HTMLParser):
     def __init__(self):
         super().__init__(); self.hidden = 0; self.parts = []
@@ -26,6 +29,7 @@ class TextExtractor(HTMLParser):
     def handle_data(self, data):
         if not self.hidden and data.strip(): self.parts.append(data.strip())
 
+# 功能 S-39、S-40｜共用程式
 def redact_public_text(text, known=()):
     """盡量遮蓋已知身分與有明確標籤的個資，不能保證辨識所有姓名。"""
     from app.services.deidentify import redact
@@ -134,6 +138,8 @@ def _github(owner, repo):
     return "\n".join(lines).strip()
 
 
+# 讀取學生貼的專題連結內容
+# 功能 S-39、S-40｜共用程式
 def fetch(url):
     try:
         parsed = urlsplit(url)

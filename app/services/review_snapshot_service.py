@@ -20,6 +20,8 @@ from app.services.teacher_scope import advisors_for_student
 
 
 # 保留學生送審當時的內容，讓導師核對對應版本。
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
+# 功能 S-57、S-59｜共用程式
 def build_snapshot(student, program):
     draft = autobiography_service.latest_draft(student, program)
     evidence_package = autobiography_service.build_evidence_package(student, program)
@@ -42,6 +44,8 @@ def _fingerprint(snapshot):
     return texts, auto.get("output_id"), auto.get("version")
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果
+# 功能 S-59｜共用程式
 def unchanged_since_revision(student, program):
     """導師退回（需要修改）後，資料與自傳都沒變就不能重送（走查 P-12，2026-11-25）。"""
     review = latest_review(student, program)
@@ -50,6 +54,8 @@ def unchanged_since_revision(student, program):
     return _fingerprint(build_snapshot(student, program)) == _fingerprint(review.snapshot_json)
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
+# 功能 S-57｜共用程式
 def changed_since_sent(student, program, review):
     """送審後資料或自傳有沒有變（走查 P1-10，2026-11-25）：剛送出、沒有新修改時不要再出現「送出新的一版」。"""
     if not review or not review.snapshot_json:
@@ -57,11 +63,15 @@ def changed_since_sent(student, program, review):
     return _fingerprint(build_snapshot(student, program)) != _fingerprint(review.snapshot_json)
 
 
+# 讀寫的資料表：導師班級關係、使用者帳號、使用者身分組
+# 功能 S-59｜共用程式
 def review_teachers(student):
     """沿用現行班級權限規則，取得所有啟用中的導師；同一老師不重複。"""
     return advisors_for_student(student)
 
 
+# 讀寫的資料表：導師班級關係、使用者帳號、使用者身分組
+# 功能 S-59｜共用程式
 def review_recipients(student):
     """送審要通知誰：一般學生是班級導師；沒有班級的延畢生改成科主任、副主任（2026-11-29）。"""
     from app.services import deferred_graduation
@@ -70,6 +80,8 @@ def review_recipients(student):
     return review_teachers(student)
 
 
+# 讀寫的資料表：操作稽核紀錄、導師班級關係、證照成果、課程與成績紀錄、學習歷程產出、通知、備審審查紀錄、學習歷程成果……
+# 功能 S-59｜共用程式
 def request_review(student, program):
     """學生送審；回傳這次的 PackageReview。"""
     snapshot = build_snapshot(student, program)
@@ -102,6 +114,8 @@ def request_review(student, program):
 LOCKED_MESSAGE = "這筆已經送導師確認，不能刪除；如果內容有誤，請修改後再送一次。"
 
 
+# 讀寫的資料表：備審審查紀錄
+# 功能 S-38、S-44｜共用程式
 def submitted_portfolio_ids(student_id):
     """出現在這位學生任何一份送審快照裡的經歷編號（不論導師確認了沒有）。"""
     ids = set()
@@ -113,11 +127,14 @@ def submitted_portfolio_ids(student_id):
     return ids
 
 
+# 讀寫的資料表：備審審查紀錄
+# 功能 S-38、S-44｜共用程式
 def is_submitted(portfolio):
     """經歷送審過（導師確認快照，或舊流程的 PortfolioSubmission）就不能刪；它的佐證也一樣。"""
     return bool(portfolio.submissions) or portfolio.id in submitted_portfolio_ids(portfolio.student_id)
 
 
+# 功能 T-10｜共用程式
 def snapshot_diff(new, old):
     """兩份快照的事實差異：新增了哪些、少了哪些（比較文字）。"""
     new_texts = [fact["text"] for fact in (new or {}).get("facts", [])]
@@ -128,6 +145,8 @@ def snapshot_diff(new, old):
     }
 
 
+# 讀寫的資料表：備審審查紀錄
+# 功能 T-10｜共用程式
 def previous_confirmed(review):
     """同一位學生、同一個校系，在這次之前最近一次導師確認的送審。"""
     return (PackageReview.query.filter(
@@ -138,6 +157,7 @@ def previous_confirmed(review):
     ).order_by(PackageReview.id.desc()).first())
 
 
+# 讀寫的資料表：備審審查紀錄
 def confirmed_facts(student, program):
     """最近一次導師確認的快照事實；給 AI 與導師摘要引用。沒有確認過回傳 None。"""
     review = (PackageReview.query.filter_by(student_id=student.id, rule_version_id=program.id, status="confirmed")
@@ -151,6 +171,7 @@ def _log(actor, action, review, **detail):
                                          "status": review.status, **detail}))
 
 
+# 功能 F-20、T-09｜共用程式
 class ReviewChanged(ValueError):
     """導師要處理的送審已經處理過、有更新的一筆，或學生剛更新了內容。訊息是給導師看的中文。"""
 
@@ -169,6 +190,8 @@ NOTICES = {
 }
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 F-20、T-09、T-10｜共用程式
 def autobiography_changed(review):
     """送審後自傳有沒有存出新版（組員 46531f2）：快照記的版本不是目前最新版就算。"""
     submitted = ((review.snapshot_json or {}).get("autobiography") or {}).get("output_id")
@@ -182,6 +205,8 @@ def _check_latest(review):
         raise ReviewChanged("newer", NOTICES["newer"])
 
 
+# 讀寫的資料表：操作稽核紀錄、學習歷程產出、通知、備審審查紀錄
+# 功能 F-20、T-09｜共用程式
 def decide(review, teacher, decision, comment, seen_taken_at=None, autobiography_viewed=None, reviewer_label="導師"):
     """導師確認（confirmed）或請學生修改（needs_revision）。
 
@@ -238,6 +263,8 @@ def decide(review, teacher, decision, comment, seen_taken_at=None, autobiography
     db.session.commit()
 
 
+# 讀寫的資料表：操作稽核紀錄、備審審查紀錄
+# 功能 T-09｜共用程式
 def withdraw(review, teacher, reason):
     """導師按錯時撤回確認：回到等待確認，原本的確認紀錄保留在 audit_logs。"""
     if review.status != "confirmed":

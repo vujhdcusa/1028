@@ -67,6 +67,8 @@ def _term(grade, semester, courses, passed_names, table):
             "message": message}
 
 
+# 讀寫的資料表：課程規劃版本、課程與成績紀錄、系統設定
+# 功能 C-15、S-22、T-10｜共用程式
 def build(student, today=None, curriculum=None):
     """回傳 {terms（新到舊）, counts, stage, reason}。不寫資料庫。"""
     profile = student.student_profile

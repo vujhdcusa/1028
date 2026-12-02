@@ -32,10 +32,14 @@ TEXT_LIMIT = 1000
 ROLE_NAMES = {"student": "學生", "teacher": "導師", "staff": "科辦", "admin": "系統管理員"}
 
 
+# 意見回饋內容不合格的錯誤
+# 功能 C-12｜共用程式
 class FeedbackError(ValueError):
     pass
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 A-34、C-12｜共用程式
 def recipients():
     """收信人：每位系統管理員自己的信箱（帳號有填信箱的）＋ .env FEEDBACK_EMAIL 額外信箱，重複的只寄一次。"""
     raw = current_app.config.get("FEEDBACK_EMAIL") or ""
@@ -50,6 +54,7 @@ def recipients():
     return result
 
 
+# 功能 A-34、C-12｜共用程式
 def log_path():
     """回報另存的檔案位置；測試沒有指定 FEEDBACK_LOG_PATH 時回 None（不寫檔）。"""
     configured = current_app.config.get("FEEDBACK_LOG_PATH")
@@ -96,6 +101,8 @@ def _today_count(user):
                                  AuditLog.created_at >= since.replace(tzinfo=None)).count()
 
 
+# 讀寫的資料表：操作稽核紀錄、通知、使用者帳號
+# 功能 C-12｜共用程式
 def submit(user, category, text, page="", width=None, agent=""):
     """存一則回報、通知管理員、寄信給專題小組；回傳 (紀錄編號, 寄信結果 sent／logged／failed／none)。"""
     text = (text or "").strip()
@@ -139,6 +146,9 @@ def _latest_status():
     return status
 
 
+# 列出全部意見回饋（管理員看）
+# 讀寫的資料表：操作稽核紀錄、使用者帳號
+# 功能 A-34｜共用程式
 def all_reports():
     status = _latest_status()
     rows = AuditLog.query.filter_by(action=ACTION).order_by(AuditLog.id.desc()).all()
@@ -147,12 +157,18 @@ def all_reports():
              **(r.detail_json or {})} for r in rows]
 
 
+# 列出自己送出的意見回饋
+# 讀寫的資料表：操作稽核紀錄
+# 功能 C-12｜共用程式
 def mine(user, limit=5):
     status = _latest_status()
     rows = AuditLog.query.filter_by(action=ACTION, user_id=user.id).order_by(AuditLog.id.desc()).limit(limit).all()
     return [{"id": r.id, "at": r.created_at, "status": status.get(r.id, STATUSES[0]), **(r.detail_json or {})} for r in rows]
 
 
+# 管理員更新意見回饋的處理狀態
+# 讀寫的資料表：操作稽核紀錄
+# 功能 A-34｜共用程式
 def set_status(report_id, status, admin):
     if status not in STATUSES or not AuditLog.query.filter_by(id=report_id, action=ACTION).first():
         return False
@@ -170,6 +186,8 @@ def _notify_admins(report_id, category):
                                     notify_key=f"feedback:{report_id}", link="/admin/feedback"))
 
 
+# 讀寫的資料表：操作稽核紀錄
+# 功能 A-36｜共用程式
 def unhandled_count():
     """還沒處理（待處理）的回報數，給管理員總覽的待辦卡。"""
     status = _latest_status()
@@ -177,6 +195,7 @@ def unhandled_count():
                if status.get(report_id, STATUSES[0]) == STATUSES[0])
 
 
+# 讀寫的資料表：操作稽核紀錄、通知、使用者帳號
 def restore_from_file():
     """展示站重建資料庫後，把檔案裡的回報與處理狀態補回來；已經在資料庫的（同一個 key）跳過。回傳補回幾則。"""
     entries = _read_log()

@@ -17,6 +17,7 @@ _PATTERNS = (
 _LABELS = {"display_name": "[姓名]", "student_no": "[學號]", "username": "[帳號]", "email": "[電子郵件]"}
 
 
+# 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、S-69、T-18｜共用程式
 def known_values(**values):
     """回傳 [(值, 代號)]，長的先換；一個字的姓名不換，避免把一般文字換掉。"""
     pairs = [(str(value).strip(), _LABELS[key]) for key, value in values.items()
@@ -24,12 +25,16 @@ def known_values(**values):
     return sorted(pairs, key=lambda pair: len(pair[0]), reverse=True)
 
 
+# 列出要遮蔽的個資（姓名、學號等），送 AI 前先遮掉
+# 功能 C-06、S-06、S-26、S-39、S-40、S-53｜共用程式
 def known_values_for(user):
     profile = getattr(user, "student_profile", None)
     return known_values(display_name=user.display_name, username=user.username, email=user.email,
                         student_no=profile.student_no if profile else None)
 
 
+# 功能 A-07、C-06、S-06、S-19、S-26、S-39、S-40、S-53、S-66、S-67、S-69、T-02｜共用程式
+# 功能 T-12、T-18｜共用程式
 def redact(value, known=()):
     """字串、清單、字典都會逐層處理；數字和 None 原樣保留。"""
     if isinstance(value, str):

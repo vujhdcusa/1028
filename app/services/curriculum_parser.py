@@ -67,6 +67,7 @@ def _split_head(head):
     return zh, " ".join(tokens[last + 1:])
 
 
+# 功能 A-09｜共用程式
 def page_texts(content):
     """PDF 每一頁的文字（pypdfium2，已在 requirements）。"""
     import pypdfium2 as pdfium
@@ -78,6 +79,7 @@ def page_texts(content):
         document.close()
 
 
+# 功能 A-09｜共用程式
 def parse_text(pages):
     """pages：每頁文字。回傳 {courses, sections, totals, notes}。"""
     courses, sections = [], []
@@ -127,14 +129,17 @@ def parse_text(pages):
     return {"courses": courses, "sections": sections, "totals": totals, "notes": notes}
 
 
+# 功能 A-09｜共用程式
 def parse_pdf(content):
     return parse_text(page_texts(content))
 
 
+# 功能 A-09｜共用程式
 def required_sum(result):
     return sum(course["credits"] for course in result["courses"] if course["category"] in REQUIRED_CATEGORIES)
 
 
+# 功能 A-09｜共用程式
 def run_checks(result):
     """回傳 [{name, ok, detail}]。全部 ok 才能成為候選版本。"""
     checks = []
@@ -166,6 +171,7 @@ def run_checks(result):
     return checks
 
 
+# 功能 A-09｜共用程式
 def diff_courses(old, new):
     """以（類別, 科目名）比對。回傳 {added, removed, changed}，changed 是學分或備註不同。"""
     def key(course):
@@ -179,6 +185,7 @@ def diff_courses(old, new):
     return {"added": added, "removed": removed, "changed": changed}
 
 
+# 功能 A-09｜共用程式
 def summarize_diff(diff, previous_label="前一版"):
     """把差異寫成給管理員看的白話重點（數字全部來自解析結果，不經 AI）。"""
     def names(items):
@@ -195,6 +202,7 @@ def summarize_diff(diff, previous_label="前一版"):
     return "".join(parts)
 
 
+# 功能 A-09｜共用程式
 def parse_index(page_html, base_url):
     """資管科「修業科目表」頁面 → {入學年度: PDF 網址}；替代課程對照表等其他連結不收。"""
     links = {}

@@ -48,6 +48,7 @@ def _account(student):
     return (profile.student_no if profile and profile.student_no else None) or student.username
 
 
+# 功能 S-09、S-53、S-59、S-60、S-66、S-69、T-18｜共用程式
 def editor_label(content, editor=None):
     """修改者：學生本人／導師 姓名／AI 產生。editor 是 content["editor_id"] 對應的使用者（可為 None）。"""
     role = content.get("editor_role")
@@ -70,6 +71,7 @@ def _saved_at(content):
     return moment.astimezone(TAIPEI)
 
 
+# 功能 S-09、S-53、S-66、S-69、T-18｜共用程式
 def filename_for(student, program, version, content=None, editor=None):
     tail = ""
     if content is not None:
@@ -91,6 +93,7 @@ def _add_images(document, student, paragraph):
             continue
 
 
+# 功能 S-09、S-53、S-59、S-60、S-66、S-69、T-18｜共用程式
 def build_docx(student, program, content, editor=None):
     """標題含學生姓名、目標校系；副標含第幾版、修改者與時間；每段一個段落（段落標題另起小標）。"""
     document = Document()
@@ -107,6 +110,8 @@ def build_docx(student, program, content, editor=None):
     return buffer.getvalue()
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 S-09、S-53、S-66、S-69、T-18｜共用程式
 def write_backup(student, program, content, editor=None):
     """產生 Word 並存檔，回傳位置；失敗直接丟例外（由背景工作決定要不要重試）。"""
     data = build_docx(student, program, content, editor)
@@ -114,6 +119,7 @@ def write_backup(student, program, content, editor=None):
                                 filename_for(student, program, content.get("version"), content, editor))
 
 
+# 功能 S-09、S-53、S-66、S-69、T-18｜共用程式
 def mark_pending(content):
     """存檔時呼叫：只標記「待備份」與存檔時間，不碰 Drive。"""
     content["backup_location"] = ""
@@ -129,6 +135,8 @@ _worker = None
 _worker_lock = threading.Lock()
 
 
+# 讀寫的資料表：招生規則版本、學習歷程產出、使用者帳號
+# 功能 S-09、S-53、S-66、S-69、T-18｜共用程式
 def enqueue(app, output_id):
     """把已提交、標成 pending 的版本交給背景備份；呼叫前要先 commit。"""
     mode = app.config.get("AUTOBIOGRAPHY_BACKUP_MODE", "thread")
@@ -174,6 +182,8 @@ def _update(output, drop=(), **fields):
     db.session.commit()
 
 
+# 讀寫的資料表：招生規則版本、學習歷程產出、使用者帳號
+# 功能 S-09、S-53、S-66、S-69、T-18｜共用程式
 def run_job(app, output_id, sleep=time.sleep):
     """備份一個版本：失敗自動重試（最多 AUTOBIOGRAPHY_BACKUP_MAX_ATTEMPTS 次），仍失敗標成 failed。回傳是否成功。"""
     from app.models import AdmissionProgram, LearningProfileOutput, User
@@ -213,6 +223,8 @@ def run_job(app, output_id, sleep=time.sleep):
         return False
 
 
+# 讀寫的資料表：招生規則版本、學習歷程產出、使用者帳號
+# 功能 S-66｜共用程式
 def retry(app, output):
     """「再試一次」：失敗的版本重新排進背景備份。"""
     if status_of(output) != "failed":
@@ -222,6 +234,8 @@ def retry(app, output):
     return True
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 S-09、S-53、S-66、S-69、T-18｜共用程式
 def failed_versions(student_id, program_id):
     """同一位學生同一校系備份失敗或卡在待備份（例如伺服器重開）的版本，下次存檔時一起補。"""
     from app.models import LearningProfileOutput
@@ -231,6 +245,8 @@ def failed_versions(student_id, program_id):
             and status_of(o) in ("failed", "pending")]
 
 
+# 讀寫的資料表：招生規則版本、學習歷程產出、使用者帳號
+# 功能 S-09、S-53、S-66、S-69、T-18｜共用程式
 def schedule_after_save(app, output):
     """存檔 commit 之後呼叫：排入新版本，並補排同校系之前失敗的版本。"""
     for old in [o for o in failed_versions(output.student_id, (output.content_json or {}).get("program_id"))
@@ -241,6 +257,7 @@ def schedule_after_save(app, output):
     db.session.expire_all()  # inline 模式在另一個 session 更新過，讓呼叫端重新讀
 
 
+# 功能 S-09、S-53、S-66、S-67、S-69、T-18｜共用程式
 def status_of(output):
     """這一版的備份狀態：cloud／local／pending／failed；舊資料沒有備份欄位時回傳 None。"""
     content = output.content_json or {}
@@ -255,5 +272,7 @@ def status_of(output):
     return "cloud" if location.startswith(storage_service.DRIVE_PREFIX) else "local"
 
 
+# 自傳版本的狀態中文（草稿、送審中、已確認等）
+# 功能 S-66、S-67｜共用程式
 def status_label(output):
     return STATUS_LABELS.get(status_of(output))

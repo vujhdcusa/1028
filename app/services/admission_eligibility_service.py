@@ -33,6 +33,7 @@ def _source_for(rule, program):
     return {"url": url, "location": location} if parsed.scheme in {"http", "https"} and parsed.netloc and location else None
 
 
+# 功能 A-13、C-06、S-36、S-48、S-49、S-53｜共用程式
 def validate_eligibility_condition(condition_type, operator, value):
     """回傳可顯示的驗證錯誤；None 表示此版本可由規則服務判斷。"""
     if not isinstance(value, dict):
@@ -185,6 +186,8 @@ def _condition(rule, program, student):
     return result
 
 
+# 讀寫的資料表：證照成果、學習歷程成果
+# 功能 C-06、S-36、S-48、S-49、S-53｜共用程式
 def evaluate_program(student, program):
     """回傳一個校系版本的資格狀態、逐條理由及官方來源。"""
     conditions = []

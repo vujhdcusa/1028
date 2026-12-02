@@ -35,10 +35,13 @@ def _link_field(value):
     return re.sub(r"\s+", " ", str(value or "")).replace("｜", "/").strip()
 
 
+# 功能 S-59、S-60｜共用程式
 def root_name(program):
     return f"備審資料_{_safe(program.school_name + program.department_name)}"
 
 
+# 備審資料 ZIP 的下載檔名
+# 功能 S-59、S-60｜共用程式
 def download_name(program):
     return f"{root_name(program)}.zip"
 
@@ -83,6 +86,8 @@ def _excluded_mentions(student, required, content):
     return [name for name in dict.fromkeys(names) if name and name in text]
 
 
+# 讀寫的資料表：課程與畢業規則、證照成果、課程規劃科目、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果……
+# 功能 S-59、S-60｜共用程式
 def build_zip(student, program):
     """回傳 (BytesIO, 清單)。清單是 {"included": [...], "skipped": [...], "notes": [...]}。"""
     required = package_exclusion.required_keys(program)

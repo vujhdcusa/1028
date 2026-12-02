@@ -17,6 +17,8 @@ def _json_schema(value):
     return value
 
 
+# 請本機 AI（Ollama）依格式產生資料
+# 功能 S-53、S-66、S-69｜共用程式
 def generate_json(prompt, schema, opener=None):
     opener = opener or urllib.request.urlopen
     payload = {"model": current_app.config.get("OLLAMA_MODEL", "qwen2.5-coder:7b"),

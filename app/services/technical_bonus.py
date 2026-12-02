@@ -21,21 +21,28 @@ DISCREPANCY_ANCHOR = GUIDE_URL + "#discrepancies"
 REVIEW_NOTE = "實際加幾 % 要看你報名的招生類別和證照職類相關程度（簡章第 27～37 頁對照表），以學校審查為準。"
 
 
+# 讀出技優加分的整理資料
+# 功能 C-06、S-55、S-56、S-57、S-72、S-74｜共用程式
 @lru_cache(maxsize=1)
 def load():
     return json.loads(DATA_PATH.read_text(encoding="utf-8"))
 
 
+# 連到技優簡章 PDF 某一頁的網址
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def pdf_link(pdf_page):
     return f"{load()['source']['pdf_url']}#page={pdf_page}"
 
 
+# 技優簡章來源的說明文字
+# 功能 C-06、S-72｜共用程式
 def source_label():
     src = load()["source"]
     first, last = src["table_printed_pages"]
     return f"{src['school_year']} 學年度技優保送及甄審簡章 第 {first}～{last} 頁"
 
 
+# 功能 S-72｜共用程式
 def row_groups():
     """把同一組（原表合併儲存格）的列放在一起，給頁面畫表格用。"""
     groups = []
@@ -48,11 +55,13 @@ def row_groups():
     return groups
 
 
+# 功能 C-06、S-72、S-74｜共用程式
 def discrepancies():
     """簡章前後不一致的地方（12-02 使用者要求：學生看得到、小助手也要知道）。之後發現新的，直接加進 JSON 的 discrepancies。"""
     return load().get("discrepancies", [])
 
 
+# 功能 S-72｜共用程式
 def discrepancy_by_row():
     """{加分表列 id: [不一致項目]}：優待加分頁在那一列旁邊直接顯示提醒。"""
     result = {}
@@ -62,11 +71,13 @@ def discrepancy_by_row():
     return result
 
 
+# 功能 C-06｜共用程式
 def committee_contact_text():
     c = load()["committee_contact"]
     return f"{c['name']}，{c['phone']}，{c['fax']}，網址 {c['website']}（簡章第 {c['printed_page']} 頁）"
 
 
+# 功能 C-06｜共用程式
 def discrepancy_lines(item):
     a, b = item["a"], item["b"]
     return [f"注意：{item['item']}在簡章裡有兩種寫法——",
@@ -131,6 +142,8 @@ def _credential_match(record):
     return None, None
 
 
+# 讀寫的資料表：證照成果、學習歷程成果
+# 功能 S-72｜共用程式
 def matches(user):
     """回傳 [{"kind", "title", "rows": [列], "label", "note"}]：學生已確認的證照、競賽，以及可能適用的加分表列。"""
     from app.models import CredentialRecord, Portfolio
@@ -164,6 +177,7 @@ SUBJECT_WORDS = ("證照", "技術士", "甲級", "乙級", "丙級", "競賽", 
                  "技優", "證書", "檢定", "展覽", "展能節")
 
 
+# 功能 C-06｜共用程式
 def is_bonus_question(message):
     text = (message or "").replace(" ", "").replace("　", "")
     return any(word in text for word in BONUS_WORDS) and any(word in text for word in SUBJECT_WORDS)
@@ -173,6 +187,7 @@ def _row_line(row):
     return f"・{'、'.join(row['names'])}｜{row['rank']}：{row['bonus_text'].replace(chr(10), '；')}"
 
 
+# 功能 C-06｜共用程式
 def answer(message):
     """問到證照、競賽加分：回傳 (回答, 來源, 步驟, 連結)；不是這類問題回傳 None。"""
     if not is_bonus_question(message):

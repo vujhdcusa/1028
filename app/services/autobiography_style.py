@@ -10,10 +10,13 @@ import re
 BLANK_RE = re.compile(r"【請補[:：]?[^】]*】|（請補上[^）]*）")
 
 
+# 找出自傳文字裡還沒填的空格（例如【　】）
+# 功能 S-66、S-67｜共用程式
 def blanks(text):
     return BLANK_RE.findall(text or "")
 
 
+# 功能 S-66、S-67｜共用程式
 def count_blanks(content):
     """一份草稿（content_json，或直接給段落清單）裡還有幾處待補。"""
     paragraphs = content.get("paragraphs", []) if isinstance(content, dict) else (content or [])

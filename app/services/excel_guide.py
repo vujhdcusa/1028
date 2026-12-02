@@ -72,11 +72,14 @@ MEETING = {
 }
 
 
+# 科務會議 Excel 統計的計算規則說明
+# 功能 C-11｜共用程式
 def rules():
     from app.services.meeting_stats import RULES
     return RULES
 
 
+# 功能 C-11｜共用程式
 def guides_for(user):
     """這個人會用到哪些 Excel。管理員兩份都看得到（幫老師解答用）。"""
     if user.role == "teacher":
@@ -86,6 +89,7 @@ def guides_for(user):
     return [TEACHER, MEETING]
 
 
+# 功能 F-25、T-09｜共用程式
 def column_lines(guide):
     """給 Excel 說明工作表用：一列一個欄位。"""
     lines = []

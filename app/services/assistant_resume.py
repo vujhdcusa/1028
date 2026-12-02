@@ -18,6 +18,8 @@ GUIDE = ("直接用說的就好：說說你家有幾個人、家裡的人做什�
          "說完我會整理成一段，放進履歷的「家庭生活」，你再自己修改。")
 
 
+# 讀寫的資料表：學生基本資料、系統設定、使用者帳號
+# 功能 C-06｜共用程式
 def family_fill(user, message, page):
     """沒有要攔截回傳 None；否則回傳小助手的回應字典（和 /assistant/ask 的格式相同，可能多一個 fill）。"""
     if getattr(user, "role", "") != "student" or PAGE_HINT not in (page or ""):

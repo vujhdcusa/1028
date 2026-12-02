@@ -31,6 +31,8 @@ def _pick(items, keys):
             for item in (items or [])[:MAX_ITEMS] if isinstance(item, dict)]
 
 
+# 讀寫的資料表：原始文件
+# 功能 S-53｜共用程式
 def document_tools(student):
     """這位學生自己的檔案清單與單一檔案內容；兩個工具都只讀。"""
 

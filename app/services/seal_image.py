@@ -17,11 +17,15 @@ MAX_SIDE = 1200      # 輸出最長邊
 MAX_UPLOAD = 8 * 1024 * 1024
 
 
+# 科章圖片的位置
+# 功能 A-01、A-12、A-13、C-08、F-05、F-07、F-09｜共用程式
 def seal_path():
     configured = current_app.config.get("CERT_SEAL_PATH")
     return Path(configured) if configured else Path(current_app.instance_path) / "seals" / "dept-seal.png"
 
 
+# 有沒有放科章圖片
+# 功能 A-01、A-12、A-13、C-08、F-05、F-07、F-09｜共用程式
 def has_seal():
     try:
         return seal_path().is_file()
@@ -29,6 +33,7 @@ def has_seal():
         return False
 
 
+# 功能 A-01｜共用程式
 def remove_background(image):
     """藍色印章照片 → 透明背景 PNG（RGBA）。找不到藍色筆畫丟 ValueError。"""
     image = image.convert("RGB")
@@ -58,6 +63,7 @@ def _has_transparency(image):
     return False
 
 
+# 功能 A-01｜共用程式
 def prepare(data):
     """上傳的位元組 → 要存的 RGBA 圖。已經是透明 PNG 就照用（只縮小）；照片自動去背。"""
     if len(data) > MAX_UPLOAD:
@@ -76,6 +82,7 @@ def prepare(data):
         raise ValueError("讀不到這張圖片，請上傳 PNG 或 JPG。") from error
 
 
+# 功能 A-01｜共用程式
 def save(data):
     """存成科章（覆蓋舊的）；回傳 (寬, 高)。呼叫端負責寫操作紀錄。"""
     seal = prepare(data)

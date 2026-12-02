@@ -8,10 +8,15 @@ from app.models import ClassAdvisor, User
 from app.services import audit_service
 
 
+# 指派導師時資料不對的錯誤（畫面會顯示錯誤原因）
+# 功能 A-10、F-18｜共用程式
 class AssignmentError(ValueError):
     pass
 
 
+# 指派某位老師當某班某學年的導師
+# 讀寫的資料表：操作稽核紀錄、導師班級關係、學生基本資料、使用者帳號、使用者身分組
+# 功能 A-10、F-18｜共用程式
 def add(actor, teacher_id, class_name, school_year):
     teacher = db.session.get(User, teacher_id or 0)
     class_name = (class_name or "").strip()
@@ -38,6 +43,9 @@ def add(actor, teacher_id, class_name, school_year):
     return advisor
 
 
+# 取消一筆導師指派
+# 讀寫的資料表：操作稽核紀錄、導師班級關係
+# 功能 A-10、F-18｜共用程式
 def remove(actor, advisor_id):
     advisor = db.session.get(ClassAdvisor, advisor_id)
     if advisor:
@@ -47,6 +55,8 @@ def remove(actor, advisor_id):
         db.session.commit()
 
 
+# 讀寫的資料表：導師班級關係、學生基本資料、使用者帳號、使用者身分組
+# 功能 A-10、F-18｜共用程式
 def page_data():
     """班級指派頁共用的清單（管理員頁與科主任頁同一個樣板）。"""
     from collections import Counter

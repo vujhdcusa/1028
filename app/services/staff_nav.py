@@ -29,6 +29,7 @@ def _chief_or_assistant(user):
     return staff_roles.is_chief(user) or staff_roles.is_assistant(user)
 
 
+# 功能 S-11、S-15、S-36｜共用程式
 def student_grade(user):
     """學生目前年級（1～5）；沒有入學年度時回傳 None。"""
     from app.services.journey_service import current_grade
@@ -47,6 +48,7 @@ STUDENT_LOCKS = {
 UNLOCK_ALL = True  # 12-01 使用者決定：「鎖頭拿掉，全部都開給學生用」。STUDENT_LOCKS 保留，改回 False 就恢復上鎖
 
 
+# 功能 S-11、S-15、S-36｜共用程式
 def student_locks(user):
     """{項目名稱: (開放年級, 說明)}，只列出這位學生現在還沒到年級的。UNLOCK_ALL 打開時一律回傳空的（全部開放）。"""
     if UNLOCK_ALL:
@@ -57,6 +59,7 @@ def student_locks(user):
     return {label: info for label, info in STUDENT_LOCKS.items() if grade < info[0]}
 
 
+# 功能 S-11、S-15｜共用程式
 def student_nav_groups(user, has_transfer_record=False):
     """學生的新版左側欄（2026-11-28 使用者自己排的結構，新版版面開關打開時才用）。
     兩層：大類＋子項目；子項目第三個欄位是圖示，還沒到年級的改成 "lock"。"""
@@ -139,6 +142,7 @@ def _document_type(document_id):
         return None
 
 
+# 讀寫的資料表：原始文件
 def student_current_href(groups, full_path):
     """學生側欄要亮哪一項：先比完整網址（含 ?category=），再比路徑前綴，最後看補充表。新增、編輯經歷頁看 category 參數。"""
     from urllib.parse import parse_qs, urlsplit
@@ -189,6 +193,7 @@ def student_current_href(groups, full_path):
     return None
 
 
+# 讀寫的資料表：原始文件
 def student_crumb(groups, full_path):
     """麵包屑用：目前頁屬於哪個側欄大類、哪一項。大類只有一項的（首頁、畢業門檻）不列大類。對不到回傳 None。"""
     href = student_current_href(groups, full_path)
@@ -201,6 +206,8 @@ def student_crumb(groups, full_path):
     return None
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-15｜共用程式
 def staff_nav_groups(user):
     """回傳 [(大類名稱, 圖示, [(子項目, 網址, 圖示)])]；只有一個子項目的大類在側欄直接顯示成一條連結。"""
     if user.role == "teacher":

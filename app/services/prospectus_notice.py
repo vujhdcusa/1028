@@ -9,16 +9,21 @@ NOTIFY_KEY = "prospectus_116_not_announced"
 OLD_YEAR_STATUSES = ("not_announced", "current")
 
 
+# 功能 A-35、C-21、C-23、F-15｜共用程式
 def old_year_count():
     from app.services.prospectus_scoring import _load
     return sum(1 for entry in _load().values() if entry.get("year_status") in OLD_YEAR_STATUSES)
 
 
+# 簡章還沒公告的提醒文字
+# 功能 A-35、C-21、C-23、F-15｜共用程式
 def message(count):
     return (f"簡章提醒：目前有 {count} 個校系的 116 學年度簡章還沒公告（例如中國科大去年 1 月 27 日才公告），"
             "這些校系顯示的是 115 學年度簡章，只供參考、不是今年的；公告後系統會換成新版。")
 
 
+# 讀寫的資料表：通知
+# 功能 A-35、C-21、C-23、F-15｜共用程式
 def ensure_for(user):
     """學生登入時呼叫；已經通知過或沒有舊版校系就不做事。回傳是否新增了通知。"""
     from flask import current_app

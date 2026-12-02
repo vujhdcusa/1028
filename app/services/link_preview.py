@@ -54,6 +54,7 @@ def embed_url(url: str) -> str | None:
     return None
 
 
+# 從網址判斷來源網站名稱（顯示在連結旁）
 def source_label(url: str) -> str:
     parsed, host = _parse(url)
     if parsed is None:

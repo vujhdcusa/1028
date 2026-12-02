@@ -11,10 +11,15 @@ from flask import abort, send_file
 PREVIEW_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "pdf": "application/pdf"}
 
 
+# 取出檔名的副檔名（小寫）
+# 功能 F-09、F-10、F-21、S-18、S-25、S-26、S-32、S-42、S-44、S-59、S-60、S-63｜共用程式
+# 功能 S-66、S-67、T-11、T-17、T-19｜共用程式
 def extension(filename):
     return filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
 
 
+# 功能 F-09、F-10、F-21、S-18、S-32、S-42、S-44、S-59、S-60、S-63、S-66、S-67｜共用程式
+# 功能 T-11、T-17、T-19｜共用程式
 def preview_kind(filename):
     """回傳 "image"、"pdf"，不能預覽就回傳 None。"""
     mimetype = PREVIEW_TYPES.get(extension(filename))
@@ -23,6 +28,8 @@ def preview_kind(filename):
     return "pdf" if mimetype == "application/pdf" else "image"
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 F-10、F-21、S-32、S-44、T-11、T-17｜共用程式
 def inline_file(file_path, filename):
     """在瀏覽器直接顯示檔案；不能預覽或檔案不見了（含雲端暫時拿不到）就回 404。
 

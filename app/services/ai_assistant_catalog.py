@@ -33,6 +33,7 @@ EXAMPLES = {
 }
 
 
+# 功能 A-17｜共用程式
 def tools():
     """每項工具一列：{name, label, description, roles, reads, example}；roles 是可以用的角色名稱。"""
     rows = {}
@@ -46,11 +47,14 @@ def tools():
     return list(rows.values())
 
 
+# 功能 A-17｜共用程式
 def planning():
     """「規劃待辦」：只有學生，訊息裡出現這些詞才會提出計畫，要學生按同意才建立。"""
     return {"words": list(assistant_agent_service.PLAN_WORDS),
             "hours": int(assistant_agent_service.PLAN_EXPIRY.total_seconds() // 3600)}
 
 
+# 小助手沒連 AI 時可以直接回答的內建段落
+# 功能 A-17｜共用程式
 def offline_passages():
     return assistant_service.OFFLINE_PASSAGES

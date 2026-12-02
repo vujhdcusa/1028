@@ -66,10 +66,12 @@ CLAIM_RULES = (
 )
 
 
+# 功能 S-66、T-18｜共用程式
 class FabricationError(SuggestionError):
     """防造假檢查未通過：新增了未經確認的數字或經歷。"""
 
 
+# 功能 S-66、T-18｜共用程式
 def extract_numbers(text: str) -> set[str]:
     """擷取文字中的所有數字（包含阿拉伯數字與中文字數字），轉換為可比對字串集合。"""
     if not text:
@@ -122,6 +124,7 @@ def _experience_claims(text: str) -> set[tuple[str, str]]:
     return claims
 
 
+# 功能 S-66、T-18｜共用程式
 def check_fabrication(original_text: str, revised_text: str) -> None:
     """拒絕選取原文中沒有的新數字或可辨識的具體經歷。"""
     orig_nums = extract_numbers(original_text)
@@ -149,6 +152,8 @@ def _selection_overlaps_attendance(text: str, start: int, end: int) -> bool:
     )
 
 
+# 讀寫的資料表：學生基本資料、使用者帳號
+# 功能 S-66、T-18｜共用程式
 def redact_personal_info(text: str, student) -> str:
     """送 AI 前遮蔽個資：姓名、學號等。"""
     if not text:
@@ -166,6 +171,7 @@ def redact_personal_info(text: str, student) -> str:
     return outbound_payload(text, (*known, *known_identities()))
 
 
+# 功能 S-66、T-18｜共用程式
 def unredact_personal_info(text: str, student) -> str:
     """回傳後將代號換回學生真實個資。"""
     if not text:
@@ -199,6 +205,8 @@ def _generate_rule_based_rewrite(redacted_text: str) -> str:
     return cleaned.strip() or redacted_text
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-66、T-18｜共用程式
 def generate_rewrite(redacted_text: str, style_hint: str = "concise", callers=None) -> str:
     """呼叫 AI 進行語句改寫與潤飾。"""
     from app.services import ai_gateway
@@ -232,6 +240,8 @@ def generate_rewrite(redacted_text: str, style_hint: str = "concise", callers=No
     return _generate_rule_based_rewrite(redacted_text)
 
 
+# 讀寫的資料表：操作稽核紀錄、自傳修改建議、學生基本資料、系統設定、使用者帳號
+# 功能 S-66、T-18｜共用程式
 def rewrite_selection(
     actor,
     student,

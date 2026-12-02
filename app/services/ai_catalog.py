@@ -148,14 +148,20 @@ SWITCH_ACTION = "ai.feature_switch"
 DEFINERS = ("app/services/gemini_client.py", "app/services/ollama_client.py", "app/services/ai_gateway.py")
 
 
+# 功能 A-16｜共用程式
 def get_item(key):
     return next((item for item in ITEMS if item["key"] == key), None)
 
 
+# 這個 AI 功能可不可以讓管理員開關
+# 功能 A-16｜共用程式
 def switchable(key):
     return get_item(key) is not None and key not in NO_SWITCH_KEYS
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、A-16、C-06、F-28、S-06、S-26、S-39、S-40、S-53、S-66、S-67、S-69｜共用程式
+# 功能 T-02、T-12、T-18、T-23｜共用程式
 def enabled(key):
     """這個 AI 功能目前有沒有開。沒設定過＝開啟（跟 feature_switches 的 default: True 一樣）。
 
@@ -176,6 +182,8 @@ def enabled(key):
     return row is None or row.value != "0"
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-16｜共用程式
 def save_enabled(key, on, actor):
     """存開關並寫操作紀錄（資料與歷史都不刪）；呼叫端負責 commit。回傳 (有沒有變動)。"""
     from app.models import AuditLog, SystemSetting
@@ -193,6 +201,8 @@ def save_enabled(key, on, actor):
     return previous != bool(on)
 
 
+# 把 AI 功能清單依分組整理好，給管理員「AI 總覽」頁顯示
+# 功能 A-16｜共用程式
 def grouped():
     return [(code, label, [i for i in ITEMS if i["group"] == code]) for code, label in GROUPS]
 
@@ -221,6 +231,8 @@ def _usage_counts():
         return None
 
 
+# 讀寫的資料表：AI 每日用量
+# 功能 A-16｜共用程式
 def usage_month():
     """頁首「用量與額度」積木：近 30 天 AI 執行總數、今天學校金鑰已扣次數與每人上限。取不到就是 None。"""
     try:
@@ -232,6 +244,7 @@ def usage_month():
         return None
 
 
+# 功能 A-16｜共用程式
 def usage_text(item, counts):
     if not item["usage"] or counts is None:
         return "沒有紀錄"
@@ -239,6 +252,8 @@ def usage_text(item, counts):
     return f"{text}（{item['usage_note']}）" if item.get("usage_note") else text
 
 
+# 讀寫的資料表：AI 每日用量、系統設定
+# 功能 A-16｜共用程式
 def overview():
     """總覽頁要的資料：目前狀態＋分組的功能清單。"""
     order = ai_gateway.order()

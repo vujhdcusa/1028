@@ -58,6 +58,8 @@ def _clean_word_count(output):
     return total
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、原始文件……
+# 功能 C-11、T-02、T-03、T-04、T-05、T-06、T-07、T-09｜共用程式
 def build_class_overview_rows(students):
     """整理供導師班級總覽表與 Excel 匯出使用的每一筆學生資料。"""
     rows = []
@@ -171,6 +173,8 @@ def build_class_overview_rows(students):
     return rows
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、原始文件……
+# 功能 T-09｜共用程式
 def export_class_overview_xlsx(students):
     """產出導師班級總覽 Excel 檔案（包含班級總覽與統計工作表）。回傳 BytesIO 串流。"""
     wb = openpyxl.Workbook()

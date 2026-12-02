@@ -20,6 +20,8 @@ NTUB_FORMS = (
 )
 
 
+# 列出這個校系簡章要求學生另外準備的表件（例如推薦函、切結書）
+# 功能 S-57、S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def required_forms(program):
     if (program.admission_year, program.program_code, program.school_name) != (
         116, "208003", "國立臺北商業大學",

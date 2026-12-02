@@ -25,6 +25,8 @@ LOGGED_OUT = "admin_logged_out"
 
 # ---------- 學校網路 ----------
 
+# 功能 A-35、A-36、A-37、C-21、C-23、C-24、C-25、C-26、C-27、C-28、C-29、F-15｜共用程式
+# 功能 F-16、F-17、S-11、S-12、S-13、S-14、T-02、T-03、T-04、T-05、T-06、T-07｜共用程式
 def parse_networks(text):
     """「163.17.0.0/16, 127.0.0.1」→ 網段清單；有看不懂的就丟 ValueError。"""
     parts = [part.strip() for part in (text or "").replace("，", ",").replace("\n", ",").split(",") if part.strip()]
@@ -37,11 +39,19 @@ def parse_networks(text):
     return networks
 
 
+# 讀出管理員允許登入的網路範圍設定（文字）
+# 讀寫的資料表：系統設定
+# 功能 A-35、A-36、A-37、C-21、C-23、C-24、C-25、C-26、C-27、C-28、C-29、F-15｜共用程式
+# 功能 F-16、F-17、S-11、S-12、S-13、S-14、T-02、T-03、T-04、T-05、T-06、T-07｜共用程式
 def networks_text():
     setting = SystemSetting.query.filter_by(key=NETWORK_KEY).first()
     return setting.value if setting else ""
 
 
+# 判斷這個 IP 是否在管理員允許登入的網路範圍內；沒設定就全部允許
+# 讀寫的資料表：系統設定
+# 功能 A-35、A-36、A-37、C-21、C-23、C-24、C-25、C-26、C-27、C-28、C-29、F-15｜共用程式
+# 功能 F-16、F-17、S-11、S-12、S-13、S-14、T-02、T-03、T-04、T-05、T-06、T-07｜共用程式
 def ip_allowed(ip=None):
     networks = parse_networks(networks_text())
     if not networks:
@@ -53,6 +63,8 @@ def ip_allowed(ip=None):
     return any(address in network for network in networks)
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-35｜共用程式
 def save_networks(actor, text):
     """存學校網段。回傳給管理員看的訊息；不能存會把自己擋在外面的設定。"""
     networks = parse_networks(text)
@@ -75,11 +87,14 @@ def save_networks(actor, text):
 # ---------- 錯誤次數 ----------
 # 2026-11-12 起改由 app/services/login_guard.py 統一處理三個登入頁與雙重驗證。
 
+# 查管理員帳號是不是因為密碼錯太多次被暫時鎖住
+# 讀寫的資料表：操作稽核紀錄、使用者帳號
 def locked(username):
     from app.services import login_guard
     return login_guard.password_status("admin", username)[0]
 
 
+# 讀寫的資料表：操作稽核紀錄、使用者帳號
 def record_failure(username):
     from app.services import login_guard
     login_guard.record_password_failure("admin", username)
@@ -87,6 +102,9 @@ def record_failure(username):
 
 # ---------- 閒置 ----------
 
+# 讀寫的資料表：系統設定
+# 功能 A-35、A-36、A-37、C-24、C-25、C-26、C-27、C-28、C-29、F-16、F-17、S-11｜共用程式
+# 功能 S-12、S-13、S-14、T-02、T-03、T-04、T-05、T-06、T-07｜共用程式
 def session_ok(session):
     """已登入的管理員每個請求都檢查：位置不在學校網路或閒置太久就要登出。順便更新最後操作時間。"""
     now = time.time()

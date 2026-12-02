@@ -26,6 +26,8 @@ from app.models import (
 OCR_FAILURE_DAYS = 7
 
 
+# 讀寫的資料表：AI 代理工作、公開資料來源
+# 功能 A-07、A-36｜共用程式
 def failed_source_ids():
     """網址來源中，最近一次「檢查來源」失敗的來源編號（網址可能失效，畫面標紅）。"""
     latest = (db.session.query(AgentTask.target_id, func.max(AgentTask.id))
@@ -39,6 +41,8 @@ def failed_source_ids():
     return failed & url_ids
 
 
+# 讀寫的資料表：導師班級關係、學生基本資料、使用者帳號
+# 功能 A-36｜共用程式
 def classes_without_advisor():
     """有啟用學生、但還沒有任何導師負責的班級。"""
     names = {name for (name,) in db.session.query(StudentProfile.class_name)
@@ -66,6 +70,8 @@ def _feedback_unhandled():
     return unhandled_count()
 
 
+# 讀寫的資料表：報考資格規則、招生規則版本、招生規則項目、招生時程、AI 代理工作、操作稽核紀錄、導師班級關係、課程規劃版本……
+# 功能 A-36｜共用程式
 def admin_todos():
     """回傳待辦卡清單；每張卡：key、label（標題）、count、hint（說明）、href（處理頁）。"""
     since = datetime.now(timezone.utc) - timedelta(days=OCR_FAILURE_DAYS)

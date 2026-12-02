@@ -37,11 +37,14 @@ SHORT_LEVEL = {"高度相關": "高度相關", "中度相關": "中度相關", "
 
 # ---------- 對照表資料 ----------
 
+# 讀出技優加分計算用的基本資料
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 @lru_cache(maxsize=1)
 def seed():
     return json.loads(SEED_PATH.read_text(encoding="utf-8"))
 
 
+# 讀寫的資料表：技優招生類別與職類相關程度對照
 def import_seed(path=None):
     """把種子檔匯入 admission_skill_relevance（同一學年度先清掉再匯入，可重複執行）。回傳匯入列數。"""
     from app.extensions import db
@@ -66,6 +69,8 @@ def _row_dict(row):
             "relevance": row.relevance, "printed_page": row.printed_page, "pdf_page": row.pdf_page}
 
 
+# 讀寫的資料表：技優招生類別與職類相關程度對照
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def category_rows(category_key, year=SCHOOL_YEAR):
     """這個招生類別在附錄二的所有格。資料表有這一學年度的資料就用資料表，否則讀種子檔。"""
     from app.models import AdmissionSkillRelevance
@@ -80,6 +85,7 @@ def category_rows(category_key, year=SCHOOL_YEAR):
     return [row for row in seed()["rows"] if row["category_key"] == category_key]
 
 
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def category_info(category_key):
     for category in seed()["categories"]:
         if category["key"] == category_key:
@@ -87,6 +93,7 @@ def category_info(category_key):
     return None
 
 
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def normalize_category(text):
     """「管理類（四）」「管理類(四)」「管理類 四」都當成「管理類四」。"""
     return re.sub(r"[\s（）()]", "", unicodedata.normalize("NFKC", text or ""))
@@ -97,6 +104,7 @@ def _pages_text(category):
     return f"第 {printed[0]} 頁" if len(printed) == 1 else f"第 {printed[0]}～{printed[-1]} 頁"
 
 
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def appendix_link(pdf_page):
     return f"{seed()['source']['pdf_url']}#page={pdf_page}"
 
@@ -107,6 +115,7 @@ LEVEL_WORDS = ("甲級", "乙級", "丙級", "單一級")
 STRIP_WORDS = ("技術士證", "技術士", "證照", "及格證書", "證書", "職類")
 
 
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def normalize_name(text):
     """明確的寫法統一：全形轉半形（NFKC）、去空白、去掉「技術士證」「乙級」「職類」等字樣與開頭的職類代碼。"""
     text = unicodedata.normalize("NFKC", text or "")
@@ -117,6 +126,7 @@ def normalize_name(text):
     return text
 
 
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def name_variants(item_name):
     """簡章一格可以接受的寫法：原文、去掉括號的部分、括號裡的部分、「A-B」的 B、「A/B/C」的每一個。"""
     variants = set()
@@ -197,6 +207,7 @@ def _strip_exam(text):
     return text
 
 
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def credential_item(record, rows, category):
     title = record.credential_name
     level = _credential_level(record)
@@ -250,6 +261,7 @@ CHINESE_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
 MEDALS = {"金牌": 1, "銀牌": 2, "銅牌": 3}
 
 
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def parse_rank(text):
     """「第3名」「第三名」「金牌」→ 3／1；「佳作」→ "佳作"；「優勝」→ "優勝"；看不出來 → None。"""
     match = re.search(r"第\s*([0-9]+|[一二三四五])\s*名", text)
@@ -291,6 +303,7 @@ GROUP_COLUMNS = {"intl": ("intl_competition", "intl_subject"), "asia": ("intl_co
                  "science": ("exhibition",), "gov": ("exhibition",)}
 
 
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def competition_item(portfolio, rows, category):
     title = portfolio.title
     text = normalize_name(f"{portfolio.title or ''}{portfolio.achievement or ''}")
@@ -320,11 +333,14 @@ def competition_item(portfolio, rows, category):
 
 # ---------- 對一個校系 ----------
 
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def is_skill_review(program):
     from app.services.admission_schedule import program_channel
     return program_channel(program) == "skill_review"
 
 
+# 讀寫的資料表：技優招生類別與職類相關程度對照、證照成果、學習歷程成果
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def calculate(user, program):
     """回傳 {"applicable", "message", "percent", "best", "items", "category", "multiple", "summary", "review_note"}。"""
     from app.models import CredentialRecord, Portfolio
@@ -357,23 +373,30 @@ def calculate(user, program):
     return result
 
 
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def summary_text(item):
     """「＋15%（電腦軟體應用乙級，管理類四高度相關，附錄二第 34 頁；加分表第 12 頁）」"""
     return (f"＋{item['percent']}%（{item['title']}，{item['reason'].split('，', 1)[-1]}，"
             f"附錄二第 {item['appendix']['printed_page']} 頁；加分表第 {item['bonus']['printed_page']} 頁）")
 
 
+# 讀寫的資料表：招生規則版本、學生升學目標
+# 功能 C-06、S-72｜共用程式
 def preference_programs(user):
     """學生的志願序（照順序）。"""
     from app.services import target_preferences
     return [target.program for target in target_preferences.current(user) if target.program]
 
 
+# 讀寫的資料表：招生規則版本、技優招生類別與職類相關程度對照、證照成果、學習歷程成果、學生升學目標
+# 功能 S-72｜共用程式
 def plans_for(user):
     """優待加分頁「對照我的資料」：志願序每一所的計算結果 [(校系, 結果)]。"""
     return [(program, calculate(user, program)) for program in preference_programs(user)]
 
 
+# 讀寫的資料表：技優招生類別與職類相關程度對照、證照成果、學習歷程成果
+# 功能 S-55、S-56｜共用程式
 def badge_for(user, program):
     """志願序頁的小標籤：有可加的 % 才回傳數字，其他回 None。"""
     try:
@@ -419,6 +442,8 @@ def _only_level(result, level):
                 multiple=len(scored) > 1, summary=summary_text(best) if best else "")
 
 
+# 讀寫的資料表：招生規則版本、技優招生類別與職類相關程度對照、證照成果、學習歷程成果、學生升學目標
+# 功能 C-06｜共用程式
 def answer(user, message):
     """學生問「我的乙級對北商加幾分」「我有哪些優待加分」：用計算服務回答。回傳 (回答, 來源, 步驟, 連結) 或 None。"""
     if user is None or getattr(user, "role", None) != "student":

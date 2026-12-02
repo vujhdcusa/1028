@@ -27,6 +27,7 @@ def _items_for(choices, key):
     return lines
 
 
+# 功能 S-26｜共用程式
 def collect(choices):
     """每段要整理的原料：{key: {"typed": 學生寫的字, "items": [已確認資料一行一筆]}}。"""
     return {key: {"typed": (choices["texts"].get(key) or "").strip(),
@@ -62,6 +63,8 @@ def _prompt(material):
             "只輸出 JSON，欄位為 family、study、skill、future。\n\n" + "\n\n".join(blocks))
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-26｜共用程式
 def generate(student, choices):
     """回傳 {"sections": {key: 文字}, "hints": {key: 提示}, "provider": 來源, "note": 給學生看的說明}。"""
     from app.services import ai_gateway

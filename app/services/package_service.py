@@ -62,6 +62,7 @@ CREDENTIAL_PHOTO_WIDTH = 7.2
 CREDENTIAL_PHOTO_HEIGHT = 4.8
 
 
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def package_chapters(program):
     resume = {"code": "resume", "title": "簡歷表", "weight": 0, "keys": ()}
     chapters = [resume] + [
@@ -96,6 +97,9 @@ COURSE_SKILLS = [
 ]
 
 
+# 學生對某校系最新一次備審資料審查結果
+# 讀寫的資料表：備審審查紀錄
+# 很多功能都會用到（共 25 個功能），改這裡會影響全站，改之前先跑完整測試
 def latest_review(student, program):
     return (PackageReview.query.filter_by(student_id=student.id, rule_version_id=program.id)
             .order_by(PackageReview.requested_at.desc(), PackageReview.id.desc()).first())
@@ -292,6 +296,9 @@ def _confirmed_records(student, categories=None, required=None):
     return records if required is None else package_exclusion.keep_portfolios(records, required)
 
 
+# 列出要放進備審資料的已確認證照
+# 讀寫的資料表：證照成果
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def package_credentials(student, program):
     return _confirmed_credentials(student, package_exclusion.required_keys(program))
 
@@ -303,6 +310,8 @@ def _credential_source(credential):
     return None, None
 
 
+# 讀寫的資料表：證照成果、學習歷程成果、使用者帳號
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def paper_resume(student, program, draft):
     required = package_exclusion.required_keys(program)
     records = _confirmed_records(student, required=required)
@@ -354,6 +363,8 @@ def _curriculum_notes(student):
             for course in CurriculumCourse.query.filter_by(version_id=version.id) if course.note}
 
 
+# 讀寫的資料表：課程與畢業規則、證照成果、課程規劃科目、課程規劃版本、課程與成績紀錄、學習歷程成果
+# 功能 S-59、S-60｜共用程式
 def course_credential_rows(student, required=None):
     """課程與證照對照：哪些課程學到的能力，對應到哪些證照與成果。只列有對應的課程。"""
     notes = _curriculum_notes(student)
@@ -797,6 +808,7 @@ def _school_site_icons():
     return json.loads(catalog.read_text(encoding="utf-8"))
 
 
+# 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def cover_details(student, program, draft):
     identity = draft.content_json.get("paper_identity", {}) if draft else {}
     applicant = identity.get("name") or student.display_name
@@ -978,6 +990,9 @@ def _header_footer(section, confirmed):
         _font(header.add_run(UNCONFIRMED_HEADER), size=10, bold=True, color=RED)
 
 
+# 產生備審資料 Word 檔
+# 讀寫的資料表：課程與畢業規則、證照成果、課程規劃科目、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果……
+# 功能 S-59、S-60｜共用程式
 def build_package_docx(student, program):
     review = latest_review(student, program)
     confirmed = bool(review and review.status == "confirmed")

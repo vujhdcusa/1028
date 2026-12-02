@@ -30,14 +30,17 @@ SIGNATURES = {"pdf": _PDF, "docx": _ZIP, "xlsx": _ZIP, "odt": _ZIP, "ods": _ZIP,
 STAFF_ROLES = ("staff",)
 
 
+# 功能 F-11、F-13｜共用程式
 class UploadRejected(ValueError):
     """上傳不合格；訊息直接顯示給科辦看。"""
 
 
+# 功能 F-11、F-13｜共用程式
 def max_bytes():
     return int(current_app.config.get("FORM_MAX_BYTES", DEFAULT_MAX_BYTES))
 
 
+# 功能 F-11、F-13｜共用程式
 def check_upload(filename, data):
     """回傳清理後的檔名；不合格丟 UploadRejected。"""
     try:
@@ -55,6 +58,8 @@ def check_upload(filename, data):
     return safe_name
 
 
+# 讀寫的資料表：表單檔案版本、使用者帳號
+# 功能 F-11、F-13｜共用程式
 def add_version(item, filename, data, uploader, note=""):
     """檢查並存檔，新增下一版（不 commit）。"""
     safe_name = check_upload(filename, data)
@@ -88,10 +93,12 @@ MAX_URL_LENGTH = 500
 _USER_AGENT = "form-link-checker/1.0"
 
 
+# 功能 A-27、F-11、F-13｜共用程式
 class LinkRejected(ValueError):
     """連結格式不合格；訊息直接顯示給科辦看。"""
 
 
+# 功能 A-27、F-11、F-13｜共用程式
 def clean_url(url):
     """回傳整理過的網址；空白回傳 None；不是 http／https 丟 LinkRejected。"""
     url = (url or "").strip()
@@ -154,6 +161,7 @@ def fetch_status(url, timeout):
     return 0  # 走不到這裡
 
 
+# 功能 A-27、F-11｜共用程式
 def check_link(url, fetch=None):
     """檢查一個連結，回傳 (狀態, 給科辦看的說明)。fetch(url, timeout) 測試時換成假物件。"""
     try:
@@ -183,11 +191,16 @@ def check_link(url, fetch=None):
     return "ok", f"HTTP {code}"
 
 
+# 列出有外部連結的表單
+# 讀寫的資料表：表單項目
+# 功能 F-11｜共用程式
 def linked_items():
     return (FormItem.query.filter(FormItem.source_url.isnot(None), FormItem.source_url != "")
             .order_by(FormItem.title).all())
 
 
+# 讀寫的資料表：表單項目
+# 功能 F-11｜共用程式
 def check_all_links(fetch=None):
     """檢查所有有連結的表單並寫回狀態與時間（不 commit）。回傳各狀態的筆數。"""
     items = linked_items()
@@ -205,6 +218,7 @@ def check_all_links(fetch=None):
     return summary
 
 
+# 功能 F-11、F-13｜共用程式
 def set_source_url(item, url):
     """設定或清掉連結；有變動就清掉上次的檢查結果。格式不對丟 LinkRejected。"""
     url = clean_url(url)
@@ -213,10 +227,15 @@ def set_source_url(item, url):
         item.link_status = item.link_detail = item.link_checked_at = None
 
 
+# 有幾個表單連結失效
+# 讀寫的資料表：表單項目
+# 功能 F-11、F-12｜共用程式
 def broken_link_count():
     return FormItem.query.filter(FormItem.source_url.isnot(None), FormItem.link_status == "broken").count()
 
 
+# 這位使用者能不能下載這份表單
+# 功能 C-13、C-14｜共用程式
 def can_download(user, item):
     if not user or not item:
         return False
@@ -233,6 +252,8 @@ def can_download(user, item):
     return False
 
 
+# 讀寫的資料表：表單分類
+# 功能 C-13｜共用程式
 def visible_items(user, q=""):
     """回傳 [(分類, [表單…]), …]，只有使用者能下載的；空分類不列。"""
     keyword = (q or "").strip()
@@ -299,6 +320,7 @@ DEMO_LINKS = {
 }
 
 
+# 讀寫的資料表：表單分類、表單項目、表單檔案版本、使用者帳號
 def seed_demo_forms(staff_user):
     """展示站用：4 個分類、9 份合成表單（含一份第 2 版、一份只開放老師、一份已下架）。不 commit。"""
     categories = {}

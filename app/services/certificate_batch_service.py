@@ -31,10 +31,12 @@ SAMPLE = "學號,活動名稱,獎項或服務內容,日期\n113534901,資管科�
 _DATE = re.compile(r"^(\d{2,4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$")
 
 
+# 功能 F-07｜共用程式
 class BatchRejected(ValueError):
     """整份名單不能用（空的、太多列、檔案讀不懂）；訊息直接顯示給科辦看。"""
 
 
+# 功能 F-07｜共用程式
 @dataclass
 class Row:
     line_no: int
@@ -59,6 +61,7 @@ class Row:
         return f"{self.activity}：{self.content}"[:150]
 
 
+# 功能 F-07｜共用程式
 def decode_upload(data):
     """上傳的 CSV 檔轉成文字：先試 UTF-8（含 Excel 存的 BOM），再試 Big5。"""
     if b"\x00" in data:
@@ -71,6 +74,8 @@ def decode_upload(data):
     raise BatchRejected("這個檔案不是文字 CSV。Excel 檔請另存成「CSV（逗號分隔）」，或直接複製貼上。")
 
 
+# 把輸入的日期文字轉成日期
+# 功能 F-07｜共用程式
 def parse_date(text):
     match = _DATE.match(text.strip())
     if not match:
@@ -106,6 +111,8 @@ def _school_values(row):
     return school_year, semester
 
 
+# 讀寫的資料表：電子獎狀、學習歷程成果、學生基本資料、系統設定
+# 功能 F-07｜共用程式
 def parse_rows(text, today=None, kind=KIND):
     """把名單文字變成 Row 清單（空白列與欄位名稱列不算）；每列的問題寫在 row.error。"""
     today = today or date.today()
@@ -171,6 +178,7 @@ def _already_issued(student, title):
         Portfolio.source == "department_certificate", Portfolio.title == title).first() is not None
 
 
+# 功能 F-07｜共用程式
 def body_for(row):
     student = row.student
     profile = student.student_profile
@@ -180,6 +188,8 @@ def body_for(row):
             f"於民國 {day.year - 1911} 年 {day.month} 月 {day.day} 日參加「{row.activity}」，{row.content}，特此證明。")
 
 
+# 讀寫的資料表：電子獎狀、學習歷程成果、系統設定
+# 功能 F-07｜共用程式
 def issue_rows(staff, rows, title=None, kind=KIND):
     """把沒有問題的列各開一張（不 commit、不寄通知、不寫操作紀錄，由路由處理）。回傳建立的獎狀清單。"""
     template = _template(kind)

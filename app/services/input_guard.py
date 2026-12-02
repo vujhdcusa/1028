@@ -23,6 +23,7 @@ def _now():
     return datetime.now()
 
 
+# 功能 C-07、S-50、S-51｜共用程式
 def check_time_upcoming(day, start_time, label="開始時間", *, keep=None):
     """12-01 使用者：「今天這個時間之前的時間不能打」。日期是今天時，時間不能早於現在（以分鐘計）；
     編輯時原本存的（日期、時間）不改可以照存。"""
@@ -34,6 +35,8 @@ def check_time_upcoming(day, start_time, label="開始時間", *, keep=None):
     return start_time
 
 
+# 功能 A-27、A-32、A-33、C-07、C-15、F-02、F-03、F-28、S-25、S-31、S-47、S-50｜共用程式
+# 功能 S-51、S-75、T-12、T-23｜共用程式
 def latest_day(today=None):
     today = today or _today()
     try:
@@ -42,6 +45,8 @@ def latest_day(today=None):
         return today.replace(year=today.year + FUTURE_YEARS, day=28)
 
 
+# 功能 A-27、A-32、A-33、C-07、C-15、F-02、F-03、F-28、S-25、S-31、S-47、S-50｜共用程式
+# 功能 S-51、S-75、T-12、T-23｜共用程式
 def check(day, label, *, allow_future=True, today=None):
     """日期超出合理範圍時丟 ValueError（中文白話訊息）；沒問題原樣回傳。"""
     if day is None:
@@ -57,6 +62,7 @@ def check(day, label, *, allow_future=True, today=None):
     return day
 
 
+# 功能 F-28、S-25、S-47、S-75、T-12、T-23｜共用程式
 def parse(text, label, *, allow_future=True, today=None):
     """空白回傳 None；格式錯或超出範圍丟 ValueError。"""
     text = (text or "").strip()
@@ -71,6 +77,8 @@ def parse(text, label, *, allow_future=True, today=None):
     return check(day, label, allow_future=allow_future, today=today)
 
 
+# 功能 A-32、A-33、C-07、C-15、F-02、F-03、F-28、S-47、S-50、S-51、S-75、T-12｜共用程式
+# 功能 T-23｜共用程式
 def check_upcoming(day, label, *, keep=(), today=None):
     """要往後安排的日期（行事曆、公告活動、改善建議期限、轉學考規劃、申請日期、畢業檢核日）：
     使用者 12-01 決定不能選已經過去的日子，只收今天起十年內。編輯時原本存的日期（keep）不改可以照存。"""
@@ -84,6 +92,7 @@ def check_upcoming(day, label, *, keep=(), today=None):
     return check(day, label, today=today)
 
 
+# 功能 F-28、S-47、S-75、T-12、T-23｜共用程式
 def parse_upcoming(text, label, *, keep=(), today=None):
     """parse 加上 check_upcoming。"""
     return check_upcoming(parse(text, label, today=today), label, keep=keep, today=today)
@@ -110,6 +119,7 @@ def template_globals():
             "date_today": _today().isoformat(), "date_floor": date_floor}
 
 
+# 功能 S-15、S-66、T-18｜共用程式
 def posted_mapping(request):
     """送來的 JSON 或表單，一律回傳可以 .get() 的字典。
 
@@ -123,6 +133,7 @@ def posted_mapping(request):
 ID_MAX = 2_147_483_647  # MySQL INT 上限
 
 
+# 功能 F-05、F-08｜共用程式
 def id_list(values, limit=300):
     """勾選的編號清單：只收正整數、不超過資料庫上限。
 
@@ -147,12 +158,14 @@ FILE_SIGNATURES = {
 IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif", "bmp"}
 
 
+# 功能 C-19、S-06、S-15、S-26、S-36、S-38｜共用程式
 def is_image_content(data):
     """內容開頭是不是常見圖片格式（PNG、JPG、GIF、BMP、WebP）。"""
     return (data.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a", b"BM"))
             or (data.startswith(b"RIFF") and data[8:12] == b"WEBP"))
 
 
+# 功能 C-19、S-06、S-15、S-26、S-36、S-38｜共用程式
 def check_file_content(filename, data):
     """12-01 使用者決定：上傳時核對檔案內容和副檔名一致（例如 exe 改名成 .pdf 會被擋）；空檔也擋。
     沒列在 FILE_SIGNATURES 的副檔名（例如 txt）只擋空檔。"""

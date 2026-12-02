@@ -29,6 +29,7 @@ def _today():
     return date.today()
 
 
+# 功能 A-33、C-04、C-07、F-03、S-50、S-51｜共用程式
 def announcement_url(announcement):
     return f"/announcements/{announcement.id}"
 
@@ -50,6 +51,8 @@ def _log(actor, action, announcement, **detail):
 
 # ---- 管理員 ----
 
+# 讀寫的資料表：招生時程、公告
+# 功能 A-07｜共用程式
 def draft_from_schedule(channel, year, actor):
     """依已核准的日程擬一則公告草稿；同管道同學年度已有草稿就更新它。"""
     events = load_schedule().get((channel, year), [])
@@ -69,6 +72,7 @@ def draft_from_schedule(channel, year, actor):
     return draft
 
 
+# 功能 A-32、A-33、F-02、F-03｜共用程式
 def audience_value(audience):
     """表單勾選的對象 → 存進資料庫的字串（角色在前，公開首頁在最後）。"""
     chosen = set(audience)
@@ -79,20 +83,25 @@ DEPT = "dept"  # 校內公告（主任、副主任、科助發布）
 KIND_PREFIX = {DEPT: "校內公告"}
 
 
+# 功能 A-31、A-32、A-33、F-01、F-02、F-03｜共用程式
 def can_manage(user):
     """誰能擬稿、發布、下架：管理員（二技公告）與科主任、副主任、科助（校內公告；2026-11-27 使用者決定）。"""
     from app.services import staff_roles
     return user is not None and (user.role == "admin" or staff_roles.is_chief(user) or staff_roles.is_assistant(user))
 
 
+# 功能 A-32、F-02｜共用程式
 def kind_for(user):
     return DEPT if user.role == "staff" else "admission"
 
 
+# 公告標題前面的類別字樣（二技公告、校內公告）
+# 功能 A-33、C-07、F-03、S-50、S-51｜共用程式
 def prefix(announcement):
     return KIND_PREFIX.get(announcement.kind, "二技公告")
 
 
+# 功能 A-32、A-33、F-02、F-03｜共用程式
 def parse_dates(start_text, end_text, keep=()):
     """公告日期：可不填；結束日要在開始日當天或之後。回傳 (開始, 結束)。"""
     def one(text):
@@ -116,6 +125,7 @@ TITLE_MAX = 200
 BODY_MAX = 5000
 
 
+# 功能 A-32、A-33、F-02、F-03｜共用程式
 def check_lengths(title, body):
     """12-02 夜間走查：標題輸入框限 200 字但伺服器沒檢查，307 字標題、2503 字內容都發布成功。"""
     if len(title.strip()) > TITLE_MAX:
@@ -124,6 +134,9 @@ def check_lengths(title, body):
         raise ValueError(f"內容最多 {BODY_MAX} 字，現在是 {len(body.strip())} 字。")
 
 
+# 新增一則公告草稿（檢查標題、對象，日期合理才存）
+# 讀寫的資料表：公告
+# 功能 A-32、F-02｜共用程式
 def create_manual(title, body, audience, actor, start=None, end=None):
     roles = [role for role in READER_ROLES if role in set(audience)]
     if not title.strip() or not roles:
@@ -137,6 +150,8 @@ def create_manual(title, body, audience, actor, start=None, end=None):
     return announcement
 
 
+# 讀寫的資料表：操作稽核紀錄、通知、使用者帳號
+# 功能 A-33、F-03｜共用程式
 def publish(announcement, actor, now=None):
     """發布草稿，替對象角色每位啟用中的帳號建一則站內通知；回傳通知數。"""
     if announcement.status != "draft":
@@ -157,6 +172,9 @@ def publish(announcement, actor, now=None):
     return len(recipients)
 
 
+# 下架已發布的公告（保留紀錄，不刪除）
+# 讀寫的資料表：操作稽核紀錄、通知
+# 功能 A-33、F-03｜共用程式
 def withdraw(announcement, actor, now=None):
     if announcement.status != "published":
         raise ValueError("只有已發布的公告可以下架")
@@ -176,6 +194,9 @@ def withdraw(announcement, actor, now=None):
 
 # ---- 閱讀端 ----
 
+# 列出這位使用者看得到的已發布公告
+# 讀寫的資料表：公告
+# 功能 C-03｜共用程式
 def visible_for(user):
     if user.role not in READER_ROLES:
         return []
@@ -184,6 +205,8 @@ def visible_for(user):
     return [row for row in rows if user.role in row.audience_roles]
 
 
+# 讀寫的資料表：公告
+# 功能 C-19｜共用程式
 def public_list(limit=None):
     """首頁用：已發布、勾了「公開在首頁」的公告，新的在前。"""
     rows = [row for row in Announcement.query.filter_by(status="published").order_by(
@@ -191,14 +214,20 @@ def public_list(limit=None):
     return rows[:limit] if limit else rows
 
 
+# 公告是否已發布、可以公開看
+# 功能 C-05｜共用程式
 def is_public(announcement):
     return announcement is not None and announcement.status == "published" and PUBLIC in announcement.audience_roles
 
 
+# 這位使用者能不能看這則公告
+# 功能 C-04｜共用程式
 def can_read(user, announcement):
     return announcement is not None and announcement.status == "published" and user.role in announcement.audience_roles
 
 
+# 讀寫的資料表：公告
+# 功能 C-07、S-50、S-51｜共用程式
 def calendar_events(user):
     """有日期、已發布、對象包含這個角色的公告 → 行事曆項目（下架的自然消失）。"""
     from datetime import time, timedelta
@@ -220,6 +249,9 @@ def calendar_events(user):
     return events
 
 
+# 找出這位使用者還沒讀過的公告
+# 讀寫的資料表：公告已讀紀錄
+# 功能 C-03｜共用程式
 def unread_ids(user, announcements):
     ids = [row.id for row in announcements]
     if not ids:
@@ -229,6 +261,9 @@ def unread_ids(user, announcements):
     return set(ids) - read
 
 
+# 記錄使用者已讀這則公告
+# 讀寫的資料表：公告已讀紀錄、通知
+# 功能 C-04｜共用程式
 def mark_read(announcement, user, now=None):
     now = now or _now()
     if not AnnouncementRead.query.filter_by(announcement_id=announcement.id, user_id=user.id).first():
@@ -238,6 +273,8 @@ def mark_read(announcement, user, now=None):
     db.session.commit()
 
 
+# 讀寫的資料表：招生時程
+# 功能 A-33、C-04、C-05、F-03｜共用程式
 def key_dates(announcement):
     """公告對應管道、學年度的重要日期（即時讀已核准日程）；手動公告沒有。"""
     if not announcement.channel or announcement.admission_year is None:
@@ -247,6 +284,7 @@ def key_dates(announcement):
              "is_send_review": SEND_REVIEW_KEYWORD in event["name"]} for event in events]
 
 
+# 讀寫的資料表：招生時程、公告
 def send_review_deadline(today=None):
     """最新一則已發布二技公告的寄送備審截止日；沒有公告或已過截止回傳 None。"""
     today = today or _today()
@@ -266,6 +304,8 @@ def send_review_deadline(today=None):
 
 # ---- 導師 ----
 
+# 讀寫的資料表：導師班級關係、學生基本資料、學生升學目標、使用者帳號、使用者身分組
+# 功能 C-04｜共用程式
 def teacher_targets(teacher, today=None):
     """導師自己班上四、五年級的學生（10-10 使用者決定），附目標校系數。"""
     today = today or _today()
@@ -278,10 +318,14 @@ def teacher_targets(teacher, today=None):
     return rows
 
 
+# 功能 C-04｜共用程式
 class AlreadyReminded(ValueError):
     """同一則公告 3 天內已提醒過；畫面上用一般訊息說明，不是錯誤頁。"""
 
 
+# 導師按「提醒」：發站內通知給自己班上需要看這則公告的學生
+# 讀寫的資料表：操作稽核紀錄、導師班級關係、通知、學生基本資料、學生升學目標、使用者帳號、使用者身分組
+# 功能 C-04｜共用程式
 def remind_students(announcement, teacher, today=None):
     rows = teacher_targets(teacher, today)
     if not rows:
@@ -304,6 +348,7 @@ def remind_students(announcement, teacher, today=None):
     return len(fresh)
 
 
+# 讀寫的資料表：招生時程、公告、公告已讀紀錄
 def home_summary(user):
     """首頁用：最新一則看得到的公告、是否未讀；科辦另附寄送備審截止資訊。
 
