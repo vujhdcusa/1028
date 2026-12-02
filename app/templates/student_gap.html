@@ -109,7 +109,7 @@
       <p class="muted small mb-1">佔分越高的章節排越前面。</p>
       <ol class="toc" data-toc-bars>
         {% for chapter in chapters %}
-        <li><span>{{ chapter.title }} <span class="mono">原 {{ chapter.code }}</span></span>{% if chapter.weight %}<span class="toc__bar" style="--w: {{ chapter.weight }};" title="相關加權 {{ chapter.weight }}%"><i></i></span>{% else %}<span class="mono">{{ "固定章節" if chapter.code in ("01", "02") else "此校系未列加權" }}</span>{% endif %}{% if chapter.evidence %}<ul class="toc__evidence">{% for item in chapter.evidence %}<li>{{ item.name }}</li>{% endfor %}</ul>{% endif %}</li>
+        <li><span>{{ chapter.title }} <span class="mono">原 {{ chapter.code }}</span></span>{# 12-02 使用者：這條線看起來像「完成進度」，自傳還沒寫卻有長條。改成文字寫佔分與算在哪一項 #}{% if chapter.weight %}<span class="toc__weight" data-toc-weight>佔 {{ chapter.weight }}%{% if chapter.weight_item and chapter.weight_item != chapter.title %}<small>算在「{{ chapter.weight_item }}」裡</small>{% endif %}</span>{% else %}<span class="mono">{{ "固定章節" if chapter.code in ("01", "02") else "此校系未列加權" }}</span>{% endif %}{% if chapter.evidence %}<ul class="toc__evidence">{% for item in chapter.evidence %}<li>{{ item.name }}</li>{% endfor %}</ul>{% endif %}</li>
         {% endfor %}
       </ol>
     </details>

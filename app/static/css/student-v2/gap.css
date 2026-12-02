@@ -147,7 +147,10 @@ html[data-theme="dark"] .g2gap .download-checklist__item.is-open .download-check
 html[data-theme="dark"] .g2gap .download-checklist__item.is-open a { color: var(--accent); }
 html[data-theme="dark"] .g2gap .sheet--ink .button--accent { background: var(--accent); color: var(--on); border-color: var(--accent); }
 
+/* 12-02：1024 寬（平板橫放）加上側欄和步驟列，左欄只剩 100px、目錄被擠成直條；內容區不到 800px 就上下排 */
+.g2gap { container-type: inline-size; }
 @media (max-width: 980px) { .g2gap .split { grid-template-columns: 1fr; } }
+@container (max-width: 800px) { .g2gap .split { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
   .g2gap .student-cover { grid-template-columns: 1fr; gap: 14px; }
   .g2gap .readiness { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; text-align: left; justify-items: start; }

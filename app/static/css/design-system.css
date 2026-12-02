@@ -718,6 +718,8 @@ fieldset.source-pick + .button { max-width: 100%; }
 .toc .mono { font-size: var(--fs-xs); color: var(--muted); }
 .toc__bar { height: 8px; background: var(--paper-deep); position: relative; }
 .toc__bar i { position: absolute; inset: 0 auto 0 0; width: calc(var(--w) * 1%); background: var(--ink); transition: width 1s ease; }
+.toc__weight { font-size: var(--fs-xs); color: var(--ink); font-weight: 600; text-align: right; line-height: 1.35; }
+.toc__weight small { display: block; font-weight: 400; color: var(--muted); }
 
 /* 導師確認狀態 */
 .review-box { display: grid; gap: .8rem; }
@@ -734,6 +736,7 @@ fieldset.source-pick + .button { max-width: 100%; }
   .vessel { min-height: 120px; flex-basis: auto; }
   .toc li { grid-template-columns: 2rem 1fr; }
   .toc__bar { grid-column: 2; }
+  .toc__weight { grid-column: 2; text-align: left; }
 }
 .check-row { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: var(--fs-sm); font-weight: 400; }
 .check-row label { display: inline-flex; align-items: center; gap: .3rem; }

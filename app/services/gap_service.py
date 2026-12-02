@@ -251,10 +251,28 @@ def analyze_gap(student, program, journey=None, evidence=None):
     }
 
 
+# 12-02 使用者：檢查各校備審目錄。37 個校系的簡章有「其他佐審資料」「其他有利審查資料」這類評分項目，
+# 但項目沒有分類，目錄的「10 其他有利審查資料」卻寫「此校系未列加權」，學生會以為不用準備。
+# 項目沒有分類時，依名稱補上對應的章節（只影響目錄排序與說明，不改準備度的算法）。
+_NAME_KEYS = (
+    (("成績證明", "成績單"), ["grades"]),
+    (("就學動機", "自傳", "讀書計畫"), ["autobiography"]),
+    (("其他", "佐審", "有利", "書審", "選繳", "特殊表現", "優良事蹟"), ["service"]),
+)
+
+
+def _inferred_keys(name):
+    name = name or ""
+    for words, keys in _NAME_KEYS:
+        if any(word in name for word in words):
+            return keys
+    return []
+
+
 def chapter_order(program):
     """01、02 固定在最前面，其餘章節依對應項目的最高加權由大到小排列。"""
     def best_item(keys):
-        matched = [item for item in program.items if set(item.category_keys) & set(keys)]
+        matched = [item for item in program.items if set(item.category_keys or _inferred_keys(item.source_item_name)) & set(keys)]
         return max(matched, key=lambda item: item.weight_percent or 0, default=None)
 
     def weight_of(keys):
