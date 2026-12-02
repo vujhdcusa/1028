@@ -54,7 +54,9 @@ def locate(pasted):
     app = current_app._get_current_object()
     adapter = app.url_map.bind("localhost")
     endpoint = None
-    for method in ("GET", "POST"):
+    if "<" in path:  # 12-02 深度測試：功能總覽的「後端程式」連結帶規則本身（例如 /admin/schools/<int:school_id>）
+        endpoint = next((r.endpoint for r in app.url_map.iter_rules() if r.rule == path), None)
+    for method in (() if endpoint else ("GET", "POST")):
         try:
             endpoint, _ = adapter.match(path, method=method)
             break

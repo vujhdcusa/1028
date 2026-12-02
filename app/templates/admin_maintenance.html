@@ -99,7 +99,7 @@
             <td>{# 12-01 深度實測第 18 項：學生、導師、科辦的頁面管理員開不了（沒有權限），不做成連結 #}{% if p.linkable and p.kind == "功能" and p.code[0] == "A" %}<a href="{{ p.rule }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}<br><code class="small">{{ p.rule }}</code>{% if p.actions %}<span class="small muted">　送出動作 {{ p.actions|length }}</span>{% endif %}</td>
             <td>{{ p.role.split("（")[0] }}</td>
             <td>{{ p.kind }}</td>
-            <td><a class="small" href="{{ url_for('admin_maintenance.page', url=p.rule if p.linkable else '', role=role or none, q=keyword or none) }}#locate">{{ p.src }}:{{ p.line }}</a></td>
+            <td><a class="small" href="{{ url_for('admin_maintenance.page', url=p.rule, role=role or none, q=keyword or none) }}#locate">{{ p.src }}:{{ p.line }}</a></td>
           </tr>
           {% else %}
           <tr><td colspan="5" class="muted" data-feature-none>{% if role and keyword and elsewhere %}「{{ role_name }}」裡沒有符合「{{ keyword }}」的頁面；全部分類有 {{ elsewhere }} 個。<a href="{{ url_for('admin_maintenance.page', q=keyword) }}#features">改搜全部分類</a>{% elif keyword %}沒有頁面符合「{{ keyword }}」。可以用名稱的一部分、網址或編號（例如 S-06）找。<a href="{{ url_for('admin_maintenance.page', role=role or none) }}#features">清除搜尋</a>{% else %}沒有符合的功能。{% endif %}</td></tr>

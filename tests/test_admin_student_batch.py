@@ -197,3 +197,23 @@ def test_preview_shows_ratio_bar_and_error_kinds(app):
     tally = re.search(r"data-error-tally.*?</ul>", html, re.S).group(0)
     assert "缺少姓名 <b>2</b>" in tally and "學號重複 <b>1</b>" in tally
     assert tally.index("缺少姓名") < tally.index("學號重複")   # 多的在前
+
+
+def test_confirm_pressed_twice_at_once_does_not_show_500(app, monkeypatch):
+    """12-02 報告前深度測試（管理員組）：確認建立連按兩次，兩個請求同時檢查都說「可以建立」，
+    第二個寫入時撞到同一個學號，原本整頁 500。改成說明已經建立過。僅為測試資料。"""
+    from app.services import student_batch_import as batch
+    admin = login(app, "adm")
+    token = token_of(upload(admin, GOOD).get_data(as_text=True))
+    assert admin.post("/admin/accounts/batch-students/confirm", data={"token": token}).status_code == 200
+    # 模擬第二個請求：它在第一個寫入前就檢查完（看不到已建立的帳號），預覽代碼也還沒被刪
+    token = token_of(upload(admin, GOOD.replace("113534901", "113534981").replace("113534902", "113534982"))
+                     .get_data(as_text=True))
+    real_validate = batch.validate
+    monkeypatch.setattr(batch, "validate", lambda rows: [dict(row, errors=[]) for row in real_validate(rows)])
+    monkeypatch.setattr(batch, "load_preview", lambda admin_id, tok: [
+        {"line": 2, "學號": "113534901", "姓名": "測試生甲", "班級": "資管科三甲", "入學學年度": "113", "學校信箱": ""}])
+    res = admin.post("/admin/accounts/batch-students/confirm", data={"token": token})
+    assert res.status_code == 409 and "已經建立" in res.get_data(as_text=True)
+    with app.app_context():
+        assert User.query.filter_by(username="113534901").count() == 1

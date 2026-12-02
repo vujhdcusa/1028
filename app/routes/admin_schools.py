@@ -85,6 +85,8 @@ def school_create():
     name = request.form.get("name", "").strip()[:100]
     if not name:
         return _render(error="請填學校名稱（要和簡章上的校名一樣）。", status=400)
+    if School.query.filter_by(name=name).first():  # 12-02 深度測試：原本直接蓋掉既有學校的座標與官網，還說「已新增」
+        return _render(error=f"已經有「{name}」了，請在下面的學校清單直接修改。", status=400)
     row = {"學校": name, "地區": request.form.get("region", ""), "縣市": request.form.get("city", ""),
            "緯度": request.form.get("latitude", ""), "經度": request.form.get("longitude", ""),
            "官網": request.form.get("website_url", ""), "招生網站": request.form.get("admission_url", ""), "確認日期": ""}

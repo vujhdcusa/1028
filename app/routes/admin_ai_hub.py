@@ -43,12 +43,16 @@ def ai_assistant_page():
 def ai_models_page():
     """AI 模型設定：每家 AI 用哪個模型（和「AI 設定」同一份設定）、自傳用的本機模型、本機已下載的模型。"""
     from app.services import ai_gateway, ai_models
-    message = None
+    message, status = None, 200
     if request.method == "POST":
-        changes = ai_gateway.save_models(get_current_user(), {name: request.form.get(f"model_{name}", "")
-                                                              for name in ai_gateway.PROVIDERS})
-        message = f"已儲存，改了 {len(changes)} 家的模型。" if changes else "沒有任何變動。"
-    return render_template("admin_ai_models.html", user=get_current_user(), data=ai_models.overview(), message=message)
+        try:
+            changes = ai_gateway.save_models(get_current_user(), {name: request.form.get(f"model_{name}", "")
+                                                                  for name in ai_gateway.PROVIDERS})
+            message = f"已儲存，改了 {len(changes)} 家的模型。" if changes else "沒有任何變動。"
+        except ValueError as error:
+            message, status = f"沒有儲存：{error}", 400
+    return render_template("admin_ai_models.html", user=get_current_user(), data=ai_models.overview(),
+                           message=message), status
 
 
 @admin_bp.post("/admin/ai-overview/switch/<key>")

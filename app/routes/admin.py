@@ -630,6 +630,8 @@ def project_types():
             abort(400, description="學年度要填數字。")
         if not 1 <= school_year <= 999:  # 12-01 防呆：以前負數、超大數字都收
             abort(400, description="學年度要填 1～999。")
+        if code and not re.fullmatch(r"[a-z0-9_\-]+", code):  # 12-02 使用者：代碼打得進中文
+            abort(400, description="代碼只能有英文字母、數字、底線和 -（例如 software），不能有中文或空白。")
         if not code or not name or ProjectType.query.filter_by(code=code).first():
             abort(400, description="清單類型的代碼與名稱都要填，而且不能和既有的重複。")
         _limit(code, ProjectType.code, "代碼")
