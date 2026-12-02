@@ -238,3 +238,25 @@ def test_students_see_only_newest_year_after_approval(app):
         years = [p.admission_year for p in published_programs() if p.program_code == "208003"]
 
         assert years == [116]
+
+
+def test_extract_uses_year_from_source_url_over_ai_year(app):
+    # 12-02：AI 把 116enter_general.pdf 的校系寫成 117 學年度；來源網址看得出學年度時以來源為準（僅為測試資料）
+    with app.app_context():
+        source = agent.add_source("技專校院招生委員會 116 簡章",
+                                  url="https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf")
+        agent.check_source(source, admin(app), fetch=fake_fetch(b"%PDF v1"))
+        wrong_year = {"programs": [dict(EXTRACTED["programs"][0], admission_year=117)]}
+        agent.extract_programs(PublicSourceChange.query.one(), admin(app), generate=lambda p, s, f: wrong_year)
+
+        candidate = AdmissionProgram.query.filter_by(data_origin="agent").one()
+        assert candidate.admission_year == 116
+
+
+def test_year_from_source_ignores_ambiguous_or_missing_year():
+    source = type("S", (), {"name": "某校簡章", "url": "https://example.edu.tw/brochure.pdf"})
+    assert agent._year_from_source(source) is None
+    both = type("S", (), {"name": "115學年度與116學年度對照", "url": "https://example.edu.tw/x.pdf"})
+    assert agent._year_from_source(both) is None
+    named = type("S", (), {"name": "116學年度二技簡章", "url": "https://example.edu.tw/x.pdf"})
+    assert agent._year_from_source(named) == 116

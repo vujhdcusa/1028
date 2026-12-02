@@ -8,7 +8,10 @@
   "image": "img/prospectus/208001_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "superseded",
+  "checked_at": "2026-12-02",
+  "latest_note": "這是 115 學年度舊版；116 學年度簡章已公告（2026-11），請改看 116 學年度版本。"
  },
  "208002|115": {
   "school": "國立臺中科技大學",
@@ -19,7 +22,10 @@
   "image": "img/prospectus/208002_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "種子出處寫第64頁，找到的頁面印第65頁"
+  "note": "種子出處寫第64頁，找到的頁面印第65頁",
+  "year_status": "superseded",
+  "checked_at": "2026-12-02",
+  "latest_note": "這是 115 學年度舊版；116 學年度簡章已公告（2026-11），請改看 116 學年度版本。"
  },
  "208003|115": {
   "school": "國立臺北商業大學",
@@ -30,7 +36,10 @@
   "image": "img/prospectus/208003_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "superseded",
+  "checked_at": "2026-12-02",
+  "latest_note": "這是 115 學年度舊版；116 學年度簡章已公告（2026-11），請改看 116 學年度版本。"
  },
  "299003|115": {
   "school": "國立臺中科技大學",
@@ -41,7 +50,10 @@
   "image": "img/prospectus/299003_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "superseded",
+  "checked_at": "2026-12-02",
+  "latest_note": "這是 115 學年度舊版；116 學年度簡章已公告（2026-11），請改看 116 學年度版本。"
  },
  "201001|116": {
   "school": "國立虎尾科技大學",
@@ -52,7 +64,10 @@
   "image": "img/prospectus/201001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "202001|116": {
   "school": "國立虎尾科技大學",
@@ -63,7 +78,10 @@
   "image": "img/prospectus/202001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "206001|116": {
   "school": "國立臺中科技大學",
@@ -74,7 +92,10 @@
   "image": "img/prospectus/206001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207001|116": {
   "school": "國立臺北護理健康大學",
@@ -85,7 +106,10 @@
   "image": "img/prospectus/207001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207002|116": {
   "school": "國立臺中科技大學",
@@ -96,7 +120,10 @@
   "image": "img/prospectus/207002_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207003|116": {
   "school": "國立臺中科技大學",
@@ -107,7 +134,10 @@
   "image": "img/prospectus/207003_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207004|116": {
   "school": "國立臺中科技大學",
@@ -118,7 +148,10 @@
   "image": "img/prospectus/207004_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207005|116": {
   "school": "國立臺中科技大學",
@@ -129,7 +162,10 @@
   "image": "img/prospectus/207005_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207006|116": {
   "school": "國立臺中科技大學",
@@ -140,7 +176,10 @@
   "image": "img/prospectus/207006_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207007|116": {
   "school": "國立臺中科技大學",
@@ -151,7 +190,10 @@
   "image": "img/prospectus/207007_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207008|116": {
   "school": "國立臺中科技大學",
@@ -162,7 +204,10 @@
   "image": "img/prospectus/207008_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207009|116": {
   "school": "國立臺中科技大學",
@@ -173,7 +218,10 @@
   "image": "img/prospectus/207009_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207010|116": {
   "school": "國立臺北商業大學",
@@ -184,7 +232,10 @@
   "image": "img/prospectus/207010_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207011|116": {
   "school": "國立臺北商業大學",
@@ -195,7 +246,10 @@
   "image": "img/prospectus/207011_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207012|116": {
   "school": "國立臺北商業大學",
@@ -206,7 +260,10 @@
   "image": "img/prospectus/207012_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207013|116": {
   "school": "國立臺北商業大學",
@@ -217,7 +274,10 @@
   "image": "img/prospectus/207013_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207014|116": {
   "school": "國立臺北商業大學",
@@ -228,7 +288,10 @@
   "image": "img/prospectus/207014_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "208001|116": {
   "school": "國立臺中科技大學",
@@ -239,7 +302,10 @@
   "image": "img/prospectus/208001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "208002|116": {
   "school": "國立臺中科技大學",
@@ -250,7 +316,10 @@
   "image": "img/prospectus/208002_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "208003|116": {
   "school": "國立臺北商業大學",
@@ -261,7 +330,10 @@
   "image": "img/prospectus/208003_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "209001|116": {
   "school": "國立虎尾科技大學",
@@ -272,7 +344,10 @@
   "image": "img/prospectus/209001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "209002|116": {
   "school": "國立臺北護理健康大學",
@@ -283,7 +358,10 @@
   "image": "img/prospectus/209002_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "209003|116": {
   "school": "國立臺中科技大學",
@@ -294,7 +372,10 @@
   "image": "img/prospectus/209003_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210001|116": {
   "school": "國立臺北護理健康大學",
@@ -305,7 +386,10 @@
   "image": "img/prospectus/210001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210002|116": {
   "school": "國立臺北護理健康大學",
@@ -316,7 +400,10 @@
   "image": "img/prospectus/210002_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210003|116": {
   "school": "國立臺北護理健康大學",
@@ -327,7 +414,10 @@
   "image": "img/prospectus/210003_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "211001|116": {
   "school": "國立臺北護理健康大學",
@@ -338,7 +428,10 @@
   "image": "img/prospectus/211001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "214001|116": {
   "school": "國立高雄餐旅大學",
@@ -349,7 +442,10 @@
   "image": "img/prospectus/214001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "215001|116": {
   "school": "國立臺中科技大學",
@@ -360,7 +456,10 @@
   "image": "img/prospectus/215001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "216001|116": {
   "school": "國立臺北護理健康大學",
@@ -371,7 +470,10 @@
   "image": "img/prospectus/216001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299001|116": {
   "school": "國立高雄科技大學",
@@ -382,7 +484,10 @@
   "image": "img/prospectus/299001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299002|116": {
   "school": "國立高雄科技大學",
@@ -393,7 +498,10 @@
   "image": "img/prospectus/299002_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299003|116": {
   "school": "國立臺中科技大學",
@@ -404,7 +512,10 @@
   "image": "img/prospectus/299003_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "203001|115": {
   "school": "國立高雄科技大學",
@@ -415,7 +526,10 @@
   "image": "img/prospectus/203001_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_offered",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度技優甄審簡章已公告（2026-11），但沒有招這個校系（同類別）；以下是 115 學年度簡章，只供參考。"
  },
  "207014|115": {
   "school": "國立臺北商業大學",
@@ -426,7 +540,10 @@
   "image": "img/prospectus/207014_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_offered",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度技優甄審簡章已公告（2026-11），但沒有招這個校系（同類別）；以下是 115 學年度簡章，只供參考。"
  },
  "207015|115": {
   "school": "國立臺北商業大學",
@@ -437,7 +554,10 @@
   "image": "img/prospectus/207015_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_offered",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度技優甄審簡章已公告（2026-11），但沒有招這個校系（同類別）；以下是 115 學年度簡章，只供參考。"
  },
  "210002|115": {
   "school": "國立臺北護理健康大學",
@@ -448,7 +568,10 @@
   "image": "img/prospectus/210002_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "superseded",
+  "checked_at": "2026-12-02",
+  "latest_note": "這是 115 學年度舊版；116 學年度簡章已公告（2026-11），請改看 116 學年度版本。"
  },
  "210003|115": {
   "school": "國立臺北護理健康大學",
@@ -459,7 +582,10 @@
   "image": "img/prospectus/210003_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "superseded",
+  "checked_at": "2026-12-02",
+  "latest_note": "這是 115 學年度舊版；116 學年度簡章已公告（2026-11），請改看 116 學年度版本。"
  },
  "205001|116": {
   "school": "中華醫事科技大學",
@@ -470,7 +596,10 @@
   "image": "img/prospectus/205001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "206002|116": {
   "school": "中華醫事科技大學",
@@ -481,7 +610,10 @@
   "image": "img/prospectus/206002_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "206003|116": {
   "school": "中華醫事科技大學",
@@ -492,7 +624,10 @@
   "image": "img/prospectus/206003_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "207015|116": {
   "school": "致理科技大學",
@@ -503,7 +638,10 @@
   "image": "img/prospectus/207015_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210004|116": {
   "school": "弘光科技大學",
@@ -514,7 +652,10 @@
   "image": "img/prospectus/210004_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210005|116": {
   "school": "中臺科技大學",
@@ -525,7 +666,10 @@
   "image": "img/prospectus/210005_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210006|116": {
   "school": "元培醫事科技大學",
@@ -536,7 +680,10 @@
   "image": "img/prospectus/210006_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210007|116": {
   "school": "中華醫事科技大學",
@@ -547,7 +694,10 @@
   "image": "img/prospectus/210007_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210008|116": {
   "school": "美和科技大學",
@@ -558,7 +708,10 @@
   "image": "img/prospectus/210008_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210009|116": {
   "school": "長庚學校財團法人長庚科技大學",
@@ -569,7 +722,10 @@
   "image": "img/prospectus/210009_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210010|116": {
   "school": "長庚學校財團法人長庚科技大學",
@@ -580,7 +736,10 @@
   "image": "img/prospectus/210010_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210011|116": {
   "school": "長庚學校財團法人長庚科技大學",
@@ -591,7 +750,10 @@
   "image": "img/prospectus/210011_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210012|116": {
   "school": "亞東科技大學",
@@ -602,7 +764,10 @@
   "image": "img/prospectus/210012_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210013|116": {
   "school": "德育學校財團法人德育護理健康學院",
@@ -613,7 +778,10 @@
   "image": "img/prospectus/210013_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "210014|116": {
   "school": "慈濟學校財團法人慈濟大學",
@@ -624,7 +792,10 @@
   "image": "img/prospectus/210014_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "212001|116": {
   "school": "宏國德霖科技大學",
@@ -635,7 +806,10 @@
   "image": "img/prospectus/212001_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "214002|116": {
   "school": "中華醫事科技大學",
@@ -646,7 +820,10 @@
   "image": "img/prospectus/214002_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "214003|116": {
   "school": "中華醫事科技大學",
@@ -657,7 +834,10 @@
   "image": "img/prospectus/214003_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "215002|116": {
   "school": "嘉藥學校財團法人嘉南藥理大學",
@@ -668,7 +848,10 @@
   "image": "img/prospectus/215002_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "215003|116": {
   "school": "中華醫事科技大學",
@@ -679,7 +862,10 @@
   "image": "img/prospectus/215003_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "215004|116": {
   "school": "長庚學校財團法人長庚科技大學",
@@ -690,7 +876,10 @@
   "image": "img/prospectus/215004_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "216002|116": {
   "school": "中臺科技大學",
@@ -701,7 +890,10 @@
   "image": "img/prospectus/216002_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "216003|116": {
   "school": "中臺科技大學",
@@ -712,7 +904,10 @@
   "image": "img/prospectus/216003_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "216004|116": {
   "school": "中華醫事科技大學",
@@ -723,7 +918,10 @@
   "image": "img/prospectus/216004_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299004|116": {
   "school": "龍華科技大學",
@@ -734,7 +932,10 @@
   "image": "img/prospectus/299004_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299005|116": {
   "school": "龍華科技大學",
@@ -745,7 +946,10 @@
   "image": "img/prospectus/299005_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299006|116": {
   "school": "輔英科技大學",
@@ -756,7 +960,10 @@
   "image": "img/prospectus/299006_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299007|116": {
   "school": "輔英科技大學",
@@ -767,7 +974,10 @@
   "image": "img/prospectus/299007_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299008|116": {
   "school": "輔英科技大學",
@@ -778,7 +988,10 @@
   "image": "img/prospectus/299008_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299009|116": {
   "school": "輔英科技大學",
@@ -789,7 +1002,10 @@
   "image": "img/prospectus/299009_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299010|116": {
   "school": "輔英科技大學",
@@ -800,7 +1016,10 @@
   "image": "img/prospectus/299010_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299011|116": {
   "school": "輔英科技大學",
@@ -811,7 +1030,10 @@
   "image": "img/prospectus/299011_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299012|116": {
   "school": "輔英科技大學",
@@ -822,7 +1044,10 @@
   "image": "img/prospectus/299012_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299013|116": {
   "school": "輔英科技大學",
@@ -833,7 +1058,10 @@
   "image": "img/prospectus/299013_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299014|116": {
   "school": "中臺科技大學",
@@ -844,7 +1072,10 @@
   "image": "img/prospectus/299014_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299015|116": {
   "school": "台南應用科技大學",
@@ -855,7 +1086,10 @@
   "image": "img/prospectus/299015_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299016|116": {
   "school": "元培醫事科技大學",
@@ -866,7 +1100,10 @@
   "image": "img/prospectus/299016_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299017|116": {
   "school": "中華醫事科技大學",
@@ -877,7 +1114,10 @@
   "image": "img/prospectus/299017_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299018|116": {
   "school": "中華科技大學",
@@ -888,7 +1128,10 @@
   "image": "img/prospectus/299018_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299019|116": {
   "school": "長庚學校財團法人長庚科技大學",
@@ -899,7 +1142,10 @@
   "image": "img/prospectus/299019_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299020|116": {
   "school": "長庚學校財團法人長庚科技大學",
@@ -910,7 +1156,10 @@
   "image": "img/prospectus/299020_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299021|116": {
   "school": "宏國德霖科技大學",
@@ -921,7 +1170,10 @@
   "image": "img/prospectus/299021_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299022|116": {
   "school": "台北海洋科技大學",
@@ -932,7 +1184,10 @@
   "image": "img/prospectus/299022_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "299023|116": {
   "school": "台北海洋科技大學",
@@ -943,7 +1198,10 @@
   "image": "img/prospectus/299023_116.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度二技技優保送及甄審入學招生簡章（2026-11 公告）。"
  },
  "206003|115": {
   "school": "中華醫事科技大學",
@@ -954,7 +1212,10 @@
   "image": "img/prospectus/206003_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "superseded",
+  "checked_at": "2026-12-02",
+  "latest_note": "這是 115 學年度舊版；116 學年度簡章已公告（2026-11），請改看 116 學年度版本。"
  },
  "207018|115": {
   "school": "致理科技大學",
@@ -965,7 +1226,10 @@
   "image": "img/prospectus/207018_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_offered",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度技優甄審簡章已公告（2026-11），但沒有招這個校系（同類別）；以下是 115 學年度簡章，只供參考。"
  },
  "299004|115": {
   "school": "南臺科技大學",
@@ -976,7 +1240,10 @@
   "image": "img/prospectus/299004_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_offered",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度技優甄審簡章已公告（2026-11），但沒有招這個校系（同類別）；以下是 115 學年度簡章，只供參考。"
  },
  "299015|115": {
   "school": "正修科技大學",
@@ -987,7 +1254,10 @@
   "image": "img/prospectus/299015_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_offered",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度技優甄審簡章已公告（2026-11），但沒有招這個校系（同類別）；以下是 115 學年度簡章，只供參考。"
  },
  "299020|115": {
   "school": "中華科技大學",
@@ -998,7 +1268,10 @@
   "image": "img/prospectus/299020_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_offered",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度技優甄審簡章已公告（2026-11），但沒有招這個校系（同類別）；以下是 115 學年度簡章，只供參考。"
  },
  "299024|115": {
   "school": "台北海洋科技大學",
@@ -1009,7 +1282,10 @@
   "image": "img/prospectus/299024_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "superseded",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度技優甄審簡章已公告（2026-11），這個校系改列志願代碼 299022；以下是 115 學年度簡章，只供參考。"
  },
  "NIGHT-CSU-IM|115": {
   "school": "正修科技大學",
@@ -1020,7 +1296,10 @@
   "image": "img/prospectus/NIGHT-CSU-IM_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "種子出處寫第13頁，找到的頁面印第11頁；頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "種子出處寫第13頁，找到的頁面印第11頁；頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：正修招生網只列 115 學年度進修部二技（已結束）；參考：115 簡章檔案日期 2026-01-29，報名 2026-03-02 起），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-KSU-IM|115": {
   "school": "崑山科技大學",
@@ -1031,7 +1310,10 @@
   "image": "img/prospectus/NIGHT-KSU-IM_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：崑山招生網「116學年度二技進修部招生」頁面已建立，但還沒有放簡章；參考：115 簡章經 2026-03-03 招生委員會通過），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-MUST-IM|115": {
   "school": "明新科技大學",
@@ -1042,40 +1324,54 @@
   "image": "img/prospectus/NIGHT-MUST-IM_115.webp",
   "confidence": "low",
   "weights_match": false,
-  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績（證照、社團幹部、競賽、語文、作品、自傳、推薦信等） 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；簡章寫「學業成績（總分 100 分）」「書面資料審查成績（總分 100 分）」，總成績＝兩項相加，等於各占一半，和系統的 50%／50% 相同"
+  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績（證照、社團幹部、競賽、語文、作品、自傳、推薦信等） 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；簡章寫「學業成績（總分 100 分）」「書面資料審查成績（總分 100 分）」，總成績＝兩項相加，等於各占一半，和系統的 50%／50% 相同",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：明新教務處網站拒絕連線（403），搜尋也找不到 116 學年度版本；參考：115 簡章檔案日期 2026-02-02），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
- "NIGHT-HDUT-CSIE|115": {
+ "NIGHT-HDUT-CSIE|116": {
   "school": "宏國德霖科技大學",
   "department": "資訊工程系",
-  "pdf_url": "https://regst.hdut.edu.tw/ezfiles/9/1009/img/338/948839379.pdf",
+  "pdf_url": "https://regst.hdut.edu.tw/ezfiles/9/1009/img/340/119968504.pdf",
   "page": 9,
   "printed_page": "第6頁",
-  "image": "img/prospectus/NIGHT-HDUT-CSIE_115.webp",
+  "image": "img/prospectus/NIGHT-HDUT-CSIE_116.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）",
+  "year_status": "latest",
+  "checked_at": "2026-12-02",
+  "latest_note": "已核對為 116 學年度宏國德霖科大二技進修部單獨招生簡章（簡章檔案日期 2026-11-26，配分與 115 相同）。"
  },
  "NIGHT-CUST-HSH-CSIE|115": {
   "school": "中國科技大學",
   "department": "資訊工程系（新竹校區）",
   "pdf_url": "https://recruit.cute.edu.tw/115_hsh_two-years-technical_application-guide/",
-  "page": null,
-  "printed_page": "",
-  "image": null,
-  "confidence": "low",
-  "weights_match": null,
-  "note": "簡章不是 PDF（text/html; charset=UTF-8），只附網址"
+  "page": 11,
+  "printed_page": "第7頁",
+  "image": "img/prospectus/NIGHT-CUST-HSH-CSIE_115.webp",
+  "confidence": "medium",
+  "weights_match": true,
+  "note": "簡章寫「書面資料審查成績 滿分為 200 分」，總成績＝書面資料審查成績，等於系統的書面資料審查 100%（簡章 PDF 第 11～12 頁，第 12 頁是成績計算說明）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中國科大招生網二技類別只有 115 學年度公告；參考：115 簡章於 2026-01-27 公告），目前顯示 115 學年度簡章供參考，不是今年的。",
+  "link_url": "https://recruit.cute.edu.tw/115_hsh_two-years-technical_application-guide/"
  },
  "NIGHT-CUST-TPE-IM|115": {
   "school": "中國科技大學",
   "department": "資訊管理系（臺北校區）",
   "pdf_url": "https://recruit.cute.edu.tw/115_tpe_two-years-technical_application-guide/",
-  "page": null,
+  "page": 11,
   "printed_page": "",
-  "image": null,
-  "confidence": "low",
-  "weights_match": null,
-  "note": "簡章不是 PDF（text/html; charset=UTF-8），只附網址"
+  "image": "img/prospectus/NIGHT-CUST-TPE-IM_115.webp",
+  "confidence": "medium",
+  "weights_match": true,
+  "note": "簡章寫「書面資料審查成績 滿分為 200 分」，總成績＝書面資料審查成績，等於系統的書面資料審查 100%（簡章 PDF 第 11 頁）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中國科大招生網二技類別只有 115 學年度公告；參考：115 簡章於 2026-01-27 公告），目前顯示 115 學年度簡章供參考，不是今年的。",
+  "link_url": "https://recruit.cute.edu.tw/115_tpe_two-years-technical_application-guide/"
  },
  "NIGHT-JWU-ICOM|115": {
   "school": "景文科技大學",
@@ -1086,7 +1382,10 @@
   "image": "img/prospectus/NIGHT-JWU-ICOM_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：景文招生網的學年度分類只到 115；參考：115 簡章檔案日期 2025-11-27），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-NUTC-IM|115": {
   "school": "國立臺中科技大學",
@@ -1097,7 +1396,10 @@
   "image": "img/prospectus/NIGHT-NUTC-IM_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中科大進修部最新消息沒有 116 學年度二技招生；參考：115 簡章檔案日期 2026-03-06），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-NUTC-ACCT|115": {
   "school": "國立臺中科技大學",
@@ -1108,7 +1410,10 @@
   "image": "img/prospectus/NIGHT-NUTC-ACCT_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中科大進修部最新消息沒有 116 學年度二技招生；參考：115 簡章檔案日期 2026-03-06），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-NUTC-FIN|115": {
   "school": "國立臺中科技大學",
@@ -1119,7 +1424,10 @@
   "image": "img/prospectus/NIGHT-NUTC-FIN_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中科大進修部最新消息沒有 116 學年度二技招生；參考：115 簡章檔案日期 2026-03-06），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-NUTC-IT|115": {
   "school": "國立臺中科技大學",
@@ -1130,7 +1438,10 @@
   "image": "img/prospectus/NIGHT-NUTC-IT_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中科大進修部最新消息沒有 116 學年度二技招生；參考：115 簡章檔案日期 2026-03-06），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-NUTC-BA|115": {
   "school": "國立臺中科技大學",
@@ -1141,7 +1452,10 @@
   "image": "img/prospectus/NIGHT-NUTC-BA_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中科大進修部最新消息沒有 116 學年度二技招生；參考：115 簡章檔案日期 2026-03-06），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-NUTC-LRM|115": {
   "school": "國立臺中科技大學",
@@ -1152,7 +1466,10 @@
   "image": "img/prospectus/NIGHT-NUTC-LRM_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中科大進修部最新消息沒有 116 學年度二技招生；參考：115 簡章檔案日期 2026-03-06），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-TKM-BA|115": {
   "school": "德明財經科技大學",
@@ -1163,7 +1480,10 @@
   "image": "img/prospectus/NIGHT-TKM-BA_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：德明招生網進修部二技單招頁只有 115 學年度簡章；參考：115 簡章檔案日期 2026-02-04），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-KSU-BA|115": {
   "school": "崑山科技大學",
@@ -1174,7 +1494,10 @@
   "image": "img/prospectus/NIGHT-KSU-BA_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：崑山招生網「116學年度二技進修部招生」頁面已建立，但還沒有放簡章；參考：115 簡章經 2026-03-03 招生委員會通過），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-KSU-REM|115": {
   "school": "崑山科技大學",
@@ -1185,7 +1508,10 @@
   "image": "img/prospectus/NIGHT-KSU-REM_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：崑山招生網「116學年度二技進修部招生」頁面已建立，但還沒有放簡章；參考：115 簡章經 2026-03-03 招生委員會通過），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-MUST-IEM|115": {
   "school": "明新科技大學",
@@ -1196,7 +1522,10 @@
   "image": "img/prospectus/NIGHT-MUST-IEM_115.webp",
   "confidence": "low",
   "weights_match": false,
-  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；簡章寫「學業成績（總分 100 分）」「書面資料審查成績（總分 100 分）」，總成績＝兩項相加，等於各占一半，和系統的 50%／50% 相同"
+  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；簡章寫「學業成績（總分 100 分）」「書面資料審查成績（總分 100 分）」，總成績＝兩項相加，等於各占一半，和系統的 50%／50% 相同",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：明新教務處網站拒絕連線（403），搜尋也找不到 116 學年度版本；參考：115 簡章檔案日期 2026-02-02），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "NIGHT-MUST-BA|115": {
   "school": "明新科技大學",
@@ -1207,7 +1536,10 @@
   "image": "img/prospectus/NIGHT-MUST-BA_115.webp",
   "confidence": "low",
   "weights_match": false,
-  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；簡章寫「學業成績（總分 100 分）」「書面資料審查成績（總分 100 分）」，總成績＝兩項相加，等於各占一半，和系統的 50%／50% 相同"
+  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；簡章寫「學業成績（總分 100 分）」「書面資料審查成績（總分 100 分）」，總成績＝兩項相加，等於各占一半，和系統的 50%／50% 相同",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：明新教務處網站拒絕連線（403），搜尋也找不到 116 學年度版本；參考：115 簡章檔案日期 2026-02-02），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "DAY-YT-IM|115": {
   "school": "國立雲林科技大學",
@@ -1218,7 +1550,10 @@
   "image": "img/prospectus/DAY-YT-IM_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：雲科招生網二年制申請入學頁仍是 115 學年度；參考：115 簡章 2026-03-26 開放下載），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "DAY-NUTC-IM|115": {
   "school": "國立臺中科技大學",
@@ -1229,7 +1564,10 @@
   "image": "img/prospectus/DAY-NUTC-IM_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中科大招生網二技申請入學簡章列表最新是 115 學年度；參考：115 簡章檔案日期 2026-03-27），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "DAY-NUTC-IAE|115": {
   "school": "國立臺中科技大學",
@@ -1240,7 +1578,10 @@
   "image": "img/prospectus/DAY-NUTC-IAE_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中科大招生網二技申請入學簡章列表最新是 115 學年度；參考：115 簡章檔案日期 2026-03-27），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "DAY-NUTC-CSIE|115": {
   "school": "國立臺中科技大學",
@@ -1251,18 +1592,25 @@
   "image": "img/prospectus/DAY-NUTC-CSIE_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中科大招生網二技申請入學簡章列表最新是 115 學年度；參考：115 簡章檔案日期 2026-03-27），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "DAY-NTUB-11507|115": {
   "school": "國立臺北商業大學",
   "department": "資訊管理系（臺北）",
-  "pdf_url": "https://www2.nou.edu.tw/taipei/Document/DownloadFile?id=46840",
+  "pdf_url": "https://admis.ntub.edu.tw/p/406-1028-116119,r84.php",
   "page": 34,
   "printed_page": "第25頁",
   "image": "img/prospectus/DAY-NTUB-11507_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "北商總成績＝統測 25%＋書面資料審查 75%（見截圖紅框）；系統的「書面資料審查 100%」是書審內部比例，簡章沒有再細分書審項目"
+  "note": "北商總成績＝統測 25%＋書面資料審查 75%（見截圖紅框）；系統的「書面資料審查 100%」是書審內部比例，簡章沒有再細分書審項目",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：北商招生網最新是「115學年度二技申請入學招生簡章公告」；參考：115 簡章檔案日期 2026-02-24），目前顯示 115 學年度簡章供參考，不是今年的。",
+  "link_url": "https://admis.ntub.edu.tw/p/406-1028-116119,r84.php"
  },
  "DAY-YT-BA|115": {
   "school": "國立雲林科技大學",
@@ -1273,7 +1621,10 @@
   "image": "img/prospectus/DAY-YT-BA_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：雲科招生網二年制申請入學頁仍是 115 學年度；參考：115 簡章 2026-03-26 開放下載），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "DAY-NUTC-DM|115": {
   "school": "國立臺中科技大學",
@@ -1284,7 +1635,10 @@
   "image": "img/prospectus/DAY-NUTC-DM_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中科大招生網二技申請入學簡章列表最新是 115 學年度；參考：115 簡章檔案日期 2026-03-27），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "DAY-CL-FIN|115": {
   "school": "致理科技大學",
@@ -1295,7 +1649,10 @@
   "image": "img/prospectus/DAY-CL-FIN_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：致理招生網日二技申請入學頁仍是 115 學年度；參考：115 簡章檔案日期 2026-04-10），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "DAY-CL-MKT|115": {
   "school": "致理科技大學",
@@ -1306,7 +1663,10 @@
   "image": "img/prospectus/DAY-CL-MKT_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：致理招生網日二技申請入學頁仍是 115 學年度；參考：115 簡章檔案日期 2026-04-10），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NTU-CSIE-2|115": {
   "school": "國立臺灣大學",
@@ -1317,7 +1677,10 @@
   "image": "img/prospectus/TRF-NTU-CSIE-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "同頁左右兩系，只截右邊資訊工程學系"
+  "note": "同頁左右兩系，只截右邊資訊工程學系",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：臺大 116 學年度轉學考簡章網址查無檔案（404）；參考：115 簡章檔案日期 2026-02-25），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NCHU-CSIE-2|115": {
   "school": "國立中興大學",
@@ -1328,7 +1691,10 @@
   "image": "img/prospectus/TRF-NCHU-CSIE-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中區轉學考網站只有 115 學年度簡章；參考：115 簡章檔案日期 2026-04-02），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-CCU-IM-2|115": {
   "school": "國立中正大學",
@@ -1339,7 +1705,10 @@
   "image": "img/prospectus/TRF-CCU-IM-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中區轉學考網站只有 115 學年度簡章；參考：115 簡章檔案日期 2026-04-02），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-CCU-IM-3|115": {
   "school": "國立中正大學",
@@ -1350,7 +1719,10 @@
   "image": "img/prospectus/TRF-CCU-IM-3_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中區轉學考網站只有 115 學年度簡章；參考：115 簡章檔案日期 2026-04-02），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NTU-LIS-2|115": {
   "school": "國立臺灣大學",
@@ -1361,7 +1733,10 @@
   "image": "img/prospectus/TRF-NTU-LIS-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": "同頁左右兩系，只截左邊圖書資訊學系；筆試 100%"
+  "note": "同頁左右兩系，只截左邊圖書資訊學系；筆試 100%",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：臺大 116 學年度轉學考簡章網址查無檔案（404）；參考：115 簡章檔案日期 2026-02-25），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-CCU-CSIE-2|115": {
   "school": "國立中正大學",
@@ -1372,7 +1747,10 @@
   "image": "img/prospectus/TRF-CCU-CSIE-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中區轉學考網站只有 115 學年度簡章；參考：115 簡章檔案日期 2026-04-02），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-CCU-AIT-2|115": {
   "school": "國立中正大學",
@@ -1383,7 +1761,10 @@
   "image": "img/prospectus/TRF-CCU-AIT-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中區轉學考網站只有 115 學年度簡章；參考：115 簡章檔案日期 2026-04-02），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NCKU-DS-2|115": {
   "school": "國立成功大學",
@@ -1394,7 +1775,10 @@
   "image": "img/prospectus/TRF-NCKU-DS-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中區轉學考網站只有 115 學年度簡章；參考：115 簡章檔案日期 2026-04-02），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NCKU-DS-3|115": {
   "school": "國立成功大學",
@@ -1405,7 +1789,10 @@
   "image": "img/prospectus/TRF-NCKU-DS-3_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：中區轉學考網站只有 115 學年度簡章；參考：115 簡章檔案日期 2026-04-02），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NCU-IM-2|115": {
   "school": "國立中央大學",
@@ -1416,7 +1803,10 @@
   "image": "img/prospectus/TRF-NCU-IM-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重"
+  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：台聯大轉學考網站還沒有 116 學年度目錄（404）；參考：115 簡章檔案日期 2026-04-13），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NCCU-CS-2|115": {
   "school": "國立政治大學",
@@ -1427,7 +1817,10 @@
   "image": "img/prospectus/TRF-NCCU-CS-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重"
+  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：台聯大轉學考網站還沒有 116 學年度目錄（404）；參考：115 簡章檔案日期 2026-04-13），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NCCU-CS-3|115": {
   "school": "國立政治大學",
@@ -1438,7 +1831,10 @@
   "image": "img/prospectus/TRF-NCCU-CS-3_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重"
+  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：台聯大轉學考網站還沒有 116 學年度目錄（404）；參考：115 簡章檔案日期 2026-04-13），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NTHU-CS-2|115": {
   "school": "國立清華大學",
@@ -1449,7 +1845,10 @@
   "image": "img/prospectus/TRF-NTHU-CS-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重"
+  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：台聯大轉學考網站還沒有 116 學年度目錄（404）；參考：115 簡章檔案日期 2026-04-13），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-YZU-CSIE-W-2|115": {
   "school": "元智大學",
@@ -1460,7 +1859,10 @@
   "image": "img/prospectus/TRF-YZU-CSIE-W-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：元智大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-YZU-IM-W-2|115": {
   "school": "元智大學",
@@ -1471,7 +1873,10 @@
   "image": "img/prospectus/TRF-YZU-IM-W-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：元智大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-YZU-IM-W-3|115": {
   "school": "元智大學",
@@ -1482,7 +1887,10 @@
   "image": "img/prospectus/TRF-YZU-IM-W-3_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：元智大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-YZU-ICST-W-2|115": {
   "school": "元智大學",
@@ -1493,7 +1901,10 @@
   "image": "img/prospectus/TRF-YZU-ICST-W-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：元智大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-YZU-ICST-W-3|115": {
   "school": "元智大學",
@@ -1504,7 +1915,10 @@
   "image": "img/prospectus/TRF-YZU-ICST-W-3_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：元智大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-YZU-ICEN-W-2|115": {
   "school": "元智大學",
@@ -1515,7 +1929,10 @@
   "image": "img/prospectus/TRF-YZU-ICEN-W-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：元智大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-YZU-ICEN-W-3|115": {
   "school": "元智大學",
@@ -1526,7 +1943,10 @@
   "image": "img/prospectus/TRF-YZU-ICEN-W-3_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：元智大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-YZU-ICDM-W-2|115": {
   "school": "元智大學",
@@ -1537,51 +1957,66 @@
   "image": "img/prospectus/TRF-YZU-ICDM-W-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：元智大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-SCU-IM-2|115": {
   "school": "東吳大學",
   "department": "資訊管理學系",
   "pdf_url": "https://www.scu.edu.tw/entrance/anounce/115/G/01-summer/book/115-G-book.pdf",
-  "page": null,
-  "printed_page": "",
-  "image": null,
-  "confidence": "low",
+  "page": 26,
+  "printed_page": "第17頁",
+  "image": "img/prospectus/TRF-SCU-IM-2_115.webp",
+  "confidence": "medium",
   "weights_match": null,
-  "note": "簡章無法下載（SSLError），只附網址"
+  "note": "資訊管理學系二年級考筆試「計算機概論×1」（簡章印第 17 頁），沒有書審配分",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：東吳招生網只有 115 學年度暑轉、寒轉；116 暑轉簡章網址查無檔案（404）；參考：115 簡章檔案日期 2026-04-22），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-SCU-IM-3|115": {
   "school": "東吳大學",
   "department": "資訊管理學系",
   "pdf_url": "https://www.scu.edu.tw/entrance/anounce/115/G/01-summer/book/115-G-book.pdf",
-  "page": null,
-  "printed_page": "",
-  "image": null,
-  "confidence": "low",
-  "weights_match": null,
-  "note": "簡章無法下載（SSLError），只附網址"
+  "page": 30,
+  "printed_page": "第21頁",
+  "image": "img/prospectus/TRF-SCU-IM-3_115.webp",
+  "confidence": "medium",
+  "weights_match": true,
+  "note": "簡章寫「資料審查×1」，是唯一一項，等於系統的資料審查 100%（簡章印第 21 頁）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：東吳招生網只有 115 學年度暑轉、寒轉；116 暑轉簡章網址查無檔案（404）；參考：115 簡章檔案日期 2026-04-22），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-SCU-DS-2|115": {
   "school": "東吳大學",
   "department": "資料科學系",
   "pdf_url": "https://www.scu.edu.tw/entrance/anounce/115/G/01-summer/book/115-G-book.pdf",
-  "page": null,
-  "printed_page": "",
-  "image": null,
-  "confidence": "low",
-  "weights_match": null,
-  "note": "簡章無法下載（SSLError），只附網址"
+  "page": 30,
+  "printed_page": "第21頁",
+  "image": "img/prospectus/TRF-SCU-DS-2_115.webp",
+  "confidence": "medium",
+  "weights_match": true,
+  "note": "簡章寫「資料審查×1」，是唯一一項，等於系統的資料審查 100%（簡章印第 21 頁）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：東吳招生網只有 115 學年度暑轉、寒轉；116 暑轉簡章網址查無檔案（404）；參考：115 簡章檔案日期 2026-04-22），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-SCU-DS-3|115": {
   "school": "東吳大學",
   "department": "資料科學系",
   "pdf_url": "https://www.scu.edu.tw/entrance/anounce/115/G/01-summer/book/115-G-book.pdf",
-  "page": null,
-  "printed_page": "",
-  "image": null,
-  "confidence": "low",
-  "weights_match": null,
-  "note": "簡章無法下載（SSLError），只附網址"
+  "page": 30,
+  "printed_page": "第21頁",
+  "image": "img/prospectus/TRF-SCU-DS-3_115.webp",
+  "confidence": "medium",
+  "weights_match": true,
+  "note": "簡章寫「資料審查×1」，是唯一一項，等於系統的資料審查 100%（簡章印第 21 頁）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：東吳招生網只有 115 學年度暑轉、寒轉；116 暑轉簡章網址查無檔案（404）；參考：115 簡章檔案日期 2026-04-22），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NIU-CSIE-2|115": {
   "school": "國立宜蘭大學",
@@ -1592,7 +2027,10 @@
   "image": "img/prospectus/TRF-NIU-CSIE-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：宜大招生網最新是 115 學年度寒假轉學招生；參考：115 暑轉簡章檔案日期 2026-04-22），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NIU-CSIE-3|115": {
   "school": "國立宜蘭大學",
@@ -1603,7 +2041,10 @@
   "image": "img/prospectus/TRF-NIU-CSIE-3_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "表頭在上一頁，上下拼成一張"
+  "note": "表頭在上一頁，上下拼成一張",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：宜大招生網最新是 115 學年度寒假轉學招生；參考：115 暑轉簡章檔案日期 2026-04-22），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NIU-CSIE-W-2|115": {
   "school": "國立宜蘭大學",
@@ -1614,7 +2055,10 @@
   "image": "img/prospectus/TRF-NIU-CSIE-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "表頭在上一頁，上下拼成一張"
+  "note": "表頭在上一頁，上下拼成一張",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：宜蘭大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-10-30）。"
  },
  "TRF-CYUT-IM-W-2|115": {
   "school": "朝陽科技大學",
@@ -1625,7 +2069,10 @@
   "image": "img/prospectus/TRF-CYUT-IM-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
+  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：朝陽科大寒假轉學考 115 學年度簡章（簡章檔案日期 2026-10-28）。"
  },
  "TRF-CYUT-DM-W-2|115": {
   "school": "朝陽科技大學",
@@ -1636,7 +2083,10 @@
   "image": "img/prospectus/TRF-CYUT-DM-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
+  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：朝陽科大寒假轉學考 115 學年度簡章（簡章檔案日期 2026-10-28）。"
  },
  "TRF-CYUT-IE-W-2|115": {
   "school": "朝陽科技大學",
@@ -1647,7 +2097,10 @@
   "image": "img/prospectus/TRF-CYUT-IE-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
+  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：朝陽科大寒假轉學考 115 學年度簡章（簡章檔案日期 2026-10-28）。"
  },
  "TRF-CYUT-AI-W-2|115": {
   "school": "朝陽科技大學",
@@ -1658,7 +2111,10 @@
   "image": "img/prospectus/TRF-CYUT-AI-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
+  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：朝陽科大寒假轉學考 115 學年度簡章（簡章檔案日期 2026-10-28）。"
  },
  "TRF-CYUT-IC-W-2|115": {
   "school": "朝陽科技大學",
@@ -1669,7 +2125,10 @@
   "image": "img/prospectus/TRF-CYUT-IC-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
+  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：朝陽科大寒假轉學考 115 學年度簡章（簡章檔案日期 2026-10-28）。"
  },
  "TRF-TKU-AI-W-2|115": {
   "school": "淡江大學",
@@ -1680,7 +2139,10 @@
   "image": "img/prospectus/TRF-TKU-AI-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "截表頭＋本系那一列"
+  "note": "截表頭＋本系那一列",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：淡江大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-17）。"
  },
  "TRF-TKU-CSIE-W-2|115": {
   "school": "淡江大學",
@@ -1691,7 +2153,10 @@
   "image": "img/prospectus/TRF-TKU-CSIE-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：淡江大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-17）。"
  },
  "TRF-TKU-IM-W-2|115": {
   "school": "淡江大學",
@@ -1702,7 +2167,10 @@
   "image": "img/prospectus/TRF-TKU-IM-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "截表頭＋本系那一列"
+  "note": "截表頭＋本系那一列",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：淡江大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-17）。"
  },
  "TRF-NCYU-IM-W-2|115": {
   "school": "國立嘉義大學",
@@ -1713,7 +2181,10 @@
   "image": "img/prospectus/TRF-NCYU-IM-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "截表頭＋本系那一列"
+  "note": "截表頭＋本系那一列",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：嘉義大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-02）。"
  },
  "TRF-NDHU-IM-W-2|115": {
   "school": "國立東華大學",
@@ -1724,7 +2195,10 @@
   "image": "img/prospectus/TRF-NDHU-IM-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：東華大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-NDHU-AIM-W-2|115": {
   "school": "國立東華大學",
@@ -1735,7 +2209,10 @@
   "image": "img/prospectus/TRF-NDHU-AIM-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：東華大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-NDHU-DMSI-W-2|115": {
   "school": "國立東華大學",
@@ -1746,7 +2223,10 @@
   "image": "img/prospectus/TRF-NDHU-DMSI-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：東華大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-NDHU-BDS-W-2|115": {
   "school": "國立東華大學",
@@ -1757,7 +2237,10 @@
   "image": "img/prospectus/TRF-NDHU-BDS-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：東華大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-09）。"
  },
  "TRF-THU-CSIE-W-2|115": {
   "school": "東海大學",
@@ -1768,7 +2251,10 @@
   "image": "img/prospectus/TRF-THU-CSIE-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：東海大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-10-27）。"
  },
  "TRF-NSYSU-IM-W-2|115": {
   "school": "國立中山大學",
@@ -1779,7 +2265,10 @@
   "image": "img/prospectus/TRF-NSYSU-IM-W-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：中山大學寒假轉學考 115 學年度簡章（簡章檔案日期 2026-11-11）。"
  },
  "TRF-USC-ITM-2|115": {
   "school": "實踐大學",
@@ -1790,7 +2279,10 @@
   "image": "img/prospectus/TRF-USC-ITM-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "同一張表各系共用右側附註，寫明「書面審查(100%)」；配分在同一頁，下一頁是考試時間表，不是跨頁"
+  "note": "同一張表各系共用右側附註，寫明「書面審查(100%)」；配分在同一頁，下一頁是考試時間表，不是跨頁",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：實踐招生網最新是 115 學年度第 2 學期寒假轉學；參考：115 暑轉簡章檔案日期 2026-06-12），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-USC-ITM-3|115": {
   "school": "實踐大學",
@@ -1801,7 +2293,10 @@
   "image": "img/prospectus/TRF-USC-ITM-3_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "同一張表各系共用右側附註，寫明「書面審查(100%)」；配分在同一頁，下一頁是考試時間表，不是跨頁"
+  "note": "同一張表各系共用右側附註，寫明「書面審查(100%)」；配分在同一頁，下一頁是考試時間表，不是跨頁",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：實踐招生網最新是 115 學年度第 2 學期寒假轉學；參考：115 暑轉簡章檔案日期 2026-06-12），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-USC-SSM-2|115": {
   "school": "實踐大學",
@@ -1812,7 +2307,10 @@
   "image": "img/prospectus/TRF-USC-SSM-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "截表頭＋國際企業、智慧服務管理兩個學程（共用附註「書面審查(100%)」）"
+  "note": "截表頭＋國際企業、智慧服務管理兩個學程（共用附註「書面審查(100%)」）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：實踐招生網最新是 115 學年度第 2 學期寒假轉學；參考：115 暑轉簡章檔案日期 2026-06-12），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-USC-SSM-3|115": {
   "school": "實踐大學",
@@ -1823,51 +2321,70 @@
   "image": "img/prospectus/TRF-USC-SSM-3_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "截表頭＋國際企業、智慧服務管理兩個學程（共用附註「書面審查(100%)」）"
+  "note": "截表頭＋國際企業、智慧服務管理兩個學程（共用附註「書面審查(100%)」）",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：實踐招生網最新是 115 學年度第 2 學期寒假轉學；參考：115 暑轉簡章檔案日期 2026-06-12），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-SHU-IM-2|115": {
   "school": "世新大學",
   "department": "資訊管理學系（智慧商務暨數據傳播組）",
   "pdf_url": "https://oaa.web.shu.edu.tw/%E5%AD%B8%E5%A3%AB%E7%8F%AD%E6%9A%91%E5%81%87%E8%BD%89%E5%AD%B8%E7%94%9F",
-  "page": null,
-  "printed_page": "",
-  "image": null,
-  "confidence": "low",
-  "weights_match": null,
-  "note": "簡章不是 PDF（text/html; charset=UTF-8），只附網址"
+  "page": 9,
+  "printed_page": "第4頁",
+  "image": "img/prospectus/TRF-SHU-IM-2_115.webp",
+  "confidence": "high",
+  "weights_match": true,
+  "note": "簡章寫書面審查一（自傳及讀書計畫）占 50 分、書面審查二（歷年成績單及其他資料）占 50 分，合計 100",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：世新教務處學士班暑假轉學生頁仍是 115 學年度；參考：115 暑轉 2026-04-20 開始報名），目前顯示 115 學年度簡章供參考，不是今年的。",
+  "link_url": "https://oaa.web.shu.edu.tw/%E5%AD%B8%E5%A3%AB%E7%8F%AD%E6%9A%91%E5%81%87%E8%BD%89%E5%AD%B8%E7%94%9F"
  },
  "TRF-SHU-IM-3|115": {
   "school": "世新大學",
   "department": "資訊管理學系（智慧商務暨數據傳播組）",
   "pdf_url": "https://oaa.web.shu.edu.tw/%E5%AD%B8%E5%A3%AB%E7%8F%AD%E6%9A%91%E5%81%87%E8%BD%89%E5%AD%B8%E7%94%9F",
-  "page": null,
-  "printed_page": "",
-  "image": null,
-  "confidence": "low",
-  "weights_match": null,
-  "note": "簡章不是 PDF（text/html; charset=UTF-8），只附網址"
+  "page": 12,
+  "printed_page": "第7頁",
+  "image": "img/prospectus/TRF-SHU-IM-3_115.webp",
+  "confidence": "high",
+  "weights_match": true,
+  "note": "簡章寫書面審查一（自傳及讀書計畫）占 50 分、書面審查二（歷年成績單及其他資料）占 50 分，合計 100",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：世新教務處學士班暑假轉學生頁仍是 115 學年度；參考：115 暑轉 2026-04-20 開始報名），目前顯示 115 學年度簡章供參考，不是今年的。",
+  "link_url": "https://oaa.web.shu.edu.tw/%E5%AD%B8%E5%A3%AB%E7%8F%AD%E6%9A%91%E5%81%87%E8%BD%89%E5%AD%B8%E7%94%9F"
  },
  "TRF-SHU-AI-2|115": {
   "school": "世新大學",
   "department": "資訊管理學系（人工智慧暨科技傳播組）",
   "pdf_url": "https://oaa.web.shu.edu.tw/%E5%AD%B8%E5%A3%AB%E7%8F%AD%E6%9A%91%E5%81%87%E8%BD%89%E5%AD%B8%E7%94%9F",
-  "page": null,
-  "printed_page": "",
-  "image": null,
-  "confidence": "low",
-  "weights_match": null,
-  "note": "簡章不是 PDF（text/html; charset=UTF-8），只附網址"
+  "page": 9,
+  "printed_page": "第4頁",
+  "image": "img/prospectus/TRF-SHU-AI-2_115.webp",
+  "confidence": "high",
+  "weights_match": true,
+  "note": "簡章寫書面審查一（自傳及讀書計畫）占 50 分、書面審查二（歷年成績單及其他資料）占 50 分，合計 100；簡章表列名額 2 名，系統寫 4 名是 115/07/07 公告的實際名額",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：世新教務處學士班暑假轉學生頁仍是 115 學年度；參考：115 暑轉 2026-04-20 開始報名），目前顯示 115 學年度簡章供參考，不是今年的。",
+  "link_url": "https://oaa.web.shu.edu.tw/%E5%AD%B8%E5%A3%AB%E7%8F%AD%E6%9A%91%E5%81%87%E8%BD%89%E5%AD%B8%E7%94%9F"
  },
  "TRF-SHU-DMD-2|115": {
   "school": "世新大學",
   "department": "數位多媒體設計學系",
   "pdf_url": "https://oaa.web.shu.edu.tw/%E5%AD%B8%E5%A3%AB%E7%8F%AD%E6%9A%91%E5%81%87%E8%BD%89%E5%AD%B8%E7%94%9F",
-  "page": null,
-  "printed_page": "",
-  "image": null,
-  "confidence": "low",
-  "weights_match": null,
-  "note": "簡章不是 PDF（text/html; charset=UTF-8），只附網址"
+  "page": 9,
+  "printed_page": "第4頁",
+  "image": "img/prospectus/TRF-SHU-DMD-2_115.webp",
+  "confidence": "high",
+  "weights_match": true,
+  "note": "簡章寫書面審查一（自傳及讀書計畫）占 50 分、書面審查二（歷年成績單及其他資料）占 50 分，合計 100",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：世新教務處學士班暑假轉學生頁仍是 115 學年度；參考：115 暑轉 2026-04-20 開始報名），目前顯示 115 學年度簡章供參考，不是今年的。",
+  "link_url": "https://oaa.web.shu.edu.tw/%E5%AD%B8%E5%A3%AB%E7%8F%AD%E6%9A%91%E5%81%87%E8%BD%89%E5%AD%B8%E7%94%9F"
  },
  "TRF-NTNU-CSIE-2|115": {
   "school": "國立臺灣師範大學",
@@ -1878,7 +2395,10 @@
   "image": "img/prospectus/TRF-NTNU-CSIE-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "",
+  "year_status": "not_announced",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告（2026-12-02 查證：搜尋與師大招生網都沒有 116 學年度轉學考；參考：115 簡章於 2026-04-14 公告），目前顯示 115 學年度簡章供參考，不是今年的。"
  },
  "TRF-NUTC-IM-N-2|115": {
   "school": "國立臺中科技大學",
@@ -1889,7 +2409,10 @@
   "image": "img/prospectus/TRF-NUTC-IM-N-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "截項目說明與表頭＋本系那一列（四技二年級欄）"
+  "note": "截項目說明與表頭＋本系那一列（四技二年級欄）",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：臺中科大寒假轉學（進修部） 115 學年度簡章（簡章檔案日期 2026-11-11，網路報名 2026-12-02 起）。"
  },
  "TRF-NUTC-CSIE-N-2|115": {
   "school": "國立臺中科技大學",
@@ -1900,7 +2423,10 @@
   "image": "img/prospectus/TRF-NUTC-CSIE-N-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": "截項目說明與表頭＋本系那一列（四技二年級欄）"
+  "note": "截項目說明與表頭＋本系那一列（四技二年級欄）",
+  "year_status": "current",
+  "checked_at": "2026-12-02",
+  "latest_note": "116 學年度簡章尚未公告。目前顯示的是最新一期：臺中科大寒假轉學（進修部） 115 學年度簡章（簡章檔案日期 2026-11-11，網路報名 2026-12-02 起）。"
  },
  "_technical_bonus|116": {
   "school": "技專校院招生委員會聯合會",

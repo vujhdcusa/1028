@@ -135,3 +135,24 @@ def test_technical_bonus_hidden_for_unrelated_program(app, tmp_path, monkeypatch
         assert prospectus_scoring.technical_bonus(program) == {}
         program.admission_category = "二技技優甄審 管理類四"
         assert prospectus_scoring.technical_bonus(program)["page"] == 11
+
+
+def test_outdated_prospectus_says_not_announced_and_links_announcement_page(app, tmp_path, monkeypatch, seed_program):
+    # 12-02 使用者錄影回報：中國科大連到 115 簡章「怎麼只貼舊的？」。不是 116 的簡章要寫清楚查證結果；
+    # 簡章放雲端硬碟的，來源連學校公告頁，另寫 PDF 第幾頁（僅為測試資料）
+    _write_map(tmp_path, monkeypatch, seed_program, year_status="not_announced", checked_at="2026-12-02",
+               latest_note="116 學年度簡章尚未公告（測試），目前顯示 115 學年度簡章供參考，不是今年的。",
+               link_url="https://example.edu/announcement")
+    block = _gap_page(app, login(app))
+    assert 'data-year-status="not_announced"' in block
+    assert "116 學年度簡章尚未公告" in block and "查證日期 2026-12-02" in block
+    assert 'href="https://example.edu/announcement"' in block and "#page=" not in block
+    assert "學年度簡章公告頁" in block and "PDF 第 64 頁" in block
+
+
+def test_latest_prospectus_has_no_warning(app, tmp_path, monkeypatch, seed_program):
+    _write_map(tmp_path, monkeypatch, seed_program, year_status="latest", checked_at="2026-12-02",
+               latest_note="已核對為 116 學年度簡章。")
+    block = _gap_page(app, login(app))
+    assert 'data-year-status="latest"' in block and "official-scoring__year" not in block
+    assert 'href="https://example.edu/prospectus.pdf#page=64"' in block

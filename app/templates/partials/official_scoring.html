@@ -12,6 +12,12 @@
 {# data-no-tip：出處、有出入的提醒要一直看得到，不讓 components.js 收進「?」 #}
 <div class="official-scoring" data-official-scoring data-no-tip role="group" aria-label="簡章官方配分">
   <h4 class="official-scoring__title">簡章官方配分</h4>
+  {# 12-02 使用者錄影回報「怎麼只貼舊的？」：不是 116 學年度簡章時，先講清楚查證結果，再給配分 #}
+  {% if src.outdated and src.latest_note %}
+  <p class="small official-scoring__year" data-year-status="{{ src.year_status }}" data-no-tip>{{ src.latest_note }}{% if src.checked_at %}<span class="muted">（查證日期 {{ src.checked_at }}）</span>{% endif %}</p>
+  {% elif src.year_status == "latest" and src.latest_note %}
+  <p class="small muted" data-year-status="latest" data-no-tip>{{ src.latest_note }}</p>
+  {% endif %}
   {% if table %}
   <table class="official-scoring__table">
     <thead><tr><th scope="col">評分項目</th><th scope="col">配分</th></tr></thead>
@@ -38,7 +44,11 @@
     {% endif %}
     <div>
       {% if src.link %}
+      {% if src.link_is_page %}
+      <p class="small">來源：<a href="{{ src.link }}" target="_blank" rel="noopener">{{ school }} {{ program.admission_year }} 學年度簡章公告頁</a>{% if src.page %}<span class="muted">（從公告頁開簡章，看 PDF 第 {{ src.page }} 頁{% if src.printed_page %}，簡章印的頁碼：{{ src.printed_page }}{% endif %}）</span>{% endif %}</p>
+      {% else %}
       <p class="small">來源：<a href="{{ src.link }}" target="_blank" rel="noopener">{{ school }} {{ program.admission_year }} 學年度簡章{% if src.page %} 第 {{ src.page }} 頁{% endif %}</a>{% if src.page and src.printed_page %}<span class="muted">（簡章印的頁碼：{{ src.printed_page }}）</span>{% endif %}</p>
+      {% endif %}
       {% elif program.source_url %}
       <p class="small">來源：<a href="{{ program.source_url }}" target="_blank" rel="noopener">{{ school }} {{ program.admission_year }} 學年度簡章</a></p>
       {% endif %}
