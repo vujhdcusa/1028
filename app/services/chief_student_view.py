@@ -70,6 +70,7 @@ STATUS_ORDER = {"gap": 0, "check": 1, "progress": 2, "ok": 3}
 # 改成：修業科目表全科共用一份；每位學生的判定留 15 秒（學生詳細頁不留，一律現算）。測試時不留。
 LIST_STATUS_SECONDS = 15
 _LIST_STATUS_CACHE = {}
+_LIST_STATUS_LOCK = __import__("threading").Lock()  # 暫存到期時很多人同時開，只讓一個人重算，其他人等結果
 
 
 def _summary_for_list(student, shared):
@@ -80,14 +81,24 @@ def _summary_for_list(student, shared):
     kept = _LIST_STATUS_CACHE.get(student.id) if use_cache else None
     if kept and time.monotonic() - kept[0] < LIST_STATUS_SECONDS:
         return kept[1], list(kept[2])
+    if use_cache:
+        with _LIST_STATUS_LOCK:
+            kept = _LIST_STATUS_CACHE.get(student.id)
+            if kept and time.monotonic() - kept[0] < LIST_STATUS_SECONDS:
+                return kept[1], list(kept[2])
+            key, gaps = _compute_for_list(student, shared)
+            _LIST_STATUS_CACHE[student.id] = (time.monotonic(), key, list(gaps))
+            return key, gaps
+    return _compute_for_list(student, shared)
+
+
+def _compute_for_list(student, shared):
     if "curriculum" not in shared:
         try:
             shared["curriculum"] = graduation_check_service.load_curriculum()
         except Exception:  # noqa: BLE001  讀不到就讓每位學生照原本的方式自己讀
             shared["curriculum"] = None
     key, gaps, _ = graduation_summary(student, curriculum=shared["curriculum"])
-    if use_cache:
-        _LIST_STATUS_CACHE[student.id] = (time.monotonic(), key, list(gaps))
     return key, gaps
 
 

@@ -102,6 +102,7 @@ def full_view(viewer):
 # 一樣留 2 分鐘（全科算一次要 2 秒多），所以兩頁的數字一定相同；測試時不留。
 FACTS_SECONDS = 120
 _FACTS_CACHE = {}
+_FACTS_LOCK = __import__("threading").Lock()
 
 
 def _collect(include_absence, grade=None, class_name="", cohort=None):
@@ -112,8 +113,15 @@ def _collect(include_absence, grade=None, class_name="", cohort=None):
     kept = _FACTS_CACHE.get(key) if use_cache else None
     if kept and time.monotonic() - kept[0] < FACTS_SECONDS:
         return [dict(item) for item in kept[1]]
-    facts = _collect_now(include_absence, grade, class_name, cohort)
-    if use_cache:
+    if not use_cache:
+        return [dict(item) for item in _collect_now(include_absence, grade, class_name, cohort)]
+    # 12-02 多人同時使用測試：站剛重開或暫存到期時，很多人同時開會各自重算一次（11 人同時開，互相卡到 47 秒）。
+    # 同一時間只讓一個人算，其他人等他算完直接拿結果。
+    with _FACTS_LOCK:
+        kept = _FACTS_CACHE.get(key)
+        if kept and time.monotonic() - kept[0] < FACTS_SECONDS:
+            return [dict(item) for item in kept[1]]
+        facts = _collect_now(include_absence, grade, class_name, cohort)
         _FACTS_CACHE[key] = (time.monotonic(), facts)
     return [dict(item) for item in facts]
 

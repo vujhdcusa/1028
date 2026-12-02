@@ -130,3 +130,33 @@ def test_text_responses_are_gzipped_when_the_browser_accepts_it(app):
     assert len(packed.get_data()) < len(normal.get_data()) / 2
     image = client.get("/static/img/mis-icon-32.png", headers={"Accept-Encoding": "gzip"})
     assert "Content-Encoding" not in image.headers  # 圖片本來就壓過，不再壓
+
+
+# ---------- 統計暫存到期時，很多人同時開只算一次 ----------
+
+def test_meeting_stats_computed_once_when_many_open_together(app, monkeypatch):
+    """站剛重開或 2 分鐘暫存到期時，11 位主任、科助同時開工作台，原本各自重算一次（實測互相卡到 47 秒）。"""
+    import threading
+    import time
+    from app.services import meeting_stats
+    calls = []
+
+    def slow(*args, **kwargs):
+        calls.append(1)
+        time.sleep(0.2)
+        return [{"grade": 1, "reasons": []}]
+
+    monkeypatch.setattr(meeting_stats, "_collect_now", slow)
+    monkeypatch.setattr(meeting_stats, "_FACTS_CACHE", {})
+    app.testing = False  # 測試時預設不留暫存，這裡要測的就是暫存
+    results = []
+
+    def worker():
+        with app.app_context():
+            results.append(meeting_stats._collect(True))
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(results) == 8 and all(r == [{"grade": 1, "reasons": []}] for r in results)
+    assert len(calls) == 1
