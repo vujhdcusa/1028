@@ -233,7 +233,7 @@
             <p class="small">帳號還沒有學校信箱，也還沒綁定備用信箱，所以不能寄。</p>
             {% endif %}
           </form>
-          <p class="small mt-1">學校信箱不用設定就能收；想寄到自己的信箱，<a href="{{ url_for('account_password.password_page') }}#backup-email">到帳號設定綁定備用信箱 →</a></p>
+          <p class="small mt-1">學校信箱不用設定就能收{% if show_password_change %}；想寄到自己的信箱，<a href="{{ url_for('account_password.password_page') }}#backup-email">到帳號設定綁定備用信箱 →</a>{% else %}。{% endif %}</p>
         </details>
       </details>
     </aside>

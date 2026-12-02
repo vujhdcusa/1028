@@ -58,6 +58,23 @@ SWITCHES = {
         "on_text": "自傳頁多一格「用自己的金鑰」，只用一次、不儲存",
         "off_text": "學生看不到這一格，一律用學校的 AI",
     },
+    # 12-02 使用者：「把這個修改密碼和忘記密碼收在系統管理員裡面，當天報告會沒有時間報告到」。
+    # 兩項預設都關：帳號選單與登入頁的入口不顯示，直接打網址顯示「此功能目前未開放」；程式、資料表都保留。
+    # 「修改密碼」關著時系統管理員自己仍然可以用（管理員密碼要能換）；連帶不再把只用 Google 登入的人帶去設備用密碼。
+    "password_change": {
+        "key": "show_password_change",
+        "action": "system.password_change_switch",
+        "label": "修改密碼（含備用信箱、通知信設定）",
+        "on_text": "帳號選單有「修改密碼」，可設備用信箱",
+        "off_text": "只有系統管理員能改自己的密碼，其他人看不到入口",
+    },
+    "forgot_password": {
+        "key": "show_forgot_password",
+        "action": "system.forgot_password_switch",
+        "label": "忘記密碼（信箱收驗證碼重設）",
+        "on_text": "登入頁有「忘記密碼」，寄驗證碼到信箱",
+        "off_text": "登入頁不顯示，忘記密碼請找導師或管理員重設",
+    },
     # 新版版面（2026-11-28 全系統版面改版）：預設關閉；關閉時整個系統跟現在一樣。
     # 第一步只換學生電腦版的左側欄（和教職員同一套外殼，分組由使用者自己排）。
     "new_layout": {
@@ -93,6 +110,12 @@ def is_enabled(name):
     spec = SWITCHES[name]
     default = bool(spec.get("default", False))
     try:
+        # 自動測試可以用設定 FEATURE_SWITCH_DEFAULTS 換掉預設值（tests/conftest.py：密碼兩項在測試裡預設開，原本的測試照舊）
+        from flask import current_app
+        default = bool(current_app.config.get("FEATURE_SWITCH_DEFAULTS", {}).get(name, default))
+    except RuntimeError:
+        pass
+    try:
         row = SystemSetting.query.filter_by(key=spec["key"]).first()
     except SQLAlchemyError:
         db.session.rollback()
@@ -120,6 +143,13 @@ def save(name, enabled, user):
     db.session.add(AuditLog(user_id=user.id, action=spec["action"], target_type="system_setting",
                             detail_json={"from": previous, "to": bool(enabled)}))
     return previous != bool(enabled)
+
+
+# 讀寫的資料表：系統設定
+# 功能 A-01、A-12、A-13｜共用程式
+def password_change_open(user):
+    """這個人現在能不能用「修改密碼」頁：開關開著，或他是系統管理員（管理員密碼一定要能換）。"""
+    return is_enabled("password_change") or bool(user and user.role == "admin")
 
 
 # 讀寫的資料表：系統設定

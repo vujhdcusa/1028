@@ -20,6 +20,15 @@ from app.services import backup_email, password_policy
 
 account_password_bp = Blueprint("account_password", __name__)
 
+
+@account_password_bp.before_request
+def _closed_by_switch():
+    """12-02 使用者：修改密碼收進管理員的功能開關（預設關）。關著時只有系統管理員能用，其他人看到「此功能目前未開放」。"""
+    from app.services import feature_switches
+    if not feature_switches.password_change_open(get_current_user()):
+        return feature_switches.closed_response("password_change")
+    return None
+
 FAILURES = "password_change_failures"
 LOCKED_UNTIL = "password_change_locked_until"
 MAX_FAILURES = 5

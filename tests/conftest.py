@@ -33,6 +33,14 @@ def no_real_google(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def password_pages_open_in_tests(monkeypatch):
+    """12-02：修改密碼、忘記密碼收進管理員功能開關、預設關。原本這兩頁的測試照舊，所以測試裡預設開；
+    要測「關著」的測試自己把 FEATURE_SWITCH_DEFAULTS 換掉（tests/test_password_switches.py）。"""
+    monkeypatch.setattr(Config, "FEATURE_SWITCH_DEFAULTS", {"password_change": True, "forgot_password": True},
+                        raising=False)
+
+
+@pytest.fixture(autouse=True)
 def no_real_seal(monkeypatch, tmp_path_factory):
     """測試一律不讀 instance/seals 裡學校真的科章（2026-11-30）；要測蓋章的測試自己畫假章放到這個位置。"""
     monkeypatch.setattr(Config, "CERT_SEAL_PATH", str(tmp_path_factory.mktemp("seal") / "dept-seal.png"))

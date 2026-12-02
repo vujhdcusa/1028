@@ -402,7 +402,8 @@ def _complete_login(user, next_path=None):
     if user.role == "student" and not next_path and not _welcome_done(user):
         return redirect(url_for("main.student_welcome"))
     if (user.password_unset and user.role != "admin" and not next_path
-            and feature_switches.is_enabled("backup_password_prompt")):  # 12-02：管理員可在功能開關關掉這個提醒
+            and feature_switches.is_enabled("backup_password_prompt")  # 12-02：管理員可在功能開關關掉這個提醒
+            and feature_switches.is_enabled("password_change")):  # 修改密碼頁沒開放就不帶過去
         # 2026-11-29：只用 Google 登入、還沒有系統密碼的人，登入後先請他設一組備用密碼（可以按「之後再說」）
         return redirect(url_for("account_password.password_page", setup=1))
     return redirect(next_path or url_for(endpoint))  # 被登出前想看的頁面；權限照樣由那一頁檢查
@@ -628,8 +629,10 @@ def student_search():
             seen.add(href)
             nav_entries.append((title.split(" ")[0], href, title))
     # 12-02 走查（清單第 23 項）：搜「密碼」「小助手」「說明」也要找得到（這些不在側欄，在帳號選單或右下角）
+    from app.services import feature_switches as _switches
     for title, href, extra in (
-        ("修改密碼", url_for("account_password.password_page"), "密碼 帳號 帳號設定 備用信箱 電子郵件 email 通知信"),
+        *([("修改密碼", url_for("account_password.password_page"), "密碼 帳號 帳號設定 備用信箱 電子郵件 email 通知信")]
+          if _switches.password_change_open(get_current_user()) else []),  # 12-02：功能開關關著時搜尋也不列
         ("問小助手", "#ask-assistant", "小助手 助手 AI 問問題 聊天 機器人"),
         ("操作說明", url_for("main.help_page"), "說明 怎麼用 教學 幫助 導覽 help"),
         ("通知", url_for("graduation.notifications"), "通知 訊息 提醒"),
@@ -826,7 +829,8 @@ def student_welcome_done():
     else:
         target = url_for(endpoint, category="activity") if choice == "activity" else url_for(endpoint)
     from app.services import feature_switches  # 12-02：管理員可在功能開關關掉這個提醒
-    if user.password_unset and feature_switches.is_enabled("backup_password_prompt"):
+    if (user.password_unset and feature_switches.is_enabled("backup_password_prompt")
+            and feature_switches.is_enabled("password_change")):  # 修改密碼頁沒開放就不帶過去
         # 2026-11-29 使用者：第一次登入看完歡迎頁，接著請他設備用密碼；設好或按「之後再說」再去原本選的地方
         return redirect(url_for("account_password.password_page", setup=1, next=target))
     return redirect(target)
@@ -1668,6 +1672,9 @@ def inject_e_certificate_switch():
     from app.services import feature_switches
     return {"show_e_certificate": e_certificate_switch.is_enabled(),
             "show_two_factor": feature_switches.is_enabled("two_factor"),
+            # 12-02：修改密碼、忘記密碼收進功能開關（預設關；修改密碼管理員自己仍可用）
+            "show_password_change": feature_switches.password_change_open(get_current_user()),
+            "show_forgot_password": feature_switches.is_enabled("forgot_password"),
             # 「我的資料」總覽頁（11-27）：預設開啟；導覽列依此決定要不要放「總覽」與「獎狀」分頁
             "show_my_data_overview": feature_switches.is_enabled("my_data_overview"),
             # 系統效能（11-26）：管理員打開省效能模式時，base.html 在 <html> 加 data-perf-saver 與 data-perf="lite"
