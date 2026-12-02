@@ -208,3 +208,30 @@ class PackageReview(db.Model):
     student = db.relationship("User", foreign_keys=[student_id])
     teacher = db.relationship("User", foreign_keys=[teacher_id])
     program = db.relationship("AdmissionProgram")
+
+
+class AdmissionSkillRelevance(db.Model):
+    """技優簡章附錄二「招生類別與相關職類(類科)對照表」的一格（2026-12-02 使用者要求）。
+
+    資料來源：app/content/technical_bonus_relevance_116.json（scripts/build_technical_bonus_relevance.py 從 PDF 抽出，
+    逐格和原文核對過）。用來照固定規則算優待加分（services/technical_bonus_calc.py），不經過 AI。
+    qualification：certificate（技術士證）／exam_general（專技普考）／exam_senior（專技高考）／
+    intl_competition、intl_subject、national_competition、regional_competition、exhibition（競賽與展覽）
+    relevance：照簡章原文，例如「高度相關」「中度相關」「低度相關」「限甲級」「未分相關度」
+    """
+
+    __tablename__ = "admission_skill_relevance"
+    __table_args__ = (db.Index("ix_skill_relevance_year_category", "school_year", "category_key"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    school_year = db.Column(db.Integer, nullable=False)
+    category_code = db.Column(db.String(10), nullable=False)
+    category_name = db.Column(db.String(50), nullable=False)
+    category_key = db.Column(db.String(50), nullable=False)
+    qualification = db.Column(db.String(30), nullable=False)
+    item_code = db.Column(db.String(10), nullable=True)
+    item_name = db.Column(db.String(255), nullable=False)
+    relevance = db.Column(db.String(20), nullable=False)
+    printed_page = db.Column(db.Integer, nullable=False)
+    pdf_page = db.Column(db.Integer, nullable=False)
+    continued_pdf_page = db.Column(db.Integer, nullable=True)

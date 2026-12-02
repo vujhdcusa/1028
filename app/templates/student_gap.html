@@ -2,6 +2,7 @@
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
 {% set page_name = "student-gap" %}
 {% from "partials/readiness_explain.html" import readiness_explain %}
+{% from "partials/bonus_estimate.html" import bonus_estimate %}
 {% from "partials/official_scoring.html" import official_scoring %}
 {% set status_text = {"complete": "已備齊", "partial": "還差一點", "missing": "還沒有資料", "prepare": "需自己準備"} %}
 {% set add_links = {"grades": url_for("student.learning_profile_upload_page", type="transcript", next=request.path), "credential": url_for("student.learning_profile_upload_page", type="credential", next=request.path)} %}
@@ -49,6 +50,7 @@
   </header>
 
   {{ readiness_explain(gap) }}
+  {{ bonus_estimate(bonus) }}{# 12-02：技優甄審優待加分照簡章規則算，準備度不變、另外一行 #}
   {{ official_scoring(program) }}{# 12-02：簡章官方配分＋頁碼＋截圖，放在準備度說明旁 #}
 
   <nav class="gap-section-tools" aria-label="備審資料快速操作">

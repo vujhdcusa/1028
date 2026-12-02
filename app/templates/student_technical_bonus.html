@@ -1,5 +1,5 @@
 {# 證照競賽加分（2026-12-02 使用者要求）：116 技優甄審優待加分標準表（簡章印的第 11～12 頁）逐字顯示，
-   對照學生已確認的證照、競賽標出「可能」適用的列。資料：app/content/technical_bonus_116.json；
+   「對照我的資料」照志願序每一所算出確定的 %（12-02 改，services/technical_bonus_calc.py），表格標出用到的列。資料：app/content/technical_bonus_116.json；
    路由：app/routes/technical_bonus.py。不算確定的加分：實際加幾 % 看招生類別相關度，以學校審查為準。 #}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, page_band with context %}
@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/technical-bonus.css') }}">
 {{ page_band("證照競賽加分") }}
 {% macro conflict_note(row_id) %}{% for item in conflicts.get(row_id, []) %}<span class="tbonus__conflict" data-bonus-conflict="{{ item.id }}">簡章前後不一致：{{ item.item }}，第 {{ item.a.printed_page }} 頁寫 {{ item.a.text|replace("增加甄審實得總分", "") }}、第 {{ item.b.printed_page }} 頁寫 {{ item.b.text|replace("增加甄審實得總分", "") }}，請向招生委員會確認。<a href="{{ guide_anchor }}">看說明</a></span>{% endfor %}{% endmacro %}
-{% set hit = [] %}{% for m in mine or [] %}{% for r in m.rows %}{% set _ = hit.append(r.id) %}{% endfor %}{% endfor %}
+{% from "partials/bonus_estimate.html" import bonus_line, bonus_items %}
+{% set hit = [] %}{% for program, result in plans or [] %}{% if result.best %}{% set _ = hit.append(result.best.bonus.id) %}{% endif %}{% endfor %}
 <div class="page page--banded tbonus" data-technical-bonus>
   <section class="tbonus__intro" aria-label="優待加分是什麼">
     <p>優待加分是技優<strong>甄審</strong>用的：學校把指定項目算出甄審總分後，再依下表「增加甄審實得總分」的百分比加分（簡章第 17 頁）。</p>
@@ -18,28 +19,35 @@
     <p class="tbonus__related">技優甄審不採計統測；申請入學會不會用到統測，看 <a href="{{ url_for('technical_bonus.tcte_page') }}">二技統測重點</a>；三份簡章的關係看 <a href="{{ url_for('technical_bonus.guide_page') }}">二技簡章怎麼看</a>。</p>
   </section>
 
-  {% if mine is not none %}
+  {% if plans is not none %}
   <section class="tbonus__mine" aria-labelledby="tbonus-mine-title" data-bonus-mine>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bonus-calc.css') }}">
     <h2 id="tbonus-mine-title">對照我的資料</h2>
-    {% if mine %}
-    <ul class="tbonus__mine-list">
-      {% for m in mine %}
-      <li class="tbonus__mine-item{% if m.rows %} is-hit{% endif %}"{% if m.rows %} data-bonus-hit="{{ m.rows|map(attribute='id')|join(' ') }}"{% endif %}>
-        <span class="tbonus__mine-kind">{{ m.kind }}</span>
-        <strong>{{ m.title }}</strong>
-        {% if m.rows %}
-        <span class="tbonus__mine-verdict">可能適用：{{ m.label }}</span>
-        <span class="tbonus__mine-rows">{% for r in m.rows %}{{ r.rank }}：{{ r.bonus_text|replace("\n", "；") }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span>
+    <p class="small" data-no-tip>照你的<b>志願序</b>，每一所依招生類別查附錄二對照表（簡章第 27～37 頁）、再查加分表，算出可加幾 %。只算你已確認的證照與競賽；同時有多項時只取最高的一項（備註 2）。</p>
+    {% if not has_records %}
+    <p class="muted" data-no-tip>你還沒有已確認的證照或競賽紀錄。到「證照」或「競賽」新增並確認後，這裡會算出每一所可加幾 %。</p>
+    {% endif %}
+    {% if plans %}
+    <ol class="tbonus__plans">
+      {% for program, result in plans %}
+      <li class="tbonus__plan{% if result.percent %} is-hit{% endif %}" data-bonus-plan="{{ program.id }}">
+        <p data-no-tip><strong>{{ program.school_name }} {{ program.department_name }}</strong> <span class="muted small">{{ program.admission_category or "類別未填" }}</span></p>
+        {% if not result.applicable %}
+        <p class="muted" data-no-tip>{{ result.message }}</p>
+        {% elif result.percent %}
+        <p data-no-tip>優待加分 {{ bonus_line(result) }}{% if result.multiple %}<br><span class="small muted">有多項符合，只算最高的一項。</span>{% endif %}</p>
         {% else %}
-        <span class="tbonus__mine-verdict tbonus__mine-verdict--none">{{ m.note }}</span>
+        <p data-no-tip>目前算不出可加分的項目。</p>
         {% endif %}
+        {% if result.year_note %}<p class="small muted" data-no-tip>{{ result.year_note }}</p>{% endif %}
+        {{ bonus_items(result) }}
       </li>
       {% endfor %}
-    </ul>
-    <p class="tbonus__caution" role="note">{{ review_note }}競賽要符合簡章認可的主辦單位與名次，證明文件限專科就讀期間以後取得（備註 6）。</p>
+    </ol>
     {% else %}
-    <p class="muted">你還沒有已確認的證照或競賽紀錄。到「證照」或「競賽」新增並確認後，這裡會標出可能適用的列。</p>
+    <p class="muted" data-no-tip>你的志願序還沒有校系。先到 <a href="{{ url_for('student.preferences_page') }}">志願序</a> 加入要申請的學校，這裡就會算出每一所可加幾 %。</p>
     {% endif %}
+    <p class="tbonus__caution" role="note">以學校審查為準。系統只照簡章固定規則計算，不算加分後的總成績；名稱對不上的會請你自己對照簡章頁碼。競賽證明文件限專科就讀期間以後取得（備註 6）。</p>
   </section>
   {% endif %}
 
@@ -50,7 +58,7 @@
       <tbody>
         {% for g in groups %}
         {% for r in g.rows %}
-        <tr data-bonus-row="{{ r.id }}"{% if r.id in hit %} class="is-mine" title="你的資料可能適用這一列"{% endif %}>
+        <tr data-bonus-row="{{ r.id }}"{% if r.id in hit %} class="is-mine" title="你的志願用到這一列"{% endif %}>
           {% if loop.first %}
           <th scope="rowgroup" rowspan="{{ g.rows|length }}">{{ g.names|join("<br>"|safe) }}</th>
           <td rowspan="{{ g.rows|length }}">{{ g.organizers|join("<br>"|safe) }}</td>

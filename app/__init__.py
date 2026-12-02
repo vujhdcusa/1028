@@ -159,6 +159,12 @@ def create_app(config_overrides=None):
         db.session.commit()
         print("已新增：" + "、".join(f"{k} {v}" for k, v in added.items()))
 
+    @app.cli.command("import-skill-relevance")
+    def import_skill_relevance_command():
+        """匯入技優簡章附錄二對照表（app/content/technical_bonus_relevance_116.json）到 admission_skill_relevance；可重複執行。"""
+        from app.services import technical_bonus_calc
+        print(f"已匯入附錄二對照表 {technical_bonus_calc.import_seed()} 列。")
+
     @app.cli.command("reset-2fa")
     @click.argument("username")
     def reset_two_factor_command(username):

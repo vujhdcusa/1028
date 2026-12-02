@@ -79,6 +79,24 @@
    "created_at": "建立時間"
   }
  },
+ "admission_skill_relevance": {
+  "name": "技優招生類別與職類相關程度對照",
+  "description": "存放技優簡章附錄二的招生類別與職類（類科）對照表，用來照固定規則計算優待加分",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "school_year": "簡章學年度",
+   "category_code": "招生類別代碼",
+   "category_name": "招生類別名稱（簡章原文）",
+   "category_key": "招生類別比對用名稱（去括號）",
+   "qualification": "資格種類（技術士證、專技普考、專技高考、競賽或展覽）",
+   "item_code": "職類或類科代碼",
+   "item_name": "職類、類科或競賽名稱（簡章原文）",
+   "relevance": "相關程度（簡章原文）",
+   "printed_page": "簡章印的頁碼",
+   "pdf_page": "PDF 頁序",
+   "continued_pdf_page": "跨頁時接續的 PDF 頁序"
+  }
+ },
  "agent_tasks": {
   "name": "AI 代理工作",
   "description": "存放AI 代理工作資料",

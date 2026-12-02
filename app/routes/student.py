@@ -2979,11 +2979,24 @@ def target_to_favorite(program_id):
 
 
 def _list_page_rows(user, targets):
+    from app.services import technical_bonus_calc
     journey = build_journey(user)
     evidence = student_evidence(user, journey)
     return [{"target": target, "program": target.program,
              "gap": analyze_gap(user, target.program, journey, evidence),
-             "review": latest_review(user, target.program)} for target in targets]
+             "review": latest_review(user, target.program),
+             # 12-02：志願序每一列的「優待加分 ＋15%」小標籤（照簡章規則算，沒有就不顯示）
+             "bonus": technical_bonus_calc.badge_for(user, target.program)} for target in targets]
+
+
+def _bonus_estimate(user, program):
+    """還缺什麼頁的優待加分；算不出來（例如資料表異常）就不顯示，不影響頁面。"""
+    from app.services import technical_bonus_calc
+    try:
+        return technical_bonus_calc.calculate(user, program)
+    except Exception:
+        current_app.logger.exception("優待加分計算失敗")
+        return None
 
 
 @student_bp.get("/student/preferences")
@@ -3046,6 +3059,7 @@ def target_gap(program_id):
         autobiography=autobiography,
         download_checklist=download_checklist(user, program, gap, review, autobiography),
         admission_forms=required_forms(program),
+        bonus=_bonus_estimate(user, program),  # 12-02：技優甄審優待加分（照簡章固定規則，不用 AI）
         mail_recipients=_package_recipients(user),
         mail_ready=_package_mail_ready(),
         labels=ALL_LABELS,

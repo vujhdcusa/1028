@@ -627,7 +627,15 @@ def explain(user, message, run=False, page=""):
              "這類問題本機 AI 曾經照規定條文答錯（說還差三張證照），所以改用畢業門檻頁同一套計算。")
         step("查畢業門檻（系統計算）", "讀這位學生已確認的證照與成績，對照他那一屆的修業科目表", fixed)
         return finish("direct", fixed, [{"title": "畢業門檻提醒", "url": "/student/graduation-check"}])
-    from app.services import technical_bonus
+    from app.services import technical_bonus, technical_bonus_calc
+    mine = technical_bonus_calc.answer(user, message)
+    if mine:
+        answer, found, used, _links = mine
+        step("判斷問題種類", "是在問自己的證照、競賽對志願可以加幾 % → 系統照簡章固定規則計算，不交給 AI",
+             "加分表（第 11～12 頁）與附錄二對照表（第 27～37 頁）都是簡章原文整理、逐格核對過；"
+             "計算在 app/services/technical_bonus_calc.py，名稱對不上就請學生自己對照，不猜。")
+        step("照簡章算優待加分", "讀你已確認的證照、競賽與志願序，對照招生類別的職類相關程度", answer)
+        return finish("direct", answer, found)
     bonus = technical_bonus.answer(message)
     if bonus:
         answer, found, used, _links = bonus
@@ -741,7 +749,11 @@ def ask(user, message, history=None, page="", chat=None):
     if fixed:
         return {"answer": fixed, "steps": ["查你的畢業門檻"], "sources": [{"title": "畢業門檻提醒", "url": "/student/graduation-check"}],
                 "links": _links(user, message), "plan": None}
-    from app.services import technical_bonus
+    from app.services import technical_bonus, technical_bonus_calc
+    mine = technical_bonus_calc.answer(user, message)  # 12-02：問「我的乙級對北商加幾分」，照簡章固定規則算，不交給 AI
+    if mine:
+        answer, found, used, mine_links = mine
+        return {"answer": answer, "steps": used, "sources": found, "links": mine_links, "plan": None}
     bonus = technical_bonus.answer(message)  # 12-02：問證照、競賽加分，照簡章加分表原文回答，附出處與加分頁
     if bonus:
         answer, found, used, bonus_links = bonus

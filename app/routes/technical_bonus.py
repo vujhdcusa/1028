@@ -4,7 +4,7 @@
 from flask import Blueprint, render_template
 
 from app.routes.main import get_current_user, role_required
-from app.services import tcte_2y, technical_bonus
+from app.services import tcte_2y, technical_bonus, technical_bonus_calc
 
 technical_bonus_bp = Blueprint("technical_bonus", __name__)
 
@@ -19,7 +19,9 @@ def page():
         user=user,
         data=data,
         groups=technical_bonus.row_groups(),
-        mine=technical_bonus.matches(user) if user.role == "student" else None,
+        # 12-02：對照我的資料改成照志願序每一所算出確定的 %（technical_bonus_calc，照簡章固定規則，不用 AI）
+        plans=technical_bonus_calc.plans_for(user) if user.role == "student" else None,
+        has_records=bool(technical_bonus.matches(user)) if user.role == "student" else False,
         source_label=technical_bonus.source_label(),
         table_url=technical_bonus.pdf_link(data["source"]["table_pdf_pages"][0]),
         relevance_url=technical_bonus.pdf_link(data["relevance_table"]["pdf_pages"][0]),
