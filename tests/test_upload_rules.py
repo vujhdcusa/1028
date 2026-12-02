@@ -93,3 +93,26 @@ def test_credential_batch_rejects_whole_batch_when_one_file_is_bad(tmp_path):
     assert transcript.status_code == 400 and "一次只能上傳一份" in transcript.get_data(as_text=True)
     with app.app_context():
         assert SourceDocument.query.count() == 0
+
+
+def test_credential_single_and_batch_are_tabs_not_below_the_fold(tmp_path):
+    """12-02 使用者：多張上傳不要放在捲軸底下，改成頂端「單張｜一次多張」切換；網址 ?batch=1 或多張出錯回頁時停在多張。"""
+    import io
+    import re
+    from tests.test_cloud_storage_routes import login, make_app, png_bytes
+
+    def hidden(html, name):
+        tag = re.search(r'<section[^>]*data-upload-panel="%s"[^>]*>' % name, html).group(0)
+        return tag.rstrip(">").endswith(" hidden")
+
+    client = login(make_app(tmp_path))
+    page = client.get("/student/learning-profile/upload?type=credential").get_data(as_text=True)
+    assert page.index("data-upload-switch") < page.index('data-upload-panel="single"')
+    assert not hidden(page, "single") and hidden(page, "batch")
+    batch = client.get("/student/learning-profile/upload?type=credential&batch=1").get_data(as_text=True)
+    assert hidden(batch, "single") and not hidden(batch, "batch")
+    bad = client.post("/student/learning-profile/documents", data={
+        "document_type": "credential", "credential_upload_mode": "ocr", "upload_batch": "1",
+        "file": [(io.BytesIO(png_bytes()), "a.png"), (io.BytesIO(b"MZ"), "b.pdf")]}, content_type="multipart/form-data")
+    assert hidden(bad.get_data(as_text=True), "single")
+    assert "role=\"tablist\" aria-label=\"上傳方式\"" not in client.get("/student/learning-profile/upload?type=transcript").get_data(as_text=True)

@@ -176,7 +176,8 @@ def learning_profile_document_upload():
         # 留在上傳頁、用中文說明，不要整頁只剩英文錯誤（10-27 實測問題 4）
         return render_template("learning_profile_upload.html", user=user,
                                document_type=document_type if document_type in ALLOWED_DOCUMENT_TYPES else "transcript",
-                               next_path=safe_next(request.form.get("next")), manual=manual, error=message), 400
+                               next_path=safe_next(request.form.get("next")), manual=manual, error=message,
+                               batch=request.form.get("upload_batch") == "1"), 400  # 多張上傳出錯，回頁仍停在「一次多張」
 
     if document_type not in ALLOWED_DOCUMENT_TYPES:
         return upload_error("請先選擇要上傳的是成績單還是證照。")
@@ -784,7 +785,7 @@ def learning_profile_upload_page():
     # 顯示畫面：app/templates/learning_profile_upload.html
     return render_template("learning_profile_upload.html", user=get_current_user(),
                            document_type=document_type if document_type in ALLOWED_DOCUMENT_TYPES else "transcript",
-                           next_path=safe_next(request.args.get("next")))
+                           next_path=safe_next(request.args.get("next")), batch=request.args.get("batch") == "1")
 
 
 LEARNING_PROFILE_MIN_YEAR = 100  # 課程規則最早的民國學年度（12-02 走查：填 1、-1 不能產生草稿）
