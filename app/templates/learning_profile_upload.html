@@ -97,12 +97,48 @@
       </p>
     </form>
   </section>
+  {% if document_type == "credential" %}
+  {# 12-02 使用者：「可以增加上傳多張證照嗎？不然報告當天一個一個丟太慢」。
+     上面的選檔框有轉正、裁切，只能一張；這裡一次選多張，每張各自排隊辨識，辨識好在「我上傳的文件」逐張確認。 #}
+  <section class="sheet mt-1" aria-labelledby="batch-title" data-credential-batch>
+    <h2 id="batch-title">一次上傳多張證照</h2>
+    <p class="muted small">適合勞動部技術士證照（OCR 辨識）。一次最多 10 張、全部加起來 {{ config.MAX_CONTENT_LENGTH // (1024 * 1024) }}MB 以內；不能轉正或裁切，照片歪了請用上面的單張上傳。辨識一張一張跑，好了會在「我上傳的文件」顯示「確認」，請逐張核對。</p>
+    <form method="post" action="{{ url_for('student.learning_profile_document_upload') }}" enctype="multipart/form-data" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="document_type" value="credential">
+      <input type="hidden" name="credential_upload_mode" value="ocr">
+      {# 用和上面一樣的虛線選檔框（全站樣式會把原生選檔欄縮到看不見），但不掛 data-upload：轉正、裁切只處理單張 #}
+      <div class="field"><span class="field__label">選擇證照檔案（可以多選） <small>PDF、PNG、JPG</small></span>
+        <div class="dropzone"><input class="dropzone__input" type="file" name="file" accept="image/png,image/jpeg,.pdf" multiple required data-batch-input aria-label="選擇多張證照檔案">
+          <span class="dropzone__hint" aria-hidden="true"><b>點這裡一次選多張</b><small>按住 Ctrl 或 Shift 可以一次選好幾個檔案</small></span></div></div>
+      <p class="small muted" data-batch-count aria-live="polite"></p>
+      <div class="record-card__actions"><button class="button" type="submit" data-busy-text="上傳中…">一次上傳這幾張</button></div>
+    </form>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}
 
 {% block footer %}{{ footer() }}{% endblock %}
 
 {% block scripts %}{% if user and user.role == "student" %}<script src="{{ url_for('static', filename='js/student-v2-drop.js') }}" defer></script>{% endif %}
+<script>
+  /* 12-02 一次上傳多張證照：選好後說選了幾張；超過 10 張或總大小超過上限就先擋下，不用等上傳完才知道 */
+  (function () {
+    var input = document.querySelector("[data-batch-input]");
+    var note = document.querySelector("[data-batch-count]");
+    if (!input || !note) { return; }
+    var limit = {{ config.MAX_CONTENT_LENGTH }};
+    input.addEventListener("change", function () {
+      var total = 0;
+      for (var i = 0; i < input.files.length; i++) { total += input.files[i].size; }
+      var problem = input.files.length > 10 ? "一次最多 10 張，請分批上傳。" :
+        (total > limit ? "這幾張加起來超過 " + Math.floor(limit / 1048576) + "MB，請分批上傳。" : "");
+      input.setCustomValidity(problem);
+      note.textContent = problem || (input.files.length ? "已選 " + input.files.length + " 張，約 " + (total / 1048576).toFixed(1) + "MB。" : "");
+    });
+  })();
+</script>
 <script>
   /* 2026-11-25 使用者：有些人不看字、只會按下一步。按鈕自己說現在該做什麼：
      還沒選檔案時顯示「先選檔案 ↑」（看起來是暫時不能按）；按了就把選檔框亮起來、捲過去，不跳瀏覽器的小提示；

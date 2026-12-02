@@ -168,7 +168,9 @@ def learning_profile_document_upload():
     user = get_current_user()
     document_type = request.form.get("document_type", "").strip()
     manual = document_type == "credential" and request.form.get("credential_upload_mode") == "manual"
-    uploaded = request.files.get("file")
+    # 12-02 使用者：「可以增加上傳多張證照嗎？不然報告當天一個一個丟太慢」→ 證照的 OCR 辨識可以一次選多張
+    picked = [item for item in request.files.getlist("file") if item and item.filename]
+    uploaded = picked[0] if picked else None
 
     def upload_error(message):
         # 留在上傳頁、用中文說明，不要整頁只剩英文錯誤（10-27 實測問題 4）
@@ -190,6 +192,10 @@ def learning_profile_document_upload():
             return upload_error("請填寫發證單位。")
     if not uploaded or not uploaded.filename:
         return upload_error("請先選擇要上傳的檔案。")
+    if len(picked) > 1:
+        if document_type != "credential" or manual:
+            return upload_error("一次只能上傳一份；一次上傳多張只限證照的 OCR 辨識。")
+        return _upload_credential_batch(user, picked, upload_error)
     try:
         safe_name = validate_upload_filename(
             uploaded.filename,
@@ -244,6 +250,54 @@ def learning_profile_document_upload():
     # 處理完跳到「上傳文件辨識中」（S-15）
     return redirect(url_for("student.learning_profile_document_processing", document_id=document.id,
                             next=safe_next(request.form.get("next"))))
+
+
+CREDENTIAL_BATCH_LIMIT = 10  # 一次最多幾張證照（辨識一張一張排隊跑，太多會等很久）
+
+
+def _upload_credential_batch(user, files, upload_error):
+    """一次上傳多張證照：每張都照單張的規則檢查（副檔名、空檔、內容和副檔名相符），
+    有一張不合格就整批不存、說是哪一張；全部合格才逐張存檔、排隊辨識，辨識完學生在清單逐張確認。"""
+    if len(files) > CREDENTIAL_BATCH_LIMIT:
+        return upload_error(f"一次最多上傳 {CREDENTIAL_BATCH_LIMIT} 張證照，你選了 {len(files)} 張，請分批上傳。")
+    ready = []
+    for item in files:
+        try:
+            safe_name = validate_upload_filename(item.filename, current_app.config["LEARNING_PROFILE_ALLOWED_EXTENSIONS"])
+        except ValueError:
+            return upload_error(f"「{item.filename}」不是 PNG、JPG 圖片或 PDF 檔，這一批都還沒上傳，請拿掉它再試一次。")
+        file_bytes = item.read()
+        if not file_bytes:
+            return upload_error(f"「{safe_name}」是空的檔案，這一批都還沒上傳，請拿掉它再試一次。")
+        try:
+            input_guard.check_file_content(safe_name, file_bytes)
+        except ValueError as error:
+            return upload_error(f"「{safe_name}」：{error}（這一批都還沒上傳）")
+        ready.append((safe_name, file_bytes))
+    saved, document_ids = [], []
+    try:
+        for safe_name, file_bytes in ready:
+            location = storage_service.save(file_bytes, owner_id=user.id, folder="learning-profile", filename=safe_name)
+            saved.append(location)
+            document = SourceDocument(owner_id=user.id, document_type="credential", display_name=safe_name,
+                                      file_path=location, sha256=sha256(file_bytes).hexdigest(), status="queued")
+            db.session.add(document)
+            db.session.flush()
+            document_ids.append(document.id)
+            audit_service.record(user, "learning_profile.document_upload", "source_document", document.id,
+                                 detail={"document_type": "credential", "batch": len(ready)})
+        # 到這一行才真的存進資料庫（前面都只是準備）
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        for location in saved:
+            storage_service.discard(location)
+        raise
+    for document_id in document_ids:
+        ocr_queue.enqueue(current_app._get_current_object(), document_id)
+    flash(f"已上傳 {len(document_ids)} 張證照，正在一張一張辨識。辨識好的會在「我上傳的文件」顯示「確認」，請逐張核對後確認。")
+    # 處理完跳到證照清單（每張的辨識進度都在「我上傳的文件」）
+    return redirect(url_for("student.learning_profile_credentials"))
 
 
 def _ocr_job_state(document):

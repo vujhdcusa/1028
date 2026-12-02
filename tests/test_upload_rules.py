@@ -50,3 +50,46 @@ def test_image_with_another_image_extension_is_accepted():
         input_guard.check_file_content("scan.pdf", webp)
     with pytest.raises(ValueError):
         input_guard.check_file_content("scan.png", b"RIFF\x10\x00\x00\x00WAVEfmt " + b"0" * 16)
+
+
+def test_credentials_can_be_uploaded_several_at_once(tmp_path):
+    """12-02 使用者「可以增加上傳多張證照嗎？」：證照 OCR 一次選多張，每張各自成為一份待確認的文件。僅為測試資料。"""
+    import io
+    from app.extensions import db
+    from app.models import SourceDocument
+    from tests.test_cloud_storage_routes import login, make_app, png_bytes
+    app = make_app(tmp_path)
+    client = login(app)
+    response = client.post("/student/learning-profile/documents", data={
+        "document_type": "credential", "credential_upload_mode": "ocr",
+        "file": [(io.BytesIO(png_bytes()), f"證照{i}.png") for i in range(3)]}, content_type="multipart/form-data")
+    assert response.status_code == 302 and response.headers["Location"].endswith("/student/learning-profile/credentials")
+    with app.app_context():
+        docs = SourceDocument.query.filter_by(document_type="credential").order_by(SourceDocument.id).all()
+        assert [doc.display_name for doc in docs] == ["證照0.png", "證照1.png", "證照2.png"]
+    page = client.get("/student/learning-profile/upload?type=credential").get_data(as_text=True)
+    assert "一次上傳多張證照" in page and "multiple" in page
+
+
+def test_credential_batch_rejects_whole_batch_when_one_file_is_bad(tmp_path):
+    """有一張不合格（內容和副檔名不符）就整批不存，並說是哪一張；成績單不能一次多份；超過 10 張也擋。"""
+    import io
+    from app.models import SourceDocument
+    from tests.test_cloud_storage_routes import login, make_app, png_bytes
+    app = make_app(tmp_path)
+    client = login(app)
+    bad = client.post("/student/learning-profile/documents", data={
+        "document_type": "credential", "credential_upload_mode": "ocr",
+        "file": [(io.BytesIO(png_bytes()), "好的.png"), (io.BytesIO(b"MZ not a pdf"), "壞的.pdf")]},
+        content_type="multipart/form-data")
+    assert bad.status_code == 400 and "壞的.pdf" in bad.get_data(as_text=True)
+    many = client.post("/student/learning-profile/documents", data={
+        "document_type": "credential", "credential_upload_mode": "ocr",
+        "file": [(io.BytesIO(b"x"), f"{i}.png") for i in range(11)]}, content_type="multipart/form-data")
+    assert many.status_code == 400 and "一次最多上傳 10 張" in many.get_data(as_text=True)
+    transcript = client.post("/student/learning-profile/documents", data={
+        "document_type": "transcript",
+        "file": [(io.BytesIO(png_bytes()), "a.png"), (io.BytesIO(png_bytes()), "b.png")]}, content_type="multipart/form-data")
+    assert transcript.status_code == 400 and "一次只能上傳一份" in transcript.get_data(as_text=True)
+    with app.app_context():
+        assert SourceDocument.query.count() == 0
