@@ -390,3 +390,19 @@ def test_project_link_is_read_and_filled_right_away(tmp_path, monkeypatch):
         record = db.session.get(Portfolio, pid)
         assert record.title == "照片整理工具"  # 網址推出來的暫時名稱換成小助手讀到的
         assert record.description == "把重複照片分組。" and record.status == "draft"
+
+
+def test_uploaded_transcript_name_opens_original_file(tmp_path):
+    """12-02 使用者「為甚麼沒辦法預覽內容」：成績單頁「我上傳的文件」的檔名要能點開原檔。僅為測試資料。"""
+    from tests.test_student_portfolio import portfolio_app, login
+    from app.extensions import db
+    from app.models import SourceDocument, User
+    app = portfolio_app(tmp_path)
+    with app.app_context():
+        student = User.query.filter_by(username="student").one()
+        doc = SourceDocument(owner_id=student.id, document_type="transcript", display_name="測試成績單.pdf",
+                             file_path="x", sha256="a" * 64, status="extracted")
+        db.session.add(doc); db.session.commit(); doc_id = doc.id
+    client = app.test_client(); login(client)
+    page = client.get("/student/learning-profile").get_data(as_text=True)
+    assert f'href="/student/learning-profile/documents/{doc_id}/view" target="_blank" rel="noopener" title="在新分頁看上傳的原檔">測試成績單.pdf</a>' in page

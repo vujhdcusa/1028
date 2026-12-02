@@ -53,7 +53,8 @@
             <tbody class="sv2-deal">
               {% for document in documents %}
               <tr>
-                <td>{{ document.display_name }}</td>
+                {# 12-02 使用者：「為甚麼沒辦法預覽內容」→ 檔名可以點，新分頁打開上傳的原檔 #}
+                <td><a href="{{ url_for('student.learning_profile_document_view', document_id=document.id) }}" target="_blank" rel="noopener" title="在新分頁看上傳的原檔">{{ document.display_name }}</a></td>
                 <td data-label="狀態">{{ status_chip(record_state(document)) }}</td>
                 <td class="mono small" data-label="上傳">{{ document.created_at|taipei_time("%Y-%m-%d") }}</td>
                 <td>{% if document.status in ("queued", "processing") %}<a class="button button--small button--line" href="{{ url_for('student.learning_profile_document_processing', document_id=document.id) }}">辨識中…</a>
