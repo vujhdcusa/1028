@@ -141,7 +141,7 @@
       <form class="admin-inline-form" method="post" action="{{ url_for('admin.agent_add_source') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>名稱<input name="name" placeholder="例如：116 二技技優甄審簡章" required></label>
-        <label>網址<input name="url" type="url" placeholder="https://…（PDF 或網頁）" required></label>
+        <label>網址<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" name="url" type="url" placeholder="https://…（PDF 或網頁）" required></label>
         <button class="button" type="submit">新增網址來源</button>
       </form>
       <form class="admin-inline-form" method="post" action="{{ url_for('admin.agent_add_source') }}" enctype="multipart/form-data">

@@ -92,8 +92,8 @@
         <label>縣市<input name="city" value="{{ school.city or '' }}" maxlength="20"></label>
         <label>緯度<input name="latitude" value="{{ school.latitude }}" inputmode="decimal" required></label>
         <label>經度<input name="longitude" value="{{ school.longitude }}" inputmode="decimal" required></label>
-        <label>官網<input type="url" name="website_url" value="{{ school.website_url or '' }}"></label>
-        <label>招生網站<input type="url" name="admission_url" value="{{ school.admission_url or '' }}"></label>
+        <label>官網<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="website_url" value="{{ school.website_url or '' }}"></label>
+        <label>招生網站<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="admission_url" value="{{ school.admission_url or '' }}"></label>
         <label>確認日期<input type="date" name="checked_on" value="{{ school.checked_on or '' }}" min="{{ date_min }}" max="{{ date_today }}"></label>
         <button class="button button--line" type="submit">儲存</button>{# 設計評審 M2：每列一個儲存，改次要，不讓整頁 81 個實心按鈕一起喊 #}
       </form>
@@ -104,7 +104,7 @@
       <form class="admin-inline-form" method="post" action="{{ url_for('admin_schools.department_save', school_id=school.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>科系（和簡章寫法一樣）<input name="department_name" maxlength="100" required></label>
-        <label>網址（留空＝移除）<input type="url" name="url"></label>
+        <label>網址（留空＝移除）<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="url"></label>
         <button class="button button--line" type="submit">新增或修改科系網址</button>
       </form>
     </details>
@@ -126,8 +126,8 @@
       <label>縣市<input name="city" maxlength="20"></label>
       <label>緯度<input name="latitude" inputmode="decimal" required placeholder="例如 24.149"></label>
       <label>經度<input name="longitude" inputmode="decimal" required placeholder="例如 120.684"></label>
-      <label>官網<input type="url" name="website_url"></label>
-      <label>招生網站<input type="url" name="admission_url"></label>
+      <label>官網<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="website_url"></label>
+      <label>招生網站<input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="admission_url"></label>
       <button class="button button--line" type="submit">新增學校</button>
     </form>
     </details>

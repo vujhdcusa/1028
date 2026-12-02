@@ -23,7 +23,7 @@
     <p class="muted small mb-1">輸入獎狀右下角的 8 碼驗證碼，確認這張獎狀是否由資管科核發。</p>
     <form method="get" action="{{ url_for('certificate.verify') }}" class="form-stack" data-tour="輸入獎狀上的驗證碼，再按查詢。" data-tour-order="1">
       <label class="field"><span class="field__label">驗證碼</span>
-        <input name="code" value="{{ code }}" maxlength="12" autocomplete="off" required></label>
+        <input data-ascii="code" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" name="code" value="{{ code }}" maxlength="12" autocomplete="off" required></label>
       <div><button class="button" type="submit" data-tour="按查詢確認獎狀是否由資管科核發。" data-tour-order="2">查詢</button></div>
     </form>
     {% if code %}
@@ -31,6 +31,8 @@
       <div class="notice mt-1" role="status">
         <p><b>有效。</b>這張「{{ cert.title }}」由 {{ cert.issuer }} 於 {{ issued }} 核發給 {{ masked_name }} 同學。</p>
       </div>
+      {% elif code_error %}
+      <p class="alert mt-1" role="alert">{{ code_error }}</p>{# 12-02：驗證碼打到中文時說明原因 #}
       {% else %}
       <p class="alert mt-1" role="alert">查無這個驗證碼，請確認有沒有打錯，或向資管科辦公室查詢。</p>
       {% endif %}
