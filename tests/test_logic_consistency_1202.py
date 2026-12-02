@@ -90,3 +90,18 @@ def test_certificate_name_dash_and_width_variants_still_count():
         assert svc.classify_credential(CredentialRecord(credential_name=name, level="丙級")) == "丙級", name
     assert svc.classify_credential(CredentialRecord(credential_name="電腦軟體應用", level="丙級")) == "丙級"
 
+
+def test_double_submit_new_record_creates_only_one(app):
+    """新增經歷連按兩次（前端鎖按鈕失效、網路慢重送）：同樣內容在很短時間內再送一次，只留一筆。
+    隔一段時間或內容不同就照常新增（同名活動不同學期是合理的）。"""
+    from app.models import Portfolio
+    client = login(app)
+    form = {"title": "連按測試志工", "category": "service", "school_year": "2", "semester": "1",
+            "description": "僅為測試資料"}
+    first = client.post("/student/portfolio", data=form)
+    second = client.post("/student/portfolio", data=form)
+    assert first.status_code == second.status_code == 302
+    client.post("/student/portfolio", data={**form, "semester": "2"})
+    with app.app_context():
+        rows = Portfolio.query.filter_by(title="連按測試志工").all()
+        assert sorted(row.semester for row in rows) == [1, 2]

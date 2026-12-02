@@ -3,7 +3,7 @@ from io import BytesIO
 import json
 import math
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlparse
 from types import SimpleNamespace
 from uuid import uuid4
@@ -1503,6 +1503,9 @@ def learning_profile_document_confirm(document_id):
     return redirect(next_path or _profile_page_url(document.document_type))
 
 
+DUPLICATE_SUBMIT_SECONDS = 10  # 12-02 夜：新增經歷重複送出的判斷時間
+
+
 def _record_form_values(user):
     """讀取並檢查活動／競賽／服務學習／幹部經歷的表單；有錯時丟出 ValueError。"""
     title = request.form.get("title", "").strip()
@@ -1661,6 +1664,16 @@ def portfolio_list():
                 raise ValueError("請先貼作品網址，小助手才有東西可以分析。")
         except ValueError as exc:
             return _render_record_form(user, values=request.form, error=str(exc), next_path=next_path)
+        # 12-02 夜（防呆：連按兩次）：前端會鎖按鈕，但網路慢重送或鎖失效時會存成兩筆一模一樣的經歷。
+        # 伺服器端再擋：同一位學生 10 秒內送出內容完全相同的一筆，就當成同一次送出，不再新增。
+        recent = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=DUPLICATE_SUBMIT_SECONDS)
+        duplicate = next((row for row in Portfolio.active().filter_by(student_id=user.id)
+                          .filter(Portfolio.created_at >= recent).order_by(Portfolio.id.desc())
+                          if all(getattr(row, key) == value for key, value in values.items())), None)
+        if duplicate:
+            flash(f"「{values['title']}」剛剛已經存好了，這次重複送出沒有再新增一筆。")
+            return redirect(next_path or _portfolio_list_url(duplicate.category, added=duplicate.id,
+                                                             _anchor=f"record-{duplicate.id}"))
         portfolio = Portfolio(student_id=user.id, status="draft" if analyze_now else _record_status(), **values)
         db.session.add(portfolio)
         db.session.flush()
