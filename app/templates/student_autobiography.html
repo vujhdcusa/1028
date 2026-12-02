@@ -274,6 +274,8 @@
     role="status">{{ gdoc.message[1] }}</p>{% endif %}
   {% if ai_used %}{% include "partials/ai_used.html" %}{% endif %}
 
+  {# 12-02 使用者：已有草稿的學生也要直接看得到一鍵按鈕（不用先按「重新回答」）。按下會另存新版，舊版保留。 #}
+  <div class="bio-auto-again mb-1"><form method="post" action="{{ url_for('student.autobiography_generate') }}" class="bio-auto-again__form" data-bio-auto-again data-confirm="讓 AI 用你已確認的資料重寫一份初稿？會另存成新的一版，目前的第 {{ version }} 版會保留，你改過的段落也拿得回來。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="auto" value="1"><button type="submit" class="button button--line" data-feature-id="student-bio-auto-again" data-busy-text="{{ 'AI 正在寫初稿，約十幾秒…' if ai_draft_on else '正在排初稿…' }}"{% if review_note %} disabled{% endif %}>{{ "AI 一鍵寫初稿" if ai_draft_on else "一鍵排好初稿" }}</button></form><span class="small muted">只用你已確認的資料重寫，另存成新的一版</span></div>
   {# 設計評審 S3：「編輯完整備審 A4 ↓」「其他工具與版本紀錄」和頁面下方重複，拿掉；A4 就在下面，工具在頁尾 #}
 
 
@@ -507,6 +509,7 @@
           <p class="f5-panel__lead" data-ai-boundary>AI 與資料使用說明：小助手不會給分、退件、核定資格、發布招生規則；送出前要你自己確認。</p>
           <div class="f5-chips">
             <button type="button" class="button f5-btn f5-btn--second" data-paper-assistant>幫我看這段</button>
+            <form method="post" action="{{ url_for('student.autobiography_generate') }}" class="f5-chip-form" data-bio-auto-again data-confirm="讓 AI 用你已確認的資料重寫一份初稿？會另存成新的一版，目前的第 {{ version }} 版會保留，你改過的段落也拿得回來。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="program_id" value="{{ program.id }}"><input type="hidden" name="auto" value="1"><button type="submit" class="button f5-btn f5-btn--second" data-feature-id="student-bio-auto-again" data-busy-text="{{ 'AI 正在寫初稿，約十幾秒…' if ai_draft_on else '正在排初稿…' }}"{% if review_note %} disabled{% endif %}>{{ "AI 一鍵寫初稿" if ai_draft_on else "一鍵排好初稿" }}</button></form>
             <a class="button f5-btn f5-btn--second" href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}#bio-guide-fold">一步一步問我（幾個問題）</a>
             <a class="button f5-btn f5-btn--third" href="{{ url_for('student.autobiography', program_id=program.id, redo=1) }}">換開始方式</a>
           </div>
