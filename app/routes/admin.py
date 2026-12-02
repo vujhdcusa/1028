@@ -930,10 +930,10 @@ def _published_program_years():
 
 
 def _default_import_year():
-    """下一屆二技招生的學年度：8 月起是「今年民國年＋1」（例如 2026-11 → 116）。"""
-    today = datetime.now(timezone.utc).date()
-    roc = today.year - 1911
-    return roc + 1 if today.month >= 8 else roc
+    """下一屆二技招生的學年度：8 月起是「今年民國年＋1」（例如 2026-11 → 116）。
+    12-02 夜：原本用 UTC 日期，臺灣 8/1 早上 8 點前還算舊學年度；改用臺灣日期，和導師範圍等其他地方一致。"""
+    from app.services.teacher_scope import TAIPEI
+    return academic_year_of(datetime.now(TAIPEI).date()) + 1
 
 
 @admin_bp.post("/admin/agent/schedule/official-import")

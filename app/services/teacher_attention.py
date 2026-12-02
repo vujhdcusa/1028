@@ -7,7 +7,7 @@
 
 from datetime import datetime, timezone
 
-from app.models import AttendanceSummary, AuditLog, LearningProfileOutput, PackageReview
+from app.models import AttendanceSummary, AuditLog, LearningProfileOutput, PackageReview, StudentTarget
 from app.services import graduation_check_service as check
 from app.services.journey_service import CATEGORY_LABELS, build_journey
 
@@ -30,16 +30,21 @@ def _aware(value):
 
 
 def _latest_reviews(students):
-    """每位學生、每個目標校系只取最新一筆送審。"""
+    """每位學生、每個目標校系只取最新一筆送審。
+    12-02 夜：只算還在志願序（或插大、舊學年度目標）的校系，和學生名單「等你確認」同一個範圍；
+    移回收藏或取消的校系，送審只保留成歷史，不再算進導師的待辦件數。"""
     ids = [s.id for s in students]
     if not ids:
         return []
+    active = {(row.student_id, row.rule_version_id) for row in
+              StudentTarget.query.filter(StudentTarget.student_id.in_(ids), StudentTarget.is_favorite.is_(False))
+              .with_entities(StudentTarget.student_id, StudentTarget.rule_version_id)}
     rows = (PackageReview.query.filter(PackageReview.student_id.in_(ids))
             .order_by(PackageReview.requested_at.desc(), PackageReview.id.desc()).all())
     seen, latest = set(), []
     for review in rows:
         key = (review.student_id, review.rule_version_id)
-        if key not in seen:
+        if key not in seen and key in active:
             seen.add(key)
             latest.append(review)
     return latest

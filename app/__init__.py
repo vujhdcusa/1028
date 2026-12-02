@@ -144,6 +144,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(excel_guide_bp)
     from app.routes.admin_maintenance import admin_maintenance_bp  # 2026-12-01 系統維護（找程式、維護中、功能總覽）
     app.register_blueprint(admin_maintenance_bp)
+    from app.routes.pdf_edit import pdf_edit_bp  # 2026-12-02 上傳前調整 PDF（轉向、裁切；不存檔）
+    app.register_blueprint(pdf_edit_bp)
     from app.services import maintenance  # 2026-12-01 維護中開關：非管理員看紅色大框、送出被擋
     maintenance.init_app(app)
 

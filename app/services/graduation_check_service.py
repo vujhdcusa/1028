@@ -10,6 +10,7 @@
 """
 
 from datetime import date
+import unicodedata
 
 from app.models import (CredentialRecord, LearningCourseRecord, SourceDocument, SystemSetting,
                         TransferCreditRecord)
@@ -45,8 +46,13 @@ REQUIRED_CATEGORIES = ("校定必修", "院定必修", "一般科目必修", "�
 ELECTIVE_CATEGORIES = ("專業選修", "校外實習", "微學分")
 
 
+_DASHES = str.maketrans({char: "-" for char in "－‐‑‒–—―─━"})
+
+
 def _squash(text):
-    return (text or "").replace(" ", "").replace("　", "").replace("－", "-").replace("(", "（").replace(")", "）")
+    # 12-02 夜：OCR 與學生打字常把「-」寫成 – — ─ 等破折號，或打成全形英數；先統一（NFKC）再比對，原本只認 - 和 －
+    text = unicodedata.normalize("NFKC", text or "").translate(_DASHES)
+    return text.replace(" ", "").replace("　", "").replace("(", "（").replace(")", "）")
 
 
 def classify_credential(record):

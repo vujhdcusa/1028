@@ -13,7 +13,7 @@ from app.services.gap_service import analyze_gap
 from app.services.guide_service import CARD_IDS, guide_cards
 from app.content.five_year_plan import CURRICULUM_SOURCE, INTERNSHIP_SOURCE
 from app.services.journey_home import journey_home
-from app.services import graduation_case_service, graduation_check_service, photo_service, student_rules
+from app.services import graduation_case_service, graduation_check_service, photo_service, student_rules, target_preferences
 from app.services.package_service import latest_review
 from app.services.teacher_scope import advised_classes, students_for_teacher
 from app.content.five_year_plan import FIVE_YEAR_PLAN, NEXT_STOPS
@@ -280,6 +280,8 @@ def _complete_login(user, next_path=None):
     from app.services import prospectus_notice  # 12-02：116 簡章未公告、暫用 115 的說明寫進鈴鐺通知（只通知一次）
     prospectus_notice.ensure_for(user)
     db.session.commit()
+    if next_path and not _may_open(user, next_path):
+        next_path = None
     if user.role == "student" and not next_path and not _welcome_done(user):
         return redirect(url_for("main.student_welcome"))
     if user.password_unset and user.role != "admin" and not next_path:
@@ -361,9 +363,23 @@ def role_required(*allowed_roles):
                 abort(403)
             return view(*args, **kwargs)
 
+        wrapped.allowed_roles = allowed_roles  # 登入後要回去的頁面先用這個判斷能不能開（_may_open）
         return wrapped
 
     return decorator
+
+
+def _may_open(user, path):
+    """12-02 使用者：管理員頁被登出後，改用學生帳號登入，又被帶回管理員頁看到「沒有權限」。
+    登入後要回去的頁面，這個身分不能看就不回去（回自己的首頁）；查不到是哪一頁時照舊放行，權限仍由那一頁檢查。"""
+    from urllib.parse import urlsplit
+    from werkzeug.exceptions import HTTPException
+    try:
+        endpoint, _ = current_app.url_map.bind("").match(urlsplit(path).path, method="GET")
+    except HTTPException:
+        return True
+    roles = getattr(current_app.view_functions.get(endpoint), "allowed_roles", None)
+    return not roles or user.role in roles
 
 
 @main_bp.get("/privacy")
@@ -495,8 +511,8 @@ def student_dashboard():
     journey = build_journey(user, include_evidence=not feature_switches.is_enabled("my_data_overview"))  # 只有開關關閉、首頁還要顯示資料夾時才載入佐證
     targets = [
         {"program": target.program, "readiness": analyze_gap(user, target.program, journey)["readiness"]}
-        for target in StudentTarget.query.filter_by(student_id=user.id, is_favorite=False)  # 12-02 收藏不算
-        .order_by(StudentTarget.selected_at).all()
+        # 12-02 夜：照志願序排（和志願序頁、導師端同一個順序），原本照加入時間排；收藏不算
+        for target, _rank in target_preferences.display_rows(user)
     ]
     home = journey_home(user, journey)
     semester = photo_service.current_semester()

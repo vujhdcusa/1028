@@ -18,6 +18,7 @@ REGISTERED = {
     "certificate.py": 1,
     "forms.py": 2,
     "main.py": 1,
+    "pdf_edit.py": 1,  # 12-02 上傳前調整 PDF（只在記憶體處理、不存檔）
     "student.py": 7,
 }
 
