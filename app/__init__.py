@@ -45,6 +45,8 @@ def create_app(config_overrides=None):
     db.init_app(app)
     migrate.init_app(app, db)
     init_security(app)
+    from app.services import ascii_fields  # 12-02 只能打英數字的欄位：伺服器端再檢查一次
+    ascii_fields.init_app(app)
 
     from app.services.credential_analysis import traditional_text
     app.add_template_filter(traditional_text, "traditional_text")

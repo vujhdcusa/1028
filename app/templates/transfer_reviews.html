@@ -124,7 +124,7 @@
     <div class="work-panel__head"><div><h2 class="h3" id="tr-new">送出新案件</h2>
       <p class="small muted">學號是 9 碼數字（例如 113534105）。校內轉科沿用原學號與帳號；校外轉入才建新帳號。</p></div></div>
     <form class="tr-form" method="get" data-tour="先查九碼學號，確認是否已有帳號。" data-tour-order="2">
-      <label>先查學號<input name="student_no" value="{{ query }}" required inputmode="numeric" pattern="\d{9}" maxlength="9" title="9 碼數字"></label>
+      <label>先查學號<input data-ascii="student-no" inputmode="numeric" autocapitalize="off" autocorrect="off" spellcheck="false" name="student_no" value="{{ query }}" required pattern="\d{9}" maxlength="9" title="9 碼數字"></label>
       <div><button class="button button--line" type="submit">查詢</button></div>
     </form>
     {% if found is not none %}
@@ -137,7 +137,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="student_no" value="{{ query }}">
       {% if found is sameas false %}
       <label>姓名<input name="display_name" required maxlength="100"></label>
-      <label>學校信箱（選填）<input name="school_email" type="email" placeholder="學號@stu.ukn.edu.tw"></label>
+      <label>學校信箱（選填）<input data-ascii="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" name="school_email" type="email" placeholder="學號@stu.ukn.edu.tw"></label>
       <label>起始密碼<input name="password" type="password" required autocomplete="new-password"></label>
       {% endif %}
       <label>轉入班級<input name="class_name" required maxlength="50" placeholder="例如 資管科三甲"></label>

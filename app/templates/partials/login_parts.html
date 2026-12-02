@@ -20,9 +20,10 @@
 <form method="post" action="{{ action }}" class="form-stack" data-tour="填帳號與密碼後按登入。" data-tour-order="2">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
-  <label class="field">{{ username_label }}{% if username_hint %} <small>{{ username_hint }}</small>{% endif %}<input name="username" autocomplete="username" maxlength="100" required pattern="[A-Za-z0-9._@\-]+" autocapitalize="off" spellcheck="false" inputmode="latin" title="只能打英文字母和數字（學生請填學號）" data-login-account aria-describedby="login-account-error"></label>
-  {# 12-02 使用者：帳號欄打得進中文。打到不能用的字（中文、空白、符號）直接拿掉並在這裡說明；伺服器也會再擋一次 #}
-  <p class="small field-error" id="login-account-error" data-login-account-error role="status" data-no-tip hidden>帳號只能打英文字母和數字（學生請填學號），中文、空白和符號已拿掉。</p>
+  <label class="field">{{ username_label }}{% if username_hint %} <small>{{ username_hint }}</small>{% endif %}<input data-ascii="account" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" name="username" autocomplete="username" maxlength="100" required pattern="[A-Za-z0-9._@\-]+" title="只能打英文字母和數字（學生請填學號）" data-login-account aria-describedby="login-account-error"></label>
+  {# 12-02 使用者：帳號欄打得進中文。打到不能用的字（中文、空白、符號）直接拿掉並在這裡說明；伺服器也會再擋一次。
+     第二次修正：改用全站共用的 data-ascii（app/static/js/ascii-fields.js），選字到一半離開欄位、送出前也會再清 #}
+  <p class="small field-error" id="login-account-error" data-login-account-error data-ascii-error role="status" data-no-tip hidden>帳號只能打英文字母和數字（學生請填學號），中文、空白和符號已拿掉。</p>
   <label class="field">密碼<span class="password-field"><input name="password" type="password" autocomplete="current-password" maxlength="256" required><button type="button" class="password-field__toggle" data-password-toggle aria-label="顯示密碼" aria-pressed="false" title="顯示密碼"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="password-field__slash" d="M4 4l16 16"/></svg></button></span></label>
   <button class="button" type="submit">登入 →</button>
   {# 12-01 使用者：「怎麼沒有做忘記密碼的功能？」系統沒有寄信設定，不做自己收信重設；改成說明找誰重設 #}
@@ -36,20 +37,6 @@
   </details>
   {% endif %}
 </form>
-<script>
-(function () {
-  var input = document.currentScript.parentElement.querySelector("[data-login-account]");
-  if (!input) return;
-  var note = input.form.querySelector("[data-login-account-error]"), composing = false;
-  function clean() {
-    var kept = input.value.replace(/[^A-Za-z0-9._@\-]/g, "");
-    if (kept !== input.value) { input.value = kept; if (note) note.hidden = false; }
-  }
-  input.addEventListener("compositionstart", function () { composing = true; });
-  input.addEventListener("compositionend", function () { composing = false; clean(); });
-  input.addEventListener("input", function () { if (!composing) clean(); });
-})();
-</script>
 {% endmacro %}
 
 {# 兩頁同一條規則（2026-11-25 測試報告 T02）：Google 登入有設定時帳密欄收起、Google 優先；

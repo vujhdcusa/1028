@@ -91,7 +91,7 @@
       <label class="field"><span class="field__label">檔案 <small>PDF、Word、Excel、ODT、ODS，單檔 {{ config.MAX_CONTENT_LENGTH // 1048576 }} MB 以內；檔案和下面的連結至少要有一個</small></span>
         <input type="file" name="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods"></label>
       <label class="field"><span class="field__label">學校網站連結 <small>選填，http 或 https 開頭；之後可以按「檢查連結」看有沒有失效</small></span>
-        <input type="url" name="source_url" maxlength="500" value="{{ form.get('source_url', '') }}" placeholder="https://"></label>
+        <input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="source_url" maxlength="500" value="{{ form.get('source_url', '') }}" placeholder="https://"></label>
       <div><button class="button" type="submit">上架</button></div>
     </form>
     {% else %}

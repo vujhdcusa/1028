@@ -115,7 +115,7 @@
           </label>
           <div class="form-grid">
             <label>官方簡章網址
-              <input type="url" name="source_url" value="{{ rule.source_url or program.source_url or '' }}" maxlength="500">
+              <input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="source_url" value="{{ rule.source_url or program.source_url or '' }}" maxlength="500">
             </label>
             <label>頁碼／章節位置
               <input name="source_location" value="{{ rule.source_location or '' }}" maxlength="150" placeholder="例如：第 3 頁、報名資格">

@@ -119,6 +119,9 @@
     {% endif %}
     <script src="{{ url_for('static', filename='js/motion.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/components.js') }}" defer></script>
+    {# 12-02 使用者：只能打英文和數字的欄位（data-ascii）即時清掉中文並說明；伺服器擋下退回時把其他已填內容填回去 #}
+    {% set refill = ascii_refill() if ascii_refill is defined else none %}{% if refill %}<script type="application/json" id="ascii-refill">{{ refill | tojson }}</script>{% endif %}
+    <script src="{{ url_for('static', filename='js/ascii-fields.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/filter-cascade.js') }}" defer></script>{# 12-02 篩選選單連動，設計見 docs/superpowers/specs/2026-12-02-filter-cascade-design.md #}
     {# 12-01 使用者：所有上傳圖片的地方都能預覽、轉向、翻面、裁切 #}
     <script src="{{ url_for('static', filename='js/image-edit.js') }}" defer></script>

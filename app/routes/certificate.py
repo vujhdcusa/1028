@@ -610,8 +610,10 @@ def certificate_view(cert_id):
 def verify():
     """公開的驗證頁：輸入驗證碼，確認獎狀是否由本系統核發。不顯示學號，姓名遮蔽。"""
     code = request.args.get("code", "").strip().upper()
-    cert = AwardCertificate.query.filter_by(verify_code=code, status="approved").first() if code else None
+    from app.services import ascii_fields  # 12-02：驗證碼只會是英數字，打中文直接說明，不去查
+    code_error = ascii_fields.problem("code", code, "驗證碼")
+    cert = AwardCertificate.query.filter_by(verify_code=code, status="approved").first() if code and not code_error else None
     # 顯示畫面：app/templates/certificate_verify.html
-    return render_template("certificate_verify.html", code=code, cert=cert,
+    return render_template("certificate_verify.html", code=code, cert=cert, code_error=code_error,
                            masked_name=service.mask_name(cert.student.display_name) if cert else "",
                            issued=service.roc_date(cert.issued_on) if cert else "")

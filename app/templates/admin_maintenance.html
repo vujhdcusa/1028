@@ -59,7 +59,7 @@
     <h2>貼網址找程式</h2>
     <form method="get" action="{{ url_for('admin_maintenance.page') }}#locate" class="maint-locate">
       <label class="field">任何一頁的網址（公開網址或本機網址都可以）
-        <input type="text" name="url" value="{{ pasted }}" placeholder="例如 https://…ngrok-free.dev/student/award-records" autocomplete="off" inputmode="url"></label>
+        <input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="text" name="url" value="{{ pasted }}" placeholder="例如 https://…ngrok-free.dev/student/award-records" autocomplete="off"></label>
       <button class="button button--line" type="submit">找程式</button>
     </form>
     {% if pasted %}

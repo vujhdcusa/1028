@@ -156,8 +156,8 @@ def _row_problems(row, seen_numbers, taken_numbers, taken_emails):
         problems.append(f"入學學年度請填 90～{latest_admission_year()} 的數字（例如 113）")
     email = row["學校信箱"].lower()
     if email:
-        if not email.endswith(SCHOOL_DOMAIN):
-            problems.append(f"學校信箱須為 {SCHOOL_DOMAIN}")
+        if not email.endswith(SCHOOL_DOMAIN) or not re.fullmatch(r"[a-z0-9._-]+", email[:-len(SCHOOL_DOMAIN)], re.ASCII):
+            problems.append(f"學校信箱須為 {SCHOOL_DOMAIN}，@ 前面只能打英文字母、數字和 . _ -")  # 12-02：以前中文也收
         elif email in taken_emails:
             problems.append("此學校信箱已綁定其他帳號")
     return problems

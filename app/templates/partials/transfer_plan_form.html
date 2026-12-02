@@ -19,7 +19,7 @@
       </select>
     </label>
     <label>簡章學年度 <input name="admission_year" type="number" min="100" max="200" required value="{{ values.admission_year if values else default_year }}"></label>
-    <label class="transfer-plan-form__wide">簡章網址 <input name="brochure_url" type="url" maxlength="500" value="{{ (values.brochure_url or '') if values else '' }}" placeholder="https://"></label>
+    <label class="transfer-plan-form__wide">簡章網址 <input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" name="brochure_url" type="url" maxlength="500" value="{{ (values.brochure_url or '') if values else '' }}" placeholder="https://"></label>
     <label>報名開始 <input name="apply_start" type="date" value="{{ values.apply_start or '' if values else '' }}" min="{{ date_floor(values.apply_start if values else none) }}" max="{{ date_max }}"></label>
     <label>報名截止 <input name="apply_end" type="date" value="{{ values.apply_end or '' if values else '' }}" min="{{ date_floor(values.apply_end if values else none) }}" max="{{ date_max }}"></label>
     <label>考試日期 <input name="exam_date" type="date" value="{{ values.exam_date or '' if values else '' }}" min="{{ date_floor(values.exam_date if values else none) }}" max="{{ date_max }}"></label>
