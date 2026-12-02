@@ -35,10 +35,12 @@ def is_enabled(app):
 
 def test_closed_switch_shows_only_an_open_button(app):
     html = admin_client(app).get("/admin/e-certificate").get_data(as_text=True)
+    certificate_switch = html.split('id="switch-e_certificate"', 1)[1].split("</section>", 1)[0]
 
     # 2026-11-26 改成開關樣式：關閉時寫「目前關閉，按一下開啟」
-    assert 'aria-label="電子獎狀：目前關閉，按一下開啟"' in html
-    assert 'type="checkbox"' not in html
+    assert 'aria-label="電子獎狀：目前關閉，按一下開啟"' in certificate_switch
+    # 共用側欄編輯器可以有顯示／隱藏核取方塊；電子獎狀開關本身只能有明確按鈕。
+    assert 'type="checkbox"' not in certificate_switch
 
 
 def test_admin_opens_then_closes_with_buttons(app):

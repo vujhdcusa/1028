@@ -139,7 +139,7 @@
   <details class="sheet bio-guide-fold" id="bio-guide-fold"{% if error and answers and request.form.get('mode') != 'paste' %} open{% endif %}>
     <summary>想被一步一步問？讓小助手用幾個問題帶你寫</summary>
   <div class="split bio-question-layout" id="bio-guided-questions">
-    <form class="sheet ask" method="post" action="{{ url_for('student.autobiography_generate') }}" data-steps
+    <form class="sheet ask" method="post" action="{{ url_for('student.autobiography_generate') }}" data-steps data-ai-analysis
       data-tour="先用自己的話回答問題，AI 幫你整理成草稿。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="program_id" value="{{ program.id }}">
@@ -192,6 +192,7 @@
         {% if draft and workbench and workbench.next %}<a class="button button--line" href="{{ workbench.next.url }}">預覽已儲存的 A4</a>{% endif %}
       </div>
     </form>
+    {% include "partials/ai_analysis.html" %}
 
     <div class="facts-column bio-question-tools">
       <details class="sheet facts"><summary>校系評分重點</summary>
