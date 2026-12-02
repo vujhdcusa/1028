@@ -472,6 +472,10 @@ def autobiography_edit(student_id, output_id):
         # 11-18 起段落意見改用下方的段落註解；舊表單（有 comment_ 欄位）仍照舊存進段落意見
         comments = ([request.form.get(f"comment_{i}", "") for i in range(count)]
                     if any(f"comment_{i}" in request.form for i in range(count)) else None)
+        if count and not any(text.strip() for text in texts):
+            # 12-02 使用者：導師把每一段都清空也能存成新的一版並通知學生；擋下並說明（原本的內容不動）
+            flash("每一段都是空白，沒有儲存。要刪掉某一段請只清那一段；整份重寫請先保留至少一段文字。", "warning")
+            return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=output.id))
         try:
             saved = autobiography_service.save_edits(output, texts, teacher, comments=comments)
             db.session.add(Notification(
@@ -783,7 +787,14 @@ def autobiography_review_shortcut(student_identifier):
         student = User.query.filter_by(username=str(student_identifier)).first()
     if not student or not can_view_student(teacher, student):
         abort(404)
+    from app.services import target_preferences
     from app.services.autobiography_service import OUTPUT_TYPE
+    shown = target_preferences.display_rows(student)
+    # 12-02 使用者：一律先開第 1 志願的自傳（原本開最新存的那一份，可能是別的校系）
+    if shown and shown[0][0].program:
+        first_draft = latest_draft(student, shown[0][0].program)
+        if first_draft:
+            return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=first_draft.id))
     output = (
         LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
         .order_by(LearningProfileOutput.id.desc())
@@ -794,8 +805,6 @@ def autobiography_review_shortcut(student_identifier):
     # 11-30 截圖時發現：原本寫 user_id、admission_program、draft_or_create，三個都不存在，打開就 500。
     # 學生還沒有自傳時，交給「依校系打開最新一版」的頁面處理（那裡會說明還沒有自傳）。
     # 12-02 使用者：原本挑最早加入的目標，不是第 1 志願；改用和導師名單同一份順序（志願序第 1 個優先）
-    from app.services import target_preferences
-    shown = target_preferences.display_rows(student)
     target = shown[0][0] if shown else None
     if target:
         return redirect(url_for("teacher.autobiography_latest", student_id=student.id, program_id=target.rule_version_id))
