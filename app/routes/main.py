@@ -1494,7 +1494,8 @@ def _chief_attention():
     if kept and time.monotonic() - kept[0] < MEETING_CHART_SECONDS and not current_app.testing:
         return kept[1]
     try:
-        rows = chief_student_view.students()
+        # 12-02 多人同時使用測試：這裡只要每位學生的畢業狀態，不用目標校系、自傳等細節欄位（全科補細節要多 1 秒多）
+        rows = chief_student_view.summaries()
     except Exception:  # noqa: BLE001  統計失敗不要讓工作台打不開
         return []
     cards = []

@@ -719,6 +719,15 @@ def main():
           + ("，登入一定要第二步驗證。" if ADMIN_SECOND_STEP else "，第二步驗證目前關著（DEMO_ADMIN_SECOND_STEP）。"))
     print("管理者的驗證設定：" + ("已保留，照常用手機或通行金鑰登入。" if kept
                               else f"還沒綁定，請在這台電腦上開 http://localhost:{port}/admin/login 完成第一次設定。"))
+    # 12-02 多人同時使用測試：全科統計算一次要 2 秒多，站剛開就有很多人登入時會互相卡住；開站時先算好
+    try:
+        with app.app_context():
+            from app.services import meeting_stats
+            meeting_stats.warm_up()
+            db.session.remove()
+        print("全科統計：已先算好。")
+    except Exception as exc:  # noqa: BLE001  算不出來不影響開站，第一位開工作台的人會多等幾秒
+        print(f"全科統計：開站時沒有先算好（{exc}），不影響使用。")
     app.run(port=port, debug=False, request_handler=DemoRequestHandler)
 
 

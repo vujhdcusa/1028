@@ -25,6 +25,19 @@ LOCKED_UNTIL = "password_change_locked_until"
 MAX_FAILURES = 5
 
 
+# 12-02 多人同時使用測試：展示站的示範帳號密碼公開、很多人同時在用。任何一位觀眾改掉密碼，
+# 其他人（包含報告的人）會全部被登出，而且再也登不進來。所以經公開網址進來的人不能改示範帳號的密碼；
+# 直接在伺服器電腦上開 localhost 的照常可以改（要示範修改密碼就在那裡做）。正式環境沒有 DEMO_ACCOUNTS，不受影響。
+SHARED_DEMO_MESSAGE = ("這是公開的示範帳號，很多人同時在用，所以這裡不能改密碼："
+                       "一改，其他正在使用的人都會被登出。")
+
+
+def _shared_demo_account(user):
+    from app.services.two_factor import direct_local_request
+    names = {account.get("username") for account in (current_app.config.get("DEMO_ACCOUNTS") or [])}
+    return user.username in names and not direct_local_request()
+
+
 def _next_url(user):
     """「之後再說」與設定完成後要去的地方：歡迎頁帶來的站內路徑，不然回自己的首頁。"""
     target = request.values.get("next", "")
@@ -97,6 +110,8 @@ def password_change():
     until = session.get(LOCKED_UNTIL)
     if until and until > time.time():
         return _render(user, 429, error="目前密碼輸入錯太多次，請 15 分鐘後再試。")
+    if _shared_demo_account(user):
+        return _render(user, 403, error=SHARED_DEMO_MESSAGE)
     current = request.form.get("current_password", "")
     new = request.form.get("new_password", "")
     confirm = request.form.get("confirm_password", "")

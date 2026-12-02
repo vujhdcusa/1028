@@ -56,11 +56,11 @@ def _absence_high(student):
         return False
 
 
-def _facts(student, active_ids):
-    """一位學生的所有指標只在這裡算一次。"""
+def _facts(student, active_ids, curriculum=None):
+    """一位學生的所有指標只在這裡算一次。curriculum：全科共用的修業科目表（12-02：不要每位學生重讀一次）。"""
     profile = student.student_profile
     try:
-        overall = graduation_check_service.student_status(student)["key"]
+        overall = graduation_check_service.student_status(student, curriculum=curriculum)["key"]
     except Exception:  # noqa: BLE001  缺資料的學生不要讓整份報表壞掉
         overall = "waiting"
     targets = [row.program for row in target_preferences.current(student, active_ids=active_ids)]
@@ -102,6 +102,7 @@ def full_view(viewer):
 # 一樣留 2 分鐘（全科算一次要 2 秒多），所以兩頁的數字一定相同；測試時不留。
 FACTS_SECONDS = 120
 _FACTS_CACHE = {}
+_FACTS_LOCK = __import__("threading").Lock()
 
 
 def _collect(include_absence, grade=None, class_name="", cohort=None):
@@ -112,10 +113,30 @@ def _collect(include_absence, grade=None, class_name="", cohort=None):
     kept = _FACTS_CACHE.get(key) if use_cache else None
     if kept and time.monotonic() - kept[0] < FACTS_SECONDS:
         return [dict(item) for item in kept[1]]
-    facts = _collect_now(include_absence, grade, class_name, cohort)
-    if use_cache:
+    if not use_cache:
+        return [dict(item) for item in _collect_now(include_absence, grade, class_name, cohort)]
+    # 12-02 多人同時使用測試：站剛重開或暫存到期時，很多人同時開會各自重算一次（11 人同時開，互相卡到 47 秒）。
+    # 同一時間只讓一個人算，其他人等他算完直接拿結果。
+    # 已經有人在重算、而且手上有剛過期的舊結果：先給舊的，不用排隊等（最多舊 2 分鐘多幾秒）
+    if kept and not _FACTS_LOCK.acquire(blocking=False):
+        return [dict(item) for item in kept[1]]
+    if not kept:
+        _FACTS_LOCK.acquire()
+    try:
+        kept = _FACTS_CACHE.get(key)
+        if kept and time.monotonic() - kept[0] < FACTS_SECONDS:
+            return [dict(item) for item in kept[1]]
+        facts = _collect_now(include_absence, grade, class_name, cohort)
         _FACTS_CACHE[key] = (time.monotonic(), facts)
+    finally:
+        _FACTS_LOCK.release()
     return [dict(item) for item in facts]
+
+
+def warm_up():
+    """開站時先把工作台與「達成率與預警」要用的全科統計算好，第一批登入的主任、科助不用等（12-02）。"""
+    for include_absence in (True, False):
+        _collect(include_absence)
 
 
 def _collect_now(include_absence, grade=None, class_name="", cohort=None):
@@ -127,8 +148,12 @@ def _collect_now(include_absence, grade=None, class_name="", cohort=None):
     if cohort:
         query = query.filter(StudentProfile.admission_year == cohort)
     facts = []
+    try:
+        curriculum = graduation_check_service.load_curriculum()
+    except Exception:  # noqa: BLE001  讀不到就讓每位學生照原本的方式自己讀
+        curriculum = None
     for student in query.order_by(StudentProfile.student_no).all():
-        item = _facts(student, active_ids)
+        item = _facts(student, active_ids, curriculum)
         if grade and item["grade"] != grade:
             continue
         if not include_absence:

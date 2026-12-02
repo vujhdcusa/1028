@@ -33,10 +33,11 @@ def _item_rows(assessment):
 
 # 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、原始文件、系統設定、轉學生抵免進度紀錄
 # 功能 F-17、F-19、F-20｜共用程式
-def graduation_summary(student):
-    """回傳 (摘要鍵 gap／ok／check／progress, 缺口項目文字清單, 各項目列)。判定一律來自 graduation_check_service.student_status。"""
+def graduation_summary(student, curriculum=None):
+    """回傳 (摘要鍵 gap／ok／check／progress, 缺口項目文字清單, 各項目列)。判定一律來自 graduation_check_service.student_status。
+    curriculum：名單一次算很多人時，把修業科目表先讀好傳進來，不要每位學生重讀（12-02 多人同時使用測試）。"""
     try:
-        status = graduation_check_service.student_status(student)
+        status = graduation_check_service.student_status(student, curriculum=curriculum)
     except Exception:  # noqa: BLE001  缺資料的學生不要讓整份清單壞掉
         return "check", [], []
     key = SUMMARY_KEYS[status["key"]]
@@ -64,6 +65,43 @@ def bio_status(student, targets):
 STATUS_ORDER = {"gap": 0, "check": 1, "progress": 2, "ok": 3}
 
 
+# 12-02 多人同時使用測試：全年級名單每開一次（連換頁也是）都把 380 位學生的畢業門檻重算一遍，單人要 1.7 秒；
+# 幾個人同時開，全站其他人的頁面都跟著變慢（40 人同時測，這一頁等到 14 秒）。
+# 改成：修業科目表全科共用一份；每位學生的判定留 15 秒（學生詳細頁不留，一律現算）。測試時不留。
+LIST_STATUS_SECONDS = 15
+_LIST_STATUS_CACHE = {}
+_LIST_STATUS_LOCK = __import__("threading").Lock()  # 暫存到期時很多人同時開，只讓一個人重算，其他人等結果
+
+
+def _summary_for_list(student, shared):
+    """名單用的 (摘要鍵, 缺口文字)。shared 是這一次名單共用的修業科目表。"""
+    import time
+    from flask import current_app, has_app_context
+    use_cache = has_app_context() and not current_app.testing
+    kept = _LIST_STATUS_CACHE.get(student.id) if use_cache else None
+    if kept and time.monotonic() - kept[0] < LIST_STATUS_SECONDS:
+        return kept[1], list(kept[2])
+    if use_cache:
+        with _LIST_STATUS_LOCK:
+            kept = _LIST_STATUS_CACHE.get(student.id)
+            if kept and time.monotonic() - kept[0] < LIST_STATUS_SECONDS:
+                return kept[1], list(kept[2])
+            key, gaps = _compute_for_list(student, shared)
+            _LIST_STATUS_CACHE[student.id] = (time.monotonic(), key, list(gaps))
+            return key, gaps
+    return _compute_for_list(student, shared)
+
+
+def _compute_for_list(student, shared):
+    if "curriculum" not in shared:
+        try:
+            shared["curriculum"] = graduation_check_service.load_curriculum()
+        except Exception:  # noqa: BLE001  讀不到就讓每位學生照原本的方式自己讀
+            shared["curriculum"] = None
+    key, gaps, _ = graduation_summary(student, curriculum=shared["curriculum"])
+    return key, gaps
+
+
 # 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、原始文件、學生基本資料、系統設定、轉學生抵免進度紀錄、使用者帳號
 # 功能 F-17、F-19｜共用程式
 def summaries(grade=None, class_name="", query=""):
@@ -78,6 +116,7 @@ def summaries(grade=None, class_name="", query=""):
     elif not query:
         # 12-01 使用者決定：沒有指定班級時，全年級名單不列延畢生（要看就選班級下拉的「延畢生」，或直接搜尋學號、姓名）
         base = base.filter(StudentProfile.deferred_graduation.is_(False))
+    shared = {}  # 這一次名單共用的修業科目表（要用到才讀）
     for student in base.order_by(StudentProfile.student_no).all():
         profile = student.student_profile
         student_grade = current_grade(profile.admission_year)
@@ -86,7 +125,7 @@ def summaries(grade=None, class_name="", query=""):
         text = f"{profile.student_no} {student.display_name}"
         if query and query.lower() not in text.lower():
             continue
-        key, gaps, _ = graduation_summary(student)
+        key, gaps = _summary_for_list(student, shared)
         rows.append({
             "student": student, "profile": profile, "grade": student_grade,
             "grade_label": GRADE_LABELS.get(student_grade, "—"),
