@@ -340,46 +340,53 @@ def test_analysis_summary_is_split_into_lines(tmp_path, monkeypatch):
     assert "無法確認的部分" not in text and "不確定速度" not in text  # 12-02 使用者：這一段不顯示
 
 
-def test_analysis_suggests_fields_and_saves_only_after_student_applies(tmp_path, monkeypatch):
-    """12-02 使用者「只要作品網址…讓 AI 自行貼入其他表格」：建議先放可改欄位，按「填進這筆作品」才寫入。僅為測試資料。"""
+def test_analysis_fills_empty_fields_directly_but_keeps_student_text(tmp_path, monkeypatch):
+    """12-02 使用者「直接貼連結，由 AI 填寫表格，不要讓人填寫」：讀完直接填空著的欄位，學生寫過的不蓋掉、「無法確認」不寫入。僅為測試資料。"""
     from app.extensions import db
     from app.services import ai_gateway
     app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    with app.app_context():
+        record = db.session.get(Portfolio, pid); record.description = "我自己寫的簡介"; db.session.commit()
+    monkeypatch.setattr(ai_gateway, "order", lambda: ["gemini"])
     monkeypatch.setattr(ai_gateway, "generate_json", lambda *a, **k: ({
         "evidence": "這個系統會找出相同的照片。", "summary": "用途：找相同照片。", "uncertain": "",
-        "title": "相同照片整理工具", "description": "找出重複照片並分組。", "role": "",
-        "achievement": "", "domain_tags": "影像處理、Python", "learned": "AI 不該代寫"}, "fake"))
-    page = client.get(f"/student/portfolio/{pid}/analyze?auto=1&evidence_id={eid}").get_data(as_text=True)
-    assert "data-project-fill" in page and 'value="相同照片整理工具"' in page
-    assert 'name="learned"' not in page and "AI 不該代寫" not in page  # 學到什麼只給學生自己寫
-    with app.app_context():
-        assert db.session.get(Portfolio, pid).title == "相同照片檢查"  # 只讀取分析，還沒寫入
-    response = client.post(f"/student/portfolio/{pid}/analyze", data={
-        "action": "apply", "title": "相同照片整理工具", "description": "找出重複照片並分組。",
-        "role": "", "achievement": "", "domain_tags": "影像處理 Python"})
-    assert response.status_code == 302 and response.headers["Location"].endswith(f"/student/portfolio/{pid}/edit")
+        "title": "相同照片整理工具", "description": "小助手的簡介", "role": "無法確認",
+        "achievement": "看不出具體數字", "domain_tags": "影像處理、無法確認、Python", "learned": "AI 不該代寫"}, "fake"))
+    page = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
+    assert "已幫你填進作品：相關領域" in page
     with app.app_context():
         record = db.session.get(Portfolio, pid)
-        assert record.title == "相同照片整理工具" and record.description == "找出重複照片並分組。"
+        assert record.title == "相同照片檢查"  # 學生取的名稱不蓋掉
+        assert record.description == "我自己寫的簡介"
+        assert not record.role and not record.achievement and not record.learned
         assert record.domain_tags == "影像處理、Python" and record.status == "draft"
 
 
-def test_project_link_goes_to_analysis_and_needs_no_link_name(tmp_path, monkeypatch):
-    """12-02：作品連結放在表單上面、不再問連結名稱；新增網址後直接請小助手讀。"""
+def test_project_link_is_read_and_filled_right_away(tmp_path, monkeypatch):
+    """12-02：作品連結放在表單上面、不再問連結名稱；新增網址後小助手直接讀、把空欄位填好，回編輯頁。"""
     from tests.test_student_portfolio import portfolio_app, login
+    from app.extensions import db
     from app.models import PortfolioEvidence
+    from app.services import ai_gateway, project_link_reader
+    monkeypatch.setattr(project_link_reader, "fetch", lambda url: "photo sorter")
+    monkeypatch.setattr(ai_gateway, "order", lambda: ["gemini"])
+    monkeypatch.setattr(ai_gateway, "generate_json", lambda *a, **k: ({
+        "evidence": "photo sorter", "summary": "用途：整理照片", "uncertain": "",
+        "title": "照片整理工具", "description": "把重複照片分組。"}, "fake"))
     app = portfolio_app(tmp_path)
     client = app.test_client(); login(client)
     # 新增頁只貼網址、名稱空著也能存，名稱先用網址推
-    response = client.post("/student/portfolio", data={"category": "project", "title": "", "external_url": "https://github.com/example/photo-sorter"})
-    assert response.status_code == 302
+    assert client.post("/student/portfolio", data={"category": "project", "title": "", "external_url": "https://github.com/example/photo-sorter"}).status_code == 302
     with app.app_context():
-        record = Portfolio.query.filter_by(title="photo-sorter").one(); pid = record.id
+        pid = Portfolio.query.filter_by(title="photo-sorter").one().id
     page = client.get(f"/student/portfolio/{pid}/edit").get_data(as_text=True)
     assert 'name="link_name"' not in page
     assert page.index('id="project-links-title"') < page.index('id="record-form"')
     response = client.post(f"/student/portfolio/{pid}/evidence", data={"external_url": "https://www.canva.com/design/example"})
+    assert response.headers["Location"].endswith(f"/student/portfolio/{pid}/edit")
     with app.app_context():
         link = PortfolioEvidence.query.filter_by(portfolio_id=pid, external_url="https://www.canva.com/design/example").one()
         assert link.display_name == "https://www.canva.com/design/example"
-        assert response.headers["Location"].endswith(f"/student/portfolio/{pid}/analyze?auto=1&evidence_id={link.id}")
+        record = db.session.get(Portfolio, pid)
+        assert record.title == "照片整理工具"  # 網址推出來的暫時名稱換成小助手讀到的
+        assert record.description == "把重複照片分組。" and record.status == "draft"

@@ -86,7 +86,7 @@ def test_new_works_form_has_link_field_and_analyze_button(client):
     html = client.get("/student/portfolio/new?category=works").get_data(as_text=True)
     assert 'name="external_url"' in html
     assert "作品連結在下一步" not in html
-    assert 'name="analyze" value="1"' in html and "存草稿並請小助手分析" in html
+    assert 'name="analyze" value="1"' in html and "貼上網址，讓小助手填寫" in html
     # 活動表單不出現作品網址欄
     assert 'name="external_url"' not in client.get("/student/portfolio/new?category=service").get_data(as_text=True)
 
@@ -103,14 +103,21 @@ def test_new_works_with_link_saves_link_in_one_step(client):
         assert links[0].evidence_type == "link"
 
 
-def test_new_works_analyze_button_goes_straight_to_analysis(client):
+def test_new_works_analyze_button_fills_fields_and_returns_to_edit(client, monkeypatch):
+    """12-02 使用者「直接貼連結，由 AI 填寫表格，不要讓人填寫」：只貼網址，小助手直接填好欄位、回編輯頁等學生確認。僅為測試資料。"""
+    from app.services import ai_gateway, project_link_reader
+    monkeypatch.setattr(project_link_reader, "fetch", lambda url: "示範作品：校園導覽網站。")
+    monkeypatch.setattr(ai_gateway, "order", lambda: ["gemini"])
+    monkeypatch.setattr(ai_gateway, "generate_json", lambda *a, **k: ({
+        "evidence": "示範作品", "summary": "用途：導覽", "uncertain": "",
+        "title": "校園導覽網站", "description": "帶新生認識校園。", "role": "無法確認", "achievement": "", "domain_tags": "網頁"}, "fake"))
     response = client.post("/student/portfolio", data={
-        "category": "works", "title": "直接分析（測試）", "external_url": "https://github.com/example/fake-demo",
-        "analyze": "1"})
+        "category": "works", "title": "", "external_url": "https://github.com/example/fake-demo", "analyze": "1"})
     with client.application_ref.app_context():
-        item = Portfolio.query.filter_by(title="直接分析（測試）").one()
-        assert item.status == "draft"
-        assert response.headers["Location"].endswith(f"/student/portfolio/{item.id}/analyze?auto=1")  # 12-02：進分析頁直接開始讀網址
+        item = Portfolio.query.one()
+        assert item.status == "draft" and item.title == "校園導覽網站" and item.description == "帶新生認識校園。"
+        assert not item.role  # 「無法確認」不寫進作品
+        assert response.headers["Location"].endswith(f"/student/portfolio/{item.id}/edit")
 
 
 def test_new_works_bad_link_or_analyze_without_link_saves_nothing(client):
