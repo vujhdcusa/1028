@@ -56,11 +56,11 @@ def _absence_high(student):
         return False
 
 
-def _facts(student, active_ids):
-    """一位學生的所有指標只在這裡算一次。"""
+def _facts(student, active_ids, curriculum=None):
+    """一位學生的所有指標只在這裡算一次。curriculum：全科共用的修業科目表（12-02：不要每位學生重讀一次）。"""
     profile = student.student_profile
     try:
-        overall = graduation_check_service.student_status(student)["key"]
+        overall = graduation_check_service.student_status(student, curriculum=curriculum)["key"]
     except Exception:  # noqa: BLE001  缺資料的學生不要讓整份報表壞掉
         overall = "waiting"
     targets = [row.program for row in target_preferences.current(student, active_ids=active_ids)]
@@ -148,8 +148,12 @@ def _collect_now(include_absence, grade=None, class_name="", cohort=None):
     if cohort:
         query = query.filter(StudentProfile.admission_year == cohort)
     facts = []
+    try:
+        curriculum = graduation_check_service.load_curriculum()
+    except Exception:  # noqa: BLE001  讀不到就讓每位學生照原本的方式自己讀
+        curriculum = None
     for student in query.order_by(StudentProfile.student_no).all():
-        item = _facts(student, active_ids)
+        item = _facts(student, active_ids, curriculum)
         if grade and item["grade"] != grade:
             continue
         if not include_absence:
