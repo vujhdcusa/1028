@@ -17,9 +17,66 @@ PDF_DPI = 300
 FIELDS = ("course_name", "credits", "score", "semester", "grade_level")
 
 
-def load_document_pages(file_path):
-    """Yield independent RGB pages; bound PDF allocation before rendering."""
-    path = Path(file_path)
+# 12-02 使用者：學生在確認頁按「向左轉／向右轉」選的方向（順時針度數）。
+# 用 ContextVar 傳，和讀頁進度一樣不用改 analyze_document 的參數；只有包在 use_input_rotation 裡的讀取會轉。
+_input_rotation = ContextVar("ocr_input_rotation", default=0)
+ROTATIONS = (0, 90, 180, 270)
+_CLOCKWISE = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_90}
+
+
+def normalize_rotation(value):
+    """任何整數角度換成 0、90、180、270（順時針）；不是 90 的倍數就當 0。"""
+    try:
+        value = int(value or 0) % 360
+    except (TypeError, ValueError):
+        return 0
+    return value if value in ROTATIONS else 0
+
+
+@contextmanager
+def use_input_rotation(degrees):
+    """這段期間 load_document_pages 讀出的每一頁先順時針轉 degrees 度，再交給辨識或縮圖。"""
+    token = _input_rotation.set(normalize_rotation(degrees))
+    try:
+        yield
+    finally:
+        _input_rotation.reset(token)
+
+
+def rotate_clockwise(image, degrees):
+    degrees = normalize_rotation(degrees)
+    return image.transpose(_CLOCKWISE[degrees]) if degrees else image
+
+
+OVERSIZED_PAGE_LONG_SIDE = 3508  # A4 用 300 DPI 轉圖的長邊
+
+
+def _fit_scale(width, height, scale):
+    """12-02 使用者回報「頁面過大，要縮小」：手機掃描 App 常把頁面尺寸寫成像素數（例如 3507×2481 點），
+    以前照 300 DPI 換算超過像素上限就整份拒收。改成轉成長邊 3508 像素（和 A4 用 300 DPI 一樣）。
+    實測（docs/OCR測試資料 成績單做成這種 PDF）：放大到剛好碰上限讀到 61 門，長邊 3508 讀到 85 門，和原檔相同。"""
+    if width * height * scale ** 2 <= MAX_PAGE_PIXELS:
+        return scale
+    return min((MAX_PAGE_PIXELS / (width * height)) ** 0.5, OVERSIZED_PAGE_LONG_SIDE / max(width, height))
+
+
+def _shrink_to_limit(image):
+    """手機 5000 萬像素的照片也收：超過像素上限就等比例縮小（仍遠大於辨識建議的 3000 像素長邊）。"""
+    if image.width * image.height <= MAX_PAGE_PIXELS:
+        return image
+    ratio = (MAX_PAGE_PIXELS / (image.width * image.height)) ** 0.5
+    return image.resize((max(1, int(image.width * ratio)), max(1, int(image.height * ratio))), Image.Resampling.LANCZOS)
+
+
+def load_document_pages(file_path, rotation=None):
+    """Yield independent RGB pages; bound PDF allocation before rendering.
+
+    rotation：每頁先順時針轉幾度；沒給就用 use_input_rotation 設的方向（建立時就讀好，不等到開始讀頁）。"""
+    rotation = _input_rotation.get() if rotation is None else normalize_rotation(rotation)
+    return _iter_document_pages(Path(file_path), rotation)
+
+
+def _iter_document_pages(path, rotation):
     if path.suffix.lower() == ".pdf":
         try:
             import pypdfium2 as pdfium
@@ -32,11 +89,11 @@ def load_document_pages(file_path):
                 for index in range(len(document)):
                     with closing(document[index]) as page:
                         width, height = page.get_size()
-                        scale = PDF_DPI / 72
-                        if width * height * scale ** 2 > MAX_PAGE_PIXELS:
-                            raise RuntimeError("PDF 頁面過大，請縮小頁面尺寸後重試。")
+                        if width <= 0 or height <= 0:
+                            raise RuntimeError("PDF 無法讀取，請確認檔案完整且未加密。")
+                        scale = _fit_scale(width, height, PDF_DPI / 72)
                         with closing(page.render(scale=scale)) as bitmap:
-                            yield bitmap.to_pil().convert("RGB").copy()
+                            yield rotate_clockwise(bitmap.to_pil().convert("RGB").copy(), rotation)
         except RuntimeError:
             raise
         except Exception as exc:
@@ -44,9 +101,8 @@ def load_document_pages(file_path):
     elif path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
         try:
             with Image.open(path) as image:
-                if image.width * image.height > MAX_PAGE_PIXELS:
-                    raise RuntimeError("圖片尺寸過大，請縮小後重試。")
-                yield ImageOps.exif_transpose(image).convert("RGB").copy()
+                page = _shrink_to_limit(ImageOps.exif_transpose(image).convert("RGB"))
+                yield rotate_clockwise(page.copy(), rotation)
         except RuntimeError:
             raise
         except Exception as exc:

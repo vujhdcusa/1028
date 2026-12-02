@@ -31,6 +31,9 @@ class SourceDocument(db.Model):
     file_path = db.Column(db.String(500), nullable=False)
     sha256 = db.Column(db.String(64), nullable=False, index=True)
     status = db.Column(db.String(30), nullable=False, default="uploaded", index=True)
+    # 12-02 使用者：PDF、圖片掃成橫的或倒的，學生在確認頁按「向左轉／向右轉」選的方向（順時針 0、90、180、270 度）。
+    # 不改原始檔；顯示、縮圖與重新辨識時才照這個角度轉。
+    page_rotation = db.Column(db.Integer, nullable=False, default=0, server_default="0")
     created_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=_utcnow, onupdate=_utcnow)
 
