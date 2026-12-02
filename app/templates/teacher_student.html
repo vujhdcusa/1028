@@ -128,7 +128,10 @@
     </div>
     {% endif %}
 
-    {% if target.review and target.review.status == "pending" %}
+    {% if target.review and target.review.status == "pending" and target.cancelled %}
+    {# 12-02 深度測試：學生已移出志願序（移回收藏或刪除），確認會被擋下，不再攤開表單 #}
+    <p class="tsd-note mt-1" data-review-cancelled>學生已把這個校系移出志願序（移回收藏或刪除），這份送審不能再確認或退回；等學生重新排進志願序並送審再處理。</p>
+    {% elif target.review and target.review.status == "pending" %}
     {% set comment_error = request.args.get("comment_error") == target.review.id|string %}
     <form class="decision-form tsd-decision"{% if not todo.tour_form %}{% set todo.tour_form = true %} data-tour="寫建議後，按「內容合理，確認」或「請學生修改」。" data-tour-order="4"{% endif %} method="post" action="{{ url_for('teacher.decide_review', review_id=target.review.id) }}" data-tsd-decision>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

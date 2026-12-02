@@ -48,7 +48,7 @@
     </form>
   </div>
   <section class="work-panel list-panel" data-tour="需要處理的排在前面；點姓名看完整資料。" data-tour-order="3">
-    <p class="small muted list-count" data-student-count>共 {{ match_count }} 位{% if paged.pages > 1 %}，第 {{ paged.start }}–{{ paged.start + rows|length - 1 }} 位{% endif %}<span class="list-count__sort">・有缺口、資料待確認的排前面</span></p>
+    <p class="small muted list-count" data-student-count>共 {{ match_count }} 位{% if paged.pages > 1 %}，第 {{ paged.start }}–{{ paged.start + rows|length - 1 }} 位{% endif %}{% if deferred_hidden %}<span data-deferred-hidden>（不含延畢生 {{ deferred_hidden }} 位，班級選「延畢生」查看）</span>{% endif %}<span class="list-count__sort">・有缺口、資料待確認的排前面</span></p>
     {% if rows %}<div class="table-wrap" data-no-stack>
       <table class="data-table list-table">
         <thead><tr><th class="col-more">學號</th><th>姓名</th><th>班級</th><th class="col-more">年級</th><th>畢業狀態</th><th class="col-more">缺口</th><th class="col-more">目標校系</th><th class="col-more">自傳狀態</th><th class="col-more">已確認證照</th><th class="col-more">不及格／需重修</th><th class="col-more">懲處</th><th class="col-more">轉學生</th></tr></thead>
