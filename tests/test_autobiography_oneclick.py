@@ -80,3 +80,20 @@ def test_teacher_sees_one_click_flag_until_student_edits(app):
 
     assert page.status_code == 200
     assert "data-bio-auto-flag" in page.get_data(as_text=True)
+
+
+def test_student_with_draft_sees_one_click_button_and_old_version_is_kept(app):
+    """12-02：已有草稿的學生不用按「重新回答」，草稿頁就有一鍵按鈕；按下另存新版，舊版還在。"""
+    client = login(app)
+    choose_target(app, client)
+    pid = program(app)
+    client.post("/student/autobiography/start", data={"program_id": pid, "mode": "blank"})
+
+    html = client.get(f"/student/autobiography?program_id={pid}").get_data(as_text=True)
+    assert "data-bio-auto-again" in html and "data-bio-start-band" not in html  # 草稿頁，不是開始畫面
+
+    assert client.post("/student/autobiography/generate", data={"program_id": pid, "auto": "1"}).status_code == 302
+    with app.app_context():
+        drafts = LearningProfileOutput.query.order_by(LearningProfileOutput.id).all()
+        assert len(drafts) == 2 and drafts[0].content_json["start_mode"] == "blank"
+        assert drafts[1].content_json["start_mode"] == "auto" and drafts[1].content_json["version"] == 2
