@@ -269,8 +269,11 @@ def _dept_key(name):
 
 def _school_core(name):
     """「國立臺北科技大學」→「臺北科技」。保留「科技」，不然會變成「臺北」，學生說「臺北的學校」就誤判。"""
-    core = (name or "").replace("台", "臺")
-    for word in ("學校財團法人", "國立", "私立"):
+    # 12-02：「長庚學校財團法人長庚科技大學」原本只刪掉「學校財團法人」，變成「長庚長庚科技」，學生問長庚科大對不上；
+    # 先用 canonical_name 去掉整段法人前綴（和地圖、學校選單同一套）
+    from app.services.school_directory import canonical_name
+    core = canonical_name(name).replace("台", "臺")
+    for word in ("國立", "私立"):
         core = core.replace(word, "")
     for tail in ("大學", "學院"):
         if core.endswith(tail):

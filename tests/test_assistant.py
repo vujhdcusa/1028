@@ -396,3 +396,11 @@ def test_teacher_summary_uses_admin_ai_order(app, monkeypatch):
 def test_question_words_do_not_outrank_the_topic(question, title_part):
     """11-27 走查：「轉科要怎麼辦？」的「怎麼」吃到實習文件「怎麼填」的標題分數，轉科規定排到第 4。"""
     assert title_part in search(question, limit=1)[0]["title"]
+
+
+def test_school_core_drops_whole_foundation_prefix():
+    """12-02：法人全名「長庚學校財團法人長庚科技大學」原本被縮成「長庚長庚科技」，學生問長庚科大，小助手找不到。"""
+    from app.services.assistant_service import _school_core
+    assert _school_core("長庚學校財團法人長庚科技大學") == "長庚科技"
+    assert _school_core("德育學校財團法人德育護理健康學院") == "德育護理健康"
+    assert _school_core("國立臺北科技大學") == "臺北科技"
