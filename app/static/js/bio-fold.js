@@ -154,6 +154,19 @@
 
   build();
   apply();
+
+  // 12-02 使用者：「點左邊的選單就直接到主要的地方，不要往下捲」——電腦版原本停在封面，自傳在第 11 頁，
+  // 要捲 10 頁才到。打開頁面直接停在自傳那章（工具列下面）；要看封面點左邊目錄。
+  // 網址有 #章節、頁面上有提示訊息（已儲存、已送出、錯誤）或「上次讀到的位置」被瀏覽器還原時不跳，免得錯過訊息。
+  function landOnWriting() {
+    if (phone.matches || location.hash || window.scrollY > 40) return;
+    var params = new URLSearchParams(location.search);
+    params.delete("program_id");
+    if (String(params) || document.querySelector("main [role=alert]:not([hidden]), main .notice[role=status]:not([hidden])")) return;
+    var writing = groups.find(function (g) { return g.start.classList.contains("pv-writing"); });
+    if (writing) writing.start.scrollIntoView({block: "start", behavior: "instant"});
+  }
+  if (document.readyState === "complete") landOnWriting(); else window.addEventListener("load", landOnWriting, {once: true});
   phone.addEventListener("change", function () { placeSchool(); apply(); });
 
   // 點進收起的章裡的文字欄（跳到【請補】、先去補、Tab 鍵）→ 展開那一章，並把文字欄捲到畫面中間
