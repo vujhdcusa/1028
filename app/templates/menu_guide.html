@@ -1,3 +1,12 @@
+{# 功能 C-30 操作說明｜畫面
+   誰會看到：共用與公開頁（登入、帳號、通知、行事曆、公告、小助手等）
+   網址：/guide
+   程式在：app/routes/menu_guide.py 的 page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 操作說明：每個左側選單一段滑鼠操作動畫（2026-12-01）。資料在 app/static/guide/manifest.json。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}

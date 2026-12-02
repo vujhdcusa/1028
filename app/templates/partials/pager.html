@@ -1,3 +1,10 @@
+{# 功能 A-03、A-15、A-28、F-19、F-24｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：admin_accounts.html、admin_audit_logs.html、admin_login_logs.html、staff_meeting_list.html、staff_students.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 分頁列：pager(目前頁, 總頁數, 端點名稱, 其他網址參數字典, 網址錨點)；只有一頁就不顯示。 #}
 {% macro pager(page, pages, endpoint, params, fragment="") %}
 {% if pages > 1 %}

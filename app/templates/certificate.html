@@ -1,3 +1,12 @@
+{# 功能 C-09 看電子證明書、F-08 整批列印電子獎狀｜畫面
+   誰會看到：共用與公開頁（登入、帳號、通知、行事曆、公告、小助手等）、科辦（科主任、副主任、科助）
+   網址：/staff/certificates/print、/certificates/<int:cert_id>
+   程式在：app/routes/certificate.py 的 staff_print()、app/routes/certificate.py 的 certificate_view()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 呈現可檢視或列印的電子獎狀與驗證資訊。
 #}<!doctype html>
 <html lang="zh-Hant">
