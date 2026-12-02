@@ -454,6 +454,34 @@ def parse_unknown_rows(words, *, page, size, rotation=0):
     return [apply_name_correction(course) for course in courses]
 
 
+def _text_orientation_score(words):
+    """方向對的時候讀得出很多有把握（0.8 以上）的字串；方向錯時多半是低把握的碎字。
+    12-02 實測橫躺的成績單照片：轉對方向 86 個、原方向 41 個（1000 像素）；只比中文字數差距不夠明顯。"""
+    return sum(1 for word in words if (word.get("confidence") or 0) >= .8 and str(word.get("text", "")).strip())
+
+
+# 功能 S-15｜共用程式
+def best_text_rotation(image, engine):
+    """成績單找不到表格框線時，四個方向各讀一次字，回傳讀出最多可信中文字的角度（逆時針 0／90／180／270）。
+    為了快，先把圖縮放到最長邊約 1000 像素再讀；0 度沒有明顯比較差就維持原方向，不亂轉。"""
+    from app.services.ocr_engines import recognize
+    scale = 1000 / max(1, max(image.size))
+    base = image.convert("RGB").resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))),
+                                       Image.Resampling.LANCZOS)
+    scores = {}
+    for angle in (0, 270, 90, 180):
+        candidate = base.rotate(angle, expand=True) if angle else base
+        try:
+            scores[angle] = _text_orientation_score(recognize(ImageOps.expand(candidate, border=12, fill="white"), engine))
+        except Exception:
+            scores[angle] = 0.0
+    best = max(scores, key=scores.get)
+    # 原方向至少要被明顯贏過（多 50% 且多 15 個）才轉，免得正的文件被轉歪
+    if best and scores[best] > max(scores[0] * 1.5, scores[0] + 15):
+        return best
+    return 0
+
+
 def _recognize_crop(image, box, engine, *, scale=None):
     from app.services.ocr_engines import recognize
     try:
@@ -695,6 +723,13 @@ def analyze(document_type, file_path, engine):
                         candidates.append((len(detected), angle, candidate, detected))
                 if candidates:
                     _, rotation, image, panels = max(candidates, key=lambda item: item[0])
+                elif not _input_rotation.get():
+                    # 12-02 公開站實測：低解析度、橫躺的成績單照片在四個方向都找不到表格框線，就停在原方向讀出亂碼。
+                    # 找不到表格時改用「實際讀字」判斷方向：哪個方向讀出最多有把握的中文字就用哪個（學生自己轉過就不再猜）。
+                    rotation = best_text_rotation(original, engine)
+                    if rotation:
+                        image = original.rotate(rotation, expand=True)
+                        warnings.append(f"第 {page_number} 頁看起來是橫的或倒的，系統已自動轉正再讀；請對照原圖確認方向。")
             # Technician credentials are read from focused regions below. A
             # full-page Paddle pass before those crops duplicated the most
             # expensive inference and was especially costly on reflective,

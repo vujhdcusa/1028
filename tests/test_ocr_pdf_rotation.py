@@ -276,3 +276,33 @@ def test_real_transcript_rotated_pdf_reads_same_courses(tmp_path):
     print(f"正向 {upright} 門；轉 90° 後由學生轉回 {turned} 門")
     assert upright >= 80
     assert turned == upright
+
+
+def _fake_words_by_angle(counts):
+    """假的讀字：依呼叫順序（0、270、90、180 度）回傳幾個有把握的字串。僅為測試資料。"""
+    order = iter(counts)
+
+    def recognize(image, engine="rapidocr"):
+        return [{"text": "康寧學", "confidence": .95, "bbox": [0, 0, 1, 1]}] * next(order)
+    return recognize
+
+
+def test_text_rotation_turns_sideways_transcript_when_clearly_better(monkeypatch):
+    """12-02 公開站實測：橫躺的低解析度成績單找不到表格框線，改用讀字判斷方向。依序試 0、270、90、180 度。"""
+    image = Image.new("RGB", (600, 900), "white")
+    monkeypatch.setattr(ocr_engines, "recognize", _fake_words_by_angle([41, 30, 86, 22]))
+    assert ocr_pipeline.best_text_rotation(image, "rapidocr") == 90
+    # 差不多（沒有多 50% 且多 15 個）就維持原方向，不亂轉
+    monkeypatch.setattr(ocr_engines, "recognize", _fake_words_by_angle([40, 30, 50, 22]))
+    assert ocr_pipeline.best_text_rotation(image, "rapidocr") == 0
+    # 低把握的字不算
+    monkeypatch.setattr(ocr_engines, "recognize", lambda image, engine="rapidocr": [{"text": "亂", "confidence": .3, "bbox": [0, 0, 1, 1]}] * 99)
+    assert ocr_pipeline.best_text_rotation(image, "rapidocr") == 0
+
+
+def test_upload_page_resolution_hint_uses_server_thresholds():
+    """A：上傳前量照片大小的門檻要和確認頁的警告一樣（app/services/upload_quality.py）。"""
+    from app.services import upload_quality
+    text = (Path(__file__).resolve().parents[1] / "app" / "templates" / "learning_profile_upload.html").read_text(encoding="utf-8")
+    assert f'data-min-long-side="{upload_quality.TRANSCRIPT_MIN_LONG_SIDE}"' in text
+    assert f'data-recommended-long-side="{upload_quality.TRANSCRIPT_RECOMMENDED_LONG_SIDE}"' in text

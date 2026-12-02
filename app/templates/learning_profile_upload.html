@@ -87,6 +87,8 @@
          提醒縮成一行；原始檔案仍會保存，所以保留老師 12-01 要的警語。 #}
       <p class="upload-privacy upload-privacy--line small" role="note" data-upload-privacy data-no-tip>上傳的檔案會保存，管理者看得到；介意的話可以先遮住身分證字號和大頭照（系統辨識出的身分證字號、出生日期會自動遮掉）。</p>
       <div data-feature-id="student-upload-picker" data-tour="選擇要上傳的成績單或證照檔案。" data-tour-order="1">{{ upload_field(hint="PDF、PNG、JPG", accept="image/png,image/jpeg,.pdf") }}</div>
+      {% if document_type == "transcript" %}{# 12-02 使用者選 A：上傳前先量照片大小，太小就先說，不用等辨識完才發現（門檻同 app/services/upload_quality.py；只提醒不擋） #}
+      <p class="alert small" role="status" data-resolution-note data-min-long-side="1600" data-recommended-long-side="3000" hidden></p>{% endif %}
       <div class="record-card__actions">
         <button data-feature-id="student-upload-submit" class="button" type="submit" data-busy-text="上傳中…" data-tour="選好檔案後按上傳，再核對辨識結果。" data-tour-order="2" data-upload-submit>{{ "儲存證照" if manual else "上傳" }}</button>
         <a class="button button--line" href="{{ back_url }}">取消</a>
@@ -123,6 +125,31 @@
 
 {% block scripts %}{% if user and user.role == "student" %}<script src="{{ url_for('static', filename='js/student-v2-drop.js') }}" defer></script>{% endif %}
 <script>
+  /* 12-02 成績單照片解析度：選好圖片就量最長邊，太小時提醒改傳 PDF 或近拍重拍（PDF 不量，辨識時會轉成高解析度） */
+  (function () {
+    var note = document.querySelector("[data-resolution-note]");
+    var input = document.querySelector("[data-upload] input[type=file]");
+    if (!note || !input) { return; }
+    var minSide = Number(note.dataset.minLongSide), goodSide = Number(note.dataset.recommendedLongSide);
+    function check() {
+      var file = input.files && input.files[0];
+      note.hidden = true;
+      if (!file || !/^image\//.test(file.type)) { return; }
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var side = Math.max(img.naturalWidth, img.naturalHeight);
+        URL.revokeObjectURL(url);
+        if (side >= goodSide) { return; }
+        note.textContent = side < minSide
+          ? "這張照片太小（最長的一邊只有 " + side + " 像素），電腦會讀不到大部分的學分和成績。建議改傳掃描的 PDF，或靠近一點、讓整頁填滿畫面重拍。仍然可以上傳，之後要逐筆手動補。"
+          : "這張照片有點小（最長的一邊 " + side + " 像素），可能漏讀一些學分或成績。可以的話改傳掃描的 PDF；仍要上傳也可以，辨識完請逐筆核對。";
+        note.hidden = false;
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); };
+      img.src = url;
+    }
+    input.addEventListener("change", check);
+  })();
   /* 12-02 一次上傳多張證照：選好後說選了幾張；超過 10 張或總大小超過上限就先擋下，不用等上傳完才知道 */
   (function () {
     var input = document.querySelector("[data-batch-input]");
