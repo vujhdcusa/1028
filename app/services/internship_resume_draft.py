@@ -259,7 +259,7 @@ def check_absence(form):
         text = (form.get(f"abs_{i}") or "").strip().removesuffix("節").strip()   # 畫面離開欄位時會補上「節」
         if not text:
             continue
-        if not text.isdigit() or int(text) > ABSENCE_MAX:
+        if not (text.isascii() and text.isdigit()) or int(text) > ABSENCE_MAX:  # 上標、全形數字也擋（12-02）
             raise ValueError(f"缺曠「{label}」只能填 0～{ABSENCE_MAX} 的整數（節數），現在是「{text[:10]}」。")
         values[label] = int(text)
     total = values.pop("總計", None)
