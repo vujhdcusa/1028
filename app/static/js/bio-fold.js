@@ -42,7 +42,10 @@
   }
   placeSchool();
 
-  // 3. 手機章節收合
+  // 3. 手機章節收合——12-02 使用者：「不要一層又包一層，現場報告很趕，一個一個點開太浪費時間」→ 關掉，手機也全部展開。
+  //    收合的程式留著不刪（FOLD 改成 true 就會恢復），章節標題按鈕在不收合時本來就不顯示。
+  var FOLD = false;
+  var folding = {get matches() { return FOLD && phone.matches; }};
   if (!pagesBox) { phone.addEventListener("change", placeSchool); return; }
   var draft = bar && bar.dataset.draftId || "";
   var KEY = "bio-fold-open:" + draft;
@@ -103,7 +106,7 @@
       + (group.head.getAttribute("aria-expanded") === "true" ? "（點一下收起）" : "（點一下展開）"));
   }
   function setOpen(group, open) {
-    var on = phone.matches;
+    var on = folding.matches;
     group.head.setAttribute("aria-expanded", String(open || !on));
     group.start.classList.toggle("is-folded", on && !open);
     group.papers.slice(1).forEach(function (paper) { paper.classList.toggle("is-fold-rest", on && !open); });
@@ -137,14 +140,14 @@
       || groups[0];
   }
   function apply() {
-    page.classList.toggle("f5-fold", phone.matches);
-    var active = phone.matches ? pickActive() : null;
-    groups.forEach(function (group) { setOpen(group, !phone.matches || group === active); });
+    page.classList.toggle("f5-fold", folding.matches);
+    var active = folding.matches ? pickActive() : null;
+    groups.forEach(function (group) { setOpen(group, !folding.matches || group === active); });
     refit();
   }
   function reveal(el) {
     var group = groupOf(el);
-    if (!group || !phone.matches || !group.start.classList.contains("is-folded") && !group.papers.some(function (p) { return p.classList.contains("is-fold-rest"); })) return false;
+    if (!group || !folding.matches || !group.start.classList.contains("is-folded") && !group.papers.some(function (p) { return p.classList.contains("is-fold-rest"); })) return false;
     openOnly(group);
     remember(KEY, group.start.id || String(groups.indexOf(group)));
     return true;
@@ -159,7 +162,7 @@
   // 要捲 10 頁才到。打開頁面直接停在自傳那章（工具列下面）；要看封面點左邊目錄。
   // 網址有 #章節、頁面上有提示訊息（已儲存、已送出、錯誤）或「上次讀到的位置」被瀏覽器還原時不跳，免得錯過訊息。
   function landOnWriting() {
-    if (phone.matches || location.hash || window.scrollY > 40) return;
+    if (location.hash || window.scrollY > 40) return;   // 手機也全部展開了，一樣直接停在自傳
     var params = new URLSearchParams(location.search);
     params.delete("program_id");
     if (String(params) || document.querySelector("main [role=alert]:not([hidden]), main .notice[role=status]:not([hidden])")) return;
@@ -178,7 +181,7 @@
   // 目錄（左側、紙上目錄頁）的連結：先展開目標章，再照原本的方式跳過去
   document.addEventListener("click", function (event) {
     var link = event.target.closest && event.target.closest("a[href^='#']");
-    if (!link || !phone.matches) return;
+    if (!link || !folding.matches) return;
     var target = document.getElementById(decodeURIComponent(link.getAttribute("href").slice(1)));
     if (target && pagesBox.contains(target)) reveal(target);
   }, true);
