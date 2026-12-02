@@ -257,7 +257,7 @@ def test_model_name_refuses_chinese_and_spaces(app):
     from app.services import ai_gateway
     admin = login(app, "adm")
     page = admin.get("/admin/ai-models").get_data(as_text=True)
-    assert 'name="model_gemini"' in page and 'pattern="[A-Za-z0-9._:/\-]+"' in page
+    assert 'name="model_gemini"' in page and r'pattern="[A-Za-z0-9._:\/\-]+"' in page
     res = admin.post("/admin/ai-models", data={"model_gemini": "雙子 模型"})
     assert res.status_code == 400 and "模型名稱只能" in res.get_data(as_text=True)
     with app.app_context():
