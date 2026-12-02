@@ -52,3 +52,8 @@ def test_login_page_shows_forgot_link_and_account_rule():
     html = make_app().test_client().get("/login").get_data(as_text=True)
     assert "data-forgot-link" in html and "忘記密碼？用信箱收驗證碼重設" in html
     assert 'pattern="[A-Za-z0-9._@\-]+"' in html and "data-login-account-error" in html
+
+
+def test_forgot_password_refuses_chinese_account():
+    res = make_app().test_client().post("/forgot-password", data={"username": "我我燦燦燦"})
+    assert res.status_code == 400 and "只能打英文字母和數字" in res.get_data(as_text=True)

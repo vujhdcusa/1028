@@ -84,7 +84,7 @@
                   <label class="field">其他職稱 <small>選「其他行政人員」時可自填</small>
                     <input name="job_title_other" maxlength="30" placeholder="例如：行政助理"></label>
                   <label class="field">姓名<input name="display_name" required maxlength="100"></label>
-                  <label class="field">登入帳號<input name="username" required maxlength="50" autocomplete="off" placeholder="英文或數字"></label>
+                  <label class="field">登入帳號<input name="username" required minlength="3" maxlength="50" autocomplete="off" placeholder="英文或數字" pattern="[A-Za-z0-9._\-]{3,50}" autocapitalize="off" spellcheck="false" title="3～50 個英文字母、數字或 . _ -"></label>
                   <label class="field">學校信箱<input name="school_email" type="email" autocomplete="off" placeholder="name@{{ staff_domain }}"></label>
                 </div>
                 <fieldset class="form-stack account-login-choice">
