@@ -1,0 +1,19 @@
+/* 12-02 使用者：「這裡怎麼沒跟學生端一樣，用透明度的方式顯示」。
+   學生端（v3 版面）頂端列沒有底色，字和按鈕浮在一層「上深下淡」的漸變上；教職員原本用毛玻璃，
+   但電腦關掉「透明效果」（prefers-reduced-transparency）時會被 apple-mobile.css 改成實心深色，兩邊看起來不一樣。
+   教職員也改成同一種：頂端列透明，後面放一層固定在畫面頂端的漸變（顏色漸層不受「透明效果」設定影響；模糊只在支援時加）。 */
+html[data-staff-ui]:not([data-layout="v3"]) .topbar {
+  background: transparent; border-color: transparent; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html[data-staff-ui]:not([data-layout="v3"]) .topbar::before {
+  content: ""; position: fixed; inset: 0 0 auto 0; height: calc(var(--top-h, 52px) + var(--sb-gap, 8px) * 2 + 28px);
+  z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--bg, #f3efe6) 88%, transparent) 0%,
+    color-mix(in srgb, var(--bg, #f3efe6) 60%, transparent) 55%,
+    transparent 100%);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}

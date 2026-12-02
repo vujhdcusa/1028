@@ -339,3 +339,4 @@ html[data-staff-ui] main :is(details:not([class]):not([data-grad-overview]), det
 @media (prefers-reduced-motion: reduce) {
   html[data-staff-ui] main details > summary::after { transition: none; }
 }
+

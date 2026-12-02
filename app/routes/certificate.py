@@ -1,4 +1,5 @@
 """科辦電子獎狀：學生申請 → 科辦編輯內文、核准或退回 → 產出獎狀與驗證頁。規則見 services/certificate_service.py。"""
+import re
 
 # 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
 #   C-08 科章圖片（/certificates/seal.png）
@@ -612,8 +613,10 @@ def verify():
     code = request.args.get("code", "").strip().upper()
     from app.services import ascii_fields  # 12-02：驗證碼只會是英數字，打中文直接說明，不去查
     code_error = ascii_fields.problem("code", code, "驗證碼")
-    cert = AwardCertificate.query.filter_by(verify_code=code, status="approved").first() if code and not code_error else None
+    # 12-02 另一邊的防呆：驗證碼是 8 個英文字母和數字；格式不對直接說明，不用查
+    bad_format = bool(code) and not code_error and not re.fullmatch(r"[A-Z0-9]{8}", code)
+    cert = AwardCertificate.query.filter_by(verify_code=code, status="approved").first() if code and not code_error and not bad_format else None
     # 顯示畫面：app/templates/certificate_verify.html
-    return render_template("certificate_verify.html", code=code, cert=cert, code_error=code_error,
+    return render_template("certificate_verify.html", code=code, cert=cert, code_error=code_error, bad_format=bad_format,
                            masked_name=service.mask_name(cert.student.display_name) if cert else "",
                            issued=service.roc_date(cert.issued_on) if cert else "")

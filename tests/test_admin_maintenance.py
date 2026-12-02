@@ -147,3 +147,14 @@ def test_overview_keyword_search(app):
 def test_admin_sidebar_has_maintenance_entry(app):
     html = login(app, "mt-admin").get("/admin/accounts").get_data(as_text=True)
     assert "系統維護" in html and "/admin/maintenance" in html
+
+
+def test_backend_link_of_route_with_id_opens_its_code(app):
+    """12-02 報告前深度測試（管理員組）：功能總覽「後端程式」那一欄，網址有 <id> 的頁面連結帶空白網址，
+    點了只看到空的「貼網址找程式」。改成帶規則本身（例如 /teacher/students/<int:student_id>）也找得到。"""
+    admin = login(app, "mt-admin")
+    html = admin.get("/admin/maintenance?q=/teacher/students/").get_data(as_text=True)
+    table = html.split('class="data-table maint-table"')[1].split("</table>")[0]
+    assert "url=#locate" not in table and "url=&" not in table
+    found = admin.get("/admin/maintenance?url=/teacher/students/<int:student_id>").get_data(as_text=True)
+    assert "student_detail" in found and "找不到這個網址" not in found

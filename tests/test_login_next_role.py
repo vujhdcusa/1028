@@ -57,3 +57,16 @@ def test_login_page_shows_forgot_link_and_account_rule():
 def test_forgot_password_refuses_chinese_account():
     res = make_app().test_client().post("/forgot-password", data={"username": "我我燦燦燦"})
     assert res.status_code == 400 and "只能打英文字母和數字" in res.get_data(as_text=True)
+
+
+def test_new_password_must_be_keyboard_characters():
+    """12-02 使用者：密碼欄打得進中文。設定新密碼時伺服器擋中文、全形字、空白；登入不擋（舊密碼照舊能登入）。"""
+    from app.services import password_policy
+    assert any("不能有中文" in p for p in password_policy.check("Garden2026五我樹"))
+    assert any("不能有中文" in p for p in password_policy.check("Garden 2026walk"))
+    assert not any("不能有中文" in p for p in password_policy.check("Garden2026!walk"))
+
+
+def test_every_page_loads_password_guard_script():
+    html = make_app().test_client().get("/login").get_data(as_text=True)
+    assert "js/password-ascii.js" in html

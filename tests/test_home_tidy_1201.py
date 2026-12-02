@@ -33,7 +33,8 @@ def test_every_page_loads_image_editor_for_image_uploads(tmp_path):
     js = open("app/static/js/image-edit.js", encoding="utf-8").read()
     for word in ("向左轉 90°", "向右轉 90°", "左右翻轉", "上下翻轉", "套用", "用原圖", "data-h=\"se\""):
         assert word in js
-    assert 'input.closest(".dropzone")' in js and "files.length !== 1" in js   # 共用上傳框與多張不重複處理
+    # 12-02 使用者要求上傳前也能調整 PDF、一次選多張逐張調整：上傳框裡的圖片仍交給上傳框自己的工具，PDF 才接手
+    assert 'input.closest(".dropzone")' in js and "inDropzone" in js and "isPdf" in js
     assert "stopImmediatePropagation" in js and "__imageEditPass" in js       # 先調整，再交給頁面原本的程式
     page = login(make_app(tmp_path)).get("/student/dashboard").get_data(as_text=True)
     assert "/static/js/image-edit.js" in page

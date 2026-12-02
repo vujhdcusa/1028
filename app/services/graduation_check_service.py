@@ -78,6 +78,15 @@ def classify_credential(record):
     return None
 
 
+def _certificate_label(record):
+    """畫面顯示用：名稱沒寫級別時補上（OCR 讀到的名稱常不含乙級／丙級）。"""
+    name = record.credential_name or ""
+    level = (record.level or "").strip()
+    if level and level not in name:
+        return f"{name} {level}"
+    return name
+
+
 # 讀寫的資料表：證照成果
 # 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02｜共用程式
 # 功能 T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
@@ -93,9 +102,9 @@ def certificate_status(student):
         elif kind == "輸入":
             input_count += 1
             if input_count <= INPUT_CERTIFICATE_LIMIT:
-                counted.append(record.credential_name)
+                counted.append(_certificate_label(record))
         else:
-            counted.append(record.credential_name)
+            counted.append(_certificate_label(record))
     notes = []
     if input_count > INPUT_CERTIFICATE_LIMIT:
         notes.append(f"中（英）文輸入證照至多採計 {INPUT_CERTIFICATE_LIMIT} 張，其餘不計入。")

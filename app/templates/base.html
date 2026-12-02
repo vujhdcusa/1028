@@ -55,7 +55,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/mega-nav.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/ocr.css') }}">
     {% if staff_v2 %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/staff.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-topbar-fade.css') }}">{# 12-02 頂端列和學生端一樣透明漸變 #}{% endif %}
     {% if student_shell %}<link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/student-sidebar.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-keyboard-safe.css') }}">{% endif %}
@@ -67,6 +68,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/perf-lite.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/switch.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/apple-mobile.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/contrast-dark.css') }}">{# 12-02 深色模式字色對比補強（放最後） #}
   </head>
   {% set _guide = page_guide() if page_guide is defined else none %}
   <body data-page="{{ page_name|default('workspace') }}"{% if _guide %} data-guide-gif="{{ _guide.gif }}" data-guide-url="{{ _guide.url }}"{% endif %}{% if page_name|default('workspace') not in ('student-dashboard', 'public-home') %} data-theme="campus"{% endif %}>
@@ -122,6 +124,7 @@
     {# 12-02 使用者：只能打英文和數字的欄位（data-ascii）即時清掉中文並說明；伺服器擋下退回時把其他已填內容填回去 #}
     {% set refill = ascii_refill() if ascii_refill is defined else none %}{% if refill %}<script type="application/json" id="ascii-refill">{{ refill | tojson }}</script>{% endif %}
     <script src="{{ url_for('static', filename='js/ascii-fields.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/password-ascii.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/filter-cascade.js') }}" defer></script>{# 12-02 篩選選單連動，設計見 docs/superpowers/specs/2026-12-02-filter-cascade-design.md #}
     {# 12-01 使用者：所有上傳圖片的地方都能預覽、轉向、翻面、裁切 #}
     <script src="{{ url_for('static', filename='js/image-edit.js') }}" defer></script>

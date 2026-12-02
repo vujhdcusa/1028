@@ -12,6 +12,7 @@ import csv
 import io
 
 from flask import Response, abort, flash, render_template, request
+from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.routes.admin import admin_bp
@@ -140,6 +141,10 @@ def student_batch_confirm():
         good = [row for row in checked if not row["errors"]]
         return _batch_page(stage="preview", rows=checked, good=len(good), bad=len(checked) - len(good),
                            token=token, error=str(error), tally=batch.error_tally(checked)), 400
+    except IntegrityError:
+        # 12-02 深度測試：確認連按兩次，兩個請求同時檢查都說可以建立，第二個寫入撞到同一個學號，原本整頁 500
+        db.session.rollback()
+        return _batch_page(stage="upload", error="這份名單剛剛已經建立過了（可能按了兩次），請到帳號管理搜尋學號確認。"), 409
     # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     batch.discard_preview(token)
