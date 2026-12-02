@@ -80,3 +80,13 @@ def test_teacher_pending_count_matches_roster_after_move_to_favorite(app):
         assert roster_pending == 1
         assert teacher_attention.review_counts([stu])["pending"] == roster_pending
 
+
+def test_certificate_name_dash_and_width_variants_still_count():
+    """畢業門檻證照比對：OCR 或學生打字常見的破折號（– — ─ ‐）、全形英數與空白，
+    和「會計事務-資訊項」「會計事務－資訊項」應該算同一張（原本只認半形 - 和全形 －）。"""
+    from app.models import CredentialRecord
+    from app.services import graduation_check_service as svc
+    for name in ("會計事務–資訊項", "會計事務—資訊項", "會計事務─資訊項", "會計事務‐資訊項", "會計事務 - 資訊項"):
+        assert svc.classify_credential(CredentialRecord(credential_name=name, level="丙級")) == "丙級", name
+    assert svc.classify_credential(CredentialRecord(credential_name="電腦軟體應用", level="丙級")) == "丙級"
+
