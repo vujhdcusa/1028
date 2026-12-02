@@ -128,6 +128,10 @@ def test_technical_bonus_hidden_for_unrelated_program(app, tmp_path, monkeypatch
     with app.app_context():
         program = make_program([("自傳", 100, "autobiography")])
         program.admission_category = "日間部申請入學"
+        program.program_code = "DAY-TEST-01"   # 技優甄審的志願代碼是 6 位數字；日間部申請入學不是（僅為測試資料）
         assert prospectus_scoring.technical_bonus(program) == {}
         program.items[0].mapped_categories = "credential"
+        # 12-02 最終走查（N2）：優待加分只適用技優甄審；日間部申請入學就算評分項目有證照也不顯示
+        assert prospectus_scoring.technical_bonus(program) == {}
+        program.admission_category = "二技技優甄審 管理類四"
         assert prospectus_scoring.technical_bonus(program)["page"] == 11

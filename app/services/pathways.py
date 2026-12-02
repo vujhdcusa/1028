@@ -20,6 +20,14 @@ TCTE_116_APPLY_START = date(2026, 12, 9)
 TCTE_116_APPLY_END = date(2026, 12, 21)
 TCTE_116_EXAM = date(2027, 4, 24)
 
+# 12-02 最終走查（N0）：二技頁頂端提醒和行事曆原本用上面四技二專統測的日期，五專生要考的是「二技」統測。
+# 下面照 116 學年度二技統測簡章第 I 頁「重要日期」（PDF 第 3 頁；系統的 /student/tcte-2y 也用同一份）：
+# 報名 115.11.30～115.12.07、考試 116.04.25。上面三個保留給「統測進四技」那條路。
+TWO_YEAR_116_APPLY_START = date(2026, 11, 30)
+TWO_YEAR_116_APPLY_END = date(2026, 12, 7)
+TWO_YEAR_116_EXAM = date(2027, 4, 25)
+TWO_YEAR_116_URL = "/student/tcte-2y"
+
 STATUS_BY_GRADE = {1: "y1to3", 2: "y1to3", 3: "y1to3", 4: "y4", 5: "y5"}
 
 
@@ -93,13 +101,14 @@ def build_pathways(target_url_twotech, target_url_transfer):
 def tcte_notice(today=None):
     """目標校系頁上方的統測提醒（11-27 使用者：我們是技職體系，要告知統測考試時間；二技也要考統測）。"""
     today = today or date.today()
-    if today > TCTE_116_EXAM:
+    start, end, exam = TWO_YEAR_116_APPLY_START, TWO_YEAR_116_APPLY_END, TWO_YEAR_116_EXAM
+    if today > exam:
         return None
-    if today < TCTE_116_APPLY_START:
-        phase = f"報名還有 {(TCTE_116_APPLY_START - today).days} 天開始"
-    elif today <= TCTE_116_APPLY_END:
-        phase = f"報名中，{(TCTE_116_APPLY_END - today).days} 天後截止"
+    if today < start:
+        phase = f"報名還有 {(start - today).days} 天開始"
+    elif today <= end:
+        phase = f"報名中，{(end - today).days} 天後截止" if today < end else "報名今天截止"
     else:
-        phase = f"距離考試還有 {(TCTE_116_EXAM - today).days} 天"
-    return {"apply_start": TCTE_116_APPLY_START, "apply_end": TCTE_116_APPLY_END, "exam": TCTE_116_EXAM,
-            "phase": phase, "urgent": TCTE_116_APPLY_START <= today <= TCTE_116_APPLY_END, "url": TCTE_SCHEDULE_URL}
+        phase = f"距離考試還有 {(exam - today).days} 天"
+    return {"apply_start": start, "apply_end": end, "exam": exam,
+            "phase": phase, "urgent": start <= today <= end, "url": TWO_YEAR_116_URL}

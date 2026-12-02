@@ -59,8 +59,10 @@ def technical_bonus(program):
     entry = _load().get(TECHNICAL_BONUS_KEY)
     if program is None or not isinstance(entry, dict):
         return {}
-    keys = {key for item in getattr(program, "items", []) for key in item.category_keys}
+    # 12-02 最終走查（N2）：原本只要評分項目有證照、競賽就顯示，日間申請入學、進修部、插大也出現技優加分；
+    # 優待加分只適用技優甄審，改成只看招生管道。
+    from app.services.admission_schedule import program_channel
     labels = f"{program.admission_category or ''}{program.source_note or ''}"
-    if "技優" in labels or keys & {"credential", "competition"}:
+    if program_channel(program) == "skill_review" or "技優" in labels:
         return dict(entry)
     return {}

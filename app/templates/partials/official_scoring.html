@@ -23,8 +23,12 @@
   {% else %}
   <p class="small">上面各項配分合計 <b>{{ program.total_weight }}%</b>。</p>
   {% endif %}
-  {% if src and src.weights_match is sameas false %}
-  <p class="small official-scoring__warn" data-weights-mismatch>系統整理的配分和簡章有出入，以簡章為準。</p>
+  {# 12-02 最終走查（N1）：對照檔的說明（note）原本不顯示。有說明時先顯示說明（例如明新各 100 分＝各半、北商總成績含統測 25%），
+     只有沒有說明又對不上時，才寫「有出入，以簡章為準」。 #}
+  {% if src and src.note %}
+  <p class="small official-scoring__note" data-scoring-note data-no-tip>說明：{{ src.note }}</p>
+  {% elif src and src.weights_match is sameas false %}
+  <p class="small official-scoring__warn" data-weights-mismatch data-no-tip>系統整理的配分和簡章有出入，以簡章為準。</p>
   {% endif %}
   <div class="official-scoring__source">
     {% if src.image %}

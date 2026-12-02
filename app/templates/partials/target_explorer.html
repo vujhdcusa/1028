@@ -186,6 +186,9 @@
           var c = rows.filter(function (li) { return valueOf(li, k) === o.value && fits(li, st, k); }).length;
           o.textContent = o.getAttribute("data-label") + "（" + c + "）";
           o.disabled = c === 0 && !o.selected;
+          // 12-02 使用者錄影回報：關鍵字搜「國立臺北護理健康大學」、篩國立後，學校清單仍列出幾十所「（0）」（含私立），
+          // 選下去是 0 筆又擋住旁邊的欄位。0 筆的選項直接不列，正在選的那一個保留。
+          o.hidden = c === 0 && !o.selected;
         });
       });
       var url = new URL(window.location.href);
