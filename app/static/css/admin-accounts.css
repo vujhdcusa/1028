@@ -8,6 +8,11 @@ body[data-page="admin-accounts"] .account-toolbar {
 body[data-page="admin-accounts"] .account-search { display: flex; align-items: center; gap: 12px; flex: 1 1 360px; margin: 0; }
 body[data-page="admin-accounts"] .account-search label { flex: 1 1 auto; margin: 0; }
 body[data-page="admin-accounts"] .account-search input { width: 100%; min-height: 44px; font-size: 16px; }
+/* 12-02 篩選連動：選科辦或學生時多一個職稱／班級選單；窄螢幕換行，不撐破版面 */
+body[data-page="admin-accounts"] .account-search { flex-wrap: wrap; }
+body[data-page="admin-accounts"] .account-search label { min-width: 0; }
+body[data-page="admin-accounts"] .account-search .account-search__sub { flex: 0 1 12rem; }
+body[data-page="admin-accounts"] .account-search select { width: 100%; max-width: 100%; min-height: 44px; font-size: 16px; }
 body[data-page="admin-accounts"] .account-toolbar__actions { display: flex; align-items: center; gap: 12px; position: relative; }
 
 /* 「新增帳號」「其他工具」「更多」共用：summary 長得像按鈕 */

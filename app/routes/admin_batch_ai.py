@@ -2,12 +2,12 @@
 import csv
 import io
 
-from flask import Response, abort, render_template, request
+from flask import Response, abort, flash, render_template, request
 
 from app.extensions import db
 from app.routes.admin import admin_bp
 from app.routes.main import get_current_user, role_required
-from app.services import ai_run_log, audit_service, student_batch_import as batch
+from app.services import ai_run_log, audit_service, filter_guard, student_batch_import as batch
 
 
 def _batch_page(**context):
@@ -87,11 +87,27 @@ def ai_runs_page():
     start, end, range_key, notice, sections = _ai_runs_context()
     feature = request.args.get("feature") if request.args.get("feature") in ai_run_log.FEATURE_LABEL else None
     result = request.args.get("result") if request.args.get("result") in ai_run_log.RESULT_LABEL else None
+    # 12-02 篩選連動：期間→功能→結果。功能只列這段期間有執行的；結果的件數只算所選功能（原本算全部功能，
+    # 選了「文件辨識」還顯示「失敗 5」，點下去 0 筆）。網址帶了不成立的組合就改回全部並說明。
+    period = f"{start.strftime('%m-%d')}～{end.strftime('%m-%d')}"
+    by_feature_all = {s["key"]: s["total"] for s in sections}
+    kept, note = filter_guard.reconcile(feature, {k for k, n in by_feature_all.items() if n}, label="功能", parent_text=period)
+    if note:
+        flash(note.replace(f"「{feature}」", f"「{ai_run_log.FEATURE_LABEL[feature]}」"), "warning")
+    feature = kept or None
+    in_feature = ai_run_log.filter_runs(sections, feature)
+    by_result = {key: sum(1 for r in in_feature if r["result"] == key) for key in ai_run_log.RESULT_LABEL}
+    kept, note = filter_guard.reconcile(result, {k for k, n in by_result.items() if n}, label="結果",
+                                        parent_text=f"{period}的{ai_run_log.FEATURE_LABEL[feature]}" if feature else period)
+    if note:
+        flash(note.replace(f"「{result}」", f"「{ai_run_log.RESULT_LABEL[result].split('，')[0]}」"), "warning")
+    result = kept or None
+    in_result = ai_run_log.filter_runs(sections, None, result)
+    by_feature = {sec["key"]: sum(1 for r in sec["runs"] if not result or r["result"] == result) for sec in sections}
     rows = ai_run_log.filter_runs(sections, feature, result)
     page = max(request.args.get("page", 1, type=int) or 1, 1)
     pages = max((len(rows) + ai_run_log.PAGE_SIZE - 1) // ai_run_log.PAGE_SIZE, 1)
     page = min(page, pages)
-    by_feature, by_result, all_count = ai_run_log.filter_counts(sections)
     # 第一屏的摘要：今天用了幾次、失敗幾次（今天不一定在所選期間內，所以另外算）
     today_runs = ai_run_log.filter_runs(ai_run_log.summary(ai_run_log.today(), ai_run_log.today()))
     return render_template(
@@ -103,7 +119,8 @@ def ai_runs_page():
         demo_what_if=ai_run_log.demo_what_if(), demo_scenario=ai_run_log.DEMO_SCENARIO,
         today_total=len(today_runs), today_failed=sum(1 for run in today_runs if run["result"] == "failed"),
         feature=feature, result=result, rows=rows[(page - 1) * ai_run_log.PAGE_SIZE:page * ai_run_log.PAGE_SIZE],
-        row_total=len(rows), page=page, pages=pages, by_feature=by_feature, by_result=by_result, all_count=all_count,
+        row_total=len(rows), page=page, pages=pages, by_feature=by_feature, by_result=by_result, all_count=len(in_result), feature_total=len(in_feature),
+        period_failed=sum(1 for sec in sections for r in sec["runs"] if r["result"] == "failed"),
         feature_labels=ai_run_log.FEATURE_LABEL, result_labels=ai_run_log.RESULT_LABEL,
         query={"range": range_key if range_key != "custom" else None,
                "start": start.isoformat() if range_key == "custom" else None,

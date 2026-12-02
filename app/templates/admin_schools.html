@@ -54,13 +54,28 @@
     <div class="work-panel__head"><div><h2>學校（{{ schools|length }}）</h2></div></div>
     {# 2026-11-25 T07：78 所學校全部列出，手機要捲 9 屏；加搜尋，預設先列前 10 所（電腦 30 所），按「顯示更多」再加 #}
     {% if schools|length > 3 %}
-    <div class="mb-1" data-school-finder>
-      <label class="field">找學校<input type="search" data-school-query placeholder="校名、地區或縣市" autocomplete="off"></label>
-      <p class="small muted" data-school-count aria-live="polite">共 {{ schools|length }} 所學校</p>
-    </div>
+    {# 12-02 篩選連動：地區→縣市（縣市只列所選地區裡有學校的，括號是所數）；網址可帶 region、city、q，伺服器保底 #}
+    <style>
+      .school-finder { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 .75rem; align-items: end; }
+      .school-finder .field { margin: 0; min-width: 0; }
+      .school-finder select, .school-finder input { width: 100%; max-width: 100%; }
+      .school-finder__count, .school-finder [data-cascade-note] { grid-column: 1 / -1; }
+    </style>
+    <form class="mb-1 school-finder" method="get" action="{{ url_for('admin_schools.schools_page') }}" data-school-finder onsubmit="return false">
+      <label class="field">地區<select name="region" data-school-region>
+        <option value="">全部地區（{{ schools|length }}）</option>
+        {% for name, n in region_counts %}<option value="{{ name }}"{% if name == region %} selected{% endif %}>{{ name }}（{{ n }}）</option>{% endfor %}
+      </select></label>
+      <label class="field">縣市<select name="city" data-school-city data-cascade-parent="region" data-cascade-label="縣市">
+        <option value="">全部縣市</option>
+        {% for row in city_options %}<option value="{{ row.city }}" data-p-region="{{ row.region }}"{% if row.city == city %} selected{% endif %}>{{ row.city }}（{{ row.n }}）</option>{% endfor %}
+      </select></label>
+      <label class="field">找學校<input type="search" name="q" value="{{ q }}" data-school-query placeholder="校名、地區或縣市" autocomplete="off"></label>
+      <p class="small muted school-finder__count" data-school-count aria-live="polite">共 {{ schools|length }} 所學校</p>
+    </form>
     {% endif %}
     {% for school in schools %}
-    <details class="mb-1" id="school-{{ school.id }}" data-school-card data-school-text="{{ school.name }} {{ school.region or '' }} {{ school.city or '' }}"{% if loop.length <= 3 %} open{% endif %}>
+    <details class="mb-1" id="school-{{ school.id }}" data-school-card data-region="{{ school.region or '' }}" data-city="{{ school.city or '' }}" data-school-text="{{ school.name }} {{ school.region or '' }} {{ school.city or '' }}"{% if loop.length <= 3 %} open{% endif %}>
       <summary><b>{{ school.name }}</b> <span class="muted small">{{ school.region }} · {{ school.city }}{% if school.checked_on %} · 確認於 {{ school.checked_on }}{% endif %}{% if school.link_problems %} · <span class="tag tag--warn">{{ school.link_problems }} 個連結有問題</span>{% endif %}</span></summary>
       <form class="admin-inline-form mt-1" method="post" action="{{ url_for('admin_schools.school_update', school_id=school.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -125,12 +140,20 @@
   var limit = step;
   // 網址指定的學校（#school-編號，例如儲存後回來）一定要顯示
   var pinned = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+  var region = finder.querySelector("[data-school-region]");
+  var city = finder.querySelector("[data-school-city]");
+  function textOf(select) { return select.options[select.selectedIndex].textContent.replace(/（\d+）$/, ""); }
+  function fits(card, words, useRegion, useCity) {
+    var text = card.getAttribute("data-school-text").toLowerCase();
+    return words.every(function (w) { return text.indexOf(w) !== -1; })
+      && (!useRegion || !region.value || card.getAttribute("data-region") === region.value)
+      && (!useCity || !city.value || card.getAttribute("data-city") === city.value);
+  }
   function apply() {
     var words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     var matched = 0, shown = 0;
     cards.forEach(function (card) {
-      var text = card.getAttribute("data-school-text").toLowerCase();
-      var ok = words.every(function (w) { return text.indexOf(w) !== -1; });
+      var ok = fits(card, words, true, true);
       if (ok) matched += 1;
       var visible = ok && (matched <= limit || card === pinned);
       card.style.display = visible ? "" : "none";
@@ -138,11 +161,21 @@
     });
     var head = matched === cards.length ? "共 " + cards.length + " 所學校" : "符合 " + matched + " 所，共 " + cards.length + " 所學校";
     count.textContent = shown < matched ? head + "，先列出 " + shown + " 所" : head;
+    // 12-02：篩完 0 所時說清楚是哪個條件、怎麼放寬
+    if (!matched && words.length && (region.value || city.value)) {
+      var wider = cards.filter(function (card) { return fits(card, words, false, false); }).length;
+      count.textContent = "「" + (city.value ? textOf(city) : textOf(region)) + "」裡沒有符合「" + query.value.trim() + "」的學校"
+        + (wider ? "；全部地區有 " + wider + " 所，可以把地區改回「全部地區」。" : "；全部地區也沒有，請換個關鍵字。");
+    } else if (!matched && words.length) {
+      count.textContent = "沒有學校符合「" + query.value.trim() + "」，請換個關鍵字（校名、地區或縣市）。";
+    }
     moreWrap.hidden = shown >= matched;
     moreBtn.textContent = "顯示更多學校（還有 " + (matched - shown) + " 所）";
   }
   moreBtn.addEventListener("click", function () { limit += step; apply(); });
   query.addEventListener("input", function () { limit = step; apply(); });
+  // 地區改了：filter-cascade.js 會把不在這個地區的縣市藏起來、必要時改回全部縣市，再觸發一次 change
+  finder.addEventListener("change", function () { limit = step; apply(); });
   apply();
 })();
 </script>

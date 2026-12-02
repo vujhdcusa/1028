@@ -28,16 +28,17 @@
     {# 依角色篩選＋件數（依目前選的期間、動作計算） #}
     {% set keep = {"action": action or None, "days": days if days != default_days else None} %}
     {% set ns = namespace(opts=[("", "全部", role_counts.values()|sum, url_for("admin.audit_logs", **keep))]) %}
-    {% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理者"), ("system", "系統")] %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.audit_logs", role=key, **keep))] %}{% endfor %}
+    {# 12-02 篩選連動：0 筆的角色不列（目前選的保留） #}{% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理者"), ("system", "系統")] if role_counts.get(key, 0) or role == key %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.audit_logs", role=key, **keep))] %}{% endfor %}
     {{ status_filter(ns.opts, role, "依角色篩選") }}
     <form class="list-filter__fields" method="get" data-tour="選期間與動作，查找操作紀錄。" data-tour-order="1">
       {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
       <label>期間<select name="days">
         {% for value, name in periods.items() %}<option value="{{ value }}"{% if value == days %} selected{% endif %}>{{ name }}</option>{% endfor %}
       </select></label>
-      <label>動作<select name="action">
+      {# 動作只列有紀錄的；data-p-days 是這個動作在哪些期間有紀錄，換期間時 filter-cascade.js 藏掉不成立的 #}
+      <label>動作<select name="action" data-cascade-parent="days" data-cascade-label="動作">
         <option value="">全部動作</option>
-        {% for code in actions %}<option value="{{ code }}"{% if code == action %} selected{% endif %}>{{ label(code) }}</option>{% endfor %}
+        {% for code in actions %}<option value="{{ code }}" data-p-days="{{ action_periods.get(code, [])|join('|') }}"{% if code == action %} selected{% endif %}>{{ label(code) }}</option>{% endfor %}
       </select></label>
       <button class="button" type="submit">篩選</button>
       {% if filtered %}<a class="button button--line" href="{{ url_for('admin.audit_logs') }}">清除</a>{% endif %}
@@ -61,6 +62,7 @@
       </table>
     </div>
     {{ pager(paged.page, paged.pages, "admin.audit_logs", pager_params) }}
+    {% elif empty %}{{ empty_state(*empty) }}
     {% else %}{{ empty_state("沒有符合條件的紀錄" if filtered else "這段期間沒有操作紀錄", "換個期間、動作或角色看看，或回到「全部」。" if filtered else "使用者登入、確認、送審、上傳等動作發生後，會記錄在這裡。", ("清除篩選", url_for("admin.audit_logs")) if filtered else ("看全部期間", url_for("admin.audit_logs", days=0))) }}{% endif %}
   </section>
 </section>

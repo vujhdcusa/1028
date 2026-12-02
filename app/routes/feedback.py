@@ -1,5 +1,5 @@
 """回報問題頁與管理員的使用者回報清單（2026-12-01）。說明見 app/services/feedback.py。"""
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from app.routes.main import get_current_user, role_required
 from app.services import feedback
@@ -40,8 +40,12 @@ def page():
 @feedback_bp.get("/admin/feedback")
 @role_required("admin")
 def admin_list():
+    from app.services import filter_guard
     reports = feedback.all_reports()
-    wanted = request.args.get("status", "")
+    # 12-02 篩選連動：網址帶了不存在的狀態就改回全部並說明（原本無聲顯示 0 則）
+    wanted, note = filter_guard.reconcile(request.args.get("status", "").strip()[:20], set(feedback.STATUSES), label="狀態")
+    if note:
+        flash(note, "warning")
     shown = [r for r in reports if not wanted or r["status"] == wanted]
     return render_template("admin_feedback.html", user=get_current_user(), reports=shown, total=len(reports),
                            statuses=feedback.STATUSES, wanted=wanted, role_names=feedback.ROLE_NAMES,

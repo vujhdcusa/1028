@@ -58,14 +58,16 @@ def page_data():
     # 清單每班顯示學生人數（0 人標警示），並列出本學年度還沒有導師的班級；學年度預填本學年度。
     class_counts = Counter(p.class_name for p in StudentProfile.query.all() if p.class_name)
     current_year = academic_year_of(date.today())
-    advisors = ClassAdvisor.query.order_by(ClassAdvisor.school_year.desc(), ClassAdvisor.class_name).all()
+    from app.services.filter_guard import class_grade_order
+    # 12-02 篩選連動：班級依年級數字排（一、二、三、四、五），不是字面排序
+    advisors = sorted(ClassAdvisor.query.all(), key=lambda a: (-(a.school_year or 0), class_grade_order(a.class_name)))
     covered = {a.class_name for a in advisors if a.school_year == current_year}
     return {
         "advisors": advisors,
         "teachers": User.query.filter(User.id.in_(identities.teacher_ids_subquery()), User.is_active.is_(True))
                     .order_by(User.display_name).all(),  # 2026-11-28 身分組：切到科辦的導師也列出
-        "class_names": sorted(class_counts),
+        "class_names": sorted(class_counts, key=class_grade_order),
         "class_counts": class_counts,
         "current_year": current_year,
-        "classes_without_advisor": sorted(name for name in class_counts if name not in covered),
+        "classes_without_advisor": sorted((name for name in class_counts if name not in covered), key=class_grade_order),
     }

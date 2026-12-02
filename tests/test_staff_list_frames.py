@@ -89,7 +89,8 @@ def test_admin_audit_logs_role_filter_with_counts_and_empty_state():
     html = client.get("/admin/audit-logs").get_data(as_text=True)
     counts = counts_of(bar_of(html))
     # 管理員自己登入也會留一筆紀錄
-    assert counts == {"全部": 6, "學生": 3, "導師": 0, "科辦": 1, "管理者": 1, "系統": 1}
+    # 12-02 篩選連動：0 筆的角色（導師）不列；網址直接帶 role=teacher 時仍保留並說明原因
+    assert counts == {"全部": 6, "學生": 3, "科辦": 1, "管理者": 1, "系統": 1}
     only_students = client.get("/admin/audit-logs?role=student").get_data(as_text=True)
     assert re.search(r'is-current"[^>]*aria-current="true"[^>]*>學生', bar_of(only_students))
     body = only_students.split("<tbody>")[1]

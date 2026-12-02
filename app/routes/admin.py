@@ -224,11 +224,43 @@ def accounts():
     # 角色件數依搜尋文字計算，和清單同口徑
     role_counts = dict(_searched(db.session.query(User.role, func.count(User.id.distinct()))
                                  .select_from(User)).group_by(User.role).all())
+    # 12-02 篩選連動：選「科辦」可再選職稱、選「學生」可再選班級；選項只列搜尋結果裡真的有的（附筆數）。
+    # 網址帶了不成立的組合（例如導師＋科助、科辦＋某班）就改回全部並說明，不無聲地顯示 0 筆。
+    from app.services import filter_guard
+    role_names = {"student": "學生", "teacher": "導師", "staff": "科辦", "admin": "管理員"}
+    job_title = request.args.get("job_title", "").strip()[:30]
+    class_name = request.args.get("class_name", "").strip()[:50]
+    title_counts = dict(_searched(db.session.query(User.job_title, func.count(User.id.distinct())).select_from(User))
+                        .filter(User.role == "staff", User.job_title.isnot(None), User.job_title != "")
+                        .group_by(User.job_title).all()) if role == "staff" else {}
+    class_counts = {}
+    if role == "student":
+        class_query = (db.session.query(StudentProfile.class_name, func.count(User.id.distinct()))
+                       .select_from(User).join(StudentProfile, StudentProfile.user_id == User.id)
+                       .filter(User.role == "student", StudentProfile.class_name.isnot(None), StudentProfile.class_name != ""))
+        if q:
+            like = f"%{q}%"
+            class_query = class_query.filter(or_(
+                User.username.ilike(like), User.display_name.ilike(like), User.email.ilike(like),
+                StudentProfile.student_no.ilike(like), StudentProfile.class_name.ilike(like)))
+        class_counts = dict(class_query.group_by(StudentProfile.class_name).all())
+    parent_text = role_names.get(role, "全部身分") + (f"（搜尋「{q}」）" if q else "")
+    for value, allowed, label in ((job_title, title_counts, "職稱"), (class_name, class_counts, "班級")):
+        _fixed, note = filter_guard.reconcile(value, set(allowed), label=label, parent_text=parent_text)
+        if note:
+            flash(note, "warning")
+    job_title = job_title if job_title in title_counts else ""
+    class_name = class_name if class_name in class_counts else ""
     listing = _searched(User.query)
     if uid:
         listing = listing.filter(User.id == uid)
     if role:
         listing = listing.filter(User.role == role)
+    if job_title:
+        listing = listing.filter(User.job_title == job_title)
+    if class_name:
+        listing = listing.filter(User.id.in_(db.session.query(StudentProfile.user_id)
+                                             .filter(StudentProfile.class_name == class_name)))
     total = listing.count()
     pages = max(1, -(-total // ACCOUNT_PAGE_SIZE))
     try:
@@ -249,6 +281,8 @@ def accounts():
         actor_is_primary=staff_accounts.is_primary_admin(get_current_user()),
         accounts=page_accounts,
         q=q, uid=uid, role=role, role_counts=role_counts, total=total, page=page, pages=pages,
+        job_title=job_title, class_name=class_name, title_counts=title_counts, role_names=role_names,
+        class_options=sorted(class_counts.items(), key=lambda item: filter_guard.class_grade_order(item[0])),
         page_offset=(page - 1) * ACCOUNT_PAGE_SIZE,
         admission_import=session.pop("admission_import", None),
         staff_result=session.pop("staff_account_result", None),
@@ -260,7 +294,8 @@ def accounts():
         reset_result=session.pop("password_reset_result", None),
         student_create=session.pop("student_create_result", None),
         current_year=academic_year_of(date.today()),
-        class_names=sorted({name for (name,) in db.session.query(StudentProfile.class_name).distinct() if name}),
+        class_names=sorted({name for (name,) in db.session.query(StudentProfile.class_name).distinct() if name},
+                           key=filter_guard.class_grade_order),
         mail_ready=email_notify.smtp_ready(),
     )
 
@@ -1297,17 +1332,43 @@ def audit_logs():
 
     from app.services import audit_service, paging
 
+    from app.services import filter_guard
+
     action = request.args.get("action", "").strip()
     role = request.args.get("role", "").strip()
+    if role not in ("student", "teacher", "staff", "admin", "system"):
+        role = ""
     days = request.args.get("days", type=int)
     days = days if days in AUDIT_PERIODS else AUDIT_DEFAULT_DAYS
-    conditions = []
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)  # 資料庫存的是不帶時區的 UTC 時間
+
+    def _period(value):
+        return [AuditLog.created_at >= now_utc - timedelta(days=value)] if value else []
+
+    def _by_role(query):
+        if role == "system":
+            return query.filter(AuditLog.user_id.is_(None))
+        if role:
+            return query.join(User, User.id == AuditLog.user_id).filter(User.role == role)
+        return query
+
+    # 12-02 篩選連動：「動作」只列所選期間、角色裡真的有的；每個動作記下在哪些期間有（data-p-days），
+    # 換期間時瀏覽器端 filter-cascade.js 會藏掉不成立的動作。網址帶了這段期間沒有的動作就改回全部並說明。
+    action_periods = {}
+    for value in AUDIT_PERIODS:
+        for (code,) in _by_role(db.session.query(AuditLog.action).filter(*_period(value))).distinct():
+            action_periods.setdefault(code, []).append(str(value))
+    asked = action
+    action, note = filter_guard.reconcile(
+        action, {code for code, periods in action_periods.items() if str(days) in periods}, label="動作",
+        parent_text="的".join(part for part in (AUDIT_PERIODS[days], AUDIT_ROLE_NAMES.get(role, "")) if part))
+    if note:  # 說明裡用中文動作名稱；沒登記中文名稱的不點名，免得秀出程式代碼
+        named = audit_service.ACTION_LABELS.get(asked)
+        flash(note.replace(f"「{asked}」", f"「{named}」") if named else
+              note.replace(f"「{asked}」不在", "選的動作不在"), "warning")
+    conditions = _period(days)
     if action:
         conditions.append(AuditLog.action == action)
-    if days:
-        # 資料庫存的是不帶時區的 UTC 時間
-        since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
-        conditions.append(AuditLog.created_at >= since)
     base = AuditLog.query.filter(*conditions)
     # 角色件數依「期間、動作」條件計算；沒有對應使用者的紀錄算「系統」
     counts = {"system": 0}
@@ -1316,18 +1377,22 @@ def audit_logs():
                             .filter(*conditions)
                             .group_by(User.role).all()):
         counts["system" if row_role is None else row_role] = total
-    query = base
-    if role == "system":
-        query = query.filter(AuditLog.user_id.is_(None))
-    elif role in ("student", "teacher", "staff", "admin"):
-        query = query.join(User, User.id == AuditLog.user_id).filter(User.role == role)
-    else:
-        role = ""
+    query = _by_role(base)
     paged = paging.paginate(query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()), request.args.get("page"))
-    known = {row[0] for row in db.session.query(AuditLog.action).distinct()}
     params = {key: value for key, value in (("action", action), ("role", role)) if value}
     if days != AUDIT_DEFAULT_DAYS:
         params["days"] = days
+    # 篩完 0 筆：說清楚是哪個條件造成、怎麼放寬
+    empty = None
+    if not paged["items"]:
+        everyone = sum(counts.values())
+        if role and everyone:
+            keep = {key: value for key, value in params.items() if key != "role"}
+            empty = (f"{AUDIT_ROLE_NAMES[role]}在{AUDIT_PERIODS[days]}沒有{('「' + audit_service.label(action) + '」') if action else '操作'}紀錄",
+                     f"全部角色共有 {everyone} 筆。", ("改回全部角色", url_for("admin.audit_logs", **keep)))
+        elif days:
+            empty = (f"{AUDIT_PERIODS[days]}沒有{'這個角色的' if role else ''}操作紀錄", "期間改成「全部」看更早的紀錄。",
+                     ("看全部期間", url_for("admin.audit_logs", days=0, role=role or None)))
     return render_template(
         "admin_audit_logs.html",
         user=get_current_user(),
@@ -1340,7 +1405,10 @@ def audit_logs():
         periods=AUDIT_PERIODS,
         default_days=AUDIT_DEFAULT_DAYS,
         role_counts=counts,
-        actions=sorted(known | set(audit_service.ACTION_LABELS)),
+        actions=sorted(set(action_periods) | ({action} if action else set()),
+                       key=lambda code: (audit_service.label(code), code)),
+        action_periods=action_periods,
+        empty=empty,
         label=audit_service.label,
         target_labels=AUDIT_TARGET_LABELS,
     )
@@ -1349,6 +1417,7 @@ def audit_logs():
 # 操作紀錄的期間選項（天數；0＝全部）。預設最近 7 天（2026-11-30 走查 W03）
 AUDIT_PERIODS = {7: "最近 7 天", 30: "最近 30 天", 0: "全部"}
 AUDIT_DEFAULT_DAYS = 7
+AUDIT_ROLE_NAMES = {"student": "學生", "teacher": "導師", "staff": "科辦", "admin": "管理者", "system": "系統"}
 
 
 # 操作紀錄「對象」欄原本直接顯示程式代碼（package_review #1），管理員看不懂（2026-11-26 走查）

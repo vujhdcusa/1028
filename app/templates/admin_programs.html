@@ -18,7 +18,7 @@
   {# 2026-11-18 四角色實走：一百多個校系全部攤開、沒有搜尋，管理員找不到要改的那一個 #}
   <div class="work-panel program-finder" data-program-finder>
     <label class="field">找校系<input type="search" data-program-query placeholder="學校、科系、志願代碼或招生類別" autocomplete="off"></label>
-    <label class="check-row"><input type="checkbox" data-program-todo> 只看還有「需人工確認」或「待確認」的校系</label>
+    <label class="check-row"><input type="checkbox" data-program-todo> 只看還有「需人工確認」或「待確認」的校系 <b data-program-todo-count></b></label>
     <p class="small muted" data-program-count aria-live="polite">共 {{ programs|length }} 個校系</p>
   </div>
   {% endif %}
@@ -171,6 +171,7 @@
   var query = finder.querySelector("[data-program-query]");
   var todo = finder.querySelector("[data-program-todo]");
   var count = finder.querySelector("[data-program-count]");
+  var todoCount = finder.querySelector("[data-program-todo-count]");
   var cards = Array.prototype.slice.call(document.querySelectorAll("[data-program-card]"));
   function needsWork(card) {
     return card.querySelector(".tag--warn, .tag--danger") !== null
@@ -198,6 +199,21 @@
     var total = cards.length;
     var head = matched === total ? "共 " + total + " 個校系" : "符合 " + matched + " 個，共 " + total + " 個校系";
     count.textContent = shown < matched ? head + "，先列出 " + shown + " 個" : head;
+    // 12-02 篩選連動：勾選框旁顯示「目前搜尋下」還有幾個待處理；篩完 0 個時說清楚是哪個條件造成
+    var withWords = cards.filter(function (card) {
+      var text = card.getAttribute("data-program-text").toLowerCase();
+      return words.every(function (w) { return text.indexOf(w) !== -1; });
+    });
+    var todoN = withWords.filter(needsWork).length;
+    if (todoCount) todoCount.textContent = "（" + todoN + "）";
+    if (!matched) {
+      var said = query.value.trim();
+      if (todo.checked && withWords.length) {
+        count.textContent = (said ? "符合「" + said + "」的 " + withWords.length + " 個校系" : "所有校系") + "都沒有待確認的項目；取消勾選「只看還有待確認」就會列出來。";
+      } else if (said) {
+        count.textContent = "沒有校系符合「" + said + "」，請換個關鍵字（學校、科系、志願代碼或招生類別）。";
+      }
+    }
     moreWrap.hidden = shown >= matched;
     moreBtn.textContent = "顯示更多校系（還有 " + (matched - shown) + " 個）";
   }

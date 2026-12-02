@@ -12,9 +12,9 @@
   </header>
   <nav class="feedback-filter" aria-label="依狀態篩選">
     <a href="{{ url_for('feedback.admin_list') }}"{% if not wanted %} aria-current="true"{% endif %}>全部 {{ total }}</a>
-    {% for s in statuses %}<a href="{{ url_for('feedback.admin_list', status=s) }}"{% if wanted == s %} aria-current="true"{% endif %}>{{ s }} {{ counts[s] }}</a>{% endfor %}
+    {# 12-02 篩選連動：0 則的狀態不列（目前選的保留） #}{% for s in statuses if counts[s] or wanted == s %}<a href="{{ url_for('feedback.admin_list', status=s) }}"{% if wanted == s %} aria-current="true"{% endif %}>{{ s }} {{ counts[s] }}</a>{% endfor %}
   </nav>
-  {% if not reports %}<p class="work-panel">目前沒有{{ wanted or "" }}的回報。</p>{% endif %}
+  {% if not reports %}<p class="work-panel" data-feedback-empty>{% if wanted and total %}目前沒有「{{ wanted }}」的回報；全部共 {{ total }} 則。<a href="{{ url_for('feedback.admin_list') }}">看全部回報</a>{% else %}目前還沒有任何回報。{% endif %}</p>{% endif %}
   <ol class="feedback-list">
     {% for r in reports %}
     <li class="work-panel feedback-item" id="feedback-{{ r.id }}" data-feedback-item="{{ r.id }}">
