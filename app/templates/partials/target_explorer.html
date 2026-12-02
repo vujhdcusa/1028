@@ -246,7 +246,10 @@
     // 12-02 使用者錄影：上層（地區、國立私立、招生管道…）改了，其他欄位已選的值變成 0 筆時改回全部並說明，不留著 0 筆
     function settle(changed) {
       var st = chosen(), lost = [];
-      selects.forEach(function (s) {
+      // 從最下層開始檢查（學校 → 管道等 → 地區），下層改回全部後上層通常就成立，不會一次清掉兩層
+      var order = selects.filter(function (s) { return key(s) === "school"; })
+        .concat(facets.slice().reverse(), selects.filter(function (s) { return key(s) === "region"; }));
+      order.forEach(function (s) {
         if (s === changed || !s.value) { return; }
         var k = key(s);
         var c = rows.filter(function (li) { return valueOf(li, k) === s.value && fits(li, st, k); }).length;
