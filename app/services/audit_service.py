@@ -168,6 +168,7 @@ ACTION_LABELS = {
     "package_exclusion.set": "設定備審不放的資料",
     "package_review.resend_unchanged_blocked": "沒改內容重送被擋下",
     "portfolio.ai_summary_saved": "儲存經歷 AI 摘要",
+    "portfolio.ai_analyze_filled": "小助手讀網址後填入作品欄位",
     "staff.school_email.update": "修改教職員學校信箱",
     "staff.teacher_permission": "調整導師權限開關",
     "student.class_name.update": "修改學生班級",

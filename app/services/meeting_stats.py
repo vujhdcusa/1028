@@ -117,13 +117,26 @@ def _collect(include_absence, grade=None, class_name="", cohort=None):
         return [dict(item) for item in _collect_now(include_absence, grade, class_name, cohort)]
     # 12-02 多人同時使用測試：站剛重開或暫存到期時，很多人同時開會各自重算一次（11 人同時開，互相卡到 47 秒）。
     # 同一時間只讓一個人算，其他人等他算完直接拿結果。
-    with _FACTS_LOCK:
+    # 已經有人在重算、而且手上有剛過期的舊結果：先給舊的，不用排隊等（最多舊 2 分鐘多幾秒）
+    if kept and not _FACTS_LOCK.acquire(blocking=False):
+        return [dict(item) for item in kept[1]]
+    if not kept:
+        _FACTS_LOCK.acquire()
+    try:
         kept = _FACTS_CACHE.get(key)
         if kept and time.monotonic() - kept[0] < FACTS_SECONDS:
             return [dict(item) for item in kept[1]]
         facts = _collect_now(include_absence, grade, class_name, cohort)
         _FACTS_CACHE[key] = (time.monotonic(), facts)
+    finally:
+        _FACTS_LOCK.release()
     return [dict(item) for item in facts]
+
+
+def warm_up():
+    """開站時先把工作台與「達成率與預警」要用的全科統計算好，第一批登入的主任、科助不用等（12-02）。"""
+    for include_absence in (True, False):
+        _collect(include_absence)
 
 
 def _collect_now(include_absence, grade=None, class_name="", cohort=None):
