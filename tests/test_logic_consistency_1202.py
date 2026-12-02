@@ -56,3 +56,27 @@ def test_default_import_year_uses_taiwan_date(monkeypatch):
 
     monkeypatch.setattr(admin, "datetime", FakeDatetime)
     assert admin._default_import_year() == 116
+
+
+def test_teacher_pending_count_matches_roster_after_move_to_favorite(app):
+    """導師工作台「N 份備審等你確認」和學生名單的「等你確認」要一致：學生把校系移回收藏後，
+    那份送審只保留成歷史，名單不再列，工作台件數也不能再算（導師統計只算志願序）。"""
+    from app.models import PackageReview
+    from app.services import teacher_attention
+    from app.services.teacher_export import build_class_overview_rows
+    client = login(app)
+    ids = _programs(app, 2, prefix="RC")
+    for pid in ids:
+        client.post("/student/targets", data={"program_id": pid})
+    with app.app_context():
+        stu = User.query.filter_by(username="stu").one()
+        for pid in ids:
+            db.session.add(PackageReview(student_id=stu.id, rule_version_id=pid, status="pending"))
+        db.session.commit()
+    assert client.post(f"/student/targets/{ids[0]}/to-favorite").status_code == 302
+    with app.app_context():
+        stu = User.query.filter_by(username="stu").one()
+        roster_pending = build_class_overview_rows([stu])[0]["pending"]
+        assert roster_pending == 1
+        assert teacher_attention.review_counts([stu])["pending"] == roster_pending
+
