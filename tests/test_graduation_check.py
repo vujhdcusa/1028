@@ -68,6 +68,18 @@ def test_only_confirmed_certificates_count_and_inputs_are_capped(app):
     assert any("至多採計 1 張" in note for note in status["notes"])
 
 
+def test_counted_certificate_names_show_level_when_name_lacks_it(app):
+    # 僅為測試資料：OCR 辨識的證照名稱不含級別，畢業門檻積木要看得出乙級／丙級
+    student = make_student()
+    add_credential(student, "電腦軟體應用丙級", "丙級")
+    add_credential(student, "電腦軟體應用", "乙級")
+    add_credential(student, "電腦硬體裝修丙級", "丙級")
+
+    status = svc.certificate_status(student)
+
+    assert status["counted"] == ["電腦軟體應用丙級", "電腦軟體應用 乙級", "電腦硬體裝修丙級"]
+
+
 def test_missing_certificates_are_reported(app):
     student = make_student()
     add_credential(student, "電腦軟體應用 丙級", "丙級")
