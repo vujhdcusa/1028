@@ -23,6 +23,9 @@ def session_of(program, channel):
     return "進修部" if "進修" in text else "日間部"
 
 
+NO_GROUP = "不分群類別"
+
+
 def ownership_of(school_name):
     """依校名判斷：國立開頭是「國立」，市立、縣立是「公立」，其他是「私立」（目前資料只有國立與私立）。"""
     name = (school_name or "").strip()
@@ -39,8 +42,10 @@ def program_facets(program, channel, entry_grade):
     return {
         "ownership": ownership_of(getattr(program, "school_name", "")),
         "channel": channel,
-        # 群類別只在和招生管道名稱不同時才有意義（例如技優甄審的「管理類四」）
-        "group": category if category and category != channel else "",
+        # 群類別只在和招生管道名稱不同時才有意義（例如技優甄審的「管理類四」）。
+        # 12-02 使用者：各群類別加起來 79、全部 106 對不上——單獨招生、申請入學這些管道不分群類別，
+        # 歸到「不分群類別」一項，加起來才會等於全部
+        "group": category if category and category != channel else NO_GROUP,
         "grade": entry_grade or "",
         "session": session_of(program, channel),
         "weights": "有加權資料" if program.items else "還沒有加權資料",

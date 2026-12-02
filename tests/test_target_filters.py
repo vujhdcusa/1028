@@ -73,9 +73,9 @@ def test_options_come_from_data_and_single_value_menus_are_skipped():
     options = {o["name"]: o for o in target_filters.build_options(facets)}
 
     assert facets[3]["session"] == "進修部" and facets[1]["session"] == "日間部"
-    assert facets[3]["group"] == ""  # 類別和管道同名就不算群類別
+    assert facets[3]["group"] == "不分群類別"  # 類別和管道同名：歸到「不分群類別」，各群類別加起來才等於全部（12-02）
     assert [c["value"] for c in options["channel"]["choices"]] == ["二技技優甄審", "進修部單獨招生"]
-    assert {c["value"]: c["count"] for c in options["group"]["choices"]} == {"管理類四": 1, "電機類": 1}
+    assert {c["value"]: c["count"] for c in options["group"]["choices"]} == {"管理類四": 1, "電機類": 1, "不分群類別": 1}
     assert {c["value"]: c["count"] for c in options["weights"]["choices"]} == {"有加權資料": 2, "還沒有加權資料": 1}
     assert "grade" not in options  # 沒有插入年級的資料，不顯示這個選單
 
