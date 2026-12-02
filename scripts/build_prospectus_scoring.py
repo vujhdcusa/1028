@@ -597,6 +597,81 @@ def render_webp(pdf_path, page_no, rect, out_path):
     return full_page
 
 
+def render_clips(pdf_path, clips, out_path):
+    """把一個或多個 (頁碼, (x0, y0, x1, y1)) 範圍裁下來，上下拼成一張（例如表頭在上一頁、或只取表頭＋本系那一列）。"""
+    import pymupdf
+    from PIL import Image
+
+    doc = pymupdf.open(pdf_path)
+    images = []
+    for page_no, clip in clips:
+        page = doc[page_no - 1]
+        pix = page.get_pixmap(matrix=pymupdf.Matrix(2, 2), clip=pymupdf.Rect(*clip) & page.rect)
+        images.append(Image.open(io.BytesIO(pix.tobytes("png"))).convert("RGB"))
+    gap = 12 if len(images) > 1 else 0
+    merged = Image.new("RGB", (max(i.width for i in images), sum(i.height for i in images) + gap * (len(images) - 1)), "white")
+    y = 0
+    for image in images:
+        merged.paste(image, (0, y))
+        y += image.height + gap
+    if merged.width > MAX_WIDTH:
+        merged = merged.resize((MAX_WIDTH, round(merged.height * MAX_WIDTH / merged.width)), Image.LANCZOS)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    merged.save(out_path, "WEBP", quality=WEBP_QUALITY, method=6)
+
+
+# 2026-12-02 驗收：逐張看圖後，自動裁切範圍不對的校系改用人工指定範圍（座標單位是 PDF 點，頁碼是 PDF 實際頁序）
+_CYUT_CLIPS = [(10, (54, 42, 544, 90)), (10, (54, 437, 544, 811))]
+_CYUT_NOTE = "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
+_UST_CLIPS = [(4, (24, 122, 571, 188)), (5, (24, 516, 571, 649))]
+_UST_NOTE = "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重"
+_USC_GROUP_NOTE = "同一張表各系共用右側附註，寫明「書面審查(100%)」"
+MANUAL_CROPS = {
+    "TRF-USC-ITM-2|115": {"clips": [(18, (30, 36, 566, 477))], "note": _USC_GROUP_NOTE + "；配分在同一頁，下一頁是考試時間表，不是跨頁"},
+    "TRF-USC-ITM-3|115": {"clips": [(18, (30, 36, 566, 477))], "note": _USC_GROUP_NOTE + "；配分在同一頁，下一頁是考試時間表，不是跨頁"},
+    "TRF-USC-SSM-2|115": {"clips": [(17, (30, 36, 566, 72)), (17, (30, 622, 566, 790))], "note": "截表頭＋國際企業、智慧服務管理兩個學程（共用附註「書面審查(100%)」）"},
+    "TRF-USC-SSM-3|115": {"clips": [(17, (30, 36, 566, 72)), (17, (30, 622, 566, 790))], "note": "截表頭＋國際企業、智慧服務管理兩個學程（共用附註「書面審查(100%)」）"},
+    "TRF-NTU-LIS-2|115": {"clips": [(24, (33, 49, 300, 770))], "note": "同頁左右兩系，只截左邊圖書資訊學系；筆試 100%"},
+    "TRF-NTU-CSIE-2|115": {"clips": [(41, (299, 49, 568, 770))], "note": "同頁左右兩系，只截右邊資訊工程學系"},
+    "TRF-NCHU-CSIE-2|115": {"clips": [(25, (54, 326, 548, 545))]},
+    "TRF-CCU-CSIE-2|115": {"clips": [(25, (54, 544, 548, 762))]},
+    "TRF-NCU-IM-2|115": {"clips": _UST_CLIPS, "note": _UST_NOTE},
+    "TRF-NCCU-CS-2|115": {"clips": _UST_CLIPS, "note": _UST_NOTE},
+    "TRF-NCCU-CS-3|115": {"clips": _UST_CLIPS, "note": _UST_NOTE},
+    "TRF-NTHU-CS-2|115": {"clips": _UST_CLIPS, "note": _UST_NOTE},
+    "TRF-CYUT-IM-W-2|115": {"clips": _CYUT_CLIPS, "note": _CYUT_NOTE},
+    "TRF-CYUT-DM-W-2|115": {"clips": _CYUT_CLIPS, "note": _CYUT_NOTE},
+    "TRF-CYUT-IE-W-2|115": {"clips": _CYUT_CLIPS, "note": _CYUT_NOTE},
+    "TRF-CYUT-AI-W-2|115": {"clips": _CYUT_CLIPS, "note": _CYUT_NOTE},
+    "TRF-CYUT-IC-W-2|115": {"clips": _CYUT_CLIPS, "note": _CYUT_NOTE},
+    "TRF-NIU-CSIE-2|115": {"clips": [(13, (33, 40, 556, 170))]},
+    "TRF-NIU-CSIE-W-2|115": {"clips": [(11, (49, 52, 569, 140)), (12, (49, 215, 569, 266))], "note": "表頭在上一頁，上下拼成一張"},
+    "TRF-NIU-CSIE-3|115": {"clips": [(13, (33, 224, 556, 312)), (14, (33, 407, 556, 457))], "note": "表頭在上一頁，上下拼成一張"},
+    "TRF-TKU-AI-W-2|115": {"clips": [(14, (36, 101, 560, 141)), (14, (36, 722, 560, 774))], "note": "截表頭＋本系那一列"},
+    "TRF-TKU-CSIE-W-2|115": {"clips": [(16, (36, 55, 560, 180))]},
+    "TRF-TKU-IM-W-2|115": {"clips": [(17, (36, 55, 560, 95)), (17, (36, 327, 560, 413))], "note": "截表頭＋本系那一列"},
+    "TRF-NCYU-IM-W-2|115": {"clips": [(18, (53, 41, 563, 103.5)), (18, (53, 456, 563, 618))], "note": "截表頭＋本系那一列"},
+    "TRF-NDHU-IM-W-2|115": {"clips": [(20, (40, 40, 556, 294))]},
+    "TRF-THU-CSIE-W-2|115": {"clips": [(24, (54, 287, 541, 444))]},
+    "TRF-NUTC-IM-N-2|115": {"clips": [(13, (90, 74, 548, 222)), (13, (90, 504, 548, 533))], "note": "截項目說明與表頭＋本系那一列（四技二年級欄）"},
+    "TRF-NUTC-CSIE-N-2|115": {"clips": [(13, (90, 74, 548, 222)), (13, (90, 556, 548, 585))], "note": "截項目說明與表頭＋本系那一列（四技二年級欄）"},
+    "NIGHT-TKM-BA|115": {"clips": [(12, (70, 108, 550, 304))]},
+    "NIGHT-HDUT-CSIE|115": {"clips": [(9, (55, 715, 540, 784))]},
+    "DAY-YT-IM|115": {"clips": [(9, (55, 384, 541, 672))]},
+    "DAY-YT-BA|115": {"clips": [(9, (55, 384, 541, 672))]},
+}
+# 配分寫法和系統不同、要在畫面說明的校系（2026-12-02 資料代理報告第 4 節）
+_MUST_NOTE = ("簡章寫「學業成績（總分 100 分）」「書面資料審查成績（總分 100 分）」，總成績＝兩項相加，"
+              "等於各占一半，和系統的 50%／50% 相同")
+EXTRA_NOTES = {
+    "NIGHT-MUST-IM|115": _MUST_NOTE,
+    "NIGHT-MUST-IEM|115": _MUST_NOTE,
+    "NIGHT-MUST-BA|115": _MUST_NOTE,
+    "DAY-NTUB-11507|115": ("北商總成績＝統測 25%＋書面資料審查 75%（見截圖紅框）；系統的「書面資料審查 100%」是書審內部比例，"
+                           "簡章沒有再細分書審項目"),
+}
+
+
 # ---------------------------------------------------------------- 5. 主流程
 
 def locate(program, pages, printed_map):
@@ -730,19 +805,37 @@ def build(only=None, skip_download=False, pdf_dir=None, refresh=False):
                 missing = [f"{n} {w}%" for n, w in program["items"] if not weight_found(page.text, w)]                     or [f"{n} {w}%（細項 {'、'.join(map(str, sub_weights(program)))}%）" for n, w in program["items"]]
                 notes.append("頁面上找不到配分：" + "；".join(missing))
             pdf_page = pymupdf.open(pdf_path)[page.page_no - 1]
-            rect = crop_rect(page, program, rects[page.page_no - 1], table_boxes(pdf_page), horizontal_lines(pdf_page))
             filename = f"{re.sub(r'[^0-9A-Za-z_-]', '_', program['code'])}_{program['year']}.webp"
-            if render_webp(pdf_path, page.page_no, rect, IMAGE_DIR / filename):
-                notes.append("找不到配分表位置，存整頁")
+            manual = MANUAL_CROPS.get(key)
+            if manual:
+                # 人工指定裁切範圍（自動裁切判斷錯的校系；2026-12-02 驗收逐張看圖後補）
+                clip_pages = {pg for pg, _ in manual["clips"]}
+                assert page.page_no in clip_pages, f"{key} 手動裁切沒有包含找到的第 {page.page_no} 頁"
+                render_clips(pdf_path, manual["clips"], IMAGE_DIR / filename)
+                rect = None
+                inside = []
+                doc_m = pymupdf.open(pdf_path)
+                for pg, clip in manual["clips"]:
+                    inside += [unicodedata.normalize("NFKC", w[4])
+                               for w in doc_m[pg - 1].get_text("words", clip=pymupdf.Rect(*clip))]
+            else:
+                rect = crop_rect(page, program, rects[page.page_no - 1], table_boxes(pdf_page), horizontal_lines(pdf_page))
+                if render_webp(pdf_path, page.page_no, rect, IMAGE_DIR / filename):
+                    notes.append("找不到配分表位置，存整頁")
+                inside = [unicodedata.normalize("NFKC", w[4]) for w in page.words if _inside(w[:4], rect, pad=0)] if rect else []
             if not dept_hit:
                 notes.append("頁面上沒有系名（可能是全校共用的計分方式，請對照）")
             weights = [w for _, w in program["items"]] + sub_weights(program)
-            if rect and weights:
-                inside = [unicodedata.normalize("NFKC", w[4]) for w in page.words if _inside(w[:4], rect, pad=0)]
+            if (rect or manual) and weights:
                 if not any(weight_found(t, w, strict=True) for t in inside for w in weights):
-                    notes.append("截圖範圍內看不到配分數字，請開原頁核對")
+                    if key not in EXTRA_NOTES:
+                        notes.append("截圖範圍內看不到配分數字，請開原頁核對")
                     if entry["confidence"] == "high":
                         entry["confidence"] = "medium"
+            if manual and manual.get("note"):
+                notes.append(manual["note"])
+            if key in EXTRA_NOTES:
+                notes.append(EXTRA_NOTES[key])
             entry["image"] = f"img/prospectus/{filename}"
             entry["note"] = "；".join(notes)
         result[key] = entry

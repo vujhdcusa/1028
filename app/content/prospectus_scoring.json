@@ -1042,7 +1042,7 @@
   "image": "img/prospectus/NIGHT-MUST-IM_115.webp",
   "confidence": "low",
   "weights_match": false,
-  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績（證照、社團幹部、競賽、語文、作品、自傳、推薦信等） 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績（證照、社團幹部、競賽、語文、作品、自傳、推薦信等） 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；簡章寫「學業成績（總分 100 分）」「書面資料審查成績（總分 100 分）」，總成績＝兩項相加，等於各占一半，和系統的 50%／50% 相同"
  },
  "NIGHT-HDUT-CSIE|115": {
   "school": "宏國德霖科技大學",
@@ -1196,7 +1196,7 @@
   "image": "img/prospectus/NIGHT-MUST-IEM_115.webp",
   "confidence": "low",
   "weights_match": false,
-  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；簡章寫「學業成績（總分 100 分）」「書面資料審查成績（總分 100 分）」，總成績＝兩項相加，等於各占一半，和系統的 50%／50% 相同"
  },
  "NIGHT-MUST-BA|115": {
   "school": "明新科技大學",
@@ -1207,7 +1207,7 @@
   "image": "img/prospectus/NIGHT-MUST-BA_115.webp",
   "confidence": "low",
   "weights_match": false,
-  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "頁面上找不到配分：學業成績 50%；書面資料審查成績 50%；頁面上沒有系名（可能是全校共用的計分方式，請對照）；簡章寫「學業成績（總分 100 分）」「書面資料審查成績（總分 100 分）」，總成績＝兩項相加，等於各占一半，和系統的 50%／50% 相同"
  },
  "DAY-YT-IM|115": {
   "school": "國立雲林科技大學",
@@ -1262,7 +1262,7 @@
   "image": "img/prospectus/DAY-NTUB-11507_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "北商總成績＝統測 25%＋書面資料審查 75%（見截圖紅框）；系統的「書面資料審查 100%」是書審內部比例，簡章沒有再細分書審項目"
  },
  "DAY-YT-BA|115": {
   "school": "國立雲林科技大學",
@@ -1317,7 +1317,7 @@
   "image": "img/prospectus/TRF-NTU-CSIE-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "同頁左右兩系，只截右邊資訊工程學系"
  },
  "TRF-NCHU-CSIE-2|115": {
   "school": "國立中興大學",
@@ -1361,7 +1361,7 @@
   "image": "img/prospectus/TRF-NTU-LIS-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": "找不到配分表位置，存整頁"
+  "note": "同頁左右兩系，只截左邊圖書資訊學系；筆試 100%"
  },
  "TRF-CCU-CSIE-2|115": {
   "school": "國立中正大學",
@@ -1416,7 +1416,7 @@
   "image": "img/prospectus/TRF-NCU-IM-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重"
  },
  "TRF-NCCU-CS-2|115": {
   "school": "國立政治大學",
@@ -1427,7 +1427,7 @@
   "image": "img/prospectus/TRF-NCCU-CS-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重"
  },
  "TRF-NCCU-CS-3|115": {
   "school": "國立政治大學",
@@ -1438,7 +1438,7 @@
   "image": "img/prospectus/TRF-NCCU-CS-3_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重"
  },
  "TRF-NTHU-CS-2|115": {
   "school": "國立清華大學",
@@ -1449,7 +1449,7 @@
   "image": "img/prospectus/TRF-NTHU-CS-2_115.webp",
   "confidence": "medium",
   "weights_match": null,
-  "note": ""
+  "note": "台聯大轉學考採筆試，沒有書審配分；截圖是第 1 頁表頭＋第 2 頁 A4 組 401～406 列，括號內是考科權重"
  },
  "TRF-YZU-CSIE-W-2|115": {
   "school": "元智大學",
@@ -1603,7 +1603,7 @@
   "image": "img/prospectus/TRF-NIU-CSIE-3_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "表頭在上一頁，上下拼成一張"
  },
  "TRF-NIU-CSIE-W-2|115": {
   "school": "國立宜蘭大學",
@@ -1614,7 +1614,7 @@
   "image": "img/prospectus/TRF-NIU-CSIE-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "表頭在上一頁，上下拼成一張"
  },
  "TRF-CYUT-IM-W-2|115": {
   "school": "朝陽科技大學",
@@ -1625,7 +1625,7 @@
   "image": "img/prospectus/TRF-CYUT-IM-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
  },
  "TRF-CYUT-DM-W-2|115": {
   "school": "朝陽科技大學",
@@ -1636,7 +1636,7 @@
   "image": "img/prospectus/TRF-CYUT-DM-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
  },
  "TRF-CYUT-IE-W-2|115": {
   "school": "朝陽科技大學",
@@ -1647,7 +1647,7 @@
   "image": "img/prospectus/TRF-CYUT-IE-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
  },
  "TRF-CYUT-AI-W-2|115": {
   "school": "朝陽科技大學",
@@ -1658,7 +1658,7 @@
   "image": "img/prospectus/TRF-CYUT-AI-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
  },
  "TRF-CYUT-IC-W-2|115": {
   "school": "朝陽科技大學",
@@ -1669,7 +1669,7 @@
   "image": "img/prospectus/TRF-CYUT-IC-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "截表頭與資訊學院聯合招生整塊（各系組共用「歷年成績 40%＋個人表現資料 60%」）"
  },
  "TRF-TKU-AI-W-2|115": {
   "school": "淡江大學",
@@ -1680,7 +1680,7 @@
   "image": "img/prospectus/TRF-TKU-AI-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "截表頭＋本系那一列"
  },
  "TRF-TKU-CSIE-W-2|115": {
   "school": "淡江大學",
@@ -1702,7 +1702,7 @@
   "image": "img/prospectus/TRF-TKU-IM-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "截表頭＋本系那一列"
  },
  "TRF-NCYU-IM-W-2|115": {
   "school": "國立嘉義大學",
@@ -1713,7 +1713,7 @@
   "image": "img/prospectus/TRF-NCYU-IM-W-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "截表頭＋本系那一列"
  },
  "TRF-NDHU-IM-W-2|115": {
   "school": "國立東華大學",
@@ -1790,7 +1790,7 @@
   "image": "img/prospectus/TRF-USC-ITM-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "同一張表各系共用右側附註，寫明「書面審查(100%)」；配分在同一頁，下一頁是考試時間表，不是跨頁"
  },
  "TRF-USC-ITM-3|115": {
   "school": "實踐大學",
@@ -1801,7 +1801,7 @@
   "image": "img/prospectus/TRF-USC-ITM-3_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": "截圖範圍內看不到配分數字，請開原頁核對"
+  "note": "同一張表各系共用右側附註，寫明「書面審查(100%)」；配分在同一頁，下一頁是考試時間表，不是跨頁"
  },
  "TRF-USC-SSM-2|115": {
   "school": "實踐大學",
@@ -1812,7 +1812,7 @@
   "image": "img/prospectus/TRF-USC-SSM-2_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "截表頭＋國際企業、智慧服務管理兩個學程（共用附註「書面審查(100%)」）"
  },
  "TRF-USC-SSM-3|115": {
   "school": "實踐大學",
@@ -1823,7 +1823,7 @@
   "image": "img/prospectus/TRF-USC-SSM-3_115.webp",
   "confidence": "medium",
   "weights_match": true,
-  "note": ""
+  "note": "截表頭＋國際企業、智慧服務管理兩個學程（共用附註「書面審查(100%)」）"
  },
  "TRF-SHU-IM-2|115": {
   "school": "世新大學",
@@ -1889,7 +1889,7 @@
   "image": "img/prospectus/TRF-NUTC-IM-N-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "截項目說明與表頭＋本系那一列（四技二年級欄）"
  },
  "TRF-NUTC-CSIE-N-2|115": {
   "school": "國立臺中科技大學",
@@ -1900,7 +1900,7 @@
   "image": "img/prospectus/TRF-NUTC-CSIE-N-2_115.webp",
   "confidence": "high",
   "weights_match": true,
-  "note": ""
+  "note": "截項目說明與表頭＋本系那一列（四技二年級欄）"
  },
  "_technical_bonus|116": {
   "school": "技專校院招生委員會聯合會",
