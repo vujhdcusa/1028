@@ -175,8 +175,33 @@
   // 下面篩選選單改了「國立或私立」，地圖這邊跟著切
   document.addEventListener("target-filter:refresh", function () {
     var menuOwn = document.querySelector('select[data-filter-key="ownership"]');
-    if (menuOwn && menuOwn.value !== state.own) { apply({ region: state.region, school: state.school, own: menuOwn.value }, false); }
+    // 12-02：篩選選單把學校改回全部（國立私立、管道改了、原本的學校沒有校系）時，地圖也跟著放掉那所學校
+    var menuSchool = document.querySelector("[data-filter-school]");
+    var school = menuSchool ? menuSchool.value : state.school;
+    if (menuOwn && menuOwn.value !== state.own) { apply({ region: state.region, school: school, own: menuOwn.value }, school !== state.school); }
+    else if (school !== state.school) { apply({ region: state.region, school: school }, true); }
+    syncSchools();
   });
+  // 12-02 使用者錄影：關鍵字、招生管道等篩完，地圖旁的學校選單與清單仍列出沒有校系的學校，選了是 0 筆。
+  // 這裡依排行裡還剩的校系（關鍵字由伺服器篩、管道等由篩選選單標 data-filter-off）把沒有校系的學校藏起來；正在選的那所保留。
+  function hasRows(name) {
+    var rows = document.querySelectorAll("[data-ranking-list] > li[data-region]");
+    if (!rows.length) { return true; }
+    return Array.prototype.some.call(rows, function (li) { return li.getAttribute("data-school") === name && !li.hasAttribute("data-filter-off"); });
+  }
+  function syncSchools() {
+    var select = root.querySelector("[data-school-select]");
+    Array.prototype.forEach.call(select.options, function (o) {
+      if (o.value) { o.hidden = !(fits(o) && hasRows(o.value)) && o.value !== state.school; }
+    });
+    var list = root.querySelector("[data-school-list]"), count = 0;
+    list.querySelectorAll(".school-list__item").forEach(function (li) {
+      var link = li.querySelector("[data-school-link]");
+      var on = fits(li) && (!link || hasRows(link.getAttribute("data-school-link")));
+      li.hidden = !on; if (on) { count += 1; }
+    });
+    list.querySelector("[data-list-count]").textContent = count;
+  }
   function fits(el) {  // 地區與國立／私立都符合才顯示
     return (!state.region || el.getAttribute("data-region") === state.region) &&
            (!state.own || el.getAttribute("data-own") === state.own);
@@ -324,6 +349,7 @@
     if (menuRegion) { menuRegion.value = state.region; }
     if (menuSchool) { menuSchool.value = state.school; }
     filterRanking();
+    syncSchools();
     if (push === true) {
       var url = new URL(window.location.href);
       url.searchParams.delete("program_id");
@@ -353,7 +379,11 @@
       // 先改下面篩選選單的「國立或私立」（校系清單一起篩），再更新地圖；順序反過來，選單重新整理時會把地圖切回去
       var menuOwn = document.querySelector('select[data-filter-key="ownership"]');
       if (menuOwn && menuOwn.value !== ownValue) { menuOwn.value = ownValue; menuOwn.dispatchEvent(new Event("change", { bubbles: true })); }
-      apply({ region: state.region, school: "", own: ownValue }, true);
+      // 12-02：已選的學校還符合新的國立／私立就保留（不符合的，上面篩選選單會改回全部學校並說明）
+      var keepSchool = Array.prototype.some.call(root.querySelectorAll(".school-map__pin"), function (p) {
+        return p.getAttribute("data-school") === state.school && (!ownValue || p.getAttribute("data-own") === ownValue);
+      }) ? state.school : "";
+      apply({ region: state.region, school: keepSchool, own: ownValue }, true);
       return;
     }
     if (region) { event.preventDefault(); apply({ region: region.getAttribute("data-region-button"), school: "" }, true); }

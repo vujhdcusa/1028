@@ -1,0 +1,113 @@
+"""二技找學校篩選連動（2026-12-02 使用者錄影：關鍵字＋國立＋北部，學校選單仍列幾十所「（0）」）。僅為測試資料。
+
+伺服器保底：網址帶著互相矛盾的地區、學校、單一校系、關鍵字時，下一層改回「全部」並在篩選區說明；
+「直接找一個校系」的選項帶 data-p-* 給 filter-cascade.js 即時縮小。
+"""
+import html
+import re
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from app import create_app
+from app.extensions import db
+from app.models import AdmissionProgram, StudentProfile, User
+from app.services import school_directory
+from app.services.admission_service import import_seed_programs
+from app.services.journey_service import academic_year_of
+
+CONTENT = Path(__file__).resolve().parents[1] / "app" / "content"
+NTUNHS = "國立臺北護理健康大學"   # 北部
+NKUST = "國立高雄科技大學"         # 南部
+
+
+@pytest.fixture()
+def client(tmp_path):
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "UPLOAD_FOLDER": str(tmp_path)})
+    with app.app_context():
+        db.create_all()
+        import_seed_programs()
+        import_seed_programs(CONTENT / "admission_demo_national_116.csv")
+        import_seed_programs(CONTENT / "admission_demo_night_private_115.csv")
+        import_seed_programs(CONTENT / "admission_demo_dayapply_115.csv")
+        school_directory.import_defaults()
+        user = User(username="stu", display_name="測試學生", role="student")
+        user.set_password("pw")
+        db.session.add(user)
+        db.session.flush()
+        db.session.add(StudentProfile(user_id=user.id, student_no="113534999", class_name="資管科三甲",
+                                      admission_year=academic_year_of(date.today()) - 2))
+        db.session.commit()
+        client = app.test_client()
+        client.post("/login", data={"username": "stu", "password": "pw"})
+        client.ids = {name: [p.id for p in AdmissionProgram.query.filter_by(school_name=name, status="published")]
+                      for name in (NTUNHS, NKUST)}
+        yield client
+
+
+def page(client, **args):
+    return html.unescape(client.get("/student/targets", query_string={"track": "twotech", **args}).get_data(as_text=True))
+
+
+def note(text):
+    match = re.search(r'<p class="small filter-cascade__note" data-explorer-note[^>]*>([^<]*)</p>', text)
+    return match.group(1) if match else None
+
+
+def selected(text, name):
+    block = re.search(rf'<select name="{name}"[^>]*>(.*?)</select>', text, re.S).group(1)
+    match = re.search(r'<option value="([^"]*)"[^>]*\sselected', block)
+    return match.group(1) if match else ""
+
+
+def test_school_outside_region_is_reset_with_note(client):
+    text = page(client, region="北部", school=NKUST)
+    assert selected(text, "school") == ""
+    assert selected(text, "region") == "北部"
+    assert note(text) == f"學校已改回「全部」：「{NKUST}」不在「北部」裡。"
+
+
+def test_recording_case_keyword_ownership_region_stays_consistent(client):
+    # 使用者錄影的網址：關鍵字＋國立＋北部，三個條件不矛盾 → 不改、不說明，北護的校系都在
+    text = page(client, q=NTUNHS, ownership="國立", region="北部")
+    assert note(text) in ("", None)
+    assert selected(text, "region") == "北部"
+    assert f'data-school="{NTUNHS}"' in text
+
+
+def test_region_contradicting_keyword_is_reset(client):
+    text = page(client, q=NTUNHS, region="南部")
+    assert selected(text, "region") == ""
+    assert "地區已改回「全部」：「南部」不在「關鍵字 " + NTUNHS + " 找到的校系」裡。" == note(text)
+
+
+def test_program_contradicting_keyword_or_school_is_reset(client):
+    pid = client.ids[NKUST][0]
+    text = page(client, q=NTUNHS, program_id=pid)
+    assert selected(text, "program_id") == ""
+    assert note(text).startswith("直接找一個校系已改回「全部」：「國立高雄科技大學")
+    text = page(client, school=NTUNHS, program_id=pid)
+    assert selected(text, "program_id") == ""
+    assert "直接找一個校系已改回「全部」" in note(text)
+    # 不矛盾的組合照舊
+    ok = client.ids[NTUNHS][0]
+    text = page(client, school=NTUNHS, program_id=ok)
+    assert selected(text, "program_id") == str(ok) and note(text) in ("", None)
+
+
+def test_program_menu_lists_only_keyword_matches_with_cascade_attributes(client):
+    text = page(client, q=NTUNHS)
+    block = re.search(r'<select name="program_id"([^>]*)>(.*?)</select>', text, re.S)
+    assert 'data-cascade-parent="region school' in block.group(1)
+    options = re.findall(r'<option value="(\d+)"([^>]*)>', block.group(2))
+    assert options and {int(v) for v, _ in options} <= set(client.ids[NTUNHS])  # 只列二技分頁裡北護的校系
+    assert all(f'data-p-school="{NTUNHS}"' in attrs and 'data-p-region="北部"' in attrs and 'data-p-ownership="國立"' in attrs
+               for _, attrs in options)
+
+
+def test_zero_result_message_names_the_conditions(client):
+    text = page(client, q="不存在的科系名稱")
+    assert "關鍵字「不存在的科系名稱」" in text and "找不到校系" in text
+    text = page(client)
+    assert "data-filter-empty-why" in text

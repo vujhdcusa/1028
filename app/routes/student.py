@@ -44,7 +44,7 @@ from app.services.activity_fit import build_activity_fit
 from app.services.admission_service import published_programs
 from app.services.gap_service import ALL_LABELS, READINESS_BASE, analyze_gap, chapter_order, student_evidence
 from app.services.admission_links import admission_links, load_school_links
-from app.services import school_directory, target_filters
+from app.services import filter_guard, school_directory, target_filters
 from app.services import pathways as pathways_service
 from app.services.ai_gateway import ready as gateway_ai_ready
 from app.services.ai_catalog import enabled as ai_catalog_enabled
@@ -2273,36 +2273,75 @@ def target_list():
         programs = [p for p in programs if is_home_major(p)]
     elif major_filter == "other":
         programs = [p for p in programs if not is_home_major(p)]
-    if program_filter:
-        programs = [p for p in programs if str(p.id) == program_filter]
     # 依地區、學校找（2026-11-13 導師：選校系要分北中南）：地圖與區域按鈕用篩選前的校系，才看得到全部學校
     schools = school_directory.by_name()
-    map_points = school_directory.map_points(programs, schools)
     region_filter = request.args.get("region", "")
     region_filter = region_filter if region_filter in school_directory.REGIONS else ""
     school_filter = request.args.get("school", "").strip()
     school_filter = school_filter if school_filter in schools else ""
-    region_counts = {region: sum(1 for point in map_points if point["region"] == region)
-                     for region in school_directory.REGIONS}
-    # 2026-11-13 使用者：地圖每點一次就卡一下（整頁重載）。排行改成全部送到瀏覽器、依地區／學校先隱藏，
-    # 點地圖時由 school_map.html 的腳本直接切換，不再換頁；沒有 JavaScript 時 hidden 屬性一樣篩得對。
-    program_region = {p.id: schools[p.school_name].region if p.school_name in schools else "" for p in programs}
-    map_hidden_ids = {p.id for p in programs
-                      if (region_filter and program_region[p.id] != region_filter)
-                      or (school_filter and p.school_name != school_filter)}
+    program_region = {p.id: schools[p.school_name].region if p.school_name in schools else "" for p in program_options}
     # B22 篩選選單（2026-11-16 使用者要求）：選項來自這個分頁的全部校系；和地區、學校一樣先隱藏，瀏覽器端可即時切換
     program_facets = {p.id: target_filters.program_facets(p, channels[p.id], entry_grades[p.id])
                       for p in program_options}
     filter_options = target_filters.build_options(program_facets)
     filter_values = target_filters.parse(request.args, filter_options)
+    search_query = request.args.get("q", "").strip()[:60]
+    needle = "".join(search_query.split()).lower()
+
+    def matches_query(program):
+        return not needle or needle in "".join(
+            f"{program.school_name}{program.department_name}{channels[program.id]}{program.admission_category or ''}".split()).lower()
+
+    # 12-02 篩選連動（使用者錄影：關鍵字＋國立＋北部，學校仍列幾十所、選了變 0 筆）：網址或舊書籤帶來互相矛盾的條件時，
+    # 下一層改回「全部」並說一句為什麼，不要無聲地顯示 0 筆。順序：關鍵字 → 地區 → 招生管道 → 群類別 → 學校 → 單一校系。
+    filter_notes = []
+    pool = [p for p in programs if matches_query(p)]
+    if search_query and pool and region_filter:
+        region_filter, note = filter_guard.reconcile(region_filter, {program_region[p.id] for p in pool},
+                                                     label="地區", parent_text=f"關鍵字 {search_query} 找到的校系")
+        filter_notes.append(note)
+    if filter_values.get("channel") and filter_values.get("group"):
+        groups = {program_facets[p.id]["group"] for p in program_options
+                  if program_facets[p.id]["channel"] == filter_values["channel"]}
+        _, note = filter_guard.reconcile(filter_values["group"], groups, label="群類別", parent_text=filter_values["channel"])
+        if note:
+            filter_values.pop("group")
+            filter_notes.append(note)
+    fitting = [p for p in pool
+               if (not region_filter or program_region[p.id] == region_filter)
+               and target_filters.matches(program_facets[p.id], filter_values)]
+    upper = "、".join([*([f"關鍵字 {search_query}"] if search_query else []), *([region_filter] if region_filter else []),
+                      *filter_values.values()])
+    if school_filter and fitting:
+        school_filter, note = filter_guard.reconcile(school_filter, {p.school_name for p in fitting},
+                                                     label="學校", parent_text=upper)
+        filter_notes.append(note)
+    if program_filter:
+        chosen = next(p for p in program_options if str(p.id) == program_filter)
+        if program_filter not in {str(p.id) for p in fitting if not school_filter or p.school_name == school_filter}:
+            conditions = [upper, school_filter, {"home": "本科系", "other": "非本科系"}.get(major_filter, "")]
+            _, note = filter_guard.reconcile(f"{chosen.school_name} {chosen.department_name}", set(), label="直接找一個校系",
+                                             parent_text="、".join(c for c in conditions if c))
+            program_filter = ""
+            filter_notes.append(note)
+    filter_notes = [note for note in filter_notes if note]
+    # 「直接找一個校系」只列在關鍵字、本科系條件下找得到的校系（地區、學校等由瀏覽器端 filter-cascade.js 即時縮小）
+    program_choice_ids = {p.id for p in pool}
+    if program_filter:
+        programs = [p for p in programs if str(p.id) == program_filter]
+    map_points = school_directory.map_points(programs, schools)
+    region_counts = {region: sum(1 for point in map_points if point["region"] == region)
+                     for region in school_directory.REGIONS}
+    # 2026-11-13 使用者：地圖每點一次就卡一下（整頁重載）。排行改成全部送到瀏覽器、依地區／學校先隱藏，
+    # 點地圖時由 school_map.html 的腳本直接切換，不再換頁；沒有 JavaScript 時 hidden 屬性一樣篩得對。
+    map_hidden_ids = {p.id for p in programs
+                      if (region_filter and program_region[p.id] != region_filter)
+                      or (school_filter and p.school_name != school_filter)}
     filter_hidden_ids = {p.id for p in programs if not target_filters.matches(program_facets[p.id], filter_values)}
     hidden_program_ids = map_hidden_ids | filter_hidden_ids
     school_card = next((point for point in map_points if point["school"].name == school_filter), None)
-    search_query = request.args.get("q", "").strip()[:60]
     if search_query:
-        needle = "".join(search_query.split()).lower()
-        programs = [p for p in programs
-                    if needle in "".join(f"{p.school_name}{p.department_name}{channels[p.id]}{p.admission_category or ''}".split()).lower()]
+        programs = [p for p in programs if matches_query(p)]
 
     programs.sort(key=readiness_order)
     home_program_ids = {p.id for p in programs if is_home_major(p)}
@@ -2363,6 +2402,8 @@ def target_list():
         gap_hints={p.id: target_filters.gap_hint(gaps[p.id]) for p in programs},
         filter_options=filter_options,
         filter_values=filter_values,
+        filter_notes=filter_notes,
+        program_choice_ids=program_choice_ids,
         map_data=school_directory.map_client_data(map_points, channels, track),
         region_filter=region_filter,
         school_filter=school_filter,
