@@ -875,7 +875,11 @@ CREDENTIAL_WORDS = ("技術士", "證書", "證照", "檢定", "合格", "證號
                     "甲級", "乙級", "丙級", "Certificate", "CERTIFICATE")
 
 
-ID_CARD_WORDS = ("全民健康保險", "健保卡", "國民身分證", "身分證字號")
+ID_CARD_WORDS = ("全民健康保險", "健保卡", "國民身分證", "身分證字號", "出生年月日", "役別", "配偶", "出生地")
+# 12-02 使用者回報：身分證傳到證照那一格被當成證照（身分證有「發證日期」，碰到 CREDENTIAL_WORDS 的「發證」）。
+# 技術士證本身也印「身分證統一編號」，所以只有讀不到下面這些「證照才有的字」時，才依證件用字判定是身分證或健保卡。
+STRONG_CREDENTIAL_WORDS = ("技術士", "勞動部", "職類", "甲級", "乙級", "丙級", "證書", "檢定", "Certificate", "CERTIFICATE")
+ID_CARD_MESSAGE = "這張看起來是身分證或健保卡，不是成績單或證照。證件上有個資，請不要上傳；請刪除這個檔案，改傳正確的檔案。"
 
 
 def wrong_slot_message(document_type, result):
@@ -888,6 +892,9 @@ def wrong_slot_message(document_type, result):
     credentials = (result or {}).get("credentials") or []
     transcript_hits = sum(word in text for word in TRANSCRIPT_WORDS)
     credential_hits = sum(word in text for word in CREDENTIAL_WORDS)
+    if (any(word in text for word in ID_CARD_WORDS) and transcript_hits == 0
+            and not any(word in text for word in STRONG_CREDENTIAL_WORDS)):
+        return ID_CARD_MESSAGE
     if document_type == "transcript" and len(courses) <= 1 and (credentials or credential_hits):
         return WRONG_TRANSCRIPT_SLOT
     if document_type == "credential" and credential_hits == 0 and transcript_hits:
@@ -896,8 +903,6 @@ def wrong_slot_message(document_type, result):
     # 讀得到字、卻沒有任何成績單或證照用字時：是身分證件就明講（含個資，不要上傳）；成績單那一格再擋一般無關圖片。
     # 證照那一格不擋一般圖片：國際證照、英文證書可能讀不到這些中文用字，擋錯比放過更糟。
     if text.strip() and transcript_hits == 0 and credential_hits == 0:
-        if any(word in text for word in ID_CARD_WORDS):
-            return "這張看起來是身分證或健保卡，不是成績單或證照。證件上有個資，請不要上傳，改傳正確的檔案。"
         if document_type == "transcript" and not courses:
             return "這份看起來不是成績單（讀不到課程、學分或成績），請確認檔案後重新上傳。"
     return None

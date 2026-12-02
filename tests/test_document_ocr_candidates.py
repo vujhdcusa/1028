@@ -324,3 +324,18 @@ def test_unrelated_photo_is_rejected_after_ocr(tmp_path):
         analyze_document("credential", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(health_card))
     with pytest.raises(RuntimeError, match="看起來不是成績單"):
         analyze_document("transcript", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(random_photo))
+
+
+def test_id_card_with_issue_date_is_not_a_certificate(tmp_path):
+    """12-02 使用者回報：身分證傳到證照那一格被當成證照（身分證有「發證日期」）。（合成文字，不是真的證件）"""
+    from app.services.document_analysis_service import wrong_slot_message
+    image_path = tmp_path / "synthetic.png"
+    image_path.write_bytes(synthetic_png_bytes())
+    id_front = "中華民國國民身分證 姓名 測試資料 出生年月日 民國 90 年 1 月 1 日 發證日期 民國 111 年 1 月 10 日（新北市）初發"
+    with pytest.raises(RuntimeError, match="身分證或健保卡"):
+        analyze_document("credential", image_path, "offline_ocr", ocr_engine=FakeOcrEngine(id_front))
+    id_back = "父 測試 母 測試 配偶 役別 出生地 臺北市 住址 測試路 1 號"
+    assert "身分證或健保卡" in wrong_slot_message("credential", {"raw_text": id_back})
+    # 技術士證上本來就印「身分證統一編號」「出生年月日」，不能因此擋掉
+    technician = "勞動部 技術士證 職類 電腦軟體應用 丙級 身分證統一編號 出生年月日 發證日期 證號 000000"
+    assert wrong_slot_message("credential", {"raw_text": technician}) is None
