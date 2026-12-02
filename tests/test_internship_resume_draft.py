@@ -646,3 +646,13 @@ def test_resume_is_open_from_the_first_year(app):
     assert response.status_code == 302 and "saved=1" in response.headers["Location"]
     page = client.get("/student/internship-resume").get_data(as_text=True)
     assert "data-resume-preview" not in page and "sidebar__link--locked" not in page
+
+
+def test_credit_cells_only_accept_numbers_on_the_page(app):
+    """12-02 使用者「這個怎麼可以打中文」：學分格畫面上就限制只收數字（可寫 3/3），後端仍會再擋。（僅為測試資料）"""
+    import re
+    html = login(app, "stu").get("/student/internship-resume").get_data(as_text=True)
+    inputs = re.findall(r'<input class="rz-credit__input"[^>]*>', html)
+    assert inputs
+    for tag in inputs:
+        assert 'pattern="' in tag and 'title="' in tag
