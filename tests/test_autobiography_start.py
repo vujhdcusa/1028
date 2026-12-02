@@ -32,11 +32,11 @@ def test_first_visit_shows_full_a4_and_three_ways_not_essay_questions(app):
     html = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
 
     assert "data-bio-start-band" in html
-    for mode in ("sample", "blank", "paste"):
+    # 12-02 使用者：「看範例的功能直接拿掉，不要包一層又一層」——只剩「自己寫」和「貼上」，一進來不再出現範例 A4
+    for mode in ("blank", "paste"):
         assert f'data-bio-start="{mode}"' in html
-    # 範例 A4 一進來就看得到：封面、自傳章、用學生已確認資料排的內容
-    assert "bio-start-preview" in html and "pv-paper" in html
-    assert "校園黑客松" in html
+    assert 'data-bio-start="sample"' not in html and "看範例直接改" not in html
+    assert "bio-start-preview" not in html
     # 五題引導收起來（不是第一眼看到的表單），想被引導的人自己打開
     assert '<details class="sheet bio-guide-fold"' in html
     assert html.index("data-bio-start-band") < html.index("bio-guide-fold")
@@ -128,8 +128,8 @@ def test_junior_sees_sample_a4_but_cannot_start(app):
     choose_target(app, client)
     html = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
 
-    assert "bio-start-preview" in html
-    for mode in ("sample", "blank", "paste"):
+    assert "bio-start-preview" not in html   # 12-02：範例 A4 拿掉
+    for mode in ("blank", "paste"):
         button = html.split(f'data-bio-start="{mode}"', 1)[1].split(">", 1)[0]
         assert "disabled" in button, mode
     assert _start(client, app, "sample").status_code in (302, 403)

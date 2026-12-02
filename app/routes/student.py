@@ -4837,11 +4837,8 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     if layout not in autobiography_layouts.LAYOUTS:
         layout = autobiography_layouts.selected(draft)
     start_preview = None
-    if asking and not error:
-        # 還沒起稿（或要換開始方式）：先給學生看用自己資料排好的完整 A4 範例；這份不存資料庫
-        sample = SimpleNamespace(id=None, content_json={"autobiography_layout": layout,
-            "paragraphs": autobiography_service.sample_paragraphs(user, program)})
-        start_preview = paper_view.build(user, program, keep_empty=True, draft=sample)
+    # 12-02 使用者：「那個看範例的功能直接拿掉，不要包一層又一層」——一點進去就出現一份滿是【請補】的範例 A4，
+    # 學生以為被帶到奇怪的地方。不再產生範例預覽，「看範例直接改」也拿掉，直接選「自己寫」或「貼上」。
     pasted_unsupported = []
     if draft and request.args.get("started") == "paste":
         pasted_unsupported = [sentence for review in paragraph_reviews for sentence in review.get("unsupported", [])][:8]
