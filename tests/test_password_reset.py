@@ -143,8 +143,10 @@ def test_unverified_backup_is_not_used(clock, outbox):
     ask(client, "111534997")
     assert len(outbox) == 1 and outbox[0].to != BACKUP
     clock.tick(61)
-    client.post("/forgot-password/backup")
+    response = client.post("/forgot-password/backup")
     assert len(outbox) == 1  # 備用信箱沒驗證，不寄
+    # 12-03 使用者：不能像寄出去一樣，要直接說明
+    assert response.status_code == 400 and "沒有驗證過的備用信箱" in response.get_data(as_text=True)
 
 
 def test_neither_address_sends_nothing_but_same_screen(clock, outbox):
@@ -167,9 +169,9 @@ def _screen(client, username):
 def test_admin_gets_same_screen_no_code_and_audit(clock, outbox):
     app = make_app()
     admin_screen = _screen(app.test_client(), "admin")
-    ghost_screen = _screen(app.test_client(), "nobody01")
+    plain_screen = _screen(app.test_client(), "111534996")  # 存在、沒有任何信箱的一般帳號
     assert outbox == []
-    assert admin_screen == ghost_screen
+    assert admin_screen == plain_screen
     with app.app_context():
         assert AuditLog.query.filter_by(action="password_reset.admin_blocked").count() == 1
         assert PasswordResetCode.query.count() == 0
@@ -177,12 +179,20 @@ def test_admin_gets_same_screen_no_code_and_audit(clock, outbox):
     assert "admin@example" not in app.test_client().get("/forgot-password").get_data(as_text=True)
 
 
-def test_unknown_account_same_screen_and_code_always_wrong(clock, outbox):
+def test_unknown_account_is_told_no_such_account(clock, outbox):
+    """12-03 使用者：系統裡沒有的帳號要直接說查不到，不能一路走到「改寄備用信箱」。"""
     app = make_app()
     client = app.test_client()
-    status, location, page = _screen(client, "123456789")
-    assert status == 302 and "如果帳號正確" in page and outbox == []
-    assert enter(client, "123456").status_code == 400
+    response = ask(client, "123456789")
+    page = response.get_data(as_text=True)
+    assert response.status_code == 404 and "系統裡沒有這個帳號的資料" in page and outbox == []
+    assert 'name="username"' in page  # 留在輸入帳號那一步
+    for path in ("/forgot-password/code", "/forgot-password/backup"):
+        assert client.get(path).headers["Location"].endswith("/forgot-password")
+    assert client.post("/forgot-password/backup").headers["Location"].endswith("/forgot-password")
+    with app.app_context():
+        assert PasswordResetCode.query.count() == 0
+        assert AuditLog.query.filter_by(action="password_reset.request").count() == 1
 
 
 def test_code_expires_after_10_minutes(clock, outbox):

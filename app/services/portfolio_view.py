@@ -81,6 +81,7 @@ def build(student, program, *, keep_empty=False, draft=None):
     return {
         "cover": package_service.cover_details(student, program, draft),
         "toc": toc, "draft_id": draft.id if draft else None, "materials": paper_materials_for(student, program, draft), "resume": resume, "bio": bio_paragraphs, "plan": plan_paragraphs, "years": years,
+        "transcript_scans": package_service.transcript_scans(student, program),  # 12-03：成績單掃描圖放進第 03 章
         "resume_sections": package_service.RESUME_SECTIONS, "resume_item_limit": package_service.RESUME_ITEM_LIMIT,
         "paper_notes": paper_notes_for(draft), "paper_note_max_length": PAPER_NOTE_MAX_LENGTH,
         "paper_photo_caption_max_length": PAPER_PHOTO_CAPTION_MAX_LENGTH,

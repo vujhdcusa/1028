@@ -226,6 +226,19 @@
       {% endfor %}
       </div>
       {% else %}<p class="pv-empty">尚未有已確認的求學歷程資料</p>{% endif %}
+      {# 12-03 使用者：上傳的成績單掃描圖要跟到備審裡。來源是「已確認課程」的上傳檔（app/services/package_service.py 的 transcript_scans），
+         下載的 Word 第 03 章也放同一批圖。不想顯示就把這一段整個刪掉。 #}
+      {% if data.transcript_scans %}
+      <section class="pv-transcript-scans" data-transcript-scans aria-label="成績單掃描檔">
+        <h2 class="pv-journey__year">成績單掃描檔</h2>
+        {% for scan in data.transcript_scans %}
+        <figure style="margin:0 0 1rem">
+          <img src="{{ url_for('student.autobiography_image', student_id=user.id, image_id=scan.image_id) }}" alt="成績單掃描檔：{{ scan.name }}" loading="lazy" style="display:block;max-width:100%;height:auto;border:1px solid #ccc">
+          <figcaption style="font-size:.85em">{{ scan.name }}</figcaption>
+        </figure>
+        {% endfor %}
+      </section>
+      {% endif %}
       {{ chapter_materials(chapter) }}
       {{ paper_note(chapter.code, chapter.title) }}{{ page_advice(chapter.code|int, chapter.title, not data.years) }}
     </section>

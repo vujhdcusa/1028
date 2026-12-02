@@ -888,6 +888,15 @@ html[data-theme="dark"] [data-page="student-portfolio-view"] .pv-paper :is(h1, h
 body:has(.pv-shell--embedded) :is(.sv2-tabbar, .skip-link, .bg-squares, [data-assistant], .assistant-launcher) { display: none !important; }
 .pv-shell--embedded .pv-reader:not([hidden]) { top: 0; scroll-margin-top: 0; }
 
+/* 12-03 使用者：備審預覽頁往下捲時，頂端列（52px）加「上一步｜目錄｜下一步」（57px）兩排一起固定，
+   手機上佔掉快四分之一個畫面。改成頂端列跟著頁面捲走、只留下面這一排固定；捲回最上面頂端列就在。
+   只改這一頁，不動全站共用的 --top-h（12-02 改它會把左側選單標題列壓扁）。要改回兩排都固定：把這一段整個刪掉。 */
+@media screen {
+  body[data-page="student-portfolio-view"]:not(:has(.pv-shell--embedded)) .topbar { position: relative; top: auto; }
+  body[data-page="student-portfolio-view"]:not(:has(.pv-shell--embedded)) .v3-edge--top { display: none; }
+  body[data-page="student-portfolio-view"] .pv-shell:not(.pv-shell--embedded) .pv-reader:not([hidden]) { top: .5rem; scroll-margin-top: .5rem; }
+}
+
 /* 12-01 補回走查 D3：深色模式下紙面上的白底按鈕要有自己的字色，不吃深色主題的變數（11-30 整合時被拿掉） */
 html[data-theme="dark"] .pv-paper .pv-inline-tools .button--line { color: #1c2230; background: #ffffff; border: 1px solid #1c2230; }
 .pv-inline-tools:not([hidden]) { display: flex; flex-wrap: wrap; gap: .4rem; margin-block: .5rem; }

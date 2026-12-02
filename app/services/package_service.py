@@ -277,6 +277,44 @@ def _confirmed_courses(student, required=None):
     return courses if required is None else package_exclusion.keep_courses(courses, required)
 
 
+MAX_SCAN_PAGES = 6  # 一份成績單最多放幾頁掃描圖（歷年成績單通常 1～3 頁）
+
+
+# 讀寫的資料表：課程與成績紀錄、學習歷程原始檔
+def transcript_scans(student, program=None, courses=None):
+    """備審第 03 章要附的成績單掃描圖（12-03 使用者：成績單上傳了，圖卻沒有跟到備審裡）。
+
+    來源：放進備審的「已確認」課程是從哪幾份上傳檔辨識出來的，就放那幾份（圖片，或 PDF 每一頁，最多 MAX_SCAN_PAGES 頁）；
+    學生在確認頁轉過方向的，照轉過的方向放。手動補的課程沒有上傳檔，不會有圖。
+    回傳 [{"image_id": 圖的編號, "name": 檔名（多頁會加「第 n 頁」）}]；轉不成圖的略過。
+    現場要改的話：改最多幾頁 → 上面的 MAX_SCAN_PAGES；不想自動放 → 讓這個函式直接 return []。
+    """
+    from app.services import ocr_pipeline
+
+    if courses is None:
+        courses = _confirmed_courses(student, package_exclusion.required_keys(program) if program else None)
+    documents = {}
+    for course in courses:
+        source = course.source_document
+        if source is not None and source.owner_id == student.id and source.document_type == "transcript":
+            documents.setdefault(source.id, source)
+    scans = []
+    for source in sorted(documents.values(), key=lambda item: item.id):
+        path = storage_service.local_path_or_none(source.file_path)
+        if not path:
+            continue
+        rotation = ocr_pipeline.normalize_rotation(source.page_rotation)
+        total = min(ocr_pipeline.count_pages(path) or 1, MAX_SCAN_PAGES)
+        for page in range(total):
+            image_id = autobiography_images.import_source_once(
+                student.id, f"transcript:{source.id}:p{page}:r{rotation}", path, source.display_name,
+                page=page, rotation=rotation)
+            if image_id:
+                scans.append({"image_id": image_id,
+                              "name": source.display_name + (f"（第 {page + 1} 頁）" if total > 1 else "")})
+    return scans
+
+
 def _confirmed_credentials(student, required=None):
     credentials = CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").order_by(
         CredentialRecord.issue_date, CredentialRecord.id).all()
@@ -710,6 +748,14 @@ def _chapter_body(document, student, chapter, program, layout_key, draft):
         if scored:
             document.add_paragraph(f"已確認課程 {len(courses)} 門，平均 {sum(scored) / len(scored):.1f} 分。")
         document.add_paragraph("另附學校核發之歷年成績單正本。")
+        # 12-03 使用者：上傳的成績單掃描圖也要跟著放進來（和畫面 A4 第 03 章同一個來源）
+        for scan in transcript_scans(student, courses=courses):
+            path = autobiography_images.image_path(student.id, scan["image_id"])
+            if not path:
+                continue
+            caption = document.add_paragraph(f"成績單掃描檔：{scan['name']}")
+            caption.paragraph_format.page_break_before = True
+            _add_grid_picture(document.add_paragraph().add_run(), path, max_width=16, max_height=22)
         return
     if "credential" in codes:
         _credential_body(document, student, required, draft)

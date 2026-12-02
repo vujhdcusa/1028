@@ -20,6 +20,10 @@ ERRORS = {
     reset.LOCKED: "驗證碼輸錯 5 次，這組已經作廢，請按「重新寄一組」。",
 }
 
+# 現場要改這兩句話的用字，直接改引號裡的中文
+NO_ACCOUNT = "系統裡沒有這個帳號的資料，請確認有沒有打錯（學生填學號；老師、科辦填教職員帳號）。帳號還沒建立的話，請找導師或系統管理員。"
+NO_BACKUP = "這個帳號沒有驗證過的備用信箱，沒辦法改寄。請找導師或系統管理員幫你重設密碼。"
+
 
 def _page(step, status=200, **context):
     return render_template("forgot_password.html", step=step, data=reset.state() or {},
@@ -68,6 +72,11 @@ def start_submit():
     if not ACCOUNT_PATTERN.fullmatch(username):
         return _page("account", 400, error=BAD_ACCOUNT)
     reset.clear()
+    # 12-03 使用者：打了系統裡沒有的帳號還能一路走到「改寄備用信箱」，應該直接說查不到。
+    # （12-02 原本為了不讓外人試出哪些帳號存在，畫面一律說「如果帳號正確…」；使用者決定改成明講）
+    if reset.find_user(username) is None:
+        reset.note_unknown_account()
+        return _page("account", 404, error=NO_ACCOUNT)
     result, wait = reset.request_code(username, "school")
     if result != reset.OK:
         return _page("account", 429, error=_error(result, wait))
@@ -183,6 +192,10 @@ def backup_submit():
     if not data:
         # 處理完跳到「（待補說明）」（C-31）
         return redirect(url_for("password_reset.start"))
+    # 12-03 使用者：沒有驗證過備用信箱的帳號按了也像寄出去一樣，改成直接說明
+    user = reset.find_user(data.get("u"))
+    if user is not None and user.role != "admin" and not reset.backup_address(user):
+        return _page("backup", 400, error=NO_BACKUP)
     result, wait = reset.request_code(data.get("u"), "backup")
     if result != reset.OK:
         return _page("backup", 429, error=_error(result, wait))

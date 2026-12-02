@@ -238,3 +238,48 @@ def test_confirmed_credential_images_fill_certificate_chapter_like_word(app, tmp
         assert "測試圖片證照" in chapter
         assert f"/documents/{pdf_id}/view" not in chapter and f"/documents/{draft_id}/view" not in chapter
     assert word_images == 2
+
+
+def test_transcript_scan_follows_confirmed_courses_into_a4_and_word(app, tmp_path):
+    """12-03 使用者：成績單上傳了，掃描圖要跟到備審第 03 章（畫面與 Word）。只放「已確認課程」的來源檔，轉過方向照轉。（僅為測試資料）"""
+    from docx import Document
+    from PIL import Image
+
+    from app.extensions import db
+    from app.models import LearningCourseRecord, SourceDocument
+    from app.services import autobiography_images
+    from app.services.package_service import build_package_docx, transcript_scans
+
+    client = login(app)
+    choose_target(app, client)
+    program_id = program(app)
+    client.post("/student/autobiography/manual", data={"program_id": program_id, "proud": "測試第一段"})
+    picture = tmp_path / "transcript.png"
+    with Image.new("RGB", (80, 40), color="white") as image:
+        image.save(picture)
+    with app.app_context():
+        student = User.query.filter_by(username="stu").one()
+        confirmed = SourceDocument(owner_id=student.id, display_name="測試成績單.png", document_type="transcript",
+                                   file_path=str(picture), sha256="1" * 64, page_rotation=90)
+        waiting = SourceDocument(owner_id=student.id, display_name="還沒確認的成績單.png", document_type="transcript",
+                                 file_path=str(picture), sha256="2" * 64)
+        db.session.add_all([confirmed, waiting])
+        db.session.flush()
+        for source, status, name in ((confirmed, "confirmed", "測試課程甲"), (confirmed, "confirmed", "測試課程乙"),
+                                     (waiting, "draft", "測試課程丙")):
+            db.session.add(LearningCourseRecord(student_id=student.id, source_document_id=source.id, course_name=name,
+                                                normalized_course_name=name, school_year=113, semester="1", credits=2, score=90,
+                                                confirmation_status=status))
+        db.session.commit()
+        target = db.session.get(AdmissionProgram, program_id)
+        scans = transcript_scans(student, target)
+        assert [scan["name"] for scan in scans] == ["測試成績單.png"]  # 同一份只放一次；沒確認的不放
+        assert transcript_scans(student, target) == scans           # 重開頁面不會多出新檔
+        with Image.open(autobiography_images.image_path(student.id, scans[0]["image_id"])) as saved:
+            assert saved.height > saved.width                        # 橫的 80×40，學生選向右轉 90 度後變直的
+        word = Document(build_package_docx(student, target))
+        index = next(i for i, p in enumerate(word.paragraphs) if p.text == "成績單掃描檔：測試成績單.png")
+        assert word.paragraphs[index + 1]._p.xpath(".//w:drawing")
+        image_id = scans[0]["image_id"]
+    html = client.get(f"/student/portfolio-view/{program_id}").get_data(as_text=True)
+    assert "data-transcript-scans" in html and image_id in html and "還沒確認的成績單" not in html

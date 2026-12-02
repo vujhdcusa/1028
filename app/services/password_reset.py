@@ -8,8 +8,9 @@
 
 安全規則：
 - 驗證碼 10 分鐘有效、只能用一次；同一組輸錯 5 次作廢；同一帳號 60 秒內不能重寄、1 小時最多寄 5 次。
-- 不論帳號存不存在、是不是管理員、有沒有信箱，畫面一律說「如果帳號正確，驗證碼已寄到…」：
-  不存在的帳號也照常走完頁面（遮住的信箱用帳號推出的學校信箱格式），頻率限制同時用瀏覽器的 session 計算。
+- 12-03 使用者改定：系統裡沒有的帳號（或已停用）第一步就說「系統裡沒有這個帳號的資料」，不再往下走；
+  沒有驗證過備用信箱的帳號按「改寄到備用信箱」也直接說明。（12-02 原本一律說「如果帳號正確…」不透露帳號存不存在）
+- 帳號存在時，不論是不是管理員、有沒有信箱，畫面仍說「如果帳號正確，驗證碼已寄到…」；頻率限制同時用瀏覽器的 session 計算。
 - 管理員（role == "admin"）不開放：畫面一樣，但不寄碼，只記一筆操作紀錄。
 - 資料庫只存 salt＋HMAC-SHA256（鑰匙是 SECRET_KEY），比對用 hmac.compare_digest（固定時間）。
 - 操作紀錄、記錄檔都不寫驗證碼、密碼、信箱，也不寫訪客打的帳號（可能是打錯格的密碼）。
@@ -281,6 +282,14 @@ def _send_code(user, channel):
                                      expires_at=created + timedelta(minutes=CODE_MINUTES)))
     status = _deliver(user, address, CODE_SUBJECT, code_body(code), "code")
     audit_service.record(None, "password_reset.code_sent", "user", user.id, {"channel": used, "status": status})
+
+
+# 讀寫的資料表：操作稽核紀錄
+# 功能 C-31｜共用程式
+def note_unknown_account():
+    """12-03：查不到帳號時畫面直接說明（app/routes/password_reset.py 的 NO_ACCOUNT），這裡只留一筆操作紀錄。"""
+    audit_service.record(None, "password_reset.request", None, None, {"channel": "school", "result": "no_account"})
+    db.session.commit()
 
 
 # ---------- 步驟 2：輸入驗證碼 ----------
