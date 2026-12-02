@@ -19,7 +19,7 @@
   {# 左圖右表：電腦版原圖在左（跟著捲動）、確認表格在右；手機版改為單欄，原圖預設收合 #}
   <div class="review-layout">
   {# 學生上傳的原始文件：邊看邊核對 #}
-  {% set source_url = url_for('student.learning_profile_document_view', document_id=document.id) %}
+  {% set source_url = url_for('student.learning_profile_document_view', document_id=document.id, r=document.page_rotation or None) %}
   <details class="source-doc mb-1" id="review-source-doc" open data-tour="對照原始文件核對辨識內容。" data-tour-order="1">
     <summary>你上傳的文件：{{ document.display_name }}</summary>
     {% if document.preview_kind == "image" %}
@@ -30,13 +30,33 @@
     {% elif document.preview_kind == "pdf" %}
     {% if not manual_categories %}
     {# PDF 也顯示第一頁預覽（辨識時產生的圖）；沒有預覽檔就只留開啟按鈕 #}
-    {% set preview_url = url_for('student.learning_profile_document_preview', document_id=document.id) %}
+    {% set preview_url = url_for('student.learning_profile_document_preview', document_id=document.id, r=document.page_rotation or None) %}
     <button type="button" class="source-doc__image" data-lightbox="{{ preview_url }}" aria-label="放大 {{ document.display_name }} 第一頁">
       <img src="{{ preview_url }}" alt="{{ document.display_name }} 第一頁" onerror="this.parentElement.hidden = true">
       <span class="small">點圖片放大</span>
     </button>
     {% endif %}
     <a class="button button--small button--line" href="{{ source_url }}" target="_blank" rel="noopener">在新分頁開啟 PDF</a>
+    {% endif %}
+    {% if document.preview_kind %}
+    {# 12-02 使用者：PDF 掃成橫的、倒的也要能轉。整份一起轉，存下方向；按「用這個方向重新辨識」才重讀 #}
+    <form class="source-rotate" method="post" data-source-rotate data-kind="{{ document.preview_kind }}"
+          action="{{ url_for('student.learning_profile_document_rotation', document_id=document.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
+      <button class="button button--small button--line" type="submit" name="turn" value="left" aria-label="整份向左轉 90 度">↺ 向左轉 90°</button>
+      <button class="button button--small button--line" type="submit" name="turn" value="right" aria-label="整份向右轉 90 度">↻ 向右轉 90°</button>
+      <span class="small muted" data-source-rotate-status aria-live="polite">{% if document.page_rotation %}已轉 {{ document.page_rotation }}°（順時針）{% else %}文件橫的或倒的，先轉正再重新辨識{% endif %}</span>
+    </form>
+    {% set used_rotation = ((document.extraction.result_json or {}).get('input_rotation', 0)) if document.extraction else 0 %}
+    {% if not manual_categories and not (document.extraction and document.extraction.provider in ("fake", "demo") and document.document_type == "credential") %}
+    <form class="source-rotate__again" method="post" action="{{ url_for('student.learning_profile_document_reanalyze', document_id=document.id) }}"
+          data-source-rotate-again data-used-rotation="{{ used_rotation }}"{% if used_rotation == (document.page_rotation or 0) %} hidden{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button--small" type="submit" data-busy-text="重新辨識中…">用這個方向重新辨識</button>
+      <span class="small muted">方向改了，下面的辨識結果還是舊方向讀的</span>
+    </form>
+    {% endif %}
     {% else %}
     <p class="muted small">這種檔案無法預覽，請改用 PDF、PNG 或 JPG。</p>
     <div class="record-card__actions">
@@ -177,7 +197,7 @@
 {% if review_error %}<p role="alert" class="review-warning">{{ review_error }}{% if missing_scores|default([]) %} <a href="#course-{{ (missing_scores|list|sort)[0] }}-score" data-jump-missing-score>跳到要補的那一格</a>{% endif %}</p>{% endif %}
 {% for warning in result.get('warnings', []) %}<p class="review-warning">{{ warning|replace('OCR 信心分數不是正確率；請對照原圖核對，低分也不能自動改成高分。', '電腦讀字時的「把握程度」不等於讀對的比例；請對照原圖逐筆核對。') }}</p>{% endfor %}{# 11-29 舊紀錄的技術用詞在顯示時改白話 #}
 {% if document.status == "analysis_failed" and document.extraction and document.extraction.error_message %}
-<p style="color:#b42318;font-weight:700">檔案目前沒有產生可確認資料：{{ document.extraction.error_message }}</p>
+<p style="color:#b42318;font-weight:700">檔案目前沒有產生可確認資料：{{ ocr_shown_error(document.extraction.error_message) }}</p>
 {% endif %}
 {# 說明、重新分析、辨識過程、學業統計都收在這裡，不擋在課程前面 #}
 {% if not manual_categories %}
@@ -636,6 +656,8 @@
 {% endblock %}
 
 {% block scripts %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/source-rotate.css') }}">
+<script src="{{ url_for('static', filename='js/source-rotate.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/student-v2-review.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/learning-profile-added.js') }}" defer></script>
 <script>

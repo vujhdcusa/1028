@@ -11,12 +11,15 @@
 <div class="page narrow">
   <section class="sheet">
     <h1 class="sheet__head">檔案太大，沒有上傳</h1>
-    <p class="mb-1" data-tour="先查看檔案大小限制與下方縮小方式。" data-tour-order="1">每個檔案最大 {{ limit_mb }}MB。可以這樣縮小：</p>
-    <p class="mb-1">檔案超過 {{ limit_mb }}MB，請在 PowerPoint 用『壓縮圖片』另存一份，或上傳到雲端硬碟後貼連結。</p>
-    <ul class="mb-1">
-      <li>手機照片：用相簿的「編輯 → 裁切」只留證書範圍，或在相機設定改成較低畫質。</li>
-      <li>PDF：只留需要的那幾頁，或用「列印 → 另存為 PDF」重新存一次。</li>
-    </ul>
+    <p class="mb-1" data-tour="先查看檔案大小限制與下方縮小方式。" data-tour-order="1">一次只能上傳一個檔案，每個檔案最大 {{ limit_mb }}MB。這次的檔案超過了，所以沒有送出；照下面任一個方法縮小後再傳一次：</p>
+    {# 12-02 使用者回報說明一直跳、看不懂怎麼做：改成照著做就能縮小的步驟 #}
+    <ol class="mb-1">
+      <li>手機掃描 App（例如 Adobe Scan、CamScanner、iPhone「備忘錄」掃描）：匯出或分享時，畫質選「中」或「標準」，不要選「高」或「原始」。</li>
+      <li>手機照片：用相簿的「編輯 → 裁切」只留成績單或證書的範圍，再存一份。</li>
+      <li>PDF 有很多頁：只留需要的那幾頁（成績單、證照各傳一份），或用「列印 → 另存為 PDF」重新存一次。</li>
+      <li>PowerPoint、Word 檔：用「壓縮圖片」另存一份，或上傳到雲端硬碟後貼連結。</li>
+      <li>一次只選一個檔案；有好幾份就一份一份上傳。</li>
+    </ol>
     <a class="button" href="{{ back or url_for('main.index') }}" data-tour="縮小檔案後返回上一頁重新選擇。" data-tour-order="2">回上一頁重新選檔案</a>
   </section>
 </div>

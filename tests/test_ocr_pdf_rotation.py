@@ -1,0 +1,278 @@
+"""12-02 使用者回報（組員在公開站上傳成績單 PDF）的修正測試；檔案都是程式產生的合成檔，僅為測試資料。
+
+1. 辨識失敗時學生看到白話，不出現套件、模型檔等給工程師看的字。
+2. PDF、圖片在確認頁可以整份向左／向右轉 90°，存下方向；重新辨識用這個方向讀。
+3. 手機掃描 App 把頁面尺寸寫成像素數的 PDF（以前「PDF 頁面過大」整份拒收）改成自動縮小倍率後照常辨識。
+
+真實成績單的慢測試要設環境變數 RUN_REAL_OCR=1 才跑（RapidOCR 實際辨識，一份約數十秒）。
+"""
+import io
+import os
+from pathlib import Path
+
+import pypdfium2 as pdfium
+import pytest
+from PIL import Image
+
+from app.extensions import db
+from app.models import AuditLog, SourceDocument
+from app.services import ocr_engines, ocr_pipeline, ocr_queue
+from test_learning_profile_confirmation import learning_profile_app, login
+
+TECHNICAL = "RapidOCR 文字辨識失敗。請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔。"
+
+
+def _marked_image(width=60, height=40):
+    """左上角塗紅的圖，用來分辨轉的方向（僅為測試資料）。"""
+    image = Image.new("RGB", (width, height), "white")
+    for x in range(10):
+        for y in range(10):
+            image.putpixel((x, y), (255, 0, 0))
+    return image
+
+
+def _pdf_bytes(image, resolution=72.0):
+    stream = io.BytesIO()
+    image.save(stream, format="PDF", resolution=resolution)
+    return stream.getvalue()
+
+
+# ---------- 1. 白話錯誤訊息 ----------
+
+def test_engine_failure_message_is_plain_for_students(monkeypatch):
+    def broken():
+        raise OSError("onnxruntime DLL load failed")
+    logged = []
+    monkeypatch.setattr(ocr_engines, "_rapidocr_engine", broken)
+    monkeypatch.setattr(ocr_engines._log, "exception", lambda message, *args: logged.append(message))
+    with pytest.raises(RuntimeError) as error:
+        ocr_engines._recognize_rapidocr(Image.new("RGB", (10, 10)))
+    message = str(error.value)
+    assert message == ocr_engines.OCR_ENGINE_UNAVAILABLE
+    for word in ("onnxruntime", "rapidocr", "RapidOCR", "instance/", "模型檔", "套件"):
+        assert word not in message
+    assert "手動輸入" in message
+    # 技術細節留在伺服器紀錄
+    assert any("onnxruntime" in message for message in logged)
+
+
+def test_old_technical_message_is_shown_plain():
+    assert ocr_queue.student_error(TECHNICAL) == ocr_engines.OCR_ENGINE_UNAVAILABLE
+    assert ocr_queue.shown_error(TECHNICAL) == ocr_engines.OCR_ENGINE_UNAVAILABLE
+    assert ocr_queue.shown_error(None) is None
+    # 本來就白話的中文原因照舊
+    assert ocr_queue.student_error("PDF 須為 1–10 頁，請分批上傳。") == "PDF 須為 1–10 頁，請分批上傳。"
+
+
+def test_review_page_hides_stored_technical_message(tmp_path):
+    app, document_id = learning_profile_app(tmp_path)
+    with app.app_context():
+        document = db.session.get(SourceDocument, document_id)
+        Path(document.file_path).write_bytes(_pdf_bytes(_marked_image()))
+        document.status = "analysis_failed"
+        document.extraction.status = "failed"
+        document.extraction.error_message = TECHNICAL
+        db.session.commit()
+    client = app.test_client()
+    login(client)
+    page = client.get(f"/student/learning-profile/documents/{document_id}/review").get_data(as_text=True)
+    assert "onnxruntime" not in page
+    assert "系統的文字辨識暫時有問題" in page
+    status = client.get(f"/student/learning-profile/documents/{document_id}/status").get_json()
+    assert "onnxruntime" not in status["error"]
+
+
+# ---------- 3. 頁面過大 ----------
+
+def test_phone_scan_pdf_with_pixel_sized_pages_is_shrunk_not_rejected(tmp_path):
+    # 1500×1500 點的頁面：照 300 DPI 換算約 3900 萬像素，以前會丟「PDF 頁面過大」
+    path = tmp_path / "scan.pdf"
+    path.write_bytes(_pdf_bytes(_marked_image(1500, 1500)))
+    pages = list(ocr_pipeline.load_document_pages(path))
+    assert len(pages) == 1
+    width, height = pages[0].size
+    assert width * height <= ocr_pipeline.MAX_PAGE_PIXELS
+    assert max(width, height) == 3508  # 和 A4 用 300 DPI 轉圖一樣（實測這樣讀得最好）
+
+
+def test_huge_photo_is_shrunk_not_rejected(tmp_path, monkeypatch):
+    monkeypatch.setattr(ocr_pipeline, "MAX_PAGE_PIXELS", 1000)
+    path = tmp_path / "photo.png"
+    _marked_image(100, 50).save(path)
+    page = next(iter(ocr_pipeline.load_document_pages(path)))
+    assert page.width * page.height <= 1000
+    assert page.width > page.height
+
+
+def test_too_large_page_explains_steps(tmp_path):
+    app, _ = learning_profile_app(tmp_path)
+    app.config["MAX_CONTENT_LENGTH"] = 1024
+    client = app.test_client()
+    login(client)
+    response = client.post("/student/learning-profile/documents", data={
+        "document_type": "transcript", "file": (io.BytesIO(b"%PDF-" + b"0" * 4096), "big.pdf")},
+        content_type="multipart/form-data")
+    assert response.status_code == 413
+    page = response.get_data(as_text=True)
+    assert "畫質選「中」" in page and "一次只選一個檔案" in page
+
+
+# ---------- 2. 轉向 ----------
+
+def test_load_pages_rotates_clockwise(tmp_path):
+    path = tmp_path / "page.png"
+    _marked_image(60, 40).save(path)
+    right = next(iter(ocr_pipeline.load_document_pages(path, rotation=90)))
+    assert right.size == (40, 60)
+    assert right.getpixel((35, 2)) == (255, 0, 0)  # 左上角順時針轉到右上角
+    with ocr_pipeline.use_input_rotation(270):
+        pages = ocr_pipeline.load_document_pages(path)
+    left = next(iter(pages))  # 方向在建立時就讀好，離開 with 才開始讀也一樣
+    assert left.size == (40, 60)
+    assert left.getpixel((2, 57)) == (255, 0, 0)  # 左上角逆時針轉到左下角
+    assert ocr_pipeline.normalize_rotation(-90) == 270
+    assert ocr_pipeline.normalize_rotation(45) == 0
+
+
+@pytest.fixture
+def pdf_document(tmp_path):
+    app, document_id = learning_profile_app(tmp_path)
+    app.config["DOCUMENT_ANALYSIS_PROVIDER"] = "fake"
+    with app.app_context():
+        document = db.session.get(SourceDocument, document_id)
+        Path(document.file_path).write_bytes(_pdf_bytes(_marked_image(300, 200)))
+        db.session.commit()
+    client = app.test_client()
+    login(client)
+    return app, client, document_id
+
+
+def test_rotation_is_saved_and_turns_back(pdf_document):
+    app, client, doc_id = pdf_document
+    url = f"/student/learning-profile/documents/{doc_id}/rotation"
+    response = client.post(url, data={"turn": "right"}, headers={"Accept": "application/json"})
+    assert response.status_code == 200
+    assert response.get_json()["rotation"] == 90
+    assert client.post(url, data={"turn": "left"}, headers={"Accept": "application/json"}).get_json()["rotation"] == 0
+    assert client.post(url, data={"turn": "left"}, headers={"Accept": "application/json"}).get_json()["rotation"] == 270
+    # 沒有 JavaScript 時送表單，回到確認頁
+    assert client.post(url, data={"turn": "right"}).status_code == 302
+    with app.app_context():
+        document = db.session.get(SourceDocument, doc_id)
+        assert document.page_rotation == 0
+        assert AuditLog.query.filter_by(action="learning_profile.document_rotate").count() == 4
+        # 縮圖照轉好的方向重做（原本 300×200 橫的）
+        with Image.open(ocr_queue.preview_path(document.file_path)) as preview:
+            assert preview.width > preview.height
+
+
+def test_rotation_rejects_bad_turn_pending_and_other_student(pdf_document):
+    app, client, doc_id = pdf_document
+    url = f"/student/learning-profile/documents/{doc_id}/rotation"
+    assert client.post(url, data={"turn": "up"}, headers={"Accept": "application/json"}).status_code == 400
+    with app.app_context():
+        db.session.get(SourceDocument, doc_id).status = "queued"
+        db.session.commit()
+    assert client.post(url, data={"turn": "right"}, headers={"Accept": "application/json"}).status_code == 409
+    other = app.test_client()
+    login(other, "other_student")
+    assert other.post(url, data={"turn": "right"}).status_code == 403
+
+
+def test_view_shows_rotated_pdf_and_image(pdf_document, tmp_path):
+    app, client, doc_id = pdf_document
+    client.post(f"/student/learning-profile/documents/{doc_id}/rotation", data={"turn": "right"})
+    response = client.get(f"/student/learning-profile/documents/{doc_id}/view")
+    assert response.mimetype == "application/pdf"
+    pdf = pdfium.PdfDocument(response.get_data())
+    assert pdf[0].get_rotation() == 90
+    pdf.close()
+    with app.app_context():
+        document = db.session.get(SourceDocument, doc_id)
+        image_path = tmp_path / "card.png"
+        _marked_image(60, 40).save(image_path)
+        document.display_name, document.file_path = "card.png", str(image_path)
+        db.session.commit()
+    response = client.get(f"/student/learning-profile/documents/{doc_id}/view")
+    assert response.mimetype == "image/png"
+    assert Image.open(io.BytesIO(response.get_data())).size == (40, 60)
+
+
+def test_review_page_has_rotate_buttons_and_reanalyze_hint(pdf_document):
+    app, client, doc_id = pdf_document
+    page = client.get(f"/student/learning-profile/documents/{doc_id}/review").get_data(as_text=True)
+    assert "向左轉 90°" in page and "向右轉 90°" in page
+    assert "source-rotate.js" in page
+    client.post(f"/student/learning-profile/documents/{doc_id}/rotation", data={"turn": "right"})
+    page = client.get(f"/student/learning-profile/documents/{doc_id}/review").get_data(as_text=True)
+    assert "已轉 90°" in page
+    assert 'data-used-rotation="0">' in page  # 方向和辨識當時不同：顯示「用這個方向重新辨識」
+
+
+def test_reanalyze_uses_student_rotation(pdf_document, monkeypatch):
+    app, client, doc_id = pdf_document
+    seen = []
+
+    def fake_analyze(document_type, path, provider):
+        seen.append(ocr_pipeline._input_rotation.get())
+        return {"courses": [{"course_name": "測試課", "credits": 2, "score": 80, "source_page": 1,
+                             "source_bbox": [0, 0, 20, 20], "source_rotation": 0}], "credentials": []}
+    monkeypatch.setattr("app.routes.student.analyze_document", fake_analyze)
+    client.post(f"/student/learning-profile/documents/{doc_id}/rotation", data={"turn": "left"})
+    response = client.post(f"/student/learning-profile/documents/{doc_id}/reanalyze")
+    assert response.status_code == 302
+    assert seen == [270]
+    with app.app_context():
+        assert db.session.get(SourceDocument, doc_id).extraction.result_json["input_rotation"] == 270
+    # 原圖裁切照辨識當時的方向：轉過的頁面是 200 寬 300 高，裁切範圍在裡面
+    crop = client.get(f"/student/learning-profile/documents/{doc_id}/courses/0/source")
+    assert crop.status_code == 200
+    page = client.get(f"/student/learning-profile/documents/{doc_id}/review").get_data(as_text=True)
+    assert 'data-used-rotation="270" hidden' in page
+
+
+def test_background_queue_uses_student_rotation(pdf_document, monkeypatch):
+    app, client, doc_id = pdf_document
+    seen = []
+
+    def fake_analyze(document_type, path, provider, ocr_engine=None):
+        seen.append(ocr_pipeline._input_rotation.get())
+        return {"courses": [], "credentials": []}
+    monkeypatch.setattr(ocr_queue, "analyze_document", fake_analyze)
+    with app.app_context():
+        document = db.session.get(SourceDocument, doc_id)
+        document.page_rotation = 90
+        document.status = "queued"
+        db.session.commit()
+    ocr_queue.run_job(app, doc_id)
+    assert seen == [90]
+    with app.app_context():
+        assert db.session.get(SourceDocument, doc_id).extraction.result_json["input_rotation"] == 90
+
+
+# ---------- 真實成績單（慢，可選） ----------
+
+REAL_TRANSCRIPT = Path(r"D:\democase\ai\docs\OCR測試資料\1~3年級成績單11410.pdf")
+
+
+@pytest.mark.skipif(os.getenv("RUN_REAL_OCR") != "1" or not REAL_TRANSCRIPT.is_file(),
+                    reason="真實 RapidOCR 辨識很慢：設 RUN_REAL_OCR=1 才跑")
+def test_real_transcript_rotated_pdf_reads_same_courses(tmp_path):
+    from app import create_app
+    from app.services.document_analysis_service import analyze_document
+
+    # 把真實成績單轉成「整份被轉 90° 的 PDF」（只改頁面方向，原檔不動）
+    pdf = pdfium.PdfDocument(str(REAL_TRANSCRIPT))
+    for index in range(len(pdf)):
+        pdf[index].set_rotation(90)
+    rotated = tmp_path / "rotated.pdf"
+    pdf.save(str(rotated))
+    pdf.close()
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True})
+    with app.app_context():
+        upright = len(analyze_document("transcript", REAL_TRANSCRIPT, "rapidocr")["courses"])
+        with ocr_pipeline.use_input_rotation(270):  # 學生按「向左轉」轉回正向
+            turned = len(analyze_document("transcript", rotated, "rapidocr")["courses"])
+    print(f"正向 {upright} 門；轉 90° 後由學生轉回 {turned} 門")
+    assert upright >= 80
+    assert turned == upright

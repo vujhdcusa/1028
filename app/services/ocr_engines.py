@@ -8,6 +8,7 @@ Heavy dependencies and model initialization are deferred until recognize().
 from collections.abc import Mapping
 from importlib import import_module
 import json
+import logging
 import math
 import threading
 
@@ -17,6 +18,10 @@ _paddle_lock = threading.Lock()
 _rapidocr_engines = {}
 _rapidocr_lock = threading.Lock()
 _TESSERACT_TIMEOUT_SECONDS = 60
+_log = logging.getLogger(__name__)
+# 12-02 使用者回報：學生看到「請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔」這種給工程師看的字。
+# 給學生的只說發生什麼、可以怎麼做；套件、模型檔等技術細節只寫進伺服器紀錄（_log.exception）。
+OCR_ENGINE_UNAVAILABLE = "系統的文字辨識暫時有問題，已經記錄下來了。請稍後再按「重新辨識」，或先改用手動輸入。"
 # 回傳整行文字框的引擎（Tesseract 回傳單字）；流程依此決定是否放大裁切區。
 LINE_LEVEL_ENGINES = frozenset({"paddleocr", "paddle", "rapidocr"})
 
@@ -222,9 +227,8 @@ def recognize_rapidocr_line(image):
         try:
             output = _rapidocr_engine()(image.convert("RGB"), use_det=False, use_cls=False, use_rec=True)
         except Exception:
-            raise RuntimeError(
-                "RapidOCR 文字辨識失敗。請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔。"
-            ) from None
+            _log.exception("RapidOCR 文字辨識失敗：請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔")
+            raise RuntimeError(OCR_ENGINE_UNAVAILABLE) from None
     texts = list(output.txts or ())
     if not texts or not texts[0].strip():
         return None
@@ -241,9 +245,8 @@ def _recognize_rapidocr(image):
             # 明確開啟偵測：rapidocr 會記住上一次呼叫的設定（逐格辨識時關掉了偵測）
             output = _rapidocr_engine()(image.convert("RGB"), use_det=True, use_cls=True, use_rec=True)
         except Exception:
-            raise RuntimeError(
-                "RapidOCR 文字辨識失敗。請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔。"
-            ) from None
+            _log.exception("RapidOCR 文字辨識失敗：請確認 rapidocr、onnxruntime 套件與 instance/ocr-models 模型檔")
+            raise RuntimeError(OCR_ENGINE_UNAVAILABLE) from None
     if output.boxes is None or not output.txts:
         return []
     tokens = []

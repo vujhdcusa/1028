@@ -352,6 +352,9 @@ def test_real_ocr_preview_rejects_a_simulated_provider(tmp_path):
     assert ocr_queue.run_job(app, document_id)
     status = client.get(f"/student/learning-profile/documents/{document_id}/status").get_json()
     assert status["state"] == "failed"
-    assert "RapidOCR" in status["error"]
+    # 12-02：給學生看白話，不出現 RapidOCR 等技術名稱；原文留在操作日誌
+    assert "文字辨識暫時有問題" in status["error"] and "RapidOCR" not in status["error"]
     with app.app_context():
         assert not DocumentExtraction.query.one().result_json
+        log = AuditLog.query.filter_by(action="learning_profile.ocr_failed").one()
+        assert "RapidOCR" in log.detail_json["raw_error"]

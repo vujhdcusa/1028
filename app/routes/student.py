@@ -69,7 +69,7 @@ from app.services.record_status import learning_profile_state, portfolio_state
 from app.services import autobiography_comment_service
 from app.services import autobiography_batch as autobiography_batch_service
 from app.services import target_preferences
-from app.services import ai_quota_service, audit_service, autobiography_backup, autobiography_review, autobiography_service, ocr_queue, package_exclusion, review_snapshot_service, storage_service, student_rules, student_review_status
+from app.services import ai_quota_service, audit_service, autobiography_backup, autobiography_review, autobiography_service, ocr_pipeline, ocr_queue, package_exclusion, review_snapshot_service, storage_service, student_rules, student_review_status
 from app.services.gemini_client import AIUnavailable, ai_ready
 from app.services.project_link_reader import ReadError
 from app.services.course_review_presentation import (
@@ -191,7 +191,7 @@ def learning_profile_document_processing(document_id):
                            usual_seconds=ocr_queue.usual_seconds(document.document_type),
                            preview_url=url_for("student.learning_profile_document_preview", document_id=document.id)
                            if has_preview else None,
-                           error=document.extraction.error_message if document.extraction else None)
+                           error=ocr_queue.shown_error(document.extraction.error_message if document.extraction else None))
 
 
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/status")
@@ -213,7 +213,7 @@ def learning_profile_document_status(document_id):
         payload["redirect"] = url_for("student.learning_profile_document_review", document_id=document.id,
                                       next=safe_next(request.args.get("next")))
     elif state == "failed":
-        payload["error"] = (document.extraction.error_message if document.extraction else None) or "辨識失敗"
+        payload["error"] = ocr_queue.shown_error(document.extraction.error_message if document.extraction else None) or "辨識失敗"
     return payload
 
 
@@ -901,7 +901,83 @@ def learning_profile_document_view(document_id):
         abort(404)
     if document.owner_id != get_current_user().id:
         abort(403)
+    rotation = ocr_pipeline.normalize_rotation(document.page_rotation)
+    if rotation and document.preview_kind:
+        return _rotated_source_response(document, rotation)
     return inline_file(document.file_path, document.display_name)
+
+
+@student_bp.app_template_global("ocr_shown_error")
+def _ocr_shown_error(message):
+    """確認頁顯示辨識失敗原因：技術用詞換成白話（見 ocr_queue.shown_error）。"""
+    return ocr_queue.shown_error(message)
+
+
+def _rotated_source_response(document, rotation):
+    """12-02：學生按過「向左轉／向右轉」時，確認頁看到的原檔也照那個方向；原始檔不改。
+    PDF 只改每頁的顯示方向（不重新壓縮，內容不變）；圖片轉好後用 PNG 回傳。"""
+    from contextlib import closing
+    import pypdfium2 as pdfium
+    from PIL import Image, ImageOps
+
+    path = storage_service.local_path_or_none(document.file_path)
+    if path is None:
+        abort(404)
+    stream = BytesIO()
+    try:
+        if document.preview_kind == "pdf":
+            with closing(pdfium.PdfDocument(str(path))) as pdf:
+                for index in range(len(pdf)):
+                    with closing(pdf[index]) as page:
+                        page.set_rotation((page.get_rotation() + rotation) % 360)
+                pdf.save(stream)
+            mimetype = "application/pdf"
+        else:
+            with Image.open(path) as image:
+                page = ocr_pipeline.rotate_clockwise(ImageOps.exif_transpose(image), rotation)
+                page.save(stream, format="PNG")
+            mimetype = "image/png"
+    except Exception:
+        current_app.logger.info("無法轉向原檔：document_id=%s", document.id, exc_info=True)
+        return inline_file(document.file_path, document.display_name)
+    stream.seek(0)
+    response = send_file(stream, mimetype=mimetype)
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@student_bp.post("/student/learning-profile/documents/<int:document_id>/rotation")
+@role_required("student")
+def learning_profile_document_rotation(document_id):
+    """12-02 使用者：PDF 也要能在確認頁「向左轉 90°／向右轉 90°」（整份一起轉）。
+    存下方向、重做第一頁縮圖；按「重新辨識」時用這個方向讀。自動判斷方向的邏輯照舊。"""
+    document = _owned_source_document(document_id)
+    wants_json = request.accept_mimetypes.best == "application/json" or request.is_json
+    if document.status in ocr_queue.PENDING_STATUSES:
+        if wants_json:
+            return jsonify(error="這份文件正在辨識，等辨識完再轉方向。"), 409
+        abort(409, description="這份文件正在辨識，等辨識完再轉方向。")
+    turn = (request.get_json(silent=True) or {}).get("turn") if request.is_json else request.form.get("turn")
+    if turn not in ("left", "right"):
+        if wants_json:
+            return jsonify(error="請按「向左轉」或「向右轉」。"), 400
+        abort(400, description="請按「向左轉」或「向右轉」。")
+    rotation = ocr_pipeline.normalize_rotation((document.page_rotation or 0) + (90 if turn == "right" else 270))
+    document.page_rotation = rotation
+    audit_service.record(get_current_user(), "learning_profile.document_rotate", "source_document", document.id,
+                         detail={"rotation": rotation})
+    db.session.commit()
+    if document.preview_kind == "pdf":
+        ocr_queue.make_preview(current_app._get_current_object(), document.file_path, rotation)
+    if wants_json:
+        return jsonify(
+            rotation=rotation,
+            view_url=url_for("student.learning_profile_document_view", document_id=document.id, r=rotation),
+            preview_url=url_for("student.learning_profile_document_preview", document_id=document.id, r=rotation),
+        )
+    return redirect(url_for("student.learning_profile_document_review", document_id=document.id,
+                            next=safe_next(request.form.get("next"))))
 
 
 def _owned_source_document(document_id):
@@ -943,7 +1019,11 @@ def learning_profile_document_reanalyze(document_id):
     try:
         require_real_provider(current_app.config)
         source_path = storage_service.local_path(document.file_path)
-        result = analyze_document(document.document_type, source_path, provider)
+        rotation = ocr_pipeline.normalize_rotation(document.page_rotation)
+        with ocr_pipeline.use_input_rotation(rotation):  # 學生選的方向；自動判斷方向照舊在辨識裡做
+            result = analyze_document(document.document_type, source_path, provider)
+        if isinstance(result, dict):
+            result = {**result, "input_rotation": rotation}
         if not isinstance(result, dict) or any(
             not isinstance(result.get(key, []), list)
             or any(not isinstance(item, dict) for item in result.get(key, []))
@@ -1036,7 +1116,7 @@ def learning_profile_course_source(document_id, course_index):
             or type(rotation) not in (int, float) or not math.isfinite(rotation)
             or bbox[2] <= bbox[0] or bbox[3] <= bbox[1]):
         abort(400, description="原圖位置資料不完整。")
-    return _source_crop_response(document, page_number, bbox, rotation)
+    return _source_crop_response(document, page_number, bbox, rotation, input_rotation=result.get("input_rotation", 0))
 
 
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/credentials/<int:analysis_index>/fields/<field_key>/source")
@@ -1061,16 +1141,19 @@ def learning_profile_credential_field_source(document_id, analysis_index, field_
             or bbox[2] <= bbox[0] or bbox[3] <= bbox[1]):
         abort(404)
     # 四周留一點邊，學生比較容易看出這塊在證照上的哪裡
-    return _source_crop_response(document, page_number, bbox, padding=max(6, (bbox[3] - bbox[1]) * .15))
+    return _source_crop_response(document, page_number, bbox, padding=max(6, (bbox[3] - bbox[1]) * .15),
+                                 input_rotation=result.get("input_rotation", 0))
 
 
-def _source_crop_response(document, page_number, bbox, rotation=0, padding=0):
-    """把原始檔第 page_number 頁的 bbox 區域（四周留 padding 像素）裁成 PNG 回傳；課程與證照欄位共用。"""
+def _source_crop_response(document, page_number, bbox, rotation=0, padding=0, input_rotation=0):
+    """把原始檔第 page_number 頁的 bbox 區域（四周留 padding 像素）裁成 PNG 回傳；課程與證照欄位共用。
+    input_rotation：辨識當時學生選的方向（位置是在轉過的頁面上量的），舊草稿沒有這個值就是 0。"""
     from app.services.ocr_pipeline import load_document_pages
 
     pages = None
     try:
-        pages = load_document_pages(storage_service.local_path(document.file_path))
+        with ocr_pipeline.use_input_rotation(input_rotation):  # 方向在建立時就讀好
+            pages = load_document_pages(storage_service.local_path(document.file_path))
         for number, page in enumerate(pages, start=1):
             try:
                 if number != page_number:

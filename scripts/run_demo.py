@@ -503,7 +503,8 @@ class DemoRequestHandler(WSGIRequestHandler):
 NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE")),  # 2026-11-27 校內公告日期
                "users": (("password_unset", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-11-29 備用密碼
                "student_profiles": (("deferred_graduation", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-11-29 延畢生
-               "student_targets": (("is_favorite", "BOOLEAN NOT NULL DEFAULT 0"),)}  # 2026-12-02 收藏與志願序
+               "student_targets": (("is_favorite", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-12-02 收藏與志願序
+               "source_documents": (("page_rotation", "INTEGER NOT NULL DEFAULT 0"),)}  # 2026-12-02 PDF 轉向
 
 
 def split_preferences_over_limit():
