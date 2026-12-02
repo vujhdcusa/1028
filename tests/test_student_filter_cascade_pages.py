@@ -41,3 +41,8 @@ def test_calendar_with_all_categories_unchecked_explains_why_empty():
             session["user_id"] = User.query.filter_by(username="113534901").one().id
         page = client.get("/student/schedule?filtered=1&month=2026-08").get_data(as_text=True)
         assert "分類全部取消勾選了" in page and "全部顯示" in page
+
+
+def test_review_status_filter_disables_zero_count_buttons():
+    text = (Path(__file__).resolve().parents[1] / "app" / "templates" / "student_targets.html").read_text(encoding="utf-8")
+    assert '{% if not review_status.counts[key] %} disabled title="目前沒有這一類，點了會是空的"{% endif %}' in text
