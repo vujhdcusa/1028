@@ -2357,6 +2357,8 @@ html.info-tip-open { overflow: hidden; }
   background: color-mix(in srgb, #fff3d6 80%, var(--card, #fff)); color: #3a2a06; line-height: 1.7; }
 .upload-privacy p { margin: 0 0 .4rem; color: inherit; }
 .upload-privacy__title { font-weight: 800; }
+/* 12-02 縮成一行：系統會自動遮掉辨識出的個資，提醒改成一行、不搶畫面 */
+.upload-privacy--line { padding: .45rem .8rem; border-left-width: 3px; font-size: var(--fs-sm, .9rem); }
 .upload-privacy__ack { display: flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 700; cursor: pointer; }
 .upload-privacy__ack input { width: 22px; height: 22px; margin: 0; }
 .upload-privacy.is-nudge { animation: upload-privacy-nudge .5s ease; outline: 3px solid #b7791f; }

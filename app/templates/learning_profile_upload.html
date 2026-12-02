@@ -74,11 +74,9 @@
       {% endif %}
       {# 12-01 使用者（老師：「前面可以有警語」）：證照、成績單上有身分證字號、出生日期、照片；上傳的檔案系統管理者看得到，
          上傳前先提醒遮住，勾選確認才能上傳（瀏覽器端必填，不影響既有流程）。 #}
-      <div class="upload-privacy" role="note" data-upload-privacy>
-        <p class="upload-privacy__title">⚠ 上傳前請先遮住個資</p>
-        <p>{% if document_type == "credential" %}證照上的<b>身分證字號、出生日期、大頭照</b>請先遮住（截圖後塗掉，或用手機相簿的「標示」蓋住）{% else %}成績單上的<b>身分證字號、出生日期</b>等和成績無關的個資請先遮住{% endif %}，系統辨識只需要{% if document_type == "credential" %}證照名稱、級別、發證日期{% else %}科目、學分、成績{% endif %}。上傳的檔案專題小組與系統管理者看得到，請只上傳需要的資料。</p>
-        {# 12-01 晚使用者決定：拿掉必勾的「我已遮住」，只留提醒文字（後端只抓需要的欄位給 AI 看） #}
-      </div>
+      {# 12-02 使用者決定：系統存檔前會自動遮掉辨識出的身分證字號與出生日期（app/services/pii_mask.py），
+         提醒縮成一行；原始檔案仍會保存，所以保留老師 12-01 要的警語。 #}
+      <p class="upload-privacy upload-privacy--line small" role="note" data-upload-privacy>上傳的檔案會保存，管理者看得到；介意的話可以先遮住身分證字號和大頭照（系統辨識出的身分證字號、出生日期會自動遮掉）。</p>
       <div data-feature-id="student-upload-picker" data-tour="選擇要上傳的成績單或證照檔案。" data-tour-order="1">{{ upload_field(hint="PDF、PNG、JPG", accept="image/png,image/jpeg,.pdf") }}</div>
       <div class="record-card__actions">
         <button data-feature-id="student-upload-submit" class="button" type="submit" data-busy-text="上傳中…" data-tour="選好檔案後按上傳，再核對辨識結果。" data-tour-order="2" data-upload-submit>{{ "儲存證照" if manual else "上傳" }}</button>

@@ -179,3 +179,18 @@ class LearningProfileOutput(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
 
     student = db.relationship("User", foreign_keys=[student_id])
+
+
+# 2026-12-02 使用者決定：辨識結果存進資料庫前，遮掉讀到的身分證字號與出生日期（app/services/pii_mask.py）。
+# 掛在模型上，不論從辨識背景工作、確認頁、重新辨識還是獎懲匯入存檔，都會經過這裡。
+from sqlalchemy import event as _event  # noqa: E402
+
+
+@_event.listens_for(DocumentExtraction, "before_insert")
+@_event.listens_for(DocumentExtraction, "before_update")
+def _mask_extraction_pii(_mapper, _connection, target):
+    if target.result_json:
+        from app.services.pii_mask import mask_result
+        masked = mask_result(target.result_json)
+        if masked != target.result_json:
+            target.result_json = masked
