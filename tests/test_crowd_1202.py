@@ -103,3 +103,30 @@ def test_public_visitor_cannot_change_demo_account_password():
         assert post_login(presenter, "/login", "stu").status_code == 302
         assert presenter.post("/account/password", data=form).status_code == 200
         assert User.query.filter_by(username="stu").first().check_password("Changed#2026xy")
+
+
+# ---------- 靜態檔快取與壓縮：每頁約 52 個靜態檔，不要每次換頁都重新向伺服器確認 ----------
+
+def test_versioned_static_files_are_cached_by_the_browser(app):
+    client = app.test_client()
+    page = client.get("/login").get_data(as_text=True)
+    import re
+    css = re.search(r'href="(/static/css/[^"]+\?v=\d+)"', page).group(1)
+    response = client.get(css)
+    assert response.status_code == 200
+    assert "max-age=31536000" in response.headers["Cache-Control"]  # 網址帶版本，檔案一改網址就變，可以放心留
+    plain = client.get("/static/img/mis-icon-32.png")  # 沒有版本參數的圖片只留一小時
+    assert plain.status_code == 200 and "max-age=3600" in plain.headers["Cache-Control"]
+
+
+def test_text_responses_are_gzipped_when_the_browser_accepts_it(app):
+    import gzip
+    client = app.test_client()
+    normal = client.get("/login")
+    assert "Content-Encoding" not in normal.headers  # 沒說能解壓縮的照舊
+    packed = client.get("/login", headers={"Accept-Encoding": "gzip, deflate"})
+    assert packed.headers.get("Content-Encoding") == "gzip" and "Accept-Encoding" in packed.headers.get("Vary", "")
+    assert gzip.decompress(packed.get_data()) == normal.get_data() or b"csrf_token" in gzip.decompress(packed.get_data())
+    assert len(packed.get_data()) < len(normal.get_data()) / 2
+    image = client.get("/static/img/mis-icon-32.png", headers={"Accept-Encoding": "gzip"})
+    assert "Content-Encoding" not in image.headers  # 圖片本來就壓過，不再壓

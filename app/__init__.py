@@ -351,4 +351,39 @@ def create_app(config_overrides=None):
             response.headers.setdefault("Cache-Control", "no-store")
         return response
 
+    # 12-02 多人同時使用測試：每一頁帶出約 52 個靜態檔（樣式、程式、圖示），瀏覽器原本每次換頁都要
+    # 重新向伺服器確認一遍，而且全部不壓縮（首頁第一次開要下載 1 MB 多）。40 個人同時用，
+    # 光這些確認就佔掉大部分連線。改成：
+    #   ・網址帶 ?v=（樣式、程式；檔案一改網址就變）→ 瀏覽器留一年，不再回頭問
+    #   ・沒帶版本的靜態檔（圖片）→ 留一小時
+    #   ・網頁、樣式、程式、JSON、SVG → 瀏覽器說能解壓縮才壓（圖片、PDF、下載檔不動）
+    GZIP_TYPES = ("text/html", "text/css", "text/javascript", "application/javascript",
+                  "application/json", "image/svg+xml", "text/plain")
+
+    @app.after_request
+    def _static_cache_and_gzip(response):
+        from flask import request
+        if request.endpoint == "static" and response.status_code in (200, 304):
+            response.headers["Cache-Control"] = ("public, max-age=31536000, immutable" if request.args.get("v")
+                                                 else "public, max-age=3600")
+        try:
+            if (response.status_code != 200 or response.mimetype not in GZIP_TYPES
+                    or "gzip" not in request.headers.get("Accept-Encoding", "").lower()
+                    or response.headers.get("Content-Encoding") or response.headers.get("Content-Range")
+                    or "attachment" in response.headers.get("Content-Disposition", "")
+                    or (response.is_streamed and request.endpoint != "static")):
+                return response
+            import gzip
+            response.direct_passthrough = False
+            body = response.get_data()
+            if len(body) < 1024:
+                return response
+            response.set_data(gzip.compress(body, 5))
+            response.headers["Content-Encoding"] = "gzip"
+            response.headers["Content-Length"] = str(len(response.get_data()))
+            response.vary.add("Accept-Encoding")
+        except Exception:  # noqa: BLE001  壓縮失敗就照原樣送，不能讓頁面壞掉
+            return response
+        return response
+
     return app
