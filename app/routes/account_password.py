@@ -107,6 +107,15 @@ def email_notify_toggle():
 @role_required("student")
 def backup_email_request():
     user = get_current_user()
+    # 12-02 使用者：用沒登記的信箱也能一直寄確認信。換備用信箱要先輸入目前的密碼（別人借用登入中的電腦不能換成自己的信箱、
+    # 再用忘記密碼搶帳號），而且和忘記密碼一樣限制寄送頻率（60 秒一次、一小時 5 封），不能拿系統信箱亂寄。
+    # 只用 Google 登入、還沒設系統密碼的人沒有密碼可輸入，略過這一步（寄送頻率照樣限制）
+    if not user.password_unset and not user.check_password(request.form.get("current_password", "")):
+        return _render(user, 400, backup_error="目前的密碼不對，備用信箱沒有更換。")
+    wait = backup_email.send_wait_seconds(user)
+    if wait:
+        return _render(user, 429, backup_error=(f"確認信寄得太頻繁，請 {wait} 秒後再試。" if wait < 3600
+                                                else "這一小時已經寄了 5 封確認信，請一小時後再試。"))
     try:
         status = backup_email.request_binding(user, request.form.get("backup_email"))
     except backup_email.InvalidAddress as exc:
