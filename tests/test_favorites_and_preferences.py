@@ -48,7 +48,7 @@ def test_sixth_preference_is_blocked_with_explanation(app):
         assert client.post("/student/targets", data={"program_id": pid}).status_code == 302
     response = client.post("/student/targets", data={"program_id": ids[5]})
     assert response.status_code == 409
-    assert "志願序最多 5 所，請先移除一所，或先留在收藏" in response.get_data(as_text=True)
+    assert "志願序最多 5 所（本系統的規則" in response.get_data(as_text=True)
     # 收藏一樣可以加，不受 5 所限制
     assert client.post("/student/targets", data={"program_id": ids[5], "list": "favorite"}).status_code == 302
     # 從收藏頁按「加入志願序」：滿了回收藏頁並說明

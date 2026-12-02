@@ -28,9 +28,9 @@ HELP = {
         {
             "title": "目標校系與備審",
             "items": [
-                {"q": "目標校系可以選幾所？", "a": "不限所數，想申請幾所就選幾所；每個校系各寫一份自傳。", "link": "student.target_list", "label": "看學校"},
-                {"q": "怎麼加入目標並查看缺件？", "a": "展開校系、設為目標，就能查看準備度與缺少的資料。", "link": "student.target_list", "label": "選目標校系", "gif": "student-target-gap-detail.gif", "gif_alt": "展開校系、設為目標並查看缺件的操作動畫"},
-                {"q": "怎麼換學校？", "a": "在目標校系按「取消目標」再選新的；五年級換學校，寫好的自傳要重寫。", "link": "student.target_list", "label": "看學校"},
+                {"q": "收藏和志願序有什麼不同？", "a": "收藏不設上限，看到喜歡的學校就按愛心；志願序最多 5 所（本系統的規則，不是簡章規定），只有志願序的學校能寫自傳、產生備審、送導師確認。", "link": "student.target_list", "label": "看學校"},
+                {"q": "怎麼加入目標並查看缺件？", "a": "展開校系、按「加入志願序」，就能查看準備度與缺少的資料。", "link": "student.target_list", "label": "選目標校系", "gif": "student-target-gap-detail.gif", "gif_alt": "展開校系、設為目標並查看缺件的操作動畫"},
+                {"q": "怎麼換學校？", "a": "在志願序按「移回收藏」，再把新的學校加入志願序；移出的學校已寫的備審和自傳會保留看得到，但不能再送導師。", "link": "student.target_list", "label": "看學校"},
                 {"q": "準備度是錄取機率嗎？", "a": "不是。準備度只看你已確認的資料符合簡章幾成，正式規定以各校簡章為準。", "link": "student.target_list", "label": "看學校"},
                 {"q": "怎麼送導師確認？", "a": "在目標校系的頁面最下面按「請導師確認內容」，導師確認後才能下載正式版。", "link": "student.target_list", "label": "看學校"},
                 {"q": "怎麼寫自傳並送導師確認？", "a": "回答引導題或自己寫，儲存後到目標校系頁送導師確認。", "link": "student.autobiography_overview", "label": "寫自傳", "gif": "student-autobiography-review.gif", "gif_alt": "自行填寫自傳、儲存並送導師確認的操作動畫"},

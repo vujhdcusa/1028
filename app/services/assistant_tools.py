@@ -40,7 +40,7 @@ def _overview(student):
     journey = build_journey(student)
     evidence = student_evidence(student)
     targets = []
-    for target in StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at):
+    for target in StudentTarget.query.filter_by(student_id=student.id, is_favorite=False).order_by(StudentTarget.selected_at):
         gap = analyze_gap(student, target.program, journey)
         review = latest_review(student, target.program)
         draft = latest_draft(student, target.program)

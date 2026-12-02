@@ -30,7 +30,7 @@ EMPTY_NOTES = {
 
 
 def _scope_programs(student, journey):
-    targets = [t.program for t in StudentTarget.query.filter_by(student_id=student.id)
+    targets = [t.program for t in StudentTarget.query.filter_by(student_id=student.id, is_favorite=False)
                .order_by(StudentTarget.selected_at)]
     if targets:
         return "target", [(program, analyze_gap(student, program, journey)) for program in targets]

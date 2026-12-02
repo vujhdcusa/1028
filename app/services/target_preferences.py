@@ -14,7 +14,7 @@ from app.services.admission_service import published_programs
 from app.services.transfer_exam import is_transfer
 
 LIMIT = 5
-FULL = "志願序最多 5 所，請先移除一所，或先留在收藏。"
+FULL = "志願序最多 5 所（本系統的規則，讓導師審得完，不是簡章規定），請先移除一所，或先留在收藏。"
 FULL_TARGETS = FULL  # 舊名稱；12-02 起每個年級都叫志願序、都能排序
 RULE_NOTE = "志願序最多 5 所是本系統的規則（讓導師審得完），不是簡章規定；收藏不限數量。"
 RESOLVE = "請先從已選校系選出最多 5 所放進志願序。"

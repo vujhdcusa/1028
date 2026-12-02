@@ -313,7 +313,7 @@ def mentioned_programs(question, user=None):
                 missing.append(school)
     targets = []
     if user is not None and getattr(user, "role", "") == "student":
-        targets = [t.program for t in StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at)
+        targets = [t.program for t in StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).order_by(StudentTarget.selected_at)
                    if t.program]
     if not hit:
         if targets and not missing and any(word in text for word in TARGET_WORDS):

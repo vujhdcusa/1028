@@ -483,6 +483,13 @@ def set_student_class(user_id):
     if len(class_name) > 50:
         abort(400, description="班級名稱最多 50 個字。")
     old_name = account.student_profile.class_name
+    from app.services import student_batch_import as batch
+    from app.models import ClassAdvisor
+    known = batch.existing_class_names() | {row.class_name for row in ClassAdvisor.query.all() if row.class_name}
+    if old_name != class_name and class_name not in known:
+        # 12-02 第四輪走查（N-1）：改班級不檢查，打錯一個字學生就從導師名單消失；和新增一位學生、指派導師同一條規則
+        flash(f"「{class_name}」目前沒有這個班級，班級沒有改。請從現有班級挑，新班級要先用批次新增學生建立。", "warning")
+        return redirect(url_for("admin.accounts") + f"#account-{account.id}")
     if old_name != class_name:
         account.student_profile.class_name = class_name
         db.session.add(AuditLog(user_id=actor.id, action="student.class_name.update", target_type="user",

@@ -274,7 +274,7 @@ def teacher_targets(teacher, today=None):
         grade = current_grade(student.student_profile.admission_year, today)
         if grade in (4, 5):
             rows.append({"student": student, "grade": grade,
-                         "target_count": StudentTarget.query.filter_by(student_id=student.id).count()})
+                         "target_count": StudentTarget.query.filter_by(student_id=student.id, is_favorite=False).count()})
     return rows
 
 

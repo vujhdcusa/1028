@@ -40,7 +40,7 @@
   <ol class="target-ranking__list pref-list"{% if rows|length > 1 and not over_limit %} data-preference-reorder data-save-url="{{ url_for('student.target_preferences_save') }}"{% endif %}>
     {% for row in rows %}
     {% set program = row.program %}
-    <li class="pref-row" data-preference-id="{{ program.id }}">
+    <li class="pref-row" id="pref-{{ program.id }}" data-preference-id="{{ program.id }}">
       {% if rows|length > 1 and not over_limit %}<span class="preference-grip" data-preference-grip title="拖曳調整志願" aria-hidden="true" hidden>⠿</span>{% endif %}
       <a class="target-ranking__row" href="{{ url_for('student.target_gap', program_id=program.id) }}">
         <span class="target-ranking__name"><span class="target-ranking__number">{{ loop.index }}.</span> {{ program.school_name }} {{ program.department_name }}</span>

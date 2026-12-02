@@ -278,7 +278,7 @@ def _todo_state(user, todo, journey=None):
     if kind == "confirm_ocr":
         return "completed" if _unconfirmed_document_count(user) == 0 else todo.get("status", "open")
     if kind == "choose_targets":
-        return "completed" if StudentTarget.query.filter_by(student_id=user.id).count() else todo.get("status", "open")
+        return "completed" if StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).count() else todo.get("status", "open")
     if kind == "category":
         return "completed" if journey["totals"].get(todo.get("category"), 0) else todo.get("status", "open")
     if kind == "experience":
@@ -342,7 +342,7 @@ def propose_plan(user, message):
             return _plan_payload(pending)
 
     unconfirmed = _unconfirmed_document_count(user)
-    targets = StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all()
+    targets = StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).order_by(StudentTarget.selected_at).all()
     target_count = len(targets)
     # 規格：同意前就要讓學生看到「會產生哪些待辦」；同意時依當下資料重新產生，以免資料已變動。
     preview = _build_todos(user, build_journey(user), targets, unconfirmed)
@@ -388,7 +388,7 @@ def decide_plan(user, plan_id, decision):
         return None
 
     journey = build_journey(user)
-    targets = StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all()
+    targets = StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).order_by(StudentTarget.selected_at).all()
     todos = _build_todos(user, journey, targets, _unconfirmed_document_count(user))
     if targets:
         readiness = [analyze_gap(user, target.program, journey)["readiness"] for target in targets]

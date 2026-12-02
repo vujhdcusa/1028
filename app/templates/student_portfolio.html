@@ -100,7 +100,7 @@
     <h2 id="fit-brief-title" class="fit-brief__title">新增第一筆活動後，這裡會告訴你它能用在哪些學校的甄審。</h2>
     {% endif %}
     <p class="fit-brief__scope muted small">
-      {% if fit.scope == "target" %}依你選的 {{ fit.programs|length }} 個目標校系的甄審加權比對。
+      {% if fit.scope == "target" %}依你志願序裡 {{ fit.programs|length }} 個校系的甄審加權比對。
       {% elif fit.programs %}你還沒選目標校系，先用推薦排序裡前 {{ fit.programs|length }} 個可報、和你背景相關的校系比對。
       {% else %}目前沒有可報的推薦校系可以比對。
       {% endif %}

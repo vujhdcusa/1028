@@ -36,7 +36,7 @@ def returned_programs(student):
     for review in (PackageReview.query.filter_by(student_id=student.id)
                    .order_by(PackageReview.requested_at.asc(), PackageReview.id.asc())):
         latest[review.rule_version_id] = review
-    targets = (StudentTarget.query.filter_by(student_id=student.id)
+    targets = (StudentTarget.query.filter_by(student_id=student.id, is_favorite=False)
                .order_by(StudentTarget.preference_rank, StudentTarget.id).all())
     return [target.program for target in targets
             if target.program and latest.get(target.rule_version_id) is not None

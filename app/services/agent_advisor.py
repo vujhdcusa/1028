@@ -64,7 +64,7 @@ def _latest_answers(student):
 
 
 def _targets(student):
-    return [t.program for t in StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at)]
+    return [t.program for t in StudentTarget.query.filter_by(student_id=student.id, is_favorite=False).order_by(StudentTarget.selected_at)]
 
 
 def _name(program):

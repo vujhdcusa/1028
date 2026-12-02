@@ -2829,6 +2829,12 @@ def target_preferences_save():
     if reorder:
         return jsonify(saved=True)
     back = safe_next(request.form.get("next"))
+    if request.form.get("move"):
+        # 12-02 第四輪走查：往上移／往下移後整頁重載，手機跳回頁首、也沒有訊息。回到移動的那一列並說明新的名次
+        moved = by_id[int(request.form.get("move_id"))]
+        flash(f"已把「{moved.program.school_name}」移到第 {ordered.index(moved.rule_version_id) + 1} 志願。")
+        if back and "#" not in back:
+            back += f"#pref-{moved.rule_version_id}"
     return redirect(back or url_for("student.target_list", _anchor="my-targets"))
 
 

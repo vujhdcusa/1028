@@ -31,7 +31,7 @@ def student_progress(user):
     journey = build_journey(user)
     pending_docs = SourceDocument.query.filter(
         SourceDocument.owner_id == user.id, SourceDocument.status != "confirmed").count()
-    target = StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at, StudentTarget.id).first()
+    target = StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).order_by(StudentTarget.selected_at, StudentTarget.id).first()
     program = target.program if target else None
     gap = analyze_gap(user, program, journey) if program else None
     review = latest_review(user, program) if program else None

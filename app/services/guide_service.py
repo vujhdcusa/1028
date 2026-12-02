@@ -49,7 +49,7 @@ def guide_cards(user, snoozed=None, now=None):
     totals = journey["totals"]
     grade = journey["current_grade"] or 1
     has_any = sum(totals.values()) > 0
-    has_target = StudentTarget.query.filter_by(student_id=user.id).count() > 0
+    has_target = StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).count() > 0
     pending_docs = SourceDocument.query.filter(
         SourceDocument.owner_id == user.id, SourceDocument.status != "confirmed").count()
     progress = student_progress(user)

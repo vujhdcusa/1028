@@ -62,7 +62,7 @@ def collect_events(student):
             })
 
     add_timeline(latest_timeline("skill_review"), "二技技優甄審：")
-    targets = StudentTarget.query.filter_by(student_id=student.id).order_by(StudentTarget.selected_at).all()
+    targets = StudentTarget.query.filter_by(student_id=student.id, is_favorite=False).order_by(StudentTarget.selected_at).all()
     for target in targets:
         tl = timeline(target.program)
         if tl:
