@@ -260,6 +260,8 @@ def seed():
     # 插大（轉學考）：北中南資訊相關科系的示範資料（官方簡章，見 CSV 的出處欄）
     import_transfer_programs()
     from app.services import school_directory
+    from app.services import technical_bonus_calc  # 12-02 技優簡章附錄二對照表（優待加分照簡章規則算）
+    print(f"附錄二對照表：匯入 {technical_bonus_calc.import_seed()} 列")
     school_directory.import_defaults()  # 學校名錄：地區、座標、官網、招生網站（目標校系的地圖用）
     db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name="資管科三甲", school_year=115))
     classmate = User(username="113534902", display_name="林小美", role="student")
@@ -704,6 +706,8 @@ def main():
         with app.app_context():
             db.create_all()  # 只補新資料表（例如 11-28 的 user_passkeys），不動既有資料
             add_missing_columns()
+            from app.services import technical_bonus_calc  # 12-02：對照表是簡章資料，每次啟動重匯（同學年度先清再匯）
+            technical_bonus_calc.import_seed()
             split_preferences_over_limit()
             mark_deferred_demo()
             ensure_blank_student()

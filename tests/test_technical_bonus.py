@@ -117,17 +117,12 @@ def test_three_roles_can_open_the_page(app, username):
     assert ("data-bonus-mine" in html) == (username == "bonus-s")
 
 
-def test_my_data_marks_possible_rows_without_computing_a_bonus(app):
+def test_my_data_without_preferences_asks_to_add_one(app):
+    # 12-02 使用者：「對照我的資料」改成照志願序每一所算出確定的 %（取代「可能適用」）；計算本身見 test_technical_bonus_calc.py
     html = client_for(app, "bonus-s").get("/student/technical-bonus").get_data(as_text=True)
     mine = html.split("data-bonus-mine", 1)[1].split("</section>", 1)[0]
-    assert "網頁設計乙級" in mine and "可能適用：乙級技術士證(依相關程度)" in mine
-    assert "全國技能競賽 網頁技術職類 第三名" in mine and "可能適用：全國技能競賽(青年組)" in mine
-    assert "加分表只列甲級、乙級技術士證，沒有丙級。" in mine
-    assert "校園黑客松" in mine and "加分表裡沒有對應的列" in mine
-    assert "未確認甲級" not in mine  # 還沒確認的不算
-    assert "簡章第 27～37 頁對照表" in mine and "以學校審查為準" in mine
-    assert 'data-bonus-row="cert-b" class="is-mine"' in html
-    assert 'data-bonus-row="cert-a" class="is-mine"' not in html
+    assert "可能適用" not in mine and "你的志願序還沒有校系" in mine
+    assert "以學校審查為準" in mine and "第 27～37 頁" in mine
 
 
 def test_student_without_records_gets_a_hint(app):

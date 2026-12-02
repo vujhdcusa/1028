@@ -1,0 +1,45 @@
+{# 技優甄審優待加分（12-02 使用者要求）：照簡章固定規則算出的 %，不用 AI。資料與規則見 app/services/technical_bonus_calc.py。
+   bonus_line(result)：一行「可能的優待加分：＋15%（電腦軟體應用乙級，管理類四高度相關，附錄二第 34 頁；加分表第 12 頁）」，頁碼連到 PDF。
+   bonus_items(result)：每一項證照、競賽怎麼算（收在 details）。
+   bonus_estimate(result)：還缺什麼頁用，放在準備度說明下面；準備度的算法不變，加分另外一行。 #}
+{% macro bonus_line(result) -%}
+{% set best = result.best %}
+<span class="bonus-line__value">＋{{ result.percent }}%</span>（{{ best.title }}，{{ best.reason.split("，", 1)[-1] }}，<a href="{{ best.appendix.url }}" target="_blank" rel="noopener">附錄二第 {{ best.appendix.printed_page }} 頁</a>；<a href="{{ best.bonus.url }}" target="_blank" rel="noopener">加分表第 {{ best.bonus.printed_page }} 頁</a>）
+{%- endmacro %}
+
+{% macro bonus_items(result) %}
+{% if result["items"] %}
+<details class="bonus-items">
+  <summary>每一項怎麼算（{{ result["items"]|length }} 項）</summary>
+  <ul>
+    {% for item in result["items"] %}
+    <li class="bonus-items__item bonus-items__item--{{ item.status }}" data-bonus-item="{{ item.status }}">
+      <b>{{ item.kind }}｜{{ item.title }}</b>：
+      {% if item.status == "ok" %}＋{{ item.percent }}%，{{ item.reason }}（<a href="{{ item.appendix.url }}" target="_blank" rel="noopener">附錄二第 {{ item.appendix.printed_page }} 頁</a>；<a href="{{ item.bonus.url }}" target="_blank" rel="noopener">加分表第 {{ item.bonus.printed_page }} 頁</a>）
+      {% elif item.status == "zero" %}不加分，{{ item.reason }}
+      {% else %}{{ item.reason }}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% endmacro %}
+
+{% macro bonus_estimate(result) %}
+{% if result and result.applicable %}
+<section class="bonus-estimate" data-bonus-estimate aria-label="可能的優待加分">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bonus-calc.css') }}">
+  {% if result.percent %}
+  <p class="bonus-estimate__main" data-no-tip><b>可能的優待加分：</b>{{ bonus_line(result) }}</p>
+  {% else %}
+  <p class="bonus-estimate__main" data-no-tip><b>可能的優待加分：</b>目前算不出可加分的項目{% if not result["items"] %}（你還沒有已確認的證照或競賽）{% endif %}。</p>
+  {% endif %}
+  <p class="small muted" data-no-tip>
+    {% if result.multiple %}你有多項符合，只算最高的一項（簡章第 12 頁備註 2）。{% endif %}
+    {% if result.year_note %}{{ result.year_note }}{% endif %}
+    加在技優甄審的甄審實得總分，不算進準備度；以學校審查為準。<a href="/student/technical-bonus">看逐項理由</a>
+  </p>
+  {{ bonus_items(result) }}
+</section>
+{% endif %}
+{% endmacro %}

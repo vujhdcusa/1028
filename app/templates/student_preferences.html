@@ -26,6 +26,7 @@
   </details>
 {% endcall %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-preferences.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bonus-calc.css') }}">
 <div class="page page--banded pref-page">
   <nav class="seg pref-switch mb-1" aria-label="志願序與收藏" data-list-switch>
     <a class="button button--small" href="{{ url_for('student.preferences_page') }}" aria-current="{{ 'page' if is_prefs else 'false' }}" data-switch="preferences">志願序 {{ preference_count }}／{{ preference_limit }}</a>
@@ -49,6 +50,7 @@
         <span class="target-ranking__bar" role="img" aria-label="準備度 {{ row.gap.readiness ~ '%' if row.gap.readiness is not none else '無法計算' }}"><span style="width: {{ row.gap.readiness or 0 }}%"></span></span>
       </a>
       {{ program_notice(program) }}
+      {% if row.bonus %}<a class="pref-bonus" href="{{ url_for('student.target_gap', program_id=program.id) }}" data-bonus-badge title="照 116 技優簡章算出的優待加分，以學校審查為準">優待加分 ＋{{ row.bonus }}%</a>{% endif %}
       <div class="record-card__actions pref-row__actions">
         <form method="post" action="{{ url_for('student.target_preferences_save') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -65,6 +67,7 @@
     </li>
     {% endfor %}
   </ol>
+  {% if rows|selectattr("bonus")|list %}<p class="small muted" data-bonus-note data-no-tip>「優待加分」照 116 學年度技優簡章附錄二與加分表算出，只取最高的一項；以學校審查為準。</p>{% endif %}
   <p class="small" data-preference-status role="status"></p>
   {% if rows|length > 1 and not over_limit %}<script src="{{ url_for('static', filename='js/preference-reorder.js') }}" defer></script>{% endif %}
   <p class="mt-1"><a class="button" href="{{ url_for('student.workbench') }}">看各校備審進度</a></p>

@@ -36,6 +36,7 @@ from app.models.admission import (
     AdmissionRequirementItem,
     AdmissionRuleItemCategory,
     AdmissionScheduleEvent,
+    AdmissionSkillRelevance,
     ClassAdvisor,
     PackageReview,
     StudentTarget,
