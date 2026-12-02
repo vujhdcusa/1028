@@ -40,3 +40,19 @@ def test_progress_main_target_is_first_preference(app):
     with app.test_request_context():
         stu = User.query.filter_by(username="stu").one()
         assert student_progress(stu)["program"].id == ids[-1]
+
+
+def test_default_import_year_uses_taiwan_date(monkeypatch):
+    """下一屆招生學年度要用臺灣日期判斷：臺灣 8/1 凌晨（UTC 還是 7/31）就該換成下一學年度，和導師範圍等其他地方一致。"""
+    from datetime import datetime as real_datetime, timezone
+    from app.routes import admin
+
+    moment = real_datetime(2026, 7, 31, 17, 0, tzinfo=timezone.utc)  # 臺灣時間 2026-08-01 01:00
+
+    class FakeDatetime(real_datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return moment.astimezone(tz) if tz else moment.replace(tzinfo=None)
+
+    monkeypatch.setattr(admin, "datetime", FakeDatetime)
+    assert admin._default_import_year() == 116
