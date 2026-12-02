@@ -93,14 +93,15 @@ def test_student_is_sent_to_the_student_schedule_page(app):
 @pytest.mark.parametrize("name", ["tch1", "stf1", "adm1"])
 def test_staff_calendar_shows_shared_admission_and_tcte_dates(app, name):
     """11-27 使用者：全體使用者的行事曆都沒有二技日程。教職員也要看到二技技優甄審與統測日期。"""
+    # 12-02：統測改用二技統測日期（報名 11/30～12/7、考試 4/25），見 pathways.TWO_YEAR_116_*
     html = client_for(app, name).get("/calendar?month=2027-04").get_data(as_text=True)
     assert "二技技優甄審：網路報名" in html
-    cell = html[html.index('data-day="2027-04-24"'):]
+    cell = html[html.index('data-day="2027-04-25"'):]
     cell = cell[:cell.index("</div>")]
-    assert "116 學年度統測：考試" in cell
+    assert "116 學年度二技統測：考試" in cell
     december = client_for(app, name).get("/calendar?month=2026-12").get_data(as_text=True)
-    cell = december[december.index('data-day="2026-12-15"'):]
-    assert "116 學年度統測：報名" in cell[:cell.index("</div>")]
+    cell = december[december.index('data-day="2026-12-01"'):]
+    assert "116 學年度二技統測：報名" in cell[:cell.index("</div>")]
 
 
 def test_upcoming_items_show_which_channel():
@@ -124,14 +125,14 @@ def test_month_cells_show_short_channel_label(app):
     assert _cell_label("二技技優甄審：網路報名") == "技優｜網路報名"
     assert _cell_label("導師會議") == "導師會議"
     html = client_for(app, "tch1").get("/calendar?month=2026-12").get_data(as_text=True)
-    cell = html[html.index('data-day="2026-12-15"'):]
+    cell = html[html.index('data-day="2026-12-01"'):]
     assert "統測｜報名" in cell[:cell.index("</div>")]
 
 
 def test_tcte_and_skill_review_use_different_colors(app):
     """11-27 使用者：二技和統測要用顏色分開。統測歸「考試與證照」（磚紅），二技技優歸「招生日程」（青綠）。"""
     html = client_for(app, "tch1").get("/calendar?month=2027-04").get_data(as_text=True)
-    exam = html[html.index('data-day="2027-04-24"'):]
+    exam = html[html.index('data-day="2027-04-25"'):]
     exam = exam[:exam.index("</div>")]
     assert 'data-category="exam"' in exam and 'data-color="brick"' in exam
     skill = html[html.index('data-day="2027-04-20"'):]
@@ -146,7 +147,7 @@ def test_month_view_also_lists_later_events(app):
     later = html[html.index("之後的行程"):]
     later = later[:later.index("</ol>")]
     assert "二技技優甄審：報名資格審查" in later and "month=2027-04" in later and "day=2027-04-08" in later
-    assert "116 學年度統測：報名" not in later  # 12 月的已經在本月行程，不重複
+    assert "116 學年度二技統測：報名" not in later  # 12 月的已經在本月行程，不重複
     assert "2027 年</small>4/8" in later  # 11-27 使用者：日期要打上年度
 
 
