@@ -1,3 +1,11 @@
+## 2026-12-02 深夜｜Claude｜自己的 Gemini 金鑰收進管理員開關；實習履歷成績單頁自動帶入上傳的成績單（使用者）
+
+- **「用自己的 Gemini 金鑰」收進管理員**（使用者：「這個收在管理員裡面」）：`app/services/feature_switches.py` 新增開關「學生可用自己的 Gemini 金鑰寫自傳」（設定鍵 `show_own_gemini_key`，預設關）。關著時自傳頁不顯示那一格、「用自己的金鑰不限次數」那句也不顯示，直接送來的金鑰 `app/routes/student.py` 的 `autobiography_generate` 也不採用；管理員到「功能開關」打開就恢復原本行為（只用一次、不儲存）。`app/templates/student_autobiography.html` 改看 `own_key_on`。
+- **實習履歷成績單頁自動帶入**（使用者：「這裡應該也要能放入成績單，根據學生上傳的部分」）：`app/services/internship_resume_draft.py` 新增 `auto_transcripts()`，成績單頁空白時自動放進學生自己上傳、已確認的成績單原檔，最多 4 頁（超過留最新上傳的），PDF 逐頁轉、橫的轉成直的；學生自己放過或改過的不動。`app/services/autobiography_images.py` 的 `import_source_once()` 多 `page`、`portrait` 兩個參數。證照與競賽圖片原本就會自動帶入，這次補上成績單。
+- 測試：`tests/test_autobiography_oneclick.py` 補 3 條（金鑰欄預設不顯示、關著時送來的金鑰不採用、開關預設關）；`tests/test_feature_switches.py` 預設關閉的開關數 3 改 4；`tests/test_autobiography.py`、`tests/test_assistant_confirm_versions.py` 的測試環境先把開關打開，原本的金鑰測試照舊。新增 `tests/test_internship_resume_auto_transcript.py` 5 條，用 `docs/OCR測試資料` 的真實成績單（橫的照片轉直、未確認與別人的不帶入、同一檔只轉一次、學生自己的選擇保留、PDF 逐頁帶入）。金鑰相關 6 個測試檔 102 項通過；實習履歷測試 52 項通過、5 項略過（舊的證照自動帶圖測試在這個資料夾找不到樣本）。完整測試沒跑。
+- 沒開畫面看：測試站開不起來（同一個資料夾已有 5 個別的對話的測試站）。公開站示範資料裡張小華有已確認的成績單圖檔，合併重開後她的實習履歷成績單頁應該會自動出現；成績單還沒按確認的帳號不會帶入。
+- 分支 `claude/p1202-bio-oneclick`。未推送、還沒合進展示分支、公開站沒重開。
+
 ## 2026-12-02 晚上｜Claude｜二技校系、推薦排序、升學時程三頁加區塊切換鈕
 
 - 套用畢業門檻頁做好的共用切換鈕（`js/section-jumpbar.js`、`css/section-jumpbar.css`）：
