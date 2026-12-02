@@ -6,6 +6,8 @@ from calendar import Calendar
 from datetime import date, datetime, time, timedelta
 
 
+# 把網址上的月份文字轉成日期
+# 功能 C-07、S-50｜共用程式
 def parse_month(value):
     try:
         year, month = (int(part) for part in (value or "").split("-"))
@@ -14,6 +16,8 @@ def parse_month(value):
         return None
 
 
+# 把網址上的日期文字轉成日期
+# 功能 C-07、S-50｜共用程式
 def parse_day(value):
     try:
         day = date.fromisoformat(value or "")
@@ -75,6 +79,7 @@ def _countdown(event, today):
     return "進行中，今天結束" if last == today else f"進行中，{last.month}/{last.day} 結束"
 
 
+# 功能 C-07、S-50｜共用程式
 def default_month(events, today):
     """預設月份：本月；本月沒有任何行程、但之後還有時，跳到下一筆行程所在月份。"""
     this_month = today.replace(day=1)
@@ -85,6 +90,8 @@ def default_month(events, today):
     return upcoming[0].replace(day=1) if upcoming else this_month
 
 
+# 整理月曆畫面每一天的事件
+# 功能 C-07、S-50｜共用程式
 def build_month(events, month, selected=None, today=None):
     today = today or date.today()
     by_day = {}
@@ -143,6 +150,7 @@ LATER_LIMIT = 8
 SOON_LATER_LIMIT = 3
 
 
+# 功能 C-07、S-50｜共用程式
 def soon(events, today):
     """手機版行事曆的「本週＋下週」清單（週日起算）：只列還沒結束的，進行中的算在今天；
     兩週以後再列最近幾筆，清單才不會是空的。"""
@@ -166,6 +174,7 @@ def soon(events, today):
     ]
 
 
+# 功能 C-07、S-50｜共用程式
 def upcoming(events, today, limit=3):
     """「接下來」清單：還沒結束的行程依開始時間排，取前幾筆；進行中的行程跳到今天那格。"""
     rows = sorted((e for e in events if _state(e, today) != "past"), key=lambda e: e["start"])[:limit]

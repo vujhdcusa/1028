@@ -52,6 +52,9 @@ def _set(key, value, actor):
     row.updated_by_id = actor.id if actor else None
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、A-11、A-16、A-18、A-30、C-06、F-28、S-06、S-26、S-39、S-40、S-53｜共用程式
+# 功能 S-66、S-67、S-69、T-02、T-12、T-18、T-23｜共用程式
 def order():
     """啟用中的 AI，依優先順序。沒設定過就沿用 .env：有開 Gemini 就用 Gemini；本機 Ollama 要管理員自己開。"""
     saved = _setting(ORDER_KEY)
@@ -63,6 +66,9 @@ def order():
     return [provider] if config.get("AI_ENABLED") and provider in PROVIDERS else []
 
 
+# 查某家 AI 目前設定使用的模型名稱
+# 讀寫的資料表：系統設定
+# 功能 A-11、A-16、A-18、C-06｜共用程式
 def model(name):
     if name == "gemini":
         fallback = current_app.config.get("GEMINI_MODEL") or PROVIDERS[name]["default_model"]
@@ -71,11 +77,15 @@ def model(name):
     return _setting(MODEL_KEY.format(name)) or fallback
 
 
+# 功能 A-07、A-11、A-16、A-30、C-06、F-28、S-06、S-26、S-39、S-40、S-53、S-66｜共用程式
+# 功能 S-67、S-69、T-02、T-12、T-18、T-23｜共用程式
 def has_key(name):
     env = PROVIDERS[name]["key_env"]
     return True if env is None else bool(current_app.config.get(env))
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-11｜共用程式
 def status():
     """給管理員頁看的：每家 AI 的啟用、順序、模型、金鑰有沒有設定。"""
     enabled = order()
@@ -86,6 +96,9 @@ def status():
     return rows
 
 
+# 儲存管理員設定的 AI 使用順序與模型
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-11｜共用程式
 def save(actor, enabled_in_order, models):
     names = [name for name in enabled_in_order if name in PROVIDERS]
     _set(ORDER_KEY, ",".join(dict.fromkeys(names)), actor)
@@ -98,6 +111,8 @@ def save(actor, enabled_in_order, models):
     db.session.commit()
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-18｜共用程式
 def save_models(actor, models):
     """只改模型（「AI 模型設定」頁用）；有變動的才寫一筆操作紀錄，記下從哪個模型改成哪個。呼叫端不用另外 commit。"""
     changes = {}
@@ -113,6 +128,8 @@ def save_models(actor, models):
     return changes
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、T-02、T-12、T-18｜共用程式
 def require(feature):
     """功能被管理員關閉就丟 AIUnavailable（呼叫端都已有「AI 不能用」的替代做法）。"""
     from app.services import ai_catalog
@@ -120,6 +137,8 @@ def require(feature):
         raise AIUnavailable(DISABLED)
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-11｜共用程式
 def check_connections(opener=None):
     """「檢查連線（不花額度）」按鈕（11-30 使用者：報告當天切換後要能確認，又不要浪費 Gemini 額度）。
     只對啟用中的 AI 做「查詢」，絕不產生內容：
@@ -160,6 +179,8 @@ def check_connections(opener=None):
     return rows
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、C-06、F-28、S-06、S-53、S-66、S-67、S-69、T-23｜共用程式
 def ready(feature=None):
     """至少有一家 AI 可以試（Ollama 實際能不能用要呼叫才知道）。feature：功能代號，該功能被管理員關閉就回傳 False。"""
     if feature:
@@ -190,6 +211,7 @@ def _ocr_pages(path):
     return "\n".join(texts)
 
 
+# 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、S-69、T-02、T-12、T-18｜共用程式
 def document_text(path):
     """文件 → 文字。PDF 有文字層就直接用，沒有（掃描檔）或是圖片就交給系統 OCR。"""
     path = Path(path)
@@ -342,6 +364,8 @@ CALLERS = {"gemini": _call_gemini, "openai": _call_openai, "anthropic": _call_an
            "chatgpt": _call_chatgpt}
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、S-69、T-02、T-12、T-18｜共用程式
 def generate_json(prompt, schema, documents=(), known=(), callers=None, feature=None):
     """依順序試每一家 AI，回傳 (結果, 用的是哪一家)。全部失敗丟 AIUnavailable，訊息列出每家的原因。
 

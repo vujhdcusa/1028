@@ -93,11 +93,13 @@ def _recognize_tesseract(image, *, lang="chi_tra+eng", config="--psm 6"):
         ) from None
 
 
+# 功能 S-15、S-31｜共用程式
 def recognize_tesseract_level(image):
     """Read a tightly cropped grade using Tesseract's Chinese character mode."""
     return _recognize_tesseract(image, lang="chi_sim", config="--psm 10")
 
 
+# 功能 S-15、S-31｜共用程式
 def recognize_tesseract_number(image):
     """Read a tightly cropped certificate number as sparse Latin text."""
     return _recognize_tesseract(image, lang="eng", config="--psm 11")
@@ -189,11 +191,14 @@ def _recognize_paddle(image):
             ) from None
 
 
+# 讀寫的資料表：系統設定
 def configured_rapidocr_tier():
     """Flask 設定的模型等級（OCR_MODEL_TIER）；沒有應用程式環境時用伺服器版。"""
     return configured_rapidocr_settings()[0]
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31、S-62｜共用程式
 def configured_rapidocr_settings():
     """回傳 (模型等級, 執行裝置, DirectML 顯示卡編號)；沒有應用程式環境時用伺服器版＋CPU。"""
     from flask import current_app, has_app_context
@@ -218,6 +223,8 @@ def _rapidocr_engine():
     return _rapidocr_engines[settings]
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31｜共用程式
 def recognize_rapidocr_line(image):
     """只做文字辨識（不偵測文字框），用於已切好的一格表格。回傳 (文字, 信心) 或 None。
 
@@ -261,6 +268,8 @@ def _recognize_rapidocr(image):
     return tokens
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31、S-62｜共用程式
 def recognize(image, engine="tesseract") -> list[dict]:
     """Return text, float [left, top, right, bottom], and confidence per region.
 

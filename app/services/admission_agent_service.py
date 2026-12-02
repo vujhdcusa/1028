@@ -50,6 +50,8 @@ def _now():
 
 # ---------- 來源 ----------
 
+# 讀寫的資料表：公開資料來源
+# 功能 A-07｜共用程式
 def add_source(name, url=None, upload_name=None):
     """登記官方來源。網址只接受 http／https；上傳的檔案用 upload:// 開頭記錄名稱。"""
     name = (name or "").strip()
@@ -93,6 +95,7 @@ def _public_ip(text):
     return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_unspecified)
 
 
+# 功能 A-07、A-27、F-11、F-13｜共用程式
 def check_public_url(url, allow_unresolved=False):
     """12-02 夜間走查（S1-19，伺服器端請求偽造）：簡章來源網址填 http://127.0.0.1:5000/admin，「立即檢查」會連過去。
     照 project_link_reader._get 的做法：網址的主機解析出的每個位址都要是公開網路，本機、內網、保留位址一律擋下。
@@ -156,6 +159,7 @@ def _folder():
     return folder
 
 
+# 功能 A-07｜共用程式
 def snapshot_file(snapshot):
     matches = sorted(_folder().glob(f"{snapshot.content_hash}.*"))
     return matches[0] if matches else None
@@ -184,6 +188,7 @@ OFFICIAL_SUFFIXES = (".edu.tw", ".gov.tw")
 AGENT_SOURCE_PREFIX = "Agent 找到："
 
 
+# 功能 A-07｜共用程式
 def official_url(url):
     """只有學校（.edu.tw）與政府（.gov.tw）網站算官方來源；看主機名稱結尾，不看網址裡有沒有出現這些字。"""
     parts = urlsplit(url or "")
@@ -204,6 +209,7 @@ def resolve_url(uri):
     return None
 
 
+# 功能 A-07｜共用程式
 def default_search_queries(roc_year=None):
     """預設搜尋：今年與明年的二技技優甄審、日間部申請入學簡章，以及資管系的備審資料準備指引。"""
     year = roc_year or date.today().year - 1911
@@ -217,6 +223,8 @@ def default_search_queries(roc_year=None):
     return queries
 
 
+# 讀寫的資料表：AI 代理工作、公開資料來源、系統設定
+# 功能 A-07｜共用程式
 def discover_sources(requester, queries=None, search=None, resolve=None):
     """讓 Agent 自己上網找官方來源並登記；回傳這次的 agent_task。search／resolve 測試時換成假的。"""
     from app.services import ai_catalog, ai_gateway
@@ -257,6 +265,8 @@ def discover_sources(requester, queries=None, search=None, resolve=None):
 
 # ---------- 第二階段：偵測更新 ----------
 
+# 讀寫的資料表：AI 代理工作、公開資料來源、公開來源變更、公開來源檢查快照
+# 功能 A-07｜共用程式
 def check_source(source, requester, fetch=fetch_url, content=None, content_type="application/pdf"):
     """抓一次來源並和上次比對。content 有值時（手動上傳）就不連網路。"""
     task = _start_task("admission_source_check", requester, "public_source", source.id)
@@ -299,6 +309,8 @@ MAX_LINKED = 10
 LINKED_PREFIX = "Agent 從頁面找到："
 
 
+# 讀寫的資料表：公開資料來源
+# 功能 A-07｜共用程式
 def follow_brochure_links(source, content):
     """官方網頁更新時，把頁面上的簡章 PDF 連結登記成新來源（2026-11-10）。
 
@@ -325,6 +337,8 @@ def follow_brochure_links(source, content):
     return added
 
 
+# 讀寫的資料表：AI 代理工作、公開資料來源、公開來源變更、公開來源檢查快照
+# 功能 A-07｜共用程式
 def check_all(requester, fetch=fetch_url):
     """排程用：檢查所有啟用中的網址來源（flask agent-check、升學 Agent 巡查）。fetch 可換成假的（測試用）。"""
     sources = PublicSource.query.filter_by(is_active=True, source_type="url").all()
@@ -535,6 +549,8 @@ def _code_by_name(school, department):
     return codes.pop() if len(codes) == 1 else None
 
 
+# 讀寫的資料表：報考資格規則、招生規則版本、招生規則項目、招生時程、AI 代理工作、公開資料來源、公開來源檢查快照、系統設定
+# 功能 A-07｜共用程式
 def extract_programs(change, requester, generate=None):
     """把變更的簡章交給 AI 擷取，建立候選校系版本。generate 可以換成假的（測試用）。"""
     task = _start_task("admission_extract", requester, "public_source_change", change.id)
@@ -770,6 +786,7 @@ def _highlights(raw):
     return result or None
 
 
+# 讀寫的資料表：招生規則版本
 def compare_with_published(program):
     """和同一志願代碼「最近一年的正式版」比對加權，給管理者核准前看。"""
     previous = (AdmissionProgram.query.filter(

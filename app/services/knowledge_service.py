@@ -27,6 +27,7 @@ def _bigrams(text):
 SCHOOL_DOCS_PREFIX = "school/Documents/"
 
 
+# 功能 C-06｜共用程式
 def source_url(meta):
     """學生點得到的原檔連結：有學校網址用學校網址；科辦給的 PDF（school/Documents/）沒有公開網址，
     就連到系統裡的原檔（/school-docs/檔名，要登入才看得到）。2026-11-17 使用者要求有依據的內容都要附原檔連結。"""
@@ -38,6 +39,7 @@ def source_url(meta):
     return url
 
 
+# 功能 C-25｜共用程式
 def school_doc_files(folder=KNOWLEDGE_DIR):
     """知識庫引用到的科辦原檔檔名（只有這些可以從 /school-docs/ 打開）。"""
     names = set()
@@ -73,6 +75,7 @@ QUESTION_GRAMS = {"怎麼", "要怎", "麼辦", "麼做", "如何", "什麼", "�
                   "要做", "做什", "麼樣", "怎樣", "嗎嗎", "一下", "我想", "想要", "應該", "要如"}
 
 
+# 功能 C-06｜共用程式
 def search(query, limit=4):
     """回傳最相關的段落：[{title, heading, text, url}]。找不到就回傳空串列。"""
     for word, replacement in SYNONYMS.items():
@@ -96,6 +99,7 @@ def search(query, limit=4):
             for score, chunk in scored[:limit] if score >= max(2, best // 2)]
 
 
+# 功能 C-06｜共用程式
 def documents():
     """知識庫有哪些文件（給小助手的開場說明用）。"""
     seen = {}

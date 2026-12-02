@@ -203,6 +203,8 @@ ACTION_LABELS = {
 }
 
 
+# 讀寫的資料表：操作稽核紀錄
+# 很多功能都會用到（共 66 個功能），改這裡會影響全站，改之前先跑完整測試
 def record(actor, action, target_type=None, target_id=None, detail=None, commit=False):
     """加一筆操作紀錄。commit=False 時跟著呼叫端的交易一起存。"""
     db.session.add(AuditLog(
@@ -217,6 +219,7 @@ def record(actor, action, target_type=None, target_id=None, detail=None, commit=
         db.session.commit()
 
 
+# 功能 A-15｜共用程式
 def label(action):
     """中文名稱；漏登記的新代碼也不直接秀英文給老師看（12-02 走查第 30 項）。"""
     return ACTION_LABELS.get(action) or "其他操作"

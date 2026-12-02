@@ -37,6 +37,9 @@ def _short_school(name):
     return name.replace("國立", "").replace("科技大學", "科大").replace("大學", "大")
 
 
+# 首頁「現在該做什麼」的重點清單
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生升學目標
+# 功能 S-45｜共用程式
 def focus_view(user, journey=None, targets=None):
     targets = student_rules.target_slots(user)["current"] if targets is None else targets
     if len(targets) < FOCUS_MIN_TARGETS:

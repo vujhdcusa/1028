@@ -25,6 +25,8 @@ def _pending_documents(student):
             "credential": [row for row in rows if row.document_type == "credential"]}
 
 
+# 讀寫的資料表：課程規劃版本、課程與成績紀錄
+# 功能 S-22｜共用程式
 def course_lists(student, curriculum):
     """已算進必修、已算進選修、還沒修過的必修、待人工確認的課。科目表沒核對過的屆別回傳 None。"""
     profile = student.student_profile
@@ -81,6 +83,7 @@ def _pct(have, need):
     return round(min(have / need * 100, 100), 1)
 
 
+# 功能 S-22｜共用程式
 def meters(result):
     """頂端四條量表：證照、必修、選修、總學分（數字沿用 evaluate()）。"""
     cert, credits = result["certificates"], result["credits"]
@@ -99,6 +102,7 @@ def meters(result):
     return rows
 
 
+# 功能 S-22｜共用程式
 def next_steps(assessment, result, lists, pending, warnings):
     """把所有缺口整理成一張待辦清單；每一項都有要去的頁面（kind 決定按鈕連到哪裡）。"""
     steps = []
@@ -156,6 +160,9 @@ def next_steps(assessment, result, lists, pending, warnings):
     return steps
 
 
+# 整理畢業門檻看板：已修、缺修、待確認文件
+# 讀寫的資料表：課程規劃版本、課程與成績紀錄、原始文件
+# 功能 S-22｜共用程式
 def build(student, assessment, result, curriculum, warnings):
     lists = course_lists(student, curriculum)
     pending = _pending_documents(student)

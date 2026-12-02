@@ -28,11 +28,16 @@ def _parse(value):
         return None
 
 
+# 讀出科辦設定的各項檢查日期（例如學期檢核日）
+# 讀寫的資料表：系統設定
+# 功能 A-37、C-07、C-15、C-36、S-22、S-50、S-51、S-52、T-10｜共用程式
 def dates():
     rows = {row.key: row.value for row in SystemSetting.query.filter(SystemSetting.key.in_(KEYS.values())).all()}
     return {name: _parse(rows.get(key)) for name, key in KEYS.items()}
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 C-15｜共用程式
 def save(actor, form):
     """存三個日期；空白代表清除。格式錯誤丟 ValueError（中文訊息）。"""
     new = {}
@@ -66,6 +71,8 @@ def save(actor, form):
     db.session.commit()
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-15、S-22、T-10｜共用程式
 def countdown(stage, today=None):
     """這位學生下一次檢核的倒數：專四（上、下）看第一次，專五上看第二次；其他回傳 None。"""
     grade, semester = stage.get("grade"), stage.get("semester")

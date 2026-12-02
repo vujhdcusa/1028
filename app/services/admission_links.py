@@ -13,6 +13,8 @@ SCHOOL_LINKS_FILE = Path(__file__).resolve().parents[1] / "content" / "admission
 JOINT_SKILL_ENTRY = "https://www.jctv.ntut.edu.tw/enter/"
 
 
+# 讀寫的資料表：學校
+# 功能 C-06、S-36、S-45、S-48、S-49、S-50、S-53｜共用程式
 def load_school_links(path=None):
     """回傳 {學校名稱: 招生網址}。2026-11-13 起以資料庫的學校名錄為準（管理員可改），名錄還沒資料時才讀 CSV。"""
     from flask import has_app_context
@@ -33,6 +35,8 @@ def load_school_links(path=None):
         return {row["學校"].strip(): row["招生網址"].strip() for row in csv.DictReader(handle)}
 
 
+# 讀寫的資料表：學校
+# 功能 C-06、S-36、S-45、S-48、S-49、S-50、S-53｜共用程式
 def admission_links(program, school_links=None):
     """回傳 [{label, url}]：簡章原始來源（有的話）→ 學校招生網站 → 二技技優聯合招生入口。"""
     school_links = load_school_links() if school_links is None else school_links

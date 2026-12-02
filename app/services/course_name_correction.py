@@ -35,6 +35,7 @@ def _normalize(text):
     return unicodedata.normalize("NFKC", traditionalize_course_name(text))
 
 
+# 功能 S-15、S-31｜共用程式
 def correct_course_name(name, catalog=COURSE_CATALOG):
     """Return (name, original). original is set only when exactly one catalog name matches."""
     if not name or name in catalog:
@@ -53,6 +54,7 @@ def correct_course_name(name, catalog=COURSE_CATALOG):
     return name, None
 
 
+# 功能 S-15、S-31｜共用程式
 def apply_name_correction(course, catalog=COURSE_CATALOG):
     corrected, original = correct_course_name(course.get("course_name"), catalog)
     if original is None:

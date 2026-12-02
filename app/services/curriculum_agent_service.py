@@ -22,6 +22,7 @@ INDEX_URL = "https://im.ukn.edu.tw/p/405-1028-609,c82-1.php"
 MIN_YEAR = 109  # 目前在學的五專生最早是 109 學年度入學（含延畢）
 
 
+# 課程規劃（課綱）發布時資料不對的錯誤
 class CurriculumError(Exception):
     pass
 
@@ -101,6 +102,8 @@ def _save_version(year, url, content, result, checks):
     return version
 
 
+# 讀寫的資料表：操作稽核紀錄、課程規劃科目、課程規劃版本
+# 功能 A-09｜共用程式
 def check_updates(requester, fetch=None, years=None):
     """抓網頁、逐年下載解析。回傳 {created, unchanged, failed, errors}（年度清單）。只 flush＋提交一次。"""
     fetch = fetch or _fetch()
@@ -131,6 +134,8 @@ def check_updates(requester, fetch=None, years=None):
     return outcome
 
 
+# 管理員核准發布新版課程規劃（舊版自動退役）
+# 讀寫的資料表：操作稽核紀錄、課程規劃版本
 def publish(version, admin):
     if version.status != "candidate" or not version.checks_ok:
         raise CurriculumError("只有檢查全部通過的候選版本可以確認。")
@@ -143,6 +148,8 @@ def publish(version, admin):
                          detail={"admission_year": version.admission_year})
 
 
+# 管理員退回課程規劃候選版本
+# 讀寫的資料表：操作稽核紀錄
 def reject(version, admin):
     if version.status not in ("candidate", "check_failed"):
         raise CurriculumError("這一版已經處理過。")
@@ -161,6 +168,8 @@ def _table_ready():
         return False
 
 
+# 讀寫的資料表：課程規劃版本
+# 很多功能都會用到（共 28 個功能），改這裡會影響全站，改之前先跑完整測試
 def published_versions():
     """{入學年度: CurriculumVersion}；沒有 app context 或資料表時回傳空的（沿用 CSV）。"""
     if not _table_ready():
@@ -169,6 +178,10 @@ def published_versions():
             for version in CurriculumVersion.query.filter_by(status="published").all()}
 
 
+# 某入學年度的畢業學分規定
+# 讀寫的資料表：課程規劃版本
+# 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02｜共用程式
+# 功能 T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def credit_rule(year):
     version = published_versions().get(year)
     if version is None or version.total_credits is None:
@@ -178,6 +191,9 @@ def credit_rule(year):
             "source": f"{year} 學年度入學五專修業科目表（管理員確認版）", "source_url": version.source_url}
 
 
+# 還有幾份課程規劃等待管理員審核
+# 讀寫的資料表：課程規劃版本
+# 功能 A-36｜共用程式
 def pending_count():
     if not _table_ready():
         return 0

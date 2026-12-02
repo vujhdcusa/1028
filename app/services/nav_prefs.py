@@ -18,6 +18,7 @@ DEFAULT_TABS = ("home", "plan", "review", "grad")
 NEVER_HIDE = ("/student/dashboard", "/student/my-data")
 
 
+# 功能 S-15｜共用程式
 def never_hide(groups):
     """不能收起來的項目：學生的首頁、我的檔案，以及每個角色側欄最上面那一項（老師、科助的「工作台」）。"""
     first = groups[0][2][0][1] if groups and groups[0][2] else None
@@ -46,6 +47,8 @@ def _all(row):
     return data
 
 
+# 讀出使用者自訂的選單排列
+# 讀寫的資料表：學生選單排列
 def load(user):
     if user is None:
         return {}
@@ -66,6 +69,7 @@ def _strings(value, allowed=None):
     return out
 
 
+# 功能 S-15｜共用程式
 def clean(raw, groups, bubble_labels):
     """只留下認得的東西：大類名稱、各大類的網址、底部列代號、泡泡名稱。"""
     raw = raw if isinstance(raw, dict) else {}
@@ -92,6 +96,9 @@ def clean(raw, groups, bubble_labels):
     return data
 
 
+# 儲存使用者自訂的選單排列
+# 讀寫的資料表：學生選單排列
+# 功能 S-15｜共用程式
 def save(user, raw, groups, bubble_labels):
     data = clean(raw, groups, bubble_labels)
     row = UserNavPreference.query.filter_by(user_id=user.id).first()
@@ -106,6 +113,8 @@ def save(user, raw, groups, bubble_labels):
     return data
 
 
+# 讀寫的資料表：學生選單排列
+# 功能 S-15｜共用程式
 def reset(user):
     """只恢復目前這個身分的排法；其他身分的不動。"""
     row = UserNavPreference.query.filter_by(user_id=user.id).first()

@@ -51,6 +51,9 @@ def _latest_reviews(students):
     return latest
 
 
+# 統計待審、退回、已確認的數量
+# 讀寫的資料表：備審審查紀錄、學生升學目標
+# 功能 T-02、T-04｜共用程式
 def review_counts(students):
     counts = {"pending": 0, "returned": 0, "confirmed": 0}
     name = {"pending": "pending", "needs_revision": "returned", "confirmed": "confirmed"}
@@ -114,6 +117,8 @@ def _returned_unchanged(student, now):
     return f"導師退回後已 {worst} 天，學生還沒有存新版自傳"
 
 
+# 讀寫的資料表：缺曠學期合計、操作稽核紀錄、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果……
+# 功能 T-02、T-04、T-12｜共用程式
 def build(students, today=None, now=None):
     """回傳 [{student, flags: [{key, label, basis}]}]，只列有預警的學生，預警多的在前。"""
     now = now or datetime.now(timezone.utc)

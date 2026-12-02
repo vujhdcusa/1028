@@ -49,6 +49,7 @@ TOOL_LINEUP = [
 ]
 
 
+# 讀寫的資料表：系統設定
 def advisor_decider(chat=None):
     return AiDecider(INSTRUCTION, chat=chat, feature="student_agent")
 
@@ -199,6 +200,8 @@ def _fixed_plan(goal, steps, tools):
     return {"finish": _summary(steps)}
 
 
+# 讀寫的資料表：招生規則版本、招生時程、AI 代理工作、AI 每日用量、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出……
+# 功能 S-53｜共用程式
 def run_advisor(student, decide=AUTO, generate=None, task_id=None):
     """學生觸發一次升學 Agent。decide=AUTO：有設定 AI 就讓 AI 決定，否則走固定流程。"""
     if decide == AUTO:
@@ -208,6 +211,8 @@ def run_advisor(student, decide=AUTO, generate=None, task_id=None):
                decide=decide, fallback=_fixed_plan, max_steps=6, task_id=task_id)
 
 
+# 讀寫的資料表：招生規則版本、招生時程、AI 代理工作、AI 每日用量、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出……
+# 功能 S-53｜共用程式
 def start_advisor(student, background=False):
     """建立紀錄後開始執行，回傳紀錄編號。background=True 時在背景執行，畫面馬上打開、邊做邊顯示每一步。"""
     task_id = start_task("agent_advisor", student)

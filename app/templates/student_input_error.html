@@ -1,3 +1,12 @@
+{# 功能 C-15 畢業審查案件、S-31 上傳文件辨識結果確認｜畫面
+   誰會看到：共用與公開頁（登入、帳號、通知、行事曆、公告、小助手等）、學生
+   網址：/graduation/cases/<int:case_id>、/student/learning-profile/documents/<int:document_id>/review
+   程式在：app/routes/graduation.py 的 create_inquiry()、app/routes/student.py 的 learning_profile_document_confirm()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 顯示資料輸入發生問題時的提示與返回入口。
 #}{% extends "base.html" %}
 {% block title %}資料尚未儲存{% endblock %}

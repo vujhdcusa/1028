@@ -7,6 +7,8 @@
 GRADE_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}
 
 
+# 功能 A-03、A-15、A-22、A-25、A-26、A-27、A-34、F-19、F-23、F-24、F-25、S-45｜共用程式
+# 功能 S-48｜共用程式
 def reconcile(value, allowed, *, label, parent_text=""):
     """value 不在 allowed 裡就改回空字串（全部），回傳 (新值, 說明或 None)。allowed 是 None 時代表上層沒選，不檢查。"""
     if not value or allowed is None or value in allowed:
@@ -15,6 +17,7 @@ def reconcile(value, allowed, *, label, parent_text=""):
     return "", f"{label}已改回「全部」：「{value}」不在{where}。"
 
 
+# 功能 A-03、A-10、C-11、F-17、F-18、F-19、F-23、F-24、F-25｜共用程式
 def class_grade_order(name):
     """班級排序：依名稱裡**最後一個**年級數字（一～五），再依名稱；「延畢生」這類放最後。原本照字面排會變成一、三、二、五、四。
     取最後一個是因為「五資二孝」開頭的「五」是五專，二才是年級。"""

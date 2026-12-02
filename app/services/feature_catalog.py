@@ -102,11 +102,13 @@ SUPPORT_RE = re.compile(r"(callback|/progress$|/status$|download|\.docx$|\.csv$|
                         r"|^/dashboard/|^/admin$|/verify/|^/staff/login$|/autobiography/program/)")
 
 
+# 功能 A-25｜共用程式
 def kind_of(rule):
     """頁面：使用者會操作的功能；附屬：下載、授權回來、進度查詢、看原檔這類跟著主功能的網址。"""
     return "附屬" if SUPPORT_RE.search(rule) else "頁面"
 
 
+# 功能 A-25｜共用程式
 def nav_labels():
     """選單上的中文名稱：程式裡 ("名稱", url_for("端點")) 的寫法。"""
     labels = {}
@@ -120,6 +122,7 @@ def nav_labels():
     return labels
 
 
+# 功能 A-25｜共用程式
 def role_of(rule):
     for prefix, code, name in ROLES:
         if rule == prefix or rule.startswith(prefix + "/"):
@@ -127,6 +130,7 @@ def role_of(rule):
     return COMMON
 
 
+# 功能 A-25｜共用程式
 def page_title(fn):
     """沒有選單名稱也沒有說明時，從 render_template 的 title= 或模板的 <h1> 找頁名。"""
     try:
@@ -146,6 +150,7 @@ def page_title(fn):
     return ""
 
 
+# 功能 A-25｜共用程式
 def describe(view):
     fn = inspect.unwrap(view)
     doc = (inspect.getdoc(fn) or "").strip().split("\n")[0]
@@ -160,21 +165,32 @@ def describe(view):
     return doc, src, line
 
 
-def _comment_code(src, line):
-    """後端函式上方三行內的 `# 功能 X-NN` 註解；沒有就回傳 None。"""
+def _comment_codes(src, line):
+    """後端函式上方三行內的 `# 功能 X-NN` 註解裡的全部編號，例如 [("S", 64), ("S", 65)]；沒有就回傳空清單。
+
+    一個函式同時接兩個網址時（例如公告新增：科辦 F-01、管理員 A-31），註解寫成
+    `# 功能 F-01 新增公告、A-31 新增公告（管理員）｜程式`，兩個網址各自沿用自己的編號（2026-12-02 加註解時補）。
+    """
     if not src or not line:
-        return None
+        return []
     try:
         lines = (ROOT / src).read_text(encoding="utf-8").splitlines()
     except OSError:
-        return None
+        return []
     for text in lines[max(0, line - 4):line - 1]:
         found = CODE_RE.search(text)
         if found:
-            return found.group(1), int(found.group(2))
-    return None
+            return [(c, int(n)) for c, n in re.findall(r"([STFAC])-(\d{2,3})", text[found.start():])]
+    return []
 
 
+def _comment_code(src, line):
+    """後端函式上方三行內的第一個 `# 功能 X-NN` 編號；沒有就回傳 None。"""
+    codes = _comment_codes(src, line)
+    return codes[0] if codes else None
+
+
+# 功能 A-25｜共用程式
 def build(app):
     """回傳 {"pages": [...], "actions": 送出動作數, "rules": 網址數, "groups": [(字首, 中文, [頁面...]), ...]}。
 
@@ -213,10 +229,11 @@ def build(app):
         items = sorted(grouped.get((prefix, name), []), key=lambda p: (p["src"], p["line"]))
         used = set()
         for page in items:  # 先套用程式註解裡已經寫好的編號
-            found = _comment_code(page["src"], page["line"])
-            if found and found[0] == prefix and found[1] not in used:
-                page["number"] = found[1]
-                used.add(found[1])
+            for code, number in _comment_codes(page["src"], page["line"]):
+                if code == prefix and number not in used:
+                    page["number"] = number
+                    used.add(number)
+                    break
         next_number = max(used, default=0)
         for page in items:  # 沒有註解的接在後面
             if "number" not in page:

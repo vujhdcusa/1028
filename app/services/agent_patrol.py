@@ -24,6 +24,7 @@ INSTRUCTION = """你是康寧大學資管科學習歷程系統的「資管科小
 AUTO = "auto"
 
 
+# 功能 A-07｜共用程式
 def with_school_years(query, roc_year=None):
     """AI 自己下的關鍵字沒寫學年度時，一律拆成今年與明年兩組（2026-11-19：沒帶年份會搜到去年已經考完的簡章）。"""
     import re
@@ -35,6 +36,7 @@ def with_school_years(query, roc_year=None):
     return [f"{y} 學年度 {query}" for y in (year, year + 1)]
 
 
+# 讀寫的資料表：系統設定
 def patrol_decider(chat=None):
     return AiDecider(INSTRUCTION, chat=chat, feature="agent_patrol")
 
@@ -149,6 +151,8 @@ def _fixed_plan(can_extract, can_search=False):
     return plan
 
 
+# 讀寫的資料表：報考資格規則、招生規則版本、招生規則項目、招生時程、AI 代理工作、公開資料來源、公開來源變更、公開來源檢查快照……
+# 功能 A-07｜共用程式
 def run_patrol(requester, decide=AUTO, fetch=None, generate=None, search=None, resolve=None):
     """執行一次巡查。decide=AUTO：有設定 AI 就讓 AI 決定，否則走固定流程。fetch／generate／search／resolve 測試時換成假的。"""
     if decide == AUTO:

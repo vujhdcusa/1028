@@ -35,6 +35,9 @@ CREDIT_RULES = {
     for year in (109, 110, 111, 112, 113, 114)
 }
 
+# 讀寫的資料表：課程規劃版本
+# 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02｜共用程式
+# 功能 T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def credit_rule(year):
     """該入學年度的總學分規則：管理員確認過的修業科目表版本優先（11-09 代理），沒有就用上面核對過的常數。"""
     from app.services.curriculum_agent_service import credit_rule as published_rule
@@ -55,6 +58,8 @@ def _squash(text):
     return text.replace(" ", "").replace("　", "").replace("(", "（").replace(")", "）")
 
 
+# 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02｜共用程式
+# 功能 T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def classify_credential(record):
     """回傳 "輸入"、"丙級"、"乙級" 或 None（不在實施要點採計範圍）。"""
     name = _squash(record.credential_name)
@@ -73,6 +78,9 @@ def classify_credential(record):
     return None
 
 
+# 讀寫的資料表：證照成果
+# 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02｜共用程式
+# 功能 T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def certificate_status(student):
     records = (CredentialRecord.query
                .filter_by(student_id=student.id, confirmation_status="confirmed")
@@ -105,6 +113,8 @@ SEMESTER_WORDS = {
 }
 
 
+# 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、S-31｜共用程式
+# 功能 T-02、T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def normalize_semester(value):
     """學期統一成「上」「下」。成績單印「一」「二」、辨識送來「第一學期」都換掉；寒修等其他字原樣保留。
 
@@ -114,6 +124,8 @@ def normalize_semester(value):
     return SEMESTER_WORDS.get(text, text or None)
 
 
+# 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、S-31｜共用程式
+# 功能 T-02、T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def course_term_key(course, admission_year=None):
     """同一門課的辨識鍵：（年級, 學期, 正規化課名）；沒有年級或學期時回傳 None（無法判斷是否重複）。
 
@@ -128,6 +140,8 @@ def course_term_key(course, admission_year=None):
     return (year, semester, normalize_course_name(course.course_name))
 
 
+# 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02｜共用程式
+# 功能 T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def unique_courses(courses, admission_year=None):
     """重複上傳成績單時，同一學期的同一門課只留最後一筆；回傳（課程清單, 被略過的重複課名）。"""
     latest = {}
@@ -154,6 +168,8 @@ def _confirmed_courses(student):
 TERM_LABELS = [f"專{'一二三四五'[grade - 1]}{semester}" for grade in range(1, 6) for semester in ("上", "下")]
 
 
+# 讀寫的資料表：課程與成績紀錄
+# 功能 S-22｜共用程式
 def credits_by_term(student):
     """畢業門檻折線圖用（12-01）：專一上到專五下，每學期結束時累積的及格學分。
     只數已確認、及格的課；同一學期同一門課只算一次。看不出是哪個學期的課併進最後一個有資料的學期。"""
@@ -181,6 +197,9 @@ def credits_by_term(student):
     return [{"label": label, "earned": earned} for label, earned in zip(TERM_LABELS, cumulative)]
 
 
+# 讀寫的資料表：課程規劃版本、課程與成績紀錄
+# 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02｜共用程式
+# 功能 T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def credit_status(student, curriculum=None):
     profile = student.student_profile
     year = profile.admission_year if profile else None
@@ -236,6 +255,8 @@ def credit_status(student, curriculum=None):
 UNKNOWN_COURSE_TEXT = "這門課在系統中找不到對應科目，請詢問班導與科辦"
 
 
+# 功能 C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02、T-03｜共用程式
+# 功能 T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def unmatched_detail(credits):
     """對不到科目表的課怎麼說：任何一年的科目表都沒有的，請學生詢問班導與科辦；
     只有其他入學年度才有的，請科辦確認。系統不自動找替代課程。"""
@@ -249,6 +270,8 @@ def unmatched_detail(credits):
     return "學分無法判斷。" + "".join(parts)
 
 
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄
+# 功能 S-22｜共用程式
 def evaluate(student, curriculum=None):
     """畢業門檻提醒：證照與學分兩部分；任一部分待確認或不足，整體就不是通過。"""
     certificates = certificate_status(student)
@@ -263,6 +286,8 @@ def evaluate(student, curriculum=None):
             "note": "僅供提醒，本系統只幫你先對照。正式畢業資格審查由教務處負責（專四下、專五上教務處會請學生填寫自評表），以學校審核結果為準。"}
 
 
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄
+# 功能 C-06｜共用程式
 def summary_lines(student):
     """畢業門檻現況的幾行文字，小助手直接回答與交給 AI 的「你的資料」都用這一份（12-01 小助手答錯缺口）。
     回傳 (入學學年度或 None, [每一行])。"""
@@ -296,6 +321,8 @@ PENDING_DOCUMENT_STATUSES = ("uploaded", "queued", "processing", "extracted")
 _CREDIT_ITEM_KEYS = {"required_credits": "required", "elective_credits": "elective", "total_credits": "total"}
 
 
+# 功能 C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-15、S-20、S-21｜共用程式
+# 功能 S-22、T-02、T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def academic_term(today):
     """回傳（民國學年度, "上"|"下"）。8/1 起是新學年上學期，2/1 起是下學期。"""
     if today.month >= 8:
@@ -303,6 +330,9 @@ def academic_term(today):
     return today.year - 1912, "上" if today.month == 1 else "下"
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-15、S-20、S-21｜共用程式
+# 功能 S-22、T-02、T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def check_today():
     """檢核用的「今天」：系統設定有 graduation_check_today（ISO 日期）就用它，否則用今天。"""
     setting = SystemSetting.query.filter_by(key=TODAY_SETTING_KEY).first()
@@ -314,6 +344,8 @@ def check_today():
     return date.today()
 
 
+# 功能 C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02、T-03｜共用程式
+# 功能 T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def student_stage(admission_year, today):
     """學生目前的階段。formal 為專四下（含）以後；ended_terms 是入學後、目前學期之前的所有學期。"""
     year, semester = academic_term(today)
@@ -421,6 +453,8 @@ OVERALL_LABELS = {
 }
 
 
+# 功能 C-11、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02、T-03、T-04｜共用程式
+# 功能 T-05、T-06、T-07、T-09、T-12、T-23｜共用程式
 def overall_result(assessment):
     """學生頁頂端的整體狀態，跟各項目判斷結果一致：gap / waiting / met / progress。"""
     results = [data["result"] for data in assessment["items"].values()]
@@ -445,6 +479,8 @@ GAP_ITEM_NAMES = {"certificates": "專業證照", "required_credits": "必修學
                    "elective_credits": "選修學分", "total_credits": "總學分"}
 
 
+# 功能 C-11、F-17、F-19、F-20、F-23、F-24、F-25、F-28、T-02、T-03、T-04、T-05｜共用程式
+# 功能 T-06、T-07、T-09、T-12、T-23｜共用程式
 def gap_items(assessment):
     """有缺口的項目，每項附好讀的文字，例如「必修學分差 6 學分」。"""
     rows = []
@@ -458,6 +494,9 @@ def gap_items(assessment):
     return rows
 
 
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、原始文件、系統設定、轉學生抵免進度紀錄
+# 功能 C-11、F-17、F-19、F-20、F-23、F-24、F-25、F-28、T-02、T-03、T-04、T-05｜共用程式
+# 功能 T-06、T-07、T-09、T-12、T-23｜共用程式
 def student_status(student, today=None, curriculum=None, assessment=None):
     """一位學生的畢業缺口判定：key（met／gap／waiting／progress）、label、tag、gap_items、assessment。"""
     assessment = assessment if assessment is not None else assess(student, today=today, curriculum=curriculum)
@@ -466,6 +505,7 @@ def student_status(student, today=None, curriculum=None, assessment=None):
     return {"key": key, "label": label, "tag": tag, "gap_items": gap_items(assessment), "assessment": assessment}
 
 
+# 功能 C-11、T-02、T-03、T-04、T-05、T-06、T-07、T-09｜共用程式
 def status_text(status):
     """一行文字：有缺口時附項目，其餘只有名稱。Excel 與名單用。"""
     if status["key"] == "gap" and status["gap_items"]:
@@ -474,6 +514,9 @@ def status_text(status):
 
 
 # 彙整適用規則與學生階段，供門檻提醒使用。
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、原始文件、系統設定、轉學生抵免進度紀錄
+# 功能 C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02、T-03｜共用程式
+# 功能 T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def assess(student, today=None, curriculum=None):
     """四個項目的判斷結果。load_curriculum() 只讀一次；既有 evaluate 不受影響。"""
     today = check_today() if today is None else today

@@ -50,6 +50,7 @@ _lock = threading.Lock()
 _refreshing = False
 
 
+# 功能 A-08、C-19｜共用程式
 def parse_items(html):
     """官網列表頁 → [{title, url, id}]（照官網順序、去重複）。"""
     items, seen = [], set()
@@ -62,6 +63,7 @@ def parse_items(html):
     return items
 
 
+# 功能 A-08、C-19、S-12、S-36｜共用程式
 def classify(title, source="activity"):
     t = title
     if "專題" in t:
@@ -79,6 +81,7 @@ def classify(title, source="activity"):
     return "other"
 
 
+# 功能 C-19、S-12、S-36｜共用程式
 def academic_year(title):
     match = re.search(r"(?<!\d)(\d{3})\d?\s*學年", title)
     if match:
@@ -96,6 +99,7 @@ def _subject(title):
     return re.sub(r"\s+", "", t)
 
 
+# 功能 A-08、C-19、S-12、S-36｜共用程式
 def cache_path():
     return os.path.join(current_app.instance_path, "im_news.json")
 
@@ -137,6 +141,8 @@ def _save_setting(key, value, actor=None):
     db.session.commit()
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08、C-19｜共用程式
 def interval_hours():
     try:
         return int(_setting(INTERVAL_KEY) or DEFAULT_HOURS)
@@ -144,12 +150,17 @@ def interval_hours():
         return DEFAULT_HOURS
 
 
+# 設定資管新聞自動更新的間隔
+# 讀寫的資料表：系統設定
+# 功能 A-08｜共用程式
 def set_interval(hours, actor):
     if hours not in {value for value, _label in INTERVALS}:
         raise ValueError("間隔只能選每天、每週或關閉。")
     _save_setting(INTERVAL_KEY, str(hours), actor)
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08｜共用程式
 def last_attempt():
     """最近一次抓取：{at, ok, count, error}；從沒抓過回傳 None。"""
     value = _setting(ATTEMPT_KEY)
@@ -177,6 +188,8 @@ def _parse_time(value):
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08｜共用程式
 def schedule_status(now=None):
     """給管理員頁看：{hours, label, last, next, choices}；關閉時 next 是 None。"""
     now = now or datetime.now(timezone.utc)
@@ -188,6 +201,7 @@ def schedule_status(now=None):
             "next": following, "choices": INTERVALS}
 
 
+# 讀寫的資料表：系統設定
 def run_if_due(now=None, runner=None):
     """到期就抓一次。回傳 "ran"、"not_due" 或 "off"。從沒抓過算到期。"""
     now = now or datetime.now(timezone.utc)
@@ -204,11 +218,16 @@ def run_if_due(now=None, runner=None):
     return "ran"
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08、C-19、S-12、S-36｜共用程式
 def hidden_ids():
     value = _setting(HIDDEN_KEY) or ""
     return {int(part) for part in value.split(",") if part.strip().isdigit()}
 
 
+# 隱藏或顯示某一則資管新聞
+# 讀寫的資料表：系統設定
+# 功能 A-08｜共用程式
 def set_hidden(item_id, hidden, actor):
     ids = hidden_ids()
     # 12-02 第二輪防呆（N5）：不存在的消息編號也會存進隱藏清單並顯示「已設成不在首頁顯示」
@@ -223,6 +242,8 @@ def set_hidden(item_id, hidden, actor):
     _save_setting(HIDDEN_KEY, ",".join(str(i) for i in sorted(ids)), actor)
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08｜共用程式
 def admin_items():
     """管理員頁的清單：最新的在前，標出分類與是否隱藏。"""
     data = _load() or {}
@@ -232,6 +253,7 @@ def admin_items():
     return sorted(rows, key=lambda r: -r["id"])
 
 
+# 讀寫的資料表：系統設定
 def start(app):
     """在背景啟動排程檢查（daemon 執行緒，網站關掉就跟著結束）。"""
     if app.config.get("TESTING") or not app.config.get("IM_NEWS_AUTO_REFRESH", True):
@@ -255,6 +277,8 @@ def start(app):
     return thread
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-08、C-19｜共用程式
 def refresh(fetcher=None, pause=0.5):
     """抓官網、寫快取。成功回傳 True；一則都抓不到時不覆蓋舊快取，回傳 False。每次結果都記下來給管理員看。"""
     fetcher = fetcher or _school_fetch
@@ -392,6 +416,8 @@ def _stages(items, stage_rules):
     return stages
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-12、S-36｜共用程式
 def internship_page_data():
     """企業實習頁的實習流程：每一關連到官網最新公告；只讀本機快取。
     12-01 使用者：「再增加有哪些實習公司？最新的名單每年 11 月底～12 月初依序公告」——列出各年的「實習單位錄取名單」公告
@@ -403,6 +429,8 @@ def internship_page_data():
             "fetched_at": fetched, "official": OFFICIAL_LIST}
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-12、S-36｜共用程式
 def project_page_data():
     """回傳 {"stages": [{label, item}], "courses": [{name, year, items}], "fetched_at", "official"}；沒有快取時 stages 的 item 都是 None。"""
     buckets, fetched = _by_category()
@@ -427,6 +455,8 @@ def _plain(text):
     return re.sub(r"[\s()（）]", "", text or "").lower()
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-12｜共用程式
 def year_details(year_plan):
     """首頁五年路線的規劃卡點開（2026-12-01 使用者：「每一個細項你都知道要怎麼改了」）：
     每一年的課程對到課程檢核公告；專四放實習流程、專五放專題審查流程。year_plan 是 SCHOOL_YEAR_PLAN。"""
@@ -445,6 +475,9 @@ def year_details(year_plan):
     return details
 
 
+# 首頁資管新聞區塊的資料
+# 讀寫的資料表：系統設定
+# 功能 C-19｜共用程式
 def home_data(background=True):
     data = _load()
     auto = (background and not current_app.config.get("TESTING") and not os.environ.get("PYTEST_CURRENT_TEST")

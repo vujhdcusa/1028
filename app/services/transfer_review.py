@@ -4,9 +4,13 @@ from app.extensions import db
 from app.models import User, StudentProfile, TransferReviewCase, TransferReviewEvent, AuditLog, Notification
 from app.services import staff_roles, transfer_student_service
 
+# 轉學生審查資料被別人同時修改的錯誤
+# 功能 A-42、F-29｜共用程式
 class Conflict(ValueError):
     pass
 
+# 從表單讀出轉學生審查欄位並檢查
+# 功能 A-42、F-29｜共用程式
 def fields(form):
     name=(form.get('class_name') or '').strip()
     try: year=int(form.get('admission_year') or 0)
@@ -15,10 +19,15 @@ def fields(form):
         raise ValueError('請填班級與有效入學學年度。')
     return name, year
 
+# 寫一筆轉學生審查的紀錄（也寫操作紀錄）
+# 讀寫的資料表：操作稽核紀錄、轉科審查歷程
+# 功能 A-42、F-29｜共用程式
 def event(case, actor, action, reason=''):
     db.session.add(TransferReviewEvent(case_id=case.id, actor_id=actor.id, action=action, reason=reason, class_name=case.class_name, admission_year=case.admission_year))
     db.session.add(AuditLog(user_id=actor.id, action='transfer_review.'+action, target_type='transfer_review_case', target_id=case.id, detail_json={}))
 
+# 讀寫的資料表：通知、使用者帳號
+# 功能 A-42、F-29｜共用程式
 def notify_staff(case, titles, message):
     recipients = User.query.filter(
         User.role == 'staff', User.is_active.is_(True), User.job_title.in_(titles),
@@ -32,6 +41,9 @@ def notify_staff(case, titles, message):
         ))
 
 
+# 用學號找轉學生
+# 讀寫的資料表：學生基本資料、使用者帳號
+# 功能 A-42｜共用程式
 def find_student(number):
     number=(number or '').strip()
     if not transfer_student_service.STUDENT_NO.fullmatch(number):
@@ -49,6 +61,9 @@ def find_student(number):
         raise Conflict('帳號資料不完整或非學生，請先人工處理。')
     return user
 
+# 送出轉學生學分審查申請
+# 讀寫的資料表：操作稽核紀錄、通知、學生基本資料、轉學生抵免進度紀錄、轉科審查案件、轉科審查歷程、使用者帳號
+# 功能 A-42｜共用程式
 def submit(actor, form):
     number=(form.get('student_no') or '').strip()
     user=find_student(number)
@@ -68,6 +83,9 @@ def submit(actor, form):
                  '有轉科帳號案件送核，請到轉科核對案件查看。')
     return case
 
+# 轉學生審查案件換狀態（送審、退回、核准等）
+# 讀寫的資料表：操作稽核紀錄、通知、轉科審查案件、轉科審查歷程、使用者帳號
+# 功能 A-42、F-29｜共用程式
 def transition(case_id, actor, action, form):
     from app.services.staff_roles import is_assistant, is_chief
     if action=='resubmit' and actor.role=='admin':

@@ -15,6 +15,9 @@ def _empty():
             "credentials": 0, "awards": 0, "experiences": 0, "uploads": 0}
 
 
+# 整理全年級學生的進度總覽（科主任看）
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果、原始文件、學生基本資料、使用者帳號
+# 功能 C-28｜共用程式
 def build(today=None):
     students = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
                 .filter(User.role == "student", User.is_active.is_(True)).all())

@@ -9,6 +9,7 @@ from pathlib import Path
 SEED_FILE = Path(__file__).resolve().parents[1] / "content" / "admission_seed_115.csv"
 
 
+# 功能 S-13｜共用程式
 def load_sample_programs(path=SEED_FILE):
     """依志願代碼分組，回傳 [{code, school, department, items:[{name, weight}]}]。"""
     if not Path(path).is_file():

@@ -1,3 +1,12 @@
+{# 功能 S-58 導師確認結果｜畫面
+   誰會看到：學生
+   網址：/student/package-reviews/<int:review_id>/result
+   程式在：app/routes/student.py 的 package_review_result()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 讓學生回看導師審查的結果與意見。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}

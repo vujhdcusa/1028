@@ -19,6 +19,8 @@ def _registries():
     return {"student": STUDENT_TOOLS, "teacher": TEACHER_TOOLS}
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-17、C-06｜共用程式
 def disabled():
     """{"student": set(關掉的工具), "teacher": set(...)}。讀不到設定＝全部開啟。"""
     from sqlalchemy.exc import SQLAlchemyError
@@ -38,10 +40,15 @@ def disabled():
     return result
 
 
+# 小助手對這個身分是否開放查這類資料（管理員可在小助手權限頁開關）
+# 讀寫的資料表：系統設定
+# 功能 C-06｜共用程式
 def is_on(role, name):
     return name not in disabled().get(role, set())
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-06｜共用程式
 def turned_off_labels(role):
     """關掉的工具中文名稱（給小助手的開場說明用，讓它知道哪些不能查）。"""
     registry = _registries().get(role, {})
@@ -49,6 +56,8 @@ def turned_off_labels(role):
     return [registry[name][2] for name in registry if name in off]
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-17｜共用程式
 def save(actor, off_by_role):
     """off_by_role：{"student": [要關的工具], "teacher": [...]}。鎖住的、不存在的工具會被略過。
     寫設定與操作紀錄，呼叫端負責 commit。回傳有沒有變動。"""

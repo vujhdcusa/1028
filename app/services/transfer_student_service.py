@@ -16,6 +16,8 @@ STUDENT_NO = re.compile(r"\d{9}")
 SCHOOL_DOMAIN = "@stu.ukn.edu.tw"
 
 
+# 讀寫的資料表：操作稽核紀錄、學生基本資料、轉學生抵免進度紀錄、使用者帳號
+# 功能 A-42｜共用程式
 def create(actor, form, create_credit=True):
     """建立轉學生帳號；輸入錯誤丟 ValueError。呼叫端 commit。"""
     student_no = (form.get("student_no") or "").strip()
@@ -65,6 +67,8 @@ def create(actor, form, create_credit=True):
 
 
 # 記錄科辦核對結果，學籍與抵免核定依校方程序。
+# 讀寫的資料表：操作稽核紀錄、轉學生抵免進度紀錄
+# 功能 F-22｜共用程式
 def confirm(actor, student, confirmed):
     """科主任或科辦確認（或取消確認）抵免進度；沒有紀錄回傳 None。呼叫端 commit。"""
     record = TransferCreditRecord.query.filter_by(student_id=student.id).first()
@@ -78,6 +82,8 @@ def confirm(actor, student, confirmed):
     return record
 
 
+# 讀寫的資料表：轉學生抵免進度紀錄、使用者帳號
+# 功能 F-22｜共用程式
 def rows():
     """所有有轉學抵免紀錄的學生（含科辦剛建立的）。"""
     records = (TransferCreditRecord.query.join(User, User.id == TransferCreditRecord.student_id)

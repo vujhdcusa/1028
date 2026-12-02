@@ -1,3 +1,12 @@
+{# 功能 A-26 升學學校與地圖、A-27 學校資料匯出 CSV｜畫面
+   誰會看到：系統管理員
+   網址：/admin/schools、/admin/schools/export/<kind>.csv
+   程式在：app/routes/admin_schools.py 的 schools_page()、app/routes/admin_schools.py 的 school_update()、app/routes/admin_schools.py 的 school_create()、app/routes/admin_schools.py 的 department_save()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 維護校名、地區及連結，供學生端地圖與校系探索共用。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}

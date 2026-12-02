@@ -54,6 +54,7 @@ def _edge(p, q, normal):
     return " ".join(out)
 
 
+# 功能 S-12｜共用程式
 def piece_path(x, y, w, h, top=0, right=0, bottom=0, left=0):
     """一片拼圖的外框；四個邊的值 +1／-1 是凸耳往下（右）或往上（左），0 是直邊。"""
     return (f"M{x:g} {y:g} " + _edge((x, y), (x + w, y), (0, top)) + " "
@@ -113,6 +114,7 @@ def _bump(row, col, kind):
 UNSORTED_LABEL = "年級未定"
 
 
+# 功能 S-12｜共用程式
 def table_pieces(journey):
     """五年全部資料，一筆一片：位置、角度依資料的穩定 id 雜湊決定；形狀依拼好時的格子決定，相鄰片咬合。"""
     items = []
@@ -236,6 +238,7 @@ def _cell_spot(index, count, cells):
     return cells[min(spot, len(cells) - 1)]
 
 
+# 功能 S-12｜共用程式
 def desk_sheets(pieces):
     """把拼圖桌的同一批資料變成散落的紙：位置、角度依資料 id 雜湊（重新整理不會亂跳）。
 
@@ -282,6 +285,9 @@ def _aware(moment):
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+# 學生距離上次登入隔了幾天（首頁歡迎回來訊息用）
+# 讀寫的資料表：操作稽核紀錄
+# 功能 S-12｜共用程式
 def away_days(user, now=None):
     logins = (AuditLog.query.filter_by(user_id=user.id, action="student.login")
               .order_by(AuditLog.created_at.desc()).limit(2).all())
@@ -291,6 +297,7 @@ def away_days(user, now=None):
     return days if days >= RETURN_DAYS else None
 
 
+# 功能 S-12｜共用程式
 def board_progress(journey):
     """走過的每一年 × 六類，回傳（總格數, 已有資料格數）；首頁「五年累積」的比例用。"""
     grade = journey["current_grade"] or 1
@@ -300,6 +307,9 @@ def board_progress(journey):
     return total, filled
 
 
+# 整理學生首頁要顯示的歷程資料
+# 讀寫的資料表：操作稽核紀錄、證照成果、課程與成績紀錄、備審審查紀錄、學習歷程成果、原始文件、學生升學目標
+# 功能 S-12｜共用程式
 def journey_home(user, journey=None, now=None):
     from app.services import internship_resume
     journey = journey or build_journey(user)

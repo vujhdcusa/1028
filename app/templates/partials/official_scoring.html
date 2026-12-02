@@ -1,3 +1,10 @@
+{# 功能 S-45 目標校系、S-49 排序細項整頁（手機用）、S-57 備審資料｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：partials/target_explorer.html、student_gap.html、student_matching_detail.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 簡章官方配分（12-02 使用者決定：選二技時要看到簡章真正的配分，附簡章那一頁的截圖與第幾頁的連結）。
    配分數字從資料庫 admission_rule_items 讀（program.items）；出處（頁碼、截圖）從 app/content/prospectus_scoring.json 讀，
    由 app/services/prospectus_scoring.py 的 prospectus_source(program) 取得。

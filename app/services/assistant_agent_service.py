@@ -45,6 +45,7 @@ FILE_WORDS = ("檔案", "上傳的", "傳上去", "原檔", "佐證")
 WHERE_WORDS = ("在哪", "哪裡", "放哪", "去哪", "找不到", "不見")
 
 
+# 功能 C-06、S-03｜共用程式
 def is_file_question(message):
     """「我剛剛上傳的成績單在哪裡？」這類找檔案的問題（B27，2026-11-14 假學生實測：沒開 AI 時回了重補修段落）。"""
     text = message or ""
@@ -66,6 +67,7 @@ RULE_WORDS = ("怎麼", "如何", "哪裡", "在哪", "規定", "要幾", "需�
 NOT_OWN_STATUS_WORDS = RULE_WORDS + ("抵免", "重補修", "報名", "考試")
 
 
+# 功能 C-06｜共用程式
 def is_own_graduation_question(message):
     """學生問自己畢業門檻、學分、證照夠不夠。問規定、問辦法（怎麼、哪裡、要幾張、抵免…）不算。"""
     text = (message or "").replace(" ", "").replace("　", "")
@@ -78,6 +80,8 @@ def is_own_graduation_question(message):
     return "證照" in text and any(word in text for word in CERTIFICATE_ASK_WORDS)
 
 
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、系統設定
+# 功能 C-06｜共用程式
 def graduation_gap_answer(user, message):
     """學生問「我畢業還差什麼」這類問題：直接用畢業門檻頁同一套計算回答，不交給 AI 猜。不是這類問題回傳 None。
     （12-01 實測：本機 AI 照科上文件回答「還差三張證照」，但這位學生三張都已採計，缺的是學分。）"""
@@ -102,6 +106,8 @@ RECOMMEND_OBJECTS = ("學校", "校系", "科系", "哪間", "哪些", "哪一�
 ATTENDANCE_WORDS = ("缺曠", "曠課", "缺課", "請假", "扣考")
 
 
+# 讀寫的資料表：招生規則版本、招生時程、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、學習歷程成果、學校……
+# 功能 C-06｜共用程式
 def guide_answer(user, message):
     """回傳 (回答, 來源, 步驟, 連結) 或 None。只處理學生：找檔案、怎麼打包、適合報哪些校系、缺曠規定。"""
     if getattr(user, "role", None) != "student":
@@ -163,6 +169,7 @@ def _recommend_answer(user):
         _link("前往推薦排序", "matching"), _link("前往目標校系", "targets")]
 
 
+# 功能 C-06、S-03｜共用程式
 def navigation_links(user, message):
     """依學生的問題回傳最多兩個安全的站內導引連結。"""
     if user.role != "student":
@@ -293,6 +300,8 @@ def _todo_state(user, todo, journey=None):
     return todo.get("status", "open")
 
 
+# 讀寫的資料表：AI 代理工作、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、原始文件、學生升學目標
+# 功能 C-06、S-01、S-02、S-03、S-04｜共用程式
 def plan_history(user, limit=8):
     """學生只讀取自己的 Agent 計畫紀錄；不回傳對話內容。"""
     query = (AgentTask.query.filter_by(task_type="assistant_plan", requester_id=user.id)
@@ -331,6 +340,8 @@ def _expire_if_old(task):
     return False
 
 
+# 讀寫的資料表：AI 代理工作、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、原始文件、學生升學目標
+# 功能 C-06、S-02｜共用程式
 def propose_plan(user, message):
     """只提出可控計畫；同一位學生先前尚未決定的計畫不重複建立。"""
     if user.role != "student" or not any(word in (message or "") for word in PLAN_WORDS):
@@ -369,6 +380,9 @@ def propose_plan(user, message):
     return _plan_payload(task)
 
 
+# 學生採用或略過小助手提出的建議計畫
+# 讀寫的資料表：AI 代理工作、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、原始文件、學生升學目標
+# 功能 C-06、S-03｜共用程式
 def decide_plan(user, plan_id, decision):
     task = db.session.get(AgentTask, plan_id)
     if not task or task.task_type != "assistant_plan" or task.requester_id != user.id:
@@ -413,6 +427,8 @@ def decide_plan(user, plan_id, decision):
     return {"status": "succeeded", "message": summary, "links": links, "todos": todos, "plan_id": task.id}
 
 
+# 讀寫的資料表：AI 代理工作、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、原始文件、學生升學目標
+# 功能 C-06、S-01｜共用程式
 def set_todo_status(user, plan_id, todo_index, status):
     """學生手動完成或重新開啟自己的 Agent 待辦；不改任何學習歷程資料。"""
     task = db.session.get(AgentTask, plan_id)
@@ -436,6 +452,7 @@ def set_todo_status(user, plan_id, todo_index, status):
     return {**todo, "status": _todo_state(user, todo), "plan_id": task.id, "todo_index": todo_index}
 
 
+# 讀寫的資料表：AI 代理工作、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、原始文件、學生升學目標
 def open_todo_count(user):
     """選單上的數字：還沒完成的待辦幾項、有沒有等你同意的計畫。整理資料只做一次，避免每頁都變慢。"""
     rows = (AgentTask.query.filter(AgentTask.task_type == "assistant_plan", AgentTask.requester_id == user.id,

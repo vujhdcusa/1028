@@ -32,11 +32,17 @@ KIND_LABELS = {
 }
 
 
+# 全站寄信通知是否開啟
+# 讀寫的資料表：系統設定
+# 功能 A-37、C-01、C-02、C-15｜共用程式
 def globally_enabled():
     row = SystemSetting.query.filter_by(key=SETTING_KEY).first()
     return row is None or row.value != "false"
 
 
+# 管理員開關全站寄信通知
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-35｜共用程式
 def set_globally_enabled(enabled, actor):
     row = SystemSetting.query.filter_by(key=SETTING_KEY).first()
     if row is None:
@@ -47,6 +53,7 @@ def set_globally_enabled(enabled, actor):
     audit_service.record(actor, "email.settings", "system_setting", None, {"enabled": bool(enabled)})
 
 
+# 功能 A-03、A-37、C-01、C-02、C-12、C-15、C-31、C-32、C-33、C-34、S-57、S-59｜共用程式
 def smtp_ready():
     """有 SMTP 主機與寄件人、而且不是測試或展示站，才真的寄信。"""
     cfg = current_app.config
@@ -55,6 +62,7 @@ def smtp_ready():
     return bool(cfg.get("MAIL_SMTP_HOST") and cfg.get("MAIL_SENDER"))
 
 
+# 功能 C-02、C-12、C-15、S-59｜共用程式
 def site_url():
     """信裡連結用的系統網址（結尾沒有 /）。
 
@@ -70,6 +78,7 @@ def site_url():
     return base
 
 
+# 功能 C-15｜共用程式
 def build_body(user, kind):
     base = site_url()
     link = f"{base}/notifications" if base else "/notifications（請從系統首頁登入）"
@@ -105,6 +114,7 @@ def _send(to_address, subject, body, attachments=()):
         server.send_message(msg)
 
 
+# 功能 C-02、C-12、C-31、C-32、C-33、C-34、S-59｜共用程式
 def deliver(to_address, subject, body, attachments=(), user_id=None):
     """學生自己要求寄的信（驗證備用信箱、備審打包）：寄到指定信箱，可帶附件。
 
@@ -129,6 +139,8 @@ def deliver(to_address, subject, body, attachments=(), user_id=None):
     return "failed"
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 C-15｜共用程式
 def notify(user, kind):
     """對一位使用者寄一封提醒信；回傳結果字串。任何錯誤都不往外丟。"""
     try:

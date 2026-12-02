@@ -18,20 +18,26 @@ from app.services.journey_service import GRADE_LABELS, academic_year_of, current
 MISSING_ADMISSION_YEAR = "系統還沒有你的入學學年度，沒辦法判斷你現在幾年級。請聯絡系統管理者補上入學學年度。"
 
 
+# 學生的入學年度
+# 很多功能都會用到（共 44 個功能），改這裡會影響全站，改之前先跑完整測試
 def admission_year_of(student):
     profile = student.student_profile
     return profile.admission_year if profile else None
 
 
+# 學生目前的年級
+# 很多功能都會用到（共 41 個功能），改這裡會影響全站，改之前先跑完整測試
 def grade_of(student, today=None):
     return current_grade(admission_year_of(student), today)
 
 
+# 功能 S-12、S-31、S-36、S-38、S-45、S-53、S-57、S-59、S-66、S-67、S-68、S-69｜共用程式
 def grade_block_reason(student, today=None):
     """沒有入學學年度時回傳提示文字；可以判斷年級時回傳 None。"""
     return MISSING_ADMISSION_YEAR if grade_of(student, today) is None else None
 
 
+# 功能 S-12、S-45、S-53、S-57、S-59、S-66、S-67、S-68、S-69｜共用程式
 def review_block_reason(student, today=None):
     """送審、產生自傳前的檢查。回傳提示文字，或 None（可以使用）。"""
     reason = grade_block_reason(student, today)
@@ -45,6 +51,7 @@ def review_block_reason(student, today=None):
     return None
 
 
+# 功能 S-12、S-45、S-53、S-66、S-67、S-68、S-69｜共用程式
 def autobiography_block_reason(student, today=None):
     """生成自傳前的檢查：年級到 AUTOBIOGRAPHY_OPEN_GRADE 才開放，也要過送審的檢查。回傳提示文字，或 None。"""
     reason = grade_block_reason(student, today)
@@ -59,6 +66,7 @@ def autobiography_block_reason(student, today=None):
     return review_block_reason(student, today)
 
 
+# 功能 S-12、S-45、S-66、S-67｜共用程式
 def review_open_note(student, today=None):
     """生成自傳的年級還沒到時，回傳一句短說明（例如「專五開放生成自傳」）；可以用就回傳 None。"""
     if autobiography_block_reason(student, today) is None:
@@ -69,12 +77,14 @@ def review_open_note(student, today=None):
     return f"{GRADE_LABELS[opening]}開放生成自傳"
 
 
+# 功能 S-45、S-48、S-49、S-57、S-63、S-64、S-65、S-66、S-67、S-68｜共用程式
 def can_rank_preferences(student, today=None):
     """能不能排志願序。12-02 使用者定案：每個年級都能排（PREFERENCE_RANK_GRADE 預設 1）。"""
     grade = grade_of(student, today)
     return grade is not None and grade >= current_app.config.get("PREFERENCE_RANK_GRADE", 1)
 
 
+# 功能 S-25、T-07、T-12、T-13、T-14、T-15、T-16｜共用程式
 def internship_share_note(student, today=None):
     """實習履歷還不能給導師看時回傳說明（例如「專四開放給導師查看實習履歷」）；可以就回傳 None。（11-26）"""
     grade = grade_of(student, today)
@@ -86,6 +96,7 @@ def internship_share_note(student, today=None):
     return None
 
 
+# 功能 S-31、S-36、S-38｜共用程式
 def check_record_year(student, school_year, today=None):
     """填成績、經歷時，年級不能比現在高。年級可以是 1～5 或民國學年度；有問題時丟 ValueError。"""
     reason = grade_block_reason(student, today)
@@ -102,6 +113,8 @@ def check_record_year(student, school_year, today=None):
         raise ValueError(f"{school_year} 學年度還沒到，請確認學年度。")
 
 
+# 讀寫的資料表：招生規則版本、學生升學目標
+# 功能 C-11、S-45、T-02、T-03、T-04、T-05、T-06、T-07、T-09｜共用程式
 def target_slots(student):
     """最新學年度與舊學年度的目標（志願序與插大）；收藏另外放在 favorites，不算目標（12-02）。"""
     newest = {program.id for program in published_programs()}

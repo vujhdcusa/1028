@@ -44,6 +44,8 @@ def _set(key, value, actor=None):
     db.session.commit()
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07｜共用程式
 def interval_days():
     try:
         return int(_get(DAYS_KEY) or DEFAULT_DAYS)
@@ -51,12 +53,17 @@ def interval_days():
         return DEFAULT_DAYS
 
 
+# 設定升學 Agent 自動巡查的間隔天數（只能選畫面上的選項）
+# 讀寫的資料表：系統設定
+# 功能 A-07｜共用程式
 def set_interval(days, actor):
     if days not in {value for value, _label in CHOICES}:
         raise ValueError("間隔只能選每季、每半年、每年或關閉。")
     _set(DAYS_KEY, str(days), actor)
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07｜共用程式
 def last_run():
     value = _get(LAST_KEY)
     try:
@@ -65,6 +72,8 @@ def last_run():
         return None
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07｜共用程式
 def status(now=None):
     """給管理員頁看：{days, label, last, next}；關閉時 next 是 None。"""
     now = now or _now()
@@ -74,6 +83,7 @@ def status(now=None):
     return {"days": days, "label": label, "last": last, "next": following, "choices": CHOICES}
 
 
+# 讀寫的資料表：報考資格規則、招生規則版本、招生規則項目、招生時程、AI 代理工作、公開資料來源、公開來源變更、公開來源檢查快照……
 def run_if_due(now=None, runner=None):
     """到期就巡查一次並記下時間；第一次只記開始計時。回傳 "started"、"ran"、"not_due" 或 "off"。"""
     now = now or _now()
@@ -100,6 +110,7 @@ def run_if_due(now=None, runner=None):
     return "ran"
 
 
+# 讀寫的資料表：報考資格規則、招生規則版本、招生規則項目、招生時程、AI 代理工作、公開資料來源、公開來源變更、公開來源檢查快照……
 def start(app):
     """在背景啟動定期檢查（daemon 執行緒，網站關掉就跟著結束）。"""
     if app.config.get("TESTING") or not app.config.get("AGENT_AUTO_PATROL", True):

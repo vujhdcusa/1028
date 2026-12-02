@@ -9,11 +9,14 @@ NAME = "e_certificate"
 KEY = feature_switches.SWITCHES[NAME]["key"]
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-16、C-17、C-27、F-17｜共用程式
 def is_enabled():
     """目前是否顯示電子獎狀入口；資料表或資料有問題時一律當作關閉。"""
     return feature_switches.is_enabled(NAME)
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
 def save(enabled, user):
     """儲存開關並寫入操作紀錄；呼叫端負責 commit。"""
     return feature_switches.save(NAME, enabled, user)

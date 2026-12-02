@@ -87,6 +87,8 @@ def _facts(student, active_ids):
     }
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-11、F-17、F-23、F-24、F-25｜共用程式
 def full_view(viewer):
     """看得到缺曠與名單：科主任，以及主任沒關掉「查看全年級學生」的科助（2026-11-26 使用者決定開放給科助）。"""
     from app.services import assistant_permissions
@@ -160,6 +162,8 @@ def _check_group_by(group_by):
     return group_by if group_by in GROUP_BY else "class"
 
 
+# 讀寫的資料表：招生規則版本、缺曠學期合計、證照成果、課程規劃版本、課程與成績紀錄、備審審查紀錄、原始文件、學生基本資料……
+# 功能 C-11、F-17、F-23、F-25｜共用程式
 def build(viewer, group_by="class", grade=None, class_name="", cohort=None):
     """畫面與 Excel 共用的彙總。科助拿到的數字不含缺曠。"""
     group_by = _check_group_by(group_by)
@@ -192,6 +196,8 @@ _MEMBER_TESTS = {
 }
 
 
+# 讀寫的資料表：招生規則版本、缺曠學期合計、證照成果、課程規劃版本、課程與成績紀錄、備審審查紀錄、原始文件、學生基本資料……
+# 功能 C-11、F-24、F-25｜共用程式
 def members(viewer, metric, group_by="class", group="", grade=None, class_name="", cohort=None):
     """點數字看名單；科主任與有「查看全年級學生」權限的科助可以。`group` 空白代表合計。"""
     if not full_view(viewer):
@@ -217,6 +223,8 @@ def members(viewer, metric, group_by="class", group="", grade=None, class_name="
 EXPORT_SCOPES = {"all": ("全年級", "grade"), "by_class": ("依班級", "class")}
 
 
+# 科務會議匯出 Excel 的檔名
+# 功能 F-25｜共用程式
 def export_filename(scope):
     return f"{EXPORT_SCOPES[scope][0]}達成率與預警.xlsx" if scope in EXPORT_SCOPES else "達成率與預警.xlsx"
 
@@ -232,6 +240,8 @@ def _sheet_name(name, used):
     return clean
 
 
+# 讀寫的資料表：招生規則版本、缺曠學期合計、證照成果、課程規劃版本、課程與成績紀錄、備審審查紀錄、原始文件、學生基本資料……
+# 功能 F-25｜共用程式
 def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None, scope=None):
     """Excel 與畫面同一份 `build` 結果；科助沒有名單工作表。
 

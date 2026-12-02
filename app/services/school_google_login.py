@@ -11,20 +11,27 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 CLOCK_SKEW_SECONDS = 10
 
 
+# 學校 Google 登入失敗的錯誤
+# 功能 C-23｜共用程式
 class GoogleLoginError(Exception):
     pass
 
 
+# 學校 Google 登入的金鑰是否設定好
+# 功能 A-04、A-35、C-21、C-22、C-23、F-15｜共用程式
 def configured(config):
     return all(config.get(key) for key in (
         "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_LOGIN_REDIRECT_URI"
     ))
 
 
+# 產生 Google 登入用的隨機驗證字串（防偽造）
+# 功能 C-22、S-51｜共用程式
 def new_state():
     return secrets.token_urlsafe(32)
 
 
+# 功能 C-22｜共用程式
 def authorization_url(config, state, domain=None):
     """domain 會放進 Google 的 hd 參數：登入框後面直接顯示「@網域」，只要輸入帳號（學號），
     也只列出這個網域的帳號。hd 只是給 Google 的提示，網域照樣由回傳的身分驗證。"""
@@ -41,6 +48,7 @@ def authorization_url(config, state, domain=None):
     return AUTH_URL + "?" + urlencode(params)
 
 
+# 功能 C-23｜共用程式
 class HttpGoogleLoginClient:
     def __init__(self, config):
         self.config = config
@@ -71,6 +79,8 @@ class HttpGoogleLoginClient:
         return claims
 
 
+# 取得 Google 登入的連線工具（測試時可換成假的）
+# 功能 C-23｜共用程式
 def client_for(app):
     return app.config.get("GOOGLE_LOGIN_CLIENT") or HttpGoogleLoginClient(app.config)
 

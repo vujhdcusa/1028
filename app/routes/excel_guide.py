@@ -3,6 +3,10 @@
 說明文字在 `app/services/excel_guide.py`，這裡只多算「用你自己的資料預覽前幾列」，
 讓老師下載前就知道打開會長什麼樣子。預覽只讀資料、不留紀錄、不產生檔案。
 """
+
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   C-11 Excel 欄位說明（/excel-guide）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 from flask import Blueprint, render_template
 
 from app.routes.main import get_current_user, role_required
@@ -53,6 +57,20 @@ def _meeting_preview(user):
     return preview
 
 
+# ┌ Excel 欄位說明
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /excel-guide
+# │ 誰能用：導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/excel_guide.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、缺曠學期合計（AttendanceSummary）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、原始文件（SourceDocument）……
+# │ 主要規則在：app/services/assistant_permissions.py 的 allowed()、app/services/excel_guide.py 的 guides_for()、app/services/excel_guide.py 的 rules()、app/services/meeting_stats.py 的 build()、app/services/meeting_stats.py 的 members()、app/services/staff_roles.py 的 is_assistant()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/excel_guide.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-11 Excel 欄位說明｜程式
 @excel_guide_bp.get("/excel-guide")
 @role_required("teacher", "staff", "admin")
 def page():
@@ -63,5 +81,6 @@ def page():
         previews["teacher"] = _teacher_preview(user)
     elif user.role == "staff":
         previews["meeting"] = _meeting_preview(user)
+    # 顯示畫面：app/templates/excel_guide.html
     return render_template("excel_guide.html", user=user, guides=guides, previews=previews,
                            rules=excel_guide.rules())

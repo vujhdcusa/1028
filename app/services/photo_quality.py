@@ -30,6 +30,7 @@ def _gray(image, long_side):
     return image
 
 
+# 功能 S-31｜共用程式
 def blur_score(image):
     """筆畫邊緣有多銳利：只看有邊緣的像素（強度 ≥ 4），取其中前 5% 的邊緣強度。
     只看有邊緣的地方，所以文字多寡、留白多少不影響分數。"""
@@ -59,6 +60,7 @@ def _row_profile_score(gray, angle):
     return ImageStat.Stat(rows).var[0]
 
 
+# 功能 S-31｜共用程式
 def skew_angle(image):
     """估計文字傾斜幾度（正負代表方向）；看不出文字列時回傳 0。"""
     gray = _gray(image, 600)
@@ -73,6 +75,7 @@ def skew_angle(image):
     return -best_angle  # 轉 -x 度變正，代表原圖歪 x 度
 
 
+# 功能 S-31｜共用程式
 def check(file_bytes, filename):
     """回傳 {"blurry": bool, "skew": 度數, "message": 提醒文字}；不是圖片或讀不了時回傳 None。"""
     if Path(filename or "").suffix.lower() not in IMAGE_SUFFIXES:

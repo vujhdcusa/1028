@@ -52,6 +52,7 @@ def _patch_rapidocr_directml_options():
 FIELD_LABELS = ("課程", "學分", "分數", "證照名稱", "等級", "發證單位", "日期")
 
 
+# 功能 S-15、S-31、S-62｜共用程式
 class RapidOcrEngine:
     """離線 OCR（RapidOCR PP-OCRv5，在本機執行，圖片不離開伺服器）。
 
@@ -119,6 +120,7 @@ class RapidOcrEngine:
         return "\n".join("  ".join(text for _x, text in sorted(line)) for line in lines)
 
 
+# 功能 S-15、S-31｜共用程式
 class NotConfiguredOcrEngine:
     """尚未選定離線 OCR 套件（RapidOCR 待使用者確認）前的預設值：一律失敗，不猜測。"""
 
@@ -133,6 +135,7 @@ def _field(line, label):
     return match.group(1) if match else ""
 
 
+# 功能 S-15、S-31｜共用程式
 def parse_candidates(text, document_type):
     """把 OCR 文字轉成候選欄位；查不到的欄位留空，不推測。"""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
@@ -162,6 +165,8 @@ def parse_candidates(text, document_type):
 _NUMBER = r"\d+(?:\.\d+)?"
 
 
+# 把辨識信心分數分成高、中、低三級
+# 功能 S-15、S-31｜共用程式
 def score_band(score):
     if score is None:
         return "未辨識／待確認"
@@ -745,6 +750,7 @@ def _ocr_quality(document_type, raw_text):
     return sum("證" in line and re.search(r"[甲乙丙丁A-D]\s*級?", line) is not None for line in raw_text.splitlines())
 
 
+# 功能 S-15、S-31｜共用程式
 def parse_ocr_text(document_type, raw_text):
     if document_type == "transcript":
         courses = _parse_transcript_text(raw_text)
@@ -863,6 +869,7 @@ def _analyze_image_with_ocr(document_type, file_path):
     return parsed
 
 
+# 功能 S-15、S-31｜共用程式
 def require_real_provider(config):
     """拒絕在要求真實辨識的展示站產生模擬草稿。"""
     if config.get("REQUIRE_REAL_DOCUMENT_OCR") and config["DOCUMENT_ANALYSIS_PROVIDER"] != "rapidocr":
@@ -882,6 +889,7 @@ STRONG_CREDENTIAL_WORDS = ("技術士", "勞動部", "職類", "甲級", "乙級
 ID_CARD_MESSAGE = "這張看起來是身分證或健保卡，不是成績單或證照。證件上有個資，請不要上傳；請刪除這個檔案，改傳正確的檔案。"
 
 
+# 功能 S-15、S-31｜共用程式
 def wrong_slot_message(document_type, result):
     """成績單那一格放了證照、證照那一格放了成績單時，回傳給學生看的說明；沒放錯回傳 None。
 
@@ -946,6 +954,9 @@ def _checked_slot(document_type, result, text=None):
     return result
 
 
+# 辨識上傳的成績單或證照（依設定用本機 OCR 或 AI）
+# 讀寫的資料表：系統設定
+# 功能 S-15、S-31｜共用程式
 def analyze_document(document_type, file_path, provider_name="fake", ocr_engine=None):
     if document_type not in ALLOWED_DOCUMENT_TYPES:
         raise ValueError("unsupported document type")

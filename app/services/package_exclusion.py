@@ -19,6 +19,7 @@ PROJECT_PATTERN = re.compile(r"專題|作品")
 REQUIRED_REASON = "簡章規定必備"
 
 
+# 很多功能都會用到（共 36 個功能），改這裡會影響全站，改之前先跑完整測試
 def required_keys(program):
     """這個校系簡章規定必備、學生不能排除的資料類別。"""
     keys = set()
@@ -33,6 +34,8 @@ def required_keys(program):
     return keys
 
 
+# 功能 C-06、C-28、F-20、S-19、S-25、S-36、S-48、S-49、S-53、S-57、S-59、S-60｜共用程式
+# 功能 S-61、S-63、S-64、S-65、S-66、S-67、S-68、S-69、T-12、T-19｜共用程式
 def portfolio_keys(record):
     """一筆經歷算在哪些類別：自己的類別；實習、學習檔案再加專題作品，獎狀再加競賽；標題含「專題／作品」也加專題作品。"""
     keys = {record.category}
@@ -52,34 +55,45 @@ CHAPTER_PRIMARY_KEY = {"competition": "competition", "award": "competition", "pr
                        "leadership": "leadership", "service": "service"}
 
 
+# 功能 S-57、S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def chapter_keys(record):
     """這筆經歷在備審 Word 裡歸哪一章（用章節的類別代號表示）。分類不屬於任何章節時，才用 portfolio_keys 補位。"""
     primary = CHAPTER_PRIMARY_KEY.get(record.category)
     return {primary} if primary else portfolio_keys(record)
 
 
+# 功能 S-19、S-53、S-57、S-59、S-60、S-63、S-64、S-65、S-66、S-67、S-68、S-69｜共用程式
+# 功能 T-19｜共用程式
 def is_kept(record, keys, required):
     """這一筆要不要放進這個校系的備審。keys：這筆資料所屬類別；required：required_keys(program)。"""
     return not record.excluded_from_package or bool(set(keys) & set(required))
 
 
+# 功能 S-19、S-53、S-57、S-59、S-60、S-63、S-64、S-65、S-66、S-67、S-68、S-69｜共用程式
+# 功能 T-19｜共用程式
 def keep_courses(courses, required):
     return [course for course in courses if is_kept(course, ("grades",), required)]
 
 
+# 功能 S-19、S-53、S-57、S-59、S-60、S-63、S-64、S-65、S-66、S-67、S-68、S-69｜共用程式
+# 功能 T-19｜共用程式
 def keep_credentials(credentials, required):
     return [credential for credential in credentials if is_kept(credential, ("credential",), required)]
 
 
+# 功能 S-19、S-53、S-57、S-59、S-60、S-63、S-64、S-65、S-66、S-67、S-68、S-69｜共用程式
+# 功能 T-19｜共用程式
 def keep_portfolios(records, required):
     return [record for record in records if is_kept(record, portfolio_keys(record), required)]
 
 
+# 功能 S-61｜共用程式
 def locking_programs(programs, keys):
     """學生的目標校系中，哪些規定這類資料必備。"""
     return [program for program in programs if set(keys) & required_keys(program)]
 
 
+# 功能 S-61｜共用程式
 def lock_state(programs, keys):
     """畫面用：locked＝每個目標校系都規定必備（不能排除）；programs＝規定必備的校系。"""
     locking = locking_programs(programs, keys)

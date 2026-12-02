@@ -21,6 +21,7 @@ VERIFY_SUBJECT = "【資管科學習歷程】請確認你的備用信箱"
 _ADDRESS = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$")
 
 
+# 功能 C-02、S-25｜共用程式
 def is_valid_address(address, limit=254):
     """信箱格式是否正確（給其他頁面共用，例如實習履歷）。
 
@@ -34,6 +35,7 @@ def is_valid_address(address, limit=254):
     return len(local) <= 64 and all(len(part) <= 63 for part in domain.split("."))
 
 
+# 功能 C-02｜共用程式
 class InvalidAddress(ValueError):
     """信箱格式不對；訊息給學生看。"""
 
@@ -42,18 +44,25 @@ def _serializer():
     return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt=SALT)
 
 
+# 功能 C-01、C-02｜共用程式
 def make_token(user):
     return _serializer().dumps({"u": user.id, "e": user.backup_email})
 
 
+# 產生備用信箱驗證的網址路徑
+# 功能 C-01、C-02｜共用程式
 def verify_path(user):
     return f"/account/backup-email/verify/{make_token(user)}"
 
 
+# 產生備用信箱驗證的完整網址（寄信用）
+# 功能 C-02｜共用程式
 def verify_url(user):
     return f"{email_notify.site_url()}{verify_path(user)}"
 
 
+# 讀寫的資料表：操作稽核紀錄
+# 功能 C-02｜共用程式
 def request_binding(user, address):
     """記下還沒驗證的備用信箱並寄驗證信；回傳寄信結果（sent／logged／failed）。"""
     address = (address or "").strip()
@@ -71,6 +80,8 @@ def request_binding(user, address):
     return status
 
 
+# 讀寫的資料表：操作稽核紀錄
+# 功能 C-02｜共用程式
 def verify(user, token):
     """登入的學生點驗證連結；成功回傳 True。連結過期、被改過、不是本人、信箱已換都回傳 False。"""
     try:
@@ -86,6 +97,8 @@ def verify(user, token):
 
 
 # 比對表單上的地址與待確認地址，避免確認到後來改過的地址。
+# 讀寫的資料表：操作稽核紀錄
+# 功能 A-03｜共用程式
 def admin_confirm(actor, user, expected_address):
     """管理員代為確認（B30，2026-11-16）：系統沒有寄信帳號時，學生收不到確認信。
 
@@ -102,6 +115,8 @@ def admin_confirm(actor, user, expected_address):
     return True
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 A-03｜共用程式
 def pending(limit=200):
     """還沒確認的備用信箱（給管理員帳號管理頁）。"""
     from app.models import User
@@ -110,12 +125,16 @@ def pending(limit=200):
             .order_by(User.username.asc()).limit(limit).all())
 
 
+# 移除使用者的備用信箱
+# 讀寫的資料表：操作稽核紀錄
+# 功能 C-02｜共用程式
 def remove(user):
     user.backup_email = None
     user.backup_email_verified_at = None
     audit_service.record(user, "user.backup_email_remove", "user", user.id)
 
 
+# 功能 S-57、S-59｜共用程式
 def recipients(user):
     """這位學生可以收備審打包的信箱：學校信箱，以及已驗證的備用信箱。"""
     result = []

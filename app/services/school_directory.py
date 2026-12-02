@@ -37,6 +37,8 @@ _SCALE = MAP_HEIGHT / (_LAT1 - _LAT0)
 _LON_FACTOR = math.cos(math.radians(23.7))
 
 
+# 把經緯度換成地圖上的座標
+# 功能 S-45｜共用程式
 def project(lon, lat):
     return (lon - _LON0) * _LON_FACTOR * _SCALE, (_LAT1 - lat) * _SCALE
 
@@ -44,6 +46,7 @@ def project(lon, lat):
 REGION_BOXES_FILE = CONTENT / "taiwan_map_regions.json"  # scripts/build_taiwan_map.py 產生：各區在地圖上的範圍
 
 
+# 功能 S-45｜共用程式
 def region_view_box(region):
     """點選地區時地圖放大到那一區：回傳 "x y 寬 高"；沒有資料時回傳整張地圖。"""
     import json
@@ -56,10 +59,12 @@ def region_view_box(region):
     return " ".join(str(v) for v in box) if box else full
 
 
+# 功能 A-27｜共用程式
 def normalize_county(name):
     return (name or "").strip().replace("台", "臺")
 
 
+# 功能 A-27｜共用程式
 class ImportRejected(ValueError):
     """匯入的檔案有問題；訊息給管理員看。"""
 
@@ -79,6 +84,8 @@ def _clean_url(value, label, row_no):
         raise ImportRejected(f"第 {row_no} 列「{label}」不是 http 或 https 網址。") from None
 
 
+# 讀寫的資料表：學校
+# 功能 A-27｜共用程式
 def import_schools(text):
     """匯入學校 CSV（欄位見 CSV_COLUMNS）：同名學校更新，沒有的新增；不刪除沒列到的學校。回傳 (新增, 更新)。不 commit。"""
     rows = list(csv.DictReader(io.StringIO(text.lstrip("﻿"))))
@@ -120,6 +127,8 @@ def import_schools(text):
     return added, updated
 
 
+# 讀寫的資料表：學校、學校系所連結
+# 功能 A-27｜共用程式
 def import_department_links(text):
     """匯入科系網址 CSV（學校,科系,網址）；學校要先存在。回傳筆數。不 commit。"""
     count = 0
@@ -143,6 +152,8 @@ def import_department_links(text):
     return count
 
 
+# 讀寫的資料表：學校、學校系所連結
+# 功能 A-27｜共用程式
 def import_defaults():
     """匯入預設資料（展示站啟動、管理員按「載入預設資料」時用）。不 commit。"""
     added, updated = import_schools(SCHOOLS_FILE.read_text(encoding="utf-8-sig"))
@@ -150,6 +161,9 @@ def import_defaults():
     return added, updated, links
 
 
+# 匯出學校清單 CSV
+# 讀寫的資料表：學校
+# 功能 A-27｜共用程式
 def export_schools():
     out = io.StringIO()
     writer = csv.writer(out)
@@ -161,6 +175,9 @@ def export_schools():
     return "﻿" + out.getvalue()  # 加 BOM，Excel 打開中文不會變亂碼
 
 
+# 匯出各校系連結 CSV
+# 讀寫的資料表：學校、學校系所連結
+# 功能 A-27｜共用程式
 def export_department_links():
     out = io.StringIO()
     writer = csv.writer(out)
@@ -170,6 +187,7 @@ def export_department_links():
     return "﻿" + out.getvalue()
 
 
+# 功能 A-26、A-27、C-06、S-36、S-45、S-47、S-48、S-49、S-50、S-53｜共用程式
 def canonical_name(name):
     """簡章有時用法人全名（例如「嘉藥學校財團法人嘉南藥理大學」），名錄用一般校名（嘉南藥理大學）。
     2026-11-26 管理員走查：這 4 校因此被列成「缺學校」，學生端地圖與學校卡片也找不到；比對前先去掉法人前綴。"""
@@ -194,10 +212,15 @@ class _SchoolLookup(dict):
         return super().get(canonical_name(name), default)
 
 
+# 用學校名稱查學校資料
+# 讀寫的資料表：學校
+# 功能 S-45、S-47｜共用程式
 def by_name():
     return _SchoolLookup({canonical_name(school.name): school for school in School.query.all()})
 
 
+# 讀寫的資料表：學校
+# 功能 S-45｜共用程式
 def school_links(program, schools=None):
     """學校卡片的網址：官網、招生網站、科系介紹（沒有就請學生到官網找）。回傳 [{label, url}]。"""
     schools = by_name() if schools is None else schools
@@ -217,11 +240,14 @@ def school_links(program, schools=None):
     return links
 
 
+# 功能 S-45｜共用程式
 def google_maps_url(school):
     from urllib.parse import quote
     return f"https://www.google.com/maps/search/?api=1&query={quote(school.name)}"
 
 
+# 讀寫的資料表：學校
+# 功能 S-45｜共用程式
 def map_points(programs, schools=None):
     """地圖上的學校標記：[{school, x, y, region, programs}]，只放有校系的學校。"""
     schools = by_name() if schools is None else schools
@@ -241,6 +267,7 @@ def map_points(programs, schools=None):
 
 
 # 整理前端地圖所需的校系資訊，供地圖選點與篩選。
+# 功能 S-45｜共用程式
 def map_client_data(points, channels, track):
     """給地圖腳本的資料（2026-11-13 不換頁切換）：各區放大範圍與每所學校卡片要顯示的內容。
     只有公開的學校資訊與校系名稱，沒有學生個人資料。"""
@@ -264,6 +291,8 @@ def map_client_data(points, channels, track):
     return text.replace("</", "<\\/")  # 放在 <script> 裡，不能讓資料提早結束標籤（JSON 的 \/ 就是 /）
 
 
+# 讀寫的資料表：學校
+# 功能 A-27｜共用程式
 def check_links():
     """檢查所有學校與科系網址（不 commit）。回傳 [(名稱, 網址, 狀態, 說明)]，只列不正常的。"""
     from concurrent.futures import ThreadPoolExecutor

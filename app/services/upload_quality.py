@@ -15,6 +15,7 @@ TRANSCRIPT_RECOMMENDED_LONG_SIDE = 3000
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
 
 
+# 功能 S-15、S-31｜共用程式
 def resolution_check(document_type, file_bytes, filename):
     """回傳 {"level": "ok"|"low"|"too_small", "long_side": 像素, "message": 說明}；不需要檢查時回傳 None。"""
     if document_type != "transcript" or Path(filename).suffix.lower() not in IMAGE_SUFFIXES:

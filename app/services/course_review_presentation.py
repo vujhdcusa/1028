@@ -29,6 +29,7 @@ def _semester_label(value):
     return raw or "學期待確認"
 
 
+# 功能 S-15、S-31｜共用程式
 @lru_cache(maxsize=1024)
 def traditionalize_course_name(value):
     """Convert only the editable course-name candidate to Taiwanese Traditional Chinese."""
@@ -40,6 +41,7 @@ def traditionalize_course_name(value):
 _MAKEUP_MARKER = re.compile(r"^\s*(?:\[|【)?\s*(暑|寒)\s*(?:\]|】)?\s*")
 
 
+# 功能 S-15、S-31｜共用程式
 def split_makeup_marker(value):
     """Return (course text without a leading [暑]/[寒] marker, season)."""
     raw = str(value or "")
@@ -52,6 +54,7 @@ def split_makeup_marker(value):
     return raw[match.end():].strip(), season
 
 
+# 功能 S-31｜共用程式
 def prepare_course_review_rows(courses):
     """Build editable Traditional-Chinese values without mutating stored evidence."""
     prepared = []
@@ -179,6 +182,7 @@ def _link_retakes(rows):
         rows[index]["needs_review"] = True
 
 
+# 功能 S-31｜共用程式
 def build_course_review_groups(courses):
     """Return five grade groups plus unknown, preserving source-list indices."""
     groups = [

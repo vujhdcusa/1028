@@ -112,6 +112,7 @@ def search_department_rules(user, query):
     return {"found": True, "passages": results}
 
 
+# 讀寫的資料表：招生規則版本
 def list_admission_programs(user):
     return {"programs": [{
         "program_code": p.program_code, "admission_year": p.admission_year,
@@ -122,20 +123,25 @@ def list_admission_programs(user):
 
 # ---------- 學生 ----------
 
+# 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、學生升學目標
 def get_my_overview(user):
     return _overview(user)
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
 def get_my_target_gap(user, program_code):
     return _gap(user, _program_by_code(program_code))
 
 
+# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
 def check_my_autobiography(user, program_code):
     return _consistency(user, _program_by_code(program_code))
 
 
 # ---------- 導師 ----------
 
+# 讀寫的資料表：導師班級關係、學生基本資料、使用者帳號、使用者身分組
+# 功能 C-06｜共用程式
 def temporary_student_refs(teacher):
     return {f"學生代號{index}": student
             for index, student in enumerate(students_for_teacher(teacher), start=1)}
@@ -148,6 +154,7 @@ def _class_student(teacher, student_ref, student_refs):
     return student
 
 
+# 讀寫的資料表：導師班級關係、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、學生基本資料……
 def list_my_class_students(user, *, student_refs=None):
     if student_refs is None:
         student_refs = temporary_student_refs(user)
@@ -158,14 +165,17 @@ def list_my_class_students(user, *, student_refs=None):
                          for ref, student in student_refs.items() if student.id in current_ids]}
 
 
+# 讀寫的資料表：導師班級關係、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果、學生基本資料……
 def get_student_overview(user, student_ref, *, student_refs):
     return _overview(_class_student(user, student_ref, student_refs))
 
 
+# 讀寫的資料表：招生規則版本、導師班級關係、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生基本資料、使用者帳號……
 def get_student_target_gap(user, student_ref, program_code, *, student_refs):
     return _gap(_class_student(user, student_ref, student_refs), _program_by_code(program_code))
 
 
+# 讀寫的資料表：招生規則版本、導師班級關係、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生基本資料、使用者帳號……
 def check_student_autobiography(user, student_ref, program_code, *, student_refs):
     return _consistency(_class_student(user, student_ref, student_refs), _program_by_code(program_code))
 
@@ -218,6 +228,8 @@ TEACHER_TOOLS = {
 }
 
 
+# 讀寫的資料表：導師班級關係、學生基本資料、系統設定、使用者帳號、使用者身分組
+# 功能 C-06｜共用程式
 def tools_for(user, student_refs=None):
     """這個角色現在能用的工具；管理員在「小助手」頁關掉的不會出現（2026-12-01）。"""
     from app.services.assistant_settings import disabled

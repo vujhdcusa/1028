@@ -38,6 +38,8 @@ LAYOUTS = {
 }
 
 
+# 這份自傳選的版面樣式（沒選就用預設）
+# 功能 S-53、S-59、S-60、S-63、S-66、S-67、S-69、T-18、T-19｜共用程式
 def selected(draft):
     key = draft.content_json.get("autobiography_layout") if draft else None
     return key if key in LAYOUTS else DEFAULT

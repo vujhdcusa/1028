@@ -26,6 +26,7 @@ def _score(item):
 GRADE_SUBTITLES = {1: "打好專業基礎", 2: "從基礎走向應用", 3: "建立程式與系統能力", 4: "從課堂走向實作", 5: "銜接升學與職涯"}
 
 
+# 功能 S-63、S-66、S-67、T-19｜共用程式
 def study_years(journey):
     """求學歷程：每個年級的代表課程（成績最高的 5 門）與同年度的課程延伸成果（證照、競賽、幹部、活動、服務）。"""
     years = []
@@ -45,6 +46,8 @@ def study_years(journey):
     return years
 
 
+# 讀寫的資料表：自傳段落意見、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、使用者帳號
+# 功能 S-63、S-66、S-67、T-19｜共用程式
 def build(student, program, *, keep_empty=False, draft=None):
     """回傳備審 A4 頁面要用的所有資料。keep_empty＝True（自傳頁 A4 編輯）時連空段落也放上紙面，可以直接打字。
     draft：還沒起稿時用來預覽範例 A4 的暫時草稿（不存資料庫，id 是 None）；沒給就用最新一版。"""

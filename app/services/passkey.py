@@ -38,6 +38,7 @@ CHALLENGE_SECONDS = 5 * 60
 MAX_PER_USER = 10
 
 
+# 功能 C-38、C-39｜共用程式
 class PasskeyError(Exception):
     """給使用者看的錯誤訊息。"""
 
@@ -54,6 +55,7 @@ def _is_ip(name):
         return False
 
 
+# 功能 C-38、C-39｜共用程式
 def relying_party():
     """這次連線的網域與來源（origin）；不合規定時丟出 PasskeyError。"""
     host = request.host
@@ -70,6 +72,9 @@ def relying_party():
     return hostname.lower(), f"{request.scheme}://{host}"
 
 
+# 列出使用者登記的免密碼登入裝置（通行金鑰）
+# 讀寫的資料表：通行金鑰
+# 功能 C-38、C-39｜共用程式
 def passkeys_for(user, rp_id=None):
     query = UserPasskey.query.filter_by(user_id=user.id)
     if rp_id:
@@ -77,6 +82,9 @@ def passkeys_for(user, rp_id=None):
     return query.order_by(UserPasskey.created_at).all()
 
 
+# 使用者登記了幾把通行金鑰
+# 讀寫的資料表：通行金鑰
+# 功能 C-37、C-39｜共用程式
 def count(user):
     return UserPasskey.query.filter_by(user_id=user.id).count()
 
@@ -94,6 +102,8 @@ def _take_challenge(purpose, user):
     return base64url_to_bytes(saved["challenge"]), saved["rp_id"]
 
 
+# 讀寫的資料表：通行金鑰
+# 功能 C-39｜共用程式
 def registration_options(user):
     """新增通行金鑰的第一步：回傳給瀏覽器的 JSON 字串。"""
     if not user.two_factor_enabled:
@@ -118,6 +128,9 @@ def registration_options(user):
     return options_to_json(options)
 
 
+# 完成通行金鑰登記
+# 讀寫的資料表：操作稽核紀錄、通行金鑰
+# 功能 C-39｜共用程式
 def finish_registration(user, credential_json, name):
     challenge, rp_id = _take_challenge("register", user)
     _rp, origin = relying_party()
@@ -142,6 +155,8 @@ def finish_registration(user, credential_json, name):
     return passkey
 
 
+# 讀寫的資料表：通行金鑰
+# 功能 C-38｜共用程式
 def authentication_options(user):
     """登入第二步用通行金鑰：回傳給瀏覽器的 JSON 字串。"""
     rp_id, _origin = relying_party()
@@ -157,6 +172,8 @@ def authentication_options(user):
     return options_to_json(options)
 
 
+# 讀寫的資料表：操作稽核紀錄、通行金鑰
+# 功能 C-38｜共用程式
 def finish_authentication(user, credential_json):
     """成功回傳那把 UserPasskey；失敗丟出 PasskeyError。"""
     challenge, rp_id = _take_challenge("login", user)
@@ -182,6 +199,9 @@ def finish_authentication(user, credential_json):
     return passkey
 
 
+# 替通行金鑰改名
+# 讀寫的資料表：通行金鑰
+# 功能 C-39｜共用程式
 def rename(user, passkey_id, name):
     passkey = UserPasskey.query.filter_by(id=passkey_id, user_id=user.id).first()
     if passkey is None:
@@ -190,6 +210,9 @@ def rename(user, passkey_id, name):
     return True
 
 
+# 移除一把通行金鑰（留紀錄）
+# 讀寫的資料表：操作稽核紀錄、通行金鑰
+# 功能 C-39｜共用程式
 def remove(user, passkey_id, actor):
     passkey = UserPasskey.query.filter_by(id=passkey_id, user_id=user.id).first()
     if passkey is None:
@@ -199,6 +222,8 @@ def remove(user, passkey_id, actor):
     return True
 
 
+# 讀寫的資料表：通行金鑰
+# 功能 A-03、C-39｜共用程式
 def remove_all(user):
     """重設雙重驗證時一起清掉（app/services/two_factor.py 的 reset）。"""
     UserPasskey.query.filter_by(user_id=user.id).delete()

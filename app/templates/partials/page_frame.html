@@ -1,3 +1,10 @@
+{# 功能 A-03、A-15、A-28、A-29、A-30、F-16、F-19、F-22、T-04｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：admin_accounts.html、admin_audit_logs.html、admin_login_log_detail.html、admin_login_logs.html、admin_security_check.html、partials/page_frame.html、staff_activity.html、staff_students.html……
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 教職員頁面的固定外框（2026-11-24 第 6 項）：每頁都是「標題、一句說明、篩選與件數、表格、空資料提示」。
    只提供結構與 class，樣式在 css/staff-shell.css。用法：
      {% from "partials/page_frame.html" import page_head, status_filter, empty_state %}

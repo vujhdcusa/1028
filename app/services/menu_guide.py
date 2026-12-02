@@ -28,6 +28,7 @@ def _load():
     return _cache["rows"]
 
 
+# 功能 C-30｜共用程式
 def role_key(user):
     """科辦帳號分成科主任與科助（選單不一樣）；其他角色照帳號角色。"""
     if user is None:
@@ -38,6 +39,8 @@ def role_key(user):
     return user.role
 
 
+# 這個身分的選單說明清單
+# 功能 C-30｜共用程式
 def items(role):
     return [row for row in _load() if row["role"] == role]
 
@@ -52,6 +55,7 @@ def _empty_hint(hint):
     return hint.endswith("的主要功能在這裡")
 
 
+# 功能 C-30｜共用程式
 def common_hints(role):
     """這個角色每頁都重複的提示（頁首只說一次）。"""
     if role not in STAFF_ROLES:
@@ -63,6 +67,7 @@ def common_hints(role):
     return [hint for hint, count in counts.items() if count >= COMMON_MIN]
 
 
+# 功能 C-30｜共用程式
 def groups(role):
     """依左側選單的分組排好：[(分組名稱, [動畫…]), …]。"""
     result = []

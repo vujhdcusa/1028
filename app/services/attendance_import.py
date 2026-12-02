@@ -43,10 +43,12 @@ _DAILY_LABELS = {*ABSENCE_LABELS, "朝會未到", "朝會請假"}
 _UNALIGNED_ROW = "[節次位置未確認]"
 
 
+# 功能 S-05、S-62｜共用程式
 class NoTotals(ValueError):
     """The source did not contain a recognizable summary."""
 
 
+# 功能 S-07｜共用程式
 def looks_like_school_attendance(text):
     """Recognize school attendance by its title, summary headers or daily rows."""
     text = unicodedata.normalize("NFKC", text)
@@ -62,6 +64,8 @@ def looks_like_school_attendance(text):
     return False
 
 
+# 從學校缺曠 PDF 讀出文字（只在本機讀，不送 AI）
+# 功能 S-05、S-62｜共用程式
 def pdf_text(content):
     if not content.startswith(b"%PDF-"):
         raise ValueError("請選擇有效的 PDF。")
@@ -148,6 +152,7 @@ def _calendar_date(value):
         return None
 
 
+# 功能 S-05｜共用程式
 def daily_table(text):
     """Read positional cells only when the school period header is available."""
     columns = []
@@ -199,6 +204,7 @@ def daily_table(text):
     }
 
 
+# 功能 S-05｜共用程式
 def term_of(day):
     """日期屬於哪個學年期（民國學年度, 學期）：8/1～1/31 上學期、2/1～7/31 下學期。"""
     if day.month >= 8:
@@ -206,6 +212,7 @@ def term_of(day):
     return day.year - 1912, (1 if day.month == 1 else 2)
 
 
+# 功能 S-05｜共用程式
 def totals_by_term(daily):
     """逐日明細依日期分學期，數每個節次格子裡的假別（11-29 使用者：要能一次匯入全部年級）。
 
@@ -228,6 +235,8 @@ def totals_by_term(daily):
     return rows if 1 <= len(rows) <= MAX_TERMS else []
 
 
+# 從缺曠表文字找出它涵蓋的學年學期範圍
+# 功能 S-05、S-62｜共用程式
 def source_term_range(text):
     compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
     match = re.search(r"學年期:?([0-9]{3}[12])(?![0-9])(?:(?:至|到|[-~])([0-9]{3}[12])(?![0-9]))?", compact)
@@ -244,6 +253,8 @@ def _number(value, low, high):
     raise ValueError("請檢查學年度、學期和各欄的合計數字。")
 
 
+# 檢查一列缺曠合計的學年、學期、節數是否合理
+# 功能 S-05、S-62｜共用程式
 def validated_row(values):
     year = _number(values.get(YEAR, ""), 1, 999)
     term = values.get(TERM, "").strip()
@@ -255,6 +266,7 @@ def validated_row(values):
     return {"school_year": year, "semester": semester, **totals}
 
 
+# 功能 S-05、S-62｜共用程式
 def parse_totals(text, *, allow_range_preview=False):
     """Read the school's summary first, then the existing term-based formats."""
     school_row = _school_summary(text, allow_range_preview=allow_range_preview)
@@ -341,6 +353,7 @@ def _school_summary(text, *, allow_range_preview=False):
     return row if groups else None
 
 
+# 功能 S-05｜共用程式
 def merged_totals(existing, row):
     """Keep both tables independent and preserve any section absent from this import."""
     totals = dict(existing or {})
@@ -357,6 +370,8 @@ def merged_totals(existing, row):
     return totals
 
 
+# 檢查整批缺曠資料的學期數量與有無重複
+# 功能 S-05、S-62｜共用程式
 def check_terms(rows):
     if not 1 <= len(rows) <= MAX_TERMS:
         raise ValueError(f"每次請匯入 1 至 {MAX_TERMS} 個學期。")

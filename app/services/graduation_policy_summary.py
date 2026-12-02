@@ -46,6 +46,8 @@ def _response(cached, refreshed_at=None):
     }
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-06｜共用程式
 def refresh_if_due():
     """Check only the official public PDF, sharing the latest result across roles."""
     state = current_app.extensions.setdefault(KEY, {"lock": Lock(), "retry_at": 0})

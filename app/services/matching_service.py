@@ -46,6 +46,7 @@ STATUS_LABELS = {"eligible": "可報", "needs_check": "需確認", "ineligible":
 NO_FIT_TRANSFER = "依考試成績，不算準備度"
 
 
+# 功能 C-06、S-36、S-48、S-49、S-53｜共用程式
 def load_conditions(path=None):
     """讀報考資格條件 CSV，回傳 {志願代碼: [{type, text, source}]}。檔案不存在時回傳空的。"""
     path = path or CONDITIONS_FILE
@@ -186,6 +187,7 @@ def _department_default(student):
     return next(((dept, group) for dept, group in DEPARTMENT_DEFAULT_GROUPS.items() if dept in (class_name or "")), None)
 
 
+# 功能 C-06、S-36、S-45、S-48、S-49、S-53｜共用程式
 def is_related(program, student_groups, department_table=None):
     """學生主要學群是否屬於這個校系的學群；任一邊待確認時回傳 None（排在相關與不相關中間）。"""
     department = department_groups(program, department_table)
@@ -199,6 +201,7 @@ OTHER_FIELD_WORDS = ("護理", "醫", "照護", "健康", "保健", "營養", "�
                      "美容", "幼兒", "食品", "餐", "英語", "日語", "觀光", "休閒", "運動")
 
 
+# 功能 C-06、S-45、S-48｜共用程式
 def low_relation(program, related, home_major=False, student_known=True):
     """排行要不要排到後面那一組：學群關聯較低，或系名明顯是別的領域。本科系一律不算；看不出學生科別時不判斷。
     12-01 深度實測第 3 項：資管科學生的排行第 1 名是美容系、接著 8 個護理醫事科系。
@@ -238,6 +241,8 @@ def _transfer_links(links, details):
     return links
 
 
+# 讀寫的資料表：招生時程、證照成果、課程規劃版本、課程與成績紀錄、學習歷程產出、學習歷程成果、學校
+# 功能 C-06、S-36、S-48、S-49、S-53｜共用程式
 def rank_programs(student, programs, journey=None, conditions=None, transfer=None):
     """回傳排序好的 [{program, status, status_label, channel_label, fit, fit_note, related, reasons, gap,
     transfer, links, schedule}]。"""

@@ -28,6 +28,8 @@ DOMAIN_PATTERN = re.compile(r"(?=.{3,100}$)[a-z0-9-]+(\.[a-z0-9-]+)+")
 NOT_BOUND = "學校帳號 {email} 尚未綁定可用的帳號，請洽管理員在「帳號管理」綁定這個信箱。"
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-03、A-04、A-35、C-21、C-22、C-23、F-15｜共用程式
 def settings():
     """回傳 {"enabled": bool, "auto_create": bool, "staff_domain": str}。資料表不存在時用預設值。"""
     values = dict(DEFAULTS)
@@ -39,6 +41,8 @@ def settings():
             "staff_domain": values[STAFF_DOMAIN_KEY]}
 
 
+# 讀寫的資料表：操作稽核紀錄、系統設定
+# 功能 A-04｜共用程式
 def save_settings(form, actor):
     """管理員儲存設定；網域不合法時丟 ValueError（訊息給管理員看）。核取方塊沒勾＝關閉。"""
     domain = (form.get("staff_domain") or "").strip().lower()
@@ -61,11 +65,13 @@ def save_settings(form, actor):
     db.session.commit()
 
 
+# 功能 A-04｜共用程式
 def settings_from(raw):
     return {"enabled": raw[ENABLED_KEY] == "1", "auto_create": raw[AUTO_CREATE_KEY] == "1",
             "staff_domain": raw[STAFF_DOMAIN_KEY]}
 
 
+# 功能 C-23｜共用程式
 def identity(claims, staff_domain):
     """驗證 Google 回傳的身分。回傳 (email, sub, kind)；kind 是 "student" 或 "staff"。不是本校帳號回傳 None。"""
     if not isinstance(claims, dict) or claims.get("email_verified") is not True:
@@ -84,6 +90,7 @@ def identity(claims, staff_domain):
     return None
 
 
+# 功能 C-23｜共用程式
 def admission_year_from(student_no, today=None):
     """學號前三碼當入學學年度；比 90 學年早或比今年（民國）晚就不採用，留給管理員補。"""
     year = int(student_no[:3])
@@ -91,11 +98,13 @@ def admission_year_from(student_no, today=None):
     return year if 90 <= year <= this_year else None
 
 
+# 功能 C-23｜共用程式
 def department_code(student_no):
     """學號第 4～6 碼是科別代碼（例如 111534105 → 534）。"""
     return student_no[3:6]
 
 
+# 功能 C-23｜共用程式
 def is_our_department(student_no):
     from flask import current_app
     codes = {code.strip() for code in str(current_app.config.get("STUDENT_DEPARTMENT_CODES", "534")).split(",") if code.strip()}
@@ -121,6 +130,8 @@ def _create_student(email, sub, name, student_no):
     return user
 
 
+# 讀寫的資料表：操作稽核紀錄、學生基本資料、系統設定、使用者帳號
+# 功能 C-23｜共用程式
 def resolve(claims, name=None):
     """依 Google 身分找出（或建立）要登入的帳號。回傳 (user, None) 或 (None, 給使用者看的錯誤訊息)。
 

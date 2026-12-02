@@ -1,3 +1,21 @@
+
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   A-01 課程規則（/admin/course-rules）
+#   A-02 排行篩選選項（/admin/match-filters）
+#   A-03 帳號管理（/admin/accounts）
+#   A-04 Google 登入設定（/admin/google-workspace）
+#   A-05 送審檢查清單（/admin/project-types）
+#   A-06 二技升學校系（/admin/programs）
+#   A-07 升學管道與簡章 Agent（/admin/agent）
+#   A-08 資管科最新活動 Agent（/admin/im-news）
+#   A-09 修業科目表（/admin/curriculum）
+#   A-10 導師班級（/admin/classes）
+#   A-11 AI 設定（/admin/ai）
+#   A-12 功能開關（/admin/feature-switches）
+#   A-13 電子獎狀開關（/admin/e-certificate）
+#   A-14 OCR 辨識設定（/admin/ocr）
+#   A-15 改回全部角色（/admin/audit-logs）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 from datetime import date, datetime, timezone
 import json
 import re
@@ -69,6 +87,18 @@ def _normalise_course_name(value):
     return "".join(value.split())
 
 
+# ┌ 課程規則
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET、POST /admin/course-rules
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_course_rules.html
+# │ 讀寫的資料表：課程與畢業規則（CourseRule）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_course_rules.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-01 課程規則｜程式
 @admin_bp.route("/admin/course-rules", methods=["GET", "POST"])
 @role_required("admin")
 def course_rules():
@@ -85,6 +115,7 @@ def course_rules():
             abort(400, description="學年度與學分要填數字。")
         # 12-01 防呆：以前學分可以填負數、學年度不限範圍（和成績單確認頁一樣，學分 0～99）
         if not 1 <= school_year <= 999 or (credits is not None and not 0 <= credits <= 99):
+            # 送來的資料格式不對，顯示錯誤（400）
             abort(400, description="學年度要填 1～999，學分要填 0～99。")
         if not normalized_course_name or not category or requirement_type not in {"required", "elective"}:
             abort(400, description="課程名稱、分類與必選修都要填。")
@@ -105,8 +136,11 @@ def course_rules():
             ability_domain=request.form.get("ability_domain", "").strip() or None,
             is_active=True,
         ))
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
+        # 處理完跳到「課程規則」（A-01）
         return redirect(url_for("admin.course_rules"))
+    # 顯示畫面：app/templates/admin_course_rules.html
     return render_template(
         "admin_course_rules.html",
         user=get_current_user(),
@@ -114,14 +148,28 @@ def course_rules():
     )
 
 
+# ┌ 送出動作：按下「切換開關」類按鈕後的處理（屬於「課程規則」頁面上的按鈕或表單；函式名 toggle_course_rule_active）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/course-rules/<int:rule_id>/toggle-active
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：課程與畢業規則（CourseRule）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-01 課程規則｜程式（送出動作）
 @admin_bp.post("/admin/course-rules/<int:rule_id>/toggle-active")
 @role_required("admin")
 def toggle_course_rule_active(rule_id):
     rule = db.session.get(CourseRule, rule_id)
     if not rule:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     rule.is_active = not rule.is_active
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「課程規則」（A-01）
     return redirect(url_for("admin.course_rules"))
 
 
@@ -137,6 +185,20 @@ def _check_match_filter_label(label):
         abort(400, description=f"顯示名稱不可超過 {limit} 個字")
 
 
+# ┌ 排行篩選選項
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET、POST /admin/match-filters
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_match_filters.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、校系篩選選項（MatchFilterOption）
+# │ 主要規則在：app/services/admission_service.py 的 published_programs()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_match_filters.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-02 排行篩選選項｜程式
 @admin_bp.route("/admin/match-filters", methods=["GET", "POST"])
 @role_required("admin")
 def match_filters():
@@ -146,6 +208,7 @@ def match_filters():
         value = request.form.get("value", "").strip()
         sort_order = _sort_order(request.form.get("sort_order"))
         if category not in MATCH_FILTER_CATEGORIES or not label or not value:
+            # 送來的資料格式不對，顯示錯誤（400）
             abort(400, description="類別、顯示名稱與值都要填。")
         _check_match_filter_label(label)
         if len(value) > MatchFilterOption.value.type.length:
@@ -157,8 +220,11 @@ def match_filters():
         db.session.add(MatchFilterOption(
             category=category, label=label, value=value, sort_order=sort_order, is_active=True,
         ))
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
+        # 處理完跳到「排行篩選選項」（A-02）
         return redirect(url_for("admin.match_filters"))
+    # 顯示畫面：app/templates/admin_match_filters.html
     return render_template(
         "admin_match_filters.html",
         user=get_current_user(),
@@ -171,37 +237,80 @@ def match_filters():
     )
 
 
+# ┌ 送出動作：按下「修改」類按鈕後的處理（屬於「排行篩選選項」頁面上的按鈕或表單；函式名 edit_match_filter）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/match-filters/<int:option_id>/edit
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：校系篩選選項（MatchFilterOption）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-02 排行篩選選項｜程式（送出動作）
 @admin_bp.post("/admin/match-filters/<int:option_id>/edit")
 @role_required("admin")
 def edit_match_filter(option_id):
     option = db.session.get(MatchFilterOption, option_id)
     if not option:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     label = request.form.get("label", "").strip()
     if not label:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="顯示名稱不可空白")
     _check_match_filter_label(label)
     sort_order = _sort_order(request.form.get("sort_order"))
     option.label = label
     option.sort_order = sort_order
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「排行篩選選項」（A-02）
     return redirect(url_for("admin.match_filters"))
 
 
+# ┌ 送出動作：按下「切換開關」類按鈕後的處理（屬於「排行篩選選項」頁面上的按鈕或表單；函式名 toggle_match_filter）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/match-filters/<int:option_id>/toggle-active
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：校系篩選選項（MatchFilterOption）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-02 排行篩選選項｜程式（送出動作）
 @admin_bp.post("/admin/match-filters/<int:option_id>/toggle-active")
 @role_required("admin")
 def toggle_match_filter(option_id):
     option = db.session.get(MatchFilterOption, option_id)
     if not option:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     option.is_active = not option.is_active
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「排行篩選選項」（A-02）
     return redirect(url_for("admin.match_filters"))
 
 
 ACCOUNT_PAGE_SIZE = 20
 
 
+# ┌ 帳號管理
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /admin/accounts
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_accounts.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/backup_email.py 的 pending()、app/services/email_notify.py 的 smtp_ready()、app/services/filter_guard.py 的 class_grade_order()、app/services/filter_guard.py 的 reconcile()、app/services/google_workspace.py 的 settings()、app/services/journey_service.py 的 academic_year_of()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_accounts.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式
 @admin_bp.get("/admin/accounts")
 @role_required("admin")
 def accounts():
@@ -248,6 +357,7 @@ def accounts():
     for value, allowed, label in ((job_title, title_counts, "職稱"), (class_name, class_counts, "班級")):
         _fixed, note = filter_guard.reconcile(value, set(allowed), label=label, parent_text=parent_text)
         if note:
+            # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
             flash(note, "warning")
     job_title = job_title if job_title in title_counts else ""
     class_name = class_name if class_name in class_counts else ""
@@ -274,6 +384,7 @@ def accounts():
     role_order = case({"admin": 0, "staff": 1, "teacher": 2, "student": 3}, value=User.role, else_=9)
     page_accounts = (listing.order_by(role_order, User.username.asc())
                      .offset((page - 1) * ACCOUNT_PAGE_SIZE).limit(ACCOUNT_PAGE_SIZE).all())
+    # 顯示畫面：app/templates/admin_accounts.html
     return render_template(
         "admin_accounts.html",
         user=get_current_user(),
@@ -313,6 +424,19 @@ def _temporary_password(user):
             return password
 
 
+# ┌ 送出動作：新增一位學生（2026-11-26 走查：原本只能整批匯入，轉學生或漏建的一位也要做一份檔案）。（屬於「帳號管理」頁面上的按鈕或表單；函式名 create_student_account）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/student
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學生基本資料（StudentProfile）、使用者帳號（User）
+# │ 主要規則在：app/services/password_policy.py 的 check()、app/services/student_batch_import.py 的 create_students()、app/services/student_batch_import.py 的 existing_class_names()、app/services/student_batch_import.py 的 validate()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/student")
 @role_required("admin")
 def create_student_account():
@@ -336,12 +460,26 @@ def create_student_account():
     account = User.query.filter_by(username=row["學號"]).one()
     password = _temporary_password(account)
     account.set_password(password)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     session["password_reset_result"] = {"user_id": account.id, "name": account.display_name,
                                         "username": account.username, "password": password, "created": True}
     return redirect(url_for("admin.accounts", uid=account.id) + "#account-list")
 
 
+# ┌ 送出動作：2026-11-26 管理員走查：學生或老師忘記密碼時，管理員原本完全沒辦法處理。（屬於「帳號管理」頁面上的按鈕或表單；函式名 reset_password）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/<int:user_id>/reset-password
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/login_guard.py 的 locked_usernames()、app/services/login_guard.py 的 unlock()、app/services/password_policy.py 的 check()、app/services/staff_accounts.py 的 require_can_manage()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/<int:user_id>/reset-password")
 @role_required("admin")
 def reset_password(user_id):
@@ -351,15 +489,18 @@ def reset_password(user_id):
     actor = get_current_user()
     account = db.session.get(User, user_id)
     if not account:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     staff_accounts.require_can_manage(get_current_user(), account)  # 主管理員與其他管理員的限制（11-26）
     if account.id == actor.id:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="自己的密碼請到右上角「修改密碼」更改。")
     password = _temporary_password(account)
     account.set_password(password)
     if account.username in login_guard.locked_usernames():
         login_guard.unlock(actor, account)
     audit_service.record(actor, "account.reset_password", "user", account.id, detail={"username": account.username})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     session["password_reset_result"] = {"user_id": account.id, "name": account.display_name,
                                         "username": account.username, "password": password}
@@ -367,14 +508,29 @@ def reset_password(user_id):
 
 
 # 此流程記錄人工核對信箱的結果，實際寄送要由寄信功能另行處理。
+# ┌ 送出動作：B30：沒有寄信帳號時，學生收不到確認信；管理員當面核對學生的備用信箱後代為確認。（屬於「帳號管理」頁面上的按鈕或表單；函式名 confirm_backup_email）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/<int:user_id>/backup-email/confirm
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、使用者帳號（User）
+# │ 主要規則在：app/services/backup_email.py 的 admin_confirm()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/<int:user_id>/backup-email/confirm")
 @role_required("admin")
 def confirm_backup_email(user_id):
     """B30：沒有寄信帳號時，學生收不到確認信；管理員當面核對學生的備用信箱後代為確認。"""
     account = db.session.get(User, user_id)
     if account is None:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if backup_email.admin_confirm(get_current_user(), account, request.form.get("address")):
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
         session["backup_email_result"] = {"ok": f"已確認 {account.display_name} 的備用信箱。"}
     else:
@@ -388,6 +544,19 @@ def _staff_domain():
     return google_workspace.settings()["staff_domain"]
 
 
+# ┌ 送出動作：新增老師、科辦、管理員帳號（不限人數）；科辦要選職稱。（屬於「帳號管理」頁面上的按鈕或表單；函式名 create_staff_account）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/staff
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/google_workspace.py 的 settings()、app/services/staff_accounts.py 的 create()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/staff")
 @role_required("admin")
 def create_staff_account():
@@ -399,18 +568,33 @@ def create_staff_account():
         db.session.rollback()
         session["staff_account_result"] = {"error": str(error)}
         return redirect(url_for("admin.accounts") + "#staff-create")
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     title = f"（{account.job_title}）" if account.job_title else ""
     session["staff_account_result"] = {"created": f"已建立 {account.display_name}{title}，帳號 {account.username}。"}
     return redirect(url_for("admin.accounts") + "#staff-create")
 
 
+# ┌ 送出動作：按下「設定」類按鈕後的處理（屬於「帳號管理」頁面上的按鈕或表單；函式名 set_job_title）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/<int:user_id>/job-title
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/staff_accounts.py 的 require_can_manage()、app/services/staff_accounts.py 的 set_title()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/<int:user_id>/job-title")
 @role_required("admin")
 def set_job_title(user_id):
     from app.services import staff_accounts
     account = db.session.get(User, user_id)
     if not account:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     staff_accounts.require_can_manage(get_current_user(), account)  # 主管理員與其他管理員的限制（11-26）
     try:
@@ -418,11 +602,27 @@ def set_job_title(user_id):
                                  request.form.get("job_title_other"))
     except ValueError as error:
         db.session.rollback()
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description=str(error))
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「帳號管理」（A-03）
     return redirect(url_for("admin.accounts"))
 
 
+# ┌ 送出動作：管理者匯入入學學年度：每行「學號,入學學年度」（逗號或空白分隔）。學生不能自己填（主持人 2026-10-10）。（屬於「帳號管理」頁面上的按鈕或表單；函式名 import_admission_years）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/admission-years
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學生基本資料（StudentProfile）
+# │ 主要規則在：app/services/journey_service.py 的 academic_year_of()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/admission-years")
 @role_required("admin")
 def import_admission_years():
@@ -451,30 +651,61 @@ def import_admission_years():
                                     detail_json={"from": profile.admission_year, "to": year}))
             profile.admission_year = year
             updated += 1
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     session["admission_import"] = {"updated": updated, "problems": problems[:50]}
+    # 處理完跳到「帳號管理」（A-03）
     return redirect(url_for("admin.accounts"))
 
 
+# ┌ 送出動作：按下「切換開關」類按鈕後的處理（屬於「帳號管理」頁面上的按鈕或表單；函式名 toggle_account_active）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/<int:user_id>/toggle-active
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/staff_accounts.py 的 require_can_manage()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/<int:user_id>/toggle-active")
 @role_required("admin")
 def toggle_account_active(user_id):
     actor = get_current_user()
     account = db.session.get(User, user_id)
     if not account:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     staff_accounts.require_can_manage(get_current_user(), account)  # 主管理員與其他管理員的限制（11-26）
     if account.id == actor.id:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="不能停用自己正在使用的管理員帳號。")
     account.is_active = not account.is_active
     # 2026-11-18：停用、重新啟用會影響對方能不能登入，要留操作紀錄（原本沒記）
     audit_service.record(actor, "account.activate" if account.is_active else "account.deactivate", "user", account.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     # 12-01 走查：原本停用、重新啟用後沒有任何提示，也沒捲回那一列
     flash(f"已{'重新啟用' if account.is_active else '停用'} {account.display_name}（{account.username}）。")
     return redirect(url_for("admin.accounts", uid=account.id) + f"#account-{account.id}")
 
 
+# ┌ 送出動作：使用者手機遺失、又沒有備用碼時，管理員重設；對方下次登入要重新設定。管理員自己的請用 flask reset-2fa。（屬於「帳號管理」頁面上的按鈕或表單；函式名 reset_two_factor）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/<int:user_id>/reset-two-factor
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）、使用者帳號（User）、備用驗證碼（UserBackupCode）、通行金鑰（UserPasskey）
+# │ 主要規則在：app/services/feature_switches.py 的 closed_response()、app/services/feature_switches.py 的 is_enabled()、app/services/staff_accounts.py 的 require_can_manage()、app/services/two_factor.py 的 reset()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/<int:user_id>/reset-two-factor")
 @role_required("admin")
 def reset_two_factor(user_id):
@@ -484,13 +715,29 @@ def reset_two_factor(user_id):
         return feature_switches.closed_response("two_factor")
     target = db.session.get(User, user_id)
     if target is None:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     staff_accounts.require_can_manage(get_current_user(), target)  # 主管理員與其他管理員的限制（11-26）
     two_factor.reset(target, get_current_user())
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「帳號管理」（A-03）
     return redirect(url_for("admin.accounts"))
 
 
+# ┌ 送出動作：密碼或驗證碼錯太多次被鎖住時，管理員確認是本人後解除；之前的錯誤次數歸零。（屬於「帳號管理」頁面上的按鈕或表單；函式名 unlock_login）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/<int:user_id>/unlock-login
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、使用者帳號（User）
+# │ 主要規則在：app/services/login_guard.py 的 unlock()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/<int:user_id>/unlock-login")
 @role_required("admin")
 def unlock_login(user_id):
@@ -498,12 +745,28 @@ def unlock_login(user_id):
     from app.services import login_guard
     target = db.session.get(User, user_id)
     if target is None:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     login_guard.unlock(get_current_user(), target)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「帳號管理」（A-03）
     return redirect(url_for("admin.accounts"))
 
 
+# ┌ 送出動作：學生班級：Google 登入自動建立的學生沒有班級，導師就看不到他們（2026-11-18 四角色實測）。（屬於「帳號管理」頁面上的按鈕或表單；函式名 set_student_class）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/<int:user_id>/class-name
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、學生基本資料（StudentProfile）、使用者帳號（User）
+# │ 主要規則在：app/services/student_batch_import.py 的 existing_class_names()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/<int:user_id>/class-name")
 @role_required("admin")
 def set_student_class(user_id):
@@ -511,9 +774,11 @@ def set_student_class(user_id):
     actor = get_current_user()
     account = db.session.get(User, user_id)
     if not account or account.role != "student" or not account.student_profile:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     class_name = " ".join(request.form.get("class_name", "").split())
     if not class_name:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="請填寫班級，例如「資管科三甲」。")
     if len(class_name) > 50:
         abort(400, description="班級名稱最多 50 個字。")
@@ -529,17 +794,33 @@ def set_student_class(user_id):
         account.student_profile.class_name = class_name
         db.session.add(AuditLog(user_id=actor.id, action="student.class_name.update", target_type="user",
                                 target_id=account.id, detail_json={"from": old_name, "to": class_name}))
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash(f"已把 {account.display_name} 的班級改成「{class_name}」。")  # 12-01 走查
     return redirect(url_for("admin.accounts") + f"#account-{account.id}")
 
 
+# ┌ 送出動作：按下「綁定」類按鈕後的處理（屬於「帳號管理」頁面上的按鈕或表單；函式名 bind_school_email）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/accounts/<int:user_id>/school-email
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/google_workspace.py 的 settings()、app/services/staff_accounts.py 的 require_can_manage()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-03 帳號管理｜程式（送出動作）
 @admin_bp.post("/admin/accounts/<int:user_id>/school-email")
 @role_required("admin")
 def bind_school_email(user_id):
     actor = get_current_user()
     account = db.session.get(User, user_id)
     if not account:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     staff_accounts.require_can_manage(get_current_user(), account)  # 主管理員與其他管理員的限制（11-26）
     if account.role != "student":
@@ -547,6 +828,7 @@ def bind_school_email(user_id):
     school_account = request.form.get("school_account", "").strip().lower()
     student_no = (account.student_profile.student_no if account.student_profile else account.username).lower()
     if school_account and (not re.fullmatch(r"[a-z0-9._-]+", school_account) or school_account != student_no):
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="學校信箱帳號須與此學生的學號相同。")
     email = f"{school_account}@stu.ukn.edu.tw" if school_account else ""
     if email and User.query.filter(db.func.lower(User.email) == email, User.id != account.id).first():
@@ -558,7 +840,9 @@ def bind_school_email(user_id):
         db.session.add(AuditLog(user_id=actor.id, action="student.school_email.update",
                                 target_type="user", target_id=account.id,
                                 detail_json={"from": old_email, "to": account.email}))
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
+    # 處理完跳到「帳號管理」（A-03）
     return redirect(url_for("admin.accounts"))
 
 
@@ -583,6 +867,20 @@ def _bind_staff_email(actor, account):
     return redirect(url_for("admin.accounts"))
 
 
+# ┌ Google 登入設定
+# │ 這是什麼：使用者打開就會看到的頁面；學校 Google Workspace 一鍵登入：開關、學生第一次登入自動建帳號、教職員網域；看誰用 Google 登入過。
+# │ 網址：GET、POST /admin/google-workspace
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_google_workspace.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/google_workspace.py 的 save_settings()、app/services/google_workspace.py 的 settings()、app/services/school_google_login.py 的 configured()、app/services/storage_service.py 的 active_backend_name()、app/services/storage_service.py 的 check_settings()、app/services/storage_service.py 的 last_check()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_google_workspace.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-04 Google 登入設定｜程式
 @admin_bp.route("/admin/google-workspace", methods=["GET", "POST"])
 @role_required("admin")
 def google_workspace_page():
@@ -592,6 +890,7 @@ def google_workspace_page():
     if request.method == "POST":
         try:
             google_workspace.save_settings(request.form, get_current_user())
+            # 處理完跳到「Google 登入設定」（A-04）
             return redirect(url_for("admin.google_workspace_page", saved=1))
         except ValueError as exc:
             error = str(exc)
@@ -618,6 +917,18 @@ def _drive_status():
             "last_ok": None if last is None else last["ok"]}
 
 
+# ┌ 送審檢查清單
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET、POST /admin/project-types
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_rules.html
+# │ 讀寫的資料表：專題類型（ProjectType）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_rules.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-05 送審檢查清單｜程式
 @admin_bp.route("/admin/project-types", methods=["GET", "POST"])
 @role_required("admin")
 def project_types():
@@ -629,6 +940,7 @@ def project_types():
         except ValueError:
             abort(400, description="學年度要填數字。")
         if not 1 <= school_year <= 999:  # 12-01 防呆：以前負數、超大數字都收
+            # 送來的資料格式不對，顯示錯誤（400）
             abort(400, description="學年度要填 1～999。")
         if not code or not name or ProjectType.query.filter_by(code=code).first():
             abort(400, description="清單類型的代碼與名稱都要填，而且不能和既有的重複。")
@@ -637,8 +949,11 @@ def project_types():
         db.session.add(
             ProjectType(code=code, name=name, school_year=school_year, is_active=True)
         )
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
+        # 處理完跳到「送審檢查清單」（A-05）
         return redirect(url_for("admin.project_types"))
+    # 顯示畫面：app/templates/admin_rules.html
     return render_template(
         "admin_rules.html",
         user=get_current_user(),
@@ -646,26 +961,53 @@ def project_types():
     )
 
 
+# ┌ 送出動作：按下「切換開關」類按鈕後的處理（屬於「送審檢查清單」頁面上的按鈕或表單；函式名 toggle_project_type_active）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/project-types/<int:project_type_id>/toggle-active
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：專題類型（ProjectType）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-05 送審檢查清單｜程式（送出動作）
 @admin_bp.post("/admin/project-types/<int:project_type_id>/toggle-active")
 @role_required("admin")
 def toggle_project_type_active(project_type_id):
     project_type = db.session.get(ProjectType, project_type_id)
     if not project_type:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     project_type.is_active = not project_type.is_active
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「送審檢查清單」（A-05）
     return redirect(url_for("admin.project_types"))
 
 
+# ┌ 送出動作：按下「新增」類按鈕後的處理（屬於「送審檢查清單」頁面上的按鈕或表單；函式名 create_requirement_template）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/project-types/<int:project_type_id>/templates
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：專題類型（ProjectType）、需求範本（RequirementTemplate）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-05 送審檢查清單｜程式（送出動作）
 @admin_bp.post("/admin/project-types/<int:project_type_id>/templates")
 @role_required("admin")
 def create_requirement_template(project_type_id):
     project_type = db.session.get(ProjectType, project_type_id)
     if not project_type:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     name = request.form.get("name", "").strip()
     version = request.form.get("version", "").strip()
     if not name or not version:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="清單名稱與版本都要填。")
     _limit(name, RequirementTemplate.name, "清單名稱")
     _limit(version, RequirementTemplate.version, "版本")
@@ -677,29 +1019,58 @@ def create_requirement_template(project_type_id):
             is_active=True,
         )
     )
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「送審檢查清單」（A-05）
     return redirect(url_for("admin.project_types"))
 
 
+# ┌ 送出動作：按下「切換開關」類按鈕後的處理（屬於「課程規則」頁面上的按鈕或表單；函式名 toggle_template_active）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/templates/<int:template_id>/toggle-active
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：需求範本（RequirementTemplate）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-01 課程規則｜程式（送出動作）
 @admin_bp.post("/admin/templates/<int:template_id>/toggle-active")
 @role_required("admin")
 def toggle_template_active(template_id):
     template = db.session.get(RequirementTemplate, template_id)
     if not template:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     template.is_active = not template.is_active
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「送審檢查清單」（A-05）
     return redirect(url_for("admin.project_types"))
 
 
+# ┌ 送出動作：按下「新增」類按鈕後的處理（屬於「課程規則」頁面上的按鈕或表單；函式名 create_requirement_item）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/templates/<int:template_id>/items
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：需求項目（RequirementItem）、需求範本（RequirementTemplate）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-01 課程規則｜程式（送出動作）
 @admin_bp.post("/admin/templates/<int:template_id>/items")
 @role_required("admin")
 def create_requirement_item(template_id):
     template = db.session.get(RequirementTemplate, template_id)
     if not template:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     title = request.form.get("title", "").strip()
     if not title:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="檢查項目的標題要填。")
     _limit(title, RequirementItem.title, "檢查項目標題")
     description = request.form.get("description", "").strip()
@@ -721,15 +1092,30 @@ def create_requirement_item(template_id):
             sort_order=sort_order,
         )
     )
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「送審檢查清單」（A-05）
     return redirect(url_for("admin.project_types"))
 
 
 # ---------- 校系備審要求（二技招生資料 Agent 第一階段：管理者維護） ----------
 
+# ┌ 二技升學校系
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /admin/programs
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_programs.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_programs.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-06 二技升學校系｜程式
 @admin_bp.get("/admin/programs")
 @role_required("admin")
 def programs():
+    # 顯示畫面：app/templates/admin_programs.html
     return render_template(
         "admin_programs.html",
         user=get_current_user(),
@@ -741,6 +1127,19 @@ def programs():
     )
 
 
+# ┌ 送出動作：按下「匯入」類按鈕後的處理（屬於「二技升學校系」頁面上的按鈕或表單；函式名 programs_import_seed）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/programs/import-seed
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、招生規則項目（AdmissionRequirementItem）
+# │ 主要規則在：app/services/admission_service.py 的 import_seed_programs()、app/services/admission_service.py 的 refresh_seed_details()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-06 二技升學校系｜程式（送出動作）
 @admin_bp.post("/admin/programs/import-seed")
 @role_required("admin")
 def programs_import_seed():
@@ -749,50 +1148,96 @@ def programs_import_seed():
     parts = [f"已匯入 {created} 個志願" if created else "沒有新的志願"]
     if updated:
         parts.append(f"依核對過的簡章更新 {updated} 個項目")
+    # 處理完跳到「二技升學校系」（A-06）
     return redirect(url_for("admin.programs", message="，".join(parts)))
 
 
+# ┌ 送出動作：按下「切換開關」類按鈕後的處理（屬於「二技升學校系」頁面上的按鈕或表單；函式名 program_toggle_status）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/programs/<int:program_id>/toggle-status
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/audit_service.py 的 record()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-06 二技升學校系｜程式（送出動作）
 @admin_bp.post("/admin/programs/<int:program_id>/toggle-status")
 @role_required("admin")
 def program_toggle_status(program_id):
     program = db.session.get(AdmissionProgram, program_id)
     if not program:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     program.status = "candidate" if program.status == "published" else "published"
     # 核准為正式後學生就看得到，要留操作紀錄（2026-11-18 補）
     audit_service.record(get_current_user(), "program.publish" if program.status == "published" else "program.unpublish",
                          "admission_program", program.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「二技升學校系」（A-06）
     return redirect(url_for("admin.programs"))
 
 
+# ┌ 送出動作：按下「更新」類按鈕後的處理（屬於「二技升學校系」頁面上的按鈕或表單；函式名 program_item_update）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/program-items/<int:item_id>
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則項目（AdmissionRequirementItem）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-06 二技升學校系｜程式（送出動作）
 @admin_bp.post("/admin/program-items/<int:item_id>")
 @role_required("admin")
 def program_item_update(item_id):
     item = db.session.get(AdmissionRequirementItem, item_id)
     if not item:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     categories = [key for key in request.form.getlist("categories") if key in ALL_LABELS]
     if not categories:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="至少要對應一個資料類別")
     status = request.form.get("mapping_status", "pending")
     item.mapped_categories = ",".join(categories)
     item.mapping_status = status if status in {"confirmed", "pending"} else "pending"
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return redirect(url_for("admin.programs") + f"#program-{item.rule_version_id}")
 
 
+# ┌ 送出動作：按下「更新」類按鈕後的處理（屬於「電子獎狀開關」頁面上的按鈕或表單；函式名 admission_eligibility_rule_update）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/eligibility-rules/<int:rule_id>
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：報考資格規則（AdmissionEligibilityRule）、操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/admission_eligibility_service.py 的 validate_eligibility_condition()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-13 電子獎狀開關｜程式（送出動作）
 @admin_bp.post("/admin/eligibility-rules/<int:rule_id>")
 @role_required("admin")
 def admission_eligibility_rule_update(rule_id):
     rule = db.session.get(AdmissionEligibilityRule, rule_id)
     if not rule:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     try:
         rule_group = int(request.form.get("rule_group", ""))
     except (TypeError, ValueError):
         abort(400, description="資格條件群組必須是正整數。")
     if rule_group < 1:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="資格條件群組必須是正整數。")
 
     condition_type = request.form.get("condition_type", "").strip()
@@ -859,6 +1304,7 @@ def admission_eligibility_rule_update(rule_id):
             },
         },
     ))
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return redirect(url_for("admin.programs") + f"#eligibility-rule-{rule.id}")
 
@@ -867,6 +1313,20 @@ def admission_eligibility_rule_update(rule_id):
 
 AGENT_LIST_SIZE = 10
 
+# ┌ 升學管道與簡章 Agent
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /admin/agent
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_agent.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、招生時程（AdmissionScheduleEvent）、AI 代理工作（AgentTask）、公開資料來源（PublicSource）、公開來源變更（PublicSourceChange）、公開來源檢查快照（PublicSourceSnapshot）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/admin_todos.py 的 failed_source_ids()、app/services/admission_schedule.py 的 schedule_groups()、app/services/agent_scheduler.py 的 status()、app/services/ai_gateway.py 的 ready()、app/services/journey_service.py 的 academic_year_of()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_agent.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-07 升學管道與簡章 Agent｜程式
 @admin_bp.get("/admin/agent")
 @role_required("admin")
 def agent_home():
@@ -896,6 +1356,7 @@ def agent_home():
     groups = schedule_groups()
     # 預設只展開「有東西等你決定」的那一段
     open_key = show_all or ("schedules" if groups else "changes" if pending_changes else None)
+    # 顯示畫面：app/templates/admin_agent.html
     return render_template(
         "admin_agent.html",
         failed_sources=failed,
@@ -936,6 +1397,19 @@ def _default_import_year():
     return academic_year_of(datetime.now(TAIPEI).date()) + 1
 
 
+# ┌ 送出動作：管理員按「從官方日程表更新」：下載招聯會官方日程表 PDF，不用 AI 讀出日程，存成候選等核准（11-26）。（屬於「升學管道與簡章 Agent」頁面上的按鈕或表單；函式名 agent_schedule_official_import）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/agent/schedule/official-import
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：招生時程（AdmissionScheduleEvent）、操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/official_schedule_import.py 的 import_year()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
 @admin_bp.post("/admin/agent/schedule/official-import")
 @role_required("admin")
 def agent_schedule_official_import():
@@ -944,15 +1418,32 @@ def agent_schedule_official_import():
     try:
         year = int(request.form.get("year", ""))
     except ValueError:
+        # 處理完跳到「升學管道與簡章 Agent」（A-07）
         return redirect(url_for("admin.agent_home", error="請輸入學年度（例如 116）。"))
     if not 100 <= year <= 200:
+        # 處理完跳到「升學管道與簡章 Agent」（A-07）
         return redirect(url_for("admin.agent_home", error="學年度要是三位數的民國年，例如 116。"))
     message, ok = official_schedule_import.import_year(year, get_current_user())
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     key = "message" if ok else "error"
+    # 處理完跳到「升學管道與簡章 Agent」（A-07）
     return redirect(url_for("admin.agent_home", **{key: message}, _anchor="candidate-schedules" if ok else "official-schedule"))
 
 
+# ┌ 送出動作：按下「新增」類按鈕後的處理（屬於「升學管道與簡章 Agent」頁面上的按鈕或表單；函式名 agent_add_source）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/agent/sources
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：AI 代理工作（AgentTask）、公開資料來源（PublicSource）、公開來源變更（PublicSourceChange）、公開來源檢查快照（PublicSourceSnapshot）
+# │ 主要規則在：app/services/admission_agent_service.py 的 add_source()、app/services/admission_agent_service.py 的 check_source()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
 @admin_bp.post("/admin/agent/sources")
 @role_required("admin")
 def agent_add_source():
@@ -966,37 +1457,83 @@ def agent_add_source():
             source = agent.add_source(request.form.get("name"), upload_name=safe_name)
             content_type = "application/pdf" if safe_name.lower().endswith(".pdf") else "text/html"
             agent.check_source(source, get_current_user(), content=content, content_type=content_type)
+            # 處理完跳到「升學管道與簡章 Agent」（A-07）
             return redirect(url_for("admin.agent_home", message=f"已上傳「{source.name}」，可以按「擷取加權」"))
         name, url = (request.form.get("name") or "").strip(), request.form.get("url", "").strip()
         if len(name) > 150 or len(url) > 500:  # 12-02 夜間走查（S2-06）：以前默默截斷
             raise ValueError(f"來源名稱最多 150 個字（現在 {len(name)}）、網址最多 500 個字（現在 {len(url)}）。")
         source = agent.add_source(name, url=url)
     except ValueError as exc:
+        # 處理完跳到「升學管道與簡章 Agent」（A-07）
         return redirect(url_for("admin.agent_home", error=str(exc)))
+    # 處理完跳到「升學管道與簡章 Agent」（A-07）
     return redirect(url_for("admin.agent_home", message=f"已新增來源「{source.name}」，按「立即檢查」抓第一次"))
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「升學管道與簡章 Agent」頁面上的按鈕或表單；函式名 agent_check_source）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/agent/sources/<int:source_id>/check
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：AI 代理工作（AgentTask）、公開資料來源（PublicSource）、公開來源變更（PublicSourceChange）、公開來源檢查快照（PublicSourceSnapshot）
+# │ 主要規則在：app/services/admission_agent_service.py 的 check_source()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
 @admin_bp.post("/admin/agent/sources/<int:source_id>/check")
 @role_required("admin")
 def agent_check_source(source_id):
     source = db.session.get(PublicSource, source_id)
     if not source or source.source_type != "url":
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     task = agent.check_source(source, get_current_user())
     if task.status != "succeeded":
+        # 處理完跳到「升學管道與簡章 Agent」（A-07）
         return redirect(url_for("admin.agent_home", error=task.error_message))
     text = "內容有更新，已建立變更，可以擷取加權" if task.result_json["changed"] else "內容和上次一樣，沒有更新"
+    # 處理完跳到「升學管道與簡章 Agent」（A-07）
     return redirect(url_for("admin.agent_home", message=f"「{source.name}」：{text}"))
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「升學管道與簡章 Agent」頁面上的按鈕或表單；函式名 agent_patrol）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/agent/patrol
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：報考資格規則（AdmissionEligibilityRule）、招生規則版本（AdmissionProgram）、招生規則項目（AdmissionRequirementItem）、招生時程（AdmissionScheduleEvent）、AI 代理工作（AgentTask）、公開資料來源（PublicSource）、公開來源變更（PublicSourceChange）、公開來源檢查快照（PublicSourceSnapshot）、學生基本資料（StudentProfile）、系統設定（SystemSetting）……
+# │ 主要規則在：app/services/agent_patrol.py 的 run_patrol()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
 @admin_bp.post("/admin/agent/patrol")
 @role_required("admin")
 def agent_patrol():
     from app.services.agent_patrol import run_patrol
     result = run_patrol(get_current_user())
+    # 處理完跳到「升學管道與簡章 Agent」（A-07）
     return redirect(url_for("admin.agent_home", message=result["summary"]))
 
 
+# ┌ 送出動作：11-27：定期自動巡查的間隔（每季、每半年、每年或關閉）。（屬於「升學管道與簡章 Agent」頁面上的按鈕或表單；函式名 agent_auto_patrol）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/agent/auto-patrol
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/agent_scheduler.py 的 set_interval()、app/services/agent_scheduler.py 的 status()、app/services/audit_service.py 的 record()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
 @admin_bp.post("/admin/agent/auto-patrol")
 @role_required("admin")
 def agent_auto_patrol():
@@ -1004,19 +1541,37 @@ def agent_auto_patrol():
     try:
         agent_scheduler.set_interval(request.form.get("days", type=int), get_current_user())
     except ValueError as error:
+        # 處理完跳到「升學管道與簡章 Agent」（A-07）
         return redirect(url_for("admin.agent_home", error=str(error)))
     audit_service.record(get_current_user(), "agent.auto_patrol_interval", detail={"days": request.form.get("days")})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「升學管道與簡章 Agent」（A-07）
     return redirect(url_for("admin.agent_home", message=f"定期自動巡查改成{agent_scheduler.status()['label']}。"))
 
 
 # ---------- 資管科最新活動 Agent（2026-11-30 使用者：首頁最新活動要能管理、做成排程） ----------
 
+# ┌ 資管科最新活動 Agent
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /admin/im-news
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_im_news.html
+# │ 讀寫的資料表：系統設定（SystemSetting）
+# │ 主要規則在：app/services/im_news.py 的 admin_items()、app/services/im_news.py 的 last_attempt()、app/services/im_news.py 的 schedule_status()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_im_news.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-08 資管科最新活動 Agent｜程式
 @admin_bp.get("/admin/im-news")
 @role_required("admin")
 def im_news_page():
     from app.services import im_news
     items = im_news.admin_items()
+    # 顯示畫面：app/templates/admin_im_news.html
     return render_template(
         "admin_im_news.html",
         user=get_current_user(),
@@ -1030,6 +1585,19 @@ def im_news_page():
     )
 
 
+# ┌ 送出動作：按下「重新整理」類按鈕後的處理（屬於「資管科最新活動 Agent」頁面上的按鈕或表單；函式名 im_news_refresh）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/im-news/refresh
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/im_news.py 的 _record_attempt()、app/services/im_news.py 的 last_attempt()、app/services/im_news.py 的 refresh()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-08 資管科最新活動 Agent｜程式（送出動作）
 @admin_bp.post("/admin/im-news/refresh")
 @role_required("admin")
 def im_news_refresh():
@@ -1040,12 +1608,28 @@ def im_news_refresh():
         im_news._record_attempt(False, error=f"抓取時發生錯誤：{exc}")
         ok = False
     audit_service.record(get_current_user(), "im_news.refresh", detail={"ok": ok})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     if ok:
+        # 處理完跳到「資管科最新活動 Agent」（A-08）
         return redirect(url_for("admin.im_news_page", message=f"已更新，抓到 {im_news.last_attempt()['count']} 則。"))
+    # 處理完跳到「資管科最新活動 Agent」（A-08）
     return redirect(url_for("admin.im_news_page", error="這次沒有抓到消息，首頁沿用上一次的內容。可以稍後再試。"))
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「資管科最新活動 Agent」頁面上的按鈕或表單；函式名 im_news_interval）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/im-news/interval
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/im_news.py 的 schedule_status()、app/services/im_news.py 的 set_interval()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-08 資管科最新活動 Agent｜程式（送出動作）
 @admin_bp.post("/admin/im-news/interval")
 @role_required("admin")
 def im_news_interval():
@@ -1053,12 +1637,28 @@ def im_news_interval():
     try:
         im_news.set_interval(request.form.get("hours", type=int), get_current_user())
     except ValueError as error:
+        # 處理完跳到「資管科最新活動 Agent」（A-08）
         return redirect(url_for("admin.im_news_page", error=str(error)))
     audit_service.record(get_current_user(), "im_news.interval", detail={"hours": request.form.get("hours")})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「資管科最新活動 Agent」（A-08）
     return redirect(url_for("admin.im_news_page", message=f"自動更新改成{im_news.schedule_status()['label']}。"))
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「資管科最新活動 Agent」頁面上的按鈕或表單；函式名 im_news_hide）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/im-news/<int:item_id>/hide
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/im_news.py 的 set_hidden()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-08 資管科最新活動 Agent｜程式（送出動作）
 @admin_bp.post("/admin/im-news/<int:item_id>/hide")
 @role_required("admin")
 def im_news_hide(item_id):
@@ -1067,19 +1667,36 @@ def im_news_hide(item_id):
     try:
         im_news.set_hidden(item_id, hidden, get_current_user())
     except ValueError as error:
+        # 處理完跳到「資管科最新活動 Agent」（A-08）
         return redirect(url_for("admin.im_news_page", error=str(error)))
     audit_service.record(get_current_user(), "im_news.hide", detail={"id": item_id, "hidden": hidden})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     text = "已設成不在首頁顯示。" if hidden else "已恢復在首頁顯示。"
+    # 處理完跳到「資管科最新活動 Agent」（A-08）
     return redirect(url_for("admin.im_news_page", message=text, _anchor="news-list"))
 
 
+# ┌ 送出動作：候選日程整組核准（取代目前的日程）或退回。（屬於「升學管道與簡章 Agent」頁面上的按鈕或表單；函式名 agent_schedule_decide）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/agent/schedule/<channel>/<int:year>/<decision>
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：招生時程（AdmissionScheduleEvent）、公告（Announcement）、操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/announcement_service.py 的 draft_from_schedule()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
 @admin_bp.post("/admin/agent/schedule/<channel>/<int:year>/<decision>")
 @role_required("admin")
 def agent_schedule_decide(channel, year, decision):
     """候選日程整組核准（取代目前的日程）或退回。"""
     from app.models import AdmissionScheduleEvent
     if decision not in ("approve", "reject"):
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     candidates = AdmissionScheduleEvent.query.filter_by(channel=channel, admission_year=year, status="candidate").all()
     if not candidates:
@@ -1094,6 +1711,7 @@ def agent_schedule_decide(channel, year, decision):
         event.reviewed_by, event.reviewed_at = actor.id, now
     db.session.add(AuditLog(user_id=actor.id, action=f"admission_schedule.{decision}", target_type="admission_schedule",
                             target_id=year, detail_json={"channel": channel, "year": year, "count": len(candidates)}))
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     if decision == "approve":
         # UC-25：核准後直接打開系統擬好的二技公告草稿，管理員改字後發布
@@ -1101,23 +1719,42 @@ def agent_schedule_decide(channel, year, decision):
         draft = draft_from_schedule(channel, year, actor)
         message = (f"{year} 學年度：已核准，升學時程頁改用這一組日程（{len(candidates)} 項）。"
                    "公告草稿已擬好，確認內容後按「發布」。")
+        # 處理完跳到「修改公告（管理員）」（A-33）
         return redirect(url_for("announcement.admin_edit", announcement_id=draft.id, message=message))
     text = "已退回這一組候選日程"
+    # 處理完跳到「升學管道與簡章 Agent」（A-07）
     return redirect(url_for("admin.agent_home", message=f"{year} 學年度：{text}（{len(candidates)} 項）。"))
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「升學管道與簡章 Agent」頁面上的按鈕或表單；函式名 agent_extract）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/agent/changes/<int:change_id>/extract
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：報考資格規則（AdmissionEligibilityRule）、招生規則版本（AdmissionProgram）、招生規則項目（AdmissionRequirementItem）、招生時程（AdmissionScheduleEvent）、AI 代理工作（AgentTask）、公開資料來源（PublicSource）、公開來源變更（PublicSourceChange）、公開來源檢查快照（PublicSourceSnapshot）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/admission_agent_service.py 的 extract_programs()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
 @admin_bp.post("/admin/agent/changes/<int:change_id>/extract")
 @role_required("admin")
 def agent_extract(change_id):
     change = db.session.get(PublicSourceChange, change_id)
     if not change:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     task = agent.extract_programs(change, get_current_user())
     if task.status != "succeeded":
+        # 處理完跳到「升學管道與簡章 Agent」（A-07）
         return redirect(url_for("admin.agent_home", error=task.error_message))
     created = task.result_json["created"]
     if not created:
+        # 處理完跳到「升學管道與簡章 Agent」（A-07）
         return redirect(url_for("admin.agent_home", message="沒有新的校系（可能已擷取過，或沒有符合關鍵字的科系）"))
+    # 處理完跳到「二技升學校系」（A-06）
     return redirect(url_for("admin.programs", message=f"Agent 建立了 {len(created)} 個候選校系，請核對加權與對應後再核准"))
 
 
@@ -1125,6 +1762,18 @@ def agent_extract(change_id):
 
 # ---------- 修業科目表代理（11-09）：抓 PDF、程式解析、管理員確認才生效 ----------
 
+# ┌ 修業科目表
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /admin/curriculum
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_curriculum.html
+# │ 讀寫的資料表：課程規劃版本（CurriculumVersion）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_curriculum.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-09 修業科目表｜程式
 @admin_bp.get("/admin/curriculum")
 @role_required("admin")
 def curriculum_home():
@@ -1134,6 +1783,7 @@ def curriculum_home():
                 .order_by(CurriculumVersion.admission_year.desc(), CurriculumVersion.id.desc()).all())
     pending = [v for v in versions if v.status in ("candidate", "check_failed")]
     published = {v.admission_year: v for v in versions if v.status == "published"}
+    # 顯示畫面：app/templates/admin_curriculum.html
     return render_template("admin_curriculum.html", user=get_current_user(), pending=pending, published=published,
                            history=[v for v in versions if v.status in ("superseded", "rejected")][:20],
                            index_url=curriculum.INDEX_URL, min_year=curriculum.MIN_YEAR,
@@ -1147,6 +1797,19 @@ def _builtin_credit_rules(published):
     return {year: rule for year, rule in CREDIT_RULES.items() if year not in published}
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「修業科目表」頁面上的按鈕或表單；函式名 curriculum_check）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/curriculum/check
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、課程規劃科目（CurriculumCourse）、課程規劃版本（CurriculumVersion）
+# │ 主要規則在：app/services/curriculum_agent_service.py 的 check_updates()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-09 修業科目表｜程式（送出動作）
 @admin_bp.post("/admin/curriculum/check")
 @role_required("admin")
 def curriculum_check():
@@ -1155,15 +1818,28 @@ def curriculum_check():
         outcome = curriculum.check_updates(get_current_user())
     except Exception as exc:  # 網站連不上等
         db.session.rollback()
+        # 處理完跳到「修業科目表」（A-09）
         return redirect(url_for("admin.curriculum_home", error=f"抓取失敗：{str(exc)[:120]}"))
     parts = [f"新的候選版本 {len(outcome['created'])} 份", f"沒有變動 {len(outcome['unchanged'])} 份"]
     if outcome["failed"]:
         parts.append(f"檢查不通過 {len(outcome['failed'])} 份")
     if outcome["errors"]:
         parts.append(f"下載或讀取失敗 {len(outcome['errors'])} 份")
+    # 處理完跳到「修業科目表」（A-09）
     return redirect(url_for("admin.curriculum_home", message="、".join(parts) + "。"))
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「修業科目表」頁面上的按鈕或表單；函式名 curriculum_decide）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/curriculum/<int:version_id>/<decision>
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：課程規劃版本（CurriculumVersion）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-09 修業科目表｜程式（送出動作）
 @admin_bp.post("/admin/curriculum/<int:version_id>/<decision>")
 @role_required("admin")
 def curriculum_decide(version_id, decision):
@@ -1171,17 +1847,35 @@ def curriculum_decide(version_id, decision):
     from app.services import curriculum_agent_service as curriculum
     version = db.session.get(CurriculumVersion, version_id)
     if version is None or decision not in ("publish", "reject"):
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     try:
         (curriculum.publish if decision == "publish" else curriculum.reject)(version, get_current_user())
     except curriculum.CurriculumError as exc:
         db.session.rollback()
+        # 處理完跳到「修業科目表」（A-09）
         return redirect(url_for("admin.curriculum_home", error=str(exc)))
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     done = "已確認，畢業門檻改用這一版" if decision == "publish" else "已設為不採用"
+    # 處理完跳到「修業科目表」（A-09）
     return redirect(url_for("admin.curriculum_home", message=f"{version.admission_year} 學年度：{done}。"))
 
 
+# ┌ 導師班級
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：POST /admin/classes；GET /admin/classes
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_classes.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、學生基本資料（StudentProfile）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/class_assignment_service.py 的 add()、app/services/class_assignment_service.py 的 page_data()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_classes.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-10 導師班級｜程式
 @admin_bp.get("/admin/classes")
 @admin_bp.post("/admin/classes")
 @role_required("admin")
@@ -1191,6 +1885,7 @@ def classes():
         try:
             class_assignment_service.add(get_current_user(), request.form.get("teacher_id", type=int),
                                          request.form.get("class_name"), request.form.get("school_year", type=int))
+            # 處理完跳到「導師班級」（A-10）
             return redirect(url_for("admin.classes"))
         except class_assignment_service.AssignmentError as exc:
             error = str(exc)
@@ -1204,13 +1899,41 @@ def classes():
     ), (400 if error else 200)
 
 
+# ┌ 送出動作：按下「刪除」類按鈕後的處理（屬於「導師班級」頁面上的按鈕或表單；函式名 class_delete）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/classes/<int:advisor_id>/delete
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）
+# │ 主要規則在：app/services/class_assignment_service.py 的 remove()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-10 導師班級｜程式（送出動作）
 @admin_bp.post("/admin/classes/<int:advisor_id>/delete")
 @role_required("admin")
 def class_delete(advisor_id):
     class_assignment_service.remove(get_current_user(), advisor_id)
+    # 處理完跳到「導師班級」（A-10）
     return redirect(url_for("admin.classes"))
 
 
+# ┌ AI 設定
+# │ 這是什麼：使用者打開就會看到的頁面；選要用哪幾家 AI、模型、先後順序（11-11 使用者決定）。金鑰只放 .env，這裡只顯示有沒有設定。
+# │ 網址：POST /admin/ai；GET /admin/ai
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_ai.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/ai_gateway.py 的 save()、app/services/ai_gateway.py 的 status()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_ai.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-11 AI 設定｜程式
 @admin_bp.get("/admin/ai")
 @admin_bp.post("/admin/ai")
 @role_required("admin")
@@ -1230,9 +1953,25 @@ def ai_settings_page():
         ai_gateway.save(get_current_user(), [name for _order, name in sorted(rows)],
                         {name: request.form.get(f"model_{name}", "") for name in ai_gateway.PROVIDERS})
         message = "已儲存。之後呼叫 AI 會照這個順序，前一家不能用就自動換下一家。"
+    # 顯示畫面：app/templates/admin_ai.html
     return render_template("admin_ai.html", user=get_current_user(), providers=ai_gateway.status(), message=message)
 
 
+# ┌ 送出動作：「檢查連線（不花額度）」：只查模型資訊與模型清單，不產生內容（11-30 使用者：報告當天切換後確認用）。（屬於「AI 設定」頁面上的按鈕或表單；函式名 ai_settings_check）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/ai/check
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_ai.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/ai_gateway.py 的 check_connections()、app/services/ai_gateway.py 的 status()、app/services/audit_service.py 的 record()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_ai.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-11 AI 設定｜程式（送出動作）
 @admin_bp.post("/admin/ai/check")
 @role_required("admin")
 def ai_settings_check():
@@ -1240,9 +1979,24 @@ def ai_settings_check():
     from app.services import ai_gateway, audit_service
     checks = ai_gateway.check_connections()
     audit_service.record(get_current_user(), "ai.check", detail={row["name"]: row["ok"] for row in checks}, commit=True)
+    # 顯示畫面：app/templates/admin_ai.html
     return render_template("admin_ai.html", user=get_current_user(), providers=ai_gateway.status(), checks=checks)
 
 
+# ┌ 功能開關 ／ 電子獎狀開關
+# │ 這是什麼：使用者打開就會看到的頁面；功能開關（2026-11-25 使用者決定）：電子獎狀、雙重驗證預設隱藏，管理員在這裡打開或關閉。
+# │ 網址：POST /admin/feature-switches；GET /admin/feature-switches；POST /admin/e-certificate；GET /admin/e-certificate
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_feature_switches.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/feature_switches.py 的 save()、app/services/feature_switches.py 的 status()、app/services/seal_image.py 的 has_seal()、app/services/seal_image.py 的 seal_path()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_feature_switches.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-12 功能開關、A-13 電子獎狀開關｜程式
 @admin_bp.get("/admin/e-certificate")
 @admin_bp.post("/admin/e-certificate")
 @admin_bp.get("/admin/feature-switches")
@@ -1256,9 +2010,12 @@ def feature_switches_page():
     if request.method == "POST":
         name = request.form.get("feature") or "e_certificate"
         if name not in feature_switches.SWITCHES:
+            # 送來的資料格式不對，顯示錯誤（400）
             abort(400)
         feature_switches.save(name, request.form.get("enabled") == "1", get_current_user())
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
+        # 處理完跳到「功能開關」（A-12）
         return redirect(url_for("admin.feature_switches_page", saved=name))
     return _render_feature_switches(saved=request.args.get("saved"),
                                     seal_message="已更新科章。" if request.args.get("seal") == "1" else None)
@@ -1276,6 +2033,21 @@ def _render_feature_switches(status=200, **context):
                            **context), status
 
 
+# ┌ 送出動作：上傳或替換證明書科章（2026-11-30）：只限系統管理員，存 instance/，寫操作紀錄（2026-11-30 使用者確認專題可使用科章）。（屬於「課程規則」頁面上的按鈕或表單；函式名 certificate_seal_upload）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/certificate-seal
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_feature_switches.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/feature_switches.py 的 status()、app/services/seal_image.py 的 has_seal()、app/services/seal_image.py 的 save()、app/services/seal_image.py 的 seal_path()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_feature_switches.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-01 課程規則｜程式（送出動作）
 @admin_bp.post("/admin/certificate-seal")
 @role_required("admin")
 def certificate_seal_upload():
@@ -1290,10 +2062,25 @@ def certificate_seal_upload():
         return _render_feature_switches(400, seal_error=str(error))
     audit_service.record(get_current_user(), "system.certificate_seal_upload", "system_setting", None,
                          {"width": width, "height": height})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return redirect(url_for("admin.feature_switches_page", seal=1) + "#certificate-seal")
 
 
+# ┌ OCR 辨識設定
+# │ 這是什麼：使用者打開就會看到的頁面；切換 OCR 用 CPU 或顯示卡（DirectML）辨識；設定存在資料庫，切換後不用重開網站。
+# │ 網址：POST /admin/ocr；GET /admin/ocr
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_ocr.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/ocr_settings.py 的 current_device()、app/services/ocr_settings.py 的 directml_available()、app/services/ocr_settings.py 的 save_device()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_ocr.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-14 OCR 辨識設定｜程式
 @admin_bp.get("/admin/ocr")
 @admin_bp.post("/admin/ocr")
 @role_required("admin")
@@ -1307,6 +2094,7 @@ def ocr_settings_page():
             ocr_settings.save_device(request.form.get("device", ""),
                                      request.form.get("dml_device_id", type=int, default=-1),
                                      get_current_user())
+            # 處理完跳到「OCR 辨識設定」（A-14）
             return redirect(url_for("admin.ocr_settings_page", saved=1))
         except ValueError as exc:
             error = str(exc)
@@ -1323,6 +2111,20 @@ def ocr_settings_page():
     ), (400 if error else 200)
 
 
+# ┌ 改回全部角色
+# │ 這是什麼：使用者打開就會看到的頁面；操作紀錄（規格 M11）：預設最近 7 天、每頁 30 筆，可依期間、動作、角色篩選。只顯示角色與使用者編號，不顯示姓名與學號。
+# │ 網址：GET /admin/audit-logs
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_audit_logs.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 label()、app/services/filter_guard.py 的 reconcile()、app/services/paging.py 的 paginate()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_audit_logs.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-15 改回全部角色｜程式
 @admin_bp.get("/admin/audit-logs")
 @role_required("admin")
 def audit_logs():
@@ -1368,6 +2170,7 @@ def audit_logs():
         parent_text="的".join(part for part in (AUDIT_PERIODS[days], AUDIT_ROLE_NAMES.get(role, "")) if part))
     if note:  # 說明裡用中文動作名稱；沒登記中文名稱的不點名，免得秀出程式代碼
         named = audit_service.ACTION_LABELS.get(asked)
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash(note.replace(f"「{asked}」", f"「{named}」") if named else
               note.replace(f"「{asked}」不在", "選的動作不在"), "warning")
     conditions = _period(days)
@@ -1397,6 +2200,7 @@ def audit_logs():
         elif days:
             empty = (f"{AUDIT_PERIODS[days]}沒有{'這個角色的' if role else ''}操作紀錄", "期間改成「全部」看更早的紀錄。",
                      ("看全部期間", url_for("admin.audit_logs", days=0, role=role or None)))
+    # 顯示畫面：app/templates/admin_audit_logs.html
     return render_template(
         "admin_audit_logs.html",
         user=get_current_user(),

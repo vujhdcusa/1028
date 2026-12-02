@@ -23,6 +23,7 @@ def _checked(program):
     return None
 
 
+# 功能 S-45、S-48｜共用程式
 def year_notice(programs):
     """programs：目前這個分頁的校系。回傳要顯示的一句話；不同學年度分開寫。"""
     groups = defaultdict(list)

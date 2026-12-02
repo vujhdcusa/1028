@@ -9,6 +9,11 @@ def _utcnow():
     return datetime.now(timezone.utc)
 
 
+# ┌ 資料表 award_certificates：電子獎狀
+# │ 存什麼：存放電子獎狀資料
+# │ 現場要改的話：改欄位（新增、改長度、改預設值）要同時做「資料庫遷移」（migrations/），
+# │   不能只改這個檔案；只想改畫面上的欄位名稱，去改畫面檔（app/templates/）就好。
+# 功能 C-09、C-10、F-04、F-05、F-07、F-08、F-09、F-10、F-17｜資料表
 class AwardCertificate(db.Model):
     """科辦開的電子獎狀（服務證明、TA 證明；科學會證明 11-09 起改由學務處辦）。一筆紀錄最多一張；退回後學生可以再申請。
 
@@ -17,20 +22,33 @@ class AwardCertificate(db.Model):
 
     __tablename__ = "award_certificates"
 
+    # 資料列唯一識別碼
     id = db.Column(db.Integer, primary_key=True)
+    # 成果識別碼
     portfolio_id = db.Column(db.Integer, db.ForeignKey("portfolios.id"), nullable=False, unique=True)
+    # 處理狀態
     status = db.Column(db.String(20), nullable=False, default="pending", index=True)
     # service 服務證明／ta TA 證明／club 科學會證明（11-09 起不能新申請），見 certificate_service.KINDS
     kind = db.Column(db.String(20), nullable=False, default="service", server_default="service")
+    # 成果或項目標題
     title = db.Column(db.String(50), nullable=False)
+    # 正文內容
     body = db.Column(db.Text, nullable=False)
+    # 核發單位
     issuer = db.Column(db.String(100), nullable=False)
+    # 獎狀核發日期
     issued_on = db.Column(db.Date, nullable=True)
+    # 獎狀驗證碼
     verify_code = db.Column(db.String(12), nullable=True, unique=True)
+    # 退回原因
     return_reason = db.Column(db.String(500), nullable=True)
+    # 審查者的使用者識別碼
     reviewed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    # 審查時間
     reviewed_at = db.Column(db.DateTime, nullable=True)
+    # 建立時間
     created_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
+    # 最後更新時間
     updated_at = db.Column(db.DateTime, nullable=False, default=_utcnow, onupdate=_utcnow)
 
     reviewed_by = db.relationship("User", foreign_keys=[reviewed_by_id])

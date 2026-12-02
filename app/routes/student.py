@@ -1,3 +1,64 @@
+
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   C-36 行事曆訂閱檔（/calendar/<token>.ics）
+#   S-15 上傳文件辨識中（/student/learning-profile/documents/<int:document_id>/processing）
+#   S-16 辨識進度查詢（/student/learning-profile/documents/<int:document_id>/status）
+#   S-17 辨識中的第一頁縮圖（/student/learning-profile/documents/<int:document_id>/preview）
+#   S-18 我的資料總覽（/student/my-data）
+#   S-19 AI 會用到的資料（/student/ai-data）
+#   S-20 成績單（/student/learning-profile）
+#   S-21 檢定證照（/student/learning-profile/credentials）
+#   S-22 畢業門檻（/student/graduation-check）
+#   S-23 上傳成績單或證照（/student/learning-profile/upload）
+#   S-24 匯出五年資料（Word）（/student/journey.docx）
+#   S-25 實習履歷（/student/internship-resume）
+#   S-26 看上傳的實習履歷（/student/internship-resume/uploads/<int:upload_id>/view）
+#   S-27 上傳履歷的單頁圖（/student/internship-resume/uploads/<int:upload_id>/page/<int:number>）
+#   S-28 上傳履歷直接顯示（/student/internship-resume/uploads/<int:upload_id>/inline）
+#   S-29 下載上傳的實習履歷（/student/internship-resume/uploads/<int:upload_id>）
+#   S-30 學習歷程下載 Word（/student/learning-profile/outputs/<int:output_id>/docx）
+#   S-31 上傳文件辨識結果確認（/student/learning-profile/documents/<int:document_id>/review）
+#   S-32 確認頁旁的上傳原檔（/student/learning-profile/documents/<int:document_id>/view）
+#   S-33 看上傳原檔（/student/learning-profile/documents/<int:document_id>/source）
+#   S-34 看某科目在原檔的位置（/student/learning-profile/documents/<int:document_id>/courses/<int:course_index>/source）
+#   S-35 證照欄位預覽圖（/student/learning-profile/documents/<int:document_id>/credentials/<int:analysis_index>/fields/<field_key>/source）
+#   S-36 活動與經歷（/student/portfolio）
+#   S-37 新增經歷（/student/portfolio/new）
+#   S-38 修改經歷（/student/portfolio/<int:portfolio_id>/edit）
+#   S-39 經歷 AI 分析（/student/portfolio/<int:portfolio_id>/analyze）
+#   S-40 經歷 AI 整理（/student/portfolio/<int:portfolio_id>/summarize）
+#   S-41 我的檔案（/student/files）
+#   S-42 競賽／獎狀（/student/awards）
+#   S-43 看佐證檔（/student/evidence/<int:evidence_id>）
+#   S-44 看佐證檔（直接顯示）（/student/evidence/<int:evidence_id>/view）
+#   S-45 目標校系（/student/targets）
+#   S-46 升學路線比較（/student/pathways）
+#   S-47 插大準備（/student/transfer-plans）
+#   S-48 推薦排序（/student/matching）
+#   S-49 排序細項整頁（手機用）（/student/matching/<int:program_id>）
+#   S-50 升學時程（/student/schedule）
+#   S-51 Google 行事曆授權回來（/student/calendar/google/callback）
+#   S-52 下載行事曆檔（/student/calendar/download）
+#   S-53 AI 工作結果（/student/agent/runs/<int:task_id>）
+#   S-54 AI 工作進度查詢（/student/agent/runs/<int:task_id>/progress）
+#   S-55 志願序（/student/preferences）
+#   S-56 收藏（/student/favorites）
+#   S-57 備審資料（/student/targets/<int:program_id>）
+#   S-58 導師確認結果（/student/package-reviews/<int:review_id>/result）
+#   S-59 備審資料下載 Word（/student/targets/<int:program_id>/package.docx）
+#   S-60 備審資料打包 ZIP（/student/targets/<int:program_id>/package.zip）
+#   S-61 備審不放入的資料（/student/package-exclusions）
+#   S-62 履歷帶入缺曠合計（/student/internship-resume/absence/saved）
+#   S-63 備審 A4 預覽（/student/portfolio-view/<int:program_id>）
+#   S-64 各校備審進度（/student/workbench/<int:program_id>）
+#   S-65 各校備審進度（/student/workbench）
+#   S-66 自傳總覽（/student/autobiography/overview）
+#   S-67 寫自傳（/student/autobiography）
+#   S-68 批次生成自傳草稿（/student/autobiography/batch）
+#   S-69 自傳批次產生進度查詢（/student/autobiography/batch/<job_id>/status）
+#   S-70 自傳裡的圖片（/student/autobiography-images/<int:student_id>/<image_id>）
+#   S-71 自傳版本紀錄（/student/autobiography/versions）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -86,6 +147,21 @@ MANUAL_CREDENTIAL_CATEGORIES = ("國際證照", "打字或資訊技能", "語言
 
 
 # 先接收並驗證檔案，再建立辨識工作；辨識結果由後續核對頁處理。
+# ┌ 送出動作：按下「上傳」類按鈕後的處理（屬於「上傳文件辨識中」頁面上的按鈕或表單；函式名 learning_profile_document_upload）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/learning-profile/documents
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/learning_profile_upload.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、文件辨識結果（DocumentExtraction）、通知（Notification）、原始文件（SourceDocument）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/flow.py 的 safe_next()、app/services/input_guard.py 的 check_file_content()、app/services/ocr_queue.py 的 enqueue()、app/services/storage_service.py 的 discard()、app/services/storage_service.py 的 save()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/learning_profile_upload.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-15 上傳文件辨識中｜程式（送出動作）
 @student_bp.post("/student/learning-profile/documents")
 @role_required("student")
 def learning_profile_document_upload():
@@ -150,6 +226,7 @@ def learning_profile_document_upload():
             ))
         audit_service.record(user, "learning_profile.document_upload", "source_document", document.id,
                              detail={"document_type": document_type})
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     except Exception:
         db.session.rollback()
@@ -159,10 +236,12 @@ def learning_profile_document_upload():
         # 直接交給核對頁的儲存（沿用同一套檢查：字數、類別、發證單位、建立證照紀錄）
         return learning_profile_document_confirm(document.id)
     if manual:
+        # 處理完跳到「上傳文件辨識結果確認」（S-31）
         return redirect(url_for("student.learning_profile_document_review", document_id=document.id,
                                 next=safe_next(request.form.get("next"))))
     # 辨識要 7～30 秒：先跳「辨識中」頁，背景跑完再自動進確認頁；從校系頁來的會帶著 next
     ocr_queue.enqueue(current_app._get_current_object(), document.id)
+    # 處理完跳到「上傳文件辨識中」（S-15）
     return redirect(url_for("student.learning_profile_document_processing", document_id=document.id,
                             next=safe_next(request.form.get("next"))))
 
@@ -173,6 +252,20 @@ def _ocr_job_state(document):
     return "failed" if document.status == "analysis_failed" else "done"
 
 
+# ┌ 上傳文件辨識中
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/learning-profile/documents/<int:document_id>/processing
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/learning_profile_processing.html
+# │ 讀寫的資料表：通知（Notification）、原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/flow.py 的 safe_next()、app/services/ocr_queue.py 的 mark_notification_read()、app/services/ocr_queue.py 的 preview_path()、app/services/ocr_queue.py 的 progress_of()、app/services/ocr_queue.py 的 queue_position()、app/services/ocr_queue.py 的 shown_error()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/learning_profile_processing.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-15 上傳文件辨識中｜程式
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/processing")
 @role_required("student")
 def learning_profile_document_processing(document_id):
@@ -180,10 +273,12 @@ def learning_profile_document_processing(document_id):
     next_path = safe_next(request.args.get("next"))
     state = _ocr_job_state(document)
     if state == "done":
+        # 處理完跳到「上傳文件辨識結果確認」（S-31）
         return redirect(url_for("student.learning_profile_document_review", document_id=document.id, next=next_path))
     has_preview = ocr_queue.preview_path(document.file_path).is_file()
     if state == "failed":
         ocr_queue.mark_notification_read(document)
+    # 顯示畫面：app/templates/learning_profile_processing.html
     return render_template("learning_profile_processing.html", user=get_current_user(), document=document,
                            state=state, next_path=next_path,
                            ahead=ocr_queue.queue_position(document) if state == "queued" else 0,
@@ -194,6 +289,17 @@ def learning_profile_document_processing(document_id):
                            error=ocr_queue.shown_error(document.extraction.error_message if document.extraction else None))
 
 
+# ┌ 辨識進度查詢
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）；「辨識中」頁定時查詢；只回狀態，不回辨識內容。
+# │ 網址：GET /student/learning-profile/documents/<int:document_id>/status
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/flow.py 的 safe_next()、app/services/ocr_queue.py 的 preview_path()、app/services/ocr_queue.py 的 progress_of()、app/services/ocr_queue.py 的 queue_position()、app/services/ocr_queue.py 的 shown_error()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-16 辨識進度查詢｜程式
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/status")
 @role_required("student")
 def learning_profile_document_status(document_id):
@@ -217,6 +323,17 @@ def learning_profile_document_status(document_id):
     return payload
 
 
+# ┌ 辨識中的第一頁縮圖
+# │ 這是什麼：使用者打開就會看到的頁面；「辨識中」頁顯示的第一頁縮圖；由背景辨識先做好。
+# │ 網址：GET /student/learning-profile/documents/<int:document_id>/preview
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/ocr_queue.py 的 preview_path()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-17 辨識中的第一頁縮圖｜程式
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/preview")
 @role_required("student")
 def learning_profile_document_preview(document_id):
@@ -224,23 +341,40 @@ def learning_profile_document_preview(document_id):
     document = _owned_source_document(document_id)
     path = ocr_queue.preview_path(document.file_path)
     if not path.is_file():
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     response = send_file(path, mimetype="image/png")
     response.headers["Cache-Control"] = "private, no-store"
     return response
 
 
+# ┌ 送出動作：按下「重試」類按鈕後的處理（屬於「上傳文件辨識結果確認」頁面上的按鈕或表單；函式名 learning_profile_document_retry）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/learning-profile/documents/<int:document_id>/retry
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、文件辨識結果（DocumentExtraction）、通知（Notification）、原始文件（SourceDocument）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/flow.py 的 safe_next()、app/services/ocr_queue.py 的 enqueue()、app/services/storage_service.py 的 exists()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-31 上傳文件辨識結果確認｜程式（送出動作）
 @student_bp.post("/student/learning-profile/documents/<int:document_id>/retry")
 @role_required("student")
 def learning_profile_document_retry(document_id):
     document = _owned_source_document(document_id)
     if document.status != "analysis_failed":
+        # 中斷並顯示錯誤代碼 409
         abort(409, description="這份文件不是辨識失敗的狀態，不需要重新辨識。")
     if not storage_service.exists(document.file_path):
         abort(409, description="找不到原始檔案，請重新上傳。")
     document.status = "queued"
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     ocr_queue.enqueue(current_app._get_current_object(), document.id)
+    # 處理完跳到「上傳文件辨識中」（S-15）
     return redirect(url_for("student.learning_profile_document_processing", document_id=document.id,
                             next=safe_next(request.form.get("next"))))
 
@@ -248,6 +382,19 @@ def learning_profile_document_retry(document_id):
 DELETABLE_DOCUMENT_STATUSES = ("uploaded", "extracted", "analysis_failed", "failed")
 
 
+# ┌ 送出動作：刪除傳錯、還沒確認的成績單或證照（2026-11-19 使用者決定的刪除原則）。（屬於「上傳文件辨識中」頁面上的按鈕或表單；函式名 learning_profile_document_delete）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/learning-profile/documents/<int:document_id>/delete
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、個資處理同意紀錄（ConsentRecord）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、通知（Notification）、學習歷程成果（Portfolio）、學校獎懲紀錄（SchoolAwardRecord）、原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/flow.py 的 safe_next()、app/services/ocr_queue.py 的 notify_key()、app/services/storage_service.py 的 mark_deleted()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-15 上傳文件辨識中｜程式（送出動作）
 @student_bp.post("/student/learning-profile/documents/<int:document_id>/delete")
 @role_required("student")
 def learning_profile_document_delete(document_id):
@@ -274,8 +421,10 @@ def learning_profile_document_delete(document_id):
     Notification.query.filter_by(recipient_id=user.id, notify_key=ocr_queue.notify_key(document.id)).delete()
     db.session.delete(document)          # 辨識結果（DocumentExtraction）跟著刪
     audit_service.record(user, "document.delete", "source_document", document_id, detail={"document_type": kind})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     storage_service.mark_deleted(file_path, reason="student_deleted_unconfirmed_upload")
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash(f"已刪除「{name}」。")
     return redirect(safe_next(request.form.get("next")) or url_for("student.my_files"))
 
@@ -399,6 +548,20 @@ def _learning_profile_page(kind):
     )
 
 
+# ┌ 我的資料總覽
+# │ 這是什麼：使用者打開就會看到的頁面；「我的資料」總覽：依教育部三個區塊列出每一類資料與最新一筆。功能開關關閉時導回成績單頁。
+# │ 網址：GET /student/my-data
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_my_data.html
+# │ 讀寫的資料表：證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、學校獎懲紀錄（SchoolAwardRecord）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/feature_switches.py 的 is_enabled()、app/services/my_data_service.py 的 my_data_cards()、app/services/my_data_service.py 的 my_data_folder()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_my_data.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-18 我的資料總覽｜程式
 @student_bp.get("/student/my-data")
 @role_required("student")
 def my_data():
@@ -406,16 +569,32 @@ def my_data():
     from app.services import feature_switches
     from app.services.my_data_service import my_data_cards, my_data_folder
     if not feature_switches.is_enabled("my_data_overview"):
+        # 處理完跳到「成績單」（S-20）
         return redirect(url_for("student.learning_profile"))
     user = get_current_user()
     # 2026-11-28 動線簡化：預設看「全部」分類卡；網址帶 ?grade=N 才只看那個年級（年級是篩選，不再是資料夾）
     grade = request.args.get("grade", type=int)
     folder = my_data_folder(user, grade)
     selected = next((year for year in folder["journey"]["years"] if year["grade"] == grade), None) if grade else None
+    # 顯示畫面：app/templates/student_my_data.html
     return render_template("student_my_data.html", user=user, groups=my_data_cards(user),
                            folder=folder, selected_year=selected)
 
 
+# ┌ AI 會用到的資料
+# │ 這是什麼：使用者打開就會看到的頁面；「AI 會用到的資料」：列出 AI 會讀的已確認資料（先分類再列清單），每筆可點開看內容並連到編輯頁。
+# │ 網址：GET /student/ai-data
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_ai_data.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/ai_data_service.py 的 overview()、app/services/target_preferences.py 的 current()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_ai_data.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-19 AI 會用到的資料｜程式
 @student_bp.get("/student/ai-data")
 @role_required("student")
 def ai_data():
@@ -426,16 +605,45 @@ def ai_data():
     formal = target_preferences.current(user)  # 第一志願照系統的志願順序（preference_rank）
     programs = [t.program for t in formal] or _target_programs_in_order(user)
     program = programs[0] if programs else None
+    # 顯示畫面：app/templates/student_ai_data.html
     return render_template("student_ai_data.html", user=user, program=program,
                            data=ai_data_service.overview(user, program))
 
 
+# ┌ 成績單
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/learning-profile
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/learning_profile.html
+# │ 讀寫的資料表：證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、原始文件（SourceDocument）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/graduation_check_service.py 的 academic_term()、app/services/graduation_check_service.py 的 check_today()、app/services/journey_service.py 的 academic_year_of()、app/services/journey_service.py 的 grade_for()、app/services/student_rules.py 的 admission_year_of()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/learning_profile.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-20 成績單｜程式
 @student_bp.get("/student/learning-profile")
 @role_required("student")
 def learning_profile():
     return _learning_profile_page("transcript")
 
 
+# ┌ 檢定證照
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/learning-profile/credentials
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/learning_profile.html
+# │ 讀寫的資料表：證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、原始文件（SourceDocument）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/graduation_check_service.py 的 academic_term()、app/services/graduation_check_service.py 的 check_today()、app/services/journey_service.py 的 academic_year_of()、app/services/journey_service.py 的 grade_for()、app/services/student_rules.py 的 admission_year_of()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/learning_profile.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-21 檢定證照｜程式
 @student_bp.get("/student/learning-profile/credentials")
 @role_required("student")
 def learning_profile_credentials():
@@ -443,6 +651,20 @@ def learning_profile_credentials():
 
 
 # 把學生資料與適用修業規則組成門檻提醒，正式結果由校方審查。
+# ┌ 畢業門檻
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/graduation-check
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_graduation_check.html
+# │ 讀寫的資料表：缺曠學期合計（AttendanceSummary）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、畢業門檻案件（GraduationCase）、課程與成績紀錄（LearningCourseRecord）、原始文件（SourceDocument）、系統設定（SystemSetting）、轉學生抵免進度紀錄（TransferCreditRecord）
+# │ 主要規則在：app/services/check_dates.py 的 countdown()、app/services/graduation_board.py 的 build()、app/services/graduation_check_service.py 的 academic_term()、app/services/graduation_check_service.py 的 assess()、app/services/graduation_check_service.py 的 check_today()、app/services/graduation_check_service.py 的 credit_rule()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_graduation_check.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-22 畢業門檻｜程式
 @student_bp.get("/student/graduation-check")
 @role_required("student")
 def graduation_check():
@@ -470,6 +692,7 @@ def graduation_check():
         .order_by(AttendanceSummary.school_year.desc(), AttendanceSummary.semester.desc()).first()
     )
     term_credits = graduation_check_service.credits_by_term(user)  # 12-01 折線圖：每學期累積學分
+    # 顯示畫面：app/templates/student_graduation_check.html
     return render_template("student_graduation_check.html", user=user, term_credits=term_credits,
                            admission_year=admission_year, credit_rule=credit_rule,
                            current_attendance=current_attendance, previous_attendance=previous_attendance,
@@ -487,10 +710,24 @@ def graduation_check():
                            check=graduation_check_service)
 
 
+# ┌ 上傳成績單或證照
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/learning-profile/upload
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/learning_profile_upload.html
+# │ 主要規則在：app/services/flow.py 的 safe_next()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/learning_profile_upload.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-23 上傳成績單或證照｜程式
 @student_bp.get("/student/learning-profile/upload")
 @role_required("student")
 def learning_profile_upload_page():
     document_type = request.args.get("type")
+    # 顯示畫面：app/templates/learning_profile_upload.html
     return render_template("learning_profile_upload.html", user=get_current_user(),
                            document_type=document_type if document_type in ALLOWED_DOCUMENT_TYPES else "transcript",
                            next_path=safe_next(request.args.get("next")))
@@ -499,6 +736,19 @@ def learning_profile_upload_page():
 LEARNING_PROFILE_MIN_YEAR = 100  # 課程規則最早的民國學年度（12-02 走查：填 1、-1 不能產生草稿）
 
 
+# ┌ 送出動作：按下「產生」類按鈕後的處理（屬於「上傳文件辨識中」頁面上的按鈕或表單；函式名 learning_profile_generate）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/learning-profile/generate
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：課程與畢業規則（CourseRule）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/graduation_check_service.py 的 academic_term()、app/services/graduation_check_service.py 的 check_today()、app/services/learning_profile_service.py 的 generate_learning_profile_outputs()、app/services/learning_profile_service.py 的 latest_outputs_match()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-15 上傳文件辨識中｜程式（送出動作）
 @student_bp.post("/student/learning-profile/generate")
 @role_required("student")
 def learning_profile_generate():
@@ -519,10 +769,22 @@ def learning_profile_generate():
         flash(f"{school_year} 學年度的成果草稿已經是最新的（成績、證照沒有變），沒有重複產生。", "info")
         return redirect(back)
     generate_learning_profile_outputs(user, school_year)
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash(f"已產生 {school_year} 學年度的 4 份成果草稿，列在下方。", "success")
     return redirect(back)
 
 
+# ┌ 匯出五年資料（Word）
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）；評審意見 7：把五年資料匯出成可以修改的 Word。
+# │ 網址：GET /student/journey.docx
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程成果（Portfolio）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/journey_docx.py 的 build()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-24 匯出五年資料（Word）｜程式
 @student_bp.get("/student/journey.docx")
 @role_required("student")
 def journey_docx():
@@ -530,12 +792,27 @@ def journey_docx():
     from app.services import journey_docx as exporter
     user = get_current_user()
     audit_service.record(user, "student.journey_docx", "user", user.id, commit=True)
+    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_file(
         exporter.build(user), as_attachment=True, download_name=f"我的五年學習歷程-{user.display_name}.docx",
         mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     )
 
 
+# ┌ 實習履歷
+# │ 這是什麼：使用者打開就會看到的頁面；專四上學期起：把已確認的資料填進學校規定的實習履歷格式（學生逐項勾選後下載 Word）。
+# │ 網址：GET、POST /student/internship-resume
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_internship_resume.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/internship_resume.py 的 build_options()、app/services/internship_resume.py 的 hidden_from_teacher()、app/services/internship_resume.py 的 is_closed()、app/services/internship_resume.py 的 is_open()、app/services/internship_resume.py 的 read_choices()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_internship_resume.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-25 實習履歷｜程式
 @student_bp.route("/student/internship-resume", methods=["GET", "POST"])
 @role_required("student")
 def internship_resume():
@@ -566,6 +843,7 @@ def internship_resume():
     if request.method == "POST" and form_error is None:
         if closed:  # 專五起唯讀：不存新版、不傳給導師；只能下載
             if request.form.get("action") != "download":
+                # 處理完跳到「實習履歷」（S-25）
                 return redirect(url_for("student.internship_resume", closed=1))
             audit_service.record(user, "student.internship_resume_docx", "user", user.id, commit=True)
             return send_file(
@@ -576,10 +854,12 @@ def internship_resume():
         drafts.save(user, draft, choices, private=private)  # 下載前也存一份，老師看得到學生實際交出去的內容（專五以後不給導師）
         if request.form.get("action") == "save":
             audit_service.record(user, "student.internship_resume_save", "user", user.id, commit=True)
+            # 處理完跳到「實習履歷」（S-25）
             return redirect(url_for("student.internship_resume", saved=1))
         if request.form.get("action") == "cloud":
             return _resume_to_cloud(user, options, choices, draft)
         audit_service.record(user, "student.internship_resume_docx", "user", user.id, commit=True)
+        # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
         return send_file(
             drafts.build_docx(user, options, choices, draft), as_attachment=True,
             download_name=f"實習履歷-{user.display_name}.docx",
@@ -606,6 +886,19 @@ def _my_resume_uploads(user):
 PRIVATE_RESUME_NOTE = "專五起修改的內容不送導師，導師看到的仍是你專四最後存的那一份"
 
 
+# ┌ 送出動作：12-01：學生下載 Word 改好後，把自己的版本上傳回系統記錄（每次都另存，不覆蓋）。（屬於「看上傳的實習履歷」頁面上的按鈕或表單；函式名 internship_resume_upload）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/internship-resume/upload
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學習歷程產出（LearningProfileOutput）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/internship_resume.py 的 hidden_from_teacher()、app/services/internship_resume.py 的 is_closed()、app/services/internship_uploads.py 的 save()、app/services/internship_uploads.py 的 start_pdf_preview()、app/services/journey_service.py 的 current_grade()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-26 看上傳的實習履歷｜程式（送出動作）
 @student_bp.post("/student/internship-resume/upload")
 @role_required("student")
 def internship_resume_upload():
@@ -618,17 +911,22 @@ def internship_resume_upload():
     profile = user.student_profile
     grade = current_grade(profile.admission_year if profile else None) or 1
     if resume.is_closed(grade):
+        # 處理完跳到「實習履歷」（S-25）
         return redirect(url_for("student.internship_resume", upload="closed"))
     try:
         row = uploads.save(user, request.files.get("resume_file"), private=resume.hidden_from_teacher(grade))
     except uploads.UploadError as error:
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash(str(error), "error")
+        # 處理完跳到「實習履歷」（S-25）
         return redirect(url_for("student.internship_resume", upload="fail"))
     db.session.flush()
     audit_service.record(user, "student.internship_resume_upload", "learning_profile_output", row.id,
                          {"name": row.content_json["name"], "size": row.content_json["size"]})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     uploads.start_pdf_preview(row)   # 12-01：Word 在背景轉成 PDF 預覽，檢視頁版面和 Word 一樣
+    # 處理完跳到「實習履歷」（S-25）
     return redirect(url_for("student.internship_resume", upload="ok"))
 
 
@@ -640,6 +938,20 @@ def _my_upload(upload_id):
     return row
 
 
+# ┌ 看上傳的實習履歷
+# │ 這是什麼：使用者打開就會看到的頁面；12-01：在系統上看自己上傳的履歷（PDF 直接顯示、Word 轉成網頁）。
+# │ 網址：GET /student/internship-resume/uploads/<int:upload_id>/view
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/internship_upload_view.html
+# │ 讀寫的資料表：學習歷程產出（LearningProfileOutput）
+# │ 主要規則在：app/services/internship_uploads.py 的 page_images()、app/services/internship_uploads.py 的 preview_html()、app/services/internship_uploads.py 的 preview_state()、app/services/internship_uploads.py 的 start_pdf_preview()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/internship_upload_view.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-26 看上傳的實習履歷｜程式
 @student_bp.get("/student/internship-resume/uploads/<int:upload_id>/view")
 @role_required("student")
 def internship_resume_upload_view(upload_id):
@@ -651,6 +963,7 @@ def internship_resume_upload_view(upload_id):
         uploads.start_pdf_preview(row)   # 12-01 之前上傳的，第一次打開時才轉
     state = uploads.preview_state(row)
     pages = uploads.page_images(row) if state == "pdf" else 0
+    # 顯示畫面：app/templates/internship_upload_view.html
     return render_template("internship_upload_view.html", user=user, owner=user, row=row, current_nav="實習履歷",
                            state=state, docx_html=uploads.preview_html(row) if state != "pdf" else None, pages=pages,
                            page_url_base=url_for("student.internship_resume_upload_page", upload_id=row.id, number=1)[:-1],
@@ -659,6 +972,17 @@ def internship_resume_upload_view(upload_id):
                            inline_url=url_for("student.internship_resume_upload_inline", upload_id=row.id))
 
 
+# ┌ 上傳履歷的單頁圖
+# │ 這是什麼：使用者打開就會看到的頁面；上傳履歷第 N 頁的圖（12-01：手機不能內嵌 PDF，改成一頁一張圖）。
+# │ 網址：GET /student/internship-resume/uploads/<int:upload_id>/page/<int:number>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：學習歷程產出（LearningProfileOutput）
+# │ 主要規則在：app/services/internship_uploads.py 的 page_image_path()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-27 上傳履歷的單頁圖｜程式
 @student_bp.get("/student/internship-resume/uploads/<int:upload_id>/page/<int:number>")
 @role_required("student")
 def internship_resume_upload_page(upload_id, number):
@@ -666,10 +990,23 @@ def internship_resume_upload_page(upload_id, number):
     from app.services import internship_uploads as uploads
     image = uploads.page_image_path(_my_upload(upload_id), number)
     if not image:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
+    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_file(image, mimetype="image/png", max_age=3600)
 
 
+# ┌ 上傳履歷直接顯示
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/internship-resume/uploads/<int:upload_id>/inline
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：學習歷程產出（LearningProfileOutput）
+# │ 主要規則在：app/services/internship_uploads.py 的 inline_pdf()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-28 上傳履歷直接顯示｜程式
 @student_bp.get("/student/internship-resume/uploads/<int:upload_id>/inline")
 @role_required("student")
 def internship_resume_upload_inline(upload_id):
@@ -677,6 +1014,17 @@ def internship_resume_upload_inline(upload_id):
     return uploads.inline_pdf(_my_upload(upload_id))
 
 
+# ┌ 下載上傳的實習履歷
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/internship-resume/uploads/<int:upload_id>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：學習歷程產出（LearningProfileOutput）
+# │ 主要規則在：app/services/internship_uploads.py 的 path_of()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-29 下載上傳的實習履歷｜程式
 @student_bp.get("/student/internship-resume/uploads/<int:upload_id>")
 @role_required("student")
 def internship_resume_upload_file(upload_id):
@@ -684,11 +1032,26 @@ def internship_resume_upload_file(upload_id):
     row = _my_upload(upload_id)
     path = uploads.path_of(row)
     if not path:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     content = row.content_json
+    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_file(path, as_attachment=True, download_name=content["name"], mimetype=uploads.MIMETYPES[content["ext"]])
 
 
+# ┌ 送出動作：清空重填（2026-11-19 使用者決定）：存一份空白草稿當最新版；之前的版本保留（不實體刪除），導師看到的是最新這份。（屬於「看上傳的實習履歷」頁面上的按鈕或表單；函式名 internship_resume_reset）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/internship-resume/reset
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學習歷程產出（LearningProfileOutput）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/internship_resume.py 的 is_closed()、app/services/internship_resume_draft.py 的 empty()、app/services/internship_resume_draft.py 的 save()、app/services/journey_service.py 的 current_grade()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-26 看上傳的實習履歷｜程式（送出動作）
 @student_bp.post("/student/internship-resume/reset")
 @role_required("student")
 def internship_resume_reset():
@@ -698,10 +1061,13 @@ def internship_resume_reset():
     user = get_current_user()
     profile = user.student_profile
     if resume.is_closed(current_grade(profile.admission_year if profile else None)):
+        # 處理完跳到「實習履歷」（S-25）
         return redirect(url_for("student.internship_resume", closed=1))  # 專五起唯讀，不能清空
     drafts.save(user, drafts.empty())
     audit_service.record(user, "student.internship_resume_reset", "user", user.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「實習履歷」（S-25）
     return redirect(url_for("student.internship_resume", reset=1))
 
 
@@ -722,11 +1088,25 @@ def _resume_to_cloud(user, options, choices, draft):
                             cloud="drive" if str(location).startswith(storage_service.DRIVE_PREFIX) else "local"))
 
 
+# ┌ 送出動作：按下「匯入」類按鈕後的處理（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_import_evidence）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/import-evidence/<int:evidence_id>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、使用者帳號（User）
+# │ 主要規則在：app/services/autobiography_images.py 的 import_pil()、app/services/autobiography_images.py 的 size_of()、app/services/file_preview.py 的 extension()、app/services/portfolio_service.py 的 owned_portfolio()、app/services/storage_service.py 的 local_path_or_none()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/import-evidence/<int:evidence_id>")
 @role_required("student")
 def autobiography_import_evidence(evidence_id):
     evidence = db.session.get(PortfolioEvidence, evidence_id)
     if not evidence or evidence.deleted_at or not evidence.file_path or evidence.external_url:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     owned_portfolio(evidence.portfolio_id, get_current_user())
     return _import_student_file_image(evidence)
@@ -761,16 +1141,42 @@ def _import_student_file_image(document):
                    url=url_for("student.autobiography_image", student_id=user.id, image_id=image_id))
 
 
+# ┌ 送出動作：學生自己上傳過的成績單、證照原始檔（圖片或 PDF 第一頁）轉成履歷用的圖片，放進圖片收納匣。（屬於「看上傳的實習履歷」頁面上的按鈕或表單；函式名 internship_resume_import）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/internship-resume/import/<int:document_id>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/autobiography_images.py 的 import_pil()、app/services/autobiography_images.py 的 size_of()、app/services/file_preview.py 的 extension()、app/services/storage_service.py 的 local_path_or_none()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-26 看上傳的實習履歷｜程式（送出動作）
 @student_bp.post("/student/internship-resume/import/<int:document_id>")
 @role_required("student")
 def internship_resume_import(document_id):
     """學生自己上傳過的成績單、證照原始檔（圖片或 PDF 第一頁）轉成履歷用的圖片，放進圖片收納匣。"""
     document = db.session.get(SourceDocument, document_id)
     if not document or document.owner_id != get_current_user().id:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     return _import_student_file_image(document)
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「看上傳的實習履歷」頁面上的按鈕或表單；函式名 internship_resume_pdf）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/internship-resume/pdf
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 主要規則在：app/services/autobiography_images.py 的 import_pil()、app/services/autobiography_images.py 的 size_of()、app/services/internship_resume.py 的 is_open()、app/services/journey_service.py 的 current_grade()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-26 看上傳的實習履歷｜程式（送出動作）
 @student_bp.post("/student/internship-resume/pdf")
 @role_required("student")
 def internship_resume_pdf():
@@ -782,6 +1188,7 @@ def internship_resume_pdf():
     user = get_current_user()
     profile = user.student_profile
     if not resume.is_open(current_grade(profile.admission_year if profile else None) or 1):
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     upload = request.files.get("pdf")
     data = upload.stream.read(images.MAX_BYTES + 1) if upload else b""
@@ -806,9 +1213,23 @@ def internship_resume_pdf():
         width, height = images.size_of(user.id, ref)
         items.append({"id": ref, "width": width, "height": height,
                       "url": url_for("student.autobiography_image", student_id=user.id, image_id=ref)})
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(pages=items)
 
 
+# ┌ 送出動作：資管科小助手幫忙把學生說的「家庭生活」整理成一段，頁面再填進格子（不直接存檔）。（屬於「看上傳的實習履歷」頁面上的按鈕或表單；函式名 internship_resume_family）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/internship-resume/family
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：學生基本資料（StudentProfile）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/internship_resume_draft.py 的 family_paragraph()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-26 看上傳的實習履歷｜程式（送出動作）
 @student_bp.post("/student/internship-resume/family")
 @role_required("student")
 def internship_resume_family():
@@ -819,19 +1240,34 @@ def internship_resume_family():
         text, note = drafts.family_paragraph(user, request.form.get("raw", ""))
     except ValueError as error:
         return jsonify(error=str(error)), 400
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(text=text, note=note)
 
 
+# ┌ 學習歷程下載 Word
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/learning-profile/outputs/<int:output_id>/docx
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：學習歷程產出（LearningProfileOutput）
+# │ 主要規則在：app/services/learning_profile_docx_service.py 的 output_to_docx_bytes()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-30 學習歷程下載 Word｜程式
 @student_bp.get("/student/learning-profile/outputs/<int:output_id>/docx")
 @role_required("student")
 def learning_profile_output_docx(output_id):
     output = db.session.get(LearningProfileOutput, output_id)
     if not output:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     user = get_current_user()
     if output.student_id != user.id:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     stream = output_to_docx_bytes(output, user.display_name)
+    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_file(
         stream,
         as_attachment=True,
@@ -840,16 +1276,33 @@ def learning_profile_output_docx(output_id):
     )
 
 
+# ┌ 上傳文件辨識結果確認
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/learning-profile/documents/<int:document_id>/review
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/learning_profile_review.html
+# │ 讀寫的資料表：通知（Notification）、原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/course_review_presentation.py 的 build_course_review_groups()、app/services/course_review_presentation.py 的 prepare_course_review_rows()、app/services/credential_analysis.py 的 prepare_credential_review_result()、app/services/flow.py 的 safe_next()、app/services/ocr_queue.py 的 mark_notification_read()、app/services/photo_quality.py 的 check()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/learning_profile_review.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-31 上傳文件辨識結果確認｜程式
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/review")
 @role_required("student")
 def learning_profile_document_review(document_id):
     document = db.session.get(SourceDocument, document_id)
     if not document:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     user = get_current_user()
     if document.owner_id != user.id:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     if document.status in ocr_queue.PENDING_STATUSES:
+        # 處理完跳到「上傳文件辨識中」（S-15）
         return redirect(url_for("student.learning_profile_document_processing", document_id=document.id,
                                 next=safe_next(request.args.get("next"))))
     ocr_queue.mark_notification_read(document)
@@ -893,14 +1346,27 @@ def _photo_check(document):
     return result if result and result["message"] else None
 
 
+# ┌ 確認頁旁的上傳原檔
+# │ 這是什麼：使用者打開就會看到的頁面；確認頁旁邊顯示學生上傳的成績單或證照，方便對照。
+# │ 網址：GET /student/learning-profile/documents/<int:document_id>/view
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/file_preview.py 的 inline_file()、app/services/ocr_pipeline.py 的 normalize_rotation()、app/services/ocr_pipeline.py 的 rotate_clockwise()、app/services/storage_service.py 的 local_path_or_none()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-32 確認頁旁的上傳原檔｜程式
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/view")
 @role_required("student")
 def learning_profile_document_view(document_id):
     """確認頁旁邊顯示學生上傳的成績單或證照，方便對照。"""
     document = db.session.get(SourceDocument, document_id)
     if not document:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if document.owner_id != get_current_user().id:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     rotation = ocr_pipeline.normalize_rotation(document.page_rotation)
     if rotation and document.preview_kind:
@@ -948,6 +1414,19 @@ def _rotated_source_response(document, rotation):
     return response
 
 
+# ┌ 送出動作：12-02 使用者：PDF 也要能在確認頁「向左轉 90°／向右轉 90°」（整份一起轉）。（屬於「上傳文件辨識結果確認」頁面上的按鈕或表單；函式名 learning_profile_document_rotation）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/learning-profile/documents/<int:document_id>/rotation
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/flow.py 的 safe_next()、app/services/ocr_pipeline.py 的 normalize_rotation()、app/services/ocr_queue.py 的 make_preview()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-31 上傳文件辨識結果確認｜程式（送出動作）
 @student_bp.post("/student/learning-profile/documents/<int:document_id>/rotation")
 @role_required("student")
 def learning_profile_document_rotation(document_id):
@@ -958,25 +1437,30 @@ def learning_profile_document_rotation(document_id):
     if document.status in ocr_queue.PENDING_STATUSES:
         if wants_json:
             return jsonify(error="這份文件正在辨識，等辨識完再轉方向。"), 409
+        # 中斷並顯示錯誤代碼 409
         abort(409, description="這份文件正在辨識，等辨識完再轉方向。")
     turn = (request.get_json(silent=True) or {}).get("turn") if request.is_json else request.form.get("turn")
     if turn not in ("left", "right"):
         if wants_json:
             return jsonify(error="請按「向左轉」或「向右轉」。"), 400
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="請按「向左轉」或「向右轉」。")
     rotation = ocr_pipeline.normalize_rotation((document.page_rotation or 0) + (90 if turn == "right" else 270))
     document.page_rotation = rotation
     audit_service.record(get_current_user(), "learning_profile.document_rotate", "source_document", document.id,
                          detail={"rotation": rotation})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     if document.preview_kind == "pdf":
         ocr_queue.make_preview(current_app._get_current_object(), document.file_path, rotation)
     if wants_json:
+        # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
         return jsonify(
             rotation=rotation,
             view_url=url_for("student.learning_profile_document_view", document_id=document.id, r=rotation),
             preview_url=url_for("student.learning_profile_document_preview", document_id=document.id, r=rotation),
         )
+    # 處理完跳到「上傳文件辨識結果確認」（S-31）
     return redirect(url_for("student.learning_profile_document_review", document_id=document.id,
                             next=safe_next(request.form.get("next"))))
 
@@ -1002,11 +1486,27 @@ def _claim_extraction(extraction, expected_updated_at, expected_revision):
         abort(409, description="資料已更新，請重新開啟確認頁面。")
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「上傳文件辨識結果確認」頁面上的按鈕或表單；函式名 learning_profile_document_reanalyze）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/learning-profile/documents/<int:document_id>/reanalyze
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/learning_profile_review.html
+# │ 讀寫的資料表：文件辨識結果（DocumentExtraction）、原始文件（SourceDocument）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/course_review_presentation.py 的 build_course_review_groups()、app/services/course_review_presentation.py 的 prepare_course_review_rows()、app/services/credential_analysis.py 的 prepare_credential_review_result()、app/services/document_analysis_service.py 的 analyze_document()、app/services/document_analysis_service.py 的 require_real_provider()、app/services/ocr_pipeline.py 的 normalize_rotation()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/learning_profile_review.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-31 上傳文件辨識結果確認｜程式（送出動作）
 @student_bp.post("/student/learning-profile/documents/<int:document_id>/reanalyze")
 @role_required("student")
 def learning_profile_document_reanalyze(document_id):
     document = _owned_source_document(document_id)
     if document.extraction and document.extraction.provider == "manual":
+        # 中斷並顯示錯誤代碼 409
         abort(409, description="這份證照採手動登錄，可直接修改證照資料。")
     if document.status in ocr_queue.PENDING_STATUSES:
         abort(409, description="這份文件正在背景辨識，請等辨識完成。")
@@ -1079,16 +1579,30 @@ def learning_profile_document_reanalyze(document_id):
     extraction.error_message = None
     extraction.confirmed_at = None
     extraction.confirmed_by_id = None
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「上傳文件辨識結果確認」（S-31）
     return redirect(url_for("student.learning_profile_document_review", document_id=document.id))
 
 
+# ┌ 看上傳原檔
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /student/learning-profile/documents/<int:document_id>/source
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/storage_service.py 的 local_path_or_none()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-33 看上傳原檔｜程式
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/source")
 @role_required("student")
 def learning_profile_document_source(document_id):
     document = _owned_source_document(document_id)
     source_path = storage_service.local_path_or_none(document.file_path)
     if source_path is None:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     response = send_file(source_path.resolve(), as_attachment=True, download_name=document.display_name)
     response.headers["Cache-Control"] = "private, no-store"
@@ -1096,6 +1610,17 @@ def learning_profile_document_source(document_id):
     return response
 
 
+# ┌ 看某科目在原檔的位置
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /student/learning-profile/documents/<int:document_id>/courses/<int:course_index>/source
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/ocr_pipeline.py 的 load_document_pages()、app/services/ocr_pipeline.py 的 use_input_rotation()、app/services/storage_service.py 的 local_path()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-34 看某科目在原檔的位置｜程式
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/courses/<int:course_index>/source")
 @role_required("student")
 def learning_profile_course_source(document_id, course_index):
@@ -1103,9 +1628,11 @@ def learning_profile_course_source(document_id, course_index):
     result = document.extraction.result_json if document.extraction else None
     result = result or {}
     if result.get("draft_revision") and request.args.get("revision") not in (None, result["draft_revision"]):
+        # 中斷並顯示錯誤代碼 409
         abort(409, description="草稿已更新，請重新開啟確認頁面。")
     courses = result.get("courses", [])
     if course_index >= len(courses):
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     course = courses[course_index]
     page_number = course.get("source_page")
@@ -1116,6 +1643,7 @@ def learning_profile_course_source(document_id, course_index):
             or any(type(value) not in (int, float) or not math.isfinite(value) for value in bbox)
             or type(rotation) not in (int, float) or not math.isfinite(rotation)
             or bbox[2] <= bbox[0] or bbox[3] <= bbox[1]):
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="原圖位置資料不完整。")
     return _source_crop_response(document, page_number, bbox, rotation, input_rotation=result.get("input_rotation", 0))
 
@@ -1146,6 +1674,17 @@ def _term_boxes(document, grade, term):
     return page, box, rotation, [b for b, mine in items if mine]
 
 
+# ┌ 成績單學期原圖
+# │ 這是什麼：跟著主功能走的附屬網址（看原檔）；學期視窗裡只裁出成績單上這個年級、這個學期的那一欄，這學期的列用黃底標出
+# │ 網址：GET /student/learning-profile/documents/<int:document_id>/terms/<int:grade>/<int:term>/source
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：原始文件（SourceDocument）
+# │ 主要規則在：同檔上方的 _term_boxes()（找出這學期每門課在原圖的位置，合併成一個框）
+# │ 現場要改的話：
+# │   ・裁切留邊太多或太少 → 改本函式 padding=16 的數字
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新啟動系統才會生效（.py 程式檔）
+# 功能 S-76 成績單學期原圖｜程式
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/terms/<int:grade>/<int:term>/source")
 @role_required("student")
 def learning_profile_term_source(document_id, grade, term):
@@ -1160,6 +1699,17 @@ def learning_profile_term_source(document_id, grade, term):
                                  input_rotation=result.get("input_rotation", 0), highlights=mine)
 
 
+# ┌ 證照欄位預覽圖
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）；證照確認頁每個欄位旁的預覽圖：原圖中辨識出這個欄位的那一塊。
+# │ 網址：GET /student/learning-profile/documents/<int:document_id>/credentials/<int:analysis_index>/fields/<field_key>/source
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/ocr_pipeline.py 的 load_document_pages()、app/services/ocr_pipeline.py 的 use_input_rotation()、app/services/storage_service.py 的 local_path()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-35 證照欄位預覽圖｜程式
 @student_bp.get("/student/learning-profile/documents/<int:document_id>/credentials/<int:analysis_index>/fields/<field_key>/source")
 @role_required("student")
 def learning_profile_credential_field_source(document_id, analysis_index, field_key):
@@ -1167,10 +1717,12 @@ def learning_profile_credential_field_source(document_id, analysis_index, field_
     document = _owned_source_document(document_id)
     result = (document.extraction.result_json if document.extraction else None) or {}
     if result.get("draft_revision") and request.args.get("revision") not in (None, result["draft_revision"]):
+        # 中斷並顯示錯誤代碼 409
         abort(409, description="草稿已更新，請重新開啟確認頁面。")
     analyses = result.get("credential_analyses") or (
         [result["credential_analysis"]] if result.get("credential_analysis") else [])
     if analysis_index >= len(analyses):
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     field = ((analyses[analysis_index] or {}).get("fields") or {}).get(field_key)
     if not field:
@@ -1305,14 +1857,31 @@ def _same_term_course(user, fields):
 
 
 # 學生確認後才進入正式匯入；核對表格送出的資料仍要經過後端驗證。
+# ┌ 送出動作：按下「確認」類按鈕後的處理（屬於「上傳文件辨識結果確認」頁面上的按鈕或表單；函式名 learning_profile_document_confirm）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/learning-profile/documents/<int:document_id>/review/confirm
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_input_error.html、app/templates/learning_profile_review.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、文件辨識結果（DocumentExtraction）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、學習歷程成果（Portfolio）、原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/course_review_presentation.py 的 build_course_review_groups()、app/services/course_review_presentation.py 的 prepare_course_review_rows()、app/services/course_review_presentation.py 的 traditionalize_course_name()、app/services/credential_analysis.py 的 prepare_credential_review_result()、app/services/document_analysis_service.py 的 score_band()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_input_error.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-31 上傳文件辨識結果確認｜程式（送出動作）
 @student_bp.post("/student/learning-profile/documents/<int:document_id>/review/confirm")
 @role_required("student")
 def learning_profile_document_confirm(document_id):
     document = db.session.get(SourceDocument, document_id)
     if not document:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     user = get_current_user()
     if document.owner_id != user.id:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     next_path = safe_next(request.form.get("next"))
     program = target_program(next_path)
@@ -1323,6 +1892,7 @@ def learning_profile_document_confirm(document_id):
     review_url = url_for("student.learning_profile_document_review", document_id=document.id,
                          **({"next": next_path} if next_path else {}))
     if not extraction:
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash("這份文件還沒有辨識結果，系統沒辦法儲存。請先按「重新辨識」，等結果出來再確認；"
               "如果一直辨識不出來，請換一張清楚的照片或 PDF 重新上傳。", "warning")
         return redirect(review_url)
@@ -1543,6 +2113,7 @@ def learning_profile_document_confirm(document_id):
         document.status = "confirmed"
         audit_service.record(user, "learning_profile.document_confirm", "source_document", document.id,
                              detail={"course_count": len(courses), "credential_count": len(credentials)})
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     except (TypeError, ValueError) as exc:
         db.session.rollback()
@@ -1694,6 +2265,20 @@ def _render_record_form(user, portfolio=None, values=None, error=None, next_path
     ), (400 if error else 200)
 
 
+# ┌ 活動與經歷
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：POST /student/portfolio；GET /student/portfolio
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_portfolio.html、app/templates/student_portfolio_form.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、招生時程（AdmissionScheduleEvent）、操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、學校（School）……
+# │ 主要規則在：app/services/activity_fit.py 的 build_activity_fit()、app/services/audit_service.py 的 record()、app/services/flow.py 的 flash_done()、app/services/flow.py 的 readiness()、app/services/flow.py 的 safe_next()、app/services/flow.py 的 target_program()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_portfolio.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-36 活動與經歷｜程式
 @student_bp.get("/student/portfolio")
 @student_bp.post("/student/portfolio")
 @role_required("student")
@@ -1722,6 +2307,7 @@ def portfolio_list():
                           .filter(Portfolio.created_at >= recent).order_by(Portfolio.id.desc())
                           if all(getattr(row, key) == value for key, value in values.items())), None)
         if duplicate:
+            # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
             flash(f"「{values['title']}」剛剛已經存好了，這次重複送出沒有再新增一筆。")
             return redirect(next_path or _portfolio_list_url(duplicate.category, added=duplicate.id,
                                                              _anchor=f"record-{duplicate.id}"))
@@ -1735,11 +2321,14 @@ def portfolio_list():
             db.session.add(link)
             db.session.flush()
             audit_service.record(user, "evidence.upload", "portfolio_evidence", link.id)
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
         flash_done(f"已新增「{values['title']}」。", user, program, before)
         if analyze_now:
+            # 處理完跳到「經歷 AI 分析」（S-39）
             return redirect(url_for("student.project_analyze", portfolio_id=portfolio.id))
         if not next_path and portfolio.category in PROJECT_LIKE and portfolio.status == "draft":
+            # 處理完跳到「修改經歷」（S-38）
             return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
         # 走查 R10：回到原分類的清單並捲到剛存的那一筆；成功訊息只留上面那一則
         return redirect(next_path or _portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
@@ -1756,6 +2345,7 @@ def portfolio_list():
     else:
         categories = [active_category] if active_category else [key for key in EXPERIENCE_CATEGORIES if key not in PROJECT_LIKE]
     visible_records = [record for record in records if record.category in categories]
+    # 顯示畫面：app/templates/student_portfolio.html
     return render_template(
         "student_portfolio.html",
         user=user,
@@ -1793,6 +2383,19 @@ def _portfolio_lock_info(user, category):
     return {"label": label, "grade": "專" + "一二三四五"[info[0] - 1], "note": info[1]}
 
 
+# ┌ 新增經歷
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/portfolio/new
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_portfolio_form.html
+# │ 主要規則在：app/services/flow.py 的 safe_next()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_portfolio_form.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-37 新增經歷｜程式
 @student_bp.get("/student/portfolio/new")
 @role_required("student")
 def portfolio_new():
@@ -1802,6 +2405,20 @@ def portfolio_new():
                                next_path=safe_next(request.args.get("next")))
 
 
+# ┌ 修改經歷
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：POST /student/portfolio/<int:portfolio_id>/edit；GET /student/portfolio/<int:portfolio_id>/edit
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_portfolio_form.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/input_guard.py 的 check_file_content()、app/services/portfolio_service.py 的 owned_portfolio()、app/services/storage_service.py 的 save()、app/services/student_rules.py 的 check_record_year()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_portfolio_form.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-38 修改經歷｜程式
 @student_bp.get("/student/portfolio/<int:portfolio_id>/edit")
 @student_bp.post("/student/portfolio/<int:portfolio_id>/edit")
 @role_required("student")
@@ -1819,11 +2436,26 @@ def portfolio_edit(portfolio_id):
         _attach_evidence(portfolio, attached, user)
         # 內容改過就要重新確認（舊流程 submitted 的也一樣），未確認的不會進自傳
         portfolio.status = _record_status()
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
         return redirect(_portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     return _render_record_form(user, portfolio, values=portfolio)
 
 
+# ┌ 經歷 AI 分析
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET、POST /student/portfolio/<int:portfolio_id>/analyze
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_project_analysis.html
+# │ 讀寫的資料表：學習歷程成果（Portfolio）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/ai_catalog.py 的 enabled()、app/services/ai_gateway.py 的 generate_json()、app/services/ai_gateway.py 的 order()、app/services/ai_gateway.py 的 require()、app/services/deidentify.py 的 known_values_for()、app/services/portfolio_service.py 的 owned_portfolio()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_project_analysis.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-39 經歷 AI 分析｜程式
 @student_bp.route("/student/portfolio/<int:portfolio_id>/analyze", methods=["GET", "POST"])
 @role_required("student")
 def project_analyze(portfolio_id):
@@ -1831,6 +2463,7 @@ def project_analyze(portfolio_id):
     user = get_current_user()
     portfolio = owned_portfolio(portfolio_id, user)
     if portfolio.category not in PROJECT_LIKE:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     links = [item for item in portfolio.evidence_items if item.external_url and item.is_available]
     result, error, source = None, None, None
@@ -1880,10 +2513,25 @@ def project_analyze(portfolio_id):
                 error = f"小助手目前無法完成分析（{str(exc)[:200]}）。可以稍後再試或直接開啟原始連結。"
         except ValueError:
             error = "小助手回傳的格式不正確，請再按一次分析，或直接開啟原始連結。"
+    # 顯示畫面：app/templates/student_project_analysis.html
     return render_template("student_project_analysis.html", user=user, portfolio=portfolio,
                            links=links, result=result, error=error, source=source, selected=selected)
 
 
+# ┌ 經歷 AI 整理
+# │ 這是什麼：使用者打開就會看到的頁面；請 AI 整理實習與學習檔案：先出草稿，學生改好按「存進這筆經歷」才寫入，且仍需按確認才進備審。
+# │ 網址：GET、POST /student/portfolio/<int:portfolio_id>/summarize
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_record_summary.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學習歷程成果（Portfolio）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/ai_catalog.py 的 enabled()、app/services/ai_gateway.py 的 order()、app/services/audit_service.py 的 record()、app/services/portfolio_service.py 的 owned_portfolio()、app/services/record_summary.py 的 draft_summary()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_record_summary.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-40 經歷 AI 整理｜程式
 @student_bp.route("/student/portfolio/<int:portfolio_id>/summarize", methods=["GET", "POST"])
 @role_required("student")
 def record_summarize(portfolio_id):
@@ -1892,6 +2540,7 @@ def record_summarize(portfolio_id):
     user = get_current_user()
     portfolio = owned_portfolio(portfolio_id, user)
     if portfolio.category not in LEARNING_OUTCOME_CATEGORIES:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     sources = [item for item in portfolio.evidence_items
                if item.is_available and not item.deleted_at and (item.file_path or item.external_url)]
@@ -1904,6 +2553,7 @@ def record_summarize(portfolio_id):
                   "achievement": request.form.get("highlights", "").strip()[:300],
                   "learned": request.form.get("learned", "").strip()[:1000]}
         if not any(fields.values()):
+            # 顯示畫面：app/templates/student_record_summary.html
             return render_template("student_record_summary.html", user=user, portfolio=portfolio,
                                    sources=sources, selected=selected, draft=None, error="請至少填一欄。")
         for key, value in fields.items():
@@ -1911,8 +2561,11 @@ def record_summarize(portfolio_id):
                 setattr(portfolio, key, value)
         portfolio.status = "draft"
         audit_service.record(user, "portfolio.ai_summary_saved", "portfolio", portfolio.id)
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash("已存進這筆經歷。內容要按「確認」之後才會進備審，請先檢查一遍。")
+        # 處理完跳到「修改經歷」（S-38）
         return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id))
     if closed:
         error = ai_gateway.DISABLED + "。你可以自己填寫這三段。"
@@ -1939,10 +2592,24 @@ def record_summarize(portfolio_id):
                 error = f"AI 目前無法完成整理（{str(exc)[:200]}）。可以稍後再試，或自己填寫。"
         except ValueError:
             error = "AI 回傳的格式不正確，請再按一次整理。"
+    # 顯示畫面：app/templates/student_record_summary.html
     return render_template("student_record_summary.html", user=user, portfolio=portfolio,
                            sources=sources, selected=selected, draft=draft, error=error)
 
 
+# ┌ 送出動作：學生確認這筆經歷內容正確；確認過的經歷才會被 AI 寫進自傳。（屬於「修改經歷」頁面上的按鈕或表單；函式名 portfolio_confirm）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/portfolio/<int:portfolio_id>/confirm
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學習歷程成果（Portfolio）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/portfolio_service.py 的 owned_portfolio()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-38 修改經歷｜程式（送出動作）
 @student_bp.post("/student/portfolio/<int:portfolio_id>/confirm")
 @role_required("student")
 def portfolio_confirm(portfolio_id):
@@ -1952,10 +2619,24 @@ def portfolio_confirm(portfolio_id):
     if portfolio.status != "confirmed":
         portfolio.status = "confirmed"
         audit_service.record(user, "portfolio.confirm", "portfolio", portfolio.id)
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     return redirect(_portfolio_list_url(portfolio.category, confirmed=1))
 
 
+# ┌ 送出動作：刪除先標記 deleted_at，資料列與檔案都保留（規格 M10）；送審過的不能刪。（屬於「修改經歷」頁面上的按鈕或表單；函式名 portfolio_delete）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/portfolio/<int:portfolio_id>/delete
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/portfolio_service.py 的 owned_portfolio()、app/services/review_snapshot_service.py 的 is_submitted()、app/services/storage_service.py 的 mark_deleted()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-38 修改經歷｜程式（送出動作）
 @student_bp.post("/student/portfolio/<int:portfolio_id>/delete")
 @role_required("student")
 def portfolio_delete(portfolio_id):
@@ -1964,6 +2645,7 @@ def portfolio_delete(portfolio_id):
     portfolio = owned_portfolio(portfolio_id, user)
     if review_snapshot_service.is_submitted(portfolio):
         audit_service.record(user, "portfolio.delete_blocked", "portfolio", portfolio.id, commit=True)
+        # 處理完跳到「修改經歷」（S-38）
         return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, locked=1))
     now = datetime.now(timezone.utc)
     evidence = list(portfolio.evidence_items)
@@ -1971,6 +2653,7 @@ def portfolio_delete(portfolio_id):
         item.deleted_at = now
     portfolio.deleted_at = now
     audit_service.record(user, "portfolio.delete", "portfolio", portfolio.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     for item in evidence:  # 檔案也只標記，不直接永久刪除（V2 第 7 頁）
         if item.file_path:
@@ -1978,6 +2661,19 @@ def portfolio_delete(portfolio_id):
     return redirect(_portfolio_list_url(portfolio.category, deleted=1))
 
 
+# ┌ 送出動作：按下「送出」類按鈕後的處理（屬於「經歷 AI 整理」頁面上的按鈕或表單；函式名 portfolio_submit）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/portfolio/<int:portfolio_id>/submit
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：學習歷程成果（Portfolio）、送審目標快照（PortfolioGoalSnapshot）、成果送審版本（PortfolioSubmission）、學生專題分派（StudentProjectAssignment）
+# │ 主要規則在：app/services/portfolio_service.py 的 create_submission_snapshot()、app/services/portfolio_service.py 的 owned_portfolio()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-40 經歷 AI 整理｜程式（送出動作）
 @student_bp.post("/student/portfolio/<int:portfolio_id>/submit")
 @role_required("student")
 def portfolio_submit(portfolio_id):
@@ -1985,10 +2681,24 @@ def portfolio_submit(portfolio_id):
     submission = create_submission_snapshot(portfolio, get_current_user())
     # 送件狀態記在 submission；不能把草稿送出誤視為學生已確認。
     db.session.add(submission)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return redirect(_portfolio_list_url(portfolio.category))
 
 
+# ┌ 送出動作：按下「上傳」類按鈕後的處理（屬於「修改經歷」頁面上的按鈕或表單；函式名 evidence_upload）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/portfolio/<int:portfolio_id>/evidence
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/input_guard.py 的 check_file_content()、app/services/portfolio_service.py 的 owned_portfolio()、app/services/storage_service.py 的 save()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-38 修改經歷｜程式（送出動作）
 @student_bp.post("/student/portfolio/<int:portfolio_id>/evidence")
 @role_required("student")
 def evidence_upload(portfolio_id):
@@ -2015,6 +2725,7 @@ def evidence_upload(portfolio_id):
         if portfolio.category in ("project", *LEARNING_OUTCOME_CATEGORIES):
             # 走查 W2：加連結會退回草稿，要說清楚並導回連結區（實習與學習檔案比照專題）
             flash(f"已新增「{link_name}」連結。內容有變更，請確認後再按確認。")
+            # 處理完跳到「修改經歷」（S-38）
             return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
         return _after_evidence_upload(portfolio, link_name)
     uploaded = request.files.get("file")
@@ -2035,10 +2746,23 @@ def evidence_upload(portfolio_id):
     db.session.add(evidence)
     db.session.flush()
     audit_service.record(get_current_user(), "evidence.upload", "portfolio_evidence", evidence.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return _after_evidence_upload(portfolio, safe_name)
 
 
+# ┌ 我的檔案
+# │ 這是什麼：使用者打開就會看到的頁面；我的檔案（B27）：一頁列出自己上傳過的所有原檔——成績單、證照、經歷佐證，寫清楚存在哪、會不會放進備審。
+# │ 網址：GET /student/files
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_files.html
+# │ 讀寫的資料表：學習歷程成果（Portfolio）、原始文件（SourceDocument）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_files.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-41 我的檔案｜程式
 @student_bp.get("/student/files")
 @role_required("student")
 def my_files():
@@ -2049,6 +2773,7 @@ def my_files():
     portfolios = Portfolio.query.filter_by(student_id=user.id).all()
     evidence = sorted((item for p in portfolios for item in p.evidence_items),
                       key=lambda item: item.created_at or datetime.min, reverse=True)
+    # 顯示畫面：app/templates/student_files.html
     return render_template(
         "student_files.html",
         user=user,
@@ -2060,6 +2785,19 @@ def my_files():
     )
 
 
+# ┌ 送出動作：鉛筆功能（11-29）：存自己的側欄排法與自訂名稱；學生另外有手機底部列、泡泡。action=reset 恢復預設。（屬於「上傳文件辨識中」頁面上的按鈕或表單；函式名 nav_prefs_save）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /nav-prefs
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）、學生選單排列（UserNavPreference）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/input_guard.py 的 posted_mapping()、app/services/nav_prefs.py 的 reset()、app/services/nav_prefs.py 的 save()、app/services/staff_nav.py 的 staff_nav_groups()、app/services/staff_nav.py 的 student_nav_groups()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-15 上傳文件辨識中｜程式（送出動作）
 @student_bp.post("/nav-prefs")
 @role_required("student", "teacher", "staff", "admin")
 def nav_prefs_save():
@@ -2077,9 +2815,24 @@ def nav_prefs_save():
     groups = student_nav_groups(user, True) if is_student else staff_nav_groups(user)
     data = nav_prefs.save(user, body.get("data"), groups, nav_prefs.BUBBLE_LABELS if is_student else ())
     audit_service.record(user, "nav_prefs.save", "user", user.id, commit=True)
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(ok=True, data=data)
 
 
+# ┌ 競賽／獎狀
+# │ 這是什麼：使用者打開就會看到的頁面；獎狀：學校獎勵、競賽與活動的獎狀照片、自己新增的獎狀放在同一頁。
+# │ 網址：GET /student/awards
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_awards.html
+# │ 讀寫的資料表：學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、學校獎懲紀錄（SchoolAwardRecord）
+# │ 主要規則在：app/services/award_gallery.py 的 award_cards()、app/services/award_gallery.py 的 award_gallery()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_awards.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-42 競賽／獎狀｜程式
 @student_bp.get("/student/awards")
 @role_required("student")
 def awards():
@@ -2091,6 +2844,7 @@ def awards():
     # 11-29 使用者同意（選單逐項檢查問題 4）：側欄叫「競賽／獎狀」，沒有獎狀照片的競賽紀錄也要在這頁看得到
     competitions = (Portfolio.active().filter_by(student_id=user.id, category="competition")
                     .order_by(Portfolio.created_at.desc()).all())
+    # 顯示畫面：app/templates/student_awards.html
     return render_template("student_awards.html", user=user, gallery=award_gallery(user),
                            award_groups=award_cards(user), view=view, competitions=competitions,
                            record_state=portfolio_state)
@@ -2133,14 +2887,37 @@ def _owned_evidence_or_404(evidence_id):
     return evidence
 
 
+# ┌ 看佐證檔
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/evidence/<int:evidence_id>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、使用者帳號（User）
+# │ 主要規則在：app/services/portfolio_service.py 的 owned_portfolio()、app/services/storage_service.py 的 exists()、app/services/storage_service.py 的 local_path()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-43 看佐證檔｜程式
 @student_bp.get("/student/evidence/<int:evidence_id>")
 @role_required("student")
 def evidence_download(evidence_id):
     evidence = _owned_evidence_or_404(evidence_id)
+    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_file(storage_service.local_path(evidence.file_path).resolve(), as_attachment=True,
                      download_name=evidence.display_name)
 
 
+# ┌ 看佐證檔（直接顯示）
+# │ 這是什麼：使用者打開就會看到的頁面；在瀏覽器直接顯示圖片或 PDF（規則見 services/file_preview.py）。
+# │ 網址：GET /student/evidence/<int:evidence_id>/view
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、使用者帳號（User）
+# │ 主要規則在：app/services/file_preview.py 的 inline_file()、app/services/portfolio_service.py 的 owned_portfolio()、app/services/storage_service.py 的 exists()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-44 看佐證檔（直接顯示）｜程式
 @student_bp.get("/student/evidence/<int:evidence_id>/view")
 @role_required("student")
 def evidence_view(evidence_id):
@@ -2149,28 +2926,47 @@ def evidence_view(evidence_id):
     return inline_file(evidence.file_path, evidence.display_name)
 
 
+# ┌ 送出動作：按下「刪除」類按鈕後的處理（屬於「看佐證檔（直接顯示）」頁面上的按鈕或表單；函式名 evidence_delete）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/evidence/<int:evidence_id>/delete
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/portfolio_service.py 的 owned_portfolio()、app/services/review_snapshot_service.py 的 is_submitted()、app/services/storage_service.py 的 mark_deleted()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-44 看佐證檔（直接顯示）｜程式（送出動作）
 @student_bp.post("/student/evidence/<int:evidence_id>/delete")
 @role_required("student")
 def evidence_delete(evidence_id):
     user = get_current_user()
     evidence = db.session.get(PortfolioEvidence, evidence_id)
     if not evidence or evidence.deleted_at:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     portfolio = owned_portfolio(evidence.portfolio_id, user)
     if review_snapshot_service.is_submitted(portfolio):
         audit_service.record(user, "evidence.delete_blocked", "portfolio_evidence", evidence.id, commit=True)
+        # 處理完跳到「修改經歷」（S-38）
         return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, locked=1))
     evidence.deleted_at = datetime.now(timezone.utc)  # 只標記，資料列保留（規格 M10）
     project_link = portfolio.category in PROJECT_LIKE and bool(evidence.external_url)
     if project_link:
         portfolio.status = "draft"  # 和新增連結一樣：作品內容變了，要學生重新確認
     audit_service.record(user, "evidence.delete", "portfolio_evidence", evidence.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     if evidence.file_path:
         storage_service.mark_deleted(evidence.file_path, reason="student_deleted_evidence")
     if project_link:
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash(f"已移除「{evidence.display_name}」連結；請確認作品內容後再按確認。")
+        # 處理完跳到「修改經歷」（S-38）
         return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
+    # 處理完跳到「修改經歷」（S-38）
     return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id))
 
 
@@ -2230,6 +3026,20 @@ def _back_after_target_add(program_id, message):
 
 
 # 探索頁合併目標清單、地區與招生篩選；校系版本由後端選取。
+# ┌ 目標校系
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：POST /student/targets；GET /student/targets
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_targets.html、app/templates/student_blocked.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、學校（School）、學生升學目標（StudentTarget）……
+# │ 主要規則在：app/services/admission_links.py 的 admission_links()、app/services/admission_links.py 的 load_school_links()、app/services/admission_schedule.py 的 channel_label()、app/services/admission_service.py 的 published_programs()、app/services/admission_year_notice.py 的 year_notice()、app/services/audit_service.py 的 record()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_targets.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-45 目標校系｜程式
 @student_bp.get("/student/targets")
 @student_bp.post("/student/targets")
 @role_required("student")
@@ -2240,6 +3050,7 @@ def target_list():
         try:
             program = _published_program_or_404(int(request.form.get("program_id", "")))
         except ValueError:
+            # 送來的資料格式不對，顯示錯誤（400）
             abort(400)
         reason = student_rules.grade_block_reason(user)
         if reason:
@@ -2256,6 +3067,7 @@ def target_list():
                 return _back_after_target_add(program.id, f"「{name}」已經在{where}裡。")
             db.session.add(StudentTarget(student_id=user.id, rule_version_id=program.id, is_favorite=True))
             audit_service.record(user, "student_target.favorite", "admission_program", program.id)
+            # 到這一行才真的存進資料庫（前面都只是準備）
             db.session.commit()
             return _back_after_target_add(program.id, f"已加入收藏：{name}。收藏不限數量，想送導師審再加入志願序。")
         if existing and not existing.is_favorite:
@@ -2280,6 +3092,7 @@ def target_list():
             return _back_after_target_add(program.id, f"已加入志願序（第 {len(formal) + 1} 志願）：{name}。")
         if request.form.get("from") in {"favorites", "preferences"}:
             db.session.rollback()
+            # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
             flash(error, "error")
             return redirect(url_for(f"student.{request.form['from']}_page"))
         db.session.rollback()
@@ -2487,6 +3300,19 @@ def target_list():
     ), (409 if error else 200)
 
 
+# ┌ 升學路線比較
+# │ 這是什麼：使用者打開就會看到的頁面；B19、B20：二技、插大、統測進四技三條路並排比較，附法條與官方出處。
+# │ 網址：GET /student/pathways
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_pathways.html
+# │ 主要規則在：app/services/pathways.py 的 build_pathways()、app/services/pathways.py 的 default_status()、app/services/student_rules.py 的 grade_of()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_pathways.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-46 升學路線比較｜程式
 @student_bp.get("/student/pathways")
 @role_required("student")
 def pathways():
@@ -2494,6 +3320,7 @@ def pathways():
     from app.services import pathways as pathway_content
 
     user = get_current_user()
+    # 顯示畫面：app/templates/student_pathways.html
     return render_template(
         "student_pathways.html",
         user=user,
@@ -2514,6 +3341,20 @@ def _own_transfer_plan(user, plan_id):
     return plan
 
 
+# ┌ 插大準備
+# │ 這是什麼：使用者打開就會看到的頁面；B18 插大準備：學生自填目標校系、簡章、考科與日期，依考期倒數與考科進度算準備度。
+# │ 網址：POST /student/transfer-plans；GET /student/transfer-plans
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_transfer_plans.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學校（School）、轉學考計畫（TransferPlan）、轉學考準備科目（TransferPlanSubject）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/school_directory.py 的 by_name()、app/services/transfer_plan.py 的 apply_subjects()、app/services/transfer_plan.py 的 example_schools()、app/services/transfer_plan.py 的 parse_plan_form()、app/services/transfer_plan.py 的 readiness()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_transfer_plans.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-47 插大準備｜程式
 @student_bp.get("/student/transfer-plans")
 @student_bp.post("/student/transfer-plans")
 @role_required("student")
@@ -2535,10 +3376,13 @@ def transfer_plans():
             db.session.add(plan)
             db.session.flush()
             audit_service.record(user, "transfer_plan.add", "transfer_plan", plan.id)
+            # 到這一行才真的存進資料庫（前面都只是準備）
             db.session.commit()
+            # 處理完跳到「插大準備」（S-47）
             return redirect(url_for("student.transfer_plans", _anchor=f"plan-{plan.id}"))
     rows = TransferPlan.query.filter_by(student_id=user.id).order_by(TransferPlan.exam_date.is_(None),
                                                                       TransferPlan.exam_date, TransferPlan.id).all()
+    # 顯示畫面：app/templates/student_transfer_plans.html
     return render_template(
         "student_transfer_plans.html",
         user=user,
@@ -2551,6 +3395,19 @@ def transfer_plans():
     )
 
 
+# ┌ 送出動作：按下「更新」類按鈕後的處理（屬於「插大準備」頁面上的按鈕或表單；函式名 transfer_plan_update）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/transfer-plans/<int:plan_id>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、轉學考計畫（TransferPlan）、轉學考準備科目（TransferPlanSubject）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/transfer_plan.py 的 apply_subjects()、app/services/transfer_plan.py 的 parse_plan_form()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-47 插大準備｜程式（送出動作）
 @student_bp.post("/student/transfer-plans/<int:plan_id>")
 @role_required("student")
 def transfer_plan_update(plan_id):
@@ -2561,17 +3418,34 @@ def transfer_plan_update(plan_id):
     try:
         fields, names = tp.parse_plan_form(request.form, plan)
     except tp.PlanFormError as exc:
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash(str(exc), "error")
+        # 處理完跳到「插大準備」（S-47）
         return redirect(url_for("student.transfer_plans", _anchor=f"plan-{plan.id}"))
     for key, value in fields.items():
         setattr(plan, key, value)
     tp.apply_subjects(plan, names)
     plan.updated_by_id = user.id
     audit_service.record(user, "transfer_plan.update", "transfer_plan", plan.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「插大準備」（S-47）
     return redirect(url_for("student.transfer_plans", _anchor=f"plan-{plan.id}"))
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「插大準備」頁面上的按鈕或表單；函式名 transfer_plan_progress）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/transfer-plans/<int:plan_id>/progress
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：轉學考計畫（TransferPlan）
+# │ 主要規則在：app/services/transfer_plan.py 的 clamp_progress()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-47 插大準備｜程式（送出動作）
 @student_bp.post("/student/transfer-plans/<int:plan_id>/progress")
 @role_required("student")
 def transfer_plan_progress(plan_id):
@@ -2584,10 +3458,25 @@ def transfer_plan_progress(plan_id):
         if key in request.form:
             subject.progress = clamp_progress(request.form[key])
     plan.updated_by_id = user.id
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「插大準備」（S-47）
     return redirect(url_for("student.transfer_plans", _anchor=f"plan-{plan.id}"))
 
 
+# ┌ 送出動作：按下「封存」類按鈕後的處理（屬於「插大準備」頁面上的按鈕或表單；函式名 transfer_plan_archive）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/transfer-plans/<int:plan_id>/archive
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、轉學考計畫（TransferPlan）
+# │ 主要規則在：app/services/audit_service.py 的 record()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-47 插大準備｜程式（送出動作）
 @student_bp.post("/student/transfer-plans/<int:plan_id>/archive")
 @role_required("student")
 def transfer_plan_archive(plan_id):
@@ -2595,10 +3484,26 @@ def transfer_plan_archive(plan_id):
     plan = _own_transfer_plan(user, plan_id)
     plan.archived = True
     audit_service.record(user, "transfer_plan.archive", "transfer_plan", plan.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「插大準備」（S-47）
     return redirect(url_for("student.transfer_plans"))
 
 
+# ┌ 推薦排序
+# │ 這是什麼：使用者打開就會看到的頁面；A3 媒合排序：校系依可不可報與準備度排成一張排行，點進去看細項（10-28 導師建議）。
+# │ 網址：GET /student/matching
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_matching.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、招生時程（AdmissionScheduleEvent）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、校系篩選選項（MatchFilterOption）、學習歷程成果（Portfolio）、學校（School）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/admission_service.py 的 published_programs()、app/services/admission_year_notice.py 的 year_notice()、app/services/filter_guard.py 的 reconcile()、app/services/matching_service.py 的 low_relation()、app/services/matching_service.py 的 rank_programs()、app/services/student_rules.py 的 can_rank_preferences()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_matching.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-48 推薦排序｜程式
 @student_bp.get("/student/matching")
 @role_required("student")
 def matching():
@@ -2669,6 +3574,7 @@ def matching():
                for key, options in filters.items()}
     rows = [row for row in rows if keep(row)]
     chart = "column" if request.args.get("chart") == "column" else "bar"
+    # 顯示畫面：app/templates/student_matching.html
     return render_template(
         "student_matching.html",
         user=user,
@@ -2696,6 +3602,20 @@ def matching():
     )
 
 
+# ┌ 排序細項整頁（手機用）
+# │ 這是什麼：使用者打開就會看到的頁面；排序細項整頁（手機用）：一律以登入者為準，不接受網址帶學生編號。
+# │ 網址：GET /student/matching/<int:program_id>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_matching_detail.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、招生時程（AdmissionScheduleEvent）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、學習歷程成果（Portfolio）、學校（School）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/matching_service.py 的 rank_programs()、app/services/student_rules.py 的 can_rank_preferences()、app/services/target_preferences.py 的 current()、app/services/transfer_exam.py 的 is_transfer()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_matching_detail.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-49 排序細項整頁（手機用）｜程式
 @student_bp.get("/student/matching/<int:program_id>")
 @role_required("student")
 def matching_detail(program_id):
@@ -2706,6 +3626,7 @@ def matching_detail(program_id):
     selected = {t.rule_version_id for t in StudentTarget.query.filter_by(student_id=user.id).all()}
     upcoming = (row["schedule"] or {}).get("next")
     days_left = (upcoming["start"].date() - date.today()).days if upcoming and upcoming.get("start") else None
+    # 顯示畫面：app/templates/student_matching_detail.html
     return render_template(
         "student_matching_detail.html",
         user=user,
@@ -2720,6 +3641,20 @@ def matching_detail(program_id):
     )
 
 
+# ┌ 升學時程
+# │ 這是什麼：使用者打開就會看到的頁面；招生時程：二技技優甄審的全國日程，以及每個目標校系該看哪裡。
+# │ 網址：GET /student/schedule
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_schedule.html
+# │ 讀寫的資料表：招生時程（AdmissionScheduleEvent）、公告（Announcement）、學校（School）、學生行事曆（StudentCalendarEvent）、學生升學目標（StudentTarget）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/admission_links.py 的 admission_links()、app/services/admission_links.py 的 load_school_links()、app/services/admission_schedule.py 的 channel_label()、app/services/admission_schedule.py 的 latest_timeline()、app/services/admission_schedule.py 的 timeline()、app/services/calendar_feed.py 的 collect_events()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_schedule.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-50 升學時程｜程式
 @student_bp.get("/student/schedule")
 @role_required("student")
 def schedule():
@@ -2810,6 +3745,19 @@ def _calendar_error(error, event_id=None, target_id=None, day=None):
                             _anchor=anchor, **filter_args))
 
 
+# ┌ 送出動作：按下「儲存」類按鈕後的處理（屬於「Google 行事曆授權回來」頁面上的按鈕或表單；函式名 calendar_event_save）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/calendar/events/<int:event_id>；POST /student/calendar/events
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學生行事曆（StudentCalendarEvent）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/student_calendar.py 的 event_query()、app/services/student_calendar.py 的 fields()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-51 Google 行事曆授權回來｜程式（送出動作）
 @student_bp.post("/student/calendar/events")
 @student_bp.post("/student/calendar/events/<int:event_id>")
 @role_required("student")
@@ -2834,11 +3782,26 @@ def calendar_event_save(event_id=None):
             setattr(row, key, value)
     db.session.flush()
     audit_service.record(user, "calendar.event_save", "student_calendar_event", row.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash("已儲存行程。")
     return _calendar_redirect(row.day)
 
 
+# ┌ 送出動作：各校自訂的日期（報名截止、面試日…）：填在目標校系下面，同時出現在月曆。（屬於「升學時程」頁面上的按鈕或表單；函式名 target_date_save）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/schedule/targets/<int:target_id>/dates
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學生行事曆（StudentCalendarEvent）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/student_calendar.py 的 target_fields()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-50 升學時程｜程式（送出動作）
 @student_bp.post("/student/schedule/targets/<int:target_id>/dates")
 @role_required("student")
 def target_date_save(target_id):
@@ -2858,11 +3821,26 @@ def target_date_save(target_id):
     db.session.add(row)
     db.session.flush()
     audit_service.record(user, "calendar.event_save", "student_calendar_event", row.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash("已加入月曆。")
     return _calendar_redirect(row.day)
 
 
+# ┌ 送出動作：按下「刪除」類按鈕後的處理（屬於「Google 行事曆授權回來」頁面上的按鈕或表單；函式名 calendar_event_delete）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/calendar/events/<int:event_id>/delete
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、學生行事曆（StudentCalendarEvent）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/student_calendar.py 的 event_query()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-51 Google 行事曆授權回來｜程式（送出動作）
 @student_bp.post("/student/calendar/events/<int:event_id>/delete")
 @role_required("student")
 def calendar_event_delete(event_id):
@@ -2873,22 +3851,48 @@ def calendar_event_delete(event_id):
     day = row.day
     audit_service.record(user, "calendar.event_delete", "student_calendar_event", row.id)
     db.session.delete(row)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash("已刪除行程。")
     return _calendar_redirect(day)
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「Google 行事曆授權回來」頁面上的按鈕或表單；函式名 calendar_google）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/calendar/google
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 主要規則在：app/services/google_calendar_export.py 的 authorization_url()、app/services/google_calendar_export.py 的 configured()、app/services/school_google_login.py 的 new_state()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-51 Google 行事曆授權回來｜程式（送出動作）
 @student_bp.post("/student/calendar/google")
 @role_required("student")
 def calendar_google():
     from app.services import google_calendar_export, school_google_login
     if not google_calendar_export.configured(current_app.config):
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     state = school_google_login.new_state()
     session["calendar_google_state"] = [state, get_current_user().id, int(datetime.now(timezone.utc).timestamp())]
     return redirect(google_calendar_export.authorization_url(current_app.config, state))
 
 
+# ┌ Google 行事曆授權回來
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /student/calendar/google/callback
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生時程（AdmissionScheduleEvent）、公告（Announcement）、學生行事曆（StudentCalendarEvent）、學生升學目標（StudentTarget）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/google_calendar_export.py 的 configured()、app/services/google_calendar_export.py 的 exchange_code()、app/services/google_calendar_export.py 的 sync_events()、app/services/student_calendar.py 的 all_events()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-51 Google 行事曆授權回來｜程式
 @student_bp.get("/student/calendar/google/callback")
 @role_required("student")
 def calendar_google_callback():
@@ -2902,6 +3906,7 @@ def calendar_google_callback():
     if (not google_calendar_export.configured(current_app.config) or not pending or pending[1] != user.id
             or not state.isascii() or not compare_digest(pending[0], state)
             or datetime.now(timezone.utc).timestamp() - pending[2] > 600):
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash("Google 日曆授權已失效，請重新開始。", "warning")
         return redirect(destination)
     code = request.args.get("code")
@@ -2919,6 +3924,17 @@ def calendar_google_callback():
     return redirect(destination)
 
 
+# ┌ 下載行事曆檔
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /student/calendar/download
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生時程（AdmissionScheduleEvent）、學生升學目標（StudentTarget）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/calendar_feed.py 的 build_ics()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-52 下載行事曆檔｜程式
 @student_bp.get("/student/calendar/download")
 @role_required("student")
 def calendar_download():
@@ -2927,6 +3943,19 @@ def calendar_download():
         "Content-Disposition": 'attachment; filename="schedule.ics"', "Cache-Control": "no-store"})
 
 
+# ┌ 送出動作：重設行事曆訂閱網址（網址外流時用）；舊網址立刻失效。（屬於「Google 行事曆授權回來」頁面上的按鈕或表單；函式名 calendar_reset）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/calendar/reset
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/calendar_feed.py 的 reset_token()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-51 Google 行事曆授權回來｜程式（送出動作）
 @student_bp.post("/student/calendar/reset")
 @role_required("student")
 def calendar_reset():
@@ -2935,10 +3964,20 @@ def calendar_reset():
     user = get_current_user()
     calendar_feed.reset_token(user)
     audit_service.record(user, "calendar.reset", "user", user.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return redirect(url_for("student.schedule") + "#calendar")
 
 
+# ┌ 行事曆訂閱檔
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）；行事曆訂閱（不用登入，靠私密網址）。Google 日曆伺服器會定期來抓。
+# │ 網址：GET /calendar/<token>.ics
+# │ 讀寫的資料表：招生時程（AdmissionScheduleEvent）、學生升學目標（StudentTarget）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/calendar_feed.py 的 build_ics()、app/services/calendar_feed.py 的 find_student()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-36 行事曆訂閱檔｜程式
 @student_bp.get("/calendar/<token>.ics")
 def calendar_ics(token):
     """行事曆訂閱（不用登入，靠私密網址）。Google 日曆伺服器會定期來抓。"""
@@ -2956,18 +3995,34 @@ def calendar_ics(token):
     )
 
 
+# ┌ 送出動作：升學 Agent：排序校系，並為已選的目標校系準備自傳草稿。背景執行，結果頁邊做邊顯示每一步。（屬於「AI 工作結果」頁面上的按鈕或表單；函式名 agent_advise）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/agent/advise
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、招生時程（AdmissionScheduleEvent）、AI 代理工作（AgentTask）、AI 每日用量（AiDailyUsage）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、學習歷程成果（Portfolio）、學校（School）……
+# │ 主要規則在：app/services/agent_advisor.py 的 start_advisor()、app/services/ai_catalog.py 的 enabled()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-53 AI 工作結果｜程式（送出動作）
 @student_bp.post("/student/agent/advise")
 @role_required("student")
 def agent_advise():
     """升學 Agent：排序校系，並為已選的目標校系準備自傳草稿。背景執行，結果頁邊做邊顯示每一步。"""
     from app.services.agent_advisor import start_advisor
     if not ai_catalog_enabled("student_agent"):  # G-F8：管理員關閉時回到原本的頁面並顯示同一句說明
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash("管理員已關閉這項 AI 功能。", "warning")
+        # 處理完跳到「推薦排序」（S-48）
         return redirect(url_for("student.matching"))
     config = current_app.config
     # 測試與 5013 記憶體展示站（所有請求共用一條 SQLite 連線）照舊同步執行
     background = config.get("AGENT_BACKGROUND", not (current_app.testing or config.get("LOCAL_DEMO_MODE")))
     task_id = start_advisor(get_current_user(), background=background)
+    # 處理完跳到「AI 工作結果」（S-53）
     return redirect(url_for("student.agent_run", task_id=task_id))
 
 
@@ -2978,23 +4033,63 @@ def _own_agent_task(task_id):
     return task
 
 
+# ┌ AI 工作結果
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/agent/runs/<int:task_id>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_agent_run.html
+# │ 讀寫的資料表：AI 代理工作（AgentTask）
+# │ 主要規則在：app/services/agent_engine.py 的 expire_if_stale()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_agent_run.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-53 AI 工作結果｜程式
 @student_bp.get("/student/agent/runs/<int:task_id>")
 @role_required("student")
 def agent_run(task_id):
     from app.services.agent_advisor import TOOL_LINEUP
     from app.services.agent_engine import expire_if_stale
     task = expire_if_stale(_own_agent_task(task_id))
+    # 顯示畫面：app/templates/student_agent_run.html
     return render_template("student_agent_run.html", user=get_current_user(), task=task, run=task.result_json or {},
                            lineup=TOOL_LINEUP)
 
 
+# ┌ AI 工作進度查詢
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /student/agent/runs/<int:task_id>/progress
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：AI 代理工作（AgentTask）
+# │ 主要規則在：app/services/agent_engine.py 的 progress()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-54 AI 工作進度查詢｜程式
 @student_bp.get("/student/agent/runs/<int:task_id>/progress")
 @role_required("student")
 def agent_run_progress(task_id):
     from app.services.agent_engine import progress
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(progress(_own_agent_task(task_id)))
 
 
+# ┌ 送出動作：按下「儲存」類按鈕後的處理（屬於「備審資料」頁面上的按鈕或表單；函式名 target_preferences_save）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/targets/preferences
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、學生升學目標（StudentTarget）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/flow.py 的 safe_next()、app/services/student_rules.py 的 can_rank_preferences()、app/services/target_preferences.py 的 current()、app/services/target_preferences.py 的 lock()、app/services/target_preferences.py 的 rank()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-57 備審資料｜程式（送出動作）
 @student_bp.post("/student/targets/preferences")
 @role_required("student")
 def target_preferences_save():
@@ -3004,6 +4099,7 @@ def target_preferences_save():
     by_id = {row.rule_version_id: row for row in formal}
     if ((request.form.get("move") or request.form.get("reorder") == "1")
             and not student_rules.can_rank_preferences(user)):
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403, description="目前還不能排志願序。")
     try:
         ordered = [int(value) for value in request.form.getlist("program_id")]
@@ -3026,9 +4122,11 @@ def target_preferences_save():
     resolving = len(formal) > target_preferences.LIMIT
     reorder = request.form.get("reorder") == "1"
     if reorder and (resolving or distinct != by_id.keys()):
+        # 中斷並顯示錯誤代碼 409
         abort(409)
     if (not ordered or len(ordered) > target_preferences.LIMIT or len(ordered) != len(distinct)
             or not distinct <= by_id.keys() or (not resolving and distinct != by_id.keys())):
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400)
     for program_id in by_id.keys() - distinct:
         # 12-02：沒選進志願序的改成收藏（不刪除），已產生的備審與自傳保留成歷史
@@ -3037,19 +4135,35 @@ def target_preferences_save():
     target_preferences.rank([by_id[program_id] for program_id in ordered])
     audit_service.record(user, "student_target.preferences", "user", user.id,
                          detail={"program_ids": ordered})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     if reorder:
+        # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
         return jsonify(saved=True)
     back = safe_next(request.form.get("next"))
     if request.form.get("move"):
         # 12-02 第四輪走查：往上移／往下移後整頁重載，手機跳回頁首、也沒有訊息。回到移動的那一列並說明新的名次
         moved = by_id[int(request.form.get("move_id"))]
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash(f"已把「{moved.program.school_name}」移到第 {ordered.index(moved.rule_version_id) + 1} 志願。")
         if back and "#" not in back:
             back += f"#pref-{moved.rule_version_id}"
     return redirect(back or url_for("student.target_list", _anchor="my-targets"))
 
 
+# ┌ 送出動作：按下「移除」類按鈕後的處理（屬於「備審資料下載 Word」頁面上的按鈕或表單；函式名 target_remove）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/targets/<int:program_id>/remove
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、學生升學目標（StudentTarget）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/flow.py 的 safe_next()、app/services/target_preferences.py 的 current()、app/services/target_preferences.py 的 lock()、app/services/target_preferences.py 的 rank()、app/services/target_preferences.py 的 rows()……
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-59 備審資料下載 Word｜程式（送出動作）
 @student_bp.post("/student/targets/<int:program_id>/remove")
 @role_required("student")
 def target_remove(program_id):
@@ -3070,20 +4184,37 @@ def target_remove(program_id):
         # 12-01 走查：取消後原本什麼都沒說；可以再加回來，所以不跳確認，但要告訴學生做了什麼、怎麼反悔
         name = f"{target.program.school_name} {target.program.department_name}"
         if favorite:
+            # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
             flash(f"已移除收藏「{name}」。要加回來，在校系清單按「加入收藏」。")
         elif track == "transfer":
             flash(f"已取消插大目標「{name}」。要加回來，在校系清單按「加入插大目標」。")
         else:
             flash(f"已從志願序移除「{name}」。已經產生的備審與自傳會保留成歷史紀錄，但不能再送導師審。")
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     back = safe_next(request.form.get("next"))
     if back:
         return redirect(back)
     if favorite:
+        # 處理完跳到「收藏」（S-56）
         return redirect(url_for("student.favorites_page"))
+    # 處理完跳到「目標校系」（S-45）
     return redirect(url_for("student.target_list", track=track))
 
 
+# ┌ 送出動作：志願序 → 收藏（12-02）：已產生的備審與自傳保留成歷史，但不能再送導師審。（屬於「備審資料下載 Word」頁面上的按鈕或表單；函式名 target_to_favorite）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/targets/<int:program_id>/to-favorite
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、學生升學目標（StudentTarget）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/flow.py 的 safe_next()、app/services/target_preferences.py 的 current()、app/services/target_preferences.py 的 lock()、app/services/target_preferences.py 的 rank()、app/services/target_preferences.py 的 rows()……
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-59 備審資料下載 Word｜程式（送出動作）
 @student_bp.post("/student/targets/<int:program_id>/to-favorite")
 @role_required("student")
 def target_to_favorite(program_id):
@@ -3093,6 +4224,7 @@ def target_to_favorite(program_id):
     targets = target_preferences.rows(user, locked=True)
     target = next((row for row in targets if row.rule_version_id == program_id), None)
     if not target or is_transfer(target.program):
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if not target.is_favorite:
         formal = target_preferences.current(user, targets=targets)
@@ -3100,8 +4232,10 @@ def target_to_favorite(program_id):
         target.preference_rank = None
         target_preferences.rank([row for row in formal if row is not target])
         audit_service.record(user, "student_target.to_favorite", "admission_program", program_id)
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash(f"已把「{target.program.school_name} {target.program.department_name}」移回收藏。"
               "已經產生的備審與自傳保留成歷史紀錄，看得到，但不能再送導師審。")
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     back = safe_next(request.form.get("next"))
     return redirect(back or url_for("student.preferences_page"))
@@ -3128,6 +4262,20 @@ def _bonus_estimate(user, program):
         return None
 
 
+# ┌ 志願序
+# │ 這是什麼：使用者打開就會看到的頁面；志願序頁（12-02 使用者定案）：二技最多 5 所、可排序，只有這裡的學校能產生備審與自傳、送導師。
+# │ 網址：GET /student/preferences
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_preferences.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、技優招生類別與職類相關程度對照（AdmissionSkillRelevance）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/gap_service.py 的 analyze_gap()、app/services/gap_service.py 的 student_evidence()、app/services/journey_service.py 的 build_journey()、app/services/package_service.py 的 latest_review()、app/services/target_preferences.py 的 current()、app/services/target_preferences.py 的 favorites()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_preferences.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-55 志願序｜程式
 @student_bp.get("/student/preferences")
 @role_required("student")
 def preferences_page():
@@ -3135,6 +4283,7 @@ def preferences_page():
     user = get_current_user()
     formal = target_preferences.current(user)
     favorites = target_preferences.favorites(user)
+    # 顯示畫面：app/templates/student_preferences.html
     return render_template(
         "student_preferences.html", user=user, mode="preferences",
         rows=_list_page_rows(user, formal), preference_count=len(formal), favorite_count=len(favorites),
@@ -3143,6 +4292,20 @@ def preferences_page():
     )
 
 
+# ┌ 收藏
+# │ 這是什麼：使用者打開就會看到的頁面；收藏頁（12-02 使用者定案）：像按愛心，不設上限，只代表喜歡、想看看。
+# │ 網址：GET /student/favorites
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_preferences.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、技優招生類別與職類相關程度對照（AdmissionSkillRelevance）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/gap_service.py 的 analyze_gap()、app/services/gap_service.py 的 student_evidence()、app/services/journey_service.py 的 build_journey()、app/services/package_service.py 的 latest_review()、app/services/target_preferences.py 的 current()、app/services/target_preferences.py 的 favorites()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_preferences.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-56 收藏｜程式
 @student_bp.get("/student/favorites")
 @role_required("student")
 def favorites_page():
@@ -3150,6 +4313,7 @@ def favorites_page():
     user = get_current_user()
     formal = target_preferences.current(user)
     favorites = target_preferences.favorites(user)
+    # 顯示畫面：app/templates/student_preferences.html
     return render_template(
         "student_preferences.html", user=user, mode="favorites",
         rows=_list_page_rows(user, favorites), preference_count=len(formal), favorite_count=len(favorites),
@@ -3159,6 +4323,20 @@ def favorites_page():
 
 
 # 用目標校系的要求比對學生的材料，提供備審準備提示。
+# ┌ 備審資料
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/targets/<int:program_id>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_gap.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、技優招生類別與職類相關程度對照（AdmissionSkillRelevance）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、原始文件（SourceDocument）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/admission_required_forms.py 的 required_forms()、app/services/autobiography_service.py 的 custom_contents()、app/services/autobiography_service.py 的 latest_draft()、app/services/backup_email.py 的 recipients()、app/services/email_notify.py 的 smtp_ready()、app/services/gap_checklist.py 的 download_checklist()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_gap.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-57 備審資料｜程式
 @student_bp.get("/student/targets/<int:program_id>")
 @role_required("student")
 def target_gap(program_id):
@@ -3169,6 +4347,7 @@ def target_gap(program_id):
     gap = analyze_gap(user, program, journey)
     review = latest_review(user, program)
     autobiography = autobiography_service.latest_draft(user, program)
+    # 顯示畫面：app/templates/student_gap.html
     return render_template(
         "student_gap.html",
         user=user,
@@ -3196,6 +4375,21 @@ def target_gap(program_id):
 
 
 # 依這次送出的內容建立審查紀錄，供導師回看對應版本。
+# ┌ 送出動作：按下「審閱」類按鈕後的處理（屬於「備審資料下載 Word」頁面上的按鈕或表單；函式名 target_request_review）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/targets/<int:program_id>/review
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_blocked.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、通知（Notification）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）……
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/review_snapshot_service.py 的 request_review()、app/services/review_snapshot_service.py 的 review_recipients()、app/services/review_snapshot_service.py 的 unchanged_since_revision()、app/services/student_rules.py 的 review_block_reason()、app/services/target_preferences.py 的 formal_error()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_blocked.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-59 備審資料下載 Word｜程式（送出動作）
 @student_bp.post("/student/targets/<int:program_id>/review")
 @role_required("student")
 def target_request_review(program_id):
@@ -3214,16 +4408,32 @@ def target_request_review(program_id):
         audit_service.record(user, "package_review.resend_unchanged_blocked", "admission_program", program.id,
                              commit=True)
         if back_to_bio:
+            # 處理完跳到「寫自傳」（S-67）
             return redirect(url_for("student.autobiography", program_id=program.id, unchanged=1, _anchor="review-track"))
+        # 處理完跳到「備審資料」（S-57）
         return redirect(url_for("student.target_gap", program_id=program.id, unchanged=1, _anchor="review"))
     review_snapshot_service.request_review(user, program)
     no_teacher = 1 if not review_snapshot_service.review_recipients(user) else None  # 延畢生看科主任
     if back_to_bio:
+        # 處理完跳到「寫自傳」（S-67）
         return redirect(url_for("student.autobiography", program_id=program.id, sent=1, no_teacher=no_teacher,
                                 _anchor="review-track"))
+    # 處理完跳到「備審資料」（S-57）
     return redirect(url_for("student.target_gap", program_id=program.id, sent=1, no_teacher=no_teacher))
 
 
+# ┌ 導師確認結果
+# │ 這是什麼：使用者打開就會看到的頁面；已取消目標時仍可看自己收到的導師結果。
+# │ 網址：GET /student/package-reviews/<int:review_id>/result
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_review_result.html
+# │ 讀寫的資料表：備審審查紀錄（PackageReview）、學生升學目標（StudentTarget）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_review_result.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-58 導師確認結果｜程式
 @student_bp.get("/student/package-reviews/<int:review_id>/result")
 @role_required("student")
 def package_review_result(review_id):
@@ -3231,13 +4441,30 @@ def package_review_result(review_id):
     user = get_current_user()
     review = db.session.get(PackageReview, review_id)
     if not review or review.student_id != user.id:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if StudentTarget.query.filter_by(student_id=user.id, rule_version_id=review.rule_version_id).first():
+        # 處理完跳到「備審資料」（S-57）
         return redirect(url_for("student.target_gap", program_id=review.rule_version_id, _anchor="review"))
+    # 顯示畫面：app/templates/student_review_result.html
     return render_template("student_review_result.html", user=user, review=review)
 
 
 # 由目前可用的備審資料產生 Word，所帶審查狀態依當下紀錄決定。
+# ┌ 備審資料下載 Word
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /student/targets/<int:program_id>/package.docx
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_blocked.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、課程與畢業規則（CourseRule）、證照成果（CredentialRecord）、課程規劃科目（CurriculumCourse）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）……
+# │ 主要規則在：app/services/package_service.py 的 build_package_docx()、app/services/target_preferences.py 的 formal_error()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_blocked.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-59 備審資料下載 Word｜程式
 @student_bp.get("/student/targets/<int:program_id>/package.docx")
 @role_required("student")
 def target_package(program_id):
@@ -3246,6 +4473,7 @@ def target_package(program_id):
     reason = target_preferences.formal_error(user, program)  # 12-02：只有志願序能產生備審
     if reason:
         return _blocked(user, reason)
+    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_file(
         build_package_docx(user, program),
         as_attachment=True,
@@ -3269,6 +4497,20 @@ PACKAGE_MAIL_DAILY_LIMIT = 5  # 每位學生每天最多寄幾次備審打包
 PACKAGE_MAIL_SUBJECT = "【資管科學習歷程】你的備審資料打包"
 
 
+# ┌ 備審資料打包 ZIP
+# │ 這是什麼：使用者打開就會看到的頁面；一鍵打包：備審 Word、自傳、已確認的原始檔與佐證，壓縮成一個檔下載。
+# │ 網址：GET /student/targets/<int:program_id>/package.zip
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_blocked.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、課程與畢業規則（CourseRule）、證照成果（CredentialRecord）、課程規劃科目（CurriculumCourse）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）……
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/package_zip.py 的 build_zip()、app/services/package_zip.py 的 download_name()、app/services/target_preferences.py 的 formal_error()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_blocked.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-60 備審資料打包 ZIP｜程式
 @student_bp.get("/student/targets/<int:program_id>/package.zip")
 @role_required("student")
 def target_package_zip(program_id):
@@ -3282,10 +4524,26 @@ def target_package_zip(program_id):
     data, manifest = package_zip.build_zip(user, program)
     audit_service.record(user, "package.zip_download", "admission_program", program.id,
                          detail={"files": len(manifest["included"]), "skipped": len(manifest["skipped"])}, commit=True)
+    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_file(data, as_attachment=True, download_name=package_zip.download_name(program),
                      mimetype="application/zip")
 
 
+# ┌ 送出動作：把打包寄到學生自己的學校信箱或已確認的備用信箱。太大就只寄下載連結（要登入才能下載）。（屬於「備審資料下載 Word」頁面上的按鈕或表單；函式名 target_package_send）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/targets/<int:program_id>/package/send
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_blocked.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、課程與畢業規則（CourseRule）、證照成果（CredentialRecord）、課程規劃科目（CurriculumCourse）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）……
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/backup_email.py 的 recipients()、app/services/email_notify.py 的 deliver()、app/services/email_notify.py 的 site_url()、app/services/package_zip.py 的 build_zip()、app/services/package_zip.py 的 download_name()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_blocked.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-59 備審資料下載 Word｜程式（送出動作）
 @student_bp.post("/student/targets/<int:program_id>/package/send")
 @role_required("student")
 def target_package_send(program_id):
@@ -3359,6 +4617,20 @@ def _exclusion_groups(user, targets):
     ]
 
 
+# ┌ 備審不放入的資料
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：POST /student/package-exclusions；GET /student/package-exclusions
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_package_exclusions.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/autobiography_service.py 的 credential_label()、app/services/package_exclusion.py 的 lock_state()、app/services/package_exclusion.py 的 portfolio_keys()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_package_exclusions.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-61 備審不放入的資料｜程式
 @student_bp.get("/student/package-exclusions")
 @student_bp.post("/student/package-exclusions")
 @role_required("student")
@@ -3371,10 +4643,12 @@ def package_exclusions():
     if request.method == "POST":
         kind = request.form.get("kind", "")
         if kind not in EXCLUSION_KINDS:
+            # 送來的資料格式不對，顯示錯誤（400）
             abort(400)
         label, model = EXCLUSION_KINDS[kind]
         record = db.session.get(model, request.form.get("record_id", type=int) or 0)
         if not record or record.student_id != user.id or getattr(record, "deleted_at", None):
+            # 找不到這筆資料，顯示「找不到」（404）
             abort(404)
         excluded = request.form.get("excluded") == "1"
         lock = package_exclusion.lock_state(targets, _exclusion_keys(kind, record))
@@ -3385,6 +4659,7 @@ def package_exclusions():
             record.excluded_from_package = excluded
             audit_service.record(user, "package_exclusion.set", model.__tablename__, record.id,
                                  detail={"excluded": excluded}, commit=True)
+            # 處理完跳到「備審不放入的資料」（S-61）
             return redirect(url_for("student.package_exclusions", saved=1,
                                     program_id=back_program.id if back_program else None))
     return render_template(
@@ -3630,6 +4905,19 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
     ), (409 if stale else status if error else 200)
 
 
+# ┌ 送出動作：實習履歷缺曠頁：讀查詢截圖（圖片或 PDF）預填各項時數。缺曠資料只在本機處理，不送外部 AI。（屬於「履歷帶入缺曠合計」頁面上的按鈕或表單；函式名 internship_resume_absence_read）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/internship-resume/absence/read
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：系統設定（SystemSetting）
+# │ 主要規則在：app/services/absence_reader.py 的 read_file()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-62 履歷帶入缺曠合計｜程式（送出動作）
 @student_bp.post("/student/internship-resume/absence/read")
 @role_required("student")
 def internship_resume_absence_read():
@@ -3642,9 +4930,21 @@ def internship_resume_absence_read():
         result = absence_reader.read_file(upload.filename, upload.read(absence_reader.MAX_IMAGE_BYTES + 1))
     except absence_reader.AbsenceReadError as exc:
         return jsonify(error=str(exc)), 422
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(result)
 
 
+# ┌ 履歷帶入缺曠合計
+# │ 這是什麼：使用者打開就會看到的頁面；用學生已確認的學期缺曠合計預填履歷表格；還沒有紀錄回傳 404。
+# │ 網址：GET /student/internship-resume/absence/saved
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：缺曠學期合計（AttendanceSummary）
+# │ 主要規則在：app/services/absence_reader.py 的 from_saved_records()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-62 履歷帶入缺曠合計｜程式
 @student_bp.get("/student/internship-resume/absence/saved")
 @role_required("student")
 def internship_resume_absence_saved():
@@ -3653,9 +4953,23 @@ def internship_resume_absence_saved():
     result = absence_reader.from_saved_records(get_current_user())
     if result is None:
         return jsonify(error="你還沒有已確認的缺曠合計，請先貼上截圖或到缺曠記錄頁登錄。"), 404
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(result)
 
 
+# ┌ 送出動作：實習履歷自傳一鍵生成：用學生勾選的已確認資料與他自己寫的字，整理成學校格式四段（只是預填，學生再改）。（屬於「看上傳的實習履歷」頁面上的按鈕或表單；函式名 internship_resume_bio_generate）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/internship-resume/bio/generate
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、原始文件（SourceDocument）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/ai_catalog.py 的 enabled()、app/services/audit_service.py 的 record()、app/services/internship_resume.py 的 build_options()、app/services/internship_resume.py 的 is_closed()、app/services/internship_resume.py 的 is_open()、app/services/internship_resume.py 的 read_choices()……
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-26 看上傳的實習履歷｜程式（送出動作）
 @student_bp.post("/student/internship-resume/bio/generate")
 @role_required("student")
 def internship_resume_bio_generate():
@@ -3677,9 +4991,24 @@ def internship_resume_bio_generate():
     result = resume_bio_ai.generate(user, choices)
     audit_service.record(user, "student.internship_resume_bio_generate", "user", user.id,
                          detail={"provider": result["provider"]}, commit=True)
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(result)
 
 
+# ┌ 備審 A4 預覽
+# │ 這是什麼：使用者打開就會看到的頁面；備審 A4 頁面預覽（可列印成 PDF）：封面、客製目錄、簡歷表、自傳、求學歷程…，順序依校系簡章加權。
+# │ 網址：GET /student/portfolio-view/<int:program_id>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_portfolio_view.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、自傳段落意見（AutobiographyComment）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）、使用者帳號（User）
+# │ 主要規則在：app/services/admission_required_forms.py 的 required_forms()、app/services/portfolio_view.py 的 build()、app/services/transfer_exam.py 的 is_transfer()、app/services/workbench_nav.py 的 next_stage()、app/services/workbench_nav.py 的 schools()、app/services/workbench_nav.py 的 stages()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_portfolio_view.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-63 備審 A4 預覽｜程式
 @student_bp.get("/student/portfolio-view/<int:program_id>")
 @role_required("student")
 def portfolio_view(program_id):
@@ -3688,7 +5017,9 @@ def portfolio_view(program_id):
     user = get_current_user()
     program, _targets = _autobiography_program(user, program_id)
     if not program:
+        # 處理完跳到「目標校系」（S-45）
         return redirect(url_for("student.target_list"))
+    # 顯示畫面：app/templates/student_portfolio_view.html
     return render_template("student_portfolio_view.html", user=user, program=program, data=view.build(user, program),
                            workbench=_workbench(user, program, "preview"),
                            word_url=url_for("student.target_package", program_id=program.id),
@@ -3707,6 +5038,20 @@ def _workbench(user, program, active):
             "batch_url": url_for("student.autobiography_batch", track=track) if len(schools) >= 2 else None}
 
 
+# ┌ 各校備審進度 ／ 各校備審進度
+# │ 這是什麼：使用者打開就會看到的頁面；備審工作台入口：帶校系就到該校系的第一個階段；沒帶校系先列各校備審進度。
+# │ 網址：GET /student/workbench/<int:program_id>；GET /student/workbench
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_workbench_list.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/target_preferences.py 的 display_rows()、app/services/workbench_nav.py 的 schools()、app/services/workbench_nav.py 的 stages()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_workbench_list.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-64 各校備審進度、S-65 各校備審進度｜程式
 @student_bp.get("/student/workbench")
 @student_bp.get("/student/workbench/<int:program_id>")
 @role_required("student")
@@ -3725,13 +5070,30 @@ def workbench(program_id=None):
             rows.append({**school, "track": "插大" if target_preferences.is_transfer(row.program) else "二技",
                          "stages": stage_list, "done": sum(1 for stage in stage_list if stage["state"] == "done"),
                          "next": next((stage for stage in stage_list if stage["state"] != "done"), None)})
+        # 顯示畫面：app/templates/student_workbench_list.html
         return render_template("student_workbench_list.html", user=user, rows=rows)
     if not schools:
+        # 處理完跳到「目標校系」（S-45）
         return redirect(url_for("student.target_list"))
     chosen = next((s for s in schools if s["program_id"] == program_id), schools[0])
+    # 處理完跳到「備審資料」（S-57）
     return redirect(url_for("student.target_gap", program_id=chosen["program_id"]))
 
 
+# ┌ 自傳總覽
+# │ 這是什麼：使用者打開就會看到的頁面；自傳總覽：先選要寫哪一所，或進批量生成勾選多所。只有一所時直接開那一所。
+# │ 網址：GET /student/autobiography/overview
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_autobiography_overview.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、學習歷程產出（LearningProfileOutput）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/autobiography_batch.py 的 target_programs()、app/services/autobiography_service.py 的 latest_draft()、app/services/transfer_exam.py 的 is_transfer()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_autobiography_overview.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式
 @student_bp.get("/student/autobiography/overview")
 @role_required("student")
 def autobiography_overview():
@@ -3739,8 +5101,10 @@ def autobiography_overview():
     user = get_current_user()
     targets = _target_programs_in_order(user)
     if not targets:
+        # 處理完跳到「目標校系」（S-45）
         return redirect(url_for("student.target_list"))
     if len(targets) == 1:
+        # 處理完跳到「寫自傳」（S-67）
         return redirect(url_for("student.autobiography", program_id=targets[0].id))
     groups = []
     for track, title in (("twotech", "二技"), ("transfer", "插大")):
@@ -3751,6 +5115,7 @@ def autobiography_overview():
                        "can_batch": len(programs) >= 2,
                        "cards": [{"program": p, "has_draft": autobiography_service.latest_draft(user, p) is not None,
                                   "url": url_for("student.autobiography", program_id=p.id)} for p in programs]})
+    # 顯示畫面：app/templates/student_autobiography_overview.html
     return render_template("student_autobiography_overview.html", user=user, groups=groups,
                            over_limit=not any(g["track"] == "twotech" for g in groups)
                            and any(not is_transfer(p) for p in targets))
@@ -3761,23 +5126,54 @@ def _target_programs_in_order(user):
             .order_by(StudentTarget.selected_at)]
 
 
+# ┌ 寫自傳
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/autobiography
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_autobiography.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、AI 每日用量（AiDailyUsage）、自傳段落意見（AutobiographyComment）、自傳修改建議（AutobiographySuggestion）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）……
+# │ 主要規則在：app/services/ai_catalog.py 的 enabled()、app/services/ai_data_service.py 的 modal_payload()、app/services/ai_data_service.py 的 overview()、app/services/ai_gateway.py 的 ready()、app/services/ai_quota_service.py 的 remaining()、app/services/autobiography_backup.py 的 status_label()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_autobiography.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-67 寫自傳｜程式
 @student_bp.get("/student/autobiography")
 @role_required("student")
 def autobiography():
     user = get_current_user()
     if not request.args.get("program_id", type=int) and len(_target_programs_in_order(user)) >= 2:
+        # 處理完跳到「自傳總覽」（S-66）
         return redirect(url_for("student.autobiography_overview"))
     program, targets = _autobiography_program(user, request.args.get("program_id", type=int))
     return _render_autobiography(user, program, targets)
 
 
 # 以表單內容與既有素材產生草稿，學生仍需核對並編修。
+# ┌ 送出動作：按下「產生」類按鈕後的處理（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_generate）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/generate
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_blocked.html、app/templates/student_autobiography.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、AI 每日用量（AiDailyUsage）、操作稽核紀錄（AuditLog）、自傳段落意見（AutobiographyComment）、自傳修改建議（AutobiographySuggestion）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）……
+# │ 主要規則在：app/services/ai_catalog.py 的 enabled()、app/services/ai_data_service.py 的 modal_payload()、app/services/ai_data_service.py 的 overview()、app/services/ai_gateway.py 的 ready()、app/services/ai_quota_service.py 的 consume()、app/services/ai_quota_service.py 的 remaining()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_blocked.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/generate")
 @role_required("student")
 def autobiography_generate():
     user = get_current_user()
     program, targets = _autobiography_program(user, request.form.get("program_id", type=int))
     if not program:
+        # 處理完跳到「目標校系」（S-45）
         return redirect(url_for("student.target_list"))
     reason = student_rules.autobiography_block_reason(user) or target_preferences.formal_error(user, program)
     if reason:  # 12-02 收藏與志願序：只有志願序能產生自傳（自傳路由只改這一行）
@@ -3809,11 +5205,26 @@ def autobiography_generate():
         own_key = None
     from app.routes.google_docs import auto_create_after_generate
     auto_created = auto_create_after_generate(user, output)  # 學生已連過 Google 就自動放一份到他的雲端硬碟
+    # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for("student.autobiography", program_id=program.id,
                             used_own_key=1 if used_own_key else None,
                             google="auto_created" if auto_created else None))
 
 
+# ┌ 批次生成自傳草稿
+# │ 這是什麼：使用者打開就會看到的頁面；列出可優先生成草稿的志願，學生勾選後再開始。
+# │ 網址：GET /student/autobiography/batch
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_autobiography_batch.html、app/templates/student_blocked.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）
+# │ 主要規則在：app/services/autobiography_batch.py 的 target_programs()、app/services/student_rules.py 的 autobiography_block_reason()、app/services/transfer_exam.py 的 is_transfer()、app/services/workbench_nav.py 的 next_stage()、app/services/workbench_nav.py 的 schools()、app/services/workbench_nav.py 的 stages()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_autobiography_batch.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-68 批次生成自傳草稿｜程式
 @student_bp.get("/student/autobiography/batch")
 @role_required("student")
 def autobiography_batch():
@@ -3822,10 +5233,12 @@ def autobiography_batch():
     track = "transfer" if request.args.get("track") == "transfer" else "twotech"
     programs = autobiography_batch_service.target_programs(user, track)
     if not programs:
+        # 處理完跳到「目標校系」（S-45）
         return redirect(url_for("student.target_list", track=track, _anchor="my-targets"))
     reason = student_rules.autobiography_block_reason(user)
     if reason:
         return _blocked(user, reason)
+    # 顯示畫面：app/templates/student_autobiography_batch.html
     return render_template(
         "student_autobiography_batch.html", user=user, workbench=_workbench(user, programs[0], None),
         targets=[{"program_id": p.id, "school_name": p.school_name, "department_name": p.department_name}
@@ -3838,6 +5251,19 @@ def autobiography_batch():
     )
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「自傳批次產生進度查詢」頁面上的按鈕或表單；函式名 autobiography_batch_start）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/batch/start
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、AI 每日用量（AiDailyUsage）、操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、學習歷程成果（Portfolio）、學生基本資料（StudentProfile）、學生升學目標（StudentTarget）、系統設定（SystemSetting）……
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/autobiography_batch.py 的 start()、app/services/autobiography_batch.py 的 target_programs()、app/services/student_rules.py 的 autobiography_block_reason()、app/services/target_preferences.py 的 lock()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-69 自傳批次產生進度查詢｜程式（送出動作）
 @student_bp.post("/student/autobiography/batch/start")
 @role_required("student")
 def autobiography_batch_start():
@@ -3863,18 +5289,44 @@ def autobiography_batch_start():
                                                inline=bool(current_app.config.get("TESTING")))
     audit_service.record(user, "autobiography.batch_start", "student", user.id,
                          detail={"count": len(programs)}, commit=True)
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(job_id=job_id)
 
 
+# ┌ 自傳批次產生進度查詢
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /student/autobiography/batch/<job_id>/status
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 主要規則在：app/services/autobiography_batch.py 的 status()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-69 自傳批次產生進度查詢｜程式
 @student_bp.get("/student/autobiography/batch/<job_id>/status")
 @role_required("student")
 def autobiography_batch_status(job_id):
     result = autobiography_batch_service.status(job_id, get_current_user())
     if result is None:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(result)
 
 
+# ┌ 送出動作：按下「重試」類按鈕後的處理（屬於「自傳批次產生進度查詢」頁面上的按鈕或表單；函式名 autobiography_batch_retry）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/batch/retry
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、AI 每日用量（AiDailyUsage）、操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、學習歷程成果（Portfolio）、學生基本資料（StudentProfile）、學生升學目標（StudentTarget）、系統設定（SystemSetting）……
+# │ 主要規則在：app/services/autobiography_batch.py 的 retry()、app/services/target_preferences.py 的 formal_error()、app/services/target_preferences.py 的 lock()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-69 自傳批次產生進度查詢｜程式（送出動作）
 @student_bp.post("/student/autobiography/batch/retry")
 @role_required("student")
 def autobiography_batch_retry():
@@ -3892,6 +5344,7 @@ def autobiography_batch_retry():
         program_id, inline=bool(current_app.config.get("TESTING")))
     if not ok:
         return jsonify(error="這個工作不能重試。"), 400
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(ok=True)
 
 
@@ -3901,12 +5354,28 @@ def autobiography_batch_retry():
 
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_manual）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/manual
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_blocked.html、app/templates/student_autobiography.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、AI 每日用量（AiDailyUsage）、操作稽核紀錄（AuditLog）、自傳段落意見（AutobiographyComment）、自傳修改建議（AutobiographySuggestion）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）……
+# │ 主要規則在：app/services/ai_catalog.py 的 enabled()、app/services/ai_data_service.py 的 modal_payload()、app/services/ai_data_service.py 的 overview()、app/services/ai_gateway.py 的 ready()、app/services/ai_quota_service.py 的 remaining()、app/services/audit_service.py 的 record()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_blocked.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/manual")
 @role_required("student")
 def autobiography_manual():
     user = get_current_user()
     program, targets = _autobiography_program(user, request.form.get("program_id", type=int))
     if not program:
+        # 處理完跳到「目標校系」（S-45）
         return redirect(url_for("student.target_list"))
     reason = student_rules.autobiography_block_reason(user)
     if reason:
@@ -3939,12 +5408,29 @@ def autobiography_manual():
         "evidence_package": {"version": 1, "program_id": program.id, "items": facts["items"]},
         "generated_at": datetime.now(timezone.utc).isoformat()})
     db.session.add(output)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     autobiography_backup.schedule_after_save(current_app._get_current_object(), output)
     audit_service.record(user, "autobiography.manual", "learning_profile_output", output.id, commit=True)
+    # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for("student.autobiography", program_id=program.id, saved=1))
 
 
+# ┌ 送出動作：三種開始方式：看範例直接改、自己寫、貼上別處寫好的。都存成新的一版（舊版不刪），然後回到 A4。（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_start）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/start
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_blocked.html、app/templates/student_autobiography.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、AI 每日用量（AiDailyUsage）、操作稽核紀錄（AuditLog）、自傳段落意見（AutobiographyComment）、自傳修改建議（AutobiographySuggestion）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）……
+# │ 主要規則在：app/services/ai_catalog.py 的 enabled()、app/services/ai_data_service.py 的 modal_payload()、app/services/ai_data_service.py 的 overview()、app/services/ai_gateway.py 的 ready()、app/services/ai_quota_service.py 的 remaining()、app/services/audit_service.py 的 record()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_blocked.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/start")
 @role_required("student")
 def autobiography_start():
@@ -3952,12 +5438,14 @@ def autobiography_start():
     user = get_current_user()
     program, targets = _autobiography_program(user, request.form.get("program_id", type=int))
     if not program:
+        # 處理完跳到「目標校系」（S-45）
         return redirect(url_for("student.target_list"))
     reason = student_rules.autobiography_block_reason(user)
     if reason:
         return _blocked(user, reason)
     mode = request.form.get("mode", "sample")
     if mode not in autobiography_service.START_MODES:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400)
     try:
         output = autobiography_service.start_draft(
@@ -3967,9 +5455,25 @@ def autobiography_start():
         return _render_autobiography(user, program, targets, error=str(exc), status=400)
     audit_service.record(user, "autobiography.start", "learning_profile_output", output.id,
                          detail={"program_id": program.id, "mode": mode}, commit=True)
+    # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for("student.autobiography", program_id=program.id, started=mode))
 
 
+# ┌ 送出動作：融合 5 第 9 項：把舊版內容「還原」＝另存成最新的一版；中間的版本都還在，不刪任何一版。（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_restore）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/<int:output_id>/restore
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_blocked.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、學習歷程產出（LearningProfileOutput）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/autobiography_service.py 的 latest_draft()、app/services/autobiography_service.py 的 save_imported()、app/services/autobiography_service.py 的 version_of()、app/services/student_rules.py 的 autobiography_block_reason()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_blocked.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/<int:output_id>/restore")
 @role_required("student")
 def autobiography_restore(output_id):
@@ -3977,8 +5481,10 @@ def autobiography_restore(output_id):
     user = get_current_user()
     output = db.session.get(LearningProfileOutput, output_id)
     if not output or output.output_type != autobiography_service.OUTPUT_TYPE:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if output.student_id != user.id:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
     if not program:
@@ -3988,16 +5494,33 @@ def autobiography_restore(output_id):
         return _blocked(user, reason)
     latest = autobiography_service.latest_draft(user, program)
     if latest.id == output.id:
+        # 處理完跳到「寫自傳」（S-67）
         return redirect(url_for("student.autobiography", program_id=program.id))
     paragraphs = [{key: value for key, value in p.items() if key in ("title", "text", "sources", "images")}
                   for p in output.content_json.get("paragraphs", [])]
     restored = autobiography_service.save_imported(latest, paragraphs, user, origin="restore")
     audit_service.record(user, "autobiography.restore", "learning_profile_output", restored.id,
                          detail={"from_output_id": output.id}, commit=True)
+    # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for("student.autobiography", program_id=program.id,
                             restored=autobiography_service.version_of(output)))
 
 
+# ┌ 送出動作：融合 5 第 10 項：把目前這所的自傳複製到另一所目標校系，當那所的第一版起點（之後各改各的，互不影響）。（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_copy）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/copy
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_blocked.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/autobiography_service.py 的 copy_to_program()、app/services/autobiography_service.py 的 latest_draft()、app/services/student_rules.py 的 autobiography_block_reason()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_blocked.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/copy")
 @role_required("student")
 def autobiography_copy():
@@ -4006,6 +5529,7 @@ def autobiography_copy():
     source_program, targets = _autobiography_program(user, request.form.get("from_program_id", type=int))
     target_program, _ = _autobiography_program(user, request.form.get("program_id", type=int))
     if not source_program or not target_program or source_program.id == target_program.id:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400)
     reason = student_rules.autobiography_block_reason(user)
     if reason:
@@ -4014,10 +5538,12 @@ def autobiography_copy():
     if not source:
         abort(400)
     if autobiography_service.latest_draft(user, target_program):
+        # 處理完跳到「寫自傳」（S-67）
         return redirect(url_for("student.autobiography", program_id=target_program.id))
     output = autobiography_service.copy_to_program(user, source, target_program)
     audit_service.record(user, "autobiography.copy", "learning_profile_output", output.id,
                          detail={"from_program_id": source_program.id, "program_id": target_program.id}, commit=True)
+    # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for("student.autobiography", program_id=target_program.id, copied=source_program.id))
 
 
@@ -4030,14 +5556,31 @@ def _posted_autobiography_layout():
     return layout
 
 
+# ┌ 送出動作：按下「儲存」類按鈕後的處理（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_save）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/<int:output_id>/save
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_autobiography.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、AI 每日用量（AiDailyUsage）、操作稽核紀錄（AuditLog）、自傳段落意見（AutobiographyComment）、自傳修改建議（AutobiographySuggestion）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）……
+# │ 主要規則在：app/services/ai_catalog.py 的 enabled()、app/services/ai_data_service.py 的 modal_payload()、app/services/ai_data_service.py 的 overview()、app/services/ai_gateway.py 的 ready()、app/services/ai_quota_service.py 的 remaining()、app/services/audit_service.py 的 record()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_autobiography.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/<int:output_id>/save")
 @role_required("student")
 def autobiography_save(output_id):
     user = get_current_user()
     output = db.session.get(LearningProfileOutput, output_id)
     if not output or output.output_type != autobiography_service.OUTPUT_TYPE:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if output.student_id != user.id:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     layout = _posted_autobiography_layout()
     texts = []
@@ -4144,11 +5687,26 @@ def autobiography_save(output_id):
         return _render_autobiography(user, program, targets, stale={"message": str(exc), "texts": texts,
                                                                     "paragraphs": output.content_json["paragraphs"]})
     except autobiography_service.EmptyDraft:
+        # 處理完跳到「寫自傳」（S-67）
         return redirect(url_for("student.autobiography", program_id=output.content_json["program_id"], blank_draft=1))
     audit_service.record(user, "autobiography.save", "learning_profile_output", saved.id, commit=True)
+    # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for("student.autobiography", program_id=output.content_json["program_id"], saved=1))
 
 
+# ┌ 送出動作：自傳輸入停 2 秒自動儲存端點，回傳 JSON，版本照舊累加。（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_autosave）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/<int:output_id>/autosave
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、學習歷程產出（LearningProfileOutput）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/autobiography_images.py 的 clean_ids()、app/services/autobiography_service.py 的 save_edits()、app/services/autobiography_service.py 的 version_of()、app/services/input_guard.py 的 posted_mapping()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/<int:output_id>/autosave")
 @role_required("student")
 def autobiography_autosave(output_id):
@@ -4196,6 +5754,7 @@ def autobiography_autosave(output_id):
     audit_service.record(user, "autobiography.autosave", "learning_profile_output", saved.id, commit=True)
     now_str = datetime.now().strftime("%H:%M")
     new_version = autobiography_service.version_of(saved)
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(
         ok=True,
         output_id=saved.id,
@@ -4205,6 +5764,19 @@ def autobiography_autosave(output_id):
     )
 
 
+# ┌ 送出動作：自傳段落貼上或選取圖片：回傳編號與網址，頁面再把編號放進該段；真正存進版本要按「儲存」。（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_image_upload）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/images
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/autobiography_images.py 的 save_image()、app/services/autobiography_images.py 的 size_of()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/images")
 @role_required("student")
 def autobiography_image_upload():
@@ -4220,10 +5792,23 @@ def autobiography_image_upload():
         return jsonify(error=str(error)), 400
     audit_service.record(user, "autobiography.image_add", "autobiography_image", None, {"image_id": image_id}, commit=True)
     width, height = autobiography_images.size_of(user.id, image_id) or (0, 0)
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(id=image_id, width=width, height=height,
                    url=url_for("student.autobiography_image", student_id=user.id, image_id=image_id))
 
 
+# ┌ 送出動作：順時針轉 90 度，存成新的一張（成績單橫的要轉直才放得進 A4）。（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_image_rotate）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/images/<image_id>/rotate
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 主要規則在：app/services/autobiography_images.py 的 rotate_image()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/images/<image_id>/rotate")
 @role_required("student")
 def autobiography_image_rotate(image_id):
@@ -4234,10 +5819,22 @@ def autobiography_image_rotate(image_id):
         new_id, width, height = autobiography_images.rotate_image(user.id, image_id, 90)
     except ValueError as error:
         return jsonify(error=str(error)), 404
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(id=new_id, width=width, height=height,
                    url=url_for("student.autobiography_image", student_id=user.id, image_id=new_id))
 
 
+# ┌ 自傳裡的圖片
+# │ 這是什麼：使用者打開就會看到的頁面；本人與負責該班的導師才看得到（和導師看學生頁同一套班級權限）。
+# │ 網址：GET /student/autobiography-images/<int:student_id>/<image_id>
+# │ 誰能用：學生、導師（看上面的 @role_required）
+# │ 讀寫的資料表：導師班級關係（ClassAdvisor）、學生基本資料（StudentProfile）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/autobiography_images.py 的 image_path()、app/services/teacher_scope.py 的 can_view_student()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-70 自傳裡的圖片｜程式
 @student_bp.get("/student/autobiography-images/<int:student_id>/<image_id>")
 @role_required("student", "teacher")
 def autobiography_image(student_id, image_id):
@@ -4251,9 +5848,11 @@ def autobiography_image(student_id, image_id):
         owner = db.session.get(User, student_id)
         allowed = bool(owner) and can_view_student(viewer, owner)
     if not allowed:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     path = autobiography_images.image_path(student_id, image_id)
     if path is None:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     response = send_file(path, mimetype="image/jpeg", max_age=0)
     response.headers["Cache-Control"] = "private, no-store"
@@ -4261,6 +5860,17 @@ def autobiography_image(student_id, image_id):
     return response
 
 
+# ┌ 送出動作：學生接受（存成新版）或不接受導師的建議修改。（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_suggestion_action）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/suggestions/<int:suggestion_id>/<action>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：自傳修改建議（AutobiographySuggestion）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/suggestions/<int:suggestion_id>/<action>")
 @role_required("student")
 def autobiography_suggestion_action(suggestion_id, action):
@@ -4270,17 +5880,34 @@ def autobiography_suggestion_action(suggestion_id, action):
     user = get_current_user()
     suggestion = db.session.get(AutobiographySuggestion, suggestion_id)
     if not suggestion or action not in {"accept", "reject"}:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if suggestion.student_id != user.id:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     try:
         (suggestions.accept if action == "accept" else suggestions.reject)(user, suggestion_id)
     except suggestions.SuggestionError as exc:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description=str(exc))
+    # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for("student.autobiography", program_id=suggestion.program_id,
                             _anchor=f"paragraph-{suggestion.paragraph}"))
 
 
+# ┌ 送出動作：學生在自傳選取文字後呼叫小助手幫我改：遮蔽個資、AI 潤飾、防造假檢查，以建議修改（pending）呈現。（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_assistant_rewrite）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/<int:output_id>/assistant-rewrite
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、自傳修改建議（AutobiographySuggestion）、學習歷程產出（LearningProfileOutput）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/ai_catalog.py 的 enabled()、app/services/autobiography_assistant_service.py 的 rewrite_selection()、app/services/input_guard.py 的 posted_mapping()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/<int:output_id>/assistant-rewrite")
 @role_required("student")
 def autobiography_assistant_rewrite(output_id):
@@ -4296,6 +5923,7 @@ def autobiography_assistant_rewrite(output_id):
         if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return jsonify(ok=False, error=ai_gateway_disabled_text(), code="ai_disabled")
         flash(ai_gateway_disabled_text() + "。", "warning")
+        # 處理完跳到「寫自傳」（S-67）
         return redirect(url_for("student.autobiography", program_id=(output.content_json or {}).get("program_id")))
     data = input_guard.posted_mapping(request)
     try:
@@ -4321,6 +5949,7 @@ def autobiography_assistant_rewrite(output_id):
         return jsonify(ok=False, error=str(exc)), 400
 
     if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
         return jsonify(
             ok=True,
             suggestion_id=suggestion.id,
@@ -4331,11 +5960,26 @@ def autobiography_assistant_rewrite(output_id):
             end=suggestion.end,
             message="小助手已提出建議修改，請查看並決定是否接受。"
         )
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash("小助手已提出建議修改，請查看並決定是否接受。")
+    # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for("student.autobiography", program_id=suggestion.program_id,
                             _anchor=f"paragraph-{suggestion.paragraph}"))
 
 
+# ┌ 送出動作：學生回覆導師的段落註解，或標記已處理／改回待處理（組員 46531f2 改寫）。（屬於「自傳裡的圖片」頁面上的按鈕或表單；函式名 autobiography_comment_action）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography-comments/<int:comment_id>/<action>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、自傳段落意見（AutobiographyComment）、導師班級關係（ClassAdvisor）、通知（Notification）、學生基本資料（StudentProfile）、學生升學目標（StudentTarget）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/autobiography_comment_service.py 的 reply()、app/services/autobiography_comment_service.py 的 set_resolved()、app/services/teacher_scope.py 的 can_view_student()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-70 自傳裡的圖片｜程式（送出動作）
 @student_bp.post("/student/autobiography-comments/<int:comment_id>/<action>")
 @role_required("student")
 def autobiography_comment_action(comment_id, action):
@@ -4345,8 +5989,10 @@ def autobiography_comment_action(comment_id, action):
     user = get_current_user()
     comment = db.session.get(AutobiographyComment, comment_id)
     if not comment or comment.parent_id or action not in {"reply", "resolve", "reopen"}:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if comment.student_id != user.id:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     try:
         if action == "reply":
@@ -4356,13 +6002,29 @@ def autobiography_comment_action(comment_id, action):
         else:
             autobiography_comment_service.set_resolved(user, comment, action == "resolve")
     except autobiography_comment_service.CommentError as exc:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description=str(exc))
     if StudentTarget.query.filter_by(student_id=user.id, rule_version_id=comment.program_id).first():
+        # 處理完跳到「寫自傳」（S-67）
         return redirect(url_for("student.autobiography", program_id=comment.program_id,
                                 _anchor=f"paragraph-{comment.paragraph}"))
+    # 處理完跳到「自傳版本紀錄」（S-71）
     return redirect(url_for("student.autobiography_versions", program_id=comment.program_id))
 
 
+# ┌ 送出動作：備份失敗時的「再試一次」：重新排進背景備份，存檔本身不受影響。（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_backup_retry）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/<int:output_id>/backup-retry
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、學習歷程產出（LearningProfileOutput）、使用者帳號（User）
+# │ 主要規則在：app/services/autobiography_backup.py 的 retry()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/<int:output_id>/backup-retry")
 @role_required("student")
 def autobiography_backup_retry(output_id):
@@ -4370,14 +6032,31 @@ def autobiography_backup_retry(output_id):
     user = get_current_user()
     output = db.session.get(LearningProfileOutput, output_id)
     if not output or output.output_type != autobiography_service.OUTPUT_TYPE:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if output.student_id != user.id:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     autobiography_backup.retry(current_app._get_current_object(), output)
+    # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for(
         "student.autobiography", program_id=output.content_json.get("program_id")))
 
 
+# ┌ 自傳版本紀錄
+# │ 這是什麼：使用者打開就會看到的頁面；自傳的所有版本：誰在什麼時候改的、和上一版差在哪裡。從沒送審過的可整份刪除（autobiography_delete），送審過的不能刪。
+# │ 網址：GET /student/autobiography/versions
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/autobiography_versions.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、自傳段落意見（AutobiographyComment）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學生升學目標（StudentTarget）、使用者帳號（User）
+# │ 主要規則在：app/services/autobiography_service.py 的 never_submitted()、app/services/autobiography_service.py 的 version_diff()、app/services/autobiography_service.py 的 versions()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/autobiography_versions.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-71 自傳版本紀錄｜程式
 @student_bp.get("/student/autobiography/versions")
 @role_required("student")
 def autobiography_versions():
@@ -4390,7 +6069,9 @@ def autobiography_versions():
     if not program:
         program, targets = _autobiography_program(user, program_id)
     if not program:
+        # 處理完跳到「目標校系」（S-45）
         return redirect(url_for("student.target_list"))
+    # 顯示畫面：app/templates/autobiography_versions.html
     return render_template("autobiography_versions.html", user=user, program=program, cancelled=cancelled,
                            **_version_view(user, program, request.args.get("v", type=int)))
 
@@ -4428,6 +6109,19 @@ def _version_view(student, program, selected_id):
     }
 
 
+# ┌ 送出動作：整份刪除從沒送審過的自傳草稿（2026-11-19 使用者決定）。送審過或導師留過言的不能刪，只能另存新版。（屬於「自傳總覽」頁面上的按鈕或表單；函式名 autobiography_delete）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/delete
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、自傳段落意見（AutobiographyComment）、自傳雲端文件連結（AutobiographyGoogleDoc）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/autobiography_service.py 的 delete_unsubmitted()、app/services/autobiography_service.py 的 versions()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-66 自傳總覽｜程式（送出動作）
 @student_bp.post("/student/autobiography/delete")
 @role_required("student")
 def autobiography_delete():
@@ -4436,13 +6130,18 @@ def autobiography_delete():
     program_id = request.form.get("program_id", type=int)
     program = db.session.get(AdmissionProgram, program_id) if program_id else None
     if not program or not autobiography_service.versions(user, program):
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     count = autobiography_service.delete_unsubmitted(user, program)
     if count is None:
         audit_service.record(user, "autobiography.delete_blocked", "admission_program", program.id, commit=True)
         flash("這份自傳送過導師確認，不能刪除；要修改請另存新版。", "warning")
+        # 處理完跳到「自傳版本紀錄」（S-71）
         return redirect(url_for("student.autobiography_versions", program_id=program.id))
     audit_service.record(user, "autobiography.delete", "admission_program", program.id, {"versions": count})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash(f"已刪除這個校系的自傳草稿（共 {count} 個版本）。")
+    # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for("student.autobiography", program_id=program.id))

@@ -3,6 +3,12 @@
 登入紀錄讀 audit_logs，只顯示白名單欄位（帳號文字、網路位址），不傾印 detail_json 全部內容。
 安全自我檢查只顯示狀態，不顯示任何金鑰或密碼（見 app/services/security_check.py）。
 """
+
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   A-28 登入紀錄（/admin/login-logs）
+#   A-29 登入紀錄明細（/admin/login-logs/<int:log_id>）
+#   A-30 資安檢查（/admin/security-check）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 from flask import Blueprint, abort, current_app, render_template, request, url_for
 
 from app.extensions import db
@@ -34,6 +40,18 @@ def _attempted_name(log):
     return str(name)[:80] if name else ""
 
 
+# ┌ 登入紀錄
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /admin/login-logs
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_login_logs.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、使用者帳號（User）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_login_logs.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-28 登入紀錄｜程式
 @admin_security_bp.get("/admin/login-logs")
 @role_required("admin")
 def login_logs():
@@ -65,26 +83,56 @@ def login_logs():
     page = min(_page(request.args.get("page")), pages)
     logs = (query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
             .offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).all())
+    # 顯示畫面：app/templates/admin_login_logs.html
     return render_template("admin_login_logs.html", user=get_current_user(), logs=logs, result=result, q=q,
                            counts=counts, page=page, pages=pages, total=total, success_actions=SUCCESS_ACTIONS,
                            attempted=_attempted_name, label=audit_service.label, role_labels=ROLE_LABELS)
 
 
+# ┌ 登入紀錄明細
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /admin/login-logs/<int:log_id>
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_login_log_detail.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_login_log_detail.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-29 登入紀錄明細｜程式
 @admin_security_bp.get("/admin/login-logs/<int:log_id>")
 @role_required("admin")
 def login_log_detail(log_id):
     log = db.session.get(AuditLog, log_id)
     if log is None or log.action not in LOGIN_ACTIONS:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
+    # 顯示畫面：app/templates/admin_login_log_detail.html
     return render_template("admin_login_log_detail.html", user=get_current_user(), log=log,
                            success=log.action in SUCCESS_ACTIONS, attempted=_attempted_name(log),
                            label=audit_service.label, role_labels=ROLE_LABELS)
 
 
+# ┌ 資安檢查
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /admin/security-check
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_security_check.html
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/security_check.py 的 protections()、app/services/security_check.py 的 run()、app/services/security_check.py 的 summary()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_security_check.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-30 資安檢查｜程式
 @admin_security_bp.get("/admin/security-check")
 @role_required("admin")
 def security_check_page():
     items = security_check.run()
+    # 顯示畫面：app/templates/admin_security_check.html
     return render_template("admin_security_check.html", user=get_current_user(), items=items,
                            counts=security_check.summary(items), protections=security_check.protections(current_app.config["MAX_CONTENT_LENGTH"] // 1048576),
                            audit=security_check.LAST_AUDIT)

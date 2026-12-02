@@ -1,3 +1,12 @@
+{# 功能 F-28 學期回顧（科辦）、T-23 學期回顧｜畫面
+   誰會看到：導師、科辦（科主任、副主任、科助）
+   網址：/teacher/term-review、/staff/term-review
+   程式在：app/routes/term_review.py 的 teacher_page()、app/routes/term_review.py 的 chief_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
+   ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 學期回顧草稿：導師看自己班、科主任看全科。只顯示彙總人數，不出現任何學生姓名或學號。
 #}{% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}

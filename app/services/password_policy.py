@@ -27,10 +27,14 @@ COMMON = {
 }
 
 
+# 密碼規則說明（顯示在改密碼頁）
+# 功能 C-01、C-02、C-31、C-32、C-33、C-34｜共用程式
 def rules_text():
     return [f"至少 {MIN_LENGTH} 個字元", "同時有英文字母和數字", "不能包含帳號或學號", "不能用常見密碼"]
 
 
+# 檢查新密碼是否符合規則，回傳不符合的原因
+# 功能 A-03、A-20、A-42、C-01、C-34｜共用程式
 def check(password, user=None):
     problems = []
     password = password or ""
@@ -55,6 +59,8 @@ def check(password, user=None):
     return problems
 
 
+# 密碼的指紋，用來判斷密碼有沒有改過
+# 很多功能都會用到（共 25 個功能），改這裡會影響全站，改之前先跑完整測試
 def fingerprint(user):
     key = (current_app.config.get("SECRET_KEY") or "").encode()
     return hmac.new(key, (user.password_hash or "").encode(), hashlib.sha256).hexdigest()[:32]

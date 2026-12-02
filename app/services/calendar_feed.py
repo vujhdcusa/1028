@@ -16,17 +16,23 @@ TAIPEI = timedelta(hours=8)
 PRODID = "-//資管科智慧學習歷程系統//備審時間線//ZH-TW"
 
 
+# 功能 S-50｜共用程式
 def ensure_token(user):
     if not user.calendar_token:
         user.calendar_token = secrets.token_urlsafe(24)
     return user.calendar_token
 
 
+# 重新產生行事曆訂閱網址（舊的網址會失效）
+# 功能 S-51｜共用程式
 def reset_token(user):
     user.calendar_token = secrets.token_urlsafe(24)
     return user.calendar_token
 
 
+# 用行事曆訂閱網址裡的代碼找出是哪位學生
+# 讀寫的資料表：使用者帳號
+# 功能 C-36｜共用程式
 def find_student(token):
     from app.models import User
     if not token or len(token) > 64:
@@ -37,6 +43,8 @@ def find_student(token):
     return user
 
 
+# 讀寫的資料表：招生時程、學生升學目標、系統設定
+# 功能 C-36、S-50、S-51、S-52｜共用程式
 def collect_events(student):
     """回傳 [{uid, name, start, end, all_day, description, url}]，時間為台灣時間。"""
     from app.models import StudentTarget
@@ -72,6 +80,8 @@ def collect_events(student):
     return events
 
 
+# 讀寫的資料表：招生時程
+# 功能 C-07｜共用程式
 def shared_admission_events():
     """全體共用的招生日程（老師、科辦、管理員的行事曆也看得到；11-27 使用者：全體行事曆都沒有二技日程）。
 
@@ -93,6 +103,7 @@ def shared_admission_events():
     return events + tcte_events()
 
 
+# 功能 C-07、C-36、S-50、S-51、S-52｜共用程式
 def tcte_events():
     """116 學年度統測的報名期間與考試日（日期沿用 pathways 裡已查證的官方日程；考過就不列）。"""
     from app.services import pathways
@@ -111,6 +122,8 @@ def tcte_events():
     ]
 
 
+# 讀寫的資料表：系統設定
+# 功能 C-07、C-36、S-50、S-51、S-52｜共用程式
 def check_events():
     """教務處兩次畢業檢核日期（全校共同，所有角色的行事曆都看得到）。"""
     from app.services import check_dates
@@ -133,6 +146,7 @@ def _utc(local):
     return (local - TAIPEI).strftime("%Y%m%dT%H%M%SZ")
 
 
+# 功能 S-50｜共用程式
 def google_event_url(event):
     """開啟單筆事件的 Google 日曆新增畫面。"""
     start, end = event["start"], event["end"]
@@ -164,6 +178,9 @@ def _fold(line):
     return "\r\n ".join(parts)
 
 
+# 產生行事曆檔（.ics），讓手機或 Google 行事曆訂閱
+# 讀寫的資料表：招生時程、學生升學目標、系統設定
+# 功能 C-36、S-52｜共用程式
 def build_ics(student, events=None, now=None):
     events = collect_events(student) if events is None else events
     stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
@@ -189,6 +206,8 @@ def build_ics(student, events=None, now=None):
     return "\r\n".join(_fold(line) for line in lines) + "\r\n"
 
 
+# 確保有訂閱代碼並存進資料庫
+# 功能 S-50｜共用程式
 def commit_token(user):
     ensure_token(user)
     db.session.commit()

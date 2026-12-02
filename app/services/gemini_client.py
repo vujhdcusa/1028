@@ -21,15 +21,20 @@ API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:gener
 MAX_RETRY_WAIT = 30  # 遇到「每分鐘次數用完」最多等幾秒再試一次
 
 
+# 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、S-69、T-02、T-12、T-18｜共用程式
 class AIUnavailable(RuntimeError):
     """AI 沒有設定，或呼叫失敗。訊息是給使用者看的中文。"""
 
 
+# Gemini AI 是否已設定可用
+# 功能 A-07、C-06、S-53、S-66、S-67、S-69｜共用程式
 def ai_ready():
     config = current_app.config
     return bool(config.get("AI_ENABLED") and config.get("AI_PROVIDER") == "gemini" and config.get("AI_API_KEY"))
 
 
+# 讀寫的資料表：系統設定
+# 功能 A-07、S-53、S-66、S-69｜共用程式
 def admin_enabled():
     """管理員在「AI 設定」頁啟用了 Gemini，而且 .env 有金鑰。每次呼叫都重讀設定，所以切換後不用重開就生效
     （11-30 使用者：公開站啟動檔用本機 Ollama，報告當天要能由系統管理員一切換就改用 Gemini）。"""
@@ -99,6 +104,8 @@ def _post(body, api_key, opener, model=None):
     raise AIUnavailable(f"Google 的 AI 現在太忙（HTTP {busy_code}），已經重試並換過備用模型，請過幾分鐘再試。") from None
 
 
+# 讀寫的資料表：系統設定
+# 功能 S-53、S-66、S-69｜共用程式
 def generate_json(prompt, schema, files=None, api_key=None, opener=urllib.request.urlopen, uploaded=None, model=None):
     """送出提示詞（可附 PDF 或圖片），回傳 Gemini 依 schema 產生的 dict。
 
@@ -122,6 +129,7 @@ def generate_json(prompt, schema, files=None, api_key=None, opener=urllib.reques
         raise AIUnavailable("Gemini 回傳的格式不正確，請再試一次。") from None
 
 
+# 讀寫的資料表：系統設定
 def chat(contents, tools, system_instruction, api_key=None, opener=urllib.request.urlopen):
     """多輪對話＋工具呼叫（function calling），回傳模型這一輪的 content（可能是文字或工具呼叫）。
 
@@ -142,6 +150,7 @@ def chat(contents, tools, system_instruction, api_key=None, opener=urllib.reques
         raise AIUnavailable("小助手這次沒有產生回答，請換個方式再問一次。") from None
 
 
+# 讀寫的資料表：系統設定
 def search_web(query, api_key=None, opener=urllib.request.urlopen):
     """讓 Gemini 用內建的 Google 搜尋找網頁（grounding），回傳 {"text": 摘要, "sources": [{"title", "uri"}]}。
 

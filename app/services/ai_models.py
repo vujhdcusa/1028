@@ -28,6 +28,7 @@ LOCAL_MODEL_NOTES = (
 )
 
 
+# 功能 A-18｜共用程式
 def note_for_local(name):
     lowered = (name or "").lower()
     for prefix, text in LOCAL_MODEL_NOTES:
@@ -36,6 +37,7 @@ def note_for_local(name):
     return "還沒有用途說明，請自行測試後再決定。"
 
 
+# 功能 A-18｜共用程式
 def installed_ollama(timeout=3):
     """本機 Ollama 已下載的模型清單。回傳 (名稱清單, 錯誤說明)；連不上不會丟例外。"""
     url = (current_app.config.get("OLLAMA_URL") or "http://127.0.0.1:11434").rstrip("/") + "/api/tags"
@@ -47,6 +49,9 @@ def installed_ollama(timeout=3):
         return [], "連不上本機 Ollama（可能沒開），所以看不到已下載的模型。"
 
 
+# 整理每家 AI 的啟用狀態、模型、金鑰是否設定，給「AI 模型設定」頁顯示
+# 讀寫的資料表：系統設定
+# 功能 A-18｜共用程式
 def overview():
     enabled = set(ai_gateway.order())
     rows = [{"name": name, "label": spec["label"], "model": ai_gateway.model(name), "default": spec["default_model"],

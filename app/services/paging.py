@@ -8,6 +8,7 @@ import math
 PER_PAGE = 30
 
 
+# 功能 A-15、F-19、F-24｜共用程式
 def page_number(value):
     """網址上的 page 參數轉成正整數；亂填就回第 1 頁。"""
     try:
@@ -17,6 +18,7 @@ def page_number(value):
     return number if number > 0 else 1
 
 
+# 功能 A-15、F-19、F-24｜共用程式
 def paginate(source, page, per_page=PER_PAGE):
     """回傳 {items, page, pages, total, start}；超過最後一頁就停在最後一頁。
 

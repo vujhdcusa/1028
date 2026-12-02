@@ -2,6 +2,11 @@
 
 Google 任何一步失敗都只回到自傳頁顯示提示，學生仍可在系統內編輯；送導師確認一樣用系統內的版本快照。
 """
+
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   S-09 連接 Google 雲端硬碟（/student/google/connect）
+#   S-10 Google 雲端硬碟授權回來（/student/google/callback）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 from datetime import datetime, timezone
 
 from flask import Blueprint, abort, current_app, redirect, request, session, url_for
@@ -74,6 +79,16 @@ def google_docs_panel(user, program):
     }
 
 
+# ┌ 連接 Google 雲端硬碟
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/google/connect
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 主要規則在：app/services/google_docs_service.py 的 authorization_url()、app/services/google_docs_service.py 的 configured()、app/services/google_docs_service.py 的 new_state()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-09 連接 Google 雲端硬碟｜程式
 @google_docs_bp.get("/student/google/connect")
 @role_required("student")
 def connect():
@@ -86,12 +101,24 @@ def connect():
     return redirect(gdocs.authorization_url(current_app.config, session[STATE]))
 
 
+# ┌ Google 雲端硬碟授權回來
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /student/google/callback
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、自傳雲端文件連結（AutobiographyGoogleDoc）、學習歷程產出（LearningProfileOutput）、學生雲端資料夾（StudentDriveFolder）
+# │ 主要規則在：app/services/autobiography_service.py 的 latest_draft()、app/services/autobiography_service.py 的 version_of()、app/services/google_docs_service.py 的 client_for()、app/services/google_docs_service.py 的 doc_link()、app/services/google_docs_service.py 的 document_text()、app/services/google_docs_service.py 的 token_store()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-10 Google 雲端硬碟授權回來｜程式
 @google_docs_bp.get("/student/google/callback")
 @role_required("student")
 def callback():
     user = get_current_user()
     expected = session.pop(STATE, None)
     if not expected or request.args.get("state") != expected:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="Google 授權狀態不符，請回到自傳頁重新連結。")
     program_id = session.pop(PENDING_PROGRAM, None)
     pending_output = session.pop(PENDING_OPEN, None)  # 授權失敗也要清掉，免得下次連線意外建立文件
@@ -114,6 +141,18 @@ def callback():
     return _back(program_id, "connected")
 
 
+# ┌ 送出動作：按下「中斷連線」類按鈕後的處理（屬於「連接 Google 雲端硬碟」頁面上的按鈕或表單；函式名 disconnect）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/google/disconnect
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 主要規則在：app/services/google_docs_service.py 的 token_store()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-09 連接 Google 雲端硬碟｜程式（送出動作）
 @google_docs_bp.post("/student/google/disconnect")
 @role_required("student")
 def disconnect():
@@ -121,6 +160,19 @@ def disconnect():
     return _back(request.form.get("program_id", type=int), None)
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「連接 Google 雲端硬碟」頁面上的按鈕或表單；函式名 open_document）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/<int:output_id>/google/open
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、自傳雲端文件連結（AutobiographyGoogleDoc）、學習歷程產出（LearningProfileOutput）、學生雲端資料夾（StudentDriveFolder）
+# │ 主要規則在：app/services/autobiography_service.py 的 latest_draft()、app/services/autobiography_service.py 的 version_of()、app/services/google_docs_service.py 的 client_for()、app/services/google_docs_service.py 的 configured()、app/services/google_docs_service.py 的 doc_link()、app/services/google_docs_service.py 的 document_text()……
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-09 連接 Google 雲端硬碟｜程式（送出動作）
 @google_docs_bp.post("/student/autobiography/<int:output_id>/google/open")
 @role_required("student")
 def open_document(output_id):
@@ -229,6 +281,19 @@ def _store_document(user, output, program_id, token, existing=None):
     return web_view_link
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「連接 Google 雲端硬碟」頁面上的按鈕或表單；函式名 pull_document）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/autobiography/<int:output_id>/google/pull
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、自傳雲端文件連結（AutobiographyGoogleDoc）、學習歷程產出（LearningProfileOutput）、使用者帳號（User）
+# │ 主要規則在：app/services/autobiography_service.py 的 latest_draft()、app/services/autobiography_service.py 的 save_imported()、app/services/google_docs_service.py 的 check_sources()、app/services/google_docs_service.py 的 client_for()、app/services/google_docs_service.py 的 configured()、app/services/google_docs_service.py 的 parse_document_text()……
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-09 連接 Google 雲端硬碟｜程式（送出動作）
 @google_docs_bp.post("/student/autobiography/<int:output_id>/google/pull")
 @role_required("student")
 def pull_document(output_id):
@@ -260,5 +325,6 @@ def pull_document(output_id):
     new_version = autobiography_service.save_imported(latest, checked, user, origin="google_docs")
     link.last_pulled_at = datetime.now(timezone.utc)
     link.last_pulled_output_id = new_version.id
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return _back(program_id, "pulled")

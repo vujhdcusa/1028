@@ -12,6 +12,7 @@ PREVIEW_WIDTH = 900     # 預覽圖寬度（像素）
 TURNS = (0, 90, 180, 270)
 
 
+# 功能 C-19｜共用程式
 class PdfEditError(ValueError):
     """給學生看的中文原因。"""
 
@@ -37,6 +38,7 @@ def _open(data):
     return doc
 
 
+# 功能 C-19｜共用程式
 def render_pages(data):
     """回傳 [{"src": "data:image/png;base64,...", "w": 寬, "h": 高}]，照頁面目前的方向畫。"""
     import fitz
@@ -77,6 +79,7 @@ def _clean_edits(edits, page_count):
     return cleaned
 
 
+# 功能 C-19｜共用程式
 def apply(data, edits):
     """照每頁的轉向與裁切產生新的 PDF（bytes）。裁切框是在「轉好之後看到的畫面」上拉的。"""
     import fitz

@@ -18,6 +18,8 @@ USERNAME = re.compile(r"[A-Za-z0-9._-]{3,50}")
 # ---------- 主管理員（使用者 2026-11-26）----------
 # 系統只留一個「主管理員」：誰都不能停用它，其他管理員也不能幫它重設密碼（它自己到「修改密碼」改）；
 # 新增、停用其他管理員或幫他們重設密碼，只有主管理員可以做。其他管理員照常管理導師、科辦、學生。
+# 讀寫的資料表：使用者帳號
+# 功能 A-03、C-19｜共用程式
 def primary_admin():
     """帳號名稱是 PRIMARY_ADMIN_USERNAME（預設 admin）的管理員；沒有就用最早建立的管理員。"""
     from flask import current_app
@@ -26,11 +28,16 @@ def primary_admin():
             or User.query.filter_by(role="admin").order_by(User.id).first())
 
 
+# 是不是主要系統管理員
+# 讀寫的資料表：使用者帳號
+# 功能 A-03、C-19｜共用程式
 def is_primary_admin(user):
     primary = primary_admin()
     return bool(user is not None and primary is not None and user.id == primary.id)
 
 
+# 讀寫的資料表：使用者帳號
+# 功能 A-03、C-19｜共用程式
 def management_block(actor, target):
     """actor 不能管理 target 的原因；可以就回傳 None。解除登入鎖定不走這裡（主管理員被鎖住時也要有人能解）。
     對自己的操作（停用自己、重設自己的密碼）由各路由原本的規則處理（回 400），這裡只管「動別人」。"""
@@ -43,6 +50,9 @@ def management_block(actor, target):
     return None
 
 
+# 檢查這位管理者能不能管理該帳號，不行就擋下
+# 讀寫的資料表：使用者帳號
+# 功能 A-03、C-19｜共用程式
 def require_can_manage(actor, target):
     from flask import abort
     reason = management_block(actor, target)
@@ -50,6 +60,7 @@ def require_can_manage(actor, target):
         abort(403, description=reason)
 
 
+# 功能 A-03、C-19｜共用程式
 def clean_title(role, title, other=""):
     """科辦職稱：選「其他行政人員」時可以自填（例如「行政助理」）；老師與管理員可留空或自填。"""
     title = (title or "").strip()
@@ -66,6 +77,8 @@ def clean_title(role, title, other=""):
     return title or None
 
 
+# 讀寫的資料表：操作稽核紀錄、使用者帳號、使用者身分組
+# 功能 A-03｜共用程式
 def create(actor, form, staff_domain):
     """依表單建立教職員帳號；輸入錯誤丟 ValueError（訊息給管理員看）。呼叫端 commit。"""
     role = (form.get("role") or "").strip()
@@ -109,6 +122,9 @@ def create(actor, form, staff_domain):
     return user
 
 
+# 設定教職員的職稱（科主任、科助等）
+# 讀寫的資料表：操作稽核紀錄、使用者身分組
+# 功能 A-03｜共用程式
 def set_title(actor, account, title, other=""):
     if account.role not in ROLES:
         raise ValueError("學生帳號沒有職稱。")

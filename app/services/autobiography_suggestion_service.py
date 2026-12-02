@@ -17,10 +17,13 @@ MAX_REPLACEMENT = 1000
 MAX_SELECTION = 500
 
 
+# 功能 S-66、T-18｜共用程式
 class SuggestionError(ValueError):
     """建議不合規定或不能處理；訊息是給使用者看的中文。"""
 
 
+# 讀寫的資料表：操作稽核紀錄、自傳修改建議、通知
+# 功能 T-18｜共用程式
 def add(teacher, student, output, paragraph, start, end, replacement):
     """導師對某一版的某一段選取文字提出替換；回傳建議。"""
     paragraphs = (output.content_json or {}).get("paragraphs", [])
@@ -54,11 +57,16 @@ def add(teacher, student, output, paragraph, start, end, replacement):
     return suggestion
 
 
+# 列出這位學生還沒處理的導師自傳修改建議
+# 讀寫的資料表：自傳修改建議
+# 功能 S-66、S-67、T-18｜共用程式
 def pending(student, program_id):
     return (AutobiographySuggestion.query.filter_by(student_id=student.id, program_id=program_id, status="pending")
             .order_by(AutobiographySuggestion.paragraph, AutobiographySuggestion.start).all())
 
 
+# 讀寫的資料表：自傳修改建議
+# 功能 T-18｜共用程式
 def for_paragraphs(student, program_id, count):
     """依段落整理待處理的建議，給編輯畫面標在文字旁（回傳長度 count 的串列）。"""
     result = [[] for _ in range(count)]
@@ -77,6 +85,7 @@ def _mine(student, suggestion_id):
     return suggestion
 
 
+# 讀寫的資料表：招生規則版本、操作稽核紀錄、自傳修改建議、學習歷程產出、使用者帳號
 def accept(student, suggestion_id):
     """學生接受建議：把原文換成建議文字，存成新的一版；回傳新版。"""
     suggestion = _mine(student, suggestion_id)
@@ -103,6 +112,8 @@ def accept(student, suggestion_id):
     return new_output
 
 
+# 學生不採用導師的某一則修改建議
+# 讀寫的資料表：操作稽核紀錄、自傳修改建議
 def reject(student, suggestion_id):
     suggestion = _mine(student, suggestion_id)
     suggestion.status = "rejected"

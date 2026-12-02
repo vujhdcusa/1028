@@ -38,6 +38,8 @@ ADDRESS_KINDS = (("縣", "市"), ("區", "鄉", "鎮", "市"))
 FIELD_LIMIT = 120
 
 
+# 空白的實習履歷草稿欄位
+# 功能 F-20、S-25、S-26、T-12｜共用程式
 def empty():
     return {
         "period": "", "period_start": "", "period_end": "", "birth_date": "",
@@ -56,6 +58,8 @@ def empty():
 PRIVATE_KEY = "_private"  # 12-01 使用者：專五也能改，但不送導師；專五存的版本標這個，導師端略過
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 F-20、S-25、T-07、T-12｜共用程式
 def latest_row(student, for_teacher=False):
     """最新一筆草稿。for_teacher＝True 時略過專五以後學生自己存的版本（導師看到的仍是專四最後那一份）。"""
     query = (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
@@ -65,6 +69,8 @@ def latest_row(student, for_teacher=False):
     return next((row for row in query.all() if not (row.content_json or {}).get(PRIVATE_KEY)), None)
 
 
+# 讀寫的資料表：證照成果、學習歷程產出、學習歷程成果、使用者帳號
+# 功能 F-20、S-25、T-12｜共用程式
 def load(student, for_teacher=False):
     """最新草稿；沒有就是空白。缺的欄位補預設值，舊草稿改版後也不會壞。"""
     row = latest_row(student, for_teacher)
@@ -96,6 +102,8 @@ def _blank(entries, text_key):
     return all(not entry.get(text_key) and not entry.get("image") for entry in entries)
 
 
+# 讀寫的資料表：證照成果、學習歷程成果、使用者帳號
+# 功能 F-20、S-25、T-12｜共用程式
 def auto_images(student):
     """學生「已確認」的證照與競賽，依系統存檔路徑轉成履歷用的圖（11-26 使用者：不用一張一張上傳）。
 
@@ -132,6 +140,8 @@ def auto_images(student):
     return certs[:MAX_GRID], contests[:MAX_GRID]
 
 
+# 讀寫的資料表：證照成果、學習歷程成果、使用者帳號
+# 功能 F-20、S-25、T-12｜共用程式
 def auto_fill_images(student, draft):
     """證照圖片、競賽圖片那一組完全空白時（學生還沒自己放過），自動帶入；學生放過、改過的不動。"""
     cert_blank = _blank(draft["certimg"], "name")
@@ -146,6 +156,8 @@ def auto_fill_images(student, draft):
     return draft
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 F-20、S-25、T-12｜共用程式
 def saved_choices(student, for_teacher=False):
     """上次儲存的證照、經歷、自傳文字選擇；沒有存過回傳 None。"""
     row = latest_row(student, for_teacher)
@@ -162,10 +174,12 @@ BIRTH_AGE = (12, 40)  # 出生日期合理範圍：12～40 歲
 MAX_INTERNSHIP_DAYS = 366
 
 
+# 功能 S-25｜共用程式
 def roc(day):
     return f"{day.year - 1911}年{day.month}月{day.day}日"
 
 
+# 功能 S-25｜共用程式
 def roc_period(start, end):
     """學校格式的實習期間（不含「中華民國」）；同一年結束日省略年份，和學校範例一樣。"""
     if start and end:
@@ -193,6 +207,7 @@ def birth_iso(draft):
         return ""
 
 
+# 功能 S-25｜共用程式
 def check_dates(form):
     """存檔前檢查實習期間與出生日期；不合理丟 ValueError（中文訊息）。舊頁面沒送這些欄位就不檢查。"""
     from datetime import date
@@ -223,6 +238,7 @@ def check_dates(form):
 EMAIL_MAX = 80
 
 
+# 功能 S-25｜共用程式
 def check_email(form):
     """12-02 夜間走查（S1-17）：信箱填 `abc` 也能存並印進 Word。規則和備用信箱相同（backup_email）；
     空白可以（之後再填），超過 80 字或格式不對就擋下，不再默默截斷。"""
@@ -239,6 +255,7 @@ def check_email(form):
 ABSENCE_MAX = 9999
 
 
+# 功能 S-25｜共用程式
 def check_credits(form):
     """12-02 夜間走查：學分格填 -3 也能存。學分只收空白、0～20（最多一位小數），上下學期寫成 3/3。"""
     import re as _re
@@ -251,6 +268,7 @@ def check_credits(form):
                 raise ValueError(f"學分只能填 0～20 的數字（上下學期可寫成 3/3），現在有一格是「{text[:6]}」。")
 
 
+# 功能 S-25｜共用程式
 def check_absence(form):
     """12-02 夜間防呆測試：缺曠時數後端照收 -5、「很多」、1.5，總計 100 但各項只有 5 也能存。
     每格只收空白或 0～9999 的整數；總計有填時，不能小於任一項，也不能大於各項加起來。"""
@@ -286,6 +304,7 @@ def _count(form, name, default, low=0, high=None):
     return max(low, min(value, high or MAX_GRID))
 
 
+# 功能 S-25｜共用程式
 def parse(form, student):
     """把表單整理成乾淨的草稿；圖片編號一律檢查是這位學生自己的。"""
     draft = empty()
@@ -341,6 +360,8 @@ def parse(form, student):
     return draft
 
 
+# 讀寫的資料表：學習歷程產出
+# 功能 S-25、S-26｜共用程式
 def save(student, draft, choices=None, private=False):
     """存成新的一筆；choices 是證照與自傳的選擇（internship_resume.read_choices 的結果）。
     private＝True（專五以後）：只有學生自己看得到，不送導師。"""
@@ -363,6 +384,8 @@ def save(student, draft, choices=None, private=False):
 FAMILY_SCHEMA = {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}
 
 
+# 讀寫的資料表：學生基本資料、系統設定、使用者帳號
+# 功能 C-06、S-26｜共用程式
 def family_paragraph(student, raw):
     """小助手把學生說的家庭生活整理成履歷用的一段。只用學生說的內容，不編；AI 不能用時原文整理後放進去。
     回傳 (文字, 說明)。外送前遮蔽自由文字並排除缺曠資料。"""
@@ -395,6 +418,7 @@ def has_content(draft):
                 draft["absence"]["range"], any(draft["absence"]["rows"]), draft["absence"]["image"]])
 
 
+# 功能 S-25｜共用程式
 def address_text(draft):
     city, district, rest = draft["address"]
     kinds = draft.get("address_kinds", ["", ""])
@@ -647,6 +671,7 @@ def _fit_picture(cell, student, ref, max_width_cm, max_height_cm):
     return _picture(cell, student, ref, round(width_cm, 2))
 
 
+# 功能 S-25｜共用程式
 def build_docx(student, options, choices, draft):
     """先用既有的填字（核心科目、證照欄、自傳），再補學生自己填的欄位與圖片。"""
     include = draft.get("include") or {}

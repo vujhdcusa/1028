@@ -88,6 +88,8 @@ def _expected_courses(student):
     return 0 if not grade else (grade - 1) * 2 * COURSES_PER_SEMESTER
 
 
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程成果
+# 很多功能都會用到（共 32 個功能），改這裡會影響全站，改之前先跑完整測試
 def student_evidence(student, journey=None):
     """學生的資料一次查好；排行一次比對幾十間校系時重複使用，不要每間都查一次資料庫。"""
     # 畫面上的五年資料夾也顯示草稿，不能直接把它的 totals 用於評估。
@@ -178,6 +180,8 @@ def _key_level(key, item_name, evidence, student, program, required=()):
 
 
 # 用學生資料比對招生規則，列出已具備及待補的項目。
+# 讀寫的資料表：證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果
+# 很多功能都會用到（共 32 個功能），改這裡會影響全站，改之前先跑完整測試
 def analyze_gap(student, program, journey=None, evidence=None):
     evidence = evidence or student_evidence(student, journey)
     required = package_exclusion.required_keys(program)
@@ -269,6 +273,7 @@ def _inferred_keys(name):
     return []
 
 
+# 功能 S-57、S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def chapter_order(program):
     """01、02 固定在最前面，其餘章節依對應項目的最高加權由大到小排列。"""
     def best_item(keys):
