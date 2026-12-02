@@ -42,12 +42,27 @@
   .cred-form__row input, .cred-form__row select { width: 100%; min-height: 44px; margin: 0; }
   .cred-form__label { margin: .6rem 1rem .2rem; font-weight: 700; border-top: 1px solid var(--line); padding-top: .7rem; }
   @media (max-width: 560px) { .cred-form__row { grid-template-columns: 1fr; gap: .3rem; } }
+  /* 12-02 使用者：「選擇多張證照上傳請做成這樣子（並排切換），不要放在捲軸底下」——單張／多張用頂端切換鈕，不用往下捲 */
+  .upload-switch { display: inline-flex; gap: .25rem; padding: .3rem; margin: 0 0 1rem; border-radius: 999px;
+    background: #2c2c2c; border: 1px solid #444; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  .upload-switch button { border: 0; border-radius: 999px; padding: .55rem 1.25rem; min-height: 44px; font: inherit; font-weight: 700;
+    color: #fff; background: transparent; cursor: pointer; }
+  .upload-switch button[aria-selected="true"] { background: #737373; color: #fff; }  /* 灰底白字，對比 4.7:1（一般字標準 4.5:1） */
+  .upload-switch button:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+  .upload-switch small { font-weight: 400; opacity: .8; margin-left: .3rem; }
+  [data-upload-panel][hidden] { display: none; }
 </style>
 {% endif %}
 <div class="page narrow page--banded">
   {% if config.DOCUMENT_ANALYSIS_PROVIDER == "demo" %}<p class="notice mb-1">本機展示模式：上傳後會出現合成的 OCR 辨識結果，可修改後再確認；不會呼叫 Google 或外部 AI。</p>{% endif %}
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
-  <section class="sheet">
+  {% if document_type == "credential" %}
+  <div class="upload-switch" role="tablist" aria-label="上傳方式" data-upload-switch>
+    <button type="button" role="tab" id="tab-single" aria-controls="panel-single" aria-selected="{{ 'false' if batch else 'true' }}" data-upload-tab="single">單張<small>可轉正、裁切</small></button>
+    <button type="button" role="tab" id="tab-batch" aria-controls="panel-batch" aria-selected="{{ 'true' if batch else 'false' }}" data-upload-tab="batch">一次多張</button>
+  </div>
+  {% endif %}
+  <section class="sheet" id="panel-single" role="tabpanel" aria-labelledby="tab-single" data-upload-panel="single"{% if document_type == "credential" and batch %} hidden{% endif %}>
     <form method="post" action="{{ url_for('student.learning_profile_document_upload') }}" enctype="multipart/form-data" class="form-stack" data-sv2-drop-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
@@ -102,13 +117,14 @@
   {% if document_type == "credential" %}
   {# 12-02 使用者：「可以增加上傳多張證照嗎？不然報告當天一個一個丟太慢」。
      上面的選檔框有轉正、裁切，只能一張；這裡一次選多張，每張各自排隊辨識，辨識好在「我上傳的文件」逐張確認。 #}
-  <section class="sheet mt-1" aria-labelledby="batch-title" data-credential-batch>
-    <h2 id="batch-title">一次上傳多張證照</h2>
-    <p class="muted small">適合勞動部技術士證照（OCR 辨識）。一次最多 10 張、全部加起來 {{ config.MAX_CONTENT_LENGTH // (1024 * 1024) }}MB 以內；不能轉正或裁切，照片歪了請用上面的單張上傳。辨識一張一張跑，好了會在「我上傳的文件」顯示「確認」，請逐張核對。</p>
+  <section class="sheet" id="panel-batch" role="tabpanel" aria-labelledby="tab-batch" data-credential-batch data-upload-panel="batch"{% if not batch %} hidden{% endif %}>
+    <h2 id="batch-title" class="visually-hidden">一次上傳多張證照</h2>
+    <p class="muted small">適合勞動部技術士證照（OCR 辨識）。一次最多 10 張、全部加起來 {{ config.MAX_CONTENT_LENGTH // (1024 * 1024) }}MB 以內；不能轉正或裁切，照片歪了請切到「單張」上傳。辨識一張一張跑，好了會在「我上傳的文件」顯示「確認」，請逐張核對。</p>
     <form method="post" action="{{ url_for('student.learning_profile_document_upload') }}" enctype="multipart/form-data" class="form-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="document_type" value="credential">
       <input type="hidden" name="credential_upload_mode" value="ocr">
+      <input type="hidden" name="upload_batch" value="1">
       {# 用和上面一樣的虛線選檔框（全站樣式會把原生選檔欄縮到看不見），但不掛 data-upload：轉正、裁切只處理單張 #}
       <div class="field"><span class="field__label">選擇證照檔案（可以多選） <small>PDF、PNG、JPG</small></span>
         <div class="dropzone"><input class="dropzone__input" type="file" name="file" accept="image/png,image/jpeg,.pdf" multiple required data-batch-input aria-label="選擇多張證照檔案">
@@ -150,6 +166,33 @@
     }
     input.addEventListener("change", check);
   })();
+  /* 12-02 單張／多張切換：按頂端切換鈕換面板，網址記住（?batch=1），重新整理或上傳失敗回來仍在同一面 */
+  (function () {
+    var bar = document.querySelector("[data-upload-switch]");
+    if (!bar) { return; }
+    var tabs = bar.querySelectorAll("[data-upload-tab]");
+    function show(name, focus) {
+      tabs.forEach(function (tab) {
+        var on = tab.getAttribute("data-upload-tab") === name;
+        tab.setAttribute("aria-selected", on ? "true" : "false");
+        tab.tabIndex = on ? 0 : -1;
+        document.querySelector('[data-upload-panel="' + tab.getAttribute("data-upload-tab") + '"]').hidden = !on;
+        if (on && focus) { tab.focus(); }
+      });
+      var url = new URL(location.href);
+      if (name === "batch") { url.searchParams.set("batch", "1"); } else { url.searchParams.delete("batch"); }
+      history.replaceState(null, "", url);
+    }
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () { show(tab.getAttribute("data-upload-tab")); });
+      tab.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); show(tab.getAttribute("data-upload-tab") === "single" ? "batch" : "single", true); }
+      });
+    });
+    show(bar.querySelector('[aria-selected="true"]').getAttribute("data-upload-tab"));
+  })();
+</script>
+<script>
   /* 12-02 一次上傳多張證照：選好後說選了幾張；超過 10 張或總大小超過上限就先擋下，不用等上傳完才知道 */
   (function () {
     var input = document.querySelector("[data-batch-input]");
