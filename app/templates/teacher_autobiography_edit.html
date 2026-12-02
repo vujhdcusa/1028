@@ -223,7 +223,8 @@
             <!-- 右：建議與註解面板 -->
             <aside class="teacher-aside-col" aria-label="建議與註解">
               <!-- 導師建議修改卡片列表 -->
-              <div
+              {# 12-02 使用者截圖：建議內容被全站「長說明收進？」收走，只剩「第 1 段」和一個問號；data-no-tip 讓內容一直顯示 #}
+              <div data-no-tip
                 style="background:var(--sheet); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px;">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <strong style="font-size:var(--fs-sm);">建議修改</strong>
@@ -248,7 +249,7 @@
               </div>
 
               <!-- 段落註解列表 -->
-              <div
+              <div data-no-tip
                 style="background:var(--sheet); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px;">
                 <strong style="font-size:var(--fs-sm);">段落註解</strong>
                 {% for paragraph in output.content_json.paragraphs %}

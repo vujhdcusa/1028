@@ -46,3 +46,18 @@ def test_dark_contrast_stylesheet_is_loaded_last():
     assert base.index("css/contrast-dark.css") > base.index("css/apple-mobile.css")
     css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "contrast-dark.css").read_text(encoding="utf-8")
     assert all(line.startswith(("html[data-theme=\"dark\"]", " ", "/*", "}", "   ")) or not line.strip() for line in css.splitlines())
+
+
+def test_teacher_suggestion_list_is_not_folded_into_question_mark():
+    """12-02 使用者截圖：導師自傳頁「建議修改」只剩「第 1 段」和「?」，建議內容被收進問號。"""
+    from pathlib import Path
+    html = (Path(__file__).resolve().parents[1] / "app" / "templates" / "teacher_autobiography_edit.html").read_text(encoding="utf-8")
+    start = html.index("建議修改</strong>")
+    assert "data-no-tip" in html[html.rindex("<div", 0, start - 200):start]
+
+
+def test_staff_topbar_uses_same_transparent_style_as_student():
+    """12-02 使用者：導師端頂端列要和學生端一樣用透明的方式顯示（不受「透明效果」設定變成實心）。"""
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "staff-topbar-fade.css").read_text(encoding="utf-8")
+    assert 'html[data-staff-ui]:not([data-layout="v3"]) .topbar::before' in css

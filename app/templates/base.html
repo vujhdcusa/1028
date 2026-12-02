@@ -48,7 +48,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/mega-nav.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/ocr.css') }}">
     {% if staff_v2 %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/staff.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">{% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-topbar-fade.css') }}">{# 12-02 頂端列和學生端一樣透明漸變 #}{% endif %}
     {% if student_shell %}<link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/student-sidebar.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-keyboard-safe.css') }}">{% endif %}
