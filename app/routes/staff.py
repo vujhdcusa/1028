@@ -111,7 +111,34 @@ def classes():
         except class_assignment_service.AssignmentError as exc:
             error = str(exc)
     return render_template("admin_classes.html", user=user, error=error, form_action=url_for("staff.classes"),
-                           delete_endpoint="staff.class_delete", **class_assignment_service.page_data()), (400 if error else 200)
+                           delete_endpoint="staff.class_delete", student_class_action=url_for("staff.student_class"),
+                           **class_assignment_service.page_data()), (400 if error else 200)
+
+
+# ┌ 送出動作：把一位還沒有班級的學生排進現有的班級（屬於「導師班級」頁面上的按鈕；函式名 student_class）
+# │ 網址：POST /staff/classes/student-class
+# │ 誰能用：科主任、副主任（_chief_or_403）
+# │ 主要規則在：app/services/class_assignment_service.py 的 set_student_class()
+# │ 現場要改的話：改提示文字 → 改下面 flash(...) 引號裡的中文；改能挑哪些班 → 改上面那個服務函式
+# 功能 F-18 導師班級｜程式（送出動作）
+@staff_bp.post("/staff/classes/student-class")
+@role_required("staff")
+def student_class():
+    """12-02 使用者：用 Google 登入建立的學生沒有班級、沒有導師，科主任要能把單一學生排進某個班。"""
+    from app.services import class_assignment_service
+    user = _chief_or_403()
+    try:
+        student, teachers = class_assignment_service.set_student_class(
+            user, request.form.get("student_id", type=int), request.form.get("class_name"))
+    except class_assignment_service.AssignmentError as exc:
+        flash(str(exc), "warning")
+        return redirect(url_for("staff.classes"))
+    class_name = student.student_profile.class_name
+    if teachers:
+        flash(f"已把 {student.display_name} 排進「{class_name}」，導師 {'、'.join(teachers)} 現在看得到他。")
+    else:
+        flash(f"已把 {student.display_name} 排進「{class_name}」。這個班本學年度還沒有導師，請在上面指派。", "warning")
+    return redirect(url_for("staff.classes"))
 
 
 # ┌ 送出動作：按下「刪除」類按鈕後的處理（屬於「導師班級」頁面上的按鈕或表單；函式名 class_delete）

@@ -29,9 +29,10 @@
   {# 12-01 使用者：「怎麼沒有做忘記密碼的功能？」系統沒有寄信設定，不做自己收信重設；改成說明找誰重設 #}
   {% if show_forgot %}
   {# 12-02 使用者：「我們的忘記密碼呢？」原本收在「忘記密碼？」裡面要先點開才看得到，改成直接顯示連結；其他方式仍收起來 #}
-  <p class="forgot-password__link" data-no-tip><a href="{{ url_for('password_reset.start') }}" data-forgot-link>忘記密碼？用信箱收驗證碼重設 →</a></p>
+  {# 12-02 晚 使用者：忘記密碼收進管理員的功能開關（預設關）；關著時不顯示連結，只留「找導師或管理員重設」的說明 #}
+  {% if show_forgot_password %}<p class="forgot-password__link" data-no-tip><a href="{{ url_for('password_reset.start') }}" data-forgot-link>忘記密碼？用信箱收驗證碼重設 →</a></p>{% endif %}
   <details class="forgot-password" data-forgot-password data-no-tip>
-    <summary>信箱也收不到？</summary>
+    <summary>{{ "信箱也收不到？" if show_forgot_password else "忘記密碼？" }}</summary>
     {% if google_enabled %}<p>有學校 Google 帳號：直接按上面的 Google 登入，不用密碼。</p>{% endif %}
     <p>{% if google_enabled %}Google 也登不進去、{% endif %}信箱都收不到：請找導師或系統管理員幫你重設密碼，會拿到一組臨時密碼，登入後到「修改密碼」換成自己的。</p>
   </details>

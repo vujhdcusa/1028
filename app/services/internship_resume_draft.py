@@ -140,10 +140,47 @@ def auto_images(student):
     return certs[:MAX_GRID], contests[:MAX_GRID]
 
 
-# 讀寫的資料表：證照成果、學習歷程成果、使用者帳號
+# 讀寫的資料表：原始文件
+# 功能 F-20、S-25、T-12｜共用程式
+def auto_transcripts(student):
+    """學生上傳、已確認的成績單原檔轉成履歷用的圖（12-02 使用者：成績單頁要能依學生上傳的檔案放進來）。
+
+    最多 TRANSCRIPT_MAX 頁：頁數超過時留最新上傳的；PDF 逐頁轉，橫的轉成直的。轉不成圖的略過。
+    """
+    from app.models import SourceDocument
+    from app.services import storage_service
+
+    documents = (SourceDocument.query.filter_by(owner_id=student.id, document_type="transcript", status="confirmed")
+                 .order_by(SourceDocument.id.desc()).all())
+    groups = []
+    left = TRANSCRIPT_MAX
+    for source in documents:
+        if left <= 0:
+            break
+        path = storage_service.local_path_or_none(source.file_path)
+        if not path:
+            continue
+        pages = []
+        for number in range(left):
+            image = autobiography_images.import_source_once(
+                student.id, f"doc:{source.id}:p{number}:直", path, source.display_name, page=number, portrait=True)
+            if not image:
+                break
+            pages.append(image)
+            if not (source.display_name or "").lower().endswith(".pdf"):
+                break  # 圖片檔只有一張
+        if pages:
+            groups.append(pages)
+            left -= len(pages)
+    return [image for pages in reversed(groups) for image in pages]  # 畫面上照上傳的先後排
+
+
+# 讀寫的資料表：證照成果、學習歷程成果、原始文件、使用者帳號
 # 功能 F-20、S-25、T-12｜共用程式
 def auto_fill_images(student, draft):
-    """證照圖片、競賽圖片那一組完全空白時（學生還沒自己放過），自動帶入；學生放過、改過的不動。"""
+    """證照圖片、競賽圖片、成績單那一組完全空白時（學生還沒自己放過），自動帶入；學生放過、改過的不動。"""
+    if not draft.get("transcript"):
+        draft["transcript"] = auto_transcripts(student)
     cert_blank = _blank(draft["certimg"], "name")
     contest_blank = _blank(draft["contest"], "caption")
     if not (cert_blank or contest_blank):

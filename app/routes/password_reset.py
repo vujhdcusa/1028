@@ -13,6 +13,15 @@ from app.services import password_reset as reset
 
 password_reset_bp = Blueprint("password_reset", __name__)
 
+
+@password_reset_bp.before_request
+def _closed_by_switch():
+    """12-02 使用者：忘記密碼收進管理員的功能開關（預設關）。關著時整組網址都顯示「此功能目前未開放」，不寄任何信。"""
+    from app.services import feature_switches
+    if not feature_switches.is_enabled("forgot_password"):
+        return feature_switches.closed_response("forgot_password")
+    return None
+
 ERRORS = {
     reset.TOO_SOON: "剛剛才寄過，請等 {wait} 秒再重寄。",
     reset.HOURLY: "這個帳號 1 小時內已經寄了 5 次，請稍後再試，或找導師、系統管理員重設。",

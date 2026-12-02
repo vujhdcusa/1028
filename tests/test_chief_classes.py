@@ -218,3 +218,72 @@ def test_assign_rejects_absurd_school_year(setup):
         assert response.status_code == 400
     with app.app_context():
         assert ClassAdvisor.query.count() == 0
+
+
+# ---- 12-02：Google 登入建立的學生沒有班級、沒有導師，科主任要能把單一學生排進某個班 ----
+
+def _add_classless_student(app, username="g_new"):
+    from datetime import date
+    from app.services.journey_service import academic_year_of
+    with app.app_context():
+        user = User(username=username, display_name="新同學", role="student")
+        user.set_password("pw")
+        db.session.add(user)
+        db.session.flush()
+        db.session.add(StudentProfile(user_id=user.id, student_no=username, class_name=None, admission_year=112))
+        t1 = User.query.filter_by(username="t1").one()
+        db.session.add(ClassAdvisor(teacher_id=t1.id, class_name="測試甲班", school_year=academic_year_of(date.today())))
+        db.session.commit()
+        return user.id
+
+
+def test_chief_sees_students_without_class_and_can_put_one_into_a_class(setup):
+    app, ids = setup
+    new_id = _add_classless_student(app)
+    chief = login(app, "chief")
+    html = chief.get("/staff/classes").get_data(as_text=True)
+    assert "data-students-without-class" in html and "新同學" in html and "導師：t1" in html
+    response = chief.post("/staff/classes/student-class", data={"student_id": new_id, "class_name": "測試甲班"})
+    assert response.status_code == 302
+    with app.app_context():
+        assert db.session.get(User, new_id).student_profile.class_name == "測試甲班"
+        log = AuditLog.query.filter_by(action="student.class_name.update", target_id=new_id).one()
+        assert log.detail_json == {"from": None, "to": "測試甲班"}
+    assert "data-students-without-class" not in chief.get("/staff/classes").get_data(as_text=True)  # 排好就不再列
+    # 導師 t1 現在看得到這位學生
+    with app.app_context():
+        from app.services import teacher_scope
+        names = [s.display_name for s in teacher_scope.students_for_teacher(db.session.get(User, ids["t1"]))]
+        assert "新同學" in names
+
+
+def test_student_class_must_be_an_existing_class(setup):
+    app, ids = setup
+    new_id = _add_classless_student(app)
+    chief = login(app, "chief")
+    response = chief.post("/staff/classes/student-class", data={"student_id": new_id, "class_name": "打錯的班"},
+                          follow_redirects=True)
+    assert "目前沒有這個班級" in response.get_data(as_text=True)
+    with app.app_context():
+        assert db.session.get(User, new_id).student_profile.class_name is None
+
+
+def test_assistant_and_teacher_cannot_put_student_into_a_class(setup):
+    app, ids = setup
+    new_id = _add_classless_student(app)
+    for name in ("assist", "other_staff"):
+        response = login(app, name).post("/staff/classes/student-class",
+                                         data={"student_id": new_id, "class_name": "測試甲班"})
+        assert response.status_code == 403
+    with app.app_context():
+        assert db.session.get(User, new_id).student_profile.class_name is None
+
+
+def test_admin_page_can_also_put_student_into_a_class(setup):
+    app, ids = setup
+    new_id = _add_classless_student(app)
+    admin = login(app, "admin")
+    assert "data-students-without-class" in admin.get("/admin/classes").get_data(as_text=True)
+    assert admin.post("/admin/classes/student-class", data={"student_id": new_id, "class_name": "測試甲班"}).status_code == 302
+    with app.app_context():
+        assert db.session.get(User, new_id).student_profile.class_name == "測試甲班"

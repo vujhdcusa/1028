@@ -156,7 +156,8 @@
       {% endfor %}
       {# 11-30 整合：組員 1c8de20e 把「管理員已關閉」提示與 AI 開關條件蓋掉，補回來 #}
       {% if not ai_on("autobiography_draft") %}<p class="notice" data-ai-closed>管理員已關閉這項 AI 功能，草稿只用你的資料與回答排成範本，請自己改寫。</p>{% endif %}
-      {% if not config.LOCAL_DEMO_MODE and ai_on("autobiography_draft") %}<details class="own-key" {% if error %} open{% endif %}>
+      {# 12-02 使用者：這一格收進管理員的功能開關（管理員 → 功能開關 → 學生可用自己的 Gemini 金鑰寫自傳），預設不顯示 #}
+      {% if not config.LOCAL_DEMO_MODE and ai_on("autobiography_draft") and own_key_on %}<details class="own-key" {% if error %} open{% endif %}>
         <summary>用自己的 Gemini 金鑰（選填）</summary>
         <label class="field">Gemini API 金鑰
           <input type="password" name="own_api_key" autocomplete="off" spellcheck="false" placeholder="貼上金鑰，只用這一次">
@@ -166,9 +167,9 @@
           刪除這把金鑰。</p>
       </details>
       {# 11-30 整合：組員 1c8de20e 寫成 not ai_on（ai_on 是函式，永遠不成立），改回原本條件 #}
-      {% elif ai_on("autobiography_draft") and not ai_draft_on %}<p class="notice">本機展示站目前沒有設定 AI 金鑰，草稿只用合成資料在本機排列。</p>{% endif %}
+      {% elif config.LOCAL_DEMO_MODE and ai_on("autobiography_draft") and not ai_draft_on %}<p class="notice">本機展示站目前沒有設定 AI 金鑰，草稿只用合成資料在本機排列。</p>{% endif %}
       {% if school_turns is not none %}<p class="small muted">今天學校 AI 還能用 {{ school_turns }} 次（每人每天 {{
-        config.SCHOOL_AI_DAILY_LIMIT }} 次）；用自己的金鑰不限次數。</p>{% endif %}
+        config.SCHOOL_AI_DAILY_LIMIT }} 次）{% if own_key_on %}；用自己的金鑰不限次數{% endif %}。</p>{% endif %}
       {% if review_note %}<p class="notice" role="status">{{ review_note }}。</p>{% endif %}
       <div class="ask__nav" data-tour="選擇下一題或自己寫草稿。" data-tour-order="2">
         <button class="button button--line" type="button" data-step-prev>← 上一題</button>

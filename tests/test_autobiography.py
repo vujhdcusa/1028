@@ -42,6 +42,10 @@ def app(tmp_path):
                                  description="三人一組完成報名網站"))
         db.session.commit()
         fill_board(stu)  # 補滿五年資料（拼圖閘門已拿掉，這裡只是讓資料齊全）
+        # 12-02：「用自己的 Gemini 金鑰」改由管理員功能開關控制、預設關；這裡先打開，原本的金鑰測試照舊
+        from app.models import SystemSetting as _Setting
+        db.session.add(_Setting(key="show_own_gemini_key", value="1"))
+        db.session.commit()
     yield app
 
 

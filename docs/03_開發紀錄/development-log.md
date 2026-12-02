@@ -1,3 +1,37 @@
+## 2026-12-03 01:00｜Claude｜確認視窗按「取消」後按鈕不再卡在「處理中」（使用者同意修）
+
+- 問題：有 `data-confirm` 的表單（例如已有草稿時的「AI 一鍵寫初稿」）按「取消」後，送出被擋下，但按鈕還是變成「AI 正在寫初稿，約十幾秒…」而且不能按，要重新整理才恢復。
+- 修改檔案：`app/static/js/components.js`（「送出後按鈕改成處理中」那一段先看送出有沒有被取消，被取消就不動按鈕）。全站有 `data-busy-text` 的按鈕共用這一段。
+- 驗證：`node --check` 語法通過；公開站 5097 實測結果寫在 `D:\democase\ai\docs\05_交接與專案管理\現況一頁2.md` 更新紀錄。沒有自動化測試涵蓋這段腳本，完整測試沒跑。
+- 分支 `claude/p1202-bio-oneclick`。未推送、還沒合進展示分支。
+
+## 2026-12-03 00:50｜Claude｜備審專心模式工具列貼齊畫面最上面（使用者）
+
+- 使用者看公開站自傳頁時指出：往下滑時工具列上面留一條縫，紙上的字會從縫裡露出來。原因是 `app/static/css/bio-focus.css` 把 `--bio-stick-top` 設成 8px；改成 0px，工具列直接貼頂。
+- 修改檔案：`app/static/css/bio-focus.css`、`tests/test_bio_land_on_writing.py`（原本檢查 8px 的那一條改成 0px）。
+- 驗證：`tests/test_bio_land_on_writing.py` 4 項通過；在公開站 5097 的張小華自傳頁先用瀏覽器臨時套 0px 看過，縫不見、工具列貼頂。完整測試沒跑。
+- 同一次實測另外發現、**還沒修**：「AI 一鍵寫初稿」（已有草稿時）跳出確認視窗按「取消」後，按鈕會停在「AI 正在寫初稿，約十幾秒…」不能再按，要重新整理才恢復（`app/static/js/components.js` 的處理中按鈕沒有檢查送出是否被取消）。按「確定」正常：張小華約十幾秒產生第 2 版、8 處【請補】。
+- 分支 `claude/p1202-bio-oneclick`。未推送、還沒合進展示分支。
+
+## 2026-12-03 凌晨｜Claude｜修改密碼、忘記密碼收進管理員開關；科主任可把沒有班級的學生排進班級（使用者）
+
+- **修改密碼、忘記密碼收進功能開關**（使用者：「收在系統管理員裡面，當天報告會沒有時間報告到」）。`app/services/feature_switches.py` 新增兩個開關，**預設都關**：
+  - 「修改密碼（含備用信箱、通知信設定）」：關著時帳號選單、搜尋、缺件頁都不出現入口，直接打 `/account/password` 顯示「此功能目前未開放」，送出也不會改密碼；系統管理員自己仍然可以用。只用 Google 登入的人登入後也不再被帶去設備用密碼（`app/routes/main.py` 兩處）。
+  - 「忘記密碼（信箱收驗證碼重設）」：關著時登入頁不顯示連結，`/forgot-password` 整組網址顯示「此功能目前未開放」，不產生驗證碼、不寄信；登入頁仍留「找導師或系統管理員重設」的說明。
+  - 擋門寫在 `app/routes/account_password.py`、`app/routes/password_reset.py` 的 `before_request`；入口在 `partials/nav.html`、`partials/staff_shell.html`、`partials/login_parts.html`、`student_gap.html`。程式與資料表都保留，管理員到「功能開關」打開就恢復。
+  - 測試裡這兩項預設開（`tests/conftest.py` 用 `FEATURE_SWITCH_DEFAULTS`），原本的密碼測試照舊；`tests/test_password_switches.py` 7 條測真正的預設值。
+- **查「忘記密碼會寄給不在資料庫的帳號」**：沒有寄。`password_reset._send_code()` 帳號不存在就只寫一筆 `no_account` 操作紀錄；畫面上「如果帳號正確，驗證碼已寄到學校信箱 s***1@…」是刻意不分帳號存不存在都顯示同一個畫面，那個信箱是用輸入的帳號推出來的格式。沒有改程式。
+- **科主任把單一學生排進班級**（使用者：Google 登入建立的空白帳號沒有班導師，主任沒辦法把單一學生加到某位老師底下）。原因：導師是照班級對應學生，Google 登入建立的學生沒有班級，而主任的「導師班級」頁只能指派老師帶哪個班，改學生班級只有系統管理員做得到。`app/services/class_assignment_service.py` 新增 `students_without_class()`、`set_student_class()`；「導師班級」頁（`app/templates/admin_classes.html`，主任與管理員共用）多一塊「還沒有班級的學生」，每位一個班級下拉（標出那個班的導師）與「排進這個班」。只能挑現有班級、寫操作紀錄；延畢生本來就不掛班級，不列。路由 `POST /staff/classes/student-class`（主任、副主任）、`POST /admin/classes/student-class`。`tests/test_chief_classes.py` 補 4 條。
+- 驗證：新測試 `test_password_switches.py` 7 條、`test_chief_classes.py` 17 條通過。直接相關的 20 個測試檔 241 項通過、1 項失敗（`test_walk_fix_d.py` 的缺曠頁測試，在沒有這次修改的展示分支 `f6c330b5` 上一樣失敗）；另一輪較大範圍停在 `test_apple_large_text_looks.py` 大字模式頂端列高度（已知舊問題）。完整測試沒跑。測試站開不起來（同資料夾已有 5 個別的對話的測試站），沒開畫面看。
+- 分支 `claude/p1202-bio-oneclick`。未推送、還沒合進展示分支、公開站沒重開。
+
+## 2026-12-02 深夜｜Claude｜自己的 Gemini 金鑰收進管理員開關；實習履歷成績單頁自動帶入上傳的成績單（使用者）
+
+- **「用自己的 Gemini 金鑰」收進管理員**（使用者：「這個收在管理員裡面」）：`app/services/feature_switches.py` 新增開關「學生可用自己的 Gemini 金鑰寫自傳」（設定鍵 `show_own_gemini_key`，預設關）。關著時自傳頁不顯示那一格、「用自己的金鑰不限次數」那句也不顯示，直接送來的金鑰 `app/routes/student.py` 的 `autobiography_generate` 也不採用；管理員到「功能開關」打開就恢復原本行為（只用一次、不儲存）。`app/templates/student_autobiography.html` 改看 `own_key_on`。
+- **實習履歷成績單頁自動帶入**（使用者：「這裡應該也要能放入成績單，根據學生上傳的部分」）：`app/services/internship_resume_draft.py` 新增 `auto_transcripts()`，成績單頁空白時自動放進學生自己上傳、已確認的成績單原檔，最多 4 頁（超過留最新上傳的），PDF 逐頁轉、橫的轉成直的；學生自己放過或改過的不動。`app/services/autobiography_images.py` 的 `import_source_once()` 多 `page`、`portrait` 兩個參數。證照與競賽圖片原本就會自動帶入，這次補上成績單。
+- 測試：`tests/test_autobiography_oneclick.py` 補 3 條（金鑰欄預設不顯示、關著時送來的金鑰不採用、開關預設關）；`tests/test_feature_switches.py` 預設關閉的開關數 3 改 4；`tests/test_autobiography.py`、`tests/test_assistant_confirm_versions.py` 的測試環境先把開關打開，原本的金鑰測試照舊。新增 `tests/test_internship_resume_auto_transcript.py` 5 條，用 `docs/OCR測試資料` 的真實成績單（橫的照片轉直、未確認與別人的不帶入、同一檔只轉一次、學生自己的選擇保留、PDF 逐頁帶入）。金鑰相關 6 個測試檔 102 項通過；實習履歷測試 52 項通過、5 項略過（舊的證照自動帶圖測試在這個資料夾找不到樣本）。完整測試沒跑。
+- 沒開畫面看：測試站開不起來（同一個資料夾已有 5 個別的對話的測試站）。公開站示範資料裡張小華有已確認的成績單圖檔，合併重開後她的實習履歷成績單頁應該會自動出現；成績單還沒按確認的帳號不會帶入。
+- 分支 `claude/p1202-bio-oneclick`。未推送、還沒合進展示分支、公開站沒重開。
 ## 2026-12-03｜Claude｜備審預覽頁往下捲只留一排固定
 
 - 使用者：備審 A4 預覽頁上面那一排太卡畫面。量到：頂端列 52px 與「上一步｜目錄｜下一步」57px 兩排都固定，共佔 137px（手機 582 高的畫面約四分之一）。

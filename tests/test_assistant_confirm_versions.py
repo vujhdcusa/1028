@@ -46,6 +46,10 @@ def app(tmp_path):
         db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name="資管科三甲", school_year=115))
         db.session.commit()
         fill_board(stu)  # 拼圖要完成才能生成自傳
+        # 12-02：「用自己的 Gemini 金鑰」改由管理員功能開關控制、預設關；這裡先打開，原本的金鑰測試照舊
+        from app.models import SystemSetting as _Setting
+        db.session.add(_Setting(key="show_own_gemini_key", value="1"))
+        db.session.commit()
         yield app
 
 

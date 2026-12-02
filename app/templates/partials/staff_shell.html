@@ -128,7 +128,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="account-menu__item" type="submit" name="role" value="{{ role }}"{% if current %} aria-current="true" disabled{% endif %}>{{ role_name }}{% if current %}（目前）{% endif %}</button>
         </form>{% endfor %}
-        <a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>
+        {% if show_password_change %}<a class="account-menu__item" href="{{ url_for('account_password.password_page') }}"{% if active == "修改密碼" %} aria-current="page"{% endif %}>修改密碼</a>{% endif %}
         <a class="account-menu__item" href="{{ url_for('main.help_page') }}"{% if active == "怎麼操作" %} aria-current="page"{% endif %}>怎麼操作</a>
           <a class="account-menu__item" href="{{ url_for('menu_guide.page') }}"{% if active == "操作說明" %} aria-current="page"{% endif %}>操作說明（動畫）</a>
         <button type="button" class="account-menu__item" data-nav-edit-open>{{ sicon("pencil") }}<span>調整選單排列</span></button>
