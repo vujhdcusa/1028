@@ -786,7 +786,10 @@ def autobiography_review_shortcut(student_identifier):
         return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=output.id))
     # 11-30 截圖時發現：原本寫 user_id、admission_program、draft_or_create，三個都不存在，打開就 500。
     # 學生還沒有自傳時，交給「依校系打開最新一版」的頁面處理（那裡會說明還沒有自傳）。
-    target = StudentTarget.query.filter_by(student_id=student.id, is_favorite=False).order_by(StudentTarget.id).first()
+    # 12-02 使用者：原本挑最早加入的目標，不是第 1 志願；改用和導師名單同一份順序（志願序第 1 個優先）
+    from app.services import target_preferences
+    shown = target_preferences.display_rows(student)
+    target = shown[0][0] if shown else None
     if target:
         return redirect(url_for("teacher.autobiography_latest", student_id=student.id, program_id=target.rule_version_id))
     abort(404)
