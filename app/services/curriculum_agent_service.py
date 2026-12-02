@@ -132,6 +132,8 @@ def check_updates(requester, fetch=None, years=None):
 
 
 def publish(version, admin):
+    if version.status not in ("candidate", "check_failed"):  # 12-02 深度測試：已確認／不採用的再按，說已處理過
+        raise CurriculumError("這一版已經處理過。")
     if version.status != "candidate" or not version.checks_ok:
         raise CurriculumError("只有檢查全部通過的候選版本可以確認。")
     for old in CurriculumVersion.query.filter_by(admission_year=version.admission_year, status="published"):

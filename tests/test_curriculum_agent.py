@@ -174,3 +174,19 @@ def test_migration_creates_curriculum_tables(tmp_path):
     assert runner.invoke(args=["db", "downgrade", "b20261108f01"]).exit_code == 0
     with migrated.app_context():
         assert not inspect(db.engine).has_table("curriculum_versions")
+
+
+def test_publish_again_or_after_reject_says_already_handled(app):
+    """12-02 報告前深度測試（管理員組）：已確認或已不採用的版本再按「確認」，原本說「只有檢查全部通過的才可以確認」，
+    看起來像檢查沒過；改成和「不採用」一樣說這一版已經處理過。"""
+    run(years=(114,))
+    version = CurriculumVersion.query.one()
+    agent.publish(version, admin())
+    db.session.commit()
+    with pytest.raises(agent.CurriculumError, match="已經處理過"):
+        agent.publish(version, admin())
+    rejected = CurriculumVersion(admission_year=113, status="rejected", source_url="u", file_sha256="z" * 64)
+    db.session.add(rejected)
+    db.session.flush()
+    with pytest.raises(agent.CurriculumError, match="已經處理過"):
+        agent.publish(rejected, admin())
