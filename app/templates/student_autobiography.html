@@ -40,7 +40,7 @@
   {% endif %}
   {% if asking %}<section class="writing-overview mb-1" aria-label="自傳進度">
     <p class="writing-overview__line">
-      <span role="group" aria-label="自傳步驟"><b data-writing-stage="start" aria-current="step">選開始方式</b></span>
+      <span role="group" aria-label="自傳步驟"><b data-writing-stage="start" aria-current="step">開始寫</b></span>
       <span>目前版本：<b>{% if draft %}第 {{ version }} 版{% else %}尚未起稿{% endif %}</b></span>
       <span>送審：<b>{% if review %}{{ {'pending': '等待導師', 'confirmed': '導師已確認', 'needs_revision':
           '導師請你修改'}.get(review.status, review.status) }}{% else %}尚未送審{% endif %}</b>{% if review %}（{% if sent %}送出第 {{
@@ -56,25 +56,15 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
   <section class="bio-start{% if review_note %} bio-start--locked{% endif %}" aria-labelledby="bio-start-title" data-bio-start-band>
     <div class="bio-start__intro">
-      <h2 id="bio-start-title">備審長這樣，直接在紙上改</h2>
-      <p>下面是用你<b>已確認的資料</b>排好的完整 A4。沒有資料的地方留【請補】，小助手不會替你編經歷。</p>
+      <h2 id="bio-start-title">開始寫自傳</h2>
+      <p>按「自己寫」會開一份空白 A4，每章一行提示；已經在 Word 或其他地方寫好的，用「貼上別處寫好的」放進來。</p>
     </div>
     {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
     {% if draft %}<p class="notice small" data-bio-start-keep>換一種方式會另存成新的一版，原本的第 {{ version }} 版不會刪掉。</p>{% endif %}
-    {% if review_note %}<p class="notice" role="status">{{ review_note }}；現在可以先看下面的範例 A4，開放後才能選開始方式、存成自己的版本。</p>{% endif %}
+    {% if review_note %}<p class="notice" role="status">{{ review_note }}；開放後就能開始寫、存成自己的版本。</p>{% endif %}
     <button type="button" class="button button--line" data-autobiography-layout-open aria-haspopup="dialog">選排版範本</button>
     <div class="bio-start__modes" role="group" aria-label="開始方式">
       <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__mode bio-start__mode--main">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="program_id" value="{{ program.id }}">
-        <input type="hidden" name="mode" value="sample">
-        <input type="hidden" name="autobiography_layout" value="{{ selected_layout }}">
-        <button type="submit" class="bio-start__pick" data-bio-start="sample"{% if review_note %} disabled{% endif %}>
-          <span class="bio-start__name">看範例直接改</span>
-          <span class="bio-start__desc">{% if review_note %}開放後可用{% else %}就用下面這份，點進去改字{% endif %}</span>
-        </button>
-      </form>
-      <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__mode">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="program_id" value="{{ program.id }}">
         <input type="hidden" name="mode" value="blank">
@@ -113,28 +103,6 @@
     </div>
   </section>
 
-  {% if start_preview %}
-  <section class="bio-start-preview" aria-label="範例 A4（還沒存）">
-    <p class="bio-start-preview__note small">這是範例預覽，還沒存{% if not review_note %}。按上面「看範例直接改」就能在紙上打字{% endif %}；框裡可以上下捲，看其他頁。</p>
-    <div class="bio-paper-workspace bio-start-preview__paper" data-page="student-portfolio-view">
-      <div class="bio-a4-stage" data-a4-stage data-a4-mode="fit">
-      {% with data=start_preview, embedded=false %}
-        {% include "partials/portfolio_papers.html" %}
-      {% endwith %}
-      </div>
-    </div>
-    <script>
-      /* 範例 A4 一打開就停在「自傳」那頁（不是封面），學生先看到用自己資料排好的內容 */
-      window.addEventListener("load", function () {
-        var stage = document.querySelector(".bio-start-preview [data-a4-stage]");
-        var bio = stage && stage.querySelector("#chapter-04");
-        if (!bio) return;
-        var page = bio.closest(".pv-paper") || bio;
-        stage.scrollTop += page.getBoundingClientRect().top - stage.getBoundingClientRect().top - 12;   // 只捲紙區，頁首對齊框頂
-      });
-    </script>
-  </section>
-  {% endif %}
 
   {# 12-01 補回：11-30 整合時這三處被蓋掉（AI 送出前先列出會用到的資料、起稿後列出 AI 參考了哪些資料） #}
   {% if ai_modal %}{% include "partials/ai_analysis.html" %}{% endif %}
