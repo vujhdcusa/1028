@@ -373,7 +373,7 @@ def _finish_login(user, next_path=None):
 
 
 def _complete_login(user, next_path=None):
-    from app.services import password_policy
+    from app.services import feature_switches, password_policy
     session.clear()
     session["user_id"] = user.id
     session[password_policy.SESSION_KEY] = password_policy.fingerprint(user)
@@ -401,7 +401,8 @@ def _complete_login(user, next_path=None):
         next_path = None
     if user.role == "student" and not next_path and not _welcome_done(user):
         return redirect(url_for("main.student_welcome"))
-    if user.password_unset and user.role != "admin" and not next_path:
+    if (user.password_unset and user.role != "admin" and not next_path
+            and feature_switches.is_enabled("backup_password_prompt")):  # 12-02：管理員可在功能開關關掉這個提醒
         # 2026-11-29：只用 Google 登入、還沒有系統密碼的人，登入後先請他設一組備用密碼（可以按「之後再說」）
         return redirect(url_for("account_password.password_page", setup=1))
     return redirect(next_path or url_for(endpoint))  # 被登出前想看的頁面；權限照樣由那一頁檢查
@@ -824,7 +825,8 @@ def student_welcome_done():
         target = url_for(endpoint, track="twotech", tour=1)
     else:
         target = url_for(endpoint, category="activity") if choice == "activity" else url_for(endpoint)
-    if user.password_unset:
+    from app.services import feature_switches  # 12-02：管理員可在功能開關關掉這個提醒
+    if user.password_unset and feature_switches.is_enabled("backup_password_prompt"):
         # 2026-11-29 使用者：第一次登入看完歡迎頁，接著請他設備用密碼；設好或按「之後再說」再去原本選的地方
         return redirect(url_for("account_password.password_page", setup=1, next=target))
     return redirect(target)

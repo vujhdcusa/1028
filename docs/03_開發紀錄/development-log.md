@@ -1,3 +1,12 @@
+## 2026-12-02｜Claude｜「Google 登入後提醒設備用密碼」改成管理員功能開關
+
+- 原因：使用者指著「修改密碼」頁的「設一組備用密碼」說「把這個設成開關功能，放在系統管理員裡」。
+- 修改：
+  - `app/services/feature_switches.py` 新增開關 `backup_password_prompt`（設定鍵 `show_backup_password_prompt`，預設開啟＝和原本一樣），會出現在管理員「功能開關」頁；切換照樣寫操作紀錄 `system.backup_password_prompt_switch`。
+  - `app/routes/main.py`：登入後（`_complete_login`）與看完歡迎頁後帶去「修改密碼?setup=1」的兩處，加上開關判斷。關閉時直接進首頁；要設備用密碼的人仍可自己到「修改密碼」設定（`password_unset` 不變）。
+- 測試：`tests/test_backup_password.py` 加 1 項（預設開啟；關閉後登入與歡迎頁都不帶去設密碼）；備用密碼、功能開關、登入、歡迎頁相關 183 項通過。
+- 下一步：合進展示分支、公開站重開（等使用者同意）。
+
 ## 2026-12-02 深夜｜Claude｜全站「只能打英數字」欄位防呆（使用者：登入帳號欄還是打得進中文）
 
 - 分支 `fix/ascii-only-fields-1202`（從展示分支 `12d5fd54` 開，資料夾 `D:\democase\ai\.worktrees\ascii-only-1202`）。行事曆不動；中文名稱、自傳、說明等欄位不動。
