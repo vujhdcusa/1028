@@ -140,7 +140,8 @@ def _group_of(item, group_by):
         return GRADE_LABELS.get(item["grade"], "—"), item["grade"] or 0
     if group_by == "cohort":
         return f"{item['cohort']} 學年度入學", -(item["cohort"] or 0)
-    return item["class_name"], item["class_name"]
+    from app.services.filter_guard import class_grade_order
+    return item["class_name"], class_grade_order(item["class_name"])  # 12-02：班級依年級排，不照字面排（一、三、二……）
 
 
 def _summary(label, items):

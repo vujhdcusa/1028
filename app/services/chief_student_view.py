@@ -144,7 +144,58 @@ def _confirmed_courses(student):
 
 
 def class_names():
-    return sorted({p.class_name for p in StudentProfile.query.all() if p.class_name})
+    """班級清單依年級排（12-02：原本字面排序會變成一、三、二、五、四）。"""
+    from app.services.filter_guard import class_grade_order
+    return sorted({p.class_name for p in StudentProfile.query.all() if p.class_name}, key=class_grade_order)
+
+
+def class_options(include_deferred=False):
+    """班級下拉的選項與它屬於哪些年級、入學學年度（12-02 篩選連動：選專五只列專五的班）。
+    年級、學年度依這班「在學」學生的入學學年度算（和名單本身的算法一樣）；算不出來的班不加限制。
+    回傳 [{"value", "label", "grades": [..], "cohorts": [..]}]，已依年級排序；include_deferred 時最後加「延畢生」。"""
+    from app.services.filter_guard import class_grade_order
+    active = {user_id for (user_id,) in db.session.query(User.id).filter(User.role == "student", User.is_active.is_(True))}
+    groups, deferred = {}, {"grades": set(), "cohorts": set()}
+    for profile in StudentProfile.query.all():
+        is_active = profile.user_id in active
+        targets = []
+        if profile.class_name:
+            targets.append(groups.setdefault(profile.class_name, {"grades": set(), "cohorts": set()}))
+        if profile.deferred_graduation:
+            targets.append(deferred)
+        if not is_active or not profile.admission_year:
+            continue
+        for target in targets:
+            target["grades"].add(current_grade(profile.admission_year))
+            target["cohorts"].add(profile.admission_year)
+    options = [{"value": name, "label": name, "grades": sorted(info["grades"]), "cohorts": sorted(info["cohorts"])}
+               for name, info in sorted(groups.items(), key=lambda item: class_grade_order(item[0]))]
+    if include_deferred:
+        options.append({"value": DEFERRED_FILTER, "label": "延畢生（不掛班）",
+                        "grades": sorted(deferred["grades"]), "cohorts": sorted(deferred["cohorts"])})
+    return options
+
+
+def reconcile_scope(grade=None, class_name="", cohort=None, options=None):
+    """網址帶了互相矛盾的年級、入學學年度、班級（例如「專五＋五資一孝」）時，把下一層改回全部並說明（12-02）。
+    回傳 (grade, class_name, cohort, 說明清單)。上下層：年級 → 入學學年度 → 班級。"""
+    from app.services.filter_guard import reconcile
+    notes = []
+    if grade and cohort and current_grade(cohort) != grade:
+        _value, note = reconcile(str(cohort), set(), label="入學學年度", parent_text=GRADE_LABELS.get(grade, ""))
+        cohort = None
+        notes.append(note)
+    if class_name and (grade or cohort):
+        options = options if options is not None else class_options(include_deferred=True)
+        allowed = {option["value"] for option in options
+                   if (not grade or not option["grades"] or grade in option["grades"])
+                   and (not cohort or not option["cohorts"] or cohort in option["cohorts"])}
+        parent = "、".join(text for text in (GRADE_LABELS.get(grade, "") if grade else "",
+                                            f"{cohort} 學年度入學" if cohort else "") if text)
+        class_name, note = reconcile(class_name, allowed, label="班級", parent_text=parent)
+        if note:
+            notes.append(note)
+    return grade, class_name, cohort, notes
 
 
 PRIVATE_SECTIONS = ("自傳", "實習履歷")

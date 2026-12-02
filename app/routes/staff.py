@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from app.extensions import db
 from app.models import PortfolioSubmission, StudentProfile
@@ -90,6 +90,11 @@ def chief_students():
     class_name = request.args.get("class_name", "").strip()
     query = request.args.get("q", "").strip()
     status = request.args.get("status", "")
+    # 12-02 篩選連動：班級選單只列這個年級的班；網址帶「專五＋五資一孝」這種矛盾組合時，班級改回全部並說明
+    class_options = view.class_options(include_deferred=True)
+    grade, class_name, _cohort, notes = view.reconcile_scope(grade, class_name, options=class_options)
+    for note in notes:
+        flash(note, "warning")
     # 狀態件數依「年級、班級、搜尋」目前的條件計算，點狀態只改這一項
     all_rows = view.summaries(grade, class_name, query)
     status = status if status in view.STATUS_FILTERS else ""
@@ -103,7 +108,7 @@ def chief_students():
     params = {key: value for key, value in (("grade", grade), ("class_name", class_name), ("q", query), ("status", status)) if value}
     return render_template("staff_students.html", user=user, rows=paged["items"], paged=paged, pager_params=params,
                            grade=grade, class_name=class_name, query=query,
-                           status=status, grades=view.GRADE_LABELS, classes=view.class_names(), statuses=view.STATUS_FILTERS,
+                           status=status, grades=view.GRADE_LABELS, class_options=class_options, statuses=view.STATUS_FILTERS,
                            total_count=len(all_rows), match_count=len(rows), status_counts=counts)
 
 
@@ -264,11 +269,16 @@ def _meeting_viewer():
 
 def _meeting_filters():
     from app.services import meeting_stats
+    from app.services import chief_student_view
     group_by = request.args.get("group_by", "class")
+    grade = request.args.get("grade", type=int)
+    grade = grade if grade in meeting_stats.GRADE_LABELS else None
+    # 12-02 篩選連動：年級 → 入學學年度 → 班級；矛盾的下一層改回全部，說明由呼叫的頁面決定要不要顯示
+    grade, class_name, cohort, notes = chief_student_view.reconcile_scope(
+        grade, request.args.get("class_name", "").strip(), request.args.get("cohort", type=int))
+    g.meeting_filter_notes = notes
     return {"group_by": group_by if group_by in meeting_stats.GROUP_BY else "class",
-            "grade": request.args.get("grade", type=int) if request.args.get("grade", type=int) in meeting_stats.GRADE_LABELS else None,
-            "class_name": request.args.get("class_name", "").strip(),
-            "cohort": request.args.get("cohort", type=int)}
+            "grade": grade, "class_name": class_name, "cohort": cohort}
 
 
 @staff_bp.get("/staff/meeting")
@@ -278,10 +288,15 @@ def meeting_data():
     user = _meeting_viewer()
     assistant_permissions.require(user, "meeting_view")
     filters = _meeting_filters()
+    for note in g.get("meeting_filter_notes", []):
+        flash(note, "warning")
     data = meeting_stats.build(user, **filters)
-    cohorts = sorted({row.admission_year for row in StudentProfile.query.all() if row.admission_year}, reverse=True)
+    from app.services.journey_service import current_grade
+    # 12-02 篩選連動：入學學年度帶它現在是幾年級（data-p-grade），班級帶年級與學年度
+    cohorts = [{"year": year, "grade": current_grade(year)}
+               for year in sorted({row.admission_year for row in StudentProfile.query.all() if row.admission_year}, reverse=True)]
     return render_template("staff_meeting.html", user=user, data=data, filters=filters, group_names=meeting_stats.GROUP_BY,
-                           grades=meeting_stats.GRADE_LABELS, classes=chief_student_view.class_names(), cohorts=cohorts,
+                           grades=meeting_stats.GRADE_LABELS, class_options=chief_student_view.class_options(), cohorts=cohorts,
                            rules=meeting_stats.RULES)
 
 
@@ -297,6 +312,8 @@ def meeting_list():
     if metric not in meeting_stats.METRICS:
         abort(404)
     from app.services import paging
+    for note in g.get("meeting_filter_notes", []):
+        flash(note, "warning")
     rows = meeting_stats.members(user, metric, group=group, **filters)
     audit_service.record(user, "staff.meeting_list", None, None,
                          {"metric": metric, "group_by": filters["group_by"], "group": group, "count": len(rows)}, commit=True)
