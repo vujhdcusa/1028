@@ -1,3 +1,34 @@
+
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   A-35 管理員登入（/admin/login）
+#   A-36 系統總覽（/admin/dashboard）
+#   A-37 一般設定（/admin/settings）
+#   A-38 管理員入口（/admin）
+#   C-19 公開首頁（/）
+#   C-20 系統健康檢查（/health）
+#   C-21 登入（/login）
+#   C-22 學校 Google 登入（/auth/google）
+#   C-23 學校 Google 登入回來（/auth/google/callback）
+#   C-24 個人資料蒐集告知（/privacy）
+#   C-25 小助手引用的科辦文件（/school-docs/<path:name>）
+#   C-26 OCR 實測結果（/ocr/acceptance）
+#   C-27 操作說明（/help）
+#   C-28 年級總覽（/grade-overview）
+#   C-29 依身分進首頁（/dashboard/<role>）
+#   F-15 教職員登入（舊網址）（/staff/login）
+#   F-16 操作紀錄（/staff/activity）
+#   F-17 工作台（/staff/dashboard）
+#   S-11 搜尋功能與資料（/student/search）
+#   S-12 首頁（我的五年）（/student/dashboard）
+#   S-13 第一次登入的歡迎流程（/student/welcome）
+#   S-14 學期照片（/student/photo/<int:grade>/<int:semester>）
+#   T-02 工作台（/teacher/dashboard）
+#   T-03 畢業門檻（/teacher/graduation）
+#   T-04 學生名單（/teacher/roster）
+#   T-05 目標校系（/teacher/targets）
+#   T-06 學生自傳（/teacher/autobiographies）
+#   T-07 實習履歷（/teacher/internship-resumes）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 import hmac
 from datetime import datetime, timezone
 from functools import wraps
@@ -51,6 +82,18 @@ def get_current_user():
     return user
 
 
+# ┌ 公開首頁
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /
+# │ 畫面檔：app/templates/index.html
+# │ 讀寫的資料表：公告（Announcement）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/announcement_service.py 的 public_list()、app/services/im_news.py 的 home_data()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/index.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-19 公開首頁｜程式
 @main_bp.route("/")
 def index():
     from app.services import announcement_service
@@ -61,9 +104,16 @@ def index():
         news = []                                    # 資料庫暫時連不上時，首頁照常顯示，只是沒有公告
     from app.services import im_news
     official = im_news.home_data()   # 11-29：資管科官網最新活動，分六類；只讀本機快取，過期在背景重抓
+    # 顯示畫面：app/templates/index.html
     return render_template("index.html", plan=FIVE_YEAR_PLAN, next_stops=NEXT_STOPS, news=news, official=official)
 
 
+# ┌ 系統健康檢查
+# │ 這是什麼：使用者打開就會看到的頁面；Expose a minimal readiness check without leaking database details.
+# │ 網址：GET /health
+# │ 現場要改的話：
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-20 系統健康檢查｜程式
 @main_bp.get("/health")
 def health():
     """Expose a minimal readiness check without leaking database details."""
@@ -72,6 +122,7 @@ def health():
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify(status="error", database="unavailable"), 503
+    # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
     return jsonify(status="ok", database="ok")
 
 
@@ -184,6 +235,15 @@ def _render_next():
     return safe_next(request.values.get("next"))
 
 
+# ┌ 登入
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET、POST /login
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、通知（Notification）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 ip_allowed()、app/services/feature_switches.py 的 is_enabled()、app/services/flow.py 的 safe_next()、app/services/google_workspace.py 的 settings()、app/services/login_guard.py 的 ip_locked_message()、app/services/login_guard.py 的 ip_status()……
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-21 登入｜程式
 @main_bp.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "GET":
@@ -191,14 +251,36 @@ def login():
     return _shared_login()
 
 
+# ┌ 教職員登入（舊網址）
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）；舊網址：書籤與還開著的舊分頁照樣能用。
+# │ 網址：GET、POST /staff/login
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、通知（Notification）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 ip_allowed()、app/services/feature_switches.py 的 is_enabled()、app/services/flow.py 的 safe_next()、app/services/google_workspace.py 的 settings()、app/services/login_guard.py 的 ip_locked_message()、app/services/login_guard.py 的 ip_status()……
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-15 教職員登入（舊網址）｜程式
 @main_bp.route("/staff/login", methods=["GET", "POST"])
 def staff_login():
     """舊網址：書籤與還開著的舊分頁照樣能用。"""
     if request.method == "GET":
+        # 處理完跳到「登入」（C-21）
         return redirect(url_for("main.login", next=_render_next() or None))
     return _shared_login()
 
 
+# ┌ 管理員登入
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET、POST /admin/login
+# │ 畫面檔：app/templates/admin_login.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、通知（Notification）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 ip_allowed()、app/services/feature_switches.py 的 is_enabled()、app/services/flow.py 的 safe_next()、app/services/google_workspace.py 的 settings()、app/services/login_guard.py 的 locked_message()、app/services/login_guard.py 的 password_status()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_login.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-35 管理員登入｜程式
 @main_bp.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
     from app.services import admin_guard
@@ -209,13 +291,26 @@ def admin_login():
     return _admin_page_login()
 
 
+# ┌ 送出動作：按下「儲存」類按鈕後的處理（屬於「管理員登入」頁面上的按鈕或表單；函式名 save_login_security）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/login-security
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 save_networks()、app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-35 管理員登入｜程式（送出動作）
 @main_bp.post("/admin/login-security")
 def save_login_security():
     from app.services import admin_guard
     user = get_current_user()
     if not user:
+        # 中斷並顯示錯誤代碼 401
         abort(401)
     if user.role != "admin":
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     try:
         message = admin_guard.save_networks(user, request.form.get("networks", ""))
@@ -225,16 +320,30 @@ def save_login_security():
     return redirect(url_for("main.admin_settings", login_security_message=message) + "#login-security")
 
 
+# ┌ 送出動作：管理員全域開關電子郵件通知（關掉後只剩站內通知）。（屬於「管理員登入」頁面上的按鈕或表單；函式名 save_email_notify）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/email-notify
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/email_notify.py 的 set_globally_enabled()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-35 管理員登入｜程式（送出動作）
 @main_bp.post("/admin/email-notify")
 def save_email_notify():
     """管理員全域開關電子郵件通知（關掉後只剩站內通知）。"""
     from app.services import email_notify
     user = get_current_user()
     if not user:
+        # 中斷並顯示錯誤代碼 401
         abort(401)
     if user.role != "admin":
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     email_notify.set_globally_enabled(request.form.get("enabled") == "on", user)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return redirect(url_for("main.admin_settings") + "#email-notify")
 
@@ -290,10 +399,20 @@ def _complete_login(user, next_path=None):
     return redirect(next_path or url_for(endpoint))  # 被登出前想看的頁面；權限照樣由那一頁檢查
 
 
+# ┌ 學校 Google 登入
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /auth/google
+# │ 讀寫的資料表：系統設定（SystemSetting）
+# │ 主要規則在：app/services/flow.py 的 safe_next()、app/services/google_workspace.py 的 settings()、app/services/school_google_login.py 的 authorization_url()、app/services/school_google_login.py 的 configured()、app/services/school_google_login.py 的 new_state()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-22 學校 Google 登入｜程式
 @main_bp.get("/auth/google")
 def google_login():
     from app.services.flow import safe_next
     if not _google_ready():
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     session.clear()
     session["google_login_state"] = g_login.new_state()
@@ -302,6 +421,15 @@ def google_login():
     return redirect(g_login.authorization_url(current_app.config, session["google_login_state"], "*"))
 
 
+# ┌ 學校 Google 登入回來
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /auth/google/callback
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、通知（Notification）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 ip_allowed()、app/services/feature_switches.py 的 is_enabled()、app/services/flow.py 的 safe_next()、app/services/google_workspace.py 的 resolve()、app/services/google_workspace.py 的 settings()、app/services/password_policy.py 的 fingerprint()……
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-23 學校 Google 登入回來｜程式
 @main_bp.get("/auth/google/callback")
 def google_login_callback():
     expected = session.pop("google_login_state", None)
@@ -346,9 +474,18 @@ def google_login_callback():
     return _finish_login(user, next_path)
 
 
+# ┌ 送出動作：按下「登出」類按鈕後的處理（屬於「登入」頁面上的按鈕或表單；函式名 logout）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /logout
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-21 登入｜程式（送出動作）
 @main_bp.post("/logout")
 def logout():
     session.clear()
+    # 處理完跳到「登入」（C-21）
     return redirect(url_for("main.login"))
 
 
@@ -382,10 +519,23 @@ def _may_open(user, path):
     return not roles or user.role in roles
 
 
+# ┌ 個人資料蒐集告知
+# │ 這是什麼：使用者打開就會看到的頁面；個人資料蒐集告知（公開頁）。機關名稱、保存期間、聯絡窗口可在 .env 設定，學校上線前要改成正式內容。
+# │ 網址：GET /privacy
+# │ 畫面檔：app/templates/privacy.html
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/privacy.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-24 個人資料蒐集告知｜程式
 @main_bp.get("/privacy")
 def privacy():
     """個人資料蒐集告知（公開頁）。機關名稱、保存期間、聯絡窗口可在 .env 設定，學校上線前要改成正式內容。"""
     cfg = current_app.config
+    # 顯示畫面：app/templates/privacy.html
     return render_template(
         "privacy.html", user=get_current_user(),
         org_name=cfg.get("PRIVACY_ORG_NAME") or "【學校名稱】資訊管理科",
@@ -395,17 +545,44 @@ def privacy():
     )
 
 
+# ┌ 小助手引用的科辦文件
+# │ 這是什麼：使用者打開就會看到的頁面；小助手引用的科辦原檔（school/Documents/ 的 PDF，沒有公開網址）：登入後才看得到，只開知識庫列出的檔案。
+# │ 網址：GET /school-docs/<path:name>
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/knowledge_service.py 的 school_doc_files()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-25 小助手引用的科辦文件｜程式
 @main_bp.get("/school-docs/<path:name>")
 @role_required("student", "teacher", "staff", "admin")
 def school_doc(name):
     """小助手引用的科辦原檔（school/Documents/ 的 PDF，沒有公開網址）：登入後才看得到，只開知識庫列出的檔案。"""
     from app.services.knowledge_service import school_doc_files
     if name not in school_doc_files():
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     folder = Path(current_app.root_path).parent / "school" / "Documents"
+    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_from_directory(folder, name, mimetype="application/pdf")
 
 
+# ┌ 搜尋功能與資料
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/search
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_search.html
+# │ 讀寫的資料表：證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程成果（Portfolio）、學生升學目標（StudentTarget）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()、app/services/staff_nav.py 的 student_nav_groups()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_search.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-11 搜尋功能與資料｜程式
 @main_bp.get("/student/search")
 @role_required("student")
 def student_search():
@@ -488,6 +665,7 @@ def student_search():
     if kind:
         results = [row for row in results if row[0] == kind]
     if request.args.get("format") == "json":
+        # 回傳資料給網頁上的 JavaScript（不是整頁畫面）
         return jsonify(results=results)
     # 11-29：結果頁把打到的字標亮（先轉義再包 <mark>，不讓資料裡的字變成網頁程式）
     from markupsafe import Markup, escape
@@ -500,9 +678,24 @@ def student_search():
         return escape(text[:i]) + Markup("<mark>") + escape(text[i:i + len(q)]) + Markup("</mark>") + escape(text[i + len(q):])
 
     shown = [(k, _mark(title), href) for k, title, href in results]
+    # 顯示畫面：app/templates/student_search.html
     return render_template("student_search.html", user=user, q=q, results=shown, kind=kind, kinds=kinds, kind_counts=kind_counts)
 
 
+# ┌ 首頁（我的五年）
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/dashboard
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_home.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、通知（Notification）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、原始文件（SourceDocument）、學生升學目標（StudentTarget）……
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/feature_switches.py 的 is_enabled()、app/services/gap_service.py 的 analyze_gap()、app/services/guide_service.py 的 guide_cards()、app/services/im_news.py 的 year_details()、app/services/journey_home.py 的 journey_home()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_home.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-12 首頁（我的五年）｜程式
 @main_bp.get("/student/dashboard")
 @role_required("student")
 def student_dashboard():
@@ -522,6 +715,7 @@ def student_dashboard():
     show_return = bool(home["away_days"]) and not session.get("return_seen")
     if show_return:
         session["return_seen"] = True  # 同一次登入只播一次
+    # 顯示畫面：app/templates/student_home.html
     return render_template(
         "student_home.html",
         user=user,
@@ -557,6 +751,20 @@ def _welcome_done(user):
     return AuditLog.query.filter_by(user_id=user.id, action="student.welcome_done").first() is not None
 
 
+# ┌ 第一次登入的歡迎流程
+# │ 這是什麼：使用者打開就會看到的頁面；第一次登入的歡迎流程：一次一個畫面，像手機或電腦的開機設定。
+# │ 網址：GET /student/welcome
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_welcome.html
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/admission_sample.py 的 load_sample_programs()、app/services/journey_service.py 的 current_grade()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_welcome.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-13 第一次登入的歡迎流程｜程式
 @main_bp.get("/student/welcome")
 @role_required("student")
 def student_welcome():
@@ -564,6 +772,7 @@ def student_welcome():
     user = get_current_user()
     profile = user.student_profile
     grade = current_grade(profile.admission_year if profile else None)
+    # 顯示畫面：app/templates/student_welcome.html
     return render_template(
         "student_welcome.html",
         user=user,
@@ -574,12 +783,26 @@ def student_welcome():
     )
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「第一次登入的歡迎流程」頁面上的按鈕或表單；函式名 student_welcome_done）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/welcome/done
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-13 第一次登入的歡迎流程｜程式（送出動作）
 @main_bp.post("/student/welcome/done")
 @role_required("student")
 def student_welcome_done():
     user = get_current_user()
     if not _welcome_done(user):
         db.session.add(AuditLog(user_id=user.id, action="student.welcome_done", ip_address=request.remote_addr))
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     destinations = {
         "upload": "student.learning_profile_upload_page",
@@ -599,14 +822,43 @@ def student_welcome_done():
     return redirect(target)
 
 
+# ┌ OCR 實測結果
+# │ 這是什麼：使用者打開就會看到的頁面；OCR 實測結果：逐欄對照原圖的驗收紀錄。內容在 app/content/ocr_acceptance.py。
+# │ 網址：GET /ocr/acceptance
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/ocr_acceptance.html
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/ocr_acceptance.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-26 OCR 實測結果｜程式
 @main_bp.get("/ocr/acceptance")
 @role_required("student", "teacher", "staff", "admin")
 def ocr_acceptance():
     """OCR 實測結果：逐欄對照原圖的驗收紀錄。內容在 app/content/ocr_acceptance.py。"""
     from app.content.ocr_acceptance import ACCEPTANCE
+    # 顯示畫面：app/templates/ocr_acceptance.html
     return render_template("ocr_acceptance.html", user=get_current_user(), data=ACCEPTANCE)
 
 
+# ┌ 操作說明
+# │ 這是什麼：使用者打開就會看到的頁面；❓ 怎麼操作：常見問題（不用 AI、不花額度）。內容在 app/content/help.py。
+# │ 網址：GET /help
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/help.html
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/e_certificate_switch.py 的 is_enabled()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/help.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-27 操作說明｜程式
 @main_bp.get("/help")
 @role_required("student", "teacher", "staff", "admin")
 def help_page():
@@ -626,10 +878,24 @@ def help_page():
         sections = [dict(section, items=[item for item in section["items"]
                                          if not str(item.get("link", "")).startswith("certificate.")])
                     for section in sections]
+    # 顯示畫面：app/templates/help.html
     return render_template("help.html", user=user, sections=sections,
                            tour_page=tour_page, tour_url=url_for(tour_endpoint, tour=1))
 
 
+# ┌ 送出動作：上傳這學期最快樂的照片，當成首頁拼圖的圖。只有本人看得到。（屬於「學期照片」頁面上的按鈕或表單；函式名 semester_photo_upload）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/photo
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/journey_service.py 的 current_grade()、app/services/password_policy.py 的 fingerprint()、app/services/photo_service.py 的 current_semester()、app/services/photo_service.py 的 save_photo()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-14 學期照片｜程式（送出動作）
 @main_bp.post("/student/photo")
 @role_required("student")
 def semester_photo_upload():
@@ -637,6 +903,7 @@ def semester_photo_upload():
     user = get_current_user()
     upload = request.files.get("photo")
     if not upload or not upload.filename:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400)
     from app.services.journey_service import current_grade
     grade = current_grade(user.student_profile.admission_year if user.student_profile else None) or 1
@@ -650,29 +917,56 @@ def semester_photo_upload():
     return redirect(url_for("main.student_dashboard") + "#puzzle-title")
 
 
+# ┌ 學期照片
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/photo/<int:grade>/<int:semester>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()、app/services/photo_service.py 的 photo_path()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-14 學期照片｜程式
 @main_bp.get("/student/photo/<int:grade>/<int:semester>")
 @role_required("student")
 def semester_photo(grade, semester):
     path = photo_service.photo_path(get_current_user().id, grade, semester)
     if semester not in (1, 2) or not path.is_file():
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     response = send_file(path, mimetype="image/jpeg")
     response.headers["Cache-Control"] = "no-store"  # 共用電腦登出後，按上一頁也不會留下照片（會議室 GPT #10）
     return response
 
 
+# ┌ 送出動作：引導卡片「稍後再說」：記在工作階段裡，隔一天再出現。（屬於「搜尋功能與資料」頁面上的按鈕或表單；函式名 guide_snooze）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/guide/snooze
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-11 搜尋功能與資料｜程式（送出動作）
 @main_bp.post("/student/guide/snooze")
 @role_required("student")
 def guide_snooze():
     """引導卡片「稍後再說」：記在工作階段裡，隔一天再出現。"""
     card = request.form.get("card", "")
     if card not in CARD_IDS:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400)
     snoozed = dict(session.get("guide_snooze") or {})
     snoozed[card] = datetime.now(timezone.utc).isoformat()
     session["guide_snooze"] = snoozed
     if request.headers.get("X-Requested-With") == "fetch":
         return "", 204
+    # 處理完跳到「首頁（我的五年）」（S-12）
     return redirect(url_for("main.student_dashboard"))
 
 
@@ -716,6 +1010,20 @@ def _today_summary(items):
     return {"total": total, "lines": [{"text": text, "href": href} for _count, text, href in items]}
 
 
+# ┌ 工作台
+# │ 這是什麼：使用者打開就會看到的頁面；導師工作台（2026-11-21 拆分）：只放「現在要處理什麼」——等你確認的備審、畢業門檻有缺口的學生，
+# │ 網址：GET /teacher/dashboard
+# │ 誰能用：導師（看上面的 @role_required）
+# │ 畫面檔：app/templates/dashboard.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、缺曠學期合計（AttendanceSummary）、操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、畢業門檻案件（GraduationCase）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、通知（Notification）……
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/graduation_case_service.py 的 class_overview()、app/services/password_policy.py 的 fingerprint()、app/services/teacher_attention.py 的 build()、app/services/teacher_attention.py 的 review_counts()、app/services/teacher_export.py 的 build_class_overview_rows()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/dashboard.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 T-02 工作台｜程式
 @main_bp.get("/teacher/dashboard")
 @role_required("teacher")
 def teacher_dashboard():
@@ -740,6 +1048,7 @@ def teacher_dashboard():
     # 仍列一行提醒，但不算進件數。
     if attention:
         today["lines"].append({"text": f"另外有 {len(attention)} 位學生需要關心（不算待辦）", "href": "#attention"})
+    # 顯示畫面：app/templates/dashboard.html
     return render_template(
         "dashboard.html",
         today=today,
@@ -759,11 +1068,26 @@ def teacher_dashboard():
     )
 
 
+# ┌ 畢業門檻
+# │ 這是什麼：使用者打開就會看到的頁面；導師：本班畢業門檻提醒（人數、比例條、需要優先關心的學生）。
+# │ 網址：GET /teacher/graduation
+# │ 誰能用：導師（看上面的 @role_required）
+# │ 畫面檔：app/templates/teacher_graduation.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、畢業門檻案件（GraduationCase）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、原始文件（SourceDocument）……
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/graduation_case_service.py 的 class_overview()、app/services/password_policy.py 的 fingerprint()、app/services/teacher_export.py 的 build_class_overview_rows()、app/services/teacher_scope.py 的 advised_classes()、app/services/teacher_scope.py 的 students_for_teacher()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/teacher_graduation.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 T-03 畢業門檻｜程式
 @main_bp.get("/teacher/graduation")
 @role_required("teacher")
 def teacher_graduation():
     """導師：本班畢業門檻提醒（人數、比例條、需要優先關心的學生）。"""
     user, classes, selected_class, students, rows = _teacher_class_view()
+    # 顯示畫面：app/templates/teacher_graduation.html
     return render_template(
         "teacher_graduation.html",
         title="畢業門檻",
@@ -775,12 +1099,27 @@ def teacher_graduation():
     )
 
 
+# ┌ 學生名單
+# │ 這是什麼：使用者打開就會看到的頁面；導師：本班學生名單（可搜尋、排序、只看待確認，匯出 Excel）。?pending=1 表示一進來就只看待確認。
+# │ 網址：GET /teacher/roster
+# │ 誰能用：導師（看上面的 @role_required）
+# │ 畫面檔：app/templates/teacher_roster.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、缺曠學期合計（AttendanceSummary）、操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、通知（Notification）、備審審查紀錄（PackageReview）……
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()、app/services/teacher_attention.py 的 build()、app/services/teacher_attention.py 的 review_counts()、app/services/teacher_export.py 的 build_class_overview_rows()、app/services/teacher_nudge.py 的 nudged_map()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/teacher_roster.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 T-04 學生名單｜程式
 @main_bp.get("/teacher/roster")
 @role_required("teacher")
 def teacher_roster():
     """導師：本班學生名單（可搜尋、排序、只看待確認，匯出 Excel）。?pending=1 表示一進來就只看待確認。"""
     user, classes, selected_class, students, rows = _teacher_class_view()
     review_counts, attention = _teacher_attention(students)
+    # 顯示畫面：app/templates/teacher_roster.html
     return render_template(
         "teacher_roster.html",
         title="學生名單",
@@ -794,11 +1133,26 @@ def teacher_roster():
     )
 
 
+# ┌ 目標校系
+# │ 這是什麼：使用者打開就會看到的頁面；導師：本班目標學校統計（同一位學生選同一所學校的好幾個科系，學校只算一次）。
+# │ 網址：GET /teacher/targets
+# │ 誰能用：導師（看上面的 @role_required）
+# │ 畫面檔：app/templates/teacher_targets.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、原始文件（SourceDocument）、學生基本資料（StudentProfile）……
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()、app/services/teacher_export.py 的 build_class_overview_rows()、app/services/teacher_scope.py 的 advised_classes()、app/services/teacher_scope.py 的 students_for_teacher()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/teacher_targets.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 T-05 目標校系｜程式
 @main_bp.get("/teacher/targets")
 @role_required("teacher")
 def teacher_targets():
     """導師：本班目標學校統計（同一位學生選同一所學校的好幾個科系，學校只算一次）。"""
     user, classes, selected_class, students, rows = _teacher_class_view()
+    # 顯示畫面：app/templates/teacher_targets.html
     return render_template(
         "teacher_targets.html",
         title="目標校系",
@@ -813,6 +1167,20 @@ def teacher_targets():
 REVIEW_STATUS_TEXT = {"pending": "已送審，等你確認", "needs_revision": "你請學生修改", "confirmed": "你已確認"}
 
 
+# ┌ 學生自傳
+# │ 這是什麼：使用者打開就會看到的頁面；導師：本班每位學生、每個目標校系的自傳（第幾版、誰改的、送審狀態），點進去看全文或修改（2026-11-29）。
+# │ 網址：GET /teacher/autobiographies
+# │ 誰能用：導師（看上面的 @role_required）
+# │ 畫面檔：app/templates/teacher_autobiographies.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、原始文件（SourceDocument）、學生基本資料（StudentProfile）……
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/autobiography_service.py 的 latest_draft()、app/services/autobiography_service.py 的 version_of()、app/services/package_service.py 的 latest_review()、app/services/password_policy.py 的 fingerprint()、app/services/teacher_export.py 的 build_class_overview_rows()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/teacher_autobiographies.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 T-06 學生自傳｜程式
 @main_bp.get("/teacher/autobiographies")
 @role_required("teacher")
 def teacher_autobiographies():
@@ -841,10 +1209,25 @@ def teacher_autobiographies():
         "written": sum(1 for item in items if any(e["draft"] for e in item["entries"])),
         "waiting": sum(1 for item in items for e in item["entries"] if e["waiting"]),
     }
+    # 顯示畫面：app/templates/teacher_autobiographies.html
     return render_template("teacher_autobiographies.html", title="學生自傳", user=user, classes=classes,
                            selected_class=selected_class, items=items, counts=counts)
 
 
+# ┌ 實習履歷
+# │ 這是什麼：使用者打開就會看到的頁面；導師：本班學生的實習履歷（專四起開放給導師看；顯示最後儲存時間），點進去看唯讀內容（2026-11-29）。
+# │ 網址：GET /teacher/internship-resumes
+# │ 誰能用：導師（看上面的 @role_required）
+# │ 畫面檔：app/templates/teacher_internship_resumes.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學習歷程成果（Portfolio）、原始文件（SourceDocument）、學生基本資料（StudentProfile）……
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/internship_resume_draft.py 的 latest_row()、app/services/password_policy.py 的 fingerprint()、app/services/student_rules.py 的 internship_share_note()、app/services/teacher_export.py 的 build_class_overview_rows()、app/services/teacher_scope.py 的 advised_classes()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/teacher_internship_resumes.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 T-07 實習履歷｜程式
 @main_bp.get("/teacher/internship-resumes")
 @role_required("teacher")
 def teacher_internship_resumes():
@@ -857,11 +1240,27 @@ def teacher_internship_resumes():
         note = student_rules.internship_share_note(student)
         saved = None if note else drafts.latest_row(student)
         items.append({"student": student, "note": note, "saved_at": saved.created_at if saved else None})
+    # 顯示畫面：app/templates/teacher_internship_resumes.html
     return render_template("teacher_internship_resumes.html", title="實習履歷", user=user, classes=classes,
                            selected_class=selected_class, items=items,
                            saved_count=sum(1 for item in items if item["saved_at"]))
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「工作台」頁面上的按鈕或表單；函式名 teacher_class_summary）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /teacher/class-summary
+# │ 誰能用：導師（看上面的 @role_required）
+# │ 畫面檔：app/templates/teacher_class_summary.html
+# │ 讀寫的資料表：導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程成果（Portfolio）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()、app/services/teacher_ai_summary.py 的 summarize()、app/services/teacher_scope.py 的 advised_classes()、app/services/teacher_scope.py 的 students_for_teacher()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/teacher_class_summary.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 T-02 工作台｜程式（送出動作）
 @main_bp.post("/teacher/class-summary")
 @role_required("teacher")
 def teacher_class_summary():
@@ -869,11 +1268,13 @@ def teacher_class_summary():
     user = get_current_user()
     selected = request.form.get("class_name", "").strip()
     if selected and selected not in advised_classes(user):
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     students = students_for_teacher(user)
     if selected:
         students = [s for s in students if s.student_profile.class_name == selected]
     result = summarize(students)
+    # 顯示畫面：app/templates/teacher_class_summary.html
     return render_template("teacher_class_summary.html", user=user, result=result, selected=selected)
 
 
@@ -914,16 +1315,45 @@ def _target_statistics(rows):
     )
 
 
+# ┌ 年級總覽
+# │ 這是什麼：使用者打開就會看到的頁面；年級總覽（評審意見 5b）：科辦與管理員看專一到專五的統計，只算已確認資料。
+# │ 網址：GET /grade-overview
+# │ 誰能用：科辦教職員、系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/grade_overview.html
+# │ 讀寫的資料表：證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程成果（Portfolio）、原始文件（SourceDocument）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/assistant_permissions.py 的 require()、app/services/grade_overview.py 的 build()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/grade_overview.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-28 年級總覽｜程式
 @main_bp.get("/grade-overview")
 @role_required("staff", "admin")
 def grade_overview():
     """年級總覽（評審意見 5b）：科辦與管理員看專一到專五的統計，只算已確認資料。"""
     from app.services import assistant_permissions, grade_overview as overview_service
     assistant_permissions.require(get_current_user(), "grade_overview")
+    # 顯示畫面：app/templates/grade_overview.html
     return render_template("grade_overview.html", user=get_current_user(), overview=overview_service.build())
 
 
 # 以科辦職稱決定可讀取的操作紀錄範圍。
+# ┌ 操作紀錄
+# │ 這是什麼：使用者打開就會看到的頁面；科辦操作紀錄（2026-11-13）：主任、副主任看科辦全部人的動作；科助與其他行政人員只看自己的。
+# │ 網址：GET /staff/activity
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 畫面檔：app/templates/staff_activity.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/certificate_service.py 的 can_approve()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_activity.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-16 操作紀錄｜程式
 @main_bp.get("/staff/activity")
 @role_required("staff")
 def staff_activity():
@@ -947,10 +1377,25 @@ def staff_activity():
             profile = getattr(member, "student_profile", None)
             number = profile.student_no if profile and profile.student_no else member.username
             people[member.id] = f"{member.display_name}（{number}）"
+    # 顯示畫面：app/templates/staff_activity.html
     return render_template("staff_activity.html", user=user, logs=logs, staff=staff, person=person,
                            see_all=see_all, label=audit_service.label, people=people)
 
 
+# ┌ 工作台
+# │ 這是什麼：使用者打開就會看到的頁面；顯示已啟用的待辦與科辦角色的常用入口。
+# │ 網址：GET /staff/dashboard
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 畫面檔：app/templates/dashboard.html
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、缺曠學期合計（AttendanceSummary）、電子獎狀（AwardCertificate）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、表單項目（FormItem）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學校獎懲紀錄（SchoolAwardRecord）……
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/assistant_permissions.py 的 allowed()、app/services/chief_student_view.py 的 students()、app/services/e_certificate_switch.py 的 is_enabled()、app/services/form_source_agent.py 的 pending_items()、app/services/meeting_stats.py 的 build()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/dashboard.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-17 工作台｜程式
 @main_bp.get("/staff/dashboard")
 @role_required("staff")
 def staff_dashboard():
@@ -973,6 +1418,7 @@ def staff_dashboard():
          if show_e_certificate and is_chief else (0, "", "")]
         + [(count, f"{count} 件{label}", href) for label, count, href, _hint in todos]
     )
+    # 顯示畫面：app/templates/dashboard.html
     return render_template(
         "dashboard.html",
         today=today,
@@ -1049,6 +1495,20 @@ def _chief_attention():
     return cards
 
 
+# ┌ 系統總覽
+# │ 這是什麼：使用者打開就會看到的頁面；管理員首頁：上方是今天要處理的待辦（每張卡連到處理頁），下方是帳號人數與操作紀錄。
+# │ 網址：GET /admin/dashboard
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_dashboard.html
+# │ 讀寫的資料表：報考資格規則（AdmissionEligibilityRule）、招生規則版本（AdmissionProgram）、招生規則項目（AdmissionRequirementItem）、招生時程（AdmissionScheduleEvent）、AI 代理工作（AgentTask）、操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、課程規劃版本（CurriculumVersion）、文件辨識結果（DocumentExtraction）、公開資料來源（PublicSource）……
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/admin_todos.py 的 admin_todos()、app/services/identities.py 的 teacher_ids_subquery()、app/services/journey_service.py 的 academic_year_of()、app/services/journey_service.py 的 current_grade()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_dashboard.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-36 系統總覽｜程式
 @main_bp.get("/admin/dashboard")
 @role_required("admin")
 def admin_dashboard():
@@ -1057,6 +1517,7 @@ def admin_dashboard():
     from app.services.admin_todos import admin_todos
     user = db.session.get(User, session["user_id"])
     todos = admin_todos()
+    # 顯示畫面：app/templates/admin_dashboard.html
     return render_template(
         "admin_dashboard.html",
         user=user,
@@ -1115,10 +1576,25 @@ def _admin_chart():
             "no_advisor": len(classes - advised)}
 
 
+# ┌ 一般設定
+# │ 這是什麼：使用者打開就會看到的頁面；系統設定（2026-11-26 從總覽搬出）：畢業門檻重新對照與教務處檢核日期、電子郵件通知、管理員登入網段。
+# │ 網址：GET /admin/settings
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/admin_settings.html
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 networks_text()、app/services/admin_guard.py 的 session_ok()、app/services/check_dates.py 的 dates()、app/services/email_notify.py 的 globally_enabled()、app/services/email_notify.py 的 smtp_ready()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_settings.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-37 一般設定｜程式
 @main_bp.get("/admin/settings")
 @role_required("admin")
 def admin_settings():
     """系統設定（2026-11-26 從總覽搬出）：畢業門檻重新對照與教務處檢核日期、電子郵件通知、管理員登入網段。"""
+    # 顯示畫面：app/templates/admin_settings.html
     return render_template(
         "admin_settings.html",
         user=db.session.get(User, session["user_id"]),
@@ -1133,16 +1609,35 @@ def admin_settings():
     )
 
 
+# ┌ 管理員入口
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /admin
+# │ 現場要改的話：
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 A-38 管理員入口｜程式
 @main_bp.get("/admin")
 def admin_legacy_route():
+    # 處理完跳到「系統總覽」（A-36）
     return redirect(url_for("main.admin_dashboard"))
 
 
+# ┌ 依身分進首頁
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /dashboard/<role>
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-29 依身分進首頁｜程式
 @main_bp.get("/dashboard/<role>")
 @role_required("student", "teacher", "staff", "admin")
 def role_dashboard(role):
     user = db.session.get(User, session["user_id"])
     if role != user.role:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     destinations = {
         "student": "main.student_dashboard",

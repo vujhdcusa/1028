@@ -4,6 +4,13 @@ GET 一律不建立案件、不改狀態、不寫事件、不發通知；
 唯一例外是打開案件頁時，把本人指向該案件的未讀通知標為已讀。
 """
 
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   C-15 畢業審查案件（/graduation/cases/<int:case_id>）
+#   C-16 通知（/notifications）
+#   C-17 通知小視窗（/notifications/panel）
+#   C-18 開啟通知（/notifications/<int:notification_id>/open）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
+
 from datetime import datetime, timezone
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
@@ -71,14 +78,30 @@ def _render_case(case, user, error=None, status=200):
     ), status
 
 
+# ┌ 畢業審查案件
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /graduation/cases/<int:case_id>
+# │ 誰能用：學生、導師、科辦教職員（看上面的 @role_required）
+# │ 畫面檔：app/templates/graduation_case.html
+# │ 讀寫的資料表：導師班級關係（ClassAdvisor）、畢業門檻案件（GraduationCase）、畢業門檻案件歷程（GraduationCaseEvent）、通知（Notification）、學生基本資料（StudentProfile）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/graduation_case_actions.py 的 available_actions()、app/services/graduation_case_actions.py 的 can_view()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/graduation_case.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-15 畢業審查案件｜程式
 @graduation_bp.get("/graduation/cases/<int:case_id>")
 @role_required("student", "teacher", "staff")
 def case_detail(case_id):
     case = db.session.get(GraduationCase, case_id)
     if case is None:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     user = get_current_user()
     if not actions.can_view(case, user):
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     unread = (Notification.query.join(GraduationCaseEvent, Notification.event_id == GraduationCaseEvent.id)
               .filter(Notification.recipient_id == user.id, GraduationCaseEvent.case_id == case.id,
@@ -87,41 +110,78 @@ def case_detail(case_id):
         now = datetime.now(timezone.utc)
         for note in unread:
             note.read_at = now
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     return _render_case(case, user)[0]
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「畢業審查案件」頁面上的按鈕或表單；函式名 case_action）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /graduation/cases/<int:case_id>/actions
+# │ 誰能用：學生、導師、科辦教職員（看上面的 @role_required）
+# │ 畫面檔：app/templates/graduation_case.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、畢業門檻案件（GraduationCase）、畢業門檻案件歷程（GraduationCaseEvent）、通知（Notification）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/graduation_case_actions.py 的 available_actions()、app/services/graduation_case_actions.py 的 can_view()、app/services/graduation_case_actions.py 的 perform()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/graduation_case.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-15 畢業審查案件｜程式（送出動作）
 @graduation_bp.post("/graduation/cases/<int:case_id>/actions")
 @role_required("student", "teacher", "staff")
 def case_action(case_id):
     case = db.session.get(GraduationCase, case_id)
     if case is None:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     user = get_current_user()
     try:
         actions.perform(case, user, request.form.get("action", ""), request.form.get("note", ""))
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     except actions.CaseActionError as exc:
         db.session.rollback()
         case = db.session.get(GraduationCase, case_id)
         if not actions.can_view(case, user):
+            # 沒有權限就擋下來，顯示「沒有權限」（403）
             abort(403)  # 不能看案件的人，不回傳案件內容
         body, status = _render_case(case, user, error=str(exc), status=exc.status_code)
         return body, status
+    # 處理完跳到「畢業審查案件」（C-15）
     return redirect(url_for("graduation.case_detail", case_id=case_id))
 
 
+# ┌ 送出動作：按下「新增」類按鈕後的處理（屬於「畢業審查案件」頁面上的按鈕或表單；函式名 create_inquiry）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/graduation-check/inquiry
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_input_error.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、畢業門檻案件（GraduationCase）、畢業門檻案件歷程（GraduationCaseEvent）、通知（Notification）、系統設定（SystemSetting）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/graduation_case_actions.py 的 create_inquiry()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/student_input_error.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-15 畢業審查案件｜程式（送出動作）
 @graduation_bp.post("/student/graduation-check/inquiry")
 @role_required("student")
 def create_inquiry():
     user = get_current_user()
     try:
         case = actions.create_inquiry(user, request.form.get("note", ""))
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     except actions.CaseActionError as exc:
         db.session.rollback()
         return render_template("student_input_error.html", message=str(exc),
                                back_url=url_for("student.graduation_check")), exc.status_code
+    # 處理完跳到「畢業審查案件」（C-15）
     return redirect(url_for("graduation.case_detail", case_id=case.id))
 
 
@@ -174,22 +234,61 @@ def _notification_items(user, limit):
     return items
 
 
+# ┌ 通知
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /notifications
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/notifications.html
+# │ 讀寫的資料表：通知（Notification）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/e_certificate_switch.py 的 is_enabled()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/notifications.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-16 通知｜程式
 @graduation_bp.get("/notifications")
 @role_required("student", "teacher", "staff", "admin")
 def notifications():
     user = get_current_user()
     rows = _visible_notifications(user).order_by(Notification.id.desc()).limit(100).all()
+    # 顯示畫面：app/templates/notifications.html
     return render_template("notifications.html", user=user, rows=rows, items=_notification_items(user, 100))
 
 
+# ┌ 通知小視窗
+# │ 這是什麼：使用者打開就會看到的頁面；鈴鐺按下去彈出的小視窗（11-29）：只回傳最近 20 則的 HTML 片段，點了才抓，不拖慢每一頁。
+# │ 網址：GET /notifications/panel
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/partials/notification_panel.html
+# │ 讀寫的資料表：通知（Notification）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/e_certificate_switch.py 的 is_enabled()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/partials/notification_panel.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-17 通知小視窗｜程式
 @graduation_bp.get("/notifications/panel")
 @role_required("student", "teacher", "staff", "admin")
 def notifications_panel():
     """鈴鐺按下去彈出的小視窗（11-29）：只回傳最近 20 則的 HTML 片段，點了才抓，不拖慢每一頁。"""
     user = get_current_user()
+    # 顯示畫面：app/templates/partials/notification_panel.html
     return render_template("partials/notification_panel.html", user=user, items=_notification_items(user, 20))
 
 
+# ┌ 開啟通知
+# │ 這是什麼：使用者打開就會看到的頁面；開啟非案件的通知（例如電子獎狀核准或退回）：標為已讀後轉到通知裡的站內網址。
+# │ 網址：GET /notifications/<int:notification_id>/open
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：通知（Notification）
+# │ 現場要改的話：
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-18 開啟通知｜程式
 @graduation_bp.get("/notifications/<int:notification_id>/open")
 @role_required("student", "teacher", "staff", "admin")
 def notification_open(notification_id):
@@ -197,19 +296,34 @@ def notification_open(notification_id):
     user = get_current_user()
     note = db.session.get(Notification, notification_id)
     if note is None or note.recipient_id != user.id:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if note.read_at is None:
         note.read_at = datetime.now(timezone.utc)
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     if note.case_id:
+        # 處理完跳到「畢業審查案件」（C-15）
         return redirect(url_for("graduation.case_detail", case_id=note.case_id))
     link = note.link or ""
     # 只轉到站內路徑，避免被拿來轉址到外站
     if link.startswith("/") and not link.startswith("//") and "\\" not in link:
         return redirect(link)
+    # 處理完跳到「通知」（C-16）
     return redirect(url_for("graduation.notifications"))
 
 
+# ┌ 送出動作：學生首頁的導師提醒按「關閉」：標為已讀、不再置頂；「全部通知」仍看得到，導師端會顯示學生已讀。（屬於「開啟通知」頁面上的按鈕或表單；函式名 notification_dismiss）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /notifications/<int:notification_id>/dismiss
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：通知（Notification）
+# │ 現場要改的話：
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-18 開啟通知｜程式（送出動作）
 @graduation_bp.post("/notifications/<int:notification_id>/dismiss")
 @role_required("student")
 def notification_dismiss(notification_id):
@@ -217,13 +331,29 @@ def notification_dismiss(notification_id):
     user = get_current_user()
     note = db.session.get(Notification, notification_id)
     if note is None or note.recipient_id != user.id:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     if note.read_at is None:
         note.read_at = datetime.now(timezone.utc)
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
+    # 處理完跳到「首頁（我的五年）」（S-12）
     return redirect(url_for("main.student_dashboard"))
 
 
+# ┌ 送出動作：重新對照全科（或指定學生）的畢業門檻。日期跨過專四下時要按一次，案件才會依新階段開立或結案。（屬於「畢業審查案件」頁面上的按鈕或表單；函式名 recheck）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/graduation/recheck
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、畢業門檻案件（GraduationCase）、畢業門檻案件歷程（GraduationCaseEvent）、課程與成績紀錄（LearningCourseRecord）、通知（Notification）、原始文件（SourceDocument）、學生基本資料（StudentProfile）……
+# │ 主要規則在：app/services/graduation_case_service.py 的 sync_all()、app/services/graduation_case_service.py 的 sync_student()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-15 畢業審查案件｜程式（送出動作）
 @graduation_bp.post("/admin/graduation/recheck")
 @role_required("admin")
 def recheck():
@@ -232,15 +362,31 @@ def recheck():
     if raw:
         student = db.session.get(User, _parse_id(raw))
         if student is None or student.role != "student":
+            # 找不到這筆資料，顯示「找不到」（404）
             abort(404)
         case_service.sync_student(student)
     else:
         case_service.sync_all()
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash(f"已重新對照 {student.display_name} 的畢業門檻。" if raw else "已重新對照全科學生的畢業門檻，有變動的學生會收到通知。")  # 12-01 走查
     return redirect(url_for("main.admin_settings") + "#admin-graduation")
 
 
+# ┌ 送出動作：管理員設定教務處兩次檢核日期與模擬今天。（屬於「畢業審查案件」頁面上的按鈕或表單；函式名 save_check_dates）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /admin/graduation/check-dates
+# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/check_dates.py 的 save()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-15 畢業審查案件｜程式（送出動作）
 @graduation_bp.post("/admin/graduation/check-dates")
 @role_required("admin")
 def save_check_dates():
@@ -250,6 +396,7 @@ def save_check_dates():
         check_dates.save(get_current_user(), request.form)
     except ValueError as exc:
         return redirect(url_for("main.admin_settings", check_dates_error=str(exc)) + "#admin-graduation")
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash("已儲存檢核日期。")  # 12-01 走查：原本按了沒有任何提示
     return redirect(url_for("main.admin_settings") + "#admin-graduation")
 

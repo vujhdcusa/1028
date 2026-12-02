@@ -1,5 +1,11 @@
 """獎懲記錄匯入：上傳 → AI 逐列讀出 → 學生確認 → 獎勵寫進「活動與經歷」、懲處另外保存。規則見 services/award_record_service.py。"""
 
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   S-06 匯入獎懲（/student/award-records）
+#   S-07 獎懲匯入確認（/student/award-records/<int:document_id>/review）
+#   S-08 獎懲紀錄（懲處）（/student/discipline-records）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
+
 from hashlib import sha256
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
@@ -49,15 +55,43 @@ def _draft_of(document):
     return (document.extraction.result_json or {}) if document.extraction else {}
 
 
+# ┌ 匯入獎懲
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/award-records
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/award_upload.html
+# │ 讀寫的資料表：原始文件（SourceDocument）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/award_upload.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-06 匯入獎懲｜程式
 @award_bp.get("/student/award-records")
 @role_required("student")
 def award_upload_page():
     user = get_current_user()
     documents = SourceDocument.query.filter_by(owner_id=user.id, document_type=DOCUMENT_TYPE).order_by(
         SourceDocument.created_at.desc()).all()
+    # 顯示畫面：app/templates/award_upload.html
     return render_template("award_upload.html", user=user, documents=documents)
 
 
+# ┌ 送出動作：貼上學校獎懲表格（組員版）：本機解析，不送 AI、不扣學校 AI 次數。（屬於「獎懲匯入確認」頁面上的按鈕或表單；函式名 award_paste）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/award-records/paste
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/award_upload.html
+# │ 讀寫的資料表：文件辨識結果（DocumentExtraction）、原始文件（SourceDocument）、使用者帳號（User）
+# │ 主要規則在：app/services/attendance_import.py 的 looks_like_school_attendance()、app/services/award_record_service.py 的 build_draft()、app/services/award_record_service.py 的 parse_pasted_table()、app/services/storage_service.py 的 discard()、app/services/storage_service.py 的 save()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/award_upload.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-07 獎懲匯入確認｜程式（送出動作）
 @award_bp.post("/student/award-records/paste")
 @role_required("student")
 def award_paste():
@@ -89,14 +123,29 @@ def award_paste():
         draft["pasted_text"] = text
         db.session.add(DocumentExtraction(source_document_id=document.id, provider="paste", status="extracted",
                                           result_json=draft))
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     except Exception:
         db.session.rollback()
         storage_service.discard(location)
         raise
+    # 處理完跳到「獎懲匯入確認」（S-07）
     return redirect(url_for("award.award_review", document_id=document.id))
 
 
+# ┌ 送出動作：按下「上傳」類按鈕後的處理（屬於「匯入獎懲」頁面上的按鈕或表單；函式名 award_upload）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/award-records
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：AI 每日用量（AiDailyUsage）、文件辨識結果（DocumentExtraction）、原始文件（SourceDocument）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/ai_gateway.py 的 ready()、app/services/ai_quota_service.py 的 consume()、app/services/ai_quota_service.py 的 refund()、app/services/award_record_service.py 的 build_draft()、app/services/award_record_service.py 的 extract_rows()、app/services/deidentify.py 的 known_values_for()……
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-06 匯入獎懲｜程式（送出動作）
 @award_bp.post("/student/award-records")
 @role_required("student")
 def award_upload():
@@ -104,6 +153,7 @@ def award_upload():
     uploaded = request.files.get("file")
     # 12-01 走查：原本回一行純文字白頁；改用全站「資料沒有存」頁（有回上一頁），狀態碼與原因不變
     if not uploaded or not uploaded.filename:
+        # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="請選擇檔案")
     try:
         safe_name = validate_upload_filename(uploaded.filename, current_app.config["LEARNING_PROFILE_ALLOWED_EXTENSIONS"])
@@ -128,11 +178,13 @@ def award_upload():
             source_document_id=document.id, provider="gemini" if rows else "manual", status="extracted",
             result_json=award_record_service.build_draft(rows, warnings),
         ))
+        # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     except Exception:
         db.session.rollback()
         storage_service.discard(location)
         raise
+    # 處理完跳到「獎懲匯入確認」（S-07）
     return redirect(url_for("award.award_review", document_id=document.id))
 
 
@@ -146,6 +198,18 @@ def _render_review(user, document, rows, warnings, punishments, error=None, stat
     ), status
 
 
+# ┌ 獎懲匯入確認
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/award-records/<int:document_id>/review
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/award_review.html
+# │ 讀寫的資料表：原始文件（SourceDocument）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/award_review.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-07 獎懲匯入確認｜程式
 @award_bp.get("/student/award-records/<int:document_id>/review")
 @role_required("student")
 def award_review(document_id):
@@ -159,6 +223,21 @@ def _exists(user, key):
     return db.session.query(SchoolAwardRecord.id).filter_by(student_id=user.id, record_key=key).first() is not None
 
 
+# ┌ 送出動作：按下「確認」類按鈕後的處理（屬於「獎懲匯入確認」頁面上的按鈕或表單；函式名 award_confirm）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/award-records/<int:document_id>/confirm
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/award_review.html
+# │ 讀寫的資料表：學習歷程成果（Portfolio）、學校獎懲紀錄（SchoolAwardRecord）、原始文件（SourceDocument）
+# │ 主要規則在：app/services/award_record_service.py 的 record_key()、app/services/journey_service.py 的 grade_for()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/award_review.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-07 獎懲匯入確認｜程式（送出動作）
 @award_bp.post("/student/award-records/<int:document_id>/confirm")
 @role_required("student")
 def award_confirm(document_id):
@@ -232,6 +311,7 @@ def award_confirm(document_id):
         ))
         added += 1
     document.status = "confirmed"
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     if added:
         message = f"已新增 {added} 筆經歷。照片或獎狀圖檔可以之後再補：按卡片下方「＋ 補照片」（電腦也可以把檔案直接拖到卡片上），找不到也可以不補。"
@@ -241,7 +321,9 @@ def award_confirm(document_id):
             message += f"另有 {len(chosen) - added} 筆之前匯入過，沒有重複新增。"
     else:
         message = f"勾選的 {len(chosen)} 筆之前都匯入過了，沒有重複新增。" if chosen else "懲處紀錄已保存。"
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash(message)
+    # 處理完跳到「活動與經歷」（S-36）
     return redirect(url_for("student.portfolio_list", imported=added))
 
 
@@ -250,10 +332,23 @@ def record_key_for_manual(title, row):
     return award_record_service.record_key("manual", title, row["school_year"], row["semester"], row["detail"])
 
 
+# ┌ 獎懲紀錄（懲處）
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /student/discipline-records
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/award_discipline.html
+# │ 讀寫的資料表：學校獎懲紀錄（SchoolAwardRecord）
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/award_discipline.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-08 獎懲紀錄（懲處）｜程式
 @award_bp.get("/student/discipline-records")
 @role_required("student")
 def discipline_records():
     user = get_current_user()
     records = SchoolAwardRecord.query.filter_by(student_id=user.id, record_type="punishment").order_by(
         SchoolAwardRecord.school_year.desc(), SchoolAwardRecord.id.desc()).all()
+    # 顯示畫面：app/templates/award_discipline.html
     return render_template("award_discipline.html", user=user, records=records)

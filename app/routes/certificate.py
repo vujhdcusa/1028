@@ -1,5 +1,18 @@
 """科辦電子獎狀：學生申請 → 科辦編輯內文、核准或退回 → 產出獎狀與驗證頁。規則見 services/certificate_service.py。"""
 
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   C-08 科章圖片（/certificates/seal.png）
+#   C-09 看電子證明書（/certificates/<int:cert_id>）
+#   C-10 公開的驗證頁（/verify）
+#   F-04 查看電子獎狀（/staff/certificates）
+#   F-05 科辦直接開立（/staff/certificates/new）
+#   F-06 證明書範本（/staff/certificate-templates）
+#   F-07 科辦批量開立（/staff/certificates/batch）
+#   F-08 整批列印電子獎狀（/staff/certificates/print）
+#   F-09 電子證明書明細（/staff/certificates/<int:cert_id>）
+#   F-10 核准前對照獎懲原始檔（/staff/certificates/<int:cert_id>/source）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
+
 from datetime import date, datetime, timezone
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
@@ -38,6 +51,16 @@ def certificate_layout(cert):
     return layout.fields(cert)
 
 
+# ┌ 科章圖片
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）；科章圖片（只放 instance/，不進版本控制；2026-11-30 使用者確認專題可使用科章）。沒有上傳就 404，證明書上不蓋章。
+# │ 網址：GET /certificates/seal.png
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 主要規則在：app/services/seal_image.py 的 has_seal()、app/services/seal_image.py 的 seal_path()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-08 科章圖片｜程式
 @certificate_bp.get("/certificates/seal.png")
 @role_required("student", "teacher", "staff", "admin")
 def seal_image():
@@ -45,7 +68,9 @@ def seal_image():
     from flask import send_file
     from app.services import seal_image as seal
     if not seal.has_seal():
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
+    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_file(seal.seal_path(), mimetype="image/png", max_age=300)
 
 
@@ -68,12 +93,26 @@ def certificate_club_reminder(record):
     return service.club_reminder(record)
 
 
+# ┌ 送出動作：按下「套用」類按鈕後的處理（屬於「查看電子獎狀」頁面上的按鈕或表單；函式名 certificate_apply）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/portfolio/<int:portfolio_id>/certificate
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：電子獎狀（AwardCertificate）、學習歷程成果（Portfolio）、學校獎懲紀錄（SchoolAwardRecord）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/certificate_service.py 的 default_body()、app/services/certificate_service.py 的 default_title()、app/services/certificate_service.py 的 eligible_kinds()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-04 查看電子獎狀｜程式（送出動作）
 @certificate_bp.post("/student/portfolio/<int:portfolio_id>/certificate")
 @role_required("student")
 def certificate_apply(portfolio_id):
     user = get_current_user()
     record = db.session.get(Portfolio, portfolio_id)
     if not record or record.student_id != user.id or record.deleted_at:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     kinds = service.eligible_kinds(record)
     kind = request.form.get("kind") or (kinds[0] if kinds else "")
@@ -82,6 +121,7 @@ def certificate_apply(portfolio_id):
                 "事由寫到 TA、助教可申請 TA 證明。科學會（社團）證明請到學務處辦理。"), 400
     cert = record.certificate
     if cert and cert.status in ("pending", "approved"):
+        # 處理完跳到「修改經歷」（S-38）
         return redirect(url_for("student.portfolio_edit", portfolio_id=record.id))
     body = service.default_body(record, kind)  # 先算好內文，再加進 session，避免查詢時先存進一筆空白的
     if not cert:
@@ -93,7 +133,9 @@ def certificate_apply(portfolio_id):
     cert.body = body
     cert.return_reason = None
     db.session.add(cert)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「修改經歷」（S-38）
     return redirect(url_for("student.portfolio_edit", portfolio_id=record.id))
 
 
@@ -104,16 +146,45 @@ def _cert_or_404(cert_id):
     return cert
 
 
+# ┌ 查看電子獎狀
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /staff/certificates
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 畫面檔：app/templates/staff_certificates.html
+# │ 讀寫的資料表：電子獎狀（AwardCertificate）
+# │ 主要規則在：app/services/certificate_service.py 的 can_approve()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_certificates.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-04 查看電子獎狀｜程式
 @certificate_bp.get("/staff/certificates")
 @role_required("staff")
 def staff_list():
     pending = AwardCertificate.query.filter_by(status="pending").order_by(AwardCertificate.created_at).all()
     done = (AwardCertificate.query.filter(AwardCertificate.status != "pending")
             .order_by(AwardCertificate.reviewed_at.desc()).limit(20).all())
+    # 顯示畫面：app/templates/staff_certificates.html
     return render_template("staff_certificates.html", user=get_current_user(), pending=pending, done=done,
                            can_approve=service.can_approve(get_current_user()))
 
 
+# ┌ 科辦直接開立
+# │ 這是什麼：使用者打開就會看到的頁面；科辦直接開立：選學生、類別、事由（TA 填課名），主任、副主任送出就核准並轉到獎狀頁；科助送出是待核准。
+# │ 網址：POST /staff/certificates/new；GET /staff/certificates/new
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 畫面檔：app/templates/staff_certificate_issue.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、電子獎狀（AwardCertificate）、通知（Notification）、學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/certificate_layout.py 的 save_as_evidence_safely()、app/services/certificate_service.py 的 can_approve()、app/services/certificate_service.py 的 roc_year()、app/services/certificate_service.py 的 staff_issue()、app/services/certificate_templates.py 的 issue_choices()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_certificate_issue.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-05 科辦直接開立｜程式
 @certificate_bp.get("/staff/certificates/new")
 @certificate_bp.post("/staff/certificates/new")
 @role_required("staff")
@@ -164,10 +235,14 @@ def staff_issue():
         _notify_student(cert)
     audit_service.record(user, "certificate.issue", "award_certificate", cert.id,
                          f"{profile.student_no} {cert.title}")
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     if cert.status != "approved":
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash(f"已建立「{cert.title}」，等主任或副主任核准後才會給學生。")
+        # 處理完跳到「查看電子獎狀」（F-04）
         return redirect(url_for("certificate.staff_list"))
+    # 處理完跳到「看電子證明書」（C-09）
     return redirect(url_for("certificate.certificate_view", cert_id=cert.id))
 
 
@@ -176,6 +251,20 @@ def _can_edit_templates(user):
     return bool(user) and (user.role == "admin" or service.can_approve(user))
 
 
+# ┌ 證明書範本
+# │ 這是什麼：使用者打開就會看到的頁面；證明書範本：每一種分類的標題、內文句型、結語；可新增分類、停用新增的分類。改了只影響之後新開的證明書。
+# │ 網址：POST /staff/certificate-templates；GET /staff/certificate-templates
+# │ 誰能用：科辦教職員、系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/staff_certificate_templates.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/certificate_service.py 的 can_approve()、app/services/certificate_templates.py 的 all_templates()、app/services/certificate_templates.py 的 create()、app/services/certificate_templates.py 的 save()、app/services/certificate_templates.py 的 set_active()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_certificate_templates.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-06 證明書範本｜程式
 @certificate_bp.get("/staff/certificate-templates")
 @certificate_bp.post("/staff/certificate-templates")
 @role_required("staff", "admin")
@@ -184,6 +273,7 @@ def template_list():
     from app.services import certificate_templates as templates
     user = get_current_user()
     if not _can_edit_templates(user):
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     error, saved, status = None, request.args.get("saved"), 200
     if request.method == "POST":
@@ -197,11 +287,13 @@ def template_list():
             elif action in ("disable", "enable"):
                 templates.set_active(code, action == "enable", user)
             else:
+                # 送來的資料格式不對，顯示錯誤（400）
                 abort(400)
         except templates.TemplateError as exc:
             db.session.rollback()
             error, status = (code, str(exc)), 400
         else:
+            # 到這一行才真的存進資料庫（前面都只是準備）
             db.session.commit()
             return redirect(url_for("certificate.template_list", saved=code) + f"#tpl-{code}")
     return render_template("staff_certificate_templates.html", user=user, items=templates.all_templates(),
@@ -209,6 +301,20 @@ def template_list():
                            saved=saved, form=request.form if request.method == "POST" else {}), status
 
 
+# ┌ 科辦批量開立
+# │ 這是什麼：使用者打開就會看到的頁面；科辦批量開立：貼上或上傳名單 → 預覽（含錯誤列）→ 確認後一次建立。規則見 services/certificate_batch_service.py。
+# │ 網址：POST /staff/certificates/batch；GET /staff/certificates/batch
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 畫面檔：app/templates/staff_certificate_batch.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、電子獎狀（AwardCertificate）、通知（Notification）、學習歷程成果（Portfolio）、成果佐證（PortfolioEvidence）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/certificate_batch_service.py 的 decode_upload()、app/services/certificate_batch_service.py 的 issue_rows()、app/services/certificate_batch_service.py 的 parse_rows()、app/services/certificate_layout.py 的 save_as_evidence_safely()、app/services/certificate_service.py 的 can_approve()……
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_certificate_batch.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-07 科辦批量開立｜程式
 @certificate_bp.get("/staff/certificates/batch")
 @certificate_bp.post("/staff/certificates/batch")
 @role_required("staff")
@@ -253,11 +359,25 @@ def staff_batch():
             _notify_student(cert)
         audit_service.record(user, "certificate.issue", "award_certificate", cert.id)
     audit_service.record(user, "certificate.batch_issue", detail={"count": len(certs), "skipped": len(bad)})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return render(created=certs, bad=bad, title=title, approved=service.can_approve(user),
                   print_ids=",".join(str(cert.id) for cert in certs if cert.status == "approved"))
 
 
+# ┌ 送出動作：主任、副主任一次核准勾選的待核准獎狀（科助批量建立後常常一次幾十張）。（屬於「科辦直接開立」頁面上的按鈕或表單；函式名 staff_approve_selected）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /staff/certificates/approve
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、電子獎狀（AwardCertificate）、通知（Notification）、成果佐證（PortfolioEvidence）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/certificate_layout.py 的 save_as_evidence_safely()、app/services/certificate_service.py 的 can_approve()、app/services/certificate_service.py 的 new_verify_code()、app/services/input_guard.py 的 id_list()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-05 科辦直接開立｜程式（送出動作）
 @certificate_bp.post("/staff/certificates/approve")
 @role_required("staff")
 def staff_approve_selected():
@@ -265,6 +385,7 @@ def staff_approve_selected():
     from app.services import audit_service
     user = get_current_user()
     if not service.can_approve(user):
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     ids = input_guard.id_list(request.form.getlist("ids"))  # 12-01 防呆：超大數字不再讓查詢當掉
     certs = (AwardCertificate.query.filter(AwardCertificate.id.in_(ids), AwardCertificate.status == "pending").all()
@@ -276,11 +397,28 @@ def staff_approve_selected():
         cert.reviewed_by_id, cert.reviewed_at = user.id, now
         _notify_student(cert)
         audit_service.record(user, "certificate.approve", "award_certificate", cert.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash(f"已核准 {len(certs)} 張電子獎狀，學生已收到通知。" if certs else "沒有勾選待核准的獎狀。", "message" if certs else "warning")
+    # 處理完跳到「查看電子獎狀」（F-04）
     return redirect(url_for("certificate.staff_list"))
 
 
+# ┌ 整批列印電子獎狀
+# │ 這是什麼：使用者打開就會看到的頁面；整批列印：一次開啟多張已核准的獎狀，一張一頁。
+# │ 網址：GET /staff/certificates/print
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 畫面檔：app/templates/certificate.html
+# │ 讀寫的資料表：電子獎狀（AwardCertificate）
+# │ 主要規則在：app/services/input_guard.py 的 id_list()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/certificate.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-08 整批列印電子獎狀｜程式
 @certificate_bp.get("/staff/certificates/print")
 @role_required("staff")
 def staff_print():
@@ -290,12 +428,28 @@ def staff_print():
     certs = (AwardCertificate.query.filter(AwardCertificate.id.in_(ids), AwardCertificate.status == "approved")
              .order_by(AwardCertificate.id).all()) if ids else []
     if not certs:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
+    # 顯示畫面：app/templates/certificate.html
     return render_template("certificate.html", cert=certs[0], certs=certs, roc_date=service.roc_date,
                            today=date.today(), verify_url=url_for("certificate.verify", _external=True))
 
 
 # 同一個審核頁分流儲存、核准與退回；後端依職稱限制核准。
+# ┌ 電子證明書明細
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：POST /staff/certificates/<int:cert_id>；GET /staff/certificates/<int:cert_id>
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 畫面檔：app/templates/staff_certificate_review.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、電子獎狀（AwardCertificate）、通知（Notification）、成果佐證（PortfolioEvidence）、學校獎懲紀錄（SchoolAwardRecord）、使用者帳號（User）
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/certificate_layout.py 的 save_as_evidence_safely()、app/services/certificate_service.py 的 award_row()、app/services/certificate_service.py 的 can_approve()、app/services/certificate_service.py 的 new_verify_code()、app/services/file_preview.py 的 preview_kind()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_certificate_review.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-09 電子證明書明細｜程式
 @certificate_bp.get("/staff/certificates/<int:cert_id>")
 @certificate_bp.post("/staff/certificates/<int:cert_id>")
 @role_required("staff")
@@ -331,7 +485,9 @@ def staff_review(cert_id):
         from app.services import audit_service
         audit_service.record(user, "certificate.edit", "award_certificate", cert.id)
         db.session.commit()
+        # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash(f"已儲存「{cert.title}」的修改，等主任或副主任核准。")
+        # 處理完跳到「查看電子獎狀」（F-04）
         return redirect(url_for("certificate.staff_list"))
     if action == "return":
         reason = request.form.get("return_reason", "").strip()
@@ -351,7 +507,9 @@ def staff_review(cert_id):
     from app.services import audit_service
     audit_service.record(user, "certificate.approve" if action == "approve" else "certificate.return",
                          "award_certificate", cert.id)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 處理完跳到「查看電子獎狀」（F-04）
     return redirect(url_for("certificate.staff_list"))
 
 
@@ -382,16 +540,42 @@ def _notify_student(cert):
     db.session.add(Notification(recipient_id=cert.student_id, message=message, link=link))
 
 
+# ┌ 核准前對照獎懲原始檔
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）；科辦核准前對照學生上傳的獎懲記錄原始檔。
+# │ 網址：GET /staff/certificates/<int:cert_id>/source
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 讀寫的資料表：電子獎狀（AwardCertificate）、使用者帳號（User）
+# │ 主要規則在：app/services/file_preview.py 的 inline_file()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-10 核准前對照獎懲原始檔｜程式
 @certificate_bp.get("/staff/certificates/<int:cert_id>/source")
 @role_required("staff")
 def staff_source(cert_id):
     """科辦核准前對照學生上傳的獎懲記錄原始檔。"""
     document = _cert_or_404(cert_id).portfolio.source_document
     if not document:
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     return inline_file(document.file_path, document.display_name)
 
 
+# ┌ 看電子證明書
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /certificates/<int:cert_id>
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/certificate.html
+# │ 讀寫的資料表：電子獎狀（AwardCertificate）、導師班級關係（ClassAdvisor）、學生基本資料（StudentProfile）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/teacher_scope.py 的 can_view_student()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/certificate.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-09 看電子證明書｜程式
 @certificate_bp.get("/certificates/<int:cert_id>")
 @role_required("student", "teacher", "staff", "admin")
 def certificate_view(cert_id):
@@ -400,18 +584,34 @@ def certificate_view(cert_id):
     allowed = (user.role in ("staff", "admin") or user.id == cert.student_id
                or (user.role == "teacher" and can_view_student(user, cert.student)))
     if not allowed:
+        # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
     if cert.status != "approved" and user.role not in ("staff", "admin"):
+        # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
+    # 顯示畫面：app/templates/certificate.html
     return render_template("certificate.html", cert=cert, certs=[cert], roc_date=service.roc_date,
                            today=date.today(), verify_url=url_for("certificate.verify", _external=True))
 
 
+# ┌ 公開的驗證頁
+# │ 這是什麼：使用者打開就會看到的頁面；公開的驗證頁：輸入驗證碼，確認獎狀是否由本系統核發。不顯示學號，姓名遮蔽。
+# │ 網址：GET /verify
+# │ 畫面檔：app/templates/certificate_verify.html
+# │ 讀寫的資料表：電子獎狀（AwardCertificate）
+# │ 主要規則在：app/services/certificate_service.py 的 mask_name()、app/services/certificate_service.py 的 roc_date()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/certificate_verify.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-10 公開的驗證頁｜程式
 @certificate_bp.get("/verify")
 def verify():
     """公開的驗證頁：輸入驗證碼，確認獎狀是否由本系統核發。不顯示學號，姓名遮蔽。"""
     code = request.args.get("code", "").strip().upper()
     cert = AwardCertificate.query.filter_by(verify_code=code, status="approved").first() if code else None
+    # 顯示畫面：app/templates/certificate_verify.html
     return render_template("certificate_verify.html", code=code, cert=cert,
                            masked_name=service.mask_name(cert.student.display_name) if cert else "",
                            issued=service.roc_date(cert.issued_on) if cert else "")

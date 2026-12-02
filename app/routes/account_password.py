@@ -4,6 +4,11 @@
 密碼雜湊一換，其他裝置 session 的指紋就對不上，下一次開頁面會被登出；這台裝置換上新指紋，繼續使用。
 用學校 Google 登入建立的帳號原本就沒有人知道密碼，所以頁面只說明，不提供修改。
 """
+
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   C-01 修改密碼（/account/password）
+#   C-02 備用信箱驗證（/account/backup-email/verify/<token>）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 import time
 
 from flask import Blueprint, current_app, redirect, render_template, request, session, url_for
@@ -50,12 +55,41 @@ def _render(user, status=200, **context):
                            **context), status
 
 
+# ┌ 修改密碼
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /account/password
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/account_password.html
+# │ 讀寫的資料表：系統設定（SystemSetting）
+# │ 主要規則在：app/services/backup_email.py 的 verify_path()、app/services/email_notify.py 的 globally_enabled()、app/services/email_notify.py 的 smtp_ready()、app/services/password_policy.py 的 rules_text()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/account_password.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-01 修改密碼｜程式
 @account_password_bp.get("/account/password")
 @role_required("student", "teacher", "staff", "admin")
 def password_page():
     return _render(get_current_user())
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「修改密碼」頁面上的按鈕或表單；函式名 password_change）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /account/password
+# │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
+# │ 畫面檔：app/templates/account_password.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/backup_email.py 的 verify_path()、app/services/email_notify.py 的 globally_enabled()、app/services/email_notify.py 的 smtp_ready()、app/services/password_policy.py 的 check()、app/services/password_policy.py 的 fingerprint()、app/services/password_policy.py 的 rules_text()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/account_password.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-01 修改密碼｜程式（送出動作）
 @account_password_bp.post("/account/password")
 @role_required("student", "teacher", "staff", "admin")
 def password_change():
@@ -84,11 +118,25 @@ def password_change():
     user.set_password(new)
     db.session.add(AuditLog(user_id=user.id, action="user.password_set" if first_time else "user.password_change",
                             ip_address=request.remote_addr))
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     session[password_policy.SESSION_KEY] = password_policy.fingerprint(user)  # 這台留著，其他裝置登出
     return _render(user, done=True)
 
 
+# ┌ 送出動作：學生、導師自己開關電子郵件通知（站內通知照常）。（屬於「修改密碼」頁面上的按鈕或表單；函式名 email_notify_toggle）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /account/email-notify
+# │ 誰能用：學生、導師（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/audit_service.py 的 record()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-01 修改密碼｜程式（送出動作）
 @account_password_bp.post("/account/email-notify")
 @role_required("student", "teacher")
 def email_notify_toggle():
@@ -97,12 +145,28 @@ def email_notify_toggle():
     user = get_current_user()
     user.email_notify = request.form.get("email_notify") == "on"
     audit_service.record(user, "user.email_notify", "user", user.id, {"enabled": user.email_notify})
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return redirect(url_for("account_password.password_page", email_saved=1) + "#email-notify")
 
 
 # ---------- 備用信箱（11-13）：學生綁定自己的另一個信箱，用來收備審打包 ----------
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「備用信箱驗證」頁面上的按鈕或表單；函式名 backup_email_request）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /account/backup-email
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/account_password.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/backup_email.py 的 request_binding()、app/services/backup_email.py 的 verify_path()、app/services/email_notify.py 的 globally_enabled()、app/services/email_notify.py 的 smtp_ready()、app/services/password_policy.py 的 rules_text()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/account_password.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-02 備用信箱驗證｜程式（送出動作）
 @account_password_bp.post("/account/backup-email")
 @role_required("student")
 def backup_email_request():
@@ -112,10 +176,25 @@ def backup_email_request():
     except backup_email.InvalidAddress as exc:
         db.session.rollback()
         return _render(user, 400, backup_error=str(exc))
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return redirect(url_for("account_password.password_page", backup=status) + "#backup-email")
 
 
+# ┌ 備用信箱驗證
+# │ 這是什麼：跟著主功能走的附屬網址（下載、授權回來、進度查詢或看原檔）
+# │ 網址：GET /account/backup-email/verify/<token>
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/account_password.html
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
+# │ 主要規則在：app/services/backup_email.py 的 verify()、app/services/backup_email.py 的 verify_path()、app/services/email_notify.py 的 globally_enabled()、app/services/email_notify.py 的 smtp_ready()、app/services/password_policy.py 的 rules_text()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/account_password.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-02 備用信箱驗證｜程式
 @account_password_bp.get("/account/backup-email/verify/<token>")
 @role_required("student")
 def backup_email_verify(token):
@@ -123,14 +202,29 @@ def backup_email_verify(token):
     if not backup_email.verify(user, token):
         return _render(user, 400, backup_error="這個確認連結不能用：可能已經過期、信箱已經換過，或不是用填信箱的那個帳號登入。"
                                                "請重新填一次備用信箱。")
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return redirect(url_for("account_password.password_page", backup="verified") + "#backup-email")
 
 
+# ┌ 送出動作：按下「移除」類按鈕後的處理（屬於「備用信箱驗證」頁面上的按鈕或表單；函式名 backup_email_remove）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /account/backup-email/remove
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/backup_email.py 的 remove()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 C-02 備用信箱驗證｜程式（送出動作）
 @account_password_bp.post("/account/backup-email/remove")
 @role_required("student")
 def backup_email_remove():
     user = get_current_user()
     backup_email.remove(user)
+    # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return redirect(url_for("account_password.password_page", backup="removed") + "#backup-email")

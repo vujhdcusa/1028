@@ -1,4 +1,9 @@
 """學期回顧草稿頁：導師看自己班（/teacher/term-review），科主任看全科（/staff/term-review）。"""
+
+# 【這個檔案有哪些功能】報告時在 Antigravity 按 Ctrl+Shift+F 搜尋編號（例如 S-06）就能找到畫面、程式、資料表三層。
+#   F-28 學期回顧（科辦）（/staff/term-review）
+#   T-23 學期回顧（/teacher/term-review）
+# 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from app.extensions import db
@@ -36,6 +41,20 @@ def _page(user):
                            nav_active="學期回顧")
 
 
+# ┌ 學期回顧
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /teacher/term-review
+# │ 誰能用：導師（看上面的 @role_required）
+# │ 畫面檔：app/templates/term_review.html
+# │ 讀寫的資料表：導師班級關係（ClassAdvisor）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、學期回顧（TermReview）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/staff_roles.py 的 is_chief()、app/services/teacher_permissions.py 的 require()、app/services/term_review_service.py 的 owner_choices()、app/services/term_review_service.py 的 reviews_for()、app/services/term_review_service.py 的 scope_for()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/term_review.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 T-23 學期回顧｜程式
 @term_review_bp.get("/teacher/term-review")
 @role_required("teacher")
 def teacher_page():
@@ -44,6 +63,20 @@ def teacher_page():
     return _page(_viewer())
 
 
+# ┌ 學期回顧（科辦）
+# │ 這是什麼：使用者打開就會看到的頁面
+# │ 網址：GET /staff/term-review
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 畫面檔：app/templates/term_review.html
+# │ 讀寫的資料表：導師班級關係（ClassAdvisor）、學生基本資料（StudentProfile）、學期回顧（TermReview）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/staff_roles.py 的 is_chief()、app/services/term_review_service.py 的 owner_choices()、app/services/term_review_service.py 的 reviews_for()、app/services/term_review_service.py 的 scope_for()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/term_review.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-28 學期回顧（科辦）｜程式
 @term_review_bp.get("/staff/term-review")
 @role_required("staff")
 def chief_page():
@@ -57,6 +90,19 @@ def _generate():
     return redirect(_home(user, id=review.id))
 
 
+# ┌ 送出動作：按下「產生」類按鈕後的處理（屬於「學期回顧」頁面上的按鈕或表單；函式名 teacher_generate）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /teacher/term-review/generate
+# │ 誰能用：導師（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、缺曠學期合計（AttendanceSummary）、操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、備審審查紀錄（PackageReview）、原始文件（SourceDocument）、學生基本資料（StudentProfile）……
+# │ 主要規則在：app/services/staff_roles.py 的 is_chief()、app/services/teacher_permissions.py 的 require()、app/services/term_review_service.py 的 generate()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 T-23 學期回顧｜程式（送出動作）
 @term_review_bp.post("/teacher/term-review/generate")
 @role_required("teacher")
 def teacher_generate():
@@ -65,6 +111,19 @@ def teacher_generate():
     return _generate()
 
 
+# ┌ 送出動作：按下「產生」類按鈕後的處理（屬於「學期回顧（科辦）」頁面上的按鈕或表單；函式名 chief_generate）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /staff/term-review/generate
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、缺曠學期合計（AttendanceSummary）、操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、課程與成績紀錄（LearningCourseRecord）、備審審查紀錄（PackageReview）、原始文件（SourceDocument）、學生基本資料（StudentProfile）……
+# │ 主要規則在：app/services/staff_roles.py 的 is_chief()、app/services/term_review_service.py 的 generate()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-28 學期回顧（科辦）｜程式（送出動作）
 @term_review_bp.post("/staff/term-review/generate")
 @role_required("staff")
 def chief_generate():
@@ -91,6 +150,19 @@ def _decide(suggestion_id):
     return redirect(_home(user, id=review_id) + f"#s{suggestion_id}")
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「學期回顧」頁面上的按鈕或表單；函式名 teacher_decide）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /teacher/term-review/suggestions/<int:suggestion_id>
+# │ 誰能用：導師（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、學期回顧建議（TermReviewSuggestion）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/staff_roles.py 的 is_chief()、app/services/teacher_permissions.py 的 require()、app/services/term_review_service.py 的 decide()、app/services/term_review_service.py 的 parse_date()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 T-23 學期回顧｜程式（送出動作）
 @term_review_bp.post("/teacher/term-review/suggestions/<int:suggestion_id>")
 @role_required("teacher")
 def teacher_decide(suggestion_id):
@@ -99,6 +171,19 @@ def teacher_decide(suggestion_id):
     return _decide(suggestion_id)
 
 
+# ┌ 送出動作：處理頁面送出的資料（屬於「學期回顧（科辦）」頁面上的按鈕或表單；函式名 chief_decide）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /staff/term-review/suggestions/<int:suggestion_id>
+# │ 誰能用：科辦教職員（看上面的 @role_required）
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、導師班級關係（ClassAdvisor）、學生基本資料（StudentProfile）、系統設定（SystemSetting）、學期回顧建議（TermReviewSuggestion）、使用者帳號（User）、使用者身分組（UserIdentity）
+# │ 主要規則在：app/services/staff_roles.py 的 is_chief()、app/services/term_review_service.py 的 decide()、app/services/term_review_service.py 的 parse_date()
+# │ 現場要改的話：
+# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
+# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
+# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
+# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-28 學期回顧（科辦）｜程式（送出動作）
 @term_review_bp.post("/staff/term-review/suggestions/<int:suggestion_id>")
 @role_required("staff")
 def chief_decide(suggestion_id):
