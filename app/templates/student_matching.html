@@ -106,7 +106,7 @@
         <span class="tag">{{ row.channel_label }}</span>
         <span class="tag {{ {'eligible': 'tag--info', 'needs_check': 'tag--warn', 'ineligible': 'tag--danger'}[row.status] }}">{{ row.status_label }}</span>
       </div>
-      <p class="muted small">{{ program.admission_year }} 學年度{% if program.admission_category and program.admission_category != row.channel_label %} · {{ program.admission_category }}{% endif %}{% if row.transfer %} · 插{{ row.transfer.grade }} · {{ row.transfer.quota }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}</p>
+      <p class="muted small">{{ program.admission_year }} 學年度{% if program.admission_category and program.admission_category != row.channel_label %} · {{ program.admission_category }}{% endif %}{% if row.transfer %} · 插{{ row.transfer.grade }} · {{ row.transfer.quota }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}{% if prospectus_quota(program) %} · <span data-official-quota="{{ prospectus_quota(program) }}">簡章招生名額 {{ prospectus_quota(program) }} 名</span>{% endif %}</p>
       <p class="mb-1">{% if row.fit_note %}<span class="muted">{{ row.fit_note }}</span>{% elif row.fit is not none %}準備度 <strong>{{ row.fit }}%</strong>（建議值）{% if row.gap.unmapped_weight %}<span class="muted small">；其中 {{ row.gap.unmapped_weight }}% 是系統看不到的書審資料，要自己準備</span>{% endif %}{% else %}<span class="muted">準備度：以自傳等文件為主，系統算不出來</span>{% endif %}</p>
       {% if not row.fit_note %}{{ readiness_explain(row.gap) }}{% endif %}
       <ul>
