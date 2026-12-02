@@ -49,6 +49,31 @@ def _recent(actions):
     return [row for row in rows if _aware(row.created_at) >= since]
 
 
+# 12-02 多人同時使用測試：經公開網址（ngrok）進來的人，伺服器看到的來源全部是本機的通道程式（127.0.0.1），
+# 30 位觀眾各打錯一次，整個公開網址連同伺服器電腦自己都被擋 15 分鐘。
+# 改成：來源是本機、而且帶 X-Forwarded-For 時，用通道加上的最後一段當作「哪一台電腦」；
+# 前面幾段是對方自己能填的，不採用。直接連進來（不是本機轉送）的照舊用連線位址。
+CLIENT_IP_KEY = "client_ip"
+
+
+def client_ip():
+    ip = request.remote_addr
+    if ip in ("127.0.0.1", "::1"):
+        last = (request.headers.get("X-Forwarded-For") or "").split(",")[-1].strip()
+        if last:
+            return last[:45]
+    return ip
+
+
+def _row_ip(row):
+    """這筆錯誤紀錄是哪一台電腦：有記通道後面的來源就用它，舊紀錄用連線位址。"""
+    return (row.detail_json or {}).get(CLIENT_IP_KEY) or row.ip_address
+
+
+def _failure_detail(username):
+    return {"username": (username or "")[:100], CLIENT_IP_KEY: client_ip()}
+
+
 def _username(row):
     return (row.detail_json or {}).get("username")
 
@@ -90,8 +115,8 @@ def password_status(portal, username):
     mine = _account_failures(rows, username)
     if len(mine) >= MAX_FAILURES:
         return True, _wait_minutes(mine)
-    ip = request.remote_addr
-    by_ip = [row for row in rows if row.ip_address == ip]
+    ip = client_ip()
+    by_ip = [row for row in rows if _row_ip(row) == ip]
     if len(by_ip) >= IP_LIMITS[portal]:
         return True, _wait_minutes(by_ip[:IP_LIMITS[portal]][-MAX_FAILURES:])
     return False, 0
@@ -104,7 +129,8 @@ def ip_status():
     回傳 (被擋了嗎, 還要等幾分鐘)。11-26 驗收：原本學生與教職員完全沒有防暴力猜密碼。"""
     limit = IP_LIMITS["login"]
     rows = _recent(list(PASSWORD_ACTIONS.values()) + [UNKNOWN_ACTION])
-    by_ip = [row for row in rows if row.ip_address == request.remote_addr]
+    ip = client_ip()
+    by_ip = [row for row in rows if _row_ip(row) == ip]
     if len(by_ip) >= limit:
         return True, _wait_minutes(by_ip[:limit][-MAX_FAILURES:])
     return False, 0
@@ -115,7 +141,7 @@ def ip_status():
 def record_ip_failure(role, username):
     """記一次密碼錯誤（只為了算同一個 IP 的次數，不鎖帳號）；role 是帳號的身分，查無帳號給 None。"""
     action = PASSWORD_ACTIONS.get(ROLE_ACTIONS.get(role), UNKNOWN_ACTION)
-    audit_service.record(None, action, detail={"username": (username or "")[:100]})
+    audit_service.record(None, action, detail=_failure_detail(username))
     db.session.commit()
 
 
@@ -124,7 +150,7 @@ def record_ip_failure(role, username):
 def record_password_failure(portal, username):
     """記一次密碼錯誤；回傳還能試幾次（0 表示這次之後就鎖了）。"""
     username = (username or "")[:100]
-    audit_service.record(None, PASSWORD_ACTIONS[portal], detail={"username": username})
+    audit_service.record(None, PASSWORD_ACTIONS[portal], detail=_failure_detail(username))
     db.session.flush()
     mine = _account_failures(_recent([PASSWORD_ACTIONS[portal]]), username)
     left = MAX_FAILURES - len(mine)
