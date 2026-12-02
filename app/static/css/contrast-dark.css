@@ -1,0 +1,28 @@
+/* 深色模式的字色對比補強（2026-12-02 使用者：「有些按鈕顏色深度看不到字，請解決這些問題」）。
+   用瀏覽器在深色模式逐頁量字色和底色（WCAG 標準：一般字 4.5:1、大字 3:1），把不到標準的集中在這裡改；
+   只加在 html[data-theme="dark"] 底下，淺色模式不受影響。每一條後面寫修正前的對比。 */
+
+/* 右上角頭像：白字在淺藍綠底上（2.21:1）→ 用深色字（約 8:1） */
+html[data-theme="dark"] .account-menu__avatar { color: var(--on, #171411); }
+
+/* 外框按鈕（全螢幕、回自傳審閱、匯出 Excel、這頁怎麼用…）：原本約 6:1 有過標準，但使用者看起來太淡；
+   字改亮、底稍微加深、加一圈看得到的框線 */
+html[data-theme="dark"] .button--line,
+html[data-theme="dark"][data-ui="student-v2"] .button--line {
+  color: #b5e1ea;
+  background: color-mix(in srgb, var(--accent, #7cb8c4) 20%, transparent);
+  border-color: color-mix(in srgb, var(--accent, #7cb8c4) 55%, transparent);
+}
+html[data-theme="dark"] .button--line:hover,
+html[data-theme="dark"][data-ui="student-v2"] .button--line:hover { color: #e3f4f7; }
+
+/* 備審預覽頁「封面的導師建議」的「新增建議」：近黑字在深棕底上（1.21:1） */
+html[data-theme="dark"] .pv-page-advice,
+html[data-theme="dark"] .pv-page-advice summary,
+html[data-theme="dark"] .pv-page-advice strong { color: var(--ink, #ece3d6) !important; }
+
+/* 導師學生頁分頁上的小字（例如「1 個校系」）：3.78:1 */
+html[data-theme="dark"] [role="tab"] small { color: var(--ink, #ece3d6); opacity: .9; }
+
+/* 學生首頁清單的分類小字（例如「學習檔案・專五」）在淺色卡片上：2.85:1 → 顏色壓深 */
+html[data-theme="dark"] .desk-list__kind { color: color-mix(in srgb, var(--cat, var(--accent, #7cb8c4)) 45%, #111); }

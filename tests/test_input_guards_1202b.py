@@ -27,3 +27,22 @@ def test_certificate_verify_code_format_is_explained():
     assert "8 個英文字母和數字" in bad
     missing = client.get("/verify?code=ABCD2345").get_data(as_text=True)
     assert "查無這個驗證碼" in missing
+
+
+def test_get_logout_shows_chinese_page_not_english_405():
+    from app import create_app
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True})
+    with app.app_context():
+        from app.extensions import db
+        db.create_all()
+    res = app.test_client().get("/logout")
+    body = res.get_data(as_text=True)
+    assert res.status_code == 405 and "這個網址不能直接打開" in body and "Method Not Allowed" not in body
+
+
+def test_dark_contrast_stylesheet_is_loaded_last():
+    from pathlib import Path
+    base = (Path(__file__).resolve().parents[1] / "app" / "templates" / "base.html").read_text(encoding="utf-8")
+    assert base.index("css/contrast-dark.css") > base.index("css/apple-mobile.css")
+    css = (Path(__file__).resolve().parents[1] / "app" / "static" / "css" / "contrast-dark.css").read_text(encoding="utf-8")
+    assert all(line.startswith(("html[data-theme=\"dark\"]", " ", "/*", "}", "   ")) or not line.strip() for line in css.splitlines())
