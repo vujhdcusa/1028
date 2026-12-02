@@ -101,6 +101,8 @@ def student_nav_groups(user, has_transfer_record=False):
             ("推薦排序", url_for("student.matching"), "chart"),
             ("升學路線比較", url_for("student.pathways"), "split"),
             ("升學時程", url_for("student.schedule"), "calendar"),
+            # 12-02 使用者：技優甄審優待加分表（簡章第 11～12 頁）單獨一頁
+            ("證照競賽加分", url_for("technical_bonus.page"), "trophy"),
             ("插大準備", url_for("student.transfer_plans"), "clipboard"),
             # 「目標校系與志願序」和「二技」是同一頁同一個分頁，拿掉重複的一項（11-28 逐項檢查）
             # 「小助手升學規劃」原本連到的其實是「我的待辦」頁；請小助手規劃的按鈕在「推薦排序」頁

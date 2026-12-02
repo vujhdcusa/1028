@@ -616,7 +616,7 @@ def explain(user, message, run=False, page=""):
     def offline(reason, why):
         answer, found = offline_answer(message, reason)
         step("改用科上文件原文節錄", why,
-             "用關鍵字比對 11 份科上文件，挑最相關的段落，直接節錄原文給使用者，不呼叫 AI。\n找到："
+             f"用關鍵字比對 {len(documents())} 份科上文件，挑最相關的段落，直接節錄原文給使用者，不呼叫 AI。\n找到："
              + ("、".join(s["title"] for s in found) or "沒有相關段落"))
         return finish("offline", answer, found)
 
@@ -627,6 +627,14 @@ def explain(user, message, run=False, page=""):
              "這類問題本機 AI 曾經照規定條文答錯（說還差三張證照），所以改用畢業門檻頁同一套計算。")
         step("查畢業門檻（系統計算）", "讀這位學生已確認的證照與成績，對照他那一屆的修業科目表", fixed)
         return finish("direct", fixed, [{"title": "畢業門檻提醒", "url": "/student/graduation-check"}])
+    from app.services import technical_bonus
+    bonus = technical_bonus.answer(message)
+    if bonus:
+        answer, found, used, _links = bonus
+        step("判斷問題種類", "是在問證照、競賽可以加多少分 → 系統直接照招生簡章的優待加分表回答，不交給 AI",
+             "加分表是簡章原文（app/content/technical_bonus_116.json，逐格對照 PDF），由系統直接節錄並附出處頁碼與 /student/technical-bonus。")
+        step("查優待加分表", "116 技優簡章第 11～12 頁", answer)
+        return finish("direct", answer, found)
     program = program_answer(user, message)
     if program:
         answer, found, used = program
@@ -665,7 +673,7 @@ def explain(user, message, run=False, page=""):
             step("查校系資料", parts["program_note"])
         found_names = [_passage_name(p) for p in parts["found"]]
         if parts["passages"]:
-            step("查科上文件", f"用關鍵字比對 11 份文件，挑出 {len(parts['passages'])} 段",
+            step("查科上文件", f"用關鍵字比對 {len(documents())} 份文件，挑出 {len(parts['passages'])} 段",
                  "\n".join(f"・{name}" for name in found_names))
         elif found_names:
             step("查科上文件", "找到相關段落，但這次不附上", parts["passages_note"] + "\n找到的是：\n"
@@ -719,6 +727,11 @@ def ask(user, message, history=None, page="", chat=None):
     if fixed:
         return {"answer": fixed, "steps": ["查你的畢業門檻"], "sources": [{"title": "畢業門檻提醒", "url": "/student/graduation-check"}],
                 "links": _links(user, message), "plan": None}
+    from app.services import technical_bonus
+    bonus = technical_bonus.answer(message)  # 12-02：問證照、競賽加分，照簡章加分表原文回答，附出處與加分頁
+    if bonus:
+        answer, found, used, bonus_links = bonus
+        return {"answer": answer, "steps": used, "sources": found, "links": bonus_links, "plan": None}
     program = program_answer(user, message)  # 12-01：問校系配分、重點、還缺什麼，系統直接整理，不交給 AI
     if program:
         answer, found, used = program
