@@ -80,3 +80,26 @@ def test_one_public_visitor_is_still_blocked_after_many_failures():
             assert _via_tunnel(attacker, "/login", "stu", "wrong", forged).status_code == 401
         blocked = _via_tunnel(attacker, "/login", "stu", "pw", "10.9.9.9, 198.51.100.9")
         assert blocked.status_code == 429 and "這台電腦" in blocked.get_data(as_text=True)
+
+
+# ---------- 公開的示範帳號：觀眾不能把密碼改掉 ----------
+
+@pytest.mark.real_login_routes
+def test_public_visitor_cannot_change_demo_account_password():
+    """示範帳號密碼公開、很多人同時用；有人改掉密碼，其他人（含報告的人）全部被登出、再也登不進來。"""
+    from tests.test_login_portals import make_app, post_login
+    app = make_app()
+    form = {"current_password": "pw", "new_password": "Changed#2026xy", "confirm_password": "Changed#2026xy"}
+    with app.app_context():
+        visitor = app.test_client()
+        tunnel = {"X-Forwarded-For": "198.51.100.5"}
+        assert visitor.post("/login", data={"username": "stu", "password": "pw"}, headers=tunnel).status_code == 302
+        blocked = visitor.post("/account/password", data=form, headers=tunnel)
+        assert blocked.status_code == 403
+        assert "示範帳號" in blocked.get_data(as_text=True)
+        assert User.query.filter_by(username="stu").first().check_password("pw")
+        # 伺服器電腦上直接開（報告的人要示範修改密碼）照常可以改
+        presenter = app.test_client()
+        assert post_login(presenter, "/login", "stu").status_code == 302
+        assert presenter.post("/account/password", data=form).status_code == 200
+        assert User.query.filter_by(username="stu").first().check_password("Changed#2026xy")
