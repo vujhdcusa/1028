@@ -1,3 +1,10 @@
+## 2026-12-02｜Claude｜作品分析結果拿掉「無法確認的部分」
+
+- 原因：使用者在作品集「讀取網址並分析」結果頁（例如 /student/portfolio/26/analyze）要求拿掉「無法確認的部分」這一段。
+- 修改：`app/templates/student_project_analysis.html` 不再顯示 uncertain 那一段；模型照樣回傳、程式拆分摘要的規則不變，「作品原文依據」「分析摘要」與「分析供參考」提醒照舊。
+- 測試：`tests/test_project_links.py` 補一條檢查畫面沒有「無法確認的部分」，20 項通過。
+- 下一步：合進展示分支、公開站重開（等使用者同意）。
+
 ## 2026-12-02 深夜｜Claude｜全站「只能打英數字」欄位防呆（使用者：登入帳號欄還是打得進中文）
 
 - 分支 `fix/ascii-only-fields-1202`（從展示分支 `12d5fd54` 開，資料夾 `D:\democase\ai\.worktrees\ascii-only-1202`）。行事曆不動；中文名稱、自傳、說明等欄位不動。

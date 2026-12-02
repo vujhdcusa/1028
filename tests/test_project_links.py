@@ -337,3 +337,4 @@ def test_analysis_summary_is_split_into_lines(tmp_path, monkeypatch):
         "uncertain": "不確定速度。"}, "fake"))
     text = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
     assert "用途：找相同照片。\n使用技術：Python\n主要功能：分組顯示。\n目前進度：主程式未完成。</p>" in text
+    assert "無法確認的部分" not in text and "不確定速度" not in text  # 12-02 使用者：這一段不顯示
