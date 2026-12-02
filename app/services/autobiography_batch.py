@@ -47,17 +47,16 @@ def collect_answers(student, program):
 def _run_one(student, program):
     """產生一所校系的草稿；回傳 (狀態, 訊息)。呼叫端要在 app context 裡。"""
     answers = collect_answers(student, program)
-    problem = autobiography_service.own_words_problem(program, answers)
-    if problem:
-        return FAILED, problem
+    # 12-02 使用者：學生還沒用自己的話寫過的校系不再失敗，改用「AI 一鍵寫初稿」（只用已確認資料，缺的留【請補】）
+    auto = bool(autobiography_service.own_words_problem(program, answers))
     try:
         from app.services import ai_catalog
         if ai_ready() and not autobiography_service.ollama_ready() and ai_catalog.enabled("autobiography_draft"):
             ai_quota_service.consume(student)
-        output = autobiography_service.generate_draft(student, program, answers)
+        output = autobiography_service.generate_draft(student, program, answers, auto=auto)
         audit_service.record(student, "autobiography.generate", "learning_profile_output", output.id,
                              detail={"program_id": program.id, "provider": output.content_json.get("provider"),
-                                     "batch": True}, commit=True)
+                                     "batch": True, "auto": auto}, commit=True)
         return DONE, ""
     except ai_quota_service.QuotaExceeded as exc:
         db.session.rollback()

@@ -66,14 +66,25 @@
   <section class="bio-start{% if review_note %} bio-start--locked{% endif %}" aria-labelledby="bio-start-title" data-bio-start-band>
     <div class="bio-start__intro">
       <h2 id="bio-start-title">開始寫自傳</h2>
-      <p>按「自己寫」會開一份空白 A4，每章一行提示；已經在 Word 或其他地方寫好的，用「貼上別處寫好的」放進來。</p>
+      <p>按「一鍵寫初稿」會用你已確認的成績、證照、競賽、專題先寫一份，你再改成自己的話；按「自己寫」會開一份空白 A4，每章一行提示；已經在 Word 或其他地方寫好的，用「貼上別處寫好的」放進來。</p>
     </div>
     {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
     {% if draft %}<p class="notice small" data-bio-start-keep>換一種方式會另存成新的一版，原本的第 {{ version }} 版不會刪掉。</p>{% endif %}
     {% if review_note %}<p class="notice" role="status">{{ review_note }}；開放後就能開始寫、存成自己的版本。</p>{% endif %}
     <button type="button" class="button button--line" data-autobiography-layout-open aria-haspopup="dialog">選排版範本</button>
     <div class="bio-start__modes" role="group" aria-label="開始方式">
-      <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__mode bio-start__mode--main">
+      {# 12-02 使用者：AI 一鍵寫初稿。不用先回答題目，AI 只用已確認的資料寫，缺的地方留【請補】（程式：autobiography_generate 的 auto=1） #}
+      <form method="post" action="{{ url_for('student.autobiography_generate') }}" class="bio-start__mode bio-start__mode--main" data-ai-analysis>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="program_id" value="{{ program.id }}">
+        <input type="hidden" name="auto" value="1">
+        <button type="submit" class="bio-start__pick" data-bio-start="auto" data-feature-id="student-bio-auto"
+          data-busy-text="{{ 'AI 正在寫初稿，約十幾秒…' if ai_draft_on else '正在排初稿…' }}"{% if review_note %} disabled{% endif %}>
+          <span class="bio-start__name">{{ "AI 一鍵寫初稿" if ai_draft_on else "一鍵排好初稿" }}</span>
+          <span class="bio-start__desc">{% if review_note %}開放後可用{% else %}只用你已確認的資料，缺的留【請補】{% endif %}</span>
+        </button>
+      </form>
+      <form method="post" action="{{ url_for('student.autobiography_start') }}" class="bio-start__mode">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="program_id" value="{{ program.id }}">
         <input type="hidden" name="mode" value="blank">
@@ -248,6 +259,7 @@
   {% if request.args.get("copied") %}<p class="notice mb-1" role="status" data-bio-copied>已把另一所的自傳複製成這所的第一版。兩所之後各改各的；請照這所看重的項目調整內容。</p>{% endif %}
   {% set started = request.args.get("started") %}
   {% if started == "sample" %}<p class="notice mb-1" role="status" data-bio-started="sample">已用你已確認的資料排好一份，直接在 A4 上改；【請補】的地方換成你自己的話。</p>
+  {% elif started == "auto" or (content.start_mode == "auto" and not content.edited) %}<p class="notice mb-1" role="status" data-bio-started="auto">這是 AI 依你<b>已確認的資料</b>寫的初稿，還不是你的自傳：請把每一段改成自己的話，【請補】的地方補上只有你知道的細節，再送給導師。</p>
   {% elif started == "paste" %}<div class="notice mb-1" role="status" data-bio-started="paste"><p>已把貼上的文字放進 A4，請檢查有沒有分到對的章節。</p>
     {% if pasted_unsupported %}<p class="small">下面 {{ pasted_unsupported|length }} 句在你的資料裡<b>找不到根據</b>：補一筆資料，或改寫成你真的做過的事。</p>
     <ul class="bio-unsupported-list" data-bio-unsupported>{% for sentence in pasted_unsupported %}<li>{{ sentence }}</li>{% endfor %}</ul>{% endif %}</div>

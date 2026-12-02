@@ -28,6 +28,8 @@
         <div class="tbe-head__who">
           <a class="tsd-head__back" href="{{ url_for('teacher.student_detail', student_id=student.id) }}">‹ {{ student.display_name }}</a>
           <h1 class="tbe-head__title">{{ student.display_name }}的自傳（第 {{ version }} 版）</h1>
+          {# 12-02：學生用「AI 一鍵寫初稿」產生、還沒自己改過的版本，讓導師一眼看得出來 #}
+          {% if output.content_json.get("start_mode") == "auto" and not output.content_json.get("edited") %}<p class="notice notice--warn small" data-bio-auto-flag>這一版是 AI 一鍵初稿，學生還沒改過。</p>{% endif %}
           <p class="tbe-head__meta">{% if program %}<span>{{ program.school_name }} {{ program.department_name }}</span>{% endif %}<span>學號 {{ sp.student_no if sp and sp.student_no else "未填" }}</span>{% if sp and sp.class_name %}<span>{{ sp.class_name }}</span>{% endif %}</p>
         </div>
         <nav class="tsd-head__links" aria-label="這份自傳的其他頁面">
