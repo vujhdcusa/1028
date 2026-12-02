@@ -509,3 +509,32 @@ def test_confirm_ignores_absurd_school_year_and_overlong_key(tmp_path, monkeypat
         rows = Portfolio.query.order_by(Portfolio.id).all()
         assert [(p.school_year, p.semester) for p in rows] == [(None, 1), (None, None)]
         assert all(len(r.record_key) <= 64 for r in SchoolAwardRecord.query.all())
+
+
+import pytest
+
+
+@pytest.mark.parametrize("year, semester, message", [
+    ("一一四", "1", "學年度只能填數字"),
+    ("114", "上", "學期只能填 1 或 2"),
+    ("abc", "", "學年度只能填數字"),
+    ("²", "", "學年度只能填數字"),  # 上標數字 isdigit 為真但 int() 會出錯
+])
+def test_confirm_rejects_text_in_year_and_semester_with_chinese_message(tmp_path, monkeypatch, year, semester, message):
+    """12-02 使用者「這個怎麼可以打中文」：學年度、學期打中文原本被默默清空，改成擋下並說明，填的內容保留。（僅為測試資料）"""
+    monkeypatch.setattr(service, "extract_rows", lambda path, name, known=(): (ROWS, []))
+    app = records_app(tmp_path)
+    client = app.test_client()
+    login(client)
+    confirm_url = _upload(client).headers["Location"].replace("/review", "/confirm")
+
+    response = client.post(confirm_url, data={
+        "include": ["0"], "reason": ["某事由"], "category": ["award"],
+        "school_year": [year], "semester": [semester], "detail": [""],
+    })
+
+    assert response.status_code == 400
+    page = response.get_data(as_text=True)
+    assert message in page and "某事由" in page
+    with app.app_context():
+        assert Portfolio.query.count() == 0

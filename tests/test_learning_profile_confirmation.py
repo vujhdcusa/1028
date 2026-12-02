@@ -545,3 +545,23 @@ def test_unconfirmed_document_excluded_from_ai_input(tmp_path):
     with app.app_context():
         for text in ai_inputs():
             assert draft_course in text and draft_credential in text
+
+
+@pytest.mark.parametrize("semester", ["abc", "三", "123"])
+def test_course_semester_with_wrong_text_is_rejected(tmp_path, semester):
+    """12-02 使用者「這個怎麼可以打中文」：學期欄只收上／下（一／二、第一學期等會換成上下），亂打的字擋下並用中文說明。（僅為測試資料）"""
+    app, document_id = learning_profile_app(tmp_path)
+    with app.app_context():
+        DocumentExtraction.query.one().result_json = {"courses": [{"course_name": "Draft", "school_year": 115}]}
+        db.session.commit()
+    client = app.test_client()
+    login(client)
+    response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
+        "course_input_mode": "fields", "course_0_course_name": "Edited", "course_0_credits": "2",
+        "course_0_score": "", "course_0_semester": semester, "course_0_grade_level": "1年級",
+        "courses_json": "[]", "credentials_json": "[]",
+    })
+    assert response.status_code == 400
+    assert "學期只可" in response.get_data(as_text=True)
+    with app.app_context():
+        assert LearningCourseRecord.query.count() == 0

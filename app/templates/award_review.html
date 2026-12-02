@@ -73,8 +73,8 @@
                 {% for key in categories %}<option value="{{ key }}"{% if row.category == key %} selected{% endif %}>{{ category_labels[key] }}</option>{% endfor %}
               </select>
             </td>
-            <td data-label="學年度"><input name="school_year" value="{{ row.school_year }}" inputmode="numeric" aria-label="第 {{ loop.index }} 列學年度"></td>
-            <td data-label="學期"><input name="semester" value="{{ row.semester }}" inputmode="numeric" aria-label="第 {{ loop.index }} 列學期（1 或 2）"></td>
+            <td data-label="學年度"><input name="school_year" value="{{ row.school_year }}" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" title="學年度只能填數字，例如 114" aria-label="第 {{ loop.index }} 列學年度"></td>
+            <td data-label="學期"><input name="semester" value="{{ row.semester }}" inputmode="numeric" pattern="[12]" maxlength="1" title="學期只能填 1 或 2" aria-label="第 {{ loop.index }} 列學期（1 或 2）"></td>
             <td data-label="日期與獎勵"><input name="detail" value="{{ row.detail }}" aria-label="第 {{ loop.index }} 列日期與獎勵"></td>
           </tr>
           {% endfor %}

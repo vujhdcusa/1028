@@ -73,6 +73,15 @@ def classify_credential(record):
     return None
 
 
+def _certificate_label(record):
+    """畫面顯示用：名稱沒寫級別時補上（OCR 讀到的名稱常不含乙級／丙級）。"""
+    name = record.credential_name or ""
+    level = (record.level or "").strip()
+    if level and level not in name:
+        return f"{name} {level}"
+    return name
+
+
 def certificate_status(student):
     records = (CredentialRecord.query
                .filter_by(student_id=student.id, confirmation_status="confirmed")
@@ -85,9 +94,9 @@ def certificate_status(student):
         elif kind == "輸入":
             input_count += 1
             if input_count <= INPUT_CERTIFICATE_LIMIT:
-                counted.append(record.credential_name)
+                counted.append(_certificate_label(record))
         else:
-            counted.append(record.credential_name)
+            counted.append(_certificate_label(record))
     notes = []
     if input_count > INPUT_CERTIFICATE_LIMIT:
         notes.append(f"中（英）文輸入證照至多採計 {INPUT_CERTIFICATE_LIMIT} 張，其餘不計入。")
