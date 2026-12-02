@@ -245,3 +245,100 @@ def test_panel_order_fallback_counts_empty_panels_between_read_ones():
     grades = resolve_panel_grades([_header("第1學年"), [], _header("選課別")])
 
     assert grades[2][0] == "3年級"
+
+
+def test_row_bands_ignore_slanted_rules_inside_column_margin():
+    # 12-02 使用者上傳的一到四年級成績單是手機拍照：直線框線略為傾斜，
+    # 每個 x 只有部分高度有墨水（不到一半），整條線殘留在欄內，第四學年 11 列課連成一大塊、一門都讀不到。
+    import numpy as np
+
+    from app.services.ocr_pipeline import _text_row_bands
+
+    height = 600
+    ink = np.zeros((height, 160), dtype=bool)
+    for y in range(height):
+        shift = y * 8 // height             # 600 像素內往右偏 8 像素
+        ink[y, 2 + shift:4 + shift] = True  # 左框線，落在欄線右側 2～11 像素
+        ink[y, 78 + shift:80 + shift] = True
+    for row in range(11):                   # 十一列文字，每列 20 像素高、間距 12 像素
+        y = 10 + row * 32
+        ink[y:y + 20, 20:60] = True
+        ink[y:y + 20, 95:120] = True
+
+    bands = _text_row_bands(ink, [0, 76, 160])
+
+    assert len(bands) == 11
+    assert all(15 <= b - a <= 25 for a, b in bands)
+
+
+def test_row_bands_split_two_rows_joined_by_a_narrow_gap():
+    # 同一份拍照成績單：上下兩列只隔 5～6 像素，空隙裡還有零星雜點，兩列被併成一列，
+    # 「服務學習與實踐」第二學期和「二年康寧勞作教育」第一學期混成一筆讀不出的「服育」。
+    import numpy as np
+
+    from app.services.ocr_pipeline import _text_row_bands
+
+    ink = np.zeros((400, 120), dtype=bool)
+    tops = [10, 42, 67, 99, 131, 163, 195, 227]   # 第 2、3 列之間只隔 5 像素
+    for y in tops:
+        ink[y:y + 20, 12:40] = True
+        ink[y:y + 20, 70:100] = True
+    ink[62:67:2, 30] = True                         # 空隙裡的雜點
+
+    bands = _text_row_bands(ink, [0, 60, 120])
+
+    assert len(bands) == len(tops)
+    assert all(15 <= b - a <= 25 for a, b in bands)
+
+
+
+def test_cell_spans_skip_broken_rule_remnant_inside_column_line():
+    # 同一份拍照成績單：斷續的框線殘影落在學分欄線內側 5～8 像素，被裁進數字格讀成「|3」，學分變成讀不到；
+    # 只有殘影的空白格被讀成「I」，多出一筆假的第二學期。字排在欄中間，不能被切掉。
+    import numpy as np
+
+    from app.services.ocr_pipeline import _cell_spans
+
+    ink = np.zeros((400, 120), dtype=bool)
+    ink[:, 0:2] = True                       # 左框線
+    for y in range(0, 400, 3):               # 緊接欄線右側、往外拖 6 像素的斷續殘影（約三分之一高度有墨水）
+        ink[y, 42 + (y // 100):44 + (y // 100)] = True
+    ink[:, 40:42] = True                     # 偵測到的欄線
+    for row in range(10):                    # 置中的數字（「1」窄窄一條也要留著）
+        y = 10 + row * 32
+        ink[y:y + 20, 62:65] = True
+
+    spans = _cell_spans(ink, [0, 40, 120])
+
+    assert spans[0] == (4, 36)
+    x1, x2 = spans[1]
+    assert 48 <= x1 <= 52 and x2 == 116
+    assert x1 < 62
+
+
+def _word(text, x1, x2, y):
+    return {"text": text, "confidence": 0.95, "bbox": [x1, y, x2, y + 20]}
+
+
+def test_wrapped_course_name_joins_the_row_above():
+    # 同一份成績單第四學年：「進階分類通識課程-國文藝術」「類(文學與人生)」課名跨兩行，
+    # 第二行沒有選課別、學分、成績，以前變成一筆沒有學期的「課程」（課名只剩後半）。僅為測試資料。
+    from app.services.ocr_pipeline import parse_panel_words
+
+    columns = [0, 40, 400, 450, 500, 550, 600]
+    words = [
+        _word("必", 5, 35, 100), _word("模擬通識課程-甲類藝術", 45, 395, 100),
+        _word("2", 405, 445, 100), _word("84", 455, 495, 100),
+        _word("類(模擬與人生)", 45, 395, 132),
+        _word("必", 5, 35, 164), _word("模擬程式語言", 45, 395, 164),
+        _word("3", 405, 445, 164), _word("77", 455, 495, 164),
+    ]
+
+    courses = parse_panel_words(words, (600, 1000), 4, body=(50, 900), columns=columns,
+                                grade_level="4年級", grade_confidence=0.9)
+
+    assert [(c["course_name"], c["semester"], c["credits"], c["score"]) for c in courses] == [
+        ("模擬通識課程-甲類藝術類(模擬與人生)", "第一學期", 2, 84),
+        ("模擬程式語言", "第一學期", 3, 77),
+    ]
+    assert any("兩行" in reason for reason in courses[0]["review_reasons"])

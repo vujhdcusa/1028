@@ -275,6 +275,7 @@ def parse_panel_words(words, size, region_index, *, body=None, columns=None,
     edges = columns or [width*v for v in (.06, .65, .735, .82, .90, 1)]
     words = [w for w in words if top < (w["bbox"][1]+w["bbox"][3])/2 < bottom]
     courses = []
+    previous_row = []
     for line, row in enumerate(_rows(words), 1):
         has_makeup_column = len(edges) == 7
         cells = [[] for _ in range(6 if has_makeup_column else 5)]
@@ -301,6 +302,18 @@ def parse_panel_words(words, size, region_index, *, body=None, columns=None,
         name, _season = split_makeup_marker(clean_name(raw_name))
         if not name and not any(cells[numeric_start:]):
             continue
+        if (has_makeup_column and name and previous_row and not cells[0]
+                and not any(cells[numeric_start:])):
+            # 12-02：課名太長跨兩行（例：「進階分類通識課程-國文藝術」「類(文學與人生)」），
+            # 第二行沒有選課別、學分、成績；接回上一列的課名，不另外變成一筆沒有學期的課。
+            for course in previous_row:
+                course["course_name"] += name
+                course["source_bbox"][3] = min(height, max(w["bbox"][3] for w in row) + 3)
+                course["review_reasons"].append("課名跨兩行，已接成一個名稱，請核對。")
+                course["needs_confirmation"] = True
+            previous_row = []
+            continue
+        row_start = len(courses)
         # The body is geometrically bounded; never treat a 0-credit row as noise.
         semesters = [s for s in range(2) if cells[numeric_start+s*2] or cells[numeric_start+1+s*2]] or [None]
         for semester in semesters:
@@ -333,6 +346,7 @@ def parse_panel_words(words, size, region_index, *, body=None, columns=None,
                 "field_confidence": confidence, "needs_confirmation": bool(reasons),
                 "review_reasons": reasons,
                 "raw_cells": [[w["text"] for w in cell] for cell in cells]})
+        previous_row = courses[row_start:]
     return [apply_name_correction(course) for course in courses]
 
 
@@ -469,6 +483,21 @@ def _ink_without_rules(ink):
     rules[:-1] |= rules[1:]
     cleaned = ink.copy()
     cleaned[:, rules] = False
+    # 12-02：手機拍的成績單直線略為傾斜，每個 x 只有部分高度是線（不到一半），上面的規則抓不到，
+    # 殘留的線把整欄每一列連成一塊（第四學年 11 門課一門都讀不到）。
+    # 再逐點移除「上下連續很長」的墨水：字最高約幾十像素，框線即使傾斜，每個 x 仍連續上百像素。
+    min_run = max(60, round(ink.shape[0] * .05))
+    down = np.zeros(ink.shape, dtype=np.int32)
+    up = np.zeros(ink.shape, dtype=np.int32)
+    run = np.zeros(ink.shape[1], dtype=np.int32)
+    for y in range(ink.shape[0]):
+        run = (run + 1) * cleaned[y]
+        down[y] = run
+    run[:] = 0
+    for y in range(ink.shape[0] - 1, -1, -1):
+        run = (run + 1) * cleaned[y]
+        up[y] = run
+    cleaned[down + up - 1 >= min_run] = False
     return cleaned
 
 
@@ -480,11 +509,12 @@ def _text_row_bands(ink, columns):
     """
     import numpy as np
 
+    spans = _cell_spans(ink, columns)
     ink = _ink_without_rules(ink)
     interior = np.zeros(ink.shape[0], dtype=int)
-    for c_left, c_right in zip(columns, columns[1:]):
-        if c_right - c_left > 10:
-            interior += ink[:, c_left + 4:c_right - 4].sum(axis=1)
+    for (c_left, c_right), (x1, x2) in zip(zip(columns, columns[1:]), spans):
+        if c_right - c_left > 10 and x2 > x1:
+            interior += ink[:, x1:x2].sum(axis=1)
     interior[ink.mean(axis=1) > .6] = 0
     runs, start = [], None
     for y, value in enumerate(interior >= 2):
@@ -504,7 +534,66 @@ def _text_row_bands(ink, columns):
             merged[-1][1] = b
         else:
             merged.append([a, b])
-    return [(a, b) for a, b in merged if b - a >= max(4, typical * .35)]
+    shortest = max(4, typical * .35)
+    bands = [(a, b) for a, b in merged if b - a >= shortest]
+    return [(a, b) for a, b in _split_tall_bands(bands, interior) if b - a >= shortest]
+
+
+def _split_tall_bands(bands, interior):
+    """12-02：拍照的成績單列距不均，兩列只隔幾個像素（空隙還有雜點）就被併成一列。
+    比一般列高很多的，在中段墨水最少的地方切開；切點離上下緣至少半列高，同一列字裡的空隙不會被切。"""
+    if len(bands) < 3:
+        return bands
+    row = median(b - a for a, b in bands)
+    result = []
+    pending = list(bands)
+    while pending:
+        a, b = pending.pop(0)
+        if b - a <= row * 1.6:
+            result.append((a, b))
+            continue
+        lo, hi = a + int(row * .5), b - int(row * .5)
+        if hi <= lo:
+            result.append((a, b))
+            continue
+        cut = lo + int(interior[lo:hi].argmin())
+        if interior[cut] > interior[a:b].max() * .1:
+            result.append((a, b))  # 中段沒有明顯的空隙：可能是兩行的課名，不硬切
+            continue
+        upper_end, lower_start = cut, cut
+        while upper_end > a and interior[upper_end - 1] <= interior[cut]:
+            upper_end -= 1
+        while lower_start < b and interior[lower_start] <= interior[cut]:
+            lower_start += 1
+        pending[:0] = [(a, upper_end), (lower_start, b)]
+    return result
+
+
+def _cell_spans(raw_ink, columns):
+    """每一欄真正放字的範圍（欄內 x 起訖），避開框線。
+
+    原本固定內縮 4 像素。12-02 手機拍的成績單直線又粗又斜、斷斷續續，殘影落在欄線內側 5～8 像素，
+    被裁進數字格讀成「|3」「I」（學分讀不到、多出假的第二學期）。
+    改成從欄線往內看：整欄有一定比例高度都有墨水的 x 是框線殘影（字排在欄中間，不會每列都落在同一個 x），
+    一路跳過才開始算格子；最多跳 12 像素，再少也維持原本的 4 像素。"""
+    occupancy = raw_ink.mean(axis=0)
+    width = len(occupancy)
+
+    def rule_end(x, step):
+        last = x
+        for offset in range(1, 13):
+            probe = x + step * offset
+            if not 0 <= probe < width or occupancy[probe] <= .04:
+                break
+            last = probe
+        return last
+
+    spans = []
+    for c_left, c_right in zip(columns, columns[1:]):
+        x1 = max(c_left + 4, rule_end(c_left, 1) + 2)
+        x2 = min(c_right - 4, rule_end(min(c_right, width - 1), -1) - 2)
+        spans.append((x1, x2))
+    return spans
 
 
 def _recognize_panel_cells(image, panel):
@@ -523,10 +612,10 @@ def _recognize_panel_cells(image, panel):
     raw_ink = gray[top:bottom, int(left):int(right)] < 175
     ink = _ink_without_rules(raw_ink)
     words = []
+    spans = _cell_spans(raw_ink, columns)
     for y1, y2 in _text_row_bands(raw_ink, columns):
         height = y2 - y1
-        for c_left, c_right in zip(columns, columns[1:]):
-            x1, x2 = c_left + 4, c_right - 4
+        for (c_left, c_right), (x1, x2) in zip(zip(columns, columns[1:]), spans):
             if x2 - x1 < 4:
                 continue
             cell = ink[y1:y2, x1:x2]
