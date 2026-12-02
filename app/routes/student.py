@@ -5336,12 +5336,17 @@ def autobiography_generate():
     reason = student_rules.autobiography_block_reason(user) or target_preferences.formal_error(user, program)
     if reason:  # 12-02 收藏與志願序：只有志願序能產生自傳（自傳路由只改這一行）
         return _blocked(user, reason)
-    answers = {question["key"]: request.form.get(question["key"], "")
-               for question in autobiography_service.guided_questions(program)}
-    # 學生要先用自己的話寫（比重高的項目一定要寫到），AI 只整理（導師 2026-11-12）
-    problem = autobiography_service.own_words_problem(program, answers)
-    if problem:
-        return _render_autobiography(user, program, targets, error=problem, answers=answers, status=400)
+    # AI 一鍵寫初稿（12-02 使用者）：表單帶 auto=1 時不用先回答題目，AI 用已確認的資料寫；以前寫過的回答有就帶進去
+    auto = request.form.get("auto") == "1"
+    if auto:
+        answers = autobiography_service.carried_answers(user)
+    else:
+        answers = {question["key"]: request.form.get(question["key"], "")
+                   for question in autobiography_service.guided_questions(program)}
+        # 學生要先用自己的話寫（比重高的項目一定要寫到），AI 只整理（導師 2026-11-12）
+        problem = autobiography_service.own_words_problem(program, answers)
+        if problem:
+            return _render_autobiography(user, program, targets, error=problem, answers=answers, status=400)
     # 學生自己的金鑰：只放在這個函式的變數裡用一次，不存資料庫、不放 session、不放網址
     own_key = "" if current_app.config.get("LOCAL_DEMO_MODE") else request.form.get("own_api_key", "").strip() or None
     used_own_key = bool(own_key)
@@ -5350,9 +5355,9 @@ def autobiography_generate():
         from app.services import ai_catalog
         if not own_key and ai_ready() and not autobiography_service.ollama_ready() and ai_catalog.enabled("autobiography_draft"):
             ai_quota_service.consume(user)
-        output = autobiography_service.generate_draft(user, program, answers, api_key=own_key)
+        output = autobiography_service.generate_draft(user, program, answers, api_key=own_key, auto=auto)
         audit_service.record(user, "autobiography.generate", "learning_profile_output", output.id,
-                             detail={"program_id": program.id, "provider": output.content_json.get("provider")},
+                             detail={"program_id": program.id, "provider": output.content_json.get("provider"), "auto": auto},
                              commit=True)
     except ai_quota_service.QuotaExceeded as exc:
         return _render_autobiography(user, program, targets, error=str(exc), answers=answers, status=429)
@@ -5365,6 +5370,7 @@ def autobiography_generate():
     auto_created = auto_create_after_generate(user, output)  # 學生已連過 Google 就自動放一份到他的雲端硬碟
     # 處理完跳到「寫自傳」（S-67）
     return redirect(url_for("student.autobiography", program_id=program.id,
+                            started="auto" if auto else None,
                             used_own_key=1 if used_own_key else None,
                             google="auto_created" if auto_created else None))
 

@@ -44,15 +44,18 @@ def test_batch_generates_every_target_and_reports_status(app):
 
 
 
-def test_batch_fails_politely_when_student_has_not_answered(app):
+def test_batch_writes_one_click_draft_when_student_has_not_answered(app):
+    """12-02 使用者：沒回答過的校系不再失敗，改用已確認資料寫初稿（標成 AI 一鍵初稿）。"""
     client = login(app)
     choose_target(app, client)  # 沒回答過任何題目
     job_id = client.post("/student/autobiography/batch/start", data={"program_id": program(app)}).get_json()["job_id"]
     status = client.get(f"/student/autobiography/batch/{job_id}/status").get_json()
-    assert status["status"] == "failed"
-    assert status["items"][0]["status"] == "failed" and "自己的話" in status["items"][0]["message"]
+    assert status["status"] == "done" and status["items"][0]["status"] == "done"
+    with app.app_context():
+        content = LearningProfileOutput.query.order_by(LearningProfileOutput.id.desc()).first().content_json
+        assert content["start_mode"] == "auto"
     retry = client.post("/student/autobiography/batch/retry", data={"job_id": job_id, "program_id": status["items"][0]["program_id"]})
-    assert retry.status_code == 200  # 失敗的可以重試（這次仍然沒回答，所以會再失敗）
+    assert retry.status_code == 400  # 成功的不能重試
 
 
 def test_other_student_cannot_see_the_job(app):

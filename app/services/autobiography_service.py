@@ -331,6 +331,63 @@ def _prompt(student, program, facts, answers, questions=None):
 """
 
 
+def _auto_prompt(student, program, facts, answers, questions=None):
+    """AI 一鍵寫初稿（使用者 2026-12-02 決定）：學生不用先回答題目，AI 用已確認的資料寫成完整段落。
+
+    和 _prompt 的差別：可以把資料寫成通順的句子；但資料裡沒有的數字、分工、過程、心得、對方課名一樣不准編，
+    缺的地方留【請補：…】讓學生自己補。學生以前寫過的回答有就一起用。
+    """
+    from app.services.autobiography_style import CLICHES
+
+    known = known_identities()
+    questions = questions or guided_questions(program)
+    fact_lines = "\n".join(f"{fact['id']}. {outbound_payload(fact['text'], known)}"
+                           for fact in facts["items"]) or "（沒有資料）"
+    weight_lines = "\n".join(f"- {w['name']}：{w['weight']}%（{w['categories']}）" for w in facts["weights"])
+    requirements = "\n".join(
+        f"- {item.source_item_name}：{item.requirement.strip()}"
+        for item in program.items if (getattr(item, "requirement", None) or "").strip()
+    ) or "（此校系尚未收錄具體繳交要求，沿用一般草稿格式。）"
+    budgets = paragraph_budgets(program, questions)
+    outline = "→".join(f"{title}（約{budgets.get(title, 200)}字內）" for title in outline_titles(program, questions))
+    answered = [question for question in questions if (answers.get(question["key"]) or "").strip()]
+    answer_lines = "\n".join(f"- {question['text']}\n  回答：{outbound_payload(answers[question['key']], known)}"
+                             for question in answered) or "（學生還沒寫過任何回答）"
+    cliches = "、".join(CLICHES)
+    return f"""你是五專資管科學生的自傳編輯。學生還沒動筆，請用下面「學生已確認的資料」替他寫一份申請「{program.school_name} {program.department_name}」的自傳初稿，讓他有東西可以改。
+
+規則：
+1. 繁體中文（臺灣用語）、第一人稱，口氣像五專生自己寫的，樸實、不誇大。
+2. 只能使用下面的「學生資料」和「學生回答」。不得編造任何獎項、分數、名次、證照、職位、經歷。
+3. 可以把資料寫成完整通順的句子（做過什麼、拿到什麼、資料上寫的名稱與成績）。
+   但資料裡沒有的細節（多少人、花多久、你負責哪一部分、卡在哪一步、當時的感受與心得）一律不准自己補，
+   在那個位置留一個空格：【請補：針對這裡缺的細節問一個具體問題】。每段最多留 2 個空格。
+4. 某一段完全沒有相關資料時，那一段的 text 只寫一個空格【請補：這段要寫什麼】，sources 給空陣列，不要用空話湊字。
+5. 「學習動機」：學生沒寫過就只寫一句想就讀這個校系，再留【請補：為什麼是這個系？說出對方的一門課或一個方向】。
+   對方的課名、實驗室、老師或科系特色一律不准編。
+6. 「未來規劃」：學生沒寫過就留【請補：進二技後第一個想學會的東西是什麼？】，不要替他訂計畫。
+7. 不要用這些套話：{cliches}；也不要用「不僅…更…」句型，不要每段最後都用一句心得收尾。
+8. 依校系加權，把加權高的項目相關資料寫得比較完整。
+   成績不要一科一科列分數：最多挑 3 門分數最高、和資管最相關的課寫出課名與分數，其他課不要列。
+   【請補】裡的問題用「你」稱呼學生，不要用「您」。
+9. 段落照這個大綱的順序，數量與順序不要增減：{outline}。每段的 title 直接用大綱裡的名稱（不含括號）。
+10. 每段的 sources 列出這段用到的學生資料編號（例如 F2）；沒用到資料就給空陣列。
+11. 指定表單、成績單與簽名須另附，不要把它們當成自傳段落；不要把任何未知的格式或限制寫成校方規定。
+
+學生資料（只能引用這些）：
+{fact_lines}
+
+目標校系的評分項目與加權：
+{weight_lines}
+
+目標校系已收錄的繳交要求：
+{requirements}
+
+學生以前寫過的回答（有就優先用他的原句）：
+{answer_lines}
+"""
+
+
 MAX_FOCUS_SECTIONS = 4  # 自傳大綱最多放幾個「依簡章項目」的段落
 
 
@@ -604,8 +661,10 @@ def new_facts_since(draft, current_facts):
 
 # 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生基本資料、系統設定、使用者帳號
 # 功能 S-53、S-66、S-69｜共用程式
-def generate_draft(student, program, answers, generate=None, api_key=None):
+def generate_draft(student, program, answers, generate=None, api_key=None, auto=False):
     """產生並儲存草稿。generate 是呼叫 AI 的函式（測試時可以換成假的）。
+
+    auto=True 是「AI 一鍵寫初稿」（12-02）：學生不用先回答，AI 用已確認的資料寫；沒接上 AI 時改用已確認資料直接排好。
 
     api_key：學生自己的 Gemini 金鑰，只在這次呼叫用，**不會**寫進資料庫或任何紀錄。
     """
@@ -627,9 +686,12 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
     use_gateway = generate is None and not ai_off and not api_key and not ai_ready() and not use_ollama and ai_gateway.ready()
     gateway_provider = None
     if generate is None and (ai_off or (not api_key and not ai_ready() and not use_ollama and not use_gateway)):
-        paragraphs, provider = _demo_paragraphs(facts, answers, questions), "demo"
+        if auto:  # 一鍵初稿沒有 AI 可用：不出錯，改用已確認資料直接排一份（和「看範例直接改」相同）
+            paragraphs, provider = sample_paragraphs(student, program), "sample"
+        else:
+            paragraphs, provider = _demo_paragraphs(facts, answers, questions), "demo"
     else:
-        prompt = _prompt(student, program, facts, answers, questions)
+        prompt = (_auto_prompt if auto else _prompt)(student, program, facts, answers, questions)
         if generate:
             result = generate(prompt, PARAGRAPH_SCHEMA)
         elif use_ollama:
@@ -661,6 +723,7 @@ def generate_draft(student, program, answers, generate=None, api_key=None):
         "version": _next_version(student.id, program.id),
         "editor_id": student.id,
         "editor_role": "ai",
+        **({"start_mode": "auto"} if auto else {}),  # 自傳頁與導師頁靠這個標示「AI 一鍵初稿」
         "based_on": previous.id if previous else None,
     }
     autobiography_backup.mark_pending(content)

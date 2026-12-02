@@ -121,6 +121,17 @@
 - 驗證：40 人、每頁停約 5 秒，修正前中位 0.23 秒、最慢 14.2 秒（冷啟動 47 秒）；修正後站剛重開就測，640 個請求 0 錯誤、中位 0.08 秒、95% 1.96 秒、最慢 7.0 秒。整個過程約 4,000 次開頁沒有 500。新增 `tests/test_crowd_1202.py` 7 項通過；相關測試分批跑：登入與鎖定 56、密碼 49、快取標頭與上傳登入 214、統計與科辦工作台 469，全部通過。完整測試沒有跑。瀏覽器實看登入頁、學生首頁、二技、主任工作台、全年級學生，樣式正常、主控台沒有錯誤。
 - 沒修、要使用者決定：管理員還是示範密碼（公開網址進得去）；導師、科助、主任示範帳號公開，觀眾可發公告、確認送審；ngrok 免費方案上限沒查證；同時認真操作超過 40 人左右會明顯變慢（單一程序）；AI 額度沒實測。
 - 下一步：使用者同意後合進展示分支 `codex/oral-aligned-1124`、重開公開站。未推送。
+## 2026-12-02 晚上｜Claude｜自傳加「AI 一鍵寫初稿」（使用者：「寫自傳時 AI 不能一鍵幫學生生成，還要學生寫過之後才能改」）
+
+- 原因：不是程式壞掉。`app/services/autobiography_service.py` 的 `own_words_problem()` 刻意擋住（導師 2026-11-12：比重高的項目要學生先自己寫），給 AI 的指示也寫「只整理、不代寫」。使用者 12-02 決定加一條「用已確認資料寫初稿」的路，原本的路保留。
+- 服務（`app/services/autobiography_service.py`）：`generate_draft()` 多 `auto` 參數；新增 `_auto_prompt()`：AI 只用已確認的成績、證照、競賽、專題、幹部資料寫成完整句子，資料沒有的數字、分工、心得、對方課名不准編，缺的留【請補】；成績最多挑 3 門。草稿記 `start_mode: "auto"`。沒接上 AI 時改用已確認資料直接排好（`sample_paragraphs()`），不出錯誤頁。
+- 路由（`app/routes/student.py` 的 `autobiography_generate`）：表單帶 `auto=1` 時跳過「先用自己的話寫」檢查，以前寫過的回答有就帶進去；每日次數與志願序限制照舊。沒帶 `auto` 的舊路徑檢查不變。
+- 批次（`app/services/autobiography_batch.py`）：還沒寫過的校系不再失敗，改走一鍵初稿。
+- 畫面：`app/templates/student_autobiography.html` 開始區塊加「AI 一鍵寫初稿」按鈕（排第一個），初稿上方提示「還不是你的自傳，請改成自己的話」，學生存過一次後提示消失；`app/templates/student_autobiography_batch.html` 加一行說明；`app/templates/teacher_autobiography_edit.html` 在學生還沒改過的一鍵初稿上標「這一版是 AI 一鍵初稿，學生還沒改過」。`app/static/js/ai-analysis.js` 改成頁面上兩個請 AI 寫的表單都會跳「AI 分析中」視窗。
+- 測試：新增 `tests/test_autobiography_oneclick.py` 5 條；`tests/test_autobiography_batch.py` 把「沒回答就失敗」改成「沒回答就寫一鍵初稿」；`tests/test_autobiography_junior_blocked.py` 鎖定時的「開放後可用」由 2 個改 3 個。自傳相關 15 個測試檔 298 項：第一輪 296 通過、2 失敗（都是這次加的按鈕造成），修正後受影響的 5 個測試檔 84 項通過；完整測試沒跑。
+- 實測（測試站 5216，示範學生張小華，Gemini）：按一下約 3 秒出初稿，共 13 處【請補】；逐段核對內容都出自已確認資料（專題「負責資料庫設計與後端、5 個功能頁、校內 20 人試用」是資料裡原有的），學習動機、困難與成長、未來規劃只留【請補】。實測用掉 2 次 Gemini。導師端標示只用自動測試驗證，沒有開畫面看；批次頁、手機寬度沒有實際操作。
+- 分支 `claude/p1202-bio-oneclick`（`D:\democase\ai\.worktrees\p1202-bio-oneclick`，從展示分支 `bdce3b9c` 開）。未推送、沒合進展示分支、公開站沒重開。
+- 下一步：使用者決定要不要合進展示分支並重開公開站；講稿「AI 會不會替學生寫」的說法要跟著改；組員 111534107 的自傳修改合併時會碰到 `student_autobiography.html` 與 `autobiography_service.py`。
 
 ## 2026-12-02 晚上｜Claude｜證照上傳改成「單張｜一次多張」頂端切換（使用者：「不要放在滾輪底下」）
 

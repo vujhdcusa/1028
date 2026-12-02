@@ -31,7 +31,7 @@ def test_junior_start_buttons_look_the_same_and_say_when(app):
     html = client.get(f"/student/autobiography?program_id={program(app)}").get_data(as_text=True)
     start = html.split('data-bio-start-band', 1)[1].split("</section>", 1)[0]
     assert "bio-start--locked" in html
-    assert start.count("開放後可用") == 2   # 12-02 拿掉「看範例直接改」後剩自己寫、貼上兩種
+    assert start.count("開放後可用") == 3   # 12-02 晚加「AI 一鍵寫初稿」：一鍵、自己寫、貼上三種都一致
     assert "data-bio-start-paste" not in start and 'name="pasted"' not in start
 
 
