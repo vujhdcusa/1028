@@ -34,6 +34,9 @@ def _login(app, username, role):
     ("name@gmail.com", True), ("a.b+c_d%e-f@mail.school.edu.tw", True),
     ("<b>x</b>@e.test", False), ("abc", False), ("a@b", False), ("a b@c.com", False),
     ("x@e.t", False), ('"x"@e.test', False), ("x@-<i>.com", False),
+    # 12-02 使用者收到退信：兩百多個 a＋@x.com 也被當成合法信箱寄驗證信。@ 前最多 64 字、網域每段 63 字、整個 254 字。
+    ("a" * 200 + "@x.com", False), ("a" * 65 + "@gmail.com", False), ("a" * 64 + "@gmail.com", True),
+    ("name@" + "b" * 64 + ".com", False), ("n@" + ("b" * 60 + ".") * 5 + "com", False),
 ])
 def test_backup_email_rule(address, ok):
     from app.services import backup_email
