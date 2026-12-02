@@ -43,8 +43,11 @@
       <form class="account-search" method="get" action="{{ url_for('admin.accounts') }}#account-list" data-account-search role="search">
         {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
         <label><span class="visually-hidden">搜尋帳號</span><input type="search" name="q" value="{{ q }}" maxlength="50" placeholder="搜尋姓名、帳號、學號、班級或信箱" autocomplete="off"></label>
+        {# 12-02 篩選連動：身分是上層（下方的身分按鈕），選科辦可再選職稱、選學生可再選班級；選項只列有帳號的，括號是筆數 #}
+        {% if role == "staff" and (title_counts or job_title) %}<label class="account-search__sub"><span class="visually-hidden">職稱</span><select name="job_title" data-cascade-parent="role" data-cascade-label="職稱" data-account-subfilter onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"><option value="">全部職稱</option>{% for title, n in title_counts|dictsort %}<option value="{{ title }}" data-p-role="staff"{% if title == job_title %} selected{% endif %}>{{ title }}（{{ n }}）</option>{% endfor %}</select></label>{% endif %}
+        {% if role == "student" and (class_options or class_name) %}<label class="account-search__sub"><span class="visually-hidden">班級</span><select name="class_name" data-cascade-parent="role" data-cascade-label="班級" data-account-subfilter onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"><option value="">全部班級</option>{% for name, n in class_options %}<option value="{{ name }}" data-p-role="student"{% if name == class_name %} selected{% endif %}>{{ name }}（{{ n }}）</option>{% endfor %}</select></label>{% endif %}
         <button class="button button--quiet" type="submit">搜尋</button>
-        {% if q or uid %}<a class="button button--line" href="{{ url_for('admin.accounts', role=role or None) }}#account-list">清除</a>{% endif %}
+        {% if q or uid or job_title or class_name %}<a class="button button--line" href="{{ url_for('admin.accounts', role=role or None) }}#account-list">清除</a>{% endif %}
       </form>
       <div class="account-toolbar__actions">
         <details class="account-pop account-pop--add" id="account-add"{% if student_create or (staff_result and staff_result.error) %} open{% endif %} data-tour="新增教職員時，填資料並建立帳號。" data-tour-order="2">
@@ -121,12 +124,17 @@
     {% if staff_result and staff_result.created %}<p class="notice mb-1" role="status">{{ staff_result.created }}</p>{% endif %}
 
     {% set ns = namespace(opts=[("", "全部", role_counts.values()|sum, url_for("admin.accounts", q=q or None) ~ "#account-list")]) %}
-    {% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理員")] %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.accounts", role=key, q=q or None) ~ "#account-list")] %}{% endfor %}
+    {# 12-02 篩選連動：0 筆的身分不列（目前選的保留） #}{% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理員")] if role_counts.get(key, 0) or role == key %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.accounts", role=key, q=q or None) ~ "#account-list")] %}{% endfor %}
     <div class="account-filter-row" data-tour="在帳號清單修改班級、信箱或登入狀態。" data-tour-order="4">
       {{ status_filter(ns.opts, role, "依角色篩選") }}
       <p class="small muted" data-account-total>符合 {{ total }} 筆，每頁 20 筆。停用後帳號無法登入，但資料會保留。</p>
     </div>
-    {% if not accounts %}{{ empty_state("沒有符合的帳號", "換個關鍵字或角色看看。", ("清除篩選", url_for("admin.accounts") ~ "#account-list")) }}{% endif %}
+    {# 12-02：搜尋和身分一起篩出 0 筆時，說清楚是哪個條件造成、怎麼放寬 #}
+    {% set everyone = role_counts.values()|sum %}
+    {% if not accounts %}{% if uid %}{{ empty_state("找不到編號 " ~ uid ~ " 的帳號", "這個帳號可能不存在，或不在目前的身分篩選裡。", ("看全部帳號", url_for("admin.accounts") ~ "#account-list")) }}
+    {% elif q and role and everyone %}{{ empty_state(role_names[role] ~ "裡沒有符合「" ~ q ~ "」的帳號", "全部身分裡有 " ~ everyone ~ " 筆符合「" ~ q ~ "」。", ("改回全部身分", url_for("admin.accounts", q=q) ~ "#account-list")) }}
+    {% elif q %}{{ empty_state("沒有符合「" ~ q ~ "」的帳號", "搜尋會比對姓名、帳號、學號、班級和信箱；換個關鍵字，或清除搜尋。", ("清除搜尋", url_for("admin.accounts", role=role or None) ~ "#account-list")) }}
+    {% else %}{{ empty_state("沒有符合的帳號", "換個關鍵字或身分看看。", ("清除篩選", url_for("admin.accounts") ~ "#account-list")) }}{% endif %}{% endif %}
     <ul class="work-list admin-account-list">
       {% for account in accounts %}
       {% set blocked = account.id != user.id and (account.id == primary_admin_id or (account.role == "admin" and not actor_is_primary)) %}
@@ -179,7 +187,7 @@
       </li>
       {% endfor %}
     </ul>
-    {{ pager(page, pages, "admin.accounts", {"role": role or None, "q": q or None}, "#account-list") }}
+    {{ pager(page, pages, "admin.accounts", {"role": role or None, "q": q or None, "job_title": job_title or None, "class_name": class_name or None}, "#account-list") }}
   </section>
 </section>
 <script>

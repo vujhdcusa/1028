@@ -20,7 +20,7 @@
 
   <section class="work-panel mb-1 ap-summary" data-today-summary aria-label="今天的摘要">
     <p class="ap-summary__main">今天 AI 執行 <b>{{ today_total }}</b> 次，失敗 <b{% if today_failed %} class="warn-text"{% endif %}>{{ today_failed }}</b> 次</p>
-    <p class="small muted">學校金鑰今天已扣 {{ quota.today_used }} 次。所選期間共 {{ totals.count }} 次、失敗 {{ by_result["failed"] }} 次（自傳的失敗沒有記錄）。</p>
+    <p class="small muted">學校金鑰今天已扣 {{ quota.today_used }} 次。所選期間共 {{ totals.count }} 次、失敗 {{ period_failed }} 次（自傳的失敗沒有記錄）。</p>
     <nav class="ap-links" aria-label="本頁兩段" data-part-nav><a href="#runs-part">執行紀錄</a><a href="#quota-part">額度</a></nav>
   </section>
   <h2 id="runs-part" class="switch-group">執行紀錄</h2>
@@ -60,11 +60,12 @@
     <summary>篩選：{{ feature_labels[feature] if feature else "全部功能" }}・{{ result_labels[result].split("，")[0] if result else "全部結果" }}</summary>
     <div class="filter-chips" aria-label="依功能篩選">
       <a class="pick{% if not feature %} is-on{% endif %}" href="{{ url_for('admin.ai_runs_page', result=result, **query) }}">全部功能 <b>{{ all_count }}</b></a>
-      {% for key, label in feature_labels.items() %}<a class="pick{% if feature == key %} is-on{% endif %}" data-filter="{{ key }}" href="{{ url_for('admin.ai_runs_page', feature=key, result=result, **query) }}">{{ label }} <b>{{ by_feature[key] }}</b></a>{% endfor %}
+      {# 12-02 篩選連動：0 件的選項不列（目前選的保留）；件數依另一組條件計算 #}
+      {% for key, label in feature_labels.items() if by_feature[key] or feature == key %}<a class="pick{% if feature == key %} is-on{% endif %}" data-filter="{{ key }}" href="{{ url_for('admin.ai_runs_page', feature=key, result=result, **query) }}">{{ label }} <b>{{ by_feature[key] }}</b></a>{% endfor %}
     </div>
     <div class="filter-chips" aria-label="依結果篩選">
-      <a class="pick{% if not result %} is-on{% endif %}" href="{{ url_for('admin.ai_runs_page', feature=feature, **query) }}">全部結果</a>
-      {% for key, label in result_labels.items() %}<a class="pick{% if result == key %} is-on{% endif %}" data-filter-result="{{ key }}" href="{{ url_for('admin.ai_runs_page', feature=feature, result=key, **query) }}">{{ label.split("，")[0] }} <b>{{ by_result[key] }}</b></a>{% endfor %}
+      <a class="pick{% if not result %} is-on{% endif %}" href="{{ url_for('admin.ai_runs_page', feature=feature, **query) }}">全部結果 <b>{{ feature_total }}</b></a>
+      {% for key, label in result_labels.items() if by_result[key] or result == key %}<a class="pick{% if result == key %} is-on{% endif %}" data-filter-result="{{ key }}" href="{{ url_for('admin.ai_runs_page', feature=feature, result=key, **query) }}">{{ label.split("，")[0] }} <b>{{ by_result[key] }}</b></a>{% endfor %}
     </div>
     </details>
     {% if rows %}
@@ -83,7 +84,7 @@
       {% if page < pages %}<a class="button button--quiet" href="{{ url_for('admin.ai_runs_page', page=page + 1, feature=feature, result=result, _anchor='run-list', **query) }}">下一頁</a>{% endif %}
     </nav>
     {% endif %}
-    {% else %}<p class="small muted">這個條件下沒有執行紀錄。</p>{% endif %}
+    {% else %}<p class="small muted" data-run-empty>{{ start.strftime("%Y-%m-%d") }} ～ {{ end.strftime("%Y-%m-%d") }} 沒有任何 AI 執行紀錄。{% if range_key != "90" %}<a href="{{ url_for('admin.ai_runs_page', range='90') }}">改看近 90 天</a>{% endif %}</p>{% endif %}
   </section>
 
   <section class="work-panel mb-1 trend" data-trend aria-labelledby="trend-title">

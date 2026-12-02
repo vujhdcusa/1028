@@ -82,7 +82,8 @@
   <section class="work-panel" id="features">
     <details class="maint-features" data-features{% if role or keyword %} open{% endif %}>
     <summary class="maint-features__summary"><span>功能總覽（共 {{ total }} 個頁面）</span><span class="small muted maint-features__hint">展開後可搜尋名稱、網址或編號</span></summary>
-    <p class="maint-counts">{% for prefix, name, n in counts %}<a href="{{ url_for('admin_maintenance.page', role=prefix) }}#features"{% if role == prefix %} aria-current="true"{% endif %}><b>{{ prefix }}</b> {{ name.split("（")[0] }} {{ n }}</a>{% endfor %}{% if role or keyword %}<a href="{{ url_for('admin_maintenance.page') }}#features">看全部</a>{% endif %}</p>
+    {# 12-02 篩選連動：數字＝符合目前搜尋的頁面數，0 個的分類不列（目前選的保留）；點分類時保留搜尋文字 #}
+    <p class="maint-counts">{% for prefix, name, n in counts if n or role == prefix %}<a href="{{ url_for('admin_maintenance.page', role=prefix, q=keyword or none) }}#features"{% if role == prefix %} aria-current="true"{% endif %}><b>{{ prefix }}</b> {{ name.split("（")[0] }} {{ n }}</a>{% endfor %}{% if role %}<a href="{{ url_for('admin_maintenance.page', q=keyword or none) }}#features" data-feature-all-roles>全部分類</a>{% endif %}{% if role or keyword %}<a href="{{ url_for('admin_maintenance.page') }}#features">看全部</a>{% endif %}</p>
     <form method="get" action="{{ url_for('admin_maintenance.page') }}#features" class="maint-locate">
       {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
       <label class="field">找功能（名稱、網址或編號，打字就會篩選）<input type="search" name="q" value="{{ keyword }}" placeholder="例如 獎懲、S-06" data-feature-filter autocomplete="off"></label>
@@ -101,9 +102,9 @@
             <td><a class="small" href="{{ url_for('admin_maintenance.page', url=p.rule if p.linkable else '', role=role or none, q=keyword or none) }}#locate">{{ p.src }}:{{ p.line }}</a></td>
           </tr>
           {% else %}
-          <tr><td colspan="5" class="muted">沒有符合的功能。</td></tr>
+          <tr><td colspan="5" class="muted" data-feature-none>{% if role and keyword and elsewhere %}「{{ role_name }}」裡沒有符合「{{ keyword }}」的頁面；全部分類有 {{ elsewhere }} 個。<a href="{{ url_for('admin_maintenance.page', q=keyword) }}#features">改搜全部分類</a>{% elif keyword %}沒有頁面符合「{{ keyword }}」。可以用名稱的一部分、網址或編號（例如 S-06）找。<a href="{{ url_for('admin_maintenance.page', role=role or none) }}#features">清除搜尋</a>{% else %}沒有符合的功能。{% endif %}</td></tr>
           {% endfor %}
-          <tr data-feature-empty hidden><td colspan="5" class="muted">沒有符合的功能。</td></tr>
+          <tr data-feature-empty hidden><td colspan="5" class="muted">{% if role %}「{{ role_name }}」裡沒有符合的頁面。<a href="{{ url_for('admin_maintenance.page') }}#features" data-feature-empty-all>改搜全部分類</a>{% else %}沒有符合的頁面。可以用名稱的一部分、網址或編號（例如 S-06）找。{% endif %}</td></tr>
         </tbody>
       </table>
     </div>
@@ -131,6 +132,9 @@
         if (hit) shown += 1;
       });
       if (empty) empty.hidden = shown > 0 || rows.length === 0;
+      // 在某個分類裡打字搜不到：「改搜全部分類」帶著目前的字
+      var all = box.querySelector("[data-feature-empty-all]");
+      if (all) all.href = all.getAttribute("href").split("?")[0].split("#")[0] + "?q=" + encodeURIComponent(input.value.trim()) + "#features";
       if (count) count.textContent = word ? "符合 " + shown + " 個頁面。" : "";
     }
     if (input) input.addEventListener("input", apply);

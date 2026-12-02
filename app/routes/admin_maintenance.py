@@ -9,7 +9,7 @@ import inspect
 import os
 from urllib.parse import urlsplit
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from werkzeug.exceptions import MethodNotAllowed, NotFound
 from werkzeug.routing import RequestRedirect
 
@@ -119,16 +119,29 @@ def page():
     role = request.args.get("role", "").strip().upper()
     keyword = request.args.get("q", "").strip()
     pasted = request.args.get("url", "").strip()
-    rows = [p for p in catalog["pages"]
-            if (not role or p["code"].startswith(role + "-"))
-            and (not keyword or keyword in p["title"] or keyword in p["rule"] or keyword.upper() == p["code"])]
-    counts = [(prefix, name, sum(1 for p in items if p["kind"] == "功能")) for prefix, name, items in catalog["groups"]]
+    # 12-02 篩選連動：分類是上層、搜尋是下層。分類旁的數字改成「符合目前搜尋的頁面數」（原本只算功能頁、也不管搜尋，
+    # 數字和點進去的筆數對不起來），0 個的分類不列；網址帶了不存在的分類就改回全部並說明。
+    # 搜尋改成不分大小寫、比對編號／名稱／網址的一部分，和瀏覽器端即時篩選同一套規則。
+    from app.services import filter_guard
+    word = keyword.lower()
+
+    def _hit(p):
+        return not word or word in f"{p['code']} {p['title']} {p['rule']}".lower()
+
+    role, note = filter_guard.reconcile(role, {prefix for prefix, _name, _items in catalog["groups"]}, label="分類")
+    if note:
+        flash(note, "warning")
+    counts = [(prefix, name, sum(1 for p in items if _hit(p))) for prefix, name, items in catalog["groups"]]
+    rows = [p for p in catalog["pages"] if (not role or p["code"].startswith(role + "-")) and _hit(p)]
+    role_name = next((name.split("（")[0] for prefix, name, _n in counts if prefix == role), "")
+    elsewhere = sum(n for _prefix, _name, n in counts)
     # 12-02 使用者：審核用電腦展示，第一屏只放狀態、切換與最近的維護紀錄
     from app.models import AuditLog
     recent = (AuditLog.query.filter_by(action=maintenance.ACTION)
               .order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(5).all())
     return render_template("admin_maintenance.html", user=get_current_user(), on=maintenance.is_on(), recent=recent,
                            rows=rows, counts=counts, role=role, keyword=keyword, pasted=pasted,
+                           role_name=role_name, elsewhere=elsewhere,
                            found=locate(pasted) if pasted else None, total=len(catalog["pages"]),
                            saved=request.args.get("saved"))
 

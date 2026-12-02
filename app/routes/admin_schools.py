@@ -27,7 +27,26 @@ def _render(problems=None, checked=None, error=None, status=200):
     linked = {(directory.canonical_name(link.school.name), link.department_name)
               for link in SchoolDepartmentLink.query.all()}
     missing_departments = [pair for pair in program_pairs if pair[0] in known and pair not in linked]
+    # 12-02 篩選連動：地區→縣市。選項只列有學校的（附所數），縣市記下屬於哪個地區；網址帶了不在該地區的縣市就改回全部並說明
+    from collections import Counter
+    from app.services import filter_guard
+    region_n = Counter(s.region for s in schools if s.region)
+    city_n = Counter((s.region, s.city) for s in schools if s.city)
+    region = request.args.get("region", "").strip()
+    region, note = filter_guard.reconcile(region, set(region_n), label="地區")
+    if note:
+        flash(note, "warning")
+    city = request.args.get("city", "").strip()
+    city, note = filter_guard.reconcile(city, {c for (r, c) in city_n if not region or r == region}, label="縣市",
+                                        parent_text=region)
+    if note:
+        flash(note, "warning")
+    region_counts = [(name, region_n[name]) for name in directory.REGIONS if region_n[name]]
+    city_options = [{"region": r, "city": c, "n": n} for (r, c), n in
+                    sorted(city_n.items(), key=lambda item: (directory.REGIONS.index(item[0][0]) if item[0][0] in directory.REGIONS else 9, item[0][1]))]
     return render_template("admin_schools.html", user=get_current_user(), schools=schools, regions=directory.REGIONS,
+                           region_counts=region_counts, city_options=city_options, region=region, city=city,
+                           q=request.args.get("q", "").strip()[:50],
                            missing_schools=missing_schools, missing_departments=missing_departments,
                            problems=problems, checked=checked, error=error), status
 

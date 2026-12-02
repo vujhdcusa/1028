@@ -42,6 +42,14 @@ def login_logs():
         result = ""
     q = request.args.get("q", "").strip()[:50]
     base = AuditLog.query.filter(AuditLog.action.in_(LOGIN_ACTIONS))
+    if q:
+        like = f"%{q}%"
+        matched = [u.id for u in User.query.filter(User.username.ilike(like)).all()]
+        # 失敗紀錄沒有使用者編號，帳號文字在 detail_json；資料量小，取近 500 筆比對
+        recent = base.order_by(AuditLog.id.desc()).limit(500).all()
+        ids = [r.id for r in recent if r.user_id in matched or q.lower() in _attempted_name(r).lower()]
+        base = base.filter(AuditLog.id.in_(ids or [0]))
+    # 12-02 篩選連動：成功／失敗的件數依搜尋的帳號計算（原本不管搜尋，件數和點進去的筆數對不起來）
     counts = {
         "": base.count(),
         "success": base.filter(AuditLog.action.in_(SUCCESS_ACTIONS)).count(),
@@ -52,13 +60,6 @@ def login_logs():
         query = query.filter(AuditLog.action.in_(SUCCESS_ACTIONS))
     elif result == "failed":
         query = query.filter(AuditLog.action.in_(FAILED_ACTIONS))
-    if q:
-        like = f"%{q}%"
-        matched = [u.id for u in User.query.filter(User.username.ilike(like)).all()]
-        # 失敗紀錄沒有使用者編號，帳號文字在 detail_json；資料量小，取近 500 筆比對
-        recent = query.order_by(AuditLog.id.desc()).limit(500).all()
-        ids = [r.id for r in recent if r.user_id in matched or q.lower() in _attempted_name(r).lower()]
-        query = query.filter(AuditLog.id.in_(ids or [0]))
     total = query.count()
     pages = max(1, -(-total // PAGE_SIZE))
     page = min(_page(request.args.get("page")), pages)
