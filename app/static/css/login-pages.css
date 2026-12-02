@@ -81,6 +81,9 @@ html[data-pub-theme="dark"] [data-page="login"] .auth__side { background: #0b0f1
 html[data-pub-theme="dark"] [data-page="login"] .auth__side h1 { color: #f1ebe0; }
 html[data-pub-theme="dark"] [data-page="login"] .button:not(.google-login) { background: #f1ebe0; border-color: #f1ebe0; color: #131821; }
 html[data-pub-theme="dark"] [data-page="login"] .auth__portal--admin { background: #f1ebe0; color: #131821; }
+/* 12-03 使用者：深色登入頁的 Google 登入鈕是白底，字卻吃到深色主題的淺藍連結色，看不清楚。白底一律配深色字（停用時維持灰字）。 */
+html[data-pub-theme="dark"] a.google-login:not(:disabled),
+html[data-pub-theme="dark"] button.google-login:not(:disabled) { color: #202124 !important; }
 html[data-pub-theme="dark"] [data-page="login"] :is(input, select, textarea) { background: #10151e; color: var(--ink); border-color: var(--line-strong); }
 html[data-pub-theme="dark"] [data-page="login"] a { color: #a9c1f5; }
 html[data-pub-theme="dark"] [data-page="login"] .masthead a.brand, html[data-pub-theme="dark"] [data-page="login"] .masthead .pub-link { color: inherit; }
