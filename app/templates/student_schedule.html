@@ -22,13 +22,18 @@
   <div class="record-card__actions mb-1">
     <a class="button button--small button--quiet" href="{{ url_for('student.target_list') }}">← 回目標校系</a>
     <a class="button button--small button--quiet" href="{{ url_for('student.matching') }}">推薦排序</a>
-    <a class="button button--small button--line" href="#my-school-schedules">跳到我的校系時程 ↓</a>
   </div>
+  {# 12-02 使用者：原本只有「跳到我的校系時程 ↓」一顆，改成黏在頂端的區塊切換鈕（js/section-jumpbar.js） #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
+  <nav class="section-jumpbar" data-section-jumpbar aria-label="跳到這頁的哪一區">
+    <a href="#smonth-next-title">接下來</a><a href="#smonth-title">月曆</a><a href="#calendar-title">同步 Google 日曆</a><a href="#skill-title">技優甄審日程</a><a href="#my-title">我的校系時程</a>
+  </nav>
+  <script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>
 
   {% include "partials/schedule_month.html" %}
 
   <section class="sheet mb-1" id="calendar" aria-labelledby="calendar-title" data-calendar-feed data-tour="按一下，把整份月曆同步到你的 Google 日曆。" data-tour-order="1">
-    <h2 id="calendar-title">同步到 Google 日曆</h2>
+    <h2 id="calendar-title" data-jump-target>同步到 Google 日曆</h2>
     <div id="google-sync">
     <p>按一下，就把上方月曆的全部行程（二技日程、各校日期、畢業檢核，以及你自己新增的行程）放進你的 Google 日曆。之後有新增或修改，再按一次就會更新，不會重複。</p>
     {% if google_ready %}
@@ -81,7 +86,7 @@
 
   {% if skill %}
   <section class="sheet mb-1" id="skill-schedule" aria-labelledby="skill-title">
-    <div class="sheet__head"><h2 id="skill-title">{{ skill.year }} 學年度{{ skill.channel_label }}重要日程</h2></div>
+    <div class="sheet__head"><h2 id="skill-title" data-jump-target>{{ skill.year }} 學年度{{ skill.channel_label }}重要日程</h2></div>
     {% if skill.finished %}
     <p class="alert mb-1" role="status">這一屆已經結束。{{ skill.year + 1 }} 學年度的日程尚未公告（{{ checked_on }} 查詢官網）；去年的簡章在 {{ skill.events[0].start.strftime('%m/%d') }} 開放下載，可以先依下面的順序準備。</p>
     {% elif skill.next %}
@@ -106,7 +111,7 @@
 
   <datalist id="target-date-labels"><option value="報名截止"><option value="書面資料寄送截止"><option value="繳交報名費"><option value="面試／口試"><option value="筆試"><option value="放榜"><option value="報到"></datalist>
   <section class="sheet" id="my-school-schedules" aria-labelledby="my-title" data-tour="查看目標校系時程與官方招生網站。" data-tour-order="2">
-    <div class="sheet__head"><h2 id="my-title">我的目標校系看哪一份時程</h2></div>
+    <div class="sheet__head"><h2 id="my-title" data-jump-target>我的目標校系看哪一份時程</h2></div>
     {% if targets %}
     <ul class="plain-list">
       {% for target in targets %}

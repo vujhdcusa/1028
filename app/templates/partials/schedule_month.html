@@ -19,7 +19,7 @@
 {% set month_open = request.args.get('month') or request.args.get('day') or request.args.get('filtered') %}
 <section class="sheet mb-1 smonth{% if month_open %} is-month-open{% endif %}" id="schedule-month" aria-labelledby="smonth-title" data-schedule-month>
   <div class="smonth__next" aria-labelledby="smonth-next-title">
-    <h2 id="smonth-next-title" class="smonth__next-title">接下來</h2>
+    <h2 id="smonth-next-title" data-jump-target class="smonth__next-title">接下來</h2>
     {% if upcoming %}
     <ol class="smonth__next-list">
       {% for item in upcoming %}
@@ -63,7 +63,7 @@
   <div class="smonth__bar" id="smonth-bar">
     <nav class="smonth__nav" aria-label="切換月份">
       <a class="smonth__arrow" href="{{ url_for(calendar_view, month=month.prev.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}" aria-label="上個月（{{ month.prev.month }} 月）" title="上個月">‹</a>
-      <h2 id="smonth-title">{{ month.month.year }} 年 {{ month.month.month }} 月</h2>
+      <h2 id="smonth-title" data-jump-target>{{ month.month.year }} 年 {{ month.month.month }} 月</h2>
       <a class="smonth__arrow" href="{{ url_for(calendar_view, month=month.next.strftime('%Y-%m'), _anchor='schedule-month', **filter_args) }}" aria-label="下個月（{{ month.next.month }} 月）" title="下個月">›</a>
       {% if not is_this_month %}<a class="smonth__today-link" href="{{ url_for(calendar_view, _anchor='schedule-month', **filter_args) }}">回到本月</a>{% endif %}
     </nav>

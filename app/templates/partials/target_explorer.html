@@ -16,12 +16,12 @@
   <div class="target-explorer__head">
     <div>
       {% if explorer_mode == "map" %}
-      <h2 id="target-explorer-title">{{ track_word }}學校地圖</h2>
+      <h2 id="target-explorer-title" data-jump-target>{{ track_word }}學校地圖</h2>
       <p class="small muted">點地區放大、點學校看有哪些校系；「看準備度」會帶你到{{ track_word }}頁加入目標。</p>
       {% elif explorer_mode == "list" %}
-      <h2 id="target-explorer-title">全部{{ track_word }}校系</h2>
+      <h2 id="target-explorer-title" data-jump-target>全部{{ track_word }}校系</h2>
       {% else %}
-      <h2 id="target-explorer-title">探索校系</h2>
+      <h2 id="target-explorer-title" data-jump-target>探索校系</h2>
       {% endif %}
     </div>
     <a class="button button--small button--quiet" href="{{ url_for('student.matching', track=track) }}">查看推薦依據</a>
@@ -343,7 +343,7 @@
   </details>
   <section class="target-ranking" id="target-programs" aria-labelledby="target-ranking-title" data-tour="展開校系列查看採計比例，再決定是否加入目標。" data-tour-order="4">
     <div class="target-ranking__head">
-      <h2 id="target-ranking-title">準備度排行</h2>
+      <h2 id="target-ranking-title" data-jump-target>準備度排行</h2>
     </div>
     {% for group in program_groups %}
     <div class="target-ranking__group">

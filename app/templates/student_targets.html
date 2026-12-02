@@ -87,9 +87,15 @@
   {% endif %}
   {% endif %}
   {% if target_mode != "map" %}
+  {# 12-02 使用者：長頁頂端黏一列區塊切換鈕，點了直接跳（js/section-jumpbar.js；頁面上沒有的區塊那顆會自動拿掉） #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
+  <nav class="section-jumpbar" data-section-jumpbar aria-label="跳到這頁的哪一區">
+    <a href="#my-targets-title">{{ "志願序" if track == "twotech" else "我的目標" }}</a><a href="#target-explorer-title">全部校系</a><a href="#target-ranking-title">準備度排行</a>
+  </nav>
+  <script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>
   <section class="target-ranking my-targets" id="my-targets" aria-labelledby="my-targets-title" data-tour="點已選校系查看缺件，或探索其他校系。" data-tour-order="3">
     <div class="target-ranking__head">
-      <h2 id="my-targets-title">{{ "志願序" if track == "twotech" else "我的目標" }} <span class="muted small">{% if needs_preferences %}待整理（原有 {{ selected_programs|length }} 所）{% elif track == "twotech" %}{{ selected_programs|length }}／{{ preference_limit }}{% else %}已選 {{ selected_programs|length }} 所{% endif %}</span></h2>
+      <h2 id="my-targets-title" data-jump-target>{{ "志願序" if track == "twotech" else "我的目標" }} <span class="muted small">{% if needs_preferences %}待整理（原有 {{ selected_programs|length }} 所）{% elif track == "twotech" %}{{ selected_programs|length }}／{{ preference_limit }}{% else %}已選 {{ selected_programs|length }} 所{% endif %}</span></h2>
       <a class="button button--small button--line" href="{{ '#target-explorer-title' if all_program_count else '#target-programs' }}">探索其他校系{% if all_program_count %}（{{ all_program_count }}）{% endif %} →</a>
     </div>
     {% if track == "twotech" %}

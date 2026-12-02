@@ -16,3 +16,18 @@ def test_graduation_page_has_jumpbar_with_working_targets(tmp_path):
             assert target == "gchart-title"
     assert "link.remove()" in open("app/static/js/section-jumpbar.js", encoding="utf-8").read()
     assert "js/section-jumpbar.js" in page and "css/section-jumpbar.css" in page
+
+
+def test_targets_matching_schedule_pages_have_jumpbar(tmp_path):
+    """12-02 使用者：二技校系、升學規劃（推薦排序）、時程三頁也加區塊切換鈕；推薦排序的逐間理由預設展開（不要一層包一層）。"""
+    client = login(make_app(tmp_path))
+    for path in ("/student/targets?track=twotech", "/student/matching", "/student/schedule"):
+        page = client.get(path).get_data(as_text=True)
+        assert "data-section-jumpbar" in page and "js/section-jumpbar.js" in page, path
+        bar = page.split("data-section-jumpbar", 1)[1].split("</nav>", 1)[0]
+        for target in re.findall(r'href="#([\w-]+)"', bar):  # 頁面上有的區塊都標了 data-jump-target
+            if 'id="%s"' % target in page:
+                assert re.search(r'id="%s" data-jump-target' % target, page), (path, target)
+    schedule = client.get("/student/schedule").get_data(as_text=True)
+    assert "跳到我的校系時程 ↓" not in schedule
+    assert '<details class="match-cards mb-1" open' in open("app/templates/student_matching.html", encoding="utf-8").read()

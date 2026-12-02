@@ -29,6 +29,12 @@
 {% endcall %}
 <div class="page page--banded">
   {% set keep = dict(active_filters, track=track, chart=chart, major=major_filter) %}
+  {# 12-02 使用者：長頁頂端黏一列區塊切換鈕（js/section-jumpbar.js） #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
+  <nav class="section-jumpbar" data-section-jumpbar aria-label="跳到這頁的哪一區">
+    <a href="#match-filter">篩選</a><a href="#match-chart-title">排行</a><a href="#match-cards-title">逐間理由與細項</a>
+  </nav>
+  <script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>
   <div class="target-page-tools mb-1">
   <nav class="match-tabs seg" aria-label="招生管道" data-tour="選二技或插大，切換招生管道。" data-tour-order="1">
     <a class="button button--small {{ '' if track == 'twotech' else 'button--line' }}" href="{{ url_for('student.matching', track='twotech', chart=chart) }}" aria-current="{{ 'page' if track == 'twotech' else 'false' }}">二技（{{ track_counts.twotech }}）</a>
@@ -37,7 +43,7 @@
     {% if ai_on("student_agent") %}<form method="post" action="{{ url_for('student.agent_advise') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" data-busy-text="小助手正在規劃…（約 30 秒～1 分鐘）">請小助手幫我規劃升學</button></form>
     {% else %}<p class="small muted" data-ai-closed>管理員已關閉這項 AI 功能（請小助手幫我規劃升學）。</p>{% endif %}
   </div>
-  <form class="match-filter mb-1" method="get" action="{{ url_for('student.matching') }}" role="search" data-tour="輸入學校或科系，篩選推薦清單。" data-tour-order="2">
+  <form class="match-filter mb-1" id="match-filter" data-jump-target method="get" action="{{ url_for('student.matching') }}" role="search" data-tour="輸入學校或科系，篩選推薦清單。" data-tour-order="2">
     <label class="match-filter__field">搜尋學校或科系
       <input type="search" name="q" value="{{ active_filters.get('q', '') }}" placeholder="例如：北商 資管">
     </label>
@@ -67,7 +73,7 @@
   {% if rows %}
   <section class="match-chart-panel mb-1" aria-label="準備度圖表" data-tour="點校系名稱，查看資格與缺少項目。" data-tour-order="3">
     <div class="match-chart-panel__head">
-      <h2>{{ '二技' if track == 'twotech' else '插大' }}排行（共 {{ matched }} 間，列出前 {{ rows | length }} 間）</h2>
+      <h2 id="match-chart-title" data-jump-target>{{ '二技' if track == 'twotech' else '插大' }}排行（共 {{ matched }} 間，列出前 {{ rows | length }} 間）</h2>
       <div class="match-chart-toggle" role="group" aria-label="圖表樣式">
         <a class="button button--small {{ 'button--line' if chart != 'bar' else '' }}" href="{{ url_for('student.matching', **dict(keep, chart='bar')) }}" data-chart-mode="bar" aria-pressed="{{ 'true' if chart == 'bar' else 'false' }}">橫條</a>
         <a class="button button--small {{ 'button--line' if chart != 'column' else '' }}" href="{{ url_for('student.matching', **dict(keep, chart='column')) }}" data-chart-mode="column" aria-pressed="{{ 'true' if chart == 'column' else 'false' }}">長條</a>
@@ -95,8 +101,8 @@
     {% if more %}<p class="mt-1"><a class="button button--small button--line" href="{{ url_for('student.matching', **dict(keep, show=show + 20)) }}">查看更多</a></p>{% endif %}
   </section>
   {% set added_id = request.args.get("added", "") %}
-  <details class="match-cards mb-1"{% if added_id %} open{% endif %} data-tour="展開後逐間比較理由，也可設為目標。" data-tour-order="4">
-  <summary>逐間看理由與細項（{{ rows | length }} 間）</summary>
+  <details class="match-cards mb-1" open data-tour="展開後逐間比較理由，也可設為目標。" data-tour-order="4">
+  <summary id="match-cards-title" data-jump-target>逐間看理由與細項（{{ rows | length }} 間）</summary>
   <ol class="plain-list mt-1">
     {% for row in rows %}
     {% set program = row.program %}

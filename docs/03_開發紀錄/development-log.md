@@ -1,3 +1,11 @@
+## 2026-12-02 晚上｜Claude｜二技校系、推薦排序、升學時程三頁加區塊切換鈕
+
+- 套用畢業門檻頁做好的共用切換鈕（`js/section-jumpbar.js`、`css/section-jumpbar.css`）：
+  - 二技校系（`student_targets.html`、`partials/target_explorer.html`）：志願序｜全部校系｜準備度排行。
+  - 推薦排序（`student_matching.html`）：篩選｜排行｜逐間理由與細項。「逐間看理由與細項」原本收合，改成預設展開（使用者不要一層包一層，仍可自己收起）。
+  - 升學時程（`student_schedule.html`、`partials/schedule_month.html`）：接下來｜月曆｜同步 Google 日曆｜技優甄審日程｜我的校系時程；原本的「跳到我的校系時程 ↓」拿掉（切換鈕已包含）。
+- 測試：`tests/test_section_jumpbar.py` 補 1 條；三頁相關 306 項通過。測試站 5212 實測三頁每一顆按鈕都跳到該區（標題停在切換鈕下方）、那顆亮起、沒有橫向捲動。
+
 ## 2026-12-02 深夜｜Claude｜草稿頁一鍵按鈕合進展示分支、公開站重開 21ed716f
 
 - 合併：`claude/p1202-bio-oneclick`（`7bdaf73a`）合進 `codex/oral-aligned-1124`，合併提交 `21ed716f`；只有開發日誌衝突，兩邊都保留。合併後自傳與起訖日期防呆相關 7 個測試檔 98 項通過，完整測試沒跑。
