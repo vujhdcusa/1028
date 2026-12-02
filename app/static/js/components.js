@@ -405,7 +405,9 @@ document.querySelectorAll("form[data-steps]").forEach((form) => {
 // 送出後按鈕改成「處理中」，避免重複按（AI 需要一點時間）
 try {
 document.querySelectorAll("[data-busy-text]").forEach((button) => {
-  button.form.addEventListener("submit", () => {
+  button.form.addEventListener("submit", (event) => {
+    // 12-03：確認視窗按「取消」時送出已被擋下，按鈕不要變成「處理中」（原本會卡住，要重新整理才恢復）
+    if (event.defaultPrevented) return;
     button.disabled = true;
     button.textContent = button.dataset.busyText;
   });
