@@ -138,7 +138,7 @@
 {% set data_quick = [("我的檔案", url_for("student.my_files")), ("上傳成績單", url_for("student.learning_profile_upload_page", type="transcript")), ("新增經歷", url_for("student.portfolio_new"))] + ([("總覽", url_for("student.my_data"))] if overview_on else []) %}
 {% set megas = {
   "目標校系": {"id": "mega-goal", "groups": [("選校系、排志願", [("二技", url_for("student.target_list", track="twotech")), ("插大", url_for("student.target_list", track="transfer")), ("推薦排序", url_for("student.matching"))])],
-               "quick": [("地圖找學校", url_for("student.target_list", view="map")), ("升學時程", url_for("student.schedule"))]},
+               "quick": [("地圖找學校", url_for("student.target_list", view="map")), ("升學時程", url_for("student.schedule")), ("二技簡章怎麼看", url_for("technical_bonus.guide_page"))]},
   "備審資料": {"id": "mega-review", "groups": [("缺件比對與打包", [("各校備審進度", url_for("student.workbench"))] + ([("缺件比對", gap_href)] if student_progress.program else []) + [("自傳", url_for("student.autobiography"), autobiography_lock_note if autobiography_lock_note is defined else None)])],
                "quick": [("表單下載", url_for("forms.form_list")), ("搜尋功能與資料", url_for("main.student_search"))]},
   "我的五年": {"id": "mega-years", "groups": [("回顧", [("五年路線", url_for("main.student_dashboard"))] + ([("我的資料總覽", url_for("student.my_data"))] if overview_on else []))],

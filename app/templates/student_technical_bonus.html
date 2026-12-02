@@ -1,0 +1,103 @@
+{# 證照競賽加分（2026-12-02 使用者要求）：116 技優甄審優待加分標準表（簡章印的第 11～12 頁）逐字顯示，
+   對照學生已確認的證照、競賽標出「可能」適用的列。資料：app/content/technical_bonus_116.json；
+   路由：app/routes/technical_bonus.py。不算確定的加分：實際加幾 % 看招生類別相關度，以學校審查為準。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, page_band with context %}
+{% set page_name = "student-technical-bonus" %}
+{% block title %}證照競賽加分｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "目標校系") }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/technical-bonus.css') }}">
+{{ page_band("證照競賽加分") }}
+{% macro conflict_note(row_id) %}{% for item in conflicts.get(row_id, []) %}<span class="tbonus__conflict" data-bonus-conflict="{{ item.id }}">簡章前後不一致：{{ item.item }}，第 {{ item.a.printed_page }} 頁寫 {{ item.a.text|replace("增加甄審實得總分", "") }}、第 {{ item.b.printed_page }} 頁寫 {{ item.b.text|replace("增加甄審實得總分", "") }}，請向招生委員會確認。<a href="{{ guide_anchor }}">看說明</a></span>{% endfor %}{% endmacro %}
+{% set hit = [] %}{% for m in mine or [] %}{% for r in m.rows %}{% set _ = hit.append(r.id) %}{% endfor %}{% endfor %}
+<div class="page page--banded tbonus" data-technical-bonus>
+  <section class="tbonus__intro" aria-label="優待加分是什麼">
+    <p>優待加分是技優<strong>甄審</strong>用的：學校把指定項目算出甄審總分後，再依下表「增加甄審實得總分」的百分比加分（簡章第 17 頁）。</p>
+    <p>只適用二技技優甄審；同時持有 2 種以上，<strong>限選擇一項優待加分</strong>（備註 2）。這是招生簡章的規定，<strong>不是</strong>本系統的準備度。</p>
+    <p class="tbonus__related">技優甄審不採計統測；申請入學會不會用到統測，看 <a href="{{ url_for('technical_bonus.tcte_page') }}">二技統測重點</a>；三份簡章的關係看 <a href="{{ url_for('technical_bonus.guide_page') }}">二技簡章怎麼看</a>。</p>
+  </section>
+
+  {% if mine is not none %}
+  <section class="tbonus__mine" aria-labelledby="tbonus-mine-title" data-bonus-mine>
+    <h2 id="tbonus-mine-title">對照我的資料</h2>
+    {% if mine %}
+    <ul class="tbonus__mine-list">
+      {% for m in mine %}
+      <li class="tbonus__mine-item{% if m.rows %} is-hit{% endif %}"{% if m.rows %} data-bonus-hit="{{ m.rows|map(attribute='id')|join(' ') }}"{% endif %}>
+        <span class="tbonus__mine-kind">{{ m.kind }}</span>
+        <strong>{{ m.title }}</strong>
+        {% if m.rows %}
+        <span class="tbonus__mine-verdict">可能適用：{{ m.label }}</span>
+        <span class="tbonus__mine-rows">{% for r in m.rows %}{{ r.rank }}：{{ r.bonus_text|replace("\n", "；") }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span>
+        {% else %}
+        <span class="tbonus__mine-verdict tbonus__mine-verdict--none">{{ m.note }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="tbonus__caution" role="note">{{ review_note }}競賽要符合簡章認可的主辦單位與名次，證明文件限專科就讀期間以後取得（備註 6）。</p>
+    {% else %}
+    <p class="muted">你還沒有已確認的證照或競賽紀錄。到「證照」或「競賽」新增並確認後，這裡會標出可能適用的列。</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="tbonus__table-wrap" aria-labelledby="tbonus-table-title">
+    <h2 id="tbonus-table-title">加分標準表（簡章第 11～12 頁原文）</h2>
+    <table class="tbonus__table">
+      <thead><tr>{% for c in data.columns %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for g in groups %}
+        {% for r in g.rows %}
+        <tr data-bonus-row="{{ r.id }}"{% if r.id in hit %} class="is-mine" title="你的資料可能適用這一列"{% endif %}>
+          {% if loop.first %}
+          <th scope="rowgroup" rowspan="{{ g.rows|length }}">{{ g.names|join("<br>"|safe) }}</th>
+          <td rowspan="{{ g.rows|length }}">{{ g.organizers|join("<br>"|safe) }}</td>
+          {% endif %}
+          <td>{{ r.rank }}</td>
+          <td class="tbonus__bonus">{{ r.bonus_text|replace("\n", "<br>"|safe) }}{{ conflict_note(r.id) }}</td>
+        </tr>
+        {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+    {# 手機版：同樣內容改成卡片，不左右捲 #}
+    <div class="tbonus__cards">
+      {% for g in groups %}
+      <article class="tbonus__card">
+        <h3>{{ g.names|join("、") }}</h3>
+        {% if g.organizers %}<p class="tbonus__org">主辦：{{ g.organizers|join("、") }}</p>{% endif %}
+        <dl>
+          {% for r in g.rows %}
+          <div data-bonus-card-row="{{ r.id }}"{% if r.id in hit %} class="is-mine"{% endif %}><dt>{{ r.rank }}</dt><dd>{{ r.bonus_text|replace("\n", "<br>"|safe) }}{{ conflict_note(r.id) }}</dd></div>
+          {% endfor %}
+        </dl>
+      </article>
+      {% endfor %}
+    </div>
+
+    <details class="tbonus__notes" data-bonus-notes>
+      <summary>備註 1～9（原文）</summary>
+      <ol>{% for n in data.notes %}<li>{{ n }}</li>{% endfor %}</ol>
+      <p class="small muted">備註 1 與備註 3 在簡章原文就是同一段文字。乙級技術士證的相關度請看
+        <a href="{{ relevance_url }}" target="_blank" rel="noopener">簡章第 27～37 頁對照表</a>。</p>
+    </details>
+  </section>
+
+  <section class="tbonus__source" aria-labelledby="tbonus-source-title">
+    <h2 id="tbonus-source-title">原頁截圖</h2>
+    <div class="tbonus__shots">
+      {% for n, label in [("p1", "第 11 頁"), ("p2", "第 12 頁")] %}
+      {% set img = url_for('static', filename='img/prospectus/technical_bonus_116_' ~ n ~ '.webp') %}
+      <a class="tbonus__shot" href="{{ img }}" target="_blank" rel="noopener" data-bonus-shot>
+        <img src="{{ img }}" alt="簡章{{ label }}加分標準表原頁截圖" loading="lazy">
+        <span>{{ label }}（點一下放大）</span>
+      </a>
+      {% endfor %}
+    </div>
+    <p class="small">來源：<a href="{{ table_url }}" target="_blank" rel="noopener" data-bonus-source>{{ source_label }}</a>
+      （PDF 檔第 {{ data.source.table_pdf_pages|join("～") }} 頁）。</p>
+  </section>
+</div>
+{% endblock %}

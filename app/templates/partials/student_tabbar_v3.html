@@ -6,7 +6,7 @@
 {% macro student_tabbar(locks, sicon, grade=None, prefs=None) %}
 {% set p = request.path %}
 {% set tab_now = "home" if p == "/student/dashboard" else
-   ("plan" if p.startswith(("/student/targets", "/student/matching", "/student/pathways", "/student/schedule", "/student/transfer-plans", "/student/agent")) and not p.startswith("/student/targets/") else
+   ("plan" if p.startswith(("/student/targets", "/student/matching", "/student/pathways", "/student/schedule", "/student/twotech-guide", "/student/technical-bonus", "/student/tcte-2y", "/student/transfer-plans", "/student/agent")) and not p.startswith("/student/targets/") else
    ("review" if p.startswith(("/student/workbench", "/student/targets/", "/student/package-exclusions")) else
    ("grad" if p.startswith("/student/graduation") else
    ("awards" if p.startswith("/student/awards") else

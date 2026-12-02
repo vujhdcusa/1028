@@ -616,7 +616,7 @@ def explain(user, message, run=False, page=""):
     def offline(reason, why):
         answer, found = offline_answer(message, reason)
         step("改用科上文件原文節錄", why,
-             "用關鍵字比對 11 份科上文件，挑最相關的段落，直接節錄原文給使用者，不呼叫 AI。\n找到："
+             f"用關鍵字比對 {len(documents())} 份科上文件，挑最相關的段落，直接節錄原文給使用者，不呼叫 AI。\n找到："
              + ("、".join(s["title"] for s in found) or "沒有相關段落"))
         return finish("offline", answer, found)
 
@@ -627,6 +627,26 @@ def explain(user, message, run=False, page=""):
              "這類問題本機 AI 曾經照規定條文答錯（說還差三張證照），所以改用畢業門檻頁同一套計算。")
         step("查畢業門檻（系統計算）", "讀這位學生已確認的證照與成績，對照他那一屆的修業科目表", fixed)
         return finish("direct", fixed, [{"title": "畢業門檻提醒", "url": "/student/graduation-check"}])
+    from app.services import technical_bonus
+    bonus = technical_bonus.answer(message)
+    if bonus:
+        answer, found, used, _links = bonus
+        step("判斷問題種類", "是在問證照、競賽可以加多少分 → 系統直接照招生簡章的優待加分表回答，不交給 AI",
+             "加分表是簡章原文（app/content/technical_bonus_116.json，逐格對照 PDF），由系統直接節錄並附出處頁碼與 /student/technical-bonus。")
+        step("查優待加分表", "116 技優簡章第 11～12 頁", answer)
+        return finish("direct", answer, found)
+    from app.services import tcte_2y
+    tcte = tcte_2y.answer(message)
+
+    def tcte_finish():
+        answer, found, _used, _links = tcte
+        step("判斷問題種類", "是在問二技統測的日期、科目或要不要考 → 系統直接照統測簡章回答，不交給 AI",
+             "統測簡章原文整理在 app/content/tcte_2y_116.json（逐段對照 PDF），回答附頁碼並提醒是否採計看各校簡章。")
+        step("查統測簡章", "116 學年度二技統一入學測驗簡章第 I、III、1 頁", answer)
+        return finish("direct", answer, found)
+
+    if tcte and not tcte_2y.mentions_school(message):
+        return tcte_finish()
     program = program_answer(user, message)
     if program:
         answer, found, used = program
@@ -635,6 +655,8 @@ def explain(user, message, run=False, page=""):
         step("查校系資料", "找出問題提到的學校與科系（或你的目標校系），讀招生簡章整理的評分項目與重點"
              + ("，並比對你已確認的資料" if "缺件比對" in used else ""), answer)
         return finish("direct", answer, found)
+    if tcte:
+        return tcte_finish()
     step("判斷問題種類", "不是問自己畢業夠不夠 → 交給 AI 回答"
          + ("" if user.role != "student" or not is_own_graduation_question(message) else "（管理員關掉了「查你的資料」）"))
     if not ai_catalog.enabled("assistant_chat"):
@@ -665,7 +687,7 @@ def explain(user, message, run=False, page=""):
             step("查校系資料", parts["program_note"])
         found_names = [_passage_name(p) for p in parts["found"]]
         if parts["passages"]:
-            step("查科上文件", f"用關鍵字比對 11 份文件，挑出 {len(parts['passages'])} 段",
+            step("查科上文件", f"用關鍵字比對 {len(documents())} 份文件，挑出 {len(parts['passages'])} 段",
                  "\n".join(f"・{name}" for name in found_names))
         elif found_names:
             step("查科上文件", "找到相關段落，但這次不附上", parts["passages_note"] + "\n找到的是：\n"
@@ -719,10 +741,24 @@ def ask(user, message, history=None, page="", chat=None):
     if fixed:
         return {"answer": fixed, "steps": ["查你的畢業門檻"], "sources": [{"title": "畢業門檻提醒", "url": "/student/graduation-check"}],
                 "links": _links(user, message), "plan": None}
+    from app.services import technical_bonus
+    bonus = technical_bonus.answer(message)  # 12-02：問證照、競賽加分，照簡章加分表原文回答，附出處與加分頁
+    if bonus:
+        answer, found, used, bonus_links = bonus
+        return {"answer": answer, "steps": used, "sources": found, "links": bonus_links, "plan": None}
+    # 12-02：問統測（日期、科目、要不要考），照統測簡章原文回答；有提到學校或科系時先讓校系資料回答
+    from app.services import tcte_2y
+    tcte = tcte_2y.answer(message)
+    if tcte and not tcte_2y.mentions_school(message):
+        answer, found, used, tcte_links = tcte
+        return {"answer": answer, "steps": used, "sources": found, "links": tcte_links, "plan": None}
     program = program_answer(user, message)  # 12-01：問校系配分、重點、還缺什麼，系統直接整理，不交給 AI
     if program:
         answer, found, used = program
         return {"answer": answer, "steps": used, "sources": found, "links": _links(user, message), "plan": None}
+    if tcte:
+        answer, found, used, tcte_links = tcte
+        return {"answer": answer, "steps": used, "sources": found, "links": tcte_links, "plan": None}
     from app.services.assistant_agent_service import guide_answer
     guide = guide_answer(user, message)  # 12-01 深度實測第 7 項：找檔案、怎麼打包、適合報哪間、缺曠規定，系統直接回答
     if guide:
