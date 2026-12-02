@@ -23,7 +23,7 @@
         </div>
         <nav class="tsd-head__links" aria-label="這份自傳的其他頁面">
           {% if program %}
-          <a class="tsd-headbtn" href="{{ url_for('teacher.portfolio_preview', student_id=student.id, output_id=output.id) }}">看完整備審</a>
+          <a class="tsd-headbtn" href="{{ url_for('teacher.portfolio_preview', student_id=student.id, output_id=output.id) }}">看完整 A4 備審</a>
           <a class="tsd-headbtn" href="{{ url_for('teacher.autobiography_versions', student_id=student.id, program_id=program.id) }}">版本紀錄</a>
           {% endif %}
           {% if prev_student %}<a class="tsd-headbtn" href="{{ url_for('teacher.autobiography_latest', student_id=prev_student.id, program_id=program.id) if program else url_for('teacher.student_detail', student_id=prev_student.id) }}">‹ 上一位：{{ prev_student.display_name }}</a>{% endif %}

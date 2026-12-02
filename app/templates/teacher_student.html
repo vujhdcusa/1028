@@ -109,7 +109,7 @@
     {% if target.autobiography %}
     <p class="tsd-actions">
       <a class="tsd-btn tsd-btn--primary" href="{{ url_for('teacher.autobiography_edit', student_id=student.id, output_id=target.autobiography.id) }}">看自傳、留意見{% if target.open_comments %}（{{ target.open_comments }} 則待處理）{% endif %}</a>
-      <a class="tsd-btn" href="{{ url_for('teacher.portfolio_preview', student_id=student.id, output_id=target.autobiography.id) }}">看完整備審</a>
+      <a class="tsd-btn" href="{{ url_for('teacher.portfolio_preview', student_id=student.id, output_id=target.autobiography.id) }}">看完整 A4 備審</a>
       <a class="tsd-textlink" href="{{ url_for('teacher.autobiography_versions', student_id=student.id, program_id=target.program.id) }}">版本紀錄</a>
     </p>
     {% endif %}
