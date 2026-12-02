@@ -78,6 +78,17 @@
 {% set home_href = url_for({"student": "main.student_dashboard", "teacher": "main.teacher_dashboard", "staff": "main.staff_dashboard", "admin": "main.admin_dashboard"}[user.role]) if new_layout is defined and new_layout else url_for("main.index") %}
 {% if user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任") %}{% set role_label = "科主任" ~ ("（副主任）" if user.job_title == "副主任" else ("（代理）" if user.job_title == "代理主任" else "")) %}
 {% elif user.role == "teacher" and user.job_title %}{% set role_label = "導師 · " ~ user.job_title %}{% endif %}
+{# 12-02 使用者：導師看學生自傳或履歷時，頂端列收起來，讓內文放大好編輯、給意見和註解；留一顆退出鈕回學生頁。
+   哪些頁算「專心看」寫在下面這張表（端點名稱 → 退出鈕上的字）；要多加一頁就加一列。
+   樣式在 css/staff-shell.css 的「專心模式」，「顯示選單列」的開關在 js/staff-shell.js。 #}
+{% set focus_kind = {"teacher.autobiography_edit": "自傳", "teacher.portfolio_preview": "自傳",
+                     "teacher.internship_resume_view": "履歷"}.get(request.endpoint) if user.role == "teacher" else none %}
+{% if focus_kind and request.view_args and request.view_args.get("student_id") %}
+<nav class="focus-bar" data-focus-bar aria-label="專心看{{ focus_kind }}">
+  <a class="button button--line focus-bar__exit" href="{{ url_for('teacher.student_detail', student_id=request.view_args.student_id) }}" data-focus-exit>✕ 退出{{ focus_kind }}</a>
+  <button type="button" class="button button--line focus-bar__menu" data-focus-menu aria-pressed="false">顯示選單列</button>
+</nav>
+{% endif %}
 <header class="topbar" role="banner">
   <button type="button" class="topbar__menu" data-sidebar-open aria-label="開啟選單" aria-expanded="false" aria-controls="staff-sidebar">{{ sicon("menu") }}</button>
   <a class="topbar__brand" href="{{ home_href }}"><span class="brand__mark" aria-hidden="true">IM</span><span>{{ "管理後台" if user.role == "admin" else "資管科學習歷程" }}</span></a>

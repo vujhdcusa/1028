@@ -40,6 +40,34 @@ html[data-glass="solid"] :is(.topbar, .sidebar) { -webkit-backdrop-filter: none;
 }
 .topbar__menu:active, .sidebar .sidebar__link:active, .statusbar__item:active { transform: scale(1.06); transition-duration: .12s; }
 
+/* ===== 專心模式（12-02 使用者）：導師看學生自傳、履歷時收起頂端列，留一顆退出鈕 =====
+   哪些頁會出現 .focus-bar 由 partials/staff_shell.html 的 focus_kind 決定；按「顯示選單列」會在 html 加 data-focus-menu。 */
+.focus-bar {
+  position: sticky; top: var(--sb-gap); z-index: 30; display: flex; align-items: center; gap: .5rem;
+  margin: var(--sb-gap) var(--sb-gap) 0; pointer-events: none;
+}
+/* 兩顆鈕會蓋在白色的自傳紙上，底色要實心、字要夠深，不能用一般線框鈕的半透明底 */
+html .focus-bar > .button {
+  pointer-events: auto; background: var(--card) !important; color: var(--ink) !important;
+  border-color: var(--ink-soft, var(--line)) !important; box-shadow: 0 2px 10px rgb(0 0 0 / .3);
+}
+.focus-bar__menu { margin-left: auto; }
+html:has([data-focus-bar]):not([data-focus-menu]) .topbar { display: none; }
+/* 選單列叫出來時不固定，往下捲就讓出畫面，退出鈕仍固定在上面 */
+html[data-focus-menu]:has([data-focus-bar]) .topbar { position: static; }
+@media (max-width: 900px) {
+  .focus-bar { margin: 8px 8px 0; top: 8px; }
+  /* 手機上把外層的留白收窄，自傳和履歷的內文才夠寬 */
+  html:has([data-focus-bar]) main#main-content > .work-shell { margin: 8px 4px; width: auto; }
+  /* 自傳審閱頁整頁包在 .work-heading（橫排）裡，右邊會空一條；專心模式改成直排，內容才用得到整個寬度 */
+  html:has([data-focus-bar]) .work-shell > .work-heading:has(> .page) { display: block; }
+  html:has([data-focus-bar]) .work-shell > .work-heading > .page { max-width: none; width: auto; }
+  html:has([data-focus-bar]) .work-shell .work-panel { padding: 6px; }
+  /* 放自傳紙的那一塊不要再包一層框，紙張直接用到幾乎滿版 */
+  html:has([data-focus-bar]) .work-shell .work-panel:has(.bio-paper) { padding: 0; border-color: transparent; background: transparent; box-shadow: none; }
+  html:has([data-focus-bar]) .work-shell article.bio-paper { padding: 16px 14px !important; }
+}
+
 /* ===== 上方細列 ===== */
 .topbar {
   position: sticky; top: var(--sb-gap); z-index: 30; display: flex; align-items: center; gap: .75rem;

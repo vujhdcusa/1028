@@ -157,6 +157,15 @@ html[data-staff-ui],
 html[data-staff-ui] body {
   overflow-x: hidden !important;
 }
+/* 12-02 使用者：頂端列往下滑就不見了。原因是 body 設 overflow-x: hidden 會讓 body 自己變成捲動容器，
+   頂端列的 position: sticky 就失效、跟著內容捲走。改用 clip：一樣不會橫向溢出，但不會變成捲動容器。
+   不支援 clip 的舊瀏覽器維持上面的 hidden（頂端列會跟著捲走，但版面不會壞）。 */
+@supports (overflow: clip) {
+  html[data-staff-ui],
+  html[data-staff-ui] body {
+    overflow-x: clip !important;
+  }
+}
 html[data-staff-ui] .work-shell {
   max-width: 100% !important;
   box-sizing: border-box !important;
