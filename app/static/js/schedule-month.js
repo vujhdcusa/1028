@@ -156,9 +156,28 @@
   document.querySelectorAll("form").forEach(sync);
 })();
 
-// 12-02 走查（清單第 16 項）：結束日期不能早於開始日期、同一天的結束時間不能早於開始時間——送出前就在欄位旁說明。
+// 12-02 走查（清單第 16 項）：結束日期不能早於開始日期、同一天的結束時間不能早於開始時間。
+// 12-02 使用者：「開始日期是明天、結束日期是昨天，怎麼能選？」——原本只在按儲存時才跳瀏覽器小框，選的當下看不出來。改成：
+//   ・改開始日期／時間後，原本的結束日期／時間變成比開始早 → 直接清掉結束欄位，欄位下面說一句為什麼；
+//   ・自己選了比開始早的結束日期／時間 → 欄位馬上變紅、下面寫原因，儲存按不出去（後端 student_calendar.fields 也會擋）。
 (function () {
-  function check(form) {
+  function note(input, text) {
+    var label = input.closest("label") || input.parentNode;
+    var box = label.querySelector("[data-range-note]");
+    if (!box) {
+      box = document.createElement("small");
+      box.className = "field-error";
+      box.setAttribute("data-range-note", "");
+      box.setAttribute("data-no-tip", "");
+      box.setAttribute("role", "status");
+      box.style.display = "block";
+      label.appendChild(box);
+    }
+    box.textContent = text;
+    box.hidden = !text;
+    input.toggleAttribute("aria-invalid", !!text && text.indexOf("已清掉") < 0);
+  }
+  function check(form, changed, done) {
     var day = form.querySelector('input[name="day"]');
     var endDay = form.querySelector('input[name="end_day"]');
     var time = form.querySelector('input[name="time"]');
@@ -167,19 +186,37 @@
     if (!endDay.dataset.baseMin) endDay.dataset.baseMin = endDay.min || "";
     // 結束日期的最早可選日跟著開始日期走
     endDay.min = day.value && day.value > endDay.dataset.baseMin ? day.value : endDay.dataset.baseMin;
-    endDay.setCustomValidity(endDay.value && day.value && endDay.value < day.value
-      ? "結束日期不能早於開始日期（" + day.value + "）。" : "");
+    var dayMsg = "";
+    if (endDay.value && day.value && endDay.value < day.value) {
+      if (done && changed === day) {   // 開始日期選好、往後改了，舊的結束日期不能用了 → 清掉（打字途中不清）
+        endDay.value = "";
+        dayMsg = "開始日期改成 " + day.value + "，原本的結束日期比它早，已清掉；跨天的話請重選。";
+      } else {
+        dayMsg = "結束日期不能早於開始日期（" + day.value + "）。";
+      }
+    }
+    endDay.setCustomValidity(dayMsg && dayMsg.indexOf("已清掉") < 0 ? dayMsg : "");
+    note(endDay, dayMsg);
     if (time && endTime) {
       var sameDay = !endDay.value || endDay.value === day.value;
-      endTime.setCustomValidity(sameDay && time.value && endTime.value && endTime.value < time.value
-        ? "結束時間不能早於開始時間（" + time.value + "）。" : "");
+      var timeMsg = "";
+      if (sameDay && time.value && endTime.value && endTime.value < time.value) {
+        if (done && (changed === time || changed === day || changed === endDay)) {
+          endTime.value = "";
+          timeMsg = "開始時間改成 " + time.value + "，原本的結束時間比它早，已清掉。";
+        } else {
+          timeMsg = "結束時間不能早於開始時間（" + time.value + "）。";
+        }
+      }
+      endTime.setCustomValidity(timeMsg && timeMsg.indexOf("已清掉") < 0 ? timeMsg : "");
+      note(endTime, timeMsg);
     }
   }
   function handle(event) {
     var form = event.target.closest && event.target.closest("form");
-    if (form) check(form);
+    if (form) check(form, event.target, event.type === "change");
   }
-  document.addEventListener("input", handle);
   document.addEventListener("change", handle);
-  document.querySelectorAll("form").forEach(check);
+  document.addEventListener("input", handle);
+  document.querySelectorAll("form").forEach(function (form) { check(form, null, false); });
 })();

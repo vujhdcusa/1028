@@ -44,7 +44,7 @@
     <details class="range-bar__more"{% if range_key == "custom" %} open{% endif %}><summary>自訂日期</summary>
     <form method="get" action="{{ url_for('admin.ai_runs_page') }}" class="range-bar__custom">
       <label>從<input type="date" name="start" value="{{ start.isoformat() }}" max="{{ today.isoformat() }}" required></label>
-      <label>到<input type="date" name="end" value="{{ end.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+      <label>到<input type="date" name="end" data-range-start="start" data-range-label="結束日期" value="{{ end.isoformat() }}" max="{{ today.isoformat() }}" required></label>
       <button class="button button--quiet" type="submit">套用</button>
     </form>
     </details>

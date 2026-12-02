@@ -21,8 +21,8 @@
     <label>簡章學年度 <input name="admission_year" type="number" min="100" max="200" required value="{{ values.admission_year if values else default_year }}"></label>
     <label class="transfer-plan-form__wide">簡章網址 <input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" name="brochure_url" type="url" maxlength="500" value="{{ (values.brochure_url or '') if values else '' }}" placeholder="https://"></label>
     <label>報名開始 <input name="apply_start" type="date" value="{{ values.apply_start or '' if values else '' }}" min="{{ date_floor(values.apply_start if values else none) }}" max="{{ date_max }}"></label>
-    <label>報名截止 <input name="apply_end" type="date" value="{{ values.apply_end or '' if values else '' }}" min="{{ date_floor(values.apply_end if values else none) }}" max="{{ date_max }}"></label>
-    <label>考試日期 <input name="exam_date" type="date" value="{{ values.exam_date or '' if values else '' }}" min="{{ date_floor(values.exam_date if values else none) }}" max="{{ date_max }}"></label>
+    <label>報名截止 <input name="apply_end" type="date" data-range-start="apply_start" data-range-label="報名截止日" data-range-start-label="報名開始日" value="{{ values.apply_end or '' if values else '' }}" min="{{ date_floor(values.apply_end if values else none) }}" max="{{ date_max }}"></label>
+    <label>考試日期 <input name="exam_date" type="date" data-range-start="apply_end" data-range-label="考試日期" data-range-start-label="報名截止日" value="{{ values.exam_date or '' if values else '' }}" min="{{ date_floor(values.exam_date if values else none) }}" max="{{ date_max }}"></label>
     <label class="transfer-plan-form__wide">考科（用頓號分開，最多 8 科）<input name="subjects" maxlength="300" value="{{ subjects_text }}" placeholder="計算機概論、英文、微積分"></label>
     {% if show_teacher_note %}
     <label class="transfer-plan-form__wide">導師留言 <textarea name="teacher_note" rows="2" maxlength="2000">{{ (values.teacher_note or '') if values else '' }}</textarea></label>

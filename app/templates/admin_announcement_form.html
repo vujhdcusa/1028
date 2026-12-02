@@ -43,7 +43,7 @@
     <fieldset class="field" data-event-dates><legend class="field__label">日期 <small class="muted">（可不填；只有一天就只填開始）</small></legend>
       <div class="check-row">
         <label>開始 <input type="date" name="event_start" value="{{ values.event_start }}" min="{{ date_floor(values.event_start) }}" max="{{ date_max }}"></label>
-        <label>結束 <input type="date" name="event_end" value="{{ values.event_end }}" min="{{ date_floor(values.event_end) }}" max="{{ date_max }}"></label>
+        <label>結束 <input type="date" name="event_end" data-range-start="event_start" data-range-label="結束日期" value="{{ values.event_end }}" min="{{ date_floor(values.event_end) }}" max="{{ date_max }}"></label>
       </div>
     </fieldset>
     {% endif %}
