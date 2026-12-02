@@ -338,3 +338,48 @@ def test_analysis_summary_is_split_into_lines(tmp_path, monkeypatch):
     text = client.post(f"/student/portfolio/{pid}/analyze", data={"evidence_id": eid}).get_data(as_text=True)
     assert "用途：找相同照片。\n使用技術：Python\n主要功能：分組顯示。\n目前進度：主程式未完成。</p>" in text
     assert "無法確認的部分" not in text and "不確定速度" not in text  # 12-02 使用者：這一段不顯示
+
+
+def test_analysis_suggests_fields_and_saves_only_after_student_applies(tmp_path, monkeypatch):
+    """12-02 使用者「只要作品網址…讓 AI 自行貼入其他表格」：建議先放可改欄位，按「填進這筆作品」才寫入。僅為測試資料。"""
+    from app.extensions import db
+    from app.services import ai_gateway
+    app, client, pid, eid = _analysis_setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(ai_gateway, "generate_json", lambda *a, **k: ({
+        "evidence": "這個系統會找出相同的照片。", "summary": "用途：找相同照片。", "uncertain": "",
+        "title": "相同照片整理工具", "description": "找出重複照片並分組。", "role": "",
+        "achievement": "", "domain_tags": "影像處理、Python", "learned": "AI 不該代寫"}, "fake"))
+    page = client.get(f"/student/portfolio/{pid}/analyze?auto=1&evidence_id={eid}").get_data(as_text=True)
+    assert "data-project-fill" in page and 'value="相同照片整理工具"' in page
+    assert 'name="learned"' not in page and "AI 不該代寫" not in page  # 學到什麼只給學生自己寫
+    with app.app_context():
+        assert db.session.get(Portfolio, pid).title == "相同照片檢查"  # 只讀取分析，還沒寫入
+    response = client.post(f"/student/portfolio/{pid}/analyze", data={
+        "action": "apply", "title": "相同照片整理工具", "description": "找出重複照片並分組。",
+        "role": "", "achievement": "", "domain_tags": "影像處理 Python"})
+    assert response.status_code == 302 and response.headers["Location"].endswith(f"/student/portfolio/{pid}/edit")
+    with app.app_context():
+        record = db.session.get(Portfolio, pid)
+        assert record.title == "相同照片整理工具" and record.description == "找出重複照片並分組。"
+        assert record.domain_tags == "影像處理、Python" and record.status == "draft"
+
+
+def test_project_link_goes_to_analysis_and_needs_no_link_name(tmp_path, monkeypatch):
+    """12-02：作品連結放在表單上面、不再問連結名稱；新增網址後直接請小助手讀。"""
+    from tests.test_student_portfolio import portfolio_app, login
+    from app.models import PortfolioEvidence
+    app = portfolio_app(tmp_path)
+    client = app.test_client(); login(client)
+    # 新增頁只貼網址、名稱空著也能存，名稱先用網址推
+    response = client.post("/student/portfolio", data={"category": "project", "title": "", "external_url": "https://github.com/example/photo-sorter"})
+    assert response.status_code == 302
+    with app.app_context():
+        record = Portfolio.query.filter_by(title="photo-sorter").one(); pid = record.id
+    page = client.get(f"/student/portfolio/{pid}/edit").get_data(as_text=True)
+    assert 'name="link_name"' not in page
+    assert page.index('id="project-links-title"') < page.index('id="record-form"')
+    response = client.post(f"/student/portfolio/{pid}/evidence", data={"external_url": "https://www.canva.com/design/example"})
+    with app.app_context():
+        link = PortfolioEvidence.query.filter_by(portfolio_id=pid, external_url="https://www.canva.com/design/example").one()
+        assert link.display_name == "https://www.canva.com/design/example"
+        assert response.headers["Location"].endswith(f"/student/portfolio/{pid}/analyze?auto=1&evidence_id={link.id}")

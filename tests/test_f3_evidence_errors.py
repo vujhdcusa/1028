@@ -20,7 +20,8 @@ def test_bad_link_returns_to_links_with_message_and_values(tmp_path):
     assert response.location.endswith(f"/student/portfolio/{record_id}/edit#project-links-title")
     html = client.get(response.location).get_data(as_text=True)
     assert "連結沒有加入" in html and "https://" in html
-    assert 'value="github.com/test"' in html and 'value="我的程式"' in html
+    assert 'value="github.com/test"' in html
+    assert 'name="link_name"' not in html  # 12-02 使用者：作品連結只要網址，不再問連結名稱
     with app.app_context():
         assert PortfolioEvidence.query.count() == 0
 

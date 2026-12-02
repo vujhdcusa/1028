@@ -110,7 +110,7 @@ def test_new_works_analyze_button_goes_straight_to_analysis(client):
     with client.application_ref.app_context():
         item = Portfolio.query.filter_by(title="直接分析（測試）").one()
         assert item.status == "draft"
-        assert response.headers["Location"].endswith(f"/student/portfolio/{item.id}/analyze")
+        assert response.headers["Location"].endswith(f"/student/portfolio/{item.id}/analyze?auto=1")  # 12-02：進分析頁直接開始讀網址
 
 
 def test_new_works_bad_link_or_analyze_without_link_saves_nothing(client):

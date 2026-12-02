@@ -20,10 +20,15 @@
 <p>先選擇要讀取的公開網址，再按開始分析。僅讀取 GitHub 與 Canva 不需登入的文字；不會修改作品資料。</p>
 <p data-tour="先確認公開頁面適合傳送給小助手。" data-tour-order="1">內容會先遮蓋系統已知的姓名、學號等資料，再送給小助手服務；自動遮蓋可能無法辨識所有個資，請確認公開頁面適合傳送。</p>
 {% if links and ai_on("project_analyze") %}<form method="post" class="form-stack" data-tour="選公開網址，再按開始讀取並分析。" data-tour-order="2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<fieldset class="source-pick"><legend>選擇要讀取的網址</legend>{% for item in links %}<label><input type="radio" name="evidence_id" value="{{ item.id }}" required{% if item.id == selected %} checked{% endif %}> {{ item.display_name }}：{{ item.external_url }}</label>{% endfor %}</fieldset>
+<fieldset class="source-pick"><legend>選擇要讀取的網址</legend>{% for item in links %}<label><input type="radio" name="evidence_id" value="{{ item.id }}" required{% if item.id == selected %} checked{% endif %}> {% if item.display_name and item.display_name != item.external_url %}{{ item.display_name }}：{% endif %}{{ item.external_url }}</label>{% endfor %}</fieldset>
 <button class="button" type="submit">開始讀取並分析</button></form>{% elif links %}{% else %}<p>請先回作品頁新增連結。</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 {% if source %}<p>來源：<a href="{{ source }}" target="_blank" rel="noopener noreferrer">{{ source }}</a></p>{% endif %}
-{% if result %}<h3>作品原文依據</h3><p>{{ result.evidence }}</p><h3>分析摘要</h3><p style="white-space: pre-line">{{ result.summary }}</p>{# 12-02 使用者：拿掉「無法確認的部分」這一段（模型照樣回傳 uncertain，只是不顯示） #}<p>分析供參考，請自行核對來源；不會自動修改作品。</p>{% endif %}
+{% if result %}<h3>作品原文依據</h3><p>{{ result.evidence }}</p><h3>分析摘要</h3><p style="white-space: pre-line">{{ result.summary }}</p>{# 12-02 使用者：拿掉「無法確認的部分」這一段（模型照樣回傳 uncertain，只是不顯示） #}<p>分析供參考，請自行核對來源；不會自動修改作品。</p>
+{% if result.fill and result.fill.values()|select|list %}{# 12-02 使用者「讓 AI 自行貼入其他表格」：建議先放進可改的欄位，學生按「填進這筆作品」才寫入 #}
+<form method="post" class="form-stack" data-project-fill><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="apply">
+<h3>小助手建議填入的內容</h3><p class="small muted">可以先改字；空著的欄位會保留作品原本的內容。「學到什麼」請自己寫。</p>
+{% for key, label, limit in fill_fields %}<label class="field">{{ label }}{% if key in ("description", "role") %}<textarea name="{{ key }}" maxlength="{{ limit }}" rows="3">{{ result.fill.get(key, "") }}</textarea>{% else %}<input name="{{ key }}" maxlength="{{ limit }}" value="{{ result.fill.get(key, '') }}">{% endif %}</label>{% endfor %}
+<div class="record-card__actions"><button class="button" type="submit">填進這筆作品</button><a class="button button--line" href="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) }}">先不要，回作品</a></div></form>{% endif %}{% endif %}
 </section></div>{% endblock %}
 {% block footer %}{{ footer() }}{% endblock %}
