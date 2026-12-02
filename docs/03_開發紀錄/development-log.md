@@ -1,3 +1,10 @@
+## 2026-12-02 傍晚｜Claude｜三項修改合併並重開公開站（使用者：「一起合併並重開」）
+
+- 展示分支資料夾 `D:\democasei\.worktrees\oral-aligned-1124` 有別人暫存未提交的 58 個檔案（12-02 走查：405 錯誤頁、換備用信箱要輸入密碼等），沒有動它；另開分支 `claude/p1202-merge-evening`（資料夾 `D:\democasei\.worktrees\p1202-merge-evening`），從展示分支 `964376ae` 合併 `claude/p1202-backup-password-switch`（`12a285a7`）與 `claude/p1202-hide-uncertain`（`b745f2a5`），衝突只有本日誌，兩邊都留。
+- 測試：作品連結、備用密碼、英數字防呆、AI 開關等 9 個測試檔 142 項通過。
+- 公開站 5097：從 `964376ae` 切到 `b745f2a5`，用 `start_public_5097_hidden.vbs` 重開；本機與公開網址登入頁都回 200。不需要資料庫遷移。
+- 待辦：`codex/oral-aligned-1124` 還停在 `964376ae`；等那 58 個檔案的主人提交後，再把 `claude/p1202-merge-evening` 合進展示分支。未推送。
+
 ## 2026-12-02｜Claude｜作品連結放最上面、只要網址，小助手讀完建議填入其他欄位
 
 - 原因：使用者在編輯專題作品頁要求「只要作品網址，作品連結放在最上面，讓 AI 自行貼入其他表格」。
