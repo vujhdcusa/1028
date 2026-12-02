@@ -110,7 +110,7 @@
       <div class="review-band__bar" aria-hidden="true">{% for key in review_status.labels %}{% if review_status.counts[key] %}<i data-key="{{ key }}" style="flex-grow: {{ review_status.counts[key] }}"></i>{% endif %}{% endfor %}</div>
       <ul class="review-counts" data-review-counts aria-label="送審狀態件數，點一下只看那一類">
         {% for key, label in review_status.labels.items() %}
-        <li data-key="{{ key }}"><button type="button" data-filter="{{ key }}" aria-pressed="false"><span>{{ label }}</span> <b>{{ review_status.counts[key] }}</b></button></li>
+        <li data-key="{{ key }}"><button type="button" data-filter="{{ key }}" aria-pressed="false"{% if not review_status.counts[key] %} disabled title="目前沒有這一類，點了會是空的"{% endif %}><span>{{ label }}</span> <b>{{ review_status.counts[key] }}</b></button></li>
         {% endfor %}
       </ul>
     </div>

@@ -438,15 +438,13 @@ def student_search():
     if q:
         needle = q.casefold()
         for title, href, extra in nav_entries:
-            if kind in ("", "功能") and (needle in title.casefold() or needle in extra.casefold()):
+            if needle in title.casefold() or needle in extra.casefold():
                 results.append(("功能", title, href))
         for model, field, label, endpoint in [
             (LearningCourseRecord, LearningCourseRecord.course_name, "成績", "student.learning_profile"),
             (CredentialRecord, CredentialRecord.credential_name, "證照", "student.learning_profile_credentials"),
             (Portfolio, Portfolio.title, "經歷", "student.portfolio_list"),
         ]:
-            if kind and kind != label:
-                continue
             query = model.query.filter(model.student_id == user.id)
             # 12-01 深度實測第 19 項：打「證照」「成績」這種類別名稱，要列出自己的那一類資料（原本只比對名稱，6 張證照一張都找不到）
             if q not in type_words.get(label, ()):
@@ -454,7 +452,7 @@ def student_search():
             if model is Portfolio:
                 query = query.filter(Portfolio.deleted_at.is_(None))
             results.extend((label, getattr(row, field.key), url_for(endpoint)) for row in query.limit(20).all())
-    if q and kind in ("", "目標校系"):
+    if q:
         # 12-01 深度實測第 19 項：搜「北商」「資管」找不到自己選的目標校系；學校常見簡稱也認得
         from app.services.assistant_service import SCHOOL_ALIASES
         words = [q] + [full for short, full in SCHOOL_ALIASES.items() if short in q]
@@ -466,6 +464,11 @@ def student_search():
             if q in ("目標", "目標校系", "校系", "志願") or any(word.casefold() in name.casefold() for word in words):
                 results.append(("目標校系", ("收藏：" if target.is_favorite else "") + name,
                                 url_for("student.target_gap", program_id=program.id)))
+    # 12-02 篩選連動：先找全部類型、算每一類幾筆，再依選的類型篩；選的類型 0 筆但其他類型有結果時說明並給連結
+    kind_counts = {key: sum(1 for row in results if row[0] == key) for key in kinds if key}
+    kind_counts[""] = len(results)
+    if kind:
+        results = [row for row in results if row[0] == kind]
     if request.args.get("format") == "json":
         return jsonify(results=results)
     # 11-29：結果頁把打到的字標亮（先轉義再包 <mark>，不讓資料裡的字變成網頁程式）
@@ -479,7 +482,7 @@ def student_search():
         return escape(text[:i]) + Markup("<mark>") + escape(text[i:i + len(q)]) + Markup("</mark>") + escape(text[i + len(q):])
 
     shown = [(k, _mark(title), href) for k, title, href in results]
-    return render_template("student_search.html", user=user, q=q, results=shown, kind=kind, kinds=kinds)
+    return render_template("student_search.html", user=user, q=q, results=shown, kind=kind, kinds=kinds, kind_counts=kind_counts)
 
 
 @main_bp.get("/student/dashboard")

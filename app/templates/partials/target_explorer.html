@@ -37,6 +37,9 @@
       <span class="target-filter__meter" aria-hidden="true"><span data-filter-meter style="width: {{ (shown_total * 100 / programs|length)|round|int if programs else 0 }}%"></span></span>
       <a class="small" href="{{ url_for('student.target_list', track=track, view=('map' if explorer_mode == 'map' else none)) }}#target-explorer-title" data-filter-clear{% if not has_filter %} hidden{% endif %}>清除篩選</a>
     </div>
+    {# 12-02 篩選連動：上層改了、下層已選的值不成立時改回全部，這裡說一句為什麼（伺服器保底與瀏覽器即時切換共用） #}
+    {% set notes = filter_notes if filter_notes is defined else [] %}
+    <p class="small filter-cascade__note" data-explorer-note data-no-tip role="status"{% if not notes %} hidden{% endif %}>{{ notes|join(" ") }}</p>
     <div class="target-filter__search">
       <label>學校或科系關鍵字
         <input type="search" name="q" value="{{ search_query }}" maxlength="60" placeholder="例如：資訊管理、臺中、護理" data-target-search>
@@ -89,9 +92,11 @@
       </label>
       {% endfor %}
       <label class="target-filter__wide">直接找一個校系
-        <select name="program_id" id="target-program-filter">
+        {# 12-02：只列關鍵字、本科系條件下找得到的校系；地區、學校、管道等改了由 filter-cascade.js 依 data-p-* 即時縮小 #}
+        {% set choice_ids = program_choice_ids if program_choice_ids is defined else program_options|map(attribute="id")|list %}
+        <select name="program_id" id="target-program-filter" data-cascade-parent="region school {{ filter_options|map(attribute='name')|join(' ') }}" data-cascade-label="直接找一個校系">
           <option value="">全部校系</option>
-          {% for option in program_options %}<option value="{{ option.id }}"{% if program_filter == option.id|string %} selected{% endif %}>{{ option.school_name }} {{ option.department_name }}（{{ channels[option.id] }}{% if option.admission_category and option.admission_category != channels[option.id] %} · {{ option.admission_category }}{% endif %}{% if entry_grades[option.id] %} · {{ entry_grades[option.id] }}{% endif %}）</option>{% endfor %}
+          {% for option in program_options if option.id in choice_ids or program_filter == option.id|string %}<option value="{{ option.id }}" data-p-region="{{ program_region.get(option.id, '') }}" data-p-school="{{ option.school_name }}"{% for name, value in program_facets[option.id].items() %} data-p-{{ name }}="{{ value }}"{% endfor %}{% if program_filter == option.id|string %} selected{% endif %}>{{ option.school_name }} {{ option.department_name }}（{{ channels[option.id] }}{% if option.admission_category and option.admission_category != channels[option.id] %} · {{ option.admission_category }}{% endif %}{% if entry_grades[option.id] %} · {{ entry_grades[option.id] }}{% endif %}）</option>{% endfor %}
         </select>
       </label>
     </div>
@@ -157,6 +162,13 @@
     }
     function refresh() {
       var st = chosen(), n = 0;
+      // 12-02：新版清單頁沒有地圖，地區、學校改由這裡標 data-map-off（原本只看網址，選單改了排行不動）
+      if (!window.schoolMapApply) {
+        rows.forEach(function (li) {
+          li.toggleAttribute("data-map-off", (st.region && li.getAttribute("data-region") !== st.region) ||
+                                             (st.school && li.getAttribute("data-school") !== st.school) || false);
+        });
+      }
       rows.forEach(function (li) {
         var facetOn = facets.every(function (s) { return !s.value || li.getAttribute("data-f-" + key(s)) === s.value; });
         li.toggleAttribute("data-filter-off", !facetOn);
@@ -196,13 +208,27 @@
                 (url.searchParams.get("major") || "all") !== "all";
       form.querySelector("[data-filter-clear]").hidden = !any;
       var empty = document.querySelector("[data-filter-empty]");
-      if (empty) { empty.hidden = n > 0; }
+      if (empty) {
+        empty.hidden = n > 0;
+        // 12-02：0 筆時寫出是哪些條件，讓學生知道要放寬哪一個
+        var why = empty.querySelector("[data-filter-empty-why]");
+        if (why) {
+          var parts = selects.filter(function (s) { return s.value; }).map(function (s) {
+            return labelText(s) + "「" + s.options[s.selectedIndex].getAttribute("data-label") + "」";
+          });
+          var q = url.searchParams.get("q");
+          if (q) { parts.unshift("關鍵字「" + q + "」"); }
+          why.textContent = parts.length ? "目前的條件：" + parts.join("、") + "。把其中一個改回「全部」，" : "放寬一個條件試試，";
+        }
+      }
+      // 「直接找一個校系」跟著地區、學校、管道縮小（地圖改學校時不會觸發 change，這裡補算一次）
+      if (window.FilterCascade) { window.FilterCascade.refresh(form, null); }
       // 地圖的縣市深淺與彈出視窗跟著篩選結果更新（2026-11-16）
       document.dispatchEvent(new CustomEvent("target-filter:refresh"));
     }
     function push(clearMap) {
       var url = new URL(window.location.href);
-      facets.forEach(function (s) { s.value ? url.searchParams.set(key(s), s.value) : url.searchParams.delete(key(s)); });
+      (window.schoolMapApply ? facets : selects).forEach(function (s) { s.value ? url.searchParams.set(key(s), s.value) : url.searchParams.delete(key(s)); });
       if (clearMap) { url.searchParams.delete("region"); url.searchParams.delete("school"); }
       url.hash = "";
       window.history.pushState({ targetFilter: true }, "", url);
@@ -211,19 +237,65 @@
       rows = Array.prototype.slice.call(document.querySelectorAll("[data-ranking-list] > li[data-region]"));
       refresh();
     };
+    function labelText(s) {
+      var label = s.closest("label");
+      return label ? label.childNodes[0].textContent.trim() : "";
+    }
+    var noteNode = form.querySelector("[data-explorer-note]");
+    function say(text) { if (noteNode) { noteNode.textContent = text; noteNode.hidden = !text; } }
+    // 12-02 使用者錄影：上層（地區、國立私立、招生管道…）改了，其他欄位已選的值變成 0 筆時改回全部並說明，不留著 0 筆
+    function settle(changed) {
+      var st = chosen(), lost = [];
+      // 從最下層開始檢查（學校 → 管道等 → 地區），下層改回全部後上層通常就成立，不會一次清掉兩層
+      var order = selects.filter(function (s) { return key(s) === "school"; })
+        .concat(facets.slice().reverse(), selects.filter(function (s) { return key(s) === "region"; }));
+      order.forEach(function (s) {
+        if (s === changed || !s.value) { return; }
+        var k = key(s);
+        var c = rows.filter(function (li) { return valueOf(li, k) === s.value && fits(li, st, k); }).length;
+        if (c === 0) {
+          var text = s.options[s.selectedIndex].getAttribute("data-label");
+          s.value = "";
+          delete st[k];
+          lost.push(labelText(s) + "已改回「" + s.options[0].textContent.trim() + "」：「" + text + "」在目前的條件下沒有校系。");
+        }
+      });
+      say(lost.join(" "));
+      return lost.length;
+    }
     form.addEventListener("change", function (event) {
       var s = event.target.closest("select[data-filter-key]");
       if (!s) { return; }
       var region = form.querySelector("[data-filter-region]"), school = form.querySelector("[data-filter-school]");
       if (region && (s === region || s === school)) {
         var r = region.value, name = school.value;
-        if (s === region) { name = ""; }
-        else if (name) { r = school.options[school.selectedIndex].getAttribute("data-region"); }
-        if (window.schoolMapApply) { window.schoolMapApply(r, name); return; }  // 地圖負責放大、更新網址，再呼叫 refresh
+        if (s === region && name) {
+          // 已選的學校還在新地區裡就保留；不在就改回全部學校並說明（原本一改地區就無聲清掉）
+          var home = school.options[school.selectedIndex].getAttribute("data-region");
+          if (r && home !== r) {
+            say("學校已改回「全部學校」：「" + name + "」在" + home + "，不在「" + r + "」裡。");
+            name = "";
+          } else { say(""); }
+        } else if (s === school && name) { r = school.options[school.selectedIndex].getAttribute("data-region"); }
+        if (s === school) { say(""); }
+        if (window.schoolMapApply) { window.schoolMapApply(r, name); settleAfterMap(s); return; }  // 地圖負責放大、更新網址，再呼叫 refresh
+        if (s === region && !name) { school.value = ""; }
+        var kept = noteNode ? noteNode.textContent : "";
+        settle(s === region ? s : null);
+        if (kept && noteNode) { say((kept + " " + noteNode.textContent).trim()); }
+      } else {
+        settle(s);
       }
       refresh();
       push();
     });
+    function settleAfterMap(s) {
+      // 地圖改完地區、學校後，其他欄位（國立私立、管道…）若因此變成 0 筆，也一起改回全部
+      var before = noteNode ? noteNode.textContent : "";
+      var changed = settle(s === form.querySelector("[data-filter-region]") ? s : null);
+      if (before && noteNode) { say((before + " " + noteNode.textContent).trim()); }
+      if (changed) { refresh(); push(); }
+    }
     form.querySelector("[data-filter-clear]").addEventListener("click", function (event) {
       var url = new URL(window.location.href);
       // 關鍵字、單一校系、本科系切換是伺服器篩掉的，要重新載入才拿得回來
@@ -237,7 +309,7 @@
     });
     window.addEventListener("popstate", function () {
       var url = new URL(window.location.href);
-      facets.forEach(function (s) {
+      (window.schoolMapApply ? facets : selects).forEach(function (s) {
         var v = url.searchParams.get(key(s)) || "";
         s.value = Array.prototype.some.call(s.options, function (o) { return o.value === v; }) ? v : "";
       });
@@ -345,9 +417,9 @@
     </div>
     {% endfor %}
   </section>
-  <p class="paper-empty" data-filter-empty{% if programs|rejectattr("id", "in", hidden_program_ids)|list %} hidden{% endif %}>這些條件下沒有校系。放寬一個條件試試，或<a href="{{ url_for('student.target_list', track=track, view=('map' if explorer_mode == 'map' else none)) }}#target-explorer-title" data-filter-clear>清除篩選</a>。</p>
+  <p class="paper-empty" data-filter-empty{% if programs|rejectattr("id", "in", hidden_program_ids)|list %} hidden{% endif %}>這些條件下沒有校系。<span data-filter-empty-why>放寬一個條件試試，</span>或<a href="{{ url_for('student.target_list', track=track, view=('map' if explorer_mode == 'map' else none)) }}#target-explorer-title" data-filter-clear>清除篩選</a>。</p>
   {% else %}
-  <div class="paper-empty" id="target-programs"><p>沒有符合目前篩選條件的校系。</p><a class="button button--small" href="{{ url_for('student.target_list', track=track) }}">查看全部校系</a></div>
+  <div class="paper-empty" id="target-programs"><p>{% if search_query %}關鍵字「{{ search_query }}」{% if major_filter != 'all' %}在{{ '本科系' if major_filter == 'home' else '非本科系' }}裡{% endif %}找不到校系：換個關鍵字（例如只打學校簡稱或科系名稱），或查看全部校系。{% elif major_filter != 'all' %}{{ '本科系' if major_filter == 'home' else '非本科系' }}目前沒有校系，改看全部校系。{% else %}沒有符合目前篩選條件的校系。{% endif %}</p><a class="button button--small" href="{{ url_for('student.target_list', track=track) }}">查看全部校系</a></div>
   {% endif %}
   <button type="button" class="button button--small button--line mt-1" data-target-more hidden>顯示更多校系</button>
   </div>

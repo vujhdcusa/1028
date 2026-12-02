@@ -158,7 +158,14 @@
           {% endfor %}
         </ol>
         {% else %}
-        <p class="muted smonth__empty">這個月{% if shown|length < calendar_categories|length %}（目前勾選的分類）{% endif %}沒有行程。點月曆上的日期，或按「＋ 新增行程」加一筆。</p>
+        {# 12-02 篩選連動：0 筆是因為分類被取消勾選時，說清楚並給「全部顯示」 #}
+        {% if not shown %}
+        <p class="muted smonth__empty" data-month-empty-why>「顯示」裡的分類全部取消勾選了，所以月曆上什麼都不會出現。<a href="{{ url_for(calendar_view, month=month_key) }}#schedule-month">全部顯示</a></p>
+        {% elif shown|length < calendar_categories|length %}
+        <p class="muted smonth__empty" data-month-empty-why>這個月在目前勾選的 {{ shown|length }} 類（{% for key, label in calendar_categories.items() if key in shown %}{{ label }}{% if not loop.last %}、{% endif %}{% endfor %}）裡沒有行程。<a href="{{ url_for(calendar_view, month=month_key) }}#schedule-month">全部顯示</a>看看其他分類，或按「＋ 新增行程」加一筆。</p>
+        {% else %}
+        <p class="muted smonth__empty">這個月沒有行程。點月曆上的日期，或按「＋ 新增行程」加一筆。</p>
+        {% endif %}
         {% endif %}
         {% if month.later %}
         {# 11-27 使用者：本月行程之外也要看到之後的行程 #}
