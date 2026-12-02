@@ -1897,8 +1897,28 @@ def classes():
         error=error,
         form_action=url_for("admin.classes"),
         delete_endpoint="admin.class_delete",
+        student_class_action=url_for("admin.class_student"),
         **class_assignment_service.page_data(),
     ), (400 if error else 200)
+
+
+# 功能 A-10 導師班級｜程式（送出動作）
+@admin_bp.post("/admin/classes/student-class")
+@role_required("admin")
+def class_student():
+    """12-02：把一位還沒有班級的學生排進現有的班級（和科主任頁共用 class_assignment_service.set_student_class）。"""
+    try:
+        student, teachers = class_assignment_service.set_student_class(
+            get_current_user(), request.form.get("student_id", type=int), request.form.get("class_name"))
+    except class_assignment_service.AssignmentError as exc:
+        flash(str(exc), "warning")
+        return redirect(url_for("admin.classes"))
+    class_name = student.student_profile.class_name
+    if teachers:
+        flash(f"已把 {student.display_name} 排進「{class_name}」，導師 {'、'.join(teachers)} 現在看得到他。")
+    else:
+        flash(f"已把 {student.display_name} 排進「{class_name}」。這個班本學年度還沒有導師，請在上面指派。", "warning")
+    return redirect(url_for("admin.classes"))
 
 
 # ┌ 送出動作：按下「刪除」類按鈕後的處理（屬於「導師班級」頁面上的按鈕或表單；函式名 class_delete）

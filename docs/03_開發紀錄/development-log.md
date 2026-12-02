@@ -1,3 +1,15 @@
+## 2026-12-03 凌晨｜Claude｜修改密碼、忘記密碼收進管理員開關；科主任可把沒有班級的學生排進班級（使用者）
+
+- **修改密碼、忘記密碼收進功能開關**（使用者：「收在系統管理員裡面，當天報告會沒有時間報告到」）。`app/services/feature_switches.py` 新增兩個開關，**預設都關**：
+  - 「修改密碼（含備用信箱、通知信設定）」：關著時帳號選單、搜尋、缺件頁都不出現入口，直接打 `/account/password` 顯示「此功能目前未開放」，送出也不會改密碼；系統管理員自己仍然可以用。只用 Google 登入的人登入後也不再被帶去設備用密碼（`app/routes/main.py` 兩處）。
+  - 「忘記密碼（信箱收驗證碼重設）」：關著時登入頁不顯示連結，`/forgot-password` 整組網址顯示「此功能目前未開放」，不產生驗證碼、不寄信；登入頁仍留「找導師或系統管理員重設」的說明。
+  - 擋門寫在 `app/routes/account_password.py`、`app/routes/password_reset.py` 的 `before_request`；入口在 `partials/nav.html`、`partials/staff_shell.html`、`partials/login_parts.html`、`student_gap.html`。程式與資料表都保留，管理員到「功能開關」打開就恢復。
+  - 測試裡這兩項預設開（`tests/conftest.py` 用 `FEATURE_SWITCH_DEFAULTS`），原本的密碼測試照舊；`tests/test_password_switches.py` 7 條測真正的預設值。
+- **查「忘記密碼會寄給不在資料庫的帳號」**：沒有寄。`password_reset._send_code()` 帳號不存在就只寫一筆 `no_account` 操作紀錄；畫面上「如果帳號正確，驗證碼已寄到學校信箱 s***1@…」是刻意不分帳號存不存在都顯示同一個畫面，那個信箱是用輸入的帳號推出來的格式。沒有改程式。
+- **科主任把單一學生排進班級**（使用者：Google 登入建立的空白帳號沒有班導師，主任沒辦法把單一學生加到某位老師底下）。原因：導師是照班級對應學生，Google 登入建立的學生沒有班級，而主任的「導師班級」頁只能指派老師帶哪個班，改學生班級只有系統管理員做得到。`app/services/class_assignment_service.py` 新增 `students_without_class()`、`set_student_class()`；「導師班級」頁（`app/templates/admin_classes.html`，主任與管理員共用）多一塊「還沒有班級的學生」，每位一個班級下拉（標出那個班的導師）與「排進這個班」。只能挑現有班級、寫操作紀錄；延畢生本來就不掛班級，不列。路由 `POST /staff/classes/student-class`（主任、副主任）、`POST /admin/classes/student-class`。`tests/test_chief_classes.py` 補 4 條。
+- 驗證：新測試 `test_password_switches.py` 7 條、`test_chief_classes.py` 17 條通過。直接相關的 20 個測試檔 241 項通過、1 項失敗（`test_walk_fix_d.py` 的缺曠頁測試，在沒有這次修改的展示分支 `f6c330b5` 上一樣失敗）；另一輪較大範圍停在 `test_apple_large_text_looks.py` 大字模式頂端列高度（已知舊問題）。完整測試沒跑。測試站開不起來（同資料夾已有 5 個別的對話的測試站），沒開畫面看。
+- 分支 `claude/p1202-bio-oneclick`。未推送、還沒合進展示分支、公開站沒重開。
+
 ## 2026-12-02 深夜｜Claude｜自己的 Gemini 金鑰收進管理員開關；實習履歷成績單頁自動帶入上傳的成績單（使用者）
 
 - **「用自己的 Gemini 金鑰」收進管理員**（使用者：「這個收在管理員裡面」）：`app/services/feature_switches.py` 新增開關「學生可用自己的 Gemini 金鑰寫自傳」（設定鍵 `show_own_gemini_key`，預設關）。關著時自傳頁不顯示那一格、「用自己的金鑰不限次數」那句也不顯示，直接送來的金鑰 `app/routes/student.py` 的 `autobiography_generate` 也不採用；管理員到「功能開關」打開就恢復原本行為（只用一次、不儲存）。`app/templates/student_autobiography.html` 改看 `own_key_on`。

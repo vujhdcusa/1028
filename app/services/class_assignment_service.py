@@ -80,4 +80,54 @@ def page_data():
         "class_counts": class_counts,
         "current_year": current_year,
         "classes_without_advisor": sorted((name for name in class_counts if name not in covered), key=class_grade_order),
+        # 12-02：還沒有班級的學生（Google 登入自動建立的），和每個班本學年度的導師姓名（下拉選單上顯示）
+        "students_without_class": students_without_class(),
+        "class_teachers": {name: "、".join(sorted(x.teacher.display_name for x in advisors
+                                                   if x.class_name == name and x.school_year == current_year and x.teacher))
+                           for name in class_counts},
     }
+
+
+# ---------- 還沒有班級的學生（12-02 使用者：Google 登入建立的學生沒有班級、沒有導師，科主任沒辦法把他排進去） ----------
+
+# 讀寫的資料表：學生基本資料、使用者帳號
+# 功能 A-10、F-18｜共用程式
+def students_without_class():
+    """還沒有班級的學生（多半是第一次用學校 Google 登入自動建立的帳號）。延畢生本來就不掛班級，不列在這裡。"""
+    from app.models import StudentProfile
+    rows = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
+            .filter(User.role == "student", User.is_active.is_(True)).order_by(User.username).all())
+    return [student for student in rows
+            if not (student.student_profile.class_name or "").strip()
+            and not student.student_profile.deferred_graduation]
+
+
+# 讀寫的資料表：操作稽核紀錄、導師班級關係、學生基本資料、使用者帳號
+# 功能 A-10、F-18｜共用程式
+def set_student_class(actor, student_id, class_name):
+    """把一位學生排進現有的班級；這個班的導師之後就看得到他。回傳 (學生, 這個班本學年度的導師姓名清單)。
+
+    班級只能挑現有的（和指派導師、管理員改班級同一條規則），避免打錯一個字學生就從所有名單消失。
+    """
+    from datetime import date
+    from app.services.journey_service import academic_year_of
+    from app.services.student_batch_import import existing_class_names
+
+    student = db.session.get(User, student_id or 0)
+    if not student or student.role != "student" or not student.student_profile:
+        raise AssignmentError("找不到這位學生")
+    class_name = " ".join((class_name or "").split())
+    if not class_name:
+        raise AssignmentError("請選擇班級")
+    known = existing_class_names() | {row.class_name for row in ClassAdvisor.query.all() if row.class_name}
+    if class_name not in known:
+        raise AssignmentError(f"「{class_name}」目前沒有這個班級，請從清單挑現有班級。")
+    old_name = student.student_profile.class_name
+    if old_name != class_name:
+        student.student_profile.class_name = class_name
+        audit_service.record(actor, "student.class_name.update", "user", student.id, {"from": old_name, "to": class_name})
+        db.session.commit()
+    year = academic_year_of(date.today())
+    teachers = [row.teacher.display_name for row in
+                ClassAdvisor.query.filter_by(class_name=class_name, school_year=year).all() if row.teacher]
+    return student, teachers

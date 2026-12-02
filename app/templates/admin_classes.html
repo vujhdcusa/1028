@@ -35,6 +35,28 @@
     </form>
   </section>
   {% if classes_without_advisor %}<p class="alert" role="status" data-classes-without-advisor>{{ current_year }} 學年度還沒有導師的班級：{{ classes_without_advisor|join("、") }}。這些班的學生，導師端看不到。</p>{% endif %}
+  {# 12-02 使用者：用學校 Google 登入自動建立的學生沒有班級、沒有導師，科主任要能把他排進某個班（那個班的導師就看得到他） #}
+  {% if students_without_class and student_class_action %}
+  <section class="work-panel" data-students-without-class>
+    <div class="work-panel__head"><div><h2>還沒有班級的學生（{{ students_without_class|length }} 位）</h2></div></div>
+    <p class="small muted">這些學生沒有班級，所以沒有導師看得到。選一個班級，那個班的導師就會在名單裡看到他。</p>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>學號</th><th>姓名</th><th>排進哪個班</th></tr></thead>
+      <tbody>{% for student in students_without_class %}
+        <tr><td data-label="學號">{{ student.username }}</td><td data-label="姓名">{{ student.display_name }}</td>
+          <td data-label="排進哪個班"><form class="admin-inline-form" method="post" action="{{ student_class_action }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="student_id" value="{{ student.id }}">
+            <select name="class_name" required aria-label="{{ student.display_name }}要排進的班級">
+              <option value="">選班級</option>
+              {% for name in class_names %}<option value="{{ name }}">{{ name }}{% if class_teachers.get(name) %}（導師：{{ class_teachers[name] }}）{% else %}（還沒有導師）{% endif %}</option>{% endfor %}
+            </select>
+            <button class="button button--small" type="submit">排進這個班</button>
+          </form></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
   <section class="work-panel" data-tour="在清單核對指派，需要時可移除。" data-tour-order="2">
     <div class="table-wrap">
       <table class="data-table">
