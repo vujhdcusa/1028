@@ -9,11 +9,13 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/technical-bonus.css') }}">
 {{ page_band("證照競賽加分") }}
+{% macro conflict_note(row_id) %}{% for item in conflicts.get(row_id, []) %}<span class="tbonus__conflict" data-bonus-conflict="{{ item.id }}">簡章前後不一致：{{ item.item }}，第 {{ item.a.printed_page }} 頁寫 {{ item.a.text|replace("增加甄審實得總分", "") }}、第 {{ item.b.printed_page }} 頁寫 {{ item.b.text|replace("增加甄審實得總分", "") }}，請向招生委員會確認。<a href="{{ guide_anchor }}">看說明</a></span>{% endfor %}{% endmacro %}
 {% set hit = [] %}{% for m in mine or [] %}{% for r in m.rows %}{% set _ = hit.append(r.id) %}{% endfor %}{% endfor %}
 <div class="page page--banded tbonus" data-technical-bonus>
   <section class="tbonus__intro" aria-label="優待加分是什麼">
     <p>優待加分是技優<strong>甄審</strong>用的：學校把指定項目算出甄審總分後，再依下表「增加甄審實得總分」的百分比加分（簡章第 17 頁）。</p>
     <p>只適用二技技優甄審；同時持有 2 種以上，<strong>限選擇一項優待加分</strong>（備註 2）。這是招生簡章的規定，<strong>不是</strong>本系統的準備度。</p>
+    <p class="tbonus__related">技優甄審不採計統測；申請入學會不會用到統測，看 <a href="{{ url_for('technical_bonus.tcte_page') }}">二技統測重點</a>；三份簡章的關係看 <a href="{{ url_for('technical_bonus.guide_page') }}">二技簡章怎麼看</a>。</p>
   </section>
 
   {% if mine is not none %}
@@ -54,7 +56,7 @@
           <td rowspan="{{ g.rows|length }}">{{ g.organizers|join("<br>"|safe) }}</td>
           {% endif %}
           <td>{{ r.rank }}</td>
-          <td class="tbonus__bonus">{{ r.bonus_text|replace("\n", "<br>"|safe) }}</td>
+          <td class="tbonus__bonus">{{ r.bonus_text|replace("\n", "<br>"|safe) }}{{ conflict_note(r.id) }}</td>
         </tr>
         {% endfor %}
         {% endfor %}
@@ -68,7 +70,7 @@
         {% if g.organizers %}<p class="tbonus__org">主辦：{{ g.organizers|join("、") }}</p>{% endif %}
         <dl>
           {% for r in g.rows %}
-          <div data-bonus-card-row="{{ r.id }}"{% if r.id in hit %} class="is-mine"{% endif %}><dt>{{ r.rank }}</dt><dd>{{ r.bonus_text|replace("\n", "<br>"|safe) }}</dd></div>
+          <div data-bonus-card-row="{{ r.id }}"{% if r.id in hit %} class="is-mine"{% endif %}><dt>{{ r.rank }}</dt><dd>{{ r.bonus_text|replace("\n", "<br>"|safe) }}{{ conflict_note(r.id) }}</dd></div>
           {% endfor %}
         </dl>
       </article>
@@ -81,7 +83,6 @@
       <p class="small muted">備註 1 與備註 3 在簡章原文就是同一段文字。乙級技術士證的相關度請看
         <a href="{{ relevance_url }}" target="_blank" rel="noopener">簡章第 27～37 頁對照表</a>。</p>
     </details>
-    <p class="small muted tbonus__doubt">注意：簡章另一張「認可之各項競賽」表（第 13 頁）把國際展能節職業技能競賽、國際科技展覽第 1~3 名寫成 55%，和上表的 60％ 不同；以委員會審查為準。</p>
   </section>
 
   <section class="tbonus__source" aria-labelledby="tbonus-source-title">

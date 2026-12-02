@@ -1,0 +1,212 @@
+{
+  "source": {
+    "title": "116 學年度科技校院二年制統一入學測驗簡章",
+    "school_year": 116,
+    "organizer": "財團法人技專校院入學測驗中心基金會",
+    "pdf_url": "https://www.tcte.edu.tw/index.php?mod=TVETest/down_exam2y/fn/116Reg_2y.pdf",
+    "pdf_sha256": "d2c809f5ec5a3247c3a205219c66da57e42fbea78b1c9d1f190729bc20e6d400",
+    "pdf_page_count": 35,
+    "page_note": "PDF 第 3～6 頁印羅馬數字 I～IV；正文印的第 1 頁是 PDF 第 7 頁（印的頁碼＋6＝PDF 頁序）。",
+    "extracted_on": "2026-12-02"
+  },
+  "dates": [
+    {
+      "item": "報名費繳費",
+      "date_text": "115.11.30(星期一)～115.12.07(星期一)",
+      "pdf_page": 3,
+      "printed_page": "I"
+    },
+    {
+      "item": "報名",
+      "date_text": "115.11.30(星期一)上午9 時起～115.12.07(星期一)下午5 時止",
+      "pdf_page": 3,
+      "printed_page": "I",
+      "key": "apply"
+    },
+    {
+      "item": "報名結果網路查詢及確認",
+      "date_text": "116.01.08(星期五)中午12 時起～116.01.15(星期五)",
+      "pdf_page": 3,
+      "printed_page": "I",
+      "key": "apply_result"
+    },
+    {
+      "item": "報名資料錯誤更正截止",
+      "date_text": "116.01.15(星期五)",
+      "pdf_page": 3,
+      "printed_page": "I"
+    },
+    {
+      "item": "准考證寄發",
+      "date_text": "116.03.23(星期二)",
+      "pdf_page": 3,
+      "printed_page": "I"
+    },
+    {
+      "item": "考試地點公告與查詢",
+      "date_text": "116.04.14(星期三)上午9 時起",
+      "pdf_page": 3,
+      "printed_page": "I"
+    },
+    {
+      "item": "統一入學測驗考試",
+      "date_text": "116.04.25(星期日)",
+      "pdf_page": 3,
+      "printed_page": "I",
+      "key": "exam"
+    },
+    {
+      "item": "公布參考答案",
+      "date_text": "116.04.26(星期一)上午9 時起",
+      "pdf_page": 3,
+      "printed_page": "I"
+    },
+    {
+      "item": "成績查詢",
+      "date_text": "116.05.13(星期四)下午2 時起",
+      "pdf_page": 3,
+      "printed_page": "I",
+      "key": "score"
+    },
+    {
+      "item": "成績單寄發",
+      "date_text": "116.05.13(星期四)",
+      "pdf_page": 3,
+      "printed_page": "I"
+    },
+    {
+      "item": "申請成績複查",
+      "date_text": "116.05.13(星期四)下午2 時起～116.05.17(星期一)下午5 時止",
+      "pdf_page": 3,
+      "printed_page": "I",
+      "key": "recheck"
+    },
+    {
+      "item": "成績複查結果查詢",
+      "date_text": "116.05.21(星期五)下午5 時起",
+      "pdf_page": 3,
+      "printed_page": "I"
+    }
+  ],
+  "dates_note": "＊本表日期如有變動，以「財團法人技專校院入學測驗中心基金會」網站公布及相關公告為準。",
+  "categories": [
+    {
+      "code": "01",
+      "name": "護理類",
+      "subjects": [
+        "國文",
+        "英文",
+        "解剖生理學",
+        "基本護理學"
+      ]
+    },
+    {
+      "code": "02",
+      "name": "共同類",
+      "subjects": [
+        "國文",
+        "英文"
+      ]
+    }
+  ],
+  "categories_pdf_page": 7,
+  "categories_printed_page": 1,
+  "quotes": [
+    {
+      "key": "school_decides",
+      "topic": "是否採用統測成績由各校決定（最重要）",
+      "section": "二技招生重要提醒",
+      "pdf_page": 5,
+      "printed_page": "III",
+      "text": "現行二技主要入學管道為各校日間部及進修部之「申請入學」招生，皆由各二技招生學校自行辦理招生作業，各校系組除可依其屬性辦理筆試、面試、術科測驗或書面資料審查外，亦可將二技統一入學測驗成績列為報名時之必繳項目或訂為報名門檻條件，或將二技統一入學測驗成績列為申請入學成績採計項目之一。因此考生於報名統一入學測驗前，請先查詢所欲就讀之二技目標校系其報名資格、報考限制、成績採計方式、是否採計統一入學測驗成績及採計類別(科目)等資訊，再行決定是否報考統一入學測驗。"
+    },
+    {
+      "key": "common_category",
+      "topic": "報考共同類",
+      "section": "二技招生重要提醒",
+      "pdf_page": 5,
+      "printed_page": "III",
+      "text": "考生若報考「02 共同類」，僅須考國文及英文2 科，即可憑此成績報名採計統一入學測驗國文或英文成績，或將國文或英文成績訂為報名門檻條件之各校二技日間部、進修部申請入學招生。"
+    },
+    {
+      "key": "usage",
+      "topic": "成績由各招生管道自行訂定採用方式",
+      "section": "簡章開頭",
+      "pdf_page": 7,
+      "printed_page": 1,
+      "text": "本統一入學測驗(以下簡稱本測驗)成績係提供採用本測驗成績之科技校院二年制(以下簡稱二技)各招生入學管道(或學校)運用，各招生入學管道(或學校)報名資格及本測驗成績之採用情形由各招生主辦單位(或學校)分別訂定之"
+    },
+    {
+      "key": "one_category",
+      "topic": "只能擇一類別報考",
+      "section": "一、(一)考試類別",
+      "pdf_page": 7,
+      "printed_page": 1,
+      "text": "考試類別：包括01 護理類、02 共同類共2 類。考生限擇一類別報考。"
+    },
+    {
+      "key": "no_calculator",
+      "topic": "不得使用計算器",
+      "section": "一、(三)考試方式 1.",
+      "pdf_page": 7,
+      "printed_page": 1,
+      "text": "各科目均不得使用計算器。"
+    },
+    {
+      "key": "multiple_choice",
+      "topic": "選擇題、不倒扣、每科 100 分",
+      "section": "一、(三)考試方式 2.",
+      "pdf_page": 7,
+      "printed_page": 1,
+      "text": "各科目均為選擇題型，其為單一選擇題；答錯不倒扣。每科均以100 分為滿分。"
+    },
+    {
+      "key": "online_only",
+      "topic": "一律網路報名",
+      "section": "六、(一)報名方式",
+      "pdf_page": 8,
+      "printed_page": 2,
+      "text": "具備報考資格者，一律採用網路報名。"
+    },
+    {
+      "key": "apply_period",
+      "topic": "報名日期",
+      "section": "五、報名日期",
+      "pdf_page": 8,
+      "printed_page": 2,
+      "text": "自115 年11 月30 日(星期一)上午9 時起至115 年12 月7 日(星期一)下午5 時止。"
+    },
+    {
+      "key": "score_day",
+      "topic": "成績公告日",
+      "section": "十八、(二)成績公告與查詢 1.",
+      "pdf_page": 16,
+      "printed_page": 10,
+      "text": "成績公告日為116 年5 月13 日(星期四)"
+    },
+    {
+      "key": "recheck",
+      "topic": "成績複查",
+      "section": "十九、(一)申請方式及時間",
+      "pdf_page": 17,
+      "printed_page": 11,
+      "text": "考生複查成績，限用網路申請，應於116 年5 月13 日(星期四)下午2 時起至116 年5 月17 日(星期一)下午5 時止至本會網站(https://www.tcte.edu.tw)連結「成績複查申請系統」"
+    }
+  ],
+  "technical_not_used": {
+    "text": "本學年度技優入學招生皆不採計二技統一入學測驗之成績。",
+    "section": "重要注意事項 二",
+    "source_title": "116 學年度二技技優保送及甄審入學招生簡章",
+    "pdf_url": "https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf",
+    "pdf_page": 5,
+    "printed_page": "III"
+  },
+  "apply_platform": {
+    "name": "二技申請入學招生網路平台",
+    "organizer": "技專校院招生委員會聯合會",
+    "url": "https://ent20.jctv.ntut.edu.tw/tapply/",
+    "printed_page": "III",
+    "pdf_page": 5,
+    "note": "申請入學沒有統一簡章，各校自己訂；統測簡章第 III 頁列出這個平台查各校簡章。"
+  }
+}

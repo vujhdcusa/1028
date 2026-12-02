@@ -143,8 +143,9 @@ def test_mobile_layout_switches_table_to_cards_without_side_scroll():
 
 
 def test_student_menu_has_the_entry(app):
+    # 12-02 使用者：側欄只放「二技簡章怎麼看」一個入口，優待加分從導覽頁進；加分頁也連回導覽頁
     html = client_for(app, "bonus-s").get("/student/technical-bonus").get_data(as_text=True)
-    assert html.count('href="/student/technical-bonus"') >= 1
+    assert html.count('href="/student/twotech-guide"') >= 2
 
 
 # ---------- 小助手 ----------

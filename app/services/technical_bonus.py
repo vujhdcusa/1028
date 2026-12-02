@@ -16,6 +16,8 @@ from pathlib import Path
 
 DATA_PATH = Path(__file__).resolve().parents[1] / "content" / "technical_bonus_116.json"
 PAGE_URL = "/student/technical-bonus"
+GUIDE_URL = "/student/twotech-guide"
+DISCREPANCY_ANCHOR = GUIDE_URL + "#discrepancies"
 REVIEW_NOTE = "實際加幾 % 要看你報名的招生類別和證照職類相關程度（簡章第 27～37 頁對照表），以學校審查為準。"
 
 
@@ -44,6 +46,33 @@ def row_groups():
             groups.append({"group": row["group"], "names": row["names"], "organizers": row["organizers"],
                            "kind": row["kind"], "rows": [row]})
     return groups
+
+
+def discrepancies():
+    """簡章前後不一致的地方（12-02 使用者要求：學生看得到、小助手也要知道）。之後發現新的，直接加進 JSON 的 discrepancies。"""
+    return load().get("discrepancies", [])
+
+
+def discrepancy_by_row():
+    """{加分表列 id: [不一致項目]}：優待加分頁在那一列旁邊直接顯示提醒。"""
+    result = {}
+    for item in discrepancies():
+        for row_id in item.get("row_ids", []):
+            result.setdefault(row_id, []).append(item)
+    return result
+
+
+def committee_contact_text():
+    c = load()["committee_contact"]
+    return f"{c['name']}，{c['phone']}，{c['fax']}，網址 {c['website']}（簡章第 {c['printed_page']} 頁）"
+
+
+def discrepancy_lines(item):
+    a, b = item["a"], item["b"]
+    return [f"注意：{item['item']}在簡章裡有兩種寫法——",
+            f"・第 {a['printed_page']} 頁加分標準表寫「{a['text']}」（{pdf_link(a['pdf_page'])}）",
+            f"・第 {b['printed_page']} 頁認可競賽表寫「{b['text']}」（{pdf_link(b['pdf_page'])}）",
+            f"{item['advice']}聯絡：{committee_contact_text()}。說明：{DISCREPANCY_ANCHOR}"]
 
 
 # ---------- 對照我的資料 ----------
@@ -132,7 +161,7 @@ def matches(user):
 
 BONUS_WORDS = ("加分", "加幾", "加多少", "優待", "加成", "加百分")
 SUBJECT_WORDS = ("證照", "技術士", "甲級", "乙級", "丙級", "競賽", "技能", "科展", "科學展覽", "國手", "普考", "高考",
-                 "技優", "證書", "檢定")
+                 "技優", "證書", "檢定", "展覽", "展能節")
 
 
 def is_bonus_question(message):
@@ -166,7 +195,7 @@ def answer(message):
         picked += [row for row in data["rows"] if row["group"] == "national-youth"]
     if "科展" in text or "科學展覽" in text:
         picked += [row for row in data["rows"] if row["group"] == "science"]
-    if "國際" in text or "國手" in text:
+    if "國際" in text or "國手" in text or "展能節" in text:
         picked += [row for row in data["rows"] if row["group"] in ("intl", "intl-team")]
     if "亞洲" in text:
         picked += [row for row in data["rows"] if row["group"] == "asia"]
@@ -178,10 +207,23 @@ def answer(message):
     head = f"依 {source_label()} 「二技技優甄審入學採計之競賽類別優勝名次及證照等級優待加分標準表」："
     pdf_pages = sorted({row["pdf_page"] for row in picked}) or [20]
     body = "\n".join(lines + [f"{_row_line(row)}（第 {row['printed_page']} 頁）" for row in picked])
+    picked_ids = {row["id"] for row in picked}
+    conflicts = [item for item in discrepancies()
+                 if any(word in text for word in item.get("keywords", [])) or picked_ids & set(item.get("row_ids", []))]
+    for item in conflicts:
+        body += "\n" + "\n".join(discrepancy_lines(item))
     answer_text = (f"{head}\n{body}\n"
                    "優待加分是加在技優「甄審」的甄審實得總分，不是本系統的準備度；"
                    f"同時有 2 種以上，只能選一項加分（第 12 頁備註 2）。\n{REVIEW_NOTE}\n"
                    f"出處：{source_label()}（PDF 檔第 {'、'.join(map(str, pdf_pages))} 頁）；完整表格與備註：{PAGE_URL}")
     sources = [{"title": source_label(), "url": pdf_link(pdf_pages[0])},
                {"title": "證照競賽加分（完整表格）", "url": PAGE_URL}]
-    return answer_text, sources, ["查優待加分表"], [{"label": "看證照競賽加分表", "url": PAGE_URL}]
+    links = [{"label": "看證照競賽加分表", "url": PAGE_URL}]
+    for item in conflicts:
+        for side in ("a", "b"):
+            source = {"title": f"{load()['source']['school_year']} 學年度技優保送及甄審簡章 第 {item[side]['printed_page']} 頁",
+                      "url": pdf_link(item[side]["pdf_page"])}
+            if source["url"] not in [s["url"] for s in sources]:
+                sources.append(source)
+        links = [{"label": "看簡章前後不一致的說明", "url": DISCREPANCY_ANCHOR}] + links
+    return answer_text, sources, ["查優待加分表"], links[:2]
