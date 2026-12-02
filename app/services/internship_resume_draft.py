@@ -218,6 +218,7 @@ def check_dates(form):
     check_absence(form)
     check_credits(form)
     check_email(form)
+    check_phone(form)
 
 
 EMAIL_MAX = 80
@@ -249,6 +250,16 @@ def check_credits(form):
             if parts and not (len(parts) <= 2 and all(_re.fullmatch(r"\d{1,2}(\.\d)?", part) and float(part) <= 20
                                                       for part in parts)):
                 raise ValueError(f"學分只能填 0～20 的數字（上下學期可寫成 3/3），現在有一格是「{text[:6]}」。")
+
+
+def check_phone(form):
+    """12-02 防呆：連絡電話只收數字、+、-、括號、#、空白，至少 6 個數字（原本什麼都能打，中文也印到履歷上）。"""
+    import re
+    phone = (form.get("phone") or "").strip()
+    if not phone:
+        return
+    if not re.fullmatch(r"[0-9+\-() #]{6,30}", phone) or sum(ch.isdigit() for ch in phone) < 6:
+        raise ValueError(f"連絡電話只能打數字、+、-、括號和空白（例如 0912-345-678），現在是「{phone[:20]}」。")
 
 
 def check_absence(form):

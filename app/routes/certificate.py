@@ -1,4 +1,5 @@
 """科辦電子獎狀：學生申請 → 科辦編輯內文、核准或退回 → 產出獎狀與驗證頁。規則見 services/certificate_service.py。"""
+import re
 
 from datetime import date, datetime, timezone
 
@@ -411,7 +412,9 @@ def certificate_view(cert_id):
 def verify():
     """公開的驗證頁：輸入驗證碼，確認獎狀是否由本系統核發。不顯示學號，姓名遮蔽。"""
     code = request.args.get("code", "").strip().upper()
-    cert = AwardCertificate.query.filter_by(verify_code=code, status="approved").first() if code else None
-    return render_template("certificate_verify.html", code=code, cert=cert,
+    # 12-02 防呆：驗證碼是 8 個英文字母和數字；格式不對直接說明，不用查
+    bad_format = bool(code) and not re.fullmatch(r"[A-Z0-9]{8}", code)
+    cert = AwardCertificate.query.filter_by(verify_code=code, status="approved").first() if code and not bad_format else None
+    return render_template("certificate_verify.html", code=code, cert=cert, bad_format=bad_format,
                            masked_name=service.mask_name(cert.student.display_name) if cert else "",
                            issued=service.roc_date(cert.issued_on) if cert else "")

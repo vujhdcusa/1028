@@ -28,7 +28,7 @@ COMMON = {
 
 
 def rules_text():
-    return [f"至少 {MIN_LENGTH} 個字元", "同時有英文字母和數字", "不能包含帳號或學號", "不能用常見密碼"]
+    return [f"至少 {MIN_LENGTH} 個字元", "同時有英文字母和數字", "只用英文字母、數字和鍵盤符號（不能有中文或空白）", "不能包含帳號或學號", "不能用常見密碼"]
 
 
 def check(password, user=None):
@@ -38,6 +38,9 @@ def check(password, user=None):
         problems.append(f"密碼至少要 {MIN_LENGTH} 個字元。")
     if len(password) > MAX_LENGTH:
         problems.append(f"密碼最多 {MAX_LENGTH} 個字元。")
+    if any(not ("!" <= ch <= "~") for ch in password):
+        # 12-02 使用者：密碼欄打得進中文。換電腦或手機時中文輸入法很難打對，只收英文字母、數字和鍵盤符號
+        problems.append("密碼只能用英文字母、數字和鍵盤上的符號，不能有中文、全形字或空白。")
     if not any(ch.isascii() and ch.isalpha() for ch in password) or not any(ch.isdigit() for ch in password):
         problems.append("密碼要同時有英文字母和數字。")
     lowered = password.lower()
