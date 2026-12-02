@@ -277,6 +277,8 @@ def _complete_login(user, next_path=None):
     # 每次登入都記（規格 M11）；學生首頁也用 student.login 判斷是不是很久沒來（「好久不見」那一幕）
     action = "student.login" if user.role == "student" else "user.login"
     db.session.add(AuditLog(user_id=user.id, action=action, ip_address=request.remote_addr))
+    from app.services import prospectus_notice  # 12-02：116 簡章未公告、暫用 115 的說明寫進鈴鐺通知（只通知一次）
+    prospectus_notice.ensure_for(user)
     db.session.commit()
     if user.role == "student" and not next_path and not _welcome_done(user):
         return redirect(url_for("main.student_welcome"))
