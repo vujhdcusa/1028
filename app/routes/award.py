@@ -175,7 +175,7 @@ def award_confirm(document_id):
         values = form.getlist(name)
         columns[name] = values + [""] * (count - len(values))
     rows = [{name: columns[name][index] for name in REVIEW_COLUMNS} for index in range(count)]
-    included = {int(value) for value in form.getlist("include") if value.isdigit()}
+    included = {int(value) for value in form.getlist("include") if value.isdecimal()}
     for index, row in enumerate(rows):
         row["include"] = index in included
 
@@ -183,6 +183,15 @@ def award_confirm(document_id):
     if not chosen and not punishments:
         return _render_review(user, document, rows, [], punishments,
                               error="請至少勾選一列要匯入的紀錄。", status=400)
+    # 12-02 使用者「這個怎麼可以打中文」：學年度、學期打中文或英文原本被默默清空，改成擋下並說明
+    for index, row in chosen:
+        year_text, semester_text = row["school_year"].strip(), row["semester"].strip()
+        if year_text and not year_text.isdecimal():
+            return _render_review(user, document, rows, [], punishments, status=400,
+                                  error=f"第 {index + 1} 列學年度只能填數字（例如 114），現在是「{year_text[:10]}」。")
+        if semester_text and not semester_text.isdecimal():  # 數字但不是 1、2 的照舊不存學期（12-01 防呆測試）
+            return _render_review(user, document, rows, [], punishments, status=400,
+                                  error=f"第 {index + 1} 列學期只能填 1 或 2，現在是「{semester_text[:10]}」。")
     # 12-01 使用者：分不出類別的列不要擋下，先放「獎狀」，之後在「活動與經歷」可以改
     guessed = 0
     for index, row in chosen:
@@ -212,7 +221,7 @@ def award_confirm(document_id):
         # 刻意不排除已刪除的：學生刪掉的匯入紀錄，再匯入一次也不要冒回來（靠 record_key 判斷）
         if _exists(user, key):
             continue
-        year = int(row["school_year"]) if row["school_year"].strip().isdigit() else None
+        year = int(row["school_year"]) if row["school_year"].strip().isdecimal() else None
         if year is not None and not (1 <= year <= 5 or 90 <= year <= 200):
             year = None  # 12-01 防呆：只認年級 1～5 或民國學年度；超大數字以前會讓資料庫溢位當掉
         # 知道入學年度就換成年級（專一～專五），「我的五年」才放得進對的資料夾
