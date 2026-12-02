@@ -11,11 +11,11 @@
 
 from flask import url_for
 
-from app.models import SourceDocument, StudentTarget
+from app.models import SourceDocument
 from app.services.gap_service import ALL_LABELS, analyze_gap
 from app.services.journey_service import build_journey
 from app.services.package_service import latest_review
-from app.services import student_review_status
+from app.services import student_review_status, target_preferences
 
 STEP_TITLES = ["選目標校系", "收集資料", "補齊缺件", "導師確認與下載"]
 
@@ -31,7 +31,9 @@ def student_progress(user):
     journey = build_journey(user)
     pending_docs = SourceDocument.query.filter(
         SourceDocument.owner_id == user.id, SourceDocument.status != "confirmed").count()
-    target = StudentTarget.query.filter_by(student_id=user.id, is_favorite=False).order_by(StudentTarget.selected_at, StudentTarget.id).first()
+    # 12-02 夜：主線的目標是第 1 志願（和志願序頁同一個順序），原本是最早加入的那一所；收藏不算
+    shown = target_preferences.display_rows(user)
+    target = shown[0][0] if shown else None
     program = target.program if target else None
     gap = analyze_gap(user, program, journey) if program else None
     review = latest_review(user, program) if program else None

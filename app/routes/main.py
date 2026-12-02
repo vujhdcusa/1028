@@ -13,7 +13,7 @@ from app.services.gap_service import analyze_gap
 from app.services.guide_service import CARD_IDS, guide_cards
 from app.content.five_year_plan import CURRICULUM_SOURCE, INTERNSHIP_SOURCE
 from app.services.journey_home import journey_home
-from app.services import graduation_case_service, graduation_check_service, photo_service, student_rules
+from app.services import graduation_case_service, graduation_check_service, photo_service, student_rules, target_preferences
 from app.services.package_service import latest_review
 from app.services.teacher_scope import advised_classes, students_for_teacher
 from app.content.five_year_plan import FIVE_YEAR_PLAN, NEXT_STOPS
@@ -495,8 +495,8 @@ def student_dashboard():
     journey = build_journey(user, include_evidence=not feature_switches.is_enabled("my_data_overview"))  # 只有開關關閉、首頁還要顯示資料夾時才載入佐證
     targets = [
         {"program": target.program, "readiness": analyze_gap(user, target.program, journey)["readiness"]}
-        for target in StudentTarget.query.filter_by(student_id=user.id, is_favorite=False)  # 12-02 收藏不算
-        .order_by(StudentTarget.selected_at).all()
+        # 12-02 夜：照志願序排（和志願序頁、導師端同一個順序），原本照加入時間排；收藏不算
+        for target, _rank in target_preferences.display_rows(user)
     ]
     home = journey_home(user, journey)
     semester = photo_service.current_semester()
