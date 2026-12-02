@@ -2574,16 +2574,36 @@ def matching():
         unmatched = [item["reason"] for item in qualification.get("conditions", [])
                      if item.get("required", True) and item.get("status") == "not_matched" and item.get("reason")]
         row["ineligible_reason"] = "；".join(unmatched) if qualification.get("status") == "not_eligible" and unmatched else ("；".join(row["reasons"]) or "請查看資格說明")
-    if active_filters["q"]:
-        words = active_filters["q"].split()
-        rows = [r for r in rows if all(word in f"{r['program'].school_name}{r['program'].department_name}" for word in words)]
-    if active_filters["department"]:
-        rows = [r for r in rows if active_filters["department"] in (r["program"].department_name or "")]
-    if active_filters["level"]:
-        rows = [r for r in rows if r["program"].admission_category == active_filters["level"]]
-    if active_filters["eligible"]:
-        rows = [r for r in rows if r["status"] == active_filters["eligible"]]
+    words = active_filters["q"].split()
+    tests = {
+        "q": lambda r, v: all(word in f"{r['program'].school_name}{r['program'].department_name}" for word in words),
+        "department": lambda r, v: v in (r["program"].department_name or ""),
+        "level": lambda r, v: r["program"].admission_category == v,
+        "eligible": lambda r, v: r["status"] == v,
+    }
+
+    def keep(row, skip=None):
+        return all(not value or key == skip or tests[key](row, value) for key, value in active_filters.items())
+
+    # 12-02 篩選連動：選項在這個分頁（二技／插大）根本沒有校系時（例如在二技分頁帶「插大」學制），網址的值改回全部並說明；
+    # 選單只列「其他條件不變、改選這一項」還有校系的選項，0 筆的不列（目前選的保留）。
+    filter_notes = []
     filters = {category: MatchFilterOption.active_options(category) for category in ("department", "level", "eligible")}
+    track_word = "插大" if track == "transfer" else "二技"
+    for key, label in (("department", "科系"), ("level", "學制"), ("eligible", "是否可報")):
+        value = active_filters[key]
+        if value and not any(tests[key](row, value) for row in rows):
+            shown = next((option.label for option in filters[key] if option.value == value), value)
+            _, note = filter_guard.reconcile(shown, set(), label=label, parent_text=f"{track_word}分頁")
+            active_filters[key] = ""
+            filter_notes.append(note)
+    filter_counts = {key: {option.value: sum(1 for row in rows if keep(row, key) and tests[key](row, option.value))
+                           for option in options}
+                     for key, options in filters.items()}
+    filters = {key: [option for option in options
+                     if filter_counts[key][option.value] or active_filters.get(key) == option.value]
+               for key, options in filters.items()}
+    rows = [row for row in rows if keep(row)]
     chart = "column" if request.args.get("chart") == "column" else "bar"
     return render_template(
         "student_matching.html",
@@ -2603,6 +2623,8 @@ def matching():
         favorite_ids=_favorite_ids(user),
         category_labels=CATEGORY_LABELS,
         filters=filters,
+        filter_counts=filter_counts,
+        filter_notes=filter_notes,
         active_filters={k: v for k, v in active_filters.items() if v},
         chart=chart,
         major_known=major_known,

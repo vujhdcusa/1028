@@ -312,10 +312,13 @@ def test_matching_no_filter_shows_all(site):
 
 
 def test_matching_filter_without_match_shows_empty_message(site):
+    # 12-02 篩選連動：網址帶的科系在這個分頁根本沒有校系 → 改回全部並說明（不再無聲顯示 0 筆）
     html = _login(site).get("/student/matching?department=不存在的科系").get_data(as_text=True)
+    assert "科系已改回「全部」：「不存在的科系」不在「二技分頁」裡。" in html
 
-    assert "沒有符合的校系" in html
-    assert "公開大學" not in html.split("沒有符合的校系")[0].split("<ol")[-1]
+    html = _login(site).get("/student/matching?q=不存在的學校").get_data(as_text=True)
+    assert "這些條件下沒有校系" in html and "拿掉關鍵字「不存在的學校」" in html
+    assert "公開大學" not in html.split("這些條件下沒有校系")[0].split("<ol")[-1]
 
 
 def test_matching_filter_selects_come_from_active_options(site):
@@ -326,7 +329,7 @@ def test_matching_filter_selects_come_from_active_options(site):
 
     assert 'name="department"' in html and "資管系" in html
     assert "停用科系" not in html
-    assert 'name="level"' in html
+    assert 'name="level"' not in html  # 12-02：「四技」在資料裡 0 筆，選項不列；整類沒有選項就不顯示
     assert 'name="eligible"' not in html  # 這類沒有選項就不顯示
     assert 'name="region"' not in html  # 地區尚無資料，不顯示
 

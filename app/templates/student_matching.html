@@ -37,7 +37,7 @@
     <label class="match-filter__field">{{ label }}
       <select name="{{ key }}">
         <option value="">全部</option>
-        {% for option in filters[key] %}<option value="{{ option.value }}"{% if active_filters.get(key) == option.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+        {% for option in filters[key] %}<option value="{{ option.value }}"{% if active_filters.get(key) == option.value %} selected{% endif %}>{{ option.label }}（{{ filter_counts[key][option.value] }}）</option>{% endfor %}
       </select>
     </label>
     {% endif %}
@@ -51,6 +51,8 @@
       {% endfor %}
     </div>
     {% if active_filters or major_filter != 'all' %}<a class="button button--small button--quiet" href="{{ url_for('student.matching', track=track, chart=chart) }}">清除</a>{% endif %}
+    {# 12-02 篩選連動：網址帶的條件在這個分頁沒有校系時改回全部，這裡說明 #}
+    {% if filter_notes %}<p class="small filter-cascade__note" data-cascade-note data-no-tip role="status">{{ filter_notes|join(" ") }}</p>{% endif %}
   </form>
 
   {% if rows %}
@@ -138,7 +140,10 @@
   </ol>
   </details>
   {% elif (active_filters or major_filter != 'all') and total %}
-  <div class="paper-empty"><p>沒有符合的校系，請換個關鍵字或放寬篩選條件。</p></div>
+  {# 12-02：0 筆時寫出是哪些條件，每個條件可以單獨拿掉 #}
+  {% set names = {"q": "關鍵字", "department": "科系", "level": "學制", "eligible": "是否可報"} %}
+  <div class="paper-empty" data-match-empty><p>這些條件下沒有校系。拿掉其中一個條件試試：</p>
+    <p>{% for key, value in active_filters.items() %}{% set args = dict(keep) %}{% set _ = args.pop(key, None) %}{% set shown = (filters[key]|selectattr('value', 'equalto', value)|map(attribute='label')|first) if key in filters else none %}<a class="button button--small button--line" href="{{ url_for('student.matching', **args) }}">拿掉{{ names[key] }}「{{ shown or value }}」</a> {% endfor %}{% if major_filter != 'all' %}<a class="button button--small button--line" href="{{ url_for('student.matching', **dict(keep, major='all')) }}">改看全部校系</a>{% endif %}</p></div>
   {% else %}
   <div class="paper-empty"><p>目前還沒有公開的校系資料。</p></div>
   {% endif %}

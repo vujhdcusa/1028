@@ -111,3 +111,36 @@ def test_zero_result_message_names_the_conditions(client):
     assert "關鍵字「不存在的科系名稱」" in text and "找不到校系" in text
     text = page(client)
     assert "data-filter-empty-why" in text
+
+
+# ---------- 推薦排序（student_matching.html） ----------
+
+def _matching_options(client):
+    from app.models import MatchFilterOption
+    with client.application.app_context():
+        db.session.add_all([
+            MatchFilterOption(category="level", label="插大（僅為測試資料）", value="插大（轉學考）", sort_order=1),
+            MatchFilterOption(category="department", label="資管", value="資訊管理", sort_order=1),
+            MatchFilterOption(category="department", label="不存在科系（僅為測試資料）", value="不存在的科系", sort_order=2),
+        ])
+        db.session.commit()
+
+
+def matching(client, **args):
+    return html.unescape(client.get("/student/matching", query_string={"track": "twotech", **args}).get_data(as_text=True))
+
+
+def test_matching_resets_option_that_has_no_programs_in_track(client):
+    _matching_options(client)
+    text = matching(client, level="插大（轉學考）")
+    assert "學制已改回「全部」：「插大（僅為測試資料）」不在「二技分頁」裡。" in text
+    assert 'value="插大（轉學考）" selected' not in text
+
+
+def test_matching_hides_zero_count_options_and_explains_empty_result(client):
+    _matching_options(client)
+    text = matching(client)
+    assert re.search(r'<option value="資訊管理">資管（\d+）</option>', text)
+    assert "不存在科系" not in text   # 0 筆的選項不列
+    text = matching(client, q="不存在的學校名稱")
+    assert "data-match-empty" in text and "拿掉關鍵字「不存在的學校名稱」" in text
