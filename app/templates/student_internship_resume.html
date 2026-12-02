@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-phone.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-resume-input16.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-resume-guard.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/resume-pagebar.css') }}">
 <script src="{{ url_for('static', filename='js/student-resume-guard.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/student-writing-layout.js') }}" defer></script>
 {{ page_band("實習履歷", [("我的五年", url_for('main.student_dashboard'))]) }}
@@ -158,6 +159,8 @@
         <p class="small muted">點一頁放大；灰掉的頁面不會下載。</p>
       </div>
       <div class="rz-paper" data-paper data-no-stack data-tour="這是學校格式的履歷，空格直接填。" data-tour-order="1">
+        {# 12-02 使用者：整份履歷要一直往下捲 → 頂端黏一列頁面切換鈕，按鈕由 js/resume-pagebar.js 依下面各頁產生 #}
+        <nav class="rz-jumpbar" data-rz-jumpbar aria-label="跳到履歷的哪一頁" hidden></nav>
         {# 版面照資管科「02_學生實習履歷」：封面、履歷表、自傳、成績單、證照、（競賽）、缺曠記錄，A4 直式、白底黑字、標楷體 #}
         {% set ns = namespace(m={}) %}
         {% for course in options.courses %}{% set _ = ns.m.update({ (course.row ~ "-" ~ course.pair): course }) %}{% endfor %}
@@ -505,7 +508,7 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-zoom.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-history.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-phone.js') }}" defer></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-zoom.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-history.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-phone.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-pagebar.js') }}" defer></script>
 <script>
   (function () {
     var mobile = window.matchMedia("(max-width: 899px)");
