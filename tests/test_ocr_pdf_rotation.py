@@ -306,3 +306,37 @@ def test_upload_page_resolution_hint_uses_server_thresholds():
     text = (Path(__file__).resolve().parents[1] / "app" / "templates" / "learning_profile_upload.html").read_text(encoding="utf-8")
     assert f'data-min-long-side="{upload_quality.TRANSCRIPT_MIN_LONG_SIDE}"' in text
     assert f'data-recommended-long-side="{upload_quality.TRANSCRIPT_RECOMMENDED_LONG_SIDE}"' in text
+
+
+def _faint_transcript_grid():
+    """五個學年欄的成績單框線，線是淡灰色（低解析度照片糊掉的樣子）。僅為測試資料。"""
+    from PIL import ImageDraw
+    image = Image.new("RGB", (1000, 700), "white")
+    draw = ImageDraw.Draw(image)
+    for panel in range(5):
+        left = 20 + panel * 190
+        edges = [left, left + 20, left + 110, *[left + 110 + 18 * k for k in range(1, 5)]]
+        for x in edges:
+            draw.line([(x, 100), (x, 650)], fill=(205, 205, 205))
+        for y in (100, 130, 600, 650):
+            draw.line([(left, y), (edges[-1], y)], fill=(205, 205, 205))
+    return image
+
+
+def test_small_photo_with_faint_lines_is_enlarged_to_find_tables():
+    """12-02 公開站實測：1024 像素的成績單照片框線太淡找不到表格；放大並加深淡線後要找得到五個學年欄。"""
+    image = _faint_transcript_grid()
+    assert not ocr_pipeline.detect_transcript_panels(image)
+    enlarged = ocr_pipeline.enlarge_small_photo(image)
+    assert max(enlarged.size) == ocr_pipeline.ENLARGED_LONG_SIDE
+    assert len(ocr_pipeline.detect_transcript_panels(ocr_pipeline.darken_faint_lines(enlarged))) == 5
+    # 夠大的圖不放大
+    big = Image.new("RGB", (3508, 2480), "white")
+    assert ocr_pipeline.enlarge_small_photo(big) is big
+
+
+def test_five_unread_grade_headers_follow_left_to_right_order():
+    """放大後五個「第 N 學年」都讀不出來時，依五專成績單由左到右的順序推定，且標示請核對。"""
+    grades = ocr_pipeline.resolve_panel_grades([[{"text": "第车", "bbox": [0, 0, 1, 1], "confidence": .5}]] * 5)
+    assert [grade for grade, _conf, _note in grades] == ["1年級", "2年級", "3年級", "4年級", "5年級"]
+    assert all(conf is None and "請核對" in note for _grade, conf, note in grades)

@@ -66,6 +66,25 @@ def _fit_scale(width, height, scale):
     return min((MAX_PAGE_PIXELS / (width * height)) ** 0.5, OVERSIZED_PAGE_LONG_SIDE / max(width, height))
 
 
+SMALL_PHOTO_LONG_SIDE = 2000  # 長邊不到這個像素的成績單照片，找不到表格時放大再試
+ENLARGED_LONG_SIDE = 3000  # 放大後的長邊，接近 A4 用 300 DPI 掃描（3508）
+FAINT_LINE_CUTOFF = 230  # 放大後比這個灰階深的點都當成框線（原本門檻 175，糊掉的淡灰線抓不到）
+
+
+# 功能 S-15｜共用程式
+def enlarge_small_photo(image):
+    """低解析度照片放大到長邊約 3000 像素（最多 3 倍），讓逐格讀字時字夠大。"""
+    ratio = min(3.0, ENLARGED_LONG_SIDE / max(1, max(image.size)))
+    if ratio <= 1:
+        return image
+    return image.resize((round(image.width * ratio), round(image.height * ratio)), Image.Resampling.LANCZOS)
+
+
+def darken_faint_lines(image):
+    """只給找框線用：把淡灰色的點變成黑色。讀字仍用沒加深的放大圖。"""
+    return image.convert("L").point(lambda value: 0 if value < FAINT_LINE_CUTOFF else value).convert("RGB")
+
+
 def _shrink_to_limit(image):
     """手機 5000 萬像素的照片也收：超過像素上限就等比例縮小（仍遠大於辨識建議的 3000 像素長邊）。"""
     if image.width * image.height <= MAX_PAGE_PIXELS:
@@ -398,6 +417,10 @@ def resolve_panel_grades(headers):
     resolved = [(*grade_from_header(words), None) for words in headers]
     years = [school_year_from_header(words) for words in headers]
     known = [(i, int(grade[0])) for i, (grade, _conf, _note) in enumerate(resolved) if grade]
+    if not known and len(headers) == 5:
+        # 12-02 公開站實測：低解析度照片放大後五個學年的「第 N 學年」一個都讀不出來（讀成「第车」），
+        # 但五專成績單固定由左到右排第 1～5 學年；剛好找到 5 欄就照順序推定，一律標示請核對。
+        return [(f"{i}年級", None, "年級表頭未辨識，依五個學年欄由左到右推定，請核對。") for i in range(1, 6)]
     for i, (grade, _conf, _note) in enumerate(resolved):
         if grade or not known:
             continue
@@ -721,6 +744,17 @@ def analyze(document_type, file_path, engine):
                     detected = detect_transcript_panels(candidate)
                     if detected:
                         candidates.append((len(detected), angle, candidate, detected))
+                if not candidates and max(original.size) < SMALL_PHOTO_LONG_SIDE:
+                    # 12-02 公開站實測：1024 像素的成績單照片框線被糊成淡灰色，比找框線的門檻淺，四個方向都找不到表格，
+                    # 只好整頁讀、成績幾乎讀不到。放大到 A4 掃描的大小再把淡線加深來找表格，找到就用放大圖逐格讀字。
+                    enlarged = enlarge_small_photo(original)
+                    for angle in (0, 270, 90, 180):
+                        candidate = enlarged.rotate(angle, expand=True) if angle else enlarged
+                        detected = detect_transcript_panels(darken_faint_lines(candidate))
+                        if detected:
+                            candidates.append((len(detected), angle, candidate, detected))
+                    if candidates:
+                        warnings.append(f"第 {page_number} 頁照片解析度低，系統已放大再讀；小字容易讀錯，請對照原圖逐筆核對。")
                 if candidates:
                     _, rotation, image, panels = max(candidates, key=lambda item: item[0])
                 elif not _input_rotation.get():
