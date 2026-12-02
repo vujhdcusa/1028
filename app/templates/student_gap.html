@@ -106,7 +106,13 @@
   <div class="split mt-1">
     <details class="sheet gap-section" data-gap-section>
       <summary><h2 id="toc-title">這個校系的備審目錄</h2></summary>
-      <p class="muted small mb-1">佔分越高的章節排越前面。</p>
+      <div class="muted small mb-1" data-no-tip>佔分越高的章節排越前面。
+        {# 12-02 使用者：右邊原本的長條會被看成完成進度，說明寫進「?」 #}
+        <details class="target-heading-help" data-info-tip style="display:inline-block">
+          <summary class="info-tip__btn" aria-label="右邊的「佔 %」是什麼" title="右邊的「佔 %」是什麼"><span aria-hidden="true">?</span></summary>
+          <div class="info-tip__body"><p>右邊的「佔 30%」是<b>這一章在這個校系簡章裡佔分多少</b>，不是你完成了多少。好幾章寫同一個項目（例如都「算在『學習能力』裡」）時，是這幾章<b>合起來</b>佔 30%，不是每章各 30%。「此校系未列加權」是簡章沒有替這一章配分，但仍可放進備審。</p></div>
+        </details>
+      </div>
       <ol class="toc" data-toc-bars>
         {% for chapter in chapters %}
         <li><span>{{ chapter.title }} <span class="mono">原 {{ chapter.code }}</span></span>{# 12-02 使用者：這條線看起來像「完成進度」，自傳還沒寫卻有長條。改成文字寫佔分與算在哪一項 #}{% if chapter.weight %}<span class="toc__weight" data-toc-weight>佔 {{ chapter.weight }}%{% if chapter.weight_item and chapter.weight_item != chapter.title %}<small>算在「{{ chapter.weight_item }}」裡</small>{% endif %}</span>{% else %}<span class="mono">{{ "固定章節" if chapter.code in ("01", "02") else "此校系未列加權" }}</span>{% endif %}{% if chapter.evidence %}<ul class="toc__evidence">{% for item in chapter.evidence %}<li>{{ item.name }}</li>{% endfor %}</ul>{% endif %}</li>

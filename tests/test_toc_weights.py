@@ -30,3 +30,13 @@ def test_template_shows_weight_as_text_not_bar():
     from pathlib import Path
     html = (Path(__file__).resolve().parents[1] / "app" / "templates" / "student_gap.html").read_text(encoding="utf-8")
     assert "toc__bar" not in html and "data-toc-weight" in html and "算在「" in html
+
+
+def test_count_and_weight_explanations_are_in_question_marks():
+    """12-02 使用者：括號數字是校系數、「佔 %」不是完成進度，這兩句要寫進「?」。"""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "app" / "templates"
+    explorer = (root / "partials" / "target_explorer.html").read_text(encoding="utf-8")
+    gap = (root / "student_gap.html").read_text(encoding="utf-8")
+    assert "target-filter__help" in explorer and "校系數</b>，不是學校數" in explorer
+    assert "不是你完成了多少" in gap and "data-info-tip" in gap

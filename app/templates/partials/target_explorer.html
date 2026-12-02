@@ -68,6 +68,11 @@
     {% endif %}
     <details class="target-filter__advanced"{% if has_filter and not search_query %} open{% endif %}>
       <summary>進階篩選</summary>
+      {# 12-02 使用者：「北部（43）」「中國科技大學（2）」括號裡的數字會被看成學校數，寫進「?」 #}
+      <details class="target-heading-help target-filter__help" data-info-tip>
+        <summary class="info-tip__btn" aria-label="選單括號裡的數字是什麼" title="選單括號裡的數字是什麼"><span aria-hidden="true">?</span></summary>
+        <div class="info-tip__body"><p>選單括號裡的數字是<b>符合目前條件的校系數</b>，不是學校數。例如「北部（43）」是北部有 43 個校系；「中國科技大學（2）」是這所學校有 2 個校系。同一個選單各項加起來，等於上一層的數字。</p></div>
+      </details>
       <div class="target-filter__menus">
       {% if regions %}
       <label>地區
