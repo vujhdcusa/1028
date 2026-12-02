@@ -186,6 +186,17 @@ ACTION_LABELS = {
     "user.backup_email_request": "申請設定備用信箱",
     "user.backup_email_verify": "驗證備用信箱",
     "user.google_auto_create": "Google 登入自動建立帳號",
+    # 忘記密碼（2026-12-02，app/services/password_reset.py）
+    "password_reset.request": "忘記密碼申請（沒有寄出）",
+    "password_reset.code_sent": "忘記密碼驗證碼寄出",
+    "password_reset.admin_blocked": "管理員帳號申請忘記密碼（不開放，沒有寄出）",
+    "password_reset.limited": "忘記密碼寄送次數超過上限",
+    "password_reset.code_wrong": "忘記密碼驗證碼輸入錯誤",
+    "password_reset.code_locked": "忘記密碼驗證碼輸錯太多次作廢",
+    "password_reset.code_expired": "忘記密碼驗證碼過期",
+    "password_reset.code_ok": "忘記密碼驗證碼正確",
+    "password_reset.done": "用忘記密碼重設密碼",
+    "password_reset.notice_sent": "寄出密碼已變更通知",
 }
 
 

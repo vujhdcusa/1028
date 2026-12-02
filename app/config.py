@@ -67,6 +67,15 @@ class Config:
     MAIL_TIMEOUT = int(os.getenv("MAIL_TIMEOUT", "10"))
     # 備審打包寄到信箱時，附件超過這個大小（MB）就只寄下載連結（要登入才能下載）
     MAIL_MAX_ATTACHMENT_MB = float(os.getenv("MAIL_MAX_ATTACHMENT_MB", "15"))
+    # 忘記密碼（2026-12-02，app/services/password_reset.py）
+    # PASSWORD_RESET_DEMO_OUTBOX=1：展示模式，不真的寄信，把信寫成檔案到 instance/password_reset_outbox/（含驗證碼）。
+    #   預設關閉；**公開站不能開**（任何人都能申請，檔案裡有驗證碼）：scripts/run_public_demo.py 會強制關掉，
+    #   FLASK_ENV=production 時程式也一律當作關閉。
+    PASSWORD_RESET_DEMO_OUTBOX = os.getenv("PASSWORD_RESET_DEMO_OUTBOX", "").strip().lower() in ("1", "true", "yes", "on")
+    PASSWORD_RESET_OUTBOX_DIR = os.getenv("PASSWORD_RESET_OUTBOX_DIR", "")  # 空白＝instance/password_reset_outbox
+    # 展示站（有 Demo 快速登入）預設不真的寄驗證碼信：展示資料庫的老師信箱是真的（instance/teacher_emails.csv），
+    # 外面的人輸入老師帳號就會寄信打擾老師。要在展示站實測真的寄信，在 .env 設 PASSWORD_RESET_REAL_MAIL_ON_DEMO=1。
+    PASSWORD_RESET_REAL_MAIL_ON_DEMO = os.getenv("PASSWORD_RESET_REAL_MAIL_ON_DEMO", "").strip().lower() in ("1", "true", "yes", "on")
     UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "instance/uploads")
     # 證明書科章（2026-11-30）：空白＝instance/seals/dept-seal.png；只放本機、不進版本控制（2026-11-30 使用者確認專題可使用科章）
     CERT_SEAL_PATH = os.getenv("CERT_SEAL_PATH", "")
