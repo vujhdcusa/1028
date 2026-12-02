@@ -69,7 +69,7 @@ def test_both_switches_are_hidden_when_saved_off_and_listed_on_admin_page(app):
     client = login(app, "adm")
     html = page(client, "/admin/feature-switches")
     # 11-28：效果開關反過來顯示（開啟＝有動畫），預設關閉的是獎狀、雙重驗證與新版版面（11-28 新增）
-    assert html.count('role="switch" aria-checked="false"') == 3
+    assert html.count('role="switch" aria-checked="false"') == 4  # 12-02 加「學生可用自己的 Gemini 金鑰寫自傳」，預設也是關
     assert "新版版面：目前關閉，按一下開啟" in html
     assert "電子獎狀：目前關閉，按一下開啟" in html and "雙重驗證（六位數驗證碼）：目前關閉，按一下開啟" in html
     assert 'href="/admin/feature-switches"' in page(client, "/admin/dashboard")  # 側欄「系統設定」看得到

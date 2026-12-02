@@ -4973,6 +4973,12 @@ def _send_checklist(draft, review, paragraph_reviews, comment_threads, pending_s
             "problems": sum(1 for item in items if not item["ok"])}
 
 
+def _own_gemini_key_on():
+    """管理員有沒有開「學生可用自己的 Gemini 金鑰寫自傳」（12-02 使用者：這一格收在管理員裡面，預設關）。"""
+    from app.services import feature_switches
+    return feature_switches.is_enabled("own_gemini_key")
+
+
 def _render_autobiography(user, program, targets, error=None, answers=None, status=503, stale=None):
     """stale：用舊頁面存檔被擋下時，顯示最新版，並把沒存到的文字列出來（不讓學生白打）。"""
     draft = autobiography_service.latest_draft(user, program) if program else None
@@ -5050,6 +5056,7 @@ def _render_autobiography(user, program, targets, error=None, answers=None, stat
         strength_inventory=autobiography_service.strength_inventory(user, program),
         school_turns=ai_quota_service.remaining(user) if ai_ready() and not autobiography_service.ollama_ready() else None,
         # 11-27：「AI 設定」裡任一家 AI 都算有接上（不只 Gemini 與自傳專用的 Ollama）
+        own_key_on=_own_gemini_key_on(),
         ai_draft_on=(ai_ready() or autobiography_service.ollama_ready() or gateway_ai_ready())
         and ai_catalog_enabled("autobiography_draft"),
         review_note=student_rules.review_open_note(user),
@@ -5348,7 +5355,10 @@ def autobiography_generate():
         if problem:
             return _render_autobiography(user, program, targets, error=problem, answers=answers, status=400)
     # 學生自己的金鑰：只放在這個函式的變數裡用一次，不存資料庫、不放 session、不放網址
-    own_key = "" if current_app.config.get("LOCAL_DEMO_MODE") else request.form.get("own_api_key", "").strip() or None
+    # 12-02：管理員的功能開關「學生可用自己的 Gemini 金鑰寫自傳」關著時（預設），送來的金鑰一律不採用
+    from app.services import feature_switches
+    own_key = ("" if current_app.config.get("LOCAL_DEMO_MODE") or not feature_switches.is_enabled("own_gemini_key")
+               else request.form.get("own_api_key", "").strip() or None)
     used_own_key = bool(own_key)
     try:
         # 學校金鑰每人每天有次數限制；先扣，AI 失敗時 rollback 就會退回

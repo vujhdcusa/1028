@@ -97,3 +97,50 @@ def test_student_with_draft_sees_one_click_button_and_old_version_is_kept(app):
         drafts = LearningProfileOutput.query.order_by(LearningProfileOutput.id).all()
         assert len(drafts) == 2 and drafts[0].content_json["start_mode"] == "blank"
         assert drafts[1].content_json["start_mode"] == "auto" and drafts[1].content_json["version"] == 2
+
+
+def _turn_off_own_key(app):
+    from app.extensions import db
+    from app.models import SystemSetting
+    with app.app_context():
+        SystemSetting.query.filter_by(key="show_own_gemini_key").delete()
+        db.session.commit()
+
+
+def test_own_key_field_is_hidden_until_admin_turns_it_on(app):
+    """12-02：「用自己的 Gemini 金鑰」收在管理員的功能開關裡，預設學生看不到。"""
+    client = login(app)
+    choose_target(app, client)
+    url = f"/student/autobiography?program_id={program(app)}"
+    assert 'name="own_api_key"' in client.get(url).get_data(as_text=True)  # 測試環境預先開著
+    _turn_off_own_key(app)
+    html = client.get(url).get_data(as_text=True)
+    assert 'name="own_api_key"' not in html and "用自己的金鑰不限次數" not in html
+
+
+def test_posted_own_key_is_ignored_when_switch_is_off(app, monkeypatch):
+    from app.services import autobiography_service
+    from tests.test_autobiography import ANSWERS
+    seen = {}
+    original = autobiography_service.generate_draft
+
+    def spy(student, prog, answers, generate=None, api_key=None, auto=False):
+        seen["api_key"] = api_key
+        return original(student, prog, answers, generate=generate, api_key=None, auto=auto)
+
+    monkeypatch.setattr(autobiography_service, "generate_draft", spy)
+    client = login(app)
+    choose_target(app, client)
+    _turn_off_own_key(app)
+    response = client.post("/student/autobiography/generate",
+                           data={"program_id": program(app), "own_api_key": "should-not-be-used", **ANSWERS})
+    assert response.status_code == 302 and "used_own_key" not in response.headers["Location"]
+    assert not seen["api_key"]
+
+
+def test_own_key_switch_is_off_by_default(app):
+    from app.services import feature_switches
+    assert "own_gemini_key" in feature_switches.SWITCHES
+    _turn_off_own_key(app)
+    with app.app_context():
+        assert feature_switches.is_enabled("own_gemini_key") is False
