@@ -2674,7 +2674,9 @@ def matching_detail(program_id):
 def schedule():
     """招生時程：二技技優甄審的全國日程，以及每個目標校系該看哪裡。"""
     user = get_current_user()
-    targets = StudentTarget.query.filter_by(student_id=user.id).order_by(StudentTarget.selected_at).all()
+    # 12-02：只列志願序（照志願順序），和同一頁的月曆、.ics 行事曆一致；收藏的校系不列
+    from app.services import target_preferences
+    targets = [row for row, _rank in target_preferences.display_rows(user)]
     school_links = load_school_links()
     from app.services import calendar_feed
     calendar_url = url_for("student.calendar_ics", token=calendar_feed.commit_token(user), _external=True)
