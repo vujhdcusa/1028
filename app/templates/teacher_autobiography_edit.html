@@ -346,15 +346,32 @@
           </form>
           {% endif %}
 
-          <!-- 浮動選取操作列（Popover） -->
+          <!-- 浮動選取操作列（Popover）
+               12-02 修正：改成橫排、放在選取範圍上方（放不下才放下方），不再蓋住選取的字；
+               按鈕顏色用下面的變數，深淺兩種模式字色與底色對比都至少 4.5:1。 -->
+          <style>
+            #text-popover {
+              --bio-pop-suggest-bg: #2f6672; --bio-pop-suggest-fg: #ffffff;
+              --bio-pop-ai-bg: #3b5998; --bio-pop-ai-fg: #ffffff;
+              --bio-pop-comment-bg: #fffdf8; --bio-pop-comment-fg: #2b2622; --bio-pop-comment-line: #2f6672;
+              flex-direction: row; flex-wrap: wrap; max-width: calc(100vw - 16px); box-sizing: border-box;
+              -webkit-user-select: none; user-select: none;
+            }
+            html[data-theme="dark"] #text-popover {
+              --bio-pop-suggest-bg: #7cb8c4; --bio-pop-suggest-fg: #171411;
+              --bio-pop-ai-bg: #a9bdf0; --bio-pop-ai-fg: #171411;
+              --bio-pop-comment-bg: #28231e; --bio-pop-comment-fg: #ece3d6; --bio-pop-comment-line: #7cb8c4;
+            }
+            #text-popover .button { min-height: 44px; padding: 0 12px; white-space: nowrap; }
+            #text-popover #popover-btn-suggest { background: var(--bio-pop-suggest-bg); border-color: var(--bio-pop-suggest-bg); color: var(--bio-pop-suggest-fg); }
+            #text-popover #popover-btn-ai-rewrite { background: var(--bio-pop-ai-bg); border-color: var(--bio-pop-ai-bg); color: var(--bio-pop-ai-fg); }
+            #text-popover #popover-btn-comment { background: var(--bio-pop-comment-bg); border: 1px solid var(--bio-pop-comment-line); color: var(--bio-pop-comment-fg); }
+          </style>
           <div id="text-popover" class="teacher-selection-popover" style="display:none;" role="toolbar"
             aria-label="選取操作">
-            <button type="button" class="button button--small button--accent" id="popover-btn-suggest"
-              style="min-height:44px; padding:0 12px;">建議修改</button>
-            {% if teacher_can("bio_ai") %}<button type="button" class="button button--small button--accent" id="popover-btn-ai-rewrite"
-              style="min-height:44px; padding:0 12px; background:var(--theme, #3b5998);">小助手幫我改</button>{% endif %}
-            <button type="button" class="button button--small button--line" id="popover-btn-comment"
-              style="min-height:44px; padding:0 12px;">加上註解</button>
+            <button type="button" class="button button--small button--accent" id="popover-btn-suggest">建議修改</button>
+            {% if teacher_can("bio_ai") %}<button type="button" class="button button--small button--accent" id="popover-btn-ai-rewrite">小助手幫我改</button>{% endif %}
+            <button type="button" class="button button--small button--line" id="popover-btn-comment">加上註解</button>
           </div>
 
           <!-- 彈出輸入對話框（建議修改） -->
@@ -463,10 +480,59 @@
           text: ""
         };
 
+        // 12-02 修正抖動：原本每次 selectionchange（拖曳時每移動一點就觸發）都把工具列放到選取處，
+        // 工具列跑到滑鼠底下 → 選取被延伸進工具列而失效 → 工具列隱藏 → 滑鼠又回到字上 → 又出現，一直循環。
+        // 現在拖曳中（滑鼠按著）不顯示，放開後才定位；鍵盤或手機調整選取則稍等一下再定位。
+        var pointerSelecting = false;
+        var popoverTimer = 0;
+        function schedulePopover() {
+          clearTimeout(popoverTimer);
+          popoverTimer = setTimeout(updatePopover, 120);
+        }
+        if (popover) {
+          // 按工具列的按鈕時不要把選取清掉
+          popover.addEventListener("mousedown", function (e) { e.preventDefault(); });
+        }
+        document.addEventListener("pointerdown", function (e) {
+          if (popover && popover.contains(e.target)) return;
+          pointerSelecting = true;
+          clearTimeout(popoverTimer);
+          if (popover && !(sugDialog && sugDialog.open)) popover.style.display = "none";
+        });
+        function endPointerSelect() {
+          if (!pointerSelecting) return;
+          pointerSelecting = false;
+          schedulePopover();
+        }
+        document.addEventListener("pointerup", endPointerSelect);
+        document.addEventListener("pointercancel", endPointerSelect);
         document.addEventListener("selectionchange", function () {
+          if (pointerSelecting) return; // 拖曳中不動工具列
+          schedulePopover();
+        });
+
+        // 工具列放在選取範圍上方置中；上方被頂端列擋住或超出畫面就放下方，左右不超出畫面
+        function placePopover(rect) {
+          popover.style.visibility = "hidden";
+          popover.style.display = "flex";
+          var w = popover.offsetWidth, h = popover.offsetHeight, gap = 8;
+          var vw = document.documentElement.clientWidth;
+          var head = document.querySelector(".masthead");
+          var minTop = head && getComputedStyle(head).position === "sticky" ? head.getBoundingClientRect().bottom + gap : gap;
+          var top = rect.top - h - gap;
+          if (top < minTop) top = rect.bottom + gap;
+          if (top + h > window.innerHeight - gap && rect.top - h - gap < minTop) top = minTop; // 選很長一段：上下都放不下，貼在畫面上緣
+          var left = rect.left + rect.width / 2 - w / 2;
+          left = Math.max(gap, Math.min(left, vw - w - gap));
+          popover.style.top = Math.round(window.scrollY + top) + "px";
+          popover.style.left = Math.round(window.scrollX + left) + "px";
+          popover.style.visibility = "";
+        }
+
+        function updatePopover() {
           var sel = window.getSelection();
           if (!sel || sel.isCollapsed || !sel.rangeCount) {
-            if (popover && !sugDialog.open) popover.style.display = "none";
+            if (popover && !(sugDialog && sugDialog.open)) popover.style.display = "none";
             return;
           }
 
@@ -504,13 +570,8 @@
             text: text
           };
 
-          var rect = range.getBoundingClientRect();
-          if (popover) {
-            popover.style.display = "flex";
-            popover.style.top = (window.scrollY + rect.top - 44) + "px";
-            popover.style.left = (window.scrollX + rect.left) + "px";
-          }
-        });
+          if (popover) placePopover(range.getBoundingClientRect());
+        }
 
         // 點擊「建議修改」
         var btnSug = document.getElementById("popover-btn-suggest");
@@ -572,7 +633,14 @@
         if (btnComm) {
           btnComm.addEventListener("click", function () {
             if (popover) popover.style.display = "none";
-            var formInput = document.querySelector('textarea[form="cform-new-' + currentSelection.paragraph + '"]');
+            // 同一段的註解框在頁面上有兩份（段落下方那份依版面隱藏、右側那份收在摺疊區），
+            // 要找看得到的那一份，收合的就先展開，不然按了沒反應
+            var formInput = Array.prototype.filter.call(
+              document.querySelectorAll('textarea[form="cform-new-' + currentSelection.paragraph + '"]'),
+              function (t) { return t.getClientRects().length > 0; }
+            )[0];
+            var foldBox = formInput && formInput.closest("details");
+            if (foldBox && !foldBox.open) foldBox.open = true;
             if (formInput) {
               formInput.value = "針對「" + currentSelection.text + "」：";
               formInput.scrollIntoView({ behavior: "smooth", block: "center" });
