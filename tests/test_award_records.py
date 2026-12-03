@@ -57,7 +57,8 @@ def test_ai_category_is_used_only_when_rules_do_not_match():
         {"date": "2025/06/11", "name": "嘉獎", "count": 1, "reason": "1132其他", "category": "不存在"},
     ])
 
-    assert [row["category"] for row in draft["rows"]] == ["activity", "service", ""]
+    # 12-03 使用者：規則和 AI 都判斷不出來的列，不再留「請選擇」，直接預選「獎狀」（頁面本來就說沒選的先放獎狀）
+    assert [row["category"] for row in draft["rows"]] == ["activity", "service", "award"]
 
 
 def _upload(client, name="award.pdf"):
@@ -538,3 +539,25 @@ def test_confirm_rejects_text_in_year_and_semester_with_chinese_message(tmp_path
     assert message in page and "某事由" in page
     with app.app_context():
         assert Portfolio.query.count() == 0
+
+
+def test_semester_is_found_inside_the_reason_or_from_the_date():
+    """12-03 使用者：獎懲匯入有幾筆判斷不出來（學期代號不在最前面、或事由沒寫學期）。"""
+    assert service.parse_semester("參加111(1)通識中心健康人文書院-詩與畫的依戀創作競賽", "2022/12/25") == (111, 1)
+    assert service.parse_semester("本學年1112學期升旗全勤(個人)") == (111, 2)
+    assert service.parse_semester("協助活動", "2023/05/30") == (111, 2)   # 2～7 月是下學期
+    assert service.parse_semester("協助活動", "2023/01/10") == (111, 1)   # 1 月還在上學期
+    assert service.parse_semester("協助活動", "2023/10/02") == (112, 1)   # 8 月起是新學年度上學期
+    assert service.parse_semester("2021全國技藝競賽獲得佳作", "2021/11/03") == (110, 1)  # 西元年不當成學期代號
+    assert service.parse_semester("協助活動", "看不懂的日期") == (None, None)
+
+
+def test_unknown_reason_is_preselected_as_award_and_attendance_stays_unchecked():
+    draft = service.build_draft([
+        {"date": "2023/05/30", "name": "小功", "count": 1, "reason": "1112學期升旗全勤(個人)"},
+        {"date": "2022/12/25", "name": "嘉獎", "count": 1, "reason": "參加111(1)通識中心健康人文書院-詩與畫的依戀創作競賽"},
+    ])["rows"]
+    attendance, contest = draft
+    assert attendance["category"] == "award" and attendance["include"] is False   # 不再是「請選擇」，仍預設不勾
+    assert (attendance["school_year"], attendance["semester"]) == (111, 2)
+    assert contest["category"] == "competition" and (contest["school_year"], contest["semester"]) == (111, 1)

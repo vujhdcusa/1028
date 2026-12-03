@@ -79,14 +79,32 @@ def is_default_off(reason):
 
 
 # 功能 S-06、S-07｜共用程式
-def parse_semester(reason):
-    """「1141學期…」「111(1)…」「111（1）…」「111-1…」→ (114, 1)；讀不到回傳 (None, None)。"""
-    match = re.match(r"\s*(\d{3})([12])", reason or "")  # 1141學期…
+def parse_semester(reason, date=None):
+    """「1141學期…」「111(1)…」「111（1）…」「111-1…」→ (114, 1)。
+
+    12-03 使用者：有幾筆判斷不出來。學期代號不一定在最前面（例如「參加111(1)通識中心…」），所以開頭比不到再往句子裡找；
+    事由完全沒寫學期時，用獎懲日期推：8 月到隔年 1 月是上學期、2 月到 7 月是下學期。都讀不到才回傳 (None, None)。
+    """
+    text = reason or ""
+    match = re.match(r"\s*(\d{3})([12])", text)  # 1141學期…
     if not match:
-        match = re.match(r"\s*(\d{3})\s*[(（\-－]\s*([12])\s*[)）]?", reason or "")  # 111(1)、111-1
+        match = re.match(r"\s*(\d{3})\s*[(（\-－]\s*([12])\s*[)）]?", text)  # 111(1)、111-1
     if not match:
-        return None, None
-    return int(match.group(1)), int(match.group(2))
+        match = (re.search(r"(?<!\d)(\d{3})\s*[(（]\s*([12])\s*[)）]", text)      # …111(1)…
+                 or re.search(r"(?<!\d)(\d{3})([12])學期", text)                 # …1112學期…
+                 or re.search(r"(?<!\d)(\d{3})\s*[\-－]\s*([12])(?!\d)", text))  # …111-1…
+    if match and 90 <= int(match.group(1)) <= 150:  # 民國學年度的合理範圍；「2021全國競賽」這種西元年不算
+        return int(match.group(1)), int(match.group(2))
+    day = re.match(r"\s*(\d{4})[/.-](\d{1,2})[/.-]\d{1,2}", date or "")
+    if day:
+        year, month = int(day.group(1)), int(day.group(2))
+        if 1 <= month <= 12 and year > 1911:
+            if month >= 8:
+                return year - 1911, 1      # 8～12 月：這個學年度的上學期
+            if month == 1:
+                return year - 1912, 1      # 1 月還在上學期
+            return year - 1912, 2          # 2～7 月：下學期
+    return None, None
 
 
 # 功能 S-06、S-07｜共用程式
@@ -135,7 +153,7 @@ def build_draft(rows, warnings=None):
             continue
         date = (row.get("date") or "").strip()
         count = row.get("count") or 1
-        school_year, semester = parse_semester(reason)
+        school_year, semester = parse_semester(reason, date)
 
         if name not in rewards:
             # 懲處：照實保存（含銷過欄原文），不進活動與經歷
@@ -151,6 +169,10 @@ def build_draft(rows, warnings=None):
 
         ai_category = row.get("category")
         category = classify(reason) or (ai_category if ai_category in AWARD_CATEGORIES else "")
+        if not category and "award" in AWARD_CATEGORIES:
+            # 12-03 使用者：判斷不出來的列原本顯示「請選擇」，看起來像壞掉。頁面本來就說「沒選的先放在獎狀」，
+            # 所以直接預選「獎狀」，學生可以改；全勤那類仍然預設不勾選。
+            category = "award"
         draft.append({
             "key": record_key("reward", date, name, count, reason),
             "reason": reason,
