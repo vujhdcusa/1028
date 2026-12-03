@@ -45,6 +45,14 @@ html.rz-zoom-on .rz-layout > .rz-side { z-index: 85 !important; top: 64px !impor
   .rz-zoom-bar a.rz-zoom-leave, .rz-zoom-bar a.rz-zoom-leave:visited { order: -1; margin-right: auto; background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .8); }
 }
 
+/* 12-03：全頁工具列多了「存雲端」，手機寬度（到 360）放不下五顆，縮小間距、「離開」只留箭頭 */
+@media (max-width: 479px) {
+  .rz-zoom-bar { gap: 4px; padding: 0 8px; }
+  .rz-zoom-done { padding: 0 .5rem; font-size: 13px; }
+  .rz-zoom-leave__text { display: none; }
+  .rz-zoom-bar a.rz-zoom-leave { min-width: 44px; justify-content: center; }
+}
+
 /* 12-01 使用者：「退出全頁」手機也看得到；右下角「－ 100% ＋」縮放按鈕 */
 .rz-zoom-bar .rz-zoom-exit { display: inline-flex; align-items: center; }
 .rz-zoom-steps[hidden] { display: none !important; }

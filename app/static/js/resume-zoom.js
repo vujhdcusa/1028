@@ -31,11 +31,14 @@
   // 2026-12-01 使用者：「切成三步很麻煩」——窄畫面一進來就是放大編輯，工具列直接放「儲存草稿」「下載 Word」（在表單裡，照原本的送出流程）；
   // 「完成」只在寬畫面出現（窄畫面沒有三步可以回去）。專五唯讀、專四前試填沒有「儲存草稿」。
   var canSave = !!form.querySelector('button[name="action"][value="save"]');
+  var canCloud = !!form.querySelector('button[name="action"][value="cloud"]');
   var hintText = canSave ? "兩指張開放大、捏合縮小；連點兩下回到一頁寬" : "這裡不會存檔，可以下載 Word 看看；兩指可縮放";
   bar.innerHTML = '<span class="rz-zoom-bar__hint" data-rz-zoom-hint>' + hintText + '</span>' +
     (canSave ? '<button type="submit" class="rz-zoom-done rz-zoom-phone" name="action" value="save">儲存草稿</button>' : '') +
+    // 12-03 使用者：「雲端可以登入，但是實習履歷上傳的按鈕勒」——窄畫面一進來就是全頁，原本的「存到我的雲端」被蓋住，這裡補一顆
+    (canCloud ? '<button type="submit" class="rz-zoom-done rz-zoom-phone" name="action" value="cloud" title="做好的 Word 存到你自己的雲端硬碟資料夾">存雲端</button>' : '') +
     '<button type="submit" class="rz-zoom-done rz-zoom-phone" name="action" value="download">下載 Word</button>' +
-    '<a class="rz-zoom-done rz-zoom-phone rz-zoom-leave" href="/student/dashboard" data-rz-zoom-leave>← 離開</a>' +
+    '<a class="rz-zoom-done rz-zoom-phone rz-zoom-leave" href="/student/dashboard" data-rz-zoom-leave aria-label="離開實習履歷">←<span class="rz-zoom-leave__text">&nbsp;離開</span></a>' +
     // 12-01 使用者：「像備審一樣有退出全頁預覽、也有打開的功能」→ 手機也看得到「退出全頁」，退出後用紙上方的「放大編輯」再打開
     '<button type="button" class="rz-zoom-done rz-zoom-exit" data-rz-zoom-exit>退出全頁</button>';
   layout.appendChild(bar);

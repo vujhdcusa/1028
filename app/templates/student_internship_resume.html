@@ -88,9 +88,9 @@
   </form>
   <form method="post" action="{{ url_for('student.internship_resume') }}" class="resume-form rz" data-resume-form data-import-url="{{ url_for('student.internship_resume_import', document_id=0) }}" data-evidence-import-url="{{ url_for('student.autobiography_import_evidence', evidence_id=0) }}" data-family-url="{{ url_for('student.internship_resume_family') }}" data-bio-generate-url="{{ url_for('student.internship_resume_bio_generate') }}" data-upload-url="{{ url_for('student.autobiography_image_upload') }}" data-pdf-url="{{ url_for('student.internship_resume_pdf') }}" data-view-url="{{ url_for('student.autobiography_image', student_id=user.id, image_id='IMAGE_ID') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {% if cloud_state == "drive" %}<p class="notice" role="status">已把這一份實習履歷（Word）存到你的 Google 雲端硬碟。</p>
-    {% elif cloud_state == "local" %}<p class="notice notice--warn" role="status">你的 Google 雲端硬碟還沒連線，這一份先存在系統裡（本機）。連線後再按一次「存到我的雲端」就會存到雲端硬碟。</p>
-    {% elif cloud_state == "fail" %}<p class="alert" role="alert">這次沒存成功，草稿還在，請稍後再按一次。</p>{% endif %}
+    {% if cloud_state == "drive" %}<p class="notice" role="status" data-rz-msg>已把這一份實習履歷（Word）存到你的 Google 雲端硬碟。</p>
+    {% elif cloud_state == "local" %}<p class="notice notice--warn" role="status" data-rz-msg>你的 Google 雲端硬碟還沒連線，這一份先存在系統裡（本機）。連線後再按一次「存到我的雲端」就會存到雲端硬碟。</p>
+    {% elif cloud_state == "fail" %}<p class="alert" role="alert" data-rz-msg>這次沒存成功，草稿還在，請稍後再按一次。</p>{% endif %}
     {% if preview %}<p class="notice" role="status" data-resume-preview><span aria-hidden="true">🔒</span> <b>實習履歷在專四上學期才正式繳交。</b>現在可以先看看學校格式長什麼樣子：把右邊「我的資料」拖進去、下載 Word 看看。試填的內容不會存，也不會傳給導師{% if request.args.get("closed") %}（剛才的修改沒有存）{% endif %}。</p>
     {% endif %}
     {# 12-01 使用者：還沒到年級的學生在履歷上打字時，跳出視窗通知（打的內容不會存）；專五唯讀同理。js/resume-editor.js 第一次輸入時打開。 #}
