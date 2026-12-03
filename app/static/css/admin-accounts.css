@@ -16,6 +16,10 @@ body[data-page="admin-accounts"] .account-search select { width: 100%; max-width
 body[data-page="admin-accounts"] .account-toolbar__actions { display: flex; align-items: center; gap: 12px; position: relative; }
 
 /* 「新增帳號」「其他工具」「更多」共用：summary 長得像按鈕 */
+/* 12-03 使用者：帳號只有一兩筆（例如只看管理員）時，「新增帳號」「其他工具」「更多」彈出的面板被外框裁掉、只露出一小截。
+   原因：後台區塊共用規則 html[data-staff-ui] .work-panel { overflow-x: hidden !important }，橫向一隱藏，瀏覽器就把直向變成可捲動，
+   區塊很矮時面板超出的部分就看不到。這一頁的清單區塊改用 clip（一樣不會橫向撐破版面），直向照常顯示，面板才能蓋到區塊外面。 */
+html[data-staff-ui] body[data-page="admin-accounts"] #account-list.work-panel { overflow-x: clip !important; overflow-y: visible !important; }
 body[data-page="admin-accounts"] .account-pop { position: relative; }
 body[data-page="admin-accounts"] .account-pop > summary { list-style: none; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
 body[data-page="admin-accounts"] .account-pop > summary::-webkit-details-marker { display: none; }
