@@ -151,13 +151,13 @@
       {% set locked = account.username in locked_usernames %}
       {% set can_manage = account.id != user.id and not blocked %}
       {% set unlock_form %}<form method="post" action="{{ url_for('admin.unlock_login', user_id=account.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--quiet" type="submit">解除鎖定</button></form>{% endset %}
-      {% set reset_form %}<form method="post" action="{{ url_for('admin.reset_password', user_id=account.id) }}" data-ask="要重設 {{ account.display_name }}（{{ account.username }}）的密碼嗎？舊密碼會立刻失效，畫面會顯示一組臨時密碼。" data-confirm="要重設 {{ account.display_name }}（{{ account.username }}）的密碼嗎？舊密碼會立刻失效，畫面會顯示一組臨時密碼。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--quiet" type="submit" data-reset-password>重設密碼</button></form>{% endset %}
+      {% set reset_form %}<form method="post" action="{{ url_for('admin.reset_password', user_id=account.id) }}" data-reset-form data-reset-who="{{ account.display_name }}（{{ account.username }}）"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="new_password" value=""><button class="button button--quiet" type="submit" data-reset-password>重設密碼</button></form>{% endset %}
       {# 看得到的第一個動作：被鎖定就是「解除鎖定」，否則「重設密碼」；其他都在「更多」 #}
       {% set first = "unlock" if locked else ("reset" if can_manage else "") %}
       <li id="account-{{ account.id }}" class="account-row">
         <span class="work-list__index">{{ page_offset + loop.index }}</span>
         <div class="account-row__who"><strong>{{ account.display_name }}</strong>{% if account.id == primary_admin_id %} <b class="tag" data-primary-admin title="不能停用；其他人不能重設密碼；只有這個帳號能用系統維護">最高管理員</b>{% endif %}<span class="account-row__meta">{{ account.username }} · {{ {"student": "學生", "teacher": "導師", "staff": "科辦", "admin": "管理員" if account.id == primary_admin_id else "一般管理員"}.get(account.role, account.role) }}{% if account.job_title %} · <b data-job-title>{{ account.job_title }}</b>{% endif %}{% if account.role == "student" %} · {% if account.student_profile and account.student_profile.deferred_graduation %}<b class="tag tag--warn" data-deferred>延畢</b>{% if account.student_profile.class_name %} <b data-class-name>{{ account.student_profile.class_name }}</b>{% endif %}{% elif account.student_profile and account.student_profile.class_name %}<b data-class-name>{{ account.student_profile.class_name }}</b>{% else %}<b class="tag tag--warn">未填班級</b>{% endif %} · {% if account.student_profile and account.student_profile.admission_year %}{{ account.student_profile.admission_year }} 學年度入學{% else %}<b class="tag tag--warn">未填入學學年度</b>{% endif %}{% endif %}</span>
-          {% if reset_result and reset_result.user_id == account.id %}<p class="notice mt-1" role="status" data-reset-result>{% if reset_result.created %}已建立 {{ reset_result.name }}（{{ reset_result.username }}）的帳號。{% else %}已重設 {{ reset_result.name }}（{{ reset_result.username }}）的密碼。{% endif %}臨時密碼：<b data-temp-password style="font-size: 1.1em; letter-spacing: .05em;">{{ reset_result.password }}</b><br>這組密碼只顯示這一次，請當面或用學校信箱交給本人，並請對方登入後到「修改密碼」換掉。</p>{% endif %}
+          {% if reset_result and reset_result.user_id == account.id %}<p class="notice mt-1" role="status" data-reset-result>{% if reset_result.created %}已建立 {{ reset_result.name }}（{{ reset_result.username }}）的帳號。{% else %}已重設 {{ reset_result.name }}（{{ reset_result.username }}）的密碼。{% endif %}{% if reset_result.custom %}新密碼{% else %}臨時密碼{% endif %}：<b data-temp-password style="font-size: 1.1em; letter-spacing: .05em;">{{ reset_result.password }}</b><br>這組密碼只顯示這一次，請當面或用學校信箱交給本人，並請對方登入後到「修改密碼」換掉。</p>{% endif %}
         </div>
         {# 2026-11-26：狀態是純文字標示（不是按鈕），和右邊的操作按鈕分開 #}
         <span class="account-states"><span class="account-state account-state--{{ 'on' if account.is_active else 'off' }}" data-account-active-status>{{ "啟用中" if account.is_active else "已停用" }}</span>{% if show_two_factor %}<span class="account-state account-state--{{ 'ok' if account.two_factor_enabled else 'warn' }}" data-two-factor-status>{{ "雙重驗證已開" if account.two_factor_enabled else "雙重驗證未設定" }}</span>{% endif %}{% if locked %}<span class="tag tag--warn" data-login-locked>登入已鎖定</span>{% endif %}</span>
@@ -200,6 +200,16 @@
     {{ pager(page, pages, "admin.accounts", {"role": role or None, "q": q or None, "job_title": job_title or None, "class_name": class_name or None}, "#account-list") }}
   </section>
 </section>
+<script>
+  // 12-03：按「重設密碼」先跳輸入框，可以自己打新密碼；留空＝系統產生臨時密碼；按取消就不重設
+  document.querySelectorAll("form[data-reset-form]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      var typed = window.prompt("要重設 " + form.dataset.resetWho + " 的密碼，舊密碼會立刻失效。\n\n輸入新密碼（至少 10 個字元，要有英文字母和數字）；\n留空白直接按確定，系統會產生一組臨時密碼。", "");
+      if (typed === null) { event.preventDefault(); return; }
+      form.querySelector('input[name="new_password"]').value = typed.trim();
+    });
+  });
+</script>
 <script>
   // 「新增帳號」「其他工具」「更多」同時只開一個；按面板外面或 Esc 收起（不影響沒有 JavaScript 時的展開）
   (function () {

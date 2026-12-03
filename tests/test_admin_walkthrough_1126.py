@@ -51,6 +51,28 @@ def test_admin_resets_password_and_temp_password_works_once_shown():
         assert temp not in str(log.detail_json)
 
 
+def test_admin_can_type_new_password_when_resetting():
+    """12-03 使用者：重設密碼可以自己輸入；不合規則不改，留空照舊產生臨時密碼。"""
+    app = make_app()
+    client = login(app)
+    with app.app_context():
+        student_id = User.query.filter_by(username="199534901").one().id
+    assert client.post(f"/admin/accounts/{student_id}/reset-password", data={"new_password": "短1a"}).status_code == 302
+    page = client.get("/admin/accounts").get_data(as_text=True)
+    assert "沒有重設" in page and "data-temp-password" not in page
+    with app.app_context():
+        assert db.session.get(User, student_id).check_password("test-password-1")
+    client.post(f"/admin/accounts/{student_id}/reset-password", data={"new_password": "Kn-review-2026"})
+    page = client.get("/admin/accounts").get_data(as_text=True)
+    assert "新密碼：" in page and "Kn-review-2026" in page
+    # 輸入框的提示要寫成 \n（真的換行會讓整段程式語法錯誤、輸入框跳不出來）
+    assert "舊密碼會立刻失效。\\n\\n輸入新密碼" in page
+    with app.app_context():
+        assert db.session.get(User, student_id).check_password("Kn-review-2026")
+        log = AuditLog.query.filter_by(action="account.reset_password").one()
+        assert "Kn-review-2026" not in str(log.detail_json)
+
+
 def test_admin_cannot_reset_own_password_and_others_cannot_reset():
     app = make_app()
     with app.app_context():

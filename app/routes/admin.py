@@ -563,16 +563,25 @@ def reset_password(user_id):
     if account.id == actor.id:
         # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="自己的密碼請到右上角「修改密碼」更改。")
-    password = _temporary_password(account)
+    # 12-03 使用者：「這裡放上可以輸入密碼的部分」——管理員可以自己打新密碼（照一般密碼規則檢查）；留空照舊產生臨時密碼
+    custom = (request.form.get("new_password") or "").strip()
+    if custom:
+        from app.services import password_policy
+        problems = password_policy.check(custom, account)
+        if problems:
+            flash(f"沒有重設 {account.display_name}（{account.username}）的密碼：" + " ".join(problems), "error")
+            return redirect(url_for("admin.accounts", uid=account.id) + f"#account-{account.id}")  # 12-03：只列這個帳號，不然人在第 2 頁以後時結果看不到
+    password = custom or _temporary_password(account)
     account.set_password(password)
     if account.username in login_guard.locked_usernames():
         login_guard.unlock(actor, account)
-    audit_service.record(actor, "account.reset_password", "user", account.id, detail={"username": account.username})
+    audit_service.record(actor, "account.reset_password", "user", account.id,
+                         detail={"username": account.username, "custom": bool(custom)})  # 只記有沒有自訂，不記密碼
     # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     session["password_reset_result"] = {"user_id": account.id, "name": account.display_name,
-                                        "username": account.username, "password": password}
-    return redirect(url_for("admin.accounts") + f"#account-{account.id}")
+                                        "username": account.username, "password": password, "custom": bool(custom)}
+    return redirect(url_for("admin.accounts", uid=account.id) + f"#account-{account.id}")  # 12-03：只列這個帳號，不然人在第 2 頁以後時結果看不到
 
 
 # 此流程記錄人工核對信箱的結果，實際寄送要由寄信功能另行處理。
