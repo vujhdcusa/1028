@@ -64,6 +64,14 @@ DEMO_ACCOUNTS = [
      "name": "示範新同學", "note": "空白帳號，從頭示範"},
     {"role": "teacher", "label": "導師", "username": "teacher01", "password": DEMO_PASSWORD,
      "name": "陳導師", "note": "負責資管科三甲"},
+    # 12-03 使用者：報告時三位老師要能直接登入（帳號是 roster_seed 依名單順序建的 t_04、t_08、t_09；
+    # 導師班級由下面 _seed_report_advisors() 在重建資料庫時一併指派）
+    {"role": "teacher", "label": "導師", "username": "t_09", "password": DEMO_PASSWORD,
+     "name": "楊景琦", "note": "負責五資五孝"},
+    {"role": "teacher", "label": "導師", "username": "t_08", "password": DEMO_PASSWORD,
+     "name": "李栢松", "note": "負責五資五忠"},
+    {"role": "teacher", "label": "導師", "username": "t_04", "password": DEMO_PASSWORD,
+     "name": "彭賓鈺", "note": "負責五資五忠"},
     {"role": "staff", "label": "科辦主任", "username": "chief01", "password": DEMO_PASSWORD,
      "name": "陳主任", "note": "核准電子獎狀、核准表單上架"},
     {"role": "staff", "label": "科辦", "username": "staff01", "password": DEMO_PASSWORD,
@@ -82,6 +90,20 @@ DEMO_ACCOUNTS.append(
     {"role": "admin", "label": "管理者", "username": "admin",
      # 12-01 使用者：登入頁的「管理者」快速登入拿掉（公開網址也看得到帳號密碼）。管理員一律自己輸入密碼登入
      "password": None, "name": "系統管理者"})
+
+
+# 12-03 使用者在「導師班級指派」頁指派的三位老師（展示資料庫每次重開都重建，不寫在這裡重開就不見）
+REPORT_ADVISORS = (("楊景琦", "五資五孝", 111), ("李栢松", "五資五忠", 111), ("彭賓鈺", "五資五忠", 111))
+
+
+def _seed_report_advisors():
+    """替快速登入的三位老師指派班級；已經指派過的跳過。要在 roster_seed.seed() 之後呼叫。"""
+    for name, class_name, school_year in REPORT_ADVISORS:
+        teacher = User.query.filter_by(display_name=name, role="teacher").first()
+        if teacher and not ClassAdvisor.query.filter_by(teacher_id=teacher.id, class_name=class_name,
+                                                        school_year=school_year).first():
+            db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name=class_name, school_year=school_year))
+    db.session.commit()
 
 
 def local_admin_quick_password():
@@ -696,6 +718,7 @@ def main():
             from app.services import roster_seed  # 11-28 高峰名單：老師 21、科助 1、學生 376
             roster_seed.seed()
             _seed_roster_records()  # 12-01：名單學生補上假的成績與證照（只在展示站；roster_seed 不動）
+            _seed_report_advisors()  # 12-03：快速登入的三位老師重開後仍有班級
             _seed_agent_demo()  # 12-01 深度實測第 5 項：簡章 Agent 頁原本全部是 0，報告時沒有東西可以指
             mark_deferred_demo()
             kept = restore_admin_security(saved_admin)

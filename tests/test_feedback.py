@@ -149,3 +149,11 @@ def test_admin_dashboard_counts_unhandled_reports(app):
     with app.app_context(), app.test_request_context():
         from app.services.admin_todos import admin_todos
         assert next(t for t in admin_todos() if t["key"] == "feedback")["count"] == 0
+
+
+def test_only_admin_sees_link_to_all_reports_on_feedback_page(app):
+    # 12-03 使用者：管理員在回報頁找不到哪裡看大家送來的回報
+    admin_html = client_for(app, "fake-admin").get("/feedback").get_data(as_text=True)
+    assert 'data-feedback-admin-link' in admin_html and 'href="/admin/feedback"' in admin_html
+    for name in ("fake-stu", "fake-t"):
+        assert "data-feedback-admin-link" not in client_for(app, name).get("/feedback").get_data(as_text=True)
