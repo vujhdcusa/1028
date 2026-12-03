@@ -149,3 +149,34 @@ def test_login_log_counts_follow_search(app):
     client = login(app)
     html = client.get("/admin/login-logs?q=不存在的帳號zz").get_data(as_text=True)
     assert "沒有帳號含「不存在的帳號zz」的登入紀錄" in html
+
+
+# ---- 12-03 使用者：班級下拉多一項「沒有班級」，列出還沒排班的學生 ----
+
+def test_accounts_class_filter_lists_students_without_class(app):
+    with app.app_context():
+        for name, class_name, no in (("fc-stu3", None, "990000003"), ("fc-stu4", "", "990000004")):
+            user = User(username=name, display_name=f"測試無班級{name[-1]}", role="student")
+            user.set_password("pw-Test-1234")
+            db.session.add(user)
+            db.session.flush()
+            db.session.add(StudentProfile(user_id=user.id, student_no=no, class_name=class_name, admission_year=113))
+        db.session.commit()
+    client = login(app)
+    page = client.get("/admin/accounts?role=student").get_data(as_text=True)
+    assert re.search(r'<option value="__none__"[^>]*data-no-class-option[^>]*>沒有班級（2）</option>', page)
+    listed = client.get("/admin/accounts?role=student&class_name=__none__").get_data(as_text=True)
+    assert "測試無班級3" in listed and "測試無班級4" in listed
+    assert "測試學生一" not in listed and "測試學生二" not in listed
+    assert "班級已改回" not in flashes(listed)
+    assert re.search(r'<option value="__none__"[^>]*selected', listed)
+    # 沒選學生身分時這個值不成立，改回全部並說明，不會默默列出別的東西
+    other = client.get("/admin/accounts?role=teacher&class_name=__none__").get_data(as_text=True)
+    assert "測試導師甲" in other
+    # 每位學生「更多」裡的班級是下拉選單，只列現有班級（12-03 使用者：不用自己打字）
+    block = re.search(r'(?s)<form[^>]*data-student-class>.*?</form>', listed).group(0)
+    assert "data-student-class-select" in block and '<option value="五資三孝">五資三孝</option>' in block
+    assert 'placeholder="例如 資管科三甲"' not in listed
+    has_class = client.get("/admin/accounts?role=student&class_name=五資三孝").get_data(as_text=True)
+    assert '<option value="五資三孝" selected>五資三孝</option>' in re.search(
+        r'(?s)<form[^>]*data-student-class>.*?</form>', has_class).group(0)

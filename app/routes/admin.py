@@ -295,6 +295,7 @@ def toggle_match_filter(option_id):
 
 
 ACCOUNT_PAGE_SIZE = 20
+NO_CLASS_FILTER = "__none__"  # 帳號管理班級下拉的「沒有班級」（12-03）；不會和真的班級名稱撞到
 
 
 # ┌ 帳號管理
@@ -353,14 +354,22 @@ def accounts():
                 User.username.ilike(like), User.display_name.ilike(like), User.email.ilike(like),
                 StudentProfile.student_no.ilike(like), StudentProfile.class_name.ilike(like)))
         class_counts = dict(class_query.group_by(StudentProfile.class_name).all())
+    # 12-03 使用者：班級下拉多一項「沒有班級」，一次列出還沒排班的學生（Google 登入建立的帳號、延畢生），方便逐一填班級
+    no_class_count = 0
+    if role == "student":
+        no_class_count = _searched(User.query).filter(
+            User.role == "student",
+            ~User.id.in_(db.session.query(StudentProfile.user_id).filter(
+                StudentProfile.class_name.isnot(None), StudentProfile.class_name != ""))).count()
     parent_text = role_names.get(role, "全部身分") + (f"（搜尋「{q}」）" if q else "")
-    for value, allowed, label in ((job_title, title_counts, "職稱"), (class_name, class_counts, "班級")):
+    class_allowed = set(class_counts) | ({NO_CLASS_FILTER} if role == "student" else set())
+    for value, allowed, label in ((job_title, title_counts, "職稱"), (class_name, class_allowed, "班級")):
         _fixed, note = filter_guard.reconcile(value, set(allowed), label=label, parent_text=parent_text)
         if note:
             # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
             flash(note, "warning")
     job_title = job_title if job_title in title_counts else ""
-    class_name = class_name if class_name in class_counts else ""
+    class_name = class_name if class_name in class_allowed else ""
     listing = _searched(User.query)
     if uid:
         listing = listing.filter(User.id == uid)
@@ -368,7 +377,11 @@ def accounts():
         listing = listing.filter(User.role == role)
     if job_title:
         listing = listing.filter(User.job_title == job_title)
-    if class_name:
+    if class_name == NO_CLASS_FILTER:
+        listing = listing.filter(User.role == "student", ~User.id.in_(
+            db.session.query(StudentProfile.user_id).filter(
+                StudentProfile.class_name.isnot(None), StudentProfile.class_name != "")))
+    elif class_name:
         listing = listing.filter(User.id.in_(db.session.query(StudentProfile.user_id)
                                              .filter(StudentProfile.class_name == class_name)))
     total = listing.count()
@@ -394,6 +407,7 @@ def accounts():
         q=q, uid=uid, role=role, role_counts=role_counts, total=total, page=page, pages=pages,
         job_title=job_title, class_name=class_name, title_counts=title_counts, role_names=role_names,
         class_options=sorted(class_counts.items(), key=lambda item: filter_guard.class_grade_order(item[0])),
+        no_class_filter=NO_CLASS_FILTER, no_class_count=no_class_count,
         page_offset=(page - 1) * ACCOUNT_PAGE_SIZE,
         admission_import=session.pop("admission_import", None),
         staff_result=session.pop("staff_account_result", None),
