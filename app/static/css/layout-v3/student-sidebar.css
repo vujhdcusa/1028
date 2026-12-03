@@ -925,12 +925,8 @@ html[data-layout="v3"] body { display: flow-root; }
   html[data-layout="v3"] body:not(:is([data-page="student-autobiography"], [data-page="student-internship-resume"])) .assistant.as-v2:not(.is-open) > .assistant__toggle {
     display: none !important;
   }
-  /* 「問小助手」排在九宮格下面，佔一整列、橫的，手指好按 */
-  [data-layout="v3"] .v3-bubble--ask {
-    grid-column: 1 / -1; flex-direction: row; min-height: 52px; gap: 10px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
-    --fx: 0px; --fy: 70px; --lift: 0px;
-  }
-  [data-layout="v3"] .v3-bubble--ask .v3-bubble__dot { width: 34px; height: 34px; }
+  /* 12-03 使用者：「問小助手」不再佔一整列，縮成和其他格一樣大，排在第四列右邊（左邊是匯入學校獎懲、缺曠課） */
+  [data-layout="v3"] .v3-bubble--ask { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 }
 
 /* 11-30 指導老師：手機底部列只有圖示，看不出哪個回首頁；圖示下面加兩個字 */

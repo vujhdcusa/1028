@@ -71,9 +71,12 @@
   </a>
   {% endfor %}
   <a class="v3-bubble v3-bubble--all" role="menuitem" href="{{ url_for('student.my_data') }}" style="--c: #5F5E5A; --i: {{ bubbles|length }}; --col: 2; --row: 2;"><span class="v3-bubble__dot">{{ sicon("folder") }}</span><span class="v3-bubble__text">打開我的檔案</span></a>
+  {# 12-03 使用者：加「匯入學校獎懲」「缺曠課」（就是側欄「學校獎懲和缺曠」那兩頁），「問小助手」縮成和其他一樣大，三顆排第四列。 #}
+  <a class="v3-bubble" role="menuitem" href="{{ url_for('award.award_upload_page') }}" style="--c: #7A5AA6; --i: {{ bubbles|length + 1 }}; --col: 0; --row: 3;"><span class="v3-bubble__dot">{{ sicon("import") }}</span><span class="v3-bubble__text">匯入學校獎懲</span></a>
+  <a class="v3-bubble" role="menuitem" href="{{ url_for('attendance.records') }}" style="--c: #3F7F8C; --i: {{ bubbles|length + 2 }}; --col: 1; --row: 3;"><span class="v3-bubble__dot">{{ sicon("clock") }}</span><span class="v3-bubble__text">缺曠課</span></a>
   {# 11-30 W07：手機小助手不再另外浮一顆圓鈕，改從這裡叫出來（只在手機顯示；電腦版右下角的小助手不變）。
      頁面沒有小助手時由 student-sidebar.js 保持隱藏。 #}
-  <button type="button" class="v3-bubble v3-bubble--ask" role="menuitem" data-v3-ask hidden style="--c: #2f6672; --i: {{ bubbles|length + 1 }}; --col: 1; --row: 3;"><span class="v3-bubble__dot">{{ sicon("spark") }}</span><span class="v3-bubble__text">問小助手</span></button>
+  <button type="button" class="v3-bubble v3-bubble--ask" role="menuitem" data-v3-ask hidden style="--c: #2f6672; --i: {{ bubbles|length + 3 }}; --col: 2; --row: 3;"><span class="v3-bubble__dot">{{ sicon("spark") }}</span><span class="v3-bubble__text">問小助手</span></button>
 </div>
 <div class="v3-bubbles-scrim" data-v3-bubbles-scrim hidden></div>
 {# 換頁載入：頂端一條 3px 細進度線（11-29 使用者：原本的五年路線大卡片只在等超過 0.3 秒時才跳出來，看起來隨機出現、很礙眼；
