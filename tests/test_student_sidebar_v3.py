@@ -358,7 +358,7 @@ def test_bubbles_stay_inside_the_screen_on_desktop(browser, tmp_path):
         page.wait_for_timeout(900)
         # 11-30 W07：「問小助手」只在手機顯示，電腦版仍是九宮格
         boxes = page.evaluate("[...document.querySelectorAll('#v3-bubbles .v3-bubble')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()).map(r => [r.left, r.top, r.right, r.bottom])")
-        assert len(boxes) == 9
+        assert len(boxes) == 11  # 12-03：多了匯入學校獎懲、缺曠課
         assert all(l >= 0 and t >= 0 and r <= 1280 and b <= 720 for l, t, r, b in boxes), boxes
         # 背景蓋一層霧；省效能模式（data-perf="lite"）本來就會關掉模糊，只留霧色
         fog = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('.v3-bubbles-scrim')); return [s.backdropFilter, s.backgroundColor, document.documentElement.dataset.perf || ''] })()")

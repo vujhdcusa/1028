@@ -92,6 +92,31 @@
   border-block-start: 2px solid var(--register-line);
 }
 
+/* 12-03：一次核對多個學期時，最上面的學期清單（點了直接跳到那一筆） */
+.attendance-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .5rem;
+  padding: .5rem clamp(.55rem, 2vw, 1rem);
+  font-size: .875rem;
+}
+
+.attendance-jump a {
+  padding: .2rem .55rem;
+  border: 1px solid var(--register-line);
+  border-radius: .3rem;
+  background: var(--register-soft);
+  color: var(--register-total);
+  text-decoration: none;
+}
+
+.attendance-jump a:hover,
+.attendance-jump a:focus-visible { border-color: var(--register-blue); }
+
+.attendance-review { scroll-margin-top: 6rem; }
+.attendance-review:target .attendance-term { border-color: var(--register-blue); }
+
 .attendance-term,
 .attendance-hours {
   display: flex;
