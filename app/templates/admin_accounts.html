@@ -132,10 +132,11 @@
     {% endif %}
     {% if staff_result and staff_result.created %}<p class="notice mb-1" role="status">{{ staff_result.created }}</p>{% endif %}
 
+    {% set chief_picked = role == "staff" and job_title == chief_title %}
     {% set ns = namespace(opts=[("", "全部", role_counts.values()|sum, url_for("admin.accounts", q=q or None) ~ "#account-list")]) %}
-    {# 12-02 篩選連動：0 筆的身分不列（目前選的保留） #}{% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理員")] if role_counts.get(key, 0) or role == key %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.accounts", role=key, q=q or None) ~ "#account-list")] %}{% endfor %}
+    {# 12-02 篩選連動：0 筆的身分不列（目前選的保留） #}{% for key, name in [("student", "學生"), ("teacher", "導師"), ("staff", "科辦"), ("admin", "管理員")] if role_counts.get(key, 0) or role == key %}{% set ns.opts = ns.opts + [(key, name, role_counts.get(key, 0), url_for("admin.accounts", role=key, q=q or None) ~ "#account-list")] %}{# 12-03 使用者：科辦後面多一顆「主任」（科辦裡職稱是主任的），點了等於選科辦再選職稱主任 #}{% if key == "staff" and (chief_count or chief_picked) %}{% set ns.opts = ns.opts + [("chief", "主任", chief_count, url_for("admin.accounts", role="staff", job_title=chief_title, q=q or None) ~ "#account-list")] %}{% endif %}{% endfor %}
     <div class="account-filter-row" data-tour="在帳號清單修改班級、信箱或登入狀態。" data-tour-order="4">
-      {{ status_filter(ns.opts, role, "依角色篩選") }}
+      {{ status_filter(ns.opts, "chief" if chief_picked else role, "依角色篩選") }}
       <p class="small muted" data-account-total>符合 {{ total }} 筆，每頁 20 筆。停用後帳號無法登入，但資料會保留。</p>
     </div>
     {# 12-02：搜尋和身分一起篩出 0 筆時，說清楚是哪個條件造成、怎麼放寬 #}

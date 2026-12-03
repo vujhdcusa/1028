@@ -97,3 +97,32 @@ def test_admin_quiet_button_is_transparent_only_for_admin():
     assert '[data-ui="student-v2"][data-staff-ui="admin"] .button--quiet { background: transparent; }' in css
     # 其他角色的規則沒動
     assert '[data-ui="student-v2"] .button--quiet { background: var(--card);' in css
+
+
+# ---- 12-03 使用者：身分篩選多一顆「主任」 ----
+
+def test_accounts_role_filter_has_chief_button(app):
+    with app.app_context():
+        for name, title in (("pg-chief", "主任"), ("pg-assistant", "科助")):
+            person = User(username=name, display_name="測試" + title, role="staff", job_title=title)
+            person.set_password("pw-Test-1234")
+            db.session.add(person)
+        db.session.commit()
+    client = login(app)
+    html = client.get("/admin/accounts").get_data(as_text=True)
+    bar = html.split('aria-label="依角色篩選"')[1].split("</nav>")[0]
+    assert re.search(r"主任 <b>1</b>", bar)                       # 只算職稱是主任的
+    assert re.search(r"科辦 <b>3</b>", bar)                       # 科辦仍是全部科辦
+    assert bar.index("科辦 <b>") < bar.index("主任 <b>") < bar.index("管理員 <b>")
+    picked = client.get("/admin/accounts?role=staff&job_title=主任").get_data(as_text=True)
+    picked_bar = picked.split('aria-label="依角色篩選"')[1].split("</nav>")[0]
+    current = re.findall(r'is-current" href="[^"]*"[^>]*>([^<]+) <b>', picked_bar)
+    assert [name.strip() for name in current] == ["主任"]          # 只有「主任」亮，科辦不亮
+    assert "測試主任" in picked and "測試科助" not in picked.split('id="account-list"')[-1]
+
+
+def test_accounts_chief_button_hidden_when_no_chief(app):
+    client = login(app)
+    html = client.get("/admin/accounts").get_data(as_text=True)
+    bar = html.split('aria-label="依角色篩選"')[1].split("</nav>")[0]
+    assert "主任 <b>" not in bar                                   # 0 筆不列，和其他身分一致

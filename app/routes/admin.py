@@ -48,6 +48,8 @@ from app.services import admission_agent_service as agent
 from app.services import audit_service, backup_email, email_notify
 from app.services import staff_accounts
 from app.services.staff_accounts import STAFF_TITLES
+
+CHIEF_TITLE = "主任"  # 帳號管理「主任」篩選鈕比對的職稱（STAFF_TITLES 的第一個）
 from app.services.admission_service import import_seed_programs, published_programs, refresh_seed_details
 from app.services.admission_eligibility_service import validate_eligibility_condition
 from app.services.ai_gateway import ready as ai_gateway_ready
@@ -334,6 +336,9 @@ def accounts():
     # 角色件數依搜尋文字計算，和清單同口徑
     role_counts = dict(_searched(db.session.query(User.role, func.count(User.id.distinct()))
                                  .select_from(User)).group_by(User.role).all())
+    # 12-03 使用者：身分篩選多一顆「主任」（科辦裡職稱是主任的），件數同樣依搜尋文字計算
+    chief_count = _searched(db.session.query(func.count(User.id.distinct())).select_from(User)).filter(
+        User.role == "staff", User.job_title == CHIEF_TITLE).scalar() or 0
     # 12-02 篩選連動：選「科辦」可再選職稱、選「學生」可再選班級；選項只列搜尋結果裡真的有的（附筆數）。
     # 網址帶了不成立的組合（例如導師＋科助、科辦＋某班）就改回全部並說明，不無聲地顯示 0 筆。
     from app.services import filter_guard
@@ -405,6 +410,7 @@ def accounts():
         actor_is_primary=staff_accounts.is_primary_admin(get_current_user()),
         accounts=page_accounts,
         q=q, uid=uid, role=role, role_counts=role_counts, total=total, page=page, pages=pages,
+        chief_count=chief_count, chief_title=CHIEF_TITLE,
         job_title=job_title, class_name=class_name, title_counts=title_counts, role_names=role_names,
         class_options=sorted(class_counts.items(), key=lambda item: filter_guard.class_grade_order(item[0])),
         no_class_filter=NO_CLASS_FILTER, no_class_count=no_class_count,
