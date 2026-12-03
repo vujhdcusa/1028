@@ -23,8 +23,14 @@ def add(actor, teacher_id, class_name, school_year):
     from app.services import identities
     if not teacher or not teacher.is_active or not identities.has_role(teacher, "teacher"):
         raise AssignmentError("請選擇導師帳號")
-    if not class_name or not school_year:
-        raise AssignmentError("請填寫班級與學年度")
+    if not school_year:
+        # 12-03 使用者：畫面上的「學年度」會被當成入學年度（填 111），導師其實看不到學生。
+        # 畫面拿掉這一格，一律用本學年度；導師端也只認本學年度的指派（app/services/teacher_scope.py）。
+        from datetime import date
+        from app.services.journey_service import academic_year_of
+        school_year = academic_year_of(date.today())
+    if not class_name:
+        raise AssignmentError("請填寫班級")
     if len(class_name) > 50:  # 12-02 夜間走查（S1-11）：班級名稱 5000 字也存（資料表最多 50 字）
         raise AssignmentError(f"班級名稱最多 50 個字，現在是 {len(class_name)} 個字。")
     from app.services.student_batch_import import existing_class_names

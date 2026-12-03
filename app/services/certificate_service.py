@@ -104,6 +104,36 @@ def _service_phrase(event):
     return event if event.startswith(("擔任", "參與", "協助")) else f"參與「{event}」"
 
 
+# 功能 F-05｜共用程式
+def template_text(student, kind, event, school_year, semester, course):
+    """照證明書範本組出 (標題, 內文)。開立（staff_issue）和開立頁的「自動帶入內文」用同一條，兩邊的字才會一樣。"""
+    from app.services import certificate_templates as templates
+    job = _service_phrase(event) if kind == "service" else event
+    return templates.render(kind, template_values(student, school_year, semester, job=job, course=course))
+
+
+# 功能 F-05｜共用程式
+def preview_text(student, kind, event, school_year, semester, course):
+    """開立頁即時帶入用（12-03 使用者：上面選好之後自動填入內文）：回傳 (內文, 還缺什麼)。
+    還缺東西（沒選到學生、範本要的職務或課名沒填）時內文是空字串，畫面就先不帶，免得把 {姓名} 這種記號帶進獎狀。"""
+    from app.services import certificate_templates as templates
+    template = templates.get(kind)
+    if not template or not template["active"]:
+        return "", ["證明書種類"]
+    event = (event or "").strip()[:60]
+    course = (course or "").strip()[:30]
+    missing = []
+    if student is None:
+        missing.append("學生學號")
+    if "職務" in template["fields"] and not event:
+        missing.append("服務事由" if kind == "service" else "職務名稱")
+    if "課名" in template["fields"] and not course:
+        missing.append("課名")
+    if missing:
+        return "", missing
+    return template_text(student, kind, event, school_year, semester, course)[1], []
+
+
 # 功能 F-04、F-05、F-07｜共用程式
 def template_values(student, school_year=None, semester=None, job="", course=""):
     """套用證明書範本的替換欄位（2026-11-30：學號＋姓名，不寫班級、不寫時數）。school_year 是民國學年度。"""
@@ -199,8 +229,7 @@ def staff_issue(staff, student, kind, event, school_year, semester, course=None,
                          else "請填寫職務名稱，例如「課輔小老師」。")
     if "課名" in template["fields"] and not course:
         raise ValueError("請填寫課名，例如「電腦軟體應用丙級」。")
-    job = _service_phrase(event) if kind == "service" else event
-    title, text = templates.render(kind, template_values(student, school_year, semester, job=job, course=course))
+    title, text = template_text(student, kind, event, school_year, semester, course)
     core = re.sub(r"證明$", "", title)
     record_title = event if kind == "service" else f"擔任{core}" + (f"「{course}」" if course else "")
     profile = student.student_profile

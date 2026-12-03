@@ -357,3 +357,26 @@ def test_staff_activity_director_sees_everyone_assistant_sees_own(tmp_path):
     assert "科辦操作紀錄" in director and "王科助" in director and "林主任" in director
     assert "我的操作紀錄" in assistant and assistant.count("科辦開立電子獎狀") == 1 and "林主任" not in assistant
     assert client_for(app, "t1").get("/staff/activity").status_code in (401, 403)
+
+
+def test_issue_page_preview_fills_body_same_as_real_issue(tmp_path):
+    """12-03 使用者：開立頁上面選好之後自動填入內文。帶入的字要和真的開立出來的一樣；缺東西時先不帶。（僅為測試資料）"""
+    app = cert_app(tmp_path, awards_enabled=True)
+    client = client_for(app, "assistant")
+    page = client.get("/staff/certificates/new").get_data(as_text=True)
+    assert "data-preview-url=" in page and "data-issue-body" in page
+    query = {"student_no": "111534995", "kind": "service", "event": "協助資管科資訊週", "school_year": "114", "semester": "1"}
+    preview = client.get("/staff/certificates/new/preview", query_string=query).get_json()
+    assert preview["missing"] == [] and "{" not in preview["body"] and "111534995" in preview["body"]
+    # 缺學生、缺事由：不帶內文，說缺什麼
+    empty = client.get("/staff/certificates/new/preview", query_string={**query, "student_no": "999999999", "event": ""}).get_json()
+    assert empty["body"] == "" and "學生學號" in empty["missing"] and "服務事由" in empty["missing"]
+    # 不寫學期：句子裡沒有「第 學期」
+    no_term = client.get("/staff/certificates/new/preview", query_string={**query, "semester": ""}).get_json()
+    assert "學期" not in no_term["body"] and no_term["body"]
+    # 和真的開立（內文留空）出來的一模一樣
+    client.post("/staff/certificates/new", data=query)
+    with app.app_context():
+        assert AwardCertificate.query.one().body == preview["body"]
+    # 學生不能呼叫
+    assert client_for(app, "stu").get("/staff/certificates/new/preview", query_string=query).status_code in (302, 403)

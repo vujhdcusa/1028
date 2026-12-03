@@ -185,6 +185,29 @@ def staff_list():
 # │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
 # │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
 # │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# ┌ 開立頁的「自動帶入內文」（12-03 使用者：上面選好之後自動填入內容）
+# │ 網址：GET /staff/certificates/new/preview（畫面上的小程式在欄位改變時呼叫，回傳 JSON，不存任何資料）
+# │ 主要規則在：app/services/certificate_service.py 的 preview_text()（和真的開立用同一條規則）
+# │ 現場要改的話：改內文句子 → 到「證明書範本」頁改；改「缺什麼就先不帶」的條件 → 改 preview_text()
+# 功能 F-05 科辦直接開立｜程式
+@certificate_bp.get("/staff/certificates/new/preview")
+@role_required("staff")
+def staff_issue_preview():
+    from flask import jsonify
+    from app.models import StudentProfile
+    args = request.args
+    student_no = args.get("student_no", "").strip()
+    profile = StudentProfile.query.filter_by(student_no=student_no).first() if student_no else None
+    student = profile.user if profile and profile.user and profile.user.role == "student" and profile.user.is_active else None
+    year = args.get("school_year", "").strip()
+    semester = args.get("semester", "").strip()
+    body, missing = service.preview_text(
+        student, args.get("kind", ""), args.get("event", ""),
+        int(year) if year.isascii() and year.isdecimal() and 90 <= int(year) <= 200 else None,
+        int(semester) if semester in ("1", "2") else None, args.get("course", ""))
+    return jsonify(body=body, missing=missing)
+
+
 # 功能 F-05 科辦直接開立｜程式
 @certificate_bp.get("/staff/certificates/new")
 @certificate_bp.post("/staff/certificates/new")

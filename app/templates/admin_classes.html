@@ -25,16 +25,18 @@
     <div class="work-panel__head"><div><h2>指派班級給導師</h2></div></div>
     <p class="muted small" data-no-tip>設定後，導師可查看所負責班級的學生資料。同一班可指派多位導師；移除指派不會刪除學生資料。</p>
     {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
-    <form class="admin-inline-form" method="post" action="{{ form_action }}" data-tour="選導師、班級和學年度，新增指派。" data-tour-order="1">
+    <form class="admin-inline-form" method="post" action="{{ form_action }}" data-tour="選導師和班級，新增指派。" data-tour-order="1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>導師<select name="teacher_id" required><option value="">請選擇</option>{% for teacher in teachers %}<option value="{{ teacher.id }}">{{ teacher.display_name }}（{{ teacher.username }}）</option>{% endfor %}</select></label>
       <label>班級<input name="class_name" list="class-names" placeholder="點一下從學生的班級挑選" required maxlength="50" autocomplete="off">
         <datalist id="class-names">{% for name in class_names %}<option value="{{ name }}">{% endfor %}</datalist></label>
-      <label>學年度<input name="school_year" type="number" min="100" max="200" value="{{ current_year }}" placeholder="例如 {{ current_year }}" required></label>
+      {# 12-03 使用者：「學年度」這一格會被當成入學年度來填（填成 111），導師就看不到學生。拿掉不讓人填，
+         一律指派在本學年度（程式自己帶，見 app/services/class_assignment_service.py 的 add()）。 #}
+      <span class="small muted" data-assign-year data-no-tip>指派在 {{ current_year }} 學年度（本學年度，系統自動帶入，不用填）</span>
       <button class="button" type="submit">新增指派</button>
     </form>
   </section>
-  {% if classes_without_advisor %}<p class="alert" role="status" data-classes-without-advisor>{{ current_year }} 學年度還沒有導師的班級：{{ classes_without_advisor|join("、") }}。這些班的學生，導師端看不到。</p>{% endif %}
+  {% if classes_without_advisor %}<p class="alert" role="status" data-classes-without-advisor>{{ current_year }} 學年度還沒有導師的班級：{{ classes_without_advisor|join("、") }}。這些班的學生，導師端看不到。導師端只認本學年度（{{ current_year }}）的指派；下面清單裡學年度不是 {{ current_year }} 的，請移除後用 {{ current_year }} 重新指派。</p>{% endif %}
   {# 12-02 使用者：用學校 Google 登入自動建立的學生沒有班級、沒有導師，科主任要能把他排進某個班（那個班的導師就看得到他） #}
   {% if students_without_class and student_class_action %}
   <section class="work-panel" data-students-without-class>
@@ -63,7 +65,7 @@
         <thead><tr><th>學年度</th><th>班級</th><th>學生數</th><th>導師</th><th>操作</th></tr></thead>
         <tbody>
           {% for advisor in advisors %}
-          <tr><td class="mono">{{ advisor.school_year }}</td><td>{{ advisor.class_name }}</td><td>{% set n = class_counts.get(advisor.class_name, 0) %}{% if n %}{{ n }} 人{% else %}<b class="tag tag--warn" data-class-empty>0 人，班級名稱可能和學生資料不同</b>{% endif %}</td><td>{{ advisor.teacher.display_name }}</td>
+          <tr><td class="mono">{{ advisor.school_year }}{# 12-03 使用者：指派填成入學年度 111，導師其實看不到學生，畫面卻沒有說。不是本學年度的指派在這裡標出來 #}{% if advisor.school_year != current_year %} <b class="tag tag--warn" data-advisor-other-year>不是本學年度（{{ current_year }}），這位導師現在看不到這班</b>{% endif %}</td><td>{{ advisor.class_name }}</td><td>{% set n = class_counts.get(advisor.class_name, 0) %}{% if n %}{{ n }} 人{% else %}<b class="tag tag--warn" data-class-empty>0 人，班級名稱可能和學生資料不同</b>{% endif %}</td><td>{{ advisor.teacher.display_name }}</td>
             <td><form method="post" action="{{ url_for(delete_endpoint, advisor_id=advisor.id) }}" data-ask="移除 {{ advisor.teacher.display_name }} 在 {{ advisor.school_year }} 學年度的 {{ advisor.class_name }}？移除後這位導師就看不到這班學生（學生資料不會刪除）。" onsubmit="return confirm(this.dataset.ask)"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">移除</button></form></td></tr>
           {% else %}
           <tr class="empty-row"><td colspan="5">還沒有設定任何導師班級。</td></tr>

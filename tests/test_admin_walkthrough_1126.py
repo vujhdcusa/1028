@@ -114,6 +114,30 @@ def test_classes_page_shows_student_count_and_unassigned_classes():
     assert "確定" not in page or "移除" in page
 
 
+def test_classes_page_marks_assignment_of_another_school_year():
+    """12-03 使用者：指派時學年度填成入學年度（111），導師其實看不到學生、警告也還在，畫面要標出來。"""
+    from datetime import date
+
+    from app.services.journey_service import academic_year_of
+
+    app = make_app()
+    client = login(app)
+    with app.app_context():
+        year = academic_year_of(date.today())
+        teacher = User.query.filter_by(username="wk-teacher").one()
+        db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name="資管科三甲", school_year=year - 4))
+        db.session.commit()
+    page = client.get("/admin/classes").get_data(as_text=True)
+    assert "data-advisor-other-year" in page and "還沒有導師的班級：資管科三甲" in page
+    assert "data-assign-year" in page and 'name="school_year"' not in page
+    with app.app_context():
+        teacher = User.query.filter_by(username="wk-teacher").one()
+        db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name="資管科三甲", school_year=year))
+        db.session.commit()
+    page = client.get("/admin/classes").get_data(as_text=True)
+    assert "還沒有導師的班級：資管科三甲" not in page and page.count("data-advisor-other-year") == 1
+
+
 def test_audit_log_links_user_and_shows_chinese_target():
     app = make_app()
     client = login(app)

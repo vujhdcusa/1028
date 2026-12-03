@@ -198,7 +198,7 @@ def test_class_assignment_tour_explains_both_roles_and_steps(setup):
     app, _ = setup
     for username, url in [('chief', '/staff/classes'), ('admin', '/admin/classes')]:
         page = login(app, username).get(url).get_data(as_text=True)
-        assert 'data-tour="選導師、班級和學年度，新增指派。"' in page
+        assert 'data-tour="選導師和班級，新增指派。"' in page
         assert 'data-tour="在清單核對指派，需要時可移除。"' in page
 
 def test_chief_student_list_guides_filter_and_read_only_detail(setup):
