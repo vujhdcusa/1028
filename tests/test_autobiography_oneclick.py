@@ -144,3 +144,35 @@ def test_own_key_switch_is_off_by_default(app):
     _turn_off_own_key(app)
     with app.app_context():
         assert feature_switches.is_enabled("own_gemini_key") is False
+
+
+def test_teacher_comment_is_saved_when_hidden_duplicate_box_is_empty(app):
+    """12-03 使用者：「沒辦法送出註解」。同一段的註解框有兩份、掛同一個表單，送來兩個 text（藏起來的那份是空的）。"""
+    from app.extensions import db
+    from app.models import AutobiographyComment, ClassAdvisor
+
+    client = login(app)
+    choose_target(app, client)
+    client.post("/student/autobiography/generate", data={"program_id": program(app), "auto": "1"})
+    with app.test_request_context():
+        student = User.query.filter_by(username="stu").one()
+        teacher = User(username="tea2", display_name="tea2", role="teacher")
+        teacher.set_password("pw")
+        db.session.add(teacher)
+        db.session.flush()
+        db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name=student.student_profile.class_name, school_year=115))
+        db.session.commit()
+        student_id = student.id
+        output_id = LearningProfileOutput.query.order_by(LearningProfileOutput.id.desc()).first().id
+
+    response = login(app, "tea2").post(f"/teacher/students/{student_id}/autobiography/{output_id}/comments",
+                                       data={"paragraph": "0", "text": ["", "這一段請補充你負責的部分"]})
+    assert response.status_code == 302
+    with app.app_context():
+        assert AutobiographyComment.query.one().text == "這一段請補充你負責的部分"
+
+
+def test_comment_script_no_longer_relies_on_required_hidden_box():
+    from pathlib import Path
+    script = (Path(__file__).resolve().parent.parent / "app" / "static" / "js" / "autobiography-comments.js").read_text(encoding="utf-8")
+    assert "field.required = false" in script and "field.disabled = true" in script

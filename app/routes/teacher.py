@@ -1058,7 +1058,9 @@ def autobiography_comment(student_id, output_id):
         abort(404)
     paragraph = request.form.get("paragraph", type=int)
     try:
-        comment_service.add_comment(teacher, student, output, paragraph, request.form.get("text"))
+        # 12-03：同一段的註解框在頁面上有兩份、掛同一個表單，送來可能是兩個 text（一個空的）；取有填字的那一個
+        text = next((value for value in request.form.getlist("text") if value.strip()), "")
+        comment_service.add_comment(teacher, student, output, paragraph, text)
     except comment_service.CommentError as exc:
         program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
         return _render_edit(teacher, student, program, output, comment_error=str(exc)), 400
