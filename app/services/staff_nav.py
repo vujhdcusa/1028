@@ -236,6 +236,9 @@ def staff_nav_groups(user):
         elif user.job_title == "科助" and assistant_permissions.allowed(user, "student_view"):
             # 2026-11-26 使用者決定：科助也要看個別學生的證照、不及格／重修、缺曠、獎懲（主任可在科助權限關掉）
             data += [("全年級學生", url_for("staff.chief_students"), "people")]
+        if _chief(user) or (user.job_title == "科助" and assistant_permissions.allowed(user, "student_view")):
+            # 12-03 使用者：科辦一次匯入全班缺曠（看得到學生缺曠的人才能匯入，和「全年級學生」同一條權限）
+            data.append(("匯入全班缺曠", url_for("staff.attendance_import"), "clock"))
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
         # 主任端走查 2026-11-26：轉科案件要主任確認，但入口只是「轉學生」頁裡的一個小字連結；改成側欄一項
         if _chief_or_assistant(user) and assistant_permissions.allowed(user, "transfer_review"):
