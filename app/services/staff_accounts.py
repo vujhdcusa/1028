@@ -15,9 +15,9 @@ STAFF_TITLES = ("主任", "副主任", "代理主任", "科助", "其他行政�
 USERNAME = re.compile(r"[A-Za-z0-9._-]{3,50}")
 
 
-# ---------- 主管理員（使用者 2026-11-26）----------
-# 系統只留一個「主管理員」：誰都不能停用它，其他管理員也不能幫它重設密碼（它自己到「修改密碼」改）；
-# 新增、停用其他管理員或幫他們重設密碼，只有主管理員可以做。其他管理員照常管理導師、科辦、學生。
+# ---------- 最高管理員（使用者 2026-11-26）----------
+# 系統只留一個「最高管理員」：誰都不能停用它，其他管理員也不能幫它重設密碼（它自己到「修改密碼」改）；
+# 新增、停用其他管理員或幫他們重設密碼，只有最高管理員可以做。其他管理員照常管理導師、科辦、學生。
 # 讀寫的資料表：使用者帳號
 # 功能 A-03、C-19｜共用程式
 def primary_admin():
@@ -39,14 +39,14 @@ def is_primary_admin(user):
 # 讀寫的資料表：使用者帳號
 # 功能 A-03、C-19｜共用程式
 def management_block(actor, target):
-    """actor 不能管理 target 的原因；可以就回傳 None。解除登入鎖定不走這裡（主管理員被鎖住時也要有人能解）。
+    """actor 不能管理 target 的原因；可以就回傳 None。解除登入鎖定不走這裡（最高管理員被鎖住時也要有人能解）。
     對自己的操作（停用自己、重設自己的密碼）由各路由原本的規則處理（回 400），這裡只管「動別人」。"""
     if actor is not None and target is not None and actor.id == target.id:
         return None
     if is_primary_admin(target):
-        return "這是主管理員帳號，其他人不能停用、重設密碼或修改；主管理員請自己到「修改密碼」更改。"
+        return "這是最高管理員帳號，其他人不能停用、重設密碼或修改；最高管理員請自己到「修改密碼」更改。"
     if target.role == "admin" and not is_primary_admin(actor):
-        return "只有主管理員可以管理其他管理員帳號。"
+        return "只有最高管理員可以管理其他管理員帳號。"
     return None
 
 
@@ -83,7 +83,7 @@ def create(actor, form, staff_domain):
     """依表單建立教職員帳號；輸入錯誤丟 ValueError（訊息給管理員看）。呼叫端 commit。"""
     role = (form.get("role") or "").strip()
     if role == "admin" and not is_primary_admin(actor):
-        raise ValueError("只有主管理員可以新增管理員帳號。")
+        raise ValueError("只有最高管理員可以新增管理員帳號。")
     if role not in ROLES:
         raise ValueError("請選擇身分：老師、科辦或管理員。")
     username = (form.get("username") or "").strip()

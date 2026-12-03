@@ -23,6 +23,6 @@
 </div>
 {% else %}
 <p class="maint-admin" role="status" data-maintenance-admin-notice>
-  目前是維護中：學生、老師、科辦都看到紅色大框，送出會被擋。<a href="{{ url_for('admin_maintenance.page') }}">到系統維護關閉</a>
+  目前是維護中：學生、老師、科辦都看到紅色大框，送出會被擋。{% if mstate == "admin" %}<a href="{{ url_for('admin_maintenance.page') }}">到系統維護關閉</a>{% else %}要關閉請找最高管理員。{% endif %}
 </p>
 {% endif %}

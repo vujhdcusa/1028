@@ -1,3 +1,17 @@
+## 2026-12-03｜Claude｜管理員分兩級：最高管理員、一般管理員；系統維護只給最高管理員（使用者）
+
+- 使用者：目前這一個管理員當最高管理員，其餘是一般管理員；一般管理員沒有系統維護功能（整個 `/admin/maintenance` 頁：切換維護中、貼網址找程式、功能總覽）。
+- 作法：沿用 11-26 的「主管理員」判斷（`staff_accounts.is_primary_admin()`：帳號名稱 `admin`，沒有就取最早建立的管理員），沒有新增欄位或資料表。
+- 修改（直接在展示分支 `codex/oral-aligned-1124`）：
+  - `app/routes/admin_maintenance.py`：頁面與切換兩個端點開頭加 `_top_admin_only()`，一般管理員回 403「系統維護只有最高管理員可以使用。」
+  - `app/services/staff_nav.py`：側欄「系統設定」的「系統維護」只列給最高管理員。
+  - `app/services/maintenance.py`、`app/templates/partials/maintenance_banner.html`：維護中時，一般管理員的提醒條不放「到系統維護關閉」連結，改寫「要關閉請找最高管理員」。
+  - `app/services/staff_accounts.py`、`app/templates/admin_accounts.html`：畫面與訊息的「主管理員」改稱「最高管理員」；帳號列其他管理員的身分顯示「一般管理員」。
+  - `tests/test_primary_admin.py`：新增 5 項，舊字串斷言同步改。
+- 沒改的：一般管理員其餘功能（帳號、功能開關、AI 設定、資安檢查等）照舊；維護中時一般管理員仍可送出（和原本管理員一樣）。程式內函式名仍叫 `primary_admin`。簡報、報告書、複製用文字裡的「系統維護」頁說明沒有改（展示用的 `admin` 就是最高管理員，不受影響）。
+- 驗證：`test_primary_admin` 12 項通過（新 5 項改程式前失敗）。連同 `test_admin_maintenance`、`test_admin_pages_1202`、`test_admin_w3_pages`、`test_ascii_fields`、`test_deep_test_1201_fixes`、`test_filter_cascade_admin`、`test_identities`、`test_login_next_role`、`test_p1202_staffui` 共 144 項：143 通過、1 失敗。失敗的是 `test_p1202_staffui::test_audit_labels_all_chinese`，缺 `attendance.bulk_import` 的中文名稱（`app/services/attendance_bulk.py`，不是這次改的檔案，改之前就缺）。完整測試沒跑；沒有開畫面看。
+- 下一步：公開站 5097 沒動；改了 `.py`，要重開才生效，等使用者決定。未推送。
+
 ## 2026-12-03｜Claude｜帳號管理的身分篩選多一顆「主任」（使用者）
 
 - 使用者：系統管理員的帳號管理頁，「全部／學生／導師／科辦／管理員」那一排請增加主任。

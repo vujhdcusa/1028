@@ -19,7 +19,7 @@ from werkzeug.routing import RequestRedirect
 
 from app.extensions import db
 from app.routes.main import get_current_user, role_required
-from app.services import code_map, feature_catalog, maintenance
+from app.services import code_map, feature_catalog, maintenance, staff_accounts
 
 admin_maintenance_bp = Blueprint("admin_maintenance", __name__)
 SHELL_PARTIALS = ("partials/nav.html", "partials/staff_shell.html")  # 每頁共用的頂端列與側欄
@@ -118,10 +118,17 @@ def _file(root, rel):
     return {"rel": rel, "abs": os.path.normpath(os.path.join(root, rel))}
 
 
+# 12-03 使用者：系統維護（切換維護中、貼網址找程式、功能總覽）只給最高管理員，一般管理員沒有這個功能
+def _top_admin_only():
+    if not staff_accounts.is_primary_admin(get_current_user()):
+        # 沒有權限，顯示錯誤（403）；引號裡是錯誤頁上的說明文字
+        abort(403, description="系統維護只有最高管理員可以使用。")
+
+
 # ┌ 系統維護
 # │ 這是什麼：使用者打開就會看到的頁面
 # │ 網址：GET /admin/maintenance
-# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 誰能用：最高管理員（@role_required 之外，函式第一行 _top_admin_only() 再擋一般管理員）
 # │ 畫面檔：app/templates/admin_maintenance.html
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
 # │ 主要規則在：app/services/code_map.py 的 _template_info()、app/services/code_map.py 的 view_templates()、app/services/feature_catalog.py 的 build()、app/services/filter_guard.py 的 reconcile()、app/services/maintenance.py 的 is_on()
@@ -135,6 +142,7 @@ def _file(root, rel):
 @admin_maintenance_bp.get("/admin/maintenance")
 @role_required("admin")
 def page():
+    _top_admin_only()
     catalog = _catalog()
     role = request.args.get("role", "").strip().upper()
     keyword = request.args.get("q", "").strip()
@@ -171,7 +179,7 @@ def page():
 # ┌ 送出動作：處理頁面送出的資料（屬於「系統維護」頁面上的按鈕或表單；函式名 switch）
 # │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
 # │ 網址：POST /admin/maintenance/switch
-# │ 誰能用：系統管理員（看上面的 @role_required）
+# │ 誰能用：最高管理員（@role_required 之外，函式第一行 _top_admin_only() 再擋一般管理員）
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
 # │ 主要規則在：app/services/maintenance.py 的 save()
 # │ 現場要改的話：
@@ -184,6 +192,7 @@ def page():
 @admin_maintenance_bp.post("/admin/maintenance/switch")
 @role_required("admin")
 def switch():
+    _top_admin_only()
     on = request.form.get("on")
     if on not in ("0", "1"):
         # 送來的資料格式不對，顯示錯誤（400）

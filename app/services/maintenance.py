@@ -54,21 +54,29 @@ def save(on, user):
     return previous != bool(on)
 
 
-def _is_admin():
+def _current_user():
     user_id = session.get("user_id")
     if not user_id:
-        return False
+        return None
     from app.models import User
-    user = db.session.get(User, user_id)
+    return db.session.get(User, user_id)
+
+
+def _is_admin():
+    user = _current_user()
     return bool(user and user.role == "admin")
 
 
 # 讀寫的資料表：系統設定、使用者帳號
 def viewer_state():
-    """模板用：None＝沒在維護；"admin"＝管理員看小提醒；"everyone"＝其他人看紅色大框。"""
+    """模板用：None＝沒在維護；"admin"＝最高管理員看小提醒（附關閉連結）；
+    "admin_general"＝一般管理員看小提醒（12-03：沒有系統維護功能，不給連結）；"everyone"＝其他人看紅色大框。"""
     if not is_on():
         return None
-    return "admin" if _is_admin() else "everyone"
+    if not _is_admin():
+        return "everyone"
+    from app.services import staff_accounts
+    return "admin" if staff_accounts.is_primary_admin(_current_user()) else "admin_general"
 
 
 # 讀寫的資料表：系統設定、使用者帳號

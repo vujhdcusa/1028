@@ -208,6 +208,11 @@ def student_crumb(groups, full_path):
 
 # 讀寫的資料表：系統設定
 # 功能 S-15｜共用程式
+def _is_top_admin(user):
+    from app.services import staff_accounts  # 放函式裡匯入，避免載入順序互卡
+    return staff_accounts.is_primary_admin(user)
+
+
 def staff_nav_groups(user):
     """回傳 [(大類名稱, 圖示, [(子項目, 網址, 圖示)])]；只有一個子項目的大類在側欄直接顯示成一條連結。"""
     if user.role == "teacher":
@@ -301,9 +306,10 @@ def staff_nav_groups(user):
                 ("檔案存放設定", url_for("storage.settings_page"), "cloud"),
                 ("資安檢查", url_for("admin_security.security_check_page"), "key"),
                 ("功能開關", url_for("admin.feature_switches_page"), "rule"),
+            ] + (
                 # 2026-12-01 使用者：維護中開關、貼網址找程式、功能總覽集中一頁
-                ("系統維護", url_for("admin_maintenance.page"), "gear"),
-            ]),
+                # 2026-12-03 使用者：只有最高管理員有這一項，一般管理員不列
+                [("系統維護", url_for("admin_maintenance.page"), "gear")] if _is_top_admin(user) else [])),
         ]
     return []
 
