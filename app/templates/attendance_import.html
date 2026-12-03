@@ -124,8 +124,17 @@
       {% if derived %}
       <p class="notice" role="status">這份明細跨了 {{ rows|length }} 個學期，已由逐日明細依日期分學期算出合計（8/1～1/31 上學期、2/1～7/31 下學期）。「朝會未到」等原表其他字樣不算進合計；請和學校的學期合計核對，數字可以直接改。只會儲存學期合計，不存逐日明細。</p>
       {% endif %}
+      {# 12-03 使用者：一次貼全部學期時，以為只匯入一筆。原因是整份逐日明細塞在第 1 筆裡、其他學期排在很下面。
+         改成：多筆時最上面列出所有學期（點了直接跳），逐日明細只放一次、放在各學期之前。 #}
+      {% if rows|length > 1 %}
+      <nav class="attendance-jump" aria-label="這次要核對的學期">
+        <strong>共 {{ rows|length }} 個學期，都要核對：</strong>
+        {% for row in rows %}<a href="#attendance-term-{{ loop.index }}">{{ row.get('school_year', '') }} 學年第 {{ row.get('semester', '') }} 學期</a>{% endfor %}
+      </nav>
+      {% if daily %}<div class="attendance-review attendance-review--daily">{{ daily_grid(daily) }}</div>{% endif %}
+      {% endif %}
       {% for row in rows %}
-      <fieldset class="attendance-review"{% if loop.first %} data-tour="核對學年期與缺曠合計，可直接修正。" data-tour-order="1"{% endif %}>
+      <fieldset class="attendance-review" id="attendance-term-{{ loop.index }}"{% if loop.first %} data-tour="核對學年期與缺曠合計，可直接修正。" data-tour-order="1"{% endif %}>
         <legend class="visually-hidden">學年期{% if rows|length > 1 %} · 第 {{ loop.index }} 筆{% endif %}</legend>
         <div class="attendance-term">
           <strong aria-hidden="true">學年期{% if rows|length > 1 %} · {{ loop.index }}{% endif %}</strong>
@@ -142,7 +151,7 @@
         {% if not row.get('school_year') or not row.get('semester') %}
         <p class="attendance-term__hint">請填寫校方查詢的單一學期。</p>
         {% endif %}
-        {{ school_summary(row, true, daily if loop.first else none) }}
+        {{ school_summary(row, true, daily if rows|length == 1 else none) }}
       </fieldset>
       {% endfor %}
       <div class="attendance-register__foot">
