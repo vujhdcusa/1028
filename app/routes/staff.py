@@ -694,3 +694,67 @@ def inject_staff_can():
     """模板用：`staff_can('form_manage')` 判斷目前登入者能不能做這件事（只管畫面，真正檢查在路由）。"""
     from app.routes.main import get_current_user
     return {"staff_can": lambda key: assistant_permissions.allowed(get_current_user(), key)}
+
+
+# ---------- 一次匯入全班缺曠（2026-12-03 使用者） ----------
+# ┌ 匯入全班缺曠
+# │ 這是什麼：科辦把整班的缺曠合計從 Excel 整塊複製貼上，系統先預覽、列出有問題的列，按確認才存檔。
+# │ 網址：GET、POST /staff/attendance-import；範例表 GET /staff/attendance-import/template.csv
+# │ 誰能用：科主任、副主任，以及主任沒有關掉「查看全年級學生」的科助（_student_viewer_or_403，和看學生缺曠同一條規則）
+# │ 畫面檔：app/templates/staff_attendance_import.html
+# │ 讀寫的資料表：缺曠學期合計（AttendanceSummary）、學生基本資料（StudentProfile）、使用者帳號（User）、操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/attendance_bulk.py 的 parse()、save()；假別清單在 app/services/attendance_import.py 的 LABELS
+# │ 現場要改的話：
+# │   ・改畫面上的字 → 打開 app/templates/staff_attendance_import.html 直接改中文
+# │   ・改認得哪些欄位名稱、一次最多幾列 → 改 app/services/attendance_bulk.py
+# │   ・改誰能用 → 改本函式開頭的 _student_viewer_or_403()
+# 功能 F-18 匯入全班缺曠｜程式
+@staff_bp.route("/staff/attendance-import", methods=["GET", "POST"])
+@role_required("staff")
+def attendance_import():
+    from datetime import date
+    from app.services import attendance_bulk, attendance_import as labels, class_assignment_service
+    from app.services.journey_service import academic_year_of
+    user = _student_viewer_or_403()
+    page = class_assignment_service.page_data()
+    context = dict(user=user, class_names=page["class_names"], class_counts=page["class_counts"],
+                   labels=labels.LABELS, max_rows=attendance_bulk.MAX_ROWS,
+                   form={"school_year": str(academic_year_of(date.today())), "semester": "", "class_name": "", "pasted": ""})
+    if request.method == "GET":
+        return render_template("staff_attendance_import.html", **context)
+    form = {"school_year": request.form.get("school_year", "").strip()[:4],
+            "semester": request.form.get("semester", "").strip()[:2],
+            "class_name": " ".join(request.form.get("class_name", "").split())[:50],
+            "pasted": request.form.get("pasted", "")[:attendance_bulk.MAX_CHARS + 1]}
+    context["form"] = form
+    if form["class_name"] and form["class_name"] not in page["class_counts"]:
+        return render_template("staff_attendance_import.html", error="沒有這個班級，請從清單挑。", **context), 400
+    try:
+        good, bad = attendance_bulk.parse(form["pasted"], form["school_year"], form["semester"], form["class_name"])
+    except attendance_bulk.BulkError as exc:
+        return render_template("staff_attendance_import.html", error=str(exc), **context), 400
+    if request.form.get("step") == "confirm":
+        if not good:
+            return render_template("staff_attendance_import.html", error="沒有可以存的資料。", good=good, bad=bad,
+                                   **context), 400
+        students, rows = attendance_bulk.save(user, good, form["class_name"])
+        note = f"已存 {students} 位學生、{rows} 筆學期缺曠合計。"
+        if bad:
+            flash(note + f"另有 {len(bad)} 列有問題沒有存，請修正後再貼一次。", "warning")
+        else:
+            flash(note)
+        return redirect(url_for("staff.attendance_import"))
+    return render_template("staff_attendance_import.html", good=good, bad=bad, previewed=True,
+                           missing=attendance_bulk.missing_students(form["class_name"], good), **context)
+
+
+# 功能 F-18 匯入全班缺曠｜程式
+@staff_bp.get("/staff/attendance-import/template.csv")
+@role_required("staff")
+def attendance_import_template():
+    """範例表：標題列＋一列示範（假資料）。加上 BOM，Excel 直接開中文才不會變亂碼。"""
+    from flask import Response
+    from app.services import attendance_bulk
+    _student_viewer_or_403()
+    return Response(chr(0xFEFF) + attendance_bulk.template_text(), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename*=UTF-8''%E7%BC%BA%E6%9B%A0%E5%8C%AF%E5%85%A5%E7%AF%84%E4%BE%8B.csv"})

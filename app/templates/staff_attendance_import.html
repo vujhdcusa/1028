@@ -1,0 +1,89 @@
+{# 功能 F-18 匯入全班缺曠｜畫面
+   誰會看到：科辦（科主任、副主任，以及主任沒有關掉「查看全年級學生」的科助）
+   網址：/staff/attendance-import
+   程式在：app/routes/staff.py 的 attendance_import()（搜尋「匯入全班缺曠｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改認得哪些欄位、一次最多幾列 → 改 app/services/attendance_bulk.py
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 2026-12-03 使用者：科辦一次匯入全班缺曠。從 Excel 整塊貼上 → 預覽 → 確認才存；只存學期合計，不送 AI。
+#}{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "staff-attendance-import" %}
+
+{% block title %}匯入全班缺曠｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "匯入全班缺曠") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell" data-work-role="{{ user.role }}">
+  <header class="work-heading">
+    <div><h1>匯入全班缺曠</h1><p>把整班的缺曠合計從 Excel 整塊貼上，先看預覽，按確認才存。只存每學期的合計，不存哪一天哪一節。</p></div>
+  </header>
+
+  <section class="work-panel">
+    <div class="work-panel__head"><div><h2>貼上表格</h2></div>
+      <a class="button button--line button--small" href="{{ url_for('staff.attendance_import_template') }}" data-attendance-template>下載範例表</a></div>
+    <p class="muted small" data-no-tip>一列是一位學生一個學期。第一列放欄位名稱，一定要有「學號」和至少一種假別；認得的假別：{{ labels|join("、") }}。沒填的假別不會動到原本的資料。一次最多 {{ max_rows }} 列。</p>
+    {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
+    <form class="form-stack" method="post" action="{{ url_for('staff.attendance_import') }}" data-attendance-bulk>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="admin-inline-form">
+        <label>班級（可不選）<select name="class_name">
+          <option value="">不限班級</option>
+          {% for name in class_names %}<option value="{{ name }}"{% if form.class_name == name %} selected{% endif %}>{{ name }}（{{ class_counts[name] }} 人）</option>{% endfor %}
+        </select></label>
+        <label>學年度<input name="school_year" type="number" min="100" max="200" value="{{ form.school_year }}" placeholder="例如 114" inputmode="numeric"></label>
+        <label>學期<select name="semester">
+          <option value=""{% if not form.semester %} selected{% endif %}>看表格裡的「學期」欄</option>
+          <option value="1"{% if form.semester == "1" %} selected{% endif %}>上學期</option>
+          <option value="2"{% if form.semester == "2" %} selected{% endif %}>下學期</option>
+        </select></label>
+      </div>
+      <p class="muted small" data-no-tip>選了班級，系統會檢查每一列是不是這個班的學生，並列出這個班還有誰沒在表格裡。表格裡有「學年度」「學期」欄時，以表格為準。</p>
+      <label class="field">從 Excel 複製貼上（含第一列的欄位名稱）
+        <textarea name="pasted" rows="10" required spellcheck="false" placeholder="學號&#9;姓名&#9;曠課&#9;遲到&#9;事假&#9;病假&#10;113534901&#9;王小明&#9;2&#9;1&#9;0&#9;3">{{ form.pasted }}</textarea>
+      </label>
+      <div class="form-actions"><button class="button" type="submit" name="step" value="preview">先看預覽</button></div>
+    </form>
+  </section>
+
+  {% if previewed %}
+  <section class="work-panel" data-attendance-preview>
+    <div class="work-panel__head"><div><h2>預覽：{{ good|length }} 列可以存{% if bad %}、{{ bad|length }} 列有問題{% endif %}</h2></div></div>
+    {% if bad %}
+    <div class="alert mb-1" role="alert" data-attendance-bad>
+      <p><b>這 {{ bad|length }} 列不會存</b>，其他列不受影響。修正後整批再貼一次就好。</p>
+      <ul>{% for item in bad %}<li>第 {{ item.line }} 列{% if item.who %}（學號 {{ item.who }}）{% endif %}：{{ item.message }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% if missing %}
+    <p class="notice notice--warn mb-1" role="status" data-attendance-missing>「{{ form.class_name }}」還有 {{ missing|length }} 位學生不在這批資料裡：{% for student in missing[:30] %}{{ student.display_name }}（{{ student.student_profile.student_no }}）{% if not loop.last %}、{% endif %}{% endfor %}{% if missing|length > 30 %}…等{% endif %}。沒有缺曠可以不用匯入。</p>
+    {% endif %}
+    {% if good %}
+    {% set shown = [] %}{% for label in labels %}{% for row in good if label in row.totals %}{% if loop.first %}{% set _ = shown.append(label) %}{% endif %}{% endfor %}{% endfor %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>列</th><th>學號</th><th>姓名</th><th>班級</th><th>學年度</th><th>學期</th>{% for label in shown %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in good %}
+        <tr><td data-label="列">{{ row.line }}</td><td data-label="學號">{{ row.student.student_profile.student_no }}</td>
+          <td data-label="姓名">{{ row.student.display_name }}</td><td data-label="班級">{{ row.student.student_profile.class_name or "—" }}</td>
+          <td data-label="學年度">{{ row.school_year }}</td><td data-label="學期">{{ "上" if row.semester == 1 else "下" }}</td>
+          {% for label in shown %}<td data-label="{{ label }}">{{ row.totals.get(label, "") }}</td>{% endfor %}</tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <form method="post" action="{{ url_for('staff.attendance_import') }}" class="mt-1"
+      data-confirm="確定存這 {{ good|length }} 列缺曠合計？同一位學生同一學期原本有的假別數字會換成這次的。">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="class_name" value="{{ form.class_name }}">
+      <input type="hidden" name="school_year" value="{{ form.school_year }}">
+      <input type="hidden" name="semester" value="{{ form.semester }}">
+      <textarea name="pasted" hidden>{{ form.pasted }}</textarea>
+      <button class="button" type="submit" name="step" value="confirm" data-attendance-confirm>確認，存這 {{ good|length }} 列</button>
+    </form>
+    {% else %}
+    <p class="muted">沒有可以存的列，請依上面的說明修正後再貼一次。</p>
+    {% endif %}
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
