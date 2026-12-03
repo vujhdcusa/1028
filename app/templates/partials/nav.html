@@ -23,7 +23,7 @@
   <div class="masthead__inner">
     <a class="brand" href="{{ url_for('main.index') }}">
       <span class="brand__mark" aria-hidden="true">IM</span>
-      <span class="brand__name">資管科學習歷程</span>
+      <span class="brand__name">資管科智慧學習歷程系統</span>
     </a>
     <button type="button" class="snav-toggle" aria-label="開啟或關閉導覽選單" data-menu-toggle aria-expanded="false" aria-controls="app-mainnav">
       <span class="snav-toggle__bars" aria-hidden="true"></span>選單
@@ -68,7 +68,7 @@
     {# 管理員登入頁（public_links=False）：同一條玻璃列，但標誌不是連結、沒有公告與官網（2026-11-10 決定不放導覽） #}
     {% if public_links %}<a class="brand" href="{{ url_for('main.index') }}">{% else %}<span class="brand">{% endif %}
       <span class="brand__mark" aria-hidden="true">IM</span>
-      <span>資管科學習歷程</span>
+      <span>資管科智慧學習歷程系統</span>
     {% if public_links %}</a>{% else %}</span>{% endif %}
     <nav class="masthead__links" aria-label="{{ '主要導覽' if public_links else '外觀設定' }}">
         {# 2026-11-25 使用者：玻璃列只有一顆登入太空。加上公告、官網、外觀設定（和登入後同一組設定，存在這台瀏覽器） #}
@@ -161,7 +161,7 @@
   <div class="masthead__inner">
     <a class="brand" href="{{ url_for('main.student_dashboard') }}">
       <span class="brand__mark" aria-hidden="true">IM</span>
-      <span class="brand__name">資管科學習歷程</span>
+      <span class="brand__name">資管科智慧學習歷程系統</span>
     </a>
     <button type="button" class="snav-toggle" data-mnav-toggle aria-expanded="false" aria-controls="student-mobile-menu">
       <span class="snav-toggle__bars" aria-hidden="true"></span><span class="snav-toggle__text">選單</span>

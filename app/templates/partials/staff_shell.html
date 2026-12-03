@@ -91,7 +91,7 @@
 {% endif %}
 <header class="topbar" role="banner">
   <button type="button" class="topbar__menu" data-sidebar-open aria-label="開啟選單" aria-expanded="false" aria-controls="staff-sidebar">{{ sicon("menu") }}</button>
-  <a class="topbar__brand" href="{{ home_href }}"><span class="brand__mark" aria-hidden="true">IM</span><span>{{ "管理後台" if user.role == "admin" else "資管科學習歷程" }}</span></a>
+  <a class="topbar__brand" href="{{ home_href }}"><span class="brand__mark" aria-hidden="true">IM</span><span>{{ "管理後台" if user.role == "admin" else "資管科智慧學習歷程系統" }}</span></a>
   <div class="topbar__tools">
     {% if is_student %}
     {# 搜尋：電腦版是頂端列上的搜尋框（11-28 使用者：不要放側欄，頂端列太空），手機是放大鏡 #}
@@ -143,7 +143,7 @@
 </header>
 <aside class="sidebar" id="staff-sidebar" aria-label="主要導覽">
   <div class="sidebar__head">
-    <a class="sidebar__brand" href="{{ home_href }}" title="回首頁"><span class="brand__mark" aria-hidden="true">IM</span><span class="sidebar__brand-text">{% if user.role == "admin" %}學習歷程系統<small>管理後台</small>{% else %}資管科學習歷程<small>{{ role_label }}</small>{% endif %}</span></a>
+    <a class="sidebar__brand" href="{{ home_href }}" title="回首頁"><span class="brand__mark" aria-hidden="true">IM</span><span class="sidebar__brand-text{% if user.role != 'admin' %} sidebar__brand-text--long{% endif %}">{% if user.role == "admin" %}學習歷程系統<small>管理後台</small>{% else %}資管科智慧學習歷程系統<small>{{ role_label }}</small>{% endif %}</span></a>
     {% if is_student %}
     {# 全部展開／全部收合：一顆圖示鈕來回切換（11-28 使用者：兩顆合成一顆）；11-29 移進標題列，不再自己占一整列 #}
     <div class="sidebar__fold">

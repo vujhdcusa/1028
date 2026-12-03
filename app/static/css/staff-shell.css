@@ -96,6 +96,10 @@ html[data-focus-menu]:has([data-focus-bar]) .topbar { position: static; }
 .sidebar__brand { display: flex; align-items: center; gap: .6rem; min-width: 0; color: var(--ink); text-decoration: none; }
 .sidebar__brand-text { display: grid; line-height: 1.2; font-weight: 700; white-space: nowrap; overflow: hidden; }
 .sidebar__brand-text small { font-weight: 400; font-size: var(--fs-xs); color: var(--soft, var(--muted)); }
+/* 12-03 使用者：左上角名稱改成全名「資管科智慧學習歷程系統」（11 個字）。原本 16px 放不下、「系統」兩個字被切掉，
+   所以全名這一行縮成 12.5px；管理後台的短名稱不受影響。名稱再改長或改短時，調這個數字。 */
+.sidebar__brand-text--long { font-size: 12.5px !important; }
+.sidebar__brand-text--long small { font-size: var(--fs-xs) !important; }
 .sidebar__close { display: none; margin-left: auto; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 1.6rem; cursor: pointer; }
 
 /* 側欄自己捲動：內容比視窗高時只有這一欄捲，頁面不跟著動 */
