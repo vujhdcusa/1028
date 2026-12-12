@@ -76,7 +76,7 @@
         <legend>登錄方式</legend>
         <div class="credential-mode__options">
           <label><input type="radio" name="credential_upload_mode" value="ocr"{% if not manual %} checked{% endif %}><span><strong>OCR 辨識</strong><small class="muted">適合勞動部技術士證照</small></span></label>
-          <label><input type="radio" name="credential_upload_mode" value="manual"{% if manual %} checked{% endif %}><span><strong>手動登錄</strong><small class="muted">適合國際證照、打字或語言檢定</small></span></label>
+          <label><input type="radio" name="credential_upload_mode" value="manual"{% if manual %} checked{% endif %}><span><strong>手動登錄</strong><small class="muted">適合國際證照、打字、語言檢定，以及其他不在清單裡的證照（例如 CPR 急救證照）</small></span></label>
         </div>
       </fieldset>
       {# 11-29 使用者：手動登錄改成同一頁上傳加填寫（參考學校的證照登錄表），不再分「先附檔、下一頁再填」 #}

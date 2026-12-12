@@ -105,6 +105,13 @@
   </details>
 
   {% set school_tips %}{% include "partials/portfolio_tips.html" %}{% endset %}
+  {# 12-12：指定表件原本只在北商的準備建議裡出現；別的學校有指定表件時自己成一區 #}
+  {% if admission_forms and 'id="required-admission-forms"' not in school_tips %}
+  <details class="gap-section mt-1" data-gap-section open>
+    <summary><h2>簡章指定表件</h2></summary>
+    {% include "partials/required_forms_table.html" %}
+  </details>
+  {% endif %}
   {% if school_tips|trim %}
   <details class="gap-section mt-1" data-gap-section>
     <summary><h2>簡章準備建議</h2></summary>

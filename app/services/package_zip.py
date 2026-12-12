@@ -5,6 +5,8 @@
 - 02_自傳_第N版.docx：最新一版自傳（還沒寫就沒有）。
 - 03_成績單與證照原始檔／：學生上傳、已確認的原始檔。
 - 04_經歷佐證／<經歷標題>／：已確認經歷的佐證檔。
+- 05_學校指定表件／：簡章指定、學校提供的原始空白表（2026-12-12 指導老師：格式要用學校的）。
+  打包時從學校官方網站（.edu.tw、.gov.tw）下載；下載不到就不放，在清單寫下載網址請學生自己下載。
 - 連結清單.txt：已確認經歷的連結佐證（雲端網址），沒有連結就不放。
 - 清單.txt：放了哪些、哪些沒放與原因；自傳提到學生選擇不放的經歷或證照時，另外提醒（自傳是學生的文字，系統不改）。
 
@@ -20,6 +22,8 @@ from datetime import datetime, timedelta, timezone
 from app.models import CredentialRecord, LearningCourseRecord, Portfolio, SourceDocument, User
 from app.extensions import db
 from app.services import autobiography_backup, autobiography_service, package_exclusion, storage_service
+from app.services.admission_agent_service import fetch_url, official_url
+from app.services.admission_required_forms import required_forms
 from app.services.package_service import build_package_docx
 
 TAIPEI = timezone(timedelta(hours=8))
@@ -44,6 +48,30 @@ def root_name(program):
 # 功能 S-59、S-60｜共用程式
 def download_name(program):
     return f"{root_name(program)}.zip"
+
+
+# 檔案開頭的幾個位元組 → 副檔名。學校的下載網址多半沒有副檔名，所以看內容判斷；
+# 認不出來（例如學校網站回傳的是錯誤網頁）就不放進壓縮檔。
+_FORM_SIGNATURES = ((b"PK\x03\x04", "docx"), (b"%PDF", "pdf"), (b"\xd0\xcf\x11\xe0", "doc"))
+_FORM_TYPES = {"application/vnd.oasis.opendocument.text": "odt",
+               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx"}
+
+
+def _school_form(item, fetch):
+    """下載一份學校指定表件，回傳 (副檔名, 內容)；不能放就回傳 (None, 原因)。"""
+    if not item.get("url"):
+        return None, "學校沒有提供下載網址，請依簡章附錄自行準備"
+    if not official_url(item["url"]):
+        return None, f"下載網址不是學校或政府網站，沒有自動下載，請自己確認後下載：{item['url']}"
+    try:
+        content, content_type = fetch(item["url"])
+    except Exception:  # 學校網站連不上、逾時、檔案太大：不讓整個打包失敗
+        return None, f"暫時下載不到，請自己下載：{item['url']}"
+    extension = _FORM_TYPES.get((content_type or "").split(";")[0].strip().lower()) or next(
+        (ext for signature, ext in _FORM_SIGNATURES if content.startswith(signature)), None)
+    if extension is None:
+        return None, f"下載到的不是文件檔，請自己下載：{item['url']}"
+    return extension, content
 
 
 def _kept_documents(student, required, skipped):
@@ -88,8 +116,10 @@ def _excluded_mentions(student, required, content):
 
 # 讀寫的資料表：課程與畢業規則、證照成果、課程規劃科目、課程規劃版本、課程與成績紀錄、學習歷程產出、備審審查紀錄、學習歷程成果……
 # 功能 S-59、S-60｜共用程式
-def build_zip(student, program):
-    """回傳 (BytesIO, 清單)。清單是 {"included": [...], "skipped": [...], "notes": [...]}。"""
+def build_zip(student, program, fetch=None):
+    """回傳 (BytesIO, 清單)。清單是 {"included": [...], "skipped": [...], "notes": [...]}。
+    fetch 是下載學校指定表件用的函式，測試時換成假的，不真的連線。"""
+    fetch = fetch or fetch_url
     required = package_exclusion.required_keys(program)
     root = root_name(program)
     included, skipped, notes, used = [], [], [], set()
@@ -154,6 +184,15 @@ def build_zip(student, program):
                     continue
                 add_stored(f"04_經歷佐證/{_safe(record.title)}/{_safe(evidence.display_name)}", evidence.file_path,
                            f"佐證：{record.title}／{evidence.display_name}")
+
+        forms = required_forms(program)
+        for number, item in enumerate(forms["items"] if forms else [], start=1):
+            extension, result = _school_form(item, fetch)
+            if extension is None:
+                skipped.append(f"學校指定表件：{item['label']}：{result}")
+                continue
+            add(f"05_學校指定表件/{number:02d}_{_safe(item['label'])}.{extension}", result,
+                f"學校指定表件：{item['label']}（{program.school_name}提供的原始空白表，請填寫後繳交）")
 
         if link_rows:  # 一行一筆「經歷標題｜連結名稱｜網址」；沒有連結就不放這個檔
             archive.writestr(f"{root}/連結清單.txt", "\r\n".join(link_rows) + "\r\n")

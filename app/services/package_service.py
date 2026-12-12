@@ -799,6 +799,23 @@ def _chapter_body(document, student, chapter, program, layout_key, draft):
     _records_body(document, student, codes, required, layout_key=layout_key)
 
 
+def chapter_has_content(student, chapter, program, draft=None, notes=None, materials=None):
+    """這一章有沒有東西可以印（12-12 指導老師：匯出不要有整頁空白）。
+    只看已確認、而且學生願意放的資料；學生寫的章節附註、補充素材也算有內容。"""
+    code, codes = chapter["code"], chapter["keys"]
+    if code in ("resume", "02") or (notes or {}).get(code) or (materials or {}).get(code):
+        return True
+    required = package_exclusion.required_keys(program)
+    if "grades" in codes:
+        return bool(_confirmed_courses(student, required))
+    if "credential" in codes:
+        return bool(_confirmed_credentials(student, required))
+    if code == "04" or "autobiography" in codes:
+        bio, plan, _heading = _draft_parts(student, program, draft=draft)
+        return bool(bio if code == "04" else plan)
+    return bool(_confirmed_records(student, codes, required))
+
+
 def _resume_body(document, student, resume, layout_key, layout):
     photo_id = resume["photo"]
     path = autobiography_images.image_path(student.id, photo_id) if photo_id else None
@@ -1083,6 +1100,12 @@ def build_package_docx(student, program):
     write_note("cover")
     optional = {chapter["code"] for chapter in chapters
                 if program.items and not chapter["weight"] and chapter["code"] not in ("resume", "02", "03", "10")}
+    materials = paper_materials_for(student, program, draft)
+    # 12-12 指導老師：匯出有整頁空白。簡章沒配分（選放）又沒有資料的章節整章不印；
+    # 簡章有配分但還沒資料的章節保留，並在章內註明是這所學校要求的。
+    filled = {chapter["code"] for chapter in chapters
+              if chapter_has_content(student, chapter, program, draft, notes, materials)}
+    chapters = [chapter for chapter in chapters if chapter["code"] not in optional or chapter["code"] in filled]
     _toc(document, chapters, optional, layout_key, layout)
     write_note("toc")
 
@@ -1092,18 +1115,33 @@ def build_package_docx(student, program):
         heading = document.add_heading("簡章要求", level=2)
         heading.paragraph_format.page_break_before = True
         if forms:
-            document.add_paragraph("請下載並填寫以下二技表單，再依簡章隨備審資料繳交。")
+            document.add_paragraph(f"{program.school_name}簡章指定的表件如下。請用學校提供的原始表格填寫，再依簡章隨備審資料繳交。")
+            table = document.add_table(rows=1, cols=5)
+            table.style = "Table Grid"
+            for cell, text in zip(table.rows[0].cells, ("表件名稱", "附錄編號", "簡章頁碼", "由誰填寫", "必繳／選繳")):
+                cell.text = text
             for item in forms["items"]:
-                paragraph = document.add_paragraph(style="List Bullet")
-                if not item.get("url"):   # 資料表裡的表件不一定有下載網址，沒有就只列名稱
+                cells = table.add_row().cells
+                paragraph = cells[0].paragraphs[0]
+                if item.get("url"):   # 資料表裡的表件不一定有下載網址，沒有就只列名稱
+                    link = OxmlElement("w:hyperlink")
+                    link.set(qn("r:id"), document.part.relate_to(item["url"], RT.HYPERLINK, is_external=True))
+                    run = _font(paragraph.add_run(item["label"]), color=RGBColor.from_string("235678"))
+                    run.underline = True
+                    link.append(run._r)
+                    paragraph._p.append(link)
+                else:
                     paragraph.add_run(item["label"])
-                    continue
-                link = OxmlElement("w:hyperlink")
-                link.set(qn("r:id"), document.part.relate_to(item["url"], RT.HYPERLINK, is_external=True))
-                run = _font(paragraph.add_run(item["label"]), color=RGBColor.from_string("235678"))
-                run.underline = True
-                link.append(run._r)
-                paragraph._p.append(link)
+                if item.get("note"):
+                    cells[0].add_paragraph(item["note"])
+                cells[1].text = item.get("appendix") or ""
+                cells[2].text = f"第 {item['page']} 頁" if item.get("page") else ""
+                cells[3].text = item.get("filled_by_label") or ""
+                cells[4].text = "必繳" if item.get("is_required", True) else "選繳"
+            for width, column in zip((6.6, 2.4, 2.2, 2.8, 2.4), table.columns):
+                for cell in column.cells:
+                    cell.width = Cm(width)
+            document.add_paragraph("")
         if gap["readiness"] is not None:
             document.add_paragraph(f"資料準備度：{gap['readiness']}%（依校系加權計算，僅供參考）")
         for item in requirements:
@@ -1116,8 +1154,6 @@ def build_package_docx(student, program):
         if program.source_note:
             document.add_paragraph(f"來源：{program.source_note}" + (f"　{program.source_url}" if program.source_url else ""))
 
-    materials = paper_materials_for(student, program, draft)
-
     for position, chapter in enumerate(chapters, start=1):
         # 印出來的章節編號依實際順序 01、02、03…，不保留原始編號
         suffix = "（選放）" if chapter["code"] in optional else ""  # 和目錄上的標示一致
@@ -1127,6 +1163,8 @@ def build_package_docx(student, program):
         _bookmark(heading, f"_Toc_ch{position:02d}", position)
         if not confirmed:
             _note(document, "（本章內容尚未經導師確認）")
+        if chapter["code"] not in filled and chapter["weight"]:
+            _note(document, f"（{program.school_name}簡章要求這一項，占 {chapter['weight']}%，目前還沒有已確認的資料）")
         if chapter["code"] == "resume":
             _resume_body(document, student, paper_resume(student, program, draft), layout_key, layout)
         else:

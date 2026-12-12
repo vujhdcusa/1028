@@ -1,0 +1,25 @@
+{# 功能 S-57 備審資料｜畫面
+   這是部分畫面（片段），被這些畫面檔引用：partials/portfolio_tips.html、student_gap.html
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・表件的內容（名稱、附錄編號、頁碼）不在這裡，在資料表 admission_required_forms；
+     用 scripts/import_required_forms.py 匯入 CSV
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 簡章指定表件（2026-12-12 指導老師：備審要照各校簡章附錄的格式）。資料由 required_forms(program) 傳進來。 #}
+<div class="table-wrap" id="required-admission-forms">
+  <table class="table" aria-label="簡章指定表件">
+    <thead><tr><th scope="col">表件</th><th scope="col">附錄編號</th><th scope="col">簡章頁碼</th><th scope="col">由誰填寫</th><th scope="col">必繳／選繳</th></tr></thead>
+    <tbody>
+      {% for item in admission_forms["items"] %}
+      <tr>
+        <th scope="row" style="text-align:left">{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.label }}（下載學校原始表格）</a>{% else %}{{ item.label }}{% endif %}{% if item.note %}<br><small class="muted">{{ item.note }}</small>{% endif %}</th>
+        <td>{{ item.appendix or "—" }}</td>
+        <td>{% if item.page %}第 {{ item.page }} 頁{% else %}—{% endif %}</td>
+        <td>{{ item.filled_by_label }}</td>
+        <td>{{ "必繳" if item.is_required else "選繳" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="small muted">請用學校提供的原始表格填寫，不要自己重畫。{% if admission_forms.prospectus %}<a href="{{ admission_forms.prospectus }}" target="_blank" rel="noopener noreferrer">看簡章原文</a>{% endif %}{% if admission_forms.official_page %}｜<a href="{{ admission_forms.official_page }}" target="_blank" rel="noopener noreferrer">學校表件下載頁</a>{% endif %}</p>
+</div>
