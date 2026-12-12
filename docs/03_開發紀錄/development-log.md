@@ -1,3 +1,15 @@
+## 2026-12-13｜Claude（開發機）｜實測指定表件分支並修好三個錯（使用者）
+
+- 目標：照 12-12 的清單在開發機實測 `claude/p1212-export-school-forms`。
+- 結果：見 `docs/05_交接與專案管理/招生Agent_開發機實測結果_2026-12-13.md`。
+- 修改檔案：
+  - `migrations/versions/k20261212a01_admission_required_forms.py`：降級改成直接刪表。
+  - `app/services/admission_required_forms.py`：Agent 表件沒有網址時，北商沿用內建下載網址與附錄編號。
+  - `app/services/ai_gateway.py`、`app/services/admission_agent_service.py`：簡章文字標上 PDF 頁次；表件頁碼以原文找到的為準。
+  - `tests/test_admission_required_forms.py`、`tests/test_agent_required_forms.py`：加 4 項測試。
+- 驗證：相關測試通過；Gemini 實跑 3 次，最後一次北商 2 筆、都是第 77 頁、核准後打包三個檔都在。沒有跑完整測試。
+- 下一步：使用者決定是否提交、合併與推送。
+
 ## 2026-12-12 深夜｜Claude（雲端）｜推送兩個雲端分支（使用者同意）
 
 - **這兩個分支是 Claude 在雲端主機上做的，不是在開發機做的**：`claude/p1212-required-forms-table`、`claude/p1212-export-school-forms`（後者接在前者後面，包含前者全部內容）。

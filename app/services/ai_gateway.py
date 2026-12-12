@@ -220,19 +220,23 @@ def _ocr_pages(path):
 
 
 # 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、S-69、T-02、T-12、T-18｜共用程式
-def document_text(path):
-    """文件 → 文字。PDF 有文字層就直接用，沒有（掃描檔）或是圖片就交給系統 OCR。"""
+def document_text(path, page_marks=False):
+    """文件 → 文字。PDF 有文字層就直接用，沒有（掃描檔）或是圖片就交給系統 OCR。
+
+    page_marks=True：每頁開頭加「【PDF 第 N 頁】」，AI 才知道內容在第幾頁（12-13 實測：沒標時頁碼是猜的）。"""
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix == ".pdf":
         import pypdfium2 as pdfium
         try:
             with closing(pdfium.PdfDocument(str(path))) as pdf:
-                text = "\n".join(pdf[i].get_textpage().get_text_bounded() for i in range(len(pdf)))
+                pages = [pdf[i].get_textpage().get_text_bounded() for i in range(len(pdf))]
         except Exception:
             raise RuntimeError("PDF 無法讀取，請確認檔案完整且未加密。") from None
-        if len("".join(text.split())) >= MIN_TEXT:
-            return text
+        if len("".join("".join(pages).split())) >= MIN_TEXT:
+            if page_marks:
+                pages = [f"【PDF 第 {number} 頁】\n{text}" for number, text in enumerate(pages, start=1)]
+            return "\n".join(pages)
         return _ocr_pages(path)
     if suffix in IMAGE_SUFFIXES:
         return _ocr_pages(path)

@@ -51,6 +51,16 @@ def _page_link(url, page):
     return f"{url.split('#')[0]}#page={page}" if page else url
 
 
+def _builtin_form(program, label):
+    """這個志願有內建表件、而且名稱對得上時，回傳內建那一份。
+
+    12-13 實測：簡章沒印下載網址，Agent 擷取的北商兩張表一核准就蓋掉內建網址，備審壓縮檔的學校表件全部不見。"""
+    key = (program.admission_year, program.program_code, program.school_name)
+    if not (_is_ntub(program) or key in NTUB_SAME_FORMS):
+        return {}
+    return next((form for form in NTUB_FORMS if form["label"].split(" ", 2)[-1] in (label or "")), {})
+
+
 def _from_table(program):
     # 招生 Agent 擷取、還沒經管理員核准的（pending）不給學生看，也不進匯出
     rows = [row for row in (getattr(program, "required_form_rows", None) or [])
@@ -59,8 +69,8 @@ def _from_table(program):
         return None
     items = [{
         "label": row.label,
-        "url": row.download_url,
-        "appendix": row.appendix_ref or "",
+        "url": row.download_url or _builtin_form(program, row.label).get("url"),
+        "appendix": row.appendix_ref or _builtin_form(program, row.label).get("label", "")[:3],
         "page": row.prospectus_page,
         "filled_by": row.filled_by,
         "filled_by_label": FILLED_BY_LABELS.get(row.filled_by, row.filled_by),
@@ -72,7 +82,8 @@ def _from_table(program):
     first_page = next((row.prospectus_page for row in rows if row.prospectus_page), None)
     return {
         "items": tuple(items),
-        "official_page": next((row.official_page_url for row in rows if row.official_page_url), None),
+        "official_page": (next((row.official_page_url for row in rows if row.official_page_url), None)
+                          or (NTUB_FORMS_PAGE if any(_builtin_form(program, row.label) for row in rows) else None)),
         "prospectus": _page_link(program.source_url, first_page),
         "source": "table",
     }

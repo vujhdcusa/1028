@@ -457,7 +457,7 @@ def _extract_prompt(keywords, page_text=None):
 - items：備審資料（第二階段）的每個評分項目名稱與加權百分比（整數，照原文）
 - categories：建議這個項目對應的資料類別，只能從這些代碼選：{categories}
 - requirement：這個評分項目要繳什麼、怎麼評（照簡章的「繳交資料」與「評分標準」整理成一兩句，不要加自己的建議）；簡章沒寫就留空
-- source_page：這個項目在 PDF 檔的第幾頁（從第 1 頁開始數的數字，不是頁面上印的頁碼）
+- source_page：這個項目在 PDF 檔的第幾頁（從第 1 頁開始數的數字，不是頁面上印的頁碼）；文件內容每頁開頭有「【PDF 第 N 頁】」標記時，一律填那個 N
 - highlights：學生準備備審時最容易漏掉的重點，最多 {max_highlights} 條，每條一句話、附 source_page 頁碼。只收簡章明確寫的：
   要另外下載或親簽的表格（繳交資料欄寫到的也一定要列，例如「自我推薦摘要表」）、字數或頁數上限、必繳與選繳的分別、缺件以零分計、報名前要具備的檢定程度、入學後的畢業門檻。
   一般說明（例如「資料不退還」）不要列。
@@ -557,7 +557,23 @@ _FILLED_BY = {"student": "student", "recommender": "recommender", "school": "sch
               "考生": "student", "學生": "student", "推薦人": "recommender", "師長": "recommender", "學校": "school"}
 
 
-def _save_required_forms(program, raw_forms):
+_PAGE_MARK = re.compile(r"【PDF 第 (\d+) 頁】")
+
+
+def _page_in_text(page_text, program_code, label):
+    """在簡章原文找「同時寫到志願代碼和表件名稱」的那一頁；剛好一頁才回傳，否則回 None。
+
+    12-13 開發機實測：就算每頁都標了頁次，AI 還是把第 77 頁寫成 76，所以找得到時以原文為準。"""
+    name = re.sub(r"[（(【\[].*?[）)】\]]|^[附表錄]*\s*[A-Z一二三四五六七八九十\d]+\s+|\s", "", label or "")
+    if len(name) < 4 or not program_code:
+        return None
+    parts = _PAGE_MARK.split(page_text or "")
+    pages = [int(number) for number, text in zip(parts[1::2], parts[2::2])
+             if program_code in text and name in re.sub(r"\s", "", text)]
+    return pages[0] if len(pages) == 1 else None
+
+
+def _save_required_forms(program, raw_forms, page_text=""):
     """把 AI 擷取到的簡章指定表件存成「待核准」（2026-12-12 指導老師：各校附錄要用查的）。
     待核准的表件學生看不到，要管理員在「二技升學校系」核對簡章後按核准才生效。
     這個志願已經有同名的表件（不管核准了沒）就不再加，Agent 不覆蓋、不刪除任何既有資料。回傳新增幾筆。"""
@@ -573,11 +589,12 @@ def _save_required_forms(program, raw_forms):
         if not label or _normalize_name(label) in known:
             continue
         page = re.search(r"\d+", str(raw.get("source_page") or ""))
+        page = int(page.group()) if page and 0 < int(page.group()) < 2000 else None
         url = str(raw.get("download_url") or "").strip()
         order += 1
         program.required_form_rows.append(AdmissionRequiredForm(
             label=label, appendix_ref=str(raw.get("appendix") or "").strip()[:50] or None,
-            prospectus_page=int(page.group()) if page and 0 < int(page.group()) < 2000 else None,
+            prospectus_page=_page_in_text(page_text, program.program_code, label) or page,
             filled_by=_FILLED_BY.get(str(raw.get("filled_by") or "").strip(), "student"),
             is_required=raw.get("is_required") is not False,
             download_url=url if official_url(url) else None,   # 只收學校、政府網站的網址
@@ -626,7 +643,7 @@ def extract_programs(change, requester, generate=None):
     # 11-11：AI 不讀檔案，一律先在本機轉成文字（PDF 文字層，掃描檔走系統 OCR），再交給管理員設定的 AI
     from app.services import ai_gateway
     try:
-        page_text = ai_gateway.document_text(path)
+        page_text = ai_gateway.document_text(path, page_marks=True)
     except (AIUnavailable, RuntimeError):
         page_text = ""
     except Exception:  # 壞掉或加密的 PDF
@@ -681,7 +698,7 @@ def extract_programs(change, requester, generate=None):
             continue
         existing = AdmissionProgram.query.filter_by(program_code=code, admission_year=year).first()
         if existing:  # 同學年度已有（含人工核對過的）就不重建；指定表件另外存成待核准，不動原本的資料
-            forms_pending += _save_required_forms(existing, raw.get("required_forms"))
+            forms_pending += _save_required_forms(existing, raw.get("required_forms"), page_text)
             skipped.append(code)
             continue
         program = AdmissionProgram(
@@ -706,7 +723,7 @@ def extract_programs(change, requester, generate=None):
                 requirement=_requirement_text(item),
             ))
         program.highlights = _highlights(raw.get("highlights"))
-        forms_pending += _save_required_forms(program, raw.get("required_forms"))
+        forms_pending += _save_required_forms(program, raw.get("required_forms"), page_text)
         official_url = None if source.url.startswith("upload://") else source.url
         raw_rules = raw.get("eligibility_rules")
         if not isinstance(raw_rules, list) or not raw_rules:

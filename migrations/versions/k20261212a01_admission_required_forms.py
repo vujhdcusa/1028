@@ -46,6 +46,5 @@ def downgrade():
     inspector = sa.inspect(op.get_bind())
     if TABLE not in inspector.get_table_names():
         return
-    op.drop_index(STATUS_INDEX, table_name=TABLE)
-    op.drop_index(INDEX, table_name=TABLE)
+    # 直接刪表，索引會一起刪；MySQL／MariaDB 不准先刪外來鍵正在用的索引（錯誤 1553）
     op.drop_table(TABLE)

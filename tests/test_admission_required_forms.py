@@ -288,3 +288,27 @@ def test_student_page_shows_forms_table_for_any_school(app):
     assert html.count('id="required-admission-forms"') == 1
     assert "簡章指定表件" in html and "推薦函" in html and "附錄三" in html
     assert "PDF 檔第 42 頁" in html and "推薦人填" in html and "選繳" in html
+
+
+def test_agent_rows_without_url_keep_the_builtin_ntub_downloads(app):
+    """12-13 開發機實測：核准 Agent 擷取的北商表件（簡章沒印網址）後，壓縮檔的學校表件不能消失。"""
+    builtin = required_forms(_ntub())["items"]
+    program = _ntub()
+    for label in ("自我推薦摘要表", "課程學習成果工作內容與貢獻度表", "另一張新表"):
+        program.required_form_rows.append(AdmissionRequiredForm(label=label, prospectus_page=77, data_origin="agent"))
+    db.session.commit()
+
+    forms = required_forms(_ntub())
+
+    assert forms["source"] == "table"
+    assert [item["url"] for item in forms["items"]] == [builtin[0]["url"], builtin[1]["url"], None]
+    assert [item["appendix"] for item in forms["items"]] == ["表 A", "表 B", ""]
+    assert forms["official_page"]
+
+
+def test_other_school_with_same_form_name_does_not_get_ntub_file(app):
+    program = _other()
+    program.required_form_rows.append(AdmissionRequiredForm(label="自我推薦摘要表"))
+    db.session.commit()
+
+    assert required_forms(_other())["items"][0]["url"] is None

@@ -135,3 +135,43 @@ def test_only_admin_can_review_forms(app):
     assert response.status_code in (302, 401, 403)
     with app.app_context():
         assert {row.status for row in _program().required_form_rows} == {"pending"}
+
+
+def test_document_text_marks_pdf_pages_only_when_asked(tmp_path, monkeypatch):
+    """12-13 開發機實測：沒標頁次時 AI 把第 77 頁寫成 68。"""
+    import pypdfium2
+
+    from app.services import ai_gateway
+
+    class Page:
+        def __init__(self, text):
+            self.text = text
+
+        def get_textpage(self):
+            return self
+
+        def get_text_bounded(self):
+            return self.text
+
+    class Pdf(list):
+        def close(self):
+            pass
+
+    monkeypatch.setattr(pypdfium2, "PdfDocument", lambda path: Pdf([Page("第一頁內容" * 50), Page("第二頁內容" * 50)]))
+    path = tmp_path / "a.pdf"
+    path.write_bytes(b"%PDF")
+
+    marked = ai_gateway.document_text(path, page_marks=True)
+    assert marked.startswith("【PDF 第 1 頁】\n第一頁") and "【PDF 第 2 頁】\n第二頁" in marked
+    assert "【PDF" not in ai_gateway.document_text(path)
+
+
+def test_form_page_comes_from_the_brochure_text_when_unique():
+    text = ("【PDF 第 76 頁】\n207014 會計資訊系\n【PDF 第 77 頁】\n208003 資訊管理系 自我推薦\n摘要表（表 A）"
+            "\n【PDF 第 100 頁】\n208003 索引")
+
+    for label in ("自我推薦摘要表（表A）", "表 A 自我推薦摘要表", "自我推薦摘要表"):
+        assert agent._page_in_text(text, "208003", label) == 77
+    assert agent._page_in_text(text, "208001", "自我推薦摘要表") is None
+    assert agent._page_in_text(text + "\n【PDF 第 101 頁】\n208003 自我推薦摘要表", "208003", "自我推薦摘要表") is None
+    assert agent._page_in_text("", "208003", "自我推薦摘要表") is None
