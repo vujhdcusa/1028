@@ -7,6 +7,7 @@
 - 04_經歷佐證／<經歷標題>／：已確認經歷的佐證檔。
 - 05_學校指定表件／：簡章指定、學校提供的原始空白表（2026-12-12 指導老師：格式要用學校的）。
   打包時從學校官方網站（.edu.tw、.gov.tw）下載；下載不到就不放，在清單寫下載網址請學生自己下載。
+  系統會填的表（目前只有北商表 A）另外附一份「已帶入你的資料」，規則見 school_form_fill.py。
 - 連結清單.txt：已確認經歷的連結佐證（雲端網址），沒有連結就不放。
 - 清單.txt：放了哪些、哪些沒放與原因；自傳提到學生選擇不放的經歷或證照時，另外提醒（自傳是學生的文字，系統不改）。
 
@@ -21,7 +22,8 @@ from datetime import datetime, timedelta, timezone
 
 from app.models import CredentialRecord, LearningCourseRecord, Portfolio, SourceDocument, User
 from app.extensions import db
-from app.services import autobiography_backup, autobiography_service, package_exclusion, storage_service
+from app.services import (autobiography_backup, autobiography_service, package_exclusion, school_form_fill,
+                          storage_service)
 from app.services.admission_agent_service import fetch_url, official_url
 from app.services.admission_required_forms import required_forms
 from app.services.package_service import build_package_docx
@@ -193,6 +195,12 @@ def build_zip(student, program, fetch=None):
                 continue
             add(f"05_學校指定表件/{number:02d}_{_safe(item['label'])}.{extension}", result,
                 f"學校指定表件：{item['label']}（{program.school_name}提供的原始空白表，請填寫後繳交）")
+            filled = school_form_fill.fill(item["label"], result, student, program)
+            if filled:   # 會填的表另外給一份帶好資料的；空白原表照樣附上
+                add(f"05_學校指定表件/{number:02d}_{_safe(item['label'])}_已帶入你的資料.docx", filled,
+                    f"學校指定表件：{item['label']}（已帶入你已確認的資料）")
+                notes.append(f"「{item['label']}_已帶入你的資料」是系統用學校原始表格帶入你已確認的資料做成的草稿："
+                             "請逐項核對，個人特質、個人或小組完成的勾選、補充說明要自己填，印出後親筆簽名")
 
         if link_rows:  # 一行一筆「經歷標題｜連結名稱｜網址」；沒有連結就不放這個檔
             archive.writestr(f"{root}/連結清單.txt", "\r\n".join(link_rows) + "\r\n")

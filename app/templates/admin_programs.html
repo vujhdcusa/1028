@@ -67,6 +67,43 @@
       {% if program.data_origin == "agent" and program.status == "candidate" %}<p class="small muted">Agent 整理的重點，核准前請回簡章核對頁碼。</p>{% endif %}
     </div>
     {% endif %}
+    {# 2026-12-12 指導老師：各校簡章附錄的指定表件要用查的。Agent 擷取的先標「待核准」，管理員對過簡章才給學生看 #}
+    {% if program.required_form_rows %}
+    {% set pending_forms = program.required_form_rows|selectattr("status", "equalto", "pending")|list %}
+    <section class="agent-diff mb-1" data-required-forms aria-labelledby="required-forms-heading-{{ program.id }}">
+      <h3 id="required-forms-heading-{{ program.id }}">簡章指定表件</h3>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th scope="col">表件</th><th scope="col">附錄編號</th><th scope="col">簡章頁碼</th><th scope="col">由誰填寫</th><th scope="col">必繳／選繳</th><th scope="col">狀態</th></tr></thead>
+          <tbody>
+            {% for form in program.required_form_rows %}
+            <tr>
+              <td>{{ form.label }}{% if form.download_url %}<br><a class="small" href="{{ form.download_url }}" target="_blank" rel="noopener noreferrer">下載網址</a>{% endif %}{% if form.note %}<br><small class="muted">{{ form.note }}</small>{% endif %}</td>
+              <td>{{ form.appendix_ref or "—" }}</td>
+              <td>{% if form.prospectus_page %}第 {{ form.prospectus_page }} 頁{% else %}—{% endif %}</td>
+              <td>{{ {"student": "學生自己填", "recommender": "推薦人填", "school": "學校填"}.get(form.filled_by, form.filled_by) }}</td>
+              <td>{{ "必繳" if form.is_required else "選繳" }}</td>
+              <td><span class="tag {{ 'tag--warn' if form.status == 'pending' else 'tag--ok' }}">{{ "待核准（Agent 擷取）" if form.status == "pending" else "已核准" }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if pending_forms %}
+      <p class="small muted">待核准的表件學生還看不到。請打開簡章翻到那一頁，確認表件名稱、附錄編號、必繳或選繳都對，再按核准。</p>
+      <div class="admin-action">
+        <form method="post" action="{{ url_for('admin.program_required_forms_review', program_id=program.id, action='confirm') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button" type="submit">核准這 {{ pending_forms|length }} 筆指定表件</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.program_required_forms_review', program_id=program.id, action='reject') }}" data-ask="退回這 {{ pending_forms|length }} 筆待核准的指定表件？退回後不會存進系統。">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button--line" type="submit">退回</button>
+        </form>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
     {% set eligibility_state = namespace(verified=(program.eligibility_rules|length > 0)) %}
     {% for rule in program.eligibility_rules %}
       {% if rule.mapping_status != "confirmed" or rule.condition_type == "unresolved" or not (rule.source_url or program.source_url) or not rule.source_location %}

@@ -47,7 +47,9 @@ def _page_link(url, page):
 
 
 def _from_table(program):
-    rows = list(getattr(program, "required_form_rows", None) or [])
+    # 招生 Agent 擷取、還沒經管理員核准的（pending）不給學生看，也不進匯出
+    rows = [row for row in (getattr(program, "required_form_rows", None) or [])
+            if (row.status or "confirmed") == "confirmed"]
     if not rows:
         return None
     items = [{

@@ -29,6 +29,7 @@ from app.extensions import db
 from app.models import (
     AdmissionEligibilityRule,
     AdmissionProgram,
+    AdmissionRequiredForm,
     AdmissionRequirementItem,
     AdmissionScheduleEvent,
     AgentTask,
@@ -390,6 +391,22 @@ EXTRACT_SCHEMA = {
                             "required": ["name", "weight", "categories"],
                         },
                     },
+                    "required_forms": {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "name": {"type": "STRING"},
+                                "appendix": {"type": "STRING"},
+                                "source_page": {"type": "STRING"},
+                                "filled_by": {"type": "STRING"},
+                                "is_required": {"type": "BOOLEAN"},
+                                "download_url": {"type": "STRING"},
+                                "note": {"type": "STRING"},
+                            },
+                            "required": ["name"],
+                        },
+                    },
                     "highlights": {
                         "type": "ARRAY",
                         "items": {
@@ -444,6 +461,15 @@ def _extract_prompt(keywords, page_text=None):
 - highlights：學生準備備審時最容易漏掉的重點，最多 {max_highlights} 條，每條一句話、附 source_page 頁碼。只收簡章明確寫的：
   要另外下載或親簽的表格（繳交資料欄寫到的也一定要列，例如「自我推薦摘要表」）、字數或頁數上限、必繳與選繳的分別、缺件以零分計、報名前要具備的檢定程度、入學後的畢業門檻。
   一般說明（例如「資料不退還」）不要列。
+- required_forms：這個志願要求考生「另外填寫或繳交的指定表件」（簡章附錄、附表或系所分則裡印好格式的表，例如「自我推薦摘要表」「推薦函」「切結書」）。每張表一筆：
+  - name：表件名稱，照簡章原文（含「表 A」「附表三」這類編號也可以）
+  - appendix：附錄或附表編號（例如「附錄五」「表 A」），沒寫就留空
+  - source_page：這張表或寫到這張表的規定在 PDF 檔的第幾頁
+  - filled_by：誰填，只能填 student（考生自己）、recommender（推薦人或師長）、school（原就讀學校）
+  - is_required：簡章寫必繳填 true，寫選繳或「得」繳填 false；沒寫清楚就填 true 並在 note 說明
+  - download_url：簡章有印出這張表的下載網址才填，沒有就留空，不要自己拼網址
+  - note：簽名、份數、字數或頁數限制等簡章原文的規定，沒有就留空
+  沒有指定表件就給空陣列，不要把一般的評分項目（例如「證照」「自傳」）列進來。
 - eligibility_rules：只擷取簡章明確寫出的第一階段報名資格；每筆包含 rule_group（同組條件必須同時符合，不同組是替代資格）、condition_type（student_status、credential、competition）、operator、value_json、description（保留簡章原意）及 source_location（頁碼／章節）。
 - value_json 只使用可直接對照學生結構化資料的欄位：學籍可用 field（class_name 或 admission_year）及 values；證照可用 name、min_level、issuer、issue_date_from、issue_date_to；競賽只可表達是否有已確認競賽經歷。
 
@@ -526,6 +552,43 @@ def _eligibility_candidate(raw, source_url, sort_order):
     }
 
 
+MAX_REQUIRED_FORMS = 12
+_FILLED_BY = {"student": "student", "recommender": "recommender", "school": "school",
+              "考生": "student", "學生": "student", "推薦人": "recommender", "師長": "recommender", "學校": "school"}
+
+
+def _save_required_forms(program, raw_forms):
+    """把 AI 擷取到的簡章指定表件存成「待核准」（2026-12-12 指導老師：各校附錄要用查的）。
+    待核准的表件學生看不到，要管理員在「二技升學校系」核對簡章後按核准才生效。
+    這個志願已經有同名的表件（不管核准了沒）就不再加，Agent 不覆蓋、不刪除任何既有資料。回傳新增幾筆。"""
+    if not isinstance(raw_forms, list):
+        return 0
+    known = {_normalize_name(row.label) for row in program.required_form_rows}
+    order = max((row.sort_order for row in program.required_form_rows), default=-1)
+    added = 0
+    for raw in raw_forms[:MAX_REQUIRED_FORMS]:
+        if not isinstance(raw, dict):
+            continue
+        label = str(raw.get("name") or "").strip()[:100]
+        if not label or _normalize_name(label) in known:
+            continue
+        page = re.search(r"\d+", str(raw.get("source_page") or ""))
+        url = str(raw.get("download_url") or "").strip()
+        order += 1
+        program.required_form_rows.append(AdmissionRequiredForm(
+            label=label, appendix_ref=str(raw.get("appendix") or "").strip()[:50] or None,
+            prospectus_page=int(page.group()) if page and 0 < int(page.group()) < 2000 else None,
+            filled_by=_FILLED_BY.get(str(raw.get("filled_by") or "").strip(), "student"),
+            is_required=raw.get("is_required") is not False,
+            download_url=url if official_url(url) else None,   # 只收學校、政府網站的網址
+            note=str(raw.get("note") or "").strip()[:255] or None,
+            sort_order=order, status="pending", data_origin="agent",
+        ))
+        known.add(_normalize_name(label))
+        added += 1
+    return added
+
+
 def _normalize_name(text):
     return re.sub(r"[\s　()（）]|臺北校區|台北校區|桃園校區|臺北|台北|桃園", "", text or "").replace("台", "臺")
 
@@ -586,7 +649,7 @@ def extract_programs(change, requester, generate=None):
     except AIUnavailable as exc:
         return _finish(task, "failed", error=str(exc))
 
-    created, skipped = [], []
+    created, skipped, forms_pending = [], [], 0
     for raw in result.get("programs", []):
         code = str(raw.get("program_code", "")).strip()
         department = str(raw.get("department_name", "")).strip()
@@ -616,7 +679,9 @@ def extract_programs(change, requester, generate=None):
         if not re.fullmatch(r"\d{6}", code) or not 100 <= year <= 200 or not any(k in department for k in keywords):
             skipped.append(code or department)
             continue
-        if AdmissionProgram.query.filter_by(program_code=code, admission_year=year).first():  # 同學年度已有（含人工核對過的）就不重建
+        existing = AdmissionProgram.query.filter_by(program_code=code, admission_year=year).first()
+        if existing:  # 同學年度已有（含人工核對過的）就不重建；指定表件另外存成待核准，不動原本的資料
+            forms_pending += _save_required_forms(existing, raw.get("required_forms"))
             skipped.append(code)
             continue
         program = AdmissionProgram(
@@ -641,6 +706,7 @@ def extract_programs(change, requester, generate=None):
                 requirement=_requirement_text(item),
             ))
         program.highlights = _highlights(raw.get("highlights"))
+        forms_pending += _save_required_forms(program, raw.get("required_forms"))
         official_url = None if source.url.startswith("upload://") else source.url
         raw_rules = raw.get("eligibility_rules")
         if not isinstance(raw_rules, list) or not raw_rules:
@@ -658,7 +724,7 @@ def extract_programs(change, requester, generate=None):
                                                         source_text=_source_text(path))
     change.status = "extracted"
     return _finish(task, "succeeded", {"provider": provider, "created": created, "skipped": skipped,
-                                       "schedule_created": schedule_created, "schedule_skipped": schedule_skipped})
+                                       "forms_pending": forms_pending, "schedule_created": schedule_created, "schedule_skipped": schedule_skipped})
 
 
 def _parse_time(text):

@@ -1204,6 +1204,35 @@ def program_toggle_status(program_id):
     return redirect(url_for("admin.programs"))
 
 
+# ┌ 送出動作：核准或退回招生 Agent 擷取的簡章指定表件（屬於「二技升學校系」頁面；函式名 program_required_forms_review）
+# │ 網址：POST /admin/programs/<int:program_id>/required-forms/<action>（action 是 confirm 或 reject）
+# │ 誰能用：管理員
+# │ 讀寫的資料表：簡章指定表件（AdmissionRequiredForm）、操作稽核紀錄（AuditLog）
+# │ 規則：Agent 擷取的表件是「待核准」，學生看不到；管理員對過簡章按核准才生效，按退回就拿掉這批待核准的。
+# │       已經核准的表件這裡不會動。
+# 功能 A-06 二技升學校系｜程式（送出動作）
+@admin_bp.post("/admin/programs/<int:program_id>/required-forms/<action>")
+@role_required("admin")
+def program_required_forms_review(program_id, action):
+    program = db.session.get(AdmissionProgram, program_id)
+    if not program or action not in ("confirm", "reject"):
+        abort(404)
+    pending = [row for row in program.required_form_rows if row.status == "pending"]
+    if not pending:
+        return redirect(url_for("admin.programs", open=program.id, message="沒有待核准的指定表件。"))
+    labels = [row.label for row in pending]
+    for row in pending:
+        if action == "confirm":
+            row.status = "confirmed"
+        else:
+            program.required_form_rows.remove(row)
+    audit_service.record(get_current_user(), f"program.required_forms.{action}", "admission_program", program.id,
+                         detail={"labels": labels})
+    db.session.commit()
+    done = "已核准，學生現在看得到" if action == "confirm" else "已退回，沒有存進系統"
+    return redirect(url_for("admin.programs", open=program.id, message=f"指定表件 {len(labels)} 筆：{done}。"))
+
+
 # ┌ 送出動作：按下「更新」類按鈕後的處理（屬於「二技升學校系」頁面上的按鈕或表單；函式名 program_item_update）
 # │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
 # │ 網址：POST /admin/program-items/<int:item_id>

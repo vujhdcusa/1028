@@ -31,7 +31,9 @@
    "download_url": "官方表件下載網址",
    "official_page_url": "官方表件下載頁網址",
    "note": "補充說明",
-   "sort_order": "顯示排序"
+   "sort_order": "顯示排序",
+   "status": "核對狀態（confirmed 已核對、pending 等管理員核准）",
+   "data_origin": "資料來源（manual 人工匯入、agent 招生 Agent 擷取）"
   }
  },
  "admission_rule_item_categories": {

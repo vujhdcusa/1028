@@ -1,3 +1,19 @@
+## 2026-12-12 晚上｜Claude｜招生 Agent 擷取簡章指定表件（待核准）、北商表 A 帶入學生資料（使用者）
+
+- 目標：使用者問「確定是用查的嗎？符合老師的要求嗎」。老實回答是只做到地基，所以補兩件老師最在意的：(1) 指定表件由招生 Agent 擷取，不是人工打；(2) 匯出用學校的原始表格帶入學生資料。
+- 修改（分支 `claude/p1212-export-school-forms`）：
+  - `app/models/admission.py`、`migrations/versions/k20261212a01_admission_required_forms.py`、`app/content/db_comments.json`：`admission_required_forms` 多兩欄 `status`（confirmed／pending）、`data_origin`（manual／agent）。遷移檔還沒推送過，直接改同一個檔。
+  - `app/services/admission_agent_service.py`：擷取格式與提示詞多 `required_forms`；新增 `_save_required_forms()`，存成待核准，同名不重複、不覆蓋、不刪除，下載網址只收 `.edu.tw`、`.gov.tw`。新志願和已存在的志願都會存。
+  - `app/services/admission_required_forms.py`：`required_forms()` 只回傳已核對的，待核准的學生看不到、不進匯出。
+  - `app/routes/admin.py`、`app/templates/admin_programs.html`、`app/services/audit_service.py`：「二技升學校系」展開後多一區「簡章指定表件」，可核准或退回待核准的，留操作紀錄。
+  - `app/services/school_form_fill.py`（新）、`app/services/package_zip.py`：打包時用學校原始 Word 檔帶入學生已確認的資料，另存一份「已帶入你的資料」；目前只會填北商表 A。不呼叫 AI；個人特質、勾選、簽名不代填；找不到該填的位置就整份不填。
+  - `tests/test_agent_required_forms.py`（新，6 項）、`tests/test_school_form_fill.py`（新，4 項）。
+  - `docs/05_交接與專案管理/複評修改_實測報告_2026-12-12.md` 與同名圖資料夾（新）。
+- 驗證：詳見實測報告。相關測試檔全部通過；展示站 5311 用瀏覽器走完「待核准 → 管理員核准 → 學生看到」；用真的北商表 A 帶入示範學生資料，轉成 PDF 看過，一頁、版面與空白表相同。完整測試結果另外補記。
+- 沒驗證到的：真的叫 AI 讀簡章（沒有金鑰）；系統自己連學校網站下載（這台主機不能查網域，`fetch_url` 一律失敗，後段是用另外抓下來的真檔測的）；MySQL 遷移。
+- 另外：為了下載北商表件，新建了雲端環境 `smart-learning-portfolio`（只多開 `imd.ntub.edu.tw`、`www.jctv.ntut.edu.tw`，使用者核准）。學校的原始表格檔沒有放進專案。
+- 下一步：使用者指示先不要推送。
+
 ## 2026-12-12 下午｜Claude｜匯出依各校指定表件組裝、空白章節處理、學生頁指定表件表格（使用者）
 
 - 目標：12-12 指導老師複評建議的後續（複評待辦「承諺3～6」）。使用者指示由 Claude 做完並自己驗收。

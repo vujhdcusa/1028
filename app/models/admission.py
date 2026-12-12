@@ -174,6 +174,10 @@ class AdmissionRequiredForm(db.Model):
     note = db.Column(db.String(255), nullable=True)
     # 顯示排序
     sort_order = db.Column(db.Integer, nullable=False, default=0)
+    # 核對狀態：confirmed＝人核對過，學生看得到；pending＝招生 Agent 擷取、等管理員核准，學生看不到
+    status = db.Column(db.String(20), nullable=False, default="confirmed", index=True)
+    # 資料來源：manual＝人工匯入；agent＝招生 Agent 擷取
+    data_origin = db.Column(db.String(20), nullable=False, default="manual")
 
     program = db.relationship("AdmissionProgram", backref=db.backref(
         "required_form_rows", cascade="all, delete-orphan", order_by="AdmissionRequiredForm.sort_order"))

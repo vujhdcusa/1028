@@ -15,6 +15,7 @@ depends_on = None
 
 TABLE = "admission_required_forms"
 INDEX = "ix_admission_required_forms_rule_version_id"
+STATUS_INDEX = "ix_admission_required_forms_status"
 
 
 def upgrade():
@@ -34,13 +35,17 @@ def upgrade():
         sa.Column("official_page_url", sa.String(500), nullable=True),
         sa.Column("note", sa.String(255), nullable=True),
         sa.Column("sort_order", sa.Integer(), nullable=False, server_default="0"),
+        sa.Column("status", sa.String(20), nullable=False, server_default="confirmed"),
+        sa.Column("data_origin", sa.String(20), nullable=False, server_default="manual"),
     )
     op.create_index(INDEX, TABLE, ["rule_version_id"])
+    op.create_index(STATUS_INDEX, TABLE, ["status"])
 
 
 def downgrade():
     inspector = sa.inspect(op.get_bind())
     if TABLE not in inspector.get_table_names():
         return
+    op.drop_index(STATUS_INDEX, table_name=TABLE)
     op.drop_index(INDEX, table_name=TABLE)
     op.drop_table(TABLE)

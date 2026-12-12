@@ -71,6 +71,8 @@ ACTION_LABELS = {
     "account.reset_password": "管理員重設密碼",
     "program.publish": "校系核准為正式",
     "program.unpublish": "校系改回候選",
+    "program.required_forms.confirm": "核准簡章指定表件",
+    "program.required_forms.reject": "退回簡章指定表件",
     "class_advisor.add": "指派導師班級",
     "class_advisor.remove": "移除導師班級",
     "staff.student_view": "科主任檢視學生詳細資料",
