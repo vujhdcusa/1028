@@ -11,7 +11,7 @@
   - `scripts/import_required_forms.py`、`docs/05_交接與專案管理/簡章指定表件_匯入範例.csv`：用 CSV 匯入指定表件（同一志願整批替換，看不懂的列略過並列出原因）。
   - `tests/test_admission_required_forms.py`：新增 6 項。
   - `.claude/skills/understand-first/`（`SKILL.md`、`references/老師要什麼.md`）、`docs/05_交接與專案管理/組員_先弄懂再動手_使用說明.md`、`docs/05_交接與專案管理/理解紀錄/README.md`：教學技能與使用說明。
-- 驗證：新測試檔 6 項通過；連同 `test_package_docx`、`test_apply_db_comments`、`test_main_line_routes` 共 33 項全部通過。資料庫遷移在暫時的 SQLite 上試過升級、重複升級、降級都正常。完整測試提交時還在跑，結果另外補記。
+- 驗證：新測試檔 6 項通過；連同 `test_package_docx`、`test_apply_db_comments`、`test_main_line_routes` 共 33 項全部通過。資料庫遷移在暫時的 SQLite 上試過升級、重複升級、降級都正常。完整測試（雲端 Linux 主機，約 40 分鐘）：3944 通過、253 略過、18 失敗；同樣 18 項在沒改過的 `main`（`1e17be0`）上也失敗，清單完全相同，不是這次造成的（成績單辨識 5、`test_ai_catalog` 2、`test_staff_shell` 2，其餘各 1）。沒有查這 18 項在 Windows 開發機上是否也失敗。
 - 沒做的：沒有在 MySQL 上實際執行資料庫遷移（只在測試用的 SQLite 用 `create_all` 建表）；沒有開畫面看；Word「簡章要求」頁還沒改成表格、壓縮檔還沒放學校原始表件（待辦「承諺4」）；還沒有任何真實學校的表件資料匯入（待辦「馨羽」整理後用腳本匯入）。教學技能沒有找真人試用過。
 - 下一步：未推送，等使用者決定推到哪裡。
 
