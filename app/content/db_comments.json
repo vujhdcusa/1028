@@ -17,6 +17,23 @@
    "sort_order": "顯示排序"
   }
  },
+ "admission_required_forms": {
+  "name": "簡章指定表件",
+  "description": "存放各校系簡章指定、要學生另外下載填寫或請人填寫的官方表件",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "rule_version_id": "招生規則版本識別碼",
+   "label": "表件名稱（簡章原文）",
+   "appendix_ref": "簡章附錄編號",
+   "prospectus_page": "簡章 PDF 頁序",
+   "filled_by": "由誰填寫",
+   "is_required": "是否必繳",
+   "download_url": "官方表件下載網址",
+   "official_page_url": "官方表件下載頁網址",
+   "note": "補充說明",
+   "sort_order": "顯示排序"
+  }
+ },
  "admission_rule_item_categories": {
   "name": "簡章項目對應類別",
   "description": "記錄每個備審項目對應到哪些學習資料類別（多對多拆表）",

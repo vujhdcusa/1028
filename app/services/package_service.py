@@ -29,7 +29,7 @@ from app.services.autobiography_service import (
     paper_materials_for, paper_notes_for, photo_parts,
 )
 from app.services.file_preview import preview_kind
-from app.services.admission_required_forms import required_forms
+from app.services.admission_required_forms import chapter_order_for, required_forms
 from app.services.gap_service import analyze_gap, chapter_order
 
 UNCONFIRMED_HEADER = "【尚未經導師確認】"
@@ -69,9 +69,10 @@ def package_chapters(program):
         {**chapter, "title": "求學歷程"} if chapter["code"] == "03" else chapter
         for chapter in chapter_order(program) if chapter["code"] != "01"
     ]
-    if required_forms(program):
-        # 北商資管 116 技優甄審：表 A / B 由學生填妥後另附。
-        order = ("02", "08", "07", "06", "03", "resume", "04", "05", "09", "10")
+    order = chapter_order_for(program)
+    if order:
+        # 北商資管 116 技優甄審：簡章指定的章節順序。12-12 起指定表件改存資料表，
+        # 別的學校有指定表件不代表要用北商的順序，所以順序另外判斷。
         positions = {code: index for index, code in enumerate(order)}
         chapters.sort(key=lambda chapter: positions.get(chapter["code"], len(order)))
     else:
@@ -1094,6 +1095,9 @@ def build_package_docx(student, program):
             document.add_paragraph("請下載並填寫以下二技表單，再依簡章隨備審資料繳交。")
             for item in forms["items"]:
                 paragraph = document.add_paragraph(style="List Bullet")
+                if not item.get("url"):   # 資料表裡的表件不一定有下載網址，沒有就只列名稱
+                    paragraph.add_run(item["label"])
+                    continue
                 link = OxmlElement("w:hyperlink")
                 link.set(qn("r:id"), document.part.relate_to(item["url"], RT.HYPERLINK, is_external=True))
                 run = _font(paragraph.add_run(item["label"]), color=RGBColor.from_string("235678"))

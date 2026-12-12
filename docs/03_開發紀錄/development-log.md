@@ -1,3 +1,20 @@
+## 2026-12-12｜Claude｜簡章指定表件改存資料表；新增「先弄懂再動手」教學技能（使用者）
+
+- 目標：12-12 指導老師複評建議第一項「備審輸出照各校簡章附錄格式」的第一步。原本指定表件只認得北商資管 116（表 A、表 B 寫死在程式），多一間學校就要改程式；改成存資料表，加資料就能多一間。另外使用者要一個讓組員的 AI 先找出「哪裡不懂」再慢慢帶懂的技能。
+- 修改（分支 `claude/p1212-required-forms-table`，從 `main` 開）：
+  - `app/models/admission.py`、`app/models/__init__.py`：新增資料表 `admission_required_forms`（表件名稱、附錄編號、簡章頁碼、由誰填寫、必繳或選繳、下載網址、官方頁、備註、排序），掛在校系 `required_form_rows`。
+  - `migrations/versions/k20261212a01_admission_required_forms.py`：資料庫遷移（接在 `k20261202d01` 後面）。
+  - `app/content/db_comments.json`：新表與欄位的中文名稱。
+  - `app/services/admission_required_forms.py`：`required_forms()` 先讀資料表，沒有資料才用內建的北商表 A、表 B（舊行為不變）；每張表件多了附錄編號、頁碼、填寫者、必繳與否；新增 `chapter_order_for()`、`import_forms_csv()`。
+  - `app/services/package_service.py`：北商專用的章節順序改由 `chapter_order_for()` 決定，別的學校有表件時不會被套成北商順序；表件沒有下載網址時匯出只列名稱。
+  - `app/templates/partials/portfolio_tips.html`：沒有下載網址的表件只顯示名稱。
+  - `scripts/import_required_forms.py`、`docs/05_交接與專案管理/簡章指定表件_匯入範例.csv`：用 CSV 匯入指定表件（同一志願整批替換，看不懂的列略過並列出原因）。
+  - `tests/test_admission_required_forms.py`：新增 6 項。
+  - `.claude/skills/understand-first/`（`SKILL.md`、`references/老師要什麼.md`）、`docs/05_交接與專案管理/組員_先弄懂再動手_使用說明.md`、`docs/05_交接與專案管理/理解紀錄/README.md`：教學技能與使用說明。
+- 驗證：新測試檔 6 項通過；連同 `test_package_docx`、`test_apply_db_comments`、`test_main_line_routes` 共 33 項全部通過。資料庫遷移在暫時的 SQLite 上試過升級、重複升級、降級都正常。完整測試提交時還在跑，結果另外補記。
+- 沒做的：沒有在 MySQL 上實際執行資料庫遷移（只在測試用的 SQLite 用 `create_all` 建表）；沒有開畫面看；Word「簡章要求」頁還沒改成表格、壓縮檔還沒放學校原始表件（待辦「承諺4」）；還沒有任何真實學校的表件資料匯入（待辦「馨羽」整理後用腳本匯入）。教學技能沒有找真人試用過。
+- 下一步：未推送，等使用者決定推到哪裡。
+
 ## 2026-12-03 中午｜Claude｜開立電子獎狀：上面選好之後自動帶入內文
 
 - 使用者（科助開立電子獎狀頁）：上面選好之後要自動填入內容。原本內文留空才由伺服器照範本產生，畫面上只看得到帶 `{學號}` `{姓名}` 記號的範本句子；把那句貼進內文送出，記號會原樣印在獎狀上。

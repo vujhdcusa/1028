@@ -33,6 +33,7 @@ from app.models.transfer_plan import TransferPlan, TransferPlanSubject
 from app.models.admission import (
     AdmissionEligibilityRule,
     AdmissionProgram,
+    AdmissionRequiredForm,
     AdmissionRequirementItem,
     AdmissionRuleItemCategory,
     AdmissionScheduleEvent,
@@ -103,6 +104,7 @@ __all__ = [
     "PublicSourceChange",
     "PublicSourcePublication",
     "AdmissionProgram",
+    "AdmissionRequiredForm",
     "AdmissionEligibilityRule",
     "AdmissionRequirementItem",
     "AdmissionRuleItemCategory",

@@ -136,6 +136,49 @@ class AdmissionRuleItemCategory(db.Model):
     sort_order = db.Column(db.Integer, nullable=False, default=0)
 
 
+# ┌ 資料表 admission_required_forms：簡章指定表件
+# │ 存什麼：存放各校系簡章指定、要學生另外下載填寫或請人填寫的官方表件（例如自我推薦摘要表、推薦函）
+# │ 現場要改的話：改欄位（新增、改長度、改預設值）要同時做「資料庫遷移」（migrations/），
+# │   不能只改這個檔案；只想改畫面上的欄位名稱，去改畫面檔（app/templates/）就好。
+# 功能 S-57、S-59、S-60、S-63、S-66、S-67、T-19｜資料表
+class AdmissionRequiredForm(db.Model):
+    """某個志願的簡章指定表件，一列一份（2026-12-12 指導老師：備審要照各校簡章附錄的格式）。
+
+    原本只有北商資管 116 一個志願，寫死在 services/admission_required_forms.py；
+    改成存資料表後，新增一間學校只要加資料、不用改程式。
+    filled_by：student（學生自己填）／recommender（推薦人填）／school（學校或師長核章）
+    表件內容一律由人填寫；系統只提供官方表格與提醒，不代填。
+    """
+
+    __tablename__ = "admission_required_forms"
+
+    # 資料列唯一識別碼
+    id = db.Column(db.Integer, primary_key=True)
+    # 招生規則版本識別碼
+    rule_version_id = db.Column(db.Integer, db.ForeignKey("admission_rule_versions.id"), nullable=False, index=True)
+    # 表件名稱（簡章原文）
+    label = db.Column(db.String(100), nullable=False)
+    # 簡章附錄編號（例如「表 A」「附錄三」）
+    appendix_ref = db.Column(db.String(50), nullable=True)
+    # 簡章 PDF 頁序（從第 1 頁開始數）
+    prospectus_page = db.Column(db.Integer, nullable=True)
+    # 由誰填寫
+    filled_by = db.Column(db.String(20), nullable=False, default="student")
+    # 是否必繳
+    is_required = db.Column(db.Boolean, nullable=False, default=True)
+    # 官方表件下載網址
+    download_url = db.Column(db.Text, nullable=True)
+    # 官方表件下載頁網址
+    official_page_url = db.Column(db.String(500), nullable=True)
+    # 補充說明
+    note = db.Column(db.String(255), nullable=True)
+    # 顯示排序
+    sort_order = db.Column(db.Integer, nullable=False, default=0)
+
+    program = db.relationship("AdmissionProgram", backref=db.backref(
+        "required_form_rows", cascade="all, delete-orphan", order_by="AdmissionRequiredForm.sort_order"))
+
+
 # ┌ 資料表 admission_schedule_events：招生時程
 # │ 存什麼：存放二技各招生管道的重要日期
 # │ 現場要改的話：改欄位（新增、改長度、改預設值）要同時做「資料庫遷移」（migrations/），
