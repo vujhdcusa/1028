@@ -29,6 +29,11 @@ NTUB_FORMS = (
 
 
 NTUB_PROGRAM = (116, "208003", "國立臺北商業大學")
+# 北商資管 115 日間部申請入學也指定同一份表 A、表 B（該校簡章紙本第 25 頁「應繳資料」第 1、7 點）。
+# 值：(簡章 PDF 檔頁數, 紙本頁碼, 簡章出處網址)。只帶表件，不套用技優甄審的章節順序（兩個管道配分不同）。
+NTUB_SAME_FORMS = {
+    (115, "DAY-NTUB-11507", "國立臺北商業大學"): (34, 25, "https://admis.ntub.edu.tw/p/406-1028-116119"),
+}
 # 北商資管 116 技優甄審的章節順序（簡章指定）；其他學校還沒有資料時用系統預設順序。
 NTUB_CHAPTER_ORDER = ("02", "08", "07", "06", "03", "resume", "04", "05", "09", "10")
 
@@ -90,14 +95,19 @@ def required_forms(program):
     from_table = _from_table(program)
     if from_table:
         return from_table
-    if not _is_ntub(program):
+    key = (program.admission_year, program.program_code, program.school_name)
+    if _is_ntub(program):
+        page, printed, prospectus = 77, 69, NTUB_PROSPECTUS
+    elif key in NTUB_SAME_FORMS:
+        page, printed, prospectus = NTUB_SAME_FORMS[key]
+    else:
         return None
-    items = tuple({**item, "appendix": item["label"][:3], "page": 77, "printed_page": 69, "filled_by": "student",
+    items = tuple({**item, "appendix": item["label"][:3], "page": page, "printed_page": printed, "filled_by": "student",
                    "filled_by_label": FILLED_BY_LABELS["student"], "is_required": True, "note": ""}
                   for item in NTUB_FORMS)
     for item in items:
         item["page_label"] = page_label(item)
-    return {"items": items, "official_page": NTUB_FORMS_PAGE, "prospectus": NTUB_PROSPECTUS, "source": "builtin"}
+    return {"items": items, "official_page": NTUB_FORMS_PAGE, "prospectus": prospectus, "source": "builtin"}
 
 
 # 這個校系的備審章節順序；簡章沒有指定就回傳 None，用系統預設順序

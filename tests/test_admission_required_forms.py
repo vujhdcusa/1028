@@ -56,6 +56,21 @@ def test_builtin_ntub_forms_still_work_when_table_is_empty(app):
     assert all(item["page_label"] == "第 69 頁（PDF 檔第 77 頁）" for item in forms["items"])
 
 
+def test_ntub_day_application_115_uses_the_same_forms_but_not_the_skill_review_order(app):
+    """北商資管 115 日間部申請入學的簡章也指定表 A、表 B；章節順序是技優甄審的，不套用到這個管道。"""
+    program = AdmissionProgram(program_code="DAY-NTUB-11507", admission_year=115, school_name="國立臺北商業大學",
+                               department_name="資訊管理系（臺北）", status="published")
+    db.session.add(program)
+    db.session.commit()
+
+    forms = required_forms(program)
+
+    assert [item["label"] for item in forms["items"]] == ["表 A 自我推薦摘要表", "表 B 課程學習成果工作內容與貢獻度表"]
+    assert all(item["page_label"] == "第 25 頁（PDF 檔第 34 頁）" for item in forms["items"])
+    assert forms["prospectus"].startswith("https://admis.ntub.edu.tw/")
+    assert chapter_order_for(program) is None
+
+
 def test_program_without_forms_returns_none(app):
     assert required_forms(_other()) is None
     assert chapter_order_for(_other()) is None
