@@ -14,7 +14,7 @@
       <tr>
         <th scope="row" style="text-align:left">{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.label }}（下載學校原始表格）</a>{% else %}{{ item.label }}{% endif %}{% if item.note %}<br><small class="muted">{{ item.note }}</small>{% endif %}</th>
         <td>{{ item.appendix or "—" }}</td>
-        <td>{% if item.page %}第 {{ item.page }} 頁{% else %}—{% endif %}</td>
+        <td>{{ item.page_label or "—" }}</td>
         <td>{{ item.filled_by_label }}</td>
         <td>{{ "必繳" if item.is_required else "選繳" }}</td>
       </tr>

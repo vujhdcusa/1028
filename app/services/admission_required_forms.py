@@ -62,6 +62,8 @@ def _from_table(program):
         "is_required": bool(row.is_required),
         "note": row.note or "",
     } for row in rows]
+    for item in items:
+        item["page_label"] = page_label(item)
     first_page = next((row.prospectus_page for row in rows if row.prospectus_page), None)
     return {
         "items": tuple(items),
@@ -69,6 +71,17 @@ def _from_table(program):
         "prospectus": _page_link(program.source_url, first_page),
         "source": "table",
     }
+
+
+# 頁碼要給學生看的寫法：系統存的是 PDF 檔的第幾頁（連結才能直接跳過去），和紙本印的頁碼不一樣，所以要寫清楚
+# 功能 S-57、S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
+def page_label(item):
+    page, printed = item.get("page"), item.get("printed_page")
+    if printed and page:
+        return f"第 {printed} 頁（PDF 檔第 {page} 頁）"
+    if printed:
+        return f"第 {printed} 頁"
+    return f"PDF 檔第 {page} 頁" if page else ""
 
 
 # 列出這個校系簡章要求學生另外準備的表件（例如推薦函、切結書）
@@ -79,9 +92,11 @@ def required_forms(program):
         return from_table
     if not _is_ntub(program):
         return None
-    items = tuple({**item, "appendix": item["label"][:3], "page": 77, "filled_by": "student",
+    items = tuple({**item, "appendix": item["label"][:3], "page": 77, "printed_page": 69, "filled_by": "student",
                    "filled_by_label": FILLED_BY_LABELS["student"], "is_required": True, "note": ""}
                   for item in NTUB_FORMS)
+    for item in items:
+        item["page_label"] = page_label(item)
     return {"items": items, "official_page": NTUB_FORMS_PAGE, "prospectus": NTUB_PROSPECTUS, "source": "builtin"}
 
 
@@ -105,6 +120,7 @@ def import_forms_csv(path):
     規則：
     - 志願代碼＋學年度在系統裡找不到 → 整列略過並說明，不會自己新增志願。
     - 表件名稱空白、簡章頁碼不是數字 → 略過並說明（頁碼空白可以）。
+    - 簡章頁碼填 PDF 檔的第幾頁（從 1 開始數），不是紙本印的頁碼；和招生 Agent 的寫法一致，連結才跳得到。
     - 「由誰填寫」只收：學生、推薦人、學校（或師長）；看不懂的一律略過，不猜。
     - 「必繳或選繳」寫「選繳」才算選繳，其他都當必繳。
     """

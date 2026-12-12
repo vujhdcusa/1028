@@ -80,7 +80,7 @@
             <tr>
               <td>{{ form.label }}{% if form.download_url %}<br><a class="small" href="{{ form.download_url }}" target="_blank" rel="noopener noreferrer">下載網址</a>{% endif %}{% if form.note %}<br><small class="muted">{{ form.note }}</small>{% endif %}</td>
               <td>{{ form.appendix_ref or "—" }}</td>
-              <td>{% if form.prospectus_page %}第 {{ form.prospectus_page }} 頁{% else %}—{% endif %}</td>
+              <td>{% if form.prospectus_page %}PDF 檔第 {{ form.prospectus_page }} 頁{% else %}—{% endif %}</td>
               <td>{{ {"student": "學生自己填", "recommender": "推薦人填", "school": "學校填"}.get(form.filled_by, form.filled_by) }}</td>
               <td>{{ "必繳" if form.is_required else "選繳" }}</td>
               <td><span class="tag {{ 'tag--warn' if form.status == 'pending' else 'tag--ok' }}">{{ "待核准（Agent 擷取）" if form.status == "pending" else "已核准" }}</span></td>

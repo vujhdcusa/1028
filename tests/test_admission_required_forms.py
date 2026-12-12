@@ -52,6 +52,8 @@ def test_builtin_ntub_forms_still_work_when_table_is_empty(app):
     assert [item["label"] for item in forms["items"]] == ["表 A 自我推薦摘要表", "表 B 課程學習成果工作內容與貢獻度表"]
     assert all(item["url"].startswith("https://imd.ntub.edu.tw/") for item in forms["items"])
     assert forms["official_page"] and forms["prospectus"].endswith("#page=77")
+    # 簡章紙本印的是第 69 頁，PDF 檔是第 77 頁；兩個都要寫，學生翻紙本才找得到
+    assert all(item["page_label"] == "第 69 頁（PDF 檔第 77 頁）" for item in forms["items"])
 
 
 def test_program_without_forms_returns_none(app):
@@ -178,7 +180,7 @@ def test_word_form_table_shows_appendix_page_and_who_fills(app):
     package = Document(build_package_docx(student, program))
     table = next(t for t in package.tables if t.rows[0].cells[0].text == "表件名稱")
 
-    assert [cell.text for cell in table.rows[1].cells] == ["推薦函\n需親簽", "附錄三", "第 42 頁", "推薦人填", "選繳"]
+    assert [cell.text for cell in table.rows[1].cells] == ["推薦函\n需親簽", "附錄三", "PDF 檔第 42 頁", "推薦人填", "選繳"]
     assert any("測試科技大學簡章指定的表件" in p.text for p in package.paragraphs)
 
 
@@ -270,4 +272,4 @@ def test_student_page_shows_forms_table_for_any_school(app):
 
     assert html.count('id="required-admission-forms"') == 1
     assert "簡章指定表件" in html and "推薦函" in html and "附錄三" in html
-    assert "第 42 頁" in html and "推薦人填" in html and "選繳" in html
+    assert "PDF 檔第 42 頁" in html and "推薦人填" in html and "選繳" in html

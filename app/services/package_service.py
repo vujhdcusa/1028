@@ -1135,7 +1135,7 @@ def build_package_docx(student, program):
                 if item.get("note"):
                     cells[0].add_paragraph(item["note"])
                 cells[1].text = item.get("appendix") or ""
-                cells[2].text = f"第 {item['page']} 頁" if item.get("page") else ""
+                cells[2].text = item.get("page_label") or ""
                 cells[3].text = item.get("filled_by_label") or ""
                 cells[4].text = "必繳" if item.get("is_required", True) else "選繳"
             for width, column in zip((6.6, 2.4, 2.2, 2.8, 2.4), table.columns):
