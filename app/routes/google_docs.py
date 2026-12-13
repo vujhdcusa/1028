@@ -14,7 +14,7 @@ from flask import Blueprint, abort, current_app, redirect, request, session, url
 from app.extensions import db
 from app.models import AdmissionProgram, AutobiographyGoogleDoc, LearningProfileOutput, StudentDriveFolder
 from app.routes.main import get_current_user, role_required
-from app.services import autobiography_service, google_docs_service as gdocs
+from app.services import audit_service, autobiography_service, google_docs_service as gdocs
 
 google_docs_bp = Blueprint("google_docs", __name__)
 
@@ -29,12 +29,15 @@ MESSAGES = {
     "no_doc": ("warn", "還沒有建立 Google 文件，請先按「在 Google 文件中編輯」。"),
     "no_titles": ("warn", "取回失敗：Google 文件裡找不到「## 標題」開頭的段落，請保留每段的標題行再取回。系統內的版本沒有變。"),
     "pulled": ("ok", "已從 Google 文件取回，存成新的一版（舊版不動）。請檢查下面每段的來源提示。"),
+    "package_saved": ("ok", "已存到你自己的 Google 雲端硬碟（備審資料／校名_科系）：備審 Word 和學校的空白原表。請在自己的雲端填學校的表，填好的表不用傳回系統。"),
+    "package_denied": ("warn", "沒有完成 Google 授權，這次沒有存。要存的話請再按一次「存到我的雲端」。"),
     "auto_created": ("ok", "草稿已自動放到你的 Google 雲端硬碟（備審資料／校名_科系），可以按「在 Google 文件中編輯」打開。"),
 }
 
 TOKEN_REF = "google_docs_token_ref"
 STATE = "google_oauth_state"
 PENDING_PROGRAM = "google_oauth_program"
+PENDING_PACKAGE = "google_oauth_save_package"  # 按「存到我的雲端」才去授權的話，授權完直接接著存
 PENDING_OPEN = "google_oauth_open_output"  # 按「在 Google 文件中編輯」才去授權的話，授權完直接建立文件
 
 
@@ -122,17 +125,20 @@ def callback():
         abort(400, description="Google 授權狀態不符，請回到自傳頁重新連結。")
     program_id = session.pop(PENDING_PROGRAM, None)
     pending_output = session.pop(PENDING_OPEN, None)  # 授權失敗也要清掉，免得下次連線意外建立文件
+    pending_package = session.pop(PENDING_PACKAGE, None)
     code = request.args.get("code")
     if request.args.get("error") or not code:
-        return _back(program_id, "denied")
+        return _back_to_package(pending_package, "package_denied") if pending_package else _back(program_id, "denied")
     try:
         token = gdocs.client_for(current_app).exchange_code(code)
     except gdocs.GoogleDocsAuthExpired:
-        return _back(program_id, "denied")
+        return _back_to_package(pending_package, "package_denied") if pending_package else _back(program_id, "denied")
     except gdocs.GoogleDocsError:
-        return _back(program_id, "unavailable")
+        return _back_to_package(pending_package, "unavailable") if pending_package else _back(program_id, "unavailable")
     _forget_token()
     session[TOKEN_REF] = gdocs.token_store(current_app).put(user.id, token["access_token"], token.get("expires_in"))
+    if pending_package:
+        return _save_package(user, pending_package, token["access_token"])
     if pending_output:
         # 11-02 實測：授權完還要再按一次才會建立文件，學生以為已經好了。這裡直接接著建立
         output = _owned_draft_or_abort(user, pending_output)
@@ -199,6 +205,61 @@ def _open_or_create(user, output, program_id, token, link):
         except gdocs.GoogleDocsError:
             return redirect(link.web_view_link)
     return _create_document(user, output, program_id, token, link)
+
+
+def _back_to_package(program_id, status):
+    return redirect(url_for("student.target_gap", program_id=program_id, google=status) + "#package-to-my-drive")
+
+
+@google_docs_bp.app_template_global()
+def package_drive_panel():
+    """備審資料頁「存到我的雲端」那一塊要顯示什麼。"""
+    return {"configured": gdocs.configured(current_app.config), "message": MESSAGES.get(request.args.get("google", ""))}
+
+
+# ┌ 送出動作：把備審 Word 和學校的空白原表存到學生自己的 Google 雲端硬碟（屬於「備審資料」頁面；函式名 save_package）
+# │ 網址：POST /student/targets/<int:program_id>/google/save-package
+# │ 誰能用：學生
+# │ 主要規則在：app/services/package_zip.py 的 cloud_files()、app/services/google_docs_service.py 的 upload_file()
+# │ 注意：檔案用學生自己的 Google 授權放進學生自己的雲端；系統不另外存一份，也不收學生填好的表（使用者 2026-12-14 決定）
+# 功能 S-60 備審資料打包 ZIP｜程式
+@google_docs_bp.post("/student/targets/<int:program_id>/google/save-package")
+@role_required("student")
+def save_package(program_id):
+    from app.routes.student import _selected_target_or_404
+    user = get_current_user()
+    _selected_target_or_404(user, program_id)
+    if not gdocs.configured(current_app.config):
+        return _back_to_package(program_id, "unconfigured")
+    token = _token(user)
+    if not token:
+        session[PENDING_PACKAGE] = program_id
+        return redirect(url_for("google_docs.connect"))
+    return _save_package(user, program_id, token)
+
+
+def _save_package(user, program_id, token):
+    from app.routes.student import _selected_target_or_404
+    from app.services import package_zip
+    program = _selected_target_or_404(user, program_id)
+    files, skipped = package_zip.cloud_files(user, program)
+    client = gdocs.client_for(current_app)
+    try:
+        # 每按一次放進一個新的資料夾，同名的檔案才不會在雲端堆成一排分不出新舊
+        folder_id = client.create_folder(token, f"備審與指定表件_{datetime.now().strftime('%Y%m%d-%H%M%S')}",
+                                         _school_folder_id(user, program, token))
+        for item in files:
+            client.upload_file(token, item["name"], item["data"], item["mime"], folder_id)
+    except gdocs.GoogleDocsAuthExpired:
+        _forget_token()
+        session[PENDING_PACKAGE] = program_id
+        return redirect(url_for("google_docs.connect"))
+    except gdocs.GoogleDocsError:
+        current_app.logger.warning("備審存到學生雲端失敗", exc_info=True)
+        return _back_to_package(program_id, "unavailable")
+    audit_service.record(user, "student.package_to_my_drive", "admission_program", program.id,
+                         {"files": len(files), "skipped": len(skipped)}, commit=True)
+    return _back_to_package(program_id, "package_saved")
 
 
 def _drive_folder_id(user, folder_key, name, parent_id, token):

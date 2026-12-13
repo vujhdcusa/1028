@@ -220,6 +220,19 @@
       </details>
 
       <div class="gap-finish-links"><a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">← 回預覽 A4</a> <a data-feature-id="student-gap-word" class="button {{ 'button--accent' if review and review.status == 'confirmed' else 'button--line' }}" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word 備審</a> {# 12-01 深度實測第 10 項、12-02 走查 S2-16：打包 ZIP 只留這一個入口，不放進折疊 #}<a data-feature-id="student-gap-zip" data-package-zip class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">打包 ZIP</a></div>
+      {# 2026-12-14 使用者決定：學校指定的表由學生拿官方原檔自己填、存在自己的 Google 雲端；系統不收填好的表。
+         程式在 app/routes/google_docs.py 的 save_package()。 #}
+      {% set my_drive = package_drive_panel() %}
+      <div class="sheet sheet--ink mt-1" id="package-to-my-drive" data-package-to-my-drive data-no-tip>
+        {% if my_drive.message %}<p class="{{ 'notice' if my_drive.message[0] == 'ok' else 'notice notice--warn' }}" role="status">{{ my_drive.message[1] }}</p>{% endif %}
+        <form method="post" action="{{ url_for('google_docs.save_package', program_id=program.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button--line" type="submit"{% if not my_drive.configured %} disabled title="Google 尚未設定"{% endif %}>存到我的雲端</button>
+        </form>
+        <p class="small mt-1">放進<b>你自己的 Google 雲端硬碟</b>：備審 Word{% if admission_forms %}、學校指定表件的空白原表{% endif %}。第一次按要用自己的 Google 帳號同意。</p>
+        <p class="small muted">學校的表在自己的雲端填，<b>填好的表不用傳回系統</b>；身分證字號、家庭狀況這類欄位系統不存，老師和 AI 都看不到。</p>
+        {% if not my_drive.configured %}<p class="small muted">這個網站還沒設定 Google，暫時不能用；可以先用「打包 ZIP」下載。</p>{% endif %}
+      </div>
       <details class="sheet sheet--ink gap-section" id="package-title" data-gap-section{% if request.args.get("mailed") %} open{% endif %}>
         <summary data-tour="在這裡查看下載前檢查清單。" data-tour-order="3"><h2>產出備審資料</h2></summary>
         <p class="small mb-1">依上面的目錄順序產出 Word，可以再編輯後列印。{% if not review or review.status != "confirmed" %}還沒經導師確認，文件上會註明。{% endif %}</p>

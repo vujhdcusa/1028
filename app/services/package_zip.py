@@ -120,6 +120,39 @@ def school_form(student, program, number, fetch=None):
             "name": f"{_safe(program.school_name)}_{_safe(item['label'])}{'_已帶入你的資料' if filled else ''}.{extension}"}
 
 
+_CLOUD_MIMES = {"docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "pdf": "application/pdf",
+                "doc": "application/msword", "odt": "application/vnd.oasis.opendocument.text",
+                "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+
+
+# 「存到我的雲端」要放的檔案（備審 Word、學校的空白原表、系統帶好資料的草稿）
+# 功能 S-60 備審資料打包 ZIP｜共用程式
+def cloud_files(student, program, fetch=None):
+    """回傳 (檔案清單, 沒放進去的原因)。檔案是 {"name", "data", "mime"}。
+
+    使用者 2026-12-14 決定：學校指定的表由學生拿官方原檔自己填，放在學生自己的雲端；
+    系統不收填好的表，所以這裡只有「系統做的備審」和「學校的空白原表」，沒有學生另外填的東西。
+    """
+    from app.services.package_service import build_package_docx
+    stored_year = None if fetch else program.admission_year
+    fetch = fetch or fetch_url
+    files = [{"name": f"備審資料-{_safe(program.school_name)}-{_safe(program.department_name)}.docx",
+              "data": build_package_docx(student, program).getvalue(), "mime": _CLOUD_MIMES["docx"]}]
+    skipped = []
+    forms = required_forms(program)
+    for number, item in enumerate(forms["items"] if forms else [], start=1):
+        extension, result = _school_form(item, fetch, stored_year)
+        if extension is None:
+            skipped.append(f"{item['label']}：{result}")
+            continue
+        mime = _CLOUD_MIMES.get(extension, "application/octet-stream")
+        files.append({"name": f"學校指定表件{number:02d}_{_safe(item['label'])}_空白原表.{extension}", "data": result, "mime": mime})
+        filled = school_form_fill.fill(item["label"], result, student, program)
+        if filled:
+            files.append({"name": f"學校指定表件{number:02d}_{_safe(item['label'])}_已帶入你的資料.{extension}", "data": filled, "mime": mime})
+    return files, skipped
+
+
 def _kept_documents(student, required, skipped):
     """已確認、而且裡面的資料學生願意放的原始檔。"""
     documents = (SourceDocument.query.filter_by(owner_id=student.id, status="confirmed")

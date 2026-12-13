@@ -255,6 +255,23 @@ class HttpGoogleDocsClient:
         doc_link(file_id)
         return file_id
 
+    def upload_file(self, access_token, name, data, mime_type, folder_id=None):
+        """把一個檔案原樣放進學生自己的雲端硬碟（不轉成 Google 文件，學校的表格版面才不會跑掉）。"""
+        boundary = "package-" + uuid.uuid4().hex
+        metadata = {"name": name}
+        if folder_id:
+            metadata["parents"] = [folder_id]
+        body = (f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
+                f"{json.dumps(metadata, ensure_ascii=False)}\r\n--{boundary}\r\nContent-Type: {mime_type}\r\n\r\n").encode()
+        body += data + f"\r\n--{boundary}--\r\n".encode()
+        payload = self._json(Request(
+            "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", data=body, method="POST",
+            headers=self._auth(access_token, f"multipart/related; boundary={boundary}")))
+        file_id = payload.get("id")
+        if not _FILE_ID_RE.fullmatch(file_id or ""):
+            raise GoogleDocsUnavailable("Google 回傳的檔案 ID 格式不對")
+        return file_id
+
     def export_text(self, access_token, file_id):
         doc_link(file_id)
         url = (f"https://www.googleapis.com/drive/v3/files/{quote(file_id, safe='')}/export?"

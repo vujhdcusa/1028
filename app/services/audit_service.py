@@ -184,6 +184,7 @@ ACTION_LABELS = {
     "staff.teacher_permission": "調整導師權限開關",
     "student.class_name.update": "修改學生班級",
     "student.internship_resume_cloud": "實習履歷存到雲端",
+    "student.package_to_my_drive": "備審與學校指定表件存到自己的雲端",
     "student.internship_resume_docx": "下載實習履歷 Word",
     "student.internship_resume_save": "儲存實習履歷",
     "student.internship_resume_upload": "上傳實習履歷",
