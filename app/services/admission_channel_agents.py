@@ -221,6 +221,8 @@ def is_brochure(pages, school, channel, year):
     words = _year_words(year)
     if CHANNELS[channel]["category"] != TRANSFER_CATEGORY and "轉學" in head[:60]:
         return False
+    if channel == "day" and "進修部" in head[:200] and "日間部" not in head[:200]:      # 實測：北護、正修只有進修部的簡章被當成日間部的
+        return False
     if _RESULT_LIST.search(head[:60]) or not _RULES.search(forms._norm("".join(pages))):      # 實測：逢甲的錄取名單裡也寫「依簡章辦理」
         return False
     return (forms._norm(school) in forms._norm("".join(pages[:6])).replace("台", "臺") or

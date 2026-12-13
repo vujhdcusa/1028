@@ -355,3 +355,16 @@ def test_checking_one_school_again_updates_the_table_of_the_whole_channel(app):
         run(user, school="測試科技大學")
         whole = channels.latest("night", 115).result_json
         assert not whole["school"] and (whole["scored"], whole["schools"][0]["scored"]) == (1, 1)
+
+
+def test_night_only_brochure_is_not_taken_as_the_day_brochure():
+    """實測：北護 115 日間部申請入學的公告撤掉後，系統拿「二年制進修部」那本當成日間部的簡章。"""
+    from app.services import admission_channel_agents as agents
+    rules = "壹、報名資格 專科畢業。報名費 1000 元。"
+    night = ["國立臺北護理健康大學 115 學年度二年制進修部 申請入學單獨招生簡章", rules]
+    both = ["國立高雄餐旅大學 115 學年度二技日 間 部 進 修 部申請入學簡章", rules]
+    day = ["國立臺北護理健康大學 115 學年度二年制日間部申請入學單獨招生簡章", rules]
+    assert not agents.is_brochure(night, "國立臺北護理健康大學", "day", 115)
+    assert agents.is_brochure(night, "國立臺北護理健康大學", "night", 115)
+    assert agents.is_brochure(both, "國立高雄餐旅大學", "day", 115)
+    assert agents.is_brochure(day, "國立臺北護理健康大學", "day", 115)
