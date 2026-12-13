@@ -1705,6 +1705,8 @@ try {
   const main = document.querySelector("main") || document.body;
   main.querySelectorAll(sectionNotes).forEach((p) => {
     if (p.dataset.tipDone || p.hidden || p.closest("[data-no-tip]") || p.closest(skipInside)) return;
+    // 12-13：框裡只有這一段話（「還沒有學期回顧草稿」這種空狀態），收走會剩一個空白框，留在畫面上
+    if (p.parentElement.matches(".work-panel, .panel, .card") && p.parentElement.children.length === 1) return;
     if (p.querySelector("button, input, form, select, textarea")) return;
     // 11-30 報告書截圖發現：自傳紙張裡的學生內文被當成說明收進「?」藏起來。使用者自己的內容（自傳、A4、預覽、
     // 卡片與清單裡的資料）一律不動；只有卡片的說明文字（.card__desc）照收。

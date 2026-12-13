@@ -785,25 +785,6 @@ html[data-theme="dark"] .dsheet--thick {
   font-size: var(--fs-md);
 }
 
-.resume-basic {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 2rem;
-  margin: 0;
-}
-
-.resume-basic dt {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  color: var(--soft, var(--muted));
-}
-
-.resume-basic dd {
-  margin: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
 .resume-picks {
   list-style: none;
   margin: .5rem 0 0;

@@ -1561,7 +1561,7 @@ html[data-staff-ui="student"] .g2grad .g2-head h1 {
   font-size: var(--fs-sm); font-weight: 900; line-height: 1.35; overflow-wrap: anywhere; }
 .gb-brick__state { font-size: var(--fs-sm); font-weight: 800; color: var(--c); }
 
-.gb-brick--done { --c: var(--accent); --fill: var(--accent); }
+.gb-brick--done { --c: var(--accent); --fill: var(--accent); background: color-mix(in srgb, var(--accent) 82%, var(--card, var(--surface))); } /* 12-13：底色先鋪好，進度色還沒長滿時白字也看得到 */
 .gb-brick--done .gb-fill { border-radius: 6px; }
 .gb-brick--done, .gb-brick--done .gb-brick__name, .gb-brick--done .gb-brick__big small, .gb-brick--done .gb-brick__state { color: var(--on); }
 .gb-brick--done::before { background: var(--accent); box-shadow: 34px 0 0 var(--accent); }

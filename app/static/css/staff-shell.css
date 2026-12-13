@@ -17,6 +17,8 @@ html[data-staff-ui][data-sidebar="collapsed"] { --sb-w: var(--sb-w-collapsed); }
 /* 頁面內容讓出側欄；內容區不加動畫，避免整頁每個畫格重排造成卡頓。背景沿用學生端的點點格紋，不另外覆蓋。 */
 /* 11-29：頁面上真的有側欄才讓出空間（歡迎頁等沒有側欄的頁面原本被推到右邊、整頁歪掉） */
 html[data-staff-ui] body:has(#staff-sidebar) { padding-left: calc(var(--sb-w) + var(--sb-gap) * 2); }
+/* 12-13：頂端列的上邊距會把整頁往下推 12px，一屏放得下的頁面也多出一小段捲軸（約 35 頁）；把邊距收進頁面裡 */
+html[data-staff-ui] body { display: flow-root; }
 html[data-staff-ui] main#main-content { max-width: none; }
 html[data-staff-ui] .footer { width: auto; }
 

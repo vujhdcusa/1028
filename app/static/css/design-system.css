@@ -6652,3 +6652,24 @@ details.course-group > summary > :last-child { margin-left: auto; }
 .wpie__dot--missing { background: var(--danger, #c2412d); }
 .wpie__dot--prepare { background: #b9c0cc; }
 .wpie__say { margin: 0; font-size: .95rem; }
+
+/* 導師看學生實習履歷的基本資料：原本寫在只有學生首頁會載入的 home-desk.css，老師頁沒吃到、七欄直排一長串（12-13 搬來） */
+.resume-basic {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 2rem;
+  margin: 0;
+}
+
+.resume-basic dt {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--soft, var(--muted));
+}
+
+.resume-basic dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.resume-pics { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; }

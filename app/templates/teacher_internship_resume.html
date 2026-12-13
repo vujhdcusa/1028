@@ -76,9 +76,9 @@
     <h2>圖片</h2>
     {% if draft.transcript %}<h3 class="h3">成績單</h3>{% for ref in draft.transcript %}{{ pic(ref) }}{% endfor %}{% endif %}
     {% set certs = draft.certimg|selectattr("image")|list + draft.certimg|selectattr("name")|rejectattr("image")|list %}
-    {% if certs %}<h3 class="h3 mt-1">證照</h3>{% for entry in certs %}<figure class="bio-images__item">{{ pic(entry.image) }}<figcaption class="small">{{ entry.name }}</figcaption></figure>{% endfor %}{% endif %}
+    {% if certs %}<h3 class="h3 mt-1">證照</h3><div class="resume-pics">{% for entry in certs %}<figure class="bio-images__item">{{ pic(entry.image) }}<figcaption class="small">{{ entry.name }}</figcaption></figure>{% endfor %}</div>{% endif %}
     {% set contests = draft.contest|selectattr("image")|list + draft.contest|selectattr("caption")|rejectattr("image")|list %}
-    {% if contests %}<h3 class="h3 mt-1">競賽</h3>{% for entry in contests %}<figure class="bio-images__item">{{ pic(entry.image) }}<figcaption class="small">{{ entry.caption }}</figcaption></figure>{% endfor %}{% endif %}
+    {% if contests %}<h3 class="h3 mt-1">競賽</h3><div class="resume-pics">{% for entry in contests %}<figure class="bio-images__item">{{ pic(entry.image) }}<figcaption class="small">{{ entry.caption }}</figcaption></figure>{% endfor %}</div>{% endif %}
     {% if not draft.transcript and not certs and not contests %}<p class="muted">沒有放圖片。</p>{% endif %}
   </section>
   <section class="work-panel">
