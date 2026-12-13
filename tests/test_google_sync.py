@@ -102,11 +102,25 @@ def calendar_section(html):
 def test_page_shows_one_primary_button_and_hides_the_rest_in_details(app):
     configure(app)
     section = calendar_section(login(app).get("/student/schedule").get_data(as_text=True))
-    assert 'action="/student/calendar/google"' in section and "加入 Google 日曆" in section
+    assert 'action="/student/calendar/google"' in section and "同步到我的 Google 日曆" in section
     assert section.index('action="/student/calendar/google"') < section.index("<details")
     advanced = section[section.index("<details"):]
     assert "下載 ICS 檔案" in advanced and "calendar-subscription-url" in advanced
     assert 'target="_blank"' not in section  # 手機不另開視窗
+
+
+def test_page_says_how_to_use_it_and_how_the_three_ways_differ(app):
+    """2026-12-14 使用者：入口和用法要講清楚。按鈕、標題、月曆選單用同一個說法；三種方式差在哪列成一張表。"""
+    configure(app)
+    html = login(app).get("/student/schedule").get_data(as_text=True)
+    section = calendar_section(html)
+    assert "加入 Google 日曆</button>" not in section                 # 原本標題寫「同步」、按鈕寫「加入」
+    for words in ("用自己的 Google 帳號同意", "再按一次", "不會跟著刪"):   # 怎麼用、改了之後怎麼辦、刪除不會同步
+        assert words in section
+    table = section[section.index('aria-label="三種方式差在哪"'):]
+    for words in ("同步到我的 Google 日曆", "訂閱網址", "下載 ICS 檔案", "含我自己新增的行程", "會自己更新"):
+        assert words in table
+    assert section.count("<details") == 1                              # 不要一層包一層：訂閱網址的管理不再另外收一層
 
 
 def test_page_without_credentials_shows_disabled_button_and_keeps_fallbacks(app):

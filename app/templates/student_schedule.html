@@ -33,24 +33,37 @@
   {% include "partials/schedule_month.html" %}
 
   <section class="sheet mb-1" id="calendar" aria-labelledby="calendar-title" data-calendar-feed data-tour="按一下，把整份月曆同步到你的 Google 日曆。" data-tour-order="1">
-    <h2 id="calendar-title" data-jump-target>同步到 Google 日曆</h2>
-    <div id="google-sync">
-    <p>按一下，就把上方月曆的全部行程（二技日程、各校日期、畢業檢核，以及你自己新增的行程）放進你的 Google 日曆。之後有新增或修改，再按一次就會更新，不會重複。</p>
+    <h2 id="calendar-title" data-jump-target>同步到我的 Google 日曆</h2>
+    <div id="google-sync" data-no-tip>
+    {# 2026-12-14 使用者：入口和用法講清楚。按鈕、標題、月曆上的選單都叫「同步到我的 Google 日曆」。 #}
+    <ol class="small">
+      <li>按下面的按鈕，用自己的 Google 帳號同意一次。</li>
+      <li>上方月曆的行程會全部放進你的 Google 日曆，回到這一頁會告訴你新增、更新了幾筆。</li>
+      <li>之後這裡有新增或修改，回來再按一次就會更新，不會重複。</li>
+    </ol>
     {% if google_ready %}
     <form method="post" action="{{ url_for('student.calendar_google') }}" class="mb-1">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="button button--block" type="submit">加入 Google 日曆</button>
+      <button class="button button--block" type="submit">同步到我的 Google 日曆</button>
     </form>
-    <p class="small muted">會在這個分頁開啟 Google 授權，選好帳號後自動回到這裡，並告訴你新增與更新了幾筆。你自己新增行程的標題與備註也會放進你的 Google 日曆，只有你本人看得到。</p>
     {% else %}
-    <button class="button button--block" type="button" disabled aria-describedby="google-off">加入 Google 日曆</button>
-    <p class="small muted" id="google-off">此站尚未啟用 Google 授權（管理員設定好 Google 憑證後，這裡就能按）。可以先用下方的下載或訂閱。</p>
+    <button class="button button--block" type="button" disabled aria-describedby="google-off">同步到我的 Google 日曆</button>
+    <p class="small muted" id="google-off">此站尚未啟用 Google 授權（管理員設定好 Google 憑證後，這裡就能按）。可以先用下面的訂閱網址或下載檔案。</p>
     {% endif %}
+    <p class="small muted">在這裡刪掉的行程，Google 日曆那邊不會跟著刪，要到 Google 日曆自己刪。你自己新增的行程只有你本人看得到。</p>
+    <style>#google-sync .table th, #google-sync .table td { padding: .45rem .7rem; text-align: left; vertical-align: top; } #google-sync .table-wrap { margin: .6rem 0; }</style>
+    <div class="table-wrap"><table class="table" aria-label="三種方式差在哪">
+      <thead><tr><th scope="col">方式</th><th scope="col">放進哪些行程</th><th scope="col">之後有變動</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">同步到我的 Google 日曆</th><td>全部，含我自己新增的行程</td><td>回來再按一次</td></tr>
+        <tr><th scope="row">訂閱網址</th><td>二技、目標校系、畢業檢核</td><td>會自己更新</td></tr>
+        <tr><th scope="row">下載 ICS 檔案</th><td>二技、目標校系、畢業檢核</td><td>不會更新，要重新下載</td></tr>
+      </tbody>
+    </table></div>
     </div>
     <details>
-      <summary>進階：下載檔案、訂閱網址、單筆加入</summary>
-      <h3 class="small">下載與訂閱</h3>
-      <p class="small">訂閱後，二技、目標校系與畢業檢核時程會隨 Google 日曆定期更新（只含系統日程，不含你自己新增的行程）。</p>
+      <summary>其他方式：訂閱網址、下載檔案、單筆加入</summary>
+      <h3 class="small">訂閱網址</h3>
       <label for="calendar-subscription-url">私人訂閱網址</label>
       <input id="calendar-subscription-url" type="text" readonly value="{{ calendar_url }}" style="width:100%;box-sizing:border-box">
       <ol class="small">
@@ -58,16 +71,14 @@
         <li>用電腦開啟 Google 日曆，在左側「其他日曆」旁按「＋」，選「透過網址新增」（也可能顯示「加入日曆網址」）。</li>
         <li>貼上網址，按「新增日曆」。</li>
       </ol>
-      <p class="small">也可以下載 ICS 檔案匯入日曆。下載的檔案只包含當下的系統日程。</p>
-      <a class="button button--line mb-1" href="{{ url_for('student.calendar_download') }}">下載 ICS 檔案</a>
-      <details>
-        <summary>管理私人訂閱網址</summary>
-        <p class="small muted">知道網址的人就能讀取日程，請勿分享。重設後舊網址會立刻失效，請用新網址重新訂閱。</p>
+      <p class="small muted">管理私人訂閱網址：知道網址的人就能讀取日程，請勿分享。重設後舊網址會立刻失效，請用新網址重新訂閱。</p>
         <form method="post" action="{{ url_for('student.calendar_reset') }}" data-confirm="確定要重設訂閱網址嗎？舊網址會立刻失效，已經訂閱的日曆要用新網址重新訂閱。">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="button button--small button--line" type="submit">重設網址</button>
         </form>
-      </details>
+      <h3 class="small">下載檔案</h3>
+      <p class="small">下載 ICS 檔案匯入日曆。下載的檔案只包含當下的系統日程。</p>
+      <a class="button button--line mb-1" href="{{ url_for('student.calendar_download') }}">下載 ICS 檔案</a>
       {% if calendar_events %}
       <h3 class="small">單筆加入（未來的系統日程）</h3>
       <ul class="plain-list">
