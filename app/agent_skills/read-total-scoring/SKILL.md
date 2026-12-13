@@ -5,6 +5,16 @@ description: 讀「總成績怎麼算」的方法和範例，給本機免費 AI 
 
 # 讀總成績怎麼算
 
+## 定義
+
+| 項目 | 內容 |
+| --- | --- |
+| 負責什麼 | 讀「總成績怎麼算」：統測、筆試、面試、術科、書面審查各占多少，照簡章原文數字，不換算 |
+| 輸入 | 學校名稱、要問的科系名稱（有編號）、程式挑出來寫到這些科系的幾頁簡章文字 |
+| 用到的工具 | `admission_score_reader.pick_pages`（挑頁）、`admission_score_reader.paper_only_note`、`admission_score_reader.times_note`、`admission_score_reader.shares_note`（程式規則能確定的先抄，不問 AI）、`admission_score_reader.check`（核對 AI 的回答）、`admission_score_reader.keep_total`（存起來）。AI 用本機的 Ollama，不用付費的 |
+| 輸出 | 一句「總成績：…」加頁碼，存在這個校系的重點提醒裡，標「待核准」；管理員核准後學生才看得到 |
+| 什麼情況留空 | 名稱和數字不在同一頁、同一個科系的段落裡；百分比加起來不是 100；只有一項 100% 但名稱不是大項（例如只寫自傳）；同名的系分不清是哪一校：都不存 |
+
 ## 給 AI 的指示
 
 照這個順序做，每個科系都一樣：

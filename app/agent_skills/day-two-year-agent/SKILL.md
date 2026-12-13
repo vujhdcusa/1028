@@ -6,6 +6,16 @@ search: 二技 日間部 申請入學 單獨招生 簡章
 
 # 日間部二技 Agent
 
+## 定義
+
+| 項目 | 內容 |
+| --- | --- |
+| 負責什麼 | 二技日間部申請入學：找出招生的學校與科系，讀出書面審查怎麼配分 |
+| 輸入 | 學年度、一所學校的名稱、招策會名單上這所學校的科系清單（有編號）、這所學校的簡章文字（每頁標【PDF 第 N 頁】） |
+| 用到的工具 | `admission_channel_agents.official_schools`（抓招策會學校名單）、`admission_channel_agents.hunt_brochure`（找簡章，照 `find-brochure` 技能）、`admission_channel_agents.read_brochure`（把簡章交給 AI 讀，接上 `read-brochure-rules` 技能）、`admission_channel_agents.check_items`（程式核對百分比）、`admission_channel_agents.save_school`（存成候選） |
+| 輸出 | 每個科系一筆：編號、科系名稱、書面審查的評分項目與百分比、要繳什麼、頁碼。存成「候選」校系，管理員核准後學生才看得到 |
+| 什麼情況留空 | 找不到簡章：列在「要人工查」並寫原因。百分比在簡章那一頁找不到、或加起來不是 100：整組評分項目不採用。簡章沒寫書面審查：評分項目留空 |
+
 ## 做什麼
 
 找出五專畢業生可以報的日間部二技，各校自己招生、每校一本簡章。
