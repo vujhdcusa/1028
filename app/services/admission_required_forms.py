@@ -81,7 +81,7 @@ def _from_table(program):
         "note": row.note or "",
     } for row in rows]
     for item in items:
-        item["page_label"] = page_label(item)
+        item["page_label"] = page_label(_with_printed(program, item))
     first_page = next((row.prospectus_page for row in rows if row.prospectus_page), None)
     return {
         "items": tuple(items),
@@ -90,6 +90,29 @@ def _from_table(program):
         "prospectus": _page_link(program.source_url, first_page),
         "source": "table",
     }
+
+
+# 簡章 PDF 檔的頁數比紙本印的頁碼多幾頁（封面、目錄不編頁碼）。只登記實際核對過的簡章。
+# 116 技優甄審簡章：12-14 核對 PDF 第 10、12、15、17、19、24、25、40、64、72、77、100 頁，頁首印的頁碼都少 8。
+PRINTED_PAGE_OFFSETS = {"https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf": 8}
+
+
+def _with_printed(program, item):
+    offset = PRINTED_PAGE_OFFSETS.get(program.source_url or "")
+    if offset and item.get("page") and not item.get("printed_page") and item["page"] > offset:
+        item["printed_page"] = item["page"] - offset
+    return item
+
+
+# 功能 S-59、S-60｜共用程式
+def note_page_label(program, page):
+    """重點提醒存的是紙本頁碼（例如「第64頁」）；有登記頁差的簡章補上 PDF 檔頁數，和指定表件的寫法一致。"""
+    import re
+    offset = PRINTED_PAGE_OFFSETS.get(program.source_url or "")
+    match = re.fullmatch(r"第\s*(\d+)\s*頁", str(page or "").strip())
+    if not (offset and match):
+        return str(page or "")
+    return page_label({"page": int(match.group(1)) + offset, "printed_page": int(match.group(1))})
 
 
 # 頁碼要給學生看的寫法：系統存的是 PDF 檔的第幾頁（連結才能直接跳過去），和紙本印的頁碼不一樣，所以要寫清楚
@@ -132,7 +155,7 @@ def required_documents(program):
     items = [{"label": row.label, "is_required": bool(row.is_required), "page": row.prospectus_page, "note": row.note or ""}
              for row in (getattr(program, "required_form_rows", None) or [])
              if row.kind == "document" and row.status == "confirmed"]
-    return [{**item, "page_label": page_label(item)} for item in items]
+    return [{**item, "page_label": page_label(_with_printed(program, item))} for item in items]
 
 
 # 這個校系的備審章節順序；簡章沒有指定就回傳 None，用系統預設順序

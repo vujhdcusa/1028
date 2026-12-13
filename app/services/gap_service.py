@@ -273,20 +273,64 @@ def _inferred_keys(name):
     return []
 
 
+# 12-14 匯出比對（北商、臺中科大對簡章）：評分項目的分類只對到一部分，目錄就標錯。
+# 簡章原文明寫的資料種類補進來（只影響目錄與章名的標示，不改準備度的算法）：
+# 北商「其他 10%：競賽獎狀或競賽成果、其他有利審查文件」只對到競賽，「其他有利審查資料」那章就沒標配分；
+# 臺中科大「其他有助於審查之資料（如競賽成果、社團參與等）」的括號寫在繳交資料那一行，競賽、社團被當成選放。
+_TEXT_KEYS = (
+    (("競賽",), ["competition"]),
+    (("社團", "幹部"), ["activity", "leadership"]),
+    (("其他有利", "其他有助", "有利審查", "有利於審查", "有助於審查", "佐審"), ["service"]),
+)
+# 章節 → 簡章「繳交資料」那一行出現哪些字，就算簡章有列這一章
+_LISTED_WORDS = {"03": ("成績單",), "04": ("自傳",), "05": ("讀書計畫",), "06": ("證照",), "07": ("競賽",),
+                 "08": ("專題", "作品"), "09": ("社團", "幹部"), "10": ("其他有利", "其他有助", "有利審查", "有助於審查")}
+
+
+def _submit_text(program):
+    """簡章「繳交資料：…」那一行（重點提醒的第一類）；沒有就回空字串。"""
+    return "　".join(str(note.get("text") or "") for note in (getattr(program, "highlights", None) or [])
+                    if isinstance(note, dict) and str(note.get("text") or "").startswith("繳交資料"))
+
+
+def _text_keys(item, submit):
+    """這個評分項目的名稱、要求說明，以及繳交資料裡緊跟在它名稱後面的括號，明寫了哪些資料種類。"""
+    name = item.source_item_name or ""
+    text = f"{name}　{getattr(item, 'requirement', None) or ''}"
+    if len(name) >= 4 and name in submit:   # 名稱太短（例如「其他」）會對到別的地方，不看括號
+        tail = submit.split(name, 1)[1]
+        if tail[:1] in "（(":
+            text += tail[:tail.find("）") + 1 if "）" in tail[:40] else tail.find(")") + 1]
+    return [key for words, keys in _TEXT_KEYS if any(word in text for word in words) for key in keys]
+
+
 # 功能 S-57、S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def chapter_order(program):
     """01、02 固定在最前面，其餘章節依對應項目的最高加權由大到小排列。"""
-    def best_item(keys):
-        matched = [item for item in program.items if set(item.category_keys or _inferred_keys(item.source_item_name)) & set(keys)]
+    submit = _submit_text(program)
+    item_keys = {id(item): set(item.category_keys or _inferred_keys(item.source_item_name)) for item in program.items}
+    # 只補「沒有任何項目對到」的種類；已經有人工對好的不動（115 北商的競賽對在「其他」，不能被別項的說明文字搶走）
+    taken = set().union(*item_keys.values()) if item_keys else set()
+    for item in program.items:
+        item_keys[id(item)] |= set(_text_keys(item, submit)) - taken
+
+    def best_item(keys, code=""):
+        # 自傳和讀書計畫共用同一個分類；簡章的繳交資料列了自傳、卻沒列讀書計畫時，讀書計畫不算在配分裡（北商資管）
+        if code == "05" and "自傳" in submit and "計畫" not in submit and not any(
+                "計畫" in f"{item.source_item_name or ''}{getattr(item, 'requirement', None) or ''}" for item in program.items):
+            return None
+        matched = [item for item in program.items if item_keys[id(item)] & set(keys)]
         return max(matched, key=lambda item: item.weight_percent or 0, default=None)
 
-    def weight_of(keys):
-        item = best_item(keys)
+    def weight_of(keys, code):
+        item = best_item(keys, code)
         return (item.weight_percent or 0) if item else 0
 
     # weight_item：這章算在哪個審查項目（設計評審 S4：目錄只寫「佔 30%」會讓人以為每章各佔 30%）
-    chapters = [{"code": code, "title": title, "keys": keys, "weight": weight_of(keys),
-                 "weight_item": (best_item(keys).source_item_name if best_item(keys) else "")}
+    # listed：簡章「繳交資料」有列這一章（例如臺中科大列了專題作品但沒有單獨配分），不能標成選放
+    chapters = [{"code": code, "title": title, "keys": keys, "weight": weight_of(keys, code),
+                 "weight_item": (best_item(keys, code).source_item_name if best_item(keys, code) else ""),
+                 "listed": any(word in submit for word in _LISTED_WORDS.get(code, ()))}
                 for code, title, keys in CHAPTERS]
     fixed, rest = chapters[:2], chapters[2:]
     rest.sort(key=lambda chapter: -chapter["weight"])  # sort 是穩定排序，同加權維持原本編號順序

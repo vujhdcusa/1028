@@ -29,7 +29,7 @@ from app.services.autobiography_service import (
     paper_materials_for, paper_notes_for, photo_parts,
 )
 from app.services.file_preview import preview_kind
-from app.services.admission_required_forms import chapter_order_for, required_forms
+from app.services.admission_required_forms import chapter_order_for, note_page_label, required_forms
 from app.services.gap_service import analyze_gap, chapter_order
 
 UNCONFIRMED_HEADER = "【尚未經導師確認】"
@@ -1099,7 +1099,8 @@ def build_package_docx(student, program):
     _cover(document, cover_details(student, program, draft), student.id, layout_key, layout)
     write_note("cover")
     optional = {chapter["code"] for chapter in chapters
-                if program.items and not chapter["weight"] and chapter["code"] not in ("resume", "02", "03", "10")}
+                if program.items and not chapter["weight"] and not chapter.get("listed")
+                and chapter["code"] not in ("resume", "02", "03", "10")}
     materials = paper_materials_for(student, program, draft)
     # 12-12 指導老師：匯出有整頁空白。簡章沒配分（選放）又沒有資料的章節整章不印；
     # 簡章有配分但還沒資料的章節保留，並在章內註明是這所學校要求的。
@@ -1144,12 +1145,17 @@ def build_package_docx(student, program):
             document.add_paragraph("")
         if gap["readiness"] is not None:
             document.add_paragraph(f"資料準備度：{gap['readiness']}%（依校系加權計算，僅供參考）")
-        for item in requirements:
-            document.add_paragraph(f"{item.source_item_name}（{item.weight_percent}%）：{item.requirement}", style="List Bullet")
+        # 12-14 匯出比對：只印有要求說明的項目，臺中科大三項評分只印出一項。有配分的項目全部印。
+        for item in (program.items if requirements else []):
+            if item.requirement or item.weight_percent:
+                document.add_paragraph(f"{item.source_item_name}（{item.weight_percent}%）"
+                                       + (f"：{item.requirement}" if item.requirement else ""), style="List Bullet")
         if program.highlights:
             document.add_heading("重點提醒", level=2)
         for highlight in program.highlights or []:
-            page = f"（{highlight['page']}）" if highlight.get("page") else ""
+            if highlight.get("pending"):   # 本機 AI 讀的、管理員還沒核准的不印給學生
+                continue
+            page = f"（{note_page_label(program, highlight['page'])}）" if highlight.get("page") else ""
             document.add_paragraph(f"{highlight['text']}{page}", style="List Bullet")
         if program.source_note:
             document.add_paragraph(f"來源：{program.source_note}" + (f"　{program.source_url}" if program.source_url else ""))
@@ -1165,6 +1171,8 @@ def build_package_docx(student, program):
             _note(document, "（本章內容尚未經導師確認）")
         if chapter["code"] not in filled and chapter["weight"]:
             _note(document, f"（{program.school_name}簡章要求這一項，占 {chapter['weight']}%，目前還沒有已確認的資料）")
+        elif chapter["code"] not in filled and chapter.get("listed") and chapter["code"] not in ("resume", "02"):
+            _note(document, f"（{program.school_name}簡章的繳交資料有列這一項，目前還沒有已確認的資料）")
         if chapter["code"] == "resume":
             _resume_body(document, student, paper_resume(student, program, draft), layout_key, layout)
         else:
