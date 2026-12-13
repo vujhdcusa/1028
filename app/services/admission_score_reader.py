@@ -69,7 +69,7 @@ def _spread(numbers):
     return shares
 
 
-def _verified(raw_items, pages, numbers, name, others, school=None):
+def _verified(raw_items, pages, numbers, name, others, school=None, home=None):
     """回原文核對：每一項和它的數字都要寫在同一頁。回傳 (項目, 在頁面上的位置, 頁碼, 那一頁的文字)；對不上回傳 None。
 
     school：聯合簡章才給，那一頁要寫著這所學校。
@@ -91,6 +91,9 @@ def _verified(raw_items, pages, numbers, name, others, school=None):
     rivals = {channels._core_name(other) for other in others} - {own}
     for number in numbers:
         text, norm = _flat(pages[number - 1]), forms._norm(pages[number - 1])
+        named = set(re.findall(r"([\u4e00-\u9fff]{2}大學)" + re.escape(own), text))
+        if home and named and not any(found in home for found in named):
+            continue        # 聯合簡章：這一頁寫的是別校同名的系（實測：中正歷史系對到中興歷史系）
         if times:       # 倍數都是 1、2，整頁比對等於沒比，一定要在這個科系自己的段落裡
             spots = _times_spots(text, own, rivals, rows)
             if spots:
@@ -112,14 +115,16 @@ def _verified(raw_items, pages, numbers, name, others, school=None):
         elif units == {"%"} and _own_shares(text, own, rivals):     # 這一系自己那一段就寫了百分比，數字要在那一段裡
             spots = _spots_after(text, own, rivals, rows, points)
         if any(spot is None for spot in spots):
+            spots = _leading_shares(text, name, own, rivals, rows) if units == {"%"} else None
+        if not spots or any(spot is None for spot in spots):
             continue
         return rows, spots, number, text
     return None
 
 
-def total_note(raw_items, pages, numbers, name, others, school=None):
+def total_note(raw_items, pages, numbers, name, others, school=None, home=None):
     """總成績怎麼算，照抄簡章：筆試、面試、書面審查各佔多少都列，不換算（2026-12-14 使用者）。回傳要存進 highlights 的一筆。"""
-    found = _verified(raw_items, pages, numbers, name, others, school)
+    found = _verified(raw_items, pages, numbers, name, others, school, home)
     if not found:
         return None
     rows, spots, number, _ = found
@@ -170,9 +175,9 @@ def keep_total(program, note):
     program.highlights = [h for h in program.highlights or [] if h.get("kind") != TOTAL] + ([note] if note else []) or None
 
 
-def check(raw_items, pages, numbers, name, others, school=None):
+def check(raw_items, pages, numbers, name, others, school=None, home=None):
     """書面審查裡面各項佔多少。回傳 (評分項目, 真正的頁碼)；對不上、或只考試不看書審的回傳 ([], None)。"""
-    found = _verified(raw_items, pages, numbers, name, others, school)
+    found = _verified(raw_items, pages, numbers, name, others, school, home)
     if not found:
         return [], None
     rows, spots, number, text = found
@@ -241,6 +246,74 @@ def _sections(text, own, rivals):
             continue
         rest = text[start.end():]
         yield start.start(), own + rest[:min([rest.find(rival) for rival in others if rival in rest] + [700])]
+
+
+_KINDS = (r"統一入學測驗|統測", r"筆試", r"面試|口試", r"術科", r"審查|書審|備審|書面")
+
+
+def _leading_shares(text, name, own, rivals, rows):
+    """公式：這個系自己那一段，最前面的幾個百分比就是總成績的組成（後面的是小項）。
+
+    AI 的答案要和這幾個數字完全一樣，每一項的種類（統測、面試、書審…）也要在這一段裡，才算對。
+    實測（2026-12-14 考 26 題）：AI 把「護理類統測」抄成「護理統測」、或表格把比例寫在項目前面，逐字比對會擋掉對的答案。
+    """
+    exact = _flat(re.sub(r"[()（）]", "", name))       # 「護理系(B組)」要對到「護理系B組」那一段，不能用 A 組的
+    anchor = exact if exact != own and exact in text else own
+    for start, part in _sections(text, anchor, rivals):
+        shares = [(found.start(), int(found.group(1))) for found in re.finditer(r"(?<![\d.])(\d{1,3})%", part)][:len(rows)]
+        if len(rows) == 1 and rows[0]["number"] == 100 and re.search(r"審查|書審", rows[0]["name"]) and re.search(
+                r"總成績=書面(?:資料)?審查成績", part) and not re.search(channels._NOT_PAPER.pattern, part):
+            return [start]      # 小項寫配分（40 分、40 分、20 分），總成績就是書面審查（實測：亞東）
+        if len(rows) < 2 or sorted(number for _, number in shares) != sorted(row["number"] for row in rows):
+            continue
+        spots = []
+        for row in rows:
+            kind = next((words for words in _KINDS if re.search(words, row["name"])), re.escape(_flat(row["name"])[:2]))
+            where = [spot for spot, number in shares if number == row["number"] and spot not in spots]
+            spots.append(where[0] if where and re.search(kind, part) else None)
+        if None not in spots:
+            return [start + spot for spot in spots]
+    return None
+
+
+_PARTS = (("統測", r"統一入學測驗|統測"), ("筆試", r"筆試"), ("面試", r"面試|口試"), ("術科", r"術科"),
+          ("書面審查", r"書面審查|書面資料審查|資料審查|書審|備審資料|審查資料|書面資料"))
+_PART = re.compile("|".join(f"(?P<k{index}>{words})" for index, (_, words) in enumerate(_PARTS)))
+
+
+def shares_note(pages, name, others):
+    """公式，不問 AI：這個系自己那一段裡，「統測、筆試、面試、術科、書面審查」後面緊跟著的百分比，加起來剛好 100 才算。
+
+    同一種寫了兩個不同的數字、或這個系有兩段寫得不一樣，就不猜，交給 AI 和人。
+    實測（2026-12-14）：2,240 個校系讀到 366 個，76 秒；和 AI 已讀到的 27 個全部一樣；
+    隨機抽 18 所學校對原文，16 個完全確認、2 個只看到一部分依據、沒有發現錯的。
+    """
+    own = channels._core_name(name)
+    rivals = {channels._core_name(other) for other in others} - {own}
+    found = []
+    for number, page in enumerate(pages, 1):
+        text = _flat(page)
+        if own not in text or "%" not in text:
+            continue
+        for _, part in _sections(text, own, rivals):
+            got, seen = {}, set()
+            for word in _PART.finditer(part):
+                kind = _PARTS[int(word.lastgroup[1:])][0]
+                seen.add(kind)
+                share = re.match(r"[^%\d]{0,14}?(\d{1,3})%", part[word.end():])
+                if share and not _PART.search(part[word.end():word.end() + share.start(1)]):
+                    got.setdefault(kind, set()).add(int(share.group(1)))
+            if not got or any(len(values) > 1 for values in got.values()):
+                continue
+            shares = {kind: next(iter(values)) for kind, values in got.items()}
+            if sum(shares.values()) == 100 and (len(shares) > 1 or seen == set(shares)):
+                found.append((number, shares))
+    if not found or any(shares != found[0][1] for _, shares in found):
+        return None
+    number, shares = found[0]
+    parts = [{"name": kind, "share": f"{share}%"} for kind, share in shares.items()]
+    return {"kind": TOTAL, "text": "總成績：" + "、".join(f"{part['name']} {part['share']}" for part in parts),
+            "page": f"第{number}頁", "parts": parts, "pending": True, "by": "formula"}
 
 
 def _times_spots(text, own, rivals, rows):
@@ -325,9 +398,13 @@ def fill(year, generate, fetch=None, school=None, report=lambda line: None):
             numbers = pick_pages(pages, program.department_name)
             note = paper_only_note(pages, numbers, program.department_name, everyone[(name, channel)]) if program.items else None
             note = note or times_note(pages, numbers, program.department_name, name)
+            if not note and channel != "skill":     # 技優是聯合簡章，同名的系很多，公式不碰
+                note = shares_note(pages, program.department_name, everyone[(name, channel)])
             if note:
                 keep_total(program, note)
                 filled += 1
+            elif total_of(program, False) and program.items and not (program.items[0].requirement or "").startswith(UNSURE):
+                continue
             else:
                 batches.setdefault(numbers, []).append(program)
         db.session.commit()
@@ -354,12 +431,12 @@ def _ask(school, channel, pages, numbers, batch, everyone, generate):
             if index is None or index in done:
                 continue
             told = (group.get("items"), pages, numbers, names[index], everyone, school if channel == "skill" else None)
-            program, note = batch[index], total_note(*told)
+            program, note = batch[index], total_note(*told, home=school)
             if not note:
                 continue
             done.add(index)
             keep_total(program, note)
-            items, page = check(*told)
+            items, page = check(*told, home=school)
             if not items or program.items and not (program.items[0].requirement or "").startswith(UNSURE):
                 continue        # 只考試不看書審，或書審各項已經有了
             program.items = [AdmissionRequirementItem(

@@ -124,3 +124,24 @@ def test_multiples_must_sit_in_the_departments_own_paragraph():
     page = "視覺藝術學系 總成績計算方式 術科×1+面試×2 設計學系 總成績計算方式 面試×1"
     assert reader.total_note(rows, [page], (1,), "視覺藝術學系", names)["text"] == "總成績：術科 ×1、面試 ×2"
     assert reader.total_note(rows, [page], (1,), "設計學系", names) is None
+
+
+def test_formula_reads_leading_shares_without_ai_and_refuses_when_unsure():
+    names = ["應用英語系", "護理系"]
+    page = "應用英語系 項目 佔總成績比例 書面資料審查90% 統一入學測驗成績10% 報名資料 護理系 書面審查 60% 書面審查 40%"
+    assert reader.shares_note([page], "應用英語系", names)["text"] == "總成績：書面審查 90%、統測 10%"
+    assert reader.shares_note([page], "護理系", names) is None            # 同一種寫了兩個數字
+    assert reader.shares_note([page, "應用英語系 面試 50% 書面審查 50%"], "應用英語系", names) is None   # 兩段不一樣
+
+
+def test_ai_answer_passes_when_it_equals_the_leading_shares_of_the_section():
+    """實測：AI 把「護理類統測」抄成「護理統測」，逐字比對會擋掉對的答案；改比這一段最前面的百分比。"""
+    page = ("護理系 1.護理類統測平均分數(50%) 2.書面資料審查(50%) 書面審查資料：1.歷年成績單30% 2.證照20% 3.自傳50% "
+            "視光系 1.共同類統測平均分數(5%) 2.書面資料審查(95%)")
+    names = ["護理系", "視光系"]
+    assert reader.total_note([row("護理統測平均分數", 50), row("書面資料審查", 50)], [page], (1,), "護理系", names)
+    assert reader.total_note([row("統測", 5), row("書面資料審查", 95)], [page], (1,), "護理系", names) is None
+    joint = "A01中興大學歷史學系(1101) 中國通史*1 世界通史*1"
+    times = [row("中國通史", 1, "倍"), row("世界通史", 1, "倍")]
+    assert reader.total_note(times, [joint], (1,), "歷史學系", [], home="國立中正大學") is None
+    assert reader.total_note(times, [joint], (1,), "歷史學系", [], home="國立中興大學")
