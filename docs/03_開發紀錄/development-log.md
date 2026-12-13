@@ -1,3 +1,13 @@
+## 2026-12-14｜Claude（開發機）｜套用林承諺的「畫面選取」補丁（使用者）
+
+- 目標：把林承諺個人倉庫（vujhdcusa/1028，分支 codex/role-screen-selection，提交 e5782d2）的補丁套進整合版，複評時他才展示得出來。
+- 功能：小助手標題列多一顆「選取畫面」。五種身分都能點選本頁元素、看元素位置與文字預覽，預覽不會改正式頁面；語音輸入、「帶入小助手對話」、登入標題預覽（/admin/developer-preview，只產生差異檔讓管理員下載，不寫檔）、跨角色畫面預覽（/admin/developer-workbench）只給管理員。
+- 修改檔案：七個檔照補丁原樣套用（`app/static/css/agent-hub.css`、`app/static/js/developer-agent.js`、`app/static/js/developer-workbench.js`、`app/templates/admin_developer_preview.html`、`app/templates/admin_developer_workbench.html`、`scripts/preview_developer_patch.py`、`tests/test_developer_patch_preview.py`）；`app/routes/admin.py`、`app/templates/partials/assistant.html` 因整合版後來改過，補丁套不上，改成把補丁的新增內容接到對應位置，內容沒有改。
+- 沒有套的：管理員總覽頁「開發代理：登入標題預覽」那一行連結（同一個入口在小助手的選取畫面面板裡已經有）。
+- 驗證：補丁自帶測試 24 項通過；連同小助手、程式對照表、表單防護、四角色走查共 206 項通過。本機測試站（埠 5298，示範學生，僅為測試資料）實際操作：開小助手 → 選取畫面 → 點頁面標題 → 顯示元素與文字預覽，頁面標題沒有被改，學生看不到管理員專用按鈕，沒有橫向溢出。
+- 還沒做：沒用管理員帳號在畫面上試語音與兩個預覽頁（只有自動測試）；手機寬度沒看；沒跑完整測試。
+- 下一步：請林承諺用「先弄懂再動手」讀懂這段再講；只在本機提交，未推送。
+
 ## 2026-12-14｜Claude（開發機）｜查完剩下 11 項原本就沒過的測試（使用者）
 
 - 目標：完整測試原本就沒過的 14 項，上次處理 3 項，這次查完剩下 11 項。

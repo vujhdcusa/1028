@@ -17,11 +17,12 @@
 #   A-15 改回全部角色（/admin/audit-logs）
 # 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 from datetime import date, datetime, timezone
+from hashlib import sha256
 import json
 import re
 from urllib.parse import urlparse
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, session, url_for
 
 from app.extensions import db
 from app.security import validate_upload_filename
@@ -63,6 +64,52 @@ from app.routes.main import get_current_user, role_required
 
 admin_bp = Blueprint("admin", __name__)
 
+
+@admin_bp.route("/admin/developer-preview", methods=["GET", "POST"])
+@role_required("admin")
+def developer_preview():
+    from scripts.preview_developer_patch import ROOT, TEMPLATE, current_heading, preview_heading
+
+    draft = request.form.get("heading", "").strip()
+    preview = current = diff = fingerprint = error = None
+    status = 200
+    try:
+        source = (ROOT / TEMPLATE).read_bytes()
+        template = source.decode("utf-8").replace("\r\n", "\n")
+        current = current_heading(template)
+        if request.method == "POST":
+            diff = preview_heading(template, draft)
+            preview = draft
+            fingerprint = sha256(source + b"\0" + diff.encode("utf-8")).hexdigest()
+    except ValueError as exc:
+        error = str(exc)
+        status = 400
+    except OSError:
+        error = "目前無法讀取登入模板，請確認檔案是否存在。"
+        status = 400
+    if diff and request.form.get("action") == "download":
+        if request.form.get("fingerprint") == fingerprint:
+            return Response(diff, mimetype="text/plain", headers={
+                "Content-Disposition": 'attachment; filename="login-heading.patch"',
+                "Cache-Control": "no-store",
+            })
+        error = "預覽內容已變更，請重新檢查下方差異後再下載。"
+        status = 409
+    return render_template(
+        "admin_developer_preview.html", user=get_current_user(), draft=draft[:80],
+        preview=preview, current=current, diff=diff, fingerprint=fingerprint, error=error,
+    ), status
+
+
+@admin_bp.get("/admin/developer-workbench")
+@role_required("admin")
+def developer_workbench():
+    return render_template("admin_developer_workbench.html", user=get_current_user(), examples=(
+        ("學生", "我的學習歷程", "查看已確認的課程與升學目標。"),
+        ("導師", "導師工作台", "整理班級進度與待確認項目。"),
+        ("科辦", "科辦工作台", "查看科務與行政待辦。"),
+        ("管理員", "系統總覽", "查看帳號與系統設定入口。"),
+    ))
 
 SORT_MAX = 999
 REQUIREMENT_DESCRIPTION_MAX = 1000   # requirement_items.description 是 TEXT，12-02 夜間走查（S1-13）訂上限

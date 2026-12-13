@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% block title %}跨角色畫面預覽｜系統管理{% endblock %}
+{% block navigation %}{{ masthead(user, "系統總覽") }}{% endblock %}
+{% block content %}
+<section class="work-shell" data-role-preview>
+  <h1>跨角色畫面預覽</h1>
+  <p>這四張卡片是合成示範畫面。選取一項文字，就能查看只影響一張卡片或同步影響四張卡片的效果。</p>
+  {% for role, title, description in examples %}
+  <section data-role-example aria-label="{{ role }}示範">
+    <h2>{{ role }}示範</h2>
+    <button class="button button--line" type="button" data-preview-target="shared"
+            aria-label="選取{{ role }}的共用導覽名稱" aria-pressed="false">資管科學習歷程</button>
+    <button class="button button--line" type="button" data-preview-target="page"
+            aria-label="選取{{ role }}的頁面標題" aria-pressed="false">{{ title }}</button>
+    <p>{{ description }}</p>
+  </section>
+  {% endfor %}
+  <form data-role-preview-form hidden>
+    <p data-preview-scope></p>
+    <label class="field">預覽文字<input name="text" maxlength="80" required></label>
+    <button type="submit" class="button">套用到預覽</button>
+    <button type="button" class="button button--line" data-preview-reset>還原全部預覽</button>
+  </form>
+  <p data-preview-status role="status"></p>
+</section>
+<script src="{{ url_for('static', filename='js/developer-workbench.js') }}" defer></script>
+{% endblock %}

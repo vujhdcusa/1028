@@ -68,17 +68,46 @@
   <button class="assistant__toggle" type="button" data-assistant-toggle aria-label="開啟資管科小助手" title="資管科小助手" aria-expanded="false" aria-controls="assistant-panel">
     <svg class="as-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
   </button>
+  <div class="developer-agent__picker" data-dev-agent-picker hidden>
+    <span role="status">請點選這頁的元素。</span>
+    <button type="button" class="button button--small" data-dev-agent-cancel>取消選取</button>
+  </div>
   <div class="assistant__overlay" data-assistant-overlay hidden>
   <section class="assistant__panel" id="assistant-panel" hidden role="dialog" aria-modal="true" aria-labelledby="assistant-title" tabindex="-1">
     <div class="as-grab" data-assistant-grab aria-hidden="true"></div>
     <header class="assistant__head">
       {# 12-01 學弟妹以為小助手是專題小組真人在回：標題直接寫 AI，副標說明不是真人 #}
       <div><b id="assistant-title"><span class="assistant__aibadge">AI</span> 資管科小助手</b><small>電腦自動回答、不是真人；規劃前會先問你</small></div>
+      <button class="assistant__window-action dev-agent-toggle" type="button" data-dev-agent-toggle aria-expanded="false" aria-controls="developer-agent-panel" aria-label="選取畫面" title="選取畫面">⌘</button>
       {% if user.role == "student" %}<a class="assistant__history-button" href="{{ url_for('student.ai_data') }}" aria-label="AI 會用到的資料" title="AI 會用到的資料"><span class="as-long">AI 會用到的資料</span><span class="as-short" aria-hidden="true">AI 資料</span></a>{% endif %}
       <button class="assistant__window-action" type="button" data-assistant-reset title="恢復入口預設位置" aria-label="恢復入口預設位置">↺</button>
       <button class="assistant__window-action assistant__expand" type="button" data-assistant-expand aria-label="放大視窗" aria-pressed="false" title="放大視窗">⛶</button>
       <button class="assistant__close" type="button" data-assistant-toggle aria-label="關閉">×</button>
     </header>
+    <section class="developer-agent" id="developer-agent-panel" data-developer-agent hidden aria-labelledby="developer-agent-title">
+      <div class="developer-agent__head">
+        <div><b id="developer-agent-title">選取畫面</b><small>選取本頁元素並預覽文字建議，預覽不會變更正式頁面。</small></div>
+        <button type="button" class="developer-agent__close" data-dev-agent-close aria-label="關閉開發代理">×</button>
+      </div>
+      <div class="developer-agent__actions">
+        <button type="button" class="button button--small" data-dev-agent-select>選取頁面元素</button>
+        <button type="button" class="button button--small button--quiet" data-dev-agent-clear>清除</button>
+        {% if user.role == "admin" %}
+        <button type="button" class="button button--small" data-dev-agent-speech>開始語音輸入</button>
+        <a class="button button--small button--line" href="{{ url_for('admin.developer_preview') }}" data-dev-agent-preview>登入標題預覽</a>
+        <a class="button button--small button--line" href="{{ url_for('admin.developer_workbench') }}" data-dev-agent-workbench>跨角色畫面預覽</a>
+        {% endif %}
+      </div>
+      <p class="developer-agent__status" data-dev-agent-status role="status">尚未選取元素。</p>
+      <pre class="developer-agent__context" data-dev-agent-context hidden></pre>
+      <div data-dev-agent-local-preview hidden>
+        <label class="field">建議文字<input data-dev-agent-draft maxlength="80"></label>
+        <p>文字預覽：<output data-dev-agent-output></output></p>
+      </div>
+      {% if user.role == "admin" %}
+      <button type="button" class="button button--small developer-agent__send" data-dev-agent-send disabled>帶入小助手對話</button>
+      {% endif %}
+    </section>
     <details class="assistant__context">
       <summary>本頁捷徑與提問</summary>
       <div class="assistant__chips">
@@ -119,3 +148,4 @@
 </div>
 <script src="{{ url_for('static', filename='js/assistant-window.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/assistant-intro.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/developer-agent.js') }}" defer></script>
