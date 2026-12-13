@@ -156,3 +156,10 @@ def test_groups_of_the_same_department_use_their_own_section():
     assert reader.total_note([row("自傳", 70), row("其他有利審查資料", 30)], [page], (1,), "護理系(B組)", names)
     assert reader.total_note([row("統一入學測驗加權成績", 100)], [page], (1,), "護理系(A組)", names)
     assert reader.paper_only_note([page], (1,), "護理系(A組)", names) is None
+
+
+def test_single_full_share_must_be_a_main_part_not_a_sub_item():
+    """實測：龍華電機「書面審查資料 100%　順序 1 自傳」被答成「自傳 100%」。"""
+    page = "電機工程系 指定項目 占總成績比率 書面審查資料100% 1自傳 2讀書計畫"
+    assert reader.total_note([row("自傳", 100)], [page], (1,), "電機工程系", ["電機工程系"]) is None
+    assert reader.total_note([row("書面審查資料", 100)], [page], (1,), "電機工程系", ["電機工程系"])

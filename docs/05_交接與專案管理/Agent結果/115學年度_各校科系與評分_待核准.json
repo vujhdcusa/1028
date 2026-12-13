@@ -934,18 +934,7 @@
   "source_url": "https://www.jctv.ntut.edu.tw/downloads/115/enter/115enter_general.pdf",
   "source_note": "115 學年度二技技優甄審；名額 6 名；簡章第 80 頁",
   "agent": true,
-  "total": {
-   "kind": "total",
-   "text": "總成績：自傳 100%",
-   "page": "第80頁",
-   "parts": [
-    {
-     "name": "自傳",
-     "share": "100%"
-    }
-   ],
-   "pending": true
-  },
+  "total": null,
   "items": [
    {
     "source_item_name": "書面審查",

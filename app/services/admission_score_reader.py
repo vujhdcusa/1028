@@ -106,6 +106,8 @@ def _verified(raw_items, pages, numbers, name, others, school=None, home=None):
     rows = [row for row in rows if row is not parent]
     if units == {"%"} and sum(row["number"] for row in rows) != 100 or points and len(rows) < 2:
         return None
+    if units == {"%"} and len(rows) == 1 and not re.search(r"統一入學測驗|統測|筆試|面試|口試|術科|審查|書審|備審|甄試|實作", rows[0]["name"]):
+        return None     # 只有一項 100% 時，那一項要是大項。實測：龍華電機「書面審查資料 100%」被答成底下的小項「自傳 100%」
     own = channels._core_name(name)
     rivals = {channels._core_name(other) for other in others} - {own}
     for number in numbers:
