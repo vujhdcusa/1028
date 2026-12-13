@@ -1431,7 +1431,45 @@ def agent_home():
         error=request.args.get("error"),
         import_year=_default_import_year(),
         seed_years=_published_program_years(),
+        forms=_school_forms_view(request.args.get("forms_year", type=int) or request.args.get("year", type=int)),
     )
+
+
+def _school_forms_view(year=None):
+    """「各校指定表件」這一段要顯示的資料：選的學年度最近一次結果，沒選就看最近跑過的那一年。"""
+    from app.services import admission_forms_agent as forms
+    years = forms.available_years()
+    recent = forms.latest(year if year in years else None)
+    year = year if year in years else recent.target_id if recent else years[0] if years else None
+    running = forms.latest_running()
+    rows = ((recent.result_json or {}).get("brochures") or []) if recent else []
+    return {"years": years, "year": year, "task": recent, "running": running,
+            "changes": forms.compare(year) if recent and recent.status == "succeeded" and year - 1 in years else [],
+            **{status: [row for row in rows if row["status"] == status] for status in ("found", "none", "unreadable")}}
+
+
+# ┌ 送出動作：讓 Agent 找某個學年度的各校指定表件（屬於「升學管道與簡章 Agent」頁面；函式名 agent_forms）
+# │ 網址：POST /admin/agent/forms
+# │ 誰能用：管理員
+# │ 讀寫的資料表：簡章指定表件（AdmissionRequiredForm）、AI 代理工作（AgentTask）、操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/admission_forms_agent.py 的 start()、collect()
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
+@admin_bp.post("/admin/agent/forms")
+@role_required("admin")
+def agent_forms():
+    from app.services import admission_forms_agent as forms
+    year = request.form.get("year", type=int)
+    if year not in forms.available_years():
+        return redirect(url_for("admin.agent_home", error="請選擇系統裡有校系的學年度。"))
+    if not ai_gateway_ready():
+        return redirect(url_for("admin.agent_home", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
+    task = forms.start(get_current_user(), year)
+    if task is None:
+        return redirect(url_for("admin.agent_home", error="已經有一個學年度正在找，請等它做完。"))
+    audit_service.record(get_current_user(), "agent.school_forms", "admission_year", year)
+    db.session.commit()
+    return redirect(url_for("admin.agent_home", forms_year=year, _anchor="school-forms",
+                            message=f"開始找 {year} 學年度的各校指定表件，重新整理可以看進度。"))
 
 
 def _published_program_years():

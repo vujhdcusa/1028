@@ -1,0 +1,65 @@
+{# 功能 A-07 升學管道與簡章 Agent｜畫面
+   這是部分畫面（片段），被 admin_agent.html 引用。
+   現場要改的話：改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料，裡面的英文不要動。
+   規則與流程在 app/services/admission_forms_agent.py。 #}
+<section class="work-panel ap-patrol" id="school-forms" data-school-forms>
+  <h2>各校指定表件</h2>
+  <p class="small muted">Agent 逐本讀各校簡章，找出考生要填的表；簡章沒印空白表的，就到學校官網找檔案。換學年度用同一套流程，舊學年度的資料不會被改。</p>
+  <form method="post" action="{{ url_for('admin.agent_forms') }}" class="agent-auto__form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>學年度 <select name="year">{% for year in forms.years %}<option value="{{ year }}"{% if year == forms.year %} selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+    <button class="button" type="submit" data-busy-text="準備中…"{% if not ai_ready or forms.running %} disabled{% endif %}>開始找指定表件</button>
+    <button class="button button--line" type="submit" formmethod="get" formaction="{{ url_for('admin.agent_home') }}#school-forms" name="forms_view" value="1">看這個學年度的結果</button>
+  </form>
+  {% if not ai_ready %}<p class="small muted">要先到「AI 設定」開啟至少一家 AI。</p>{% endif %}
+  {% if forms.task %}
+  {% set result = forms.task.result_json or {} %}
+  <p role="status"><b>{{ forms.year }} 學年度</b>：
+    {% if forms.task.status == "running" %}正在讀第 {{ result.done + 1 if result.done < result.total else result.total }}／{{ result.total }} 本簡章，重新整理看進度。
+    {% elif forms.task.status == "failed" %}<span class="warn-text">{{ forms.task.error_message }}</span>
+    {% else %}讀了 {{ result.total }} 本簡章：{{ forms.found|length }} 本有備審表件、{{ forms.none|length }} 本沒有指定表件、{{ forms.unreadable|length }} 本讀不到。{% endif %}</p>
+
+  {% if forms.changes %}
+  <h3>和 {{ forms.year - 1 }} 學年度的差異</h3>
+  <ul class="ap-list">
+    {% for row in forms.changes %}
+    <li><b>{{ row.program }}</b><br><span class="small">{% if row.added %}新增：{{ row.added|join("、") }}。{% endif %}{% if row.removed %}取消：{{ row.removed|join("、") }}。{% endif %}{% if row.moved %}頁碼或下載位置改了：{{ row.moved|join("、") }}。{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if forms.found %}
+  <h3>找到的備審表件</h3>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">學校</th><th scope="col">管道</th><th scope="col">表件</th><th scope="col">適用科系</th><th scope="col">空白表在哪裡</th></tr></thead>
+    <tbody>
+      {% for row in forms.found %}{% for form in row.forms if form.kind == "portfolio" %}
+      <tr>
+        <td>{{ form.school or row.schools|join("、") }}</td>
+        <td>{{ row.category or "—" }}</td>
+        <td><b>{{ form.name }}</b>{% if form.appendix %}（{{ form.appendix }}）{% endif %}<br><small class="muted">{{ "必繳" if form.is_required else "選繳" }}</small></td>
+        <td>{{ form.programs|join("、") }}</td>
+        <td>{% if form.found == "brochure" %}<a href="{{ form.url }}#page={{ form.pages[0] }}" target="_blank" rel="noopener noreferrer">簡章 PDF 第 {{ form.pages[0] }}{% if form.pages[1] != form.pages[0] %}～{{ form.pages[1] }}{% endif %} 頁</a>
+          {% elif form.found == "website" %}<a href="{{ form.url }}" target="_blank" rel="noopener noreferrer">學校官網的檔案</a>
+          {% else %}<span class="warn-text">官網找不到檔案，請人工查</span>{% endif %}</td>
+      </tr>
+      {% endfor %}{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="small"><a class="ap-link" href="{{ url_for('admin.programs') }}">到「二技升學校系」核對並核准</a></p>
+  {% endif %}
+
+  {% if forms.none or forms.unreadable %}
+  <h3>沒有備審表件、或讀不到的學校</h3>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">學校</th><th scope="col">管道</th><th scope="col">科系數</th><th scope="col">結果</th></tr></thead>
+    <tbody>
+      {% for row in forms.unreadable + forms.none %}
+      <tr><td>{{ row.schools|join("、") }}</td><td>{{ row.category or "—" }}</td><td>{{ row.programs|length }}</td>
+        <td>{% if row.status == "unreadable" %}<span class="warn-text">讀不到：{{ row.reason }}</span>{% else %}簡章沒有指定備審表件{% set extra = row.forms|length %}{% if extra %}（另有 {{ extra }} 張特殊情況才用的行政表）{% endif %}{% endif %}{% if row.url %}<br><a class="small" href="{{ row.url }}" target="_blank" rel="noopener noreferrer">簡章</a>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+  {% endif %}
+</section>

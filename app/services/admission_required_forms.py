@@ -64,12 +64,15 @@ def _builtin_form(program, label):
 def _from_table(program):
     # 招生 Agent 擷取、還沒經管理員核准的（pending）不給學生看，也不進匯出
     rows = [row for row in (getattr(program, "required_form_rows", None) or [])
-            if (row.status or "confirmed") == "confirmed"]
+            if (row.status or "confirmed") == "confirmed" and (row.kind or "portfolio") == "portfolio"]
     if not rows:
         return None
     items = [{
         "label": row.label,
-        "url": row.download_url or _builtin_form(program, row.label).get("url"),
+        "url": (_page_link(row.download_url, row.form_pages.split("-")[0]) if row.download_url and row.form_pages
+                else row.download_url or _builtin_form(program, row.label).get("url")),
+        "form_pages": row.form_pages,           # 空白表印在簡章裡：打包時只切這幾頁
+        "linked_from": row.official_page_url,   # 這個檔案是從哪個官方網頁連過去的
         "appendix": row.appendix_ref or _builtin_form(program, row.label).get("label", "")[:3],
         "page": row.prospectus_page,
         "filled_by": row.filled_by,
@@ -119,6 +122,17 @@ def required_forms(program):
     for item in items:
         item["page_label"] = page_label(item)
     return {"items": items, "official_page": NTUB_FORMS_PAGE, "prospectus": prospectus, "source": "builtin"}
+
+
+# 簡章規定要繳、但沒有指定格式的文件（歷年成績單、學歷證明……）；只列管理員核准過的
+# 讀寫的資料表：簡章指定表件
+# 功能 S-57、S-59、S-60｜共用程式
+def required_documents(program):
+    """2026-12-12 指導老師：「先查要繳哪些檔案，再去找附件有沒有對應的格式」，漏一份學校就不收。"""
+    items = [{"label": row.label, "is_required": bool(row.is_required), "page": row.prospectus_page, "note": row.note or ""}
+             for row in (getattr(program, "required_form_rows", None) or [])
+             if row.kind == "document" and row.status == "confirmed"]
+    return [{**item, "page_label": page_label(item)} for item in items]
 
 
 # 這個校系的備審章節順序；簡章沒有指定就回傳 None，用系統預設順序

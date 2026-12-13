@@ -172,6 +172,10 @@ class AdmissionRequiredForm(db.Model):
     official_page_url = db.Column(db.String(500), nullable=True)
     # 補充說明
     note = db.Column(db.String(255), nullable=True)
+    # 表件用途：portfolio＝備審要交的表；document＝要繳但沒有指定格式的文件；admin＝特殊情況才用的行政表（複查、切結、放棄錄取…），不進備審匯出
+    kind = db.Column(db.String(20), nullable=False, default="portfolio")
+    # 空白表印在簡章 PDF 的第幾頁（例如「18」「58-59」）；有值時 download_url 是簡章 PDF，匯出只切這幾頁
+    form_pages = db.Column(db.String(20), nullable=True)
     # 顯示排序
     sort_order = db.Column(db.Integer, nullable=False, default=0)
     # 核對狀態：confirmed＝人核對過，學生看得到；pending＝招生 Agent 擷取、等管理員核准，學生看不到

@@ -112,6 +112,17 @@
     {% include "partials/required_forms_table.html" %}
   </details>
   {% endif %}
+  {# 12-12 指導老師：先知道要繳哪些檔案，再看有沒有指定格式 #}
+  {% if required_documents %}
+  <details class="gap-section mt-1" data-gap-section open>
+    <summary><h2>這個校系要繳的文件</h2></summary>
+    <div class="table-wrap"><table class="table" aria-label="要繳的文件">
+      <thead><tr><th scope="col">文件</th><th scope="col">必繳／選繳</th><th scope="col">簡章頁碼</th></tr></thead>
+      <tbody>{% for item in required_documents %}<tr><th scope="row" style="text-align:left">{{ item.label }}{% if item.note %}<br><small class="muted">{{ item.note }}</small>{% endif %}</th><td>{{ "必繳" if item.is_required else "選繳" }}</td><td>{{ item.page_label or "—" }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="small muted">這些文件簡章沒有指定格式，用系統產生的備審版型即可；上面「簡章指定表件」一定要用學校的表。</p>
+  </details>
+  {% endif %}
   {% if school_tips|trim %}
   <details class="gap-section mt-1" data-gap-section>
     <summary><h2>簡章準備建議</h2></summary>

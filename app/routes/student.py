@@ -122,7 +122,7 @@ from app.services import graduation_check_service, input_guard
 
 from app.services.gap_checklist import download_checklist, review_timeline
 from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, LEARNING_OUTCOME_CATEGORIES, build_journey
-from app.services.admission_required_forms import required_forms
+from app.services.admission_required_forms import required_documents, required_forms
 from app.services.package_service import build_package_docx, latest_review, package_credentials
 from app.services.file_preview import inline_file
 from app.services.award_gallery import award_gallery
@@ -4524,6 +4524,7 @@ def target_gap(program_id):
         autobiography=autobiography,
         download_checklist=download_checklist(user, program, gap, review, autobiography),
         admission_forms=required_forms(program),
+        required_documents=required_documents(program),
         bonus=_bonus_estimate(user, program),  # 12-02：技優甄審優待加分（照簡章固定規則，不用 AI）
         mail_recipients=_package_recipients(user),
         mail_ready=_package_mail_ready(),
@@ -4684,6 +4685,29 @@ def target_package_zip(program_id):
     # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_file(data, as_attachment=True, download_name=package_zip.download_name(program),
                      mimetype="application/zip")
+
+
+# ┌ 學校指定表件（帶入我的資料）
+# │ 這是什麼：用學校的原始空白表，帶入學生已確認的資料後打開；系統不會填的表就打開學校的空白表。
+# │ 網址：GET /student/targets/<int:program_id>/school-forms/<int:number>（number 是表件清單的第幾張）
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、簡章指定表件（AdmissionRequiredForm）、證照成果（CredentialRecord）、學習歷程成果（Portfolio）、學習歷程產出（LearningProfileOutput）
+# │ 主要規則在：app/services/school_form_fill.py 的 fill()、app/services/school_form_pdf.py、app/services/school_form_store.py
+# 功能 S-60 備審資料打包 ZIP｜程式
+@student_bp.get("/student/targets/<int:program_id>/school-forms/<int:number>")
+@role_required("student")
+def target_school_form(program_id, number):
+    """12-12 指導老師：備審要長得和學校附件一模一樣；同一位學生換一間學校，打開就是另一張表。"""
+    from app.services import package_zip
+    user = get_current_user()
+    program = _selected_target_or_404(user, program_id)
+    result = package_zip.school_form(user, program, number)
+    if result is None:
+        abort(404)
+    if result["error"]:
+        return _blocked(user, f"這張表現在拿不到：{result['error']}")
+    return send_file(BytesIO(result["content"]), as_attachment=result["extension"] != "pdf",
+                     download_name=result["name"], mimetype=result["mimetype"])
 
 
 # ┌ 送出動作：把打包寄到學生自己的學校信箱或已確認的備用信箱。太大就只寄下載連結（要登入才能下載）。（屬於「備審資料下載 Word」頁面上的按鈕或表單；函式名 target_package_send）

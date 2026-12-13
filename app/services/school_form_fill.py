@@ -1,7 +1,8 @@
 """把學生已確認的資料帶進學校指定的原始表格（2026-12-12 指導老師：備審輸出要照各校簡章附錄的格式）。
 
-做法：打包時下載學校的原始空白表（Word 檔），只在空白處填字，學校印好的版面、標題、說明文字一個字都不改。
-目前會填的只有北商資管的「自我推薦摘要表（表 A）」；其他學校的表先給原始空白表，之後一張一張加。
+做法：拿學校的原始空白表，只在空白處填字，學校印好的版面、標題、說明文字一個字都不改。
+- 印在簡章裡的 PDF 空白表：看欄位名稱自動填，不分學校（規則在 school_form_pdf.py）。
+- Word 空白表：目前會填北商資管的「自我推薦摘要表（表 A）」；其他 Word 表先給原始空白表。
 
 規則：
 - 只帶「已確認、而且學生願意放進備審」的資料；不呼叫 AI、不把資料送到外面。
@@ -128,7 +129,16 @@ FILLERS = (("自我推薦摘要表", _fill_ntub_form_a),)
 
 # 功能 S-60｜共用程式
 def fill(label, content, student, program):
-    """回傳帶入資料後的 Word 檔內容；這張表還不會填、不是 Word 檔、或找不到該填的位置，回傳 None。"""
+    """回傳帶入資料後的檔案內容（和空白表同一種格式）；這張表還不會填、或找不到該填的位置，回傳 None。"""
+    if content.startswith(b"%PDF"):
+        if re.search(r"推薦(函|信|書)", label or ""):      # 推薦函上的「姓名」是推薦人，不是學生
+            return None
+        from app.services import school_form_pdf
+        try:
+            return school_form_pdf.fill_pdf(content, school_form_pdf.student_values(student, program),
+                                            school_form_pdf.latest_essay(student, program) if "自傳" in label else "")
+        except Exception:
+            return None
     filler = next((function for keyword, function in FILLERS if keyword in (label or "")), None)
     if filler is None or not content.startswith(b"PK\x03\x04"):
         return None

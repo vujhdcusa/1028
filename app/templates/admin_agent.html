@@ -59,6 +59,8 @@
     </details>
   </section>
 
+  {% include "partials/admin_agent_forms.html" %}
+
   {% if schedule_groups %}
   <section class="work-panel" id="candidate-schedules" data-tour="對照原文後核准或退回候選日程。" data-tour-order="4">
     <details class="ap-fold" name="agent-section"{% if open_key == "schedules" %} open{% endif %}>

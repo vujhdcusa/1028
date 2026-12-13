@@ -7,7 +7,7 @@
 - 04_經歷佐證／<經歷標題>／：已確認經歷的佐證檔。
 - 05_學校指定表件／：簡章指定、學校提供的原始空白表（2026-12-12 指導老師：格式要用學校的）。
   打包時從學校官方網站（.edu.tw、.gov.tw）下載；下載不到就不放，在清單寫下載網址請學生自己下載。
-  系統會填的表（目前只有北商表 A）另外附一份「已帶入你的資料」，規則見 school_form_fill.py。
+  Agent 已經存進系統的直接用那一份。系統會填的表另外附一份「已帶入你的資料」，規則見 school_form_fill.py。
 - 連結清單.txt：已確認經歷的連結佐證（雲端網址），沒有連結就不放。
 - 清單.txt：放了哪些、哪些沒放與原因；自傳提到學生選擇不放的經歷或證照時，另外提醒（自傳是學生的文字，系統不改）。
 
@@ -23,9 +23,10 @@ from datetime import datetime, timedelta, timezone
 from app.models import CredentialRecord, LearningCourseRecord, Portfolio, SourceDocument, User
 from app.extensions import db
 from app.services import (autobiography_backup, autobiography_service, package_exclusion, school_form_fill,
-                          storage_service)
-from app.services.admission_agent_service import fetch_url, official_url
-from app.services.admission_required_forms import required_forms
+                          school_form_store, storage_service)
+from app.services.admission_agent_service import fetch_url
+from app.services.admission_forms_agent import trusted_url
+from app.services.admission_required_forms import required_documents, required_forms
 from app.services.package_service import build_package_docx
 
 TAIPEI = timezone(timedelta(hours=8))
@@ -59,14 +60,36 @@ _FORM_TYPES = {"application/vnd.oasis.opendocument.text": "odt",
                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx"}
 
 
-def _school_form(item, fetch):
+def _cut_pages(content, form_pages):
+    """空白表印在整本簡章裡：只取那幾頁另存成 PDF，內容不改。"""
+    from contextlib import closing
+
+    import pypdfium2 as pdfium
+    first, _, last = form_pages.partition("-")
+    with closing(pdfium.PdfDocument(content)) as source, closing(pdfium.PdfDocument.new()) as target:
+        target.import_pages(source, list(range(int(first) - 1, int(last or first))))
+        output = io.BytesIO()
+        target.save(output)
+        return output.getvalue()
+
+
+def _school_form(item, fetch, year=None):
     """下載一份學校指定表件，回傳 (副檔名, 內容)；不能放就回傳 (None, 原因)。"""
     if not item.get("url"):
         return None, "學校沒有提供下載網址，請依簡章附錄自行準備"
-    if not official_url(item["url"]):
+    if not trusted_url(item["url"], item.get("linked_from")):
         return None, f"下載網址不是學校或政府網站，沒有自動下載，請自己確認後下載：{item['url']}"
     try:
-        content, content_type = fetch(item["url"])
+        content = school_form_store.load(year, item["url"], item.get("form_pages")) if year else None
+        if content and item.get("form_pages"):
+            return "pdf", content
+        # 系統裡存的檔案沒有記格式：壓縮格式的（docx、odt、xlsx）看裡面的標記
+        content_type = next((mime for mime, mark in ((list(_FORM_TYPES)[0], b"opendocument.text"), (list(_FORM_TYPES)[1], b"xl/workbook"))
+                             if content and mark in content), "")
+        if content is None:
+            content, content_type = fetch(item["url"].split("#")[0])
+        if item.get("form_pages"):
+            return "pdf", _cut_pages(content, item["form_pages"])
     except Exception:  # 學校網站連不上、逾時、檔案太大：不讓整個打包失敗
         return None, f"暫時下載不到，請自己下載：{item['url']}"
     extension = _FORM_TYPES.get((content_type or "").split(";")[0].strip().lower()) or next(
@@ -74,6 +97,27 @@ def _school_form(item, fetch):
     if extension is None:
         return None, f"下載到的不是文件檔，請自己下載：{item['url']}"
     return extension, content
+
+
+# 單獨打開一張學校指定表件（備審準備頁的「用這張表帶入我的資料」）
+# 功能 S-60｜共用程式
+def school_form(student, program, number, fetch=None):
+    """number 從 1 開始；沒有這張表、或不是學生自己填的，回傳 None。"""
+    forms = required_forms(program)
+    items = forms["items"] if forms else ()
+    if not 1 <= number <= len(items) or items[number - 1].get("filled_by", "student") != "student":
+        return None
+    item = items[number - 1]
+    extension, content = _school_form(item, fetch or fetch_url, None if fetch else program.admission_year)
+    if extension is None:
+        return {"error": content}
+    filled = school_form_fill.fill(item["label"], content, student, program)
+    mimetypes = {"pdf": "application/pdf", "doc": "application/msword",
+                 "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                 **{ext: mime for mime, ext in _FORM_TYPES.items()}}
+    return {"error": None, "filled": bool(filled), "content": filled or content, "extension": extension,
+            "mimetype": mimetypes.get(extension, "application/octet-stream"),
+            "name": f"{_safe(program.school_name)}_{_safe(item['label'])}{'_已帶入你的資料' if filled else ''}.{extension}"}
 
 
 def _kept_documents(student, required, skipped):
@@ -121,6 +165,7 @@ def _excluded_mentions(student, required, content):
 def build_zip(student, program, fetch=None):
     """回傳 (BytesIO, 清單)。清單是 {"included": [...], "skipped": [...], "notes": [...]}。
     fetch 是下載學校指定表件用的函式，測試時換成假的，不真的連線。"""
+    stored_year = None if fetch else program.admission_year     # 測試用假下載時不看系統裡存的檔案
     fetch = fetch or fetch_url
     required = package_exclusion.required_keys(program)
     root = root_name(program)
@@ -189,7 +234,7 @@ def build_zip(student, program, fetch=None):
 
         forms = required_forms(program)
         for number, item in enumerate(forms["items"] if forms else [], start=1):
-            extension, result = _school_form(item, fetch)
+            extension, result = _school_form(item, fetch, stored_year)
             if extension is None:
                 skipped.append(f"學校指定表件：{item['label']}：{result}")
                 continue
@@ -197,10 +242,14 @@ def build_zip(student, program, fetch=None):
                 f"學校指定表件：{item['label']}（{program.school_name}提供的原始空白表，請填寫後繳交）")
             filled = school_form_fill.fill(item["label"], result, student, program)
             if filled:   # 會填的表另外給一份帶好資料的；空白原表照樣附上
-                add(f"05_學校指定表件/{number:02d}_{_safe(item['label'])}_已帶入你的資料.docx", filled,
+                add(f"05_學校指定表件/{number:02d}_{_safe(item['label'])}_已帶入你的資料.{extension}", filled,
                     f"學校指定表件：{item['label']}（已帶入你已確認的資料）")
                 notes.append(f"「{item['label']}_已帶入你的資料」是系統用學校原始表格帶入你已確認的資料做成的草稿："
-                             "請逐項核對，個人特質、個人或小組完成的勾選、補充說明要自己填，印出後親筆簽名")
+                             "請逐項核對；身分證字號、報名編號、勾選、補充說明這類空著的欄位要自己填，印出後親筆簽名")
+
+        for item in required_documents(program):
+            notes.append(f"{program.school_name}規定{'要繳' if item['is_required'] else '可以繳'}：{item['label']}"
+                         f"{'（' + item['page_label'] + '）' if item['page_label'] else ''}，請確認已經準備")
 
         if link_rows:  # 一行一筆「經歷標題｜連結名稱｜網址」；沒有連結就不放這個檔
             archive.writestr(f"{root}/連結清單.txt", "\r\n".join(link_rows) + "\r\n")

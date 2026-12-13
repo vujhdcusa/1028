@@ -31,6 +31,8 @@
    "download_url": "官方表件下載網址",
    "official_page_url": "官方表件下載頁網址",
    "note": "補充說明",
+   "kind": "表件用途（portfolio 備審要交、document 要繳但沒有指定格式、admin 特殊情況才用）",
+   "form_pages": "空白表在簡章 PDF 的頁次",
    "sort_order": "顯示排序",
    "status": "核對狀態（confirmed 已核對、pending 等管理員核准）",
    "data_origin": "資料來源（manual 人工匯入、agent 招生 Agent 擷取）"

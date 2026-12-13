@@ -12,7 +12,7 @@
     <tbody>
       {% for item in admission_forms["items"] %}
       <tr>
-        <th scope="row" style="text-align:left">{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.label }}（下載學校原始表格）</a>{% else %}{{ item.label }}{% endif %}{% if item.note %}<br><small class="muted">{{ item.note }}</small>{% endif %}</th>
+        <th scope="row" style="text-align:left">{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.label }}（下載學校原始表格）</a>{% else %}{{ item.label }}{% endif %}{% if item.url and item.filled_by == "student" and user is defined and user.role == "student" and program %}<br><a class="small" href="{{ url_for('student.target_school_form', program_id=program.id, number=loop.index) }}" target="_blank">用這張表帶入我的資料</a>{% endif %}{% if item.note %}<br><small class="muted">{{ item.note }}</small>{% endif %}</th>
         <td>{{ item.appendix or "—" }}</td>
         <td>{{ item.page_label or "—" }}</td>
         <td>{{ item.filled_by_label }}</td>
