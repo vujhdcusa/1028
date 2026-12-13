@@ -324,8 +324,10 @@ def _call_ollama(prompt, schema):
     url = (current_app.config.get("OLLAMA_URL") or "http://127.0.0.1:11434").rstrip("/")
     result = _post_json(f"{url}/api/chat", {
         "model": model("ollama"), "stream": False, "format": _schema_lower(schema),
-        # num_ctx 沒給的話，太長的內容會被默默切掉
-        "options": {"temperature": 0.2, "num_ctx": min(16384, max(4096, len(prompt) + 2000)), "num_predict": 4000,
+        "think": False,     # 新模型（qwen3.5、gemma4）預設會先長篇思考再回答，關掉才快；舊模型會忽略這個設定
+        # num_ctx 沒給的話，太長的內容會被默默切掉；只用三種大小，Ollama 才不會每次換大小就重新載入模型
+        "options": {"temperature": 0.2, "num_ctx": next(size for size in (4096, 8192, 16384) if len(prompt) + 2000 <= size or size == 16384),
+                    "num_predict": 4000,
                     # 整批跑的時候可以限制 CPU 執行緒，電腦才不會卡（OLLAMA_THREADS，沒設就由 Ollama 決定）
                     **({"num_thread": int(current_app.config["OLLAMA_THREADS"])} if current_app.config.get("OLLAMA_THREADS") else {})},
         "messages": [{"role": "user", "content": prompt}],

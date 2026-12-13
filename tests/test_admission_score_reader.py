@@ -145,3 +145,14 @@ def test_ai_answer_passes_when_it_equals_the_leading_shares_of_the_section():
     times = [row("中國通史", 1, "倍"), row("世界通史", 1, "倍")]
     assert reader.total_note(times, [joint], (1,), "歷史學系", [], home="國立中正大學") is None
     assert reader.total_note(times, [joint], (1,), "歷史學系", [], home="國立中興大學")
+
+
+def test_groups_of_the_same_department_use_their_own_section():
+    """實測：輔英護理系 B 組被答成 A 組的「統測 100%」，要擋下。"""
+    page = ("護理系A組 報名資格 成績計算 統一入學測驗加權成績100% 注意事項 "
+            "護理系B組 報名資格 書面審查 自傳70% 其他有利審查資料30% 注意事項")
+    names = ["護理系(A組)", "護理系(B組)", "視光系"]
+    assert reader.total_note([row("統一入學測驗", 100)], [page], (1,), "護理系(B組)", names) is None
+    assert reader.total_note([row("自傳", 70), row("其他有利審查資料", 30)], [page], (1,), "護理系(B組)", names)
+    assert reader.total_note([row("統一入學測驗加權成績", 100)], [page], (1,), "護理系(A組)", names)
+    assert reader.paper_only_note([page], (1,), "護理系(A組)", names) is None

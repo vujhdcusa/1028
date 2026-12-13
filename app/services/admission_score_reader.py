@@ -69,6 +69,25 @@ def _spread(numbers):
     return shares
 
 
+def _scope(name, others, text):
+    """這一頁要用哪個名稱找這個系的段落。回傳 (名稱, 別的系, 是否一定要在自己那段)；None＝這頁寫的是同系的別組。
+
+    同一個系分 A 組、B 組時，主幹名稱一樣，要用完整名稱分段。
+    實測（2026-12-14）：輔英護理系 B 組（自傳 70%、其他 30%）被 AI 答成 A 組的「統測 100%」，舊規則沒擋住。
+    """
+    own = channels._core_name(name)
+    rivals = {channels._core_name(other) for other in others} - {own}
+    exact = _flat(re.sub(r"[()（）\-－]", "", name))
+    groups = {_flat(re.sub(r"[()（）\-－]", "", other)) for other in others if channels._core_name(other) == own} - {exact}
+    if not groups:
+        return own, rivals, False
+    if exact in text:
+        return exact, rivals | groups, True
+    if any(group in text for group in groups):
+        return None
+    return own, rivals, False
+
+
 def _verified(raw_items, pages, numbers, name, others, school=None, home=None):
     """回原文核對：每一項和它的數字都要寫在同一頁。回傳 (項目, 在頁面上的位置, 頁碼, 那一頁的文字)；對不上回傳 None。
 
@@ -91,6 +110,11 @@ def _verified(raw_items, pages, numbers, name, others, school=None, home=None):
     rivals = {channels._core_name(other) for other in others} - {own}
     for number in numbers:
         text, norm = _flat(pages[number - 1]), forms._norm(pages[number - 1])
+        scope = _scope(name, others, re.sub(r"[()（）\-－]", "", text))
+        if not scope:
+            continue
+        own, rivals, strict = scope
+        text = re.sub(r"[()（）\-－]", "", text) if strict else text
         named = set(re.findall(r"([\u4e00-\u9fff]{2}大學)" + re.escape(own), text))
         if home and named and not any(found in home for found in named):
             continue        # 聯合簡章：這一頁寫的是別校同名的系（實測：中正歷史系對到中興歷史系）
@@ -102,7 +126,7 @@ def _verified(raw_items, pages, numbers, name, others, school=None, home=None):
         alone = norm
         for longer in (rival for rival in rivals if own in rival):      # 「音樂學系」不能對到「應用音樂學系」那一頁（實測：南藝大）
             alone = alone.replace(longer, "\n")
-        if own not in alone and any(rival in norm for rival in rivals) or school and forms._norm(school) not in norm:
+        if not strict and own not in alone and any(rival in norm for rival in rivals) or school and forms._norm(school) not in norm:
             continue
         if points and _SHARE.search(text):      # 這一頁有寫百分比，就不能拿滿分幾分來換算
             continue
@@ -110,7 +134,7 @@ def _verified(raw_items, pages, numbers, name, others, school=None, home=None):
         if points and not parent and len({row["number"] for row in rows}) == 1 and not re.search(rf"(?:總分|總成績|滿分)\D{{0,8}}{total}分", text):
             continue        # 每項都只寫「滿分 100 分」，不代表各佔一半
         spots = [_spot(text, row, points) for row in rows]
-        if any(_several(pages, row) for row in rows):      # 有好幾種算法：要緊接在這個科系後面寫的才算
+        if strict or any(_several(pages, row) for row in rows):      # 有好幾種算法、或同系分組：要緊接在這個科系後面寫的才算
             spots = _spots_after(text, own, rivals, rows, points)
         elif units == {"%"} and _own_shares(text, own, rivals):     # 這一系自己那一段就寫了百分比，數字要在那一段裡
             spots = _spots_after(text, own, rivals, rows, points)
@@ -148,6 +172,8 @@ def paper_only_note(pages, numbers, name, others):
         text, norm = _flat(pages[number - 1]), forms._norm(pages[number - 1])
         if own not in norm or any(rival in norm for rival in rivals) or _EXAM.search(text) or not re.search(r"審查|書審|備審", text):
             continue
+        if (_scope(name, others, re.sub(r"[()（）\-－]", "", text)) or (0, 0, True))[2] and re.search(r"統一入學測驗|統測", text):
+            continue        # 同系分組又提到統測：有的組用統測、有的組用書審，不猜（實測：輔英護理 A、B 組）
         if _EXTRA.search(text) and re.search(r"加分", text):
             continue
         shares = [int(figure) for figure in re.findall(r"(?<!\d)(\d{1,3})%", text)]
@@ -259,6 +285,7 @@ def _leading_shares(text, name, own, rivals, rows):
     """
     exact = _flat(re.sub(r"[()（）]", "", name))       # 「護理系(B組)」要對到「護理系B組」那一段，不能用 A 組的
     anchor = exact if exact != own and exact in text else own
+    rivals = rivals - {anchor}
     for start, part in _sections(text, anchor, rivals):
         shares = [(found.start(), int(found.group(1))) for found in re.finditer(r"(?<![\d.])(\d{1,3})%", part)][:len(rows)]
         if len(rows) == 1 and rows[0]["number"] == 100 and re.search(r"審查|書審", rows[0]["name"]) and re.search(
@@ -288,13 +315,13 @@ def shares_note(pages, name, others):
     實測（2026-12-14）：2,240 個校系讀到 366 個，76 秒；和 AI 已讀到的 27 個全部一樣；
     隨機抽 18 所學校對原文，16 個完全確認、2 個只看到一部分依據、沒有發現錯的。
     """
-    own = channels._core_name(name)
-    rivals = {channels._core_name(other) for other in others} - {own}
     found = []
     for number, page in enumerate(pages, 1):
-        text = _flat(page)
-        if own not in text or "%" not in text:
+        text = re.sub(r"[()（）\-－]", "", _flat(page))
+        scope = _scope(name, others, text)
+        if not scope or scope[0] not in text or "%" not in text:
             continue
+        own, rivals, _ = scope
         for _, part in _sections(text, own, rivals):
             got, seen = {}, set()
             for word in _PART.finditer(part):
