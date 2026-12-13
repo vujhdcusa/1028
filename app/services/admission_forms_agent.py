@@ -13,7 +13,10 @@
 6. 另外列出「要繳哪些文件」（歷年成績單、學歷證明這類沒有指定格式的），給學生逐項準備。
 7. 全部存成「待核准」，管理員核對後學生才看得到。沒有表件、讀不到的學校列在結果裡，不補、不猜。
 """
+import json
 import re
+import subprocess
+import sys
 import threading
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -24,14 +27,18 @@ from flask import current_app
 from app.extensions import db
 from app.models import AdmissionProgram, AdmissionRequiredForm, AgentTask
 from app.services import admission_agent_service as base
-from app.services.gemini_client import AIUnavailable, search_web
+from app.services import agent_skills
+from app.services.transfer_exam import is_transfer
+from app.services.gemini_client import OUT_OF_CREDIT, AIUnavailable, search_web
 
 TASK_TYPE = "admission_forms"
+ALL_CHANNELS = "admission_year"     # 一次跑全部管道時的 target_type
 PORTFOLIO, ADMIN, DOCUMENT = "portfolio", "admin", "document"
 KIND_LABELS = {PORTFOLIO: "備審要交的表", ADMIN: "特殊情況才用的表", DOCUMENT: "要繳的文件（沒有指定格式）"}
 # 名稱一看就是行政用的，不管 AI 分到哪一類都算行政表（實測 AI 把「報名資格審查表」當成備審表）
 ADMIN_NAMES = re.compile(r"報名資格|資格審查|切結|複查|申訴|放棄|委託|退費|造字|信封|封面|應考服務")
-STALE = timedelta(minutes=45)
+STALE = timedelta(minutes=20)       # 這麼久沒有新進度，就當作中斷了
+GROUP_SIZE = 60
 MAX_FORM_PAGES = 4      # 一張表最多幾頁，超過多半是 AI 把後面的附錄也算進去
 MAX_SITE_PAGES = 14     # 找一張表最多打開幾個學校網頁
 DOCUMENT_SIGNATURES = (b"%PDF", b"PK\x03\x04", b"\xd0\xcf\x11\xe0")
@@ -96,12 +103,23 @@ def _links(content, page_url):
                " ".join(unescape(re.sub(r"<[^>]+>", " ", label)).split()))
 
 
-def _pdf_pages(content):
-    from contextlib import closing
+_READ_PDF = """
+import json, sys
+import pypdfium2 as pdfium
+pdf = pdfium.PdfDocument(sys.stdin.buffer.read())
+pages = [pdf[index].get_textpage().get_text_bounded() for index in range(len(pdf))]
+sys.stdout.buffer.write(json.dumps(pages).encode())
+"""
 
-    import pypdfium2 as pdfium
-    with closing(pdfium.PdfDocument(content)) as pdf:
-        return [pdf[index].get_textpage().get_text_bounded() for index in range(len(pdf))]
+
+def _pdf_pages(content):
+    """每一頁的文字。讀 PDF 的元件不能好幾條執行緒同時用（2026-12-13 實測會卡死或讀錯），
+    Agent 又常同時讀好幾份、學生也可能正在上傳，所以放到獨立的小程序裡讀，互不影響。"""
+    done = subprocess.run([sys.executable, "-I", "-W", "ignore", "-c", _READ_PDF], input=content, capture_output=True, timeout=120,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if done.returncode:
+        raise ValueError("PDF 打不開（檔案損壞或有密碼）")
+    return json.loads(done.stdout)
 
 
 def load_brochure(url, year, fetch):
@@ -155,28 +173,7 @@ def _prompt(programs, pages, only=None):
     return f"""以下是臺灣大專校院的招生簡章。請找出「考生要另外填寫的表」和「考生要繳的文件」，只看下列校系適用的：
 {listed}
 
-每一張表、每一種文件一筆：
-- name：表的名稱，照簡章原文，不含「附表三」這類編號
-- appendix：編號，例如「附表三」「附件 17」「表 A」，沒有就留空
-- kind：
-  - portfolio：書面審查（備審資料）要交的表，會影響審查內容，例如自我推薦摘要表、備審基本資料表、個人資料表、個人自傳表、學習計畫表、書面審查資料表、推薦函
-  - admin：報名、報到、特殊情況才用的行政表，例如報名表、切結書、成績複查申請表、申訴書、放棄錄取聲明書、委託書、退費申請表、證件黏貼單、造字申請表、身心障礙應考申請表、同等學力資格審查表、信封封面
-  - document：報名或書面審查規定要繳、但沒有指定表格的文件，例如歷年成績單、學歷證件影本、身分證影本、自傳、讀書計畫、專題成果、證照影本；一種文件一筆，name 照簡章原文
-- applies_to：適用上面哪幾個校系，填前面的編號（例如 [1]），不要填志願代碼；全校共用就填全部編號。只給別的科系用的表不要列
-- filled_by：student（考生）、recommender（推薦人）、school（原就讀學校）
-- is_required：簡章明確規定要交才填 true；選繳、視情況才用填 false
-- printed_in_brochure：這份簡章裡有沒有印出「可以直接填的空白表」（有姓名欄、空格、橫線、簽名欄）
-- form_start_page、form_end_page：空白表印在 PDF 第幾頁到第幾頁，看【PDF 第 N 頁】的 N；沒印就不填
-- rule_page：規定要交這張表的文字在 PDF 第幾頁
-- note：簽名、份數、字數、要到哪裡下載等原文規定，60 字內，沒有就留空
-
-規則：
-- 只列簡章真的有寫的，不要補、不要猜。
-- 計分標準表、系所一覽表、日程表、法規條文、流程圖、填寫說明、加分標準表都不是要填的表，不要列。
-- 只寫「繳交自傳、讀書計畫、推薦函」而沒有指定表格的，kind 填 document，不要當成表。
-- document 只列一般考生都要準備的；特定身分（境外學歷、退伍、低收入戶等）才要的證明不要列。
-- 校系寫明表格要到網站或報名系統下載的，要列，printed_in_brochure 填 false。
-- 沒有任何表就回空陣列。
+{agent_skills.instructions("required-forms-agent")}
 - 程式先掃到下面這些字樣，請翻到那一頁逐一判斷是不是上列校系考生要填的表，是才列：{hints or "（沒有）"}
 
 簡章內容：
@@ -523,13 +520,29 @@ def collect_brochure(url, programs, year, fetch, generate, search=None, store=Fa
     return result
 
 
-def _groups(year):
+# 校名看不出是技職體系的幾所，照教育部大專校院名錄（115 學年度）補上
+_TECH_SCHOOL = re.compile(r"科技大學|技術學院|商業大學|護理健康|戲曲學院|高雄餐旅大學|藥理大學|文藻外語大學")
+
+
+def channel_of(program):
+    """這個校系屬於哪個招生管道（代號和 admission_channel_agents.CHANNELS 相同）。"""
+    category = program.admission_category or ""
+    if is_transfer(program):
+        return "tech_transfer" if _TECH_SCHOOL.search(program.school_name) else "univ_transfer"
+    return "day" if "日間部" in category else "night" if "進修部" in category else "skill"
+
+
+def _groups(year, channel=None):
+    """同一本簡章的校系放在一起讀。聯合簡章有好幾百個科系，一次最多問 GROUP_SIZE 個，不然 AI 會漏。"""
     groups = {}
     for program in (AdmissionProgram.query.filter_by(admission_year=year)
                     .filter(AdmissionProgram.status.in_(["published", "candidate"])).order_by(AdmissionProgram.id)):
+        if channel and channel_of(program) != channel:
+            continue
         url = brochure_url(program)
-        groups.setdefault(url or f"none-{program.id}", (url, []))[1].append(program)
-    return list(groups.values())
+        groups.setdefault(url or f"none-{program.school_name}", (url, []))[1].append(program)
+    return [(url, rows[start:start + GROUP_SIZE]) for url, rows in groups.values()
+            for start in range(0, len(rows), GROUP_SIZE)]
 
 
 def available_years():
@@ -539,8 +552,8 @@ def available_years():
 
 
 # 功能 A-07｜共用程式
-def collect(task, year, fetch=None, generate=None, search=None, only=None):
-    """跑一個學年度的全部簡章；每做完一本就存一次，中途失敗前面的結果還在。only：只跑網址含這段字的簡章。"""
+def collect(task, year, fetch=None, generate=None, search=None, only=None, channel=None):
+    """跑一個學年度的全部簡章；每做完一本就存一次，中途失敗前面的結果還在。only：只跑網址含這段字的簡章。channel：只跑這個招生管道。"""
     from app.services import ai_gateway
     real = generate is None
     fetch = fetch or base.fetch_url
@@ -549,8 +562,8 @@ def collect(task, year, fetch=None, generate=None, search=None, only=None):
 
         def generate(prompt, schema):
             return ai_gateway.generate_json(prompt, schema, feature="admission_agent")[0]
-    groups = [(url, rows) for url, rows in _groups(year) if not only or only in (url or "")]
-    results = []
+    groups = [(url, rows) for url, rows in _groups(year, channel) if not only or only in (url or "")]
+    results, stopped = [], ""
     for url, programs in groups:
         failure = None
         for _ in range(2):      # AI 偶爾回傳壞掉的內容，同一本再問一次；還是不行就列成「讀不到」，不影響其他學校
@@ -561,27 +574,34 @@ def collect(task, year, fetch=None, generate=None, search=None, only=None):
             except (AIUnavailable, ValueError, TypeError) as exc:
                 db.session.rollback()
                 failure = exc
+                if OUT_OF_CREDIT in str(exc):
+                    break
+        if OUT_OF_CREDIT in str(failure):       # 額度用完：停在這裡，後面的下次再跑，不要每一本都記成讀不到
+            stopped = str(failure)
+            break
         if failure is not None:
             results.append({"url": url, "schools": sorted({p.school_name for p in programs}), "programs": [], "forms": [],
                             "dropped": [], "added": 0, "category": programs[0].admission_category,
                             "status": "unreadable", "reason": f"AI 這次沒有給出可用的結果：{failure}"[:200]})
-        task.result_json = {"year": year, "done": len(results), "total": len(groups), "brochures": list(results)}
+        task.result_json = {"year": year, "done": len(results), "total": len(groups), "brochures": list(results),
+                            "beat": datetime.now(timezone.utc).isoformat()}
         db.session.commit()
     task.status = "succeeded"
-    task.result_json = {"year": year, "done": len(results), "total": len(groups), "brochures": results}
+    task.result_json = {"year": year, "done": len(results), "total": len(groups), "brochures": results, "stopped": stopped}
     task.finished_at = datetime.now(timezone.utc)
     db.session.commit()
     return task
 
 
 # 功能 A-07｜共用程式
-def start(requester, year):
-    """按鈕用：背景執行（一個學年度約 5～10 分鐘）。已經有一個在跑就回傳 None。"""
-    if latest_running():
+def start(requester, year, channel=None):
+    """按鈕用：背景執行。channel 有給就只跑那個管道；同一個範圍已經在跑就回傳 None，不同管道可以同時跑。"""
+    if latest_running(channel):
         return None
-    task = AgentTask(task_type=TASK_TYPE, requester_id=requester.id, target_type="admission_year", target_id=year,
+    task = AgentTask(task_type=TASK_TYPE, requester_id=requester.id, target_type=channel or ALL_CHANNELS, target_id=year,
                      status="running", started_at=datetime.now(timezone.utc),
-                     result_json={"year": year, "done": 0, "total": len(_groups(year)), "brochures": []})
+                     result_json={"year": year, "done": 0, "total": len(_groups(year, channel)), "brochures": [],
+                                  "beat": datetime.now(timezone.utc).isoformat()})
     db.session.add(task)
     db.session.commit()
     app, task_id = current_app._get_current_object(), task.id
@@ -590,7 +610,7 @@ def start(requester, year):
         with app.app_context():
             row = db.session.get(AgentTask, task_id)
             try:
-                collect(row, year)
+                collect(row, year, channel=channel)
             except Exception as exc:  # 背景工作不能默默消失，要留下失敗紀錄
                 db.session.rollback()
                 row = db.session.get(AgentTask, task_id)
@@ -604,19 +624,36 @@ def start(requester, year):
     return task
 
 
-def latest_running():
-    """正在跑的那一次。系統重開過的話背景工作已經不在，超過 STALE 還掛著「執行中」就當作中斷，不擋下一次。"""
-    since = datetime.now(timezone.utc) - STALE
-    return (AgentTask.query.filter_by(task_type=TASK_TYPE, status="running")
-            .filter(AgentTask.started_at >= since).first())
+def latest_running(channel=None):
+    """這個管道正在跑的那一次；「全部管道」和任何一個管道會互相擋，免得同一張表存兩次。
+    系統重開過的話背景工作已經不在，太久沒有新進度就當作中斷，不擋下一次。"""
+    query = AgentTask.query.filter_by(task_type=TASK_TYPE, status="running")
+    if channel:
+        query = query.filter(AgentTask.target_type.in_([channel, ALL_CHANNELS]))
+    for task in query.order_by(AgentTask.id.desc()).limit(10):
+        beat = (task.result_json or {}).get("beat")
+        if beat and datetime.now(timezone.utc) - datetime.fromisoformat(beat) < STALE:
+            return task
+    return None
 
 
-def latest(year=None):
-    """最近一次的執行結果；year 有給就找那個學年度的。"""
+def latest(year=None, channel=None):
+    """最近一次的執行結果；year、channel 有給就找那個學年度、那個管道的。"""
     query = AgentTask.query.filter_by(task_type=TASK_TYPE)
     if year:
         query = query.filter_by(target_id=year)
+    if channel:
+        query = query.filter_by(target_type=channel)
     return query.order_by(AgentTask.id.desc()).first()
+
+
+def results(year):
+    """這個學年度各次執行合起來的結果：分管道跑的要合在一起看，同一本簡章用最新的那一次。"""
+    rows = {}
+    for task in AgentTask.query.filter_by(task_type=TASK_TYPE, target_id=year).order_by(AgentTask.id):
+        for row in (task.result_json or {}).get("brochures") or []:
+            rows[(row["url"] or "、".join(row["schools"]), tuple(row["schools"]), row.get("category"))] = row
+    return list(rows.values())
 
 
 # 功能 A-07｜共用程式

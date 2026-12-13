@@ -4,11 +4,11 @@
    規則與流程在 app/services/admission_forms_agent.py。 #}
 <section class="work-panel ap-patrol" id="school-forms" data-school-forms>
   <h2>各校指定表件</h2>
-  <p class="small muted">Agent 逐本讀各校簡章，找出考生要填的表；簡章沒印空白表的，就到學校官網找檔案。換學年度用同一套流程，舊學年度的資料不會被改。</p>
+  <p class="small muted">Agent 逐本讀各校簡章，找出考生要填的表；簡章沒印空白表的，就到學校官網找檔案。換學年度用同一套流程，舊學年度的資料不會被改。只想找一個管道，用上面「招生管道 Agent」那一列的「找指定表件」。</p>
   <form method="post" action="{{ url_for('admin.agent_forms') }}" class="agent-auto__form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>學年度 <select name="year">{% for year in forms.years %}<option value="{{ year }}"{% if year == forms.year %} selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
-    <button class="button" type="submit" data-busy-text="準備中…"{% if not ai_ready or forms.running %} disabled{% endif %}>開始找指定表件</button>
+    <button class="button" type="submit" data-busy-text="準備中…"{% if not ai_ready or forms.running %} disabled{% endif %}>全部管道都找</button>
     <button class="button button--line" type="submit" formmethod="get" formaction="{{ url_for('admin.agent_home') }}#school-forms" name="forms_view" value="1">看這個學年度的結果</button>
   </form>
   {% if not ai_ready %}<p class="small muted">要先到「AI 設定」開啟至少一家 AI。</p>{% endif %}
@@ -17,7 +17,7 @@
   <p role="status"><b>{{ forms.year }} 學年度</b>：
     {% if forms.task.status == "running" %}正在讀第 {{ result.done + 1 if result.done < result.total else result.total }}／{{ result.total }} 本簡章，重新整理看進度。
     {% elif forms.task.status == "failed" %}<span class="warn-text">{{ forms.task.error_message }}</span>
-    {% else %}讀了 {{ result.total }} 本簡章：{{ forms.found|length }} 本有備審表件、{{ forms.none|length }} 本沒有指定表件、{{ forms.unreadable|length }} 本讀不到。{% endif %}</p>
+    {% else %}讀了 {{ result.total }} 本簡章：{{ forms.found|length }} 本有備審表件、{{ forms.none|length }} 本沒有指定表件、{{ forms.unreadable|length }} 本讀不到。{% if result.stopped %}<br><span class="warn-text">{{ result.stopped }}還有 {{ result.total - result.done }} 本沒讀，儲值後再按一次就好。</span>{% endif %}{% endif %}</p>
 
   {% if forms.changes %}
   <h3>和 {{ forms.year - 1 }} 學年度的差異</h3>

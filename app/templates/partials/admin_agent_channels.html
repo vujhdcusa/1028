@@ -1,0 +1,61 @@
+{# 功能 A-07 升學管道與簡章 Agent｜畫面
+   這是部分畫面（片段），被 admin_agent.html 引用：一個招生管道一個 Agent，各自的按鈕、各自的結果。
+   現場要改的話：改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料，裡面的英文不要動。
+   流程在 app/services/admission_channel_agents.py；AI 怎麼判斷寫在 app/agent_skills/ 的 SKILL.md。 #}
+{% set current = channels.current %}
+<section class="work-panel ap-patrol" id="channel-agents" data-channel-agents>
+  <h2>招生管道 Agent</h2>
+  <p class="small muted">一個管道一個 Agent，可以分開跑，也可以同時跑。每個 Agent 先拿官方的招生學校名單，再自己到各校網站找簡章。找到的都是候選，你核准後學生才看得到。</p>
+  <form method="get" action="{{ url_for('admin.agent_home') }}#channel-agents" class="agent-auto__form">
+    <input type="hidden" name="channel" value="{{ current.key }}">
+    <label>學年度 <select name="channel_year">{% for year in channels.years %}<option value="{{ year }}"{% if year == channels.year %} selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+    <button class="button button--line" type="submit">換學年度</button>
+  </form>
+  {% if not ai_ready %}<p class="small muted">要先到「AI 設定」開啟至少一家 AI，才能按開始。</p>{% endif %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Agent</th><th scope="col">{{ channels.year }} 學年度的結果</th><th scope="col">動作</th></tr></thead>
+    <tbody>
+      {% for card in channels.cards %}
+      <tr data-channel="{{ card.key }}">
+        <td><b>{{ card.label }}</b><br><small class="muted">{{ card.note }}</small><br><a class="small" href="{{ url_for('admin.agent_skill_file', slug=card.skill) }}" target="_blank" rel="noopener">看它照什麼規則做</a></td>
+        <td role="status">
+          {% if card.running %}正在查，{{ card.running.result_json.done }}／{{ card.running.result_json.total or "？" }} 所。重新整理看進度。
+          {% elif not card.task %}<span class="muted">還沒查過</span>
+          {% elif card.task.status == "failed" %}<span class="warn-text">{{ card.task.error_message }}</span>
+          {% else %}{{ card.result.total }} 所學校、{{ card.result.programs }} 個科系，{{ card.result.scored }} 個有評分項目{% if card.problems %}<br><span class="warn-text">{{ card.problems|length }} 所找不到簡章</span>{% endif %}{% if card.result.stopped %}<br><span class="warn-text">{{ card.result.stopped }}沒輪到的學校先留上次的結果。</span>{% endif %}{% endif %}
+          {% if card.task %}<br><a class="small" href="{{ url_for('admin.agent_home', channel=card.key, channel_year=channels.year) }}#channel-schools"{% if card.key == current.key %} aria-current="true"{% endif %}>看各校結果</a>{% endif %}
+        </td>
+        <td>
+          <div class="ap-row" style="justify-content:flex-start;flex-wrap:wrap">
+            <form method="post" action="{{ url_for('admin.agent_channel_start', channel=card.key) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ channels.year }}"><button class="button" type="submit" data-busy-text="準備中…"{% if not ai_ready or card.running %} disabled{% endif %}>查學校和科系</button></form>
+            <form method="post" action="{{ url_for('admin.agent_forms') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ channels.year }}"><input type="hidden" name="channel" value="{{ card.key }}"><button class="button button--line" type="submit" data-busy-text="準備中…"{% if not ai_ready or card.forms_running %} disabled{% endif %}>{{ "正在找表件" if card.forms_running else "找指定表件" }}</button></form>
+            {% if card.waiting and not card.running %}<form method="post" action="{{ url_for('admin.agent_channel_approve', channel=card.key) }}" data-ask="核准「{{ card.label }}」{{ channels.year }} 學年度 Agent 找到的 {{ card.waiting }} 個校系？核准後學生馬上看得到。" onsubmit="return confirm(this.dataset.ask)"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ channels.year }}"><input type="hidden" name="what" value="programs"><button class="button button--line" type="submit">核准 {{ card.waiting }} 個校系</button></form>{% endif %}
+            {% if card.forms_waiting and not card.forms_running %}<form method="post" action="{{ url_for('admin.agent_channel_approve', channel=card.key) }}" data-ask="核准「{{ card.label }}」{{ channels.year }} 學年度的 {{ card.forms_waiting }} 筆指定表件？核准後學生馬上看得到。" onsubmit="return confirm(this.dataset.ask)"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ channels.year }}"><input type="hidden" name="what" value="forms"><button class="button button--line" type="submit">核准 {{ card.forms_waiting }} 筆表件</button></form>{% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+
+  {% set schools = current.result.schools or [] %}
+  <h3 id="channel-schools">{{ current.label }}：各校結果</h3>
+  <form method="post" action="{{ url_for('admin.agent_channel_start', channel=current.key) }}" class="agent-auto__form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ channels.year }}">
+    <label>只查一所學校 <input type="text" name="school" maxlength="100" required placeholder="例如：致理科技大學" list="channel-school-names"></label>
+    <datalist id="channel-school-names">{% for row in schools %}<option value="{{ row.school }}">{% endfor %}</datalist>
+    <button class="button button--line" type="submit" data-busy-text="準備中…"{% if not ai_ready or current.running %} disabled{% endif %}>查這一所</button>
+  </form>
+  {% if schools %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col" style="min-width:9rem">學校</th><th scope="col" style="min-width:8rem">科系</th><th scope="col" style="min-width:12rem">結果</th><th scope="col" style="min-width:16rem">Agent 做了什麼</th></tr></thead>
+    <tbody>
+      {% for row in current.problems + (schools|rejectattr("status", "in", ["listed", "failed"])|list) %}
+      <tr><td>{{ row.school }}</td><td>{{ row.programs }} 個<br><small class="muted">{{ row.scored }} 個有評分項目</small></td>
+        <td><span class="tag{{ ' tag--ok' if row.status == 'found' else ' tag--warn' if row.status in ('listed', 'failed') else '' }}">{{ channels.labels[row.status] }}</span>{% if row.reason %}<br><small class="muted">{{ row.reason|truncate(90, True, "…") }}</small>{% endif %}{% if row.url or row.page_url %}<br><a class="small" href="{{ row.url or row.page_url }}" target="_blank" rel="noopener noreferrer">{{ "簡章" if row.url else "招生網頁" }}</a>{% endif %}</td>
+        <td class="small">{% set steps = row.steps or [] %}{% if steps|length > 5 %}前面試了 {{ steps|length - 5 }} 步，最後：<br>{% endif %}{% for step in steps[-5:] %}{{ step|truncate(46, True, "…") }}{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="small muted">還沒有結果。按上面的「查學校和科系」，或先查一所學校試試看。</p>{% endif %}
+</section>

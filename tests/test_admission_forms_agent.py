@@ -164,7 +164,7 @@ def test_admin_page_starts_the_agent_and_lists_results(app, monkeypatch):
     user = admin(app)
     started = []
     monkeypatch.setattr("app.routes.admin.ai_gateway_ready", lambda *a: True)
-    monkeypatch.setattr(forms, "start", lambda requester, year: started.append(year) or True)
+    monkeypatch.setattr(forms, "start", lambda requester, year, channel=None: started.append((year, channel)) or True)
     with app.app_context():
         AdmissionProgram.query.delete()
         _program()
@@ -175,8 +175,10 @@ def test_admin_page_starts_the_agent_and_lists_results(app, monkeypatch):
     page = client.get("/admin/agent?forms_year=115").get_data(as_text=True)
 
     assert "各校指定表件" in page and "學習計畫書" in page and "連不上" in page
-    assert client.post("/admin/agent/forms", data={"year": "115"}).status_code == 302 and started == [115]
-    assert client.post("/admin/agent/forms", data={"year": "99"}).status_code == 302 and started == [115]
+    assert client.post("/admin/agent/forms", data={"year": "115"}).status_code == 302
+    assert client.post("/admin/agent/forms", data={"year": "115", "channel": "day"}).status_code == 302
+    assert client.post("/admin/agent/forms", data={"year": "99"}).status_code == 302
+    assert started == [(115, None), (115, "day")]       # 可以全部跑，也可以只跑一個管道
 
 
 def test_title_matching_survives_compatibility_characters_short_names_and_school_abbreviations():

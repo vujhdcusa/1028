@@ -1122,6 +1122,9 @@ def create_requirement_item(template_id):
 
 # ---------- 校系備審要求（二技招生資料 Agent 第一階段：管理者維護） ----------
 
+PROGRAMS_AT_ONCE = 300      # 一次最多列這麼多個校系；超過就先列一個學年度的一個管道，再分頁
+
+
 # ┌ 二技升學校系
 # │ 這是什麼：使用者打開就會看到的頁面
 # │ 網址：GET /admin/programs
@@ -1137,12 +1140,40 @@ def create_requirement_item(template_id):
 @admin_bp.get("/admin/programs")
 @role_required("admin")
 def programs():
+    from app.services.admission_channel_agents import CHANNELS
+    from app.services.admission_forms_agent import channel_of
+    rows = AdmissionProgram.query.order_by(
+        AdmissionProgram.status, AdmissionProgram.admission_year.desc(), AdmissionProgram.program_code).all()
+    total, years = len(rows), sorted({row.admission_year for row in rows}, reverse=True)
+    year, channel = request.args.get("year", type=int), request.args.get("channel")
+    # 2026-12-13：全部管道補齊後有一千多個校系，一次全列頁面會打不開；太多時一次只列一個學年度的一個管道
+    opened = next((row for row in rows if row.id == request.args.get("open", type=int)), None)
+    if opened:
+        year, channel = opened.admission_year, channel_of(opened)
+    elif total > PROGRAMS_AT_ONCE and not year:     # 最新、而且已經有一批校系的學年度（只建了一兩個的先不算）
+        year = next((value for value in years if sum(row.admission_year == value for row in rows) >= 20), years[0])
+    if year:
+        rows = [row for row in rows if row.admission_year == year]
+    if total > PROGRAMS_AT_ONCE and channel not in CHANNELS and len(rows) > PROGRAMS_AT_ONCE:
+        channel = channel_of(rows[0])
+    if channel in CHANNELS:
+        rows = [row for row in rows if channel_of(row) == channel]
+    words = (request.args.get("q") or "").split()
+    if words:
+        rows = [row for row in rows if all(word in f"{row.school_name} {row.department_name} {row.program_code}" for word in words)]
+    listed, pages = len(rows), max(1, -(-len(rows) // PROGRAMS_AT_ONCE))
+    page = min(max(request.args.get("page", 1, type=int), 1), pages)
+    if opened:
+        page = rows.index(opened) // PROGRAMS_AT_ONCE + 1 if opened in rows else 1
+    rows = rows[(page - 1) * PROGRAMS_AT_ONCE:page * PROGRAMS_AT_ONCE]
     # 顯示畫面：app/templates/admin_programs.html
     return render_template(
         "admin_programs.html",
         user=get_current_user(),
-        programs=AdmissionProgram.query.order_by(
-            AdmissionProgram.status, AdmissionProgram.admission_year.desc(), AdmissionProgram.program_code).all(),
+        programs=rows,
+        listed=listed, page=page, pages=pages, words=" ".join(words),
+        program_total=total, years=years, year=year, channel=channel,
+        channels=[(key, row["label"]) for key, row in CHANNELS.items()],
         mappable=list(ALL_LABELS.items()),
         message=request.args.get("message"),
         compare=agent.compare_with_published,
@@ -1432,7 +1463,24 @@ def agent_home():
         import_year=_default_import_year(),
         seed_years=_published_program_years(),
         forms=_school_forms_view(request.args.get("forms_year", type=int) or request.args.get("year", type=int)),
+        channels=_channel_agents_view(request.args.get("channel_year", type=int), request.args.get("channel")),
     )
+
+
+def _channel_agents_view(year=None, shown=None):
+    """「招生管道 Agent」這一段要顯示的資料：五個管道的狀態，加上選的那個管道的學校清單。"""
+    from app.services import admission_channel_agents as channel_agents
+    from app.services import admission_forms_agent as forms
+    newest = _default_import_year()
+    years = sorted({newest, newest - 1, *forms.available_years()}, reverse=True)
+    year = year if year in years else newest - 1
+    cards = channel_agents.overview(year)
+    for card in cards:
+        card["forms_running"] = forms.latest_running(card["key"])
+        card["forms_waiting"] = channel_agents.waiting_forms(card["key"], year)
+    current = next((card for card in cards if card["key"] == shown), None) or next(
+        (card for card in cards if card["task"]), cards[0])
+    return {"years": years, "year": year, "cards": cards, "current": current, "labels": channel_agents.STATUS_LABELS}
 
 
 def _school_forms_view(year=None):
@@ -1442,7 +1490,7 @@ def _school_forms_view(year=None):
     recent = forms.latest(year if year in years else None)
     year = year if year in years else recent.target_id if recent else years[0] if years else None
     running = forms.latest_running()
-    rows = ((recent.result_json or {}).get("brochures") or []) if recent else []
+    rows = forms.results(year) if recent else []
     return {"years": years, "year": year, "task": recent, "running": running,
             "changes": forms.compare(year) if recent and recent.status == "succeeded" and year - 1 in years else [],
             **{status: [row for row in rows if row["status"] == status] for status in ("found", "none", "unreadable")}}
@@ -1457,19 +1505,86 @@ def _school_forms_view(year=None):
 @admin_bp.post("/admin/agent/forms")
 @role_required("admin")
 def agent_forms():
+    from app.services import admission_channel_agents as channel_agents
     from app.services import admission_forms_agent as forms
     year = request.form.get("year", type=int)
     if year not in forms.available_years():
         return redirect(url_for("admin.agent_home", error="請選擇系統裡有校系的學年度。"))
     if not ai_gateway_ready():
         return redirect(url_for("admin.agent_home", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
-    task = forms.start(get_current_user(), year)
+    channel = request.form.get("channel") or None      # 有給就只跑這個招生管道
+    if channel and channel not in channel_agents.CHANNELS:
+        abort(404)
+    task = forms.start(get_current_user(), year, channel)
     if task is None:
-        return redirect(url_for("admin.agent_home", error="已經有一個學年度正在找，請等它做完。"))
-    audit_service.record(get_current_user(), "agent.school_forms", "admission_year", year)
+        return redirect(url_for("admin.agent_home", error="指定表件 Agent 正在跑，請等它做完。"))
+    audit_service.record(get_current_user(), "agent.school_forms", "admission_year", year, detail={"channel": channel})
     db.session.commit()
     return redirect(url_for("admin.agent_home", forms_year=year, _anchor="school-forms",
                             message=f"開始找 {year} 學年度的各校指定表件，重新整理可以看進度。"))
+
+
+# ┌ 送出動作：讓一個招生管道的 Agent 開始查學校與科系（屬於「升學管道與簡章 Agent」頁面；函式名 agent_channel_start）
+# │ 網址：POST /admin/agent/channels/<channel>（channel 是 skill、day、night、tech_transfer、univ_transfer）
+# │ 誰能用：管理員
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、招生規則項目（AdmissionRequirementItem）、AI 代理工作（AgentTask）
+# │ 主要規則在：app/services/admission_channel_agents.py 的 start()、run()；AI 的指示在 app/agent_skills/
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
+@admin_bp.post("/admin/agent/channels/<channel>")
+@role_required("admin")
+def agent_channel_start(channel):
+    from app.services import admission_channel_agents as channel_agents
+    if channel not in channel_agents.CHANNELS:
+        abort(404)
+    year, school = request.form.get("year", type=int), (request.form.get("school") or "").strip()[:100] or None
+    newest = _default_import_year()
+    if year is None or not newest - 5 <= year <= newest:
+        return redirect(url_for("admin.agent_home", error="請選擇學年度。", _anchor="channel-agents"))
+    if not ai_gateway_ready():
+        return redirect(url_for("admin.agent_home", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
+    name = channel_agents.CHANNELS[channel]["agent"]
+    if channel_agents.start(get_current_user(), channel, year, school) is None:
+        return redirect(url_for("admin.agent_home", channel=channel, channel_year=year, error=f"{name}正在跑，請等它做完。"))
+    audit_service.record(get_current_user(), "agent.channel", "admission_year", year, detail={"channel": channel, "school": school})
+    db.session.commit()
+    return redirect(url_for("admin.agent_home", channel=channel, channel_year=year, _anchor="channel-agents",
+                            message=f"{name}開始查 {year} 學年度{'的' + school if school else ''}，重新整理可以看進度。"))
+
+
+# ┌ 送出動作：一次核准某個管道 Agent 找到的校系或指定表件（函式名 agent_channel_approve）
+# │ 網址：POST /admin/agent/channels/<channel>/approve（what 是 programs 或 forms）
+# │ 誰能用：管理員
+# │ 規則：只有管理員按下去才生效；人工建立的候選不會一起核准。
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
+@admin_bp.post("/admin/agent/channels/<channel>/approve")
+@role_required("admin")
+def agent_channel_approve(channel):
+    from app.services import admission_channel_agents as channel_agents
+    year, what = request.form.get("year", type=int), request.form.get("what")
+    if channel not in channel_agents.CHANNELS or not year or what not in ("programs", "forms"):
+        abort(404)
+    if what == "programs":
+        count = channel_agents.approve_programs(channel, year)
+        message = f"已核准 {count} 個校系，學生現在看得到。"
+    else:
+        count = channel_agents.approve_forms(channel, year)
+        message = f"已核准 {count} 筆指定表件，學生現在看得到。"
+    audit_service.record(get_current_user(), "agent.channel.approve", "admission_year", year,
+                         detail={"channel": channel, "what": what, "count": count})
+    db.session.commit()
+    return redirect(url_for("admin.agent_home", channel=channel, channel_year=year, _anchor="channel-agents", message=message))
+
+
+# ┌ 顯示一個 Agent 的 SKILL.md 原文，讓人看得到它照什麼規則做事（函式名 agent_skill_file）
+# │ 網址：GET /admin/agent/skills/<slug>；誰能用：管理員
+# 功能 A-07 升學管道與簡章 Agent｜程式
+@admin_bp.get("/admin/agent/skills/<slug>")
+@role_required("admin")
+def agent_skill_file(slug):
+    from app.services import agent_skills
+    if slug not in agent_skills.slugs():
+        abort(404)
+    return current_app.response_class(agent_skills.source(slug), mimetype="text/plain; charset=utf-8")
 
 
 def _published_program_years():

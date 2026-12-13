@@ -23,6 +23,17 @@
     <form method="post" action="{{ url_for('admin.programs_import_seed') }}" data-tour="需要初始校系資料時，載入系統內建的 116 學年度資料。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">載入內建校系資料</button></form>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
+  {% if program_total %}
+  <form class="work-panel agent-auto__form" method="get" action="{{ url_for('admin.programs') }}" data-program-filter>
+    <label>學年度 <select name="year">{% for value in years %}<option value="{{ value }}"{% if value == year %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+    <label>招生管道 <select name="channel"><option value="">全部</option>{% for key, label in channels %}<option value="{{ key }}"{% if key == channel %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>學校或科系 <input type="search" name="q" value="{{ words }}" maxlength="60" placeholder="例如：致理 資訊"></label>
+    <button class="button button--line" type="submit">列出</button>
+    <span class="small muted">系統共 {{ program_total }} 個校系，符合的有 {{ listed }} 個{% if pages > 1 %}，第 {{ page }}／{{ pages }} 頁{% endif %}。</span>
+    {% if page > 1 %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, page=page - 1) }}">上一頁</a>{% endif %}
+    {% if page < pages %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, page=page + 1) }}">下一頁</a>{% endif %}
+  </form>
+  {% endif %}
   {% if programs %}
   {# 2026-11-18 四角色實走：一百多個校系全部攤開、沒有搜尋，管理員找不到要改的那一個 #}
   <div class="work-panel program-finder" data-program-finder>
@@ -198,7 +209,7 @@
     </details>
   </section>
   {% else %}
-  <section class="work-panel"><p class="work-empty"><strong>還沒有校系資料。</strong><span>按右上角「載入內建校系資料」建立第一批。</span></p></section>
+  <section class="work-panel"><p class="work-empty">{% if program_total %}<strong>這個學年度的這個管道還沒有校系。</strong><span>換一個學年度或招生管道。</span>{% else %}<strong>還沒有校系資料。</strong><span>按右上角「載入內建校系資料」建立第一批。</span>{% endif %}</p></section>
   {% endfor %}
   {% if programs %}
   {# 2026-11-25 T07：240 個校系的標題列在手機上 81 屏；預設只列前 20 個（手機 10 個），按「顯示更多」再加；搜尋與篩選仍找全部 #}

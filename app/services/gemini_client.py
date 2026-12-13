@@ -22,6 +22,9 @@ MAX_RETRY_WAIT = 30  # 遇到「每分鐘次數用完」最多等幾秒再試一
 
 
 # 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、S-69、T-02、T-12、T-18｜共用程式
+OUT_OF_CREDIT = "Google AI 的預付額度用完了"      # HTTP 402；再試也沒用，要儲值才會恢復
+
+
 class AIUnavailable(RuntimeError):
     """AI 沒有設定，或呼叫失敗。訊息是給使用者看的中文。"""
 
@@ -97,6 +100,8 @@ def _post(body, api_key, opener, model=None):
                         attempt += 1
                         continue
                     break  # 這個模型一直忙：換下一個模型
+                if exc.code == 402:
+                    raise AIUnavailable(f"{OUT_OF_CREDIT}，要由系統管理員到 Google AI Studio 儲值後才能再用。") from None
                 raise AIUnavailable(f"Gemini 回應錯誤（HTTP {exc.code}），請稍後再試。") from None
             except (urllib.error.URLError, TimeoutError):
                 # from None：不把原始錯誤（可能含請求內容）串進例外，避免金鑰出現在錯誤紀錄
