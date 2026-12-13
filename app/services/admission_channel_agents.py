@@ -508,6 +508,19 @@ def match_program(raw, programs, batch):
     return near[0] if len(near) == 1 else None
 
 
+def _each_on_one_page(raw_items, pair):
+    """兩頁連著看時，每一項的名稱和百分比要印在同一頁。
+
+    實測臺中科大進修部：這一頁只列四樣應繳資料，「25%」是下一頁退伍軍人加分的，AI 平均分成四項各 25% 卻通過。
+    """
+    for raw in raw_items or []:
+        name, weight = forms._norm(str(raw.get("name") or ""))[:4], raw.get("weight")
+        if not any(name in forms._norm(page) and (weight == 100 or re.search(
+                rf"(?<!\d){weight}\s*(?:%|分|(?!\d))", unicodedata.normalize("NFKC", page))) for page in pair):
+            return False
+    return True
+
+
 def find_items(raw, pages, name, others=()):
     """核對評分項目：先看 AI 說的那一頁，對不上再翻整本（AI 常報錯頁碼）。
 
@@ -522,6 +535,8 @@ def find_items(raw, pages, name, others=()):
         for text in [pages[number - 1]] + (["".join(pages[number - 1:number + 1])] if number in claimed else []):
             here, plain = forms._norm(pages[number - 1]), forms._norm(text)
             if own not in here and any(rival in plain for rival in rivals):
+                continue
+            if text != pages[number - 1] and not _each_on_one_page(raw.get("items"), pages[number - 1:number + 1]):
                 continue
             items = check_items(raw.get("items"), text)
             if items:

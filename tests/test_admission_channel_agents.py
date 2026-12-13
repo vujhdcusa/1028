@@ -368,3 +368,22 @@ def test_night_only_brochure_is_not_taken_as_the_day_brochure():
     assert agents.is_brochure(night, "國立臺北護理健康大學", "night", 115)
     assert agents.is_brochure(both, "國立高雄餐旅大學", "day", 115)
     assert agents.is_brochure(day, "國立臺北護理健康大學", "day", 115)
+
+
+def test_percent_borrowed_from_the_next_page_does_not_count():
+    """實測臺中科大進修部：第 17 頁只列四樣應繳資料，「25%」是第 18 頁退伍軍人加分的，AI 平均分成四項各 25% 卻通過核對。"""
+    from app.services import admission_channel_agents as agents
+    pages = ["封面",
+             "◎商業經營系(平日班) 書面資料審查 100 分 70% 專科以上在校學(畢)業總平均成績 100 分 30% 應繳資料 "
+             "1.自傳、讀書計畫。 2.相關證照或競賽成果。 3.作品集或專題製作成果。 4.其他有利審查相關資料。",
+             "加分優待標準 退伍軍人 在營服役期間五年以上 25% 原住民 10%"]
+    raw = {"items_page": 2, "items": [{"name": name, "weight": 25} for name in
+                                      ("自傳、讀書計畫", "相關證照或競賽成果", "作品集或專題製作成果", "其他有利審查相關資料")]}
+    assert [item["weight"] for item in agents.find_items(raw, pages, "商業經營系(平日班)")] != [25, 25, 25, 25]
+
+
+def test_table_that_really_continues_on_the_next_page_still_counts():
+    from app.services import admission_channel_agents as agents
+    pages = ["資訊管理系 書面審查評分 1.歷年成績 40%", "2.專題與證照 60% 備註：無"]
+    raw = {"items_page": 1, "items": [{"name": "歷年成績", "weight": 40}, {"name": "專題與證照", "weight": 60}]}
+    assert [item["weight"] for item in agents.find_items(raw, pages, "資訊管理系")] == [40, 60]
