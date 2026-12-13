@@ -8,13 +8,17 @@
 1. 預設本機。STORAGE_BACKEND=google_drive 而且管理員已連上 Google 才存到 Drive；
    沒設定、沒連線或上傳失敗一律改存本機，畫面不會壞。
 2. 只要 drive.file 權限：系統只碰自己建立的檔案，看不到那個帳號 Drive 裡其他檔案。
-3. 權杖只放伺服器記憶體（TokenHolder），伺服器重開就要請管理員重新連線。
+3. 存取權杖只放伺服器記憶體（TokenHolder）。更新權杖另外加密存一份在 instance/google_storage_token，
+   伺服器重開時讀回來，不用請管理員重新連線（使用者 2026-12-14 決定）；管理員按中斷連線就刪掉那個檔。
 4. 讀 Drive 的檔案會留一份本機快取（instance/uploads/drive-cache），OCR、預覽、裁切都讀快取。
 5. 刪除只標記（本機寫旁邊的 .deleted.json；Drive 寫 appProperties），不直接永久刪除；
    依學校政策到期才清除（還沒做）。資料庫沒存進去的孤兒檔才丟掉（本機刪除、Drive 移到垃圾桶）。
 """
+import base64
+import hashlib
 import json
 import mimetypes
+import os
 import re
 import secrets
 import time
@@ -25,6 +29,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+from cryptography.fernet import Fernet, InvalidToken
 from flask import current_app
 
 from app.services.google_docs_service import AUTH_URL, SCOPE, TOKEN_URL
@@ -178,24 +183,57 @@ def wants_drive(config):
     return (config.get("STORAGE_BACKEND") or "local").strip().lower() == "google_drive"
 
 
-# ---------- 權杖：只放伺服器記憶體 ----------
+# ---------- 權杖：存取權杖只放伺服器記憶體；更新權杖加密存檔，重開時讀回 ----------
 
 # 很多功能都會用到（共 45 個功能），改這裡會影響全站，改之前先跑完整測試
 class TokenHolder:
-    """整個系統共用一組 Drive 權杖（管理員連線的帳號）；背景 OCR 也用得到。只放記憶體。"""
+    """整個系統共用一組 Drive 權杖（管理員連線的帳號）；背景 OCR 也用得到。
 
-    def __init__(self, clock=time.time):
+    keep_path、secret 都有給才存檔：更新權杖用 secret 加密後寫到 keep_path，下次啟動讀回來。
+    """
+
+    def __init__(self, clock=time.time, keep_path=None, secret=None):
         self._clock = clock
-        self.clear()
+        self._keep = Path(keep_path) if keep_path and secret else None
+        self._box = Fernet(base64.urlsafe_b64encode(hashlib.sha256(f"google-storage:{secret}".encode()).digest())) if self._keep else None
+        self._reset()
+        self._refresh = self._load()
+
+    def _load(self):
+        try:
+            return self._box.decrypt(self._keep.read_bytes()).decode() if self._keep and self._keep.exists() else None
+        except (InvalidToken, OSError, ValueError):      # 金鑰換過或檔案壞了：當作沒連過，請管理員重新連線
+            return None
+
+    def _save(self):
+        if not self._keep:
+            return
+        try:
+            self._keep.parent.mkdir(parents=True, exist_ok=True)
+            self._keep.write_bytes(self._box.encrypt(self._refresh.encode()))
+            os.chmod(self._keep, 0o600)
+        except OSError:      # 存不了不影響這次連線，只是重開後要重連
+            pass
 
     def set(self, token):
         self._access = token["access_token"]
         self._expires_at = self._clock() + max(60, int(token.get("expires_in") or 3600)) - 30
-        self._refresh = token.get("refresh_token") or self._refresh
+        if token.get("refresh_token") and token["refresh_token"] != self._refresh:
+            self._refresh = token["refresh_token"]
+            self._save()
         self.folder_id = None
         self.child_folders = {}
 
     def clear(self):
+        """管理員中斷連線：記憶體和存檔都清掉。"""
+        self._reset()
+        if self._keep:
+            try:
+                self._keep.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    def _reset(self):
         self.last_error = None  # 最近一次存雲端失敗：{"at": 時間, "message": 中文說明}；只給管理員頁看
         self._access = self._refresh = self.folder_id = None
         self.child_folders = {}  # (上層資料夾, 用途) → 資料夾編號；換帳號或重新連線就清掉
@@ -220,7 +258,11 @@ class TokenHolder:
 # 保存 Google 雲端儲存授權權杖的地方
 # 很多功能都會用到（共 45 個功能），改這裡會影響全站，改之前先跑完整測試
 def token_holder(app):
-    return app.extensions.setdefault("google_storage_token", TokenHolder())
+    if "google_storage_token" not in app.extensions:
+        # 測試不寫檔；要在測試裡試存檔就自己給 GOOGLE_STORAGE_TOKEN_FILE
+        path = app.config.get("GOOGLE_STORAGE_TOKEN_FILE") or (None if app.testing else os.path.join(app.instance_path, "google_storage_token"))
+        app.extensions["google_storage_token"] = TokenHolder(keep_path=path, secret=app.config.get("SECRET_KEY"))
+    return app.extensions["google_storage_token"]
 
 
 # 產生 Google 授權用的隨機驗證字串（防偽造）
