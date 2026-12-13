@@ -273,7 +273,7 @@ def new_state():
 
 # 功能 A-40｜共用程式
 def authorization_url(config, state):
-    """access_type=offline：更新權杖也只放記憶體，讓伺服器開著的期間背景 OCR 不會斷線。"""
+    """access_type=offline：要拿更新權杖，背景 OCR 才不會斷線；更新權杖由 TokenHolder 加密存檔。"""
     return AUTH_URL + "?" + urlencode({
         "client_id": config["GOOGLE_OAUTH_CLIENT_ID"],
         "redirect_uri": config["GOOGLE_STORAGE_REDIRECT_URI"],

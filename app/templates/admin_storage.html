@@ -46,7 +46,7 @@
     {% elif not connected %}
     <p class="notice">Google 雲端硬碟已設定，尚未連線。連線前新上傳的檔案都存本機。</p>
     {% else %}
-    <p class="notice">已連上 Google 雲端硬碟（只授權本系統建立的檔案，權杖只放伺服器記憶體；網站重開後要重新連線）。</p>
+    <p class="notice">已連上 Google 雲端硬碟（只授權本系統建立的檔案）。連線憑證加密後存在這台伺服器，網站重開後不用重新連線；按「中斷 Google 雲端硬碟」會一併刪除。</p>
     {% endif %}
   </section>
 
