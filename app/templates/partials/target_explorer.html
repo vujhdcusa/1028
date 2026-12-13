@@ -397,7 +397,10 @@
               {% endif %}
               {% if links[program.id] %}<p class="small">{% for link in links[program.id] %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if not loop.last %}／{% endif %}{% endfor %}</p>{% endif %}
             </div>
-            <div>
+            {# 12-13 使用者：「每所學校排版都只能集中在一個小格子」——按鈕橫排在最上面，內容用滿整張卡：左邊配分、右邊簡章提醒 #}
+            <div class="target-program__cols">
+              <div class="target-program__main">
+              <div>
               <p class="muted small">{{ program.admission_year }} 學年度 · {{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}</p>
               {% if program.admission_category == "日間部申請入學" %}<p class="small muted">下列為書審內部比例，另計統測。</p>{% endif %}
               <h4>採計項目</h4>
@@ -406,8 +409,15 @@
               <ul class="target-program__weights">
                 {% for item in gap["items"] %}<li><span>{{ item.name }}{% if item.requirement %}<small class="muted" data-requirement>{{ item.requirement }}</small>{% endif %}</span><strong>{{ item.weight }}%</strong></li>{% endfor %}
               </ul>
+              {% endif %}
+              </div>
+              {% if gap["items"] %}
               {# 12-02 使用者決定：附簡章官方配分的頁碼連結與截圖；上面已列配分，這裡不再畫一次表 #}
               {{ official_scoring(program, table=False, with_css=False) }}
+              {% else %}<p class="small muted">{% if track == "transfer" %}考試科目與資料需求請看招生簡章。{% else %}此校系的採計項目尚未列出，請看招生簡章。{% endif %}</p>{% endif %}
+              </div>
+              {% if gap["items"] %}
+              <div class="target-program__more">
               {% set plain_highlights = (program.highlights or [])|rejectattr("kind", "equalto", "notice")|list %}
               {% if plain_highlights %}
               <div class="target-program__highlights" data-highlights>
@@ -416,7 +426,8 @@
               </div>
               {% endif %}
               {% include "partials/portfolio_tips.html" %}
-              {% else %}<p class="small muted">{% if track == "transfer" %}考試科目與資料需求請看招生簡章。{% else %}此校系的採計項目尚未列出，請看招生簡章。{% endif %}</p>{% endif %}
+              </div>
+              {% endif %}
             </div>
           </div>
         </details>

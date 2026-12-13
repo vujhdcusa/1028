@@ -1,6 +1,27 @@
-/* 12-02 走查（清單第 19 項）：校系卡展開後「設為目標校系」移到最前面。
-   手機單欄時直接排在第一行；電腦兩欄時仍放在右欄頂端（和原本位置一樣在右邊），左欄是採計項目。 */
-@media (min-width: 701px) {
-  .target-program__detail > .target-program__actions--top { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
-  .map-program__detail .target-program__detail > .target-program__actions--top { grid-column: auto; grid-row: auto; }
+/* 校系卡展開後的版面。
+   12-02 走查（清單第 19 項）：「加入志願序」移到最前面。
+   12-13 使用者：「二技的每所學校排版都只能集中在一個小格子」——原本按鈕獨占右邊三分之一、內容全擠在左邊，
+   改成按鈕橫排一列，下面左欄配分、右欄簡章提醒。清單、地圖視窗用同一份內容，所以依「卡片寬度」決定幾欄，不看螢幕寬度。 */
+.target-program, .map-program__detail { container: school-card / inline-size; }
+.target-program .target-program__detail, .map-program__detail .target-program__detail { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+.target-program__detail > .target-program__actions--top { flex-flow: row wrap; align-items: center; gap: .6rem .75rem; }
+.target-program__detail > .target-program__actions--top p { margin: 0; }
+.target-program__cols, .target-program__main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; align-items: start; }
+.target-program__cols .target-program__weights { max-width: none; }
+.target-program__cols h4:first-child, .target-program__more > :first-child { margin-top: 0; }
+.target-program__more { display: grid; gap: 1rem; min-width: 0; }
+.target-program__more:not(:has(> *)) { display: none; }
+.target-program__more .portfolio-tips { margin: 0; }
+.target-program__main .official-scoring { margin: 0; }
+@container school-card (min-width: 760px) {
+  .target-program__cols:has(> .target-program__more > *) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* 沒有簡章提醒的校系：左邊配分、右邊簡章截圖，一樣用滿 */
+  .target-program__cols:not(:has(> .target-program__more > *)) > .target-program__main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .target-program__cols:not(:has(> .target-program__more > *)) > .target-program__main > .official-scoring { padding-top: 0; border-top: 0; }
+}
+/* 地圖點學校跳出的視窗：電腦版加寬加高；學校多時兩欄排列，展開的那一所用滿整列 */
+@media (min-width: 900px) {
+  .map-sheet { width: min(1160px, calc(100vw - 64px)); max-height: 90vh; }
+  .map-sheet__list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .map-sheet__list > .map-school[open], .map-sheet__list > .map-school:only-child { grid-column: 1 / -1; }
 }

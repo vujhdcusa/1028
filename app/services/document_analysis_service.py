@@ -911,7 +911,10 @@ def wrong_slot_message(document_type, result):
     # 讀得到字、卻沒有任何成績單或證照用字時：是身分證件就明講（含個資，不要上傳）；成績單那一格再擋一般無關圖片。
     # 證照那一格不擋一般圖片：國際證照、英文證書可能讀不到這些中文用字，擋錯比放過更糟。
     if text.strip() and transcript_hits == 0 and credential_hits == 0:
-        if document_type == "transcript" and not courses:
+        # 12-13 實測：菜單、收據的「品名＋價錢」會被當成課名，但學分、成績、學期全是空的；
+        # 真的成績單就算拍得很糊，也一定有幾門讀得到其中一項。
+        if document_type == "transcript" and not any(
+                course.get(field) not in (None, "") for course in courses for field in ("credits", "score", "semester")):
             return "這份看起來不是成績單（讀不到課程、學分或成績），請確認檔案後重新上傳。"
     return None
 
@@ -928,6 +931,8 @@ def _looks_like_certificate(file_path, engine):
         second = analyze("credential", file_path, engine)
     except RuntimeError:
         return False
+    if wrong_slot_message("credential", second) == ID_CARD_MESSAGE:
+        raise RuntimeError(ID_CARD_MESSAGE)  # 身分證印有「發證日期」，不能叫學生改傳到證照那一格
     kind = (second.get("credential_analysis") or {}).get("document_kind")
     return kind in CERTIFICATE_KINDS or any(word in (second.get("raw_text") or "") for word in CREDENTIAL_WORDS)
 
@@ -941,6 +946,8 @@ def _unreadable_transcript_reason(file_path, engine):
     except RuntimeError:
         return None
     text = second.get("raw_text") or ""
+    if wrong_slot_message("credential", second) == ID_CARD_MESSAGE:
+        return ID_CARD_MESSAGE
     kind = (second.get("credential_analysis") or {}).get("document_kind")
     if kind in CERTIFICATE_KINDS or any(word in text for word in CREDENTIAL_WORDS):
         return WRONG_TRANSCRIPT_SLOT

@@ -339,3 +339,24 @@ def test_id_card_with_issue_date_is_not_a_certificate(tmp_path):
     # 技術士證上本來就印「身分證統一編號」「出生年月日」，不能因此擋掉
     technician = "勞動部 技術士證 職類 電腦軟體應用 丙級 身分證統一編號 出生年月日 發證日期 證號 000000"
     assert wrong_slot_message("credential", {"raw_text": technician}) is None
+
+
+def test_menu_lines_are_not_accepted_as_courses():
+    """12-13 開發機實測：菜單被讀成 3 門課（學分、成績、學期全空），成績單那一格沒有擋。"""
+    from app.services.document_analysis_service import wrong_slot_message
+    menu = {"raw_text": "本日菜單 牛肉麵 130元 水餃 70元 紅茶 25元",
+            "courses": [{"course_name": name, "credits": None, "score": None, "semester": None}
+                        for name in ("牛肉麵", "水餃", "紅茶")]}
+    assert "不是成績單" in wrong_slot_message("transcript", menu)
+
+    # 拍得很糊的真成績單：沒讀到任何關鍵字，但有一門讀得到學分，不能擋
+    blurry = {"raw_text": "最享全人教育", "courses": [{"course_name": "最享全人教育"}, {"course_name": "會計學", "credits": 0}]}
+    assert wrong_slot_message("transcript", blurry) is None
+
+
+def test_id_card_in_transcript_slot_is_never_sent_to_the_credential_slot(monkeypatch):
+    from app.services import document_analysis_service as service, ocr_pipeline
+    card = {"raw_text": "中華民國國民身分證 出生年月日 發證日期", "courses": [], "credentials": [{"credential_name": "x"}]}
+    monkeypatch.setattr(ocr_pipeline, "analyze", lambda *args: card)
+    with pytest.raises(RuntimeError, match="身分證或健保卡"):
+        service.analyze_document("transcript", "card.png", "rapidocr")
