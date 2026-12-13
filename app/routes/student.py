@@ -58,6 +58,7 @@
 #   S-69 自傳批次產生進度查詢（/student/autobiography/batch/<job_id>/status）
 #   S-70 自傳裡的圖片（/student/autobiography-images/<int:student_id>/<image_id>）
 #   S-71 自傳版本紀錄（/student/autobiography/versions）
+#   S-77 資源回收桶（/student/trash）
 # 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 from hashlib import sha256
 from io import BytesIO
@@ -1365,6 +1366,22 @@ def learning_profile_document_review(document_id):
     return _render_learning_profile_review(user, document, result, safe_next(request.args.get("next")))
 
 
+CREDENTIAL_STORY = ("challenge", "learned")  # 證照的自傳材料（12-14）：準備時最難的地方、學到什麼
+
+
+def _with_credential_story(document, credentials):
+    """重新辨識後的結果沒有學生寫過的自傳材料；從已存的證照補回來，再按一次確認才不會不見。"""
+    saved = {record.credential_name: record for record in CredentialRecord.query.filter_by(
+        student_id=document.owner_id, source_document_id=document.id)}
+    filled = []
+    for item in credentials:
+        record = saved.get(str(item.get("credential_name") or "").strip()) if isinstance(item, dict) else None
+        if record:
+            item = {**{key: getattr(record, key) or "" for key in CREDENTIAL_STORY}, **item}
+        filled.append(item)
+    return filled
+
+
 def _render_learning_profile_review(user, document, result, next_path, **review_state):
     if document.document_type == "credential":
         from app.services.credential_analysis import prepare_credential_review_result
@@ -1373,6 +1390,8 @@ def _render_learning_profile_review(user, document, result, next_path, **review_
             preserve_confirmed_credentials=bool(
                 document.extraction and document.extraction.status == "confirmed"),
         )
+        review_result = {**review_result, "credentials": _with_credential_story(
+            document, review_result.get("credentials") or [])}
     else:
         review_result = result
     review_courses = prepare_course_review_rows(result.get("courses") or [])
@@ -2024,6 +2043,9 @@ def learning_profile_document_confirm(document_id):
                 "issuing_organization": request.form.get("credential_issuing_organization", ""),
                 "issue_date": request.form.get("credential_issue_date", ""),
             })
+            for key in CREDENTIAL_STORY:
+                if f"credential_{key}" in request.form:
+                    first[key] = request.form[f"credential_{key}"].strip()
             first.pop("certificate_number", None)
             if manual:
                 category = request.form.get("credential_category")
@@ -2037,7 +2059,10 @@ def learning_profile_document_confirm(document_id):
                     raise ValueError("證照名稱、發證單位或級別與成績超過字數限制。")
                 first["category"] = category
             credentials_json = json.dumps([first, *original_credentials[1:]])
-        credentials = _load_record_list(credentials_json, "credentials_json")
+        credentials = _with_credential_story(document, _load_record_list(credentials_json, "credentials_json"))
+        if any(len(str(item.get(key) or "")) > 500 for item in credentials if isinstance(item, dict)
+               for key in CREDENTIAL_STORY):
+            raise ValueError("「準備時最難的地方」和「學到什麼」各最多 500 字。")
         if any(not isinstance(item, dict) for item in courses):
             raise ValueError("課程資料格式錯誤")
         missing_scores = set()
@@ -2159,6 +2184,7 @@ def learning_profile_document_confirm(document_id):
                 level=str(item.get("level") or "").strip() or None,
                 issuing_organization=str(item.get("issuing_organization") or "").strip() or None,
                 category=str(item.get("category") or "").strip() or None,
+                **{key: str(item.get(key) or "").strip() or None for key in CREDENTIAL_STORY},
                 confirmation_status="confirmed",
             ))
         extraction.status = "confirmed"
@@ -2580,6 +2606,9 @@ def _analyze_project_link(user, item):
         ai_gateway.require("project_analyze")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable；關閉時也不去讀外部網址
         content = project_link_reader.fetch(source)
         content = project_link_reader.redact_public_text(content, deidentify.known_values_for(user))
+        from app.services import assistant_guard
+        if not assistant_guard.writing_is_safe(content):
+            return None, "這個網頁裡藏了想改變 AI 規則的文字，所以沒有交給 AI。請自己填寫，或直接開啟原始連結。"
         schema = {"type": "object", "properties": {
             "evidence": {"type": "string"}, "summary": {"type": "string"},
             "uncertain": {"type": "string"},
@@ -3123,8 +3152,51 @@ def evidence_delete(evidence_id):
         flash(f"已移除「{evidence.display_name}」連結；請確認作品內容後再按確認。")
         # 處理完跳到「修改經歷」（S-38）
         return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id, _anchor="project-links-title"))
+    flash(f"「{evidence.display_name}」已放進資源回收桶，刪錯了可以到「我的檔案」的資源回收桶還原。")
     # 處理完跳到「修改經歷」（S-38）
     return redirect(url_for("student.portfolio_edit", portfolio_id=portfolio.id))
+
+
+# ┌ 資源回收桶
+# │ 這是什麼：列出學生刪掉的活動經歷與佐證，勾選後可以還原或永久刪除；滿 30 天自動清除
+# │ 網址：GET、POST /student/trash
+# │ 誰能用：學生，只看得到自己的
+# │ 主要規則在：app/services/trash_service.py 的 listing()、restore()、purge()
+# 功能 S-77 資源回收桶｜程式
+@student_bp.route("/student/trash", methods=["GET", "POST"])
+@role_required("student")
+def trash():
+    from app.services import trash_service
+    user = get_current_user()
+    if request.method == "POST":
+        if request.form.get("action") == "purge":
+            count, blocked = trash_service.purge_selected(user, request.form.getlist("item"))
+            if count:
+                flash(f"已永久刪除 {count} 筆。")
+            if blocked:
+                flash(f"「{'、'.join(blocked)}」已送審或已申請電子獎狀，是正式紀錄，不能永久刪除。", "warning")
+            if not count and not blocked:
+                flash("沒有刪除任何資料，請先勾選項目。", "warning")
+            return redirect(url_for("student.trash"))
+        count, blocked = trash_service.restore(user, request.form.getlist("item"))
+        if count:
+            flash(f"已還原 {count} 筆，放回原來的地方了。")
+        if blocked:
+            flash(f"「{'、'.join(blocked)}」所屬的經歷已經送審，內容不能再改，所以沒有還原。", "warning")
+        if not count and not blocked:
+            flash("沒有還原任何資料，請先勾選要還原的項目。", "warning")
+        return redirect(url_for("student.trash"))
+    records, evidence = trash_service.listing(user)
+    start = trash_service.since()
+    left = lambda item: {"kept": trash_service.kept_reason(item), "days_left": trash_service.days_left(item, start)}  # noqa: E731
+    rows = [{**left(r), "key": f"record:{r.id}", "name": r.title, "kind": ALL_LABELS.get(r.category, "活動經歷"), "deleted_at": r.deleted_at,
+             "note": f"連同 {len(trash_service.together(r))} 個佐證一起還原" if trash_service.together(r) else ""}
+            for r in records]
+    rows += [{**left(e), "key": f"evidence:{e.id}", "name": e.display_name, "kind": "佐證連結" if e.external_url else "佐證檔案",
+              "deleted_at": e.deleted_at, "note": f"屬於「{e.portfolio.title}」"} for e in evidence]
+    rows.sort(key=lambda row: row["deleted_at"], reverse=True)
+    return render_template("student_trash.html", user=user, rows=rows, keep_days=trash_service.KEEP_DAYS,
+                           warn_days=trash_service.WARN_DAYS)
 
 
 # ---------- 主線後半：目標校系、缺件比對、請導師確認、產出備審資料 ----------

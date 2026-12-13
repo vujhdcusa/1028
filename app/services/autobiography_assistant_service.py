@@ -269,6 +269,9 @@ def rewrite_selection(
     if replacement_override is not None:
         raw_revised = replacement_override
     else:
+        from app.services import assistant_guard
+        if not assistant_guard.writing_is_safe(original_selection):
+            raise SuggestionError(assistant_guard.WRITING_MESSAGE)
         # 1. 遮蔽個資
         redacted = redact_personal_info(original_selection, student)
         # 2. 送 AI 改寫

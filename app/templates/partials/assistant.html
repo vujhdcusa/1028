@@ -98,6 +98,14 @@
         <p>嗨 {{ user.display_name }}，我是 <b>AI 小助手</b>，由電腦自動回答（不是專題小組或老師本人），回答可能有錯，重要的事請以科辦公告為準。今天想查什麼？</p>
         <p class="small" data-assistant-human>想找真人：按頂端列<b>信封</b>「回報問題」給專題小組{% if user.role == "student" %}，或直接問導師{% endif %}。</p>
       </div>
+      {# 12-14 使用者：到每一頁先介紹這頁，最後問有什麼想問的；泡泡和視窗用同一份字（assistant_pages.py） #}
+      {% set intro = assistant_intro(user.role, endpoint) %}
+      {% if intro %}<div class="assistant__msg assistant__msg--bot" data-assistant-intro data-page-key="{{ endpoint }}"{% if user.role == "student" %} data-bubble{% endif %}>
+        <p><b>{{ intro.name }}</b></p>
+        {% for line in intro.lines %}<p data-intro-line>{{ line }}</p>{% endfor %}
+        <p data-intro-closing>{{ intro.closing }}</p>
+        <div class="assistant__chips">{% for question in intro.questions %}<button class="assistant__chip" type="button" data-assistant-suggest>{{ question }}</button>{% endfor %}</div>
+      </div>{% endif %}
     </div>
     <form class="assistant__form" data-assistant-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -110,3 +118,4 @@
   </div>
 </div>
 <script src="{{ url_for('static', filename='js/assistant-window.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/assistant-intro.js') }}" defer></script>

@@ -207,6 +207,8 @@
               <div><dt>發證單位</dt><dd>{{ credential.issuing_organization or "—" }}</dd></div>
               <div><dt>取得日期</dt><dd>{{ credential.issue_date.isoformat() if credential.issue_date else "未填" }}</dd></div>
               {% if credential.category %}<div><dt>類別</dt><dd>{{ credential.category }}</dd></div>{% endif %}
+              <div><dt>準備時最難的地方</dt><dd>{{ credential.challenge or "還沒寫" }}</dd></div>
+              <div><dt>學到什麼</dt><dd>{{ credential.learned or "還沒寫" }}</dd></div>
             </dl>
           </div>
           {% if doc %}<div class="cred-dialog__actions">

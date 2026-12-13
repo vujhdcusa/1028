@@ -71,7 +71,12 @@ def generate(student, choices):
     material = collect(choices)
     names = [(student.display_name or "", "〔姓名〕")] if student.display_name else []
     provider, note = "rules", "AI 目前沒有開啟，先把你寫的和勾選的資料排好，請自己再修。"
+    from app.services import assistant_guard
     try:
+        if not assistant_guard.writing_is_safe(*(data["typed"] for data in material.values()),
+                                               *(line for data in material.values() for line in data["items"])):
+            note = assistant_guard.WRITING_MESSAGE
+            raise ValueError(note)  # 照 AI 不能用的做法，改用規則整理
         ai_gateway.require("internship_resume_bio")  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
         result, used = ai_gateway.generate_json(_prompt(material), SCHEMA, known=names)
         sections = {key: str(result.get(key, "")).strip()[:MAX_CHARS * 2] for key in SECTION_KEYS}

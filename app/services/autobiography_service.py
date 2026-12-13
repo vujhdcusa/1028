@@ -153,7 +153,9 @@ def build_facts(student, program):
             CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")
             .order_by(CredentialRecord.id), required):
         lines.append({
-            "text": f"證照：{credential.credential_name}" + (f"（{credential.level}）" if credential.level else ""),
+            "text": f"證照：{credential.credential_name}" + (f"（{credential.level}）" if credential.level else "")
+                    + "".join(f"；{name}：{value}" for name, value in (
+                        ("準備時最難的地方", credential.challenge), ("學到", credential.learned)) if value),
             "evidence_id": f"credential:{credential.id}",
             "evidence_type": "credential",
         })
@@ -691,6 +693,9 @@ def generate_draft(student, program, answers, generate=None, api_key=None, auto=
         else:
             paragraphs, provider = _demo_paragraphs(facts, answers, questions), "demo"
     else:
+        from app.services import assistant_guard
+        if not assistant_guard.writing_is_safe(*answers.values(), *(fact["text"] for fact in facts["items"])):
+            raise AIUnavailable(assistant_guard.WRITING_MESSAGE)
         prompt = (_auto_prompt if auto else _prompt)(student, program, facts, answers, questions)
         if generate:
             result = generate(prompt, PARAGRAPH_SCHEMA)

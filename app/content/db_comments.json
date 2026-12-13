@@ -340,6 +340,8 @@
    "issuing_organization": "證照核發機構",
    "issue_date": "證照發證日期",
    "category": "資料類別",
+   "challenge": "準備時最難的地方與解決方式",
+   "learned": "考這張證照學到什麼",
    "excluded_from_package": "不放入備審",
    "confirmation_status": "資料確認狀態",
    "created_at": "建立時間",

@@ -1255,8 +1255,8 @@ try {
   // 依序試「小助手上方 → 小助手左邊 → 小助手下方」，三處都會蓋到東西就這頁不問，留到下一個有空位的頁面。
   // 11-26：也不能蓋住標題（手機功能開關頁曾蓋住第三個開關的標題），所以 h1～h4、legend 也算
   const INVITE_BLOCKERS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, label, [role="button"], [draggable="true"], .sv2-tabbar, h1, h2, h3, h4, legend';
-  const inviteBlockers = () => [...document.querySelectorAll(INVITE_BLOCKERS)]
-    .filter((el) => !invite.contains(el) && !el.closest("[data-assistant], .tour"))
+  const inviteBlockers = (bubble) => [...document.querySelectorAll(INVITE_BLOCKERS)]
+    .filter((el) => !bubble.contains(el) && !el.closest("[data-assistant], .tour"))
     .map((el) => {
       if (!el.matches("h1, h2, h3, h4, legend")) return el.getBoundingClientRect();
       // 標題是整排寬的區塊，只算字實際占的範圍，不然右邊空白處也不能放
@@ -1266,9 +1266,13 @@ try {
     })
     .filter((b) => b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < window.innerHeight
       && b.right > 0 && b.left < window.innerWidth);
-  function placeInvite() {
-    if (!invite || !launcher) return false;
-    const box = launcher.getBoundingClientRect();
+  const placeInvite = () => placeBubble(invite);
+  // 小助手旁的泡泡共用這個找位置的規則：導覽邀請與各頁介紹（assistant-intro.js）
+  // anyway＝真的沒有空位時，改放蓋住最少的地方（會自己收起來的泡泡才可以用）
+  window.placeAssistantBubble = (bubble, anyway = false, anchor = launcher) => { loadStyle(); return placeBubble(bubble, anyway, anchor); };
+  function placeBubble(invite, anyway = false, anchor = launcher) {
+    if (!invite || !anchor) return false;
+    const box = anchor.getBoundingClientRect();
     const viewport = window.visualViewport;
     const minX = (viewport?.offsetLeft ?? 0) + 12;
     const minY = (viewport?.offsetTop ?? 0) + 12;
@@ -1284,10 +1288,13 @@ try {
       { placement: "left", left: box.left - 10 - width, top: anchorY - height / 2 },
       { placement: "below", left: besideX, top: box.bottom + 8 },
     ].filter((s) => s.left >= minX && s.left + width <= maxX + 12 && s.top >= minY && s.top + height <= maxY + 12);
-    const blockers = inviteBlockers();
+    const blockers = inviteBlockers(invite);
     const gap = 4;
+    const covered = (s) => blockers.reduce((sum, b) => sum + Math.max(0, Math.min(b.right, s.left + width) - Math.max(b.left, s.left))
+      * Math.max(0, Math.min(b.bottom, s.top + height) - Math.max(b.top, s.top)), 0);
     const spot = spots.find((s) => !blockers.some((b) => b.right > s.left - gap && b.left < s.left + width + gap
-      && b.bottom > s.top - gap && b.top < s.top + height + gap));
+      && b.bottom > s.top - gap && b.top < s.top + height + gap))
+      || (anyway ? spots.sort((a, b) => covered(a) - covered(b))[0] : null);
     if (!spot) return false;
     invite.dataset.placement = spot.placement;
     invite.style.left = `${spot.left}px`;

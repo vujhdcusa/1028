@@ -177,7 +177,7 @@
     </details>
   </section>
   {{ lightbox() }}
-  <form class="mt-1" method="post" action="{{ url_for('student.portfolio_delete', portfolio_id=portfolio.id) }}" data-confirm="確定要刪除「{{ portfolio.title }}」嗎？已送導師確認的經歷不能刪除。">
+  <form class="mt-1" method="post" action="{{ url_for('student.portfolio_delete', portfolio_id=portfolio.id) }}" data-confirm="確定要刪除「{{ portfolio.title }}」嗎？會先放進資源回收桶，刪錯了可以還原；已送導師確認的經歷不能刪除。">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="link-button" type="submit">刪除這筆經歷</button>
   </form>

@@ -39,7 +39,7 @@
   .cred-form__row { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: .75rem; padding: .55rem 1rem; margin: 0; }
   .cred-form__row + .cred-form__row { border-top: 1px solid var(--line); }
   .cred-form__row > span { font-weight: 700; color: var(--muted); }
-  .cred-form__row input, .cred-form__row select { width: 100%; min-height: 44px; margin: 0; }
+  .cred-form__row input, .cred-form__row select, .cred-form__row textarea { width: 100%; min-height: 44px; margin: 0; }
   .cred-form__label { margin: .6rem 1rem .2rem; font-weight: 700; border-top: 1px solid var(--line); padding-top: .7rem; }
   @media (max-width: 560px) { .cred-form__row { grid-template-columns: 1fr; gap: .3rem; } }
   /* 12-02 使用者：「選擇多張證照上傳請做成這樣子（並排切換），不要放在捲軸底下」——單張／多張用頂端切換鈕，不用往下捲 */
@@ -92,6 +92,8 @@
         <label class="cred-form__row"><span>發證單位</span><input name="credential_issuing_organization" maxlength="150" required value="{{ f.get('credential_issuing_organization', '') }}" placeholder="例如：ETS"></label>
         <label class="cred-form__row"><span>級別或分數</span><input name="credential_level" maxlength="50" value="{{ f.get('credential_level', '') }}" placeholder="例如：B2、785 分、每分鐘 60 字（選填）"></label>
         <label class="cred-form__row"><span>取得日期</span><input type="date" name="credential_issue_date" value="{{ f.get('credential_issue_date', '') }}" min="{{ date_min }}" max="{{ date_today }}"></label>
+        {% from "partials/credential_story.html" import credential_story %}
+        {{ credential_story(f.get("credential_challenge"), f.get("credential_learned"), row=true) }}
         <p class="cred-form__label">證照圖片 <small class="muted">證書正面照片或 PDF</small></p>
       </fieldset>
       {% endif %}

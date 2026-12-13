@@ -234,6 +234,10 @@ class CredentialRecord(db.Model):
     issue_date = db.Column(db.Date, nullable=True)
     # 資料類別
     category = db.Column(db.String(100), nullable=True)
+    # 自傳材料：準備時最難的地方、怎麼解決（12-14，學生上傳時選填）
+    challenge = db.Column(db.String(500), nullable=True)
+    # 自傳材料：考這張證照學到什麼（12-14，學生上傳時選填）
+    learned = db.Column(db.String(500), nullable=True)
     # 學生選擇不放進備審（2026-11-12）；簡章規定必備的類別仍會放，見 services/package_exclusion.py
     excluded_from_package = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     # 資料確認狀態

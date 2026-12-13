@@ -78,7 +78,7 @@
   {% endif %}
   {% if active_category and not project_mode %}<p class="muted mb-1">目前只看「{{ category_labels[active_category] }}」。<a href="{{ url_for('student.portfolio_list') }}">看全部活動與經歷</a></p>{% endif %}
   {# 12-01：結果改用頁首提示（award_confirm 的 flash，含「照片之後可補、不補也可以」），這裡不再重複一次 #}
-  {% if request.args.get("deleted") %}<p class="notice mb-1" role="status">已刪除這筆經歷。</p>{% endif %}
+  {% if request.args.get("deleted") %}<p class="notice mb-1" role="status">已刪除這筆經歷，先放在<a href="{{ url_for('student.trash') }}">資源回收桶</a>，刪錯了可以還原。</p>{% endif %}
   {% if request.args.get("confirmed") %}<p class="notice mb-1" role="status">已確認，這筆經歷之後可以在小助手寫自傳時引用。</p>{% endif %}
   {% if unconfirmed_count and not project_mode %}<p class="notice notice--warn mb-1">有 {{ unconfirmed_count }} 筆經歷還沒確認。<b>確認過的經歷才會被 AI 寫進自傳、送給導師確認。</b></p>{% endif %}
   {# added 帶分類代號才提示；帶筆數編號時只用卡片亮一下，成功訊息已由頁面上方那一則說了（走查 R10） #}

@@ -1,0 +1,79 @@
+{# 功能 S-77 資源回收桶｜畫面
+   誰會看到：學生
+   網址：/student/trash
+   程式在：app/routes/student.py 的 trash()（搜尋編號加「｜程式」就能跳過去）；規則在 app/services/trash_service.py
+   現場要改的話：直接改下面 HTML 裡的中文；{{ }} 和 {% %} 裡的英文不要動。改完存檔，重新整理網頁就生效。 -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-trash" %}
+{% block title %}資源回收桶｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "我的檔案") }}{% endblock %}
+
+{% block content %}
+{{ page_band("資源回收桶", [("我的檔案", url_for('student.my_files'))]) }}
+<style>
+  .trash-row td { transition: opacity .35s ease, transform .35s ease; }
+  .trash-row.is-leaving td { opacity: 0; transform: translateX(24px); }
+  .trash-pick { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+  .trash-pick input { width: 1.25rem; height: 1.25rem; }
+  .trash-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 0 0 1rem; }
+  @media (prefers-reduced-motion: reduce) { .trash-row td { transition: none; } }
+</style>
+<div class="page page--banded">
+  <p class="muted mb-1" data-tour="刪掉的資料先放在這裡，期限內可以還原。" data-tour-order="1">你刪掉的活動經歷和佐證都在這裡，保留 {{ keep_days }} 天，到期會永久刪除。在回收桶裡的資料不會放進備審和履歷，也不會給 AI 用。</p>
+  {% if rows %}
+  <form method="post" action="{{ url_for('student.trash') }}" data-trash>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="trash-bar">
+      <label class="trash-pick" data-trash-all hidden><input type="checkbox"><span>&nbsp;全選</span></label>
+      <button class="button" type="submit" data-tour="勾選資料，選還原或永久刪除。" data-tour-order="2" name="action" value="restore" data-trash-submit>還原</button>
+      <button class="button button--line" type="submit" name="action" value="purge" data-trash-submit data-confirm="確定要永久刪除勾選的資料嗎？連檔案一起刪掉，不能復原。">永久刪除</button>
+      <span class="muted small" data-trash-count aria-live="polite"></span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table sv2-table sv2-table--stack">
+        <thead><tr><th>名稱</th><th>類別</th><th>刪除日期</th><th>還剩幾天</th><th>勾選</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr class="trash-row">
+            <td><b>{{ row.name }}</b>{% if row.note %}<br><span class="muted small">{{ row.note }}</span>{% endif %}</td>
+            <td data-label="類別">{{ row.kind }}</td>
+            <td data-label="刪除日期">{{ row.deleted_at|taipei_time("%Y-%m-%d") }}</td>
+            <td data-label="還剩幾天">{% if row.kept %}<span class="muted small">{{ row.kept }}</span>{% elif row.days_left <= warn_days %}<span class="tag tag--warn">剩 {{ row.days_left }} 天</span>{% else %}{{ row.days_left }} 天{% endif %}</td>
+            <td data-label="勾選"><label class="trash-pick"><input type="checkbox" name="item" value="{{ row.key }}"><span class="visually-hidden">勾選{{ row.name }}</span></label></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </form>
+  <script>
+    (function () {
+      var form = document.querySelector("[data-trash]");
+      var boxes = [].slice.call(form.querySelectorAll("input[name=item]"));
+      var all = form.querySelector("[data-trash-all]"), allBox = all.querySelector("input");
+      var buttons = form.querySelectorAll("[data-trash-submit]"), count = form.querySelector("[data-trash-count]");
+      all.hidden = false;
+      function sync() {
+        var n = boxes.filter(function (b) { return b.checked; }).length;
+        buttons.forEach(function (b) { b.disabled = !n; });
+        count.textContent = n ? "已勾選 " + n + " 筆" : "先勾選，再選還原或永久刪除";
+        allBox.checked = n === boxes.length;
+      }
+      allBox.addEventListener("change", function () { boxes.forEach(function (b) { b.checked = allBox.checked; }); sync(); });
+      form.addEventListener("change", sync);
+      form.addEventListener("submit", function () {
+        boxes.forEach(function (b) { if (b.checked) b.closest("tr").classList.add("is-leaving"); });
+      });
+      window.addEventListener("pageshow", function () {
+        boxes.forEach(function (b) { b.closest("tr").classList.remove("is-leaving"); }); sync();
+      });
+      sync();
+    })();
+  </script>
+  {% else %}
+  <p class="paper-empty">回收桶是空的。刪掉的活動經歷和佐證會先放在這裡，刪錯了可以拿回來。</p>
+  {% endif %}
+</div>
+{% endblock %}
+{% block footer %}{{ footer() }}{% endblock %}

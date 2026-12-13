@@ -271,7 +271,7 @@
   .empty { color: #667085; }
   .credential-editor { max-width: 700px; display: grid; gap: .8rem; margin: 1rem 0 1.5rem; padding: 1rem; border: 1px solid #d8dce5; border-radius: 10px; background: #fff; }
   .credential-editor label { display: grid; gap: .35rem; font-weight: 700; }
-  .credential-editor input, .credential-editor select { padding: .65rem; font: inherit; min-width: 0; }
+  .credential-editor input, .credential-editor select, .credential-editor textarea { padding: .65rem; font: inherit; min-width: 0; }
   .credential-evidence { display: grid; grid-template-columns: minmax(9rem, 1fr) 2fr; gap: .5rem 1rem; margin: 0; }
   .credential-evidence dt { font-weight: 700; }
   .credential-evidence dd { margin: 0; }
@@ -636,6 +636,9 @@
       <input type="date" name="credential_issue_date" value="{{ first_analysis.get('fields', {}).get('issue_date', {}).get('value') or '' }}" min="{{ date_min }}" max="{{ date_today }}">
     </label>
   {% endif %}
+  {% from "partials/credential_story.html" import credential_story %}
+  {% set story = credentials[0] if credentials else {} %}
+  {{ credential_story(story.get("challenge"), story.get("learned")) }}
 </section>
 {% endif %}
   {% if manual_categories %}

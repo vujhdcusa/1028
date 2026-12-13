@@ -445,6 +445,9 @@ def family_paragraph(student, raw):
         raise ValueError("請先說說你的家庭生活。")
     safe_text = outbound_payload(raw, (*known_values_for(student), *known_identities()))[:1200]
     raw = raw[:1200]
+    from app.services import assistant_guard
+    if not assistant_guard.writing_is_safe(raw):
+        return raw, assistant_guard.WRITING_MESSAGE
     prompt = ("你是資管科的自傳小助手。請把學生說的家庭生活整理成一段自傳文字（第一人稱、約 100 到 200 字、語氣自然誠懇）。"
               "只能使用學生說的內容，不可以編造事實、數字或人物；不要加標題。只輸出 JSON：{\"text\": \"...\"}。\n學生說的：" + safe_text)
     try:

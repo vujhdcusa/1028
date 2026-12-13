@@ -21,7 +21,7 @@
    ("mydata" if p == "/student/my-data" else "")))))) %}
 {# 「我的檔案」會帶去的頁面：在這些頁面上，電腦版右下角的鈕消失（你已經在這裡了），手機中間的鈕改成亮起
    （11-28 使用者：參考網站在「新建分鏡」頁就不顯示「開始創作」） #}
-{% set files_here = p == "/student/my-data" or p.startswith(("/student/learning-profile", "/student/files", "/student/portfolio", "/student/award-records", "/student/evidence")) %}
+{% set files_here = p == "/student/my-data" or p.startswith(("/student/learning-profile", "/student/files", "/student/trash", "/student/portfolio", "/student/award-records", "/student/evidence")) %}
 {# 11-28 使用者：在「我的檔案」和「備審資料」的頁面裡，右下角的鈕都不用出現 #}
 {% set review_here = p.startswith(("/student/workbench", "/student/targets/", "/student/package-exclusions", "/student/autobiography", "/student/internship-resume")) %}
 {# 11-29 鉛筆功能：底部列四格放哪四個由學生自己選（預設首頁、我要升學、備審資料、畢業門檻） #}

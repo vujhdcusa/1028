@@ -438,11 +438,15 @@ class LocalStorage:
         if path.is_file():
             Path(str(path) + DELETED_SUFFIX).write_text(json.dumps(_mark(reason), ensure_ascii=False), encoding="utf-8")
 
+    def unmark_deleted(self, location):
+        Path(str(self.path(location)) + DELETED_SUFFIX).unlink(missing_ok=True)
+
     def is_marked_deleted(self, location):
         return Path(str(self.path(location)) + DELETED_SUFFIX).is_file()
 
     def discard(self, location):
         self.path(location).unlink(missing_ok=True)
+        self.unmark_deleted(location)  # 旁邊的刪除標記檔一起拿掉
 
 
 # 讀寫的資料表：使用者帳號
@@ -528,6 +532,12 @@ class GoogleDriveStorage:
         if cache.is_file():
             Path(str(cache) + DELETED_SUFFIX).write_text(json.dumps(mark, ensure_ascii=False), encoding="utf-8")
 
+    def unmark_deleted(self, location):
+        Path(str(self.cache_path(location)) + DELETED_SUFFIX).unlink(missing_ok=True)
+        file_id, _ = self.parse(location)
+        self.client.set_app_properties(self._token(), file_id,
+                                       {"slp_deleted_at": None, "slp_deleted_reason": None})  # 給空值就是移除標記
+
     def is_marked_deleted(self, location):
         return Path(str(self.cache_path(location)) + DELETED_SUFFIX).is_file()
 
@@ -535,6 +545,7 @@ class GoogleDriveStorage:
         file_id, _ = self.parse(location)
         self.client.trash(self._token(), file_id)
         self.cache_path(location).unlink(missing_ok=True)
+        Path(str(self.cache_path(location)) + DELETED_SUFFIX).unlink(missing_ok=True)
 
 
 # ---------- 給其他程式用的入口（都要在 app context 裡） ----------
@@ -632,6 +643,17 @@ def mark_deleted(location, reason="deleted"):
         current_app.logger.warning("標記刪除失敗（檔案保留，之後再處理）：%s", error)
 
 
+# 功能 S-77｜共用程式
+def unmark_deleted(location):
+    """從回收桶還原時拿掉刪除標記；Drive 暫時連不上時只記日誌，不擋住還原。"""
+    if not location:
+        return
+    try:
+        backend_for(location).unmark_deleted(location)
+    except (DriveError, StorageUnavailable) as error:
+        current_app.logger.warning("移除刪除標記失敗（資料已還原，檔案仍可開啟）：%s", error)
+
+
 # 讀寫的資料表：使用者帳號
 # 功能 A-41｜共用程式
 def is_marked_deleted(location):
@@ -641,7 +663,7 @@ def is_marked_deleted(location):
 # 讀寫的資料表：使用者帳號
 # 功能 S-06、S-07、S-15｜共用程式
 def discard(location):
-    """資料庫沒存進去的孤兒檔才用；有紀錄的檔案一律用 mark_deleted。"""
+    """真的刪檔：資料庫沒存進去的孤兒檔，或資源回收桶永久刪除（12-14）；其他一律用 mark_deleted。"""
     if not location:
         return
     try:

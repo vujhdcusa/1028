@@ -29,6 +29,13 @@ def ai_feature_switch_for_templates():
     return {"ai_on": ai_catalog.enabled}
 
 
+@assistant_bp.app_context_processor
+def page_intro_for_templates():
+    """小助手在這一頁的介紹（12-14）；字在 app/services/assistant_pages.py。"""
+    from app.services.assistant_pages import intro_for
+    return {"assistant_intro": intro_for}
+
+
 TOUR_DECLINED_KEY = "tour_declined:{}"
 
 
@@ -108,6 +115,10 @@ def graduation_policy():
 @assistant_bp.post("/assistant/ask")
 @role_required("student", "teacher", "staff", "admin")
 def assistant_ask():
+    from app.services import assistant_guard
+    blocked = assistant_guard.gate(get_current_user(), request.form.get("message", ""))
+    if blocked:
+        return jsonify(blocked)
     if get_current_user().role in ("staff", "admin"):
         message = request.form.get("message", "").strip()[:1500]
         if not message:

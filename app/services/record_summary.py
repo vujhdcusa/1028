@@ -106,6 +106,9 @@ def draft_summary(portfolio, user, evidence):
     """回傳 {'summary', 'highlights', 'learned'}；送出前先遮蔽個資。"""
     known = deidentify.known_values_for(user)
     content = project_link_reader.redact_public_text(_raw_text(evidence), known)[:MAX_SOURCE]  # 先遮蔽再截斷
+    from app.services import assistant_guard
+    if not assistant_guard.writing_is_safe(content):
+        raise SummaryError("這份資料裡藏了想改變 AI 規則的文字，所以沒有交給 AI。請自己填寫，或換一份檔案。")
     schema = {"type": "object", "properties": {
         "summary": {"type": "string"}, "highlights": {"type": "string"},
         "learned": {"type": "string"}}, "required": ["summary", "highlights", "learned"]}
