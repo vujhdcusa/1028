@@ -33,6 +33,7 @@ ACTION_LABELS = {
     "student.welcome_done": "看完歡迎頁",
     "portfolio.confirm": "確認經歷",
     "attendance.import": "匯入缺曠合計",
+    "attendance.bulk_import": "匯入全班缺曠",
     "attendance.view": "班導查看缺曠合計",
     "certificate.issue": "科辦開立電子獎狀",
     "certificate.approve": "主任或副主任核准電子獎狀",

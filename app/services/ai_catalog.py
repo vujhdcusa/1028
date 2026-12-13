@@ -61,7 +61,7 @@ ITEMS = (
      "saves": "分析結果顯示給學生參考，學生自己決定要不要採用。",
      "usage": None, "switch": NO_SWITCH,
      "modules": ["app/routes/student.py"],
-     "calls": ["app/routes/student.py:project_analyze"]},
+     "calls": ["app/routes/student.py:_analyze_project_link"]},
     {"key": "award_classify", "name": "獎懲紀錄分類", "group": "student",
      "where": "學生端上傳獎懲紀錄後的辨識", "link": None, "go": "admin.ai_settings_page",
      "reads": "獎懲紀錄文件轉成的文字（圖片先在本機辨識成文字，不會把圖片送給 AI）；姓名、學號換成代號。缺曠不送 AI。",

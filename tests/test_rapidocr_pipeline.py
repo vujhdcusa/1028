@@ -48,7 +48,8 @@ def test_rapidocr_provider_runs_teammate_pipeline_with_rapidocr_engine(tmp_path,
 
     analyze_document("transcript", image_path, "rapidocr")
 
-    assert calls == [("transcript", image_path, "rapidocr")]
+    # 12-01 起：成績單讀不到課程時，會再用證照方式讀一次，看是不是放錯格
+    assert calls == [("transcript", image_path, "rapidocr"), ("credential", image_path, "rapidocr")]
 
 
 def test_rapidocr_counts_as_line_level_engine_like_paddleocr():
