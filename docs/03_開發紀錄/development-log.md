@@ -7,7 +7,7 @@
   - `app/services/admission_required_forms.py`：Agent 表件沒有網址時，北商沿用內建下載網址與附錄編號。
   - `app/services/ai_gateway.py`、`app/services/admission_agent_service.py`：簡章文字標上 PDF 頁次；表件頁碼以原文找到的為準。
   - `tests/test_admission_required_forms.py`、`tests/test_agent_required_forms.py`：加 4 項測試。
-- 驗證：相關測試通過；Gemini 實跑 3 次，最後一次北商 2 筆、都是第 77 頁、核准後打包三個檔都在。沒有跑完整測試。
+- 驗證：相關測試通過；Gemini 實跑 3 次，最後一次北商 2 筆、都是第 77 頁、核准後打包三個檔都在。完整測試（提交 1fb3a7fa，約 57 分鐘）：4188 通過、12 略過、36 失敗；同樣 36 項在未改動的 `main`（1e17be02）重跑也全部失敗，不是這個分支造成的。
 - 下一步：使用者決定是否提交、合併與推送。
 
 ## 2026-12-12 深夜｜Claude（雲端）｜推送兩個雲端分支（使用者同意）
