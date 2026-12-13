@@ -10,6 +10,7 @@
 {% set track_word = "插大" if track == "transfer" else "二技" %}
 {% from "partials/weight_pie.html" import weight_pie %}
 {% from "partials/official_scoring.html" import official_scoring %}
+{% from "partials/total_scoring.html" import total_scoring %}
 {% from "partials/program_notice.html" import program_notice, program_notice_tag %}
 {% if all_program_count %}
 <section class="target-explorer" aria-labelledby="target-explorer-title" data-target-mode="{{ explorer_mode }}" data-list-url="{{ url_for('student.target_list', track=track) }}">
@@ -402,8 +403,9 @@
               <div class="target-program__main">
               <div>
               <p class="muted small">{{ program.admission_year }} 學年度 · {{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}</p>
-              {% if program.admission_category == "日間部申請入學" %}<p class="small muted">下列為書審內部比例，另計統測。</p>{% endif %}
-              <h4>採計項目</h4>
+              {{ total_scoring(program) }}{# 12-14 使用者：筆試、面試佔多少也要看得到 #}
+              {% if program.admission_category == "日間部申請入學" and not total_of(program) %}<p class="small muted">下列為書審內部比例，另計統測。</p>{% endif %}
+              {% if gap["items"] or not total_of(program) %}<h4>{{ "書面審查看哪些" if total_of(program) else "採計項目" }}</h4>{% endif %}
               {% if gap["items"] %}
               {{ weight_pie(gap) }}
               <ul class="target-program__weights">
@@ -414,11 +416,12 @@
               {% if gap["items"] %}
               {# 12-02 使用者決定：附簡章官方配分的頁碼連結與截圖；上面已列配分，這裡不再畫一次表 #}
               {{ official_scoring(program, table=False, with_css=False) }}
+              {% elif total_of(program) %}<p class="small muted">書面審查各項佔多少，簡章沒有寫清楚，或這個系不看書面審查，請以簡章為準。</p>
               {% else %}<p class="small muted">{% if track == "transfer" %}考試科目與資料需求請看招生簡章。{% else %}此校系的採計項目尚未列出，請看招生簡章。{% endif %}</p>{% endif %}
               </div>
               {% if gap["items"] %}
               <div class="target-program__more">
-              {% set plain_highlights = (program.highlights or [])|rejectattr("kind", "equalto", "notice")|list %}
+              {% set plain_highlights = (program.highlights or [])|rejectattr("kind", "in", ["notice", "total"])|list %}
               {% if plain_highlights %}
               <div class="target-program__highlights" data-highlights>
                 <h4>簡章重點提醒</h4>

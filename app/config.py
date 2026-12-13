@@ -90,6 +90,7 @@ class Config:
     AUTOBIOGRAPHY_AI_PROVIDER = os.getenv("AUTOBIOGRAPHY_AI_PROVIDER", "gemini").lower()
     OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:7b")
     OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
+    OLLAMA_THREADS = os.getenv("OLLAMA_THREADS", "")  # 本機 AI 最多用幾條 CPU 執行緒；空白＝由 Ollama 決定，整批跑時設 3 電腦比較不卡
     AI_OLLAMA_MODEL = os.getenv("AI_OLLAMA_MODEL", "")  # 空白＝用 qwen2.5:14b；展示站啟動檔設 7b（顯示卡 8 GB 放得下）
     # 其他 AI 的金鑰（11-11）：只放 .env；用哪幾家、模型、順序由管理員在「AI 設定」頁決定（app/services/ai_gateway.py）
     OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")

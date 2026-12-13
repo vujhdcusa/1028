@@ -34,6 +34,13 @@
     {% if page < pages %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, page=page + 1) }}">下一頁</a>{% endif %}
   </form>
   {% endif %}
+  {% if school_waiting %}
+  <form class="work-panel" method="post" action="{{ url_for('admin.programs_approve_school') }}" data-approve-school data-ask="核准 {{ school_waiting[0].school_name }} 這 {{ school_waiting|length }} 個校系？核准後學生和老師就查得到。" onsubmit="return confirm(this.dataset.ask)">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="school" value="{{ school_waiting[0].school_name }}"><input type="hidden" name="year" value="{{ school_waiting[0].admission_year }}"><input type="hidden" name="channel" value="{{ channel }}">
+    <p>{{ school_waiting[0].school_name }}還有 {{ school_waiting|length }} 個候選校系。請先對照簡章抽查下面的配分，沒問題再一次核准。</p>
+    <button class="button" type="submit">整所核准</button>
+  </form>
+  {% endif %}
   {% if programs %}
   {# 2026-11-18 四角色實走：一百多個校系全部攤開、沒有搜尋，管理員找不到要改的那一個 #}
   <div class="work-panel program-finder" data-program-finder>

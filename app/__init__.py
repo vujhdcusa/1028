@@ -61,6 +61,8 @@ def create_app(config_overrides=None):
     app.add_template_filter(source_label, "source_label")
     from app.services.journey_service import LEARNING_OUTCOME_CATEGORIES
     app.jinja_env.globals["LEARNING_OUTCOME_CATEGORIES"] = LEARNING_OUTCOME_CATEGORIES
+    from app.services.admission_score_reader import total_of
+    app.add_template_global(total_of, "total_of")  # 12-14：總成績怎麼算（筆試、面試、書審各佔多少，照抄簡章）
     from app.services.prospectus_scoring import official_quota, official_scoring, technical_bonus
     app.jinja_env.globals["prospectus_source"] = official_scoring  # 12-02：簡章官方配分的頁碼與截圖
     app.jinja_env.globals["prospectus_quota"] = official_quota  # 12-02 晚：簡章寫的招生名額（沒有資料回傳 None）
@@ -141,6 +143,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(feedback_bp)
     from app.routes.technical_bonus import technical_bonus_bp  # 2026-12-02 證照競賽加分（技優甄審優待加分表）
     app.register_blueprint(technical_bonus_bp)
+    from app.routes.scoring_lookup import scoring_lookup_bp  # 2026-12-14 查各校配分（導師、科辦）
+    app.register_blueprint(scoring_lookup_bp)
     from app.routes.menu_guide import menu_guide_bp  # 2026-12-01 操作說明（每個選單的滑鼠操作動畫）
     app.register_blueprint(menu_guide_bp)
     from app.routes.excel_guide import excel_guide_bp  # 2026-12-01 Excel 欄位說明（下載選單旁的連結）

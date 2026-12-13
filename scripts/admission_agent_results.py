@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.extensions import db  # noqa: E402
 from app.models import AdmissionProgram, AdmissionRequiredForm, AdmissionRequirementItem  # noqa: E402
 from app.services import admission_channel_agents as channels  # noqa: E402
+from app.services import admission_score_reader as reader  # noqa: E402
 from app.services.admission_agent_service import _normalize_name  # noqa: E402
 
 PROGRAM = ("program_code", "admission_year", "school_name", "department_name", "admission_category", "source_url", "source_note")
@@ -40,6 +41,7 @@ def export(year):
         pending = [_pick(form, FORM) for form in program.required_form_rows if form.status == "pending"]
         if program.data_origin == "agent" or pending:
             rows.append({**_pick(program, PROGRAM), "agent": program.data_origin == "agent",
+                         "total": reader.total_of(program, False) if program.data_origin == "agent" else None,
                          "items": [_pick(item, ITEM) for item in program.items], "forms": pending})
     return rows
 
@@ -58,6 +60,8 @@ def load(rows):
         if program is None:
             program = AdmissionProgram(**{field: row[field] for field in PROGRAM}, status="candidate", data_origin="agent",
                                        checked_at=date.today())
+            if row.get("total"):
+                reader.keep_total(program, {**row["total"], "pending": True})
             program.items = [AdmissionRequirementItem(**item, mapping_status="pending") for item in row["items"]]
             db.session.add(program)
             known[(row["admission_year"], row["program_code"])] = known[_key(row)] = program

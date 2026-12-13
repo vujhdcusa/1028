@@ -148,7 +148,7 @@
         {# 「為什麼是這個系」由學生自己寫：旁邊只放簡章原文的重點和連結給他參考，AI 不會替他編課名 #}
         <span class="bio-ref">
           <b>參考：{{ program.school_name }} {{ program.department_name }}簡章</b>
-          {% for h in (program.highlights or [])[:4] %}<span class="bio-ref__item">・{{ h.text }}{% if h.page %}（第 {{ h.page }} 頁）{% endif %}</span>{% endfor %}
+          {% for h in ((program.highlights or [])|rejectattr("kind", "equalto", "total")|list)[:4] %}<span class="bio-ref__item">・{{ h.text }}{% if h.page %}（第 {{ h.page }} 頁）{% endif %}</span>{% endfor %}
           {% if program.source_url %}<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">打開簡章原文</a>{% endif %}
         </span>
         {% endif %}

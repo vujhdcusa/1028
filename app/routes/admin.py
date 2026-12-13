@@ -50,6 +50,7 @@ from app.services import staff_accounts
 from app.services.staff_accounts import STAFF_TITLES
 
 CHIEF_TITLE = "主任"  # 帳號管理「主任」篩選鈕比對的職稱（STAFF_TITLES 的第一個）
+from app.services import admission_score_reader
 from app.services.admission_service import import_seed_programs, published_programs, refresh_seed_details
 from app.services.admission_eligibility_service import validate_eligibility_condition
 from app.services.ai_gateway import ready as ai_gateway_ready
@@ -1159,19 +1160,23 @@ def programs():
     if channel in CHANNELS:
         rows = [row for row in rows if channel_of(row) == channel]
     words = (request.args.get("q") or "").split()
+    in_channel = rows
     if words:
         rows = [row for row in rows if all(word in f"{row.school_name} {row.department_name} {row.program_code}" for word in words)]
     listed, pages = len(rows), max(1, -(-len(rows) // PROGRAMS_AT_ONCE))
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
     if opened:
         page = rows.index(opened) // PROGRAMS_AT_ONCE + 1 if opened in rows else 1
+    schools = {row.school_name for row in rows}     # 只剩一所學校時，才給「整所核准」；數的是整所，不是只有搜到的那幾系
+    waiting = [row for row in in_channel if row.school_name in schools and row.status == "candidate"] if (
+        len(schools) == 1 and channel in CHANNELS and year) else []
     rows = rows[(page - 1) * PROGRAMS_AT_ONCE:page * PROGRAMS_AT_ONCE]
     # 顯示畫面：app/templates/admin_programs.html
     return render_template(
         "admin_programs.html",
         user=get_current_user(),
         programs=rows,
-        listed=listed, page=page, pages=pages, words=" ".join(words),
+        listed=listed, page=page, pages=pages, words=" ".join(words), school_waiting=waiting,
         program_total=total, years=years, year=year, channel=channel,
         channels=[(key, row["label"]) for key, row in CHANNELS.items()],
         mappable=list(ALL_LABELS.items()),
@@ -1226,6 +1231,8 @@ def program_toggle_status(program_id):
         # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
     program.status = "candidate" if program.status == "published" else "published"
+    if program.status == "published":
+        admission_score_reader.approve_total(program)
     # 核准為正式後學生就看得到，要留操作紀錄（2026-11-18 補）
     audit_service.record(get_current_user(), "program.publish" if program.status == "published" else "program.unpublish",
                          "admission_program", program.id)
@@ -1233,6 +1240,32 @@ def program_toggle_status(program_id):
     db.session.commit()
     # 處理完跳到「二技升學校系」（A-06）
     return redirect(url_for("admin.programs"))
+
+
+# ┌ 送出動作：一次核准同一所學校、同一個管道的候選校系（屬於「二技升學校系」頁面；函式名 programs_approve_school）
+# │ 網址：POST /admin/programs/approve-school
+# │ 誰能用：管理員
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、操作稽核紀錄（AuditLog）
+# │ 規則：2026-12-14 補：全部管道有兩千多個候選，一個一個按不完。一次只收一所學校；指定表件仍要另外核准。
+# 功能 A-06 二技升學校系｜程式（送出動作）
+@admin_bp.post("/admin/programs/approve-school")
+@role_required("admin")
+def programs_approve_school():
+    from app.services.admission_forms_agent import channel_of
+    school, channel = request.form.get("school", ""), request.form.get("channel", "")
+    year = request.form.get("year", type=int)
+    rows = [row for row in AdmissionProgram.query.filter_by(school_name=school, admission_year=year, status="candidate")
+            if channel_of(row) == channel]
+    if not rows:
+        abort(404)
+    for row in rows:
+        row.status = "published"
+        admission_score_reader.approve_total(row)
+    audit_service.record(get_current_user(), "program.publish_school", "admission_program", rows[0].id,
+                         detail={"school": school, "year": year, "channel": channel, "programs": [row.id for row in rows]})
+    db.session.commit()
+    return redirect(url_for("admin.programs", year=year, channel=channel, q=school,
+                            message=f"已核准 {school} {len(rows)} 個校系，學生和老師現在查得到。指定表件要另外核准。"))
 
 
 # ┌ 送出動作：核准或退回招生 Agent 擷取的簡章指定表件（屬於「二技升學校系」頁面；函式名 program_required_forms_review）

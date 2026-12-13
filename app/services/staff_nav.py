@@ -228,7 +228,8 @@ def staff_nav_groups(user):
                 ("學生自傳", url_for("main.teacher_autobiographies"), "book"),
                 ("實習履歷", url_for("main.teacher_internship_resumes"), "file"),
             ]),
-            ("資源", "file", [("表單下載", url_for("forms.form_list"), "file")]
+            ("資源", "file", [("表單下載", url_for("forms.form_list"), "file"),
+                              ("查各校配分", url_for("scoring_lookup.page"), "school")]
              + _optional("行事曆", "calendar.page", "calendar")),
         ]
     if user.role == "staff":
@@ -264,6 +265,7 @@ def staff_nav_groups(user):
             ("表單與紀錄", "file", [
                 ("表單管理", url_for("forms.staff_forms"), "file"),
                 ("操作紀錄", url_for("main.staff_activity"), "log"),
+                ("查各校配分", url_for("scoring_lookup.page"), "school"),
             ] + _optional("行事曆", "calendar.page", "calendar")),
         ]
         return groups
@@ -288,6 +290,7 @@ def staff_nav_groups(user):
                 ("修業科目表", url_for("admin.curriculum_home"), "book"),
                 ("課程規則", url_for("admin.course_rules"), "rule"),
                 ("二技升學校系", url_for("admin.programs"), "school"),
+                ("查各校配分", url_for("scoring_lookup.page"), "school"),
                 ("升學學校與地圖", url_for("admin_schools.schools_page"), "school"),
                 # 2026-11-26 管理員走查：學生端校系篩選是依校系資料自動產生（target_filters），從沒讀過這裡的選項，
                 # 管理員在這頁新增什麼都不會生效；先拿掉選單（路由與資料保留，網址仍可開）

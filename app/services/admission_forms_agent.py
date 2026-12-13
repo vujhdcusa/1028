@@ -148,7 +148,7 @@ def load_brochure(url, year, fetch):
 
 # ---------- 問 AI、回原文核對 ----------
 
-_MENTION = re.compile(r"[\u4e00-\u9fff]{2,16}(?:資料表|摘要表|審查表|貢獻度表|經歷表|自傳表|計畫表|檢核表|推薦函)")
+_MENTION = re.compile(r"[\u4e00-\u9fff]{2,16}(?:資料表|摘要表|審查表|貢獻度表|經歷表|自傳表|計畫表|檢核表|推薦函)(?![現達示])")
 
 
 def _mentions(pages):
@@ -332,6 +332,8 @@ def check_form(raw, pages, programs):
     if kind != DOCUMENT and raw.get("printed_in_brochure"):
         printed = _form_pages(core, pages, raw.get("form_start_page"), raw.get("form_end_page"),
                               [_norm_department(p) for p in programs])
+    if raw.get("title_seen"):     # admission_forms_reader 已經用程式看過標題頁，不用再猜
+        printed = (raw["form_start_page"], raw["form_end_page"])
     if kind == PORTFOLIO and not printed and not re.search(r"[表單函]$", re.sub(r"[（(].*?[）)]", "", name).strip()):
         kind = DOCUMENT     # 沒印空白表、名稱也不是「…表」的（讀書計畫、專業證照），是要繳的文件，不是要填的表
     if len(core) < 3 and not printed and kind != DOCUMENT:
@@ -468,8 +470,8 @@ def _store_blank(form, brochure, online, year, fetch):
         current_app.logger.warning("學校空白表存檔失敗：%s", form["name"], exc_info=True)
 
 
-def collect_brochure(url, programs, year, fetch, generate, search=None, store=False):
-    """處理一本簡章，回傳給管理員看的結果（一本一列）。"""
+def collect_brochure(url, programs, year, fetch, generate, search=None, store=False, local=False):
+    """處理一本簡章，回傳給管理員看的結果（一本一列）。local：用本機的小模型，改由 admission_forms_reader 只給它看幾小段。"""
     result = {"url": url, "schools": sorted({p.school_name for p in programs}), "category": programs[0].admission_category,
               "programs": [f"{p.school_name} {p.department_name}" for p in programs], "forms": [], "dropped": [],
               "added": 0, "status": "unreadable", "reason": ""}
@@ -482,9 +484,13 @@ def collect_brochure(url, programs, year, fetch, generate, search=None, store=Fa
     pages = brochure["pages"]
     if len("".join(pages).split()) < 20:
         return {**result, "reason": "簡章讀不到文字（可能是掃描檔）"}
-    raw_forms = (generate(_prompt(programs, pages), SCHEMA) or {}).get("forms") or []
+    if local:
+        from app.services import admission_forms_reader
+        raw_forms, missed = admission_forms_reader.read(programs, pages, generate), None
+    else:
+        raw_forms = (generate(_prompt(programs, pages), SCHEMA) or {}).get("forms") or []
+        missed = _missed_pages(raw_forms, pages)
     seen = set()
-    missed = _missed_pages(raw_forms, pages)
     if missed:      # 第二次只給漏看的那幾頁；同一張表兩次都有的，下面會去掉重複的
         try:
             raw_forms = raw_forms + ((generate(_prompt(programs, pages, missed), SCHEMA) or {}).get("forms") or [])
@@ -556,9 +562,10 @@ def collect(task, year, fetch=None, generate=None, search=None, only=None, chann
     """跑一個學年度的全部簡章；每做完一本就存一次，中途失敗前面的結果還在。only：只跑網址含這段字的簡章。channel：只跑這個招生管道。"""
     from app.services import ai_gateway
     real = generate is None
+    local = real and ai_gateway.order()[:1] == ["ollama"]
     fetch = fetch or base.fetch_url
     if real:
-        search = search or search_web
+        search = search or (None if local else search_web)      # 本機 AI 不能上網搜尋，只從學校網站的連結往下找
 
         def generate(prompt, schema):
             return ai_gateway.generate_json(prompt, schema, feature="admission_agent")[0]
@@ -568,7 +575,7 @@ def collect(task, year, fetch=None, generate=None, search=None, only=None, chann
         failure = None
         for _ in range(2):      # AI 偶爾回傳壞掉的內容，同一本再問一次；還是不行就列成「讀不到」，不影響其他學校
             try:
-                results.append(collect_brochure(url, programs, year, fetch, generate, search, store=real))
+                results.append(collect_brochure(url, programs, year, fetch, generate, search, store=real, local=local))
                 failure = None
                 break
             except (AIUnavailable, ValueError, TypeError) as exc:

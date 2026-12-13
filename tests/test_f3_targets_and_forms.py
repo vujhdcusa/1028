@@ -16,7 +16,7 @@ def test_targets_remove_wording_is_the_same_for_all_grades():  # 第 18 項
 def test_set_target_button_is_first_in_expanded_card():  # 第 19 項
     html = _read("templates", "partials", "target_explorer.html")
     detail = html[html.index('<div class="target-program__detail">'):]
-    assert detail.index("target-program__actions--top") < detail.index("<h4>採計項目</h4>")
+    assert detail.index("target-program__actions--top") < detail.index('"採計項目" }}</h4>')  # 12-14：有總成績時標題改成「書面審查看哪些」
     assert "css/student-targets-card.css" in _read("templates", "student_targets.html")
 
 

@@ -323,7 +323,11 @@ def _call_anthropic(prompt, schema):
 def _call_ollama(prompt, schema):
     url = (current_app.config.get("OLLAMA_URL") or "http://127.0.0.1:11434").rstrip("/")
     result = _post_json(f"{url}/api/chat", {
-        "model": model("ollama"), "stream": False, "format": _schema_lower(schema), "options": {"temperature": 0.2},
+        "model": model("ollama"), "stream": False, "format": _schema_lower(schema),
+        # num_ctx 沒給的話，太長的內容會被默默切掉
+        "options": {"temperature": 0.2, "num_ctx": min(16384, max(4096, len(prompt) + 2000)), "num_predict": 4000,
+                    # 整批跑的時候可以限制 CPU 執行緒，電腦才不會卡（OLLAMA_THREADS，沒設就由 Ollama 決定）
+                    **({"num_thread": int(current_app.config["OLLAMA_THREADS"])} if current_app.config.get("OLLAMA_THREADS") else {})},
         "messages": [{"role": "user", "content": prompt}],
     }, {}, timeout=600)
     try:

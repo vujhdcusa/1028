@@ -127,8 +127,8 @@ ITEMS = (
      "reads": "管理員上傳或系統抓到的公開簡章（先轉成文字）。「找來源」會用 Gemini 搜尋網頁（Google 搜尋）找各校官方網址，關閉時不搜尋，只用既有的來源清單。",
      "saves": "只存「候選」校系，管理員核准後學生才看得到。",
      "usage": ("brochure", None), "usage_note": "簡章擷取與巡檢兩者合計", "switch": "定期自動巡查可在 Agent 頁關閉。",
-     "modules": ["app/services/admission_agent_service.py"],
-     "calls": ["app/services/admission_agent_service.py:discover_sources", "app/services/admission_agent_service.py:extract_programs"]},
+     "modules": ["app/services/admission_agent_service.py", "app/services/admission_channel_agents.py", "app/services/admission_forms_agent.py"],
+     "calls": ["app/services/admission_agent_service.py:discover_sources", "app/services/admission_agent_service.py:extract_programs", "app/services/admission_channel_agents.py:run", "app/services/admission_channel_agents.py:run.generate", "app/services/admission_forms_agent.py:collect", "app/services/admission_forms_agent.py:collect.generate"]},
     # ---------- 系統自動 ----------
     {"key": "agent_patrol", "name": "Agent 巡檢（定期檢查官方來源有沒有更新）", "group": "system",
      "where": "管理員「升學管道與簡章 Agent」頁的自動巡查", "link": "admin.agent_home", "go": "admin.agent_home",

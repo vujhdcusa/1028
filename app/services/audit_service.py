@@ -70,6 +70,7 @@ ACTION_LABELS = {
     "account.activate": "重新啟用帳號",
     "account.reset_password": "管理員重設密碼",
     "program.publish": "校系核准為正式",
+    "program.publish_school": "整所學校的校系一次核准為正式",
     "agent.school_forms": "啟動指定表件 Agent",
     "agent.channel": "啟動招生管道 Agent",
     "agent.channel.approve": "整批核准 Agent 找到的資料",
