@@ -10,7 +10,7 @@
 /* 管理員頁原本是單欄滿版（design-system.css :root .auth.auth--admin），改回和另外兩頁同一個兩欄版型 */
 :root [data-page="login"] .auth.auth--admin { grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); min-height: calc(100svh - 62px); background: none; }
 /* bg-squares.css 給管理員頁整頁深一階的底色；三頁改成同一個底色 */
-html body[data-page="login"]:has(> main .auth--admin) { background: var(--paper); }
+:root body[data-page="login"].is-admin-login { background: var(--paper); }
 /* 沒有 Google 鈕時（管理員）帳密欄緊接在標題下面，不畫分隔線 */
 [data-page="login"] .auth__card h2 + .auth__fallback { margin-top: 0; padding-top: 0; border-top: 0; }
 

@@ -9,7 +9,7 @@
    ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead, footer, page_band with context %}
-{% set page_name = "student-gap" %}
+{% set page_name = "student-gap" %}{% set wb_side = workbench is defined and workbench %}
 {% from "partials/readiness_explain.html" import readiness_explain %}
 {% from "partials/bonus_estimate.html" import bonus_estimate %}
 {% from "partials/official_scoring.html" import official_scoring %}

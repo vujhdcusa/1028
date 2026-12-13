@@ -20,15 +20,23 @@
   // 電腦版頂端列：往下捲才出現毛玻璃底
   var root = document.documentElement;
   // 11-29：上下邊緣的漸變模糊跟著捲動淡入淡出（頂端：捲 0～60px 由淡到滿；底部：離底 60px 內慢慢消失）
-  var edgeFrame = 0;
+  // 12-13 效能：數值只寫在這兩條邊上、有變才寫。原本寫在最外層 <html>，捲一下就要整頁重算樣式，捲動會頓；
+  // 完全透明時整條藏起來，瀏覽器不用白算模糊（畫面一樣）。
+  var edgeFrame = 0, edgeTop = document.querySelector(".v3-edge--top"), edgeBottom = document.querySelector(".v3-edge--bottom");
+  function setEdge(edge, name, ratio) {
+    var value = Math.min(1, Math.max(0, ratio)).toFixed(3);
+    if (!edge || edge.style.getPropertyValue(name) === value) return;
+    edge.style.setProperty(name, value);
+    edge.style.visibility = value === "0.000" ? "hidden" : "";
+  }
   function markScrolled() {
     root.classList.toggle("v3-scrolled", window.scrollY > 8);
     if (edgeFrame) return;
     edgeFrame = requestAnimationFrame(function () {
       edgeFrame = 0;
       var y = window.scrollY, left = document.documentElement.scrollHeight - window.innerHeight - y;
-      root.style.setProperty("--v3-edge-t", Math.min(1, Math.max(0, y / 60)).toFixed(3));
-      root.style.setProperty("--v3-edge-b", Math.min(1, Math.max(0, left / 60)).toFixed(3));
+      setEdge(edgeTop, "--v3-edge-t", y / 60);
+      setEdge(edgeBottom, "--v3-edge-b", left / 60);
     });
   }
   window.addEventListener("resize", markScrolled, { passive: true });

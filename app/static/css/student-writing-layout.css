@@ -8,7 +8,7 @@ body[data-page="student-autobiography"] .writing-jump {
 .writing-jump select { min-height: 44px; max-width: 100%; }
 .writing-jump[hidden], .bio-paper-para[hidden] { display: none !important; }
 @media screen and (max-width: 1099.98px) {
-  body[data-page="student-autobiography"] main#main-content:has(> .wb-page) {
+  body[data-page="student-autobiography"] main#main-content.has-wb-page {
     display: block;
   }
   body[data-page="student-autobiography"] .bio-main-layout {

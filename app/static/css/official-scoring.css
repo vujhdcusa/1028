@@ -4,6 +4,7 @@
 .official-scoring__table { width: 100%; border-collapse: collapse; font-size: .95em; margin: 0 0 .4rem; }
 .official-scoring__table th, .official-scoring__table td { padding: .3rem .5rem; border-bottom: 1px solid var(--line, #d8dde3); text-align: left; }
 .official-scoring__table td:last-child, .official-scoring__table tfoot td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; width: 5em; }
+.official-scoring__table thead th:last-child { text-align: right; }  /* 12-13：欄名和下面的百分比對齊 */
 .official-scoring__table tfoot th, .official-scoring__table tfoot td { font-weight: 700; border-bottom: 0; }
 .official-scoring__warn { color: var(--danger, #b42318); font-weight: 600; }
 .official-scoring__source { display: flex; gap: .75rem; align-items: flex-start; }

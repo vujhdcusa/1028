@@ -55,8 +55,14 @@
     area.addEventListener("pointerup", function () {
       if (Math.abs(area.offsetHeight - before) > 2) { area.setAttribute("data-min-h", area.offsetHeight); }
     });
-    growArea(area);
   });
+  // 12-13 效能：開頁時先全部放開、一次量完、再一起寫回高度，不要每一格都重排一次
+  (function () {
+    var areas = Array.prototype.slice.call(form.querySelectorAll("[data-bio-area]"));
+    areas.forEach(function (area) { area.style.height = "auto"; });
+    var heights = areas.map(function (area) { return Math.max(area.scrollHeight, Number(area.getAttribute("data-min-h")) || 0); });
+    areas.forEach(function (area, i) { area.style.height = heights[i] + "px"; });
+  })();
 
   function place(zone, card) {
     var key = zone.getAttribute("data-zone");

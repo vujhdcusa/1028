@@ -84,8 +84,9 @@
   {% if folder.journey.unsorted_count %}
   <p class="notice mb-1">有 {{ folder.journey.unsorted_count }} 筆資料還沒填年級，補上年級就能用年級篩選找到。</p>
   {% endif %}
+  <div class="md-groups">
   {% for group in groups %}
-  <section class="md-group" aria-labelledby="md-group-{{ loop.index }}">
+  <section class="md-group" aria-labelledby="md-group-{{ loop.index }}" style="--n: {{ [group.cards|length, 4]|min }}">
     <h2 id="md-group-{{ loop.index }}" class="md-group__title">{{ group.group }}</h2>
     <div class="md-grid">
       {% for card in group.cards %}
@@ -105,6 +106,7 @@
     </div>
   </section>
   {% endfor %}
+  </div>
   {% endif %}
 </div>
 {% endblock %}

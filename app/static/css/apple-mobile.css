@@ -252,3 +252,43 @@ html[data-staff-ui] td.mono a { display: inline-flex; align-items: center; min-w
     font-size: max(16px, 1em) !important;
   }
 }
+
+/* 12-13：頂端列多了「回報問題」信封之後，字放大時帳號鈕被擠出畫面（375 寬超出 56px、320 寬超出 109px）。
+   手機頂端列的圖示固定大小、不跟著字放大；帳號只留頭像，小箭頭收起來（頭像本身就能點）。
+   新版側欄（.topbar）和舊版頂端列（.masthead--student）一起處理。 */
+@media (max-width: 720px) {
+  html body .topbar { --ctl-h: 44px; gap: 4px; padding-inline: 4px; min-height: 52px; height: 52px; }
+  html body .topbar .topbar__tools { flex-wrap: nowrap; gap: 4px; }
+  html body .topbar :is(.snav-bell, .student-search-link, .topbar__menu) { flex: none; width: 44px; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  html body .topbar :is(.snav-bell, .student-search-link, .topbar__menu) svg { width: min(1.375rem, 22px); height: min(1.375rem, 22px); }
+  html body :is(.topbar, .masthead--student) .account-menu__button { flex: none; min-width: 44px; padding-inline: 4px; }
+  html body .topbar .account-menu__avatar { width: min(2rem, 34px); height: min(2rem, 34px); font-size: min(.95rem, 16px); }
+  html body :is(.topbar, .masthead--student) .account-menu__caret { display: none; }
+  html[data-ui="student-v2"] .masthead--student .masthead__inner { flex-wrap: nowrap; }
+  html[data-ui="student-v2"] .masthead--student .masthead__tools { flex: none; gap: 0; }
+  html[data-ui="student-v2"] .masthead--student .masthead__inner { padding-inline: 4px; gap: 2px; }
+  html[data-ui="student-v2"] .masthead--student :is(.student-search-link, .snav-bell) { width: 44px; }
+  html[data-ui="student-v2"] .masthead--student .snav-toggle { font-size: min(.875rem, 14px); padding-inline: 6px; gap: 4px; }
+  html[data-ui="student-v2"] .masthead--student .brand { padding-inline: 4px; }
+  html[data-ui="student-v2"] .masthead--student .brand :is(img, .brand__mark) { max-width: 48px; }
+  /* 鈴鐺上的未讀數字：固定大小，字放大時不要蓋住整個鈴鐺 */
+  html body .topbar .snav-bell { position: relative; }
+  html body .topbar .snav-bell .mainnav__count { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; margin: 0; padding: 0 4px; font-size: 12px; line-height: 18px; }
+  /* 校系的招生管道標籤：字很大時換行，不要伸出畫面 */
+  html body .target-ranking__channel { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (min-width: 721px) and (max-width: 860px) {
+  html[data-ui="student-v2"] .masthead--student .mainnav a { font-size: min(.875rem, 14px); padding-inline: 4px; }
+}
+@media (max-width: 359.98px) {
+  html[data-ui="student-v2"] .masthead--student .snav-toggle__text { display: none; }
+}
+/* 舊版頂端列在平板、小筆電：字級拉大時收起姓名與箭頭、縮小選單間距，維持一行 */
+@media (min-width: 861px) and (max-width: 1280px) {
+  html[data-ui="student-v2"] .masthead--student .masthead__inner { flex-wrap: nowrap; gap: 4px; }
+  html[data-ui="student-v2"] .masthead--student .mainnav { flex-wrap: nowrap; gap: 0; }
+  html[data-ui="student-v2"] .masthead--student .mainnav a { padding-inline: 8px; white-space: nowrap; }
+  html[data-ui="student-v2"] .masthead--student .masthead__tools { flex: none; flex-wrap: nowrap; gap: 0; margin-left: auto; }
+  html[data-ui="student-v2"] .masthead--student .brand { min-width: 0; overflow: hidden; white-space: nowrap; }
+  html[data-ui="student-v2"] .masthead--student :is(.account-menu__name, .account-menu__caret) { display: none; }
+}

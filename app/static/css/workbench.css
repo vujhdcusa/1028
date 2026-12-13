@@ -25,11 +25,13 @@
 /* 深色外觀：目前階段反白用淺字深底的相反色，維持對比 */
 :root[data-theme="dark"] .wb__stage a[aria-current="step"] { background: var(--ink, #ece3d6); color: var(--paper, #1f1b17); }
 
-/* 平板與電腦：有獨立外框區塊的頁面（.wb-page）改成左側欄 */
+/* 平板與電腦：有獨立外框區塊的頁面（.wb-page）改成左側欄。
+   12-13 效能：原本寫 main:has(> .wb-page) > *，每一頁任何一個字變動都會讓整頁重算樣式（實習履歷 17 毫秒降到 2 毫秒），
+   改成由模板在 main 加 has-wb-page（base.html 的 wb_side）。 */
 @media (min-width: 700px) {
-  main#main-content:has(> .wb-page) { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 1.25rem; align-items: start; }
-  main#main-content:has(> .wb-page) > * { grid-column: 1 / -1; }
-  main#main-content:has(> .wb-page) > .wb-page {
+  main#main-content.has-wb-page { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 1.25rem; align-items: start; }
+  main#main-content.has-wb-page > * { grid-column: 1 / -1; }
+  main#main-content.has-wb-page > .wb-page {
     grid-column: 1;
     grid-row: span 50;
     position: sticky;
@@ -40,18 +42,18 @@
     margin: 0;
     padding-right: 0;
   }
-  main#main-content:has(> .wb-page) > .page:not(.wb-page),
-  main#main-content:has(> .wb-page) > .wb-next-page { grid-column: 2; min-width: 0; }
-  main#main-content:has(> .wb-page) > .band { grid-column: 1 / -1; }
+  main#main-content.has-wb-page > .page:not(.wb-page),
+  main#main-content.has-wb-page > .wb-next-page { grid-column: 2; min-width: 0; }
+  main#main-content.has-wb-page > .band { grid-column: 1 / -1; }
   .wb-page .wb__stages ol { flex-direction: column; overflow: visible; }
   .wb-page .wb__stage a { white-space: normal; }
   .wb-page .wb__schools { order: 0; }
 }
 @media (min-width: 1100px) {
-  main#main-content:has(> .wb-page) { grid-template-columns: 260px minmax(0, 1fr); }
+  main#main-content.has-wb-page { grid-template-columns: 260px minmax(0, 1fr); }
 }
 @media (min-width: 700px) {
-  main#main-content:has(> .wb-page) > .wb-page { padding-left: 16px; }
+  main#main-content.has-wb-page > .wb-page { padding-left: 16px; }
 }
 @media (max-width: 699px) {
   .wb-page { padding-top: .5rem; padding-bottom: .25rem !important; }   /* 2026-11-25：一般 .page 的 64px 底部留白讓步驟分頁和下面內容之間空一大塊 */
@@ -73,5 +75,5 @@
 /* R5b（走查 B 批）：1280 以上，側欄加內容的兩欄格線限寬 1100 並置中，側欄不再貼在畫面左緣。
    只影響有 .wb-page 的備審流程頁。 */
 @media (min-width: 1280px) {
-  main#main-content:has(> .wb-page) { max-width: 1100px; margin-inline: auto; }
+  main#main-content.has-wb-page { max-width: 1100px; margin-inline: auto; }
 }

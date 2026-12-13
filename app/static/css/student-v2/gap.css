@@ -180,3 +180,14 @@ html[data-theme="dark"] .g2gap .sheet--ink .button--accent { background: var(--a
 /* 11-30 報告書截圖發現：1280 寬有左側選單＋右側準備度圓，校名欄只剩約 400px，48px 大字把校名擠成三行。
    改依視窗寬算小一點（1280 約 31px、1600 約 38px），校名兩行內；「?」固定 15px，不跟大字放大 */
 @media (min-width: 721px) { .g2gap .program-title { font-size: clamp(26px, 2.4vw, 44px); } }
+
+/* 12-13 版面：原本準備度卡又高又窄，校系名稱被擠成兩行、上方空一大片。
+   改成校系名稱一整行，準備度橫放在下面（左邊數字、右邊說明），「＋ 其他校系」移到頁面標題那一排的右邊。 */
+@media (min-width: 721px) {
+  .g2gap { position: relative; }
+  .g2gap .target-switch--add-only { position: absolute; top: -3.5rem; right: max(20px, 1.25rem); z-index: 1; margin: 0; }
+  .g2gap .student-cover { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .g2gap .readiness { grid-template-columns: auto auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 4px 14px; text-align: left; padding: 14px 20px; border-radius: 16px; }
+  .g2gap .readiness strong { font-size: 2.75rem; }
+  .g2gap .readiness__note { max-width: none; margin: 0; text-align: left; line-height: 1.6; }
+}
