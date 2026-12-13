@@ -47,10 +47,12 @@
   </div>
   {% if project_basis %}{% include "partials/project_basis.html" %}{% endif %}
   {% elif own_page %}
+  {# 12-14：按鈕和「還沒有資料」的提示用同一個名稱，學生才找得到按鈕 #}
+  {% set add_name = {"internship": "企業實習", "coursework": "課程學習成果"}.get(active_category, category_labels[active_category]) %}
   <div class="list-head">
     <p>{{ "整理實習的單位、做了什麼和學到什麼。建立後可上傳實習證明、心得，再請 AI 整理摘要。" if active_category == "internship" else "整理重要的作業、報告和作品。建立後可上傳檔案或貼雲端連結，再請 AI 整理摘要。" }}</p>
     <div class="record-card__actions">
-      <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增一筆，再上傳檔案或貼連結。" data-tour-order="1">＋ 新增{{ {"internship": "企業實習", "coursework": "課程學習成果"}.get(active_category, category_labels[active_category]) }}</a>
+      <a class="button" href="{{ url_for('student.portfolio_new', category=active_category) }}" data-tour="先新增一筆，再上傳檔案或貼連結。" data-tour-order="1">＋ 新增{{ add_name }}</a>
     </div>
   </div>
   {% if project_basis and active_category == "internship" %}{% include "partials/internship_basis.html" %}{% endif %}
@@ -201,7 +203,7 @@
     <p class="pf-drop-hint" data-pf-drop-hint role="status" hidden>把檔案放在某一張卡片上，就會變成那一筆的佐證；新的紀錄請先按上方新增按鈕。</p>
     {% if ns.rows %}{% set empty_text = "這個年級、類別還沒有資料。" %}
     {% elif project_mode %}{% set empty_text = "還沒有" ~ pm_item ~ "，按「新增" ~ pm_item ~ "」開始。" %}
-    {% elif active_category in category_labels %}{% set empty_text = "還沒有" ~ category_labels[active_category] ~ "，按「" ~ ("＋ 新增" ~ category_labels[active_category] if own_page else "新增一筆") ~ "」開始。" %}
+    {% elif active_category in category_labels %}{% set empty_text = "還沒有" ~ (add_name if own_page else category_labels[active_category]) ~ "，按「" ~ ("＋ 新增" ~ add_name if own_page else "新增一筆") ~ "」開始。" %}
     {% else %}{% set empty_text = "還沒有活動與經歷，按「新增一筆」開始。" %}{% endif %}
     <p class="pf-empty" data-pf-empty {{ "" if not ns.rows else "hidden" }}>{{ empty_text }}</p>
   </section>

@@ -212,9 +212,9 @@ def test_r2_internship_and_coursework_list_like_project(tmp_path):
     from tests.test_cloud_storage_routes import login, make_app
     app = make_app(tmp_path)
     client = login(app)
-    for category, label in (("internship", "實習"), ("coursework", "學習檔案")):
+    for category, label, button in (("internship", "實習", "企業實習"), ("coursework", "學習檔案", "課程學習成果")):
         html = client.get(f"/student/portfolio?category={category}").get_data(as_text=True)
-        assert f"＋ 新增{label}" in html, category
+        assert f"＋ 新增{button}</a>" in html, category
         assert "從學校獎懲記錄匯入" not in html and "從學校缺曠課記錄匯入" not in html
         assert "<h2>活動與經歷</h2>" not in html
         import re

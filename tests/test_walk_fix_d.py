@@ -99,7 +99,7 @@ def test_d5_future_stop_text_not_faded():
 def test_n1_empty_hint_names_the_category(tmp_path):
     from tests.test_cloud_storage_routes import login, make_app
     client = login(make_app(tmp_path))
-    for category, name in (("coursework", "學習檔案"), ("internship", "實習"), ("award", "獎狀")):
+    for category, name in (("coursework", "課程學習成果"), ("internship", "企業實習"), ("award", "獎狀")):
         html = client.get(f"/student/portfolio?category={category}").get_data(as_text=True)
         expected = "＋ 新增" + name if category != "award" else "新增一筆"
         assert f"還沒有{name}，按「{expected}」開始。" in html, category
@@ -380,7 +380,7 @@ def test_df6_attendance_h2_not_duplicate_of_h1_and_n1_names_real_button(tmp_path
     client = login(make_app(tmp_path))
     html = client.get("/student/attendance-records").get_data(as_text=True)
     assert "<h2" in html and not re.search(r"<h2[^>]*>缺曠記錄查詢</h2>", html)
-    for category, name in (("coursework", "學習檔案"), ("internship", "實習"), ("award", "獎狀")):
+    for category, name in (("coursework", "課程學習成果"), ("internship", "企業實習"), ("award", "獎狀")):
         page = client.get(f"/student/portfolio?category={category}").get_data(as_text=True)
         if category != "award":
             assert f"按「＋ 新增{name}」開始" in page

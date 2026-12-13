@@ -69,7 +69,7 @@ def test_evidence_upload_returns_to_edit_page(tmp_path):
         record_id = Portfolio.query.one().id
 
     response = client.post(f"/student/portfolio/{record_id}/evidence", data={
-        "file": (io.BytesIO(b"demo"), "photo.png"),
+        "file": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"0" * 32), "photo.png"),  # 12-01 起會檢查內容是不是真的圖片
     }, content_type="multipart/form-data")
 
     assert response.status_code == 302

@@ -153,7 +153,7 @@ def _fake_draft(monkeypatch):
     monkeypatch.setattr(autobiography_service, "own_words_problem", lambda program, answers: None)
     monkeypatch.setattr(autobiography_service, "ollama_ready", lambda: False)
     monkeypatch.setattr(autobiography_service, "generate_draft",
-                        lambda student, program, answers, generate=None: SimpleNamespace(
+                        lambda student, program, answers, generate=None, auto=False: SimpleNamespace(
                             id=1, content_json={"provider": "demo"}))
     return consume
 
