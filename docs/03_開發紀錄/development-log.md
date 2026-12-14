@@ -1,3 +1,13 @@
+## 2026-12-14 上線前檢查腳本：存放方式的說明改成 google_drive
+
+- 開發者：Claude。分支 `claude/p1214-preflight-wording`，從基準線 `7f9f1d56` 開。
+- 目標：`未來完成.md` 第一節第 3 項。`scripts/preflight_check.py` 的說明寫 `STORAGE_BACKEND` 填 `google`，但程式（`app/services/storage_service.py`）認的是 `google_drive`，照說明填會一直存本機。
+- 修改檔案：`scripts/preflight_check.py`（兩句說明，原本以為只有一句；檢查邏輯沒動）、`tests/test_acceptance_readiness.py`（加 1 項）。
+- 驗證：`tests/test_acceptance_readiness.py` 5 項通過；腳本本身沒有實際執行（它會讀真的 `.env`）。
+- 沒做：沒有合進基準線、沒有重開公開站、沒有推送；完整測試沒跑。
+- 下一步：交給負責合併的對話。
+- 合併（12-14）：已合進基準線，日誌兩邊各加一節、都保留；其他檔沒有衝突。合併後重跑同一個測試檔通過；公開站沒有更新、未推送。
+
 ## 2026-12-14｜Claude（開發機）｜把首頁、地圖找學校的頂端切換鈕合進基準線（使用者）
 
 - 來源：分支 `claude/p1214-jumpbar-map-home` 的 2a9c04f2、7f9f1d56；「專題工作流卡關點」對話轉達使用者「好，請它合」。基準線沒有往前走，直接接上，沒有衝突。

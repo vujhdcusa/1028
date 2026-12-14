@@ -38,3 +38,10 @@ def test_readable_image_warning_explains_action_without_pixel_jargon():
 def test_preflight_uses_the_mail_settings_read_by_the_app():
     from scripts.preflight_check import RECOMMENDED
     assert {"MAIL_SMTP_HOST", "MAIL_SMTP_PORT", "MAIL_SMTP_USER", "MAIL_SMTP_PASSWORD", "MAIL_SENDER"} <= set(RECOMMENDED)
+
+
+def test_preflight_storage_hint_names_the_value_the_app_reads():
+    # 12-14：說明原本寫 google，程式（storage_service）認的是 google_drive，照說明填會一直存本機
+    from scripts.preflight_check import RECOMMENDED
+    assert "google_drive" in RECOMMENDED["STORAGE_BACKEND"] and "google_drive" in RECOMMENDED["GOOGLE_STORAGE_REDIRECT_URI"]
+    assert '== "google_drive"' in open("app/services/storage_service.py", encoding="utf-8").read()
