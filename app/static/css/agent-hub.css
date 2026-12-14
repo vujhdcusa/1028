@@ -273,7 +273,7 @@ html[data-theme="dark"] .hub-tabs a[aria-current="page"] { color: var(--ink); }
 .developer-agent__head { display: flex; align-items: flex-start; gap: 8px; }
 .developer-agent__head > div { flex: 1; display: grid; gap: 3px; }
 .developer-agent__head small { font-size: var(--fs-xs, .8rem); line-height: 1.5; }
-.developer-agent__close { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #d8ebed; color: #20363b; font-size: 1.1rem; cursor: pointer; }
+.developer-agent__close { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #d8ebed; color: #20363b; font-size: var(--fs-md, 1.1rem); cursor: pointer; }
 .developer-agent__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .developer-agent__status { margin: 9px 0 0; font-size: var(--fs-sm, .9rem); line-height: 1.5; }
 .developer-agent__context { max-height: 150px; margin: 9px 0; padding: 9px; overflow: auto; border: 1px solid #b8d4d7; border-radius: 8px; background: #fff; white-space: pre-wrap; font: .8rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
