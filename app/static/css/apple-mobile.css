@@ -136,7 +136,7 @@ html[data-ui="student-v2"] .subnav a { font-size: min(.9375rem, 16px); padding-i
 @media (max-width: 720px) {
   html[data-ui="student-v2"] .masthead--student :is(.student-search-link, .snav-bell) { width: min(var(--ctl-h), 46px); min-width: 44px; padding-inline: 0; }
   html[data-ui="student-v2"] .masthead--student .masthead__tools { gap: 4px; margin-left: auto; }
-  html body .assistant.as-v2:not(.is-open) > .assistant__toggle { width: min(3.25rem, 56px); height: min(3.25rem, 56px); }
+  html body .assistant.as-v2:not(.is-open) > .assistant__toggle { width: min(3.25rem, 56px); height: min(3.25rem, 56px); min-height: min(3.25rem, 56px); }
 }
 /* 沒登入的公開頁頂端列：維持一行 */
 html body .masthead:not(.masthead--app) { --fs-sm: min(.88rem, 15px); --ctl-fs: min(.9375rem, 15px); }

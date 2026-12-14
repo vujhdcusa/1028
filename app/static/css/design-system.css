@@ -3097,7 +3097,8 @@ li.is-folded { display: none !important; }
 body[data-theme="campus"]:not([data-page^="student"]) .tour-invite:not(.tour-invite--assistant) {
   position: static !important; transform: none !important; margin: 1rem auto 4rem; width: fit-content; max-width: calc(100% - 2rem);
 }
-body[data-theme="campus"]:not([data-page^="student"]) .assistant__toggle { width: 40px; height: 40px; opacity: .85; }
+/* 12-13：寬、高、最小高度要同一個數字；只寫寬高時，最小高度 3.25rem 會跟著字體變大，圓形被拉成橢圓 */
+body[data-theme="campus"]:not([data-page^="student"]) .assistant__toggle { width: 44px; height: 44px; min-height: 44px; opacity: .85; }
 body[data-theme="campus"]:not([data-page^="student"]) main { padding-bottom: 4rem; }
 /* 單一畫面的頁（修改密碼、雙重驗證、說明、搜尋、自傳總覽）：底部原本疊了三層留白
    （main 4rem＋內容區 4rem＋最後一張卡片的外距），只差一點也要捲。只留一層 1.5rem；
