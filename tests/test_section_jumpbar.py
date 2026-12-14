@@ -58,3 +58,17 @@ def test_map_page_has_region_jumpbar(tmp_path):
     assert "data-jump-first" in script and "data-jump-hide-hidden" in script
     # 二技、插大清單頁不放這一列（它們有自己的三顆）
     assert "data-jump-hide-hidden" not in client.get("/student/targets?track=twotech").get_data(as_text=True)
+
+
+def test_home_has_jumpbar_with_working_targets(tmp_path):
+    """12-14 使用者：學生首頁約 3 個畫面高 → 頂端切換鈕；新版只留入口時沒有「五年資料夾」，那顆由 JS 拿掉。"""
+    page = login(make_app(tmp_path)).get("/student/dashboard").get_data(as_text=True)
+    assert "js/section-jumpbar.js" in page and "css/section-jumpbar.css" in page
+    bar = page.split("data-section-jumpbar", 1)[1].split("</nav>", 1)[0]
+    targets = re.findall(r'href="#([\w-]+)"', bar)
+    assert targets[:3] == ["today-title", "desk-title", "route-heading"]  # 拼圖桌平常收著，不是捲得到的一區
+    found = [target for target in targets if 'id="%s"' % target in page]
+    assert found[:3] == targets[:3] and len(found) >= 4  # 最後一區：目標校系或五年資料夾，至少有一個
+    for target in found:
+        assert re.search(r'id="%s" data-jump-target' % target, page), target
+    assert page.index("data-section-jumpbar") < page.index('class="today"')  # 放在各區塊外面，才黏得住整頁

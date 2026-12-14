@@ -8,7 +8,7 @@
 {# 首頁的五年資料夾（舊版）。F2 把資料夾搬到「我的資料總覽」；總覽功能開關關閉時首頁還是用這一份，維持舊行為。 #}
 {% set add_links = {"grades": url_for("student.learning_profile_upload_page", type="transcript"), "credential": url_for("student.learning_profile_upload_page", type="credential")} %}
   {# 五年資料夾：收起來，點路線上的節點才打開；放在拼圖前面，不用捲過拼圖才找得到 #}
-  <details class="folders-drawer" id="folders" data-folders-drawer data-tour="五年所有資料都收在這裡。" data-tour-order="5">
+  <details class="folders-drawer" id="folders" data-jump-target data-folders-drawer data-tour="五年所有資料都收在這裡。" data-tour-order="5">
     <summary>五年資料夾</summary>
     <div class="split mt-1">
       <section class="folders" data-folders aria-label="五年資料夾">

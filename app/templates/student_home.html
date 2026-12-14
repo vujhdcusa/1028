@@ -63,12 +63,17 @@
     "leadership": "M10 3a3 3 0 1 1 0 6a3 3 0 1 1 0-6z M4 17.5c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5",
   } %}
   {% set desk = home.desk %}
+  {# 12-14 使用者：首頁約 3 個畫面高，頂端黏一列區塊切換鈕，點了直接跳（js/section-jumpbar.js）；頁面上沒有的區塊那一顆會自動拿掉。拼圖桌平常收著、按按鈕才整頁攤開，不是往下捲得到的一區，所以不放 #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
+  <nav class="section-jumpbar" data-section-jumpbar aria-label="跳到這頁的哪一區">
+    <a href="#today-title">下一步</a><a href="#desk-title">紙張</a><a href="#route-heading">五年路線</a><a href="#folders-link">目標校系</a><a href="#folders">五年資料夾</a>
+  </nav>
   <section class="today" aria-labelledby="today-title">
     <h1 id="route-title" class="route-map__title" tabindex="-1">{% if user.display_name %}<span class="route-map__name">{{ user.display_name }}</span>・{% endif %}{{ home.grade_label }}，你在這裡。</h1>
 
     {# 12-01 使用者：首頁不清爽。最重要的「下一步」原本在拼圖桌和 10 顆按鈕下面要捲才看得到，移到桌子正上方；
        統計只留數字，說明收成一句小字（共用程式會把它收進標題旁的「?」） #}
-    <h2 id="today-title" class="today__title" data-tour="不知道做什麼？看這一條，照著做就好。" data-tour-order="3">今天先完成哪一步</h2>
+    <h2 id="today-title" data-jump-target class="today__title" data-tour="不知道做什麼？看這一條，照著做就好。" data-tour-order="3">今天先完成哪一步</h2>
     {# 12-01 使用者：「今天先完成哪一步字太多」→ 首頁只放第一張引導卡（按「稍後再說」才換下一張）；統計拿掉很長的「最近成果」 #}
     {% if guide %}{{ guide_deck(guide[:1]) }}{% else %}{{ next_card() }}{% endif %}
     <p class="today__stats">
@@ -78,7 +83,7 @@
     <p class="small muted today__note">五年累積只是累積比例，不是錄取機率；待確認是上傳檔與草稿，被導師退回的備審請到<a href="{{ url_for('student.workbench') }}">備審資料</a>看。</p>
 
     {# 11-27：筆數提示移到桌子上方，手機上不會被底部選單和聊天泡泡蓋住 #}
-    <p class="desk__center">
+    <p id="desk-title" data-jump-target class="desk__center">
       {# 12-01 深度實測第 9 項：上面寫 18 筆、下面寫 15 張紙對不起來（同一類的資料會合成一張），兩個數字寫在一起 #}
       {% if desk.count %}<b class="mono">{{ desk.count }}</b> 筆資料{% if desk.sheets|length != desk.count %}，放成 {{ desk.sheets|length }} 張紙{% endif %}・拖拖看，或點一張打開
       {% else %}<b>還沒有資料</b>・用下面的按鈕留下第一筆{% endif %}
@@ -252,7 +257,7 @@
   </section>
   {# 五年路線：畫到「你在這裡」。2026-11-17 移到頁面最底下，點一站，下面的五年資料夾就打開那一年。 #}
   <section class="route-map" aria-label="我的五年路線，目前在{{ home.grade_label }}" data-tour="這條路是你的五年，小人物站在今年。" data-tour-order="4">
-    <h2 class="route-map__heading">你走到{{ home.grade_label }}了。<small>點規劃卡，看學校這一年的課、檢核、流程和出處；點年級看你的資料。</small></h2>
+    <h2 id="route-heading" data-jump-target class="route-map__heading">你走到{{ home.grade_label }}了。<small>點規劃卡，看學校這一年的課、檢核、流程和出處；點年級看你的資料。</small></h2>
     <ul class="route-legend" aria-label="路線圖例">
       <li><span class="route-legend__past" aria-hidden="true"></span>已走過</li>
       <li><span class="route-legend__now" aria-hidden="true"></span>目前年級</li>
@@ -377,7 +382,7 @@
 
 {% if overview_on %}
   {# F2：五年資料夾搬到總覽；這裡只留入口和目標校系 #}
-  <section class="folders-link" id="folders-link" data-tour="五年資料都收在「我的資料總覽」，依分類排好，可按年級篩選。" data-tour-order="5">
+  <section class="folders-link" id="folders-link" data-jump-target data-tour="五年資料都收在「我的資料總覽」，依分類排好，可按年級篩選。" data-tour-order="5">
     {# 11-29：新版版面側欄叫「我的檔案」，這裡名稱跟著一致 #}
     <a class="folders-link__go" href="{{ url_for('student.my_data') }}">{{ "打開我的檔案" if new_layout else "看我的資料總覽" }} →</a>
     <p class="muted small">專一到專五的成績、證照、活動都在{{ "「我的檔案」" if new_layout else "總覽" }}，可以按年級篩選。</p>
@@ -402,4 +407,4 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>{% endblock %}
