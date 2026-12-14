@@ -24,6 +24,7 @@
 .org-fixed--end { margin-top: var(--space-4); }
 .org-fixed a { margin-left: var(--space-2); }
 
+.org-detail { scroll-margin-top: 6rem; }  /* 手機捲過來時，標題不被固定的頂端列蓋住 */
 .org-detail h2 { margin-top: 0; }
 .org-table th { width: 6.5em; text-align: left; vertical-align: top; white-space: nowrap; }
 .org-table td { overflow-wrap: anywhere; }
