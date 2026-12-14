@@ -36,6 +36,13 @@
   .meeting-table.table--stack td + td { border-top: 0; }
 }
 
+/* 2026-12-14：「二技目標分布」只有兩欄，手機上不用排成卡片，但不能套 36rem 最小寬度，否則學生數在畫面外 */
+@media (max-width: 720px) {
+  html[data-staff-ui] .table-wrap .data-table[data-meeting-targets] { min-width: 0; }
+  html[data-staff-ui] .table-wrap .data-table[data-meeting-targets] td { min-width: 0; white-space: normal; word-break: normal; overflow-wrap: anywhere; }
+  html[data-staff-ui] .table-wrap .data-table[data-meeting-targets] td:last-child { white-space: nowrap; }
+}
+
 /* 12-01 走查：篩選區在手機收成一顆「篩選▾」（staff_meeting.html）。電腦、平板照舊：摘要列與開關鈕不顯示、表單一直展開。 */
 .meeting-filter-bar { display: none; }
 .meeting-filter-toggle::after { content: " ▾"; }
