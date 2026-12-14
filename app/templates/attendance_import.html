@@ -14,12 +14,12 @@
 {% block title %}缺曠記錄查詢｜資管科智慧學習歷程系統{% endblock %}
 {% block navigation %}{{ masthead(user, "工作台" if student else "缺曠課") }}{% endblock %}
 
-{% macro number_field(field, label, value, min=0, max=99999, required=false) %}
+{% macro number_field(field, label, value, min=0, max=99999, required=false, placeholder='') %}
 <input type="number" name="{{ field }}" value="{{ value }}" min="{{ min }}" max="{{ max }}"
-       aria-label="{{ label }}" inputmode="numeric"{% if required %} required{% endif %}>
+       aria-label="{{ label }}" inputmode="numeric"{% if required %} required{% endif %}{% if placeholder != '' %} placeholder="{{ placeholder }}"{% endif %}>
 {% endmacro %}
 
-{% macro summary_table(title, values, prefix='', editing=false) %}
+{% macro summary_table(title, values, prefix='', editing=false, placeholder='') %}
 <div class="attendance-table" tabindex="0" role="region" aria-label="{{ title }}">
   <table>
     <caption><span>{{ title }}</span></caption>
@@ -32,7 +32,7 @@
         {% for label in absence_labels %}
         <td>
           {% if editing %}
-            {{ number_field(prefix ~ label, title ~ ' ' ~ label, values.get(prefix ~ label, '')) }}
+            {{ number_field(prefix ~ label, title ~ ' ' ~ label, values.get(prefix ~ label, ''), placeholder=placeholder) }}
           {% else %}
             {{ values.get(label, '—') }}
           {% endif %}
@@ -81,7 +81,10 @@
 </div>
 <p class="attendance-policy">PS：一學期內，若請假超過全學期上課總時數三分之一者，予以勒令休學辦理。</p>
 {{ daily_grid(daily) }}
-{{ summary_table('一般缺曠合計', row, editing=editing) }}
+{# 12-03 使用者：「這裡怎麼填入？合計都空的」。由逐日明細算出來的合計，沒有的假別原本留空白，看起來像沒算到；
+   改成淡色顯示 0（只是提示，不會多存資料），並在下面說明哪些格子本來就要對照學校畫面自己填。 #}
+{{ summary_table('一般缺曠合計', row, editing=editing, placeholder=('0' if derived|default(false) else '')) }}
+{% if editing and derived|default(false) %}<p class="small muted attendance-derived-hint" data-attendance-derived-hint data-no-tip>上面這一列已經依逐日明細算好：有數字的是這學期實際的節數，淡色的 0 表示這學期沒有，不用填。「應上課 1/3 總時數」「至今缺課總時數」和下面「實習、調補課及其他請假」逐日明細裡沒有，學校畫面有才填，沒有就留空。</p>{% endif %}
 {{ summary_table('實習、調補課及其他請假', row if editing else row.get('exception_totals', {}), 'exception_', editing) }}
 {% endmacro %}
 

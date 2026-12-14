@@ -63,3 +63,22 @@ def test_invalid_date_still_only_preview(tmp_path):
     html = client.post(URL, data={"pasted_table": MULTI + "114/02/30\t\t病假\t\t\n"}).get_data(as_text=True)
     assert "/student/attendance-records/confirm" not in html
     assert "日期無效" in html
+
+
+def test_derived_totals_show_light_zero_and_explain_what_to_fill(tmp_path):
+    """12-03 使用者：「這裡怎麼填入？合計都空的」。算出來沒有的假別淡色顯示 0（只是提示），並說明哪些格子要自己填。"""
+    app = records_app(tmp_path)
+    client = app.test_client()
+    login(client)
+    html = client.post(URL, data={"pasted_table": MULTI}).get_data(as_text=True)
+    assert html.count("data-attendance-derived-hint data-no-tip") == 2  # 每個學期一段說明；data-no-tip：留在表格下面，不被自動收進標題的「?」
+    assert 'name="事假" value=""' in html and 'placeholder="0"' in html  # 沒有的假別：值仍是空的，只多一個淡色的 0
+    assert 'name="exception_事假" value="" min="0" max="99999"\n       aria-label="實習、調補課及其他請假 事假" inputmode="numeric">' in html.replace("\r\n", "\n")  # 實習那一列不放 0
+    confirm = {"school_year": ["113", "114"], "semester": ["1", "2"], "病假": ["1", ""], "曠課": ["2", ""],
+               "遲到": ["", "1"], "事假": ["", "1"]}
+    for label in attendance_import.FORM_LABELS:
+        confirm.setdefault(label, ["", ""])
+    assert client.post(URL + "/confirm", data=confirm).status_code == 302
+    with app.app_context():
+        first = AttendanceSummary.query.filter_by(school_year=113, semester=1).one()
+        assert first.totals == {"病假": 1, "曠課": 2}   # 淡色的 0 沒有被存進去
