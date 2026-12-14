@@ -11,6 +11,17 @@
       return false;
     });
     var targets = links.map(function (link) { return document.getElementById(link.getAttribute("href").slice(1)); });
+    // 12-14 地圖找學校：data-jump-hide-hidden＝目標這時候看不到（被地區按鈕篩掉）就把那一顆收起來，篩回來再出現
+    var hideHidden = bar.hasAttribute("data-jump-hide-hidden");
+    function shown(target) { return !!target && target.getClientRects().length > 0; }
+    // data-jump-first="選擇器"：目標改成符合選擇器、目前看得到的第一個（同一區的第一所被篩掉時，跳到下一所）
+    function live(i) {
+      var selector = links[i].getAttribute("data-jump-first");
+      if (!selector) return targets[i];
+      var all = document.querySelectorAll(selector);
+      for (var k = 0; k < all.length; k++) if (shown(all[k])) return all[k];
+      return targets[i];
+    }
     function mark(index) {
       links.forEach(function (link, i) {
         if (i === index) link.setAttribute("aria-current", "true"); else link.removeAttribute("aria-current");
@@ -18,9 +29,10 @@
     }
     links.forEach(function (link, i) {
       link.addEventListener("click", function (event) {
-        if (!targets[i]) return;
+        var target = live(i);
+        if (!target) return;
         event.preventDefault();
-        targets[i].scrollIntoView({block: "start", behavior: "instant"});
+        target.scrollIntoView({block: "start", behavior: "instant"});
         history.replaceState(null, "", link.getAttribute("href"));
         mark(i);
         pinned = i;
@@ -31,13 +43,18 @@
     function measure() {
       ticking = false;
       var line = bar.getBoundingClientRect().bottom + 40, best = 0;
-      targets.forEach(function (target, i) { if (target && target.getBoundingClientRect().top <= line) best = i; });
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) best = targets.length - 1;
+      if (hideHidden) links.forEach(function (link, i) { link.hidden = !shown(live(i)); });
+      links.forEach(function (link, i) { var target = live(i); if (shown(target) && target.getBoundingClientRect().top <= line) best = i; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+        best = targets.length - 1;
+        while (hideHidden && best > 0 && !shown(live(best))) best--;  // 最後一顆被收起來時，亮看得到的最後一顆
+      }
       // 剛點的那一顆：兩區並排（例如左邊細項、右邊下一步）時，不要被捲動判斷改掉
       if (pinned >= 0) { best = pinned; pinned = -1; }
       mark(best);
     }
     window.addEventListener("scroll", function () { if (!ticking) { ticking = true; window.setTimeout(measure, 80); } }, {passive: true});
+    if (hideHidden) document.addEventListener("click", function () { window.setTimeout(measure, 120); });
     measure();
   });
 })();

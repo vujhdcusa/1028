@@ -18,3 +18,7 @@
 @media print { .section-jumpbar { display: none !important; } }
 /* 跳過去時，標題停在頂端列＋切換鈕下面 */
 [data-jump-target] { scroll-margin-top: 140px; }
+.section-jumpbar a[hidden] { display: none; }
+.section-jumpbar ~ .school-map .school-list__item { scroll-margin-top: 140px; }
+/* 12-14 地圖找學校：左邊黏住的地圖往下讓一格，不要被切換鈕蓋住 */
+@media (min-width: 700px) { .section-jumpbar ~ .school-map .school-map__figure:not(.is-full) { top: 140px; } }

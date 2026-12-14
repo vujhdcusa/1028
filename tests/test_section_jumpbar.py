@@ -31,3 +31,30 @@ def test_targets_matching_schedule_pages_have_jumpbar(tmp_path):
     schedule = client.get("/student/schedule").get_data(as_text=True)
     assert "跳到我的校系時程 ↓" not in schedule
     assert '<details class="match-cards mb-1" open' in open("app/templates/student_matching.html", encoding="utf-8").read()
+
+
+def test_map_page_has_region_jumpbar(tmp_path):
+    """12-14 使用者：地圖找學校約 7 個畫面高 → 頂端切換鈕，點地區跳到那一區第一所；被篩掉的地區那顆收起來。假資料，僅為測試資料。"""
+    from app.extensions import db
+    from app.models import SystemSetting
+    from tests import test_school_directory as sd
+
+    app = next(sd.app.__wrapped__(tmp_path))
+    with app.app_context():
+        db.session.add(SystemSetting(key="show_new_layout", value="1"))
+        db.session.commit()
+    client = sd.login(app, "stu")
+    page = client.get("/student/targets?view=map").get_data(as_text=True)
+    bar = page.split("data-section-jumpbar", 1)[1].split("</nav>", 1)[0]
+    assert "data-jump-hide-hidden" in bar
+    targets = re.findall(r'href="#([\w-]+)"', bar)
+    assert targets[:2] == ["target-explorer-title", "school-map-title"] and len(targets) >= 4
+    for target in targets:
+        assert re.search(r'id="%s" data-jump-target' % target, page), target
+    # 每個地區的那一顆，指到清單裡同一區的第一所
+    for index, region in re.findall(r'href="#school-region-(\d+)" data-jump-first=\'[^\']*data-region="([^"]+)"', bar):
+        assert '<li class="school-list__item" data-region="%s" id="school-region-%s"' % (region, index) in page
+    script = open("app/static/js/section-jumpbar.js", encoding="utf-8").read()
+    assert "data-jump-first" in script and "data-jump-hide-hidden" in script
+    # 二技、插大清單頁不放這一列（它們有自己的三顆）
+    assert "data-jump-hide-hidden" not in client.get("/student/targets?track=twotech").get_data(as_text=True)

@@ -17,6 +17,15 @@
 {% set own_filter = (filter_values or {}).get("ownership", "") %}
 {% set own_args = dict(base_args) %}{% set _ = own_args.pop("ownership", None) %}
 {% set own_kinds = ownership_kinds if ownership_kinds is defined else [] %}
+{# 12-14 使用者：地圖找學校整頁約 7 個畫面高（30 所學校一路排下去），頂端黏一列切換鈕，點地區直接跳到那一區的第一所（data-jump-first＝那一區目前看得到的第一所，篩選後第一所可能換人）。
+   js/section-jumpbar.js；data-jump-hide-hidden＝用下面的地區按鈕篩掉的地區，那一顆先收起來。只有新版「地圖找學校」獨立頁才放。 #}
+{% if explorer_mode is defined and explorer_mode == "map" and not school_card %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
+<nav class="section-jumpbar" data-section-jumpbar data-jump-hide-hidden aria-label="跳到這頁的哪一區">
+  <a href="#target-explorer-title">篩選</a><a href="#school-map-title">地圖</a>{% for region in regions %}{% if region_counts[region] %}<a href="#school-region-{{ loop.index }}" data-jump-first='.school-list__item[data-region="{{ region }}"]'>{{ region }}</a>{% endif %}{% endfor %}
+</nav>
+<script src="{{ url_for('static', filename='js/section-jumpbar.js') }}" defer></script>
+{% endif %}
 <section data-feature-id="student-targets-map" class="school-map" aria-labelledby="school-map-title" data-school-map data-schedule-url="{{ url_for('student.schedule') }}">
   <div class="school-map__figure" data-map-figure>
     {# 2026-11-16 使用者要求：地圖可放大縮小、拖曳、完整檢視。沒有 JavaScript 時工具列不顯示，地圖照舊用連結操作。 #}
@@ -60,7 +69,7 @@
   </div>
 
   <div class="school-map__side">
-    <h2 id="school-map-title">依地區找學校</h2>
+    <h2 id="school-map-title" data-jump-target>依地區找學校</h2>
     <p class="small muted">點地圖上的圓點，或用下面的按鈕選地區、選學校。</p>
     <div class="school-map__regions" role="group" aria-label="地區">
       <a data-feature-id="student-targets-region" class="button button--small {{ 'button--line' if region_filter else '' }}" data-region-button=""
@@ -130,7 +139,7 @@
       <h3 id="school-list-title"><span data-list-region>{{ region_filter or "全部地區" }}</span>的{{ "插大" if track == "transfer" else "二技" }}學校（<span data-list-count>{{ map_points|selectattr("region", "equalto", region_filter)|list|length if region_filter else map_points|length }}</span> 所）</h3>
       <ul class="school-list__items">
         {% for point in map_points %}
-        <li class="school-list__item" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} hidden{% endif %}>
+        <li class="school-list__item" data-region="{{ point.region }}"{% if loop.changed(point.region) and point.region in regions %} id="school-region-{{ regions.index(point.region) + 1 }}" data-jump-target{% endif %} data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} hidden{% endif %}>
           <div class="school-list__head">
             <a class="school-list__name" data-school-link="{{ point.school.name }}" href="{{ url_for('student.target_list', school=point.school.name, region=point.region, **base_args) }}#school-card">{{ point.school.name }}</a>
             <span class="muted small">{{ point.region }} · {{ point.school.city }} · {{ point.programs|length }} 個校系</span>
