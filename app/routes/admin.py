@@ -1676,6 +1676,21 @@ def agent_skill_file(slug):
     return current_app.response_class(agent_skills.source(slug), mimetype="text/plain; charset=utf-8")
 
 
+# ┌ 頁面：Agent 組織圖（函式名 agent_org_page）
+# │ 網址：GET /admin/agent/org；誰能用：管理員
+# │ 畫面檔：app/templates/admin_agent_org.html
+# │ 主要規則在：app/services/agent_org.py 的 chart()（內容直接讀 app/agent_skills/ 的 SKILL.md）
+# 功能 A-07 升學管道與簡章 Agent｜程式（Agent 組織圖）
+@admin_bp.get("/admin/agent/org")
+@role_required("admin")
+def agent_org_page():
+    from app.services import agent_org
+    channels = _channel_agents_view()
+    # 顯示畫面：app/templates/admin_agent_org.html
+    return render_template("admin_agent_org.html", user=get_current_user(), chart=agent_org.chart(channels["cards"]),
+                           year=channels["year"])
+
+
 def _published_program_years():
     """「① 手動建立」卡片：目前有哪些學年度的正式校系（11-26：原本寫死 115）。"""
     from app.models import AdmissionProgram

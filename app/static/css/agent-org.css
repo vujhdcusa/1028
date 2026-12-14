@@ -1,0 +1,42 @@
+/* Agent 組織圖（/admin/agent/org，2026-12-14）：左邊組織圖、右邊定義。
+   顏色、字級、圓角都用 design-system.css 的變數；卡片本身是按鈕，沿用 .tag、.table、.work-panel。 */
+
+.org-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.org-layout > * { min-width: 0; }
+.org-details { position: sticky; top: var(--space-4); }
+
+.org-tier { margin: var(--space-4) 0 var(--space-2); font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
+.org-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.org-row--5 { grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr)); }
+.org-row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.org-node { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
+  min-height: 64px; padding: var(--space-2); background: var(--sheet); color: var(--ink); border: 1.5px solid var(--line);
+  border-radius: var(--radius); font: inherit; font-size: var(--fs-sm); line-height: 1.4; text-align: center; cursor: pointer; }
+.org-node b { font-weight: 500; overflow-wrap: anywhere; }
+.org-node:hover { border-color: var(--ink-soft); }
+.org-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.org-node[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.org-node[data-org-linked] { background: var(--accent-soft); border-color: var(--accent); }
+
+.org-fixed { margin: 0; padding: var(--space-2) var(--space-3); background: var(--paper-deep); border-radius: var(--radius);
+  text-align: center; font-size: var(--fs-sm); }
+.org-fixed--end { margin-top: var(--space-4); }
+.org-fixed a { margin-left: var(--space-2); }
+
+.org-detail h2 { margin-top: 0; }
+.org-table th { width: 6.5em; text-align: left; vertical-align: top; white-space: nowrap; }
+.org-table td { overflow-wrap: anywhere; }
+.org-table code { font-family: var(--font-mono); font-size: var(--fs-xs); }
+.org-jump { margin: 0 var(--space-1) var(--space-1) 0; }
+.org-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+/* 沒有 JavaScript 時每個 Agent 的定義都列出來；有的話只留選到的那一個 */
+[data-org-ready] .org-detail:not([data-org-current]) { display: none; }
+
+@media (max-width: 900px) {
+  .org-layout { grid-template-columns: minmax(0, 1fr); }
+  .org-details { position: static; }
+}
+@media (max-width: 560px) {
+  .org-row--3 { grid-template-columns: minmax(0, 1fr); }
+}

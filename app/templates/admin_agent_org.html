@@ -1,0 +1,83 @@
+{# 功能 A-07 升學管道與簡章 Agent｜畫面（Agent 組織圖）
+   誰會看到：系統管理員
+   網址：/admin/agent/org
+   程式在：app/routes/admin.py 的 agent_org_page()；圖上的資料由 app/services/agent_org.py 的 chart() 整理
+   內容從哪裡來：每個 Agent 的說明與「定義」表，直接讀 app/agent_skills/<名稱>/SKILL.md，這裡沒有另外抄一份
+   現場要改的話：
+   ・改某個 Agent 的說明 → 改它的 SKILL.md「## 定義」那張表，存檔後重新整理就會變
+   ・改畫面上其他的字 → 直接改下面 HTML 裡的中文；{{ }}、{% %} 裡的英文不要動
+   ・改排版、顏色 → app/static/css/agent-org.css
+   ・點一張卡換右邊的內容 → app/static/js/agent-org.js -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-agent-org" %}
+
+{% block title %}Agent 組織圖｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "Agent 組織圖") }}{% endblock %}
+
+{% macro card(node) %}
+<button class="org-node" type="button" data-org-node="{{ node.slug }}" data-org-uses="{{ (node.uses + node.used_by)|join(' ') }}" aria-pressed="false" aria-controls="org-detail-{{ node.slug }}">
+  <b>{{ node.label }}</b>
+  {% if node.waiting %}<span class="tag tag--warn">待核准 {{ node.waiting }}</span>{% endif %}
+  {% if node.group == "forms" and node.forms_waiting %}<span class="tag tag--warn">待核准 {{ node.forms_waiting }}</span>{% endif %}
+</button>
+{% endmacro %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/agent-org.css') }}">
+<section class="work-shell" data-work-role="admin" data-agent-org>
+  <header class="work-heading">
+    <div><h1>Agent 組織圖</h1>
+      <p>系統裡查招生簡章的 Agent 各自負責什麼、誰會用到誰。內容直接讀每個 Agent 的技能檔，技能檔改了這裡跟著變。點一張卡，右邊看它的定義。</p></div>
+  </header>
+
+  <div class="org-layout">
+    <section class="work-panel org-chart" aria-label="組織圖">
+      <p class="org-fixed">管理員按「開始查」（{{ year }} 學年度）</p>
+
+      <h2 class="org-tier">招生管道 Agent：一個管道一個</h2>
+      <div class="org-row org-row--5">{% for node in chart.channels %}{{ card(node) }}{% endfor %}</div>
+
+      <h2 class="org-tier">共用技能：招生管道 Agent 會拿來用</h2>
+      <div class="org-row org-row--3">{% for node in chart.shared %}{{ card(node) }}{% endfor %}</div>
+
+      <h2 class="org-tier">簡章找到之後</h2>
+      <div class="org-row">{{ card(chart.forms) }}</div>
+
+      <p class="org-fixed org-fixed--end"><b>管理員核准後才生效</b>
+        {% if chart.waiting or chart.forms_waiting %}：現在有 {{ chart.waiting }} 個校系、{{ chart.forms_waiting }} 筆指定表件在等你核准{% else %}：現在沒有等核准的資料{% endif %}
+        <a href="{{ url_for('admin.agent_home') }}#channel-agents">去核准</a></p>
+      <p class="small muted">AI 讀到的結果一律先存成候選，學生看不到；每個 Agent 的規則裡也寫了什麼情況寧可留空。</p>
+    </section>
+
+    <div class="org-details" data-org-details>
+      <p class="work-panel org-hint" data-org-hint hidden>點左邊任何一張卡，這裡會出現它的定義。</p>
+      {% for slug, node in chart.nodes.items() %}
+      <section class="work-panel org-detail" id="org-detail-{{ slug }}" data-org-detail="{{ slug }}" aria-label="{{ node.label }}的定義">
+        <h2>{{ node.label }}</h2>
+        <p>{{ node.description }}</p>
+        <div class="table-wrap"><table class="table org-table">
+          <tbody>
+            {% for name, parts in node.definition %}
+            <tr><th scope="row">{{ name }}</th><td>{% for text, is_code in parts %}{% if is_code %}<code>{{ text }}</code>{% else %}{{ text }}{% endif %}{% endfor %}</td></tr>
+            {% endfor %}
+            <tr><th scope="row">怎麼啟動</th><td>{{ node.how }}</td></tr>
+            {% if node.uses %}<tr><th scope="row">會用到</th><td>{% for other in node.uses %}<button class="button button--line org-jump" type="button" data-org-jump="{{ other }}">{{ chart.nodes[other].label }}</button>{% endfor %}</td></tr>{% endif %}
+            {% if node.used_by %}<tr><th scope="row">誰會用它</th><td>{% for other in node.used_by %}<button class="button button--line org-jump" type="button" data-org-jump="{{ other }}">{{ chart.nodes[other].label }}</button>{% endfor %}</td></tr>{% endif %}
+          </tbody>
+        </table></div>
+        <p class="org-links">
+          <a href="{{ url_for('admin.agent_skill_file', slug=slug) }}" target="_blank" rel="noopener">看技能檔原文</a>
+          {% if node.channel %}<a href="{{ url_for('admin.agent_home', channel=node.channel) }}#channel-agents">去這個 Agent 的執行頁</a>{% endif %}
+          {% if node.group == "forms" %}<a href="{{ url_for('admin.agent_home') }}#channel-agents">去執行頁</a>{% endif %}
+        </p>
+        <p class="small muted">技能檔位置：{{ node.path }}</p>
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+<!-- agent-org end -->
+<script src="{{ url_for('static', filename='js/agent-org.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,107 @@
+"""Agent 組織圖（/admin/agent/org）：內容從技能檔讀、連線照程式實際的呼叫、只有管理員能看。"""
+import re
+from pathlib import Path
+
+import pytest
+
+from app import create_app
+from app.extensions import db
+from app.models import User
+from app.services import agent_org, agent_skills
+from app.services.admission_channel_agents import CHANNELS
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture()
+def app(tmp_path):
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True, "WTF_CSRF_ENABLED": False,
+                      "TWO_FACTOR_REQUIRED": False, "ADMIN_TWO_FACTOR_REQUIRED": False,
+                      "UPLOAD_FOLDER": str(tmp_path)})
+    with app.app_context():
+        db.create_all()
+        for username, role in (("adm", "admin"), ("sta", "staff"), ("tea", "teacher"), ("113534903", "student")):
+            user = User(username=username, display_name=f"合成{username}", role=role)
+            user.set_password("pw")
+            db.session.add(user)
+        db.session.commit()
+    return app
+
+
+def login(client, username):
+    return client.post("/login", data={"username": username, "password": "pw"})
+
+
+def test_chart_covers_every_skill_file():
+    chart = agent_org.chart()
+    assert sorted(chart["nodes"]) == agent_skills.slugs()
+    assert [node["channel"] for node in chart["channels"]] == list(CHANNELS)
+
+
+def test_definition_comes_from_skill_file():
+    for slug in agent_skills.slugs():
+        rows = agent_org.definition(slug)
+        assert [name for name, _parts in rows] == ["負責什麼", "輸入", "用到的工具", "輸出", "什麼情況留空"], slug
+        source = agent_skills.source(slug)
+        for _name, parts in rows:
+            for text, _is_code in parts:
+                assert text in source
+
+
+def test_code_names_are_marked():
+    tools = dict(agent_org.definition("find-brochure"))["用到的工具"]
+    assert ("search_web", True) in tools
+    assert all("`" not in text for text, _is_code in tools)
+
+
+def test_lines_match_real_calls():
+    """圖上畫的線，程式裡要真的有那個呼叫；程式改了這裡會提醒要改圖。"""
+    for slug, path in agent_org.CALLED_FROM.items():
+        code = (ROOT / path).read_text(encoding="utf-8")
+        assert f'agent_skills.instructions("{slug}"' in code, f"{path} 沒有讀 {slug}"
+    channel_code = (ROOT / "app/services/admission_channel_agents.py").read_text(encoding="utf-8")
+    assert 'agent_skills.instructions(CHANNELS[channel]["skill"])' in channel_code
+    chart = agent_org.chart()
+    for node in chart["channels"]:
+        assert node["uses"] == ["find-brochure", "read-brochure-rules"]
+    assert len(chart["nodes"]["find-brochure"]["used_by"]) == len(CHANNELS)
+    assert chart["nodes"]["read-total-scoring"]["used_by"] == []
+    assert (ROOT / "scripts/fill_scores_local.py").exists()
+
+
+def test_waiting_counts_come_from_cards():
+    cards = [{"key": "day", "waiting": 3, "forms_waiting": 2}, {"key": "night", "waiting": 4, "forms_waiting": 0}]
+    chart = agent_org.chart(cards)
+    assert chart["waiting"] == 7 and chart["forms_waiting"] == 2
+    assert chart["nodes"]["day-two-year-agent"]["waiting"] == 3
+
+
+def test_page_shows_every_agent(app):
+    client = app.test_client()
+    login(client, "adm")
+    response = client.get("/admin/agent/org")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    for slug in agent_skills.slugs():
+        assert f'data-org-node="{slug}"' in html and f'data-org-detail="{slug}"' in html
+        assert f"/admin/agent/skills/{slug}" in html
+    for config in CHANNELS.values():
+        assert config["label"] in html
+    assert "管理員核准後才生效" in html
+    page = html.split("data-agent-org", 1)[1].split("<!-- agent-org end -->", 1)[0]
+    assert "<details" not in page  # 使用者規定：不用摺疊一層包一層
+    assert len(re.findall(r'data-org-detail="', html)) == len(agent_skills.slugs())
+
+
+def test_page_is_admin_only(app):
+    for username in ("sta", "tea", "113534903"):
+        client = app.test_client()
+        login(client, username)
+        assert client.get("/admin/agent/org").status_code in (302, 403)
+
+
+def test_sidebar_has_org_chart(app):
+    client = app.test_client()
+    login(client, "adm")
+    html = client.get("/admin/agent/org").get_data(as_text=True)
+    assert "Agent 組織圖" in html and 'href="/admin/agent/org"' in html

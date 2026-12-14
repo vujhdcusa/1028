@@ -279,6 +279,7 @@ def staff_nav_groups(user):
                 ("AI 模型設定", url_for("admin.ai_models_page"), "spark"),
                 ("小助手", url_for("admin.ai_assistant_page"), "spark"),
                 ("升學管道與簡章 Agent", url_for("admin.agent_home"), "spark"),
+                ("Agent 組織圖", url_for("admin.agent_org_page"), "spark"),
                 ("資管科最新活動 Agent", url_for("admin.im_news_page"), "spark"),
             ] + _optional("AI 執行紀錄與額度", "admin.ai_runs_page", "spark")),
             ("帳號與角色", "user", [
