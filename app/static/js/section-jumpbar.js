@@ -55,6 +55,8 @@
     }
     window.addEventListener("scroll", function () { if (!ticking) { ticking = true; window.setTimeout(measure, 80); } }, {passive: true});
     if (hideHidden) document.addEventListener("click", function () { window.setTimeout(measure, 120); });
+    // 手機「一次先顯示 10 所」和篩選比這支程式晚執行：整頁載入完再算一次，不然點不到的地區會先留在列上
+    if (hideHidden) window.addEventListener("load", function () { window.setTimeout(measure, 120); });
     measure();
   });
 })();

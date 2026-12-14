@@ -56,6 +56,7 @@ def test_map_page_has_region_jumpbar(tmp_path):
         assert '<li class="school-list__item" data-region="%s" id="school-region-%s"' % (region, index) in page
     script = open("app/static/js/section-jumpbar.js", encoding="utf-8").read()
     assert "data-jump-first" in script and "data-jump-hide-hidden" in script
+    assert 'if (hideHidden) window.addEventListener("load"' in script  # 清單收成 10 所之後要再算一次，點不到的地區不能留在列上
     # 二技、插大清單頁不放這一列（它們有自己的三顆）
     assert "data-jump-hide-hidden" not in client.get("/student/targets?track=twotech").get_data(as_text=True)
 
