@@ -91,7 +91,9 @@ def test_page_shows_every_agent(app):
     assert "管理員核准後才生效" in html
     page = html.split("data-agent-org", 1)[1].split("<!-- agent-org end -->", 1)[0]
     assert "<details" not in page  # 使用者規定：不用摺疊一層包一層
-    assert len(re.findall(r'data-org-detail="', html)) == len(agent_skills.slugs())
+    with app.app_context():
+        people = agent_org.team()["people"]
+    assert len(re.findall(r'data-org-detail="', html)) == len(people)
 
 
 def test_page_is_admin_only(app):
@@ -117,16 +119,23 @@ def test_shared_heading_matches_who_uses_them(app):
     assert "前兩份招生管道 Agent 會用，第三份由本機指令使用" in html
 
 
-def test_phone_detail_title_not_under_header(app, browser):  # noqa: F811
-    """手機點一張卡會捲到定義，標題要在頂端列下面，不能被蓋住。"""
+def test_phone_popup_title_is_visible(app, browser):  # noqa: F811
+    """手機點一張卡會跳出視窗，標題要看得到，不能被頂端列蓋住。"""
     client = app.test_client()
     login(client, "adm")
     with open_page(browser, client, "/admin/agent/org") as page:
         page.click('[data-org-node="find-brochure"]')
-        page.wait_for_timeout(1200)
         covered = page.evaluate("""() => {
-            const box = document.querySelector('[data-org-current] h2').getBoundingClientRect();
+            const box = document.querySelector('dialog[open] h2').getBoundingClientRect();
             const top = document.elementFromPoint(box.left + 10, box.top + box.height / 2);
-            return !top || !top.closest('[data-org-current]') || box.top < 0;
+            return !top || !top.closest('dialog[open]') || box.top < 0;
         }""")
         assert not covered
+
+
+def test_ai_off_notice_stays_on_page(app, browser):  # noqa: F811
+    """AI 沒開時的提醒要留在畫面上，不能被共用程式收進標題旁的「?」。"""
+    client = app.test_client()
+    login(client, "adm")
+    with open_page(browser, client, "/admin/agent/org") as page:
+        assert "AI 現在沒有開啟" in page.inner_text("body")

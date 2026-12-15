@@ -68,3 +68,72 @@ def chart(cards=()):
             nodes[slug]["used_by"].append(node["slug"])
     return {"channels": channels, "shared": shared, "forms": forms, "nodes": nodes,
             "waiting": sum(node["waiting"] for node in channels), "forms_waiting": forms["forms_waiting"]}
+
+
+# ---------- 整張圖：系統裡所有會用到 AI 的小助手 ----------
+# 左邊「外勤」＝管理員可以派出去查；右邊「內勤」＝學生、導師按了才會動，不能由管理員代為執行。
+# 內勤的內容直接讀 ai_catalog.ITEMS（那份清單有測試保證程式裡每個 AI 呼叫都登記了），這裡只補圖上放得下的短名字。
+FIELD_INFO = {
+    "agent-patrol": {"description": "定期到各校公開的招生網頁看有沒有更新，有變就把差異整理給你。", "page": "admin.agent_home",
+                     "rows": [("負責什麼", "檢查系統裡登記的官方來源，有更新就比對差異、擷取成候選。"),
+                              ("什麼時候會動", "你在這裡派，或照 Agent 頁設定的間隔自動查。"),
+                              ("會不會用 AI", "會。AI 不能用時改走固定流程。"),
+                              ("查到之後", "都是候選，你核准後學生才看得到。")]},
+    "curriculum-agent": {"description": "到資管科網頁抓各入學年度的課程規劃表，有新版就列成候選。", "page": "admin.curriculum_home",
+                         "rows": [("負責什麼", "比對每個入學年度的科目與學分有沒有改。"),
+                                  ("什麼時候會動", "你在這裡派，或在「修業科目表」頁按檢查。"),
+                                  ("會不會用 AI", "不會，用固定程式讀 PDF，不花 AI 額度。"),
+                                  ("查到之後", "存成候選版本，你核准後才換掉現在用的科目表。")]},
+    "form-source-agent": {"description": "到學校官網與資管科官網找表單，新的或有更新的抓回來。", "page": None,
+                          "rows": [("負責什麼", "更新「表單下載區」的檔案。"),
+                                   ("什麼時候會動", "你在這裡派，或科辦在「表單管理」頁按更新。"),
+                                   ("會不會用 AI", "不會，不花 AI 額度。"),
+                                   ("查到之後", "新表單等科辦核准後才會公開；已核准的表單有新檔就加一版。")]},
+}
+SHORT_NAMES = {
+    "autobiography_draft": "自傳草稿", "autobiography_assistant": "自傳改寫", "assistant_chat": "右下角聊天",
+    "record_summary": "實習摘要", "project_analyze": "專題分析", "award_classify": "獎懲分類",
+    "graduation_policy": "畢業規定", "internship_resume_bio": "實習履歷", "student_agent": "升學規劃",
+    "teacher_summary": "班級摘要", "term_review": "學期檢視", "staff_rules_search": "規定查詢", "security_check": "資安檢查",
+}
+# 這兩項在左邊已經拆成一個一個 Agent，不再重複畫
+IN_FIELD = ("admission_agent", "agent_patrol")
+
+
+def _desk(item):
+    from app.services import ai_catalog
+    return {"key": item["key"], "label": SHORT_NAMES.get(item["key"], item["name"]), "title": item["name"], "dispatch": False,
+            "description": "", "page": "admin.ai_overview", "on": ai_catalog.enabled(item["key"]), "rows": [
+                ("在哪裡", item["where"]), ("會讀什麼", item["reads"]), ("結果怎麼存", item["saves"]), ("開關", item["switch"]),
+                ("為什麼不能派", "要學生、導師或科辦自己按了才會動；它讀的是個人資料，管理員不能代替他們執行。"
+                 if item["key"] != "security_check" else "打開「資安檢查」頁就會執行，不用派。")]}
+
+
+def team(cards=()):
+    """照公司組織圖排：系統管理員在中間，左右各一位主管，各帶兩欄。"""
+    from app.services import agent_dispatch, ai_catalog
+    base = chart(cards)
+    nodes = {slug: {**node, "key": slug, "dispatch": slug in agent_dispatch.AGENTS} for slug, node in base["nodes"].items()}
+    for key, info in FIELD_INFO.items():
+        nodes[key] = {"key": key, "label": agent_dispatch.AGENTS[key]["label"], "title": agent_dispatch.AGENTS[key]["label"],
+                      "dispatch": True, "waiting": 0, "forms_waiting": 0, **info}
+    for item in ai_catalog.ITEMS:
+        if item["key"] not in IN_FIELD:
+            nodes[item["key"]] = _desk(item)
+    for key, node in nodes.items():
+        node["ai"] = agent_dispatch.AGENTS[key]["ai"] if node["dispatch"] else None
+        node["fields"] = agent_dispatch.AGENTS[key]["fields"] if node["dispatch"] else ()
+        node["condition"] = agent_dispatch.condition(key) if node["dispatch"] else {}
+        node["what"] = agent_dispatch.describe(key, node["condition"]) if node["dispatch"] else ""
+    by_group = {code: [item["key"] for item in ai_catalog.ITEMS if item["group"] == code and item["key"] not in IN_FIELD]
+                for code, _label in ai_catalog.GROUPS}
+    heads = [
+        {"code": "field", "label": "外勤主管", "note": "可以派出去查", "columns": [
+            {"code": "admission", "label": "招生簡章", "keys": [*(node["slug"] for node in base["channels"]), FORMS]},
+            {"code": "school", "label": "校務資料", "keys": list(FIELD_INFO)}]},
+        {"code": "desk", "label": "內勤主管", "note": "有人用才會動", "columns": [
+            {"code": "student", "label": "學生小助手", "keys": by_group["student"]},
+            {"code": "office", "label": "導師與行政", "keys": by_group["teacher"] + by_group["staff"] + by_group["admin"] + by_group["system"]}]},
+    ]
+    return {**base, "heads": heads, "people": nodes, "shared_keys": list(SHARED),
+            "dispatchable": list(agent_dispatch.AGENTS), "count": sum(len(c["keys"]) for h in heads for c in h["columns"])}
