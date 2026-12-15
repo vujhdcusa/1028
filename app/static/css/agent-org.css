@@ -1,7 +1,7 @@
 /* Agent 組織圖（/admin/agent/org，2026-12-14）：左邊組織圖、右邊定義。
    顏色、字級、圓角都用 design-system.css 的變數；卡片本身是按鈕，沿用 .tag、.table、.work-panel。 */
 
-.org-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.org-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: var(--space-4); align-items: start; }
 .org-layout > * { min-width: 0; }
 .org-details { position: sticky; top: var(--space-4); }
 
@@ -40,4 +40,82 @@
 }
 @media (max-width: 560px) {
   .org-row--3 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- 12-15 公司組織圖：管理員在中間，左右各一位主管，各帶兩欄 ---------- */
+.team { --peach: #f6b18c; --navy: #17335c; --wire: var(--muted); position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: var(--space-2); }
+.face { display: block; border-radius: 50%; }
+.face__bg { fill: var(--peach); }
+.face--boss .face__bg { fill: var(--navy); }
+.team__boss { position: absolute; z-index: 2; top: 0; left: 50%; transform: translateX(-50%); text-align: center; }
+.team__boss .face { width: 118px; height: 118px; }
+.team__boss b { display: block; margin-top: var(--space-1); }
+.team__half { position: relative; min-width: 0; }
+.team__head { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 14px; }
+.team__head .face { position: relative; z-index: 1; width: 88px; height: 88px; }
+/* 主管和管理員之間的橫線 */
+.team__head::before { content: ""; position: absolute; top: 58px; left: 50%; right: 0; border-top: 2px solid var(--wire); }
+.team__half:last-child .team__head::before { left: 0; right: 50%; }
+.team__ribbon { position: relative; z-index: 1; margin: -8px 0 0; padding: var(--space-1) var(--space-3); background: var(--navy); color: #fff; border-radius: var(--radius); text-align: center; line-height: 1.35; }
+.team__ribbon b, .team__ribbon span { display: block; }
+.team__ribbon span { font-size: var(--fs-xs); }
+.team__columns { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-5); }
+/* 主管往下分成兩欄的線 */
+.team__columns::before { content: ""; position: absolute; top: calc(var(--space-4) * -1); left: 25%; right: 25%; height: var(--space-4); border: 2px solid var(--wire); border-bottom: 0; }
+.team__columns::after { content: ""; position: absolute; top: calc(var(--space-5) * -1); left: 50%; height: var(--space-2); border-left: 2px solid var(--wire); }
+.team__column { min-width: 0; text-align: center; }
+.team__title { margin: 0; font-size: var(--fs-sm); line-height: 1.6; }
+.team__all { min-height: 44px; padding: 0 var(--space-2); background: none; border: 0; color: var(--accent); font: inherit; font-size: var(--fs-xs); text-decoration: underline; cursor: pointer; }
+.team__all[hidden] { display: none; }
+.team__people { margin: 0; padding: 0; list-style: none; }
+.team__half:last-child .team__people { margin-top: 44px; }  /* 左邊多一列「整組勾選」，右邊留一樣高才對得齊 */
+.person { position: relative; padding-bottom: var(--space-3); }
+/* 同一欄上下相連的線，藏在頭像後面 */
+.person:not(:last-child)::before { content: ""; position: absolute; top: 30px; bottom: -10px; left: 50%; border-left: 2px solid var(--line); }
+.person__card { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; padding: 2px; background: none; border: 0; color: var(--ink); font: inherit; font-size: var(--fs-sm); line-height: 1.35; cursor: pointer; }
+.person__card .face { width: 60px; height: 60px; outline: 3px solid transparent; outline-offset: 1px; }
+.person__card b, .person__note, .person__state { padding: 0 var(--space-1); background: var(--sheet); }
+.person__card b { font-weight: 500; overflow-wrap: anywhere; }
+.person__note, .person__state { font-size: var(--fs-xs); color: var(--warn); }
+.person__state:empty { display: none; }
+.person__card:hover .face { outline-color: var(--line); }
+.person__card[aria-pressed="true"] .face, .person__card[data-org-linked] .face { outline-color: var(--accent); }
+.person__card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
+.person__pick { position: absolute; z-index: 1; top: -8px; left: calc(50% - 58px); display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.person__pick input { width: 22px; height: 22px; margin: 0; color-scheme: light; accent-color: #2448c9; cursor: pointer; }  /* 深色外觀時也要看得到白色方框 */
+.person[data-state="running"] .face { outline-color: var(--warn); animation: org-pulse 1.2s ease-in-out infinite alternate; }
+.person[data-state="done"] .person__state { color: var(--ok); }
+.person[data-state="failed"] .person__state { color: var(--danger); }
+@keyframes org-pulse { to { outline-offset: 5px; } }
+@media (prefers-reduced-motion: reduce) { .person[data-state="running"] .face { animation: none; } }
+
+.org-bar { position: sticky; top: 76px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); }
+.org-bar__count { min-width: 9em; }
+.org-bar__year { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+.org-bar__year select { width: auto; min-height: 44px; }
+.org-details { top: 150px; max-height: calc(100vh - 170px); overflow-y: auto; }
+.org-progress { scroll-margin-top: 190px; margin-bottom: var(--space-4); }
+.org-progress__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.org-progress__head h2 { margin: 0; font-size: var(--fs-md); }
+.org-progress__list { margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.org-progress__list li { display: grid; grid-template-columns: 11em 5em minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.org-progress__note { overflow-wrap: anywhere; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .org-details { max-height: none; overflow: visible; }
+  .org-detail { scroll-margin-top: 10rem; }
+}
+@media (max-width: 560px) {
+  .org-bar { top: 64px; }
+  .org-bar__year { margin-left: 0; }
+  .team__boss .face { width: 76px; height: 76px; }
+  .team__boss b, .team__ribbon b { font-size: var(--fs-sm); }
+  .team__head { padding-top: 8px; }
+  .team__head .face { width: 60px; height: 60px; }
+  .team__head::before { top: 38px; }
+  .person__card { font-size: var(--fs-xs); }
+  .person__card .face { width: 48px; height: 48px; }
+  .person__pick { left: calc(50% - 46px); }
+  .org-progress__list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .org-progress__note { grid-column: 1 / -1; }
 }

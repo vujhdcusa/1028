@@ -91,7 +91,9 @@ def test_page_shows_every_agent(app):
     assert "管理員核准後才生效" in html
     page = html.split("data-agent-org", 1)[1].split("<!-- agent-org end -->", 1)[0]
     assert "<details" not in page  # 使用者規定：不用摺疊一層包一層
-    assert len(re.findall(r'data-org-detail="', html)) == len(agent_skills.slugs())
+    with app.app_context():
+        people = agent_org.team()["people"]
+    assert len(re.findall(r'data-org-detail="', html)) == len(people)
 
 
 def test_page_is_admin_only(app):

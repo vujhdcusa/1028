@@ -22,7 +22,7 @@ import json
 import re
 from urllib.parse import urlparse
 
-from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 
 from app.extensions import db
 from app.security import validate_upload_filename
@@ -1679,16 +1679,64 @@ def agent_skill_file(slug):
 # ┌ 頁面：Agent 組織圖（函式名 agent_org_page）
 # │ 網址：GET /admin/agent/org；誰能用：管理員
 # │ 畫面檔：app/templates/admin_agent_org.html
-# │ 主要規則在：app/services/agent_org.py 的 chart()（內容直接讀 app/agent_skills/ 的 SKILL.md）
+# │ 主要規則在：app/services/agent_org.py 的 team()（招生 Agent 讀 app/agent_skills/ 的 SKILL.md，其他小助手讀 ai_catalog.py）
 # 功能 A-07 升學管道與簡章 Agent｜程式（Agent 組織圖）
 @admin_bp.get("/admin/agent/org")
 @role_required("admin")
 def agent_org_page():
-    from app.services import agent_org
+    from app.services import agent_dispatch, agent_org
     channels = _channel_agents_view()
     # 顯示畫面：app/templates/admin_agent_org.html
-    return render_template("admin_agent_org.html", user=get_current_user(), chart=agent_org.chart(channels["cards"]),
-                           year=channels["year"])
+    return render_template("admin_agent_org.html", user=get_current_user(), chart=agent_org.team(channels["cards"]),
+                           year=channels["year"], years=channels["years"], ai_ready=ai_gateway_ready("admission_agent"),
+                           agents=agent_dispatch.AGENTS, dispatch=agent_dispatch.view(agent_dispatch.latest()),
+                           message=request.args.get("message"), error=request.args.get("error"))
+
+
+# ┌ 送出動作：把組織圖上勾到的 Agent 派去查，一個查完再換下一個（函式名 agent_org_dispatch）
+# │ 網址：POST /admin/agent/org/dispatch（agents 可以一個、幾個或全部；year 是學年度）；誰能用：管理員
+# │ 讀寫的資料表：AI 代理工作（AgentTask）、操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/agent_dispatch.py 的 start()
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
+@admin_bp.post("/admin/agent/org/dispatch")
+@role_required("admin")
+def agent_org_dispatch():
+    from app.services import agent_dispatch
+    keys, year, newest = request.form.getlist("agents"), request.form.get("year", type=int), _default_import_year()
+    if not keys or any(key not in agent_dispatch.AGENTS for key in keys):
+        return redirect(url_for("admin.agent_org_page", error="請先在圖上勾選要派的 Agent。"))
+    if year is None or not newest - 5 <= year <= newest:
+        return redirect(url_for("admin.agent_org_page", error="請選擇學年度。"))
+    if all(agent_dispatch.AGENTS[key]["ai"] for key in keys) and not ai_gateway_ready("admission_agent"):
+        return redirect(url_for("admin.agent_org_page", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
+    if agent_dispatch.start(get_current_user(), keys, year) is None:
+        return redirect(url_for("admin.agent_org_page", error="上一批還在查，等它做完再派。"))
+    return redirect(url_for("admin.agent_org_page", _anchor="org-progress"))
+
+
+# ┌ 送出動作：正在查的做完就停，後面的不查（函式名 agent_org_stop）
+# │ 網址：POST /admin/agent/org/stop；誰能用：管理員
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
+@admin_bp.post("/admin/agent/org/stop")
+@role_required("admin")
+def agent_org_stop():
+    from app.services import agent_dispatch
+    task = agent_dispatch.running()
+    if task:
+        agent_dispatch.stop(task)
+        audit_service.record(get_current_user(), "agent.dispatch_stop", "agent_task", task.id)
+        db.session.commit()
+    return redirect(url_for("admin.agent_org_page", _anchor="org-progress"))
+
+
+# ┌ 組織圖每隔幾秒來問一次派工進度（函式名 agent_org_status）
+# │ 網址：GET /admin/agent/org/status；誰能用：管理員
+# 功能 A-07 升學管道與簡章 Agent｜程式（派工進度）
+@admin_bp.get("/admin/agent/org/status")
+@role_required("admin")
+def agent_org_status():
+    from app.services import agent_dispatch
+    return jsonify(agent_dispatch.view(agent_dispatch.latest()) or {"running": False, "items": []})
 
 
 def _published_program_years():

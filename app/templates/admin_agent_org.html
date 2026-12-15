@@ -1,8 +1,8 @@
 {# 功能 A-07 升學管道與簡章 Agent｜畫面（Agent 組織圖）
    誰會看到：系統管理員
    網址：/admin/agent/org
-   程式在：app/routes/admin.py 的 agent_org_page()；圖上的資料由 app/services/agent_org.py 的 chart() 整理
-   內容從哪裡來：每個 Agent 的說明與「定義」表，直接讀 app/agent_skills/<名稱>/SKILL.md，這裡沒有另外抄一份
+   程式在：app/routes/admin.py 的 agent_org_page()；圖上的資料由 app/services/agent_org.py 的 team() 整理；派工在 app/services/agent_dispatch.py
+   內容從哪裡來：招生 Agent 直接讀 app/agent_skills/<名稱>/SKILL.md；學生、導師用的小助手讀 app/services/ai_catalog.py
    現場要改的話：
    ・改某個 Agent 的說明 → 改它的 SKILL.md「## 定義」那張表，存檔後重新整理就會變
    ・改畫面上其他的字 → 直接改下面 HTML 裡的中文；{{ }}、{% %} 裡的英文不要動
@@ -16,63 +16,122 @@
 
 {% block navigation %}{{ masthead(user, "Agent 組織圖") }}{% endblock %}
 
-{% macro card(node) %}
-<button class="org-node" type="button" data-org-node="{{ node.slug }}" data-org-uses="{{ (node.uses + node.used_by)|join(' ') }}" aria-pressed="false" aria-controls="org-detail-{{ node.slug }}">
-  <b>{{ node.label }}</b>
-  {% if node.waiting %}<span class="tag tag--warn">待核准 {{ node.waiting }}</span>{% endif %}
-  {% if node.group == "forms" and node.forms_waiting %}<span class="tag tag--warn">待核准 {{ node.forms_waiting }}</span>{% endif %}
-</button>
+{# 頭像：看編號換髮型和衣服顏色，只是裝飾，所以讀螢幕的軟體會跳過 #}
+{% macro avatar(kind, n=0) %}
+{% set hair = ["#3b2a20", "#a8653f", "#1f2430", "#7a4a2b"][n % 4] %}
+{% set coat = ["#22304d", "#7d5a9b", "#2f6f73", "#8a4b3a"][n % 4] %}
+<svg class="face face--{{ kind }}" viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+  <circle class="face__bg" cx="40" cy="40" r="40"/>
+  <path d="M14 74c2-16 12-22 26-22s24 6 26 22a40 40 0 0 1-52 0z" fill="{{ '#8b7e70' if kind == 'boss' else coat }}"/>
+  <path d="M33 52h14l-7 15z" fill="#fff"/><path d="m38 55h4l2 12-4 5-4-5z" fill="{{ '#1f2430' if kind == 'boss' else '#b4553c' }}"/>
+  {% if kind != "boss" and n % 2 %}<path d="M25 34c0-12 6-18 15-18s15 6 15 18v14H25z" fill="{{ hair }}"/>{% endif %}
+  <path d="M35 44h10v8l-5 4-5-4z" fill="#e9b48f"/>
+  <ellipse cx="40" cy="35" rx="11" ry="13" fill="#f7cfae"/>
+  {% if kind == "boss" %}<path d="M28 34c-2-12 4-18 12-18s14 6 12 18c-2-6-5-8-12-8s-10 2-12 8z" fill="#e6e9ee"/><path d="M34 41c2-2 10-2 12 0-3 2-9 2-12 0z" fill="#e6e9ee"/>
+  {% else %}<path d="M28 33c-1-11 4-16 12-16s13 5 12 16c-2-5-4-7-8-8-6 1-13 1-16 8z" fill="{{ hair }}"/>{% endif %}
+</svg>
+{% endmacro %}
+
+{% set states = {} %}
+{% if dispatch %}{% for item in dispatch["items"] %}{% set _ = states.update({item.key: item}) %}{% endfor %}{% endif %}
+
+{% macro person(node, n) %}
+{% set state = states.get(node.key) %}
+<li class="person"{% if state %} data-state="{{ state.state }}"{% endif %} data-person="{{ node.key }}">
+  <button class="person__card" type="button" data-org-node="{{ node.key }}" data-org-uses="{{ ((node.uses or []) + (node.used_by or []))|join(' ') }}" aria-pressed="false" aria-controls="org-detail-{{ node.key }}">
+    {{ avatar("agent", n) }}
+    <b>{{ node.label }}</b>
+    {% if node.waiting or (node.group == "forms" and node.forms_waiting) %}<span class="person__note">待核准 {{ node.waiting or node.forms_waiting }}</span>{% endif %}
+    {% if node.on is defined and not node.on %}<span class="person__note">已關閉</span>{% endif %}
+    <span class="person__state" data-person-state>{{ state.state_label if state else "" }}</span>
+  </button>
+  {% if node.dispatch %}<label class="person__pick"><input type="checkbox" name="agents" value="{{ node.key }}" form="org-dispatch" data-org-pick data-ai="{{ 1 if node.ai else 0 }}"><span class="visually-hidden">勾選{{ node.label }}</span></label>{% endif %}
+</li>
 {% endmacro %}
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-org.css') }}">
-<section class="work-shell" data-work-role="admin" data-agent-org>
+<section class="work-shell" data-work-role="admin" data-agent-org data-status-url="{{ url_for('admin.agent_org_status') }}"{% if dispatch and dispatch.running %} data-running{% endif %}>
   <header class="work-heading">
     <div><h1>Agent 組織圖</h1>
-      <p>系統裡查招生簡章的 Agent 各自負責什麼、誰會用到誰。內容直接讀每個 Agent 的技能檔，技能檔改了這裡跟著變。點一張卡，右邊看它的定義。</p></div>
+      <p>系統裡 {{ chart.count }} 個小助手都在這裡。左邊的可以勾起來派去查；右邊的要學生、導師自己按了才會動。點頭像看它負責什麼。</p></div>
   </header>
+  {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
+
+  <form class="org-bar" id="org-dispatch" method="post" action="{{ url_for('admin.agent_org_dispatch') }}" data-org-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <b class="org-bar__count" data-org-count aria-live="polite">勾選要派的 Agent</b>
+    <button class="button button--line" type="button" data-org-all hidden>全選</button>
+    <button class="button button--line" type="button" data-org-none hidden>清除</button>
+    <label class="org-bar__year">學年度 <select name="year">{% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+    <button class="button" type="submit" data-org-send{% if dispatch and dispatch.running %} disabled{% endif %}>派去查</button>
+  </form>
+  {% if not ai_ready %}<p class="small muted">AI 現在沒有開啟：只有「修業科目表」和「學校表單」查得動，其他的要先到<a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>啟用。</p>{% endif %}
+
+  {% if dispatch %}
+  <section class="work-panel org-progress" id="org-progress" aria-label="派工進度">
+    <div class="org-progress__head"><h2 data-org-progress-title>{% if dispatch.running %}正在查：{{ dispatch.finished }}／{{ dispatch.total }}{% else %}上次派工：{{ dispatch.total }} 個都結束了{% endif %}</h2>
+      {% if dispatch.running %}<form method="post" action="{{ url_for('admin.agent_org_stop') }}" data-org-stop><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit"{% if dispatch.stopping %} disabled{% endif %}>{{ "這個查完就停" if dispatch.stopping else "查完這個就停" }}</button></form>{% endif %}</div>
+    <ul class="org-progress__list">{% for item in dispatch["items"] %}{% set agent = agents[item.key] %}
+      <li data-progress="{{ item.key }}" data-state="{{ item.state }}"><b>{{ item.label }}</b><span data-progress-state>{{ item.state_label }}</span><span class="org-progress__note" data-progress-note>{{ item.note }}</span>
+        {% if agent.endpoint %}<a href="{{ url_for(agent.endpoint, _anchor=agent.anchor, **({'channel': agent.channel, 'channel_year': dispatch.year} if agent.channel else {})) }}">看結果</a>{% endif %}</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 
   <div class="org-layout">
     <section class="work-panel org-chart" aria-label="組織圖">
-      <p class="org-fixed">管理員按「開始查」（{{ year }} 學年度）</p>
-
-      <h2 class="org-tier">招生管道 Agent：一個管道一個</h2>
-      <div class="org-row org-row--5">{% for node in chart.channels %}{{ card(node) }}{% endfor %}</div>
+      <div class="team">
+        <div class="team__boss">{{ avatar("boss") }}<b>系統管理員</b></div>
+        {% for head in chart.heads %}{% set outer = loop.index0 %}
+        <section class="team__half" aria-label="{{ head.label }}：{{ head.note }}">
+          <div class="team__head">{{ avatar("head", outer + 1) }}<p class="team__ribbon"><b>{{ head.label }}</b><span>{{ head.note }}</span></p></div>
+          <div class="team__columns">
+            {% for column in head.columns %}{% set inner = loop.index0 %}
+            <div class="team__column" data-org-column>
+              <h2 class="team__title">{{ column.label }}</h2>
+              {% if head.code == "field" %}<button class="team__all" type="button" data-org-group hidden>整組勾選</button>{% endif %}
+              <ul class="team__people">{% for key in column["keys"] %}{{ person(chart.people[key], inner + outer * 2 + loop.index0 * 2) }}{% endfor %}</ul>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+        {% endfor %}
+      </div>
 
       <h2 class="org-tier">共用技能：前兩份招生管道 Agent 會用，第三份由本機指令使用</h2>
-      <div class="org-row org-row--3">{% for node in chart.shared %}{{ card(node) }}{% endfor %}</div>
-
-      <h2 class="org-tier">簡章找到之後</h2>
-      <div class="org-row">{{ card(chart.forms) }}</div>
+      <div class="org-row org-row--3">{% for key in chart.shared_keys %}{% set node = chart.people[key] %}
+        <button class="org-node" type="button" data-org-node="{{ key }}" data-org-uses="{{ (node.uses + node.used_by)|join(' ') }}" aria-pressed="false" aria-controls="org-detail-{{ key }}"><b>{{ node.label }}</b></button>{% endfor %}</div>
 
       <p class="org-fixed org-fixed--end"><b>管理員核准後才生效</b>
         {% if chart.waiting or chart.forms_waiting %}：現在有 {{ chart.waiting }} 個校系、{{ chart.forms_waiting }} 筆指定表件在等你核准{% else %}：現在沒有等核准的資料{% endif %}
         <a href="{{ url_for('admin.agent_home') }}#channel-agents">去核准</a></p>
-      <p class="small muted">AI 讀到的結果一律先存成候選，學生看不到；每個 Agent 的規則裡也寫了什麼情況寧可留空。</p>
     </section>
 
     <div class="org-details" data-org-details>
-      <p class="work-panel org-hint" data-org-hint hidden>點左邊任何一張卡，這裡會出現它的定義。</p>
-      {% for slug, node in chart.nodes.items() %}
-      <section class="work-panel org-detail" id="org-detail-{{ slug }}" data-org-detail="{{ slug }}" aria-label="{{ node.label }}的定義">
-        <h2>{{ node.label }}</h2>
-        <p>{{ node.description }}</p>
+      {% for key, node in chart.people.items() %}
+      <section class="work-panel org-detail" id="org-detail-{{ key }}" data-org-detail="{{ key }}" aria-label="{{ node.label }}的說明">
+        <h2>{{ node.title if node.rows else node.label }}</h2>
+        {% if node.description %}<p>{{ node.description }}</p>{% endif %}
         <div class="table-wrap"><table class="table org-table">
           <tbody>
+            {% if node.rows %}{% for name, text in node.rows %}<tr><th scope="row">{{ name }}</th><td>{{ text }}</td></tr>{% endfor %}
+            {% else %}
             {% for name, parts in node.definition %}
             <tr><th scope="row">{{ name }}</th><td>{% for text, is_code in parts %}{% if is_code %}<code>{{ text }}</code>{% else %}{{ text }}{% endif %}{% endfor %}</td></tr>
             {% endfor %}
-            <tr><th scope="row">怎麼啟動</th><td>{{ node.how }}</td></tr>
-            {% if node.uses %}<tr><th scope="row">會用到</th><td>{% for other in node.uses %}<button class="button button--line org-jump" type="button" data-org-jump="{{ other }}">{{ chart.nodes[other].label }}</button>{% endfor %}</td></tr>{% endif %}
-            {% if node.used_by %}<tr><th scope="row">誰會用它</th><td>{% for other in node.used_by %}<button class="button button--line org-jump" type="button" data-org-jump="{{ other }}">{{ chart.nodes[other].label }}</button>{% endfor %}</td></tr>{% endif %}
+            <tr><th scope="row">怎麼啟動</th><td>{% if node.dispatch %}在這一頁勾選後按「派去查」。{% endif %}{{ node.how }}</td></tr>
+            {% if node.uses %}<tr><th scope="row">會用到</th><td>{% for other in node.uses %}<button class="button button--line org-jump" type="button" data-org-jump="{{ other }}">{{ chart.people[other].label }}</button>{% endfor %}</td></tr>{% endif %}
+            {% if node.used_by %}<tr><th scope="row">誰會用它</th><td>{% for other in node.used_by %}<button class="button button--line org-jump" type="button" data-org-jump="{{ other }}">{{ chart.people[other].label }}</button>{% endfor %}</td></tr>{% endif %}
+            {% endif %}
           </tbody>
         </table></div>
         <p class="org-links">
-          <a href="{{ url_for('admin.agent_skill_file', slug=slug) }}" target="_blank" rel="noopener">看技能檔原文</a>
+          {% if node.rows %}{% if node.page %}<a href="{{ url_for(node.page) }}">{{ "去 AI 總覽（開關在那裡）" if node.page == "admin.ai_overview" else "去它的頁面" }}</a>{% endif %}
+          {% else %}<a href="{{ url_for('admin.agent_skill_file', slug=key) }}" target="_blank" rel="noopener">看技能檔原文</a>
           {% if node.channel %}<a href="{{ url_for('admin.agent_home', channel=node.channel) }}#channel-agents">去這個 Agent 的執行頁</a>{% endif %}
-          {% if node.group == "forms" %}<a href="{{ url_for('admin.agent_home') }}#channel-agents">去執行頁</a>{% endif %}
+          {% if node.group == "forms" %}<a href="{{ url_for('admin.agent_home') }}#channel-agents">去執行頁</a>{% endif %}{% endif %}
         </p>
-        <p class="small muted">技能檔位置：{{ node.path }}</p>
       </section>
       {% endfor %}
     </div>
