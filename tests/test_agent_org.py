@@ -119,16 +119,15 @@ def test_shared_heading_matches_who_uses_them(app):
     assert "前兩份招生管道 Agent 會用，第三份由本機指令使用" in html
 
 
-def test_phone_detail_title_not_under_header(app, browser):  # noqa: F811
-    """手機點一張卡會捲到定義，標題要在頂端列下面，不能被蓋住。"""
+def test_phone_popup_title_is_visible(app, browser):  # noqa: F811
+    """手機點一張卡會跳出視窗，標題要看得到，不能被頂端列蓋住。"""
     client = app.test_client()
     login(client, "adm")
     with open_page(browser, client, "/admin/agent/org") as page:
         page.click('[data-org-node="find-brochure"]')
-        page.wait_for_timeout(1200)
         covered = page.evaluate("""() => {
-            const box = document.querySelector('[data-org-current] h2').getBoundingClientRect();
+            const box = document.querySelector('dialog[open] h2').getBoundingClientRect();
             const top = document.elementFromPoint(box.left + 10, box.top + box.height / 2);
-            return !top || !top.closest('[data-org-current]') || box.top < 0;
+            return !top || !top.closest('dialog[open]') || box.top < 0;
         }""")
         assert not covered

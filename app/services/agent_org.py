@@ -122,6 +122,9 @@ def team(cards=()):
             nodes[item["key"]] = _desk(item)
     for key, node in nodes.items():
         node["ai"] = agent_dispatch.AGENTS[key]["ai"] if node["dispatch"] else None
+        node["fields"] = agent_dispatch.AGENTS[key]["fields"] if node["dispatch"] else ()
+        node["condition"] = agent_dispatch.condition(key) if node["dispatch"] else {}
+        node["what"] = agent_dispatch.describe(key, node["condition"]) if node["dispatch"] else ""
     by_group = {code: [item["key"] for item in ai_catalog.ITEMS if item["group"] == code and item["key"] not in IN_FIELD]
                 for code, _label in ai_catalog.GROUPS}
     heads = [

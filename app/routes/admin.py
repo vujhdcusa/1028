@@ -1688,7 +1688,9 @@ def agent_org_page():
     channels = _channel_agents_view()
     # 顯示畫面：app/templates/admin_agent_org.html
     return render_template("admin_agent_org.html", user=get_current_user(), chart=agent_org.team(channels["cards"]),
-                           year=channels["year"], years=channels["years"], ai_ready=ai_gateway_ready("admission_agent"),
+                           year=channels["year"], years=agent_dispatch.school_years(_default_import_year()),
+                           entry_years=agent_dispatch.entry_years(_default_import_year()), form_sources=agent_dispatch.form_sources(),
+                           known_schools=agent_dispatch.known_schools(), opened=request.args.get("open"), ai_ready=ai_gateway_ready("admission_agent"),
                            agents=agent_dispatch.AGENTS, dispatch=agent_dispatch.view(agent_dispatch.latest()),
                            message=request.args.get("message"), error=request.args.get("error"))
 
@@ -1702,15 +1704,44 @@ def agent_org_page():
 @role_required("admin")
 def agent_org_dispatch():
     from app.services import agent_dispatch
-    keys, year, newest = request.form.getlist("agents"), request.form.get("year", type=int), _default_import_year()
+    keys, year = request.form.getlist("agents"), request.form.get("year", type=int)
     if not keys or any(key not in agent_dispatch.AGENTS for key in keys):
         return redirect(url_for("admin.agent_org_page", error="請先在圖上勾選要派的 Agent。"))
-    if year is None or not newest - 5 <= year <= newest:
+    if year not in agent_dispatch.school_years(_default_import_year()):
         return redirect(url_for("admin.agent_org_page", error="請選擇學年度。"))
     if all(agent_dispatch.AGENTS[key]["ai"] for key in keys) and not ai_gateway_ready("admission_agent"):
         return redirect(url_for("admin.agent_org_page", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
     if agent_dispatch.start(get_current_user(), keys, year) is None:
         return redirect(url_for("admin.agent_org_page", error="上一批還在查，等它做完再派。"))
+    return redirect(url_for("admin.agent_org_page", _anchor="org-progress"))
+
+
+# ┌ 送出動作：存一個 Agent 的查詢條件；按的是「存起來並派這一個」就接著派出去（函式名 agent_org_condition）
+# │ 網址：POST /admin/agent/org/<key>/condition；誰能用：管理員
+# │ 讀寫的資料表：系統設定（SystemSetting）、AI 代理工作（AgentTask）、操作稽核紀錄（AuditLog）
+# │ 主要規則在：app/services/agent_dispatch.py 的 clean_condition()、save_condition()、start()
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
+@admin_bp.post("/admin/agent/org/<key>/condition")
+@role_required("admin")
+def agent_org_condition(key):
+    from app.services import agent_dispatch
+    if key not in agent_dispatch.AGENTS:
+        abort(404)
+    newest, label = _default_import_year(), agent_dispatch.AGENTS[key]["label"]
+    try:
+        agent_dispatch.save_condition(key, agent_dispatch.clean_condition(key, request.form, newest), get_current_user())
+    except ValueError as reason:
+        db.session.rollback()
+        return redirect(url_for("admin.agent_org_page", open=key, error=f"「{label}」的條件沒有存：{reason}。"))
+    db.session.commit()
+    if request.form.get("go") != "run":
+        return redirect(url_for("admin.agent_org_page", message=f"「{label}」的條件存好了，之後派它都照這個查。"))
+    if agent_dispatch.AGENTS[key]["ai"] and not ai_gateway_ready("admission_agent"):
+        return redirect(url_for("admin.agent_org_page", error="條件存好了，但 AI 沒有開啟，請先到「AI 設定」啟用。"))
+    year = request.form.get("batch_year", type=int)
+    year = year if year in agent_dispatch.school_years(newest) else _channel_agents_view()["year"]
+    if agent_dispatch.start(get_current_user(), [key], year) is None:
+        return redirect(url_for("admin.agent_org_page", error="條件存好了，但上一批還在查，等它做完再派。"))
     return redirect(url_for("admin.agent_org_page", _anchor="org-progress"))
 
 

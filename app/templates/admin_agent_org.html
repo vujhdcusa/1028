@@ -7,7 +7,7 @@
    ・改某個 Agent 的說明 → 改它的 SKILL.md「## 定義」那張表，存檔後重新整理就會變
    ・改畫面上其他的字 → 直接改下面 HTML 裡的中文；{{ }}、{% %} 裡的英文不要動
    ・改排版、顏色 → app/static/css/agent-org.css
-   ・點一張卡換右邊的內容 → app/static/js/agent-org.js -#}
+   ・點人頭跳出視窗、勾選、問進度 → app/static/js/agent-org.js -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "admin-agent-org" %}
@@ -38,10 +38,11 @@
 {% macro person(node, n) %}
 {% set state = states.get(node.key) %}
 <li class="person"{% if state %} data-state="{{ state.state }}"{% endif %} data-person="{{ node.key }}">
-  <button class="person__card" type="button" data-org-node="{{ node.key }}" data-org-uses="{{ ((node.uses or []) + (node.used_by or []))|join(' ') }}" aria-pressed="false" aria-controls="org-detail-{{ node.key }}">
+  <button class="person__card" type="button" data-org-node="{{ node.key }}" aria-haspopup="dialog">
     {{ avatar("agent", n) }}
     <b>{{ node.label }}</b>
     {% if node.waiting or (node.group == "forms" and node.forms_waiting) %}<span class="person__note">待核准 {{ node.waiting or node.forms_waiting }}</span>{% endif %}
+    {% if node.condition %}<span class="person__set">有設條件</span>{% endif %}
     {% if node.on is defined and not node.on %}<span class="person__note">已關閉</span>{% endif %}
     <span class="person__state" data-person-state>{{ state.state_label if state else "" }}</span>
   </button>
@@ -51,13 +52,14 @@
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-org.css') }}">
-<section class="work-shell" data-work-role="admin" data-agent-org data-status-url="{{ url_for('admin.agent_org_status') }}"{% if dispatch and dispatch.running %} data-running{% endif %}>
+<section class="work-shell" data-work-role="admin" data-agent-org {% if opened in agents %}data-open="{{ opened }}" {% endif %}data-status-url="{{ url_for('admin.agent_org_status') }}"{% if dispatch and dispatch.running %} data-running{% endif %}>
   <header class="work-heading">
     <div><h1>Agent 組織圖</h1>
-      <p>系統裡 {{ chart.count }} 個小助手都在這裡。左邊的可以勾起來派去查；右邊的要學生、導師自己按了才會動。點頭像看它負責什麼。</p></div>
+      <p>系統裡 {{ chart.count }} 個小助手都在這裡。左邊的可以勾起來派去查；右邊的要學生、導師自己按了才會動。點人頭會跳出視窗，可以看它負責什麼、設定要查的條件。</p></div>
   </header>
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
 
+  {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
   <form class="org-bar" id="org-dispatch" method="post" action="{{ url_for('admin.agent_org_dispatch') }}" data-org-form>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <b class="org-bar__count" data-org-count aria-live="polite">勾選要派的 Agent</b>
@@ -73,8 +75,8 @@
     <div class="org-progress__head"><h2 data-org-progress-title>{% if dispatch.running %}正在查：{{ dispatch.finished }}／{{ dispatch.total }}{% else %}上次派工：{{ dispatch.total }} 個都結束了{% endif %}</h2>
       {% if dispatch.running %}<form method="post" action="{{ url_for('admin.agent_org_stop') }}" data-org-stop><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit"{% if dispatch.stopping %} disabled{% endif %}>{{ "這個查完就停" if dispatch.stopping else "查完這個就停" }}</button></form>{% endif %}</div>
     <ul class="org-progress__list">{% for item in dispatch["items"] %}{% set agent = agents[item.key] %}
-      <li data-progress="{{ item.key }}" data-state="{{ item.state }}"><b>{{ item.label }}</b><span data-progress-state>{{ item.state_label }}</span><span class="org-progress__note" data-progress-note>{{ item.note }}</span>
-        {% if agent.endpoint %}<a href="{{ url_for(agent.endpoint, _anchor=agent.anchor, **({'channel': agent.channel, 'channel_year': dispatch.year} if agent.channel else {})) }}">看結果</a>{% endif %}</li>{% endfor %}
+      <li data-progress="{{ item.key }}" data-state="{{ item.state }}"><b>{{ item.label }}{% if item.what %}<small>{{ item.what }}</small>{% endif %}</b><span data-progress-state>{{ item.state_label }}</span><span class="org-progress__note" data-progress-note>{{ item.note }}</span>
+        {% if agent.endpoint %}<a href="{{ url_for(agent.endpoint, _anchor=agent.anchor, **({'channel': agent.channel, 'channel_year': (item.condition or {}).year or dispatch.year} if agent.channel else {})) }}">看結果</a>{% endif %}</li>{% endfor %}
     </ul>
   </section>
   {% endif %}
@@ -101,41 +103,60 @@
 
       <h2 class="org-tier">共用技能：前兩份招生管道 Agent 會用，第三份由本機指令使用</h2>
       <div class="org-row org-row--3">{% for key in chart.shared_keys %}{% set node = chart.people[key] %}
-        <button class="org-node" type="button" data-org-node="{{ key }}" data-org-uses="{{ (node.uses + node.used_by)|join(' ') }}" aria-pressed="false" aria-controls="org-detail-{{ key }}"><b>{{ node.label }}</b></button>{% endfor %}</div>
+        <button class="org-node" type="button" data-org-node="{{ key }}" aria-haspopup="dialog"><b>{{ node.label }}</b></button>{% endfor %}</div>
 
       <p class="org-fixed org-fixed--end"><b>管理員核准後才生效</b>
         {% if chart.waiting or chart.forms_waiting %}：現在有 {{ chart.waiting }} 個校系、{{ chart.forms_waiting }} 筆指定表件在等你核准{% else %}：現在沒有等核准的資料{% endif %}
         <a href="{{ url_for('admin.agent_home') }}#channel-agents">去核准</a></p>
     </section>
 
-    <div class="org-details" data-org-details>
-      {% for key, node in chart.people.items() %}
-      <section class="work-panel org-detail" id="org-detail-{{ key }}" data-org-detail="{{ key }}" aria-label="{{ node.label }}的說明">
-        <h2>{{ node.title if node.rows else node.label }}</h2>
-        {% if node.description %}<p>{{ node.description }}</p>{% endif %}
-        <div class="table-wrap"><table class="table org-table">
-          <tbody>
-            {% if node.rows %}{% for name, text in node.rows %}<tr><th scope="row">{{ name }}</th><td>{{ text }}</td></tr>{% endfor %}
-            {% else %}
-            {% for name, parts in node.definition %}
-            <tr><th scope="row">{{ name }}</th><td>{% for text, is_code in parts %}{% if is_code %}<code>{{ text }}</code>{% else %}{{ text }}{% endif %}{% endfor %}</td></tr>
-            {% endfor %}
-            <tr><th scope="row">怎麼啟動</th><td>{% if node.dispatch %}在這一頁勾選後按「派去查」。{% endif %}{{ node.how }}</td></tr>
-            {% if node.uses %}<tr><th scope="row">會用到</th><td>{% for other in node.uses %}<button class="button button--line org-jump" type="button" data-org-jump="{{ other }}">{{ chart.people[other].label }}</button>{% endfor %}</td></tr>{% endif %}
-            {% if node.used_by %}<tr><th scope="row">誰會用它</th><td>{% for other in node.used_by %}<button class="button button--line org-jump" type="button" data-org-jump="{{ other }}">{{ chart.people[other].label }}</button>{% endfor %}</td></tr>{% endif %}
-            {% endif %}
-          </tbody>
-        </table></div>
-        <p class="org-links">
-          {% if node.rows %}{% if node.page %}<a href="{{ url_for(node.page) }}">{{ "去 AI 總覽（開關在那裡）" if node.page == "admin.ai_overview" else "去它的頁面" }}</a>{% endif %}
-          {% else %}<a href="{{ url_for('admin.agent_skill_file', slug=key) }}" target="_blank" rel="noopener">看技能檔原文</a>
-          {% if node.channel %}<a href="{{ url_for('admin.agent_home', channel=node.channel) }}#channel-agents">去這個 Agent 的執行頁</a>{% endif %}
-          {% if node.group == "forms" %}<a href="{{ url_for('admin.agent_home') }}#channel-agents">去執行頁</a>{% endif %}{% endif %}
-        </p>
-      </section>
-      {% endfor %}
-    </div>
   </div>
+
+  <datalist id="org-schools">{% for name in known_schools %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+  {% for key, node in chart.people.items() %}
+  <dialog class="org-dialog" id="org-detail-{{ key }}" data-org-detail="{{ key }}" data-no-tip aria-labelledby="org-title-{{ key }}">
+    <div class="org-dialog__head"><h2 id="org-title-{{ key }}">{{ node.title if node.rows else node.label }}</h2>
+      <button class="org-dialog__close" type="button" data-org-close aria-label="關閉">×</button></div>
+    {% if node.description %}<p>{{ node.description }}</p>{% endif %}
+
+    {% if node.dispatch %}{% set value = node.condition %}
+    <form class="org-condition" method="post" action="{{ url_for('admin.agent_org_condition', key=key) }}" data-org-condition data-ai="{{ 1 if node.ai else 0 }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="batch_year" value="{{ year }}" data-org-batch-year>
+      <h3>要查什麼</h3>
+      {% if "year" in node.fields %}<label class="org-field"><span>學年度</span><select name="year"><option value="">跟上方選的一樣</option>{% for y in years %}<option value="{{ y }}"{% if y == value.year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>{% endif %}
+      {% if "schools" in node.fields %}<label class="org-field"><span>只查這些學校</span><input type="text" name="schools" list="org-schools" value="{{ (value.schools or [])|join('、') }}" placeholder="留空白＝全部學校" autocomplete="off"><small>寫完整校名，多間用頓號「、」隔開，最多 8 間。</small></label>{% endif %}
+      {% if "channel" in node.fields %}<label class="org-field"><span>招生管道</span><select name="channel"><option value="">全部管道</option>{% for person in chart.channels %}<option value="{{ person.channel }}"{% if person.channel == value.channel %} selected{% endif %}>{{ person.label }}</option>{% endfor %}</select></label>{% endif %}
+      {% if "years" in node.fields %}<fieldset class="org-field"><legend>入學年度（都不勾＝全部，以後多一屆也會自動查）</legend><div class="org-checks">{% for y in entry_years %}<label><input type="checkbox" name="years" value="{{ y }}"{% if y in (value.years or []) %} checked{% endif %}> {{ y }}</label>{% endfor %}</div></fieldset>{% endif %}
+      {% if "sources" in node.fields %}<fieldset class="org-field"><legend>來源網頁（都不勾＝全部）</legend><div class="org-checks">{% for name, label in form_sources %}<label><input type="checkbox" name="sources" value="{{ name }}"{% if name in (value.sources or []) %} checked{% endif %}> {{ label }}</label>{% endfor %}</div></fieldset>{% endif %}
+      {% if not node.fields %}<p>這個 Agent 沒有可以設的條件：它會把系統登記的官方來源全部看一遍，自己判斷有沒有更新。</p>{% endif %}
+      <p class="org-condition__go">{% if node.fields %}<button class="button button--line" type="submit">只存條件</button>{% endif %}
+        <button class="button" type="submit" name="go" value="run" data-org-run{% if dispatch and dispatch.running %} disabled{% endif %}>{{ "存起來並派它去查" if node.fields else "派它去查" }}</button></p>
+      {% if states.get(key) %}<p class="small muted">上次派工：{{ states[key].state_label }}{% if states[key].note %}，{{ states[key].note }}{% endif %}</p>{% endif %}
+    </form>
+    {% endif %}
+
+    <h3>它負責什麼</h3>
+    <div class="table-wrap"><table class="table org-table">
+      <tbody>
+        {% if node.rows %}{% for name, text in node.rows %}<tr><th scope="row">{{ name }}</th><td>{{ text }}</td></tr>{% endfor %}
+        {% else %}
+        {% for name, parts in node.definition %}
+        <tr><th scope="row">{{ name }}</th><td>{% for text, is_code in parts %}{% if is_code %}<code>{{ text }}</code>{% else %}{{ text }}{% endif %}{% endfor %}</td></tr>
+        {% endfor %}
+        {% if not node.dispatch %}<tr><th scope="row">怎麼啟動</th><td>{{ node.how }}</td></tr>{% endif %}
+        {% if node.uses %}<tr><th scope="row">會用到</th><td>{% for other in node.uses %}<button class="button button--line org-jump" type="button" data-org-jump="{{ other }}">{{ chart.people[other].label }}</button>{% endfor %}</td></tr>{% endif %}
+        {% if node.used_by %}<tr><th scope="row">誰會用它</th><td>{% for other in node.used_by %}<button class="button button--line org-jump" type="button" data-org-jump="{{ other }}">{{ chart.people[other].label }}</button>{% endfor %}</td></tr>{% endif %}
+        {% endif %}
+      </tbody>
+    </table></div>
+    <p class="org-links">
+      {% if node.rows %}{% if node.page %}<a href="{{ url_for(node.page) }}">{{ "去 AI 總覽（開關在那裡）" if node.page == "admin.ai_overview" else "去它的頁面" }}</a>{% endif %}
+      {% else %}<a href="{{ url_for('admin.agent_skill_file', slug=key) }}" target="_blank" rel="noopener">看技能檔原文</a>
+      {% if node.channel %}<a href="{{ url_for('admin.agent_home', channel=node.channel) }}#channel-agents">看查到的結果</a>{% endif %}
+      {% if node.group == "forms" %}<a href="{{ url_for('admin.agent_home') }}#school-forms">看查到的結果</a>{% endif %}{% endif %}
+    </p>
+  </dialog>
+  {% endfor %}
 </section>
 <!-- agent-org end -->
 <script src="{{ url_for('static', filename='js/agent-org.js') }}" defer></script>

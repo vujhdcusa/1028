@@ -36,7 +36,7 @@ def calls(monkeypatch):
     """把九個 Agent 都換成假的，只記下誰被叫到。"""
     seen = []
 
-    def fake(key, admin, year):
+    def fake(key, admin, year, value):
         seen.append((key, admin.username, year))
         return f"假結果：{key}"
     monkeypatch.setattr(agent_dispatch, "RUNNERS", {key: fake for key in ALL})
@@ -57,7 +57,7 @@ def wait():
 
 def year_of(client):
     html = client.get("/admin/agent/org").get_data(as_text=True)
-    return int(html.split('<select name="year">', 1)[1].split('value="', 1)[1].split('"', 1)[0])
+    return int(html.split('<select name="year">', 1)[1].split('value="', 1)[1].split('"', 1)[0])  # 清單最前面＝最新的一年，也要能派
 
 
 def states(app):
@@ -95,7 +95,7 @@ def test_one_some_or_all(app, calls, keys):
 
 
 def test_one_failure_does_not_stop_the_rest(app, calls, monkeypatch):
-    def broken(key, admin, year):
+    def broken(key, admin, year, value):
         raise RuntimeError("網站連不上")
     monkeypatch.setitem(agent_dispatch.RUNNERS, "curriculum-agent", broken)
     client = login(app)
@@ -106,7 +106,7 @@ def test_one_failure_does_not_stop_the_rest(app, calls, monkeypatch):
 
 
 def test_out_of_credit_skips_only_the_ai_ones(app, calls, monkeypatch):
-    def broke(key, admin, year):
+    def broke(key, admin, year, value):
         raise agent_dispatch.OutOfCredit("額度用完")
     monkeypatch.setitem(agent_dispatch.RUNNERS, ALL[0], broke)
     client = login(app)
@@ -120,7 +120,7 @@ def test_out_of_credit_skips_only_the_ai_ones(app, calls, monkeypatch):
 def test_stop_and_second_batch_is_refused(app, calls, monkeypatch):
     started, go = threading.Event(), threading.Event()
 
-    def slow(key, admin, year):
+    def slow(key, admin, year, value):
         started.set()
         go.wait(20)
         return "做完了"
@@ -176,7 +176,7 @@ def test_real_channel_runner_waits_for_the_background_thread(app, monkeypatch):
         db.session.commit()
     monkeypatch.setattr(admission_channel_agents, "run", fake_run)
     with app.app_context():
-        note = agent_dispatch._run_channel("day-two-year-agent", db.session.get(User, 1), 115)
+        note = agent_dispatch._run_channel("day-two-year-agent", db.session.get(User, 1), 115, {})
     assert note == "查了 3 所學校，找到 7 個科系，新增 2 個候選"
 
 
@@ -191,3 +191,82 @@ def test_layout_fits_and_checkbox_is_usable(app, browser, width):  # noqa: F811
         page.click("[data-org-none]")
         page.locator("[data-org-pick]").nth(2).check()
         assert "已勾 1 個" in page.inner_text("[data-org-count]") and not page.is_disabled("[data-org-send]")
+
+
+def saved(app, key):
+    with app.app_context():
+        return agent_dispatch.condition(key)
+
+
+def test_conditions_are_saved_and_used_by_the_next_batch(app, monkeypatch):
+    got = {}
+
+    def spy(key, admin, year, value):
+        got[key] = (year, value)
+        return "好"
+    monkeypatch.setattr(agent_dispatch, "RUNNERS", {key: spy for key in ALL})
+    client = login(app)
+    newest = year_of(client)
+    post = lambda key, **data: client.post(f"/admin/agent/org/{key}/condition", data=data)  # noqa: E731
+    assert "message" in post("day-two-year-agent", year=newest - 2, schools="合成科技大學、合成商業大學, 合成科技大學").location
+    post("required-forms-agent", channel="night")
+    post("curriculum-agent", years=[111, 112])
+    post("form-source-agent", sources=["im-project"])
+    assert got == {}        # 只存條件，不會自己跑
+    client.post("/admin/agent/org/dispatch", data={"agents": ALL, "year": newest - 1})
+    wait()
+    assert got["day-two-year-agent"] == (newest - 2, {"year": newest - 2, "schools": ["合成科技大學", "合成商業大學"]})
+    assert got["required-forms-agent"] == (newest - 1, {"channel": "night"})
+    assert got["curriculum-agent"][1] == {"years": [111, 112]} and got["form-source-agent"][1] == {"sources": ["im-project"]}
+    assert got["skill-review-agent"] == (newest - 1, {})
+    html = client.get("/admin/agent/org").get_data(as_text=True)
+    assert html.count("有設條件") == 4 and "只查合成科技大學、合成商業大學" in html
+    post("day-two-year-agent")      # 全部清空＝恢復全部都查
+    assert saved(app, "day-two-year-agent") == {}
+
+
+def test_save_and_run_one(app, calls):
+    client = login(app)
+    newest = year_of(client)
+    client.post("/admin/agent/org/curriculum-agent/condition", data={"go": "run", "years": [112], "batch_year": newest})
+    wait()
+    assert calls == [("curriculum-agent", "adm", newest)] and saved(app, "curriculum-agent") == {"years": [112]}
+
+
+def test_bad_conditions_are_refused(app):
+    client = login(app)
+    for key, data in (("day-two-year-agent", {"year": 50}), ("day-two-year-agent", {"schools": "、".join(f"合成{i}大學" for i in range(9))}),
+                      ("required-forms-agent", {"channel": "nope"})):
+        assert "error" in client.post(f"/admin/agent/org/{key}/condition", data=data).location
+        assert saved(app, key) == {}
+    assert client.post("/admin/agent/org/assistant_chat/condition", data={}).status_code == 404
+    assert login(app, "sta").post("/admin/agent/org/curriculum-agent/condition", data={}).status_code in (302, 403)
+
+
+def test_ticking_every_entry_year_means_all_so_new_years_are_included(app):
+    client = login(app)
+    client.post("/admin/agent/org/curriculum-agent/condition", data={"years": list(range(100, 200))})
+    assert saved(app, "curriculum-agent") == {}
+
+
+def test_one_missing_school_does_not_hide_the_others(app, monkeypatch):
+    def fake(channel, admin, year, school):
+        if school == "沒有這間":
+            raise RuntimeError("官方名單裡沒有「沒有這間」")
+        return {"done": 1, "programs": 2, "added": 1}
+    monkeypatch.setattr(agent_dispatch, "_one_channel", fake)
+    with app.app_context():
+        note = agent_dispatch._run_channel("day-two-year-agent", db.session.get(User, 1), 115, {"schools": ["合成大學", "沒有這間"]})
+    assert note.startswith("查了 1 所學校") and "沒有這間" in note
+
+
+def test_clicking_a_person_opens_a_popup_without_scrolling(app, browser):  # noqa: F811
+    client = login(app)
+    with open_page(browser, client, "/admin/agent/org", width=375, height=800) as page:
+        page.evaluate("document.querySelector('[data-org-node=\"curriculum-agent\"]').scrollIntoView({block: 'center'})")
+        before = page.evaluate("scrollY")
+        page.click('[data-org-node="curriculum-agent"]')
+        assert page.locator("dialog[open]").count() == 1 and page.is_visible("#org-detail-curriculum-agent [data-org-run]")
+        assert page.evaluate("scrollY") == before
+        page.keyboard.press("Escape")
+        assert page.locator("dialog[open]").count() == 0

@@ -1,34 +1,23 @@
-// Agent 組織圖（/admin/agent/org）：點左邊一張卡，右邊換成它的定義，並把它會用到（或用到它）的卡標出來。
-// 沒有 JavaScript 時，右邊會把每個 Agent 的定義都列出來，內容一樣看得到。
+// Agent 組織圖（/admin/agent/org）：點人頭直接跳出視窗（說明＋查詢條件）；勾選派工；派出去之後問進度。
 (function () {
   const root = document.querySelector("[data-agent-org]");
   if (!root) return;
-  const nodes = [...root.querySelectorAll("[data-org-node]")];
-  const details = [...root.querySelectorAll("[data-org-detail]")];
-  const hint = root.querySelector("[data-org-hint]");
-
-  function select(slug, move) {
-    const chosen = nodes.find((node) => node.dataset.orgNode === slug);
-    if (!chosen) return;
-    const linked = (chosen.dataset.orgUses || "").split(" ").filter(Boolean);
-    nodes.forEach((node) => {
-      node.setAttribute("aria-pressed", String(node === chosen));
-      node.toggleAttribute("data-org-linked", linked.includes(node.dataset.orgNode));
-    });
-    details.forEach((detail) => detail.toggleAttribute("data-org-current", detail.dataset.orgDetail === slug));
-    if (hint) hint.hidden = true;
-    if (move) {
-      const shown = details.find((detail) => detail.dataset.orgDetail === slug);
-      // 手機是上下排：選了之後把定義捲進畫面
-      if (shown && window.matchMedia("(max-width: 900px)").matches) shown.scrollIntoView({ block: "start", behavior: "smooth" });
-    }
+  const dialogs = [...root.querySelectorAll("[data-org-detail]")];
+  function open(key) {
+    dialogs.forEach((dialog) => { if (dialog.open) dialog.close(); });
+    const dialog = dialogs.find((item) => item.dataset.orgDetail === key);
+    if (!dialog) return;
+    dialog.showModal();
+    dialog.scrollTop = 0;
   }
-
-  root.setAttribute("data-org-ready", "");
-  nodes.forEach((node) => node.addEventListener("click", () => select(node.dataset.orgNode, true)));
-  root.querySelectorAll("[data-org-jump]").forEach((button) =>
-    button.addEventListener("click", () => select(button.dataset.orgJump, false)));
-  if (nodes.length) select(nodes[0].dataset.orgNode, false);
+  root.querySelectorAll("[data-org-node]").forEach((node) => node.addEventListener("click", () => open(node.dataset.orgNode)));
+  root.querySelectorAll("[data-org-jump]").forEach((button) => button.addEventListener("click", () => open(button.dataset.orgJump)));
+  dialogs.forEach((dialog) => dialog.addEventListener("click", (event) => {
+    const box = dialog.getBoundingClientRect();
+    const outside = event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom);
+    if (outside || event.target.closest("[data-org-close]")) dialog.close();  // 點旁邊、按 ×、按 Esc 都能關
+  }));
+  if (root.dataset.open) open(root.dataset.open);
 
   // ---------- 勾選派工：一個、幾個、整組、全部 ----------
   const picks = [...root.querySelectorAll("[data-org-pick]")];
@@ -64,6 +53,11 @@
     const cost = ai ? `其中 ${ai} 個會用到 AI，可能會扣額度。` : "這次不會用到 AI 額度。";
     if (!window.confirm(`派 ${chosen.length} 個 Agent 去查？${cost}會一個查完再換下一個。`)) event.preventDefault();
   });
+  root.querySelectorAll("[data-org-condition]").forEach((form) => form.addEventListener("submit", (event) => {
+    form.querySelector("[data-org-batch-year]").value = root.querySelector("[data-org-form] select").value;
+    const run = event.submitter && event.submitter.hasAttribute("data-org-run");
+    if (run && form.dataset.ai === "1" && !window.confirm("這個 Agent 會用到 AI，可能會扣額度。要派它去查嗎？")) event.preventDefault();
+  }));
   refresh();
 
   // ---------- 派出去之後：每 3 秒問一次進度 ----------
@@ -93,6 +87,7 @@
         root.removeAttribute("data-running");
         const stop = root.querySelector("[data-org-stop]");
         if (stop) stop.remove();
+        root.querySelectorAll("[data-org-run]").forEach((button) => { button.disabled = false; });
         refresh();
       })
       .catch(() => window.setTimeout(poll, 10000));  // 網路斷一下就晚點再問
