@@ -31,6 +31,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
 from app import create_app  # noqa: E402
 from real_ocr import real_ocr_provider  # noqa: E402
+import admission_agent_results as agent_results  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.services.admission_service import import_seed_programs  # noqa: E402
 from app.services.transfer_exam import import_transfer_programs  # noqa: E402
@@ -683,10 +684,11 @@ def main():
     if existing_instance:
         if not demo_db.is_file() or not uploads.is_dir():
             raise SystemExit("指定的展示資料庫或上傳目錄不存在，停止啟動。")
-    saved_admin = None
+    saved_admin = saved_decisions = None
     if not existing_instance:
         instance.mkdir(parents=True, exist_ok=True)
         saved_admin = read_admin_security(demo_db)  # 重建前先讀出管理員的驗證設定（風險評鑑 R5）
+        saved_decisions = agent_results.read_decisions(demo_db)  # 12-16：管理員核准過的校系與指定表件
         try:
             demo_db.unlink(missing_ok=True)
         except PermissionError:
@@ -723,6 +725,9 @@ def main():
             _seed_report_advisors()  # 12-03：快速登入的三位老師重開後仍有班級
             _seed_agent_demo()  # 12-01 深度實測第 5 項：簡章 Agent 頁原本全部是 0，報告時沒有東西可以指
             mark_deferred_demo()
+            # 12-16 使用者決定匯入：有指定表件的校系，一律待核准；之前核准過的照樣核准
+            print("學校指定表件：新增校系 %d 個、沿用 %d 個、表件 %d 筆" % agent_results.load_school_forms())
+            print("沿用之前的核准：校系 %d 個、表件 %d 筆" % agent_results.apply_decisions(saved_decisions))
             kept = restore_admin_security(saved_admin)
             # 12-02 使用者：重建資料庫後把之前收到的使用者回報補回來（存在 instance/feedback_reports.jsonl）
             from app.services import feedback
