@@ -23,15 +23,15 @@ class AbsenceReadError(ValueError):
 
 def _image_text(content):
     from PIL import Image, ImageOps, UnidentifiedImageError
-    from app.services import ocr_engines
+    from app.services import screenshot_reader
     try:
         with Image.open(BytesIO(content)) as source:
             image = ImageOps.exif_transpose(source).convert("RGB")
     except (UnidentifiedImageError, OSError):
         raise AbsenceReadError("看不懂這個圖片，請改傳 PNG、JPG 或 PDF，或直接在表格裡填。") from None
     try:
-        tokens = ocr_engines.recognize(image, engine="rapidocr")
-    except RuntimeError:
+        tokens = screenshot_reader.read_words(image)   # 12-17：太長的截圖自動切段再讀
+    except screenshot_reader.ScreenshotError:
         raise AbsenceReadError("本機文字辨識目前不能用，請直接在表格裡填。") from None
     return tokens_to_text(tokens)
 

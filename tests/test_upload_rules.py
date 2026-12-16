@@ -14,7 +14,7 @@ REGISTERED = {
     "admin_batch_ai.py": 1,
     "admin_schools.py": 1,
     "attendance.py": 1,
-    "award.py": 1,
+    "award.py": 2,  # 12-17 加獎懲截圖（本機辨識）
     "certificate.py": 1,
     "forms.py": 2,
     "main.py": 1,

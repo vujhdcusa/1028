@@ -13,13 +13,15 @@ from app.extensions import db
 from app.models import AttendanceSummary, User
 from app.routes.main import get_current_user, role_required
 from app.services import attendance_import as service
-from app.services import audit_service, teacher_scope
+from app.services import audit_service, screenshot_reader, teacher_scope
 
 
 attendance_bp = Blueprint("attendance", __name__)
 
 
-def _render(user, *, rows=None, error=None, status=200, student=None, from_award=False, daily=None, preview_only=False, source_range=None, derived=False):
+def _render(user, *, rows=None, error=None, status=200, student=None, from_award=False, daily=None, preview_only=False, source_range=None, derived=False, unread=None, changes=None):
+    if rows and changes is None and not preview_only and student is None:
+        changes = _term_changes(user, rows)
     records = AttendanceSummary.query.filter_by(student_id=(student or user).id).order_by(
         AttendanceSummary.school_year.desc(), AttendanceSummary.semester.desc()
     ).all()
@@ -44,8 +46,28 @@ def _render(user, *, rows=None, error=None, status=200, student=None, from_award
         records=records, rows=rows, error=error, student=student, from_award=from_award,
         term_choices=choices, from_term=start, to_term=end, range_error=range_error,
         daily=daily, preview_only=preview_only, source_range=source_range, derived=derived,
+        unread=unread or [], changes=changes or [],
     )
     return response, status, {"Cache-Control": "no-store"}
+
+
+def _term_changes(user, rows):
+    """這次要存的學期如果已經有資料，列出「原本 → 新的」。舊截圖重傳會讓數字變少，要讓學生看得到。"""
+    changes = []
+    for draft in rows:
+        try:
+            row = service.validated_row({key: str(value) for key, value in draft.items() if value is not None})
+        except ValueError:
+            continue   # 還沒填完整的先不比，按下確認時會再比一次
+        year, semester = row.pop(service.YEAR), row.pop(service.TERM)
+        saved = AttendanceSummary.query.filter_by(student_id=user.id, school_year=year, semester=semester).one_or_none()
+        if saved is None:
+            continue
+        items = service.totals_diff(saved.totals, service.merged_totals(saved.totals, row))
+        if any(item["old"] is not None for item in items):   # 只是補上原本沒有的格子，不用再問一次
+            changes.append({"term": f"{year}{semester}", "school_year": year, "semester": semester, "items": items,
+                            "fewer": any(item["fewer"] for item in items)})
+    return changes
 
 
 def _selected_term(parameter):
@@ -128,7 +150,10 @@ def records():
         return review_pasted_totals(user, request.form.get("pasted_table", ""))
     try:
         if not uploaded.filename.lower().endswith(".pdf"):
-            raise ValueError("請選擇 PDF 檔案。")
+            # 12-17：截圖在本機讀，不送外部 AI；圖片讀完就丟，只留學生確認的合計
+            image = screenshot_reader.load_images(uploaded.filename, uploaded.read(screenshot_reader.MAX_BYTES + 1))[0]
+            row, unread = screenshot_reader.read_attendance(image)
+            return _render(user, rows=[row], unread=unread)
         content = uploaded.read(service.MAX_BYTES + 1)
         if len(content) > service.MAX_BYTES:
             raise ValueError("PDF 檔案須小於或等於 5 MB。")
@@ -171,6 +196,12 @@ def confirm():
         service.check_terms(rows)
     except ValueError as error:
         return _render(user, rows=drafts, error=str(error), status=400)
+
+    # 同學期已有資料、而且學生還沒看過差異，就先列出來請他確認，不直接蓋掉
+    changes = _term_changes(user, drafts)
+    if any(change["term"] not in request.form.getlist("seen_change") for change in changes):
+        return _render(user, rows=drafts, changes=changes, status=409,
+                       error="這個學期之前存過，數字不一樣。請看下面的差異，確定要更新再按一次確認。")
 
     try:
         for row in sorted(rows, key=lambda row: (row[service.YEAR], row[service.TERM])):

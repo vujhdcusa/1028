@@ -52,7 +52,7 @@
             <td data-label="日期">{{ item.date }}</td>
             <td data-label="名稱">{{ item.name }}</td>
             <td data-label="數量">{{ item.count }}</td>
-            <td data-label="事由">{{ item.reason }}</td>
+            <td data-label="事由">{{ item.reason }}{% if item.known %}<br><span class="small" data-known="{{ item.known }}">{{ "之前存過，這次會更新銷過狀態" if item.will_update else "之前存過，不會重複新增" }}</span>{% endif %}</td>
             <td data-label="銷過">{{ item.revoked or "—" }}</td>
           </tr>
           {% endfor %}
@@ -75,7 +75,7 @@
               <input type="checkbox" name="include" value="{{ loop.index0 }}"{% if row.get('include', True) %} checked{% endif %} aria-label="匯入第 {{ loop.index }} 列">
               <input type="hidden" name="key" value="{{ row.get('key', '') }}">
             </td>
-            <td data-label="事由"><input name="reason" value="{{ row.reason }}" aria-label="第 {{ loop.index }} 列事由"></td>
+            <td data-label="事由"><input name="reason" value="{{ row.reason }}" aria-label="第 {{ loop.index }} 列事由">{% if row.get("known") == "same" %}<span class="small muted" data-known="same">之前匯入過，不會重複新增。</span>{% elif row.get("known") %}<span class="small" data-known="similar">很像之前匯入的「{{ row.known_reason }}」，先不勾選；如果是不同筆，請自己勾選。</span>{% endif %}</td>
             <td data-label="類別">
               <select name="category" aria-label="第 {{ loop.index }} 列類別">
                 <option value=""{% if not row.category %} selected{% endif %}>請選擇</option>

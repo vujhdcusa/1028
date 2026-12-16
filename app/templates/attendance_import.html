@@ -136,6 +136,16 @@
       </nav>
       {% if daily %}<div class="attendance-review attendance-review--daily">{{ daily_grid(daily) }}</div>{% endif %}
       {% endif %}
+      {% if unread %}<p class="notice notice--warn" role="status" data-unread data-no-tip>這幾格沒有讀到，請對照截圖自己填：{{ unread|join("、") }}。</p>{% endif %}
+      {# 12-17：同一學期再匯入不會加倍，是更新；存之前先列出原本和新的 #}
+      {% for change in changes %}
+      <div class="notice{% if change.fewer %} notice--warn{% endif %}" role="status" data-term-change="{{ change.term }}" data-no-tip>
+        <strong>{{ change.school_year }} 學年第 {{ change.semester }} 學期之前存過，確認後會更新成新的數字（不會加在一起）：</strong>
+        <ul>{% for item in change["items"] %}<li>{{ item.label }}：{{ item.old if item.old is not none else "沒有" }} → {{ item.new if item.new is not none else "沒有" }}</li>{% endfor %}</ul>
+        {% if change.fewer %}<p>有數字比原本少，可能是傳到舊的截圖，請再確認。</p>{% endif %}
+        <input type="hidden" name="seen_change" value="{{ change.term }}">
+      </div>
+      {% endfor %}
       {% for row in rows %}
       <fieldset class="attendance-review" id="attendance-term-{{ loop.index }}"{% if loop.first %} data-tour="核對學年期與缺曠合計，可直接修正。" data-tour-order="1"{% endif %}>
         <legend class="visually-hidden">學年期{% if rows|length > 1 %} · 第 {{ loop.index }} 筆{% endif %}</legend>
@@ -176,7 +186,7 @@
     <div class="attendance-register__body">
     {# 12-01：和匯入獎懲同一個學校系統，加快速連結（開新分頁，複製完回來貼上） #}
     <p><a class="button button--line" href="https://ec.ukn.edu.tw/Student/Login.aspx" target="_blank" rel="noopener noreferrer" data-school-system-link>打開學校學生資訊服務系統 ↗</a></p>
-    <p>登入後點左邊「<b>缺曠記錄查詢</b>」，將起訖「學年期」選成同一學期，再複製明細與合計表，或用「整頁模式」列印成 PDF。</p>
+    <p>登入後點左邊「<b>缺曠記錄查詢</b>」，將起訖「學年期」選成同一學期，再複製明細與合計表，或截圖，或用「整頁模式」列印成 PDF。</p>
     <p class="muted">逐日明細僅供這次核對。系統只儲存你確認的學期合計。</p>
     <div class="attendance-sources">
       <form method="post" action="{{ url_for('attendance.records') }}" data-tour="貼上單學期缺曠表格，再預覽核對。" data-tour-order="1">
@@ -185,11 +195,12 @@
         <textarea id="attendance-paste" name="pasted_table" rows="5" maxlength="100000" required></textarea>
         <button class="button" type="submit">預覽貼上的表格</button>
       </form>
-      <form method="post" action="{{ url_for('attendance.records') }}" enctype="multipart/form-data" data-tour="或選擇校方列印的 PDF 讀取。" data-tour-order="2">
+      <form method="post" action="{{ url_for('attendance.records') }}" enctype="multipart/form-data" data-tour="或選擇截圖、校方列印的 PDF 讀取。" data-tour-order="2">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label for="attendance-pdf">上傳 PDF（最多 5 MB）</label>
-        <input id="attendance-pdf" name="file" type="file" accept="application/pdf,.pdf" required>
-        <button class="button button--line" type="submit">讀取 PDF</button>
+        <label for="attendance-pdf">上傳截圖（最多 10 MB）或 PDF（最多 5 MB）</label>
+        <input id="attendance-pdf" name="file" type="file" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" required>
+        <p class="small muted" data-no-tip>一張截圖放一個學期，要截到「項目」和「合計」那幾列。只在系統自己的主機上讀，不會送給外部 AI，讀完不留圖片。同一學期重複上傳是更新，不會加倍。</p>
+        <button class="button button--line" type="submit">讀取截圖或 PDF</button>
       </form>
     </div>
     </div>

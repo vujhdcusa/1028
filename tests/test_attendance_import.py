@@ -22,7 +22,9 @@ def test_attendance_import_reviews_then_saves_only_totals(tmp_path):
     data = {"school_year": "114", "semester": "1", "曠課": "2", "事假": "0", "病假": "3"}
     assert client.post(URL + "/confirm", data=data).status_code == 302
     data["病假"] = "4"
-    assert client.post(URL + "/confirm", data=data).status_code == 302
+    # 12-17：同學期數字不一樣時，先列出差異，學生看過再按一次才更新
+    assert client.post(URL + "/confirm", data=data).status_code == 409
+    assert client.post(URL + "/confirm", data={**data, "seen_change": "1141"}).status_code == 302
     html = client.get(URL).get_data(as_text=True)
     assert html.count("<summary>114 學年度・第 1 學期</summary>") == 1
     with app.app_context():

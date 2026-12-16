@@ -384,8 +384,8 @@ def test_paste_route_shows_error_and_keeps_text(tmp_path):
     assert "表頭" in page and "亂貼的內容" in page
 
 
-def test_upload_page_only_offers_paste_without_pdf_upload(tmp_path):
-    # 2026-11-26 使用者：獎懲只用貼上，拿掉 PDF／截圖上傳（會送 Gemini）
+def test_upload_page_offers_paste_first_and_local_screenshot(tmp_path):
+    # 2026-11-26 拿掉會送 Gemini 的上傳；2026-12-17 使用者決定加回截圖，改成全程本機辨識
     app = records_app(tmp_path)
     client = app.test_client()
     login(client)
@@ -393,7 +393,8 @@ def test_upload_page_only_offers_paste_without_pdf_upload(tmp_path):
     page = client.get("/student/award-records").get_data(as_text=True)
 
     assert "data-award-paste" in page and "不會送給 AI" in page
-    assert "Google Gemini" not in page and "或上傳 PDF" not in page and 'type="file"' not in page
+    assert "Google Gemini" not in page and page.index("data-award-paste") < page.index("data-award-screenshot")
+    assert 'action="/student/award-records/screenshot"' in page and "不會送給外部 AI" in page
     assert 'href="/student/discipline-records"' in page
     assert "查看已保存的懲處紀錄" in page
 

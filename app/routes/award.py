@@ -15,7 +15,8 @@ from app.models import DocumentExtraction, Portfolio, SchoolAwardRecord, SourceD
 from app.routes.attendance import review_pasted_totals
 from app.routes.main import get_current_user, role_required
 from app.security import validate_upload_filename
-from app.services import ai_quota_service, attendance_import, award_record_service, input_guard, storage_service
+from app.services import (ai_quota_service, attendance_import, award_record_service, input_guard, screenshot_reader,
+                          storage_service)
 from app.services.journey_service import CATEGORY_LABELS, grade_for
 
 award_bp = Blueprint("award", __name__)
@@ -188,7 +189,73 @@ def award_upload():
     return redirect(url_for("award.award_review", document_id=document.id))
 
 
+# ┌ 送出動作：上傳獎懲截圖或 PDF，在本機讀字後進核對頁（屬於「匯入獎懲」頁面；函式名 award_screenshot）
+# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
+# │ 網址：POST /student/award-records/screenshot
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/award_upload.html
+# │ 讀寫的資料表：文件辨識結果（DocumentExtraction）、原始文件（SourceDocument）
+# │ 主要規則在：app/services/screenshot_reader.py 的 read_awards()、app/services/award_record_service.py 的 build_draft()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/award_upload.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改讀表格的規則 → 改 app/services/screenshot_reader.py
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 S-06 匯入獎懲｜程式（送出動作）
+@award_bp.post("/student/award-records/screenshot")
+@role_required("student")
+def award_screenshot():
+    """12-17 使用者決定恢復圖片上傳：全程本機辨識，不送外部 AI、不扣學校 AI 次數。"""
+    user = get_current_user()
+    uploaded = request.files.get("file")
+    try:
+        if not uploaded or not uploaded.filename:
+            raise screenshot_reader.ScreenshotError("請選擇獎懲記錄的截圖或 PDF。")
+        file_bytes = uploaded.read(screenshot_reader.MAX_BYTES + 1)
+        images = screenshot_reader.load_images(uploaded.filename, file_bytes)
+        student_no = user.student_profile.student_no if user.student_profile else None
+        rows, notes = screenshot_reader.read_awards(images, student_no)
+        safe_name = _safe_screenshot_name(uploaded.filename)
+    except ValueError as error:
+        documents = SourceDocument.query.filter_by(owner_id=user.id, document_type=DOCUMENT_TYPE).order_by(
+            SourceDocument.created_at.desc()).all()
+        return render_template("award_upload.html", user=user, documents=documents, screenshot_error=str(error)), 400
+    draft = award_record_service.build_draft(rows, notes)
+    draft["warnings"] = [w.replace("AI 讀的字", "電腦讀的字") for w in draft["warnings"]]
+    location = storage_service.save(file_bytes, owner_id=user.id, folder="learning-profile", filename=safe_name)
+    try:
+        document = SourceDocument(owner_id=user.id, document_type=DOCUMENT_TYPE, display_name=safe_name,
+                                  file_path=location, sha256=sha256(file_bytes).hexdigest(), status="extracted")
+        db.session.add(document)
+        db.session.flush()
+        db.session.add(DocumentExtraction(source_document_id=document.id, provider="rapidocr", status="extracted",
+                                          result_json=draft))
+        # 到這一行才真的存進資料庫（前面都只是準備）
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        storage_service.discard(location)
+        raise
+    # 處理完跳到「獎懲匯入確認」（S-07）
+    return redirect(url_for("award.award_review", document_id=document.id))
+
+
+def _safe_screenshot_name(filename):
+    try:
+        return validate_upload_filename(filename, screenshot_reader.EXTENSIONS)
+    except ValueError:   # 原訊息是英文，換成學生看得懂的話
+        raise screenshot_reader.ScreenshotError("檔名有不能用的符號，請改個檔名再上傳。") from None
+
+
+def _saved_records(user):
+    return SchoolAwardRecord.query.filter_by(student_id=user.id).all()
+
+
+def _from_image(document):
+    return bool(document.extraction and document.extraction.provider in ("rapidocr", "gemini"))
+
+
 def _render_review(user, document, rows, warnings, punishments, error=None, status=200):
+    punishments = award_record_service.mark_known({"punishments": punishments}, _saved_records(user), _from_image(document))[1]
     if not rows:
         rows = [{"reason": "", "category": "", "school_year": "", "semester": "", "detail": "", "key": "", "include": True}
                 for _ in range(award_record_service.BLANK_ROWS)]
@@ -215,8 +282,12 @@ def _render_review(user, document, rows, warnings, punishments, error=None, stat
 def award_review(document_id):
     document = _owned_award_document_or_404(document_id)
     draft = _draft_of(document)
-    return _render_review(get_current_user(), document, draft.get("rows") or [], draft.get("warnings") or [],
-                          draft.get("punishments") or [])
+    rows, _ = award_record_service.mark_known(draft, _saved_records(document.owner), _from_image(document))
+    warnings = list(draft.get("warnings") or [])
+    known = sum(1 for row in rows if row.get("known"))
+    if known and document.status != "confirmed":
+        warnings.insert(0, f"有 {known} 筆之前匯入過，已先取消勾選，不會重複計算。")
+    return _render_review(get_current_user(), document, rows, warnings, draft.get("punishments") or [])
 
 
 def _exists(user, key):
@@ -278,9 +349,19 @@ def award_confirm(document_id):
             row["category"] = "award"
             guessed += 1
 
+    revoked_updated = 0
+    facts = {row["key"]: row for row in draft.get("rows") or []}
+    saved, from_image = _saved_records(user), _from_image(document)   # 只和「之前」存的比，同一張圖裡的列不互相比
     # 懲處不讓學生勾選，確認時一律保存（不進活動與經歷），同一列只存一次
     for item in punishments:
-        if _exists(user, item["key"]):
+        known, _ = award_record_service.find_known(saved, item, "punishment", from_image)
+        if known is None and _exists(user, item["key"]):
+            continue   # 同一張圖裡一模一樣的列只存一次
+        if known:
+            # 12-17：存過之後才銷過的，再匯入時把銷過欄補上；這次沒寫銷過就保留原本的（可能是舊截圖）
+            if item.get("revoked") and item["revoked"] != known.revoked:
+                known.revoked = item["revoked"]
+                revoked_updated += 1
             continue
         db.session.add(SchoolAwardRecord(
             student_id=user.id, source_document_id=document.id, record_key=item["key"],
@@ -300,6 +381,8 @@ def award_confirm(document_id):
         # 刻意不排除已刪除的：學生刪掉的匯入紀錄，再匯入一次也不要冒回來（靠 record_key 判斷）
         if _exists(user, key):
             continue
+        if key in facts and award_record_service.find_known(saved, facts[key], "reward", from_image)[1] == "same":
+            continue   # 只差標點、空白，算同一筆；「很像」的由學生在核對頁自己決定
         year = int(row["school_year"]) if row["school_year"].strip().isdecimal() else None
         if year is not None and not (1 <= year <= 5 or 90 <= year <= 200):
             year = None  # 12-01 防呆：只認年級 1～5 或民國學年度；超大數字以前會讓資料庫溢位當掉
@@ -317,6 +400,9 @@ def award_confirm(document_id):
         db.session.add(SchoolAwardRecord(
             student_id=user.id, source_document_id=document.id, portfolio_id=portfolio.id, record_key=key,
             record_type="reward", reason=title,
+            # 12-17：留下日期、名稱、數量，下次用截圖匯入才比得出是不是同一筆
+            date=(facts.get(key) or {}).get("date") or None, name=(facts.get(key) or {}).get("name") or None,
+            count=(facts.get(key) or {}).get("count"),
         ))
         added += 1
     document.status = "confirmed"
@@ -330,6 +416,8 @@ def award_confirm(document_id):
             message += f"另有 {len(chosen) - added} 筆之前匯入過，沒有重複新增。"
     else:
         message = f"勾選的 {len(chosen)} 筆之前都匯入過了，沒有重複新增。" if chosen else "懲處紀錄已保存。"
+    if revoked_updated:
+        message += f"另外更新了 {revoked_updated} 筆懲處的銷過狀態。"
     # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash(message)
     # 處理完跳到「活動與經歷」（S-36）

@@ -370,6 +370,20 @@ def merged_totals(existing, row):
     return totals
 
 
+# 列出同一學期「原本存的」和「這次要存的」哪裡不同
+# 功能 S-05｜共用程式
+def totals_diff(old, new):
+    """回傳 [{label, old, new, fewer}]；值是 None 表示沒有那一格。0 和沒填視為相同。"""
+    def flat(totals):
+        totals = dict(totals or {})
+        extra = totals.pop(EXCEPTION_TOTALS, None) or {}
+        return {**totals, **{f"{EXCEPTION_HEADING}：{label}": value for label, value in extra.items()}}
+    before, after = flat(old), flat(new)
+    return [{"label": label, "old": before.get(label), "new": after.get(label),
+             "fewer": (after.get(label) or 0) < (before.get(label) or 0)}
+            for label in dict.fromkeys([*before, *after]) if (before.get(label) or 0) != (after.get(label) or 0)]
+
+
 # 檢查整批缺曠資料的學期數量與有無重複
 # 功能 S-05、S-62｜共用程式
 def check_terms(rows):

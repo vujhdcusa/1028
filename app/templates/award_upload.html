@@ -42,13 +42,25 @@
     </form>
   </section>
 
-  {# 2026-11-26 使用者：獎懲只用貼上，不要 PDF／截圖上傳（會送外部 AI、缺曠也沒有）→ 拿掉上傳區。
-     後端路由先保留，讓以前上傳過、還沒核對完的記錄仍能從下面打開。 #}
+  {# 2026-11-26 使用者：拿掉 PDF／截圖上傳（當時會送外部 AI、缺曠也沒有）。
+     2026-12-17 使用者：評審問能不能用圖片，缺曠、獎懲都加回來，改成全程在本機辨識、不送 AI。 #}
+  <section class="sheet mb-1" aria-labelledby="shot-title" data-tour="手機或不方便複製時，改上傳截圖。" data-tour-order="2">
+    <div class="sheet__head"><h2 id="shot-title">或上傳截圖</h2></div>
+    <p>不方便複製時（例如用手機）再用這個。電腦讀圖可能讀錯字，<b>能複製貼上就用貼上，最準</b>。</p>
+    {% if screenshot_error %}<p class="alert mb-1" role="alert">{{ screenshot_error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('award.award_screenshot') }}" enctype="multipart/form-data" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">獎懲記錄的截圖或 PDF（最多 10 MB）<input type="file" name="file" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" required data-award-screenshot></label>
+      <p class="small muted" data-no-tip>只在系統自己的主機上讀，不會送給外部 AI。長截圖可以直接傳。每學期重傳也沒關係，匯入過的會標出來，不會重複計算。</p>
+      <div class="record-card__actions"><button class="button button--line" type="submit">讀取截圖並核對</button></div>
+    </form>
+  </section>
+
   <p class="muted small">系統不會登入學校系統，也不會保存你的學校帳號密碼。</p>
   {% if not ai_on("award_classify") %}<p class="notice small" data-ai-closed>管理員已關閉這項 AI 功能（獎懲 AI 分類）：請用上面的貼上表格整理，或自己填寫。</p>{% endif %}
 
   {% if documents %}
-  <section class="sheet" data-tour="點已上傳的記錄，繼續核對內容。" data-tour-order="2">
+  <section class="sheet" data-tour="點已上傳的記錄，繼續核對內容。" data-tour-order="3">
     <h2>上傳過的獎懲記錄</h2>
     <ul class="plain-list">
       {% for document in documents %}
