@@ -113,6 +113,7 @@ ACTION_LABELS = {
     "learning_profile.document_upload": "上傳成績單或證照",
     "learning_profile.document_confirm": "確認 OCR 擷取結果",
     "student_target.add": "設定目標校系",
+    "student_school_form.save": "儲存學校指定表件",
     "student_target.remove": "取消目標校系",
     "package_review.request": "送導師確認",
     "package_review.confirm": "導師確認",

@@ -304,6 +304,33 @@ class StudentTarget(db.Model):
     program = db.relationship("AdmissionProgram")
 
 
+# ┌ 資料表 student_school_forms：學生線上填的學校指定表件
+# │ 存什麼：學生在系統上填的學校指定表件內容（例如北商表 A），一位學生一個校系一張表一列
+# │ 現場要改的話：改欄位（新增、改長度、改預設值）要同時做「資料庫遷移」（migrations/），
+# │   不能只改這個檔案；只想改畫面上的欄位名稱，去改畫面檔（app/templates/）就好。
+# 功能 S-60｜資料表
+class StudentSchoolForm(db.Model):
+    """2026-12-16：存學生填的內容，不存檔案；下載時才寫進學校的原始空白表。"""
+
+    __tablename__ = "student_school_forms"
+    __table_args__ = (db.UniqueConstraint("student_id", "rule_version_id", "form_key", name="uq_student_school_form"),)
+
+    # 資料列唯一識別碼
+    id = db.Column(db.Integer, primary_key=True)
+    # 學生使用者識別碼
+    student_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    # 招生規則版本識別碼
+    rule_version_id = db.Column(db.Integer, db.ForeignKey("admission_rule_versions.id"), nullable=False)
+    # 表件代碼
+    form_key = db.Column(db.String(50), nullable=False)
+    # 學生填的內容（JSON）
+    answers_json = db.Column(db.JSON, nullable=False)
+    # 建立時間
+    created_at = db.Column(db.DateTime, nullable=False, default=_utcnow)
+    # 最後儲存時間
+    updated_at = db.Column(db.DateTime, nullable=False, default=_utcnow, onupdate=_utcnow)
+
+
 # ┌ 資料表 class_advisors：導師班級關係
 # │ 存什麼：存放導師班級關係資料
 # │ 現場要改的話：改欄位（新增、改長度、改預設值）要同時做「資料庫遷移」（migrations/），

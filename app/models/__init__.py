@@ -40,6 +40,7 @@ from app.models.admission import (
     AdmissionSkillRelevance,
     ClassAdvisor,
     PackageReview,
+    StudentSchoolForm,
     StudentTarget,
 )
 from app.models.student_calendar_event import StudentCalendarEvent
@@ -112,6 +113,7 @@ __all__ = [
     "School",
     "SchoolDepartmentLink",
     "AdmissionScheduleEvent",
+    "StudentSchoolForm",
     "StudentTarget",
     "StudentCalendarEvent",
     "ClassAdvisor",

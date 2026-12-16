@@ -4782,6 +4782,64 @@ def target_school_form(program_id, number):
                      download_name=result["name"], mimetype=result["mimetype"])
 
 
+# ┌ 線上填學校指定表件（樣品：北商表 A）
+# │ 這是什麼：選了學校就能在系統上填學校的表；已確認的資料先帶好，學生改完存起來，再下載成學校的原始 Word 表。
+# │ 網址：GET、POST /student/targets/<int:program_id>/school-forms/<int:number>/fill
+# │ 誰能用：學生（看上面的 @role_required）
+# │ 畫面檔：app/templates/student_school_form.html
+# │ 讀寫的資料表：學生線上填的學校指定表件（StudentSchoolForm）、操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程成果（Portfolio）
+# │ 主要規則在：app/services/school_form_answers.py、app/services/school_form_fill.py 的 fill()
+# 功能 S-60 備審資料打包 ZIP｜程式
+@student_bp.route("/student/targets/<int:program_id>/school-forms/<int:number>/fill", methods=["GET", "POST"])
+@role_required("student")
+def target_school_form_fill(program_id, number):
+    from app.services import school_form_answers as answers, school_form_fill
+    user = get_current_user()
+    program = _selected_target_or_404(user, program_id)
+    form = answers.online_form(program)
+    if form is None or form["number"] != number:
+        abort(404)
+    error, fresh = None, request.args.get("fresh") == "1"
+    value = answers.answers(user, program, fresh=fresh)
+    if request.method == "POST":
+        value = answers.read(request.form)
+        try:
+            value = answers.clean(value)
+        except ValueError as reason:
+            error = f"還沒有存：{reason}。"
+        else:
+            answers.save(user, program, value)
+            audit_service.record(user, "student_school_form.save", "admission_program", program.id, detail={"form": form["key"]})
+            db.session.commit()
+            if request.form.get("go") == "download":
+                from app.services import package_zip
+                result = package_zip.school_form(user, program, number)
+                if result and not result["error"] and result["filled"]:
+                    return send_file(BytesIO(result["content"]), as_attachment=True, download_name=result["name"],
+                                     mimetype=result["mimetype"])
+                flash("內容存好了，但現在拿不到學校的空白表，請晚一點再下載。" if not result or result["error"]
+                      else "內容存好了，但學校改過這張表，系統不知道該填在哪裡，請先下載學校的空白表自己填。", "error")
+            else:
+                flash("存好了。")
+            return redirect(url_for("student.target_school_form_fill", program_id=program.id, number=number))
+        fresh = False
+    forms = required_forms(program)
+    return render_template(
+        "student_school_form.html", user=user, program=program, number=number, form=form, value=value, error=error, fresh=fresh,
+        missing=answers.missing(value), choices=answers.options(user, program), saved_at=answers.saved_at(user, program),
+        form_b=next((n for n, item in enumerate(forms["items"], 1) if "貢獻度表" in item["label"]), None),
+        official_page=forms["official_page"], item=forms["items"][number - 1], prospectus=forms.get("prospectus"), text_limit=answers.TEXT_LIMIT, line_limit=answers.LINE_LIMIT,
+        school_name=school_form_fill.SCHOOL_NAME, department_name=school_form_fill.DEPARTMENT_NAME), (400 if error else 200)
+
+
+# 畫面上「線上填」按鈕要不要出現：這個校系有可以線上填的表才有
+# 功能 S-60｜共用程式
+@student_bp.app_template_global("online_school_form")
+def _online_school_form(program):
+    from app.services.school_form_answers import online_form
+    return online_form(program)
+
+
 # ┌ 送出動作：把打包寄到學生自己的學校信箱或已確認的備用信箱。太大就只寄下載連結（要登入才能下載）。（屬於「備審資料下載 Word」頁面上的按鈕或表單；函式名 target_package_send）
 # │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
 # │ 網址：POST /student/targets/<int:program_id>/package/send

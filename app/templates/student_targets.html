@@ -167,6 +167,7 @@
         {% endif %}
         {% if track == "twotech" %}
         <div class="record-card__actions">
+          {% set online = online_school_form(program) %}{% if online %}<a class="button button--small" data-online-form href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=online.number) }}">填學校的表（表 A）</a>{% endif %}{# 12-16 老師：選學校時就能在系統上填 #}
           <form method="post" action="{{ url_for('student.target_preferences_save') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="move_id" value="{{ program.id }}">

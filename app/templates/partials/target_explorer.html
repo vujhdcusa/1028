@@ -378,6 +378,7 @@
             <div class="target-program__actions target-program__actions--top">
               {% if chosen %}
               <a data-feature-id="student-targets-open-gap" class="button button--small" href="{{ url_for('student.target_gap', program_id=program.id) }}">看還缺什麼 →</a>
+              {% set online = online_school_form(program) %}{% if online %}<a class="button button--small" data-online-form href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=online.number) }}">填學校的表（表 A）</a>{% endif %}
               {% if track == "twotech" %}
               <form method="post" action="{{ url_for('student.target_to_favorite', program_id=program.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">移回收藏</button></form>
               {% else %}

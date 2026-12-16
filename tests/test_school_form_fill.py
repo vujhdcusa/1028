@@ -3,6 +3,7 @@
 測試用的「表 A」是照北商原始表格的欄位文字自己做的假檔案（僅為測試資料），不是學校的檔案。
 """
 import io
+import re
 import zipfile
 from datetime import date
 
@@ -36,7 +37,10 @@ def _form_a(lines=FORM_A_LINES):
         cell = row.cells[0]
         cell.paragraphs[0].add_run(texts[0])
         for text in texts[1:]:
-            cell.add_paragraph().add_run(text)
+            paragraph = cell.add_paragraph()
+            for part in re.split(r"( {5,}(?:\([^)]*\) {5,})?)", text):   # 學校原檔的空格是畫底線的空白
+                if part:
+                    paragraph.add_run(part).underline = True if part.startswith("     ") else None
     document.add_paragraph("申請者親筆簽名：____________      日期：___年___月___日")
     stream = io.BytesIO()
     document.save(stream)
@@ -93,10 +97,10 @@ def test_form_a_is_filled_with_confirmed_data_only(app):
     basic, trait, courses, projects, others, extra = _cells(filled)
     assert basic == ["一、基本資料", "申請者姓名：測試學生", "就讀學校：康寧大學；科別：資訊管理科"]
     # 專業科目排在體育前面，同類比成績；還沒確認的課不帶
-    assert courses[1:] == ["1. 資料庫管理（專三上，成績 92 分）", "2. 程式設計（專二上，成績 90 分）", "3. 網頁設計（專三上，成績 88 分）"]
+    assert courses[1:] == ["1.資料庫管理（專三上，成績 92 分）", "2.程式設計（專二上，成績 90 分）", "3.網頁設計（專三上，成績 88 分）"]
     assert projects[1] == "1.專題/作業/作品集名稱：校園失物招領網站" and projects[3] == "重要成果簡述：完成 5 個功能頁"
-    assert projects[5] == "2.專題/作業/作品集名稱：暑期實習"          # 真正的專題排前面
-    assert others[1:] == ["1. 校園黑客松：最佳技術獎", "2. 網頁設計乙級", "3.        "]   # 沒資料的那一格維持學校原樣
+    assert projects[5] == "2.專題/作業/作品集名稱：          "     # 表上沒問實習，不放進來（12-16）
+    assert others[1:] == ["1.校園黑客松：最佳技術獎", "2.網頁設計乙級", "3.        "]   # 沒資料的那一格維持學校原樣
     joined = "\n".join(line for cell in _cells(filled) for line in cell)
     assert "草稿" not in joined and "還沒確認" not in joined and "不想放的比賽" not in joined
 

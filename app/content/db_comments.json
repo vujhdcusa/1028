@@ -932,6 +932,19 @@
    "assigned_at": "指派時間"
   }
  },
+ "student_school_forms": {
+   "name": "學生線上填的學校指定表件",
+   "description": "存放學生在系統上填的學校指定表件內容（例如北商表 A），下載時才寫進學校原始空白表",
+   "columns": {
+     "id": "資料列唯一識別碼",
+     "student_id": "學生使用者識別碼",
+     "rule_version_id": "招生規則版本識別碼",
+     "form_key": "表件代碼",
+     "answers_json": "學生填的內容（JSON）",
+     "created_at": "建立時間",
+     "updated_at": "最後儲存時間"
+   }
+ },
  "student_targets": {
   "name": "學生升學目標",
   "description": "存放學生升學目標資料",
