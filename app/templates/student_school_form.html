@@ -30,7 +30,7 @@
       <button class="button button--line" type="submit" name="go" value="save">儲存</button>
       <button class="button" type="submit" name="go" value="download">儲存並下載 Word</button>
     </div>
-    <p class="sf-bar__team" data-sf-team data-no-tip hidden>有小組完成的成果：每一項要另外交一份表 B。{% if form_b %}<a href="{{ url_for('student.target_school_form', program_id=program.id, number=form_b) }}">下載空白表 B</a>{% endif %}</p>
+    <p class="sf-bar__team" data-sf-team data-no-tip hidden>有小組完成的成果：每一項要另外交一份表 B。{% if form_b %}<a href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=form_b) }}">先存好這張，再去填表 B</a>{% endif %}</p>
 
     <div class="sf-paper">
       <p class="sf-tag">表 A</p>

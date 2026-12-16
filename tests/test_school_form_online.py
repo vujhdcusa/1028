@@ -190,9 +190,9 @@ def test_only_schools_with_this_form_get_the_button(app):
     client = login(app)
     ntub, other = ids(app)
     assert client.get(f"/student/targets/{other}/school-forms/1/fill").status_code == 404
-    assert client.get(f"/student/targets/{ntub}/school-forms/2/fill").status_code == 404
+    assert client.get(f"/student/targets/{ntub}/school-forms/3/fill").status_code == 404
     page = client.get(f"/student/targets/{ntub}").get_data(as_text=True)
-    assert "線上填這張表" in page and "打開學校的空白表" in page and "帶入我的資料" not in page
+    assert page.count("線上填這張表") == 2 and "打開學校的空白表" not in page and "帶入我的資料" not in page      # 表 A、表 B
     assert "線上填這張表" not in client.get(f"/student/targets/{other}").get_data(as_text=True)
     assert app.test_client().get(url(app)).status_code in (302, 401, 403)
 

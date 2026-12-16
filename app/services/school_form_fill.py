@@ -1,8 +1,8 @@
 """把學生已確認的資料帶進學校指定的原始表格（2026-12-12 指導老師：備審輸出要照各校簡章附錄的格式）。
 
 做法：拿學校的原始空白表，只在空白處填字，學校印好的版面、標題、說明文字一個字都不改。
-- 印在簡章裡的 PDF 空白表：看欄位名稱自動填，不分學校（規則在 school_form_pdf.py）。
-- Word 空白表：目前會填北商資管的「自我推薦摘要表（表 A）」；其他 Word 表先給原始空白表。
+- 印在簡章裡的 PDF 空白表：學生線上填過就照學生填的（school_form_fields.py），沒填過看欄位名稱自動填（school_form_pdf.py）。
+- Word 空白表：會填北商資管的表 A、表 B（表 B 要學生線上填過）；其他 Word 表先給原始空白表。
   表 A 可以線上填（school_form_answers.py）：學生存過就照學生填的寫，沒存過才用系統資料帶入。
 
 規則：
@@ -168,6 +168,44 @@ def _fill_ntub_form_a(document, student, program):
     return all(done)
 
 
+def _fill_ntub_form_b(document, student, program):
+    """表 B：小組完成的成果一項一份，第二份接在下一頁。學生沒存過就不填，只給空白表。"""
+    from app.services import school_form_answers
+    value = school_form_answers.saved(student, program, school_form_answers.FORM_B)
+    if not value or len(document.tables) != 1:
+        return False
+    body = document.element.body
+    blank = [deepcopy(element) for element in body if element.tag != qn("w:sectPr")]
+    if not _fill_copy_b(document.paragraphs, document.tables[0], student, value["copies"][0]):
+        return False
+    for copy in value["copies"][1:]:
+        start, tables = len(document.paragraphs), len(document.tables)
+        for element in (deepcopy(element) for element in blank):
+            body.insert(len(body) - 1, element)        # 最後一個是版面設定，內容要放在它前面
+        added = document.paragraphs[start:]
+        added[0].paragraph_format.page_break_before = True
+        if not _fill_copy_b(added, document.tables[tables], student, copy):
+            return False
+    return True
+
+
+def _fill_copy_b(paragraphs, table, student, copy):
+    find = lambda word: next((p for p in paragraphs if word in p.text), None)  # noqa: E731
+    name, school, title = find("申請者姓名："), find("就讀學校："), find("作品集名稱：")
+    if name is None or school is None or title is None or len(table.rows) < len(copy["rows"]) + 1:
+        return False
+    done = [_answer(name, student.display_name), _answer(school, SCHOOL_NAME, DEPARTMENT_NAME), _answer(title, copy["title"])]
+    for number, (row, line) in enumerate(zip(list(table.rows)[1:], copy["rows"]), 1):
+        cells = _unique(row.cells)
+        if len(cells) < 4 or len(cells[1].paragraphs) < 2 or cells[0].text.strip() != str(number):
+            return False
+        done.append(_answer(cells[1].paragraphs[1], student.display_name if number == 1 else line["name"]))
+        done.append(_answer(cells[3].paragraphs[0], line["share"]))
+        if line["work"]:
+            _set(cells[2].paragraphs[0], line["work"])
+    return all(done)
+
+
 def _unique(cells):
     seen, result = set(), []
     for cell in cells:   # 合併儲存格在 python-docx 會重複出現
@@ -178,7 +216,7 @@ def _unique(cells):
 
 
 # 表件名稱含這些字 → 用哪個函式填。要多支援一張表：寫一個函式，在這裡加一行。
-FILLERS = (("自我推薦摘要表", _fill_ntub_form_a),)
+FILLERS = (("自我推薦摘要表", _fill_ntub_form_a), ("貢獻度表", _fill_ntub_form_b))
 
 
 # 功能 S-60｜共用程式
@@ -187,8 +225,12 @@ def fill(label, content, student, program):
     if content.startswith(b"%PDF"):
         if re.search(r"推薦(函|信|書)", label or ""):      # 推薦函上的「姓名」是推薦人，不是學生
             return None
-        from app.services import school_form_pdf
+        from app.services import school_form_answers, school_form_fields, school_form_pdf
         try:
+            detected = school_form_fields.detect(content, label or "")       # 學生線上填過：照學生填的寫
+            value = None if detected["reason"] else school_form_answers.saved(student, program, school_form_answers.pdf_key(detected))
+            if value:
+                return school_form_fields.write(content, detected, value["values"])
             return school_form_pdf.fill_pdf(content, school_form_pdf.student_values(student, program),
                                             school_form_pdf.latest_essay(student, program) if "自傳" in label else "")
         except Exception:

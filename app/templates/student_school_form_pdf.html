@@ -1,0 +1,49 @@
+{# 功能 S-60 備審資料打包 ZIP｜畫面（線上填學校指定表件：其他學校印在簡章裡的表）
+   誰會看到：學生
+   網址：/student/targets/<int:program_id>/school-forms/<int:number>/fill
+   程式在：app/routes/student.py 的 _fill_form_pdf()
+   底圖就是學校簡章的那一頁，所以版面和學校一模一樣；空格的位置由 app/services/school_form_fields.py 自動找。
+   紙上不可以加學校沒有的字；提醒、按鈕一律放在紙外面。 -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-school-form" %}
+{% block title %}{{ form.label }}｜{{ program.school_name }}{% endblock %}
+{% block navigation %}{{ masthead(user, "備審資料") }}{% endblock %}
+
+{% block content %}
+{{ page_band(form.label, [("備審資料", url_for('student.target_gap', program_id=program.id))]) }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/school-form.css') }}">
+<div class="page page--banded sf">
+  {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
+  <p class="sf-lead" data-no-tip>這就是{{ program.school_name }}簡章裡的那一頁{% if prospectus %}（<a href="{{ prospectus }}" target="_blank" rel="noopener noreferrer">看簡章{{ item.page_label }}</a>）{% endif %}，藍色的地方可以打字。身分證字號、生日、電話、地址、報名編號和簽名，系統不收，印出來再自己寫。</p>
+
+  <form class="sf-form" method="post" data-school-form-pdf data-dirty="{{ 1 if error or fresh else 0 }}" data-size="{{ detected.size }}" data-long="{{ long }}" data-one-page="{{ 1 if detected.one_page else 0 }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="sf-bar">
+      <p class="sf-bar__left" data-sf-left role="status"></p>
+      <span class="sf-bar__saved" data-sf-saved>{% if saved_at and not error and not fresh %}已儲存{% else %}還沒儲存{% endif %}</span>
+      <button class="button button--line" type="submit" name="go" value="save">儲存</button>
+      <button class="button" type="submit" name="go" value="download">儲存並下載 PDF</button>
+    </div>
+    <div class="sp-scroll">
+    {% for width, height in detected.pages %}{% set page = loop.index0 %}
+      <div class="sp-page" style="--pw:{{ width }};--ph:{{ height }}">
+        <img src="{{ url_for('student.target_school_form_page', program_id=program.id, number=number, page=page) }}" alt="{{ form.label }}第 {{ loop.index }} 頁" width="{{ width|round|int }}" height="{{ height|round|int }}">
+        {% for field in detected.fields if field.page == page %}{% set place = "--x:%s;--y:%s;--w:%s;--h:%s"|format(field.x0, field.y0, field.x1 - field.x0, field.y1 - field.y0) %}
+        {% if field.kind == "check" %}<label class="sp-check" style="{{ place }}"><input type="checkbox" name="{{ field.id }}" value="1" aria-label="{{ field.label or '勾選' }}"{% if values.get(field.id) %} checked{% endif %}></label>
+        {% elif field.kind == "line" and field.y1 - field.y0 < 30 %}<input class="sp-field" type="text" name="{{ field.id }}" value="{{ values.get(field.id, '') }}" style="{{ place }}" aria-label="{{ field.label or '空格' }}" maxlength="{{ text_max }}" autocomplete="off" data-height="{{ field.y1 - field.y0 }}">
+        {% else %}<textarea class="sp-field{% if field.cols %} sp-field--grid{% endif %}" name="{{ field.id }}" style="{{ place }}{% if field.cols %};--cell:{{ (field.cols[-1] - field.cols[0]) / (field.cols|length - 1) }};--across:{{ field.cols|length - 1 }}{% endif %}" aria-label="{{ field.label or form.label }}" maxlength="{{ text_max }}" data-height="{{ field.y1 - field.y0 }}"{% if field.gap %} data-gap="{{ field.gap }}"{% endif %}{% if field.cols %} data-across="{{ field.cols|length - 1 }}"{% endif %}>
+{{ values.get(field.id, '') }}</textarea>{% if field.cols %}<div class="sp-cells" aria-hidden="true" style="{{ place }};--x:{{ field.cols[0] }};--cell:{{ (field.cols[-1] - field.cols[0]) / (field.cols|length - 1) }};--across:{{ field.cols|length - 1 }};--gap:{{ field.gap }}"></div>{% endif %}
+        {% endif %}{% endfor %}
+      </div>
+    {% endfor %}
+    </div>
+  </form>
+
+  <p class="sf-links"><a href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=number, fresh=1) }}">重新帶入我最新的資料</a>
+    {% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">學校的原始檔</a>{% endif %}
+    <a href="{{ url_for('student.target_gap', program_id=program.id) }}">回這所學校的備審資料</a></p>
+</div>
+<script src="{{ url_for('static', filename='js/school-form-pdf.js') }}" defer></script>
+{% endblock %}
+{% block footer %}{{ footer() }}{% endblock %}

@@ -1,0 +1,70 @@
+{# 功能 S-60 備審資料打包 ZIP｜畫面（線上填學校指定表件：北商表 B）
+   誰會看到：學生
+   網址：/student/targets/<int:program_id>/school-forms/<int:number>/fill
+   程式在：app/routes/student.py 的 _fill_form_b()
+   ★ 白紙（.sf-paper）裡面是照學校官網的 Word 原檔做的：文字、字體、大小、框線都一樣。
+     不可以在紙上加學校沒有的字或記號；提醒、按鈕一律放在紙外面。學校改版時，先下載新的原檔再照著改。 -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "student-school-form" %}
+{% block title %}{{ form.label }}｜{{ program.school_name }}{% endblock %}
+{% block navigation %}{{ masthead(user, "備審資料") }}{% endblock %}
+
+{% block content %}
+{{ page_band(form.label, [("備審資料", url_for('student.target_gap', program_id=program.id))]) }}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/school-form.css') }}">
+<div class="page page--banded sf">
+  {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
+  <p class="sf-lead" data-no-tip>這張和學校官網的表一樣，是{% if prospectus %}<a href="{{ prospectus }}" target="_blank" rel="noopener noreferrer">簡章{{ item.page_label }}</a>{% else %}簡章{% endif %}規定要繳的：小組完成的成果，一項填一份。{% if form_a %}成果名稱從<a href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=form_a) }}">表 A</a> 帶過來。{% endif %}</p>
+
+  <form class="sf-form" method="post" data-school-form-b data-dirty="{{ 1 if error or fresh else 0 }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="sf-bar">
+      <p class="sf-bar__left" data-sf-left role="status">{% if missing %}還差：{{ missing|join("、") }}{% endif %}</p>
+      <span class="sf-bar__saved" data-sf-saved>{% if saved_at and not error and not fresh %}已儲存{% else %}還沒儲存{% endif %}</span>
+      <button class="button button--line" type="submit" name="go" value="save">儲存</button>
+      <button class="button" type="submit" name="go" value="download">儲存並下載 Word</button>
+    </div>
+
+    {% for copy in copies %}{% set c = loop.index %}{% set key = "copy_%d_"|format(c) %}
+    <div class="sf-paper sf-paper--b" data-sf-copy="{{ c }}"{% if copy.spare %} hidden{% endif %}>
+      <p class="sf-tag">表 B</p>
+      <h2 class="sf-title">國立臺北商業大學 資訊管理系<br>課程學習成果工作內容與貢獻度表</h2>
+      <h3>一、基本資料</h3>
+      <p class="sf-dot">申請者姓名：<u class="sf-fixed" style="--w:80px">{{ user.display_name }}</u></p>
+      <p class="sf-dot">就讀學校：<u class="sf-fixed" style="--w:96px">{{ school_name }}</u>；科別：<u class="sf-fixed" style="--w:80px">{{ department_name }}</u></p>
+      <p class="sf-dot sf-line"><label for="{{ key }}title">專題/作業/作品集名稱：</label><input class="sf-blank" type="text" id="{{ key }}title" name="{{ key }}title" value="{{ copy.title }}" maxlength="{{ line_limit }}" style="--w:200px" list="sf-titles" autocomplete="off"></p>
+      <h3 class="sf-second">二、申請者與其他組員之工作內容與貢獻度(加總為100%)，請依組員人數自行調整欄位</h3>
+      <table class="sf-members">
+        <colgroup><col style="width:38px"><col style="width:94px"><col><col style="width:85px"></colgroup>
+        <thead><tr><td></td><th scope="col">姓名</th><th scope="col">工作內容&lt;各限100字以內&gt;</th><th scope="col">貢獻度</th></tr></thead>
+        <tbody>
+          {% for row in copy.rows %}{% set r = loop.index %}{% set name = "%s%d_"|format(key, r) %}
+          <tr>
+            <td class="sf-members__no">{{ r }}</td>
+            <td>{% if r == 1 %}申請者<br><u class="sf-fixed" style="--w:72px">{{ user.display_name }}</u>{% else %}組員<br><input class="sf-blank" type="text" name="{{ name }}name" value="{{ row.name }}" maxlength="30" style="--w:72px" aria-label="第 {{ r }} 列組員姓名" autocomplete="off">{% endif %}</td>
+            <td><textarea class="sf-text" name="{{ name }}work" rows="1" maxlength="{{ text_limit }}" aria-label="第 {{ r }} 列工作內容">{{ row.work }}</textarea></td>
+            <td class="sf-members__share"><input class="sf-blank" type="text" inputmode="numeric" name="{{ name }}share" value="{{ row.share }}" maxlength="4" aria-label="第 {{ r }} 列貢獻度" autocomplete="off">%</td>
+          </tr>
+          {% endfor %}
+          <tr class="sf-members__total"><td colspan="3"></td><td>總計:100%</td></tr>
+        </tbody>
+      </table>
+      <p class="sf-dot sf-after">小組完成一項成果須檢附本表一份，兩項成果請檢附本表兩份，以此類推。</p>
+      <p class="sf-dot sf-after">本人確保上述資料無誤，若有造假，將取消錄取資格。</p>
+      <p class="sf-sign sf-sign--b"><span>申請者親筆簽名：______________________</span><span>日期：_____年_____月_____日</span></p>
+      <p class="sf-sign sf-sign--b">指導老師親筆簽名或蓋章：______________________</p>
+      <p class="sf-red sf-red--b">※上表請以電腦繕打，並經<u>申請者</u>及<u>指導老師</u><u class="sf-red__box">親筆簽名</u>後，轉PDF上傳指定平台。</p>
+    </div>
+    {% if copy.spare %}<p class="sf-more" data-no-tip>兩項成果都是小組完成的話，要交兩份。<button class="button button--line button--small" type="button" data-sf-more>再填一份</button></p>{% endif %}
+    {% endfor %}
+  </form>
+
+  <p class="sf-links"><a href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=number, fresh=1) }}">重新從表 A 帶成果名稱</a>
+    {% if official_page %}<a href="{{ official_page }}" target="_blank" rel="noopener noreferrer">學校官網的表件下載頁</a>{% endif %}
+    <a href="{{ url_for('student.target_gap', program_id=program.id) }}">回這所學校的備審資料</a></p>
+  <datalist id="sf-titles">{% for title in titles %}<option value="{{ title }}"></option>{% endfor %}</datalist>
+</div>
+<script src="{{ url_for('static', filename='js/school-form-b.js') }}" defer></script>
+{% endblock %}
+{% block footer %}{{ footer() }}{% endblock %}

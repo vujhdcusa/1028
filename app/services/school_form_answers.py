@@ -1,4 +1,7 @@
-"""學校指定表件的線上填寫（2026-12-16 老師希望學生選學校時就能在系統上填；先做北商「表 A」當樣品）。
+"""學校指定表件的線上填寫（2026-12-16 老師希望學生選學校時就能在系統上填；先做北商「表 A」當樣品，同一天使用者決定
+接著做表 B 和其他學校）。
+
+三種表：北商表 A、北商表 B（照 Word 原檔做的畫面）、其他學校印在簡章裡的 PDF（school_form_fields.py 自動找空格）。
 
 流程：學生選了學校 → 打開填寫頁，已確認的資料先帶好 → 學生改、補、存 → 輸出成學校的原始 Word 表。
 - 存的是「學生填的內容」，不是檔案；輸出時才寫進學校原表（school_form_fill.py），下載和打包用同一份。
@@ -13,9 +16,10 @@ import re
 from app.extensions import db
 from app.models import StudentSchoolForm
 
-FORM_A = "ntub_form_a"
-# 表件名稱含這些字 → 可以線上填
-ONLINE_FORMS = (("自我推薦摘要表", FORM_A),)
+FORM_A, FORM_B, PDF = "ntub_form_a", "ntub_form_b", "pdf"
+# 北商資管：表件名稱含這些字 → 可以線上填
+ONLINE_FORMS = (("自我推薦摘要表", FORM_A), ("貢獻度表", FORM_B))
+MEMBERS, COPIES = 6, 2      # 表 B 一張 6 列；課程學習成果最多 2 項，所以最多 2 份
 
 TEXT_LIMIT = 100        # 學校規定：表上寫「限100字以內」的兩格
 LINE_LIMIT = 200        # 不是學校規定，只是避免貼進整篇文章；畫面不顯示這個數字
@@ -26,17 +30,45 @@ def form_key(label):
     return next((key for word, key in ONLINE_FORMS if word in (label or "")), None)
 
 
-def online_form(program):
-    """這個校系有沒有可以線上填的表：有就回傳第幾張與表名，沒有回傳 None。"""
+def online_forms(program):
+    """這個校系可以線上填的表：[{number, label, key}]，依簡章順序。"""
     from app.services.admission_required_forms import required_forms
-    # 畫面是照北商資管的原檔做的；別校就算表名一樣，版面也不同，不能共用
-    if not program or program.school_name != "國立臺北商業大學" or not (program.department_name or "").startswith("資訊管理系"):
-        return None
-    forms = required_forms(program)
+    if not program:
+        return []
+    forms, found = required_forms(program), []
+    # 表 A、表 B 的畫面是照北商資管的原檔做的；別校就算表名一樣，版面也不同，不能共用
+    ntub = program.school_name == "國立臺北商業大學" and (program.department_name or "").startswith("資訊管理系")
     for number, item in enumerate(forms["items"] if forms else (), start=1):
-        if item.get("filled_by", "student") == "student" and form_key(item["label"]):
-            return {"number": number, "label": item["label"], "key": form_key(item["label"])}
-    return None
+        if item.get("filled_by", "student") != "student":
+            continue
+        key = form_key(item["label"]) if ntub else PDF if _pdf_ready(item, program) else None
+        if key:
+            found.append({"number": number, "label": item["label"], "key": key})
+    return found
+
+
+def online_form(program):
+    """選學校時那一顆按鈕要開哪一張：第一張可以填的；都不能填回傳 None。"""
+    return next(iter(online_forms(program)), None)
+
+
+def _pdf_ready(item, program):
+    """系統已經存了空白表就看得出能不能填；還沒存的先當可以，打開時再判斷。"""
+    from app.services import school_form_fields, school_form_store
+    if not item.get("url") or school_form_fields.OTHERS_FILL.search(item["label"]):
+        return False
+    content = school_form_store.load(program.admission_year, item["url"], item.get("form_pages"))
+    if content is None:
+        return bool(item.get("form_pages")) or item["url"].split("#")[0].lower().endswith(".pdf")
+    try:
+        return content.startswith(b"%PDF") and not school_form_fields.detect(content, item["label"])["reason"]
+    except Exception:       # 學校的檔案壞掉：只給下載，不讓整頁打不開
+        return False
+
+
+def pdf_key(detected):
+    """學校換了新版面，代號就不同，舊答案留著但不會填錯格子。"""
+    return f"pdf:{detected['sig']}"
 
 
 def _row(student, program, key):
@@ -159,4 +191,63 @@ def missing(value):
             result.append(f"成果 {n} 是個人還是小組完成")
     if not any(value["others"]):
         result.append("多元表現")
+    return result
+
+
+# ── 表 B：課程學習成果工作內容與貢獻度表（小組完成的成果一項一份） ──
+def _empty_copy(title=""):
+    return {"title": title, "rows": [{"name": "", "work": "", "share": ""} for _ in range(MEMBERS)]}
+
+
+def team_titles(student, program):
+    """表 A 勾「小組完成」的成果。"""
+    return [project["title"] for project in answers(student, program)["projects"] if project["title"] and project["done_by"] == "team"]
+
+
+def answers_b(student, program, fresh=False):
+    """成果名稱從表 A 帶；工作內容、組員與貢獻度由學生自己寫，系統不猜。fresh：重新帶名稱，寫過的留著。"""
+    old, titles = saved(student, program, FORM_B), team_titles(student, program)
+    if old and not fresh:
+        return old
+    written = [copy for copy in (old or {"copies": []})["copies"] if copy["title"] or any(any(row.values()) for row in copy["rows"])]
+    copies = written + [_empty_copy(title) for title in titles if title not in [copy["title"] for copy in written]]
+    return {"copies": copies[:COPIES] or [_empty_copy()]}
+
+
+def read_b(form):
+    get = lambda name: str(form.get(name) or "")  # noqa: E731
+    copies = [{"title": get(f"copy_{c}_title"), "rows": [{name: get(f"copy_{c}_{r}_{name}") for name in ("name", "work", "share")}
+                                                         for r in range(1, MEMBERS + 1)]} for c in range(1, COPIES + 1)]
+    return {"copies": [copies[0], *[copy for copy in copies[1:] if copy["title"].strip() or any("".join(row.values()).strip() for row in copy["rows"])]]}
+
+
+def clean_b(raw):
+    copies = []
+    for c, copy in enumerate(raw["copies"], 1):
+        rows = []
+        for r, row in enumerate(copy["rows"], 1):
+            who = f"第 {c} 份第 {r} 列"
+            share = _line(row["share"], 10, f"{who}貢獻度").rstrip("%％").strip()
+            if share and not (share.isascii() and share.isdigit() and int(share) <= 100):
+                raise ValueError(f"{who}的貢獻度要填 0 到 100 的整數")
+            rows.append({"name": "" if r == 1 else _line(row["name"], 30, f"{who}姓名"), "work": _line(row["work"], TEXT_LIMIT, f"{who}工作內容"), "share": share})
+        copies.append({"title": _line(copy["title"], LINE_LIMIT, f"第 {c} 份的成果名稱"), "rows": rows})
+    return {"copies": copies}
+
+
+def missing_b(value):
+    """和 school-form-b.js 的 missing() 同一套。"""
+    result = []
+    for c, copy in enumerate(value["copies"], 1):
+        mark = f"第 {c} 份" if len(value["copies"]) > 1 else ""
+        if not copy["title"]:
+            result.append(f"{mark}成果名稱")
+        used = [(r, row) for r, row in enumerate(copy["rows"], 1) if r == 1 or any(row.values())]
+        for r, row in used:
+            blank = [name for name, key in (("姓名", "name"), ("工作內容", "work"), ("貢獻度", "share")) if not row[key] and (r > 1 or key != "name")]
+            if blank:
+                result.append(f"{mark}第 {r} 列的{'、'.join(blank)}")
+        total = sum(int(row["share"] or 0) for _r, row in used if str(row["share"] or 0).isdigit())
+        if total != 100:
+            result.append(f"{mark}貢獻度加起來要 100%（現在 {total}%）")
     return result

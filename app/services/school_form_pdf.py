@@ -83,8 +83,13 @@ class _Grid:
     @staticmethod
     def _join(lines):
         """虛線、分段畫的線接成一條。"""
-        joined = []
-        for position, start, end in sorted(lines, key=lambda line: (round(line[0] / 2), line[1])):
+        joined, rows = [], []
+        for line in sorted(lines):      # 位置差不到 2 點的算同一條，再由左到右接
+            if rows and line[0] - rows[-1][0][0] < 2:
+                rows[-1].append(line)
+            else:
+                rows.append([line])
+        for position, start, end in (line for row in rows for line in sorted(row, key=lambda line: line[1])):
             if joined and abs(joined[-1][0] - position) < 2.5 and start - joined[-1][2] < 4:
                 joined[-1][2] = max(joined[-1][2], end)
             else:

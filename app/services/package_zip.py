@@ -99,6 +99,17 @@ def _school_form(item, fetch, year=None):
     return extension, content
 
 
+def blank_pdf(program, number):
+    """線上填要用的空白表：回傳 (內容, 拿不到的原因)。第一次從學校網站拿，存一份，之後不用再連。"""
+    item = required_forms(program)["items"][number - 1]
+    extension, content = _school_form(item, fetch_url, program.admission_year)
+    if extension != "pdf":
+        return None, content if extension is None else "學校給的不是 PDF，請下載原始檔填寫"
+    if school_form_store.load(program.admission_year, item["url"], item.get("form_pages")) is None:
+        school_form_store.save(program.admission_year, item["url"], item.get("form_pages"), content)
+    return content, None
+
+
 # 單獨打開一張學校指定表件（備審準備頁的「用這張表帶入我的資料」）
 # 功能 S-60｜共用程式
 def school_form(student, program, number, fetch=None):
