@@ -74,6 +74,8 @@ ACTION_LABELS = {
     "program.publish_school": "整所學校的校系一次核准為正式",
     "agent.school_forms": "啟動指定表件 Agent",
     "agent.channel": "啟動招生管道 Agent",
+    "agent.dispatch": "從組織圖派 Agent 去查",
+    "agent.condition": "設定 Agent 的查詢條件",
     "agent.channel.approve": "整批核准 Agent 找到的資料",
     "program.unpublish": "校系改回候選",
     "program.required_forms.confirm": "核准簡章指定表件",

@@ -48,6 +48,7 @@
     let size = gap ? Math.min(base, gap * 0.72) : base;
     const apply = () => {
       field.style.setProperty("--size", size);
+      field.style.setProperty("font-size", `calc(${size} * var(--u))`, "important");   // 手機規定至少 16px，會量成放不下
       field.style.setProperty("--lead", gap || size * LEADING);
     };
     apply();
@@ -66,7 +67,10 @@
   }
 
   function refresh(changed) {
-    (changed ? [changed] : fields).forEach((field) => { field.dataset.fit = fit(field); });
+    (changed ? [changed] : fields).forEach((field) => {
+      field.dataset.fit = fit(field);
+      if (field === document.activeElement) field.style.removeProperty("font-size");     // 正在打的那格照手機規定，iPhone 才不會自己放大
+    });
     const name = (field) => field.getAttribute("aria-label");
     const long = fields.filter((field) => field.dataset.fit === "long");
     const more = fields.filter((field) => field.dataset.fit === "more");
@@ -81,6 +85,8 @@
     saved.textContent = "還沒儲存";
     refresh(event.target.classList.contains("sp-field") ? event.target : undefined);
   });
+  form.addEventListener("focusin", (event) => event.target.style.removeProperty("font-size"));
+  form.addEventListener("focusout", (event) => { if (event.target.classList.contains("sp-field")) refresh(event.target); });
   form.addEventListener("submit", (event) => {
     dirty = false;
     if (event.submitter && event.submitter.value === "download") saved.textContent = "已儲存，正在下載";

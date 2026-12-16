@@ -179,3 +179,11 @@ def test_browser_tells_when_the_text_needs_another_page(app, other, browser, wid
         assert "格填了" in page.inner_text("[data-sf-left]") and page.inner_text("[data-sf-saved]") == "還沒儲存"
         page.fill("textarea[data-gap]", "一行\n" * 20)
         assert "加頁" in page.inner_text("[data-sf-left]")
+
+
+def test_small_boxes_do_not_cover_each_other_on_a_phone(app, other, browser):  # noqa: F811
+    """共用樣式規定手機輸入格至少 44 點高，高科大「年　月」那種小格子會疊住隔壁（12-16 實測）。"""
+    with open_page(browser, login(app), other + "1/fill", has_touch=True, is_mobile=True) as page:
+        boxes = page.evaluate("""() => [...document.querySelectorAll('input.sp-field')].map(e => [e.getBoundingClientRect().height,
+          parseFloat(getComputedStyle(e).getPropertyValue('--h')) * e.closest('.sp-page').getBoundingClientRect().width / parseFloat(getComputedStyle(e.closest('.sp-page')).getPropertyValue('--pw'))])""")
+        assert boxes and all(abs(real - paper) < 1.5 for real, paper in boxes)

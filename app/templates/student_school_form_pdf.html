@@ -26,10 +26,11 @@
       <button class="button" type="submit" name="go" value="download">儲存並下載 PDF</button>
     </div>
     <div class="sp-scroll">
+    {# 每一格直接寫 min-height：共用樣式規定手機輸入格至少 44 點高，學校表上的小格子會疊住隔壁 #}
     {% for width, height in detected.pages %}{% set page = loop.index0 %}
       <div class="sp-page" style="--pw:{{ width }};--ph:{{ height }}">
         <img src="{{ url_for('student.target_school_form_page', program_id=program.id, number=number, page=page) }}" alt="{{ form.label }}第 {{ loop.index }} 頁" width="{{ width|round|int }}" height="{{ height|round|int }}">
-        {% for field in detected.fields if field.page == page %}{% set place = "--x:%s;--y:%s;--w:%s;--h:%s"|format(field.x0, field.y0, field.x1 - field.x0, field.y1 - field.y0) %}
+        {% for field in detected.fields if field.page == page %}{% set place = "min-height:0 !important;--x:%s;--y:%s;--w:%s;--h:%s"|format(field.x0, field.y0, field.x1 - field.x0, field.y1 - field.y0) %}
         {% if field.kind == "check" %}<label class="sp-check" style="{{ place }}"><input type="checkbox" name="{{ field.id }}" value="1" aria-label="{{ field.label or '勾選' }}"{% if values.get(field.id) %} checked{% endif %}></label>
         {% elif field.kind == "line" and field.y1 - field.y0 < 30 %}<input class="sp-field" type="text" name="{{ field.id }}" value="{{ values.get(field.id, '') }}" style="{{ place }}" aria-label="{{ field.label or '空格' }}" maxlength="{{ text_max }}" autocomplete="off" data-height="{{ field.y1 - field.y0 }}">
         {% else %}<textarea class="sp-field{% if field.cols %} sp-field--grid{% endif %}" name="{{ field.id }}" style="{{ place }}{% if field.cols %};--cell:{{ (field.cols[-1] - field.cols[0]) / (field.cols|length - 1) }};--across:{{ field.cols|length - 1 }}{% endif %}" aria-label="{{ field.label or form.label }}" maxlength="{{ text_max }}" data-height="{{ field.y1 - field.y0 }}"{% if field.gap %} data-gap="{{ field.gap }}"{% endif %}{% if field.cols %} data-across="{{ field.cols|length - 1 }}"{% endif %}>

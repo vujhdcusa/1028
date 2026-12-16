@@ -80,3 +80,57 @@ def test_blank_tap_closes_even_when_the_field_text_is_selected(browser, client):
         page.evaluate("""() => { const h = document.querySelector('h1');
           for (const type of ['pointerdown', 'pointerup']) h.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerType: 'touch', isPrimary: true, clientX: 40, clientY: 100})); }""")
         assert page.evaluate(FOCUSED) is False
+
+
+# ── 12-16：鍵盤升起後，正在打的地方要看得到（模擬可視高度從 812 縮成 440，不是真機） ──
+KEYBOARD = """(() => {
+  const real = window.visualViewport, fake = new EventTarget(); let keyboard = 0;
+  Object.defineProperty(fake, 'height', {get: () => real.height - keyboard});
+  for (const key of ['width', 'offsetTop', 'offsetLeft', 'scale']) Object.defineProperty(fake, key, {get: () => real[key]});
+  Object.defineProperty(window, 'visualViewport', {value: fake});
+  window.openKeyboard = () => { keyboard = 372; fake.dispatchEvent(new Event('resize')); };
+})()"""
+
+
+def typing_page(browser, body):
+    """只放要測的腳本和一小段畫面，不依賴某一頁長什麼樣子。"""
+    from pathlib import Path
+    script = Path("app/static/js/student-keyboard-safe.js").read_text(encoding="utf-8")
+    context = browser.new_context(viewport={"width": 375, "height": 812}, **TOUCH)
+    page = context.new_page()
+    page.set_content(f"<meta name=viewport content='width=device-width'><style>body{{margin:0}}</style>{body}<script>{KEYBOARD}</script><script>{script}</script>")
+    page.focus("#field")
+    page.evaluate("openKeyboard()")
+    page.wait_for_timeout(600)
+    return page
+
+
+def test_field_inside_a_full_screen_layer_is_scrolled_above_the_keyboard(browser):
+    # 實習履歷全頁編輯：捲的是裡面那一層，以前只捲整個網頁，45 格全部被鍵盤蓋住
+    page = typing_page(browser, "<div style='position:fixed;inset:0;overflow-y:auto'><div style='height:700px'></div><input id=field><div style='height:900px'></div></div>")
+    assert page.locator("#field").bounding_box()["y"] + 20 < 440
+
+
+def test_last_field_can_still_rise_above_the_keyboard_and_the_space_is_given_back(browser):
+    page = typing_page(browser, "<div style='height:1500px'></div><input id=field>")
+    assert page.locator("#field").bounding_box()["y"] + 20 < 440
+    page.evaluate("document.activeElement.blur()")
+    page.wait_for_timeout(250)
+    assert page.evaluate("document.body.style.paddingBottom") == ""
+
+
+def test_field_is_not_left_under_a_sticky_bar(browser):
+    page = typing_page(browser, "<div style='position:sticky;top:0;height:120px;background:#ccc'></div><div style='height:300px'></div><input id=field><div style='height:2000px'></div>")
+    page.evaluate("scrollTo(0, 380)")
+    page.evaluate("openKeyboard()")
+    page.wait_for_timeout(250)
+    assert page.locator("#field").bounding_box()["y"] >= 120
+
+
+def test_long_text_keeps_the_line_being_typed_in_sight(browser):
+    page = typing_page(browser, "<textarea id=field style='width:340px;height:1200px;font:16px/24px sans-serif'></textarea><div style='height:900px'></div>")
+    page.evaluate("""() => { const e = document.querySelector('#field'); e.value = '第幾行\\n'.repeat(40); e.selectionStart = e.selectionEnd = e.value.length;
+      e.dispatchEvent(new Event('input', {bubbles: true})); }""")
+    page.wait_for_timeout(250)
+    line = page.locator("#field").bounding_box()["y"] + 40 * 24
+    assert 0 < line < 416
