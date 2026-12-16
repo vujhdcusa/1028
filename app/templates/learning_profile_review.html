@@ -204,6 +204,7 @@
 </div>
 {% endif %}
 {% if review_error %}<p role="alert" class="review-warning">{{ review_error }}{% if missing_scores|default([]) %} <a href="#course-{{ (missing_scores|list|sort)[0] }}-score" data-jump-missing-score>跳到要補的那一格</a>{% endif %}</p>{% endif %}
+{% if name_check|default(none) %}<p class="{{ 'review-warning' if name_check.tone == 'warn' else 'muted' }}" data-no-tip data-name-check="{{ name_check.status }}"{% if name_check.tone == 'warn' %} role="alert"{% endif %}><strong>姓名比對：</strong>{{ name_check.message }}<small style="display:block">只在系統自己的主機上比對，證照上的姓名不會傳給外部 AI。</small></p>{% endif %}
 {% for warning in result.get('warnings', []) %}<p class="review-warning">{{ warning|replace('OCR 信心分數不是正確率；請對照原圖核對，低分也不能自動改成高分。', '電腦讀字時的「把握程度」不等於讀對的比例；請對照原圖逐筆核對。') }}</p>{% endfor %}{# 11-29 舊紀錄的技術用詞在顯示時改白話 #}
 {% if document.status == "analysis_failed" and document.extraction and document.extraction.error_message %}
 <p style="color:#b42318;font-weight:700">檔案目前沒有產生可確認資料：{{ ocr_shown_error(document.extraction.error_message) }}</p>

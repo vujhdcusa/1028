@@ -23,6 +23,7 @@ from app.models import AuditLog, DocumentExtraction, Notification, SourceDocumen
 from app.models.graduation_case import utcnow
 from app.services import ocr_pipeline, storage_service
 from app.services.document_analysis_service import analyze_document, require_real_provider
+from app.services.pii_mask import mask_text
 from app.services.upload_quality import resolution_check
 
 PENDING_STATUSES = ("queued", "processing")
@@ -157,7 +158,7 @@ def run_job(app, document_id):
                 "status": extraction.status,
                 "parsed_count": len((result or {}).get("courses") or []) + len((result or {}).get("credentials") or []),
                 "processing_steps": (result or {}).get("processing_steps", []),
-                "raw_text": (result or {}).get("raw_text"),
+                "raw_text": mask_text((result or {}).get("raw_text")),  # 操作紀錄也要遮身分證字號與出生日期
                 "error_message": extraction.error_message,
                 "raw_error": raw_error,
             },

@@ -119,7 +119,7 @@ from app.services.admission_schedule import CHECKED_ON, channel_label, latest_ti
 from app.services.matching_service import RELATED_ORDER, low_relation, rank_programs
 from app.services.admission_year_notice import year_notice
 from app.services.transfer_exam import is_transfer
-from app.services import graduation_check_service, input_guard
+from app.services import certificate_name_check, graduation_check_service, input_guard
 
 from app.services.gap_checklist import download_checklist, review_timeline
 from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, LEARNING_OUTCOME_CATEGORIES, build_journey
@@ -1398,6 +1398,7 @@ def _render_learning_profile_review(user, document, result, next_path, **review_
     return render_template(
         "learning_profile_review.html", user=user, document=document,
         photo_check=_photo_check(document),
+        name_check=certificate_name_check.check_document(document, user),
         next_path=next_path,
         review_result=review_result,
         manual_categories=MANUAL_CREDENTIAL_CATEGORIES if document.extraction and document.extraction.provider == "manual" else (),
@@ -2196,8 +2197,11 @@ def learning_profile_document_confirm(document_id):
             **result, "courses": courses, "credentials": credentials, "draft_revision": uuid4().hex,
         }
         document.status = "confirmed"
+        # 操作紀錄只記比對結果（一致、不一致…），不記證照上的姓名
+        name_check = certificate_name_check.check_document(document, user)
         audit_service.record(user, "learning_profile.document_confirm", "source_document", document.id,
-                             detail={"course_count": len(courses), "credential_count": len(credentials)})
+                             detail={"course_count": len(courses), "credential_count": len(credentials),
+                                     "name_check": name_check["status"] if name_check else None})
         # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
     except (TypeError, ValueError) as exc:
