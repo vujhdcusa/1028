@@ -120,6 +120,37 @@ def test_misread_header_is_placed_by_its_neighbours(ocr):
     assert row["曠課"] == "7" and row["事假"] == "1" and unread == []
 
 
+def test_totals_are_read_when_the_row_title_is_missed(ocr):
+    """12-17 真實截圖：「合計」兩個字沒偵測到，數字都有讀到，不能整張擋掉。"""
+    ocr["words"] = [w for w in attendance_words(truancy="7") if w["text"] != "合計"]
+    row, unread = screenshot_reader.read_attendance(Image.new("RGB", (1200, 600)))
+    assert row["曠課"] == "7" and row["事假"] == "1" and unread == []
+
+
+def test_missing_second_table_is_reported(ocr):
+    ocr["words"] = [w for w in attendance_words() if w["bbox"][1] < 260]
+    row, unread = screenshot_reader.read_attendance(Image.new("RGB", (1200, 600)))
+    assert row["曠課"] == "2" and any("實習、調補課那張表" in item for item in unread)
+
+
+def test_half_cut_totals_row_is_refused(monkeypatch):
+    """12-17 實測：最後一列被切掉一半，28 會讀成 80。"""
+    words = attendance_words()
+    monkeypatch.setattr(ocr_engines, "recognize", lambda image, engine="rapidocr": list(words))
+    bottom = max(w["bbox"][3] for w in words if w["text"] == "合計")
+    with pytest.raises(screenshot_reader.ScreenshotError, match="截到一半"):
+        screenshot_reader.read_attendance(Image.new("RGB", (1200, int(bottom) + 1)))
+
+
+def test_screenshot_without_term_asks_student_to_confirm_single_term(tmp_path, ocr):
+    client = records_app(tmp_path).test_client()
+    login(client)
+    ocr["words"] = attendance_words()
+    assert "data-single-term" not in post_image(client, URL).get_data(as_text=True)
+    ocr["words"] = [w for w in attendance_words() if "學年期" not in w["text"] and w["text"] not in ("1141", "至")]
+    assert 'name="single_term" value="1" required' in post_image(client, URL).get_data(as_text=True)
+
+
 def test_same_term_updates_instead_of_adding_and_needs_confirmation(tmp_path, ocr):
     app = records_app(tmp_path)
     client = app.test_client()

@@ -215,11 +215,30 @@ def _cell_values(image, words, anchor, columns):
     return values
 
 
+def _add_missing_totals(words, anchors):
+    """「合計」兩個字沒偵測到（真實截圖遇過），但表頭正下方有一排數字：補一個位置，讓後面照常讀那一列。"""
+    result = []
+    for index, anchor in enumerate(anchors):
+        result.append(anchor)
+        following = anchors[index + 1]["text"] if index + 1 < len(anchors) else ""
+        if not clean(anchor["text"]).startswith("項目") or clean(following).startswith("合計"):
+            continue
+        left, top, right, bottom = anchor["bbox"]
+        height = bottom - top
+        numbers = [w["bbox"] for w in words if _digits(w["text"]) and w["bbox"][0] >= right
+                   and bottom - height * .3 < _middle(w) < bottom + height * 1.5]
+        if len(numbers) >= 3:
+            result.append({"text": "合計", "bbox": [left, min(b[1] for b in numbers), right, max(b[3] for b in numbers)]})
+    return result
+
+
 def read_attendance(image):
-    """讀一張單一學期的缺曠查詢截圖。回傳 (row, unread)：row 給核對頁預填，unread 是沒讀到的格子名稱。"""
+    """讀一張單一學期的缺曠查詢截圖。回傳 (row, unread)：row 給核對頁預填，unread 是沒讀到的格子名稱。
+    row 裡沒有學年度，代表截圖沒拍到學年期，核對頁要請學生確認不是好幾個學期的加總。"""
     words = read_words(image)
     reject_id_card(words)
     anchors = sorted((w for w in words if clean(w["text"]).startswith(("項目", "合計"))), key=_middle)
+    anchors = _add_missing_totals(words, anchors)
     ordered = sorted(words, key=lambda w: (_middle(w), w["bbox"][0]))
     text = "".join(clean(word["text"]) for word in ordered)
     if "獎懲" in text and "事由" in text:
@@ -238,6 +257,8 @@ def read_attendance(image):
             above = "".join(clean(w["text"]) for w in ordered if _middle(w) < _middle(anchor))
             prefix = attendance.EXCEPTION_PREFIX if "實習、調補課" in above or "實習調補課" in above else ""
         elif len(columns) >= 3:
+            if anchor["bbox"][3] >= image.height - 3:   # 數字被切掉一半會讀成別的數字（實測 28 讀成 80），不能收
+                raise ScreenshotError("「合計」那一列被截到一半，數字可能會讀錯。請往下多截一點，再上傳一次。")
             values = _cell_values(image, words, anchor, columns)
             name = "實習、調補課：" if prefix else ""
             for label in attendance.ABSENCE_LABELS:
@@ -249,6 +270,8 @@ def read_attendance(image):
     if not row:
         raise ScreenshotError("找不到「項目」和「合計」那兩列，這張看起來不是缺曠記錄，或截圖沒有截到合計表。"
                               "請把畫面底部的合計表一起截進來，或改用貼上表格。")
+    if not any(key.startswith(attendance.EXCEPTION_PREFIX) for key in row):
+        unread.append("實習、調補課那張表（整張沒截到或沒讀到）")
 
     for label, pattern in ((attendance.HOURS_LABELS[0], r"1/3總時數[為:：]?([0-9]{1,4})節"),
                            (attendance.HOURS_LABELS[1], r"至今缺課總時數[為:：]?([0-9]{1,4})節")):

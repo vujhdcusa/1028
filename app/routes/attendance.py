@@ -19,7 +19,7 @@ from app.services import audit_service, screenshot_reader, teacher_scope
 attendance_bp = Blueprint("attendance", __name__)
 
 
-def _render(user, *, rows=None, error=None, status=200, student=None, from_award=False, daily=None, preview_only=False, source_range=None, derived=False, unread=None, changes=None):
+def _render(user, *, rows=None, error=None, status=200, student=None, from_award=False, daily=None, preview_only=False, source_range=None, derived=False, unread=None, changes=None, ask_single_term=False):
     if rows and changes is None and not preview_only and student is None:
         changes = _term_changes(user, rows)
     records = AttendanceSummary.query.filter_by(student_id=(student or user).id).order_by(
@@ -46,7 +46,7 @@ def _render(user, *, rows=None, error=None, status=200, student=None, from_award
         records=records, rows=rows, error=error, student=student, from_award=from_award,
         term_choices=choices, from_term=start, to_term=end, range_error=range_error,
         daily=daily, preview_only=preview_only, source_range=source_range, derived=derived,
-        unread=unread or [], changes=changes or [],
+        unread=unread or [], changes=changes or [], ask_single_term=ask_single_term,
     )
     return response, status, {"Cache-Control": "no-store"}
 
@@ -153,7 +153,7 @@ def records():
             # 12-17：截圖在本機讀，不送外部 AI；圖片讀完就丟，只留學生確認的合計
             image = screenshot_reader.load_images(uploaded.filename, uploaded.read(screenshot_reader.MAX_BYTES + 1))[0]
             row, unread = screenshot_reader.read_attendance(image)
-            return _render(user, rows=[row], unread=unread)
+            return _render(user, rows=[row], unread=unread, ask_single_term=service.YEAR not in row)
         content = uploaded.read(service.MAX_BYTES + 1)
         if len(content) > service.MAX_BYTES:
             raise ValueError("PDF 檔案須小於或等於 5 MB。")
