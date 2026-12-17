@@ -43,8 +43,8 @@ def test_nutc_competition_and_club_belong_to_other_twenty_percent_and_project_is
         # 簡章：其他有助於審查之資料（如競賽成果、社團參與等）20%
         assert [nutc[code]["weight"] for code in ("07", "09", "10")] == [20, 20, 20]
         assert nutc["07"]["weight_item"] == "其他有助於審查之資料"
-        # 專題作品是繳交資料第 2 項，沒有單獨配分，但不能當成選放
-        assert nutc["08"]["weight"] == 0 and nutc["08"]["listed"]
+        # 專題作品是繳交資料第 2 項，沒有單獨配分：12-17 樣品定案放在「個人特質與專業技能」底下，不能當成選放
+        assert nutc["08"]["weight_item"] == "個人特質與專業技能" and nutc["08"]["listed"]
         assert nutc["05"]["weight"] == 50   # 繳交資料寫「簡歷自傳讀書計畫」
     with_seed(check)
 

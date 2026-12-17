@@ -50,8 +50,9 @@ def portfolio_keys(record):
 
 # 備審 Word 的章節：每一筆經歷只放進一個主要章節（走查 W1：標題含「專題」的競賽原本會在 07、08 兩章重複出現）。
 # 競賽、獎狀 → 07；專題、實習、學習檔案 → 08；活動、幹部 → 09；服務學習 → 10。
+# 12-17：照簡章排目錄時，實習和幹部可能自己一章（31、32），所以實習有自己的代號；原本十章的 08 兩種都收。
 CHAPTER_PRIMARY_KEY = {"competition": "competition", "award": "competition", "project": "project",
-                       "internship": "project", "coursework": "project", "activity": "activity",
+                       "internship": "internship", "coursework": "project", "activity": "activity",
                        "leadership": "leadership", "service": "service"}
 
 

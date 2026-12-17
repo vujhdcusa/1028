@@ -4,7 +4,7 @@
 import math
 import re
 
-from app.services import autobiography_comment_service, autobiography_layouts, package_exclusion, package_service
+from app.services import autobiography_comment_service, autobiography_layouts, package_exclusion, package_service, prospectus_toc
 from app.services.autobiography_service import clean_paragraph_format, latest_draft, paper_materials_for, paper_notes_for, photo_parts, PAPER_NOTE_MAX_LENGTH, PAPER_PHOTO_CAPTION_MAX_LENGTH
 from app.services.journey_service import build_journey
 
@@ -70,19 +70,33 @@ def build(student, program, *, keep_empty=False, draft=None):
     chapters = package_service.package_chapters(program)
     page = 3  # 1 封面、2 目錄
     toc = []
+    grouped = prospectus_toc.outline(program, chapters) is not None
     for position, chapter in enumerate(chapters, start=1):
         pages = 1
         if chapter["code"] == "04":
             pages = max(1, math.ceil(sum(len(p["text"]) for p in bio_paragraphs) / CHARS_PER_PAGE))
-        toc.append({"no": f"{position:02d}", "code": chapter["code"], "title": chapter["title"],
+        toc.append({"no": chapter.get("no", "") if grouped else f"{position:02d}", "group": chapter.get("group"), "code": chapter["code"], "title": chapter["title"],
                     "weight": chapter["weight"], "weight_item": chapter.get("weight_item", ""), "page": page, "pages": pages})
         page += pages
+    toc_groups = prospectus_toc.outline(program, toc)
+    for group in toc_groups or []:
+        group["text"] = prospectus_toc.group_text(group) if group["no"] else ""
+        if group["no"] and group["chapters"]:
+            group["chapters"][0]["group_text"] = group["text"]
+    records = package_service._confirmed_records(student, required=package_exclusion.required_keys(program))
+    chapter_items = {chapter["code"]: [{"title": record.title, "detail": record.description or ""} for record in records
+                                       if set(chapter["keys"]) & package_exclusion.chapter_keys(record)]
+                     for chapter in chapters if chapter["code"] in ("07", "08", "09", "10", "31", "32")}
+    own_chapter = {chapter["code"] for chapter in chapters}
     layout_key = autobiography_layouts.selected(draft)
     return {
         "cover": package_service.cover_details(student, program, draft),
         "toc": toc, "draft_id": draft.id if draft else None, "materials": paper_materials_for(student, program, draft), "resume": resume, "bio": bio_paragraphs, "plan": plan_paragraphs, "years": years,
         "transcript_scans": package_service.transcript_scans(student, program),  # 12-03：成績單掃描圖放進第 03 章
-        "resume_sections": package_service.RESUME_SECTIONS, "resume_item_limit": package_service.RESUME_ITEM_LIMIT,
+        "resume_sections": [(key, title, "32" if key == "leaderships" and "32" in own_chapter else code)
+                            for key, title, code in package_service.RESUME_SECTIONS],
+        "chapter_items": chapter_items, "toc_groups": toc_groups, "toc_suggested": prospectus_toc.SUGGESTED,
+        "limits": [(text, bool(limit) and page - 1 > limit) for text, limit in prospectus_toc.limits(program)], "resume_item_limit": package_service.RESUME_ITEM_LIMIT,
         "paper_notes": paper_notes_for(draft), "paper_note_max_length": PAPER_NOTE_MAX_LENGTH,
         "paper_photo_caption_max_length": PAPER_PHOTO_CAPTION_MAX_LENGTH,
         "has_draft": bool(bio_paragraphs or plan_paragraphs),

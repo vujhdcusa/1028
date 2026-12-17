@@ -138,7 +138,7 @@
   <div class="split mt-1">
     <details class="sheet gap-section" data-gap-section>
       <summary><h2 id="toc-title">這個校系的備審目錄</h2></summary>
-      <div class="muted small mb-1" data-no-tip>佔分越高的章節排越前面。
+      <div class="muted small mb-1" data-no-tip>{% set grouped = chapters|selectattr("group")|list|length > 0 %}{{ "照這個校系簡章的項目排，和下載的備審同一個順序。" if grouped else toc_suggested }}
         {# 12-02 使用者：右邊原本的長條會被看成完成進度，說明寫進「?」 #}
         <details class="target-heading-help" data-info-tip style="display:inline-block">
           <summary class="info-tip__btn" aria-label="右邊的「佔 %」是什麼" title="右邊的「佔 %」是什麼"><span aria-hidden="true">?</span></summary>
@@ -147,7 +147,7 @@
       </div>
       <ol class="toc" data-toc-bars>
         {% for chapter in chapters %}
-        <li><span>{{ chapter.title }} <span class="mono">原 {{ chapter.code }}</span></span>{# 12-02 使用者：這條線看起來像「完成進度」，自傳還沒寫卻有長條。改成文字寫佔分與算在哪一項 #}{% if chapter.weight %}<span class="toc__weight" data-toc-weight>佔 {{ chapter.weight }}%{% if chapter.weight_item and chapter.weight_item != chapter.title %}<small>算在「{{ chapter.weight_item }}」裡</small>{% endif %}</span>{% else %}<span class="mono">{{ "固定章節" if chapter.code in ("01", "02") else "此校系未列加權" }}</span>{% endif %}{% if chapter.evidence %}<ul class="toc__evidence">{% for item in chapter.evidence %}<li>{{ item.name }}</li>{% endfor %}</ul>{% endif %}</li>
+        <li><span>{{ chapter.title }} <span class="mono">{{ chapter.no if grouped else "原 " ~ chapter.code }}</span></span>{# 12-02 使用者：這條線看起來像「完成進度」，自傳還沒寫卻有長條。改成文字寫佔分與算在哪一項 #}{% if chapter.weight %}<span class="toc__weight" data-toc-weight>佔 {{ chapter.weight }}%{% if chapter.weight_item and chapter.weight_item != chapter.title %}<small>算在「{{ chapter.weight_item }}」裡</small>{% endif %}</span>{% else %}<span class="mono">{{ "固定章節" if chapter.code in ("01", "02") else "選放" if grouped else "此校系未列加權" }}</span>{% endif %}{% if chapter.evidence %}<ul class="toc__evidence">{% for item in chapter.evidence %}<li>{{ item.name }}</li>{% endfor %}</ul>{% endif %}</li>
         {% endfor %}
       </ol>
     </details>

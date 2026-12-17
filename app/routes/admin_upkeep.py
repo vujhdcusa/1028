@@ -142,6 +142,8 @@ def upkeep_file_save(kind, name):
                 extra.update(answer=json.dumps(answer, ensure_ascii=False, indent=2), provider=provider)
             elif upkeep_trial.mode(kind, name) == "ask":
                 extra["found"] = upkeep_trial.ask(name, content, sample)
+            elif upkeep_trial.mode(kind, name) == "toc":
+                extra["toc_program"], extra["toc_rows"] = upkeep_trial.toc(name, content, sample)
     except upkeep_files.UpkeepError as exc:
         extra["error"] = str(exc)
         extra.setdefault("sample", request.form.get("sample", ""))

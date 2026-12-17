@@ -66,10 +66,11 @@ def _form_courses(base):
     courses = []
     for origin, category, name, credit, hours, note in zip(*columns):
         name = " ".join(name.split())
-        if origin and origin in removed or not origin and not name:
+        blank = not (category or name or credit.strip() or hours.strip() or note.strip())
+        if origin and origin in removed or not origin and blank:
             continue
         if not name or len(name) > 100:
-            raise ValueError("科目名稱不能空白，最多 100 個字；不要的科目請勾「刪除」")
+            raise ValueError("有一列填了資料但沒有科目名稱（最多 100 個字）；不要的科目請勾「刪除」")
         if category not in CATEGORIES:
             raise ValueError(f"「{name}」要選類別")
         courses.append({"category": category, "name": name, "english": english.get(origin, ""),
@@ -106,7 +107,7 @@ def curriculum_edit(version_id):
             return redirect(url_for("admin.curriculum_home", message=f"已存成 {year} 學年度的新版本，{done}。", _anchor="curriculum-pending"))
         except (ValueError, curriculum.CurriculumError) as exc:
             db.session.rollback()
-            error, removed = str(exc), set(request.form.getlist("remove"))
+            error, removed = str(exc).rstrip("。"), set(request.form.getlist("remove"))
             values = {key: request.form.get(key, "") for key in values}      # 填錯時保留剛才打的內容
             names = ("origin", "category", "name", "credits", "hours", "note")
             rows = [dict(zip(names, row)) for row in zip(*(request.form.getlist(name) for name in names))][:MAX_COURSES]

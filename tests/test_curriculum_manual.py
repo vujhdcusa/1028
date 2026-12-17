@@ -101,7 +101,7 @@ def test_manual_edit_still_checks_credits(app):
 def test_bad_rows_keep_what_was_typed(app):
     run(years=(114,))
     base, client = CurriculumVersion.query.one(), client_for(app)
-    for field, value, message in (("category", "亂填", "要選類別"), ("credits", "三", "要填數字"), ("name", "", "不能空白")):
+    for field, value, message in (("category", "亂填", "要選類別"), ("credits", "三", "要填數字"), ("name", "", "沒有科目名稱")):
         form = form_of(base)
         form["name"][5] = "我剛打的名稱"
         form[field][3] = value

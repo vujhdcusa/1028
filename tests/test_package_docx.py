@@ -43,12 +43,9 @@ def test_package_follows_weighted_chapter_order_and_lists_records():
     assert "不可引用的草稿" not in joined
     assert "班級學藝股長" in joined
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
-    assert [line[:2] for line in headings] == [f"{n:02d}" for n in range(1, 11)]
-    # 12-01 使用者決定照組員 11-30 新設計：章節固定順序（不再依配分排），03 改名「求學歷程」
-    assert [line[3:] for line in headings] == [
-        "簡歷表", "報名資格證明", "求學歷程", "自傳", "讀書計畫", "證照證明",
-        "競賽成果", "專題／作品集", "社團與幹部經歷", "其他有利審查資料",
-    ]
+    # 12-17 使用者決定照簡章的評分項目排；沒有資料的章節不印，自傳、讀書計畫沒寫也留一頁提醒
+    assert headings == ["簡歷表", "2-1　求學歷程", "2-2　自傳", "2-3　讀書計畫", "2-4　社團與幹部經歷", "3-1　證照證明"]
+    assert "「專業成果」目前還沒有已確認的資料" in joined
     assert "佔分高的在前" not in joined  # 說明句不能和實際順序矛盾
 
 
@@ -114,8 +111,9 @@ def test_toc_lists_every_chapter_with_page_number_field():
     headings = [p.text for p in package.paragraphs if p.style.name == "Heading 1"]
     texts = [p.text for p in package.paragraphs]
     start = texts.index("目錄")
-    toc = texts[start + 1:start + 1 + len(headings)]
-    assert ["　".join(line.split("  ")[:2]) for line in toc] == headings
+    toc = texts[start + 1:]
+    assert all(heading in toc[:len(headings) + 6] for heading in headings)      # 章節之外多了簡章的項目名稱
+    assert "二、學習能力　30%" in toc
     assert "PAGEREF" not in package.element.body.xml
     body = package.element.body.xml
     for number in range(1, len(headings) + 1):
@@ -125,8 +123,8 @@ def test_toc_lists_every_chapter_with_page_number_field():
 
 def test_chapters_follow_program_weight_order():
     package = _build("confirmed")
-    headings = [p.text[3:] for p in package.paragraphs if p.style.name == "Heading 1"]
-    assert headings[:2] == ["簡歷表", "報名資格證明"]
+    headings = [p.text.split("　")[-1] for p in package.paragraphs if p.style.name == "Heading 1"]
+    assert headings[0] == "簡歷表"
     assert headings.index("證照證明") < headings.index("競賽成果")  # 證照 30% 在競賽 10% 前面
 
 
@@ -201,9 +199,9 @@ def test_award_and_internship_appear_in_competition_and_project_chapters():
         from app.services.package_service import _confirmed_records, _unconfirmed_count
         assert [r.title for r in _confirmed_records(student, ["competition"])
                 if r.category == "award"] == ["測試獎狀甲（僅為測試資料）"]
-        assert [r.title for r in _confirmed_records(student, ["project"])
+        assert [r.title for r in _confirmed_records(student, ["project", "internship"])
                 if r.category == "internship"] == ["測試實習乙（僅為測試資料）"]
-        assert _unconfirmed_count(student, ["project"]) == 1
+        assert _unconfirmed_count(student, ["project", "internship"]) == 1
     assert "測試獎狀甲（僅為測試資料）" in text
     assert "測試實習乙（僅為測試資料）" in text
 
@@ -224,7 +222,7 @@ def test_w1_record_appears_in_only_one_chapter():
             return [r.title for r in _confirmed_records(student, codes)]
         assert "專題競賽甲（僅為測試資料）" in titles(["competition"])
         assert "專題競賽甲（僅為測試資料）" not in titles(["project"])
-        assert "專題實習乙（僅為測試資料）" in titles(["project"])
+        assert "專題實習乙（僅為測試資料）" in titles(["internship"])
         assert "專題實習乙（僅為測試資料）" not in titles(["competition"])
         assert "舊分類專題丙（僅為測試資料）" in titles(["project"])  # 補位
 

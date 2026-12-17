@@ -30,7 +30,8 @@ from app.services.autobiography_service import (
 )
 from app.services.file_preview import preview_kind
 from app.services.admission_required_forms import chapter_order_for, note_page_label, required_forms
-from app.services.gap_service import analyze_gap, chapter_order
+from app.services import prospectus_toc
+from app.services.gap_service import CHAPTERS, analyze_gap, chapter_order
 
 UNCONFIRMED_HEADER = "【尚未經導師確認】"
 
@@ -65,6 +66,10 @@ CREDENTIAL_PHOTO_HEIGHT = 4.8
 # 功能 S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def package_chapters(program):
     resume = {"code": "resume", "title": "簡歷表", "weight": 0, "keys": ()}
+    if prospectus_toc.plan(program) is not None:      # 12-17：照這個校系簡章的項目排
+        plain = [{"code": code, "title": "求學歷程" if code == "03" else title, "keys": keys, "weight": 0}
+                 for code, title, keys in CHAPTERS if code != "01"]
+        return prospectus_toc.arrange(program, [resume] + plain)
     chapters = [resume] + [
         {**chapter, "title": "求學歷程"} if chapter["code"] == "03" else chapter
         for chapter in chapter_order(program) if chapter["code"] != "01"
@@ -378,7 +383,7 @@ def paper_resume(student, program, draft):
         "activities": record_rows("activity"),
         "projects": [
             {"title": record.title, "detail": record.description or ""}
-            for record in records if "project" in package_exclusion.chapter_keys(record)  # 12-01 補回 A2：標題含「專題」的競賽只放競賽
+            for record in records if {"project", "internship"} & package_exclusion.chapter_keys(record)  # 12-01 補回 A2：標題含「專題」的競賽只放競賽
         ],
     }
 
@@ -1044,6 +1049,30 @@ def _toc(document, chapters, optional, layout_key, layout):
         _font(document.add_paragraph().add_run(f"本校系備審項目配分：{weights}。"), size=10)
 
 
+def _grouped_toc(document, rows, layout):
+    """照簡章排的目錄：簡章項目一行（配分只寫一次），底下是放進這一項的章節。"""
+    title = _centered(document, "目錄", 20, bold=True, space_after=18)
+    title.paragraph_format.page_break_before = True
+    _package_heading(title, layout)
+    position = 0
+    for row in rows:
+        if row["no"]:
+            line = document.add_paragraph()
+            line.paragraph_format.space_before, line.paragraph_format.space_after = Pt(10), Pt(4)
+            line.paragraph_format.keep_with_next = bool(row["chapters"])
+            _font(line.add_run(prospectus_toc.group_text(row)), size=14, bold=True)
+            if "panel_fill" in layout:
+                _shade(line._p.get_or_add_pPr(), layout["panel_fill"])
+        for chapter in row["chapters"]:
+            position += 1
+            line = document.add_paragraph()
+            line.paragraph_format.space_after = Pt(4)
+            if row["no"]:
+                line.paragraph_format.left_indent = Cm(1)
+            suffix = "（選放）" if not row["no"] and chapter["code"] != "resume" else ""
+            _chapter_link(line, f"_Toc_ch{position:02d}", f"{chapter.get('no') or ''}{'　' if chapter.get('no') else ''}{chapter['title']}{suffix}")
+
+
 def _header_footer(section, confirmed):
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -1106,12 +1135,29 @@ def build_package_docx(student, program):
     # 簡章有配分但還沒資料的章節保留，並在章內註明是這所學校要求的。
     filled = {chapter["code"] for chapter in chapters
               if chapter_has_content(student, chapter, program, draft, notes, materials)}
-    chapters = [chapter for chapter in chapters if chapter["code"] not in optional or chapter["code"] in filled]
-    _toc(document, chapters, optional, layout_key, layout)
+    grouped = prospectus_toc.outline(program, chapters) is not None
+    if grouped:
+        # 照簡章排：沒有資料的章節不印；整項都沒有資料時，那一項留一頁提醒。報名資格證明只有學生寫了附註才印
+        if not (notes.get("02") or materials.get("02")):
+            filled.discard("02")
+        # 簡章要的自傳、讀書計畫還沒寫：仍留一頁「請在此撰寫」，不能悄悄少一章
+        filled |= {chapter["code"] for chapter in chapters if chapter.get("group") and chapter["code"] in ("04", "05")}
+        chapters = [chapter for chapter in chapters if chapter["code"] in filled]
+        optional = {chapter["code"] for chapter in chapters if chapter.get("group") is None and chapter["code"] != "resume"}
+        rows = prospectus_toc.outline(program, chapters)
+        _grouped_toc(document, rows, layout)
+        pages = [page for row in rows for page in (
+            [(chapter, row if row["no"] and index == 0 else None) for index, chapter in enumerate(row["chapters"])]
+            or ([] if row["form"] else [(None, row)]))]
+    else:
+        chapters = [chapter for chapter in chapters if chapter["code"] not in optional or chapter["code"] in filled]
+        _toc(document, chapters, optional, layout_key, layout)
+        pages = [(chapter, None) for chapter in chapters]
     write_note("toc")
 
     requirements = [item for item in program.items if item.requirement]
     forms = required_forms(program)
+    limits = [text for text, _pages in prospectus_toc.limits(program)]
     if requirements or program.highlights or forms:
         heading = document.add_heading("簡章要求", level=2)
         heading.paragraph_format.page_break_before = True
@@ -1150,6 +1196,8 @@ def build_package_docx(student, program):
             if item.requirement or item.weight_percent:
                 document.add_paragraph(f"{item.source_item_name}（{item.weight_percent}%）"
                                        + (f"：{item.requirement}" if item.requirement else ""), style="List Bullet")
+        for text in limits:
+            document.add_paragraph(text)
         if program.highlights:
             document.add_heading("重點提醒", level=2)
         for highlight in program.highlights or []:
@@ -1160,11 +1208,22 @@ def build_package_docx(student, program):
         if program.source_note:
             document.add_paragraph(f"來源：{program.source_note}" + (f"　{program.source_url}" if program.source_url else ""))
 
-    for position, chapter in enumerate(chapters, start=1):
-        # 印出來的章節編號依實際順序 01、02、03…，不保留原始編號
+    position = 0
+    for chapter, group in pages:
+        if group:
+            line = document.add_paragraph()
+            line.paragraph_format.page_break_before = True
+            line.paragraph_format.keep_with_next = True
+            _font(line.add_run(prospectus_toc.group_text(group)), size=16, bold=True)
+        if chapter is None:
+            _note(document, f"（「{group['title']}」目前還沒有已確認的資料，請先補上再送出）")
+            continue
+        position += 1
+        # 印出來的章節編號依實際順序 01、02、03…，不保留原始編號；照簡章排時是「第幾項-第幾章」
         suffix = "（選放）" if chapter["code"] in optional else ""  # 和目錄上的標示一致
-        heading = document.add_heading(f"{position:02d}　{chapter['title']}{suffix}", level=1)
-        heading.paragraph_format.page_break_before = True
+        number = (chapter.get("no") or "") if grouped else f"{position:02d}"
+        heading = document.add_heading(f"{number}　{chapter['title']}{suffix}".strip("　"), level=1)
+        heading.paragraph_format.page_break_before = group is None
         _package_heading(heading, layout)
         _bookmark(heading, f"_Toc_ch{position:02d}", position)
         if not confirmed:

@@ -19,7 +19,8 @@ def test_cover_toc_and_pages_follow_program(app):
     assert data["cover"]["school"] == school and data["cover"]["applicant"]
     pages = [row["page"] for row in data["toc"]]
     assert pages == sorted(pages) and pages[0] == 3  # 1 封面、2 目錄，章節從第 3 頁起
-    assert [row["no"] for row in data["toc"]] == [f"{n:02d}" for n in range(1, len(data["toc"]) + 1)]
+    numbers = [row["no"] for row in data["toc"] if row["no"]]      # 12-17：第幾項-第幾章
+    assert numbers[0] == "1-1" and len(numbers) == len(set(numbers))
     assert data["has_draft"] and data["bio"] and any("未來" in p["title"] for p in data["plan"])
 
 

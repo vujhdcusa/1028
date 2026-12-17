@@ -46,7 +46,7 @@ CHAPTERS = [
     ("05", "讀書計畫", ["autobiography"]),
     ("06", "證照證明", ["credential"]),
     ("07", "競賽成果", ["competition"]),
-    ("08", "專題／作品集", ["project"]),
+    ("08", "專題／作品集", ["project", "internship"]),  # 照簡章排時，實習會自己一章（prospectus_toc）
     ("09", "社團與幹部經歷", ["activity", "leadership"]),
     ("10", "其他有利審查資料", ["service"]),
 ]
@@ -306,7 +306,8 @@ def _text_keys(item, submit):
 
 # 功能 S-57、S-59、S-60、S-63、S-66、S-67、T-19｜共用程式
 def chapter_order(program):
-    """01、02 固定在最前面，其餘章節依對應項目的最高加權由大到小排列。"""
+    """照簡章排（prospectus_toc）；排不出來時，01、02 固定在最前面，其餘依對應項目的最高加權由大到小排列。"""
+    from app.services import prospectus_toc
     submit = _submit_text(program)
     item_keys = {id(item): set(item.category_keys or _inferred_keys(item.source_item_name)) for item in program.items}
     # 只補「沒有任何項目對到」的種類；已經有人工對好的不動（115 北商的競賽對在「其他」，不能被別項的說明文字搶走）
@@ -334,4 +335,4 @@ def chapter_order(program):
                 for code, title, keys in CHAPTERS]
     fixed, rest = chapters[:2], chapters[2:]
     rest.sort(key=lambda chapter: -chapter["weight"])  # sort 是穩定排序，同加權維持原本編號順序
-    return fixed + rest
+    return prospectus_toc.arrange(program, fixed + rest)

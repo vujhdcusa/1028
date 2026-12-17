@@ -18,10 +18,11 @@
   {% if error %}<p class="alert mb-1" role="alert">沒有存：{{ error }}</p>{% endif %}
   {% if problems %}<div class="alert mb-1" role="alert"><p>這樣還不能存：</p><ul>{% for text in problems %}<li>{{ text }}</li>{% endfor %}</ul></div>{% endif %}
 
-  {% if answer is defined or found is defined %}
+  {% if answer is defined or found is defined or toc_program is defined %}
   <section class="work-panel" data-upkeep-trial>
     <div class="work-panel__head"><div><h2>試跑結果</h2><p>只有顯示，沒有存進系統，學生看不到。</p></div></div>
     {% if answer is defined %}<p class="small muted">AI：{{ provider }}。正式執行時程式還會回簡章核對頁碼和百分比。</p><pre class="upkeep-pre">{{ answer }}</pre>{% endif %}
+    {% if toc_program is defined %}<p><b>{{ toc_program }}</b></p>{% for title, names in toc_rows %}<p>{{ title }}<br><span class="small">{{ names|join("、") or "用學校的原始表格" }}</span></p>{% else %}<p>這個校系照規則排不出來，會用原本的十章，並註明「這是建議目錄」。</p>{% endfor %}{% endif %}
     {% if found is defined %}{% for heading, text, mine in found %}<p><span class="tag {{ 'tag--ok' if mine else '' }}">{{ "這份文件" if mine else "別份文件" }}</span> <b>{{ heading }}</b><br><span class="small">{{ text }}</span></p>{% else %}<p>找不到相關段落，小助手會說查不到。</p>{% endfor %}{% endif %}
   </section>
   {% endif %}
@@ -49,13 +50,15 @@
       <label class="field"><span>試跑用的簡章文字（從 PDF 複製一頁貼上，{{ "{:,}".format(max_sample) }} 字以內）</span><textarea name="sample" rows="5" maxlength="{{ max_sample }}">{{ sample or "" }}</textarea></label>
       {% elif trial_mode == "ask" %}
       <label class="field"><span>試問一題（學生會怎麼問）</span><input type="text" name="sample" maxlength="100" value="{{ sample or '' }}"></label>
+      {% elif trial_mode == "toc" %}
+      <label class="field"><span>試跑哪個校系（填招生簡章上的校系代碼，例如 207001）</span><input type="text" name="sample" maxlength="20" value="{{ sample or '' }}"></label>
       {% elif kind == "skill" %}
       <p class="small muted">這個 Agent 會自己決定步驟，不能只貼一段文字試。存檔後到<a href="{{ url_for('admin.agent_org_page') }}">組織圖</a>派它查一所學校，不對再改回來。</p>
       {% endif %}
       <label class="field"><span>這次改了什麼（會留在版本紀錄）</span><input type="text" name="note" maxlength="100"></label>
       <p class="upkeep-actions">
         <button class="button button--line" type="submit" name="action" value="check">檢查並看差異</button>
-        {% if trial_mode %}<button class="button button--line" type="submit" name="action" value="trial" data-busy-text="試跑中…">試跑</button>{% endif %}
+        {% if trial_mode %}<button class="button button--line" type="submit" name="action" value="trial" data-trial>試跑</button>{% endif %}
         <button class="button" type="submit" name="action" value="save">存成新版本並使用</button>
       </p>
     </form>
@@ -83,4 +86,10 @@
   .upkeep-pre .is-add { color: var(--ok); } .upkeep-pre .is-cut { color: var(--danger); text-decoration: line-through; }
   [data-upkeep-editor] .field { margin-bottom: 1rem; }
 </style>
+<script>
+  // 按了試跑就改字；同一張表有三個按鈕，不能用共用的「處理中」效果（會先停用按鈕，送出時少了是哪一個動作）
+  document.querySelector("[data-trial]")?.form.addEventListener("submit", (event) => {
+    if (event.submitter?.matches("[data-trial]")) event.submitter.textContent = "試跑中…";
+  });
+</script>
 {% endblock %}

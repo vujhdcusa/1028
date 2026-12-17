@@ -28,6 +28,15 @@
   </aside>
   {% endif %}
 {% endmacro %}
+{% macro group_head(chapter) %}{% if chapter.group_text %}<p class="pv-group-head">{{ chapter.group_text }}</p>{% endif %}{% endmacro %}
+{% macro toc_row(chapter) %}
+        <li{% if not chapter.group %} class="pv-toc__loose"{% endif %}>
+          <a class="pv-toc__link" href="#chapter-{{ chapter.code }}">
+            <span class="pv-toc__number">{{ chapter.no ~ "　" if chapter.no }}</span><span class="pv-toc__chapter"><span>{{ chapter.title }}</span>{% if not chapter.group and chapter.code != "resume" %}<small>選放</small>{% endif %}</span>
+            <span class="pv-toc__leader" aria-hidden="true"></span>
+          </a>
+        </li>
+{% endmacro %}
 {% macro chapter_materials(chapter) %}
   {% if embedded or data.materials.get(chapter.code) %}
   <section class="pv-paper-materials" data-chapter-materials="{{ chapter.code }}"{% if not data.materials.get(chapter.code) %} hidden{% endif %}>
@@ -142,7 +151,13 @@
 
     <section class="pv-paper pv-toc" aria-labelledby="pv-toc-title">
       <h1 class="pv-paper__title" id="pv-toc-title">目錄</h1>
-      <ol class="pv-toc__list pv-toc-placement">
+      <ol class="pv-toc__list {{ 'pv-toc__list--grouped' if data.toc_groups else 'pv-toc-placement' }}">
+        {% if data.toc_groups %}
+        {% for group in data.toc_groups %}
+        {% if group.no %}<li class="pv-toc__group">{{ group.text }}{% if group.form %}<small>用學校的原始表格，放在最前面</small>{% endif %}</li>{% endif %}
+        {% for chapter in group.chapters %}{{ toc_row(chapter) }}{% endfor %}
+        {% endfor %}
+        {% else %}
         {% for chapter in data.toc %}
         <li>
           <a class="pv-toc__link" href="#chapter-{{ chapter.code }}">
@@ -152,8 +167,10 @@
           </a>
         </li>
         {% endfor %}
+        {% endif %}
       </ol>
-      <p class="pv-toc__note">後面標的是這章算在本校系哪個審查項目和配分（同一項目的章節共用同一個比例）</p>
+      <p class="pv-toc__note">{% if data.toc_groups %}照這個校系簡章的項目排，百分比是那一項的配分{% else %}{{ data.toc_suggested }}後面標的是這章算在哪個審查項目和配分（同一項目的章節共用同一個比例）{% endif %}</p>
+      {% for text, over in data.limits %}<p class="pv-toc__note"{% if over %} data-page-limit-over{% endif %}>{{ text }}{% if over %}<b>現在預估已經超過。</b>{% endif %}</p>{% endfor %}
       {{ paper_note("toc", "目錄") }}
       {{ page_advice(12, "目錄") }}
 
@@ -162,7 +179,7 @@
     {% for chapter in data.toc %}
       {% if chapter.code == "resume" %}
     <section class="pv-paper pv-chapter pv-resume-sheet" id="chapter-resume" aria-labelledby="pv-resume-title">
-      <h2 class="pv-paper__title" id="pv-resume-title">簡歷表</h2>
+      {{ group_head(chapter) }}<h2 class="pv-paper__title" id="pv-resume-title">{{ chapter.no ~ "　" if chapter.no }}簡歷表</h2>
       <table class="pv-resume-sheet__identity">
         <tbody>
           <tr><th scope="row">學生姓名</th><td><span data-paper-identity="name">{{ data.resume.name }}</span></td><td rowspan="2" class="pv-resume-sheet__photo">
@@ -188,7 +205,7 @@
     </section>
       {% elif chapter.code == "03" %}
     <section class="pv-paper pv-chapter pv-journey" id="chapter-03" aria-labelledby="pv-journey-title">
-      <h1 class="pv-paper__title" id="pv-journey-title">{{ chapter.no }}　{{ chapter.title }}</h1>
+      {{ group_head(chapter) }}<h1 class="pv-paper__title" id="pv-journey-title">{{ chapter.no ~ "　" if chapter.no }}{{ chapter.title }}</h1>
       {% if data.years %}
       <div class="pv-journey__years">
       {% for year in data.years %}
@@ -261,7 +278,7 @@
           {% set _ = writing_pages.groups.append(writing_pages.current) %}
           {% for page_paragraphs in writing_pages.groups %}
     <section class="pv-paper pv-chapter pv-writing{% if chapter.code == '05' %} pv-plan{% endif %}" id="{{ 'chapter-' ~ chapter.code if loop.first else 'writing-' ~ chapter.code ~ '-' ~ loop.index }}"{% if chapter.code == '04' %} data-autobiography-layout="{{ data.autobiography_layout }}"{% endif %}>
-      {% if loop.first %}<h1 class="pv-paper__title">{{ chapter.no }}　{{ chapter.title }}</h1>{% endif %}
+      {% if loop.first %}{{ group_head(chapter) }}<h1 class="pv-paper__title">{{ chapter.no ~ "　" if chapter.no }}{{ chapter.title }}</h1>{% endif %}
       {% if chapter.code == '04' %}
       <div class="pv-bio-frame">
         {{ bio_layout_sidebar() }}
@@ -310,7 +327,7 @@
           {% endfor %}
       {% else %}
     <section class="pv-paper pv-chapter pv-writing{% if chapter.code == '05' %} pv-plan{% endif %}" id="chapter-{{ chapter.code }}"{% if chapter.code == '04' %} data-autobiography-layout="{{ data.autobiography_layout }}"{% endif %}>
-      <h1 class="pv-paper__title">{{ chapter.no }}　{{ chapter.title }}</h1>
+      {{ group_head(chapter) }}<h1 class="pv-paper__title">{{ chapter.no ~ "　" if chapter.no }}{{ chapter.title }}</h1>
       {% if chapter.code == '04' %}<div class="pv-bio-frame">{{ bio_layout_sidebar() }}<div class="pv-bio-body">{% else %}<div class="pv-plan__paragraphs">{% endif %}
       <p class="pv-empty">
         {% if chapter.code == "04" %}尚未產生自傳，請先到「小助手寫自傳」
@@ -322,15 +339,13 @@
       {{ paper_note(chapter.code, chapter.title) }}{{ page_advice(chapter.code|int, chapter.title) }}
     </section>
       {% endif %}
-      {% elif chapter.code in ("02", "06", "07", "08", "09", "10") %}
-        {% set resume_key = {"06": "credentials", "07": "competitions", "08": "projects", "09": "leaderships"}.get(chapter.code) %}
-        {% set items = data.resume.get(resume_key, []) if resume_key else [] %}
-        {% if chapter.code == "09" %}{% set items = items + (data.resume.activities|default([])) %}{% endif %}
+      {% elif chapter.code in ("02", "06", "07", "08", "09", "10", "31", "32") %}
+        {% set items = data.resume.credentials if chapter.code == "06" else data.chapter_items.get(chapter.code, []) %}
     <section class="pv-paper pv-chapter pv-resume" id="chapter-{{ chapter.code }}">
-      <h1 class="pv-paper__title">{{ chapter.no }}　{{ chapter.title }}</h1>
+      {{ group_head(chapter) }}<h1 class="pv-paper__title">{{ chapter.no ~ "　" if chapter.no }}{{ chapter.title }}</h1>
       {% if chapter.code == "02" %}
       <p class="pv-guidance">請依當年度簡章附上報名資格證明</p>
-      {% elif chapter.code == "10" %}
+      {% elif chapter.code == "10" and not items %}
       {% if not embedded and not data.paper_notes.get('10') and not data.materials.get('10') %}
       <p class="pv-guidance">其他有利資料請補充</p>
       {% endif %}
@@ -366,8 +381,8 @@
           <button class="button button--line" type="button" data-choose-chapter-file="{{ chapter.code }}">從我的檔案選擇</button>
         </div>
       {% endif %}
-      {{ chapter_materials(chapter) }}
-      {{ paper_note(chapter.code, chapter.title) }}{{ page_advice(chapter.code|int, chapter.title) }}
+      {% if chapter.code not in ("31", "32") %}{{ chapter_materials(chapter) }}
+      {{ paper_note(chapter.code, chapter.title) }}{% endif %}{{ page_advice(chapter.code|int, chapter.title) }}
     </section>
       {% endif %}
     {% endfor %}

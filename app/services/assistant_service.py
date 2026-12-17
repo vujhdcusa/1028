@@ -669,7 +669,7 @@ def explain(user, message, run=False, page=""):
     if mine:
         answer, found, used, _links = mine
         step("判斷問題種類", "是在問自己的證照、競賽對志願可以加幾 % → 系統照簡章固定規則計算，不交給 AI",
-             "加分表（第 11～12 頁）與附錄二對照表（第 27～37 頁）都是簡章原文整理、逐格核對過；"
+             f"加分表（第 {technical_bonus.table_pages()} 頁）與附錄二對照表（第 {technical_bonus.relevance_pages()} 頁）都是簡章原文整理、逐格核對過；"
              "計算在 app/services/technical_bonus_calc.py，名稱對不上就請學生自己對照，不猜。")
         step("照簡章算優待加分", "讀你已確認的證照、競賽與志願序，對照招生類別的職類相關程度", answer)
         return finish("direct", answer, found)
@@ -677,8 +677,8 @@ def explain(user, message, run=False, page=""):
     if bonus:
         answer, found, used, _links = bonus
         step("判斷問題種類", "是在問證照、競賽可以加多少分 → 系統直接照招生簡章的優待加分表回答，不交給 AI",
-             "加分表是簡章原文（app/content/technical_bonus_116.json，逐格對照 PDF），由系統直接節錄並附出處頁碼與 /student/technical-bonus。")
-        step("查優待加分表", "116 技優簡章第 11～12 頁", answer)
+             "加分表是簡章原文（逐格對照 PDF），由系統直接節錄並附出處頁碼與 /student/technical-bonus。")
+        step("查優待加分表", f"{technical_bonus_calc.school_year()} 技優簡章第 {technical_bonus.table_pages()} 頁", answer)
         return finish("direct", answer, found)
     from app.services import tcte_2y
     tcte = tcte_2y.answer(message)
@@ -686,8 +686,8 @@ def explain(user, message, run=False, page=""):
     def tcte_finish():
         answer, found, _used, _links = tcte
         step("判斷問題種類", "是在問二技統測的日期、科目或要不要考 → 系統直接照統測簡章回答，不交給 AI",
-             "統測簡章原文整理在 app/content/tcte_2y_116.json（逐段對照 PDF），回答附頁碼並提醒是否採計看各校簡章。")
-        step("查統測簡章", "116 學年度二技統一入學測驗簡章第 I、III、1 頁", answer)
+             "統測簡章原文逐段對照 PDF 整理，回答附頁碼並提醒是否採計看各校簡章。")
+        step("查統測簡章", f"{tcte_2y.load()['source']['school_year']} 學年度二技統一入學測驗簡章", answer)
         return finish("direct", answer, found)
 
     if tcte and not tcte_2y.mentions_school(message):

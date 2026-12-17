@@ -4573,6 +4573,8 @@ def favorites_page():
 @student_bp.get("/student/targets/<int:program_id>")
 @role_required("student")
 def target_gap(program_id):
+    from app.services import prospectus_toc
+
     user = get_current_user()
     program = _selected_target_or_404(user, program_id)
     journey = build_journey(user)
@@ -4591,6 +4593,7 @@ def target_gap(program_id):
         review_grade_note=student_rules.review_block_reason(user),  # 11-26：專五才能送導師，低年級不顯示按鈕
         gap=gap,
         chapters=autobiography_service.custom_contents(user, program),
+        toc_suggested=prospectus_toc.SUGGESTED,  # 12-17：簡章排不出目錄時的說明
         targets=[t.program for t in targets],
         review=review,
         # 走查 P1-10：送出後資料沒變就不放「送出新的一版」
