@@ -8,6 +8,7 @@
 學校標記的位置用同一個投影算，兩邊一定對得上。金門、連江離本島太遠，地圖上不畫。
 """
 import json
+import re
 import sys
 
 sys.setrecursionlimit(20000)
@@ -51,6 +52,19 @@ def ring_path(ring):
     return "M" + "L".join(f"{x:.1f},{y:.1f}" for x, y in xy) + "Z"
 
 
+def ring_area(points):
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, points[1:] + points[:1]))) / 2
+
+
+def big_first(lines):
+    """大的縣市先畫、小的後畫。2026-12-17 使用者發現地圖沒有臺北市：新北市的形狀沒有挖洞，
+    後畫就把臺北市整塊蓋住（嘉義市也被嘉義縣蓋住）。"""
+    def size(line):
+        rings = re.search(r' d="M([^"]+)"', line)[1].split("M")
+        return max(ring_area([tuple(map(float, p)) for p in re.findall(r"([\d.]+),([\d.]+)", ring)]) for ring in rings)
+    return sorted(lines, key=size, reverse=True)
+
+
 def main(source):
     data = json.loads(Path(source).read_text(encoding="utf-8"))
     lines = ["{# 自動產生：scripts/build_taiwan_map.py；資料 g0v/twgeojson（CC0）。不要手改。 #}"]
@@ -71,7 +85,7 @@ def main(source):
         if d:
             lines.append(f'<path class="tw-county" data-region="{region}" data-county="{county}" d="{d}"><title>{county}（{region}）</title></path>')
     out = ROOT / "app" / "templates" / "partials" / "taiwan_map_paths.html"
-    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out.write_text("\n".join(lines[:1] + big_first(lines[1:])) + "\n", encoding="utf-8")
     print(f"寫出 {out}（{out.stat().st_size // 1024} KB，{len(lines) - 1} 個縣市）")
     # 放大框：四周留 8% 邊，再補成和整張地圖一樣的長寬比，放大後不會變形或被裁
     ratio = MAP_WIDTH / MAP_HEIGHT

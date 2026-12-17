@@ -52,7 +52,7 @@
       <g class="school-map__counties{% if region_filter %} has-filter{% endif %}" data-active-region="{{ region_filter }}">
         {% include "partials/taiwan_map_paths.html" %}
       </g>
-      {% for point in map_points %}
+      {% for point in map_points if point.region != "離島" %}
       <a href="{{ url_for('student.target_list', school=point.name, region=point.region, **base_args) }}#school-card"
          class="school-map__pin{% if point.name == school_filter %} is-on{% endif %}{% if (region_filter and point.region != region_filter) or (own_filter and ownership_of(point.school.name) != own_filter) %} is-dim{% endif %}"
          data-school="{{ point.name }}" data-region="{{ point.region }}" data-own="{{ ownership_of(point.school.name) if ownership_of is defined else "" }}"
@@ -66,7 +66,7 @@
     </svg>
     <p class="school-map__hint" data-map-hint role="status" hidden>按住 Ctrl 再滾動滑鼠可以縮放，或按「完整檢視」。</p>
     <p class="school-map__legend small muted" data-map-legend hidden><span class="school-map__legend-bar" aria-hidden="true"></span> 顏色越深，這個縣市符合目前篩選的校系越多；點縣市會跳出那裡的學校。</p>
-    <p class="small muted">地圖標示學校本部，實際上課校區以簡章為準；金門、連江目前沒有收錄校系，地圖上不畫。</p>
+    <p class="small muted">地圖標示學校本部，實際上課校區以簡章為準；金門、連江離本島太遠，地圖上不畫，要找國立金門大學請按「離島」。</p>
   </div>
 
   <div class="school-map__side">

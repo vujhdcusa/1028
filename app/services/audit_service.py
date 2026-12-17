@@ -11,6 +11,8 @@ from app.models import AuditLog
 
 # 管理者「操作紀錄」頁顯示的中文名稱；新動作記得補一筆
 ACTION_LABELS = {
+    "admission_year.switch": "切換招生學年度",
+    "admission_year.add": "新增招生學年度",
     "transfer_plan.add": "新增插大目標",
     "transfer_plan.update": "修改插大目標",
     "transfer_plan.archive": "封存插大目標",

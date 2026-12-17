@@ -42,7 +42,7 @@ def test_default_data_has_regions_coordinates_and_three_links(app):
     with app.app_context():
         schools = School.query.all()
         # 2026-11-13 起含私立科大（招策會「全國技專校院」＋慈濟大學），不再只有 10 所國立
-        assert len(schools) >= 60 and {s.region for s in schools} == {"北部", "中部", "南部", "東部"}
+        assert len(schools) >= 60 and {s.region for s in schools} == {"北部", "中部", "南部", "東部", "離島"}
         assert any(not s.name.startswith("國立") for s in schools)
         assert all(s.website_url and s.latitude and s.city for s in schools)
         # 官網找不到招生頁的留空，不自己猜；2026-11-25 補上 15 所插大學校的座標與官網，招生頁待查證後再補
@@ -179,3 +179,50 @@ def test_new_school_with_existing_name_does_not_overwrite_it(app):
     with app.app_context():
         after = School.query.filter_by(name="國立中興大學").one()
         assert (after.latitude, after.website_url) == (lat, site)
+
+
+def _map_shapes():
+    import re
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "app/templates/partials/taiwan_map_paths.html").read_text(encoding="utf-8")
+    shapes = []
+    for region, county, d in re.findall(r'data-region="([^"]+)" data-county="([^"]+)" d="([^"]+)"', text):
+        rings = [[tuple(map(float, p)) for p in re.findall(r"([\d.]+),([\d.]+)", ring)] for ring in d.split("M") if ring]
+        shapes.append((county.replace("桃園縣", "桃園市"), region, rings))
+    return shapes
+
+
+def _inside(x, y, rings):
+    hit = False
+    for ring in rings:
+        for (a, b), (c, d) in zip(ring, ring[1:] + ring[:1]):
+            if (b > y) != (d > y) and x < (c - a) * (y - b) / (d - b) + a:
+                hit = not hit
+    return hit
+
+
+def test_no_county_is_hidden_and_every_school_sits_in_its_own_county():
+    """2026-12-17 使用者：「怎麼沒有台北？」後畫的新北市把臺北市整塊蓋住，嘉義市也被嘉義縣蓋住。
+    用每所學校的位置檢查：那個點最上面（最後畫）的縣市，要是學校自己的縣市，地區也要一致。"""
+    import csv
+    shapes = _map_shapes()
+    assert {name for name, _, _ in shapes} >= {"臺北市", "嘉義市", "新北市", "嘉義縣"} and len(shapes) == 20
+    order = [name for name, _, _ in shapes]
+    assert order.index("新北市") < order.index("臺北市") and order.index("嘉義縣") < order.index("嘉義市")
+    rows = list(csv.DictReader(directory.SCHOOLS_FILE.read_text(encoding="utf-8-sig").splitlines()))
+    assert len({row["學校"] for row in rows}) == len(rows) >= 115
+    for row in rows:
+        assert directory.REGION_OF_COUNTY[row["縣市"]] == row["地區"], row["學校"]
+        if row["地區"] == "離島":
+            continue
+        x, y = directory.project(float(row["經度"]), float(row["緯度"]))
+        top = [(name, region) for name, region, rings in shapes if _inside(x, y, rings)]
+        assert top and top[-1] == (row["縣市"], row["地區"]), (row["學校"], top)
+
+
+def test_every_school_with_115_programs_has_a_place_on_the_map():
+    """2026-12-17 使用者：待核准的 37 校也補上位置；核准後地圖才有圓點。"""
+    import csv
+    names = {row["學校"] for row in csv.DictReader(directory.SCHOOLS_FILE.read_text(encoding="utf-8-sig").splitlines())}
+    for name in ("中原大學", "康寧大學", "國立臺北大學", "國立金門大學", "長庚科技大學(嘉義校區)", "靜宜大學"):
+        assert name in names
