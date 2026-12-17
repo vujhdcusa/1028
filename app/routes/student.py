@@ -4924,6 +4924,15 @@ def _online_school_form(program):
     return online_form(program)
 
 
+# 「這所學校另外要填的表」按鈕（12-17 使用者：表 A、表 B 不要藏得太深）：每張表一顆，直接開填表頁
+# 功能 S-60｜共用程式
+@student_bp.app_template_global("school_form_links")
+def _school_form_links(program):
+    from app.services.school_form_answers import online_forms
+    return [{"label": item["label"], "url": url_for("student.target_school_form_fill", program_id=program.id, number=item["number"])}
+            for item in online_forms(program)]
+
+
 # 備審資料頁的表件清單：哪幾張可以線上填（回傳第幾張的清單）
 # 功能 S-60｜共用程式
 @student_bp.app_template_global("online_school_forms")
@@ -5444,7 +5453,7 @@ def _workbench(user, program, active):
     schools = workbench_nav.schools(user, program.id if program else None)
     stages = workbench_nav.stages(user, program) if program else []
     track = "transfer" if program and is_transfer(program) else "twotech"
-    return {"schools": schools, "stages": stages, "active": active,
+    return {"schools": schools, "stages": stages, "active": active, "forms": _school_form_links(program) if program else [],
             "next": workbench_nav.next_stage(stages, active) if active else None,
             "batch_url": url_for("student.autobiography_batch", track=track) if len(schools) >= 2 else None}
 
@@ -5479,6 +5488,7 @@ def workbench(program_id=None):
         for (row, _rank), school in zip(target_preferences.display_rows(user), schools):
             stage_list = workbench_nav.stages(user, row.program)
             rows.append({**school, "track": "插大" if target_preferences.is_transfer(row.program) else "二技",
+                         "forms": _school_form_links(row.program),
                          "stages": stage_list, "done": sum(1 for stage in stage_list if stage["state"] == "done"),
                          "next": next((stage for stage in stage_list if stage["state"] != "done"), None)})
         # 顯示畫面：app/templates/student_workbench_list.html

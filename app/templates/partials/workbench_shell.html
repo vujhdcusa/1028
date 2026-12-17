@@ -36,6 +36,13 @@
     </ol>
   </nav>
   {% endif %}
+  {% if wb.forms %}
+  {# 12-17 使用者：表 A、表 B 不要藏得太深。四個步驟都看得到，點了直接填 #}
+  <nav class="wb__forms" aria-label="這所學校另外要填的表">
+    <p>這所學校另外要填</p>
+    {% for form in wb.forms %}<a href="{{ form.url }}" data-school-form-link>{{ form.label }}</a>{% endfor %}
+  </nav>
+  {% endif %}
 </div>
 {% endmacro %}
 

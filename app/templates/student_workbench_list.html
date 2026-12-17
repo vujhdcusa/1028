@@ -41,6 +41,7 @@
         </a></li>
         {% endfor %}
       </ul>
+      {% if row.forms %}<p class="wbl__forms">這所學校另外要填：{% for form in row.forms %}<a href="{{ form.url }}" data-school-form-link>{{ form.label }}</a>{% endfor %}</p>{% endif %}
       {% if row.next %}<a class="wbl__next" href="{{ row.next.url }}">下一步：{{ row.next.label }} →</a>
       {% else %}<p class="wbl__next wbl__next--done">四步都完成了</p>{% endif %}
     </li>

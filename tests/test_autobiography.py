@@ -456,7 +456,7 @@ def test_custom_contents_lists_only_confirmed_evidence_in_weighted_order(app):
 
 
 def test_custom_contents_maps_award_and_internship_by_portfolio_keys(app):
-    """獎狀算競賽、實習算專題作品（資料僅為測試資料）。"""
+    """獎狀算競賽；12-17 起照簡章排，實習有自己的一章（資料僅為測試資料）。"""
     from app.services.autobiography_service import custom_contents
     with app.app_context():
         student = User.query.filter_by(username='stu').one()
@@ -469,7 +469,7 @@ def test_custom_contents_maps_award_and_internship_by_portfolio_keys(app):
             for key in chapter['keys']:
                 by_key.setdefault(key, []).extend(e['name'] for e in chapter['evidence'])
         assert '測試獎狀乙' in by_key.get('competition', [])
-        assert '測試實習丙' in by_key.get('project', [])
+        assert '測試實習丙' in by_key.get('internship', [])
 
 
 def test_course_evidence_is_summarized_not_listed_course_by_course():
@@ -548,7 +548,10 @@ def test_contents_evidence_is_nested_under_its_chapter(app):
     choose_target(app, client)
     page = client.get(f'/student/targets/{program(app)}').get_data(as_text=True)
     tree = Outline(); tree.feed(page)
-    assert tree.chapters == 10
+    with app.app_context():   # 12-17 起章節數照校系簡章，不一定是十章
+        from app.services.gap_service import chapter_order
+        expected = len(chapter_order(db.session.get(AdmissionProgram, program(app))))
+    assert tree.chapters == expected
     assert tree.evidence_nested
 
 

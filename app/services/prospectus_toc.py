@@ -55,8 +55,12 @@ def _notes(program):
 
 
 def _submit(program):
-    """「繳交資料：…」那一行，去掉後面重複抄的評分標準。"""
-    line = next((text for text in _notes(program) if text.startswith("繳交資料")), "")
+    """「繳交資料：…」那一行，去掉後面重複抄的評分標準；分成「必繳」「選繳」兩行的就接起來。"""
+    notes = _notes(program)
+    line = next((text for text in notes if text.startswith("繳交資料")), "")
+    if not line:
+        parts = [re.sub(r"^(?:必繳|選繳)[：:]", "", text) for text in notes if re.match(r"(?:必繳|選繳)[：:]", text)]
+        line = re.sub(r"。\s*(?=\d{1,2}\.)", "；", "；".join(parts))      # 「…（1000字內）。3.讀書計畫」是兩項
     return _SCORING.split(re.sub(r"^繳交資料[：:]", "", line))[0]
 
 
@@ -80,8 +84,8 @@ def _segments(submit):
 
 
 def _short(text):
-    text = re.sub(r"^經學校核章之", "", text.strip())
-    return re.split(r"[：:（(，,]", text)[0].strip()[:40] or text[:40]
+    text = re.sub(r"^(?:\d{1,2}\.)?(?:經學校核章之)?", "", text.strip())
+    return re.split(r"[：:（(〔，,]", text)[0].strip()[:40] or text[:40]
 
 
 def _segment_of(name, segments):
@@ -167,7 +171,7 @@ def plan(program):
     for item in items:
         name = re.sub(r"\s", "", item.source_item_name or "")
         rows.append({"title": _short(name), "weight": item.weight_percent, "keys": set(item.category_keys or ()),
-                     "texts": (name, item.requirement or "", _segment_of(_short(name), segments))})
+                     "texts": (name, getattr(item, "requirement", None) or "", _segment_of(_short(name), segments))})
     placed = _assign(rows, words, submit, lambda index: _find(rule["other"], rows[index]["title"]) is not None)
     by_item = [_codes_in(index, placed) for index in range(len(rows))]
     if not all(by_item):
@@ -184,6 +188,10 @@ def _by_submission(rows, by_item, placed, segments, words, other_words):
     """照繳交資料的先後。每一種資料放在第一個提到它的那一段；配分跟著資料原本的評分項目。"""
     groups, left = [], [code for codes in by_item for code in codes]
     item_of = {code: index for index, codes in enumerate(by_item) for code in codes}
+    if "09" in left and "32" not in left and any(      # 簡章把社團、幹部分開列：各自一章（北商會計資訊）
+            _find(words["32"][0], part) is not None and _find(words["09"][0], part) is None for part in segments):
+        left.append("32")
+        item_of["32"] = item_of["09"]
     for part in segments:
         form = _FORM.search(part) is not None
         found = [] if form else sorted((place, code) for code in left if (place := _find(words[code][0], part)) is not None)
@@ -204,6 +212,8 @@ def _by_submission(rows, by_item, placed, segments, words, other_words):
         known = [item_of[code] for code in group["codes"] if code in item_of]
         named = [index for index, row in enumerate(rows) if _find(other_words, row["title"]) is not None]
         group["item"] = named[-1] if group in others and named else known[0] if known else None
+        if group["item"] is None and not group["form"]:      # 系統沒有這種資料（例：在校歷年獎懲紀錄）：留位置，提醒學生自己附
+            group["item"] = next((index for index, row in enumerate(rows) if group["title"] in row["texts"][1]), None)
     if any(group["item"] is None and not group["form"] for group in groups) or {g["item"] for g in groups} - {None} != set(range(len(rows))):
         return None
     for group in groups:

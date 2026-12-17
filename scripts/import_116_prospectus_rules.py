@@ -184,7 +184,8 @@ def update_csv(path, rules, dry_run):
                 row["要求說明"] = entry["desc"]
                 filled_req += 1
     for code, row in first_row.items():
-        group = [r for r in rows if r["志願代碼"] == code]
+        # 代碼每年重編：只看同一學年度，不然去年同代碼的別系填過，今年就會被跳過（12-17 北商會計資訊 207014）
+        group = [r for r in rows if (r["志願代碼"], r["學年度"]) == (code, row["學年度"])]
         if not any((r.get("重點提醒") or "").strip() for r in group) and rules[code]["highlights"]:
             row["重點提醒"] = "｜".join(rules[code]["highlights"])
             filled_note += 1

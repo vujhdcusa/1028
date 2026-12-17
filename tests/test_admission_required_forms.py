@@ -207,15 +207,17 @@ def test_optional_chapter_without_data_is_not_printed(app):
     db.session.commit()
 
     stream = build_package_docx(student, program)
-    titles = [line[3:] for line in _headings(stream)]
+    titles = [line.split("　")[-1] for line in _headings(stream)]
     stream.seek(0)
     text = "\n".join(p.text for p in Document(stream).paragraphs)
 
-    assert "證照證明" in titles and "競賽成果" in titles          # 有配分的章節一定留著
+    assert "證照證明" in titles
     assert not any("自傳" in t or "讀書計畫" in t or "社團" in t for t in titles)   # 選放又沒資料：整章不印
-    assert [line[:2] for line in _headings(io.BytesIO(stream.getvalue()))] == [f"{n:02d}" for n in range(1, len(titles) + 1)]
-    assert "測試科技大學簡章要求這一項，占 40%" in text        # 競賽有配分但沒資料：留著並註明
-    assert "簡章要求這一項，占 60%" not in text               # 證照有資料：不加註
+    # 12-17 起照簡章的項目排：有配分但沒資料的項目留一頁並註明
+    assert "一、證照　60%" in text and "二、競賽成果　40%" in text
+    assert "1-1　證照證明" in text
+    assert "「競賽成果」目前還沒有已確認的資料" in text
+    assert "「證照」目前還沒有已確認的資料" not in text
 
 
 def test_optional_chapter_with_data_is_still_printed(app):
@@ -225,7 +227,7 @@ def test_optional_chapter_with_data_is_still_printed(app):
     db.session.add(Portfolio(student_id=student.id, title="班級學藝股長", category="leadership", school_year=2, status="confirmed"))
     db.session.commit()
 
-    titles = [line[3:] for line in _headings(build_package_docx(student, program))]
+    titles = _headings(build_package_docx(student, program))
 
     assert any("社團" in t and "（選放）" in t for t in titles)
 

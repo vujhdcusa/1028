@@ -175,3 +175,68 @@ def test_rules_file_can_be_changed_and_bad_rules_are_refused(student):
 def test_page_limit_warning(student):
     assert prospectus_toc.limits(add_program("209002"))[0][1] == 30
     assert prospectus_toc.limits(add_program("208001")) == []
+
+
+# ---------- 簡章把繳交資料分成「必繳」「選繳」兩行（12-17 對 116 簡章原文找到北商四個系） ----------
+
+def _ntub(must, optional, items):
+    return _program_with(items, [f"必繳：{must}", f"選繳：{optional}", "送審資料請依序排列，繳交之資料不予歸還"])
+
+
+def _program_with(items, notes):
+    from types import SimpleNamespace
+    return SimpleNamespace(
+        highlights=[{"text": text} for text in notes],
+        items=[SimpleNamespace(source_item_name=name, weight_percent=weight, category_keys=keys, requirement=text)
+               for name, weight, keys, text in items])
+
+
+ACCOUNTING = [("證照證明", 40, ["credential"], "證照、檢定合格證明"),
+              ("學習能力", 30, ["grades", "autobiography", "activity", "leadership"], "歷年成績單、自傳及讀書計畫、學生幹部或社團參與證明"),
+              ("專業成果", 20, ["project"], "專題成果報告"), ("其他", 10, ["competition"], "競賽成果證明、獎狀證明、其他可供證明之文件")]
+
+
+def test_must_and_optional_lines_are_joined_in_order():
+    """北商會計資訊系：成績單 → 自傳及讀書計畫 → 證照 → 社團 → 幹部 → 專題 → 競賽 → 其他。"""
+    from app.services import prospectus_toc as toc
+    groups = toc.plan(_ntub("經學校核章之歷年成績單（含總平均及排名百分比）；自傳及讀書計畫；證照證明",
+                                "社團參與證明；學生幹部證明；專題成果報告；競賽成果證明等；其他有利審查文件", ACCOUNTING))
+    assert [group["title"] for group in groups] == ["歷年成績單", "自傳及讀書計畫", "證照證明", "社團參與證明", "學生幹部證明",
+                                                    "專題成果報告", "競賽成果證明等", "其他有利審查文件"]
+    assert [group["codes"][:2] for group in groups[:7]] == [["03"], ["04", "05"], ["06"], ["09"], ["32"], ["08"], ["07"]]
+
+
+def test_item_without_a_chapter_keeps_its_place():
+    """北商企管系要繳「在校歷年獎懲紀錄」：系統沒有這一章，留位置給學生自己附；前一項裡黏著「3.」的要拆開。"""
+    from app.services import prospectus_toc as toc
+    items = [ACCOUNTING[0], ("學習能力", 30, ["grades", "autobiography", "activity"],
+                             "歷年成績單、履歷自傳、讀書計畫、在校歷年獎懲紀錄、社團參與或學校幹部證明"), *ACCOUNTING[2:]]
+    groups = toc.plan(_ntub("歷年成績單；履歷自傳（1000字內）。3.讀書計畫（1000字內）；專業證照證明。5.在校歷年獎懲紀錄",
+                                "社團參與或學校幹部證明；專題成果；競賽獎狀或競賽成果；其他有利審查文件", items))
+    titles = [group["title"] for group in groups]
+    assert titles[:5] == ["歷年成績單", "履歷自傳", "讀書計畫", "專業證照證明", "在校歷年獎懲紀錄"]
+    assert groups[4]["codes"] == [] and "合計" in groups[4]["share"]
+
+
+def test_same_code_in_another_year_does_not_block_rules():
+    """志願代碼每年重編：去年同代碼的別系填過重點，今年的校系一樣要補（207014）。"""
+    import csv
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    with open(root / "app/content/admission_demo_national_116.csv", encoding="utf-8-sig") as handle:
+        rows = list(csv.DictReader(handle))
+    noted = {row["志願代碼"] for row in rows if row["學年度"] == "116" and row["重點提醒"]}
+    assert {"207014", "210002", "210003"} <= noted
+
+
+# ---------- 表 A、表 B 的入口（12-17 使用者：不要藏得太深） ----------
+
+def test_school_forms_are_on_every_step_not_only_in_the_fold():
+    """四個步驟共用的外框、各校備審進度、二技頁都要有直接填表的按鈕，而且兩張都列，不是只列第一張。"""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "app"
+    shell = (root / "templates/partials/workbench_shell.html").read_text(encoding="utf-8")
+    assert "{% for form in wb.forms %}" in shell and "<details" not in shell[shell.index("wb__forms"):]
+    assert "{% for form in row.forms %}" in (root / "templates/student_workbench_list.html").read_text(encoding="utf-8")
+    for name in ("student_targets.html", "partials/target_explorer.html"):
+        assert "{% for form in school_form_links(program) %}" in (root / "templates" / name).read_text(encoding="utf-8")
