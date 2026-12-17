@@ -1,0 +1,67 @@
+{# 功能 A-43 年度資料檢查｜畫面
+   誰會看到：系統管理員
+   網址：/admin/year-data
+   程式在：app/routes/admin_year_data.py 的 year_data_page()；要列哪些資料在 app/services/year_data.py
+   現場要改的話：改畫面上的字 → 直接改下面的中文；{{ }}、{% %} 裡的英文不要動。改完存檔，重新整理就生效 -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-year-data" %}
+{% set tags = {"expired": "tag--danger", "check": "tag--warn", "soon": "tag--info", "ok": "tag--ok"} %}
+{% set notes = {
+  "expired": "已經過期或缺少的資料，學生現在看到的可能是錯的。要換成新資料才會消失。",
+  "check": "這些資料沒有寫年度，系統看不出有沒有過期。每學年對照一次原文，沒變就按「核對過了」。",
+  "soon": "新學年已經開始，但新資料還沒到公布的時間，先照舊使用。",
+  "ok": "年度是對的，或今年已經核對過。"} %}
+
+{% block title %}年度資料檢查｜資管科智慧學習歷程系統{% endblock %}
+
+{% block navigation %}{{ masthead(user, "年度資料檢查") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin" data-year-data>
+  <header class="work-heading">
+    <div><h1>年度資料檢查</h1>
+      <p>每年可能要換的資料都在這裡。這一頁只看「是哪一年的」，內容對不對仍要人對照原文。</p></div>
+  </header>
+  {% for code, label, rows in groups if rows %}
+  <section class="work-panel" id="year-{{ code }}" data-year-state="{{ code }}">
+    <div class="work-panel__head"><div><h2>{{ label }}（{{ rows|length }}）</h2><p>{{ notes[code] }}</p></div></div>
+    <div class="table-wrap">
+      <table class="data-table year-table">
+        <thead><tr><th>資料</th><th>現在的資料</th><th>應該要有</th><th>由誰處理</th><th>怎麼處理</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr data-year-item="{{ row.key }}">
+            <td data-label="資料"><b>{{ row.name }}</b><br><span class="small muted">{{ row.effect }}</span></td>
+            <td data-label="現在的資料"><span class="tag {{ tags[code] }}">{{ row.have }}</span></td>
+            <td data-label="應該要有">{{ row.expected }}{% if row.checked_at %}<br><span class="small muted">{{ row.checked_at|taipei_time("%Y-%m-%d") }} 核對</span>{% endif %}</td>
+            <td data-label="由誰處理">{{ row.owner }}</td>
+            <td data-label="怎麼處理">
+              <div class="year-table__do">
+                {% if code != "ok" %}<span class="small">{{ row.fix }}</span>{% endif %}
+                {% if row.href %}<a class="button button--line button--small" href="{{ url_for(row.href) }}">打開頁面</a>{% endif %}
+                {% if row.source %}<a class="button button--line button--small" href="{{ row.source }}" target="_blank" rel="noopener">看原文</a>{% endif %}
+                {% if row.confirm %}
+                <form method="post" action="{{ url_for('admin.year_data_confirm', key=row.key, action='undo' if code == 'ok' else 'confirm') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small{% if code == 'ok' %} button--line{% endif %}" type="submit" aria-label="{{ row.name }}：{{ '取消核對' if code == 'ok' else '核對過了' }}">{{ "取消核對" if code == "ok" else "核對過了" }}</button></form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+</section>
+<style>
+  .year-table__do { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+  .year-table__do .small { flex: 1 1 100%; }
+  .year-table .tag { white-space: normal; text-align: left; }
+  @media (min-width: 900px) {
+    .year-table { table-layout: fixed; width: 100%; }
+    .year-table th:nth-child(1) { width: 30%; } .year-table th:nth-child(2) { width: 19%; }
+    .year-table th:nth-child(3) { width: 15%; } .year-table th:nth-child(4) { width: 12%; }
+  }
+</style>
+{% endblock %}

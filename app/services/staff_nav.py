@@ -288,6 +288,7 @@ def staff_nav_groups(user):
                 ("Google 登入設定", url_for("admin.google_workspace_page"), "key"),
             ] + _optional("批次新增學生", "admin.student_batch_page", "people")),
             ("課程與升學", "book", [
+                ("年度資料檢查", url_for("admin.year_data_page"), "calendar"),
                 ("修業科目表", url_for("admin.curriculum_home"), "book"),
                 ("課程規則", url_for("admin.course_rules"), "rule"),
                 ("二技升學校系", url_for("admin.programs"), "school"),

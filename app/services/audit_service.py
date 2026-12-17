@@ -24,6 +24,8 @@ ACTION_LABELS = {
     "account.locked": "帳號因錯誤太多次被鎖定",
     "account.unlocked": "管理員解除帳號鎖定",
     "admin.login_security": "設定管理員登入網段",
+    "year_data.confirm": "年度資料記為今年核對過",
+    "year_data.undo": "年度資料取消核對",
     "ai.settings": "調整 AI 設定",
     "ai.model": "調整 AI 使用的模型",
     "ai.check": "檢查 AI 連線（不花額度）",

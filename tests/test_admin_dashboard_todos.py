@@ -1,6 +1,8 @@
 """管理員首頁「今天要處理什麼」：數字卡只算已存在的資料，每張卡連到處理頁（全部為合成資料）。"""
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from app import create_app
 from app.extensions import db
 from app.models import (
@@ -18,6 +20,12 @@ from app.models import (
     StudentProfile,
     User,
 )
+
+
+@pytest.fixture(autouse=True)
+def no_expired_year_data(monkeypatch):
+    """「年度資料過期」會隨日期變，這裡固定成 0；那張卡在 tests/test_year_data.py 測。"""
+    monkeypatch.setattr("app.services.admin_todos._year_data_expired", lambda: 0)
 
 
 def todo_app(**extra):
@@ -108,6 +116,7 @@ def test_admin_todo_counts_come_from_existing_data():
         "failed-sources": 1,            # 只看最近一次檢查
         "pending-mapping": 2,           # 評分項目 1＋報考資格 1
         "curriculum": 0,                # 11-09 修業科目表代理：這份資料沒有候選版本
+        "year-data": 0,                 # 12-17 年度資料過期（上面固定成 0）
         "classes-without-advisor": 1,   # 資管五乙
         "ocr-failures": 1,              # 30 天前的不算
         "feedback": 0,                  # 12-02 使用者回報待處理：這份資料沒有回報

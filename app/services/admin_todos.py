@@ -65,6 +65,11 @@ def _curriculum_pending():
     return pending_count()
 
 
+def _year_data_expired():
+    from app.services.year_data import expired_count
+    return expired_count()
+
+
 def _feedback_unhandled():
     from app.services.feedback import unhandled_count
     return unhandled_count()
@@ -96,6 +101,9 @@ def admin_todos():
         {"key": "curriculum", "label": "修業科目表待確認", "count": _curriculum_pending(),
          "hint": "代理從資管科網頁抓到新版本或檢查不通過，確認後畢業門檻才會使用",
          "href": url_for("admin.curriculum_home")},
+        {"key": "year-data", "label": "年度資料過期", "count": _year_data_expired(),
+         "hint": "簡章、統測日期、科目表等資料已經過期或缺少，學生看到的可能是舊的",
+         "href": url_for("admin.year_data_page")},
         {"key": "classes-without-advisor", "label": "班級還沒指派導師", "count": len(classes_without_advisor()),
          "hint": "有學生的班級還沒有導師負責", "href": url_for("admin.classes")},
         {"key": "ocr-failures", "label": f"近 {OCR_FAILURE_DAYS} 天 OCR 辨識失敗",
