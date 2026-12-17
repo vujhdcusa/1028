@@ -8,7 +8,7 @@
 from app.extensions import db
 from app.models import (CredentialRecord, LearningCourseRecord, PackageReview, SchoolAwardRecord, StudentProfile,
                         TransferCreditRecord, User)
-from app.services import autobiography_service, graduation_case_service, graduation_check_service, target_preferences
+from app.services import award_source, autobiography_service, graduation_case_service, graduation_check_service, target_preferences
 from app.services.journey_service import current_grade
 from app.services.package_service import latest_review
 
@@ -327,6 +327,8 @@ def _detail(student):
             "updated_at": resume_row.created_at,
         }
 
+    awards = (SchoolAwardRecord.query.filter_by(student_id=student.id)
+              .order_by(SchoolAwardRecord.date, SchoolAwardRecord.id).all())
     return {
         "student": student, "profile": profile, "grade": current_grade(profile.admission_year) if profile else None,
         "status_key": key, "status_label": STATUS_FILTERS[key], "gaps": gaps, "grad_items": items,
@@ -337,8 +339,7 @@ def _detail(student):
                         .order_by(CredentialRecord.id).all()),
         "attendance": (AttendanceSummary.query.filter_by(student_id=student.id)
                        .order_by(AttendanceSummary.school_year, AttendanceSummary.semester).all()),
-        "awards": (SchoolAwardRecord.query.filter_by(student_id=student.id)
-                   .order_by(SchoolAwardRecord.date, SchoolAwardRecord.id).all()),
+        "awards": awards, "award_sources": award_source.for_records(awards),
         "targets": targets,
         "internship_resume": internship_resume_info,
         "transfer": TransferCreditRecord.query.filter_by(student_id=student.id).first(),

@@ -32,8 +32,13 @@ class AIUnavailable(RuntimeError):
 # Gemini AI 是否已設定可用
 # 功能 A-07、C-06、S-53、S-66、S-67、S-69｜共用程式
 def ai_ready():
+    """可不可以直接呼叫 Gemini。啟動檔要開著 Gemini，而且管理員在「AI 設定」頁存過順序的話，Gemini 要排第一。
+    （12-17：原本只看啟動檔，管理員切成只用本機 AI 之後，小助手與自傳還是會送到 Gemini。）"""
     config = current_app.config
-    return bool(config.get("AI_ENABLED") and config.get("AI_PROVIDER") == "gemini" and config.get("AI_API_KEY"))
+    if not (config.get("AI_ENABLED") and config.get("AI_PROVIDER") == "gemini" and config.get("AI_API_KEY")):
+        return False
+    from app.services import ai_gateway
+    return ai_gateway.order()[:1] == ["gemini"]
 
 
 # 讀寫的資料表：系統設定
@@ -67,7 +72,8 @@ def _post(body, api_key, opener, model=None):
     if not api_key and not (ai_ready() or admin_enabled()):
         raise AIUnavailable("學校的 AI 目前沒有開啟，請稍後再試或洽系統管理員。")  # 設定方式寫在 .env.example，不給學生看變數名
     config = current_app.config
-    primary = model or config.get("GEMINI_MODEL", "gemini-2.5-flash")
+    from app.services import ai_gateway
+    primary = model or ai_gateway.model("gemini")   # 12-17：照「AI 模型設定」頁存的；沒存過才用 .env 的 GEMINI_MODEL
     backup = config.get("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL)
     models = [primary] + ([backup] if backup and backup != primary else [])
     data = json.dumps(body, ensure_ascii=False).encode("utf-8")

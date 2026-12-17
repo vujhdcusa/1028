@@ -282,7 +282,7 @@ def test_env_can_turn_on_local_ollama_with_chosen_model(tmp_path, monkeypatch):
         assert ai_gateway.order() == ["ollama"]
         assert ai_gateway.model("ollama") == "qwen2.5-coder:7b"
         app.config.update(AI_OLLAMA_MODEL="")
-        assert ai_gateway.model("ollama") == "qwen2.5:14b"
+        assert ai_gateway.model("ollama") == "qwen3.5:9b"
 
 
 def test_github_reader_collects_description_language_files_and_extra_docs(monkeypatch):

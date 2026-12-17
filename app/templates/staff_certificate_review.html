@@ -10,6 +10,7 @@
 {# 讓科辦核對獎狀內容，依職稱顯示儲存、核准與退回操作。
 #}{% extends "base.html" %}
 {% from "partials/viewing_student.html" import viewing_student %}
+{% from "partials/award_source.html" import award_source_tags %}
 {% from "partials/nav.html" import masthead, footer with context %}
 {% set page_name = "staff-certificate-review" %}
 
@@ -38,6 +39,8 @@
 
   <section class="sheet mb-1" aria-labelledby="award-source-title" data-award-source data-tour="先對照學校獎懲記錄，確認申請內容。" data-tour-order="1">
     <h2 class="h3" id="award-source-title">對照學校獎懲記錄</h2>
+    {% if source_info %}<p>{{ award_source_tags(source_info) }}</p>
+    <p class="small muted" data-no-tip>這是學生自己貼上或上傳的，系統不能證明內容是真的，核准前請對照學校系統。</p>{% endif %}
     {% if award_row %}
     <dl class="cert-source">
       <dt>獎懲事由（匯入時原文）</dt><dd><b>{{ award_row.reason }}</b></dd>

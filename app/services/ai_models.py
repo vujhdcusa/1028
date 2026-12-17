@@ -1,7 +1,7 @@
 """管理員「AI 模型設定」頁的資料（2026-11-28，G8）：每家 AI 現在用哪個模型、自傳另外用的本機模型、本機已下載的模型。
 
 模型存在 `system_settings`（ai.model.<名稱>），跟「AI 設定」頁同一份，沒有第二份設定；
-`ai_gateway.save_models` 負責存並寫操作紀錄。`OLLAMA_MODEL`（自傳生成用）是 .env 設定，這頁只顯示、不能改。
+`ai_gateway.save_models` 負責存並寫操作紀錄。`OLLAMA_MODEL` 只有 .env 設 AUTOBIOGRAPHY_AI_PROVIDER=ollama 時才用得到。
 """
 import json
 import urllib.request
@@ -21,8 +21,9 @@ PROVIDER_NOTES = {
 
 # 常見本機模型的用途（比對名稱開頭）；沒列到的顯示「請自行測試」
 LOCAL_MODEL_NOTES = (
+    ("qwen3.5", "目前預設。12-14 用 26 題簡章比較，答對最多（22 題），8 GB 顯示卡放得下。"),
     ("qwen2.5-coder", "程式碼取向的 7B 小模型，自傳段落可用；讀長篇簡章不準。"),
-    ("qwen2.5", "通用中文模型；14B 讀簡章較準，需要較大的顯示卡記憶體，3B、7B 較快但較粗略。"),
+    ("qwen2.5", "舊的預設。14B 同一份 26 題只對 15 題，8 GB 顯示卡放不下、會變慢。"),
     ("llama", "通用英文為主的模型，中文表現普通。"),
     ("gemma", "通用小模型，中文可用，速度快。"),
 )
@@ -58,5 +59,12 @@ def overview():
              "enabled": name in enabled, "note": PROVIDER_NOTES.get(name, "")}
             for name, spec in ai_gateway.PROVIDERS.items()]
     installed, error = installed_ollama()
-    return {"rows": rows, "autobiography_model": current_app.config.get("OLLAMA_MODEL") or "",
+    for row in rows:   # 有啟用但其實用不了，要直接寫在那一列，不然學生按了 AI 才發現
+        if row["name"] == "ollama" and row["enabled"]:
+            if error:
+                row["problem"] = "本機 Ollama 沒有開，這一家現在用不了。"
+            elif row["model"] not in installed:
+                row["problem"] = f"這台電腦還沒下載 {row['model']}，這一家現在用不了。"
+    from app.services.autobiography_service import ollama_ready
+    return {"rows": rows, "autobiography_model": (current_app.config.get("OLLAMA_MODEL") or "") if ollama_ready() else "",
             "installed": [{"name": n, "note": note_for_local(n)} for n in installed], "installed_error": error}

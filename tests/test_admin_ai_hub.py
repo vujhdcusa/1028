@@ -170,7 +170,7 @@ def test_models_page_shows_models_notes_and_ollama_list(app, monkeypatch):
     html = login(app, "adm").get("/admin/ai-models").get_data(as_text=True)
     for name in ("gemini", "openai", "anthropic", "ollama", "chatgpt"):
         assert f'data-provider="{name}"' in html
-    assert "gemini-2.5-flash" in html and "OLLAMA_MODEL" in html and "qwen2.5-coder:7b" in html
+    assert "gemini-2.5-flash" in html and "自傳和其他功能一樣" in html  # 12-17：沒設自傳專用模型就照實寫
     assert "qwen2.5:14b" in html and "mystery:1b" in html and "還沒有用途說明" in html
     assert "適合做什麼" in html
 

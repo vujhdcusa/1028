@@ -9,6 +9,7 @@
    ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/viewing_student.html" import viewing_student %}
+{% from "partials/award_source.html" import award_source_tags %}
 {% from "partials/nav.html" import masthead with context %}
 {% set page_name = "staff-student-detail" %}
 {% block title %}{{ d.student.display_name }}｜全年級學生{% endblock %}
@@ -51,7 +52,7 @@
     <p class="small muted">只存合計，不存逐日明細，不送外部 AI。</p></section>
 
   <section class="work-panel" id="awards"><h2>獎懲（{{ d.awards|length }} 筆）</h2>
-    <ul>{% for a in d.awards %}<li>{{ a.date or "" }}　{% if a.record_type == "reward" %}獎勵{% else %}<span class="tag tag--danger">懲處</span>{% endif %}　{{ a.name or "" }}{% if a.count %} {{ a.count }} 次{% endif %}　{{ a.reason }}</li>{% else %}<li>沒有獎懲記錄。</li>{% endfor %}</ul></section>
+    <ul>{% for a in d.awards %}<li>{{ a.date or "" }}　{% if a.record_type == "reward" %}獎勵{% else %}<span class="tag tag--danger">懲處</span>{% endif %}　{{ a.name or "" }}{% if a.count %} {{ a.count }} 次{% endif %}　{{ a.reason }}{{ award_source_tags(d.award_sources.get(a.id)) }}</li>{% else %}<li>沒有獎懲記錄。</li>{% endfor %}</ul></section>
 
   <section class="work-panel" id="targets" data-tour="目標校系與備審：導師審核到哪一步。" data-tour-order="5"><h2>目標校系與備審</h2>
     {% for t in d.targets %}<h3>{% if t.preference_rank %}第 {{ t.preference_rank }} 志願 · {% endif %}{{ t.program.school_name }} {{ t.program.department_name }}{% if t.cancelled %}（已移除志願）{% endif %}</h3>

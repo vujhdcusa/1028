@@ -16,10 +16,10 @@ findstr /R /C:"^GOOGLE_OAUTH_CLIENT_SECRET=..*" .env >nul || (
   pause
   exit /b
 )
-rem 本機 AI（Ollama，11-26）：作品連結分析等會用到。沒開就幫忙開；模型在 D:\AI\OllamaModels，用 7b（顯示卡 8 GB 放得下，不會吃滿 CPU）
+rem 本機 AI（Ollama，11-26）：作品連結分析等會用到。沒開就幫忙開；模型在 D:\AI\OllamaModels，用 qwen3.5:9b（顯示卡 8 GB 放得下，不會吃滿 CPU）
 set "AI_ENABLED=true"
 set "AI_PROVIDER=ollama"
-set "AI_OLLAMA_MODEL=qwen2.5-coder:7b"
+set "AI_OLLAMA_MODEL=qwen3.5:9b"
 set "OLLAMA_MODELS=D:\AI\OllamaModels"
 netstat -ano | findstr /R /C:"127.0.0.1:11434 .*LISTENING" >nul || (
   if exist "%LOCALAPPDATA%\Programs\Ollama\ollama.exe" (

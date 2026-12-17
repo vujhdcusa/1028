@@ -10,6 +10,7 @@
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
 {% from "partials/files.html" import evidence_grid, lightbox with context %}
+{% from "partials/award_source.html" import award_source_tags %}
 {% set page_name = "teacher-student" %}
 {% set status_text = {"complete": "已備齊", "partial": "還差一點", "missing": "沒有資料", "prepare": "需自己準備"} %}
 {% set review_text = {"pending": ("等待確認", "tag--warn"), "confirmed": ("已確認", "tag--ok"), "needs_revision": ("已請學生修改", "tag--danger")} %}
@@ -315,7 +316,7 @@
   <section class="work-panel">
     <div class="work-panel__head"><div><h2>佐證照片</h2><p>{{ records_with_evidence|length }} 筆經歷有佐證，點照片放大核對。</p></div></div>
     {% for record in records_with_evidence %}
-    <h3 class="mt-1">{{ record.title }} <span class="muted small">{{ category_labels.get(record.category, record.category) }}</span> <span class="tag {{ 'tag--ok' if record.status == 'confirmed' else 'tag--warn' }}">{{ record_state_text.get(record.status, '狀態待確認') }}</span></h3>
+    <h3 class="mt-1">{{ record.title }} <span class="muted small">{{ category_labels.get(record.category, record.category) }}</span> <span class="tag {{ 'tag--ok' if record.status == 'confirmed' else 'tag--warn' }}">{{ record_state_text.get(record.status, '狀態待確認') }}</span>{{ award_source_tags(award_sources.get(record.id)) }}</h3>
     {{ evidence_grid(record.evidence_items, "teacher.evidence_view") }}
     {% else %}
     <p class="muted">學生還沒有上傳佐證。</p>
@@ -357,6 +358,7 @@
   </section>
   <section class="work-panel">
     <div class="work-panel__head"><div><h2>五年資料</h2><p data-no-tip>{% for key in category_keys %}{{ category_labels[key] }} {{ journey.totals[key] }}{% if not loop.last %} · {% endif %}{% endfor %}</p></div></div>
+    {% if award_sources %}<p class="small muted" data-no-tip>獎懲是學生自己貼上或上傳的，系統不能證明內容是真的；有疑問請對照學校系統。</p>{% endif %}
     <div class="tsd-filter" aria-label="篩選五年資料狀態">
       <span class="small muted">顯示：</span>
       {% for value, label, count in [('all', '全部', record_counts.draft + record_counts.confirmed + record_counts.other), ('draft', '草稿', record_counts.draft), ('confirmed', '學生已確認', record_counts.confirmed), ('other', '狀態待確認', record_counts.other)] %}
@@ -368,7 +370,7 @@
     <details class="teacher-year-data mt-1" id="{{ 'teacher-year-' ~ year.grade if year.grade else 'teacher-year-unsorted' }}"{% if loop.length == 1 %} open{% endif %}>
       <summary><b>{{ year.label }}</b><span class="muted small">　·　{{ year.count }} 筆</span></summary>
       <ul class="rule-item-list">
-        {% for key in category_keys %}{% for item in year.categories[key] %}<li><strong>{{ item.title }}</strong><span>{{ category_labels[key] }}{% if item.detail %} · {{ item.detail }}{% endif %} <span class="tag {{ 'tag--ok' if item.confirmation_status == 'confirmed' else 'tag--warn' }}">{{ record_state_text.get(item.confirmation_status, '狀態待確認') }}</span>{% if item.source %} <span class="tag tag--source">{{ item.source }}</span>{% endif %}</span></li>{% endfor %}{% endfor %}
+        {% for key in category_keys %}{% for item in year.categories[key] %}<li><strong>{{ item.title }}</strong><span>{{ category_labels[key] }}{% if item.detail %} · {{ item.detail }}{% endif %} <span class="tag {{ 'tag--ok' if item.confirmation_status == 'confirmed' else 'tag--warn' }}">{{ record_state_text.get(item.confirmation_status, '狀態待確認') }}</span>{% if item.source %} <span class="tag tag--source">{{ item.source }}</span>{% endif %}{% if item.id.startswith("portfolio-") %}{{ award_source_tags(award_sources.get(item.id[10:]|int)) }}{% endif %}</span></li>{% endfor %}{% endfor %}
       </ul>
     </details>
     {% else %}

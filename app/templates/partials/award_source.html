@@ -1,0 +1,2 @@
+{# 獎懲來源標示（學生貼上、上傳檔案、改過文字、有沒有附佐證）。文字改 app/services/award_source.py #}
+{% macro award_source_tags(info) %}{% if info %}<span data-award-source-of="{{ info.provider }}">{% for tag in info.tags %} <span class="tag{% if tag.tone %} tag--{{ tag.tone }}{% endif %}">{{ tag.text }}</span>{% endfor %}</span>{% if info.original %} <span class="small muted">匯入時讀到：{{ info.original }}</span>{% endif %}{% endif %}{% endmacro %}

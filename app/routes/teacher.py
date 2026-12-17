@@ -47,7 +47,7 @@ from app.services.teacher_scope import advised_classes, can_view_student, studen
 from app.services.teacher_export import export_class_overview_xlsx
 from app.routes import graduation as graduation_routes
 from app.services import graduation_case_service, graduation_check_service
-from app.services import certificate_name_check, check_dates, semester_warning
+from app.services import award_source, certificate_name_check, check_dates, semester_warning
 from app.models import GraduationCase, GraduationCaseEvent
 
 teacher_bp = Blueprint("teacher", __name__)
@@ -257,6 +257,7 @@ def student_detail(student_id):
                         .order_by(TransferPlan.id)],
         documents=SourceDocument.query.filter_by(owner_id=student.id, status="confirmed")
                                       .order_by(SourceDocument.created_at).all(),
+        award_sources=award_source.for_student(student),
         name_check_of=lambda document: certificate_name_check.check_document(document, student),
         records_with_evidence=[r for r in Portfolio.active().filter_by(student_id=student.id).order_by(Portfolio.id).all()
                                if r.evidence_items],

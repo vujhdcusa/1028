@@ -22,7 +22,7 @@ from app.extensions import db
 from app.models import AwardCertificate, Notification, Portfolio
 from app.routes.main import get_current_user, role_required
 from app.services import certificate_service as service
-from app.services import input_guard
+from app.services import award_source, input_guard
 from app.services.file_preview import inline_file, preview_kind
 from app.services.teacher_scope import can_view_student
 
@@ -544,6 +544,7 @@ def _render_review(user, cert, error=None):
         "staff_certificate_review.html", user=user, cert=cert, error=error, can_approve=service.can_approve(user),
         award_row=service.award_row(cert.portfolio), kind_label=certificate_kind_label(cert.kind),
         source_kind=preview_kind(document.display_name) if document else None,
+        source_info=award_source.for_portfolios([cert.portfolio]).get(cert.portfolio.id),
     )
 
 

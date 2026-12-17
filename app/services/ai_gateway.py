@@ -28,7 +28,7 @@ PROVIDERS = {
     "openai": {"label": "OpenAI 或相容服務（DeepSeek、Groq 等）", "key_env": "OPENAI_API_KEY",
                "default_model": "gpt-4o-mini"},
     "anthropic": {"label": "Anthropic Claude", "key_env": "ANTHROPIC_API_KEY", "default_model": "claude-haiku-5-5"},
-    "ollama": {"label": "本機 Ollama（不連外網）", "key_env": None, "default_model": "qwen2.5:14b"},
+    "ollama": {"label": "本機 Ollama（不連外網）", "key_env": None, "default_model": "qwen3.5:9b"},
     "chatgpt": {"label": "ChatGPT 桌面版橋接（慢、一次一個、電腦要開著；備案用）", "key_env": None,
                 "default_model": "chatgpt-desktop"},
 }
@@ -73,7 +73,7 @@ def order():
 def model(name):
     if name == "gemini":
         fallback = current_app.config.get("GEMINI_MODEL") or PROVIDERS[name]["default_model"]
-    else:  # Ollama 預設 qwen2.5:14b（11-11 實測 7B 程式碼模型讀簡章不準）；自傳另外用 OLLAMA_MODEL，不受影響
+    else:  # Ollama 預設 qwen3.5:9b（12-14 用 26 題簡章比：它對 22、qwen2.5:14b 對 15，也比較快）
         fallback = (current_app.config.get("AI_OLLAMA_MODEL") if name == "ollama" else None) or PROVIDERS[name]["default_model"]
     return _setting(MODEL_KEY.format(name)) or fallback
 
