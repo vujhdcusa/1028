@@ -30,6 +30,34 @@ def year_data_page():
                            entry_year=admission_year.entry_year())
 
 
+# ┌ 送出動作：按「一鍵更新」，五個招生管道和各校指定表件自動一個接一個查完（屬於「年度資料檢查」頁）
+# │ 網址：POST /admin/year-data/school-year/update；誰能用：系統管理員
+# │ 讀寫的資料表：AI 代理工作、操作稽核紀錄；查到的都是待核准，學生還看不到
+# │ 主要規則在：app/services/agent_dispatch.py 的 start()
+# 功能 A-43 年度資料檢查｜程式（送出動作）
+@admin_bp.post("/admin/year-data/school-year/update")
+@role_required("admin")
+def school_year_update():
+    from app.services import agent_dispatch
+    from app.services.ai_gateway import ready
+    back = redirect(url_for("admin.year_data_page", _anchor="school-year"))
+    try:
+        year = admission_year.parse(request.form.get("year"))
+    except admission_year.YearProblem as problem:
+        flash(str(problem), "error")
+        return back
+    if not any(row["year"] == year for row in admission_year.overview()):
+        flash(f"清單裡沒有 {year} 學年度，請先加入清單。", "error")
+        return back
+    if not ready("admission_agent"):
+        flash("AI 沒有開啟，請先到「AI 設定」啟用。", "error")
+        return back
+    if agent_dispatch.start(get_current_user(), agent_dispatch.YEAR_KEYS, year, use_conditions=False) is None:
+        flash("上一批還在查，等它做完再按。", "error")
+        return back
+    return redirect(url_for("admin.agent_org_page", _anchor="org-progress"))
+
+
 # ┌ 送出動作：按「全站改用這一年」或「加入清單」（屬於「年度資料檢查」頁最上面的「現在用哪一個學年度」）
 # │ 網址：POST /admin/year-data/school-year/switch、POST /admin/year-data/school-year/add
 # │ 誰能用：系統管理員；讀寫的資料表：系統設定、招生規則版本、學生升學目標與跟著校系走的資料、操作稽核紀錄

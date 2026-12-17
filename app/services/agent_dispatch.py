@@ -326,10 +326,15 @@ def _work(task_id, admin_id, year):
 _lock = threading.Lock()
 
 
+# 「一鍵更新這一年」要派的 Agent：五個招生管道，再加各校指定表件
+YEAR_KEYS = tuple(key for key, agent in AGENTS.items() if "year" in agent["fields"])
+
+
 # 讀寫的資料表：AI 代理工作、操作稽核紀錄
 # 功能 A-07｜共用程式
-def start(admin, keys, year):
-    """把勾到的 Agent 排成一列，在背景一個一個查。已經有一批在跑就回傳 None。"""
+def start(admin, keys, year, use_conditions=True):
+    """把勾到的 Agent 排成一列，在背景一個一個查。已經有一批在跑就回傳 None。
+    use_conditions=False：不套用每個 Agent 自己存的條件（一鍵更新整年時，不能被之前存的年度或學校蓋掉）。"""
     chosen = [key for key in AGENTS if key in set(keys)]  # 照 AGENTS 的順序：先查校系，才找得到指定表件
     if not chosen:
         raise ValueError("還沒有勾選 Agent")
@@ -340,7 +345,7 @@ def start(admin, keys, year):
                          started_at=datetime.now(timezone.utc),
                          result_json={"year": year, "items": [
                              {"key": key, "state": WAITING, "note": "", "condition": value, "what": describe(key, value, year)}
-                             for key, value in ((key, condition(key)) for key in chosen)]})
+                             for key, value in ((key, condition(key) if use_conditions else {}) for key in chosen)]})
         db.session.add(task)
         db.session.flush()
         audit_service.record(admin, "agent.dispatch", "admission_year", year, detail={"agents": chosen})

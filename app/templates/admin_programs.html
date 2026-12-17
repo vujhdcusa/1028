@@ -114,7 +114,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="button" type="submit">核准這 {{ pending_forms|length }} 筆指定表件</button>
         </form>
-        <form method="post" action="{{ url_for('admin.program_required_forms_review', program_id=program.id, action='reject') }}" data-ask="退回這 {{ pending_forms|length }} 筆待核准的指定表件？退回後不會存進系統。">
+        <form method="post" action="{{ url_for('admin.program_required_forms_review', program_id=program.id, action='reject') }}" data-confirm="退回這 {{ pending_forms|length }} 筆待核准的指定表件？退回後不會存進系統。">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="button button--line" type="submit">退回</button>
         </form>

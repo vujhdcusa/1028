@@ -179,3 +179,40 @@ def test_added_year_can_be_updated_before_switching(app, client):
     page = client.get(f"/admin/agent?channel_year={far}").get_data(as_text=True)
     assert f'<option value="{far}" selected>' in page
     assert f"channel_year={far}" in client.get("/admin/year-data").get_data(as_text=True)
+
+
+def test_one_click_updates_every_channel_of_that_year(app, client, monkeypatch):
+    """使用者：「管理員還要逐一按更新嗎，沒辦法一鍵更新嗎」。"""
+    from app.services import agent_dispatch, ai_gateway
+    with app.app_context():
+        admin = _user("t-admin", "admin")
+        admin_id = admin.id
+        admission_year.add(117, admin)
+        # 之前存過「只查 115、只查某校」的條件，一鍵更新不能被它蓋掉
+        agent_dispatch.save_condition("day-two-year-agent", {"year": 115, "schools": ["測試大學"]}, admin)
+        db.session.commit()
+    calls = []
+    for key in agent_dispatch.YEAR_KEYS:
+        monkeypatch.setitem(agent_dispatch.RUNNERS, key, lambda key, admin, year, value: calls.append((key, year, value)) or "查完")
+    monkeypatch.setattr(agent_dispatch.threading, "Thread", lambda target, **_: type("Now", (), {"start": staticmethod(target)}))
+    with client.session_transaction() as session:
+        session["user_id"] = admin_id
+    monkeypatch.setattr(ai_gateway, "ready", lambda *_: False)
+    assert "AI 沒有開啟" in client.post("/admin/year-data/school-year/update", data={"year": "117"},
+                                        follow_redirects=True).get_data(as_text=True)
+    monkeypatch.setattr(ai_gateway, "ready", lambda *_: True)
+    client.post("/admin/year-data/school-year/update", data={"year": "140"})      # 沒加進清單的不查
+    assert calls == []
+    response = client.post("/admin/year-data/school-year/update", data={"year": "117"})
+    assert response.location.endswith("#org-progress")
+    assert calls == [(key, 117, {}) for key in agent_dispatch.YEAR_KEYS] and len(calls) == 6
+
+
+def test_every_button_that_asks_really_asks():
+    """寫了確認文字就要真的跳確認視窗：data-ask 要配 confirm(...)，或直接用 data-confirm。"""
+    import re
+    from pathlib import Path
+    for path in (Path(__file__).resolve().parents[1] / "app" / "templates").rglob("*.html"):
+        for tag in re.findall(r"<(?:form|button)\b(?:[^>{]|\{\{.*?\}\}|\{%.*?%\}|\{)*>", path.read_text(encoding="utf-8")):
+            if 'data-ask="' in tag:
+                assert "this.dataset.ask" in tag or "data-confirm=" in tag, f"{path.name}：{tag[:120]}"
