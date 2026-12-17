@@ -219,7 +219,7 @@ def _run_curriculum(_key, admin, _year, value):
 def _run_form_source(_key, admin, _year, value):
     from app.services import form_source_agent
     wanted = value.get("sources")
-    result = form_source_agent.sync(admin, sources=[row for row in form_source_agent.SOURCES if row.key in wanted] if wanted else None)
+    result = form_source_agent.sync(admin, sources=[row for row in form_source_agent.current_sources() if row.key in wanted] if wanted else None)
     audit_service.record(admin, "form.agent_sync", detail={"new": len(result["new"]), "updated": len(result["updated"]),
                                                             "errors": len(result["errors"])})
     db.session.commit()

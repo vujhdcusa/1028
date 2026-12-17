@@ -35,7 +35,7 @@ def login(client, username):
 
 def test_chart_covers_every_skill_file():
     chart = agent_org.chart()
-    assert sorted(chart["nodes"]) == agent_skills.slugs()
+    assert sorted([*chart["nodes"], agent_org.PATROL_SKILL, agent_org.JOINT_SKILL]) == agent_skills.slugs()
     assert [node["channel"] for node in chart["channels"]] == list(CHANNELS)
 
 
@@ -83,7 +83,9 @@ def test_page_shows_every_agent(app):
     response = client.get("/admin/agent/org")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    for slug in agent_skills.slugs():
+    for slug in (agent_org.PATROL_SKILL, agent_org.JOINT_SKILL):
+        assert f"/admin/upkeep/file/skill/{slug}" in html
+    for slug in agent_org.chart()["nodes"]:
         assert f'data-org-node="{slug}"' in html and f'data-org-detail="{slug}"' in html
         assert f"/admin/agent/skills/{slug}" in html
     for config in CHANNELS.values():

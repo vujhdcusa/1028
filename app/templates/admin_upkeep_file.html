@@ -1,0 +1,86 @@
+{# 功能 A-44 規則與年度資料｜畫面（改一份規則或文件）
+   誰會看到：系統管理員
+   網址：/admin/upkeep/file/<kind>/<name>
+   程式在：app/routes/admin_upkeep.py 的 upkeep_file()、upkeep_file_save()
+   現場要改的話：改畫面上的字 → 直接改下面的中文；{{ }}、{% %} 裡的英文不要動。改完存檔，重新整理就生效 -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-upkeep" %}
+{% block title %}{{ title }}｜規則與年度資料{% endblock %}
+{% block navigation %}{{ masthead(user, "規則與年度資料") }}{% endblock %}
+
+{% block content %}
+<section class="work-shell work-shell--wide" data-work-role="admin" data-upkeep-editor>
+  <header class="work-heading">
+    <div><p><a href="{{ url_for('admin.upkeep_page', _anchor='upkeep-' ~ kind) }}">← 規則與年度資料</a></p>
+      <h1>{{ title }}</h1><p>{{ group }}　現在用：{{ "第 %d 版"|format(active) if active else "程式附的原版" }}</p></div>
+  </header>
+  {% if error %}<p class="alert mb-1" role="alert">沒有存：{{ error }}</p>{% endif %}
+  {% if problems %}<div class="alert mb-1" role="alert"><p>這樣還不能存：</p><ul>{% for text in problems %}<li>{{ text }}</li>{% endfor %}</ul></div>{% endif %}
+
+  {% if answer is defined or found is defined %}
+  <section class="work-panel" data-upkeep-trial>
+    <div class="work-panel__head"><div><h2>試跑結果</h2><p>只有顯示，沒有存進系統，學生看不到。</p></div></div>
+    {% if answer is defined %}<p class="small muted">AI：{{ provider }}。正式執行時程式還會回簡章核對頁碼和百分比。</p><pre class="upkeep-pre">{{ answer }}</pre>{% endif %}
+    {% if found is defined %}{% for heading, text, mine in found %}<p><span class="tag {{ 'tag--ok' if mine else '' }}">{{ "這份文件" if mine else "別份文件" }}</span> <b>{{ heading }}</b><br><span class="small">{{ text }}</span></p>{% else %}<p>找不到相關段落，小助手會說查不到。</p>{% endfor %}{% endif %}
+  </section>
+  {% endif %}
+
+  {% if checked and not problems %}
+  <section class="work-panel" data-upkeep-difference>
+    <div class="work-panel__head"><div><h2>和現在用的比</h2><p>格式檢查通過，還沒存。</p></div></div>
+    {% if difference %}<pre class="upkeep-pre">{% for mark, text in difference[:300] %}<span class="{{ {'+': 'is-add', '-': 'is-cut'}.get(mark, '') }}">{{ mark }} {{ text[:300] }}
+</span>{% endfor %}</pre>{% if difference|length > 300 %}<p class="small muted">只列前 300 行，共 {{ difference|length }} 行。</p>{% endif %}{% else %}<p>內容一樣，沒有改到東西。</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="work-panel">
+    <form method="post" action="{{ url_for('admin.upkeep_file_save', kind=kind, name=name) }}"{% if kind == "data" %} enctype="multipart/form-data"{% endif %}>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="based_on" value="{{ active }}">
+      {% if kind == "data" %}
+      <p>先<a href="{{ url_for('admin.upkeep_file_download', kind=kind, name=name, number=active) }}">下載現在用的檔</a>，照同樣的欄位換成新年度的內容，再上傳。欄位少了或年度沒填會擋下來。</p>
+      <label class="field"><span>新年度的檔案（.json，3 MB 以內）</span><input type="file" name="file" accept=".json,application/json" required></label>
+      {% else %}
+      <label class="field"><span>內容</span><textarea name="content" rows="26" maxlength="{{ max_text }}" spellcheck="false" class="upkeep-text" required>{{ content }}</textarea></label>
+      {% if kind == "skill" %}<p class="small muted">AI 只會看到「## 給 AI 的指示」那一段，其他是給人看的說明。「{{ '{{' }}…{{ '}}' }}」是系統會帶入的資料，不能刪。百分比要加到 100、頁碼要對得上，這些由程式檢查，不在這裡改。</p>{% endif %}
+      {% endif %}
+      {% if trial_mode == "ai" %}
+      <label class="field"><span>試跑用的簡章文字（從 PDF 複製一頁貼上，{{ "{:,}".format(max_sample) }} 字以內）</span><textarea name="sample" rows="5" maxlength="{{ max_sample }}">{{ sample or "" }}</textarea></label>
+      {% elif trial_mode == "ask" %}
+      <label class="field"><span>試問一題（學生會怎麼問）</span><input type="text" name="sample" maxlength="100" value="{{ sample or '' }}"></label>
+      {% elif kind == "skill" %}
+      <p class="small muted">這個 Agent 會自己決定步驟，不能只貼一段文字試。存檔後到<a href="{{ url_for('admin.agent_org_page') }}">組織圖</a>派它查一所學校，不對再改回來。</p>
+      {% endif %}
+      <label class="field"><span>這次改了什麼（會留在版本紀錄）</span><input type="text" name="note" maxlength="100"></label>
+      <p class="upkeep-actions">
+        <button class="button button--line" type="submit" name="action" value="check">檢查並看差異</button>
+        {% if trial_mode %}<button class="button button--line" type="submit" name="action" value="trial" data-busy-text="試跑中…">試跑</button>{% endif %}
+        <button class="button" type="submit" name="action" value="save">存成新版本並使用</button>
+      </p>
+    </form>
+  </section>
+
+  <section class="work-panel" id="upkeep-history">
+    <div class="work-panel__head"><div><h2>版本紀錄</h2><p>每一版都留著，隨時可以改回去。</p></div></div>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>版本</th><th>時間</th><th>改了什麼</th><th>處理</th></tr></thead>
+      <tbody>
+        {% for row in history + [{"no": 0}] %}
+        <tr data-upkeep-version="{{ row.no }}"><td data-label="版本">{{ "第 %d 版"|format(row.no) if row.no else "原版" }}{% if row.no == active %} <span class="tag tag--ok">使用中</span>{% endif %}</td>
+          <td data-label="時間">{{ row.at[:10] if row.at else "程式附的" }}</td><td data-label="改了什麼">{{ row.note or "（沒有寫）" if row.no else "" }}</td>
+          <td data-label="處理"><div class="upkeep-actions"><a class="button button--line button--small" href="{{ url_for('admin.upkeep_file_download', kind=kind, name=name, number=row.no) }}">下載</a>
+            {% if row.no != active %}<form method="post" action="{{ url_for('admin.upkeep_file_restore', kind=kind, name=name, number=row.no) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line button--small" type="submit">改回這一版</button></form>{% endif %}</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</section>
+<style>
+  .upkeep-text { width: 100%; font-size: .95rem; line-height: 1.6; }
+  .upkeep-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .upkeep-pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow-y: auto; padding: .75rem; border: 1px solid var(--line); }
+  .upkeep-pre .is-add { color: var(--ok); } .upkeep-pre .is-cut { color: var(--danger); text-decoration: line-through; }
+  [data-upkeep-editor] .field { margin-bottom: 1rem; }
+</style>
+{% endblock %}

@@ -1,8 +1,10 @@
 """11-27 目標校系頁：地圖／清單大入口、日間部／進修部快速篩選、統測時間提醒。"""
 from datetime import date
 
-from app.services.pathways import (TWO_YEAR_116_APPLY_END as APPLY_END, TWO_YEAR_116_APPLY_START as APPLY_START,
-                                   TWO_YEAR_116_EXAM as EXAM, tcte_notice)
+from app.services.pathways import tcte_notice
+from app.services.upkeep_values import exam_dates
+
+APPLY_START, APPLY_END, EXAM = (exam_dates("two")[key] for key in ("start", "end", "exam"))
 
 
 def test_tcte_notice_phases():

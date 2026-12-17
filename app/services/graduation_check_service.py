@@ -14,10 +14,10 @@ import unicodedata
 
 from app.models import (CredentialRecord, LearningCourseRecord, SourceDocument, SystemSetting,
                         TransferCreditRecord)
+from app.services import upkeep_values
 from app.services.eligibility_service import load_curriculum, normalize_course_name
 
-CERTIFICATE_MINIMUM = 3
-INPUT_CERTIFICATE_LIMIT = 1
+# 證照張數分入學年度，由管理員在「規則與年度資料」頁維護，預設值在 upkeep_values.CERTIFICATE_DEFAULT
 NEEDS_CHECK = "needs_check"
 
 # 實施要點第五點：丙級、乙級可採計的證照（名稱用字串比對，先去掉空白與括號）。
@@ -87,13 +87,19 @@ def _certificate_label(record):
     return name
 
 
-# 讀寫的資料表：證照成果
+def _admission_year(student):
+    profile = student.student_profile
+    return profile.admission_year if profile else None
+
+
+# 讀寫的資料表：證照成果、系統設定
 # 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02｜共用程式
 # 功能 T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def certificate_status(student):
     records = (CredentialRecord.query
                .filter_by(student_id=student.id, confirmation_status="confirmed")
                .order_by(CredentialRecord.id).all())
+    rule = upkeep_values.certificate_rule(_admission_year(student))
     counted, unmatched, input_count = [], [], 0
     for record in records:
         kind = classify_credential(record)
@@ -101,19 +107,20 @@ def certificate_status(student):
             unmatched.append(record.credential_name)
         elif kind == "輸入":
             input_count += 1
-            if input_count <= INPUT_CERTIFICATE_LIMIT:
+            if input_count <= rule["input_limit"]:
                 counted.append(_certificate_label(record))
         else:
             counted.append(_certificate_label(record))
     notes = []
-    if input_count > INPUT_CERTIFICATE_LIMIT:
-        notes.append(f"中（英）文輸入證照至多採計 {INPUT_CERTIFICATE_LIMIT} 張，其餘不計入。")
+    if input_count > rule["input_limit"]:
+        notes.append(f"中（英）文輸入證照至多採計 {rule['input_limit']} 張，其餘不計入。")
     if unmatched:
         notes.append(f"這些證照不在實施要點採計範圍，請科辦確認：{'、'.join(unmatched)}。")
-    missing = max(CERTIFICATE_MINIMUM - len(counted), 0)
+    missing = max(rule["minimum"] - len(counted), 0)
     status = "ok" if missing == 0 else "short"
     return {"status": status, "counted": counted, "counted_count": len(counted),
-            "needed": CERTIFICATE_MINIMUM, "missing": missing, "notes": notes}
+            "needed": rule["minimum"], "missing": missing, "notes": notes,
+            "input_limit": rule["input_limit"], "basis": rule["basis"]}
 
 
 SEMESTER_WORDS = {
@@ -324,7 +331,7 @@ TOTAL_TERMS = 10
 TODAY_SETTING_KEY = "graduation_check_today"
 ITEMS = ("certificates", "required_credits", "elective_credits", "total_credits")
 RESULTS = ("met", "gap", "insufficient_data", "transfer_pending", "rule_unverified", "progress")
-CERTIFICATE_BASIS = "資訊管理科學生畢業門檻實施要點（113.03.27 修訂）第五點"
+CERTIFICATE_BASIS = upkeep_values.CERTIFICATE_DEFAULT["basis"]  # 補救方式引用的規定；各入學年度的依據看 certificate_status()["basis"]
 # 證照檔案還在處理或等待學生確認的狀態（見 student.py 上傳／確認流程與 ocr_queue）
 PENDING_DOCUMENT_STATUSES = ("uploaded", "queued", "processing", "extracted")
 _CREDIT_ITEM_KEYS = {"required_credits": "required", "elective_credits": "elective", "total_credits": "total"}
@@ -384,11 +391,11 @@ def _certificate_item(student, stage):
                      detail="有證照文件尚未確認，確認後才能判斷。")
     status = certificate_status(student)
     if status["missing"] == 0:
-        return _item("met", unit="張", basis=CERTIFICATE_BASIS,
+        return _item("met", unit="張", basis=status["basis"],
                      detail=f"已採計 {status['counted_count']} 張。")
     result = "gap" if stage["formal"] else "progress"
     return _item(result, status["missing"], "張", f"已採計 {status['counted_count']} 張，還差 {status['missing']} 張。",
-                 CERTIFICATE_BASIS)
+                 status["basis"])
 
 
 def _missing_terms(student, admission_year, ended_terms):

@@ -15,14 +15,14 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from html import unescape
 from html.parser import HTMLParser
 
 from app.extensions import db
 from app.models import FormCategory, FormItem
-from app.services import form_library_service
+from app.services import form_library_service, upkeep_values
 
 ALLOWED_HOST = re.compile(r"(^|\.)ukn\.edu\.tw$", re.I)
 TIMEOUT_SECONDS = 15
@@ -47,13 +47,20 @@ class Source:
     teachers: bool = True
 
 
-# 2026-11-13 實際查過的頁面（學校網站改版時改這裡）
+# 2026-11-13 實際查過的頁面；網址改了由管理員在「規則與年度資料」頁換，這裡是預設
 SOURCES = [
     Source("im-internship", "資管科", "實習", "https://im.ukn.edu.tw/p/412-1028-1193.php?Lang=zh-tw", "items"),
     Source("im-project", "資管科", "專題", "https://im.ukn.edu.tw/p/412-1028-1194.php?Lang=zh-tw", "items"),
     Source("im-rules", "資管科", "相關法規", "https://im.ukn.edu.tw/p/412-1028-1209.php?Lang=zh-tw", "items"),
     Source("sa-life", "學務處生活輔導組", "常用表格", "https://ukn05.ukn.edu.tw/p/412-1003-3494.php?Lang=zh-tw", "table"),
 ]
+
+
+# 功能 F-11｜共用程式
+def current_sources():
+    """SOURCES 換上管理員改過的網址。"""
+    return [replace(source, url=upkeep_values.url(f"form-{source.key}"))
+            if f"form-{source.key}" in upkeep_values.URLS else source for source in SOURCES]
 
 
 # 功能 F-11｜共用程式
@@ -225,7 +232,7 @@ def sync(staff, fetcher=None, sources=None):
     """抓全部來源並寫進表單下載區（不 commit）。回傳結果摘要給科辦看。"""
     summary = {"new": [], "updated": [], "unchanged": 0, "errors": []}
     fetcher = fetcher or fetch
-    for source in sources or SOURCES:
+    for source in sources or current_sources():
         try:
             forms = discover(source, fetcher)
         except Exception as error:  # 單一來源失敗不影響其他來源

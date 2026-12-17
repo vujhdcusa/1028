@@ -16,6 +16,7 @@ from sqlalchemy import func
 
 from app.extensions import db
 from app.models import AdmissionProgram, AuditLog, School, SystemSetting
+from app.services import upkeep_files
 from app.services.journey_service import academic_year_of
 
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[1] / "content" / "knowledge"
@@ -24,7 +25,6 @@ SKILL_DUE = 12                 # 技優與統測簡章：115、116 兩屆都在 
 OTHER_DUE = 6                  # 日間部申請、進修部、轉學考：沒有統一日期，先抓 6 月（估的，可以改）
 STATES = (("expired", "要處理"), ("check", "今年還沒核對"), ("soon", "等新資料公布"), ("ok", "目前可以用"))
 
-DEVELOPER = "還不能在網頁上改，要請開發人員換資料檔"
 # 有年度的公告與簡章整理：(年度, 是不是招生年度)；其他文件每學年核對一次
 DOC_YEARS = {
     "project-submission-114": (114, False), "transfer-department-1142": (114, False),
@@ -68,13 +68,16 @@ def _check_item(key, name, have, confirmed, year, **info):
 
 def _documents(today, year, confirmed):
     for path in sorted(KNOWLEDGE_DIR.glob("*.md")):
-        head = path.read_text(encoding="utf-8").split("---", 2)[1]
+        head = upkeep_files.text("doc", path.stem).split("---", 2)[1]
         meta = {k.strip(): v.strip() for k, v in (line.split(":", 1) for line in head.splitlines() if ":" in line)}
-        info = {"group": "規定查詢的文件", "effect": "小助手會照這份回答", "owner": "科辦提供、開發人員更換",
-                "source": meta.get("url") or None, "fix": DEVELOPER, "href": None}
+        info = {"group": "規定查詢的文件", "effect": "小助手會照這份回答", "owner": "科辦提供、系統管理員更換",
+                "source": meta.get("url") or None, "fix": "把新規定貼進去，存成新版本", "href": "admin.upkeep_file",
+                "args": {"kind": "doc", "name": path.stem}}
         key, name = f"doc:{path.stem}", meta.get("title", path.stem)
         if path.stem in DOC_YEARS:
             have, admission = DOC_YEARS[path.stem]
+            written = re.search(r"1\d\d(?= ?學年度)", name)      # 換過新文件就以標題上的學年度為準
+            have = int(written[0]) if written and upkeep_files.active("doc", path.stem) else have
             yield _year_item(key, name, have, year + 1 if admission else year, SKILL_DUE, today, **info)
         else:
             yield _check_item(key, name, "沒有寫年度" if not re.search(r"1[01]\d 學年度", name) else name[:7], confirmed, year, **info)
@@ -97,7 +100,7 @@ def _program_years():
 def items(today=None):
     """全部項目，依「要處理 → 還沒核對 → 等新資料 → 可以用」排。"""
     from app.services import admission_schedule, graduation_check_service as graduation
-    from app.services import pathways, tcte_2y, technical_bonus, technical_bonus_calc
+    from app.services import tcte_2y, technical_bonus, technical_bonus_calc, upkeep_values
 
     today = today or date.today()
     year = academic_year_of(today)
@@ -121,18 +124,20 @@ def items(today=None):
                            fix="在 Agent 頁更新日程，對照後核准", href="admin.agent_home"))
 
     bonus = technical_bonus.load()["source"]
-    relevance = technical_bonus_calc.SCHOOL_YEAR
+    relevance = technical_bonus_calc.school_year()
     brochure = tcte_2y.load()["source"]
-    manual = {"group": "升學簡章", "owner": "開發人員", "fix": DEVELOPER, "href": None}
+    manual = {"group": "升學簡章", "owner": "系統管理員",
+              "fix": "下載現在的檔，換成新簡章的內容再上傳", "href": "admin.upkeep_file"}
     rows.append(_year_item("technical-bonus", "技優優待加分表", bonus["school_year"], target, SKILL_DUE, today, **manual,
-                           effect="哪張證照、哪個競賽加幾 %", source=bonus["pdf_url"]))
+                           args={"kind": "data", "name": "technical-bonus"}, effect="哪張證照、哪個競賽加幾 %", source=bonus["pdf_url"]))
     rows.append(_year_item("bonus-relevance", "證照職類與招生類別對照表", relevance, target, SKILL_DUE, today, **manual,
-                           effect="加分試算", source=bonus["pdf_url"]))
+                           args={"kind": "data", "name": "bonus-relevance"}, effect="加分試算", source=bonus["pdf_url"]))
     rows.append(_year_item("tcte-brochure", "二技統測重點", brochure["school_year"], target, SKILL_DUE, today, **manual,
-                           effect="統測說明頁與小助手回答", source=brochure["pdf_url"]))
+                           args={"kind": "data", "name": "tcte-2y"}, effect="統測說明頁與小助手回答", source=brochure["pdf_url"]))
     # 考試在隔年 4 月：2027 年考的是 116 學年度入學
-    rows.append(_year_item("tcte-dates", "統測報名與考試日期", pathways.TWO_YEAR_116_EXAM.year - 1911, target, SKILL_DUE, today,
-                           **manual, effect="學生首頁提醒與行事曆，錯了會錯過報名", source=brochure["pdf_url"]))
+    rows.append(_year_item("tcte-dates", "統測報名與考試日期", upkeep_values.exam_dates("two")["year"], target, SKILL_DUE, today,
+                           **{**manual, "fix": "填新簡章的報名與考試日期", "href": "admin.upkeep_page"}, args={"_anchor": "upkeep-dates"},
+                           effect="學生首頁提醒與行事曆，錯了會錯過報名", source=brochure["pdf_url"]))
 
     school = {"group": "畢業規定"}
     entry_years = range(year - 4, year + 1)  # 目前一到五年級的入學年度
@@ -141,11 +146,12 @@ def items(today=None):
                  "have": f"缺 {'、'.join(missing)} 學年度入學" if missing else f"{entry_years[0]}～{year} 學年度入學都有",
                  "expected": f"{entry_years[0]}～{year} 學年度入學", **school, "owner": "系統管理員",
                  "effect": "畢業學分判定；缺的年度學生會看到「待人工確認」", "source": None,
-                 "fix": "按「檢查網站更新」，核對後確認", "href": "admin.curriculum_home"})
+                 "fix": "按「檢查網站更新」或上傳 PDF，核對後確認", "href": "admin.curriculum_home"})
     rows.append(_check_item("certificate-minimum", "證照畢業門檻",
-                            f"至少 {graduation.CERTIFICATE_MINIMUM} 張，輸入類最多採計 {graduation.INPUT_CERTIFICATE_LIMIT} 張",
+                            "；".join(f"{rule['from']} 起入學至少 {rule['minimum']} 張" for rule in upkeep_values.certificate_rules()),
                             confirmed, year, **school, owner="科辦確認", effect="畢業判定，錯了會算錯",
-                            source=None, fix=DEVELOPER, href=None))
+                            source=upkeep_values.url("certificate-policy"), fix="新規定照入學年度新增一條",
+                            href="admin.upkeep_page", args={"_anchor": "upkeep-certificate"}))
 
     other = {"group": "學校資料"}
     checked = db.session.query(func.min(School.checked_on), func.count(School.id)).one()
@@ -154,7 +160,8 @@ def items(today=None):
                             confirmed, year, **other, owner="系統管理員", effect="學校連結與地圖", source=None,
                             fix="按「檢查連結」，壞的直接改", href="admin_schools.schools_page"))
     rows.append(_check_item("school-forms", "康寧官網表單連結", "連到官網的固定網址", confirmed, year, **other, owner="科辦確認",
-                            effect="表單下載頁，官網換檔案就打不開", source=None, fix=DEVELOPER, href="forms.form_list"))
+                            effect="表單下載頁，官網換檔案就打不開", source=None, fix="到表單下載頁逐一點開，壞的在這裡換",
+                            href="admin.upkeep_file", args={"kind": "links", "name": "school_form_links"}))
     rows.extend(_documents(today, year, confirmed))
 
     order = [code for code, _label in STATES]

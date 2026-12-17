@@ -105,20 +105,21 @@ def shared_admission_events():
 
 # 功能 C-07、C-36、S-50、S-51、S-52｜共用程式
 def tcte_events():
-    """116 學年度統測的報名期間與考試日（日期沿用 pathways 裡已查證的官方日程；考過就不列）。"""
-    from app.services import pathways
+    """二技統測的報名期間與考試日（日期由管理員維護，見 upkeep_values.DATES）。"""
+    from app.services import pathways, upkeep_values
     one_day = timedelta(days=1)
-    # 12-02：改用二技統測日期（五專生考的是二技統測，見 pathways.TWO_YEAR_116_*）
-    start, end, exam = pathways.TWO_YEAR_116_APPLY_START, pathways.TWO_YEAR_116_APPLY_END, pathways.TWO_YEAR_116_EXAM
+    # 12-02：改用二技統測日期（五專生考的是二技統測，見 upkeep_values.DATES）
+    two = upkeep_values.exam_dates("two")
+    year, start, end, exam = two["year"], two["start"], two["end"], two["exam"]
     day = lambda d: datetime(d.year, d.month, d.day)  # noqa: E731
     return [
-        {"uid": f"tcte-116-apply-{start.isoformat()}", "name": "116 學年度二技統測：報名",
+        {"uid": f"tcte-{year}-apply-{start.isoformat()}", "name": f"{year} 學年度二技統測：報名",
          "start": day(start), "end": day(end) + one_day, "all_day": True,
          "description": "二技統一入學測驗網路報名（是否採計看各校簡章；技優甄審不用）。",
-         "url": pathways.TWO_YEAR_116_URL},
-        {"uid": f"tcte-116-exam-{exam.isoformat()}", "name": "116 學年度二技統測：考試",
+         "url": pathways.TWO_YEAR_URL},
+        {"uid": f"tcte-{year}-exam-{exam.isoformat()}", "name": f"{year} 學年度二技統測：考試",
          "start": day(exam), "end": None, "all_day": True,
-         "description": "二技統一入學測驗考試日。", "url": pathways.TWO_YEAR_116_URL},
+         "description": "二技統一入學測驗考試日。", "url": pathways.TWO_YEAR_URL},
     ]
 
 

@@ -12,26 +12,47 @@
 import json
 import re
 from functools import lru_cache
-from pathlib import Path
 
-DATA_PATH = Path(__file__).resolve().parents[1] / "content" / "technical_bonus_116.json"
+from app.services import upkeep_files
+
 PAGE_URL = "/student/technical-bonus"
 GUIDE_URL = "/student/twotech-guide"
 DISCREPANCY_ANCHOR = GUIDE_URL + "#discrepancies"
-REVIEW_NOTE = "實際加幾 % 要看你報名的招生類別和證照職類相關程度（簡章第 27～37 頁對照表），以學校審查為準。"
 
 
 # 讀出技優加分的整理資料
 # 功能 C-06、S-55、S-56、S-57、S-72、S-74｜共用程式
-@lru_cache(maxsize=1)
 def load():
-    return json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    """管理員上傳過新年度的檔就用那一份，沒有就用程式附的。"""
+    return _parsed(upkeep_files.text("data", "technical-bonus"))
+
+
+@lru_cache(maxsize=2)
+def _parsed(content):
+    return json.loads(content)
 
 
 # 連到技優簡章 PDF 某一頁的網址
 # 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
 def pdf_link(pdf_page):
     return f"{load()['source']['pdf_url']}#page={pdf_page}"
+
+
+def table_pages():
+    """加分標準表印在簡章第幾頁（頁碼每年不同，從資料讀）。"""
+    return "～".join(map(str, load()["source"]["table_printed_pages"]))
+
+
+def relevance_pages():
+    return "～".join(map(str, load()["relevance_table"]["printed_pages"]))
+
+
+def notes_page():
+    return load()["notes_printed_page"]
+
+
+def review_note():
+    return f"實際加幾 % 要看你報名的招生類別和證照職類相關程度（簡章第 {relevance_pages()} 頁對照表），以學校審查為準。"
 
 
 # 技優簡章來源的說明文字
@@ -216,11 +237,11 @@ def answer(message):
         picked += [row for row in data["rows"] if row["group"] == "asia"]
     lines = []
     if "丙級" in text:
-        lines.append("加分表只列甲級、乙級技術士證，沒有丙級（簡章第 12 頁）。")
+        lines.append(f"加分表只列甲級、乙級技術士證，沒有丙級（簡章第 {notes_page()} 頁）。")
     if not picked and not lines:  # 只問「證照可以加分嗎」：列證照與全國技能競賽幾列
         picked = [by_id["cert-a"], by_id["cert-b"]] + [row for row in data["rows"] if row["group"] == "national-youth"]
     head = f"依 {source_label()} 「二技技優甄審入學採計之競賽類別優勝名次及證照等級優待加分標準表」："
-    pdf_pages = sorted({row["pdf_page"] for row in picked}) or [20]
+    pdf_pages = sorted({row["pdf_page"] for row in picked}) or [data["notes_pdf_page"]]
     body = "\n".join(lines + [f"{_row_line(row)}（第 {row['printed_page']} 頁）" for row in picked])
     picked_ids = {row["id"] for row in picked}
     conflicts = [item for item in discrepancies()
@@ -229,7 +250,7 @@ def answer(message):
         body += "\n" + "\n".join(discrepancy_lines(item))
     answer_text = (f"{head}\n{body}\n"
                    "優待加分是加在技優「甄審」的甄審實得總分，不是本系統的準備度；"
-                   f"同時有 2 種以上，只能選一項加分（第 12 頁備註 2）。\n{REVIEW_NOTE}\n"
+                   f"同時有 2 種以上，只能選一項加分（第 {notes_page()} 頁備註 2）。\n{review_note()}\n"
                    f"出處：{source_label()}（PDF 檔第 {'、'.join(map(str, pdf_pages))} 頁）；完整表格與備註：{PAGE_URL}")
     sources = [{"title": source_label(), "url": pdf_link(pdf_pages[0])},
                {"title": "證照競賽加分（完整表格）", "url": PAGE_URL}]

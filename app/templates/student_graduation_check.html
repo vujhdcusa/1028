@@ -174,7 +174,7 @@
           {% if data.detail and data.result not in ("met", "gap", "progress") %}<p>{{ data.detail }}</p>{% endif %}
 
           {% if item == "certificates" %}
-            <p class="g2-small">至少要 {{ cert.needed }} 張；中（英）文輸入證照至多採計 1 張。</p>
+            <p class="g2-small">至少要 {{ cert.needed }} 張；中（英）文輸入證照至多採計 {{ cert.input_limit }} 張。</p>
             <ul class="g2-slots">
               {% for name in cert.counted %}
               <li class="g2-slot" data-slot="{{ loop.index0 }}" style="--d: {{ loop.index0 * 0.1 }}s"><small>證照 {{ loop.index }}</small><b>{{ name }}</b><small aria-hidden="true">✓</small></li>
@@ -362,9 +362,9 @@
       </section>
       <section>
         <h3>專業證照</h3>
-        <p>109 學年度起入學的日間部五專生須取得至少 {{ check.CERTIFICATE_MINIMUM }} 張符合要點的專業證照，中英文輸入合計最多 {{ check.INPUT_CERTIFICATE_LIMIT }} 張。</p>
+        <p>依你的入學年度，須取得至少 {{ cert.needed }} 張符合要點的專業證照，中英文輸入合計最多 {{ cert.input_limit }} 張。</p>
         <ul>
-          <li><a href="{{ graduation_policy_source }}" target="_blank" rel="noopener noreferrer">資管科畢業門檻實施要點與補救方式（113 年修訂）↗</a></li>
+          <li><a href="{{ graduation_policy_source() }}" target="_blank" rel="noopener noreferrer">資管科畢業門檻實施要點與補救方式（113 年修訂）↗</a></li>
           <li><a href="{{ url_for('student.learning_profile_credentials') }}">看我的證照 →</a></li>
         </ul>
       </section>

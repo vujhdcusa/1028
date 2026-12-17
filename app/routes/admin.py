@@ -46,7 +46,7 @@ from app.models import (
 )
 from app.services import class_assignment_service
 from app.services import admission_agent_service as agent
-from app.services import audit_service, backup_email, email_notify
+from app.services import audit_service, backup_email, email_notify, upkeep_values
 from app.services import staff_accounts
 from app.services.staff_accounts import STAFF_TITLES
 
@@ -2173,7 +2173,7 @@ def curriculum_home():
     # 顯示畫面：app/templates/admin_curriculum.html
     return render_template("admin_curriculum.html", user=get_current_user(), pending=pending, published=published,
                            history=[v for v in versions if v.status in ("superseded", "rejected")][:20],
-                           index_url=curriculum.INDEX_URL, min_year=curriculum.MIN_YEAR,
+                           index_url=upkeep_values.url("curriculum-index"), min_year=curriculum.MIN_YEAR,
                            message=request.args.get("message"), error=request.args.get("error"),
                            builtin_rules=_builtin_credit_rules(published))
 

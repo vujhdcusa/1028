@@ -39,7 +39,7 @@
             <td data-label="怎麼處理">
               <div class="year-table__do">
                 {% if code != "ok" %}<span class="small">{{ row.fix }}</span>{% endif %}
-                {% if row.href %}<a class="button button--line button--small" href="{{ url_for(row.href) }}">打開頁面</a>{% endif %}
+                {% if row.href %}<a class="button button--line button--small" href="{{ url_for(row.href, **(row.args or {})) }}">打開頁面</a>{% endif %}
                 {% if row.source %}<a class="button button--line button--small" href="{{ row.source }}" target="_blank" rel="noopener">看原文</a>{% endif %}
                 {% if row.confirm %}
                 <form method="post" action="{{ url_for('admin.year_data_confirm', key=row.key, action='undo' if code == 'ok' else 'confirm') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small{% if code == 'ok' %} button--line{% endif %}" type="submit" aria-label="{{ row.name }}：{{ '取消核對' if code == 'ok' else '核對過了' }}">{{ "取消核對" if code == "ok" else "核對過了" }}</button></form>

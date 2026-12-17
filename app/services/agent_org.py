@@ -12,6 +12,7 @@ from app.services.admission_channel_agents import CHANNELS
 FORMS = "required-forms-agent"
 SHARED = ("find-brochure", "read-brochure-rules", "read-total-scoring")
 CHANNEL_SHARED = ("find-brochure", "read-brochure-rules")
+PATROL_SKILL, JOINT_SKILL = "source-patrol", "extract-joint-brochure"   # 圖上是「官方來源巡查」用的兩份指示
 
 # 每個技能檔由哪一支程式讀進去（測試會檢查這支程式裡真的有讀它）
 CALLED_FROM = {
@@ -19,6 +20,8 @@ CALLED_FROM = {
     "read-brochure-rules": "app/services/admission_channel_agents.py",
     "read-total-scoring": "app/services/admission_score_reader.py",
     FORMS: "app/services/admission_forms_agent.py",
+    PATROL_SKILL: "app/services/agent_patrol.py",
+    JOINT_SKILL: "app/services/admission_agent_service.py",
 }
 
 # 怎麼啟動：畫面上的按鈕，還是本機指令
@@ -74,7 +77,7 @@ def chart(cards=()):
 # 左邊「外勤」＝管理員可以派出去查；右邊「內勤」＝學生、導師按了才會動，不能由管理員代為執行。
 # 內勤的內容直接讀 ai_catalog.ITEMS（那份清單有測試保證程式裡每個 AI 呼叫都登記了），這裡只補圖上放得下的短名字。
 FIELD_INFO = {
-    "agent-patrol": {"description": "定期到各校公開的招生網頁看有沒有更新，有變就把差異整理給你。", "page": "admin.agent_home",
+    "agent-patrol": {"description": "定期到各校公開的招生網頁看有沒有更新，有變就把差異整理給你。", "page": "admin.agent_home", "skills": (PATROL_SKILL, JOINT_SKILL),
                      "rows": [("負責什麼", "檢查系統裡登記的官方來源，有更新就比對差異、擷取成候選。"),
                               ("什麼時候會動", "你在這裡派，或照 Agent 頁設定的間隔自動查。"),
                               ("會不會用 AI", "會。AI 不能用時改走固定流程。"),

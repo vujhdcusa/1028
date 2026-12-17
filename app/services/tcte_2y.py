@@ -7,18 +7,23 @@
 
 import json
 from functools import lru_cache
-from pathlib import Path
 
-DATA_PATH = Path(__file__).resolve().parents[1] / "content" / "tcte_2y_116.json"
+from app.services import upkeep_files
+
 PAGE_URL = "/student/tcte-2y"
 SCHOOL_NOTE = "是否採用統測成績、報名門檻、採計科目由各二技招生學校自行決定，要先查目標校系的簡章再決定要不要報考。"
 
 
 # 讀出二技統一入學簡章的整理資料
 # 功能 C-06、S-73、S-74｜共用程式
-@lru_cache(maxsize=1)
 def load():
-    return json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    """管理員上傳過新年度的檔就用那一份，沒有就用程式附的。"""
+    return _parsed(upkeep_files.text("data", "tcte-2y"))
+
+
+@lru_cache(maxsize=2)
+def _parsed(content):
+    return json.loads(content)
 
 
 # 連到簡章 PDF 某一頁的網址

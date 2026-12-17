@@ -105,6 +105,8 @@ def create_app(config_overrides=None):
     from app.routes import admin_batch_ai  # 批次新增學生、AI 執行紀錄
     from app.routes import admin_ai_hub  # 「AI 與 Agent」分類的頁面（G 批）
     from app.routes import admin_year_data  # 年度資料檢查
+    from app.routes import admin_upkeep  # 規則與年度資料
+    from app.routes import admin_curriculum_edit  # 科目表上傳與手動修改
 
     app.register_blueprint(main_bp)
     app.register_blueprint(admin_bp)

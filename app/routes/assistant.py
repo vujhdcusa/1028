@@ -17,9 +17,10 @@ assistant_bp = Blueprint("assistant", __name__)
 
 @assistant_bp.app_context_processor
 def graduation_policy_defaults():
-    from app.services.graduation_policy_summary import FALLBACK, SOURCE
+    from app.services.graduation_policy_summary import FALLBACK
+    from app.services.upkeep_values import url
 
-    return {"graduation_policy_fallback": FALLBACK, "graduation_policy_source": SOURCE}
+    return {"graduation_policy_fallback": FALLBACK, "graduation_policy_source": lambda: url("certificate-policy")}
 
 
 @assistant_bp.app_context_processor

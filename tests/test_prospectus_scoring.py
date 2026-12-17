@@ -115,7 +115,7 @@ def test_technical_bonus_link_only_when_key_exists(app, tmp_path, monkeypatch, s
     block = _gap_page(app, login(app))
     assert expected  # 種子校系有證照或競賽項目
     assert 'data-technical-bonus' in block and 'href="/student/technical-bonus"' in block
-    assert "第 11～12 頁" in block and "看優待加分說明 →" in block
+    assert "加分標準表" in block and "看優待加分說明 →" in block
     with app.app_context():  # 優待加分不改準備度的算法
         program = AdmissionProgram.query.filter_by(program_code="208003").one()
         assert analyze_gap(User.query.filter_by(username="stu").one(), program)["readiness"] == before

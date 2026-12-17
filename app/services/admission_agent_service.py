@@ -38,6 +38,7 @@ from app.models import (
     PublicSourceSnapshot,
 )
 from app.services.gap_service import ALL_LABELS
+from app.services import agent_skills
 from app.services.gemini_client import AIUnavailable, generate_json, search_web
 
 USER_AGENT = "KNU-IM-Portfolio-Agent/1.0 (school project; yearly admission brochure check)"
@@ -448,43 +449,9 @@ SCHEDULE_CHANNELS = {"skill_review"}
 
 
 def _extract_prompt(keywords, page_text=None):
-    categories = "、".join(f"{key}（{label}）" for key, label in ALL_LABELS.items())
-    max_highlights = MAX_HIGHLIGHTS
-    prompt = f"""以下是臺灣「二技技優甄審」的招生簡章或其附錄。請擷取科系名稱包含「{'、'.join(keywords)}」的每一個志願：
-- program_code：志願代碼（6 位數字）
-- admission_year：學年度（民國年，例如 116）
-- school_name、department_name、admission_category（招生類別，例如「管理類四」）
-- items：備審資料（第二階段）的每個評分項目名稱與加權百分比（整數，照原文）
-- categories：建議這個項目對應的資料類別，只能從這些代碼選：{categories}
-- requirement：這個評分項目要繳什麼、怎麼評（照簡章的「繳交資料」與「評分標準」整理成一兩句，不要加自己的建議）；簡章沒寫就留空
-- source_page：這個項目在 PDF 檔的第幾頁（從第 1 頁開始數的數字，不是頁面上印的頁碼）；文件內容每頁開頭有「【PDF 第 N 頁】」標記時，一律填那個 N
-- highlights：學生準備備審時最容易漏掉的重點，最多 {max_highlights} 條，每條一句話、附 source_page 頁碼。只收簡章明確寫的：
-  要另外下載或親簽的表格（繳交資料欄寫到的也一定要列，例如「自我推薦摘要表」）、字數或頁數上限、必繳與選繳的分別、缺件以零分計、報名前要具備的檢定程度、入學後的畢業門檻。
-  一般說明（例如「資料不退還」）不要列。
-- required_forms：這個志願要求考生「另外填寫或繳交的指定表件」（簡章附錄、附表或系所分則裡印好格式的表，例如「自我推薦摘要表」「推薦函」「切結書」）。每張表一筆：
-  - name：表件名稱，照簡章原文（含「表 A」「附表三」這類編號也可以）
-  - appendix：附錄或附表編號（例如「附錄五」「表 A」），沒寫就留空
-  - source_page：這張表或寫到這張表的規定在 PDF 檔的第幾頁
-  - filled_by：誰填，只能填 student（考生自己）、recommender（推薦人或師長）、school（原就讀學校）
-  - is_required：簡章寫必繳填 true，寫選繳或「得」繳填 false；沒寫清楚就填 true 並在 note 說明
-  - download_url：簡章有印出這張表的下載網址才填，沒有就留空，不要自己拼網址
-  - note：簽名、份數、字數或頁數限制等簡章原文的規定，沒有就留空
-  沒有指定表件就給空陣列，不要把一般的評分項目（例如「證照」「自傳」）列進來。
-- eligibility_rules：只擷取簡章明確寫出的第一階段報名資格；每筆包含 rule_group（同組條件必須同時符合，不同組是替代資格）、condition_type（student_status、credential、competition）、operator、value_json、description（保留簡章原意）及 source_location（頁碼／章節）。
-- value_json 只使用可直接對照學生結構化資料的欄位：學籍可用 field（class_name 或 admission_year）及 values；證照可用 name、min_level、issuer、issue_date_from、issue_date_to；競賽只可表達是否有已確認競賽經歷。
-
-規則：只擷取文件裡真的有寫的內容，看不清楚或沒有寫的不要猜；不符合關鍵字的科系不要列出。獎項、名次或日期等缺少學生欄位的條件，不得自動判斷；保留原文和頁碼供管理者核對。
-
-另外，如果文件有「重要日程表」，請填 schedule：
-- channel：二技技優保送／技優甄審的日程填 skill_review；其他招生管道填 other
-- admission_year：學年度（民國年，例如 116）
-- events：考生要注意的每一個日程，只取【技優甄審】欄或兩欄共用的項目；學校之間的行政作業（例如寄送錄取名單）不要列
-  - 只出現在【技優保送】欄的項目（例如網路查詢成績排名、成績排名複查、網路選填志願）不要列；日期請對準【技優甄審】欄那一列
-  - name：項目名稱，20 個字以內（例如「網路報名」「登記就讀志願序」）；說明、電話、注意事項一律放 note，不要放進 name
-  - start、end：轉成西元「YYYY-MM-DD HH:MM」（民國年加 1911，例如 115.4.9 → 2026-04-09）；沒寫時間的開始用 00:00、結束用 23:59
-  - 「…前」「…止」這種截止時間只有一個時間點：start 填那個時間、end 留空
-  - note：注意事項（例如「當日只到 17:00」），沒有就留空
-沒有日程表就不要填 schedule。"""
+    # 指示寫在 app/agent_skills/extract-joint-brochure/SKILL.md，管理員可以在網頁上改
+    prompt = agent_skills.instructions("extract-joint-brochure", 關鍵字="、".join(keywords), 重點上限=str(MAX_HIGHLIGHTS),
+                                       資料類別="、".join(f"{key}（{label}）" for key, label in ALL_LABELS.items()))
     if page_text:
         prompt += "\n\n文件內容：\n" + page_text[:200000]
     return prompt

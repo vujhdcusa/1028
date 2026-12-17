@@ -150,8 +150,9 @@
       </tbody>
     </table></div>
     <p class="org-links">
-      {% if node.rows %}{% if node.page %}<a href="{{ url_for(node.page) }}">{{ "去 AI 總覽（開關在那裡）" if node.page == "admin.ai_overview" else "去它的頁面" }}</a>{% endif %}
+      {% if node.rows %}{% if node.page %}<a href="{{ url_for(node.page) }}">{{ "去 AI 總覽（開關在那裡）" if node.page == "admin.ai_overview" else "去它的頁面" }}</a>{% endif %}{% for slug in node.skills or [] %}<a href="{{ url_for('admin.upkeep_file', kind='skill', name=slug) }}">{{ "修改讀聯合簡章的規則" if "extract" in slug else "修改巡查的規則" }}</a>{% endfor %}
       {% else %}<a href="{{ url_for('admin.agent_skill_file', slug=key) }}" target="_blank" rel="noopener">看技能檔原文</a>
+      <a href="{{ url_for('admin.upkeep_file', kind='skill', name=key) }}">修改規則</a>
       {% if node.channel %}<a href="{{ url_for('admin.agent_home', channel=node.channel) }}#channel-agents">看查到的結果</a>{% endif %}
       {% if node.group == "forms" %}<a href="{{ url_for('admin.agent_home') }}#school-forms">看查到的結果</a>{% endif %}{% endif %}
     </p>

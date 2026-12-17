@@ -5,12 +5,14 @@
 2. 把問題切成「兩個字一組」（例如「畢業門檻」→ 畢業、業門、門檻），看每段出現幾組。
 3. 分數最高的幾段交給 AI，AI 只能依這些段落回答，並標出來源。
 
-規定改了：直接修改對應的 .md 檔，或重新執行 scripts/build_knowledge.py。
+規定改了：管理員到「規則與年度資料」頁改，或重新執行 scripts/build_knowledge.py。
 """
 
 import re
 from functools import lru_cache
 from pathlib import Path
+
+from app.services import upkeep_files
 
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[1] / "content" / "knowledge"
 
@@ -44,7 +46,7 @@ def school_doc_files(folder=KNOWLEDGE_DIR):
     """知識庫引用到的科辦原檔檔名（只有這些可以從 /school-docs/ 打開）。"""
     names = set()
     for path in Path(folder).glob("*.md"):
-        raw = path.read_text(encoding="utf-8")
+        raw = _raw(path, folder)
         if raw.startswith("---"):
             source = dict(re.findall(r"^(source): ?(.*)$", raw.split("---", 2)[1], re.M)).get("source", "").strip()
             if source.startswith(SCHOOL_DOCS_PREFIX):
@@ -52,20 +54,29 @@ def school_doc_files(folder=KNOWLEDGE_DIR):
     return names
 
 
-@lru_cache(maxsize=1)
+def _raw(path, folder=KNOWLEDGE_DIR):
+    """一份文件的內容；管理員在「規則與年度資料」頁改過就用那一版。"""
+    return upkeep_files.text("doc", path.stem) if folder == KNOWLEDGE_DIR else path.read_text(encoding="utf-8")
+
+
 def _chunks(folder=KNOWLEDGE_DIR):
+    paths = sorted(Path(folder).glob("*.md"))
+    return _split(tuple((path.stem, _raw(path, folder)) for path in paths))
+
+
+@lru_cache(maxsize=2)      # 內容一樣就不重切；改了文件，內容不同就會重切
+def _split(documents):
     chunks = []
-    for path in sorted(Path(folder).glob("*.md")):
-        raw = path.read_text(encoding="utf-8")
+    for stem, raw in documents:
         meta = dict(re.findall(r"^(title|url|source): ?(.*)$", raw.split("---", 2)[1], re.M)) if raw.startswith("---") else {}
         body = raw.split("---", 2)[2] if raw.startswith("---") else raw
-        title = meta.get("title") or path.stem
+        title = meta.get("title") or stem
         for section in re.split(r"\n(?=## )", body):
             heading = section.strip().splitlines()[0].lstrip("#").strip() if section.strip() else ""
             text = section.strip()
             if len(text) < 20:
                 continue
-            chunks.append({"doc": path.stem, "title": title, "heading": heading, "text": text[:2500],
+            chunks.append({"doc": stem, "title": title, "heading": heading, "text": text[:2500],
                            "url": source_url(meta), "grams": _bigrams(text),
                            "title_grams": _bigrams(title + heading)})
     return chunks

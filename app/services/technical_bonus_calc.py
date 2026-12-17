@@ -25,12 +25,10 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
-from app.services import technical_bonus
+from app.services import technical_bonus, upkeep_files
 
-SEED_PATH = Path(__file__).resolve().parents[1] / "content" / "technical_bonus_relevance_116.json"
-SCHOOL_YEAR = 116
 REVIEW_NOTE = "以學校審查為準。"
-ONLY_ONE_NOTE = "同時有多項時只能選一項加分，這裡只算最高的一項（簡章第 12 頁備註 2）。"
+ONLY_ONE_NOTE = "同時有多項時只能選一項加分，這裡只算最高的一項（簡章備註 2）。"
 LEVELS = ("高度相關", "中度相關", "低度相關")
 SHORT_LEVEL = {"高度相關": "高度相關", "中度相關": "中度相關", "低度相關": "低度相關"}
 
@@ -39,9 +37,14 @@ SHORT_LEVEL = {"高度相關": "高度相關", "中度相關": "中度相關", "
 
 # 讀出技優加分計算用的基本資料
 # 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
-@lru_cache(maxsize=1)
 def seed():
-    return json.loads(SEED_PATH.read_text(encoding="utf-8"))
+    """管理員上傳過新年度的檔就用那一份，沒有就用程式附的。"""
+    return _parsed(upkeep_files.text("data", "bonus-relevance"))
+
+
+@lru_cache(maxsize=2)
+def _parsed(content):
+    return json.loads(content)
 
 
 # 讀寫的資料表：技優招生類別與職類相關程度對照
@@ -71,10 +74,21 @@ def _row_dict(row):
 
 # 讀寫的資料表：技優招生類別與職類相關程度對照
 # 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
-def category_rows(category_key, year=SCHOOL_YEAR):
+def school_year():
+    """加分資料是哪一個學年度的簡章。"""
+    return seed()["source"]["school_year"]
+
+
+# 讀寫的資料表：技優招生類別與職類相關程度對照
+# 功能 C-06、S-55、S-56、S-57、S-72｜共用程式
+def category_rows(category_key, year=None):
     """這個招生類別在附錄二的所有格。資料表有這一學年度的資料就用資料表，否則讀種子檔。"""
     from app.models import AdmissionSkillRelevance
 
+    year = year or school_year()
+
+    if upkeep_files.active("data", "bonus-relevance"):   # 管理員上傳過就以那一份為準
+        return [row for row in seed()["rows"] if row["category_key"] == category_key]
     try:
         if AdmissionSkillRelevance.query.filter_by(school_year=year).first() is not None:
             return [_row_dict(row) for row in AdmissionSkillRelevance.query.filter_by(
@@ -214,8 +228,8 @@ def credential_item(record, rows, category):
     pages = _pages_text(category)
     unmatched = f"對不上：職類名稱在附錄二「{category['name']}」找不到一樣的寫法，請自己對照附錄二{pages}。"
     if level in ("丙級", None):
-        reason = ("加分表只列甲級、乙級技術士證，沒有丙級（第 12 頁）。" if level == "丙級"
-                  else "看不出是甲級、乙級還是專技考試，系統不算；請自己對照加分表第 12 頁。")
+        reason = ("加分表只列甲級、乙級技術士證，沒有丙級。" if level == "丙級"
+                  else "看不出是甲級、乙級還是專技考試，系統不算；請自己對照加分表。")
         return _item("證照", title, "not_in_table", reason=reason)
     if level == "單一級":
         return _item("證照", title, "unmatched", reason=f"單一級技術士證要自己對照簡章第 9 頁備註 3 與附錄二{pages}。")
@@ -311,15 +325,15 @@ def competition_item(portfolio, rows, category):
     group, label = technical_bonus._competition_match(f"{portfolio.title} {portfolio.achievement or ''}")
     if group not in GROUP_COLUMNS:
         return _item("競賽", title, "unmatched" if group or label else "not_in_table",
-                     reason=(f"對不上：看不出是加分表的哪一種競賽，請自己對照第 12～14 頁與附錄二{pages}。"
+                     reason=(f"對不上：看不出是加分表的哪一種競賽，請自己對照加分標準表與附錄二{pages}。"
                              if group or label else "加分表裡沒有對應的競賽（校內或非政府主辦的競賽通常不在表內）。"))
     if group == "national-youth" and not any(word in text for word in ("青年", "身心障礙")):
         return _item("競賽", title, "unmatched",
-                     reason="對不上：沒寫是青年組還是青少年組（加分不同），請自己對照第 11～12 頁。")
+                     reason="對不上：沒寫是青年組還是青少年組（加分不同），請自己對照加分標準表。")
     rank = parse_rank(text)
     row_id = _rank_row(group, rank)
     if row_id is None:
-        return _item("競賽", title, "unmatched", reason=f"對不上：看不出名次（或這個名次不在加分表），請自己對照第 11～12 頁。")
+        return _item("競賽", title, "unmatched", reason="對不上：看不出名次（或這個名次不在加分表），請自己對照加分標準表。")
     appendix = _contains(rows, GROUP_COLUMNS[group], text)
     if appendix is None:
         return _item("競賽", title, "unmatched",
@@ -353,11 +367,11 @@ def calculate(user, program):
     category = category_info(normalize_category(program.admission_category))
     if category is None:
         result["message"] = (f"招生類別「{program.admission_category or '未填'}」在附錄二找不到，"
-                             f"請自己對照簡章第 27～37 頁。")
+                             f"請自己對照簡章第 {'～'.join(map(str, seed()['source']['printed_pages']))} 頁。")
         return result
     result.update(applicable=True, category=category)
-    if program.admission_year and program.admission_year != SCHOOL_YEAR:
-        result["year_note"] = f"這個校系是 {program.admission_year} 學年度的資料，加分照 {SCHOOL_YEAR} 學年度簡章算。"
+    if program.admission_year and program.admission_year != school_year():
+        result["year_note"] = f"這個校系是 {program.admission_year} 學年度的資料，加分照 {school_year()} 學年度簡章算。"
     rows = category_rows(category["key"])
     credentials = (CredentialRecord.query.filter_by(student_id=user.id, confirmation_status="confirmed")
                    .order_by(CredentialRecord.id).all())
@@ -474,7 +488,7 @@ def answer(user, message):
             lines.append(head + "可能的優待加分 " + result["summary"])
             best = result["best"]
             for ref in (best["appendix"], best["bonus"]):
-                source = {"title": f"116 學年度技優簡章第 {ref['printed_page']} 頁", "url": ref["url"]}
+                source = {"title": f"{school_year()} 學年度技優簡章第 {ref['printed_page']} 頁", "url": ref["url"]}
                 if source not in sources:
                     sources.append(source)
         else:
@@ -485,10 +499,11 @@ def answer(user, message):
         if result["year_note"]:
             lines.append("  " + result["year_note"])
     body = "\n".join(lines)
-    answer_text = (f"依 116 學年度二技技優簡章的優待加分標準表（第 11～12 頁）和附錄二對照表（第 27～37 頁），"
+    answer_text = (f"依 {school_year()} 學年度二技技優簡章的優待加分標準表（第 {technical_bonus.table_pages()} 頁）"
+                   f"和附錄二對照表（第 {technical_bonus.relevance_pages()} 頁），"
                    f"系統照固定規則算出：\n{body}\n只算你已確認的證照和競賽；這是加在技優甄審的甄審實得總分，"
                    f"系統不換算加分後的總成績。{REVIEW_NOTE}\n逐項理由：{technical_bonus.PAGE_URL}")
     if not sources:
-        sources = [{"title": "116 學年度技優簡章附錄二（第 27 頁起）", "url": appendix_link(35)}]
+        sources = [{"title": f"{school_year()} 學年度技優簡章附錄二", "url": appendix_link(seed()["source"]["pdf_pages"][0])}]
     links = [{"label": "看我的優待加分", "url": technical_bonus.PAGE_URL}]
     return answer_text, sources[:4], ["照簡章算優待加分"], links

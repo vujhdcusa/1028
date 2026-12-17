@@ -23,7 +23,7 @@
 {% set hit = [] %}{% for program, result in plans or [] %}{% if result.best %}{% set _ = hit.append(result.best.bonus.id) %}{% endif %}{% endfor %}
 <div class="page page--banded tbonus" data-technical-bonus>
   <section class="tbonus__intro" aria-label="優待加分是什麼">
-    <p>優待加分是技優<strong>甄審</strong>用的：學校把指定項目算出甄審總分後，再依下表「增加甄審實得總分」的百分比加分（簡章第 17 頁）。</p>
+    <p>優待加分是技優<strong>甄審</strong>用的：學校把指定項目算出甄審總分後，再依下表「增加甄審實得總分」的百分比加分{% if data.source.school_year == 116 %}（簡章第 17 頁）{% endif %}。</p>
     <p>只適用二技技優甄審；同時持有 2 種以上，<strong>限選擇一項優待加分</strong>（備註 2）。這是招生簡章的規定，<strong>不是</strong>本系統的準備度。</p>
     <p class="tbonus__related">技優甄審不採計統測；申請入學會不會用到統測，看 <a href="{{ url_for('technical_bonus.tcte_page') }}">二技統測重點</a>；三份簡章的關係看 <a href="{{ url_for('technical_bonus.guide_page') }}">二技簡章怎麼看</a>。</p>
   </section>
@@ -32,7 +32,7 @@
   <section class="tbonus__mine" aria-labelledby="tbonus-mine-title" data-bonus-mine>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bonus-calc.css') }}">
     <h2 id="tbonus-mine-title">對照我的資料</h2>
-    <p class="small" data-no-tip>照你的<b>志願序</b>，每一所依招生類別查附錄二對照表（簡章第 27～37 頁）、再查加分表，算出可加幾 %。只算你已確認的證照與競賽；同時有多項時只取最高的一項（備註 2）。</p>
+    <p class="small" data-no-tip>照你的<b>志願序</b>，每一所依招生類別查附錄二對照表（簡章第 {{ relevance_pages }} 頁）、再查加分表，算出可加幾 %。只算你已確認的證照與競賽；同時有多項時只取最高的一項（備註 2）。</p>
     {% if not has_records %}
     <p class="muted" data-no-tip>你還沒有已確認的證照或競賽紀錄。到「證照」或「競賽」新增並確認後，這裡會算出每一所可加幾 %。</p>
     {% endif %}
@@ -61,7 +61,7 @@
   {% endif %}
 
   <section class="tbonus__table-wrap" aria-labelledby="tbonus-table-title">
-    <h2 id="tbonus-table-title">加分標準表（簡章第 11～12 頁原文）</h2>
+    <h2 id="tbonus-table-title">加分標準表（簡章第 {{ data.source.table_printed_pages|join('～') }} 頁原文）</h2>
     <table class="tbonus__table">
       <thead><tr>{% for c in data.columns %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
       <tbody>
@@ -98,12 +98,13 @@
       <summary>備註 1～9（原文）</summary>
       <ol>{% for n in data.notes %}<li>{{ n }}</li>{% endfor %}</ol>
       <p class="small muted">備註 1 與備註 3 在簡章原文就是同一段文字。乙級技術士證的相關度請看
-        <a href="{{ relevance_url }}" target="_blank" rel="noopener">簡章第 27～37 頁對照表</a>。</p>
+        <a href="{{ relevance_url }}" target="_blank" rel="noopener">簡章第 {{ relevance_pages }} 頁對照表</a>。</p>
     </details>
   </section>
 
   <section class="tbonus__source" aria-labelledby="tbonus-source-title">
-    <h2 id="tbonus-source-title">原頁截圖</h2>
+    <h2 id="tbonus-source-title">{{ "原頁截圖" if data.source.school_year == 116 else "出處" }}</h2>
+    {% if data.source.school_year == 116 %}{# 截圖只有 116 學年度的 #}
     <div class="tbonus__shots">
       {% for n, label in [("p1", "第 11 頁"), ("p2", "第 12 頁")] %}
       {% set img = url_for('static', filename='img/prospectus/technical_bonus_116_' ~ n ~ '.webp') %}
@@ -113,6 +114,7 @@
       </a>
       {% endfor %}
     </div>
+    {% endif %}
     <p class="small" data-no-tip>來源：<a href="{{ table_url }}" target="_blank" rel="noopener" data-bonus-source>{{ source_label }}</a>
       （PDF 檔第 {{ data.source.table_pdf_pages|join("～") }} 頁）。</p>
   </section>

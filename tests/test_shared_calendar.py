@@ -93,7 +93,7 @@ def test_student_is_sent_to_the_student_schedule_page(app):
 @pytest.mark.parametrize("name", ["tch1", "stf1", "adm1"])
 def test_staff_calendar_shows_shared_admission_and_tcte_dates(app, name):
     """11-27 使用者：全體使用者的行事曆都沒有二技日程。教職員也要看到二技技優甄審與統測日期。"""
-    # 12-02：統測改用二技統測日期（報名 11/30～12/7、考試 4/25），見 pathways.TWO_YEAR_116_*
+    # 12-02：統測改用二技統測日期（報名 11/30～12/7、考試 4/25），見 upkeep_values.DATES
     html = client_for(app, name).get("/calendar?month=2027-04").get_data(as_text=True)
     assert "二技技優甄審：網路報名" in html
     cell = html[html.index('data-day="2027-04-25"'):]

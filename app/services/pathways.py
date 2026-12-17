@@ -7,6 +7,8 @@ docs/05_交接與專案管理/B17-B20_插大與統測四技_官方資料查證_2
 
 from datetime import date
 
+from app.services import upkeep_values
+
 CHECKED_ON = "2026-11-13"
 
 LAW_URL = "https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=H0030032"
@@ -15,18 +17,9 @@ TCTE_SELECT_URL = "https://www.tcte.edu.tw/index.php?mod=TVETest%2FSelfSelectSub
 TCTE_RANGE_URL = "https://www.tcte.edu.tw/doc/116Range_4y/"
 TCTE_SCHEDULE_URL = "https://tcvs.tc.edu.tw/p/406-1084-620610,r2327.php"
 
-# 116 學年度統測（重要日程表；簡章正式下載後要再對一次）
-TCTE_116_APPLY_START = date(2026, 12, 9)
-TCTE_116_APPLY_END = date(2026, 12, 21)
-TCTE_116_EXAM = date(2027, 4, 24)
-
-# 12-02 最終走查（N0）：二技頁頂端提醒和行事曆原本用上面四技二專統測的日期，五專生要考的是「二技」統測。
-# 下面照 116 學年度二技統測簡章第 I 頁「重要日期」（PDF 第 3 頁；系統的 /student/tcte-2y 也用同一份）：
-# 報名 115.11.30～115.12.07、考試 116.04.25。上面三個保留給「統測進四技」那條路。
-TWO_YEAR_116_APPLY_START = date(2026, 11, 30)
-TWO_YEAR_116_APPLY_END = date(2026, 12, 7)
-TWO_YEAR_116_EXAM = date(2027, 4, 25)
-TWO_YEAR_116_URL = "/student/tcte-2y"
+# 統測日期由管理員在「規則與年度資料」頁維護，預設值與出處在 upkeep_values.DATES。
+# 五專生考的是「二技」統測（two）；「四技二專」統測（four）只用在「統測進四技」那條路。
+TWO_YEAR_URL = "/student/tcte-2y"
 
 STATUS_BY_GRADE = {1: "y1to3", 2: "y1to3", 3: "y1to3", 4: "y4", 5: "y5"}
 
@@ -40,6 +33,7 @@ def default_status(grade):
 # 整理升學路徑（二技、轉學）的說明與連結
 # 功能 S-46｜共用程式
 def build_pathways(target_url_twotech, target_url_transfer):
+    four = upkeep_values.exam_dates("four")
     return [
         {
             "key": "twotech",
@@ -84,9 +78,9 @@ def build_pathways(target_url_twotech, target_url_transfer):
                 ("116 起", "自主選考：單群類至少選考 2 科，其中至少 1 科是專業科目。"),
             ],
             "dates": [
-                ("116 統測報名開始", TCTE_116_APPLY_START),
-                ("116 統測報名截止", TCTE_116_APPLY_END),
-                ("116 統測考試", TCTE_116_EXAM),
+                (f"{four['year']} 統測報名開始", four["start"]),
+                (f"{four['year']} 統測報名截止", four["end"]),
+                (f"{four['year']} 統測考試", four["exam"]),
             ],
             "warning": "在學中讀完三年不能直接去考：要先休學或退學滿一年才有報考資格。休學、退學會影響五專學籍，決定前請先和導師、家人討論。",
             "sources": [
@@ -106,7 +100,8 @@ def build_pathways(target_url_twotech, target_url_transfer):
 def tcte_notice(today=None):
     """目標校系頁上方的統測提醒（11-27 使用者：我們是技職體系，要告知統測考試時間；二技也要考統測）。"""
     today = today or date.today()
-    start, end, exam = TWO_YEAR_116_APPLY_START, TWO_YEAR_116_APPLY_END, TWO_YEAR_116_EXAM
+    two = upkeep_values.exam_dates("two")
+    start, end, exam = two["start"], two["end"], two["exam"]
     if today > exam:
         return None
     if today < start:
@@ -116,4 +111,4 @@ def tcte_notice(today=None):
     else:
         phase = f"距離考試還有 {(exam - today).days} 天"
     return {"apply_start": start, "apply_end": end, "exam": exam,
-            "phase": phase, "urgent": start <= today <= end, "url": TWO_YEAR_116_URL}
+            "phase": phase, "urgent": start <= today <= end, "url": TWO_YEAR_URL}

@@ -1,10 +1,12 @@
 """讀 app/agent_skills/<名稱>/SKILL.md：每個招生 Agent 的做法寫在那裡，程式執行時直接讀，不另外抄一份在程式裡。
 
-要改 Agent 怎麼判斷：改該檔「## 給 AI 的指示」那一段，存檔後下一次執行就會用新的。
+要改 Agent 怎麼判斷：管理員到「規則與年度資料」頁改「## 給 AI 的指示」那一段，存檔後下一次執行就會用新的。
 """
 
 import re
 from pathlib import Path
+
+from app.services import upkeep_files
 
 FOLDER = Path(__file__).resolve().parents[1] / "agent_skills"
 SECTION = "給 AI 的指示"
@@ -12,7 +14,7 @@ SECTION = "給 AI 的指示"
 
 def read(slug):
     """回傳 {"name", "description", "search", "title", "body", "path"}。"""
-    text = (FOLDER / slug / "SKILL.md").read_text(encoding="utf-8")
+    text = source(slug)
     _, head, body = text.split("---", 2)
     meta = dict(line.split(":", 1) for line in head.strip().splitlines() if ":" in line)
     meta = {key.strip(): value.strip() for key, value in meta.items()}
@@ -37,5 +39,5 @@ def slugs():
 
 
 def source(slug):
-    """整份原文（管理員頁「看 Agent 的規則」用）。"""
-    return (FOLDER / slug / "SKILL.md").read_text(encoding="utf-8")
+    """整份內容：管理員在網頁上改過就用那一版，沒有就用程式附的原版。"""
+    return upkeep_files.text("skill", slug)

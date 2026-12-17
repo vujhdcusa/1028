@@ -21,7 +21,7 @@ from app.routes.main import get_current_user, role_required
 from app.services import assistant_permissions, audit_service, storage_service
 from app.services import form_library_service as service
 from app.services import form_source_agent as agent
-from app.services.school_form_links import SCHOOL_FORM_LINKS
+from app.services.school_form_links import school_form_links
 from app.services.certificate_service import can_approve
 
 forms_bp = Blueprint("forms", __name__)
@@ -66,7 +66,7 @@ def form_list():
     q = request.args.get("q", "").strip()
     school_links = [
         (group, [(label, url) for label, url in links if q in label or q in group])
-        for group, links in SCHOOL_FORM_LINKS
+        for group, links in school_form_links()
     ]
     # 顯示畫面：app/templates/forms_list.html
     return render_template("forms_list.html", user=user, groups=service.visible_items(user, q), q=q,
@@ -118,7 +118,7 @@ def _render_manage(error=None, status=200, form=None, sync_result=None):
     return render_template("staff_forms.html", user=user, categories=categories,
                            error=error, form=form or {}, broken_links=service.broken_link_count(),
                            link_labels=service.LINK_STATUS_LABELS, can_approve=can_approve(user),
-                           pending=agent.pending_items(), sources=agent.SOURCES, sync_result=sync_result), status
+                           pending=agent.pending_items(), sources=agent.current_sources(), sync_result=sync_result), status
 
 
 # ---------- 學校網站連結檢查（科辦與管理員） ----------

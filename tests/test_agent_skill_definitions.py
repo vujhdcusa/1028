@@ -14,7 +14,7 @@ def definition(slug):
 
 
 def test_every_skill_has_the_five_fields():
-    assert len(agent_skills.slugs()) == 9
+    assert len(agent_skills.slugs()) == 11
     for slug in agent_skills.slugs():
         rows = definition(slug)
         assert [name for name in FIELDS if rows.get(name, "").strip()] == list(FIELDS), slug

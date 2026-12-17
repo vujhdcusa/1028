@@ -48,7 +48,8 @@ def page():
         relevance_url=technical_bonus.pdf_link(data["relevance_table"]["pdf_pages"][0]),
         conflicts=technical_bonus.discrepancy_by_row(),
         guide_anchor=technical_bonus.DISCREPANCY_ANCHOR,
-        review_note=technical_bonus.REVIEW_NOTE,
+        review_note=technical_bonus.review_note(),
+        relevance_pages=technical_bonus.relevance_pages(),
     )
 
 
