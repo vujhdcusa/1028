@@ -727,6 +727,8 @@ def main():
             mark_deferred_demo()
             # 12-16 使用者決定匯入：有指定表件的校系，一律待核准；之前核准過的照樣核准
             print("學校指定表件：新增校系 %d 個、沿用 %d 個、表件 %d 筆" % agent_results.load_school_forms())
+            # 12-17 使用者決定匯入：Agent 讀到的其餘 115 學年度校系，一樣待核准
+            print("其餘校系：新增 %d 個、沿用 %d 個、表件 %d 筆" % agent_results.load_school_programs())
             print("沿用之前的核准：校系 %d 個、表件 %d 筆" % agent_results.apply_decisions(saved_decisions))
             kept = restore_admin_security(saved_admin)
             # 12-02 使用者：重建資料庫後把之前收到的使用者回報補回來（存在 instance/feedback_reports.jsonl）

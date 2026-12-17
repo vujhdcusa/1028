@@ -51,6 +51,32 @@ def test_approvals_and_rejections_survive_a_rebuild(tmp_path):
         assert AdmissionProgram.query.filter_by(status="candidate").count() > 200
 
 
+def test_remaining_programs_come_in_pending_and_keep_decisions(tmp_path):
+    """12-17 使用者決定匯入其餘校系：一律待核准、不重複、重開後核准還在。"""
+    rows = json.loads(results.SCHOOL_PROGRAMS.read_text(encoding="utf-8"))
+    app, _counts, _restored = build(tmp_path / "old.db")
+    with app.app_context():
+        before = AdmissionProgram.query.count()
+        assert results.load_school_programs() == (len(rows), 0, 0)
+        assert AdmissionProgram.query.count() == before + len(rows)
+        assert {row.status for row in AdmissionProgram.query} == {"candidate"}
+        assert results.load_school_programs() == (0, len(rows), 0)          # 再匯入一次不會加倍
+        AdmissionProgram.query.filter_by(program_code=rows[0]["program_code"]).one().status = "published"
+        db.session.commit()
+    app = site(tmp_path / "new.db")
+    with app.app_context():
+        db.create_all()
+        results.load_school_forms()
+        results.load_school_programs()
+        assert results.apply_decisions(results.read_decisions(tmp_path / "old.db")) == (1, 0)
+
+
+def test_remaining_programs_leave_out_the_wrong_prospectus():
+    rows = json.loads(results.SCHOOL_PROGRAMS.read_text(encoding="utf-8"))
+    day = {row["school_name"] for row in rows if row["admission_category"] == "日間部申請入學"}
+    assert not day & {"國立臺北護理健康大學", "正修科技大學"}
+
+
 def test_forms_added_to_the_file_later_are_not_mistaken_for_rejected_ones(tmp_path):
     app, (_added, _kept, forms), _restored = build(tmp_path / "old.db")
     with app.app_context():

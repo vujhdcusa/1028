@@ -6,7 +6,7 @@
 讀寫哪個資料庫看 .env 的設定，跟系統用的同一個。
 匯入一律存成「候選」「待核准」，要管理員核准；已經有的校系（同學年度同代號，或同校同系同管道）不會被改。
 
-展示站每次重開都重建資料庫，所以 run_demo.py 建站時會自己匯入 app/content/school_forms_115.json（有指定表件的校系），
+展示站每次重開都重建資料庫，所以 run_demo.py 建站時會自己匯入 app/content/school_forms_115.json（有指定表件的校系）與 school_programs_115.json（其餘校系），
 並用 read_decisions()／apply_decisions() 把管理員在舊資料庫按過的核准、退回帶過來，不用每次重核。
 """
 
@@ -83,6 +83,15 @@ def load(rows):
 
 REJECTED = "program.required_forms.reject"        # 管理員按「退回」時留下的操作紀錄
 SCHOOL_FORMS = Path(__file__).resolve().parents[1] / "app" / "content" / "school_forms_115.json"
+
+
+SCHOOL_PROGRAMS = SCHOOL_FORMS.with_name("school_programs_115.json")
+
+
+def load_school_programs():
+    """其餘 Agent 讀到的 115 學年度校系（2026-12-17 使用者決定匯入），一律待核准。要在 load_school_forms() 之後跑。
+    沒放進檔案的：讀錯簡章的 7 筆、站上已有 116 學年度同校系或同代號的（學生端同代號只顯示最新學年度）。"""
+    return load(json.loads(SCHOOL_PROGRAMS.read_text(encoding="utf-8")))
 
 
 def load_school_forms():
