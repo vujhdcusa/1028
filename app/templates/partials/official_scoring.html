@@ -49,8 +49,8 @@
   {% endif %}
   <div class="official-scoring__source">
     {% if src.image %}
-    <a class="official-scoring__thumb" href="{{ url_for('static', filename=src.image) }}" target="_blank" rel="noopener" title="點一下看大圖">
-      <img src="{{ url_for('static', filename=src.image) }}" alt="{{ school }}{{ dept }} 簡章配分表截圖" loading="lazy" width="160" height="113">
+    <a class="official-scoring__thumb" href="{{ prospectus_image_url(src) }}" target="_blank" rel="noopener" title="點一下看大圖">
+      <img src="{{ prospectus_image_url(src) }}" alt="{{ school }}{{ dept }} 簡章配分表截圖" loading="lazy" width="160" height="113">
     </a>
     {% endif %}
     <div>

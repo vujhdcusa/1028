@@ -76,7 +76,13 @@ def chart(cards=()):
 # ---------- 整張圖：系統裡所有會用到 AI 的小助手 ----------
 # 左邊「外勤」＝管理員可以派出去查；右邊「內勤」＝學生、導師按了才會動，不能由管理員代為執行。
 # 內勤的內容直接讀 ai_catalog.ITEMS（那份清單有測試保證程式裡每個 AI 呼叫都登記了），這裡只補圖上放得下的短名字。
+PAGES = "prospectus-pages-agent"
 FIELD_INFO = {
+    PAGES: {"description": "打開每一本簡章，找出配分那一頁裁成截圖，並從聯招會簡章整理備審提醒。", "page": "admin.year_data_page",
+            "rows": [("負責什麼", "補上還沒有截圖的校系，以及新學年度的技優甄審備審提醒。"),
+                     ("什麼時候會動", "你在這裡派，或在「年度資料檢查」頁按一鍵更新。"),
+                     ("會不會用 AI", "不會，照簡章原文比對，不花 AI 額度。"),
+                     ("查到之後", "系名和配分都對得上的直接用；對不準的不給學生看，會列出來請你看。")]},
     "agent-patrol": {"description": "定期到各校公開的招生網頁看有沒有更新，有變就把差異整理給你。", "page": "admin.agent_home", "skills": (PATROL_SKILL, JOINT_SKILL),
                      "rows": [("負責什麼", "檢查系統裡登記的官方來源，有更新就比對差異、擷取成候選。"),
                               ("什麼時候會動", "你在這裡派，或照 Agent 頁設定的間隔自動查。"),
@@ -132,8 +138,8 @@ def team(cards=()):
                 for code, _label in ai_catalog.GROUPS}
     heads = [
         {"code": "field", "label": "外勤主管", "note": "可以派出去查", "columns": [
-            {"code": "admission", "label": "招生簡章", "keys": [*(node["slug"] for node in base["channels"]), FORMS]},
-            {"code": "school", "label": "校務資料", "keys": list(FIELD_INFO)}]},
+            {"code": "admission", "label": "招生簡章", "keys": [*(node["slug"] for node in base["channels"]), FORMS, PAGES]},
+            {"code": "school", "label": "校務資料", "keys": [key for key in FIELD_INFO if key != PAGES]}]},
         {"code": "desk", "label": "內勤主管", "note": "有人用才會動", "columns": [
             {"code": "student", "label": "學生小助手", "keys": by_group["student"]},
             {"code": "office", "label": "導師與行政", "keys": by_group["teacher"] + by_group["staff"] + by_group["admin"] + by_group["system"]}]},

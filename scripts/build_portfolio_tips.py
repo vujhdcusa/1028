@@ -20,7 +20,7 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {  # 學年度: (簡章名稱, 網址, 核對日期)
     115: ("115 學年度科技校院二年制技優保送及甄審入學招生簡章（聯招會）",
-          "https://enrollstudents.nfu.edu.tw/download/20251121001/25845", "2026-11-20"),
+          "https://www.jctv.ntut.edu.tw/downloads/115/enter/115enter_general.pdf", "2026-12-17"),
     116: ("116 學年度科技校院二年制技優保送及甄審入學招生簡章（聯招會）",
           "https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf", "2026-12-17"),
 }
@@ -33,7 +33,7 @@ PLAIN = [
 ]
 FORMAT_WORDS = re.compile(r"字以內|字為限|字數|頁以內|頁為限|張以內|表[A-ZＡ-Ｚ一二三]|下載|格式|封面|目錄|親簽|簽名|繕打|手寫|A4|裝訂|依序|順序|註明|負責")
 SKIP_NOTES = re.compile(r"歸還|退還|留存|留底|備份|畢業門檻")
-NOT_A_DOCUMENT = re.compile(r"^僅|總頁數|評分|^書面審查資料$")      # 夾在繳交資料裡、但不是要交的東西
+NOT_A_DOCUMENT = re.compile(r"^僅|^請以|^[一二三四]\.|^選繳資料$|總頁數|評分|^書面審查資料$")      # 夾在繳交資料裡、但不是要交的東西
 
 
 def plain(text):
@@ -104,6 +104,7 @@ def parse(text):
 
 def document_name(part):
     """「3.其他佐審資料為個人專科期間社團參與…」→「其他佐審資料」；要核章的保留「經學校核章之」。"""
+    part = re.sub(r"^(?:必繳|選繳)(?:資料)?[：:]\s*", "", part.strip())
     name = re.sub(r"【.*|\d+分.*", "", prospectus_toc._short(part)).strip("「」 ")
     name = re.sub(r"^(其他[^為]{2,8}資料)為.*", r"\1", name)
     return f"經學校核章之{name}" if "經學校核章" in part[:12] else name
@@ -120,18 +121,23 @@ def checked_programs(year):
     """招生資料檔裡這一年的校系：{對應鍵: {"submit": [要交的東西], "weights": [配分]}}。"""
     from app.services.admission_service import parse_highlights
     found = {}
-    for path in sorted((ROOT / "app/content").glob(f"admission_demo_*_{year}.csv")):
+    for path in sorted((ROOT / "app/content").glob(f"admission_*_{year}.csv")):
         for row in csv.DictReader(path.open(encoding="utf-8-sig")):
             if row["學年度"] != str(year):
                 continue
             entry = found.setdefault(key_of(row["學校"], row["科系"], row["招生類別"]), {"submit": [], "weights": [], "words": ""})
             entry["weights"].append(f"{row['原始項目名稱']} {row['加權百分比']}%")
             if row.get("重點提醒") and not entry["submit"]:
-                program = SimpleNamespace(highlights=parse_highlights(row["重點提醒"]))
-                names = [document_name(part) for part in prospectus_toc._segments(prospectus_toc._submit(program))]
-                entry["submit"] = [name for name in names if name and not NOT_A_DOCUMENT.search(name)]
-                entry["words"] = next((note["text"] for note in program.highlights if note["text"].startswith("字數")), "")
+                entry.update({**checked_entry([], parse_highlights(row["重點提醒"])), "weights": entry["weights"]})
     return found
+
+
+def checked_entry(weights, highlights):
+    """核對過的配分與重點 → {"submit": [要交的東西], "weights": [配分], "words": 字數規定}。"""
+    program = SimpleNamespace(highlights=highlights)
+    names = [document_name(part) for part in prospectus_toc._segments(prospectus_toc._submit(program))] if highlights else []
+    return {"submit": [name for name in names if name and not NOT_A_DOCUMENT.search(name)], "weights": list(weights),
+            "words": next((note["text"] for note in highlights if note["text"].startswith("字數")), "")}
 
 
 def tips_from(block, checked=None):
@@ -181,11 +187,9 @@ def tips_from(block, checked=None):
     return unique
 
 
-def main():
-    text, year = Path(sys.argv[1]).read_text(encoding="utf-8"), int(sys.argv[2])
-    out = Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / f"app/content/portfolio_tips_{year}_skill.json"
-    source, source_url, checked_on = SOURCES[year]
-    programs, result = checked_programs(year), {}
+def build(text, programs, source_row):
+    """簡章全文 → {對應鍵: 備審提醒}。programs 是核對過的校系內容；source_row 是（簡章名稱, 網址, 核對日期）。"""
+    (source, source_url, checked_on), result = source_row, {}
     for block in parse(text):
         percent = block["written_percent"]
         summary = (f"這個管道只看書面資料（占 {percent}%），備審就是全部。" if percent == 100
@@ -197,6 +201,13 @@ def main():
             "page": f"第{block['page']}頁" if block["page"] else "", "pdf_page": block["pdf_page"],
             "summary": summary, "tips": tips_from(block, programs.get(key)),
         }
+    return result
+
+
+def main():
+    text, year = Path(sys.argv[1]).read_text(encoding="utf-8"), int(sys.argv[2])
+    out = Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / f"app/content/portfolio_tips_{year}_skill.json"
+    result = build(text, checked_programs(year), SOURCES[year])
     out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{len(result)} 個校系 → {out}")
 

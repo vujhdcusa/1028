@@ -33,12 +33,23 @@ def _load():
     return _cache["data"]
 
 
+def bundled(key):
+    """程式附的、人工核對過的那一筆；沒有就是 None。"""
+    entry = _load().get(key)
+    return entry if isinstance(entry, dict) else None
+
+
 def official_scoring(program):
     """回傳這個校系的出處資料（dict）；沒有對照資料時回傳 {}。"""
     if program is None:
         return {}
-    entry = _load().get(f"{program.program_code}|{program.admission_year}")
-    if not isinstance(entry, dict):
+    key = f"{program.program_code}|{program.admission_year}"
+    entry = bundled(key) or {}
+    if not entry.get("image"):      # 程式沒附截圖的，用管理員「一鍵更新」做出來的
+        from app.services import prospectus_pages
+        made = prospectus_pages.scoring(key)
+        entry = made if made.get("image") or not entry else entry
+    if not entry:
         return {}
     result = dict(entry)
     page = result.get("page")
@@ -56,7 +67,7 @@ def official_scoring(program):
     from app.services import admission_year
     if admission_year.active() == program.admission_year:      # 全站就用這一年：不提醒「請改看新的」
         result["outdated"], result["latest_note"] = False, ""
-    result["quota"] = official_quota(program)
+    result["quota"] = official_quota(program) or entry.get("quota")
     return result
 
 

@@ -176,8 +176,19 @@ def _skill_tips():
     return {int(path.stem.split("_")[2]): json.loads(path.read_text(encoding="utf-8")) for path in files}
 
 
-def years():
+def bundled_years():
+    """程式附的、人工核對過的學年度。"""
     return sorted(_skill_tips())
+
+
+def _made_tips():
+    """管理員「一鍵更新」從新簡章整理出來的；格式相同。"""
+    from app.services import prospectus_pages
+    return prospectus_pages.tips()
+
+
+def years():
+    return sorted({*_skill_tips(), *_made_tips()})
 
 
 def brochure_year(tips):
@@ -198,7 +209,7 @@ def tips_for(program):
     code = str(program.program_code)
     key = key_of(program.school_name, program.department_name, program.admission_category)
     found = [group[code] for group in (PORTFOLIO_TIPS, PORTFOLIO_TIPS_115) if code in group]
-    found += [tips[key] for tips in _skill_tips().values() if key in tips]
+    found += [tips[key] for group in (_skill_tips(), _made_tips()) for tips in group.values() if key in tips]
     limit = program.admission_year or 999
     # 不比校系新的簡章裡挑最近的；只有比較新的可用時（例如 114 的校系），挑最接近的那一年
     best = min(found, key=lambda tips: (brochure_year(tips) > limit, abs(brochure_year(tips) - limit)), default=None)

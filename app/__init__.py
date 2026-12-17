@@ -73,6 +73,8 @@ def create_app(config_overrides=None):
     app.jinja_env.globals["channel_pages"] = channel_pages  # 各校二技、轉學考招生專頁
     from app.services.technical_bonus_calc import school_year as bonus_year
     app.jinja_env.globals["bonus_year"] = bonus_year  # 優待加分表現在用哪一個學年度
+    from app.services.prospectus_pages import image_url
+    app.jinja_env.globals["prospectus_image_url"] = image_url  # 簡章截圖的網址
     app.jinja_env.globals["program_notices"] = program_notices  # 校系的版本提醒（全站就用那一年時不顯示）
     app.jinja_env.globals["technical_bonus_source"] = technical_bonus  # 12-02：技優甄審證照、競賽優待加分
 

@@ -66,7 +66,7 @@ def states(app):
 
 
 def test_every_agent_has_a_runner_and_every_ai_helper_is_on_the_chart():
-    assert set(agent_dispatch.RUNNERS) == set(ALL) and len(ALL) == len(CHANNELS) + 4
+    assert set(agent_dispatch.RUNNERS) == set(ALL) and len(ALL) == len(CHANNELS) + 5
 
 
 def test_chart_covers_ai_catalog(app):

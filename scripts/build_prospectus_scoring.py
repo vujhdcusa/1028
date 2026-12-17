@@ -767,6 +767,96 @@ def build_technical_bonus(pdf_dir, index):
                     f"{start_page.number + 2} 頁的表格上下拼成一張"}
 
 
+def fill_entry(entry, key, program, pdf_path, page_cache, cache_dir, image_dir):
+    """在一本簡章裡找出這個校系的配分頁、裁成截圖，把頁碼與核對結果填進 entry。"""
+    import pymupdf
+
+    if pdf_path not in page_cache:
+        doc = pymupdf.open(pdf_path)
+        loaded = load_pages(pdf_path, cache_dir)
+        page_rects = [p.rect for p in doc]
+        page_cache[pdf_path] = (loaded, page_rects, printed_page_map(loaded, [r.height for r in page_rects]))
+    pages, rects, printed_map = page_cache[pdf_path]
+    score, page, dept_hit, item_hits, weight_hits, printed = locate(program, pages, printed_map)
+    forced = (MANUAL_CROPS.get(key) or {}).get("page")
+    if forced:  # 人工指定頁（自動找頁停在索引頁之類的情況）
+        page = next(p for p in pages if p.page_no == forced)
+        _, dept_hit, item_hits, weight_hits = score_page(page, program)
+        printed = printed_map.get(page.page_no)
+    hints = printed_page_hints(program["note"])
+    hint_ok = (printed in hints) if (hints and printed) else bool(not hints)
+    _, weights_match = weights_on_page(program, page.text)
+    entry.update(page=page.page_no, printed_page=f"第{printed}頁" if printed else "",
+                 weights_match=weights_match,
+                 confidence=confidence_of(program, dept_hit, item_hits, weight_hits, weights_match, hint_ok))
+    notes = []
+    if page.ocr:
+        notes.append("掃描頁，用本機 OCR 找位置")
+    if hints and printed and printed not in hints:
+        notes.append(f"種子出處寫第{'、'.join(map(str, hints))}頁，找到的頁面印第{printed}頁")
+    if program["items"] and not weights_match:
+        missing = [f"{n} {w}%" for n, w in program["items"] if not weight_found(page.text, w)]                     or [f"{n} {w}%（細項 {'、'.join(map(str, sub_weights(program)))}%）" for n, w in program["items"]]
+        notes.append("頁面上找不到配分：" + "；".join(missing))
+    pdf_page = pymupdf.open(pdf_path)[page.page_no - 1]
+    filename = f"{re.sub(r'[^0-9A-Za-z_-]', '_', program['code'])}_{program['year']}.webp"
+    manual = MANUAL_CROPS.get(key)
+    if manual:
+        # 人工指定裁切範圍（自動裁切判斷錯的校系；2026-12-02 驗收逐張看圖後補）
+        clip_pages = {pg for pg, _ in manual["clips"]}
+        assert page.page_no in clip_pages, f"{key} 手動裁切沒有包含找到的第 {page.page_no} 頁"
+        render_clips(pdf_path, manual["clips"], image_dir / filename)
+        rect = None
+        inside = []
+        doc_m = pymupdf.open(pdf_path)
+        for pg, clip in manual["clips"]:
+            inside += [unicodedata.normalize("NFKC", w[4])
+                       for w in doc_m[pg - 1].get_text("words", clip=pymupdf.Rect(*clip))]
+    else:
+        rect = crop_rect(page, program, rects[page.page_no - 1], table_boxes(pdf_page), horizontal_lines(pdf_page))
+        if render_webp(pdf_path, page.page_no, rect, image_dir / filename):
+            notes.append("找不到配分表位置，存整頁")
+        inside = [unicodedata.normalize("NFKC", w[4]) for w in page.words if _inside(w[:4], rect, pad=0)] if rect else []
+    if not dept_hit:
+        notes.append("頁面上沒有系名（可能是全校共用的計分方式，請對照）")
+    weights = [w for _, w in program["items"]] + sub_weights(program)
+    if (rect or manual) and weights:
+        if not any(weight_found(t, w, strict=True) for t in inside for w in weights):
+            if key not in EXTRA_NOTES:
+                notes.append("截圖範圍內看不到配分數字，請開原頁核對")
+            if entry["confidence"] == "high":
+                entry["confidence"] = "medium"
+    if manual and manual.get("note"):
+        notes.append(manual["note"])
+    if key in EXTRA_NOTES:
+        notes.append(EXTRA_NOTES[key])
+    entry["image"] = f"img/prospectus/{filename}"
+    entry["note"] = "；".join(notes)
+
+
+def run_job(job_path):
+    """網站「一鍵更新」用：做一本簡章裡的幾個校系，結果寫在同一個資料夾的 job.out.json。
+    工作內容由 app/services/prospectus_pages.py 準備；這裡不上網，也不改 app/ 底下的檔案。"""
+    import pymupdf
+
+    job = json.loads(Path(job_path).read_text(encoding="utf-8"))
+    pdf_path, page_cache, result = Path(job["pdf"]), {}, {}
+    texts = [page.get_text() for page in pymupdf.open(pdf_path)]
+    for row in job["programs"]:
+        key = f"{row['code']}|{row['year']}"
+        program = {**row, "items": [tuple(item) for item in row["items"]]}
+        entry = {"school": row["school"], "department": row["department"], "page": None, "printed_page": "",
+                 "image": None, "confidence": "low", "weights_match": None, "note": ""}
+        try:
+            fill_entry(entry, key, program, pdf_path, page_cache, Path(job["cache"]), Path(job["images"]))
+        except Exception as exc:  # noqa: BLE001 - 一個校系做不出來，不影響同一本的其他校系
+            entry.update(image=None, confidence="low", note=f"做不出來：{type(exc).__name__}")
+        if entry["page"] and re.fullmatch(r"\d{6}", row["code"]):
+            found = re.search(rf"志願代碼\s*{row['code']}(?:(?!志願代碼).)*?招生名額\s*(\d+)", texts[entry["page"] - 1], re.S)
+            entry["quota"] = int(found.group(1)) if found else None
+        result[key] = entry
+    Path(job_path).with_suffix(".out.json").write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+
+
 def build(only=None, skip_download=False, pdf_dir=None, refresh=False):
     import pymupdf
 
@@ -795,67 +885,7 @@ def build(only=None, skip_download=False, pdf_dir=None, refresh=False):
             reason = (info or {}).get("reason") or "簡章沒有下載"
             entry["note"] = reason if "PDF" in reason else f"簡章無法下載（{reason.split(':')[0]}），只附網址"
         else:
-            pdf_path = pdf_dir / info["file"]
-            if pdf_path not in page_cache:
-                doc = pymupdf.open(pdf_path)
-                loaded = load_pages(pdf_path, cache_dir)
-                page_rects = [p.rect for p in doc]
-                page_cache[pdf_path] = (loaded, page_rects, printed_page_map(loaded, [r.height for r in page_rects]))
-            pages, rects, printed_map = page_cache[pdf_path]
-            score, page, dept_hit, item_hits, weight_hits, printed = locate(program, pages, printed_map)
-            forced = (MANUAL_CROPS.get(key) or {}).get("page")
-            if forced:  # 人工指定頁（自動找頁停在索引頁之類的情況）
-                page = next(p for p in pages if p.page_no == forced)
-                _, dept_hit, item_hits, weight_hits = score_page(page, program)
-                printed = printed_map.get(page.page_no)
-            hints = printed_page_hints(program["note"])
-            hint_ok = (printed in hints) if (hints and printed) else bool(not hints)
-            _, weights_match = weights_on_page(program, page.text)
-            entry.update(page=page.page_no, printed_page=f"第{printed}頁" if printed else "",
-                         weights_match=weights_match,
-                         confidence=confidence_of(program, dept_hit, item_hits, weight_hits, weights_match, hint_ok))
-            notes = []
-            if page.ocr:
-                notes.append("掃描頁，用本機 OCR 找位置")
-            if hints and printed and printed not in hints:
-                notes.append(f"種子出處寫第{'、'.join(map(str, hints))}頁，找到的頁面印第{printed}頁")
-            if program["items"] and not weights_match:
-                missing = [f"{n} {w}%" for n, w in program["items"] if not weight_found(page.text, w)]                     or [f"{n} {w}%（細項 {'、'.join(map(str, sub_weights(program)))}%）" for n, w in program["items"]]
-                notes.append("頁面上找不到配分：" + "；".join(missing))
-            pdf_page = pymupdf.open(pdf_path)[page.page_no - 1]
-            filename = f"{re.sub(r'[^0-9A-Za-z_-]', '_', program['code'])}_{program['year']}.webp"
-            manual = MANUAL_CROPS.get(key)
-            if manual:
-                # 人工指定裁切範圍（自動裁切判斷錯的校系；2026-12-02 驗收逐張看圖後補）
-                clip_pages = {pg for pg, _ in manual["clips"]}
-                assert page.page_no in clip_pages, f"{key} 手動裁切沒有包含找到的第 {page.page_no} 頁"
-                render_clips(pdf_path, manual["clips"], IMAGE_DIR / filename)
-                rect = None
-                inside = []
-                doc_m = pymupdf.open(pdf_path)
-                for pg, clip in manual["clips"]:
-                    inside += [unicodedata.normalize("NFKC", w[4])
-                               for w in doc_m[pg - 1].get_text("words", clip=pymupdf.Rect(*clip))]
-            else:
-                rect = crop_rect(page, program, rects[page.page_no - 1], table_boxes(pdf_page), horizontal_lines(pdf_page))
-                if render_webp(pdf_path, page.page_no, rect, IMAGE_DIR / filename):
-                    notes.append("找不到配分表位置，存整頁")
-                inside = [unicodedata.normalize("NFKC", w[4]) for w in page.words if _inside(w[:4], rect, pad=0)] if rect else []
-            if not dept_hit:
-                notes.append("頁面上沒有系名（可能是全校共用的計分方式，請對照）")
-            weights = [w for _, w in program["items"]] + sub_weights(program)
-            if (rect or manual) and weights:
-                if not any(weight_found(t, w, strict=True) for t in inside for w in weights):
-                    if key not in EXTRA_NOTES:
-                        notes.append("截圖範圍內看不到配分數字，請開原頁核對")
-                    if entry["confidence"] == "high":
-                        entry["confidence"] = "medium"
-            if manual and manual.get("note"):
-                notes.append(manual["note"])
-            if key in EXTRA_NOTES:
-                notes.append(EXTRA_NOTES[key])
-            entry["image"] = f"img/prospectus/{filename}"
-            entry["note"] = "；".join(notes)
+            fill_entry(entry, key, program, pdf_dir / info["file"], page_cache, cache_dir, IMAGE_DIR)
         # 12-02：學年度查證（year_status 等）和人工補的截圖、連結由人工維護，重做截圖時保留
         for keep in KEEP_FIELDS:
             if keep in result.get(key, {}):
@@ -883,7 +913,10 @@ def main(argv=None):
     parser.add_argument("--refresh", action="store_true", help="重新下載已下載過的 PDF")
     parser.add_argument("--pdf-dir", help="PDF 存放資料夾")
     parser.add_argument("--download-only", action="store_true", help="只下載 PDF")
+    parser.add_argument("--job", help="網站一鍵更新用：工作內容的 JSON 檔")
     args = parser.parse_args(argv)
+    if args.job:
+        return run_job(args.job)
     if args.download_only:
         programs = load_programs()
         urls = list(OrderedDict.fromkeys(p["url"] for p in programs.values() if p["url"]))

@@ -54,7 +54,7 @@
     {% endfor %}
     {% set page_shot = prospectus_source(program) if program else {} %}
     {% if page_shot.image %}
-    <figure class="form-shots__wide"><a href="{{ url_for('static', filename=page_shot.image) }}" target="_blank" rel="noopener"><img src="{{ url_for('static', filename=page_shot.image) }}" alt="{{ program.school_name }}{{ program.department_name }} 簡章原文截圖" loading="lazy" width="340" height="254"></a><figcaption>{{ program.admission_year }} 學年度簡章原文{% if page_shot.printed_page %}（{{ page_shot.printed_page }}）{% endif %}</figcaption></figure>
+    <figure class="form-shots__wide"><a href="{{ prospectus_image_url(page_shot) }}" target="_blank" rel="noopener"><img src="{{ prospectus_image_url(page_shot) }}" alt="{{ program.school_name }}{{ program.department_name }} 簡章原文截圖" loading="lazy" width="340" height="254"></a><figcaption>{{ program.admission_year }} 學年度簡章原文{% if page_shot.printed_page %}（{{ page_shot.printed_page }}）{% endif %}</figcaption></figure>
     {% endif %}
   </div>
   <p class="small muted">點圖可以看大圖。請用學校提供的原始表格填寫，不要自己重畫。{% if admission_forms.prospectus %}<a href="{{ admission_forms.prospectus }}" target="_blank" rel="noopener noreferrer">看簡章原文</a>{% endif %}{% if admission_forms.official_page %}｜<a href="{{ admission_forms.official_page }}" target="_blank" rel="noopener noreferrer">學校表件下載頁</a>{% endif %}</p>

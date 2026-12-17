@@ -197,15 +197,12 @@ def test_one_click_updates_every_channel_of_that_year(app, client, monkeypatch):
     monkeypatch.setattr(agent_dispatch.threading, "Thread", lambda target, **_: type("Now", (), {"start": staticmethod(target)}))
     with client.session_transaction() as session:
         session["user_id"] = admin_id
-    monkeypatch.setattr(ai_gateway, "ready", lambda *_: False)
-    assert "AI 沒有開啟" in client.post("/admin/year-data/school-year/update", data={"year": "117"},
-                                        follow_redirects=True).get_data(as_text=True)
     monkeypatch.setattr(ai_gateway, "ready", lambda *_: True)
     client.post("/admin/year-data/school-year/update", data={"year": "140"})      # 沒加進清單的不查
     assert calls == []
     response = client.post("/admin/year-data/school-year/update", data={"year": "117"})
     assert response.location.endswith("#org-progress")
-    assert calls == [(key, 117, {}) for key in agent_dispatch.YEAR_KEYS] and len(calls) == 6
+    assert calls == [(key, 117, {}) for key in agent_dispatch.YEAR_KEYS] and len(calls) == 7
 
 
 def test_every_button_that_asks_really_asks():

@@ -39,7 +39,7 @@
             <td data-label="等你核准">{{ row.candidate or "沒有" }}</td>
             <td data-label="要做什麼"><div class="year-table__do">
               {% if not row.active %}<form method="post" action="{{ url_for('admin.school_year_save', action='switch') }}" data-confirm="全站改用 {{ row.year }} 學年度的簡章？學生選的校系會換成那一年的同一個系，之後可以再換回來。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ row.year }}"><button class="button button--small" type="submit">全站改用 {{ row.year }}</button></form>{% endif %}
-              <form method="post" action="{{ url_for('admin.school_year_update') }}" data-confirm="一鍵更新 {{ row.year }} 學年度？五個招生管道和各校指定表件會自動一個接一個查，可能要一段時間，也可能用到 AI 額度。查到的先放在待核准，你核准後學生才看得到。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ row.year }}"><button class="button button--line button--small" type="submit">一鍵更新 {{ row.year }}</button></form>
+              <form method="post" action="{{ url_for('admin.school_year_update') }}" data-confirm="一鍵更新 {{ row.year }} 學年度？五個招生管道、各校指定表件、簡章截圖和備審提醒會自動一個接一個做，可能要一段時間，也可能用到 AI 額度。查到的校系和表件先放在待核准，你核准後學生才看得到。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ row.year }}"><button class="button button--line button--small" type="submit">一鍵更新 {{ row.year }}</button></form>
               <a class="small" href="{{ url_for('admin.agent_home', channel_year=row.year, _anchor='channel-agents') }}">看結果、核准</a>
             </div></td>
           </tr>

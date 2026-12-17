@@ -30,6 +30,9 @@ AGENTS = {
        for key, config in channel_agents.CHANNELS.items()},
     "required-forms-agent": {"label": "找指定表件", "ai": True, "endpoint": "admin.agent_home", "anchor": "school-forms",
                              "fields": ("year", "channel")},
+    # 12-17 使用者：截圖和備審提醒也要能一鍵更新。排在校系後面：要先有校系才知道截哪一頁
+    "prospectus-pages-agent": {"label": "簡章截圖與備審提醒", "ai": False, "endpoint": "admin.year_data_page", "anchor": "school-year",
+                               "fields": ("year",)},
     "agent-patrol": {"label": "官方來源巡查", "ai": True, "endpoint": "admin.agent_home", "anchor": None, "fields": ()},
     "curriculum-agent": {"label": "修業科目表", "ai": False, "endpoint": "admin.curriculum_home", "anchor": None, "fields": ("years",)},
     "form-source-agent": {"label": "學校表單", "ai": False, "endpoint": None, "anchor": None, "fields": ("sources",)},
@@ -204,6 +207,13 @@ def _run_forms(_key, admin, year, value):
     return f"讀了 {result.get('done', 0)} 本簡章，新增 {added} 張待核准的表件"
 
 
+def _run_pages(_key, _admin, year, _value):
+    from app.services import prospectus_pages
+    if year not in forms_agent.available_years():
+        raise NotRun(f"系統裡還沒有 {year} 學年度的校系，要先查招生管道")
+    return prospectus_pages.summary(prospectus_pages.refresh(year, stopped=lambda: bool(_stop)))
+
+
 def _run_patrol(_key, admin, _year, _value):
     from app.services.agent_patrol import run_patrol
     return run_patrol(admin)["summary"]
@@ -233,7 +243,7 @@ class OutOfCredit(Exception):
 
 
 RUNNERS = {**{config["skill"]: _run_channel for config in channel_agents.CHANNELS.values()},
-           "required-forms-agent": _run_forms, "agent-patrol": _run_patrol,
+           "required-forms-agent": _run_forms, "prospectus-pages-agent": _run_pages, "agent-patrol": _run_patrol,
            "curriculum-agent": _run_curriculum, "form-source-agent": _run_form_source}
 
 
@@ -326,7 +336,7 @@ def _work(task_id, admin_id, year):
 _lock = threading.Lock()
 
 
-# 「一鍵更新這一年」要派的 Agent：五個招生管道，再加各校指定表件
+# 「一鍵更新這一年」要派的 Agent：五個招生管道、各校指定表件、簡章截圖與備審提醒
 YEAR_KEYS = tuple(key for key, agent in AGENTS.items() if "year" in agent["fields"])
 
 

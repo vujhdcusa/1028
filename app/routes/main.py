@@ -1709,3 +1709,17 @@ def _email_notify_enabled():
 def _email_smtp_ready():
     from app.services import email_notify
     return email_notify.smtp_ready()
+
+
+# ┌ 簡章截圖（管理員「一鍵更新」做出來的，放在 instance 資料夾，不在 static）
+# │ 網址：GET /prospectus-image/<name>；誰能用：登入的人（簡章是學校公開資料，沒有個人資料）
+# │ 主要規則在：app/services/prospectus_pages.py 的 image_path()
+# 功能 S-45 目標校系、A-43 年度資料檢查｜程式
+@main_bp.get("/prospectus-image/<name>")
+@role_required("student", "teacher", "staff", "admin")
+def prospectus_image(name):
+    from app.services import prospectus_pages
+    path = prospectus_pages.image_path(name)
+    if path is None:
+        abort(404)
+    return send_file(path, mimetype="image/webp", max_age=3600)
