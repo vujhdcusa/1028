@@ -24,8 +24,8 @@ KINDS = {
     "links": ("康寧官網表單連結", APP / "content", "school_form_links.txt"),
     "data": ("年度資料檔", APP / "content", None),
 }
-DATA_FILES = {"technical-bonus": "technical_bonus_116.json", "bonus-relevance": "technical_bonus_relevance_116.json",
-              "tcte-2y": "tcte_2y_116.json"}
+# 檔名後面接學年度，例如 technical_bonus_116.json；要多一年就多放一個檔
+DATA_FILES = {"technical-bonus": "technical_bonus", "bonus-relevance": "technical_bonus_relevance", "tcte-2y": "tcte_2y"}
 DATA_TITLES = {"technical-bonus": "技優優待加分表", "bonus-relevance": "證照職類與招生類別對照表", "tcte-2y": "二技統測重點"}
 DEFINITION_ROWS = ("負責什麼", "輸入", "用到的工具", "輸出", "什麼情況留空")
 MAX_TEXT = 60_000
@@ -45,7 +45,9 @@ def _paths():
     found = {}
     for kind, (_label, folder, pattern) in KINDS.items():
         if kind == "data":
-            found.update({(kind, name): folder / file for name, file in DATA_FILES.items()})
+            for name, stem in DATA_FILES.items():
+                years = {int(path.stem.rsplit("_", 1)[1]): path for path in folder.glob(f"{stem}_[0-9][0-9][0-9].json")}
+                found[(kind, name)] = years
         else:
             for path in sorted(folder.glob(pattern)):
                 found[(kind, path.parent.name if kind == "skill" else path.stem)] = path
@@ -56,6 +58,9 @@ def original(kind, name):
     path = _paths().get((kind, name))
     if path is None:
         raise LookupError(f"{kind}/{name}")
+    if kind == "data":                      # 每年一份：用管理員指定的學年度，那一年沒有就用比它舊的
+        from app.services import admission_year
+        path = path[admission_year.pick(path)]
     return _read(path)
 
 
@@ -120,12 +125,43 @@ def version_text(kind, name, number):
     return _read(_slot(kind, name) / f"{number}.txt")
 
 
+def data_year(content):
+    """年度資料檔是哪一學年度的；讀不出來回傳 None。"""
+    return _data_year(content)
+
+
+@lru_cache(maxsize=32)
+def _data_year(content):
+    try:
+        return json.loads(content)["source"]["school_year"]
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def _version_for_year(name, number):
+    """管理員指定學年度時，上傳過的各版與程式附的一起挑：同一年以採用中的那一版優先，其次是最新上傳的。"""
+    from app.services import admission_year
+    year = admission_year.active()
+    if not year or not number:              # 沒有指定年度：照採用中的版本；按過「還原」就用程式附的
+        return number
+    by_year = {data_year(original("data", name)): 0}
+    for candidate in [*sorted(row["no"] for row in _index("data", name)["versions"]), number]:
+        try:
+            by_year[data_year(version_text("data", name, candidate))] = candidate
+        except (OSError, LookupError):
+            continue
+    by_year.pop(None, None)
+    return by_year[admission_year.pick(by_year, year)]
+
+
 # 很多功能都會用到，改這裡會影響全站
 def text(kind, name):
     draft = _draft.get().get((kind, name))
     if draft is not None:
         return draft
     number = active(kind, name)
+    if kind == "data":
+        number = _version_for_year(name, number)
     if number:
         try:
             return version_text(kind, name, number)

@@ -31,6 +31,7 @@ from app.services.autobiography_service import (
 from app.services.file_preview import preview_kind
 from app.services.admission_required_forms import chapter_order_for, note_page_label, required_forms
 from app.services import prospectus_toc
+from app.services.admission_service import shown_highlights
 from app.services.gap_service import CHAPTERS, analyze_gap, chapter_order
 
 UNCONFIRMED_HEADER = "【尚未經導師確認】"
@@ -1200,7 +1201,7 @@ def build_package_docx(student, program):
             document.add_paragraph(text)
         if program.highlights:
             document.add_heading("重點提醒", level=2)
-        for highlight in program.highlights or []:
+        for highlight in shown_highlights(program):
             if highlight.get("pending"):   # 本機 AI 讀的、管理員還沒核准的不印給學生
                 continue
             page = f"（{note_page_label(program, highlight['page'])}）" if highlight.get("page") else ""

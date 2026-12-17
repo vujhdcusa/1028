@@ -6,6 +6,24 @@
      用 scripts/import_required_forms.py 匯入 CSV
    ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 簡章指定表件（2026-12-12 指導老師：備審要照各校簡章附錄的格式）。資料由 required_forms(program) 傳進來。 #}
+<style>
+  .form-shots { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0 10px; }
+  .form-shots figure { margin: 0; width: 180px; max-width: 100%; }
+  .form-shots .form-shots__wide { width: 340px; }
+  .form-shots img { display: block; width: 100%; height: 254px; object-fit: cover; object-position: top; background: #fff; border: 1px solid var(--line, #d8d2c4); }
+  .form-shots .form-shots__wide img { height: auto; }
+  .form-shots figcaption { margin-top: 6px; font-size: .875rem; line-height: 1.5; }
+  /* 手機：五欄擠成一個字一行，改成一張表件一個區塊，欄名放在資料前面 */
+  @media (max-width: 640px) {
+    #required-admission-forms table, #required-admission-forms tbody, #required-admission-forms tr,
+    #required-admission-forms th, #required-admission-forms td { display: block; width: auto; min-width: 0; }
+    #required-admission-forms thead { display: none; }
+    #required-admission-forms tr { padding: 10px 0; border-bottom: 1px solid var(--line, #d8d2c4); }
+    #required-admission-forms th, #required-admission-forms td { padding: 3px 8px; border: 0; }
+    #required-admission-forms td::before { content: attr(data-label) "："; }
+    #required-admission-forms .button { margin: 6px 0; }
+  }
+</style>
 <div class="table-wrap" id="required-admission-forms">
   <table class="table" aria-label="簡章指定表件">
     <thead><tr><th scope="col">表件</th><th scope="col">附錄編號</th><th scope="col">簡章頁碼</th><th scope="col">由誰填寫</th><th scope="col">必繳／選繳</th></tr></thead>
@@ -14,13 +32,30 @@
       {% for item in admission_forms["items"] %}
       <tr>
         <th scope="row" style="text-align:left">{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.label }}（下載學校原始表格）</a>{% else %}{{ item.label }}{% endif %}{% if item.url and item.filled_by == "student" and user is defined and user.role == "student" and program %}<br>{% if loop.index in online_numbers %}<a class="button button--small" href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=loop.index) }}">線上填這張表</a>{% else %}<a class="small" href="{{ url_for('student.target_school_form', program_id=program.id, number=loop.index) }}" target="_blank">{{ "打開學校的空白表" if "貢獻度表" in item.label else "用這張表帶入我的資料" }}</a>{% endif %}{% endif %}{% if item.note %}<br><small class="muted">{{ item.note }}</small>{% endif %}</th>
-        <td>{{ item.appendix or "—" }}</td>
-        <td>{{ item.page_label or "—" }}</td>
-        <td>{{ item.filled_by_label }}</td>
-        <td>{{ "必繳" if item.is_required else "選繳" }}</td>
+        <td data-label="附錄編號">{{ item.appendix or "—" }}</td>
+        <td data-label="簡章頁碼">{{ item.page_label or "—" }}</td>
+        <td data-label="由誰填寫">{{ item.filled_by_label }}</td>
+        <td data-label="必繳或選繳">{{ "必繳" if item.is_required else "選繳" }}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
-  <p class="small muted">請用學校提供的原始表格填寫，不要自己重畫。{% if admission_forms.prospectus %}<a href="{{ admission_forms.prospectus }}" target="_blank" rel="noopener noreferrer">看簡章原文</a>{% endif %}{% if admission_forms.official_page %}｜<a href="{{ admission_forms.official_page }}" target="_blank" rel="noopener noreferrer">學校表件下載頁</a>{% endif %}</p>
+  {# 12-17 使用者：附錄要有圖。空白表與簡章那一頁直接看得到，點圖看大圖 #}
+  <div class="form-shots" data-form-shots>
+    {% for item in admission_forms["items"] %}
+    {% for image in item.images or () %}
+    <figure><a href="{{ url_for('static', filename=image) }}" target="_blank" rel="noopener"><img src="{{ url_for('static', filename=image) }}" alt="{{ item.label }} 空白表第 {{ loop.index }} 頁" loading="lazy" width="180" height="254"></a><figcaption>{{ item.label }}{% if item.images|length > 1 %}（第 {{ loop.index }} 頁）{% endif %}</figcaption></figure>
+    {% else %}
+    {% if program and user is defined and user.role == "student" and can_preview_form(item) %}
+    {% set shot = url_for('student.target_school_form_preview', program_id=program.id, number=loop.index) %}
+    <figure><a href="{{ shot }}" target="_blank" rel="noopener"><img src="{{ shot }}" alt="{{ item.label }} 空白表第 1 頁" loading="lazy" width="180" height="254" onerror="this.closest('figure').remove()"></a><figcaption>{{ item.label }}</figcaption></figure>
+    {% endif %}
+    {% endfor %}
+    {% endfor %}
+    {% set page_shot = prospectus_source(program) if program else {} %}
+    {% if page_shot.image %}
+    <figure class="form-shots__wide"><a href="{{ url_for('static', filename=page_shot.image) }}" target="_blank" rel="noopener"><img src="{{ url_for('static', filename=page_shot.image) }}" alt="{{ program.school_name }}{{ program.department_name }} 簡章原文截圖" loading="lazy" width="340" height="254"></a><figcaption>{{ program.admission_year }} 學年度簡章原文{% if page_shot.printed_page %}（{{ page_shot.printed_page }}）{% endif %}</figcaption></figure>
+    {% endif %}
+  </div>
+  <p class="small muted">點圖可以看大圖。請用學校提供的原始表格填寫，不要自己重畫。{% if admission_forms.prospectus %}<a href="{{ admission_forms.prospectus }}" target="_blank" rel="noopener noreferrer">看簡章原文</a>{% endif %}{% if admission_forms.official_page %}｜<a href="{{ admission_forms.official_page }}" target="_blank" rel="noopener noreferrer">學校表件下載頁</a>{% endif %}</p>
 </div>

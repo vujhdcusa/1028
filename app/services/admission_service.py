@@ -54,12 +54,26 @@ def parse_highlights(text):
 
 # 很多功能都會用到（共 39 個功能），改這裡會影響全站，改之前先跑完整測試
 def program_notices(program):
-    """校系的版本提醒（例如 116 簡章找不到這個校系）；沒有就回傳空串列。"""
+    """校系的版本提醒（例如 116 簡章找不到這個校系）；沒有就回傳空串列。
+    全站就是用這一學年度時，「隔年簡章找不到」的提醒用不到，不顯示。"""
+    from app.services import admission_year
+    if admission_year.active() == program.admission_year:
+        return []
+    return _notices(program)
+
+
+def shown_highlights(program):
+    """給學生看、印進備審的簡章重點；用不到的版本提醒拿掉。"""
+    hidden = [] if program_notices(program) else _notices(program)
+    return [h for h in program.highlights or [] if h not in hidden]
+
+
+def _notices(program):
     return [h for h in (program.highlights or []) if isinstance(h, dict) and h.get("kind") == "notice"]
 
 
-def _replaced_by(program):
-    return {h["replaced_by"] for h in program_notices(program) if h.get("replaced_by")}
+def replaced_by(program):
+    return {h["replaced_by"] for h in _notices(program) if h.get("replaced_by")}
 
 
 def _category_keys(text):
@@ -177,12 +191,16 @@ def published_programs():
     """
     programs = (AdmissionProgram.query.filter_by(status="published")
                 .order_by(AdmissionProgram.admission_year.desc(), AdmissionProgram.program_code).all())
+    from app.services import admission_year
+    year = admission_year.active()
+    if year:                                  # 12-17：管理員指定學年度時，只給那一年的
+        return sorted(admission_year.for_year(programs, year), key=lambda p: (-p.admission_year, p.program_code))
     latest_year = {}
     for program in programs:
         latest_year.setdefault(program.program_code, program.admission_year)
     newest = {}
     for program in programs:
-        if any(latest_year.get(code, 0) > program.admission_year for code in _replaced_by(program)):
+        if any(latest_year.get(code, 0) > program.admission_year for code in replaced_by(program)):
             continue
         newest.setdefault(program.program_code, program)
     return sorted(newest.values(), key=lambda p: (-p.admission_year, p.program_code))

@@ -284,6 +284,9 @@ def seed():
     import_seed_programs(PROJECT_ROOT / "app" / "content" / "admission_demo_dayapply_115.csv")
     # 插大（轉學考）：北中南資訊相關科系的示範資料（官方簡章，見 CSV 的出處欄）
     import_transfer_programs()
+    # 2026-12-17 使用者決定：全站統一用 115 學年度簡章，116 的資料留著，管理員在「年度資料檢查」可以切換
+    from app.services import admission_year
+    admission_year.switch(115, None)
     from app.services import school_directory
     from app.services import technical_bonus_calc  # 12-02 技優簡章附錄二對照表（優待加分照簡章規則算）
     print(f"附錄二對照表：匯入 {technical_bonus_calc.import_seed()} 列")
@@ -730,6 +733,9 @@ def main():
             # 12-17 使用者決定匯入：Agent 讀到的其餘 115 學年度校系，一樣待核准
             print("其餘校系：新增 %d 個、沿用 %d 個、表件 %d 筆" % agent_results.load_school_programs())
             print("沿用之前的核准：校系 %d 個、表件 %d 筆" % agent_results.apply_decisions(saved_decisions))
+            from app.services import admission_year
+            admission_year.switch(115, None)        # 示範學生剛選的志願也換成 115 的同一個系
+            db.session.commit()
             kept = restore_admin_security(saved_admin)
             # 12-02 使用者：重建資料庫後把之前收到的使用者回報補回來（存在 instance/feedback_reports.jsonl）
             from app.services import feedback

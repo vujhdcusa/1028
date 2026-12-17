@@ -53,6 +53,9 @@ def official_scoring(program):
     result["link_is_page"] = bool(link_url)
     # 12-02 使用者：不能貼舊的。不是 116 學年度的簡章，畫面要寫清楚查證結果（latest_note）
     result["outdated"] = result.get("year_status") not in (None, "latest")
+    from app.services import admission_year
+    if admission_year.active() == program.admission_year:      # 全站就用這一年：不提醒「請改看新的」
+        result["outdated"], result["latest_note"] = False, ""
     result["quota"] = official_quota(program)
     return result
 
@@ -90,14 +93,16 @@ def official_quota(program):
     return quota if isinstance(quota, int) and not isinstance(quota, bool) and quota > 0 else None
 
 
-TECHNICAL_BONUS_KEY = "_technical_bonus|116"
+TECHNICAL_BONUS_KEY = "_technical_bonus"       # 後面接「|學年度」
 
 
 def technical_bonus(program):
-    """116 學年度技優甄審「競賽、證照優待加分標準表」的出處（12-02 使用者補充）。
+    """技優甄審「競賽、證照優待加分標準表」的出處（12-02 使用者補充）。
     只在招生管道是技優甄審、或評分項目和證照、競賽有關時回傳；對照檔沒有這個鍵就回傳 {}。
     優待加分只給連結說明，不改準備度的算法。"""
-    entry = _load().get(TECHNICAL_BONUS_KEY)
+    from app.services import admission_year
+    years = [int(key.split("|")[1]) for key in _load() if key.startswith(TECHNICAL_BONUS_KEY + "|")]
+    entry = _load().get(f"{TECHNICAL_BONUS_KEY}|{admission_year.pick(years)}")
     if program is None or not isinstance(entry, dict):
         return {}
     # 12-02 最終走查（N2）：原本只要評分項目有證照、競賽就顯示，日間申請入學、進修部、插大也出現技優加分；

@@ -334,9 +334,12 @@ SCHOOLS = {"國立臺北商業大學": "https://admis.ntub.edu.tw/"}
 def test_links_include_school_admission_site_and_joint_entry_for_skill_review_codes():
     links = admission_links(_program(), SCHOOLS)
 
-    assert [link["url"] for link in links] == ["https://admis.ntub.edu.tw/", "https://www.jctv.ntut.edu.tw/enter/"]
-    assert "國立臺北商業大學" in links[0]["label"]
-    assert "技優" in links[1]["label"]
+    # 2026-12-17 使用者：招生連結不能只到首頁，先連到那個管道的專頁，再列首頁
+    assert [link["url"] for link in links] == ["https://admis.ntub.edu.tw/p/403-1028-138.php", "https://admis.ntub.edu.tw/",
+                                               "https://www.jctv.ntut.edu.tw/enter/"]
+    assert links[0]["label"] == "國立臺北商業大學：二技技優"
+    assert links[1]["label"].endswith("招生網站首頁")
+    assert "技優" in links[2]["label"]
 
 
 def test_school_application_programs_without_numeric_code_only_link_the_school():
@@ -364,7 +367,8 @@ def test_corporate_full_name_in_prospectus_still_finds_school_site():
 
     links = admission_links(_program(school="嘉藥學校財團法人嘉南藥理大學"), schools)
 
-    assert [link["url"] for link in links] == ["https://www.cnu.edu.tw/", "https://www.jctv.ntut.edu.tw/enter/"]
+    assert [link["url"] for link in links] == ["https://www.cnu.edu.tw/content.asp?fid=142&sid=966&id=1004",
+                                               "https://www.cnu.edu.tw/", "https://www.jctv.ntut.edu.tw/enter/"]
 
 
 def test_load_school_links_reads_csv(tmp_path):

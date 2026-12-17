@@ -87,7 +87,7 @@ def category_rows(category_key, year=None):
 
     year = year or school_year()
 
-    if upkeep_files.active("data", "bonus-relevance"):   # 管理員上傳過就以那一份為準
+    if upkeep_files.active("data", "bonus-relevance") and year == school_year():   # 管理員上傳過就以那一份為準
         return [row for row in seed()["rows"] if row["category_key"] == category_key]
     try:
         if AdmissionSkillRelevance.query.filter_by(school_year=year).first() is not None:

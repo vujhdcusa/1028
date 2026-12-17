@@ -11,7 +11,7 @@ from functools import partial
 
 from app.models import CredentialRecord, Portfolio, StudentTarget
 from app.services import knowledge_service
-from app.services.admission_service import published_programs
+from app.services.admission_service import published_programs, shown_highlights
 from app.services.ai_privacy import outbound_payload
 from app.services.autobiography_service import build_facts, latest_draft
 from app.services.deidentify import known_values_for
@@ -81,7 +81,7 @@ def _gap(student, program):
             "mapping_unconfirmed": item["mapping_pending"],
             "brochure_requirement": item.get("requirement"),  # 簡章原文整理的要繳什麼（2026-11-10）
         } for item in gap["items"]],
-        "highlights": [f"{h['text']}（{h['page']}）" if h.get("page") else h["text"] for h in (program.highlights or [])],
+        "highlights": [f"{h['text']}（{h['page']}）" if h.get("page") else h["text"] for h in shown_highlights(program)],
         "source": program.source_note,
         "source_url": program.source_url,
     }

@@ -18,15 +18,19 @@
 - printed_page、pdf_page：這一格所在的頁（印的頁碼＋8＝PDF 頁序）
 """
 
+import hashlib
 import json
 import re
 import sys
 import unicodedata
+from datetime import date
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-PDF_PATH = Path(r"D:\democase\ai\instance\prospectus_pdfs\116enter_general.pdf")
-OUT_PATH = PROJECT_ROOT / "app" / "content" / "technical_bonus_relevance_116.json"
+# 用法：python scripts/build_technical_bonus_relevance.py [學年度] [簡章.pdf]；沒寫就是 116
+YEAR = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 116
+PDF_PATH = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(rf"D:\democase\ai\instance\prospectus_pdfs\{YEAR}enter_general.pdf")
+OUT_PATH = PROJECT_ROOT / "app" / "content" / f"technical_bonus_relevance_{YEAR}.json"
 FIRST_PDF_PAGE, LAST_PDF_PAGE = 35, 45
 PAGE_OFFSET = 8
 
@@ -190,6 +194,8 @@ def build():
     collector = Collector()
     categories, states = [], {}
     for pdf_page, label, cells in read_rows(doc):
+        if not label.strip() and categories:     # 115 的簡章跨頁時沒有再印類別名稱：接續上一頁的類別
+            label = f"{categories[-1]['code']}\n{categories[-1]['name']}\n(續)"
         code, name, continued = parse_category(label)
         category = (code, name)
         if not continued:
@@ -207,7 +213,7 @@ def build():
     for index, row in enumerate(collector.rows, 1):
         row["id"] = index
     # 附錄二的展覽、競賽名稱和第 12～14 頁(七)認可表寫法不同的，照附錄二原文保留，記成疑義讓人核對
-    bonus = json.loads((PROJECT_ROOT / "app" / "content" / "technical_bonus_116.json").read_text(encoding="utf-8"))
+    bonus = json.loads((PROJECT_ROOT / "app" / "content" / f"technical_bonus_{YEAR}.json").read_text(encoding="utf-8"))
     squash = lambda text: re.sub(r"[\s（）()]", "", text)
     known = {squash(item["name"]): item for item in bonus["recognized_competitions"]["items"]}
     seen = set()
@@ -219,17 +225,17 @@ def build():
                                      "why": f"附錄二寫法和第 12～14 頁(七)認可表不同（出現在 PDF 第 {'、'.join(map(str, pages))} 頁），照附錄二原文保留"})
     return {
         "source": {
-            "title": "116 學年度二技技優保送及甄審入學招生簡章",
+            "title": f"{YEAR} 學年度二技技優保送及甄審入學招生簡章",
             "table_title": "附錄二、二技技優保送及甄審招生類別與相關職類(類科)對照表",
-            "school_year": 116,
-            "pdf_url": "https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf",
-            "pdf_sha256": "80a0efdf038710af3e71090f77faab5924595b41df3e01c1daedadb39d61abc2",
+            "school_year": YEAR,
+            "pdf_url": f"https://www.jctv.ntut.edu.tw/downloads/{YEAR}/enter/{YEAR}enter_general.pdf",
+            "pdf_sha256": hashlib.sha256(PDF_PATH.read_bytes()).hexdigest(),
             "printed_pages": [FIRST_PDF_PAGE - PAGE_OFFSET, LAST_PDF_PAGE - PAGE_OFFSET],
             "pdf_pages": [FIRST_PDF_PAGE, LAST_PDF_PAGE],
             "page_note": "印的頁碼＋8＝PDF 頁序。",
             "table_note": ("註：本表未列之技術士證之職類、專技高(普)考類科，其是否適用及適合其所報名之類別(類科)，"
-                           "悉由「116學年度科技校院二年制技優入學聯合招生委員會」審議，考生不得異議。"),
-            "extracted_on": "2026-12-02",
+                           f"悉由「{YEAR}學年度科技校院二年制技優入學聯合招生委員會」審議，考生不得異議。"),
+            "extracted_on": date.today().isoformat(),
             "extracted_by": "scripts/build_technical_bonus_relevance.py（PyMuPDF 表格偵測＋逐行切分，不用 AI）",
         },
         "qualification_labels": {

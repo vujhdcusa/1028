@@ -64,6 +64,8 @@ def test_published_programs_use_latest_year_per_channel(app):
 def test_every_knowledge_document_is_listed(app):
     keys = set(states())
     for path in year_data.KNOWLEDGE_DIR.glob("*.md"):
+        if path.stem == "technical-bonus-115":       # 每年一份，只列小助手現在讀的那一份
+            continue
         assert f"doc:{path.stem}" in keys
     assert states()["doc:project-submission-114"] == "expired"
 

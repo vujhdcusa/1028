@@ -41,6 +41,7 @@ SEED_FILES = (  # 與 app/demo.py 匯入順序相同：同代碼、同學年度�
     "admission_demo_private_116.csv",
     "admission_demo_night_private_115.csv",
     "admission_demo_dayapply_115.csv",
+    "admission_skill_115.csv",
 )
 TRANSFER_FILE = "admission_transfer_demo.csv"
 USER_AGENT = "Mozilla/5.0 (compatible; prospectus-fetcher/1.0)"

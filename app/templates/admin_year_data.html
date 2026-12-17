@@ -23,6 +23,35 @@
     <div><h1>年度資料檢查</h1>
       <p>每年可能要換的資料都在這裡。這一頁只看「是哪一年的」，內容對不對仍要人對照原文。</p></div>
   </header>
+  <section class="work-panel" id="school-year" data-school-year="{{ active_year or '' }}">
+    <div class="work-panel__head"><div><h2>現在用哪一個學年度的簡章：{{ active_year ~ " 學年度" if active_year else "各管道最新的一年" }}</h2>
+      <p>校系、配分、簡章截圖、備審提醒和加分表會一起換。那一年還沒有的資料，先用比它舊的一年。各年的資料都會留著，隨時可以換回來；統測和報名日期不跟著換，一律看今年實際的日期。</p>
+      {% if active_year and active_year < entry_year %}<p class="small" data-year-behind>今年專五要報名的是 {{ entry_year }} 學年度。{{ entry_year }} 的資料準備好之後，記得回來切換。</p>{% endif %}</div></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>學年度</th><th>技優甄審校系</th><th>其他管道校系</th><th>等你核准</th><th>要做什麼</th></tr></thead>
+        <tbody>
+          {% for row in years %}
+          <tr data-school-year-row="{{ row.year }}">
+            <td data-label="學年度"><b>{{ row.year }}</b>{% if row.active %} <span class="tag tag--ok">使用中</span>{% endif %}</td>
+            <td data-label="技優甄審校系">{{ row.skill or "還沒有" }}</td>
+            <td data-label="其他管道校系">{{ row.other or "還沒有" }}</td>
+            <td data-label="等你核准">{{ row.candidate or "沒有" }}</td>
+            <td data-label="要做什麼"><div class="year-table__do">
+              {% if not row.active %}<form method="post" action="{{ url_for('admin.school_year_save', action='switch') }}" data-confirm="全站改用 {{ row.year }} 學年度的簡章？學生選的校系會換成那一年的同一個系，之後可以再換回來。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ row.year }}"><button class="button button--small" type="submit">全站改用 {{ row.year }}</button></form>{% endif %}
+              <a class="button button--line button--small" href="{{ url_for('admin.agent_home', channel_year=row.year, _anchor='channel-agents') }}">更新 {{ row.year }} 的資料</a>
+            </div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form class="year-add" method="post" action="{{ url_for('admin.school_year_save', action='add') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>新增學年度<input name="year" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" placeholder="例如 {{ (years[0].year + 1) if years else entry_year }}" required></label>
+      <button class="button button--line" type="submit">加入清單</button>
+    </form>
+  </section>
   {% for code, label, rows in groups if rows %}
   <section class="work-panel" id="year-{{ code }}" data-year-state="{{ code }}">
     <div class="work-panel__head"><div><h2>{{ label }}（{{ rows|length }}）</h2><p>{{ notes[code] }}</p></div></div>
@@ -57,6 +86,8 @@
 <style>
   .year-table__do { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
   .year-table__do .small { flex: 1 1 100%; }
+  .year-add { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; margin-top: 1rem; }
+  .year-add input { display: block; width: 9rem; }
   .year-table .tag { white-space: normal; text-align: left; }
   @media (min-width: 900px) {
     .year-table { table-layout: fixed; width: 100%; }

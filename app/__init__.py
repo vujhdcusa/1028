@@ -66,6 +66,14 @@ def create_app(config_overrides=None):
     from app.services.prospectus_scoring import official_quota, official_scoring, technical_bonus
     app.jinja_env.globals["prospectus_source"] = official_scoring  # 12-02：簡章官方配分的頁碼與截圖
     app.jinja_env.globals["prospectus_quota"] = official_quota  # 12-02 晚：簡章寫的招生名額（沒有資料回傳 None）
+    from app.services.admission_service import program_notices
+    from app.services.school_form_preview import can_preview
+    app.jinja_env.globals["can_preview_form"] = can_preview  # 學校指定表件有沒有圖可以看
+    from app.services.admission_links import channel_pages
+    app.jinja_env.globals["channel_pages"] = channel_pages  # 各校二技、轉學考招生專頁
+    from app.services.technical_bonus_calc import school_year as bonus_year
+    app.jinja_env.globals["bonus_year"] = bonus_year  # 優待加分表現在用哪一個學年度
+    app.jinja_env.globals["program_notices"] = program_notices  # 校系的版本提醒（全站就用那一年時不顯示）
     app.jinja_env.globals["technical_bonus_source"] = technical_bonus  # 12-02：技優甄審證照、競賽優待加分
 
     def teacher_title(name):

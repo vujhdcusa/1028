@@ -93,7 +93,7 @@ def test_year_status_and_note_for_every_program():
     for key, entry in _programs().items():
         year = key.split("|")[1]
         assert entry["year_status"] in YEAR_STATUSES, key
-        assert entry["checked_at"] == "2026-12-02", key
+        assert entry["checked_at"] in ("2026-12-02", "2026-12-17"), key
         note = entry["latest_note"]
         if year == "116":
             assert entry["year_status"] == "latest", key

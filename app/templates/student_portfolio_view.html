@@ -41,8 +41,8 @@
   {% set rules = portfolio_tips_for(program) %}
   {% if rules %}
   <aside class="pv-hint" aria-label="備審簡章來源">
-    校方依據：<a href="{{ rules.source_url }}{% if program.admission_year == 115 and program.program_code == '208003' %}#page=78{% endif %}" target="_blank" rel="noopener noreferrer">{{ rules.source }}</a>
-    {% if program.admission_year == 115 and program.program_code == '208003' %}・第 70 頁{% endif %}
+    校方依據：<a href="{{ rules.source_url }}{% if rules.pdf_page %}#page={{ rules.pdf_page }}{% endif %}" target="_blank" rel="noopener noreferrer">{{ rules.source }}</a>
+    {% if rules.page %}・{{ rules.page }}{% endif %}
     <a href="{{ gap_url }}"{% if embedded %} target="_top"{% endif %}>查看繳件要求與缺件</a>
   </aside>
   {% endif %}

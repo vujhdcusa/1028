@@ -6,5 +6,5 @@
    ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
    ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 12-02 技優 116 更新：校系的版本提醒（例如 116 學年度簡章找不到這個校系），資料來自種子「重點提醒」開頭是【提醒】／【改為】的那一條 #}
-{% macro program_notice(program) %}{% for h in program.highlights or [] if h.kind == "notice" %}<p class="alert program-notice" role="note" data-program-notice>{{ h.text }}{% if h.page %}（{{ h.page }}）{% endif %}</p>{% endfor %}{% endmacro %}
-{% macro program_notice_tag(program) %}{% if (program.highlights or [])|selectattr("kind", "equalto", "notice")|list %} <span class="tag tag--warn" data-program-notice-tag>116 簡章找不到</span>{% endif %}{% endmacro %}
+{% macro program_notice(program) %}{% for h in program_notices(program) %}<p class="alert program-notice" role="note" data-program-notice>{{ h.text }}{% if h.page %}（{{ h.page }}）{% endif %}</p>{% endfor %}{% endmacro %}
+{% macro program_notice_tag(program) %}{% if program_notices(program) %} <span class="tag tag--warn" data-program-notice-tag>{{ program.admission_year + 1 }} 簡章找不到</span>{% endif %}{% endmacro %}

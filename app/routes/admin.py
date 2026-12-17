@@ -1257,8 +1257,11 @@ def programs():
 @admin_bp.post("/admin/programs/import-seed")
 @role_required("admin")
 def programs_import_seed():
-    created = import_seed_programs()
-    updated = refresh_seed_details()
+    from app.services import admission_year
+    # 12-17：指定了學年度就載入那一年的內建資料
+    path = admission_year.bundled_file(admission_year.active())
+    created = import_seed_programs(path) if path else import_seed_programs()
+    updated = refresh_seed_details(path) if path else refresh_seed_details()
     parts = [f"已匯入 {created} 個志願" if created else "沒有新的志願"]
     if updated:
         parts.append(f"依核對過的簡章更新 {updated} 個項目")
@@ -1560,9 +1563,10 @@ def _channel_agents_view(year=None, shown=None):
     """「招生管道 Agent」這一段要顯示的資料：五個管道的狀態，加上選的那個管道的學校清單。"""
     from app.services import admission_channel_agents as channel_agents
     from app.services import admission_forms_agent as forms
-    newest = _default_import_year()
-    years = sorted({newest, newest - 1, *forms.available_years()}, reverse=True)
-    year = year if year in years else newest - 1
+    from app.services import admission_year
+    newest = _newest_year()
+    years = sorted({newest, newest - 1, *forms.available_years(), *admission_year.extra_years()}, reverse=True)
+    year = year if year in years else admission_year.active() or newest - 1
     cards = channel_agents.overview(year)
     for card in cards:
         card["forms_running"] = forms.latest_running(card["key"])
@@ -1626,8 +1630,8 @@ def agent_channel_start(channel):
     if channel not in channel_agents.CHANNELS:
         abort(404)
     year, school = request.form.get("year", type=int), (request.form.get("school") or "").strip()[:100] or None
-    newest = _default_import_year()
-    if year is None or not newest - 5 <= year <= newest:
+    from app.services import agent_dispatch
+    if year not in agent_dispatch.school_years(_newest_year()):
         return redirect(url_for("admin.agent_home", error="請選擇學年度。", _anchor="channel-agents"))
     if not ai_gateway_ready():
         return redirect(url_for("admin.agent_home", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
@@ -1688,8 +1692,8 @@ def agent_org_page():
     channels = _channel_agents_view()
     # 顯示畫面：app/templates/admin_agent_org.html
     return render_template("admin_agent_org.html", user=get_current_user(), chart=agent_org.team(channels["cards"]),
-                           year=channels["year"], years=agent_dispatch.school_years(_default_import_year()),
-                           entry_years=agent_dispatch.entry_years(_default_import_year()), form_sources=agent_dispatch.form_sources(),
+                           year=channels["year"], years=agent_dispatch.school_years(_newest_year()),
+                           entry_years=agent_dispatch.entry_years(_newest_year()), form_sources=agent_dispatch.form_sources(),
                            known_schools=agent_dispatch.known_schools(), opened=request.args.get("open"), ai_ready=ai_gateway_ready("admission_agent"),
                            agents=agent_dispatch.AGENTS, dispatch=agent_dispatch.view(agent_dispatch.latest()),
                            message=request.args.get("message"), error=request.args.get("error"))
@@ -1707,7 +1711,7 @@ def agent_org_dispatch():
     keys, year = request.form.getlist("agents"), request.form.get("year", type=int)
     if not keys or any(key not in agent_dispatch.AGENTS for key in keys):
         return redirect(url_for("admin.agent_org_page", error="請先在圖上勾選要派的 Agent。"))
-    if year not in agent_dispatch.school_years(_default_import_year()):
+    if year not in agent_dispatch.school_years(_newest_year()):
         return redirect(url_for("admin.agent_org_page", error="請選擇學年度。"))
     if all(agent_dispatch.AGENTS[key]["ai"] for key in keys) and not ai_gateway_ready("admission_agent"):
         return redirect(url_for("admin.agent_org_page", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
@@ -1727,7 +1731,7 @@ def agent_org_condition(key):
     from app.services import agent_dispatch
     if key not in agent_dispatch.AGENTS:
         abort(404)
-    newest, label = _default_import_year(), agent_dispatch.AGENTS[key]["label"]
+    newest, label = _newest_year(), agent_dispatch.AGENTS[key]["label"]
     try:
         agent_dispatch.save_condition(key, agent_dispatch.clean_condition(key, request.form, newest), get_current_user())
     except ValueError as reason:
@@ -1777,11 +1781,17 @@ def _published_program_years():
     return sorted(year for (year,) in rows if year)
 
 
-def _default_import_year():
+def _newest_year():
     """下一屆二技招生的學年度：8 月起是「今年民國年＋1」（例如 2026-11 → 116）。
     12-02 夜：原本用 UTC 日期，臺灣 8/1 早上 8 點前還算舊學年度；改用臺灣日期，和導師範圍等其他地方一致。"""
-    from app.services.teacher_scope import TAIPEI
-    return academic_year_of(datetime.now(TAIPEI).date()) + 1
+    from app.services import admission_year
+    return admission_year.entry_year()
+
+
+def _default_import_year():
+    """匯入校系時預設填的學年度。12-17：管理員在「年度資料檢查」指定了學年度，就是那一年。"""
+    from app.services import admission_year
+    return admission_year.active() or _newest_year()
 
 
 # ┌ 送出動作：管理員按「從官方日程表更新」：下載招聯會官方日程表 PDF，不用 AI 讀出日程，存成候選等核准（11-26）。（屬於「升學管道與簡章 Agent」頁面上的按鈕或表單；函式名 agent_schedule_official_import）

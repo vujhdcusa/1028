@@ -135,9 +135,9 @@ def _recommend_answer(user):
     from app.services.assistant_settings import is_on
     if not is_on("student", "list_admission_programs"):
         return None
-    from app.models import AdmissionProgram
+    from app.services.admission_service import published_programs
     from app.services.matching_service import is_transfer, low_relation, rank_programs
-    programs = AdmissionProgram.query.filter_by(status="published").all()
+    programs = published_programs()
     rows = [r for r in rank_programs(user, programs) if not is_transfer(r["program"]) and r["status"] != "ineligible"]
     class_name = user.student_profile.class_name if user.student_profile else ""
     home = any(name in (class_name or "") for name in ("資管科", "資訊管理科"))

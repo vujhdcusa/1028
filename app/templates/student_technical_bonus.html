@@ -103,11 +103,11 @@
   </section>
 
   <section class="tbonus__source" aria-labelledby="tbonus-source-title">
-    <h2 id="tbonus-source-title">{{ "原頁截圖" if data.source.school_year == 116 else "出處" }}</h2>
-    {% if data.source.school_year == 116 %}{# 截圖只有 116 學年度的 #}
+    <h2 id="tbonus-source-title">{{ "原頁截圖" if data.source.school_year in (115, 116) else "出處" }}</h2>
+    {% if data.source.school_year in (115, 116) %}{# 截圖有 115、116 學年度的 #}
     <div class="tbonus__shots">
-      {% for n, label in [("p1", "第 11 頁"), ("p2", "第 12 頁")] %}
-      {% set img = url_for('static', filename='img/prospectus/technical_bonus_116_' ~ n ~ '.webp') %}
+      {% for n, label in [("p1", "第 " ~ data.source.table_printed_pages[0] ~ " 頁"), ("p2", "第 " ~ data.source.table_printed_pages[1] ~ " 頁")] %}
+      {% set img = url_for('static', filename='img/prospectus/technical_bonus_' ~ data.source.school_year ~ '_' ~ n ~ '.webp') %}
       <a class="tbonus__shot" href="{{ img }}" target="_blank" rel="noopener" data-bonus-shot>
         <img src="{{ img }}" alt="簡章{{ label }}加分標準表原頁截圖" loading="lazy">
         <span>{{ label }}（點一下放大）</span>

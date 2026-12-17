@@ -9,18 +9,24 @@
 """
 
 NTUB_FORMS_PAGE = "https://imd.ntub.edu.tw/p/405-1043-94127,c1512.php?Lang=zh-tw"
-NTUB_PROSPECTUS = "https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf#page=77"
+# 北商資管技優甄審指定表 A、表 B 的簡章：{學年度: (PDF 檔頁數, 紙本頁碼, 網址)}
+NTUB_PROSPECTUS = {
+    115: (78, 70, "https://www.jctv.ntut.edu.tw/downloads/115/enter/115enter_general.pdf#page=78"),
+    116: (77, 69, "https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf#page=77"),
+}
 
 _DOWNLOAD = "https://imd.ntub.edu.tw/app/index.php?Action=downloadfile"
 NTUB_FORMS = (
     {
         "label": "表 A 自我推薦摘要表",
+        "images": ("img/school_forms/ntub_a_1.webp",),   # 學校原檔轉成的圖（2026-12-17 下載）
         "url": (_DOWNLOAD
                 + "&file=Y2dsZThDYTAyWmxrOEc0TjRvRmFURTBRTGFOajVQK1Q4dVRkNmxheGxuOW8xZGUxTUFYdUp6N0wyMjNmQm9kaGdnajRnZlNKQWpPQ2M3SWZmVktDNGZuUmYwYXBHVU1TcWFmYmRqelBkY1k9"
                 + "&fname=WGQ4eUxHSXVjV1R6WkpVdXdzRzE4dmoyZ0VWblhUNEY3YTFkNWsrNFA1R1RpOFlDQTlJNVYyWGZiSDMxbVA5dyttK2QyS1FZYlRYZDVxdUlMTFVXOU8vViszTDl1NWlTYjZqYVdoYm5BNkorNmVJZmkxMWc3SUd3MzdxOUJoSTV4Y1pWR3QzTnRNdzE0UHdGb3BBR2dDbFVIK0lUWVhBNlpQSnhBSEgxWkJrPQ==&cg=1512"),
     },
     {
         "label": "表 B 課程學習成果工作內容與貢獻度表",
+        "images": ("img/school_forms/ntub_b_1.webp",),
         "url": (_DOWNLOAD
                 + "&file=Y2dsZThDYTAyWmxrOEc0TjRvRmFURTBRTGFOajVQK1Q4dVRkNmxheGxuK0t5T3U5WnhZazMyNytTVzUxeVhUcmdnajRnZlNKQWpPQ2M3SWZmVktDNGZuUmYwYXBHVU1TcWFmYmRqelBkY1k9"
                 + "&fname=WS95bXk3QkFIU0ZVakJsaCtRU0JzMjN3R1ROSU1OUm1mNVBrd25lcnc3c2xFcGthc2JibFN2YTdhdEcyMTlLbXhSMHZuVzEvZTBVNDBtVGxmejVZMFE1YnEzRS9XU3Q4eWZUelRvUFhYYzZrNFA1MkttOXNNRU1LNTFJdlo3NUlkdkt2M1gwVUI0R2FBUFVsSmtoUGNiWGtqSmdZTXdvL2NhYmYyeDhKWUFBMUhjM01wNy9uTFhEK2dNRWsrMmdKY0d0eUk5Sm1NNCtQNVFCaXlUaWQ2QT09&cg=1512"),
@@ -28,7 +34,7 @@ NTUB_FORMS = (
 )
 
 
-NTUB_PROGRAM = (116, "208003", "國立臺北商業大學")
+NTUB_PROGRAM = ("208003", "國立臺北商業大學")
 # 北商資管 115 日間部申請入學也指定同一份表 A、表 B（該校簡章紙本第 25 頁「應繳資料」第 1、7 點）。
 # 值：(簡章 PDF 檔頁數, 紙本頁碼, 簡章出處網址)。只帶表件，不套用技優甄審的章節順序（兩個管道配分不同）。
 NTUB_SAME_FORMS = {
@@ -41,7 +47,7 @@ FILLED_BY_LABELS = {"student": "學生自己填", "recommender": "推薦人填",
 
 
 def _is_ntub(program):
-    return (program.admission_year, program.program_code, program.school_name) == NTUB_PROGRAM
+    return program.admission_year in NTUB_PROSPECTUS and (program.program_code, program.school_name) == NTUB_PROGRAM
 
 
 def _page_link(url, page):
@@ -71,6 +77,7 @@ def _from_table(program):
         "label": row.label,
         "url": (_page_link(row.download_url, row.form_pages.split("-")[0]) if row.download_url and row.form_pages
                 else row.download_url or _builtin_form(program, row.label).get("url")),
+        "images": _builtin_form(program, row.label).get("images", ()),
         "form_pages": row.form_pages,           # 空白表印在簡章裡：打包時只切這幾頁
         "linked_from": row.official_page_url,   # 這個檔案是從哪個官方網頁連過去的
         "appendix": row.appendix_ref or _builtin_form(program, row.label).get("label", "")[:3],
@@ -94,7 +101,7 @@ def _from_table(program):
 
 # 簡章 PDF 檔的頁數比紙本印的頁碼多幾頁（封面、目錄不編頁碼）。只登記實際核對過的簡章。
 # 116 技優甄審簡章：12-14 核對 PDF 第 10、12、15、17、19、24、25、40、64、72、77、100 頁，頁首印的頁碼都少 8。
-PRINTED_PAGE_OFFSETS = {"https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf": 8}
+PRINTED_PAGE_OFFSETS = {f"https://www.jctv.ntut.edu.tw/downloads/{year}/enter/{year}enter_general.pdf": 8 for year in (115, 116)}
 
 
 def _with_printed(program, item):
@@ -134,7 +141,7 @@ def required_forms(program):
         return from_table
     key = (program.admission_year, program.program_code, program.school_name)
     if _is_ntub(program):
-        page, printed, prospectus = 77, 69, NTUB_PROSPECTUS
+        page, printed, prospectus = NTUB_PROSPECTUS[program.admission_year]
     elif key in NTUB_SAME_FORMS:
         page, printed, prospectus = NTUB_SAME_FORMS[key]
     else:

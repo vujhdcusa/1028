@@ -2,26 +2,28 @@ r"""從 app/content/ 的整理資料產生小助手的知識文件：
 - technical_bonus_116.json → knowledge/technical-bonus-116.md（技優甄審優待加分表）
 - tcte_2y_116.json → knowledge/tcte-2y-116.md（二技統一入學測驗重點，12-02 加）
 
-用法：.venv\Scripts\python.exe scripts\build_technical_bonus_knowledge.py
+用法：.venv\Scripts\python.exe scripts\build_technical_bonus_knowledge.py [加分表的學年度]；沒寫就是 116
 資料檔改了就重跑一次（小助手的知識庫在執行時讀 knowledge/*.md，重新啟動網站就會用新內容）。
 """
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = json.loads((ROOT / "app" / "content" / "technical_bonus_116.json").read_text(encoding="utf-8"))
-OUT = ROOT / "app" / "content" / "knowledge" / "technical-bonus-116.md"
+YEAR = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 116
+DATA = json.loads((ROOT / "app" / "content" / f"technical_bonus_{YEAR}.json").read_text(encoding="utf-8"))
+OUT = ROOT / "app" / "content" / "knowledge" / f"technical-bonus-{YEAR}.md"
 PAGE = "/student/technical-bonus"
 NOTE = "實際加幾 % 要看你報名的招生類別和證照職類相關程度（簡章第 27～37 頁對照表），以學校審查為準。"
 
 
 def main():
     src = DATA["source"]
-    lines = ["---", "title: 116 二技技優甄審 證照競賽優待加分標準表",
+    lines = ["---", f"title: {YEAR} 二技技優甄審 證照競賽優待加分標準表",
              f"source: {src['title']}（印的第 11～12 頁，PDF 第 19～20 頁）",
              f"url: {src['pdf_url']}#page={src['table_pdf_pages'][0]}",
-             f"converted: 由 scripts/build_technical_bonus_knowledge.py 從 technical_bonus_116.json 產生（{src['extracted_on']} 逐格對照 PDF 原文）",
-             "---", "", "# 116 二技技優甄審 證照競賽優待加分標準表", "",
+             f"converted: 由 scripts/build_technical_bonus_knowledge.py 從 technical_bonus_{YEAR}.json 產生（{src['extracted_on']} 逐格對照 PDF 原文）",
+             "---", "", f"# {YEAR} 二技技優甄審 證照競賽優待加分標準表", "",
              f"出處：{src['title']} 第 11～12 頁「二技技優甄審入學採計之競賽類別優勝名次及證照等級優待加分標準表」。"
              f"系統裡的完整表格：{PAGE}", ""]
     lines += ["## 優待加分是什麼、加在哪裡（證照加分、競賽加分）", ""]

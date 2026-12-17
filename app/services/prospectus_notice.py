@@ -33,6 +33,9 @@ def ensure_for(user):
         return False
     if getattr(user, "role", None) != "student":
         return False
+    from app.services import admission_year
+    if admission_year.active():          # 管理員已指定全站用哪一年，不再說「還沒公告、先用去年的」
+        return False
     count = old_year_count()
     if not count or Notification.query.filter_by(recipient_id=user.id, notify_key=NOTIFY_KEY).first():
         return False

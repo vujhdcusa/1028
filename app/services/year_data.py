@@ -14,9 +14,10 @@ from pathlib import Path
 
 from sqlalchemy import func
 
+from app.content import portfolio_tips
 from app.extensions import db
 from app.models import AdmissionProgram, AuditLog, School, SystemSetting
-from app.services import upkeep_files
+from app.services import admission_year, upkeep_files
 from app.services.journey_service import academic_year_of
 
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[1] / "content" / "knowledge"
@@ -28,7 +29,7 @@ STATES = (("expired", "要處理"), ("check", "今年還沒核對"), ("soon", "�
 # 有年度的公告與簡章整理：(年度, 是不是招生年度)；其他文件每學年核對一次
 DOC_YEARS = {
     "project-submission-114": (114, False), "transfer-department-1142": (114, False),
-    "tcte-2y-116": (116, True), "technical-bonus-116": (116, True), "two-year-admission-116": (116, True),
+    "tcte-2y-116": (116, True), "technical-bonus-116": (116, True), "technical-bonus-115": (115, True), "two-year-admission-116": (116, True),
 }
 
 
@@ -67,7 +68,11 @@ def _check_item(key, name, have, confirmed, year, **info):
 
 
 def _documents(today, year, confirmed):
+    bonus_year = upkeep_files.data_year(upkeep_files.text("data", "technical-bonus"))
     for path in sorted(KNOWLEDGE_DIR.glob("*.md")):
+        if path.stem.startswith("technical-bonus-") and path.stem != f"technical-bonus-{bonus_year}" \
+                and (KNOWLEDGE_DIR / f"technical-bonus-{bonus_year}.md").exists():
+            continue                        # 每年一份，只列小助手現在讀的那一份
         head = upkeep_files.text("doc", path.stem).split("---", 2)[1]
         meta = {k.strip(): v.strip() for k, v in (line.split(":", 1) for line in head.splitlines() if ":" in line)}
         info = {"group": "規定查詢的文件", "effect": "小助手會照這份回答", "owner": "科辦提供、系統管理員更換",
@@ -78,13 +83,14 @@ def _documents(today, year, confirmed):
             have, admission = DOC_YEARS[path.stem]
             written = re.search(r"1\d\d(?= ?學年度)", name)      # 換過新文件就以標題上的學年度為準
             have = int(written[0]) if written and upkeep_files.active("doc", path.stem) else have
-            yield _year_item(key, name, have, year + 1 if admission else year, SKILL_DUE, today, **info)
+            chosen = admission_year.active() if path.stem.startswith("technical-bonus-") else None
+            yield _year_item(key, name, have, chosen or (year + 1 if admission else year), SKILL_DUE, today, **info)
         else:
             yield _check_item(key, name, "沒有寫年度" if not re.search(r"1[01]\d 學年度", name) else name[:7], confirmed, year, **info)
 
 
 def _program_years():
-    """已核准校系裡，各管道最新的學年度與筆數。"""
+    """已核准校系裡，各管道現在用的學年度與筆數（管理員沒有指定年度時是最新的）。"""
     latest = {}
     for code, year, count in (db.session.query(AdmissionProgram.program_code, AdmissionProgram.admission_year,
                                                func.count(AdmissionProgram.id))
@@ -92,7 +98,8 @@ def _program_years():
                                                                       AdmissionProgram.admission_year)):
         bucket = latest.setdefault("skill" if code.isdigit() else "other", {})
         bucket[year] = bucket.get(year, 0) + count
-    return {channel: max(years.items()) for channel, years in latest.items()}
+    used = {channel: admission_year.pick(years) for channel, years in latest.items()}
+    return {channel: (year, latest[channel][year]) for channel, year in used.items()}
 
 
 # 讀寫的資料表：招生規則版本、學校、系統設定、課程規劃版本
@@ -105,17 +112,18 @@ def items(today=None):
     today = today or date.today()
     year = academic_year_of(today)
     target = year + 1                       # 這個學年度的專五要報的是下一個學年度入學
+    chosen = admission_year.active() or target      # 管理員指定了全站用哪一年，簡章資料就和那一年比
     confirmed = _confirmed()
     programs = _program_years()
     rows = []
 
     skill = {"group": "升學簡章", "owner": "系統管理員"}
     have, count = programs.get("skill", (None, 0))
-    rows.append(_year_item("programs-skill", "技優甄審校系與評分項目", have, target, SKILL_DUE, today, **skill,
+    rows.append(_year_item("programs-skill", "技優甄審校系與評分項目", have, chosen, SKILL_DUE, today, **skill,
                            effect=f"學生選校系、備審配分（已核准 {count} 筆）", source=None,
                            fix="用 Agent 讀新簡章，對照後核准", href="admin.agent_home"))
     have, count = programs.get("other", (None, 0))
-    rows.append(_year_item("programs-other", "二技日間部申請、進修部與轉學考校系", have, target, OTHER_DUE, today, **skill,
+    rows.append(_year_item("programs-other", "二技日間部申請、進修部與轉學考校系", have, chosen, OTHER_DUE, today, **skill,
                            effect=f"學生選校系、備審配分（已核准 {count} 筆）", source=None,
                            fix="用 Agent 讀新簡章，對照後核准", href="admin.agent_home"))
     schedule = [key[1] for key in admission_schedule.load_schedule() if key[0] == "skill_review"]
@@ -123,14 +131,18 @@ def items(today=None):
                            effect="學生的升學時程與行事曆", source=None,
                            fix="在 Agent 頁更新日程，對照後核准", href="admin.agent_home"))
 
+    rows.append(_year_item("portfolio-tips", "各校備審提醒（校方依據）", admission_year.pick(portfolio_tips.years()), chosen, SKILL_DUE, today, **skill,
+                           effect="學生備審頁與導師頁的「簡章這樣說」", source=portfolio_tips.NUTC_SKILL_URL,
+                           fix="校系資料更新後，請維護程式的人用新簡章執行 scripts/build_portfolio_tips.py", href="admin.agent_home"))
+
     bonus = technical_bonus.load()["source"]
     relevance = technical_bonus_calc.school_year()
     brochure = tcte_2y.load()["source"]
     manual = {"group": "升學簡章", "owner": "系統管理員",
               "fix": "下載現在的檔，換成新簡章的內容再上傳", "href": "admin.upkeep_file"}
-    rows.append(_year_item("technical-bonus", "技優優待加分表", bonus["school_year"], target, SKILL_DUE, today, **manual,
+    rows.append(_year_item("technical-bonus", "技優優待加分表", bonus["school_year"], chosen, SKILL_DUE, today, **manual,
                            args={"kind": "data", "name": "technical-bonus"}, effect="哪張證照、哪個競賽加幾 %", source=bonus["pdf_url"]))
-    rows.append(_year_item("bonus-relevance", "證照職類與招生類別對照表", relevance, target, SKILL_DUE, today, **manual,
+    rows.append(_year_item("bonus-relevance", "證照職類與招生類別對照表", relevance, chosen, SKILL_DUE, today, **manual,
                            args={"kind": "data", "name": "bonus-relevance"}, effect="加分試算", source=bonus["pdf_url"]))
     rows.append(_year_item("tcte-brochure", "二技統測重點", brochure["school_year"], target, SKILL_DUE, today, **manual,
                            args={"kind": "data", "name": "tcte-2y"}, effect="統測說明頁與小助手回答", source=brochure["pdf_url"]))

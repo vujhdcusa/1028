@@ -61,6 +61,12 @@ def _raw(path, folder=KNOWLEDGE_DIR):
 
 def _chunks(folder=KNOWLEDGE_DIR):
     paths = sorted(Path(folder).glob("*.md"))
+    if folder == KNOWLEDGE_DIR:             # 加分表每年一份：只讀現在用的那一學年度
+        from app.services import technical_bonus
+        year = technical_bonus.load()["source"]["school_year"]
+        bonus = [path for path in paths if path.stem.startswith("technical-bonus-")]
+        if any(path.stem.endswith(f"-{year}") for path in bonus):
+            paths = [path for path in paths if path not in bonus or path.stem.endswith(f"-{year}")]
     return _split(tuple((path.stem, _raw(path, folder)) for path in paths))
 
 

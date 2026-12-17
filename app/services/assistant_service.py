@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from app.extensions import db
 from app.models import AgentTask
 from app.services import assistant_guard, gemini_client
+from app.services.admission_service import shown_highlights
 from app.services.ai_privacy import known_identities, outbound_payload
 from app.services.assistant_tools import ToolError, temporary_student_refs, tools_for
 from app.services.knowledge_service import _bigrams as knowledge_bigrams, documents, search
@@ -405,7 +406,7 @@ def program_answer(user, message):
         if asking_gap:
             block, _ = gap_block(user, p, "你的目標校系" if p.id in own else "")
             highlights = [f"簡章重點：{h['text']}" + (f"（{h['page']}）" if h.get("page") else "")
-                          for h in (p.highlights or [])]
+                          for h in shown_highlights(p)]
             parts.append("\n".join([block] + highlights + ([f"出處：{p.source_note}"] if p.source_note else [])))
             checked = True
         else:
@@ -514,7 +515,7 @@ def program_lines(program, user=None, with_gap=False):
         lines.append("已備齊：" + ("、".join(done) if done else "還沒有"))
     else:
         lines.append("評分項目：" + "、".join(f"{i.source_item_name} {i.weight_percent}%" for i in program.items))
-    for h in program.highlights or []:
+    for h in shown_highlights(program):
         lines.append(f"簡章重點：{h['text']}" + (f"（{h['page']}）" if h.get("page") else ""))
     if program.source_note:
         lines.append(f"出處：{program.source_note}")

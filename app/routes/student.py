@@ -4789,6 +4789,21 @@ def target_school_form(program_id, number):
                      download_name=result["name"], mimetype=result["mimetype"])
 
 
+# ┌ 學校指定表件的圖片（空白表第一頁）
+# │ 網址：GET /student/targets/<int:program_id>/school-forms/<int:number>/preview
+# │ 誰能用：學生；空白表是學校公開的檔案，沒有學生資料，所以不用先加志願
+# │ 主要規則在：app/services/school_form_preview.py 的 first_page()
+# 功能 S-57 備審資料｜程式
+@student_bp.get("/student/targets/<int:program_id>/school-forms/<int:number>/preview")
+@role_required("student")
+def target_school_form_preview(program_id, number):
+    from app.services import school_form_preview
+    image = school_form_preview.first_page(_published_program_or_404(program_id), number)
+    if image is None:
+        abort(404)
+    return send_file(BytesIO(image), mimetype="image/webp", max_age=3600)
+
+
 # ┌ 線上填學校指定表件（北商表 A、表 B，與其他學校印在簡章裡的 PDF 表）
 # │ 這是什麼：選了學校就能在系統上填學校的表；已確認的資料先帶好，學生改完存起來，再下載成學校的原始 Word 表。
 # │ 網址：GET、POST /student/targets/<int:program_id>/school-forms/<int:number>/fill

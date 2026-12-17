@@ -25,7 +25,9 @@ def test_every_116_skill_review_program_has_quota_on_the_screenshot_page():
         entry = quota[key]
         assert isinstance(entry["quota"], int) and entry["quota"] > 0, key
         assert entry["page"] == scoring[key]["page"], key  # 名額和配分表在簡章同一頁，截圖才對得上
-    assert set(quota) - set(keys) == {"_source"}
+    older = {key for key in quota if key.endswith("|115")}      # 2026-12-17 全站統一用 115，補上那一年的名額
+    assert len(older) == 83
+    assert set(quota) - set(keys) - older == {"_source"}
     assert quota["_source"]["pdf_url"].startswith("https://www.jctv.ntut.edu.tw/")
     assert quota["201001|116"]["quota"] == 4  # 簡章第 54 頁：國立虎尾科技大學電機工程系
 

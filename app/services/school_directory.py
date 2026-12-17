@@ -231,7 +231,7 @@ def school_links(program, schools=None):
     if school.website_url:
         links.append({"label": "學校官網", "url": school.website_url})
     if school.admission_url:
-        links.append({"label": "招生網站", "url": school.admission_url})
+        links.append({"label": "招生網站首頁", "url": school.admission_url})
     department = next((link for link in school.department_links if link.department_name == program.department_name), None)
     if department:
         links.append({"label": "科系介紹", "url": department.url})
@@ -276,12 +276,15 @@ def map_client_data(points, channels, track):
     for region in REGIONS:
         boxes[region] = region_view_box(region)
     schools = []
+    from app.services.admission_links import channel_pages
+    kinds = ("轉學",) if track == "transfer" else ("技優", "進修部", "二技")
     for point in points:
         school = point["school"]
         departments = {link.department_name: link.url for link in school.department_links}
         schools.append({
             "name": point.get("name") or school.name, "region": point["region"], "city": school.city or "",
             "website": school.website_url or "", "admission": school.admission_url or "",
+            "pages": [{"label": page["label"], "url": page["url"]} for page in channel_pages(school.name, kinds)],
             "maps": point["maps_url"], "checked": school.checked_on.isoformat() if school.checked_on else "",
             "programs": [{"id": p.id, "dept": p.department_name, "channel": channels.get(p.id, ""),
                           "url": departments.get(p.department_name, "")} for p in point["programs"]],

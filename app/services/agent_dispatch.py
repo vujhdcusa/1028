@@ -42,7 +42,8 @@ MAX_SCHOOLS = 8
 
 def school_years(newest):
     """學年度選單：跟著日期自動往後長（newest 是下一屆招生的學年度），不寫死。"""
-    return list(range(newest + 1, newest - 6, -1))
+    from app.services import admission_year
+    return sorted({*range(newest + 1, newest - 6, -1), *admission_year.extra_years()}, reverse=True)
 
 
 def entry_years(newest):

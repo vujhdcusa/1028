@@ -12,6 +12,7 @@
 {% if map_points %}
 {# B22：地圖的連結也保留篩選選單的條件（招生管道、日間或進修部等） #}
 {% set base_args = dict(filter_values or {}, track=track, major=major_filter) %}
+{% set channel_kinds = ("轉學",) if track == "transfer" else ("技優", "進修部", "二技") %}
 {# 11-29 新版「地圖找學校」是獨立一頁：地圖裡的換頁連結要留在地圖頁（帶 view=map），不要掉回二技／插大清單頁 #}
 {% if explorer_mode is defined and explorer_mode == "map" %}{% set _ = base_args.update(view="map") %}{% endif %}
 {% set own_filter = (filter_values or {}).get("ownership", "") %}
@@ -113,7 +114,8 @@
       <p class="small muted">{{ school.region }} · {{ school.city }}{% if school.checked_on %} · 資料確認於 {{ school.checked_on }}{% endif %}</p>
       <ul class="school-card__links">
         {% if school.website_url %}<li><a href="{{ school.website_url }}" target="_blank" rel="noopener">學校官網 ↗</a></li>{% endif %}
-        {% if school.admission_url %}<li><a href="{{ school.admission_url }}" target="_blank" rel="noopener">招生網站 ↗</a></li>{% endif %}
+        {% for page in channel_pages(school.name, channel_kinds) %}<li><a href="{{ page.url }}" target="_blank" rel="noopener">{{ page.label }} ↗</a></li>{% endfor %}
+        {% if school.admission_url %}<li><a href="{{ school.admission_url }}" target="_blank" rel="noopener">招生網站首頁 ↗</a></li>{% endif %}
         <li><a href="{{ url_for('student.schedule') }}">升學時程 →</a></li>
         <li><a href="{{ school_card.maps_url }}" target="_blank" rel="noopener">在 Google 地圖開啟 ↗</a></li>
       </ul>
@@ -147,7 +149,8 @@
           <p class="small school-list__departments">{{ point.programs|map(attribute="department_name")|unique|join("、") }}</p>
           <p class="small school-list__links">
             {% if point.school.website_url %}<a href="{{ point.school.website_url }}" target="_blank" rel="noopener">官網 ↗</a>{% endif %}
-            {% if point.school.admission_url %}<a href="{{ point.school.admission_url }}" target="_blank" rel="noopener">招生網站 ↗</a>{% endif %}
+            {% for page in channel_pages(point.school.name, channel_kinds) %}<a href="{{ page.url }}" target="_blank" rel="noopener">{{ page.label }} ↗</a>
+            {% endfor %}{% if point.school.admission_url %}<a href="{{ point.school.admission_url }}" target="_blank" rel="noopener">招生網站首頁 ↗</a>{% endif %}
             <a data-school-link="{{ point.school.name }}" href="{{ url_for('student.target_list', school=point.school.name, region=point.region, **base_args) }}#school-card">查看校系與設為目標 →</a>
           </p>
         </li>
@@ -311,7 +314,7 @@
     return '<article class="school-card is-entering" id="school-card" aria-labelledby="school-card-title">' +
       '<h3 id="school-card-title">' + title + '</h3>' +
       '<p class="small muted">' + escapeHtml(school.region) + ' · ' + escapeHtml(school.city) + (school.checked ? ' · 資料確認於 ' + escapeHtml(school.checked) : '') + '</p>' +
-      '<ul class="school-card__links">' + link(school.website, "學校官網") + link(school.admission, "招生網站") +
+      '<ul class="school-card__links">' + link(school.website, "學校官網") + (school.pages || []).map(function (page) { return link(page.url, page.label); }).join("") + link(school.admission, "招生網站首頁") +
       '<li><a href="' + escapeHtml(root.getAttribute("data-schedule-url") || "/student/schedule") + '">升學時程 →</a></li>' + link(school.maps, "在 Google 地圖開啟") + '</ul>' +
       '<h4>這所學校的校系（' + school.programs.length + '）</h4><ul class="school-card__programs">' + programs + '</ul>' +
       '<p class="small muted">科系名稱有 ↗ 的可以直接開科系網站；沒有的請從學校官網找科系。</p>' +
@@ -697,7 +700,7 @@
       '<summary><span class="map-school__name">' + escapeHtml(s.name) + '</span>' +
       '<span class="map-school__meta small muted">' + escapeHtml(s.city) + ' · ' + entry.rows.length + ' 個校系</span>' +
       '<span class="map-school__best">' + meter(best) + '<span class="small">最高 ' + pct(best) + '</span></span></summary>' +
-      '<div class="map-school__body"><ul class="map-school__links">' + link(s.website, "學校官網") + link(s.admission, "招生網站") +
+      '<div class="map-school__body"><ul class="map-school__links">' + link(s.website, "學校官網") + (s.pages || []).map(function (page) { return link(page.url, page.label); }).join("") + link(s.admission, "招生網站首頁") +
       '<li><a href="' + escapeHtml(root.getAttribute("data-schedule-url") || "/student/schedule") + '">升學時程 →</a></li>' + link(s.maps, "Google 地圖") + '</ul>' +
       '<ol class="map-school__programs">' + entry.rows.map(programHtml).join("") + '</ol></div></details>';
   }
