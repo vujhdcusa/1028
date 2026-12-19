@@ -31,7 +31,7 @@ def app(tmp_path):
         db.session.add_all([
             StudentProfile(user_id=people["late"].id, student_no="110534992", class_name=None,
                            admission_year=year - 5, deferred_graduation=True),
-            StudentProfile(user_id=people["normal"].id, student_no="N1", class_name="五資五忠", admission_year=year - 4),
+            StudentProfile(user_id=people["normal"].id, student_no="111534888", class_name="五資五忠", admission_year=year - 4),
             ClassAdvisor(teacher_id=people["t1"].id, class_name="五資五忠", school_year=year),
         ])
         program = AdmissionProgram(program_code="D1", admission_year=115, school_name="測試大學",
@@ -94,7 +94,7 @@ def test_deferred_shown_in_chief_list_and_filter(app):
     html = client.get("/staff/students").get_data(as_text=True)
     assert "110534992" not in html and "延畢生（不掛班）" in html
     filtered = client.get("/staff/students?class_name=延畢").get_data(as_text=True)
-    assert "110534992" in filtered and "data-deferred" in filtered and "N1" not in filtered
+    assert "110534992" in filtered and "data-deferred" in filtered and "111534888" not in filtered
     searched = client.get("/staff/students?q=110534992").get_data(as_text=True)
     assert "110534992" in searched
 
