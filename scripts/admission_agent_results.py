@@ -72,6 +72,9 @@ def load(rows):
             added += 1
         else:
             kept += 1
+            # 人工建立、已經公開的校系：檔案裡有寫總成績算法、站上還沒有的話補上（12-20 北商資管日間部）
+            if not row["agent"] and row.get("total") and not reader.total_of(program, False):
+                reader.keep_total(program, row["total"])
         have = {form.label for form in program.required_form_rows}
         for form in row["forms"]:
             if form["label"] not in have:

@@ -53,7 +53,7 @@ def test_approvals_and_rejections_survive_a_rebuild(tmp_path):
 
 def test_remaining_programs_come_in_pending_and_keep_decisions(tmp_path):
     """12-17 使用者決定匯入其餘校系：一律待核准、不重複、重開後核准還在。"""
-    rows = json.loads(results.SCHOOL_PROGRAMS.read_text(encoding="utf-8"))
+    rows = [row for row in json.loads(results.SCHOOL_PROGRAMS.read_text(encoding="utf-8")) if row["agent"]]  # 人工校系只補總成績，不新增
     app, _counts, _restored = build(tmp_path / "old.db")
     with app.app_context():
         before = AdmissionProgram.query.count()
@@ -142,3 +142,21 @@ def test_ntub_transfer_says_which_grade_and_division():
     assert len(notes) == 9 and all("三年級" not in note and ("日間部" in note or "進修部" in note) for note in notes.values())
     assert "二技一年級（進修部）8 名、四技二年級（日間部）2 名" in notes["應用外語系"]
     assert "二技一年級（日間部）1 名、四技二年級（日間部）1 名" in notes["商業設計管理系"]
+
+def test_ntub_im_day_total_is_filled_in_for_the_published_row(tmp_path):
+    """12-20：北商資管日間部是人工建立、已公開的校系，總成績算法由資料檔補上；重跑不會重複，也不改狀態。"""
+    app = site(tmp_path / "im.db")
+    with app.app_context():
+        db.create_all()
+        db.session.add(AdmissionProgram(program_code="DAY-NTUB-11507", admission_year=115, school_name="國立臺北商業大學",
+                                        department_name="資訊管理系（臺北）", admission_category="日間部申請入學",
+                                        source_note="測試", status="published", data_origin="manual"))
+        db.session.commit()
+        for _ in range(2):
+            results.load_school_programs()
+        row = AdmissionProgram.query.filter_by(program_code="DAY-NTUB-11507").one()
+        totals = [note for note in row.highlights if note.get("kind") == "total"]
+        assert row.status == "published" and len(totals) == 1
+        assert totals[0]["text"] == "總成績：統測 25%、書面審查 75%" and not totals[0].get("pending")
+        night = AdmissionProgram.query.filter_by(program_code="NIT-T222114000045").one()
+        assert night.status == "candidate" and night.highlights[0]["text"] == "總成績：書面審查 100%"
