@@ -108,3 +108,37 @@ def test_programs_read_from_the_wrong_prospectus_are_left_out():
     rows = json.loads(results.SCHOOL_FORMS.read_text(encoding="utf-8"))
     day = {row["school_name"] for row in rows if row["admission_category"] == "日間部申請入學"}
     assert not day & {"國立臺北護理健康大學", "正修科技大學"}
+
+@pytest.mark.parametrize("category, department, shares", [
+    ("日間部申請入學", "會計資訊系", "統測 25%、書面審查 75%"),
+    ("日間部申請入學", "財務金融系", "統測 25%、書面審查 75%"),
+    ("日間部申請入學", "財政稅務系", "統測 25%、書面審查 75%"),
+    ("日間部申請入學", "國際商務系", "統測 40%、書面審查 60%"),
+    ("日間部申請入學", "應用外語系", "統測 50%、書面審查 20%、面試 30%"),
+    ("日間部申請入學", "企業管理系", "統測 35%、書面審查 30%、面試 35%"),
+    ("日間部申請入學", "創意科技與產品設計系(桃園校區)", "統測 10%、書面審查 90%"),
+    ("日間部申請入學", "商業設計管理系(桃園校區)", "統測 10%、書面審查 90%"),
+    ("進修部單獨招生", "企業管理系", "書面審查 50%、面試 50%"),
+    ("進修部單獨招生", "應用外語系", "書面審查 60%、面試 40%"),
+    ("插大（轉學考）", "企業管理系", "面試 50%、書面審查 50%"),
+    ("插大（轉學考）", "國際商務系", "面試 50%、書面審查 50%"),
+    ("插大（轉學考）", "財政稅務系", "面試 50%、書面審查 50%"),
+    ("插大（轉學考）", "應用外語系", "筆試 10%、書面審查 90%"),
+])
+def test_ntub_total_scores_match_the_prospectus(category, department, shares):
+    """12-20 對照北商三本 115 簡章原文改正；數字從簡章抄，不是從資料檔算出來的。"""
+    rows = json.loads(results.SCHOOL_PROGRAMS.read_text(encoding="utf-8"))
+    found = [row for row in rows if (row["school_name"], row["admission_category"], row["department_name"])
+             == ("國立臺北商業大學", category, department)]
+    assert len(found) == 1
+    assert found[0]["total"]["text"] == "總成績：" + shares and found[0]["total"]["pending"]
+    assert sum(item["weight_percent"] for item in found[0]["items"]) == 100
+
+
+def test_ntub_transfer_says_which_grade_and_division():
+    rows = json.loads(results.SCHOOL_PROGRAMS.read_text(encoding="utf-8"))
+    notes = {row["department_name"]: row["source_note"] for row in rows
+             if row["school_name"] == "國立臺北商業大學" and row["admission_category"] == "插大（轉學考）"}
+    assert len(notes) == 9 and all("三年級" not in note and ("日間部" in note or "進修部" in note) for note in notes.values())
+    assert "二技一年級（進修部）8 名、四技二年級（日間部）2 名" in notes["應用外語系"]
+    assert "二技一年級（日間部）1 名、四技二年級（日間部）1 名" in notes["商業設計管理系"]
