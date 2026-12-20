@@ -1,6 +1,7 @@
 """學校指定表件的線上填寫（2026-12-16 老師希望學生選學校時就能在系統上填；先做北商「表 A」當樣品，同一天使用者決定
 接著做表 B 和其他學校）。
 
+管理員核准過的 Word 範本（12-20，word_template.py）優先；沒有範本的用下面三種。
 三種表：北商表 A、北商表 B（照 Word 原檔做的畫面）、其他學校印在簡章裡的 PDF（school_form_fields.py 自動找空格）。
 
 流程：學生選了學校 → 打開填寫頁，已確認的資料先帶好 → 學生改、補、存 → 輸出成學校的原始 Word 表。
@@ -16,7 +17,7 @@ import re
 from app.extensions import db
 from app.models import StudentSchoolForm
 
-FORM_A, FORM_B, PDF = "ntub_form_a", "ntub_form_b", "pdf"
+FORM_A, FORM_B, PDF, WORD = "ntub_form_a", "ntub_form_b", "pdf", "word"
 # 北商資管：表件名稱含這些字 → 可以線上填
 ONLINE_FORMS = (("自我推薦摘要表", FORM_A), ("貢獻度表", FORM_B))
 MEMBERS, COPIES = 6, 2      # 表 B 一張 6 列；課程學習成果最多 2 項，所以最多 2 份
@@ -30,18 +31,28 @@ def form_key(label):
     return next((key for word, key in ONLINE_FORMS if word in (label or "")), None)
 
 
+def _ntub(program):
+    # 表 A、表 B 的畫面是照北商資管的原檔做的；別校就算表名一樣，版面也不同，不能共用
+    return program.school_name == "國立臺北商業大學" and (program.department_name or "").startswith("資訊管理系")
+
+
+def has_own_page(program, item):
+    """這張表有沒有照原檔做好的填寫頁。"""
+    return bool(_ntub(program) and form_key(item["label"]))
+
+
 def online_forms(program):
     """這個校系可以線上填的表：[{number, label, key}]，依簡章順序。"""
+    from app.services import word_template
     from app.services.admission_required_forms import required_forms
     if not program:
         return []
     forms, found = required_forms(program), []
-    # 表 A、表 B 的畫面是照北商資管的原檔做的；別校就算表名一樣，版面也不同，不能共用
-    ntub = program.school_name == "國立臺北商業大學" and (program.department_name or "").startswith("資訊管理系")
+    ntub = _ntub(program)
     for number, item in enumerate(forms["items"] if forms else (), start=1):
         if item.get("filled_by", "student") != "student":
             continue
-        key = form_key(item["label"]) if ntub else PDF if _pdf_ready(item, program) else None
+        key = WORD if word_template.history(program, item)["approved"] else form_key(item["label"]) if ntub else PDF if _pdf_ready(item, program) else None
         if key:
             found.append({"number": number, "label": item["label"], "key": key})
     return found

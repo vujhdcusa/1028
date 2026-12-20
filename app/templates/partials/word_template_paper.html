@@ -1,0 +1,16 @@
+{# 功能 S-60 備審資料打包 ZIP、A-06 二技升學校系｜畫面（片段）
+   被這些畫面檔引用：word_template_fill.html（學生填）、admin_word_template_review.html（管理員核對）
+   照學校 Word 的順序畫段落和表格；資料由 app/services/word_template.py 的 view() 整理。
+   紙上不可以加學校沒有的字；提醒、按鈕一律放在紙外面。 -#}
+{% macro field(name, fields, names, values, edit) %}{% set f = fields[name] %}{% set id = "f_%d"|format(names.index(name)) %}
+{%- if not edit %}<mark class="wt-tag" data-kind="{{ f.kind }}" title="{{ f.label }}{% if f.max %}（最多 {{ f.max }} 字）{% endif %}">{{ name }}</mark>
+{%- elif f.kind == "check" %}<input class="wt-check" type="checkbox" name="{{ id }}" value="1" aria-label="{{ f.label }}"{% if values.get(name) %} checked{% endif %}>
+{%- elif f.kind == "photo" %}<label class="wt-photo"><span data-photo-name>選照片（JPG、PNG）</span><input type="file" name="photo" accept=".jpg,.jpeg,.png,image/jpeg,image/png" data-wt-photo></label>
+{%- else %}<textarea class="wt-blank{% if f.blank|length < 2 or f.max %} wt-blank--wide{% endif %}" name="{{ id }}" rows="1" maxlength="{{ f.max or 1000 }}" data-label="{{ f.label }}" aria-label="{{ f.label }}{% if f.max %}，最多 {{ f.max }} 字{% endif %}" style="--w:{{ [[f.blank|length * 8, 48]|max, 420]|min }}px"{% if "免填" in f.blank %} placeholder="{{ f.blank|trim }}"{% endif %}>
+{{ values.get(name, "") }}</textarea>{% endif %}{% endmacro %}
+
+{% macro paper(blocks, fields, values={}, edit=True) %}{% set names = fields.keys()|list %}
+{%- for block in blocks %}
+{% if block.type == "table" %}<table class="wt-table"><tbody>{% for row in block.rows %}<tr>{% for cell in row %}<td colspan="{{ cell.span }}" rowspan="{{ cell.down }}">{{ paper(cell.blocks, fields, values, edit) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% else %}<p class="{{ 'is-bold' if block.bold }}"{% if block.align %} style="text-align:{{ block.align }}"{% endif %}>{% for part in block.parts %}{% if part.field %}{{ field(part.field, fields, names, values, edit) }}{% else %}{{ part.text }}{% endif %}{% else %}&nbsp;{% endfor %}</p>
+{% endif %}{% endfor %}{% endmacro %}

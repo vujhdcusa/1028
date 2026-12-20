@@ -99,6 +99,18 @@ def _school_form(item, fetch, year=None):
     return extension, content
 
 
+def _blank_and_filled(item, fetch, year, student, program):
+    """(副檔名, 空白表或原因, 帶好資料的那一份或 None)。管理員核准過 Word 範本的，用範本；其他照舊。"""
+    from app.services import word_template
+    template = word_template.approved(program, item) if item.get("filled_by", "student") == "student" else None
+    if template:
+        values = word_template.values_for(template, student, program)
+        return ("docx", word_template.render(template["content"], template["fields"], {}),
+                word_template.render(template["content"], template["fields"], values) if values else None)
+    extension, content = _school_form(item, fetch, year)
+    return extension, content, school_form_fill.fill(item["label"], content, student, program) if extension else None
+
+
 def blank_pdf(program, number):
     """線上填要用的空白表：回傳 (內容, 拿不到的原因)。第一次從學校網站拿，存一份，之後不用再連。"""
     item = required_forms(program)["items"][number - 1]
@@ -119,10 +131,9 @@ def school_form(student, program, number, fetch=None):
     if not 1 <= number <= len(items) or items[number - 1].get("filled_by", "student") != "student":
         return None
     item = items[number - 1]
-    extension, content = _school_form(item, fetch or fetch_url, None if fetch else program.admission_year)
+    extension, content, filled = _blank_and_filled(item, fetch or fetch_url, None if fetch else program.admission_year, student, program)
     if extension is None:
         return {"error": content}
-    filled = school_form_fill.fill(item["label"], content, student, program)
     mimetypes = {"pdf": "application/pdf", "doc": "application/msword",
                  "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                  **{ext: mime for mime, ext in _FORM_TYPES.items()}}
@@ -152,13 +163,12 @@ def cloud_files(student, program, fetch=None):
     skipped = []
     forms = required_forms(program)
     for number, item in enumerate(forms["items"] if forms else [], start=1):
-        extension, result = _school_form(item, fetch, stored_year)
+        extension, result, filled = _blank_and_filled(item, fetch, stored_year, student, program)
         if extension is None:
             skipped.append(f"{item['label']}：{result}")
             continue
         mime = _CLOUD_MIMES.get(extension, "application/octet-stream")
         files.append({"name": f"學校指定表件{number:02d}_{_safe(item['label'])}_空白原表.{extension}", "data": result, "mime": mime})
-        filled = school_form_fill.fill(item["label"], result, student, program)
         if filled:
             files.append({"name": f"學校指定表件{number:02d}_{_safe(item['label'])}_已帶入你的資料.{extension}", "data": filled, "mime": mime})
     return files, skipped
@@ -278,13 +288,12 @@ def build_zip(student, program, fetch=None):
 
         forms = required_forms(program)
         for number, item in enumerate(forms["items"] if forms else [], start=1):
-            extension, result = _school_form(item, fetch, stored_year)
+            extension, result, filled = _blank_and_filled(item, fetch, stored_year, student, program)
             if extension is None:
                 skipped.append(f"學校指定表件：{item['label']}：{result}")
                 continue
             add(f"05_學校指定表件/{number:02d}_{_safe(item['label'])}.{extension}", result,
                 f"學校指定表件：{item['label']}（{program.school_name}提供的原始空白表，請填寫後繳交）")
-            filled = school_form_fill.fill(item["label"], result, student, program)
             if filled:   # 會填的表另外給一份帶好資料的；空白原表照樣附上
                 add(f"05_學校指定表件/{number:02d}_{_safe(item['label'])}_已帶入你的資料.{extension}", filled,
                     f"學校指定表件：{item['label']}（已帶入你已確認的資料）")

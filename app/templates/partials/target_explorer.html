@@ -10,6 +10,7 @@
 {% set track_word = "插大" if track == "transfer" else "二技" %}
 {% from "partials/weight_pie.html" import weight_pie %}
 {% from "partials/official_scoring.html" import official_scoring %}
+{% from "partials/application_limit.html" import application_limit %}
 {% from "partials/total_scoring.html" import total_scoring %}
 {% from "partials/program_notice.html" import program_notice, program_notice_tag %}
 {% if all_program_count %}
@@ -372,6 +373,7 @@
           <div class="target-program__detail">
             {{ program_notice(program) }}
             {% if (added_program|default("")) == program.id|string and (chosen or favorite) %}<p class="flash target-program__added" role="status">{{ "已加入收藏" if favorite else ("已加入志願序" if track == "twotech" else "已加入插大目標") }}。可以繼續加下一個，或按「看還缺什麼」。</p>{% endif %}
+            {% if (added_program|default("")) == program.id|string and chosen %}{% for row in over_school_limit|default([]) if row.school == program.school_name %}<p class="notice" data-school-limit role="note">{{ row.text }}</p>{% endfor %}{% endif %}
             {# 12-02 走查（清單第 19 項）：展開後卡片高 3330px，按鈕移到展開後第一行 #}
             {# 12-02 使用者定案：「設為目標校系」改成「加入志願序」（主要，最多 5 所）＋「加入收藏」（次要，不限數量） #}
             {% set prefs_full = track == "twotech" and selected_programs|length >= preference_limit %}
@@ -404,6 +406,7 @@
               <div class="target-program__main">
               <div>
               <p class="muted small">{{ program.admission_year }} 學年度 · {{ channels[program.id] }}{% if program.admission_category and program.admission_category != channels[program.id] %} · {{ program.admission_category }}{% endif %}{% if entry_grades[program.id] %} · {{ entry_grades[program.id] }}{% endif %}{% if program.program_code.isdigit() %} · 志願代碼 {{ program.program_code }}{% endif %}</p>
+              {{ application_limit(program, with_css=False) }}
               {{ total_scoring(program) }}{# 12-14 使用者：筆試、面試佔多少也要看得到 #}
               {% if program.admission_category == "日間部申請入學" and not total_of(program) %}<p class="small muted">下列為書審內部比例，另計統測。</p>{% endif %}
               {% if gap["items"] or not total_of(program) %}<h4>{{ "書面審查看哪些" if total_of(program) else "採計項目" }}</h4>{% endif %}
@@ -450,6 +453,7 @@
   {% endif %}
   <button type="button" class="button button--small button--line mt-1" data-target-more hidden>顯示更多校系</button>
   </div>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/application-limit.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/official-scoring.css') }}">{# 12-02 簡章官方配分區塊的樣式，整份清單只載入一次 #}
   <script src="{{ url_for('static', filename='js/target-views.js') }}" defer></script>
 </section>

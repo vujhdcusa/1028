@@ -130,6 +130,7 @@ from app.services.award_gallery import award_gallery
 from app.services.record_status import learning_profile_state, portfolio_state
 from app.services import autobiography_comment_service
 from app.services import autobiography_batch as autobiography_batch_service
+from app.services import application_limits
 from app.services import target_preferences
 from app.services import ai_quota_service, audit_service, autobiography_backup, autobiography_review, autobiography_service, ocr_pipeline, ocr_queue, package_exclusion, review_snapshot_service, storage_service, student_rules, student_review_status
 from app.services.gemini_client import AIUnavailable, ai_ready
@@ -3322,7 +3323,10 @@ def target_list():
             # 11-26 老師：加一個就跳到缺件頁、要回來才能加下一個很不人性化 → 留在原頁，可以連續加
             if is_transfer(program):
                 return _back_after_target_add(program.id, f"已加入插大目標：{name}。可以繼續加下一個。")
-            return _back_after_target_add(program.id, f"已加入志願序（第 {len(formal) + 1} 志願）：{name}。")
+            # 12-20：同一所學校選太多系時提醒，不擋（志願序是規劃，不等於報名）
+            over = next((row["text"] for row in application_limits.over_limit([*(row.program for row in formal), program])
+                         if row["school"] == program.school_name), "")
+            return _back_after_target_add(program.id, f"已加入志願序（第 {len(formal) + 1} 志願）：{name}。{over}")
         if request.form.get("from") in {"favorites", "preferences"}:
             db.session.rollback()
             # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
@@ -3485,6 +3489,7 @@ def target_list():
         favorite_ids=_favorite_ids(user),
         favorite_count=len(_favorite_ids(user)),
         selected_programs=selected_programs,
+        over_school_limit=application_limits.over_limit([row.program for row in formal]),
         preference_limit=target_preferences.LIMIT,
         can_rank=student_rules.can_rank_preferences(user),  # 專五上才排志願順序
         autobiography_note=student_rules.review_open_note(user),  # 專五前批次生成自傳先鎖住並寫明何時開放
@@ -4521,6 +4526,7 @@ def preferences_page():
         "student_preferences.html", user=user, mode="preferences",
         rows=_list_page_rows(user, formal), preference_count=len(formal), favorite_count=len(favorites),
         preference_limit=target_preferences.LIMIT, rule_note=target_preferences.RULE_NOTE,
+        over_school_limit=application_limits.over_limit([row.program for row in formal]),
         over_limit=len(formal) > target_preferences.LIMIT,
     )
 
@@ -4808,7 +4814,7 @@ def target_school_form_preview(program_id, number):
 # │ 這是什麼：選了學校就能在系統上填學校的表；已確認的資料先帶好，學生改完存起來，再下載成學校的原始 Word 表。
 # │ 網址：GET、POST /student/targets/<int:program_id>/school-forms/<int:number>/fill
 # │ 誰能用：學生（看上面的 @role_required）
-# │ 畫面檔：app/templates/student_school_form.html（表 A）、student_school_form_b.html（表 B）、student_school_form_pdf.html（其他學校）
+# │ 畫面檔：app/templates/student_school_form.html（表 A）、student_school_form_b.html（表 B）、student_school_form_pdf.html（其他學校）、word_template_fill.html（核准過的 Word 範本）
 # │ 讀寫的資料表：學生線上填的學校指定表件（StudentSchoolForm）、操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、課程與成績紀錄（LearningCourseRecord）、學習歷程成果（Portfolio）
 # │ 主要規則在：app/services/school_form_answers.py、app/services/school_form_fill.py 的 fill()
 # 功能 S-60 備審資料打包 ZIP｜程式
@@ -4825,6 +4831,8 @@ def target_school_form_fill(program_id, number):
         return _fill_form_b(user, program, form)
     if form["key"] == answers.PDF:
         return _fill_form_pdf(user, program, form)
+    if form["key"] == answers.WORD:
+        return _fill_form_word(user, program, form)
     error, fresh = None, request.args.get("fresh") == "1"
     value = answers.answers(user, program, fresh=fresh)
     if request.method == "POST":
@@ -4884,6 +4892,41 @@ def _fill_form_b(user, program, form):
         official_page=forms["official_page"], item=forms["items"][form["number"] - 1], prospectus=forms.get("prospectus"),
         text_limit=answers.TEXT_LIMIT, line_limit=answers.LINE_LIMIT,
         school_name=school_form_fill.SCHOOL_NAME, department_name=school_form_fill.DEPARTMENT_NAME), (400 if error else 200)
+
+
+def _fill_form_word(user, program, form):
+    """管理員核准過的 Word 範本：照學校的 Word 畫成網頁，輸出寫回同一份 Word。照片只放進這次下載，不存。"""
+    from app.services import package_zip, school_form_answers as answers, word_template
+    item = required_forms(program)["items"][form["number"] - 1]
+    template = word_template.approved(program, item)
+    if template is None:
+        abort(404)
+    fields, error, fresh = template["fields"], None, request.args.get("fresh") == "1"
+    values = word_template.values_for(template, user, program)
+    if fresh:                   # 重新帶入：只更新系統帶得出來的格子，自己寫的留著
+        values = {**values, **word_template.prefill(fields, user, program)}
+    if request.method == "POST":
+        values, fresh = word_template.read(fields, request.form), False
+        try:
+            values = word_template.clean(fields, values)
+            uploaded = request.files.get("photo")
+            photo = word_template.check_photo(uploaded.filename, uploaded.read(word_template.MAX_PHOTO + 1)) if uploaded and uploaded.filename else None
+        except ValueError as reason:
+            error = f"還沒有存：{str(reason).rstrip('。')}。"
+        else:
+            answers.save(user, program, {"values": values}, template["key"])
+            audit_service.record(user, "student_school_form.save", "admission_program", program.id, detail={"form": template["key"]})
+            db.session.commit()
+            if request.form.get("go") == "download":
+                name = f"{package_zip._safe(program.school_name)}_{package_zip._safe(form['label'])}_已帶入你的資料.docx"
+                return send_file(BytesIO(word_template.render(template["content"], fields, values, photo)), as_attachment=True,
+                                 download_name=name, mimetype=word_template.DOCX)
+            flash("存好了。")
+            return redirect(url_for("student.target_school_form_fill", program_id=program.id, number=form["number"]))
+    return render_template(
+        "word_template_fill.html", user=user, program=program, number=form["number"], form=form, item=item, fields=fields, values=values,
+        blocks=word_template.view(template["content"], fields), error=error, fresh=fresh, saved_at=answers.saved_at(user, program, template["key"]),
+        has_photo=any(field["kind"] == "photo" for field in fields.values())), (400 if error else 200)
 
 
 def _fill_form_pdf(user, program, form):

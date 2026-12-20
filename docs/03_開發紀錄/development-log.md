@@ -1,3 +1,27 @@
+## 2026-12-20 各校報名限制、學校 Word 表變成範本（分支 `claude/p1220-apply-limit-word-template`）
+
+開發者：田心于（Claude 協助）。起因：12-18 說明的兩項沒有進 `main`，使用者要求從頭做完。沒有資料庫遷移，沒有改共用樣式。
+
+**各校報名限制**
+- 學生在校系卡、備審頁、推薦排序的校系頁，看得到「這所學校最多報幾個系」「要不要有當年度統測成績」，可以展開簡章原文截圖（黃底標出那一句）、頁碼和連結。
+- 資料：115 學年度上限 39 條、統測資格 13 條；技優甄審分 115、116 兩年（合計最多 5 個校系；限報 1 系的學校 115 有 2 所、116 有 4 所）。每一條都由程式在簡章裡找到原句才寫入，找不到就停下來。
+- 同一所學校加太多系時會提醒，不會擋。「最多 5 所不是簡章規定」的說明補上技優甄審另有上限。
+- 一鍵更新會用固定句型在新簡章裡找，不用 AI；自動找到的標「還沒有人核對」，不拿來判斷有沒有超過。拿 115 的簡章試，有核對過上限的約八成五找得到，也會多找到少數不是上限的句子，所以一定要人看。
+- 檔案：`app/content/application_limits.json`、`app/services/application_limits.py`、`scripts/build_application_limits.py`、`app/templates/partials/application_limit.html`、`app/static/css/application-limit.css`、`app/static/img/prospectus/limit_*.webp`、`app/services/prospectus_pages.py`。
+- 沒有資料的學校，畫面不顯示，不代表沒有限制。下列簡章抓不到檔，要人工查：東吳插大兩本、健行插大、南開插大、中華科大日間與進修、聯合大學插大、文藻進修、臺北城市進修、龍華插大。116 的申請入學簡章沒有看過。
+
+**學校 Word 表變成範本**
+- 管理員「二技升學校系 → 學校 Word 表的範本」上傳學校的 `.docx`，系統看版面在空格放 `{{ 姓名 }}` 這種標記；核准後學生在網頁上填，下載回學校原本的 Word。標記放錯，可以用 Word 改好再上傳。填寫用 `docxtpl`，不用 AI。
+- 用北商原檔實測：表 A 21 格、表 B 22 格；沒填的輸出和原檔畫面相同；填好仍是一頁。電腦和手機（375 寬）都走過，手機不用左右滑。
+- 簽名、日期、身分證字號、電話、地址不放標記。學生寫的內容存在原本的 `student_school_forms`；照片只放進當次下載，不存。
+- 安全：只收 `{{ 名稱 }}`，其他寫法、巨集、壓縮過大的檔都退回；範本在受限制的環境裡執行。
+- 北商表 A、表 B 原本就有做好的填寫頁。核准範本後會改用範本，停用就換回來，兩邊填的內容都留著。**目前沒有核准任何範本，展示站不受影響。**
+- 檔案：`app/services/word_template.py`、`app/routes/word_template.py`、`app/templates/word_template_fill.html`、`app/templates/admin_word_template*.html`、`app/templates/partials/word_template_paper.html`、`app/static/js/word-template.js`、`app/static/css/word-template.css`；接上 `school_form_answers.py`、`package_zip.py`、`student.py`。
+- 還沒做：Agent 抓到的 Word 不會自動變成範本；舊的 `.doc` 要先另存成 `.docx`；紙上的文字方塊（例如左上角「表 A」）網頁不顯示，下載的 Word 有；照片格只用假表測過。
+
+**驗證**：完整測試 4,767 項：4,752 項通過、15 項略過、0 項失敗
+**下一步**：使用者 2026-12-20 同意提交並合併進 `main`，還沒推送。新套件 `docxtpl` 0.20.2 已寫進 `requirements.txt`，組員更新後要重裝套件。
+
 ## 2026-12-20 新電腦裝好本機 AI，小組倉庫開啟套件漏洞警示
 
 - **本機 AI**：Ollama v0.40.25 官方免安裝版放在 `D:\democase\tools\ollama`，下載檔的雜湊值和數位簽章都驗證過；模型 `qwen3.5:9b` 在 `D:\democase\cache\ollama`。C 槽有使用者環境變數 `OLLAMA_MODELS` 和 `C:\Users\lisa2\.ollama` 的識別檔。

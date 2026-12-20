@@ -30,7 +30,7 @@
     <div class="info-tip__body">
       {% if config.LOCAL_DEMO_MODE %}<p>本機展示使用示範校系資料，學年度與招生條件請以當年度官方簡章確認。</p>{% endif %}
       {% if target_mode == "map" %}<p>點地區或學校，看那裡有哪些{{ "插大" if track == "transfer" else "二技" }}校系；上方可切換二技或插大。想加入目標，點校系的「看準備度」，會帶你到{{ "插大" if track == "transfer" else "二技" }}頁那一列。</p>{% else %}
-      <p>{% if track == "twotech" %}喜歡的校系先「加入收藏」（不限數量）；真正要申請的「加入志願序」（最多 {{ preference_limit }} 所、可排序，只有志願序能產生備審與自傳、送導師）。5 所是本系統的規則，不是簡章規定。{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>{% endif %}
+      <p>{% if track == "twotech" %}喜歡的校系先「加入收藏」（不限數量）；真正要申請的「加入志願序」（最多 {{ preference_limit }} 所、可排序，只有志願序能產生備審與自傳、送導師）。5 所是本系統的規則，不是簡章規定；簡章另有規定的會寫在各校的「報名限制」，例如技優甄審全部學校合計最多報 5 個校系。{% else %}插大目標校系可隨時調整。{% endif %}報名條件與所需資料請依各校簡章確認。</p>{% endif %}
       {# 12-01 減字：學年度提醒、統測補充、資料來源說明都收進這個「?」 #}
       <p data-year-notice>{{ year_notice }}</p>
       {% if track == "twotech" and target_mode != "map" %}<p>二技申請入學、進修部也要看統測（二技統一入學測驗，技優甄審不用）。</p>{% endif %}

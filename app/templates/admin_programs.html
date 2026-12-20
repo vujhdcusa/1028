@@ -122,6 +122,7 @@
       {% endif %}
     </section>
     {% endif %}
+    <p class="mb-1"><a class="button button--small button--line" href="{{ url_for('admin.word_templates', program_id=program.id) }}">學校 Word 表的範本</a></p>
     {% set eligibility_state = namespace(verified=(program.eligibility_rules|length > 0)) %}
     {% for rule in program.eligibility_rules %}
       {% if rule.mapping_status != "confirmed" or rule.condition_type == "unresolved" or not (rule.source_url or program.source_url) or not rule.source_location %}

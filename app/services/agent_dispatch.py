@@ -31,7 +31,7 @@ AGENTS = {
     "required-forms-agent": {"label": "找指定表件", "ai": True, "endpoint": "admin.agent_home", "anchor": "school-forms",
                              "fields": ("year", "channel")},
     # 12-17 使用者：截圖和備審提醒也要能一鍵更新。排在校系後面：要先有校系才知道截哪一頁
-    "prospectus-pages-agent": {"label": "簡章截圖與備審提醒", "ai": False, "endpoint": "admin.year_data_page", "anchor": "school-year",
+    "prospectus-pages-agent": {"label": "簡章截圖、備審提醒與報名限制", "ai": False, "endpoint": "admin.year_data_page", "anchor": "school-year",
                                "fields": ("year",)},
     "agent-patrol": {"label": "官方來源巡查", "ai": True, "endpoint": "admin.agent_home", "anchor": None, "fields": ()},
     "curriculum-agent": {"label": "修業科目表", "ai": False, "endpoint": "admin.curriculum_home", "anchor": None, "fields": ("years",)},
@@ -336,7 +336,7 @@ def _work(task_id, admin_id, year):
 _lock = threading.Lock()
 
 
-# 「一鍵更新這一年」要派的 Agent：五個招生管道、各校指定表件、簡章截圖與備審提醒
+# 「一鍵更新這一年」要派的 Agent：五個招生管道、各校指定表件、簡章截圖、備審提醒與報名限制
 YEAR_KEYS = tuple(key for key, agent in AGENTS.items() if "year" in agent["fields"])
 
 

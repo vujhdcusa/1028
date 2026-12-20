@@ -1,0 +1,39 @@
+{# 功能 A-06 二技升學校系｜畫面（學校 Word 表的範本）
+   誰會看到：系統管理員
+   網址：/admin/programs/<int:program_id>/word-templates
+   程式在：app/routes/word_template.py 的 word_templates() -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-word-templates" %}
+{% block title %}Word 範本｜{{ program.school_name }}{% endblock %}
+{% block navigation %}{{ masthead(user, "二技升學校系") }}{% endblock %}
+{% block content %}
+<section class="work-shell" data-work-role="admin" data-word-templates>
+  <header class="work-heading"><div><h1>Word 範本</h1>
+    <p>{{ program.school_name }}　{{ program.department_name }}（{{ program.admission_year }} 學年度）</p></div>
+    <a class="button button--line" href="{{ url_for('admin.programs', open=program.id) }}">回校系</a></header>
+  <p data-no-tip>上傳學校的 Word 空白表，系統會在空格放上標記。你核對後按「核准」，學生就能在網頁上填，再下載成學校原本的 Word。</p>
+  {% for row in rows %}
+  <section class="work-panel">
+    <div class="work-panel__head"><div><h2>{{ row.item.label }}</h2>
+      <p>{% if row.approved %}<span class="tag tag--ok">使用中：第 {{ row.approved }} 版</span>{% elif row.versions %}<span class="tag tag--warn">待核准</span>{% else %}<span class="tag">還沒有範本</span>{% endif %}</p></div></div>
+    {% if row.own_page %}<p class="small" data-no-tip>這張表已經有做好的填寫頁。核准範本後會改用範本；學生在原本那頁填的內容會留著，但不會帶過來。停用範本就換回來。</p>{% endif %}
+    {% if row.versions %}
+    <div class="table-wrap"><table class="table"><thead><tr><th scope="col">版本</th><th scope="col">檔案</th><th scope="col">空格</th><th scope="col">上傳</th><th scope="col">動作</th></tr></thead><tbody>
+      {% for version in row.versions|reverse %}<tr><td>第 {{ version.number }} 版</td><td>{{ version.file }}<br><small class="muted">{{ "系統自動放標記" if version.auto else "檔案裡已有標記" }}</small></td><td>{{ version.fields|length }} 格</td><td>{{ version.by }}<br><small class="muted">{{ version.at }}</small></td>
+        <td><a class="button button--small" href="{{ url_for('admin.word_template_review', program_id=program.id, number=row.number, version=version.number) }}">{{ "查看" if row.approved == version.number else "核對" }}</a></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% endif %}
+    <form class="admin-action" method="post" enctype="multipart/form-data" action="{{ url_for('admin.word_template_add', program_id=program.id, number=row.number) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>學校的 Word 檔（.docx，5 MB 以內）<input type="file" name="file" accept=".docx" required></label>
+      <button class="button" type="submit">上傳並找空格</button>
+    </form>
+    {% if row.item.url %}<form method="post" action="{{ url_for('admin.word_template_add', program_id=program.id, number=row.number) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="source" value="school">
+      <button class="button button--line" type="submit">直接用學校網站的原檔</button>
+    </form>{% endif %}
+  </section>
+  {% else %}<p>這個校系沒有要學生自己填的指定表件。</p>{% endfor %}
+</section>
+{% endblock %}

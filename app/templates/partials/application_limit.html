@@ -1,0 +1,27 @@
+{# 功能 S-45 目標校系、S-49 排序細項整頁、S-57 備審資料｜畫面（片段）
+   被這些畫面檔引用：partials/target_explorer.html、student_gap.html、student_matching_detail.html
+   報名限制（12-20）：一所學校最多報幾個系、要不要有當年度統測成績。附簡章原文、頁碼、截圖。
+   內容在 app/content/application_limits.json，規則在 app/services/application_limits.py；沒有資料就整塊不出現，不能寫成「沒有限制」。
+   data-no-tip：規定要一直看得到，不讓 components.js 收進「?」。 -#}
+{% macro application_limit(program, with_css=True) %}
+{% set rules = application_limits(program) %}
+{% if rules %}
+{% if with_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/application-limit.css') }}">{% endif %}
+<div class="apply-limit" data-application-limit data-no-tip role="group" aria-label="報名限制">
+  <h4>報名限制</h4>
+  <ul>
+    {% for rule in rules %}
+    <li data-limit-kind="{{ rule.kind }}"{% if not rule.checked %} data-unchecked{% endif %}>
+      <p>{{ "報名資格：" if rule.kind == "exam" }}{{ rule.text }}{% if not rule.checked %}<span class="muted">（系統自動找到，還沒有人核對）</span>{% endif %}</p>
+      <details{% if not rule.checked %} open{% endif %}>
+        <summary>看簡章原文（PDF 第 {{ rule.page }} 頁）</summary>
+        {% if rule.image %}{% set shot = prospectus_image_url(rule) %}<a href="{{ shot }}" target="_blank" rel="noopener" title="點一下看大圖"><img src="{{ shot }}" alt="{{ program.school_name }}簡章原文截圖：{{ rule.quote }}" loading="lazy"></a>
+        {% else %}<p>「{{ rule.quote }}」</p>{% endif %}
+        {% if rule.link %}<p><a href="{{ rule.link }}" target="_blank" rel="noopener noreferrer">打開 {{ program.admission_year }} 學年度簡章</a></p>{% endif %}
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endmacro %}

@@ -75,6 +75,8 @@ def create_app(config_overrides=None):
     app.jinja_env.globals["bonus_year"] = bonus_year  # 優待加分表現在用哪一個學年度
     from app.services.prospectus_pages import image_url
     app.jinja_env.globals["prospectus_image_url"] = image_url  # 簡章截圖的網址
+    from app.services.application_limits import for_program as application_limits
+    app.jinja_env.globals["application_limits"] = application_limits  # 12-20：各校最多報幾個系、要不要統測成績
     app.jinja_env.globals["program_notices"] = program_notices  # 校系的版本提醒（全站就用那一年時不顯示）
     app.jinja_env.globals["technical_bonus_source"] = technical_bonus  # 12-02：技優甄審證照、競賽優待加分
 
@@ -117,6 +119,7 @@ def create_app(config_overrides=None):
     from app.routes import admin_year_data  # 年度資料檢查
     from app.routes import admin_upkeep  # 規則與年度資料
     from app.routes import admin_curriculum_edit  # 科目表上傳與手動修改
+    from app.routes import word_template  # 學校 Word 表的範本
 
     app.register_blueprint(main_bp)
     app.register_blueprint(admin_bp)

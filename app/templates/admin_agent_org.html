@@ -68,7 +68,7 @@
     <label class="org-bar__year">學年度 <select name="year">{% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
     <button class="button" type="submit" data-org-send{% if dispatch and dispatch.running %} disabled{% endif %}>派去查</button>
   </form>
-  {% if not ai_ready %}<p class="small muted" data-no-tip>AI 現在沒有開啟：只有「修業科目表」「學校表單」和「簡章截圖與備審提醒」查得動，其他的要先到<a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>啟用。</p>{% endif %}
+  {% if not ai_ready %}<p class="small muted" data-no-tip>AI 現在沒有開啟：只有「修業科目表」「學校表單」和「簡章截圖、備審提醒與報名限制」查得動，其他的要先到<a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>啟用。</p>{% endif %}
 
   {% if dispatch %}
   <section class="work-panel org-progress" id="org-progress" aria-label="派工進度">

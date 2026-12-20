@@ -2,6 +2,7 @@
 
 - 對象：這一年已核准和待核准的校系。已經人工核對、附在程式裡的不重做，也不會被蓋掉。
 - 截圖、頁碼、招生名額：scripts/build_prospectus_scoring.py 在簡章裡找出配分那一頁再裁下來。
+- 報名限制（2026-12-20）：scripts/build_application_limits.py 找「最多報幾個系」「要有統測成績」的原文，標明還沒有人核對。
 - 備審提醒：scripts/build_portfolio_tips.py 從聯招會技優甄審簡章整理；其他管道的簡章格式各校不同，不自動寫提醒。
 - 不用 AI，照簡章原文。系名、評分項目、配分沒有全部對上的不給學生看，只列給管理員。
 - 結果放在 instance/upkeep/prospectus/，不改程式附的檔案；更新系統不會蓋掉。
@@ -18,9 +19,10 @@ from pathlib import Path
 from app.extensions import db
 from app.models import AdmissionProgram
 from app.services import admission_forms_agent as forms_agent
-from app.services import upkeep_files
+from app.services import application_limits, upkeep_files
 
 WORKER = Path(__file__).resolve().parents[2] / "scripts" / "build_prospectus_scoring.py"
+LIMIT_WORKER = WORKER.with_name("build_application_limits.py")
 IMAGE_NAME = re.compile(r"[0-9A-Za-z_-]+\.webp")
 JOB_SECONDS = 1800                      # 一本簡章最多做多久；掃描檔要逐頁辨識，比較慢
 _cache = {}
@@ -63,6 +65,11 @@ def tips():
     return {int(path.stem.split("_")[1]): _read(path.name) for path in base.glob("tips_*.json")}
 
 
+def limits(year):
+    """{簡章網址: {"pdf_url", "found": [原文]}}；自動找到、還沒有人核對的報名限制。"""
+    return _read(f"limits_{year}.json")
+
+
 def image_path(name):
     base = folder()
     path = base / "img" / name if base and IMAGE_NAME.fullmatch(name) else None
@@ -95,11 +102,11 @@ def _job_row(program):
                       if item.weight_percent is not None]}
 
 
-def _run_worker(job):
+def _run_worker(job, worker=WORKER):
     """讀 PDF 的元件不能好幾條執行緒同時用（會卡死），所以放到獨立的小程序裡做。"""
     path = Path(job["images"]).parent / "job.json"
     path.write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
-    done = subprocess.run([sys.executable, "-X", "utf8", "-W", "ignore", str(WORKER), "--job", str(path)],
+    done = subprocess.run([sys.executable, "-X", "utf8", "-W", "ignore", str(worker), "--job", str(path)],
                           capture_output=True, timeout=JOB_SECONDS, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if done.returncode:
         raise ValueError("簡章讀不出來（檔案損壞或格式不支援）")
@@ -141,7 +148,7 @@ def refresh(year, fetch=None, stopped=lambda: False):
             AdmissionProgram.status.in_(["published", "candidate"])).all(), key=lambda row: (row.status != "published", row.id)):
         groups.setdefault(forms_agent.brochure_url(program), []).append(program.id)
     done = dict(_read(f"scoring_{year}.json"))
-    result = {"images": 0, "kept": 0, "tips": 0, "unsure": [], "failed": [], "no_url": len(groups.pop(None, []))}
+    result = {"images": 0, "kept": 0, "tips": 0, "limits": 0, "unsure": [], "failed": [], "no_url": len(groups.pop(None, []))}
     for url, ids in groups.items():
         if stopped():
             break
@@ -149,12 +156,16 @@ def refresh(year, fetch=None, stopped=lambda: False):
         todo = [program for program in rows if _needs_work(program, done)]
         skill = [program for program in rows if forms_agent.channel_of(program) == "skill"]
         tips_todo = bool(skill) and year not in _bundled_tip_years()
+        limits_todo = url not in limits(year) and not application_limits.already_read(url, year) and any(
+            not application_limits.checked(program) for program in rows)
         result["kept"] += len(rows) - len(todo)
-        if not todo and not tips_todo:
+        if not todo and not tips_todo and not limits_todo:
             continue
         schools = "、".join(sorted({program.school_name for program in rows})[:3])
         try:
             brochure = forms_agent.load_brochure(url, year, fetch)
+            if limits_todo:
+                result["limits"] += _find_limits(year, url, brochure)
             if todo:
                 _screenshots(year, url, brochure, todo, done, result)
             if tips_todo:
@@ -172,6 +183,23 @@ def refresh(year, fetch=None, stopped=lambda: False):
 def _bundled_tip_years():
     from app.content import portfolio_tips
     return set(portfolio_tips.bundled_years())
+
+
+def _find_limits(year, url, brochure):
+    """報名限制的原文與截圖；回傳找到幾條。"""
+    base = folder()
+    (base / "img").mkdir(parents=True, exist_ok=True)
+    (base / "pdf").mkdir(exist_ok=True)
+    name = hashlib.sha256(f"{url}|{year}".encode()).hexdigest()[:12]
+    pdf = base / "pdf" / f"limit_{name}.pdf"
+    pdf.write_bytes(brochure["content"])
+    try:
+        found = _run_worker({"pdf": str(pdf), "images": str(base / "img"), "name": name}, LIMIT_WORKER)
+    finally:
+        pdf.unlink(missing_ok=True)     # 自己剛下載的暫存檔
+    _save(f"limits_{year}.json", {**limits(year), url: {"pdf_url": brochure["url"], "found": found,
+                                                       "checked_at": datetime.now().date().isoformat()}})
+    return len(found)
 
 
 def _screenshots(year, url, brochure, todo, done, result):
@@ -203,6 +231,8 @@ def _screenshots(year, url, brochure, todo, done, result):
 
 def summary(result):
     text = f"新做 {result['images']} 張截圖、{result['tips']} 個校系的備審提醒；原本就有的 {result['kept']} 個沒有重做"
+    if result["limits"]:
+        text += f"。找到 {result['limits']} 條報名限制的原文，請對照簡章"
     if result["unsure"]:
         text += f"。{len(result['unsure'])} 個對不準，沒有顯示給學生，請對照簡章：{'、'.join(result['unsure'][:5])}" + (
             "等" if len(result["unsure"]) > 5 else "")

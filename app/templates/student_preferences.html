@@ -43,7 +43,8 @@
   </nav>
 
   {% if is_prefs %}
-  <p class="small muted mb-1" data-rule-note data-no-tip>第 1 志願最想去。最多 {{ preference_limit }} 所是本系統的規則（讓導師審得完），不是簡章規定；其他喜歡的學校可以放收藏，不限數量。</p>
+  <p class="small muted mb-1" data-rule-note data-no-tip>第 1 志願最想去。最多 {{ preference_limit }} 所是本系統的規則（讓導師審得完），不是簡章規定；其他喜歡的學校可以放收藏，不限數量。簡章另有規定的會寫在各校的「報名限制」，例如技優甄審全部學校合計最多報 5 個校系。</p>
+  {% for row in over_school_limit %}<p class="notice mb-1" data-school-limit role="note">{{ row.text }}</p>{% endfor %}
   {% if over_limit %}
   <p class="notice mb-1">志願序目前超過 {{ preference_limit }} 所，請到<a href="{{ url_for('student.target_list', track='twotech', _anchor='my-targets') }}">二技頁</a>選出最多 {{ preference_limit }} 所，其他會改成收藏。</p>
   {% endif %}

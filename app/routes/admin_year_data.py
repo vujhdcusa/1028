@@ -30,7 +30,7 @@ def year_data_page():
                            entry_year=admission_year.entry_year())
 
 
-# ┌ 送出動作：按「一鍵更新」，五個招生管道、各校指定表件、簡章截圖與備審提醒自動一個接一個做完（屬於「年度資料檢查」頁）
+# ┌ 送出動作：按「一鍵更新」，五個招生管道、各校指定表件、簡章截圖、備審提醒與報名限制自動一個接一個做完（屬於「年度資料檢查」頁）
 # │ 網址：POST /admin/year-data/school-year/update；誰能用：系統管理員
 # │ 讀寫的資料表：AI 代理工作、操作稽核紀錄；查到的校系和表件都是待核准，學生還看不到；AI 沒開時只做不用 AI 的
 # │ 主要規則在：app/services/agent_dispatch.py 的 start()

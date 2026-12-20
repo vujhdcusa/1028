@@ -21,7 +21,8 @@ REGISTERED = {
     "forms.py": 2,
     "main.py": 1,
     "pdf_edit.py": 1,  # 12-02 上傳前調整 PDF（只在記憶體處理、不存檔）
-    "student.py": 7,
+    "student.py": 8,  # 12-20 加學校 Word 表的照片（只放進當次下載，不存）
+    "word_template.py": 1,  # 12-20 學校的 Word 空白表（.docx，做成範本，核准才給學生用）
 }
 
 
