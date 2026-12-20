@@ -143,7 +143,8 @@ def normalize_semester(value):
 # 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、S-31｜共用程式
 # 功能 T-02、T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def course_term_key(course, admission_year=None):
-    """同一門課的辨識鍵：（年級, 學期, 正規化課名）；沒有年級或學期時回傳 None（無法判斷是否重複）。
+    """同一門課的辨識鍵：（年級, 學期, 正規化課名, 暑修／寒修）；沒有年級或學期時回傳 None（無法判斷是否重複）。
+    暑修、寒修和原本那次分開算（12-20 走查：成績單同一學期有原修 58 分和暑修 85 分，原本會互相蓋掉，及格變不及格）。
 
     成績紀錄的學年欄位有時存年級（1～5），有時存民國學年度，有入學年度時一律換成年級。
     """
@@ -153,7 +154,7 @@ def course_term_key(course, admission_year=None):
     semester = normalize_semester(course.semester)
     if year is None or not semester:
         return None
-    return (year, semester, normalize_course_name(course.course_name))
+    return (year, semester, normalize_course_name(course.course_name), course.makeup_season or None)
 
 
 # 功能 C-06、C-11、C-15、F-17、F-19、F-20、F-23、F-24、F-25、F-28、S-22、T-02｜共用程式

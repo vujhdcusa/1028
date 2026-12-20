@@ -267,6 +267,19 @@ def arrange(program, chapters):
 NUMBERS = "零一二三四五六七八九十"
 
 
+def renumber(chapters):
+    """拿掉沒有資料的章節後，同一項底下重新從 1 編號（2-1、2-3 → 2-1、2-2），印出來才不會像少了一章。"""
+    count, result = {}, []
+    for chapter in chapters:
+        group = chapter.get("group")
+        if group is None:
+            result.append(chapter)
+            continue
+        count[group] = count.get(group, 0) + 1
+        result.append({**chapter, "no": f"{group}-{count[group]}"})
+    return result
+
+
 def group_text(group):
     """「二、活動參與　40%」"""
     number = NUMBERS[group["no"]] if group["no"] <= 10 else str(group["no"])

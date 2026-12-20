@@ -83,9 +83,13 @@ def build(student, today=None, curriculum=None):
     courses, _ = check._confirmed_courses(student)
     passed_names = {normalize_course_name(c.course_name) for c in courses if c.acquisition_status == "passed"}
     by_term = {}
+    original = {check.course_term_key(c, admission)[:3] for c in courses
+                if not c.makeup_season and check.course_term_key(c, admission) is not None}
     no_semester = set()  # 有年級、沒標上下學期的成績（例如舊資料或辨識漏掉）
     for course in courses:
         key = check.course_term_key(course, admission)
+        if key is not None and key[3] and key[:3] in original:
+            continue  # 同一學期已有原修那一筆：暑修、寒修只用來判斷補過了沒，不再算一次修習學分
         if key is not None:
             by_term.setdefault((key[0], key[1]), []).append(course)
             continue

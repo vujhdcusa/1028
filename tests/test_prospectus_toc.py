@@ -240,3 +240,10 @@ def test_school_forms_are_on_every_step_not_only_in_the_fold():
     assert "{% for form in row.forms %}" in (root / "templates/student_workbench_list.html").read_text(encoding="utf-8")
     for name in ("student_targets.html", "partials/target_explorer.html"):
         assert "{% for form in school_form_links(program) %}" in (root / "templates" / name).read_text(encoding="utf-8")
+
+
+def test_chapters_are_renumbered_after_empty_ones_are_dropped():
+    """12-20 走查：沒資料的章節不印，剩下的要重新編號，不能印成 2-1、2-3、2-5。"""
+    left = [{"code": "resume", "group": None, "no": ""}, {"code": "03", "group": 1, "no": "1-1"},
+            {"code": "06", "group": 2, "no": "2-1"}, {"code": "07", "group": 2, "no": "2-3"}, {"code": "04", "group": 2, "no": "2-5"}]
+    assert [c["no"] for c in prospectus_toc.renumber(left)] == ["", "1-1", "2-1", "2-2", "2-3"]

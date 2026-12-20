@@ -1143,7 +1143,7 @@ def build_package_docx(student, program):
             filled.discard("02")
         # 簡章要的自傳、讀書計畫還沒寫：仍留一頁「請在此撰寫」，不能悄悄少一章
         filled |= {chapter["code"] for chapter in chapters if chapter.get("group") and chapter["code"] in ("04", "05")}
-        chapters = [chapter for chapter in chapters if chapter["code"] in filled]
+        chapters = prospectus_toc.renumber([chapter for chapter in chapters if chapter["code"] in filled])
         optional = {chapter["code"] for chapter in chapters if chapter.get("group") is None and chapter["code"] != "resume"}
         rows = prospectus_toc.outline(program, chapters)
         _grouped_toc(document, rows, layout)

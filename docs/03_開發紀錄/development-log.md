@@ -1,3 +1,16 @@
+## 2026-12-20 走查測試與四個修正（分支 `claude/p1220-walk-fix`）
+
+開發者：田心于（Claude 協助）。目標：用空白帳號從上傳成績單走到下載備審，並核對崑山、明新兩校附件；找到的問題一併修正。沒有資料庫遷移，沒有改共用樣式。
+
+- **暑修、寒修成績被蓋掉**：成績單同一學期有原修 58 分和暑修 85 分時，原本只留後面那筆，補及格了仍算不及格。現在分開存；學期預警不重複算修習學分。檔案：`app/services/graduation_check_service.py`、`app/routes/student.py`、`app/services/semester_warning.py`。以前存的不會自己恢復，要重新上傳並確認成績單。
+- **Word 備審章節跳號**：沒資料的章節不印，剩下的重新從 1 編號。檔案：`app/services/prospectus_toc.py`、`app/services/package_service.py`。A4 預覽會列出空章節，所以兩邊的編號可能不同。
+- **A4 預覽的成績單圖**：改接在最後一個年級後面一起分頁，不再把紙撐長。檔案：`app/templates/partials/portfolio_papers.html`、`app/static/js/journey-pagination.js`。
+- **深色區塊的按鈕看不清楚**：「存到我的雲端」「預覽 A4」改成淺色字。檔案：`app/static/css/student-v2/gap.css`。
+- 測試：`tests/test_course_duplicates.py`、`tests/test_prospectus_toc.py` 共新增 3 項。
+
+**驗證**：完整測試 4,770 項：4,755 項通過、15 項略過、0 項失敗。空白帳號上傳、確認、選校、寫自傳、送導師、退回、重送、確認、下載全部走通；崑山附件五、明新附表三填寫和下載正常；五種角色共開 328 頁沒有壞頁。AI 寫自傳這次沒有測。
+**下一步**：使用者 2026-12-20 同意提交並合併進 `main`，還沒推送。畫面字太多、備審頁太長等優化項目記在「未來完成」。
+
 ## 2026-12-20 各校報名限制、學校 Word 表變成範本（分支 `claude/p1220-apply-limit-word-template`）
 
 開發者：田心于（Claude 協助）。起因：12-18 說明的兩項沒有進 `main`，使用者要求從頭做完。沒有資料庫遷移，沒有改共用樣式。

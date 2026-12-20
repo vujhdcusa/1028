@@ -8,7 +8,8 @@
     const stack = firstPage.parentElement;
     const title = firstPage.querySelector('.pv-paper__title');
     const extras = Array.from(firstPage.querySelectorAll('[data-chapter-materials], [data-paper-note]'));
-    const years = Array.from(firstYears.children);
+    // 成績單掃描圖接在最後一個年級後面，和年級一起分頁；圖載入後高度改變會重新分頁
+    const years = [...firstYears.children, ...firstPage.querySelectorAll('[data-transcript-scans]')];
     const sheets = [{ paper: firstPage, content: firstYears }];
     const outline = stack.closest('.bio-paper-workspace, .teacher-portfolio-layout')
       ?.querySelector('#bio-outline, #teacher-portfolio-outline');

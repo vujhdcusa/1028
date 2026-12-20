@@ -1915,9 +1915,10 @@ def _course_grade(user, school_year, grade_level):
     return None
 
 def _same_term_course(user, fields):
-    """已確認的成績中，同一年級、同一學期、同一門課的那一筆；沒有年級或學期時不比對，回傳 None。"""
+    """已確認的成績中，同一年級、同一學期、同一門課的那一筆（暑修、寒修和原修是不同筆）；沒有年級或學期時不比對，回傳 None。"""
     probe = LearningCourseRecord(school_year=fields["school_year"], semester=fields["semester"],
-                                 grade_level=fields["grade_level"], course_name=fields["course_name"])
+                                 grade_level=fields["grade_level"], course_name=fields["course_name"],
+                                 makeup_season=fields["makeup_season"])
     profile = user.student_profile
     admission_year = profile.admission_year if profile else None
     key = graduation_check_service.course_term_key(probe, admission_year)

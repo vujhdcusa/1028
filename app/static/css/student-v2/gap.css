@@ -191,3 +191,7 @@ html[data-theme="dark"] .g2gap .sheet--ink .button--accent { background: var(--a
   .g2gap .readiness strong { font-size: 2.75rem; }
   .g2gap .readiness__note { max-width: none; margin: 0; text-align: left; line-height: 1.6; }
 }
+
+/* 12-20 走查：深色區塊裡的線條按鈕（存到我的雲端、預覽 A4）原本是深字配深底，看不清楚 */
+.sheet--ink .button--line { color: #f8f5ee; background: rgba(255, 255, 255, .16); }
+.sheet--ink .button--line:disabled { opacity: .75; }
