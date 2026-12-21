@@ -4,6 +4,7 @@
   從簡章抄出來，不是手打的。要加一條：到那支程式的 RULES 加一行再執行。
 - 管理員按「一鍵更新」時，scan() 用固定句型在新簡章裡找同樣的句子，不用 AI。自動找到的只給學生看原文，
   標明還沒有人核對，也不拿來判斷有沒有超過。
+- notes 是簡章沒有寫最多幾系、但寫了怎麼報的規定（例如北商進修部：2 系以上要分開報名繳費），只顯示、不算超過。
 - 只提醒、不擋：志願序是學生的規劃，不等於報名（指導老師：不能限制學生的選擇）。
 """
 import json
@@ -89,6 +90,10 @@ def for_program(program):
     for rule in data.get("limits") or ():
         if _matches(rule, program):
             found.append({"kind": "limit", "checked": True, "text": _limit_text(rule), **_source(rule)})
+    # 沒有上限、但規定了怎麼報（例如每系分開報名繳費）；只給學生看，over_limit() 不算
+    for rule in data.get("notes") or ():
+        if _matches(rule, program):
+            found.append({"kind": "limit", "checked": True, "text": rule["text"], **_source(rule)})
     return found or _generated(program)
 
 
