@@ -12,7 +12,8 @@
   .form-shots .form-shots__wide { width: 340px; }
   .form-shots img { display: block; width: 100%; height: 254px; object-fit: cover; object-position: top; background: #fff; border: 1px solid var(--line, #d8d2c4); }
   .form-shots .form-shots__wide img { height: auto; }
-  .form-shots figcaption { margin-top: 6px; font-size: .875rem; line-height: 1.5; }
+  .form-shots figcaption { margin-bottom: 6px; font-size: .875rem; line-height: 1.5; }
+  .form-shots figcaption b { display: block; font-size: 1rem; }
   /* 手機：五欄擠成一個字一行，改成一張表件一個區塊，欄名放在資料前面 */
   @media (max-width: 640px) {
     #required-admission-forms table, #required-admission-forms tbody, #required-admission-forms tr,
@@ -44,17 +45,17 @@
   <div class="form-shots" data-form-shots>
     {% for item in admission_forms["items"] %}
     {% for image in item.images or () %}
-    <figure><a href="{{ url_for('static', filename=image) }}" target="_blank" rel="noopener"><img src="{{ url_for('static', filename=image) }}" alt="{{ item.label }} 空白表第 {{ loop.index }} 頁" loading="lazy" width="180" height="254"></a><figcaption>{{ item.label }}{% if item.images|length > 1 %}（第 {{ loop.index }} 頁）{% endif %}</figcaption></figure>
+    <figure><figcaption><b>{{ "要填的空白表" if item.filled_by == "student" else "空白表" }}</b>{{ item.label }}{% if item.images|length > 1 %}（第 {{ loop.index }} 頁）{% endif %}</figcaption><a href="{{ url_for('static', filename=image) }}" target="_blank" rel="noopener"><img src="{{ url_for('static', filename=image) }}" alt="{{ item.label }} 空白表第 {{ loop.index }} 頁" loading="lazy" width="180" height="254"></a></figure>
     {% else %}
     {% if program and user is defined and user.role == "student" and can_preview_form(item) %}
     {% set shot = url_for('student.target_school_form_preview', program_id=program.id, number=loop.index) %}
-    <figure><a href="{{ shot }}" target="_blank" rel="noopener"><img src="{{ shot }}" alt="{{ item.label }} 空白表第 1 頁" loading="lazy" width="180" height="254" onerror="this.closest('figure').remove()"></a><figcaption>{{ item.label }}</figcaption></figure>
+    <figure><figcaption><b>{{ "要填的空白表" if item.filled_by == "student" else "空白表" }}</b>{{ item.label }}</figcaption><a href="{{ shot }}" target="_blank" rel="noopener"><img src="{{ shot }}" alt="{{ item.label }} 空白表第 1 頁" loading="lazy" width="180" height="254" onerror="this.closest('figure').remove()"></a></figure>
     {% endif %}
     {% endfor %}
     {% endfor %}
     {% set page_shot = prospectus_source(program) if program else {} %}
     {% if page_shot.image %}
-    <figure class="form-shots__wide"><a href="{{ prospectus_image_url(page_shot) }}" target="_blank" rel="noopener"><img src="{{ prospectus_image_url(page_shot) }}" alt="{{ program.school_name }}{{ program.department_name }} 簡章原文截圖" loading="lazy" width="340" height="254"></a><figcaption>{{ program.admission_year }} 學年度簡章原文{% if page_shot.printed_page %}（{{ page_shot.printed_page }}）{% endif %}</figcaption></figure>
+    <figure class="form-shots__wide"><figcaption><b>這所學校怎麼評分</b>{{ program.admission_year }} 學年度簡章原文{% if page_shot.printed_page %}（{{ page_shot.printed_page }}）{% endif %}</figcaption><a href="{{ prospectus_image_url(page_shot) }}" target="_blank" rel="noopener"><img src="{{ prospectus_image_url(page_shot) }}" alt="{{ program.school_name }}{{ program.department_name }} 簡章原文截圖" loading="lazy" width="340" height="254"></a></figure>
     {% endif %}
   </div>
   <p class="small muted">點圖可以看大圖。請用學校提供的原始表格填寫，不要自己重畫。{% if admission_forms.prospectus %}<a href="{{ admission_forms.prospectus }}" target="_blank" rel="noopener noreferrer">看簡章原文</a>{% endif %}{% if admission_forms.official_page %}｜<a href="{{ admission_forms.official_page }}" target="_blank" rel="noopener noreferrer">學校表件下載頁</a>{% endif %}</p>

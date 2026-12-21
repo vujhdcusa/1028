@@ -716,7 +716,7 @@ def confidence_of(program, dept_hit, item_hits, weight_hits, weights_match, hint
 
 
 TECH_BONUS_KEY = "_technical_bonus|116"
-KEEP_FIELDS = ("year_status", "checked_at", "latest_note", "last_year_published", "link_url")
+KEEP_FIELDS = ("must_know", "year_status", "checked_at", "latest_note", "last_year_published", "link_url")
 TECH_BONUS_URL = "https://www.jctv.ntut.edu.tw/downloads/116/enter/116enter_general.pdf"
 
 

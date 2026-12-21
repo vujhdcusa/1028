@@ -13,7 +13,8 @@ STATIC = ROOT / "app" / "static"
 FIELDS = {"school", "department", "pdf_url", "page", "printed_page", "image", "confidence", "weights_match", "note"}
 # 12-02：學年度查證（scripts/prospectus_year_status.py 寫入）；link_url 只有簡章放雲端硬碟或附件網址會變的才有
 YEAR_FIELDS = {"year_status", "checked_at", "latest_note"}
-OPTIONAL_FIELDS = {"link_url"}
+# must_know（12-21）：容易漏掉的規定，人工對照簡章截圖才寫，畫面直接顯示
+OPTIONAL_FIELDS = {"link_url", "must_know"}
 YEAR_STATUSES = {"latest", "current", "not_announced", "not_offered", "superseded"}
 
 
@@ -37,6 +38,10 @@ def test_every_entry_has_fixed_fields():
         assert entry["confidence"] in {"high", "medium", "low"}, key
         assert entry["weights_match"] in {True, False, None}, key
         assert isinstance(entry["printed_page"], str), key
+        if "must_know" in entry:      # 有提醒就一定要有簡章截圖可以對照
+            lines = entry["must_know"]
+            assert entry["image"] and isinstance(lines, list) and lines, key
+            assert all(isinstance(line, str) and line.strip() for line in lines), key
         if entry["page"] is None:
             assert entry["image"] is None and entry["note"], key  # 沒有頁碼一定要說明原因
         else:

@@ -155,3 +155,15 @@ def test_untouched_ai_draft_does_not_count_as_written(gap_app):
     assert "! 還沒" in item
     # 「還沒」的項目要帶到這個校系的自傳頁
     assert f"/student/autobiography?program_id={program_id}" in html
+
+
+def test_gap_page_shows_must_know_rules_only_when_prospectus_has_them(gap_app, monkeypatch):
+    """12-21 使用者：容易漏掉的規定（例如影本要蓋章）直接寫在畫面上；沒有人工核對過的學校不顯示。"""
+    from app.services import prospectus_scoring
+    _, program_id = _ids(gap_app)
+    client = _login(gap_app)
+    assert "data-must-know" not in client.get(f"/student/targets/{program_id}").get_data(as_text=True)
+
+    monkeypatch.setattr(prospectus_scoring, "bundled", lambda key: {"image": "img/x.webp", "must_know": ["影本要蓋章"]})
+    html = client.get(f"/student/targets/{program_id}").get_data(as_text=True)
+    assert "data-must-know" in html and "影本要蓋章" in html

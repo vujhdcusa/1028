@@ -52,7 +52,6 @@
       {% elif program.admission_category == "插大（轉學考）" and not program.items %}
       <p class="alert" role="status">這個插大校系只看筆試成績，不收備審資料，下面的準備度與備審目錄用不到。考試科目與報考資格請看 <a href="{{ url_for('student.matching') }}">推薦排序</a> 的卡片或簡章。</p>
       {% endif %}
-      <p>方塊越寬，佔分越多；裝得越滿，準備得越完整。點方塊看細節。</p>
     </div>
     <div class="readiness sv2-glass" data-tour="這裡整理你已確認的資料。" data-tour-order="1">
       {% if gap.readiness is not none %}
@@ -61,23 +60,29 @@
       {% else %}
       <span>此校系項目都需要自己準備文件</span>
       {% endif %}
-      <small class="readiness__note">依據：你已確認的上傳資料，對照本校系簡章配分（配分比例來自簡章，從 0% 起往上加）。<b>不代表錄取</b>，統測、面試、筆試不在內。</small>
+      <small class="readiness__note"><b>不代表錄取</b>，不含統測、面試、筆試。
+        {# 11-30 指導老師：要寫清楚分數依據；12-20 收進數字旁的「?」 #}
+        <details class="target-heading-help" data-info-tip data-no-tip style="display:inline-block">
+          <summary class="info-tip__btn" aria-label="準備度的依據" title="準備度的依據"><span aria-hidden="true">?</span></summary>
+          <div class="info-tip__body"><p>依據：你已確認的上傳資料，對照本校系簡章配分（配分比例來自簡章，從 0% 起往上加）。算式在下面的「配分與算法」。</p></div>
+        </details></small>
     </div>
   </header>
 
-  {{ readiness_explain(gap) }}
   {{ bonus_estimate(bonus) }}{# 12-02：技優甄審優待加分照簡章規則算，準備度不變、另外一行 #}
   {{ application_limit(program) }}
-  {{ total_scoring(program) }}
-  {{ official_scoring(program) }}{# 12-02：簡章官方配分＋頁碼＋截圖，放在準備度說明旁 #}
 
-  <nav class="gap-section-tools" aria-label="備審資料快速操作">
-    <button type="button" class="button button--small button--line" data-gap-fold hidden>全部收合</button>
-    <a class="button button--small button--line" href="#package-title">跳到下載區 ↓</a>
-    <a class="button button--small button--line" href="#gap-end">到頁尾 ↓</a>
-  </nav>
+  {# 12-20 使用者：畫面字太多。最上面只講一件事：配分最高、還沒補的那一項，一個主要按鈕 #}
+  {% set focus = gap["items"]|selectattr("id", "equalto", gap.priority_id)|first if gap.priority_id else none %}
+  {% if focus and focus.missing %}
+  <section class="gap-now" data-gap-now aria-label="現在先做">
+    <p><small>現在先做</small><b>補一筆{{ labels[focus.missing[0]] }}</b></p>
+    <a class="button" href="{{ add_links.get(focus.missing[0], url_for('student.portfolio_new', category=focus.missing[0], next=request.path)) }}">去新增</a>
+  </section>
+  {% endif %}
+
   <details class="gap-section" data-gap-section open>
-    <summary><h2 id="board-title">各評分項目準備情形</h2></summary>
+    <summary><h2 id="board-title">準備到哪了</h2></summary>
     <div class="gap-board" data-gap-board>
       {% for item in gap["items"] %}
       <button data-feature-id="student-gap-detail" type="button" class="vessel vessel--{{ item.status }}" aria-controls="detail-{{ loop.index }}" aria-expanded="false"
@@ -85,38 +90,67 @@
               data-priority="{{ 'true' if gap.priority_id == item.id else 'false' }}">
         <span class="vessel__weight">{{ item.weight }}<small>%</small></span>
         <span>
-          <span class="vessel__name">{{ item.name }}</span><br>
+          <span class="vessel__name" title="{{ item.name }}">{{ item.name.split("（")[0] }}</span><br>
           <span class="vessel__state">{{ status_text[item.status] }}{% if item.percent is not none %} · {{ item.percent }}%{% endif %}</span>
         </span>
       </button>
       {% endfor %}
     </div>
-    <p class="gap-legend">
-      <span style="--c: #a9d7cd;">已備齊</span><span style="--c: #f2d58f;">還差一點</span><span style="--c: transparent;">還沒有資料（虛線）</span><span style="--c: var(--paper-deep);">需自己準備的文件（斜線）</span>
-    </p>
 
     {% for item in gap["items"] %}
     <div class="gap-detail" id="detail-{{ loop.index }}" data-gap-detail>
       <div class="sheet__head">
-        <h3 class="serif">{{ item.name }}（佔 {{ item.weight }}%）</h3>
+        <h3 class="serif" title="{{ item.name }}">{{ item.name.split("（")[0] }}（佔 {{ item.weight }}%）</h3>
         <span class="tag {{ {'complete': 'tag--ok', 'partial': 'tag--warn', 'missing': 'tag--danger'}.get(item.status, '') }}">{{ status_text[item.status] }}</span>
       </div>
       {% if item.mapping_pending %}<p class="muted small">這個項目對應哪些資料，是依簡章名稱推論的，各校分則可能另有說明。</p>{% endif %}
       <ul class="piece-list">
         {% for key in item.have %}<li class="piece piece--have"><b>{{ labels[key] }}</b><small>已有 {{ item.counts[key] }} 筆</small></li>{% endfor %}
-        {% for key in item.missing %}<li class="piece piece--missing"><b>{{ labels[key] }}</b><a class="small" href="{{ add_links.get(key, url_for('student.portfolio_new', category=key, next=request.path)) }}">去新增 →</a></li>{% endfor %}
-        {% for key in item.documents %}<li class="piece piece--doc"><b>{{ labels[key] }}</b>{% if key == "autobiography" %}<a class="small" href="{{ url_for('student.autobiography', program_id=program.id) }}">{{ "看自傳草稿 →" if autobiography else "用小助手寫自傳 →" }}</a>{% elif key == "project" %}<a class="small" href="{{ url_for('student.portfolio_new', category='project') }}">新增專題作品 →</a>{% else %}<small>請依校系規定補附文件</small>{% endif %}</li>{% endfor %}
+        {% for key in item.missing %}<li class="piece piece--missing"><b>{{ labels[key] }}</b><a class="small" href="{{ add_links.get(key, url_for('student.portfolio_new', category=key, next=request.path)) }}">新增</a></li>{% endfor %}
+        {% for key in item.documents %}<li class="piece piece--doc"><b>{{ labels[key] }}</b>{% if key == "autobiography" %}<a class="small" href="{{ url_for('student.autobiography', program_id=program.id) }}">{{ "看草稿" if autobiography else "開始寫" }}</a>{% elif key == "project" %}<a class="small" href="{{ url_for('student.portfolio_new', category='project') }}">新增</a>{% else %}<small>自己準備</small>{% endif %}</li>{% endfor %}
       </ul>
     </div>
     {% endfor %}
   </details>
 
+  {# 配分、算法、出處收成一區；不是最新簡章時，標題旁一定看得到 #}
+  {% set scoring_source = prospectus_source(program) %}
+  {% if gap.readiness is not none or program.items %}
+  <details class="gap-section mt-1" data-gap-section data-gap-scoring>
+    <summary><h2>配分與算法{% if scoring_source and scoring_source.outdated %} <span class="tag tag--warn">{{ program.admission_year }} 學年度，不是最新</span>{% endif %}</h2></summary>
+    {{ readiness_explain(gap) }}
+    {{ official_scoring(program) }}{# 12-02：簡章官方配分＋頁碼＋截圖 #}
+  </details>
+  {% endif %}
+  {{ total_scoring(program) }}
+
+  {# 12-21 使用者：容易漏掉的規定直接寫出來。內容在 app/content/prospectus_scoring.json 的 must_know，沒有就不顯示 #}
+  {% if scoring_source and scoring_source.must_know %}
+  <div class="gap-mustknow" data-must-know data-no-tip role="note">
+    <b>交件前注意</b>
+    <ul>{% for line in scoring_source.must_know %}<li>{{ line }}</li>{% endfor %}</ul>
+    <a class="small" href="{{ prospectus_image_url(scoring_source) if scoring_source.image else scoring_source.link }}" target="_blank" rel="noopener">看簡章原文{% if scoring_source.printed_page %}（{{ scoring_source.printed_page }}）{% endif %}</a>
+  </div>
+  {% endif %}
+
   {% set school_tips %}{% include "partials/portfolio_tips.html" %}{% endset %}
   {# 12-12：指定表件原本只在北商的準備建議裡出現；別的學校有指定表件時自己成一區 #}
   {% if admission_forms and 'id="required-admission-forms"' not in school_tips %}
   <details class="gap-section mt-1" data-gap-section open>
-    <summary><h2>簡章指定表件</h2></summary>
-    {% include "partials/required_forms_table.html" %}
+    <summary><h2>學校指定的表</h2></summary>
+    {% set online_forms = online_school_forms(program) %}
+    <ul class="gap-forms">
+      {% for item in admission_forms["items"] %}
+      <li><b>{{ item.label }}</b><span class="tag{{ ' tag--warn' if item.is_required }}">{{ "必繳" if item.is_required else "選繳" }}</span>
+        {% if item.filled_by != "student" %}<small>{{ item.filled_by_label }}</small>
+        {% elif loop.index in online_forms %}<a class="button button--small" href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=loop.index) }}">線上填</a>
+        {% elif item.url %}<a class="button button--small button--line" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">下載空白表</a>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <details class="gap-section gap-section--nested" data-gap-section>
+      <summary>看空白表、頁碼和簡章原文</summary>
+      {% include "partials/required_forms_table.html" %}
+    </details>
   </details>
   {% endif %}
   {# 12-12 指導老師：先知道要繳哪些檔案，再看有沒有指定格式 #}
@@ -127,7 +161,7 @@
       <thead><tr><th scope="col">文件</th><th scope="col">必繳／選繳</th><th scope="col">簡章頁碼</th></tr></thead>
       <tbody>{% for item in required_documents %}<tr><th scope="row" style="text-align:left">{{ item.label }}{% if item.note %}<br><small class="muted">{{ item.note }}</small>{% endif %}</th><td>{{ "必繳" if item.is_required else "選繳" }}</td><td>{{ item.page_label or "—" }}</td></tr>{% endfor %}</tbody>
     </table></div>
-    <p class="small muted">這些文件簡章沒有指定格式，用系統產生的備審版型即可；上面「簡章指定表件」一定要用學校的表。</p>
+    <p class="small muted">這些文件簡章沒有指定格式，用系統產生的備審版型即可；上面「學校指定的表」一定要用學校的表。</p>
   </details>
   {% endif %}
   {% if school_tips|trim %}
@@ -139,7 +173,7 @@
 
   <div class="split mt-1">
     <details class="sheet gap-section" data-gap-section>
-      <summary><h2 id="toc-title">這個校系的備審目錄</h2></summary>
+      <summary><h2 id="toc-title">備審目錄</h2></summary>
       <div class="muted small mb-1" data-no-tip>{% set grouped = chapters|selectattr("group")|list|length > 0 %}{{ "照這個校系簡章的項目排，和下載的備審同一個順序。" if grouped else toc_suggested }}
         {# 12-02 使用者：右邊原本的長條會被看成完成進度，說明寫進「?」 #}
         <details class="target-heading-help" data-info-tip style="display:inline-block">
@@ -221,22 +255,35 @@
         {% endif %}
       </details>
 
-      <div class="gap-finish-links"><a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">← 回預覽 A4</a> <a data-feature-id="student-gap-word" class="button {{ 'button--accent' if review and review.status == 'confirmed' else 'button--line' }}" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word 備審</a> {# 12-01 深度實測第 10 項、12-02 走查 S2-16：打包 ZIP 只留這一個入口，不放進折疊 #}<a data-feature-id="student-gap-zip" data-package-zip class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">打包 ZIP</a></div>
       {# 2026-12-14 使用者決定：學校指定的表由學生拿官方原檔自己填、存在自己的 Google 雲端；系統不收填好的表。
          程式在 app/routes/google_docs.py 的 save_package()。 #}
       {% set my_drive = package_drive_panel() %}
-      <div class="sheet sheet--ink mt-1" id="package-to-my-drive" data-package-to-my-drive data-no-tip>
+      <section class="gap-take" aria-labelledby="gap-take-title">
+        <h2 id="gap-take-title">帶走備審</h2>
         {% if my_drive.message %}<p class="{{ 'notice' if my_drive.message[0] == 'ok' else 'notice notice--warn' }}" role="status">{{ my_drive.message[1] }}</p>{% endif %}
-        <form method="post" action="{{ url_for('google_docs.save_package', program_id=program.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="button button--line" type="submit"{% if not my_drive.configured %} disabled title="Google 尚未設定"{% endif %}>存到我的雲端</button>
-        </form>
-        <p class="small mt-1">放進<b>你自己的 Google 雲端硬碟</b>：備審 Word{% if admission_forms %}、學校指定表件的空白原表{% endif %}。第一次按要用自己的 Google 帳號同意。</p>
-        <p class="small muted">學校的表在自己的雲端填，<b>填好的表不用傳回系統</b>；身分證字號、家庭狀況這類欄位系統不存，老師和 AI 都看不到。</p>
-        {% if not my_drive.configured %}<p class="small muted">這個網站還沒設定 Google，暫時不能用；可以先用「打包 ZIP」下載。</p>{% endif %}
-      </div>
+        <div class="gap-finish-links">
+          <a data-feature-id="student-gap-word" class="button {{ 'button--accent' if review and review.status == 'confirmed' else 'button--line' }}" href="{{ url_for('student.target_package', program_id=program.id) }}">下載 Word 備審</a>
+          {# 12-01 深度實測第 10 項、12-02 走查 S2-16：打包 ZIP 只留這一個入口，不放進折疊 #}
+          <a data-feature-id="student-gap-zip" data-package-zip class="button button--line" href="{{ url_for('student.target_package_zip', program_id=program.id) }}">打包 ZIP</a>
+          <a class="button button--line" href="{{ url_for('student.portfolio_view', program_id=program.id) }}">預覽 A4</a>
+          <div class="gap-drive" id="package-to-my-drive" data-package-to-my-drive data-no-tip>
+            <form method="post" action="{{ url_for('google_docs.save_package', program_id=program.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button button--line" type="submit"{% if not my_drive.configured %} disabled title="Google 尚未設定"{% endif %}>存到我的雲端</button>
+            </form>
+            <details class="target-heading-help" data-info-tip>
+              <summary class="info-tip__btn" aria-label="存到我的雲端是什麼" title="存到我的雲端是什麼"><span aria-hidden="true">?</span></summary>
+              <div class="info-tip__body">
+                <p>放進<b>你自己的 Google 雲端硬碟</b>：備審 Word{% if admission_forms %}、學校指定表件的空白原表{% endif %}。第一次按要用自己的 Google 帳號同意。</p>
+                <p>學校的表在自己的雲端填，<b>填好的表不用傳回系統</b>；身分證字號、家庭狀況這類欄位系統不存，老師和 AI 都看不到。</p>
+                {% if not my_drive.configured %}<p>這個網站還沒設定 Google，暫時不能用；可以先用「打包 ZIP」下載。</p>{% endif %}
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
       <details class="sheet sheet--ink gap-section" id="package-title" data-gap-section{% if request.args.get("mailed") %} open{% endif %}>
-        <summary data-tour="在這裡查看下載前檢查清單。" data-tour-order="3"><h2>產出備審資料</h2></summary>
+        <summary data-tour="在這裡查看下載前檢查清單。" data-tour-order="3"><h2>下載前檢查</h2></summary>
         <p class="small mb-1">依上面的目錄順序產出 Word，可以再編輯後列印。{% if not review or review.status != "confirmed" %}還沒經導師確認，文件上會註明。{% endif %}</p>
         <ul data-tour="下載前看一下還有哪幾項沒完成。" data-tour-order="3" class="download-checklist" aria-label="下載前檢查清單">
           {% for item in download_checklist %}
@@ -276,7 +323,9 @@
       </details>
     </aside>
   </div>
-  <div id="gap-end" tabindex="-1"></div>
+  <div id="gap-end" class="gap-section-tools" tabindex="-1">
+    <button type="button" class="button button--small button--quiet" data-gap-fold hidden>全部收合</button>
+  </div>
 </div>
 <script src="{{ url_for('static', filename='js/student-v2/gap.js') }}" defer></script>
 {% if workbench %}<div class="page wb-next-page">{{ workbench_next(workbench) }}</div>{% endif %}

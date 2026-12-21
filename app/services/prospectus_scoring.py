@@ -3,7 +3,8 @@
 對照檔 app/content/prospectus_scoring.json 由資料代理產生，格式：
     {"<program_code>|<admission_year>": {"school": ..., "department": ..., "pdf_url": ..., "page": 64,
       "printed_page": "第62頁", "image": "img/prospectus/<code>_<year>.webp",
-      "confidence": "high", "weights_match": true, "note": ""}}
+      "confidence": "high", "weights_match": true, "note": "",
+      "must_know": ["容易漏掉的規定"]}}        ← 12-21 選填，人工對照 image 那張截圖的原文才寫，畫面會直接顯示
 配分數字本身一律從資料庫 admission_rule_items 讀；這個檔只提供「出處」（第幾頁、截圖、和簡章對不對得上）。
 檔案不存在、格式壞掉或沒有那個校系，都回傳空 dict，畫面改顯示「截圖整理中」。
 """
