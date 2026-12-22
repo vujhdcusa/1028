@@ -107,7 +107,7 @@
     </select>
   </label>
 </div>
-<label class="field">{% if fixed_project %}作品簡介 <small>介紹作品做了什麼、解決什麼問題。</small>{% else %}<span data-cat-text="desc">{{ ct.desc }}</span> <small data-cat-text="desc_hint">{{ ct.desc_hint }}</small>{% endif %}<textarea name="description">{{ (v.description if v.description is defined else v.get('description', '')) or '' }}</textarea></label>
+<label class="field">{% if fixed_project %}作品簡介 <small>介紹作品做了什麼、解決什麼問題。</small>{% else %}<span data-cat-text="desc">{{ ct.desc }}</span> <small data-cat-text="desc_hint">{{ ct.desc_hint }}</small>{% endif %}<textarea name="description" maxlength="5000">{{ (v.description if v.description is defined else v.get('description', '')) or '' }}</textarea></label>
 {% if not fixed_project %}
 {# 新增時就能附上檔案（競賽的獎狀等）；不放也可以 #}
 {% from "partials/files.html" import upload_field with context %}

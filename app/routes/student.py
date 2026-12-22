@@ -2216,6 +2216,7 @@ def learning_profile_document_confirm(document_id):
     return redirect(next_path or _profile_page_url(document.document_type))
 
 
+DESCRIPTION_LIMIT = 5000  # 12-22：經歷內容欄（活動內容、服務內容、作品簡介）的字數上限
 DUPLICATE_SUBMIT_SECONDS = 10  # 12-02 夜：新增經歷重複送出的判斷時間
 
 
@@ -2263,12 +2264,16 @@ def _record_form_values(user):
     if story["domain_tags"]:
         tags = [tag for tag in re.split(r"[、,，;；/\s]+", story["domain_tags"]) if tag]
         story["domain_tags"] = "、".join(dict.fromkeys(tags))[:200] or None
+    # 12-22 賴皮玩法測試：說明欄以前沒有字數上限，塞 200 萬字會讓經歷清單變成 6 MB
+    description = request.form.get("description", "").strip()
+    if len(description) > DESCRIPTION_LIMIT:
+        raise ValueError(f"內容最多 {DESCRIPTION_LIMIT} 字，請寫短一點")
     return {
         "title": title,
         "category": category,
         "school_year": school_year,
         "semester": semester,
-        "description": request.form.get("description", "").strip(),
+        "description": description,
         **story,
     }
 
@@ -2858,6 +2863,9 @@ def portfolio_delete(portfolio_id):
 @role_required("student")
 def portfolio_submit(portfolio_id):
     portfolio = owned_portfolio(portfolio_id, get_current_user())
+    # 12-22 賴皮玩法測試：上一版還沒人看就不再多開一版（以前連送 50 次會產生 50 個送審版本）
+    if portfolio.submissions and portfolio.submissions[-1].status == "submitted":
+        return redirect(_portfolio_list_url(portfolio.category))
     submission = create_submission_snapshot(portfolio, get_current_user())
     # 送件狀態記在 submission；不能把草稿送出誤視為學生已確認。
     db.session.add(submission)

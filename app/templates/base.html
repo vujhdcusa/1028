@@ -57,6 +57,9 @@
     {% if staff_v2 %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student-v2/staff.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-topbar-fade.css') }}">{# 12-02 頂端列和學生端一樣透明漸變 #}{% endif %}
+    {# 12-22：側欄排列的樣式要在畫面畫出來之前載入（原本在 partials/nav_edit.html 中段才載，慢的時候側欄會先破圖） #}
+    {% if staff_v2 or student_shell %}<link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/nav-edit.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/nav-sort.css') }}">{% endif %}
     {% if student_shell %}<link rel="stylesheet" href="{{ url_for('static', filename='css/staff-shell.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/student-sidebar.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/student-keyboard-safe.css') }}">{% endif %}

@@ -8,8 +8,7 @@
 {# 11-29 鉛筆功能：自己排側欄、改名稱（全體使用者）；學生另有手機底部列、「我的檔案」泡泡。排法存資料庫（POST /nav-prefs）。
    拖曳把手或用上下鍵、上下箭頭鈕都能排；首頁與我的檔案鎖住不能收起來。程式在 js/layout-v3/nav-edit.js。 #}
 {% set m = nav_edit_model(groups_full, nav_prefs) %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/nav-edit.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/layout-v3/nav-sort.css') }}">
+{# 12-22：nav-edit.css、nav-sort.css 搬到 base.html 最前面載入。放在這裡時，網路慢會先看到沒樣式的選單（使用者回報「左邊會破圖一兩秒」）。 #}
 <dialog id="nav-edit" class="nav-edit" aria-labelledby="nav-edit-title" data-url="{{ url_for('student.nav_prefs_save') }}" data-csrf="{{ csrf_token() }}">
   <div class="nav-edit__box">
     <header class="nav-edit__head">
