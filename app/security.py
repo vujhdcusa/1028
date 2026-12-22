@@ -1,5 +1,6 @@
 # 集中放置請求驗證與安全控制，供網頁路由及應用設定呼叫。
 from pathlib import Path
+import hmac
 import re
 from secrets import token_urlsafe
 
@@ -35,6 +36,10 @@ def init_security(app):
         # 自傳自動儲存送的是 JSON，權杖放在 X-CSRFToken 標頭（別的網站無法自訂這個標頭）；
         # 以前只看表單欄位，自動儲存在瀏覽器裡一律 400（2026-11-25 測試報告 T01 發現）
         token = request.form.get("csrf_token") or request.headers.get("X-CSRFToken")
-        if request.method == "POST" and token != session.get("csrf_token"):
+        # 12-22 攻擊測試：以前兩邊都沒有權杖（None 等於 None）會放行，別的網站可以直接送出登入表單。
+        # 現在兩邊都要有、而且一樣才過；會改資料的方法都檢查，不只 POST。
+        expected = session.get("csrf_token")
+        if request.method in ("POST", "PUT", "PATCH", "DELETE") and not (
+                token and expected and hmac.compare_digest(token.encode(), expected.encode())):
             abort(400, description="Invalid CSRF token")
         return None

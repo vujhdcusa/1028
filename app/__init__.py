@@ -1,5 +1,6 @@
 import click
-from flask import Flask, session
+from flask import Flask, has_request_context, request, session
+from flask.sessions import SecureCookieSessionInterface
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import Config
@@ -7,8 +8,18 @@ from app.extensions import db, migrate
 from app.security import init_security
 
 
+class _SecureOnHttps(SecureCookieSessionInterface):
+    """登入 cookie：這次連線是 https（含經 ngrok／Cloudflare 通道進來的）就加上 Secure，
+    瀏覽器之後不會用沒加密的連線送出它。本機 http://localhost 照舊，不用另外設定。
+    （12-22 攻擊測試：公開站走 https，cookie 卻沒有 Secure）"""
+
+    def get_cookie_secure(self, app):
+        return bool(app.config["SESSION_COOKIE_SECURE"] or (has_request_context() and request.is_secure))
+
+
 def create_app(config_overrides=None):
     app = Flask(__name__)
+    app.session_interface = _SecureOnHttps()
     from app.services.autobiography_service import fact_brief
     app.add_template_filter(fact_brief, "fact_brief")  # 自傳素材卡片只顯示短版（11-26）
     from app.services import autobiography_style
@@ -369,6 +380,8 @@ def create_app(config_overrides=None):
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if request.is_secure:  # 12-22：走 https 時要瀏覽器之後都用 https 連這個網址
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         # 12-01：登入後的頁面不讓瀏覽器留存，登出後按「上一頁」才不會看到上一位的畫面。
         # 只管網頁與資料回應；樣式、圖片等靜態檔照常留存。已經自己設定的頁面不覆蓋。
         if session.get("user_id") and response.mimetype in ("text/html", "application/json"):

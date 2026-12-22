@@ -396,7 +396,9 @@ def generate_json(prompt, schema, documents=(), known=(), callers=None, feature=
     callers = callers or CALLERS
     parts = [prompt]
     for index, path in enumerate(documents, start=1):
-        parts.append(f"\n\n文件 {index} 內容（已轉成文字並去識別化）：\n{document_text(path)}")
+        from app.services import ai_privacy  # 這裡才匯入：ai_privacy 會用到資料表
+        parts.append(f"\n\n文件 {index} 內容（已轉成文字並去識別化）：\n"
+                     f"{ai_privacy.outbound_document(document_text(path), known)}")
     text = redact("".join(parts), known)
     reasons = []
     for name in order():
