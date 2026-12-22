@@ -19,8 +19,8 @@ PUBLIC_PAGES = {
     # 下面兩頁沒登入時只會顯示「此功能目前未開放」
     "/account/two-factor", "/account/password",
 }
-# 規則 3 目前已知還沒做到的網址。修正在分支 claude/p1222-attack-fix（dfe7c9b1），合併後把這一行清空。
-POST_WITHOUT_TOKEN_GAPS = {"/login"}
+# 規則 3 還沒做到的網址名單。12-22 攻擊修正合併後已清空；之後不應該再有東西加進來。
+POST_WITHOUT_TOKEN_GAPS = set()
 APP_DIR = Path(__file__).resolve().parents[1] / "app"
 
 

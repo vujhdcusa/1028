@@ -9,7 +9,6 @@
 #   C-01 修改密碼（/account/password）
 #   C-02 備用信箱驗證（/account/backup-email/verify/<token>）
 # 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
-import time
 
 from flask import Blueprint, current_app, redirect, render_template, request, session, url_for
 
@@ -29,9 +28,22 @@ def _closed_by_switch():
         return feature_switches.closed_response("password_change")
     return None
 
-FAILURES = "password_change_failures"
-LOCKED_UNTIL = "password_change_locked_until"
 MAX_FAILURES = 5
+FAILED_ACTION = "user.password_change_failed"
+DONE_ACTIONS = ("user.password_change", "user.password_set")
+
+
+def _recent_failures(user):
+    """這個帳號 15 分鐘內打錯幾次「目前的密碼」（上一次改成功之後才算）。
+    12-22 攻擊測試：次數原本記在瀏覽器的 cookie，重放舊 cookie 就歸零；改記在資料庫的操作紀錄。"""
+    from datetime import datetime, timedelta, timezone
+    since = datetime.now(timezone.utc) - timedelta(minutes=15)
+    rows = AuditLog.query.filter(AuditLog.user_id == user.id, AuditLog.created_at >= since,
+                                 AuditLog.action.in_((FAILED_ACTION,) + DONE_ACTIONS))
+    count = 0
+    for row in rows.order_by(AuditLog.created_at.asc(), AuditLog.id.asc()):
+        count = count + 1 if row.action == FAILED_ACTION else 0
+    return count
 
 
 # 12-02 多人同時使用測試：展示站的示範帳號密碼公開、很多人同時在用。任何一位觀眾改掉密碼，
@@ -49,8 +61,9 @@ def _shared_demo_account(user):
 
 def _next_url(user):
     """「之後再說」與設定完成後要去的地方：歡迎頁帶來的站內路徑，不然回自己的首頁。"""
-    target = request.values.get("next", "")
-    if target.startswith("/") and not target.startswith("//") and "\\" not in target:
+    from app.services.flow import safe_next
+    target = safe_next(request.values.get("next"))  # 12-22：和登入頁用同一個檢查（原本自己寫的擋不住夾 Tab 字元的站外網址）
+    if target:
         return target
     return url_for({"student": "main.student_dashboard", "teacher": "main.teacher_dashboard",
                     "staff": "main.staff_dashboard"}.get(user.role, "main.admin_dashboard"))
@@ -116,8 +129,7 @@ def password_page():
 @role_required("student", "teacher", "staff", "admin")
 def password_change():
     user = get_current_user()
-    until = session.get(LOCKED_UNTIL)
-    if until and until > time.time():
+    if _recent_failures(user) >= MAX_FAILURES:
         return _render(user, 429, error="目前密碼輸入錯太多次，請 15 分鐘後再試。")
     if _shared_demo_account(user):
         return _render(user, 403, error=SHARED_DEMO_MESSAGE)
@@ -126,13 +138,9 @@ def password_change():
     confirm = request.form.get("confirm_password", "")
     # 2026-11-29：只用學校 Google 登入、從沒設過系統密碼的人（密碼是亂碼），不用輸入目前密碼就能設備用密碼
     if not user.password_unset and not user.check_password(current):
-        failures = session.get(FAILURES, 0) + 1
-        session[FAILURES] = failures
-        if failures >= MAX_FAILURES:
-            session[LOCKED_UNTIL] = time.time() + 15 * 60
-            session[FAILURES] = 0
+        db.session.add(AuditLog(user_id=user.id, action=FAILED_ACTION, ip_address=request.remote_addr))
+        db.session.commit()
         return _render(user, 400, error="目前的密碼不正確。")
-    session.pop(FAILURES, None)
     problems = password_policy.check(new, user)
     if new != confirm:
         problems.append("兩次輸入的新密碼不一樣。")
