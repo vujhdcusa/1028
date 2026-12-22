@@ -58,3 +58,6 @@
 }
 
 .ai-wait [data-ai-live].is-quiet { color: var(--color-warning, #d9a441); }
+
+/* 12-22：正在寫的那一段（還沒回報，所以不是實心） */
+.ai-wait__paras div.is-writing i { height: 0; background: none; border-top: .4rem dashed var(--ok, #1f8a7a); border-radius: 0; opacity: .55; }

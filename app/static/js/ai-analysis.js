@@ -65,16 +65,23 @@
       add(li, "i", "");
       add(li, "span", stage.label + (stage.detail ? "（" + stage.detail + "）" : ""));
       add(li, "time", stage.state === "todo" ? "" : (stage.state === "now" ? "已 " : "") + seconds(stage.seconds));
-      if (stage.key === "writing" && stage.state !== "todo" && (data.outline.length || data.paragraphs.length)) {
+      // 12-22：格子只照伺服器回報的段落畫（AI 寫幾段就幾格）。原本先照學校章節預畫 8 格，
+      // 但 AI 自己決定寫幾段、標題也自己取，寫完時後面幾格沒亮，看起來像沒寫完。
+      if (stage.key === "writing" && stage.state !== "todo") {
         var grid = add(li, "div", "");
         grid.className = "ai-wait__paras";
-        var count = Math.max(data.outline.length, data.paragraphs.length);
-        for (var index = 0; index < count; index++) {
-          var got = data.paragraphs[index];
+        data.paragraphs.forEach(function (got, index) {
           var cell = add(grid, "div", "");
-          add(cell, "span", got ? got.title + " · " + got.chars + " 字" : (data.outline[index] || "第 " + (index + 1) + " 段"));
+          add(cell, "span", "第 " + (index + 1) + " 段　" + got.title + " · " + got.chars + " 字");
           add(cell, "i", "");
-          if (got) { cell.className = "is-filled"; cell.title = got.at + " 伺服器回報"; }
+          cell.className = "is-filled";
+          cell.title = got.at + " 伺服器回報";
+        });
+        if (stage.state === "now") {   // 還在寫：多一格「正在寫」，寫完那一段才會變成上面的實心格
+          var next = add(grid, "div", "");
+          add(next, "span", "正在寫第 " + (data.paragraphs.length + 1) + " 段…");
+          add(next, "i", "");
+          next.className = "is-writing";
         }
       }
     });

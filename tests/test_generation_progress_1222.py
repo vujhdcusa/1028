@@ -239,7 +239,9 @@ def test_dialog_polls_the_server_and_does_not_claim_fake_progress(app):
     js = (ROOT / "app/static/js/ai-analysis.js").read_text(encoding="utf-8")
     assert "progress_token" in js and "fetch(" in js and "已看 " not in js
     # 段落格子只在伺服器回報的 paragraphs 裡有那一段時才亮
-    assert "data.paragraphs[index]" in js and "is-filled" in js
+    assert "data.paragraphs.forEach" in js and "is-filled" in js
+    # 不照預定章節先畫空格（AI 寫幾段就幾格），寫完不會留下沒亮的格子
+    assert "data.outline" not in js and "is-writing" in js
     # AI 停住時照實說，不假裝還在跑
     assert "沒有送新的字" in js
 

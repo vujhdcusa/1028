@@ -1,3 +1,19 @@
+## 2026-12-22 等待畫面改成「AI 寫幾段就幾格」；手機工具列「退出」不再被切掉（分支 `claude/p1222-wait-card`，還沒提交）
+
+- 開發者：111534105（Claude 協助）
+- 目標：（一）展示站實測時發現等待畫面先照學校章節畫 8 格，AI 實際只寫 5 段，寫完時後面幾格沒亮，看起來像沒寫完。（二）自傳 A4 頁在手機 375px 寬時工具列超出 26px，「退出」被切掉。
+- 改法：
+  - `app/static/js/ai-analysis.js`：格子只照伺服器回報的段落畫，每格寫「第 N 段　標題 · 字數」；還在寫的時候多一格虛線的「正在寫第 N 段…」。不再用預定的章節清單畫空格。
+  - `app/static/css/ai-analysis.css`：加「正在寫」那格的虛線樣式。
+  - `app/static/js/bio-fusion5.js`、`app/static/css/autobiography-scroll.css`：工具列縮排多一步 `f5-top--tightest`，其他步驟都用完還放不下才會套用，把間距和按鈕左右留白收到最小。
+  - `app/templates/partials/ai_analysis.html`、`app/templates/student_autobiography.html`：只換版本字串。
+  - `tests/test_generation_progress_1222.py`：斷言改成檢查「不照預定章節畫空格」。
+- 驗證結果：
+  - 5099 測試站接真的本機 AI：第 10 秒顯示「第 1 段 學習動機 · 66 字」＋「正在寫第 2 段…」；29 秒寫完，6 格全亮（6 段），沒有沒亮的格子。截圖在 `D:\democase\cache\variants\等待卡_寫幾段就幾格_真的AI.jpg`。
+  - 工具列：375px 超出 26px → 0，「退出」右緣在 373px；768px、1366px 沒有套用新的一步，超出都是 0。**360px 還超出 10px，沒修。**
+  - 會檢查自傳頁、工具列、等待視窗的 9 個測試檔：124 項通過。完整測試沒有重跑（這次只動畫面的檔）。
+- 下一步：等使用者同意後提交、合併進 `main`、重開展示站才會生效。動到組員 111534107 維修中的自傳檔（`bio-fusion5.js`、`autobiography-scroll.css`、`student_autobiography.html`），要轉告。
+
 ## 2026-12-22 用真的本機 AI 實測等待畫面；自傳 A4 的大小控制改成三種寬度都能調（分支 `claude/p1222-wait-card`）
 
 - 開發者：111534105（Claude 協助）

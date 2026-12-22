@@ -6,7 +6,7 @@
    ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
    ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# F4：按下「請 AI 寫草稿」後的「AI 分析中」視窗。名單來自 build_facts，只放名稱與筆數，只有學生本人看得到。 #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/ai-analysis.css', v='progress-1222b') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ai-analysis.css', v='progress-1222c') }}">
 <script type="application/json" id="ai-analysis-data">{{ ai_modal|tojson }}</script>
 <dialog class="ai-dialog" data-ai-analysis-dialog aria-labelledby="ai-dialog-title" aria-describedby="ai-dialog-note">
   <div class="ai-dialog__head">
@@ -33,4 +33,4 @@
   </details>
   <button type="button" class="button button--line ai-dialog__close" data-ai-close hidden>關閉</button>
 </dialog>
-<script src="{{ url_for('static', filename='js/ai-analysis.js', v='progress-1222b') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ai-analysis.js', v='progress-1222c') }}" defer></script>
