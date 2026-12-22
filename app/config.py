@@ -5,6 +5,31 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def _local_secret_key():
+    """沒設 SECRET_KEY 時（本機開發、展示站）用的簽章金鑰。
+
+    12-22 攻擊測試：以前退回固定字串 dev-secret-key，任何人都能用它偽造登入 cookie 直接進管理後台。
+    改成第一次啟動時產生一把隨機金鑰存在 instance/secret_key（不進版本庫），重開沿用，已登入的人不會被登出。
+    自動化測試不寫檔，每次用一把臨時的。
+    """
+    import secrets
+    import sys
+    from pathlib import Path
+    if "pytest" in sys.modules:
+        return secrets.token_hex(32)
+    path = Path(__file__).resolve().parent.parent / "instance" / "secret_key"
+    try:
+        saved = path.read_text(encoding="utf-8").strip() if path.exists() else ""
+        if len(saved) >= 32:
+            return saved
+        path.parent.mkdir(parents=True, exist_ok=True)
+        saved = secrets.token_hex(32)
+        path.write_text(saved, encoding="utf-8")
+        return saved
+    except OSError:  # 資料夾不能寫：這次啟動用臨時金鑰，重開後大家要重新登入
+        return secrets.token_hex(32)
+
+
 class Config:
     FLASK_ENV = os.getenv("FLASK_ENV", "development")
     SECRET_KEY = os.getenv("SECRET_KEY")
@@ -22,7 +47,7 @@ class Config:
     if not SECRET_KEY:
         if FLASK_ENV == "production":
             raise ValueError("SECRET_KEY must be set in production environment!")
-        SECRET_KEY = "dev-secret-key"
+        SECRET_KEY = _local_secret_key()
 
     DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
     DB_PORT = os.getenv("DB_PORT", "3306")

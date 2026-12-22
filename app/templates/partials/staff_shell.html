@@ -193,6 +193,9 @@
     <button type="button" class="sidebar__collapse" data-sidebar-collapse aria-pressed="false" title="收合側欄">{{ sicon("collapse") }}<span class="sidebar__text">收合側欄</span></button>
   </div>
 </aside>
+{# 12-22：側欄各大類的開合，在畫面畫出來之前就照上次的狀態套好（規則和 js/staff-shell.js 一樣：有目前頁面的大類一律展開）。
+   原本等 staff-shell.js 載完才套，網路慢時會先全部展開、一兩秒後才縮回去。 #}
+<script>(function () { try { var saved = JSON.parse(localStorage.getItem("staff-sidebar-groups") || "{}") || {}; document.querySelectorAll("#staff-sidebar .sidebar__group").forEach(function (g) { var t = g.querySelector(".sidebar__group-title"); if (t && saved[g.getAttribute("data-sidebar-group")] === false && !g.querySelector('[aria-current="page"]')) t.setAttribute("aria-expanded", "false"); }); } catch (e) {} })();</script>
 {% include "partials/nav_edit.html" %}<script src="{{ url_for('static', filename='js/layout-v3/sidebar-sort.js') }}" defer></script>
 {# 側欄與內容區之間的分隔線（W9）：滑鼠拖拉、雙擊恢復預設、Tab 聚焦後左右方向鍵調整；收合與手機抽屜不顯示（由 CSS 控制） #}
 <div class="sidebar-resizer" data-sidebar-resizer role="separator" aria-orientation="vertical" aria-label="調整側欄寬度（左右方向鍵微調，連點兩下恢復預設）" aria-controls="staff-sidebar" aria-valuemin="208" aria-valuemax="480" aria-valuenow="256" tabindex="0" title="拖拉調整側欄寬度，連點兩下恢復預設"></div>

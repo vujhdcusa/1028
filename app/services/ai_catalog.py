@@ -207,10 +207,6 @@ def grouped():
     return [(code, label, [i for i in ITEMS if i["group"] == code]) for code, label in GROUPS]
 
 
-def all_modules():
-    return {path for item in ITEMS for path in item["modules"]}
-
-
 def all_calls():
     """清單裡登記的呼叫點（檔案:函式名稱）。"""
     return {call for item in ITEMS for call in item["calls"]}

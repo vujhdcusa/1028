@@ -2216,6 +2216,7 @@ def learning_profile_document_confirm(document_id):
     return redirect(next_path or _profile_page_url(document.document_type))
 
 
+DESCRIPTION_LIMIT = 5000  # 12-22：經歷內容欄（活動內容、服務內容、作品簡介）的字數上限
 DUPLICATE_SUBMIT_SECONDS = 10  # 12-02 夜：新增經歷重複送出的判斷時間
 
 
@@ -2263,12 +2264,16 @@ def _record_form_values(user):
     if story["domain_tags"]:
         tags = [tag for tag in re.split(r"[、,，;；/\s]+", story["domain_tags"]) if tag]
         story["domain_tags"] = "、".join(dict.fromkeys(tags))[:200] or None
+    # 12-22 賴皮玩法測試：說明欄以前沒有字數上限，塞 200 萬字會讓經歷清單變成 6 MB
+    description = request.form.get("description", "").strip()
+    if len(description) > DESCRIPTION_LIMIT:
+        raise ValueError(f"內容最多 {DESCRIPTION_LIMIT} 字，請寫短一點")
     return {
         "title": title,
         "category": category,
         "school_year": school_year,
         "semester": semester,
-        "description": request.form.get("description", "").strip(),
+        "description": description,
         **story,
     }
 
@@ -2858,6 +2863,9 @@ def portfolio_delete(portfolio_id):
 @role_required("student")
 def portfolio_submit(portfolio_id):
     portfolio = owned_portfolio(portfolio_id, get_current_user())
+    # 12-22 賴皮玩法測試：上一版還沒人看就不再多開一版（以前連送 50 次會產生 50 個送審版本）
+    if portfolio.submissions and portfolio.submissions[-1].status == "submitted":
+        return redirect(_portfolio_list_url(portfolio.category))
     submission = create_submission_snapshot(portfolio, get_current_user())
     # 送件狀態記在 submission；不能把草稿送出誤視為學生已確認。
     db.session.add(submission)
@@ -5675,6 +5683,10 @@ def autobiography_generate():
     own_key = ("" if current_app.config.get("LOCAL_DEMO_MODE") or not feature_switches.is_enabled("own_gemini_key")
                else request.form.get("own_api_key", "").strip() or None)
     used_own_key = bool(own_key)
+    # 12-22：瀏覽器帶了進度代號就開始記進度，畫面每秒來問（看下面的 autobiography_generate_progress）
+    from app.services import generation_progress
+    generation_progress.begin(request.form.get("progress_token", ""), user.id)
+    generated = False
     try:
         # 學校金鑰每人每天有次數限制；先扣，AI 失敗時 rollback 就會退回
         from app.services import ai_catalog
@@ -5684,6 +5696,7 @@ def autobiography_generate():
         audit_service.record(user, "autobiography.generate", "learning_profile_output", output.id,
                              detail={"program_id": program.id, "provider": output.content_json.get("provider"), "auto": auto},
                              commit=True)
+        generated = True
     except ai_quota_service.QuotaExceeded as exc:
         return _render_autobiography(user, program, targets, error=str(exc), answers=answers, status=429)
     except AIUnavailable as exc:
@@ -5691,6 +5704,7 @@ def autobiography_generate():
         return _render_autobiography(user, program, targets, error=str(exc), answers=answers)
     finally:
         own_key = None
+        generation_progress.finish(generated)
     from app.routes.google_docs import auto_create_after_generate
     auto_created = auto_create_after_generate(user, output)  # 學生已連過 Google 就自動放一份到他的雲端硬碟
     # 處理完跳到「寫自傳」（S-67）
@@ -5698,6 +5712,21 @@ def autobiography_generate():
                             started="auto" if auto else None,
                             used_own_key=1 if used_own_key else None,
                             google="auto_created" if auto_created else None))
+
+
+# 功能 S-67 寫自傳｜程式
+# 這是什麼：按下「AI 寫初稿」後，畫面每秒來這裡問一次「做到哪了」。回傳伺服器實際記下的步驟、
+#   每一段寫完的時間與字數（不含段落內容）。只有按下按鈕的學生本人問得到。
+# 網址：GET /student/autobiography/generate/progress?token=進度代號
+# 主要規則在：app/services/generation_progress.py
+@student_bp.get("/student/autobiography/generate/progress")
+@role_required("student")
+def autobiography_generate_progress():
+    from app.services import generation_progress
+    found = generation_progress.snapshot(request.args.get("token", ""), get_current_user().id)
+    if found is None:
+        abort(404)
+    return jsonify(found)
 
 
 # ┌ 批次生成自傳草稿

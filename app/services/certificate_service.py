@@ -76,12 +76,6 @@ def club_reminder(record):
     return STUDENT_AFFAIRS_NOTE if any(word in text for word in CLUB_WORDS) else None
 
 
-# 讀寫的資料表：學校獎懲紀錄
-def can_apply(record, kind=None):
-    kinds = eligible_kinds(record)
-    return bool(kinds) if kind is None else kind in kinds
-
-
 def _content(title):
     """拿掉事由開頭的「1141學期」，其他照原文。"""
     return re.sub(r"^\s*\d{3}[12]\s*學期", "", title).strip() or title

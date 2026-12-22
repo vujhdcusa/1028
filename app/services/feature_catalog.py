@@ -184,12 +184,6 @@ def _comment_codes(src, line):
     return []
 
 
-def _comment_code(src, line):
-    """後端函式上方三行內的第一個 `# 功能 X-NN` 編號；沒有就回傳 None。"""
-    codes = _comment_codes(src, line)
-    return codes[0] if codes else None
-
-
 # 功能 A-25｜共用程式
 def build(app):
     """回傳 {"pages": [...], "actions": 送出動作數, "rules": 網址數, "groups": [(字首, 中文, [頁面...]), ...]}。

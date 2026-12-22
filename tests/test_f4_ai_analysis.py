@@ -156,4 +156,4 @@ def test_dialog_focus_progress_and_close_button(app):
     assert re.search(r'data-ai-progress[^>]*aria-live="polite"|aria-live="polite"[^>]*data-ai-progress', html)
     assert re.search(r'<button[^>]*data-ai-close[^>]*hidden', html)
     js = (ROOT / "app/static/js/ai-analysis.js").read_text(encoding="utf-8")
-    assert "60000" in js and "focus(" in js and "已看" in js
+    assert "60000" in js and "focus(" in js and "這次會用到的資料" in js  # 12-22：不再寫「已看幾筆」（那是計時器排的）

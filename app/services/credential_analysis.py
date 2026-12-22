@@ -50,10 +50,6 @@ def _number_value(text):
                    match.group()) if match else None)
 
 
-def _issuer_value(text):
-    return "勞動部" if "勞動部" in traditional_text(text or "") else None
-
-
 def _issuer_is_partial(text):
     """圖片下緣切到「勞動部發」時只讀到「勞動」加殘字（實測「勞动音」）。"""
     candidate = re.sub(r"\s+", "", traditional_text(text or ""))

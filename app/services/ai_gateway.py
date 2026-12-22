@@ -321,9 +321,11 @@ def _call_anthropic(prompt, schema):
 
 
 def _call_ollama(prompt, schema):
+    from app.services import generation_progress as progress
     url = (current_app.config.get("OLLAMA_URL") or "http://127.0.0.1:11434").rstrip("/")
-    result = _post_json(f"{url}/api/chat", {
-        "model": model("ollama"), "stream": False, "format": _schema_lower(schema),
+    watched = progress.active()   # 有學生在看「AI 寫自傳」的進度：請本機 AI 邊寫邊送，每寫完一段記一筆
+    payload = {
+        "model": model("ollama"), "stream": watched, "format": _schema_lower(schema),
         "think": False,     # 新模型（qwen3.5、gemma4）預設會先長篇思考再回答，關掉才快；舊模型會忽略這個設定
         # num_ctx 沒給的話，太長的內容會被默默切掉；只用三種大小，Ollama 才不會每次換大小就重新載入模型
         "options": {"temperature": 0.2, "num_ctx": next(size for size in (4096, 8192, 16384) if len(prompt) + 2000 <= size or size == 16384),
@@ -331,11 +333,34 @@ def _call_ollama(prompt, schema):
                     # 整批跑的時候可以限制 CPU 執行緒，電腦才不會卡（OLLAMA_THREADS，沒設就由 Ollama 決定）
                     **({"num_thread": int(current_app.config["OLLAMA_THREADS"])} if current_app.config.get("OLLAMA_THREADS") else {})},
         "messages": [{"role": "user", "content": prompt}],
-    }, {}, timeout=600)
+    }
+    if watched:
+        return _stream_ollama(f"{url}/api/chat", payload, progress)
+    result = _post_json(f"{url}/api/chat", payload, {}, timeout=600)
     try:
         return _parse_json(result["message"]["content"])
     except (KeyError, TypeError):
         raise AIUnavailable("回傳格式不對") from None
+
+
+def _stream_ollama(url, payload, progress):
+    from app.services.ollama_client import read_stream
+    request = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"}, method="POST")
+    progress.streaming_started()
+    try:
+        with urllib.request.urlopen(request, timeout=600) as response:
+            text = read_stream(response, progress.paragraph, progress.chars)
+        return _parse_json(text)
+    except AIUnavailable:
+        progress.rewind()
+        raise
+    except urllib.error.HTTPError as error:
+        progress.rewind()
+        raise AIUnavailable(f"服務回應錯誤（{error.code}）") from None
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError):
+        progress.rewind()
+        raise AIUnavailable("連不上") from None
 
 
 BRIDGE_DIR = r"D:\democase\ai\logs\gpt-bridge"
@@ -396,7 +421,9 @@ def generate_json(prompt, schema, documents=(), known=(), callers=None, feature=
     callers = callers or CALLERS
     parts = [prompt]
     for index, path in enumerate(documents, start=1):
-        parts.append(f"\n\n文件 {index} 內容（已轉成文字並去識別化）：\n{document_text(path)}")
+        from app.services import ai_privacy  # 這裡才匯入：ai_privacy 會用到資料表
+        parts.append(f"\n\n文件 {index} 內容（已轉成文字並去識別化）：\n"
+                     f"{ai_privacy.outbound_document(document_text(path), known)}")
     text = redact("".join(parts), known)
     reasons = []
     for name in order():

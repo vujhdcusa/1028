@@ -10,7 +10,5 @@ html:has(body[data-page="student-autobiography"] #bio-a4-panel) .v3-edge--top { 
    （12-02 報告截圖對話在 1280×800 發現） */
 html body[data-page="student-autobiography"] #bio-a4-panel { --bio-stick-top: 0px; }
 .f5 .f5-exit { text-decoration: none; }
-/* 手機（≤420px）工具列多了「退出」會超出畫面 33px：拿掉「整頁／100%」切換（手機上看實際 A4 大小本來就不實用；電腦版照舊） */
-@media (max-width: 420px) {
-  body[data-page="student-autobiography"] #bio-a4-panel .f5-top .bio-a4-zoom { display: none !important; }
-}
+/* 12-02 這裡原本在手機（≤420px）把「整頁／100%」整組拿掉；12-22 使用者回報手機調不了大小，
+   改成任何寬度都浮在紙張區左下角，樣式在 css/autobiography-scroll.css。 */

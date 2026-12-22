@@ -70,6 +70,11 @@ def get_current_user():
     current = password_policy.fingerprint(user)
     saved = session.get(password_policy.SESSION_KEY)
     if saved is None:
+        # 12-22 攻擊測試：正常登入一定會寫入指紋；沒有指紋的 session 不是本站發的，不能補上後放行。
+        # 自動化測試直接塞 user_id 模擬登入，維持原本補上的做法。
+        if not current_app.testing:
+            session.clear()
+            return None
         session[password_policy.SESSION_KEY] = current
     elif not hmac.compare_digest(saved, current):
         session.clear()
@@ -181,7 +186,28 @@ BAD_ACCOUNT = "帳號只能打英文字母和數字（學生請填學號），�
 def _posted_credentials():
     username = request.form.get("username", "").strip()
     user = User.query.filter_by(username=username).first() if len(username) <= 100 else None
+    if user:
+        # 12-22 攻擊測試：MySQL 比對帳號不分大小寫，鎖定次數卻照打進來的字算，換大小寫就能重新計數。
+        # 一律改用資料庫裡的寫法去記錄與計數。
+        username = user.username
     return user, username, request.form.get("password", "")
+
+
+_DUMMY_HASH = None
+
+
+def _password_ok(user, password, skip=False):
+    """比對密碼。帳號不存在或不檢查密碼時也算一次雜湊，回應時間才不會洩漏帳號存不存在
+    （12-22 攻擊測試：存在的帳號約 126 毫秒、不存在的約 14 毫秒）。"""
+    if user and not skip:
+        return user.check_password(password)
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:
+        from werkzeug.security import generate_password_hash
+        _DUMMY_HASH = generate_password_hash("not-a-real-password")
+    from werkzeug.security import check_password_hash
+    check_password_hash(_DUMMY_HASH, password or "")
+    return False
 
 
 def _shared_login():
@@ -204,7 +230,7 @@ def _shared_login():
     # 網段外或鎖定中的管理員：密碼不檢查，只記一次同 IP 的錯誤（不延長帳號鎖定）
     shut = is_admin and (not admin_guard.ip_allowed()
                          or (not local and login_guard.password_status("admin", username)[0]))
-    if shut or not (user and user.check_password(password)):
+    if not _password_ok(user, password, skip=shut):
         if is_admin and not shut and local:
             login_guard.record_local_failure(username)
         elif is_admin and not shut:
@@ -223,7 +249,7 @@ def _admin_page_login():
     is_locked, minutes = (False, 0) if local else login_guard.password_status("admin", username)
     if is_locked:
         return _render_portal("admin", 429, error=login_guard.locked_message(minutes))
-    if not (user and user.check_password(password) and user.role == "admin"):
+    if not (_password_ok(user, password) and user.role == "admin"):
         if local:
             login_guard.record_local_failure(username)
             return _render_portal("admin", 401, error=WRONG_PASSWORD)

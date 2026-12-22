@@ -671,6 +671,9 @@ var F5 = (function () {
   var items = Array.prototype.slice.call(bar.querySelectorAll("[data-f5-collapse]"))
     .sort(function (a, b) { return a.dataset.f5Collapse - b.dataset.f5Collapse; })
     .map(function (el) { var spot = document.createComment("f5-more"); el.before(spot); return {el: el, spot: spot}; });
+  var lasts = Array.prototype.slice.call(bar.querySelectorAll("[data-f5-last]"))
+    .sort(function (a, b) { return a.dataset.f5Last - b.dataset.f5Last; })
+    .map(function (el) { var spot = document.createComment("f5-last"); el.before(spot); return {el: el, spot: spot}; });
   var busy = false;
   // 12-01 使用者：手機上「上面一列、底下又一列，很佔位置」→ 只留上面一列。
   // 底下圖示軌的「需要、資料、小助手、導師」收進「⋯ 更多工具」最下面（版本、尋找上面一列本來就有）；按了等於按原本的鈕
@@ -700,6 +703,7 @@ var F5 = (function () {
     busy = true;
     collect();
     items.forEach(function (item) { if (item.el.parentNode === menu) { item.spot.after(item.el); item.el.classList.remove("is-in-more"); } });
+    lasts.forEach(function (item) { if (item.el.parentNode === menu) { item.spot.after(item.el); item.el.classList.remove("is-in-more"); } });
     TIGHT.forEach(function (name) { bar.classList.remove(name); });
     more.hidden = true;
     more.open = false;
@@ -714,9 +718,18 @@ var F5 = (function () {
     // W05：收完還是擠（平板、1280 打開側欄）就再一步步縮：藏版本字數 → 藏圖示旁的字 → 校系名稱變短 → 存檔、送導師用短字；
     // 「存成新版本」「送給導師」永遠留在工具列上，不會被擠出畫面
     for (var t = 0; t < TIGHT.length && overflowing(); t++) bar.classList.add(TIGHT[t]);
+    // 12-22：很窄的手機（約 345px 以下）全部縮完還放不下 → 最後才把「復原」「目錄」收進「⋯」；「儲存」「送出」「退出」永遠留在列上
+    for (var k = 0; k < lasts.length && overflowing(); k++) {
+      more.hidden = false;
+      menu.insertBefore(lasts[k].el, withRail ? railBox : null);
+      lasts[k].el.classList.add("is-in-more");
+    }
+    // 「⋯」很靠左時（窄手機），選單改成從按鈕左邊往右開，不然會超出畫面左邊
+    more.classList.toggle("f5-more--open-right", !more.hidden && more.getBoundingClientRect().right < 200);
     busy = false;
   }
-  var TIGHT = ["f5-top--no-status", "f5-top--no-label", "f5-top--short-school", "f5-top--short-btn"];
+  // 12-22：手機 375px 縮到 short-btn 還超出 26px，「退出」被切掉 → 再加最後一步，把間距和按鈕左右留白收到最小（按鈕仍 44px 高）
+  var TIGHT = ["f5-top--no-status", "f5-top--no-label", "f5-top--short-school", "f5-top--short-btn", "f5-top--tightest", "f5-top--narrow-icons"];   // narrow-icons：360px 寬才會用到，圖示鈕寬 44 → 40（高仍 44）
   // 「全景」鈕等是別的程式後來插進工具列的：工具列內容變了也要重算
   new MutationObserver(function () { if (!busy) requestAnimationFrame(fit); }).observe(bar, {childList: true});
   if (typeof ResizeObserver === "function") new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(bar);
