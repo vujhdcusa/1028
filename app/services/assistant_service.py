@@ -577,15 +577,6 @@ def _passage_name(p):
     return f"{p['title']}{'｜' + p['heading'] if p['heading'] and p['heading'] != p['title'] else ''}"
 
 
-# 讀寫的資料表：招生規則版本、證照成果、課程與成績紀錄、學習歷程產出、學習歷程成果、學生升學目標
-def gateway_prompt(question, known, user=None, registry=None):
-    """組出本機 AI 路徑要送的提示詞（還沒去識別化；ai_gateway.generate_json 送出前會再用 known 換成代號）。
-    回傳 (提示詞或 None, 用到的文件段落, 用到的步驟)；什麼資料都沒有時提示詞是 None。"""
-    parts = gateway_parts(question, known, user=user, registry=registry)
-    steps = ([parts["personal_label"]] if parts["personal"] else []) + (["查校系資料"] if parts["program_text"] else [])
-    return build_gateway_prompt(question, parts), parts["passages"], steps
-
-
 # 功能 C-06｜共用程式
 def program_sources(parts):
     """校系資料的來源連結（招生簡章），附在回答下面。"""

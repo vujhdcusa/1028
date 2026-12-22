@@ -279,10 +279,3 @@ def withdraw(review, teacher, reason):
     db.session.commit()
 
 
-def confirmed_label(review):
-    """學生端看到的確認狀態文字：導師有沒有看自傳。舊資料（沒記錄）只寫「導師已確認」。"""
-    if review is None or review.status != "confirmed":
-        return None
-    if review.autobiography_viewed is None:
-        return "導師已確認"
-    return "導師已確認（已檢視自傳）" if review.autobiography_viewed else "導師已確認（未檢視自傳）"

@@ -12,6 +12,23 @@
 **驗證**：明新這一頁約 1,000 字減到約 420 字，電腦和手機沒有左右捲動。完整測試 4,771 項：4,755 項通過、15 項略過、1 項失敗；失敗的是新欄位沒有登記到 `tests/test_prospectus_scoring_data.py`，補上後相關 39 項通過，沒有再整輪重跑。
 **下一步**：還沒推送。複評後照同樣做法精簡升學時程、畢業門檻、推薦排序，並逐校補「交件前注意」。
 
+## 2026-12-22 精簡：刪掉七個沒人呼叫的函式
+
+- 開發者：111534105（Claude 協助）
+- 目標：照「先有測試當保險，再精簡」的做法，找出沒人用的程式並刪掉。
+- 盤點結果：`app/` 共約 134,000 行。整個檔沒人用的只有 2 個（都還有測試在用，這次不動）；頁面範本 0 個沒人用；沒人呼叫的函式 16 個共 220 行，其中 7 個連測試都沒用到。
+- 修改檔案（共刪 140 行，沒有新增）：
+  - `app/services/document_analysis_service.py`：`_analyze_image_with_ocr`
+  - `app/services/review_snapshot_service.py`：`confirmed_label`
+  - `app/services/assistant_service.py`：`gateway_prompt`
+  - `app/services/feature_catalog.py`：`_comment_code`
+  - `app/services/certificate_service.py`：`can_apply`
+  - `app/services/credential_analysis.py`：`_issuer_value`
+  - `app/services/ai_catalog.py`：`all_modules`
+- 驗證結果：用到這七個檔的 45 個測試檔，795 項通過、9 項略過、0 項失敗。完整測試沒跑。
+- 沒動的：`app/static/js/canva-editor.js`（384 行，沒被引用，但屬於自傳，組員維修中）；`app/demo_graduation.py`、`app/services/ai_service.py`（只有測試在用）。
+- 下一步：複評後再決定要不要合併。要再精簡得改寫大檔（`app/routes/student.py` 6,636 行、`design-system.css` 6,676 行），不是刪除就能做到。
+
 ## 2026-12-20 走查測試與四個修正（分支 `claude/p1220-walk-fix`）
 
 開發者：田心于（Claude 協助）。目標：用空白帳號從上傳成績單走到下載備審，並核對崑山、明新兩校附件；找到的問題一併修正。沒有資料庫遷移，沒有改共用樣式。
