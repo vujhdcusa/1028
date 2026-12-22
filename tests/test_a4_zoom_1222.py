@@ -32,3 +32,19 @@ def test_zoom_group_floats_at_every_width_and_old_hiding_rules_are_overridden():
     # 舊規則在 ≥1100px 和 ≤420px 會藏掉，這裡要壓過去
     assert "display: flex !important" in head and "position: fixed" in head and "--a4-zoom-left" in head
     assert "--a4-zoom-left" in JS
+
+
+def test_narrow_phone_toolbar_last_resort_steps():
+    """很窄的手機：工具列全部縮完還放不下，才把「復原」「目錄」收進「⋯」；儲存、送出、退出不收。"""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "app"
+    js = (root / "static/js/bio-fusion5.js").read_text(encoding="utf-8")
+    html = (root / "templates/student_autobiography.html").read_text(encoding="utf-8")
+    css = (root / "static/css/autobiography-scroll.css").read_text(encoding="utf-8")
+    assert '"f5-top--tightest", "f5-top--narrow-icons"' in js
+    assert "[data-f5-last]" in js and "f5-more--open-right" in js
+    assert html.count("data-f5-last=") == 2
+    for keep in ("data-inline-save", "data-bio-exit-a4"):
+        line = next(l for l in html.splitlines() if keep in l and "f5-" in l)
+        assert "data-f5-last" not in line
+    assert "f5-top--narrow-icons" in css and "f5-more--open-right" in css

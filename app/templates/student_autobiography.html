@@ -361,12 +361,12 @@
     {% if paper_data %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
     {# W05（2026-11-30）：A4 改整頁一起捲、工具列黏頂、手機章節收合。12-01 走查發現 0c38f5e7 整合時被蓋掉，補回 #}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/autobiography-scroll.css', v='zoom-1222d') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/autobiography-scroll.css', v='zoom-1222f') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bio-focus.css') }}">
     {# 融合 5 第 1 項（2026-11-26）：上方一列＋左目錄＋中間連續 A4＋右圖示軌與面板。電腦版照設計稿；平板目錄改抽屜；手機圖示軌在下方、面板從下方拉起。 #}
     <div class="bio-paper-workspace f5" data-page="student-portfolio-view" data-f5>
       <nav class="pv-inline-tools bio-paper-actions f5-top" data-inline-writing data-draft-id="{{ paper_data.draft_id }}" aria-label="備審編輯操作">
-        <a class="f5-icon f5-toc-toggle" href="#bio-outline" aria-label="目錄（收起或展開）" title="目錄" aria-pressed="true" data-f5-toc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/></svg><span class="f5-label">目錄</span></a>
+        <a class="f5-icon f5-toc-toggle" data-f5-last="2" href="#bio-outline" aria-label="目錄（收起或展開）" title="目錄" aria-pressed="true" data-f5-toc><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/></svg><span class="f5-label">目錄</span></a>
         {% if targets|length > 1 %}<details class="f5-school">
           <summary>{{ program.school_name|replace("國立", "") }} {{ program.department_name }} <span aria-hidden="true">⌄</span></summary>
           <div class="f5-school__menu" role="menu">
@@ -385,7 +385,7 @@
             {% endfor %}
           </div>
         </details>{% else %}<span class="f5-school f5-school--one">{{ program.school_name|replace("國立", "") }} {{ program.department_name }}</span>{% endif %}
-        <button type="button" class="f5-icon" data-bio-history="undo" aria-label="上一步（復原文字修改）" title="上一步" disabled>↶</button>
+        <button type="button" class="f5-icon" data-f5-last="1" data-bio-history="undo" aria-label="上一步（復原文字修改）" title="上一步" disabled>↶</button>
         <button type="button" class="f5-icon" data-bio-history="redo" aria-label="下一步（重做文字修改）" title="下一步" disabled>↷</button>
         <button type="button" class="f5-text-btn" data-f5-collapse="5" data-autobiography-layout-open aria-label="選排版範本" aria-haspopup="dialog">範本</button>
         <button type="button" class="f5-text-btn" data-f5-collapse="7" data-bio-format-toggle aria-controls="bio-format-tools" aria-expanded="false" hidden>段落工具</button>
@@ -615,7 +615,7 @@
   <script src="{{ url_for('static', filename='js/autobiography-preview-mode.js', v='teacher-feedback-jump') }}" defer></script>
   {# 融合 5 的寫作功能要等 A4 上的文字框建好，所以放在 A4 編輯程式後面 #}
   {% if paper_data %}<script type="application/json" id="f5-data">{{ f5_data|tojson }}</script>
-  <script src="{{ url_for('static', filename='js/bio-fusion5.js', v='tightest-1222b') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/bio-fusion5.js', v='last-1222b') }}" defer></script>
   <script src="{{ url_for('static', filename='js/bio-fold.js') }}" defer></script>{% endif %}
   <div class="bio-main-layout" id="bio-editor" data-budget-total="{{ budget_total }}">
     <!-- 左側寫作欄 -->
@@ -1182,6 +1182,6 @@
 <script src="{{ url_for('static', filename='js/autobiography-images.js', v='automatic-cover-emblem') }}" defer></script>
 <script src="{{ url_for('static', filename='js/autobiography-unsaved.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/journey-pagination.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/a4-fit.js', v='zoom-1222d') }}" defer></script>
+<script src="{{ url_for('static', filename='js/a4-fit.js', v='zoom-1222f') }}" defer></script>
 <script src="{{ url_for('static', filename='js/autobiography-formatting.js', v='paragraph-tools-v2') }}" defer></script>
 <script src="{{ url_for('static', filename='js/bio-style.js') }}" defer></script>{% endif %}{% endblock %}
