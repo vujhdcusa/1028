@@ -717,7 +717,7 @@ var F5 = (function () {
     busy = false;
   }
   // 12-22：手機 375px 縮到 short-btn 還超出 26px，「退出」被切掉 → 再加最後一步，把間距和按鈕左右留白收到最小（按鈕仍 44px 高）
-  var TIGHT = ["f5-top--no-status", "f5-top--no-label", "f5-top--short-school", "f5-top--short-btn", "f5-top--tightest"];
+  var TIGHT = ["f5-top--no-status", "f5-top--no-label", "f5-top--short-school", "f5-top--short-btn", "f5-top--tightest", "f5-top--narrow-icons"];   // narrow-icons：360px 寬才會用到，圖示鈕寬 44 → 40（高仍 44）
   // 「全景」鈕等是別的程式後來插進工具列的：工具列內容變了也要重算
   new MutationObserver(function () { if (!busy) requestAnimationFrame(fit); }).observe(bar, {childList: true});
   if (typeof ResizeObserver === "function") new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(bar);
