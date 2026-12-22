@@ -361,7 +361,7 @@
     {% if paper_data %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portfolio-view.css') }}">
     {# W05（2026-11-30）：A4 改整頁一起捲、工具列黏頂、手機章節收合。12-01 走查發現 0c38f5e7 整合時被蓋掉，補回 #}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/autobiography-scroll.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/autobiography-scroll.css', v='zoom-1222b') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bio-focus.css') }}">
     {# 融合 5 第 1 項（2026-11-26）：上方一列＋左目錄＋中間連續 A4＋右圖示軌與面板。電腦版照設計稿；平板目錄改抽屜；手機圖示軌在下方、面板從下方拉起。 #}
     <div class="bio-paper-workspace f5" data-page="student-portfolio-view" data-f5>
@@ -397,9 +397,11 @@
         <button type="button" class="f5-icon f5-history-btn" data-f5-collapse="3" data-f5-open="history" aria-pressed="false" aria-label="版本紀錄" title="版本紀錄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button>
         <a class="f5-icon" data-f5-collapse="1" href="{{ url_for('student.portfolio_view', program_id=program.id) }}" aria-label="預覽與列印" title="預覽與列印"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></a>
         <button type="button" class="f5-text-btn bio-exit-a4" data-f5-collapse="2" data-bio-exit-a4 aria-label="編輯文字"><span class="bio-exit-label">編輯文字</span><span class="bio-exit-short" aria-hidden="true">文字</span></button>
-        <div class="seg bio-a4-zoom" role="group" aria-label="A4 顯示大小" data-a4-zoom hidden>
-          <button type="button" data-a4-mode-set="fit" aria-pressed="true">整頁</button>
-          <button type="button" data-a4-mode-set="actual" aria-pressed="false" aria-label="實際大小（和列印一樣大）" title="實際大小（和列印一樣大）">100%</button>
+        <div class="seg bio-a4-zoom" role="group" aria-label="A4 顯示大小" data-a4-zoom>
+          <button type="button" class="bio-a4-zoom__step" data-a4-step="-1" aria-label="縮小" title="縮小">−</button>
+          <button type="button" class="bio-a4-zoom__pct" data-a4-mode-set="actual" aria-pressed="false" aria-label="回到實際大小（100%，和列印一樣大）" title="按一下回到 100%（和列印一樣大）"><span data-a4-pct>100%</span></button>
+          <button type="button" class="bio-a4-zoom__step" data-a4-step="1" aria-label="放大" title="放大">＋</button>
+          <button type="button" data-a4-mode-set="fit" aria-pressed="true" title="縮到剛好看到整張紙的寬度">整頁</button>
         </div>
         <details class="f5-more" data-f5-more hidden>
           <summary class="f5-icon" aria-label="更多工具" title="更多工具"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary>
@@ -1180,6 +1182,6 @@
 <script src="{{ url_for('static', filename='js/autobiography-images.js', v='automatic-cover-emblem') }}" defer></script>
 <script src="{{ url_for('static', filename='js/autobiography-unsaved.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/journey-pagination.js') }}" defer></script>
-<script src="{{ url_for('static', filename='js/a4-fit.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/a4-fit.js', v='zoom-1222b') }}" defer></script>
 <script src="{{ url_for('static', filename='js/autobiography-formatting.js', v='paragraph-tools-v2') }}" defer></script>
 <script src="{{ url_for('static', filename='js/bio-style.js') }}" defer></script>{% endif %}{% endblock %}

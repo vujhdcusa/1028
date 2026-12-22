@@ -670,11 +670,16 @@ def generate_draft(student, program, answers, generate=None, api_key=None, auto=
 
     api_key：學生自己的 Gemini 金鑰，只在這次呼叫用，**不會**寫進資料庫或任何紀錄。
     """
+    # 12-22：每做到一步就記一筆，畫面照這些紀錄顯示進度（沒有人在看進度時這幾行什麼都不做）
+    from app.services import generation_progress as progress
+    progress.stage("facts")
     facts = build_facts(student, program)
     evidence_package = {"version": 1, "program_id": program.id, "items": facts["items"]}
     previous = latest_draft(student, program)
     known = {fact["id"] for fact in facts["items"]}
     questions = guided_questions(program)
+    progress.detail("facts", f"{len(facts['items'])} 筆")
+    progress.outline(outline_titles(program, questions))
     answers = {question["key"]: (answers.get(question["key"]) or "").strip()[:1000] for question in questions}
     from app.services import ai_catalog
     ai_off = generate is None and not ai_catalog.enabled("autobiography_draft")
@@ -694,14 +699,21 @@ def generate_draft(student, program, answers, generate=None, api_key=None, auto=
             paragraphs, provider = _demo_paragraphs(facts, answers, questions), "demo"
     else:
         from app.services import assistant_guard
+        progress.stage("prompt")
         if not assistant_guard.writing_is_safe(*answers.values(), *(fact["text"] for fact in facts["items"])):
             raise AIUnavailable(assistant_guard.WRITING_MESSAGE)
         prompt = (_auto_prompt if auto else _prompt)(student, program, facts, answers, questions)
+        progress.detail("prompt", f"題目 {len(prompt)} 字")
+        progress.stage("writing", streaming=use_ollama and generate is None)
         if generate:
             result = generate(prompt, PARAGRAPH_SCHEMA)
         elif use_ollama:
             from app.services import ollama_client
-            result = ollama_client.generate_json(prompt, PARAGRAPH_SCHEMA)
+            if progress.active():  # 有人在看進度：請本機 AI 邊寫邊送，每寫完一段就記一筆
+                result = ollama_client.generate_json_stream(prompt, PARAGRAPH_SCHEMA,
+                                                            on_paragraph=progress.paragraph, on_chars=progress.chars)
+            else:
+                result = ollama_client.generate_json(prompt, PARAGRAPH_SCHEMA)
         elif use_gateway:
             from app.services.ai_privacy import known_identities
             result, gateway_provider = ai_gateway.generate_json(prompt, PARAGRAPH_SCHEMA, known=known_identities())
@@ -714,7 +726,12 @@ def generate_draft(student, program, answers, generate=None, api_key=None, auto=
         } for p in result.get("paragraphs", []) if str(p.get("text", "")).strip()]
         if not paragraphs:
             raise AIUnavailable("AI 沒有產生內容，請再試一次。")
+        if not progress.paragraph_count():  # 不是邊寫邊送的 AI：整份一起到，這時才一次記下每一段
+            for item in paragraphs:
+                progress.paragraph(item["title"], len(item["text"]))
         provider = gateway_provider or ("ollama" if use_ollama and generate is None else "gemini")
+    progress.stage("saving")
+    progress.detail("saving", f"{len(paragraphs)} 段")
     content = {
         "program_id": program.id,
         "autobiography_layout": autobiography_layouts.selected(previous),

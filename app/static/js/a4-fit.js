@@ -1,6 +1,8 @@
 /* 自傳 A4 固定版面（2026-11-25 使用者要求）：紙張維持真的 A4（寬 210mm），換行和匯出的 Word 一樣；
    螢幕比 A4 窄時用 zoom 把整疊紙等比例縮小（不改紙寬、不重新換行）。
-   每張紙的高度補滿整數頁（297mm 的倍數）。「整頁」看版面；「100%」或點進文字欄就用實際大小寫。 */
+   每張紙的高度補滿整數頁（297mm 的倍數）。「整頁」看版面；「100%」或點進文字欄就用實際大小寫。
+   2026-12-22 使用者回報「調不了大小、整個卡死」：原本只有兩段，螢幕夠寬時連按鈕都不見。
+   改成任何寬度都有「－ 百分比 ＋ 整頁」，可以一格一格放大縮小（50%～200%）。 */
 (function () {
   "use strict";
   var stage = document.querySelector("[data-a4-stage]");
@@ -31,6 +33,10 @@
       paper.style.minHeight = (n * pageH) + "px";
     });
   }
+  var STEPS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+  var scale = 1;        // 不是「整頁」時用的比例（1＝和列印一樣大）
+  var small = false;    // 螢幕比 A4 窄（整頁會縮小）
+  var shown = 1;        // 現在畫面上實際的比例
   function layout() {
     var el = pages();
     var avail = stage.clientWidth;
@@ -38,9 +44,20 @@
     var style = getComputedStyle(el);
     var natural = pageW + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     var z = Math.min(1, avail / natural);
-    var small = z < 0.999;
-    if (seg) seg.hidden = !small;
-    var zoom = small && stage.dataset.a4Mode !== "actual" ? z.toFixed(5) : "";
+    small = z < 0.999;
+    var fit = stage.dataset.a4Mode !== "actual";
+    shown = fit ? (small ? z : 1) : scale;
+    var zoom = Math.abs(shown - 1) < 0.001 ? "" : shown.toFixed(5);
+    if (seg) {
+      seg.hidden = false;
+      // 浮在紙張區左下角：對齊紙張區左緣（電腦版左邊有選單，不能直接貼畫面左邊）
+      seg.style.setProperty("--a4-zoom-left", Math.max(12, Math.round(stage.getBoundingClientRect().left) + 12) + "px");
+      var pct = seg.querySelector("[data-a4-pct]");
+      if (pct) pct.textContent = Math.round(shown * 100) + "%";
+      seg.querySelectorAll("[data-a4-step]").forEach(function (b) {
+        b.disabled = b.dataset.a4Step === "-1" ? shown <= STEPS[0] + 0.001 : shown >= STEPS[STEPS.length - 1] - 0.001;
+      });
+    }
     if (el.style.zoom !== zoom) {
       var position = stage.scrollTop / (Number(el.style.zoom) || 1);
       el.style.zoom = zoom;
@@ -53,28 +70,41 @@
   function setMode(mode) {
     stage.dataset.a4Mode = mode;
     if (seg) seg.querySelectorAll("[data-a4-mode-set]").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.dataset.a4ModeSet === mode));
+      b.setAttribute("aria-pressed", String(b.dataset.a4ModeSet === "fit" ? mode === "fit" : mode !== "fit" && Math.abs(scale - 1) < 0.001));
     });
     stage.scrollLeft = 0;
     layout();
   }
   if (seg) seg.addEventListener("click", function (e) {
-    var btn = e.target.closest("[data-a4-mode-set]");
-    if (!btn) return;
+    var btn = e.target.closest("[data-a4-mode-set], [data-a4-step]");
+    if (!btn || btn.disabled) return;
     // 切換前記住正在看哪一張紙，切換後捲回同一張（不要跳回封面）
     var papers = Array.prototype.slice.call(pages().querySelectorAll(":scope > .pv-paper"));
     var inner = stageScrolls();
     var bar = seg.closest(".f5-top");
     var top = inner ? stage.getBoundingClientRect().top : Math.max(stage.getBoundingClientRect().top, bar ? bar.getBoundingClientRect().bottom : 0);
     var seen = papers.find(function (p) { return p.getBoundingClientRect().bottom > top; });
-    setMode(btn.dataset.a4ModeSet);
+    if (btn.dataset.a4Step) {
+      // 從畫面上現在的比例往上或往下找下一格（整頁時可能是 71% 這種不在格子上的數字）
+      var next = btn.dataset.a4Step === "1"
+        ? STEPS.filter(function (v) { return v > shown + 0.001; })[0]
+        : STEPS.filter(function (v) { return v < shown - 0.001; }).pop();
+      if (!next) return;
+      scale = next;
+      setMode("actual");
+    } else {
+      if (btn.dataset.a4ModeSet === "actual") scale = 1;
+      setMode(btn.dataset.a4ModeSet);
+    }
     if (seen) (inner ? stage : window).scrollBy(0, seen.getBoundingClientRect().top - top);
     if (!btn.getClientRects().length) seg.querySelector('[aria-pressed="false"]').focus({preventScroll: true});
+    seg.dispatchEvent(new CustomEvent("a4:zoomed", {bubbles: true}));
   });
   // 整頁模式字很小：點進文字欄就自動切到實際大小，並把那一欄捲到畫面中間（整頁看版面、點進去就放大寫）
   stage.addEventListener("focusin", function (e) {
     var field = e.target.closest("textarea, input, [contenteditable='true']");
-    if (!field || stage.dataset.a4Mode !== "fit" || !seg || seg.hidden) return;
+    if (!field || stage.dataset.a4Mode !== "fit" || !small) return;
+    scale = 1;
     setMode("actual");
     setTimeout(function () {
       field.scrollIntoView({block: "center", inline: "start"});
