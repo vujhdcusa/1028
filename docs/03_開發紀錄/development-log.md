@@ -144,6 +144,7 @@
 - **沒有改的**：志願序全部管道合計最多 5 所仍是系統規則（日間 2＋進修部 5 還是加不進去），要不要依管道分開算，等組內或指導老師決定。116 學年度簡章還沒公告，116 的校系不會套用這條。
 
 驗證：`tests/test_application_limits.py` 新增 1 項（進修部顯示這條、5 系不算超過、日間 2＋進修部 5 不提醒、日間 3 系仍提醒、116 不套用），9 項全部通過。完整測試 4488 通過、14 失敗、270 略過；14 項失敗都在 `test_ocr_progress_notify.py`、`test_transcript_layout_rapidocr.py`、`test_word_template.py`，在 `origin/main` 上跑同樣 14 項失敗，不是這次造成的。
+併入最新 `main` 後（2026-12-22，`fb6641e9`）重跑完整測試：4540 通過、14 失敗、270 略過，失敗的是同樣三個測試檔。原因都在雲端容器的環境：`test_word_template.py` 8 項是沒裝 `docxtpl`；`test_transcript_layout_rapidocr.py` 5 項是缺字型檔（`cannot open resource`）；`test_ocr_progress_notify.py` 1 項的剩餘時間會隨執行速度時過時不過（`origin/main` 單獨跑 10 次失敗 10 次，本分支 10 次失敗 9 次）。使用者電腦上 12-22 的完整測試是 0 失敗。
 
 下一步：交給負責合併的對話合進基準線；複評後決定志願序要不要依管道分開算。
 
