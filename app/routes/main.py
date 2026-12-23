@@ -1080,9 +1080,13 @@ def teacher_dashboard():
         pending_href = None
     review_counts, attention = _teacher_attention(students)
     waiting = review_counts["pending"]
+    from app.services import certificate_name_check
+    name_waiting, name_student = certificate_name_check.awaiting_count(students)
     today = _today_summary([
         (waiting, f"{waiting} 份備審等你確認",
          pending_href or url_for("main.teacher_roster", status="pending", class_name=selected_class or None)),
+        (name_waiting, f"{name_waiting} 份證照或成績單的姓名、學號和帳號不一致，等你看原圖確認",
+         url_for("teacher.student_detail", student_id=name_student, _anchor="student-documents") if name_student else ""),
     ])
     # 12-02 第二輪驗收（第 31 項）：「需要關心的學生」不是待辦，原本被算進「今天有 N 件」（1 份備審＋3 位學生＝4 件）。
     # 仍列一行提醒，但不算進件數。

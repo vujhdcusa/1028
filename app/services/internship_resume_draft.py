@@ -152,6 +152,9 @@ def auto_transcripts(student):
 
     documents = (SourceDocument.query.filter_by(owner_id=student.id, document_type="transcript", status="confirmed")
                  .order_by(SourceDocument.id.desc()).all())
+    from app.services.certificate_name_check import waiting_document_ids
+    waiting = waiting_document_ids(student.id)      # 姓名不符、等導師確認的不能自動放進履歷
+    documents = [row for row in documents if row.id not in waiting]
     groups = []
     left = TRANSCRIPT_MAX
     for source in documents:

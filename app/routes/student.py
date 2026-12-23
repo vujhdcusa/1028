@@ -65,13 +65,14 @@ from io import BytesIO
 import json
 import math
 import re
+import threading
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlparse
 from types import SimpleNamespace
 from uuid import uuid4
 from urllib.parse import parse_qsl, urlencode, urlparse, urlsplit, urlunsplit
 
-from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_file, session, url_for
+from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
 from app.extensions import db
 from app.models import (
@@ -514,7 +515,7 @@ def _course_groups(courses):
         buckets.setdefault((year or 0, str(course.semester or ""), str(label)), []).append(course)
     groups = []
     for (year, semester, label), items in sorted(buckets.items(), reverse=True):
-        scores = [float(c.score) for c in items if isinstance(c.score, (int, float))]
+        scores = [float(c.score) for c in items if isinstance(c.score, (int, float)) and c.confirmation_status == "confirmed"]
         average = round(sum(scores) / len(scores)) if scores else None
         # C8：school_year 大於 10 是民國學年度（例如 112），不能寫成「112年級」
         text = (f"{label} 學年度" if int(label) > 10 else f"{label}年級") if str(label).isdigit() else label
@@ -576,8 +577,10 @@ def _learning_profile_page(kind):
                 items = years[grade].get(term)
                 if not items:
                     continue
-                scores = [float(c.score) for c in items if isinstance(c.score, (int, float))]
-                credits = sum(c.credits for c in items if isinstance(c.credits, int))
+                scores = [float(c.score) for c in items if isinstance(c.score, (int, float)) and c.confirmation_status == "confirmed"]
+                # 12-24 回報 F-158：不及格的課不算拿到學分，和畢業門檻頁同一個算法
+                credits = sum(c.credits for c in items if isinstance(c.credits, int) and c.acquisition_status != "not_passed"
+                              and c.confirmation_status == "confirmed")  # 等導師確認姓名的也先不算
                 docs = []
                 for c in items:
                     if c.source_document and c.source_document not in docs:
@@ -663,7 +666,12 @@ def ai_data():
     programs = [t.program for t in formal] or _target_programs_in_order(user)
     program = programs[0] if programs else None
     # 顯示畫面：app/templates/student_ai_data.html
-    return render_template("student_ai_data.html", user=user, program=program,
+    from app.services import ai_gateway
+    providers = ai_gateway.order()      # 12-24 回報：這頁看不出 AI 是在本機還是外部跑
+    ai_where = {"names": [ai_gateway.PROVIDERS[name]["label"] for name in providers],
+                "local_only": bool(providers) and all(name == "ollama" for name in providers),
+                "model": ai_gateway.model("ollama") if "ollama" in providers else ""}
+    return render_template("student_ai_data.html", user=user, program=program, ai_where=ai_where,
                            data=ai_data_service.overview(user, program))
 
 
@@ -1649,7 +1657,9 @@ def learning_profile_document_reanalyze(document_id):
     else:
         extraction = DocumentExtraction(source_document_id=document.id)
         db.session.add(extraction)
-    extraction.result_json = {**result, "draft_revision": uuid4().hex, "history": history}
+    # 導師看過的是同一個原檔，重新辨識後仍算確認過本人，不用再等一次
+    verified = {key: previous[key] for key in (certificate_name_check.VERIFIED_KEY,) if previous.get(key)}
+    extraction.result_json = {**certificate_name_check.seal_identity(result, document.owner), **verified, "draft_revision": uuid4().hex, "history": history}
     extraction.provider = provider
     extraction.status = document.status = "extracted"
     extraction.error_message = None
@@ -2158,14 +2168,18 @@ def learning_profile_document_confirm(document_id):
         db.session.query(CredentialRecord).filter_by(
             student_id=user.id, source_document_id=document.id
         ).delete()
+        name_state = certificate_name_check.confirmation_status(document, user)
         for _, fields in normalized_courses:
-            existing = _same_term_course(user, fields)
+            # 12-24 回報 F-279：姓名學號不符的成績單先等導師，而且不能蓋掉自己原本的成績
+            fields["confirmation_status"] = name_state
+            existing = _same_term_course(user, fields) if name_state == "confirmed" else None
             if existing is not None:
                 # 重複上傳成績單（例如專四的歷年成績單又列出專三的課）：更新原本那一筆，不再新增
                 for key, value in fields.items():
                     setattr(existing, key, value)
             else:
                 db.session.add(LearningCourseRecord(student_id=user.id, **fields))
+        credential_rows = []
         for item in credentials:
             if not isinstance(item, dict):
                 raise ValueError("證照資料格式錯誤")
@@ -2179,7 +2193,7 @@ def learning_profile_document_confirm(document_id):
                 raise ValueError("製發日期須為有效的西元日期（YYYY-MM-DD）") from exc
             # 12-01 防呆：證照不會在未來才製發，也不會早於 2000 年（辨識讀錯年份時擋下來）
             input_guard.check(issue_date, "製發日期", allow_future=False)
-            db.session.add(CredentialRecord(
+            credential_rows.append(CredentialRecord(
                 student_id=user.id,
                 source_document_id=document.id,
                 credential_name=credential_name,
@@ -2201,6 +2215,9 @@ def learning_profile_document_confirm(document_id):
         document.status = "confirmed"
         # 操作紀錄只記比對結果（一致、不一致…），不記證照上的姓名
         name_check = certificate_name_check.check_document(document, user)
+        for row in credential_rows:       # 12-24 回報 F-136：姓名不一致的先等導師確認，不直接採計
+            row.confirmation_status = name_state
+            db.session.add(row)
         audit_service.record(user, "learning_profile.document_confirm", "source_document", document.id,
                              detail={"course_count": len(courses), "credential_count": len(credentials),
                                      "name_check": name_check["status"] if name_check else None})
@@ -2212,12 +2229,30 @@ def learning_profile_document_confirm(document_id):
     # 確認已提交；同步失敗只回復同步本身，不影響確認結果
     sync_after_commit(user)
     saved = [f"{len(courses)} 門課程" if courses else "", f"{len(credentials)} 張證照" if credentials else ""]
-    flash_done("已儲存 " + ("、".join(part for part in saved if part) or "確認結果") + "。", user, program, before)
+    waiting = (certificate_name_check.waiting_message(document)
+               if (courses or credentials) and name_state == certificate_name_check.AWAITING else "")
+    flash_done("已儲存 " + ("、".join(part for part in saved if part) or "確認結果") + "。" + waiting, user, program, before)
     return redirect(next_path or _profile_page_url(document.document_type))
 
 
 DESCRIPTION_LIMIT = 5000  # 12-22：經歷內容欄（活動內容、服務內容、作品簡介）的字數上限
 DUPLICATE_SUBMIT_SECONDS = 10  # 12-02 夜：新增經歷重複送出的判斷時間
+
+
+_submit_locks = [threading.Lock() for _ in range(64)]  # 每位學生固定用其中一把，不會互等太久
+
+
+def _hold_submit_lock(user_id):
+    lock = _submit_locks[user_id % len(_submit_locks)]
+    if lock.acquire(timeout=15):
+        g.submit_lock = lock
+
+
+@student_bp.teardown_app_request
+def _release_submit_lock(_error=None):
+    lock = g.pop("submit_lock", None)
+    if lock:
+        lock.release()
 
 
 def _title_from_url(url):
@@ -2415,7 +2450,11 @@ def portfolio_list():
             return _render_record_form(user, values=request.form, error=str(exc), next_path=next_path)
         # 12-02 夜（防呆：連按兩次）：前端會鎖按鈕，但網路慢重送或鎖失效時會存成兩筆一模一樣的經歷。
         # 伺服器端再擋：同一位學生 10 秒內送出內容完全相同的一筆，就當成同一次送出，不再新增。
-        recent = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=DUPLICATE_SUBMIT_SECONDS)
+        # 12-24 回報 F-292：兩次「同時」到時，兩邊都還查不到對方；用同一把鎖排隊，前一筆存好才輪到下一筆檢查
+        arrived = datetime.now(timezone.utc).replace(tzinfo=None)   # 排隊前的時間：前一筆上傳附件很久也比得到
+        _hold_submit_lock(user.id)
+        db.session.commit()  # 結束剛才的讀取，才看得到前一筆剛存好的資料
+        recent = arrived - timedelta(seconds=DUPLICATE_SUBMIT_SECONDS)
         duplicate = next((row for row in Portfolio.active().filter_by(student_id=user.id)
                           .filter(Portfolio.created_at >= recent).order_by(Portfolio.id.desc())
                           if all(getattr(row, key) == value for key, value in values.items())), None)
@@ -2436,6 +2475,7 @@ def portfolio_list():
             audit_service.record(user, "evidence.upload", "portfolio_evidence", link.id)
         # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
+        _release_submit_lock()
         flash_done(f"已新增「{values['title']}」。", user, program, before)
         if analyze_now:
             # 12-02 使用者「直接貼連結，由 AI 填寫表格」：存好就請小助手讀網址、把欄位填進去，回編輯頁給學生看
@@ -3629,12 +3669,17 @@ def transfer_plans():
             return redirect(url_for("student.transfer_plans", _anchor=f"plan-{plan.id}"))
     rows = TransferPlan.query.filter_by(student_id=user.id).order_by(TransferPlan.exam_date.is_(None),
                                                                       TransferPlan.exam_date, TransferPlan.id).all()
+    # 12-24 回報 F-348：目標校系加入的插大校系，還沒開始記考科的列在這裡，兩頁才接得起來
+    planned = {(plan.school_name, plan.department_name) for plan in rows}
+    waiting = [t.program for t in student_rules.target_slots(user)["current"] if is_transfer(t.program)
+               and (t.program.school_name, t.program.department_name) not in planned]
     # 顯示畫面：app/templates/student_transfer_plans.html
     return render_template(
         "student_transfer_plans.html",
         user=user,
         plans=[{"plan": plan, "ready": tp.readiness(plan)} for plan in rows if not plan.archived],
         archived=[plan for plan in rows if plan.archived],
+        waiting=waiting,
         examples=tp.example_schools(),
         school_directory=sorted(school_directory.by_name().values(), key=lambda school: school.name),
         default_year=tp.target_year(),
@@ -4392,7 +4437,7 @@ def target_preferences_save():
         # 12-02 第四輪走查：往上移／往下移後整頁重載，手機跳回頁首、也沒有訊息。回到移動的那一列並說明新的名次
         moved = by_id[int(request.form.get("move_id"))]
         # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
-        flash(f"已把「{moved.program.school_name}」移到第 {ordered.index(moved.rule_version_id) + 1} 志願。")
+        flash(f"已把「{moved.program.school_name} {moved.program.department_name}」移到第 {ordered.index(moved.rule_version_id) + 1} 志願。")
         if back and "#" not in back:
             back += f"#pref-{moved.rule_version_id}"
     return redirect(back or url_for("student.target_list", _anchor="my-targets"))

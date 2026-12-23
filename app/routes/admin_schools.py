@@ -14,7 +14,7 @@
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 
 from app.extensions import db
-from app.models import AdmissionProgram, School, SchoolDepartmentLink
+from app.models import AdmissionProgram, AuditLog, School, SchoolDepartmentLink
 from app.routes.main import get_current_user, role_required
 from app.services import audit_service, school_directory as directory
 
@@ -49,7 +49,13 @@ def _render(problems=None, checked=None, error=None, status=200):
     region_counts = [(name, region_n[name]) for name in directory.REGIONS if region_n[name]]
     city_options = [{"region": r, "city": c, "n": n} for (r, c), n in
                     sorted(city_n.items(), key=lambda item: (directory.REGIONS.index(item[0][0]) if item[0][0] in directory.REGIONS else 9, item[0][1]))]
-    return render_template("admin_schools.html", user=get_current_user(), schools=schools, regions=directory.REGIONS,
+    last = AuditLog.query.filter_by(action="school.check_links").order_by(AuditLog.id.desc()).first()
+    checked_at, problem_count = (last.created_at if last else None), len(problems or [])
+    if checked is None and last:
+        detail = last.detail_json or {}
+        checked, problems, problem_count = detail.get("checked", 0), detail.get("items") or [], detail.get("problems", 0)
+    return render_template("admin_schools.html", user=get_current_user(), schools=schools, checked_at=checked_at,
+                           problem_count=problem_count, regions=directory.REGIONS,
                            region_counts=region_counts, city_options=city_options, region=region, city=city,
                            q=request.args.get("q", "").strip()[:50],
                            missing_schools=missing_schools, missing_departments=missing_departments,
@@ -313,7 +319,9 @@ def load_defaults():
 @role_required("admin")
 def check_links():
     problems, checked = directory.check_links()
-    audit_service.record(get_current_user(), "school.check_links", detail={"checked": checked, "problems": len(problems)})
+    # 12-24 回報 F-348：有問題的清單一起記，之後打開頁面還看得到最近一次的結果
+    audit_service.record(get_current_user(), "school.check_links",
+                         detail={"checked": checked, "problems": len(problems), "items": [list(item) for item in problems]})
     # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     return _render(problems=problems, checked=checked)

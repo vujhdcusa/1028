@@ -1681,7 +1681,7 @@ html[data-staff-ui="student"] .g2grad .g2-head h1 {
 .gchart__fill { position: absolute; inset: 0 auto 0 0; background: #e3a72f; border-radius: 999px; }
 .gchart__fill--met { background: var(--ok, #1f8a7a); }
 .gchart__value { font-size: .92rem; white-space: nowrap; }
-.gchart__value small { margin-left: .4rem; color: var(--danger, #c2412d); font-weight: 700; }
+.gchart__value small { margin-left: .4rem; color: color-mix(in srgb, var(--danger, #c2412d) 75%, var(--ink)); /* 12-24：淺色對比 4.3 → 4.5 以上 */ font-weight: 700; }
 .gchart__say { margin: .8rem 0 0; font-size: 1.02rem; line-height: 1.7; }
 /* 12-01 改成折線圖：實線＝累積學分、虛線＝照進度該有的學分 */
 .gchart__line { flex: 1 1 18rem; min-width: 0; margin: 0; }

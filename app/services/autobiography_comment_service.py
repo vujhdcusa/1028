@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from flask import url_for
 
+from app.services.teacher_names import with_title
 from app.extensions import db
 from app.models import AutobiographyComment, Notification
 from app.services import audit_service, autobiography_service
@@ -93,7 +94,7 @@ def add_portfolio_feedback(teacher, student, output, page_key, title, anchor, te
     ))
     db.session.add(Notification(
         recipient_id=student.id,
-        message=f"{teacher.display_name}老師在備審「{title}」留下建議。"[:255],
+        message=f"{with_title(teacher.display_name)}在備審「{title}」留下建議。"[:255],
         link=url_for("student.autobiography", program_id=program_id, _anchor=anchor),
     ))
     db.session.commit()
@@ -132,7 +133,7 @@ def add_comment(teacher, student, output, paragraph, text):
     title = paragraphs[paragraph].get("title") or f"第 {paragraph + 1} 段"
     db.session.add(Notification(
         recipient_id=student.id,
-        message=f"{teacher.display_name}老師在你的自傳「{title}」留下註解，請查看。"[:255],
+        message=f"{with_title(teacher.display_name)}在你的自傳「{title}」留下註解，請查看。"[:255],
         link=_student_link(program_id, paragraph),
     ))
     audit_service.record(teacher, "autobiography.comment", "autobiography_comment", comment.id,
@@ -161,7 +162,7 @@ def reply(actor, comment, text, notify_teacher=None):
     elif actor.role == "teacher":
         db.session.add(Notification(
             recipient_id=comment.student_id,
-            message=f"{actor.display_name}老師回覆了自傳段落註解。"[:255],
+            message=f"{with_title(actor.display_name)}回覆了自傳段落註解。"[:255],
             link=_student_link(comment.program_id, comment.paragraph),
         ))
     audit_service.record(actor, "autobiography.comment_reply", "autobiography_comment", comment.id,

@@ -97,6 +97,23 @@ def for_program(program):
     return found or _generated(program)
 
 
+# 功能 C-06｜共用程式
+def for_school(school, channels, year):
+    """小助手用：不看校系有沒有匯進來，直接查這所學校這幾個管道的規定。格式同 for_program()。"""
+    data, found = _load(), []
+    for kind in ("limits", "notes"):
+        for rule in data.get(kind) or ():
+            if rule["school"] == school and rule["year"] == year and set(rule["channels"]) & set(channels):
+                found.append({"kind": "limit", "checked": True, "text": rule["text"] if kind == "notes" else _limit_text(rule), **_source(rule)})
+    rule = (data.get("skill") or {}).get(str(year))
+    if rule and "skill" in channels:
+        found.append({"kind": "limit", "checked": True, **_source(rule), "text": f"技優甄審全部學校合計，一個人最多報 {rule['max']} 個校系。"})
+        if school in rule["one_only"]["schools"]:
+            found.append({"kind": "limit", "checked": True, **_source({**rule["one_only"], "urls": rule["urls"]}),
+                          "text": "這所學校的技優甄審，一個人只能報 1 個校系。"})
+    return found
+
+
 def _generated(program):
     """一鍵更新自動找到的原文。"""
     from app.services import prospectus_pages

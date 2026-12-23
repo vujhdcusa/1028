@@ -848,7 +848,21 @@
     }));
     if (form) form.addEventListener('submit', (event) => {
       const blanks = blankScores();
-      if (!blanks.length || !jump(blanks[0])) return;
+      if (!blanks.length) {
+        // 12-24 回報 F-158：年級、學期都沒填也直接存成功，畢業門檻就排不進學期 → 存之前先問一次
+        const noTerm = Array.from(form.querySelectorAll('input[name^="course_"][name$="_score"]')).filter((input) => {
+          const index = input.name.split('_')[1];
+          const excluded = form.querySelector('input[name="course_excluded"][value="' + index + '"]');
+          if (excluded && excluded.checked) return false;
+          return ['semester', 'grade_level'].some((field) => {
+            const cell = form.querySelector('[name="course_' + index + '_' + field + '"]');
+            return cell && cell.value.trim() === '';
+          });
+        }).length;
+        if (noTerm && !window.confirm('有 ' + noTerm + ' 門課沒有填年級或學期，畢業門檻會排不進正確的學期。\n\n仍要儲存嗎？按「取消」可以回去補。')) event.preventDefault();
+        return;
+      }
+      if (!jump(blanks[0])) return;
       event.preventDefault();
       let note = document.getElementById('review-missing-score-note');
       if (!note) {

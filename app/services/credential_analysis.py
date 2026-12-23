@@ -59,9 +59,14 @@ def _issuer_is_partial(text):
 def _issuer_candidate(text):
     """Keep the OCR reading visible while converting it to Traditional Chinese."""
     candidate = re.sub(r"\s+", "", traditional_text(text or ""))
+    # 12-24 回報：有些證照印「發證機關：勞動部」，欄位名稱不是單位的一部分
+    candidate = re.sub(r"^(?:發證|核發|頒發|發照)(?:機關|單位|機構)[:：]?", "", candidate)
     if candidate in USER_CONFIRMED_ISSUER_READINGS:
         return USER_CONFIRMED_ISSUER_READINGS[candidate]
     if _issuer_is_partial(candidate):
+        return "勞動部"
+    # 12-24 回報：「勞動部發」的「發」常被讀成別的字（勞動部藥）；後面只多一個字、又不是勞動部的下屬單位，就是勞動部
+    if re.fullmatch(r"勞動部[^署局會處司]", candidate):
         return "勞動部"
     # 證照上印的是「勞動部發」（由某單位核發），發證單位本身不含結尾的「發」
     return re.sub(r"(?<=[部會署局])核?發$", "", candidate) or None

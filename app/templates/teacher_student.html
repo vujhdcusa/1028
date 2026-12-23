@@ -323,10 +323,10 @@
     {% endfor %}
   </section>
   {# 學生上傳的成績單、證照原始檔（學生已確認的） #}
-  <section class="work-panel">
+  <section class="work-panel" id="student-documents">
     <div class="work-panel__head"><div><h2>成績單與證照原始檔</h2><p>{{ documents|length }} 份，點開對照有沒有打錯。</p></div></div>
     {% if documents %}
-    {{ evidence_grid(documents, "teacher.document_view", id_arg="document_id", name_check_of=name_check_of) }}
+    {{ evidence_grid(documents, "teacher.document_view", id_arg="document_id", name_check_of=name_check_of, verify_endpoint="teacher.verify_document_name") }}
     {% else %}
     <p class="muted">學生還沒有確認過任何成績單或證照。</p>
     {% endif %}

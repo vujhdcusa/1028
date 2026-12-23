@@ -43,7 +43,7 @@
 
   {% if checked is not none %}
   <section class="work-panel">
-    <div class="work-panel__head"><div><h2>連結檢查結果</h2><p>檢查了 {{ checked }} 個網址，{{ "全部正常。" if not problems else problems|length ~ " 個要處理：" }}</p></div></div>
+    <div class="work-panel__head"><div><h2>連結檢查結果</h2><p>{% if checked_at %}最近一次檢查：{{ checked_at|taipei_time("%Y-%m-%d %H:%M") }}。{% endif %}檢查了 {{ checked }} 個網址，{{ "全部正常。" if not problem_count else problem_count ~ " 個要處理" ~ ("：" if problems else "；清單沒有留下來，請再按一次檢查連結。") }}</p></div></div>
     {% if problems %}<div class="table-wrap"><table class="data-table"><thead><tr><th>哪一個</th><th>網址</th><th>結果</th></tr></thead><tbody>
       {% for name, url, status, detail in problems %}<tr><td>{{ name }}</td><td class="small"><a href="{{ url }}" target="_blank" rel="noopener">{{ url }}</a></td><td><span class="tag tag--warn">{{ "失效" if status == "broken" else "無法確認" }}</span> {{ detail }}</td></tr>{% endfor %}
     </tbody></table></div>{% endif %}

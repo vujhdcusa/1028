@@ -160,3 +160,13 @@ body[data-page="student-internship-resume"] .rz-uploads { margin: 8px 0 0; paddi
   html:not(.rz-zoom-on) body[data-page="student-internship-resume"] .rz-phone-dl { padding-left: 24px; padding-right: 88px; }
   .rz-phone-dl__button { max-width: 28rem; }
 }
+
+/* 12-24 回報：手機上整張履歷紙縮小顯示，紙上的按鈕跟著縮到約 19px 高、很難按 → 照縮小的倍數放大回 44px。
+   只放大獨立一列的按鈕；格子裡的「放選好的圖」放大會撐壞表格，請用右下角「＋」放大後再按。 */
+@media (max-width: 899px) {
+  html.rz-zoom-on body[data-page="student-internship-resume"] .rz-paper :is(.rz-addbar .button, .rz-mobile-save, .rz-bio-assist__button) {
+    min-height: calc(44px / var(--rz-scale, 1)) !important;
+    padding-inline: calc(12px / var(--rz-scale, 1)) !important;
+    font-size: calc(14px / var(--rz-scale, 1)) !important;
+  }
+}

@@ -34,13 +34,17 @@
     row.classList.remove("target-row-overflow");
     display("list");
     detail.open = true;
+    return detail;
   }
 
   function restoreView() {
     const url = new URL(location.href);
     display(url.searchParams.get("view") === "map" ? "map" : "list");
     if (url.hash.startsWith("#target-program-")) {
-      reveal(url.hash.slice("#target-program-".length));
+      // 12-24 回報：加入志願序後畫面停在頁首，「已加入」寫在下面那張卡片裡看不到。
+      // 整頁設了平滑捲動，瀏覽器自己的 # 跳轉常被載入中的版面變動打斷而停在頁首，所以這裡直接跳到那張卡片。
+      const detail = reveal(url.hash.slice("#target-program-".length));
+      if (detail) detail.scrollIntoView({block: "start", behavior: "instant"});
     } else if (url.hash === "#target-programs") {
       display("list");
     }

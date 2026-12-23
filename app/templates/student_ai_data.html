@@ -23,6 +23,13 @@
   <section class="aid-intro" aria-labelledby="aid-intro-title">
     <h2 id="aid-intro-title" class="aid-intro__title">AI 讀到的是什麼</h2>
     <p>AI 只會讀這些<b>已確認</b>的資料，送出前會先遮蔽姓名、學號。如果不想某一筆被 AI 用到，可以到它的編輯頁修改，或把它標成「不放進備審」。</p>
+    {% if ai_where.local_only %}
+    <p class="aid-where"><b>AI 在哪裡跑：</b>學校這台主機上的本機 AI（{{ ai_where.model }}），資料不會送到學校以外。</p>
+    {% elif ai_where.names %}
+    <p class="aid-where"><b>AI 在哪裡跑：</b>目前啟用的是 {{ ai_where.names|join("、") }}。用到外部 AI 時，送出前會先遮蔽姓名、學號、電話、地址；缺曠資料一律不送。</p>
+    {% else %}
+    <p class="aid-where"><b>AI 在哪裡跑：</b>學校目前沒有開啟 AI，下面的資料不會送到任何地方。</p>
+    {% endif %}
     {% if program %}
     <p class="small muted">依你的第一志願「{{ program.school_name }} {{ program.department_name }}」整理；簡章規定必備的類別，即使標成不放進備審也會用到。</p>
     {% else %}

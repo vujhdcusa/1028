@@ -7,7 +7,7 @@
 - 寄信（使用者 12-01：寄給管理員處理）：寄到每位系統管理員帳號上的信箱，另外可在 .env 設 FEEDBACK_EMAIL
   加專題小組信箱（逗號分開）。SMTP 設好才真的寄；展示站沒設 SMTP 時只記錄（email_notify.deliver 回 logged）。
   信裡有回報內容、頁面網址、帳號角色與帳號，**不放成績、自傳等資料**。
-- 防洗版：同一個人一天最多 10 則。
+- 則數上限：2026-12-24 使用者決定拿掉一天 10 則的上限；要再打開就在 .env 設 FEEDBACK_DAILY_LIMIT=10（0 代表不限）。
 - 重開不會不見（12-02 使用者：公開站每次重開都重建示範資料庫，回報跟著消失）：每則回報與處理狀態另外
   逐行寫進 instance/feedback_reports.jsonl（可用 FEEDBACK_LOG_PATH 改位置；測試沒指定就不寫），
   展示站重建資料庫後由 scripts/run_demo.py 呼叫 restore_from_file() 補回來。檔案只放回報內容與帳號，不放成績、自傳。
@@ -27,7 +27,6 @@ ACTION = "feedback.report"
 STATUS_ACTION = "feedback.status"
 CATEGORIES = ("畫面跑掉或看不清楚", "按了沒反應或出現錯誤", "看不懂怎麼操作", "資料不對", "建議", "其他")
 STATUSES = ("待處理", "處理中", "已修好", "不處理")
-DAILY_LIMIT = 10
 TEXT_LIMIT = 1000
 ROLE_NAMES = {"student": "學生", "teacher": "導師", "staff": "科辦", "admin": "系統管理員"}
 
@@ -110,8 +109,9 @@ def submit(user, category, text, page="", width=None, agent=""):
         raise FeedbackError("請選一個問題類型。")
     if not text:
         raise FeedbackError("請寫一下發生了什麼事。")
-    if _today_count(user) >= DAILY_LIMIT:
-        raise FeedbackError(f"今天已經回報 {DAILY_LIMIT} 則了，謝謝你！明天再試，或直接告訴專題小組。")
+    limit = int(current_app.config.get("FEEDBACK_DAILY_LIMIT") or 0)
+    if limit > 0 and _today_count(user) >= limit:
+        raise FeedbackError(f"今天已經回報 {limit} 則了，謝謝你！明天再試，或直接告訴專題小組。")
     page = (page or "")[:300] if (page or "").startswith("/") else ""
     detail = {"category": category, "text": text[:TEXT_LIMIT], "page": page, "width": width,
               "agent": (agent or "")[:200], "role": user.role, "key": uuid.uuid4().hex}

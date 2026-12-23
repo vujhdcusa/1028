@@ -10,6 +10,7 @@
   {% set states = {
     "confirmed": ("✓", "已確認"),
     "pending-source": ("!", "待補來源"),
+    "pending-teacher": ("!", "待導師確認"),
     "draft": ("—", "草稿")
   } %}
   {% set icon, label = states.get(state, states["draft"]) %}

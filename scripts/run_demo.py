@@ -5,10 +5,10 @@
 然後打開 http://127.0.0.1:5000
 
 展示帳號（皆為假資料）：
-    學生  113534901 / demo1234（王小明，還沒選目標校系）
+    學生  113534901 / demo1234（王小明，專三，資料剛開始整理）
     學生  113534902 / demo1234（林小美，已送導師確認）
     學生  111534903 / demo1234（張小華，專五，可以產生自傳）
-    導師  teacher01 / demo1234（負責資管科三甲）
+    導師  teacher01 / demo1234（負責資管科三甲、五甲）
     科辦  staff01   / demo1234（林科助，職稱科助：可審核、建立電子獎狀，要等主任核准）
     科辦  chief01   / demo1234（陳主任，職稱主任：核准電子獎狀、看科辦全部操作紀錄、核准表單上架）
     學生  111534501 / demo1234（示範新同學，空白帳號：沒有任何資料，現場從頭示範）
@@ -56,7 +56,7 @@ BLANK_STUDENT_NO = "111534501"  # 空白帳號（僅為測試資料）
 # 登入頁「Demo 快速登入」列出的帳號，和 seed() 建立的帳號一致
 DEMO_ACCOUNTS = [
     {"role": "student", "label": "學生", "username": "113534901", "password": DEMO_PASSWORD,
-     "name": "王小明", "note": "還沒選目標校系"},
+     "name": "王小明", "note": "專三，資料剛開始整理"},
     {"role": "student", "label": "學生", "username": "113534902", "password": DEMO_PASSWORD,
      "name": "林小美", "note": "已送導師確認"},
     {"role": "student", "label": "學生", "username": "111534903", "password": DEMO_PASSWORD,
@@ -64,7 +64,7 @@ DEMO_ACCOUNTS = [
     {"role": "student", "label": "學生", "username": BLANK_STUDENT_NO, "password": DEMO_PASSWORD,
      "name": "示範新同學", "note": "空白帳號，從頭示範"},
     {"role": "teacher", "label": "導師", "username": "teacher01", "password": DEMO_PASSWORD,
-     "name": "陳導師", "note": "負責資管科三甲"},
+     "name": "陳導師", "note": "負責資管科三甲、五甲"},
     # 12-03 使用者：報告時三位老師要能直接登入（帳號是 roster_seed 依名單順序建的 t_04、t_08、t_09；
     # 導師班級由下面 _seed_report_advisors() 在重建資料庫時一併指派）
     {"role": "teacher", "label": "導師", "username": "t_09", "password": DEMO_PASSWORD,

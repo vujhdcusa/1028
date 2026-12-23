@@ -136,7 +136,8 @@ def run_job(app, document_id):
         extraction = document.extraction or DocumentExtraction(source_document_id=document.id)
         extraction.provider = provider
         if error is None:
-            extraction.result_json = result
+            from app.services import certificate_name_check
+            extraction.result_json = certificate_name_check.seal_identity(result, document.owner)
             extraction.status = document.status = "extracted"
             extraction.error_message = None
         else:
@@ -158,7 +159,7 @@ def run_job(app, document_id):
                 "status": extraction.status,
                 "parsed_count": len((result or {}).get("courses") or []) + len((result or {}).get("credentials") or []),
                 "processing_steps": (result or {}).get("processing_steps", []),
-                "raw_text": mask_text((result or {}).get("raw_text")),  # 操作紀錄也要遮身分證字號與出生日期
+                "raw_text": mask_text(((extraction.result_json if error is None else result) or {}).get("raw_text")),  # 操作紀錄也要遮身分證字號、出生日期與成績單上的姓名學號
                 "error_message": extraction.error_message,
                 "raw_error": raw_error,
             },

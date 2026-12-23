@@ -18,7 +18,7 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-writing-layout.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-zoom.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/resume-phone.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/resume-phone.css', v='1224') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-resume-input16.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student-resume-guard.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/resume-pagebar.css') }}">
@@ -508,7 +508,7 @@
 
 {% block footer %}{{ footer() }}{% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-zoom.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-history.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-phone.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-pagebar.js') }}" defer></script>
+{% block scripts %}<script src="{{ url_for('static', filename='js/home-desk.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-editor.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-zoom.js', v='1224') }}" defer></script><script src="{{ url_for('static', filename='js/resume-history.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-phone.js') }}" defer></script><script src="{{ url_for('static', filename='js/resume-pagebar.js') }}" defer></script>
 <script>
   (function () {
     var mobile = window.matchMedia("(max-width: 899px)");

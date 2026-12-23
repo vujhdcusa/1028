@@ -29,6 +29,25 @@
     <a class="button button--small button--quiet" href="{{ url_for('student.target_list', track='transfer') }}">看插大範例校系</a>
   </div>
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  {% if waiting %}
+  <section aria-labelledby="waiting-title" data-transfer-waiting>
+    <h2 id="waiting-title">已加入目標、還沒開始準備</h2>
+    <p class="small muted">這些是你在「目標校系」加入的插大校系。按「開始準備」後，在這裡填考科、報名和考試日期。</p>
+    <ul class="plain-list">
+      {% for program in waiting %}
+      <li><form method="post" action="{{ url_for('student.transfer_plans') }}" class="record-card__actions mb-1">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="school_name" value="{{ program.school_name }}">
+        <input type="hidden" name="department_name" value="{{ program.department_name }}">
+        <input type="hidden" name="admission_year" value="{{ program.admission_year }}">
+        <input type="hidden" name="brochure_url" value="{{ program.source_url if (program.source_url or '').startswith('http') else '' }}">
+        <span>{{ program.school_name }} {{ program.department_name }}（{{ program.admission_year }} 學年度）</span>
+        <button class="button button--small button--line" type="submit">開始準備</button>
+      </form></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 
   {% for item in plans %}
   {% set plan, ready = item.plan, item.ready %}
@@ -76,7 +95,7 @@
   {% endfor %}
 
   <section class="transfer-plans__new" aria-labelledby="new-plan-title" data-tour="新增考試準備計畫，選擇目標與考科。" data-tour-order="3">
-    <h2 id="new-plan-title">{{ "新增插大目標" if plans else "加入第一個插大目標" }}</h2>
+    <h2 id="new-plan-title">{{ "新增插大目標" if plans else ("新增插大目標" if waiting else "加入第一個插大目標") }}</h2>
     <label data-transfer-search-control hidden>搜尋學校或科系
       <input type="search" data-transfer-search placeholder="例如：中正、資訊管理、東海" aria-controls="transfer-search-results">
     </label>

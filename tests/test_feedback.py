@@ -58,14 +58,17 @@ def test_student_sends_report_admins_notified_and_team_mailed(app, monkeypatch):
     assert "學分格被撐高" in sent[0][2] and "fake-stu" in sent[0][2]
 
 
-def test_report_needs_category_and_text_and_is_rate_limited(app):
+def test_report_needs_category_and_text_and_has_no_daily_limit(app):
     client = client_for(app, "fake-stu")
     assert client.post("/feedback", data={"category": "", "text": "x"}).status_code == 400
     assert client.post("/feedback", data={"category": "其他", "text": "  "}).status_code == 400
-    for _ in range(feedback.DAILY_LIMIT):
+    for _ in range(15):  # 12-24 使用者決定拿掉一天 10 則的上限
         assert client.post("/feedback", data={"category": "其他", "text": "測試"}).status_code == 302
+    listing = client_for(app, "fake-admin").get("/admin/feedback").get_data(as_text=True)
+    assert "已修好 0" in listing and "待處理 15" in listing  # 四種狀態一直列出來
+    app.config["FEEDBACK_DAILY_LIMIT"] = 15  # 要再打開上限時，改設定就好
     blocked = client.post("/feedback", data={"category": "其他", "text": "測試"})
-    assert blocked.status_code == 400 and "今天已經回報" in blocked.get_data(as_text=True)
+    assert blocked.status_code == 400 and "今天已經回報 15 則" in blocked.get_data(as_text=True)
 
 
 def test_admin_lists_reports_and_marks_status(app):

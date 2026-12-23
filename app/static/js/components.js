@@ -372,7 +372,27 @@ document.addEventListener("submit", (event) => {
   const now = Date.now();
   if (now - Number(form.dataset.sentAt || 0) < 4000) { event.preventDefault(); return; }
   form.dataset.sentAt = String(now);
+  showBusy(form, event.submitter);
 });
+// 12-24 回報：很多送出按鈕按下去沒有反應，以為壞掉 → 被按的那顆先變「處理中…」。
+// 只換字、不停用（停用會吃掉按鈕的 name／value）；下載檔案不會換頁，所以 6 秒後恢復，按瀏覽器上一頁回來也恢復。
+const busyButtons = new Map();
+const restoreBusy = (button) => {
+  if (!busyButtons.has(button)) return;
+  button.replaceChildren(...busyButtons.get(button));
+  button.removeAttribute("aria-busy");
+  busyButtons.delete(button);
+};
+function showBusy(form, button) {
+  if (!(button instanceof HTMLButtonElement) || button.dataset.busyText || busyButtons.has(button)) return;
+  if (form.target === "_blank" || button.formTarget === "_blank") return;
+  if (button.textContent.trim().length < 3) return;        // 只有圖示的小按鈕不換字，免得撐開版面
+  busyButtons.set(button, [...button.childNodes]);
+  button.setAttribute("aria-busy", "true");
+  button.replaceChildren("處理中…");
+  setTimeout(() => restoreBusy(button), 6000);
+}
+window.addEventListener("pageshow", () => [...busyButtons.keys()].forEach(restoreBusy));
 } catch (error) { console.error(error); }
 
 // 自傳小幫手：一次只顯示一題（沒有 JavaScript 時全部題目都會顯示）

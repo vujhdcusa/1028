@@ -141,7 +141,8 @@ class HttpOnlyRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def _opener():
-    return urllib.request.build_opener(HttpOnlyRedirect())
+    from app.services.admission_agent_service import _ssl_context
+    return urllib.request.build_opener(HttpOnlyRedirect(), urllib.request.HTTPSHandler(context=_ssl_context()))
 
 
 def fetch_status(url, timeout):

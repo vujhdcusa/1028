@@ -37,6 +37,9 @@
         {% for p in pts %}{% if loop.index0 % 2 == 0 %}<text class="gchart__axis" x="{{ '%.1f'|format(34 + loop.index0 * 30 + 15) }}" y="144" text-anchor="middle">{{ p.label[:2] }}</text>{% endif %}{% endfor %}
       </svg>
       <figcaption class="gchart__key"><span><i class="gchart__swatch gchart__swatch--done"></i>我累積的學分</span><span><i class="gchart__swatch gchart__swatch--pace"></i>照進度該有的學分</span></figcaption>
+      {# 12-24 回報 F-158：折線圖數的是及格學分，上面的總學分只算對得到科目表的，兩個數字不同時寫清楚差在哪 #}
+      {% set charted = shown[-1].earned if shown else 0 %}
+      {% if total.have is not none and charted > total.have %}<p class="small muted" data-credit-diff data-no-tip>圖上是已及格的 {{ charted }} 學分；其中 {{ charted - total.have }} 學分還對不到科目表，要科辦確認後才算進畢業總學分（目前 {{ total.have }}）。</p>{% endif %}
     </figure>
     <div class="gchart__bars">
       {% for name, m in bars %}{% if m and m.have is not none and m.need %}

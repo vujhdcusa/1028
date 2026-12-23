@@ -422,6 +422,8 @@ def _parse_transcript_text(raw_text):
         _without_marker, makeup_season = split_makeup_marker(match.group("course"))
         course_name = _repair_ocr_course_name(match.group("course"))
         course_name, _season = split_makeup_marker(course_name)
+        from app.services.ocr_pipeline import split_course_mark
+        course_name, course_mark = split_course_mark(course_name)
         credits = float(match.group("credits"))
         score = float(match.group("score"))
         if credits < 0 or credits > 10 or score < 0 or score > 100:
@@ -432,6 +434,7 @@ def _parse_transcript_text(raw_text):
             "score": int(score) if score.is_integer() else score,
             "score_band": score_band(score),
             "makeup_season": makeup_season,
+            **({"course_mark": course_mark} if course_mark else {}),
             "source_page": 1,
             "source_line": line_number,
         })

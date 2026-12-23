@@ -1568,9 +1568,10 @@ def _channel_agents_view(year=None, shown=None):
     years = sorted({newest, newest - 1, *forms.available_years(), *admission_year.extra_years()}, reverse=True)
     year = year if year in years else admission_year.active() or newest - 1
     cards = channel_agents.overview(year)
+    forms_waiting = channel_agents.waiting_forms(year)
     for card in cards:
         card["forms_running"] = forms.latest_running(card["key"])
-        card["forms_waiting"] = channel_agents.waiting_forms(card["key"], year)
+        card["forms_waiting"] = forms_waiting[card["key"]]
     current = next((card for card in cards if card["key"] == shown), None) or next(
         (card for card in cards if card["task"]), cards[0])
     return {"years": years, "year": year, "cards": cards, "current": current, "labels": channel_agents.STATUS_LABELS}

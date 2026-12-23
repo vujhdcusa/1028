@@ -53,6 +53,10 @@ class StorageUnavailable(RuntimeError):
     """檔案拿不到（雲端沒連線、檔案不見）。訊息是給學生看的中文；OCR 佇列會直接顯示。"""
 
 
+class StorageSaveFailed(StorageUnavailable):
+    """檔案寫不進去（磁碟滿了、檔名有問題）。app/__init__.py 會顯示中文的 400 頁面，不會是 500。"""
+
+
 # 很多功能都會用到（共 42 個功能），改這裡會影響全站，改之前先跑完整測試
 class DriveError(Exception):
     """Google 這一步沒成功；訊息給開發者看。"""
@@ -425,8 +429,13 @@ def client_for(app):
 
 # ---------- 兩種存放 ----------
 
+MAX_STEM = 60  # 存檔用的主檔名最多幾個字；單一檔名上限 Windows 255 字、Linux 255 位元組（中文一字 3 位元組）
+
+
 def _stored_name(filename):
-    return f"{uuid.uuid4().hex}_{filename}"
+    """存檔用的名稱（12-24 回報 F-378：檔名太長會存檔失敗）。畫面上顯示的檔名另外存在資料庫。"""
+    path = Path(str(filename or "檔案"))
+    return f"{uuid.uuid4().hex}_{path.stem[:MAX_STEM]}{path.suffix[:10]}"
 
 
 def _owner_folder_name(owner_id):
@@ -629,7 +638,11 @@ def save(data, owner_id, folder, filename):
         except (DriveError, StorageUnavailable) as error:
             app.logger.warning("存到 Google 雲端硬碟失敗，這次改存本機：%s", error)
             token_holder(app).last_error = {"at": datetime.now(timezone.utc), "message": explain(error)}
-    return _local(app).save(data, owner_id, folder, filename)
+    try:
+        return _local(app).save(data, owner_id, folder, filename)
+    except OSError as error:
+        app.logger.exception("檔案寫不進本機")
+        raise StorageSaveFailed("檔案沒有存成功，請把檔名改短、換一個檔案再試一次；一直失敗請告訴系統管理員。") from error
 
 
 # 讀寫的資料表：使用者帳號

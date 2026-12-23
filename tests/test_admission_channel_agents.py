@@ -387,3 +387,53 @@ def test_table_that_really_continues_on_the_next_page_still_counts():
     pages = ["資訊管理系 書面審查評分 1.歷年成績 40%", "2.專題與證照 60% 備註：無"]
     raw = {"items_page": 1, "items": [{"name": "歷年成績", "weight": 40}, {"name": "專題與證照", "weight": 60}]}
     assert [item["weight"] for item in agents.find_items(raw, pages, "資訊管理系")] == [40, 60]
+
+
+def test_when_the_official_list_is_unreachable_the_saved_schools_are_used(app, monkeypatch):
+    """12-24 回報 F-308：招策會網站憑證驗證失敗時，改用已存的名單繼續查，錯誤用中文。"""
+    import ssl
+    from app.models import User
+    from urllib.error import URLError
+    broken = URLError(ssl.SSLCertVerificationError("CERTIFICATE_VERIFY_FAILED"))
+
+    def offline(url):
+        if url.startswith(channels.TECHADMI):
+            raise broken
+        return fetch(url)
+
+    with app.app_context():
+        user = User.query.filter_by(username="admin").one()
+
+        def go():
+            task = AgentTask(task_type=channels.TASK_TYPE, requester_id=user.id, target_type="night", target_id=115, status="running")
+            db.session.add(task)
+            db.session.commit()
+            return channels.run(task, "night", 115, fetch=offline, generate=answer)
+        with pytest.raises(ValueError, match="連不到官方網站"):     # 沒有已存的名單才停下來
+            go()
+        clean()
+        db.session.add(AdmissionProgram(program_code="SAVED", admission_year=115, school_name="測試科技大學", department_name="護理系",
+                                        admission_category="進修部單獨招生", status="candidate", data_origin="agent",
+                                        source_url=BROCHURE, source_note="115 學年度日間部；名額 30 名；簡章"))
+        db.session.commit()
+        monkeypatch.setattr(channels.forms, "channel_of", lambda row: "night")
+        result = go().result_json
+        assert "改用系統已存的名單" in result["list_note"]
+        assert result["schools"][0]["url"] == BROCHURE
+    assert "SSL" not in channels.base.readable_error(broken)
+
+
+def test_local_ai_gets_only_the_pages_with_scores_in_small_batches(monkeypatch):
+    """12-24 實測：本機 AI 讀不下整本簡章，會回 400；只送有科系又有配分的頁。"""
+    monkeypatch.setattr(channels, "_local_only", lambda: True)
+    pages = ["封面" * 3000, "資訊管理系 在校成績 40% 書面審查 60%", "附錄" * 3000, "護理系 在校成績 40% 書面審查 60%"]
+    seen = []
+
+    def generate(prompt, schema):
+        seen.append(prompt)
+        return {"departments": []}
+    programs = [{"name": name, "class_name": "", "pid": "", "quota": None} for name in ("資訊管理系", "護理系")]
+    channels.read_brochure("測試科技大學", "night", 115, {"url": BROCHURE, "pages": pages}, programs, generate)
+    assert seen and all("附錄附錄" not in prompt and "封面封面" not in prompt for prompt in seen)
+    assert "【PDF 第 2 頁】" in seen[0] and "【PDF 第 4 頁】" in seen[0]
+    assert channels._split_pages(["a" * 5000] * 3, [1, 2, 3], 8000) == [[1], [2], [3]]

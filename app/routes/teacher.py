@@ -19,6 +19,7 @@
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 
+from app.services.teacher_names import with_title
 from app.extensions import db
 from app.models import (
     AdmissionProgram,
@@ -327,13 +328,13 @@ def remind_target(student_id, program_id):
     from app.services import teacher_nudge
     since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=teacher_nudge.WINDOW_DAYS)
     if Notification.query.filter(Notification.recipient_id == student.id, Notification.link == link,
-                                 Notification.message.like("%老師提醒：%"),
+                                 Notification.message.like(f"%{with_title(teacher.display_name)}提醒：%"),
                                  Notification.created_at >= since).first():
         # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
         flash(f"{student.display_name} 這個校系 {teacher_nudge.WINDOW_DAYS} 天內已提醒過，不重複發送。", "warning")
         # 處理完跳到「學生個人資料（導師）」（T-10）
         return redirect(url_for("teacher.student_detail", student_id=student.id, _anchor=f"teacher-target-{program_id}"))
-    note = Notification(recipient_id=student.id, message=f"{teacher.display_name[:40]}老師提醒：{message}"[:255],
+    note = Notification(recipient_id=student.id, message=f"{with_title(teacher.display_name)}提醒：{message}"[:255],
                         link=link)
     db.session.add(note)
     db.session.flush()
@@ -589,6 +590,36 @@ def document_view(document_id):
     return inline_file(document.file_path, document.display_name)
 
 
+# ┌ 送出動作：導師看過原圖，確認姓名不一致的證照是本人的（2026-12-24 回報 F-136）
+# │ 網址：POST /teacher/documents/<int:document_id>/verify-name
+# │ 誰能用：導師，而且只能確認自己班的學生
+# │ 主要規則在：app/services/certificate_name_check.py 的 verify_by_teacher()
+# 功能 T-10 學生個人資料（導師）｜程式（送出動作）
+@teacher_bp.post("/teacher/documents/<int:document_id>/verify-name")
+@role_required("teacher")
+def verify_document_name(document_id):
+    teacher = get_current_user()
+    document = db.session.get(SourceDocument, document_id)
+    if not document or document.status != "confirmed":
+        abort(404)
+    if not can_view_student(teacher, document.owner):
+        abort(403)
+    count, replaced = certificate_name_check.verify_by_teacher(document, teacher)
+    if count:
+        is_transcript = document.document_type == "transcript"
+        kind = "成績單" if is_transcript else "證照"
+        link = url_for("student.learning_profile" if is_transcript else "student.learning_profile_credentials")
+        db.session.add(Notification(recipient_id=document.owner_id, link=link,
+                                    message=f"導師已確認你的{kind}是本人的，現在會算進準備度和畢業門檻。"))
+        audit_service.record(teacher, "learning_profile.name_verify", "source_document", document.id,
+                             detail={"student_id": document.owner_id, "record_count": count,
+                                     **({"replaced": replaced} if replaced else {})})
+        db.session.commit()
+        graduation_routes.sync_after_commit(document.owner)
+        flash(f"已確認這份{kind}是 {document.owner.display_name} 本人的。")
+    return redirect(url_for("teacher.student_detail", student_id=document.owner_id, _anchor="student-documents"))
+
+
 REVIEW_COMMENT_MAX = 1000
 
 
@@ -722,7 +753,7 @@ def autobiography_edit(student_id, output_id):
             saved = autobiography_service.save_edits(output, texts, teacher, comments=comments)
             db.session.add(Notification(
                 recipient_id=student.id,
-                message=f"{teacher.display_name}老師修改了你的自傳，請查看改了哪裡。"[:255],
+                message=f"{with_title(teacher.display_name)}修改了你的自傳，請查看改了哪裡。"[:255],
                 link=url_for("student.autobiography_versions", program_id=program.id, v=saved.id),
             ))
             audit_service.record(teacher, "autobiography.teacher_edit", "learning_profile_output", saved.id,

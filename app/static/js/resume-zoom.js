@@ -57,7 +57,7 @@
   var PADX = 12, PADY = 64;  // 和 resume-zoom.css 的 .rz-layout padding 一致
   function fitScale() { return Math.max(0.2, (layout.clientWidth - PADX * 2) / (parseFloat(paper.style.width) || pageW + 4)); }
   function clamp(z) { return Math.min(fit * 4, Math.max(fit * 0.6, z)); }
-  function apply(z) { scale = z; paper.style.zoom = z.toFixed(4); if (pct) pct.textContent = Math.round(z / fit * 100) + "%"; }
+  function apply(z) { scale = z; paper.style.zoom = z.toFixed(4); paper.style.setProperty("--rz-scale", z.toFixed(4)); if (pct) pct.textContent = Math.round(z / fit * 100) + "%"; }
   function showPercent() {
     hint.textContent = Math.round(scale / fit * 100) + "%";
     clearTimeout(hintTimer);

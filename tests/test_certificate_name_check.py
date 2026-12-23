@@ -95,10 +95,77 @@ def test_mismatch_is_shown_but_student_can_still_confirm(app):
     assert "劉大美" not in page.split('data-name-check="mismatch"')[1].split("</p>")[0]
 
     response = client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
-        "draft_revision": "r1", "courses_json": "[]", "credential_name": "電腦硬體裝修"})
+        "draft_revision": "r1", "courses_json": "[]", "credential_name": "電腦硬體裝修丙級"})
 
     assert response.status_code == 302
     with app.app_context():
         assert CredentialRecord.query.count() == 1
         log = AuditLog.query.filter_by(action="learning_profile.document_confirm").one()
         assert log.detail_json["name_check"] == "mismatch" and "劉大美" not in str(log.detail_json)
+
+
+def test_mismatch_waits_for_own_teacher_before_counting(app):
+    """12-24 回報 F-136：姓名不一致的證照可以存，但導師看過原圖才算數；別班導師不能按。"""
+    from app.models import ClassAdvisor, StudentProfile
+    from app.services.graduation_check_service import certificate_status
+    document_id = add_document(app, [card("劉大美")])
+    with app.app_context():
+        student = User.query.filter_by(username="student_demo").one()
+        db.session.add(StudentProfile(user_id=student.id, student_no="TEST001", class_name="資管五甲", admission_year=111))
+        for name, class_name in (("teacher_own", "資管五甲"), ("teacher_other", "資管五乙")):
+            teacher = User(username=name, display_name="測試導師", role="teacher")
+            teacher.set_password("pw")
+            db.session.add(teacher)
+            db.session.flush()
+            db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name=class_name, school_year=115))
+        db.session.commit()
+    student_client, own, other = app.test_client(), app.test_client(), app.test_client()
+    for client, name in ((student_client, "student_demo"), (own, "teacher_own"), (other, "teacher_other")):
+        client.post("/login", data={"username": name, "password": "pw"})
+    student_client.post(f"/student/learning-profile/documents/{document_id}/review/confirm", data={
+        "draft_revision": "r1", "courses_json": "[]", "credential_name": "電腦硬體裝修丙級"})
+
+    def state():
+        with app.app_context():
+            student = User.query.filter_by(username="student_demo").one()
+            return CredentialRecord.query.one().confirmation_status, len(certificate_status(student)["counted"])
+
+    assert state() == ("awaiting_teacher", 0)
+    assert "待導師確認" in student_client.get("/student/learning-profile/credentials").get_data(as_text=True)
+    url = f"/teacher/documents/{document_id}/verify-name"
+    assert student_client.post(url).status_code in (302, 403)
+    assert other.post(url).status_code == 403
+    assert state()[0] == "awaiting_teacher"
+    assert "1 份證照或成績單的姓名、學號和帳號不一致" in own.get("/teacher/dashboard").get_data(as_text=True)
+    assert own.post(url).status_code == 302
+    assert state()[0] == "confirmed" and state()[1] == 1
+    assert check(app, document_id)["status"] == "verified"
+    with app.app_context():
+        assert AuditLog.query.filter_by(action="learning_profile.name_verify").count() == 1
+
+
+def test_waiting_document_stays_out_of_the_resume_and_button_follows_the_record(app):
+    """待導師確認的文件不進履歷；帳號姓名後來改對，導師還是按得到。"""
+    from app.models import CredentialRecord, SourceDocument, User
+    from app.services import certificate_name_check, internship_resume
+    from app.services.record_status import learning_profile_state
+    with app.app_context():
+        user = User.query.filter_by(role="student").first()
+        document = SourceDocument(owner_id=user.id, document_type="credential", display_name="假證照.png",
+                                  file_path="x/假證照.png", sha256="0" * 64, status="confirmed")
+        db.session.add(document)
+        db.session.flush()
+        record = CredentialRecord(student_id=user.id, source_document_id=document.id, credential_name="假證照",
+                                  confirmation_status=certificate_name_check.AWAITING)
+        db.session.add(record)
+        db.session.commit()
+        assert learning_profile_state(document) == "pending-teacher"
+        assert internship_resume.importable_documents(user) == []
+        assert certificate_name_check.awaiting_count([user])[0] == 1
+        document.status = "extracted"       # 學生又按重新辨識、還沒再確認
+        db.session.commit()
+        assert certificate_name_check.awaiting_count([user])[0] == 0
+        document.status, record.confirmation_status = "confirmed", "confirmed"
+        db.session.commit()
+        assert learning_profile_state(document) == "confirmed"
+        assert len(internship_resume.importable_documents(user)) == 1

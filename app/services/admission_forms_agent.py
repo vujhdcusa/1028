@@ -480,7 +480,7 @@ def collect_brochure(url, programs, year, fetch, generate, search=None, store=Fa
         if brochure is None:
             raise ValueError("系統裡沒有這個校系的簡章網址")
     except Exception as exc:
-        return {**result, "reason": str(exc)[:200] or "簡章下載不到"}
+        return {**result, "reason": base.readable_error(exc)[:200] or "簡章下載不到"}
     pages = brochure["pages"]
     if len("".join(pages).split()) < 20:
         return {**result, "reason": "簡章讀不到文字（可能是掃描檔）"}
@@ -621,7 +621,7 @@ def start(requester, year, channel=None):
             except Exception as exc:  # 背景工作不能默默消失，要留下失敗紀錄
                 db.session.rollback()
                 row = db.session.get(AgentTask, task_id)
-                row.status, row.error_message = "failed", f"執行中斷：{exc}"[:500]
+                row.status, row.error_message = "failed", f"執行中斷：{base.readable_error(exc)}"[:500]
                 row.finished_at = datetime.now(timezone.utc)
                 db.session.commit()
             finally:

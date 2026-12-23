@@ -72,6 +72,22 @@ def mentions_school(message):
 
 
 # 功能 C-06｜共用程式
+def today_line(today=None):
+    """依今天的日期先直接回答「現在還能不能報名」（12-24 回報 F-291）。"""
+    from datetime import date as day
+    from app.services import upkeep_values
+    today, two = today or day.today(), upkeep_values.exam_dates("two")
+    start, end, exam = two["start"], two["end"], two["exam"]
+    show = lambda d: f"{d.month} 月 {d.day} 日"  # noqa: E731
+    if today > exam:
+        return f"{two['year']} 學年度二技統測已經考完了，下一次的日期要等新簡章公布。"
+    if today > end:
+        return f"現在不能報名了：{two['year']} 學年度二技統測在 {show(end)}截止報名，已報名的人 {show(exam)}考試。"
+    if today < start:
+        return f"還沒開始報名：{two['year']} 學年度二技統測 {show(start)}開始、{show(end)}截止。"
+    return f"現在可以報名：{two['year']} 學年度二技統測 {show(end)}截止。"
+
+
 def answer(message):
     """問到統測：回傳 (回答, 來源, 步驟, 連結)；不是這類問題回傳 None。"""
     if not is_tcte_question(message):
@@ -81,6 +97,7 @@ def answer(message):
     cats = "；".join(f"「{c['code']} {c['name']}」{len(c['subjects'])} 科（{'、'.join(c['subjects'])}）" for c in data["categories"])
     tech = data["technical_not_used"]
     lines = [
+        *([today_line()] if today_line() else []),
         f"依 {source_label()}：",
         f"・報名：{apply_['date_text']}，{quote('online_only')['text']}（{page_label(quote('online_only')['printed_page'])}）",
         f"・報名結果查詢：{result['date_text']}（第 I 頁重要日期）",

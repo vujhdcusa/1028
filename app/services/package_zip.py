@@ -27,6 +27,7 @@ from app.services import (autobiography_backup, autobiography_service, package_e
 from app.services.admission_agent_service import fetch_url
 from app.services.admission_forms_agent import trusted_url
 from app.services.admission_required_forms import required_documents, required_forms
+from app.services.certificate_name_check import waiting_document_ids
 from app.services.package_service import build_package_docx
 
 TAIPEI = timezone(timedelta(hours=8))
@@ -178,7 +179,7 @@ def _kept_documents(student, required, skipped):
     """已確認、而且裡面的資料學生願意放的原始檔。"""
     documents = (SourceDocument.query.filter_by(owner_id=student.id, status="confirmed")
                  .order_by(SourceDocument.id).all())
-    kept = []
+    kept, waiting = [], waiting_document_ids(student.id)
     for document in documents:
         if document.document_type == "transcript":
             rows = LearningCourseRecord.query.filter_by(student_id=student.id, source_document_id=document.id,
@@ -188,8 +189,10 @@ def _kept_documents(student, required, skipped):
             rows = CredentialRecord.query.filter_by(student_id=student.id, source_document_id=document.id,
                                                     confirmation_status="confirmed").all()
             hidden = len(rows) - len(package_exclusion.keep_credentials(rows, required))
-        if not rows:
-            continue  # 這份檔案沒有任何已確認的資料
+        if not rows:  # 這份檔案沒有任何已確認的資料
+            if document.id in waiting:
+                skipped.append(f"{document.display_name}：姓名或學號和帳號不一樣，導師確認後才會放")
+            continue
         if hidden:
             skipped.append(f"{document.display_name}：裡面有你選擇不放進備審的資料，原始檔沒有放")
             continue

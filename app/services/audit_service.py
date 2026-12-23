@@ -123,6 +123,19 @@ ACTION_LABELS = {
     "evidence.delete_blocked": "刪除佐證被擋下（已送審）",
     "learning_profile.document_upload": "上傳成績單或證照",
     "learning_profile.document_confirm": "確認 OCR 擷取結果",
+    # 12-24 回報 F-280：這些動作原本沒登記，全部只顯示「其他操作」
+    "admin.login_failed_local": "本機快速登入失敗",
+    "agent.auto_patrol_interval": "調整 Agent 自動巡查間隔",
+    "agent.dispatch_stop": "停止 Agent 派工",
+    "feedback.report": "送出問題回報",
+    "feedback.status": "更新回報的處理狀態",
+    "im_news.hide": "隱藏科系公告",
+    "im_news.interval": "調整科系公告更新間隔",
+    "im_news.refresh": "更新科系公告",
+    "system.maintenance_switch": "切換維護模式",
+    "user.password_change_failed": "修改密碼失敗",
+    "word_template.add": "新增 Word 範本",
+    "learning_profile.name_verify": "導師確認證照或成績單是本人的",
     "student_target.add": "設定目標校系",
     "student_school_form.save": "儲存學校指定表件",
     "student_target.remove": "取消目標校系",
@@ -248,4 +261,8 @@ def record(actor, action, target_type=None, target_id=None, detail=None, commit=
 # 功能 A-15｜共用程式
 def label(action):
     """中文名稱；漏登記的新代碼也不直接秀英文給老師看（12-02 走查第 30 項）。"""
-    return ACTION_LABELS.get(action) or "其他操作"
+    if action in ACTION_LABELS:
+        return ACTION_LABELS[action]
+    from app.services.feature_switches import SWITCHES
+    switch = next((spec["label"] for spec in SWITCHES.values() if spec["action"] == action), None)
+    return f"切換功能開關：{switch}" if switch else "其他操作"

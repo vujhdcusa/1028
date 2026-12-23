@@ -1378,7 +1378,7 @@ body[data-page="student-welcome"] .assistant { display: none; }
 .status-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .65rem; border: 1.5px solid currentColor; border-radius: var(--radius-pill); font-size: var(--fs-sm); font-weight: 700; line-height: 1.35; white-space: nowrap; }
 .status-chip__icon { display: inline-grid; place-items: center; min-width: 1em; font-weight: 900; }
 .status-chip--confirmed { color: var(--ok); background: var(--ok-soft); }
-.status-chip--pending-source { color: var(--warn); background: var(--warn-soft); }
+.status-chip--pending-source, .status-chip--pending-teacher { color: var(--warn); background: var(--warn-soft); }
 .status-chip--draft { color: var(--muted); background: transparent; border-style: dashed; }
 /* ==================================================   公開首頁：Canva Piece × Path × Archive 六幕故事（2026-10-10）
    僅以 data-page 限定公開首頁，避免覆蓋學生端元件。

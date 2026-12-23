@@ -7,6 +7,9 @@ from secrets import token_urlsafe
 from flask import abort, request, session
 
 
+MAX_NAME = 140  # 畫面上顯示的檔名最多幾個字
+
+
 def validate_upload_filename(filename, allowed_extensions):
     if not filename or "/" in filename or "\\" in filename:
         raise ValueError("unsafe filename")
@@ -18,6 +21,8 @@ def validate_upload_filename(filename, allowed_extensions):
     extension = Path(safe_name).suffix.lower().lstrip(".")
     if extension not in {value.lower().lstrip(".") for value in allowed_extensions}:
         raise ValueError("file type is not allowed")
+    if len(safe_name) > MAX_NAME:  # 12-24 回報 F-378：資料庫欄位最短 150 字；太長時留前面的字和副檔名
+        safe_name = f"{Path(safe_name).stem[:MAX_NAME - len(extension) - 1]}.{extension}"
     return safe_name
 
 

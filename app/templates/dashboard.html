@@ -38,7 +38,7 @@
 
   {# 設計評審 T1：和上面「班上誰需要關心」性質相近，收成一個可展開的區塊（漸進揭露） #}
   <details class="work-panel" data-grad-overview data-tour="點開看門檻有缺口的學生，按「查看」進案件頁。" data-tour-order="5">
-    <summary class="work-panel__head"><div><h2>畢業門檻：需要優先關心的學生（{{ grad.priority|length }}）</h2><p>依學生已確認的證照與成績單整理，專四下起才會正式列出缺口。</p></div></summary>
+    <summary class="work-panel__head"><div><h2>畢業門檻：需要優先關心的學生（{{ grad.priority|map(attribute="student.id")|unique|list|length }}）</h2><p>有缺口 {{ grad.gap }} 位、資料待確認 {{ grad.data }} 位。這裡只看畢業門檻，和上面「班上誰需要關心」的依據不同；專四下起才會正式列出缺口。</p></div></summary>
     <p><a class="button button--line button--small" href="{{ url_for('main.teacher_graduation', **class_arg) }}">全部畢業門檻</a></p>
     {% if grad.priority %}
     <ul class="work-list" data-priority-preview>
@@ -48,7 +48,7 @@
         <a class="button button--small" href="{{ url_for('graduation.case_detail', case_id=row.case.id) if row.case else url_for('teacher.student_detail', student_id=row.student.id) }}" aria-label="查看 {{ row.student.display_name }} 的畢業門檻案件">查看</a></li>
       {% endfor %}
     </ul>
-    {% if grad.priority|length > 5 %}<p class="small"><a href="{{ url_for('main.teacher_graduation', **class_arg) }}">還有 {{ grad.priority|length - 5 }} 位，查看全部 →</a></p>{% endif %}
+    {% if grad.priority|length > 5 %}<p class="small"><a href="{{ url_for('main.teacher_graduation', **class_arg) }}">還有 {{ grad.priority|length - 5 }} 筆，查看全部 →</a></p>{% endif %}
     {% else %}
     <p class="muted">目前沒有需要優先關心的學生。</p>
     {% endif %}

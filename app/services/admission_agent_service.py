@@ -18,6 +18,7 @@ import ipaddress
 import re
 import socket
 import ssl
+import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 from datetime import date, datetime, timezone
@@ -76,10 +77,33 @@ def _ssl_context():
 
     部分學校與政府網站（例如技專校院招生委員會聯合會）的憑證缺少 Subject Key Identifier，
     瀏覽器可以開，但嚴格檢查會拒絕連線。
+    12-24 回報 F-308：Windows 的根憑證是用到才下載，新電腦上沒有招策會網站那一張，Python 就說憑證錯誤；
+    所以除了系統的根憑證，再加上 certifi 附的那一份。
     """
     context = ssl.create_default_context()
+    try:
+        import certifi
+        context.load_verify_locations(cafile=certifi.where())
+    except (ImportError, OSError):
+        pass  # 沒有 certifi 就只用系統的根憑證
     context.verify_flags &= ~ssl.VERIFY_X509_STRICT
     return context
+
+
+def readable_error(exc):
+    """連線失敗換成看得懂的中文（12-24 回報 F-308）；系統自己寫的中文說明照原樣。"""
+    text = str(exc)
+    if isinstance(exc, ssl.SSLError) or "CERTIFICATE_VERIFY_FAILED" in text or "SSL" in text:
+        return "連不到官方網站：對方網站的安全憑證驗證沒通過，請稍後再試；一直失敗請告訴系統維護的人。"
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code in (404, 410):
+            return f"這個網址已經找不到網頁（代碼 {exc.code}），請到官方網站找新的網址再更新。"
+        if exc.code in (401, 403):
+            return f"對方網站不讓系統讀取這個網址（代碼 {exc.code}），請改用瀏覽器查看。"
+        return f"官方網站暫時沒有回應（代碼 {exc.code}），請稍後再試。"
+    if isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError)):
+        return "連不到官方網站，請檢查網路或稍後再試。"
+    return text
 
 
 PRIVATE_URL_MESSAGE = "網址指向本機、內部網路或保留位址，系統不會連線；請填學校或政府的公開網站。"
@@ -300,7 +324,8 @@ def check_source(source, requester, fetch=fetch_url, content=None, content_type=
     except Exception as exc:  # 失敗也要留下紀錄，管理者才知道
         db.session.rollback()
         db.session.add(task)
-        return _finish(task, "failed", error=f"抓取失敗：{exc}")
+        current_app.logger.warning("來源抓取失敗", exc_info=True)     # 英文原因留在紀錄
+        return _finish(task, "failed", error=f"抓取失敗：{readable_error(exc)}")
 
 
 LINK = re.compile(r"""<a\b[^>]*?href\s*=\s*["']([^"'#]+)["'][^>]*>(.*?)</a>""", re.I | re.S)

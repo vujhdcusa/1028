@@ -138,3 +138,15 @@ def test_teacher_blocked_and_anonymous_redirected(app):
     assert response.status_code in (302, 401, 403)
     if response.status_code == 302:
         assert "/login" in response.headers["Location"]
+
+
+def test_page_says_where_ai_runs(app, monkeypatch):
+    """12-24 回報：這頁要寫明 AI 在本機還是外部跑，文字要跟實際設定一致。"""
+    from app.services import ai_gateway
+    client = login(app, "stu")
+    for order, words, absent in ((["ollama"], "資料不會送到學校以外", "送出前會先遮蔽姓名、學號、電話"),
+                                 (["gemini", "ollama"], "Google Gemini", "資料不會送到學校以外"),
+                                 ([], "學校目前沒有開啟 AI", "資料不會送到學校以外")):
+        monkeypatch.setattr(ai_gateway, "order", lambda order=order: order)
+        html = client.get("/student/ai-data").get_data(as_text=True)
+        assert words in html and absent not in html

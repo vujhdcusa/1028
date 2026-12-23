@@ -7,6 +7,7 @@
 """
 from datetime import date, datetime, timezone
 
+from app.services.teacher_names import with_title
 from app.extensions import db
 from app.models import (Announcement, AnnouncementRead, AuditLog, Notification, StudentTarget, User)
 from app.services.admission_schedule import CHANNEL_LABELS, load_schedule
@@ -330,7 +331,7 @@ def remind_students(announcement, teacher, today=None):
     rows = teacher_targets(teacher, today)
     if not rows:
         raise ValueError("目前沒有您帶的四、五年級學生")
-    message = f"{teacher.display_name}老師提醒你看二技公告：{announcement.title}"[:255]
+    message = f"{with_title(teacher.display_name)}提醒你看二技公告：{announcement.title}"[:255]
     # 12-02 第二輪防呆（N6）：連按兩次學生收到兩則。同一則公告、同一位學生 3 天內只提醒一次（比照校系提醒）
     from datetime import timedelta
     from app.models.graduation_case import utcnow

@@ -44,6 +44,11 @@ html:not(.a4-full) #bio-a4-panel .f5 .f5-top.bio-paper-actions:not([hidden]) {
 #bio-a4-panel .f5 .f5-top.f5-top--tightest .f5-send .f5-btn { padding-inline: .45rem !important; gap: .2rem !important; }
 /* 12-22 再一步（360px 寬還差 10px 時）：圖示鈕和「…」寬 44 → 40，高度仍 44，好按的範圍幾乎不變 */
 #bio-a4-panel .f5 .f5-top.f5-top--narrow-icons :is(.f5-icon, .f5-more > summary) { min-width: 40px !important; width: 40px !important; padding-inline: 0 !important; }
+/* 12-24 回報：手機上右下角的小助手圓鈕蓋住「↓ 到最底」右半邊。
+   同一列還有左邊的大小控制，三個排不下，所以「到最底」改疊在小助手圓鈕的正上方。 */
+@media (max-width: 720px) {
+  html:not(.a4-full) body #bio-a4-panel .f5 .f5-jump { inset-block-end: calc(80px + env(safe-area-inset-bottom)) !important; }
+}
 /* 12-22：窄手機上「⋯」靠左，選單從按鈕左邊往右開，並限制在畫面內 */
 #bio-a4-panel .f5 .f5-more.f5-more--open-right > .f5-more__menu { inset-inline: 0 auto; max-width: calc(100vw - 16px); }
 

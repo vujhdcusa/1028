@@ -22,7 +22,7 @@
           {% if card.running %}正在查，{{ card.running.result_json.done }}／{{ card.running.result_json.total or "？" }} 所。重新整理看進度。
           {% elif not card.task %}<span class="muted">還沒查過</span>
           {% elif card.task.status == "failed" %}<span class="warn-text">{{ card.task.error_message }}</span>
-          {% else %}{{ card.result.total }} 所學校、{{ card.result.programs }} 個科系，{{ card.result.scored }} 個有評分項目{% if card.problems %}<br><span class="warn-text">{{ card.problems|length }} 所找不到簡章</span>{% endif %}{% if card.result.stopped %}<br><span class="warn-text">{{ card.result.stopped }}沒輪到的學校先留上次的結果。</span>{% endif %}{% endif %}
+          {% else %}{{ card.result.total }} 所學校、{{ card.result.programs }} 個科系，{{ card.result.scored }} 個有評分項目{% if card.result.list_note %}<br><span class="warn-text">{{ card.result.list_note }}</span>{% endif %}{% if card.problems %}<br><span class="warn-text">{{ card.problems|length }} 所找不到簡章</span>{% endif %}{% if card.result.stopped %}<br><span class="warn-text">{{ card.result.stopped }}沒輪到的學校先留上次的結果。</span>{% endif %}{% endif %}
           {% if card.task %}<br><a class="small" href="{{ url_for('admin.agent_home', channel=card.key, channel_year=channels.year) }}#channel-schools"{% if card.key == current.key %} aria-current="true"{% endif %}>看各校結果</a>{% endif %}
         </td>
         <td>

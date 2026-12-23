@@ -35,9 +35,9 @@
   </form>
   {% endif %}
   {% if school_waiting %}
-  <form class="work-panel" method="post" action="{{ url_for('admin.programs_approve_school') }}" data-approve-school data-ask="核准 {{ school_waiting[0].school_name }} 這 {{ school_waiting|length }} 個校系？核准後學生和老師就查得到。" onsubmit="return confirm(this.dataset.ask)">
+  <form class="work-panel" method="post" action="{{ url_for('admin.programs_approve_school') }}" data-approve-school data-ask="核准 {{ school_waiting[0].school_name }} 這 {{ school_waiting|length }} 個校系？內容是電腦擷取的，還沒有人工核對；核准後學生和老師就查得到。" onsubmit="return confirm(this.dataset.ask)">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="school" value="{{ school_waiting[0].school_name }}"><input type="hidden" name="year" value="{{ school_waiting[0].admission_year }}"><input type="hidden" name="channel" value="{{ channel }}">
-    <p>{{ school_waiting[0].school_name }}還有 {{ school_waiting|length }} 個候選校系。請先對照簡章抽查下面的配分，沒問題再一次核准。</p>
+    <p>{{ school_waiting[0].school_name }}還有 {{ school_waiting|length }} 個候選校系，<b>內容是電腦擷取的，還沒有人工核對</b>。請先對照簡章抽查下面的配分，沒問題再核准這一所。</p>
     <button class="button" type="submit">整所核准</button>
   </form>
   {% endif %}

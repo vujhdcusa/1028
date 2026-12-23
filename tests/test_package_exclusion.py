@@ -54,7 +54,7 @@ def app(tmp_path):
         _program("C", [("專業證照", 60, "credential", "必繳：至少一張資訊類證照影本"), ("競賽成果", 40, "competition", None)])
         db.session.add_all([
             LearningCourseRecord(student_id=stu.id, course_name="不想放的會計學", normalized_course_name="不想放的會計學",
-                                 score=55, confirmation_status="confirmed", excluded_from_package=True),
+                                 score=65, confirmation_status="confirmed", excluded_from_package=True),
             LearningCourseRecord(student_id=stu.id, course_name="資料庫管理", normalized_course_name="資料庫管理",
                                  score=90, confirmation_status="confirmed"),
             CredentialRecord(student_id=stu.id, credential_name="不想放的丙級證照", confirmation_status="confirmed",

@@ -275,3 +275,13 @@ def test_staff_dashboard_has_no_graduation_cases(tmp_path):
     assert number not in html and "畢業缺口" not in html and "recheck" not in html
     admin = as_user(app, "adm").get("/admin/settings").get_data(as_text=True)
     assert "/admin/graduation/recheck" in admin and "data-grad-recheck" in admin
+
+
+def test_dashboard_priority_heading_counts_students_not_cases(tmp_path):
+    """12-24 回報：標題寫「學生（N）」，要數人，不是數案件；並分開寫缺口與待確認。"""
+    import re
+    app = pages_app(tmp_path)
+    make_case(app)
+    html = as_user(app, "tea").get("/teacher/dashboard").get_data(as_text=True)
+    found = re.search(r"需要優先關心的學生（(\d+)）</h2><p>有缺口 (\d+) 位、資料待確認 (\d+) 位", html)
+    assert found and int(found.group(1)) <= int(found.group(2)) + int(found.group(3)) + 1

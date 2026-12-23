@@ -26,7 +26,8 @@ def mask_text(text):
 def mask_result(value):
     """把辨識結果裡所有字串都遮一次（深層複製，不改原物件）。只遮固定格式，課名、證照名稱不受影響。"""
     if isinstance(value, dict):
-        return {key: mask_result(item) for key, item in value.items()}
+        # identity_words：成績單表頭的姓名學號，只給 certificate_name_check.seal_identity 當場比對，任何情況都不存
+        return {key: mask_result(item) for key, item in value.items() if key != "identity_words"}
     if isinstance(value, list):
         return [mask_result(item) for item in value]
     if isinstance(value, str):

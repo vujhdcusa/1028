@@ -143,6 +143,9 @@ def build_facts(student, program):
     for course in package_exclusion.keep_courses(
             LearningCourseRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")
             .order_by(LearningCourseRecord.id), required):
+        # 12-24 回報：不及格的課被寫進自傳 → 低於 60 分、或註記不及格的課不給 AI，也不當自傳材料
+        if course.acquisition_status == "not_passed":
+            continue
         score = f"{course.score} 分" if course.score is not None else (course.status_mark or "")
         lines.append({
             "text": f"成績：{course.course_name}（{course.year_for_placement or '?'} 年級，{score}）",
@@ -371,6 +374,8 @@ def _auto_prompt(student, program, facts, answers, questions=None):
 7. 不要用這些套話：{cliches}；也不要用「不僅…更…」句型，不要每段最後都用一句心得收尾。
 8. 依校系加權，把加權高的項目相關資料寫得比較完整。
    成績不要一科一科列分數：最多挑 3 門分數最高、和資管最相關的課寫出課名與分數，其他課不要列。
+   低於 75 分的課不要主動提起，也不要用它寫「遇到困難」「努力克服」這類故事。
+   不要寫「學會快速判斷問題」「沒有放棄」「重新檢視自己」這類資料裡看不到的心情與體會，這種地方留【請補】。
    【請補】裡的問題用「你」稱呼學生，不要用「您」。
 9. 段落照這個大綱的順序，數量與順序不要增減：{outline}。每段的 title 直接用大綱裡的名稱（不含括號）。
 10. 每段的 sources 列出這段用到的學生資料編號（例如 F2）；沒用到資料就給空陣列。
@@ -468,6 +473,22 @@ def _start_hint(title):
     if title in START_HINTS:
         return START_HINTS[title]
     return f"寫一件和「{title}」有關、你自己做過的事"
+
+
+# 提示詞裡的說明文字：AI 有時整句照抄進初稿（12-24 回報：【請補：針對這裡缺的細節問一個具體問題】）
+_PROMPT_LEAK = re.compile(r"【請補[:：]\s*(?:針對[^】]*問一個具體問題|題目內容|這段要寫什麼|…|\.{3})[^】]*】")
+
+
+# 功能 S-66、S-67｜共用程式
+def _real_questions(text, title):
+    """把照抄的說明文字換成這一章真正的問題；同一段只留一個，不重複問。"""
+    question = f"【請補：{_start_hint(title)}】"
+    found = []
+
+    def swap(_match):
+        found.append(1)
+        return question if len(found) == 1 else ""
+    return _PROMPT_LEAK.sub(swap, text)
 
 
 # 功能 S-66｜共用程式
@@ -724,6 +745,8 @@ def generate_draft(student, program, answers, generate=None, api_key=None, auto=
             "text": str(p.get("text", "")).strip(),
             "sources": [s for s in p.get("sources", []) if s in known],
         } for p in result.get("paragraphs", []) if str(p.get("text", "")).strip()]
+        for item in paragraphs:
+            item["text"] = _real_questions(item["text"], item["title"])
         if not paragraphs:
             raise AIUnavailable("AI 沒有產生內容，請再試一次。")
         if not progress.paragraph_count():  # 不是邊寫邊送的 AI：整份一起到，這時才一次記下每一段

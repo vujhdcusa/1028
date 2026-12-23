@@ -23,6 +23,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urljoin, urlsplit
 
 from flask import current_app
+from sqlalchemy.orm import contains_eager
 
 from app.extensions import db
 from app.models import AdmissionProgram, AdmissionRequiredForm, AdmissionRequirementItem, AgentTask
@@ -185,6 +186,28 @@ def _transfer_schools(channel, year, fetch):
             and "專科學校" not in row["學校名稱"]]     # 專科學校沒有大學部可以轉
 
 
+def saved_schools(channel, year):
+    """官方名單連不到時的退路（12-24 回報 F-308）：用系統已經存的學校與科系繼續查。"""
+    schools = {}
+    for program in AdmissionProgram.query.filter_by(admission_year=year).order_by(AdmissionProgram.id):
+        if forms.channel_of(program) != channel:
+            continue
+        url = program.source_url if base.official_url(program.source_url) else None
+        entry = schools.setdefault(program.school_name, {"school": program.school_name, "start": [], "stored": [], "brochure": None})
+        if url and url not in entry["start"]:
+            entry["start"].append(url)
+        if url and url.lower().endswith(".pdf"):
+            entry["brochure"] = entry["brochure"] or url
+            entry["known"] = entry["brochure"]
+        note = program.source_note or ""
+        quota = re.search(r"名額\s*(\d+)\s*名", note)
+        # 轉學考的名額寫成「二年級 5 名；三年級 3 名」，一起帶回來，重新存檔才不會不見
+        grades = "" if quota else "；".join(part for part in note.split("；") if re.search(r"\d+\s*名", part) and "簡章" not in part)
+        entry["stored"].append({"pid": "", "name": program.department_name, "quota": int(quota.group(1)) if quota else None, "quota_text": grades,
+                                "class_name": program.admission_category or "", "href": ""})
+    return list(schools.values())
+
+
 def _transfer_links(fetch):
     """招策會「轉入四技二年級」頁面上各校的轉學招生網址；拿不到不影響，還有學校官網和搜尋。"""
     try:
@@ -324,7 +347,7 @@ def hunt_brochure(school, channel, year, start, fetch, search, decide):
         try:
             content, _ = fetch(url)
         except Exception as exc:
-            return {"error": f"打不開：{str(exc)[:80]}"}
+            return {"error": f"打不開：{base.readable_error(exc)[:80]}"}
         if content.startswith(b"%PDF"):
             return read_pdf(url, content)
         if content.startswith(forms.DOCUMENT_SIGNATURES):
@@ -349,7 +372,7 @@ def hunt_brochure(school, channel, year, start, fetch, search, decide):
                 return {"error": "這不是 PDF，請改用 open_page。"}
             pages = forms._pdf_pages(content)
         except Exception as exc:
-            return {"error": f"PDF 讀不到：{str(exc)[:80]}"}
+            return {"error": f"PDF 讀不到：{base.readable_error(exc)[:80]}"}
         if len(forms._norm("".join(pages))) < 40:
             return {"error": "這份 PDF 是掃描圖片，讀不到文字。"}
         opened[url] = pages
@@ -565,6 +588,31 @@ def _whole_review(raw, pages, own, rivals):
     return []
 
 
+LOCAL_CHARS = 8000      # 本機 AI 一次最多讀的簡章字數（12-24 實測：整本送會被退回 400；顯示卡 8GB 開不了更大）
+LOCAL_BATCH = 4         # 本機 AI 一次問幾個科系：問太多，回答會寫不完
+
+
+def _local_only():
+    """目前排第一的 AI 是不是本機的（能讀的長度小很多）。"""
+    from app.services import ai_gateway
+    try:
+        return (ai_gateway.order() or [""])[0] == "ollama"
+    except RuntimeError:        # 沒有啟動系統時（單獨測試這支程式）
+        return False
+
+
+def _split_pages(pages, numbers, limit):
+    """把頁碼分成幾批，每批字數不超過 limit；單頁太長就自己一批。"""
+    batches, size = [], 0
+    for n in numbers:
+        if not batches or size + len(pages[n - 1]) > limit:
+            batches.append([])
+            size = 0
+        batches[-1].append(n)
+        size += len(pages[n - 1])
+    return batches
+
+
 def read_brochure(school, channel, year, brochure, programs, generate):
     """讓 AI 讀簡章，回傳核對過的科系清單。programs 有給（官方名單）就只補評分項目，沒給就從簡章列出科系。"""
     pages = brochure["pages"]
@@ -576,6 +624,9 @@ def read_brochure(school, channel, year, brochure, programs, generate):
         groups = [list(range(1, len(pages) + 1))]
     else:
         groups = [list(range(start, min(start + CHUNK, len(pages) + 1))) for start in range(1, len(pages) + 1, CHUNK)]
+    local = _local_only()
+    if local:
+        groups = [batch for numbers in groups for batch in _split_pages(pages, numbers, LOCAL_CHARS)]
     whole, found = forms._norm("".join(pages)), {}
 
     def ask(numbers, batch, schema):
@@ -598,6 +649,29 @@ def read_brochure(school, channel, year, brochure, programs, generate):
     def score(programs, schema):
         """逐系問評分項目。AI 會漏答，只拿還沒有評分項目的再問，最多三輪。"""
         answers, names = {}, [program["name"] for program in programs]
+        if local:       # 本機 AI：每次問幾個科系，只給有寫這幾個科系、又有配分的頁
+            texts = [forms._norm(text) for text in pages]
+            allowed = sorted({n for numbers in groups for n in numbers})    # 聯合簡章只能看有寫到這所學校的頁
+            short = sum(len(pages[n - 1]) for n in allowed) <= LOCAL_CHARS  # 短簡章整本送，不挑頁
+            all_keys = [key for key in (forms._norm(re.sub(r"[（(].*?[）)]", "", name)) for name in names) if key]
+            scored = [n for n in allowed if re.search(r"[%％]|配分|占分|佔分|比例", texts[n - 1])]
+            shared = [n for n in scored if not any(key in texts[n - 1] for key in all_keys)]    # 全校共用、或表格跨頁
+            for start in range(0, len(programs), LOCAL_BATCH):
+                batch = list(range(start, min(start + LOCAL_BATCH, len(programs))))
+                keys = [forms._norm(re.sub(r"[（(].*?[）)]", "", names[index])) for index in batch]
+                own = [n for n in scored if any(key and key in texts[n - 1] for key in keys)]
+                numbers = allowed if short else own + [n for n in shared if n not in own]   # 先問有寫科系的頁
+                for part in _split_pages(pages, numbers, LOCAL_CHARS):
+                    left = [index for index in batch if not answers.get(index, {}).get("items")]
+                    if not left:
+                        break
+                    for raw in ask(part, [programs[index] for index in left], schema):
+                        index = match_program(raw, programs, left)
+                        if index is not None:
+                            row = checked(raw, programs[index]["name"], names)
+                            if index not in answers or row["items"]:
+                                answers[index] = row
+            return answers
         for numbers in groups if schema is not OPEN_SCORES else [list(range(1, len(pages) + 1))]:
             for _ in range(3):
                 left = [index for index in range(len(programs)) if not answers.get(index, {}).get("items")]
@@ -652,7 +726,7 @@ def survey_school(entry, channel, year, fetch, generate, search, shared=None, de
     """查一所學校；不碰資料庫，所以可以好幾所同時查。"""
     school = entry["school"]
     result = {"school": school, "status": "failed", "reason": "", "url": None, "page_url": entry.get("list_url"), "programs": [], "steps": []}
-    programs, start = [], list(entry["start"])
+    programs, start = list(entry.get("stored") or []), list(entry["start"])
     try:
         if entry.get("list_url"):
             page = _html(entry["list_url"], fetch)
@@ -682,7 +756,7 @@ def survey_school(entry, channel, year, fetch, generate, search, shared=None, de
         elif brochure is None:
             brochure = find_brochure(school, channel, year, start, fetch, search)
     except Exception as exc:
-        return {**result, "status": "listed" if programs else "failed", "reason": f"查詢中斷：{exc}"[:200]}
+        return {**result, "status": "listed" if programs else "failed", "reason": f"查詢中斷：{base.readable_error(exc)}"[:200]}
     if brochure is None:
         reason = said or f"學校網站上找不到 {year} 學年度的簡章 PDF，要人工查"
         return {**result, "status": "listed" if programs else "failed", "reason": reason, "page_url": (start or [result["page_url"]])[0]}
@@ -786,7 +860,15 @@ def run(task, channel, year, school=None, fetch=None, generate=None, search=None
         def generate(prompt, schema):
             return ai_gateway.generate_json(prompt, schema, feature="admission_agent")[0]
     fetch = fetch or _fetch
-    entries = official_schools(channel, year, fetch)
+    list_note = ""
+    try:
+        entries = official_schools(channel, year, fetch)
+    except OSError as exc:      # 連不到官方名單：改用已存的名單，不要整個停掉
+        current_app.logger.warning("官方學校名單抓不到：%s", exc)
+        entries = saved_schools(channel, year)
+        if not entries:
+            raise ValueError(base.readable_error(exc)) from exc
+        list_note = "這次連不到官方學校名單，改用系統已存的名單查；新加入的學校可能沒有列出來。"
     if school:
         entries = [entry for entry in entries if _school_key(entry["school"]) == _school_key(school)]
         if not entries:
@@ -826,7 +908,7 @@ def run(task, channel, year, school=None, fetch=None, generate=None, search=None
 
     def save_progress():
         task.result_json = {"channel": channel, "year": year, "school": school, "done": len(rows), "total": len(entries),
-                            "beat": _now().isoformat(), **totals, "stopped": broke[0] if broke else "", "schools": sorted(rows, key=lambda row: row["order"])}
+                            "beat": _now().isoformat(), **totals, "stopped": broke[0] if broke else "", "list_note": list_note, "schools": sorted(rows, key=lambda row: row["order"])}
         db.session.commit()
 
     def work(entry):
@@ -846,7 +928,10 @@ def run(task, channel, year, school=None, fetch=None, generate=None, search=None
                 totals[key] += row[key]
             return save_progress()
         try:
-            added, known = save_school(result, channel, year)
+            if list_note and not result["url"]:     # 用舊名單又沒找到簡章：沒有新東西，不要蓋掉已存的出處
+                added, known = 0, len(result["programs"])
+            else:
+                added, known = save_school(result, channel, year)
             db.session.commit()
         except Exception as exc:    # 一所學校存不進去，不能連累其他學校
             db.session.rollback()
@@ -897,8 +982,9 @@ def start(requester, channel, year, school=None):
                 run(db.session.get(AgentTask, task_id), channel, year, school)
             except Exception as exc:  # 背景工作不能默默消失，要留下失敗紀錄
                 db.session.rollback()
+                current_app.logger.warning("簡章 Agent 失敗", exc_info=True)     # 英文原因留在紀錄
                 row = db.session.get(AgentTask, task_id)
-                row.status, row.error_message, row.finished_at = "failed", str(exc)[:500], _now()
+                row.status, row.error_message, row.finished_at = "failed", base.readable_error(exc)[:500], _now()
                 db.session.commit()
             finally:
                 db.session.remove()
@@ -940,13 +1026,33 @@ def candidates(channel, year):
 
 
 def _pending_forms(channel, year):
-    return [row for row in AdmissionRequiredForm.query.join(AdmissionProgram).filter(
+    # 校系跟著表件一次查回來，不要逐筆再查
+    return [row for row in AdmissionRequiredForm.query.join(AdmissionRequiredForm.program).options(
+        contains_eager(AdmissionRequiredForm.program)).filter(
         AdmissionProgram.admission_year == year, AdmissionRequiredForm.status == "pending")
         if forms.channel_of(row.program) == channel]
 
 
-def waiting_forms(channel, year):
-    return len(_pending_forms(channel, year))
+def _count_by_channel(query):
+    """各管道的筆數。只請資料庫照「學校＋招生類別」數好，不把整批資料載進來。"""
+    counts = dict.fromkeys(CHANNELS, 0)
+    for row in (query.with_entities(AdmissionProgram.school_name, AdmissionProgram.admission_category,
+                                    db.func.count().label("total"))
+                .group_by(AdmissionProgram.school_name, AdmissionProgram.admission_category)):
+        counts[forms.channel_of(row)] += row.total
+    return counts
+
+
+def waiting_programs(year):
+    """每個管道待核准的校系數；條件要和 candidates() 一樣。"""
+    return _count_by_channel(AdmissionProgram.query.filter_by(admission_year=year, status="candidate", data_origin="agent"))
+
+
+def waiting_forms(year):
+    """每個管道待核准的表件數；條件要和 _pending_forms() 一樣。"""
+    return _count_by_channel(AdmissionProgram.query.join(
+        AdmissionRequiredForm, AdmissionRequiredForm.rule_version_id == AdmissionProgram.id).filter(
+        AdmissionProgram.admission_year == year, AdmissionRequiredForm.status == "pending"))
 
 
 def approve_programs(channel, year):
@@ -967,13 +1073,13 @@ def approve_forms(channel, year):
 # 功能 A-07｜共用程式
 def overview(year):
     """管理員頁面要顯示的每個 Agent：狀態、結果、待核准數。"""
-    cards = []
+    cards, waiting = [], waiting_programs(year)     # 五個管道一起數，不要每個管道各查一次
     for key, config in CHANNELS.items():
         task = latest(key, year)
         result = (task.result_json or {}) if task else {}
         schools = result.get("schools", [])
         cards.append({"key": key, **config, "task": task, "result": result, "running": running(key),
-                      "waiting": len(candidates(key, year)),
+                      "waiting": waiting[key],
                       "problems": [row for row in schools if row["status"] in ("listed", "failed")],
                       "counts": {status: sum(1 for row in schools if row["status"] == status) for status in STATUS_LABELS}})
     return cards

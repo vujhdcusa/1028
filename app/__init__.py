@@ -345,6 +345,16 @@ def create_app(config_overrides=None):
     app.register_error_handler(OverflowError, value_out_of_range)
     app.register_error_handler(DataError, value_out_of_range)
 
+    from app.services.storage_service import StorageSaveFailed
+
+    def file_not_saved(error):
+        """12-24 回報 F-378：檔案寫不進去時退回這次操作，用中文說明，不要 500。"""
+        from werkzeug.exceptions import BadRequest
+        db.session.rollback()
+        return friendly_error(BadRequest(description=str(error)))
+
+    app.register_error_handler(StorageSaveFailed, file_not_saved)
+
     @app.errorhandler(413)
     def file_too_large(_error):
         from flask import render_template, request

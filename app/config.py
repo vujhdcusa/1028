@@ -83,6 +83,8 @@ class Config:
     MAIL_SMTP_USER = os.getenv("MAIL_SMTP_USER", "")
     MAIL_SMTP_PASSWORD = os.getenv("MAIL_SMTP_PASSWORD", "")
     MAIL_SENDER = os.getenv("MAIL_SENDER", "")
+    # 12-24 每個帳號一天最多回報幾則；0 代表不限（以後開放給外面用、怕有人洗版時再設）
+    FEEDBACK_DAILY_LIMIT = int(os.getenv("FEEDBACK_DAILY_LIMIT", "0"))
     # 12-01 回報問題：寄給專題小組的信箱（可用逗號分開多個）；沒設就只存在系統、通知管理員
     FEEDBACK_EMAIL = os.getenv("FEEDBACK_EMAIL", "")
     MAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "true").strip().lower() not in ("0", "false", "no", "off")

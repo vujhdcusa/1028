@@ -48,3 +48,17 @@ def test_narrow_phone_toolbar_last_resort_steps():
         line = next(l for l in html.splitlines() if keep in l and "f5-" in l)
         assert "data-f5-last" not in line
     assert "f5-top--narrow-icons" in css and "f5-more--open-right" in css
+
+
+def test_jump_button_sits_above_assistant_on_phone():
+    """12-24 回報：手機上小助手圓鈕蓋住「到最底」，改疊在圓鈕上方。"""
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "app/static/css/autobiography-scroll.css").read_text(encoding="utf-8")
+    assert ".f5 .f5-jump { inset-block-end: calc(80px + env(safe-area-inset-bottom)) !important; }" in css
+
+
+def test_added_program_card_is_scrolled_into_view():
+    """12-24 回報：加入志願序後畫面停在頁首，看不到「已加入」。"""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "app/static/js/target-views.js").read_text(encoding="utf-8")
+    assert 'detail.scrollIntoView({block: "start", behavior: "instant"})' in js

@@ -53,7 +53,7 @@
 
 {# 縮圖格子：圖片點了放大、PDF 開新分頁、其他檔案下載。有 delete_endpoint 才顯示「刪除」。
    原始文件的網址參數叫 document_id，所以用 id_arg="document_id"。 #}
-{% macro evidence_grid(items, view_endpoint, download_endpoint=None, delete_endpoint=None, id_arg="evidence_id", name_check_of=None) %}
+{% macro evidence_grid(items, view_endpoint, download_endpoint=None, delete_endpoint=None, id_arg="evidence_id", name_check_of=None, verify_endpoint=None) %}
 <ul class="evidence-grid">
   {% for evidence in items %}
   {% set view_url = url_for(view_endpoint, **{id_arg: evidence.id}) %}
@@ -82,7 +82,11 @@
       {% endif %}
     </div>
     {% set name_check = name_check_of(evidence) if name_check_of else none %}
-    {% if name_check %}<p class="small" style="margin:.35rem .6rem .6rem"><span class="tag{% if name_check.tone != 'muted' %} tag--{{ name_check.tone }}{% endif %}" data-name-check="{{ name_check.status }}" title="{{ name_check.message }}">{{ name_check.label }}</span></p>{% endif %}
+    {% if name_check %}<p class="small" style="margin:.35rem .6rem .6rem"><span class="tag{% if name_check.tone != 'muted' %} tag--{{ name_check.tone }}{% endif %}" data-name-check="{{ name_check.status }}" title="{{ name_check.message }}">{{ name_check.label }}</span></p>
+    {% if verify_endpoint and name_check.waiting %}<form method="post" action="{{ url_for(verify_endpoint, **{id_arg: evidence.id}) }}" style="margin:0 .6rem .6rem" data-confirm="看過原圖了，確定這份是本人的嗎？確定後會算進準備度和畢業門檻；成績單上同一學期的同一門課，會換成這一份的分數。">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button--small button--line" type="submit">是本人的，確認採計</button>
+    </form>{% endif %}{% endif %}
   </li>
   {% endfor %}
 </ul>

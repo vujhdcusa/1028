@@ -384,7 +384,7 @@ def test_teacher_reminder_prefilled_editable_and_links_to_target(setup):
     assert "提醒已送出" in teacher.get(response.location).get_data(as_text=True)
     with app.app_context():
         note = Notification.query.filter_by(recipient_id=ids["stu"]).one()
-        assert note.message == "測試導師老師提醒：下週前請補證照影本（測試）"
+        assert note.message == "測試導師提醒：下週前請補證照影本（測試）"
         assert note.link == f"/student/targets/{ids['im']}"
         note_id = note.id
         assert AuditLog.query.filter_by(action="target.teacher_reminder").count() == 1

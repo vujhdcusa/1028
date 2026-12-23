@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 from flask import url_for
 
+from app.services.teacher_names import with_title
 from app.extensions import db
 from app.models import AutobiographySuggestion, Notification
 from app.services import audit_service, autobiography_service
@@ -48,7 +49,7 @@ def add(teacher, student, output, paragraph, start, end, replacement):
     title = paragraphs[paragraph].get("title") or f"第 {paragraph + 1} 段"
     db.session.add(Notification(
         recipient_id=student.id,
-        message=f"{teacher.display_name}老師在你的自傳「{title}」提出建議修改，請查看並決定要不要接受。"[:255],
+        message=f"{with_title(teacher.display_name)}在你的自傳「{title}」提出建議修改，請查看並決定要不要接受。"[:255],
         link=url_for("student.autobiography", program_id=program_id, _anchor=f"paragraph-{paragraph}")))
     audit_service.record(teacher, "autobiography.suggest", "autobiography_suggestion", suggestion.id,
                          detail={"student_id": student.id, "program_id": program_id, "paragraph": paragraph,

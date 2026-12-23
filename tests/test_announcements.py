@@ -200,7 +200,7 @@ def test_remind_students_notifies_and_logs(tmp_path):
         announcement = db.session.get(Announcement, announcement_id)
         assert svc.remind_students(announcement, _user("t1"), TODAY) == 2
         for username in ("s5", "s4"):
-            assert any("陳導師老師提醒你" in note.message
+            assert any("陳導師提醒你" in note.message
                        for note in Notification.query.filter_by(recipient_id=_user(username).id))
         assert not any("提醒你" in note.message for note in Notification.query.filter_by(recipient_id=_user("s3").id))
         log = AuditLog.query.filter_by(action="announcement.remind").one()
@@ -272,7 +272,7 @@ def test_teacher_remind_creates_notifications(tmp_path):
     response = _client(app, "t1").post(f"/announcements/{announcement_id}/remind")
     assert response.status_code == 302
     page = _client(app, "s5").get("/notifications").get_data(as_text=True)
-    assert "陳導師老師提醒你看二技公告" in page
+    assert "陳導師提醒你看二技公告" in page
 
 
 def test_teacher_without_class_cannot_remind(tmp_path):

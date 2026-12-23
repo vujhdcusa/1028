@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import url_for
 
+from app.services.teacher_names import with_title
 from app.extensions import db
 from app.models import Notification
 from app.services import audit_service, teacher_attention
@@ -114,7 +115,7 @@ def send(teacher, student, flag, template="default", note=""):
     body = spec["choices"][template] + (f"　導師補充：{note}" if note else "")
     notification = Notification(
         recipient_id=student.id,
-        message=f"{teacher.display_name[:40]}老師提醒：{body}"[:255],
+        message=f"{with_title(teacher.display_name)}提醒：{body}"[:255],
         notify_key=f"{_key_prefix(flag)}{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S%f')}",
         link=url_for(spec["endpoint"]),
     )

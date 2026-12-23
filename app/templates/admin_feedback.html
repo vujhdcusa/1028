@@ -21,7 +21,7 @@
   </header>
   <nav class="feedback-filter" aria-label="依狀態篩選">
     <a href="{{ url_for('feedback.admin_list') }}"{% if not wanted %} aria-current="true"{% endif %}>全部 {{ total }}</a>
-    {# 12-02 篩選連動：0 則的狀態不列（目前選的保留） #}{% for s in statuses if counts[s] or wanted == s %}<a href="{{ url_for('feedback.admin_list', status=s) }}"{% if wanted == s %} aria-current="true"{% endif %}>{{ s }} {{ counts[s] }}</a>{% endfor %}
+    {# 12-24 使用者決定：四種狀態一直列出來，0 則也看得到「已修好 0」 #}{% for s in statuses %}<a href="{{ url_for('feedback.admin_list', status=s) }}"{% if wanted == s %} aria-current="true"{% endif %}>{{ s }} {{ counts[s] }}</a>{% endfor %}
   </nav>
   {% if not reports %}<p class="work-panel" data-feedback-empty>{% if wanted and total %}目前沒有「{{ wanted }}」的回報；全部共 {{ total }} 則。<a href="{{ url_for('feedback.admin_list') }}">看全部回報</a>{% else %}目前還沒有任何回報。{% endif %}</p>{% endif %}
   <ol class="feedback-list">

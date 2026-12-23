@@ -269,6 +269,54 @@ def clean_name(text):
     return value
 
 
+def split_course_mark(name):
+    """課名後面黏著「必修」「選修」時拆開（12-24 回報：「管理學必修」對不到科目表）。回傳（課名, 必／選／None）。"""
+    match = re.fullmatch(r"(.{2,}?)[\s（(]*(必修|選修)[)）]?", name or "")
+    return (match[1], match[2][0]) if match else (name, None)
+
+
+def _read_strip(image, top, bottom, engine):
+    """整行讀一段橫條（成績單表頭或表尾）；只有本機的整行引擎才讀，失敗就當作沒讀到，不影響成績辨識。"""
+    if engine != "rapidocr" or bottom - top < 8:
+        return []
+    from app.services.ocr_engines import recognize
+    try:
+        words = recognize(image.crop((0, int(top), image.width, int(bottom))), engine)
+    except Exception:  # noqa: BLE001 這一段只是加強核對
+        return []
+    return [{**w, "bbox": [w["bbox"][0], w["bbox"][1] + top, w["bbox"][2], w["bbox"][3] + top]} for w in words]
+
+
+def printed_cumulative_credits(words):
+    """表尾「累計學分」那一列最大的數字（12-24 回報 F-279：拿來核對有沒有漏讀）；讀不到回傳 None。"""
+    values = []
+    for row in _rows(words):
+        text = " ".join(w["text"] for w in sorted(row, key=lambda w: w["bbox"][0]))
+        if re.search(r"累\s*計", text):
+            text = re.sub(r"平\s*均\D{0,8}\d+(?:\.\d+)?", "", text)      # 累計平均不是學分
+            values += [float(v) for v in re.findall(r"(?<![\d.])\d{1,3}\.\d(?!\d)", text)]
+            values += [float(v) for v in re.findall(r"累\s*計\D{0,6}學\s*分\D{0,4}(\d{1,3})(?![\d.])", text)]
+    values = [v for v in values if 0 < v <= 300]
+    return max(values) if values else None
+
+
+def missing_credit_warning(printed, courses):
+    """成績單印的累計學分比讀到的及格學分多，就提醒可能漏讀。"""
+    if not printed or not courses:
+        return None
+    read = sum(c["credits"] for c in courses if isinstance(c.get("credits"), (int, float))
+               and isinstance(c.get("score"), (int, float)) and c["score"] >= 60)
+    unscored = [c for c in courses if isinstance(c.get("credits"), (int, float)) and c["credits"] > 0
+                and not isinstance(c.get("score"), (int, float))]
+    if printed - read < 1:
+        return None
+    if unscored and printed - read - sum(c["credits"] for c in unscored) < 1:
+        return (f"成績單下方印的累計學分是 {printed:g}，電腦讀到的及格課程是 {read:g} 學分；差在有 {len(unscored)} 門課沒有讀到分數"
+                "（抵免的課本來就沒有），請對照原圖看要不要補分數。")
+    return (f"成績單下方印的累計學分是 {printed:g}，但電腦讀到的及格課程加起來只有 {read:g} 學分，"
+            f"可能漏讀了 {printed - read:g} 學分的課；請對照原圖把漏掉的課補上，或重拍清楚一點再上傳。")
+
+
 def _confidence(words):
     scores = [w.get("confidence") for w in words]
     return min(scores) if scores and all(s is not None for s in scores) else None
@@ -449,6 +497,7 @@ def parse_unknown_rows(words, *, page, size, rotation=0):
             continue
         _without_marker, makeup_season = split_makeup_marker(match[1])
         name, _season = split_makeup_marker(clean_name(match[1]))
+        name, course_mark = split_course_mark(name)
         values = match[2].split()
         if re.search(r"學號|姓名|總計|總修|累計|平均|列印|學年度|學分|科目|課程名稱", name):
             continue
@@ -462,7 +511,7 @@ def parse_unknown_rows(words, *, page, size, rotation=0):
         # assigning a meaning until a human verifies the original columns.
         courses.append({"course_name": name or "課名待確認", "credits": credits,
             "score": score, "score_band": score_band(score), "semester": None,
-            "grade_level": None, "makeup_season": makeup_season,
+            "grade_level": None, "makeup_season": makeup_season, "course_mark": course_mark,
             "field_confidence": {field: None for field in FIELDS},
             "needs_confirmation": True, "review_reasons": [
                 "未辨識到支援的表格版型，請對照原圖核對所有欄位。",
@@ -727,6 +776,7 @@ def analyze(document_type, file_path, engine):
 
     courses, credentials, traces, texts, evidence = [], [], [], [], []
     warnings, unparsed_pages = [], []
+    identity_words, printed_credits = [], []  # 表頭的姓名學號（只在本機比對，不存進資料庫）、表尾的累計學分
     credential_analysis = None
     credential_analyses = []
     total_pages = count_pages(file_path) if _page_listener.get() else None
@@ -799,6 +849,10 @@ def analyze(document_type, file_path, engine):
                     page_words.extend(header_words)
                     page_words.extend(words)
                     read_panels.append((region, panel, words, header_words))
+                # 12-24 回報 F-279：表格外面的字原本不讀，別人的成績單看不出來、漏讀也看不出來
+                identity_words.append(_read_strip(image, 0, min(p["body"][0] for p in panels), engine))
+                printed_credits.append(printed_cumulative_credits(
+                    _read_strip(image, min(p["body"][1] for p in panels), image.height, engine)))
                 grades = resolve_panel_grades([header_words for *_rest, header_words in read_panels])
                 for (region, panel, words, _header), (grade, grade_conf, grade_note) in zip(read_panels, grades):
                     left, _, right, _ = panel["bbox"]
@@ -810,6 +864,7 @@ def analyze(document_type, file_path, engine):
             else:
                 if document_type != "credential":
                     page_words = _recognize_crop(image, [0,0,image.width,image.height], engine)
+                    identity_words.append(page_words)
                 text_rows = _rows(page_words)
                 raw = "\n".join(" ".join(w["text"] for w in sorted(row, key=lambda w:w["bbox"][0])) for row in text_rows)
                 if document_type == "transcript":
@@ -936,8 +991,12 @@ def analyze(document_type, file_path, engine):
         credential_analyses.append(credential_analysis)
     if not courses and not credentials and credential_analysis is None:
         raise RuntimeError("未辨識到可確認的資料；請提供清晰、正向的原始檔案。")
+    if document_type == "transcript":
+        missing = missing_credit_warning(max((v for v in printed_credits if v), default=None), courses)
+        if missing:
+            warnings.insert(0, missing)
     return {"document_type": document_type, "courses": courses, "credentials": credentials,
-            "credential_analysis": credential_analysis, "credential_analyses": credential_analyses,
+            "identity_words": identity_words, "credential_analysis": credential_analysis, "credential_analyses": credential_analyses,
             "academic_summary": [], "raw_text": "\n\n".join(texts), "ocr_evidence": evidence,
             "unparsed_pages": unparsed_pages,
             "warnings": ["電腦讀字時的「把握程度」不等於讀對的比例；請對照原圖逐筆核對。", *warnings],

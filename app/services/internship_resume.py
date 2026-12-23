@@ -205,11 +205,13 @@ IMPORTABLE = ("png", "jpg", "jpeg", "pdf")
 def importable_documents(student):
     """學生自己上傳、已確認、能轉成圖片的原始檔（成績單、證照照片）：履歷頁可以一鍵加到圖片收納匣。"""
     from app.models import SourceDocument
+    from app.services.certificate_name_check import waiting_document_ids
     from app.services.file_preview import extension
+    waiting = waiting_document_ids(student.id)
     rows = (SourceDocument.query.filter_by(owner_id=student.id, status="confirmed")
             .order_by(SourceDocument.id).all())
     return [{"id": row.id, "name": row.display_name, "kind": DOC_KINDS.get(row.document_type, "檔案")}
-            for row in rows if extension(row.display_name) in IMPORTABLE]
+            for row in rows if extension(row.display_name) in IMPORTABLE and row.id not in waiting]
 
 
 # 讀寫的資料表：學習歷程成果、成果佐證

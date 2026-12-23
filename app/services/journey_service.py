@@ -125,16 +125,19 @@ def build_journey(student, today=None, *, include_evidence=False):
             ] if include_evidence else [],
         })
 
+    def counted(items):  # 姓名不符、還在等導師確認的看得到，但不算「已經有了」
+        return sum(item.get("confirmation_status") != "awaiting_teacher" for item in items)
+
     totals = {key: 0 for key in CATEGORY_KEYS}
     years = []
     for grade, categories in folders.items():
         count = 0
         for key, items in categories.items():
-            totals[key] += len(items)
+            totals[key] += counted(items)
             count += len(items)
         years.append({"grade": grade, "label": GRADE_LABELS[grade], "categories": categories, "count": count})
     for key, items in unsorted.items():
-        totals[key] += len(items)
+        totals[key] += counted(items)
         unsorted_count += len(items)
 
     return {
