@@ -663,6 +663,7 @@ def student_search():
         ("操作說明", url_for("main.help_page"), "說明 怎麼用 教學 幫助 導覽 help"),
         ("通知", url_for("graduation.notifications"), "通知 訊息 提醒"),
         ("回報問題", url_for("feedback.page"), "回報 問題 錯誤 反映 意見"),
+        ("系統更新", url_for("system_updates.page"), "更新 公告 修好 改版 測試"),
     ):
         if href not in seen:
             seen.add(href)

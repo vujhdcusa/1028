@@ -170,7 +170,7 @@ def _announcement_or_404(announcement_id, user=None):
     if announcement is None or (user is not None and user.role == "staff" and announcement.kind != service.DEPT):
         abort(404)
     # 12-02 走查第 35 項：管理員端是「二技公告管理」，不能編輯或下架主任的校內公告
-    if user is not None and user.role == "admin" and announcement.kind == service.DEPT:
+    if announcement.kind == service.SYSTEM or user is not None and user.role == "admin" and announcement.kind == service.DEPT:
         abort(404)
     return announcement
 
@@ -210,7 +210,7 @@ def _list():
     if user.role == "staff":
         query = query.filter_by(kind=service.DEPT)
     else:  # 12-02 走查第 35 項：管理員只列二技公告，校內公告由主任、科助管理
-        query = query.filter(Announcement.kind != service.DEPT)
+        query = query.filter(Announcement.kind.notin_((service.DEPT, service.SYSTEM)))
     rows = query.order_by(Announcement.created_at.desc(), Announcement.id.desc()).all()
     groups = {status: [row for row in rows if row.status == status] for status in ("draft", "published", "withdrawn")}
     # 顯示畫面：app/templates/admin_announcements.html

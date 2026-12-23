@@ -1,0 +1,75 @@
+{# 功能 A-45 發布系統更新｜畫面
+   誰會看到：系統管理員
+   網址：/admin/updates
+   程式在：app/routes/system_updates.py 的 admin_page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改 app/static/css/system-updates.css
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "admin-system-updates" %}
+{% block title %}發布系統更新｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "系統更新") }}{% endblock %}
+{% macro item_row(n, item) %}
+<fieldset class="updates-row" data-update-row>
+  <legend>第 <span data-row-number>{{ n + 1 if n is number else "" }}</span> 項</legend>
+  <label class="field">修了什麼<input type="text" name="what-{{ n }}" maxlength="200" value="{{ item.what }}" placeholder="例如：檔名太長也能上傳"></label>
+  <label class="field">怎麼確認<textarea name="how-{{ n }}" rows="2" maxlength="500" placeholder="例如：把一張證照圖片改成很長的檔名再上傳，應該會成功。">{{ item.how }}</textarea></label>
+  <div class="updates-row__pair">
+    <label class="field">在哪一頁（可不填）<input type="text" name="page-{{ n }}" maxlength="200" value="{{ item.page }}" placeholder="/student/files"></label>
+    <label class="field">回報編號（可不填）<input type="text" name="ref-{{ n }}" maxlength="60" value="{{ item.ref }}" placeholder="F-378"></label>
+  </div>
+  <div class="updates-row__roles" role="group" aria-label="誰可以測">誰可以測：
+    {% for key, label in roles.items() %}<label><input type="checkbox" name="roles-{{ n }}" value="{{ key }}"{% if not item or key in item.roles %} checked{% endif %}> {{ label }}</label>{% endfor %}</div>
+</fieldset>
+{% endmacro %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/system-updates.css') }}">
+<section class="work-shell feedback-page updates-page" data-work-role="admin">
+  <header class="work-heading"><div><h1>{{ "修改系統更新" if row else "發布系統更新" }}</h1></div>
+    <a class="button button--line" href="{{ url_for('system_updates.page') }}">看公告頁</a></header>
+  {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+  <form class="work-panel feedback-form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="field">標題<input type="text" name="title" maxlength="100" required value="{{ title }}" placeholder="例如：12 月 24 日更新"></label>
+    <label class="field">補充說明（可不填）<textarea name="note" rows="2" maxlength="500">{{ content.note }}</textarea></label>
+    <div data-update-rows data-max="{{ max_items }}">
+      {% for item in content["items"] %}{{ item_row(loop.index0, item) }}{% endfor %}
+      {% if content["items"]|length < max_items %}{{ item_row(content["items"]|length, {}) }}{% endif %}
+    </div>
+    <template data-update-template>{{ item_row("__N__", {}) }}</template>
+    <button class="button button--line" type="button" data-add-row>再加一項</button>
+    {% if not row %}<fieldset class="feedback-kinds"><legend>發布時通知誰</legend>
+      {% for key, label in notify_choices.items() %}<label class="feedback-kind"><input type="radio" name="notify" value="{{ key }}"{% if content.notify == key %} checked{% endif %}>{{ label }}</label>{% endfor %}
+    </fieldset>{% else %}<input type="hidden" name="notify" value="{{ content.notify }}">{% endif %}
+    <p class="updates-howto">{% if row %}修改不會再發通知。{% else %}沒收到通知的人，一樣可以自己到「系統更新」看。{% endif %}要拿掉一項，把那一項的字清空再送出。</p>
+    <button class="button feedback-submit" type="submit">{{ "儲存修改" if row else "發布" }}</button>
+  </form>
+  {% if rows %}
+  <section class="work-panel" aria-labelledby="updates-past"><h2 id="updates-past">發布過的</h2>
+    <ul class="updates-past">{% for r in rows %}
+      <li><span><b>{{ r.title }}</b>　{{ item_count(r) }} 項・{{ r.published_at|taipei_time("%m-%d %H:%M") }}{% if r.status != "published" %}・已下架{% endif %}</span>
+        {% if r.status == "published" %}<span class="updates-actions"><a class="button button--line" href="{{ url_for('system_updates.admin_page', update_id=r.id) }}">修改</a>
+          <form method="post" action="{{ url_for('system_updates.withdraw', update_id=r.id) }}" data-confirm="要下架「{{ r.title }}」嗎？大家會看不到，紀錄還會保留。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">下架</button></form></span>{% endif %}</li>
+    {% endfor %}</ul>
+  </section>
+  {% endif %}
+</section>
+<script>
+  (function () {
+    var box = document.querySelector("[data-update-rows]"), tpl = document.querySelector("[data-update-template]");
+    var add = document.querySelector("[data-add-row]");
+    if (!box || !tpl || !add) return;
+    add.addEventListener("click", function () {
+      var n = box.querySelectorAll("[data-update-row]").length;
+      if (n >= Number(box.dataset.max)) { add.disabled = true; return; }
+      box.insertAdjacentHTML("beforeend", tpl.innerHTML.replace(/__N__/g, n));
+      var row = box.lastElementChild;
+      row.querySelector("[data-row-number]").textContent = n + 1;
+      row.querySelector("input").focus();
+    });
+  })();
+</script>
+{% endblock %}

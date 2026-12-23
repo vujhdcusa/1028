@@ -1,0 +1,49 @@
+{# 功能 C-40 系統更新｜畫面
+   誰會看到：學生、導師、科辦、系統管理員
+   網址：/updates
+   程式在：app/routes/system_updates.py 的 page()（搜尋編號加「｜程式」就能跳過去）
+   現場要改的話：
+   ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
+   ・改顏色、大小、間距 → 改 app/static/css/system-updates.css
+   ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
+{# 系統更新（2026-12-24）：修好哪些功能、怎麼確認。說明見 app/services/system_updates.py。 #}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead with context %}
+{% set page_name = "system-updates" %}
+{% block title %}系統更新｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "系統更新") }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/system-updates.css') }}">
+<section class="work-shell feedback-page updates-page">
+  {% with tab = "updates" %}{% include "partials/feedback_tabs.html" %}{% endwith %}
+  <header class="work-heading"><div><h1>系統更新</h1></div>
+    {% if user.role == "admin" %}<a class="button button--line" href="{{ url_for('system_updates.admin_page') }}">發布更新</a>{% endif %}
+  </header>
+  <p class="updates-howto">這裡列出最近修好的功能。照「怎麼確認」做一次，結果和說明不一樣，就按「回報這一項」。</p>
+  <p class="updates-howto" data-tester-note><b>幫忙測試的人（包含 AI）：</b>只要操作和回報，不要改程式碼，也不要動不在清單上的設定。</p>
+  <nav class="feedback-filter" aria-label="依身分篩選">
+    <a href="{{ url_for('system_updates.page') }}"{% if not role %} aria-current="true"{% endif %}>全部 {{ counts[""] }}</a>
+    {% for key, label in roles.items() %}<a href="{{ url_for('system_updates.page', role=key) }}"{% if role == key %} aria-current="true"{% endif %}>{{ label }} {{ counts[key] }}</a>{% endfor %}
+  </nav>
+  {% if not updates %}<p class="work-panel" data-updates-empty>{% if role and counts[""] %}目前沒有和{{ roles[role] }}有關的更新。{% else %}目前還沒有系統更新。{% endif %}</p>{% endif %}
+  {% for entry in updates %}
+  <article class="work-panel updates-entry" id="update-{{ entry.row.id }}">
+    <h2>{{ entry.row.title }}</h2>
+    <p class="small muted">{{ entry.row.published_at|taipei_time("%Y-%m-%d %H:%M") }} 發布</p>
+    {% if entry.note %}<p class="updates-note">{{ entry.note }}</p>{% endif %}
+    <ol class="updates-items">
+      {% for item in entry["items"] %}
+      <li value="{{ item.no }}" data-update-item="{{ item.no }}">
+        <h3>{{ item.what }}</h3>
+        <p><b>怎麼確認：</b>{{ item.how }}</p>
+        <p class="small muted">{% for key in item.roles %}{{ roles.get(key, key) }}{% if not loop.last %}、{% endif %}{% endfor %}可以測{% if item.ref %}・回報編號 {{ item.ref }}{% endif %}{% if item.page %}・頁面 {{ item.page }}{% endif %}</p>
+        <p class="updates-actions">{% if item.page and user.role in item.roles %}<a class="button button--line" href="{{ item.page }}">打開這一頁</a>{% endif %}
+          <a class="button button--line" href="{{ url_for('feedback.page', update=entry.row.id, item=item.no, **({'from': item.page} if item.page else {})) }}">回報這一項</a></p>
+      </li>
+      {% endfor %}
+    </ol>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -18,6 +18,7 @@ from app.services.teacher_scope import students_for_teacher
 READER_ROLES = ("student", "teacher", "staff")
 # 2026-11-25 使用者決定：公告可以「公開在首頁」，沒登入也能看全文。不改資料表：在對象欄位多存一個 public
 PUBLIC = "public"
+SYSTEM = "system"  # 系統更新公告另外有自己的頁面（system_updates.py），這裡的清單都不列
 SEND_REVIEW_KEYWORD = "寄送備審"
 NOT_STATED = "簡章未載明"
 
@@ -201,8 +202,8 @@ def withdraw(announcement, actor, now=None):
 def visible_for(user):
     if user.role not in READER_ROLES:
         return []
-    rows = Announcement.query.filter_by(status="published").order_by(Announcement.published_at.desc(),
-                                                                      Announcement.id.desc()).all()
+    rows = Announcement.query.filter(Announcement.status == "published", Announcement.kind != SYSTEM).order_by(
+        Announcement.published_at.desc(), Announcement.id.desc()).all()
     return [row for row in rows if user.role in row.audience_roles]
 
 
@@ -224,7 +225,8 @@ def is_public(announcement):
 # 這位使用者能不能看這則公告
 # 功能 C-04｜共用程式
 def can_read(user, announcement):
-    return announcement is not None and announcement.status == "published" and user.role in announcement.audience_roles
+    return (announcement is not None and announcement.kind != SYSTEM and announcement.status == "published"
+            and user.role in announcement.audience_roles)
 
 
 # 讀寫的資料表：公告

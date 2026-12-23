@@ -15,7 +15,7 @@
 .feedback-status[data-status="不處理"] { background: #f1f5f9; color: #475569; }
 .feedback-filter { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; }
 .feedback-filter a { display: inline-flex; align-items: center; min-height: 44px; }
-.feedback-filter a[aria-current="true"] { font-weight: 700; text-decoration: underline; }
+.feedback-filter a[aria-current="true"] { font-weight: 700; text-decoration: underline; text-decoration-thickness: 3px; }
 .feedback-item__head, .feedback-item__text { margin: 0 0 6px; overflow-wrap: anywhere; }
 .feedback-item__text { white-space: pre-wrap; }
 .feedback-item__status { display: flex; flex-wrap: wrap; gap: 6px; }

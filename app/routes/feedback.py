@@ -7,7 +7,7 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from app.routes.main import get_current_user, role_required
-from app.services import feedback
+from app.services import feedback, system_updates
 
 feedback_bp = Blueprint("feedback", __name__)
 
@@ -37,7 +37,9 @@ def page():
     user = get_current_user()
     error = None
     sent = request.args.get("sent")
-    form = {"category": "", "text": "", "page": _safe_page(request.args.get("from"))}
+    # 從系統更新公告按「回報這一項」過來時，先填好是哪一項（12-24）
+    start = system_updates.report_start(request.args.get("update", type=int), request.args.get("item", type=int))
+    form = {"category": "", "text": start, "page": _safe_page(request.args.get("from"))}
     if request.method == "POST":
         form = {"category": request.form.get("category", ""), "text": request.form.get("text", ""),
                 "page": _safe_page(request.form.get("page"))}

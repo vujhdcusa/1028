@@ -16,6 +16,7 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}">
 <section class="work-shell feedback-page">
+  {% with tab = "feedback" %}{% include "partials/feedback_tabs.html" %}{% endwith %}
   <header class="work-heading"><div><h1>回報問題給專題小組</h1>
     <p>遇到畫面跑掉、按了沒反應、看不懂怎麼用，都可以在這裡告訴我們。謝謝你幫忙把系統變得更好！</p></div>
     {# 12-03 使用者：管理員在這頁找不到哪裡看大家送來的回報，加一顆直接過去的按鈕（只有系統管理員看得到）。 #}
