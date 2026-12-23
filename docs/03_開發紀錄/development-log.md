@@ -1,3 +1,18 @@
+## 2026-12-23 組織圖加派工總結；老師和科辦看得到 Agent 照什麼規則做（分支 `claude/p1223-agent-summary`）
+
+- 開發者：111534105（Claude 協助）
+- 目標：使用者要求接著做兩件事。（一）組織圖派完工後出一段總結。（二）給老師、科辦一個只能看的頁面，看每個招生 Agent 現在用的規則。
+- 改法：
+  - `app/services/agent_dispatch.py`：新增 `summary()`，`view()` 在整批結束後帶出幾個查完、沒查成、沒查、花多久、哪幾個要管理員看。
+  - `app/templates/admin_agent_org.html`、`app/static/js/agent-org.js`、`app/static/css/agent-org.css`：進度上面加「派工總結」，查完當下就出現。
+  - `app/services/agent_org.py` 的 `public_rules()`、`app/routes/admin.py` 的 `GET /agent/rules`、`app/templates/agent_rules.html`：新頁「Agent 照什麼規則做事」，導師、科辦、系統管理員能看，不能改。
+  - `app/services/staff_nav.py`：三種角色的側欄各加一個入口。
+  - `tests/test_agent_dispatch.py`、`tests/test_upkeep.py`：新增 3 項。
+- 沒有改資料表、沒有資料庫遷移、沒有動共用檔案。這個分支接在 `claude/p1223-skill-guard` 後面。
+- 驗證結果：和 Agent、側欄、網址登記有關的測試檔一起跑，538 項通過、25 項略過（略過的是要開瀏覽器的）；另外三個會掃全部網址與畫面檔的測試檔 37 項通過；用假資料開臨時站看過兩個畫面。派工用假的 Agent 測，沒有用真的 AI 跑。這個分支還沒有跑完整測試。
+- 交接：`docs/05_交接與專案管理/交接_Agent技能檔保護與版本紀錄_2026-12-23.md` 的第二批。
+- 下一步：交給負責合併的對話；用量紀錄、巡查太早結束的保護、備份還沒做。
+
 ## 2026-12-23 Agent 技能檔：改壞的保護、版本紀錄看得到誰改的和差在哪（分支 `claude/p1223-skill-guard`）
 
 - 開發者：111534105（Claude 協助）

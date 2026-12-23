@@ -288,3 +288,19 @@ def test_audit_page_names_the_file_and_version(app):
     post(client, content=changed())
     page = client.get("/admin/audit-logs").get_data(as_text=True)
     assert f"Agent 技能檔：{SKILL}" in page and "第 1 版" in page
+
+
+# ---------- 2026-12-23：唯讀公開頁（老師、科辦看得到 Agent 照什麼規則做） ----------
+
+def test_rules_page_is_read_only_and_follows_active_version(app):
+    assert login(app, "stu").get("/agent/rules").status_code in (302, 403)
+    for username in ("tea", "stf"):
+        page = login(app, username).get("/agent/rules").get_data(as_text=True)
+        assert all(f'data-rule="{slug}"' in page for slug in agent_skills.slugs())
+        body = page.split("data-agent-rules", 1)[1].split("<style>", 1)[0]      # 只看這一頁自己的內容（每頁都有的小助手對話框不算）
+        assert "修改這一份" not in body and "<textarea" not in body and "<form" not in body and "<button" not in body
+    admin = login(app)
+    post(admin, content=changed(), note="加一條")
+    page = login(app, "tea").get("/agent/rules").get_data(as_text=True)
+    assert "測試加的一條規則" in page and "第 1 版" in page            # 管理員改了，這一頁跟著變
+    assert "修改這一份" in admin.get("/agent/rules").get_data(as_text=True)

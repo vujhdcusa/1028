@@ -1680,6 +1680,20 @@ def agent_skill_file(slug):
     return current_app.response_class(agent_skills.source(slug), mimetype="text/plain; charset=utf-8")
 
 
+# ┌ 頁面：Agent 照什麼規則做事（唯讀，函式名 agent_rules_page）
+# │ 這是什麼：把每個招生 Agent 現在用的技能檔攤開給老師、科辦看；只能看，不能改
+# │ 網址：GET /agent/rules；誰能用：導師、科辦、系統管理員
+# │ 畫面檔：app/templates/agent_rules.html
+# │ 主要規則在：app/services/agent_org.py 的 public_rules()
+# 功能 A-07 升學管道與簡章 Agent｜程式
+@admin_bp.get("/agent/rules")
+@role_required("teacher", "staff", "admin")
+def agent_rules_page():
+    from app.services import agent_org
+    # 顯示畫面：app/templates/agent_rules.html
+    return render_template("agent_rules.html", user=get_current_user(), rules=agent_org.public_rules())
+
+
 # ┌ 頁面：Agent 組織圖（函式名 agent_org_page）
 # │ 網址：GET /admin/agent/org；誰能用：管理員
 # │ 畫面檔：app/templates/admin_agent_org.html

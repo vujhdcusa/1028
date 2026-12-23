@@ -229,7 +229,9 @@ def staff_nav_groups(user):
                 ("實習履歷", url_for("main.teacher_internship_resumes"), "file"),
             ]),
             ("資源", "file", [("表單下載", url_for("forms.form_list"), "file"),
-                              ("查各校配分", url_for("scoring_lookup.page"), "school")]
+                              ("查各校配分", url_for("scoring_lookup.page"), "school"),
+                              # 2026-12-23：老師和科辦看得到招生 Agent 現在照什麼規則做（唯讀）
+                              ("Agent 照什麼規則做", url_for("admin.agent_rules_page"), "rule")]
              + _optional("行事曆", "calendar.page", "calendar")),
         ]
     if user.role == "staff":
@@ -266,6 +268,7 @@ def staff_nav_groups(user):
                 ("表單管理", url_for("forms.staff_forms"), "file"),
                 ("操作紀錄", url_for("main.staff_activity"), "log"),
                 ("查各校配分", url_for("scoring_lookup.page"), "school"),
+                ("Agent 照什麼規則做", url_for("admin.agent_rules_page"), "rule"),
             ] + _optional("行事曆", "calendar.page", "calendar")),
         ]
         return groups
@@ -280,6 +283,7 @@ def staff_nav_groups(user):
                 ("小助手", url_for("admin.ai_assistant_page"), "spark"),
                 ("升學管道與簡章 Agent", url_for("admin.agent_home"), "spark"),
                 ("Agent 組織圖", url_for("admin.agent_org_page"), "spark"),
+                ("Agent 照什麼規則做", url_for("admin.agent_rules_page"), "rule"),
                 ("資管科最新活動 Agent", url_for("admin.im_news_page"), "spark"),
             ] + _optional("AI 執行紀錄與額度", "admin.ai_runs_page", "spark")),
             ("帳號與角色", "user", [

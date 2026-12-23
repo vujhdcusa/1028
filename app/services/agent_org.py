@@ -146,3 +146,24 @@ def team(cards=()):
     ]
     return {**base, "heads": heads, "people": nodes, "shared_keys": list(SHARED),
             "dispatchable": list(agent_dispatch.AGENTS), "count": sum(len(c["keys"]) for h in heads for c in h["columns"])}
+
+
+# 功能 A-07｜共用程式
+def public_rules():
+    """唯讀公開頁用：每份技能檔現在用的是哪一版、負責什麼、給 AI 的指示原文。"""
+    from datetime import datetime
+
+    from app.services import upkeep_files
+    rows = []
+    for slug in agent_skills.slugs():
+        skill, number = agent_skills.read(slug), upkeep_files.active("skill", slug)
+        saved = next((row for row in upkeep_files.history("skill", slug) if row["no"] == number), None)
+        try:
+            changed_at = datetime.fromisoformat(saved["at"]) if saved else None
+        except (KeyError, TypeError, ValueError):
+            changed_at = None
+        rows.append({"slug": slug, "title": skill["title"], "description": skill.get("description", ""),
+                     "search": skill.get("search", ""), "definition": definition(slug), "version": number,
+                     "changed_at": changed_at, "note": (saved or {}).get("note", ""),
+                     "instructions": upkeep_files.skill_instructions(agent_skills.source(slug))})
+    return rows

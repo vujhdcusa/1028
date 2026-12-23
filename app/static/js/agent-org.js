@@ -77,6 +77,20 @@
     });
     root.querySelector("[data-org-progress-title]").textContent =
       data.running ? `正在查：${data.finished}／${data.total}` : `查完了：${data.total} 個都結束了`;
+    // 派工總結：全部結束才顯示；文字用 textContent 放，不當成 HTML
+    const box = root.querySelector("[data-org-summary]");
+    if (box && data.summary) {
+      box.querySelector("[data-org-summary-text]").textContent = data.summary.text;
+      box.querySelector("[data-org-summary-reminder]").textContent = data.summary.reminder;
+      const list = box.querySelector("[data-org-summary-attention]");
+      list.textContent = "";
+      data.summary.attention.forEach((row) => {
+        const line = document.createElement("li");
+        line.textContent = `要你看：${row.label}（${row.state_label}）${row.note}`;
+        list.appendChild(line);
+      });
+      box.hidden = false;
+    } else if (box) { box.hidden = true; }
   }
   function poll() {
     fetch(root.dataset.statusUrl, { headers: { Accept: "application/json" } })

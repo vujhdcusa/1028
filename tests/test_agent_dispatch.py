@@ -270,3 +270,31 @@ def test_clicking_a_person_opens_a_popup_without_scrolling(app, browser):  # noq
         assert page.evaluate("scrollY") == before
         page.keyboard.press("Escape")
         assert page.locator("dialog[open]").count() == 0
+
+
+# ---------- 2026-12-23：派工總結 ----------
+
+def test_summary_counts_and_lists_what_needs_attention(app, monkeypatch):
+    def broken(*_):
+        raise RuntimeError("網站連不上")
+    monkeypatch.setitem(agent_dispatch.RUNNERS, "curriculum-agent", broken)
+    client = login(app)
+    client.post("/admin/agent/org/dispatch", data={"agents": ["curriculum-agent", "form-source-agent"], "year": year_of(client)})
+    wait()
+    with app.app_context():
+        summary = agent_dispatch.view(agent_dispatch.latest())["summary"]
+    assert (summary["done"], summary["failed"], summary["skipped"]) == (1, 1, 0)
+    assert "這一批派了 2 個" in summary["text"] and "沒查成 1 個" in summary["text"]
+    assert [row["label"] for row in summary["attention"]] == ["修業科目表"] and "網站連不上" in summary["attention"][0]["note"]
+    page = client.get("/admin/agent/org").get_data(as_text=True)
+    assert "派工總結" in page and "要你看：<b>修業科目表</b>" in page
+    assert client.get("/admin/agent/org/status").get_json()["summary"]["failed"] == 1
+
+
+def test_no_summary_while_running(app):
+    with app.app_context():
+        from datetime import datetime, timezone
+        task = AgentTask(task_type=agent_dispatch.TASK_TYPE, requester_id=1, target_id=115, status="running",
+                         started_at=datetime.now(timezone.utc),
+                         result_json={"year": 115, "items": [{"key": "curriculum-agent", "state": "running", "note": ""}]})
+        assert agent_dispatch.view(task)["summary"] is None

@@ -283,8 +283,25 @@ def view(task):
     data = task.result_json or {}
     items = [{**item, "label": AGENTS[item["key"]]["label"], "state_label": STATE_LABELS[item["state"]]}
              for item in data.get("items", []) if item["key"] in AGENTS]
-    return {"id": task.id, "running": task.status == "running", "stopping": task.id in _stop, "year": data.get("year"),
-            "items": items, "finished": sum(1 for item in items if item["state"] not in (WAITING, RUNNING)), "total": len(items)}
+    running_now = task.status == "running"
+    return {"id": task.id, "running": running_now, "stopping": task.id in _stop, "year": data.get("year"),
+            "items": items, "finished": sum(1 for item in items if item["state"] not in (WAITING, RUNNING)), "total": len(items),
+            "summary": None if running_now else summary(items, task.started_at, task.finished_at)}
+
+
+# 功能 A-07｜共用程式
+def summary(items, started_at=None, finished_at=None):
+    """這一批派工的總結：幾個查完、幾個沒查成、花多久、哪幾個要你看。只整理已經記下來的結果，不另外查。"""
+    count = {state: sum(1 for item in items if item["state"] == state) for state in (DONE, FAILED, SKIPPED)}
+    parts = [f"查完 {count[DONE]} 個"] + [f"{label} {count[state]} 個" for state, label in ((FAILED, "沒查成"), (SKIPPED, "這次沒查")) if count[state]]
+    text = f"這一批派了 {len(items)} 個：" + "、".join(parts)
+    if started_at and finished_at:
+        seconds = max(0, int((finished_at - started_at).total_seconds()))
+        text += f"，花了 {seconds // 60} 分 {seconds % 60} 秒" if seconds >= 60 else f"，花了 {seconds} 秒"
+    attention = [{"label": item["label"], "state_label": item["state_label"], "note": item.get("note") or "沒有留下原因"}
+                 for item in items if item["state"] in (FAILED, SKIPPED)]
+    return {"text": text + "。", "attention": attention, "done": count[DONE], "failed": count[FAILED], "skipped": count[SKIPPED],
+            "reminder": "查到的都只是候選，要你核准後學生才看得到。" if count[DONE] else ""}
 
 
 def stop(task):

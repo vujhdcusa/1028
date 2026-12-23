@@ -55,7 +55,7 @@
 <section class="work-shell" data-work-role="admin" data-agent-org {% if opened in agents %}data-open="{{ opened }}" {% endif %}data-status-url="{{ url_for('admin.agent_org_status') }}"{% if dispatch and dispatch.running %} data-running{% endif %}>
   <header class="work-heading">
     <div><h1>Agent 組織圖</h1>
-      <p>系統裡 {{ chart.count }} 個小助手都在這裡。左邊的可以勾起來派去查；右邊的要學生、導師自己按了才會動。點人頭會跳出視窗，可以看它負責什麼、設定要查的條件。</p></div>
+      <p>系統裡 {{ chart.count }} 個小助手都在這裡。左邊的可以勾起來派去查；右邊的要學生、導師自己按了才會動。點人頭會跳出視窗，可以看它負責什麼、設定要查的條件。<a href="{{ url_for('admin.agent_rules_page') }}">給老師和科辦看的規則公開頁</a></p></div>
   </header>
   {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
 
@@ -74,6 +74,10 @@
   <section class="work-panel org-progress" id="org-progress" aria-label="派工進度">
     <div class="org-progress__head"><h2 data-org-progress-title>{% if dispatch.running %}正在查：{{ dispatch.finished }}／{{ dispatch.total }}{% else %}上次派工：{{ dispatch.total }} 個都結束了{% endif %}</h2>
       {% if dispatch.running %}<form method="post" action="{{ url_for('admin.agent_org_stop') }}" data-org-stop><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit"{% if dispatch.stopping %} disabled{% endif %}>{{ "這個查完就停" if dispatch.stopping else "查完這個就停" }}</button></form>{% endif %}</div>
+    <div class="org-summary" data-org-summary{% if not dispatch.summary %} hidden{% endif %}>
+      <p><b>派工總結</b>　<span data-org-summary-text>{{ dispatch.summary.text if dispatch.summary else "" }}</span> <span data-org-summary-reminder>{{ dispatch.summary.reminder if dispatch.summary else "" }}</span></p>
+      <ul data-org-summary-attention>{% if dispatch.summary %}{% for row in dispatch.summary.attention %}<li>要你看：<b>{{ row.label }}</b>（{{ row.state_label }}）{{ row.note }}</li>{% endfor %}{% endif %}</ul>
+    </div>
     <ul class="org-progress__list">{% for item in dispatch["items"] %}{% set agent = agents[item.key] %}
       <li data-progress="{{ item.key }}" data-state="{{ item.state }}"><b>{{ item.label }}{% if item.what %}<small>{{ item.what }}</small>{% endif %}</b><span data-progress-state>{{ item.state_label }}</span><span class="org-progress__note" data-progress-note>{{ item.note }}</span>
         {% if agent.endpoint %}<a href="{{ url_for(agent.endpoint, _anchor=agent.anchor, **({'channel': agent.channel, 'channel_year': (item.condition or {}).year or dispatch.year} if agent.channel else {})) }}">看結果</a>{% endif %}</li>{% endfor %}
