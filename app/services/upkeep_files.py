@@ -184,6 +184,7 @@ def _write(path, content):
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(content, encoding="utf-8", newline="\n")
     os.replace(temporary, path)
+    _cached.cache_clear()   # Windows 的檔案時間只準到約 16 毫秒：連續兩次寫入、大小又一樣時，快取會認不出檔案變了（12-24 完整測試抓到）
 
 
 def save(kind, name, content, actor, note, based_on):
