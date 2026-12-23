@@ -232,8 +232,16 @@ def _sections(content):
     return dict(re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", content, re.M | re.S))
 
 
+def skill_instructions(content):
+    """技能檔裡「## 給 AI 的指示」那一段；沒有或是空的回傳空字串。
+    存檔檢查和執行時（agent_skills.instructions）都用這一個，兩邊才不會一個說可以、一個讀不到。"""
+    body = content.split("---", 2)[2] if content.startswith("---") and content.count("---") >= 2 else content
+    found = re.search(r"^## 給 AI 的指示\n(.*?)(?=^## |\Z)", body, re.M | re.S)
+    return found.group(1).strip() if found else ""
+
+
 def _fields(content):
-    return set(re.findall(r"\{\{(.+?)\}\}", _sections(content).get("給 AI 的指示", "")))
+    return set(re.findall(r"\{\{(.+?)\}\}", skill_instructions(content)))
 
 
 def _check_skill(name, content):
@@ -244,11 +252,15 @@ def _check_skill(name, content):
     if re.search(r"^search: .+$", original("skill", name), re.M) and not re.search(r"^search: .+$", content.split("---", 2)[1], re.M):
         problems.append("最上面的 search（搜尋關鍵字）不能刪")
     sections = _sections(content)
+    headings = re.findall(r"^## (.+?)\n", content, re.M)
+    repeated = sorted({heading for heading in headings if headings.count(heading) > 1})
+    if repeated:
+        problems.append("同一個「## 標題」不能出現兩次：" + "、".join(repeated))
     rows = re.findall(r"^\| (\S+) \| .+ \|$", sections.get("定義", ""), re.M)
     missing = [row for row in DEFINITION_ROWS if row not in rows]
     if missing:
         problems.append(f"「定義」表少了：{'、'.join(missing)}")
-    if not sections.get("給 AI 的指示", "").strip():
+    if not skill_instructions(content):
         problems.append("少了「## 給 AI 的指示」這一段，或裡面是空的")
     needed, given = _fields(original("skill", name)), _fields(content)
     if needed - given:
@@ -369,9 +381,18 @@ def check(kind, name, content):
 
 def difference(kind, name, content):
     """和現在用的比：[(" " | "-" | "+", 文字)]，只留有改的地方前後兩行。"""
+    return _difference(text(kind, name), clean(content))
+
+
+def compare(kind, name, older, newer):
+    """兩個版本互相比（0 是原版）；沒有那一版丟 LookupError。"""
+    return _difference(version_text(kind, name, older), version_text(kind, name, newer))
+
+
+def _difference(before, after):
     import difflib
     rows = []
-    for line in difflib.unified_diff(text(kind, name).splitlines(), clean(content).splitlines(), lineterm="", n=2):
+    for line in difflib.unified_diff(before.splitlines(), after.splitlines(), lineterm="", n=2):
         if line.startswith(("---", "+++")):
             continue
         rows.append(("@", "…") if line.startswith("@@") else (line[:1], line[1:]))

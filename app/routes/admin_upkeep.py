@@ -3,10 +3,12 @@
 # 掛在 admin_bp 上，網址在 /admin 底下。
 import io
 import json
+from datetime import datetime
 
 from flask import abort, current_app, flash, redirect, render_template, request, send_file, url_for
 
 from app.extensions import db
+from app.models import User
 from app.routes.admin import admin_bp
 from app.routes.main import get_current_user, role_required
 from app.services import audit_service, upkeep_files, upkeep_trial, upkeep_values
@@ -72,12 +74,31 @@ def upkeep_value(what, key):
     return redirect(url_for("admin.upkeep_page", _anchor=f"upkeep-{what}"))
 
 
+def _history(kind, name):
+    """版本紀錄加上「誰改的」和可以換成臺灣時間的時間。"""
+    rows = upkeep_files.history(kind, name)
+    names = {user.id: user.display_name or user.username
+             for user in User.query.filter(User.id.in_({row.get("by") for row in rows if row.get("by")}))} if rows else {}
+    out = []
+    for row in rows:
+        try:
+            when = datetime.fromisoformat(row["at"])
+        except (KeyError, TypeError, ValueError):
+            when = None
+        out.append({**row, "when": when, "by_name": names.get(row.get("by"), "（帳號已不在）" if row.get("by") else "")})
+    return out
+
+
 def _editor(kind, name, content, **extra):
     current = upkeep_files.text(kind, name)
     # 顯示畫面：app/templates/admin_upkeep_file.html
+    history = _history(kind, name)
+    numbers = sorted(row["no"] for row in history)
+    previous_of = {number: ([0] + numbers)[index] for index, number in enumerate(numbers)}      # 每一版的前一版；第一個的前一版是原版
     return render_template("admin_upkeep_file.html", user=get_current_user(), kind=kind, name=name, content=content,
+                           previous_of=previous_of,
                            group=upkeep_files.KINDS[kind][0], title=upkeep_files.title_of(kind, name, current),
-                           active=upkeep_files.active(kind, name), history=upkeep_files.history(kind, name),
+                           active=upkeep_files.active(kind, name), history=history,
                            trial_mode=upkeep_trial.mode(kind, name), max_text=upkeep_files.MAX_TEXT,
                            max_sample=upkeep_trial.MAX_SAMPLE, **extra)
 
@@ -91,7 +112,14 @@ def _editor(kind, name, content, **extra):
 @role_required("admin")
 def upkeep_file(kind, name):
     _known(kind, name)
-    return _editor(kind, name, "" if kind == "data" else upkeep_files.text(kind, name))
+    extra = {}
+    older, newer = request.args.get("a", type=int), request.args.get("b", type=int)
+    if older is not None and newer is not None and kind != "data":      # 版本紀錄的「和上一版比」「和現在用的比」
+        try:
+            extra = {"compared": (older, newer), "comparison": upkeep_files.compare(kind, name, older, newer)}
+        except (LookupError, OSError):
+            abort(404)
+    return _editor(kind, name, "" if kind == "data" else upkeep_files.text(kind, name), **extra)
 
 
 def _uploaded_data():

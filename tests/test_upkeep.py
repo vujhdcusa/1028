@@ -237,3 +237,54 @@ def test_pages_open(app):
         assert client.get(f"/admin/upkeep/file/{kind}/{name}/download/0").status_code == 200
     assert client.get("/admin/upkeep/file/skill/../../config").status_code == 404
     assert client.get("/admin/upkeep/file/none/x").status_code == 404
+
+# ---------- 2026-12-23：改壞的保護、版本紀錄看得到誰改的和差在哪 ----------
+
+def _broken():
+    """「## 給 AI 的指示」寫了兩次、前面那個是空的：以前存得進去，執行時卻讀不到。"""
+    return upkeep_files.original("skill", SKILL).replace("## 給 AI 的指示\n", "## 給 AI 的指示\n\n## 給 AI 的指示\n", 1)
+
+
+def test_repeated_heading_cannot_be_saved(app):
+    assert any("不能出現兩次" in text for text in upkeep_files.check("skill", SKILL, _broken()))
+    assert post(login(app), content=_broken()).status_code == 400
+    assert upkeep_files.active("skill", SKILL) == 0
+
+
+def test_check_and_runtime_read_the_same_section(app):
+    for slug in agent_skills.slugs():
+        text = upkeep_files.original("skill", slug)
+        assert upkeep_files.check("skill", slug, text) == []
+        assert upkeep_files.skill_instructions(text)                 # 檢查會過的，執行時一定讀得到
+
+
+def test_unreadable_saved_version_falls_back_to_original(app):
+    client, before = login(app), agent_skills.instructions(SKILL)
+    post(client, content=changed())
+    slot = upkeep_files._slot("skill", SKILL)
+    (slot / "1.txt").write_text(_broken(), encoding="utf-8")         # 模擬以前存進去的壞版本
+    assert agent_skills.instructions(SKILL) == before                # 不丟例外，改用原版
+
+
+def test_history_shows_who_and_taipei_time_and_compare(app):
+    client = login(app)
+    post(client, content=changed(), note="第一次")
+    index = upkeep_files._slot("skill", SKILL) / "index.json"
+    data = json.loads(index.read_text(encoding="utf-8"))
+    data["versions"][0]["at"] = "2026-12-17T20:30:00+00:00"          # 臺灣時間是隔天 04:30
+    index.write_text(json.dumps(data), encoding="utf-8")
+    client.post(PAGE, data={"based_on": "1", "action": "save", "note": "第二次", "content": changed("\n- 第二條。\n")})
+    page = client.get(PAGE).get_data(as_text=True)
+    assert "2026-12-18 04:30" in page and "誰改的" in page and ">adm<" in page
+    compared = client.get(f"{PAGE}?a=1&b=2").get_data(as_text=True)
+    assert "第 1 版 和 第 2 版 差在哪裡" in compared and "第二條" in compared and "測試加的一條規則" in compared
+    assert "原版 和 第 1 版" in client.get(f"{PAGE}?a=0&b=1").get_data(as_text=True)
+    assert client.get(f"{PAGE}?a=0&b=9").status_code == 404
+    assert upkeep_files.active("skill", SKILL) == 2                  # 比對只是看，沒有改到
+
+
+def test_audit_page_names_the_file_and_version(app):
+    client = login(app)
+    post(client, content=changed())
+    page = client.get("/admin/audit-logs").get_data(as_text=True)
+    assert f"Agent 技能檔：{SKILL}" in page and "第 1 版" in page

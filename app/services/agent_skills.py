@@ -25,10 +25,11 @@ def read(slug):
 
 def instructions(slug, **values):
     """SKILL.md 裡「給 AI 的指示」那一段；{{名稱}} 換成程式帶進來的內容。"""
-    found = re.search(rf"^## {SECTION}\n(.*?)(?=^## |\Z)", read(slug)["body"], re.M | re.S)
-    if not found or not found.group(1).strip():
+    text = upkeep_files.skill_instructions(source(slug))
+    if not text:        # 管理員存的那一版讀不到指示：改用程式附的原版，排程和按鈕不能因此整個停掉
+        text = upkeep_files.skill_instructions(upkeep_files.original("skill", slug))
+    if not text:
         raise ValueError(f"{slug} 的 SKILL.md 沒有「{SECTION}」這一段")
-    text = found.group(1).strip()
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", value)
     return text
