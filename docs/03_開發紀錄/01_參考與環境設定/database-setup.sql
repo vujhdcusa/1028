@@ -1,3 +1,8 @@
+-- 2026-12-23 註記：這是 2026-09 的早期建表稿，下面只有 12 張資料表，已經沒有在維護。
+-- 現在的程式是 81 張資料表，請不要用這個檔建表：
+-- 第一次安裝照 docs/05_交接與專案管理/安裝說明_給接手學校_2026-11-26.md，
+-- 既有資料庫升級照 docs/05_交接與專案管理/正式MySQL資料庫遷移步驟_2026-11-30.md。
+
 CREATE DATABASE IF NOT EXISTS smart_learning_portfolio
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
