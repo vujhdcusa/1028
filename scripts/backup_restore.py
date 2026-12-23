@@ -11,6 +11,8 @@
 備份內容：
   - 資料庫：MySQL 用 mysqldump（會在 PATH、C:\\xampp、D:\\xampp 找），SQLite 直接複製檔案。
   - 上傳檔：UPLOAD_FOLDER（預設 instance\\uploads）整個打包成 uploads.zip。
+  - 規則檔的版本：管理員在「規則與年度資料」頁改過的每一版（instance\\upkeep，含 Agent 技能檔）打包成 upkeep.zip。
+    還原到別處驗證時（有加 --db-name 或 --uploads-to）不會動正式的規則檔；要一起驗證請加 --upkeep-to。
   - manifest.json：時間、資料庫種類、每個檔案的大小與 SHA-256，還原前會先比對。
 密碼不會出現在指令列（用 MYSQL_PWD 環境變數傳給 mysqldump）。
 """
@@ -40,6 +42,12 @@ def _app_settings():
     if not uploads.is_absolute():
         uploads = ROOT / uploads
     return url, uploads
+
+
+def _upkeep_folder():
+    """管理員改過的規則檔版本放哪（和 app/services/upkeep_files.py 的 base_folder() 同一個地方）。"""
+    folder = os.environ.get("UPKEEP_FOLDER")
+    return Path(folder) if folder else ROOT / "instance" / "upkeep"
 
 
 def _sha256(path):
@@ -104,16 +112,25 @@ def backup(out_dir=None):
                     archive.write(path, path.relative_to(uploads).as_posix())
                     count += 1
     files["uploads.zip"] = "uploads"
+    upkeep, upkeep_count = _upkeep_folder(), 0
+    with zipfile.ZipFile(target / "upkeep.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+        if upkeep.exists():
+            for path in sorted(upkeep.rglob("*")):
+                if path.is_file():
+                    archive.write(path, path.relative_to(upkeep).as_posix())
+                    upkeep_count += 1
+    files["upkeep.zip"] = "upkeep"
     manifest = {
         "created_at": datetime.now().isoformat(timespec="seconds"),
         "database": url.get_backend_name(),
         "database_name": url.database,
         "upload_files": count,
+        "upkeep_files": upkeep_count,
         "files": {name: {"kind": kind, "bytes": (target / name).stat().st_size, "sha256": _sha256(target / name)}
                   for name, kind in files.items()},
     }
     (target / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"備份完成：{target}（資料庫 {url.get_backend_name()}、上傳檔 {count} 個）")
+    print(f"備份完成：{target}（資料庫 {url.get_backend_name()}、上傳檔 {count} 個、規則檔版本 {upkeep_count} 個檔）")
     return target
 
 
@@ -131,7 +148,23 @@ def check(folder):
     return manifest
 
 
-def restore(folder, db_name=None, uploads_to=None, yes=False):
+def _restore_upkeep(folder, manifest, elsewhere, upkeep_to):
+    """還原規則檔的版本。舊備份沒有這一包就跳過；還原到別處驗證時，沒指定 --upkeep-to 就不動正式的。"""
+    if "upkeep.zip" not in manifest["files"]:
+        return "這份備份沒有規則檔版本（舊格式），沒有動"
+    if elsewhere and not upkeep_to:
+        return "沒有動（還原到別處驗證時要加 --upkeep-to 才會還原）"
+    target = Path(upkeep_to) if upkeep_to else _upkeep_folder()
+    if target.exists() and any(target.iterdir()):      # 原本的先留一份，名字帶時間，不會蓋掉更早留的
+        shutil.copytree(target, target.with_name(f"{target.name}.還原前-{datetime.now().strftime('%Y%m%d-%H%M%S')}"))
+        shutil.rmtree(target)                           # 清掉再放：不然備份之後才存的版本檔會留著，和索引對不上
+    target.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(folder / "upkeep.zip") as archive:
+        archive.extractall(target)
+    return str(target)
+
+
+def restore(folder, db_name=None, uploads_to=None, yes=False, upkeep_to=None):
     folder = Path(folder)
     manifest = check(folder)
     url, uploads = _app_settings()
@@ -161,7 +194,8 @@ def restore(folder, db_name=None, uploads_to=None, yes=False):
     uploads_target.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(folder / "uploads.zip") as archive:
         archive.extractall(uploads_target)
-    print(f"還原完成：資料庫 → {db_name or url.database}；上傳檔 → {uploads_target}")
+    upkeep_note = _restore_upkeep(folder, manifest, bool(db_name or uploads_to), upkeep_to)
+    print(f"還原完成：資料庫 → {db_name or url.database}；上傳檔 → {uploads_target}；規則檔版本 → {upkeep_note}")
 
 
 def main(argv=None):
@@ -175,6 +209,7 @@ def main(argv=None):
     r.add_argument("folder")
     r.add_argument("--db-name", help="還原到另一個資料庫（MySQL 名稱或 SQLite 檔案路徑）")
     r.add_argument("--uploads-to", help="上傳檔還原到另一個資料夾")
+    r.add_argument("--upkeep-to", help="規則檔版本還原到另一個資料夾")
     r.add_argument("--yes", action="store_true")
     a = parser.parse_args(argv)
     if a.command == "backup":
@@ -182,7 +217,7 @@ def main(argv=None):
     elif a.command == "check":
         check(a.folder)
     else:
-        restore(a.folder, a.db_name, a.uploads_to, a.yes)
+        restore(a.folder, a.db_name, a.uploads_to, a.yes, a.upkeep_to)
 
 
 if __name__ == "__main__":

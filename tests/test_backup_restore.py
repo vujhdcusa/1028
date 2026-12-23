@@ -52,3 +52,51 @@ def test_restore_needs_yes_and_backup_refuses_nonempty_folder(site):
         br.restore(folder)
     with pytest.raises(SystemExit, match="已經有檔案"):
         br.backup(folder)
+
+
+# ---------- 2026-12-23：規則檔的版本（含 Agent 技能檔）也要備份 ----------
+
+@pytest.fixture
+def upkeep(site, monkeypatch):
+    folder = site[0] / "upkeep"
+    (folder / "skill-find-brochure").mkdir(parents=True)
+    (folder / "skill-find-brochure" / "1.txt").write_text("第一版（僅為測試資料）", encoding="utf-8")
+    (folder / "skill-find-brochure" / "index.json").write_text('{"active": 1}', encoding="utf-8")
+    monkeypatch.setattr(br, "_upkeep_folder", lambda: folder)
+    return folder
+
+
+def test_upkeep_versions_are_backed_up_and_restored(site, upkeep):
+    tmp = site[0]
+    folder = br.backup(tmp / "bk")
+    assert br.check(folder)["upkeep_files"] == 2
+    (upkeep / "skill-find-brochure" / "1.txt").write_text("備份之後被改壞", encoding="utf-8")
+    (upkeep / "skill-find-brochure" / "2.txt").write_text("備份之後才存的", encoding="utf-8")
+    br.restore(folder, yes=True)
+    assert (upkeep / "skill-find-brochure" / "1.txt").read_text(encoding="utf-8") == "第一版（僅為測試資料）"
+    assert not (upkeep / "skill-find-brochure" / "2.txt").exists()          # 和索引對不上的不留
+    kept = [path for path in tmp.iterdir() if path.name.startswith("upkeep.還原前-")]
+    assert len(kept) == 1 and (kept[0] / "skill-find-brochure" / "2.txt").exists()   # 還原前的那一份留著
+
+
+def test_restoring_elsewhere_leaves_live_upkeep_alone_unless_asked(site, upkeep):
+    tmp = site[0]
+    folder = br.backup(tmp / "bk")
+    (upkeep / "skill-find-brochure" / "1.txt").write_text("正式站現在的內容", encoding="utf-8")
+    br.restore(folder, db_name=str(tmp / "r.db"), uploads_to=str(tmp / "r-up"), yes=True)
+    assert (upkeep / "skill-find-brochure" / "1.txt").read_text(encoding="utf-8") == "正式站現在的內容"
+    br.restore(folder, db_name=str(tmp / "r2.db"), uploads_to=str(tmp / "r2-up"), yes=True, upkeep_to=str(tmp / "r2-upkeep"))
+    assert (tmp / "r2-upkeep" / "skill-find-brochure" / "1.txt").read_text(encoding="utf-8") == "第一版（僅為測試資料）"
+    assert (upkeep / "skill-find-brochure" / "1.txt").read_text(encoding="utf-8") == "正式站現在的內容"
+
+
+def test_old_backup_without_upkeep_still_restores(site, upkeep):
+    import json
+    tmp = site[0]
+    folder = br.backup(tmp / "bk")
+    (folder / "upkeep.zip").unlink()
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    del manifest["files"]["upkeep.zip"], manifest["upkeep_files"]
+    (folder / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    br.restore(folder, yes=True)
+    assert (upkeep / "skill-find-brochure" / "1.txt").exists()

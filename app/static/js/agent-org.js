@@ -69,6 +69,8 @@
         row.dataset.state = item.state;
         row.querySelector("[data-progress-state]").textContent = item.state_label;
         row.querySelector("[data-progress-note]").textContent = item.note;
+        const used = row.querySelector("[data-progress-usage]");
+        if (used) used.textContent = item.usage_text || "";
       }
       if (person) {
         person.dataset.state = item.state;
@@ -82,6 +84,8 @@
     if (box && data.summary) {
       box.querySelector("[data-org-summary-text]").textContent = data.summary.text;
       box.querySelector("[data-org-summary-reminder]").textContent = data.summary.reminder;
+      const total = box.querySelector("[data-org-summary-usage]");
+      if (total) total.textContent = data.summary.usage_text ? `這一批的 AI 用量：${data.summary.usage_text}。` : "";
       const list = box.querySelector("[data-org-summary-attention]");
       list.textContent = "";
       data.summary.attention.forEach((row) => {

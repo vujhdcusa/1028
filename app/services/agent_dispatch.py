@@ -281,7 +281,8 @@ def view(task):
     if task is None:
         return None
     data = task.result_json or {}
-    items = [{**item, "label": AGENTS[item["key"]]["label"], "state_label": STATE_LABELS[item["state"]]}
+    items = [{**item, "label": AGENTS[item["key"]]["label"], "state_label": STATE_LABELS[item["state"]],
+              "usage_text": usage_text(item.get("usage"))}
              for item in data.get("items", []) if item["key"] in AGENTS]
     running_now = task.status == "running"
     return {"id": task.id, "running": running_now, "stopping": task.id in _stop, "year": data.get("year"),
@@ -300,7 +301,15 @@ def summary(items, started_at=None, finished_at=None):
         text += f"，花了 {seconds // 60} 分 {seconds % 60} 秒" if seconds >= 60 else f"，花了 {seconds} 秒"
     attention = [{"label": item["label"], "state_label": item["state_label"], "note": item.get("note") or "沒有留下原因"}
                  for item in items if item["state"] in (FAILED, SKIPPED)]
-    return {"text": text + "。", "attention": attention, "done": count[DONE], "failed": count[FAILED], "skipped": count[SKIPPED],
+    total = {"calls": 0, "failed": 0, "chars": 0, "seconds": 0.0, "providers": {}}
+    for use in (item.get("usage") for item in items):
+        if not use:
+            continue
+        for name in ("calls", "failed", "chars", "seconds"):
+            total[name] += use.get(name, 0)
+        for provider, number in (use.get("providers") or {}).items():
+            total["providers"][provider] = total["providers"].get(provider, 0) + number
+    return {"text": text + "。", "attention": attention, "usage_text": usage_text(total), "done": count[DONE], "failed": count[FAILED], "skipped": count[SKIPPED],
             "reminder": "查到的都只是候選，要你核准後學生才看得到。" if count[DONE] else ""}
 
 
@@ -309,13 +318,26 @@ def stop(task):
     _stop.add(task.id)
 
 
+USAGE_FEATURES = ("admission_agent", "agent_patrol")     # 能派的 Agent 用到的 AI 功能代號
+
+
+def usage_text(use):
+    """用量寫成一句話。記的是送出去的字數，不是 token。"""
+    if not use or not use.get("calls"):
+        return ""
+    labels = "、".join(f"{ai_gateway.PROVIDERS.get(name, {}).get('label', name)} {count} 次" for name, count in use["providers"].items())
+    failed = f"，其中 {use['failed']} 次沒成功" if use.get("failed") else ""
+    return f"AI 呼叫 {use['calls']} 次（{labels}）{failed}，送出約 {use['chars']:,} 字，等 AI 共 {round(use['seconds'])} 秒"
+
+
 def _work(task_id, admin_id, year):
     broke = ""
 
-    def update(key, state, note=""):
+    def update(key, state, note="", use=None):
         task = db.session.get(AgentTask, task_id)
         task.result_json = {**task.result_json, "items": [
-            {**item, "state": state, "note": note} if item["key"] == key else item for item in task.result_json["items"]]}
+            {**item, "state": state, "note": note, **({"usage": use} if use and use["calls"] else {})} if item["key"] == key else item
+            for item in task.result_json["items"]]}
         db.session.commit()
 
     for key, value in [(item["key"], item.get("condition") or {}) for item in db.session.get(AgentTask, task_id).result_json["items"]]:
@@ -330,20 +352,24 @@ def _work(task_id, admin_id, year):
             update(key, SKIPPED, "AI 沒有開啟，請先到「AI 設定」啟用")
             continue
         update(key, RUNNING)
+        before = ai_gateway.usage(USAGE_FEATURES)       # 一次只查一個，前後相減就是這個 Agent 用掉的
+
+        def used():
+            return ai_gateway.usage_since(before, USAGE_FEATURES) if uses_ai else None
         try:
             note = RUNNERS[key](key, db.session.get(User, admin_id), value.get("year") or year, value)
-            update(key, DONE, note)
+            update(key, DONE, note, used())
         except NotRun as reason:
             db.session.rollback()
-            update(key, SKIPPED, str(reason))
+            update(key, SKIPPED, str(reason), used())
         except OutOfCredit as reason:
             db.session.rollback()
             broke = str(reason)
-            update(key, FAILED, broke[:300])
+            update(key, FAILED, broke[:300], used())
         except Exception as exc:  # 一個 Agent 壞掉，不能連累後面的；原因留給管理員看
             db.session.rollback()
             current_app.logger.exception("派工失敗：%s", key)
-            update(key, FAILED, str(exc)[:300] or type(exc).__name__)
+            update(key, FAILED, str(exc)[:300] or type(exc).__name__, used())
     task = db.session.get(AgentTask, task_id)
     task.status, task.finished_at = "succeeded", datetime.now(timezone.utc)
     db.session.commit()

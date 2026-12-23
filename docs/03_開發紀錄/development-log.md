@@ -1,3 +1,19 @@
+## 2026-12-23 派工記下每個 Agent 的 AI 用量；備份納入規則檔版本（分支 `claude/p1223-agent-usage`）
+
+- 開發者：111534105（Claude 協助）
+- 目標：使用者要求接著做兩件事。（一）記錄每個 Agent 用了多少 AI。（二）管理員改過的技能檔版本要能備份、還原。
+- 改法：
+  - `app/services/ai_gateway.py`：每次呼叫 AI 記一筆（功能、哪一家、送出字數、秒數、成功與否），提供 `usage()`、`usage_since()`、`counting_as()`。
+  - `app/services/agent_engine.py`：兩種決定下一步的做法都接上。
+  - `app/services/agent_dispatch.py` 與組織圖畫面：每個 Agent 的用量存進那一批派工的紀錄，畫面每列和總結各顯示一行。
+  - `scripts/backup_restore.py`：備份多一包 `upkeep.zip`，還原時一起還原並先留一份原本的；還原到別處驗證時不動正式的，除非加 `--upkeep-to`；舊備份照樣能還原。
+  - 管理員操作手冊補一句；新增 5 項測試。
+- 沒有改資料表、沒有資料庫遷移、沒有動共用檔案。這個分支接在 `claude/p1223-agent-summary` 後面。
+- 限制：記的是字數不是 token；只有從組織圖派工才存用量；記在記憶體的累計數字重開就歸零（已存進派工紀錄的不受影響）。
+- 驗證結果：和 AI 入口、Agent、備份有關的測試檔一起跑，1,137 項通過、10 項略過（其中 `tests/test_admin_ai_hub.py` 有一項寫死管理員選單的項目，第二批加了入口後沒過，這一批已更新那一項）。第一批分支的完整測試：4,544 項通過、270 項略過、14 項失敗，14 項都是雲端環境缺文字辨識與 Word 套件造成的（`test_ocr_progress_notify`、`test_transcript_layout_rapidocr`、`test_word_template`），和改動前一樣。這個分支的完整測試結果補在下面。用量用假的 AI 測，沒有用真的 AI 跑。
+- 交接：`docs/05_交接與專案管理/交接_Agent技能檔保護與版本紀錄_2026-12-23.md` 的第三批。
+- 下一步：交給負責合併的對話；巡查太早結束的保護、原版更新提示還沒做。
+
 ## 2026-12-23 組織圖加派工總結；老師和科辦看得到 Agent 照什麼規則做（分支 `claude/p1223-agent-summary`）
 
 - 開發者：111534105（Claude 協助）

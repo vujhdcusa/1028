@@ -9,6 +9,8 @@
 import re
 import json
 import tempfile
+import threading
+import time
 import urllib.error
 import urllib.request
 from contextlib import closing
@@ -407,6 +409,61 @@ CALLERS = {"gemini": _call_gemini, "openai": _call_openai, "anthropic": _call_an
            "chatgpt": _call_chatgpt}
 
 
+# ---------- 用量：每個功能呼叫了幾次 AI、送出多少字、等了多久（2026-12-23） ----------
+# 只記在記憶體，系統重開就歸零；要留下來的人（例如派工）自己在開始和結束時各讀一次，把差額存進自己的紀錄。
+# 記的是「送出去的字數」，不是 token：各家 AI 算 token 的方法不一樣，這裡不猜。
+_usage_lock = threading.Lock()
+_usage = {}
+_hint = threading.local()
+
+
+class counting_as:
+    """這一段程式裡沒有寫 feature 的 generate_json，用量記在這個功能底下。"""
+
+    def __init__(self, feature):
+        self.feature = feature
+
+    def __enter__(self):
+        self.before, _hint.feature = getattr(_hint, "feature", None), self.feature
+
+    def __exit__(self, *_):
+        _hint.feature = self.before
+
+
+def record_use(feature, provider, chars, seconds, ok):
+    with _usage_lock:
+        row = _usage.setdefault(feature or "", {"calls": 0, "failed": 0, "chars": 0, "seconds": 0.0, "providers": {}})
+        row["calls"] += 1
+        row["failed"] += 0 if ok else 1
+        row["chars"] += chars
+        row["seconds"] += seconds
+        row["providers"][provider] = row["providers"].get(provider, 0) + 1
+
+
+def usage(features):
+    """這幾個功能從系統啟動到現在的用量加總。"""
+    total = {"calls": 0, "failed": 0, "chars": 0, "seconds": 0.0, "providers": {}}
+    with _usage_lock:
+        for feature in features:
+            row = _usage.get(feature)
+            if not row:
+                continue
+            for name in ("calls", "failed", "chars", "seconds"):
+                total[name] += row[name]
+            for provider, count in row["providers"].items():
+                total["providers"][provider] = total["providers"].get(provider, 0) + count
+    return total
+
+
+def usage_since(before, features):
+    """從 before（之前讀的 usage()）到現在多了多少。"""
+    now = usage(features)
+    providers = {name: count - before["providers"].get(name, 0) for name, count in now["providers"].items()}
+    return {"calls": now["calls"] - before["calls"], "failed": now["failed"] - before["failed"],
+            "chars": now["chars"] - before["chars"], "seconds": round(now["seconds"] - before["seconds"], 1),
+            "providers": {name: count for name, count in providers.items() if count}}
+
+
 # 讀寫的資料表：系統設定
 # 功能 A-07、C-06、S-06、S-26、S-39、S-40、S-53、S-66、S-69、T-02、T-12、T-18｜共用程式
 def generate_json(prompt, schema, documents=(), known=(), callers=None, feature=None):
@@ -430,8 +487,13 @@ def generate_json(prompt, schema, documents=(), known=(), callers=None, feature=
         if not has_key(name):
             reasons.append(f"{PROVIDERS[name]['label']}：沒有金鑰")
             continue
+        began, counted = time.monotonic(), feature or getattr(_hint, "feature", None)
         try:
-            return callers[name](text, schema), name
+            result = callers[name](text, schema)
         except AIUnavailable as error:
+            record_use(counted, name, len(text), time.monotonic() - began, False)
             reasons.append(f"{PROVIDERS[name]['label']}：{error}")
+            continue
+        record_use(counted, name, len(text), time.monotonic() - began, True)
+        return result, name
     raise AIUnavailable("所有 AI 都不能用：" + "；".join(reasons) if reasons else "管理員還沒有啟用任何 AI。")

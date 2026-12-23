@@ -76,10 +76,11 @@
       {% if dispatch.running %}<form method="post" action="{{ url_for('admin.agent_org_stop') }}" data-org-stop><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit"{% if dispatch.stopping %} disabled{% endif %}>{{ "這個查完就停" if dispatch.stopping else "查完這個就停" }}</button></form>{% endif %}</div>
     <div class="org-summary" data-org-summary{% if not dispatch.summary %} hidden{% endif %}>
       <p><b>派工總結</b>　<span data-org-summary-text>{{ dispatch.summary.text if dispatch.summary else "" }}</span> <span data-org-summary-reminder>{{ dispatch.summary.reminder if dispatch.summary else "" }}</span></p>
+      <div class="org-summary__usage" data-org-summary-usage>{{ ("這一批的 AI 用量：" ~ dispatch.summary.usage_text ~ "。") if dispatch.summary and dispatch.summary.usage_text else "" }}</div>
       <ul data-org-summary-attention>{% if dispatch.summary %}{% for row in dispatch.summary.attention %}<li>要你看：<b>{{ row.label }}</b>（{{ row.state_label }}）{{ row.note }}</li>{% endfor %}{% endif %}</ul>
     </div>
     <ul class="org-progress__list">{% for item in dispatch["items"] %}{% set agent = agents[item.key] %}
-      <li data-progress="{{ item.key }}" data-state="{{ item.state }}"><b>{{ item.label }}{% if item.what %}<small>{{ item.what }}</small>{% endif %}</b><span data-progress-state>{{ item.state_label }}</span><span class="org-progress__note" data-progress-note>{{ item.note }}</span>
+      <li data-progress="{{ item.key }}" data-state="{{ item.state }}"><b>{{ item.label }}{% if item.what %}<small>{{ item.what }}</small>{% endif %}</b><span data-progress-state>{{ item.state_label }}</span><span class="org-progress__note"><span data-progress-note>{{ item.note }}</span><small class="org-progress__usage" data-progress-usage>{{ item.usage_text }}</small></span>
         {% if agent.endpoint %}<a href="{{ url_for(agent.endpoint, _anchor=agent.anchor, **({'channel': agent.channel, 'channel_year': (item.condition or {}).year or dispatch.year} if agent.channel else {})) }}">看結果</a>{% endif %}</li>{% endfor %}
     </ul>
   </section>

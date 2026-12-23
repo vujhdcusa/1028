@@ -298,3 +298,40 @@ def test_no_summary_while_running(app):
                          started_at=datetime.now(timezone.utc),
                          result_json={"year": 115, "items": [{"key": "curriculum-agent", "state": "running", "note": ""}]})
         assert agent_dispatch.view(task)["summary"] is None
+
+
+# ---------- 2026-12-23：用量紀錄 ----------
+
+def test_usage_is_recorded_per_agent_and_totalled(app, calls, monkeypatch):
+    def uses_ai(key, *_):
+        ai_gateway.record_use("admission_agent", "gemini", 1200, 2.4, True)
+        ai_gateway.record_use("admission_agent", "ollama", 300, 1.0, False)
+        return "查好了"
+    monkeypatch.setitem(agent_dispatch.RUNNERS, ALL[0], uses_ai)
+    client = login(app)
+    client.post("/admin/agent/org/dispatch", data={"agents": [ALL[0], "curriculum-agent"], "year": year_of(client)})
+    wait()
+    with app.app_context():
+        ai_gateway.record_use("student_agent", "gemini", 9999, 9, True)      # 別的功能用的不算進來
+        view = agent_dispatch.view(agent_dispatch.latest())
+    first, second = view["items"]
+    assert first["usage"] == {"calls": 2, "failed": 1, "chars": 1500, "seconds": 3.4, "providers": {"gemini": 1, "ollama": 1}}
+    assert "AI 呼叫 2 次" in first["usage_text"] and "其中 1 次沒成功" in first["usage_text"] and "1,500 字" in first["usage_text"]
+    assert "usage" not in second and second["usage_text"] == ""             # 不用 AI 的不顯示用量
+    assert "AI 呼叫 2 次" in view["summary"]["usage_text"]
+    page = client.get("/admin/agent/org").get_data(as_text=True)
+    assert "這一批的 AI 用量：AI 呼叫 2 次" in page
+
+
+def test_gateway_counts_each_try_and_unlabelled_calls_follow_the_hint(app, monkeypatch):
+    def down(_text, _schema):
+        raise ai_gateway.AIUnavailable("連不上")
+    with app.app_context():
+        monkeypatch.setattr(ai_gateway, "order", lambda: ["gemini", "ollama"])
+        monkeypatch.setattr(ai_gateway, "has_key", lambda _name: True)
+        callers = {"gemini": down, "ollama": lambda _text, _schema: {"ok": True}}
+        before = ai_gateway.usage(["agent_patrol"])
+        with ai_gateway.counting_as("agent_patrol"):
+            assert ai_gateway.generate_json("一二三四五", {}, callers=callers) == ({"ok": True}, "ollama")
+        used = ai_gateway.usage_since(before, ["agent_patrol"])
+    assert (used["calls"], used["failed"], used["chars"], used["providers"]) == (2, 1, 10, {"gemini": 1, "ollama": 1})

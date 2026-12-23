@@ -53,7 +53,9 @@ def test_admin_sidebar_has_ai_group_second_in_order(app):
     assert side.index("系統總覽") < side.index("AI 與 Agent") < side.index("帳號與角色")
     ai = dict(sidebar_groups(html))["AI 與 Agent"]
     # 11-30 加「資管科最新活動 Agent」（排程抓官網最新活動）
-    assert ai == ["AI 總覽", "AI 設定", "AI 模型設定", "小助手", "升學管道與簡章 Agent", "Agent 組織圖", "資管科最新活動 Agent", "AI 執行紀錄與額度"]
+    # 12-23 加「Agent 照什麼規則做」（唯讀的規則公開頁）
+    assert ai == ["AI 總覽", "AI 設定", "AI 模型設定", "小助手", "升學管道與簡章 Agent", "Agent 組織圖", "Agent 照什麼規則做",
+                  "資管科最新活動 Agent", "AI 執行紀錄與額度"]
 
 
 def test_ai_items_not_duplicated_in_other_groups(app):

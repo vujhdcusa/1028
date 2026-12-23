@@ -79,7 +79,15 @@ class AiDecider:
             contents.append({"role": "user", "parts": [
                 {"functionResponse": {"name": step["tool"], "response": {"result": step["result"]}}}]})
         chat = self.chat or gemini_client.chat
-        content = chat(contents, [tool.declaration() for tool in tools], self.instruction)
+        import json as _json
+        import time
+        began, sent = time.monotonic(), len(self.instruction) + len(_json.dumps(contents, ensure_ascii=False, default=str))
+        try:
+            content = chat(contents, [tool.declaration() for tool in tools], self.instruction)
+        except Exception:
+            ai_gateway.record_use(self.feature, "gemini", sent, time.monotonic() - began, False)
+            raise
+        ai_gateway.record_use(self.feature, "gemini", sent, time.monotonic() - began, True)
         parts = content.get("parts", [])
         calls = [part for part in parts if "functionCall" in part]
         if calls:  # 一次只執行第一個工具，結果交回後再讓 AI 決定；送回時也只留這一個呼叫
@@ -128,7 +136,8 @@ class GatewayDecider:
                   "做過的步驟不要再做一次，資料夠了就結束。")
         known = self.known if self.known is not None else known_identities()
         ai_gateway.require(self.feature)  # G9：管理員在 AI 總覽關閉這項功能就丟 AIUnavailable，呼叫端走替代做法
-        result, _provider = ai_gateway.generate_json(prompt, DECISION_SCHEMA, known=known)
+        with ai_gateway.counting_as(self.feature):     # 用量記在這個功能底下
+            result, _provider = ai_gateway.generate_json(prompt, DECISION_SCHEMA, known=known)
         if not isinstance(result, dict):
             raise AIUnavailable("AI 沒有給出下一步。")
         finish = str(result.get("finish") or "").strip()

@@ -128,3 +128,8 @@
 .org-summary p { margin: 0; }
 .org-summary ul { margin: var(--space-1) 0 0; padding-left: 1.2em; }
 .org-summary ul:empty { display: none; }
+
+/* 用量（2026-12-23）：每個 Agent 用了幾次 AI，寫在結果下面一行 */
+.org-progress__usage { display: block; color: var(--muted, #666); }
+.org-summary__usage { margin-top: var(--space-1); font-size: var(--fs-sm, .9em); }
+.org-progress__usage:empty, .org-summary__usage:empty { display: none; }
