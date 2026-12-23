@@ -24,7 +24,7 @@ def kinds(item):
 
 
 def test_every_rule_has_original_text_page_and_picture():
-    rows = DATA["limits"] + DATA["exams"] + [row for year in DATA["skill"].values() for row in (year, year["one_only"])]
+    rows = DATA["limits"] + DATA["exams"] + DATA["notes"] + [row for year in DATA["skill"].values() for row in (year, year["one_only"])]
     assert len(rows) > 50
     for row in rows:
         assert row["quote"] and row["page"] > 0
@@ -41,6 +41,20 @@ def test_exam_requirement_follows_department():
     assert kinds(program("輔英科技大學", "護理系護理組（A組）")) == ["exam"]      # 全形、半形括號都認得
     assert kinds(program("輔英科技大學", "護理系護理組(B組)")) == []
     assert kinds(program(ntub, "資訊管理系", year=116)) == []                    # 沒看過的學年度不能拿舊的來用
+
+
+def test_note_without_maximum_is_shown_but_never_counted():
+    """北商進修部：2 系以上要分開報名繳費，簡章沒寫上限（2026-12-21）。只顯示，不算超過。"""
+    ntub = "國立臺北商業大學"
+    night = [program(ntub, name, "進修部單獨招生") for name in ("資訊管理系", "企業管理系", "財務金融系", "會計資訊系", "國際商務系")]
+    rows = limits.for_program(night[0])
+    assert [row["kind"] for row in rows] == ["limit"] and rows[0]["checked"] and rows[0]["page"] == 3
+    assert "沒有寫最多幾系" in rows[0]["text"] and "分別繳費" in rows[0]["quote"]
+    assert limits.over_limit(night) == []
+    day = [program(ntub, name) for name in ("資訊管理系", "財務金融系")]
+    assert limits.over_limit(day + night) == []                       # 日間部 2 系＋進修部 5 系，簡章都允許
+    assert "最多報 2 個系" in limits.over_limit(day + [program(ntub, "企業管理系")])[0]["text"]
+    assert limits.for_program(program(ntub, "資訊管理系", "進修部單獨招生", year=116)) == []   # 沒看過的學年度不能拿舊的來用
 
 
 def test_transfer_rule_only_applies_to_the_same_brochure():

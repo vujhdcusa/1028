@@ -3,7 +3,7 @@
     python scripts/build_application_limits.py --brochures <放簡章 PDF 的資料夾>   重做 app/content/application_limits.json
     python scripts/build_application_limits.py --job <工作內容.json>            網站「一鍵更新」用，一次做一本
 
-要加一條規定：在 RULES 或 EXAMS 加一行，找不到那句原文就會停下來，不會寫進沒有根據的規定。不上網、不用 AI。
+要加一條規定：在 RULES、EXAMS 或 NOTES 加一行，找不到那句原文就會停下來，不會寫進沒有根據的規定。不上網、不用 AI。
 """
 import argparse
 import hashlib
@@ -82,6 +82,12 @@ EXAMS = (
      r"護理系A組報名資格須參加115學年度二技統一入學測驗"),
     (115, "中臺科技大學", {"only": ["護理系"]}, "護理系 A 組要有當年度二技統測的護理類成績；B 組沒有考的話，那一項算 0 分。",
      r"參加護理系\(A組\)招生之考生,必須參加115學年度二技統一入學測驗,並取得護理類測驗成績"),
+)
+# 沒有寫最多幾系、但寫了怎麼報的規定（2026-12-21）：只顯示原文，不拿來算有沒有超過
+# (學年度, 學校, 管道, 給學生看的說明, 簡章原文的句型)
+NOTES = (
+    (115, "國立臺北商業大學", "night", "這所學校的二技進修部可以報 2 個系以上，簡章沒有寫最多幾系；每個系都要分開報名、分開繳報名費、分開上傳資料。",
+     r"考生得報考2系以上系別,惟須分別繳費、分別報名及上傳報名相關資料"),
 )
 SKILL_TOTAL = r"符合甄審資格者,最多可報名5個校系\(組\)、學程為限"
 SKILL_SCHOOLS = r"限報名1校系\(組\)、學程之學校一覽表學校代碼學校名稱(.+?)說明"
@@ -176,6 +182,7 @@ def build(brochures):
               for year, school, channel, most, unit, pattern, scope in RULES]
     exams = [{**make(year, school, who.get("channel", "day"), pattern), "only": who.get("only", []), "except": who.get("except", []),
               "text": text} for year, school, who, text, pattern in EXAMS]
+    notes = [{**make(year, school, channel, pattern), "text": text} for year, school, channel, text, pattern in NOTES]
     skill = {}
     for book in index:
         if book["id"] and len(book["programs"]) > 20 and "jctv" in book["url"]:
@@ -186,12 +193,12 @@ def build(brochures):
                 one = _entry(document, re.escape(quote), "技優限報一校系", f"limit_skill_one_{book['year']}", IMAGES, "img/prospectus/")
             schools = [name.removeprefix("長庚學校財團法人") for name in re.findall(r"\d{3}([^\d]+)", listed)]
             skill[str(book["year"])] = {**total, "max": 5, "urls": [book["url"]], "one_only": {**one, "schools": schools}}
-    OUTPUT.write_text(json.dumps({"checked": "2026-12-20", "skill": skill, "exams": exams, "limits": limits,
+    OUTPUT.write_text(json.dumps({"checked": "2026-12-20", "skill": skill, "exams": exams, "limits": limits, "notes": notes,
                                   # 讀過的簡章（含沒有寫上限的）；一鍵更新不用再下載一次
                                   "read": sorted({f"{book['url']}|{book['year']}" for book in index if book["id"] and not book["error"]})}, ensure_ascii=False, indent=1) + "\n",
                       encoding="utf-8")
-    print(f"上限 {len(limits)} 條、統測資格 {len(exams)} 條、技優 {len(skill)} 個學年度；沒有截圖的：",
-          [row["school"] for row in limits + exams if not row["image"]], {year: row["one_only"]["schools"] for year, row in skill.items()})
+    print(f"上限 {len(limits)} 條、統測資格 {len(exams)} 條、沒有上限的報名方式 {len(notes)} 條、技優 {len(skill)} 個學年度；沒有截圖的：",
+          [row["school"] for row in limits + exams + notes if not row["image"]], {year: row["one_only"]["schools"] for year, row in skill.items()})
 
 
 def run_job(path):
