@@ -39,7 +39,7 @@
         <div class="ocr-stamp" id="ocr-stamp" hidden><b id="ocr-stamp-count">辨識完成</b><small>辨識完成</small></div>
         {% endif %}
       </div>
-      <figcaption>{{ document.display_name }}</figcaption>
+      <figcaption>{{ document.display_name|short_name }}</figcaption>
     </figure>
 
     <section class="ocr-panel" aria-labelledby="ocr-title" data-tour="查看辨識進度；失敗時可重試或手動輸入。" data-tour-order="2">

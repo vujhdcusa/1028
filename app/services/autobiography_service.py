@@ -336,6 +336,18 @@ def _prompt(student, program, facts, answers, questions=None):
 """
 
 
+# 12-24 回報 F-462：AI 把「66 分，未列入成績亮點」寫進初稿。低分的課乾脆不給它看，它就不會去解釋為什麼沒寫
+MENTION_SCORE = 75
+_COURSE_SCORE = re.compile(r"^成績：.*，(\d+(?:\.\d+)?) 分）$")
+
+
+# 功能 S-66、S-67｜共用程式
+def _worth_mentioning(fact):
+    """一鍵初稿的提示詞要不要列這筆資料；學生自己的素材清單不受影響。"""
+    score = _COURSE_SCORE.match(fact["text"])
+    return not score or float(score.group(1)) >= MENTION_SCORE
+
+
 def _auto_prompt(student, program, facts, answers, questions=None):
     """AI 一鍵寫初稿（使用者 2026-12-02 決定）：學生不用先回答題目，AI 用已確認的資料寫成完整段落。
 
@@ -347,7 +359,7 @@ def _auto_prompt(student, program, facts, answers, questions=None):
     known = known_identities()
     questions = questions or guided_questions(program)
     fact_lines = "\n".join(f"{fact['id']}. {outbound_payload(fact['text'], known)}"
-                           for fact in facts["items"]) or "（沒有資料）"
+                           for fact in facts["items"] if _worth_mentioning(fact)) or "（沒有資料）"
     weight_lines = "\n".join(f"- {w['name']}：{w['weight']}%（{w['categories']}）" for w in facts["weights"])
     requirements = "\n".join(
         f"- {item.source_item_name}：{item.requirement.strip()}"
@@ -374,7 +386,7 @@ def _auto_prompt(student, program, facts, answers, questions=None):
 7. 不要用這些套話：{cliches}；也不要用「不僅…更…」句型，不要每段最後都用一句心得收尾。
 8. 依校系加權，把加權高的項目相關資料寫得比較完整。
    成績不要一科一科列分數：最多挑 3 門分數最高、和資管最相關的課寫出課名與分數，其他課不要列。
-   低於 75 分的課不要主動提起，也不要用它寫「遇到困難」「努力克服」這類故事。
+   不要說明哪些資料沒有寫進來、為什麼沒寫（例如「未列入成績亮點」），這是編輯的判斷，不是自傳內容。
    不要寫「學會快速判斷問題」「沒有放棄」「重新檢視自己」這類資料裡看不到的心情與體會，這種地方留【請補】。
    【請補】裡的問題用「你」稱呼學生，不要用「您」。
 9. 段落照這個大綱的順序，數量與順序不要增減：{outline}。每段的 title 直接用大綱裡的名稱（不含括號）。
@@ -477,6 +489,16 @@ def _start_hint(title):
 
 # 提示詞裡的說明文字：AI 有時整句照抄進初稿（12-24 回報：【請補：針對這裡缺的細節問一個具體問題】）
 _PROMPT_LEAK = re.compile(r"【請補[:：]\s*(?:針對[^】]*問一個具體問題|題目內容|這段要寫什麼|…|\.{3})[^】]*】")
+
+
+# AI 把挑資料的判斷寫成句子，例如「經濟學 66 分，未列入成績亮點。」整句拿掉
+_EDITOR_NOTE = re.compile(r"[^。！？\n【】]*(?:未|不|沒有|沒)(?:列入|納入|列為)[^。！？\n【】]*(?:亮點|重點|自傳|初稿)[^。！？\n【】]*[。！？]?")
+
+
+# 功能 S-66、S-67｜共用程式
+def _without_editor_notes(text, title):
+    """拿掉 AI 的編輯說明；整段只剩那一句時，留這一章的問題給學生補。"""
+    return _EDITOR_NOTE.sub("", text).strip() or f"【請補：{_start_hint(title)}】"
 
 
 # 功能 S-66、S-67｜共用程式
@@ -746,7 +768,7 @@ def generate_draft(student, program, answers, generate=None, api_key=None, auto=
             "sources": [s for s in p.get("sources", []) if s in known],
         } for p in result.get("paragraphs", []) if str(p.get("text", "")).strip()]
         for item in paragraphs:
-            item["text"] = _real_questions(item["text"], item["title"])
+            item["text"] = _without_editor_notes(_real_questions(item["text"], item["title"]), item["title"])
         if not paragraphs:
             raise AIUnavailable("AI 沒有產生內容，請再試一次。")
         if not progress.paragraph_count():  # 不是邊寫邊送的 AI：整份一起到，這時才一次記下每一段

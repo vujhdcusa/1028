@@ -126,6 +126,7 @@ from app.services.gap_checklist import download_checklist, review_timeline
 from app.services.journey_service import CATEGORY_LABELS, EXPERIENCE_CATEGORIES, LEARNING_OUTCOME_CATEGORIES, build_journey
 from app.services.admission_required_forms import required_documents, required_forms
 from app.services.package_service import build_package_docx, latest_review, package_credentials
+from app.services.file_name import short_name
 from app.services.file_preview import inline_file
 from app.services.award_gallery import award_gallery
 from app.services.record_status import learning_profile_state, portfolio_state
@@ -483,7 +484,7 @@ def learning_profile_document_delete(document_id):
     db.session.commit()
     storage_service.mark_deleted(file_path, reason="student_deleted_unconfirmed_upload")
     # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
-    flash(f"已刪除「{name}」。")
+    flash(f"已刪除「{short_name(name)}」。")
     return redirect(safe_next(request.form.get("next")) or url_for("student.my_files"))
 
 

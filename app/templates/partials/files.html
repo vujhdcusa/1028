@@ -62,8 +62,8 @@
     {# 作品連結不是檔案：能嵌入的雲端網域直接預覽，其餘只給開啟按鈕 #}
     {{ link_preview(evidence) }}
     {% elif evidence.preview_kind == "image" %}
-    <button type="button" class="evidence-tile__thumb" data-lightbox="{{ view_url }}" aria-label="放大 {{ evidence.display_name }}">
-      <img src="{{ view_url }}" alt="{{ evidence.display_name }}" loading="lazy">
+    <button type="button" class="evidence-tile__thumb" data-lightbox="{{ view_url }}" aria-label="放大 {{ evidence.display_name|short_name }}">
+      <img src="{{ view_url }}" alt="{{ evidence.display_name|short_name }}" loading="lazy">
     </button>
     {% elif evidence.preview_kind == "pdf" %}
     <a class="evidence-tile__thumb evidence-tile__file" href="{{ view_url }}" target="_blank" rel="noopener">PDF<small>點我開啟</small></a>
@@ -73,9 +73,9 @@
     <span class="evidence-tile__thumb evidence-tile__file">{{ evidence.extension|upper or "檔案" }}<small>無法預覽</small></span>
     {% endif %}
     <div class="evidence-tile__bar">
-      <span class="small" title="{{ evidence.display_name }}">{{ evidence.display_name }}</span>
+      <span class="small" title="{{ evidence.display_name }}">{{ evidence.display_name|short_name }}</span>
       {% if delete_endpoint %}
-      <form method="post" action="{{ url_for(delete_endpoint, **{id_arg: evidence.id}) }}" data-confirm="確定要刪除「{{ evidence.display_name }}」嗎？">
+      <form method="post" action="{{ url_for(delete_endpoint, **{id_arg: evidence.id}) }}" data-confirm="確定要刪除「{{ evidence.display_name|short_name }}」嗎？">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="link-button" type="submit">刪除</button>
       </form>

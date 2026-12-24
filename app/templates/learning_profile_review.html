@@ -19,7 +19,7 @@
 {% block navigation %}{{ masthead(user, page_label) }}{% endblock %}
 
 {% block content %}
-{{ page_band("確認上傳內容", [(page_label, url_for('student.learning_profile') if document.document_type == "transcript" else url_for('student.learning_profile_credentials'))], note=document.display_name) }}
+{{ page_band("確認上傳內容", [(page_label, url_for('student.learning_profile') if document.document_type == "transcript" else url_for('student.learning_profile_credentials'))], note=document.display_name|short_name) }}
 <div class="page page--banded ocr-review">
   {% if photo_check %}<p class="notice notice--warn mb-1 photo-check" role="status" data-photo-check><span>📷 {{ photo_check.message }}</span>
     <a class="button button--small button--line" href="{{ url_for('student.learning_profile_upload_page', type=document.document_type) }}">重拍再傳</a></p>{% endif %}
@@ -30,18 +30,18 @@
   {# 學生上傳的原始文件：邊看邊核對 #}
   {% set source_url = url_for('student.learning_profile_document_view', document_id=document.id, r=document.page_rotation or None) %}
   <details class="source-doc mb-1" id="review-source-doc" open data-tour="對照原始文件核對辨識內容。" data-tour-order="1">
-    <summary>你上傳的文件：{{ document.display_name }}</summary>
+    <summary>你上傳的文件：{{ document.display_name|short_name }}</summary>
     {% if document.preview_kind == "image" %}
-    <button type="button" class="source-doc__image" data-lightbox="{{ source_url }}" aria-label="放大 {{ document.display_name }}">
-      <img src="{{ source_url }}" alt="{{ document.display_name }}">
+    <button type="button" class="source-doc__image" data-lightbox="{{ source_url }}" aria-label="放大 {{ document.display_name|short_name }}">
+      <img src="{{ source_url }}" alt="{{ document.display_name|short_name }}">
       <span class="small">點圖片放大</span>
     </button>
     {% elif document.preview_kind == "pdf" %}
     {% if not manual_categories %}
     {# PDF 也顯示第一頁預覽（辨識時產生的圖）；沒有預覽檔就只留開啟按鈕 #}
     {% set preview_url = url_for('student.learning_profile_document_preview', document_id=document.id, r=document.page_rotation or None) %}
-    <button type="button" class="source-doc__image" data-lightbox="{{ preview_url }}" aria-label="放大 {{ document.display_name }} 第一頁">
-      <img src="{{ preview_url }}" alt="{{ document.display_name }} 第一頁" onerror="this.parentElement.hidden = true">
+    <button type="button" class="source-doc__image" data-lightbox="{{ preview_url }}" aria-label="放大 {{ document.display_name|short_name }} 第一頁">
+      <img src="{{ preview_url }}" alt="{{ document.display_name|short_name }} 第一頁" onerror="this.parentElement.hidden = true">
       <span class="small">點圖片放大</span>
     </button>
     {% endif %}
@@ -188,7 +188,7 @@
 <h2>手動登錄證照</h2>
 <p>對照上傳的證照填寫資料，再確認儲存。</p>
 {% else %}
-<h2>確認擷取資料：{{ document.display_name }}</h2>
+<h2>確認擷取資料：{{ document.display_name|short_name }}</h2>
 {% endif %}
 {% set simulated_credential = document.document_type == "credential" and document.extraction and document.extraction.provider in ("fake", "demo") %}
 {% macro reanalyze_form() %}

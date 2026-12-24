@@ -1009,7 +1009,25 @@ def latest(channel, year):
              .order_by(AgentTask.id.desc()).limit(20).all())
     if tasks and tasks[0].status == "running":
         return tasks[0]
-    return next((task for task in tasks if not (task.result_json or {}).get("school")), tasks[0] if tasks else None)
+    whole = next((task for task in tasks if not _one_school(task)), None)
+    if whole and whole.status == "failed":
+        # 12-24 回報 F-461：整批失敗之後單查成功，畫面還停在那次舊的失敗 → 改顯示查得到的結果
+        good = next((task for task in tasks if task.id > whole.id and task.status == "succeeded"), None)
+        if good:
+            return _last_whole(channel, year, good) or good
+    return whole or (tasks[0] if tasks else None)
+
+
+def _one_school(task):
+    """這次只查哪一所；查整個管道時是空的。"""
+    return (task.result_json or {}).get("school")
+
+
+def last_single(channel, year):
+    """最近一次如果是單查一所學校，回傳那一次，讓管理員知道剛剛查的結果。"""
+    task = (AgentTask.query.filter_by(task_type=TASK_TYPE, target_type=channel, target_id=year)
+            .order_by(AgentTask.id.desc()).first())
+    return task if task and task.status in ("succeeded", "failed") and _one_school(task) else None
 
 
 def _last_whole(channel, year, task):
@@ -1075,10 +1093,12 @@ def overview(year):
     """管理員頁面要顯示的每個 Agent：狀態、結果、待核准數。"""
     cards, waiting = [], waiting_programs(year)     # 五個管道一起數，不要每個管道各查一次
     for key, config in CHANNELS.items():
-        task = latest(key, year)
+        task, single = latest(key, year), last_single(key, year)
         result = (task.result_json or {}) if task else {}
         schools = result.get("schools", [])
         cards.append({"key": key, **config, "task": task, "result": result, "running": running(key),
+                      "error": base.readable_error(task.error_message or "") if task else "",     # 舊紀錄存的是英文，顯示時再換成中文
+                      "single": single, "single_error": base.readable_error(single.error_message or "") if single else "",
                       "waiting": waiting[key],
                       "problems": [row for row in schools if row["status"] in ("listed", "failed")],
                       "counts": {status: sum(1 for row in schools if row["status"] == status) for status in STATUS_LABELS}})

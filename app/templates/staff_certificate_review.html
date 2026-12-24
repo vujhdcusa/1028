@@ -53,7 +53,7 @@
     {% set source_doc = cert.portfolio.source_document %}
     {% if source_doc %}
     {% set source_url = url_for('certificate.staff_source', cert_id=cert.id) %}
-    <p class="small">學生上傳的獎懲記錄原始檔：{{ source_doc.display_name }}
+    <p class="small">學生上傳的獎懲記錄原始檔：{{ source_doc.display_name|short_name }}
       {% if source_kind %}<a href="{{ source_url }}" target="_blank" rel="noopener">另開視窗</a>{% endif %}</p>
     {% if source_kind == "image" %}
     <img class="cert-source__preview" src="{{ source_url }}" alt="{{ cert.student.display_name }} 上傳的獎懲記錄原始檔">

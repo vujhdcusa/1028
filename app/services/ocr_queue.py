@@ -23,6 +23,7 @@ from app.models import AuditLog, DocumentExtraction, Notification, SourceDocumen
 from app.models.graduation_case import utcnow
 from app.services import ocr_pipeline, storage_service
 from app.services.document_analysis_service import analyze_document, require_real_provider
+from app.services.file_name import short_name
 from app.services.pii_mask import mask_text
 from app.services.upload_quality import resolution_check
 
@@ -211,9 +212,9 @@ def notify_finished(document, error):
     label = DOCUMENT_LABELS.get(document.document_type, "文件")
     base = f"/student/learning-profile/documents/{document.id}"
     if error is None:
-        message, link = f"{label}辨識完成，請打開確認：{document.display_name}", f"{base}/review"
+        message, link = f"{label}辨識完成，請打開確認：{short_name(document.display_name)}", f"{base}/review"
     else:
-        message, link = f"{label}辨識失敗，請重新辨識或改傳：{document.display_name}", f"{base}/processing"
+        message, link = f"{label}辨識失敗，請重新辨識或改傳：{short_name(document.display_name)}", f"{base}/processing"
     note = Notification.query.filter_by(recipient_id=document.owner_id, notify_key=notify_key(document.id)).first()
     if note is None:
         note = Notification(recipient_id=document.owner_id, notify_key=notify_key(document.id))

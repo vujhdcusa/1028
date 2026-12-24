@@ -68,6 +68,8 @@ def create_app(config_overrides=None):
     from app.services.autobiography_service import fact_brief
     app.add_template_filter(fact_brief, "fact_brief")  # 自傳素材卡片只顯示短版（11-26）
     from app.services.link_preview import embed_url, source_label
+    from app.services.file_name import short_name
+    app.add_template_filter(short_name, "short_name")  # 太長的檔名只顯示頭尾
     app.add_template_filter(embed_url, "embed_url")  # 雲端連結嵌入預覽
     app.add_template_filter(source_label, "source_label")
     from app.services.journey_service import LEARNING_OUTCOME_CATEGORIES

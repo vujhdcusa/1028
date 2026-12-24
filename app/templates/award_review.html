@@ -18,18 +18,18 @@
 {% block navigation %}{{ masthead(user, "活動與獎懲") }}{% endblock %}
 
 {% block content %}
-{{ page_band("確認獎懲記錄", [("活動與獎懲", url_for('student.portfolio_list')), ("匯入獎懲記錄", url_for('award.award_upload_page'))], note=document.display_name) }}
+{{ page_band("確認獎懲記錄", [("活動與獎懲", url_for('student.portfolio_list')), ("匯入獎懲記錄", url_for('award.award_upload_page'))], note=document.display_name|short_name) }}
 <div class="page page--banded">
   {% set source_url = url_for('student.learning_profile_document_view', document_id=document.id) %}
   {# 12-01 走查：貼上的原文 19 列就要先捲好幾屏才看到要勾的表格 → 貼上的預設收起（自己剛貼的，要對照再點開）；上傳的原檔照舊打開 #}
   {% set pasted = document.extraction and document.extraction.provider == "paste" %}
   <details class="source-doc mb-1"{% if not pasted %} open{% endif %} data-tour="對照貼上的內容或上傳的原檔。" data-tour-order="1">
-    <summary>{{ "對照你貼上的獎懲記錄（點開）" if pasted else "你上傳的獎懲記錄" }}：{{ document.display_name }}</summary>
+    <summary>{{ "對照你貼上的獎懲記錄（點開）" if pasted else "你上傳的獎懲記錄" }}：{{ document.display_name|short_name }}</summary>
     {% if pasted %}
     <pre class="small award-pasted-source">{{ document.extraction.result_json.get("pasted_text", "") }}</pre>
     {% elif document.preview_kind == "image" %}
-    <button type="button" class="source-doc__image" data-lightbox="{{ source_url }}" aria-label="放大 {{ document.display_name }}">
-      <img src="{{ source_url }}" alt="{{ document.display_name }}">
+    <button type="button" class="source-doc__image" data-lightbox="{{ source_url }}" aria-label="放大 {{ document.display_name|short_name }}">
+      <img src="{{ source_url }}" alt="{{ document.display_name|short_name }}">
       <span class="small">點圖片放大</span>
     </button>
     {% elif document.preview_kind == "pdf" %}
