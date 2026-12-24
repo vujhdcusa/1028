@@ -10,7 +10,7 @@
 - 修改檔案：`app/services/admission_channel_agents.py`、`autobiography_service.py`、`ocr_queue.py`、`app/services/file_name.py`（新增）、`app/routes/student.py`、`app/__init__.py`、9 個範本、`tests/test_retest_1224.py`（新增）。動到自傳檔 `autobiography_service.py`，要轉告組員 111534107。
 - 驗證：完整測試 4,926 項通過、0 失敗、13 項略過。 用展示站資料庫的副本開暫時站，管理頁顯示 16 個科系；同一個示範帳號請本機 AI 寫兩次初稿，都沒有再提 66 分那門課。
 - 沒做：導師「不是本人」的退回按鈕、舊資料回頭標「待導師確認」，等使用者決定。
-- 下一步：使用者同意後合併、重開展示站。
+- 結果：使用者同意後合併進 `main`（`bc4cb4cc`）、備份資料庫並重開展示站，四種身分核對正常；待辦總表整理在 `未來完成.md` 最上面。
 
 ## 2026-12-24 公告欄上線、交接文件上傳
 
