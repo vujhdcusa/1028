@@ -11,7 +11,7 @@ import re
 import threading
 from datetime import datetime, timedelta, timezone
 
-from flask import current_app
+from flask import current_app, has_request_context, url_for
 
 from app.extensions import db
 from app.models import AdmissionProgram, AgentTask, SystemSetting, User
@@ -140,6 +140,14 @@ def describe(key, value, year=None):
 
 
 _stop = set()  # 管理員按了「查完這個就停」的派工編號
+_live = []     # 正在查的那一個 Agent 目前做到哪（一次只查一個，所以一份就夠）；查完存進派工紀錄
+KEEP_LINES = 12
+
+
+def say(text):
+    """Agent 每做一步就寫一行，畫面每 3 秒來拿，管理員才知道沒有當掉。"""
+    _live.append(str(text)[:120])
+    del _live[:-40]
 
 
 class NotRun(Exception):
@@ -177,6 +185,7 @@ def _run_channel(key, admin, year, value):
     channel, total, problems = AGENTS[key]["channel"], {"done": 0, "programs": 0, "added": 0}, []
     admin_id = admin.id
     for school in value.get("schools") or [None]:
+        channel_agents.REPORT[channel] = say
         try:
             result = _one_channel(channel, db.session.get(User, admin_id), year, school)
         except RuntimeError as exc:     # 有指定學校時，一間查不到不影響其他間
@@ -184,6 +193,8 @@ def _run_channel(key, admin, year, value):
                 raise
             problems.append(f"{school}：{exc}")
             continue
+        finally:
+            channel_agents.REPORT.pop(channel, None)
         for name in total:
             total[name] += result.get(name, 0)
     if problems and not total["done"]:
@@ -276,18 +287,29 @@ def running():
 
 
 # 功能 A-07｜共用程式
+def _link(item, year):
+    """查完去哪一頁看結果；沒有頁面可看（或不是在處理網頁請求）就是空的。"""
+    agent = AGENTS[item["key"]]
+    if not agent["endpoint"] or not has_request_context():
+        return ""
+    extra = {"channel": agent["channel"], "channel_year": (item.get("condition") or {}).get("year") or year} if agent.get("channel") else {}
+    return url_for(agent["endpoint"], _anchor=agent["anchor"], **extra)
+
+
 def view(task):
     """給畫面用：每個 Agent 現在的狀態。"""
     if task is None:
         return None
     data = task.result_json or {}
-    items = [{**item, "label": AGENTS[item["key"]]["label"], "state_label": STATE_LABELS[item["state"]],
-              "usage_text": usage_text(item.get("usage"))}
-             for item in data.get("items", []) if item["key"] in AGENTS]
     running_now = task.status == "running"
+    items = [{**item, "label": AGENTS[item["key"]]["label"], "state_label": STATE_LABELS[item["state"]],
+              "usage_text": usage_text(item.get("usage")), "link": _link(item, data.get("year")),
+              "lines": list(_live[-KEEP_LINES:]) if running_now and item["state"] == RUNNING else item.get("lines") or []}
+             for item in data.get("items", []) if item["key"] in AGENTS]
     return {"id": task.id, "running": running_now, "stopping": task.id in _stop, "year": data.get("year"),
             "items": items, "finished": sum(1 for item in items if item["state"] not in (WAITING, RUNNING)), "total": len(items),
-            "summary": None if running_now else summary(items, task.started_at, task.finished_at)}
+            "summary": None if running_now else {**summary(items, task.started_at, task.finished_at),
+                                                  "link": next((item["link"] for item in items if item["state"] == DONE and item["link"]), "")}}
 
 
 # 功能 A-07｜共用程式
@@ -336,9 +358,12 @@ def _work(task_id, admin_id, year):
     def update(key, state, note="", use=None):
         task = db.session.get(AgentTask, task_id)
         task.result_json = {**task.result_json, "items": [
-            {**item, "state": state, "note": note, **({"usage": use} if use and use["calls"] else {})} if item["key"] == key else item
+            {**item, "state": state, "note": note, **({"usage": use} if use and use["calls"] else {}),
+             **({"lines": _live[-KEEP_LINES:]} if state != RUNNING and _live else {})} if item["key"] == key else item
             for item in task.result_json["items"]]}
         db.session.commit()
+        if state != RUNNING:
+            del _live[:]     # 這個 Agent 結束了，下一個從空的開始記
 
     for key, value in [(item["key"], item.get("condition") or {}) for item in db.session.get(AgentTask, task_id).result_json["items"]]:
         uses_ai = AGENTS[key]["ai"]
@@ -351,7 +376,9 @@ def _work(task_id, admin_id, year):
         if uses_ai and not ai_gateway.ready("admission_agent"):
             update(key, SKIPPED, "AI 沒有開啟，請先到「AI 設定」啟用")
             continue
+        del _live[:]
         update(key, RUNNING)
+        say(f"開始查「{AGENTS[key]['label']}」")
         before = ai_gateway.usage(USAGE_FEATURES)       # 一次只查一個，前後相減就是這個 Agent 用掉的
 
         def used():
@@ -373,6 +400,7 @@ def _work(task_id, admin_id, year):
     task = db.session.get(AgentTask, task_id)
     task.status, task.finished_at = "succeeded", datetime.now(timezone.utc)
     db.session.commit()
+    del _live[:]
     _stop.discard(task_id)
 
 
@@ -385,9 +413,11 @@ YEAR_KEYS = tuple(key for key, agent in AGENTS.items() if "year" in agent["field
 
 # 讀寫的資料表：AI 代理工作、操作稽核紀錄
 # 功能 A-07｜共用程式
-def start(admin, keys, year, use_conditions=True):
+def start(admin, keys, year, use_conditions=True, once=None):
     """把勾到的 Agent 排成一列，在背景一個一個查。已經有一批在跑就回傳 None。
-    use_conditions=False：不套用每個 Agent 自己存的條件（一鍵更新整年時，不能被之前存的年度或學校蓋掉）。"""
+    use_conditions=False：不套用每個 Agent 自己存的條件（一鍵更新整年時，不能被之前存的年度或學校蓋掉）。
+    once：{Agent 代號: 條件}，只有這一次用，不存起來（「查這一所」用；已存的條件不會被改掉）。"""
+    once = once or {}
     chosen = [key for key in AGENTS if key in set(keys)]  # 照 AGENTS 的順序：先查校系，才找得到指定表件
     if not chosen:
         raise ValueError("還沒有勾選 Agent")
@@ -398,7 +428,7 @@ def start(admin, keys, year, use_conditions=True):
                          started_at=datetime.now(timezone.utc),
                          result_json={"year": year, "items": [
                              {"key": key, "state": WAITING, "note": "", "condition": value, "what": describe(key, value, year)}
-                             for key, value in ((key, condition(key) if use_conditions else {}) for key in chosen)]})
+                             for key, value in ((key, once[key] if key in once else condition(key) if use_conditions else {}) for key in chosen)]})
         db.session.add(task)
         db.session.flush()
         audit_service.record(admin, "agent.dispatch", "admission_year", year, detail={"agents": chosen})

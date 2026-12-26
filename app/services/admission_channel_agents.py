@@ -629,7 +629,12 @@ def read_brochure(school, channel, year, brochure, programs, generate):
         groups = [batch for numbers in groups for batch in _split_pages(pages, numbers, LOCAL_CHARS)]
     whole, found = forms._norm("".join(pages)), {}
 
+    asked = []
+
     def ask(numbers, batch, schema):
+        asked.append(1)     # 這一步最久：每問一次說一行，管理員才知道沒有當掉
+        names = "、".join(row["name"] for row in batch[:2]) + ("…" if len(batch) > 2 else "")
+        _say(channel, f"{school}：第 {len(asked)} 次問 AI，" + (f"問 {len(batch)} 個科系的配分（{names}）" if batch else "請它列出簡章裡的科系"))
         for attempt in range(2):        # AI 偶爾回傳壞掉的內容，再問一次
             try:
                 answer = generate(_prompt(school, channel, year, _marked(pages, numbers), batch), schema) or {}
@@ -722,9 +727,19 @@ def _known_brochure(entry, school, channel, year, fetch):
     return {"url": entry["known"], "pages": pages} if pages and is_brochure(pages, school, channel, year) else None
 
 
+REPORT = {}     # {管道: 函式}：派工時掛上去，Agent 每做一步就說一行給管理員看；沒掛就不說
+
+
+def _say(channel, text):
+    report = REPORT.get(channel)
+    if report:
+        report(text)
+
+
 def survey_school(entry, channel, year, fetch, generate, search, shared=None, decide=None):
     """查一所學校；不碰資料庫，所以可以好幾所同時查。"""
     school = entry["school"]
+    _say(channel, f"{school}：讀官方名單上的招生科系")
     result = {"school": school, "status": "failed", "reason": "", "url": None, "page_url": entry.get("list_url"), "programs": [], "steps": []}
     programs, start = list(entry.get("stored") or []), list(entry["start"])
     try:
@@ -740,6 +755,7 @@ def survey_school(entry, channel, year, fetch, generate, search, shared=None, de
                 start += [unescape(link.group(1))] if link else []
         result["programs"] = [{**row, "page": None, "items": [], "exam": "", "code": None} for row in programs]
         brochure, said = shared or _known_brochure(entry, school, channel, year, fetch), ""
+        _say(channel, f"{school}：名單上有 {len(programs)} 個科系，" + ("簡章之前找過，直接用" if brochure else f"開始找 {year} 學年度的簡章"))
         if brochure is None and decide:
             try:
                 for _ in range(2):      # 搜尋結果每次不太一樣，第一次沒找到就重新來過一次
@@ -761,6 +777,7 @@ def survey_school(entry, channel, year, fetch, generate, search, shared=None, de
         reason = said or f"學校網站上找不到 {year} 學年度的簡章 PDF，要人工查"
         return {**result, "status": "listed" if programs else "failed", "reason": reason, "page_url": (start or [result["page_url"]])[0]}
     result["url"], result["files"] = brochure["url"], brochure.get("files") or [brochure["url"]]
+    _say(channel, f"{school}：簡章找到了，AI 正在讀各系的配分（這一步最久）")
     try:
         result["programs"] = read_brochure(school, channel, year, brochure, programs, generate)
     except Exception as exc:
@@ -940,11 +957,14 @@ def run(task, channel, year, school=None, fetch=None, generate=None, search=None
         scored = sum(1 for row in result["programs"] if row["items"])
         for key, value in (("programs", len(result["programs"])), ("added", added), ("known", known), ("scored", scored)):
             totals[key] += value
+        _say(channel, f"{result['school']}：查完，{len(result['programs'])} 個科系、{scored} 個讀到配分、新增 {added} 個候選"
+                      + (f"（{result['reason']}）" if result["reason"] else ""))
         rows.append({"order": order, "school": result["school"], "status": result["status"], "reason": result["reason"],
                      "url": result["url"], "page_url": result["page_url"], "programs": len(result["programs"]),
                      "scored": scored, "added": added, "steps": result["steps"]})
         save_progress()
 
+    _say(channel, f"官方名單拿到了，這次要查 {len(entries)} 所學校")
     save_progress()
     if workers == 1:
         for order, entry in enumerate(entries):

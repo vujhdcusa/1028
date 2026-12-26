@@ -141,3 +141,38 @@ def test_ai_off_notice_stays_on_page(app, browser):  # noqa: F811
     login(client, "adm")
     with open_page(browser, client, "/admin/agent/org") as page:
         assert "AI 現在沒有開啟" in page.inner_text("body")
+
+
+# ---------- 2026-12-24～27：照「誰在用」分列，常用在左、不常用在右；最上面是最常做的事 ----------
+
+def test_groups_cover_everyone_and_only_admin_row_can_be_dispatched(app):
+    with app.app_context():
+        team = agent_org.team()
+    assert [group["label"] for group in team["groups"]] == ["學生", "導師", "科辦與科主任", "系統管理員"]
+    placed = [key for group in team["groups"] for key in (*group["common"], *group["rare"])]
+    assert set(placed) | set(team["shared_keys"]) == set(team["people"])    # 每個小助手都排得到
+    for group in team["groups"]:
+        assert group["common"], group["label"]      # 每種使用者至少有一個常用的
+        assert not set(group["common"]) & set(group["rare"])
+        for key in (*group["common"], *group["rare"]):
+            assert team["people"][key]["dispatch"] == (group["code"] == "admin" and key != "security_check"), key
+    assert set(team["dispatchable"]) <= set(placed)
+
+
+def test_page_starts_with_what_to_do(app):
+    client = app.test_client()
+    login(client, "adm")
+    html = client.get("/admin/agent/org").get_data(as_text=True)
+    assert html.index("你最常做的事") < html.index("全部的 Agent（組織圖）")
+    assert 'action="/admin/agent/org/one"' in html and "不會改掉你之前存的條件" in html
+    assert html.count('class="org-who"') == 4 and html.count("org-who__part--rare") == 4
+    assert "看給 AI 的指示原文" in html and "看技能檔原文" not in html
+
+
+def test_demo_button_fills_the_form(app, browser):  # noqa: F811
+    client = app.test_client()
+    login(client, "adm")
+    with open_page(browser, client, "/admin/agent/org") as page:
+        page.click("[data-org-demo]")
+        assert page.input_value('[data-org-one] [name="school"]') == "國立臺中科技大學"
+        assert page.input_value('[data-org-one] [name="channel"]') == "day"

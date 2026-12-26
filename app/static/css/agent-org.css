@@ -86,6 +86,13 @@
 .org-progress__list li { display: grid; grid-template-columns: 11em 5em minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
 .org-progress__list small { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
 .org-progress__note { overflow-wrap: anywhere; color: var(--muted); }
+/* 正在查的那一個：一步一行，最新的在最下面 */
+.org-progress__list .org-progress__lines { grid-column: 1 / -1; margin: 0; padding: 0 0 0 1.4em; font-size: var(--fs-sm); color: var(--muted); }
+.org-progress__lines:empty { display: none; }
+.org-progress__list .org-progress__lines li { display: list-item; padding: 2px 0; border: 0; overflow-wrap: anywhere; }
+.org-progress__list li[data-state="running"] .org-progress__lines li:last-child { color: var(--text, inherit); font-weight: 600; }
+.org-summary__go { margin-top: var(--space-2); min-height: 44px; }
+.org-summary__go[hidden] { display: none; }
 
 @media (max-width: 560px) {
   .org-bar { top: 64px; }
@@ -133,3 +140,44 @@
 .org-progress__usage { display: block; color: var(--muted, #666); }
 .org-summary__usage { margin-top: var(--space-1); font-size: var(--fs-sm, .9em); }
 .org-progress__usage:empty, .org-summary__usage:empty { display: none; }
+
+/* 常用／不常用（2026-12-24）：一列一件事，左邊說明、右邊操作 */
+.org-quick > h2, .org-whole { margin: 0; font-size: var(--fs-lg); }
+.org-quick > p { margin: var(--space-1) 0 0; }
+.org-whole { margin-top: var(--space-6); }
+.org-task { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--space-3) var(--space-5); align-items: center; padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+.org-quick > h2 + .org-task { margin-top: var(--space-3); }
+.org-quick > p + .org-task { margin-top: var(--space-3); }
+.org-task:last-child { padding-bottom: 0; }
+.org-task h3 { margin: 0; font-size: var(--fs-md); }
+.org-task p { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.org-task__do { display: flex; flex-wrap: wrap; align-items: end; justify-content: flex-end; gap: var(--space-3); margin: 0; }
+.org-task__do label { flex: 1 1 11rem; min-width: 0; }
+.org-task__do label span { display: block; margin-bottom: var(--space-1); font-size: var(--fs-sm); }
+.org-task__do input[type="text"], .org-task__do select { width: 100%; min-height: 44px; }
+.org-task__do .button { min-height: 44px; }
+.org-task--small { grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-3) 0; }
+.org-task--small h3 { font-size: var(--fs-base); }
+@media (max-width: 560px) {
+  .org-task:not(.org-task--small) { grid-template-columns: minmax(0, 1fr); }
+  .org-task:not(.org-task--small) .org-task__do { justify-content: flex-start; }
+  .org-task__do label { flex-basis: 100%; }
+}
+
+/* 照「誰在用」分列：左邊是誰，中間常用，右邊不常用 */
+.org-who { --peach: #f6b18c; --navy: #17335c; display: grid; grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--space-4) var(--space-5); padding: var(--space-5) 0; border-top: 1px solid var(--line); }
+.org-who:first-child { padding-top: 0; border-top: 0; }
+.org-who__head { display: flex; flex-direction: column; gap: var(--space-2); }
+.org-who__head .face { width: 64px; height: 64px; }
+.org-who__head h3 { margin: 0; font-size: var(--fs-lg); }
+.org-who__head p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.org-who__part h4 { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; margin: 0; font-size: var(--fs-base); }
+.org-who__part--rare h4 { color: var(--muted); }
+.org-who__people { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr)); gap: var(--space-3) var(--space-1); margin: 0; padding: var(--space-2) 0 0; list-style: none; text-align: center; }
+.org-who .person { padding-bottom: 0; }
+.org-who .person::before { display: none; }
+.org-who__part--rare .person__card .face { width: 48px; height: 48px; }
+@media (max-width: 860px) {
+  .org-who { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .org-who__head { flex-direction: row; align-items: center; }
+}

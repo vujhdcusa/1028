@@ -19,6 +19,21 @@
   }));
   if (root.dataset.open) open(root.dataset.open);
 
+  // ---------- 常用：帶入示範、全部重查 ----------
+  const one = root.querySelector("[data-org-one]");
+  root.querySelector("[data-org-demo]").addEventListener("click", (event) => {
+    one.elements.school.value = event.currentTarget.dataset.school;
+    one.elements.channel.value = event.currentTarget.dataset.channel;
+  });
+  one.addEventListener("submit", (event) => {
+    const school = one.elements.school.value.trim();
+    const channel = one.elements.channel.selectedOptions[0].textContent;
+    if (!window.confirm(`只查「${school}」的${channel}？會用到 AI，可能會扣額度，大約要幾分鐘。`)) event.preventDefault();
+  });
+  root.querySelector("[data-org-everything]").addEventListener("submit", (event) => {
+    if (!window.confirm("全部重查一次？會用到 AI，可能會扣額度，要等比較久。")) event.preventDefault();
+  });
+
   // ---------- 勾選派工：一個、幾個、整組、全部 ----------
   const picks = [...root.querySelectorAll("[data-org-pick]")];
   const count = root.querySelector("[data-org-count]");
@@ -71,6 +86,13 @@
         row.querySelector("[data-progress-note]").textContent = item.note;
         const used = row.querySelector("[data-progress-usage]");
         if (used) used.textContent = item.usage_text || "";
+        const lines = row.querySelector("[data-progress-lines]");
+        const now = (item.lines || []).join("\n");
+        if (lines && lines.dataset.shown !== now) {
+          lines.dataset.shown = now;
+          lines.textContent = "";     // 一行一行用 textContent 放，不當成 HTML
+          (item.lines || []).forEach((text) => { const line = document.createElement("li"); line.textContent = text; lines.appendChild(line); });
+        }
       }
       if (person) {
         person.dataset.state = item.state;
@@ -93,6 +115,8 @@
         line.textContent = `要你看：${row.label}（${row.state_label}）${row.note}`;
         list.appendChild(line);
       });
+      const go = box.querySelector("[data-org-summary-go]");
+      if (go) { go.hidden = !data.summary.link; if (data.summary.link) go.href = data.summary.link; }
       box.hidden = false;
     } else if (box) { box.hidden = true; }
   }

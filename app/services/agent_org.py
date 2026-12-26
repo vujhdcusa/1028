@@ -105,6 +105,18 @@ SHORT_NAMES = {
     "graduation_policy": "畢業規定", "internship_resume_bio": "實習履歷", "student_agent": "升學規劃",
     "teacher_summary": "班級摘要", "term_review": "學期檢視", "staff_rules_search": "規定查詢", "security_check": "資安檢查",
 }
+# 組織圖照「誰在用」分列，再分常用、不常用（12-24 使用者：分類不夠明確）。
+# 使用紀錄還太少，常用與否先依工作性質排；要調整直接把代號搬到另一邊
+WHO = (
+    ("student", "學生", "在自己的頁面按了才會動",
+     ("assistant_chat", "autobiography_draft", "autobiography_assistant", "student_agent"),
+     ("graduation_policy", "award_classify", "record_summary", "project_analyze", "internship_resume_bio")),
+    ("teacher", "導師", "看自己班上的學生", ("assistant_chat", "teacher_summary"), ("term_review",)),
+    ("staff", "科辦與科主任", "查規定、看全科", ("staff_rules_search",), ("term_review",)),
+    ("admin", "系統管理員", "可以勾起來派去查",
+     ("skill-review-agent", "day-two-year-agent", "night-two-year-agent", FORMS),
+     ("tech-transfer-agent", "university-transfer-agent", PAGES, "agent-patrol", "curriculum-agent", "form-source-agent", "security_check")),
+)
 # 這兩項在左邊已經拆成一個一個 Agent，不再重複畫
 IN_FIELD = ("admission_agent", "agent_patrol")
 
@@ -144,7 +156,8 @@ def team(cards=()):
             {"code": "student", "label": "學生小助手", "keys": by_group["student"]},
             {"code": "office", "label": "導師與行政", "keys": by_group["teacher"] + by_group["staff"] + by_group["admin"] + by_group["system"]}]},
     ]
-    return {**base, "heads": heads, "people": nodes, "shared_keys": list(SHARED),
+    groups = [{"code": code, "label": label, "note": note, "common": common, "rare": rare} for code, label, note, common, rare in WHO]
+    return {**base, "heads": heads, "groups": groups, "people": nodes, "shared_keys": list(SHARED),
             "dispatchable": list(agent_dispatch.AGENTS), "count": sum(len(c["keys"]) for h in heads for c in h["columns"])}
 
 

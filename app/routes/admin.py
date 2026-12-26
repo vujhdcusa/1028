@@ -1711,7 +1711,33 @@ def agent_org_page():
                            entry_years=agent_dispatch.entry_years(_newest_year()), form_sources=agent_dispatch.form_sources(),
                            known_schools=agent_dispatch.known_schools(), opened=request.args.get("open"), ai_ready=ai_gateway_ready("admission_agent"),
                            agents=agent_dispatch.AGENTS, dispatch=agent_dispatch.view(agent_dispatch.latest()),
+                           auto_patrol=agent_scheduler.status(),
                            message=request.args.get("message"), error=request.args.get("error"))
+
+
+# ┌ 送出動作：只查一所學校的一個招生管道；條件只用這一次，不改掉這個 Agent 已經存好的條件（函式名 agent_org_one）
+# │ 網址：POST /admin/agent/org/one
+# │ 誰能用：系統管理員
+# │ 主要規則在：app/services/agent_dispatch.py 的 start()（once 參數）
+# 功能 A-07 升學管道與簡章 Agent｜程式（送出動作）
+@admin_bp.post("/admin/agent/org/one")
+@role_required("admin")
+def agent_org_one():
+    from app.services import agent_dispatch
+    from app.services.admission_channel_agents import CHANNELS
+    school, channel = (request.form.get("school") or "").strip(), request.form.get("channel")
+    if channel not in CHANNELS:
+        return redirect(url_for("admin.agent_org_page", error="請從清單選招生管道。"))
+    if not school or len(school) > 25 or re.search(r"[、，,;；\n]", school):
+        return redirect(url_for("admin.agent_org_page", error="請填一所學校的完整校名（一次查一所）。"))
+    if not ai_gateway_ready("admission_agent"):
+        return redirect(url_for("admin.agent_org_page", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
+    year = request.form.get("year", type=int)
+    year = year if year in agent_dispatch.school_years(_newest_year()) else _channel_agents_view()["year"]
+    key = CHANNELS[channel]["skill"]
+    if agent_dispatch.start(get_current_user(), [key], year, once={key: {"schools": [school]}}) is None:
+        return redirect(url_for("admin.agent_org_page", error="上一批還在查，等它做完再查。"))
+    return redirect(url_for("admin.agent_org_page", _anchor="org-progress"))
 
 
 # ┌ 送出動作：把組織圖上勾到的 Agent 派去查，一個查完再換下一個（函式名 agent_org_dispatch）
@@ -1950,16 +1976,17 @@ def agent_patrol():
 @role_required("admin")
 def agent_auto_patrol():
     """11-27：定期自動巡查的間隔（每季、每半年、每年或關閉）。"""
+    back = "admin.agent_org_page" if request.form.get("back") == "org" else "admin.agent_home"     # 從哪一頁按的就回哪一頁
     try:
         agent_scheduler.set_interval(request.form.get("days", type=int), get_current_user())
     except ValueError as error:
         # 處理完跳到「升學管道與簡章 Agent」（A-07）
-        return redirect(url_for("admin.agent_home", error=str(error)))
+        return redirect(url_for(back, error=str(error)))
     audit_service.record(get_current_user(), "agent.auto_patrol_interval", detail={"days": request.form.get("days")})
     # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     # 處理完跳到「升學管道與簡章 Agent」（A-07）
-    return redirect(url_for("admin.agent_home", message=f"定期自動巡查改成{agent_scheduler.status()['label']}。"))
+    return redirect(url_for(back, message=f"定期自動巡查改成{agent_scheduler.status()['label']}。"))
 
 
 # ---------- 資管科最新活動 Agent（2026-11-30 使用者：首頁最新活動要能管理、做成排程） ----------

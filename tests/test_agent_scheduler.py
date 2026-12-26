@@ -56,3 +56,45 @@ def test_admin_sees_and_changes_auto_patrol_on_agent_page(app):
     response = client.post("/admin/agent/auto-patrol", data={"days": "365"})
     assert response.status_code == 302
     assert "定期自動巡查：每年" in client.get("/admin/agent").get_data(as_text=True)
+
+
+# ---------- 2026-12-27：可以查勤一點；查到有變才通知 ----------
+
+def test_daily_and_monthly_can_be_chosen(app):
+    admin = User.query.one()
+    for days, label in ((1, "每天"), (30, "每 30 天")):
+        scheduler.set_interval(days, admin)
+        assert scheduler.status()["label"] == label
+    assert scheduler.run_if_due(NOW, runner=lambda: None) == "started"
+    assert scheduler.run_if_due(NOW + timedelta(days=29), runner=lambda: None) == "not_due"
+    assert scheduler.run_if_due(NOW + timedelta(days=30), runner=lambda: None, count=lambda: 0) == "ran"
+
+
+def test_admin_is_told_only_when_something_changed(app):
+    from app.models import Notification
+    scheduler.set_interval(1, User.query.one())
+    scheduler.run_if_due(NOW, runner=lambda: None)
+    assert scheduler.run_if_due(NOW + timedelta(days=1), runner=lambda: None, count=lambda: 5) == "ran"
+    assert Notification.query.count() == 0      # 沒變：不吵
+    numbers = iter([5, 8])
+    assert scheduler.run_if_due(NOW + timedelta(days=2), runner=lambda: None, count=lambda: next(numbers)) == "ran"
+    note = Notification.query.one()
+    assert "3 處更新" in note.message and note.link == "/admin/agent" and note.recipient_id == User.query.one().id
+    scheduler.notify_admins(2, NOW + timedelta(days=2))     # 同一天不重複通知
+    assert Notification.query.count() == 1
+
+
+def test_real_change_counter_reads_the_table(app):
+    assert scheduler._changes() == 0
+
+
+def test_interval_can_be_set_from_the_org_page(app):
+    client = app.test_client()
+    client.post("/admin/login", data={"username": "adm", "password": "pw"})
+    page = client.get("/admin/agent/org").get_data(as_text=True)
+    assert "定期自動查" in page and "現在：每半年" in page and "沒變不會吵你" in page
+    response = client.post("/admin/agent/auto-patrol", data={"days": "30", "back": "org"})
+    assert response.status_code == 302 and "/admin/agent/org" in response.headers["Location"]
+    assert "現在：每 30 天" in client.get("/admin/agent/org").get_data(as_text=True)
+    bad = client.post("/admin/agent/auto-patrol", data={"days": "7", "back": "org"})
+    assert "/admin/agent/org" in bad.headers["Location"] and "error=" in bad.headers["Location"]

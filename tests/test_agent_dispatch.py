@@ -335,3 +335,113 @@ def test_gateway_counts_each_try_and_unlabelled_calls_follow_the_hint(app, monke
             assert ai_gateway.generate_json("一二三四五", {}, callers=callers) == ({"ok": True}, "ollama")
         used = ai_gateway.usage_since(before, ["agent_patrol"])
     assert (used["calls"], used["failed"], used["chars"], used["providers"]) == (2, 1, 10, {"gemini": 1, "ollama": 1})
+
+
+# ---------- 2026-12-27：查一所學校、一步一行的進度、查完直接去核對 ----------
+
+def test_one_school_is_used_once_and_saved_condition_stays(app, monkeypatch):
+    """「查這一所」只用這一次：之前存好的條件不能被改掉，下次派工還是照存的查。"""
+    key, seen = CHANNELS["day"]["skill"], []
+    monkeypatch.setattr(agent_dispatch, "RUNNERS", {name: (lambda k, admin, year, value: seen.append((k, value)) or "假結果") for name in ALL})
+    client = login(app)
+    with app.app_context():
+        agent_dispatch.save_condition(key, {"schools": ["合成甲科技大學"]}, User.query.filter_by(username="adm").one())
+        db.session.commit()
+    response = client.post("/admin/agent/org/one", data={"school": " 合成乙科技大學 ", "channel": "day"})
+    assert response.status_code == 302 and response.headers["Location"].endswith("#org-progress")
+    wait()
+    assert seen == [(key, {"schools": ["合成乙科技大學"]})]
+    with app.app_context():
+        assert agent_dispatch.condition(key) == {"schools": ["合成甲科技大學"]}
+        item = agent_dispatch.view(agent_dispatch.latest())["items"][0]
+        assert "只查合成乙科技大學" in item["what"]
+    client.post("/admin/agent/org/dispatch", data={"agents": [key], "year": year_of(client)})
+    wait()
+    assert seen[-1] == (key, {"schools": ["合成甲科技大學"]})
+
+
+@pytest.mark.parametrize("data", [{"school": "", "channel": "day"}, {"school": "合成甲大學、合成乙大學", "channel": "day"},
+                                  {"school": "合" * 26, "channel": "day"}, {"school": "合成甲大學", "channel": "nope"}])
+def test_one_school_refuses_bad_input(app, calls, data):
+    client = login(app)
+    response = client.post("/admin/agent/org/one", data=data)
+    assert response.status_code == 302 and "error=" in response.headers["Location"]
+    with app.app_context():
+        assert AgentTask.query.count() == 0
+    assert calls == []
+
+
+def test_one_school_is_admin_only_and_needs_ai(app, calls, monkeypatch):
+    assert login(app, "sta").post("/admin/agent/org/one", data={"school": "合成甲大學", "channel": "day"}).status_code in (302, 403)
+    monkeypatch.setattr("app.routes.admin.ai_gateway_ready", lambda feature=None: False)
+    response = login(app).post("/admin/agent/org/one", data={"school": "合成甲大學", "channel": "day"})
+    assert "error=" in response.headers["Location"]
+    wait()
+    assert calls == []
+
+
+def test_each_step_is_one_line_and_does_not_leak_to_the_next_agent(app, monkeypatch):
+    """Agent 每做一步寫一行；查完留在紀錄裡，下一個 Agent 從空的開始。"""
+    def fake(key, admin, year, value):
+        agent_dispatch.say(f"{key} 第一步")
+        agent_dispatch.say(f"{key} 第二步")
+        return "假結果"
+    monkeypatch.setattr(agent_dispatch, "RUNNERS", {name: fake for name in ALL})
+    client = login(app)
+    client.post("/admin/agent/org/dispatch", data={"agents": ALL[:2], "year": year_of(client)})
+    wait()
+    data = client.get("/admin/agent/org/status").get_json()
+    for item in data["items"]:
+        assert item["lines"] == [f"開始查「{item['label']}」", f"{item['key']} 第一步", f"{item['key']} 第二步"]
+    html = client.get("/admin/agent/org").get_data(as_text=True)
+    assert f"<li>{ALL[0]} 第二步</li>" in html and "data-progress-lines" in html
+    assert agent_dispatch._live == []
+
+
+def test_running_agent_shows_its_latest_lines(app, monkeypatch):
+    gate, reached = threading.Event(), threading.Event()
+
+    def slow(key, admin, year, value):
+        agent_dispatch.say("做到一半")
+        reached.set()
+        gate.wait(10)
+        return "假結果"
+    monkeypatch.setattr(agent_dispatch, "RUNNERS", {name: slow for name in ALL})
+    client = login(app)
+    client.post("/admin/agent/org/dispatch", data={"agents": ALL[:1], "year": year_of(client)})
+    assert reached.wait(10)
+    data = client.get("/admin/agent/org/status").get_json()
+    assert data["running"] and data["items"][0]["lines"][-1] == "做到一半" and data["summary"] is None
+    gate.set()
+    wait()
+
+
+def test_finished_batch_offers_a_button_to_review(app, calls):
+    client = login(app)
+    key = CHANNELS["day"]["skill"]
+    client.post("/admin/agent/org/dispatch", data={"agents": [key], "year": year_of(client)})
+    wait()
+    data = client.get("/admin/agent/org/status").get_json()
+    assert data["summary"]["link"].startswith("/admin/agent") and "channel=day" in data["summary"]["link"]
+    assert data["items"][0]["link"] == data["summary"]["link"]
+    html = client.get("/admin/agent/org").get_data(as_text=True)
+    assert "去核對查到的資料" in html and 'data-org-summary-go href="/admin/agent' in html
+
+
+def test_channel_agent_reports_only_while_dispatched(app, monkeypatch):
+    """派工時才把「說一行」掛到招生管道 Agent 上，查完就拿掉；沒掛的時候說了也不會出錯。"""
+    from app.services import admission_channel_agents as channels
+    during = []
+
+    def fake_one(channel, admin, year, school):
+        during.append(channels.REPORT.get(channel))
+        channels._say(channel, f"{school}：假的一步")
+        return {"done": 1, "programs": 2, "added": 1}
+    monkeypatch.setattr(agent_dispatch, "_one_channel", fake_one)
+    with app.app_context():
+        admin = User.query.filter_by(username="adm").one()
+        text = agent_dispatch._run_channel(CHANNELS["day"]["skill"], admin, 115, {"schools": ["合成甲科技大學"]})
+    assert during == [agent_dispatch.say] and "合成甲科技大學：假的一步" in agent_dispatch._live
+    assert "day" not in channels.REPORT and "查了 1 所學校" in text
+    channels._say("day", "沒人聽也不會壞")
+    del agent_dispatch._live[:]

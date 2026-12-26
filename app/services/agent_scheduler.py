@@ -5,7 +5,8 @@
 
 - 不改 Windows 工作排程器等系統設定；網站關著時不會跑，下次開站到期就補跑。
 - 第一次啟動只開始計時，不會馬上跑（展示當下不會突然在背景大量連外網）。
-- 間隔由管理員在「升學管道與簡章 Agent」頁調整：每季、每半年（預設）、每年或關閉。
+- 間隔由管理員在「升學管道與簡章 Agent」頁或「Agent 組織圖」頁調整：每天、每 30 天、每季、每半年（預設）、每年或關閉。
+- 查到官方來源有變動才發站內通知給管理員；沒變不通知。
 - 自動測試（TESTING）與設定 AGENT_AUTO_PATROL=false 時不啟動。
 """
 import threading
@@ -18,7 +19,7 @@ from app.models import SystemSetting
 LAST_KEY = "agent_auto_patrol_last"
 DAYS_KEY = "agent_auto_patrol_days"
 DEFAULT_DAYS = 182
-CHOICES = ((91, "每季"), (182, "每半年"), (365, "每年"), (0, "關閉"))
+CHOICES = ((1, "每天"), (30, "每 30 天"), (91, "每季"), (182, "每半年"), (365, "每年"), (0, "關閉"))   # 12-27：招生期間要能查勤一點
 CHECK_EVERY_SECONDS = 6 * 3600
 FIRST_CHECK_AFTER_SECONDS = 300
 
@@ -58,7 +59,7 @@ def interval_days():
 # 功能 A-07｜共用程式
 def set_interval(days, actor):
     if days not in {value for value, _label in CHOICES}:
-        raise ValueError("間隔只能選每季、每半年、每年或關閉。")
+        raise ValueError("間隔只能選每天、每 30 天、每季、每半年、每年或關閉。")
     _set(DAYS_KEY, str(days), actor)
 
 
@@ -84,7 +85,26 @@ def status(now=None):
 
 
 # 讀寫的資料表：報考資格規則、招生規則版本、招生規則項目、招生時程、AI 代理工作、公開資料來源、公開來源變更、公開來源檢查快照……
-def run_if_due(now=None, runner=None):
+def _changes():
+    """官方來源到目前為止被記下幾次變動；巡查前後相減就知道這次有沒有查到新的。"""
+    from app.models import PublicSourceChange
+    return PublicSourceChange.query.count()
+
+
+# 讀寫的資料表：通知
+# 功能 A-07｜共用程式
+def notify_admins(found, now):
+    """有查到變動才通知管理員（12-24 指導老師：有變再講，沒變不要吵）。同一天只通知一次。"""
+    from app.models import Notification, User
+    key = f"auto-patrol-{now.date().isoformat()}"
+    for admin in User.query.filter_by(role="admin"):
+        if not Notification.query.filter_by(recipient_id=admin.id, notify_key=key).first():
+            db.session.add(Notification(recipient_id=admin.id, notify_key=key, link="/admin/agent",
+                                        message=f"自動巡查發現官方招生資料有 {found} 處更新，等你核對；你核准後學生才看得到。"))
+    db.session.commit()
+
+
+def run_if_due(now=None, runner=None, count=None):
     """到期就巡查一次並記下時間；第一次只記開始計時。回傳 "started"、"ran"、"not_due" 或 "off"。"""
     now = now or _now()
     days = interval_days()
@@ -106,7 +126,12 @@ def run_if_due(now=None, runner=None):
         if admin is None:
             return "not_due"
         runner = lambda: run_patrol(admin)  # noqa: E731
+    count = count or _changes
+    before = count()
     runner()
+    found = count() - before
+    if found > 0:
+        notify_admins(found, now)
     return "ran"
 
 
