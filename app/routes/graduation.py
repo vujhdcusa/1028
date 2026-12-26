@@ -200,8 +200,9 @@ def _ago(when):
         return f"{int(seconds // 3600)} 小時前"
     if seconds < 86400 * 7:
         return f"{int(seconds // 86400)} 天前"
-    from zoneinfo import ZoneInfo
-    return when.astimezone(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d")
+    # 不用 ZoneInfo：Windows 沒有內建時區資料，滿 7 天的通知會讓整頁出錯（2026-12-24）
+    from app.services.agent_engine import taipei_time
+    return taipei_time(when, "%Y-%m-%d")
 
 
 def _notification_kind(row):
