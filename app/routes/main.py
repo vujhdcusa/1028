@@ -1588,7 +1588,8 @@ def _admin_chart():
             day = (when + timedelta(hours=8)).date()
             counts[day] = counts.get(day, 0) + 1
         return counts
-    logins = per_day(db.session.query(AuditLog.created_at).filter(AuditLog.action == "user.login", AuditLog.created_at >= since).all())
+    # 12-28：學生登入記成 student.login、教職員記成 user.login，兩種都要算（原本只數教職員，學生登入不會讓這條線變高）
+    logins = per_day(db.session.query(AuditLog.created_at).filter(AuditLog.action.in_(("student.login", "user.login")), AuditLog.created_at >= since).all())
     uploads = per_day(db.session.query(SourceDocument.created_at).filter(SourceDocument.created_at >= since).all())
     days = [{"label": f"{d.month}/{d.day}", "logins": logins.get(d, 0), "uploads": uploads.get(d, 0)}
             for d in (first + timedelta(days=i) for i in range(14))]
