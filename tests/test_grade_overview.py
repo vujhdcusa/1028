@@ -89,3 +89,123 @@ def test_award_category_counts_as_awards():
         db.session.commit()
         rows = {row["grade"]: row for row in grade_overview.build(TODAY)["rows"]}
         assert rows[5]["awards"] == 1 and rows[5]["experiences"] == 0
+
+
+# ---- 12-28 每欄最高格與頁首一句重點（畫面檔裡算；以下皆僅為測試資料） ----
+import re
+
+
+def _page(app, username="staff"):
+    client = app.test_client()
+    client.post("/login", data={"username": username, "password": "pw"})
+    return client.get("/grade-overview").get_data(as_text=True)
+
+
+def _cells(html, grade):
+    """回傳某年級那一列的每一格：（是不是最高格, 格子裡的字）。"""
+    row = re.search(r'<tr data-grade="%d">(.*?)</tr>' % grade, html, re.S).group(1)
+    return [("data-top" in attrs, re.sub(r"<[^>]+>", "", body).strip())
+            for attrs, body in re.findall(r"<td([^>]*)>(.*?)</td>", row, re.S)]
+
+
+def _seed_two_grades():
+    """專五 2 人 3 張證照、平均 80 分；專一 1 人 1 張證照、平均 90 分、1 個上傳檔。僅為測試資料。"""
+    senior_a, senior_b = student("111000001", 111), student("111000002", 111)
+    freshman = student("115000001", 115)
+    course(senior_a, 70)
+    course(senior_b, 90)
+    course(freshman, 90, credits=2)
+    for owner, name in ((senior_a, "測試證照甲"), (senior_a, "測試證照乙"), (senior_b, "測試證照丙"), (freshman, "測試證照丁")):
+        db.session.add(CredentialRecord(student_id=owner.id, credential_name=name, confirmation_status="confirmed"))
+    db.session.add(SourceDocument(owner_id=freshman.id, document_type="credential", display_name="a.jpg",
+                                  file_path="x", sha256="0" * 64, status="confirmed"))
+    db.session.commit()
+
+
+def test_top_cells_and_lead_sentence_match_numbers(monkeypatch):
+    app = make_app()
+    with app.app_context():
+        _seed_two_grades()
+        expected = {row["grade"]: row for row in grade_overview.build(TODAY)["rows"]}
+    monkeypatch.setattr(grade_overview, "build", lambda today=None, _real=grade_overview.build: _real(TODAY))
+    html = _page(app)
+    assert expected[5]["credentials"] == 3 and expected[5]["credentials_per_student"] == 1.5
+    lead = re.sub(r"<[^>]+>", "", re.search(r"<p class=\"go-lead\" data-grade-lead>(.*?)</p>", html, re.S).group(1))
+    assert "證照最多：專五（2 人共 3 張，平均每人 1.5 張）" in lead
+    assert "平均成績最高" not in html  # 12-28 驗收後拿掉：同分時看不出誰領先
+    senior, freshman = _cells(html, 5), _cells(html, 1)
+    # 欄位順序：人數、平均成績、每人平均及格學分、證照、獎項、其他經歷、已確認上傳檔案
+    assert senior[0] == (False, "2 人")  # 人數不標最高
+    assert senior[1][0] is False and freshman[1] == (True, "90.0最高")
+    assert senior[2] == (True, "3.0最高") and freshman[2][0] is False
+    assert senior[3] == (True, "3（1.5）最高") and freshman[3] == (False, "1（1.0）")
+    assert senior[4] == (False, "0") and freshman[4] == (False, "0")  # 整欄都是 0 不標
+    assert freshman[6] == (True, "1最高") and senior[6] == (False, "0")
+    # 沒有學生的年級不會被標
+    assert not any(top for top, _ in _cells(html, 3))
+    assert html.count("data-top") == 4
+
+
+def test_tie_marks_both_grades(monkeypatch):
+    app = make_app()
+    with app.app_context():
+        for owner in (student("111000001", 111), student("115000001", 115)):
+            db.session.add(CredentialRecord(student_id=owner.id, credential_name="測試證照", confirmation_status="confirmed"))
+        db.session.commit()
+    monkeypatch.setattr(grade_overview, "build", lambda today=None, _real=grade_overview.build: _real(TODAY))
+    html = _page(app)
+    assert _cells(html, 5)[3][0] and _cells(html, 1)[3][0]
+    lead = re.sub(r"<[^>]+>", "", re.search(r"data-lead-credentials>(.*?)</span>", html, re.S).group(1))
+    assert lead == "證照最多：專一、專五（各 1 張）"
+    assert "data-lead-score" not in html  # 沒有成績就不寫成績那半句
+
+
+def test_empty_data_shows_plain_sentence_and_no_lead():
+    app = make_app()
+    html = _page(app)
+    assert "data-grade-lead" not in html and "data-top" not in html and "go-top__tag" not in html.split("</style>")[1]
+    assert "data-grade-empty" in html and "目前沒有可以分年級的在學學生" in html
+    assert "淡色底粗體" not in html.split("</style>")[1]
+
+
+def test_students_without_confirmed_data_get_second_empty_sentence(monkeypatch):
+    app = make_app()
+    with app.app_context():
+        student("111000001", 111)
+        db.session.commit()
+    monkeypatch.setattr(grade_overview, "build", lambda today=None, _real=grade_overview.build: _real(TODAY))
+    html = _page(app)
+    assert "data-grade-lead" not in html and "data-top" not in html
+    assert "各年級都還沒有學生確認過的證照" in html
+
+
+def test_grade_links_only_for_chief(monkeypatch):
+    app = make_app()
+    with app.app_context():
+        _seed_two_grades()
+        chief = User(username="chief", display_name="測試主任（僅為測試資料）", role="staff", job_title="主任")
+        chief.set_password("pw")
+        db.session.add(chief)
+        db.session.commit()
+    monkeypatch.setattr(grade_overview, "build", lambda today=None, _real=grade_overview.build: _real(TODAY))
+    html = _page(app, "chief")
+    assert 'href="/staff/students?grade=1" data-grade-link' in html
+    assert "grade=3" not in html  # 沒有學生的年級不給連結
+    assert "grade=5" not in html  # 專五含延畢生，名單頁預設不列，人數會對不上，所以不連
+    assert html.count("data-grade-link>") == 1
+    hint = re.search(r"<p[^>]*data-grade-link-hint[^>]*>(.*?)</p>", html, re.S).group(1)
+    assert "點專一到專四的年級名稱" in hint and "延畢生" in hint
+    assert "data-grade-link-hint" not in _page(app, "staff")  # 不能點的人不寫這一句
+    assert "data-grade-link" not in _page(app, "adm")  # 管理員進不去那一頁，不給連結
+
+
+def test_scores_without_credentials_have_no_lead(monkeypatch):
+    """只有成績、沒有證照：頁首不寫重點句，改寫白話說明；成績那一欄的最高格照標。僅為測試資料。"""
+    app = make_app()
+    with app.app_context():
+        course(student("111000001", 111), 88)
+        db.session.commit()
+    monkeypatch.setattr(grade_overview, "build", lambda today=None, _real=grade_overview.build: _real(TODAY))
+    html = _page(app)
+    assert "data-grade-lead" not in html and "各年級都還沒有學生確認過的證照" in html
+    assert _cells(html, 5)[1] == (True, "88.0最高")

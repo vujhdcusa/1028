@@ -17,6 +17,35 @@
 {% block navigation %}{{ masthead(user, "年級總覽") }}{% endblock %}
 
 {% block content %}
+{# 12-28 每欄最高的那格加淡色底、粗體與「最高」兩個字；全部在這個畫面檔裡算，沒有動後端的數字。
+   這頁的欄位都是「越多越好」（成績、學分、證照、獎項、經歷、檔案），所以最高格用「好」的綠色，不用提醒色。
+   「人數」不標：人多人少不是好壞。最高是 0、或整欄沒有資料時不標。同分就一起標。 #}
+<style>
+  [data-page="grade-overview"] .go-lead { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); font-size: var(--fs-md); line-height: 1.6; }
+  [data-page="grade-overview"] .go-lead strong { font-weight: 700; }
+  [data-page="grade-overview"] .go-lead__item { display: block; }
+  [data-page="grade-overview"] td.go-top { background: color-mix(in srgb, var(--ok) 16%, transparent); font-weight: 700; }
+  [data-page="grade-overview"] .go-top__tag { display: inline-block; margin-left: .4em; padding: 0 .35em; border: 1px solid currentColor; border-radius: 3px; font-size: var(--fs-xs); font-weight: 700; line-height: 1.5; white-space: nowrap; }
+  [data-page="grade-overview"] .go-hint { display: block; margin: var(--space-3) 0 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--ink); }
+  [data-page="grade-overview"] .go-key { display: inline-block; padding: 0 .4em; background: color-mix(in srgb, var(--ok) 16%, transparent); font-weight: 700; }
+  [data-page="grade-overview"] [data-grade-overview] th a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+</style>
+{% set rows = overview.rows %}
+{% set graded = rows|sum(attribute="students") %}
+{% set scores = rows|map(attribute="average_score")|reject("none")|list %}
+{% set top_score = scores|max if scores else none %}
+{% set credit_values = rows|map(attribute="average_credits")|reject("none")|list %}
+{% set top_credits = credit_values|max if credit_values else none %}
+{% set top_credentials = rows|map(attribute="credentials")|max if rows else 0 %}
+{% set top_awards = rows|map(attribute="awards")|max if rows else 0 %}
+{% set top_experiences = rows|map(attribute="experiences")|max if rows else 0 %}
+{% set top_uploads = rows|map(attribute="uploads")|max if rows else 0 %}
+{% set credential_winners = rows|selectattr("credentials", "equalto", top_credentials)|list if top_credentials else [] %}
+{% set score_winners = rows|selectattr("average_score", "equalto", top_score)|list if top_score is not none else [] %}
+{% set can_open_students = user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任") %}
+{# 12-28 專五不連到名單：這裡的專五含延畢生（年級最高算到專五），名單頁沒選班級時不列延畢生，點過去人數會對不上。 #}
+{% set link_max_grade = 4 %}
+{% macro top_cell(is_top) %}<td{% if is_top %} class="go-top" data-top{% endif %}><span class="go-val">{{ caller() }}{% if is_top %}<span class="go-top__tag">最高</span>{% endif %}</span></td>{% endmacro %}
 <section class="work-shell">
   <header class="work-heading" data-tour="各年級一列，只算學生已確認的資料。" data-tour-order="1">
     <div><h1>年級總覽</h1>
@@ -24,27 +53,37 @@
     {% if user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任", "科助") %}<a class="button button--line button--small" href="{{ url_for('staff.meeting_data') }}" data-meeting-link>看各班達成率與預警 →</a>{% endif %}
   </header>
   <section class="work-panel">
-    <p class="small muted mb-1">在學學生 {{ overview.total }} 人{% if overview.unknown_grade %}，其中 {{ overview.unknown_grade }} 人還沒有入學學年度，無法分年級（請管理員在「帳號管理」匯入）{% endif %}。</p>
+    {% if credential_winners %}
+    <p class="go-lead" data-grade-lead>
+      <span class="go-lead__item" data-lead-credentials>證照最多：<strong>{% for row in credential_winners %}{{ row.label }}{% if not loop.last %}、{% endif %}{% endfor %}</strong>{% if credential_winners|length == 1 %}（{{ credential_winners[0].students }} 人共 {{ top_credentials }} 張，平均每人 {{ credential_winners[0].credentials_per_student }} 張）{% else %}（各 {{ top_credentials }} 張）{% endif %}</span>
+    </p>
+    {% elif not graded %}
+    <p class="go-lead" data-grade-empty>目前沒有可以分年級的在學學生，所以下面每一格都是 0 或「—」。學生帳號建好、填了入學學年度之後，這裡就會有數字。</p>
+    {% else %}
+    <p class="go-lead" data-grade-empty>各年級都還沒有學生確認過的證照，所以這裡沒有寫哪個年級最多。</p>
+    {% endif %}
+    <p class="small muted mb-1">在學學生 {{ overview.total }} 人{% if overview.unknown_grade %}，其中 {{ overview.unknown_grade }} 人還沒有入學學年度，無法分年級（請管理員在「帳號管理」匯入）{% endif %}。{% if credential_winners or score_winners or top_awards or top_experiences or top_uploads %}<span class="go-key">淡色底粗體</span>＝這一欄最高的年級。{% endif %}</p>
     <div class="table-wrap" data-tour="看人數、成績、證照與經歷；個別學生到「全年級學生」。" data-tour-order="2">
       <table class="data-table" data-grade-overview>
         <thead><tr><th scope="col">年級</th><th scope="col">人數</th><th scope="col">平均成績</th><th scope="col">每人平均及格學分</th><th scope="col">證照（每人）</th><th scope="col">獎項</th><th scope="col">其他經歷</th><th scope="col">已確認上傳檔案</th></tr></thead>
         <tbody>
-          {% for row in overview.rows %}
+          {% for row in rows %}
           <tr data-grade="{{ row.grade }}">
-            <th scope="row">{{ row.label }}</th>
-            <td>{{ row.students }}</td>
-            <td>{{ row.average_score if row.average_score is not none else "—" }}</td>
-            <td>{{ row.average_credits if row.average_credits is not none else "—" }}</td>
-            <td>{{ row.credentials }}{% if row.credentials_per_student is not none %}（{{ row.credentials_per_student }}）{% endif %}</td>
-            <td>{{ row.awards }}</td>
-            <td>{{ row.experiences }}</td>
-            <td>{{ row.uploads }}</td>
+            <th scope="row">{% if can_open_students and row.students and row.grade <= link_max_grade %}<a href="{{ url_for('staff.chief_students', grade=row.grade) }}" data-grade-link>{{ row.label }}</a>{% else %}{{ row.label }}{% endif %}</th>
+            <td>{{ row.students }} 人</td>
+            {% call top_cell(row.average_score is not none and row.average_score == top_score) %}{{ row.average_score if row.average_score is not none else "—" }}{% endcall %}
+            {% call top_cell(row.average_credits is not none and top_credits and row.average_credits == top_credits) %}{{ row.average_credits if row.average_credits is not none else "—" }}{% endcall %}
+            {% call top_cell(top_credentials and row.credentials == top_credentials) %}{{ row.credentials }}{% if row.credentials_per_student is not none %}（{{ row.credentials_per_student }}）{% endif %}{% endcall %}
+            {% call top_cell(top_awards and row.awards == top_awards) %}{{ row.awards }}{% endcall %}
+            {% call top_cell(top_experiences and row.experiences == top_experiences) %}{{ row.experiences }}{% endcall %}
+            {% call top_cell(top_uploads and row.uploads == top_uploads) %}{{ row.uploads }}{% endcall %}
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-    <p class="small muted mt-1" data-tour="每個數字怎麼算寫在這裡，報告前先看。" data-tour-order="3">平均成績是所有已確認、有分數的課程平均；獎項是學生經歷裡「競賽」類；其他經歷是活動、服務、幹部。</p>
+    <p class="small muted mt-1" data-tour="每個數字怎麼算寫在這裡，報告前先看。" data-tour-order="3">平均成績是所有已確認、有分數的課程平均；獎項是學生經歷裡「競賽」類；其他經歷是活動、服務、幹部。證照欄括號裡是每人平均張數；最高的年級是比總張數。</p>
+    {% if can_open_students and graded %}<p class="go-hint" data-grade-link-hint data-no-tip>點專一到專四的年級名稱，可以看那一個年級的學生名單。專五的人數含延畢生，名單要到「全年級學生」選班級或「延畢生」來看。</p>{% endif %}
   </section>
 </section>
 {% endblock %}
