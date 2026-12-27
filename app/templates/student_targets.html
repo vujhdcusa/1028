@@ -89,6 +89,8 @@
   {% if target_mode != "map" %}
   {# 12-02 使用者：長頁頂端黏一列區塊切換鈕，點了直接跳（js/section-jumpbar.js；頁面上沒有的區塊那顆會自動拿掉） #}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/section-jumpbar.css') }}">
+  {# 12-28 走查 E-12：手機已有上面的分段切換（志願序／找學校），再多一列跳轉列會有兩個「志願序」；手機只留分段切換 #}
+  <style>@media (max-width: 720px) { html[data-target-section] .section-jumpbar { display: none; } }</style>
   <nav class="section-jumpbar" data-section-jumpbar aria-label="跳到這頁的哪一區">
     <a href="#my-targets-title">{{ "志願序" if track == "twotech" else "我的目標" }}</a><a href="#target-explorer-title">全部校系</a><a href="#target-ranking-title">準備度排行</a>
   </nav>

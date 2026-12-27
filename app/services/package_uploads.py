@@ -16,6 +16,9 @@ OUTPUT_TYPE = "package_upload"
 ACCEPT = (".docx", ".doc")
 ACCEPT_TEXT = "只收 Word 檔（.docx、.doc）。如果手上是 PDF，請回到 Word 另存成 .docx 再上傳。"
 UploadError = base.UploadError
+SameUploadError = base.SameUploadError
+# 12-28 大測試 S-05：同一個校系、同一個檔名、內容一模一樣的檔 1 分鐘內重複送（連點、重新整理）只留一筆
+SAME_TEXT = "這份剛剛已經傳過了，已經存好，不用再傳一次。"
 MIMETYPES = base.MIMETYPES
 # 12-28 審查後加：只有「志願序」裡的校系能上傳、導師與科主任也只看得到志願序裡的（比照導師端既有規則 is_favorite=False）。
 NOT_RANKED_TEXT = "這個校系還在收藏裡，導師看不到；先把它排進志願序，再回來上傳。"
@@ -60,7 +63,7 @@ def save(student, program, upload):
         raise UploadError(RATE_TEXT)
     return base.save(student, upload, output_type=OUTPUT_TYPE, accept=ACCEPT, accept_text=ACCEPT_TEXT,
                      label="備審資料", check_owner=False, extra={"program_id": int(program.id)},
-                     max_bytes=MAX_BYTES)
+                     max_bytes=MAX_BYTES, same_text=SAME_TEXT)
 
 
 # 列出這位學生上傳過的備審（新的在上面）；給校系就只列那個校系的

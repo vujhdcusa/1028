@@ -2,7 +2,7 @@
 
 .meeting-table td { vertical-align: top; }
 .meeting-rate { display: block; font-size: var(--fs-md); font-weight: 700; color: var(--ink); }
-.meeting-count { display: block; font-size: var(--fs-xs); color: var(--muted); }
+.meeting-count { display: block; font-size: var(--fs-sm); color: var(--muted); }
 .meeting-bar { display: block; height: 5px; margin-top: 4px; background: var(--paper-deep); border-radius: var(--radius); overflow: hidden; }
 .meeting-bar::after { content: ""; display: block; height: 100%; width: var(--v, 0%); background: var(--accent); }
 .meeting-total th, .meeting-total td { border-top: 2px solid var(--line-strong); font-weight: 600; }
@@ -107,7 +107,7 @@
 .mchart table.mchart__heat th, .mchart table.mchart__heat td { display: table-cell; border: 0; padding: .5rem .5rem; text-align: center; vertical-align: middle; white-space: nowrap; background: none; font-size: 1rem; line-height: 1.3; }
 .mchart table.mchart__heat thead th { font-weight: 700; color: inherit; }
 .mchart table.mchart__heat tbody th { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 700; padding-left: 0; background: var(--mchart-head-bg, #f6f2eb); color: inherit; }
-.mchart table.mchart__heat tbody th small { display: block; font-size: .8rem; font-weight: 400; }
+.mchart table.mchart__heat tbody th small { display: block; font-size: .875rem; font-weight: 400; }
 .mchart table.mchart__heat td.mchart__cell { min-width: 4.25rem; height: 3rem; border-radius: 6px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--heat-ink, inherit); background: var(--heat-bg, transparent); box-shadow: inset 0 0 0 1px rgba(128, 138, 148, .45); }
 .mchart table.mchart__heat td.mchart__cell a { display: block; margin: -.5rem; padding: .5rem; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .mchart table.mchart__heat td.mchart__cell a:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
@@ -140,8 +140,9 @@ html[data-theme="dark"] .mchart__cell--cert-5 { --heat-bg: #178370; --heat-ink: 
   .mchart table.mchart__heat { border-spacing: 2px; }
   .mchart table.mchart__heat th, .mchart table.mchart__heat td { padding: .4rem .05rem; font-size: .82rem; }
   .mchart table.mchart__heat tbody th { padding-right: .15rem; }
-  .mchart table.mchart__heat tbody th small { font-size: .7rem; white-space: normal; }
+  .mchart table.mchart__heat tbody th small { font-size: .8rem; white-space: normal; }
   .mchart table.mchart__heat td.mchart__cell { min-width: 2.6rem; }
   .mchart table.mchart__heat thead th { white-space: normal; min-width: 2.6rem; word-break: keep-all; }
-  .mchart table.mchart__heat td.mchart__cell a { margin: -.4rem -.05rem; padding: .4rem .05rem; }
+  /* 12-28：手機格子裡的連結上下加高到 44px 好點（原本約 30px） */
+  .mchart table.mchart__heat td.mchart__cell a { margin: -.4rem -.05rem; padding: .85rem .05rem; }
 }

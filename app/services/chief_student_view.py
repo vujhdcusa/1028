@@ -50,6 +50,10 @@ def bio_status(student, targets):
     """自傳狀態（科主任名單用）。沒有自傳草稿就不會是「導師已確認」；字樣和導師端相同，不再寫「已通過」。"""
     reviews = [r for r in (latest_review(student, t.program) for t in targets) if r is not None]
     has_draft = any(autobiography_service.latest_draft(student, t.program) is not None for t in targets)
+    if not has_draft:
+        # 12-28 大測試 F-26：學生可以還沒寫自傳就先送備審；這一欄是自傳狀態，沒有自傳就寫「未開始」，
+        # 不跟著備審審查寫「待審閱／請修改」（點進去卻是「學生還沒有自傳」）
+        return "未開始", "tag--warn"
     if has_draft and any(r.status == "confirmed" for r in reviews):
         return "導師已確認", "tag--ok"
     if any(r.status == "pending" for r in reviews):

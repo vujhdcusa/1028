@@ -291,6 +291,7 @@
         <p class="small">在 Word 改好後傳回來，導師看得到這一份；舊的不會被蓋掉。</p>
         {% set upload_open = package_upload_open(user, program) %}
         {% if uploaded == "ok" and upload_open %}<p class="notice" role="status">已上傳，導師現在看得到這一份。</p>
+        {% elif uploaded == "same" %}<p class="notice" role="status">這份剛剛已經傳過了，已經存好，不用再傳一次。</p>
         {% elif uploaded == "fail" %}<p class="alert" role="alert">沒有上傳成功：{% for message in get_flashed_messages(category_filter=["error"]) %}{{ message }}{% else %}請重新選一個 Word 檔再上傳。{% endfor %}</p>{% endif %}
         {% if not upload_open %}
         <p class="notice" data-package-upload-closed>這個校系還在收藏裡，導師看不到；先到<a href="{{ url_for('student.target_list') }}">目標校系</a>把它排進志願序，再回來上傳。{% if my_uploads %}下面是你之前傳過的，都還留著，排回志願序後導師就看得到。{% endif %}</p>

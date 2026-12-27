@@ -28,5 +28,5 @@
 .achart__path--login { stroke: #3b6fd1; }
 .achart__path--upload { stroke: #e3a72f; stroke-dasharray: 4 3; }
 .achart__pt--login { fill: #3b6fd1; }
-.achart__axis { font-size: 8px; fill: var(--muted, #6a6f78); }
+.achart__axis { font-size: 10px; fill: var(--muted, #6a6f78); }
 .achart__say { margin: .9rem 0 0; font-size: 1.02rem; line-height: 1.7; }

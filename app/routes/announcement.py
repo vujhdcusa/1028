@@ -266,7 +266,9 @@ def _edit(announcement_id):
     user = _manager()
     ep = _ep(user)
     announcement = _announcement_or_404(announcement_id, user)
-    if announcement.status != "draft":
+    # 12-28 大測試 F-21：已發布、已下架的公告原本點不進去；現在可以打開看全文與對象（唯讀），送出修改照舊擋下。
+    readonly = announcement.status != "draft"
+    if readonly and request.method == "POST":
         return redirect(url_for(ep["list"], error="已發布或已下架的公告不能再修改"))
     if request.method == "POST":
         title, body, audience = _form_values()
@@ -302,7 +304,8 @@ def _edit(announcement_id):
                            values=_values(announcement.title, announcement.body, sorted(announcement.audience_roles),
                                           announcement.event_start and announcement.event_start.isoformat(),
                                           announcement.event_end and announcement.event_end.isoformat()),
-                           dates=service.key_dates(announcement), message=request.args.get("message"))
+                           dates=service.key_dates(announcement), message=request.args.get("message"),
+                           readonly=readonly)
 
 
 # ┌ 送出動作：按下「撤回」類按鈕後的處理（屬於「修改公告（管理員）」頁面上的按鈕或表單；函式名 _withdraw）

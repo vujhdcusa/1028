@@ -5,6 +5,8 @@
 #   F-30 學生放榜結果（/staff/students/<int:student_id>/admission-results）、全科升學統計（/staff/admission-results）
 import csv
 import io
+from datetime import date
+from urllib.parse import quote
 
 from flask import Blueprint, Response, abort, redirect, render_template, request, url_for
 
@@ -33,9 +35,11 @@ def _one(user, student, endpoint, can_edit=True):
             abort(403)
         error = service.save(student, request.form, user)
         if error is None:
+            # 12-28 大測試 F-19：什麼都沒填、也沒改就按確定，不要說「存好了」
+            touched = bool(db.session.new or db.session.deleted or any(db.session.is_modified(row) for row in db.session.dirty))
             audit_service.record(user, "admission_result.save", "student", student.id, detail={"by": user.role})
             db.session.commit()
-            return redirect(url_for(endpoint, message="放榜結果存好了。", **values))
+            return redirect(url_for(endpoint, message="放榜結果存好了。" if touched else "沒有新的內容要存。", **values))
         db.session.rollback()
         status = 400
     elif user.role != "student":
@@ -43,7 +47,8 @@ def _one(user, student, endpoint, can_edit=True):
     # 顯示畫面：app/templates/admission_results.html
     return render_template("admission_results.html", user=user, student=student, view=service.page(student), error=error,
                            action=url_for(endpoint, **values), can_edit=can_edit, choices=StudentAdmissionResult.RESULTS,
-                           kinds=StudentOutcome.KINDS, message=request.args.get("message")), status
+                           kinds=StudentOutcome.KINDS, message=request.args.get("message"),
+                           form=request.form if error else None), status   # 填錯時把剛剛填的帶回畫面，不用重打
 
 
 # ┌ 頁面：放榜結果（學生）
@@ -76,7 +81,7 @@ def _staff_viewer():
         return user, True
     if staff_roles.is_assistant(user) and assistant_permissions.allowed(user, "student_view"):
         return user, False      # 科助只能看，不能改
-    abort(403)
+    assistant_permissions.deny(user, "student_view")
 
 
 # ┌ 頁面：學生放榜結果（科主任可改；科助只能看）
@@ -98,12 +103,19 @@ def _stats_page(user, students, title, link, export, years=(), year=None):
         writer.writerow(["班級", "學號", "姓名", "已回報幾所", "錄取幾所", "報到學校", "報到科系", "招生管道", "畢業後去向", "說明", "資料來源"])
         for row in data["rows"]:
             go, outcome = row["enrolled"], row["outcome"]
-            writer.writerow([row["class_name"] or "", row["student_no"], row["student"].display_name, row["reported"], row["got_in"],
+            profile = row["student"].student_profile
+            # 12-28 大測試 F-18：延畢生不掛班，班級欄寫「延畢」不要留空
+            class_name = row["class_name"] or ("延畢" if profile and profile.deferred_graduation else "")
+            writer.writerow([class_name, row["student_no"], row["student"].display_name, row["reported"], row["got_in"],
                              go.school if go else "", go.department if go else "", service.channel_label(go) if go else "",
                              outcome.label if outcome else "", (outcome.note or "") if outcome else "",
                              "已核對" if row["checked"] else "學生自己回報" if row["reported"] else ""])
+        # 12-28 大測試 F-18：檔名帶中文、屆別與日期，兩屆下載下來不會互相蓋掉；導師端沒有屆別就只帶日期
+        stamp = date.today().strftime("%Y%m%d")
+        plain = f"admission-results-{year}-{stamp}.csv" if year else f"admission-results-{stamp}.csv"
+        name = f"升學名冊_{year}學年度入學_{stamp}.csv" if year else f"升學名冊_{stamp}.csv"
         return Response("\ufeff" + out.getvalue(), mimetype="text/csv",
-                        headers={"Content-Disposition": "attachment; filename=admission-results.csv"})
+                        headers={"Content-Disposition": f"attachment; filename={plain}; filename*=UTF-8''{quote(name)}"})
     # 顯示畫面：app/templates/admission_results_stats.html
     return render_template("admission_results_stats.html", user=user, s=data, title=title, link=link, export=export,
                            years=years, year=year)

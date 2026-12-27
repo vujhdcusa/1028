@@ -1406,8 +1406,14 @@ def staff_activity():
     staff = User.query.filter_by(role="staff").order_by(User.display_name).all() if see_all else [user]
     person = request.args.get("person", type=int)
     ids = [member.id for member in staff if not person or member.id == person]
-    logs = (AuditLog.query.filter(AuditLog.user_id.in_(ids))
-            .order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(200).all()) if ids else []
+    # 12-28 大測試 F-09：點色塊表、開學生資料每次都記一筆，核准、上架這些動作被洗到後面；加「不看查看類紀錄」
+    kind = request.args.get("kind", "")
+    if kind != "no_view":
+        kind = ""
+    query = AuditLog.query.filter(AuditLog.user_id.in_(ids))
+    if kind == "no_view":
+        query = query.filter(AuditLog.action.notin_(STAFF_VIEW_ACTIONS))
+    logs = query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(200).all() if ids else []
     # 主任端走查 2026-11-26：「對象」原本顯示 user #1 這種資料庫編號，看不出是誰；改成學生姓名與學號
     user_ids = {log.target_id for log in logs if log.target_type == "user" and log.target_id}
     people = {}
@@ -1416,9 +1422,29 @@ def staff_activity():
             profile = getattr(member, "student_profile", None)
             number = profile.student_no if profile and profile.student_no else member.username
             people[member.id] = f"{member.display_name}（{number}）"
+    # 12-28 大測試 F-08：對象欄原本寫 form_item #2、announcement #2；把這 200 筆裡的表單、表單分類、公告各查一次名稱
+    from app.models import Announcement, FormCategory, FormItem
+    names = {}
+    for kind_key, model, field, word in (("form_item", FormItem, "title", "表單"),
+                                         ("form_category", FormCategory, "name", "表單分類"),
+                                         ("announcement", Announcement, "title", "公告")):
+        wanted = {log.target_id for log in logs if log.target_type == kind_key and log.target_id}
+        if wanted:
+            for row in model.query.filter(model.id.in_(wanted)).all():
+                names[(kind_key, row.id)] = f"{word}：{getattr(row, field)}"
+    # F-09：名單查看的紀錄把看的是哪一組寫在對象欄（組別只存在 detail 裡）
+    for log in logs:
+        if log.action == "staff.meeting_list":
+            detail = log.detail_json if isinstance(log.detail_json, dict) else {}
+            names[("log", log.id)] = detail.get("group") or "全部"
     # 顯示畫面：app/templates/staff_activity.html
-    return render_template("staff_activity.html", user=user, logs=logs, staff=staff, person=person,
-                           see_all=see_all, label=audit_service.label, people=people)
+    return render_template("staff_activity.html", user=user, logs=logs, staff=staff, person=person, kind=kind,
+                           see_all=see_all, label=audit_service.label, people=people, names=names)
+
+
+# 操作紀錄「不看查看類紀錄」要濾掉的動作（只是打開來看，沒有改任何資料）
+STAFF_VIEW_ACTIONS = ("staff.meeting_list", "staff.student_view", "staff.student_document_view",
+                      "staff.package_upload_view", "admission_result.view", "attendance.view")
 
 
 # ┌ 工作台
@@ -1512,8 +1538,17 @@ def _chief_attention():
         rows = chief_student_view.summaries()
     except Exception:  # noqa: BLE001  統計失敗不要讓工作台打不開
         return []
+    # 12-28 大測試 F-12：卡片人數和點進去的名單一樣不含延畢生，下面統計圖卻有算（28 對 34）；
+    # 算法不動，在卡片小字寫出另有幾位延畢生沒算在裡面
+    try:
+        deferred = chief_student_view.summaries(class_name=chief_student_view.DEFERRED_FILTER)
+    except Exception:  # noqa: BLE001
+        deferred = []
     cards = []
     for key, hint in (("gap", "畢業門檻還有缺口"), ("check", "成績單或證照還沒確認，無法判斷")):
+        extra = sum(1 for row in deferred if row["status_key"] == key)
+        if extra:
+            hint += f"（另有延畢生 {extra} 位沒有算在這裡，和名單一樣）"
         cards.append((chief_student_view.STATUS_FILTERS[key], sum(1 for row in rows if row["status_key"] == key),
                       url_for("staff.chief_students", status=key), hint))
     _MEETING_CHART_CACHE["attention"] = (time.monotonic(), cards)

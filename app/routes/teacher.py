@@ -17,6 +17,8 @@
 #   T-22 審閱學生自傳（用學號開）（/teacher/autobiography/review/<student_identifier>）
 # 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 
+import threading
+
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 
 from app.services.teacher_names import with_title
@@ -52,6 +54,11 @@ from app.services import award_source, certificate_name_check, check_dates, seme
 from app.models import GraduationCase, GraduationCaseEvent
 
 teacher_bp = Blueprint("teacher", __name__)
+
+# 12-28 大測試 T-02、T-03：導師存自傳一次只進一個；段落與整份的字數上限（數字待使用者定，先取寬鬆值）
+_BIO_SAVE_LOCK = threading.Lock()
+BIO_PARAGRAPH_MAX = 5000
+BIO_TOTAL_MAX = 20000
 
 
 # ┌ 班級總覽匯出 Excel
@@ -118,14 +125,26 @@ def class_overview_export():
 def student_summary(student_id):
     from app.services import teacher_permissions
     teacher_permissions.require(get_current_user(), "student_summary")
-    from app.services.teacher_ai_summary import summarize
     teacher = get_current_user()
     student = db.session.get(User, student_id)
     if not student or not can_view_student(teacher, student):
         # 沒有權限就擋下來，顯示「沒有權限」（403）
         abort(403)
+    # 12-28 大測試 T-13：原本拿班級用的統計來顯示一個人，只會看到「人數：1」。改成列這位學生實際有幾筆、還缺哪一類。
+    from app.models import CredentialRecord, LearningCourseRecord
+    counts = {
+        "成績": LearningCourseRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").count(),
+        "證照": CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed").count(),
+        "活動經歷": Portfolio.query.filter_by(student_id=student.id, status="confirmed", deleted_at=None).count(),
+    }
+    missing = [label for label, number in counts.items() if not number]
+    text = ("已確認的資料：" + "；".join(f"{label} {number} 筆" for label, number in counts.items()) + "。\n"
+            + (f"還沒有已確認資料的類別：{'、'.join(missing)}。" if missing else "三類都已有已確認的資料。")
+            + "\n只在本機統計，沒有送到外部 AI。")
     # 顯示畫面：app/templates/teacher_class_summary.html
-    return render_template("teacher_class_summary.html", user=teacher, result=summarize([student]), selected="學生資料摘要（僅本機統計）")
+    return render_template("teacher_class_summary.html", user=teacher, result={"mode": "local", "text": text},
+                           selected=student.display_name, heading="學生資料摘要",
+                           back_url=url_for("teacher.student_detail", student_id=student.id))
 
 
 # 先判斷導師與學生的關係，再載入修業、插大準備與送審資料。
@@ -752,8 +771,31 @@ def autobiography_edit(student_id, output_id):
             # 12-02 使用者：導師把每一段都清空也能存成新的一版並通知學生；擋下並說明（原本的內容不動）
             flash("每一段都是空白，沒有儲存。要刪掉某一段請只清那一段；整份重寫請先保留至少一段文字。", "warning")
             return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=output.id))
+        originals = output.content_json.get("paragraphs", [])
+        # 12-28 大測試 T-03：段落內文原本沒有字數上限（一段貼 20 萬字也存得進去）。
+        # 學生原本就超過的段落，導師沒改它就不擋，免得導師連別段都存不了。
+        too_long = [i + 1 for i, text in enumerate(texts)
+                    if len(text.strip()) > BIO_PARAGRAPH_MAX and text.strip() != (originals[i].get("text") or "").strip()]
+        total = sum(len(text.strip()) for text in texts)
+        if too_long or (total > BIO_TOTAL_MAX and total > sum(len((p.get("text") or "").strip()) for p in originals)):
+            where = f"第 {'、'.join(str(n) for n in too_long)} 段超過上限" if too_long else f"整份共 {total} 字，超過上限"
+            flash(f"沒有儲存：{where}。每一段最多 {BIO_PARAGRAPH_MAX} 字、整份最多 {BIO_TOTAL_MAX} 字，請刪減後再存。", "warning")
+            return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=output.id))
+        # 12-28 大測試 T-01：一個字都沒改也會多出一版並通知學生；內容沒變就不存、不通知
+        same_text = all(text.strip() == (p.get("text") or "").strip() for text, p in zip(texts, originals))
+        same_comment = comments is None or all(
+            comment.strip()[:500] == (p.get("teacher_comment") or "") for comment, p in zip(comments, originals))
+        if count and same_text and same_comment:
+            flash("內容沒有變動，沒有存新版。", "info")
+            return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=output.id))
         try:
-            saved = autobiography_service.save_edits(output, texts, teacher, comments=comments)
+            # 12-28 大測試 T-02：同一份表單同時送好幾次，會各存一版而且版號相同。
+            # 一次只讓一個導師存檔進去；排到的人先結束手上的交易再查最新版，查到別人剛存的就走下面「已有新版本」。
+            # 只擋得住同一個程序裡的請求（展示站是單一程序）；學生端存檔不經過這裡。
+            with _BIO_SAVE_LOCK:
+                db.session.rollback()
+                output = db.session.get(LearningProfileOutput, output_id)
+                saved = autobiography_service.save_edits(output, texts, teacher, comments=comments)
             db.session.add(Notification(
                 recipient_id=student.id,
                 message=f"{with_title(teacher.display_name)}修改了你的自傳，請查看改了哪裡。"[:255],
@@ -924,6 +966,17 @@ def autobiography_suggest(student_id, output_id):
     if not latest or latest.id != output.id:
         # 中斷並顯示錯誤代碼 409
         abort(409, description="這不是最新的一版，請重新整理後再提出建議。")
+    # 12-28 大測試 T-06：同一段文字已經有還沒回覆的建議，就不再收一則（重複的不重存、範圍重疊的請導師等學生回覆）
+    paragraph = request.form.get("paragraph", type=int)
+    start, end = request.form.get("start", type=int), request.form.get("end", type=int)
+    if paragraph is not None and start is not None and end is not None:
+        for old in suggestions.pending(student, program.id):
+            if old.output_id == output.id and old.paragraph == paragraph and start < old.end and end > old.start:
+                same = (old.start, old.end, old.replacement) == (start, end, (request.form.get("replacement") or "").strip())
+                flash("這則建議已經送出過，不用再送一次。" if same
+                      else "這段文字已有一則待回覆的建議，等學生回覆後再提新的。", "warning")
+                return redirect(url_for("teacher.autobiography_edit", student_id=student.id, output_id=output.id,
+                                        _anchor=f"paragraph-{paragraph}"))
     try:
         suggestions.add(teacher, student, output, request.form.get("paragraph", type=int),
                         request.form.get("start", type=int), request.form.get("end", type=int),
@@ -1096,7 +1149,15 @@ def autobiography_comment(student_id, output_id):
     try:
         # 12-03：同一段的註解框在頁面上有兩份、掛同一個表單，送來可能是兩個 text（一個空的）；取有填字的那一個
         text = next((value for value in request.form.getlist("text") if value.strip()), "")
-        comment_service.add_comment(teacher, student, output, paragraph, text)
+        # 12-28 大測試 T-05：連點或重送會留下好幾則一模一樣的註解（註解不能刪）。
+        # 同一位導師在同一段已有一則同樣文字、還沒處理的註解，就不再新增、不再通知。
+        duplicate = paragraph is not None and text.strip() and AutobiographyComment.query.filter_by(
+            student_id=student.id, program_id=output.content_json.get("program_id"), paragraph=paragraph,
+            author_id=teacher.id, parent_id=None, resolved_at=None, text=text.strip()).first()
+        if duplicate:
+            flash("這一則註解已經送出過，沒有重複新增。", "info")
+        else:
+            comment_service.add_comment(teacher, student, output, paragraph, text)
     except comment_service.CommentError as exc:
         program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
         return _render_edit(teacher, student, program, output, comment_error=str(exc)), 400

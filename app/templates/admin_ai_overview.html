@@ -67,14 +67,14 @@
         </form>
         {% endif %}
         <h3><a class="brick__go" href="{{ url_for(item.go) }}">{{ item.name }}</a></h3>
-        {% if item.switchable %}<p class="brick__state" data-ai-state>{{ item.name }}：{% if item.on %}開啟中{% else %}<span class="brick__off-note">已關閉</span>（管理員已關閉這項 AI 功能）{% endif %}</p>
+        {% if item.switchable %}<p class="brick__state" data-ai-state>{{ item.name }}：{% if item.on and not data.models %}開關開著，但目前沒有啟用 AI，改走固定流程{% elif item.on %}開啟中{% else %}<span class="brick__off-note">已關閉</span>（管理員已關閉這項 AI 功能）{% endif %}</p>
         {% else %}<p class="brick__state" data-ai-state>不呼叫 AI，沒有開關</p>{% endif %}
         <p class="brick__where">{% if item.link %}<a href="{{ url_for(item.link) }}">{{ item.where }}</a>{% else %}{{ item.where }}{% endif %}</p>
         <dl>
           <dt>會讀哪些資料</dt><dd>{{ item.reads }}</dd>
           <dt>會不會存結果</dt><dd>{{ item.saves }}</dd>
           <dt>最近 30 天</dt><dd>{{ item.usage_text }}</dd>
-          <dt>功能開關</dt><dd>{{ item.switch }}</dd>
+          <dt>功能開關</dt><dd>{# 沒有啟用 AI 時，「改走固定流程」頁首已經講過，各塊不再重複 #}{{ item.switch if data.models else item.switch.replace("；「AI 設定」沒有啟用任何 AI 時，改走不用 AI 的固定流程。", "。") }}</dd>
         </dl>
       </li>
       {% endfor %}

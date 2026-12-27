@@ -19,7 +19,9 @@ from app.services import audit_service, security_check
 admin_security_bp = Blueprint("admin_security", __name__)
 
 SUCCESS_ACTIONS = ("student.login", "user.login")
-FAILED_ACTIONS = ("student.login_failed", "staff.login_failed", "admin.login_failed", "login.failed", "two_factor.failed", "account.locked")
+FAILED_ACTIONS = ("student.login_failed", "staff.login_failed", "admin.login_failed", "login.failed", "two_factor.failed", "account.locked",
+                  # 12-28 大測試 A-07：在伺服器本機打錯管理員密碼另記這個動作（不算鎖定次數），以前登入紀錄篩不到
+                  "admin.login_failed_local")
 LOGIN_ACTIONS = SUCCESS_ACTIONS + FAILED_ACTIONS
 PAGE_SIZE = 20
 ROLE_LABELS = {"student": "學生", "teacher": "導師", "staff": "科辦", "admin": "管理員"}

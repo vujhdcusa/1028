@@ -40,6 +40,8 @@
         {% if row.published_at %}<span class="small muted">發布 {{ row.published_at|taipei_time("%Y-%m-%d %H:%M") }}</span>{% endif %}
         {% if row.withdrawn_at %}<span class="small muted">下架 {{ row.withdrawn_at|taipei_time("%Y-%m-%d %H:%M") }}</span>{% endif %}
         {% if status == "draft" %}<a class="button button--small" href="{{ url_for(ep.edit, announcement_id=row.id) }}">編輯與發布</a>{% endif %}
+        {# 12-28 大測試 F-21：已發布、已下架的公告可以點開看全文與對象（唯讀） #}
+        {% if status != "draft" %}<a class="button button--small button--quiet" href="{{ url_for(ep.edit, announcement_id=row.id) }}" data-view-announcement>查看內容</a>{% endif %}
         {% if status == "published" %}
         <form method="post" action="{{ url_for(ep.withdraw, announcement_id=row.id) }}" style="display:inline" data-confirm="確定要下架「{{ row.title }}」嗎？下架後學生和老師就看不到，也不能再發布。">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

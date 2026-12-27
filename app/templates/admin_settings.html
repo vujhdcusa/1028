@@ -36,7 +36,7 @@
   </section>
 
   <section class="work-panel" id="email-notify" tabindex="-1" data-email-notify-admin data-tour="要不要寄信提醒學生和導師，按開關就會馬上儲存。" data-tour-order="2">
-    <div class="work-panel__head"><div><h2>電子郵件通知</h2><p>畢業缺口案件、各學期預警、檢核日期倒數會同時寄信給學生與導師（學生、導師可在帳號設定自己關閉）。{% if email_smtp_ready %}SMTP 已設定，會真的寄信。{% else %}目前沒有設定 SMTP（或是展示站），不會寄信，只寫進記錄檔與操作紀錄。{% endif %}</p></div></div>
+    <div class="work-panel__head"><div><h2>電子郵件通知</h2><p>畢業缺口案件、各學期預警、檢核日期倒數會同時寄信給學生與導師（學生、導師可在帳號設定自己關閉）。{% if email_smtp_ready %}寄信用的信箱已設定，會真的寄信。{% else %}還沒設定寄信用的信箱，所以不會寄信，只寫進記錄檔與操作紀錄。{% endif %}</p></div></div>
     <form class="form-stack mt-1" method="post" action="{{ url_for('main.save_email_notify') }}" data-switch-autosave>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="pill-switch"><input class="pill-switch__input" type="checkbox" name="enabled" role="switch"{% if email_notify_enabled %} checked{% endif %}><span class="pill-switch__track" aria-hidden="true"><span class="pill-switch__on">已開啟</span><span class="pill-switch__off">已關閉</span><span class="pill-switch__knob"></span></span><span class="pill-switch__label"><b>全系統電子郵件通知</b></span></label>
@@ -45,7 +45,7 @@
   </section>
 
   <section class="work-panel" id="login-security" tabindex="-1" data-login-security data-tour="只想在學校網路登入才填；空白就是不限制。" data-tour-order="3">
-    <div class="work-panel__head"><div><h2>管理員登入安全</h2><p>管理員登入網址不放在公開頁面：<code>/admin/login</code>。{% if config.get('ADMIN_TWO_FACTOR_REQUIRED') %}管理員一定要第二步驗證（六位數驗證碼或通行金鑰，不受「功能開關」影響）{% else %}第二步驗證目前沒有強制（自動化測試）{% endif %}，密碼錯 5 次鎖 15 分鐘，閒置 15 分鐘自動登出。</p></div></div>
+    <div class="work-panel__head"><div><h2>管理員登入安全</h2><p>管理員登入網址不放在公開頁面：<code>/admin/login</code>。{% if config.get('ADMIN_TWO_FACTOR_REQUIRED') %}管理員一定要第二步驗證（六位數驗證碼或通行金鑰，不受「功能開關」影響）{% else %}第二步驗證目前沒有開{% endif %}，密碼錯 5 次鎖 15 分鐘，閒置 15 分鐘自動登出。</p></div></div>
     <form class="form-stack mt-1" method="post" action="{{ url_for('main.save_login_security') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <h3>只能從學校網路登入</h3>

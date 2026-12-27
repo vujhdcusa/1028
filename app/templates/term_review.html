@@ -20,7 +20,8 @@
   <header class="work-heading" data-tour="期末按右上角按鈕，產生本學期回顧草稿。" data-tour-order="1">
     <div><h1>學期回顧</h1>
       <p>範圍：{{ scope.label }}（{{ scope.students|length }} 位在學學生）。草稿只用彙總人數產生；每條建議要你選負責人與期限、按「確認成立」才生效。</p></div>
-    <form method="post" action="{{ generate_url }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit" data-term-generate>產生本學期回顧草稿</button></form>
+    {# 12-28 走查 T-08：本學期已有草稿時改成「重新產生」，先問過才再產生一份（舊的照規定保留在「過去的回顧」） #}
+    <form method="post" action="{{ generate_url }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if current_draft %}<input type="hidden" name="regenerate" value="1"><button class="button button--line" type="submit" data-term-generate data-term-regenerate data-confirm="本學期已經有一份回顧草稿。要用現在的數字再產生一份新的嗎？舊的會留在「過去的回顧」。">重新產生本學期回顧草稿</button>{% else %}<button class="button" type="submit" data-term-generate>產生本學期回顧草稿</button>{% endif %}</form>
   </header>
 
   {% if not review %}

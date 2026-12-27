@@ -24,7 +24,7 @@
 {% set class_arg = {"class_name": selected_class} if selected_class else {} %}
 <section class="work-shell work-shell--wide" data-work-role="teacher">
   <header class="work-heading" data-tour="你的工作台：每天先看這頁，只放現在要處理的事。" data-tour-order="1">
-    <div><h1>{{ user.display_name|teacher_title }}</h1><p>{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}先看等你確認的備審和有缺口的學生，其他內容從下面的入口或上方分頁進去。</p></div>
+    <div><h1>導師工作台</h1><p>{{ user.display_name|teacher_title }}，你好。{% if classes %}負責班級：{{ classes|join("、") }}。{% endif %}先看等你確認的備審和有缺口的學生，其他內容從下面的入口或上方分頁進去。</p></div>
   </header>
   {% include "partials/today_todo.html" %}
   {% include "partials/teacher_chart.html" %}
@@ -142,7 +142,14 @@
       {% else %}
       <div class="work-metric" data-home-count="review"><span>轉科案件</span><small>這一項沒有開給你，要看請找主任。</small></div>
       {% endif %}
+      {# 12-28 大測試 F-04：主任關掉「確認轉學生抵免進度」後，件數永遠是 0，不能再寫「沒有等你確認的」 #}
+      {% if staff_can('transfer_credit') %}
       <a class="work-metric work-metric--link" href="{{ url_for('staff.transfer_students', status='pending') }}" data-home-count="credit"><span>轉學抵免待確認</span><strong>{{ home.credit }} 件</strong><small>{% if home.credit %}核對學生填的抵免進度{% else %}目前沒有等你確認的轉學抵免{% endif %}</small></a>
+      {% elif "轉學生" in nav %}
+      <a class="work-metric work-metric--link" href="{{ url_for('staff.transfer_students') }}" data-home-count="credit" data-credit-readonly><span>轉學抵免</span><small>「確認」沒有開給你，只能查閱轉學生名單；要確認請找主任。</small></a>
+      {% else %}
+      <div class="work-metric" data-home-count="credit" data-credit-readonly><span>轉學抵免</span><small>這一項沒有開給你，要看請找主任。</small></div>
+      {% endif %}
     </div>
   </section>
 

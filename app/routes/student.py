@@ -195,6 +195,11 @@ def learning_profile_document_upload():
             return upload_error("請填寫證照名稱。")
         if not request.form.get("credential_issuing_organization", "").strip():
             return upload_error("請填寫發證單位。")
+        # 12-28 大測試 S-06、S-07：字數、日期、有沒有登錄過先檢查，沒過就不存檔（以前檔案先存了才檢查，每失敗一次多一筆草稿）
+        try:
+            _check_manual_credential_form(user)
+        except ValueError as error:
+            return upload_error(str(error))
     if not uploaded or not uploaded.filename:
         return upload_error("請先選擇要上傳的檔案。")
     if len(picked) > 1:
@@ -216,6 +221,9 @@ def learning_profile_document_upload():
         input_guard.check_file_content(safe_name, file_bytes)
     except ValueError as error:
         return upload_error(str(error))
+    file_hash = sha256(file_bytes).hexdigest()
+    if not manual and _same_file_waiting(user, document_type, file_hash):
+        return upload_error(SAME_FILE_MESSAGE)
     # 成績單圖片太小時 OCR 讀不好，但仍照樣存檔辨識（示範的低品質掃描要能走完）；辨識完在確認頁加強警告、請手動核對補填
     location = storage_service.save(file_bytes, owner_id=user.id, folder="learning-profile", filename=safe_name)
     try:
@@ -224,7 +232,7 @@ def learning_profile_document_upload():
             document_type=document_type,
             display_name=safe_name,
             file_path=location,
-            sha256=sha256(file_bytes).hexdigest(),
+            sha256=file_hash,
             status="extracted" if manual else "queued",
         )
         db.session.add(document)
@@ -245,7 +253,23 @@ def learning_profile_document_upload():
         raise
     if one_page:
         # 直接交給核對頁的儲存（沿用同一套檢查：字數、類別、發證單位、建立證照紀錄）
-        return learning_profile_document_confirm(document.id)
+        saved_id = document.id
+        response = learning_profile_document_confirm(saved_id)
+        if isinstance(response, tuple) and len(response) > 1 and response[1] == 400:
+            # 12-28 大測試 S-06：檢查沒過，把這次剛存、還沒確認的檔和草稿撤掉，回原表單（填過的內容留著）
+            message = g.pop("confirm_error", None) or "資料沒有儲存，請檢查填寫的內容後再送出一次。"
+            rejected = db.session.get(SourceDocument, saved_id)
+            if rejected is not None and rejected.status != "confirmed":
+                db.session.delete(rejected)          # 辨識結果（DocumentExtraction）跟著刪
+                audit_service.record(user, "document.delete", "source_document", saved_id,
+                                     detail={"document_type": document_type, "reason": "manual_entry_rejected"})
+                db.session.commit()
+                try:
+                    storage_service.discard(location)
+                except Exception as error:  # 雲端暫時連不上時只記日誌，不讓學生看到錯誤頁
+                    current_app.logger.warning("撤掉沒存成功的證照檔失敗：%s", error)
+            return upload_error(message)
+        return response
     if manual:
         # 處理完跳到「上傳文件辨識結果確認」（S-31）
         return redirect(url_for("student.learning_profile_document_review", document_id=document.id,
@@ -258,6 +282,48 @@ def learning_profile_document_upload():
 
 
 CREDENTIAL_BATCH_LIMIT = 10  # 一次最多幾張證照（辨識一張一張排隊跑，太多會等很久）
+# 12-28 大測試 S-07：同一份檔還在辨識或等確認時不再收第二份（辨識失敗、已刪除、已確認的可以重傳）
+WAITING_DOCUMENT_STATUSES = ("uploaded", "queued", "processing", "extracted")
+SAME_FILE_MESSAGE = "這份檔案已經上傳過了，還在辨識或等你確認，不用再傳一次；請到「我上傳的文件」查看。"
+
+
+def _same_file_waiting(user, document_type, file_hash):
+    """這位學生有沒有內容一模一樣（SHA-256 相同）、還在辨識或等確認的同類文件。"""
+    return SourceDocument.query.filter(
+        SourceDocument.owner_id == user.id, SourceDocument.document_type == document_type,
+        SourceDocument.sha256 == file_hash, SourceDocument.status.in_(WAITING_DOCUMENT_STATUSES)).first()
+
+
+def _credential_already_recorded(user, name, level, organization, issue_date, except_document_id=None):
+    """手動登錄用：名稱、級別、發證單位、日期都一樣的證照是不是已經有了（同一份文件重新儲存不算）。"""
+    key = ((name or "").strip(), (level or "").strip(), (organization or "").strip(), issue_date)
+    for row in CredentialRecord.query.filter_by(student_id=user.id).all():
+        if except_document_id is not None and row.source_document_id == except_document_id:
+            continue
+        if ((row.credential_name or "").strip(), (row.level or "").strip(),
+                (row.issuing_organization or "").strip(), row.issue_date) == key:
+            return True
+    return False
+
+
+DUPLICATE_CREDENTIAL_MESSAGE = "這張證照已經登錄過了（名稱、級別、發證單位和取得日期都一樣），不用再登錄一次。"
+
+
+def _check_manual_credential_form(user):
+    """手動登錄同頁送出：存檔前先檢查字數、取得日期、有沒有登錄過；有錯丟 ValueError。"""
+    name = request.form.get("credential_name", "").strip()
+    organization = request.form.get("credential_issuing_organization", "").strip()
+    level = request.form.get("credential_level", "").strip()
+    if len(name) > 200 or len(organization) > 150 or len(level) > 50:
+        raise ValueError("證照名稱、發證單位或級別與成績超過字數限制。")
+    date_text = request.form.get("credential_issue_date", "").strip()
+    try:
+        issue_date = date.fromisoformat(date_text) if date_text else None
+    except ValueError as exc:
+        raise ValueError("取得日期須為有效的西元日期（YYYY-MM-DD）") from exc
+    input_guard.check(issue_date, "取得日期", allow_future=False)
+    if _credential_already_recorded(user, name, level, organization, issue_date):
+        raise ValueError(DUPLICATE_CREDENTIAL_MESSAGE)
 
 
 def _upload_credential_batch(user, files, upload_error):
@@ -278,6 +344,8 @@ def _upload_credential_batch(user, files, upload_error):
             input_guard.check_file_content(safe_name, file_bytes)
         except ValueError as error:
             return upload_error(f"「{safe_name}」：{error}（這一批都還沒上傳）")
+        if _same_file_waiting(user, "credential", sha256(file_bytes).hexdigest()):
+            return upload_error(f"「{safe_name}」已經上傳過了，還在辨識或等你確認（這一批都還沒上傳），請拿掉它再試一次。")
         ready.append((safe_name, file_bytes))
     saved, document_ids = [], []
     try:
@@ -2184,6 +2252,7 @@ def learning_profile_document_confirm(document_id):
             else:
                 db.session.add(LearningCourseRecord(student_id=user.id, **fields))
         credential_rows = []
+        date_label = "取得日期" if manual else "製發日期"  # 手動登錄的表單欄位叫「取得日期」；技術士證上印的是製發日期
         for item in credentials:
             if not isinstance(item, dict):
                 raise ValueError("證照資料格式錯誤")
@@ -2194,9 +2263,14 @@ def learning_profile_document_confirm(document_id):
             try:
                 issue_date = date.fromisoformat(issue_date_text) if issue_date_text else None
             except ValueError as exc:
-                raise ValueError("製發日期須為有效的西元日期（YYYY-MM-DD）") from exc
+                raise ValueError(f"{date_label}須為有效的西元日期（YYYY-MM-DD）") from exc
             # 12-01 防呆：證照不會在未來才製發，也不會早於 2000 年（辨識讀錯年份時擋下來）
-            input_guard.check(issue_date, "製發日期", allow_future=False)
+            input_guard.check(issue_date, date_label, allow_future=False)
+            # 12-28 大測試 S-07：手動登錄同名、同級別、同發證單位、同日期的證照不重複建
+            if manual and _credential_already_recorded(user, credential_name, item.get("level"),
+                                                       item.get("issuing_organization"), issue_date,
+                                                       except_document_id=document.id):
+                raise ValueError(DUPLICATE_CREDENTIAL_MESSAGE)
             credential_rows.append(CredentialRecord(
                 student_id=user.id,
                 source_document_id=document.id,
@@ -2229,6 +2303,7 @@ def learning_profile_document_confirm(document_id):
         db.session.commit()
     except (TypeError, ValueError) as exc:
         db.session.rollback()
+        g.confirm_error = str(exc)  # 手動登錄同頁送出時，上傳入口拿這句話回原表單顯示
         return render_template("student_input_error.html", message=str(exc), back_url=url_for("student.learning_profile_document_review", document_id=document.id)), 400
     # 確認已提交；同步失敗只回復同步本身，不影響確認結果
     sync_after_commit(user)
@@ -2269,9 +2344,17 @@ def _title_from_url(url):
     return (segments[-1] if segments else parts.netloc or "")[:150]
 
 
+_CONTROL_CHARS = re.compile("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ufffe\\uffff]")
+
+
+def _strip_control(text):
+    """12-28 大測試 S-02：拿掉貼上文字夾帶的控制字元（換行、定位留著）；留著的話匯出 Word 會整份失敗。"""
+    return _CONTROL_CHARS.sub("", text or "")
+
+
 def _record_form_values(user):
     """讀取並檢查活動／競賽／服務學習／幹部經歷的表單；有錯時丟出 ValueError。"""
-    title = request.form.get("title", "").strip()
+    title = _strip_control(request.form.get("title", "")).strip()
     category = request.form.get("category", "").strip()
     if not title and category in PROJECT_LIKE:
         # 12-02 使用者：專題只貼作品網址也能存，名稱先用網址推，小助手分析後再填
@@ -2296,7 +2379,7 @@ def _record_form_values(user):
     student_rules.check_record_year(user, school_year)
     story = {}
     for key, label, limit in STORY_FIELDS:
-        value = request.form.get(key, "").strip()
+        value = _strip_control(request.form.get(key, "")).strip()
         if len(value) > limit:
             raise ValueError(f"{label}最多 {limit} 字")
         story[key] = value or None
@@ -2304,7 +2387,7 @@ def _record_form_values(user):
         tags = [tag for tag in re.split(r"[、,，;；/\s]+", story["domain_tags"]) if tag]
         story["domain_tags"] = "、".join(dict.fromkeys(tags))[:200] or None
     # 12-22 賴皮玩法測試：說明欄以前沒有字數上限，塞 200 萬字會讓經歷清單變成 6 MB
-    description = request.form.get("description", "").strip()
+    description = _strip_control(request.form.get("description", "")).strip()
     if len(description) > DESCRIPTION_LIMIT:
         raise ValueError(f"內容最多 {DESCRIPTION_LIMIT} 字，請寫短一點")
     return {
@@ -3124,8 +3207,9 @@ def _owned_evidence_or_404(evidence_id):
     if not evidence or evidence.deleted_at:
         abort(404)
     owned_portfolio(evidence.portfolio_id, get_current_user())
-    if evidence.external_url:
-        return redirect(evidence.external_url)
+    # 12-28 大測試 S-01：連結型佐證沒有檔案可下載，回 404（以前回轉址物件，呼叫端當成佐證用就 500）
+    if evidence.external_url or not evidence.file_path:
+        abort(404)
     if not storage_service.exists(evidence.file_path):
         abort(404)
     return evidence

@@ -117,7 +117,7 @@
             <tr>
               <td>{{ item.title }}{% if item.source_url and item.link_status == "broken" %} <span class="tag tag--warn">連結失效</span>{% endif %}</td>
               <td>{{ audience(item) }}</td>
-              <td>{% if item.is_published %}<span class="tag tag--ok">上架中</span>{% else %}<span class="tag tag--warn">已下架</span>{% endif %}</td>
+              <td>{% if item.is_published %}<span class="tag tag--ok">上架中</span>{% elif not item.approved_at %}<span class="tag tag--warn">待核准</span>{% else %}<span class="tag tag--warn">已下架</span>{% endif %}</td>
               <td class="small">{% if version %}第 {{ version.version_no }} 版 · {{ version.created_at|taipei_time("%Y-%m-%d") }}{% else %}—{% endif %}</td>
               <td><a class="button button--small" href="{{ url_for('forms.staff_detail', item_id=item.id) }}">管理</a></td>
             </tr>

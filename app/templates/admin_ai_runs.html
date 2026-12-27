@@ -149,13 +149,17 @@
 
   <section class="work-panel mb-1" data-cost aria-labelledby="cost-title" data-tour="這是粗估的 AI 費用，不是帳單，用來看大概會花多少。" data-tour-order="2">
     <details class="ap-fold"><summary><h2 id="cost-title">估計費用（估算，不是帳單）</h2></summary>
-    <p class="small muted">系統沒有記錄實際用了多少 token，下面是「執行次數 × 每次平均 token 的假設值 × 單價」推出來的粗估，只能看趨勢與比例。</p>
-    <p class="insight-head"><span class="insight-head__num">約 {{ "%.4f"|format(totals.cost_usd) }}</span><span class="insight-head__unit">USD（區間內，{{ totals.costed }} 次會花到 AI 費用）</span></p>
+    {# 12-28 大測試 A-11：token、USD 是術語。token 第一次出現就用白話解釋；金額加「約合新臺幣」。
+       匯率是固定的參考值（不是即時匯率），要改就改下面這個數字。 #}
+    {% set usd_twd = 32 %}
+    <p class="small muted" data-token-note>AI 是照「token」收費的：token 是 AI 計費用的字數單位，一個中文字大約算 1 到 2 個 token。系統沒有記錄實際用了多少 token，下面是「執行次數 × 每次平均 token 的假設值 × 單價」推出來的粗估，只能看趨勢與比例。</p>
+    <p class="insight-head"><span class="insight-head__num">約 {{ "%.4f"|format(totals.cost_usd) }}</span><span class="insight-head__unit">美元（USD），約合新臺幣 <span data-cost-twd>{{ "%.2f"|format(totals.cost_usd * usd_twd) }}</span> 元（區間內，{{ totals.costed }} 次會花到 AI 費用）</span></p>
+    <p class="small muted">新臺幣用固定匯率 1 美元＝{{ usd_twd }} 元換算，只供參考，不是即時匯率。</p>
     <div class="table-wrap"><table class="data-table">
-      <thead><tr><th>功能</th><th>計費次數</th><th>假設每次 token（輸入／輸出）</th><th>估計費用</th></tr></thead>
+      <thead><tr><th>功能</th><th>計費次數</th><th>假設每次用量（token，輸入／輸出）</th><th>估計費用</th></tr></thead>
       <tbody>{% for s in sections %}<tr>
         <td data-label="功能">{{ s.title }}</td><td data-label="計費次數">{{ s.costed }}</td>
-        <td data-label="假設每次 token">{{ "{:,}".format(assumptions.tokens[s.key][0]) }}／{{ "{:,}".format(assumptions.tokens[s.key][1]) }}</td>
+        <td data-label="假設每次用量（token）">{{ "{:,}".format(assumptions.tokens[s.key][0]) }}／{{ "{:,}".format(assumptions.tokens[s.key][1]) }}</td>
         <td data-label="估計費用">{% if s.key == "transcript" and not s.costed %}本機辨識，不計費{% else %}{{ "%.4f"|format(s.cost_usd) }} USD{% endif %}</td></tr>{% endfor %}</tbody>
     </table></div>
     <h3 class="sub-title">依模型估算（實際用到哪個模型就按它的單價）</h3>
@@ -182,7 +186,7 @@
         {% for w in demo_what_if %}<li data-demo-row data-per-student="{{ '%.6f'|format(w.per_student) }}" data-fixed="{{ '%.6f'|format(w.fixed) }}" data-local="{{ 1 if w.local else 0 }}">
           <div class="whatif__name">{{ w.label }}<small class="muted mono">{{ w.model }}</small></div>
           <div class="whatif__bar" role="img" aria-label="{{ w.label }} 示範試算"><span data-demo-bar></span></div>
-          <div class="whatif__cost"><span><span data-demo-total>{{ '%.2f'|format(w.total) }}</span> USD／年</span>{% if w.local %}<small class="muted">本機，不計費</small>{% endif %}<span class="tag tag--ok" data-demo-cheapest hidden>雲端最省</span></div></li>{% endfor %}
+          <div class="whatif__cost"><span><span data-demo-total>{{ '%.2f'|format(w.total) }}</span> 美元／年</span><small class="muted">約新臺幣 <span data-demo-twd>{{ '{:,.0f}'.format(w.total * usd_twd) }}</span> 元</small>{% if w.local %}<small class="muted">本機，不計費</small>{% endif %}<span class="tag tag--ok" data-demo-cheapest hidden>雲端最省</span></div></li>{% endfor %}
       </ul>
     </div>
     <script>
@@ -199,6 +203,7 @@
           var low = Math.min.apply(null, cloud);
           rows.forEach(function (r, i) {
             r.querySelector("[data-demo-total]").textContent = totals[i].toFixed(2);
+            r.querySelector("[data-demo-twd]").textContent = Math.round(totals[i] * {{ usd_twd }}).toLocaleString("en-US");
             r.querySelector("[data-demo-bar]").style.width = (100 * totals[i] / peak).toFixed(1) + "%";
             r.querySelector("[data-demo-cheapest]").hidden = !(r.dataset.local !== "1" && totals[i] === low);
           });
@@ -214,10 +219,10 @@
       {% for w in what_if %}<li data-what-if-model="{{ w.provider }}"{% if w.cheapest %} data-cheapest{% endif %}>
         <div class="whatif__name">{{ w.label }}<small class="muted mono">{{ w.model }}</small></div>
         <div class="whatif__bar" role="img" aria-label="{{ w.label }} 約 {{ '%.4f'|format(w.cost_usd) }} 美元"><span style="width: {{ w.share }}%"></span></div>
-        <div class="whatif__cost">{% if w.cost_usd == 0 %}0{% else %}{{ "%.4f"|format(w.cost_usd) }}{% endif %} USD{% if w.cheapest %} <span class="tag tag--ok">最省</span>{% endif %}</div></li>{% endfor %}
+        <div class="whatif__cost">{% if w.cost_usd == 0 %}0{% else %}{{ "%.4f"|format(w.cost_usd) }}{% endif %} 美元{% if w.cost_usd %}<br><small class="muted">約新臺幣 {{ "%.2f"|format(w.cost_usd * usd_twd) }} 元</small>{% endif %}{% if w.cheapest %} <span class="tag tag--ok">最省</span>{% endif %}</div></li>{% endfor %}
     </ul>
     {% endif %}
-    <p class="small muted">單價都是假設值（輸入／輸出，每百萬 token）：Gemini 預設 {{ assumptions.price_in }}／{{ assumptions.price_out }}，其他 AI 也各有一組假設單價；要換成學校實際簽的方案，請系統維護人員改設定。本機辨識（OCR、本機小模型）不計費；簡章擷取只算成功的次數。</p>
+    <p class="small muted">單價都是假設值（輸入／輸出，每百萬 token，單位美元）：Gemini 預設 {{ assumptions.price_in }}／{{ assumptions.price_out }}，其他 AI 也各有一組假設單價；要換成學校實際簽的方案，請系統維護人員改設定。本機辨識（OCR、本機小模型）不計費；簡章擷取只算成功的次數。</p>
     </details>
   </section>
 

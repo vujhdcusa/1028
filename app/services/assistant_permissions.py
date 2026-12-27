@@ -43,6 +43,7 @@ PERMISSIONS = [
      "off_effect": "科助不能自己更新官網表單或檢查連結，表單可能比官網舊，失效連結要等主任發現。"},
 ]
 KEYS = [item["key"] for item in PERMISSIONS]
+DENIED_TEXT = "這一項主任沒有開給你，要用請找主任。"
 
 
 def _row(key):
@@ -79,7 +80,18 @@ def allowed(user, key):
 def require(user, key):
     """後端強制檢查：沒有權限就 403（不能只靠藏按鈕）。"""
     if not allowed(user, key):
-        abort(403)
+        deny(user, key)
+
+
+# 讀寫的資料表：系統設定
+def deny(user, key):
+    """一律 403。科辦帳號是因為主任把這個開關關掉才被擋的，錯誤頁寫明「找主任」（12-28 大測試 F-03：
+    原本寫「請洽系統管理員」，但開關是主任管的，管理員處理不了）。其他原因照舊顯示通用說明。"""
+    if staff_roles.is_staff(user) and not staff_roles.is_chief(user):
+        row = _row(key)
+        if row and row.value == "0":
+            abort(403, description=DENIED_TEXT)
+    abort(403)
 
 
 # 讀寫的資料表：操作稽核紀錄、系統設定

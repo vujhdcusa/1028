@@ -26,6 +26,8 @@
   {# 12-28 驗收後補：有篩年級、班級或入學年度時，人數只是篩出來的那一群，不能寫「全科」，改寫「這個範圍」；沒篩選（含首頁）照定案寫「全科」 #}
   {% set scope_word = "這個範圍" if (scope.grade or scope.class_name or scope.cohort) else "全科" %}
   <p class="mchart__say" data-meeting-say>{{ scope_word }} {{ total.students }} 人，其中 <b class="mchart__big" data-meeting-alerts>{{ total.alerts }}</b> 人有預警{% if can_list and total.alerts %}<a class="mchart__list" href="{{ url_for('staff.meeting_list', metric='alert', group='', group_by=data.group_by, grade=scope.grade, class_name=scope.class_name, cohort=scope.cohort) }}" data-meeting-alert-list>看名單</a>{% endif %}</p>
+  {# 12-28 大測試 F-14：按班級有 12 組，1280 寬右邊幾班被切掉又沒有提示；組數多時加一行字 #}
+  {% if rows|length > 8 %}<p class="small muted" data-heat-swipe data-no-tip style="margin: 0 0 .4rem;">共 {{ rows|length }} 組，表格比較寬，可以左右滑動看右邊的組別。</p>{% endif %}
   {# 組數多（按班級、按入學年度）時只有這個框橫向捲動，頁面本身不捲；data-no-stack：手機上不要被共用程式改成一列一張卡 #}
   <div class="mchart__scroll" data-no-stack role="region" aria-label="各組預警與證照取得人數，組數多時可以左右捲動" tabindex="0">
     <table class="mchart__heat" data-meeting-heat>

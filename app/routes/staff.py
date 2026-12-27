@@ -79,7 +79,7 @@ def _student_viewer_or_403():
         return user
     if staff_roles.is_assistant(user) and assistant_permissions.allowed(user, "student_view"):
         return user
-    abort(403)
+    assistant_permissions.deny(user, "student_view")
 
 
 # ┌ 導師班級
@@ -106,8 +106,12 @@ def classes():
     error = None
     if request.method == "POST":
         try:
-            class_assignment_service.add(user, request.form.get("teacher_id", type=int),
-                                         request.form.get("class_name"), request.form.get("school_year", type=int))
+            advisor = class_assignment_service.add(user, request.form.get("teacher_id", type=int),
+                                                   request.form.get("class_name"), request.form.get("school_year", type=int))
+            # 12-28 大測試 F-10：新增成功原本沒有任何提示，要自己往下找清單
+            from app.models import User
+            teacher = db.session.get(User, advisor.teacher_id)
+            flash(f"已指派 {teacher.display_name if teacher else '這位導師'} 負責「{advisor.class_name}」。")
             # 處理完跳到「導師班級」（F-18）
             return redirect(url_for("staff.classes"))
         except class_assignment_service.AssignmentError as exc:
@@ -162,7 +166,16 @@ def class_delete(advisor_id):
     from app.routes.main import get_current_user  # noqa: F401
     from app.services import class_assignment_service
     user = _chief_or_403()
+    # 12-28 大測試 F-10：移除成功、或這筆早就不在了，原本都沒有提示
+    from app.models import ClassAdvisor, User
+    advisor = db.session.get(ClassAdvisor, advisor_id)
+    if advisor is None:
+        flash("這筆指派已經不在了（可能剛剛已經移除），清單是最新的。", "warning")
+        return redirect(url_for("staff.classes"))
+    teacher = db.session.get(User, advisor.teacher_id)
+    note = f"已移除 {teacher.display_name if teacher else '這位導師'} 的「{advisor.class_name}」指派。"
     class_assignment_service.remove(user, advisor_id)
+    flash(note)
     # 處理完跳到「導師班級」（F-18）
     return redirect(url_for("staff.classes"))
 

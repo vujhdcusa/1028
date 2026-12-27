@@ -19,7 +19,7 @@
 {% block content %}
 <section class="work-shell work-shell--wide" data-work-role="admin" data-system-overview>
   <header class="work-heading" data-tour="先看今天有幾件事要處理；第一次來先點標題旁的「?」。" data-tour-order="1">
-    <div><h1>系統總覽</h1><p class="ov-role" data-role-line data-no-tip>管理員：顧系統，帳號、年度資料、使用狀況</p><p>{% if todo_total %}今天有 {{ todo_total }} 類事情要處理，點數字卡直接到處理頁。{% else %}目前沒有待處理的事項。{% endif %}</p></div>
+    <div><h1>系統總覽</h1><p class="ov-role" data-role-line data-no-tip>管理員：顧系統，帳號、年度資料、使用狀況</p><p>{% if todo_total %}今天有 {{ todo_total }} 類事情要處理，點數字卡直接到處理頁。數字上千的是長期累積的，可以分批做，不用今天做完。{% else %}目前沒有待處理的事項。{% endif %}</p></div>
     <span class="queue-badge{% if todo_total %} queue-badge--strong{% endif %}">{{ todo_total }} 類待處理</span>
   </header>
 

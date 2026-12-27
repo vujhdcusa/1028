@@ -6,6 +6,7 @@
 """
 from collections import defaultdict
 from datetime import date
+import re
 from io import BytesIO
 
 from docx import Document
@@ -16,6 +17,12 @@ from app.services.journey_service import (CATEGORY_LABELS, EXPERIENCE_CATEGORIES
                                          grade_for)
 
 UNSORTED = "未分年級"
+# 12-28 大測試 S-02：Word 不收控制字元（換行、定位除外）；舊資料裡有的話先拿掉，免得整份匯出失敗
+_CONTROL_CHARS = re.compile("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ufffe\\uffff]")
+
+
+def _clean(text):
+    return _CONTROL_CHARS.sub("", str(text or ""))
 
 
 def _grade_label(grade):
@@ -38,7 +45,7 @@ def build(student, today=None):
     admission = profile.admission_year if profile else None
     document = Document()
     _set_font(document)
-    document.add_heading(f"{student.display_name} 的五年學習歷程", level=0)
+    document.add_heading(f"{_clean(student.display_name)} 的五年學習歷程", level=0)
     info = [f"學號：{profile.student_no}" if profile else "",
             f"班級：{profile.class_name}" if profile and profile.class_name else "",
             f"入學學年度：{admission}" if admission else "",
@@ -67,9 +74,9 @@ def build(student, today=None):
         for course in rows:
             cells = table.add_row().cells
             cells[0].text = str(course.semester or "")
-            cells[1].text = course.course_name
+            cells[1].text = _clean(course.course_name)
             cells[2].text = "" if course.credits is None else str(course.credits)
-            cells[3].text = str(course.score) if course.score is not None else (course.status_mark or "")
+            cells[3].text = str(course.score) if course.score is not None else _clean(course.status_mark)
 
     document.add_heading("二、證照", level=1)
     credentials = (CredentialRecord.query.filter_by(student_id=student.id, confirmation_status="confirmed")
@@ -80,7 +87,7 @@ def build(student, today=None):
         year = academic_year_of(credential.issue_date) if credential.issue_date else None
         parts = [credential.credential_name, credential.level or "",
                  credential.issue_date.isoformat() if credential.issue_date else "", _grade_label(grade_for(year, admission))]
-        document.add_paragraph("　".join(part for part in parts if part), style="List Bullet")
+        document.add_paragraph(_clean("　".join(part for part in parts if part)), style="List Bullet")
 
     document.add_heading("三、經歷", level=1)
     records = Portfolio.active().filter_by(student_id=student.id).order_by(Portfolio.school_year, Portfolio.id).all()
@@ -94,11 +101,11 @@ def build(student, today=None):
         document.add_heading(CATEGORY_LABELS[category], level=2)
         for record in items:
             grade = _grade_label(grade_for(record.school_year, admission))
-            document.add_paragraph(f"{record.title}（{grade}）", style="List Bullet")
+            document.add_paragraph(f"{_clean(record.title)}（{grade}）", style="List Bullet")
             for label, value in (("內容", record.description), ("我負責的部分", record.role),
                                  ("成果", record.achievement), ("學到什麼", record.learned)):
                 if value:
-                    document.add_paragraph(f"{label}：{value}")
+                    document.add_paragraph(f"{label}：{_clean(value)}")
 
     stream = BytesIO()
     document.save(stream)

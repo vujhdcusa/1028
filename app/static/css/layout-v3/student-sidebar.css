@@ -643,7 +643,8 @@ html[data-layout="v3"][data-perf-saver="on"] .v3-files::before { animation: none
   html[data-layout="v3"] .v3-tab-ind {
     background: var(--ink, #2b2622) !important; box-shadow: 0 4px 12px rgba(0, 0, 0, .22) !important;
   }
-  html[data-layout="v3"] .v3-tab { color: color-mix(in srgb, var(--ink, #2b2622) 55%, transparent); transition: color .25s; }
+  /* 12-28 大測試 E-09：沒選到的分頁原本 55%，疊在半透明底上太淡；提高到 78%（選中的仍是深色實心膠囊，分得出來） */
+  html[data-layout="v3"] .v3-tab { color: color-mix(in srgb, var(--ink, #2b2622) 78%, transparent); transition: color .25s; }
   html[data-layout="v3"] .v3-tab.is-on { color: var(--card, #fff) !important; }
   html[data-layout="v3"] .v3-tab.is-on .sicon { stroke-width: 2.2; }
   html[data-layout="v3"] .v3-tab:active { transform: scale(.92); transition: transform .1s; }
@@ -934,7 +935,8 @@ html[data-layout="v3"] body { display: flow-root; }
 @media (max-width: 720px) {
   [data-layout="v3"] .v3-tab { flex-direction: column; gap: 1px; }
   [data-layout="v3"] .v3-tab .sicon { width: 19px; height: 19px; }
-  [data-layout="v3"] .v3-tab__text { display: block; font-size: 11px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
+  /* 12-28 大測試 E-09：字 11px 太小，改 12.5px（列高 40px，圖示 19px 加字約 34px，放得下） */
+  [data-layout="v3"] .v3-tab__text { display: block; font-size: 12.5px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
 }
 
 /* 12-01：帳號選單打開時先藏起右下角「我的檔案」浮動鈕，不然會疊在選單最下面的「登出」上 */

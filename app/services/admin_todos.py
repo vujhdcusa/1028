@@ -75,6 +75,13 @@ def _feedback_unhandled():
     return unhandled_count()
 
 
+def _candidate_years():
+    """候選校系是哪幾個學年度的（12-28 大測試 A-06：大數字要看得出是哪一年的）；沒有候選時回空字串。"""
+    years = sorted(value for (value,) in db.session.query(AdmissionProgram.admission_year)
+                   .filter_by(status="candidate").distinct())
+    return "、".join(str(value) for value in years) + " 學年度" if years else ""
+
+
 # 讀寫的資料表：報考資格規則、招生規則版本、招生規則項目、招生時程、AI 代理工作、操作稽核紀錄、導師班級關係、課程規劃版本……
 # 功能 A-36｜共用程式
 def admin_todos():
@@ -90,11 +97,12 @@ def admin_todos():
     todos = [
         {"key": "candidate-programs", "label": "候選校系待核准",
          "count": AdmissionProgram.query.filter_by(status="candidate").count(),
-         "hint": "系統自動整理或手動建立的校系，核准後學生才看得到",
+         "hint": (f"{_candidate_years()}系統自動整理回來或手動建立的校系，核准後學生才看得到；"
+                  "這是長期累積的數量，不用今天做完，可以分批核准"),
          "why": "一個校系算一筆，一所學校有很多系、每個招生類別又各算一筆，所以常常上千筆。"
                 "系統自動整理回來的先放「候選」，對過官方簡章才核准（在處理頁搜尋到只剩一所學校時，可以整所一次核准）；"
                 "沒核准的，學生和老師都查不到這個校系。",
-         "href": url_for("admin.programs")},
+         "href": url_for("admin.programs", status="candidate")},
         {"key": "candidate-schedules", "label": "候選招生日程待核准", "count": schedule_groups,
          "hint": "以「一個管道、一個學年度」為一組，對照原文後核准或退回",
          "href": url_for("admin.agent_home") + "#candidate-schedules"},
@@ -104,12 +112,12 @@ def admin_todos():
         {"key": "failed-sources", "label": "資料來源檢查失敗", "count": len(failed_source_ids()),
          "hint": "最近一次抓取失敗，網址可能失效，請更新或改用上傳", "href": url_for("admin.agent_home") + "#public-sources"},
         {"key": "pending-mapping", "label": "資料分類待核對", "count": pending_mapping,
-         "hint": "簡章評分項目、報考資格還沒確認對應到哪一類資料",
+         "hint": "簡章評分項目、報考資格還沒確認對應到哪一類資料；這是長期累積的數量，不用今天做完，可以分批核對",
          "why": "每個校系有好幾個評分項目和報考資格條件，一條算一筆，所以比校系數多很多。"
                 "系統自動整理時先照名稱猜它對應學生的哪一類資料（證照、成績、自傳…），等人核對。"
                 "沒核對的：評分項目學生仍看得到，但會註明「依簡章名稱推論」；"
                 "報考資格那一條不會判定符合，只顯示「資格規則尚未完成確認」。",
-         "href": url_for("admin.programs")},
+         "href": url_for("admin.programs", status="pending")},
         {"key": "curriculum", "label": "修業科目表待確認", "count": _curriculum_pending(),
          "hint": "系統自動從資管科網頁抓到新版本，或抓到的內容檢查不通過；確認後畢業門檻才會使用",
          "href": url_for("admin.curriculum_home")},

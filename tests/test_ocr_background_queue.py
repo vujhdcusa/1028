@@ -29,8 +29,8 @@ def login(client, username="student_demo"):
     client.post("/login", data={"username": username, "password": "pw"})
 
 
-def upload(client, next_path=None):
-    data = {"document_type": "transcript", "file": (io.BytesIO(b"%PDF-1.4 synthetic transcript"), "synthetic_transcript.pdf")}
+def upload(client, next_path=None, content=b"%PDF-1.4 synthetic transcript"):
+    data = {"document_type": "transcript", "file": (io.BytesIO(content), "synthetic_transcript.pdf")}
     if next_path:
         data["next"] = next_path
     return client.post("/student/learning-profile/documents", data=data, content_type="multipart/form-data")
@@ -204,7 +204,8 @@ def test_server_restart_marks_unfinished_jobs_failed(tmp_path):
     client = app.test_client()
     login(client)
     upload(client)
-    upload(client)
+    # 12-28 大測試 S-07：同一份檔還在排隊時不再收第二份，第二份改用不同內容
+    upload(client, content=b"%PDF-1.4 synthetic transcript second file")
     with app.app_context():
         first, second = SourceDocument.query.order_by(SourceDocument.id).all()
         second.status = "processing"

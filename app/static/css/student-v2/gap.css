@@ -205,6 +205,8 @@ html[data-theme="dark"] .g2gap .sheet--ink .button--accent { background: var(--a
 .g2gap .gap-forms { display: grid; gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
 .g2gap .gap-forms li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
 .g2gap .gap-forms li > :last-child { margin-left: auto; }
+/* 12-28 走查 S-03：檔名很長又沒有空白時會把整頁撐寬；讓連結可以縮、長字可以斷行 */
+.g2gap .gap-forms li > a:not(.button) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .g2gap .gap-take { display: grid; gap: 12px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }
 .g2gap .gap-take h2 { margin: 0; font-size: 1.125rem; }
 .g2gap .gap-finish-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

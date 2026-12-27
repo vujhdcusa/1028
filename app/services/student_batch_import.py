@@ -160,6 +160,12 @@ def _row_problems(row, seen_numbers, taken_numbers, taken_emails):
             problems.append(f"學校信箱須為 {SCHOOL_DOMAIN}，@ 前面只能打英文字母、數字和 . _ -")  # 12-02：以前中文也收
         elif email in taken_emails:
             problems.append("此學校信箱已綁定其他帳號")
+        else:
+            # 12-28 大測試 A-09：「學號@學校網域」是那個學號的人的信箱；有些既有帳號沒把它存進信箱欄，
+            # 以前可以把別人的學號信箱登記到新帳號上（Google 登入是用信箱比對帳號）。
+            owner = email[:-len(SCHOOL_DOMAIN)]
+            if owner != number.lower() and (owner in taken_numbers or owner in seen_numbers or STUDENT_NO.fullmatch(owner)):
+                problems.append("這個信箱是別的學號的學校信箱，不能登記在這位學生身上")
     return problems
 
 

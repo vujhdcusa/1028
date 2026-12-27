@@ -105,8 +105,13 @@ def test_upload_keeps_every_version_and_stays_with_its_program(tmp_path):
     for data, name in ((FAKE_DOCX, "我的備審.docx"), (FAKE_DOCX, "我的備審.docx"), (OLD_DOC, "舊版備審.doc")):
         location = _post(student, first, data, name).headers["Location"]
         assert "uploaded=ok" in location and location.endswith("#package-upload")
+        with app.app_context():   # 12-28 大測試 S-05：1 分鐘內重複送同一份只留一筆，所以把剛存的往前挪，當成隔了一陣子才再傳
+            from datetime import timedelta
+            for row in LearningProfileOutput.query.all():
+                row.created_at = row.created_at - timedelta(seconds=61)
+            db.session.commit()
     rows = _rows(app)
-    assert len(rows) == 3                                               # 同一個檔傳兩次也各存一筆，舊的不覆蓋
+    assert len(rows) == 3                                               # 同一個檔隔一陣子再傳也各存一筆，舊的不覆蓋
     assert all(content["program_id"] == first for _, content in rows)
     assert len({content["stored"] for _, content in rows}) == 3
     folder = tmp_path / "package-uploads" / str(student_id)

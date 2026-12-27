@@ -44,7 +44,7 @@
       if (!detail || !toggle) return;
       detail.hidden = !open;
       toggle.setAttribute("aria-expanded", String(open));
-      toggle.textContent = open ? "收合" : "展開";
+      toggle.textContent = open ? "收合" : "摘要";
       state.open = (state.open || []).filter(function (x) { return x !== id; });
       if (open) state.open.push(id);
       save(state);

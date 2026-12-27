@@ -6,5 +6,7 @@
 .today-todo a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: .5rem 1rem;
   border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--sheet); color: var(--ink); font-weight: 700; text-decoration: none; }
 .today-todo a:hover { background: var(--accent-soft); }
+/* 12-28：第一條是最該先做的，用粗框和淡底和其他條分開（不靠顏色以外的東西也看得出來：框比較粗） */
+.today-todo li:first-child a { border: 2px solid var(--accent); border-left-width: 6px; background: var(--accent-soft); }
 /* 點「其他 N 件」「需要關心」跳下去時，不要被固定的頁首蓋住 */
 #today-more, #attention { scroll-margin-top: 88px; }

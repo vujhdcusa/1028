@@ -25,6 +25,14 @@ def _home(user, **values):
     return url_for("term_review.teacher_page" if user.role == "teacher" else "term_review.chief_page", **values)
 
 
+def _current_draft(user):
+    """同範圍、本學期最新的一份草稿；沒有就回傳 None（12-28 走查 T-08：連按產生不要再多出一模一樣的草稿）。"""
+    scope = service.scope_for(user)
+    label = service.term_label(service.check.check_today())
+    return (TermReview.query.filter_by(scope_key=scope["key"], term_label=label)
+            .order_by(TermReview.created_at.desc(), TermReview.id.desc()).first())
+
+
 def _page(user):
     reviews = service.reviews_for(user)
     selected = None
@@ -35,7 +43,7 @@ def _page(user):
     scope = service.scope_for(user)
     return render_template("term_review.html", user=user, scope=scope, review=selected, history=reviews,
                            owners=service.owner_choices(user), labels=service.LABELS, tw=service.tw_time,
-                           min_ai=service.MIN_AI_GROUP,
+                           min_ai=service.MIN_AI_GROUP, current_draft=_current_draft(user),
                            generate_url=url_for("term_review.teacher_generate" if user.role == "teacher"
                                                 else "term_review.chief_generate"),
                            nav_active="學期回顧")
@@ -85,6 +93,11 @@ def chief_page():
 
 def _generate():
     user = _viewer()
+    # 12-28 走查 T-08：本學期已經有草稿時，直接打開那一份；頁面上按「重新產生」（先問過）才真的再產生一份
+    existing = _current_draft(user)
+    if existing and request.form.get("regenerate") != "1":
+        flash("本學期已經有回顧草稿，已打開現有那一份。要用最新數字重做，請按「重新產生本學期回顧草稿」。")
+        return redirect(_home(user, id=existing.id))
     review = service.generate(user)
     flash("已產生學期回顧草稿（規則產生）。" if review.mode == "rule" else "已產生學期回顧草稿（AI 輔助）。")
     return redirect(_home(user, id=review.id))

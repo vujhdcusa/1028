@@ -77,6 +77,15 @@
 
   function say(text) { msg.textContent = text || ""; msg.hidden = !text; }
 
+  // 12-28 R-01：伺服器回的不是 JSON（例如檔案太大時回的是整頁 HTML）→ 給一句白話，不把瀏覽器的英文錯誤印給使用者
+  var UNREADABLE = "這個檔案讀不出來，請換一個檔案，或按「用原圖」照原檔上傳。";
+  function plain(text) { var error = new Error(text); error.plain = true; return error; }
+  function readJson(response) {
+    return response.json().catch(function () {
+      throw plain(response.status === 413 ? "這個檔案太大，超過上限。請按「用原圖」關掉這個視窗，再換一個小一點的檔案。" : UNREADABLE);
+    });
+  }
+
   // 把轉向、翻面後的整頁畫到一張畫布上（輸出也用同一個函式）
   function render(target, scale, page) {
     var img = page.img, side = page.turn % 180 !== 0;
@@ -210,10 +219,10 @@
     busy = true; applyBtn.disabled = true;
     say("正在讀取 PDF 的每一頁…");
     post("/upload/pdf-pages", file, null, pending.input).then(function (response) {
-      return response.json().then(function (body) { return { ok: response.ok, body: body }; });
+      return readJson(response).then(function (body) { return { ok: response.ok, body: body || {} }; });
     }).then(function (result) {
       if (!result.ok || !result.body.pages || !result.body.pages.length) {
-        throw new Error((result.body && result.body.error) || "讀不到這份 PDF。");
+        throw plain((result.body && result.body.error) || "讀不到這份 PDF。");
       }
       return Promise.all(result.body.pages.map(function (page) {
         return new Promise(function (resolve, reject) {
@@ -230,7 +239,8 @@
     }).catch(function (error) {
       busy = false; applyBtn.disabled = true;
       // 不能在上傳前調整：照原檔上傳（確認頁仍可轉向），說清楚原因
-      say((error && error.message ? error.message : "讀不到這份 PDF。") + "這份會照原檔上傳；上傳後在確認頁還可以轉向。請按「用原圖」繼續。");
+      // 只顯示我們自己寫的白話（error.plain）；其他錯誤（連線中斷、預覽圖載不出來）一律用固定的一句
+      say(error && error.plain ? (/用原圖/.test(error.message) ? error.message : error.message + "這份會照原檔上傳；上傳後在確認頁還可以轉向。請按「用原圖」繼續。") : UNREADABLE);
     });
   }
 
@@ -245,7 +255,7 @@
       busy = true; applyBtn.disabled = true; say("正在產生調整後的 PDF…");
       var edits = state.pages.map(function (page) { return { turn: page.turn, crop: page.crop }; });
       post("/upload/pdf-apply", file, { edits: JSON.stringify(edits) }, job.input).then(function (response) {
-        if (!response.ok) return response.json().then(function (body) { throw new Error(body.error || "產生失敗"); });
+        if (!response.ok) return readJson(response).then(function (body) { throw plain((body && body.error) || "產生失敗"); });
         return response.blob();
       }).then(function (blob) {
         busy = false; applyBtn.disabled = false;
@@ -254,7 +264,7 @@
         job.i += 1; cleanup(); openNext();
       }).catch(function (error) {
         busy = false; applyBtn.disabled = false;
-        say((error && error.message ? error.message : "產生失敗") + "：可以再按一次「套用」，或按「用原圖」照原檔上傳。");
+        say(error && error.plain ? (/用原圖/.test(error.message) ? error.message : error.message + "：可以再按一次「套用」，或按「用原圖」照原檔上傳。") : UNREADABLE);
       });
       return;
     }
@@ -311,6 +321,9 @@
     // 上傳框的圖片有自己的轉向工具：只接手 PDF；其他欄位圖片和 PDF 都接手
     var wanted = files.filter(function (file) { return isPdf(file) || (!inDropzone && isImage(file)); });
     if (!wanted.length) return;
+    // 12-28 R-01：超過這個上傳框的上限（data-max-bytes）就不開調整視窗，讓上傳框自己的「超過上限」提示在選檔當下出現
+    var zone = input.closest(".dropzone"), limit = zone ? Number(zone.getAttribute("data-max-bytes")) : 0;
+    if (limit && files.some(function (file) { return file.size > limit; })) return;
     event.stopImmediatePropagation();
     if (!dialog) build();
     if (pending) skipRest();

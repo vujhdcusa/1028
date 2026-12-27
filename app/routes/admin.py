@@ -524,7 +524,18 @@ def create_student_account():
     if problems:
         session["student_create_result"] = {"error": "、".join(problems), "form": row}
         return redirect(url_for("admin.accounts") + "#student-create")
-    batch.create_students(get_current_user(), [row])
+    # 12-28 大測試 A-03：同一份表單連送（連點、網路慢重按）時，兩次都通過上面的檢查，第二次寫入撞到學號唯一鍵變成 500。
+    # 撞到就照「學號已經有帳號」回錯誤訊息；沒有建立成功時也不往下走（往下會重設既有帳號的密碼）。
+    from sqlalchemy.exc import IntegrityError
+    try:
+        created = batch.create_students(get_current_user(), [row])[0]
+    except IntegrityError:
+        db.session.rollback()
+        created = 0
+    if not created:
+        db.session.rollback()
+        session["student_create_result"] = {"error": "這個學號已經有帳號了", "form": row}
+        return redirect(url_for("admin.accounts") + "#student-create")
     account = User.query.filter_by(username=row["學號"]).one()
     password = _temporary_password(account)
     account.set_password(password)
@@ -1203,16 +1214,34 @@ def programs():
         AdmissionProgram.status, AdmissionProgram.admission_year.desc(), AdmissionProgram.program_code).all()
     total, years = len(rows), sorted({row.admission_year for row in rows}, reverse=True)
     year, channel = request.args.get("year", type=int), request.args.get("channel")
+    # 12-28 大測試 A-01：總覽的待辦卡點進來要直接看到待處理的那批。status=candidate 只留候選；
+    # status=pending 只留「評分項目或報考資格還沒核對分類」的校系。沒帶 status 時和以前完全一樣。
+    status = request.args.get("status") if request.args.get("status") in ("candidate", "pending") else ""
+    if status == "candidate":
+        rows = [row for row in rows if row.status == "candidate"]
+    elif status == "pending":
+        waiting_ids = {value for (value,) in db.session.query(AdmissionRequirementItem.rule_version_id).filter_by(
+            mapping_status="pending").distinct()}
+        waiting_ids |= {value for (value,) in db.session.query(AdmissionEligibilityRule.rule_version_id).filter_by(
+            mapping_status="pending").distinct()}
+        rows = [row for row in rows if row.id in waiting_ids]
     # 2026-12-13：全部管道補齊後有一千多個校系，一次全列頁面會打不開；太多時一次只列一個學年度的一個管道
     opened = next((row for row in rows if row.id == request.args.get("open", type=int)), None)
     if opened:
         year, channel = opened.admission_year, channel_of(opened)
+    elif status and total > PROGRAMS_AT_ONCE and not year and rows:     # 有篩選時：挑待處理最多的那個學年度
+        year = max(years, key=lambda value: sum(row.admission_year == value for row in rows))
     elif total > PROGRAMS_AT_ONCE and not year:     # 最新、而且已經有一批校系的學年度（只建了一兩個的先不算）
         year = next((value for value in years if sum(row.admission_year == value for row in rows) >= 20), years[0])
     if year:
         rows = [row for row in rows if row.admission_year == year]
     if total > PROGRAMS_AT_ONCE and channel not in CHANNELS and len(rows) > PROGRAMS_AT_ONCE:
         channel = channel_of(rows[0])
+        if status:      # 有篩選時：挑待處理最多的那個管道
+            tally = {}
+            for row in rows:
+                tally[channel_of(row)] = tally.get(channel_of(row), 0) + 1
+            channel = max(tally, key=tally.get)
     if channel in CHANNELS:
         rows = [row for row in rows if channel_of(row) == channel]
     words = (request.args.get("q") or "").split()
@@ -1233,7 +1262,8 @@ def programs():
         user=get_current_user(),
         programs=rows,
         listed=listed, page=page, pages=pages, words=" ".join(words), school_waiting=waiting,
-        program_total=total, years=years, year=year, channel=channel,
+        first_no=(page - 1) * PROGRAMS_AT_ONCE + 1,
+        program_total=total, years=years, year=year, channel=channel, status=status,
         channels=[(key, row["label"]) for key, row in CHANNELS.items()],
         mappable=list(ALL_LABELS.items()),
         message=request.args.get("message"),
@@ -1297,8 +1327,17 @@ def program_toggle_status(program_id):
                          "admission_program", program.id)
     # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
+    # 12-28 大測試 A-02：以前一律跳回預設的學年度第 1 頁、沒有任何提示，看不出有沒有核准成功。
+    # 表單把原本的學年度、管道、搜尋字、頁碼、篩選帶回來，轉回同一個位置並說明結果。
+    name = f"{program.school_name} {program.department_name}"
+    message = (f"已核准 {name}，學生和老師現在查得到。" if program.status == "published"
+               else f"已把 {name} 改回候選，學生和老師現在查不到。")
+    back = {"year": request.form.get("year", type=int), "channel": (request.form.get("channel") or "")[:40] or None,
+            "q": (request.form.get("q") or "")[:60] or None, "page": request.form.get("page", type=int),
+            "status": request.form.get("status") if request.form.get("status") in ("candidate", "pending") else None}
     # 處理完跳到「二技升學校系」（A-06）
-    return redirect(url_for("admin.programs"))
+    return redirect(url_for("admin.programs", message=message, **{key: value for key, value in back.items() if value})
+                    + f"#program-{program.id}")
 
 
 # ┌ 送出動作：一次核准同一所學校、同一個管道的候選校系（屬於「二技升學校系」頁面；函式名 programs_approve_school）

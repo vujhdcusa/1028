@@ -35,6 +35,11 @@ class UploadError(ValueError):
     pass
 
 
+# 和剛剛存的那一份一模一樣（不是檔案不合格，是不用再存一次）
+class SameUploadError(UploadError):
+    pass
+
+
 def _folder(student_id, output_type=OUTPUT_TYPE):
     return (Path(current_app.config["UPLOAD_FOLDER"]).resolve() / FOLDERS.get(output_type, FOLDERS[OUTPUT_TYPE])
             / str(int(student_id)))
@@ -43,11 +48,13 @@ def _folder(student_id, output_type=OUTPUT_TYPE):
 # 讀寫的資料表：學習歷程產出
 # 功能 S-26｜共用程式
 def save(student, upload, private=False, *, output_type=OUTPUT_TYPE, accept=None, accept_text="只收 Word（.docx、.doc）或 PDF。",
-         label="實習履歷", check_owner=True, extra=None, max_bytes=None):
+         label="實習履歷", check_owner=True, extra=None, max_bytes=None, same_text=None):
     """存一份；回傳新的那一筆。檔名只留給人看，存檔用隨機名。private＝True（專五以後）：導師看不到這一份。
     12-28 起可帶種類（備審上傳用）：output_type 種類、accept 收哪些副檔名（不給＝全部）、accept_text 不收時的說明、
     label 檔名空白時的預設名稱、check_owner 要不要檢查內文有本人姓名或學號、extra 另外要記的欄位。
-    不帶這些參數時和原本的實習履歷上傳完全一樣。"""
+    不帶這些參數時和原本的實習履歷上傳完全一樣。
+    12-28 大測試 S-05：帶 same_text 時多記檔案的 SHA-256；同一位學生 1 分鐘內已經存過「檔名、內容、extra 都一樣」的一份，
+    就不再存，丟 SameUploadError(same_text)（連點兩下不會多出好幾筆一樣的）。"""
     if not upload or not upload.filename:
         raise UploadError("請選一個檔案。")
     ext = os.path.splitext(upload.filename)[1].lower()
@@ -77,12 +84,38 @@ def save(student, upload, private=False, *, output_type=OUTPUT_TYPE, accept=None
     name = os.path.basename(upload.filename.replace("\\", "/"))[:120] or f"{label}{ext}"
     if output_type != OUTPUT_TYPE:   # 新種類：檔名裡看不見的控制字元（換行、定位）拿掉，下載與顯示才不會出錯
         name = "".join(ch for ch in name if ch.isprintable()).strip() or f"{label}{ext}"
+    digest = {}
+    if same_text:
+        import hashlib
+        digest = {"sha256": hashlib.sha256(data).hexdigest()}
+        if _saved_just_now(student, output_type, {"name": name, **digest, **(extra or {})}):
+            (folder / stored).unlink(missing_ok=True)   # 剛寫進去的這一份不留
+            raise SameUploadError(same_text)
     row = LearningProfileOutput(student_id=student.id, output_type=output_type,
                                 content_json={"name": name, "stored": stored, "size": len(data), "ext": ext,
-                                              **(extra or {}), **({"_private": True} if private else {})},
+                                              **digest, **(extra or {}), **({"_private": True} if private else {})},
                                 source_snapshot_json={})
     db.session.add(row)
     return row
+
+
+SAME_SECONDS = 60   # 幾秒內重複送同一份算「剛剛傳過」
+
+
+def _saved_just_now(student, output_type, wanted):
+    """這位學生最近 SAME_SECONDS 秒內有沒有存過 wanted 這些欄位都一樣的一份。"""
+    from datetime import datetime, timedelta, timezone
+    since = datetime.now(timezone.utc) - timedelta(seconds=SAME_SECONDS)
+    for row in list_for(student, output_type=output_type):
+        made = row.created_at
+        if made is None:
+            continue
+        if made.tzinfo is None:   # 資料庫取回來的時間不帶時區，存的是世界標準時間
+            made = made.replace(tzinfo=timezone.utc)
+        content = row.content_json or {}
+        if made >= since and all(content.get(key) == value for key, value in wanted.items()):
+            return True
+    return False
 
 
 MAX_DOCX_TEXT_BYTES = 50 * 1024 * 1024     # Word 內文解開後的上限

@@ -19,7 +19,7 @@
 <section class="work-shell" data-work-role="admin">
   <header class="work-heading">
     <div><h1>二技升學校系</h1>
-      <p>學生只看得到「正式」的校系。候選資料（之後由 Agent 擷取）要先在這裡核對加權與對應的資料類別，再改為正式。</p></div>
+      <p>學生只看得到「正式」的校系。候選資料（由程式從簡章抓回來，或人工建立）要先在這裡核對加權與對應的資料類別，再改為正式。候選很多時，在「學校或科系」搜尋到只剩一所學校，就可以整所一次核准。</p></div>
     <form method="post" action="{{ url_for('admin.programs_import_seed') }}" data-tour="第一次使用時，載入系統內建的校系資料。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">載入內建校系資料</button></form>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
@@ -28,10 +28,12 @@
     <label>學年度 <select name="year">{% for value in years %}<option value="{{ value }}"{% if value == year %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
     <label>招生管道 <select name="channel"><option value="">全部</option>{% for key, label in channels %}<option value="{{ key }}"{% if key == channel %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
     <label>學校或科系 <input type="search" name="q" value="{{ words }}" maxlength="60" placeholder="例如：致理 資訊"></label>
+    <label>只看 <select name="status"><option value="">全部</option><option value="candidate"{% if status == "candidate" %} selected{% endif %}>候選（還沒核准）</option><option value="pending"{% if status == "pending" %} selected{% endif %}>資料分類待核對</option></select></label>
     <button class="button button--line" type="submit">列出</button>
-    <span class="small muted">系統共 {{ program_total }} 個校系，符合的有 {{ listed }} 個{% if pages > 1 %}，第 {{ page }}／{{ pages }} 頁{% endif %}。</span>
-    {% if page > 1 %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, page=page - 1) }}">上一頁</a>{% endif %}
-    {% if page < pages %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, page=page + 1) }}">下一頁</a>{% endif %}
+    {# 12-28 大測試 A-04：以前這裡、清單上方、頁尾各說一個數字；改成一句講完「這個條件共幾個、這頁是第幾到第幾個」 #}
+    <span class="small muted" data-program-summary>{% if year %}{{ year }} 學年度{% endif %}{{ dict(channels).get(channel, "") }}{{ {"candidate": "的候選", "pending": "資料分類待核對的"}.get(status, "") }}共 {{ listed }} 個校系{% if pages > 1 %}，這頁是第 {{ first_no }}–{{ first_no + programs|length - 1 }} 個（第 {{ page }}／{{ pages }} 頁）{% endif %}。全系統共 {{ program_total }} 個。</span>
+    {% if page > 1 %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, status=status or none, page=page - 1) }}">上一頁</a>{% endif %}
+    {% if page < pages %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, status=status or none, page=page + 1) }}">下一頁</a>{% endif %}
   </form>
   {% endif %}
   {% if school_waiting %}
@@ -46,7 +48,7 @@
   <div class="work-panel program-finder" data-program-finder>
     <label class="field">找校系<input type="search" data-program-query placeholder="學校、科系、志願代碼或招生類別" autocomplete="off"></label>
     <label class="check-row"><input type="checkbox" data-program-todo> 只看還有「需人工確認」或「待確認」的校系 <b data-program-todo-count></b></label>
-    <p class="small muted" data-program-count aria-live="polite">共 {{ programs|length }} 個校系</p>
+    <p class="small muted" data-program-count aria-live="polite">這頁 {{ programs|length }} 個校系</p>
   </div>
   {% endif %}
 
@@ -55,11 +57,11 @@
     <div class="work-panel__head">
       <div>
         <h2>{{ program.school_name }} {{ program.department_name }}</h2>
-        <p class="mono">{{ program.program_code }} · {{ program.admission_category or "—" }} · {{ program.admission_year }} 學年度 · 來源：{{ "Agent 擷取" if program.data_origin == "agent" else "手動／種子資料" }} · 加權合計 {{ program.total_weight }}%{% if program.total_weight != 100 %} <span class="tag tag--danger">不等於 100%</span>{% endif %}</p>
+        <p class="mono">{{ program.program_code }} · {{ program.admission_category or "—" }} · {{ program.admission_year }} 學年度 · 來源：{{ "程式從簡章抓回來" if program.data_origin == "agent" else "人工建立／內建資料" }} · 加權合計 {{ program.total_weight }}%{% if program.total_weight != 100 %} <span class="tag tag--danger">不等於 100%</span>{% endif %}</p>
       </div>
       <div class="admin-action">
         <span class="tag {{ 'tag--ok' if program.status == 'published' else 'tag--warn' }}">{{ "正式" if program.status == "published" else "候選" }}</span>
-        <form method="post" action="{{ url_for('admin.program_toggle_status', program_id=program.id) }}"{% if program.status == "published" %} data-ask="把「{{ program.school_name }} {{ program.department_name }}」改回候選？學生端會立刻看不到這個校系，已設為目標的學生也會受影響。" onsubmit="return confirm(this.dataset.ask)"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit">{{ "改回候選" if program.status == "published" else "核准為正式" }}</button></form>
+        <form method="post" action="{{ url_for('admin.program_toggle_status', program_id=program.id) }}"{% if program.status == "published" %} data-ask="把「{{ program.school_name }} {{ program.department_name }}」改回候選？學生端會立刻看不到這個校系，已設為目標的學生也會受影響。" onsubmit="return confirm(this.dataset.ask)"{% elif not program.items %} data-ask="「{{ program.school_name }} {{ program.department_name }}」還沒有任何評分項目，核准後學生會看到空的配分。考科制（只看考試成績）的校系可以照樣核准。確定要核准嗎？" onsubmit="return confirm(this.dataset.ask)"{% elif program.total_weight != 100 %} data-ask="「{{ program.school_name }} {{ program.department_name }}」的加權合計是 {{ program.total_weight }}%，不是 100%，核准後學生會看到這份配分。確定要核准嗎？" onsubmit="return confirm(this.dataset.ask)"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{# 12-28 大測試 A-02：帶著目前的學年度、管道、搜尋字、頁碼、篩選，核准後回到同一個位置 #}<input type="hidden" name="year" value="{{ year or '' }}"><input type="hidden" name="channel" value="{{ channel or '' }}"><input type="hidden" name="q" value="{{ words }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="status" value="{{ status }}"><button class="button button--small button--quiet" type="submit">{{ "改回候選" if program.status == "published" else "核准為正式" }}</button></form>
       </div>
     </div>
     {# 2026-11-20：96 個校系的編輯表單一次全部展開，手機上整頁超過 14 萬像素；改成點開才編輯。網址帶 ?open=校系編號 或有待處理的會預設展開 #}
@@ -224,6 +226,14 @@
   <div class="program-more" data-program-more-wrap hidden>
     <button class="button button--line" type="button" data-program-more>顯示更多校系</button>
   </div>
+  {# 12-28 大測試 A-04：上一頁／下一頁以前只在最上面，捲到底還要捲回去 #}
+  {% if pages > 1 %}
+  <nav class="work-panel agent-auto__form" aria-label="校系清單分頁" data-program-pager>
+    <span class="small muted">第 {{ page }}／{{ pages }} 頁</span>
+    {% if page > 1 %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, status=status or none, page=page - 1) }}">上一頁</a>{% endif %}
+    {% if page < pages %}<a class="button button--line" href="{{ url_for('admin.programs', year=year, channel=channel, q=words, status=status or none, page=page + 1) }}">下一頁</a>{% endif %}
+  </nav>
+  {% endif %}
   {% endif %}
 </section>
 {% endblock %}
@@ -262,7 +272,7 @@
       if (visible) shown += 1;
     });
     var total = cards.length;
-    var head = matched === total ? "共 " + total + " 個校系" : "符合 " + matched + " 個，共 " + total + " 個校系";
+    var head = matched === total ? "這頁 " + total + " 個校系" : "這頁 " + total + " 個校系裡符合的有 " + matched + " 個";
     count.textContent = shown < matched ? head + "，先列出 " + shown + " 個" : head;
     // 12-02 篩選連動：勾選框旁顯示「目前搜尋下」還有幾個待處理；篩完 0 個時說清楚是哪個條件造成
     var withWords = cards.filter(function (card) {
@@ -280,7 +290,7 @@
       }
     }
     moreWrap.hidden = shown >= matched;
-    moreBtn.textContent = "顯示更多校系（還有 " + (matched - shown) + " 個）";
+    moreBtn.textContent = "顯示更多校系（這頁還有 " + (matched - shown) + " 個沒列出）";
   }
   moreBtn.addEventListener("click", function () { limit += PAGE; apply(); });
   query.addEventListener("input", function () { limit = PAGE; apply(); });

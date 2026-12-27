@@ -52,6 +52,10 @@ html.rz-zoom-on .rz-layout > .rz-side { z-index: 85 !important; top: 64px !impor
   .rz-zoom-leave__text { display: none; }
   .rz-zoom-bar a.rz-zoom-leave { min-width: 44px; justify-content: center; }
 }
+/* 12-28 大測試 E-13：手機寬度工具列放了五顆按鈕，提示文字只剩「兩…」看不懂，600px 以下不顯示（按鈕位置不變） */
+@media (max-width: 600px) {
+  .rz-zoom-bar__hint { display: none; }
+}
 
 /* 12-01 使用者：「退出全頁」手機也看得到；右下角「－ 100% ＋」縮放按鈕 */
 .rz-zoom-bar .rz-zoom-exit { display: inline-flex; align-items: center; }

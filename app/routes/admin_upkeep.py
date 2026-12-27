@@ -71,7 +71,8 @@ def upkeep_value(what, key):
     else:
         db.session.commit()
         flash(done)
-    return redirect(url_for("admin.upkeep_page", _anchor=f"upkeep-{what}"))
+    # 12-28 R-04：存完回到頁首，不跳到下面的區塊——成功或失敗的訊息在頁首，跳下去就看不到有沒有存成功
+    return redirect(url_for("admin.upkeep_page"))
 
 
 def _history(kind, name):

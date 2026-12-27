@@ -305,6 +305,12 @@ def create_app(config_overrides=None):
                 message = description
             referrer = request.referrer or ""
             back = referrer if referrer.startswith(request.host_url) else None
+        denied_reason = None
+        if error.code == 403:
+            # 12-28 大測試 F-03：程式寫了中文原因的 403（例如主任關掉的科助權限）直接顯示原因，和 400 同一個做法。
+            description = getattr(error, "description", "") or ""
+            if any("\u4e00" <= char <= "\u9fff" for char in description):
+                message = denied_reason = description
         if request.accept_mimetypes.best == "application/json":
             return jsonify(error=title, message=message), error.code
         if error.code == 400 and error.description == "Invalid CSRF token":
@@ -330,6 +336,8 @@ def create_app(config_overrides=None):
         if user is not None and user.role in ("teacher", "staff", "admin"):
             # 教職員的錯誤頁：說明依角色寫清楚，並回自己的工作台（不是公開首頁）
             title, message = staff_error_texts.get(error.code, (title, message))
+            if denied_reason:
+                message = denied_reason
             home_url = url_for({"teacher": "main.teacher_dashboard", "staff": "main.staff_dashboard", "admin": "main.admin_dashboard"}[user.role])
         return render_template("error_page.html", user=user, code=error.code, title=title,
                                message=message, next_path=next_path, admin_logged_out=admin_logged_out,

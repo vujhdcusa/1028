@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}">
 <section class="work-shell feedback-page" data-work-role="admin">
   <header class="work-heading"><div><h1>使用者回報（共 {{ total }} 則）</h1>
-    <p>學生、老師、科辦從頂端列信封按鈕送來的問題。{% if recipients %}每則也會寄到：{{ recipients|join("、") }}（伺服器有設定寄信時）。{% else %}目前管理員帳號都沒有填信箱、也沒有設定 .env 的 FEEDBACK_EMAIL，只存在系統裡、站內通知管理員。{% endif %}</p></div>
+    <p>學生、老師、科辦從頂端列信封按鈕送來的問題。{% if recipients %}每則也會寄到：{{ recipients|join("、") }}（伺服器有設定寄信時）。{% else %}目前管理員帳號都沒有填信箱，也還沒設定收回報的信箱，所以只存在系統裡、站內通知管理員。{% endif %}</p></div>
   </header>
   <nav class="feedback-filter" aria-label="依狀態篩選">
     <a href="{{ url_for('feedback.admin_list') }}"{% if not wanted %} aria-current="true"{% endif %}>全部 {{ total }}</a>

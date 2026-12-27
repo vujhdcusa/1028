@@ -91,11 +91,16 @@ def _download(row):
 @package_upload_bp.post("/student/targets/<int:program_id>/package-upload")
 @role_required("student")
 def student_upload(program_id):
-    from app.routes.student import _selected_target_or_404
+    from app.routes.student import _hold_submit_lock, _selected_target_or_404
     user = get_current_user()
     program = _selected_target_or_404(user, program_id)
+    # 12-28 大測試 S-05：同一位學生同時送好幾次（連點）要排隊一個一個來，「10 分鐘 10 份」和「剛剛傳過」才擋得住
+    _hold_submit_lock(user.id)
     try:
         row = uploads.save(user, program, request.files.get("package_file"))
+    except uploads.SameUploadError:
+        # 處理完跳到「備審資料」（S-57）；畫面上的字在 app/templates/student_gap.html
+        return redirect(url_for("student.target_gap", program_id=program.id, uploaded="same", _anchor="package-upload"))
     except uploads.UploadError as error:
         # 畫面上方跳出的提示訊息：要改字就改 app/services/package_uploads.py 與 internship_uploads.py 引號裡的中文
         flash(str(error), "error")

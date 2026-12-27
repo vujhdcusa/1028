@@ -33,7 +33,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% if view.rows %}
       <ol class="result-list">
-        {% for row in view.rows %}{% set saved = row.saved %}{% set key = row.key %}{% set now = saved.result if saved else "" %}
+        {% for row in view.rows %}{% set saved = row.saved %}{% set key = row.key %}{% set now = form.get("result_" ~ key, "") if form else (saved.result if saved else "") %}
         {% set fixed = (not can_edit) or (mine and saved and saved.source != "student") %}
         <li class="result-row{% if fixed %} result-row--locked{% endif %}" data-result-row="{{ key }}">
           <span class="result-row__name">{{ loop.index }}. {{ row.school }} {{ row.department }}
@@ -49,9 +49,9 @@
             {% for value, label in choices.items() %}<label><input type="radio" name="result_{{ key }}" value="{{ value }}"{% if now == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
           </span>
           <span class="result-row__more">
-            <label class="result-row__wait">備取第 <input type="number" name="rank_{{ key }}" min="1" max="99" inputmode="numeric" value="{{ saved.waitlist_rank if saved and saved.waitlist_rank else '' }}" aria-label="備取名次"> 名</label>
-            <label class="result-row__wait"><input type="checkbox" name="promoted_{{ key }}" value="1" data-promoted{% if saved and saved.promoted %} checked{% endif %}> 後來遞補上了</label>
-            <label class="result-row__go"><input type="radio" name="enrolled" value="{{ key }}"{% if saved and saved.enrolled %} checked{% endif %}> 去這一所報到</label>
+            <label class="result-row__wait">備取第 <input type="number" name="rank_{{ key }}" min="1" max="99" inputmode="numeric" value="{{ form.get('rank_' ~ key, '') if form else (saved.waitlist_rank if saved and saved.waitlist_rank else '') }}" aria-label="備取名次"> 名</label>
+            <label class="result-row__wait"><input type="checkbox" name="promoted_{{ key }}" value="1" data-promoted{% if ((form.get("promoted_" ~ key) == "1") if form else (saved and saved.promoted)) %} checked{% endif %}> 後來遞補上了</label>
+            <label class="result-row__go"><input type="radio" name="enrolled" value="{{ key }}"{% if ((form.get("enrolled") == key) if form else (saved and saved.enrolled)) %} checked{% endif %}> 去這一所報到</label>
           </span>
           {% endif %}
         </li>
@@ -64,18 +64,18 @@
       <p class="small muted" data-no-tip>志願序最多 5 所，其他有報名的學校（例如統測分發、獨立招生）在這裡自己加，一次加一所。學校名稱請從跳出來的清單選，清單裡沒有再自己打全名。</p>
       <div class="result-row" data-result-row="new">
         <span class="result-new">
-          <input type="text" name="new_school" maxlength="80" placeholder="學校名稱（打幾個字會出現可以選的）" aria-label="學校名稱" list="result-schools" autocomplete="off">
+          <input type="text" name="new_school" maxlength="80" value="{{ form.get('new_school', '') if form else '' }}" placeholder="學校名稱（打幾個字會出現可以選的）" aria-label="學校名稱" list="result-schools" autocomplete="off">
           <datalist id="result-schools">{% for name in view.schools %}<option value="{{ name }}">{% endfor %}</datalist>
-          <input type="text" name="new_department" maxlength="80" placeholder="科系" aria-label="科系">
-          <input type="text" name="new_channel" maxlength="40" placeholder="招生管道（例如：聯合登記分發）" aria-label="招生管道">
+          <input type="text" name="new_department" maxlength="80" value="{{ form.get('new_department', '') if form else '' }}" placeholder="科系" aria-label="科系">
+          <input type="text" name="new_channel" maxlength="40" value="{{ form.get('new_channel', '') if form else '' }}" placeholder="招生管道（例如：聯合登記分發）" aria-label="招生管道">
         </span>
         <span class="result-row__choices" role="radiogroup" aria-label="這所學校的結果">
-          {% for value, label in choices.items() %}<label><input type="radio" name="new_result" value="{{ value }}"> {{ label }}</label>{% endfor %}
+          {% for value, label in choices.items() %}<label><input type="radio" name="new_result" value="{{ value }}"{% if form and form.get("new_result") == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
         </span>
         <span class="result-row__more">
-          <label class="result-row__wait">備取第 <input type="number" name="new_rank" min="1" max="99" inputmode="numeric" aria-label="備取名次"> 名</label>
-          <label class="result-row__wait"><input type="checkbox" name="new_promoted" value="1" data-promoted> 後來遞補上了</label>
-          <label class="result-row__go"><input type="radio" name="enrolled" value="new"> 去這一所報到</label>
+          <label class="result-row__wait">備取第 <input type="number" name="new_rank" min="1" max="99" inputmode="numeric" value="{{ form.get('new_rank', '') if form else '' }}" aria-label="備取名次"> 名</label>
+          <label class="result-row__wait"><input type="checkbox" name="new_promoted" value="1" data-promoted{% if form and form.get("new_promoted") == "1" %} checked{% endif %}> 後來遞補上了</label>
+          <label class="result-row__go"><input type="radio" name="enrolled" value="new"{% if form and form.get("enrolled") == "new" %} checked{% endif %}> 去這一所報到</label>
         </span>
       </div>
       {% endif %}
@@ -86,8 +86,8 @@
       <p>{% if outcome %}<strong>{{ outcome.label }}</strong>{% if outcome.note %}　{{ outcome.note }}{% endif %}{% else %}<span class="muted">還沒填</span>{% endif %}</p>
       {% else %}
       <p class="result-outcome">
-        <select name="outcome_kind" aria-label="畢業後的去向"><option value="">還沒決定</option>{% for value, label in kinds.items() %}<option value="{{ value }}"{% if outcome and outcome.kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        <input type="text" name="outcome_note" maxlength="120" value="{{ outcome.note if outcome and outcome.note else '' }}" placeholder="補充說明（例如：公司名稱、職稱；可以不填）" aria-label="補充說明">
+        <select name="outcome_kind" aria-label="畢業後的去向"><option value="">還沒決定</option>{% for value, label in kinds.items() %}<option value="{{ value }}"{% if ((form.get("outcome_kind") == value) if form else (outcome and outcome.kind == value)) %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <input type="text" name="outcome_note" maxlength="120" value="{{ form.get('outcome_note', '') if form else (outcome.note if outcome and outcome.note else '') }}" placeholder="補充說明（例如：公司名稱、職稱；可以不填）" aria-label="補充說明">
       </p>
       {% endif %}
       {% if can_edit %}<p class="mt-1"><button class="button" type="submit">確定</button></p>{% endif %}

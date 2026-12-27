@@ -9,7 +9,8 @@
 {% set _ann = announcement_home(user) %}
 {% if _ann.latest %}
 <p class="notice mt-1" data-latest-announcement>
-  <b>二技公告</b>　<a href="{{ url_for('announcement.detail', announcement_id=_ann.latest.id) }}">{{ _ann.latest.title }}</a>
+  {# 12-28 大測試 F-13：科辦發的校內公告（kind="dept"）原本也掛「二技公告」；前面加「最新公告」，免得接在「今天沒有要處理的事」下面被當成待辦 #}
+  <span class="small muted">最新公告</span>　<b data-announcement-kind>{{ "校內公告" if _ann.latest.kind == "dept" else "二技公告" }}</b>　<a href="{{ url_for('announcement.detail', announcement_id=_ann.latest.id) }}">{{ _ann.latest.title }}</a>
   {% if _ann.unread %}<span class="tag tag--warn">未讀</span>{% endif %}
   <a class="small" href="{{ url_for('announcement.index') }}">全部公告 →</a>
 </p>

@@ -20,6 +20,9 @@ def safe_next(value):
     value = (value or "").strip()
     if not value.startswith("/") or value.startswith("//") or "\\" in value:
         return None
+    # 12-28：中間夾換行等控制字元的值放進 Location 標頭會讓伺服器回 500，一律不收
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        return None
     parts = urlsplit(value)
     return None if parts.scheme or parts.netloc else value
 

@@ -661,13 +661,102 @@ def mark_deferred_demo():
         print(f"延畢生標示：{marked} 位")
 
 
+def demo_storage_paths(instance, port, existing_instance=None):
+    """上傳目錄與使用者回報另存檔的位置（12-28 大測試 X-11）。
+
+    5000（預設）與沿用既有資料（DEMO_EXISTING_INSTANCE）照舊用 demo-uploads、feedback_reports.jsonl，
+    展示站重開後舊的上傳檔與回報才對得上；其他埠臨時開的測試站各用各的，不會寫進共用的檔案。"""
+    if existing_instance or port in SHARED_STORAGE_PORTS:
+        return instance / "demo-uploads", instance / "feedback_reports.jsonl"
+    return instance / f"demo-uploads-{port}", instance / f"feedback_reports-{port}.jsonl"
+
+
+# 沿用共用上傳目錄與回報檔的埠：5000 預設、5097 公開展示站
+SHARED_STORAGE_PORTS = (5000, 5097)
+SENIOR_RESULT_COUNT = 12
+
+
+def _seed_senior_results():
+    """專五名單學生挑 12 位補成「畢業門檻已達成、有志願序、已回報放榜」（12-28 大測試 F-16、F-17；僅為測試資料）。
+
+    原本全科達成率整欄 0%、備審完成率都是「—」、升學統計整頁 0：這個時間點專五還有課沒修完是正常的，
+    但報告時沒有東西可以指。這裡只補資料（課程、證照、志願序、送審、放榜回報、去向），不改任何判定規則。
+    要在切換學年度之後呼叫（志願要掛在本學年度的校系上）。已經有放榜回報就不再補。"""
+    from datetime import datetime, timezone
+    from app.models import PackageReview, StudentAdmissionResult, StudentOutcome
+    from app.services import target_preferences
+    from app.services.eligibility_service import CURRICULUM_FILE, load_curriculum
+    from app.services.graduation_check_service import ELECTIVE_CATEGORIES, REQUIRED_CATEGORIES
+    from app.services.journey_service import academic_year_of
+    from app.services.roster_seed import TEST_MARK
+    if StudentAdmissionResult.query.first():
+        return 0
+    year = academic_year_of(date.today()) - 4
+    table = load_curriculum(CURRICULUM_FILE).get(year)
+    programs = sorted((p for p in target_preferences.published_programs() if p.id in target_preferences.current_program_ids()),
+                      key=lambda p: p.id)
+    national = [p for p in programs if p.school_name.startswith("國立")][:2]
+    programs = national + [p for p in programs if not p.school_name.startswith("國立")][:2]
+    if not table or not programs:
+        return 0
+    failed = {row[0] for row in db.session.query(LearningCourseRecord.student_id).filter(LearningCourseRecord.score < 60)}
+    students = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
+                .filter(User.role == "student", User.display_name.contains(TEST_MARK),
+                        StudentProfile.admission_year == year, StudentProfile.deferred_graduation.is_(False))
+                .order_by(StudentProfile.student_no).all())
+    students = [student for student in students if student.id not in failed]
+    step = max(len(students) // SENIOR_RESULT_COUNT, 1)
+    chosen = students[::step][:SENIOR_RESULT_COUNT]
+    required = [entry["name"] for entry in table.values() if entry["category"] in REQUIRED_CATEGORIES]
+    elective = [entry["name"] for entry in table.values() if entry["category"] in ELECTIVE_CATEGORIES][:13]
+    certificates = [("電腦軟體應用丙級", "丙級"), ("電腦硬體裝修丙級", "丙級"), ("網頁設計丙級", "丙級")]
+    # 每位一種情況，名單才看得出差別：正取並報到、備取遞補後報到、正取但還沒報到、備取等候、未錄取
+    cases = [("admitted", None, False, True), ("admitted", None, False, True), ("waitlist", 3, True, True),
+             ("admitted", None, False, True), ("admitted", None, False, False), ("waitlist", 5, False, False),
+             ("admitted", None, False, True), ("rejected", None, False, False), ("admitted", None, False, True),
+             ("waitlist", 2, True, True), ("admitted", None, False, True), ("admitted", None, False, True)]
+    now = datetime.now(timezone.utc)
+    for index, student in enumerate(chosen):
+        have = {"".join(name.split()) for (name,) in db.session.query(LearningCourseRecord.course_name)
+                .filter_by(student_id=student.id)}
+        for order, name in enumerate(name for name in required + elective if "".join(name.split()) not in have):
+            db.session.add(LearningCourseRecord(
+                student_id=student.id, school_year=4, semester="上" if order % 2 == 0 else "下", course_name=name,
+                normalized_course_name="".join(name.split()), credits=3 if name in elective else 4,
+                score=70 + (order * 7) % 26, confirmation_status="confirmed"))
+        held = {row.credential_name for row in CredentialRecord.query.filter_by(student_id=student.id)}
+        for name, level in [item for item in certificates if item[0] not in held][:max(3 - len(held), 0)]:
+            db.session.add(CredentialRecord(student_id=student.id, credential_name=name, level=level,
+                                            issuing_organization="勞動部", issue_date=date(year + 1912, 5, 20),
+                                            confirmation_status="confirmed"))
+        program = programs[index % len(programs)]
+        db.session.add(StudentTarget(student_id=student.id, rule_version_id=program.id, preference_rank=1))
+        db.session.commit()
+        if index % 2 == 0:  # 一半的人備審已送出、導師已確認
+            review = review_snapshot_service.request_review(student, program)
+            review.status, review.reviewed_at = "confirmed", now
+        result, rank, promoted, enrolled = cases[index % len(cases)]
+        db.session.add(StudentAdmissionResult(
+            student_id=student.id, rule_version_id=program.id, result=result, waitlist_rank=rank, promoted=promoted,
+            enrolled=enrolled, source="student", updated_by=student.id))
+        if enrolled:
+            db.session.add(StudentOutcome(student_id=student.id, kind="study", source="student", updated_by=student.id,
+                                          note=f"{program.school_name}（僅為測試資料）"))
+        elif result == "rejected":
+            db.session.add(StudentOutcome(student_id=student.id, kind="work", source="student", updated_by=student.id,
+                                          note="資訊公司助理工程師（僅為測試資料）"))
+    db.session.commit()
+    print(f"專五示範：{len(chosen)} 位補成門檻已達成並回報放榜")
+    return len(chosen)
+
+
 def main():
     port = int(os.getenv("DEMO_PORT", "5000"))
     existing_instance = os.getenv("DEMO_EXISTING_INSTANCE")
     instance = Path(existing_instance).resolve() if existing_instance else PROJECT_ROOT / "instance"
     # 不同埠號用不同資料庫檔，可以同時開兩個展示網站
     demo_db = instance / ("demo.db" if port == 5000 else f"demo-{port}.db")
-    uploads = instance / "demo-uploads"
+    uploads, feedback_log = demo_storage_paths(instance, port, existing_instance)
     if existing_instance:
         if not demo_db.is_file() or not uploads.is_dir():
             raise SystemExit("指定的展示資料庫或上傳目錄不存在，停止啟動。")
@@ -687,6 +776,7 @@ def main():
     app = create_app({
         "SQLALCHEMY_DATABASE_URI": f"sqlite:///{demo_db.as_posix()}",
         "UPLOAD_FOLDER": str(uploads),
+        "FEEDBACK_LOG_PATH": str(feedback_log),  # 12-28：臨時測試站的回報不寫進共用的檔案
         "DEMO_ACCOUNTS": DEMO_ACCOUNTS,  # 登入頁顯示展示帳號；正式環境不要設定
         # 瀏覽器的 cookie 只分主機、不分埠：同時開 5020、5021 會互相蓋掉登入（10-27 實測問題 6）
         "SESSION_COOKIE_NAME": f"demo_session_{port}",
@@ -720,6 +810,7 @@ def main():
             from app.services import admission_year
             admission_year.switch(115, None)        # 示範學生剛選的志願也換成 115 的同一個系
             db.session.commit()
+            _seed_senior_results()  # 12-28 大測試 F-16、F-17：達成率與升學統計不再整頁 0
             kept = restore_admin_security(saved_admin)
             # 12-02 使用者：重建資料庫後把之前收到的使用者回報補回來（存在 instance/feedback_reports.jsonl）
             from app.services import feedback
