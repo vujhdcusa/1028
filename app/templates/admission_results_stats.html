@@ -8,6 +8,58 @@
 {% block navigation %}{{ masthead(user, title) }}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admission-results.css') }}">
+<style>
+  /* 升學統計頁自己的樣式（階梯、國立私立的圓、管道橫條）。只用設計變數，深淺色跟著變。 */
+  .ars-lead { margin: 0 0 var(--space-4); font-size: var(--fs-lg); font-weight: 600; line-height: 1.5; }
+  .ars-lead b { font-size: 1.25em; font-variant-numeric: tabular-nums; }
+  .ars-flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); gap: var(--space-4); align-items: start; }
+  .ars-ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .ars-ladder > li { display: contents; }
+  .ars-step { min-width: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--sheet); }
+  .ars-step__name { display: block; color: var(--ink-soft); font-size: var(--fs-sm); }
+  .ars-step__count { display: block; font-size: 1.6rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .ars-step__count small { font-size: var(--fs-sm); font-weight: 400; }
+  .ars-step__of { display: block; color: var(--muted); font-size: var(--fs-xs); }
+  .ars-step__bar { display: block; height: .4rem; margin-top: .4rem; border-radius: 2px; background: var(--line); }
+  .ars-step__bar span { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
+  .ars-gap { min-width: 0; margin: 0; align-self: center; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
+  .ars-gap span, .ars-gap a { display: block; }
+  .work-shell a.ars-todo { color: var(--danger); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+  .ars-todo::before { content: "要處理："; font-weight: 400; }
+  {% for i in range(1, 5) %}.ars-step--{{ i }} { grid-column: {{ i }}; grid-row: {{ i }}; }
+  .ars-gap--{{ i }} { grid-column: {{ i + 1 }} / -1; grid-row: {{ i }}; }
+  {% endfor %}
+  .ars-more { margin: var(--space-3) 0 0; color: var(--ink-soft); font-size: var(--fs-sm); }
+  .ars-pie { margin: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--sheet); }
+  .ars-pie h3 { margin: 0 0 var(--space-2); font-size: var(--fs-base); }
+  .ars-pie__body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .ars-pie svg { flex: none; width: 7rem; height: 7rem; }
+  .ars-pie__private { fill: var(--sheet); stroke: var(--ink); stroke-width: .6; }
+  .ars-pie__hatch { stroke: var(--ink); stroke-width: 1; }
+  .ars-pie__national { fill: none; stroke: var(--ink); }
+  .ars-pie__rim { fill: none; stroke: var(--ink); stroke-width: .6; }
+  .ars-pie ul { margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+  .ars-pie li { display: flex; align-items: center; gap: .5rem; margin: .2rem 0; }
+  .ars-pie svg.ars-key { flex: none; width: 1rem; height: 1rem; }
+  .ars-key rect { stroke: var(--ink); stroke-width: 1; }
+  .ars-key--national rect { fill: var(--ink); }
+  .ars-key--private rect { fill: var(--sheet); }
+  .ars-key--private path { stroke: var(--ink); stroke-width: 1; fill: none; }
+  .ars-pie p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+  .ars-empty h2 { margin-top: 0; }
+  .ars-empty ul { margin: var(--space-2) 0 0; padding-left: 1.2rem; color: var(--ink-soft); }
+  .ars-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #ars-missing, #ars-no-offer, #ars-list { scroll-margin-top: 5rem; }
+  @media (max-width: 900px) { .ars-flow { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 720px) {
+    .ars-ladder { display: block; }
+    .ars-ladder > li { display: block; }
+    .ars-gap { margin: .4rem 0; }
+    {% for i in range(1, 5) %}.ars-step--{{ i }} { margin-left: {{ (i - 1) * 1.1 }}rem; }
+    .ars-gap--{{ i }} { margin-left: {{ i * 1.1 }}rem; }
+    {% endfor %}
+  }
+</style>
 {% macro pct(n, d) %}{{ "%.0f"|format(n * 100 / d) if d else 0 }}%{% endmacro %}
 <section class="work-shell" data-work-role="{{ user.role }}">
   <header class="work-heading">
@@ -17,36 +69,79 @@
       <p class="small muted">已經畢業、帳號停用的學生也留在他那一屆，歷年可以比較。</p>{% endif %}</div>
     {% if s.total %}<a class="button button--quiet" href="{{ export }}">下載升學名冊</a>{% endif %}
   </header>
-  {% if not s.total %}<p class="muted">這一屆還沒有學生排志願序或回報放榜結果。</p>{% else %}
-  <section class="work-panel"><h2>整體</h2>
-    <dl class="result-figures">
-      <div><dt>應回報</dt><dd>{{ s.total }} <small>人</small></dd></div>
-      <div><dt>已回報</dt><dd>{{ s.reported }} <small>人　{{ pct(s.reported, s.total) }}</small></dd></div>
-      <div><dt>至少錄取一所</dt><dd>{{ s.got_in }} <small>人　{{ pct(s.got_in, s.total) }}</small></dd></div>
-      <div><dt>已決定報到</dt><dd>{{ s.enrolled }} <small>人</small></dd></div>
-      <div><dt>報到國立</dt><dd>{{ s.national }} <small>人　{{ pct(s.national, s.enrolled) }}</small></dd></div>
-      <div><dt>報到私立</dt><dd>{{ s.private }} <small>人</small></dd></div>
-      <div><dt>已核對</dt><dd>{{ s.checked }} <small>人</small></dd></div>
-      <div><dt>全部有結果、都沒錄取</dt><dd>{{ s.no_offer|length }} <small>人</small></dd></div>
-      <div><dt>逾期沒回報</dt><dd>{{ s.overdue }} <small>人</small></dd></div>
-    </dl>
+  {% if not s.total %}
+  <section class="work-panel ars-empty" data-ars-empty data-no-tip>
+    <h2>還沒有數字可以看</h2>
+    <p>{{ "這一屆" if years else "這一班" }}還沒有學生排志願序或回報放榜結果，所以應回報是 0 人。</p>
+    <p class="muted">學生排了志願序，或在自己的「放榜結果」頁填了錄取學校之後，這一頁會出現：</p>
+    <ul>
+      <li>一句話：應回報幾人、已報到幾人、其中國立幾人</li>
+      <li>從應回報到已報到，每一步剩下幾人、還有誰沒回報</li>
+      <li>各校錄取人數、報到的招生管道、學生名單</li>
+    </ul>
+  </section>
+  {% else %}
+  {% set n_missing = s.missing|length %}
+  {% set n_no_offer = s.no_offer|length %}
+  {% set n_only_outcome = s.total - s.reported - n_missing %}
+  {% set n_waiting = s.reported - s.got_in - n_no_offer %}
+  {% set n_undecided = s.got_in - s.enrolled %}
+  <p class="ars-lead" data-ars-lead>應回報 <b>{{ s.total }}</b> 人，已報到 <b>{{ s.enrolled }}</b> 人，其中國立 <b>{{ s.national }}</b> 人。</p>
+  <section class="work-panel"><h2>從應回報到已報到</h2>
+    <div class="ars-flow">
+      <div>
+        <ol class="ars-ladder" data-ars-ladder>
+          <li><div class="ars-step ars-step--1"><span class="ars-step__name">應回報</span><span class="ars-step__count">{{ s.total }} <small>人</small></span><span class="ars-step__of">全部要回報的人</span><span class="ars-step__bar" aria-hidden="true"><span style="width: 100%"></span></span></div>
+            <p class="ars-gap ars-gap--1">{% if n_missing %}<a class="ars-todo" href="#ars-missing" data-ars-missing>還有 {{ n_missing }} 人沒回報</a>{% endif %}{% if n_only_outcome > 0 %}<span>另有 {{ n_only_outcome }} 人不填學校，只填了畢業去向</span>{% endif %}{% if not n_missing and n_only_outcome <= 0 %}<span>全部都回報了</span>{% endif %}</p></li>
+          <li><div class="ars-step ars-step--2"><span class="ars-step__name">已回報</span><span class="ars-step__count">{{ s.reported }} <small>人</small></span><span class="ars-step__of">{{ s.total }} 人中 {{ s.reported }} 人</span><span class="ars-step__bar" aria-hidden="true"><span style="width: {{ pct(s.reported, s.total) }}"></span></span></div>
+            <p class="ars-gap ars-gap--2">{% if n_no_offer %}<a class="ars-todo" href="#ars-no-offer" data-ars-no-offer>{{ n_no_offer }} 人都沒錄取</a>{% endif %}{% if n_waiting > 0 %}<span>{{ n_waiting }} 人還在等結果</span>{% endif %}{% if s.reported and not n_no_offer and n_waiting <= 0 %}<span>回報的人都有錄取</span>{% endif %}</p></li>
+          <li><div class="ars-step ars-step--3"><span class="ars-step__name">至少錄取一所</span><span class="ars-step__count">{{ s.got_in }} <small>人</small></span><span class="ars-step__of">{{ s.total }} 人中 {{ s.got_in }} 人</span><span class="ars-step__bar" aria-hidden="true"><span style="width: {{ pct(s.got_in, s.total) }}"></span></span></div>
+            <p class="ars-gap ars-gap--3">{% if n_undecided > 0 %}<span>{{ n_undecided }} 人錄取了，還沒決定報到</span>{% elif s.got_in %}<span>錄取的人都決定報到了</span>{% endif %}</p></li>
+          <li><div class="ars-step ars-step--4"><span class="ars-step__name">已報到</span><span class="ars-step__count">{{ s.enrolled }} <small>人</small></span><span class="ars-step__of">{{ s.total }} 人中 {{ s.enrolled }} 人</span><span class="ars-step__bar" aria-hidden="true"><span style="width: {{ pct(s.enrolled, s.total) }}"></span></span></div></li>
+        </ol>
+        <p class="ars-more">已回報的 {{ s.reported }} 人中，老師核對過 <span class="ars-count">{{ s.checked }} 人</span>。{% if s.overdue %}<a class="ars-todo" href="#ars-list" data-ars-overdue>{{ s.overdue }} 人過了報到截止還有學校沒回報</a>{% else %}沒有人逾期沒回報。{% endif %}</p>
+      </div>
+      <div class="ars-pie" data-ars-pie>
+        <h3>報到的是國立還是私立</h3>
+        {% if s.enrolled %}
+        <div class="ars-pie__body">
+          <svg viewBox="0 0 34 34" role="img" aria-label="已報到 {{ s.enrolled }} 人中，國立 {{ s.national }} 人、私立 {{ s.private }} 人">
+            <defs><pattern id="ars-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="ars-pie__hatch" x1="0" y1="0" x2="0" y2="3"/></pattern></defs>
+            <circle class="ars-pie__private" cx="17" cy="17" r="15.9155"/>
+            <circle cx="17" cy="17" r="15.9155" fill="url(#ars-hatch)"/>
+            {% if s.national %}<circle class="ars-pie__national" cx="17" cy="17" r="7.95775" stroke-width="15.9155" stroke-dasharray="{{ '%.2f'|format(s.national * 50 / s.enrolled) }} 50" transform="rotate(-90 17 17)"/>{% endif %}
+            <circle class="ars-pie__rim" cx="17" cy="17" r="15.9155"/>
+          </svg>
+          <ul>
+            <li><svg class="ars-key ars-key--national" viewBox="0 0 12 12" aria-hidden="true"><rect x=".5" y=".5" width="11" height="11"/></svg>國立 {{ s.national }} 人</li>
+            <li><svg class="ars-key ars-key--private" viewBox="0 0 12 12" aria-hidden="true"><rect x=".5" y=".5" width="11" height="11"/><path d="M0 4L4 0M0 8L8 0M0 12L12 0M4 12L12 4M8 12L12 8"/></svg>私立 {{ s.private }} 人</li>
+          </ul>
+        </div>
+        <p>已報到 {{ s.enrolled }} 人中，國立 {{ s.national }} 人、私立 {{ s.private }} 人。</p>
+        {% else %}<p data-ars-pie-empty>還沒有人決定報到。有人報到之後，這裡會畫出國立、私立各幾人。</p>{% endif %}
+      </div>
+    </div>
   </section>
   <section class="work-panel mt-1"><h2>各校錄取人數</h2>
     {% if s.schools %}<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">學校</th><th scope="col">科系</th><th scope="col">錄取</th><th scope="col">報到</th><th scope="col" aria-hidden="true"></th></tr></thead><tbody>
       {% for row in s.schools %}<tr><td>{{ row.school }}</td><td>{{ row.department }}</td><td>{{ row.got_in }}</td><td>{{ row.enrolled }}</td><td><span class="result-bar" aria-hidden="true"><span style="width: {{ row.got_in * 100 // s.schools[0].got_in }}%"></span></span></td></tr>{% endfor %}
-    </tbody></table></div>{% else %}<p class="muted">還沒有人回報錄取。</p>{% endif %}
+    </tbody></table></div>{% else %}<p class="muted" data-no-tip>還沒有人回報錄取。有人回報正取或備取遞補之後，這裡會列出每一個校系幾人。</p>{% endif %}
   </section>
+  {% set channels = s.channels|sort(attribute="1", reverse=true) %}
+  {% set outcomes = s.outcomes|sort(attribute="1", reverse=true) %}
   <section class="work-panel mt-1"><h2>報到的招生管道與畢業去向</h2>
-    <div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">項目</th><th scope="col">人數</th></tr></thead><tbody>
-      {% for label, count in s.channels %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
-      {% for label, count in s.outcomes %}<tr><td>去向：{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
-      {% if not s.channels and not s.outcomes %}<tr><td colspan="2" class="muted">還沒有資料。</td></tr>{% endif %}
+    {% if channels or outcomes %}
+    <p class="small muted">人數多的排前面。招生管道只算已報到的 {{ s.enrolled }} 人；畢業去向是學生自己填的。</p>
+    <div class="table-wrap"><table class="data-table" data-ars-channels><thead><tr><th scope="col">項目</th><th scope="col">人數</th><th scope="col" aria-hidden="true"></th></tr></thead><tbody>
+      {% for label, count in channels %}<tr><td>{{ label }}</td><td class="ars-count">{{ s.enrolled }} 人中 {{ count }} 人</td><td><span class="result-bar" aria-hidden="true"><span style="width: {{ count * 100 // channels[0][1] }}%"></span></span></td></tr>{% endfor %}
+      {% for label, count in outcomes %}<tr><td>去向：{{ label }}</td><td class="ars-count">{{ count }} 人</td><td><span class="result-bar" aria-hidden="true"><span style="width: {{ count * 100 // outcomes[0][1] }}%"></span></span></td></tr>{% endfor %}
     </tbody></table></div>
+    {% else %}<p class="muted" data-no-tip>還沒有人報到，也還沒有人填畢業去向。</p>{% endif %}
   </section>
-  <section class="work-panel mt-1"><h2>學生名單</h2>
+  <section class="work-panel mt-1" id="ars-list"><h2>學生名單</h2>
     {% for item in s.same_rank %}<p class="alert" role="note" data-same-rank>{{ item.school }} {{ item.department }}備取第 {{ item.rank }} 名有 {{ item.students|length }} 位學生都這樣填，一個名次只會有一個人，請核對：{% for sid, name in item.students %}<a href="{{ url_for(link, student_id=sid) }}">{{ name }}</a>{{ "、" if not loop.last }}{% endfor %}</p>{% endfor %}
-    {% if s.no_offer %}<p class="alert" role="note" data-no-offer>每一所都有結果、都沒錄取，要優先找來談：{% for row in s.no_offer %}<a href="{{ url_for(link, student_id=row.student.id) }}">{{ row.student.display_name }}</a>{{ "、" if not loop.last }}{% endfor %}</p>{% endif %}
-    {% if s.missing %}<p class="notice" role="note">還有 {{ s.missing|length }} 位沒回報：{% for row in s.missing[:12] %}<a href="{{ url_for(link, student_id=row.student.id) }}">{{ row.student.display_name }}</a>{{ "、" if not loop.last }}{% endfor %}{% if s.missing|length > 12 %}…等{% endif %}</p>{% endif %}
+    {% if s.no_offer %}<p class="alert" role="note" data-no-offer id="ars-no-offer">每一所都有結果、都沒錄取，要優先找來談：{% for row in s.no_offer %}<a href="{{ url_for(link, student_id=row.student.id) }}">{{ row.student.display_name }}</a>{{ "、" if not loop.last }}{% endfor %}</p>{% endif %}
+    {% if s.missing %}<p class="notice" role="note" id="ars-missing">還有 {{ s.missing|length }} 位沒回報：{% for row in s.missing[:12] %}<a href="{{ url_for(link, student_id=row.student.id) }}">{{ row.student.display_name }}</a>{{ "、" if not loop.last }}{% endfor %}{% if s.missing|length > 12 %}…等{% endif %}</p>{% endif %}
     <div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">班級</th><th scope="col">學號</th><th scope="col">姓名</th><th scope="col">回報</th><th scope="col">錄取</th><th scope="col">報到學校</th><th scope="col">去向</th><th scope="col">來源</th></tr></thead><tbody>
       {% for row in s.rows %}<tr><td>{{ row.class_name or "—" }}</td><td>{{ row.student_no }}</td><td><a href="{{ url_for(link, student_id=row.student.id) }}">{{ row.student.display_name }}</a></td><td>{{ row.reported }} 所</td><td>{{ row.got_in }} 所</td>
         <td>{{ (row.enrolled.school ~ " " ~ row.enrolled.department) if row.enrolled else "—" }}</td><td>{{ row.outcome.label if row.outcome else "—" }}</td>
