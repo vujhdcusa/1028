@@ -19,7 +19,7 @@
 {{ viewing_student(d.student, {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade)) }}
   <header class="work-heading" data-tour="一位學生的完整資料（唯讀），由上往下看。" data-tour-order="1">
     <div>
-      <p class="small"><a href="{{ url_for('staff.chief_students') }}">← 全年級學生</a> · {{ d.profile.student_no }} · {% if d.profile.deferred_graduation %}<span class="tag tag--warn" data-deferred>延畢</span>{% if d.profile.class_name %} {{ d.profile.class_name }}{% else %} 不掛班{% endif %}{% else %}{{ d.profile.class_name or "未填班級" }}{% endif %} · {{ {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade, "—") }}</p>
+      <p class="small"><a href="{{ url_for('staff.chief_students') }}">← 全年級學生</a> · <a href="{{ url_for('admission_result.staff_results', student_id=d.student.id) }}">放榜結果</a> · {{ d.profile.student_no }} · {% if d.profile.deferred_graduation %}<span class="tag tag--warn" data-deferred>延畢</span>{% if d.profile.class_name %} {{ d.profile.class_name }}{% else %} 不掛班{% endif %}{% else %}{{ d.profile.class_name or "未填班級" }}{% endif %} · {{ {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}.get(d.grade, "—") }}</p>
       <h1>{{ d.student.display_name }}</h1>
       <p>唯讀。這一頁的檢視已寫入操作紀錄（只記學生編號與區塊，不記內容）。缺曠與獎懲是個資，只用在輔導，不要外流。</p>
     </div>

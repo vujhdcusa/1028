@@ -1200,5 +1200,37 @@
    "used_at": "成功使用時間",
    "revoked_at": "作廢時間（重寄新碼時舊碼作廢）"
   }
+ },
+ "student_admission_results": {
+  "name": "放榜結果",
+  "description": "學生對每一所報名學校回報的錄取結果；導師或科主任核對後學生不能再改",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "rule_version_id": "招生規則版本識別碼；不在系統裡的學校為空",
+   "school_name": "學校名稱（不在系統裡的學校才填）",
+   "department_name": "系所名稱（不在系統裡的學校才填）",
+   "channel": "招生管道（不在系統裡的學校才填）",
+   "result": "結果：正取、備取、未錄取",
+   "waitlist_rank": "備取名次",
+   "promoted": "備取是否已遞補",
+   "enrolled": "是否已到這一所報到",
+   "source": "資料來源：學生自己回報、導師核對、科主任核對",
+   "updated_by": "最後修改者的使用者識別碼",
+   "confirmed_at": "回報或核對的時間"
+  }
+ },
+ "student_outcomes": {
+  "name": "畢業後去向",
+  "description": "學生畢業後的去向（升學、就業、服役、準備重考、其他），每位學生一筆",
+  "columns": {
+   "id": "資料列唯一識別碼",
+   "student_id": "學生使用者識別碼",
+   "kind": "去向類別：升學、就業、服役、準備重考、其他",
+   "note": "補充說明",
+   "source": "資料來源：學生自己回報、導師核對、科主任核對",
+   "updated_by": "最後修改者的使用者識別碼",
+   "updated_at": "最後修改時間"
+  }
  }
 }

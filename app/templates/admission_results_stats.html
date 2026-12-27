@@ -1,0 +1,59 @@
+{# 功能 T-25 班級升學統計（導師）、F-30 全科升學統計（科主任）｜畫面
+   網址：/teacher/admission-results、/staff/admission-results
+   程式在：app/routes/admission_result.py 的 teacher_stats()、staff_stats()；數字在 app/services/admission_results.py 的 stats() -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer with context %}
+{% set page_name = "admission-results-stats" %}
+{% block title %}{{ title }}｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, title) }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admission-results.css') }}">
+{% macro pct(n, d) %}{{ "%.0f"|format(n * 100 / d) if d else 0 }}%{% endmacro %}
+<section class="work-shell" data-work-role="{{ user.role }}">
+  <header class="work-heading">
+    <div><h1>{{ title }}</h1>
+      <p>畢業班每一位都要回報（不升學的填畢業後的去向）；其他年級只算有排志願序或已經回報過的。標「學生自己回報」的還沒有人核對；點學生姓名可以核對並修改。</p>
+      {% if years %}<nav class="seg" aria-label="換一屆看">{% for y in years %}<a class="button button--small{% if y != year %} button--quiet{% endif %}" href="{{ url_for('admission_result.staff_stats', cohort=y) }}"{% if y == year %} aria-current="page"{% endif %}>{{ y }} 學年度入學</a>{% endfor %}</nav>
+      <p class="small muted">已經畢業、帳號停用的學生也留在他那一屆，歷年可以比較。</p>{% endif %}</div>
+    {% if s.total %}<a class="button button--quiet" href="{{ export }}">下載名單（CSV）</a>{% endif %}
+  </header>
+  {% if not s.total %}<p class="muted">這一屆還沒有學生排志願序或回報放榜結果。</p>{% else %}
+  <section class="work-panel"><h2>整體</h2>
+    <dl class="result-figures">
+      <div><dt>應回報</dt><dd>{{ s.total }} <small>人</small></dd></div>
+      <div><dt>已回報</dt><dd>{{ s.reported }} <small>人　{{ pct(s.reported, s.total) }}</small></dd></div>
+      <div><dt>至少錄取一所</dt><dd>{{ s.got_in }} <small>人　{{ pct(s.got_in, s.total) }}</small></dd></div>
+      <div><dt>已決定報到</dt><dd>{{ s.enrolled }} <small>人</small></dd></div>
+      <div><dt>報到國立</dt><dd>{{ s.national }} <small>人　{{ pct(s.national, s.enrolled) }}</small></dd></div>
+      <div><dt>報到私立</dt><dd>{{ s.private }} <small>人</small></dd></div>
+      <div><dt>已核對</dt><dd>{{ s.checked }} <small>人</small></dd></div>
+      <div><dt>全部有結果、都沒錄取</dt><dd>{{ s.no_offer|length }} <small>人</small></dd></div>
+      <div><dt>逾期沒回報</dt><dd>{{ s.overdue }} <small>人</small></dd></div>
+    </dl>
+  </section>
+  <section class="work-panel mt-1"><h2>各校錄取人數</h2>
+    {% if s.schools %}<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">學校</th><th scope="col">科系</th><th scope="col">錄取</th><th scope="col">報到</th><th scope="col" aria-hidden="true"></th></tr></thead><tbody>
+      {% for row in s.schools %}<tr><td>{{ row.school }}</td><td>{{ row.department }}</td><td>{{ row.got_in }}</td><td>{{ row.enrolled }}</td><td><span class="result-bar" aria-hidden="true"><span style="width: {{ row.got_in * 100 // s.schools[0].got_in }}%"></span></span></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<p class="muted">還沒有人回報錄取。</p>{% endif %}
+  </section>
+  <section class="work-panel mt-1"><h2>報到的招生管道與畢業去向</h2>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">項目</th><th scope="col">人數</th></tr></thead><tbody>
+      {% for label, count in s.channels %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
+      {% for label, count in s.outcomes %}<tr><td>去向：{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
+      {% if not s.channels and not s.outcomes %}<tr><td colspan="2" class="muted">還沒有資料。</td></tr>{% endif %}
+    </tbody></table></div>
+  </section>
+  <section class="work-panel mt-1"><h2>學生名單</h2>
+    {% for item in s.same_rank %}<p class="alert" role="note" data-same-rank>{{ item.school }} {{ item.department }}備取第 {{ item.rank }} 名有 {{ item.students|length }} 位學生都這樣填，一個名次只會有一個人，請核對：{% for sid, name in item.students %}<a href="{{ url_for(link, student_id=sid) }}">{{ name }}</a>{{ "、" if not loop.last }}{% endfor %}</p>{% endfor %}
+    {% if s.no_offer %}<p class="alert" role="note" data-no-offer>每一所都有結果、都沒錄取，要優先找來談：{% for row in s.no_offer %}<a href="{{ url_for(link, student_id=row.student.id) }}">{{ row.student.display_name }}</a>{{ "、" if not loop.last }}{% endfor %}</p>{% endif %}
+    {% if s.missing %}<p class="notice" role="note">還有 {{ s.missing|length }} 位沒回報：{% for row in s.missing[:12] %}<a href="{{ url_for(link, student_id=row.student.id) }}">{{ row.student.display_name }}</a>{{ "、" if not loop.last }}{% endfor %}{% if s.missing|length > 12 %}…等{% endif %}</p>{% endif %}
+    <div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">班級</th><th scope="col">學號</th><th scope="col">姓名</th><th scope="col">回報</th><th scope="col">錄取</th><th scope="col">報到學校</th><th scope="col">去向</th><th scope="col">來源</th></tr></thead><tbody>
+      {% for row in s.rows %}<tr><td>{{ row.class_name or "—" }}</td><td>{{ row.student_no }}</td><td><a href="{{ url_for(link, student_id=row.student.id) }}">{{ row.student.display_name }}</a></td><td>{{ row.reported }} 所</td><td>{{ row.got_in }} 所</td>
+        <td>{{ (row.enrolled.school ~ " " ~ row.enrolled.department) if row.enrolled else "—" }}</td><td>{{ row.outcome.label if row.outcome else "—" }}</td>
+        <td>{% if row.checked %}<span class="tag tag--ok">已核對</span>{% elif row.reported %}<span class="tag">學生自己回報</span>{% else %}<span class="muted">沒回報</span>{% endif %}{% if row.overdue %} <span class="tag tag--danger">逾期 {{ row.overdue }} 所</span>{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
+{% block footer %}{{ footer() }}{% endblock %}

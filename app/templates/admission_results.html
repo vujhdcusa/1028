@@ -1,0 +1,98 @@
+{# 功能 S-63 放榜結果（學生）、T-25 學生放榜結果（導師）、F-30 學生放榜結果（科主任）｜畫面
+   誰會看到：學生（填自己的）、導師（自己班的學生，可改）、科主任（可改）、科助（只能看）
+   網址：/student/admission-results、/teacher/students/<編號>/admission-results、/staff/students/<編號>/admission-results
+   程式在：app/routes/admission_result.py；規則在 app/services/admission_results.py 的 save()
+   現場要改的話：改畫面上的字直接改下面的中文；{{ }}、{% %} 裡的英文不要動 -#}
+{% extends "base.html" %}
+{% from "partials/nav.html" import masthead, footer, page_band with context %}
+{% set page_name = "admission-results" %}
+{% set mine = user.role == "student" %}
+{% block title %}放榜結果｜資管科智慧學習歷程系統{% endblock %}
+{% block navigation %}{{ masthead(user, "目標校系" if mine else ("工作台" if user.role == "teacher" else "全年級學生")) }}{% endblock %}
+{% block content %}
+{% if mine %}{% call page_band("放榜結果") %}{% endcall %}{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admission-results.css') }}">
+{% if mine %}<div class="page page--banded">
+  <p class="small mb-1"><a href="{{ url_for('student.preferences_page') }}">← 志願序</a></p>
+{% else %}<section class="work-shell" data-work-role="{{ user.role }}">
+  <header class="work-heading"><div>
+    <p class="small">{% if user.role == "teacher" %}<a href="{{ url_for('admission_result.teacher_stats') }}">← 班級升學統計</a>{% else %}<a href="{{ url_for('admission_result.staff_stats') }}">← 全科升學統計</a>{% endif %}</p>
+    <h1>{{ student.display_name }}的放榜結果</h1>
+    <p>{% if can_edit %}你按「確定」之後，這位學生的結果會標成「{{ "導師" if user.role == "teacher" else "科主任" }}已核對」，學生就不能再改。{% else %}唯讀。{% endif %}這一頁的檢視與修改都會寫入操作紀錄。</p>
+  </div></header>
+{% endif %}
+  {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
+  {% if error %}<p class="alert mb-1" role="alert">{{ error }}</p>{% endif %}
+  <section class="work-panel" aria-labelledby="result-title">
+    <h2 id="result-title">{{ "志願序裡的學校，放榜了嗎？" if mine else "各校結果" }}</h2>
+    <p class="result-sum" data-no-tip><span>已回報 <b>{{ view.reported }}</b>／{{ view.rows|length }} 所</span><span>錄取 <b>{{ view.got_in }}</b> 所</span><span>報到學校：<b>{{ (view.enrolled.school ~ " " ~ view.enrolled.department) if view.enrolled else "還沒決定" }}</b></span></p>
+    {% if view.overdue %}<p class="alert mb-1" role="note">有 {{ view.overdue }} 所學校已經過了報到截止，還沒回報結果。{{ "請現在補上；導師的名單上會標「逾期」。" if mine else "可以請學生補上，或由你直接填。" }}</p>{% endif %}
+    {% if view.no_offer %}<p class="notice mb-1" role="note" data-no-offer>{% if mine %}每一所都有結果了，目前沒有錄取，先別急，還有別的路：到<a href="{{ url_for('student.target_list', track='twotech') }}">二技頁</a>看進修部和各校自己辦的招生、到<a href="{{ url_for('student.target_list', track='transfer') }}">插大頁</a>看轉學考，也可以直接找導師討論。之後有報別的學校，在下面「還有別的學校？」加進來。{% else %}這位學生每一所都有結果了，目前沒有錄取，需要找他談接下來的打算。{% endif %}</p>{% endif %}
+    {% if mine %}<p class="small muted" data-no-tip>放榜日和回報期限是照系統的招生時程（官方日程）自動帶的。這是你自己回報的結果，系統沒有和學校榜單核對，導師和科主任看到時會標明「學生自己回報」。導師或科主任核對過的那幾筆你不能再改，要改請找導師。還沒放榜的先不用選。</p>{% endif %}
+    <form method="post" action="{{ action }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if view.rows %}
+      <ol class="result-list">
+        {% for row in view.rows %}{% set saved = row.saved %}{% set key = row.key %}{% set now = saved.result if saved else "" %}
+        {% set fixed = (not can_edit) or (mine and saved and saved.source != "student") %}
+        <li class="result-row{% if fixed %} result-row--locked{% endif %}" data-result-row="{{ key }}">
+          <span class="result-row__name">{{ loop.index }}. {{ row.school }} {{ row.department }}
+            <small>{% if row.channel %}{{ row.channel }}　{% endif %}{% if row.extra %}不在志願序　{% endif %}{% if saved %}<span class="tag {{ 'tag--ok' if saved.source != 'student' else '' }}">{{ saved.source_label }}</span>{% endif %}{% if row.overdue %}<span class="tag tag--danger" data-overdue>逾期沒回報</span>{% endif %}{% if row.clash and not mine %}<span class="tag tag--danger" data-clash>另有 {{ row.clash }} 位學生也填這個系備取第 {{ saved.waitlist_rank }} 名</span>{% endif %}
+              {% if row.window.opens %}<br>{{ row.window.opens.strftime("%Y-%m-%d") }} 放榜{% if row.window.due %}，最晚 {{ row.window.due.strftime("%Y-%m-%d") }}（報到截止）前回報{% endif %}{% endif %}</small></span>
+          {% if fixed %}
+          <span>{% if saved %}<strong>{{ saved.label }}</strong>{% if saved.enrolled %}　<span class="tag tag--ok">去這一所報到</span>{% endif %}{% else %}<span class="muted">還沒回報</span>{% endif %}</span>
+          {% elif mine and row.window.state == "before" %}
+          <span class="muted" data-not-yet>還沒放榜，{{ row.window.opens.strftime("%Y-%m-%d") }} 之後開放回報</span>
+          {% else %}
+          <span class="result-row__choices" role="radiogroup" aria-label="{{ row.school }} {{ row.department }}的結果">
+            <label><input type="radio" name="result_{{ key }}" value=""{% if not now %} checked{% endif %}> 還沒放榜</label>
+            {% for value, label in choices.items() %}<label><input type="radio" name="result_{{ key }}" value="{{ value }}"{% if now == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+          </span>
+          <span class="result-row__more">
+            <label class="result-row__wait">備取第 <input type="number" name="rank_{{ key }}" min="1" max="99" inputmode="numeric" value="{{ saved.waitlist_rank if saved and saved.waitlist_rank else '' }}" aria-label="備取名次"> 名</label>
+            <label class="result-row__wait"><input type="checkbox" name="promoted_{{ key }}" value="1" data-promoted{% if saved and saved.promoted %} checked{% endif %}> 後來遞補上了</label>
+            <label class="result-row__go"><input type="radio" name="enrolled" value="{{ key }}"{% if saved and saved.enrolled %} checked{% endif %}> 去這一所報到</label>
+          </span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}<p class="muted">志願序裡還沒有學校。{% if mine %}先到<a href="{{ url_for('student.preferences_page') }}">志願序</a>加入要申請的校系；不在系統裡的學校可以在下面自己加。{% endif %}</p>{% endif %}
+
+      {% if can_edit %}
+      <h3 class="mt-1">還有別的學校？</h3>
+      <p class="small muted" data-no-tip>志願序最多 5 所，其他有報名的學校（例如統測分發、獨立招生）在這裡自己加，一次加一所。學校名稱請從跳出來的清單選，清單裡沒有再自己打全名。</p>
+      <div class="result-row" data-result-row="new">
+        <span class="result-new">
+          <input type="text" name="new_school" maxlength="80" placeholder="學校名稱（打幾個字會出現可以選的）" aria-label="學校名稱" list="result-schools" autocomplete="off">
+          <datalist id="result-schools">{% for name in view.schools %}<option value="{{ name }}">{% endfor %}</datalist>
+          <input type="text" name="new_department" maxlength="80" placeholder="科系" aria-label="科系">
+          <input type="text" name="new_channel" maxlength="40" placeholder="招生管道（例如：聯合登記分發）" aria-label="招生管道">
+        </span>
+        <span class="result-row__choices" role="radiogroup" aria-label="這所學校的結果">
+          {% for value, label in choices.items() %}<label><input type="radio" name="new_result" value="{{ value }}"> {{ label }}</label>{% endfor %}
+        </span>
+        <span class="result-row__more">
+          <label class="result-row__wait">備取第 <input type="number" name="new_rank" min="1" max="99" inputmode="numeric" aria-label="備取名次"> 名</label>
+          <label class="result-row__wait"><input type="checkbox" name="new_promoted" value="1" data-promoted> 後來遞補上了</label>
+          <label class="result-row__go"><input type="radio" name="enrolled" value="new"> 去這一所報到</label>
+        </span>
+      </div>
+      {% endif %}
+
+      <h3 class="mt-1">畢業後的去向</h3>
+      {% set outcome = view.outcome %}
+      {% if (not can_edit) or (mine and outcome and outcome.source != "student") %}
+      <p>{% if outcome %}<strong>{{ outcome.label }}</strong>{% if outcome.note %}　{{ outcome.note }}{% endif %}{% else %}<span class="muted">還沒填</span>{% endif %}</p>
+      {% else %}
+      <p class="result-outcome">
+        <select name="outcome_kind" aria-label="畢業後的去向"><option value="">還沒決定</option>{% for value, label in kinds.items() %}<option value="{{ value }}"{% if outcome and outcome.kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <input type="text" name="outcome_note" maxlength="120" value="{{ outcome.note if outcome and outcome.note else '' }}" placeholder="補充說明（例如：公司名稱、職稱；可以不填）" aria-label="補充說明">
+      </p>
+      {% endif %}
+      {% if can_edit %}<p class="mt-1"><button class="button" type="submit">確定</button></p>{% endif %}
+    </form>
+  </section>
+{% if mine %}</div>{% else %}</section>{% endif %}
+{% endblock %}
+{% block footer %}{{ footer() }}{% endblock %}
