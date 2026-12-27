@@ -162,3 +162,12 @@ def test_approve_without_filter_keeps_anchor_to_existing_card():
     # 改回候選（沒篩選）那一筆也還在清單裡，照舊帶錨點
     back = client.post(f"/admin/programs/{pid}/toggle-status", data={"year": "115", "status": "candidate"}).headers["Location"]
     assert back.endswith(f"#program-{pid}")
+
+
+def test_channel_links_are_all_real_urls():
+    """招生連結檔裡有一列寫的是「首頁打不開」，不可以變成點了 404 的連結。"""
+    from app.services import admission_links
+    admission_links._channel_pages.cache_clear()
+    pages = admission_links._channel_pages()
+    assert pages and all(page["url"].startswith("http") for rows in pages.values() for page in rows)
+    assert not admission_links.channel_pages("中華科技大學", ("二技",))

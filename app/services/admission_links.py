@@ -45,6 +45,8 @@ def _channel_pages():
     with open(CHANNEL_LINKS_FILE, encoding="utf-8-sig", newline="") as handle:
         pages = {}
         for row in csv.DictReader(handle):
+            if not row["網址"].startswith(("https://", "http://")):  # 有一列記的是「首頁打不開」，不是網址，不能做成連結
+                continue
             pages.setdefault(row["學校"].strip(), []).append(
                 {"kind": row["管道"], "label": row["頁面名稱"], "url": row["網址"]})
         return pages
