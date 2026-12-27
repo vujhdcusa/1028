@@ -138,7 +138,7 @@
       <div class="record-card__actions mt-1">
         {% set twotech = track == "twotech" %}
         {% if program.id in selected and program.id not in favorite_ids %}
-        {% if added_id == program.id|string %}<p class="flash target-program__added" role="status">{{ "已加入志願序" if twotech else "已加入插大目標" }}。可以繼續往下加下一間。</p>{% endif %}
+        {% if added_id == program.id|string %}<p class="flash target-program__added" role="status">{% if request.args.get("already") %}這個校系已經在清單裡，沒有重複加入。{% else %}{{ "已加入志願序" if twotech else "已加入插大目標" }}。可以繼續往下加下一間。{% endif %}</p>{% endif %}
         <a class="button button--small button--line" href="{{ url_for('student.target_gap', program_id=program.id) }}">{{ "已在志願序" if twotech else "已是插大目標" }}，看還缺什麼 →</a>
         {% else %}
         {# 12-02 使用者定案：加入志願序（最多 5 所）＋加入收藏（不限數量） #}

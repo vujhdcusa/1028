@@ -281,6 +281,7 @@ html[data-staff-ui] td.mono a { display: inline-flex; align-items: center; min-w
   html[data-ui="student-v2"] .masthead--student .mainnav a { font-size: min(.875rem, 14px); padding-inline: 4px; }
 }
 @media (max-width: 359.98px) {
+  html body :is(.topbar, .topbar .topbar__tools) { gap: 2px; }  /* 12-28 E-04：多了 Aa 鈕，最窄的手機把間距收緊，帳號鈕不凸出頂端列 */
   html[data-ui="student-v2"] .masthead--student .snav-toggle__text { display: none; }
 }
 /* 舊版頂端列在平板、小筆電：字級拉大時收起姓名與箭頭、縮小選單間距，維持一行 */

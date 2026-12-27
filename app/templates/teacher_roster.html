@@ -88,7 +88,8 @@
 [data-page="teacher-roster"] .gap-table tbody th small { display: block; color: var(--ink-soft); }
 [data-page="teacher-roster"] .gap-table tfoot th,
 [data-page="teacher-roster"] .gap-table tfoot td { border-top: 2px solid var(--ink); border-bottom: 0; font-weight: 700; }
-[data-page="teacher-roster"] .gap-dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; background: var(--danger); vertical-align: middle; }
+/* 12-28 大測試 E-19：原本只有紅點沒有字，改成紅框「缺」字，不用靠顏色和上面的說明對照 */
+[data-page="teacher-roster"] .gap-dot { display: inline-block; padding: 0 .35em; border: 1px solid currentColor; border-radius: 6px; color: color-mix(in srgb, var(--danger) 82%, var(--ink)); font-size: .875rem; font-weight: 800; line-height: 1.5; vertical-align: middle; }
 [data-page="teacher-roster"] .gap-short { display: none; }
 [data-page="teacher-roster"] .gap-rest { margin: .75rem 0 0; color: var(--ink-soft); }
 @media (max-width: 699.98px) {
@@ -301,7 +302,7 @@
   </section>
   {% if class_rows %}
   <section class="work-panel" id="data-gaps" data-gap-panel>
-    <div class="work-panel__head"><div><h2>六類資料缺漏</h2><p>一列一位學生、一欄一類資料。有圓點的格子代表這一類還沒有任何資料，空白代表已經有了。缺最多類的學生排最上面。</p></div></div>
+    <div class="work-panel__head"><div><h2>六類資料缺漏</h2><p>一列一位學生、一欄一類資料。寫「缺」的格子代表這一類還沒有任何資料，空白代表已經有了。缺最多類的學生排最上面。</p><p data-gap-two-counts>這裡只看學生有沒有放資料（還沒確認的也算有）。上面名單各校系的「待補」是另一種算法：照那個校系的要求、只算已確認的資料，所以同一位學生兩邊可能不一樣。</p></div></div>
     {% if gap_rows %}
     <p class="gap-lead" data-gap-lead>{{ scope_name }} {{ class_rows|length }} 人中，{{ gap_sentence }}。</p>
     <table class="gap-table" data-gap-table data-no-stack>
@@ -310,7 +311,7 @@
         {% for row in gap_rows %}
         <tr data-gap-row data-gap-missing="{{ row.missing }}">
           <th scope="row"><a href="{{ url_for('teacher.student_detail', student_id=row.student.id) }}">{{ row.display_name }}</a><small>缺 {{ row.missing }} 類</small></th>
-          {% for key, label, short in gap_kinds %}<td>{% if not row.totals.get(key, 0) %}<span class="gap-dot" aria-hidden="true" data-gap-dot="{{ key }}"></span><span class="visually-hidden">缺{{ label }}</span>{% endif %}</td>{% endfor %}
+          {% for key, label, short in gap_kinds %}<td>{% if not row.totals.get(key, 0) %}<span class="gap-dot" aria-hidden="true" data-gap-dot="{{ key }}">缺</span><span class="visually-hidden">缺{{ label }}</span>{% endif %}</td>{% endfor %}
         </tr>
         {% endfor %}
       </tbody>

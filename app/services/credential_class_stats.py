@@ -37,6 +37,7 @@ RULES = [
     "對象：在學、有入學學年度的學生，和「達成率與預警」是同一批人。",
     "只算學生已上傳、而且已確認的證照；每位學生每種證照算一張（同一種重複上傳不會多算），未分項與其他證照也是這樣算。",
     f"目標張數＝班級人數 × 目標成數，四捨五入到整數。目標成數來源：{SOURCE}。會計人工項丙級不設目標，只寫張數。",
+    "合計列的「還差」是把各班還差的張數加起來；已經超過目標的班，多出來的張數不拿去抵別班的缺。",
     "學生沒上傳的證照系統不知道，所以這裡的數字只會小於或等於科辦的人工統計；還是要核對誰沒上傳。",
 ]
 
@@ -114,7 +115,10 @@ def build():
     for index, (key, _label, tenths) in enumerate(COLUMNS):
         target = sum(row["cells"][index]["target"] for row in rows) if tenths is not None else None
         have = sum(row["cells"][index]["got"] for row in rows)
-        total_cells.append({"key": key, "got": have, "target": target, "met": bool(target) and have >= target})
+        # 12-28 大測試 F-28：合計的「還差」是各班缺口相加（超標的班多出來的張數不拿去抵別班的缺）
+        short = sum(max(0, row["cells"][index]["target"] - row["cells"][index]["got"]) for row in rows) if tenths is not None else 0
+        total_cells.append({"key": key, "got": have, "target": target, "met": bool(target) and have >= target,
+                            "short": short})
     return {
         "columns": [{"key": key, "label": label, "tenths": tenths} for key, label, tenths in COLUMNS],
         "rows": rows,

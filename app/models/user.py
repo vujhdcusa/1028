@@ -51,6 +51,8 @@ class User(db.Model):
     google_sub = db.Column(db.String(255), unique=True, nullable=True, index=True)
     # 2026-11-29：只用學校 Google 登入建立的帳號，系統密碼是沒人知道的亂碼；本人登入後可直接設一組備用密碼
     password_unset = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # 2026-12-28 登入版本：登出時加一，舊的登入 cookie 就失效（app/services/password_policy.fingerprint）
+    session_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
     # 是否啟用
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     # 教職員職稱（11-10）：科辦可以有很多人，用職稱區分主任、副主任、科助、其他行政人員；學生不用

@@ -179,6 +179,8 @@ html[data-pub-theme="dark"] .im-news .ph-news__list a { background: #1d2431; }
 }
 
 /* ---------- 深色（使用者決定首頁也跟著變深色） ---------- */
+/* 12-28 大測試 E-08：頁尾等輔助字原本用全站的 --muted（淺色底對比 4.40、深色底 3.52），首頁改跟 --ph-soft（淺色 5.3、深色 8.2） */
+[data-page="public-home"] { --muted: var(--ph-soft); }
 html[data-pub-theme="dark"] [data-page="public-home"] { --ph-paper: #131821; --ph-ink: #f1ebe0; --ph-soft: #a9b1c1; --ph-blue: #84a6f2; --ph-line: rgb(255 255 255 / 12%); }
 html[data-pub-theme="dark"] .film__title span:first-child { color: #9cc3a6; }
 html[data-pub-theme="dark"] .film__ch--cover .story-scene__lead { background: rgb(19 24 33 / 82%); }

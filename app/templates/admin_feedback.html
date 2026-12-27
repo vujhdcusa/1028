@@ -24,6 +24,8 @@
     {# 12-24 使用者決定：四種狀態一直列出來，0 則也看得到「已修好 0」 #}{% for s in statuses %}<a href="{{ url_for('feedback.admin_list', status=s) }}"{% if wanted == s %} aria-current="true"{% endif %}>{{ s }} {{ counts[s] }}</a>{% endfor %}
   </nav>
   {% if not reports %}<p class="work-panel" data-feedback-empty>{% if wanted and total %}目前沒有「{{ wanted }}」的回報；全部共 {{ total }} 則。<a href="{{ url_for('feedback.admin_list') }}">看全部回報</a>{% else %}目前還沒有任何回報。{% endif %}</p>{% endif %}
+  {# 12-28 大測試 A-19：第一則就是 F-52 會被問；編號是操作紀錄表的流水號，程式註解與日誌都用這個編號，不重編，只說明 #}
+  {% if total %}<p class="small muted" data-feedback-number-note>編號 F- 是操作紀錄的流水號，和登入等紀錄共用，所以不是從 1 開始。</p>{% endif %}
   <ol class="feedback-list">
     {% for r in reports %}
     <li class="work-panel feedback-item" id="feedback-{{ r.id }}" data-feedback-item="{{ r.id }}">

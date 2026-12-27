@@ -21,6 +21,7 @@ from app.extensions import db
 from app.models import Announcement
 from app.routes.main import get_current_user, role_required
 from app.services import announcement_service as service
+from app.services import once_message, staff_roles
 
 announcement_bp = Blueprint("announcement", __name__)
 
@@ -85,7 +86,7 @@ def detail(announcement_id):
     # 顯示畫面：app/templates/announcement_detail.html
     return render_template("announcement_detail.html", user=user, announcement=announcement,
                            dates=service.key_dates(announcement), targets=targets,
-                           message=request.args.get("message"))
+                           message=once_message.take("message"))
 
 
 # ┌ 首頁公開公告
@@ -135,12 +136,14 @@ def remind(announcement_id):
         count = service.remind_students(announcement, user)
     except service.AlreadyReminded as exc:
         # 12-02 第二輪：「已經提醒過」留在公告頁顯示，不跳整頁錯誤
-        return redirect(url_for("announcement.detail", announcement_id=announcement.id, message=str(exc)))
+        once_message.put(str(exc))
+        return redirect(url_for("announcement.detail", announcement_id=announcement.id))
     except ValueError as exc:
         # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description=str(exc))
     # 處理完跳到「公告內容」（C-04）
-    return redirect(url_for("announcement.detail", announcement_id=announcement.id, message=f"已提醒 {count} 位學生"))
+    once_message.put(f"已提醒 {count} 位學生")
+    return redirect(url_for("announcement.detail", announcement_id=announcement.id))
 
 
 # ---- 管理員（二技公告）與科主任、副主任、科助（校內公告，2026-11-27）----
@@ -160,7 +163,8 @@ def _ep(user):
             "edit": f"announcement.{side}_edit", "withdraw": f"announcement.{side}_withdraw",
             "is_chief": side == "staff",
             "back": url_for("main.staff_dashboard") if side == "staff" else url_for("admin.agent_home"),
-            "back_label": "科辦工作台" if side == "staff" else "升學管道與簡章 Agent",
+            # 12-28 大測試 F-23：主任、副主任的首頁標題是「主任工作台」，返回連結跟著叫
+            "back_label": ("主任工作台" if staff_roles.is_chief(user) else "科辦工作台") if side == "staff" else "升學管道與簡章 Agent",
             "nav": "發布公告" if side == "staff" else "升學管道與簡章 Agent",
             "title": "校內公告" if side == "staff" else "二技公告"}
 
@@ -215,7 +219,7 @@ def _list():
     groups = {status: [row for row in rows if row.status == status] for status in ("draft", "published", "withdrawn")}
     # 顯示畫面：app/templates/admin_announcements.html
     return render_template("admin_announcements.html", user=user, groups=groups, ep=_ep(user),
-                           message=request.args.get("message"), error=request.args.get("error"))
+                           message=once_message.take("message"), error=once_message.take("error"))  # 12-28 F-22：不從網址讀
 
 
 # ┌ 新增公告（管理員） ／ 新增公告
@@ -269,7 +273,8 @@ def _edit(announcement_id):
     # 12-28 大測試 F-21：已發布、已下架的公告原本點不進去；現在可以打開看全文與對象（唯讀），送出修改照舊擋下。
     readonly = announcement.status != "draft"
     if readonly and request.method == "POST":
-        return redirect(url_for(ep["list"], error="已發布或已下架的公告不能再修改"))
+        once_message.put("已發布或已下架的公告不能再修改", "error")
+        return redirect(url_for(ep["list"]))
     if request.method == "POST":
         title, body, audience = _form_values()
         start_text, end_text = _date_values()
@@ -297,14 +302,16 @@ def _edit(announcement_id):
         db.session.commit()
         if request.form.get("action") == "publish":
             count = service.publish(announcement, user)
-            return redirect(url_for(ep["list"], message=f"已發布「{title}」，通知 {count} 人"))
-        return redirect(url_for(ep["list"], message=f"已存草稿「{title}」"))
+            once_message.put(f"已發布「{title}」，通知 {count} 人")
+            return redirect(url_for(ep["list"]))
+        once_message.put(f"已存草稿「{title}」")
+        return redirect(url_for(ep["list"]))
     # 顯示畫面：app/templates/admin_announcement_form.html
     return render_template("admin_announcement_form.html", user=user, announcement=announcement, ep=ep,
                            values=_values(announcement.title, announcement.body, sorted(announcement.audience_roles),
                                           announcement.event_start and announcement.event_start.isoformat(),
                                           announcement.event_end and announcement.event_end.isoformat()),
-                           dates=service.key_dates(announcement), message=request.args.get("message"),
+                           dates=service.key_dates(announcement), message=once_message.take("message"),
                            readonly=readonly)
 
 
@@ -326,8 +333,10 @@ def _withdraw(announcement_id):
     try:
         service.withdraw(announcement, user)
     except ValueError as exc:
-        return redirect(url_for(ep["list"], error=str(exc)))
-    return redirect(url_for(ep["list"], message=f"已下架「{announcement.title}」"))
+        once_message.put(str(exc), "error")
+        return redirect(url_for(ep["list"]))
+    once_message.put(f"已下架「{announcement.title}」")
+    return redirect(url_for(ep["list"]))
 
 
 announcement_bp.add_url_rule("/admin/announcements", "admin_list", role_required("admin")(_list))

@@ -67,7 +67,12 @@ def test_workbench_grid_is_centered_and_limited_on_wide_screens():
 
 # ---- R8 首頁待確認可點、頁名一致、筆數註明 ----
 def test_home_pending_is_a_link_and_agent_page_named_like_menu(tmp_path):
+    from app.models import Portfolio
     client = _client(tmp_path)
+    with client.application.app_context():  # 12-28 E-11：0 筆時首頁不顯示「待確認」，所以先放一筆草稿
+        student = User.query.filter_by(username="stu").one()
+        db.session.add(Portfolio(student_id=student.id, title="合成草稿", category="service", school_year=1))
+        db.session.commit()
     html = client.get("/student/dashboard").get_data(as_text=True)
     assert "待處理" not in html.split('class="today__stats"', 1)[1].split("</p>", 1)[0]
     stats = html.split('class="today__stats"', 1)[1].split("</p>", 1)[0]

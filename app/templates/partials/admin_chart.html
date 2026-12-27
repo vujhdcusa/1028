@@ -30,18 +30,21 @@
         <div class="achart__col"><b>{{ n }}</b><span class="achart__colbar"><i style="height: {{ n * 100 / grade_max }}%"></i></span><small>{{ label }}</small></div>
         {% endfor %}
       </div>
+      {# 12-28 大測試 A-13：學生總數和五條長條加起來對不上時，寫出差的幾位在哪 #}
+      {% if c.grade_other %}<p class="achart__note" data-grade-other>另有 {{ c.grade_other }} 位學生不算在專一到專五裡（延畢生，或沒有填入學學年度），沒有畫在圖上；所以五條加起來是 {{ c.grades.values()|sum }} 位，不是 {{ c.roles.student }} 位。</p>{% endif %}
     </figure>
 
     <figure class="achart__fig">
       <figcaption>近 14 天使用量 <span class="achart__key"><i class="achart__dot achart__dot--login"></i>登入 <i class="achart__dot achart__dot--upload"></i>上傳</span></figcaption>
       <svg class="achart__line" viewBox="0 0 300 120" role="img" aria-label="近 14 天登入共 {{ c.login_total }} 次、上傳共 {{ c.upload_total }} 份">
-        {% for y in (10, 55, 100) %}<line class="achart__gridline" x1="10" x2="290" y1="{{ y }}" y2="{{ y }}"></line>{% endfor %}
-        <polyline class="achart__path achart__path--login" points="{% for d in days %}{{ '%.1f'|format(10 + loop.index0 * step) }},{{ '%.1f'|format(100 - d.logins * 90 / line_max) }} {% endfor %}"></polyline>
-        <polyline class="achart__path achart__path--upload" points="{% for d in days %}{{ '%.1f'|format(10 + loop.index0 * step) }},{{ '%.1f'|format(100 - d.uploads * 90 / line_max) }} {% endfor %}"></polyline>
-        {% for d in days %}{% if d.logins %}<circle class="achart__pt achart__pt--login" cx="{{ '%.1f'|format(10 + loop.index0 * step) }}" cy="{{ '%.1f'|format(100 - d.logins * 90 / line_max) }}" r="2.2"><title>{{ d.label }} 登入 {{ d.logins }} 次</title></circle>{% endif %}{% endfor %}
+        {% for y in (20, 60, 100) %}<line class="achart__gridline" x1="10" x2="290" y1="{{ y }}" y2="{{ y }}"></line>{% endfor %}
+        <polyline class="achart__path achart__path--login" points="{% for d in days %}{{ '%.1f'|format(10 + loop.index0 * step) }},{{ '%.1f'|format(100 - d.logins * 80 / line_max) }} {% endfor %}"></polyline>
+        <polyline class="achart__path achart__path--upload" points="{% for d in days %}{{ '%.1f'|format(10 + loop.index0 * step) }},{{ '%.1f'|format(100 - d.uploads * 80 / line_max) }} {% endfor %}"></polyline>
+        {% for d in days %}{% if d.logins %}<circle class="achart__pt achart__pt--login" cx="{{ '%.1f'|format(10 + loop.index0 * step) }}" cy="{{ '%.1f'|format(100 - d.logins * 80 / line_max) }}" r="2.2"><title>{{ d.label }} 登入 {{ d.logins }} 次</title></circle>{% endif %}{% endfor %}
         <text class="achart__axis" x="10" y="116">{{ days[0].label }}</text>
         <text class="achart__axis" x="290" y="116" text-anchor="end">{{ days[-1].label }}</text>
-        <text class="achart__axis" x="292" y="12" text-anchor="end">{{ line_max }}</text>
+        {# 12-28 大測試 A-14：最大值的數字原本貼在最上面那條線的右端，最後一天剛好最高時和線的端點疊在一起；圖往下讓出一排放它 #}
+        <text class="achart__axis" x="290" y="10" text-anchor="end">最高 {{ line_max }}</text>
       </svg>
     </figure>
   </div>

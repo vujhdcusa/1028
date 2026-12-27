@@ -70,7 +70,7 @@
     {% if program.data_origin == "agent" and program.status == "candidate" %}
     {% set diff = compare(program) %}
     <div class="agent-diff mb-1">
-      <p class="small"><b>Agent 擷取</b>：{{ program.source_note }}{% if program.source_url %}（<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">原始來源</a>）{% endif %}。
+      <p class="small"><b>程式從簡章抓回來</b>：{{ (program.source_note or '')|replace('Agent 擷取自', '取自')|replace('Agent', '系統') }}{% if program.source_url %}（<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">原始來源</a>）{% endif %}。
         {% if diff.previous %}和 {{ diff.previous.admission_year }} 學年度正式版比較：{% else %}沒有前一年的正式版可以比較。{% endif %}</p>
       {% if diff.previous %}
       <ul class="agent-diff__rows">
@@ -84,7 +84,7 @@
     <div class="agent-diff mb-1" data-highlights>
       <h3>簡章重點</h3>
       <ul class="small">{% for h in program.highlights %}<li>{{ h.text }}{% if h.page %}（{{ h.page }}）{% endif %}</li>{% endfor %}</ul>
-      {% if program.data_origin == "agent" and program.status == "candidate" %}<p class="small muted">Agent 整理的重點，核准前請回簡章核對頁碼。</p>{% endif %}
+      {% if program.data_origin == "agent" and program.status == "candidate" %}<p class="small muted">程式從簡章整理的重點，核准前請回簡章核對頁碼。</p>{% endif %}
     </div>
     {% endif %}
     {# 2026-12-12 指導老師：各校簡章附錄的指定表件要用查的。Agent 擷取的先標「待核准」，管理員對過簡章才給學生看 #}
@@ -103,7 +103,7 @@
               <td>{% if form.prospectus_page %}PDF 檔第 {{ form.prospectus_page }} 頁{% else %}—{% endif %}</td>
               <td>{{ {"student": "學生自己填", "recommender": "推薦人填", "school": "學校填"}.get(form.filled_by, form.filled_by) }}</td>
               <td>{{ "必繳" if form.is_required else "選繳" }}</td>
-              <td><span class="tag {{ 'tag--warn' if form.status == 'pending' else 'tag--ok' }}">{{ "待核准（Agent 擷取）" if form.status == "pending" else "已核准" }}</span></td>
+              <td><span class="tag {{ 'tag--warn' if form.status == 'pending' else 'tag--ok' }}">{{ "待核准（程式抓回來）" if form.status == "pending" else "已核准" }}</span></td>
             </tr>
             {% endfor %}
           </tbody>

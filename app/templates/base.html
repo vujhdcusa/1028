@@ -123,7 +123,7 @@
     <script src="{{ url_for('static', filename='js/student-search.js') }}" defer></script>
     {% endif %}
     <script src="{{ url_for('static', filename='js/motion.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/components.js', v='busy-1224') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/components.js', v='busy-1228') }}" defer></script>
     {# 12-02 使用者：只能打英文和數字的欄位（data-ascii）即時清掉中文並說明；伺服器擋下退回時把其他已填內容填回去 #}
     {% set refill = ascii_refill() if ascii_refill is defined else none %}{% if refill %}<script type="application/json" id="ascii-refill">{{ refill | tojson }}</script>{% endif %}
     <script src="{{ url_for('static', filename='js/ascii-fields.js') }}" defer></script>

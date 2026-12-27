@@ -204,6 +204,7 @@ def _soffice():
 # 功能 S-26、T-13｜共用程式
 def convert_to_pdf(source, target):
     """把 Word 轉成 PDF；成功回 True。先用 LibreOffice，Windows 再試本機 Word。檔名只用系統產生的隨機名，不帶學生輸入。"""
+    import shutil
     import subprocess
     import tempfile
     soffice = _soffice()
@@ -213,7 +214,8 @@ def convert_to_pdf(source, target):
                            timeout=CONVERT_TIMEOUT, capture_output=True, check=False)
             made = Path(tmp) / (Path(source).stem + ".pdf")
             if made.exists():
-                made.replace(target)
+                # 12-28：暫存資料夾和存檔位置在不同磁碟時 made.replace() 會丟 WinError 17，改用會跨磁碟搬的 shutil.move
+                shutil.move(str(made), str(target))
                 return True
     if os.name == "nt":
         script = (

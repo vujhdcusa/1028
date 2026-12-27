@@ -57,7 +57,7 @@
         </li>
         {% endfor %}
       </ol>
-      {% else %}<p class="muted">志願序裡還沒有學校。{% if mine %}先到<a href="{{ url_for('student.preferences_page') }}">志願序</a>加入要申請的校系；不在系統裡的學校可以在下面自己加。{% endif %}</p>{% endif %}
+      {% else %}<p class="muted">志願序裡還沒有學校。{% if view.old_targets %}<span data-old-targets>（有 {{ view.old_targets }} 個舊學年度的目標校系，不列在這裡。）</span>{% endif %}{% if mine %}先到<a href="{{ url_for('student.preferences_page') }}">志願序</a>加入要申請的校系；不在系統裡的學校可以在下面自己加。{% endif %}</p>{% endif %}
 
       {% if can_edit %}
       <h3 class="mt-1">還有別的學校？</h3>

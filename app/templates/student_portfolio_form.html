@@ -85,6 +85,7 @@
     {# 12-01 使用者：「可直接修改，有框的地方點進去就能打字」拿掉；編輯時保留拖檔案的提示 #}
     {% if portfolio %}<p class="pf-form__lead small muted">佐證檔案可以直接拖進這一頁。</p>{% endif %}
     {% if request.args.get("locked") %}<p class="alert mb-1" role="alert">{{ locked_message }}</p>{% endif %}
+    {% if not portfolio %}<p class="notice mb-1" role="status" data-just-saved hidden>剛剛那筆已經存好了，在清單裡看得到；這一頁是用來新增下一筆的。</p>{% endif %}
     {% if error %}
     <div class="mb-1">
       <p class="alert" role="alert">{{ error }}</p>
@@ -105,6 +106,7 @@
     {% endif %}
   <form id="record-form" method="post" enctype="multipart/form-data" class="form-stack" action="{{ url_for('student.portfolio_edit', portfolio_id=portfolio.id) if portfolio else url_for('student.portfolio_list') }}" data-tour="填寫這筆活動的類型、時間與內容。" data-tour-order="1">
       {% if not portfolio %}{% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}{% endif %}
+      {% if portfolio %}<input type="hidden" name="loaded_at" value="{{ portfolio.updated_at }}">{% endif %}
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {# 12-01 排練：老師說要先存草稿才能貼連結、用 AI，太多步 → 新增頁直接貼；更多連結與檔案存檔後再加 #}
       {% if project_mode and not portfolio %}<label class="field">作品網址<small>只要貼網址，按「貼上網址，讓小助手填寫」，作品名稱、簡介等欄位小助手會直接幫你填好。GitHub、YouTube、企劃書都可以。</small><input data-ascii="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" type="url" name="external_url" maxlength="500" placeholder="https://" value="{{ values.get('external_url', '') }}"></label>
@@ -188,6 +190,22 @@
     var fold = input.closest("details"); if (fold) fold.open = true;
     input.dispatchEvent(new Event("change", { bubbles: true }));
     input.closest(".sheet").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+})();
+</script>
+{% else %}
+<script>
+/* 12-28 大測試 S-12：存好後按瀏覽器「上一頁」回到這張新增表單時，說明剛剛那筆已經存好（記號由清單頁在新增成功時留下）。
+   從連結重新打開新增頁不算「上一頁」，把記號清掉、不顯示。 */
+(function () {
+  var note = document.querySelector("[data-just-saved]");
+  window.addEventListener("pageshow", function (event) {
+    var nav = performance.getEntriesByType("navigation")[0];
+    var back = event.persisted || (nav && nav.type === "back_forward");
+    try {
+      if (back && note && sessionStorage.getItem("portfolio-just-saved")) note.hidden = false;
+      sessionStorage.removeItem("portfolio-just-saved");
+    } catch (e) { /* 瀏覽器不給存就不提示 */ }
   });
 })();
 </script>

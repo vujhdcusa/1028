@@ -42,6 +42,8 @@ def closed_when_hidden():
         for key in (PENDING, NEXT, SETUP_SECRET):
             session.pop(key, None)
         return redirect(url_for("main.login"))
+    if current is None:  # 12-28 攻擊測試 X-07：沒登入的人先擋（401），不先顯示「未開放」
+        abort(401)
     return feature_switches.closed_response("two_factor")
 
 

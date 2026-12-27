@@ -2678,6 +2678,12 @@ def portfolio_edit(portfolio_id):
             attached = _form_evidence_file(values["category"])
         except ValueError as exc:
             return _render_record_form(user, portfolio, values=request.form, error=str(exc))
+        # 12-28 大測試 S-10：兩個分頁開同一筆，後存的會直接蓋掉先存的。表單帶著打開時的最後更新時間，
+        # 對不上就先提醒一次、不存；回頁的表單已換成最新的時間，再按一次儲存才蓋過去。沒帶這一欄的照舊直接存。
+        loaded_at = request.form.get("loaded_at")
+        if loaded_at and loaded_at != str(portfolio.updated_at):
+            return _render_record_form(user, portfolio, values=request.form,
+                                       error="這筆資料剛剛在別的分頁或裝置被改過，這次還沒有存。下面是你這次填的內容；確定要用它蓋過去，請再按一次儲存。")
         for key, value in values.items():
             setattr(portfolio, key, value)
         _attach_evidence(portfolio, attached, user)
@@ -3381,7 +3387,7 @@ def _is_home_major(program, known):
     return known and department in {"資管系", "資訊管理系", "資訊管理學系"}
 
 
-def _back_after_target_add(program_id, message):
+def _back_after_target_add(program_id, message, already=False):
     """加完目標校系回到原頁：表單帶站內 next（推薦排序頁）就回那裡並在頁首說明；
     否則回校系清單，保留篩選、打開剛加的那一列，說明直接寫在那一列（頁首訊息在手機上會被捲走看不到）。"""
     back = safe_next(request.form.get("next"))
@@ -3390,10 +3396,13 @@ def _back_after_target_add(program_id, message):
         parts = urlsplit(back)
         if parts.path == url_for("student.matching"):
             # 11-29 老師試用：推薦排序頁加完要留在剛剛那一間，打開它的卡片、寫「已加入」，可以接著加下一間
-            query = [(key, value) for key, value in parse_qsl(parts.query) if key != "added"] + [("added", str(program_id))]
+            query = [(key, value) for key, value in parse_qsl(parts.query) if key not in ("added", "already")] + [("added", str(program_id))]
+            query += [("already", "1")] if already else []  # 12-28 大測試 S-13：本來就在清單裡，那一列寫「已經在」而不是「已加入」
             return redirect(urlunsplit(("", "", parts.path, urlencode(query), f"match-{program_id}")))
         return redirect(back)
-    args = {key: values for key, values in request.args.lists() if key != "added"}
+    args = {key: values for key, values in request.args.lists() if key not in ("added", "already")}
+    if already:  # 12-28 大測試 S-13：本來就在清單裡，那一列寫「已經在」而不是「已加入」
+        args["already"] = "1"
     return redirect(url_for("student.target_list", **args, added=program_id, _anchor=f"target-program-{program_id}"))
 
 
@@ -3436,14 +3445,14 @@ def target_list():
         if want_favorite:
             if existing:
                 where = "收藏" if existing.is_favorite else "志願序"
-                return _back_after_target_add(program.id, f"「{name}」已經在{where}裡。")
+                return _back_after_target_add(program.id, f"「{name}」已經在{where}裡。", already=True)
             db.session.add(StudentTarget(student_id=user.id, rule_version_id=program.id, is_favorite=True))
             audit_service.record(user, "student_target.favorite", "admission_program", program.id)
             # 到這一行才真的存進資料庫（前面都只是準備）
             db.session.commit()
             return _back_after_target_add(program.id, f"已加入收藏：{name}。收藏不限數量，想送導師審再加入志願序。")
         if existing and not existing.is_favorite:
-            return _back_after_target_add(program.id, f"「{name}」已經在志願序裡。")
+            return _back_after_target_add(program.id, f"「{name}」已經在志願序裡。", already=True)
         formal = target_preferences.current(user, targets=targets) if not is_transfer(program) else []
         if not is_transfer(program) and not any(p.id == program.id for p in published_programs()):
             error = "這個校系不是本學年度公布的簡章，不能加入志願序。"

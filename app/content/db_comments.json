@@ -1183,6 +1183,7 @@
    "two_factor_secret": "兩步驟驗證金鑰（加密）",
    "two_factor_enabled_at": "兩步驟驗證啟用時間",
    "two_factor_last_counter": "最後使用的驗證碼時段",
+   "session_version": "登入版本（登出、改密碼時加一，舊的登入失效）",
    "created_at": "建立時間",
    "updated_at": "最後更新時間"
   }

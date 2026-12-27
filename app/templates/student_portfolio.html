@@ -225,6 +225,7 @@
 {% block footer %}{{ footer() }}{% endblock %}
 
 {% block scripts %}
+{% if request.args.get("added") %}<script>/* 12-28 大測試 S-12：剛存好一筆，留記號給新增頁（按上一頁回去時提示已存好） */try { sessionStorage.setItem("portfolio-just-saved", "1"); } catch (e) {}</script>{% endif %}
 <script>
 /* 學生端 v2：年級分頁、類別小膠囊、佐證拖到卡片上（走原本的上傳表單 student.evidence_upload） */
 (function () {

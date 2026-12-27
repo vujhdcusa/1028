@@ -31,6 +31,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
 from app import create_app  # noqa: E402
 from real_ocr import real_ocr_provider  # noqa: E402
+import demo_request_gate  # noqa: E402  12-28 大測試 L-01：同時處理的請求數上限
 import admission_agent_results as agent_results  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.services.admission_service import import_seed_programs  # noqa: E402
@@ -514,7 +515,8 @@ class DemoRequestHandler(WSGIRequestHandler):
 
 # 既有的展示資料庫是 create_all 建的、沒有遷移紀錄：新版加的欄位在這裡補上（只加可空白的新欄位，不改不刪資料）
 NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE")),  # 2026-11-27 校內公告日期
-               "users": (("password_unset", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-11-29 備用密碼
+               "users": (("password_unset", "BOOLEAN NOT NULL DEFAULT 0"),  # 2026-11-29 備用密碼
+                         ("session_version", "INTEGER NOT NULL DEFAULT 0")),  # 2026-12-28 登出後舊 cookie 失效
                "student_profiles": (("deferred_graduation", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-11-29 延畢生
                "student_targets": (("is_favorite", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-12-02 收藏與志願序
                "source_documents": (("page_rotation", "INTEGER NOT NULL DEFAULT 0"),),
@@ -842,6 +844,14 @@ def main():
         print("全科統計：已先算好。")
     except Exception as exc:  # noqa: BLE001  算不出來不影響開站，第一位開工作台的人會多等幾秒
         print(f"全科統計：開站時沒有先算好（{exc}），不影響使用。")
+    # 12-28 大測試 L-01：同時只放幾個請求進去算，其餘排隊；上傳、轉檔、匯出、靜態檔不受限（規則寫在 scripts/demo_request_gate.py 最上面）。
+    # .env 或環境變數 DEMO_MAX_CONCURRENT 可以改；設 0 就不限制，和以前一樣。
+    limit = demo_request_gate.limit_from_env()
+    if limit:
+        app.wsgi_app = demo_request_gate.RequestGate(app.wsgi_app, limit)
+        print(f"同時開網頁的請求數：最多 {limit} 個，其餘排隊；上傳、匯出、靜態檔不限（DEMO_MAX_CONCURRENT 可改，0 表示不限制）。")
+    else:
+        print("同時處理的請求數：不限制（DEMO_MAX_CONCURRENT=0）。")
     app.run(port=port, debug=False, request_handler=DemoRequestHandler)
 
 

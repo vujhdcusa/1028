@@ -55,8 +55,8 @@
 {% set marked = (["平均成績"] if mark_score else []) + (["證照"] if mark_credentials else []) + (["獎項"] if mark_awards else []) + (["其他經歷"] if mark_experiences else []) + (["已確認上傳檔案"] if mark_uploads else []) %}
 {% set other_marked = marked|reject("equalto", "證照")|list %}
 {% set can_open_students = user.role == "staff" and user.job_title in ("主任", "副主任", "代理主任") %}
-{# 12-28 專五不連到名單：這裡的專五含延畢生（年級最高算到專五），名單頁沒選班級時不列延畢生，點過去人數會對不上。 #}
-{% set link_max_grade = 4 %}
+{# 12-28 大測試 F-29：專五也連到名單。這裡的專五含延畢生，名單頁沒選班級時不列延畢生，所以旁邊寫明名單不含延畢生（名單頁也會寫不含幾位）。 #}
+{% set link_max_grade = 5 %}
 {% macro top_cell(is_top) %}<td{% if is_top %} class="go-top" data-top{% endif %}><span class="go-val">{{ caller() }}{% if is_top %}<span class="go-top__tag">最高</span>{% endif %}</span></td>{% endmacro %}
 <section class="work-shell">
   <header class="work-heading" data-tour="各年級一列，只算學生已確認的資料。" data-tour-order="1">
@@ -83,7 +83,7 @@
         <tbody>
           {% for row in rows %}
           <tr data-grade="{{ row.grade }}">
-            <th scope="row">{% if can_open_students and row.students and row.grade <= link_max_grade %}<a href="{{ url_for('staff.chief_students', grade=row.grade) }}" data-grade-link>{{ row.label }}</a>{% else %}{{ row.label }}{% endif %}{% if row.grade == 5 and row.students %}<span class="go-sub" data-grade5-note>延畢生也算在這裡{% if can_open_students %}，名單頁另列{% endif %}</span>{% endif %}</th>
+            <th scope="row">{% if can_open_students and row.students and row.grade <= link_max_grade %}<a href="{{ url_for('staff.chief_students', grade=row.grade) }}" data-grade-link>{{ row.label }}</a>{% else %}{{ row.label }}{% endif %}{% if row.grade == 5 and row.students %}<span class="go-sub" data-grade5-note>延畢生也算在這裡{% if can_open_students %}；點進去的名單不含延畢生{% endif %}</span>{% endif %}</th>
             <td>{{ row.students }} 人</td>
             {% call top_cell(mark_score and row.average_score is not none and row.average_score == top_score) %}{{ row.average_score if row.average_score is not none else "—" }}{% endcall %}
             <td>{{ row.average_credits if row.average_credits is not none else "—" }}</td>
@@ -97,7 +97,7 @@
       </table>
     </div>
     <p class="small muted mt-1" data-tour="每個數字怎麼算寫在這裡，報告前先看。" data-tour-order="3">平均成績是所有已確認、有分數的課程平均；獎項是學生經歷裡「競賽」類；其他經歷是活動、服務、幹部。證照欄括號裡是每人平均張數；最高的年級是比總張數。兩個以上年級相同時不標最高；每人平均及格學分年級越高越多，也不標。</p>
-    {% if can_open_students and graded %}<p class="go-hint" data-grade-link-hint data-no-tip>點專一到專四的年級名稱，可以看那一個年級的學生名單。專五的人數含延畢生，名單要到「全年級學生」選班級或「延畢生」來看。</p>{% endif %}
+    {% if can_open_students and graded %}<p class="go-hint" data-grade-link-hint data-no-tip>點年級名稱，可以看那一個年級的學生名單。專五的人數含延畢生，點進去的名單不含；延畢生要在「全年級學生」班級選「延畢生」來看。</p>{% endif %}
   </section>
 </section>
 {% endblock %}

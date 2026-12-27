@@ -78,7 +78,7 @@ def test_class_cert_note_and_meeting_count_are_not_tiny():
 
 # E-24
 def test_admin_line_chart_axis_text_is_readable():
-    assert "font-size: 10px" in rule(css("admin-chart.css"), ".achart__axis")[0]
+    assert "font-size: 11px" in rule(css("admin-chart.css"), ".achart__axis")[0]  # 12-28 補：10px 在手機只有 11.4px，改 11px
 
 
 # E-01

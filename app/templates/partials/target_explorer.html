@@ -372,7 +372,7 @@
           </summary>
           <div class="target-program__detail">
             {{ program_notice(program) }}
-            {% if (added_program|default("")) == program.id|string and (chosen or favorite) %}<p class="flash target-program__added" role="status">{{ "已加入收藏" if favorite else ("已加入志願序" if track == "twotech" else "已加入插大目標") }}。可以繼續加下一個，或按「看還缺什麼」。</p>{% endif %}
+            {% if (added_program|default("")) == program.id|string and (chosen or favorite) %}<p class="flash target-program__added" role="status">{% if request.args.get("already") %}這個校系已經在{{ "收藏" if favorite else ("志願序" if track == "twotech" else "插大目標") }}裡，沒有重複加入。{% else %}{{ "已加入收藏" if favorite else ("已加入志願序" if track == "twotech" else "已加入插大目標") }}。可以繼續加下一個，或按「看還缺什麼」。{% endif %}</p>{% endif %}
             {% if (added_program|default("")) == program.id|string and chosen %}{% for row in over_school_limit|default([]) if row.school == program.school_name %}<p class="notice" data-school-limit role="note">{{ row.text }}</p>{% endfor %}{% endif %}
             {# 12-02 走查（清單第 19 項）：展開後卡片高 3330px，按鈕移到展開後第一行 #}
             {# 12-02 使用者定案：「設為目標校系」改成「加入志願序」（主要，最多 5 所）＋「加入收藏」（次要，不限數量） #}

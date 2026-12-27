@@ -174,7 +174,7 @@
       <p class="tsd-decision__title">這份送審要怎麼處理？</p>
       <label class="tsd-switch"><input type="checkbox" name="autobiography_viewed" value="1" data-autobiography-viewed><span class="tsd-switch__text"><b>我已查看自傳</b><small>沒打開這個開關，就記錄為「未檢視自傳」，學生會看到這個差別；不影響確認。</small></span><span class="tsd-switch__track" aria-hidden="true"></span></label>
       {% endif %}
-      <label class="field tsd-field" id="review-comment-{{ target.review.id }}">給學生的建議{% if not blocked %}<small>（選「請學生修改」時要寫）</small>{% endif %}{% if comment_error %}<span class="field__error" role="alert" data-comment-error>請先寫建議（選「請學生修改」時，要寫下給學生的建議）</span>{% endif %}<textarea name="comment" data-comment-required{% if blocked or comment_error %} required{% endif %}{% if comment_error %} aria-invalid="true" autofocus{% endif %} maxlength="1000" placeholder="例如：競賽成果請補上獎狀照片；自傳可以多寫專題中負責的部分。">{% if target.no_autobiography %}請先寫好自傳，再到這個校系的備審頁重新送審，我再確認。{% elif target.autobiography_changed %}你送審後自傳又改了，請到這個校系的備審頁重新送審，我再確認新的版本。{% endif %}</textarea></label>
+      <label class="field tsd-field" id="review-comment-{{ target.review.id }}">給學生的建議{% if not blocked %}<small>（選「請學生修改」時要寫）</small>{% endif %}{% if comment_error %}<span class="field__error" role="alert" data-comment-error>請先寫建議（選「請學生修改」時，要寫下給學生的建議）</span>{% endif %}<textarea name="comment" data-comment-required{% if blocked or comment_error %} required{% endif %}{% if comment_error %} aria-invalid="true" autofocus{% endif %} maxlength="1000" placeholder="例如：競賽成果請補上獎狀照片；自傳可以多寫專題中負責的部分。">{% set kept_comment = (g.get("teacher_form_keep") or {}).get("review", {}).get(target.review.id) %}{% if kept_comment %}{{ kept_comment }}{% elif target.review.comment %}{{ target.review.comment }}{% elif target.no_autobiography %}請先寫好自傳，再到這個校系的備審頁重新送審，我再確認。{% elif target.autobiography_changed %}你送審後自傳又改了，請到這個校系的備審頁重新送審，我再確認新的版本。{% endif %}</textarea></label>
       <div class="tsd-decision__buttons">
         {% if blocked %}
         <button data-feature-id="teacher-student-review-submit" class="tsd-btn tsd-btn--primary" type="submit">請學生修改</button>
@@ -185,7 +185,14 @@
       </div>
     </form>
     {% elif target.review %}
-    {% if target.review.comment %}<p class="tsd-note mt-1"><b>你的建議：</b>{{ target.review.comment }}</p>{% endif %}
+    {% if target.review.comment %}<p class="tsd-note mt-1" style="white-space: pre-line" data-review-comment><b>你的建議：</b>{{ target.review.comment }}</p>{% endif %}
+    {% if target.review.status == "needs_revision" %}
+    {# 12-28 大測試 T-11：按錯或寫錯時可以收回（學生重新送審前），原本的建議會留在欄位裡讓導師改 #}
+    <form class="mt-1" method="post" action="{{ url_for('teacher.withdraw_review', review_id=target.review.id) }}" data-withdraw-revision>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="tsd-btn" type="submit">收回建議，改好再送</button>
+    </form>
+    {% endif %}
     {% endif %}
 
     {# 其餘參考資料：需要時才點開 #}
@@ -251,10 +258,10 @@
       </details>
       {% endif %}
       {% if not target.cancelled and not target.old and teacher_can("remind") %}
-      <details class="tsd-fold target-remind" data-target-remind><summary>提醒學生準備這個校系</summary>
+      <details class="tsd-fold target-remind" data-target-remind{% if (g.get("teacher_form_keep") or {}).get("remind", {}).get(target.program.id) %} open{% endif %}><summary>提醒學生準備這個校系</summary>
         <form class="form-stack mt-1" method="post" action="{{ url_for('teacher.remind_target', student_id=student.id, program_id=target.program.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <label class="field">提醒內容（已依缺件帶入，可以改；送出後學生會收到站內通知）<textarea name="message" maxlength="180" rows="3" required>{{ target.reminder_suggestion }}</textarea></label>
+          <label class="field">提醒內容（已依缺件帶入，可以改；送出後學生會收到站內通知）<textarea name="message" maxlength="180" rows="3" required>{{ (g.get("teacher_form_keep") or {}).get("remind", {}).get(target.program.id) or target.reminder_suggestion }}</textarea></label>
           <div><button class="button button--small" type="submit">送出提醒</button></div>
         </form>
       </details>
@@ -300,7 +307,7 @@
     <div class="mt-1" data-semester-warning data-no-tip>
       <p class="small"><b>各學期預警</b></p>
       {% for term in flagged %}{% set wlabel, wtag = warning_labels[term.level] %}
-      <p class="small" data-warning-term="{{ term.level }}"><strong>{{ term.label }}</strong> <span class="tag {{ wtag }}">{{ wlabel }}</span> {{ term.message }}</p>
+      <p class="small" data-warning-term="{{ term.level }}"><strong>{{ term.label }}</strong> <span class="tag {{ wtag }}">{{ wlabel }}</span> {{ term.message|replace("請先上傳並確認成績單", "請提醒學生上傳並確認成績單") }}</p>
       {% else %}<p class="small">{% if semester_warnings.terms %}已結束的學期都沒有不及格。{% else %}{{ semester_warnings.reason }}{% endif %}</p>{% endfor %}
     </div>
     <p class="small mt-1"><b>畢業門檻案件</b></p>

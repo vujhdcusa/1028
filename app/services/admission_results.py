@@ -56,6 +56,9 @@ def page(student, now=None):
         rows.append({"key": f"p{target.rule_version_id}", "school": target.program.school_name,
                      "department": target.program.department_name, "saved": by_program.get(target.rule_version_id),
                      "window": window(target.program, now)})
+    # 12-28 大測試 T-21：舊學年度的目標不列在這裡，畫面要說清楚，不然和學生名單的「送審校系」看起來對不上
+    old_targets = sum(1 for target in target_preferences.rows(student)
+                      if not target.is_favorite and target.rule_version_id not in seen)
     for row in saved:                       # 已經不在志願序、或不在系統裡的學校：有回報過就留著
         if row.rule_version_id in seen:
             continue
@@ -66,7 +69,7 @@ def page(student, now=None):
         row["overdue"] = row["window"]["state"] == "late" and row["saved"] is None
         row["clash"] = _same_rank(row["saved"])
     done = [row["saved"] for row in rows if row["saved"]]
-    return {"rows": rows, "reported": len(done), "got_in": sum(1 for row in done if row.got_in),
+    return {"rows": rows, "old_targets": old_targets, "reported": len(done), "got_in": sum(1 for row in done if row.got_in),
             "enrolled": next((row for row in done if row.enrolled), None),
             "outcome": StudentOutcome.query.filter_by(student_id=student.id).first(),
             "locked": any(row.source != "student" for row in done),
@@ -93,11 +96,14 @@ def school_names():
     return sorted({program.school_name for program in target_preferences.published_programs()})
 
 
-def _rank(text):
+def _rank(text, by_student=True):
     text = (text or "").strip()
     if not text:
         return None
     if not text.isdigit() or not 1 <= int(text) <= MAX_RANK:
+        if not by_student:
+            # 12-28 大測試 T-15：導師、科主任自己在填，不要叫他「找導師幫你填」
+            raise ValueError(f"備取名次請填 1 到 {MAX_RANK} 的數字。")
         raise ValueError(f"備取名次請填 1 到 {MAX_RANK} 的數字；真的超過請找導師幫你填。")
     return int(text)
 
@@ -124,7 +130,7 @@ def save(student, form, actor):
                 return "請從選項裡選結果。"
             if by_student and value and row["window"]["state"] == "before":
                 return f"{row['school']}還沒放榜，放榜後才能回報。"
-            rank = _rank(form.get(f"rank_{key}")) if value == "waitlist" else None
+            rank = _rank(form.get(f"rank_{key}"), by_student) if value == "waitlist" else None
             promoted = value == "waitlist" and form.get(f"promoted_{key}") == "1"
             changes.append((row, value, rank, promoted))
         new_school = (form.get("new_school") or "").strip()
@@ -138,7 +144,7 @@ def save(student, form, actor):
             new = Result(student_id=student.id, school_name=new_school[:80],
                          department_name=(form.get("new_department") or "").strip()[:80] or None,
                          channel=(form.get("new_channel") or "").strip()[:40] or None, result=new_result,
-                         waitlist_rank=_rank(form.get("new_rank")) if new_result == "waitlist" else None,
+                         waitlist_rank=_rank(form.get("new_rank"), by_student) if new_result == "waitlist" else None,
                          promoted=new_result == "waitlist" and form.get("new_promoted") == "1",
                          source=source, updated_by=actor.id)
     except ValueError as error:

@@ -85,7 +85,7 @@ def create(actor, form, staff_domain):
     if role == "admin" and not is_primary_admin(actor):
         raise ValueError("只有最高管理員可以新增管理員帳號。")
     if role not in ROLES:
-        raise ValueError("請選擇身分：老師、科辦或管理員。")
+        raise ValueError("請選擇身分：科辦、導師或管理員。")  # 12-28 A-15：和選單一樣叫「導師」
     username = (form.get("username") or "").strip()
     if not USERNAME.fullmatch(username):
         raise ValueError("帳號請用 3～50 個英文字母、數字或 . _ -。")

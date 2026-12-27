@@ -21,7 +21,8 @@ def owned_portfolio(portfolio_id, actor):
     if not portfolio or portfolio.deleted_at:  # 學生刪除過的（只標記）當成不存在
         abort(404)
     if actor.role not in {"admin", "staff"} and portfolio.student_id != actor.id:
-        abort(403)
+        # 12-28 大測試 S-14：別人的和不存在的回一樣的 404，從回應分不出「這個編號有人用」（和上傳檔的做法一致）
+        abort(404)
     return portfolio
 
 

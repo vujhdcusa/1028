@@ -78,7 +78,7 @@
     {% if guide %}{{ guide_deck(guide[:1]) }}{% else %}{{ next_card() }}{% endif %}
     <p class="today__stats">
       <span>五年累積 <b>{{ home.summary.percent }}%</b></span>
-      <span><a class="today__pending" href="{{ url_for('student.my_files') }}">待確認 <b>{{ home.summary.pending }}</b></a></span>
+      {% if home.summary.pending %}<span><a class="today__pending" href="{{ url_for('student.my_files') }}">待確認 <b>{{ home.summary.pending }}</b></a></span>{% endif %}{# 12-28 大測試 E-11：0 筆就不顯示 #}
     </p>
     <p class="small muted today__note">五年累積只是累積比例，不是錄取機率；待確認是上傳檔與草稿，被導師退回的備審請到<a href="{{ url_for('student.workbench') }}">備審資料</a>看。</p>
 

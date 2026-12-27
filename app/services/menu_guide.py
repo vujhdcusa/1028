@@ -84,6 +84,14 @@ def groups(role):
     return result
 
 
+def mark_closed(groups, user):
+    """科辦帳號：左側選單現在沒有的項目（主任把科助權限關掉）標成 closed，說明頁不給連結。"""
+    from app.services import staff_nav
+    open_paths = {href.split("?", 1)[0] for _, _, rows in staff_nav.staff_nav_groups(user) for _, href, _ in rows}
+    return [(name, [dict(row, closed=row["href"].split("?", 1)[0] not in open_paths) for row in rows])
+            for name, rows in groups]
+
+
 def for_page(user, full_path):
     """這一頁有沒有對應的操作動畫：先比完整網址（含 ?category=…），再比只有路徑的。"""
     role = role_key(user)

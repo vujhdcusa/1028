@@ -33,6 +33,10 @@ def add(actor, teacher_id, class_name, school_year):
         raise AssignmentError("請填寫班級")
     if len(class_name) > 50:  # 12-02 夜間走查（S1-11）：班級名稱 5000 字也存（資料表最多 50 字）
         raise AssignmentError(f"班級名稱最多 50 個字，現在是 {len(class_name)} 個字。")
+    if class_name in ("延畢", "延畢生"):
+        # 12-28 大測試 F-30：延畢生不掛班、沒有導師（12-01 的決定，學生詳細頁也是這樣寫），這裡講清楚不用指派、由誰跟
+        raise AssignmentError("延畢生不掛班、沒有導師，不用在這裡指派：由科主任、副主任代替導師確認送審、追蹤畢業門檻缺口。"
+                              "名單在「全年級學生」，班級選「延畢生」。")
     from app.services.student_batch_import import existing_class_names
     if class_name not in existing_class_names():  # 12-02 夜間走查（CHF-05）：不存在的班級也能指派，導師看不到任何學生
         raise AssignmentError(f"班級「{class_name}」目前沒有學生，請從清單挑現有班級。新班級要先請系統管理員在「帳號」頁批次匯入學生，再回來指派導師。")

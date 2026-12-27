@@ -361,6 +361,8 @@ fieldset.source-pick + .button { max-width: 100%; }
 .record-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .9rem; }
 .record-card { position: relative; display: grid; gap: .5rem; padding: 1rem 1rem .9rem; background: var(--sheet); border: 1px solid var(--line); border-top: 4px solid var(--slot, var(--accent)); }
 .record-card h3 { font-size: var(--fs-base); }
+/* 12-28 攻擊測試 X-12：標題或說明是一長串沒有空白的字時強制斷行，不超出卡片 */
+.record-card h3, .record-card p { overflow-wrap: anywhere; }
 .record-card p { font-size: var(--fs-sm); color: var(--ink-soft); }
 .record-card__meta { display: flex; gap: .4rem; flex-wrap: wrap; }
 .record-card__actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: .2rem; }
@@ -645,7 +647,8 @@ fieldset.source-pick + .button { max-width: 100%; }
 .target-program__summary { cursor: pointer; list-style: none; padding: .8rem .5rem; }
 .target-program__summary::-webkit-details-marker { display: none; }
 .target-program__summary:hover, .target-program__summary:focus-visible, .target-program[open] > .target-program__summary { background: var(--paper-deep); }
-.target-program__hint { grid-column: 1 / -1; color: var(--accent); font-size: var(--fs-sm); font-weight: 700; }
+/* 12-28 大測試 E-02：summary 在新版型是 flex，這段字會被擠成一個字一行（手機量到寬 17px）；不換行、不被壓縮 */
+.target-program__hint { grid-column: 1 / -1; color: var(--accent); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; flex: none; }
 .target-program[open] .target-program__hint { visibility: hidden; height: 0; }
 .target-program__detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, .45fr); gap: 1rem 2rem; padding: 1rem 1.25rem 1.25rem; background: var(--sheet); }
 .target-program__detail h4 { margin: .65rem 0 .4rem; }
@@ -792,6 +795,10 @@ fieldset.source-pick + .button { max-width: 100%; }
 .today .guide-next .next-card { margin: 0; padding: .5rem 0; background: none; border: 0; }
 .today .guide-next .next-card:hover { box-shadow: none; }
 .today .guide-next .next-card:hover .next-card__text { text-decoration: underline; }
+/* 12-28 大測試 E-11：首頁第一張「下一步」原本是一行文字連結，第一屏沒有主要按鈕。第一張做成實心按鈕（和 .button 同色）；「另外」那幾張維持文字 */
+.today .guide-next:first-child .next-card__text { padding: .55rem 1rem; border-radius: var(--radius); background: var(--ink); color: var(--sheet); }
+.today .guide-next:first-child .next-card__text .muted { color: inherit; opacity: .85; }
+.today .guide-next:first-child .next-card:hover .next-card__text { text-decoration: none; box-shadow: 3px 3px 0 var(--accent); }
 .today .guide-next .guide-card__later { min-height: 44px; }
 @media (max-width: 560px) {
   .today .guide-next { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: 1rem; }
@@ -1766,6 +1773,10 @@ html[data-theme="dark"] .tsd-tabs [role=tab][aria-selected="true"] { background:
 .account-menu__panel { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 30; display: grid; gap: .1rem; min-width: 16rem; padding: .4rem; background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: 4px 4px 0 var(--accent); }
 .account-menu__panel[hidden] { display: none; }
 .account-menu__panel form { margin: 0; }
+/* 12-28 大測試 E-03：選單比畫面高時「登出」要捲到底才看得到（學生 1366x768 在第 886px）。登出那一格黏在選單底部，其他項目在它上面捲 */
+.account-menu__panel > form:last-child { position: sticky; bottom: 0; z-index: 1; background: inherit; }
+.account-menu__panel { scroll-padding-bottom: 5rem; }  /* 用鍵盤移到下面的項目時，不被黏住的登出蓋住 */
+[data-ui="student-v2"] .account-menu__panel > form:last-child { bottom: -14px; margin-bottom: -14px; padding-bottom: 14px; }
 .account-menu__who { margin: 0 0 .2rem; padding: .45rem .7rem .6rem; border-bottom: 1px solid var(--line); font-weight: 700; }
 .account-menu__who small { display: block; color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
 .account-menu__row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .3rem .4rem .3rem .7rem; font-size: var(--fs-sm); color: var(--ink-soft); }

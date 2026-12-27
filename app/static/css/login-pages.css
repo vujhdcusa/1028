@@ -42,13 +42,26 @@ body[data-page="login"] main#main-content { padding-bottom: 0; }
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 [data-page="login"] .auth__side .demo-login h3 { color: #e3b25e; }
+/* 12-28 大測試 E-06：深色區的問號鈕原本吃到深藍 accent，對比 1.81 幾乎看不到；和旁邊標題同色（外框跟著 currentColor） */
+[data-page="login"] .auth__side .info-tip__btn { color: #e3b25e; }
+/* 12-28 大測試 E-07：快速登入卡的角色、說明、帳號密碼原本 12～12.5px，至少 14px。角色與說明在使用者把字調大時跟著放大；帳密固定 14px，字調大時學號才不會被折斷 */
+[data-page="login"] .demo-login__role, [data-page="login"] .demo-login__who small { font-size: max(14px, var(--fs-xs)); }
+[data-page="login"] .demo-login__cred { font-size: 14px; }
+/* 平板直向（768）左欄很窄，帳號密碼原本佔第三欄，姓名被擠到剩 31px、一張卡高 240px；帳密和說明改成各自一行 */
+@media (max-width: 1099.98px) {
+  [data-page="login"] .demo-login__account { grid-template-columns: minmax(3em, auto) minmax(0, 1fr); gap: .15rem .6rem; }
+  [data-page="login"] .demo-login__who { display: contents; }
+  [data-page="login"] :is(.demo-login__who small, .demo-login__cred) { grid-column: 1 / -1; text-align: left; }
+  [data-page="login"] .demo-login__cred { display: flex; flex-wrap: wrap; column-gap: .75em; }
+  [data-page="login"] .demo-login__cred br { display: none; }
+}
 [data-page="login"] .auth__side .demo-login > p { color: #c9cfda; }
 [data-page="login"] .auth__side .demo-login__account { background: rgb(255 255 255 / 8%); color: #f1ebe0; border-color: rgb(255 255 255 / 16%); border-left-color: var(--role); }
 [data-page="login"] .auth__side .demo-login__account:hover { background: rgb(255 255 255 / 13%); }
 [data-page="login"] .auth__side .demo-login__account:focus-visible { outline-color: #a9c1f5; }
 [data-page="login"] .auth__side .demo-login__who small, [data-page="login"] .auth__side .demo-login__cred { color: #c9cfda; }
 /* 年級色在深底上要夠亮（第一年的深藍看不清楚） */
-[data-page="login"] .auth__side .demo-login__account--student { --role: #84a6f2; }
+[data-page="login"] .auth__side .demo-login__account--student { --role: #9db9f7; }
 [data-page="login"] .auth__side .demo-login__account--teacher { --role: #5fc4b2; }
 [data-page="login"] .auth__side .demo-login__account--staff { --role: #e9b04a; }
 [data-page="login"] .auth__side .demo-login__account--admin { --role: #f08a76; }
@@ -67,6 +80,10 @@ body[data-page="login"] main#main-content { padding-bottom: 0; }
   [data-page="login"] .auth__years span { height: 6px; }
   [data-page="login"] .auth__form { padding: 1.25rem 1rem 1.5rem; gap: 1.25rem; background: none; }
 }
+
+/* 12-28 大測試 E-08：輔助字（學生填學號、忘記密碼、登入即表示…）原本 #6a6f78 在米色底對比 4.40，加深到 5.3；欄位說明字 12px 改 14px */
+body[data-page="login"] { --muted: #5b6270; }
+[data-page="login"] .field small { font-size: .875rem; }
 
 /* ---------- 深色模式 ---------- */
 html[data-pub-theme="dark"] body[data-page="login"] {
@@ -99,6 +116,9 @@ html[data-pub-theme="dark"] [data-page="login"] .masthead a.brand, html[data-pub
   [data-page="login"] .auth:not(.auth--admin) .demo-login__cred { display: flex; flex-wrap: wrap; column-gap: .75em; }
   [data-page="login"] .auth:not(.auth--admin) .demo-login__account { padding-block: .3rem; }
   [data-page="login"] .auth:not(.auth--admin) .demo-login__list { gap: .4rem; }
+  /* 12-28 大測試 E-07：字放大後卡片更高，1366x768 第一屏看不到主任和科助。說明改成橫跨整張卡（原本擠在姓名那一欄折兩行），五排收進第一屏 */
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__who { display: contents; }
+  [data-page="login"] .auth:not(.auth--admin) .demo-login__who small { grid-column: 1 / -1; }
   [data-page="login"] .auth:not(.auth--admin) .auth__side h1 { font-size: var(--fs-xl); }
   [data-page="login"] .auth:not(.auth--admin) .auth__side .demo-login { margin-top: 1rem; }
 }

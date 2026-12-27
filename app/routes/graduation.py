@@ -409,7 +409,9 @@ def save_check_dates():
     try:
         check_dates.save(get_current_user(), request.form)
     except ValueError as exc:
-        return redirect(url_for("main.admin_settings", check_dates_error=str(exc)) + "#admin-graduation")
+        from app.services import page_notice
+        page_notice.put("admin_settings", check_dates_error=str(exc))  # 12-28 A-18：提示不放網址
+        return redirect(url_for("main.admin_settings") + "#admin-graduation")
     # 畫面上方跳出的提示訊息：要改字就改引號裡的中文
     flash("已儲存檢核日期。")  # 12-01 走查：原本按了沒有任何提示
     return redirect(url_for("main.admin_settings") + "#admin-graduation")

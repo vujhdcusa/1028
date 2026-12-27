@@ -138,6 +138,19 @@ def summaries(grade=None, class_name="", query=""):
     return rows
 
 
+# 讀寫的資料表：學生基本資料、使用者帳號
+# 功能 F-19｜共用程式
+def deferred_count(grade=None):
+    """全年級名單沒列出來的延畢生有幾位（12-28 大測試 L-03）。
+    條件和 summaries(grade, DEFERRED_FILTER, "") 一樣（在學、標了延畢、年級相符），但只查入學學年度、
+    不算畢業狀態：原本為了這一個數字把延畢生的畢業門檻整個再算一遍。"""
+    years = (db.session.query(StudentProfile.admission_year)
+             .join(User, StudentProfile.user_id == User.id)
+             .filter(User.role == "student", User.is_active.is_(True),
+                     StudentProfile.deferred_graduation.is_(True)).all())
+    return sum(1 for (year,) in years if not grade or current_grade(year) == grade)
+
+
 # 把需要注意的學生排在最前面
 # 功能 F-19｜共用程式
 def sort_attention_first(rows):
@@ -344,6 +357,8 @@ def _detail(student):
         "attendance": (AttendanceSummary.query.filter_by(student_id=student.id)
                        .order_by(AttendanceSummary.school_year, AttendanceSummary.semester).all()),
         "awards": awards, "award_sources": award_source.for_records(awards),
+        # 12-28 大測試 F-27：證照區要寫出哪幾張有採計、哪些不採計與原因（只讀判定結果，判定本身沒有改）
+        "cert_status": graduation_check_service.certificate_status(student),
         "targets": targets,
         "internship_resume": internship_resume_info,
         "transfer": TransferCreditRecord.query.filter_by(student_id=student.id).first(),

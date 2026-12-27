@@ -113,7 +113,7 @@ def test_project_analysis_requires_owner_and_redacts_before_ai(tmp_path, monkeyp
     assert r.status_code == 200
     assert "無法核對模型提供的原文" in r.get_data(as_text=True)
     client.post("/logout"); login(client, "other")
-    assert client.get(f"/student/portfolio/{pid}/analyze").status_code == 403
+    assert client.get(f"/student/portfolio/{pid}/analyze").status_code == 404  # 12-28 大測試 S-14：別人的改回 404
 
 
 def test_project_readiness_counts_only_confirmed(tmp_path):

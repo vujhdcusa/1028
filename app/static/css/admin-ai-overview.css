@@ -5,7 +5,7 @@
   border: 1px solid var(--card-line, var(--line, #d7dbe0)); border-radius: var(--card-r, 12px); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
 .brick h3, .brick h2 { margin: 0; font-size: 1rem; line-height: 1.35; }
 .brick p { margin: 0; font-size: 0.9rem; line-height: 1.5; }
-.brick dl { margin: 0; font-size: 0.85rem; line-height: 1.5; }
+.brick dl { margin: 0; font-size: 0.875rem; line-height: 1.5; }  /* 12-28 大測試 E-26：小字一律至少 14px（原本 13.6、12.8） */
 .brick dt { font-weight: 600; margin-top: 0.4rem; }
 .brick dd { margin: 0; }
 /* 上排「目前狀態」四塊：類別色畫在整圈細框（取代原本左側 4px 色線） */
@@ -15,10 +15,10 @@
 .brick__go::after { content: ""; position: absolute; inset: 0; }
 .brick:hover { border-color: var(--accent, #2a6df4); }
 .brick a:not(.brick__go), .brick button, .brick form { position: relative; z-index: 1; }
-.brick__where { font-size: 0.8rem; color: var(--muted, #5b6470); }
+.brick__where { font-size: 0.875rem; color: var(--muted, #5b6470); }
 .brick .brick__switch { position: absolute; top: 0.5rem; right: 0.6rem; z-index: 2; margin: 0; }
 .brick[data-brick] h3 { padding-right: 3.8rem; }
-.brick__state { font-size: 0.85rem; color: var(--muted, #5b6470); }
+.brick__state { font-size: 0.875rem; color: var(--muted, #5b6470); }
 .brick--off { opacity: 0.55; background: var(--surface-alt, #f3f4f6); }
 .brick__off-note { font-weight: 700; }
 

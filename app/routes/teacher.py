@@ -19,7 +19,7 @@
 
 import threading
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, send_file, url_for
 
 from app.services.teacher_names import with_title
 from app.extensions import db
@@ -46,7 +46,7 @@ from app.services import autobiography_comment_service as comment_service
 from app.services import transfer_plan as transfer_plan_service
 from app.services.autobiography_service import latest_draft, version_of
 from app.services.file_preview import inline_file
-from app.services.teacher_scope import advised_classes, can_view_student, students_for_teacher
+from app.services.teacher_scope import NOT_YOUR_STUDENT, advised_classes, can_view_student, students_for_teacher
 from app.services.teacher_export import export_class_overview_xlsx
 from app.routes import graduation as graduation_routes
 from app.services import graduation_case_service, graduation_check_service
@@ -57,6 +57,8 @@ teacher_bp = Blueprint("teacher", __name__)
 
 # 12-28 大測試 T-02、T-03：導師存自傳一次只進一個；段落與整份的字數上限（數字待使用者定，先取寬鬆值）
 _BIO_SAVE_LOCK = threading.Lock()
+# 12-28 大測試 T-05：同一則段落註解同一瞬間送好幾次時，一次只讓一個請求「查重複再新增」
+_BIO_COMMENT_LOCK = threading.Lock()
 BIO_PARAGRAPH_MAX = 5000
 BIO_TOTAL_MAX = 20000
 
@@ -76,14 +78,17 @@ BIO_TOTAL_MAX = 20000
 @role_required("teacher")
 def class_overview_export():
     """匯出該導師負責班級的班級總覽 Excel 檔案。可選帶 ?class_name= 篩選。"""
+    from datetime import date
+
     from app.services import teacher_permissions
     teacher_permissions.require(get_current_user(), "class_export")
     teacher = get_current_user()
     classes = advised_classes(teacher)
     selected_class = request.args.get("class_name", "").strip()
     if selected_class and selected_class not in classes:
-        # 送來的資料格式不對，顯示錯誤（400）
-        abort(400)
+        # 12-28 大測試 T-14：和學生名單頁同一個做法——不是自己的班就改成全部負責班級並提示，不再回 400 錯誤頁
+        flash("剛才匯出的 Excel：找不到這個班級（或不是您帶的班），已改成匯出您帶的全部學生。", "warning")
+        selected_class = ""
     students = students_for_teacher(teacher)
     if selected_class:
         students = [s for s in students if s.student_profile and s.student_profile.class_name == selected_class]
@@ -101,7 +106,8 @@ def class_overview_export():
         xlsx_stream,
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         as_attachment=True,
-        download_name="class-overview.xlsx",
+        # 12-28 回饋檢查 R-08：下載到的檔名用看得懂的中文（班級總覽_班級_日期.xlsx）
+        download_name=f"班級總覽_{selected_class or '全部班級'}_{date.today():%Y%m%d}.xlsx",
     )
 
 
@@ -129,7 +135,7 @@ def student_summary(student_id):
     student = db.session.get(User, student_id)
     if not student or not can_view_student(teacher, student):
         # 沒有權限就擋下來，顯示「沒有權限」（403）
-        abort(403)
+        abort(403, description=NOT_YOUR_STUDENT)
     # 12-28 大測試 T-13：原本拿班級用的統計來顯示一個人，只會看到「人數：1」。改成列這位學生實際有幾筆、還缺哪一類。
     from app.models import CredentialRecord, LearningCourseRecord
     counts = {
@@ -168,8 +174,8 @@ def student_detail(student_id):
     teacher = get_current_user()
     student = db.session.get(User, student_id)
     if not student or not can_view_student(teacher, student):
-        # 沒有權限就擋下來，顯示「沒有權限」（403）
-        abort(403)
+        # 沒有權限就擋下來（403）；12-28 大測試 T-09：說明統一成「不在你帶的班級」
+        abort(403, description=NOT_YOUR_STUDENT)
     journey = build_journey(student)
     record_status = request.args.get("record_status", "all")
     if record_status not in {"all", "draft", "confirmed", "other"}:
@@ -339,8 +345,10 @@ def remind_target(student_id, program_id):
         abort(404)
     message = (request.form.get("message") or "").strip()
     if not message or len(message) > 180:
-        # 送來的資料格式不對，顯示錯誤（400）
-        abort(400, description="提醒內容請寫 1 到 180 字。")
+        # 12-28 大測試 T-12：原本整頁換成錯誤頁，打的字要按上一頁才救得回來；改成留在學生頁、把字放回欄位並在上方提示
+        flash(f"提醒沒有送出：提醒內容請寫 1 到 180 字（現在 {len(message)} 字），請縮短後再送一次。", "warning")
+        g.teacher_form_keep = {"remind": {program_id: message}}
+        return student_detail(student.id), 400
     link = url_for("student.target_gap", program_id=program_id)
     # 12-02 走查第 34 項：和工作台「提醒學生」同一條規則——同一位學生同一個校系 3 天內只提醒一次（連按兩次也不會變兩則）
     from datetime import datetime, timedelta, timezone
@@ -451,7 +459,7 @@ def internship_resume_view(student_id):
     student = db.session.get(User, student_id)
     if not student or not can_view_student(teacher, student):
         # 沒有權限就擋下來，顯示「沒有權限」（403）
-        abort(403)
+        abort(403, description=NOT_YOUR_STUDENT)
     from app.services import student_rules
     share_note = student_rules.internship_share_note(student)
     if share_note:  # 11-26 使用者：專四才給導師看實習履歷
@@ -669,7 +677,10 @@ def decide_review(review_id):
         # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description="請選擇「確認」或「需要修改」")
     if len(comment) > REVIEW_COMMENT_MAX:  # 12-02 夜間走查（S1-07）：建議 10000 字照存
-        abort(400, description=f"修改建議最多 {REVIEW_COMMENT_MAX} 個字，現在是 {len(comment)} 個字。請按上一頁縮短後再送出。")
+        # 12-28 大測試 T-12：原本整頁換成錯誤頁；改成留在學生頁、把打的字放回欄位，在上方提示要縮短
+        flash(f"建議沒有送出：修改建議最多 {REVIEW_COMMENT_MAX} 個字，現在是 {len(comment)} 個字。請縮短後再送出。", "warning")
+        g.teacher_form_keep = {"review": {review.id: comment}}
+        return student_detail(review.student_id), 400
     # 12-02：學生已把這個校系移回收藏或刪掉時，這份送審不能再確認或退回（學生名單也不再列它）
     if not StudentTarget.query.filter_by(student_id=review.student_id, rule_version_id=review.rule_version_id,
                                          is_favorite=False).first():
@@ -701,7 +712,7 @@ def _reviewable_or_abort(review_id):
     if not review:
         abort(404)
     if not can_view_student(teacher, review.student):
-        abort(403)
+        abort(403, description=NOT_YOUR_STUDENT)
     return teacher, review
 
 
@@ -723,11 +734,14 @@ def _reviewable_or_abort(review_id):
 def withdraw_review(review_id):
     """導師按錯時撤回確認；要寫原因，原本的確認紀錄保留。"""
     teacher, review = _reviewable_or_abort(review_id)
+    was_revision = review.status == "needs_revision"
     try:
         review_snapshot_service.withdraw(review, teacher, request.form.get("reason", "").strip())
     except ValueError as exc:
         # 送來的資料格式不對，顯示錯誤（400）
         abort(400, description=str(exc))
+    if was_revision:  # 12-28 大測試 T-11：收回「請學生修改」
+        flash("已收回修改建議，學生會收到通知。原本的建議還在欄位裡，改好後請重新送出。")
     # 處理完跳到「學生個人資料（導師）」（T-10）
     return redirect(url_for("teacher.student_detail", student_id=review.student_id))
 
@@ -755,7 +769,7 @@ def autobiography_edit(student_id, output_id):
     student = db.session.get(User, student_id)
     if not student or not can_view_student(teacher, student):
         # 沒有權限就擋下來，顯示「沒有權限」（403）
-        abort(403)
+        abort(403, description=NOT_YOUR_STUDENT)
     output = db.session.get(LearningProfileOutput, output_id)
     if not output or output.output_type != autobiography_service.OUTPUT_TYPE or output.student_id != student.id:
         # 找不到這筆資料，顯示「找不到」（404）
@@ -763,7 +777,9 @@ def autobiography_edit(student_id, output_id):
     program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
     if request.method == "POST":
         count = len(output.content_json.get("paragraphs", []))
-        texts = [request.form.get(f"paragraph_{i}", "") for i in range(count)]
+        # 12-28 大測試 T-04：表單少帶某幾段的欄位（頁面壞掉或舊表單）時，那幾段沿用原文，不要當成清空
+        kept = output.content_json.get("paragraphs", [])
+        texts = [request.form.get(f"paragraph_{i}", kept[i].get("text") or "") for i in range(count)]
         # 11-18 起段落意見改用下方的段落註解；舊表單（有 comment_ 欄位）仍照舊存進段落意見
         comments = ([request.form.get(f"comment_{i}", "") for i in range(count)]
                     if any(f"comment_{i}" in request.form for i in range(count)) else None)
@@ -933,7 +949,7 @@ def _render_edit(teacher, student, program, output, stale=None, comment_error=No
 def _student_or_403(teacher, student_id):
     student = db.session.get(User, student_id)
     if not student or not can_view_student(teacher, student):
-        abort(403)
+        abort(403, description=NOT_YOUR_STUDENT)  # 12-28 大測試 T-09
     return student
 
 
@@ -1151,13 +1167,23 @@ def autobiography_comment(student_id, output_id):
         text = next((value for value in request.form.getlist("text") if value.strip()), "")
         # 12-28 大測試 T-05：連點或重送會留下好幾則一模一樣的註解（註解不能刪）。
         # 同一位導師在同一段已有一則同樣文字、還沒處理的註解，就不再新增、不再通知。
-        duplicate = paragraph is not None and text.strip() and AutobiographyComment.query.filter_by(
-            student_id=student.id, program_id=output.content_json.get("program_id"), paragraph=paragraph,
-            author_id=teacher.id, parent_id=None, resolved_at=None, text=text.strip()).first()
-        if duplicate:
-            flash("這一則註解已經送出過，沒有重複新增。", "info")
-        else:
-            comment_service.add_comment(teacher, student, output, paragraph, text)
+        # 「先查再寫」中間沒有鎖時，同一瞬間送 4 次還是會存 4 則；所以整段包進一把鎖，
+        # 排到的人先結束手上的交易再查，才看得到前一個人剛存的那一則（做法同 T-02 的存檔鎖）。
+        # 只擋得住同一個程序裡的請求（展示站是單一程序）。
+        program_id = output.content_json.get("program_id")
+        with _BIO_COMMENT_LOCK:
+            db.session.rollback()
+            teacher = get_current_user()
+            student = db.session.get(User, student_id)
+            output = db.session.get(LearningProfileOutput, output_id)
+            duplicate = paragraph is not None and text.strip() and AutobiographyComment.query.filter_by(
+                student_id=student.id, program_id=program_id, paragraph=paragraph,
+                author_id=teacher.id, parent_id=None, resolved_at=None, text=text.strip()).first()
+            if duplicate:
+                flash("這一則註解已經送出過，沒有重複新增。", "info")
+            else:
+                comment_service.add_comment(teacher, student, output, paragraph, text)
+                flash("註解已送出，學生會收到通知。")  # 12-28 大測試 T-23：送出後原本沒有任何提示
     except comment_service.CommentError as exc:
         program = db.session.get(AdmissionProgram, output.content_json.get("program_id"))
         return _render_edit(teacher, student, program, output, comment_error=str(exc)), 400
@@ -1199,8 +1225,12 @@ def autobiography_comment_action(comment_id, action):
         else:
             comment_service.set_resolved(teacher, comment, action == "resolve")
     except comment_service.CommentError as exc:
-        # 送來的資料格式不對，顯示錯誤（400）
-        abort(400, description=str(exc))
+        # 12-28 大測試 T-12：回覆空白或太長，原本整頁換成錯誤頁；改成回到那一段並在上方提示
+        flash(f"回覆沒有送出：{exc}", "warning")
+        return redirect(url_for("teacher.autobiography_latest", student_id=student.id, program_id=comment.program_id,
+                                _anchor=f"paragraph-{comment.paragraph}"))
+    # 12-28 大測試 T-23：回覆、標記已處理後原本沒有任何提示
+    flash({"reply": "回覆已送出，學生會收到通知。", "resolve": "已標記為處理完成。", "reopen": "已改回待處理。"}[action])
     # 處理完跳到「從通知開學生自傳」（T-20）
     return redirect(url_for("teacher.autobiography_latest", student_id=student.id, program_id=comment.program_id,
                             _anchor=f"paragraph-{comment.paragraph}"))

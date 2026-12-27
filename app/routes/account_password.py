@@ -10,7 +10,7 @@
 #   C-02 備用信箱驗證（/account/backup-email/verify/<token>）
 # 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 
-from flask import Blueprint, current_app, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, current_app, redirect, render_template, request, session, url_for
 
 from app.extensions import db
 from app.models import AuditLog
@@ -25,6 +25,10 @@ def _closed_by_switch():
     """12-02 使用者：修改密碼收進管理員的功能開關（預設關）。關著時只有系統管理員能用，其他人看到「此功能目前未開放」。"""
     from app.services import feature_switches
     if not feature_switches.password_change_open(get_current_user()):
+        # 12-28 攻擊測試 X-07：沒登入的人先擋（401，和其他要登入的頁一樣），不先顯示「未開放」。
+        # 備用信箱的驗證連結是從信裡點進來的，本來就不用登入，照舊。
+        if get_current_user() is None and request.endpoint != "account_password.backup_email_verify":
+            abort(401)
         return feature_switches.closed_response("password_change")
     return None
 
@@ -148,6 +152,7 @@ def password_change():
         return _render(user, 400, problems=problems)
     first_time = user.password_unset
     user.set_password(new)
+    password_policy.bump_session_version(user)  # 12-28：登入版本加一，其他裝置的舊 cookie 一併失效
     db.session.add(AuditLog(user_id=user.id, action="user.password_set" if first_time else "user.password_change",
                             ip_address=request.remote_addr))
     # 到這一行才真的存進資料庫（前面都只是準備）

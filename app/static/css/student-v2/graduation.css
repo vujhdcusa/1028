@@ -1567,6 +1567,8 @@ html[data-staff-ui="student"] .g2grad .g2-head h1 {
 .gb-brick--done::before { background: var(--accent); box-shadow: 34px 0 0 var(--accent); }
 .gb-row--mid .gb-brick--done::before, .gb-row--base .gb-brick--done::before { box-shadow: 34px 0 0 var(--accent), 68px 0 0 var(--accent); }
 .gb-brick--gap { --c: var(--danger, #b4453a); --fill: color-mix(in srgb, var(--danger, #b4453a) 22%, transparent); }
+/* 12-28 大測試 E-15：還沒達成的積木，「還差 N」的字壓在進度填滿區上對比只有 3.8（深色 3.9），字色往墨色靠（淺色 5.4、深色 4.8）；邊框與凸點顏色不動 */
+.gb-brick:not(.gb-brick--done):not(.gb-brick--wait) .gb-brick__state { color: color-mix(in srgb, var(--c) 60%, var(--ink)); }
 .gb-brick--wait { --c: var(--soft); border-style: dashed; }
 .gb-brick--wait .gb-fill { width: 100%; border-radius: 6px;
   background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--soft) 16%, transparent) 0 6px, transparent 6px 13px); }

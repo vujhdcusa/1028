@@ -354,6 +354,12 @@ def create_app(config_overrides=None):
         from werkzeug.exceptions import BadRequest
         db.session.rollback()
         app.logger.warning("輸入超出範圍，已擋下", exc_info=error)
+        from flask import request
+        if request.method in ("GET", "HEAD") and any(
+                isinstance(value, int) and value > 2**63 - 1 for value in (request.view_args or {}).values()):
+            # 12-28 大測試 T-10：只是打開頁面（網址裡的編號打成一長串數字）沒有東西要存，當成找不到這一頁
+            from werkzeug.exceptions import NotFound
+            return friendly_error(NotFound())
         return friendly_error(BadRequest(description="輸入的數字太大或文字太長，這次沒有存。請改小或縮短後再送出一次。"))
 
     app.register_error_handler(OverflowError, value_out_of_range)
@@ -398,12 +404,26 @@ def create_app(config_overrides=None):
     from app.services import trash_service
     trash_service.start(app)
 
+    # 12-28 攻擊測試 X-06：回應的 Server 標頭不寫出伺服器軟體與版本。
+    # 展示站用的開發用伺服器原本每個回應都寫 Werkzeug/x.y Python/x.y，而且是伺服器自己加的，
+    # 在 after_request 蓋不掉（會變成兩行），所以改掉它報的名稱。換成正式的 WSGI 伺服器時這段沒有作用。
+    try:
+        from werkzeug.serving import WSGIRequestHandler
+        WSGIRequestHandler.version_string = lambda self: "portfolio"
+    except Exception:  # 沒有這個類別（換了伺服器）就不處理
+        pass
+
     @app.after_request
     def _security_headers(response):
         """基本安全標頭（11-26 驗收補上）：不讓別的網站把本站框進去、瀏覽器不猜檔案類型、外連不帶完整網址。"""
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        # 12-28 攻擊測試 X-06：多一層基本的內容安全政策。只放不會影響現有畫面的三條：
+        # 別的網站不能把本站框進去、不能用 <base> 改掉相對網址、外掛內容（<object>/<embed>）只收本站的。
+        # 沒有限制 script-src：頁面裡有內嵌的程式與樣式，要先逐頁整理才能收緊。
+        response.headers.setdefault("Content-Security-Policy",
+                                    "frame-ancestors 'self'; base-uri 'self'; object-src 'self'")
         if request.is_secure:  # 12-22：走 https 時要瀏覽器之後都用 https 連這個網址
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         # 12-01：登入後的頁面不讓瀏覽器留存，登出後按「上一頁」才不會看到上一位的畫面。

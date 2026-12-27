@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-ai-overview.css') }}">
 <section class="work-shell work-shell--wide" data-work-role="admin" data-ai-overview>
   <header class="work-heading">
-    <div><h1>AI 總覽</h1><p>系統裡共有 {{ data.item_count }} 項功能和 AI 有關。每一塊是一個功能：誰在用、讀哪些資料、結果會不會存。點一塊就能進它的設定頁或說明。</p></div>
+    <div><h1>AI 總覽</h1><p>系統裡共有 {{ data.item_count }} 項功能和 AI 有關。每一塊是一個功能：誰在用、讀哪些資料、結果會不會存。點一塊就能進它的設定頁或說明。</p><p class="small" data-no-tip data-agent-plain>名稱裡的「Agent」是指會照規則自己一步一步做事的 AI 程式（例如讀招生簡章、整理表件）。</p></div>
   </header>
 
   <ul class="bricks" data-ai-status aria-label="目前狀態">

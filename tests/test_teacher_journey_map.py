@@ -193,11 +193,13 @@ def test_student_search_only_shows_own_records_and_function_links():
     assert [(kind, title) for kind, title, _ in response.json["results"]] == [("經歷", "獨有搜尋活動")]
 
 
-def test_teacher_summary_rejects_class_outside_teacher_scope():
+def test_teacher_summary_falls_back_for_class_outside_teacher_scope():
     app, _ = teacher_journey_app()
     client = app.test_client()
     client.post("/login", data={"username": "journey-teacher", "password": "pw"})
-    assert client.post("/teacher/class-summary", data={"class_name": "不是負責的班"}).status_code == 403
+    # 12-28 大測試 T-14：原本回 403，改成和學生名單頁一樣退回自己負責的全部學生並提示（仍然看不到別班）
+    fallback = client.post("/teacher/class-summary", data={"class_name": "不是負責的班"})
+    assert fallback.status_code == 200 and "已改成您帶的全部學生的摘要" in fallback.get_data(as_text=True)
     response = client.post("/teacher/class-summary", data={"class_name": "資管科三甲"})
     assert response.status_code == 200
     assert "人數較少" in response.get_data(as_text=True)

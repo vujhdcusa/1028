@@ -18,6 +18,8 @@
 {% block navigation %}{{ masthead(user if user else None, "") }}{% endblock %}
 
 {% block content %}
+{# 12-28 大測試 E-08：淺色底的輔助字、頁尾原本對比 4.40，這一頁加深到 5.3（深色模式不動） #}
+<style>html:not([data-theme="dark"]) body[data-page="privacy"] { --muted: #5b6270; }</style>
 <div class="page narrow">
   <section class="sheet privacy-notice">
     <h1 class="h2">個人資料蒐集告知</h1>

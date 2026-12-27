@@ -57,6 +57,10 @@ def can_view_student(teacher, student):
     return _student_scope(teacher).filter(User.id == student.id).first() is not None
 
 
+# 12-28 大測試 T-09：導師開別班（或不存在）的學生，各頁統一用這一句，不再有的說「沒有權限」、有的說「找不到」
+NOT_YOUR_STUDENT = "這位學生不在你帶的班級，所以看不到這一頁。請回「學生名單」，從名單點選你班上的學生。"
+
+
 # 讀寫的資料表：導師班級關係、使用者帳號、使用者身分組
 # 功能 C-15、S-59｜共用程式
 def advisors_for_student(student):

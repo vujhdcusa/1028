@@ -10,6 +10,7 @@ from app.routes.main import get_current_user, role_required
 from app.services import curriculum_agent_service as curriculum
 from app.services import curriculum_parser as parser
 from app.services import input_guard
+from app.services import page_notice
 
 MAX_PDF = 10 * 1024 * 1024
 MAX_COURSES = 300
@@ -40,10 +41,12 @@ def curriculum_upload():
         version = curriculum.import_pdf(year, uploaded.filename, content, get_current_user())
     except (ValueError, curriculum.CurriculumError) as exc:
         db.session.rollback()
-        return redirect(url_for("admin.curriculum_home", error=str(exc)))
+        page_notice.put("admin_curriculum", error=str(exc))  # 12-28 A-18：提示不放網址
+        return redirect(url_for("admin.curriculum_home"))
     db.session.commit()
     done = "已讀完並通過檢查，請核對後確認" if version.status == "candidate" else "已讀完，但檢查沒通過，請看下面的原因"
-    return redirect(url_for("admin.curriculum_home", message=f"{year} 學年度：{done}。"))
+    page_notice.put("admin_curriculum", message=f"{year} 學年度：{done}。")
+    return redirect(url_for("admin.curriculum_home"))
 
 
 def _whole(value, label, low, high):
@@ -104,7 +107,8 @@ def curriculum_edit(version_id):
             version = curriculum.save_edited(base, year, totals, _form_courses(base), get_current_user())
             db.session.commit()
             done = "檢查通過，請核對後確認" if version.status == "candidate" else "檢查沒通過，請看原因再改"
-            return redirect(url_for("admin.curriculum_home", message=f"已存成 {year} 學年度的新版本，{done}。", _anchor="curriculum-pending"))
+            page_notice.put("admin_curriculum", message=f"已存成 {year} 學年度的新版本，{done}。")
+            return redirect(url_for("admin.curriculum_home", _anchor="curriculum-pending"))
         except (ValueError, curriculum.CurriculumError) as exc:
             db.session.rollback()
             error, removed = str(exc).rstrip("。"), set(request.form.getlist("remove"))

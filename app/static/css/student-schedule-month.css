@@ -46,7 +46,8 @@
 /* 12-01 使用者：過去的日子照樣顯示，但淡化、不能點 */
 .smonth__cell.is-past { color: var(--soft); background: color-mix(in srgb, var(--soft) 8%, var(--card)); cursor: default; }
 .smonth__cell.is-past:hover { background: color-mix(in srgb, var(--soft) 8%, var(--card)); }
-.smonth__cell.is-past .smonth__chip { opacity: .55; filter: grayscale(.6); }
+/* 12-28 大測試 E-20：過去的行程改用灰字、去色，不再半透明（原本 55% 看不清楚） */
+.smonth__cell.is-past .smonth__chip { color: var(--soft); filter: grayscale(.6); }
 .smonth__agenda-link { color: var(--soft); cursor: default; }
 .smonth__cell.is-today .smonth__num span { background: var(--accent); color: var(--on); }
 .smonth__cell.is-selected { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
@@ -80,7 +81,7 @@
 .smonth__chip { background: color-mix(in srgb, var(--c, var(--accent)) 18%, var(--card)); }
 .smonth__chip b { font-weight: 700; }
 .smonth__chip.is-current { background: color-mix(in srgb, var(--c, var(--accent)) 30%, var(--card)); font-weight: 700; }
-.smonth__chip.is-past { opacity: .8; }
+.smonth__chip.is-past { color: var(--soft); }
 .smonth__more {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -120,7 +121,8 @@
 }
 .smonth__agenda-date { color: var(--c, var(--accent)); }
 .smonth__agenda-list a:hover, .smonth__agenda-list li.is-selected a { background: var(--accent-soft); }
-.smonth__agenda-list li.is-past { opacity: .6; }
+.smonth__agenda-list li.is-past, .smonth__agenda-list li.is-past a, .smonth__agenda-list li.is-past .smonth__agenda-date { color: var(--soft); }
+.smonth__agenda-list li.is-past .smonth__swatch { filter: grayscale(.6); }
 .smonth__agenda-date { font-weight: 700; font-variant-numeric: tabular-nums; }
 .smonth__agenda-date small { font-weight: 400; color: var(--soft); }
 /* 11-27 使用者：日期要看得出年度（之後的行程會跨年） */
@@ -134,7 +136,9 @@
 .smonth__count.is-current { color: var(--warn); }
 @media (min-width: 720px) {
   .smonth__cell { min-height: 5.75rem; padding: .3rem; gap: 3px; }
-  .smonth__chip, .smonth__more { font-size: .8rem; padding: 2px 5px; }
+  .smonth__chip, .smonth__more { font-size: .8125rem; padding: 2px 5px; }
+  /* 12-28 大測試 E-20：格子內文字 13px。apple-mobile.css 有一條 html body 開頭的 max(11px, .8rem)，這裡多一層 .smonth 才蓋得過 */
+  html body .smonth .smonth__chip, html body .smonth .smonth__more { font-size: .8125rem; }
   .smonth__num { font-size: .95rem; }
 }
 

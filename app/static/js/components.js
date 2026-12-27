@@ -164,6 +164,36 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
   const status = field.querySelector(".dropzone__status");
   const maxBytes = Number(zone.dataset.maxBytes);
   const toMB = (bytes) => (bytes / 1024 / 1024).toFixed(1) + "MB";
+  // 12-28 R-06：選檔當下就比對這個上傳框接受的檔案類型（input 的 accept），不合就和「超過大小」一樣當場提醒並清掉
+  const accepts = (input.getAttribute("accept") || "").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
+  const mimeExts = { "image/png": ["png"], "image/jpeg": ["jpg", "jpeg"], "image/*": ["png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "heif"], "application/pdf": ["pdf"] };
+  const typeAllowed = (file) => {
+    if (!accepts.length) return true;
+    const ext = (/\.([^.]+)$/.exec(file.name) || ["", ""])[1].toLowerCase();
+    const type = (file.type || "").toLowerCase();
+    return accepts.some((item) => {
+      if (item.startsWith(".")) return item.slice(1) === ext;
+      if (item.endsWith("/*")) return type.startsWith(item.slice(0, -1)) || (mimeExts[item] || []).includes(ext);
+      return item === type || (mimeExts[item] || []).includes(ext);
+    });
+  };
+  const acceptWords = () => {
+    const names = [];
+    accepts.forEach((item) => {
+      let name = item.startsWith(".") ? item.slice(1).toUpperCase() : ({ "image/png": "PNG", "image/jpeg": "JPG", "image/*": "圖片", "application/pdf": "PDF" })[item] || "";
+      if (name === "JPEG") name = "JPG";
+      if (name && !names.includes(name)) names.push(name);
+    });
+    return names.join("、");
+  };
+  // 檔案被清掉時補發一次 change，讓這一頁其他跟著選檔變化的東西（例如送出按鈕的字「先選檔案 ↑」）一起更新；
+  // 補發時欄位已經沒有檔案，show() 會在「沒有檔案」那一行結束，不會重複進來
+  const reject = (message) => {
+    input.value = "";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    zone.classList.add("is-error");
+    if (status) status.textContent = message;
+  };
 
   // 12-01 使用者：「這裡能做預覽圖片嗎？」選 PDF 時原本只顯示檔名 → 在上傳框下面顯示第一頁（瀏覽器內建的 PDF 檢視）；
   // 不能在頁面裡顯示 PDF 的手機瀏覽器（例如 Android Chrome）改成「打開 PDF 確認內容」連結
@@ -203,10 +233,16 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
     zone.classList.remove("is-chosen", "is-error");
     if (status) status.textContent = "";
     if (!file) return;
+    if (!typeAllowed(file)) {
+      const words = acceptWords();
+      reject(`「${file.name}」不是這裡可以上傳的檔案類型。${words ? `只接受 ${words} 檔，` : ""}請換一個檔案再選一次。`);
+      return;
+    }
     if (maxBytes && file.size > maxBytes) {
-      input.value = "";
-      zone.classList.add("is-error");
-      if (status) status.textContent = `「${file.name}」有 ${toMB(file.size)}，超過上限 ${toMB(maxBytes)}。請裁切或壓縮後再選一次。`;
+      // 12-28 R-05：只超過一點點時兩個數字四捨五入後一樣（「有 30.0MB，超過上限 30.0MB」），改成不寫檔案大小
+      reject(toMB(file.size) === toMB(maxBytes)
+        ? `「${file.name}」比上限 ${toMB(maxBytes)} 還大一點點。請裁切或壓縮後再選一次。`
+        : `「${file.name}」有 ${toMB(file.size)}，超過上限 ${toMB(maxBytes)}。請裁切或壓縮後再選一次。`);
       return;
     }
     zone.classList.add("is-chosen");
@@ -368,7 +404,10 @@ try {
 document.addEventListener("submit", (event) => {
   const form = event.target;
   if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.hasAttribute("data-allow-repeat")) return;
-  if ((form.getAttribute("method") || "get").toLowerCase() !== "post") return;
+  const method = (form.getAttribute("method") || "get").toLowerCase();
+  // 12-28 R-03：篩選／搜尋（GET 表單）按下去也要有反應；防連點仍只管 POST。method="dialog"（關視窗）不算送出。
+  if (method === "get") { showBusy(form, event.submitter); return; }
+  if (method !== "post") return;
   const now = Date.now();
   if (now - Number(form.dataset.sentAt || 0) < 4000) { event.preventDefault(); return; }
   form.dataset.sentAt = String(now);
@@ -379,20 +418,33 @@ document.addEventListener("submit", (event) => {
 const busyButtons = new Map();
 const restoreBusy = (button) => {
   if (!busyButtons.has(button)) return;
-  button.replaceChildren(...busyButtons.get(button));
+  const kept = busyButtons.get(button);
+  if (kept) button.replaceChildren(...kept);
   button.removeAttribute("aria-busy");
+  button.removeAttribute("data-busy");
   busyButtons.delete(button);
 };
 function showBusy(form, button) {
   if (!(button instanceof HTMLButtonElement) || button.dataset.busyText || busyButtons.has(button)) return;
   if (form.target === "_blank" || button.formTarget === "_blank") return;
-  if (button.textContent.trim().length < 3) return;        // 只有圖示的小按鈕不換字，免得撐開版面
-  busyButtons.set(button, [...button.childNodes]);
+  // 12-28 R-02：兩個字以下（「儲存」「確定」「搜尋」「找」）或只有圖示的按鈕不換字，免得撐寬表格；
+  // 改成只標 aria-busy、外觀變淡並閃動（樣式在下面），一樣不停用。
+  const short = button.textContent.trim().length < 3;
+  busyButtons.set(button, short ? null : [...button.childNodes]);
   button.setAttribute("aria-busy", "true");
-  button.replaceChildren("處理中…");
+  button.setAttribute("data-busy", "");
+  if (!short) button.replaceChildren("處理中…");
   setTimeout(() => restoreBusy(button), 6000);
 }
-window.addEventListener("pageshow", () => [...busyButtons.keys()].forEach(restoreBusy));
+const busyStyle = document.createElement("style");
+busyStyle.textContent = "button[data-busy]{cursor:progress;opacity:.55;animation:busy-blink .7s ease-in-out infinite alternate}" +
+  "@keyframes busy-blink{to{opacity:.85}}" +
+  "@media (prefers-reduced-motion:reduce){button[data-busy]{animation:none}}";
+document.head.appendChild(busyStyle);
+const restoreAllBusy = () => [...busyButtons.keys()].forEach(restoreBusy);
+window.addEventListener("pageshow", restoreAllBusy);
+// 12-28 R-07：下載提示（download-hint.js）接手的表單式下載，下載完成或取消時通知這裡，按鈕不必等滿 6 秒
+document.addEventListener("download-hint:done", restoreAllBusy);
 } catch (error) { console.error(error); }
 
 // 自傳小幫手：一次只顯示一題（沒有 JavaScript 時全部題目都會顯示）

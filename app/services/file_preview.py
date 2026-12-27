@@ -41,6 +41,8 @@ def inline_file(file_path, filename):
     if path is None:
         abort(404)
     # 轉成絕對路徑：send_file 會把相對路徑當成相對於 app/ 資料夾，而上傳檔是相對於專案資料夾
-    response = send_file(Path(path).resolve(), mimetype=PREVIEW_TYPES[extension(filename)])
+    # 12-28 攻擊測試 X-10：另存新檔時用使用者看到的檔名，不用伺服器上帶隨機前綴的存檔名
+    response = send_file(Path(path).resolve(), mimetype=PREVIEW_TYPES[extension(filename)],
+                         download_name=filename)
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response

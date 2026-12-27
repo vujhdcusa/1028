@@ -338,7 +338,7 @@ def admin_login():
 # 功能 A-35 管理員登入｜程式（送出動作）
 @main_bp.post("/admin/login-security")
 def save_login_security():
-    from app.services import admin_guard
+    from app.services import admin_guard, page_notice
     user = get_current_user()
     if not user:
         # 中斷並顯示錯誤代碼 401
@@ -350,8 +350,10 @@ def save_login_security():
         message = admin_guard.save_networks(user, request.form.get("networks", ""))
     except ValueError as error:
         db.session.rollback()
-        return redirect(url_for("main.admin_settings", login_security_error=str(error)) + "#login-security")
-    return redirect(url_for("main.admin_settings", login_security_message=message) + "#login-security")
+        page_notice.put("admin_settings", login_security_error=str(error))  # 12-28 A-18：提示不放網址
+        return redirect(url_for("main.admin_settings") + "#login-security")
+    page_notice.put("admin_settings", login_security_message=message)
+    return redirect(url_for("main.admin_settings") + "#login-security")
 
 
 # ┌ 送出動作：管理員全域開關電子郵件通知（關掉後只剩站內通知）。（屬於「管理員登入」頁面上的按鈕或表單；函式名 save_email_notify）
@@ -520,6 +522,19 @@ def google_login_callback():
 # 功能 C-21 登入｜程式（送出動作）
 @main_bp.post("/logout")
 def logout():
+    # 2026-12-28：登出時把登入版本加一，被記下來的舊 cookie 不能再用（同帳號其他裝置也會一起登出）。
+    # 只有目前真的登入中才加，過期或無效的 session 按登出不會影響別人。
+    # 登入頁公開的示範帳號是大家共用的：一個人登出，不把其他正在用的人一起登出。正式環境沒有 DEMO_ACCOUNTS，不受影響。
+    user = get_current_user()
+    shared = {item.get("username") for item in current_app.config.get("DEMO_ACCOUNTS") or [] if item.get("password")}
+    if user is not None and user.username not in shared:
+        from app.services import password_policy
+        try:
+            password_policy.bump_session_version(user)
+            db.session.commit()
+        except SQLAlchemyError:  # 資料庫一時存不進去：這台照樣要登得出去，不能停在錯誤頁
+            db.session.rollback()
+            current_app.logger.warning("登出時沒有存到登入版本", exc_info=True)
     session.clear()
     # 處理完跳到「登入」（C-21）
     return redirect(url_for("main.login"))
@@ -1308,8 +1323,10 @@ def teacher_class_summary():
     user = get_current_user()
     selected = request.form.get("class_name", "").strip()
     if selected and selected not in advised_classes(user):
-        # 沒有權限就擋下來，顯示「沒有權限」（403）
-        abort(403)
+        # 12-28 大測試 T-14：和學生名單頁同一個做法——不是自己的班就改成全部負責班級並提示，不再回「沒有權限」
+        from flask import flash
+        flash("找不到這個班級（或不是您帶的班），已改成您帶的全部學生的摘要。", "warning")
+        selected = ""
     students = students_for_teacher(user)
     if selected:
         students = [s for s in students if s.student_profile.class_name == selected]
@@ -1342,10 +1359,13 @@ def _target_statistics(rows):
     選目標只代表有意願，不等於報名。"""
     schools = {}
     for row in rows:
+        # 12-28 大測試 T-21：新舊學年度的系名寫法不同時看起來像兩個系，舊學年度的標出來
+        old_ids = {item["program"].id for item in row.get("target_progress") or [] if item.get("old")}
         for program in row["targets"]:
             school = schools.setdefault(program.school_name, {"students": set(), "departments": {}})
             school["students"].add(row["student"].id)
-            school["departments"].setdefault(program.department_name, set()).add(row["student"].id)
+            name = program.department_name + ("・舊學年度" if program.id in old_ids else "")
+            school["departments"].setdefault(name, set()).add(row["student"].id)
     return sorted(
         ({"school": name, "count": len(data["students"]),
           "departments": [{"name": dept, "count": len(ids)}
@@ -1631,7 +1651,10 @@ def _admin_chart():
     year = academic_year_of(date.today())
     classes = {name for (_y, is_deferred, name) in profiles if name and not is_deferred}
     advised = {name for (name,) in db.session.query(ClassAdvisor.class_name).filter(ClassAdvisor.school_year == year).all()}
+    # 12-28 大測試 A-13：上面寫的學生人數和五條年級長條加起來對不上（380 對 374），差的是不在專一到專五的學生；
+    # 12-02 使用者說不另列延畢生的長條，所以不加長條，只在圖下寫一句有幾位沒畫在圖上
     return {"total": sum(roles.values()), "roles": roles, "grades": grades, "days": days,
+            "grade_other": max(0, roles["student"] - sum(grades.values())),
             "login_total": sum(d["logins"] for d in days), "upload_total": sum(d["uploads"] for d in days),
             "login_week": sum(d["logins"] for d in days[7:]), "login_prev": sum(d["logins"] for d in days[:7]),
             "no_advisor": len(classes - advised)}
@@ -1655,6 +1678,9 @@ def _admin_chart():
 @role_required("admin")
 def admin_settings():
     """系統設定（2026-11-26 從總覽搬出）：畢業門檻重新對照與教務處檢核日期、電子郵件通知、管理員登入網段。"""
+    # 12-28 大測試 A-18：存檔的提示改成只顯示一次（原本放在網址參數，重新整理還在，改網址也能塞字）
+    from app.services import page_notice
+    notice = page_notice.take("admin_settings")
     # 顯示畫面：app/templates/admin_settings.html
     return render_template(
         "admin_settings.html",
@@ -1662,10 +1688,10 @@ def admin_settings():
         check_dates=check_dates_service.dates(),
         email_notify_enabled=_email_notify_enabled(),
         email_smtp_ready=_email_smtp_ready(),
-        check_dates_error=request.args.get("check_dates_error"),
+        check_dates_error=notice.get("check_dates_error"),
         login_networks=admin_guard.networks_text(),
-        login_security_message=request.args.get("login_security_message"),
-        login_security_error=request.args.get("login_security_error"),
+        login_security_message=notice.get("login_security_message"),
+        login_security_error=notice.get("login_security_error"),
         current_ip=request.remote_addr,
     )
 

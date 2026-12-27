@@ -49,6 +49,7 @@ from app.services import admission_agent_service as agent
 from app.services import audit_service, backup_email, email_notify, upkeep_values
 from app.services import staff_accounts
 from app.services.staff_accounts import STAFF_TITLES
+from app.services import page_notice
 
 CHIEF_TITLE = "主任"  # 帳號管理「主任」篩選鈕比對的職稱（STAFF_TITLES 的第一個）
 from app.services import admission_score_reader
@@ -348,6 +349,16 @@ ACCOUNT_PAGE_SIZE = 20
 NO_CLASS_FILTER = "__none__"  # 帳號管理班級下拉的「沒有班級」（12-03）；不會和真的班級名稱撞到
 
 
+# 功能 A-03｜共用程式
+def _account_search(q):
+    """帳號管理搜尋框的條件。12-28 大測試 A-16：輸入 % 或 _ 會被資料庫當成「任何字」，結果列出全部帳號；
+    這裡把它們當成一般文字（前面加跳脫字元），找不到就是 0 筆。"""
+    from sqlalchemy import or_
+    like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    return or_(*(column.ilike(like, escape="\\") for column in (
+        User.username, User.display_name, User.email, StudentProfile.student_no, StudentProfile.class_name)))
+
+
 # ┌ 帳號管理
 # │ 這是什麼：使用者打開就會看到的頁面
 # │ 網址：GET /admin/accounts
@@ -376,10 +387,7 @@ def accounts():
     def _searched(query):
         if not q:
             return query
-        like = f"%{q}%"
-        return query.outerjoin(StudentProfile, StudentProfile.user_id == User.id).filter(or_(
-            User.username.ilike(like), User.display_name.ilike(like), User.email.ilike(like),
-            StudentProfile.student_no.ilike(like), StudentProfile.class_name.ilike(like)))
+        return query.outerjoin(StudentProfile, StudentProfile.user_id == User.id).filter(_account_search(q))
 
     # 角色件數依搜尋文字計算，和清單同口徑
     role_counts = dict(_searched(db.session.query(User.role, func.count(User.id.distinct()))
@@ -402,10 +410,7 @@ def accounts():
                        .select_from(User).join(StudentProfile, StudentProfile.user_id == User.id)
                        .filter(User.role == "student", StudentProfile.class_name.isnot(None), StudentProfile.class_name != ""))
         if q:
-            like = f"%{q}%"
-            class_query = class_query.filter(or_(
-                User.username.ilike(like), User.display_name.ilike(like), User.email.ilike(like),
-                StudentProfile.student_no.ilike(like), StudentProfile.class_name.ilike(like)))
+            class_query = class_query.filter(_account_search(q))
         class_counts = dict(class_query.group_by(StudentProfile.class_name).all())
     # 12-03 使用者：班級下拉多一項「沒有班級」，一次列出還沒排班的學生（Google 登入建立的帳號、延畢生），方便逐一填班級
     no_class_count = 0
@@ -1190,7 +1195,8 @@ def create_requirement_item(template_id):
 
 # ---------- 校系備審要求（二技招生資料 Agent 第一階段：管理者維護） ----------
 
-PROGRAMS_AT_ONCE = 300      # 一次最多列這麼多個校系；超過就先列一個學年度的一個管道，再分頁
+PROGRAMS_AT_ONCE = 300      # 校系超過這麼多個，就先列一個學年度的一個管道
+PROGRAMS_PER_PAGE = 30      # 一頁最多送出幾個校系（12-28 大測試 L-06：原本一頁送 300 個，單頁 HTML 將近 800 KB）
 
 
 # ┌ 二技升學校系
@@ -1248,21 +1254,22 @@ def programs():
     in_channel = rows
     if words:
         rows = [row for row in rows if all(word in f"{row.school_name} {row.department_name} {row.program_code}" for word in words)]
-    listed, pages = len(rows), max(1, -(-len(rows) // PROGRAMS_AT_ONCE))
+    per_page = min(PROGRAMS_PER_PAGE, PROGRAMS_AT_ONCE)
+    listed, pages = len(rows), max(1, -(-len(rows) // per_page))
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
     if opened:
-        page = rows.index(opened) // PROGRAMS_AT_ONCE + 1 if opened in rows else 1
+        page = rows.index(opened) // per_page + 1 if opened in rows else 1
     schools = {row.school_name for row in rows}     # 只剩一所學校時，才給「整所核准」；數的是整所，不是只有搜到的那幾系
     waiting = [row for row in in_channel if row.school_name in schools and row.status == "candidate"] if (
         len(schools) == 1 and channel in CHANNELS and year) else []
-    rows = rows[(page - 1) * PROGRAMS_AT_ONCE:page * PROGRAMS_AT_ONCE]
+    rows = rows[(page - 1) * per_page:page * per_page]
     # 顯示畫面：app/templates/admin_programs.html
     return render_template(
         "admin_programs.html",
         user=get_current_user(),
         programs=rows,
         listed=listed, page=page, pages=pages, words=" ".join(words), school_waiting=waiting,
-        first_no=(page - 1) * PROGRAMS_AT_ONCE + 1,
+        first_no=(page - 1) * per_page + 1,
         program_total=total, years=years, year=year, channel=channel, status=status,
         channels=[(key, row["label"]) for key, row in CHANNELS.items()],
         mappable=list(ALL_LABELS.items()),
@@ -1335,9 +1342,12 @@ def program_toggle_status(program_id):
     back = {"year": request.form.get("year", type=int), "channel": (request.form.get("channel") or "")[:40] or None,
             "q": (request.form.get("q") or "")[:60] or None, "page": request.form.get("page", type=int),
             "status": request.form.get("status") if request.form.get("status") in ("candidate", "pending") else None}
+    # 12-28：只看候選（status=candidate）時，剛核准的那一筆已經不在轉回的清單裡，網址就不帶 #program-編號
+    # （帶了也找不到那張卡）；其他情況那一筆還在清單裡，照舊捲到它。
+    anchor = "" if back["status"] == "candidate" and program.status != "candidate" else f"#program-{program.id}"
     # 處理完跳到「二技升學校系」（A-06）
     return redirect(url_for("admin.programs", message=message, **{key: value for key, value in back.items() if value})
-                    + f"#program-{program.id}")
+                    + anchor)
 
 
 # ┌ 送出動作：一次核准同一所學校、同一個管道的候選校系（屬於「二技升學校系」頁面；函式名 programs_approve_school）
@@ -1422,7 +1432,8 @@ def program_item_update(item_id):
     item.mapping_status = status if status in {"confirmed", "pending"} else "pending"
     # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
-    return redirect(url_for("admin.programs") + f"#program-{item.rule_version_id}")
+    # 12-28 L-06：清單分頁後要帶 open，才會回到有這個校系的那一頁
+    return redirect(url_for("admin.programs", open=item.rule_version_id) + f"#program-{item.rule_version_id}")
 
 
 # ┌ 送出動作：按下「更新」類按鈕後的處理（屬於「電子獎狀開關」頁面上的按鈕或表單；函式名 admission_eligibility_rule_update）
@@ -1519,7 +1530,7 @@ def admission_eligibility_rule_update(rule_id):
     ))
     # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
-    return redirect(url_for("admin.programs") + f"#eligibility-rule-{rule.id}")
+    return redirect(url_for("admin.programs", open=rule.rule_version_id) + f"#eligibility-rule-{rule.id}")
 
 
 # ---------- 招生資料 Agent（系統亮點第二、三階段） ----------
@@ -2199,7 +2210,9 @@ def agent_schedule_decide(channel, year, decision):
         message = (f"{year} 學年度：已核准，升學時程頁改用這一組日程（{len(candidates)} 項）。"
                    "公告草稿已擬好，確認內容後按「發布」。")
         # 處理完跳到「修改公告（管理員）」（A-33）
-        return redirect(url_for("announcement.admin_edit", announcement_id=draft.id, message=message))
+        from app.services import once_message
+        once_message.put(message)  # 12-28 F-22：公告頁的訊息不再從網址讀
+        return redirect(url_for("announcement.admin_edit", announcement_id=draft.id))
     text = "已退回這一組候選日程"
     # 處理完跳到「升學管道與簡章 Agent」（A-07）
     return redirect(url_for("admin.agent_home", message=f"{year} 學年度：{text}（{len(candidates)} 項）。"))
@@ -2262,11 +2275,13 @@ def curriculum_home():
                 .order_by(CurriculumVersion.admission_year.desc(), CurriculumVersion.id.desc()).all())
     pending = [v for v in versions if v.status in ("candidate", "check_failed")]
     published = {v.admission_year: v for v in versions if v.status == "published"}
+    # 12-28 大測試 A-18：成功／失敗的提示改成只顯示一次（原本放在網址參數，重新整理還在，改網址也能塞字）
+    notice = page_notice.take("admin_curriculum")
     # 顯示畫面：app/templates/admin_curriculum.html
     return render_template("admin_curriculum.html", user=get_current_user(), pending=pending, published=published,
                            history=[v for v in versions if v.status in ("superseded", "rejected")][:20],
                            index_url=upkeep_values.url("curriculum-index"), min_year=curriculum.MIN_YEAR,
-                           message=request.args.get("message"), error=request.args.get("error"),
+                           message=notice.get("message"), error=notice.get("error"),
                            builtin_rules=_builtin_credit_rules(published))
 
 
@@ -2298,14 +2313,16 @@ def curriculum_check():
     except Exception as exc:  # 網站連不上等
         db.session.rollback()
         # 處理完跳到「修業科目表」（A-09）
-        return redirect(url_for("admin.curriculum_home", error=f"抓取失敗：{str(exc)[:120]}"))
+        page_notice.put("admin_curriculum", error=f"抓取失敗：{str(exc)[:120]}")  # 12-28 A-18：提示不放網址
+        return redirect(url_for("admin.curriculum_home"))
     parts = [f"新的候選版本 {len(outcome['created'])} 份", f"沒有變動 {len(outcome['unchanged'])} 份"]
     if outcome["failed"]:
         parts.append(f"檢查不通過 {len(outcome['failed'])} 份")
     if outcome["errors"]:
         parts.append(f"下載或讀取失敗 {len(outcome['errors'])} 份")
     # 處理完跳到「修業科目表」（A-09）
-    return redirect(url_for("admin.curriculum_home", message="、".join(parts) + "。"))
+    page_notice.put("admin_curriculum", message="、".join(parts) + "。")
+    return redirect(url_for("admin.curriculum_home"))
 
 
 # ┌ 送出動作：處理頁面送出的資料（屬於「修業科目表」頁面上的按鈕或表單；函式名 curriculum_decide）
@@ -2333,12 +2350,14 @@ def curriculum_decide(version_id, decision):
     except curriculum.CurriculumError as exc:
         db.session.rollback()
         # 處理完跳到「修業科目表」（A-09）
-        return redirect(url_for("admin.curriculum_home", error=str(exc)))
+        page_notice.put("admin_curriculum", error=str(exc))
+        return redirect(url_for("admin.curriculum_home"))
     # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
     done = "已確認，畢業門檻改用這一版" if decision == "publish" else "已設為不採用"
     # 處理完跳到「修業科目表」（A-09）
-    return redirect(url_for("admin.curriculum_home", message=f"{version.admission_year} 學年度：{done}。"))
+    page_notice.put("admin_curriculum", message=f"{version.admission_year} 學年度：{done}。")
+    return redirect(url_for("admin.curriculum_home"))
 
 
 # ┌ 導師班級

@@ -12,6 +12,9 @@
   background: var(--accent, #d9542b); border: 2px solid var(--sheet, #fff); box-shadow: 0 0 0 2px var(--ink, #1c2230);
 }
 .code-loc__toggle[aria-pressed="true"]::before { background: var(--ink, #1c2230); }
+/* 12-28 大測試 E-25：只有圓點看不出是什麼，旁邊加「程式位置」四個字（在側欄讓出的那一列裡，不蓋東西）；側欄收合或放右邊時沒有位置，維持圓點 */
+html:not([data-sidebar="collapsed"]):not([data-sidebar-side="right"]) .code-loc__toggle { display: inline-flex; align-items: center; gap: 8px; width: auto; padding: 0 12px; border-radius: 8px; color: var(--ink, #1c2230); font-size: .875rem; }
+html:not([data-sidebar="collapsed"]):not([data-sidebar-side="right"]) .code-loc__toggle::after { content: "程式位置"; }
 .code-loc__toggle:focus-visible, .code-loc__path:focus-visible, .code-loc__close:focus-visible { outline: 3px solid var(--accent, #d9542b); outline-offset: 2px; }
 .code-loc__panel {
   position: fixed; top: .75rem; right: .75rem; bottom: 5.4rem; box-sizing: border-box;

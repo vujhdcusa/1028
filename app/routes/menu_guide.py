@@ -56,6 +56,9 @@ def page():
             # 找不到這筆資料，顯示「找不到」（404）
             abort(404)
     groups = menu_guide.groups(role)
+    if own == "staff":
+        # 12-28 大測試 F-06：主任關掉的項目，說明頁不再給「打開這一頁」（點了是 403），改註明主任沒有開
+        groups = menu_guide.mark_closed(groups, user)
     # 顯示畫面：app/templates/menu_guide.html
     return render_template("menu_guide.html", user=user, role=role, role_name=menu_guide.ROLE_NAMES[role],
                            own_role=own, groups=groups, count=sum(len(rows) for _, rows in groups),

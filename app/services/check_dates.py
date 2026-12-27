@@ -51,7 +51,14 @@ def save(actor, form):
         if name == "today":  # 模擬今天是展示用，可以是過去；只擋離譜年份
             input_guard.check(_parse(raw), "模擬今天")
         else:  # 12-01 使用者：檢核日期不能選已經過去的日子；原本存的日期不改可以照存
-            input_guard.check_upcoming(_parse(raw), LABELS[name], keep=(current.get(name),), today=reference)
+            try:
+                input_guard.check_upcoming(_parse(raw), LABELS[name], keep=(current.get(name),), today=reference)
+            except ValueError as exc:
+                if not reference:
+                    raise
+                # 12-28 大測試 A-17：「太遠了」「已經過去」是拿模擬今天來比的，提示要講出來，不然看不懂為什麼被擋
+                raise ValueError(f"{exc}（現在「模擬今天」設成 {reference.isoformat()}，日期是拿它來比的；"
+                                 "要照真正的今天算，請把「模擬今天」清空再存。）") from None
         new[name] = raw
     # 12-02 夜間走查（S1-03）：第二次（專五上）早於第一次（專四下）也能存，學生倒數會亂掉
     if new["first"] and new["second"] and _parse(new["second"]) <= _parse(new["first"]):

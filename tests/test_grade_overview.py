@@ -197,12 +197,13 @@ def test_grade_links_only_for_chief(monkeypatch):
     html = _page(app, "chief")
     assert 'href="/staff/students?grade=1" data-grade-link' in html
     assert "grade=3" not in html  # 沒有學生的年級不給連結
-    assert "grade=5" not in html  # 專五含延畢生，名單頁預設不列，人數會對不上，所以不連
-    assert html.count("data-grade-link>") == 1
+    # 12-28 大測試 F-29：專五改成也給連結，旁邊註明名單不含延畢生（原本怕人數對不上所以不連）
+    assert 'href="/staff/students?grade=5" data-grade-link' in html
+    assert html.count("data-grade-link>") == 2
     hint = re.search(r"<p[^>]*data-grade-link-hint[^>]*>(.*?)</p>", html, re.S).group(1)
-    assert "點專一到專四的年級名稱" in hint and "延畢生" in hint
-    assert "名單頁另列" in re.search(r"<span[^>]*data-grade5-note>(.*?)</span>", html, re.S).group(1)
-    assert "名單頁另列" not in _page(app, "staff")  # 不能進名單頁的人只寫「延畢生也算在這裡」
+    assert "點年級名稱" in hint and "點進去的名單不含" in hint
+    assert "名單不含延畢生" in re.search(r"<span[^>]*data-grade5-note>(.*?)</span>", html, re.S).group(1)
+    assert "名單不含延畢生" not in _page(app, "staff")  # 不能進名單頁的人只寫「延畢生也算在這裡」
     assert "data-grade-link-hint" not in _page(app, "staff")  # 不能點的人不寫這一句
     assert "data-grade-link" not in _page(app, "adm")  # 管理員進不去那一頁，不給連結
 

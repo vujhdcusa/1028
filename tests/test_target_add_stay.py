@@ -56,7 +56,8 @@ def test_adding_existing_target_stays_and_says_so(app):
     response = client.post("/student/targets", data={"program_id": first})
     assert f"/student/targets/{first}" not in response.headers["Location"]
     page = client.get(response.headers["Location"].split("#")[0]).get_data(as_text=True)
-    assert "已加入志願序" in page and f'id="target-program-{first}" open' in page  # 12-02 改名
+    # 12-28 大測試 S-13：本來就在志願序裡，那一列改寫「已經在志願序裡」，不再寫「已加入志願序」
+    assert "已經在志願序裡" in page and f'id="target-program-{first}" open' in page
     with app.app_context():
         assert StudentTarget.query.filter_by(rule_version_id=first).count() == 1
 

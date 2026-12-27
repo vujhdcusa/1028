@@ -16,7 +16,7 @@
 {% block navigation %}{{ masthead(user, "轉學生") }}{% endblock %}
 {% block content %}
 <section class="work-shell" data-work-role="staff">
-  <header class="work-heading" data-tour="轉學生自填的抵免進度；正式抵免以教務處為準。" data-tour-order="1"><div><h1>轉學生</h1><p>核對轉學生自己填寫的抵免進度，按「確認」表示已核對。轉學抵免不代表學校正式審核結果；轉科案件在左側「轉科案件」。</p></div></header>
+  <header class="work-heading" data-tour="轉學生自填的抵免進度；正式抵免以教務處為準。" data-tour-order="1"><div><h1>轉學生</h1><p>{# 12-28 大測試 F-05：主任把「確認轉學生抵免進度」關掉時，說明與欄名不再叫人按「確認」 #}{% if staff_can('transfer_credit') %}核對轉學生自己填寫的抵免進度，按「確認」表示已核對。{% else %}查看轉學生自己填寫的抵免進度；確認抵免進度這一項主任沒有開給你，由主任確認。{% endif %}轉學抵免不代表學校正式審核結果；轉科案件在左側「轉科案件」。</p></div></header>
   {# 主任端走查 2026-11-26：轉科案件改在側欄「轉科案件」，這頁只處理轉學抵免，不再混放 #}
   {# 固定外框：確認狀態篩選＋件數 #}
   {# 12-02 篩選連動：0 件的狀態不列（目前選的保留） #}
@@ -25,8 +25,8 @@
     + ([("confirmed", "已確認", confirmed_count, url_for("staff.transfer_students", status="confirmed"))] if confirmed_count or status == "confirmed" else []),
     status, "依確認狀態篩選") }}{% endif %}
   <section class="work-panel">
-    {% if rows %}<div class="table-wrap" data-tour="核對抵免科目後按「確認」；按錯可「取消確認」。" data-tour-order="2"><table class="data-table">
-      <thead><tr><th>學號</th><th>姓名</th><th>班級</th><th>抵免進度</th><th>確認</th></tr></thead>
+    {% if rows %}<div class="table-wrap" {% if staff_can('transfer_credit') %}data-tour="核對抵免科目後按「確認」；按錯可「取消確認」。"{% else %}data-tour="每位轉學生的抵免進度與確認狀態；確認由主任處理。"{% endif %} data-tour-order="2"><table class="data-table">
+      <thead><tr><th>學號</th><th>姓名</th><th>班級</th><th>抵免進度</th><th>{{ "確認" if staff_can('transfer_credit') else "確認狀態" }}</th></tr></thead>
       <tbody>
         {% for row in rows %}
         <tr>
@@ -34,7 +34,7 @@
           <td>{{ status_labels.get(row.record.status, row.record.status) }}{% if row.record.missing_documents %}<br><span class="small muted">待補：{{ row.record.missing_documents }}</span>{% endif %}</td>
           <td>{% if row.record.teacher_confirmed %}<span class="tag tag--ok">{{ row.confirmer.display_name if row.confirmer else "已確認" }} 已確認</span>
             {% if staff_can('transfer_credit') %}<form method="post" action="{{ url_for('staff.transfer_confirm', student_id=row.student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small button--quiet" type="submit" name="confirmed" value="0">取消確認</button></form>{% endif %}
-            {% else %}{% if staff_can('transfer_credit') %}{# 12-02 走查第 33 項：學生還沒申請就沒有東西可確認；確認前先問 #}{% if row.record.status == "not_started" %}<button class="button button--small" type="button" disabled aria-describedby="tc-why-{{ row.student.id }}">確認</button><br><span class="small muted" id="tc-why-{{ row.student.id }}">學生還沒申請，沒有資料可確認</span>{% else %}<form method="post" action="{{ url_for('staff.transfer_confirm', student_id=row.student.id) }}" data-confirm="確認 {{ row.student.display_name }} 的抵免進度？確認後導師與學生會看到「已確認」，之後可以按「取消確認」改回。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit" name="confirmed" value="1">確認</button></form>{% endif %}{% endif %}{% endif %}</td>
+            {% else %}{% if staff_can('transfer_credit') %}{# 12-02 走查第 33 項：學生還沒申請就沒有東西可確認；確認前先問 #}{% if row.record.status == "not_started" %}<button class="button button--small" type="button" disabled aria-describedby="tc-why-{{ row.student.id }}">確認</button><br><span class="small muted" id="tc-why-{{ row.student.id }}">學生還沒申請，沒有資料可確認</span>{% else %}<form method="post" action="{{ url_for('staff.transfer_confirm', student_id=row.student.id) }}" data-confirm="確認 {{ row.student.display_name }} 的抵免進度？確認後導師與學生會看到「已確認」，之後可以按「取消確認」改回。"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--small" type="submit" name="confirmed" value="1">確認</button></form>{% endif %}{% else %}<span class="small muted" data-not-confirmed>還沒確認</span>{% endif %}{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

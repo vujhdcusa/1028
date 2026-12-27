@@ -35,6 +35,8 @@
       <span class="small muted" data-assign-year data-no-tip>指派在 {{ current_year }} 學年度（本學年度，系統自動帶入，不用填）</span>
       <button class="button" type="submit">新增指派</button>
     </form>
+    {# 12-28 大測試 F-30：延畢生由誰跟，這一頁寫一句 #}
+    <p class="small muted" data-deferred-no-advisor data-no-tip>延畢生不掛班、沒有導師，不用指派：由科主任、副主任代替導師追蹤，名單在「全年級學生」班級選「延畢生」。</p>
   </section>
   {% if classes_without_advisor %}<p class="alert" role="status" data-classes-without-advisor>{{ current_year }} 學年度還沒有導師的班級：{{ classes_without_advisor|join("、") }}。這些班的學生，導師端看不到。導師端只認本學年度（{{ current_year }}）的指派；下面清單裡學年度不是 {{ current_year }} 的，請移除後用 {{ current_year }} 重新指派。</p>{% endif %}
   {# 12-02 使用者：用學校 Google 登入自動建立的學生沒有班級、沒有導師，科主任要能把他排進某個班（那個班的導師就看得到他） #}

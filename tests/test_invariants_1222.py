@@ -16,8 +16,7 @@ PUBLIC_PAGES = {
     "/", "/health", "/login", "/admin/login", "/privacy", "/verify", "/proposal-preview",
     "/forgot-password", "/forgot-password/code", "/forgot-password/backup", "/forgot-password/new",
     "/account/backup-email/verify/<token>",
-    # 下面兩頁沒登入時只會顯示「此功能目前未開放」
-    "/account/two-factor", "/account/password",
+    # 12-28 X-07：/account/two-factor、/account/password 沒登入時改回 401，不再列在公開頁
 }
 # 規則 3 還沒做到的網址名單。12-22 攻擊修正合併後已清空；之後不應該再有東西加進來。
 POST_WITHOUT_TOKEN_GAPS = set()

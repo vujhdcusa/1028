@@ -93,7 +93,8 @@ def test_toggle_status_goes_back_to_same_filters_with_message():
                            data={"year": "115", "channel": "", "q": "測試", "page": "1", "status": "candidate"})
     assert response.status_code == 302
     where = response.headers["Location"]
-    assert "year=115" in where and "status=candidate" in where and where.endswith(f"#program-{pid}")
+    # 12-28 補：只看候選時，剛核准的那一筆已不在轉回的清單裡，網址不再帶 #program-編號（帶了也找不到卡片）
+    assert "year=115" in where and "status=candidate" in where and "#" not in where
     after = client.get(where.split("#")[0]).get_data(as_text=True)
     assert "已核准 測試科技大學 候選半套系" in after
     # 改回候選也有說明；沒帶任何欄位（舊表單）照樣能用

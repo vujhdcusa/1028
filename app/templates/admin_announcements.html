@@ -51,7 +51,7 @@
       </li>
       {% endfor %}
     </ul>
-    {% else %}<p class="muted small">沒有。</p>{% endif %}
+    {% else %}<p class="muted small" data-no-tip data-empty-status="{{ status }}">{{ {"draft": "還沒有草稿。", "published": "還沒有已發布的公告。", "withdrawn": "還沒有下架的公告。"}[status] }}</p>{% endif %}
   </section>
   {% endfor %}
 </section>

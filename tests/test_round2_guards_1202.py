@@ -27,7 +27,9 @@ def test_announcement_reminder_is_not_sent_twice(tmp_path):
     with app.app_context():
         once = Notification.query.count()
     second = client.post(f"/announcements/{announcement_id}/remind")
-    assert second.status_code == 302 and "message=" in second.headers["Location"]
+    # 12-28 F-22：訊息不再放網址，改看跳回公告頁後畫面上的提示
+    assert second.status_code == 302 and "message=" not in second.headers["Location"]
+    assert "role=\"status\"" in client.get(second.headers["Location"]).get_data(as_text=True)
     with app.app_context():
         assert once > before and Notification.query.count() == once
 

@@ -19,6 +19,7 @@ from app.extensions import db
 from app.models import PortfolioSubmission, StudentProfile
 from app.routes.main import role_required
 from app.services import assistant_permissions
+from app.services import once_message
 from app.services.review_service import record_review_result
 
 
@@ -225,7 +226,8 @@ def chief_students():
     params = {key: value for key, value in (("grade", grade), ("class_name", class_name), ("q", query), ("status", status)) if value}
     # 顯示畫面：app/templates/staff_students.html
     # 12-02 深度測試：沒選班級時名單不列延畢生（12-01 決定），達成率頁卻算進去（374 對 380）；寫出差了幾位
-    deferred_hidden = 0 if (class_name or query) else len(view.summaries(grade, view.DEFERRED_FILTER, ""))
+    # 12-28 大測試 L-03：只要人數，直接數，不再把延畢生的畢業狀態整個算一遍（人數與原本相同，見 tests/test_rest_fixes_perf_1228.py）
+    deferred_hidden = 0 if (class_name or query) else view.deferred_count(grade)
     # 12-28：每列的「看自傳與履歷」連結只給科主任、副主任（科助看不到自傳與實習履歷，見下面 chief_student_detail 的 include_private）
     from app.services import staff_roles
     return render_template("staff_students.html", deferred_hidden=deferred_hidden, can_see_private=staff_roles.is_chief(user), user=user, rows=paged["items"], paged=paged, pager_params=params,
@@ -661,7 +663,7 @@ def assistant_permission_page():
     user = _chief_or_403()
     # 顯示畫面：app/templates/staff_assistant_permissions.html
     return render_template("staff_assistant_permissions.html", user=user, permissions=assistant_permissions.PERMISSIONS,
-                           state=assistant_permissions.settings(), message=request.args.get("message"))
+                           state=assistant_permissions.settings(), message=once_message.take())  # 12-28 F-22：不從網址讀
 
 
 # ┌ 送出動作：表單送出的核取方塊＝開啟；沒勾＝關閉。只有真的變動的項目才寫操作紀錄。（屬於「科助權限」頁面上的按鈕或表單；函式名 assistant_permission_save）
@@ -688,7 +690,8 @@ def assistant_permission_save():
     db.session.commit()
     message = f"已更新 {len(changed)} 項：{'、'.join(changed)}" if changed else "沒有變動。"
     # 處理完跳到「科助權限」（F-26）
-    return redirect(url_for("staff.assistant_permission_page", message=message))
+    once_message.put(message)
+    return redirect(url_for("staff.assistant_permission_page"))
 
 
 # ---------- 導師權限設定：只有科主任（含副主任）（2026-11-26） ----------
@@ -713,7 +716,7 @@ def teacher_permission_page():
     user = _chief_or_403()
     # 顯示畫面：app/templates/staff_assistant_permissions.html
     return render_template("staff_assistant_permissions.html", user=user, permissions=teacher_permissions.PERMISSIONS,
-                           state=teacher_permissions.settings(), message=request.args.get("message"),
+                           state=teacher_permissions.settings(), message=once_message.take(),
                            page_title="導師權限", save_endpoint="staff.teacher_permission_save",
                            intro="這裡只列導師原本就能做、但不一定要開放的功能，預設全部開啟。查看本班學生、確認或退回備審、段落留言是導師的核心工作，不能關。"
                                  "關掉的項目，導師的畫面會隱藏入口，後端也會直接拒絕；每次切換都會留下操作紀錄。",
@@ -744,7 +747,8 @@ def teacher_permission_save():
     db.session.commit()
     message = f"已更新 {len(changed)} 項：{'、'.join(changed)}" if changed else "沒有變動。"
     # 處理完跳到「導師權限」（F-27）
-    return redirect(url_for("staff.teacher_permission_page", message=message))
+    once_message.put(message)
+    return redirect(url_for("staff.teacher_permission_page"))
 
 
 @staff_bp.app_context_processor

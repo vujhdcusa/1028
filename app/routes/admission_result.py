@@ -14,7 +14,7 @@ from app.extensions import db
 from app.models import StudentAdmissionResult, StudentOutcome, User
 from app.routes.main import get_current_user, role_required
 from app.services import admission_results as service
-from app.services import assistant_permissions, audit_service, staff_roles, teacher_scope
+from app.services import assistant_permissions, audit_service, once_message, staff_roles, teacher_scope
 
 admission_result_bp = Blueprint("admission_result", __name__)
 
@@ -39,7 +39,8 @@ def _one(user, student, endpoint, can_edit=True):
             touched = bool(db.session.new or db.session.deleted or any(db.session.is_modified(row) for row in db.session.dirty))
             audit_service.record(user, "admission_result.save", "student", student.id, detail={"by": user.role})
             db.session.commit()
-            return redirect(url_for(endpoint, message="放榜結果存好了。" if touched else "沒有新的內容要存。", **values))
+            once_message.put("放榜結果存好了。" if touched else "沒有新的內容要存。")  # 12-28 F-22：訊息不放網址
+            return redirect(url_for(endpoint, **values))
         db.session.rollback()
         status = 400
     elif user.role != "student":
@@ -47,7 +48,7 @@ def _one(user, student, endpoint, can_edit=True):
     # 顯示畫面：app/templates/admission_results.html
     return render_template("admission_results.html", user=user, student=student, view=service.page(student), error=error,
                            action=url_for(endpoint, **values), can_edit=can_edit, choices=StudentAdmissionResult.RESULTS,
-                           kinds=StudentOutcome.KINDS, message=request.args.get("message"),
+                           kinds=StudentOutcome.KINDS, message=once_message.take(),
                            form=request.form if error else None), status   # 填錯時把剛剛填的帶回畫面，不用重打
 
 
@@ -69,9 +70,9 @@ def results():
 @role_required("teacher")
 def teacher_results(student_id):
     teacher = get_current_user()
-    student = _student_or_404(student_id)
-    if not teacher_scope.can_view_student(teacher, student):
-        abort(403)
+    student = db.session.get(User, student_id)
+    if student is None or student.role != "student" or not teacher_scope.can_view_student(teacher, student):
+        abort(403, description=teacher_scope.NOT_YOUR_STUDENT)  # 12-28 大測試 T-09：和學生頁同一句
     return _one(teacher, student, "admission_result.teacher_results")
 
 

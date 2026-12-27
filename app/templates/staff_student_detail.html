@@ -11,6 +11,8 @@
 {% from "partials/viewing_student.html" import viewing_student %}
 {% from "partials/award_source.html" import award_source_tags %}
 {% from "partials/nav.html" import masthead with context %}
+{# 12-28 大測試 F-27：年級與學年度的寫法統一，見 partials/course_year.html #}
+{% from "partials/course_year.html" import year_text %}
 {% set page_name = "staff-student-detail" %}
 {% block title %}{{ d.student.display_name }}｜全年級學生{% endblock %}
 {% block navigation %}{{ masthead(user, "全年級學生") }}{% endblock %}
@@ -33,17 +35,19 @@
 
   <section class="work-panel" id="failed" data-tour="不及格與需重修的科目先列在這裡。" data-tour-order="3"><h2>不及格與需重修</h2>
     {% if d.failed %}<p>不及格 <b>{{ d.failed|length }}</b> 科{% if d.retake %}，其中 <b class="tag tag--danger">{{ d.retake|length }} 科需重修</b>（之後沒有及格紀錄）{% else %}，都已經補修及格{% endif %}。</p>
-    <ul>{% for c in d.failed %}<li>{{ c.school_year }}{{ c.semester }}　{{ c.course_name }}　{{ c.credits }} 學分　{{ c.score }} 分{% if c in d.retake %} <span class="tag tag--danger">需重修</span>{% else %} <span class="tag tag--ok">已補修及格</span>{% endif %}</li>{% endfor %}</ul>
+    <ul>{% for c in d.failed %}<li>{{ year_text(c.school_year, d.profile.admission_year if d.profile else none) }}{{ c.semester }}　{{ c.course_name }}　{{ c.credits }} 學分　{{ c.score }} 分{% if c in d.retake %} <span class="tag tag--danger">需重修</span>{% else %} <span class="tag tag--ok">已補修及格</span>{% endif %}</li>{% endfor %}</ul>
     {% else %}<p class="muted">已確認的成績裡沒有不及格科目。</p>{% endif %}
     <p class="small muted">只看學生已確認的成績；重修、補考以教務處規定為準。</p></section>
 
   <section class="work-panel" id="courses"><h2>成績（已確認，{{ d.courses|length }} 筆）</h2>
-    <div class="table-wrap"><table class="data-table"><thead><tr><th>學年</th><th>學期</th><th>科目</th><th>學分</th><th>成績</th></tr></thead><tbody>
-    {% for c in d.courses %}<tr><td>{{ c.school_year }}</td><td>{{ c.semester }}</td><td>{{ c.course_name }}</td><td>{{ c.credits }}</td><td>{{ c.score if c.score is not none else (c.status_mark or "—") }}{% if c.score is not none and c.score < 60 %} <span class="tag tag--danger">不及格</span>{% endif %}</td></tr>{% else %}<tr class="empty-row"><td colspan="5">沒有已確認的成績。</td></tr>{% endfor %}
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>年級（學年度）</th><th>學期</th><th>科目</th><th>學分</th><th>成績</th></tr></thead><tbody>
+    {% for c in d.courses %}<tr><td data-course-year>{{ year_text(c.school_year, d.profile.admission_year if d.profile else none) }}</td><td>{{ c.semester }}</td><td>{{ c.course_name }}</td><td>{{ c.credits }}</td><td>{{ c.score if c.score is not none else (c.status_mark or "—") }}{% if c.score is not none and c.score < 60 %} <span class="tag tag--danger">不及格</span>{% endif %}</td></tr>{% else %}<tr class="empty-row"><td colspan="5">沒有已確認的成績。</td></tr>{% endfor %}
     </tbody></table></div></section>
 
   <section class="work-panel" id="credentials" data-tour="證照有原檔時可以按「看原檔」核對。" data-tour-order="4"><h2>證照（已確認，{{ d.credentials|length }} 張）</h2>
-    <ul>{% for c in d.credentials %}<li>{{ c.credential_name }}{% if c.level and c.level not in c.credential_name %} {{ c.level }}{% endif %}{% if c.issuing_organization %}・{{ c.issuing_organization }}{% endif %}{% if c.issue_date %}・{{ c.issue_date.isoformat() }}{% endif %}{% if c.source_document_id %} <a href="{{ url_for('staff.chief_document_view', document_id=c.source_document_id) }}" target="_blank" rel="noopener">看原檔</a>{% endif %}</li>{% else %}<li>沒有已確認的證照。</li>{% endfor %}</ul></section>
+    <ul>{% for c in d.credentials %}<li>{{ c.credential_name }}{% if c.level and c.level not in c.credential_name %} {{ c.level }}{% endif %}{% if c.issuing_organization %}・{{ c.issuing_organization }}{% endif %}{% if c.issue_date %}・{{ c.issue_date.isoformat() }}{% endif %}{% if c.source_document_id %} <a href="{{ url_for('staff.chief_document_view', document_id=c.source_document_id) }}" target="_blank" rel="noopener">看原檔</a>{% endif %}</li>{% else %}<li>沒有已確認的證照。</li>{% endfor %}</ul>
+    {# 12-28 大測試 F-27：列了幾張、門檻卻只採計幾張時，寫出哪些不採計與原因（判定沒有改，只是把原因顯示出來） #}
+    {% if d.cert_status and d.credentials and d.cert_status.counted_count < d.credentials|length %}<p class="small" data-cert-uncounted data-no-tip>畢業門檻採計其中 {{ d.cert_status.counted_count }} 張{% if d.cert_status.counted %}（{{ d.cert_status.counted|join("、") }}）{% endif %}。{{ d.cert_status.notes|join("") }}</p>{% endif %}</section>
 
   <section class="work-panel" id="attendance"><h2>缺曠合計（學期合計）</h2>
     {% if d.attendance %}<div class="table-wrap"><table class="data-table"><thead><tr><th>學期</th><th>合計</th><th>來源</th></tr></thead><tbody>

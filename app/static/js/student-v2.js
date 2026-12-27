@@ -155,6 +155,17 @@
     document.addEventListener("click", function (event) {
       if (event.target.closest && event.target.closest('[aria-controls="account-menu-panel"]')) { setTimeout(refitAll, 60); }
     });
+    // 12-28 大測試 E-04：頂端列的 Aa 鈕＝幫忙點頭像打開帳號選單，焦點放到字體大小滑桿
+    var fontOpen = document.querySelector("[data-font-open]");
+    var menuBtn = document.querySelector('.account-menu__button[aria-controls="account-menu-panel"]');
+    if (fontOpen && menuBtn) {
+      fontOpen.addEventListener("click", function (event) {
+        event.stopPropagation(); // 不要讓 components.js 以為點到選單外面
+        if (menuBtn.getAttribute("aria-expanded") !== "true") { menuBtn.click(); }
+        panel.scrollTop = 0;
+        prefs.querySelector('.sv2-sld[data-k="ui-fs"] input').focus({ preventScroll: true });
+      });
+    }
     prefs.addEventListener("click", function (event) {
       event.stopPropagation(); // 不要讓 components.js 以為點到外面而關掉選單
       var b = event.target.closest(".sv2-seg button");

@@ -134,6 +134,8 @@ def _row_problems(row, seen_numbers, taken_numbers, taken_emails):
         problems.append("缺少學號")
     elif not STUDENT_NO.fullmatch(number):
         problems.append("學號請填 9 碼數字")
+    elif not number.strip("0"):  # 12-28 大測試 A-20：000000000 也能建帳號
+        problems.append("學號不能全部是 0")
     elif number in seen_numbers:
         problems.append(f"學號重複（第 {seen_numbers[number]} 列已經有了）")
     elif number in taken_numbers:

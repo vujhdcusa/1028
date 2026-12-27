@@ -105,6 +105,8 @@
     {% if unread_notification_count is defined and user.role in ("teacher", "staff", "student", "admin") %}{# 12-02：管理員也有鈴鐺，收使用者回報通知 #}
       <a class="snav-bell" href="{{ url_for('graduation.notifications') }}" data-notif-bell data-panel-url="{{ url_for('graduation.notifications_panel') }}" aria-haspopup="dialog" aria-expanded="false"{% if active == "通知" %} aria-current="page"{% endif %} aria-label="通知" title="通知"><svg class="snav-bell__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>{% if unread_notification_count %} <span class="mainnav__count" aria-label="{{ unread_notification_count }} 則未讀通知">{{ unread_notification_count }}</span>{% endif %}</a>
     {% endif %}
+    {# 12-28 大測試 E-04：字體大小藏在帳號選單裡，眼睛不好的人找不到。這顆只幫忙打開帳號選單、把焦點放到字體滑桿，不另做一套設定（js/student-v2.js） #}
+    <button type="button" class="snav-bell topbar__font" data-font-open aria-label="調整字體大小" title="調整字體大小"><b aria-hidden="true">Aa</b></button>
     <div class="account-menu">
       <button type="button" class="account-menu__button" data-menu-toggle aria-expanded="false" aria-controls="account-menu-panel">
         <span class="account-menu__avatar" aria-hidden="true">{{ name[:1] }}</span>

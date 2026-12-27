@@ -96,7 +96,9 @@ def test_published_announcement_still_cannot_be_changed(ann_app):
     row = _publish(client)
     response = client.post(f"/staff/announcements/{row.id}/edit",
                            data={"title": "偷改", "body": "偷改", "audience": ["student"], "action": "publish"})
-    assert response.status_code == 302 and "/staff/announcements?error=" in response.headers["Location"]
+    # 12-28 F-22：錯誤訊息不再放網址（改成顯示一次的訊息），所以改成看跳回清單後畫面上有這句
+    assert response.status_code == 302 and response.headers["Location"].endswith("/staff/announcements")
+    assert "已發布或已下架的公告不能再修改" in client.get("/staff/announcements").get_data(as_text=True)
     assert db.session.get(Announcement, row.id).title == "測試公告（僅為測試資料）"
 
 

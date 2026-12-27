@@ -93,7 +93,7 @@ def test_admin_confirms_pending_forms_and_students_then_see_them(app):
         program_id = _program().id
 
     page = client.get(f"/admin/programs?open={program_id}").get_data(as_text=True)
-    assert "待核准（Agent 擷取）" in page and "附表三 推薦函" in page and "核准這 2 筆指定表件" in page
+    assert "待核准（程式抓回來）" in page and "附表三 推薦函" in page and "核准這 2 筆指定表件" in page
 
     response = client.post(f"/admin/programs/{program_id}/required-forms/confirm")
 

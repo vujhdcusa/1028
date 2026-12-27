@@ -45,7 +45,7 @@
         <div class="menu-guide__text">
           <h3>{{ row.label }}</h3>
           {% if row.hints %}<ol class="menu-guide__hints">{% for hint in row.hints %}<li>{{ hint }}</li>{% endfor %}</ol>{% endif %}
-          {% if role == own_role %}<a class="button button--line" href="{{ row.href }}">打開這一頁</a>{% endif %}
+          {% if role == own_role and row.closed %}<p class="small muted" data-guide-closed>這一項目前沒有開給你（左側選單不會出現），要用請找主任。</p>{% elif role == own_role %}<a class="button button--line" href="{{ row.href }}">打開這一頁</a>{% endif %}
         </div>
       </li>
       {% endfor %}

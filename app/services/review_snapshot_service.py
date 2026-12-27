@@ -89,6 +89,7 @@ def request_review(student, program):
     if not review or review.status != "pending":
         review = PackageReview(student_id=student.id, rule_version_id=program.id, status="pending")
         db.session.add(review)
+    review.comment = None  # 12-28 T-11：導師收回過的舊建議不要留給重新送審的內容
     review.snapshot_json = snapshot
     review.readiness_percent = snapshot["readiness"]
     review.requested_at = datetime.now(timezone.utc)
@@ -266,7 +267,23 @@ def decide(review, teacher, decision, comment, seen_taken_at=None, autobiography
 # 讀寫的資料表：操作稽核紀錄、備審審查紀錄
 # 功能 T-09｜共用程式
 def withdraw(review, teacher, reason):
-    """導師按錯時撤回確認：回到等待確認，原本的確認紀錄保留在 audit_logs。"""
+    """導師按錯時撤回確認：回到等待確認，原本的確認紀錄保留在 audit_logs。
+
+    12-28 大測試 T-11：「請學生修改」也能收回（學生重新送審前）。不用寫原因；原本的建議留在 comment，
+    讓導師改完再送；收回的內容記在 audit_logs，並通知學生先不用照改。
+    """
+    if review.status == "needs_revision":
+        _check_latest(review)
+        review.status = "pending"
+        review.reviewed_at = None
+        _log(teacher, "package_review.withdraw", review, reason="收回修改建議", withdrawn_comment=review.comment)
+        db.session.add(Notification(
+            recipient_id=review.student_id,
+            message=f"導師收回了對 {review.program.school_name} {review.program.department_name} 備審資料的修改建議，會重新回覆你。"[:255],
+            link=f"/student/package-reviews/{review.id}/result",
+        ))
+        db.session.commit()
+        return
     if review.status != "confirmed":
         raise ValueError("這份送審還沒有被確認，不需要撤回。")
     if not reason:

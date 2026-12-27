@@ -116,7 +116,7 @@
       <button class="button button--line" type="submit" name="action" value="save">儲存草稿</button>
       <button class="button button--line" type="submit" name="action" value="cloud" title="做好的 Word 存到你自己的雲端硬碟資料夾">存到我的雲端</button>
       {% endif %}
-      <button class="button" type="submit" name="action" value="download" data-tour="都放好了，從這裡下載 Word。" data-tour-order="5">下載學校格式的實習履歷（Word）</button>
+      <button class="button" type="submit" name="action" value="download" data-download-hint data-tour="都放好了，從這裡下載 Word。" data-tour-order="5">下載學校格式的實習履歷（Word）</button>
       {% if not closed %}
       <button class="rz-reset-button" type="submit" form="rz-reset-form" data-tour="想重來按這裡，會先問你確認。" data-tour-order="9" data-confirm="確定要清空整份實習履歷、從空白重新填寫嗎？之前存的版本會保留，但畫面會回到空白。">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-2 6h10l-1 10H8L7 9zm3 2v6h2v-6h-2zm4 0v6h2v-6h-2z"/></svg>
@@ -485,7 +485,7 @@
           {% if closed and not preview %}
           <p class="small muted" data-no-tip>專五起實習履歷是唯讀，不能再上傳新版本。</p>
           {% else %}
-          <p class="small muted" data-no-tip>Word 改好後可以上傳回來（Word 或 PDF，最多 30 MB），舊的不會被蓋掉。{% if preview %}導師要等你升上專四才看得到。{% endif %}</p>
+          <p class="small muted" data-no-tip>Word 改好後可以上傳回來（Word 或 PDF，最多 30 MB），舊的不會被蓋掉。Word 會檢查內文有沒有你的姓名或學號；PDF 讀不到內文，不檢查，請自己確認是本人的履歷。{% if preview %}導師要等你升上專四才看得到。{% endif %}</p>
           <label class="button button--small button--line">選檔案<input type="file" name="resume_file" form="rz-upload-form" accept=".docx,.doc,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" hidden data-resume-upload-file></label>
           <span class="small" data-resume-upload-name></span>
           <button type="submit" form="rz-upload-form" class="button button--small" data-resume-upload-submit>上傳</button>
@@ -499,7 +499,7 @@
     </div>
     {# 手機、平板窄版第 3 步：固定在底部的一顆下載鈕（專五唯讀也能下載） #}
     <div class="rz-phone-dl" data-phone-only>
-      <button class="button rz-phone-dl__button" type="submit" name="action" value="download">第 3 步　下載 Word（約 5 秒）</button>
+      <button class="button rz-phone-dl__button" type="submit" name="action" value="download" data-download-hint>第 3 步　下載 Word（約 5 秒）</button>
     </div>
   </form>
   {% endif %}

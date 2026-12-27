@@ -134,6 +134,18 @@ html[data-theme="dark"] .mchart__cell--cert-2 { --heat-bg: #1b5149; --heat-ink: 
 html[data-theme="dark"] .mchart__cell--cert-3 { --heat-bg: #1a6156; --heat-ink: #fff; }
 html[data-theme="dark"] .mchart__cell--cert-4 { --heat-bg: #197263; --heat-ink: #fff; }
 html[data-theme="dark"] .mchart__cell--cert-5 { --heat-bg: #178370; --heat-ink: #fff; }
+/* 12-28 大測試 F-14：組數超過 8（例如按班級 12 個班）時，1280 寬右邊幾班被切掉。
+   這種表格（.mchart__heat--dense，由 partials/meeting_charts.html 加上）格子與字縮一級，組名可以折成兩行；
+   字是 .875rem（14px），不要再改小於 12px。手機（640 以下）照下面原本的規則，不受這段影響。 */
+@media (min-width: 641px) {
+  .mchart table.mchart__heat--dense { border-spacing: 3px; }
+  .mchart table.mchart__heat--dense th, .mchart table.mchart__heat--dense td { padding: .35rem .2rem; font-size: .875rem; }
+  .mchart table.mchart__heat--dense thead th { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; min-width: 3.2rem; }
+  .mchart table.mchart__heat--dense tbody th { padding-right: .35rem; }
+  .mchart table.mchart__heat--dense tbody th small { font-size: .8125rem; }
+  .mchart table.mchart__heat--dense td.mchart__cell { min-width: 3.2rem; }
+  .mchart table.mchart__heat--dense td.mchart__cell a { margin: -.35rem -.2rem; padding: .35rem .2rem; }
+}
 @media (max-width: 640px) {
   .mchart .mchart__say { font-size: 1.15rem; }
   .mchart .mchart__big { font-size: 2.5rem; }

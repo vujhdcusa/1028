@@ -15,6 +15,11 @@ def validate_upload_filename(filename, allowed_extensions):
         raise ValueError("unsafe filename")
     stem = Path(filename).stem
     suffix = Path(filename).suffix
+    if not suffix and stem.startswith(".") and stem.count(".") == 1:
+        stem, suffix = "", stem  # 檔名只有「.png」：整個當成副檔名
+    if suffix and not re.sub(r"[^\w\u4e00-\u9fff-]+", "", stem, flags=re.UNICODE).strip("_"):
+        # 12-28 大測試 S-04：檔名只有表情符號或只有副檔名（手機截圖偶爾會這樣）時，以前被當成「檔案類型不對」擋掉；改成自動取名
+        stem = "未命名"
     safe_name = re.sub(r"[^\w\u4e00-\u9fff.-]+", "_", f"{stem}{suffix}", flags=re.UNICODE).strip("._")
     if not safe_name:
         raise ValueError("invalid filename")
