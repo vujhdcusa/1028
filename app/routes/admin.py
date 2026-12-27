@@ -1710,7 +1710,8 @@ def agent_org_page():
                            year=channels["year"], years=agent_dispatch.school_years(_newest_year()),
                            entry_years=agent_dispatch.entry_years(_newest_year()), form_sources=agent_dispatch.form_sources(),
                            known_schools=agent_dispatch.known_schools(), opened=request.args.get("open"), ai_ready=ai_gateway_ready("admission_agent"),
-                           agents=agent_dispatch.AGENTS, dispatch=agent_dispatch.view(agent_dispatch.latest()),
+                           agents=agent_dispatch.AGENTS, dispatch=(shown := agent_dispatch.view(agent_dispatch.latest())),
+                           guide=agent_dispatch.guide(shown),
                            auto_patrol=agent_scheduler.status(),
                            message=request.args.get("message"), error=request.args.get("error"))
 

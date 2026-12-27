@@ -45,9 +45,9 @@
   <section class="work-panel" id="credentials" data-tour="證照有原檔時可以按「看原檔」核對。" data-tour-order="4"><h2>證照（已確認，{{ d.credentials|length }} 張）</h2>
     <ul>{% for c in d.credentials %}<li>{{ c.credential_name }}{% if c.level and c.level not in c.credential_name %} {{ c.level }}{% endif %}{% if c.issuing_organization %}・{{ c.issuing_organization }}{% endif %}{% if c.issue_date %}・{{ c.issue_date.isoformat() }}{% endif %}{% if c.source_document_id %} <a href="{{ url_for('staff.chief_document_view', document_id=c.source_document_id) }}" target="_blank" rel="noopener">看原檔</a>{% endif %}</li>{% else %}<li>沒有已確認的證照。</li>{% endfor %}</ul></section>
 
-  <section class="work-panel" id="attendance"><h2>缺曠合計（學期合計，學生自己確認）</h2>
-    {% if d.attendance %}<div class="table-wrap"><table class="data-table"><thead><tr><th>學期</th><th>合計</th></tr></thead><tbody>
-    {% for a in d.attendance %}<tr><td>{{ a.school_year }}{{ "上" if a.semester == 1 else "下" }}</td><td class="small">{% for key, value in a.totals.items() if key not in ("school_year", "semester") %}{{ key }} {{ value }}　{% endfor %}</td></tr>{% endfor %}
+  <section class="work-panel" id="attendance"><h2>缺曠合計（學期合計）</h2>
+    {% if d.attendance %}<div class="table-wrap"><table class="data-table"><thead><tr><th>學期</th><th>合計</th><th>來源</th></tr></thead><tbody>
+    {% for a in d.attendance %}<tr><td>{{ a.school_year }}{{ "上" if a.semester == 1 else "下" }}</td><td class="small">{% for key, value in a.totals.items() if key not in ("school_year", "semester") %}{{ key }} {{ value }}　{% endfor %}</td><td class="small">{{ a.source_label }}</td></tr>{% endfor %}
     </tbody></table></div>{% else %}<p class="muted">學生還沒有輸入缺曠合計。</p>{% endif %}
     <p class="small muted">只存合計，不存逐日明細，不送外部 AI。</p></section>
 

@@ -198,7 +198,8 @@
    "student_id": "學生使用者識別碼",
    "school_year": "學年度",
    "semester": "學期",
-   "totals": "缺曠合計"
+   "totals": "缺曠合計",
+   "source": "誰匯入的：學生自己或科辦"
   }
  },
  "audit_logs": {

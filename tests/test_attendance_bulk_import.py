@@ -133,3 +133,9 @@ def test_who_can_use_it(setup):
         assert response.status_code in (302, 401, 403)
     with app.app_context():
         assert AttendanceSummary.query.count() == 0
+
+
+def test_source_label_tells_who_imported():
+    """12-27：缺曠要看得出是誰匯入的；沒記的舊資料當成學生自己匯入。"""
+    assert AttendanceSummary(source="staff").source_label == "科辦匯入"
+    assert AttendanceSummary(source="student").source_label == AttendanceSummary().source_label == "學生自己匯入，未經學校核對"

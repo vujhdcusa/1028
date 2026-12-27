@@ -34,6 +34,12 @@
         const text = `第 ${index + 1} 頁`;
         if (label.textContent !== text) label.textContent = text;
       }
+      // 紙上目錄頁的頁碼跟著實際分頁改（2026-12-27：和左邊目錄同一個算法，兩邊才不會不一樣）
+      for (const link of stack.querySelectorAll('.pv-toc__link[href^="#chapter-"]')) {
+        const index = pages.findIndex(page => '#' + page.id === link.getAttribute('href'));
+        const number = link.querySelector('.pv-toc__page');
+        if (index >= 0 && number && number.textContent !== String(index + 1)) number.textContent = String(index + 1);
+      }
     }
 
     function paginate() {
