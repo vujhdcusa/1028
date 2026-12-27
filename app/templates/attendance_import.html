@@ -242,9 +242,10 @@
     </form>
     {% endif %}
     {% if range_error %}<p class="notice notice--warn" role="alert">{{ range_error }}</p>{% endif %}
+    {% if records %}<p class="small muted" data-no-tip>每個學期後面寫的是這筆資料的來源。「學生自己匯入」的數字學生可以自己改，沒有和學校核對，只當參考；正式資料以科辦匯入的為準。</p>{% endif %}
     {% for record in records %}
     <details{% if records|length == 1 and (from_term or to_term) %} open{% endif %}>
-      <summary>{{ record.school_year }} 學年度・第 {{ record.semester }} 學期</summary>
+      <summary>{{ record.school_year }} 學年度・第 {{ record.semester }} 學期　<span class="tag">{{ record.source_label }}</span></summary>
       {{ school_summary(record.totals or {}) }}
     </details>
     {% else %}

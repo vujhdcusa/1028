@@ -43,6 +43,7 @@
   </nav>
 
   {% if is_prefs %}
+  {% if rows %}<p class="notice mb-1" data-no-tip>放榜後到<a href="{{ url_for('admission_result.results') }}">放榜結果</a>回報每一所有沒有上榜、最後去哪一所報到；最晚在報到截止日前填完，過期導師的名單會標「逾期」。</p>{% endif %}
   <p class="small muted mb-1" data-rule-note data-no-tip>第 1 志願最想去。最多 {{ preference_limit }} 所是本系統的規則（讓導師審得完），不是簡章規定；其他喜歡的學校可以放收藏，不限數量。簡章另有規定的會寫在各校的「報名限制」，例如技優甄審全部學校合計最多報 5 個校系。</p>
   {% for row in over_school_limit %}<p class="notice mb-1" data-school-limit role="note">{{ row.text }}</p>{% endfor %}
   {% if over_limit %}

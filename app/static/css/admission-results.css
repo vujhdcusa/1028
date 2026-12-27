@@ -1,0 +1,29 @@
+/* 放榜結果（S-63、T-25、F-30）：填寫頁與統計頁。只用設計變數，不改共用樣式。 */
+.result-list { list-style: none; margin: 0; padding: 0; }
+.result-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); align-items: center; padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.result-row__name { font-size: var(--fs-md); font-weight: 500; }
+.result-row__name small { display: block; color: var(--muted); font-weight: 400; }
+.result-row__choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.result-row__choices label, .result-row__go { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 var(--space-2); border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--sheet); cursor: pointer; }
+.result-row__choices label:has(input:checked) { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.result-row__more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.result-row__more input[type="number"] { width: 6rem; min-height: 44px; }
+.result-row__wait, .result-row__go { display: none; }
+.result-row:has(input[value="waitlist"]:checked) .result-row__wait { display: inline-flex; align-items: center; gap: .4rem; }
+.result-row:has(input[value="admitted"]:checked) .result-row__go,
+.result-row:has(input[value="waitlist"]:checked):has(input[data-promoted]:checked) .result-row__go { display: inline-flex; }
+.result-row__go:has(input:checked) { border-color: var(--ok); }
+.result-row--locked { grid-template-columns: minmax(0, 1fr) auto; }
+.result-sum { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-2); }
+.result-sum b { font-size: 1.4rem; }
+.result-new { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-2); }
+.result-new input, .result-outcome select, .result-outcome input { min-height: 44px; width: 100%; }
+.result-outcome { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: var(--space-2); }
+.result-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-3); margin: 0; }
+.result-figures div { border-left: 3px solid var(--line); padding-left: var(--space-2); }
+.result-figures dt { color: var(--muted); font-size: var(--fs-sm); }
+.result-figures dd { margin: 0; font-size: 1.6rem; font-weight: 600; }
+.result-figures dd small { font-size: var(--fs-sm); font-weight: 400; color: var(--muted); }
+.result-bar { display: block; height: .5rem; background: var(--line); border-radius: 999px; min-width: 6rem; }
+.result-bar span { display: block; height: 100%; background: var(--ink); border-radius: 999px; }
+@media (max-width: 720px) { .result-row, .result-new, .result-outcome { grid-template-columns: minmax(0, 1fr); } }

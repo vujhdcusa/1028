@@ -131,6 +131,20 @@
 .org-condition__go { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin: 0; }
 
 /* 派工總結（2026-12-23）：一批都結束後，在進度清單上面用一句話說結果，並列出要管理員看的 */
+/* 「查一所學校」四步帶路（2026-12-27）：寫法照學生端備審步驟，現在那一步用深色、做完的打勾色 */
+.org-guide__steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-2) 0; padding: 0; list-style: none; }
+.org-guide__step { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--sheet); color: var(--muted); }
+.org-guide__step strong { font-size: var(--fs-md); color: inherit; }
+.org-guide__num { font-size: var(--fs-sm); font-weight: 500; }
+.org-guide__sub { font-size: var(--fs-sm); }
+.org-guide__step.is-done { border-color: var(--ok); color: var(--ink); }
+.org-guide__step.is-done .org-guide__num { color: var(--ok); }
+.org-guide__step.is-now { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.org-guide__next { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); }
+.org-guide__next p { margin: 0; }
+.org-guide__next .button { flex: none; }
+@media (max-width: 720px) { .org-guide__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .org-guide__next { flex-direction: column; align-items: stretch; } }
+
 .org-summary { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-left: 4px solid var(--ok); }
 .org-summary p { margin: 0; }
 .org-summary ul { margin: var(--space-1) 0 0; padding-left: 1.2em; }

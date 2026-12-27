@@ -98,6 +98,8 @@ def student_nav_groups(user, has_transfer_record=False):
             ("二技", url_for("student.target_list", track="twotech"), "grad"),
             # 12-02 使用者定案：收藏與志願序各自一頁
             ("志願序", url_for("student.preferences_page"), "checklist"),
+            # 12-27 使用者：選完學校之後要有地方回報有沒有上榜
+            ("放榜結果", url_for("admission_result.results"), "check"),
             ("收藏", url_for("student.favorites_page"), "spark"),
             ("插大", url_for("student.target_list", track="transfer"), "school"),
             ("地圖找學校", url_for("student.target_list", view="map"), "map"),
@@ -222,6 +224,7 @@ def staff_nav_groups(user):
                 ("學生名單", url_for("main.teacher_roster"), "list"),
                 ("畢業門檻", url_for("main.teacher_graduation"), "check"),
                 ("目標校系", url_for("main.teacher_targets"), "target"),
+                ("升學統計", url_for("admission_result.teacher_stats"), "chart"),
             ] + (_optional("學期回顧", "term_review.teacher_page", "chart") if teacher_permissions.allowed(user, "term_review") else [])),
             # 2026-11-29 使用者：老師找不到學生自傳（只在學生個人頁裡），另開一類放自傳與實習履歷
             ("自傳與履歷", "book", [
@@ -247,6 +250,7 @@ def staff_nav_groups(user):
         if _chief(user) or (user.job_title == "科助" and assistant_permissions.allowed(user, "student_view")):
             # 12-03 使用者：科辦一次匯入全班缺曠（看得到學生缺曠的人才能匯入，和「全年級學生」同一條權限）
             data.append(("匯入全班缺曠", url_for("staff.attendance_import"), "clock"))
+            data.append(("升學統計", url_for("admission_result.staff_stats"), "chart"))  # 12-27 放榜結果的全科統計
         data.append(("轉學生", url_for("staff.transfer_students"), "swap"))
         # 主任端走查 2026-11-26：轉科案件要主任確認，但入口只是「轉學生」頁裡的一個小字連結；改成側欄一項
         if _chief_or_assistant(user) and assistant_permissions.allowed(user, "transfer_review"):

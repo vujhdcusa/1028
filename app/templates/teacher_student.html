@@ -55,6 +55,7 @@
       {% if teacher_can("student_summary") %}<form method="post" action="{{ url_for('teacher.student_summary', student_id=student.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="tsd-headbtn" type="submit" title="僅在本機統計，不傳送學生個人資料。">資料摘要</button></form>{% endif %}
       <a class="tsd-headbtn" href="{{ url_for('teacher.internship_resume_view', student_id=student.id) }}">實習履歷</a>
       <a class="tsd-headbtn" href="{{ url_for('attendance.advisor_records', student_id=student.id) }}">缺曠合計</a>
+      <a class="tsd-headbtn" href="{{ url_for('admission_result.teacher_results', student_id=student.id) }}">放榜結果</a>
     </nav>
   </header>
 

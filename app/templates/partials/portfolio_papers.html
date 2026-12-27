@@ -33,7 +33,7 @@
         <li{% if not chapter.group %} class="pv-toc__loose"{% endif %}>
           <a class="pv-toc__link" href="#chapter-{{ chapter.code }}">
             <span class="pv-toc__number">{{ chapter.no ~ "　" if chapter.no }}</span><span class="pv-toc__chapter"><span>{{ chapter.title }}</span>{% if not chapter.group and chapter.code != "resume" %}<small>選放</small>{% endif %}</span>
-            <span class="pv-toc__leader" aria-hidden="true"></span>
+            <span class="pv-toc__leader" aria-hidden="true"></span>{% if chapter.page %}<span class="pv-toc__page">{{ chapter.page }}</span>{% endif %}
           </a>
         </li>
 {% endmacro %}
@@ -162,7 +162,7 @@
         <li>
           <a class="pv-toc__link" href="#chapter-{{ chapter.code }}">
             <span class="pv-toc__number">{{ chapter.no }}　</span><span class="pv-toc__chapter"><span>{{ chapter.title }}</span>{% if chapter.weight > 0 %}<small>{% if chapter.weight_item %}{{ chapter.weight_item }} {% else %}佔 {% endif %}{{ chapter.weight }}%</small>{% endif %}</span>
-            <span class="pv-toc__leader" aria-hidden="true"></span>
+            <span class="pv-toc__leader" aria-hidden="true"></span>{% if chapter.page %}<span class="pv-toc__page">{{ chapter.page }}</span>{% endif %}
 
           </a>
         </li>

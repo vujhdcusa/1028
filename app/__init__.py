@@ -115,6 +115,7 @@ def create_app(config_overrides=None):
     from app.routes.assistant import assistant_bp
     from app.routes.award import award_bp
     from app.routes.attendance import attendance_bp
+    from app.routes.admission_result import admission_result_bp
     from app.routes.proposal_preview import proposal_preview_bp
     from app.routes.transfer_credit import transfer_credit_bp
     from app.routes.google_docs import google_docs_bp
@@ -143,6 +144,7 @@ def create_app(config_overrides=None):
     app.register_blueprint(assistant_bp)
     app.register_blueprint(award_bp)
     app.register_blueprint(attendance_bp)
+    app.register_blueprint(admission_result_bp)
     app.register_blueprint(proposal_preview_bp)
     app.register_blueprint(transfer_credit_bp)
     app.register_blueprint(google_docs_bp)

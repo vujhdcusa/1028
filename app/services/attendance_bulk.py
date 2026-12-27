@@ -156,6 +156,7 @@ def save(actor, good, class_name=""):
                                         semester=row["semester"])
             db.session.add(summary)
         summary.totals = base.merged_totals(summary.totals, dict(row["totals"]))
+        summary.source = "staff"
     students = len({row["student"].id for row in good})
     audit_service.record(actor, "attendance.bulk_import", "attendance_summary", None,
                          {"students": students, "rows": len(good), "class_filter": bool(class_name)})

@@ -15,6 +15,7 @@
 {% block title %}{{ ep.nav if ep.is_chief else ep.title ~ "管理" }}｜資管科智慧學習歷程系統{% endblock %}
 {% block navigation %}{{ masthead(user, ep.nav) }}{% endblock %}
 {% block content %}
+<style>.work-list.ann-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; } .work-list.ann-list > li > strong { flex: 1 1 100%; } .work-list.ann-list > li > form { margin-inline-start: auto; }</style>
 <section class="work-shell" data-work-role="{{ 'staff' if ep.is_chief else 'admin' }}">
   <header class="work-heading">
     <div>
@@ -31,7 +32,8 @@
   <section class="work-panel mt-1" data-status="{{ status }}"{% if loop.first %} data-tour="依狀態查看公告；草稿可編輯發布。" data-tour-order="2"{% endif %}>
     <h2>{{ status_labels[status][0] }}（{{ groups[status]|length }}）</h2>
     {% if groups[status] %}
-    <ul class="work-list">
+    {# 12-27：.work-list 是「編號｜內容｜動作」三欄，這裡第一個是標題，會被擠進 2.2rem 的編號欄，所以這一頁改成橫排、標題自己一行 #}
+    <ul class="work-list ann-list">
       {% for row in groups[status] %}
       <li>
         <strong>{{ row.title }}</strong>{% if row.event_start %} <span class="small muted">日期 {{ row.event_start.isoformat() }}{% if row.event_end %} 至 {{ row.event_end.isoformat() }}{% endif %}</span>{% endif %} <span class="tag {{ status_labels[status][1] }}">{{ status_labels[status][0] }}</span>
