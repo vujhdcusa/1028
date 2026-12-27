@@ -42,7 +42,10 @@ def test_demo_students_have_no_unmatched_courses():
 
 
 def test_demo_site_starts_with_sample_notifications():
-    """展示站一啟動，學生、導師、科辦點「通知」就有內容（2026-11-17 使用者回報通知都是空的）。"""
+    """展示站一啟動，學生、導師點「通知」就有內容（2026-11-17 使用者回報通知都是空的）。
+
+    科辦（staff01、chief01）原本唯一的示範通知是「有 1 張電子獎狀申請等待處理」，2026-12-27 電子獎狀整個拿掉後
+    示範資料不再種這一則，所以科辦的通知目前是空的；要不要補一則別的示範通知待使用者決定。"""
     seed = runpy.run_path(str(ROOT / "scripts" / "run_demo.py"), run_name="demo_notifications")["seed"]
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite://", "TESTING": True})
     with app.app_context():
@@ -52,5 +55,7 @@ def test_demo_site_starts_with_sample_notifications():
         for username in ("113534901", "113534902", "111534903", "teacher01", "staff01", "chief01"):
             user = User.query.filter_by(username=username).one()
             rows = Notification.query.filter_by(recipient_id=user.id).all()
-            assert rows, username
+            if user.role != "staff":
+                assert rows, username
             assert all(row.link.startswith("/") and row.read_at is None for row in rows), username
+            assert all("電子獎狀" not in row.message and "/certificates" not in row.link for row in rows), username

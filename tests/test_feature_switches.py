@@ -1,7 +1,7 @@
-"""功能開關（2026-11-25 使用者決定）：電子獎狀、雙重驗證（六位數驗證碼）預設隱藏，系統管理員在「功能開關」頁切換。
+"""功能開關（2026-11-25 使用者決定）：雙重驗證（六位數驗證碼）預設隱藏，系統管理員在「功能開關」頁切換。
 
 隱藏時：入口消失、直接打網址顯示「此功能目前未開放」不出錯、其他功能照常、資料保留。開啟時一切恢復。
-另含走查 P1-16：工作台不再說「電子獎狀功能目前關閉」，開啟時待處理件數算進電子獎狀。
+2026-12-27 電子獎狀整個拿掉（不再是開關），拿掉後的檢查在 tests/test_e_certificate_removed.py。
 全部是合成帳號，僅為測試資料。
 """
 import pyotp
@@ -9,7 +9,7 @@ import pytest
 
 from app import create_app
 from app.extensions import db
-from app.models import AuditLog, AwardCertificate, Portfolio, StudentProfile, SystemSetting, User
+from app.models import AuditLog, Portfolio, StudentProfile, User
 from app.services import feature_switches, two_factor
 
 
@@ -27,15 +27,11 @@ def app(tmp_path):
             db.session.add(user)
             users[username] = user
         db.session.flush()
-        # 11-30 起電子獎狀程式預設開啟；這裡的測試都從「已存成關閉」開始（預設開啟另見 test_ta_certificate_school_format.py）
-        db.session.add(SystemSetting(key=feature_switches.SWITCHES["e_certificate"]["key"], value="0"))
         db.session.add(StudentProfile(user_id=users["stu"].id, student_no="111534990", class_name="資管科三甲",
                                       admission_year=111))
         record = Portfolio(student_id=users["stu"].id, title="1141學期協助資管科社團活動共1次（僅為測試資料）",
                            category="service", school_year=114, semester=1, source="award_record")
         db.session.add(record)
-        db.session.add(AwardCertificate(portfolio=record, status="pending", title="服務證明", issuer="資管科",
-                                        body="僅為測試資料"))
         db.session.commit()
     return app
 
@@ -62,28 +58,24 @@ def page(client, path):
 
 # ---- 管理員頁 ----
 
-def test_both_switches_are_hidden_when_saved_off_and_listed_on_admin_page(app):
+def test_two_factor_is_hidden_by_default_and_listed_on_admin_page(app):
     with app.app_context():
-        assert feature_switches.is_enabled("e_certificate") is False
         assert feature_switches.is_enabled("two_factor") is False
     client = login(app, "adm")
     html = page(client, "/admin/feature-switches")
-    # 11-28：效果開關反過來顯示（開啟＝有動畫），預設關閉的是獎狀、雙重驗證與新版版面（11-28 新增）
-    assert html.count('role="switch" aria-checked="false"') == 4  # 12-02 加「學生可用自己的 Gemini 金鑰寫自傳」，預設也是關
+    # 11-28：效果開關反過來顯示（開啟＝有動畫），預設關閉的是雙重驗證與新版版面（11-28 新增）
+    assert html.count('role="switch" aria-checked="false"') == 3  # 12-02 加「學生可用自己的 Gemini 金鑰寫自傳」，預設也是關；12-27 電子獎狀拿掉
     assert "新版版面：目前關閉，按一下開啟" in html
-    assert "電子獎狀：目前關閉，按一下開啟" in html and "雙重驗證（六位數驗證碼）：目前關閉，按一下開啟" in html
+    assert "雙重驗證（六位數驗證碼）：目前關閉，按一下開啟" in html
     assert 'href="/admin/feature-switches"' in page(client, "/admin/dashboard")  # 側欄「系統設定」看得到
 
 
 def test_switching_back_and_forth_is_logged(app):
     switch(app, "two_factor", True)
     switch(app, "two_factor", False)
-    switch(app, "e_certificate", True)
     with app.app_context():
         two = [log.detail_json for log in AuditLog.query.filter_by(action="system.two_factor_switch")]
-        cert = [log.detail_json for log in AuditLog.query.filter_by(action="system.e_certificate_switch")]
     assert two == [{"from": False, "to": True}, {"from": True, "to": False}]
-    assert cert == [{"from": False, "to": True}]
 
 
 def test_only_admin_can_switch(app):
@@ -93,45 +85,15 @@ def test_only_admin_can_switch(app):
         assert feature_switches.is_enabled("two_factor") is False
 
 
-# ---- 電子獎狀 ----
+# ---- 其他頁面照常 ----
 
-def test_hidden_certificate_has_no_entries_and_urls_do_not_break(app):
-    chief = login(app, "chief")
-    dashboard = page(chief, "/staff/dashboard")
-    assert "電子獎狀" not in dashboard  # P1-16：不再寫「電子獎狀功能目前關閉」，也不顯示獎狀卡
-    for path in ("/staff/certificates", "/staff/certificates/new", "/staff/certificates/batch", "/certificates/1"):
-        html = page(chief, path)
-        assert "此功能目前未開放" in html and "回我的工作台" in html
-    assert "電子獎狀" not in page(chief, "/help")
-    with app.app_context():
-        record_id = Portfolio.query.one().id
-    student = login(app, "stu")
-    form = page(student, f"/student/portfolio/{record_id}/edit")
-    assert "申請電子獎狀" not in form and 'id="certificate-title"' not in form
-    # 直接送出申請也不會改資料
-    student.post(f"/student/portfolio/{record_id}/certificate")
-    with app.app_context():
-        assert AwardCertificate.query.one().status == "pending"
-
-
-def test_hidden_certificate_keeps_other_staff_and_student_pages_working(app):
+def test_other_staff_and_student_pages_keep_working(app):
     chief = login(app, "chief")
     for path in ("/staff/dashboard", "/staff/forms", "/staff/activity", "/notifications", "/account/password"):
         page(chief, path)
     student = login(app, "stu")
     for path in ("/student/portfolio", "/notifications", "/account/password"):
         page(student, path)
-    assert "查詢" in page(app.test_client(), "/verify")  # 紙本上的驗證網址隱藏期間仍可查驗
-
-
-def test_open_certificate_restores_entries_and_counts_pending(app):
-    switch(app, "e_certificate", True)
-    chief = login(app, "chief")
-    dashboard = page(chief, "/staff/dashboard")
-    assert "1 件電子獎狀待核准" in dashboard  # P1-16：件數算進電子獎狀
-    assert 'href="/staff/certificates"' in dashboard  # 側欄與常用工作都有入口
-    assert "此功能目前未開放" not in page(chief, "/staff/certificates")
-    assert "電子獎狀" in page(chief, "/help")
 
 
 # ---- 雙重驗證 ----

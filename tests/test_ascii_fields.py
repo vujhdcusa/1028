@@ -36,7 +36,6 @@ ASCII_INPUTS = {
     "student_portfolio_form.html": {"external_url": "url"},
     "partials/transfer_plan_form.html": {"brochure_url": "url"},
     "student_internship_resume.html": {"email": "email"},
-    "certificate_verify.html": {"code": "code"},
 }
 
 
@@ -183,8 +182,3 @@ def test_fullwidth_student_no_and_chinese_school_email_refused_in_service():
             service.create(admin, {"student_no": "113534222", "display_name": "合成轉學生", "class_name": "資五甲",
                                    "admission_year": "113", "school_email": "學生@stu.ukn.edu.tw",
                                    "password": "Garden2026walk"})
-
-
-def test_certificate_verify_explains_chinese_code():
-    html = make_app().test_client().get("/verify?code=軟體").get_data(as_text=True)
-    assert "驗證碼只能打英文字母和數字" in html

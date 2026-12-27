@@ -10,14 +10,13 @@ ROUTES = Path(__file__).resolve().parents[1] / "app" / "routes"
 
 # 檔名 → 這個檔裡收檔案的地方有幾處（2026-12-01 盤點）
 REGISTERED = {
-    "admin.py": 2,
+    "admin.py": 1,  # 12-27 科章上傳隨電子獎狀拿掉
     "admin_batch_ai.py": 1,
     "admin_curriculum_edit.py": 1,  # 12-17 修業科目表 PDF（只讀文字、不存檔）
     "admin_schools.py": 1,
     "admin_upkeep.py": 1,  # 12-17 年度資料檔（.json，檢查欄位後存成新版本）
     "attendance.py": 1,
     "award.py": 2,  # 12-17 加獎懲截圖（本機辨識）
-    "certificate.py": 1,
     "forms.py": 2,
     "main.py": 1,
     "pdf_edit.py": 1,  # 12-02 上傳前調整 PDF（只在記憶體處理、不存檔）

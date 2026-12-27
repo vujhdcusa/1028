@@ -36,7 +36,7 @@ def test_every_switch_means_on_equals_working(tmp_path):
 def test_switches_are_grouped_and_say_both_states_briefly(tmp_path):
     _, client = admin_client(tmp_path)
     html = client.get("/admin/feature-switches").get_data(as_text=True)
-    assert html.index(">功能</h2>") < html.index('id="switch-e_certificate"') < html.index('id="switch-my_data_overview"') \
+    assert html.index(">功能</h2>") < html.index('id="switch-two_factor"') < html.index('id="switch-my_data_overview"') \
         < html.index(">畫面效果</h2>") < html.index('id="switch-perf_saver"')
     for name, spec in feature_switches.SWITCHES.items():
         block = switch_html(html, name)

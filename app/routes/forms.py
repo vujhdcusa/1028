@@ -22,7 +22,7 @@ from app.services import assistant_permissions, audit_service, storage_service
 from app.services import form_library_service as service
 from app.services import form_source_agent as agent
 from app.services.school_form_links import school_form_links
-from app.services.certificate_service import can_approve
+from app.services.staff_roles import is_chief as can_approve
 
 forms_bp = Blueprint("forms", __name__)
 
@@ -180,7 +180,7 @@ def staff_links_check():
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 畫面檔：app/templates/staff_forms.html
 # │ 讀寫的資料表：表單分類（FormCategory）、表單項目（FormItem）
-# │ 主要規則在：app/services/certificate_service.py 的 can_approve()、app/services/form_library_service.py 的 broken_link_count()、app/services/form_source_agent.py 的 pending_items()
+# │ 主要規則在：app/services/staff_roles.py 的 is_chief()、app/services/form_library_service.py 的 broken_link_count()、app/services/form_source_agent.py 的 pending_items()
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_forms.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
@@ -239,7 +239,7 @@ def _approve_or_403(item):
 # │ 網址：POST /staff/forms/<int:item_id>/approve
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、表單項目（FormItem）
-# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/certificate_service.py 的 can_approve()、app/services/form_source_agent.py 的 approve()
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/staff_roles.py 的 is_chief()、app/services/form_source_agent.py 的 approve()
 # │ 現場要改的話：
 # │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
 # │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
@@ -264,7 +264,7 @@ def staff_approve(item_id):
 # │ 網址：POST /staff/forms/approve-all
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、表單項目（FormItem）
-# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/certificate_service.py 的 can_approve()、app/services/form_source_agent.py 的 approve()、app/services/form_source_agent.py 的 pending_items()
+# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/staff_roles.py 的 is_chief()、app/services/form_source_agent.py 的 approve()、app/services/form_source_agent.py 的 pending_items()
 # │ 現場要改的話：
 # │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
 # │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
@@ -294,7 +294,7 @@ def staff_approve_all():
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 畫面檔：app/templates/staff_forms.html
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、表單分類（FormCategory）、表單項目（FormItem）、表單檔案版本（FormItemVersion）、系統設定（SystemSetting）、使用者帳號（User）
-# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/certificate_service.py 的 can_approve()、app/services/form_library_service.py 的 add_version()、app/services/form_library_service.py 的 broken_link_count()、app/services/form_library_service.py 的 clean_url()……
+# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/staff_roles.py 的 is_chief()、app/services/form_library_service.py 的 add_version()、app/services/form_library_service.py 的 broken_link_count()、app/services/form_library_service.py 的 clean_url()……
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_forms.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
@@ -356,7 +356,7 @@ def staff_publish():
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 畫面檔：app/templates/staff_forms.html
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、表單分類（FormCategory）、表單項目（FormItem）、系統設定（SystemSetting）
-# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/certificate_service.py 的 can_approve()、app/services/form_library_service.py 的 broken_link_count()、app/services/form_source_agent.py 的 pending_items()
+# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/staff_roles.py 的 is_chief()、app/services/form_library_service.py 的 broken_link_count()、app/services/form_source_agent.py 的 pending_items()
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_forms.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
@@ -396,7 +396,7 @@ def staff_category_create():
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 畫面檔：app/templates/staff_forms.html
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、表單分類（FormCategory）、表單項目（FormItem）、系統設定（SystemSetting）
-# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/certificate_service.py 的 can_approve()、app/services/form_library_service.py 的 broken_link_count()、app/services/form_source_agent.py 的 pending_items()
+# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/staff_roles.py 的 is_chief()、app/services/form_library_service.py 的 broken_link_count()、app/services/form_source_agent.py 的 pending_items()
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_forms.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
@@ -475,7 +475,7 @@ def _render_detail(item, error=None, status=200):
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 畫面檔：app/templates/staff_form_detail.html
 # │ 讀寫的資料表：表單分類（FormCategory）、表單項目（FormItem）
-# │ 主要規則在：app/services/certificate_service.py 的 can_approve()
+# │ 主要規則在：app/services/staff_roles.py 的 is_chief()
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_form_detail.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
@@ -495,7 +495,7 @@ def staff_detail(item_id):
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 畫面檔：app/templates/staff_form_detail.html
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、表單分類（FormCategory）、表單項目（FormItem）、系統設定（SystemSetting）
-# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/certificate_service.py 的 can_approve()、app/services/form_library_service.py 的 clean_url()、app/services/form_library_service.py 的 set_source_url()
+# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/staff_roles.py 的 is_chief()、app/services/form_library_service.py 的 clean_url()、app/services/form_library_service.py 的 set_source_url()
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_form_detail.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
@@ -543,7 +543,7 @@ def staff_update(item_id):
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 畫面檔：app/templates/staff_form_detail.html
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、表單分類（FormCategory）、表單項目（FormItem）、表單檔案版本（FormItemVersion）、系統設定（SystemSetting）、使用者帳號（User）
-# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/certificate_service.py 的 can_approve()、app/services/form_library_service.py 的 add_version()
+# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/staff_roles.py 的 is_chief()、app/services/form_library_service.py 的 add_version()
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_form_detail.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
@@ -578,7 +578,7 @@ def staff_new_version(item_id):
 # │ 網址：POST /staff/forms/<int:item_id>/publish
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、表單項目（FormItem）、系統設定（SystemSetting）
-# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/certificate_service.py 的 can_approve()、app/services/form_source_agent.py 的 approve()
+# │ 主要規則在：app/services/assistant_permissions.py 的 require()、app/services/audit_service.py 的 record()、app/services/staff_roles.py 的 is_chief()、app/services/form_source_agent.py 的 approve()
 # │ 現場要改的話：
 # │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
 # │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字

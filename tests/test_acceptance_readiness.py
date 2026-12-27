@@ -1,22 +1,12 @@
 import re
-from tests.test_award_certificates import cert_app, client_for
+from tests.helpers_staff_app import client_for, staff_app
 from app.services.upload_quality import resolution_check
 from PIL import Image
 import io
 
 
-def test_staff_instructions_name_the_actual_approver(tmp_path):
-    app = cert_app(tmp_path, awards_enabled=True)
-    client = client_for(app, "assistant")
-    for path in ("/staff/dashboard", "/staff/certificates"):
-        response = client.get(path)
-        assert response.status_code == 200
-        instructions = re.findall(r"<p>(.*?)</p>", response.get_data(as_text=True), re.S)
-        assert any(re.search(r"主任或副主任.*核准|核准.*由主任或副主任", message) for message in instructions)
-
-
 def test_welcome_choices_have_explicit_accessible_names(tmp_path):
-    app = cert_app(tmp_path)
+    app = staff_app(tmp_path)
     client = client_for(app, "stu")
     page = client.get("/student/welcome").get_data(as_text=True)
     # 11-30 cd346f15：拿掉和畫面文字不一致的 aria-label，改用按鈕上看得到的粗體字當名稱（讀屏念的和看到的一樣）

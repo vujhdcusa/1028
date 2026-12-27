@@ -82,38 +82,7 @@
     {% endfor %}
   </div>
   {% endif %}
-  {# 12-02 走查第 31 項：「其他功能」原本把側欄整份再列一次（主任 13 張、科助 9 張），拿掉；只留側欄沒有的入口 #}
-  {% if show_e_certificate and not staff_is_chief %}
-  <section data-staff-work-entries aria-labelledby="staff-work-entries-title">
-    <div class="work-panel__head"><h2 id="staff-work-entries-title">其他功能</h2></div>
-    <div class="work-metrics">
-      <a class="work-metric work-metric--link" href="{{ url_for('certificate.staff_issue') }}"><span>開立電子獎狀</span><small>建立獎狀並交由主任核准</small></a>
-    </div>
-  </section>
-  {% endif %}
-
-  {% if show_e_certificate %}
-  {# 12-02 走查第 31 項：「待核准電子獎狀 N」數字卡和下面的清單標題重複，拿掉；公告截止卡照舊 #}
-  <div class="work-metrics staff-todo">
-    {% include "partials/announcement_deadline_card.html" %}
-  </div>
-  {% endif %}
   {% include "partials/announcement_home.html" %}
-
-  {% if show_e_certificate %}<section class="work-panel" id="staff-certificates" data-tour="對照獎懲記錄、修改內文；核准由主任或副主任處理。" data-tour-order="4">
-    <div class="work-panel__head"><div><h2>{{ "待核准電子獎狀" if staff_is_chief else "等主任核准的電子獎狀（" ~ staff_pending_certificates ~ "）" }}</h2><p>{% if staff_is_chief %}對照紀錄後，可修改內文、核准或退回。{% else %}對照紀錄後，可儲存修改或退回補正。獎狀由主任或副主任核准。{% endif %}</p></div>
-      <a class="button button--line button--small" href="{{ url_for('certificate.staff_list') }}">全部申請與處理紀錄</a></div>
-    <ul class="work-list staff-list">
-      {% for cert in staff_certificate_rows %}
-      <li><span class="work-list__index">{{ loop.index }}</span>
-        <div><strong>{{ cert.student.display_name }}{% if cert.student.student_profile and cert.student.student_profile.student_no %} <span class="mono">{{ cert.student.student_profile.student_no }}</span>{% endif %}</strong><span>{{ cert.portfolio.title }} · {{ cert.created_at|taipei_time("%Y-%m-%d") }} 申請</span></div>
-        <a class="button button--small" href="{{ url_for('certificate.staff_review', cert_id=cert.id) }}">{{ "審核" if staff_is_chief else "查看與編輯" }}</a></li>
-      {% else %}
-      <li class="work-empty"><strong>目前沒有待核准的電子獎狀。</strong><span>學生送出申請後會出現在這裡。</span></li>
-      {% endfor %}
-    </ul>
-    {% if staff_pending_certificates > staff_certificate_rows|length %}<p class="small"><a href="{{ url_for('certificate.staff_list') }}">還有 {{ staff_pending_certificates - staff_certificate_rows|length }} 件，查看全部 →</a></p>{% endif %}
-  </section>{% endif %}
 </section>
 {% else %}
 <section class="work-shell"><div class="surface"><h1>{{ title }}</h1><p class="muted">目前沒有可顯示的工作內容。</p></div></section>

@@ -174,45 +174,7 @@ def test_second_graduation_check_must_be_after_first():
         assert check_dates.dates()["second"].isoformat() == "2027-12-01"
 
 
-# 第 11 項（S1-08、S1-09、S1-10）與第 38 項（S2-05、S2-06）：證明書、畢業檢核詢問
-def test_certificate_issue_rejects_bad_semester_and_long_text(tmp_path):
-    from app.models import AwardCertificate
-    from tests.test_award_certificates import cert_app, client_for
-    app = cert_app(tmp_path, awards_enabled=True)
-    client = client_for(app, "assistant")
-    base = {"student_no": "111534995", "kind": "service", "event": "協助資管科資訊週", "school_year": "114", "semester": "1"}
-    for data, hint in (({"semester": "3"}, "學期只能選"), ({"semester": "-1"}, "學期只能選"),
-                       ({"body": "長" * 1001}, "最多 1000 個字"), ({"event": "長" * 61}, "最多 60 個字")):
-        response = client.post("/staff/certificates/new", data={**base, **data})
-        text = response.get_data(as_text=True)
-        assert response.status_code == 400 and hint in text
-        assert "event" in data or "協助資管科資訊週" in text  # 填的內容留著
-    with app.app_context():
-        assert AwardCertificate.query.filter_by(kind="service").count() == 0
-
-
-def test_certificate_review_blank_or_long_text_is_not_saved(tmp_path):
-    from app.models import AwardCertificate
-    from tests.test_award_certificates import _apply, cert_app, client_for
-    app = cert_app(tmp_path)
-    _, cert = _apply(app)
-    staff = client_for(app, "staff")
-    url = f"/staff/certificates/{cert.id}"
-    for data, hint in (({"title": " ", "body": " ", "issuer": " "}, "不能空白"),
-                       ({"title": "測試", "body": "長" * 20000, "issuer": "資管科"}, "最多 1000 個字"),
-                       ({"title": "長" * 51, "body": "內文", "issuer": "資管科"}, "最多 50 個字")):
-        response = staff.post(url, data={"action": "save", **data})
-        assert response.status_code == 400 and hint in response.get_data(as_text=True)
-        assert "已儲存" not in response.get_data(as_text=True)
-    response = staff.post(url, data={"action": "return", "return_reason": "長" * 501, "body": cert.body})
-    assert response.status_code == 400
-    response = staff.post(url, data={"action": "hack", "body": cert.body})
-    assert response.status_code == 400 and "不認得這個動作" in response.get_data(as_text=True)
-    with app.app_context():
-        saved = db.session.get(AwardCertificate, cert.id)
-        assert saved.body == cert.body and saved.status == "pending"
-
-
+# 第 38 項（S2-05、S2-06）：畢業檢核詢問（第 11 項的電子證明書 2026-12-27 整個拿掉）
 def test_graduation_inquiry_over_1000_is_rejected(tmp_path):
     from app.models import GraduationCase
     from tests.test_graduation_case_pages import as_user, pages_app

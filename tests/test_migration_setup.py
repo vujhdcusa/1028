@@ -145,3 +145,23 @@ def test_soft_delete_migration_upgrades_downgrades_and_upgrades_again(tmp_path):
     assert "deleted_at" not in columns("portfolios") and "deleted_at" not in columns("portfolio_evidence")
     assert runner.invoke(args=["db", "upgrade"]).exit_code == 0
     assert "deleted_at" in columns("portfolios") and "deleted_at" in columns("portfolio_evidence")
+
+
+def test_migration_adds_kind_and_relaxes_notification_case(tmp_path):
+    """電子獎狀 2026-12-27 拿掉，但資料表與舊遷移保留；這條從已刪的 test_certificate_kinds_notices.py 搬來。"""
+    app = create_app({"SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'cert.db'}", "TESTING": True})
+    runner = app.test_cli_runner()
+
+    # 只升到這一版檢查；之後的正規化遷移（b20261113n01）會把 case_id 整欄移除
+    result = runner.invoke(args=["db", "upgrade", "b20261108a01"])
+    assert result.exit_code == 0, result.output
+    with app.app_context():
+        inspector = inspect(db.engine)
+        notes = {c["name"]: c["nullable"] for c in inspector.get_columns("notifications")}
+        cert_columns = {c["name"] for c in inspector.get_columns("award_certificates")}
+    assert notes["case_id"] and notes["event_id"] and "link" in notes
+    assert "kind" in cert_columns
+    assert runner.invoke(args=["db", "downgrade", "b20261105c01"]).exit_code == 0
+    with app.app_context():
+        notes = {c["name"]: c["nullable"] for c in inspect(db.engine).get_columns("notifications")}
+    assert not notes["case_id"] and "link" not in notes

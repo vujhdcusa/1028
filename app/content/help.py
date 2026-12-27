@@ -56,8 +56,6 @@ HELP["teacher"] = [{"title": "導師", "items": [
     {"q": "怎麼匯出班級 Excel？", "a": "在「學生名單」頁搜尋框旁按「匯出 Excel」，檔案含各項統計公式，不含自傳全文。", "link": "main.teacher_roster", "label": "到學生名單"},
 ]}]
 HELP["staff"] = [{"title": "科辦", "items": [
-    {"q": "怎麼核准電子獎狀？", "a": "到「電子獎狀」看學生的申請，核准後會產生帶驗證碼的證明。", "link": "certificate.staff_list", "label": "去電子獎狀", "gif": "chief-approve-certificate.gif", "gif_alt": "主任核對待審獎狀並核准產出的操作動畫"},
-    {"q": "怎麼批次開立電子獎狀？", "a": "貼上名單、預覽核對，再確認建立；科助建立後等主任核准。", "link": "certificate.staff_batch", "label": "批次開立", "gif": "staff-batch-certificates.gif", "gif_alt": "貼上活動名單、預覽核對並建立待核准獎狀的操作動畫"},
     {"q": "怎麼上架學校沒有的表單？", "a": "科助手動填寫並上傳，主任核准後才會上架。", "link": "forms.staff_forms", "label": "管理表單", "gif": "staff-publish-form.gif", "gif_alt": "科助上傳表單並由主任核准上架的操作動畫"},
     {"q": "主任怎麼指派班級並查看學生？", "a": "主任在導師班級填寫指派，再到學生清單查看資料。", "link": "main.staff_dashboard", "label": "回工作台", "gif": "chief-class-and-students.gif", "gif_alt": "主任指派導師班級並查看學生資料的操作動畫"},
     {"q": "怎麼核對並退回轉科案件？", "a": "科助核對班級與學年度；有誤填原因退回，無誤送主任。", "link": "staff.transfer_reviews", "label": "轉科核對案件", "gif": "staff-transfer-return.gif", "gif_alt": "科助退回轉科案件並於更正後送主任的操作動畫"},

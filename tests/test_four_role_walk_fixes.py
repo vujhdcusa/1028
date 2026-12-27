@@ -116,8 +116,6 @@ def test_admin_pages_do_not_show_a_real_student_number_as_example():
     client = admin_client(app)
     for path in ("/admin/accounts", "/admin/google-workspace"):
         assert "111534105" not in client.get(path).get_data(as_text=True)
-    from app.services.certificate_batch_service import SAMPLE
-    assert "111534105" not in SAMPLE
 
 
 def test_program_list_has_search_box_and_cards_carry_search_text():
@@ -125,16 +123,6 @@ def test_program_list_has_search_box_and_cards_carry_search_text():
     body = admin_client(app).get("/admin/programs").get_data(as_text=True)
     assert "data-program-query" in body and "data-program-todo" in body
     assert 'data-program-text="測試科技大學 資訊管理系 999001 管理類四 115"' in body
-
-
-def test_staff_certificate_pages_say_assistant_can_return_but_only_chief_approves():
-    for name, instructions in (
-        ("staff_certificates.html", "修改內文或退回；核准要由主任或副主任按"),
-        ("dashboard.html", "可儲存修改或退回補正。獎狀由主任或副主任核准"),
-    ):
-        text = (ROOT / "app/templates" / name).read_text(encoding="utf-8")
-        assert "核准或退回由主任或副主任按" not in text
-        assert instructions in text
 
 
 def test_student_review_timeline_uses_taipei_date():

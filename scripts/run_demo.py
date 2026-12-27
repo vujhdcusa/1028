@@ -9,8 +9,8 @@
     學生  113534902 / demo1234（林小美，已送導師確認）
     學生  111534903 / demo1234（張小華，專五，可以產生自傳）
     導師  teacher01 / demo1234（負責資管科三甲、五甲）
-    科辦  staff01   / demo1234（林科助，職稱科助：可審核、建立電子獎狀，要等主任核准）
-    科辦  chief01   / demo1234（陳主任，職稱主任：核准電子獎狀、看科辦全部操作紀錄、核准表單上架）
+    科辦  staff01   / demo1234（林科助，職稱科助：可審核；上架表單要等主任核准）
+    科辦  chief01   / demo1234（陳主任，職稱主任：看科辦全部操作紀錄、核准表單上架）
     學生  111534501 / demo1234（示範新同學，空白帳號：沒有任何資料，現場從頭示範）
     管理者 admin     / demo1234
 每次啟動都會重建 instance/demo.db。指定 DEMO_EXISTING_INSTANCE 時，
@@ -35,11 +35,10 @@ import admission_agent_results as agent_results  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.services.admission_service import import_seed_programs  # noqa: E402
 from app.services.transfer_exam import import_transfer_programs  # noqa: E402
-from app.services import certificate_service, review_snapshot_service  # noqa: E402
+from app.services import review_snapshot_service  # noqa: E402
 from app.services import form_library_service  # noqa: E402
 from app.models import (  # noqa: E402
     AdmissionProgram,
-    AwardCertificate,
     ClassAdvisor,
     CredentialRecord,
     StudentTarget,
@@ -74,9 +73,9 @@ DEMO_ACCOUNTS = [
     {"role": "teacher", "label": "導師", "username": "t_04", "password": DEMO_PASSWORD,
      "name": "彭賓鈺", "note": "負責五資五忠"},
     {"role": "staff", "label": "科辦主任", "username": "chief01", "password": DEMO_PASSWORD,
-     "name": "陳主任", "note": "核准電子獎狀、核准表單上架"},
+     "name": "陳主任", "note": "核准表單上架、看科辦操作紀錄"},
     {"role": "staff", "label": "科辦", "username": "staff01", "password": DEMO_PASSWORD,
-     "name": "林科助", "note": "科助：審核、建立電子獎狀"},
+     "name": "林科助", "note": "科助：審核、上架表單"},
 ]
 
 # 管理員密碼改由 .env 的 DEMO_ADMIN_PASSWORD 設定；沒設才沿用示範密碼（啟動時會提醒）
@@ -307,22 +306,12 @@ def seed():
                                     issuing_organization="勞動部", issue_date=date(2025, 4, 12)))
     db.session.add(Portfolio(student_id=classmate.id, category="competition", school_year=2, semester=2,
                              title="全國商業類技藝競賽 佳作", description="電腦軟體應用組。", status="confirmed"))
-    # 從學校獎懲記錄匯入的科上派服務，已申請電子獎狀，等科辦核准
+    # 從學校獎懲記錄匯入的科上派服務
     service_record = Portfolio(student_id=classmate.id, category="service", school_year=2, semester=1,
                                title="1141學期協助資管科麗山國中社團活動共1次", description="2025/12/30 嘉獎1次",
                                source="award_record", status="confirmed")
     db.session.add(service_record)
     db.session.flush()
-    db.session.add(AwardCertificate(portfolio=service_record, status="pending",
-                                    title=certificate_service.KINDS["service"], issuer=certificate_service.DEFAULT_ISSUER,
-                                    body=certificate_service.default_body(service_record)))
-    # 2026-11-30：學校格式證明書兩張（證照輔導課助理〔TA〕、電腦教室維修人員）。陳主任直接開立＝已核准，
-    # 核准時產生證明書圖片存成經歷佐證。僅為測試資料
-    from app.services import certificate_layout
-    for kind, course in (("cert_tutor", "電腦軟體應用丙級"), ("lab_maintenance", None)):
-        demo_cert = certificate_service.staff_issue(chief, classmate, kind, None, 114, 1, course=course)
-        demo_cert.portfolio.description = "僅為測試資料"
-        certificate_layout.save_as_evidence_safely(demo_cert)
     program = (AdmissionProgram.query.filter_by(program_code="208003")
                .order_by(AdmissionProgram.admission_year.desc()).limit(1).one())
     db.session.add(StudentTarget(student_id=classmate.id, rule_version_id=program.id, preference_rank=1))
@@ -397,15 +386,12 @@ def _seed_notifications(student, classmate, teacher, staff_users):
     rows = [
         (student, "welcome", "歡迎使用學習歷程系統：先看看想去的學校，備審要準備什麼。", "/student/targets"),
         (student, "graduation", "畢業門檻工作台已整理好你的學分與證照進度，請查看。", "/student/graduation-check"),
-        (classmate, "certificate", "你申請的電子獎狀已送出，等科辦核准。", "/student/dashboard"),
         (classmate, "review", "你的目標校系資料已送導師確認。", "/student/targets"),
         (senior, "graduation", "畢業門檻工作台已整理好你的學分與證照進度，請查看。", "/student/graduation-check"),
         (senior, "autobiography", "五年資料已經齊全，可以開始準備自傳與備審資料。", "/student/targets"),
         (teacher, "review", f"{classmate.display_name} 已送出目標校系資料，請確認。", f"/teacher/students/{classmate.id}"),
         (teacher, "senior", f"{senior.display_name} 專五，請留意畢業門檻進度。", f"/teacher/students/{senior.id}"),
     ]
-    for staff in staff_users:
-        rows.append((staff, "certificate", "有 1 張電子獎狀申請等待處理。", "/staff/certificates"))
     for user, key, message, link in rows:
         db.session.add(Notification(recipient_id=user.id, notify_key=f"demo:{key}", message=message, link=link))
     # 展示站預設用新版版面（學生左側欄）；程式預設仍是關，管理員「功能開關」可切回舊版。
@@ -413,9 +399,6 @@ def _seed_notifications(student, classmate, teacher, staff_users):
     from app.models import SystemSetting
     if os.environ.get("DEMO_NEW_LAYOUT", "1") != "0" and not SystemSetting.query.filter_by(key="show_new_layout").first():
         db.session.add(SystemSetting(key="show_new_layout", value="1"))
-    # 電子獎狀（含 TA 證明書）展示站明確開啟（程式預設 11-30 起也是開啟）
-    if not SystemSetting.query.filter_by(key="show_e_certificate").first():
-        db.session.add(SystemSetting(key="show_e_certificate", value="1"))
     db.session.commit()
 
 

@@ -14,6 +14,7 @@ GET 一律不建立案件、不改狀態、不寫事件、不發通知；
 from datetime import datetime, timezone
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from sqlalchemy import and_, func, or_
 
 from app.extensions import db
 from app.models import GraduationCase, GraduationCaseEvent, Notification, User
@@ -51,14 +52,26 @@ def inject_unread_notifications():
 
 
 def _visible_notifications(user):
-    """本人看得到的通知。電子獎狀在「功能開關」隱藏時，獎狀通知不算未讀、也不列出（資料保留，打開後照舊顯示），
-    免得科辦點了通知卻跳到「目前未開放」。"""
-    from app.services import e_certificate_switch
+    """本人看得到的通知。電子獎狀 2026-12-27 整個拿掉：舊的獎狀通知一律不算未讀、也不列出（資料保留），
+    免得點了通知卻跳到已經不存在的獎狀頁（404）。這個過濾不能刪。
+    濾掉的是：訊息含「電子獎狀」的，以及網址指到已拿掉的獎狀頁的；系統更新與公告不濾（標題可能會提到這件事）。"""
+    link = func.coalesce(Notification.link, "")
+    # 系統更新（/updates）與公告（/announcements/…）的標題若剛好提到電子獎狀（例如「電子獎狀功能已下架」），照常通知
+    notice = or_(link.like("/updates%"), link.like("/announcements/%"))
+    old = or_(and_(Notification.message.contains("電子獎狀"), ~notice), _old_certificate_link_filter(link))
+    return Notification.query.filter_by(recipient_id=user.id).filter(~old)
 
-    query = Notification.query.filter_by(recipient_id=user.id)
-    if not e_certificate_switch.is_enabled():
-        query = query.filter(~Notification.message.contains("電子獎狀"))
-    return query
+
+OLD_CERTIFICATE_LINKS = ("/certificates", "/staff/certificates")  # 已拿掉的電子獎狀頁
+
+
+def _old_certificate_link_filter(link):
+    return or_(*[or_(link == prefix, link.like(prefix + "/%"), link.like(prefix + "?%")) for prefix in OLD_CERTIFICATE_LINKS])
+
+
+def _is_old_certificate_link(link):
+    """通知存的網址是不是已拿掉的電子獎狀頁（/certificates/…、/staff/certificates…）。"""
+    return any(link == prefix or link.startswith((prefix + "/", prefix + "?")) for prefix in OLD_CERTIFICATE_LINKS)
 
 
 def _render_case(case, user, error=None, status=200):
@@ -241,7 +254,7 @@ def _notification_items(user, limit):
 # │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
 # │ 畫面檔：app/templates/notifications.html
 # │ 讀寫的資料表：通知（Notification）、系統設定（SystemSetting）
-# │ 主要規則在：app/services/e_certificate_switch.py 的 is_enabled()
+# │ 主要規則在：本檔的 _visible_notifications()（含「電子獎狀」的舊通知一律不列）
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/notifications.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
@@ -264,7 +277,7 @@ def notifications():
 # │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
 # │ 畫面檔：app/templates/partials/notification_panel.html
 # │ 讀寫的資料表：通知（Notification）、系統設定（SystemSetting）
-# │ 主要規則在：app/services/e_certificate_switch.py 的 is_enabled()
+# │ 主要規則在：本檔的 _visible_notifications()（含「電子獎狀」的舊通知一律不列）
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/partials/notification_panel.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
@@ -282,7 +295,7 @@ def notifications_panel():
 
 
 # ┌ 開啟通知
-# │ 這是什麼：使用者打開就會看到的頁面；開啟非案件的通知（例如電子獎狀核准或退回）：標為已讀後轉到通知裡的站內網址。
+# │ 這是什麼：使用者打開就會看到的頁面；開啟非案件的通知：標為已讀後轉到通知裡的站內網址。
 # │ 網址：GET /notifications/<int:notification_id>/open
 # │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
 # │ 讀寫的資料表：通知（Notification）
@@ -293,7 +306,7 @@ def notifications_panel():
 @graduation_bp.get("/notifications/<int:notification_id>/open")
 @role_required("student", "teacher", "staff", "admin")
 def notification_open(notification_id):
-    """開啟非案件的通知（例如電子獎狀核准或退回）：標為已讀後轉到通知裡的站內網址。"""
+    """開啟非案件的通知：標為已讀後轉到通知裡的站內網址。"""
     user = get_current_user()
     note = db.session.get(Notification, notification_id)
     if note is None or note.recipient_id != user.id:
@@ -307,8 +320,8 @@ def notification_open(notification_id):
         # 處理完跳到「畢業審查案件」（C-15）
         return redirect(url_for("graduation.case_detail", case_id=note.case_id))
     link = note.link or ""
-    # 只轉到站內路徑，避免被拿來轉址到外站
-    if link.startswith("/") and not link.startswith("//") and "\\" not in link:
+    # 只轉到站內路徑，避免被拿來轉址到外站；電子獎狀頁 2026-12-27 已拿掉，舊通知（書籤、舊分頁）改回通知頁，不轉去 404
+    if link.startswith("/") and not link.startswith("//") and "\\" not in link and not _is_old_certificate_link(link):
         return redirect(link)
     # 處理完跳到「通知」（C-16）
     return redirect(url_for("graduation.notifications"))

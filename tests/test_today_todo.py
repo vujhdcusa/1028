@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from app.extensions import db
 from app.models import AdmissionProgram, PackageReview, StudentTarget, TransferCreditRecord, User
 from app.routes.main import _today_summary
-from tests.test_award_certificates import _apply, cert_app, client_for
+from tests.helpers_staff_app import client_for, staff_app
 from tests.test_graduation_case_pages import _user, as_user, pages_app
 
 
@@ -84,25 +84,24 @@ def _transfer_pending(app):
 
 
 def test_chief_lines_link_to_filtered_lists(tmp_path):
-    app = cert_app(tmp_path)
-    _apply(app)
+    app = staff_app(tmp_path)
     _transfer_pending(app)
 
     html = client_for(app, "staff").get("/staff/dashboard").get_data(as_text=True)
     rows = lines(html)
 
-    assert rows[0] == ("/staff/certificates", "1件電子獎狀待核准")
-    assert rows[1] == ("/staff/transfer-students?status=pending", "1件轉學抵免待確認")
+    # 12-27 電子獎狀整個拿掉：主任的待辦不再有「電子獎狀待核准」
+    assert rows[0] == ("/staff/transfer-students?status=pending", "1件轉學抵免待確認")
     # 12-02 走查第 31 項：「要留意的學生」不算待辦，不加進總數
-    assert len(rows) == 2
+    assert len(rows) == 1
     total = int(re.search(r"今天有 (\d+) 件要你處理", block(html)).group(1))
-    assert total == 2
+    assert total == 1
     main = html.split("<main", 1)[1]
     assert main.count("轉學抵免待確認") == 1  # 同一件事工作台只出現一次
 
 
 def test_assistant_gets_only_own_todos(tmp_path):
-    app = cert_app(tmp_path, awards_enabled=False)
+    app = staff_app(tmp_path)
     _transfer_pending(app)
 
     html = client_for(app, "assistant").get("/staff/dashboard").get_data(as_text=True)
@@ -113,7 +112,7 @@ def test_assistant_gets_only_own_todos(tmp_path):
 
 
 def test_assistant_with_nothing_to_do(tmp_path):
-    app = cert_app(tmp_path, awards_enabled=False)
+    app = staff_app(tmp_path)
 
     html = client_for(app, "assistant").get("/staff/dashboard").get_data(as_text=True)
 

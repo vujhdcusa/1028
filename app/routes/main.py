@@ -40,7 +40,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import AuditLog, AwardCertificate, PortfolioSubmission, SourceDocument, StudentTarget, User
+from app.models import AuditLog, PortfolioSubmission, SourceDocument, StudentTarget, User
 from app.services.gap_service import analyze_gap
 from app.services.guide_service import CARD_IDS, guide_cards
 from app.content.five_year_plan import CURRICULUM_SOURCE, INTERNSHIP_SOURCE
@@ -54,7 +54,7 @@ from app.services.journey_service import GRADE_LABELS, current_grade, CATEGORY_K
 from app.services import school_google_login as g_login
 from app.services import check_dates as check_dates_service
 from app.services import admin_guard
-from app.services import e_certificate_switch, staff_roles, teacher_nudge
+from app.services import staff_roles, teacher_nudge
 
 main_bp = Blueprint("main", __name__)
 
@@ -892,7 +892,7 @@ def ocr_acceptance():
 # │ 誰能用：學生、導師、科辦教職員、系統管理員（看上面的 @role_required）
 # │ 畫面檔：app/templates/help.html
 # │ 讀寫的資料表：系統設定（SystemSetting）、使用者帳號（User）
-# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/e_certificate_switch.py 的 is_enabled()、app/services/password_policy.py 的 fingerprint()
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/password_policy.py 的 fingerprint()
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/help.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
@@ -914,11 +914,6 @@ def help_page():
     }
     tour_page, tour_endpoint = tour_routes[user.role]
     sections = HELP.get(user.role, HELP["student"])
-    if not e_certificate_switch.is_enabled():
-        # 電子獎狀隱藏時（2026-11-25 功能開關），說明頁不列電子獎狀的問答
-        sections = [dict(section, items=[item for item in section["items"]
-                                         if not str(item.get("link", "")).startswith("certificate.")])
-                    for section in sections]
     # 顯示畫面：app/templates/help.html
     return render_template("help.html", user=user, sections=sections,
                            tour_page=tour_page, tour_url=url_for(tour_endpoint, tour=1))
@@ -1391,7 +1386,7 @@ def grade_overview():
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 畫面檔：app/templates/staff_activity.html
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）、使用者帳號（User）
-# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/certificate_service.py 的 can_approve()、app/services/password_policy.py 的 fingerprint()
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/staff_roles.py 的 is_chief()、app/services/password_policy.py 的 fingerprint()
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_activity.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
@@ -1405,10 +1400,9 @@ def staff_activity():
     """科辦操作紀錄（2026-11-13）：主任、副主任看科辦全部人的動作；科助與其他行政人員只看自己的。
     只列動作與對象，不列內容；最近 200 筆，可依人篩選。"""
     from app.services import audit_service
-    from app.services.certificate_service import can_approve
 
     user = get_current_user()
-    see_all = can_approve(user)
+    see_all = staff_roles.is_chief(user)
     staff = User.query.filter_by(role="staff").order_by(User.display_name).all() if see_all else [user]
     person = request.args.get("person", type=int)
     ids = [member.id for member in staff if not person or member.id == person]
@@ -1432,8 +1426,8 @@ def staff_activity():
 # │ 網址：GET /staff/dashboard
 # │ 誰能用：科辦教職員（看上面的 @role_required）
 # │ 畫面檔：app/templates/dashboard.html
-# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、缺曠學期合計（AttendanceSummary）、電子獎狀（AwardCertificate）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、表單項目（FormItem）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學校獎懲紀錄（SchoolAwardRecord）……
-# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/assistant_permissions.py 的 allowed()、app/services/chief_student_view.py 的 students()、app/services/e_certificate_switch.py 的 is_enabled()、app/services/form_source_agent.py 的 pending_items()、app/services/meeting_stats.py 的 build()……
+# │ 讀寫的資料表：招生規則版本（AdmissionProgram）、缺曠學期合計（AttendanceSummary）、證照成果（CredentialRecord）、課程規劃版本（CurriculumVersion）、表單項目（FormItem）、課程與成績紀錄（LearningCourseRecord）、學習歷程產出（LearningProfileOutput）、備審審查紀錄（PackageReview）、學校獎懲紀錄（SchoolAwardRecord）……
+# │ 主要規則在：app/services/admin_guard.py 的 session_ok()、app/services/assistant_permissions.py 的 allowed()、app/services/chief_student_view.py 的 students()、app/services/form_source_agent.py 的 pending_items()、app/services/meeting_stats.py 的 build()……
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/dashboard.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
@@ -1446,33 +1440,18 @@ def staff_activity():
 def staff_dashboard():
     """顯示已啟用的待辦與科辦角色的常用入口。"""
     user = get_current_user()
-    show_e_certificate = e_certificate_switch.is_enabled()
-    certificate_count = 0
-    certificate_rows = []
-    if show_e_certificate:
-        pending_certificates = AwardCertificate.query.filter_by(status="pending")
-        certificate_count = pending_certificates.count()
-        certificate_rows = pending_certificates.order_by(AwardCertificate.created_at, AwardCertificate.id).limit(5).all()
     is_chief = staff_roles.is_chief(user)
     todos = _staff_todos(user, is_chief)
     attention = _chief_attention() if is_chief else []
-    # 12-02 走查第 31、32 項：電子獎狀只有主任或副主任能核准，只算進主任的待辦；
-    # 「有缺口／資料待確認的學生」是要留意的人數，不是今天要處理的件數，不加進總數（原本主任 266 件裡 255 件是這個）。
-    today = _today_summary(
-        [(certificate_count, f"{certificate_count} 件電子獎狀待核准", url_for("certificate.staff_list"))
-         if show_e_certificate and is_chief else (0, "", "")]
-        + [(count, f"{count} 件{label}", href) for label, count, href, _hint in todos]
-    )
+    # 12-02 走查第 32 項：「有缺口／資料待確認的學生」是要留意的人數，不是今天要處理的件數，不加進總數（原本主任 266 件裡 255 件是這個）。
+    today = _today_summary([(count, f"{count} 件{label}", href) for label, count, href, _hint in todos])
     # 顯示畫面：app/templates/dashboard.html
     return render_template(
         "dashboard.html",
         today=today,
         title="主任工作台" if is_chief else "科辦工作台",
         user=user,
-        show_e_certificate=show_e_certificate,
         staff_is_chief=is_chief,
-        staff_pending_certificates=certificate_count,
-        staff_certificate_rows=certificate_rows,
         staff_todos=todos,
         staff_attention=attention,
         data=_dashboard_meeting_chart(user),  # 12-01：工作台放和「達成率與預警」同一組統計圖（按年級）
@@ -1699,10 +1678,10 @@ def role_dashboard(role):
 
 @main_bp.app_context_processor
 def inject_e_certificate_switch():
-    """電子獎狀、雙重驗證是否顯示入口（系統管理員「功能開關」頁控制，預設隱藏；app/services/feature_switches.py）。"""
+    """雙重驗證等功能是否顯示入口（系統管理員「功能開關」頁控制；app/services/feature_switches.py）。
+    電子獎狀 2026-12-27 整個拿掉，不再提供 show_e_certificate。"""
     from app.services import feature_switches
-    return {"show_e_certificate": e_certificate_switch.is_enabled(),
-            "show_two_factor": feature_switches.is_enabled("two_factor"),
+    return {"show_two_factor": feature_switches.is_enabled("two_factor"),
             # 12-02：修改密碼、忘記密碼收進功能開關（預設關；修改密碼管理員自己仍可用）
             "show_password_change": feature_switches.password_change_open(get_current_user()),
             "show_forgot_password": feature_switches.is_enabled("forgot_password"),

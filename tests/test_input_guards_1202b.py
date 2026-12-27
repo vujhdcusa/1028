@@ -16,19 +16,6 @@ def test_resume_phone_only_digits_and_phone_symbols(phone, ok):
             drafts.check_phone({"phone": phone})
 
 
-def test_certificate_verify_code_format_is_explained():
-    from app import create_app
-    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True})
-    with app.app_context():
-        from app.extensions import db
-        db.create_all()
-    client = app.test_client()
-    bad = client.get("/verify?code=我我燦").get_data(as_text=True)
-    assert "8 個英文字母和數字" in bad
-    missing = client.get("/verify?code=ABCD2345").get_data(as_text=True)
-    assert "查無這個驗證碼" in missing
-
-
 def test_get_logout_shows_chinese_page_not_english_405():
     from app import create_app
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True})

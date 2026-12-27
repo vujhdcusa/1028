@@ -2,11 +2,10 @@ import re
 
 from app import create_app
 from app.extensions import db
-from app.models import Portfolio, PortfolioSubmission, SubmissionAssignment, SystemSetting, User
-from app.services.e_certificate_switch import KEY
+from app.models import Portfolio, PortfolioSubmission, SubmissionAssignment, User
 
 
-def work_app(*, awards_enabled=False):
+def work_app():
     app = create_app(
         {
             "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
@@ -16,8 +15,6 @@ def work_app(*, awards_enabled=False):
     )
     with app.app_context():
         db.create_all()
-        if awards_enabled:
-            db.session.add(SystemSetting(key=KEY, value="1"))
         student = User(username="work-student", display_name="Work Student", role="student")
         teacher = User(username="work-teacher", display_name="Work Teacher", role="teacher")
         staff = User(username="work-staff", display_name="Work Staff", role="staff")
@@ -80,7 +77,7 @@ def test_teacher_dashboard_hides_retired_project_review():
 
 def test_staff_dashboard_shows_only_staff_work_not_portfolio_submissions():
     # 2026-10-10 定案：科辦不看備審，「待處理送件／登錄共同結論」從畫面拿掉（舊資料保留）
-    client = work_app(awards_enabled=True).test_client()
+    client = work_app().test_client()
     login(client, "work-staff")
 
     response = client.get("/staff/dashboard")
@@ -90,8 +87,9 @@ def test_staff_dashboard_shows_only_staff_work_not_portfolio_submissions():
     assert 'data-work-role="staff"' in page
     assert 'data-work-queue' in page
     assert "科辦工作台" in page
-    # 12-02 走查第 31 項：「待核准電子獎狀」數字卡和清單重複已拿掉，清單本身還在
-    assert 'id="staff-certificates"' in page and 'href="#staff-graduation"' not in page  # 11-09 畢業缺口改由教務處
+    # 12-27 電子獎狀整個拿掉：工作台不再有待核准獎狀清單
+    assert 'id="staff-certificates"' not in page and "電子獎狀" not in page
+    assert 'href="#staff-graduation"' not in page  # 11-09 畢業缺口改由教務處
     assert "Work layer submission" not in page
     assert "待處理送件" not in page and "共同結論" not in page
 
@@ -111,13 +109,13 @@ def test_admin_dashboard_exposes_system_overview():
     # 舊送審流程（2026-10-10 拿掉）的字樣與英文狀態不能再出現
     for old in ("全部送件", "最近送件動態", "共同審查", "指派的審查", "Work layer submission", ">submitted<"):
         assert old not in page
-    # 2026-11-30：電子獎狀改成預設開啟，科辦卡片會寫到它
-    assert "科辦" in page and "表單" in page and "電子獎狀" in page
+    # 12-27 電子獎狀整個拿掉，科辦卡片不再寫到它
+    assert "科辦" in page and "表單" in page and "電子獎狀" not in page
 
 
-def test_staff_nav_has_workbench_and_no_e_certificate_even_when_switch_is_on():
-    # 2026-11-24 使用者決定電子獎狀整個拿掉：開關打開，側欄也不列
-    client = work_app(awards_enabled=True).test_client()
+def test_staff_nav_has_workbench_and_no_e_certificate():
+    # 2026-11-24 側欄不列電子獎狀；12-27 整個功能拿掉
+    client = work_app().test_client()
     login(client, 'work-staff')
     page = client.get('/staff/dashboard').get_data(as_text=True)
     side = page[page.index('<aside class="sidebar"'):page.index("</aside>")]

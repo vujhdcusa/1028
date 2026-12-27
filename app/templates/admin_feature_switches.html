@@ -1,13 +1,13 @@
-{# 功能 A-01 課程規則、A-12 功能開關、A-13 電子獎狀開關｜畫面
+{# 功能 A-01 課程規則、A-12 功能開關｜畫面
    誰會看到：系統管理員
-   網址：/admin/feature-switches、/admin/e-certificate、/admin/course-rules
-   程式在：app/routes/admin.py 的 feature_switches_page()、app/routes/admin.py 的 certificate_seal_upload()（搜尋編號加「｜程式」就能跳過去）
+   網址：/admin/feature-switches、/admin/course-rules
+   程式在：app/routes/admin.py 的 feature_switches_page()（搜尋編號加「｜程式」就能跳過去）
    現場要改的話：
    ・改畫面上的字 → 直接改下面 HTML 裡的中文；{{ }} 是程式帶進來的資料、{% %} 是判斷與迴圈，裡面的英文不要動
    ・改顏色、大小、間距 → 改本檔 <style> 或 class 用到的 app/static/css/ 樣式檔
    ・要多顯示一項資料 → 先到「程式在」那個函式把資料傳進來，再在這裡用 {{ 變數名稱 }} 顯示
    ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
-{# 功能開關（2026-11-25）：電子獎狀、雙重驗證預設隱藏，管理員需要時打開。隱藏只是收起入口，程式與資料都保留。
+{# 功能開關（2026-11-25）：雙重驗證等功能預設隱藏，管理員需要時打開。隱藏只是收起入口，程式與資料都保留。
    11-24 使用者回報勾選框看不見、打開後不知道怎麼關，所以每個功能依目前狀態只給一個明確按鈕。 #}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
@@ -29,7 +29,7 @@
   {% for name, spec, enabled in switches if spec.get("group", "feature") == group %}
   {% set shown_on = (not enabled) if spec.get("inverted") else enabled %}
   {% set title = spec.get("ui_label", spec.label) %}
-  <section class="work-panel switch-card" id="switch-{{ name }}" data-feature-switch="{{ name }}" data-enabled="{{ 1 if enabled else 0 }}"{% if name == "e_certificate" %} data-tour="按開關就能開啟或關閉這個功能。" data-tour-order="1"{% endif %}>
+  <section class="work-panel switch-card" id="switch-{{ name }}" data-feature-switch="{{ name }}" data-enabled="{{ 1 if enabled else 0 }}"{% if group == "feature" and loop.first %} data-tour="按開關就能開啟或關閉這個功能。" data-tour-order="1"{% endif %}>
     <div class="switch-card__head">
       <h3>{{ title }}</h3>
       {# 11-26 使用者：要一眼看出開或關、可以直接關閉。仍是一般表單送出，不靠 JavaScript。 #}
@@ -51,24 +51,6 @@
       </div>
       {% endfor %}
     </dl>
-    {% if name == "e_certificate" %}
-    {# 11-30：TA 證明、服務證明上的科章。只限系統管理員；檔案存 instance/，不進版本控制；每次上傳寫操作紀錄。 #}
-    <div class="seal-box" id="certificate-seal">
-      <h4>證明書科章</h4>
-      <p class="small muted">有上傳才會在核准的學校格式證明書上蓋章；沒有就只顯示驗證碼。科章圖只存在伺服器本機，不會上傳到其他地方。</p>
-      <div class="seal-box__row">
-        {% if seal_preview %}<img class="seal-box__img" src="{{ seal_preview }}" alt="目前的科章">{% else %}<p class="seal-box__none">尚未上傳科章</p>{% endif %}
-        <form method="post" action="{{ url_for('admin.certificate_seal_upload') }}" enctype="multipart/form-data" class="seal-box__form">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <label class="field">{{ "替換科章" if seal_preview else "上傳科章" }}（透明 PNG，或白紙上藍色印章的照片，會自動去背）
-            <input type="file" name="seal" accept="image/png,image/jpeg" required></label>
-          <button class="button button--small" type="submit">上傳</button>
-        </form>
-      </div>
-      {% if seal_message %}<p class="notice mb-1" role="status">{{ seal_message }}</p>{% endif %}
-      {% if seal_error %}<p class="notice notice--error mb-1" role="alert">{{ seal_error }}</p>{% endif %}
-    </div>
-    {% endif %}
     {% if saved == name %}<p class="notice mb-1" role="status">已{{ "開啟" if shown_on else "關閉" }}{{ title }}，其他人重新整理頁面後生效。</p>{% endif %}
   </section>
   {% endfor %}
@@ -84,12 +66,6 @@
   .switch-card__states > div { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: .5rem; padding: .3rem .5rem; border: 1px solid transparent; border-radius: 8px; color: var(--soft, var(--muted)); }
   .switch-card__states > div.is-current { border-color: var(--line); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); font-weight: 700; }
   .switch-card__states dt, .switch-card__states dd { margin: 0; }
-  .seal-box { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); }
-  .seal-box h4 { margin: 0 0 .25rem; font-size: var(--fs-sm, .9rem); }
-  .seal-box__row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-  .seal-box__img { width: 160px; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: .4rem; }
-  .seal-box__none { width: 160px; margin: 0; padding: 1.2rem .4rem; text-align: center; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
-  .seal-box__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; min-width: 0; }
   .switch-card__now { margin-left: .35rem; padding: 0 .35rem; border: 1px solid currentColor; border-radius: 4px; font-size: max(11px, .75rem); white-space: nowrap; }
 </style>
 {% endblock %}

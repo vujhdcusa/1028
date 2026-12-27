@@ -8,21 +8,18 @@ from flask import render_template_string
 
 from app import create_app
 from app.extensions import db
-from app.models import SystemSetting, User
-from app.services.e_certificate_switch import KEY
+from app.models import User
 
 ROOT = Path(__file__).resolve().parents[1]
 CSS = ROOT / "app" / "static" / "css" / "staff-shell.css"
 JS = ROOT / "app" / "static" / "js" / "staff-shell.js"
 
 
-def shell_app(*, e_cert=True, **extra):
+def shell_app(**extra):
     app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:", "TESTING": True,
                       "WTF_CSRF_ENABLED": False, **extra})
     with app.app_context():
         db.create_all()
-        if e_cert:
-            db.session.add(SystemSetting(key=KEY, value="1"))  # 開關打開，側欄也不能出現電子獎狀
         for username, role, title in (
             ("st-student", "student", None), ("st-teacher", "teacher", None),
             ("st-staff", "staff", "科助"), ("st-chief", "staff", "主任"), ("st-admin", "admin", None),
@@ -80,7 +77,7 @@ def test_staff_roles_get_grouped_sidebar_with_current_page_marked(username, path
     assert side.count('aria-current="page"') == 1
     current = re.search(r'<a class="sidebar__link[^"]*"[^>]*aria-current="page"[^>]*>(.*?)</a>', side, re.S)
     assert re.sub(r"<[^>]+>", "", current.group(1)).strip() == "工作台"
-    assert "電子獎狀" not in side  # 已整個拿掉，開關打開也不顯示
+    assert "電子獎狀" not in side  # 12-27 整個功能拿掉
     assert 'data-sidebar-collapse' in side  # 底部收合鈕
     assert '<svg' in side  # 大類圖示
 

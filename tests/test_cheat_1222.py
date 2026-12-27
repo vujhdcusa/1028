@@ -65,11 +65,3 @@ def test_submitted_record_cannot_be_deleted(tmp_path):
     client.post(f"/student/portfolio/{record_id}/delete")
     with app.app_context():
         assert db.session.get(Portfolio, record_id).deleted_at is None
-
-
-def test_self_made_record_cannot_get_certificate(tmp_path):
-    app = portfolio_app(tmp_path)
-    client = app.test_client()
-    login(client)
-    record_id = _new_record(client, app)
-    assert client.post(f"/student/portfolio/{record_id}/certificate", data={"kind": "service"}).status_code == 400

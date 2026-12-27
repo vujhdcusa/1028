@@ -2442,32 +2442,30 @@ def ai_settings_check():
     return render_template("admin_ai.html", user=get_current_user(), providers=ai_gateway.status(), checks=checks)
 
 
-# ┌ 功能開關 ／ 電子獎狀開關
-# │ 這是什麼：使用者打開就會看到的頁面；功能開關（2026-11-25 使用者決定）：電子獎狀、雙重驗證預設隱藏，管理員在這裡打開或關閉。
-# │ 網址：POST /admin/feature-switches；GET /admin/feature-switches；POST /admin/e-certificate；GET /admin/e-certificate
+# ┌ 功能開關
+# │ 這是什麼：使用者打開就會看到的頁面；功能開關（2026-11-25 使用者決定）：雙重驗證等功能由管理員在這裡打開或關閉。
+# │ 網址：POST /admin/feature-switches；GET /admin/feature-switches
 # │ 誰能用：系統管理員（看上面的 @role_required）
 # │ 畫面檔：app/templates/admin_feature_switches.html
 # │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
-# │ 主要規則在：app/services/feature_switches.py 的 save()、app/services/feature_switches.py 的 status()、app/services/seal_image.py 的 has_seal()、app/services/seal_image.py 的 seal_path()
+# │ 主要規則在：app/services/feature_switches.py 的 save()、app/services/feature_switches.py 的 status()
 # │ 現場要改的話：
 # │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_feature_switches.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
 # │   ・要多顯示或少顯示一項資料 → 改本函式最後 render_template(...) 括號裡傳給畫面的變數
 # │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
 # │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
 # │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
-# 功能 A-12 功能開關、A-13 電子獎狀開關｜程式
-@admin_bp.get("/admin/e-certificate")
-@admin_bp.post("/admin/e-certificate")
+# 功能 A-12 功能開關｜程式
 @admin_bp.get("/admin/feature-switches")
 @admin_bp.post("/admin/feature-switches")
 @role_required("admin")
 def feature_switches_page():
-    """功能開關（2026-11-25 使用者決定）：電子獎狀、雙重驗證預設隱藏，管理員在這裡打開或關閉。
-    舊網址 /admin/e-certificate 保留，同一頁；沒有帶 feature 的舊表單當作電子獎狀。"""
+    """功能開關（2026-11-25 使用者決定）：雙重驗證等功能由管理員在這裡打開或關閉。
+    電子獎狀 2026-12-27 整個拿掉：舊網址 /admin/e-certificate 不再提供，表單沒有帶 feature 就當作格式不對。"""
     from app.services import feature_switches
 
     if request.method == "POST":
-        name = request.form.get("feature") or "e_certificate"
+        name = request.form.get("feature")
         if name not in feature_switches.SWITCHES:
             # 送來的資料格式不對，顯示錯誤（400）
             abort(400)
@@ -2476,54 +2474,13 @@ def feature_switches_page():
         db.session.commit()
         # 處理完跳到「功能開關」（A-12）
         return redirect(url_for("admin.feature_switches_page", saved=name))
-    return _render_feature_switches(saved=request.args.get("saved"),
-                                    seal_message="已更新科章。" if request.args.get("seal") == "1" else None)
+    return _render_feature_switches(saved=request.args.get("saved"))
 
 
 def _render_feature_switches(status=200, **context):
-    import base64
-
-    from app.services import feature_switches, seal_image
-    preview = None
-    if seal_image.has_seal():
-        preview = "data:image/png;base64," + base64.b64encode(seal_image.seal_path().read_bytes()).decode()
+    from app.services import feature_switches
     return render_template("admin_feature_switches.html", user=get_current_user(),
-                           switches=feature_switches.status(), seal_preview=preview,
-                           **context), status
-
-
-# ┌ 送出動作：上傳或替換證明書科章（2026-11-30）：只限系統管理員，存 instance/，寫操作紀錄（2026-11-30 使用者確認專題可使用科章）。（屬於「課程規則」頁面上的按鈕或表單；函式名 certificate_seal_upload）
-# │ 這是什麼：使用者在頁面上按下按鈕、送出表單後，由這個函式處理，處理完通常會跳回頁面
-# │ 網址：POST /admin/certificate-seal
-# │ 誰能用：系統管理員（看上面的 @role_required）
-# │ 畫面檔：app/templates/admin_feature_switches.html
-# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、系統設定（SystemSetting）
-# │ 主要規則在：app/services/audit_service.py 的 record()、app/services/feature_switches.py 的 status()、app/services/seal_image.py 的 has_seal()、app/services/seal_image.py 的 save()、app/services/seal_image.py 的 seal_path()
-# │ 現場要改的話：
-# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/admin_feature_switches.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
-# │   ・改判斷規則、計算方式 → 改上面「主要規則在」那個服務函式（app/services/）
-# │   ・改按下後的檢查或存檔方式 → 改本函式內容；flash(...) 引號裡是畫面上方跳出的提示文字
-# │   ・改處理完跳到哪一頁 → 改 redirect(url_for("…")) 括號裡的頁面名稱
-# │   ・改誰能用 → 改 @role_required(...) 括號裡的身分（student 學生、teacher 導師、staff 科辦、admin 管理員）
-# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
-# 功能 A-01 課程規則｜程式（送出動作）
-@admin_bp.post("/admin/certificate-seal")
-@role_required("admin")
-def certificate_seal_upload():
-    """上傳或替換證明書科章（2026-11-30）：只限系統管理員，存 instance/，寫操作紀錄（2026-11-30 使用者確認專題可使用科章）。"""
-    from app.services import audit_service, seal_image
-    uploaded = request.files.get("seal")
-    if not uploaded or not uploaded.filename:
-        return _render_feature_switches(400, seal_error="請選一張科章圖片。")
-    try:
-        width, height = seal_image.save(uploaded.read(seal_image.MAX_UPLOAD + 1))
-    except ValueError as error:
-        return _render_feature_switches(400, seal_error=str(error))
-    audit_service.record(get_current_user(), "system.certificate_seal_upload", "system_setting", None,
-                         {"width": width, "height": height})
-    # 到這一行才真的存進資料庫（前面都只是準備）
-    db.session.commit()
-    return redirect(url_for("admin.feature_switches_page", seal=1) + "#certificate-seal")
+                           switches=feature_switches.status(), **context), status
 
 
 # ┌ OCR 辨識設定

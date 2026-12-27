@@ -9,8 +9,8 @@
     學生  113534902 / demo1234（林小美，已送導師確認）
     學生  111534903 / demo1234（張小華，專五，可以產生自傳）
     導師  teacher01 / demo1234（負責資管科三甲）
-    科辦  staff01   / demo1234（林科助，職稱科助：可審核、建立電子獎狀，要等主任核准）
-    科辦  chief01   / demo1234（陳主任，職稱主任：核准電子獎狀、看科辦全部操作紀錄、核准表單上架）
+    科辦  staff01   / demo1234（林科助，職稱科助：可審核；上架表單要等主任核准）
+    科辦  chief01   / demo1234（陳主任，職稱主任：看科辦全部操作紀錄、核准表單上架）
     管理者 admin     / demo1234
 每次啟動都會重建 instance/demo.db。
 """
@@ -29,11 +29,10 @@ from real_ocr import real_ocr_provider  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.services.admission_service import import_seed_programs  # noqa: E402
 from app.services.transfer_exam import import_transfer_programs  # noqa: E402
-from app.services import certificate_service, review_snapshot_service  # noqa: E402
+from app.services import review_snapshot_service  # noqa: E402
 from app.services import form_library_service  # noqa: E402
 from app.models import (  # noqa: E402
     AdmissionProgram,
-    AwardCertificate,
     ClassAdvisor,
     CredentialRecord,
     StudentTarget,
@@ -57,9 +56,9 @@ DEMO_ACCOUNTS = [
     {"role": "teacher", "label": "導師", "username": "teacher01", "password": DEMO_PASSWORD,
      "name": "陳導師", "note": "負責資管科三甲"},
     {"role": "staff", "label": "科辦主任", "username": "chief01", "password": DEMO_PASSWORD,
-     "name": "陳主任", "note": "核准電子獎狀、核准表單上架"},
+     "name": "陳主任", "note": "核准表單上架、看科辦操作紀錄"},
     {"role": "staff", "label": "科辦", "username": "staff01", "password": DEMO_PASSWORD,
-     "name": "林科助", "note": "科助：審核、建立電子獎狀"},
+     "name": "林科助", "note": "科助：審核、上架表單"},
     {"role": "admin", "label": "管理者", "username": "admin", "password": DEMO_PASSWORD, "name": "系統管理者"},
 ]
 
@@ -170,15 +169,12 @@ def seed():
                                     issuing_organization="勞動部", issue_date=date(2025, 4, 12)))
     db.session.add(Portfolio(student_id=classmate.id, category="competition", school_year=2, semester=2,
                              title="全國商業類技藝競賽 佳作", description="電腦軟體應用組。", status="confirmed"))
-    # 從學校獎懲記錄匯入的科上派服務，已申請電子獎狀，等科辦核准
+    # 從學校獎懲記錄匯入的科上派服務
     service_record = Portfolio(student_id=classmate.id, category="service", school_year=2, semester=1,
                                title="1141學期協助資管科麗山國中社團活動共1次", description="2025/12/30 嘉獎1次",
                                source="award_record", status="confirmed")
     db.session.add(service_record)
     db.session.flush()
-    db.session.add(AwardCertificate(portfolio=service_record, status="pending",
-                                    title=certificate_service.KINDS["service"], issuer=certificate_service.DEFAULT_ISSUER,
-                                    body=certificate_service.default_body(service_record)))
     program = (AdmissionProgram.query.filter_by(program_code="208003")
                .order_by(AdmissionProgram.admission_year.desc()).limit(1).one())
     db.session.add(StudentTarget(student_id=classmate.id, rule_version_id=program.id))
@@ -200,15 +196,12 @@ def _seed_notifications(student, classmate, teacher, staff_users):
     rows = [
         (student, "welcome", "歡迎使用學習歷程系統：先看看想去的學校，備審要準備什麼。", "/student/targets"),
         (student, "graduation", "畢業門檻工作台已整理好你的學分與證照進度，請查看。", "/student/graduation-check"),
-        (classmate, "certificate", "你申請的電子獎狀已送出，等科辦核准。", "/student/dashboard"),
         (classmate, "review", "你的目標校系資料已送導師確認。", "/student/targets"),
         (senior, "graduation", "畢業門檻工作台已整理好你的學分與證照進度，請查看。", "/student/graduation-check"),
         (senior, "autobiography", "五年資料已經齊全，可以開始準備自傳與備審資料。", "/student/targets"),
         (teacher, "review", f"{classmate.display_name} 已送出目標校系資料，請確認。", f"/teacher/students/{classmate.id}"),
         (teacher, "senior", f"{senior.display_name} 專五，請留意畢業門檻進度。", f"/teacher/students/{senior.id}"),
     ]
-    for staff in staff_users:
-        rows.append((staff, "certificate", "有 1 張電子獎狀申請等待處理。", "/staff/certificates"))
     for user, key, message, link in rows:
         db.session.add(Notification(recipient_id=user.id, notify_key=f"demo:{key}", message=message, link=link))
     db.session.commit()

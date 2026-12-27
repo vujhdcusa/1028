@@ -90,7 +90,7 @@
     <div class="ov-grid ov-grid--count">
       <a class="ov-card" href="{{ url_for('admin.accounts', role='student') }}#account-list"><strong class="ov-card__num">{{ student_count }}</strong><span class="ov-card__body"><b>學生</b><small>整理成績、證照與學習歷程</small></span></a>
       <a class="ov-card" href="{{ url_for('admin.accounts', role='teacher') }}#account-list"><strong class="ov-card__num">{{ teacher_count }}</strong><span class="ov-card__body"><b>導師</b><small>查看本班學生的畢業門檻與備審資料</small></span></a>
-      <a class="ov-card" href="{{ url_for('admin.accounts', role='staff') }}#account-list"><strong class="ov-card__num">{{ staff_count }}</strong><span class="ov-card__body"><b>科辦</b><small>主任看全年級達成率與預警、指派導師班級；科助處理轉學生交接、表單{% if show_e_certificate %}與電子獎狀{% endif %}</small></span></a>
+      <a class="ov-card" href="{{ url_for('admin.accounts', role='staff') }}#account-list"><strong class="ov-card__num">{{ staff_count }}</strong><span class="ov-card__body"><b>科辦</b><small>主任看全年級達成率與預警、指派導師班級；科助處理轉學生交接、表單</small></span></a>
     </div>
   </section>
 

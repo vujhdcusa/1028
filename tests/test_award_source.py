@@ -2,7 +2,7 @@
 from app.extensions import db
 from app.models import (DocumentExtraction, Portfolio, PortfolioEvidence, SchoolAwardRecord, SourceDocument, User)
 from app.services import award_source
-from tests.test_award_certificates import _apply, cert_app, client_for
+from tests.helpers_staff_app import client_for, staff_app
 
 
 def add(app, provider, reason="1141學期測試競賽佳作", *, saved=None, title=None, manual=False, evidence=0,
@@ -43,7 +43,7 @@ def texts(app, portfolio_id):
 
 
 def test_source_label_follows_how_it_was_imported(tmp_path):
-    app = cert_app(tmp_path)
+    app = staff_app(tmp_path)
     assert texts(app, add(app, "paste")) == (["學生貼上", "沒附佐證"], "")
     assert texts(app, add(app, "rapidocr", evidence=2)) == (["學生上傳檔案", "附 2 份佐證"], "")
     assert texts(app, add(app, "manual", manual=True))[0] == ["學生手動填寫", "沒附佐證"]
@@ -51,7 +51,7 @@ def test_source_label_follows_how_it_was_imported(tmp_path):
 
 
 def test_changed_text_and_added_rows_are_marked(tmp_path):
-    app = cert_app(tmp_path)
+    app = staff_app(tmp_path)
     tags, original = texts(app, add(app, "paste", saved="1141學期測試競賽特優"))
     assert "改過文字" in tags and original == "1141學期測試競賽佳作"
     # 匯入後才在「活動與經歷」改標題，也要看得出來
@@ -61,13 +61,13 @@ def test_changed_text_and_added_rows_are_marked(tmp_path):
 
 
 def test_long_reason_cut_at_150_is_not_treated_as_changed(tmp_path):
-    app = cert_app(tmp_path)
+    app = staff_app(tmp_path)
     assert "改過文字" not in texts(app, add(app, "paste", "長" * 200, saved="長" * 150))[0]
 
 
 def test_deleted_evidence_is_not_counted(tmp_path):
     from datetime import datetime
-    app = cert_app(tmp_path)
+    app = staff_app(tmp_path)
     portfolio_id = add(app, "paste", evidence=1)
     with app.app_context():
         PortfolioEvidence.query.one().deleted_at = datetime(2026, 12, 17)
@@ -76,7 +76,7 @@ def test_deleted_evidence_is_not_counted(tmp_path):
 
 
 def test_teacher_sees_source_but_self_written_records_have_none(tmp_path):
-    app = cert_app(tmp_path)
+    app = staff_app(tmp_path)
     add(app, "paste", saved="1141學期測試競賽特優")
     with app.app_context():
         student_id = User.query.filter_by(username="stu").one().id
@@ -88,7 +88,7 @@ def test_teacher_sees_source_but_self_written_records_have_none(tmp_path):
 
 
 def test_chief_and_assistant_see_source_for_rewards_and_punishments(tmp_path):
-    app = cert_app(tmp_path)
+    app = staff_app(tmp_path)
     add(app, "rapidocr")
     add(app, "paste", "測試懲處", record_type="punishment")
     with app.app_context():
@@ -96,10 +96,3 @@ def test_chief_and_assistant_see_source_for_rewards_and_punishments(tmp_path):
     for username in ("staff", "assistant"):
         page = client_for(app, username).get(f"/staff/students/{student_id}").get_data(as_text=True)
         assert 'data-award-source-of="rapidocr"' in page and 'data-award-source-of="paste"' in page
-
-
-def test_certificate_review_reminds_staff_to_check_school_system(tmp_path):
-    app = cert_app(tmp_path)
-    _apply(app)
-    page = client_for(app, "staff").get("/staff/certificates/1").get_data(as_text=True)
-    assert "data-award-source-of=" in page and "核准前請對照學校系統" in page
