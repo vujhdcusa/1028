@@ -241,6 +241,7 @@ def staff_nav_groups(user):
         data = [("年級總覽", url_for("main.grade_overview"), "chart")] if assistant_permissions.allowed(user, "grade_overview") else []
         if _chief_or_assistant(user) and assistant_permissions.allowed(user, "meeting_view"):
             data.append(("達成率與預警", url_for("staff.meeting_data"), "chart"))
+            data.append(("各班證照張數", url_for("staff.credential_classes"), "check"))  # 12-28 照科辦牆上的統計表
         if _chief(user):
             data += [("全年級學生", url_for("staff.chief_students"), "people")]
             data += _optional("學期回顧", "term_review.chief_page", "chart")

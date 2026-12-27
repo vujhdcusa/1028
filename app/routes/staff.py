@@ -10,6 +10,8 @@
 #   F-25 科務會議匯出 Excel（/staff/meeting/export.xlsx）
 #   F-26 科助權限（/staff/assistant-permissions）
 #   F-27 導師權限（/staff/teacher-permissions）
+#   F-31 各班證照張數（/staff/credential-classes）
+#   F-32 各班證照張數匯出 Excel（/staff/credential-classes/export.xlsx）
 # 每個函式上方都有「┌ … 現場要改的話」說明：先看那段，再照著改。
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
@@ -573,6 +575,55 @@ def meeting_export():
                           "scope": scope or "filtered"}, commit=True)
     # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
     return send_file(stream, as_attachment=True, download_name=meeting_stats.export_filename(scope),
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+# ---------- 各班證照張數：科主任與科助（2026-12-28） ----------
+# ┌ 各班證照張數
+# │ 這是什麼：使用者打開就會看到的頁面；照科辦牆上的統計表，一列一班、一欄一種證照，每格「已拿到／目標」，可以列印
+# │ 網址：GET /staff/credential-classes
+# │ 誰能用：科辦教職員裡的科主任與科助（和「達成率與預警」同一條權限，主任可在科助權限關掉）
+# │ 畫面檔：app/templates/staff_credential_classes.html
+# │ 讀寫的資料表：證照成果（CredentialRecord）、學生基本資料（StudentProfile）、使用者（User）、系統設定（SystemSetting）；只讀不寫
+# │ 主要規則在：app/services/credential_class_stats.py 的 build()、column_of()、target_count()
+# │ 現場要改的話：
+# │   ・改畫面上的字、按鈕、排版 → 打開 app/templates/staff_credential_classes.html，直接改中文字（{{ }}、{% %} 裡的英文不要動）
+# │   ・改證照欄位或目標成數 → 改 app/services/credential_class_stats.py 最上面的 COLUMNS
+# │   ・改誰能用 → 改下面 _meeting_viewer() 與 assistant_permissions.require(...) 兩行
+# │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
+# 功能 F-31 各班證照張數｜程式
+@staff_bp.get("/staff/credential-classes")
+@role_required("staff")
+def credential_classes():
+    """各班證照張數"""
+    from app.services import credential_class_stats
+    user = _meeting_viewer()
+    assistant_permissions.require(user, "meeting_view")
+    # 顯示畫面：app/templates/staff_credential_classes.html
+    return render_template("staff_credential_classes.html", user=user, data=credential_class_stats.build(),
+                           rules=credential_class_stats.RULES)
+
+
+# ┌ 各班證照張數匯出 Excel
+# │ 這是什麼：跟著主功能走的附屬網址（下載）
+# │ 網址：GET /staff/credential-classes/export.xlsx
+# │ 誰能用：科主任與科助；另外要有「匯出達成率與預警 Excel」權限
+# │ 讀寫的資料表：操作稽核紀錄（AuditLog）、證照成果（CredentialRecord）、學生基本資料（StudentProfile）、使用者（User）
+# │ 主要規則在：app/services/credential_class_stats.py 的 export_xlsx()
+# 功能 F-32 各班證照張數匯出 Excel｜程式
+@staff_bp.get("/staff/credential-classes/export.xlsx")
+@role_required("staff")
+def credential_classes_export():
+    """各班證照張數匯出 Excel"""
+    from flask import send_file
+    from app.services import audit_service, credential_class_stats
+    user = _meeting_viewer()
+    assistant_permissions.require(user, "meeting_view")
+    assistant_permissions.require(user, "meeting_export")
+    stream = credential_class_stats.export_xlsx()
+    audit_service.record(user, "staff.credential_classes_export", None, None, {}, commit=True)
+    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
+    return send_file(stream, as_attachment=True, download_name=credential_class_stats.export_filename(),
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 

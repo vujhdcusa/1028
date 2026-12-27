@@ -45,6 +45,7 @@ NAMES = {  # 選單、說明、頁面標題都抓不到時，人工補的名稱�
     "/staff/announcements/new": "新增公告", "/staff/certificates/<int:cert_id>": "電子證明書明細",
     "/staff/forms/<int:item_id>": "表單明細與版本", "/staff/forms/versions/<int:version_id>/download": "下載表單某一版",
     "/staff/students/<int:student_id>": "學生個人資料（科辦）", "/staff/meeting/export.xlsx": "科務會議匯出 Excel",
+    "/staff/credential-classes/export.xlsx": "各班證照張數匯出 Excel",
     "/staff/term-review": "學期回顧（科辦）", "/admin/accounts/batch-students": "批次新增學生",
     "/admin/accounts/batch-students/sample.csv": "批次新增範例 CSV", "/admin/accounts/batch-students/sample.xlsx": "批次新增範例 Excel",
     "/admin/ai-runs/<kind>/<int:run_id>": "AI 執行紀錄明細", "/admin/schools/export/<kind>.csv": "學校資料匯出 CSV",
