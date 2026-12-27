@@ -19,6 +19,7 @@ REGISTERED = {
     "award.py": 2,  # 12-17 加獎懲截圖（本機辨識）
     "forms.py": 2,
     "main.py": 1,
+    "package_upload.py": 1,  # 12-28 學生上傳自己改好的備審（只收 Word，檢查沿用 internship_uploads.save）
     "pdf_edit.py": 1,  # 12-02 上傳前調整 PDF（只在記憶體處理、不存檔）
     "student.py": 8,  # 12-20 加學校 Word 表的照片（只放進當次下載，不存）
     "word_template.py": 1,  # 12-20 學校的 Word 空白表（.docx，做成範本，核准才給學生用）

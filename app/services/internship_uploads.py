@@ -1,6 +1,6 @@
 """學生上傳自己改好的實習履歷（2026-12-01 使用者：「讓學生下載 Word 之後，能上傳他們自己寫好的版本到系統上記錄」）。
 
-- 收 Word（.docx／.doc）與 PDF，一份最多 10 MB；檢查檔案開頭（不是只看副檔名）。
+- 收 Word（.docx／.doc）與 PDF，一份最多 30 MB；檢查檔案開頭（不是只看副檔名）。
 - 每次上傳另存一筆 learning_profile_outputs（output_type＝internship_resume_upload），舊的保留不刪（歷史版本完整保留）。
 - 檔案放在 UPLOAD_FOLDER/internship-resume-uploads/<學生編號>/<隨機名>.<副檔名>，下載時只給本人和看得到這位學生的導師。
 - 不送 AI、不讀內容。
@@ -15,7 +15,7 @@ from app.extensions import db
 from app.models import LearningProfileOutput
 
 OUTPUT_TYPE = "internship_resume_upload"
-MAX_BYTES = 10 * 1024 * 1024
+MAX_BYTES = 30 * 1024 * 1024  # 12-28 使用者決定：實習履歷與備審上傳都從 10 MB 改成 30 MB（全站一次送出的上限也是 30 MB）
 KINDS = {
     ".pdf": (b"%PDF",),
     ".docx": (b"PK\x03\x04",),
@@ -24,6 +24,9 @@ KINDS = {
 MIMETYPES = {".pdf": "application/pdf",
              ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
              ".doc": "application/msword"}
+# 12-28：備審上傳（app/services/package_uploads.py）共用這個檔的存檔、檢查與預覽，用「種類」分開資料夾。
+# 種類＝learning_profile_outputs.output_type；沒登記的種類一律當實習履歷的資料夾（舊資料不受影響）。
+FOLDERS = {OUTPUT_TYPE: "internship-resume-uploads", "package_upload": "package-uploads"}
 
 
 # 上傳實習履歷檔案不合格的錯誤
@@ -32,67 +35,86 @@ class UploadError(ValueError):
     pass
 
 
-def _folder(student_id):
-    return Path(current_app.config["UPLOAD_FOLDER"]).resolve() / "internship-resume-uploads" / str(int(student_id))
+def _folder(student_id, output_type=OUTPUT_TYPE):
+    return (Path(current_app.config["UPLOAD_FOLDER"]).resolve() / FOLDERS.get(output_type, FOLDERS[OUTPUT_TYPE])
+            / str(int(student_id)))
 
 
 # 讀寫的資料表：學習歷程產出
 # 功能 S-26｜共用程式
-def save(student, upload, private=False):
-    """存一份；回傳新的那一筆。檔名只留給人看，存檔用隨機名。private＝True（專五以後）：導師看不到這一份。"""
+def save(student, upload, private=False, *, output_type=OUTPUT_TYPE, accept=None, accept_text="只收 Word（.docx、.doc）或 PDF。",
+         label="實習履歷", check_owner=True, extra=None, max_bytes=None):
+    """存一份；回傳新的那一筆。檔名只留給人看，存檔用隨機名。private＝True（專五以後）：導師看不到這一份。
+    12-28 起可帶種類（備審上傳用）：output_type 種類、accept 收哪些副檔名（不給＝全部）、accept_text 不收時的說明、
+    label 檔名空白時的預設名稱、check_owner 要不要檢查內文有本人姓名或學號、extra 另外要記的欄位。
+    不帶這些參數時和原本的實習履歷上傳完全一樣。"""
     if not upload or not upload.filename:
         raise UploadError("請選一個檔案。")
     ext = os.path.splitext(upload.filename)[1].lower()
-    if ext not in KINDS:
-        raise UploadError("只收 Word（.docx、.doc）或 PDF。")
-    data = upload.stream.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise UploadError("檔案不可超過 10 MB。")
+    if ext not in KINDS or (accept is not None and ext not in accept):
+        raise UploadError(accept_text)
+    limit = max_bytes or MAX_BYTES  # 12-28：備審上傳帶 30 MB；不帶就是 MAX_BYTES
+    data = upload.stream.read(limit + 1)
+    if len(data) > limit:
+        raise UploadError(f"檔案不可超過 {limit // (1024 * 1024)} MB。")
     if not data:
         raise UploadError("這個檔案是空的，請換一個檔案再上傳。")
     if not any(data.startswith(magic) for magic in KINDS[ext]):
         if ext == ".docx" and data.startswith(KINDS[".doc"][0]):
             raise UploadError("這份 Word 有設密碼，系統打不開。請在 Word 移除密碼後再上傳。")
-        raise UploadError("這個檔案看起來不是 Word 或 PDF，請重新存檔後再上傳。")
+        raise UploadError("這個檔案看起來不是 Word 或 PDF，請重新存檔後再上傳。" if accept is None or ".pdf" in accept
+                          else "這個檔案看起來不是 Word，請用 Word 重新另存新檔後再上傳。")
     from app.services import input_guard
     try:
         input_guard.check_file_content(upload.filename, data)
     except ValueError as exc:
         raise UploadError(str(exc)) from exc
-    _check_structure(student, ext, data)
-    folder = _folder(student.id)
+    _check_structure(student, ext, data, check_owner=check_owner)
+    folder = _folder(student.id, output_type)
     folder.mkdir(parents=True, exist_ok=True)
     stored = f"{uuid.uuid4().hex}{ext}"
     (folder / stored).write_bytes(data)
-    name = os.path.basename(upload.filename.replace("\\", "/"))[:120] or f"實習履歷{ext}"
-    row = LearningProfileOutput(student_id=student.id, output_type=OUTPUT_TYPE,
+    name = os.path.basename(upload.filename.replace("\\", "/"))[:120] or f"{label}{ext}"
+    if output_type != OUTPUT_TYPE:   # 新種類：檔名裡看不見的控制字元（換行、定位）拿掉，下載與顯示才不會出錯
+        name = "".join(ch for ch in name if ch.isprintable()).strip() or f"{label}{ext}"
+    row = LearningProfileOutput(student_id=student.id, output_type=output_type,
                                 content_json={"name": name, "stored": stored, "size": len(data), "ext": ext,
-                                              **({"_private": True} if private else {})},
+                                              **(extra or {}), **({"_private": True} if private else {})},
                                 source_snapshot_json={})
     db.session.add(row)
     return row
 
 
+MAX_DOCX_TEXT_BYTES = 50 * 1024 * 1024     # Word 內文解開後的上限
+MAX_DOCX_TOTAL_BYTES = 150 * 1024 * 1024   # 整份 Word 解開後（含圖片）的上限
+
+
 def _docx_text(data):
-    """讀 Word 內文（含表格與文字方塊）的純文字；檔案壞掉丟 UploadError。"""
+    """讀 Word 內文（含表格與文字方塊）的純文字；檔案壞掉丟 UploadError。
+    12-28：Word 檔是壓縮檔，很小的檔可以解開成幾百 MB 把伺服器記憶體吃光，所以先看解開後的大小，太大當成壞檔不收。"""
     import io
     import re
     import zipfile
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            if (archive.getinfo("word/document.xml").file_size > MAX_DOCX_TEXT_BYTES
+                    or sum(info.file_size for info in archive.infolist()) > MAX_DOCX_TOTAL_BYTES):
+                raise ValueError("解開後太大")
             xml = archive.read("word/document.xml").decode("utf-8", "ignore")
     except (zipfile.BadZipFile, KeyError, OSError, EOFError, RuntimeError, ValueError):
         raise UploadError("這個 Word 檔已損壞或不完整，請用 Word 重新另存新檔後再上傳。")
     return re.sub(r"<[^>]+>", "", xml)
 
 
-def _check_structure(student, ext, data):
+def _check_structure(student, ext, data, check_owner=True):
     """12-02 夜間防呆測試：壞檔、只剩一半的檔、空白範本、別人的履歷都被收下，導師看到的是打不開或不是本人的檔。
     Word：要打得開，內文要找得到本人的姓名或學號，也不能出現別的學號。PDF：要完整、不能有密碼。
     （PDF 的文字沒有讀，伺服器沒有 PDF 文字套件；PDF 是不是本人的履歷只能靠導師看。）"""
     import re
     if ext == ".docx":
         text = _docx_text(data)
+        if not check_owner:   # 12-28 備審上傳：只要求打得開，不比對姓名學號（備審內文常有別的編號，寧可放過不要擋錯）
+            return
         compact = re.sub(r"\s+", "", text)
         own_id = str(getattr(student, "username", "") or "")
         name = re.sub(r"\s+", "", str(getattr(student, "name", "") or getattr(student, "display_name", "") or ""))
@@ -113,8 +135,8 @@ def _check_structure(student, ext, data):
 # 列出學生上傳的實習履歷檔（導師只看得到已分享的）
 # 讀寫的資料表：學習歷程產出
 # 功能 S-25、T-12｜共用程式
-def list_for(student, for_teacher=False):
-    rows = (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=OUTPUT_TYPE)
+def list_for(student, for_teacher=False, output_type=OUTPUT_TYPE):
+    rows = (LearningProfileOutput.query.filter_by(student_id=student.id, output_type=output_type)
             .order_by(LearningProfileOutput.id.desc()).all())
     return [row for row in rows if not (for_teacher and (row.content_json or {}).get("_private"))]
 
@@ -125,6 +147,8 @@ def list_for(student, for_teacher=False):
 # 就退回網頁轉換並寫明。PDF 存在原檔旁邊：<隨機名>.preview.pdf。測試時不真的開 Word（UPLOAD_PDF_PREVIEW=False）。
 CONVERT_TIMEOUT = 120
 _converting = set()
+import threading as _threading
+_convert_slot = _threading.BoundedSemaphore(1)   # 12-28：一次只開一個 Word／LibreOffice 轉檔，其他的排隊（連續上傳不會同時開幾十個）
 
 
 # 功能 S-26、S-28、T-13、T-15｜共用程式
@@ -230,11 +254,13 @@ def start_pdf_preview(row):
 
     app = current_app._get_current_object()
     from types import SimpleNamespace
-    plain = SimpleNamespace(student_id=row.student_id, content_json=dict(row.content_json or {}))  # 背景執行緒不碰資料庫物件
+    plain = SimpleNamespace(student_id=row.student_id, output_type=row.output_type, content_json=dict(row.content_json or {}))  # 背景執行緒不碰資料庫物件
 
     def work():
         try:
-            if convert_to_pdf(source, target):
+            with _convert_slot:
+                done = convert_to_pdf(source, target)
+            if done:
                 with app.app_context():
                     page_images(plain)   # 順便先把頁面圖做好，打開檢視頁不用等
         except Exception:   # 轉不了就退回網頁轉換，不影響上傳
@@ -264,7 +290,7 @@ MAX_PREVIEW_IMAGE_BYTES = 3 * 1024 * 1024
 
 
 # 功能 S-26、T-13｜共用程式
-def docx_preview_html(path):
+def docx_preview_html(path, image_alt="履歷裡的圖片"):
     """把學生上傳的 .docx 轉成網頁看（12-01 使用者：「word 檔案上傳可以在系統上看」）。
     照文件順序列段落與表格；保留粗體、斜體、底線、標題與圖片（轉成 data: 網址）。
     所有文字都先跳脫（html.escape），學生檔案裡的東西不會變成網頁程式。讀不了回傳 None。"""
@@ -292,7 +318,7 @@ def docx_preview_html(path):
             if not blob or len(blob) > MAX_PREVIEW_IMAGE_BYTES or content_type not in ("image/png", "image/jpeg", "image/gif"):
                 continue
             images["count"] += 1
-            out.append(f'<img src="data:{content_type};base64,{base64.b64encode(blob).decode()}" alt="履歷裡的圖片">')
+            out.append(f'<img src="data:{content_type};base64,{base64.b64encode(blob).decode()}" alt="{html.escape(image_alt)}">')
         return "".join(out)
 
     def paragraph_html(paragraph, part):
@@ -375,6 +401,8 @@ def inline_pdf(row):
 def preview_html(row):
     path = path_of(row)
     if path and (row.content_json or {}).get("ext") == ".docx":
+        if getattr(row, "output_type", OUTPUT_TYPE) == "package_upload":
+            return docx_preview_html(path, image_alt="備審裡的圖片")
         return docx_preview_html(path)
     return None
 
@@ -386,5 +414,5 @@ def path_of(row):
     stored = content.get("stored", "")
     if not stored or "/" in stored or "\\" in stored or os.path.splitext(stored)[1] not in KINDS:
         return None
-    path = _folder(row.student_id) / stored
+    path = _folder(row.student_id, getattr(row, "output_type", OUTPUT_TYPE)) / stored
     return path if path.is_file() else None

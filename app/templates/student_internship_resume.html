@@ -485,7 +485,7 @@
           {% if closed and not preview %}
           <p class="small muted" data-no-tip>專五起實習履歷是唯讀，不能再上傳新版本。</p>
           {% else %}
-          <p class="small muted" data-no-tip>Word 改好後可以上傳回來（Word 或 PDF，最多 10 MB），舊的不會被蓋掉。{% if preview %}導師要等你升上專四才看得到。{% endif %}</p>
+          <p class="small muted" data-no-tip>Word 改好後可以上傳回來（Word 或 PDF，最多 30 MB），舊的不會被蓋掉。{% if preview %}導師要等你升上專四才看得到。{% endif %}</p>
           <label class="button button--small button--line">選檔案<input type="file" name="resume_file" form="rz-upload-form" accept=".docx,.doc,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" hidden data-resume-upload-file></label>
           <span class="small" data-resume-upload-name></span>
           <button type="submit" form="rz-upload-form" class="button button--small" data-resume-upload-submit>上傳</button>

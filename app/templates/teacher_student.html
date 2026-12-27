@@ -125,6 +125,20 @@
     </p>
     {% endif %}
 
+    {# 12-28：學生在 Word 改好後自己上傳的最後版本（只收 Word），新的在上面，舊的都保留。
+       程式在 app/routes/package_upload.py 的 teacher_view()、teacher_file()。 #}
+    {% set uploads = package_uploads_for(student, target.program) %}
+    <div class="tsd-change" data-package-uploads data-no-tip>
+      <p class="tsd-change__title">學生自己上傳的最後版本{% if uploads %}（{{ uploads|length }} 份）{% endif %}</p>
+      {% if uploads %}
+      <ul class="tsd-sub">
+        {% for row in uploads %}<li><a href="{{ url_for('package_upload.teacher_view', student_id=student.id, upload_id=row.id) }}">{{ row.content_json.name }}</a>{% if loop.first %} <span class="tag">最新</span>{% endif %}（{{ row.created_at|taipei_time("%Y-%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB・<a href="{{ url_for('package_upload.teacher_file', student_id=student.id, upload_id=row.id) }}">下載</a>）</li>{% endfor %}
+      </ul>
+      {% else %}
+      <p class="tsd-note">學生還沒有上傳自己改好的備審。</p>
+      {% endif %}
+    </div>
+
     {% if snap %}
     <div class="tsd-change" data-no-tip>
       {% if target.diff %}

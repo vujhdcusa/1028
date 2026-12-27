@@ -166,6 +166,18 @@
       <p class="muted">學生尚未填寫實習履歷草稿。</p>
     {% endif %}
   </section>
+
+  {# 12-28：學生在 Word 改好後自己上傳的備審（只收 Word）；比照自傳，科助看不到。程式在 app/routes/package_upload.py 的 staff_view()。 #}
+  <section class="work-panel" id="package-uploads" data-package-uploads>
+    <h2>學生自己上傳的最後版本</h2>
+    <p class="small muted">學生在 Word 改好備審後自己上傳的檔案，新的在上面；舊的都保留。打開或下載會寫入操作紀錄。</p>
+    {% set shown = namespace(any=false) %}
+    {% for t in d.targets %}{% set rows = package_uploads_for(d.student, t.program) %}{% if rows %}{% set shown.any = true %}
+    <h3>{{ t.program.school_name }} {{ t.program.department_name }}</h3>
+    <ul>{% for row in rows %}<li><a href="{{ url_for('package_upload.staff_view', student_id=d.student.id, upload_id=row.id) }}">{{ row.content_json.name }}</a> <small class="muted">（{{ row.created_at|taipei_time("%Y-%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB・<a href="{{ url_for('package_upload.staff_file', student_id=d.student.id, upload_id=row.id) }}">下載</a>）</small></li>{% endfor %}</ul>
+    {% endif %}{% endfor %}
+    {% if not shown.any %}<p class="muted">學生還沒有上傳自己改好的備審。</p>{% endif %}
+  </section>
   {% endif %}
 
   {% if d.transfer %}<section class="work-panel" id="transfer"><h2>轉學抵免進度</h2>

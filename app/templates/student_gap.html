@@ -282,6 +282,50 @@
           </div>
         </div>
       </section>
+      {# 12-28 使用者：「備審上傳 Word 要加，PDF 刪掉」——學生在 Word 改好的最後版本傳回來給導師看；跟著這個校系存，舊的全部保留。
+         程式在 app/routes/package_upload.py 的 student_upload()；收哪些檔、多大在 app/services/package_uploads.py。 #}
+      {% set my_uploads = package_uploads_for(user, program) %}
+      {% set uploaded = request.args.get("uploaded") %}
+      <section class="gap-take" id="package-upload" aria-labelledby="package-upload-title" data-package-upload data-no-tip>
+        <h2 id="package-upload-title">上傳我改好的備審</h2>
+        <p class="small">在 Word 改好後傳回來，導師看得到這一份；舊的不會被蓋掉。</p>
+        {% set upload_open = package_upload_open(user, program) %}
+        {% if uploaded == "ok" and upload_open %}<p class="notice" role="status">已上傳，導師現在看得到這一份。</p>
+        {% elif uploaded == "fail" %}<p class="alert" role="alert">沒有上傳成功：{% for message in get_flashed_messages(category_filter=["error"]) %}{{ message }}{% else %}請重新選一個 Word 檔再上傳。{% endfor %}</p>{% endif %}
+        {% if not upload_open %}
+        <p class="notice" data-package-upload-closed>這個校系還在收藏裡，導師看不到；先到<a href="{{ url_for('student.target_list') }}">目標校系</a>把它排進志願序，再回來上傳。{% if my_uploads %}下面是你之前傳過的，都還留著，排回志願序後導師就看得到。{% endif %}</p>
+        {% else %}
+        <form class="gap-finish-links" method="post" action="{{ url_for('package_upload.student_upload', program_id=program.id) }}" enctype="multipart/form-data" data-package-upload-form data-plain-upload>{# data-plain-upload：照一般表單送出，被擋時的說明才會留在這一塊 #}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="button button--line">選 Word 檔<input type="file" name="package_file" accept=".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" hidden data-package-upload-file data-no-image-edit></label>{# data-no-image-edit：這一格不收 PDF，選到 PDF 時不要跳出「調整 PDF」視窗 #}
+          <span class="small" data-package-upload-name aria-live="polite">還沒選檔案</span>
+          <button class="button" type="submit" data-package-upload-submit>上傳</button>
+        </form>
+        <p class="small muted">只收 Word（.docx、.doc），一份最多 30 MB。</p>
+        {% endif %}
+        {% if my_uploads %}
+        <ul class="gap-forms" aria-label="我上傳過的備審，新的在上面">
+          {% for row in my_uploads %}<li><a href="{{ url_for('package_upload.student_view', upload_id=row.id) }}">{{ row.content_json.name }}</a>{% if loop.first %} <span class="tag">最新</span>{% endif %} <small class="muted">{{ row.created_at|taipei_time("%m-%d %H:%M") }}・{{ (row.content_json.size / 1024)|round(0)|int }} KB</small> <a href="{{ url_for('package_upload.student_file', upload_id=row.id) }}">下載</a></li>{% endfor %}
+        </ul>
+        {% elif upload_open %}
+        <p class="small muted" data-package-upload-empty>你還沒有上傳過改好的備審。</p>
+        {% endif %}
+        <script>
+        /* 選好檔案後把檔名顯示在按鈕旁邊。掛在整頁上，這一塊被別的程式重畫也還有效；沒選檔就按上傳，後端會擋並說明。 */
+        document.addEventListener("change", function (event) {
+          var input = event.target;
+          if (!input || !input.matches || !input.matches("[data-package-upload-file]")) return;
+          var name = input.form && input.form.querySelector("[data-package-upload-name]");
+          var file = input.files && input.files[0];
+          if (file && file.size > 30 * 1024 * 1024 - 200 * 1024) {   /* 超過 30 MB（留一點給表單其他欄位）：當場說明並清掉選取，不送出 */
+            input.value = "";
+            if (name) name.textContent = "檔案超過 30 MB，請換一個";
+            return;
+          }
+          if (name) name.textContent = file ? file.name : "還沒選檔案";
+        });
+        </script>
+      </section>
       <details class="sheet sheet--ink gap-section" id="package-title" data-gap-section{% if request.args.get("mailed") %} open{% endif %}>
         <summary data-tour="在這裡查看下載前檢查清單。" data-tour-order="3"><h2>下載前檢查</h2></summary>
         <p class="small mb-1">依上面的目錄順序產出 Word，可以再編輯後列印。{% if not review or review.status != "confirmed" %}還沒經導師確認，文件上會註明。{% endif %}</p>

@@ -13,7 +13,7 @@ from app.services.journey_service import current_grade
 from app.services.package_service import latest_review
 
 GRADE_LABELS = {1: "專一", 2: "專二", 3: "專三", 4: "專四", 5: "專五"}
-SECTIONS = ["基本資料", "畢業門檻", "成績", "證照", "缺曠合計", "獎懲", "目標校系與備審", "自傳", "實習履歷", "轉學抵免進度"]
+SECTIONS = ["基本資料", "畢業門檻", "成績", "證照", "缺曠合計", "獎懲", "目標校系與備審", "自傳", "實習履歷", "學生上傳的備審", "轉學抵免進度"]
 SUMMARY_KEYS = {"met": "ok", "gap": "gap", "waiting": "check", "progress": "progress"}
 DEFERRED_FILTER = "延畢"
 STATUS_FILTERS = {SUMMARY_KEYS[key]: graduation_check_service.STATUS_LABELS[key][0] for key in SUMMARY_KEYS}
@@ -256,7 +256,7 @@ def reconcile_scope(grade=None, class_name="", cohort=None, options=None):
     return grade, class_name, cohort, notes
 
 
-PRIVATE_SECTIONS = ("自傳", "實習履歷")
+PRIVATE_SECTIONS = ("自傳", "實習履歷", "學生上傳的備審")  # 12-28 學生上傳的備審比照自傳：科助看不到
 
 
 # 功能 F-20｜共用程式

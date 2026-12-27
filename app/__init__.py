@@ -176,6 +176,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(technical_bonus_bp)
     from app.routes.scoring_lookup import scoring_lookup_bp  # 2026-12-14 查各校配分（導師、科辦）
     app.register_blueprint(scoring_lookup_bp)
+    from app.routes.package_upload import package_upload_bp  # 2026-12-28 學生上傳自己改好的備審（只收 Word）
+    app.register_blueprint(package_upload_bp)
     from app.routes.menu_guide import menu_guide_bp  # 2026-12-01 操作說明（每個選單的滑鼠操作動畫）
     app.register_blueprint(menu_guide_bp)
     from app.routes.excel_guide import excel_guide_bp  # 2026-12-01 Excel 欄位說明（下載選單旁的連結）

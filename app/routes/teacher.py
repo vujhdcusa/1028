@@ -516,8 +516,11 @@ def internship_resume_upload_page(student_id, upload_id, number):
     if not image:
         # 找不到這筆資料，顯示「找不到」（404）
         abort(404)
-    # 把檔案傳給使用者下載或顯示；download_name= 後面是下載時的檔名
-    return send_file(image, mimetype="image/png", max_age=3600)
+    # 把檔案傳給使用者下載或顯示；履歷有個資，只准這個人自己的瀏覽器暫存（private）
+    response = send_file(image, mimetype="image/png", max_age=3600)
+    response.cache_control.public = False
+    response.cache_control.private = True
+    return response
 
 
 # ┌ 學生上傳履歷直接顯示
