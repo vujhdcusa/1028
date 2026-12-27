@@ -63,26 +63,158 @@
   </div>
 </section>
 {% elif user.role == "staff" %}
-<section class="work-shell work-shell--wide" data-work-role="staff" data-work-queue>
-  <header class="work-heading" data-tour="你的工作台：標題下面寫今天有幾件要處理，點一行直接去處理。" data-tour-order="1">
-    <div><h1>{{ title }}</h1></div>
+{# 這一段的說明句都加 data-no-tip：全站有一段程式會把成句的說明收進「?」，這裡的一行字和空資料說明要直接看得到。 #}
+{# 12-28 首頁定案第二版：主任、科助各自照順序排（先要處理或要注意的，再統計，最下面其餘入口）。
+   只用路由已經傳進來的 staff_is_chief、staff_attention、staff_todos、data、today。
+   主任每一項都能開，連結直接列，不再多問一次選單；科助的項目主任可以關，照左邊選單同一份判斷（選單沒有的就不放，不然會點到打不開的頁）。 #}
+{% set home = namespace(nav={}, review=0, credit=0) %}
+{% if staff_is_chief %}
+{% for _label in ["年級總覽", "達成率與預警", "學期回顧", "轉學生", "轉科案件", "導師班級", "科助權限", "導師權限", "發布公告", "操作紀錄"] %}{% set _ = home.nav.update({_label: true}) %}{% endfor %}
+{% else %}
+{% for _group, _icon, _rows in staff_nav_groups(user) %}{% for _label, _href, _item_icon in _rows %}{% set _ = home.nav.update({_label: _href}) %}{% endfor %}{% endfor %}
+{% endif %}
+{% for _label, _count, _href, _hint in staff_todos %}
+  {% if _label.startswith("轉科案件") %}{% set home.review = _count %}{% elif _label.startswith("轉學抵免") %}{% set home.credit = _count %}{% endif %}
+{% endfor %}
+{% set nav = home.nav %}
+{% set chart_rows = (data.rows|selectattr("students")|rejectattr("label", "equalto", "延畢")|list) if data else [] %}
+{% set chart_ready = (chart_rows and data.total.students) if data else false %}
+<section class="work-shell work-shell--wide" data-work-role="staff" data-work-queue data-role-home="{{ 'chief' if staff_is_chief else 'assistant' }}">
+  <style>
+    [data-role-home] .role-home__lead { margin: 0; overflow-wrap: anywhere; }
+    [data-role-home] .role-home__block > h2 { margin: 0 0 .75rem; font-size: var(--fs-md); overflow-wrap: anywhere; }
+    [data-role-home] .role-home__block > p { margin: .5rem 0 0; overflow-wrap: anywhere; }
+    [data-role-home] .role-home__block .work-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
+    [data-role-home] .role-home__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; }
+    [data-role-home] .role-home__go { white-space: normal; text-align: left; height: auto; min-height: 44px; max-width: 100%; }
+    html[data-staff-ui] [data-role-home] .role-home__chart .mchart { border: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    [data-role-home] .role-home__chart #mchart-title { display: none; }
+    [data-role-home] .role-home__links { margin-top: 1.25rem; }
+    [data-role-home] .role-home__links dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .25rem 1rem; margin: 0; }
+    [data-role-home] .role-home__links dt { color: var(--muted); min-height: 44px; display: flex; align-items: center; white-space: nowrap; }
+    [data-role-home] .role-home__links dd, [data-role-home] .role-home__row { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; }
+    [data-role-home] .role-home__links a { display: inline-flex; align-items: center; min-height: 44px; }
+    @media (max-width: 640px) {
+      [data-role-home] .role-home__pair { grid-template-columns: minmax(0, 1fr); }
+      [data-role-home] .role-home__block .work-metrics { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+  <header class="work-heading" data-tour="你的工作台：照順序往下看，點一塊直接去處理。" data-tour-order="1">
+    <div><h1>{{ title }}</h1>
+      <p class="role-home__lead" data-role-lead data-no-tip>{% if staff_is_chief %}主任：看全科學生，誰要注意、寫得如何、升學結果{% else %}科助：辦科務，轉學轉科、催放榜、下載名冊{% endif %}</p></div>
   </header>
-  {% include "partials/today_todo.html" %}
-  {# 12-01 使用者：工作台也要有統計圖。和「達成率與預警」頁同一組（按年級），資料由路由給；沒有權限的人 data 是空的 #}
-  {% if data %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-meeting.css') }}">
-  {% include "partials/meeting_charts.html" %}
-  {% endif %}
-  {# 主任端走查 2026-11-26：先放「等你處理」與「要留意的學生」數字，每張卡直接連到處理的地方 #}
-  {# 12-02 走查第 31 項：待辦件數上面「今天有 N 件」已經一行一行列了，這裡不再重列，只放「要留意的學生」（不算待辦） #}
-  {% if staff_attention %}
-  <div class="work-metrics staff-todo" id="today-more" data-staff-todos>
-    {% for label, count, href, hint in staff_attention %}
-    <a class="work-metric work-metric--link" href="{{ href }}" data-staff-attention><span>{{ label }}的學生</span><strong>{{ count }}</strong><small>{{ hint }}</small></a>
-    {% endfor %}
+
+  {% if staff_is_chief %}
+  {# 主任第 1 塊：要留意的學生（不算待辦，只是提醒） #}
+  <section class="work-panel role-home__block" data-home-block="attention" aria-labelledby="home-attention-title">
+    <h2 id="home-attention-title">有幾位學生要特別注意？</h2>
+    {% if staff_attention %}
+    <div class="work-metrics staff-todo" id="today-more" data-staff-todos>
+      {% for label, count, href, hint in staff_attention %}
+      <a class="work-metric work-metric--link" href="{{ href }}" data-staff-attention><span>{{ label }}的學生</span><strong>{{ count }}</strong><small>{% if count %}{{ hint }}。看名單{% else %}目前沒有這樣的學生。看名單{% endif %}</small></a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted" data-no-tip>目前算不出人數，請到全年級學生看名單。</p>
+    <p><a class="button button--line button--small role-home__go" href="{{ url_for('staff.chief_students') }}">看全年級學生名單</a></p>
+    {% endif %}
+  </section>
+
+  <div class="role-home__pair">
+    {# 主任第 2 塊：只放連結，數字在點進去那一頁 #}
+    <section class="work-panel role-home__block" data-home-block="writing" aria-labelledby="home-writing-title">
+      <h2 id="home-writing-title">自傳與實習履歷</h2>
+      <a class="button button--line role-home__go" href="{{ url_for('staff.chief_students') }}">看全年級學生，點學生讀自傳與實習履歷</a>
+    </section>
+    {# 主任第 3 塊：只放連結 #}
+    <section class="work-panel role-home__block" data-home-block="admission" aria-labelledby="home-admission-title">
+      <h2 id="home-admission-title">升學放榜</h2>
+      <a class="button button--line role-home__go" href="{{ url_for('admission_result.staff_stats') }}">看升學統計（回報人數、各校錄取）</a>
+    </section>
   </div>
+  {% else %}
+  {# 科助第 1 塊：件數就是路由傳進來的待辦（0 件的路由不列，這裡寫成沒有） #}
+  <section class="work-panel role-home__block" data-home-block="transfer" aria-labelledby="home-transfer-title">
+    <h2 id="home-transfer-title">轉學轉科有新案件嗎？</h2>
+    <div class="work-metrics" data-staff-todos>
+      {% if "轉科案件" in nav %}
+      <a class="work-metric work-metric--link" href="{{ url_for('staff.transfer_reviews') }}" data-home-count="review"><span>轉科案件</span><strong>{{ home.review }} 件</strong><small>{% if home.review %}等你核對，點進去處理{% else %}目前沒有等你核對的轉科案件{% endif %}</small></a>
+      {% else %}
+      <div class="work-metric" data-home-count="review"><span>轉科案件</span><small>這一項沒有開給你，要看請找主任。</small></div>
+      {% endif %}
+      <a class="work-metric work-metric--link" href="{{ url_for('staff.transfer_students', status='pending') }}" data-home-count="credit"><span>轉學抵免待確認</span><strong>{{ home.credit }} 件</strong><small>{% if home.credit %}核對學生填的抵免進度{% else %}目前沒有等你確認的轉學抵免{% endif %}</small></a>
+    </div>
+  </section>
+
+  {# 科助第 2 塊：只放連結，數字與名單在升學統計那一頁 #}
+  <section class="work-panel role-home__block" data-home-block="admission" aria-labelledby="home-admission-title">
+    <h2 id="home-admission-title">放榜回報與升學名冊</h2>
+    {% if "升學統計" in nav %}
+    <a class="button button--line role-home__go" href="{{ url_for('admission_result.staff_stats') }}">進去看：幾人已回報、誰還沒、下載升學名冊</a>
+    {% else %}
+    <p class="muted" data-no-tip>這一項沒有開給你，要看放榜回報請找主任。</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {# 統計圖：和「達成率與預警」頁同一組（按年級），圖的程式不動；這裡只加標題與一行說明 #}
+  <section class="work-panel role-home__block role-home__chart" data-home-block="chart" aria-labelledby="home-chart-title">
+    <h2 id="home-chart-title">各年級預警與證照取得人數</h2>
+    {% if chart_ready %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-meeting.css') }}">
+    {% include "partials/meeting_charts.html" %}
+    <p class="small muted" data-chart-note data-no-tip>格子裡是幾人／全年級幾人；顏色越深人越多</p>
+    {% elif data %}
+    <p class="muted" data-no-tip>目前還沒有學生資料，等有學生之後這裡會出現統計圖。</p>
+    {% else %}
+    <p class="muted" data-no-tip>統計圖沒有開給你，要看請找主任。</p>
+    {% endif %}
+  </section>
+
+  {% if staff_is_chief %}
+  {# 主任：「今天有幾件要你處理」從最上面搬到四塊下面（只改順序） #}
+  {% include "partials/today_todo.html" %}
   {% endif %}
   {% include "partials/announcement_home.html" %}
+
+  {# 最下面：其餘入口。左邊選單沒有的（沒有權限）這裡也不放 #}
+  <nav class="work-panel role-home__links" data-home-links aria-label="其他入口">
+    {% if staff_is_chief %}
+    <dl>
+      <dt>學生</dt>
+      <dd data-home-group="students">
+        {% if "年級總覽" in nav %}<a href="{{ url_for('main.grade_overview') }}">年級總覽</a>{% endif %}
+        {% if "達成率與預警" in nav %}<a href="{{ url_for('staff.meeting_data') }}">達成率與預警</a>{% endif %}
+        {% if "學期回顧" in nav %}<a href="{{ url_for('term_review.chief_page') }}">學期回顧</a>{% endif %}
+      </dd>
+      <dt>異動</dt>
+      <dd data-home-group="changes">
+        {% if "轉學生" in nav %}<a href="{{ url_for('staff.transfer_students') }}">轉學生</a>{% endif %}
+        {% if "轉科案件" in nav %}<a href="{{ url_for('staff.transfer_reviews') }}">轉科案件</a>{% endif %}
+      </dd>
+      <dt>科務</dt>
+      <dd data-home-group="office">
+        {% if "導師班級" in nav %}<a href="{{ url_for('staff.classes') }}">導師班級</a>{% endif %}
+        {% if "科助權限" in nav %}<a href="{{ url_for('staff.assistant_permission_page') }}">科助權限</a>{% endif %}
+        {% if "導師權限" in nav %}<a href="{{ url_for('staff.teacher_permission_page') }}">導師權限</a>{% endif %}
+        {% if "發布公告" in nav %}<a href="{{ url_for('announcement.staff_list') }}">發布公告</a>{% endif %}
+        {% if "操作紀錄" in nav %}<a href="{{ url_for('main.staff_activity') }}">操作紀錄</a>{% endif %}
+      </dd>
+    </dl>
+    {% else %}
+    <div class="role-home__row" data-home-group="assistant">
+      {% if "全年級學生" in nav %}<a href="{{ url_for('staff.chief_students') }}">全年級學生（看不到自傳與履歷）</a>{% endif %}
+      {% if "年級總覽" in nav %}<a href="{{ url_for('main.grade_overview') }}">年級總覽</a>{% endif %}
+      {% if "達成率與預警" in nav %}<a href="{{ url_for('staff.meeting_data') }}">達成率與預警</a>{% endif %}
+      {% if "轉學生" in nav %}<a href="{{ url_for('staff.transfer_students') }}">轉學生</a>{% endif %}
+      {% if "轉科案件" in nav %}<a href="{{ url_for('staff.transfer_reviews') }}">轉科案件</a>{% endif %}
+      {% if "發布公告" in nav %}<a href="{{ url_for('announcement.staff_list') }}">發布公告</a>{% endif %}
+      {% if "表單管理" in nav %}<a href="{{ url_for('forms.staff_forms') }}">表單管理</a>{% endif %}
+      {% if "操作紀錄" in nav %}<a href="{{ url_for('main.staff_activity') }}">操作紀錄</a>{% endif %}
+      {% if "行事曆" in nav %}<a href="{{ url_for('calendar.page') }}">行事曆</a>{% endif %}
+    </div>
+    {% endif %}
+  </nav>
 </section>
 {% else %}
 <section class="work-shell"><div class="surface"><h1>{{ title }}</h1><p class="muted">目前沒有可顯示的工作內容。</p></div></section>

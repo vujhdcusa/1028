@@ -122,8 +122,13 @@ def test_chief_dashboard_has_no_certificate_todo_or_list(app):
     for username in ("staff", "assistant"):
         html = page(client_for(app, username), "/staff/dashboard")
         assert 'id="staff-certificates"' not in html and "data-admission-deadline" not in html
-        assert "待核准" not in re.search(r"<section[^>]*data-today.*?</section>", html, re.S).group()
-        assert "今天沒有要處理的事" in html  # 資料庫裡那張待核准的舊獎狀不算待辦
+        # 12-28 首頁定案第二版：科助的件數改放第一塊「轉學轉科有新案件嗎？」，沒有「今天」那一行；主任照舊
+        main = html.split("<main", 1)[1].split("</main>", 1)[0]
+        assert "待核准" not in main  # 資料庫裡那張待核准的舊獎狀不算待辦
+        if username == "staff":
+            assert "今天沒有要處理的事" in main
+        else:
+            assert "data-today" not in main and main.count("<strong>0 件</strong>") == 2
 
 
 def test_staff_help_has_no_certificate_questions_and_every_link_resolves(app):

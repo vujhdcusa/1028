@@ -6,7 +6,7 @@
    ・這是片段：改這裡會影響所有引用它的畫面；要多顯示一項資料，要先在引用它的畫面對應的程式把資料傳進來
    ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {# 12-01 使用者：管理員這邊也要有統計圖，而且不要每一處都是圓餅。這裡用三種圖：
-   帳號組成＝一條堆疊長條；各年級學生＝直條圖；近 14 天登入與上傳＝折線圖。下面一句判斷跟著數字變。
+   帳號組成＝一句話（12-28 由堆疊長條改）；各年級學生＝直條圖；近 14 天登入與上傳＝折線圖。下面一句判斷跟著數字變。
    資料由路由 _admin_chart() 給（帳號、學生資料、操作紀錄、上傳檔的筆數），這裡只負責畫。純 SVG／HTML。 #}
 {% if admin_chart and admin_chart.total %}
 {% set c = admin_chart %}
@@ -17,13 +17,10 @@
 {% set step = 280 / ((days|length - 1) or 1) %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-chart.css') }}">
 <section class="ov-block achart" data-admin-chart aria-labelledby="achart-title">
-  <h2 id="achart-title">系統一眼看</h2>
+  <h2 id="achart-title">系統有人在用嗎？各年級有多少學生？</h2>
 
-  <div class="achart__stack" role="img" aria-label="帳號組成：{% for key, label, n in parts %}{{ label }} {{ n }} 個{% if not loop.last %}、{% endif %}{% endfor %}">
-    <p class="achart__head"><b>{{ c.total }}</b> 個帳號</p>
-    <div class="achart__stackbar">{% for key, label, n in parts %}{% if n %}<i class="achart__seg achart__seg--{{ key }}" style="flex-grow: {{ n }}" title="{{ label }} {{ n }} 個"></i>{% endif %}{% endfor %}</div>
-    <ul class="achart__legend">{% for key, label, n in parts %}<li><i class="achart__dot achart__dot--{{ key }}" aria-hidden="true"></i>{{ label }} <b>{{ n }}</b></li>{% endfor %}</ul>
-  </div>
+  {# 12-28 使用者決定：帳號組成原本是一條堆疊橫條，改成一句話（四個數字用一句話就講完，橫條看不出比例以外的事） #}
+  <p class="achart__head" data-account-sentence>共 <b>{{ c.total }}</b> 個帳號：{% for key, label, n in parts %}{{ label }} <b>{{ n }}</b>{% if not loop.last %}、{% endif %}{% endfor %}</p>
 
   <div class="achart__grid">
     <figure class="achart__fig">

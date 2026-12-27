@@ -17,7 +17,7 @@
 {% block navigation %}{{ masthead(user, "全年級學生") }}{% endblock %}
 {% block content %}
 <section class="work-shell" data-work-role="staff">
-  <header class="work-heading" data-tour="查每位學生的證照、成績、缺曠與獎懲（唯讀）。" data-tour-order="1"><div><h1>全年級學生</h1><p>科主任與科助可以查看全年級學生的證照、成績（含不及格與需重修）、缺曠合計、獎懲、畢業狀況與自傳（唯讀；科助的權限主任可以關掉）。每次打開學生的詳細頁都會留下操作紀錄；缺曠只存合計、不送外部 AI。</p></div>
+  <header class="work-heading" data-tour="查每位學生的證照、成績、缺曠與獎懲（唯讀）。" data-tour-order="1"><div><h1>全年級學生</h1><p>科主任與科助可以查看全年級學生的證照、成績（含不及格與需重修）、缺曠合計、獎懲與畢業狀況，只能看、不能改（科助的權限主任可以關掉）。自傳與實習履歷只有科主任、副主任看得到{% if can_see_private %}，按每列的「看自傳與履歷」{% endif %}。每次打開學生的詳細頁都會留下操作紀錄；缺曠只存合計、不送外部 AI。</p></div>
   </header>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-meeting.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/staff-lists.css') }}">
@@ -60,12 +60,14 @@
     <p class="small muted list-count" data-student-count>共 {{ match_count }} 位{% if paged.pages > 1 %}，第 {{ paged.start }}–{{ paged.start + rows|length - 1 }} 位{% endif %}{% if deferred_hidden %}<span data-deferred-hidden>（不含延畢生 {{ deferred_hidden }} 位，班級選「延畢生」查看）</span>{% endif %}<span class="list-count__sort">・有缺口、資料待確認的排前面</span></p>
     {% if rows %}<div class="table-wrap" data-no-stack>
       <table class="data-table list-table">
-        <thead><tr><th class="col-more">學號</th><th>姓名</th><th>班級</th><th class="col-more">年級</th><th>畢業狀態</th><th class="col-more">缺口</th><th class="col-more">目標校系</th><th class="col-more">自傳狀態</th><th class="col-more">已確認證照</th><th class="col-more">不及格／需重修</th><th class="col-more">懲處</th><th class="col-more">轉學生</th></tr></thead>
+        <thead><tr><th class="col-more">學號</th><th>姓名</th>{% if can_see_private %}<th data-private-col>自傳與履歷</th>{% endif %}<th>班級</th><th class="col-more">年級</th><th>畢業狀態</th><th class="col-more">缺口</th><th class="col-more">目標校系</th><th class="col-more">自傳狀態</th><th class="col-more">已確認證照</th><th class="col-more">不及格／需重修</th><th class="col-more">懲處</th><th class="col-more">轉學生</th></tr></thead>
         <tbody>
           {% for row in rows %}
           <tr data-list-row>
             <td class="mono col-more">{{ row.profile.student_no }}</td>
             <td class="list-table__name"><a href="{{ url_for('staff.chief_student_detail', student_id=row.student.id) }}">{{ row.student.display_name }}</a></td>
+            {# 12-28 主任要能看全年級的自傳與實習履歷：連到既有的學生資料頁「自傳」那一段（實習履歷在它下面）；科助沒有這一欄 #}
+            {% if can_see_private %}<td class="list-table__private"><a href="{{ url_for('staff.chief_student_detail', student_id=row.student.id) }}#autobiography" data-private-link>看自傳與履歷</a></td>{% endif %}
             <td class="list-table__class">{% if row.profile.deferred_graduation %}<span class="tag tag--warn" data-deferred>延畢</span>{% if row.profile.class_name %} {{ row.profile.class_name }}{% endif %}{% else %}{{ row.profile.class_name or "—" }}{% endif %}</td><td class="col-more">{{ row.grade_label }}</td>
             <td class="list-table__status"><span class="tag {{ {'ok': 'tag--ok', 'gap': 'tag--danger', 'check': 'tag--warn', 'progress': 'tag--info'}[row.status_key] }}">{{ row.status_label }}</span></td>
             <td class="small cell-wide col-more">{{ row.gaps|join("、") or "—" }}</td>
@@ -86,5 +88,6 @@
     {% else %}{{ empty_state("還沒有學生資料", "管理員匯入學生名單後就會出現在這裡。") }}{% endif %}{% endif %}
   </section>
 </section>
+<style>.list-table__private { white-space: nowrap; }</style>
 <script src="{{ url_for('static', filename='js/list-toolbar.js') }}" defer></script>
 {% endblock %}

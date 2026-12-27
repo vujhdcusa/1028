@@ -15,7 +15,7 @@
       <p>畢業班每一位都要回報（不升學的填畢業後的去向）；其他年級只算有排志願序或已經回報過的。標「學生自己回報」的還沒有人核對；點學生姓名可以核對並修改。</p>
       {% if years %}<nav class="seg" aria-label="換一屆看">{% for y in years %}<a class="button button--small{% if y != year %} button--quiet{% endif %}" href="{{ url_for('admission_result.staff_stats', cohort=y) }}"{% if y == year %} aria-current="page"{% endif %}>{{ y }} 學年度入學</a>{% endfor %}</nav>
       <p class="small muted">已經畢業、帳號停用的學生也留在他那一屆，歷年可以比較。</p>{% endif %}</div>
-    {% if s.total %}<a class="button button--quiet" href="{{ export }}">下載名單（CSV）</a>{% endif %}
+    {% if s.total %}<a class="button button--quiet" href="{{ export }}">下載升學名冊</a>{% endif %}
   </header>
   {% if not s.total %}<p class="muted">這一屆還沒有學生排志願序或回報放榜結果。</p>{% else %}
   <section class="work-panel"><h2>整體</h2>

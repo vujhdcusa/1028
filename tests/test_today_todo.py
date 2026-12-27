@@ -18,6 +18,13 @@ def block(html):
     return found.group()
 
 
+def home_block(html, name):
+    """12-28 首頁定案：科辦首頁的一塊（data-home-block）。"""
+    found = re.search(r'<section[^>]*data-home-block="%s".*?</section>' % name, html, re.S)
+    assert found, f"首頁沒有 {name} 這一塊"
+    return found.group()
+
+
 def lines(html):
     """[(連結, 文字)]"""
     return [(href, re.sub(r"<[^>]+>|\s+|→", "", body))
@@ -106,9 +113,12 @@ def test_assistant_gets_only_own_todos(tmp_path):
 
     html = client_for(app, "assistant").get("/staff/dashboard").get_data(as_text=True)
 
-    assert "今天有 1 件要你處理" in block(html)
-    assert lines(html) == [("/staff/transfer-students?status=pending", "1件轉學抵免待確認")]
-    assert "自傳" not in block(html) and "備審" not in block(html)
+    # 12-28 首頁定案第二版：科助的待辦件數改放第一塊「轉學轉科有新案件嗎？」，不再另外列「今天有幾件」那一行
+    first = home_block(html, "transfer")
+    assert "data-today" not in html
+    assert re.search(r'href="/staff/transfer-students\?status=pending"[^>]*data-home-count="credit".*?<strong>1 件</strong>', first, re.S)
+    assert "自傳" not in first and "備審" not in first
+    assert html.split("<main", 1)[1].count("轉學抵免待確認") == 1  # 同一件事工作台只出現一次
 
 
 def test_assistant_with_nothing_to_do(tmp_path):
@@ -116,5 +126,7 @@ def test_assistant_with_nothing_to_do(tmp_path):
 
     html = client_for(app, "assistant").get("/staff/dashboard").get_data(as_text=True)
 
-    assert "今天沒有要處理的事" in block(html)
-    assert lines(html) == []
+    # 12-28：沒有案件時第一塊寫 0 件與一句白話，不留空白
+    first = home_block(html, "transfer")
+    assert "<strong>0 件</strong>" in first
+    assert "目前沒有等你確認的轉學抵免" in first and "目前沒有等你核對的轉科案件" in first
