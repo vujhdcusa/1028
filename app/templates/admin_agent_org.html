@@ -61,6 +61,32 @@
 
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
 
+  <section class="work-panel org-guide" id="org-guide" aria-labelledby="org-guide-title" data-org-guide data-step="{{ guide.step }}">
+    <h2 id="org-guide-title">查一所學校：四步做完</h2>
+    <ol class="org-guide__steps">
+      {% for number, title, sub in (("①", "查一所學校", "填校名、選管道"), ("②", "等它查完", "大約幾分鐘"), ("③", "核對、整所核准", "你按了才算數"), ("④", "學生看得到", "選志願時查得到")) %}
+      <li class="org-guide__step{% if loop.index < guide.step %} is-done{% elif loop.index == guide.step %} is-now{% endif %}"{% if loop.index == guide.step %} aria-current="step"{% endif %}>
+        <span class="org-guide__num">{{ number }}{% if loop.index < guide.step %} 完成{% elif loop.index == guide.step %} 現在{% endif %}</span>
+        <strong>{{ title }}</strong><span class="org-guide__sub">{{ sub }}</span>
+      </li>{% endfor %}
+    </ol>
+    <div class="org-guide__next">
+      {% if guide.step == 1 %}
+      <p><b>下一步</b>　在下面「查一所學校」填校名、選招生管道，按「查這一所」。{% if guide.empty %}上次查「{{ guide.school }}」沒有查到校系，可以換一個管道再查。{% endif %}</p>
+      <a class="button" href="#org-common">去填校名</a>
+      {% elif guide.step == 2 %}
+      <p><b>正在查「{{ guide.school }}」的{{ guide.label }}</b>　查完這裡會自動換成下一步，不用重新整理。</p>
+      <a class="button button--line" href="#org-progress">看它做到哪裡</a>
+      {% elif guide.step == 3 %}
+      <p><b>下一步</b>　「{{ guide.school }}」查到 {{ guide.waiting }} 個校系，現在學生還看不到。打開來對一下配分，沒問題就按「整所核准」。</p>
+      <a class="button" href="{{ guide.link }}">去核對「{{ guide.school }}」</a>
+      {% else %}
+      <p><b>做完了</b>　「{{ guide.school }}」的 {{ guide.ready }} 個校系已經核准，學生選志願時查得到。要查下一所，在下面再填一次校名。</p>
+      <a class="button button--line" href="{{ guide.link }}">看核准後的校系</a>
+      {% endif %}
+    </div>
+  </section>
+
   <section class="work-panel org-quick" aria-labelledby="org-common">
     <h2 id="org-common">你最常做的事</h2>
     <div class="org-task">

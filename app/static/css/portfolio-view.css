@@ -1522,7 +1522,11 @@ body:has(.teacher-portfolio-shell) main#main-content { max-width: none; }
   color: var(--ink);
   text-decoration: none;
 }
-.teacher-portfolio-outline a small { color: var(--muted); white-space: nowrap; }
+.teacher-portfolio-outline a { align-items: baseline; }
+.teacher-portfolio-outline a span { min-width: 0; }
+.teacher-portfolio-outline a small { color: var(--muted); white-space: nowrap; font-size: .8rem; }
+/* 目錄頁：虛線後面要有頁碼（2026-12-27 補回；之前只剩虛線） */
+.pv-toc__page { flex: 0 0 auto; min-width: 1.6em; text-align: end; }
 .teacher-portfolio-outline a:hover,
 .teacher-portfolio-outline a[aria-current="location"] { background: var(--accent-soft); }
 .teacher-portfolio-outline a[aria-current="location"] { box-shadow: inset 3px 0 var(--accent); }

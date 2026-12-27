@@ -127,6 +127,7 @@
         show(data);
         if (data.running) { window.setTimeout(poll, 3000); return; }
         root.removeAttribute("data-running");
+        if (root.querySelector('[data-org-guide][data-step="2"]')) { window.location.hash = "org-guide"; window.location.reload(); return; }  // 查完：帶路換到下一步
         const stop = root.querySelector("[data-org-stop]");
         if (stop) stop.remove();
         root.querySelectorAll("[data-org-run]").forEach((button) => { button.disabled = false; });

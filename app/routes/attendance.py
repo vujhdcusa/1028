@@ -214,6 +214,7 @@ def confirm():
                 summary = AttendanceSummary(student_id=user.id, school_year=year, semester=semester)
                 db.session.add(summary)
             summary.totals = service.merged_totals(summary.totals, row)
+            summary.source = "student"
         audit_service.record(user, "attendance.import", "attendance_summary")
         # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()

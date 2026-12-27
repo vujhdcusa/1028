@@ -24,3 +24,9 @@ class AttendanceSummary(db.Model):
     semester = db.Column(db.Integer, nullable=False)
     # 缺曠合計
     totals = db.Column(db.JSON, nullable=False)
+    # 誰匯入的（2026-12-27）：student＝學生自己匯入（數字可以自己改，沒有和學校核對）、staff＝科辦整批匯入；舊資料是空的，當成學生自己匯入
+    source = db.Column(db.String(10), nullable=True)
+
+    @property
+    def source_label(self):
+        return "科辦匯入" if self.source == "staff" else "學生自己匯入，未經學校核對"

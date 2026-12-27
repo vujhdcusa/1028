@@ -445,3 +445,27 @@ def test_channel_agent_reports_only_while_dispatched(app, monkeypatch):
     assert "day" not in channels.REPORT and "查了 1 所學校" in text
     channels._say("day", "沒人聽也不會壞")
     del agent_dispatch._live[:]
+
+
+def test_guide_tells_the_next_step_after_checking_one_school(app):
+    """查一所學校的四步帶路：查到候選 → 第 3 步去核對那一所；整所核准 → 第 4 步；不是只查一所 → 第 1 步。"""
+    from app.models import AdmissionProgram
+    key = CHANNELS["day"]["skill"]
+    shown = {"running": False, "year": 115, "items": [{"key": key, "condition": {"schools": ["合成科技大學"]}}]}
+    with app.test_request_context():
+        assert agent_dispatch.guide(None)["step"] == 1
+        assert agent_dispatch.guide({**shown, "items": shown["items"] * 2})["step"] == 1
+        assert agent_dispatch.guide({**shown, "running": True})["step"] == 2
+        empty = agent_dispatch.guide(shown)
+        assert (empty["step"], empty["empty"]) == (1, True)
+        rows = [AdmissionProgram(program_code=f"G{n}", admission_year=115, school_name="合成科技大學", department_name=f"合成系{n}",
+                                 admission_category="二技日間部申請入學", status="candidate") for n in range(3)]
+        db.session.add_all(rows)
+        db.session.commit()
+        third = agent_dispatch.guide(shown)
+        assert (third["step"], third["waiting"]) == (3, 3) and "q=" in third["link"] and "channel=day" in third["link"]
+        for row in rows:
+            row.status = "published"
+        db.session.commit()
+        done = agent_dispatch.guide(shown)
+        assert (done["step"], done["ready"], done["waiting"]) == (4, 3, 0)

@@ -313,6 +313,25 @@ def view(task):
 
 
 # 功能 A-07｜共用程式
+def guide(shown):
+    """「查一所學校」的四步帶路：現在在第幾步、下一步按哪裡。shown 是 view() 的結果；不是只查一所時回第一步。"""
+    start = {"step": 1, "school": "", "label": "", "waiting": 0, "ready": 0, "link": ""}
+    items = (shown or {}).get("items") or []
+    schools = ((items[0].get("condition") or {}).get("schools") or []) if len(items) == 1 else []
+    channel = AGENTS[items[0]["key"]].get("channel") if items else None
+    if len(schools) != 1 or not channel:
+        return start
+    school, year = schools[0], (items[0].get("condition") or {}).get("year") or shown.get("year")
+    rows = [row for row in AdmissionProgram.query.filter_by(school_name=school, admission_year=year)
+            if forms_agent.channel_of(row) == channel]
+    waiting, ready = (sum(1 for row in rows if row.status == status) for status in ("candidate", "published"))
+    link = url_for("admin.programs", year=year, channel=channel, q=school) if has_request_context() else ""
+    step = 2 if shown["running"] else 3 if waiting else 4 if ready else 1
+    return {"step": step, "school": school, "label": AGENTS[items[0]["key"]]["label"], "waiting": waiting, "ready": ready,
+            "link": link, "empty": not shown["running"] and not rows}
+
+
+# 功能 A-07｜共用程式
 def summary(items, started_at=None, finished_at=None):
     """這一批派工的總結：幾個查完、幾個沒查成、花多久、哪幾個要你看。只整理已經記下來的結果，不另外查。"""
     count = {state: sum(1 for item in items if item["state"] == state) for state in (DONE, FAILED, SKIPPED)}
