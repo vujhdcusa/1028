@@ -134,6 +134,30 @@ def test_admin_dashboard_cards_link_to_handling_pages():
     assert "雲端儲存未連線" not in page
 
 
+def test_cards_use_plain_words_not_jargon():
+    """12-28 走查：卡片上的字不出現英文術語（AI 兩個字可以留）；數字常常很大的兩張卡各有一句白話說明。"""
+    import re
+    _, page = admin_page(todo_app())
+    block = page.split("今天有什麼要處理？</h2>", 1)[1].split("<section", 1)[0]
+    words = re.sub(r"<[^>]+>", " ", block)
+    assert set(re.findall(r"[A-Za-z]{2,}", words)) <= {"AI"}, re.findall(r"[A-Za-z]{2,}", words)
+    assert "近 7 天文字辨識失敗" in block and "簡章有更新，還沒整理" in block
+    for key, said in (("candidate-programs", "沒核准的，學生和老師都查不到這個校系"),
+                      ("pending-mapping", "一條算一筆")):
+        card = block.split(f'data-admin-todo="{key}"', 1)[1].split("</a>", 1)[0]
+        assert "data-todo-why" in card and said in card
+    assert block.count("data-todo-why") == 2      # 其他卡不加長
+
+
+def test_big_number_card_keeps_title_readable():
+    """數字到四位數時：卡片可以換行、標題區至少留 7 個字寬、白話說明自己佔一整列，不會擠成一個字一行。"""
+    text = open("app/templates/admin_dashboard.html", encoding="utf-8").read()
+    assert ".ov-card--todo { flex-wrap: wrap;" in text
+    assert ".ov-card__body { display: grid; gap: .2rem; min-width: 0; flex: 1 1 7rem; }" in text
+    assert ".ov-card__why { flex: 1 0 100%;" in text
+    assert ".ov-card__num { flex: none;" in text
+
+
 def test_agent_page_marks_failed_source_red():
     client, _ = admin_page(todo_app())
     page = client.get("/admin/agent").get_data(as_text=True)

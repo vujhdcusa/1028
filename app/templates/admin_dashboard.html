@@ -49,7 +49,7 @@
       </section>
       <section>
         <h3>3. 很少用（系統維護人員才需要）</h3>
-        <p>側欄「課程與升學」「系統設定」裡的二技升學校系、升學學校與地圖、升學管道與簡章 Agent、AI、OCR、檔案存放、Google 登入、安全檢查、功能開關，系統已經預設好，平常不用動；出問題或換學年時再看。</p>
+        <p>側欄「課程與升學」「系統設定」裡的二技升學校系、升學學校與地圖、「升學管道與簡章 Agent」（系統自動整理簡章）、AI 設定、「OCR 辨識設定」（讀出上傳檔案上的文字）、檔案存放、Google 登入、安全檢查、功能開關，系統已經預設好，平常不用動；出問題或換學年時再看。</p>
       </section>
     </div>
     <p class="ov-guide__tip">每一頁右上角頭像選單都有「看這頁的導覽」，會一步一步說明那一頁怎麼用。</p>
@@ -68,6 +68,7 @@
         <strong class="ov-card__num">{{ todo.count }}</strong>
         <span class="ov-card__body"><b>{{ todo.label }}</b><small>{{ todo.hint }}</small></span>
         <span class="ov-card__go" aria-hidden="true">去處理 →</span>
+        {% if todo.why %}<small class="ov-card__why" data-todo-why>{{ todo.why }}</small>{% endif %}
       </a>
       {% endfor %}
     </div>
@@ -143,7 +144,7 @@
   .ov-card__num { flex: none; min-width: 3ch; text-align: center; font-size: 2.4rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
   /* 12-28：卡片窄的時候（例如視窗寬 1203），標題被數字和「去處理」擠到一個字一行。
      標題區至少留 7 個字寬，放不下就讓「去處理」掉到下一行靠右，標題不再直排。 */
-  .ov-card--todo { flex-wrap: wrap; row-gap: .4rem; }
+  .ov-card--todo { flex-wrap: wrap; row-gap: .4rem; align-content: flex-start; }
   .ov-card__body { display: grid; gap: .2rem; min-width: 0; flex: 1 1 7rem; }
   .ov-role { margin: 0 0 .25rem; font-weight: 700; }
   /* 統計圖的標題和其他三塊一樣大（圖本身不動） */
@@ -154,6 +155,8 @@
   .ov-card--todo { border: 2px solid var(--warn); }
   .ov-card--todo .ov-card__num { color: var(--warn); }
   .ov-card__go { margin-left: auto; flex: none; font-weight: 700; white-space: nowrap; }
+  /* 12-28：數字很大的卡多一句白話（這個數字在算什麼、為什麼這麼多、不處理會怎樣），獨立佔卡片最下面一整列，不和大數字搶寬度 */
+  .ov-card__why { flex: 1 0 100%; padding-top: .5rem; border-top: 1px solid var(--ov-line); color: var(--muted); line-height: 1.6; font-size: .875rem; }
   .ov-card--calm { color: var(--muted); }
   .ov-fold { margin-top: .75rem; border: 1px solid var(--ov-line); border-radius: var(--ov-r); background: var(--ov-glass); }
   .ov-fold__head { margin: 0; padding: .7rem 1rem .4rem; color: var(--muted); font-weight: 700; }

@@ -41,27 +41,41 @@
   [data-page="teacher-roster"] .teacher-roster-table td.cell-action .button { padding-left: .5rem; padding-right: .5rem; min-width: 44px; }
 }
 /* 12-28 自傳進度看板：五欄由左到右，點一欄名單只留那個狀態（用單選鈕＋樣式做，不加程式） */
-[data-page="teacher-roster"] .bio-board__lead { margin: .25rem 0 .5rem; }
+[data-page="teacher-roster"] .bio-board__lead { margin: .25rem 0 .4rem; font-size: .875rem; line-height: 1.5; }
 [data-page="teacher-roster"] .bio-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; margin: 0 0 .5rem; }
-[data-page="teacher-roster"] .bio-board__col { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .15rem; min-width: 0; min-height: 44px; padding: .6rem .15rem; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--sheet); color: var(--ink); text-align: center; }
+[data-page="teacher-roster"] .bio-board__col { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .1rem; min-width: 0; min-height: 44px; padding: .35rem .15rem; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--sheet); color: var(--ink); text-align: center; box-sizing: border-box; }
 [data-page="teacher-roster"] label.bio-board__col { cursor: pointer; }
-[data-page="teacher-roster"] .bio-board__col b { font-size: 1.6rem; line-height: 1.1; }
+[data-page="teacher-roster"] .bio-board__col b { font-size: 1.35rem; line-height: 1.1; }
 [data-page="teacher-roster"] .bio-board__name { font-weight: 700; font-size: .9rem; white-space: nowrap; }
-[data-page="teacher-roster"] .bio-board__hint { font-size: .75rem; line-height: 1.3; color: var(--ink-soft); }
+[data-page="teacher-roster"] .bio-board__hint { font-size: .75rem; line-height: 1.3; color: var(--ink-soft); white-space: nowrap; }
 [data-page="teacher-roster"] .bio-board__col--none { border-style: dashed; }
 [data-page="teacher-roster"] .bio-board__col--none b,
 [data-page="teacher-roster"] .bio-board__col--none .bio-board__name { color: var(--ink-soft); font-weight: 400; }
 [data-page="teacher-roster"] .bio-board__col--todo { border-color: var(--danger); }
 [data-page="teacher-roster"] .bio-board__col--todo b,
 [data-page="teacher-roster"] .bio-board__col--todo .bio-board__hint { color: var(--danger); font-weight: 700; }
-[data-page="teacher-roster"] .bio-board__now { display: none; margin: 0 0 .75rem; }
+[data-page="teacher-roster"] .bio-board__now { display: none; margin: 0 0 .5rem; }
 [data-page="teacher-roster"] .bio-board__now label { min-height: 44px; margin-left: .4rem; cursor: pointer; }
+[data-page="teacher-roster"] .roster-none { margin: .75rem 0 0; padding: .75rem 1rem; border: 1.5px dashed var(--line); border-radius: var(--radius); }
+[data-page="teacher-roster"] .roster-none a { display: inline-flex; align-items: center; min-height: 44px; margin-left: .5rem; font-weight: 700; }
 {% for n in range(5) %}
-[data-page="teacher-roster"] #bio-pick-{{ n }}:checked ~ .bio-board label[for="bio-pick-{{ n }}"] { border-width: 3px; border-color: var(--ink); padding: calc(.6rem - 1.5px) 0; }
+[data-page="teacher-roster"] #bio-pick-{{ n }}:checked ~ .bio-board label[for="bio-pick-{{ n }}"] { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 [data-page="teacher-roster"] #bio-pick-{{ n }}:focus-visible ~ .bio-board label[for="bio-pick-{{ n }}"] { outline: 3px solid var(--accent); outline-offset: 2px; }
 [data-page="teacher-roster"] #bio-pick-{{ n }}:checked ~ .bio-board__now--{{ n }} { display: block; }
 [data-page="teacher-roster"] #bio-pick-{{ n }}:checked ~ .table-wrap tbody tr[data-bio]:not([data-bio="{{ n }}"]) { display: none !important; }
 {% endfor %}
+/* 12-28 走查：1366 寬第一屏要看得到第一位學生。看板每欄排成一行字、缺漏那一句併到狀態篩選同一列、工具列排成一列 */
+[data-page="teacher-roster"] .roster-topline .gap-jump { margin: 0; }
+@media (min-width: 1100px) {
+  [data-page="teacher-roster"] .roster-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
+  [data-page="teacher-roster"] .roster-topline .gap-jump { flex: 1 1 24rem; min-width: 0; }
+  [data-page="teacher-roster"] .bio-board__col { flex-direction: row; align-items: center; justify-content: center; gap: .45rem; padding: .25rem .4rem; }
+  [data-page="teacher-roster"] .teacher-roster-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+  [data-page="teacher-roster"] .teacher-roster-filters { display: flex; flex: 1 1 26rem; align-items: center; gap: .25rem 1rem; min-width: 0; }
+  [data-page="teacher-roster"] .teacher-roster-filters .input--search { flex: 1 1 14rem; max-width: 24rem; min-width: 0; }
+  [data-page="teacher-roster"] .teacher-roster-filters .checkbox-label { flex: 0 0 auto; margin: 0; white-space: nowrap; }
+  [data-page="teacher-roster"] .teacher-roster-actions { display: flex; align-items: center; gap: .25rem 1rem; margin-left: auto; }
+}
 /* 12-28 六類資料缺漏：一列一位學生、一欄一類，只有缺的畫圓點 */
 [data-page="teacher-roster"] .gap-lead { margin: 0 0 .75rem; }
 [data-page="teacher-roster"] .gap-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
@@ -80,10 +94,11 @@
 @media (max-width: 699.98px) {
   [data-page="teacher-roster"] .gap-full { display: none; }
   [data-page="teacher-roster"] .gap-short { display: inline; }
-  [data-page="teacher-roster"] .bio-board__name { font-size: .8rem; }
+  [data-page="teacher-roster"] .bio-board__name { font-size: .8rem; line-height: 1.25; }
+  [data-page="teacher-roster"] .bio-board__pre { display: block; font-weight: 400; }
   [data-page="teacher-roster"] .bio-board { gap: .25rem; }
   [data-page="teacher-roster"] .bio-board__col { padding-left: 0; padding-right: 0; }
-  [data-page="teacher-roster"] .bio-board__hint { font-size: .68rem; white-space: nowrap; }
+  [data-page="teacher-roster"] .bio-board__hint { font-size: .68rem; }
 }
 @media (min-width: 700px) {
   [data-page="teacher-roster"] .gap-table th:first-child { width: 16rem; }
@@ -101,9 +116,10 @@
   {# 固定外框：狀態篩選＋件數（2026-11-24 第 6 項）。「待確認」＝有備審資料等導師確認的學生。 #}
   {% set pending_count = class_rows|selectattr("pending")|list|length %}
   {# 12-02 篩選連動：「待確認」0 位時不列（目前選的保留） #}
-  {% if class_rows %}{{ status_filter([("all", "全部學生", class_rows|length, url_for("main.teacher_roster", class_name=selected_class or None))]
+  {% if class_rows %}<div class="roster-topline">{{ status_filter([("all", "全部學生", class_rows|length, url_for("main.teacher_roster", class_name=selected_class or None))]
     + ([("pending", "待確認", pending_count, url_for("main.teacher_roster", class_name=selected_class or None, pending=1))] if pending_count or only_pending else []),
     "pending" if only_pending else "all", "依待確認狀態篩選") }}{% endif %}
+  {# 12-28 走查：下面「六類資料」那一句放進同一個 roster-topline 外框，1100 寬以上和狀態篩選排同一列 #}
   {# 12-28 顧問建議 B、C：只用 class_rows（teacher_export.build_class_overview_rows() 已算好）的自傳狀態與六類筆數，在畫面排序、數人數 #}
   {% set scope_name = selected_class or "你帶的學生" %}
   {% set bio_steps = [("未起稿", "未起稿", "還沒寫"), ("草稿", "草稿", "寫作中"), ("已送審", "已送審", "等你看"), ("導師請修改", "請修改", "等學生改"), ("導師已確認", "已確認", "完成")] %}
@@ -120,7 +136,7 @@
   {# 一類最缺、幾類並列、六類都一樣，各有一種白話說法 #}
   {% if gap.top_labels|length == 6 %}{% set gap_sentence = "六類各有 " ~ gap.top ~ " 人還沒有，沒有哪一類特別缺" %}{% elif gap.top_labels|length > 1 %}{% set gap_sentence = "最缺的是" ~ gap.top_labels|join("、") ~ "，各有 " ~ gap.top ~ " 人還沒有" %}{% else %}{% set gap_sentence = "最缺的是" ~ gap.top_labels|join("") ~ "，" ~ gap.top ~ " 人還沒有" %}{% endif %}
   {% set gap_rows = class_rows|selectattr("missing")|sort(attribute="missing", reverse=true)|list %}
-  {% if class_rows %}<p class="gap-jump" data-gap-jump>{% if gap.top %}六類資料：{{ scope_name }} {{ class_rows|length }} 人中，{{ gap_sentence }}。<a href="#data-gaps" style="display:inline-flex;align-items:center;min-height:44px">看是哪些學生</a>{% else %}六類資料：{{ scope_name }} {{ class_rows|length }} 人六類都有資料了。{% endif %}</p>{% endif %}
+  {% if class_rows %}<p class="gap-jump" data-gap-jump>{% if gap.top %}六類資料：{{ scope_name }} {{ class_rows|length }} 人中，{{ gap_sentence }}。<a href="#data-gaps" style="display:inline-flex;align-items:center;min-height:44px">看是哪些學生</a>{% else %}六類資料：{{ scope_name }} {{ class_rows|length }} 人六類都有資料了。{% endif %}</p></div>{% endif %}
   <section class="work-panel" id="class-roster" data-class-roster data-tour="點一列或「前往」打開學生資料與審核區。" data-tour-order="7">
     <div class="work-panel__head"><div><h2>本班學生</h2><p>各類資料筆數包含草稿與學生已確認資料；空格代表還沒有資料。標「待確認」的學生有備審資料等你確認。目標校系的準備度依已確認資料和簡章配分估算，不是錄取機率；待補是還沒備齊的資料類別。</p></div></div>
     {% if class_rows %}
@@ -128,15 +144,15 @@
     <input class="visually-hidden" type="radio" name="bio-pick" id="bio-pick-all" checked aria-label="自傳進度：看全部學生">
     {% for status, short, hint in bio_steps %}{% set n = class_rows|selectattr("autobiography_status", "equalto", status)|list|length %}{% if n %}
     <input class="visually-hidden" type="radio" name="bio-pick" id="bio-pick-{{ loop.index0 }}" aria-label="名單只留自傳{{ short }}的 {{ n }} 人">{% endif %}{% endfor %}
-    <p class="bio-board__lead" id="bio-board-lead"><b>自傳進度</b>：{{ scope_name }} {{ class_rows|length }} 人，由左到右是從還沒寫到你確認。點一欄，下面名單只留那一欄的學生。這裡只算自傳；備審資料送審的人數看上面的「待審」，學生備審先送、自傳還沒寫時，這裡算「未起稿」。</p>
+    <p class="bio-board__lead" id="bio-board-lead"><b>自傳進度</b>：{{ scope_name }} {{ class_rows|length }} 人，由左到右是從還沒寫到你確認，點一欄名單只留那一欄。這裡只算自傳；備審資料送審的人數看上面的「待審」。</p>
     <div class="bio-board" data-bio-board role="group" aria-labelledby="bio-board-lead">
       {% for status, short, hint in bio_steps %}{% set n = class_rows|selectattr("autobiography_status", "equalto", status)|list|length %}
-      {% if n %}<label class="bio-board__col{% if status == "已送審" %} bio-board__col--todo{% endif %}" for="bio-pick-{{ loop.index0 }}" data-bio-col="{{ status }}" data-bio-count="{{ n }}"><b>{{ n }}</b><span class="bio-board__name">{{ short }}</span><span class="bio-board__hint">{{ hint }}</span></label>
-      {% else %}<div class="bio-board__col bio-board__col--none" data-bio-col="{{ status }}" data-bio-count="0"><b>0</b><span class="bio-board__name">{{ short }}</span><span class="bio-board__hint">沒有人</span></div>{% endif %}
+      {% if n %}<label class="bio-board__col{% if status == "已送審" %} bio-board__col--todo{% endif %}" for="bio-pick-{{ loop.index0 }}" data-bio-col="{{ status }}" data-bio-count="{{ n }}"><b>{{ n }}</b><span class="bio-board__name"><span class="bio-board__pre">自傳</span>{{ short }}</span><span class="bio-board__hint">{{ hint }}</span></label>
+      {% else %}<div class="bio-board__col bio-board__col--none" data-bio-col="{{ status }}" data-bio-count="0"><b>0</b><span class="bio-board__name"><span class="bio-board__pre">自傳</span>{{ short }}</span><span class="bio-board__hint">沒有人</span></div>{% endif %}
       {% endfor %}
     </div>
     {% for status, short, hint in bio_steps %}{% set n = class_rows|selectattr("autobiography_status", "equalto", status)|list|length %}{% if n %}
-    <p class="bio-board__now bio-board__now--{{ loop.index0 }}">目前名單只留自傳「{{ short }}」的學生：{{ class_rows|length }} 人中 {{ n }} 人。若同時用了搜尋或「只看有待確認」，名單會更少，也可能一位都不剩。<label class="button button--small button--line" for="bio-pick-all">看全部 {{ class_rows|length }} 人</label></p>{% endif %}{% endfor %}
+    <p class="bio-board__now bio-board__now--{{ loop.index0 }}" data-bio-now="{{ loop.index0 }}" data-bio-now-count="{{ n }}">目前名單只留自傳「{{ short }}」的學生：{{ scope_name }} {{ class_rows|length }} 人中 {{ n }} 人（這是全部學生的數字{% if status == "未起稿" %}；備審已經送、自傳還沒寫的也算在這裡{% endif %}）。<span data-bio-shown hidden>再加上搜尋、「只看有待確認」或件數卡篩選後，名單現在顯示 <b data-bio-shown-n>{{ n }}</b> 人。</span><label class="button button--small button--line" for="bio-pick-all">看全部 {{ class_rows|length }} 人</label></p>{% endif %}{% endfor %}
     <div class="teacher-roster-toolbar">
       <div class="teacher-roster-filters">
         <input type="search" id="roster-search" class="input input--search" data-tour="打學號或姓名，名單馬上篩出來。" data-tour-order="4" placeholder="搜尋學號或姓名…" aria-label="搜尋學號或姓名">
@@ -243,6 +259,40 @@
         </tbody>
       </table>
     </div>
+    {# 12-28 走查：看板篩選和搜尋、「只看有待確認」、件數卡一起用，篩到一位都不剩時，表格下面要有一句說明和清除的連結 #}
+    <p class="roster-none" data-roster-none role="status" hidden>這個條件下沒有學生。<a href="{{ url_for('main.teacher_roster', class_name=selected_class or None) }}" data-roster-none-clear>清除篩選</a></p>
+    <script>
+    /* 數一數名單現在真的看得到幾位（看板用樣式藏、搜尋等用程式藏，兩邊都算進去），更新上面那一句並在 0 位時顯示說明 */
+    (function () {
+      var panel = document.getElementById("class-roster");
+      var none = panel && panel.querySelector("[data-roster-none]");
+      var wrap = panel && panel.querySelector(".table-wrap");
+      if (!panel || !none || !wrap) return;
+      function recount() {
+        var rows = panel.querySelectorAll("#teacher-roster-table tbody tr.row-link");
+        var shown = 0;
+        for (var i = 0; i < rows.length; i++) { if (getComputedStyle(rows[i]).display !== "none") shown++; }
+        var pick = panel.querySelector('input[name="bio-pick"]:checked');
+        var picked = pick && pick.id !== "bio-pick-all";
+        var ownRow = document.getElementById("roster-empty-row");
+        /* 沒選看板欄位時，原本表格裡那一列說明已經會講是哪個條件，不重複 */
+        none.hidden = !(picked && shown === 0 && !wrap.hidden);
+        if (ownRow && picked) ownRow.style.display = "none";
+        else if (ownRow && shown === 0) ownRow.style.display = "";
+        var notes = panel.querySelectorAll("[data-bio-now]");
+        for (var j = 0; j < notes.length; j++) {
+          var extra = notes[j].querySelector("[data-bio-shown]");
+          var num = notes[j].querySelector("[data-bio-shown-n]");
+          if (!extra || !num) continue;
+          num.textContent = shown;
+          extra.hidden = String(shown) === notes[j].getAttribute("data-bio-now-count");
+        }
+      }
+      function later() { setTimeout(recount, 0); }
+      ["input", "change", "click"].forEach(function (name) { document.addEventListener(name, later); });
+      window.addEventListener("load", later);
+    })();
+    </script>
     <script src="{{ url_for('static', filename='js/teacher-roster.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/teacher-roster-expand.js') }}" defer></script>
     {% else %}

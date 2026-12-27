@@ -65,7 +65,9 @@ def test_board_five_columns_in_order_with_head_counts(tmp_path, monkeypatch):
     # 「已送審」那一欄標「等你看」，而且只有它用提醒色
     todo = re.findall(r'class="bio-board__col bio-board__col--todo"[^>]*data-bio-col="([^"]+)"', html)
     assert todo == ["已送審"]
-    assert re.search(r'data-bio-col="已送審"[^>]*><b>2</b><span class="bio-board__name">已送審</span><span class="bio-board__hint">等你看</span>', html)
+    # 每一欄的名字前面都有「自傳」兩個字（「自傳已送審」），和上面件數卡的「待審」分得開
+    assert re.search(r'data-bio-col="已送審"[^>]*><b>2</b><span class="bio-board__name"><span class="bio-board__pre">自傳</span>已送審</span><span class="bio-board__hint">等你看</span>', html)
+    assert html.count('<span class="bio-board__pre">自傳</span>') == 5
 
 
 def test_board_click_keeps_only_that_status_rows(tmp_path, monkeypatch):
@@ -83,8 +85,11 @@ def test_board_click_keeps_only_that_status_rows(tmp_path, monkeypatch):
         assert f'#bio-pick-{index}:checked ~ .table-wrap tbody tr[data-bio]:not([data-bio="{index}"])' in html
         assert f"7 人中 {count} 人" in html  # 篩選後那一句寫「幾人中幾人」
     assert 'id="bio-pick-all" checked' in html and 'for="bio-pick-all">看全部 7 人' in html
-    # 和搜尋、只看有待確認一起用可能篩到一位都不剩：每一句篩選說明都先講明
-    assert html.count("若同時用了搜尋或「只看有待確認」，名單會更少，也可能一位都不剩。") == 5
+    # 「幾人中幾人」講明是全部學生的數字；再加其他篩選後實際顯示幾人由畫面上的程式填進另一句
+    assert html.count("（這是全部學生的數字") == 5
+    assert html.count("data-bio-shown hidden>再加上搜尋、「只看有待確認」或件數卡篩選後，名單現在顯示 <b data-bio-shown-n>") == 5
+    for index, status in enumerate(STEPS):
+        assert f'data-bio-now="{index}" data-bio-now-count="{_board(html)[status]}"' in html
     # 展開列跟著原來那一列一起藏
     assert len(re.findall(r'<tr class="row-expand"[^>]*data-bio="\d"', html)) == len(PLAN)
 
@@ -174,3 +179,34 @@ def test_numbers_match_source_function_without_any_patch(tmp_path):
         assert len(re.findall("data-gap-row", html)) == sum(1 for row in rows if row["missing"])
     else:
         assert "六類資料都有了" in html
+
+
+def test_zero_rows_note_with_clear_link(tmp_path, monkeypatch):
+    """看板和搜尋、「只看有待確認」一起用篩到 0 列：表格下面有一句白話說明和清除篩選的連結（一開始藏著）。"""
+    app = pages_app(tmp_path)
+    make_case(app)
+    _fake_rows(monkeypatch, PLAN)
+    html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
+    note = re.search(r'<p class="roster-none" data-roster-none role="status" hidden>([^<]+)<a href="([^"]+)" data-roster-none-clear>([^<]+)</a></p>', html)
+    assert note and note.group(1) == "這個條件下沒有學生。" and note.group(3) == "清除篩選"
+    assert note.group(2) == "/teacher/roster"  # 回到沒有任何篩選的名單
+    assert html.index("</table>") < html.index("data-roster-none") < html.index('id="data-gaps"')
+    # 帶班級篩選進來時，清除後留在同一班
+    html = as_user(app, "tea").get("/teacher/roster?class_name=五專四甲&pending=1").get_data(as_text=True)
+    href = re.search(r'<a href="([^"]+)" data-roster-none-clear>', html).group(1)
+    assert href.startswith("/teacher/roster?class_name=") and "pending" not in href
+
+
+def test_first_screen_is_compact_on_desktop(tmp_path, monkeypatch):
+    """1366 寬第一屏要看得到第一位學生：看板每欄排成一行、缺漏那一句和狀態篩選同一列、工具列一列；手機維持五欄不橫捲。"""
+    app = pages_app(tmp_path)
+    make_case(app)
+    _fake_rows(monkeypatch, PLAN)
+    html = as_user(app, "tea").get("/teacher/roster").get_data(as_text=True)
+    style = html.split("</style>", 1)[0]
+    desktop = style[style.index("@media (min-width: 1100px) {\n  [data-page=\"teacher-roster\"] .roster-topline"):]
+    assert ".bio-board__col { flex-direction: row;" in desktop
+    assert ".teacher-roster-toolbar { display: flex;" in desktop
+    assert "grid-template-columns: repeat(5, minmax(0, 1fr))" in style  # 任何寬度都是五欄等分，不會撐出橫向捲動
+    top = html[html.index('<div class="roster-topline">'):html.index('id="class-roster"')]
+    assert 'class="statusbar"' in top and "data-gap-jump" in top

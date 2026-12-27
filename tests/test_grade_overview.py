@@ -137,16 +137,21 @@ def test_top_cells_and_lead_sentence_match_numbers(monkeypatch):
     # 欄位順序：人數、平均成績、每人平均及格學分、證照、獎項、其他經歷、已確認上傳檔案
     assert senior[0] == (False, "2 人")  # 人數不標最高
     assert senior[1][0] is False and freshman[1] == (True, "90.0最高")
-    assert senior[2] == (True, "3.0最高") and freshman[2][0] is False
+    assert senior[2] == (False, "3.0") and freshman[2] == (False, "2.0")  # 每人平均及格學分一定高年級高，不標
     assert senior[3] == (True, "3（1.5）最高") and freshman[3] == (False, "1（1.0）")
     assert senior[4] == (False, "0") and freshman[4] == (False, "0")  # 整欄都是 0 不標
     assert freshman[6] == (True, "1最高") and senior[6] == (False, "0")
     # 沒有學生的年級不會被標
     assert not any(top for top, _ in _cells(html, 3))
-    assert html.count("data-top") == 4
+    assert html.count("data-top") == 3
+    # 圖例那一行要留在畫面上（共用腳本會把小字說明收進「?」，加 data-no-tip 才不會被藏）
+    legend = re.search(r"<p[^>]*data-grade-legend[^>]*>", html).group(0)
+    assert "data-no-tip" in legend and "有兩個以上年級相同時不標" in html
+    assert "延畢生也算在這裡" in re.search(r'<tr data-grade="5">(.*?)</th>', html, re.S).group(1)
+    assert "data-grade5-note" not in re.search(r'<tr data-grade="1">(.*?)</tr>', html, re.S).group(1)
 
 
-def test_tie_marks_both_grades(monkeypatch):
+def test_tie_marks_no_grade_and_lead_says_same(monkeypatch):
     app = make_app()
     with app.app_context():
         for owner in (student("111000001", 111), student("115000001", 115)):
@@ -154,9 +159,10 @@ def test_tie_marks_both_grades(monkeypatch):
         db.session.commit()
     monkeypatch.setattr(grade_overview, "build", lambda today=None, _real=grade_overview.build: _real(TODAY))
     html = _page(app)
-    assert _cells(html, 5)[3][0] and _cells(html, 1)[3][0]
+    assert not _cells(html, 5)[3][0] and not _cells(html, 1)[3][0]  # 同分都不標
+    assert "data-top" not in html and "淡色底粗體" not in html.split("</style>")[1]
     lead = re.sub(r"<[^>]+>", "", re.search(r"data-lead-credentials>(.*?)</span>", html, re.S).group(1))
-    assert lead == "證照最多：專一、專五（各 1 張）"
+    assert lead == "證照最多：專一、專五 2 個年級相同（各 1 張），表格裡不另外標「最高」"
     assert "data-lead-score" not in html  # 沒有成績就不寫成績那半句
 
 
@@ -195,6 +201,8 @@ def test_grade_links_only_for_chief(monkeypatch):
     assert html.count("data-grade-link>") == 1
     hint = re.search(r"<p[^>]*data-grade-link-hint[^>]*>(.*?)</p>", html, re.S).group(1)
     assert "點專一到專四的年級名稱" in hint and "延畢生" in hint
+    assert "名單頁另列" in re.search(r"<span[^>]*data-grade5-note>(.*?)</span>", html, re.S).group(1)
+    assert "名單頁另列" not in _page(app, "staff")  # 不能進名單頁的人只寫「延畢生也算在這裡」
     assert "data-grade-link-hint" not in _page(app, "staff")  # 不能點的人不寫這一句
     assert "data-grade-link" not in _page(app, "adm")  # 管理員進不去那一頁，不給連結
 
@@ -209,3 +217,35 @@ def test_scores_without_credentials_have_no_lead(monkeypatch):
     html = _page(app)
     assert "data-grade-lead" not in html and "各年級都還沒有學生確認過的證照" in html
     assert _cells(html, 5)[1] == (True, "88.0最高")
+    note = re.search(r"<p[^>]*data-grade-note>(.*?)</p>", html, re.S).group(1)
+    assert "標「最高」的是平均成績這1欄" in note and "data-grade-empty" not in html
+
+
+def test_awards_only_lead_matches_table(monkeypatch):
+    """有學生、沒有成績與證照、只有獎項：頁首要說表格標的是獎項，不能只寫「沒有寫哪個年級最多」。僅為測試資料。"""
+    app = make_app()
+    with app.app_context():
+        senior = student("111000001", 111)
+        student("115000001", 115)
+        db.session.add(Portfolio(student_id=senior.id, title="測試獎狀", category="award", status="confirmed"))
+        db.session.commit()
+    monkeypatch.setattr(grade_overview, "build", lambda today=None, _real=grade_overview.build: _real(TODAY))
+    html = _page(app)
+    assert _cells(html, 5)[4] == (True, "1最高") and html.count("data-top") == 1
+    note = re.search(r"<p[^>]*data-grade-note>(.*?)</p>", html, re.S).group(1)
+    assert "各年級都還沒有學生確認過的證照" in note and "標「最高」的是獎項這1欄" in note
+    assert "data-grade-empty" not in html and "淡色底粗體" in html.split("</style>")[1]
+
+
+def test_same_average_score_marks_nobody(monkeypatch):
+    """三個年級平均成績四捨五入後相同：都不標最高，頁首也不寫。僅為測試資料。"""
+    app = make_app()
+    with app.app_context():
+        for no, year, score in (("111000001", 111, 80.04), ("113000001", 113, 80.0), ("115000001", 115, 79.96)):
+            course(student(no, year), score)
+        db.session.commit()
+    monkeypatch.setattr(grade_overview, "build", lambda today=None, _real=grade_overview.build: _real(TODAY))
+    html = _page(app)
+    assert [_cells(html, grade)[1] for grade in (5, 3, 1)] == [(False, "80.0")] * 3
+    assert "data-top" not in html and "最高" not in re.search(r"<tbody>(.*?)</tbody>", html, re.S).group(1)
+    assert "data-grade-note" not in html and "data-grade-empty" in html
