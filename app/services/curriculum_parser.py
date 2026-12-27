@@ -7,6 +7,9 @@
   通識選修＝通識選修（110 以前才有）、有程式設計等＝專業必修。認不出來就留空，檢查會失敗，不猜。
 - 第二頁起是選修：名稱有「實習」＝校外實習、「微學分」開頭＝微學分，其餘＝專業選修。
 - 總學分從「總畢業學分數需修滿 220 學分（必修 181 分，選修 39 學分）」取得。
+- 每學期學分（2026-12-28）：科目列在總學分、總時數後面，依序是專一上到專五下各一組「學分、時數」，沒開課的學期是空格。
+  取出的文字看不到空格，所以另外讀每個數字在頁面上的橫向位置（page_layout），和「小計」列（十個學期都有數字）的位置對齊，
+  才知道那個數字屬於哪個學期。對不齊、或各學期加起來不等於總學分，這門課的 term_credits 就是 None（當作讀不到），不猜。
 
 檢查（run_checks）任一項不過，就不能成為候選版本，只回報原因給管理員。
 """
@@ -14,6 +17,7 @@
 import html as html_lib
 import io
 import re
+from statistics import median
 from urllib.parse import urljoin
 
 ROW = re.compile(r"^(?P<head>.*?)\s+(?P<credit>\d+)\s+(?P<hours>\d+)(?P<rest>(?:\s+\d+)*)\s*(?P<note>\D.*)?$")
@@ -28,6 +32,7 @@ ELECTIVE_CATEGORIES = ("專業選修", "校外實習", "微學分")
 SCHOOL_REQUIRED = {"全民國防教育", "康寧全人教育", "康寧勞作教育", "服務學習與實踐"}
 PROFESSIONAL_MARKERS = {"程式設計", "會計概論", "網頁設計", "資料結構", "系統分析與設計"}
 MIN_COURSES = 50
+TERM_COUNT = 10  # 專一上到專五下
 
 
 def _section_category(names):
@@ -80,48 +85,137 @@ def page_texts(content):
 
 
 # 功能 A-09｜共用程式
-def parse_text(pages):
-    """pages：每頁文字。回傳 {courses, sections, totals, notes}。"""
+def page_layout(content):
+    """回傳（每頁文字, 每頁每行的詞位置）。文字和 page_texts() 完全一樣；
+    位置是和 text.splitlines() 一行對一行的清單，每行是 [(詞, 橫向中心點)]，只有純數字的詞有位置，其他是 None。
+    某一頁的字數和文字長度對不上（少見的 PDF）時，那一頁的位置是 None，之後就不讀每學期學分。"""
+    import pypdfium2 as pdfium
+
+    document = pdfium.PdfDocument(io.BytesIO(content))
+    try:
+        pages, positions = [], []
+        for index in range(len(document)):
+            textpage = document[index].get_textpage()
+            text = textpage.get_text_bounded()
+            pages.append(text)
+            if textpage.count_chars() != len(text):
+                positions.append(None)
+                continue
+            lines, offset = [], 0
+            for line in text.splitlines(keepends=True):
+                words = []
+                for found in re.finditer(r"\S+", line):
+                    center = None
+                    if found[0].isdigit():
+                        left = textpage.get_charbox(offset + found.start())[0]
+                        right = textpage.get_charbox(offset + found.end() - 1)[2]
+                        center = (left + right) / 2
+                    words.append((found[0], center))
+                lines.append(words)
+                offset += len(line)
+            positions.append(lines)
+        return pages, positions
+    finally:
+        document.close()
+
+
+def _words(marks, line_numbers, line):
+    """把幾行的詞位置接起來；和文字對不上就回傳 None（寧可讀不到，不要對錯欄）。"""
+    if marks is None:
+        return None
+    words = [word for number in line_numbers if number < len(marks) for word in marks[number]]
+    return words if [word for word, _ in words] == line.split() else None
+
+
+def _term_credits(numbers, grid, credits):
+    """numbers：這門課各學期的 [(數字, 橫向位置)]，一組是「學分、時數」；grid：20 個欄位的位置。
+    回傳長度 10 的各學期學分；任何一個數字對不到欄位、不成對、或加起來不等於總學分，就回傳 None。"""
+    if numbers is None or not grid or len(numbers) % 2:
+        return None
+    reach = median(right - left for left, right in zip(grid, grid[1:])) * 0.4
+    terms = [0] * TERM_COUNT
+    for index in range(0, len(numbers), 2):
+        (credit, credit_x), (_, hours_x) = numbers[index], numbers[index + 1]
+        column = min(range(len(grid)), key=lambda i: abs(grid[i] - credit_x))
+        if column % 2 or abs(grid[column] - credit_x) > reach or abs(grid[column + 1] - hours_x) > reach or terms[column // 2]:
+            return None
+        terms[column // 2] = credit
+    return terms if sum(terms) == credits else None
+
+
+def _attach_terms(courses, sections, grids):
+    """每門課換算出各學期學分；必修區段各學期加起來和「小計」列對不上時，整個區段當作讀不到。"""
+    fallback = next(iter(grids.values()), None)
+    for course in courses:
+        numbers, page_no = course.pop("_numbers"), course.pop("_page")
+        course["term_credits"] = _term_credits(numbers, grids.get(page_no) or fallback, course["credits"])
+    for section in sections:
+        expected = section.get("term_subtotal")
+        members = [course for course in courses if course["category"] and course["category"] == section["category"]]
+        if not expected or any(course["term_credits"] is None for course in members):
+            continue
+        if [sum(course["term_credits"][term] for course in members) for term in range(TERM_COUNT)] != expected:
+            for course in members:
+                course["term_credits"] = None
+
+
+# 功能 A-09｜共用程式
+def parse_text(pages, positions=None):
+    """pages：每頁文字。回傳 {courses, sections, totals, notes}。
+    positions：page_layout() 的第二個結果；有給才讀得到每學期學分（course["term_credits"]），沒給一律是 None。"""
     courses, sections = [], []
     pending = []  # 第一頁目前區段的科目
+    grids = {}  # 頁碼 → 20 個欄位（十個學期各一組學分、時數）的橫向位置，取自那一頁的小計列
     for page_no, text in enumerate(pages, 1):
-        buffer = ""
-        for raw in (line.strip() for line in text.splitlines()):
+        marks = positions[page_no - 1] if positions and page_no <= len(positions) else None
+        buffer, span = "", []  # span：buffer 是由哪幾行接起來的
+        for line_no, raw in enumerate(line.strip() for line in text.splitlines()):
             if not raw:
                 continue
             if SUBTOTAL.match(raw):
+                words = _words(marks, [line_no], raw)
+                if words and len(words) in (2 * TERM_COUNT, 2 * TERM_COUNT + 2):
+                    grids.setdefault(page_no, [x for _, x in words[-2 * TERM_COUNT:]])
                 if page_no == 1:
                     names = [course["name"] for course in pending]
                     category = _section_category(names)
                     for course in pending:
                         course["category"] = category
                     sections.append({"category": category, "subtotal": int(raw.split()[0]),
-                                     "first": names[0] if names else ""})
+                                     "first": names[0] if names else "",
+                                     "term_subtotal": ([int(word) for word, _ in words[2::2]]
+                                                       if words and len(words) == 2 * TERM_COUNT + 2 else None)})
                     pending = []
-                buffer = ""
+                buffer, span = "", []
                 continue
             line = f"{buffer} {raw}".strip() if buffer else raw
             match = ROW.match(line)
             if match and CJK.search(match["head"]):
                 zh, english = _split_head(match["head"])
                 if zh:
+                    words = _words(marks, span + [line_no], line)
+                    start = len(match["head"].split()) + 2
                     course = {"name": zh, "english": english, "credits": int(match["credit"]),
                               "hours": int(match["hours"]), "note": (match["note"] or "").strip(),
-                              "category": None if page_no == 1 else _elective_category(zh)}
+                              "category": None if page_no == 1 else _elective_category(zh),
+                              "_page": page_no,
+                              "_numbers": ([(int(word), x) for word, x in words[start:start + len(match["rest"].split())]]
+                                           if words else None)}
                     courses.append(course)
                     if page_no == 1:
                         pending.append(course)
-                    buffer = ""
+                    buffer, span = "", []
                     continue
             # 科目列被換行切開（英文名太長）：先暫存，和下一行接起來再試
             if not buffer and CJK.search(raw) and re.search(r"[A-Za-z]", raw) and len(raw) < 80:
-                buffer = raw
+                buffer, span = raw, [line_no]
             elif buffer and re.match(r"^[A-Za-z(0-9]", raw):
-                buffer = line
+                buffer, span = line, span + [line_no]
             else:
-                buffer = ""
+                buffer, span = "", []
     if pending:  # 第一頁最後一段沒有小計
         sections.append({"category": None, "subtotal": None, "first": pending[0]["name"]})
+    _attach_terms(courses, sections, grids)
     flat = re.sub(r"\s+", " ", " ".join(pages))
     found = TOTALS.search(flat)
     totals = ({"total": int(found[1]), "required": int(found[2]), "elective": int(found[3])} if found else None)
@@ -131,7 +225,7 @@ def parse_text(pages):
 
 # 功能 A-09｜共用程式
 def parse_pdf(content):
-    return parse_text(page_texts(content))
+    return parse_text(*page_layout(content))
 
 
 # 功能 A-09｜共用程式
@@ -168,7 +262,24 @@ def run_checks(result):
                        "detail": f"{totals['required']} + {totals['elective']} = {totals['total']}"})
     count = len(result["courses"])
     checks.append({"name": "科目數量合理", "ok": count >= MIN_COURSES, "detail": f"共 {count} 門"})
+    checks.append(term_check(result))
     return checks
+
+
+# 功能 A-09｜共用程式
+def term_check(result):
+    """每學期學分讀得怎樣（2026-12-28）。只是說明，永遠 ok：讀不到不擋這一版，只是學生頁不照年級看進度。"""
+    required = [course for course in result["courses"] if course["category"] in REQUIRED_CATEGORIES]
+    missing = [course["name"] for course in required if not course.get("term_credits")]
+    if not missing:
+        detail = f"必修 {len(required)} 門都讀到各學期學分，學生頁可以照年級看進度。"
+    elif len(missing) == len(required):
+        detail = "這一版沒有各學期學分的資料，學生頁先不照年級看進度；其他判斷不受影響。"
+    else:
+        names = "、".join(missing[:8]) + ("等" if len(missing) > 8 else "")
+        detail = (f"必修有 {len(missing)} 門讀不到各學期學分，或各學期加起來和總學分對不上：{names}。"
+                  "學生頁先不照年級看進度；其他判斷不受影響。")
+    return {"name": "各學期學分（照年級看進度用）", "ok": True, "detail": detail}
 
 
 # 功能 A-09｜共用程式
