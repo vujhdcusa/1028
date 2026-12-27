@@ -226,6 +226,9 @@
             <p class="g2-small">必修、選修每一屆不同；這一屆的科目表還沒核對完成前，系統不自己猜，請導師或科辦幫你確認。</p>
           {% endif %}
 
+          {# 12-28：照修業科目表看進度，只在必修這一塊多一句話（graduation_check_service.schedule_progress） #}
+          {% if item == "required_credits" and schedule %}<p class="gd-pace" data-schedule="{{ schedule.status }}">{{ schedule.text }}</p>{% endif %}
+
           {% if item == "total_credits" and credits.earned is not none %}
           <details class="g2-tbl"><summary>看表格</summary>
           <table>

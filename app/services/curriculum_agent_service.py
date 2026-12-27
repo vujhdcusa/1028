@@ -100,7 +100,7 @@ def _save_version(year, url, content, result, checks, origin=""):
         version.courses.append(CurriculumCourse(
             category=course["category"], name=course["name"][:100], english_name=(course["english"] or "")[:200],
             credits=course["credits"], hours=course["hours"], note=(course["note"] or "")[:100] or None,
-            sort_order=order))
+            sort_order=order, term_credits_json=course.get("term_credits") or None))
     db.session.add(version)
     return version
 
@@ -147,7 +147,7 @@ def import_pdf(year, filename, content, actor):
                                       CurriculumVersion.status != "rejected").first():
         raise CurriculumError(f"{year} 學年度已經有這一份，不用再上傳。")
     try:
-        pages = parser.page_texts(content)
+        pages, positions = parser.page_layout(content)
     except Exception:
         raise CurriculumError("這個 PDF 打不開，可能壞掉或有密碼，請重新下載一次。") from None
     if sum(len(page.strip()) for page in pages) < 200:
@@ -158,7 +158,7 @@ def import_pdf(year, filename, content, actor):
     printed = {int(found) for found in re.findall(r"大學(1\d\d)學年度", text)}
     if printed and year not in printed:
         raise CurriculumError(f"PDF 上寫的是 {'、'.join(map(str, sorted(printed)))} 學年度入學，和你選的 {year} 不一樣。")
-    result = parser.parse_text(pages)
+    result = parser.parse_text(pages, positions)
     version = _save_version(year, f"upload://{filename}"[:500], content, result, parser.run_checks(result),
                             origin=f"人工上傳「{filename[:80]}」。" + ("" if printed else "PDF 上找不到入學年度，請自己核對。"))
     db.session.flush()
@@ -171,7 +171,11 @@ def import_pdf(year, filename, content, actor):
 # 讀寫的資料表：操作稽核紀錄、課程規劃科目、課程規劃版本
 # 功能 A-09｜共用程式
 def save_edited(base, year, totals, courses, actor):
-    """從 base 這一版改出新的一版（待確認）；base 本身不動。學分檢查和讀 PDF 用同一套。"""
+    """從 base 這一版改出新的一版（待確認）；base 本身不動。學分檢查和讀 PDF 用同一套。
+    各學期學分畫面上不能改：類別、名稱、學分都沒動的科目沿用 base 的，其餘（新增或改過學分的）留空。"""
+    terms = {(course.category, course.name, course.credits): course.term_credits_json for course in base.courses}
+    courses = [{**course, "term_credits": terms.get((course["category"], course["name"], course["credits"]))}
+               for course in courses]
     sections = [{"category": category, "subtotal": None, "first": ""} for category in dict.fromkeys(
         course["category"] for course in courses if course["category"] in parser.REQUIRED_CATEGORIES)]
     result = {"courses": courses, "sections": sections, "totals": totals, "notes": base.notes_json or []}

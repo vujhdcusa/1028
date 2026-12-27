@@ -545,6 +545,75 @@ def assess(student, today=None, curriculum=None):
     return {"stage": stage, "items": items}
 
 
+# ---- 照修業科目表看進度（2026-12-28 使用者：科目表有寫每個年級該修完多少，照那個看有沒有落後）----
+# 只「多說一句話」：不改上面 met／gap／waiting／progress 的判定，也不掛進 assess()，所以其他頁面完全不受影響。
+SCHEDULE_NO_DATA = "科目表還沒有各學期的資料，暫時無法判斷進度。"
+
+
+def _schedule(status, text, **numbers):
+    return {"status": status, "text": text, "admission_year": None, "through": None,
+            "expected": None, "earned": None, "behind": None, **numbers}
+
+
+def _scheduled_required(year):
+    """管理員確認過的那一版修業科目表裡，必修類別各學期學分的合計（長度 10）；
+    沒有確認版、或有任何一門必修沒有各學期學分，回傳 None。"""
+    from app.services.curriculum_agent_service import published_versions
+    version = published_versions().get(year)
+    required = [course for course in version.courses if course.category in REQUIRED_CATEGORIES] if version else []
+    totals = [0] * TOTAL_TERMS
+    for course in required:
+        terms = course.term_credits_json
+        if not isinstance(terms, list) or len(terms) != TOTAL_TERMS or not all(isinstance(n, int) for n in terms):
+            return None
+        totals = [total + n for total, n in zip(totals, terms)]
+    return totals if required else None
+
+
+# 讀寫的資料表：課程規劃版本、課程與成績紀錄、系統設定、轉學生抵免進度紀錄
+# 功能 S-22｜共用程式
+def schedule_progress(student, today=None, curriculum=None):
+    """照修業科目表，到「已經結束的學期」為止必修該修完幾學分，學生已確認及格的必修有沒有跟上。
+    回傳 {status, text, admission_year, through, expected, earned, behind}：
+    status 是 on_track（跟得上）、behind（落後）、unknown（無法判斷，text 會說原因）；text 是直接給學生看的一句話。
+    只用已確認、及格的成績；資料不夠就說無法判斷，不猜。"""
+    today = check_today() if today is None else today
+    profile = student.student_profile
+    year = profile.admission_year if profile else None
+    stage = student_stage(year, today)
+    if stage["grade"] is None:
+        return _schedule("unknown", "還沒有入學年度的資料，暫時無法判斷進度。")
+    schedule = _scheduled_required(year)
+    if schedule is None:
+        return _schedule("unknown", SCHEDULE_NO_DATA, admission_year=year)
+    ended = min(len(stage["ended_terms"]), TOTAL_TERMS)
+    if ended == 0:
+        return _schedule("on_track", "你現在讀專一上，還沒有已經結束的學期，下學期開始才會比對進度。",
+                         admission_year=year, expected=0)
+    through = TERM_LABELS[ended - 1]
+    expected = sum(schedule[:ended])
+    known = {"admission_year": year, "through": through, "expected": expected}
+    credits = credit_status(student, curriculum=curriculum)
+    if credits["earned"] is None:
+        return _schedule("unknown", f"{credits['reason']}暫時無法判斷進度。", **known)
+    if not _confirmed_courses(student)[0]:
+        return _schedule("unknown", "還沒有已確認的成績單，暫時無法判斷進度。", **known)
+    missing = _missing_terms(student, year, stage["ended_terms"][:TOTAL_TERMS])
+    if missing:
+        text = "、".join(f"{y}{s}" for y, s in missing)
+        return _schedule("unknown", f"這些學期還沒有已確認的成績單：{text}，暫時無法判斷進度。", **known)
+    if credits["unmatched"]:
+        return _schedule("unknown", f"有 {len(credits['unmatched'])} 門課對不到科目表，學分還沒算進去，暫時無法判斷進度。", **known)
+    if TransferCreditRecord.query.filter(TransferCreditRecord.student_id == student.id,
+                                         TransferCreditRecord.status != "completed").first() is not None:
+        return _schedule("unknown", "抵免還沒完成，暫時無法判斷進度。", **known)
+    earned = credits["earned"]["required"]
+    behind = max(expected - earned, 0)
+    lead = f"照 {year} 學年度入學的修業科目表，到{through}結束應修完必修 {expected} 學分，你已通過 {earned} 學分，"
+    return _schedule("behind" if behind else "on_track", lead + (f"落後 {behind} 學分。" if behind else "進度跟得上。"),
+                     earned=earned, behind=behind, **known)
+
+
 # ---- 補救方式文字（只引用實施要點，不替學科辦決定）----
 CERTIFICATE_REMEDY = (
     f"依{CERTIFICATE_BASIS}，適用 109 學年度（含）以後入學的日間部五年制學生。"

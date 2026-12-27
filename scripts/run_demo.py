@@ -518,7 +518,8 @@ NEW_COLUMNS = {"announcements": (("event_start", "DATE"), ("event_end", "DATE"))
                "student_profiles": (("deferred_graduation", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-11-29 延畢生
                "student_targets": (("is_favorite", "BOOLEAN NOT NULL DEFAULT 0"),),  # 2026-12-02 收藏與志願序
                "source_documents": (("page_rotation", "INTEGER NOT NULL DEFAULT 0"),),
-               "attendance_summaries": (("source", "VARCHAR(10)"),)}  # 2026-12-27 缺曠是誰匯入的  # 2026-12-02 PDF 轉向
+               "attendance_summaries": (("source", "VARCHAR(10)"),),  # 2026-12-27 缺曠是誰匯入的  # 2026-12-02 PDF 轉向
+               "curriculum_courses": (("term_credits_json", "JSON"),)}  # 2026-12-28 修業科目表各學期學分
 
 
 def split_preferences_over_limit():

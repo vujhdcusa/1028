@@ -771,6 +771,7 @@ def graduation_check():
                            assessment=assessment,
                            board=graduation_board.build(user, assessment, result, curriculum, warnings),
                            overall=graduation_check_service.overall_result(assessment),
+                           schedule=graduation_check_service.schedule_progress(user, curriculum=curriculum),  # 12-28 照科目表看進度
                            item_cases=item_cases,
                            other_cases=[c for c in cases if c.case_type != "gap"],
                            check=graduation_check_service)

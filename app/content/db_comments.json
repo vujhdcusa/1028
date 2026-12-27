@@ -361,7 +361,8 @@
    "credits": "學分數",
    "hours": "時數",
    "note": "補充備註",
-   "sort_order": "顯示排序"
+   "sort_order": "顯示排序",
+   "term_credits_json": "各學期學分（專一上到專五下）"
   }
  },
  "curriculum_versions": {

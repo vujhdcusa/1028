@@ -92,5 +92,7 @@ class CurriculumCourse(db.Model):
     note = db.Column(db.String(100), nullable=True)
     # 顯示排序
     sort_order = db.Column(db.Integer, nullable=False, default=0)
+    # 各學期學分：長度 10 的整數清單，依序專一上到專五下；PDF 讀不到就是空的（2026-12-28 照年級看進度用）
+    term_credits_json = db.Column(db.JSON(none_as_null=True), nullable=True)
 
     version = db.relationship("CurriculumVersion", back_populates="courses")
