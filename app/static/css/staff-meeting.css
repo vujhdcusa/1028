@@ -91,3 +91,57 @@
 .mchart__collabel { flex: none; height: 5.2rem; overflow: hidden; writing-mode: vertical-rl; font-size: .78rem; line-height: 1.1; }
 /* 12-02 篩選連動：「班級已改回全部」的說明佔整列，不要擠進一個選單的欄寬 */
 .meeting-filter [data-cascade-note] { grid-column: 1 / -1; flex-basis: 100%; margin: 0; }
+
+/* 12-28 統計圖改成「一句大字＋色塊表」（partials/meeting_charts.html；主任首頁、科助首頁、達成率與預警頁共用）。
+   上面舊的半圓、直條規則畫面已經不用，留著不刪。
+   改顏色：下面 --alert-1 到 5（紅）、--cert-1 到 5（綠）各五級，數字越大人越多；深色主題另有一組。字的顏色要跟著底色換，對比不能低於 4.5。 */
+.mchart .mchart__say { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .4rem; margin: 0 0 .9rem; font-size: 1.35rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.mchart .mchart__big { font-size: 3rem; line-height: 1; color: #b3341f; font-variant-numeric: tabular-nums; }
+.mchart .mchart__list { margin-left: .6rem; font-size: 1rem; font-weight: 400; min-height: 44px; display: inline-flex; align-items: center; }
+.mchart__scroll { position: relative; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.mchart__scroll:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.mchart table.mchart__heat { display: table; width: 100%; min-width: 0; margin: 0; border-collapse: separate; border-spacing: 4px; table-layout: auto; background: none; border: 0; }
+.mchart table.mchart__heat thead, .mchart table.mchart__heat tbody { display: table-row-group; }
+.mchart table.mchart__heat thead { display: table-header-group; }
+.mchart table.mchart__heat tr { display: table-row; background: none; border: 0; }
+.mchart table.mchart__heat th, .mchart table.mchart__heat td { display: table-cell; border: 0; padding: .5rem .5rem; text-align: center; vertical-align: middle; white-space: nowrap; background: none; font-size: 1rem; line-height: 1.3; }
+.mchart table.mchart__heat thead th { font-weight: 700; color: inherit; }
+.mchart table.mchart__heat tbody th { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 700; padding-left: 0; background: var(--mchart-head-bg, #f6f2eb); color: inherit; }
+.mchart table.mchart__heat tbody th small { display: block; font-size: .8rem; font-weight: 400; }
+.mchart table.mchart__heat td.mchart__cell { min-width: 4.25rem; height: 3rem; border-radius: 6px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--heat-ink, inherit); background: var(--heat-bg, transparent); box-shadow: inset 0 0 0 1px rgba(128, 138, 148, .45); }
+.mchart table.mchart__heat td.mchart__cell a { display: block; margin: -.5rem; padding: .5rem; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.mchart table.mchart__heat td.mchart__cell a:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.mchart__cell--alert-1 { --heat-bg: #fbe4df; --heat-ink: #1c2230; }
+.mchart__cell--alert-2 { --heat-bg: #f3bdb2; --heat-ink: #1c2230; }
+.mchart__cell--alert-3 { --heat-bg: #e58f7e; --heat-ink: #1c2230; }
+.mchart__cell--alert-4 { --heat-bg: #c2412d; --heat-ink: #fff; }
+.mchart__cell--alert-5 { --heat-bg: #8f2a1b; --heat-ink: #fff; }
+.mchart__cell--cert-1 { --heat-bg: #dcefeb; --heat-ink: #1c2230; }
+.mchart__cell--cert-2 { --heat-bg: #aedbd2; --heat-ink: #1c2230; }
+.mchart__cell--cert-3 { --heat-bg: #6fbfb0; --heat-ink: #1c2230; }
+.mchart__cell--cert-4 { --heat-bg: #1f7a6c; --heat-ink: #fff; }
+.mchart__cell--cert-5 { --heat-bg: #12564c; --heat-ink: #fff; }
+.mchart .mchart__note { margin: .6rem 0 0; }
+html[data-theme="dark"] .mchart .mchart__big { color: #ff9a86; }
+html[data-theme="dark"] .mchart table.mchart__heat tbody th { background: var(--mchart-head-bg, #25201c); }
+html[data-theme="dark"] .mchart__cell--alert-1 { --heat-bg: #4d2a24; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--alert-2 { --heat-bg: #6a2d23; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--alert-3 { --heat-bg: #883022; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--alert-4 { --heat-bg: #ab3726; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--alert-5 { --heat-bg: #d0402a; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--cert-1 { --heat-bg: #1d423c; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--cert-2 { --heat-bg: #1b5149; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--cert-3 { --heat-bg: #1a6156; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--cert-4 { --heat-bg: #197263; --heat-ink: #fff; }
+html[data-theme="dark"] .mchart__cell--cert-5 { --heat-bg: #178370; --heat-ink: #fff; }
+@media (max-width: 640px) {
+  .mchart .mchart__say { font-size: 1.15rem; }
+  .mchart .mchart__big { font-size: 2.5rem; }
+  .mchart table.mchart__heat { border-spacing: 2px; }
+  .mchart table.mchart__heat th, .mchart table.mchart__heat td { padding: .4rem .05rem; font-size: .82rem; }
+  .mchart table.mchart__heat tbody th { padding-right: .15rem; }
+  .mchart table.mchart__heat tbody th small { font-size: .7rem; white-space: normal; }
+  .mchart table.mchart__heat td.mchart__cell { min-width: 2.6rem; }
+  .mchart table.mchart__heat thead th { white-space: normal; min-width: 2.6rem; word-break: keep-all; }
+  .mchart table.mchart__heat td.mchart__cell a { margin: -.4rem -.05rem; padding: .4rem .05rem; }
+}
