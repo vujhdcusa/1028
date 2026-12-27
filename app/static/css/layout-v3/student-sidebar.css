@@ -939,3 +939,57 @@ html[data-layout="v3"] body { display: flow-root; }
 
 /* 12-01：帳號選單打開時先藏起右下角「我的檔案」浮動鈕，不然會疊在選單最下面的「登出」上 */
 body:has(.account-menu__panel:not([hidden])) .v3-files { visibility: hidden; }
+
+/* ===== 12-28 複評前：頂端搜尋列後面墊不透明底；右下角「我的檔案」不要蓋住頁面上的按鈕 =====
+   1. 頂端列本身仍透明，但後面墊一塊和頁面同色的不透明底（畫面最上緣到頂端列下緣，再往下 14px 淡出），
+      往下捲時紙張、表格的字不會從搜尋列後面透出來。教職員端同一做法在 staff-topbar-fade.css。 */
+html[data-staff-ui][data-layout="v3"] .topbar::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: -40px calc(-1px - var(--sb-gap, 12px)) -15px;
+  /* 和頁面背景同一組圖樣、同樣固定在畫面上，所以捲到最上面時看不出接縫 */
+  background:
+    radial-gradient(circle at 85% -10%, rgb(200 150 90 / .12), transparent 45%),
+    radial-gradient(rgb(43 38 34 / .06) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--surface, #f1ebe2);
+  background-attachment: fixed;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent 100%);
+}
+html[data-theme="dark"][data-staff-ui][data-layout="v3"] .topbar::before {
+  background:
+    radial-gradient(circle at 85% -10%, rgb(200 150 90 / .08), transparent 45%),
+    radial-gradient(rgb(255 240 220 / .05) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--surface, #1f1b17);
+  background-attachment: fixed;
+}
+@media (max-width: 900px) {
+  html[data-staff-ui][data-layout="v3"] .topbar::before { inset-inline: -9px; }
+}
+html[data-staff-ui][data-layout="v3"][data-focus-menu]:has([data-focus-bar]) .topbar::before { display: none; }
+/* 2. 電腦寬度不到 1500 時，內容會排到最右邊，160px 寬的「＋ 我的檔案」加上它上面的小幫手鈕會蓋掉一大塊（校系搜尋鈕就在下面）。
+      這個寬度改成和小幫手同一欄的小方鈕：上面「＋」、下面兩個字「檔案」（不是只有圖示，找得到）；
+      滑鼠移上去、用鍵盤選到或打開選單時，展開回原本的「＋ 我的檔案」。1500 以上維持原樣。
+      頁尾多留空間，捲到底時最後一排按鈕不會壓在兩顆浮動鈕下面。
+      要退回原樣：刪掉下面 721~1499 那一段即可（頁尾留白可留）。 */
+@media (min-width: 721px) {
+  [data-layout="v3"] main { padding-bottom: 152px; }
+}
+@media (min-width: 721px) and (max-width: 1499px) {
+  [data-layout="v3"] .v3-files { right: 12px; min-width: 52px; }
+  [data-layout="v3"] .v3-files:not(:hover):not(:focus-visible):not([aria-expanded="true"]) .v3-files__face {
+    flex-direction: column; width: 52px; padding: 0; gap: 1px; letter-spacing: 0;
+  }
+  [data-layout="v3"] .v3-files:not(:hover):not(:focus-visible):not([aria-expanded="true"]) .v3-files__face::after {
+    /* 這個假元素在電腦寬度原本被關掉（content: none !important），這裡借來放兩個字，所以要蓋回去 */
+    content: "檔案" !important; position: static; z-index: auto; inset: auto; transform: none; transition: none; background: none;
+    font-size: 12px; line-height: 1.1; font-weight: 700;
+  }
+  [data-layout="v3"] .v3-files:not(:hover):not(:focus-visible):not([aria-expanded="true"]) .v3-files__plus { font-size: 17px; line-height: .9; }
+  [data-layout="v3"] .v3-files:not(:hover):not(:focus-visible):not([aria-expanded="true"]) .v3-files__text {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  /* 校系篩選卡（二技、插大、四技找學校）右邊留一欄給這兩顆浮動鈕：「搜尋」「清除篩選」不管捲到哪都不會被壓住 */
+  [data-layout="v3"] .target-filter { padding-right: 60px; }
+}
+/* 3. 打開「我的檔案」選單時，先藏起右下角的導覽提示泡泡（第一次進每一頁都會跳），不然會蓋住選單最下面兩格；選單關掉就回來 */
+body:has(.v3-files[aria-expanded="true"]) .tour-invite { visibility: hidden; }

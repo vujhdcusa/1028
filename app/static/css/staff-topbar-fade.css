@@ -6,14 +6,30 @@ html[data-staff-ui]:not([data-layout="v3"]) .topbar {
   background: transparent; border-color: transparent; box-shadow: none;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+/* 12-28 複評前：原本這層是「上深下淡」的半透明漸變，往下捲時內容的字從頂端列後面透出來、字疊字。
+   改成：頂端列本身仍然透明（不變成實心卡片），但它後面墊一塊和頁面同色的不透明底，從畫面最上緣蓋到頂端列下緣，
+   再往下 14px 淡出；捲到最上面時和頁面背景同色，看不出來，也不會蓋到內容第一行。深色、淺色都跟著 --surface 走。 */
 html[data-staff-ui]:not([data-layout="v3"]) .topbar::before {
-  content: ""; position: fixed; inset: 0 0 auto 0; height: calc(var(--top-h, 52px) + var(--sb-gap, 8px) * 2 + 28px);
-  z-index: -1; pointer-events: none;
-  background: linear-gradient(to bottom,
-    color-mix(in srgb, var(--bg, #f3efe6) 88%, transparent) 0%,
-    color-mix(in srgb, var(--bg, #f3efe6) 60%, transparent) 55%,
-    transparent 100%);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: -40px calc(-1px - var(--sb-gap, 12px)) -15px;
+  /* 和頁面背景同一組圖樣、同樣固定在畫面上，所以捲到最上面時看不出接縫 */
+  background:
+    radial-gradient(circle at 85% -10%, rgb(200 150 90 / .12), transparent 45%),
+    radial-gradient(rgb(43 38 34 / .06) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--surface, #f1ebe2);
+  background-attachment: fixed;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent 100%);
 }
+html[data-theme="dark"][data-staff-ui]:not([data-layout="v3"]) .topbar::before {
+  background:
+    radial-gradient(circle at 85% -10%, rgb(200 150 90 / .08), transparent 45%),
+    radial-gradient(rgb(255 240 220 / .05) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--surface, #1f1b17);
+  background-attachment: fixed;
+}
+@media (max-width: 900px) {
+  html[data-staff-ui]:not([data-layout="v3"]) .topbar::before { inset-inline: -9px; }
+}
+/* 專心模式把頂端列改成不固定，這塊底就不需要了 */
+html[data-staff-ui][data-focus-menu]:has([data-focus-bar]) .topbar::before { display: none; }

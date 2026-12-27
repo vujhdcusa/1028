@@ -374,3 +374,8 @@ html[data-staff-ui] main :is(details:not([class]):not([data-grad-overview]), det
   html[data-staff-ui] main details > summary::after { transition: none; }
 }
 
+/* ===== 12-28 複評前：右下角小幫手鈕不要壓住頁面最後一排按鈕；點頁內連結跳過去時標題不要被頂端列蓋住 =====
+   - 教職員、管理員頁尾原本只留 64px，捲到底時最右邊的「搜尋」「查看」還是在小幫手鈕下面；多留到 104px。
+   - 頁內跳轉（網址帶 # 或程式捲過去）：目標上方留出頂端列的高度。用 :where 不加權重，各頁自己設的照舊。 */
+html[data-staff-ui]:not([data-layout="v3"]) body main#main-content { padding-bottom: 104px; }
+:where(html[data-staff-ui]) :where(main [id], main :target) { scroll-margin-top: calc(var(--top-h, 52px) + var(--sb-gap, 12px) + 20px); }
