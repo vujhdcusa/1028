@@ -177,7 +177,7 @@ def test_added_year_can_be_updated_before_switching(app, client):
     with client.session_transaction() as session:
         session["user_id"] = admin_id
     page = client.get(f"/admin/agent?channel_year={far}").get_data(as_text=True)
-    assert f'<option value="{far}" selected>' in page
+    assert f'name="channel_year" value="{far}"' in page
     assert f"channel_year={far}" in client.get("/admin/year-data").get_data(as_text=True)
 
 

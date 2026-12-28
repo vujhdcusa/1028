@@ -77,7 +77,7 @@ def test_candidate_filter_picks_year_with_most_candidates_when_list_is_too_long(
     client = admin_client(app)
     assert "正式系" in client.get("/admin/programs").get_data(as_text=True)                 # 沒篩選：照舊挑最新學年度
     page = client.get("/admin/programs?status=candidate").get_data(as_text=True)
-    assert cards(page) == 2 and '<option value="115" selected>' in page                      # 有篩選：挑候選所在的 115
+    assert cards(page) == 2 and 'name="year" value="115"' in page                      # 有篩選：挑候選所在的 115
 
 
 # ---- A-02：核准後留在原位並說明結果

@@ -8,7 +8,7 @@
   <p class="small muted">一個管道一個 Agent，可以分開跑，也可以同時跑。每個 Agent 先拿官方的招生學校名單，再自己到各校網站找簡章。找到的都是候選，你核准後學生才看得到。</p>
   <form method="get" action="{{ url_for('admin.agent_home') }}#channel-agents" class="agent-auto__form">
     <input type="hidden" name="channel" value="{{ current.key }}">
-    <label>學年度 <select name="channel_year">{% for year in channels.years %}<option value="{{ year }}"{% if year == channels.year %} selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+    <label>學年度 <input type="number" name="channel_year" value="{{ channels.year or '' }}" min="{{ channels.year_range[0] }}" max="{{ channels.year_range[1] }}" step="1" inputmode="numeric" required title="直接輸入民國學年度，可以填 {{ channels.year_range[0] }}～{{ channels.year_range[1] }}"></label>
     <button class="button button--line" type="submit">換學年度</button>
   </form>
   {% if not ai_ready %}<p class="small muted">要先到「AI 設定」開啟至少一家 AI，才能按開始。</p>{% endif %}

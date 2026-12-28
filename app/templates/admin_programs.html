@@ -25,7 +25,7 @@
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
   {% if program_total %}
   <form class="work-panel agent-auto__form" method="get" action="{{ url_for('admin.programs') }}" data-program-filter>
-    <label>學年度 <select name="year">{% for value in years %}<option value="{{ value }}"{% if value == year %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+    <label>學年度 <input type="number" name="year" value="{{ year or '' }}" min="{{ year_range[0] }}" max="{{ year_range[1] }}" step="1" inputmode="numeric" placeholder="例如 115" title="直接輸入民國學年度，可以填 {{ year_range[0] }}～{{ year_range[1] }}"></label>
     <label>招生管道 <select name="channel"><option value="">全部</option>{% for key, label in channels %}<option value="{{ key }}"{% if key == channel %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
     <label>學校或科系 <input type="search" name="q" value="{{ words }}" maxlength="60" placeholder="例如：致理 資訊"></label>
     <label>只看 <select name="status"><option value="">全部</option><option value="candidate"{% if status == "candidate" %} selected{% endif %}>候選（還沒核准）</option><option value="pending"{% if status == "pending" %} selected{% endif %}>資料分類待核對</option></select></label>
@@ -230,7 +230,7 @@
     </details>
   </section>
   {% else %}
-  <section class="work-panel"><p class="work-empty">{% if program_total %}<strong>這個學年度的這個管道還沒有校系。</strong><span>換一個學年度或招生管道。</span>{% else %}<strong>還沒有校系資料。</strong><span>按右上角「載入內建校系資料」建立第一批。</span>{% endif %}</p></section>
+  <section class="work-panel"><p class="work-empty">{% if program_total and year and year not in years %}<strong>{{ year }} 學年度還沒有校系資料。</strong><span>系統裡現在有：{{ years|join("、") }}。要查 {{ year }} 學年度，請到<a href="{{ url_for('admin.agent_org_page') }}">Agent 組織圖</a>輸入年度，派 Agent 去查。</span>{% elif program_total %}<strong>這個學年度的這個管道還沒有校系。</strong><span>換一個學年度或招生管道。</span>{% else %}<strong>還沒有校系資料。</strong><span>按右上角「載入內建校系資料」建立第一批。</span>{% endif %}</p></section>
   {% endfor %}
   {% if programs %}
   {# 2026-11-25 T07：240 個校系的標題列在手機上 81 屏；預設只列前 20 個（手機 10 個），按「顯示更多」再加；搜尋與篩選仍找全部 #}

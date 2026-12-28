@@ -1270,7 +1270,7 @@ def programs():
         programs=rows,
         listed=listed, page=page, pages=pages, words=" ".join(words), school_waiting=waiting,
         first_no=(page - 1) * per_page + 1,
-        program_total=total, years=years, year=year, channel=channel, status=status,
+        program_total=total, years=years, year=year, year_range=_year_range(), channel=channel, status=status,
         channels=[(key, row["label"]) for key, row in CHANNELS.items()],
         mappable=list(ALL_LABELS.items()),
         message=request.args.get("message"),
@@ -1609,14 +1609,20 @@ def agent_home():
     )
 
 
+def _year_range():
+    """管理員輸入學年度時可以填的範圍；規則在 app/services/agent_dispatch.py 的 year_range()。"""
+    from app.services import agent_dispatch
+    return agent_dispatch.year_range(_newest_year())
+
+
 def _channel_agents_view(year=None, shown=None):
     """「招生管道 Agent」這一段要顯示的資料：五個管道的狀態，加上選的那個管道的學校清單。"""
     from app.services import admission_channel_agents as channel_agents
     from app.services import admission_forms_agent as forms
     from app.services import admission_year
     newest = _newest_year()
-    years = sorted({newest, newest - 1, *forms.available_years(), *admission_year.extra_years()}, reverse=True)
-    year = year if year in years else admission_year.active() or newest - 1
+    low, high = _year_range()
+    year = year if year and low <= year <= high else admission_year.active() or newest - 1     # 12-28：年度由管理員自己輸入
     cards = channel_agents.overview(year)
     forms_waiting = channel_agents.waiting_forms(year)
     for card in cards:
@@ -1624,18 +1630,20 @@ def _channel_agents_view(year=None, shown=None):
         card["forms_waiting"] = forms_waiting[card["key"]]
     current = next((card for card in cards if card["key"] == shown), None) or next(
         (card for card in cards if card["task"]), cards[0])
-    return {"years": years, "year": year, "cards": cards, "current": current, "labels": channel_agents.STATUS_LABELS}
+    return {"year_range": (low, high), "year": year, "cards": cards, "current": current, "labels": channel_agents.STATUS_LABELS}
 
 
 def _school_forms_view(year=None):
     """「各校指定表件」這一段要顯示的資料：選的學年度最近一次結果，沒選就看最近跑過的那一年。"""
     from app.services import admission_forms_agent as forms
     years = forms.available_years()
+    asked = year
     recent = forms.latest(year if year in years else None)
     year = year if year in years else recent.target_id if recent else years[0] if years else None
     running = forms.latest_running()
     rows = forms.results(year) if recent else []
-    return {"years": years, "year": year, "task": recent, "running": running,
+    return {"year_range": _year_range(), "missing_year": asked if asked and asked not in years else None,
+            "year": year, "task": recent, "running": running,
             "changes": forms.compare(year) if recent and recent.status == "succeeded" and year - 1 in years else [],
             **{status: [row for row in rows if row["status"] == status] for status in ("found", "none", "unreadable")}}
 
@@ -1653,7 +1661,7 @@ def agent_forms():
     from app.services import admission_forms_agent as forms
     year = request.form.get("year", type=int)
     if year not in forms.available_years():
-        return redirect(url_for("admin.agent_home", error="請選擇系統裡有校系的學年度。"))
+        return redirect(url_for("admin.agent_home", error=f"{year or '這個'} 學年度還沒有校系資料，要先查招生管道，才能找指定表件。"))
     if not ai_gateway_ready():
         return redirect(url_for("admin.agent_home", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
     channel = request.form.get("channel") or None      # 有給就只跑這個招生管道
@@ -1682,8 +1690,8 @@ def agent_channel_start(channel):
         abort(404)
     year, school = request.form.get("year", type=int), (request.form.get("school") or "").strip()[:100] or None
     from app.services import agent_dispatch
-    if year not in agent_dispatch.school_years(_newest_year()):
-        return redirect(url_for("admin.agent_home", error="請選擇學年度。", _anchor="channel-agents"))
+    if agent_dispatch.year_problem(year, _newest_year()):
+        return redirect(url_for("admin.agent_home", error=agent_dispatch.year_problem(year, _newest_year()) + "。", _anchor="channel-agents"))
     if not ai_gateway_ready():
         return redirect(url_for("admin.agent_home", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
     name = channel_agents.CHANNELS[channel]["agent"]

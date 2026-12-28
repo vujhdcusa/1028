@@ -7,11 +7,12 @@
   <p class="small muted">Agent 逐本讀各校簡章，找出考生要填的表；簡章沒印空白表的，就到學校官網找檔案。換學年度用同一套流程，舊學年度的資料不會被改。只想找一個管道，用上面「招生管道 Agent」那一列的「找指定表件」。</p>
   <form method="post" action="{{ url_for('admin.agent_forms') }}" class="agent-auto__form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>學年度 <select name="year">{% for year in forms.years %}<option value="{{ year }}"{% if year == forms.year %} selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+    <label>學年度 <input type="number" name="year" value="{{ forms.year or '' }}" min="{{ forms.year_range[0] }}" max="{{ forms.year_range[1] }}" step="1" inputmode="numeric" required title="直接輸入民國學年度，可以填 {{ forms.year_range[0] }}～{{ forms.year_range[1] }}"></label>
     <button class="button" type="submit" data-busy-text="準備中…"{% if not ai_ready or forms.running %} disabled{% endif %}>全部管道都找</button>
     <button class="button button--line" type="submit" formmethod="get" formaction="{{ url_for('admin.agent_home') }}#school-forms" name="forms_view" value="1">看這個學年度的結果</button>
   </form>
   {% if not ai_ready %}<p class="small muted">要先到「AI 設定」開啟至少一家 AI。</p>{% endif %}
+  {% if forms.missing_year %}<p class="warn-text" role="status">{{ forms.missing_year }} 學年度還沒有校系資料，要先在上面「招生管道 Agent」換成 {{ forms.missing_year }} 學年度查學校和科系，才能找表件。</p>{% endif %}
   {% if forms.task %}
   {% set result = forms.task.result_json or {} %}
   <p role="status"><b>{{ forms.year }} 學年度</b>：

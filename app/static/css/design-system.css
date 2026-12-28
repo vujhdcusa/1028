@@ -6685,3 +6685,12 @@ details.course-group > summary > :last-child { margin-left: auto; }
   overflow-wrap: anywhere;
 }
 .resume-pics { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; }
+
+/* 管理員篩選列：欄位名稱和輸入框不拆到兩行；手機一列一個欄位（2026-12-28） */
+.agent-auto__form { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; }
+.agent-auto__form > label { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
+.agent-auto__form > label > input[type="number"] { width: 6em; min-height: 44px; }
+@media (max-width: 640px) {
+  .agent-auto__form > label { display: grid; gap: .3rem; width: 100%; white-space: normal; }
+  .agent-auto__form > label > input, .agent-auto__form > label > input[type="number"], .agent-auto__form > label > select { width: 100%; min-width: 0; }
+}
