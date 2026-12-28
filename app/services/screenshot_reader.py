@@ -12,6 +12,7 @@ import re
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from app.services.pdf_lock import one_at_a_time
 from app.services import attendance_import as attendance
 from app.services import input_guard, ocr_engines
 
@@ -20,6 +21,8 @@ MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 40_000_000
 MAX_LONG_SIDE = 20_000
 MAX_PDF_PAGES = 10
+MAX_SCAN_PAGES = 4     # 掃描檔要一頁一頁看圖，太多頁會等很久
+AWARD_FILE_MESSAGE = "這份看起來是獎懲記錄，不是缺曠記錄。請到左邊選單「匯入獎懲」上傳。"
 SLICE_HEIGHT = 1500   # 一段的高度；要比引擎的 2000 像素上限小，字才不會被縮小
 WHOLE_LIMIT = 1900     # 這個高度以內不會被縮小，整張讀就好
 SLICE_OVERLAP = 160   # 上下兩段重疊的高度，避免一列字剛好被切成兩半
@@ -66,6 +69,7 @@ def load_images(filename, content):
         raise ScreenshotError("看不懂這張圖片，請重新截圖後再上傳。") from None
 
 
+@one_at_a_time
 def _pdf_images(content):
     import pypdfium2 as pdfium
     try:
@@ -82,6 +86,7 @@ def _pdf_images(content):
         raise ScreenshotError("PDF 無法讀取，請確認檔案完整且未加密。") from None
 
 
+@one_at_a_time
 def pdf_page_words(content):
     """PDF 裡本來就有文字時（學校網頁「另存 PDF」），直接取字和位置，不用看圖猜字（12-28）。
     回傳每頁一份 [{text, bbox}]，座標和 load_images() 的圖相同；那一頁沒有文字（掃描檔）就是 None。"""
@@ -276,7 +281,39 @@ def _add_missing_totals(words, anchors):
     return result
 
 
-def read_attendance(image):
+def attendance_owner_notes(text, student_no, from_image=False):
+    """缺曠資料上有印學號就要和帳號相同；學校的缺曠頁通常沒有印，只能提醒學生自己確認。"""
+    found = re.findall(r"學號[:：]?([0-9]{9})(?![0-9])", clean(text))
+    if not found and "學號" in clean(text):      # 學號在表頭、數字在下一列
+        found = _STUDENT_NO.findall(text)
+    if not found:
+        return ["這份資料上沒有學號，系統分不出是誰的，請確認是自己的資料。"]
+    if student_no and student_no not in found:
+        if from_image and any(sum(a != b for a, b in zip(number, student_no)) == 1 for number in found):
+            return ["截圖上的學號和帳號差一個數字，可能是電腦讀錯，請確認是自己的資料。"]
+        raise ScreenshotError("這份資料上的學號和目前帳號不一樣，請確認是自己的資料。")
+    return []
+
+
+def pdf_as_one_image(content):
+    """掃描的 PDF 沒有文字，把每頁接成一張長圖再辨識。"""
+    images = _pdf_images(content)
+    if len(images) > MAX_SCAN_PAGES:
+        raise ScreenshotError(f"掃描的 PDF 請在 {MAX_SCAN_PAGES} 頁以內，或改用學校網頁「另存為 PDF」。")
+    if len(images) == 1:
+        return images[0]
+    whole = Image.new("RGB", (max(i.width for i in images), sum(i.height for i in images)), "white")
+    top = 0
+    for image in images:
+        whole.paste(image, (0, top))
+        top += image.height
+    return whole
+
+
+_TERM_RANGE = re.compile(r"學年期[^0-9]{0,6}([0-9]{3}[12])(?:[^0-9]{0,6}至[^0-9]{0,6}([0-9]{3}[12]))?")
+
+
+def read_attendance(image, student_no=None):
     """讀一張單一學期的缺曠查詢截圖。回傳 (row, unread)：row 給核對頁預填，unread 是沒讀到的格子名稱。
     row 裡沒有學年度，代表截圖沒拍到學年期，核對頁要請學生確認不是好幾個學期的加總。"""
     words = read_words(image)
@@ -286,7 +323,11 @@ def read_attendance(image):
     ordered = sorted(words, key=lambda w: (_middle(w), w["bbox"][0]))
     text = "".join(clean(word["text"]) for word in ordered)
     if "獎懲" in text and "事由" in text:
-        raise ScreenshotError("這張看起來是獎懲記錄，請到「匯入獎懲記錄」上傳。")
+        raise ScreenshotError(AWARD_FILE_MESSAGE)
+    # 學號不同就在這裡擋下
+    attendance_owner_notes(" ".join(word["text"] for word in ordered), student_no, from_image=True)
+    if len({term for found in _TERM_RANGE.finditer(_reading_order(words)) for term in found.groups() if term}) > 1:
+        raise ScreenshotError("這份資料有不只一個學期，數字會混在一起。請一個學期傳一份：起訖學年期選同一學期，再截圖或另存 PDF。")
 
     row, unread, columns, prefix = {}, [], {}, ""
     for anchor in anchors:
@@ -306,6 +347,8 @@ def read_attendance(image):
             values = _cell_values(image, words, anchor, columns)
             name = "實習、調補課：" if prefix else ""
             for label in attendance.ABSENCE_LABELS:
+                if prefix + label in row:       # 同一種合計出現第二次：多半是兩個學期接在一起
+                    raise ScreenshotError("這份資料有兩張同樣的合計表，分不出是哪一個學期。請一個學期傳一份。")
                 if label in values:
                     row[prefix + label] = values[label]
                 else:
@@ -317,18 +360,16 @@ def read_attendance(image):
     if not any(key.startswith(attendance.EXCEPTION_PREFIX) for key in row):
         unread.append("實習、調補課那張表（整張沒截到或沒讀到）")
 
-    for label, pattern in ((attendance.HOURS_LABELS[0], r"1/3總時數[為:：]?([0-9]{1,4})節"),
-                           (attendance.HOURS_LABELS[1], r"至今缺課總時數[為:：]?([0-9]{1,4})節")):
+    for label, pattern in ((attendance.HOURS_LABELS[0], r"1/3總時數[為:：]*([0-9]{1,4})節"),
+                           (attendance.HOURS_LABELS[1], r"至今缺課總時數[為:：]*([0-9]{1,4})節")):
         match = re.search(pattern, _reading_order(words))
         if match:
             row[label] = match.group(1)
         else:
             unread.append(label)
-    match = re.search(r"學年期[^0-9]{0,6}([0-9]{3}[12])(?:[^0-9]{0,6}至[^0-9]{0,6}([0-9]{3}[12]))?", _reading_order(words))
+    match = _TERM_RANGE.search(_reading_order(words))
     if match:
-        start, end = match.groups()
-        if end and start != end:
-            raise ScreenshotError("校方查詢涵蓋多個學期。請把起訖學年期選成同一學期，再重新截圖。")
+        start = match.group(1)
         row[attendance.YEAR], row[attendance.TERM] = int(start[:3]), int(start[3])
     return row, unread
 
@@ -356,7 +397,7 @@ def read_awards(images, student_no, page_words=None):
     reject_id_card(joined)
     text = "".join(clean(word["text"]) for word in joined)
     if "缺曠" in text and "獎懲" not in text:
-        raise ScreenshotError("這張看起來是缺曠記錄，請到「匯入缺曠記錄」上傳。")
+        raise ScreenshotError("這份看起來是缺曠記錄，不是獎懲記錄。請到左邊選單「缺曠記錄」上傳。")
     revoked_left = None
     for image, words, ready in zip(images, all_words, page_words):
         if ready:
@@ -369,7 +410,7 @@ def read_awards(images, student_no, page_words=None):
             unsure += row.pop("count_unsure")
             rows.append(row)
     if not rows:
-        raise ScreenshotError("找不到獎懲日期、名稱和事由，這張看起來不是獎懲記錄，或圖片太模糊。"
+        raise ScreenshotError("找不到獎懲日期、名稱和事由，這張看起來不是獎懲記錄，或圖片太模糊、轉橫了。"
                               "請重新截圖，或改用上面的貼上表格。")
     notes = []
     if student_no and numbers and student_no not in numbers:
@@ -460,7 +501,9 @@ def _award_rows(image, words):
     if not lines:
         return []
 
-    reason_left = header["bbox"][0] if header else _guess_reason_left(words, lines)
+    # 表頭常常置中、事由靠左（12-28 實測：只看表頭會把短的事由整列丟掉），所以兩個位置取比較左邊的
+    lefts = [left for left in (header and header["bbox"][0], _guess_reason_left(words, lines)) if left is not None]
+    reason_left = min(lefts) if lefts else None
     if reason_left is None:
         return []
     slack = lines[0]["height"] * .6

@@ -136,6 +136,7 @@
       </nav>
       {% if daily %}<div class="attendance-review attendance-review--daily">{{ daily_grid(daily) }}</div>{% endif %}
       {% endif %}
+      {% for note in owner_notes %}<p class="notice" role="status" data-owner-note data-no-tip>{{ note }}</p>{% endfor %}
       {% if unread %}<p class="notice notice--warn" role="status" data-unread data-no-tip>這幾格沒有讀到，請對照截圖自己填：{{ unread|join("、") }}。</p>{% endif %}
       {# 12-17：學校頁面預設是「入學到現在」全部加總；截圖沒拍到學年期就看不出來，要學生自己確認 #}
       {% if ask_single_term %}

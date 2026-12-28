@@ -5,6 +5,7 @@ from datetime import date
 import re
 import unicodedata
 
+from app.services.pdf_lock import one_at_a_time
 import pypdfium2 as pdfium
 
 
@@ -66,6 +67,7 @@ def looks_like_school_attendance(text):
 
 # 從學校缺曠 PDF 讀出文字（只在本機讀，不送 AI）
 # 功能 S-05、S-62｜共用程式
+@one_at_a_time
 def pdf_text(content):
     if not content.startswith(b"%PDF-"):
         raise ValueError("請選擇有效的 PDF。")

@@ -89,3 +89,88 @@ def test_warns_when_daily_rows_do_not_add_up_to_the_printed_total(client, monkey
     monkeypatch.setattr(attendance_import, "pdf_text", lambda data: re.sub(r"111/12/01.*\n", "", real(data)))
     page = upload(client, "/student/attendance-records", "fake_attendance_print").get_data(as_text=True)
     assert "遲到原檔 1、加總 0" in page
+
+
+# ---------- 12-28 使用者：「要確定能上傳圖片或 PDF」「要做防呆」 ----------
+
+def scan_pdf():
+    from PIL import Image
+    out = io.BytesIO()
+    Image.new("RGB", (800, 600), "white").save(out, "PDF")
+    return out.getvalue()
+
+
+def send(client, url, name, data):
+    return client.post(url, data={"file": (io.BytesIO(data), name), "csrf_token": "t"}, content_type="multipart/form-data")
+
+
+def box(text, left, top, right, height=20):
+    return {"text": text, "bbox": [left, top, right, top + height]}
+
+
+def test_award_screenshot_with_centred_header_keeps_short_reasons(monkeypatch):
+    """實測：「獎懲事由」表頭置中、事由靠左，短的事由會整列不見（12 列只讀到 5 列）。"""
+    from PIL import Image
+    words = [box("獎懲事由", 694, 74, 770), box("銷過", 1074, 77, 1116)]
+    for index, reason in enumerate(["擔任班級幹部認真負責", "協助科內招生活動", "上課使用手機經勸導"]):
+        top = 130 + index * 52
+        words += [box(NUMBER, 26, top, 115), box(f"2022/0{index + 1}/01嘉獎", 189, top, 327), box("1", 357, top, 373),
+                  box(reason, 399, top, 620)]
+    monkeypatch.setattr(screenshot_reader, "_recognize", lambda image: words)
+    rows, notes = screenshot_reader.read_awards([Image.new("RGB", (1180, 400))], NUMBER)
+    assert [row["reason"] for row in rows] == ["擔任班級幹部認真負責", "協助科內招生活動", "上課使用手機經勸導"]
+    assert notes == []
+
+
+def attendance_boxes(number=""):
+    words = [box("缺曠記錄查詢", 20, 5, 200), box("學年期1131至1131", 20, 35, 260)]
+    if number:
+        words.append(box(f"學號：{number}", 300, 35, 520))
+    words += [box("項目", 20, 100, 60), box("合計", 20, 140, 60)]
+    for index, label in enumerate(attendance_import.ABSENCE_LABELS):
+        words += [box(label, 100 + index * 60, 100, 140 + index * 60), box(str(index), 110 + index * 60, 140, 125 + index * 60)]
+    return words
+
+
+def test_scanned_attendance_pdf_is_read_as_a_picture(client, monkeypatch):
+    monkeypatch.setattr(screenshot_reader, "_recognize", lambda image: attendance_boxes())
+    page = send(client, "/student/attendance-records", "scan.pdf", scan_pdf())
+    text = page.get_data(as_text=True)
+    assert page.status_code == 200 and "核對缺曠合計" in text and 'value="113"' in text
+    assert "data-owner-note" in text   # 學校的缺曠頁沒有印學號，要請學生自己確認
+
+
+def test_attendance_of_another_student_is_refused(client, monkeypatch):
+    monkeypatch.setattr(screenshot_reader, "_recognize", lambda image: attendance_boxes("111534105"))
+    page = send(client, "/student/attendance-records", "scan.pdf", scan_pdf())
+    assert page.status_code == 400 and "學號和目前帳號不一樣" in page.get_data(as_text=True)
+
+
+def test_award_pdf_on_the_attendance_page_says_where_to_go(client):
+    page = upload(client, "/student/attendance-records", "fake_award_print")
+    assert page.status_code == 400 and "這份看起來是獎懲記錄" in page.get_data(as_text=True)
+
+
+@pytest.mark.parametrize("url", ["/student/attendance-records", "/student/award-records/screenshot"])
+@pytest.mark.parametrize("name,data,message", [
+    ("a.pdf", b"", "檔案是空的"), ("a.png", b"", "檔案是空的"), ("a.pdf", b"hello", "副檔名"), ("a.png", b"hello", "副檔名"),
+    ("a.docx", b"PK", "只接受 PNG、JPG 或 PDF"), ("a.pdf", b"%PDF-1.4 broken", "PDF 無法讀取")])
+def test_bad_files_get_a_plain_reason_on_both_pages(client, url, name, data, message):
+    page = send(client, url, name, data)
+    assert page.status_code == 400 and message in page.get_data(as_text=True)
+
+
+def test_two_terms_in_one_scan_are_refused_instead_of_mixed(client, monkeypatch):
+    """12-28 審查：兩頁不同學期的掃描 PDF，會變成「第 1 頁的學期配第 2 頁的數字」。"""
+    first = attendance_boxes()
+    second = [{**word, "text": word["text"].replace("1131", "1132"),
+               "bbox": [word["bbox"][0], word["bbox"][1] + 300, word["bbox"][2], word["bbox"][3] + 300]} for word in attendance_boxes()]
+    monkeypatch.setattr(screenshot_reader, "_recognize", lambda image: first + second)
+    page = send(client, "/student/attendance-records", "scan.pdf", scan_pdf())
+    assert page.status_code == 400 and "一個學期傳一份" in page.get_data(as_text=True)
+
+
+def test_student_number_under_its_header_is_checked():
+    with pytest.raises(screenshot_reader.ScreenshotError):
+        screenshot_reader.attendance_owner_notes("學號 姓名 班級\n111534105 王小明 資五忠", "111534999")
+    assert "差一個數字" in screenshot_reader.attendance_owner_notes("學號：111534989", "111534999", from_image=True)[0]

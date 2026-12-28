@@ -6,20 +6,20 @@
 # 接收缺曠資料匯入請求，從表單進入核對及保存流程。
 import re
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models import AttendanceSummary, User
 from app.routes.main import get_current_user, role_required
-from app.services import attendance_import as service
+from app.services import input_guard, attendance_import as service
 from app.services import audit_service, screenshot_reader, teacher_scope
 
 
 attendance_bp = Blueprint("attendance", __name__)
 
 
-def _render(user, *, rows=None, error=None, status=200, student=None, from_award=False, daily=None, preview_only=False, source_range=None, derived=False, unread=None, changes=None, ask_single_term=False):
+def _render(user, *, rows=None, error=None, status=200, student=None, from_award=False, daily=None, preview_only=False, source_range=None, derived=False, unread=None, changes=None, ask_single_term=False, owner_notes=None):
     if rows and changes is None and not preview_only and student is None:
         changes = _term_changes(user, rows)
     records = AttendanceSummary.query.filter_by(student_id=(student or user).id).order_by(
@@ -46,7 +46,7 @@ def _render(user, *, rows=None, error=None, status=200, student=None, from_award
         records=records, rows=rows, error=error, student=student, from_award=from_award,
         term_choices=choices, from_term=start, to_term=end, range_error=range_error,
         daily=daily, preview_only=preview_only, source_range=source_range, derived=derived,
-        unread=unread or [], changes=changes or [], ask_single_term=ask_single_term,
+        unread=unread or [], changes=changes or [], ask_single_term=ask_single_term, owner_notes=owner_notes or g.get("attendance_owner_notes") or [],
     )
     return response, status, {"Cache-Control": "no-store"}
 
@@ -131,6 +131,10 @@ def review_pasted_totals(user, text, *, from_award=False):
 
 
 def review_attendance_pdf(user, text, *, from_award=False):
+    try:
+        g.attendance_owner_notes = screenshot_reader.attendance_owner_notes(text, _student_no(user))
+    except ValueError as error:
+        return _render(user, error=str(error), status=400)
     return _preview_source(user, text, from_award=from_award, pdf=True)
 
 
@@ -160,16 +164,36 @@ def records():
     try:
         if not uploaded.filename.lower().endswith(".pdf"):
             # 12-17：截圖在本機讀，不送外部 AI；圖片讀完就丟，只留學生確認的合計
-            image = screenshot_reader.load_images(uploaded.filename, uploaded.read(screenshot_reader.MAX_BYTES + 1))[0]
-            row, unread = screenshot_reader.read_attendance(image)
-            return _render(user, rows=[row], unread=unread, ask_single_term=service.YEAR not in row)
+            return _review_image(user, screenshot_reader.load_images(
+                uploaded.filename, uploaded.read(screenshot_reader.MAX_BYTES + 1))[0])
         content = uploaded.read(service.MAX_BYTES + 1)
         if len(content) > service.MAX_BYTES:
             raise ValueError("PDF 檔案須小於或等於 5 MB。")
+        input_guard.check_file_content(uploaded.filename, content)   # 空檔、改副檔名的，說明和獎懲頁一致
         text = service.pdf_text(content)
+        plain = screenshot_reader.clean(text)
+        has_absence_words = any(label in plain for label in service.ABSENCE_LABELS)
+        if len(plain) < 20 and not has_absence_words:   # 12-28：掃描的 PDF 沒有文字，改成看圖
+            return _review_image(user, screenshot_reader.pdf_as_one_image(content))
+        if "獎懲" in plain and "事由" in plain:
+            raise ValueError(screenshot_reader.AWARD_FILE_MESSAGE)
+        if not has_absence_words and len(plain) < 400:      # 只有頁首頁尾幾行字（瀏覽器列印截圖會這樣）：內容可能是圖，也看圖試試
+            return _review_image(user, screenshot_reader.pdf_as_one_image(content))
+        if not has_absence_words and not service.looks_like_school_attendance(text):
+            raise ValueError("這份 PDF 看起來不是學校的缺曠記錄。請在學校「缺曠記錄查詢」頁另存 PDF，再上傳一次。")
     except ValueError as error:
         return _render(user, error=str(error), status=400)
-    return _preview_source(user, text, pdf=True)
+    return review_attendance_pdf(user, text)
+
+
+def _student_no(user):
+    return user.student_profile.student_no if user.student_profile else None
+
+
+def _review_image(user, image):
+    row, unread = screenshot_reader.read_attendance(image, _student_no(user))
+    return _render(user, rows=[row], unread=unread, ask_single_term=service.YEAR not in row,
+                   owner_notes=["請確認這是自己的資料：學校的缺曠頁通常沒有印學號，系統分不出是誰的。"])
 
 
 # ┌ 送出動作：按下「確認」類按鈕後的處理（屬於「缺曠記錄」頁面上的按鈕或表單；函式名 confirm）
