@@ -8,6 +8,7 @@ from functools import lru_cache
 from io import BytesIO
 
 from app.services.admission_required_forms import required_forms
+from app.services.pdf_lock import one_at_a_time
 
 WIDTH = 1100
 
@@ -30,6 +31,7 @@ def can_preview(item):
 
 
 @lru_cache(maxsize=32)
+@one_at_a_time
 def _render(content):
     import pypdfium2 as pdfium
     try:

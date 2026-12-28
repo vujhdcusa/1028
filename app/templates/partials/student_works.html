@@ -1,0 +1,59 @@
+{# 功能 T-31 直接看學生作品、F-36 直接看學生作品（科主任）｜畫面
+   這是部分畫面（片段），被 teacher_student.html、staff_student_detail.html 引用：學生作品直接攤開，不用點進別頁、不用下載。
+   要先給 work_groups＝student_work_groups(學生, teacher=True 或 False)。改字直接改下面的中文。 -#}
+<div class="works" data-student-works data-no-tip>
+  <div class="works__kinds" role="group" aria-label="要看哪一種作品">
+    {% for group in work_groups %}<button type="button" data-work-kind="{{ group.key }}" aria-pressed="false">{{ group.label }}<small>{{ group["items"]|selectattr("ready")|list|length or "沒有" }}{{ " 份" if group["items"]|selectattr("ready")|list }}</small></button>{% endfor %}
+  </div>
+  {% for group in work_groups %}
+  <div class="works__items" data-work-items="{{ group.key }}" hidden>
+    {% for item in group["items"] %}
+    <button type="button" data-work-url="{{ item.url }}"{% if item.download_url %} data-work-download="{{ item.download_url }}"{% endif %} aria-pressed="false"><b>{{ item.label }}</b>{% if item.sub or item.at %}<small>{{ item.sub }}{% if item.sub and item.at %}・{% endif %}{% if item.at %}{{ item.at|taipei_time("%m-%d %H:%M") }} 存檔{% endif %}</small>{% endif %}{% if item.missing %}<small class="works__missing">還沒填完：{{ item.missing|join("、") }}</small>{% endif %}</button>
+    {% else %}<p class="muted">{{ group.note }}</p>{% endfor %}
+  </div>
+  {% endfor %}
+  <div class="works__view" data-work-view hidden>
+    <p class="works__bar"><a data-work-open href="#" target="_blank" rel="noopener">放大看</a><a data-work-save href="#" hidden>下載</a></p>
+    <iframe title="作品內容" data-work-frame-box></iframe>
+  </div>
+</div>
+<style>
+  .works__kinds, .works__items { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .75rem; }
+  .works__items[hidden] { display: none; }
+  .works button { min-height: 44px; padding: .4rem .9rem; border: 1px solid var(--line, #d6ccbe); border-radius: 10px; background: var(--sheet, #fff); color: var(--ink, #222); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+  .works button small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+  .works__kinds button { flex: 1 1 8rem; text-align: center; font-weight: 700; }
+  .works button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+  .works button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .works button .works__missing { color: var(--warn); }
+  .works__bar { display: flex; gap: 1.25rem; justify-content: flex-end; margin: 0 0 .25rem; }
+  .works__bar a { display: inline-flex; align-items: center; min-height: 36px; }
+  .works__bar a[hidden] { display: none; }
+  .works iframe { display: block; width: 100%; height: min(82vh, 1100px); border: 1px solid var(--line, #d6ccbe); border-radius: 10px; background: #e9e6df; }
+</style>
+<script>
+(function () {
+  var box = document.currentScript.previousElementSibling.previousElementSibling;
+  var frame = box.querySelector("[data-work-frame-box]"), view = box.querySelector("[data-work-view]");
+  var open = box.querySelector("[data-work-open]"), save = box.querySelector("[data-work-save]");
+  function press(list, on) { list.forEach(function (b) { b.setAttribute("aria-pressed", b === on ? "true" : "false"); }); }
+  function show(item) {
+    press(box.querySelectorAll("[data-work-url]"), item);
+    view.hidden = !item;
+    if (!item) return;
+    // 換內容不要塞進瀏覽器的上一頁紀錄
+    frame.contentWindow ? frame.contentWindow.location.replace(item.dataset.workUrl) : (frame.src = item.dataset.workUrl);
+    open.href = item.dataset.workUrl;
+    save.hidden = !item.dataset.workDownload;
+    if (item.dataset.workDownload) save.href = item.dataset.workDownload;
+  }
+  function kind(button) {
+    press(box.querySelectorAll("[data-work-kind]"), button);
+    box.querySelectorAll("[data-work-items]").forEach(function (row) { row.hidden = row.dataset.workItems !== button.dataset.workKind; });
+    show(box.querySelector('[data-work-items="' + button.dataset.workKind + '"] [data-work-url]'));
+  }
+  box.querySelectorAll("[data-work-kind]").forEach(function (b) { b.addEventListener("click", function () { kind(b); }); });
+  box.querySelectorAll("[data-work-url]").forEach(function (b) { b.addEventListener("click", function () { show(b); }); });
+  kind(box.querySelector("[data-work-kind]"));
+})();
+</script>

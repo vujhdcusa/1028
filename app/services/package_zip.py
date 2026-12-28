@@ -20,6 +20,7 @@ import re
 import zipfile
 from datetime import datetime, timedelta, timezone
 
+from app.services.pdf_lock import one_at_a_time
 from app.models import CredentialRecord, LearningCourseRecord, Portfolio, SourceDocument, User
 from app.extensions import db
 from app.services import (autobiography_backup, autobiography_service, package_exclusion, school_form_fill,
@@ -61,6 +62,7 @@ _FORM_TYPES = {"application/vnd.oasis.opendocument.text": "odt",
                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx"}
 
 
+@one_at_a_time
 def _cut_pages(content, form_pages):
     """空白表印在整本簡章裡：只取那幾頁另存成 PDF，內容不改。"""
     from contextlib import closing

@@ -93,11 +93,13 @@ ACTION_LABELS = {
     "program.unpublish": "校系改回候選",
     "program.required_forms.confirm": "核准簡章指定表件",
     "program.required_forms.reject": "退回簡章指定表件",
+    "program.required_forms.undo": "收回簡章指定表件的核准",
     "class_advisor.add": "指派導師班級",
     "class_advisor.remove": "移除導師班級",
     # 12-28 大測試 F-07：科助也會做這幾個動作，名稱不帶「科主任」
     "staff.student_view": "檢視學生詳細資料",
     "staff.student_document_view": "查看學生原始檔",
+    "staff.work_view": "查看學生作品",
     "staff.meeting_list": "查看達成率與預警名單",
     "staff.meeting_export": "匯出達成率與預警 Excel",
     "staff.credential_classes_export": "匯出各班證照張數 Excel",

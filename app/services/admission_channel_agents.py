@@ -1093,6 +1093,28 @@ def waiting_forms(year):
         AdmissionProgram.admission_year == year, AdmissionRequiredForm.status == "pending"))
 
 
+# 功能 A-07｜共用程式
+def forms_by_school(year):
+    """系統裡這一年的指定表件，一所學校一個管道一組；待核准的排前面。"""
+    groups = {}
+    query = AdmissionRequiredForm.query.join(AdmissionRequiredForm.program).options(
+        contains_eager(AdmissionRequiredForm.program)).filter(AdmissionProgram.admission_year == year)
+    for row in query.order_by(AdmissionProgram.school_name, AdmissionRequiredForm.id):
+        channel = forms.channel_of(row.program)
+        group = groups.setdefault((row.program.school_name, channel), {
+            "school": row.program.school_name, "channel": channel, "channel_label": CHANNELS[channel]["label"],
+            "program_id": row.program.id, "programs": set(), "forms": {}, "pending": 0, "open_programs": set()})
+        group["programs"].add(row.program.department_name)
+        group["pending"] += row.status == "pending"
+        if row.program.status == "published":
+            group["open_programs"].add(row.program.department_name)
+        form = group["forms"].setdefault((row.label, row.appendix_ref, row.filled_by), {"row": row, "programs": set()})
+        form["programs"].add(row.program.department_name)
+    for group in groups.values():
+        group["open"] = len(group["open_programs"])      # 幾個科系已經開放：沒開放的，表件核准了學生還是看不到
+    return sorted(groups.values(), key=lambda group: (not group["pending"], group["school"]))
+
+
 def approve_programs(channel, year):
     """管理員一次核准這個管道找到的候選；只動 Agent 找到的。"""
     rows = candidates(channel, year)
@@ -1101,8 +1123,9 @@ def approve_programs(channel, year):
     return len(rows)
 
 
-def approve_forms(channel, year):
-    rows = _pending_forms(channel, year)
+def approve_forms(channel, year, school=None):
+    """school 有給就只核准那一所，方便對照完一本簡章就核准一本。"""
+    rows = [row for row in _pending_forms(channel, year) if not school or row.program.school_name == school]
     for row in rows:
         row.status = "confirmed"
     return len(rows)

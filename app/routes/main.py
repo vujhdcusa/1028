@@ -1463,7 +1463,7 @@ def staff_activity():
 
 
 # 操作紀錄「不看查看類紀錄」要濾掉的動作（只是打開來看，沒有改任何資料）
-STAFF_VIEW_ACTIONS = ("staff.meeting_list", "staff.student_view", "staff.student_document_view",
+STAFF_VIEW_ACTIONS = ("staff.meeting_list", "staff.student_view", "staff.student_document_view", "staff.work_view",
                       "staff.package_upload_view", "admission_result.view", "attendance.view")
 
 

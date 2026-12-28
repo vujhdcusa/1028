@@ -36,8 +36,11 @@ def word_templates(program_id):
     from app.services.school_form_answers import has_own_page
     rows = [{"number": number, "item": item, "own_page": has_own_page(program, item), **word_template.history(program, item)}
             for number, item in enumerate(items, start=1) if item.get("filled_by", "student") == "student"]
+    # 12-28：以前有待核准的表件也寫「沒有要填的表」，是錯的；改成列出等著核准的那幾張
+    pending = [row for row in program.required_form_rows
+               if row.status == "pending" and row.filled_by == "student" and row.kind not in ("admin", "document")]
     # 顯示畫面：app/templates/admin_word_templates.html
-    return render_template("admin_word_templates.html", user=get_current_user(), program=program, rows=rows)
+    return render_template("admin_word_templates.html", user=get_current_user(), program=program, rows=rows, pending=pending)
 
 
 # ┌ 送出動作：上傳學校的 Word，或用學校網站上的原檔做範本（屬於「Word 範本」頁）

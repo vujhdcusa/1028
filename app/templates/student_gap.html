@@ -144,7 +144,7 @@
       <li><b>{{ item.label }}</b><span class="tag{{ ' tag--warn' if item.is_required }}">{{ "必繳" if item.is_required else "選繳" }}</span>
         {% if item.filled_by != "student" %}<small>{{ item.filled_by_label }}</small>
         {% elif loop.index in online_forms %}<a class="button button--small" href="{{ url_for('student.target_school_form_fill', program_id=program.id, number=loop.index) }}">線上填</a>
-        {% elif item.url %}<a class="button button--small button--line" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">下載空白表</a>{% endif %}</li>
+        {% elif item.url %}<a class="button button--small button--line" href="{{ url_for('work_viewer.blank_form', program_id=program.id, number=loop.index) }}" target="_blank" rel="noopener">看空白表</a>{% endif %}</li>
       {% endfor %}
     </ul>
     <details class="gap-section gap-section--nested" data-gap-section>

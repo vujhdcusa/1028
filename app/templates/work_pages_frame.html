@@ -1,0 +1,34 @@
+{# 功能 T-31 直接看學生作品、F-36 直接看學生作品（科主任）｜畫面
+   放在學生頁「看作品」那一塊裡面的一頁：Word、PDF 變成的頁面圖。沒有選單，只有內容。
+   程式在：app/routes/work_viewer.py 的 _show()；改字直接改下面的中文。 -#}
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ form.label if form else student.display_name ~ " 的作品" }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
+<style>
+  body { margin: 0; padding: 14px; background: #e9e6df; color: #222; }
+  .work-note { max-width: 860px; margin: 0 auto 12px; padding: 10px 14px; background: #fff; border-radius: 8px; font-size: .95rem; }
+  .upload-preview__doc { margin: 0 auto; }
+</style>
+</head>
+<body data-work-frame>
+{% if form %}<p class="work-note" data-blank-form><b>{{ form.label }}</b>（學校的空白表）{% if form.url %}　<a href="{{ form.url }}" target="_blank" rel="noopener noreferrer">下載原檔</a>{% endif %}</p>{% endif %}
+{% if not shown %}
+<p class="work-note" data-work-empty>{{ reason }}</p>
+{% elif shown.state == "pages" %}
+<div class="upload-preview__pages" data-work-pages>{% for page in shown.pages %}<img src="{{ page }}" alt="第 {{ loop.index }} 頁">{% endfor %}</div>
+{% if shown.total > shown.pages|length %}<p class="work-note" data-work-more>這份共 {{ shown.total }} 頁，這裡只放前 {{ shown.pages|length }} 頁，後面的請下載檔案看。</p>{% endif %}
+{% else %}
+{% if shown.state == "converting" %}
+<p class="work-note" role="status" data-work-converting>正在把 Word 變成頁面，大約 10～30 秒，好了會自動換上。下面先放網頁版，排版可能不同。</p>
+<script>setTimeout(function () { var u = new URL(location.href); u.searchParams.set("again", "1"); location.replace(u); }, 5000);</script>
+{% elif shown.html %}
+<p class="work-note">這台電腦沒辦法把這份 Word 變成頁面，下面是網頁版，排版可能和 Word 不同。</p>
+{% endif %}
+{% if shown.html %}<article class="upload-preview__doc" data-work-html>{{ shown.html|safe }}</article>
+{% elif shown.state != "converting" %}<p class="work-note">這個檔案不能在網頁上直接看（檔案可能損壞、有密碼，或是舊版 Word）。{% if form %}請按上面的「下載原檔」。{% else %}請下載檔案，或請學生改存成 PDF 再上傳一次。{% endif %}</p>{% endif %}
+{% endif %}
+</body>
+</html>

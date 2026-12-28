@@ -13,6 +13,7 @@ from flask import current_app
 
 from app.extensions import db
 from app.models import LearningProfileOutput
+from app.services.pdf_lock import one_at_a_time
 
 OUTPUT_TYPE = "internship_resume_upload"
 MAX_BYTES = 30 * 1024 * 1024  # 12-28 使用者決定：實習履歷與備審上傳都從 10 MB 改成 30 MB（全站一次送出的上限也是 30 MB）
@@ -180,6 +181,7 @@ def list_for(student, for_teacher=False, output_type=OUTPUT_TYPE):
 # 就退回網頁轉換並寫明。PDF 存在原檔旁邊：<隨機名>.preview.pdf。測試時不真的開 Word（UPLOAD_PDF_PREVIEW=False）。
 CONVERT_TIMEOUT = 120
 _converting = set()
+_failed = set()      # 轉不了的檔案記下來，不要每次重新整理都再開一次 Word
 import threading as _threading
 _convert_slot = _threading.BoundedSemaphore(1)   # 12-28：一次只開一個 Word／LibreOffice 轉檔，其他的排隊（連續上傳不會同時開幾十個）
 
@@ -203,6 +205,18 @@ def _soffice():
 
 # 功能 S-26、T-13｜共用程式
 def convert_to_pdf(source, target):
+    """先轉到暫存檔名，完整轉好才改成正式檔名：轉到一半有人打開，不會讀到半個檔。"""
+    partial = Path(target).with_name(f"{Path(target).stem}.{uuid.uuid4().hex[:8]}.part.pdf")
+    try:
+        if not _convert(source, partial) or not partial.exists():
+            return False
+        os.replace(partial, target)
+        return True
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def _convert(source, target):
     """把 Word 轉成 PDF；成功回 True。先用 LibreOffice，Windows 再試本機 Word。檔名只用系統產生的隨機名，不帶學生輸入。"""
     import shutil
     import subprocess
@@ -242,6 +256,7 @@ def _pdf_source(row):
 
 
 # 功能 S-26、T-13｜共用程式
+@one_at_a_time
 def page_images(row):
     """把 PDF 每一頁轉成 PNG（第一次需要時才轉、存在原檔旁邊），回傳頁數；不能轉回 0。
     12-01：iframe 內嵌 PDF 在很多手機（特別是 Android）看不到，所以檢視頁一律顯示頁面圖。"""
@@ -283,7 +298,7 @@ def start_pdf_preview(row):
     if not current_app.config.get("UPLOAD_PDF_PREVIEW", not current_app.config.get("TESTING")):
         return False
     source, target = path_of(row), preview_pdf_path(row)
-    if not source or not target or target.exists() or str(target) in _converting:
+    if not source or not target or target.exists() or str(target) in _converting or str(target) in _failed:
         return False
     _converting.add(str(target))
 
@@ -295,11 +310,14 @@ def start_pdf_preview(row):
         try:
             with _convert_slot:
                 done = convert_to_pdf(source, target)
-            if done:
+            if not done:
+                _failed.add(str(target))
+            else:
                 with app.app_context():
                     page_images(plain)   # 順便先把頁面圖做好，打開檢視頁不用等
         except Exception:   # 轉不了就退回網頁轉換，不影響上傳
-            pass
+            if not target.exists():
+                _failed.add(str(target))
         finally:
             _converting.discard(str(target))
     threading.Thread(target=work, daemon=True).start()

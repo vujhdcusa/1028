@@ -110,7 +110,7 @@
     </div>
     <div class="org-task">
       <div class="org-task__text"><h3>看查到什麼</h3><p>{% if chart.waiting or chart.forms_waiting %}有 {{ chart.waiting }} 個校系、{{ chart.forms_waiting }} 筆指定表件等你核對。{% else %}現在沒有等你核對的資料。{% endif %}</p></div>
-      <div class="org-task__do"><a class="button button--line" href="{{ url_for('admin.agent_home') }}#channel-agents">去核對</a></div>
+      <div class="org-task__do"><a class="button button--line" href="{{ url_for('admin.agent_home') }}#channel-agents">去核對</a>{% if chart.forms_waiting %}<a class="button button--line" href="{{ url_for('admin.school_forms') }}">核准附錄表件</a>{% endif %}</div>
     </div>
     <div class="org-task">
       <div class="org-task__text"><h3>定期自動查</h3><p>現在：{{ auto_patrol.label }}{% if auto_patrol.days %}，下次約 {{ auto_patrol.next.strftime("%Y-%m-%d") if auto_patrol.next else "（剛開始計時）" }}{% endif %}。網站開著才會查；查到官方資料有變才會發通知給你，沒變不會吵你。</p></div>
@@ -172,7 +172,7 @@
 
       <p class="org-fixed org-fixed--end"><b>管理員核准後才生效</b>
         {% if chart.waiting or chart.forms_waiting %}：現在有 {{ chart.waiting }} 個校系、{{ chart.forms_waiting }} 筆指定表件在等你核准{% else %}：現在沒有等核准的資料{% endif %}
-        <a href="{{ url_for('admin.agent_home') }}#channel-agents">去核准</a></p>
+        <a href="{{ url_for('admin.agent_home') }}#channel-agents">去核准校系</a>{% if chart.forms_waiting %}、<a href="{{ url_for('admin.school_forms') }}">去核准附錄表件</a>{% endif %}</p>
     </section>
 
   </div>

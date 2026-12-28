@@ -10,7 +10,7 @@
 
 {% macro page_advice(key, title, allow_new=true) %}
   {% set notes = data.page_feedback.get(key, []) %}
-  {% if (teacher_preview and allow_new) or ((teacher_preview or embedded) and notes) %}
+  {% if (teacher_preview and allow_new) or ((teacher_preview or embedded or readonly_view) and notes) %}
   <aside class="notice pv-page-advice" aria-label="{{ title }}的導師建議">
     <strong>{{ title }}的導師建議</strong>
     {% for note in notes %}<p><b>{{ note.author.display_name }}</b>：{{ note.text }}</p>{% endfor %}
@@ -333,7 +333,7 @@
       <p class="pv-empty">
         {% if chapter.code == "04" %}尚未產生自傳，請先到「小助手寫自傳」
         {% else %}尚未產生讀書計畫，請先整理讀書計畫內容{% endif %}
-        {% if chapter.code == "04" and not teacher_preview %}<a href="{{ url_for('student.autobiography', program_id=program.id) }}">前往撰寫</a>{% endif %}
+        {% if chapter.code == "04" and not teacher_preview and not readonly_view %}<a href="{{ url_for('student.autobiography', program_id=program.id) }}">前往撰寫</a>{% endif %}
       </p>
       </div>{% if chapter.code == '04' %}</div>{% endif %}
       {{ chapter_materials(chapter) }}
@@ -361,7 +361,7 @@
           <div class="pv-credential-photos"{% if embedded %} data-credential-photo="{{ item.id }}" data-credential-title="{{ item.title }}"
             data-image-box data-note-field="{{ field }}_image" data-upload-url="{{ url_for('student.autobiography_image_upload') }}"{% endif %}>
             {% if item.document_id %}
-            <figure><img src="{{ url_for('teacher.document_view' if teacher_preview else 'student.learning_profile_document_view', document_id=item.document_id) }}" alt="{{ item.title }}原始證照照片" loading="lazy"></figure>
+            <figure><img src="{{ url_for(document_endpoint|default('teacher.document_view' if teacher_preview else 'student.learning_profile_document_view'), document_id=item.document_id) }}" alt="{{ item.title }}原始證照照片" loading="lazy"></figure>
             {% endif %}
             {% for image_id in item.images %}{{ attached_photo(field, item.title, image_id) }}{% endfor %}
             {% if embedded %}

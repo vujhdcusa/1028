@@ -113,6 +113,7 @@ def test_admin_todo_counts_come_from_existing_data():
         "candidate-programs": 1,
         "candidate-schedules": 1,       # 同一管道同一學年度算一組
         "pending-changes": 1,
+        "school-forms": 0,
         "failed-sources": 1,            # 只看最近一次檢查
         "pending-mapping": 2,           # 評分項目 1＋報考資格 1
         "curriculum": 0,                # 11-09 修業科目表代理：這份資料沒有候選版本

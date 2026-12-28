@@ -1618,6 +1618,8 @@ a.tsd-row:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px
 
 /* 分段控制器 */
 .tsd-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin: 0 0 1.25rem; padding: 3px; border-radius: 10px; background: var(--tsd-fill); }
+.tsd-tabs--five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 640px) { .tsd-tabs--five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .tsd-tabs [role=tab] { display: grid; justify-items: center; gap: 0; min-height: 44px; padding: .4rem .25rem; border-radius: 8px; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; text-align: center; text-decoration: none; transition: background-color .15s ease; }
 .tsd-tabs [role=tab] small { color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
 .tsd-tabs [role=tab]:hover { background: var(--tsd-fill-2); }

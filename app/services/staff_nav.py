@@ -301,6 +301,7 @@ def staff_nav_groups(user):
                 ("修業科目表", url_for("admin.curriculum_home"), "book"),
                 ("課程規則", url_for("admin.course_rules"), "rule"),
                 ("二技升學校系", url_for("admin.programs"), "school"),
+                ("核准附錄表件", url_for("admin.school_forms"), "school"),
                 ("查各校配分", url_for("scoring_lookup.page"), "school"),
                 ("升學學校與地圖", url_for("admin_schools.schools_page"), "school"),
                 # 2026-11-26 管理員走查：學生端校系篩選是依校系資料自動產生（target_filters），從沒讀過這裡的選項，

@@ -13,11 +13,33 @@
   </form>
   {% if not ai_ready %}<p class="small muted">要先到「AI 設定」開啟至少一家 AI。</p>{% endif %}
   {% if forms.missing_year %}<p class="warn-text" role="status">{{ forms.missing_year }} 學年度還沒有校系資料，要先在上面「招生管道 Agent」換成 {{ forms.missing_year }} 學年度查學校和科系，才能找表件。</p>{% endif %}
+  {# 12-28 使用者：抓到的資料要看得清楚。直接列資料庫裡的表件（不是只列最近一次執行的結果），對照完一所就核准一所 #}
+  {% if forms.by_school %}
+  {% set waiting = forms.by_school|selectattr("pending")|list %}
+  <h3>{{ forms.shown_year }} 學年度找到的指定表件：{{ forms.by_school|length }} 組{% if waiting %}，{{ waiting|length }} 組還沒核准（學生看不到）{% endif %}</h3>
+  <div class="table-wrap"><table class="data-table" data-forms-by-school>
+    <thead><tr><th scope="col" style="min-width:11rem">學校</th><th scope="col" style="min-width:20rem">要填的表、要繳的文件</th><th scope="col" style="min-width:9rem">核准</th></tr></thead>
+    <tbody>
+      {% for group in forms.by_school %}
+      <tr style="vertical-align:top">
+        <td style="vertical-align:top"><b>{{ group.school }}</b><br><small class="muted">{{ group.channel_label }}・{{ group.programs|length }} 個科系</small></td>
+        <td style="vertical-align:top"><ul style="margin:0;padding-left:1.1rem">{% for form in group.forms.values() %}{% set row = form.row %}
+          <li>{{ row.label }}{% if row.appendix_ref %}（{{ row.appendix_ref }}）{% endif %} <small class="muted">{{ {"admin": "特殊情況才用", "document": "沒有指定格式"}.get(row.kind, "必繳" if row.is_required else "選繳") }}{% if row.filled_by == "recommender" %}・推薦人填{% elif row.filled_by == "school" %}・學校填{% endif %}{% if form.programs|length < group.programs|length %}・只有 {{ form.programs|sort|join("、")|truncate(40, True, "…") }}{% endif %}</small>{% if row.download_url %} <a class="small" href="{{ url_for('work_viewer.admin_blank_form', form_id=row.id) }}" target="_blank" rel="noopener">看空白表</a>{% endif %}</li>{% endfor %}</ul></td>
+        <td style="vertical-align:top">{% if group.pending %}
+          <form method="post" action="{{ url_for('admin.agent_channel_approve', channel=group.channel) }}" data-ask="核准 {{ group.school }} {{ forms.shown_year }} 學年度的 {{ group.pending }} 筆表件？{{ '核准後學生馬上看得到。' if group.open else '校系還沒開放，要先開放校系，學生才看得到。' }}" onsubmit="return confirm(this.dataset.ask)"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ forms.shown_year }}"><input type="hidden" name="what" value="forms"><input type="hidden" name="school" value="{{ group.school }}"><button class="button button--small" type="submit">核准這一所</button></form>
+          {% else %}<span class="tag tag--ok">已核准</span>{% if not group.open %}<br><small class="muted">校系還沒開放，學生還看不到</small>{% endif %}<br>{% endif %}
+          <a class="small" href="{{ url_for('admin.programs', open=group.program_id) }}#program-{{ group.program_id }}">看校系資料</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+
   {% if forms.task %}
   {% set result = forms.task.result_json or {} %}
   <p role="status"><b>{{ forms.year }} 學年度</b>：
     {% if forms.task.status == "running" %}正在讀第 {{ result.done + 1 if result.done < result.total else result.total }}／{{ result.total }} 本簡章，重新整理看進度。
-    {% elif forms.task.status == "failed" %}<span class="warn-text">{{ forms.task.error_message }}</span>
+    {% elif forms.task.status == "failed" %}<span class="warn-text">上次沒有完成：{{ forms.error }}</span>
     {% else %}讀了 {{ result.total }} 本簡章：{{ forms.found|length }} 本有備審表件、{{ forms.none|length }} 本沒有指定表件、{{ forms.unreadable|length }} 本讀不到。{% if result.stopped %}<br><span class="warn-text">{{ result.stopped }}還有 {{ result.total - result.done }} 本沒讀，儲值後再按一次就好。</span>{% endif %}{% endif %}</p>
 
   {% if forms.changes %}
@@ -29,30 +51,9 @@
   </ul>
   {% endif %}
 
-  {% if forms.found %}
-  <h3>找到的備審表件</h3>
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th scope="col">學校</th><th scope="col">管道</th><th scope="col">表件</th><th scope="col">適用科系</th><th scope="col">空白表在哪裡</th></tr></thead>
-    <tbody>
-      {% for row in forms.found %}{% for form in row.forms if form.kind == "portfolio" %}
-      <tr>
-        <td>{{ form.school or row.schools|join("、") }}</td>
-        <td>{{ row.category or "—" }}</td>
-        <td><b>{{ form.name }}</b>{% if form.appendix %}（{{ form.appendix }}）{% endif %}<br><small class="muted">{{ "必繳" if form.is_required else "選繳" }}</small></td>
-        <td>{{ form.programs|join("、") }}</td>
-        <td>{% if form.found == "brochure" %}<a href="{{ form.url }}#page={{ form.pages[0] }}" target="_blank" rel="noopener noreferrer">簡章 PDF 第 {{ form.pages[0] }}{% if form.pages[1] != form.pages[0] %}～{{ form.pages[1] }}{% endif %} 頁</a>
-          {% elif form.found == "website" %}<a href="{{ form.url }}" target="_blank" rel="noopener noreferrer">學校官網的檔案</a>
-          {% else %}<span class="warn-text">官網找不到檔案，請人工查</span>{% endif %}</td>
-      </tr>
-      {% endfor %}{% endfor %}
-    </tbody>
-  </table></div>
-  <p class="small"><a class="ap-link" href="{{ url_for('admin.programs') }}">到「二技升學校系」核對並核准</a></p>
-  {% endif %}
-
   {% if forms.none or forms.unreadable %}
   <h3>沒有備審表件、或讀不到的學校</h3>
-  <div class="table-wrap"><table class="table">
+  <div class="table-wrap"><table class="data-table">
     <thead><tr><th scope="col">學校</th><th scope="col">管道</th><th scope="col">科系數</th><th scope="col">結果</th></tr></thead>
     <tbody>
       {% for row in forms.unreadable + forms.none %}

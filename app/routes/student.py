@@ -1211,7 +1211,9 @@ def internship_resume_reset():
     if resume.is_closed(current_grade(profile.admission_year if profile else None)):
         # 處理完跳到「實習履歷」（S-25）
         return redirect(url_for("student.internship_resume", closed=1))  # 專五起唯讀，不能清空
-    drafts.save(user, drafts.empty())
+    # 12-28：專五清空的只有自己看得到，不要蓋掉老師看得到的專四版本
+    drafts.save(user, drafts.empty(), 
+                private=resume.hidden_from_teacher(current_grade(profile.admission_year if profile else None)))
     audit_service.record(user, "student.internship_resume_reset", "user", user.id)
     # 到這一行才真的存進資料庫（前面都只是準備）
     db.session.commit()
@@ -6511,7 +6513,7 @@ def autobiography_image_rotate(image_id):
 # │   ・改完存檔，重新整理網頁就能看到（畫面檔立即生效；.py 程式檔要重新啟動系統）
 # 功能 S-70 自傳裡的圖片｜程式
 @student_bp.get("/student/autobiography-images/<int:student_id>/<image_id>")
-@role_required("student", "teacher")
+@role_required("student", "teacher", "staff")
 def autobiography_image(student_id, image_id):
     """本人與負責該班的導師才看得到（和導師看學生頁同一套班級權限）。"""
     from app.services import autobiography_images
@@ -6519,6 +6521,9 @@ def autobiography_image(student_id, image_id):
     viewer = get_current_user()
     if viewer.role == "student":
         allowed = viewer.id == student_id
+    elif viewer.role == "staff":        # 12-28：科主任、副主任直接看備審要看得到照片；科助不行
+        from app.services import staff_roles
+        allowed = staff_roles.is_chief(viewer)
     else:
         owner = db.session.get(User, student_id)
         allowed = bool(owner) and can_view_student(viewer, owner)

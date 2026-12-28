@@ -1214,6 +1214,7 @@ PROGRAMS_PER_PAGE = 30      # 一頁最多送出幾個校系（12-28 大測試 L
 @admin_bp.get("/admin/programs")
 @role_required("admin")
 def programs():
+    from app.services.admission_required_forms import required_forms
     from app.services.admission_channel_agents import CHANNELS
     from app.services.admission_forms_agent import channel_of
     rows = AdmissionProgram.query.order_by(
@@ -1275,6 +1276,7 @@ def programs():
         mappable=list(ALL_LABELS.items()),
         message=request.args.get("message"),
         compare=agent.compare_with_published,
+        builtin_forms=required_forms,
     )
 
 
@@ -1642,7 +1644,18 @@ def _school_forms_view(year=None):
     year = year if year in years else recent.target_id if recent else years[0] if years else None
     running = forms.latest_running()
     rows = forms.results(year) if recent else []
-    return {"year_range": _year_range(), "missing_year": asked if asked and asked not in years else None,
+    from app.services import admission_channel_agents as channel_agents
+    from app.services.admission_agent_service import readable_error
+    shown_year = asked or year or _newest_year()
+    by_school = channel_agents.forms_by_school(shown_year)
+    if not asked and not by_school:     # 沒指定學年度，而最新那年還沒有表件：改看有表件的最近一年
+        for other in years:
+            if by_school := channel_agents.forms_by_school(other):
+                shown_year = other
+                break
+    return {"by_school": by_school, "shown_year": shown_year,
+            "error": readable_error(recent.error_message or "") if recent else "",
+            "year_range": _year_range(), "missing_year": asked if asked and asked not in years else None,
             "year": year, "task": recent, "running": running,
             "changes": forms.compare(year) if recent and recent.status == "succeeded" and year - 1 in years else [],
             **{status: [row for row in rows if row["status"] == status] for status in ("found", "none", "unreadable")}}
@@ -1719,11 +1732,15 @@ def agent_channel_approve(channel):
         count = channel_agents.approve_programs(channel, year)
         message = f"已核准 {count} 個校系，學生現在看得到。"
     else:
-        count = channel_agents.approve_forms(channel, year)
-        message = f"已核准 {count} 筆指定表件，學生現在看得到。"
+        school = (request.form.get("school") or "").strip()[:100] or None
+        count = channel_agents.approve_forms(channel, year, school)
+        message = f"已核准{' ' + school + ' 的' if school else ''} {count} 筆指定表件，校系也開放的，學生現在看得到。"
     audit_service.record(get_current_user(), "agent.channel.approve", "admission_year", year,
-                         detail={"channel": channel, "what": what, "count": count})
+                         detail={"channel": channel, "what": what, "count": count,
+                                 **({"school": school} if what == "forms" and school else {})})
     db.session.commit()
+    if what == "forms":     # 回到同一個學年度的表件清單，不要跳到沒有表件的那一年
+        return redirect(url_for("admin.agent_home", channel=channel, channel_year=year, forms_year=year, _anchor="school-forms", message=message))
     return redirect(url_for("admin.agent_home", channel=channel, channel_year=year, _anchor="channel-agents", message=message))
 
 

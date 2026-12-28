@@ -9,6 +9,9 @@
    ・改完存檔，重新整理網頁就生效（不用重開系統） -#}
 {% extends "base.html" %}
 {% from "partials/nav.html" import masthead with context %}
+{% from "partials/official_scoring.html" import official_scoring %}
+{% from "partials/total_scoring.html" import total_scoring %}
+{% from "partials/application_limit.html" import application_limit %}
 {% set page_name = "admin-programs" %}
 
 {% block title %}二技升學校系｜資管科智慧學習歷程系統{% endblock %}
@@ -16,10 +19,15 @@
 {% block navigation %}{{ masthead(user, "二技升學校系") }}{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/official-scoring.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/application-limit.css') }}">
+{# 簡章截圖上面已經放大圖；優待加分那一頁只有學生能開 #}
+<style>.program-student-view .official-scoring__thumb, .program-student-view [data-technical-bonus] { display: none; } .program-student-view { margin-bottom: 1rem; }</style>
 <section class="work-shell" data-work-role="admin">
   <header class="work-heading">
     <div><h1>二技升學校系</h1>
       <p>學生只看得到「正式」的校系。候選資料（由程式從簡章抓回來，或人工建立）要先在這裡核對加權與對應的資料類別，再改為正式。候選很多時，在「學校或科系」搜尋到只剩一所學校，就可以整所一次核准。</p></div>
+    <a class="button" href="{{ url_for('admin.school_forms') }}">核准附錄表件</a>
     <form method="post" action="{{ url_for('admin.programs_import_seed') }}" data-tour="第一次使用時，載入系統內建的校系資料。" data-tour-order="1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button--line" type="submit">載入內建校系資料</button></form>
   </header>
   {% if message %}<p class="notice mb-1" role="status">{{ message }}</p>{% endif %}
@@ -75,41 +83,26 @@
     {% else %}
     <p class="small muted" data-no-prospectus-shot>這個校系還沒有簡章截圖{% if program.source_url %}，請看<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">簡章原始來源</a>{% endif %}。</p>
     {% endif %}
-    {# 2026-11-20：96 個校系的編輯表單一次全部展開，手機上整頁超過 14 萬像素；改成點開才編輯。網址帶 ?open=校系編號 或有待處理的會預設展開 #}
-    <details class="program-body"{% if loop.first %} data-tour="展開校系核對加權、資格與要點。" data-tour-order="2"{% endif %}{% if request.args.get("open")|int == program.id %} open{% endif %}>
-      <summary class="small">展開編輯：加權項目、資格規則與要點（{{ program.items|length }} 個項目）</summary>
-    {% if program.data_origin == "agent" and program.status == "candidate" %}
-    {% set diff = compare(program) %}
-    <div class="agent-diff mb-1">
-      <p class="small"><b>程式從簡章抓回來</b>：{{ (program.source_note or '')|replace('Agent 擷取自', '取自')|replace('Agent', '系統') }}{% if program.source_url %}（<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">原始來源</a>）{% endif %}。
-        {% if diff.previous %}和 {{ diff.previous.admission_year }} 學年度正式版比較：{% else %}沒有前一年的正式版可以比較。{% endif %}</p>
-      {% if diff.previous %}
-      <ul class="agent-diff__rows">
-        {% for row in diff["rows"] %}<li class="{{ 'is-changed' if row.changed or row.requirement_changed else '' }}">{{ row.name }}：{{ row.old if row.old is not none else "（新項目）" }}{% if row.old is not none %}%{% endif %} → {{ row.new if row.new is not none else "（已刪除）" }}{% if row.new is not none %}%{% endif %}{% if row.requirement_changed %}<br><small>要繳的資料改了：{{ row.old_requirement or "（沒寫）" }} → {{ row.new_requirement or "（沒寫）" }}</small>{% endif %}</li>{% endfor %}
-      </ul>
-      {% endif %}
-      <p class="small muted">請核對下方加權與對應類別都正確，再按「核准為正式」。核准後，學生只會看到最新學年度的版本。</p>
+    {# 2026-12-28 使用者：管理員看到的升學資料要和學生端一樣（配分、名額、報名限制、交件前注意、指定表件），用同一份片段 #}
+    <div class="program-student-view" data-program-student-view>
+      {{ official_scoring(program, with_css=False) }}
+      {{ total_scoring(program) }}
+      {{ application_limit(program, with_css=False) }}
+      {% if not application_limits(program) %}<p class="small muted" data-no-tip>報名限制：還沒查到這所學校最多能報幾個校系，請看簡章；不代表沒有限制。</p>{% endif %}
+      {% if shot.must_know %}<div class="gap-mustknow" data-no-tip role="note"><b>交件前注意</b><ul>{% for line in shot.must_know %}<li>{{ line }}</li>{% endfor %}</ul></div>{% endif %}
     </div>
-    {% endif %}
-    {% if program.highlights %}
-    <div class="agent-diff mb-1" data-highlights>
-      <h3>簡章重點</h3>
-      <ul class="small">{% for h in program.highlights %}<li>{{ h.text }}{% if h.page %}（{{ h.page }}）{% endif %}</li>{% endfor %}</ul>
-      {% if program.data_origin == "agent" and program.status == "candidate" %}<p class="small muted">程式從簡章整理的重點，核准前請回簡章核對頁碼。</p>{% endif %}
-    </div>
-    {% endif %}
     {# 2026-12-12 指導老師：各校簡章附錄的指定表件要用查的。Agent 擷取的先標「待核准」，管理員對過簡章才給學生看 #}
     {% if program.required_form_rows %}
     {% set pending_forms = program.required_form_rows|selectattr("status", "equalto", "pending")|list %}
     <section class="agent-diff mb-1" data-required-forms aria-labelledby="required-forms-heading-{{ program.id }}">
       <h3 id="required-forms-heading-{{ program.id }}">簡章指定表件</h3>
       <div class="table-wrap">
-        <table class="table">
+        <table class="data-table">
           <thead><tr><th scope="col">表件</th><th scope="col">附錄編號</th><th scope="col">簡章頁碼</th><th scope="col">由誰填寫</th><th scope="col">必繳／選繳</th><th scope="col">狀態</th></tr></thead>
           <tbody>
             {% for form in program.required_form_rows %}
             <tr>
-              <td>{{ form.label }}{% if form.kind == "admin" %}<br><small class="muted">特殊情況才用，不放進備審</small>{% elif form.kind == "document" %}<br><small class="muted">要繳的文件，沒有指定格式</small>{% endif %}{% if form.download_url %}<br><a class="small" href="{{ form.download_url }}{% if form.form_pages %}#page={{ form.form_pages.split('-')[0] }}{% endif %}" target="_blank" rel="noopener noreferrer">{{ "空白表：簡章 PDF 第 " ~ form.form_pages ~ " 頁" if form.form_pages else "下載網址" }}</a>{% endif %}{% if form.note %}<br><small class="muted">{{ form.note }}</small>{% endif %}</td>
+              <td>{{ form.label }}{% if form.kind == "admin" %}<br><small class="muted">特殊情況才用，不放進備審</small>{% elif form.kind == "document" %}<br><small class="muted">要繳的文件，沒有指定格式</small>{% endif %}{% if form.download_url %}<br><a class="small" href="{{ url_for('work_viewer.admin_blank_form', form_id=form.id) }}" target="_blank" rel="noopener">看空白表{% if form.form_pages %}（簡章 PDF 第 {{ form.form_pages }} 頁）{% endif %}</a>{% endif %}{% if form.note %}<br><small class="muted">{{ form.note }}</small>{% endif %}</td>
               <td>{{ form.appendix_ref or "—" }}</td>
               <td>{% if form.prospectus_page %}PDF 檔第 {{ form.prospectus_page }} 頁{% else %}—{% endif %}</td>
               <td>{{ {"student": "學生自己填", "recommender": "推薦人填", "school": "學校填"}.get(form.filled_by, form.filled_by) }}</td>
@@ -135,7 +128,34 @@
       {% endif %}
     </section>
     {% endif %}
-    <p class="mb-1"><a class="button button--small button--line" href="{{ url_for('admin.word_templates', program_id=program.id) }}">學校 Word 表的範本</a></p>
+    {# 12-28 使用者：「點開 word 都沒資料」——沒有學生要填的表就不放按鈕 #}
+    {% set fill_forms = program.required_form_rows|selectattr("filled_by", "equalto", "student")|rejectattr("kind", "in", ["admin", "document"])|list %}
+    {% if fill_forms or builtin_forms(program) %}
+    <p class="mb-1"><a class="button button--small button--line" href="{{ url_for('admin.word_templates', program_id=program.id) }}">學校 Word 表的範本{% if fill_forms %}（{{ fill_forms|length }} 張表）{% endif %}</a></p>
+    {% endif %}
+    {# 2026-11-20：96 個校系的編輯表單一次全部展開，手機上整頁超過 14 萬像素；改成點開才編輯。網址帶 ?open=校系編號 或有待處理的會預設展開 #}
+    <details class="program-body"{% if loop.first %} data-tour="展開校系核對加權、資格與要點。" data-tour-order="2"{% endif %}{% if request.args.get("open")|int == program.id %} open{% endif %}>
+      <summary class="small">展開編輯：加權項目、資格規則與要點（{{ program.items|length }} 個項目）</summary>
+    {% if program.data_origin == "agent" and program.status == "candidate" %}
+    {% set diff = compare(program) %}
+    <div class="agent-diff mb-1">
+      <p class="small"><b>程式從簡章抓回來</b>：{{ (program.source_note or '')|replace('Agent 擷取自', '取自')|replace('Agent', '系統') }}{% if program.source_url %}（<a href="{{ program.source_url }}" target="_blank" rel="noopener noreferrer">原始來源</a>）{% endif %}。
+        {% if diff.previous %}和 {{ diff.previous.admission_year }} 學年度正式版比較：{% else %}沒有前一年的正式版可以比較。{% endif %}</p>
+      {% if diff.previous %}
+      <ul class="agent-diff__rows">
+        {% for row in diff["rows"] %}<li class="{{ 'is-changed' if row.changed or row.requirement_changed else '' }}">{{ row.name }}：{{ row.old if row.old is not none else "（新項目）" }}{% if row.old is not none %}%{% endif %} → {{ row.new if row.new is not none else "（已刪除）" }}{% if row.new is not none %}%{% endif %}{% if row.requirement_changed %}<br><small>要繳的資料改了：{{ row.old_requirement or "（沒寫）" }} → {{ row.new_requirement or "（沒寫）" }}</small>{% endif %}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      <p class="small muted">請核對下方加權與對應類別都正確，再按「核准為正式」。核准後，學生只會看到最新學年度的版本。</p>
+    </div>
+    {% endif %}
+    {% if program.highlights %}
+    <div class="agent-diff mb-1" data-highlights>
+      <h3>簡章重點</h3>
+      <ul class="small">{% for h in program.highlights %}<li>{{ h.text }}{% if h.page %}（{{ h.page }}）{% endif %}</li>{% endfor %}</ul>
+      {% if program.data_origin == "agent" and program.status == "candidate" %}<p class="small muted">程式從簡章整理的重點，核准前請回簡章核對頁碼。</p>{% endif %}
+    </div>
+    {% endif %}
     {% set eligibility_state = namespace(verified=(program.eligibility_rules|length > 0)) %}
     {% for rule in program.eligibility_rules %}
       {% if rule.mapping_status != "confirmed" or rule.condition_type == "unresolved" or not (rule.source_url or program.source_url) or not rule.source_location %}

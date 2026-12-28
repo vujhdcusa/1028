@@ -75,6 +75,12 @@ def _feedback_unhandled():
     return unhandled_count()
 
 
+def _school_forms_pending():
+    from app.models import AdmissionRequiredForm
+    return (db.session.query(AdmissionProgram.school_name).join(AdmissionRequiredForm, AdmissionRequiredForm.rule_version_id == AdmissionProgram.id)
+            .filter(AdmissionRequiredForm.status == "pending").distinct().count())
+
+
 def _candidate_years():
     """候選校系是哪幾個學年度的（12-28 大測試 A-06：大數字要看得出是哪一年的）；沒有候選時回空字串。"""
     years = sorted(value for (value,) in db.session.query(AdmissionProgram.admission_year)
@@ -103,6 +109,8 @@ def admin_todos():
                 "系統自動整理回來的先放「候選」，對過官方簡章才核准（在處理頁搜尋到只剩一所學校時，可以整所一次核准）；"
                 "沒核准的，學生和老師都查不到這個校系。",
          "href": url_for("admin.programs", status="candidate")},
+        {"key": "school-forms", "label": "附錄表件待核准", "count": _school_forms_pending(),
+         "hint": "有幾所學校的指定表件還沒核准；看過空白表按核准，學生才看得到", "href": url_for("admin.school_forms")},
         {"key": "candidate-schedules", "label": "候選招生日程待核准", "count": schedule_groups,
          "hint": "以「一個管道、一個學年度」為一組，對照原文後核准或退回",
          "href": url_for("admin.agent_home") + "#candidate-schedules"},

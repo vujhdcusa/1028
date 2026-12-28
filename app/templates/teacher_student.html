@@ -77,12 +77,20 @@
   </section>
 
   {# 分頁：分段控制器，一次只看一區 #}
-  <nav class="tsd-tabs" role="tablist" aria-label="學生資料分頁" data-tsd-tabs data-tour="分四頁看：備審送審、畢業門檻、五年資料、佐證與原檔。" data-tour-order="3">
+  <nav class="tsd-tabs tsd-tabs--five" role="tablist" aria-label="學生資料分頁" data-tsd-tabs data-tour="分四頁看：備審送審、畢業門檻、五年資料、佐證與原檔。" data-tour-order="3">
+    {# 2026-12-28 使用者：備審和履歷藏太深；放第一頁，打開學生就直接看到內容 #}
+    {% set work_groups = student_work_groups(student) %}
+    <a role="tab" href="#teacher-works" aria-controls="teacher-works">看作品<small>備審、履歷、表件</small></a>
     <a role="tab" href="#teacher-targets" aria-controls="teacher-targets">備審送審<small>{{ targets|length }} 個校系</small></a>
     <a role="tab" href="#teacher-graduation" aria-controls="teacher-graduation">畢業門檻<small>{% if todo.grad_gap %}{{ todo.grad_gap }} 項有缺口{% else %}沒有缺口{% endif %}</small></a>
     <a role="tab" href="#teacher-records" aria-controls="teacher-records">五年資料<small>{{ record_counts.draft + record_counts.confirmed + record_counts.other }} 筆</small></a>
     <a role="tab" href="#teacher-evidence" aria-controls="teacher-evidence">佐證與原檔<small>{{ evidence_total }} 項</small></a>
   </nav>
+
+  {# ───── 第一頁：直接看作品內容 ───── #}
+  <section class="tsd-panel" id="teacher-works" role="tabpanel" aria-label="看作品" data-tsd-panel>
+    {% include "partials/student_works.html" %}
+  </section>
 
   {# ───── 分頁一：備審送審 ───── #}
   <section class="tsd-panel" id="teacher-targets" role="tabpanel" aria-label="備審送審" data-tsd-panel>
@@ -433,7 +441,7 @@
   function fromHash(scroll) {
     var target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
     var panel = target && target.closest("[data-tsd-panel]");
-    show(panel ? panel.id : {{ ("teacher-records" if record_status != "all" else "teacher-targets")|tojson }});
+    show(panel ? panel.id : {{ ("teacher-records" if record_status != "all" else "teacher-works")|tojson }});
     if (!target || target === panel) return;
     if (target.tagName === "DETAILS") target.open = true;
     if (scroll) target.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
