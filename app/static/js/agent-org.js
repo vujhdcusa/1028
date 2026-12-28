@@ -69,7 +69,7 @@
     if (!window.confirm(`派 ${chosen.length} 個 Agent 去查？${cost}會一個查完再換下一個。`)) event.preventDefault();
   });
   root.querySelectorAll("[data-org-condition]").forEach((form) => form.addEventListener("submit", (event) => {
-    form.querySelector("[data-org-batch-year]").value = root.querySelector("[data-org-form] select").value;
+    form.querySelector("[data-org-batch-year]").value = root.querySelector("[data-org-year]").value;
     const run = event.submitter && event.submitter.hasAttribute("data-org-run");
     if (run && form.dataset.ai === "1" && !window.confirm("這個 Agent 會用到 AI，可能會扣額度。要派它去查嗎？")) event.preventDefault();
   }));

@@ -1,0 +1,9 @@
+{# 學生線上填的學校指定表件：一張表一列（導師學生頁、科主任學生頁共用）。
+   要先給 forms（清單）、download_endpoint（下載網址）、student、program。程式在 app/services/school_form_view.py 的 rows()。 #}
+<ul class="{{ list_class|default('') }}">
+  {% for form in forms %}
+  <li data-school-form="{{ form.number }}">{{ form.label }}：
+    {% if form.saved_at %}<a href="{{ url_for(download_endpoint, student_id=student.id, program_id=program.id, number=form.number) }}">下載學生填的內容</a>（{{ form.saved_at|taipei_time("%Y-%m-%d %H:%M") }} 存檔）{% if form.missing %}<br><b>還沒填完：{{ form.missing|join("、") }}</b>{% elif form.missing is not none %}・都填好了{% endif %}
+    {% else %}學生還沒有填{% endif %}</li>
+  {% endfor %}
+</ul>

@@ -78,7 +78,7 @@
 .org-bar { position: sticky; top: 76px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); }
 .org-bar__count { min-width: 9em; }
 .org-bar__year { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
-.org-bar__year select { width: auto; min-height: 44px; }
+.org-bar__year input { width: 6em; min-height: 44px; }
 .org-progress { scroll-margin-top: 190px; margin-bottom: var(--space-4); }
 .org-progress__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .org-progress__head h2 { margin: 0; font-size: var(--fs-md); }
@@ -168,7 +168,7 @@
 .org-task__do { display: flex; flex-wrap: wrap; align-items: end; justify-content: flex-end; gap: var(--space-3); margin: 0; }
 .org-task__do label { flex: 1 1 11rem; min-width: 0; }
 .org-task__do label span { display: block; margin-bottom: var(--space-1); font-size: var(--fs-sm); }
-.org-task__do input[type="text"], .org-task__do select { width: 100%; min-height: 44px; }
+.org-task__do input[type="text"], .org-task__do input[type="number"], .org-task__do select { width: 100%; min-height: 44px; }
 .org-task__do .button { min-height: 44px; }
 .org-task--small { grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-3) 0; }
 .org-task--small h3 { font-size: var(--fs-base); }

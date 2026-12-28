@@ -226,6 +226,7 @@ ACTION_LABELS = {
     "student.package_upload": "上傳改好的備審",
     "staff.package_upload_view": "查看學生上傳的備審",
     "staff.package_upload_download": "下載學生上傳的備審",
+    "staff.school_form_download": "下載學生填的學校指定表件",
     "student.school_email.update": "修改學生學校信箱",
     "student_profile.admission_year": "修改入學學年度",
     "student_target.preferences": "調整目標校系志願順序",

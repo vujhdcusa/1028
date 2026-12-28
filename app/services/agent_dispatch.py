@@ -49,6 +49,21 @@ def school_years(newest):
     return sorted({*range(newest + 1, newest - 6, -1), *admission_year.extra_years()}, reverse=True)
 
 
+OLDEST_YEAR = 100       # 民國學年度，再早的簡章學校網站多半沒有；要改可以填的範圍就改這裡
+
+
+def year_range(newest):
+    """組織圖上學年度可以填的範圍（最早, 最晚）；最晚是下一屆的再下一年，更後面的簡章還沒公布。"""
+    from app.services import admission_year
+    return OLDEST_YEAR, max(newest + 1, *admission_year.extra_years(), 0)
+
+
+def year_problem(year, newest):
+    """填的學年度不能用時，回傳給管理員看的說明；可以用回傳 None。"""
+    low, high = year_range(newest)
+    return None if year is not None and low <= year <= high else f"學年度請填 {low}～{high} 的民國年"
+
+
 def entry_years(newest):
     """修業科目表的入學年度：從目前在學最早的一屆到今年入學的這一屆。"""
     from app.services.curriculum_agent_service import MIN_YEAR
@@ -81,8 +96,8 @@ def clean_condition(key, form, newest):
     fields, result = AGENTS[key]["fields"], {}
     if "year" in fields and form.get("year"):
         year = form.get("year", type=int)
-        if year not in school_years(newest):
-            raise ValueError("請從清單選學年度")
+        if year_problem(year, newest):
+            raise ValueError(year_problem(year, newest))
         result["year"] = year
     if "schools" in fields:
         names = list(dict.fromkeys(name.strip() for name in re.split(r"[、，,;；\n]+", form.get("schools") or "") if name.strip()))

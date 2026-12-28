@@ -139,6 +139,15 @@
       {% endif %}
     </div>
 
+    {# 12-28：學生線上填的學校指定表件（例如北商表 A、表 B），只能看和下載。程式在 app/routes/school_form_view.py 的 teacher_file()。功能 T-30｜畫面 #}
+    {% set forms = student_school_forms(student, target.program) %}
+    {% if forms %}
+    <div class="tsd-change" data-school-forms data-no-tip>
+      <p class="tsd-change__title">學校指定表件（學生在系統上填的）</p>
+      {% with program=target.program, download_endpoint="school_form_view.teacher_file", list_class="tsd-sub" %}{% include "partials/staff_school_forms.html" %}{% endwith %}
+    </div>
+    {% endif %}
+
     {% if snap %}
     <div class="tsd-change" data-no-tip>
       {% if target.diff %}

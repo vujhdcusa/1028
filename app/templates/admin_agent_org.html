@@ -92,7 +92,8 @@
     <div class="org-task">
       <div class="org-task__text"><h3>查一所學校</h3><p>只查你指定的學校，最快。只查這一次，不會改掉你之前存的條件。</p></div>
       <form class="org-task__do" method="post" action="{{ url_for('admin.agent_org_one') }}" data-org-one>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ year }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label><span>學年度</span><input type="number" name="year" min="{{ year_range[0] }}" max="{{ year_range[1] }}" step="1" inputmode="numeric" value="{{ year }}" required></label>
         <label><span>學校</span><input type="text" name="school" list="org-schools" placeholder="寫完整校名" autocomplete="off" required maxlength="25"></label>
         <label><span>招生管道</span><select name="channel">{% for person in chart.channels %}<option value="{{ person.channel }}">{{ person.label }}</option>{% endfor %}</select></label>
         <button class="button" type="submit" data-org-run{% if (dispatch and dispatch.running) or not ai_ready %} disabled{% endif %}>查這一所</button>
@@ -122,13 +123,13 @@
   </section>
 
   <h2 class="org-whole">全部的 Agent（組織圖）</h2>
-  <p class="muted" data-no-tip>系統裡 {{ chart.count }} 個小助手都在這裡。照「誰在用」分成四列，左邊常用、右邊不常用。只有系統管理員那一列可以勾起來派去查，其他的要本人自己按才會動。</p>
+  <p class="muted" data-no-tip>系統裡 {{ chart.count }} 個小助手都在這裡。照「誰在用」分成四列，左邊常用、右邊不常用。只有系統管理員那一列可以勾起來派去查，因為他們查的是學校公開的資料；其他三列要用到本人的資料或問題，所以由本人自己按才會動。學年度可以直接改數字。</p>
   <form class="org-bar" id="org-dispatch" method="post" action="{{ url_for('admin.agent_org_dispatch') }}" data-org-form>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <b class="org-bar__count" data-org-count aria-live="polite">勾選要派的 Agent</b>
     <button class="button button--line" type="button" data-org-all hidden>全選</button>
     <button class="button button--line" type="button" data-org-none hidden>清除</button>
-    <label class="org-bar__year">學年度 <select name="year">{% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+    <label class="org-bar__year">學年度 <input type="number" name="year" min="{{ year_range[0] }}" max="{{ year_range[1] }}" step="1" inputmode="numeric" value="{{ year }}" required title="可以填 {{ year_range[0] }}～{{ year_range[1] }}" data-org-year></label>
     <button class="button" type="submit" data-org-send{% if dispatch and dispatch.running %} disabled{% endif %}>派去查</button>
   </form>
   {% if not ai_ready %}<p class="small muted" data-no-tip>AI 現在沒有開啟：只有「修業科目表」「學校表單」和「簡章截圖、備審提醒與報名限制」查得動，其他的要先到<a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>啟用。</p>{% endif %}
@@ -187,7 +188,7 @@
     <form class="org-condition" method="post" action="{{ url_for('admin.agent_org_condition', key=key) }}" data-org-condition data-ai="{{ 1 if node.ai else 0 }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="batch_year" value="{{ year }}" data-org-batch-year>
       <h3>要查什麼</h3>
-      {% if "year" in node.fields %}<label class="org-field"><span>學年度</span><select name="year"><option value="">跟上方選的一樣</option>{% for y in years %}<option value="{{ y }}"{% if y == value.year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>{% endif %}
+      {% if "year" in node.fields %}<label class="org-field"><span>學年度</span><input type="number" name="year" min="{{ year_range[0] }}" max="{{ year_range[1] }}" step="1" inputmode="numeric" value="{{ value.year or '' }}" placeholder="留空白＝跟上方填的一樣"><small>可以填 {{ year_range[0] }}～{{ year_range[1] }}。</small></label>{% endif %}
       {% if "schools" in node.fields %}<label class="org-field"><span>只查這些學校</span><input type="text" name="schools" list="org-schools" value="{{ (value.schools or [])|join('、') }}" placeholder="留空白＝全部學校" autocomplete="off"><small>寫完整校名，多間用頓號「、」隔開，最多 8 間。</small></label>{% endif %}
       {% if "channel" in node.fields %}<label class="org-field"><span>招生管道</span><select name="channel"><option value="">全部管道</option>{% for person in chart.channels %}<option value="{{ person.channel }}"{% if person.channel == value.channel %} selected{% endif %}>{{ person.label }}</option>{% endfor %}</select></label>{% endif %}
       {% if "years" in node.fields %}<fieldset class="org-field"><legend>入學年度（都不勾＝全部，以後多一屆也會自動查）</legend><div class="org-checks">{% for y in entry_years %}<label><input type="checkbox" name="years" value="{{ y }}"{% if y in (value.years or []) %} checked{% endif %}> {{ y }}</label>{% endfor %}</div></fieldset>{% endif %}

@@ -1,4 +1,5 @@
 """Agent 組織圖的派工：單選、多選、全選；一個一個查；壞掉、額度用完、停止都不能連累別人。全部用假 Agent，不連 AI、不上網。"""
+import re
 import threading
 import time
 
@@ -57,7 +58,7 @@ def wait():
 
 def year_of(client):
     html = client.get("/admin/agent/org").get_data(as_text=True)
-    return int(html.split('<select name="year">', 1)[1].split('value="', 1)[1].split('"', 1)[0])  # 清單最前面＝最新的一年，也要能派
+    return int(re.search(r'name="year" min="\d+" max="(\d+)"', html).group(1))  # 可以填的最晚一年，也要能派
 
 
 def states(app):
@@ -469,3 +470,25 @@ def test_guide_tells_the_next_step_after_checking_one_school(app):
         db.session.commit()
         done = agent_dispatch.guide(shown)
         assert (done["step"], done["ready"], done["waiting"]) == (4, 3, 0)
+
+
+def test_admin_can_type_any_school_year_in_range(app, calls):
+    """12-28 使用者：學年度要能自己填，不能只從清單選。"""
+    client = login(app)
+    newest = year_of(client)
+    html = client.get("/admin/agent/org").get_data(as_text=True)
+    assert 'select name="year"' not in html and f'可以填 {agent_dispatch.OLDEST_YEAR}～{newest}' in html
+    client.post("/admin/agent/org/dispatch", data={"agents": ["form-source-agent"], "year": agent_dispatch.OLDEST_YEAR})
+    wait()
+    assert calls == [("form-source-agent", "adm", agent_dispatch.OLDEST_YEAR)]
+
+
+@pytest.mark.parametrize("year", ["", "abc", "2026", "99", "-1", "115.5"])
+def test_wrong_school_year_says_why_and_sends_nobody(app, calls, year):
+    from urllib.parse import unquote_plus
+    client = login(app)
+    for path, data in (("dispatch", {"agents": ["form-source-agent"], "year": year}),
+                       ("form-source-agent/condition", {"go": "run", "batch_year": year})):
+        assert "學年度請填 100～" in unquote_plus(client.post(f"/admin/agent/org/{path}", data=data).location)
+    wait()
+    assert calls == []

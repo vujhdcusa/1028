@@ -176,6 +176,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(scoring_lookup_bp)
     from app.routes.package_upload import package_upload_bp  # 2026-12-28 學生上傳自己改好的備審（只收 Word）
     app.register_blueprint(package_upload_bp)
+    from app.routes.school_form_view import school_form_view_bp  # 2026-12-28 導師、科主任看學生填的學校指定表件
+    app.register_blueprint(school_form_view_bp)
     from app.routes.menu_guide import menu_guide_bp  # 2026-12-01 操作說明（每個選單的滑鼠操作動畫）
     app.register_blueprint(menu_guide_bp)
     from app.routes.excel_guide import excel_guide_bp  # 2026-12-01 Excel 欄位說明（下載選單旁的連結）
