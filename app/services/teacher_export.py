@@ -12,7 +12,7 @@ from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
 from app.models import LearningProfileOutput, StudentTarget
-from app.services import graduation_case_service, graduation_check_service, student_rules
+from app.services import graduation_case_service, graduation_check_service, sheet_safe, student_rules
 from app.services.autobiography_service import OUTPUT_TYPE, latest_draft
 from app.services.journey_service import build_journey
 from app.services.package_service import latest_review
@@ -195,7 +195,7 @@ def export_class_overview_xlsx(students):
 
     rows = build_class_overview_rows(students)
     for r in rows:
-        ws_overview.append([
+        ws_overview.append(sheet_safe.safe_row([
             r["student_no"],
             r["display_name"],
             r["class_name"],
@@ -205,7 +205,7 @@ def export_class_overview_xlsx(students):
             r["graduation_status"],
             r["certificate_count"],
             r["pending"],
-        ])
+        ]))
 
     last_row = max(2, len(rows) + 1)
 

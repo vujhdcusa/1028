@@ -224,6 +224,8 @@ def learning_profile_document_upload():
     file_hash = sha256(file_bytes).hexdigest()
     if not manual and _same_file_waiting(user, document_type, file_hash):
         return upload_error(SAME_FILE_MESSAGE)
+    if not manual and _same_file_failed(user, document_type, file_hash):
+        flash("這份檔案之前辨識失敗過，這次會再試一次；如果又失敗，請換一張清楚的照片，或自己填寫。", "warning")
     # 成績單圖片太小時 OCR 讀不好，但仍照樣存檔辨識（示範的低品質掃描要能走完）；辨識完在確認頁加強警告、請手動核對補填
     location = storage_service.save(file_bytes, owner_id=user.id, folder="learning-profile", filename=safe_name)
     try:
@@ -292,6 +294,12 @@ def _same_file_waiting(user, document_type, file_hash):
     return SourceDocument.query.filter(
         SourceDocument.owner_id == user.id, SourceDocument.document_type == document_type,
         SourceDocument.sha256 == file_hash, SourceDocument.status.in_(WAITING_DOCUMENT_STATUSES)).first()
+
+
+def _same_file_failed(user, document_type, file_hash):
+    """這位學生之前有沒有傳過一模一樣、但辨識失敗的檔（12-28 測試報告 F036）。照樣可以重傳，只是要提醒。"""
+    return SourceDocument.query.filter_by(owner_id=user.id, document_type=document_type, sha256=file_hash,
+                                          status="analysis_failed").first()
 
 
 def _credential_already_recorded(user, name, level, organization, issue_date, except_document_id=None):
@@ -702,12 +710,14 @@ def my_data():
         return redirect(url_for("student.learning_profile"))
     user = get_current_user()
     # 2026-11-28 動線簡化：預設看「全部」分類卡；網址帶 ?grade=N 才只看那個年級（年級是篩選，不再是資料夾）
+    asked = (request.args.get("grade") or "").strip()
     grade = request.args.get("grade", type=int)
     folder = my_data_folder(user, grade)
     selected = next((year for year in folder["journey"]["years"] if year["grade"] == grade), None) if grade else None
     # 顯示畫面：app/templates/student_my_data.html
     return render_template("student_my_data.html", user=user, groups=my_data_cards(user),
-                           folder=folder, selected_year=selected)
+                           folder=folder, selected_year=selected,
+                           unknown_grade=bool(asked) and selected is None)  # 12-28 測試報告 F033
 
 
 # ┌ AI 會用到的資料
@@ -2085,6 +2095,9 @@ def learning_profile_document_confirm(document_id):
                           ("course_name", "credits", "score", "semester", "grade_level")))
             for name, credits, score, semester, grade_level in list(added)[:200]:
                 if not (name or "").strip():
+                    # 12-28 測試報告 F031：填了學分或成績卻沒填科目名稱，原本整列默默不見；全空的列才略過
+                    if any((value or "").strip() for value in (credits, score, semester, grade_level)):
+                        raise ValueError("補上的科目有一列沒有填科目名稱，請補上名稱，或按 ✕ 刪掉那一列。")
                     continue
                 courses.append({"course_name": name.strip(), "credits": credits.strip(), "score": score.strip(),
                                 "semester": semester.strip(), "grade_level": grade_level.strip(), "manual_added": True})
@@ -2691,6 +2704,7 @@ def portfolio_edit(portfolio_id):
         portfolio.status = _record_status()
         # 到這一行才真的存進資料庫（前面都只是準備）
         db.session.commit()
+        flash(f"已儲存「{portfolio.title}」。")  # 12-28 測試報告 F027：修改完原本沒有任何訊息
         return redirect(_portfolio_list_url(portfolio.category, added=portfolio.id, _anchor=f"record-{portfolio.id}"))
     return _render_record_form(user, portfolio, values=portfolio)
 

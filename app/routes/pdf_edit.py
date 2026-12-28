@@ -18,14 +18,15 @@ def _read_pdf():
         return None, (jsonify(error="請先登入。"), 401)
     file = request.files.get("file")
     if not file or not file.filename:
-        return None, (jsonify(error="沒有收到檔案，請重新選一次。"), 400)
+        return None, (jsonify(error="沒有收到檔案，請重新選一次。", fatal=True), 400)
     if not file.filename.lower().endswith(".pdf"):
-        return None, (jsonify(error="只有 PDF 可以這樣調整。"), 400)
+        return None, (jsonify(error="只有 PDF 可以這樣調整。", fatal=True), 400)
     data = file.read()
     try:
         input_guard.check_file_content(file.filename, data)   # 空檔、內容和副檔名不符（上傳防呆規定 2、3）
     except ValueError as exc:
-        return None, (jsonify(error=str(exc)), 400)
+        # 12-28 測試報告 F034：空檔、內容不是 PDF 的，正式上傳也會被擋 → fatal 讓畫面直接擋下，不提供「用原圖」
+        return None, (jsonify(error=str(exc), fatal=True), 400)
     return data, None
 
 

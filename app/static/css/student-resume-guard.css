@@ -7,3 +7,9 @@ html.rz-zoom-on .flash-stack {
 }
 html.rz-zoom-on .flash-stack [data-rz-msg] { position: static !important; box-shadow: none; }
 [data-rz-msg].is-dismissed, .flash-stack.is-dismissed { display: none !important; }
+/* 12-28 測試報告 F030：捲下去時左下角的「儲存草稿」；窄畫面全頁編輯的工具列已有一顆，不重複 */
+.rz-history-float .rz-float-save { min-height: 44px !important; box-shadow: 0 3px 12px rgb(0 0 0 / .25); }
+@media (max-width: 899px) { .rz-history-float .rz-float-save { display: none !important; } }
+/* 欄位格式不對的說明，固定在畫面下方，改好就收起 */
+.rz-invalid { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 120; width: max-content; max-width: min(34rem, calc(100vw - 2rem)); margin: 0; background: var(--card, #fff); box-shadow: 0 6px 20px rgb(0 0 0 / .3); }
+.rz-invalid[hidden] { display: none; }

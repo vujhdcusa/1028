@@ -10,6 +10,12 @@
       link.remove();
       return false;
     });
+    // 12-28 測試報告 F039：手機放不下時右邊淡出，看得出還有按鈕、可以往左滑
+    function more() { bar.classList.toggle("has-more", bar.scrollWidth - bar.clientWidth - bar.scrollLeft > 4); }
+    bar.addEventListener("scroll", more, {passive: true});
+    window.addEventListener("resize", more);
+    window.addEventListener("load", more);
+    more();
     var targets = links.map(function (link) { return document.getElementById(link.getAttribute("href").slice(1)); });
     // 12-14 地圖找學校：data-jump-hide-hidden＝目標這時候看不到（被地區按鈕篩掉）就把那一顆收起來，篩回來再出現
     var hideHidden = bar.hasAttribute("data-jump-hide-hidden");

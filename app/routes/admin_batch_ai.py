@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.routes.admin import admin_bp
 from app.routes.main import get_current_user, role_required
-from app.services import ai_run_log, audit_service, filter_guard, student_batch_import as batch
+from app.services import ai_run_log, audit_service, filter_guard, sheet_safe, student_batch_import as batch
 
 
 def _batch_page(**context):
@@ -240,7 +240,7 @@ def ai_runs_csv():
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(ai_run_log.CSV_HEADER)
-    writer.writerows(rows)
+    writer.writerows(sheet_safe.safe_row(row) for row in rows)  # F023：開頭是 = 的字不當公式
     audit_service.record(get_current_user(), "ai_runs.export", detail={"rows": len(rows), "start": start.isoformat(),
                                                                          "end": end.isoformat()}, commit=True)
     return Response("﻿" + out.getvalue(), mimetype="text/csv; charset=utf-8", headers={

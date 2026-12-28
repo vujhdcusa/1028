@@ -419,9 +419,11 @@ def create_app(config_overrides=None):
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         # 12-28 攻擊測試 X-06：多一層基本的內容安全政策。只放不會影響現有畫面的三條：
         # 別的網站不能把本站框進去、不能用 <base> 改掉相對網址、外掛內容（<object>/<embed>）只收本站的。
-        # 沒有限制 script-src：頁面裡有內嵌的程式與樣式，要先逐頁整理才能收緊。
+        # 12-28 測試報告 F006：再加 script-src，外部程式只收 Google 登入與雲端硬碟挑檔這兩個網址，其他網站的程式一律不載入。
+        # 頁面裡有內嵌的程式，所以仍要留 'unsafe-inline'；要拿掉得先逐頁把內嵌程式搬到 js 檔。
         response.headers.setdefault("Content-Security-Policy",
-                                    "frame-ancestors 'self'; base-uri 'self'; object-src 'self'")
+                                    "frame-ancestors 'self'; base-uri 'self'; object-src 'self'; "
+                                    "script-src 'self' 'unsafe-inline' https://apis.google.com https://accounts.google.com")
         if request.is_secure:  # 12-22：走 https 時要瀏覽器之後都用 https 連這個網址
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         # 12-01：登入後的頁面不讓瀏覽器留存，登出後按「上一頁」才不會看到上一位的畫面。

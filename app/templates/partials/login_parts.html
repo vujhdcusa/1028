@@ -48,6 +48,12 @@
   <summary>{% if google_enabled %}Google 沒辦法一鍵登入？用帳號密碼登入{% else %}用帳號密碼登入{% endif %}</summary>
   {{ password_form(action, next_path, username_label, username_hint, google_enabled) }}
 </details>
+{# 12-28 測試報告 F002：收起來時帳密欄位先停用，打開才能填；沒有 JavaScript 時照常可用 #}
+<script>(function () {
+  var box = document.currentScript.previousElementSibling;
+  function sync() { box.querySelectorAll("input:not([type=hidden]), button").forEach(function (el) { el.disabled = !box.open; }); }
+  box.addEventListener("toggle", sync); sync();
+})();</script>
 {% endmacro %}
 
 {% macro demo_accounts(action, roles, next_path=None) %}
@@ -68,7 +74,7 @@
         <input type="hidden" name="username" value="{{ account.username }}">
         <input type="hidden" name="password" value="{{ account.password }}">
         <button class="demo-login__account demo-login__account--{{ account.role }}" type="submit">
-          <span class="demo-login__role">{{ account.label }}</span>
+          <span class="demo-login__role" data-busy-label="登入中…">{{ account.label }}</span>
           <span class="demo-login__who">
             <strong>{{ account.name }}</strong>
             {% if account.note %}<small>{{ account.note }}</small>{% endif %}

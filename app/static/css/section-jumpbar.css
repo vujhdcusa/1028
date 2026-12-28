@@ -22,3 +22,6 @@
 .section-jumpbar ~ .school-map .school-list__item { scroll-margin-top: 140px; }
 /* 12-14 地圖找學校：左邊黏住的地圖往下讓一格，不要被切換鈕蓋住 */
 @media (min-width: 700px) { .section-jumpbar ~ .school-map .school-map__figure:not(.is-full) { top: 140px; } }
+/* 12-28 測試報告 F039：右邊還有按鈕時淡出，提示可以往左滑；手機每顆至少 44px */
+.section-jumpbar.has-more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), rgb(0 0 0 / .15)); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), rgb(0 0 0 / .15)); }
+@media (max-width: 720px) { .section-jumpbar a { min-height: 44px; } }

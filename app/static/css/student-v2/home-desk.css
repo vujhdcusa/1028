@@ -3171,7 +3171,7 @@ body.is-reading[data-page="student-internship-resume"] .rz-history-float .bio-hi
 .desk-list__items { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .35rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .desk-list__items a { display: flex; align-items: baseline; gap: .6rem; min-height: 44px; padding: .5rem .75rem; border-radius: 10px; background: var(--desk-paper); color: var(--paper-ink); text-decoration: none; border: 1px solid var(--paper-line); }
 .desk-list__items a:hover, .desk-list__items a:focus-visible { border-color: var(--accent); }
-.desk-list__kind { flex: none; font-size: .82em; font-weight: 700; color: var(--cat, var(--accent)); }
+.desk-list__kind { flex: none; font-size: .82em; font-weight: 700; color: color-mix(in srgb, var(--cat, var(--accent)) 50%, #14110e); }  /* 12-28 測試報告 F026：原本對比只有 2.9～4.5 */
 .desk-list__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ----- 首頁資料卡：紙上手寫（11-26 使用者：要直接在紙上顯示，但前一版粗黑體塞滿很醜）
@@ -3287,7 +3287,7 @@ html[data-theme="dark"] .dsheet--thick {
 .folders-link__go { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.25rem; border-radius: 14px; background: var(--accent); color: var(--on); font-weight: 700; font-size: 1.125rem; text-decoration: none; justify-self: start; }
 .folders-link__go:hover, .folders-link__go:focus-visible { filter: brightness(1.08); }
 .folders-link p { margin: 0; }
-.folders-link .paper-item small { font-size: max(12px, .8125rem); }  /* 字級最小的設定下也不低於 11px（蘋果規範 #11） */
+.folders-link .paper-item small { font-size: max(14px, .875rem); }  /* 12-28 測試報告 F014：原本 13px */
 
 /* 12-01：學分格可以修改。輸入框填滿格子、置中、看起來和印出來的字一樣，點下去才有藍框。
    手機、平板版有好幾條「輸入框至少 44px 高」的強制規則（手指好按），套到學分格會把每一列撐高一倍、版面跑掉；
@@ -3302,3 +3302,14 @@ html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-c
 html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input:hover { border-bottom-color: #9aa3ad !important; }
 html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input:focus { outline: 2px solid #2448c9; outline-offset: -2px; }
 @media print { html[data-ui] body .rz-page .rz-courses td.rz-credit input.rz-credit__input.rz-credit__input.rz-credit__input { outline: 0; } }
+/* 12-28 測試報告 F014、F016：首頁小字至少 14px（紙上的分類與標題、小標、準備度）；紙稍微加寬讓字放得下。
+   紙上放不下的長標題：滑過或長按看得到全名（按鈕的 title），點開也有。 */
+html body[data-page="student-dashboard"] { --fs-xs: max(14px, .875rem); }
+html body[data-page="student-dashboard"] :is(.dsheet__face, .dsheet__title) { font-size: 14px; }
+html body[data-page="student-dashboard"] .dsheet .dsheet__face .dsheet__kind { font-size: 14px; letter-spacing: 0; }
+html body[data-page="student-dashboard"] .desk-list__kind { font-size: max(14px, .875rem); }
+@media (max-width: 720px) {   /* 手機的紙比較小：最多兩行、不放圖示，字才不會被切一半 */
+  html body[data-page="student-dashboard"] .dsheet__title { -webkit-line-clamp: 2; flex: none; max-height: 3em; }
+  body[data-page="student-dashboard"] .dsheet__icon { display: none; }
+}
+@media (min-width: 721px) { body[data-page="student-dashboard"] .dsheet { width: clamp(108px, 12%, 148px); } }

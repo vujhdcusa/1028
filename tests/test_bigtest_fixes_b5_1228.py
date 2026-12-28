@@ -124,7 +124,7 @@ def test_student_tabbar_text_is_readable():
 def test_ai_cost_explains_token_and_shows_twd():
     import tests.test_admin_ai_runs_stats as stats
     import tempfile
-    with tempfile.TemporaryDirectory(dir=str(ROOT.parent.parent / "cache" / "temp")) as folder:
+    with tempfile.TemporaryDirectory() as folder:
         app = stats.app.__wrapped__(Path(folder))
         stats.seed(app)
         html = stats.login(app, "adm").get("/admin/ai-runs").get_data(as_text=True)

@@ -14,7 +14,7 @@ import unicodedata
 
 from app.models import (CredentialRecord, LearningCourseRecord, SourceDocument, SystemSetting,
                         TransferCreditRecord)
-from app.services import upkeep_values
+from app.services import read_once, upkeep_values
 from app.services.eligibility_service import load_curriculum, normalize_course_name
 
 # 證照張數分入學年度，由管理員在「規則與年度資料」頁維護，預設值在 upkeep_values.CERTIFICATE_DEFAULT
@@ -352,6 +352,10 @@ def academic_term(today):
 # 功能 S-22、T-02、T-03、T-04、T-05、T-06、T-07、T-09、T-10、T-12、T-23｜共用程式
 def check_today():
     """檢核用的「今天」：系統設定有 graduation_check_today（ISO 日期）就用它，否則用今天。"""
+    return read_once.get("check_today", _read_check_today)
+
+
+def _read_check_today():
     setting = SystemSetting.query.filter_by(key=TODAY_SETTING_KEY).first()
     if setting and setting.value:
         try:

@@ -252,7 +252,11 @@ html[data-staff-ui] body[data-page="error-page"] .page.narrow { margin-top: 2rem
 .topbar .snav-bell:hover, .topbar .account-menu__button:hover { background: var(--accent-soft); color: var(--ink); }
 .topbar__menu { min-width: var(--ctl-h, 2.5rem); justify-content: center; padding: 0 .6rem; }
 .account-menu__item .sicon { margin-right: .5rem; vertical-align: -4px; }
-@media (max-width: 1180px) { .topbar__menu { min-width: 44px; } }
+@media (max-width: 1180px) {
+  .topbar__menu { min-width: 44px; }
+  /* 12-28 測試報告 F015：上面那條一般規則寫在後面，把平板的 44px 蓋回 40px → 在這裡再寫一次 */
+  .topbar .snav-bell, .topbar .account-menu__button { min-width: 44px; min-height: 44px; }
+}
 
 /* 選單靠右：側欄、內容留白、手機抽屜、收合鈕都換邊 */
 html[data-sidebar-side="right"] .sidebar { inset: var(--sb-gap) var(--sb-gap) var(--sb-gap) auto; }

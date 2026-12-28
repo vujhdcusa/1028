@@ -198,6 +198,14 @@
 /* 12-28 大測試 S-12：存好後按瀏覽器「上一頁」回到這張新增表單時，說明剛剛那筆已經存好（記號由清單頁在新增成功時留下）。
    從連結重新打開新增頁不算「上一頁」，把記號清掉、不顯示。 */
 (function () {
+  {% if project_mode %}
+  // 12-28 測試報告 F032：專題作品沒有貼網址時，作品名稱是必填（和伺服器的檢查一樣），留在這一頁就提醒
+  var url = document.querySelector('#record-form [name="external_url"]'), name = document.querySelector('#record-form [name="title"]');
+  if (url && name) {
+    var need = function () { name.required = !url.value.trim(); };
+    url.addEventListener("input", need); url.addEventListener("change", need); need();
+  }
+  {% endif %}
   var note = document.querySelector("[data-just-saved]");
   window.addEventListener("pageshow", function (event) {
     var nav = performance.getEntriesByType("navigation")[0];

@@ -23,6 +23,14 @@
       '<div class="img-edit__head"><h2 id="img-edit-title" data-ie-title>調整圖片</h2>' +
       '<p class="img-edit__hint" data-ie-hint>轉正、翻面或拖框裁切後按「套用」；不用改就按「用原圖」。</p>' +
       '<p class="img-edit__msg" data-ie-msg role="status" hidden></p></div>' +
+      // 12-28 測試報告 F036：讀 PDF 要等一下，加一個轉圈；F034：不能上傳的檔案只留「重選」「不要這個檔案」
+      '<style>.img-edit__msg.is-busy::before{content:"";display:inline-block;width:1em;height:1em;margin-right:.5em;vertical-align:-.15em;' +
+      'border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:img-edit-spin .8s linear infinite}' +
+      '@keyframes img-edit-spin{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){.img-edit__msg.is-busy::before{animation-duration:3s}}' +
+      '.img-edit.is-fatal :is(.img-edit__stage,.img-edit__tools,.img-edit__pager,.img-edit__hint,.img-edit__actions:not([data-ie-fatal])),' +
+      '.img-edit:not(.is-fatal) [data-ie-fatal]{display:none}</style>' +
+      '<div class="img-edit__actions" data-ie-fatal><button type="button" class="button" data-ie="reselect">重選檔案</button>' +
+      '<button type="button" class="button button--line" data-ie="drop">不要這個檔案</button></div>' +
       '<div class="img-edit__stage" data-ie-stage><canvas data-ie-canvas></canvas>' +
       '<div class="img-edit__box" data-ie-box tabindex="0" aria-label="裁切範圍，可以拖曳；拖四個角調整大小">' +
       '<span data-h="nw"></span><span data-h="ne"></span><span data-h="sw"></span><span data-h="se"></span></div></div>' +
@@ -58,6 +66,8 @@
       if (act === "apply") return finish(true);
       if (act === "original") return finish(false);
       if (act === "skipall") return skipRest();
+      if (act === "reselect") return dropFile(true);
+      if (act === "drop") return dropFile(false);
       if (!page) return;
       if (act === "left") { page.turn = (page.turn + 270) % 360; page.crop = full(); draw(); }
       else if (act === "right") { page.turn = (page.turn + 90) % 360; page.crop = full(); draw(); }
@@ -67,7 +77,7 @@
       else if (act === "prev" && state.index > 0) { state.index -= 1; draw(); }
       else if (act === "next" && state.index < state.pages.length - 1) { state.index += 1; draw(); }
     });
-    dialog.addEventListener("cancel", function (event) { event.preventDefault(); if (!busy) finish(false); });
+    dialog.addEventListener("cancel", function (event) { event.preventDefault(); if (busy) return; if (dialog.classList.contains("is-fatal")) dropFile(false); else finish(false); });
     dragCrop();
   }
 
@@ -75,7 +85,7 @@
   // 目前顯示的那一頁（圖片只有一頁）：{img, turn, crop}
   function cur() { return state && state.pages ? state.pages[state.index] : null; }
 
-  function say(text) { msg.textContent = text || ""; msg.hidden = !text; }
+  function say(text, loading) { msg.textContent = text || ""; msg.hidden = !text; msg.classList.toggle("is-busy", !!loading); }
 
   // 12-28 R-01：伺服器回的不是 JSON（例如檔案太大時回的是整頁 HTML）→ 給一句白話，不把瀏覽器的英文錯誤印給使用者
   var UNREADABLE = "這個檔案讀不出來，請換一個檔案，或按「用原圖」照原檔上傳。";
@@ -192,6 +202,7 @@
     var file = job.files[job.i];
     if (!isPdf(file) && (!isImage(file) || job.inDropzone)) { job.out.push(file); job.i += 1; return openNext(); }
     var count = job.files.length > 1 ? "（第 " + (job.i + 1) + "／" + job.files.length + " 個檔案）" : "";
+    dialog.classList.remove("is-fatal");
     title.textContent = (isPdf(file) ? "調整 PDF" : "調整圖片") + count;
     skipAll.hidden = job.files.length - job.i <= 1;
     dialog.querySelectorAll("[data-ie-flip]").forEach(function (b) { b.hidden = isPdf(file); });
@@ -217,12 +228,14 @@
     state = null; box.hidden = true; pager.hidden = true;
     canvas.width = 0; canvas.height = 0;
     busy = true; applyBtn.disabled = true;
-    say("正在讀取 PDF 的每一頁…");
+    say("正在讀取 PDF 的每一頁…", true);
     post("/upload/pdf-pages", file, null, pending.input).then(function (response) {
       return readJson(response).then(function (body) { return { ok: response.ok, body: body || {} }; });
     }).then(function (result) {
       if (!result.ok || !result.body.pages || !result.body.pages.length) {
-        throw plain((result.body && result.body.error) || "讀不到這份 PDF。");
+        var problem = plain((result.body && result.body.error) || "讀不到這份 PDF。");
+        problem.fatal = !!(result.body && result.body.fatal);
+        throw problem;
       }
       return Promise.all(result.body.pages.map(function (page) {
         return new Promise(function (resolve, reject) {
@@ -238,6 +251,9 @@
       draw();
     }).catch(function (error) {
       busy = false; applyBtn.disabled = true;
+      // 12-28 測試報告 F034：空檔、內容不是 PDF 的，上傳也會被擋 → 直接說明並請他重選，不提供「用原圖」
+      if (error && error.fatal) { title.textContent = "這個檔案不能上傳"; dialog.classList.add("is-fatal"); say(error.message); return; }
+      file.previewFailed = true;
       // 不能在上傳前調整：照原檔上傳（確認頁仍可轉向），說清楚原因
       // 只顯示我們自己寫的白話（error.plain）；其他錯誤（連線中斷、預覽圖載不出來）一律用固定的一句
       say(error && error.plain ? (/用原圖/.test(error.message) ? error.message : error.message + "這份會照原檔上傳；上傳後在確認頁還可以轉向。請按「用原圖」繼續。") : UNREADABLE);
@@ -252,7 +268,7 @@
     var file = job.files[job.i];
     if (!apply || !state || !changed()) return keepOriginal();
     if (state.kind === "pdf") {
-      busy = true; applyBtn.disabled = true; say("正在產生調整後的 PDF…");
+      busy = true; applyBtn.disabled = true; say("正在產生調整後的 PDF…", true);
       var edits = state.pages.map(function (page) { return { turn: page.turn, crop: page.crop }; });
       post("/upload/pdf-apply", file, { edits: JSON.stringify(edits) }, job.input).then(function (response) {
         if (!response.ok) return readJson(response).then(function (body) { throw plain((body && body.error) || "產生失敗"); });
@@ -281,6 +297,14 @@
       job.out.push(blob ? new File([blob], file.name, { type: type, lastModified: Date.now() }) : file);
       job.i += 1; cleanup(); openNext();
     }, type, 0.92);
+  }
+
+  // 不能上傳的檔案：拿掉它，繼續下一個；again＝回去重新選檔
+  function dropFile(again) {
+    var job = pending, input = job.input;
+    if (again) { job.i = job.files.length; job.out = []; } else job.i += 1;
+    cleanup(); openNext();
+    if (again) input.click();
   }
 
   function skipRest() {

@@ -17,7 +17,7 @@ from sqlalchemy import inspect
 
 from app.extensions import db
 from app.models import CurriculumCourse, CurriculumVersion
-from app.services import audit_service, upkeep_values
+from app.services import audit_service, read_once, upkeep_values
 from app.services import curriculum_parser as parser
 
 INDEX_URL = upkeep_values.URLS["curriculum-index"][2]  # 預設；管理員可在「規則與年度資料」頁換
@@ -235,6 +235,10 @@ def _table_ready():
 # 很多功能都會用到（共 28 個功能），改這裡會影響全站，改之前先跑完整測試
 def published_versions():
     """{入學年度: CurriculumVersion}；沒有 app context 或資料表時回傳空的（沿用 CSV）。"""
+    return read_once.get("published_versions", _read_published_versions)
+
+
+def _read_published_versions():
     if not _table_ready():
         return {}
     return {version.admission_year: version

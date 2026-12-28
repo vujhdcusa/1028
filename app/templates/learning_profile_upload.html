@@ -233,7 +233,7 @@
       zone.classList.remove("is-nudge"); void zone.offsetWidth; zone.classList.add("is-nudge");
       zone.scrollIntoView({behavior: "smooth", block: "center"});
       var status = form.querySelector(".dropzone__status");
-      if (status) { status.textContent = "先選一張證書照片或 PDF。"; }
+      if (status) { status.textContent = "{{ '先選一份成績單的照片或 PDF。' if document_type == 'transcript' else '先選一張證書照片或 PDF。' }}"; }
     }
     // 12-01 個資警語沒勾：不跳瀏覽器小框，改成警語框搖一下、捲過去
     var ack = form.querySelector("[data-privacy-ack]");

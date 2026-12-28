@@ -14,6 +14,7 @@ from datetime import datetime
 from io import BytesIO
 
 from app.models import CredentialRecord, StudentProfile, User
+from app.services import sheet_safe
 from app.services.graduation_check_service import _squash
 
 SOURCE = "科辦 115-05-28 統計表"
@@ -147,7 +148,7 @@ def export_xlsx():
         if column["tenths"] is not None:
             header.append(f"{column['label']} 目標（{column['tenths']} 成）")
     header.append("會計丙級未分項")
-    sheet.append(header)
+    sheet.append(sheet_safe.safe_row(header))
     for row in [*data["rows"], data["total"]]:
         line = [row["class_name"], row["students"]]
         for cell in row["cells"]:
@@ -155,7 +156,7 @@ def export_xlsx():
             if cell["target"] is not None:
                 line.append(cell["target"])
         line.append(row["unsplit"])
-        sheet.append(line)
+        sheet.append(sheet_safe.safe_row(line))
     for cell in sheet[1]:
         cell.font = Font(bold=True)
     sheet.freeze_panes = "B2"

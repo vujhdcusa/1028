@@ -225,7 +225,9 @@
 {% block footer %}{{ footer() }}{% endblock %}
 
 {% block scripts %}
-{% if request.args.get("added") %}<script>/* 12-28 大測試 S-12：剛存好一筆，留記號給新增頁（按上一頁回去時提示已存好） */try { sessionStorage.setItem("portfolio-just-saved", "1"); } catch (e) {}</script>{% endif %}
+{% if request.args.get("added") %}<script>/* 12-28 大測試 S-12：剛存好一筆，留記號給新增頁（按上一頁回去時提示已存好） */try { sessionStorage.setItem("portfolio-just-saved", "1"); } catch (e) {}
+/* 12-28 測試報告 F027：存好後頁面會跳到那張卡片，「已儲存」的訊息原本被捲出畫面 → 先固定在上方 8 秒 */
+(function () { var box = document.querySelector(".flash-stack"); if (!box) return; box.classList.add("is-pinned"); setTimeout(function () { box.classList.remove("is-pinned"); }, 8000); })();</script>{% endif %}
 <script>
 /* 學生端 v2：年級分頁、類別小膠囊、佐證拖到卡片上（走原本的上傳表單 student.evidence_upload） */
 (function () {

@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
 from app.models import AuditLog, SystemSetting
+from app.services import read_once
 
 PREFIX = "upkeep:"
 URLS = {   # 代號：(名稱, 說明, 預設網址)
@@ -119,6 +120,10 @@ def save_dates(kind, form, actor):
 
 def certificate_rules():
     """依入學年度由新到舊；預設那一列一定在。"""
+    return read_once.get("certificate_rules", _read_certificate_rules)
+
+
+def _read_certificate_rules():
     rules = {CERTIFICATE_DEFAULT["from"]: CERTIFICATE_DEFAULT}
     if has_app_context():
         try:

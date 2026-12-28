@@ -18,7 +18,7 @@ import openpyxl
 from openpyxl.styles import Font
 
 from app.models import AttendanceSummary, CredentialRecord, PackageReview, StudentProfile, User
-from app.services import graduation_check_service, staff_roles, target_preferences
+from app.services import graduation_check_service, sheet_safe, staff_roles, target_preferences
 from app.services.journey_service import current_grade
 
 GROUP_BY = {"class": "班級", "grade": "年級", "cohort": "入學學年度"}
@@ -285,7 +285,7 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
               "有目標校系", "備審導師已確認", "備審完成率(%)", "預警人數", "預警比率(%)"]
     sheet.append(header)
     for row in [*data["rows"], data["total"]]:
-        sheet.append([row["label"], row["students"], row["grad_met"], row["grad_rate"], row["cert_have"], row["cert_rate"],
+        sheet.append([sheet_safe.safe_cell(row["label"]), row["students"], row["grad_met"], row["grad_rate"], row["cert_have"], row["cert_rate"],
                       row["review_base"], row["review_done"], row["review_rate"], row["alerts"], row["alert_rate"]])
     for cell in sheet[1]:
         cell.font = bold
@@ -294,7 +294,7 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
     dist = book.create_sheet("二技目標分布")
     dist.append(["目標校系", "學生數"])
     for row in data["targets"]:
-        dist.append([row["name"], row["students"]])
+        dist.append([sheet_safe.safe_cell(row["name"]), row["students"]])
     for cell in dist[1]:
         cell.font = bold
     dist.column_dimensions["A"].width = 36
@@ -302,9 +302,9 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
         roster = book.create_sheet("名單")
         roster.append(["學號", "姓名", "班級", "年級", "畢業門檻", "已確認證照數", "目標校系", "備審", "預警原因"])
         for member in members(viewer, "students", group_by=data["group_by"], grade=grade, class_name=class_name, cohort=cohort):
-            roster.append([member["student_no"], member["name"], member["class_name"], member["grade_label"],
+            roster.append(sheet_safe.safe_row([member["student_no"], member["name"], member["class_name"], member["grade_label"],
                            member["grad_label"], member["certs"], member["targets"], member["review"],
-                           "、".join(member["reasons"])])
+                           "、".join(member["reasons"])]))
         for cell in roster[1]:
             cell.font = bold
         roster.freeze_panes = "C2"
@@ -318,8 +318,8 @@ def export_xlsx(viewer, group_by="class", grade=None, class_name="", cohort=None
             sheet_c = book.create_sheet(_sheet_name(name, used))
             sheet_c.append(["學號", "姓名", "年級", "畢業門檻", "已確認證照數", "目標校系", "備審", "預警原因"])
             for member in people:
-                sheet_c.append([member["student_no"], member["name"], member["grade_label"], member["grad_label"],
-                                member["certs"], member["targets"], member["review"], "、".join(member["reasons"])])
+                sheet_c.append(sheet_safe.safe_row([member["student_no"], member["name"], member["grade_label"], member["grad_label"],
+                                member["certs"], member["targets"], member["review"], "、".join(member["reasons"])]))
             for cell in sheet_c[1]:
                 cell.font = bold
             sheet_c.freeze_panes = "C2"

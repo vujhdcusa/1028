@@ -208,7 +208,9 @@ document.querySelectorAll(".dropzone[data-upload]").forEach((zone) => {
     const box = document.createElement("div");
     box.className = "dropzone__pdf";
     box.dataset.pdfPreview = "";
-    if (navigator.pdfViewerEnabled !== false) {
+    if (file.previewFailed) {  // 12-28 測試報告 F035：讀不出頁面的 PDF（有密碼、損壞）不放預覽框，免得整塊空白或跳瀏覽器錯誤
+      box.textContent = "這份 PDF 沒辦法預覽，請先自己打開檔案確認內容，再送出。";
+    } else if (navigator.pdfViewerEnabled !== false) {
       const frame = document.createElement("iframe");
       frame.src = `${pdfUrl}#page=1&view=FitH&toolbar=0&navpanes=0`;
       frame.title = `PDF 預覽：${file.name}`;
@@ -419,7 +421,7 @@ const busyButtons = new Map();
 const restoreBusy = (button) => {
   if (!busyButtons.has(button)) return;
   const kept = busyButtons.get(button);
-  if (kept) button.replaceChildren(...kept);
+  if (kept) (button.querySelector("[data-busy-label]") || button).replaceChildren(...kept);
   button.removeAttribute("aria-busy");
   button.removeAttribute("data-busy");
   busyButtons.delete(button);
@@ -430,10 +432,12 @@ function showBusy(form, button) {
   // 12-28 R-02：兩個字以下（「儲存」「確定」「搜尋」「找」）或只有圖示的按鈕不換字，免得撐寬表格；
   // 改成只標 aria-busy、外觀變淡並閃動（樣式在下面），一樣不停用。
   const short = button.textContent.trim().length < 3;
-  busyButtons.set(button, short ? null : [...button.childNodes]);
+  // 12-28 測試報告 F040：內容很多的按鈕（例如 Demo 快速登入那幾張）只換標了 data-busy-label 的那一小塊字，按鈕大小不變
+  const label = button.querySelector("[data-busy-label]");
+  busyButtons.set(button, short ? null : [...(label || button).childNodes]);
   button.setAttribute("aria-busy", "true");
   button.setAttribute("data-busy", "");
-  if (!short) button.replaceChildren("處理中…");
+  if (!short) (label || button).replaceChildren(label ? label.dataset.busyLabel : "處理中…");
   setTimeout(() => restoreBusy(button), 6000);
 }
 const busyStyle = document.createElement("style");

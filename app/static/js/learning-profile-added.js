@@ -29,6 +29,23 @@
     if (remove) remove.closest("[data-added-row]")?.remove();
   });
 
+  // 12-28 測試報告 F031：沒填科目名稱、或學分成績填負數的列，送出前就說清楚，不讓整列默默不見、也不必重打
+  box.closest("form")?.addEventListener("submit", (event) => {
+    for (const row of body.querySelectorAll("[data-added-row]")) {
+      const fields = [...row.querySelectorAll("input, select")];
+      const name = row.querySelector('[name="added_course_name"]');
+      const bad = fields.find((field) => !field.checkValidity());
+      const nameless = !name.value.trim() && fields.some((field) => field !== name && field.value);
+      if (!bad && !nameless) continue;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      say(nameless ? "補上的科目有一列沒有填科目名稱，請補上，或按 ✕ 刪掉那一列。"
+        : `補上的「${bad.getAttribute("aria-label")}」要填 0～${bad.max} 的整數。`);
+      (nameless ? name : bad).focus();
+      return;
+    }
+  }, true);
+
   const parseLine = (line) => {
     const cells = line.split(/\t+|\s{2,}|\s(?=\d+(?:\.\d+)?(?:\s|$))/).map((cell) => cell.trim()).filter(Boolean);
     const numbers = [];

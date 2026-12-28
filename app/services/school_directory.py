@@ -14,7 +14,7 @@ from pathlib import Path
 
 from app.extensions import db
 from app.models import School, SchoolDepartmentLink
-from app.services import input_guard
+from app.services import input_guard, sheet_safe
 
 CONTENT = Path(__file__).resolve().parents[1] / "content"
 SCHOOLS_FILE = CONTENT / "schools.csv"
@@ -94,7 +94,7 @@ def import_schools(text):
         raise ImportRejected("檔案的第一列要是欄位名稱：" + "、".join(CSV_COLUMNS) + (f"（缺：{'、'.join(missing)}）" if missing else ""))
     added = updated = 0
     for row_no, row in enumerate(rows, start=2):
-        name = (row.get("學校") or "").strip()
+        name = sheet_safe.original((row.get("學校") or "").strip())  # 匯出時加的單引號拿掉
         if not name:
             continue
         region = (row.get("地區") or "").strip()
@@ -133,8 +133,8 @@ def import_department_links(text):
     """匯入科系網址 CSV（學校,科系,網址）；學校要先存在。回傳筆數。不 commit。"""
     count = 0
     for row_no, row in enumerate(csv.DictReader(io.StringIO(text.lstrip("﻿"))), start=2):
-        school = School.query.filter_by(name=(row.get("學校") or "").strip()).first()
-        department = (row.get("科系") or "").strip()
+        school = School.query.filter_by(name=sheet_safe.original((row.get("學校") or "").strip())).first()
+        department = sheet_safe.original((row.get("科系") or "").strip())
         if not school or not department:
             continue
         url = _clean_url(row.get("網址"), "網址", row_no)
@@ -169,9 +169,9 @@ def export_schools():
     writer = csv.writer(out)
     writer.writerow(CSV_COLUMNS)
     for school in School.query.order_by(School.region, School.name):
-        writer.writerow([school.name, school.region, school.city or "", school.latitude, school.longitude,
+        writer.writerow(sheet_safe.safe_row([school.name, school.region, school.city or "", school.latitude, school.longitude,
                          school.website_url or "", school.admission_url or "",
-                         school.checked_on.isoformat() if school.checked_on else ""])
+                         school.checked_on.isoformat() if school.checked_on else ""]))
     return "﻿" + out.getvalue()  # 加 BOM，Excel 打開中文不會變亂碼
 
 
@@ -183,7 +183,7 @@ def export_department_links():
     writer = csv.writer(out)
     writer.writerow(("學校", "科系", "網址"))
     for link in SchoolDepartmentLink.query.join(School).order_by(School.name, SchoolDepartmentLink.department_name):
-        writer.writerow([link.school.name, link.department_name, link.url])
+        writer.writerow(sheet_safe.safe_row([link.school.name, link.department_name, link.url]))
     return "﻿" + out.getvalue()
 
 

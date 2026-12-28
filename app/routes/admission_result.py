@@ -14,7 +14,7 @@ from app.extensions import db
 from app.models import StudentAdmissionResult, StudentOutcome, User
 from app.routes.main import get_current_user, role_required
 from app.services import admission_results as service
-from app.services import assistant_permissions, audit_service, once_message, staff_roles, teacher_scope
+from app.services import assistant_permissions, audit_service, once_message, sheet_safe, staff_roles, teacher_scope
 
 admission_result_bp = Blueprint("admission_result", __name__)
 
@@ -107,10 +107,10 @@ def _stats_page(user, students, title, link, export, years=(), year=None):
             profile = row["student"].student_profile
             # 12-28 大測試 F-18：延畢生不掛班，班級欄寫「延畢」不要留空
             class_name = row["class_name"] or ("延畢" if profile and profile.deferred_graduation else "")
-            writer.writerow([class_name, row["student_no"], row["student"].display_name, row["reported"], row["got_in"],
+            writer.writerow(sheet_safe.safe_row([class_name, row["student_no"], row["student"].display_name, row["reported"], row["got_in"],
                              go.school if go else "", go.department if go else "", service.channel_label(go) if go else "",
                              outcome.label if outcome else "", (outcome.note or "") if outcome else "",
-                             "已核對" if row["checked"] else "學生自己回報" if row["reported"] else ""])
+                             "已核對" if row["checked"] else "學生自己回報" if row["reported"] else ""]))
         # 12-28 大測試 F-18：檔名帶中文、屆別與日期，兩屆下載下來不會互相蓋掉；導師端沒有屆別就只帶日期
         stamp = date.today().strftime("%Y%m%d")
         plain = f"admission-results-{year}-{stamp}.csv" if year else f"admission-results-{stamp}.csv"

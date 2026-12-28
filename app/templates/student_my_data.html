@@ -28,6 +28,7 @@
     <a href="{{ url_for('student.my_data', grade=year.grade) }}"{% if selected_year and selected_year.grade == year.grade %} aria-current="page"{% endif %}>{{ year.label }}{% if year.grade == folder.journey.current_grade %}<small>（目前）</small>{% endif %} <span class="md-grade__n">{{ year.count }}</span></a>
     {% endfor %}
   </nav>
+  {% if unknown_grade %}<p class="notice notice--warn" role="status">沒有這個年級的資料可以篩選，先顯示全部。請用上面的年級按鈕選。</p>{% endif %}{# 12-28 測試報告 F033 #}
   {% if selected_year %}{% set year = selected_year %}
   <section class="md-folder" aria-labelledby="md-year-title">
       <div class="folder-panel" style="--year: var(--year-{{ year.grade }}, var(--accent));" data-year-folder="{{ year.grade }}">

@@ -93,6 +93,21 @@
     if (step) { zoomAt(scale * (step.getAttribute("data-rz-zoom-step") === "1" ? 1.25 : 0.8), cx, cy); return; }
     if (event.target.closest("[data-rz-zoom-fit]")) { apply(fit); layout.scrollLeft = 0; }
   });
+  // 12-28 測試報告 F039：A4 縮到手機寬時，選項只有 6px、輸入格只有 19px 高，手指按不準
+  // → 點在格子附近（22px 以內，等於 44px 的可點範圍）就當作點到最近的那一格
+  paper.addEventListener("click", function (event) {
+    if (!on || !narrow.matches || event.target.closest("a, button, input, select, textarea, label, [contenteditable]")) return;
+    var best = null, near = 22;
+    paper.querySelectorAll("input:not([type=hidden]):not([type=file]):not(:disabled), select:not(:disabled), textarea:not(:disabled)").forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var dx = Math.max(r.left - event.clientX, 0, event.clientX - r.right), dy = Math.max(r.top - event.clientY, 0, event.clientY - r.bottom);
+      var d = Math.hypot(dx, dy);
+      if (d <= near) { near = d; best = el; }
+    });
+    if (!best) return;
+    if (best.type === "radio" || best.type === "checkbox") best.click(); else best.focus({ preventScroll: true });
+  });
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && on && !narrow.matches && !(side && side.classList.contains("is-open"))) exit();
   });

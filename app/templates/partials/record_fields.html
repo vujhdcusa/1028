@@ -89,7 +89,7 @@
 <script type="application/json" data-presets>{{ presets|tojson }}</script>
 <datalist id="record-title-suggestions"></datalist>
 {% endif %}
-<label class="field">{% if fixed_project %}作品名稱{% else %}<span data-cat-text="title">{{ ct.title }}</span>{% endif %}<input name="title" value="{{ (v.title if v.title is defined else v.get('title', '')) or '' }}" placeholder="{{ '例如：校園導覽網站、社區文化短片' if fixed_project else ct.title_ph }}"{% if not fixed_project %} data-cat-placeholder="title_ph"{% endif %}{% if not fixed_project and is_new_record %} list="record-title-suggestions" autocomplete="off"{% endif %} maxlength="150"{% if not (fixed_project and is_new_record) %} required{% endif %}>{% if fixed_project and is_new_record %}<small>有貼作品網址可以先空著，小助手讀完網址會幫你填。</small>{% endif %}</label>
+<label class="field">{% if fixed_project %}作品名稱{% else %}<span data-cat-text="title">{{ ct.title }}</span>{% endif %}<input name="title" value="{{ (v.title if v.title is defined else v.get('title', '')) or '' }}" placeholder="{{ '例如：校園導覽網站、社區文化短片' if fixed_project else ct.title_ph }}"{% if not fixed_project %} data-cat-placeholder="title_ph"{% endif %}{% if not fixed_project and is_new_record %} list="record-title-suggestions" autocomplete="off"{% endif %} maxlength="150"{% if not (fixed_project and is_new_record) %} required{% endif %}>{% if fixed_project and is_new_record %}<small>有貼作品網址可以先空著，小助手讀完網址會幫你填；沒有網址就一定要填。</small>{% endif %}</label>
 <div class="field-row">
   <label class="field">年級
     <select name="school_year">

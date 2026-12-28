@@ -102,7 +102,7 @@
         </g>
       </svg>
       {% for sheet in desk.sheets %}
-      <button type="button" class="dsheet dsheet--{{ sheet.key }}{% if sheet.thick %} dsheet--thick{% endif %}{% if sheet.note %} dsheet--note{% endif %}{% if not sheet.phone %} dsheet--wide-only{% endif %}" data-sheet="{{ sheet.id }}" data-kind="{{ sheet.label }}・{{ sheet.grade_label }}"
+      <button type="button" class="dsheet dsheet--{{ sheet.key }}{% if sheet.thick %} dsheet--thick{% endif %}{% if sheet.note %} dsheet--note{% endif %}{% if not sheet.phone %} dsheet--wide-only{% endif %}" title="{{ sheet.title }}" data-sheet="{{ sheet.id }}" data-kind="{{ sheet.label }}・{{ sheet.grade_label }}"
               data-title="{{ sheet.title }}" data-detail="{{ sheet.detail }}" data-href="{{ sheet.href }}"
               style="--x: {{ sheet.x }}%; --y: {{ sheet.y }}%; --mx: {{ sheet.mx }}%; --my: {{ sheet.my }}%; --r: {{ sheet.turn }}deg; --p: {{ sheet.pages }}; --d: {{ (loop.index0 * 0.05) | round(2) }}s; --cat: var(--cat-{{ sheet.key }});"
               aria-label="{{ sheet.label }}，{{ sheet.grade_label }}：{{ sheet.title }}，按下打開">

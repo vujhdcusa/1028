@@ -5,10 +5,12 @@
 - 缺曠只存學期合計；這裡顯示合計，不送外部 AI（規則 2026-11-19 改成：本人、班導、科主任可看）。
 """
 
+from sqlalchemy.orm import contains_eager
+
 from app.extensions import db
 from app.models import (CredentialRecord, LearningCourseRecord, PackageReview, SchoolAwardRecord, StudentProfile,
                         TransferCreditRecord, User)
-from app.services import award_source, autobiography_service, graduation_case_service, graduation_check_service, target_preferences
+from app.services import award_source, autobiography_service, graduation_case_service, graduation_check_service, read_once, target_preferences
 from app.services.journey_service import current_grade
 from app.services.package_service import latest_review
 
@@ -109,9 +111,15 @@ def _compute_for_list(student, shared):
 # 讀寫的資料表：證照成果、課程規劃版本、課程與成績紀錄、原始文件、學生基本資料、系統設定、轉學生抵免進度紀錄、使用者帳號
 # 功能 F-17、F-19｜共用程式
 def summaries(grade=None, class_name="", query=""):
+    with read_once.scope():  # 12-28 測試報告 F022：全科共用的規則整份名單只讀一次
+        return _summaries(grade, class_name, query)
+
+
+def _summaries(grade, class_name, query):
     """只算畢業狀態的輕量名單（件數、排序要用全部的人）；細節欄位交給 enrich() 只算這一頁。已停用的學生不列。"""
     rows = []
     base = (User.query.join(StudentProfile, StudentProfile.user_id == User.id)
+            .options(contains_eager(User.student_profile))
             .filter(User.role == "student", User.is_active.is_(True)))
     if class_name == DEFERRED_FILTER:  # 延畢生不掛班（2026-11-29），用班級下拉的「延畢生」找
         base = base.filter(StudentProfile.deferred_graduation.is_(True))

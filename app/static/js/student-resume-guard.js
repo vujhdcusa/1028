@@ -19,6 +19,21 @@
   document.addEventListener("input", mark, true);
   document.addEventListener("change", mark, true);
   document.addEventListener("submit", function (event) { if (event.target === form) dirty = false; }, true);
+  // 3. 12-28 測試報告 F030：有欄位格式不對時瀏覽器會擋下送出，原本只閃一個小框 → 頁面上寫清楚是哪一格、要怎麼填，改好就收起
+  var note = null, bad = null;
+  form.addEventListener("invalid", function (event) {
+    if (bad && !bad.validity.valid) return;   // 一次只說第一格
+    bad = event.target;
+    if (!note) {
+      note = document.createElement("p");
+      note.className = "alert rz-invalid"; note.setAttribute("role", "alert");
+      form.appendChild(note);
+    }
+    var name = bad.getAttribute("aria-label") || (bad.labels && bad.labels[0] && bad.labels[0].textContent.trim()) || "這一格";
+    note.textContent = "還沒有存：「" + name.slice(0, 30) + "」" + (bad.title || bad.validationMessage);
+    note.hidden = false;
+  }, true);
+  document.addEventListener("input", function () { if (bad && bad.validity.valid) { bad = null; note.hidden = true; } });
   window.addEventListener("beforeunload", function (event) {
     if (!dirty) return;
     event.preventDefault();
