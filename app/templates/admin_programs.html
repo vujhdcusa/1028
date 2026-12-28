@@ -230,7 +230,7 @@
     </details>
   </section>
   {% else %}
-  <section class="work-panel"><p class="work-empty">{% if program_total and year and year not in years %}<strong>{{ year }} 學年度還沒有校系資料。</strong><span>系統裡現在有：{{ years|join("、") }}。要查 {{ year }} 學年度，請到<a href="{{ url_for('admin.agent_org_page') }}">Agent 組織圖</a>輸入年度，派 Agent 去查。</span>{% elif program_total %}<strong>這個學年度的這個管道還沒有校系。</strong><span>換一個學年度或招生管道。</span>{% else %}<strong>還沒有校系資料。</strong><span>按右上角「載入內建校系資料」建立第一批。</span>{% endif %}</p></section>
+  <section class="work-panel"><p class="work-empty">{% if program_total and year and year not in years %}<strong>{{ year }} 學年度還沒有校系資料。</strong><span>系統裡現在有：{{ years|join("、") }}。要查 {{ year }} 學年度，請到<a href="{{ url_for('admin.agent_org_page') }}">派工頁</a>輸入年度，讓系統去官方網站查。</span>{% elif program_total %}<strong>這個學年度的這個管道還沒有校系。</strong><span>換一個學年度或招生管道。</span>{% else %}<strong>還沒有校系資料。</strong><span>按右上角「載入內建校系資料」建立第一批。</span>{% endif %}</p></section>
   {% endfor %}
   {% if programs %}
   {# 2026-11-25 T07：240 個校系的標題列在手機上 81 屏；預設只列前 20 個（手機 10 個），按「顯示更多」再加；搜尋與篩選仍找全部 #}

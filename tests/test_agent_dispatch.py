@@ -281,6 +281,7 @@ def test_summary_counts_and_lists_what_needs_attention(app, monkeypatch):
     def broken(*_):
         raise RuntimeError("網站連不上")
     monkeypatch.setitem(agent_dispatch.RUNNERS, "curriculum-agent", broken)
+    monkeypatch.setitem(agent_dispatch.RUNNERS, "form-source-agent", lambda *_: "假結果")     # 不真的連學校網站
     client = login(app)
     client.post("/admin/agent/org/dispatch", data={"agents": ["curriculum-agent", "form-source-agent"], "year": year_of(client)})
     wait()
