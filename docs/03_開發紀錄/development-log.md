@@ -27,7 +27,7 @@
 
 - 開發者：Claude（使用者要求一鍵開站時一起開 phpMyAdmin）
 - 原因：12-24 改寫開站腳本時漏掉舊版的 Apache／phpMyAdmin 步驟（舊版在分支 `backup/laptop-before-sync-1224`）。另外 XAMPP 內附的 MariaDB 10.4.27 在這台 Windows 會自己當掉（`os0file.cc line 6154`），登入 phpMyAdmin 幾秒後就斷線；乾淨的資料也會當，不是密碼或資料的問題。
-- 修改檔案：`報告當天/Start-ReportDay.ps1`（只在這台，未提交）：第 1 步改開官方 MySQL 8.0 的獨立資料，新增第 5 步 Apache；失敗都不影響展示站。Ollama 步驟沒有改。
+- 修改檔案：`報告當天/Start-ReportDay.ps1`（12-28 使用者同意後一併推送；路徑照複評筆電寫，其他電腦不能直接用）：第 1 步改開官方 MySQL 8.0 的獨立資料，新增第 5 步 Apache；失敗都不影響展示站。Ollama 步驟沒有改。
 - 新增：`instance/mysql80-pma`、`instance/mysql80-pma.ini`（只聽本機 3306，不進 Git）。內容由 12-24 16:18 的備份匯入，82 張表；和原資料庫只差備份之後的 3 筆操作紀錄。組員的資料庫帳號與密碼照舊。
 - 沒有動：`D:\xampp\mysql\data`、`MySQL80` 服務（3307）、展示站資料庫。
 - 驗證：實際執行一鍵開站；經 Apache 登入 phpMyAdmin，連開 44 頁沒有斷線；展示站、Ollama、公開網址正常。沒有做關機重開測試。
