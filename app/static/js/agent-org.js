@@ -39,8 +39,9 @@
   const count = root.querySelector("[data-org-count]");
   const send = root.querySelector("[data-org-send]");
   const running = () => root.hasAttribute("data-running");
+  const chosenPicks = () => picks.filter((box, index) => box.checked && picks.findIndex((other) => other.value === box.value) === index);  // 同一個排在兩列時只算一次
   function refresh() {
-    const total = picks.filter((box) => box.checked).length;
+    const total = chosenPicks().length;
     count.textContent = total ? `已勾 ${total} 個` : "勾選要派的 Agent";
     send.disabled = running() || !total;
     root.querySelectorAll("[data-org-group]").forEach((button) => {
@@ -48,8 +49,9 @@
       button.textContent = boxes.every((box) => box.checked) ? "整組取消" : "整組勾選";
     });
   }
-  function setAll(boxes, on) { boxes.forEach((box) => { box.checked = on; }); refresh(); }
-  picks.forEach((box) => box.addEventListener("change", refresh));
+  const same = (box) => picks.filter((other) => other.value === box.value);
+  function setAll(boxes, on) { boxes.forEach((box) => { same(box).forEach((twin) => { twin.checked = on; }); }); refresh(); }
+  picks.forEach((box) => box.addEventListener("change", () => setAll([box], box.checked)));
   [["[data-org-all]", true], ["[data-org-none]", false]].forEach(([name, on]) => {
     const button = root.querySelector(name);
     button.hidden = false;
@@ -63,15 +65,18 @@
     });
   });
   root.querySelector("[data-org-form]").addEventListener("submit", (event) => {
-    const chosen = picks.filter((box) => box.checked);
+    const chosen = chosenPicks();
     const ai = chosen.filter((box) => box.dataset.ai === "1").length;
     const cost = ai ? `其中 ${ai} 個會用到 AI，可能會扣額度。` : "這次不會用到 AI 額度。";
-    if (!window.confirm(`派 ${chosen.length} 個 Agent 去查？${cost}會一個查完再換下一個。`)) event.preventDefault();
+    if (!window.confirm(`派 ${chosen.length} 個 Agent 出去？${cost}會一個做完再換下一個。`)) event.preventDefault();
   });
   root.querySelectorAll("[data-org-condition]").forEach((form) => form.addEventListener("submit", (event) => {
     form.querySelector("[data-org-batch-year]").value = root.querySelector("[data-org-year]").value;
     const run = event.submitter && event.submitter.hasAttribute("data-org-run");
     if (run && form.dataset.ai === "1" && !window.confirm("這個 Agent 會用到 AI，可能會扣額度。要派它去查嗎？")) event.preventDefault();
+  }));
+  root.querySelectorAll("[data-org-trial]").forEach((form) => form.addEventListener("submit", (event) => {
+    if (form.dataset.ai === "1" && !window.confirm("這個小助手會用到 AI，可能會扣額度。要派它試做嗎？")) event.preventDefault();
   }));
   refresh();
 
@@ -79,7 +84,7 @@
   function show(data) {
     data.items.forEach((item) => {
       const row = root.querySelector(`[data-progress="${item.key}"]`);
-      const person = root.querySelector(`[data-person="${item.key}"]`);
+      const people = root.querySelectorAll(`[data-person="${item.key}"]`);
       if (row) {
         row.dataset.state = item.state;
         row.querySelector("[data-progress-state]").textContent = item.state_label;
@@ -94,10 +99,10 @@
           (item.lines || []).forEach((text) => { const line = document.createElement("li"); line.textContent = text; lines.appendChild(line); });
         }
       }
-      if (person) {
+      people.forEach((person) => {
         person.dataset.state = item.state;
         person.querySelector("[data-person-state]").textContent = item.state_label;
-      }
+      });
     });
     root.querySelector("[data-org-progress-title]").textContent =
       data.running ? `正在查：${data.finished}／${data.total}` : `查完了：${data.total} 個都結束了`;

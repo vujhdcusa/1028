@@ -17,11 +17,12 @@ from app.extensions import db
 from app.models import AdmissionProgram, AgentTask, SystemSetting, User
 from app.services import admission_channel_agents as channel_agents
 from app.services import admission_forms_agent as forms_agent
-from app.services import ai_gateway, audit_service
+from app.services import agent_trial, ai_gateway, audit_service
 
 TASK_TYPE = "agent_dispatch"
 WAITING, RUNNING, DONE, FAILED, SKIPPED = "waiting", "running", "done", "failed", "skipped"
 STATE_LABELS = {WAITING: "排隊中", RUNNING: "正在查", DONE: "查完了", FAILED: "沒查成", SKIPPED: "這次沒查"}
+TRIAL_LABELS = {WAITING: "排隊中", RUNNING: "正在試做", DONE: "試做成功", FAILED: "沒做成", SKIPPED: "這次沒做"}
 
 # 可以派的 Agent。ai：會不會用到 AI 額度；endpoint、anchor：查完去哪一頁看結果
 AGENTS = {
@@ -37,6 +38,20 @@ AGENTS = {
     "curriculum-agent": {"label": "修業科目表", "ai": False, "endpoint": "admin.curriculum_home", "anchor": None, "fields": ("years",)},
     "form-source-agent": {"label": "學校表單", "ai": False, "endpoint": None, "anchor": None, "fields": ("sources",)},
 }
+
+
+
+# 功能 A-07｜共用程式
+def agent(key):
+    """一個可以派的 Agent 的設定；沒有這個代號回傳 None。上面 AGENTS 是去官方網站查資料的，
+    其他三排的小助手在 agent_trial.TRIALS：派出去是用假資料試做一次。"""
+    return AGENTS.get(key) or agent_trial.TRIALS.get(key)
+
+
+def feature_of(key):
+    """這個 Agent 看「AI 總覽」的哪一個開關。"""
+    return key if key in agent_trial.TRIALS else "admission_agent"
+
 
 # ---------- 查詢條件：每個 Agent 自己一份，存在系統設定，下次派工照用 ----------
 CONDITION_PREFIX = "agent_condition_"   # system_settings 的鍵；值是一小段 JSON，空的代表「全部都查」
@@ -88,7 +103,7 @@ def condition(key):
         value = json.loads(row.value) if row else {}
     except ValueError:
         return {}
-    return {name: value[name] for name in AGENTS[key]["fields"] if value.get(name)} if isinstance(value, dict) else {}
+    return {name: value[name] for name in agent(key)["fields"] if value.get(name)} if isinstance(value, dict) else {}
 
 
 def clean_condition(key, form, newest):
@@ -139,6 +154,8 @@ def save_condition(key, value, admin):
 
 def describe(key, value, year=None):
     """一句話說這次查什麼，例如「115 學年度、只查國立臺北商業大學」。year：沒有自己設年度時用的那一年。"""
+    if key in agent_trial.TRIALS:
+        return "用假資料試做" if "假資料" in agent_trial.TRIALS[key]["does"] else "試做一次"
     fields, parts = AGENTS[key]["fields"], []
     if "year" in fields and (value.get("year") or year):
         parts.append(f"{value.get('year') or year} 學年度")
@@ -304,11 +321,11 @@ def running():
 # 功能 A-07｜共用程式
 def _link(item, year):
     """查完去哪一頁看結果；沒有頁面可看（或不是在處理網頁請求）就是空的。"""
-    agent = AGENTS[item["key"]]
-    if not agent["endpoint"] or not has_request_context():
+    info = agent(item["key"])
+    if not info["endpoint"] or not has_request_context():
         return ""
-    extra = {"channel": agent["channel"], "channel_year": (item.get("condition") or {}).get("year") or year} if agent.get("channel") else {}
-    return url_for(agent["endpoint"], _anchor=agent["anchor"], **extra)
+    extra = {"channel": info["channel"], "channel_year": (item.get("condition") or {}).get("year") or year} if info.get("channel") else {}
+    return url_for(info["endpoint"], _anchor=info["anchor"], **extra)
 
 
 def view(task):
@@ -317,14 +334,15 @@ def view(task):
         return None
     data = task.result_json or {}
     running_now = task.status == "running"
-    items = [{**item, "label": AGENTS[item["key"]]["label"], "state_label": STATE_LABELS[item["state"]],
+    items = [{**item, "label": agent(item["key"])["label"], "trial": item["key"] in agent_trial.TRIALS,
+              "state_label": (TRIAL_LABELS if item["key"] in agent_trial.TRIALS else STATE_LABELS)[item["state"]],
               "usage_text": usage_text(item.get("usage")), "link": _link(item, data.get("year")),
               "lines": list(_live[-KEEP_LINES:]) if running_now and item["state"] == RUNNING else item.get("lines") or []}
-             for item in data.get("items", []) if item["key"] in AGENTS]
+             for item in data.get("items", []) if agent(item["key"])]
     return {"id": task.id, "running": running_now, "stopping": task.id in _stop, "year": data.get("year"),
             "items": items, "finished": sum(1 for item in items if item["state"] not in (WAITING, RUNNING)), "total": len(items),
             "summary": None if running_now else {**summary(items, task.started_at, task.finished_at),
-                                                  "link": next((item["link"] for item in items if item["state"] == DONE and item["link"]), "")}}
+                                                  "link": next((item["link"] for item in items if item["state"] == DONE and item["link"] and not item["trial"]), "")}}
 
 
 # 功能 A-07｜共用程式
@@ -333,7 +351,7 @@ def guide(shown):
     start = {"step": 1, "school": "", "label": "", "waiting": 0, "ready": 0, "link": ""}
     items = (shown or {}).get("items") or []
     schools = ((items[0].get("condition") or {}).get("schools") or []) if len(items) == 1 else []
-    channel = AGENTS[items[0]["key"]].get("channel") if items else None
+    channel = agent(items[0]["key"]).get("channel") if items else None
     if len(schools) != 1 or not channel:
         return start
     school, year = schools[0], (items[0].get("condition") or {}).get("year") or shown.get("year")
@@ -350,7 +368,7 @@ def guide(shown):
 def summary(items, started_at=None, finished_at=None):
     """這一批派工的總結：幾個查完、幾個沒查成、花多久、哪幾個要你看。只整理已經記下來的結果，不另外查。"""
     count = {state: sum(1 for item in items if item["state"] == state) for state in (DONE, FAILED, SKIPPED)}
-    parts = [f"查完 {count[DONE]} 個"] + [f"{label} {count[state]} 個" for state, label in ((FAILED, "沒查成"), (SKIPPED, "這次沒查")) if count[state]]
+    parts = [f"{'試做成功' if items and all(item.get('trial') for item in items) else '完成' if any(item.get('trial') for item in items) else '查完'} {count[DONE]} 個"] + [f"{label} {count[state]} 個" for state, label in ((FAILED, "沒查成"), (SKIPPED, "這次沒查")) if count[state]]
     text = f"這一批派了 {len(items)} 個：" + "、".join(parts)
     if started_at and finished_at:
         seconds = max(0, int((finished_at - started_at).total_seconds()))
@@ -366,7 +384,9 @@ def summary(items, started_at=None, finished_at=None):
         for provider, number in (use.get("providers") or {}).items():
             total["providers"][provider] = total["providers"].get(provider, 0) + number
     return {"text": text + "。", "attention": attention, "usage_text": usage_text(total), "done": count[DONE], "failed": count[FAILED], "skipped": count[SKIPPED],
-            "reminder": "查到的都只是候選，要你核准後學生才看得到。" if count[DONE] else ""}
+            "reminder": "".join((
+                "查到的都只是候選，要你核准後學生才看得到。" if any(item["state"] == DONE and not item.get("trial") for item in items) else "",
+                "試做的結果只顯示在這裡，沒有存進任何學生的資料。" if any(item["state"] == DONE and item.get("trial") for item in items) else ""))}
 
 
 def stop(task):
@@ -400,25 +420,27 @@ def _work(task_id, admin_id, year):
             del _live[:]     # 這個 Agent 結束了，下一個從空的開始記
 
     for key, value in [(item["key"], item.get("condition") or {}) for item in db.session.get(AgentTask, task_id).result_json["items"]]:
-        uses_ai = AGENTS[key]["ai"]
+        uses_ai, trial, feature = agent(key)["ai"], key in agent_trial.TRIALS, feature_of(key)
+        features = (feature,) if trial else USAGE_FEATURES
         if task_id in _stop:
             update(key, SKIPPED, "你按了停止")
             continue
         if uses_ai and broke:
             update(key, SKIPPED, "AI 額度用完，沒有再查")
             continue
-        if uses_ai and not ai_gateway.ready("admission_agent"):
-            update(key, SKIPPED, "AI 沒有開啟，請先到「AI 設定」啟用")
+        if uses_ai and not ai_gateway.ready(feature):
+            update(key, SKIPPED, "AI 沒有開啟，請先到「AI 設定」啟用" if not ai_gateway.ready() else "這項功能在「AI 總覽」關掉了")
             continue
         del _live[:]
         update(key, RUNNING)
-        say(f"開始查「{AGENTS[key]['label']}」")
-        before = ai_gateway.usage(USAGE_FEATURES)       # 一次只查一個，前後相減就是這個 Agent 用掉的
+        say(f"開始{'試做' if trial else '查'}「{agent(key)['label']}」")
+        before = ai_gateway.usage(features)       # 一次只查一個，前後相減就是這個 Agent 用掉的
 
-        def used():
-            return ai_gateway.usage_since(before, USAGE_FEATURES) if uses_ai else None
+        def used(before=before, features=features, uses_ai=uses_ai):
+            return ai_gateway.usage_since(before, features) if uses_ai else None
         try:
-            note = RUNNERS[key](key, db.session.get(User, admin_id), value.get("year") or year, value)
+            note = (agent_trial.run(key, say) if trial
+                    else RUNNERS[key](key, db.session.get(User, admin_id), value.get("year") or year, value))
             update(key, DONE, note, used())
         except NotRun as reason:
             db.session.rollback()
@@ -452,7 +474,7 @@ def start(admin, keys, year, use_conditions=True, once=None):
     use_conditions=False：不套用每個 Agent 自己存的條件（一鍵更新整年時，不能被之前存的年度或學校蓋掉）。
     once：{Agent 代號: 條件}，只有這一次用，不存起來（「查這一所」用；已存的條件不會被改掉）。"""
     once = once or {}
-    chosen = [key for key in AGENTS if key in set(keys)]  # 照 AGENTS 的順序：先查校系，才找得到指定表件
+    chosen = [key for key in (*AGENTS, *agent_trial.TRIALS) if key in set(keys)]  # 照 AGENTS 的順序：先查校系，才找得到指定表件
     if not chosen:
         raise ValueError("還沒有勾選 Agent")
     with _lock:

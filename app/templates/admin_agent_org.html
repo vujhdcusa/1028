@@ -123,16 +123,16 @@
   </section>
 
   <h2 class="org-whole">全部的 Agent（組織圖）</h2>
-  <p class="muted" data-no-tip>系統裡 {{ chart.count }} 個小助手都在這裡。照「誰在用」分成四列，左邊常用、右邊不常用。只有系統管理員那一列可以勾起來派去查，因為他們查的是學校公開的資料；其他三列要用到本人的資料或問題，所以由本人自己按才會動。學年度可以直接改數字。</p>
+  <p class="muted" data-no-tip>系統裡 {{ chart.count }} 個小助手都在這裡。照「誰在用」分成四列，左邊常用、右邊不常用。每一個都可以勾起來派出去：系統管理員那一列會去官方網站查資料，學年度可以直接改數字；其他三列會用假資料試做一次，讓你確認它現在會不會動，不會碰到任何學生的資料。</p>
   <form class="org-bar" id="org-dispatch" method="post" action="{{ url_for('admin.agent_org_dispatch') }}" data-org-form>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <b class="org-bar__count" data-org-count aria-live="polite">勾選要派的 Agent</b>
     <button class="button button--line" type="button" data-org-all hidden>全選</button>
     <button class="button button--line" type="button" data-org-none hidden>清除</button>
     <label class="org-bar__year">學年度 <input type="number" name="year" min="{{ year_range[0] }}" max="{{ year_range[1] }}" step="1" inputmode="numeric" value="{{ year }}" required title="可以填 {{ year_range[0] }}～{{ year_range[1] }}" data-org-year></label>
-    <button class="button" type="submit" data-org-send{% if dispatch and dispatch.running %} disabled{% endif %}>派去查</button>
+    <button class="button" type="submit" data-org-send{% if dispatch and dispatch.running %} disabled{% endif %}>派出去</button>
   </form>
-  {% if not ai_ready %}<p class="small muted" data-no-tip>AI 現在沒有開啟：只有「修業科目表」「學校表單」和「簡章截圖、備審提醒與報名限制」查得動，其他的要先到<a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>啟用。</p>{% endif %}
+  {% if not ai_ready %}<p class="small muted" data-no-tip>AI 現在沒有開啟：只有「修業科目表」「學校表單」「簡章截圖、備審提醒與報名限制」「規定查詢」「資安檢查」派得動，其他的要先到<a href="{{ url_for('admin.ai_settings_page') }}">AI 設定</a>啟用。</p>{% endif %}
 
   {% if dispatch %}
   <section class="work-panel org-progress" id="org-progress" aria-label="派工進度">
@@ -159,7 +159,7 @@
         <div class="org-who__head">{{ avatar("boss" if group.code == "admin" else "head", outer + 1) }}<div><h3 id="org-who-{{ group.code }}">{{ group.label }}</h3><p>{{ group.note }}</p></div></div>
         {% for name, keys in (("常用", group.common), ("不常用", group.rare)) %}
         <div class="org-who__part{% if loop.last %} org-who__part--rare{% endif %}" data-org-column>
-          <h4>{{ name }}{% if group.code == "admin" %}<button class="team__all" type="button" data-org-group hidden>整組勾選</button>{% endif %}</h4>
+          <h4>{{ name }}{% if keys %}<button class="team__all" type="button" data-org-group hidden>整組勾選</button>{% endif %}</h4>
           {% if keys %}<ul class="org-who__people">{% for key in keys %}{{ person(chart.people[key], outer + loop.index0) }}{% endfor %}</ul>{% else %}<p class="muted">沒有</p>{% endif %}
         </div>
         {% endfor %}
@@ -184,7 +184,15 @@
       <button class="org-dialog__close" type="button" data-org-close aria-label="關閉">×</button></div>
     {% if node.description %}<p>{{ node.description }}</p>{% endif %}
 
-    {% if node.dispatch %}{% set value = node.condition %}
+    {% if node.trial %}
+    <form class="org-condition" method="post" action="{{ url_for('admin.agent_org_dispatch') }}" data-org-trial data-ai="{{ 1 if node.ai else 0 }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="year" value="{{ year }}"><input type="hidden" name="agents" value="{{ key }}">
+      <h3>派它試做一次</h3>
+      <p>{{ node.rows[-1][1] }}</p>
+      <p class="org-condition__go"><button class="button" type="submit" data-org-run{% if dispatch and dispatch.running %} disabled{% endif %}>派它試做</button></p>
+      {% if states.get(key) %}<p class="small muted">上次派工：{{ states[key].state_label }}{% if states[key].note %}，{{ states[key].note }}{% endif %}</p>{% endif %}
+    </form>
+    {% elif node.dispatch %}{% set value = node.condition %}
     <form class="org-condition" method="post" action="{{ url_for('admin.agent_org_condition', key=key) }}" data-org-condition data-ai="{{ 1 if node.ai else 0 }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="batch_year" value="{{ year }}" data-org-batch-year>
       <h3>要查什麼</h3>

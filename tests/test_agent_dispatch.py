@@ -8,7 +8,7 @@ import pytest
 from app import create_app
 from app.extensions import db
 from app.models import AgentTask, AuditLog, User
-from app.services import agent_dispatch, agent_org, ai_catalog, ai_gateway
+from app.services import agent_dispatch, agent_org, agent_trial, ai_catalog, ai_gateway
 from app.services.admission_channel_agents import CHANNELS
 from tests.mobile_browser import browser, open_page  # noqa: F401（browser 是 fixture）
 
@@ -77,7 +77,8 @@ def test_chart_covers_ai_catalog(app):
     assert len(drawn) == len(set(drawn)) == team["count"]
     assert {item["key"] for item in ai_catalog.ITEMS} - set(agent_org.IN_FIELD) <= set(drawn)
     assert set(agent_org.SHORT_NAMES) == {item["key"] for item in ai_catalog.ITEMS} - set(agent_org.IN_FIELD)
-    assert {key for key in drawn if team["people"][key]["dispatch"]} == set(ALL)
+    assert {key for key in drawn if team["people"][key]["dispatch"]} == {*ALL, *agent_trial.TRIALS} == set(drawn)
+    assert set(team["dispatchable"]) == set(ALL)        # 「全部重查」只重查官方網站，不跑試做
 
 
 @pytest.mark.parametrize("keys", [["curriculum-agent"], ["day-two-year-agent", "form-source-agent"], ALL])
@@ -156,7 +157,7 @@ def test_restart_marks_the_old_batch_as_interrupted(app):
 def test_bad_input_and_other_roles(app, calls):
     client = login(app)
     year = year_of(client)
-    for data in ({"year": year}, {"agents": ["assistant_chat"], "year": year}, {"agents": ["curriculum-agent"], "year": 50}):
+    for data in ({"year": year}, {"agents": ["nobody"], "year": year}, {"agents": ["curriculum-agent"], "year": 50}):
         assert "error" in client.post("/admin/agent/org/dispatch", data=data).location
     for username in ("sta", "113534903"):
         other = login(app, username)
@@ -188,7 +189,8 @@ def test_layout_fits_and_checkbox_is_usable(app, browser, width):  # noqa: F811
         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
         assert page.is_disabled("[data-org-send]")
         page.click("[data-org-all]")
-        assert page.locator("[data-org-pick]:checked").count() == len(ALL)
+        assert page.locator("[data-org-pick]:checked").count() == page.locator("[data-org-pick]").count()
+        assert f"已勾 {len(ALL) + len(agent_trial.TRIALS)} 個" in page.inner_text("[data-org-count]")      # 排在兩列的只算一次
         page.click("[data-org-none]")
         page.locator("[data-org-pick]").nth(2).check()
         assert "已勾 1 個" in page.inner_text("[data-org-count]") and not page.is_disabled("[data-org-send]")
@@ -492,3 +494,84 @@ def test_wrong_school_year_says_why_and_sends_nobody(app, calls, year):
         assert "學年度請填 100～" in unquote_plus(client.post(f"/admin/agent/org/{path}", data=data).location)
     wait()
     assert calls == []
+
+
+# ---------- 2026-12-28 使用者：學生、導師、科辦三排也要能勾、能派（用假資料試做） ----------
+
+TRIALS = list(agent_trial.TRIALS)
+
+
+def rows_in_every_table():
+    skip = {"agent_tasks", "audit_logs", "login_logs", "system_settings"}
+    return {table.name: db.session.execute(db.select(db.func.count()).select_from(table)).scalar()
+            for table in db.metadata.sorted_tables if table.name not in skip}
+
+
+def answer(prompt, schema, documents=(), known=(), callers=None, feature=None):
+    """假 AI：照要的欄位回一份固定答案。"""
+    ai_gateway.record_use(feature or getattr(ai_gateway._hint, "feature", None), "ollama", len(prompt), 0.1, True)
+    def fill(node):
+        kind = node["type"].lower()
+        if kind == "object":
+            return {name: fill(child) for name, child in node.get("properties", {}).items() if name != "tool"}
+        return [fill(node["items"])] if kind == "array" else 1 if kind == "integer" else "合成回答"
+    return fill(schema), "ollama"
+
+
+def test_every_helper_on_the_chart_can_be_tried():
+    assert set(TRIALS) == {item["key"] for item in ai_catalog.ITEMS} - set(agent_org.IN_FIELD)
+    assert not set(TRIALS) & set(ALL)
+
+
+def test_all_other_rows_can_be_sent_and_leave_no_student_data(app, monkeypatch):
+    from app.services import graduation_policy_summary, project_link_reader
+    monkeypatch.setattr(ai_gateway, "generate_json", answer)
+    monkeypatch.setattr(project_link_reader, "fetch", lambda url: "合成的公開專案說明，沒有個人資料。" * 5)
+    monkeypatch.setattr(graduation_policy_summary, "refresh_if_due", lambda: {"summary": "合成摘要", "checked_on": "2026-12-28"})
+    client = login(app)
+    with app.app_context():
+        before = rows_in_every_table()
+    client.post("/admin/agent/org/dispatch", data={"agents": TRIALS, "year": year_of(client)})
+    wait()
+    with app.app_context():
+        shown = agent_dispatch.view(agent_dispatch.latest())
+        assert {item["key"]: (item["state"], item["note"]) for item in shown["items"] if item["state"] != "done"} == {}
+        assert rows_in_every_table() == before
+        assert len(shown["items"]) == len(TRIALS) and all(item["state_label"] == "試做成功" for item in shown["items"])
+        assert "沒有存進任何學生的資料" in shown["summary"]["reminder"] and "候選" not in shown["summary"]["reminder"]
+        used = {item["key"]: (item.get("usage") or {}).get("calls", 0) for item in shown["items"]}
+        assert used["term_review"] == used["autobiography_draft"] == used["teacher_summary"] == 1 and used["security_check"] == 0
+
+
+def test_trial_says_why_when_ai_does_not_answer(app, monkeypatch):
+    def down(*_args, **_kwargs):
+        raise ai_gateway.AIUnavailable("連不上")
+    monkeypatch.setattr(ai_gateway, "generate_json", down)
+    from app.services import project_link_reader
+    monkeypatch.setattr(project_link_reader, "fetch", lambda url: "合成的公開專案說明，沒有個人資料。" * 5)
+    ai_ones = [key for key in TRIALS if agent_trial.TRIALS[key]["ai"] and key != "graduation_policy"]
+    client = login(app)
+    client.post("/admin/agent/org/dispatch", data={"agents": ai_ones, "year": year_of(client)})
+    wait()
+    assert set(states(app).values()) == {"failed"}         # 退回固定規則也不能說成「試做成功」
+
+
+def test_trial_respects_the_switch_in_ai_overview(app, monkeypatch):
+    monkeypatch.setattr(ai_gateway, "ready", lambda feature=None: feature != "term_review")
+    client = login(app)
+    client.post("/admin/agent/org/dispatch", data={"agents": ["term_review", "staff_rules_search"], "year": year_of(client)})
+    wait()
+    assert states(app) == {"term_review": "skipped", "staff_rules_search": "done"}
+    assert "AI 總覽" in client.get("/admin/agent/org").get_data(as_text=True)
+
+
+def test_same_helper_in_two_rows_is_ticked_and_counted_once(app, browser):  # noqa: F811
+    client = login(app)
+    with open_page(browser, client, "/admin/agent/org", width=1280, height=900) as page:
+        assert page.locator("[data-org-group]:visible").count() == 8       # 四排各有常用、不常用
+        twins = page.locator('[data-org-pick][value="assistant_chat"]')
+        assert twins.count() == 2
+        twins.nth(0).check()
+        assert twins.nth(1).is_checked() and "已勾 1 個" in page.inner_text("[data-org-count]")
+        twins.nth(1).uncheck()
+        assert not twins.nth(0).is_checked() and page.is_disabled("[data-org-send]")

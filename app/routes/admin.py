@@ -1810,11 +1810,11 @@ def agent_org_one():
 def agent_org_dispatch():
     from app.services import agent_dispatch
     keys, year = request.form.getlist("agents"), request.form.get("year", type=int)
-    if not keys or any(key not in agent_dispatch.AGENTS for key in keys):
+    if not keys or any(agent_dispatch.agent(key) is None for key in keys):
         return redirect(url_for("admin.agent_org_page", error="請先在圖上勾選要派的 Agent。"))
     if agent_dispatch.year_problem(year, _newest_year()):
         return redirect(url_for("admin.agent_org_page", error=agent_dispatch.year_problem(year, _newest_year()) + "。"))
-    if all(agent_dispatch.AGENTS[key]["ai"] for key in keys) and not ai_gateway_ready("admission_agent"):
+    if all(agent_dispatch.agent(key)["ai"] and not ai_gateway_ready(agent_dispatch.feature_of(key)) for key in keys):
         return redirect(url_for("admin.agent_org_page", error="AI 沒有開啟，請先到「AI 設定」啟用。"))
     if agent_dispatch.start(get_current_user(), keys, year) is None:
         return redirect(url_for("admin.agent_org_page", error="上一批還在查，等它做完再派。"))

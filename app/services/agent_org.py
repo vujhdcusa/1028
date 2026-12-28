@@ -74,7 +74,7 @@ def chart(cards=()):
 
 
 # ---------- 整張圖：系統裡所有會用到 AI 的小助手 ----------
-# 左邊「外勤」＝管理員可以派出去查；右邊「內勤」＝學生、導師按了才會動，不能由管理員代為執行。
+# 左邊「外勤」＝派出去到官方網站查資料；右邊「內勤」＝學生、導師、科辦用的，管理員派它是用假資料試做一次（agent_trial.py）。
 # 內勤的內容直接讀 ai_catalog.ITEMS（那份清單有測試保證程式裡每個 AI 呼叫都登記了），這裡只補圖上放得下的短名字。
 PAGES = "prospectus-pages-agent"
 FIELD_INFO = {
@@ -108,12 +108,12 @@ SHORT_NAMES = {
 # 組織圖照「誰在用」分列，再分常用、不常用（12-24 使用者：分類不夠明確）。
 # 使用紀錄還太少，常用與否先依工作性質排；要調整直接把代號搬到另一邊
 WHO = (
-    ("student", "學生", "在自己的頁面按了才會動",
+    ("student", "學生", "平常學生自己按；你可以派它試做",
      ("assistant_chat", "autobiography_draft", "autobiography_assistant", "student_agent"),
      ("graduation_policy", "award_classify", "record_summary", "project_analyze", "internship_resume_bio")),
-    ("teacher", "導師", "看自己班上的學生", ("assistant_chat", "teacher_summary"), ("term_review",)),
-    ("staff", "科辦與科主任", "查規定、看全科", ("staff_rules_search",), ("term_review",)),
-    ("admin", "系統管理員", "可以勾起來派去查",
+    ("teacher", "導師", "平常導師自己按；你可以派它試做", ("assistant_chat", "teacher_summary"), ("term_review",)),
+    ("staff", "科辦與科主任", "平常科辦自己按；你可以派它試做", ("staff_rules_search",), ("term_review",)),
+    ("admin", "系統管理員", "派去官方網站查資料",
      ("skill-review-agent", "day-two-year-agent", "night-two-year-agent", FORMS),
      ("tech-transfer-agent", "university-transfer-agent", PAGES, "agent-patrol", "curriculum-agent", "form-source-agent", "security_check")),
 )
@@ -122,12 +122,11 @@ IN_FIELD = ("admission_agent", "agent_patrol")
 
 
 def _desk(item):
-    from app.services import ai_catalog
-    return {"key": item["key"], "label": SHORT_NAMES.get(item["key"], item["name"]), "title": item["name"], "dispatch": False,
+    from app.services import agent_trial, ai_catalog
+    return {"key": item["key"], "label": SHORT_NAMES.get(item["key"], item["name"]), "title": item["name"], "dispatch": True, "trial": True,
             "description": "", "page": "admin.ai_overview", "on": ai_catalog.enabled(item["key"]), "rows": [
                 ("在哪裡", item["where"]), ("會讀什麼", item["reads"]), ("結果怎麼存", item["saves"]), ("開關", item["switch"]),
-                ("為什麼不能派", "要學生、導師或科辦自己按了才會動；它讀的是個人資料，管理員不能代替他們執行。"
-                 if item["key"] != "security_check" else "打開「資安檢查」頁就會執行，不用派。")]}
+                ("你派它時會做什麼", agent_trial.TRIALS[item["key"]]["does"])]}
 
 
 def team(cards=()):
@@ -142,8 +141,8 @@ def team(cards=()):
         if item["key"] not in IN_FIELD:
             nodes[item["key"]] = _desk(item)
     for key, node in nodes.items():
-        node["ai"] = agent_dispatch.AGENTS[key]["ai"] if node["dispatch"] else None
-        node["fields"] = agent_dispatch.AGENTS[key]["fields"] if node["dispatch"] else ()
+        node["ai"] = agent_dispatch.agent(key)["ai"] if node["dispatch"] else None
+        node["fields"] = agent_dispatch.agent(key)["fields"] if node["dispatch"] else ()
         node["condition"] = agent_dispatch.condition(key) if node["dispatch"] else {}
         node["what"] = agent_dispatch.describe(key, node["condition"]) if node["dispatch"] else ""
     by_group = {code: [item["key"] for item in ai_catalog.ITEMS if item["group"] == code and item["key"] not in IN_FIELD]
@@ -152,7 +151,7 @@ def team(cards=()):
         {"code": "field", "label": "外勤主管", "note": "可以派出去查", "columns": [
             {"code": "admission", "label": "招生簡章", "keys": [*(node["slug"] for node in base["channels"]), FORMS, PAGES]},
             {"code": "school", "label": "校務資料", "keys": [key for key in FIELD_INFO if key != PAGES]}]},
-        {"code": "desk", "label": "內勤主管", "note": "有人用才會動", "columns": [
+        {"code": "desk", "label": "內勤主管", "note": "派它是用假資料試做", "columns": [
             {"code": "student", "label": "學生小助手", "keys": by_group["student"]},
             {"code": "office", "label": "導師與行政", "keys": by_group["teacher"] + by_group["staff"] + by_group["admin"] + by_group["system"]}]},
     ]

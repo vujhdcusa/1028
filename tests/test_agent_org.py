@@ -145,7 +145,7 @@ def test_ai_off_notice_stays_on_page(app, browser):  # noqa: F811
 
 # ---------- 2026-12-24～27：照「誰在用」分列，常用在左、不常用在右；最上面是最常做的事 ----------
 
-def test_groups_cover_everyone_and_only_admin_row_can_be_dispatched(app):
+def test_groups_cover_everyone_and_all_four_rows_can_be_dispatched(app):
     with app.app_context():
         team = agent_org.team()
     assert [group["label"] for group in team["groups"]] == ["學生", "導師", "科辦與科主任", "系統管理員"]
@@ -155,7 +155,7 @@ def test_groups_cover_everyone_and_only_admin_row_can_be_dispatched(app):
         assert group["common"], group["label"]      # 每種使用者至少有一個常用的
         assert not set(group["common"]) & set(group["rare"])
         for key in (*group["common"], *group["rare"]):
-            assert team["people"][key]["dispatch"] == (group["code"] == "admin" and key != "security_check"), key
+            assert team["people"][key]["dispatch"] is True, key     # 12-28 使用者：四排都要能勾、能派
     assert set(team["dispatchable"]) <= set(placed)
 
 
