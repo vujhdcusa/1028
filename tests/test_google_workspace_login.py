@@ -232,3 +232,78 @@ def test_new_google_student_can_open_main_pages():
     for path in ("/student/welcome", "/student/dashboard", "/student/learning-profile", "/student/portfolio",
                  "/student/targets", "/student/agent/issues"):
         assert client.get(path).status_code == 200, path
+
+# ---------- 用學號判斷班級、自動對到導師（12-28 使用者實測：一鍵登入後沒有導師） ----------
+
+def class_with_teacher(app, class_name, year=None):
+    from datetime import date
+    from app.models import ClassAdvisor
+    from app.services.journey_service import academic_year_of
+    teacher = add_user(app, "class-teacher", "teacher")
+    with app.app_context():
+        db.session.add(ClassAdvisor(teacher_id=teacher, class_name=class_name, school_year=academic_year_of(date.today())))
+        db.session.commit()
+    return teacher
+
+
+def number_for(grade, tail):
+    from datetime import date
+    from app.services.journey_service import academic_year_of
+    return f"{academic_year_of(date.today()) - grade + 1}534{tail}"
+
+
+def test_first_google_login_puts_student_in_class_and_teacher_sees_them():
+    from app.services import teacher_scope
+    app, _ = school_app()
+    teacher = class_with_teacher(app, "五資五忠")
+
+    _, logged_in, _ = google_callback(app, claims(number_for(5, "188") + "@stu.ukn.edu.tw"))
+
+    with app.app_context():
+        student = db.session.get(User, logged_in)
+        assert student.student_profile.class_name == "五資五忠"
+        assert teacher in [getattr(row, "id", None) for row in teacher_scope.advisors_for_student(student)]
+
+
+def test_account_created_before_the_rule_gets_its_class_on_next_login():
+    app, _ = school_app()
+    number = number_for(3, "205")
+    google_callback(app, claims(number + "@stu.ukn.edu.tw"))
+    class_with_teacher(app, "五資三孝")
+
+    _, logged_in, _ = google_callback(app, claims(number + "@stu.ukn.edu.tw"))
+
+    with app.app_context():
+        assert db.session.get(User, logged_in).student_profile.class_name == "五資三孝"
+        assert AuditLog.query.filter_by(action="student.class_name.update", target_id=logged_in).count() == 1
+
+
+def test_class_already_set_by_staff_is_not_changed():
+    app, _ = school_app()
+    number = number_for(5, "188")
+    _, logged_in, _ = google_callback(app, claims(number + "@stu.ukn.edu.tw"))
+    class_with_teacher(app, "五資五忠")
+    with app.app_context():
+        db.session.get(User, logged_in).student_profile.class_name = "五資四孝"
+        db.session.commit()
+
+    google_callback(app, claims(number + "@stu.ukn.edu.tw"))
+
+    with app.app_context():
+        assert db.session.get(User, logged_in).student_profile.class_name == "五資四孝"
+
+
+def test_class_is_left_blank_when_number_or_class_cannot_be_matched():
+    from datetime import date
+    from app.services.google_workspace import class_name_from
+    today = date(2026, 12, 28)
+    assert class_name_from("111534105", today) == "五資五忠"
+    assert class_name_from("115534236", today) == "五資一孝"
+    assert class_name_from("111534105", date(2026, 7, 31)) == "五資四忠"   # 8 月 1 日才升年級
+    for number in ("110534105", "116534105", "111534905", "111234105", "abc", ""):  # 延畢、還沒入學、沒有這個班碼、不是五專
+        assert class_name_from(number, today) is None
+
+    app, _ = school_app()   # 系統裡沒有這一班：不自己造新班級，留給主任排
+    _, logged_in, _ = google_callback(app, claims(number_for(5, "188") + "@stu.ukn.edu.tw"))
+    with app.app_context():
+        assert db.session.get(User, logged_in).student_profile.class_name is None

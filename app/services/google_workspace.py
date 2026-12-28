@@ -3,6 +3,8 @@
 - 學生（@stu.ukn.edu.tw）：第一次登入自動建立學生帳號。學號＝信箱 @ 前面的 9 碼數字；
   入學學年度＝學號前三碼（例如 111534105 → 111 學年度），不合理就留空給管理員補（10-10 決定由管理者匯入，這裡只是預填，管理員仍可改）。
   科別＝學號第 4～6 碼（資管科 534，設定 STUDENT_DEPARTMENT_CODES）；不是資管科的學號不自動建立，交給管理員（11-26）。
+  班級＝年級（用入學學年度算）＋學號第 7 碼（1 忠、2 孝，設定 STUDENT_CLASS_CODES）；系統裡有這一班、學生還沒有班級才填，
+  填好就自動對到這一班的導師（12-28）。判斷不出來就留空，由科主任在「導師班級」排。
   已有同學號、沒填信箱的學生帳號：直接綁上，不重複建立。
 - 老師、科辦、管理員（預設 @ukn.edu.tw）：不自動建立、不自動給權限，管理員先在帳號管理建好帳號、填好信箱才能登入。
 - 學生網域只能登入學生帳號，教職員網域只能登入非學生帳號，避免學生信箱被綁到管理員帳號。
@@ -111,6 +113,37 @@ def is_our_department(student_no):
     return department_code(student_no) in codes
 
 
+# 功能 C-23｜共用程式
+def class_name_from(student_no, today=None):
+    """用學號判斷班級，例如 115 學年度的 111534105 → 五資五忠。判斷不出來（延畢、還沒入學、沒有這個班碼）回傳 None。"""
+    from flask import current_app, has_app_context
+    from app.services.journey_service import academic_year_of
+    if not STUDENT_NO.fullmatch(student_no or "") or student_no[3] != "5":  # 第 4 碼 5＝五專部
+        return None
+    grade = academic_year_of(today or date.today()) - int(student_no[:3]) + 1
+    setting = current_app.config.get("STUDENT_CLASS_CODES") if has_app_context() else None
+    words = dict(pair.strip().split("=", 1) for pair in (setting or "1=忠,2=孝").split(",") if "=" in pair)
+    word = words.get(student_no[6])
+    return f"五資{'一二三四五'[grade - 1]}{word}" if word and 1 <= grade <= 5 else None
+
+
+# 讀寫的資料表：操作稽核紀錄、導師班級關係、學生基本資料
+# 功能 C-23｜共用程式
+def fill_class(user):
+    """學生還沒有班級時，用學號排進系統裡已有的班級；導師端看班級，所以排好就自動對到導師。已經有班級的不動。"""
+    from app.models import ClassAdvisor
+    from app.services.student_batch_import import existing_class_names
+    profile = StudentProfile.query.filter_by(user_id=user.id).first() if user.role == "student" else None
+    if profile is None or (profile.class_name or "").strip() or profile.deferred_graduation:
+        return
+    name = class_name_from(profile.student_no)
+    if not name or not (name in existing_class_names() or ClassAdvisor.query.filter_by(class_name=name).first()):
+        return
+    profile.class_name = name
+    db.session.add(AuditLog(user_id=user.id, action="student.class_name.update", target_type="user", target_id=user.id,
+                            detail_json={"from": None, "to": name, "by": "student_no"}))
+
+
 NOT_OUR_DEPARTMENT = ("學號 {student_no} 的科別代碼是 {code}，不是資管科（534），系統不會自動建立帳號。"
                       "如果是轉科或其他特殊情況，請洽管理員在「帳號管理」建立帳號。")
 
@@ -154,6 +187,7 @@ def resolve(claims, name=None):
             return None, NOT_BOUND.format(email=email)
         if not user.google_sub:
             user.google_sub = sub
+        fill_class(user)
         return user, None
 
     if kind == "staff":
@@ -171,7 +205,11 @@ def resolve(claims, name=None):
         if existing.role != "student" or existing.email or existing.google_sub or not existing.is_active:
             return None, NOT_BOUND.format(email=email)
         existing.email, existing.google_sub = email, sub
+        fill_class(existing)
         return existing, None
     if not is_our_department(student_no):  # 管理員事先建好的帳號（例如轉科生）已在上面處理，這裡只擋自動建立
         return None, NOT_OUR_DEPARTMENT.format(student_no=student_no, code=department_code(student_no))
-    return _create_student(email, sub, name, student_no), None
+    user = _create_student(email, sub, name, student_no)
+    db.session.flush()
+    fill_class(user)
+    return user, None

@@ -159,6 +159,8 @@ class Config:
     # 11-26 指導老師問「怎麼判斷是資管科」：學號第 4～6 碼是科別代碼，資管科是 534（例如 111534105）。
     # 第一次用學校 Google 登入時，代碼不在這裡的學生不自動建帳號；多個代碼用逗號分開。
     STUDENT_DEPARTMENT_CODES = os.getenv("STUDENT_DEPARTMENT_CODES", "534")
+    # 12-28 使用者實測：學號第 7 碼是班級，1 是忠班、2 是孝班；第一次登入自動排班、對到導師
+    STUDENT_CLASS_CODES = os.getenv("STUDENT_CLASS_CODES", "1=忠,2=孝")
     # 生成自傳要到這個年級才開放（專一到專四只收集拼圖）；送審仍看 MIN_REVIEW_GRADE
     AUTOBIOGRAPHY_OPEN_GRADE = int(os.getenv("AUTOBIOGRAPHY_OPEN_GRADE", "5"))
     DOCUMENT_ANALYSIS_PROVIDER = os.getenv("DOCUMENT_ANALYSIS_PROVIDER", "fake")
