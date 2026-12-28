@@ -413,7 +413,7 @@ def _seed_senior(teacher, program):
     db.session.add(ClassAdvisor(teacher_id=teacher.id, class_name="資管科五甲", school_year=115))
     _seed_senior_courses(senior)
     for name, level, day in (("電腦軟體應用丙級", "丙級", date(2023, 5, 20)), ("網頁設計乙級", "乙級", date(2024, 11, 2)),
-                             ("資料庫應用乙級", "乙級", date(2025, 6, 15))):
+                             ("電腦軟體設計乙級", "乙級", date(2025, 6, 15))):
         db.session.add(CredentialRecord(student_id=senior.id, credential_name=name, level=level, issuing_organization="勞動部",
                                         issue_date=day, confirmation_status="confirmed"))
     seed_sample_files(senior)
@@ -450,7 +450,7 @@ SENIOR_AUTOBIOGRAPHY = [
      "從畫面切版、資料表設計到結帳流程都反覆測試，最後拿到第三名。這段經驗讓我學會先把需求拆成小步驟，"
      "再一步一步驗證，而不是一開始就急著寫程式。"),
     ("用證照，打穩資料與網頁的基礎",
-     "我陸續考取電腦軟體應用丙級、網頁設計乙級與資料庫應用乙級。準備資料庫乙級時，我把歷屆術科整理成自己的筆記，"
+     "我陸續考取電腦軟體應用丙級、網頁設計乙級與電腦軟體設計乙級。準備軟體設計乙級時，我把歷屆術科整理成自己的筆記，"
      "遇到不懂的 SQL 語法就實際建資料表測試。這些證照不只是成績，更讓我在專題裡能獨立負責資料庫設計。"),
     ("在學會與志工服務中，練習溝通",
      "專三擔任資管科學會活動長，規劃迎新與資訊週，需要和老師、廠商與同學協調時間與預算。"
@@ -461,32 +461,31 @@ SENIOR_AUTOBIOGRAPHY = [
 ]
 
 
+# 專四照 111 學年度修業科目表：上學期必修 13 學分＋選修 9 學分，下學期全學期校外實習 9 學分（分數是編的，僅為測試資料）
+SENIOR_YEAR_FOUR = [
+    ("上", "溝通與簡報實務", 3, 84), ("上", "PYTHON程式語言", 3, 86), ("上", "行動應用服務開發", 3, 79),
+    ("上", "進階分類通識課程國文藝術類", 2, 82), ("上", "進階分類通識課程自然健康類", 2, 80),
+    ("上", "財務管理", 3, 90), ("上", "軟體工程", 3, 88), ("上", "響應式網頁設計", 3, 86),
+    ("下", "資訊管理企業實習", 9, 90),
+]
+
+
 def _seed_senior_courses(senior):
     """專五示範學生專一到專四的課（僅為測試資料，分數是編的）。
 
     專一到專三照展示用成績單的學期與學分排（app/content/demo_senior_courses.py），課名用 111 學年度修業科目表的寫法：
     報告時用這個帳號再上傳那份成績單，同學期同一門課會更新原本那一筆，學分不會變兩倍（12-01 深度實測第 1 項）。
-    專四是成績單沒有的課，從科目表補：必修全放、選修放 8 門。"""
+    專四是成績單沒有的課，照科目表的學期與學分（SENIOR_YEAR_FOUR）；專五還沒結束，不放成績。"""
     from app.content.demo_senior_courses import SENIOR_TRANSCRIPT_COURSES
-    from app.services.eligibility_service import CURRICULUM_FILE, load_curriculum, normalize_course_name
-    from app.services.graduation_check_service import ELECTIVE_CATEGORIES, REQUIRED_CATEGORIES
     # 自傳示範內容提到的幾門課，分數固定
-    fixed = {"資訊科技": 92, "程式設計": 90, "網頁設計": 88, "管理資訊系統": 85, "資料庫管理實務(SQL)": 91,
-             "系統分析與設計": 87, "資料結構": 84, "實務專題": 95}
-    rows = list(SENIOR_TRANSCRIPT_COURSES)
-    table = load_curriculum(CURRICULUM_FILE).get(111) or {}
-    taken = {normalize_course_name(name) for _, _, name, _ in rows}
-    # 專四不放：每學期都有的共同科目（專一到專三已經有）、進階通識、校外實習與微學分
-    skip = ("進階分類通識", "校外實習", "微學分", "一般科目必修", "校定必修")
-    rest = [entry for key, entry in table.items() if key not in taken and entry["category"] not in skip]
-    required = [entry["name"] for entry in rest if entry["category"] in REQUIRED_CATEGORIES]
-    elective = [entry["name"] for entry in rest if entry["category"] in ELECTIVE_CATEGORIES][:8]
-    for index, name in enumerate(required + elective):
-        rows.append((4, "上" if index % 2 == 0 else "下", name, 3))
-    for index, (year, semester, name, credits) in enumerate(rows):
+    fixed = {"資訊科技": 92, "程式設計": 90, "網頁設計": 88, "資料庫管理實務(SQL)": 91, "系統分析與設計": 87, "資料結構": 84}
+    rows = [(year, semester, name, credits, fixed.get(name, 70 + (index * 7) % 26))
+            for index, (year, semester, name, credits) in enumerate(SENIOR_TRANSCRIPT_COURSES)]
+    rows += [(4, *row) for row in SENIOR_YEAR_FOUR]
+    for year, semester, name, credits, score in rows:
         db.session.add(LearningCourseRecord(student_id=senior.id, school_year=year, semester=semester, course_name=name,
                                             normalized_course_name="".join(name.split()), credits=credits,
-                                            score=fixed.get(name, 70 + (index * 7) % 26), confirmation_status="confirmed"))
+                                            score=score, confirmation_status="confirmed"))
 
 
 def _seed_senior_autobiography(senior, program):

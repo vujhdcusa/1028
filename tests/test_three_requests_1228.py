@@ -128,3 +128,12 @@ def test_a_failed_course_is_never_one_that_repeats_in_another_term():
                 seen += 1
                 assert names.count(row["normalized_course_name"]) == 1 and row["credits"]
     assert seen
+
+
+def test_senior_demo_year_four_matches_the_official_table():
+    from scripts.run_demo import SENIOR_YEAR_FOUR
+    required, elective = roster_courses.official_courses(111)
+    official = {(term, name): credit for name, terms in required + elective for term, credit in enumerate(terms) if credit is not None}
+    for semester, name, credits, _score in SENIOR_YEAR_FOUR:
+        assert official[(6 if semester == "上" else 7, "".join(name.split()))] == credits
+    assert {name for name, terms in required if terms[6]} <= {row[1] for row in SENIOR_YEAR_FOUR}
