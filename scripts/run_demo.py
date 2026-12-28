@@ -236,6 +236,16 @@ def ensure_blank_student():
     return True
 
 
+# 專三示範學生的課：課名、學期、學分照 113 學年度入學修業科目表，只放已經結束的學期（分數是編的，僅為測試資料）
+# 王小明這六門和假成績單（scripts/make_fake_transcript.py）同名、同年級學期、同分數，上傳後認得是同一門課（B26）
+JUNIOR_COURSES = {
+    "113534901": [(1, "上", "資訊科技", 2, 86), (1, "下", "程式設計", 3, 88), (1, "下", "國文", 2, 83),
+                  (2, "上", "網頁設計", 2, 93), (2, "上", "行動網頁程式開發", 3, 85), (2, "下", "商業套裝軟體", 2, 79)],
+    "113534902": [(1, "上", "資訊科技", 2, 90), (1, "下", "程式設計", 3, 88), (2, "上", "網頁設計", 2, 85),
+                  (2, "下", "行動網頁程式開發", 3, 82)],
+}
+
+
 def seed():
     student = User(username="113534901", display_name="王小明", role="student")
     teacher = User(username="teacher01", display_name="陳導師", role="teacher")
@@ -248,12 +258,7 @@ def seed():
     db.session.flush()
     db.session.add(StudentProfile(user_id=student.id, student_no="113534901", class_name="資管科三甲", admission_year=113))
 
-    courses = [
-        # 前四門和假成績單（scripts/make_fake_transcript.py）同名、同年級學期、同分數，上傳後認得是同一門課（B26）
-        (1, "上", "資訊科技", 3, 86), (1, "下", "程式設計", 3, 88), (1, "下", "國文", 2, 83),
-        (1, "下", "網頁設計", 3, 93), (2, "上", "資料庫管理實務(SQL)", 3, 85), (3, "上", "系統分析與設計", 3, 79),
-    ]
-    for year, semester, name, credits, score in courses:
+    for year, semester, name, credits, score in JUNIOR_COURSES["113534901"]:
         db.session.add(LearningCourseRecord(
             student_id=student.id, school_year=year, semester=semester, course_name=name,
             normalized_course_name="".join(name.split()), credits=credits, score=score,
@@ -297,12 +302,10 @@ def seed():
     db.session.add(classmate)
     db.session.flush()
     db.session.add(StudentProfile(user_id=classmate.id, student_no="113534902", class_name="資管科三甲", admission_year=113))
-    db.session.add(LearningCourseRecord(student_id=classmate.id, school_year=1, semester="上", course_name="資訊科技",
-                                        normalized_course_name="資訊科技", credits=3, score=90))
-    # 113 學年度課綱的資訊類專業科目各一門，學群才判斷得出來（課名都要在科目表裡，B26）
-    for year, semester, name, score in ((1, "下", "程式設計", 88), (2, "上", "網頁設計", 85), (2, "下", "管理資訊系統", 82)):
+    # 都是資訊類科目，學群才判斷得出來
+    for year, semester, name, credits, score in JUNIOR_COURSES["113534902"]:
         db.session.add(LearningCourseRecord(student_id=classmate.id, school_year=year, semester=semester, course_name=name,
-                                            normalized_course_name=name, credits=3, score=score))
+                                            normalized_course_name=name, credits=credits, score=score))
     db.session.add(CredentialRecord(student_id=classmate.id, credential_name="電腦軟體應用丙級", level="丙級",
                                     issuing_organization="勞動部", issue_date=date(2025, 4, 12)))
     db.session.add(Portfolio(student_id=classmate.id, category="competition", school_year=2, semester=2,

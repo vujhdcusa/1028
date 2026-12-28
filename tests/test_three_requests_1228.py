@@ -137,3 +137,23 @@ def test_senior_demo_year_four_matches_the_official_table():
     for semester, name, credits, _score in SENIOR_YEAR_FOUR:
         assert official[(6 if semester == "上" else 7, "".join(name.split()))] == credits
     assert {name for name, terms in required if terms[6]} <= {row[1] for row in SENIOR_YEAR_FOUR}
+
+
+def test_junior_demo_courses_and_fake_transcript_match_the_official_table(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from scripts.run_demo import JUNIOR_COURSES
+    required, elective = roster_courses.official_courses(113)
+    official = {(term, name): credit for name, terms in required + elective for term, credit in enumerate(terms) if credit is not None}
+    term_of = lambda year, semester: (year - 1) * 2 + (semester == "下")
+    for rows in JUNIOR_COURSES.values():
+        for year, semester, name, credits, _score in rows:
+            assert term_of(year, semester) < 4 and official[(term_of(year, semester), name)] == credits
+    image = tmp_path / "transcript.png"
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "make_fake_transcript.py"), str(image)], check=True)
+    printed = json.loads(Path(f"{image}.json").read_text(encoding="utf-8"))
+    for row in printed:
+        assert official[(term_of(row["grade"], row["semester"]), row["name"])] == row["credits"]
+    scores = {(row["grade"], row["semester"], row["name"]): row["score"] for row in printed}
+    assert all(scores[(year, semester, name)] == score for year, semester, name, _credits, score in JUNIOR_COURSES["113534901"])
