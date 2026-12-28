@@ -5,6 +5,8 @@
 瀏覽器端再依每一列的 data-* 屬性即時切換，網址參數跟著更新，可以分享、上一頁能回到原篩選。
 """
 
+from app.services.admission_required_forms import required_forms
+
 # (網址參數, 選單標題, 「全部」選項文字)
 FIELDS = (
     # 2026-11-16 使用者要求：國立、私立篩選（放第一個，學生最常先分公私立）
@@ -14,6 +16,8 @@ FIELDS = (
     ("grade", "插入年級", "全部年級"),
     ("session", "日間或進修部", "全部班別"),
     ("weights", "加權資料", "有沒有都看"),
+    # 2026-12-28 使用者要求：找得到「要另外填學校指定附錄（表件）」的校系，例如北商的表 A、表 B
+    ("forms", "附錄表件", "有沒有都看"),
 )
 FIELD_NAMES = tuple(name for name, _, _ in FIELDS)
 
@@ -38,6 +42,19 @@ def ownership_of(school_name):
     return "私立"
 
 
+HAS_FORMS = "有附錄要填"
+NO_FORMS = "還沒有附錄資料"
+
+
+# 功能 S-45｜共用程式
+def forms_of(program):
+    """簡章有沒有指定要另外填的表件；和校系頁、備審打包用同一個判斷，只算管理員核准過的。
+
+    沒有資料不等於學校沒有規定（可能簡章還沒整理），所以寫「還沒有附錄資料」，不寫「不用填」。
+    """
+    return HAS_FORMS if required_forms(program) else NO_FORMS
+
+
 # 功能 S-45｜共用程式
 def program_facets(program, channel, entry_grade):
     """一個校系在各篩選條件上的值（空字串表示這個條件不適用）。"""
@@ -52,6 +69,7 @@ def program_facets(program, channel, entry_grade):
         "grade": entry_grade or "",
         "session": session_of(program, channel),
         "weights": "有加權資料" if program.items else "還沒有加權資料",
+        "forms": forms_of(program),
     }
 
 
