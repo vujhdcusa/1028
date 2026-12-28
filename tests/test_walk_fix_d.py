@@ -201,7 +201,7 @@ def test_l3_long_sections_live_in_their_own_tabs():
 def test_l3_filtered_records_open_records_tab_and_hash_script_finds_panel():
     html = _teacher_html("?record_status=draft")
     assert 'show(panel ? panel.id : "teacher-records")' in html
-    assert 'show(panel ? panel.id : "teacher-targets")' in _teacher_html()
+    assert 'show(panel ? panel.id : "teacher-works")' in _teacher_html()  # 12-28 改成先開「看作品」
     assert 'closest("[data-tsd-panel]")' in html
 
 
