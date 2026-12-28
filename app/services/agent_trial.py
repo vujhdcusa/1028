@@ -101,11 +101,17 @@ def _student_agent(say):
 
 
 def _graduation_policy(say):
+    from datetime import datetime, timezone
+
+    from app.models import SystemSetting
     from app.services import graduation_policy_summary
     say("讀學校公開的證照畢業規定（這份是真的公開文件）")
     result = graduation_policy_summary.refresh_if_due()
     if not result["checked_on"]:
         raise RuntimeError("這次沒有整理成功，學生看到的是預先寫好的說明；約 15 分鐘後可以再試")
+    row = SystemSetting.query.filter_by(key=graduation_policy_summary.KEY).first()
+    if row and row.updated_at and datetime.now(timezone.utc) - row.updated_at.replace(tzinfo=timezone.utc) >= graduation_policy_summary.REFRESH_AFTER:
+        raise RuntimeError(f"這次沒有讀到規定，學生看到的是 {result['checked_on']} 的舊摘要；約 15 分鐘後可以再試")
     _show(say, "摘要", result["summary"])
     return f"摘要可以用，最近一次讀規定是 {result['checked_on']}（一天內讀過就不重讀）"
 

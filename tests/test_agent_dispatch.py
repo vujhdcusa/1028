@@ -575,3 +575,22 @@ def test_same_helper_in_two_rows_is_ticked_and_counted_once(app, browser):  # no
         assert twins.nth(1).is_checked() and "已勾 1 個" in page.inner_text("[data-org-count]")
         twins.nth(1).uncheck()
         assert not twins.nth(0).is_checked() and page.is_disabled("[data-org-send]")
+
+
+def test_old_graduation_summary_is_not_called_a_success(app, monkeypatch):
+    """讀不到學校文件時 refresh_if_due 會回舊摘要；試做要說沒做成。"""
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    from app.models import SystemSetting
+    from app.services import form_source_agent, graduation_policy_summary
+
+    def down(_url):
+        raise OSError("連不上")
+    monkeypatch.setattr(form_source_agent, "fetch", down)
+    with app.app_context():
+        db.session.add(SystemSetting(key=graduation_policy_summary.KEY, value=json.dumps({"digest": "x", "summary": "合成舊摘要"}),
+                                     updated_at=datetime.now(timezone.utc) - timedelta(days=9)))
+        db.session.commit()
+        with pytest.raises(RuntimeError, match="舊摘要"):
+            agent_trial.run("graduation_policy", lambda _text: None)
